@@ -4,7 +4,7 @@ extends Control
 ## Step 1: Archetype & Physical Base Cards (Click card to cycle Class)
 ## Step 2: Graphical Power Cards (Max 3, Max 1 Mythic)
 ## Step 3: 4-Card Grand Seal (4/4) + Graphical Picker + Live FX Preview
-## Step 4: 2x 3D Tabletop Relics (with SubViewport & 3D Inspect), Card Back & Sword
+## Step 4: 2x 3D Tabletop Relics (live spinning SubViewport preview), Card Back & Sword
 ## Step 5: Name & Save (Named Decks + Save & Play)
 
 signal deck_changed(profile: Dictionary)
@@ -15,7 +15,6 @@ const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const BankaiFxScript := preload("res://scripts/battle/bankai_fx.gd")
-const RELIC_INSPECT_PATH := "res://scripts/ui/relic_inspect_3d.gd"
 
 const SUITS := [
 	{"id": "CERVEN", "icon": "heart",  "en": "Hearts", "cs": "Červený", "col": Color(0.92, 0.28, 0.30)},
@@ -71,7 +70,6 @@ var _flip_back_id: String = ""
 var _pop_card_key: String = ""
 var _save_flare_pending: bool = false
 var _bankai_fx_preview: BankaiFxScript
-var _relic_inspect: Control
 var _deck_name_edit: LineEdit
 var _status_toast: Label
 
@@ -166,7 +164,7 @@ func _get_spirko_dialogue() -> String:
 		2:
 			return _tr("Spirko: Step 3 — Forge your 4-card Grand Seal combination and hit Preview to see the ink finisher!", "Spirko: Krok 3 — Sestav 4 karty Velké Pečeti a vyzkoušej Ukázku animace!")
 		3:
-			return _tr("Spirko: Step 4 — Equip 2 physical 3D Tabletop Relics, inspect them in 3D, and pick your Card Back & Blade!", "Spirko: Krok 4 — Vybav 2 stolní 3D Relikvie, prohlédni si je ve 3D a vyber rub karet i čepel!")
+			return _tr("Spirko: Step 4 — Equip 2 physical 3D Tabletop Relics and pick your Card Back & Blade!", "Spirko: Krok 4 — Vybav 2 stolní 3D Relikvie a vyber rub karet i čepel!")
 		_:
 			return _tr("Spirko: Final Step — Name your deck and hit Save & Play so Campaign and Multiplayer both use your forge build!", "Spirko: Poslední krok — Pojmenuj balíček a klikni na Uložit a hrát pro Kampaň i Multiplayer!")
 
@@ -528,31 +526,6 @@ func _go_to_step(step_idx: int) -> void:
 	_current_step = clamped
 	_editing_seal_slot = -1
 	_rebuild_ui(true)
-
-
-func _ensure_relic_inspect() -> Control:
-	if is_instance_valid(_relic_inspect):
-		return _relic_inspect
-	var script_res := load(RELIC_INSPECT_PATH) as GDScript
-	if script_res == null:
-		return null
-	_relic_inspect = script_res.new() as Control
-	var parent_layer: Node = self
-	var p := get_parent()
-	while p != null:
-		if p is CanvasLayer:
-			parent_layer = p
-			break
-		p = p.get_parent()
-	parent_layer.add_child(_relic_inspect)
-	return _relic_inspect
-
-
-func _open_relic_inspect(relic_id: String, is_unlocked: bool, is_equipped: bool, source_text: String = "") -> void:
-	sfx_requested.emit("ui_click")
-	var modal := _ensure_relic_inspect()
-	if modal != null and modal.has_method("inspect_relic"):
-		modal.call("inspect_relic", relic_id, _lang, is_unlocked, is_equipped, source_text)
 
 
 func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> void:
@@ -1041,12 +1014,44 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 
 		var tex_r := TextureRect.new()
 		tex_r.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tex_r.texture = _get_card_tex(pid)
+		var pc_face_tex := _get_card_tex(pid)
+		tex_r.texture = pc_face_tex
 		tex_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex_r.modulate = Color.WHITE if is_ul else Color(0.36, 0.32, 0.30, 0.75)
 		tex_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tex_wrap.add_child(tex_r)
+
+		if pc_face_tex != null:
+			var banner_ov := Control.new()
+			banner_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+			banner_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var pc_short := str(pcl["short"])
+			var pc_pts_s := "+%d%s" % [int(pcl.get("pts", 0)), _tr(" pts", " b.")]
+			banner_ov.draw.connect(func():
+				var sz := banner_ov.size
+				var ts := pc_face_tex.get_size()
+				if sz.x < 16.0 or ts.x <= 1.0 or ts.y <= 1.0 or _font_disp == null:
+					return
+				var sc := minf(sz.x / ts.x, sz.y / ts.y)
+				var dsz := ts * sc
+				var org := (sz - dsz) * 0.5
+				var rw := dsz.x * 0.70
+				var rx := org.x + dsz.x * 0.15
+				var fsz := 9
+				while fsz > 6 and _font_disp.get_string_size(pc_short, HORIZONTAL_ALIGNMENT_CENTER, -1, fsz).x > rw:
+					fsz -= 1
+				var ty := org.y + dsz.y * 0.774 + float(fsz) * 0.36
+				banner_ov.draw_string_outline(_font_disp, Vector2(rx, ty), pc_short, HORIZONTAL_ALIGNMENT_CENTER, rw, fsz, 3, Color(0.05, 0.02, 0.02, 0.96))
+				banner_ov.draw_string(_font_disp, Vector2(rx, ty), pc_short, HORIZONTAL_ALIGNMENT_CENTER, rw, fsz, Color(0.99, 0.95, 0.86))
+				var pw := dsz.x * 0.56
+				var px := org.x + dsz.x * 0.22
+				var pfsz := 8
+				var py := org.y + dsz.y * 0.882 + float(pfsz) * 0.36
+				banner_ov.draw_string_outline(_font_disp, Vector2(px, py), pc_pts_s, HORIZONTAL_ALIGNMENT_CENTER, pw, pfsz, 2, Color(0.04, 0.02, 0.01, 0.96))
+				banner_ov.draw_string(_font_disp, Vector2(px, py), pc_pts_s, HORIZONTAL_ALIGNMENT_CENTER, pw, pfsz, Color(1.0, 0.89, 0.48))
+			)
+			tex_wrap.add_child(banner_ov)
 
 		if is_eq or not is_ul or is_mythic:
 			var badge_ic := LialoIcons.make_icon_rect(
@@ -1323,7 +1328,7 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 	var is_headless := DisplayServer.get_name() == "headless"
 	var tbl_rels: Array = _profile.get("table_relics", [])
 
-	# Top: 2x 3D Tabletop Relics ONLY (with live SubViewport preview + 3D Inspect)
+	# Top: 2x 3D Tabletop Relics ONLY (live rotating SubViewport preview)
 	var tr_pan := PanelContainer.new()
 	tr_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, COL_GOLD_BORDER, 10, 10))
 	parent.add_child(tr_pan)
@@ -1453,18 +1458,6 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 			_rebuild_ui()
 		)
 		act_hb.add_child(eq_btn)
-
-		var insp_btn := Button.new()
-		insp_btn.custom_minimum_size = Vector2(46, 28)
-		insp_btn.text = "3D"
-		insp_btn.tooltip_text = _tr("Inspect 3D Relic", "Prohlédnout 3D relikvii")
-		insp_btn.add_theme_font_override("font", _font_disp)
-		insp_btn.add_theme_font_size_override("font_size", 11)
-		insp_btn.add_theme_stylebox_override("normal", _make_box_style(COL_WALNUT_CARD, COL_GOLD_BORDER, 6, 3))
-		insp_btn.pressed.connect(func():
-			_open_relic_inspect(tid, is_ul, is_eq, str(tloc.get("unlock_hint", "")))
-		)
-		act_hb.add_child(insp_btn)
 
 		if _bounce_relic_id == tid:
 			card_pan.call_deferred("set_pivot_offset", Vector2(90, 73))

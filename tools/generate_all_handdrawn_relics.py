@@ -316,15 +316,11 @@ def add_rounded_box(
                 ix = max(-1.0, min(1.0, cx)) * hx
                 iy = max(-1.0, min(1.0, cy)) * hy
                 iz = max(-1.0, min(1.0, cz)) * hz
-                # Spherified outward offset along bevel
-                # On interior face points (|su|<1, |sv|<1), direction is pure fn; near edges it blends smoothly
-                bx = (cx * 0.5) if abs(cx) <= 1.0 else (cx - math.copysign(1.0, cx))
-                by = (cy * 0.5) if abs(cy) <= 1.0 else (cy - math.copysign(1.0, cy))
-                bz = (cz * 0.5) if abs(cz) <= 1.0 else (cz - math.copysign(1.0, cz))
-                # Use smooth blend based on normalized direction of corner excess
-                ex = cx - (max(-0.85, min(0.85, cx)) if abs(fn[0]) < 0.5 else 0.0)
-                ey = cy - (max(-0.85, min(0.85, cy)) if abs(fn[1]) < 0.5 else 0.0)
-                ez = cz - (max(-0.85, min(0.85, cz)) if abs(fn[2]) < 0.5 else 0.0)
+                # Symmetric face-independent bevel normal offset so adjacent faces share IDENTICAL edge vertices & normals
+                t_edge = 0.82
+                ex = cx - max(-t_edge, min(t_edge, cx))
+                ey = cy - max(-t_edge, min(t_edge, cy))
+                ez = cz - max(-t_edge, min(t_edge, cz))
                 dx, dy, dz = _norm3((ex, ey, ez))
                 px = ix + dx * bevel
                 py = iy + dy * bevel
@@ -533,6 +529,33 @@ def _gen_rune_glow_tex(path: Path) -> None:
     img.save(path, "PNG")
 
 
+def _gen_ornate_gold_goblet_tex(path: Path) -> None:
+    """Rich 24k burnished gold texture with bold engraved gothic scrollwork and woodcut crosshatching."""
+    W, H = 1024, 1024
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    u, v = x / W, y / H
+    brushed = np.sin(u * 36.0 + np.cos(v * 14.0) * 1.4) * 14.0 + np.cos(v * 24.0) * 10.0
+    arr = np.zeros((H, W, 3), dtype=np.float32)
+    arr[..., 0] = 228.0 + brushed
+    arr[..., 1] = 172.0 + brushed * 0.85
+    arr[..., 2] = 52.0 + brushed * 0.35
+    img = Image.fromarray(_add_paper_grain(arr, 0.022), mode="RGB")
+    draw = ImageDraw.Draw(img)
+    ink = (48, 28, 10)
+    hi = (254, 232, 138)
+    for ry in (78, 118, H // 2 - 20, H // 2 + 20, H - 122, H - 82):
+        draw.line([(0, ry), (W, ry)], fill=ink, width=4)
+        draw.line([(0, ry + 6), (W, ry + 6)], fill=hi, width=3)
+    for ax in range(0, W, 64):
+        draw.arc([ax, 132, ax + 64, 340], start=180, end=360, fill=ink, width=4)
+        draw.arc([ax + 4, 136, ax + 60, 336], start=180, end=360, fill=hi, width=2)
+        draw.arc([ax, H - 340, ax + 64, H - 132], start=0, end=180, fill=ink, width=4)
+    for sx in range(0, W, 16):
+        draw.line([(sx, 360), (sx + 24, 460)], fill=(120, 76, 22), width=1)
+        draw.line([(sx + 24, 360), (sx, 460)], fill=(120, 76, 22), width=1)
+    img.save(path, "PNG")
+
+
 def _gen_silver_filigree_tex(path: Path) -> None:
     W, H = 1024, 1024
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -658,27 +681,36 @@ def _gen_florin_gold_tex(path: Path) -> None:
 
 
 def _gen_cracked_bronze_tex(path: Path) -> None:
+    """Clean weathered cast-bronze woodcut texture with subtle verdigris crown/lip & fine hatching (zero band bugs)."""
     W, H = 1024, 1024
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     u, v = x / W, y / H
-    patina = np.clip(np.sin(u * 13.0 + np.cos(v * 11.0) * 1.8) * 0.5 + 0.25, 0.0, 1.0)[..., None]
-    bronze = np.array([154.0, 108.0, 56.0], dtype=np.float32)
-    verd = np.array([78.0, 138.0, 118.0], dtype=np.float32)
-    arr = bronze * (1.0 - patina * 0.42) + verd * (patina * 0.42)
-    img = Image.fromarray(_add_paper_grain(arr, 0.028), mode="RGB")
+    grain = np.sin(u * 26.0 + np.cos(v * 18.0) * 1.4) * 11.0 + np.cos((u - v) * 44.0) * 6.0
+    patina = np.clip((np.sin(u * 9.0 + np.cos(v * 7.0) * 2.0) * 0.5 + 0.3) * (0.25 + 0.55 * (1.0 - np.sin(v * math.pi))), 0.0, 0.55)[..., None]
+    bronze = np.array([176.0, 124.0, 60.0], dtype=np.float32) + grain[..., None]
+    verd = np.array([74.0, 132.0, 110.0], dtype=np.float32)
+    arr = bronze * (1.0 - patina) + verd * patina
+    img = Image.fromarray(_add_paper_grain(arr, 0.022), mode="RGB")
     draw = ImageDraw.Draw(img)
-    ink = (28, 20, 14)
-    for band_y in (180, 820, 860):
-        draw.line([(0, band_y), (W, band_y)], fill=ink, width=5)
-    # Jagged toll-bell crack
-    cx, cy = 420, 320
+    ink = (30, 20, 12)
+    hi = (228, 178, 96)
+    # Fine diagonal woodcut cross-hatching + subtle gothic frieze borders
+    for hx in range(0, W, 20):
+        draw.line([(hx, 120), (hx + 36, 900)], fill=(86, 58, 28), width=1)
+    for band_y in (176, 842):
+        draw.line([(0, band_y), (W, band_y)], fill=ink, width=4)
+        draw.line([(0, band_y + 5), (W, band_y + 5)], fill=hi, width=2)
+    for ax in range(0, W, 64):
+        draw.arc([ax, 184, ax + 64, 248], start=0, end=180, fill=ink, width=3)
+    # Crisp jagged toll-bell fissure
+    cx, cy = 440, 280
     c_pts = [(cx, cy)]
-    for step in range(9):
-        cx += int(RNG.integers(-22, 26))
-        cy += 64
+    for _step in range(10):
+        cx += int(RNG.integers(-18, 22))
+        cy += 58
         c_pts.append((cx, cy))
-    draw.line(c_pts, fill=ink, width=7)
-    draw.line([(a + 3, b) for a, b in c_pts], fill=(42, 168, 178), width=2)
+    draw.line(c_pts, fill=ink, width=6)
+    draw.line([(a + 2, b) for a, b in c_pts], fill=(54, 186, 196), width=2)
     img.save(path, "PNG")
 
 
@@ -816,7 +848,10 @@ def build_trelic_star_bow() -> list[MeshData]:
         add_swept_3d(glyphs, arm2, [0.0017, 0.0017], segs=8)
 
     wire = MeshData("CopperWire")
-    # Spiral copper binding wire wrapping lower half of monolith
+    # 4 hammered copper plinth corner clamps + spiral binding wire wrapping lower monolith
+    for sx in (-0.029, 0.029):
+        for sz in (-0.019, 0.019):
+            add_rounded_box(wire, (sx, 0.009, sz), (0.0042, 0.0042, 0.0042), bevel=0.0010, subdiv=3)
     coil_pts: list[tuple[float, float, float]] = []
     coil_rad: list[float] = []
     for ci in range(44):
@@ -851,44 +886,56 @@ def build_trelic_star_bow() -> list[MeshData]:
 
 
 def build_trelic_blood_seal() -> list[MeshData]:
-    # Crimson Blood Goblet — watertight fluted Gothic chalice + thick rolled rim + 4 rubies + live fluid surface (NO frozen drips!)
+    # Crimson Blood Goblet — rich ornate 24k GOLD Gothic chalice with bold gold ribs, crown rim studs, larger ruby settings & live fluid
     body = MeshData("GobletBody")
-    # Strictly ascending outer stem + cup wall (outward normals)
     outer_profile = [
-        (0.0285, 0.000, 0.36), (0.0295, 0.004, 0.74), (0.0215, 0.009, 0.65),
-        (0.0112, 0.015, 0.48), (0.0078, 0.022, 0.78),
-        # Knopped stem bulge
-        (0.0130, 0.028, 0.96), (0.0148, 0.031, 1.00), (0.0124, 0.034, 0.92),
-        (0.0075, 0.039, 0.68), (0.0088, 0.046, 0.54),
-        # Flared Gothic cup bowl
-        (0.0195, 0.052, 0.68), (0.0270, 0.062, 0.88), (0.0310, 0.075, 0.96),
-        (0.0338, 0.088, 1.00), (0.0346, 0.092, 0.96),
+        (0.0305, 0.000, 0.38), (0.0315, 0.0045, 0.78), (0.0230, 0.010, 0.68),
+        (0.0124, 0.016, 0.52), (0.0092, 0.023, 0.80),
+        # Bold ornate stem knop
+        (0.0160, 0.029, 0.96), (0.0182, 0.032, 1.00), (0.0155, 0.0355, 0.94),
+        (0.0092, 0.041, 0.72), (0.0108, 0.047, 0.58),
+        # Deeply fluted Gothic gold cup bowl
+        (0.0210, 0.054, 0.72), (0.0285, 0.064, 0.90), (0.0324, 0.076, 0.97),
+        (0.0352, 0.088, 1.00), (0.0362, 0.092, 0.96),
     ]
-    add_lathe(body, outer_profile, segs=44, flute_amp=0.034, flute_freq=10, cap_bottom=True, cap_top=False, uv_v_scale=1.6, invert_normals=False)
-    # Strictly ascending inner cup cavity (inward normals -> 0 backface holes!)
+    add_lathe(body, outer_profile, segs=44, flute_amp=0.052, flute_freq=10, cap_bottom=True, cap_top=False, uv_v_scale=1.6, invert_normals=False)
     inner_profile = [
         (0.0225, 0.064, 0.25), (0.0265, 0.074, 0.38), (0.0294, 0.085, 0.56), (0.0308, 0.092, 0.78)
     ]
     add_lathe(body, inner_profile, segs=44, cap_bottom=True, cap_top=False, invert_normals=True)
-    # Heavy sculpted Gothic lip torus sealing outer & inner bowl rim + base foot & stem moldings
-    add_torus(body, (0.0, 0.092, 0.0), 0.0327, 0.0024, 44, 12, ao_val=0.96)
-    add_torus(body, (0.0, 0.051, 0.0), 0.0162, 0.0024, 28, 10, ao_val=0.74)
-    add_torus(body, (0.0, 0.004, 0.0), 0.0295, 0.0018, 36, 10, ao_val=0.80)
+    # Bold sculpted golden crown lip, stem collar & stepped foot torus
+    add_torus(body, (0.0, 0.092, 0.0), 0.0334, 0.0033, 44, 14, ao_val=0.98)
+    add_torus(body, (0.0, 0.053, 0.0), 0.0196, 0.0030, 32, 12, ao_val=0.80)
+    add_torus(body, (0.0, 0.032, 0.0), 0.0180, 0.0026, 28, 10, ao_val=0.92)
+    add_torus(body, (0.0, 0.0045, 0.0), 0.0315, 0.0025, 40, 12, ao_val=0.86)
+    # 12 embossed gold rim studs + 6 sculpted vertical gold buttress ribs along cup & foot
+    for si in range(12):
+        sa = si * (math.tau / 12.0)
+        add_ellipsoid(body, (math.cos(sa) * 0.0366, 0.090, math.sin(sa) * 0.0366), (0.0024, 0.0026, 0.0024), 10, 8)
+    for ri in range(6):
+        ra = ri * (math.tau / 6.0) + 0.52
+        rib_pts = [
+            (math.cos(ra) * 0.0110, 0.045, math.sin(ra) * 0.0110),
+            (math.cos(ra) * 0.0238, 0.055, math.sin(ra) * 0.0238),
+            (math.cos(ra) * 0.0328, 0.070, math.sin(ra) * 0.0328),
+            (math.cos(ra) * 0.0364, 0.088, math.sin(ra) * 0.0364),
+        ]
+        add_swept_3d(body, rib_pts, [0.0020, 0.0025, 0.0027, 0.0018], segs=8)
 
     rubies = MeshData("RubyGems")
     for gi in range(4):
         ang = gi * (math.pi * 0.5) + 0.39
-        gx, gz = math.cos(ang) * 0.0322, math.sin(ang) * 0.0322
-        add_ellipsoid(rubies, (gx, 0.073, gz), (0.0046, 0.0066, 0.0046), 12, 8, ao_bot=0.45, ao_top=1.0)
-        add_torus(body, (gx * 0.96, 0.073, gz * 0.96), 0.0054, 0.0016, 16, 8, rot_deg=(0.0, -math.degrees(ang), 90.0), ao_val=0.42)
+        gx, gz = math.cos(ang) * 0.0342, math.sin(ang) * 0.0342
+        add_ellipsoid(rubies, (gx, 0.072, gz), (0.0056, 0.0078, 0.0056), 14, 10, ao_bot=0.45, ao_top=1.0)
+        add_torus(body, (gx * 0.96, 0.072, gz * 0.96), 0.0068, 0.0022, 20, 10, rot_deg=(0.0, -math.degrees(ang), 90.0), ao_val=0.48)
         for ci in (-1.0, 1.0):
-            ca = ang + ci * 0.14
+            ca = ang + ci * 0.16
             claw = [
-                (math.cos(ca) * 0.0298, 0.066, math.sin(ca) * 0.0298),
-                (math.cos(ca) * 0.0360, 0.073, math.sin(ca) * 0.0360),
-                (math.cos(ang) * 0.0346, 0.079, math.sin(ang) * 0.0346),
+                (math.cos(ca) * 0.0308, 0.064, math.sin(ca) * 0.0308),
+                (math.cos(ca) * 0.0384, 0.072, math.sin(ca) * 0.0384),
+                (math.cos(ang) * 0.0366, 0.080, math.sin(ang) * 0.0366),
             ]
-            add_swept_3d(body, claw, [0.0013, 0.0011, 0.0008], segs=6)
+            add_swept_3d(body, claw, [0.0018, 0.0016, 0.0011], segs=8)
 
     wine = MeshData("WineDome")
     # Clean dynamic liquid surface mesh (no frozen stalactite drips — RelicLivingFx animates waves + falling droplets!)
@@ -1062,53 +1109,58 @@ def build_trelic_gold_scales() -> list[MeshData]:
 
 
 def build_trelic_soul_bell() -> list[MeshData]:
-    # Graveyard Toll Bell — charred oak gallows + wrought-iron chain & brackets + true hollow open bronze bell + glowing crack & clapper
+    # Graveyard Toll Bell — Full Rework: single seamless oak gallows + knee brace + iron collars + sculpted gothic bronze bell & clapper
     timber = MeshData("GallowsPost")
-    add_rounded_box(timber, (-0.022, 0.050, 0.0), (0.0066, 0.050, 0.0066), bevel=0.0018, subdiv=4, ao_bot=0.32, ao_top=0.88)
-    add_rounded_box(timber, (-0.002, 0.097, 0.0), (0.028, 0.0064, 0.0064), bevel=0.0018, subdiv=4, ao_bot=0.52, ao_top=0.95)
-    add_rounded_box(timber, (-0.012, 0.084, 0.0), (0.0044, 0.016, 0.0044), bevel=0.0012, subdiv=3, rot_deg=(0.0, 0.0, -45.0), ao_bot=0.48, ao_top=0.85)
+    # Stepped solid oak base plinth + unified vertical beam + mortised top crossbeam + diagonal brace
+    add_rounded_box(timber, (-0.022, 0.005, 0.0), (0.015, 0.005, 0.015), bevel=0.0018, subdiv=4, ao_bot=0.30, ao_top=0.82)
+    add_rounded_box(timber, (-0.022, 0.052, 0.0), (0.0074, 0.048, 0.0074), bevel=0.0018, subdiv=6, ao_bot=0.38, ao_top=0.90)
+    add_rounded_box(timber, (0.001, 0.097, 0.0), (0.031, 0.0068, 0.0068), bevel=0.0018, subdiv=5, ao_bot=0.52, ao_top=0.96)
+    add_rounded_box(timber, (-0.011, 0.082, 0.0), (0.0046, 0.016, 0.0046), bevel=0.0014, subdiv=4, rot_deg=(0.0, 0.0, -45.0), ao_bot=0.46, ao_top=0.86)
 
     iron = MeshData("IronBraces")
-    add_rounded_box(iron, (-0.022, 0.097, 0.0), (0.0078, 0.0078, 0.0078), bevel=0.0014, subdiv=3)
-    add_rounded_box(iron, (-0.022, 0.006, 0.0), (0.012, 0.0065, 0.012), bevel=0.0016, subdiv=3)
-    # 3 interlocking chain links suspending bell cleanly from gallows beam
-    for li, ly, lrot in [(0, 0.092, (90.0, 0.0, 0.0)), (1, 0.0885, (0.0, 90.0, 0.0)), (2, 0.085, (90.0, 0.0, 0.0))]:
-        add_torus(iron, (0.012, ly, 0.0), 0.0042, 0.0014, 16, 8, rot_deg=lrot)
+    # Forged iron post cap, base shoe collar, corner bolt rivets & 3 chain links
+    add_rounded_box(iron, (-0.022, 0.097, 0.0), (0.0086, 0.0082, 0.0086), bevel=0.0014, subdiv=4)
+    add_rounded_box(iron, (-0.022, 0.011, 0.0), (0.0092, 0.0050, 0.0092), bevel=0.0012, subdiv=3)
+    add_rounded_box(iron, (0.028, 0.097, 0.0), (0.0045, 0.0076, 0.0076), bevel=0.0012, subdiv=3)
+    for bz in (-0.0086, 0.0086):
+        add_ellipsoid(iron, (-0.022, 0.097, bz), (0.0020, 0.0020, 0.0016), 8, 6)
+    for ly, lrot in [(0.0915, (90.0, 0.0, 0.0)), (0.0875, (0.0, 90.0, 0.0)), (0.0835, (90.0, 0.0, 0.0))]:
+        add_torus(iron, (0.012, ly, 0.0), 0.0038, 0.0013, 16, 8, rot_deg=lrot)
 
     bell = MeshData("BronzeBell")
-    # Watertight split outer wall + inner vault + heavy soundbow lip torus (ZERO flipped rim winding!)
     outer_bell = [
-        (0.0285, 0.0315, 0.94),
-        (0.0252, 0.0375, 0.96),
-        (0.0200, 0.049, 0.90),
-        (0.0168, 0.063, 0.94),
-        (0.0144, 0.076, 0.94),
-        (0.0088, 0.083, 0.88),
-        (0.0010, 0.085, 0.72),
+        (0.0292, 0.0290, 0.94),
+        (0.0258, 0.0355, 0.96),
+        (0.0205, 0.0475, 0.92),
+        (0.0172, 0.0615, 0.94),
+        (0.0148, 0.0735, 0.96),
+        (0.0102, 0.0805, 0.90),
+        (0.0012, 0.0825, 0.76),
     ]
     inner_bell = [
-        (0.0242, 0.0315, 0.56),
-        (0.0215, 0.0375, 0.50),
-        (0.0164, 0.049, 0.42),
-        (0.0134, 0.063, 0.36),
-        (0.0110, 0.075, 0.30),
-        (0.0068, 0.080, 0.25),
-        (0.0010, 0.0815, 0.22),
+        (0.0246, 0.0290, 0.54),
+        (0.0218, 0.0355, 0.48),
+        (0.0168, 0.0475, 0.40),
+        (0.0138, 0.0615, 0.34),
+        (0.0114, 0.0725, 0.28),
+        (0.0072, 0.0775, 0.24),
+        (0.0012, 0.0790, 0.20),
     ]
-    add_lathe(bell, outer_bell, segs=40, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=True, uv_v_scale=1.35, invert_normals=False)
-    add_lathe(bell, inner_bell, segs=40, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=True, uv_v_scale=1.2, invert_normals=True)
-    # Solid thick bottom soundbow lip torus + Gothic shoulder/crown relief rings + studs
-    add_torus(bell, (0.012, 0.0315, 0.0), 0.0264, 0.0026, 40, 12, ao_val=0.88)
-    add_torus(bell, (0.012, 0.0375, 0.0), 0.0256, 0.0019, 36, 8, ao_val=0.92)
-    add_torus(bell, (0.012, 0.0725, 0.0), 0.0150, 0.0016, 32, 8, ao_val=0.90)
-    add_torus(iron, (0.012, 0.085, 0.0), 0.0046, 0.0015, 16, 8, rot_deg=(0.0, 90.0, 0.0))
+    add_lathe(bell, outer_bell, segs=44, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=True, uv_v_scale=1.2, invert_normals=False)
+    add_lathe(bell, inner_bell, segs=44, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=True, uv_v_scale=1.1, invert_normals=True)
+    # Heavy soundbow torus, gothic inscription bands & arched bronze canon hanging crown
+    add_torus(bell, (0.012, 0.0290, 0.0), 0.0269, 0.0028, 44, 12, ao_val=0.90)
+    add_torus(bell, (0.012, 0.0355, 0.0), 0.0262, 0.0018, 40, 8, ao_val=0.94)
+    add_torus(bell, (0.012, 0.0705, 0.0), 0.0156, 0.0017, 36, 8, ao_val=0.92)
+    add_torus(bell, (0.012, 0.0630, 0.0), 0.0174, 0.0012, 36, 8, ao_val=0.88)
+    for ca in (0.0, 90.0):
+        add_torus(bell, (0.012, 0.0830, 0.0), 0.0048, 0.0014, 18, 8, rot_deg=(0.0, ca, 0.0))
 
     clapper = MeshData("SoulClapper")
-    add_swept_3d(clapper, [(0.012, 0.076, 0.0), (0.012, 0.031, 0.0)], [0.0017, 0.0020], segs=8)
-    add_ellipsoid(clapper, (0.012, 0.027, 0.0), (0.0072, 0.0090, 0.0072), 14, 10, ao_bot=0.75, ao_top=1.0)
-    # Glowing carved spectral crack along front wall of bell
-    crack_pts = [(0.012, 0.068, 0.0155), (0.015, 0.056, 0.0185), (0.010, 0.044, 0.0228), (0.013, 0.034, 0.0268)]
-    add_swept_3d(clapper, crack_pts, [0.0014, 0.0022, 0.0018, 0.0012], segs=8)
+    add_swept_3d(clapper, [(0.012, 0.075, 0.0), (0.012, 0.028, 0.0)], [0.0018, 0.0022], segs=10)
+    add_ellipsoid(clapper, (0.012, 0.0235, 0.0), (0.0068, 0.0088, 0.0068), 16, 10, ao_bot=0.78, ao_top=1.0)
+    crack_pts = [(0.012, 0.066, 0.0160), (0.015, 0.054, 0.0190), (0.010, 0.042, 0.0234), (0.013, 0.032, 0.0274)]
+    add_swept_3d(clapper, crack_pts, [0.0014, 0.0021, 0.0018, 0.0012], segs=8)
 
     return [finalize_mesh(timber), finalize_mesh(iron), finalize_mesh(bell), finalize_mesh(clapper)]
 
@@ -1376,6 +1428,7 @@ def main() -> None:
     _gen_slate_stone_tex(TEX_DIR / "rune_slate_ink.png")
     _gen_rune_glow_tex(TEX_DIR / "rune_glyph_ink.png")
     _gen_silver_filigree_tex(TEX_DIR / "goblet_silver_ink.png")
+    _gen_ornate_gold_goblet_tex(TEX_DIR / "goblet_gold_ink.png")
     _gen_blood_wine_tex(TEX_DIR / "blood_wine_ink.png")
     _gen_whetstone_granite_tex(TEX_DIR / "whetstone_granite_ink.png")
     _gen_forged_steel_tex(TEX_DIR / "forged_steel_ink.png")

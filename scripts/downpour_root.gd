@@ -12,7 +12,6 @@ const MpDevEntry := preload("res://scripts/mp/mp_dev_entry.gd")
 const LobbyOptions3DScript := preload("res://scripts/lobby_options_3d.gd")
 const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen.gd")
 const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd")
-const RELIC_INSPECT_PATH := "res://scripts/ui/relic_inspect_3d.gd"
 const DevAssetInspectorScript := preload("res://scripts/ui/dev_asset_inspector.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_studio_intro.gd")
@@ -173,7 +172,6 @@ var collection_grid: GridContainer
 var collection_decks_box: VBoxContainer
 var collection_blades_box: VBoxContainer
 var collection_deck_builder: DeckBuilderPanelScript
-var relic_inspect_3d: Control
 var collection_tab_btns: Array[Button] = []
 var collection_scroll: ScrollContainer
 var collection_stats_lbl: Label
@@ -2676,22 +2674,71 @@ func _draw_custom_arsenal_illustration(ctrl: Control, entry: Dictionary, show_fr
 		ctrl.draw_string(df, Vector2(10, 26), _tr("BESPOKE SET", "UNIKÁTNÍ SADA"), HORIZONTAL_ALIGNMENT_CENTER, sz.x - 20, 12, ink)
 		ctrl.draw_string(df, Vector2(10, sz.y - 18), _tr(str(d.get("name", "Deck")), str(d.get("name_cs", d.get("name", "Balíček")))), HORIZONTAL_ALIGNMENT_CENTER, sz.x - 20, 14, ink)
 
+func _draw_power_card_banner_overlay(ctrl: Control, title_txt: String, pts_txt: String, face_tex: Texture2D, tex_r: TextureRect) -> void:
+	if not is_instance_valid(ctrl) or not is_instance_valid(tex_r) or face_tex == null:
+		return
+	if tex_r.texture != face_tex:
+		return
+	var sz := ctrl.size
+	if sz.x < 24.0 or sz.y < 36.0:
+		return
+	var tex_sz := face_tex.get_size()
+	if tex_sz.x <= 1.0 or tex_sz.y <= 1.0:
+		return
+	var sc := minf(sz.x / tex_sz.x, sz.y / tex_sz.y)
+	var draw_sz := tex_sz * sc
+	var org := (sz - draw_sz) * 0.5
+	var df := _get_font(true)
+	if df == null:
+		return
+	var ribbon_w := draw_sz.x * 0.68
+	var ribbon_x := org.x + draw_sz.x * 0.16
+	var f_sz := 12
+	while f_sz > 8 and df.get_string_size(title_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, f_sz).x > ribbon_w:
+		f_sz -= 1
+	var title_y := org.y + draw_sz.y * 0.774 + float(f_sz) * 0.36
+	var tp := Vector2(ribbon_x, title_y)
+	ctrl.draw_string_outline(df, tp, title_txt, HORIZONTAL_ALIGNMENT_CENTER, ribbon_w, f_sz, 4, Color(0.05, 0.02, 0.02, 0.96))
+	ctrl.draw_string(df, tp, title_txt, HORIZONTAL_ALIGNMENT_CENTER, ribbon_w, f_sz, Color(0.99, 0.95, 0.86))
+	if pts_txt != "":
+		var pl_w := draw_sz.x * 0.54
+		var pl_x := org.x + draw_sz.x * 0.23
+		var pf_sz := 10
+		var py := org.y + draw_sz.y * 0.882 + float(pf_sz) * 0.36
+		var pp := Vector2(pl_x, py)
+		ctrl.draw_string_outline(df, pp, pts_txt, HORIZONTAL_ALIGNMENT_CENTER, pl_w, pf_sz, 3, Color(0.04, 0.02, 0.01, 0.96))
+		ctrl.draw_string(df, pp, pts_txt, HORIZONTAL_ALIGNMENT_CENTER, pl_w, pf_sz, Color(1.0, 0.89, 0.48))
+
 func _build_collection_card_slot(entry: Dictionary) -> Control:
 	var unlocked := bool(entry["unlocked"])
 	var face_tex: Texture2D = entry.get("tex", null)
 	var accent: Color = entry["col"]
 	var custom_kind := str(entry.get("custom_kind", ""))
 	var is_equipped := bool(entry.get("equipped", false))
+	var has_mp_footer := bool(entry.get("mp_badge", false))
+	var card_key := str(entry.get("key", ""))
+	var is_power_card := (custom_kind == "" and card_key.begins_with("SPEC_"))
 
 	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(204, 294)
+	slot.custom_minimum_size = Vector2(204, 344 if has_mp_footer else 294)
 
 	var card_panel := PanelContainer.new()
 	card_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	card_panel.pivot_offset = Vector2(102, 147)
+	card_panel.pivot_offset = Vector2(102, 172 if has_mp_footer else 147)
 	var border_c := Color(0.35, 0.98, 0.56) if is_equipped else (accent if unlocked else Color(0.36, 0.36, 0.40))
 	card_panel.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.08, 0.07, 0.075, 0.98), border_c))
 	slot.add_child(card_panel)
+
+	var tile_vb := VBoxContainer.new()
+	tile_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tile_vb.add_theme_constant_override("separation", 4)
+	tile_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_panel.add_child(tile_vb)
+
+	var art_stage := Control.new()
+	art_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile_vb.add_child(art_stage)
 
 	var tex_r := TextureRect.new()
 	tex_r.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2699,7 +2746,22 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 	tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tex_r.visible = (custom_kind == "")
-	card_panel.add_child(tex_r)
+	art_stage.add_child(tex_r)
+
+	var power_banner_ctrl: Control = null
+	if is_power_card and face_tex != null:
+		power_banner_ctrl = Control.new()
+		power_banner_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		power_banner_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pc_short := str(entry.get("title", ""))
+		var pc_pts := str(entry.get("cap", ""))
+		var paren_idx := pc_pts.find("(")
+		if paren_idx >= 0:
+			pc_pts = pc_pts.substr(paren_idx).trim_prefix("(").trim_suffix(")") + (_tr(" pts", " b."))
+		power_banner_ctrl.draw.connect(func():
+			_draw_power_card_banner_overlay(power_banner_ctrl, pc_short, pc_pts, face_tex, tex_r)
+		)
+		art_stage.add_child(power_banner_ctrl)
 
 	var custom_canvas := Control.new()
 	custom_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2709,13 +2771,13 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 	custom_canvas.draw.connect(func():
 		_draw_custom_arsenal_illustration(custom_canvas, entry, bool(custom_canvas.get_meta("show_front", true)))
 	)
-	card_panel.add_child(custom_canvas)
+	art_stage.add_child(custom_canvas)
 
 	if custom_kind == "table_relic":
 		var vp_wrap := Control.new()
 		vp_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vp_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card_panel.add_child(vp_wrap)
+		art_stage.add_child(vp_wrap)
 		if DisplayServer.get_name() != "headless":
 			var vpc := SubViewportContainer.new()
 			vpc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2764,8 +2826,8 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 		rel_title.anchor_bottom = 1.0
 		rel_title.offset_left = 6
 		rel_title.offset_right = -6
-		rel_title.offset_top = -72
-		rel_title.offset_bottom = -34
+		rel_title.offset_top = -34
+		rel_title.offset_bottom = -2
 		rel_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rel_title.add_theme_font_override("font", _get_font(true))
 		rel_title.add_theme_font_size_override("font_size", 12)
@@ -2778,15 +2840,19 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 		var eq_badge := Label.new()
 		eq_badge.text = "EQUIPPED" if not _is_cs() else "VYBAVENO"
 		eq_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		eq_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		eq_badge.custom_minimum_size = Vector2(0, 26)
+		eq_badge.anchor_left = 0.0
+		eq_badge.anchor_right = 1.0
+		eq_badge.anchor_top = 0.0
+		eq_badge.anchor_bottom = 0.0
+		eq_badge.offset_top = 2
+		eq_badge.offset_bottom = 24
 		eq_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eq_badge.add_theme_font_override("font", _get_font(true))
-		eq_badge.add_theme_font_size_override("font_size", 13)
+		eq_badge.add_theme_font_size_override("font_size", 12)
 		eq_badge.add_theme_color_override("font_color", Color(0.42, 1.0, 0.62))
 		eq_badge.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.02))
 		eq_badge.add_theme_constant_override("outline_size", 5)
-		card_panel.add_child(eq_badge)
+		art_stage.add_child(eq_badge)
 
 	# Heavy Iron Chains & Riveted Padlock overlay on any locked card / relic / blade!
 	if not unlocked:
@@ -2797,10 +2863,11 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 		chain_ctrl.draw.connect(func():
 			_draw_locked_chains_overlay(chain_ctrl, cap_txt)
 		)
-		card_panel.add_child(chain_ctrl)
+		art_stage.add_child(chain_ctrl)
 
-	if bool(entry.get("mp_badge", false)):
+	if has_mp_footer:
 		var mp_vb := VBoxContainer.new()
+		mp_vb.custom_minimum_size = Vector2(0, 42)
 		mp_vb.size_flags_vertical = Control.SIZE_SHRINK_END
 		mp_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mp_vb.add_theme_constant_override("separation", 1)
@@ -2812,7 +2879,7 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 		mp_lbl.add_theme_font_size_override("font_size", 11)
 		mp_lbl.add_theme_color_override("font_color", Color(0.42, 1.0, 0.62) if unlocked else Color(0.98, 0.56, 0.36))
 		mp_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03))
-		mp_lbl.add_theme_constant_override("outline_size", 5)
+		mp_lbl.add_theme_constant_override("outline_size", 4)
 		mp_vb.add_child(mp_lbl)
 		var src_txt := str(entry.get("unlock_source", ""))
 		if src_txt != "":
@@ -2820,13 +2887,14 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 			src_lbl.text = src_txt
 			src_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			src_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			src_lbl.custom_minimum_size = Vector2(180, 24)
 			src_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			src_lbl.add_theme_font_size_override("font_size", 10)
 			src_lbl.add_theme_color_override("font_color", Color(0.92, 0.86, 0.70))
 			src_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03))
-			src_lbl.add_theme_constant_override("outline_size", 4)
+			src_lbl.add_theme_constant_override("outline_size", 3)
 			mp_vb.add_child(src_lbl)
-		card_panel.add_child(mp_vb)
+		tile_vb.add_child(mp_vb)
 
 	var kill_hover_tw := func():
 		if card_panel.has_meta("hover_tw"):
@@ -2848,6 +2916,8 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 				tex_r.modulate = Color.WHITE
 			else:
 				tex_r.modulate = Color(0.86, 0.82, 0.74, 0.95)
+			if is_instance_valid(power_banner_ctrl):
+				power_banner_ctrl.queue_redraw()
 
 	var apply_resting := func():
 		var show_front := collection_flip_all or (custom_kind != "" and unlocked)
@@ -3031,23 +3101,6 @@ func _build_48_card_fanned_ribbon(all_entries: Array[Dictionary]) -> Control:
 
 func _open_card_collection_detail(entry: Dictionary) -> void:
 	_clear_active_collection_hover()
-	var custom_kind_pre := str(entry.get("custom_kind", ""))
-	if (custom_kind_pre == "relic" or custom_kind_pre == "table_relic") and arsenal_layer:
-		if not is_instance_valid(relic_inspect_3d):
-			var ri_script := load(RELIC_INSPECT_PATH) as GDScript
-			if ri_script != null:
-				relic_inspect_3d = ri_script.new() as Control
-				arsenal_layer.add_child(relic_inspect_3d)
-		if is_instance_valid(relic_inspect_3d) and relic_inspect_3d.has_method("inspect_relic"):
-			relic_inspect_3d.call(
-				"inspect_relic",
-				str(entry.get("key", "")),
-				str(game_options.get("language", "en")),
-				bool(entry.get("unlocked", false)),
-				bool(entry.get("equipped", false)),
-				str(entry.get("unlock_source", ""))
-			)
-			return
 	if collection_detail_modal and arsenal_layer:
 		collection_detail_modal.mouse_filter = Control.MOUSE_FILTER_STOP
 		var backdrop := arsenal_layer.get_node_or_null("CollectionDetailBackdrop") as ColorRect
@@ -3318,7 +3371,7 @@ func _rebuild_collection_view() -> void:
 		if is_instance_valid(collection_deck_builder):
 			collection_deck_builder.setup_builder(run_profile, lang, card_face_cache)
 	else:
-		# 10 Tabletop 3D Relics — live 3D SubViewport preview & CS2-style RelicInspect3D on click (max 2 equipped)!
+		# 10 Tabletop 3D Relics — live 3D SubViewport preview (max 2 equipped)!
 		var owned_tr: Array = run_profile.get("table_relics", [])
 		for tr_raw in Catalog.TABLE_RELICS:
 			var tid := str(tr_raw["id"])
@@ -3339,7 +3392,7 @@ func _rebuild_collection_view() -> void:
 				"col": tr_loc.get("col", Color.GOLD),
 				"cap": "%dg" % int(tr_loc.get("cost", 24)),
 				"title": str(tr_loc.get("name", tid)),
-				"sub": _tr("Tabletop Relic • %s", "Stolní relikvie • %s") % [_tr("EQUIPPED (Click to Inspect / Unequip)" if is_eq_r else ("UNLOCKED — Click to Equip (Max 2)" if is_own else ("Locked • Bazaar: %dg" % int(tr_loc.get("cost", 24)))), "VYBAVENO (Klikni pro prohlídku / odebrání)" if is_eq_r else ("ODEMČENO — Klikni pro výběr (Max 2)" if is_own else ("Zamčeno • Obchod: %dg" % int(tr_loc.get("cost", 24)))))],
+				"sub": _tr("Tabletop Relic • %s", "Stolní relikvie • %s") % [_tr("EQUIPPED (Click to Unequip)" if is_eq_r else ("UNLOCKED — Click to Equip (Max 2)" if is_own else ("Locked • Bazaar: %dg" % int(tr_loc.get("cost", 24)))), "VYBAVENO (Klikni pro odebrání)" if is_eq_r else ("ODEMČENO — Klikni pro výběr (Max 2)" if is_own else ("Zamčeno • Obchod: %dg" % int(tr_loc.get("cost", 24)))))],
 				"desc": str(tr_loc.get("desc", "")),
 				"on_select": func():
 					if is_own:

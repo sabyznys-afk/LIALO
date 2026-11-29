@@ -1337,7 +1337,7 @@ func _build_phoenix_specific_rig() -> void:
 				wro.owner = null
 				wro.reparent(wr, false)
 				wro.position = Vector3(0.22, 0.05, -0.02)
-		# Attach 6 live animated 3D flame ribbons around Phoenix wings & body
+		# Attach live animated 3D flame ribbons around Phoenix body & directly onto flapping Wing_Out / Tail nodes!
 		for fi in range(6):
 			var fm := MeshInstance3D.new()
 			var fq := QuadMesh.new()
@@ -1353,6 +1353,22 @@ func _build_phoenix_specific_rig() -> void:
 			fm.rotation_degrees = Vector3(0.0, float(fi) * 28.0, (float(fi) - 2.5) * 10.0)
 			_hero_3d_root.add_child(fm)
 			_phoenix_flames.append(fm)
+		for wing_node in [_hero_3d_parts.get("WingL_Out", null), _hero_3d_parts.get("WingR_Out", null), _hero_3d_parts.get("TailPlumes", null)]:
+			var wn := wing_node as Node3D
+			if is_instance_valid(wn):
+				var wm := MeshInstance3D.new()
+				var wq := QuadMesh.new()
+				wq.size = Vector2(0.20, 0.42)
+				wq.subdivide_depth = 6
+				wm.mesh = wq
+				var wmat := ShaderMaterial.new()
+				wmat.shader = SHADER_FLAME_3D
+				wmat.set_shader_parameter("speed", 4.2)
+				wmat.set_shader_parameter("intensity", 2.4)
+				wm.material_override = wmat
+				wm.position = Vector3(0.0, -0.10, -0.03)
+				wn.add_child(wm)
+				_phoenix_flames.append(wm)
 		_hero_3d_root.position = _impact_pos + Vector3(0.0, 0.48, -0.14)
 		_hero_3d_root.visible = false
 		_fx_root.add_child(_hero_3d_root)

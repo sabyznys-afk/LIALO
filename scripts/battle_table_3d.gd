@@ -33,7 +33,6 @@ const HandwritingQuillScript := preload("res://scripts/handwriting_quill.gd")
 const TableRelicMgrScript := preload("res://scripts/battle/table_relic_manager.gd")
 const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
-const RelicInspect3D := preload("res://scripts/ui/relic_inspect_3d.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
@@ -56,7 +55,7 @@ var _cached_quill_font: Font = null
 const SUIT_ASTRO_ANGLES := {"CERVEN": 0.0, "ZALUD": PI * 0.5, "ZELEN": PI, "GULA": PI * 1.5}
 var gfx_env: Environment
 var gfx_base_ambient_energy: float = 0.72
-var gfx_base_spot_energy: float = 1.65
+var gfx_base_spot_energy: float = 0.96
 var suit_pulse_age: float = 10.0
 var gfx_last_suit_id: String = ""
 var astrolabe_root: Node3D
@@ -200,7 +199,6 @@ var round_transition_pips_lbl: Label
 var round_transition_tween: Tween
 var settings_icon_btn: Button
 var card_guide_btn: Button
-var relic_inspect_modal: RelicInspect3D = null
 var card_guide_modal: Control
 var card_guide_title_lbl: Label
 var card_guide_scroll_vb: VBoxContainer
@@ -346,6 +344,11 @@ var unlock_tip_body_lbl: Label
 var unlock_tip_btn: Button
 var _active_unlock_tip_id: String = ""
 var _unlock_tip_queue: Array[Dictionary] = []
+var spirko_tip_popup: PanelContainer
+var spirko_tip_title_lbl: Label
+var spirko_tip_body_lbl: Label
+var spirko_tip_close_btn: Button
+var spirko_tip_tween: Tween
 var active_run_profile: Dictionary = {}
 var cards_points_revealed: bool = true
 var abilities_revealed: bool = true
@@ -1335,11 +1338,11 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	table_spot_light = SpotLight3D.new()
 	table_spot_light.position = Vector3(0.0, 2.80, 0.05)
 	table_spot_light.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	table_spot_light.light_color = Color(1.0, 0.87, 0.70)
-	table_spot_light.light_energy = 1.65
+	table_spot_light.light_color = Color(0.98, 0.89, 0.78)
+	table_spot_light.light_energy = 0.96
 	table_spot_light.spot_range = 6.5
 	table_spot_light.spot_angle = 49.0
-	table_spot_light.spot_angle_attenuation = 1.9
+	table_spot_light.spot_angle_attenuation = 1.45
 	table_spot_light.shadow_enabled = true
 	add_child(table_spot_light)
 
@@ -2905,7 +2908,7 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 		if astrolabe_glow_mat:
 			astrolabe_glow_mat.albedo_color = astrolabe_glow_mat.albedo_color.lerp(s_col, 5.0 * delta)
 			astrolabe_glow_mat.emission = astrolabe_glow_mat.albedo_color
-			astrolabe_glow_mat.emission_energy_multiplier = 1.1 + 0.3 * sin(t * 2.4) + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 2.0 + overdrive_light_t * 1.2
+			astrolabe_glow_mat.emission_energy_multiplier = 0.48 + 0.14 * sin(t * 2.4) + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 0.80 + overdrive_light_t * 0.50
 
 	# INFERNO & DRAMATIC EXECUTION LIGHTING: dim room, tint & intensify table spot cleanly
 	overdrive_light_target = maxf(0.0, overdrive_light_target - delta * 0.35)
@@ -2916,8 +2919,8 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 		gfx_env.ambient_light_energy = lerpf(base_amb, gfx_base_ambient_energy * 0.18, dim_amt)
 	if is_instance_valid(table_spot_light):
 		var flick := 1.0 + overdrive_light_t * (0.08 * sin(t * 23.0) + 0.05 * sin(t * 37.0))
-		var base_e := lerpf(gfx_base_spot_energy, gfx_base_spot_energy * 1.28, overdrive_light_t) * flick
-		table_spot_light.light_energy = minf(2.4, lerpf(base_e, gfx_base_spot_energy * 0.28, dim_amt))
+		var base_e := lerpf(gfx_base_spot_energy, gfx_base_spot_energy * 1.24, overdrive_light_t) * flick
+		table_spot_light.light_energy = minf(1.38, lerpf(base_e, gfx_base_spot_energy * 0.28, dim_amt))
 		var base_col := Color(1.0, 0.84, 0.62).lerp(Color(1.0, 0.66, 0.36), overdrive_light_t)
 		table_spot_light.light_color = base_col.lerp(dramatic_lighting_tint, dim_amt * 0.72)
 	if is_instance_valid(opp_fire_fx_root) and opp_fire_fx_root.visible:
@@ -4621,9 +4624,9 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	rim.mesh = rbox
 	rim.position = Vector3(0.0, 0.0, -0.0020 if is_knight_plate else (-0.0022 if is_mage_aura else 0.0))
 	var rim_col := Color(0.68, 0.78, 0.88) if is_knight_plate else (Color(0.32, 0.72, 1.0) if is_mage_aura else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col))
-	var rim_emit := acc_col * (1.15 if is_mage_aura else 0.45) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
+	var rim_emit := acc_col * (0.42 if is_mage_aura else 0.18) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
 	if is_knight_plate:
-		rim.material_override = Toon.pbr(rim_col, "", 0.20, 0.92, Vector2.ONE, Color(0.45, 0.78, 1.0), 0.35)
+		rim.material_override = Toon.pbr(rim_col, "", 0.26, 0.80, Vector2.ONE, Color(0.45, 0.78, 1.0), 0.14)
 	else:
 		rim.material_override = Toon.mat(rim_col, "", 0.0, Vector2.ONE, rim_emit)
 	card_root.add_child(rim)
@@ -4637,10 +4640,10 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		mage_halo.position = Vector3(0.0, 0.0, -0.0046)
 		var hmat := StandardMaterial3D.new()
 		hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		hmat.albedo_color = Color(0.28, 0.68, 1.0, 0.42)
+		hmat.albedo_color = Color(0.28, 0.68, 1.0, 0.18)
 		hmat.emission_enabled = true
 		hmat.emission = acc_col.lerp(Color(0.32, 0.74, 1.0), 0.5)
-		hmat.emission_energy_multiplier = 1.45
+		hmat.emission_energy_multiplier = 0.50
 		mage_halo.material_override = hmat
 		card_root.add_child(mage_halo)
 
@@ -4756,7 +4759,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			p_sub.pixel_size = 0.00105
 			p_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			p_sub.width = 142.0
-			p_sub.position = Vector3(0.0, -0.072, 0.0042)
+			p_sub.position = Vector3(0.0, -0.075, 0.0042)
 			p_sub.visible = not is_mist_hidden
 			card_root.add_child(p_sub)
 
@@ -4769,7 +4772,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		pts_lbl.outline_size = 3
 		pts_lbl.font_size = 16 if (full_custom_art or (is_power and has_custom_tex)) else 19
 		pts_lbl.pixel_size = 0.00120 if (full_custom_art or (is_power and has_custom_tex)) else 0.00130
-		pts_lbl.position = Vector3(0.0, -0.114 if full_custom_art else (-0.106 if is_power and has_custom_tex else -0.110), 0.0042)
+		pts_lbl.position = Vector3(0.0, -0.114 if full_custom_art else (-0.1045 if is_power and has_custom_tex else -0.110), 0.0042)
 		pts_lbl.visible = cards_points_revealed and (not is_mist_hidden)
 		card_root.add_child(pts_lbl)
 
@@ -7577,7 +7580,7 @@ func _setup_minimal_overlay_hud() -> void:
 	)
 	player_hud_grp.add_child(score_goal_bar_ctrl)
 
-	# ZONE 1 TOP-LEFT UNDER CHALICE: Bare Larger Ringless 2D Heartbeat HP Emblem directly beneath Score Chalice!
+	# ZONE 1 TOP-LEFT UNDER CHALICE: Unified 2D Heartbeat HP + Knight Shield Crest Badge!
 	player_hp_pill = null
 	player_hp_lbl = null
 	player_hp_heart = HeartbeatHpScript.new()
@@ -7587,23 +7590,23 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hp_heart.anchor_right = 0.0
 	player_hp_heart.anchor_bottom = 0.0
 	player_hp_heart.offset_left = 18
-	player_hp_heart.offset_top = 182
-	player_hp_heart.offset_right = 166
-	player_hp_heart.offset_bottom = 278
+	player_hp_heart.offset_top = 174
+	player_hp_heart.offset_right = 124
+	player_hp_heart.offset_bottom = 358
 	hud_root.add_child(player_hp_heart)
 	player_hp_heart.call("setup", _get_font(true), false, false)
 	player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", false, player_knight_shield_charge)
 
-	# Disjoint Row beside Player Heart & beneath Score Ledger (x: 166..660, y: 182..218): Cards/Coins + Carry-Out + Cancel
+	# Disjoint Bottom-Left Row: Cards/Coins + Carry-Out + Cancel (shifted lower to bottom edge)
 	bottom_left_status_pill = PanelContainer.new()
 	bottom_left_status_pill.anchor_left = 0.0
 	bottom_left_status_pill.anchor_top = 1.0
 	bottom_left_status_pill.anchor_right = 0.0
 	bottom_left_status_pill.anchor_bottom = 1.0
 	bottom_left_status_pill.offset_left = 18
-	bottom_left_status_pill.offset_top = -90
+	bottom_left_status_pill.offset_top = -48
 	bottom_left_status_pill.offset_right = 224
-	bottom_left_status_pill.offset_bottom = -54
+	bottom_left_status_pill.offset_bottom = -12
 	bottom_left_status_pill.custom_minimum_size = Vector2(206, 36)
 	bottom_left_status_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_left_status_pill.add_theme_stylebox_override("panel", _make_tex_panel_style("ui_status_pill_3d.png", 12, 4))
@@ -7652,9 +7655,9 @@ func _setup_minimal_overlay_hud() -> void:
 	carry_out_pill.anchor_right = 0.0
 	carry_out_pill.anchor_bottom = 1.0
 	carry_out_pill.offset_left = 232
-	carry_out_pill.offset_top = -90
+	carry_out_pill.offset_top = -48
 	carry_out_pill.offset_right = 424
-	carry_out_pill.offset_bottom = -54
+	carry_out_pill.offset_bottom = -12
 	carry_out_pill.custom_minimum_size = Vector2(192, 36)
 	carry_out_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	carry_out_pill.add_theme_stylebox_override("panel", _make_tex_panel_style("ui_carry_plaque_3d.png", 0, 0))
@@ -8088,9 +8091,9 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_grp.anchor_right = 0.0
 	turn_banner_grp.anchor_bottom = 1.0
 	turn_banner_grp.offset_left = 18
-	turn_banner_grp.offset_top = -152
+	turn_banner_grp.offset_top = -106
 	turn_banner_grp.offset_right = 388
-	turn_banner_grp.offset_bottom = -96
+	turn_banner_grp.offset_bottom = -50
 	turn_banner_grp.pivot_offset = Vector2(100, 28)
 	turn_banner_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_banner_grp.visible = false
@@ -8133,8 +8136,8 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_timer_pill = PanelContainer.new()
 	turn_timer_pill.anchor_left = 0.0; turn_timer_pill.anchor_top = 1.0
 	turn_timer_pill.anchor_right = 0.0; turn_timer_pill.anchor_bottom = 1.0
-	turn_timer_pill.offset_left = 18; turn_timer_pill.offset_top = -194
-	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -156
+	turn_timer_pill.offset_left = 18; turn_timer_pill.offset_top = -148
+	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -110
 	turn_timer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_timer_pill.visible = false
 	var tt_sb := StyleBoxFlat.new()
@@ -8179,8 +8182,8 @@ func _setup_minimal_overlay_hud() -> void:
 	bankai_seal_pill = PanelContainer.new()
 	bankai_seal_pill.anchor_left = 0.0; bankai_seal_pill.anchor_top = 1.0
 	bankai_seal_pill.anchor_right = 0.0; bankai_seal_pill.anchor_bottom = 1.0
-	bankai_seal_pill.offset_left = 18; bankai_seal_pill.offset_top = -232
-	bankai_seal_pill.offset_right = 250; bankai_seal_pill.offset_bottom = -198
+	bankai_seal_pill.offset_left = 18; bankai_seal_pill.offset_top = -186
+	bankai_seal_pill.offset_right = 250; bankai_seal_pill.offset_bottom = -152
 	bankai_seal_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bankai_seal_pill.visible = false
 	var bk_sb := StyleBoxFlat.new()
@@ -9050,9 +9053,7 @@ func _setup_minimal_overlay_hud() -> void:
 	brd_vb.add_child(bot_roller_art)
 
 	_setup_card_guide_modal()
-	relic_inspect_modal = RelicInspect3D.new()
-	relic_inspect_modal.name = "RelicInspect3DModal"
-	hud_root.add_child(relic_inspect_modal)
+	_setup_spirko_tip_popup()
 	if get_viewport() and not get_viewport().size_changed.is_connected(_on_battle_viewport_resized):
 		get_viewport().size_changed.connect(_on_battle_viewport_resized)
 
@@ -9449,6 +9450,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	_unlock_tip_queue.clear()
 	if unlock_tip_panel:
 		unlock_tip_panel.visible = false
+	_hide_spirko_tip_popup()
 	if is_tutorial:
 		active_run_profile = {}
 	else:
@@ -9876,6 +9878,109 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			_check_campaign_micro_tutorial()
 	)
 
+func _setup_spirko_tip_popup() -> void:
+	if is_instance_valid(spirko_tip_popup) or not is_instance_valid(hud_root):
+		return
+	spirko_tip_popup = PanelContainer.new()
+	spirko_tip_popup.name = "SpirkoTipPopupWindow"
+	spirko_tip_popup.anchor_left = 0.5
+	spirko_tip_popup.anchor_right = 0.5
+	spirko_tip_popup.anchor_top = 0.0
+	spirko_tip_popup.anchor_bottom = 0.0
+	spirko_tip_popup.offset_left = -310
+	spirko_tip_popup.offset_right = 310
+	spirko_tip_popup.offset_top = 16
+	spirko_tip_popup.offset_bottom = 128
+	spirko_tip_popup.pivot_offset = Vector2(310, 56)
+	spirko_tip_popup.z_index = 44
+	spirko_tip_popup.visible = false
+	spirko_tip_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	var pop_sb := _make_plaque_style(Color(0.075, 0.052, 0.040, 0.96), Color(0.92, 0.74, 0.30, 0.96), 12)
+	pop_sb.set_border_width_all(2)
+	pop_sb.content_margin_left = 18
+	pop_sb.content_margin_right = 14
+	pop_sb.content_margin_top = 10
+	pop_sb.content_margin_bottom = 12
+	spirko_tip_popup.add_theme_stylebox_override("panel", pop_sb)
+	hud_root.add_child(spirko_tip_popup)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	spirko_tip_popup.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	vb.add_child(hdr)
+
+	var ic := LialoIcons.make_icon_rect("ghost", 18, Color(0.54, 0.94, 1.0))
+	hdr.add_child(ic)
+
+	spirko_tip_title_lbl = Label.new()
+	spirko_tip_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spirko_tip_title_lbl.text = "SPIRKO'S TIP"
+	spirko_tip_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	spirko_tip_title_lbl.add_theme_font_override("font", _get_font(true))
+	spirko_tip_title_lbl.add_theme_font_size_override("font_size", 17)
+	spirko_tip_title_lbl.add_theme_color_override("font_color", Color(0.54, 0.94, 1.0))
+	spirko_tip_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03))
+	spirko_tip_title_lbl.add_theme_constant_override("outline_size", 4)
+	hdr.add_child(spirko_tip_title_lbl)
+
+	spirko_tip_close_btn = Button.new()
+	spirko_tip_close_btn.text = "✕"
+	spirko_tip_close_btn.custom_minimum_size = Vector2(28, 28)
+	spirko_tip_close_btn.tooltip_text = _tr("Close Tip (Esc)", "Zavřít tip (Esc)")
+	spirko_tip_close_btn.add_theme_font_override("font", _get_font(true))
+	spirko_tip_close_btn.add_theme_font_size_override("font_size", 14)
+	spirko_tip_close_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.64))
+	spirko_tip_close_btn.add_theme_stylebox_override("normal", _make_ink_btn_style(Color(0.86, 0.32, 0.28), false))
+	spirko_tip_close_btn.add_theme_stylebox_override("hover", _make_ink_btn_style(Color(1.0, 0.44, 0.36), true))
+	spirko_tip_close_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	spirko_tip_close_btn.pressed.connect(func():
+		emit_signal("play_sfx_requested", "ui_click")
+		_hide_spirko_tip_popup()
+	)
+	hdr.add_child(spirko_tip_close_btn)
+
+	spirko_tip_body_lbl = Label.new()
+	spirko_tip_body_lbl.text = ""
+	spirko_tip_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	spirko_tip_body_lbl.add_theme_font_override("font", _get_font(false))
+	spirko_tip_body_lbl.add_theme_font_size_override("font_size", 14)
+	spirko_tip_body_lbl.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
+	vb.add_child(spirko_tip_body_lbl)
+
+
+func _show_spirko_tip_popup(title_txt: String, body_txt: String) -> void:
+	if not is_instance_valid(spirko_tip_popup):
+		_setup_spirko_tip_popup()
+	if not is_instance_valid(spirko_tip_popup):
+		return
+	if spirko_tip_tween and spirko_tip_tween.is_valid():
+		spirko_tip_tween.kill()
+	if is_instance_valid(spirko_tip_title_lbl):
+		spirko_tip_title_lbl.text = title_txt
+	if is_instance_valid(spirko_tip_body_lbl):
+		spirko_tip_body_lbl.text = body_txt
+	spirko_tip_popup.visible = true
+	spirko_tip_popup.modulate.a = 0.0
+	spirko_tip_popup.scale = Vector2(0.92, 0.92)
+	spirko_tip_tween = create_tween()
+	spirko_tip_tween.set_parallel(true)
+	spirko_tip_tween.tween_property(spirko_tip_popup, "modulate:a", 1.0, 0.22)
+	spirko_tip_tween.tween_property(spirko_tip_popup, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _hide_spirko_tip_popup() -> void:
+	if not is_instance_valid(spirko_tip_popup):
+		return
+	if spirko_tip_tween and spirko_tip_tween.is_valid():
+		spirko_tip_tween.kill()
+	spirko_tip_popup.visible = false
+	spirko_tip_popup.modulate.a = 1.0
+	spirko_tip_popup.scale = Vector2.ONE
+
+
 func _check_campaign_micro_tutorial() -> void:
 	if tutorial_mode or active_run_profile.is_empty():
 		return
@@ -9892,7 +9997,7 @@ func _check_campaign_micro_tutorial() -> void:
 	Catalog.save_profile(active_run_profile)
 	var title_t := str(tip.get("title_cs" if opts_language == "cs" else "title_en", "SPIRKO TIP"))
 	var body_t := str(tip.get("body_cs" if opts_language == "cs" else "body_en", ""))
-	_flash_turn_toast(title_t, body_t, Color(0.45, 0.94, 1.0), 4.6, true)
+	_show_spirko_tip_popup(title_t, body_t)
 	if combat_log_drawer != null:
 		combat_log_drawer.add_entry("%s — %s" % [title_t, body_t], Color(0.45, 0.94, 1.0))
 
@@ -11691,7 +11796,7 @@ func _process(delta: float) -> void:
 		var target_hl := 0.52 if (is_player_turn and not busy_animating) else 0.26
 		player_hand_light.light_energy = lerpf(player_hand_light.light_energy, target_hl, 7.0 * delta)
 	if table_spot_light:
-		var target_sl := 1.90 if (cards_tucked or wager_showcase_boost > 0.1) else (1.72 if (is_player_turn and not busy_animating) else 1.35)
+		var target_sl := 1.12 if (cards_tucked or wager_showcase_boost > 0.1) else (0.96 if (is_player_turn and not busy_animating) else 0.76)
 		table_spot_light.light_energy = lerpf(table_spot_light.light_energy, target_sl, 5.5 * delta)
 	if hearth_fire_light:
 		hearth_fire_light.light_energy = 2.6 + sin(t * 11.0) * 0.35 + cos(t * 17.5) * 0.22
@@ -12372,6 +12477,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_card_guide_modal(false)
 			get_viewport().set_input_as_handled()
 		return
+	if spirko_tip_popup and spirko_tip_popup.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_hide_spirko_tip_popup()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
 		if visible and not _is_cinematic_playing():
 			_toggle_card_guide_modal(true)
@@ -12745,62 +12855,8 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 		return
 	_play_player_cards_3d([c_idx], card["suit"])
 
-func _inspect_table_prop_3d(prop_id: String) -> bool:
-	if not is_instance_valid(relic_inspect_modal) or prop_id == "":
-		return false
-	if prop_id.begins_with("relic:") or prop_id.begins_with("trelic:"):
-		var rid := prop_id.substr(7) if prop_id.begins_with("trelic:") else prop_id.substr(6)
-		emit_signal("play_sfx_requested", "ui_click")
-		relic_inspect_modal.inspect_relic(rid, opts_language, true, true)
-		return true
-	if prop_id == "opp_relic":
-		emit_signal("play_sfx_requested", "ui_click")
-		relic_inspect_modal.inspect_relic("REL_ROYAL", opts_language, true, false, _tr("Rival's Table Sigil", "Soupeřova pečeť na stole"))
-		return true
-	var info: Array[String] = _get_prop_hover_info(prop_id)
-	var p_title := info[0] if info.size() > 0 and info[0] != "" else prop_id.capitalize()
-	var p_desc := info[1] if info.size() > 1 else ""
-	var custom_n: Node3D = null
-	var glb_p := ""
-	var accent := Color(0.92, 0.74, 0.34)
-	var cat := _tr("TABLE ITEM", "PŘEDMĚT NA STOLE")
-	match prop_id:
-		"mug":
-			custom_n = Node3D.new()
-			RelicMesh.build_tavern_mug_meshes(custom_n)
-			accent = Color(0.94, 0.78, 0.36)
-		"coins":
-			custom_n = Node3D.new()
-			RelicMesh.build_coins_pouch_meshes(custom_n)
-			accent = Color(1.0, 0.84, 0.28)
-		"dice":
-			custom_n = Node3D.new()
-			RelicMesh.build_bone_dice_meshes(custom_n)
-			accent = Color(0.92, 0.86, 0.70)
-		"bell":
-			custom_n = Node3D.new()
-			RelicMesh.build_shop_bell_meshes(custom_n)
-			accent = Color(0.96, 0.80, 0.32)
-		"phial", "opp_phial":
-			custom_n = Node3D.new()
-			RelicMesh.build_hellfire_phial_meshes(custom_n)
-			accent = Color(0.96, 0.44, 0.24) if prop_id == "opp_phial" else Color(0.84, 0.42, 1.0)
-			if prop_id == "opp_phial":
-				cat = _tr("RIVAL ARTIFACT", "ARTEFAKT SOUPEŘE")
-		"sword":
-			var sw_info: Dictionary = Catalog.get_sword_skin(active_sword_skin_id) if Catalog else {}
-			custom_n = RelicMesh.build_sword_3d_mesh(active_sword_skin_id, sw_info)
-			glb_p = ""
-			accent = Color(0.86, 0.92, 1.0)
-			cat = _tr("OATH BLADE", "ČEPEL PŘÍSAHY")
-		"discard":
-			accent = Color(0.98, 0.84, 0.42)
-		_:
-			if not prop_id.begins_with("shop_item_"):
-				return false
-	emit_signal("play_sfx_requested", "ui_click")
-	relic_inspect_modal.inspect_prop(prop_id, p_title, cat, p_desc, glb_p, accent, opts_language, custom_n)
-	return true
+func _inspect_table_prop_3d(_prop_id: String) -> bool:
+	return false
 
 func _trigger_tavern_prop_click(prop_id: String) -> void:
 	if prop_id == "mug" and is_instance_valid(tavern_mug_root):
@@ -16120,9 +16176,9 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 		turn_banner_grp.anchor_right = 0.0
 		turn_banner_grp.anchor_bottom = 1.0
 		turn_banner_grp.offset_left = 18
-		turn_banner_grp.offset_top = -152
+		turn_banner_grp.offset_top = -106
 		turn_banner_grp.offset_right = 388
-		turn_banner_grp.offset_bottom = -96
+		turn_banner_grp.offset_bottom = -50
 		turn_banner_grp.pivot_offset = Vector2(100, 28)
 		turn_banner_lbl.position = Vector2(0, 0)
 		turn_banner_lbl.size = Vector2(370, 52)

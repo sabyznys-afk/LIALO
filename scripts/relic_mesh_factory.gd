@@ -215,6 +215,12 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 		Color(0.88, 0.84, 0.78), Color(0.10, 0.08, 0.09),
 		0.76, 54.0, 0.82, 28.0, 0.56, 0.00085, Vector2.ONE, 0.88
 	)
+	var goblet_gold_mat := _make_handdrawn_mat(
+		"res://assets/textures/relics/goblet_gold_ink.png",
+		Color(1.08, 0.90, 0.42), Color(0.24, 0.13, 0.03),
+		0.56, 52.0, 0.88, 30.0, 0.62, 0.00080, Vector2.ONE, 0.84,
+		Color(0.08, 0.05, 0.01), "res://assets/textures/relics/relic_metal_normal.png"
+	)
 	var ruby_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/blood_wine_ink.png",
 		Color(1.06, 0.32, 0.36), Color(0.28, 0.04, 0.06),
@@ -275,18 +281,21 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 	)
 	var timber_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/gallows_oak_ink.png",
-		Color(0.92, 0.86, 0.78), Color(0.10, 0.07, 0.04),
-		0.90, 42.0, 0.12, 16.0, 0.28, 0.00095, Vector2.ONE, 0.86
+		Color(0.92, 0.84, 0.76), Color(0.10, 0.07, 0.04),
+		0.90, 42.0, 0.12, 16.0, 0.28, 0.00095, Vector2.ONE, 0.86, Color.BLACK,
+		"res://assets/textures/relics/relic_wood_normal.png"
 	)
 	var iron_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/forged_steel_ink.png",
 		Color(0.42, 0.44, 0.48), Color(0.08, 0.08, 0.10),
-		0.72, 46.0, 0.56, 24.0, 0.46, 0.00080, Vector2.ONE, 0.82
+		0.72, 46.0, 0.56, 24.0, 0.46, 0.00080, Vector2.ONE, 0.82, Color.BLACK,
+		"res://assets/textures/relics/relic_metal_normal.png"
 	)
 	var bronze_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/cracked_bronze_ink.png",
-		Color(1.02, 0.96, 0.86), Color(0.16, 0.16, 0.14),
-		0.72, 46.0, 0.62, 24.0, 0.52, 0.00085, Vector2.ONE, 0.80
+		Color(1.04, 0.92, 0.72), Color(0.16, 0.12, 0.08),
+		0.66, 48.0, 0.72, 26.0, 0.56, 0.00085, Vector2.ONE, 0.82, Color.BLACK,
+		"res://assets/textures/relics/relic_metal_normal.png"
 	)
 	var coal_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/ember_coal_ink.png",
@@ -326,7 +335,9 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 				mi.material_override = rune_mat
 			elif "CopperWire" in nm:
 				mi.material_override = copper_mat
-			elif "GobletBody" in nm or "SilverCollar" in nm:
+			elif "GobletBody" in nm:
+				mi.material_override = goblet_gold_mat
+			elif "SilverCollar" in nm:
 				mi.material_override = silver_mat
 			elif "RubyGems" in nm or "WaxRibbon" in nm or "OathSeal" in nm or "SevenWaxSeal" in nm or "BloodRuneCore" in nm:
 				mi.material_override = ruby_mat

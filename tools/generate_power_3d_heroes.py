@@ -67,20 +67,25 @@ def _gen_clean_metal_tex(path: Path, base_rgb: tuple[float, float, float], ink_r
 
 
 def _gen_gothic_feather_tex(path: Path, base_rgb: tuple[float, float, float], tip_rgb: tuple[float, float, float]) -> None:
+    """Crisp hand-drawn woodcut feather texture matching LIALO card art (central quill + ink barbs + warm flame gradient)."""
     W, H = 1024, 1024
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     u, v = x / W, y / H
     b = np.array(base_rgb, dtype=np.float32)
     tp = np.array(tip_rgb, dtype=np.float32)
-    arr = b * (1.0 - v[..., None] * 0.85) + tp * (v[..., None] * 0.85)
-    img = Image.fromarray(_add_paper_grain(arr, 0.026), mode="RGB")
+    # Rich gradient from deep scarlet-ember core to bright gold tips with woodcut variation
+    wave = np.sin(u * 26.0 + v * 14.0) * 10.0
+    arr = b * (1.0 - v[..., None] * 0.82) + tp * (v[..., None] * 0.82) + wave[..., None]
+    img = Image.fromarray(_add_paper_grain(arr, 0.022), mode="RGB")
     draw = ImageDraw.Draw(img)
-    ink = (32, 18, 12)
-    for sx in range(0, W, 42):
-        draw.line([(sx, 0), (sx, H)], fill=ink, width=2)
-        for sy in range(12, H - 12, 18):
-            draw.line([(sx, sy), (sx + 18, sy + 14)], fill=ink, width=1)
-            draw.line([(sx, sy), (sx - 18, sy + 14)], fill=ink, width=1)
+    ink = (28, 14, 10)
+    hi = (254, 224, 118)
+    for sx in range(32, W, 64):
+        draw.line([(sx, 0), (sx, H)], fill=ink, width=4)
+        draw.line([(sx + 2, 0), (sx + 2, H)], fill=hi, width=1)
+        for sy in range(10, H - 10, 14):
+            draw.line([(sx, sy), (sx + 28, sy + 16)], fill=ink, width=2)
+            draw.line([(sx, sy), (sx - 28, sy + 16)], fill=ink, width=2)
     img.save(path, "PNG")
 
 
@@ -264,38 +269,72 @@ def build_power_storm_spear() -> list[MeshData]:
 
 
 def build_power_ash_phoenix() -> list[MeshData]:
-    # Articulated 3D Ash Phoenix (~0.76m span) with clean pivoted wings (NO painted static flames!)
+    # Sculpted Organic Hand-Drawn 3D Ash Phoenix (~0.78m span) — ZERO blocky rectangular feathers!
     body = MeshData("Body")
-    add_ellipsoid(body, (0.0, 0.0, 0.0), (0.068, 0.125, 0.058), 20, 14)
-    # Arched neck & crested eagle head + hooked beak
-    neck_pts = [(0.0, 0.09, 0.0), (0.0, 0.16, 0.026), (0.0, 0.22, 0.044), (0.0, 0.26, 0.072)]
-    add_swept_3d(body, neck_pts, [0.044, 0.034, 0.030, 0.024], segs=14)
-    add_swept_3d(body, [(0.0, 0.265, 0.078), (0.0, 0.258, 0.118), (0.0, 0.238, 0.132)], [0.014, 0.008, 0.002], segs=8)
-    for ci in range(3):
-        add_swept_3d(body, [(0.0, 0.275, 0.056), ((ci - 1) * 0.016, 0.34, 0.006 - ci * 0.012)], [0.008, 0.002], segs=6)
+    # Aerodynamic breast + torso taper
+    torso_pts = [(0.0, -0.11, -0.02), (0.0, -0.03, 0.005), (0.0, 0.05, 0.014), (0.0, 0.11, 0.005)]
+    add_swept_3d(body, torso_pts, [0.024, 0.064, 0.072, 0.048], segs=20, aspect_b=0.86)
+    # S-curved neck + sculpted raptor head + hooked beak + 5 sweeping crest plumes
+    neck_pts = [(0.0, 0.09, 0.004), (0.0, 0.16, 0.028), (0.0, 0.22, 0.046), (0.0, 0.265, 0.076)]
+    add_swept_3d(body, neck_pts, [0.044, 0.034, 0.029, 0.025], segs=16)
+    add_ellipsoid(body, (0.0, 0.270, 0.080), (0.024, 0.024, 0.032), 14, 10)
+    add_swept_3d(body, [(0.0, 0.272, 0.098), (0.0, 0.264, 0.132), (0.0, 0.240, 0.146)], [0.014, 0.008, 0.002], segs=10)
+    for ci in range(5):
+        off_x = (ci - 2) * 0.011
+        drop_y = abs(ci - 2) * 0.012
+        crest_pts = [
+            (off_x * 0.3, 0.284, 0.068),
+            (off_x * 0.8, 0.338 - drop_y * 0.4, 0.028),
+            (off_x * 1.4, 0.365 - drop_y, -0.028),
+        ]
+        add_swept_3d(body, crest_pts, [0.009, 0.012, 0.002], segs=8, aspect_b=0.22)
 
     parts: list[MeshData] = [finalize_mesh(body)]
-    # Articulated inner + outer wings pivoted cleanly at local zero inside each node!
+    # Articulated inner + outer wings pivoted cleanly at local zero inside each node — carved swept airfoil feathers!
     for sgn, pfx in [(-1.0, "WingL"), (1.0, "WingR")]:
         w_in = MeshData(f"{pfx}_In")
-        add_swept_3d(w_in, [(0.0, 0.0, 0.0), (sgn * 0.14, 0.04, -0.02), (sgn * 0.24, 0.06, -0.04)], [0.022, 0.018, 0.014], segs=10)
-        for fi in range(6):
-            fx = sgn * (0.04 + fi * 0.036)
-            add_rounded_box(w_in, (fx, -0.065, -0.025), (0.020, 0.088, 0.006), bevel=0.0022, subdiv=4, rot_deg=(6.0, 0.0, -sgn * (8.0 + fi * 3.5)))
+        add_swept_3d(w_in, [(0.0, 0.0, 0.0), (sgn * 0.12, 0.045, -0.015), (sgn * 0.22, 0.062, -0.032)], [0.024, 0.019, 0.014], segs=12)
+        for fi in range(7):
+            u = fi / 6.0
+            rx = sgn * (0.035 + u * 0.185)
+            ry = 0.014 + u * 0.036
+            rz = -0.018 - u * 0.014
+            plen = 0.155 + math.sin(u * math.pi) * 0.042
+            f_pts = [
+                (rx, ry, rz),
+                (rx + sgn * 0.016, ry - plen * 0.52, rz - 0.016),
+                (rx + sgn * 0.036, ry - plen, rz - 0.042),
+            ]
+            add_swept_3d(w_in, f_pts, [0.022, 0.026, 0.004], segs=10, aspect_b=0.17)
         parts.append(finalize_mesh(w_in))
 
         w_out = MeshData(f"{pfx}_Out")
-        add_swept_3d(w_out, [(0.0, 0.0, 0.0), (sgn * 0.16, 0.05, -0.03), (sgn * 0.28, 0.08, -0.06)], [0.014, 0.010, 0.005], segs=8)
-        for fi in range(7):
-            fx = sgn * (0.03 + fi * 0.036)
-            plen = 0.115 - fi * 0.008
-            add_rounded_box(w_out, (fx, -0.055 + fi * 0.006, -0.035), (0.018, plen, 0.005), bevel=0.0020, subdiv=4, rot_deg=(8.0, sgn * 10.0, -sgn * (24.0 + fi * 6.0)))
+        add_swept_3d(w_out, [(0.0, 0.0, 0.0), (sgn * 0.14, 0.038, -0.020), (sgn * 0.26, 0.068, -0.045)], [0.015, 0.011, 0.005], segs=10)
+        for fi in range(8):
+            u = fi / 7.0
+            rx = sgn * (0.020 + u * 0.220)
+            ry = 0.008 + u * 0.052
+            rz = -0.012 - u * 0.028
+            plen = 0.175 - u * 0.035
+            arc_x = rx + sgn * (0.045 + u * 0.075)
+            p_pts = [
+                (rx, ry, rz),
+                (rx + sgn * 0.024, ry - plen * 0.45, rz - 0.014),
+                (arc_x, ry - plen, rz - 0.038),
+            ]
+            add_swept_3d(w_out, p_pts, [0.018, 0.022, 0.003], segs=10, aspect_b=0.16)
         parts.append(finalize_mesh(w_out))
 
     tail = MeshData("TailPlumes")
-    for ti in (-1.0, 0.0, 1.0):
-        t_pts = [(ti * 0.020, -0.10, -0.02), (ti * 0.058, -0.22, -0.07), (ti * 0.095, -0.34, -0.11)]
-        add_swept_3d(tail, t_pts, [0.018, 0.024, 0.004], segs=10, aspect_b=0.28)
+    for ti in (-2.0, -1.0, 0.0, 1.0, 2.0):
+        spread = ti * 0.046
+        len_t = 0.36 - abs(ti) * 0.035
+        t_pts = [
+            (ti * 0.014, -0.09, -0.018),
+            (spread * 0.75, -0.21, -0.056),
+            (spread * 1.45, -0.09 - len_t, -0.105 - abs(ti) * 0.012),
+        ]
+        add_swept_3d(tail, t_pts, [0.016, 0.025, 0.0035], segs=12, aspect_b=0.20)
     parts.append(finalize_mesh(tail))
     return parts
 

@@ -18,7 +18,6 @@ const TavernBuilder = preload("res://scripts/battle/tavern_scene_builder.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
-const RELIC_INSPECT_PATH := "res://scripts/ui/relic_inspect_3d.gd"
 
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
@@ -82,7 +81,6 @@ var suit_pick_bar: HBoxContainer
 var slam_btn: Button
 var cancel_btn: Button
 var draw_btn: Button
-var relic_inspect_3d: Control = null
 var parry_panel: PanelContainer
 var parry_title_lbl: Label
 var parry_timer_lbl: Label
@@ -233,7 +231,7 @@ func _process(delta: float) -> void:
 	var my_pub := _get_pub_seat(my_seat)
 	var i_am_alive := bool(my_pub.get("alive", true))
 	var match_over := bool(public_state.get("match_over", false))
-	var modal_open := (is_instance_valid(parry_panel) and parry_panel.visible) or (is_instance_valid(victory_panel) and victory_panel.visible) or (is_instance_valid(suit_pick_modal) and suit_pick_modal.visible) or (is_instance_valid(relic_inspect_3d) and relic_inspect_3d.visible)
+	var modal_open := (is_instance_valid(parry_panel) and parry_panel.visible) or (is_instance_valid(victory_panel) and victory_panel.visible) or (is_instance_valid(suit_pick_modal) and suit_pick_modal.visible)
 
 	# Free camera look-around when >2 players & NOT your turn; smoothly return to static view on your turn!
 	var allow_free_look := _freelook_enabled and (seats_arr.size() > 2) and (active_turn_seat != my_seat) and not modal_open and not match_over
@@ -403,12 +401,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_ESCAPE:
-			if is_instance_valid(relic_inspect_3d) and relic_inspect_3d.visible:
-				relic_inspect_3d.call("close_inspect")
-				var vp_ri := get_viewport()
-				if vp_ri != null:
-					vp_ri.set_input_as_handled()
-				return
 			if is_instance_valid(suit_pick_modal) and suit_pick_modal.visible:
 				suit_pick_modal.visible = false
 				_pending_wild_play_indices.clear()
@@ -428,23 +420,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if not mb.pressed:
 			return
-		var modal_open := (is_instance_valid(parry_panel) and parry_panel.visible) or (is_instance_valid(victory_panel) and victory_panel.visible) or (is_instance_valid(suit_pick_modal) and suit_pick_modal.visible) or (is_instance_valid(relic_inspect_3d) and relic_inspect_3d.visible)
+		var modal_open := (is_instance_valid(parry_panel) and parry_panel.visible) or (is_instance_valid(victory_panel) and victory_panel.visible) or (is_instance_valid(suit_pick_modal) and suit_pick_modal.visible)
 		if modal_open:
 			return
 		var my_turn: bool = (int(public_state.get("turn_seat", -1)) == my_seat) and public_state.get("pending_parry", {}).is_empty() and bool(_get_pub_seat(my_seat).get("alive", true))
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			if hovered_item_id != "" or hovered_item_uid != "":
-				_inspect_mp_table_relic(hovered_item_id, hovered_item_uid)
-				var vp_ri2 := get_viewport()
-				if vp_ri2 != null:
-					vp_ri2.set_input_as_handled()
-				return
-			if hovered_tavern_prop != "":
-				_inspect_mp_table_prop(hovered_tavern_prop)
-				var vp_rp := get_viewport()
-				if vp_rp != null:
-					vp_rp.set_input_as_handled()
-				return
 			if my_turn and not top_down_manual and hovered_card_idx >= 0 and hovered_card_idx < my_hand.size():
 				_toggle_mp_stage_card(hovered_card_idx)
 				var vp_r := get_viewport()
@@ -459,21 +439,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				if my_turn and mp_net != null and rem_u > 0:
 					play_sfx_requested.emit("prop_coins")
 					mp_net.send_use_item(u_key, selected_target)
-				else:
-					_inspect_mp_table_relic(hovered_item_id, hovered_item_uid)
 				return
 			if hovered_draw_deck:
 				if my_turn and mp_net != null:
 					play_sfx_requested.emit("btn_wooden_slam")
 					mp_net.send_draw_card()
-				elif top_down_manual:
-					_inspect_mp_table_prop("deck")
 				return
 			if hovered_tavern_prop != "":
-				if top_down_manual and not my_turn:
-					_inspect_mp_table_prop(hovered_tavern_prop)
-				else:
-					_trigger_mp_tavern_prop(hovered_tavern_prop)
+				_trigger_mp_tavern_prop(hovered_tavern_prop)
 				return
 			if hovered_card_idx >= 0 and hovered_card_idx < my_hand.size() and not top_down_manual:
 				if my_turn:
@@ -1414,13 +1387,6 @@ func _build_hud() -> void:
 	combat_log_rtl.add_theme_font_size_override("normal_font_size", 12)
 	combat_log_rtl.add_theme_color_override("default_color", Color(0.92, 0.88, 0.78))
 	cl_vb.add_child(combat_log_rtl)
-
-	if not is_instance_valid(relic_inspect_3d) and ResourceLoader.exists(RELIC_INSPECT_PATH):
-		var ri_scr := ResourceLoader.load(RELIC_INSPECT_PATH) as GDScript
-		if ri_scr != null and ri_scr.can_instantiate():
-			relic_inspect_3d = ri_scr.new() as Control
-			if relic_inspect_3d != null:
-				hud_root.add_child(relic_inspect_3d)
 
 	add_child(hud_layer)
 
@@ -2845,67 +2811,3 @@ func _show_calligraphic_banner(title_txt: String, sub_txt: String = "", tier: in
 			calligraphic_banner_grp.visible = false
 	)
 
-
-func _inspect_mp_table_prop(prop_id: String) -> void:
-	if not is_instance_valid(relic_inspect_3d) or prop_id.is_empty():
-		return
-	var custom_n: Node3D = null
-	var p_title := prop_id.capitalize()
-	var p_desc := "Tavern tabletop artifact."
-	var accent := Color(0.92, 0.74, 0.34)
-	match prop_id:
-		"mug":
-			custom_n = Node3D.new()
-			RelicMesh.build_tavern_mug_meshes(custom_n)
-			p_title = "Spiced Mead Tankard"
-			p_desc = "Click to clink tankards and steady your nerve."
-		"coins":
-			custom_n = Node3D.new()
-			RelicMesh.build_coins_pouch_meshes(custom_n)
-			p_title = "Florin Purse"
-			p_desc = "Tavern gold pouch on the felt."
-			accent = Color(1.0, 0.84, 0.28)
-		"dice":
-			custom_n = Node3D.new()
-			RelicMesh.build_bone_dice_meshes(custom_n)
-			p_title = "Bone Fortune Dice"
-			p_desc = "Carved bone dice for luck and atmosphere."
-		"bell":
-			custom_n = Node3D.new()
-			RelicMesh.build_shop_bell_meshes(custom_n)
-			p_title = "Tavern Brass Bell"
-			p_desc = "Signals round transitions."
-		"phial":
-			custom_n = Node3D.new()
-			RelicMesh.build_hellfire_phial_meshes(custom_n)
-			p_title = "Hellfire Phial"
-			p_desc = "Volatile tavern alchemy phial."
-			accent = Color(0.84, 0.42, 1.0)
-		"deck":
-			p_title = "Draw Deck"
-			p_desc = "Click on your turn to draw a card."
-	relic_inspect_3d.call("inspect_prop", prop_id, p_title, "MP TABLE ITEM", p_desc, "", accent, "en", custom_n)
-	play_sfx_requested.emit("ui_click")
-
-
-func _inspect_mp_table_relic(item_id: String, item_uid: String = "") -> void:
-	if not is_instance_valid(relic_inspect_3d) or item_id.is_empty():
-		return
-	var is_catalog := not Catalog.get_relic(item_id).is_empty() or not Catalog.get_table_relic(item_id).is_empty()
-	var mesh_id := item_id if is_catalog else str(MP_ITEM_MESH_MAP.get(item_id, "TRELIC_BLOOD_SEAL"))
-	var rem_uses := maxi(0, MAX_MP_ITEM_USES - int(mp_item_uses.get(item_uid, 0)))
-	var src_txt := "Multiplayer Tabletop (%d/%d uses left)" % [rem_uses, MAX_MP_ITEM_USES]
-	relic_inspect_3d.call("inspect_relic", mesh_id, "en", true, true, src_txt)
-	if not is_catalog:
-		var ii: Dictionary = Config.get_mp_item_info(item_id)
-		if not ii.is_empty():
-			var t_lbl = relic_inspect_3d.get("_title_lbl")
-			if is_instance_valid(t_lbl):
-				t_lbl.text = str(ii.get("name", item_id))
-			var c_lbl = relic_inspect_3d.get("_cat_lbl")
-			if is_instance_valid(c_lbl):
-				c_lbl.text = "MP TABLETOP RELIC"
-			var d_lbl = relic_inspect_3d.get("_desc_lbl")
-			if is_instance_valid(d_lbl):
-				d_lbl.text = str(ii.get("desc", ii.get("short", "")))
-	play_sfx_requested.emit("ui_click")

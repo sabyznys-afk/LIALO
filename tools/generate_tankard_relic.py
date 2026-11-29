@@ -911,8 +911,29 @@ def validate_mesh_winding_and_uvs(meshes: list[MeshData]) -> None:
         md.indices = kept_indices
         if not md.indices:
             raise ValueError(f"All triangles pruned as degenerate in mesh {md.name}")
-        if flipped > 0 or pruned > 0:
-            print(f"  [validate] {md.name}: pruned={pruned} degenerate, aligned={flipped} tris")
+
+        # Open-edge / edge-seam crack detector (quantized half-edge pairing)
+        edge_counts: dict[tuple[tuple[int, int, int], tuple[int, int, int]], int] = {}
+        qpos = [(round(float(p[0]) * 20000.0), round(float(p[1]) * 20000.0), round(float(p[2]) * 20000.0)) for p in pos_arr]
+        for ti in range(0, len(md.indices), 3):
+            tri = (md.indices[ti], md.indices[ti + 1], md.indices[ti + 2])
+            for k in range(3):
+                qa, qb = qpos[tri[k]], qpos[tri[(k + 1) % 3]]
+                if qa != qb:
+                    edge_counts[(qa, qb)] = edge_counts.get((qa, qb), 0) + 1
+        unmatched = 0
+        for (qa, qb), cnt in edge_counts.items():
+            opp = edge_counts.get((qb, qa), 0)
+            if cnt > opp:
+                unmatched += (cnt - opp)
+        solid_seam_guarded = any(k in md.name for k in (
+            "SlateMonolith", "GallowsPost", "IronBraces", "TimberCradle", "WhetstoneBlock",
+            "BoneDice", "ChestBody", "ChestBrass", "StoneArchFrame", "MirrorGlass", "MirrorCrystal", "ShardGoldRim",
+        ))
+        if solid_seam_guarded and unmatched > 0:
+            raise RuntimeError(f"Open boundary edge / seam crack detected in solid mesh '{md.name}': {unmatched} unmatched half-edges")
+        if flipped > 0 or pruned > 0 or unmatched > 0:
+            print(f"  [validate] {md.name}: pruned={pruned}, aligned={flipped}, boundary_edges={unmatched}")
 
 
 def export_glb(meshes: list[MeshData], out_path: Path) -> None:

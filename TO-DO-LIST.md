@@ -17,19 +17,19 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 > - **Tempo & Zoom:** ~1.6× pomalejší filmové tempo + plynulý camera zoom-in (`-6°` až `-9.5°` FOV) na **každou aktivní schopnost i každé nabití Rytířského štítu (`+1/3`, `+2/3`, `3/3`)**.
 
 ### Checklist Fází `/goal` (v0.199)
-- [ ] **Fáze 1 — Rychlé UI, HUD, Světlo & Enchant Glint Opravy (#1, #2b, #5, #6, #7, #9, #10):**
-  - [ ] `#1` Power karty: vykreslit název & krátký efekt přímo do barevného banneru a hnědého štítku na kartě; zarovnat `Unlocked (MP Ready)` + zdroj čistě pod kartu (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`).
-  - [ ] `#2b` Odstranit modální okno & tlačítko `3D Inspect` — ponechat jen plynulé otáčení v dlaždici (`relic_inspect_3d.gd`, `deck_builder_panel.gd`, `downpour_root.gd`).
-  - [ ] `#5` `SPIRKO'S TIP` posunout výš k hornímu okraji a předělat na rámované pop-up okno s zavíracím křížkem `[✕]` (`scripts/battle_table_3d.gd`).
-  - [ ] `#6` Odebrat kruhový indikátor kolem Srdce, přesunout Rytířský Štít (`0/3`) přímo **pod** Srdce a rozšířit společné tmavě-zlaté pozadí pod oba prvky (`scripts/heartbeat_hp_display.gd`, `scripts/battle_table_3d.gd`).
-  - [ ] `#7` Posunout spodní levý blok (`TURN: 31s` + `YOUR TURN` + `Cards & Gold`) níž ke spodní hraně (`scripts/battle_table_3d.gd`).
-  - [ ] `#9` Snížit intenzitu horního středového světla stolu (`table_spot_light`) a odstranit přesvícený žlutý přepal středu stolu.
-  - [ ] `#10` Výrazně utlumit enchant glint a emisivní záři u všech edic karet (`MAGE`, `KNIGHT`, `MERCHANT`, `THIEF`) v `shaders/card_fx.gdshader`.
-- [ ] **Fáze 2 — Oprava Spár Relikvií, Zlatý Pohár, Rework Zvonu & Kreslený 3D Styl (#2a, #3, #4):**
-  - [ ] `#4a` Trvalá oprava mezer u hran v `add_rounded_box()` (`tools/generate_all_handdrawn_relics.py`) + automatický Open-Edge / Crack check ve `validate_mesh_winding_and_uvs()`.
-  - [ ] `#2a` `TRELIC_BLOOD_SEAL` (Pohár): bohaté 24k zlato místo vybledlé šedé + výraznější větší zlatá žebra, kleštiny rubínů a reliéfní detaily.
-  - [ ] `#3` `TRELIC_SOUL_BELL` (Zvon): kompletní rework modelu i textury — jednotný celistvý dubový sloupek bez černé štěrbiny, nový gotický zvon se závěsem/srdcem a čistá woodcut bronzová textura bez pruhovaných artefaktů.
-  - [ ] `#4b` `TRELIC_STAR_BOW` bez spár + jemnější kreslený dřevorytový 3D styl jako na kartách (`power_ash_phoenix.glb` a další) + bohatší item-mounted VFX efekty přímo na relikviích a Power itemech.
+- [x] **Fáze 1 — Rychlé UI, HUD, Světlo & Enchant Glint Opravy (#1, #2b, #5, #6, #7, #9, #10):**
+  - [x] `#1` Power karty: vykreslit název & krátký efekt přímo do barevného banneru a hnědého štítku na kartě; zarovnat `Unlocked (MP Ready)` + zdroj čistě pod kartu (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`).
+  - [x] `#2b` Odstranit modální okno & tlačítko `3D Inspect` — ponechat jen plynulé otáčení v dlaždici (`relic_inspect_3d.gd` odstraněn).
+  - [x] `#5` `SPIRKO'S TIP` posunout výš k hornímu okraji a předělat na rámované pop-up okno s zavíracím křížkem `[✕]` (`scripts/battle_table_3d.gd`).
+  - [x] `#6` Odebrat kruhový indikátor kolem Srdce, přesunout Rytířský Štít (`0/3`) přímo **pod** Srdce a rozšířit společné tmavě-zlaté pozadí pod oba prvky (`scripts/heartbeat_hp_display.gd`, `scripts/battle_table_3d.gd`).
+  - [x] `#7` Posunout spodní levý blok (`TURN: 31s` + `YOUR TURN` + `Cards & Gold`) níž ke spodní hraně (`scripts/battle_table_3d.gd`).
+  - [x] `#9` Snížit intenzitu horního středového světla stolu (`table_spot_light`) a odstranit přesvícený žlutý přepal středu stolu.
+  - [x] `#10` Výrazně utlumit enchant glint a emisivní záři u všech edic karet (`MAGE`, `KNIGHT`, `MERCHANT`, `THIEF`) v `shaders/card_fx.gdshader`.
+- [x] **Fáze 2 — Oprava Spár Relikvií, Zlatý Pohár, Rework Zvonu & Kreslený 3D Styl (#2a, #3, #4):**
+  - [x] `#4a` Trvalá oprava mezer u hran v `add_rounded_box()` (`tools/generate_all_handdrawn_relics.py`) + automatický Open-Edge / Crack check ve `validate_mesh_winding_and_uvs()`.
+  - [x] `#2a` `TRELIC_BLOOD_SEAL` (Pohár): bohaté 24k zlato místo vybledlé šedé + výraznější větší zlatá žebra, kleštiny rubínů a reliéfní detaily.
+  - [x] `#3` `TRELIC_SOUL_BELL` (Zvon): kompletní rework modelu i textury — jednotný celistvý dubový sloupek bez černé štěrbiny, nový gotický zvon se závěsem/srdcem a čistá woodcut bronzová textura bez pruhovaných artefaktů.
+  - [x] `#4b` `TRELIC_STAR_BOW` bez spár + jemnější kreslený dřevorytový 3D styl jako na kartách (`power_ash_phoenix.glb` a další) + bohatší item-mounted VFX efekty přímo na relikviích a Power itemech.
 - [ ] **Fáze 3 — Kompletní Redesign Multiplayer Lobby 2.0 (#11):**
   - [ ] Krok 1 (Entry): pouze 3 velké karty (`QUICK PLAY`, `CREATE ROOM`, `JOIN CODE`) + kompaktní lišta balíčku (`⚙ Advanced` jen v popoveru).
   - [ ] Krok 2 (Room): 4 čistá sedadla u stolu, 1 kopírovatelný kód místnosti, 3 přepínače pravidel, kompaktní chat a obří `READY / START` tlačítko (`scripts/mp/mp_lobby_overlay.gd`).

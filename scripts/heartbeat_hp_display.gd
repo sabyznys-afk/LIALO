@@ -19,7 +19,7 @@ const PATH_KNIGHT_SHIELD_PNG := "res://assets/ui/knight_shield_3part_2d.png"
 const PATH_PILL_3D_PNG := "res://assets/ui/blender/ui_status_pill_3d.png"
 
 const SIZE_STANDARD := Vector2(96.0, 96.0)
-const SIZE_PLAYER := Vector2(148.0, 96.0)
+const SIZE_PLAYER := Vector2(106.0, 184.0)
 const SIZE_BOSS := Vector2(118.0, 118.0)
 
 var _disp_font: Font
@@ -401,7 +401,7 @@ func _build_2d_overlay() -> void:
 
 
 func _heart_zone_width() -> float:
-	return SIZE_BOSS.x if _is_boss else SIZE_STANDARD.x
+	return SIZE_BOSS.x if _is_boss else (SIZE_PLAYER.x if not _is_rival else SIZE_STANDARD.x)
 
 
 func _apply_frame_metrics() -> void:
@@ -411,13 +411,18 @@ func _apply_frame_metrics() -> void:
 	size = target_sz
 
 	if is_instance_valid(_heart_rect):
-		var pad_x := 3.0 if not _is_boss else 2.0
-		var pad_top := 10.0 if _is_boss else 0.0
-		var sprite_w := heart_w - pad_x * 2.0
-		var sprite_h := target_sz.y - (20.0 if _is_boss else 14.0)
-		_heart_rect.position = Vector2(pad_x, pad_top)
-		_heart_rect.size = Vector2(sprite_w, sprite_h)
-		_heart_rect.pivot_offset = Vector2(sprite_w * 0.5, sprite_h * 0.48)
+		if not _is_rival:
+			_heart_rect.position = Vector2(9.0, 6.0)
+			_heart_rect.size = Vector2(88.0, 74.0)
+			_heart_rect.pivot_offset = Vector2(44.0, 36.0)
+		else:
+			var pad_x := 3.0 if not _is_boss else 2.0
+			var pad_top := 10.0 if _is_boss else 0.0
+			var sprite_w := heart_w - pad_x * 2.0
+			var sprite_h := target_sz.y - (20.0 if _is_boss else 14.0)
+			_heart_rect.position = Vector2(pad_x, pad_top)
+			_heart_rect.size = Vector2(sprite_w, sprite_h)
+			_heart_rect.pivot_offset = Vector2(sprite_w * 0.5, sprite_h * 0.48)
 
 	if is_instance_valid(_crown_plaque):
 		_crown_plaque.visible = _is_boss
@@ -472,12 +477,18 @@ func _apply_frame_metrics() -> void:
 			hp_sb.content_margin_bottom = 1
 			_hp_plaque.add_theme_stylebox_override("panel", hp_sb)
 
-		var plaque_w := 96.0 if _is_boss else (84.0 if not _is_rival else 78.0)
-		var plaque_h := 20.0 if _is_boss else 19.0
-		_hp_plaque.position = Vector2((heart_w - plaque_w) * 0.5, target_sz.y - plaque_h)
+		var plaque_w := 96.0 if _is_boss else (88.0 if not _is_rival else 78.0)
+		var plaque_h := 20.0 if (_is_boss or not _is_rival) else 19.0
+		_hp_plaque.position = Vector2((heart_w - plaque_w) * 0.5, 78.0 if not _is_rival else (target_sz.y - plaque_h))
 		_hp_plaque.size = Vector2(plaque_w, plaque_h)
 		if is_instance_valid(_hp_lbl):
 			_hp_lbl.add_theme_font_size_override("font_size", 12 if _is_boss else 11)
+	if is_instance_valid(_shield_rect):
+		var s_w := 54.0
+		var s_h := 54.0
+		_shield_rect.position = Vector2((target_sz.x - s_w) * 0.5, 106.0)
+		_shield_rect.size = Vector2(s_w, s_h)
+		_shield_rect.pivot_offset = Vector2(s_w * 0.5, s_h * 0.5)
 
 
 # =============================================================================
@@ -644,8 +655,8 @@ func _process(delta: float) -> void:
 			else:
 				sc_pulse = 1.0 + _pulse_thump * (0.045 if _is_boss else 0.036) + _heal_swell * 0.08 - _damage_flash * 0.05
 		_heart_rect.scale = Vector2(sc_pulse, sc_pulse)
-		var base_x := 2.0 if _is_boss else 3.0
-		var base_y := 10.0 if _is_boss else 0.0
+		var base_x := 9.0 if not _is_rival else (2.0 if _is_boss else 3.0)
+		var base_y := 6.0 if not _is_rival else (10.0 if _is_boss else 0.0)
 		if total_shake > 0.02:
 			_heart_rect.position = Vector2(base_x + sin(_time_acc * 51.0) * total_shake * 0.65, base_y + cos(_time_acc * 63.0) * total_shake * 0.65)
 		else:
@@ -669,21 +680,32 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Bare, standalone 2D Illuminated Heart (anchored in the left heart zone; Knight Aegis draws in foreground _aegis_overlay).
-	var sz := size if size.x > 4.0 else (SIZE_BOSS if _is_boss else SIZE_STANDARD)
+	# Unified Player Crest Badge (Heart on top + Knight Aegis Shield stacked cleanly underneath) OR compact Rival/Boss circle.
+	var sz := size if size.x > 4.0 else (SIZE_BOSS if _is_boss else (SIZE_PLAYER if not _is_rival else SIZE_STANDARD))
 	var heart_w := _heart_zone_width()
-	var center := Vector2(heart_w * 0.5, sz.y * 0.45)
-	var base_rad := minf(heart_w, sz.y) * (0.44 if _is_boss else 0.42)
+	var center := Vector2(sz.x * 0.5, 43.0) if not _is_rival else Vector2(heart_w * 0.5, sz.y * 0.45)
+	var base_rad := 39.0 if not _is_rival else (minf(heart_w, sz.y) * (0.44 if _is_boss else 0.42))
 	var ratio := get_hp_ratio()
 
-	draw_circle(center, base_rad * 0.94, Color(0.08, 0.03, 0.04, 0.56))
-	draw_arc(center, base_rad * 0.94, 0.0, TAU, 36, _boss_accent_col if _is_boss else Color(0.76, 0.56, 0.24, 0.72), 2.0, true)
+	if not _is_rival:
+		var badge_sb := StyleBoxFlat.new()
+		badge_sb.bg_color = Color(0.075, 0.036, 0.032, 0.80)
+		badge_sb.border_color = Color(0.78, 0.58, 0.24, 0.88)
+		badge_sb.set_border_width_all(2)
+		badge_sb.set_corner_radius_all(14)
+		draw_style_box(badge_sb, Rect2(Vector2.ZERO, sz))
+		# Inner subtle gilded top/bottom accent line separating Heart and Shield
+		draw_line(Vector2(14.0, 102.0), Vector2(sz.x - 14.0, 102.0), Color(0.76, 0.56, 0.24, 0.45), 1.2, true)
+	else:
+		draw_circle(center, base_rad * 0.94, Color(0.08, 0.03, 0.04, 0.56))
+		draw_arc(center, base_rad * 0.94, 0.0, TAU, 36, _boss_accent_col if _is_boss else Color(0.76, 0.56, 0.24, 0.72), 2.0, true)
 	if _cur_hp > 0 and ratio < 0.75:
 		var low_hp_t := clampf((0.75 - ratio) / 0.75, 0.0, 1.0)
 		var aura_alpha := _pulse_thump * lerpf(0.24, 0.58, low_hp_t)
 		var aura_rad := base_rad * (0.86 + _pulse_thump * 0.24)
 		draw_circle(center, aura_rad, Color(0.92, 0.10, 0.14, aura_alpha * 0.28))
-		draw_arc(center, aura_rad, 0.0, TAU, 36, Color(1.0, 0.22, 0.24, aura_alpha), 2.2 + low_hp_t * 1.8, true)
+		if _is_rival:
+			draw_arc(center, aura_rad, 0.0, TAU, 36, Color(1.0, 0.22, 0.24, aura_alpha), 2.2 + low_hp_t * 1.8, true)
 
 	# Crisp 2D Vector Fallback Heart if PNG not imported yet
 	if _heart_rect == null or _heart_rect.texture == null:
@@ -709,45 +731,19 @@ func _draw() -> void:
 
 
 func _draw_aegis_overlay() -> void:
-	if not is_instance_valid(_aegis_overlay):
+	if _is_rival or not is_instance_valid(_aegis_overlay):
 		return
-	var show_aegis := (not _is_rival) or (_shields > 0 or _shield_charge > 0 or _shield_pulse > 0.01)
-	if not show_aegis:
-		return
-
 	var is_forged := _shields > 0
 	var idle_breathe := 0.5 + 0.5 * sin(_time_acc * 3.1)
 
-	# 1. Foreground 3-Segment Golden Gilded Aura Arc around the Heart rim (above _heart_rect)
-	if _shields > 0 or _shield_charge > 0 or _shield_pulse > 0.01:
-		var sz := size if size.x > 4.0 else SIZE_STANDARD
-		var heart_w := _heart_zone_width()
-		var h_center := Vector2(heart_w * 0.5, sz.y * 0.45)
-		var arc_rad := minf(heart_w, sz.y) * (0.46 if _is_boss else 0.43)
-		var seg_span := TAU / 3.0
-		var gap := 0.18
-		var start_base := -PI * 0.5 + gap * 0.5
-		for si in range(3):
-			var a0 := start_base + float(si) * seg_span
-			var a1 := a0 + seg_span - gap
-			var is_lit := (si < _shield_charge) or (is_forged and _shield_charge == 0)
-			if is_lit:
-				var arc_col := Color(0.96, 0.78, 0.28, 0.88).lerp(Color(1.0, 0.94, 0.58, 0.98), _shield_pulse * 0.65 + (0.30 if is_forged and _shield_charge == 0 else 0.0))
-				_aegis_overlay.draw_arc(h_center, arc_rad, a0, a1, 16, arc_col, 2.6 + _shield_pulse * 1.4, true)
-			else:
-				_aegis_overlay.draw_arc(h_center, arc_rad, a0, a1, 16, Color(0.32, 0.26, 0.18, 0.45), 1.6, true)
-
-	if _is_rival:
-		return
-
-	# 2. Warm Antique-Gold Halo Glow behind the High-Detail Hand-Drawn Golden Knight Shield Texture
-	var cx := 122.0
-	var cy := 39.0
+	# Warm Antique-Gold Halo Glow behind the Knight Shield stacked directly UNDER the Heart (zero ring around Heart!)
+	var cx := (size.x if size.x > 4.0 else SIZE_PLAYER.x) * 0.5
+	var cy := 133.0
 	if _shield_pulse > 0.01 or is_forged or _shield_charge > 0:
-		var base_a := 0.20 if is_forged else 0.10
-		var glow_a := base_a + _shield_pulse * 0.36 + (idle_breathe * 0.10 if is_forged else 0.0)
+		var base_a := 0.18 if is_forged else 0.10
+		var glow_a := base_a + _shield_pulse * 0.34 + (idle_breathe * 0.10 if is_forged else 0.0)
 		var glow_col := Color(1.0, 0.80, 0.26, glow_a)
-		_aegis_overlay.draw_circle(Vector2(cx, cy), 26.0 + _shield_pulse * 8.0, glow_col)
+		_aegis_overlay.draw_circle(Vector2(cx, cy), 25.0 + _shield_pulse * 7.0, glow_col)
 
 	if is_instance_valid(_aegis_fg):
 		_aegis_fg.queue_redraw()
@@ -758,8 +754,8 @@ func _draw_aegis_fg() -> void:
 		return
 	var font := _disp_font if _disp_font != null else ThemeDB.fallback_font
 	var is_forged := _shields > 0
-	var cx := 122.0
-	var cy := 39.0
+	var cx := (size.x if size.x > 4.0 else SIZE_PLAYER.x) * 0.5
+	var cy := 133.0
 
 	# Ornate Dark-Gold Medallion centered OVER the hand-drawn 3-part shield showing active Full Shield count
 	if is_forged:
@@ -770,8 +766,8 @@ func _draw_aegis_fg() -> void:
 		_aegis_fg.draw_string_outline(font, s_pos, sh_str, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 14, 4, Color(0.03, 0.015, 0.01, 1.0))
 		_aegis_fg.draw_string(font, s_pos, sh_str, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 14, Color(1.0, 0.95, 0.66, 1.0))
 
-	# Cohesive Parchment-Gold Plaque directly beneath the Knight Shield (matches Heart HP plaque!)
-	var badge_rect := Rect2(cx - 24.0, 74.0, 48.0, 19.0)
+	# Cohesive Parchment-Gold Plaque directly beneath the Knight Shield inside the unified Heart+Shield badge
+	var badge_rect := Rect2(cx - 28.0, 160.0, 56.0, 18.0)
 	var border_col := Color(1.0, 0.84, 0.32, 0.96) if (is_forged or _shield_charge > 0) else Color(0.68, 0.52, 0.24, 0.85)
 	_aegis_fg.draw_rect(badge_rect, Color(0.08, 0.035, 0.025, 0.95), true)
 	_aegis_fg.draw_rect(badge_rect, border_col, false, 1.4)
