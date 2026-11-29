@@ -8,6 +8,37 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 
 ---
 
+## 🎯 LIALO v0.199 — Master `/goal` Plan: UI/HUD & Světlo, Oprava 3D Relikvií, MP Lobby 2.0, Rework Postav & Filmové Tempo
+
+> **Kompletní detailní specifikace & exekuční blueprint (schváleno přes `/grill-me`):** [GOAL_V0199_UI_RELICS_CHARACTERS_MP_PLAN.md](docs/GOAL_V0199_UI_RELICS_CHARACTERS_MP_PLAN.md)
+> **Uzamčená rozhodnutí:**
+> - **Postavy & 3D Tvorové:** Hybrid 3D + Kresba (proporční 3D tělo, plášť a 3D ruce držící karty + matný dřevorytový shader bez plastových koulí + animace očí/výrazů).
+> - **MP Lobby:** Čistý 2-krokový flow (*Liar's Bar / Balatro* styl — Krok 1: `QUICK PLAY` / `CREATE ROOM` / `JOIN CODE`, Krok 2: čistý 4-místný stůl, 1 kód, 3 pravidla, `READY / START`).
+> - **Tempo & Zoom:** ~1.6× pomalejší filmové tempo + plynulý camera zoom-in (`-6°` až `-9.5°` FOV) na **každou aktivní schopnost i každé nabití Rytířského štítu (`+1/3`, `+2/3`, `3/3`)**.
+
+### Checklist Fází `/goal` (v0.199)
+- [ ] **Fáze 1 — Rychlé UI, HUD, Světlo & Enchant Glint Opravy (#1, #2b, #5, #6, #7, #9, #10):**
+  - [ ] `#1` Power karty: vykreslit název & krátký efekt přímo do barevného banneru a hnědého štítku na kartě; zarovnat `Unlocked (MP Ready)` + zdroj čistě pod kartu (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`).
+  - [ ] `#2b` Odstranit modální okno & tlačítko `3D Inspect` — ponechat jen plynulé otáčení v dlaždici (`relic_inspect_3d.gd`, `deck_builder_panel.gd`, `downpour_root.gd`).
+  - [ ] `#5` `SPIRKO'S TIP` posunout výš k hornímu okraji a předělat na rámované pop-up okno s zavíracím křížkem `[✕]` (`scripts/battle_table_3d.gd`).
+  - [ ] `#6` Odebrat kruhový indikátor kolem Srdce, přesunout Rytířský Štít (`0/3`) přímo **pod** Srdce a rozšířit společné tmavě-zlaté pozadí pod oba prvky (`scripts/heartbeat_hp_display.gd`, `scripts/battle_table_3d.gd`).
+  - [ ] `#7` Posunout spodní levý blok (`TURN: 31s` + `YOUR TURN` + `Cards & Gold`) níž ke spodní hraně (`scripts/battle_table_3d.gd`).
+  - [ ] `#9` Snížit intenzitu horního středového světla stolu (`table_spot_light`) a odstranit přesvícený žlutý přepal středu stolu.
+  - [ ] `#10` Výrazně utlumit enchant glint a emisivní záři u všech edic karet (`MAGE`, `KNIGHT`, `MERCHANT`, `THIEF`) v `shaders/card_fx.gdshader`.
+- [ ] **Fáze 2 — Oprava Spár Relikvií, Zlatý Pohár, Rework Zvonu & Kreslený 3D Styl (#2a, #3, #4):**
+  - [ ] `#4a` Trvalá oprava mezer u hran v `add_rounded_box()` (`tools/generate_all_handdrawn_relics.py`) + automatický Open-Edge / Crack check ve `validate_mesh_winding_and_uvs()`.
+  - [ ] `#2a` `TRELIC_BLOOD_SEAL` (Pohár): bohaté 24k zlato místo vybledlé šedé + výraznější větší zlatá žebra, kleštiny rubínů a reliéfní detaily.
+  - [ ] `#3` `TRELIC_SOUL_BELL` (Zvon): kompletní rework modelu i textury — jednotný celistvý dubový sloupek bez černé štěrbiny, nový gotický zvon se závěsem/srdcem a čistá woodcut bronzová textura bez pruhovaných artefaktů.
+  - [ ] `#4b` `TRELIC_STAR_BOW` bez spár + jemnější kreslený dřevorytový 3D styl jako na kartách (`power_ash_phoenix.glb` a další) + bohatší item-mounted VFX efekty přímo na relikviích a Power itemech.
+- [ ] **Fáze 3 — Kompletní Redesign Multiplayer Lobby 2.0 (#11):**
+  - [ ] Krok 1 (Entry): pouze 3 velké karty (`QUICK PLAY`, `CREATE ROOM`, `JOIN CODE`) + kompaktní lišta balíčku (`⚙ Advanced` jen v popoveru).
+  - [ ] Krok 2 (Room): 4 čistá sedadla u stolu, 1 kopírovatelný kód místnosti, 3 přepínače pravidel, kompaktní chat a obří `READY / START` tlačítko (`scripts/mp/mp_lobby_overlay.gd`).
+- [ ] **Fáze 4 — Detailní Rework Postav (Hybrid 3D+Kresba) & ~1.6× Filmové Tempo + Camera Zoom (#8):**
+  - [ ] Kompletní rework hráčových i rivalových postav napříč všemi 5 érami (`scripts/battle/character_rig_3d.gd` — bez plastových koulí, levitujících tyčí, halo kruhů a překřížených rukou; reálné 3D ruce držící karty, matný woodcut styl, animace očí/výrazu).
+  - [ ] Globální zpomalení průběhu tahů/staggeru na ~1.6× (`PACING_SCALE := 1.60`) + `_trigger_focus_zoom()` kamery na **každou aktivní schopnost** i **každé nabití Rytířského štítu (`+1/3`, `+2/3`, `3/3 FORGED!`)**.
+
+---
+
 ## 🎯 LIALO v0.198 — Master `/goal` Plan: Pravé 3D Dynamické Power Karty (15/15) + Oprava & Detail Všech Relikvií
 
 > **Kompletní detailní specifikace & exekuční blueprint pro více agentů:** [GOAL_V0198_3D_POWER_AND_RELICS_PLAN.md](docs/GOAL_V0198_3D_POWER_AND_RELICS_PLAN.md)
