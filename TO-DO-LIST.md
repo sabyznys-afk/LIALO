@@ -4,7 +4,18 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.201 jsou hotové a ověřené.
+> Všechny úkoly z v0.196–v0.202 jsou hotové a ověřené.
+
+---
+
+## 🎯 LIALO v0.202 — Sjednocený Goblet + Srdce + Štít HUD, Signature HUD Odlesky, Spirko Tip Vlevo Střed & First-Person Card-Play Mini-Zoom
+
+### Checklist Fází (v0.202)
+- [x] **Sjednocení Poháru + Srdce + Štítu (`player_hud_grp` + `heartbeat_hp_display.gd`):** Hráčské srdce a rytířský štít jsou přímou součástí levého horního bloku pod pohárem (`138×186 px`, nulový horní rám s napojením na `ScoreBoardBg3D`, mosazné nýty, kosočtvercový klenot v děliči), pilulka `stagger_callout_pill` posunuta vpravo (`x = 174`) mimo sloupec.
+- [x] **Signature náhodné HUD mikro-animace:** Periodické náhodné odlesky — diagonální kovový odlesk a třpyt ráfku na štítu (`_sig_shield_sheen_t`), jiskra na korunním rubínu srdce (`_sig_heart_glint_t`), třpyt na rubínu a ráfku poháru + zlatý přejezd horní lišty tabule + shimmer spodního pruhu karet/zlata (`hud_sheen_overlay`).
+- [x] **Přesun `SPIRKO'S TIP` vlevo pod pohár & úprava popisku tahů:** `spirko_tip_popup` umístěno vlevo střed přímo pod spojený Goblet+Heart+Shield panel (`x = 14, y = 372, width = 330`), `action_caption_panel` posunuto čistě k hornímu okraji (`offset_top = 18`).
+- [x] **První osoba při hraní karet (žádný automatický top-down pohled):** Při zahrání běžné karty hráčem i soupeřem kamera zůstává v pohledu ruky hráče a provede plynulý mini-zoom + lehký předklon (`_trigger_focus_zoom`) bez přepnutí do `TABLE_ITEMS`; manuální `[TAB]` pro prohlédnutí relikvií na stole zachováno.
+- [x] **Vizuální GPU QA + testy (7/7):** Ověřeno snímky na RTX 4060 (`v0202_unified_hud_spirko_qa.png`, `v0202_card_play_pov_qa.png`) a aktualizovaným testem `verify_hearts_3d.gd` — všech 7 headless sad prošlo (`exit 0`).
 
 ---
 

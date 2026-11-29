@@ -392,7 +392,16 @@ var score_ledger_panel: PanelContainer
 var score_ledger_state_lbl: Label
 var score_ledger_eq_lbl: Label
 var score_fx_overlay: Control
+var hud_sheen_overlay: Control
 var score_resolve_light: OmniLight3D
+
+# Signature periodic HUD micro-animations (chalice ruby gleam, ledger border sweep, status coin sparkle)
+var _sig_chalice_cd: float = 2.8
+var _sig_chalice_glint_t: float = -1.0
+var _sig_score_cd: float = 4.6
+var _sig_score_sheen_t: float = -1.0
+var _sig_coin_cd: float = 5.4
+var _sig_coin_glint_t: float = -1.0
 
 var pending_player_exchange_pts: int = 0
 var pending_player_exchange_notes: Array[String] = []
@@ -5368,12 +5377,12 @@ func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hol
 		action_caption_desc_lbl.visible = detail_txt.strip_edges() != ""
 	action_caption_panel.offset_left = -220.0
 	action_caption_panel.offset_right = 220.0
-	action_caption_panel.offset_top = 114.0
+	action_caption_panel.offset_top = 18.0
 	action_caption_panel.size = Vector2(440.0, 62.0)
 	action_caption_panel.reset_size()
 	action_caption_panel.offset_left = -maxf(220.0, action_caption_panel.size.x * 0.5)
 	action_caption_panel.offset_right = maxf(220.0, action_caption_panel.size.x * 0.5)
-	action_caption_panel.offset_top = 114.0
+	action_caption_panel.offset_top = 18.0
 	action_caption_panel.pivot_offset = action_caption_panel.size * 0.5
 	action_caption_panel.visible = true
 	action_caption_panel.modulate.a = 0.0
@@ -5432,7 +5441,7 @@ func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.14) -
 	stagger_callout_lbl.text = txt
 	stagger_callout_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stagger_callout_lbl.add_theme_color_override("font_color", col.lightened(0.28))
-	stagger_callout_pill.position = Vector2(162.0, 166.0)
+	stagger_callout_pill.position = Vector2(174.0, 180.0)
 	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
 	stagger_callout_pill.reset_size()
 	stagger_callout_pill.visible = true
@@ -7677,7 +7686,7 @@ func _setup_minimal_overlay_hud() -> void:
 	)
 	player_hud_grp.add_child(score_goal_bar_ctrl)
 
-	# ZONE 1 TOP-LEFT UNDER CHALICE: Unified 2D Heartbeat HP + Knight Shield Crest Badge!
+	# ZONE 1 TOP-LEFT UNDER CHALICE: Seamlessly Docked Goblet + Heart + Knight Shield Crest Bay!
 	player_hp_pill = null
 	player_hp_lbl = null
 	player_hp_heart = HeartbeatHpScript.new()
@@ -7686,13 +7695,32 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hp_heart.anchor_top = 0.0
 	player_hp_heart.anchor_right = 0.0
 	player_hp_heart.anchor_bottom = 0.0
-	player_hp_heart.offset_left = 18
-	player_hp_heart.offset_top = 174
-	player_hp_heart.offset_right = 124
-	player_hp_heart.offset_bottom = 358
-	hud_root.add_child(player_hp_heart)
+	player_hp_heart.position = Vector2(11.0, 162.0)
+	player_hp_heart.size = Vector2(138.0, 186.0)
+	player_hud_grp.add_child(player_hp_heart)
+	player_hud_grp.call_deferred("move_child", player_hp_heart, 0)
 	player_hp_heart.call("setup", _get_font(true), false, false)
+	player_hp_heart.call("set_docked_to_chalice", true)
 	player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", false, player_knight_shield_charge)
+
+	hud_sheen_overlay = Control.new()
+	hud_sheen_overlay.name = "HudSheenOverlay"
+	hud_sheen_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud_sheen_overlay.z_index = 12
+	hud_sheen_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_sheen_overlay.draw.connect(func():
+		if _sig_chalice_glint_t >= 0.0:
+			var cg_env := sin(clampf(_sig_chalice_glint_t, 0.0, 1.0) * PI)
+			_draw_ui_star_glint(hud_sheen_overlay, Vector2(80.0, 74.0), 10.5 * cg_env, Color(1.0, 0.88, 0.72, 0.96 * cg_env))
+			_draw_ui_star_glint(hud_sheen_overlay, Vector2(62.0, 50.0), 6.5 * cg_env, Color(1.0, 0.96, 0.74, 0.86 * cg_env))
+		if _sig_score_sheen_t >= 0.0:
+			var su := clampf(_sig_score_sheen_t, 0.0, 1.0)
+			var s_env := sin(su * PI)
+			var sx := lerpf(168.0, 464.0, su)
+			hud_sheen_overlay.draw_line(Vector2(maxf(166.0, sx - 28.0), 6.0), Vector2(minf(468.0, sx + 28.0), 6.0), Color(1.0, 0.94, 0.62, 0.78 * s_env), 2.8, true)
+			_draw_ui_star_glint(hud_sheen_overlay, Vector2(sx, 6.0), 7.2 * s_env, Color(1.0, 0.96, 0.76, 0.94 * s_env))
+	)
+	player_hud_grp.add_child(hud_sheen_overlay)
 
 	# Disjoint Bottom-Left Row: Cards/Coins + Carry-Out + Cancel (shifted lower to bottom edge)
 	bottom_left_status_pill = PanelContainer.new()
@@ -8753,7 +8781,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# EARNED-POINTS THEATRE UNDER TOP-LEFT BODY SCORE BLOCK
 	stagger_callout_pill = PanelContainer.new()
-	stagger_callout_pill.position = Vector2(162, 166)
+	stagger_callout_pill.position = Vector2(174, 180)
 	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
 	stagger_callout_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	stagger_callout_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -8868,8 +8896,8 @@ func _setup_minimal_overlay_hud() -> void:
 	action_caption_panel.anchor_bottom = 0.0
 	action_caption_panel.offset_left = -220
 	action_caption_panel.offset_right = 220
-	action_caption_panel.offset_top = 114
-	action_caption_panel.offset_bottom = 182
+	action_caption_panel.offset_top = 18
+	action_caption_panel.offset_bottom = 86
 	action_caption_panel.custom_minimum_size = Vector2(440, 62)
 	action_caption_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	action_caption_panel.grow_vertical = Control.GROW_DIRECTION_END
@@ -10055,17 +10083,16 @@ func _setup_spirko_tip_popup() -> void:
 		return
 	spirko_tip_popup = PanelContainer.new()
 	spirko_tip_popup.name = "SpirkoTipPopupWindow"
-	spirko_tip_popup.anchor_left = 0.5
-	spirko_tip_popup.anchor_right = 0.5
+	spirko_tip_popup.anchor_left = 0.0
+	spirko_tip_popup.anchor_right = 0.0
 	spirko_tip_popup.anchor_top = 0.0
 	spirko_tip_popup.anchor_bottom = 0.0
-	spirko_tip_popup.offset_left = -196
-	spirko_tip_popup.offset_right = 196
-	spirko_tip_popup.offset_top = 10
-	spirko_tip_popup.offset_bottom = 108
-	spirko_tip_popup.custom_minimum_size = Vector2(392, 0)
-	spirko_tip_popup.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	spirko_tip_popup.pivot_offset = Vector2(196, 49)
+	spirko_tip_popup.position = Vector2(14.0, 372.0)
+	spirko_tip_popup.size = Vector2(330.0, 108.0)
+	spirko_tip_popup.custom_minimum_size = Vector2(330, 0)
+	spirko_tip_popup.grow_horizontal = Control.GROW_DIRECTION_END
+	spirko_tip_popup.grow_vertical = Control.GROW_DIRECTION_END
+	spirko_tip_popup.pivot_offset = Vector2(165, 54)
 	spirko_tip_popup.z_index = 44
 	spirko_tip_popup.visible = false
 	spirko_tip_popup.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -10079,6 +10106,9 @@ func _setup_spirko_tip_popup() -> void:
 	hud_root.add_child(spirko_tip_popup)
 
 	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(302, 0)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	vb.add_theme_constant_override("separation", 6)
 	spirko_tip_popup.add_child(vb)
 
@@ -10091,11 +10121,13 @@ func _setup_spirko_tip_popup() -> void:
 
 	spirko_tip_title_lbl = Label.new()
 	spirko_tip_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spirko_tip_title_lbl.custom_minimum_size = Vector2(236, 0)
 	spirko_tip_title_lbl.text = "SPIRKO'S TIP"
 	spirko_tip_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	spirko_tip_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	spirko_tip_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spirko_tip_title_lbl.add_theme_font_override("font", _get_font(true))
-	spirko_tip_title_lbl.add_theme_font_size_override("font_size", 16)
+	spirko_tip_title_lbl.add_theme_font_size_override("font_size", 14)
 	spirko_tip_title_lbl.add_theme_color_override("font_color", Color(0.54, 0.94, 1.0))
 	spirko_tip_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03))
 	spirko_tip_title_lbl.add_theme_constant_override("outline_size", 4)
@@ -10103,10 +10135,10 @@ func _setup_spirko_tip_popup() -> void:
 
 	spirko_tip_close_btn = Button.new()
 	spirko_tip_close_btn.text = "✕"
-	spirko_tip_close_btn.custom_minimum_size = Vector2(28, 28)
+	spirko_tip_close_btn.custom_minimum_size = Vector2(26, 26)
 	spirko_tip_close_btn.tooltip_text = _tr("Close Tip (Esc)", "Zavřít tip (Esc)")
 	spirko_tip_close_btn.add_theme_font_override("font", _get_font(true))
-	spirko_tip_close_btn.add_theme_font_size_override("font_size", 14)
+	spirko_tip_close_btn.add_theme_font_size_override("font_size", 13)
 	spirko_tip_close_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.64))
 	spirko_tip_close_btn.add_theme_stylebox_override("normal", _make_ink_btn_style(Color(0.86, 0.32, 0.28), false))
 	spirko_tip_close_btn.add_theme_stylebox_override("hover", _make_ink_btn_style(Color(1.0, 0.44, 0.36), true))
@@ -10119,10 +10151,12 @@ func _setup_spirko_tip_popup() -> void:
 
 	spirko_tip_body_lbl = Label.new()
 	spirko_tip_body_lbl.text = ""
+	spirko_tip_body_lbl.custom_minimum_size = Vector2(302, 0)
+	spirko_tip_body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spirko_tip_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	spirko_tip_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spirko_tip_body_lbl.add_theme_font_override("font", _get_font(false))
-	spirko_tip_body_lbl.add_theme_font_size_override("font_size", 14)
+	spirko_tip_body_lbl.add_theme_font_size_override("font_size", 13)
 	spirko_tip_body_lbl.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
 	vb.add_child(spirko_tip_body_lbl)
 
@@ -10138,6 +10172,14 @@ func _show_spirko_tip_popup(title_txt: String, body_txt: String) -> void:
 		spirko_tip_title_lbl.text = title_txt
 	if is_instance_valid(spirko_tip_body_lbl):
 		spirko_tip_body_lbl.text = body_txt
+	spirko_tip_popup.offset_left = 14.0
+	spirko_tip_popup.offset_right = 344.0
+	spirko_tip_popup.offset_top = 372.0
+	spirko_tip_popup.size = Vector2(330.0, 96.0)
+	spirko_tip_popup.reset_size()
+	spirko_tip_popup.position = Vector2(14.0, 372.0)
+	spirko_tip_popup.size.x = 330.0
+	spirko_tip_popup.pivot_offset = spirko_tip_popup.size * 0.5
 	spirko_tip_popup.visible = true
 	spirko_tip_popup.modulate.a = 0.0
 	spirko_tip_popup.scale = Vector2(0.92, 0.92)
@@ -11500,6 +11542,7 @@ func _process(delta: float) -> void:
 
 	_step_handwriting_anims(delta)
 	_step_player_turn_timer(delta, t)
+	_step_hud_signature_glints(delta)
 	tutorial_ghost_ok_flash = maxf(0.0, tutorial_ghost_ok_flash - delta * 1.4)
 
 	if _is_hand_tucked() != _last_peek_state:
@@ -11579,6 +11622,8 @@ func _process(delta: float) -> void:
 			_focus_zoom_timer = maxf(0.0, _focus_zoom_timer - delta)
 			var fz_env := clampf(_focus_zoom_timer / 0.22, 0.0, 1.0) if _focus_zoom_timer > 0.0 else 0.0
 			var target_cam_pos := Vector3(-0.32, 1.50, 0.76) if is_ghost_closeup else (Vector3(0.0, 1.54, 1.04) if is_rival_items_view else (Vector3(0.0, 2.68, 0.48) if is_top_down_view else Vector3(0.0, 1.78, 1.48)))
+			if fz_env > 0.001 and not is_top_down_view and not is_ghost_closeup and not is_rival_items_view:
+				target_cam_pos += Vector3(0.0, -0.06, -0.18) * fz_env
 			var target_fov := (62.0 if is_ghost_closeup else (64.0 if is_rival_items_view else 72.0)) + _focus_zoom_fov_delta * fz_env
 			target_pitch += _focus_zoom_pitch_delta * fz_env
 			target_yaw += _focus_zoom_yaw_delta * fz_env
@@ -13880,11 +13925,13 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	var target_pos := discard_pile_root.global_position + Vector3(0, float(mini(discard_pile.size(), 8)) * 0.0045, 0)
 	var s_obj := _get_suit_obj(chosen_suit)
 
-	# Step 1: Unzoomed Top-Down Table View — keep camera wide and open over the table so scoring is 100% readable!
+	# Step 1: Seated First-Person Card-Hand Mini-Zoom (NO sudden top-down camera flip!)
 	emit_signal("play_sfx_requested", "card_draw")
 	cam_impact_active = false
-	turn_glance_timer = 1.15
-	set_camera_view_mode(CameraViewMode.TABLE_ITEMS, false)
+	turn_glance_timer = 0.0
+	if cam_view_mode == CameraViewMode.TABLE_ITEMS:
+		set_camera_view_mode(CameraViewMode.CARDS, false)
+	_trigger_focus_zoom(-6.2, _pace(1.45), 0.0, -4.2)
 	if pending_seven_trap_bonus > 0 and pending_seven_banner_pill and pending_seven_banner_lbl:
 		pending_seven_banner_lbl.text = _tr("SEVEN ON TABLE: +7 PTS (Waiting for Rival...)", "SEDMA NA STOLE: +7 BODŮ (Čeká na soupeře...)")
 		pending_seven_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.38))
@@ -13957,9 +14004,10 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	inspect_tw.chain().tween_callback(func():
 		if my_token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return
-		player_glove_action_offset = Vector3(0.0, 0.10, -0.24)
+		player_glove_action_offset = Vector3(0.0, 0.12, -0.28)
 		emit_signal("play_sfx_requested", "card_throw_whoosh")
-		# Stay in Top-Down Table View (do NOT zoom in close!)
+		# Stay in seated player POV and lean slightly into the card throw!
+		_trigger_focus_zoom(-7.5, _pace(1.05), 0.0, -5.0)
 
 		for dn in _scored_display_nodes:
 			if is_instance_valid(dn):
@@ -13974,10 +14022,10 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			var arc_h := 0.28 if force_lightning else 0.16
 			var start_p := fn.global_position
 			var start_r_deg := fn.rotation_degrees
-			# Fan scored cards face-up right in center arena clear of left HUD and right PUF flask
+			# Fan scored cards face-up angled toward the player's seated first-person view
 			var off_k := (float(k) - float(cnt - 1) * 0.5) * 0.21
-			var showcase_pos := target_pos + Vector3(off_k + 0.02, 0.11 + float(k) * 0.008, 0.13 + absf(off_k) * 0.10)
-			var showcase_rot := Vector3(-42.0, -off_k * 18.0, -off_k * 12.0)
+			var showcase_pos := target_pos + Vector3(off_k + 0.02, 0.13 + float(k) * 0.008, 0.14 + absf(off_k) * 0.08)
+			var showcase_rot := Vector3(-34.0, -off_k * 16.0, -off_k * 10.0)
 			var c_tw := create_tween()
 			if delay_k > 0.0:
 				c_tw.tween_interval(delay_k)
@@ -13999,6 +14047,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				var slam_pitch := 0.96 + float(k) * 0.12 + clampf(eff_mult * 0.025, 0.0, 0.25)
 				emit_signal("play_sfx_pitched_requested", "card_slam", slam_pitch)
 				cam_spring.trigger_slam_tap(k)
+				cam_kick_shake = maxf(cam_kick_shake, 0.24)
 				_spawn_card_impact_dust(target_pos)
 				if k == cnt - 1:
 					_spawn_suit_discard_rune_ring_3d(target_pos, chosen_suit)
@@ -15078,7 +15127,7 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			if is_instance_valid(t_inst):
 				t_inst.queue_free()
 			_add_card_mesh_to_discard_pile(c)
-			turn_glance_timer = 1.15
+			_trigger_focus_zoom(-4.8, _pace(0.95), 0.0, -3.2)
 			var is_rival_knight := (c_cls == "KNIGHT")
 			if _should_play_weapon_card_anim(c, 1):
 				var r_sword_fx := SwordCardAnim.play_sword_card_score_anim(self, c, null, false, target_pos, ai_pts, 1.0, is_rival_knight)
@@ -15397,7 +15446,7 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 			return
 		_exit_cinematic_camera_lock(CameraViewMode.CARDS)
 		if action_kind == "play":
-			turn_glance_timer = 1.15
+			_trigger_focus_zoom(-4.8, _pace(0.95), 0.0, -3.2)
 		if not rival_knight_card.is_empty():
 			if not _check_win_or_redeal():
 				_open_mist_guess_modal(rival_knight_card)
@@ -17734,3 +17783,67 @@ func _toggle_card_guide_modal(force_state: Variant = null) -> void:
 		_layout_card_guide_panel()
 	card_guide_modal.visible = next_vis
 	emit_signal("play_sfx_requested", "ui_click")
+
+
+func _draw_ui_star_glint(ctrl: CanvasItem, pos: Vector2, rad: float, col: Color) -> void:
+	if rad <= 0.4 or col.a <= 0.02:
+		return
+	var r_in := rad * 0.22
+	var pts := PackedVector2Array([
+		pos + Vector2(0.0, -rad), pos + Vector2(r_in, -r_in),
+		pos + Vector2(rad, 0.0), pos + Vector2(r_in, r_in),
+		pos + Vector2(0.0, rad), pos + Vector2(-r_in, r_in),
+		pos + Vector2(-rad, 0.0), pos + Vector2(-r_in, -r_in),
+	])
+	ctrl.draw_colored_polygon(pts, col)
+	ctrl.draw_circle(pos, rad * 0.26, Color(1.0, 0.98, 0.90, col.a))
+
+
+func _step_hud_signature_glints(delta: float) -> void:
+	var dirty_bar := false
+	_sig_chalice_cd -= delta
+	if _sig_chalice_cd <= 0.0:
+		_sig_chalice_cd = randf_range(4.0, 8.2)
+		_sig_chalice_glint_t = 0.0
+	if _sig_chalice_glint_t >= 0.0:
+		dirty_bar = true
+		_sig_chalice_glint_t += delta / 0.56
+		if _sig_chalice_glint_t > 1.0:
+			_sig_chalice_glint_t = -1.0
+
+	_sig_score_cd -= delta
+	if _sig_score_cd <= 0.0:
+		_sig_score_cd = randf_range(4.8, 9.0)
+		_sig_score_sheen_t = 0.0
+	if _sig_score_sheen_t >= 0.0:
+		dirty_bar = true
+		_sig_score_sheen_t += delta / 0.68
+		if _sig_score_sheen_t > 1.0:
+			_sig_score_sheen_t = -1.0
+
+	if dirty_bar and is_instance_valid(hud_sheen_overlay):
+		hud_sheen_overlay.queue_redraw()
+
+	_sig_coin_cd -= delta
+	if _sig_coin_cd <= 0.0:
+		_sig_coin_cd = randf_range(5.2, 9.6)
+		_sig_coin_glint_t = 0.0
+	if _sig_coin_glint_t >= 0.0:
+		_sig_coin_glint_t += delta / 0.58
+		if _sig_coin_glint_t > 1.0:
+			_sig_coin_glint_t = -1.0
+			if is_instance_valid(bottom_left_status_pill):
+				bottom_left_status_pill.modulate = Color.WHITE
+		elif is_instance_valid(bottom_left_status_pill):
+			var c_env := sin(clampf(_sig_coin_glint_t, 0.0, 1.0) * PI)
+			bottom_left_status_pill.modulate = Color.WHITE.lerp(Color(1.16, 1.08, 0.88), c_env)
+
+
+func trigger_hud_signature_glints_preview() -> void:
+	_sig_chalice_glint_t = 0.45
+	_sig_score_sheen_t = 0.50
+	_sig_coin_glint_t = 0.50
+	if is_instance_valid(hud_sheen_overlay):
+		hud_sheen_overlay.queue_redraw()
+	if is_instance_valid(player_hp_heart) and player_hp_heart.has_method("trigger_signature_sheen_preview"):
+		player_hp_heart.call("trigger_signature_sheen_preview")

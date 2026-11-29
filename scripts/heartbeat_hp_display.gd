@@ -19,7 +19,7 @@ const PATH_KNIGHT_SHIELD_PNG := "res://assets/ui/knight_shield_3part_2d.png"
 const PATH_PILL_3D_PNG := "res://assets/ui/blender/ui_status_pill_3d.png"
 
 const SIZE_STANDARD := Vector2(96.0, 96.0)
-const SIZE_PLAYER := Vector2(106.0, 184.0)
+const SIZE_PLAYER := Vector2(138.0, 186.0)
 const SIZE_BOSS := Vector2(118.0, 118.0)
 
 var _disp_font: Font
@@ -69,6 +69,28 @@ var _heal_swell: float = 0.0
 var _shield_pulse: float = 0.0
 var _pulse_thump: float = 0.0
 var _motes: Array[Dictionary] = []
+var _docked_to_chalice: bool = false
+
+# Signature periodic HUD micro-animations (shield gleam sweep + heart crown twinkle)
+var _sig_shield_cd: float = 2.4
+var _sig_shield_sheen_t: float = -1.0
+var _sig_heart_cd: float = 3.5
+var _sig_heart_glint_t: float = -1.0
+
+
+func set_docked_to_chalice(docked: bool) -> void:
+	_docked_to_chalice = docked
+	queue_redraw()
+
+
+func trigger_signature_sheen_preview() -> void:
+	_sig_shield_sheen_t = 0.48
+	_sig_heart_glint_t = 0.45
+	queue_redraw()
+	if is_instance_valid(_aegis_overlay):
+		_aegis_overlay.queue_redraw()
+	if is_instance_valid(_aegis_fg):
+		_aegis_fg.queue_redraw()
 
 
 func _ready() -> void:
@@ -412,7 +434,7 @@ func _apply_frame_metrics() -> void:
 
 	if is_instance_valid(_heart_rect):
 		if not _is_rival:
-			_heart_rect.position = Vector2(9.0, 6.0)
+			_heart_rect.position = Vector2((heart_w - 88.0) * 0.5, 8.0)
 			_heart_rect.size = Vector2(88.0, 74.0)
 			_heart_rect.pivot_offset = Vector2(44.0, 36.0)
 		else:
@@ -655,12 +677,31 @@ func _process(delta: float) -> void:
 			else:
 				sc_pulse = 1.0 + _pulse_thump * (0.045 if _is_boss else 0.036) + _heal_swell * 0.08 - _damage_flash * 0.05
 		_heart_rect.scale = Vector2(sc_pulse, sc_pulse)
-		var base_x := 9.0 if not _is_rival else (2.0 if _is_boss else 3.0)
-		var base_y := 6.0 if not _is_rival else (10.0 if _is_boss else 0.0)
+		var base_x := ((heart_w - 88.0) * 0.5) if not _is_rival else (2.0 if _is_boss else 3.0)
+		var base_y := 8.0 if not _is_rival else (10.0 if _is_boss else 0.0)
 		if total_shake > 0.02:
 			_heart_rect.position = Vector2(base_x + sin(_time_acc * 51.0) * total_shake * 0.65, base_y + cos(_time_acc * 63.0) * total_shake * 0.65)
 		else:
 			_heart_rect.position = Vector2(base_x, base_y)
+
+	# Periodic signature glints: knight shield metallic sheen & crown ruby twinkle
+	_sig_shield_cd -= delta
+	if _sig_shield_cd <= 0.0:
+		_sig_shield_cd = randf_range(3.8, 7.6)
+		_sig_shield_sheen_t = 0.0
+	if _sig_shield_sheen_t >= 0.0:
+		_sig_shield_sheen_t += delta / 0.62
+		if _sig_shield_sheen_t > 1.0:
+			_sig_shield_sheen_t = -1.0
+
+	_sig_heart_cd -= delta
+	if _sig_heart_cd <= 0.0:
+		_sig_heart_cd = randf_range(4.2, 8.4)
+		_sig_heart_glint_t = 0.0
+	if _sig_heart_glint_t >= 0.0:
+		_sig_heart_glint_t += delta / 0.58
+		if _sig_heart_glint_t > 1.0:
+			_sig_heart_glint_t = -1.0
 
 	if is_instance_valid(_flash_overlay):
 		if _damage_flash > 0.01:
@@ -671,9 +712,9 @@ func _process(delta: float) -> void:
 			_flash_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
 
 	_sync_shader_uniforms()
-	if _current_bpm > 0.0 or not _motes.is_empty() or _damage_flash > 0.0 or _heal_swell > 0.0:
+	if _current_bpm > 0.0 or not _motes.is_empty() or _damage_flash > 0.0 or _heal_swell > 0.0 or _sig_heart_glint_t >= 0.0:
 		queue_redraw()
-	if is_instance_valid(_aegis_overlay) and (not _is_rival or _shields > 0 or _shield_charge > 0 or _shield_pulse > 0.005):
+	if is_instance_valid(_aegis_overlay) and (not _is_rival or _shields > 0 or _shield_charge > 0 or _shield_pulse > 0.005 or _sig_shield_sheen_t >= 0.0):
 		_aegis_overlay.queue_redraw()
 		if is_instance_valid(_aegis_fg):
 			_aegis_fg.queue_redraw()
@@ -689,13 +730,26 @@ func _draw() -> void:
 
 	if not _is_rival:
 		var badge_sb := StyleBoxFlat.new()
-		badge_sb.bg_color = Color(0.075, 0.036, 0.032, 0.80)
-		badge_sb.border_color = Color(0.78, 0.58, 0.24, 0.88)
+		badge_sb.bg_color = Color(0.105, 0.075, 0.050, 0.94)
+		badge_sb.border_color = Color(0.82, 0.64, 0.24, 0.96)
 		badge_sb.set_border_width_all(2)
-		badge_sb.set_corner_radius_all(14)
+		if _docked_to_chalice:
+			badge_sb.border_width_top = 0
+			badge_sb.corner_radius_top_left = 0
+			badge_sb.corner_radius_top_right = 0
+			badge_sb.corner_radius_bottom_left = 12
+			badge_sb.corner_radius_bottom_right = 12
+		else:
+			badge_sb.set_corner_radius_all(12)
 		draw_style_box(badge_sb, Rect2(Vector2.ZERO, sz))
-		# Inner subtle gilded top/bottom accent line separating Heart and Shield
-		draw_line(Vector2(14.0, 102.0), Vector2(sz.x - 14.0, 102.0), Color(0.76, 0.56, 0.24, 0.45), 1.2, true)
+		# Recessed inner brass bevel rail + bottom corner rivets matching ScoreBoardBg3D
+		draw_rect(Rect2(5.0, 0.0 if _docked_to_chalice else 5.0, sz.x - 10.0, sz.y - (5.0 if _docked_to_chalice else 10.0)), Color(0.76, 0.58, 0.24, 0.28), false, 1.0)
+		for rx in [7.0, sz.x - 7.0]:
+			draw_circle(Vector2(rx, sz.y - 7.0), 2.2, Color(0.86, 0.68, 0.28, 0.85))
+		# Fine gilded divider between Heart & Knight Shield + tiny center diamond clasp
+		draw_line(Vector2(16.0, 103.0), Vector2(sz.x - 16.0, 103.0), Color(0.80, 0.60, 0.24, 0.52), 1.4, true)
+		var dc := Vector2(sz.x * 0.5, 103.0)
+		draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -3.5), dc + Vector2(3.5, 0), dc + Vector2(0, 3.5), dc + Vector2(-3.5, 0)]), Color(0.92, 0.74, 0.32, 0.85))
 	else:
 		draw_circle(center, base_rad * 0.94, Color(0.08, 0.03, 0.04, 0.56))
 		draw_arc(center, base_rad * 0.94, 0.0, TAU, 36, _boss_accent_col if _is_boss else Color(0.76, 0.56, 0.24, 0.72), 2.0, true)
@@ -728,6 +782,27 @@ func _draw() -> void:
 		var mr: float = float(m["r"])
 		draw_circle(mp, mr * 1.6, Color(mc.r, mc.g, mc.b, lf * 0.24))
 		draw_circle(mp, mr, Color(1.0, 0.96, 0.82, lf * 0.86))
+
+	# Signature periodic crown ruby & chamber curve sparkle
+	if _sig_heart_glint_t >= 0.0 and _cur_hp > 0:
+		var g_env := sin(clampf(_sig_heart_glint_t, 0.0, 1.0) * PI)
+		var star_p := center + Vector2(0.0, -32.0 if not _is_rival else -26.0)
+		_draw_star_sparkle(self, star_p, 8.5 * g_env, Color(1.0, 0.92, 0.54, 0.95 * g_env))
+		_draw_star_sparkle(self, center + Vector2(-13.0, -6.0), 5.0 * g_env, Color(1.0, 0.82, 0.84, 0.72 * g_env))
+
+
+func _draw_star_sparkle(ctrl: CanvasItem, pos: Vector2, rad: float, col: Color) -> void:
+	if rad <= 0.4 or col.a <= 0.02:
+		return
+	var r_in := rad * 0.22
+	var pts := PackedVector2Array([
+		pos + Vector2(0.0, -rad), pos + Vector2(r_in, -r_in),
+		pos + Vector2(rad, 0.0), pos + Vector2(r_in, r_in),
+		pos + Vector2(0.0, rad), pos + Vector2(-r_in, r_in),
+		pos + Vector2(-rad, 0.0), pos + Vector2(-r_in, -r_in),
+	])
+	ctrl.draw_colored_polygon(pts, col)
+	ctrl.draw_circle(pos, rad * 0.26, Color(1.0, 0.98, 0.90, col.a))
 
 
 func _draw_aegis_overlay() -> void:
@@ -782,3 +857,17 @@ func _draw_aegis_fg() -> void:
 	var txt_pos := Vector2(badge_rect.position.x, badge_rect.position.y + 14.0)
 	_aegis_fg.draw_string_outline(font, txt_pos, lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, badge_rect.size.x, 11, 4, Color(0.02, 0.01, 0.01, 1.0))
 	_aegis_fg.draw_string(font, txt_pos, lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, badge_rect.size.x, 11, lbl_col)
+
+	# Signature periodic metallic sheen sweep diagonally across the Knight Shield + rim gleam
+	if _sig_shield_sheen_t >= 0.0:
+		var su := clampf(_sig_shield_sheen_t, 0.0, 1.0)
+		var s_env := sin(su * PI)
+		var diag := lerpf(-24.0, 24.0, su)
+		var s_pts := PackedVector2Array([
+			Vector2(cx + diag - 8.0, cy - 22.0),
+			Vector2(cx + diag + 6.0, cy - 22.0),
+			Vector2(cx + diag - 4.0, cy + 22.0),
+			Vector2(cx + diag - 18.0, cy + 22.0),
+		])
+		_aegis_fg.draw_colored_polygon(s_pts, Color(1.0, 0.95, 0.72, 0.36 * s_env))
+		_draw_star_sparkle(_aegis_fg, Vector2(cx + diag * 0.35, cy - 21.0), 7.5 * s_env, Color(1.0, 0.96, 0.78, 0.95 * s_env))

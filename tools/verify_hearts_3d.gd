@@ -77,7 +77,7 @@ func _run_checks() -> void:
 
 	# 3. Test HeartbeatHpDisplay across Player, Rival, and Boss modes
 	var modes := [
-		{"name": "Player", "is_rival": false, "is_boss": false, "expected_size": Vector2(106.0, 184.0)},
+		{"name": "Player", "is_rival": false, "is_boss": false, "expected_size": Vector2(138.0, 186.0)},
 		{"name": "Rival",  "is_rival": true,  "is_boss": false, "expected_size": Vector2(96.0, 96.0)},
 		{"name": "Boss",   "is_rival": true,  "is_boss": true,  "expected_size": Vector2(118.0, 118.0)},
 	]
