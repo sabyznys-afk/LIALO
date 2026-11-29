@@ -50,6 +50,7 @@ var exterior_vista_root: Node3D
 var exterior_vista_theme: String = "full_moon"
 var storm_rain_meshes: Array[MeshInstance3D] = []
 var storm_window_lights: Array[Light3D] = []
+var window_godray_mats: Array[ShaderMaterial] = []
 var exterior_twinkle_nodes: Array[MeshInstance3D] = []
 var exterior_pine_nodes: Array[Node3D] = []
 var exterior_lightning_meshes: Array[MeshInstance3D] = []
@@ -95,25 +96,11 @@ func animate_ambient(delta: float, t: float, active_suit_id: String, is_my_turn:
 		var target: float = -float(SUIT_ASTRO_ANGLES.get(active_suit_id, 0.0))
 		astrolabe_yaw = lerp_angle(astrolabe_yaw, target, clampf(6.0 * delta, 0.0, 1.0))
 		astrolabe_ring_outer.rotation.y = astrolabe_yaw
-		if is_instance_valid(astrolabe_ring_inner):
-			astrolabe_ring_inner.rotation.y = -t * 0.25
 		if astrolabe_glow_mat:
 			astrolabe_glow_mat.albedo_color = astrolabe_glow_mat.albedo_color.lerp(s_col, 5.0 * delta)
 			astrolabe_glow_mat.emission = astrolabe_glow_mat.albedo_color
-			astrolabe_glow_mat.emission_energy_multiplier = 1.1 + 0.3 * sin(t * 2.4) + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 2.0
-
-	if is_instance_valid(table_arcane_outer) and is_instance_valid(table_arcane_inner):
-		table_arcane_outer.rotation_degrees.y += (14.0 + table_arcane_spin_boost * 95.0) * delta
-		table_arcane_inner.rotation_degrees.y -= (24.0 + table_arcane_spin_boost * 135.0) * delta
-		if table_arcane_outer.material_override is ShaderMaterial:
-			(table_arcane_outer.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(s_col.r, s_col.g, s_col.b, 0.90))
-		if table_arcane_inner.material_override is ShaderMaterial:
-			var lc := s_col.lightened(0.25)
-			(table_arcane_inner.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(lc.r, lc.g, lc.b, 0.85))
-	if table_arcane_mat:
-		var pulse := 0.75 + 0.25 * sin(t * 3.2) + table_arcane_spin_boost * 0.9
-		table_arcane_mat.albedo_color = table_arcane_mat.albedo_color.lerp(s_col.lightened(0.15), 5.0 * delta)
-		table_arcane_mat.emission = table_arcane_mat.emission.lerp(s_col * pulse, 5.0 * delta)
+			astrolabe_glow_mat.emission_energy_multiplier = 0.40 + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 1.4
+	# Keep table calm — no spinning arcade felt rings in MP either
 
 	if is_instance_valid(player_hand_light):
 		var target_hl := 0.52 if is_my_turn else 0.28
@@ -153,6 +140,16 @@ func animate_ambient(delta: float, t: float, active_suit_id: String, is_my_turn:
 	for lt in exterior_lightning_meshes:
 		if is_instance_valid(lt):
 			lt.visible = (storm_flash > 0.18)
+	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.16 + sin(t * 0.9) * 0.03)
+	if exterior_vista_theme == "sun_mountains":
+		ray_col_dyn = Color(1.0, 0.84, 0.52, 0.22 + sin(t * 0.7) * 0.03)
+	elif exterior_vista_theme == "starry_night":
+		ray_col_dyn = Color(0.38, 0.58, 0.95, 0.11 + sin(t * 0.8) * 0.02)
+	elif exterior_vista_theme == "storm_rain":
+		ray_col_dyn = Color(0.56, 0.82, 1.0, 0.14 + storm_flash * 0.42)
+	for gmat in window_godray_mats:
+		if is_instance_valid(gmat):
+			gmat.set_shader_parameter("ray_color", ray_col_dyn)
 	for st_n in exterior_twinkle_nodes:
 		if is_instance_valid(st_n):
 			var phs := float(st_n.get_meta("phase", 0.0))
@@ -411,6 +408,7 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	table_arcane_outer.mesh = a_plane1
 	table_arcane_outer.position = Vector3(disc_center_xz.x, 0.815, disc_center_xz.y)
 	table_arcane_outer.material_override = _make_arrow_compass_ring_mat(Color(0.95, 0.74, 0.28, 0.78), 12.0, 0.65)
+	table_arcane_outer.visible = false
 	parent.add_child(table_arcane_outer)
 
 	table_arcane_inner = MeshInstance3D.new()
@@ -419,6 +417,7 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	table_arcane_inner.mesh = a_plane2
 	table_arcane_inner.position = Vector3(disc_center_xz.x, 0.8165, disc_center_xz.y)
 	table_arcane_inner.material_override = _make_arrow_compass_ring_mat(Color(1.0, 0.84, 0.36, 0.92), 8.0, 1.25)
+	table_arcane_inner.visible = false
 	parent.add_child(table_arcane_inner)
 	var chev_brass := Toon.pbr(Color(0.92, 0.72, 0.26), "", 0.26, 0.86, Vector2.ONE, Color(0.28, 0.18, 0.04), 0.35)
 	for ai in range(8):
@@ -1131,7 +1130,8 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 	root.add_child(moon_light); storm_window_lights.append(moon_light)
 	var ray_mat := ShaderMaterial.new()
 	ray_mat.shader = load("res://shaders/window_godray.gdshader")
-	ray_mat.set_shader_parameter("ray_color", Color(0.46, 0.70, 0.98, 0.14))
+	ray_mat.set_shader_parameter("ray_color", Color(0.46, 0.70, 0.98, 0.18))
+	window_godray_mats.append(ray_mat)
 	for ray_i in range(2):
 		var shaft := MeshInstance3D.new()
 		var smesh := QuadMesh.new(); smesh.size = Vector2(1.22, 3.2)

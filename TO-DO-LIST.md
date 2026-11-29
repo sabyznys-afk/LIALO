@@ -4,7 +4,29 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.200 jsou hotové a ověřené.
+> Všechny úkoly z v0.196–v0.201 jsou hotové a ověřené.
+
+---
+
+## 🎯 LIALO v0.201 — Animation v2 (Kamera & Otřesy), Rework 4+ Relikvií, Klidný Stůl + Okolní Efekty & SFX Zoznam
+
+> **SFX Generátor Průvodce:** [SFX_GENERATION_LIST.md](docs/SFX_GENERATION_LIST.md)
+
+### Checklist Fází (v0.201)
+- [x] **Fáze 1 — Animace v2: Unikátní Kamery & 9 Typů Otřesů (`cinematic_profiles.gd`, `cinematic_director.gd`, `power_card_vfx_showcase.gd`):**
+  - [x] 10 unikátních 5-shot kamerových choreografií (`_build_shots_*`) pro Power karty (nízký orbit u stolu, pád z výšky pod strop, stoupající jeřáb, Dutch crystal snap, paralelní kyvadlo času, plíživý nájezd).
+  - [x] 9 fyzikálně rozdílných profilů otřesů (`heavy_thud`, `electric_jitter`, `blood_throb`, `shatter_snap`, `heat_roar`, `boil_pop`, `clock_tick`, `chaotic_wobble`, `frost_crack`) + 5 unikátních preview kamer v Kolekci.
+- [x] **Fáze 2 — Kompletní Rework 3D Relikvií (`generate_all_handdrawn_relics.py`, `relic_mesh_factory.gd`, `relic_living_fx.gd`, `lialo_catalog.gd`):**
+  - [x] `TRELIC_STAR_BOW` (**Slate Fire Rune**): položený plochý břidlicový kámen na podložce s vyrytou žhnoucí **ohnivou runou** (`rune_fire_ink.png`) — bez stojícího monolitu a plovoucích střepů.
+  - [x] `TRELIC_ASH_GLASS` (**Fate Hourglass**): kompletní rework — tmavý anticko-bronzový gotický rám se štíhlými sloupy, lvími tlapkami, věžičkou a plynulou skleněnou ampulí s pískem.
+  - [x] `REL_PHOENIX_F` (**Executioner's Oath**) & `TRELIC_IRON_CHAIN` (**Executioner's Whetstone**): kompletní rework obou čepelí kata + vyčištěná ocelová textura bez zebrovaných pruhů.
+  - [x] `TRELIC_PHOENIX_BOX` (**Phoenix Ember Reliquary**): kompletní rework na gotickou katedrální relikviářovou svatyni s lomenými okny, křišťálovým jádrem a 3D křídly na hřebeni.
+- [x] **Fáze 3 — Klidný Stůl & Efekty Prostředí (`table_cloth.gdshader`, `battle_table_3d.gd`, `tavern_scene_builder.gd`):**
+  - [x] Odstraněno pasivní točení podsvícených kruhů na stole (`table_arcane_*` skryty), statický zlatý vykládaný vzor sametu (pulz jen reaktivně při dopadu karty), zklidněné stolní relikvie (`set_table_quiet_mode(true)`) i ležící odhozená karta.
+  - [x] Rozšířeny dynamické světelné paprsky v oknech krčmy (`window_godray_mats`) napojené na denní dobu i bouřku + teplý krb, svíčky, vítr a prach v prostoru místnosti.
+- [x] **Fáze 4 — Kompletní Seznam SFX (`docs/SFX_GENERATION_LIST.md`) & Auto-Loader:**
+  - [x] Detailní český/slovenský seznam chybějících SFX (13 Power karet, 10 relikvií, Rytířský štít, Edice, Počasí) včetně přesných názvů souborů a anglických promptů + automatické načítání po vložení do `assets/audio/`.
+- [x] **Fáze 5 — RTX 4060 GPU Vizuální QA & 7/7 Headless Testy (`exit code 0`)**
 
 ---
 

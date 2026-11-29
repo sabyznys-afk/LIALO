@@ -57,44 +57,40 @@ void fragment() {
 	float sub_ticks = smoothstep(0.85, 0.96, cos(ang * 48.0)) * smoothstep(0.014, 0.002, abs(r - 0.770));
 	float gold_mask = clamp(ring_outer + ring_inner * 0.75 + ticks * 0.70 + sub_ticks * 0.45, 0.0, 1.0);
 
-	// --- Animated astrolabe rings around discard pile ---
+	// --- Static inlaid gold astrolabe rings around discard pile ---
 	vec2 dp = local_xz - disc_center;
 	float dr = length(dp);
 	float da = atan(dp.y, dp.x);
 	float a_ring1 = smoothstep(0.0045, 0.0008, abs(dr - 0.30));
 	float a_ring2 = smoothstep(0.0035, 0.0006, abs(dr - 0.345));
-	float a_ticks = smoothstep(0.68, 0.88, cos(da * 24.0 + TIME * 0.35)) * smoothstep(0.016, 0.002, abs(dr - 0.322));
-	float a_runes = smoothstep(0.86, 0.97, cos(da * 8.0 - TIME * 0.22)) * smoothstep(0.012, 0.002, abs(dr - 0.372));
-	float a_dash = smoothstep(-0.22, 0.22, sin(da * 36.0 - TIME * 0.6)) * smoothstep(0.003, 0.0005, abs(dr - 0.40));
+	float a_ticks = smoothstep(0.68, 0.88, cos(da * 24.0)) * smoothstep(0.016, 0.002, abs(dr - 0.322));
+	float a_runes = smoothstep(0.86, 0.97, cos(da * 8.0)) * smoothstep(0.012, 0.002, abs(dr - 0.372));
+	float a_dash = smoothstep(-0.22, 0.22, sin(da * 36.0)) * smoothstep(0.003, 0.0005, abs(dr - 0.40));
 	float astro = clamp(a_ring1 + a_ring2 * 0.8 + a_ticks * 0.8 + a_runes + a_dash * 0.6, 0.0, 1.0);
 	gold_mask = max(gold_mask, astro * 0.9);
 
-	float foil_shimmer = 0.84 + 0.20 * sin(ang * 3.0 + TIME * 0.9);
+	float foil_shimmer = 0.90 + 0.08 * sin(ang * 3.0);
 	col = mix(col, inlay_gold_col.rgb * foil_shimmer, gold_mask * 0.88);
 
 	// --- Warm radial candle falloff (pool of light around center) ---
-	float candle = 1.18 - smoothstep(0.10, 0.98, r) * 0.46;
-	candle *= 0.97 + 0.03 * sin(TIME * 7.3) * sin(TIME * 3.1);
+	float candle = 1.16 - smoothstep(0.10, 0.98, r) * 0.44;
 	col *= candle;
 	col *= mix(1.0, 0.70, overdrive * smoothstep(0.35, 0.95, r)); // stage vignette on overdrive
 
-	// --- Suit Color Pulse ripple (expands from discard pile) ---
+	// --- Suit Color Pulse ripple (reactive only on card play/slam, quiet otherwise) ---
 	float rip_rad = suit_pulse_t * 1.25;
 	float rip_fade = clamp(1.0 - suit_pulse_t / 1.4, 0.0, 1.0);
 	float ripple = smoothstep(0.07, 0.0, abs(dr - rip_rad)) * rip_fade * suit_pulse_power;
 	float ripple2 = smoothstep(0.04, 0.0, abs(dr - rip_rad * 0.62)) * rip_fade * 0.6 * suit_pulse_power;
-	float suit_halo = smoothstep(0.42, 0.18, dr) * 0.10;
+	float suit_halo = smoothstep(0.42, 0.18, dr) * 0.06;
 
-	float pulse_t = fract(TIME * 0.45);
-	float pulse_env = sin(pulse_t * 3.14159265);
-	float pulse_ring = smoothstep(0.055, 0.005, abs(r - (0.22 + pulse_t * 0.55))) * pulse_env * pulse_strength;
-	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.30;
+	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.28;
 
 	ALBEDO = col;
 	ROUGHNESS = mix(0.88, 0.36, gold_mask);
 	METALLIC = mix(0.04, 0.68, gold_mask);
-	EMISSION = inlay_gold_col.rgb * gold_mask * (0.10 + astro * 0.10)
-		+ suit_col.rgb * (ripple + ripple2 + suit_halo + astro * 0.12)
-		+ pulse_col.rgb * (pulse_ring * 0.45 + spec_burn)
+	EMISSION = inlay_gold_col.rgb * gold_mask * (0.08 + astro * 0.06)
+		+ suit_col.rgb * (ripple + ripple2 + suit_halo)
+		+ pulse_col.rgb * spec_burn
 		+ vec3(1.0, 0.55, 0.18) * overdrive * smoothstep(0.5, 0.0, dr) * 0.18;
 }

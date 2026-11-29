@@ -68,6 +68,9 @@ var _rival_world_pos: Vector3 = Vector3.ZERO
 var _card_local_pos: Vector3 = Vector3(0.14, 0.82, -0.02)
 var _rival_local_pos: Vector3 = Vector3(0.0, 0.95, -1.35)
 var _shake_amp: float = 0.0
+var _shake_style: String = "heavy_thud"
+var _profile_shake_amp: float = 0.056
+var _profile_fov_punch: float = -6.8
 var _fov_punch: float = 0.0
 var _on_impact_cb: Callable = Callable()
 var _on_finished_cb: Callable = Callable()
@@ -194,6 +197,9 @@ func _start_cinematic_from_profile(
 	_slash_t = 0.0
 	_shake_amp = 0.0
 	_fov_punch = 0.0
+	_shake_style = str(profile.get("shake_style", "heavy_thud"))
+	_profile_shake_amp = float(profile.get("shake_amp", 0.056))
+	_profile_fov_punch = float(profile.get("fov_punch", -6.8))
 	_on_impact_cb = on_impact
 	_on_finished_cb = on_finished
 
@@ -257,12 +263,20 @@ func _start_cinematic_from_profile(
 	_update_camera_choreography(0.0)
 	_update_opponent_pose_choreography(0.0)
 	if not _is_rival_turn:
-		match _active_profile_id:
-			"SPEC_VAMPIRE":
-				emit_signal("sfx_requested", "power_vampire_cast", -2.5, 1.0)
-			"SPEC_STORM":
-				emit_signal("sfx_requested", "power_storm_cast", -2.5, 1.0)
+		_emit_power_stem_sfx("cast", -2.5)
 	emit_signal("cinematic_started", _active_profile_id)
+
+
+func _emit_power_stem_sfx(stage_suffix: String, vol_db: float) -> void:
+	var slug := _active_profile_id.replace("SPEC_", "").to_lower()
+	if slug == "":
+		return
+	var key := "power_%s_%s" % [slug, stage_suffix]
+	if _active_profile_id in ["SPEC_VAMPIRE", "SPEC_STORM"]:
+		emit_signal("sfx_requested", key, vol_db, 1.0)
+		return
+	if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % key):
+		emit_signal("sfx_requested", key, vol_db, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -280,29 +294,23 @@ func _process(delta: float) -> void:
 	# Act II Manifestation burst (~34% through cutscene: soaring Aura Pillar / Astral Volley)
 	if not _manifest_fired and _elapsed >= _duration * 0.34:
 		_manifest_fired = true
-		_shake_amp = maxf(_shake_amp, 0.022)
-		_fov_punch = -2.2
+		_shake_amp = maxf(_shake_amp, _profile_shake_amp * 0.42)
+		_fov_punch = _profile_fov_punch * 0.35
 		_trigger_tybw_manifest_fx()
 		if not _is_rival_turn:
-			if _active_profile_id == "SPEC_VAMPIRE":
-				emit_signal("sfx_requested", "power_vampire_shift", -2.5, 1.0)
-			elif _active_profile_id == "SPEC_STORM":
-				emit_signal("sfx_requested", "power_storm_shift", -2.5, 1.0)
+			_emit_power_stem_sfx("shift", -2.5)
 
 	# Check climax impact timestamp (Act III: Impact Frame + Diagonal Slash + Climax Strike!)
 	if not _impact_fired and _elapsed >= _hitstop_at:
 		_impact_fired = true
-		_shake_amp = 0.056
-		_fov_punch = -6.8
+		_shake_amp = _profile_shake_amp
+		_fov_punch = _profile_fov_punch
 		_impact_flash_t = 1.0
 		_slash_t = 1.0
 		_pulse_lights_on_impact()
 		_trigger_tybw_climax_fx()
 		if not _is_rival_turn:
-			if _active_profile_id == "SPEC_VAMPIRE":
-				emit_signal("sfx_requested", "power_vampire_impact", -1.5, 1.0)
-			elif _active_profile_id == "SPEC_STORM":
-				emit_signal("sfx_requested", "power_storm_impact", -1.5, 1.0)
+			_emit_power_stem_sfx("impact", -1.5)
 		emit_signal("cinematic_impact", _active_profile_id)
 		if _on_impact_cb.is_valid():
 			_on_impact_cb.call()
@@ -311,10 +319,7 @@ func _process(delta: float) -> void:
 	if not _tail_fired and _impact_fired and _elapsed >= minf(_hitstop_at + 0.85, _duration - 0.35):
 		_tail_fired = true
 		if not _is_rival_turn:
-			if _active_profile_id == "SPEC_VAMPIRE":
-				emit_signal("sfx_requested", "power_vampire_tail", -3.0, 1.0)
-			elif _active_profile_id == "SPEC_STORM":
-				emit_signal("sfx_requested", "power_storm_tail", -3.0, 1.0)
+			_emit_power_stem_sfx("tail", -3.0)
 
 	# Decay impact frame, slash line, camera shake & FOV punch
 	_impact_flash_t = maxf(0.0, _impact_flash_t - dt * 4.6)
@@ -464,12 +469,9 @@ func _update_camera_choreography(_dt: float) -> void:
 	var world_look := _host_table.to_global(target_local_look) if is_instance_valid(_host_table) else target_local_look
 
 	if _shake_amp > 0.0005:
-		var t_s := _elapsed * 58.0
-		world_pos += Vector3(
-			sin(t_s * 1.3) * _shake_amp,
-			cos(t_s * 1.7) * _shake_amp * 0.85,
-			sin(t_s * 0.9) * _shake_amp * 0.5
-		)
+		var shk := _compute_shake_offset_and_roll(_elapsed, _shake_amp)
+		world_pos += shk["pos"] as Vector3
+		target_roll += float(shk["roll"])
 
 	if world_pos.distance_squared_to(world_look) > 0.0004:
 		_cam.look_at_from_position(world_pos, world_look, Vector3.UP)
@@ -478,6 +480,50 @@ func _update_camera_choreography(_dt: float) -> void:
 	_cam.fov = clampf(target_fov + _fov_punch, 28.0, 78.0)
 	_cam.h_offset = 0.0
 	_cam.v_offset = 0.0
+
+
+func _compute_shake_offset_and_roll(t: float, amp: float) -> Dictionary:
+	var off := Vector3.ZERO
+	var r_deg := 0.0
+	match _shake_style:
+		"heavy_thud":
+			off = Vector3(sin(t * 24.0) * amp * 0.25, -absf(sin(t * 22.0)) * amp * 1.45, cos(t * 18.0) * amp * 0.45)
+			r_deg = sin(t * 16.0) * amp * 26.0
+		"electric_jitter":
+			var jt := floorf(t * 95.0)
+			off = Vector3(sin(jt * 19.7) * amp * 1.15, cos(jt * 27.3) * amp * 1.05, sin(jt * 11.1) * amp * 0.55)
+			r_deg = sin(jt * 13.5) * amp * 42.0
+		"blood_throb":
+			var beat := pow(maxf(0.0, sin(t * 13.5)), 3.0)
+			off = Vector3(sin(t * 11.0) * amp * 0.65, cos(t * 13.5) * amp * 0.55, -beat * amp * 1.35)
+			r_deg = sin(t * 7.5) * amp * 55.0
+		"shatter_snap":
+			off = Vector3(sin(t * 88.0) * amp * 1.30, cos(t * 62.0) * amp * 0.65, sin(t * 48.0) * amp * 0.40)
+			r_deg = cos(t * 54.0) * amp * 68.0
+		"heat_roar":
+			off = Vector3(sin(t * 32.0) * amp * 0.70, sin(t * 36.0) * amp * 1.15, cos(t * 28.0) * amp * 0.80)
+			r_deg = sin(t * 14.0) * amp * 34.0
+		"boil_pop":
+			var pop := sin(t * 29.0) * cos(t * 47.0)
+			off = Vector3(cos(t * 31.0) * amp * 0.60, absf(pop) * amp * 1.20, sin(t * 23.0) * amp * 0.45)
+			r_deg = pop * amp * 30.0
+		"clock_tick":
+			var tk := floorf(t * 10.0)
+			var ph := t * 10.0 - tk
+			var snap := maxf(0.0, 1.0 - ph * 5.0)
+			off = Vector3(sin(tk * 2.4) * amp * 0.90 * snap, -snap * amp * 0.65, 0.0)
+			r_deg = cos(tk * 3.1) * amp * 36.0 * snap
+		"chaotic_wobble":
+			off = Vector3(sin(t * 21.0) * amp * 1.10, sin(t * 33.0) * amp * 0.95, cos(t * 19.0) * amp * 0.60)
+			r_deg = sin(t * 19.0) * amp * 95.0
+		"frost_crack":
+			var burst := maxf(0.0, sin(t * 18.0))
+			off = Vector3(sin(t * 78.0) * amp * 1.05 * burst, -cos(t * 82.0) * amp * 1.15 * burst, sin(t * 44.0) * amp * 0.40)
+			r_deg = sin(t * 64.0) * amp * 52.0 * burst
+		_:
+			var ts := t * 58.0
+			off = Vector3(sin(ts * 1.3) * amp, cos(ts * 1.7) * amp * 0.85, sin(ts * 0.9) * amp * 0.50)
+	return {"pos": off, "roll": r_deg}
 
 
 # =============================================================================

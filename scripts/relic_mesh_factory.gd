@@ -205,6 +205,18 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 		0.24, 30.0, 0.78, 32.0, 0.75, 0.00055, Vector2.ONE, 0.35,
 		Color(0.24, 0.76, 0.98)
 	)
+	var fire_rune_mat := _make_handdrawn_mat(
+		"res://assets/textures/relics/rune_fire_ink.png",
+		Color(1.06, 0.76, 0.28), Color(0.45, 0.10, 0.02),
+		0.20, 26.0, 0.84, 32.0, 0.78, 0.00050, Vector2.ONE, 0.30,
+		Color(1.0, 0.36, 0.04)
+	)
+	var bronze_frame_mat := _make_handdrawn_mat(
+		"res://assets/textures/relics/cracked_bronze_ink.png",
+		Color(0.86, 0.74, 0.48), Color(0.14, 0.09, 0.04),
+		0.66, 52.0, 0.78, 28.0, 0.58, 0.00080, Vector2.ONE, 0.84,
+		Color.BLACK, "res://assets/textures/relics/relic_metal_normal.png"
+	)
 	var copper_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/tankard_brass_ink.png",
 		Color(0.92, 0.56, 0.34), Color(0.24, 0.10, 0.06),
@@ -256,8 +268,9 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 	var glass_mat := ShaderMaterial.new()
 	glass_mat.shader = HANDDRAWN_GLASS_SHADER
 	glass_mat.set_shader_parameter("glass_tint", Color(0.76, 0.91, 0.98, 1.0))
-	glass_mat.set_shader_parameter("base_alpha", 0.22)
-	glass_mat.set_shader_parameter("rim_alpha", 0.66)
+	glass_mat.set_shader_parameter("base_alpha", 0.24)
+	glass_mat.set_shader_parameter("rim_alpha", 0.78)
+	glass_mat.set_shader_parameter("spec_strength", 2.1)
 	var gtex := Toon.tex("res://assets/textures/relics/hourglass_glass_ink.png")
 	if gtex != null:
 		glass_mat.set_shader_parameter("streak_tex", gtex)
@@ -321,16 +334,20 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 		if cur is MeshInstance3D:
 			var mi := cur as MeshInstance3D
 			var nm: String = str(mi.name)
-			if "CupRim" in nm or "LeatherStrop" in nm or "BookCover" in nm:
+			if "CupRim" in nm or "LeatherStrop" in nm or "BookCover" in nm or "LeatherGrip" in nm:
 				mi.material_override = leather_dice_mat
 			elif "BoneDice" in nm or "BoneFang" in nm or "ParchmentPages" in nm:
 				mi.material_override = ivory_mat
 			elif "PipBowls" in nm:
 				mi.material_override = pip_mat
 			elif "Brass" in nm or "DaggerGuard" in nm or "DrawstringCord" in nm:
-				mi.material_override = brass_mat
-			elif "SlateMonolith" in nm or "RuneShard" in nm or "SlatePlinth" in nm:
+				mi.material_override = goblet_gold_mat if "Reliquary" in nm else brass_mat
+			elif "HourglassFrame" in nm:
+				mi.material_override = bronze_frame_mat
+			elif "SlateMonolith" in nm or "RuneShard" in nm or "SlatePlinth" in nm or "SlateStoneFlat" in nm:
 				mi.material_override = slate_mat
+			elif "FireRuneGlyph" in nm:
+				mi.material_override = fire_rune_mat
 			elif "RuneGlyphs" in nm or "SoulClapper" in nm:
 				mi.material_override = rune_mat
 			elif "CopperWire" in nm:
@@ -349,7 +366,7 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 				mi.material_override = whet_mat
 			elif "SharpeningDagger" in nm or "ExecutionBlade" in nm or "ArmorSteel" in nm:
 				mi.material_override = steel_mat
-			elif "GlassBulbs" in nm:
+			elif "GlassBulbs" in nm or "ReliquaryGlass" in nm:
 				mi.material_override = glass_mat
 			elif "SandCones" in nm:
 				mi.material_override = sand_mat
@@ -365,9 +382,9 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 				mi.material_override = bronze_mat
 			elif "EmberCoals" in nm:
 				mi.material_override = coal_mat
-			elif "ChestBody" in nm:
+			elif "ChestBody" in nm or "ReliquaryShrine" in nm:
 				mi.material_override = ebony_mat
-			elif "PhoenixPlume" in nm:
+			elif "PhoenixPlume" in nm or "PhoenixEmberHeart" in nm:
 				mi.material_override = plume_mat
 			else:
 				mi.material_override = brass_mat

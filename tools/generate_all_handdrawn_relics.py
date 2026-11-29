@@ -529,6 +529,23 @@ def _gen_rune_glow_tex(path: Path) -> None:
     img.save(path, "PNG")
 
 
+def _gen_fire_rune_tex(path: Path) -> None:
+    """Molten orange-gold ember glow texture for flat Slate Fire Rune."""
+    W, H = 512, 512
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    u, v = x / W, y / H
+    arr = np.zeros((H, W, 3), dtype=np.float32)
+    heat = 0.5 + 0.5 * np.sin(u * 22.0 + np.cos(v * 18.0))
+    arr[..., 0] = 248.0 + heat * 7.0
+    arr[..., 1] = 112.0 + heat * 96.0
+    arr[..., 2] = 18.0 + (heat ** 2) * 76.0
+    img = Image.fromarray(_add_paper_grain(arr, 0.025), mode="RGB")
+    draw = ImageDraw.Draw(img)
+    for r in range(24, 240, 32):
+        draw.ellipse([256 - r, 256 - r, 256 + r, 256 + r], outline=(255, 224, 128), width=2)
+    img.save(path, "PNG")
+
+
 def _gen_ornate_gold_goblet_tex(path: Path) -> None:
     """Rich 24k burnished gold texture with bold engraved gothic scrollwork and woodcut crosshatching."""
     W, H = 1024, 1024
@@ -617,14 +634,20 @@ def _gen_forged_steel_tex(path: Path) -> None:
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     u, v = x / W, y / H
     arr = np.zeros((H, W, 3), dtype=np.float32)
-    arr[:, :] = np.array([186.0, 194.0, 206.0], dtype=np.float32)
-    damascus = np.sin((u * 18.0 + np.sin(v * 26.0) * 1.4) * math.pi) * 20.0
-    arr += damascus[..., None]
-    img = Image.fromarray(_add_paper_grain(arr, 0.02), mode="RGB")
+    # Clean brushed carbon-steel sheen + subtle hammer grain (no wavy zebra bands)
+    ridge = 1.0 - np.abs(u - 0.5) * 1.15
+    brush = np.sin(v * 280.0 + u * 8.0) * 4.0 + np.sin(u * 42.0) * 5.0
+    base_v = 172.0 + ridge * 34.0 + brush
+    arr[..., 0] = base_v - 4.0
+    arr[..., 1] = base_v + 2.0
+    arr[..., 2] = base_v + 12.0
+    img = Image.fromarray(_add_paper_grain(arr, 0.025), mode="RGB")
     draw = ImageDraw.Draw(img)
-    draw.line([(W // 2, 0), (W // 2, H)], fill=(52, 56, 68), width=6)
-    for hy in range(20, H, 18):
-        draw.line([(W // 2 - 44, hy), (W // 2 + 44, hy + 10)], fill=(68, 74, 86), width=1)
+    draw.line([(W // 2, 0), (W // 2, H)], fill=(54, 58, 68), width=5)
+    for edge_x in (64, W - 64):
+        draw.line([(edge_x, 0), (edge_x, H)], fill=(230, 238, 248), width=3)
+    for hy in range(28, H, 30):
+        draw.line([(W // 2 - 22, hy), (W // 2 + 22, hy + 12)], fill=(76, 82, 94), width=1)
     img.save(path, "PNG")
 
 
@@ -806,83 +829,44 @@ def build_trelic_hollow_mask() -> list[MeshData]:
 
 
 def build_trelic_star_bow() -> list[MeshData]:
-    # Arcane Slate Rune — chiseled jagged slate monolith + glowing rune trenches + copper wire coil + 3 floating rune chips
-    slate = MeshData("SlateMonolith")
-    def sculpt_monolith(px: float, py: float, pz: float) -> tuple[float, float, float, float]:
-        t = _clamp01((py + 0.044) / 0.088)
-        taper = 1.0 - 0.34 * (t ** 1.45)
-        chisel = 0.0020 * math.sin(py * 135.0 + px * 95.0) + 0.0014 * math.cos(pz * 180.0 - py * 65.0)
-        peak_cut = max(0.0, (t - 0.72) / 0.28) * (0.009 if px > 0.0 else 0.0)
-        # Carved beveled rune trench indentation on front & back faces
-        trench_d = 0.0
-        if abs(px) < 0.0026 and abs(py) < 0.028:
-            trench_d = 0.0024 * (1.0 - abs(px) / 0.0026)
-        ao = (0.44 + 0.56 * _clamp01(t * 0.8 + 0.2)) * (0.58 if trench_d > 0.0005 else 1.0)
-        pz_carved = pz * (1.0 - 0.25 * t) - (trench_d if pz > 0.0 else -trench_d)
-        return (px * taper + chisel, py - peak_cut, pz_carved + chisel * 0.5, ao)
-    add_rounded_box(slate, (0.0, 0.044, 0.0), (0.022, 0.044, 0.011), bevel=0.0032, subdiv=10, rot_deg=(-4.0, 10.0, 2.0), sculpt_fn=sculpt_monolith)
-    # Stepped mossy plinth
-    add_rounded_box(slate, (0.0, 0.006, 0.0), (0.031, 0.006, 0.021), bevel=0.0024, subdiv=5, ao_bot=0.30, ao_top=0.80)
-    add_rounded_box(slate, (0.0, 0.013, 0.0), (0.025, 0.004, 0.016), bevel=0.0018, subdiv=4, ao_bot=0.45, ao_top=0.86)
+    # Arcane Slate Rune — natural chiseled flat slate stone resting on coaster + recessed glowing FIRE rune on top face
+    slate = MeshData("SlateStoneFlat")
+    def sculpt_flat_stone(px: float, py: float, pz: float) -> tuple[float, float, float, float]:
+        ang = math.atan2(pz, px)
+        r_raw = math.hypot(px / 0.032, pz / 0.024)
+        # Organic multi-faceted chiseled rock perimeter & natural slate cleavage layers
+        edge_var = 0.88 + 0.12 * math.sin(ang * 3.0 + 0.6) + 0.07 * math.cos(ang * 5.0 - 0.4)
+        chisel = 0.0012 * math.sin(px * 190.0 + pz * 160.0)
+        slope = 1.0 - 0.12 * _clamp01((py + 0.008) / 0.016)
+        ao = 0.46 + 0.54 * _clamp01((py + 0.008) / 0.016)
+        if py > 0.0055 and r_raw < 0.72:
+            # Slight shallow bowl concavity on carved top face
+            ao *= 0.84
+        return (px * edge_var * slope + chisel, py + 0.0007 * math.sin(ang * 4.0), pz * edge_var * slope + chisel * 0.5, ao)
 
-    glyphs = MeshData("RuneGlyphs")
-    rmat = _rot_mat(-4.0, 10.0, 2.0)
-    # Recessed luminous rune stroke branches front & back
-    for side in (-1.0, 1.0):
-        spine = [
-            _xform_pt((0.0, -0.024, side * 0.0102), (0.0, 0.044, 0.0), rmat),
-            _xform_pt((0.0, 0.004, side * 0.0100), (0.0, 0.044, 0.0), rmat),
-            _xform_pt((0.0, 0.028, side * 0.0092), (0.0, 0.044, 0.0), rmat),
-        ]
-        add_swept_3d(glyphs, spine, [0.0024, 0.0026, 0.0020], segs=8)
-        arm1 = [
-            _xform_pt((-0.012, 0.016, side * 0.0094), (0.0, 0.044, 0.0), rmat),
-            _xform_pt((0.0, 0.004, side * 0.0100), (0.0, 0.044, 0.0), rmat),
-            _xform_pt((0.012, 0.018, side * 0.0092), (0.0, 0.044, 0.0), rmat),
-        ]
-        add_swept_3d(glyphs, arm1, [0.0018, 0.0022, 0.0018], segs=8)
-        arm2 = [
-            _xform_pt((-0.010, -0.012, side * 0.0098), (0.0, 0.044, 0.0), rmat),
-            _xform_pt((0.011, -0.002, side * 0.0098), (0.0, 0.044, 0.0), rmat),
-        ]
-        add_swept_3d(glyphs, arm2, [0.0017, 0.0017], segs=8)
+    add_rounded_box(slate, (0.0, 0.009, 0.0), (0.032, 0.0085, 0.024), bevel=0.0028, subdiv=10, rot_deg=(0.0, 12.0, -2.5), sculpt_fn=sculpt_flat_stone)
+    # Smaller companion flat slate stone wedge tucked beside main slab
+    add_rounded_box(slate, (-0.021, 0.006, 0.014), (0.013, 0.0055, 0.011), bevel=0.0020, subdiv=5, rot_deg=(3.0, -28.0, 5.0), ao_bot=0.35, ao_top=0.88)
 
-    wire = MeshData("CopperWire")
-    # 4 hammered copper plinth corner clamps + spiral binding wire wrapping lower monolith
-    for sx in (-0.029, 0.029):
-        for sz in (-0.019, 0.019):
-            add_rounded_box(wire, (sx, 0.009, sz), (0.0042, 0.0042, 0.0042), bevel=0.0010, subdiv=3)
-    coil_pts: list[tuple[float, float, float]] = []
-    coil_rad: list[float] = []
-    for ci in range(44):
-        t = ci / 43.0
-        ang = t * math.tau * 2.5
-        cy = 0.018 + t * 0.024
-        rx = 0.0225 * (1.0 - 0.12 * t)
-        rz = 0.0118 * (1.0 - 0.08 * t)
-        coil_pts.append(_xform_pt((math.cos(ang) * rx, cy - 0.044, math.sin(ang) * rz), (0.0, 0.044, 0.0), rmat))
-        coil_rad.append(0.0014)
-    add_swept_3d(wire, coil_pts, coil_rad, segs=8)
+    glyphs = MeshData("FireRuneGlyph")
+    rmat = _rot_mat(0.0, 12.0, -2.5)
+    off = (0.0, 0.009, 0.0)
+    top_y = 0.0090
+    # Crisp Norse fire-sigil rune carved flush on the upper slate face + 3 glowing hairline ember fissures
+    rune_strokes = [
+        ([(0.0, top_y, -0.014), (0.0, top_y + 0.0005, 0.014)], [0.0021, 0.0021]),
+        ([(-0.011, top_y, -0.003), (0.0, top_y + 0.0005, -0.011), (0.011, top_y, -0.002)], [0.0017, 0.0021, 0.0017]),
+        ([(-0.012, top_y, 0.006), (0.0, top_y + 0.0005, -0.001), (0.012, top_y, 0.007)], [0.0016, 0.0020, 0.0016]),
+        ([(-0.008, top_y, 0.012), (0.009, top_y, 0.012)], [0.0015, 0.0015]),
+        # Radiating glowing ember fissures into the stone edge
+        ([(-0.012, top_y - 0.0004, -0.004), (-0.021, top_y - 0.0008, -0.009)], [0.0011, 0.0006]),
+        ([(0.012, top_y - 0.0004, 0.007), (0.022, top_y - 0.0008, 0.011)], [0.0011, 0.0006]),
+    ]
+    for pts_raw, rads in rune_strokes:
+        pts_x = [_xform_pt(p, off, rmat) for p in pts_raw]
+        add_swept_3d(glyphs, pts_x, rads, segs=8, aspect_b=0.55)
 
-    shards: list[MeshData] = []
-    for si in range(3):
-        sm = MeshData(f"RuneShard_{si}")
-        a = si * (math.tau / 3.0) + 0.5
-        sx = math.cos(a) * 0.032
-        sz = math.sin(a) * 0.028
-        sy = 0.056 + si * 0.012
-        # Sharp tapered chiseled crystal rock shard (not a box!)
-        shard_prof = [
-            (0.0010, -0.012, 0.45),
-            (0.0052, -0.004, 0.82),
-            (0.0062,  0.003, 0.96),
-            (0.0036,  0.010, 0.90),
-            (0.0006,  0.014, 1.00),
-        ]
-        add_lathe(sm, shard_prof, segs=5, offset=(sx, sy, sz), cap_bottom=True, cap_top=True)
-        shards.append(finalize_mesh(sm))
-
-    return [finalize_mesh(slate), finalize_mesh(glyphs), finalize_mesh(wire)] + shards
+    return [finalize_mesh(slate), finalize_mesh(glyphs)]
 
 
 def build_trelic_blood_seal() -> list[MeshData]:
@@ -956,109 +940,110 @@ def build_trelic_blood_seal() -> list[MeshData]:
 
 
 def build_trelic_iron_chain() -> list[MeshData]:
-    # Executioner's Whetstone — mortised walnut cradle + hollowed beveled granite whetstone + leather strop + crossed dagger
+    # Executioner's Whetstone & Broad Cleaver — iron-clamped walnut cradle + beveled granite whetstone + broad steel executioner's blade
     cradle = MeshData("TimberCradle")
-    add_rounded_box(cradle, (0.0, 0.007, 0.0), (0.034, 0.007, 0.022), bevel=0.0020, subdiv=5, ao_bot=0.35, ao_top=0.88)
-    for sx in (-0.025, 0.025):
-        add_rounded_box(cradle, (sx, 0.016, 0.0), (0.0065, 0.009, 0.020), bevel=0.0016, subdiv=4, ao_bot=0.45, ao_top=0.92)
+    add_rounded_box(cradle, (0.0, 0.007, 0.0), (0.034, 0.007, 0.023), bevel=0.0020, subdiv=5, ao_bot=0.32, ao_top=0.88)
+    for sx in (-0.026, 0.026):
+        add_rounded_box(cradle, (sx, 0.016, 0.0), (0.006, 0.008, 0.021), bevel=0.0016, subdiv=4, ao_bot=0.42, ao_top=0.92)
+
+    bands = MeshData("IronBands")
+    for sx in (-0.026, 0.026):
+        add_rounded_box(bands, (sx, 0.015, 0.0215), (0.0045, 0.009, 0.0018), bevel=0.0008, subdiv=3)
+        add_rounded_box(bands, (sx, 0.015, -0.0215), (0.0045, 0.009, 0.0018), bevel=0.0008, subdiv=3)
 
     stone = MeshData("WhetstoneBlock")
     def whet_wear(px, py, pz):
-        # Dish-worn center hollow groove from years of sharpening blades
         if py > 0.0:
-            dish = 0.0032 * math.exp(-(px / 0.018) ** 2) * math.exp(-(pz / 0.010) ** 2)
-            return (px, py - dish, pz, 0.60 if dish > 0.0015 else 0.94)
-        return (px, py, pz, 0.52)
-    add_rounded_box(stone, (0.0, 0.022, 0.0), (0.028, 0.010, 0.016), bevel=0.0026, subdiv=7, rot_deg=(0.0, 8.0, -4.0), sculpt_fn=whet_wear)
+            dish = 0.0034 * math.exp(-(px / 0.019) ** 2) * math.exp(-(pz / 0.011) ** 2)
+            return (px, py - dish, pz, 0.56 if dish > 0.0014 else 0.94)
+        return (px, py, pz, 0.50)
+    add_rounded_box(stone, (0.0, 0.021, 0.0), (0.027, 0.0095, 0.0165), bevel=0.0024, subdiv=8, rot_deg=(0.0, 6.0, -3.0), sculpt_fn=whet_wear)
 
     strop = MeshData("LeatherStrop")
-    add_rounded_box(strop, (0.004, 0.0145, 0.018), (0.024, 0.0025, 0.0065), bevel=0.0009, subdiv=4, rot_deg=(0.0, -10.0, 0.0))
+    add_rounded_box(strop, (0.004, 0.014, 0.019), (0.024, 0.0024, 0.0065), bevel=0.0009, subdiv=4, rot_deg=(0.0, -8.0, 0.0))
 
-    blade = MeshData("SharpeningDagger")
+    blade = MeshData("ExecutionBlade")
     guard = MeshData("DaggerGuard")
-    # Resting diagonally angled across the whetstone bevel
-    b_rot = (10.0, -18.0, 32.0)
+    # Broad heavy executioner's headsman cleaver-dagger angled cleanly across the honed stone
+    b_rot = (14.0, -16.0, 38.0)
     b_off = (-0.004, 0.056, 0.002)
     rmat = _rot_mat(*b_rot)
-    # Sculpted double-edged fullered steel dagger blade
-    def dagger_blade_mod(px, py, pz):
-        t = _clamp01((py + 0.030) / 0.060)
-        w_taper = max(0.05, 1.0 - (t ** 1.8) * 0.94)
-        # Diamond cross-section thickness taper near center spine
-        edge_fade = max(0.25, 1.0 - abs(px) / 0.007)
-        fuller = 0.0011 * math.exp(-(px / 0.0020) ** 2) * (1.0 - t * 0.7)
-        return (px * w_taper, py, pz * edge_fade - math.copysign(fuller, pz) * 0.5, 0.78 if fuller > 0.0004 else 0.98)
-    add_rounded_box(blade, b_off, (0.0068, 0.030, 0.0026), bevel=0.0008, subdiv=6, rot_deg=b_rot, sculpt_fn=dagger_blade_mod)
+    def exec_cleaver_mod(px, py, pz):
+        t = _clamp01((py + 0.032) / 0.064)
+        # Broad squared headsman profile: flare near upper shoulder then clip tip
+        w_taper = (1.0 + 0.24 * math.sin(t * math.pi)) * (1.0 if t < 0.86 else max(0.28, 1.0 - (t - 0.86) / 0.14 * 0.72))
+        edge_fade = max(0.22, 1.0 - (abs(px) / 0.010) ** 1.35)
+        fuller = math.exp(-(px / 0.0026) ** 2) * (1.0 - max(0.0, t - 0.65) / 0.35)
+        z_scale = max(0.20, edge_fade * (1.0 - 0.48 * fuller))
+        return (px * w_taper, py, pz * z_scale, 0.70 if fuller > 0.35 else 0.98)
+    add_rounded_box(blade, b_off, (0.0095, 0.032, 0.0028), bevel=0.0009, subdiv=8, rot_deg=b_rot, sculpt_fn=exec_cleaver_mod)
 
-    # Brass S-crossguard, leather grip & pommel
-    g_pos = _xform_pt((0.0, -0.030, 0.0), b_off, rmat)
-    add_rounded_box(guard, g_pos, (0.015, 0.0028, 0.0044), bevel=0.0012, subdiv=4, rot_deg=b_rot)
-    h_pts = [_xform_pt((0.0, -0.032 - i * 0.0042, 0.0), b_off, rmat) for i in range(6)]
+    g_pos = _xform_pt((0.0, -0.032, 0.0), b_off, rmat)
+    add_swept_3d(guard, [_xform_pt((-0.017, -0.030, 0.0), b_off, rmat), g_pos, _xform_pt((0.017, -0.030, 0.0), b_off, rmat)], [0.0022, 0.0038, 0.0022], segs=8)
+    h_pts = [_xform_pt((0.0, -0.034 - i * 0.0044, 0.0), b_off, rmat) for i in range(6)]
     add_swept_3d(strop, h_pts, [0.0038, 0.0034, 0.0038, 0.0035, 0.0038, 0.0032], segs=10)
-    p_pos = _xform_pt((0.0, -0.056, 0.0), b_off, rmat)
-    add_ellipsoid(guard, p_pos, (0.0055, 0.0058, 0.0055), 12, 8, rot_deg=b_rot)
+    p_pos = _xform_pt((0.0, -0.059, 0.0), b_off, rmat)
+    add_ellipsoid(guard, p_pos, (0.0062, 0.0068, 0.0062), 14, 10, rot_deg=b_rot)
 
-    return [finalize_mesh(cradle), finalize_mesh(stone), finalize_mesh(strop), finalize_mesh(blade), finalize_mesh(guard)]
+    return [finalize_mesh(cradle), finalize_mesh(bands), finalize_mesh(stone), finalize_mesh(strop), finalize_mesh(blade), finalize_mesh(guard)]
 
 
 def build_trelic_ash_glass() -> list[MeshData]:
-    # Fate Hourglass — turned brass zodiac plates + 4 twisted barley-sugar pillars + open crystal cage + golden sand cones
-    brass = MeshData("BrassFrame")
-    # Bottom brass base plate (strictly ascending +Y so outward normals point out!)
-    add_lathe(brass, [
-        (0.032, 0.000, 0.42),
-        (0.034, 0.003, 0.85),
-        (0.031, 0.007, 0.96),
-        (0.025, 0.009, 0.72),
-    ], segs=32, cap_bottom=True, cap_top=True)
-    # Top brass zodiac cap plate (strictly ascending +Y!)
-    add_lathe(brass, [
-        (0.025, 0.089, 0.72),
-        (0.031, 0.091, 0.96),
-        (0.034, 0.095, 0.85),
-        (0.032, 0.098, 0.42),
-    ], segs=32, cap_bottom=True, cap_top=True)
-    # 4 twisted barley-sugar brass pillars
+    # Fate Hourglass — dark antique-bronze Gothic Hourglass with 4 claw feet, slender fluted colonnettes & finial spire
+    frame = MeshData("HourglassFrame")
+    # Tiered Gothic octagonal pedestal base (ascending +Y)
+    add_lathe(frame, [
+        (0.030, 0.000, 0.42), (0.031, 0.0035, 0.84), (0.027, 0.0075, 0.94),
+        (0.022, 0.0105, 0.88), (0.024, 0.0125, 0.72),
+    ], segs=24, flute_amp=0.03, flute_freq=8, cap_bottom=True, cap_top=True)
+    # Tiered Gothic canopy crown top plate + pointed spire finial (strictly ascending +Y, min radius >= 0.0014)
+    add_lathe(frame, [
+        (0.023, 0.0835, 0.72), (0.025, 0.0855, 0.88), (0.031, 0.0890, 0.96),
+        (0.028, 0.0925, 0.92), (0.015, 0.0945, 0.86), (0.007, 0.0975, 0.94),
+        (0.0028, 0.1045, 0.98), (0.0014, 0.1095, 1.00),
+    ], segs=24, flute_amp=0.03, flute_freq=8, cap_bottom=True, cap_top=True)
+    # 4 sculpted Gothic claw feet & 4 slender fluted colonnettes (clean architectural proportions)
     for pi in range(4):
         ang = pi * (math.pi * 0.5) + math.pi * 0.25
-        cx, cz = math.cos(ang) * 0.0265, math.sin(ang) * 0.0265
-        pts = []
-        rads = []
-        for s in range(18):
-            t = s / 17.0
-            twist = t * math.tau * 2.0 + ang
-            pts.append((cx + math.cos(twist) * 0.0014, 0.008 + t * 0.082, cz + math.sin(twist) * 0.0014))
-            rads.append(0.0026 + 0.0006 * math.sin(t * math.pi))
-        add_swept_3d(brass, pts, rads, segs=8)
-    # Waist brass collar
-    add_torus(brass, (0.0, 0.049, 0.0), 0.0065, 0.0020, 20, 8)
+        cx, cz = math.cos(ang) * 0.0248, math.sin(ang) * 0.0248
+        fx, fz = math.cos(ang) * 0.0295, math.sin(ang) * 0.0295
+        add_ellipsoid(frame, (fx, 0.0030, fz), (0.0042, 0.0032, 0.0042), 10, 8, ao_bot=0.4, ao_top=0.95)
+        add_lathe(frame, [
+            (0.0032, 0.0115, 0.72), (0.0022, 0.0160, 0.88), (0.0020, 0.0480, 0.96),
+            (0.0028, 0.0492, 1.00), (0.0020, 0.0504, 0.96), (0.0022, 0.0805, 0.88),
+            (0.0032, 0.0850, 0.72),
+        ], segs=12, offset=(cx, 0.0, cz), cap_bottom=True, cap_top=True)
+    # Waist filigree bronze collar around glass neck
+    add_torus(frame, (0.0, 0.0485, 0.0), 0.0060, 0.0018, 24, 8)
+    add_torus(frame, (0.0, 0.0120, 0.0), 0.0235, 0.0016, 28, 8)
+    add_torus(frame, (0.0, 0.0840, 0.0), 0.0235, 0.0016, 28, 8)
 
     glass = MeshData("GlassBulbs")
-    # True continuous translucent hourglass glass bulbs (ascending +Y profile)
+    # Crisp pear-curved double glass ampoules (ascending +Y profile)
     glass_bulb_prof = [
-        (0.0215, 0.009, 0.72),
-        (0.0256, 0.020, 0.92),
-        (0.0226, 0.032, 0.88),
-        (0.0112, 0.043, 0.80),
-        (0.0046, 0.049, 0.95),
-        (0.0112, 0.055, 0.80),
-        (0.0226, 0.066, 0.88),
-        (0.0256, 0.078, 0.92),
-        (0.0215, 0.089, 0.72),
+        (0.0195, 0.0125, 0.76),
+        (0.0226, 0.0225, 0.94),
+        (0.0194, 0.0340, 0.90),
+        (0.0094, 0.0435, 0.84),
+        (0.0038, 0.0485, 0.98),
+        (0.0094, 0.0535, 0.84),
+        (0.0194, 0.0630, 0.90),
+        (0.0226, 0.0745, 0.94),
+        (0.0195, 0.0840, 0.76),
     ]
-    add_lathe(glass, glass_bulb_prof, segs=32, cap_bottom=False, cap_top=False, uv_v_scale=1.2)
+    add_lathe(glass, glass_bulb_prof, segs=36, cap_bottom=False, cap_top=False, uv_v_scale=1.2)
 
     sand = MeshData("SandCones")
-    # Lower golden sand mound + upper reservoir cone + continuous falling sand stream in waist
+    # Lower steep golden sand cone + upper funnel concavity + unbroken falling sand filament
     add_lathe(sand, [
-        (0.021, 0.010, 0.55), (0.020, 0.016, 0.82), (0.012, 0.024, 0.96), (0.002, 0.032, 1.00)
+        (0.019, 0.013, 0.56), (0.018, 0.019, 0.82), (0.010, 0.027, 0.96), (0.0018, 0.035, 1.00)
     ], segs=24, cap_bottom=True, cap_top=True)
     add_lathe(sand, [
-        (0.002, 0.055, 0.78), (0.014, 0.064, 0.94), (0.0215, 0.070, 0.98), (0.0215, 0.074, 0.86)
+        (0.0016, 0.053, 0.80), (0.013, 0.063, 0.94), (0.0192, 0.069, 0.98), (0.0192, 0.073, 0.86)
     ], segs=24, cap_bottom=True, cap_top=True)
-    add_swept_3d(sand, [(0.0, 0.055, 0.0), (0.0, 0.031, 0.0)], [0.0014, 0.0009], segs=8)
+    add_swept_3d(sand, [(0.0, 0.0535, 0.0), (0.0, 0.0340, 0.0)], [0.0012, 0.0008], segs=8)
 
-    return [finalize_mesh(brass), finalize_mesh(glass), finalize_mesh(sand)]
+    return [finalize_mesh(frame), finalize_mesh(glass), finalize_mesh(sand)]
 
 
 def build_trelic_gold_scales() -> list[MeshData]:
@@ -1226,45 +1211,55 @@ def build_trelic_censer() -> list[MeshData]:
 
 
 def build_trelic_phoenix_box() -> list[MeshData]:
-    # Phoenix Ember Reliquary — brass-bound ebony chest with open hinged lid + phoenix wing brass reliefs + curling ember plume
-    chest = MeshData("ChestBody")
-    # Hollow open box (4 thick side walls + bottom base)
-    add_rounded_box(chest, (0.0, 0.005, 0.0), (0.032, 0.005, 0.022), bevel=0.0016, subdiv=4, ao_bot=0.35, ao_top=0.80)
-    add_rounded_box(chest, (0.0, 0.017, 0.019), (0.031, 0.012, 0.0032), bevel=0.0010, subdiv=4)
-    add_rounded_box(chest, (0.0, 0.017, -0.019), (0.031, 0.012, 0.0032), bevel=0.0010, subdiv=4)
-    add_rounded_box(chest, (-0.028, 0.017, 0.0), (0.0032, 0.012, 0.018), bevel=0.0010, subdiv=4)
-    add_rounded_box(chest, (0.028, 0.017, 0.0), (0.0032, 0.012, 0.018), bevel=0.0010, subdiv=4)
-    # Hinged open arched ebony chest lid leaning back at (-48 deg around hinge z=-0.019, y=0.029)
-    add_rounded_box(chest, (0.0, 0.044, -0.029), (0.032, 0.0045, 0.021), bevel=0.0016, subdiv=5, rot_deg=(-52.0, 0.0, 0.0))
+    # Phoenix Ember Reliquary — ornate Gothic Cathedral Reliquary Shrine with lancet arches, crystal panes, wing crest & ember heart
+    shrine = MeshData("ReliquaryShrine")
+    # Stepped beveled ebony plinth + gothic nave corners + pitched gabled roof
+    add_rounded_box(shrine, (0.0, 0.0055, 0.0), (0.033, 0.0055, 0.023), bevel=0.0018, subdiv=5, ao_bot=0.30, ao_top=0.84)
+    add_rounded_box(shrine, (0.0, 0.0125, 0.0), (0.028, 0.0025, 0.019), bevel=0.0012, subdiv=4, ao_bot=0.45, ao_top=0.90)
+    # 4 corner nave piers & floor/ceiling frame framing hollow glowing lancet core
+    for sx in (-0.022, 0.022):
+        for sz in (-0.014, 0.014):
+            add_rounded_box(shrine, (sx, 0.031, sz), (0.0046, 0.017, 0.0044), bevel=0.0012, subdiv=4)
+    # Stepped pitched gothic cathedral roof (2 angled roof slopes meeting at crisp ridge y=0.068)
+    for r_side in (-1.0, 1.0):
+        add_rounded_box(shrine, (0.0, 0.055, r_side * 0.010), (0.029, 0.0032, 0.0135), bevel=0.0012, subdiv=5, rot_deg=(r_side * 38.0, 0.0, 0.0))
+    # End gable tympanum walls
+    for gx in (-0.025, 0.025):
+        add_rounded_box(shrine, (gx, 0.049, 0.0), (0.0028, 0.012, 0.012), bevel=0.0010, subdiv=3, rot_deg=(45.0, 0.0, 0.0))
 
-    brass = MeshData("ChestBrass")
-    # Brass corner straps, lock hasp, hinge barrels & phoenix wing reliefs on front/sides
-    for bx in (-0.024, 0.024):
-        add_rounded_box(brass, (bx, 0.016, 0.0215), (0.0032, 0.013, 0.0016), bevel=0.0006, subdiv=3)
-        add_rounded_box(brass, (bx, 0.016, -0.0215), (0.0032, 0.013, 0.0016), bevel=0.0006, subdiv=3)
-    add_rounded_box(brass, (0.0, 0.019, 0.0222), (0.0065, 0.0085, 0.0020), bevel=0.0008, subdiv=3)  # lock plate
-    add_torus(brass, (0.0, 0.016, 0.024), 0.0035, 0.0010, 14, 6, rot_deg=(90.0, 0.0, 0.0))
-    # Winged phoenix crest embossed on open lid interior & front
-    for sx in (-1.0, 1.0):
-        w_pts = [(0.0, 0.018, 0.0226), (sx * 0.009, 0.021, 0.0228), (sx * 0.018, 0.024, 0.0224)]
-        add_swept_3d(brass, w_pts, [0.0020, 0.0018, 0.0012], segs=6)
+    brass = MeshData("ReliquaryBrass")
+    # 4 corner gothic pinnacles with spire tips + roof ridge cresting + folded 3D Phoenix Wings + top sun-crest finial
+    for sx in (-0.024, 0.024):
+        for sz in (-0.016, 0.016):
+            add_ellipsoid(brass, (sx, 0.003, sz), (0.0042, 0.0030, 0.0042), 10, 8)
+            add_lathe(brass, [
+                (0.0034, 0.013, 0.72), (0.0028, 0.044, 0.92), (0.0036, 0.048, 0.98),
+                (0.0016, 0.056, 0.96), (0.0004, 0.062, 1.00)
+            ], segs=8, offset=(sx, 0.0, sz), cap_bottom=True, cap_top=True)
+    # Pointed lancet arches front & back + vertical mullion tracery bars
+    for sz in (-0.0155, 0.0155):
+        for lx in (-0.011, 0.0, 0.011):
+            add_swept_3d(brass, [(lx - 0.0045, 0.016, sz), (lx - 0.0045, 0.036, sz), (lx, 0.043, sz), (lx + 0.0045, 0.036, sz), (lx + 0.0045, 0.016, sz)], [0.0012]*5, segs=6)
+    # Ridge crest + Sculpted 3D Phoenix Wing Finials arching upward from roof peak
+    add_rounded_box(brass, (0.0, 0.064, 0.0), (0.029, 0.0024, 0.0024), bevel=0.0008, subdiv=3)
+    for w_side in (-1.0, 1.0):
+        wing_pts = [(0.0, 0.065, 0.0), (w_side * 0.010, 0.072, 0.0), (w_side * 0.020, 0.082, 0.0), (w_side * 0.026, 0.089, 0.0)]
+        add_swept_3d(brass, wing_pts, [0.0028, 0.0032, 0.0024, 0.0011], segs=8, aspect_b=0.45)
+        wing_low = [(w_side * 0.006, 0.067, 0.0), (w_side * 0.016, 0.073, 0.0), (w_side * 0.023, 0.077, 0.0)]
+        add_swept_3d(brass, wing_low, [0.0020, 0.0018, 0.0009], segs=6, aspect_b=0.45)
+    add_lathe(brass, [(0.0038, 0.064, 0.8), (0.0048, 0.073, 0.96), (0.0018, 0.084, 1.0), (0.0005, 0.091, 1.0)], segs=12)
 
-    plume = MeshData("PhoenixPlume")
-    # Molten ember core inside chest + 5 curling flame-plume tongues arcing gracefully upward
-    add_ellipsoid(plume, (0.0, 0.020, 0.0), (0.021, 0.009, 0.012), 20, 12, ao_bot=0.72, ao_top=1.0)
-    plume_curves = [
-        ([(0.0, 0.024, 0.0), (-0.004, 0.044, 0.002), (0.005, 0.066, -0.002), (-0.002, 0.088, 0.001)], 0.0068),
-        ([(-0.008, 0.022, 0.004), (-0.016, 0.042, 0.008), (-0.012, 0.062, 0.004), (-0.018, 0.078, -0.002)], 0.0048),
-        ([(0.008, 0.022, -0.003), (0.016, 0.040, -0.006), (0.013, 0.058, 0.002), (0.019, 0.074, 0.006)], 0.0048),
-        ([(-0.003, 0.024, -0.006), (-0.009, 0.046, -0.010), (-0.004, 0.064, -0.006)], 0.0040),
-        ([(0.004, 0.024, 0.006), (0.010, 0.045, 0.010), (0.006, 0.062, 0.005)], 0.0040),
-    ]
-    for pts, r0 in plume_curves:
-        n = len(pts)
-        rads = [r0 * (1.0 - (i / max(1, n - 1)) * 0.82) for i in range(n)]
-        add_swept_3d(plume, pts, rads, segs=10, aspect_b=0.65)
+    glass = MeshData("ReliquaryGlass")
+    add_rounded_box(glass, (0.0, 0.030, 0.0), (0.0195, 0.014, 0.0128), bevel=0.0008, subdiv=3)
 
-    return [finalize_mesh(chest), finalize_mesh(brass), finalize_mesh(plume)]
+    core = MeshData("PhoenixEmberHeart")
+    # Faceted radiant ember crystal core visible inside the gothic lancet shrine
+    add_lathe(core, [
+        (0.0008, 0.018, 0.65), (0.0075, 0.026, 0.92), (0.0092, 0.032, 1.00),
+        (0.0068, 0.038, 0.96), (0.0008, 0.044, 1.00)
+    ], segs=8, cap_bottom=True, cap_top=True)
+
+    return [finalize_mesh(shrine), finalize_mesh(brass), finalize_mesh(glass), finalize_mesh(core)]
 
 
 def build_handdrawn_oathblade() -> list[MeshData]:
@@ -1325,7 +1320,7 @@ def _gen_engraved_normal_tex(path: Path, freq_x: float = 18.0, freq_y: float = 2
 
 
 def build_rel_phoenix_f() -> list[MeshData]:
-    # REL_FINAL_TOLL (Executioner's Oath / Katova prisaha) — Oak chopping block + forged executioner blade + sealed parchment
+    # REL_FINAL_TOLL (Executioner's Oath / Katova prisaha) — Heavy oak chopping block + forged broad executioner's sword + wax verdict
     block = MeshData("ChoppingBlock")
     add_lathe(block, [
         (0.032, 0.000, 0.42), (0.033, 0.006, 0.78), (0.030, 0.022, 0.88),
@@ -1335,17 +1330,30 @@ def build_rel_phoenix_f() -> list[MeshData]:
     for by in (0.009, 0.031):
         add_torus(iron, (0.0, by, 0.0), 0.0312, 0.0020, 32, 8)
     blade = MeshData("ExecutionBlade")
-    b_rot = (-12.0, 14.0, -18.0)
-    b_off = (0.002, 0.064, 0.0)
+    b_rot = (-10.0, 14.0, -16.0)
+    b_off = (0.001, 0.065, 0.0)
     rmat = _rot_mat(*b_rot)
-    add_rounded_box(blade, b_off, (0.011, 0.034, 0.0028), bevel=0.0012, subdiv=6, rot_deg=b_rot)
+    # True diamond-bevel broad headsman sword with deep central fuller and flared shoulders
+    def headsman_blade_mod(px, py, pz):
+        t = _clamp01((py + 0.036) / 0.072)
+        w = 1.0 + 0.14 * math.sin(t * math.pi)
+        edge = max(0.22, 1.0 - (abs(px) / 0.0115) ** 1.25)
+        fuller = math.exp(-(px / 0.0028) ** 2) * (1.0 - max(0.0, t - 0.72) / 0.28)
+        z_scale = max(0.20, edge * (1.0 - 0.48 * fuller))
+        ao = 0.64 if fuller > 0.35 else (0.98 if abs(px) > 0.007 else 0.90)
+        return (px * w, py, pz * z_scale, ao)
+    add_rounded_box(blade, b_off, (0.0115, 0.036, 0.0032), bevel=0.0009, subdiv=8, rot_deg=b_rot, sculpt_fn=headsman_blade_mod)
     brass = MeshData("GuardBrass")
-    add_rounded_box(brass, _xform_pt((0.0, 0.028, 0.0), b_off, rmat), (0.019, 0.0032, 0.0048), bevel=0.0012, subdiv=4, rot_deg=b_rot)
-    add_swept_3d(brass, [_xform_pt((0.0, 0.030 + i * 0.0045, 0.0), b_off, rmat) for i in range(6)], [0.0038, 0.0035, 0.0038, 0.0035, 0.0038, 0.0045], segs=10)
+    # Swept arched crossguard + two-hand leather grip + heavy brass scent-stopper pommel
+    g_pts = [_xform_pt((gx, 0.034, 0.0), b_off, rmat) for gx in (-0.024, -0.012, 0.0, 0.012, 0.024)]
+    add_swept_3d(brass, g_pts, [0.0022, 0.0030, 0.0042, 0.0030, 0.0022], segs=10)
+    grip = MeshData("LeatherGrip")
+    add_swept_3d(grip, [_xform_pt((0.0, 0.036 + i * 0.0044, 0.0), b_off, rmat) for i in range(6)], [0.0038, 0.0034, 0.0038, 0.0035, 0.0038, 0.0032], segs=10)
+    add_ellipsoid(brass, _xform_pt((0.0, 0.062, 0.0), b_off, rmat), (0.0068, 0.0080, 0.0068), 14, 10, rot_deg=b_rot)
     wax = MeshData("OathSeal")
-    add_rounded_box(wax, (0.010, 0.041, 0.010), (0.016, 0.0016, 0.012), bevel=0.0006, subdiv=4, rot_deg=(0.0, -24.0, 0.0))
-    add_ellipsoid(wax, (0.014, 0.043, 0.014), (0.0045, 0.0020, 0.0045), 12, 8)
-    return [finalize_mesh(block), finalize_mesh(iron), finalize_mesh(blade), finalize_mesh(brass), finalize_mesh(wax)]
+    add_rounded_box(wax, (0.011, 0.041, 0.011), (0.015, 0.0015, 0.012), bevel=0.0006, subdiv=4, rot_deg=(0.0, -24.0, 0.0))
+    add_ellipsoid(wax, (0.015, 0.043, 0.015), (0.0046, 0.0020, 0.0046), 12, 8)
+    return [finalize_mesh(block), finalize_mesh(iron), finalize_mesh(blade), finalize_mesh(brass), finalize_mesh(grip), finalize_mesh(wax)]
 
 
 def build_rel_knuckle() -> list[MeshData]:
@@ -1427,6 +1435,7 @@ def main() -> None:
     _gen_leather_stitched_tex(TEX_DIR / "dice_leather_ink.png", (98.0, 56.0, 34.0))
     _gen_slate_stone_tex(TEX_DIR / "rune_slate_ink.png")
     _gen_rune_glow_tex(TEX_DIR / "rune_glyph_ink.png")
+    _gen_fire_rune_tex(TEX_DIR / "rune_fire_ink.png")
     _gen_silver_filigree_tex(TEX_DIR / "goblet_silver_ink.png")
     _gen_ornate_gold_goblet_tex(TEX_DIR / "goblet_gold_ink.png")
     _gen_blood_wine_tex(TEX_DIR / "blood_wine_ink.png")

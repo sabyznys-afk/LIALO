@@ -568,15 +568,15 @@ const TABLE_RELICS := [
 	{
 		"id": "TRELIC_STAR_BOW",
 		"name": "Arcane Slate Rune",
-		"name_cs": "Magická runa",
+		"name_cs": "Ohnivá runa",
 		"short": "RUNE REVEAL +1♥",
 		"short_cs": "ODHALENÍ +1♥ DMG",
 		"cost": 24,
 		"charges": 1,
-		"col": Color(0.22, 0.88, 1.0),
+		"col": Color(1.0, 0.44, 0.14),
 		"glb": "res://assets/models/relics/TRELIC_STAR_BOW.glb",
-		"desc": "TABLE RELIC (1×/duel): Carved arcane slate stone — reveals Rival hand for 2t & deals 1 ♥ HP strike!",
-		"desc_cs": "RELIKVIE NA STŮL (1×/duel): Vyrytá břidlicová runa — odhalí soupeřovy karty na 2 kola a ubere 1 ♥ HP!"
+		"desc": "TABLE RELIC (1×/duel): Carved fiery slate stone — reveals Rival hand for 2t & deals 1 ♥ HP strike!",
+		"desc_cs": "RELIKVIE NA STŮL (1×/duel): Položený břidlicový kámen s ohnivou runou — odhalí soupeřovy karty a ubere 1 ♥ HP!"
 	},
 	{
 		"id": "TRELIC_ASH_GLASS",

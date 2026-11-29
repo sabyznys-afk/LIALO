@@ -15,7 +15,16 @@ const INK_ATLAS_PATH := "res://assets/vfx/relic_ink_particles_atlas.png"
 var _rel_id: String = ""
 var _accent: Color = Color(0.96, 0.78, 0.34)
 var _time: float = 0.0
+var _table_quiet_mode: bool = false
 var _rng := RandomNumberGenerator.new()
+
+
+func set_table_quiet_mode(quiet: bool) -> void:
+	_table_quiet_mode = quiet
+	for b in _motes:
+		var mi: MeshInstance3D = b.get("node", null) as MeshInstance3D
+		if is_instance_valid(mi):
+			mi.visible = not quiet
 
 var _motes: Array[Dictionary] = []
 var _node_refs: Dictionary = {}
@@ -155,17 +164,15 @@ func _build_relic_particles() -> void:
 			, 0.016, 0.028, 1.1, 1.7, 0.0032, 0.9)
 
 		"TRELIC_STAR_BOW":
-			var rune_mat := _make_ink_atlas_mat(2, Color(0.46, 0.94, 1.0, 1.0), 1.15)
-			var spark_mat := _make_ink_atlas_mat(7, Color(0.72, 0.96, 1.0, 1.0), 1.35)
-			_spawn_mote_pool(7, quad_md, rune_mat, func(i: int) -> Vector3:
-				var a := float(i) * 2.1
-				var rad := _rng.randf_range(0.012, 0.030)
-				return Vector3(cos(a) * rad, _rng.randf_range(0.025, 0.070), sin(a) * rad)
-			, 0.020, 0.036, 1.3, 2.0, 0.0025, 0.92)
-			_spawn_mote_pool(5, quad_sm, spark_mat, func(i: int) -> Vector3:
-				var a := float(i) * 1.4
-				return Vector3(cos(a) * 0.024, _rng.randf_range(0.032, 0.068), sin(a) * 0.024)
-			, 0.014, 0.026, 0.65, 1.1, 0.0045, 0.80)
+			var fire_ember_mat := _make_ink_atlas_mat(3, Color(1.0, 0.56, 0.16, 1.0), 1.30)
+			var spark_mat := _make_ink_atlas_mat(7, Color(1.0, 0.82, 0.32, 1.0), 1.35)
+			_spawn_mote_pool(5, quad_sm, fire_ember_mat, func(i: int) -> Vector3:
+				var a := float(i) * (TAU / 5.0)
+				return Vector3(cos(a) * 0.014, 0.019, sin(a) * 0.012)
+			, 0.014, 0.024, 1.1, 1.7, 0.0022, 0.82)
+			_spawn_mote_pool(3, quad_sm, spark_mat, func(i: int) -> Vector3:
+				return Vector3((float(i) - 1.0) * 0.008, 0.018, 0.0)
+			, 0.010, 0.018, 0.8, 1.3, 0.0025, 0.72)
 
 		"TRELIC_BLOOD_SEAL":
 			var bubble_mat := _make_ink_atlas_mat(1, Color(0.95, 0.18, 0.24, 1.0), 0.75)
@@ -258,7 +265,7 @@ func _build_relic_particles() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or _table_quiet_mode:
 		return
 	var dt := minf(delta, 0.05)
 	_time += dt
@@ -266,16 +273,10 @@ func _process(delta: float) -> void:
 
 
 func _update_frame(dt: float) -> void:
-	# Relic-specific structural animations (swaying bell, orbiting rune shards, wine/plume pulse)
+	# Relic-specific structural animations (only in active preview / Collection, never distracting on battle table)
 	match _rel_id:
 		"TRELIC_STAR_BOW":
-			for si in range(3):
-				var nm := "RuneShard_%d" % si
-				var sh: Node3D = _node_refs.get(nm, null) as Node3D
-				if is_instance_valid(sh):
-					var bp: Vector3 = _base_pos.get(nm, Vector3.ZERO)
-					sh.position = bp + Vector3(0.0, sin(_time * 2.8 + float(si) * 2.1) * 0.0045, 0.0)
-					sh.rotation.y = (_base_rot.get(nm, Vector3.ZERO) as Vector3).y + _time * 0.9 * (1.0 if si % 2 == 0 else -1.0)
+			pass
 		"TRELIC_BLOOD_SEAL":
 			var wine: MeshInstance3D = _node_refs.get("WineDome", null) as MeshInstance3D
 			if is_instance_valid(wine):
@@ -301,11 +302,11 @@ func _update_frame(dt: float) -> void:
 				if is_instance_valid(nd):
 					nd.rotation.z = c_sway
 		"TRELIC_PHOENIX_BOX":
-			var plume: Node3D = _node_refs.get("PhoenixPlume", null) as Node3D
+			var plume: Node3D = _node_refs.get("PhoenixEmberHeart", _node_refs.get("PhoenixPlume", null)) as Node3D
 			if is_instance_valid(plume):
-				var bsp: Vector3 = _base_scale.get("PhoenixPlume", Vector3.ONE)
-				var pulse := 1.0 + sin(_time * 4.4) * 0.04
-				plume.scale = Vector3(bsp.x, bsp.y * pulse, bsp.z)
+				var bsp: Vector3 = _base_scale.get(str(plume.name), Vector3.ONE)
+				var pulse := 1.0 + sin(_time * 4.4) * 0.05
+				plume.scale = Vector3(bsp.x * pulse, bsp.y * pulse, bsp.z * pulse)
 
 	for bi in range(_motes.size()):
 		var b: Dictionary = _motes[bi]

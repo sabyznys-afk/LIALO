@@ -282,6 +282,7 @@ var hearth_fire_light: OmniLight3D
 var tavern_reality_shift: TavernRealityShiftController = null
 var storm_rain_meshes: Array[MeshInstance3D] = []
 var storm_window_lights: Array[Light3D] = []
+var window_godray_mats: Array[ShaderMaterial] = []
 var lantern_lights: Array[OmniLight3D] = []
 var dust_motes_root: Node3D
 var table_spot_light: SpotLight3D
@@ -1577,6 +1578,7 @@ func _setup_3d_table_and_props() -> void:
 	table_arcane_outer.mesh = a_plane1
 	table_arcane_outer.position = Vector3(0.0, 0.815, 0.02)
 	table_arcane_outer.material_override = _make_arrow_compass_ring_mat(Color(0.95, 0.74, 0.28, 0.78), 12.0, 0.65)
+	table_arcane_outer.visible = false
 	add_child(table_arcane_outer)
 
 	table_arcane_inner = MeshInstance3D.new()
@@ -1585,6 +1587,7 @@ func _setup_3d_table_and_props() -> void:
 	table_arcane_inner.mesh = a_plane2
 	table_arcane_inner.position = Vector3(0.14, 0.8165, 0.02)
 	table_arcane_inner.material_override = _make_arrow_compass_ring_mat(Color(1.0, 0.84, 0.36, 0.92), 8.0, 1.25)
+	table_arcane_inner.visible = false
 	add_child(table_arcane_inner)
 	var chev_brass := Toon.pbr(Color(0.92, 0.72, 0.26), "", 0.26, 0.86, Vector2.ONE, Color(0.28, 0.18, 0.04), 0.35)
 	for ai in range(8):
@@ -1735,6 +1738,9 @@ func _setup_3d_table_and_props() -> void:
 	opp_relic_node.set_meta("base_scale", opp_relic_node.scale)
 	opp_relic_node.set_meta("prop_id", "opp_relic")
 	var or_mesh := RelicMesh.build_relic_3d_mesh("REL_ROYAL", Color(0.95, 0.34, 0.30))
+	var or_lfx := or_mesh.get_node_or_null("SpinPivot/RelicLivingFx")
+	if or_lfx and or_lfx.has_method("set_table_quiet_mode"):
+		or_lfx.call("set_table_quiet_mode", true)
 	opp_relic_node.add_child(or_mesh)
 	var or_area := Area3D.new()
 	or_area.name = "OppRelicArea"
@@ -2926,11 +2932,10 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 		var target: float = -float(SUIT_ASTRO_ANGLES.get(active_suit_id, 0.0))
 		astrolabe_yaw = lerp_angle(astrolabe_yaw, target, clampf(6.0 * delta, 0.0, 1.0))
 		astrolabe_ring_outer.rotation.y = astrolabe_yaw
-		astrolabe_ring_inner.rotation.y = -t * 0.25
 		if astrolabe_glow_mat:
 			astrolabe_glow_mat.albedo_color = astrolabe_glow_mat.albedo_color.lerp(s_col, 5.0 * delta)
 			astrolabe_glow_mat.emission = astrolabe_glow_mat.albedo_color
-			astrolabe_glow_mat.emission_energy_multiplier = 0.48 + 0.14 * sin(t * 2.4) + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 0.80 + overdrive_light_t * 0.50
+			astrolabe_glow_mat.emission_energy_multiplier = 0.36 + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 0.80 + overdrive_light_t * 0.50
 
 	# INFERNO & DRAMATIC EXECUTION LIGHTING: dim room, tint & intensify table spot cleanly
 	overdrive_light_target = maxf(0.0, overdrive_light_target - delta * 0.35)
@@ -3582,10 +3587,11 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	root.add_child(moon_light)
 	storm_window_lights.append(moon_light)
 
-	# Objemové svetelné paprsky (god-rays) prenikajúce skrz gotické okná na podlahu a stôl
+	# Objemové svetelné paprsky (god-rays) prenikajúce skrz gotické okná do priestoru krčmy
 	var ray_mat := ShaderMaterial.new()
 	ray_mat.shader = load("res://shaders/window_godray.gdshader")
-	ray_mat.set_shader_parameter("ray_color", Color(0.46, 0.70, 0.98, 0.14))
+	ray_mat.set_shader_parameter("ray_color", Color(0.46, 0.70, 0.98, 0.18))
+	window_godray_mats.append(ray_mat)
 	for ray_i in range(2):
 		var shaft := MeshInstance3D.new()
 		var smesh := QuadMesh.new()
@@ -5104,6 +5110,9 @@ func _rebuild_relic_visuals() -> void:
 		var t_halo := t_model.get_node_or_null("ReadyHalo") as Node3D
 		if t_halo:
 			t_halo.visible = (t_rem > 0)
+		var t_lfx := t_model.get_node_or_null("SpinPivot/RelicLivingFx")
+		if t_lfx and t_lfx.has_method("set_table_quiet_mode"):
+			t_lfx.call("set_table_quiet_mode", true)
 		tped.add_child(t_model)
 
 		var t_lbl := Label3D.new()
@@ -5175,6 +5184,9 @@ func _rebuild_relic_visuals() -> void:
 			var halo_n := rel_model.get_node_or_null("ReadyHalo") as Node3D
 			if halo_n:
 				halo_n.visible = (r_rem > 0)
+			var r_lfx := rel_model.get_node_or_null("SpinPivot/RelicLivingFx")
+			if r_lfx and r_lfx.has_method("set_table_quiet_mode"):
+				r_lfx.call("set_table_quiet_mode", true)
 			ped.add_child(rel_model)
 
 			var r_lbl3d := Label3D.new()
@@ -11779,8 +11791,8 @@ func _process(delta: float) -> void:
 				# Flat on the table during top-down view (when not playing a card); tilted toward camera otherwise
 				var is_td_flat := (not busy_animating) and (cam_view_mode == CameraViewMode.TABLE_ITEMS or turn_glance_timer > 0.0)
 				var top_tilt_x := -90.0 if is_td_flat else (-52.0 if cards_tucked else -64.0)
-				var top_target_p := Vector3(0.0, 0.028, 0.0) if is_td_flat else Vector3(0.0, 0.112 + sin(t * 2.6) * 0.004, 0.044)
-				var top_target_r := Vector3(-90.0, 0.0, 0.0) if is_td_flat else Vector3(top_tilt_x, sin(t * 2.1) * 2.2, 0.0)
+				var top_target_p := Vector3(0.0, 0.028, 0.0) if is_td_flat else Vector3(0.0, 0.112, 0.044)
+				var top_target_r := Vector3(-90.0, 0.0, 0.0) if is_td_flat else Vector3(top_tilt_x, 0.0, 0.0)
 				dc.position = dc.position.lerp(top_target_p, 11.0 * delta)
 				dc.rotation_degrees = dc.rotation_degrees.lerp(top_target_r, 11.0 * delta)
 				dc.scale = dc.scale.lerp(Vector3(1.06, 1.06, 1.06), 11.0 * delta)
@@ -12004,6 +12016,16 @@ func _process(delta: float) -> void:
 	for lt in exterior_lightning_meshes:
 		if is_instance_valid(lt):
 			lt.visible = (storm_flash > 0.18)
+	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.16 + sin(t * 0.9) * 0.03)
+	if exterior_vista_theme == "sun_mountains":
+		ray_col_dyn = Color(1.0, 0.84, 0.52, 0.22 + sin(t * 0.7) * 0.03)
+	elif exterior_vista_theme == "starry_night":
+		ray_col_dyn = Color(0.38, 0.58, 0.95, 0.11 + sin(t * 0.8) * 0.02)
+	elif exterior_vista_theme == "storm_rain":
+		ray_col_dyn = Color(0.56, 0.82, 1.0, 0.14 + storm_flash * 0.42)
+	for gmat in window_godray_mats:
+		if is_instance_valid(gmat):
+			gmat.set_shader_parameter("ray_color", ray_col_dyn)
 	for st_n in exterior_twinkle_nodes:
 		if is_instance_valid(st_n):
 			var phs := float(st_n.get_meta("phase", 0.0))
@@ -12034,35 +12056,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(pn):
 			pn.rotation_degrees.z = sin(t * 1.45 + float(i) * 0.9) * 2.8
 
-	# Rotating arcane felt rings reacting to Active Suit & Slam Energy
+	# Table stays calm — no passive spinning felt rings or rotating relics on table
 	table_arcane_spin_boost = maxf(0.0, table_arcane_spin_boost - delta * 1.9)
-	if table_arcane_outer and table_arcane_inner:
-		table_arcane_outer.rotation_degrees.y += (14.0 + table_arcane_spin_boost * 95.0) * delta
-		table_arcane_inner.rotation_degrees.y -= (24.0 + table_arcane_spin_boost * 135.0) * delta
-		var s_col: Color = _get_suit_obj(active_suit_id).get("col", Color(0.92, 0.72, 0.28))
-		if table_arcane_outer.material_override is ShaderMaterial:
-			(table_arcane_outer.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(s_col.r, s_col.g, s_col.b, 0.90))
-		if table_arcane_inner.material_override is ShaderMaterial:
-			(table_arcane_inner.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(s_col.lightened(0.25).r, s_col.lightened(0.25).g, s_col.lightened(0.25).b, 0.85))
-	if table_arcane_mat:
-		var s_col: Color = _get_suit_obj(active_suit_id).get("col", Color(0.92, 0.72, 0.28))
-		var pulse := 0.75 + 0.25 * sin(t * 3.2) + table_arcane_spin_boost * 0.9
-		table_arcane_mat.albedo_color = table_arcane_mat.albedo_color.lerp(s_col.lightened(0.15), 5.0 * delta)
-		table_arcane_mat.emission = table_arcane_mat.emission.lerp(s_col * pulse, 5.0 * delta)
-	var ri := 0
-	for k in relic_3d_nodes.keys():
-		var rn: Node3D = relic_3d_nodes[k]
-		if is_instance_valid(rn):
-			var sp := rn.get_node_or_null("RelicModel3D/SpinPivot") as Node3D
-			if sp:
-				if str(k) in ["REL_CHRONO_P", "REL_STORMCAP"]:
-					sp.rotation_degrees.y = t * 28.0 + float(ri) * 55.0
-				else:
-					sp.rotation_degrees.y = sin(t * 1.1 + float(ri) * 1.3) * 14.0
-			var halo_m := rn.get_node_or_null("RelicModel3D/ReadyHalo") as MeshInstance3D
-			if halo_m and halo_m.visible and halo_m.material_override is StandardMaterial3D:
-				(halo_m.material_override as StandardMaterial3D).emission_energy_multiplier = 1.15 + 0.55 * sin(t * 3.4 + float(ri))
-			ri += 1
 
 	if is_instance_valid(draw_deck_beacon):
 		var need_draw_beacon := is_player_turn and not busy_animating and (turn_stage == TurnStage.CARD_PLAY or cards_points_revealed) and not _is_hand_tucked() and not _player_has_any_playable_card() and (not tutorial_mode or tutorial_step == 4)
@@ -12076,10 +12071,7 @@ func _process(delta: float) -> void:
 		var target_irl_pos := Vector3(0.30, 1.38, -0.44) if cam_view_mode == CameraViewMode.RIVAL_ITEMS else Vector3(0.16, 1.38, 0.30)
 		item_review_light.light_energy = lerpf(item_review_light.light_energy, target_irl_energy, 7.5 * delta)
 		item_review_light.position = item_review_light.position.lerp(target_irl_pos, 8.0 * delta)
-	if is_instance_valid(opp_relic_node):
-		var osp := opp_relic_node.get_node_or_null("RelicModel3D/SpinPivot") as Node3D
-		if osp:
-			osp.rotation_degrees.y = t * 22.0
+	# opp_relic_node sits calm on rival side of the table
 
 func audio_muted_flag() -> bool:
 	return battle_audio_muted or battle_audio_pct <= 0

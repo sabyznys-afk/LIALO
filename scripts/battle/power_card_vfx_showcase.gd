@@ -1808,30 +1808,96 @@ func _apply_animation_state(t: float) -> void:
 			var cam_off := Vector3.ZERO
 			var look_off := Vector3.ZERO
 			var roll_deg := 0.0
+			var mode_c := "default"
+			if _card_id in ["SPEC_STORM", "SPEC_PHOENIX", "SPEC_MAGNET"]:
+				mode_c = "sky_plunge"
+			elif _card_id in ["SPEC_VAMPIRE", "SPEC_HEX", "SPEC_PLAGUE"]:
+				mode_c = "low_prowl"
+			elif _card_id in ["SPEC_MIRROR", "SPEC_JESTER", "SPEC_GAMBLER"]:
+				mode_c = "dutch_whip"
+			elif _card_id in ["SPEC_CHRONOS", "SPEC_ORACLE"]:
+				mode_c = "pendulum_freeze"
+			elif _card_id in ["SPEC_MIDAS", "SPEC_SHIELD", "SPEC_CROWN"]:
+				mode_c = "fortress_push"
+
 			if t < 1.00:
 				var u := ease(t / 1.00, 0.5)
-				target_fov = lerpf(48.0, 35.0, u)
-				cam_off = Vector3(0.0, -0.14 * u, -0.26 * u)
-				look_off = Vector3(0.0, -0.04 * u, 0.18 * u)
+				match mode_c:
+					"sky_plunge":
+						target_fov = lerpf(54.0, 36.0, u)
+						cam_off = Vector3(0.32 * (1.0 - u), lerpf(0.68, -0.10, u), -0.30 * u)
+						roll_deg = lerpf(4.0, -3.0, u)
+					"low_prowl":
+						target_fov = lerpf(44.0, 34.0, u)
+						cam_off = Vector3(-0.52 * u, -0.34 * u, -0.44 * u)
+						look_off = Vector3(0.0, 0.14 * u, 0.12)
+						roll_deg = -6.0 * u
+					"dutch_whip":
+						target_fov = lerpf(46.0, 35.0, u)
+						cam_off = Vector3(0.65 * u, -0.12 * u, -0.32 * u)
+						roll_deg = 9.5 * u
+					"pendulum_freeze":
+						target_fov = lerpf(44.0, 31.0, u)
+						cam_off = Vector3(-0.75 * (1.0 - u), -0.06, -0.36 * u)
+					_:
+						target_fov = lerpf(50.0, 38.0, u)
+						cam_off = Vector3(0.0, -0.20 * u, -0.34 * u)
 			elif t < 2.50:
 				var u := (t - 1.00) / 1.50
-				target_fov = lerpf(38.0, 56.0, sin(u * PI * 0.5))
-				cam_off = Vector3(sin(u * PI) * 0.42, 0.28 * u, -0.10)
-				look_off = Vector3(0.0, 0.14, -0.30)
-				roll_deg = lerpf(-7.5, 5.0, u)
+				match mode_c:
+					"sky_plunge":
+						target_fov = lerpf(36.0, 52.0, sin(u * PI * 0.5))
+						cam_off = Vector3(-0.48 * sin(u * PI), lerpf(-0.10, 0.44, u), -0.15)
+						look_off = Vector3(0.0, 0.22, -0.25)
+						roll_deg = lerpf(-5.0, 6.0, u)
+					"low_prowl":
+						target_fov = lerpf(34.0, 48.0, u)
+						cam_off = Vector3(lerpf(-0.52, 0.58, sin(u * PI * 0.5)), -0.30, -0.28)
+						look_off = Vector3(0.0, 0.18, -0.28)
+						roll_deg = lerpf(-6.0, 5.2, u)
+					"dutch_whip":
+						target_fov = lerpf(35.0, 46.0, u)
+						cam_off = Vector3(lerpf(0.65, -0.68, u), 0.18 * sin(u * PI), -0.24)
+						look_off = Vector3(0.0, 0.12, -0.28)
+						roll_deg = lerpf(9.5, -10.5, u)
+					"pendulum_freeze":
+						target_fov = 33.0 + sin(u * PI) * 8.0
+						cam_off = Vector3(lerpf(-0.78, 0.78, ease(u, 0.5)), 0.08, -0.20)
+						look_off = Vector3(0.0, 0.12, -0.20)
+					_:
+						target_fov = lerpf(38.0, 54.0, sin(u * PI * 0.5))
+						cam_off = Vector3(sin(u * PI) * 0.42, 0.28 * u, -0.10)
+						look_off = Vector3(0.0, 0.14, -0.30)
+						roll_deg = lerpf(-4.5, 4.0, u)
 			elif t < 3.80:
 				var u := (t - 2.50) / 1.30
 				var ang := lerpf(-0.65, 0.65, u)
-				target_fov = 46.0
+				target_fov = 44.0 if mode_c != "pendulum_freeze" else 34.0
 				cam_off = Vector3(sin(ang) * 0.85, 0.16, cos(ang) * 0.35 - 0.35)
 				look_off = Vector3(0.0, 0.12, -0.22)
-				roll_deg = sin(ang) * -4.0
+				roll_deg = 0.0 if mode_c == "pendulum_freeze" else sin(ang) * -5.0
 			elif t < 4.80:
 				var quake := 1.0 - clampf((t - 3.80) / 1.00, 0.0, 1.0) * 0.6
-				target_fov = 40.0 + (1.0 - quake) * 6.0
-				cam_off = Vector3(0.18 + sin(t * 84.0) * 0.032 * quake, -0.06 + cos(t * 72.0) * 0.025 * quake, -0.24)
+				if mode_c == "sky_plunge":
+					target_fov = 38.0 + (1.0 - quake) * 7.0
+					var jt := floorf(t * 95.0)
+					cam_off = Vector3(sin(jt * 19.7) * 0.036 * quake, cos(jt * 27.3) * 0.032 * quake, -0.22)
+					roll_deg = sin(jt * 13.5) * 4.5 * quake
+				elif mode_c == "pendulum_freeze":
+					var tk := floorf(t * 10.0)
+					var snp := maxf(0.0, 1.0 - (t * 10.0 - tk) * 5.0)
+					target_fov = 34.0
+					cam_off = Vector3(sin(tk * 2.4) * 0.024 * snp, -snp * 0.018, -0.26)
+					roll_deg = cos(tk * 3.1) * 2.5 * snp
+				elif mode_c == "fortress_push":
+					target_fov = 42.0 + (1.0 - quake) * 6.0
+					cam_off = Vector3(0.0, -absf(sin(t * 22.0)) * 0.048 * quake, -0.14)
+					roll_deg = sin(t * 16.0) * 2.0 * quake
+				else:
+					target_fov = 40.0 + (1.0 - quake) * 6.0
+					cam_off = Vector3(0.18 + sin(t * 84.0) * 0.032 * quake, -0.06 + cos(t * 72.0) * 0.025 * quake, -0.24)
+					roll_deg = 5.2 * sin(t * 15.0) * quake
 				look_off = Vector3(0.0, 0.08, -0.45)
-				roll_deg = 4.2 * sin(t * 13.0) * quake
 			else:
 				var u := ease(clampf((t - 4.80) / maxf(0.4, dur_c - 4.80), 0.0, 1.0), 0.45)
 				target_fov = lerpf(46.0, _cam_base_fov, u)
