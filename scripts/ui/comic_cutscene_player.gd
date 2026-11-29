@@ -349,12 +349,14 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = fals
 	_skip_btn.text = "Přeskočit [ESC]" if lang == "cs" else "Skip [ESC]"
 	_update_auto_btn_label()
 
+	if is_instance_valid(_post_rect):
+		_post_rect.visible = (not embedded) and (not _is_headless)
 	if is_instance_valid(_post_mat):
 		var sep_val := float(data.get("sepia", 0.0))
 		_post_mat.set_shader_parameter("u_sepia", sep_val)
 		_post_mat.set_shader_parameter("u_impact_invert", 0.0)
 		_post_mat.set_shader_parameter("u_comic_ink", 0.74)
-		_post_mat.set_shader_parameter("u_strength", 0.0 if is_cutin else (0.34 + sep_val * 0.42))
+		_post_mat.set_shader_parameter("u_strength", 0.0 if (is_cutin or embedded) else (0.34 + sep_val * 0.42))
 		_post_mat.set_shader_parameter("u_tint", Color(1.0, 0.94, 0.84) if sep_val > 0.1 else Color(1.0, 0.97, 0.93))
 
 	_init_weather(str(data.get("weather", "rain")))
@@ -918,7 +920,7 @@ func _reveal_next_panel() -> void:
 		_shake_style = str(pdata.get("shake_style", DEFAULT_SHAKES[_panel_idx % DEFAULT_SHAKES.size()]))
 		_shake_timer = 0.32
 		_shake_amp = 10.5 if bool(pdata.get("impact_frame", false)) else 6.0
-		if bool(pdata.get("impact_frame", false)):
+		if bool(pdata.get("impact_frame", false)) and not _embedded:
 			_impact_timer = 0.075
 			if is_instance_valid(_post_mat):
 				_post_mat.set_shader_parameter("u_impact_invert", 1.0)

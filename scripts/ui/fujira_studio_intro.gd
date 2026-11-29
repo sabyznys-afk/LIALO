@@ -62,14 +62,14 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not skippable or not _active or _finished:
+	if not skippable or not _active or _finished or _time < 0.45:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		skip_intro()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not skippable or not _active or _finished:
+	if not visible or not skippable or not _active or _finished or _time < 0.45:
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
@@ -471,7 +471,10 @@ func _update_visuals() -> void:
 func _draw_sky() -> void:
 	if not is_instance_valid(_sky_canvas):
 		return
-	var rect := _sky_canvas.get_viewport_rect()
+	var sz := _sky_canvas.size
+	if sz.x < 10.0 or sz.y < 10.0:
+		sz = _sky_canvas.get_viewport_rect().size
+	var rect := Rect2(Vector2.ZERO, sz)
 	var cx := rect.size.x * 0.5
 	var horizon_y := rect.size.y * 0.62
 	var t := _time * 0.88
@@ -479,18 +482,19 @@ func _draw_sky() -> void:
 	var bg_col := Color(0.10, 0.09, 0.11).lerp(Color(0.95, 0.91, 0.85), ease(sun_rise, 0.45))
 	_sky_canvas.draw_rect(rect, bg_col)
 
-	var sun_y := lerpf(horizon_y + 50.0, horizon_y - 220.0, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
-	var sun_pos := Vector2(cx + 68.0, sun_y)
+	var sc := clampf(sz.y / 660.0, 0.55, 1.15)
+	var sun_y := lerpf(horizon_y + 50.0 * sc, horizon_y - 220.0 * sc, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
+	var sun_pos := Vector2(cx + 68.0 * sc, sun_y)
 	# Subtle woodcut engraving sunrise rays
 	if sun_rise > 0.12:
 		for ri in range(18):
 			var ra := float(ri) * (TAU / 18.0) + t * 0.08
-			var p_in := sun_pos + Vector2(cos(ra), sin(ra)) * 86.0
-			var p_out := sun_pos + Vector2(cos(ra), sin(ra)) * 340.0
+			var p_in := sun_pos + Vector2(cos(ra), sin(ra)) * (86.0 * sc)
+			var p_out := sun_pos + Vector2(cos(ra), sin(ra)) * (340.0 * sc)
 			_sky_canvas.draw_line(p_in, p_out, Color(0.96, 0.78, 0.38, 0.14 * sun_rise), 2.2)
 
-	_sky_canvas.draw_circle(sun_pos, 152.0 * sun_rise, Color(1.0, 0.78, 0.36, 0.34 * sun_rise))
-	_sky_canvas.draw_circle(sun_pos, 84.0 * sun_rise, Color(1.0, 0.88, 0.54, 0.84 * sun_rise))
+	_sky_canvas.draw_circle(sun_pos, 152.0 * sc * sun_rise, Color(1.0, 0.78, 0.36, 0.34 * sun_rise))
+	_sky_canvas.draw_circle(sun_pos, 84.0 * sc * sun_rise, Color(1.0, 0.88, 0.54, 0.84 * sun_rise))
 
 
 func _draw_snowflake_star(canvas: Control, c: Vector2, r: float, ang: float, col: Color) -> void:
@@ -504,11 +508,15 @@ func _draw_snowflake_star(canvas: Control, c: Vector2, r: float, ang: float, col
 func _draw_foreground() -> void:
 	if not is_instance_valid(_fg_canvas):
 		return
-	var rect := _fg_canvas.get_viewport_rect()
+	var sz := _fg_canvas.size
+	if sz.x < 10.0 or sz.y < 10.0:
+		sz = _fg_canvas.get_viewport_rect().size
+	var rect := Rect2(Vector2.ZERO, sz)
 	var w := rect.size.x
 	var h := rect.size.y
 	var cx := w * 0.5
 	var horizon_y := h * 0.62
+	var sc := clampf(h / 660.0, 0.58, 1.15)
 	var t := _time * 0.88
 
 	var col_ground := Color(0.11, 0.09, 0.09).lerp(Color(0.89, 0.84, 0.76), ease(clampf((t - 0.05) / 0.85, 0.0, 1.0), 0.45))
@@ -522,7 +530,7 @@ func _draw_foreground() -> void:
 	_fg_canvas.draw_rect(Rect2(0.0, horizon_y, w, h - horizon_y), col_ground)
 
 	var line_prog := clampf((t - 0.32) / 0.75, 0.0, 1.0)
-	_fg_canvas.draw_line(Vector2(cx - 440.0 * ease(line_prog, 0.35), horizon_y), Vector2(cx + 440.0 * ease(line_prog, 0.35), horizon_y), Color(0.16, 0.11, 0.08, 0.90), 2.8)
+	_fg_canvas.draw_line(Vector2(cx - 440.0 * sc * ease(line_prog, 0.35), horizon_y), Vector2(cx + 440.0 * sc * ease(line_prog, 0.35), horizon_y), Color(0.16, 0.11, 0.08, 0.90), 2.8)
 
 	# Golden & Snow Spindrift Puffs behind Leaping 3D Chamois hooves
 	for tr in _chamois_trails:
@@ -544,14 +552,15 @@ func _draw_foreground() -> void:
 	# Polished Universal Fujira Studios Brand Title Reveal
 	var title_a := clampf((t - 1.35) / 0.55, 0.0, 1.0)
 	if title_a > 0.01 and _font_disp != null:
-		var ty := horizon_y + 72.0
+		var f_sz := clampi(int(round(44.0 * sc)), 26, 48)
+		var ty := minf(horizon_y + 72.0 * sc, h - 42.0)
 		var title := "FUJIRA STUDIOS"
-		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty + 2.0), title, HORIZONTAL_ALIGNMENT_CENTER, 560, 44, Color(0.98, 0.94, 0.86, 0.72 * title_a))
-		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty), title, HORIZONTAL_ALIGNMENT_CENTER, 560, 44, Color(0.11, 0.08, 0.06, title_a))
-		var line_w := 196.0 * ease(title_a, 0.4)
-		_fg_canvas.draw_line(Vector2(cx - line_w, ty + 18.0), Vector2(cx + line_w, ty + 18.0), Color(0.56, 0.36, 0.14, 0.88 * title_a), 2.2)
+		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty + 2.0), title, HORIZONTAL_ALIGNMENT_CENTER, 560, f_sz, Color(0.98, 0.94, 0.86, 0.72 * title_a))
+		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty), title, HORIZONTAL_ALIGNMENT_CENTER, 560, f_sz, Color(0.11, 0.08, 0.06, title_a))
+		var line_w := 196.0 * sc * ease(title_a, 0.4)
+		_fg_canvas.draw_line(Vector2(cx - line_w, ty + 16.0 * sc), Vector2(cx + line_w, ty + 16.0 * sc), Color(0.56, 0.36, 0.14, 0.88 * title_a), 2.2)
 		# Ornate center diamond clasp on rule
-		var dc := Vector2(cx, ty + 18.0)
+		var dc := Vector2(cx, ty + 16.0 * sc)
 		_fg_canvas.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -5), dc + Vector2(6, 0), dc + Vector2(0, 5), dc + Vector2(-6, 0)]), Color(0.76, 0.54, 0.18, 0.95 * title_a))
 
 	# Clean Entrance & Exit Fade Curtain

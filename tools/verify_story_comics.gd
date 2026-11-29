@@ -3,6 +3,7 @@ extends SceneTree
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
+const StoryLoreDevToolScript := preload("res://scripts/ui/story_lore_dev_tool.gd")
 
 var _failures := 0
 
@@ -81,6 +82,35 @@ func _init() -> void:
 		cp.call("prev_panel")
 		cp.call("stop_scene")
 	cp.queue_free()
+
+	# 6. Miniature Logo Icon Assets & project.godot wiring
+	_assert(FileAccess.file_exists("res://icon.png") or ResourceLoader.exists("res://icon.png"), "Missing root res://icon.png")
+	_assert(FileAccess.file_exists("res://assets/ui/lialo_logo_miniature.png") or ResourceLoader.exists("res://assets/ui/lialo_logo_miniature.png"), "Missing res://assets/ui/lialo_logo_miniature.png")
+	var pg_txt := FileAccess.get_file_as_string("res://project.godot")
+	_assert(pg_txt.contains("config/icon=\"res://icon.png\""), "project.godot must configure config/icon=\"res://icon.png\"")
+
+	# 7. Dev Tool 2 (StoryLoreDevTool) Smoke Test Across All 3 Tabs + Reset Helper
+	var prof_tmp := {"seen_comics": ["COMIC_PROLOGUE_INTRO"]}
+	_assert(Catalog.has_seen_comic(prof_tmp, "COMIC_PROLOGUE_INTRO"), "has_seen_comic check")
+	prof_tmp["seen_comics"] = []
+	_assert(not Catalog.has_seen_comic(prof_tmp, "COMIC_PROLOGUE_INTRO"), "cleared seen_comics check")
+
+	var dt2 := StoryLoreDevToolScript.new() as Control
+	root.add_child(dt2)
+	await process_frame
+	dt2.call("open_tool", "cs")
+	await process_frame
+	dt2.call("select_tab", 0)
+	dt2.call("select_comic", "COMIC_PROLOGUE_INTRO")
+	dt2.call("select_tab", 1)
+	dt2.call("select_tab", 2)
+	dt2.call("_select_lore_item", "sheet_theodoric")
+	dt2.call("_select_lore_item", "logo_miniature")
+	dt2.call("_select_lore_item", "intro_fujira")
+	await process_frame
+	dt2.call("close_tool")
+	dt2.queue_free()
+	await process_frame
 
 	if _failures == 0:
 		print("=== VERIFY STORY & MOTION-COMICS v2.0: ALL CHECKS PASSED ===")

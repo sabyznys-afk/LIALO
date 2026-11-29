@@ -1109,6 +1109,7 @@ static func get_default_profile() -> Dictionary:
 		},
 		"seen_unlock_tips": [],
 		"seen_comics": [],
+		"story_comic_version": 205,
 		"completed_micro_tutorials": [],
 		"story_choices": {},
 		"codex_unlocked": [],
@@ -1129,6 +1130,11 @@ static func mark_comic_seen(prof: Dictionary, comic_id: String) -> void:
 	if not (comic_id in arr):
 		arr.append(comic_id)
 	prof["seen_comics"] = arr
+
+static func reset_seen_comics(prof: Dictionary) -> void:
+	prof["seen_comics"] = []
+	prof["story_comic_version"] = 205
+	save_profile(prof)
 
 static func has_completed_micro_tutorial(prof: Dictionary, era_id: String) -> bool:
 	if era_id == "":
@@ -1821,6 +1827,13 @@ static func load_profile() -> Dictionary:
 		var sv_ch = cfg.get_value("story", "story_choices", prof["story_choices"])
 		if sv_ch is Dictionary:
 			prof["story_choices"] = sv_ch
+		var sc_ver := int(cfg.get_value("story", "story_comic_version", 0))
+		if sc_ver < 205:
+			# Recover once from pre-v0.205 headless test runs that wrote seen_comics to user://
+			prof["seen_comics"] = []
+		prof["story_comic_version"] = 205
+	else:
+		prof["story_comic_version"] = 205
 
 	# Legacy save migration: preserve existing owned cards/relics & grant ladder unlocks for already-cleared eras
 	if not has_meta_pc or not has_meta_rel or not has_meta_trel:
@@ -1879,6 +1892,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("meta", "unlocked_table_relics", prof.get("unlocked_table_relics", STARTER_TABLE_RELICS))
 	cfg.set_value("meta", "mp_loadout", prof.get("mp_loadout", {}))
 	cfg.set_value("story", "seen_comics", prof.get("seen_comics", []))
+	cfg.set_value("story", "story_comic_version", int(prof.get("story_comic_version", 205)))
 	cfg.set_value("story", "completed_micro_tutorials", prof.get("completed_micro_tutorials", []))
 	cfg.set_value("story", "story_choices", prof.get("story_choices", {}))
 	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))

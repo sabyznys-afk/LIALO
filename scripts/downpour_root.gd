@@ -13,6 +13,7 @@ const LobbyOptions3DScript := preload("res://scripts/lobby_options_3d.gd")
 const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen.gd")
 const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd")
 const DevAssetInspectorScript := preload("res://scripts/ui/dev_asset_inspector.gd")
+const StoryLoreDevToolScript := preload("res://scripts/ui/story_lore_dev_tool.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_studio_intro.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
@@ -60,8 +61,11 @@ var options_layer: CanvasLayer
 var options_3d: LobbyOptions3DScript
 var lobby_options_btn: Button
 var lobby_dev_btn: Button
+var lobby_story_dev_btn: Button
 var dev_inspector_layer: CanvasLayer
 var dev_inspector: DevAssetInspectorScript
+var story_dev_layer: CanvasLayer
+var story_dev_tool: StoryLoreDevToolScript
 var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
@@ -1172,6 +1176,8 @@ func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
 	current_screen = next_state
 	splash_control.visible = (next_state == ScreenState.SPLASH)
+	if next_state == ScreenState.SPLASH and is_instance_valid(splash_control):
+		splash_control.move_to_front()
 	if is_instance_valid(splash_intro_node):
 		if next_state == ScreenState.SPLASH:
 			_play_bgm("", false)
@@ -1475,15 +1481,17 @@ func _set_comic_music_muted(muted: bool) -> void:
 			bp.stream_paused = mus_paused
 
 
-func _play_story_comic_once(scene_id: String, on_done: Callable = Callable()) -> void:
+func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), force_replay: bool = false) -> void:
 	if scene_id == "":
 		if on_done.is_valid():
 			on_done.call()
 		return
 	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
-	if is_headless_run or Catalog.has_seen_comic(run_profile, scene_id) or not is_instance_valid(comic_player):
-		Catalog.mark_comic_seen(run_profile, scene_id)
-		Catalog.save_profile(run_profile)
+	if is_headless_run:
+		if on_done.is_valid():
+			on_done.call()
+		return
+	if (not force_replay and Catalog.has_seen_comic(run_profile, scene_id)) or not is_instance_valid(comic_player):
 		if on_done.is_valid():
 			on_done.call()
 		return
@@ -1526,7 +1534,7 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
 			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
 			_switch_to(ScreenState.MATCH_3D)
 		, 2.8)
-	)
+	, force_tutorial)
 
 # ============================================================================
 # 1. EPICKÉ INTRO: FUJIRA STUDIOS (Vystúpi hora -> Zasneží -> Kamzíky & iskry)
@@ -2253,6 +2261,26 @@ func _build_main_menu() -> void:
 	legal_footer.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.90))
 	legal_footer.add_theme_constant_override("outline_size", 4)
 	menu_control.add_child(legal_footer)
+
+	lobby_story_dev_btn = Button.new()
+	lobby_story_dev_btn.text = "DEV 2: LORE [F10]"
+	LialoIcons.apply_button_icon(lobby_story_dev_btn, "scroll", 14)
+	lobby_story_dev_btn.anchor_left = 1.0
+	lobby_story_dev_btn.anchor_right = 1.0
+	lobby_story_dev_btn.anchor_top = 1.0
+	lobby_story_dev_btn.anchor_bottom = 1.0
+	lobby_story_dev_btn.offset_left = -164
+	lobby_story_dev_btn.offset_top = -82
+	lobby_story_dev_btn.offset_right = -18
+	lobby_story_dev_btn.offset_bottom = -50
+	lobby_story_dev_btn.add_theme_font_size_override("font_size", 12)
+	lobby_story_dev_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
+	lobby_story_dev_btn.add_theme_stylebox_override("normal", _make_pill_style(Color(0.16, 0.08, 0.06, 0.90), Color(0.86, 0.58, 0.24, 0.88), 2))
+	lobby_story_dev_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		_open_story_dev_tool()
+	)
+	menu_control.add_child(lobby_story_dev_btn)
 
 	lobby_dev_btn = Button.new()
 	lobby_dev_btn.text = "DEV"
@@ -3665,7 +3693,10 @@ func _populate_menu_signs() -> void:
 		44.0,
 		38,
 		true,
-		func(): show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3),
+		func():
+			_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
+				show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
+			),
 		true
 	))
 
@@ -7431,6 +7462,8 @@ func _refresh_map_ui_texts() -> void:
 	_update_campaign_card(selected_era_idx)
 
 func _open_dev_inspector() -> void:
+	if is_instance_valid(story_dev_tool) and story_dev_tool.visible:
+		story_dev_tool.close_tool()
 	if not is_instance_valid(dev_inspector_layer):
 		dev_inspector_layer = CanvasLayer.new()
 		dev_inspector_layer.name = "DevInspectorLayer"
@@ -7445,18 +7478,61 @@ func _open_dev_inspector() -> void:
 		else:
 			dev_inspector.open_inspector()
 
+
+func _open_story_dev_tool() -> void:
+	if is_instance_valid(dev_inspector) and dev_inspector.visible:
+		dev_inspector.close_inspector()
+	if not is_instance_valid(story_dev_layer):
+		story_dev_layer = CanvasLayer.new()
+		story_dev_layer.name = "StoryLoreDevToolLayer"
+		story_dev_layer.layer = 99
+		add_child(story_dev_layer)
+	if not is_instance_valid(story_dev_tool):
+		story_dev_tool = StoryLoreDevToolScript.new()
+		story_dev_tool.sfx_requested.connect(func(sk: String): _play_sfx(sk))
+		story_dev_tool.comic_music_mute_requested.connect(_set_comic_music_muted)
+		story_dev_tool.reset_seen_comics_requested.connect(func():
+			Catalog.reset_seen_comics(run_profile)
+		)
+		story_dev_tool.fullscreen_comic_requested.connect(func(scene_id: String, lang: String, auto_adv: bool):
+			if is_instance_valid(comic_layer) and is_instance_valid(comic_player):
+				comic_layer.layer = 105
+				var restore_arr: Array[Callable] = []
+				var restore_fn := func(_sid: String):
+					if is_instance_valid(comic_layer):
+						comic_layer.layer = 28
+					if not restore_arr.is_empty() and comic_player.scene_finished.is_connected(restore_arr[0]):
+						comic_player.scene_finished.disconnect(restore_arr[0])
+				restore_arr.append(restore_fn)
+				comic_player.scene_finished.connect(restore_fn)
+				comic_player.play_scene(scene_id, lang, auto_adv, false)
+		)
+		story_dev_layer.add_child(story_dev_tool)
+	if is_instance_valid(story_dev_tool):
+		if story_dev_tool.visible:
+			story_dev_tool.close_tool()
+		else:
+			story_dev_tool.open_tool(str(game_options.get("language", "cs")))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
 		_play_sfx("ui_click")
 		_open_dev_inspector()
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
+		_play_sfx("ui_click")
+		_open_story_dev_tool()
+		get_viewport().set_input_as_handled()
+		return
 
 	if current_screen == ScreenState.SPLASH:
 		if event is InputEventMouseButton or event is InputEventKey:
 			if event.pressed and is_instance_valid(splash_intro_node):
-				splash_intro_node.call("skip_intro")
-				get_viewport().set_input_as_handled()
+				if float(splash_intro_node.get("_time")) >= 0.45:
+					splash_intro_node.call("skip_intro")
+					get_viewport().set_input_as_handled()
 				return
 		if (event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed):
 			if not splash_skipped:
@@ -7471,6 +7547,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if is_instance_valid(story_dev_tool) and story_dev_tool.visible:
+			story_dev_tool.close_tool()
+			get_viewport().set_input_as_handled()
+			return
 		if collection_detail_modal and collection_detail_modal.visible:
 			_close_animated_modal(collection_detail_modal)
 			get_viewport().set_input_as_handled()

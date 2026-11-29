@@ -4,7 +4,24 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.204 jsou hotové a ověřené. Níže navazují zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
+> Všechny úkoly z v0.196–v0.205 jsou hotové a ověřené. Níže je **prioritní (P0) plán sociálních médií** a zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
+
+---
+
+## 🔥 VYSOKÁ PRIORITA (P0) — Kompletní Plán Tvorby Obsahu na Sociální Média (100% Antigravity Pipeline)
+> **Cíl:** Kompletně naplánovat a následně přes Antigravity autonomně vyrábět virální video i grafický obsah pro maximalizaci **Steam Wishlistů** a organického dosahu ještě před vydáním.
+- [ ] **1. Master Strategie & Dokument `docs/SOCIAL_MEDIA_CONTENT_PLAN.md`:** Navrhnout kompletní obsahový plán — 5 hlavních pilířů obsahu (*Power Karty & 3D Transformace Krčmy*, *Historický Lore & Bossové: „Kdo porazí Al Capona českými kartami?“*, *Devlog Před/Po & Woodcut Shader*, *Taktické Rychlotipy / Prší Combo*, *Fujira & Úroborový Had*), 4týdenní publikační kalendář, databázi 3s úvodních hooků (CZ + EN), šablony popisků/hashtagů, vizuální branding s novým miniaturním logem (`assets/ui/lialo_logo_miniature.png`) a měřitelné KPI + konverzní trychtýř na **Steam Wishlist / Discord**.
+- [ ] **2. Plně Automatická Výrobní Pipeline v Antigravity (Bez ručního střihu):**
+  - Automatický **Godot Capture Pipeline** (`9:16` vertikální výřezy 1080×1920 + `16:9` 1920×1080 z Dev Toolu 1 `[F9]` a Dev Toolu 2 `[F10]` bez šumu HUDu).
+  - Skriptované scénáře + TTS/titulky/SFX střih přes **InVideo / FFmpeg pipeline** (dynamické titulky po slovech, 3s hook karta, end-card se Steam tlačítkem).
+  - Generování statických miniatur, karuselů (kreslené karty, relikvie, komiksové stránky) a A/B testovaných náhledů.
+- [ ] **3. Rozdělení Platform & Formátů (Kde co pobeží):**
+  - **TikTok:** Krátká vertikální `9:16` videa (15–45 s) s agresivním 3s vizuálním hookem (dopad Power karty, Boss Phase 2 komiksový cut-in, „Český Prší Roguelike vs Al Capone“) + denní/obdenní kadence a trendové herní tagy (`#indiegame #roguelike #deckbuilder #godot`).
+  - **Instagram (Reels + 4:5 Carousels + Stories):** Křížové `9:16` Reels bez vodoznaku + vysokokvalitní `4:5` karusely ukazující detaily ručně kreslených karet/relikvií/komiksových panelů a hlasování ve Stories (*„Který boss má nejlepší cut-in?“*).
+  - **YouTube Shorts (+ Long-form 16:9 Devlog & Trailer):** Krátké `9:16` sestřihy s odkazem v připnutém komentáři na **16:9 hlavní trailer / Steam stránku** pro dlouhodobé organické vyhledávání.
+  - **Reddit (`r/indiegaming`, `r/godot`, `r/roguelites`, `r/deckbuilding`, `r/DestroyMyGame`):** Natívní GIFy/krátká videa s technickým rozborem shaderu, 3D stolu a poctivou zpětnou vazbou od hráčů (nejvyšší konverze na Steam Wishlisty!).
+  - **X / Twitter + Discord + Steam Community Hub:** Pravidelné `#screenshotsaturday` a `#indiedev` mini-klipy, přímé devlog posty na Steamu a komunitní role pro testery na Discordu.
+- [ ] **4. Pilotní Dávka Obsahu (Prvních 10 Příspěvků):** Vyprodukovat, zkontrolovat a připravit ke zveřejnění úvodní balík 10 videí + 3 karuselů včetně přesných textů a plánu publikace.
 
 ---
 
@@ -14,6 +31,17 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - [ ] **M4 (Vlna 2 Boss Phase 2/3 Cut-In Grafika):** Vygenerovat detailní panely pro `COMIC_BOSS1..4_PHASE2` a `COMIC_CAPONE_PHASE3_FLASH`.
 - [ ] **M5 (Mezihry, 3 Konce & Kronika Codex):** Vytvořit `story_interlude_modal.gd` (`INTERLUDE_CHOICES` po bossech), přepracovat `chronicle_codex_panel.gd` (vizualizace 5 Pečetí + tajné stránky) a vyrobit grafiku Vlny 3 (`COMIC_FLASHBACK_*`, `COMIC_EPILOGUE_THRONE`, `COMIC_EPILOGUE_DEATH`).
 - [ ] **M6 (Audio Příběhu):** Charakterové voice chimes (Theodorik, Ramesse II., Caesar, Karel IV., Anne Bonny, Capone, Převozník Popela) + komiksové SFX (`sfx_comic_ink_brush`, `sfx_comic_seal_crack`).
+
+---
+
+## 🎯 LIALO v0.205 — Oprava Spouštění Animací při Startu, Story & Lore Dev Tool 2 (`F10`), Miniaturní Logo Hry (`icon.png`) & Prioritní Plán Sociálních Médií
+
+### Checklist Fází (v0.205 — Hotovo & Ověřeno)
+- [x] **Oprava Spouštění Animací při Startu & Vstupu do Kampaně (`lialo_catalog.gd`, `downpour_root.gd`, `fujira_studio_intro.gd`):** Odstraněno znečišťování `seen_comics` při headless testech, přidána jednorázová migrace `story_comic_version = 205` + `reset_seen_comics()`, tlačítko **KAMPAŇ** nyní při prvním vstupu přehraje `COMIC_PROLOGUE_INTRO`, **TUTORIÁL** Prolog vždy zopakuje a úvodní Fujira Studios intro dostalo ochrannou pojistku proti náhodnému přeskočení v prvních `0.45 s` i adaptivní vykreslování v libovolném rámu.
+- [x] **Story & Lore Dev Tool 2 (`scripts/ui/story_lore_dev_tool.gd`, tlačítko `DEV 2: LORE [F10]` nad stávajícím `DEV`):** Kompletní dedikovaný nástroj se 3 záložkami — (1) všech 22 Motion-Comics scén s živým přehrávačem (`CZ/EN`, `Confirm/Auto`, `Celá obrazovka`, náhled vstupů a otřesů, tlačítko `Reset viděných komiksů`), (2) Kampaň 5 Ér × 15 Historických Soupeřů + rychlé spuštění Boss Phase 2/3 Cut-Inů + všech 60 `COMBAT_BARKS` v CZ i EN, (3) Lore Pěti Pečetí, Mezihry, Model Sheet Mistra Theodorika, Miniaturní Logo a živý náhled Fujira Studios Intra i Úroborového Hada.
+- [x] **Miniaturní Logo Hry & Ikona (`tools/build_logo_icon.py`, `icon.png`, `assets/ui/lialo_logo_miniature.png`, `project.godot`):** Vysokokontrastní `512×512` woodcut & zlacený emblém (Úroboros kousající svůj ocas kolem královského rubínového srdce a karet) čitelný až do `32×32 px`, zaregistrovaný jako `config/icon="res://icon.png"`.
+- [x] **Vysoká Priorita (P0) Plán Sociálních Médií (`TO-DO-LIST.md`):** Kompletní prioritní rozpis výroby obsahu přes Antigravity pipeline pro **TikTok**, **Instagram** (Reels, 4:5 Carousels, Stories), **YouTube Shorts**, **Reddit**, **X** a **Discord / Steam**.
+- [x] **Ověření:** 8/8 headless sad (`exit 0`) + RTX 4060 GPU QA snímky (`v0205_*_qa.png`) pro všechny 3 záložky Dev Toolu 2, tlačítka v lobby i miniaturní čitelnost loga.
 
 ---
 
