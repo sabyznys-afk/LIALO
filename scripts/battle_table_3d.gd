@@ -34,6 +34,7 @@ const TableRelicMgrScript := preload("res://scripts/battle/table_relic_manager.g
 const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
+const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
@@ -170,6 +171,10 @@ var cards_tucked: bool = true
 var auto_edge_peek: bool = false
 var turn_glance_timer: float = 0.0
 var turn_glance_duration: float = 1.45
+var _focus_zoom_timer: float = 0.0
+var _focus_zoom_fov_delta: float = 0.0
+var _focus_zoom_pitch_delta: float = 0.0
+var _focus_zoom_yaw_delta: float = 0.0
 var opts_language: String = "en"
 var opts_high_fx: bool = true
 var opts_cam_sens: float = 1.0
@@ -2053,7 +2058,7 @@ func _build_opponent_silhouette_for_era(era_id: String) -> void:
 	var v_tier := _get_opponent_visual_tier()
 	if is_instance_valid(boss_rim_light):
 		boss_rim_light.light_color = rim_col
-		boss_rim_light.light_energy = 6.2 if v_tier >= 2 else (4.6 if v_tier == 1 else 3.4)
+		boss_rim_light.light_energy = 1.65 if v_tier >= 2 else (1.25 if v_tier == 1 else 0.95)
 	_build_detailed_opponent_character(era_id, rim_col)
 	_spawn_boss_epoch_particles(era_id, rim_col)
 	_ensure_boss_stone_plaque_3d()
@@ -4406,6 +4411,7 @@ func _setup_player_camera_and_3d_hands() -> void:
 	player_glove_right_mesh.position = Vector3(0.34, -0.04, 0.05)
 	player_glove_right_mesh.rotation_degrees = Vector3(26, 24, -18)
 	player_hand_anchor.add_child(player_glove_right_mesh)
+	CharacterRig3D.apply_handdrawn_character_style(player_body_root, "stredovek", Color(0.88, 0.72, 0.34))
 
 func _get_deck_back_tex_path(deck_id: String = "") -> String:
 	var did: String = deck_id if deck_id != "" else str(player_deck_data.get("id", ""))
@@ -6090,8 +6096,15 @@ func _refresh_hud_language_labels() -> void:
 		_rebuild_peddler_ui()
 
 func _pace(base_sec: float) -> float:
-	var mult := 1.0 if opts_game_pace == "relaxed" else (0.82 if opts_game_pace == "normal" else 0.50)
-	return maxf(0.03, base_sec * mult)
+	var mult := 1.60 if opts_game_pace == "relaxed" else (1.30 if opts_game_pace == "normal" else 0.85)
+	return maxf(0.04, base_sec * mult)
+
+
+func _trigger_focus_zoom(fov_delta: float = -7.5, hold_sec: float = 0.75, yaw_delta: float = 0.0, pitch_delta: float = 0.0) -> void:
+	_focus_zoom_fov_delta = clampf(fov_delta, -12.0, 0.0)
+	_focus_zoom_yaw_delta = clampf(yaw_delta, -10.0, 10.0)
+	_focus_zoom_pitch_delta = clampf(pitch_delta, -8.0, 8.0)
+	_focus_zoom_timer = maxf(_focus_zoom_timer, hold_sec)
 
 func apply_options(opts: Dictionary) -> void:
 	opts_language = str(opts.get("language", "en"))
@@ -6665,7 +6678,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	var opp_key_light := OmniLight3D.new()
 	opp_key_light.position = Vector3(0.0, 0.95, 0.78)
 	opp_key_light.light_color = Color(1.0, 0.93, 0.84)
-	opp_key_light.light_energy = 1.30 if is_boss else (1.05 if is_elite else 0.92)
+	opp_key_light.light_energy = 0.88 if is_boss else (0.78 if is_elite else 0.70)
 	opp_key_light.omni_range = 2.8
 	opp_silhouette_root.add_child(opp_key_light)
 
@@ -6673,9 +6686,9 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	boss_eye_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	boss_eye_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.60 if is_boss else 0.38)
+	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.45 if is_boss else 0.28)
 
-	# 1. Load Sculpted Blender 5.3 Era Opponent GLB (Task #3 verified pivot contract: TorsoPivot, HeadPivot, ArmLPivot, ArmRPivot, EyeL, EyeR)
+	# 1. Load Sculpted Era Opponent GLB + Apply Hybrid 3D+Hand-Drawn Woodcut Style
 	var era_opp_map := {
 		"antika": "res://assets/models/opponents/opp_antika.glb",
 		"rim": "res://assets/models/opponents/opp_rim.glb",
@@ -6693,7 +6706,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
 		era_opp_glb.name = "EraOpponentGLB_" + resolved_era
 		opp_silhouette_root.add_child(era_opp_glb)
-		_apply_subtle_outline_next_pass(era_opp_glb, 0.0040)
+		CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, resolved_era, rim_col)
 
 		opp_torso_node = era_opp_glb.find_child("TorsoPivot", true, false) as Node3D
 		opp_head_node = era_opp_glb.find_child("HeadPivot", true, false) as Node3D
@@ -6722,7 +6735,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 				if bh_glb:
 					_hide_non_boss_headgear_meshes(opp_head_node)
 					bh_glb.name = "BossHeadRegaliaGLB"
-					_apply_subtle_outline_next_pass(bh_glb, 0.0040)
+					CharacterRig3D.apply_handdrawn_character_style(bh_glb, resolved_era, rim_col)
 					opp_head_node.add_child(bh_glb)
 	else:
 		# Graceful fallback if an era GLB is unavailable
@@ -6760,7 +6773,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_sigil_halo.position = Vector3(0.0, 0.72, -0.22)
 	boss_sigil_halo.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	boss_sigil_halo.material_override = boss_eye_mat
-	boss_sigil_halo.visible = (active_boss_mod != "" or tier >= 1)
+	boss_sigil_halo.visible = false
 	opp_silhouette_root.add_child(boss_sigil_halo)
 
 	if is_instance_valid(cinematic_director):
@@ -6998,31 +7011,11 @@ func _update_prop_hover_and_edge_peek(delta: float, mouse_pos: Vector2, _vp_size
 		if opp_play_anim_t > 0.0:
 			opp_play_anim_t = maxf(0.0, opp_play_anim_t - delta * 2.2)
 		var t_sec := float(Time.get_ticks_msec()) * 0.001
-		opp_blink_timer -= delta
-		var blink_scale := 1.0
-		if opp_blink_timer <= 0.0:
-			if opp_blink_timer < -0.14:
-				opp_blink_timer = randf_range(2.2, 4.6)
-			else:
-				blink_scale = 0.14
-		for eo in opp_eye_nodes:
-			if is_instance_valid(eo):
-				eo.scale.y = lerpf(eo.scale.y, blink_scale, 24.0 * delta)
-		if is_instance_valid(opp_torso_node):
-			opp_torso_node.position.y = sin(t_sec * 1.9) * 0.014
-			opp_torso_node.rotation_degrees.x = opp_play_anim_t * 14.0 + sin(t_sec * 1.1) * 1.8
-		if is_instance_valid(opp_head_node):
-			opp_head_node.rotation_degrees.y = sin(t_sec * 0.85) * 6.5
-			opp_head_node.rotation_degrees.x = 4.0 + opp_play_anim_t * 12.0 + sin(t_sec * 1.9) * 2.0
-		if is_instance_valid(opp_arm_left_node):
-			opp_arm_left_node.rotation_degrees.x = -46.0 + sin(t_sec * 1.9) * 2.0
-			opp_arm_left_node.rotation_degrees.y = 34.0
-			opp_arm_left_node.rotation_degrees.z = 26.0
-		if is_instance_valid(opp_arm_right_node):
-			opp_arm_right_node.position.z = 0.02 + opp_play_anim_t * 0.22
-			opp_arm_right_node.rotation_degrees.x = -46.0 + opp_play_anim_t * 32.0
-			opp_arm_right_node.rotation_degrees.y = -34.0
-			opp_arm_right_node.rotation_degrees.z = -26.0
+		var is_nerv := (float(player_score) / maxf(1.0, float(target_score))) >= 0.50
+		CharacterRig3D.animate_character_rig(
+			opp_torso_node, opp_head_node, opp_arm_left_node, opp_arm_right_node,
+			boss_eye_left, boss_eye_right, t_sec, delta, is_nerv, opp_play_anim_t, opp_recoil_time
+		)
 
 func _trigger_ghost_ok_flash() -> void:
 	tutorial_ghost_ok_flash = 1.0
@@ -9450,6 +9443,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	_unlock_tip_queue.clear()
 	if unlock_tip_panel:
 		unlock_tip_panel.visible = false
+	_focus_zoom_timer = 0.0
 	_hide_spirko_tip_popup()
 	if is_tutorial:
 		active_run_profile = {}
@@ -9887,11 +9881,11 @@ func _setup_spirko_tip_popup() -> void:
 	spirko_tip_popup.anchor_right = 0.5
 	spirko_tip_popup.anchor_top = 0.0
 	spirko_tip_popup.anchor_bottom = 0.0
-	spirko_tip_popup.offset_left = -310
-	spirko_tip_popup.offset_right = 310
-	spirko_tip_popup.offset_top = 16
-	spirko_tip_popup.offset_bottom = 128
-	spirko_tip_popup.pivot_offset = Vector2(310, 56)
+	spirko_tip_popup.offset_left = -185
+	spirko_tip_popup.offset_right = 265
+	spirko_tip_popup.offset_top = 12
+	spirko_tip_popup.offset_bottom = 114
+	spirko_tip_popup.pivot_offset = Vector2(225, 51)
 	spirko_tip_popup.z_index = 44
 	spirko_tip_popup.visible = false
 	spirko_tip_popup.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -11387,8 +11381,12 @@ func _process(delta: float) -> void:
 					freelook_pitch = clampf(-ny_fl * 22.0, -24.0, 24.0)
 					target_yaw += freelook_yaw
 					target_pitch = clampf(target_pitch + freelook_pitch, -82.0, -8.0)
+			_focus_zoom_timer = maxf(0.0, _focus_zoom_timer - delta)
+			var fz_env := clampf(_focus_zoom_timer / 0.22, 0.0, 1.0) if _focus_zoom_timer > 0.0 else 0.0
 			var target_cam_pos := Vector3(-0.32, 1.50, 0.76) if is_ghost_closeup else (Vector3(0.0, 1.54, 1.04) if is_rival_items_view else (Vector3(0.0, 2.68, 0.48) if is_top_down_view else Vector3(0.0, 1.78, 1.48)))
-			var target_fov := 62.0 if is_ghost_closeup else (64.0 if is_rival_items_view else 72.0)
+			var target_fov := (62.0 if is_ghost_closeup else (64.0 if is_rival_items_view else 72.0)) + _focus_zoom_fov_delta * fz_env
+			target_pitch += _focus_zoom_pitch_delta * fz_env
+			target_yaw += _focus_zoom_yaw_delta * fz_env
 			cam.position = cam.position.lerp(target_cam_pos, 9.0 * delta)
 			cam.fov = lerpf(base_fov, target_fov, 8.5 * delta) + next_fov_kick
 			cam.rotation_degrees.x = lerpf(base_pitch, target_pitch, 10.0 * delta) + next_pitch_kick
@@ -13646,21 +13644,16 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			duel_gold_delta += n_gold_bonus
 			Fx.float_number(self, discard_pile_root.global_position + Vector3(0.0, 0.24, 0.0), "+%dg NORMAL" % n_gold_bonus, Color(1.0, 0.86, 0.28), 52, 0.24, 0.9, 1.35)
 		if knight_charge_cnt > 0:
+			var shield_evs: Array[Dictionary] = []
 			for _ki in range(knight_charge_cnt):
 				player_knight_shield_charge += 1
 				if player_knight_shield_charge >= 3:
 					player_knight_shield_charge -= 3
 					player_shields += 1
-					if is_instance_valid(player_hp_heart):
-						player_hp_heart.call("trigger_shield_charge_pulse", player_knight_shield_charge, true)
-						player_hp_heart.call("set_shields", player_shields)
-					play_sfx_requested.emit("card_shield_guard")
-					_spawn_score_popup(_tr("AEGIS FORGED! +1 FULL SHIELD (3/3)", "ŠTÍT UKOVÁN! +1 CELÝ ŠTÍT (3/3)"), Color(1.0, 0.88, 0.34), true)
+					shield_evs.append({"forged": true, "charge": player_knight_shield_charge, "shields": player_shields})
 				else:
-					if is_instance_valid(player_hp_heart):
-						player_hp_heart.call("trigger_shield_charge_pulse", player_knight_shield_charge, false)
-					play_sfx_requested.emit("anim_parry_clang")
-					_spawn_score_popup(_tr("KNIGHT SHIELD: %d/3" % player_knight_shield_charge, "RYTÍŘSKÝ ŠTÍT: %d/3" % player_knight_shield_charge), Color(0.45, 0.94, 1.0), true)
+					shield_evs.append({"forged": false, "charge": player_knight_shield_charge, "shields": player_shields})
+			score_res["_knight_charge_events"] = shield_evs
 		if float(score_res["seven_grimoire_delta"]) > 0.0:
 			match_relic_scales["REL_SEVEN_GRIMOIRE"] = float(score_res["seven_grimoire_new"])
 		if int(score_res.get("shields_gained", 0)) > 0:
@@ -13994,11 +13987,37 @@ func _execute_balatro_stagger_timeline(
 			if token != _stagger_seq_token or not is_inside_tree() or not visible:
 				return
 
-	# Tactical Editions & Power Card Triggers (simplified score preserved!)
-	for ei in range(edition_power_steps.size()):
-		await get_tree().create_timer(_pace(0.20)).timeout
+	# Dedicated Paced Beats + Camera Focus Zoom for Every Knight Shield Charge (+1/3, +2/3, 3/3 FORGED!)
+	var k_shield_evs: Array = score_res.get("_knight_charge_events", [])
+	for kev_raw in k_shield_evs:
+		var kev: Dictionary = kev_raw as Dictionary
+		var is_forged_ev := bool(kev.get("forged", false))
+		var ev_chg := int(kev.get("charge", 0))
+		var ev_sh := int(kev.get("shields", player_shields))
+		if is_forged_ev:
+			_trigger_focus_zoom(-9.5, _pace(0.72), -6.5, 2.5)
+			if is_instance_valid(player_hp_heart):
+				player_hp_heart.call("trigger_shield_charge_pulse", ev_chg, true)
+				player_hp_heart.call("set_shields", ev_sh)
+			play_sfx_requested.emit("card_shield_guard")
+			_spawn_score_popup(_tr("AEGIS FORGED! +1 FULL SHIELD (3/3)", "ŠTÍT UKOVÁN! +1 CELÝ ŠTÍT (3/3)"), Color(1.0, 0.88, 0.34), true)
+			await get_tree().create_timer(_pace(0.72)).timeout
+		else:
+			_trigger_focus_zoom(-7.0, _pace(0.48), -5.0, 2.0)
+			if is_instance_valid(player_hp_heart):
+				player_hp_heart.call("trigger_shield_charge_pulse", ev_chg, false)
+			play_sfx_requested.emit("anim_parry_clang")
+			_spawn_score_popup(_tr("KNIGHT SHIELD: %d/3" % ev_chg, "RYTÍŘSKÝ ŠTÍT: %d/3" % ev_chg), Color(0.45, 0.94, 1.0), true)
+			await get_tree().create_timer(_pace(0.48)).timeout
 		if token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return
+
+	# Tactical Editions & Power Card Triggers (slowed 1.6x with subtle focus zoom on every ability!)
+	for ei in range(edition_power_steps.size()):
+		await get_tree().create_timer(_pace(0.26)).timeout
+		if token != _stagger_seq_token or not is_inside_tree() or not visible:
+			return
+		_trigger_focus_zoom(-6.5, _pace(0.42), 0.0, -1.5)
 		step_cursor += 1
 		var st: Dictionary = edition_power_steps[ei]
 		var ecol: Color = st.get("color", Color(0.95, 0.72, 1.0))
@@ -14046,11 +14065,12 @@ func _execute_balatro_stagger_timeline(
 			if token != _stagger_seq_token or not is_inside_tree() or not visible:
 				return
 
-	# Relic Pedestal Pulse Feedback
+	# Relic Pedestal Pulse Feedback (with dedicated camera zoom on every Relic trigger!)
 	for ri in range(relic_ordered.size()):
-		await get_tree().create_timer(_pace(0.18)).timeout
+		await get_tree().create_timer(_pace(0.28)).timeout
 		if token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return
+		_trigger_focus_zoom(-7.0, _pace(0.44), -4.0, 1.5)
 		step_cursor += 1
 		var st: Dictionary = relic_ordered[ri]
 		var rid := str(st.get("relic_id", ""))

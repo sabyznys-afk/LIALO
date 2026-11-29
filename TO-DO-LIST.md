@@ -30,12 +30,12 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
   - [x] `#2a` `TRELIC_BLOOD_SEAL` (Pohár): bohaté 24k zlato místo vybledlé šedé + výraznější větší zlatá žebra, kleštiny rubínů a reliéfní detaily.
   - [x] `#3` `TRELIC_SOUL_BELL` (Zvon): kompletní rework modelu i textury — jednotný celistvý dubový sloupek bez černé štěrbiny, nový gotický zvon se závěsem/srdcem a čistá woodcut bronzová textura bez pruhovaných artefaktů.
   - [x] `#4b` `TRELIC_STAR_BOW` bez spár + jemnější kreslený dřevorytový 3D styl jako na kartách (`power_ash_phoenix.glb` a další) + bohatší item-mounted VFX efekty přímo na relikviích a Power itemech.
-- [ ] **Fáze 3 — Kompletní Redesign Multiplayer Lobby 2.0 (#11):**
-  - [ ] Krok 1 (Entry): pouze 3 velké karty (`QUICK PLAY`, `CREATE ROOM`, `JOIN CODE`) + kompaktní lišta balíčku (`⚙ Advanced` jen v popoveru).
-  - [ ] Krok 2 (Room): 4 čistá sedadla u stolu, 1 kopírovatelný kód místnosti, 3 přepínače pravidel, kompaktní chat a obří `READY / START` tlačítko (`scripts/mp/mp_lobby_overlay.gd`).
-- [ ] **Fáze 4 — Detailní Rework Postav (Hybrid 3D+Kresba) & ~1.6× Filmové Tempo + Camera Zoom (#8):**
-  - [ ] Kompletní rework hráčových i rivalových postav napříč všemi 5 érami (`scripts/battle/character_rig_3d.gd` — bez plastových koulí, levitujících tyčí, halo kruhů a překřížených rukou; reálné 3D ruce držící karty, matný woodcut styl, animace očí/výrazu).
-  - [ ] Globální zpomalení průběhu tahů/staggeru na ~1.6× (`PACING_SCALE := 1.60`) + `_trigger_focus_zoom()` kamery na **každou aktivní schopnost** i **každé nabití Rytířského štítu (`+1/3`, `+2/3`, `3/3 FORGED!`)**.
+- [x] **Fáze 3 — Kompletní Redesign Multiplayer Lobby 2.0 (#11):**
+  - [x] Krok 1 (Entry): pouze 3 velké karty (`QUICK PLAY`, `CREATE ROOM`, `JOIN CODE`) + kompaktní lišta balíčku (`⚙ Advanced` jen v popoveru).
+  - [x] Krok 2 (Room): 4 čistá sedadla u stolu, 1 kopírovatelný kód místnosti, 3 přepínače pravidel, kompaktní chat a obří `READY / START` tlačítko (`scripts/mp/mp_lobby_overlay.gd`).
+- [x] **Fáze 4 — Detailní Rework Postav (Hybrid 3D+Kresba) & ~1.6× Filmové Tempo + Camera Zoom (#8):**
+  - [x] Kompletní rework hráčových i rivalových postav napříč všemi 5 érami (`scripts/battle/character_rig_3d.gd` — bez plastových koulí, levitujících tyčí, halo kruhů a překřížených rukou; reálné 3D ruce držící karty, matný woodcut styl, animace očí/výrazu).
+  - [x] Globální zpomalení průběhu tahů/staggeru na ~1.6× (`_pace` multiplikátor `1.60`) + `_trigger_focus_zoom()` kamery na **každou aktivní schopnost** i **každé nabití Rytířského štítu (`+1/3`, `+2/3`, `3/3 FORGED!`)**.
 
 ---
 
