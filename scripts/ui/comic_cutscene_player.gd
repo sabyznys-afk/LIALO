@@ -84,6 +84,7 @@ func _build_shell() -> void:
 	vb.add_child(hdr)
 
 	_title_lbl = Label.new()
+	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.add_theme_font_override("font", _font_disp)
 	_title_lbl.add_theme_font_size_override("font_size", 24)

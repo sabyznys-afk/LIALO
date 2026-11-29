@@ -125,13 +125,96 @@ void fragment() {
 			fx_mask = clamp((crack_f * 1.0 + cinder * 0.55) * shift_amount, 0.0, 0.85);
 			fx_col = mix(vec3(0.48, 0.10, 0.02), vec3(0.96, 0.54, 0.12), crack_f + cinder * 0.35);
 			fx_emit = fx_col * (0.55 + crack_f * 1.15) * shift_amount;
+		} else if (shift_mode == 6) {
+			// SPEC_MIDAS: Expanding luminous molten-gold veins spreading across stone blocks
+			float pat6 = noise2(wp * 2.1 + vec2(time_sec * 0.14, -time_sec * 0.22));
+			float vein6 = pow(1.0 - abs(pat6 * 2.0 - 1.0), 9.0);
+			float spread6 = smoothstep(1.2 - shift_amount * 1.4, 0.2, length(wp - vec2(0.0, 1.2)) * 0.38);
+			float gold_drop = smoothstep(0.30, 0.06, length(vec2(fract(wp.x * 2.6) - 0.5, fract(wp.y * 0.65 + time_sec * 0.8) - 0.35)));
+			fx_mask = clamp((vein6 * 1.3 + gold_drop * 0.8 + spread6 * 0.22) * shift_amount, 0.0, 0.96);
+			fx_col = mix(vec3(0.55, 0.36, 0.04), vec3(1.0, 0.88, 0.28), clamp(vein6 + gold_drop * 0.6, 0.0, 1.0));
+			fx_emit = vec3(1.0, 0.78, 0.18) * (vein6 * 1.7 + gold_drop * 1.2) * shift_amount;
+			wet_spec = (vein6 + gold_drop) * 0.85;
+		} else if (shift_mode == 7) {
+			// SPEC_CHRONOS: Sepia-silver frozen void + giant counter-rotating clockwork gear rings projected on stone
+			vec2 cp = wp - vec2(0.0, 1.55);
+			float r7 = length(cp);
+			float a7 = atan(cp.y, cp.x);
+			float g1 = smoothstep(0.06, 0.015, abs(r7 - 1.35 + step(0.5, fract((a7 + time_sec * 0.12) * 3.82)) * 0.09));
+			float g2 = smoothstep(0.05, 0.012, abs(r7 - 0.82 + step(0.5, fract((a7 - time_sec * 0.18) * 2.55)) * 0.07));
+			float sepia_wash = 0.32 + 0.14 * noise2(wp * 1.4);
+			fx_mask = clamp((max(g1, g2) * 1.2 + sepia_wash) * shift_amount, 0.0, 0.92);
+			fx_col = mix(vec3(0.32, 0.28, 0.22), vec3(1.0, 0.90, 0.48), max(g1, g2));
+			fx_emit = vec3(0.95, 0.84, 0.42) * max(g1, g2) * 1.45 * shift_amount;
+		} else if (shift_mode == 8) {
+			// SPEC_ORACLE: Deep indigo-emerald twilight + glowing astronomical constellation web & twinkling stars
+			vec2 star_cell = floor(wp * 2.2);
+			vec2 star_uv = fract(wp * 2.2) - 0.5;
+			vec2 j8 = vec2(hash21(star_cell), hash21(star_cell + vec2(17.3, 9.1))) - 0.5;
+			float star_d = length(star_uv - j8 * 0.55);
+			float twk = 0.65 + 0.35 * sin(time_sec * 4.5 + j8.x * 20.0);
+			float star = smoothstep(0.11, 0.02, star_d) * twk;
+			float grid8 = pow(1.0 - abs(noise2(wp * 1.8) * 2.0 - 1.0), 12.0) * 0.85;
+			fx_mask = clamp((star * 1.4 + grid8 * 0.9 + 0.18) * shift_amount, 0.0, 0.94);
+			fx_col = mix(vec3(0.08, 0.24, 0.32), vec3(0.56, 0.98, 0.88), clamp(star + grid8, 0.0, 1.0));
+			fx_emit = fx_col * (star * 2.2 + grid8 * 1.3) * shift_amount;
+		} else if (shift_mode == 9) {
+			// SPEC_JESTER: Dutch-angle cabaret violet/crimson diamond harlequin shadows across walls
+			vec2 rot_wp = vec2(wp.x * 0.94 - wp.y * 0.34, wp.x * 0.34 + wp.y * 0.94);
+			float harl = abs(fract(rot_wp.x * 1.4 + time_sec * 0.25) - 0.5) + abs(fract(rot_wp.y * 1.4) - 0.5);
+			float dia = smoothstep(0.52, 0.46, harl);
+			float rim9 = smoothstep(0.05, 0.01, abs(harl - 0.50));
+			fx_mask = clamp((dia * 0.38 + rim9 * 1.15) * shift_amount, 0.0, 0.92);
+			fx_col = mix(vec3(0.32, 0.08, 0.38), vec3(1.0, 0.44, 0.88), rim9);
+			fx_emit = mix(vec3(0.55, 0.12, 0.65), vec3(1.0, 0.84, 0.30), rim9) * (dia * 0.35 + rim9 * 1.6) * shift_amount;
+		} else if (shift_mode == 10) {
+			// SPEC_HEX: Pitch-violet darkness + crawling shadowy thorny roots & glowing curse runes
+			float root_n = 1.0 - abs(noise2(vec2(wp.x * 2.8 + sin(wp.y * 2.2 + time_sec * 0.8) * 0.4, wp.y * 1.6 - time_sec * 0.65)) * 2.0 - 1.0);
+			float roots = pow(root_n, 8.0);
+			float sigil10 = smoothstep(0.04, 0.01, abs(fract(noise2(wp * 1.4) * 3.0 + time_sec * 0.2) - 0.5)) * 0.65;
+			fx_mask = clamp((roots * 1.2 + sigil10 + 0.25) * shift_amount, 0.0, 0.96);
+			fx_col = mix(vec3(0.05, 0.01, 0.09), vec3(0.76, 0.30, 1.0), roots * 0.7 + sigil10);
+			fx_emit = vec3(0.66, 0.22, 1.0) * (roots * 1.35 + sigil10 * 1.6) * shift_amount;
+		} else if (shift_mode == 11) {
+			// SPEC_MAGNET: Concentric steel-azure & crimson-pole magnetic flux waves rippling outward
+			float r11 = length(wp - vec2(0.0, 1.35));
+			float wave11 = pow(0.5 + 0.5 * sin(r11 * 8.5 - time_sec * 7.2), 6.0);
+			float arc11 = smoothstep(0.80, 0.98, noise2(vec2(r11 * 3.0 - time_sec * 2.0, atan(wp.y - 1.35, wp.x) * 3.0)));
+			fx_mask = clamp((wave11 * 0.85 + arc11 * 0.75) * shift_amount, 0.0, 0.94);
+			fx_col = mix(vec3(0.24, 0.72, 1.0), vec3(1.0, 0.36, 0.42), clamp(sin(wp.x * 1.5) * 0.5 + 0.5, 0.0, 1.0));
+			fx_emit = fx_col * (wave11 * 1.3 + arc11 * 1.5) * shift_amount;
+		} else if (shift_mode == 12) {
+			// SPEC_SHIELD: Vertical steel-and-gold bastion light pillars rising cleanly along walls
+			float pil_u = abs(fract(wp.x * 1.35) - 0.5);
+			float pillar = smoothstep(0.22, 0.04, pil_u) * smoothstep(-0.2, 2.8, wp.y);
+			float gold_trim = smoothstep(0.06, 0.015, abs(pil_u - 0.16));
+			fx_mask = clamp((pillar * 0.65 + gold_trim * 1.1) * shift_amount, 0.0, 0.92);
+			fx_col = mix(vec3(0.38, 0.76, 0.96), vec3(1.0, 0.86, 0.36), gold_trim);
+			fx_emit = fx_col * (pillar * 0.85 + gold_trim * 1.5) * shift_amount;
+		} else if (shift_mode == 13) {
+			// SPEC_GAMBLER: Smoky dark tavern vignette + warm amber lantern cone & floating golden coin glints
+			float cone = smoothstep(2.4, 0.35, abs(wp.x) * (1.4 - clamp(wp.y * 0.22, 0.0, 0.6)));
+			float glint = pow(smoothstep(0.76, 0.99, noise2(wp * 4.2 + vec2(time_sec * 0.5, -time_sec * 0.9))), 2.0);
+			fx_mask = clamp((cone * 0.42 + glint * 1.2 + (1.0 - cone) * 0.35) * shift_amount, 0.0, 0.92);
+			fx_col = mix(vec3(0.06, 0.03, 0.02), vec3(1.0, 0.78, 0.26), clamp(cone * 0.65 + glint, 0.0, 1.0));
+			fx_emit = vec3(1.0, 0.76, 0.22) * (cone * 0.45 + glint * 1.7) * shift_amount;
+		} else if (shift_mode == 14) {
+			// SPEC_PLAGUE: Rapidly freezing icy-cyan frost crystals & creeping rime-ice fern veins
+			float frost_n = noise2(wp * 3.6 + vec2(0.0, time_sec * 0.08));
+			float fern = pow(1.0 - abs(noise2(wp * 5.8 - vec2(time_sec * 0.05, 0.0)) * 2.0 - 1.0), 7.0);
+			float rime = smoothstep(0.25, 0.85, frost_n + fern * 0.65);
+			fx_mask = clamp((rime * 0.82 + fern * 0.85) * shift_amount, 0.0, 0.96);
+			fx_col = mix(vec3(0.28, 0.76, 0.86), vec3(0.86, 0.98, 1.0), clamp(fern + rime * 0.4, 0.0, 1.0));
+			fx_emit = vec3(0.42, 0.92, 0.98) * (fern * 1.35 + rime * 0.38) * shift_amount;
+			wet_spec = rime * 0.78;
 		} else {
-			// Generic richly tinted pulse/veins for modes 6..15 (full per-card shaders refined in Phase 3)
-			float pat = noise2(vec2(wp.x * 2.2, wp.y * 2.2 - time_sec * 0.45));
-			float vein = pow(1.0 - abs(pat * 2.0 - 1.0), 7.0);
-			fx_mask = clamp((vein * 1.1 + pat * 0.25) * shift_amount, 0.0, 1.0);
-			fx_col = accent_color.rgb;
-			fx_emit = accent_color.rgb * vein * 1.4 * shift_amount;
+			// SPEC_CROWN (15): Royal crimson-gold throne room banners & diagonal sunlit god-rays
+			float ray = pow(0.5 + 0.5 * sin((wp.x * 1.8 - wp.y * 0.9) * 2.4 + time_sec * 0.4), 5.0);
+			float banner = smoothstep(0.26, 0.14, abs(fract(wp.x * 0.85) - 0.5)) * smoothstep(0.3, 1.6, wp.y);
+			float trim15 = smoothstep(0.04, 0.01, abs(abs(fract(wp.x * 0.85) - 0.5) - 0.20)) * banner;
+			fx_mask = clamp((ray * 0.42 + banner * 0.75 + trim15) * shift_amount, 0.0, 0.95);
+			fx_col = mix(vec3(0.56, 0.06, 0.12), vec3(1.0, 0.88, 0.32), clamp(ray * 0.55 + trim15, 0.0, 1.0));
+			fx_emit = vec3(1.0, 0.84, 0.28) * (ray * 0.75 + trim15 * 1.45) * shift_amount;
 		}
 	}
 

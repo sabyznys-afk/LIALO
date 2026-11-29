@@ -828,6 +828,7 @@ func _build_hud() -> void:
 	# Top-Center Compact Status Strip + Banner (Matches Campaign top strip cleanly)
 	var top_panel := PanelContainer.new()
 	top_panel.anchor_left = 0.5; top_panel.anchor_right = 0.5
+	top_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	top_panel.offset_left = -250; top_panel.offset_right = 250; top_panel.offset_top = 12; top_panel.offset_bottom = 54
 	top_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.08, 0.06, 0.045, 0.90), Color(0.72, 0.54, 0.24, 0.82), 2, 10, 8))
 	hud_root.add_child(top_panel)
@@ -1032,7 +1033,7 @@ func _build_hud() -> void:
 	slam_btn = Button.new()
 	slam_btn.anchor_left = 0.5; slam_btn.anchor_right = 0.5
 	slam_btn.anchor_top = 1.0; slam_btn.anchor_bottom = 1.0
-	slam_btn.offset_left = -165; slam_btn.offset_right = 55
+	slam_btn.offset_left = -170; slam_btn.offset_right = 50
 	slam_btn.offset_top = -56; slam_btn.offset_bottom = -14
 	slam_btn.text = "SLAM (0)"
 	Icons.apply_button_icon(slam_btn, "sword", 15)
@@ -1046,7 +1047,7 @@ func _build_hud() -> void:
 	cancel_btn.name = "MpCancelSelectionBtn"
 	cancel_btn.anchor_left = 0.5; cancel_btn.anchor_right = 0.5
 	cancel_btn.anchor_top = 1.0; cancel_btn.anchor_bottom = 1.0
-	cancel_btn.offset_left = 65; cancel_btn.offset_right = 175
+	cancel_btn.offset_left = 60; cancel_btn.offset_right = 170
 	cancel_btn.offset_top = -56; cancel_btn.offset_bottom = -14
 	cancel_btn.text = "Cancel"
 	Icons.apply_button_icon(cancel_btn, "cross", 14)
@@ -1096,6 +1097,8 @@ func _build_hud() -> void:
 	suit_pick_modal = PanelContainer.new()
 	suit_pick_modal.anchor_left = 0.5; suit_pick_modal.anchor_right = 0.5
 	suit_pick_modal.anchor_top = 0.5; suit_pick_modal.anchor_bottom = 0.5
+	suit_pick_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	suit_pick_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	suit_pick_modal.offset_left = -220; suit_pick_modal.offset_right = 220
 	suit_pick_modal.offset_top = -100; suit_pick_modal.offset_bottom = 100
 	suit_pick_modal.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.09, 0.065, 0.045, 0.97), Color(0.92, 0.72, 0.26, 0.96), 3, 14, 14))
@@ -1288,6 +1291,8 @@ func _build_hud() -> void:
 	round_transition_ribbon.anchor_right = 0.5
 	round_transition_ribbon.anchor_top = 0.34
 	round_transition_ribbon.anchor_bottom = 0.34
+	round_transition_ribbon.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	round_transition_ribbon.grow_vertical = Control.GROW_DIRECTION_BOTH
 	round_transition_ribbon.offset_left = -310.0
 	round_transition_ribbon.offset_right = 310.0
 	round_transition_ribbon.offset_top = -62.0
@@ -1327,6 +1332,7 @@ func _build_hud() -> void:
 	freelook_badge_panel = PanelContainer.new()
 	freelook_badge_panel.name = "MpFreelookBadge"
 	freelook_badge_panel.anchor_left = 0.5; freelook_badge_panel.anchor_right = 0.5
+	freelook_badge_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	freelook_badge_panel.offset_left = -135; freelook_badge_panel.offset_right = 135
 	freelook_badge_panel.offset_top = 98; freelook_badge_panel.offset_bottom = 128
 	freelook_badge_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.06, 0.08, 0.11, 0.78), Color(0.45, 0.78, 0.92, 0.65), 1, 8, 6))
@@ -1604,7 +1610,32 @@ func _on_vfx_event(evt: Dictionary) -> void:
 				slam_prefix = "3× FURY! "
 			elif c_tier == 2:
 				slam_prefix = "2× SLAM! "
-			_show_calligraphic_banner((slam_prefix + combo_lbl).to_upper(), "%s -> %s (%d DMG)" % [fn, tn, dmg_v], c_tier, b_hold)
+			var mp_eff_notes: Array[String] = []
+			if not cards_arr.is_empty():
+				var lc_mp: Dictionary = cards_arr[0]
+				var lr_mp := str(lc_mp.get("rank", ""))
+				var lpid_mp := str(lc_mp.get("power_id", ""))
+				var lcls_mp := Catalog.normalize_card_class(str(lc_mp.get("edition", "NORMAL")))
+				if lpid_mp != "":
+					var p_loc_mp := Catalog.get_power_card_loc(lpid_mp, "en")
+					if not p_loc_mp.is_empty():
+						mp_eff_notes.append(str(p_loc_mp.get("short", lpid_mp)))
+				elif lr_mp == "7":
+					mp_eff_notes.append("+2 Draw Trap")
+				elif lr_mp == "E":
+					mp_eff_notes.append("Ace Skip + HP Strike")
+				elif lr_mp == "H":
+					mp_eff_notes.append("Suit Shifted")
+				if lcls_mp == "KNIGHT":
+					mp_eff_notes.append("Shield +1/3")
+				elif lcls_mp == "MAGE":
+					mp_eff_notes.append("Arcane Boost")
+			if bool(evt.get("pierce_shield", false)):
+				mp_eff_notes.append("PIERCED SHIELD!")
+			var sub_banner_mp := "%s -> %s (%d DMG)" % [fn, tn, dmg_v]
+			if not mp_eff_notes.is_empty():
+				sub_banner_mp += " • " + ", ".join(mp_eff_notes)
+			_show_calligraphic_banner((slam_prefix + combo_lbl).to_upper(), sub_banner_mp, c_tier, b_hold)
 			play_sfx_requested.emit("card_slam")
 			if cards_arr.size() >= 2:
 				play_sfx_requested.emit("anim_combo_slam")
@@ -1683,6 +1714,7 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var shat := bool(evt.get("shattered", false))
 			var u_left := int(evt.get("uses_left", 2))
 			_append_combat_log("[color=#e4c1ff]%s[/color] used [b]%s[/b] (%s)" % [fn_i, str(item_info.get("name", it_id)), "SHATTERED!" if shat else ("%d/3" % u_left)])
+			_show_calligraphic_banner("✦ %s" % str(item_info.get("name", it_id)).to_upper(), "%s (%s) • %s" % [fn_i, "SHATTERED!" if shat else ("%d/3 left" % u_left), str(item_info.get("short", "Activated"))], 2, 2.2)
 			play_sfx_requested.emit("prop_coins")
 			Fx.play_complex_table_item_anim(self, item_n, origin_i, target_i, it_id, icol)
 			if shat:

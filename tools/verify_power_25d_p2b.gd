@@ -3,7 +3,7 @@ extends SceneTree
 const Toon = preload("res://scripts/toon_style.gd")
 const PowerVfxScript = preload("res://scripts/battle/power_card_vfx_showcase.gd")
 
-const OUT_SHEET := "C:/Users/lostv/.gemini/antigravity/brain/bbdbfa05-ae04-40d3-887b-1696a0626a58/power_25d_p2b_contact_sheet.png"
+const OUT_SHEET := "C:/Users/arnos/.gemini/antigravity/brain/7f5a7ecb-3428-465f-896a-bb95771f2800/power_3d_v0200_contact_sheet.png"
 
 const P2B_CARDS := [
 	"SPEC_MIDAS",
@@ -40,7 +40,7 @@ func _on_headless_frame() -> void:
 
 
 func _run_headless_checks() -> void:
-	print("=== VERIFY POWER 2.5D P2B (ALL 15 CARDS) ===")
+	print("=== VERIFY TRUE-3D POWER CARDS (ALL 15/15 CARDS) ===")
 	var root := get_root()
 	var cam := Camera3D.new()
 	root.add_child(cam)
@@ -53,35 +53,60 @@ func _run_headless_checks() -> void:
 			fx.set("_t", t_step)
 			fx.call("_apply_animation_state", t_step)
 
-		if cid in P2B_CARDS:
-			var hero_mat = fx.get("_hero_25d_mat")
-			if not (hero_mat is ShaderMaterial):
-				printerr("FAIL: Missing _hero_25d_mat for ", cid)
+		var hero_3d = fx.get("_hero_3d_root")
+		if not (hero_3d is Node3D) or not is_instance_valid(hero_3d):
+			printerr("FAIL: Missing True-3D _hero_3d_root for ", cid)
+			quit(1)
+			return
+		var mesh_cnt := _count_valid_meshes(hero_3d)
+		if mesh_cnt < 1:
+			printerr("FAIL: Zero MeshInstance3D descendants in _hero_3d_root for ", cid)
+			quit(1)
+			return
+		var hero_parts = fx.get("_hero_3d_parts")
+		if hero_parts is Dictionary:
+			for pnm in hero_parts.keys():
+				var pmi = hero_parts[pnm]
+				if pmi is MeshInstance3D:
+					var pmat = (pmi as MeshInstance3D).material_override
+					if pmat is ShaderMaterial and pmat.shader != null and pmat.shader.resource_path.ends_with("relic_hero_3d.gdshader"):
+						if pmat.get_shader_parameter("albedo_tex") == null:
+							printerr("FAIL: Null albedo_tex on 3D shader part ", pnm, " for ", cid)
+							quit(1)
+							return
+		var hero_mat = fx.get("_hero_25d_mat")
+		if hero_mat is ShaderMaterial and hero_mat.get_shader_parameter("albedo_tex") == null:
+			printerr("FAIL: Null albedo_tex on 25D helper for ", cid)
+			quit(1)
+			return
+		for em in fx.get("_extra_25d_mats"):
+			var fmat = em.get("front", null)
+			if not (fmat is ShaderMaterial) or fmat.get_shader_parameter("albedo_tex") == null:
+				printerr("FAIL: Null extra 25D texture for ", cid)
 				quit(1)
 				return
-			if hero_mat.get_shader_parameter("albedo_tex") == null:
-				printerr("FAIL: Null albedo_tex on hero for ", cid)
-				quit(1)
-				return
-			for em in fx.get("_extra_25d_mats"):
-				var fmat = em.get("front", null)
-				if not (fmat is ShaderMaterial) or fmat.get_shader_parameter("albedo_tex") == null:
-					printerr("FAIL: Null extra 25D texture for ", cid)
-					quit(1)
-					return
-			var rig_root: Node3D = fx.get("_hybrid_stage_root") if cid != "SPEC_CHRONOS" else fx.get("_fx_root")
-			if not is_instance_valid(rig_root):
-				printerr("FAIL: Missing rig root for ", cid)
-				quit(1)
-				return
-			if not _assert_no_primitive_heroes(rig_root, fx, cid):
-				quit(1)
-				return
-		print("  OK: ", cid)
+		var rig_root: Node3D = fx.get("_fx_root")
+		if not is_instance_valid(rig_root) or not _assert_no_primitive_heroes(rig_root, fx, cid):
+			quit(1)
+			return
+		var hybrid_root = fx.get("_hybrid_stage_root")
+		if is_instance_valid(hybrid_root) and not _assert_no_primitive_heroes(hybrid_root, fx, cid):
+			quit(1)
+			return
+		print("  OK: ", cid, " (3D parts=", mesh_cnt, ")")
 		root.remove_child(fx)
 		fx.free()
-	print("ALL 15 POWER CARDS VERIFIED (ZERO PRIMITIVE HEROES, ZERO NULL TEXTURES)")
+	print("ALL 15/15 TRUE-3D POWER CARDS VERIFIED (ZERO PRIMITIVE HEROES, ZERO NULL TEXTURES)")
 	quit(0)
+
+
+func _count_valid_meshes(node: Node) -> int:
+	var c := 0
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		c += 1
+	for ch in node.get_children():
+		c += _count_valid_meshes(ch)
+	return c
 
 
 func _assert_no_primitive_heroes(node: Node, fx: Node, cid: String) -> bool:
@@ -117,7 +142,7 @@ func _build_gpu_contact_sheet() -> void:
 	root.add_child(outer)
 
 	var hdr := Label.new()
-	hdr.text = "LIALO v0.197c — PRIORITA #2B: LIVING 2.5D WOODCUT POWER CARDS (ALL 10 UPGRADED)"
+	hdr.text = "LIALO v0.200 — TRUE-3D SCULPTED POWER CARDS (#6-#15 55° SIDE-ORBIT QA)"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_font_size_override("font_size", 20)
 	hdr.add_theme_color_override("font_color", Color(0.98, 0.86, 0.46))
@@ -197,7 +222,7 @@ func _build_gpu_contact_sheet() -> void:
 		var cam := Camera3D.new()
 		cam.fov = 48.0
 		world.add_child(cam)
-		cam.look_at_from_position(Vector3(0.0, 1.56, 1.24), Vector3(0.0, 1.06, -0.25), Vector3.UP)
+		cam.look_at_from_position(Vector3(1.15, 1.48, 0.85), Vector3(0.0, 1.08, -0.14), Vector3.UP)
 
 		var fx: Node3D = PowerVfxScript.new()
 		world.add_child(fx)

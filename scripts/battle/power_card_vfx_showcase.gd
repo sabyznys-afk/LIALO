@@ -36,6 +36,21 @@ const GLB_ASH_PHOENIX := "res://assets/models/power_heroes/power_ash_phoenix.glb
 const GLB_MIRROR_GATE := "res://assets/models/power_heroes/power_mirror_gate.glb"
 const GLB_MIRROR_SHARD := "res://assets/models/power_heroes/power_mirror_shard.glb"
 const GLB_ALCHEMIST_CRUCIBLE := "res://assets/models/power_heroes/power_alchemist_crucible.glb"
+const GLB_LIQUID_DROP := "res://assets/models/power_heroes/power_liquid_drop.glb"
+const GLB_MIDAS_GAUNTLET := "res://assets/models/power_heroes/power_midas_gauntlet.glb"
+const GLB_GOLD_FLORIN := "res://assets/models/power_heroes/power_gold_florin.glb"
+const GLB_CHRONOS_ASTROLABE := "res://assets/models/power_heroes/power_chronos_astrolabe.glb"
+const GLB_ORACLE_EYE := "res://assets/models/power_heroes/power_oracle_eye.glb"
+const GLB_JESTER_MASK := "res://assets/models/power_heroes/power_jester_mask.glb"
+const GLB_HEX_GRIMOIRE := "res://assets/models/power_heroes/power_hex_grimoire.glb"
+const GLB_HEX_THORN := "res://assets/models/power_heroes/power_hex_thorn.glb"
+const GLB_RUNE_MAGNET := "res://assets/models/power_heroes/power_rune_magnet.glb"
+const GLB_IRON_BASTION := "res://assets/models/power_heroes/power_iron_bastion.glb"
+const GLB_GAMBLER_DICE := "res://assets/models/power_heroes/power_gambler_dice.glb"
+const GLB_GAMBLER_WHEEL := "res://assets/models/power_heroes/power_gambler_wheel.glb"
+const GLB_FROST_PLAGUE := "res://assets/models/power_heroes/power_frost_plague.glb"
+const GLB_ICICLE_SHARD := "res://assets/models/power_heroes/power_icicle_shard.glb"
+const GLB_ROYAL_CROWN := "res://assets/models/power_heroes/power_royal_crown.glb"
 
 const DURATION: float = 4.20
 const CARD_BACK_TEX := "res://assets/table/deck_back_klasic.png"
@@ -78,91 +93,121 @@ const CARD_META := {
 		"tex": "res://assets/cards/SPEC_STORM.png",
 		"accent": Color(0.32, 0.92, 1.0),
 		"title": "THUNDER STRIKE!",
-		"sub": "+3 RIVAL DRAW  •  ×1.5 COMBO SURGE",
+		"title_cs": "ÚDER BLESKU!",
+		"sub": "Rival draws +3 cards  •  ×1.5 Combo Surge",
+		"sub_cs": "Soupeř líže +3 karty  •  ×1.5 Násobič komba",
 	},
 	"SPEC_VAMPIRE": {
 		"tex": "res://assets/cards/SPEC_VAMPIRE.png",
 		"accent": Color(0.95, 0.14, 0.24),
 		"title": "VAMPIRE LEECH!",
-		"sub": "DRAIN 15 PTS  •  CRIMSON SIPHON",
+		"title_cs": "UPÍŘÍ PIJAVICE!",
+		"sub": "Drains 15 pts from Rival & heals your score",
+		"sub_cs": "Vysaje soupeři 15 bodů a přidá je tobě",
 	},
 	"SPEC_PHOENIX": {
 		"tex": "res://assets/cards/SPEC_PHOENIX.png",
 		"accent": Color(1.0, 0.48, 0.14),
 		"title": "ASH PHOENIX!",
-		"sub": "CURSE CLEARED  •  +30 BURN",
+		"title_cs": "FÉNIX Z POPELA!",
+		"sub": "Clears active curses  •  +30 Burn Bonus",
+		"sub_cs": "Spálí aktivní kletby  •  +30 Ohnivý bonus",
 	},
 	"SPEC_CHRONOS": {
 		"tex": "res://assets/cards/SPEC_CHRONOS.png",
 		"accent": Color(0.98, 0.84, 0.34),
 		"title": "CHRONOS GLASS!",
-		"sub": "TIME FROZEN  •  EXTRA TURN!",
+		"title_cs": "PŘESÝPACÍ HODINY!",
+		"sub": "Freezes Time — grants an immediate Extra Turn!",
+		"sub_cs": "Zastaví čas — hraješ ihned další tah navíc!",
 	},
 	"SPEC_MIRROR": {
 		"tex": "res://assets/cards/SPEC_MIRROR.png",
 		"accent": Color(0.56, 0.90, 1.0),
 		"title": "MIRROR GATE!",
-		"sub": "DUPLICATE & REFLECT CARD",
+		"title_cs": "ZRCADLO OZVĚN!",
+		"sub": "Duplicates & reflects your last played card effect",
+		"sub_cs": "Zkopíruje a odrazí sílu tvé minulé karty",
 	},
 	"SPEC_ALCHEMIST": {
 		"tex": "res://assets/cards/SPEC_ALCHEMIST.png",
 		"accent": Color(0.54, 0.96, 0.42),
 		"title": "ALCHEMIST'S CRUCIBLE!",
-		"sub": "TRANSMUTE  •  +GOLD & ×MULT",
+		"title_cs": "ALCHYMISTŮV KELÍMEK!",
+		"sub": "Transmutes hand  •  +Florins & ×Mult Surge",
+		"sub_cs": "Povýší kartu v ruce  •  +Zlaťáky & Násobič",
 	},
 	"SPEC_ORACLE": {
 		"tex": "res://assets/cards/SPEC_ORACLE.png",
 		"accent": Color(0.76, 0.56, 1.0),
 		"title": "ALL-SEEING ORACLE!",
-		"sub": "RIVAL HAND REVEALED!",
+		"title_cs": "OKO VĚŠTCE!",
+		"sub": "Reveals every hidden card in Rival's hand!",
+		"sub_cs": "Odhalí všechny skryté karty v ruce soupeře!",
 	},
 	"SPEC_MIDAS": {
 		"tex": "res://assets/cards/SPEC_MIDAS.png",
 		"accent": Color(1.0, 0.84, 0.24),
 		"title": "MIDAS TOUCH!",
-		"sub": "GOLDEN CASCADE  •  +FLORINS",
+		"title_cs": "MIDASŮV DOTEK!",
+		"sub": "Turns hand into Gold  •  +14 Florins & Bonus",
+		"sub_cs": "Zlatý déšť  •  +14 Florinů a bonusové body",
 	},
 	"SPEC_JESTER": {
 		"tex": "res://assets/cards/SPEC_JESTER.png",
 		"accent": Color(0.96, 0.48, 0.94),
 		"title": "FOOL'S GAMBIT!",
-		"sub": "CHAOS VORTEX  •  RELIC SURGE",
+		"title_cs": "KRČMOVÝ ŠAŠEK!",
+		"sub": "Triggers all equipped Relics twice in chaos vortex",
+		"sub_cs": "Spustí všechny tvé Relikvie dvakrát za sebou",
 	},
 	"SPEC_HEX": {
 		"tex": "res://assets/cards/SPEC_HEX.png",
 		"accent": Color(0.64, 0.30, 0.96),
 		"title": "SHADOW HEX!",
-		"sub": "CURSED CHAINS  •  RIVAL DRAIN",
+		"title_cs": "KLETBA STÍNU!",
+		"sub": "Rival loses -18 pts & takes cursed chain drain",
+		"sub_cs": "Soupeř ztrácí -18 bodů pod kletbou stínu",
 	},
 	"SPEC_MAGNET": {
 		"tex": "res://assets/cards/SPEC_MAGNET.png",
 		"accent": Color(0.94, 0.34, 0.38),
 		"title": "ARCANE MAGNET!",
-		"sub": "PULL MATCHING CARDS!",
+		"title_cs": "RUNOVÝ MAGNET!",
+		"sub": "Pulls 2 matching high-value cards into your hand!",
+		"sub_cs": "Přitáhne 2 sladěné karty přímo do tvé ruky!",
 	},
 	"SPEC_SHIELD": {
 		"tex": "res://assets/cards/SPEC_SHIELD.png",
 		"accent": Color(0.50, 0.90, 1.0),
 		"title": "IRON BASTION!",
-		"sub": "FORGE AEGIS  •  +2 SHIELDS",
+		"title_cs": "ŽELEZNÁ BAŠTA!",
+		"sub": "Forges +2 Reflective Iron Shields around your Heart",
+		"sub_cs": "Uková +2 odrazové Železné štíty k tvému Srdci",
 	},
 	"SPEC_GAMBLER": {
 		"tex": "res://assets/cards/SPEC_GAMBLER.png",
 		"accent": Color(1.0, 0.78, 0.28),
 		"title": "LOADED FATE!",
-		"sub": "GOLDEN DICE  •  ×2 / ×3 MULT",
+		"title_cs": "CINKNUTÉ KOSTKY!",
+		"sub": "Rolls weighted Dice for ×1.5 / ×2.0 / ×3.5 Multiplier!",
+		"sub_cs": "Hodí cinknuté kostky — násobič ×1.5 / ×2.0 / ×3.5!",
 	},
 	"SPEC_PLAGUE": {
 		"tex": "res://assets/cards/SPEC_PLAGUE.png",
 		"accent": Color(0.42, 0.94, 0.72),
 		"title": "FROST PLAGUE!",
-		"sub": "BLIZZARD FREEZE  •  STUNNED!",
+		"title_cs": "MRAZIVÁ ZHOUBA!",
+		"sub": "Freezes Rival's turn & strips -14 pts in blizzard",
+		"sub_cs": "Zmrazí soupeře vánicí a ubere mu -14 bodů",
 	},
 	"SPEC_CROWN": {
 		"tex": "res://assets/cards/SPEC_CROWN.png",
 		"accent": Color(1.0, 0.88, 0.36),
 		"title": "SOVEREIGN'S DECREE!",
-		"sub": "ROYAL HALO  •  COURT SURGE",
+		"title_cs": "KRÁLOVSKÝ GLEJT!",
+		"sub": "+20 Bonus Points for every Court Card in play!",
+		"sub_cs": "+20 Bonusových bodů za každou figuru ve hře!",
 	},
 }
 
@@ -192,6 +237,7 @@ var _beats_fired: Dictionary = {}
 var _bolt_rebuild_acc: float = 0.0
 var _finished_emitted: bool = false
 var _with_stinger: bool = true
+var _is_cs: bool = false
 
 # Preview Stage Nodes
 var _stage_root: Node3D = null
@@ -280,6 +326,10 @@ var _mirror_shards_3d: Array[Dictionary] = []
 var _alc_elixir_drops: Array[Dictionary] = []
 var _bat_template: PackedScene = null
 var _shard_template: PackedScene = null
+var _mote_3d_pools: Array[Dictionary] = []
+var _magnet_arcs_mesh: ImmediateMesh = null
+var _magnet_arcs_inst: MeshInstance3D = null
+var _gambler_dice_root: Node3D = null
 
 
 func _ready() -> void:
@@ -300,6 +350,10 @@ func _exit_tree() -> void:
 
 func set_reality_shift_controller(ctrl: TavernRealityShiftController) -> void:
 	_reality_shift = ctrl
+
+
+func set_language_cs(cs_enabled: bool) -> void:
+	_is_cs = cs_enabled
 
 
 func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool = true, card_id: String = "SPEC_STORM") -> void:
@@ -324,11 +378,11 @@ func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool 
 
 
 func _get_duration() -> float:
-	if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM"]:
+	if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN"]:
 		return 6.00
-	if _card_id in ["SPEC_MIRROR", "SPEC_ALCHEMIST"]:
+	if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_MIRROR", "SPEC_ALCHEMIST"]:
 		return 5.80
-	return DURATION
+	return 5.40
 
 
 func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = "SPEC_STORM", with_stinger: bool = false, cam_override: Camera3D = null, overlay_override: Control = null) -> void:
@@ -869,6 +923,30 @@ func _attach_cel_slashes(col_a: Color, tint_a: Color, col_b: Color, tint_b: Colo
 	_fx_root.add_child(_cel_slash_b)
 
 
+func _spawn_glb_motes(parent_nd: Node3D, glb_path: String, count: int, mat: Material, pattern: String, base_scale: float = 1.0) -> void:
+	var tmpl: PackedScene = load(glb_path) as PackedScene if ResourceLoader.exists(glb_path) else null
+	for i in range(count):
+		var nd := tmpl.instantiate() as Node3D if tmpl != null else _load_glb_scene(glb_path)
+		if nd == null:
+			continue
+		if mat != null:
+			var parts := {}
+			_collect_hero_parts(nd, parts)
+			for nm in parts.keys():
+				(parts[nm] as MeshInstance3D).material_override = mat
+		nd.visible = false
+		parent_nd.add_child(nd)
+		_mote_3d_pools.append({
+			"node": nd,
+			"pattern": pattern,
+			"base_scale": base_scale * _rng.randf_range(0.82, 1.24),
+			"angle": float(i) * (TAU / float(maxi(1, count))) + _rng.randf_range(-0.18, 0.18),
+			"rad": _rng.randf_range(0.18, 0.86),
+			"spd": _rng.randf_range(0.75, 1.55),
+			"phase": _rng.randf(),
+		})
+
+
 func _build_fx_rig() -> void:
 	if is_instance_valid(_fx_root):
 		_fx_root.queue_free()
@@ -896,6 +974,10 @@ func _build_fx_rig() -> void:
 	_phoenix_flames.clear()
 	_mirror_shards_3d.clear()
 	_alc_elixir_drops.clear()
+	_mote_3d_pools.clear()
+	_magnet_arcs_mesh = null
+	_magnet_arcs_inst = null
+	_gambler_dice_root = null
 
 	var meta: Dictionary = CARD_META[_card_id]
 	var tex_path: String = str(meta["tex"])
@@ -1025,9 +1107,9 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 		_wind_plume_mat.shader = SHADER_WIND_PLUME
 		_wind_plume_mat.set_shader_parameter("base_color", Color(0.18, 0.68, 0.96, 1.0))
 		_wind_plume_mat.set_shader_parameter("tip_color", Color(0.88, 0.98, 1.0, 1.0))
-		_wind_plume_mat.set_shader_parameter("wind_strength", 0.095)
-		_wind_plume_mat.set_shader_parameter("wind_freq", 11.0)
-		_wind_plume_mat.set_shader_parameter("emission_boost", 0.85)
+		_wind_plume_mat.set_shader_parameter("wind_strength", 0.135)
+		_wind_plume_mat.set_shader_parameter("wind_freq", 13.5)
+		_wind_plume_mat.set_shader_parameter("emission_boost", 0.95)
 		for nm in _hero_3d_parts.keys():
 			var mi := _hero_3d_parts[nm] as MeshInstance3D
 			if nm == "SpearBlade":
@@ -1042,16 +1124,16 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 		_hero_3d_root.visible = false
 		_fx_root.add_child(_hero_3d_root)
 
-	# 6 Dynamic Swirling 3D Storm-Smoke Mist Spirals wrapping around spear shaft (pure translucent mist, NO dark rectangle smudge!)
-	for rbi in range(6):
+	# 8 Dynamic Swirling 3D Storm-Smoke Mist Spirals wrapping around spear shaft
+	for rbi in range(8):
 		var m_cfg := _make_cel_quad(
 			TEX_MIST_SHEET,
 			Vector2(4.0, 4.0),
-			0.36,
-			0.68,
+			0.38,
+			0.74,
 			Color(0.38, 0.94, 1.0, 1.0),
-			Color(0.84, 0.98, 1.0, 0.62),
-			1.45,
+			Color(0.84, 0.98, 1.0, 0.66),
+			1.55,
 			2.1 + float(rbi) * 1.7,
 			5
 		)
@@ -1065,9 +1147,9 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 		_storm_smoke_ribbons.append({
 			"node": rib,
 			"mat": rmat,
-			"angle": float(rbi) * (TAU / 6.0),
-			"rad": 0.14 + float(rbi % 2) * 0.07,
-			"spd": 2.4 + float(rbi % 3) * 0.65,
+			"angle": float(rbi) * (TAU / 8.0),
+			"rad": 0.14 + float(rbi % 2) * 0.08,
+			"spd": 2.6 + float(rbi % 3) * 0.70,
 		})
 
 	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(0.28, 0.94, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 2.55, 3.3, 4)
@@ -1157,14 +1239,14 @@ func _build_vampire_specific_rig() -> void:
 	if _hero_3d_root != null:
 		_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
 		var chal_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/chalice_obsidian_ink.png", Color(1.06, 0.90, 0.90), Color(0.14, 0.04, 0.06), 0.92, 0.68, Color(0.08, 0.02, 0.03), 0.0026)
-		var fil_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(0.98, 0.86, 0.58), Color(0.20, 0.12, 0.06), 0.82, 0.62, Color.BLACK, 0.0024)
-		var ruby_mat := _make_3d_hero_mat("res://assets/textures/relics/blood_wine_ink.png", Color(1.0, 0.24, 0.30), Color(0.28, 0.02, 0.04), 0.96, 0.82, Color(0.85, 0.10, 0.16), 0.0018)
+		var fil_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.42), Color(0.24, 0.14, 0.04), 0.90, 0.68, Color(0.14, 0.09, 0.01), 0.0024)
+		var ruby_mat := _make_3d_hero_mat("res://assets/textures/relics/blood_wine_ink.png", Color(1.0, 0.24, 0.30), Color(0.28, 0.02, 0.04), 0.96, 0.82, Color(0.95, 0.12, 0.18), 0.0018)
 		var halo_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/chalice_obsidian_ink.png", Color(0.96, 0.18, 0.26), Color(0.24, 0.02, 0.05), 0.65, 0.85, Color(0.92, 0.10, 0.18), 0.0024)
 		_fluid_mat = ShaderMaterial.new()
 		_fluid_mat.shader = SHADER_FLUID_3D
 		_fluid_mat.set_shader_parameter("meniscus_radius", 0.20)
-		_fluid_mat.set_shader_parameter("slosh_amp", 0.024)
-		_fluid_mat.set_shader_parameter("slosh_freq", 7.8)
+		_fluid_mat.set_shader_parameter("slosh_amp", 0.030)
+		_fluid_mat.set_shader_parameter("slosh_freq", 8.6)
 		_fluid_mat.set_shader_parameter("base_color", Color(0.76, 0.04, 0.09, 1.0))
 		_fluid_mat.set_shader_parameter("deep_color", Color(0.18, 0.01, 0.02, 1.0))
 		_fluid_mat.set_shader_parameter("rim_glow", Color(1.0, 0.22, 0.28, 1.0))
@@ -1186,31 +1268,25 @@ func _build_vampire_specific_rig() -> void:
 		_hero_3d_root.visible = false
 		_fx_root.add_child(_hero_3d_root)
 
-	# 24 Physically Reactive Gravity-Arcing 3D Blood Droplets spilling from sloshing chalice rim
-	var drop_m := SphereMesh.new()
-	drop_m.radius = 0.012
-	drop_m.height = 0.032
-	drop_m.radial_segments = 8
-	drop_m.rings = 5
-	var drop_mat := StandardMaterial3D.new()
-	drop_mat.albedo_color = Color(0.86, 0.05, 0.11, 0.96)
-	drop_mat.emission_enabled = true
-	drop_mat.emission = Color(0.55, 0.04, 0.08)
-	drop_mat.emission_energy_multiplier = 0.95
-	drop_mat.roughness = 0.08
-	for di in range(24):
-		var dm := MeshInstance3D.new()
-		dm.mesh = drop_m
-		dm.material_override = drop_mat
-		dm.visible = false
-		_fx_root.add_child(dm)
-		_vamp_drops.append({
-			"node": dm,
-			"angle": float(di) * (TAU / 24.0) + _rng.randf_range(-0.18, 0.18),
-			"phase": _rng.randf(),
-			"spd": _rng.randf_range(0.95, 1.55),
-			"out_vel": _rng.randf_range(0.14, 0.34),
-		})
+	# 26 Physically Reactive Gravity-Arcing Sculpted 3D Blood Droplets spilling from sloshing chalice rim
+	var drop_tmpl: PackedScene = load(GLB_LIQUID_DROP) as PackedScene if ResourceLoader.exists(GLB_LIQUID_DROP) else null
+	var drop_mat := _make_3d_hero_mat("res://assets/textures/relics/blood_wine_ink.png", Color(0.94, 0.06, 0.12), Color(0.22, 0.01, 0.03), 0.96, 0.86, Color(0.58, 0.04, 0.08), 0.0014)
+	for di in range(26):
+		var dm := drop_tmpl.instantiate() as Node3D if drop_tmpl != null else _load_glb_scene(GLB_LIQUID_DROP)
+		if dm != null:
+			var dparts := {}
+			_collect_hero_parts(dm, dparts)
+			for dnm in dparts.keys():
+				(dparts[dnm] as MeshInstance3D).material_override = drop_mat
+			dm.visible = false
+			_fx_root.add_child(dm)
+			_vamp_drops.append({
+				"node": dm,
+				"angle": float(di) * (TAU / 26.0) + _rng.randf_range(-0.18, 0.18),
+				"phase": _rng.randf(),
+				"spd": _rng.randf_range(0.95, 1.55),
+				"out_vel": _rng.randf_range(0.15, 0.36),
+			})
 
 	# Layer 3: 10 Independent Articulated 3D Gothic Bats with Flapping BatWingL / BatWingR
 	_bats.clear()
@@ -1296,20 +1372,22 @@ func _build_vampire_specific_rig() -> void:
 
 
 func _build_phoenix_specific_rig() -> void:
-	# Shattering Ink Curse Chains around card slam
+	# Shattering Ink Curse Spikes around card slam (zero primitive BoxMesh!)
 	_curse_chains.clear()
-	var chain_mat := Toon.pbr(Color(0.16, 0.14, 0.18), "", 0.45, 0.72)
+	var chain_tmpl: PackedScene = load(GLB_HEX_THORN) as PackedScene if ResourceLoader.exists(GLB_HEX_THORN) else null
+	var chain_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/obsidian_iron_ink.png", Color(0.28, 0.24, 0.32), Color(0.05, 0.04, 0.06), 0.45, 0.72, Color(0.12, 0.04, 0.06), 0.0020)
 	for ci in range(4):
-		var ch := MeshInstance3D.new()
-		var cm := BoxMesh.new()
-		cm.size = Vector3(0.55, 0.032, 0.032)
-		ch.mesh = cm
-		ch.position = _impact_pos + Vector3(0.0, 0.12, 0.0)
-		ch.rotation_degrees = Vector3(12.0, float(ci) * 45.0, 18.0)
-		ch.material_override = chain_mat
-		_apply_ink_outline(ch, 0.012)
-		_fx_root.add_child(ch)
-		_curse_chains.append({"node": ch, "dir": Vector3(cos(float(ci) * 1.57), 0.7, sin(float(ci) * 1.57))})
+		var ch := chain_tmpl.instantiate() as Node3D if chain_tmpl != null else _load_glb_scene(GLB_HEX_THORN)
+		if ch != null:
+			var chp := {}
+			_collect_hero_parts(ch, chp)
+			for chnm in chp.keys():
+				(chp[chnm] as MeshInstance3D).material_override = chain_mat
+			ch.position = _impact_pos + Vector3(0.0, 0.12, 0.0)
+			ch.rotation_degrees = Vector3(12.0, float(ci) * 45.0, 72.0)
+			ch.scale = Vector3(1.15, 1.35, 1.15)
+			_fx_root.add_child(ch)
+			_curse_chains.append({"node": ch, "dir": Vector3(cos(float(ci) * 1.57), 0.7, sin(float(ci) * 1.57))})
 
 	# Articulated True-3D Ash Phoenix with Independent Pivoting Wings + Real-Time 3D Flame Tongues
 	_hero_25d_root = null
@@ -1415,41 +1493,64 @@ func _build_phoenix_specific_rig() -> void:
 
 func _build_chronos_specific_rig() -> void:
 	_astro_gears.clear()
-	var ring_mats := {}
-	var gear_ring := _make_25d_diorama(TEX_CHRONOS_RING_25D, 1.06, 1.06, Color(0.45, 0.90, 1.0, 1.0), Color(1.0, 0.96, 0.88, 1.0), ring_mats, 7)
-	gear_ring.position = _impact_pos + Vector3(0.0, 0.46, -0.32)
-	gear_ring.visible = false
-	_fx_root.add_child(gear_ring)
-	_astro_gears.append(gear_ring)
-	_extra_25d_mats.append(ring_mats)
+	_hero_25d_root = null
+	_hero_25d_mat = null
+	_hero_25d_shadow_mat = null
+	_clock_hand_min = null
+	_clock_hand_hr = null
+	_astrolabe_root = null
 
-	var c_mats := {}
-	_hero_25d_root = _make_25d_diorama(TEX_CHRONOS_25D, 0.82, 0.88, Color(0.98, 0.84, 0.34, 1.0), Color(1.0, 0.98, 0.92, 1.0), c_mats, 7)
-	_hero_25d_mat = c_mats.get("front", null) as ShaderMaterial
-	_hero_25d_shadow_mat = c_mats.get("shadow", null) as ShaderMaterial
-	_hero_25d_root.position = _impact_pos + Vector3(0.0, 0.42, -0.14)
-	_hero_25d_root.visible = false
-	_fx_root.add_child(_hero_25d_root)
+	_hero_3d_root = _load_glb_scene(GLB_CHRONOS_ASTROLABE)
+	if _hero_3d_root != null:
+		_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+		var brass_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.02, 0.88, 0.44), Color(0.24, 0.16, 0.05), 0.90, 0.72, Color(0.16, 0.10, 0.02), 0.0024)
+		var gold_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.94, 0.62), Color(0.20, 0.14, 0.04), 0.96, 0.82, Color(0.26, 0.20, 0.06), 0.0020)
+		var h_glass := ShaderMaterial.new()
+		h_glass.shader = SHADER_GLASS_3D
+		h_glass.set_shader_parameter("glass_tint", Color(0.72, 0.94, 1.0, 1.0))
+		h_glass.set_shader_parameter("base_alpha", 0.36)
+		h_glass.set_shader_parameter("rim_alpha", 0.50)
+		for nm in _hero_3d_parts.keys():
+			var mi := _hero_3d_parts[nm] as MeshInstance3D
+			if nm == "HourglassGlass":
+				mi.material_override = h_glass
+			elif nm == "ClockHandHr":
+				mi.material_override = gold_m
+				_clock_hand_hr = mi
+			elif nm == "ClockHandMin":
+				mi.material_override = gold_m
+				_clock_hand_min = mi
+			elif nm.begins_with("GearRing"):
+				mi.material_override = brass_m
+				_astro_gears.append(mi)
+			else:
+				mi.material_override = brass_m
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, 0.44, -0.18)
+		_hero_3d_root.visible = false
+		_fx_root.add_child(_hero_3d_root)
 
 	_attach_cel_slashes(Color(0.98, 0.84, 0.34, 1.0), Color(1.0, 0.92, 0.65, 1.0), Color(0.45, 0.90, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 0.5)
 
-	_astrolabe_root = null
-	_clock_hand_min = null
-	_clock_hand_hr = null
-
-	# 24 Suspended Time-Frozen Hand-Drawn 2.5D Crystal Shards (NO PrismMesh vectors!)
+	# 20 Suspended Faceted 3D Time-Frozen Crystal Shards + 14 Rising Reverse-Gravity Sand Coins (zero primitives!)
 	_glass_shards.clear()
-	for si in range(24):
-		var sc := _make_25d_particle_quad(TEX_MIRROR_SHARD_25D, Vector2(0.14, 0.14), Color(0.48, 0.92, 1.0, 1.0), Color(0.95, 0.98, 1.0, 1.0), 7, float(si) * 0.25, 6)
-		var sh := sc["node"] as MeshInstance3D
-		sh.visible = false
-		_fx_root.add_child(sh)
-		_glass_shards.append({
-			"node": sh,
-			"mat": sc["mat"] as ShaderMaterial,
-			"pos": _impact_pos + Vector3(_rng.randf_range(-0.85, 0.85), _rng.randf_range(0.18, 1.15), _rng.randf_range(-0.75, 0.35)),
-			"rot": Vector3(_rng.randf_range(-20.0, 20.0), _rng.randf_range(-30.0, 30.0), _rng.randf_range(0.0, 360.0)),
-		})
+	var sh_tmpl: PackedScene = load(GLB_MIRROR_SHARD) as PackedScene if ResourceLoader.exists(GLB_MIRROR_SHARD) else null
+	var sh_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.72, 0.96, 1.0), Color(0.14, 0.32, 0.52), 0.98, 0.88, Color(0.32, 0.78, 1.0), 0.0018)
+	for si in range(20):
+		var sh := sh_tmpl.instantiate() as Node3D if sh_tmpl != null else _load_glb_scene(GLB_MIRROR_SHARD)
+		if sh != null:
+			var sparts := {}
+			_collect_hero_parts(sh, sparts)
+			for snm in sparts.keys():
+				(sparts[snm] as MeshInstance3D).material_override = sh_mat
+			sh.visible = false
+			_fx_root.add_child(sh)
+			_glass_shards.append({
+				"node": sh,
+				"pos": _impact_pos + Vector3(_rng.randf_range(-0.80, 0.80), _rng.randf_range(0.18, 1.05), _rng.randf_range(-0.65, 0.30)),
+				"rot": Vector3(_rng.randf_range(-25.0, 25.0), _rng.randf_range(-40.0, 40.0), _rng.randf_range(0.0, 360.0)),
+			})
+	var sand_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.92, 0.42), Color(0.28, 0.20, 0.04), 0.96, 0.80, Color(0.65, 0.52, 0.10), 0.0012)
+	_spawn_glb_motes(_fx_root, GLB_GOLD_FLORIN, 14, sand_mat, "rise", 0.30)
 
 
 func _process(delta: float) -> void:
@@ -1846,7 +1947,7 @@ func _animate_vampire(t: float) -> void:
 			mm.albedo_color.a = m_u * out_u * 0.90
 
 	for dd in _vamp_drops:
-		var dn := dd["node"] as MeshInstance3D
+		var dn := dd["node"] as Node3D
 		if not is_instance_valid(dn):
 			continue
 		if t >= 1.25 and t <= 3.70:
@@ -1916,7 +2017,7 @@ func _animate_phoenix(t: float) -> void:
 
 	for ci in range(_curse_chains.size()):
 		var cd: Dictionary = _curse_chains[ci]
-		var ch: MeshInstance3D = cd["node"] as MeshInstance3D
+		var ch: Node3D = cd["node"] as Node3D
 		if t < 0.85:
 			ch.visible = true
 			ch.position = _impact_pos + Vector3(0.0, 0.12, 0.0)
@@ -1978,43 +2079,28 @@ func _animate_chronos(t: float) -> void:
 	_fire_beat("freeze", 1.56, "card_suit_shift", -2.5, 0.78)
 	_fire_beat("rewind", 2.30, "anim_parry_clang", -4.0, 1.18)
 
-	var c_in := clampf((t - 0.85) / 0.40, 0.0, 1.0)
-	var c_out := 1.0 if t < 3.25 else clampf(1.0 - (t - 3.25) / 0.70, 0.0, 1.0)
+	var c_in := clampf((t - 0.55) / 0.42, 0.0, 1.0)
+	var c_out := 1.0 if t < 4.30 else clampf(1.0 - (t - 4.30) / 0.85, 0.0, 1.0)
 	var c_op := c_in * c_out
 	var c_pop := ease(c_in, 0.35)
-	var sheen_v := fmod(maxf(0.0, t - 1.10) * 0.95, 1.8) - 0.3
 
-	if is_instance_valid(_hero_25d_root):
-		_hero_25d_root.visible = c_op > 0.01
-		_hero_25d_root.position = _impact_pos + Vector3(0.0, lerpf(0.18, 0.42, c_pop) + sin(t * 2.8) * 0.02, -0.14)
-		_hero_25d_root.scale = Vector3.ONE * lerpf(0.55, 0.98, c_pop)
-		_hero_25d_root.rotation_degrees = Vector3(-6.0, sin(t * 2.0) * 6.0, 0.0)
-		if _hero_25d_mat != null:
-			_hero_25d_mat.set_shader_parameter("time_sec", t)
-			_hero_25d_mat.set_shader_parameter("opacity", c_op)
-			_hero_25d_mat.set_shader_parameter("sheen_pos", sheen_v)
-			_hero_25d_mat.set_shader_parameter("flash_white", maxf(0.0, 0.55 - absf(t - 1.62) * 3.5))
-		if _hero_25d_shadow_mat != null:
-			_hero_25d_shadow_mat.set_shader_parameter("time_sec", t)
-			_hero_25d_shadow_mat.set_shader_parameter("opacity", c_op * 0.85)
+	if is_instance_valid(_hero_3d_root):
+		_hero_3d_root.visible = c_op > 0.01
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.14, 0.44, c_pop) + sin(t * 2.4) * 0.025, -0.18)
+		_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 1.02, c_pop)
+		_hero_3d_root.rotation_degrees = Vector3(-8.0, sin(t * 1.4) * 22.0, 0.0)
 
-	if _astro_gears.size() > 0 and is_instance_valid(_astro_gears[0]):
-		var ring := _astro_gears[0]
-		ring.visible = c_op > 0.01
-		ring.position = _impact_pos + Vector3(0.0, lerpf(0.18, 0.46, c_pop), -0.32)
-		ring.scale = Vector3.ONE * lerpf(0.50, 1.04, c_pop)
-		var ring_rot_z := t * 32.0 if t < 1.56 else (1.56 * 32.0 - (t - 1.56) * 110.0 if t <= 2.95 else (1.56 * 32.0 - 1.39 * 110.0 + (t - 2.95) * 42.0))
-		ring.rotation_degrees = Vector3(-6.0, 0.0, ring_rot_z)
-	for em in _extra_25d_mats:
-		var fmat := em.get("front", null) as ShaderMaterial
-		var smat := em.get("shadow", null) as ShaderMaterial
-		if fmat != null:
-			fmat.set_shader_parameter("time_sec", t)
-			fmat.set_shader_parameter("opacity", c_op * 0.96)
-			fmat.set_shader_parameter("sheen_pos", sheen_v)
-		if smat != null:
-			smat.set_shader_parameter("time_sec", t)
-			smat.set_shader_parameter("opacity", c_op * 0.80)
+	# Rewind gear rings & clock hands sharply during time-freeze burst (1.56s - 3.20s)
+	var rewind := (t >= 1.56 and t <= 3.20)
+	var spin_z := t * 48.0 if t < 1.56 else (1.56 * 48.0 - (t - 1.56) * 165.0 if rewind else (1.56 * 48.0 - 1.64 * 165.0 + (t - 3.20) * 56.0))
+	for gi in range(_astro_gears.size()):
+		var gnd := _astro_gears[gi]
+		if is_instance_valid(gnd):
+			gnd.rotation_degrees.z = spin_z * (1.0 if gi % 2 == 0 else -1.35)
+	if is_instance_valid(_clock_hand_min):
+		_clock_hand_min.rotation_degrees.z = spin_z * 1.8
+	if is_instance_valid(_clock_hand_hr):
+		_clock_hand_hr.rotation_degrees.z = spin_z * 0.45
 
 	if is_instance_valid(_cel_slash_a) and is_instance_valid(_cel_slash_b):
 		if t >= 1.44 and t <= 2.95:
@@ -2039,19 +2125,20 @@ func _animate_chronos(t: float) -> void:
 			_cel_slash_b.visible = false
 
 	for gd in _glass_shards:
-		var sh: MeshInstance3D = gd["node"] as MeshInstance3D
-		var shmat := gd.get("mat", null) as ShaderMaterial
-		if t >= 1.56 and t <= 3.30:
+		var sh: Node3D = gd["node"] as Node3D
+		if not is_instance_valid(sh):
+			continue
+		if t >= 1.15 and t <= 4.30:
 			sh.visible = true
-			var frozen := (t >= 1.72 and t <= 2.85)
-			var wobble := 0.0 if frozen else sin(t * 9.0) * 0.04
+			var frozen := (t >= 1.65 and t <= 3.15)
+			var wobble := 0.0 if frozen else sin(t * 8.0) * 0.04
 			sh.position = (gd["pos"] as Vector3) + Vector3(0.0, wobble, 0.0)
-			sh.rotation_degrees = (gd["rot"] as Vector3) + (Vector3.ZERO if frozen else Vector3(0.0, 0.0, t * 45.0))
-			if shmat != null:
-				shmat.set_shader_parameter("time_sec", 1.72 if frozen else t)
-				shmat.set_shader_parameter("opacity", clampf(sin((t - 1.56) / 1.74 * PI) * 1.4, 0.0, 0.96))
+			sh.rotation_degrees = (gd["rot"] as Vector3) + (Vector3.ZERO if frozen else Vector3(0.0, t * 55.0, t * 42.0))
+			sh.scale = Vector3.ONE * 0.92
 		else:
 			sh.visible = false
+
+	_animate_glb_motes(t, c_op)
 
 
 func _rebuild_dynamic_bolts(t: float) -> void:
@@ -2143,8 +2230,8 @@ func _draw_overlay() -> void:
 	var cx := vs.x * 0.5
 	var cy := vs.y * 0.5
 	var meta: Dictionary = CARD_META[_card_id]
-	var title_txt := str(meta["title"])
-	var sub_txt := str(meta["sub"])
+	var title_txt := str(meta.get("title_cs" if _is_cs else "title", meta.get("title", "")))
+	var sub_txt := str(meta.get("sub_cs" if _is_cs else "sub", meta.get("sub", "")))
 
 	# 140ms Stark Hand-Drawn Ink Impact Frame & Radiating Speed-Lines (1.56s - 1.76s)
 	if _t >= 1.56 and _t <= 1.78:
@@ -2167,30 +2254,34 @@ func _draw_overlay() -> void:
 		var fz_a := sin(clampf((_t - 1.60) / 1.35, 0.0, 1.0) * PI) * 0.26
 		_overlay.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.18, 0.34, 0.56, fz_a))
 
-	# Calligraphic Hand-Drawn Banner (1.62s - 3.65s) — placed near upper edge so 2.5D hero art stays unobscured
+	# Calligraphic Hand-Drawn Banner (1.62s - 3.65s) — placed near upper edge so 3D hero art stays unobscured
 	if _t >= 1.62 and _t <= 3.65 and _font_disp != null:
 		var bu := clampf((_t - 1.62) / 0.22, 0.0, 1.0)
 		var out_a := 1.0 if _t < 3.10 else clampf(1.0 - (_t - 3.10) / 0.55, 0.0, 1.0)
-		var slam_sc := lerpf(1.36, 1.0, ease(bu, 0.35))
-		var banner_y := vs.y * 0.13
-		var f_sz := int(round(36.0 * slam_sc))
+		var slam_sc := lerpf(1.26, 1.0, ease(bu, 0.35))
+		var banner_y := clampf(vs.y * 0.13, 52.0, 108.0)
+		var f_sz := clampi(int(round(clampf(vs.x * 0.028, 20.0, 34.0) * slam_sc)), 18, 40)
+		var sub_sz := clampi(int(round(clampf(vs.x * 0.013, 12.0, 16.0))), 11, 16)
+		var box_w := maxf(180.0, minf(vs.x - 40.0, 680.0))
 
-		var slash_w := vs.x * 0.44 * bu
+		var slash_w := clampf(vs.x * 0.44, 140.0, 440.0) * bu
+		var has_sub := (sub_txt != "" and _font_body != null)
+		var bot_pad := 48.0 if has_sub else 22.0
 		var slash_pts := PackedVector2Array([
-			Vector2(cx - slash_w, banner_y - 20.0),
-			Vector2(cx + slash_w * 0.94, banner_y - 24.0),
-			Vector2(cx + slash_w, banner_y + 18.0),
-			Vector2(cx - slash_w * 0.92, banner_y + 22.0),
+			Vector2(cx - slash_w, banner_y - 24.0),
+			Vector2(cx + slash_w * 0.96, banner_y - 28.0),
+			Vector2(cx + slash_w, banner_y + bot_pad),
+			Vector2(cx - slash_w * 0.94, banner_y + bot_pad + 3.0),
 		])
-		_overlay.draw_colored_polygon(slash_pts, Color(0.03, 0.03, 0.04, 0.88 * out_a))
+		_overlay.draw_colored_polygon(slash_pts, Color(0.03, 0.025, 0.035, 0.90 * out_a))
 		_overlay.draw_polyline(slash_pts, Color(_accent.r, _accent.g, _accent.b, 0.95 * out_a), 2.4, true)
 
-		var text_pos := Vector2(cx - 320.0, banner_y + 10.0)
-		_overlay.draw_string(_font_disp, text_pos + Vector2(3.0, 3.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, 640, f_sz, Color(0.02, 0.02, 0.02, 0.96 * out_a))
-		_overlay.draw_string(_font_disp, text_pos, title_txt, HORIZONTAL_ALIGNMENT_CENTER, 640, f_sz, Color(_accent.r, _accent.g, _accent.b, out_a))
+		var text_pos := Vector2(cx - box_w * 0.5, banner_y + 8.0)
+		_overlay.draw_string(_font_disp, text_pos + Vector2(3.0, 3.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, f_sz, Color(0.02, 0.02, 0.02, 0.96 * out_a))
+		_overlay.draw_string(_font_disp, text_pos, title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, f_sz, Color(_accent.r, _accent.g, _accent.b, out_a))
 
-		if _font_body != null:
-			_overlay.draw_string(_font_body, Vector2(cx - 280.0, banner_y + 38.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, 560, 15, Color(0.98, 0.88, 0.48, out_a))
+		if has_sub:
+			_overlay.draw_string(_font_body, Vector2(cx - box_w * 0.5, banner_y + 34.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, sub_sz, Color(0.98, 0.88, 0.48, out_a))
 
 
 func _make_hybrid_mat(col: Color, alpha: float = 0.94) -> StandardMaterial3D:
@@ -2314,30 +2405,25 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				_hero_3d_root.position = Vector3(0.0, 0.06, -0.06)
 				_hybrid_stage_root.add_child(_hero_3d_root)
 
-			# 18 Bubbling Emerald 3D Elixir Droplets popping out of the crucible
-			var ed_mesh := SphereMesh.new()
-			ed_mesh.radius = 0.011
-			ed_mesh.height = 0.024
-			ed_mesh.radial_segments = 8
-			ed_mesh.rings = 5
-			var ed_mat := StandardMaterial3D.new()
-			ed_mat.albedo_color = Color(0.45, 1.0, 0.38)
-			ed_mat.emission_enabled = true
-			ed_mat.emission = Color(0.32, 0.96, 0.30)
-			ed_mat.emission_energy_multiplier = 1.4
+			# 18 Bubbling Emerald Sculpted 3D Elixir Droplets popping out of crucible (zero SphereMesh!)
+			var ed_tmpl: PackedScene = load(GLB_LIQUID_DROP) as PackedScene if ResourceLoader.exists(GLB_LIQUID_DROP) else null
+			var ed_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/copper_alembic_ink.png", Color(0.45, 1.0, 0.42), Color(0.04, 0.24, 0.08), 0.92, 0.84, Color(0.32, 0.96, 0.30), 0.0014)
 			for di in range(18):
-				var ed := MeshInstance3D.new()
-				ed.mesh = ed_mesh
-				ed.material_override = ed_mat
-				ed.visible = false
-				_hybrid_stage_root.add_child(ed)
-				_alc_elixir_drops.append({
-					"node": ed,
-					"angle": float(di) * (TAU / 18.0),
-					"rad": _rng.randf_range(0.05, 0.16),
-					"spd": _rng.randf_range(0.85, 1.5),
-					"phase": _rng.randf(),
-				})
+				var ed := ed_tmpl.instantiate() as Node3D if ed_tmpl != null else _load_glb_scene(GLB_LIQUID_DROP)
+				if ed != null:
+					var edp := {}
+					_collect_hero_parts(ed, edp)
+					for ednm in edp.keys():
+						(edp[ednm] as MeshInstance3D).material_override = ed_mat
+					ed.visible = false
+					_hybrid_stage_root.add_child(ed)
+					_alc_elixir_drops.append({
+						"node": ed,
+						"angle": float(di) * (TAU / 18.0),
+						"rad": _rng.randf_range(0.05, 0.16),
+						"spd": _rng.randf_range(0.85, 1.5),
+						"phase": _rng.randf(),
+					})
 
 			# Added surrounding alchemy halo vapor, carved rune ring & rising hand-drawn ink sparks
 			for ai in range(3):
@@ -2391,41 +2477,72 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				})
 
 		"SPEC_ORACLE":
-			# Living 2.5D Illuminated Third Eye (anim_mode=8) + Cel Slashes + 24 Orbiting Tarot Sparks
-			var o_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_ORACLE_25D, 0.88, 0.88, Color(0.76, 0.56, 1.0, 1.0), Color(0.98, 0.96, 1.0, 1.0), o_mats, 8)
-			_hero_25d_mat = o_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = o_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.05})
-			_attach_cel_slashes(Color(0.76, 0.56, 1.0, 1.0), Color(0.92, 0.84, 1.0, 1.0), Color(1.0, 0.84, 0.34, 1.0), Color(1.0, 0.94, 0.72, 1.0), 0.4)
-			for si in range(24):
-				var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(0.80, 0.58, 1.0, 1.0), Color(1.0, 0.92, 0.65, 1.0), 2.35, float(si) * 0.4, 6)
+			# Sculpted True-3D Celestial Sunburst Eye + Opening Hinged Eyelids + Orbiting Runic Sparks
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_ORACLE_EYE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var sun_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.02, 0.88, 0.44), Color(0.24, 0.16, 0.05), 0.90, 0.72, Color(0.18, 0.12, 0.02), 0.0024)
+				var eye_m := _make_3d_hero_mat("res://assets/textures/power_heroes/bone_ivory_ink.png", Color(0.98, 0.96, 1.0), Color(0.20, 0.16, 0.34), 0.72, 0.78, Color(0.10, 0.18, 0.24), 0.0020)
+				var pup_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.45, 0.98, 0.86), Color(0.16, 0.04, 0.32), 0.96, 0.88, Color(0.32, 0.94, 0.78), 0.0018)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "Eyeball":
+						mi.material_override = eye_m
+					elif nm == "CrystalPupil":
+						mi.material_override = pup_m
+					else:
+						mi.material_override = sun_m
+				_hero_3d_root.position = Vector3(0.0, 0.46, -0.18)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045})
+			_attach_cel_slashes(Color(0.38, 0.98, 0.84, 1.0), Color(0.84, 1.0, 0.94, 1.0), Color(0.76, 0.56, 1.0, 1.0), Color(0.94, 0.84, 1.0, 1.0), 0.4)
+			var o_shard_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.45, 0.98, 0.86), Color(0.14, 0.10, 0.28), 0.92, 0.84, Color(0.28, 0.88, 0.74), 0.0016)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_MIRROR_SHARD, 14, o_shard_m, "orbit", 0.52)
+			for si in range(18):
+				var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(0.45, 0.98, 0.86, 1.0), Color(1.0, 0.92, 0.65, 1.0), 2.35, float(si) * 0.4, 6)
 				var nd := ic["node"] as MeshInstance3D
 				var smat := ic["mat"] as ShaderMaterial
 				smat.set_shader_parameter("royal_shift", 0.5)
 				smat.set_shader_parameter("frame_index", float((si % 8) + 2))
 				nd.visible = false
 				_hybrid_stage_root.add_child(nd)
-				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "orbit", "angle": float(si) * (TAU / 24.0), "rad": _rng.randf_range(0.32, 0.88), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
+				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "orbit", "angle": float(si) * (TAU / 18.0), "rad": _rng.randf_range(0.32, 0.88), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
 
 		"SPEC_MIDAS":
-			# Living 2.5D Gilded Gauntlet & Overflowing Molten Gold Chalice (anim_mode=6) + Florins + Ink Sparks
-			var m_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_MIDAS_25D, 0.88, 0.92, Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.98, 0.92, 1.0), m_mats, 6)
-			_hero_25d_mat = m_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = m_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.04})
+			# Sculpted True-3D Gilded Knight Gauntlet + Molten Gold Fluid + 26 Showering 3D Florins + Molten Drops
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_MIDAS_GAUNTLET)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var gld_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.34), Color(0.28, 0.16, 0.03), 0.94, 0.78, Color(0.26, 0.18, 0.02), 0.0024)
+				_fluid_mat = ShaderMaterial.new()
+				_fluid_mat.shader = SHADER_FLUID_3D
+				_fluid_mat.set_shader_parameter("meniscus_radius", 0.16)
+				_fluid_mat.set_shader_parameter("slosh_amp", 0.024)
+				_fluid_mat.set_shader_parameter("slosh_freq", 7.6)
+				_fluid_mat.set_shader_parameter("base_color", Color(1.0, 0.78, 0.14, 1.0))
+				_fluid_mat.set_shader_parameter("deep_color", Color(0.45, 0.24, 0.02, 1.0))
+				_fluid_mat.set_shader_parameter("rim_glow", Color(1.0, 0.96, 0.54, 1.0))
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "MoltenGoldSurface":
+						mi.material_override = _fluid_mat
+					else:
+						mi.material_override = gld_m
+				_hero_3d_root.position = Vector3(0.0, 0.36, -0.14)
+				_hero_3d_root.rotation_degrees = Vector3(14.0, 12.0, 0.0)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04})
 			_attach_cel_slashes(Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.94, 0.68, 1.0), Color(1.0, 0.68, 0.14, 1.0), Color(1.0, 0.88, 0.50, 1.0), 1.0)
-			for ci in range(22):
-				var fc := _make_25d_particle_quad(TEX_GOLD_FLORIN_25D, Vector2(0.14, 0.14), Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.98, 0.92, 1.0), 6, float(ci) * 0.2, 6)
-				var fnd := fc["node"] as MeshInstance3D
-				fnd.visible = false
-				_hybrid_stage_root.add_child(fnd)
-				_hybrid_motes.append({"node": fnd, "mat": fc["mat"] as ShaderMaterial, "pattern": "orbit", "angle": float(ci) * (TAU / 22.0), "rad": _rng.randf_range(0.28, 0.92), "spd": _rng.randf_range(0.8, 1.6), "phase": _rng.randf()})
+			var florin_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.32), Color(0.28, 0.18, 0.02), 0.96, 0.82, Color(0.42, 0.30, 0.04), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 26, florin_mat, "rain_bounce", 0.78)
+			var m_drop_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.84, 0.18), Color(0.32, 0.16, 0.02), 0.96, 0.84, Color(0.75, 0.52, 0.06), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_LIQUID_DROP, 14, m_drop_mat, "rain_bounce", 0.88)
 			for si in range(12):
 				var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(1.0, 0.88, 0.34, 1.0), Color(1.0, 0.94, 0.65, 1.0), 2.35, float(si) * 0.5, 6)
 				var nd := ic["node"] as MeshInstance3D
@@ -2437,14 +2554,27 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "rise", "angle": float(si) * (TAU / 12.0), "rad": _rng.randf_range(0.26, 0.86), "spd": _rng.randf_range(0.9, 1.6), "phase": _rng.randf()})
 
 		"SPEC_JESTER":
-			# Living 2.5D Sinister Jester Mask (anim_mode=9) + 6 Orbiting 3D Cards + 20 Torn Jester Cards
-			var j_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_JESTER_25D, 0.88, 0.88, Color(0.96, 0.42, 0.92, 1.0), Color(1.0, 0.97, 0.94, 1.0), j_mats, 9)
-			_hero_25d_mat = j_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = j_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 18.0, "bob": 0.06})
+			# Sculpted True-3D Venetian Jester Mask + Swinging 3-Horn Fool's Cap + 6 Swirling 3D Cards + Bell Motes
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_JESTER_MASK)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var mask_m := _make_3d_hero_mat("res://assets/textures/power_heroes/bone_ivory_ink.png", Color(1.0, 0.94, 0.88), Color(0.22, 0.08, 0.24), 0.72, 0.65, Color.BLACK, 0.0024)
+				var silk_m := _make_3d_hero_mat("res://assets/textures/power_heroes/jester_silk_ink.png", Color(0.98, 0.40, 0.92), Color(0.24, 0.04, 0.22), 0.56, 0.62, Color(0.32, 0.06, 0.28), 0.0024)
+				var bell_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.88, 0.36), Color(0.26, 0.16, 0.04), 0.94, 0.78, Color(0.28, 0.20, 0.04), 0.0020)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "JesterCap":
+						mi.material_override = silk_m
+					elif nm == "JesterBells":
+						mi.material_override = bell_m
+					else:
+						mi.material_override = mask_m
+				_hero_3d_root.position = Vector3(0.0, 0.44, -0.16)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 22.0, "bob": 0.06})
 			_attach_cel_slashes(Color(0.96, 0.42, 0.92, 1.0), Color(1.0, 0.78, 0.96, 1.0), Color(1.0, 0.84, 0.28, 1.0), Color(1.0, 0.94, 0.65, 1.0), 0.5)
 			for ci in range(6):
 				var a := float(ci) * (TAU / 6.0)
@@ -2452,22 +2582,31 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				jc.position = Vector3(cos(a) * 0.44, 0.36 + float(ci % 3) * 0.10, sin(a) * 0.44)
 				_hybrid_stage_root.add_child(jc)
 				_hybrid_spinners.append({"node": jc, "spin_y": 240.0, "bob": 0.12, "phase": a})
-			for ti in range(20):
-				var tc := _make_25d_particle_quad(TEX_JESTER_CARD_25D, Vector2(0.15, 0.15), Color(0.96, 0.48, 0.94, 1.0), Color(1.0, 0.96, 0.94, 1.0), 9, float(ti) * 0.2, 6)
-				var tnd := tc["node"] as MeshInstance3D
-				tnd.visible = false
-				_hybrid_stage_root.add_child(tnd)
-				_hybrid_motes.append({"node": tnd, "mat": tc["mat"] as ShaderMaterial, "pattern": "burst", "angle": float(ti) * (TAU / 20.0), "rad": _rng.randf_range(0.30, 0.92), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
+			var j_coin_m := _make_3d_hero_mat("res://assets/textures/power_heroes/jester_silk_ink.png", Color(0.98, 0.48, 0.94), Color(0.24, 0.04, 0.26), 0.88, 0.76, Color(0.55, 0.14, 0.52), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, j_coin_m, "burst", 0.72)
 
 		"SPEC_HEX":
-			# Living 2.5D Cursed Grimoire (anim_mode=10) + Swirling Violet Mist + 22 Striking Iron Thorns
-			var h_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_HEX_25D, 0.86, 0.90, Color(0.68, 0.28, 1.0, 1.0), Color(0.98, 0.96, 1.0, 1.0), h_mats, 10)
-			_hero_25d_mat = h_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = h_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.05})
+			# Sculpted True-3D Forged Cursed Grimoire + Snapping Chains + 22 Launching 3D Obsidian Curse Thorns
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_HEX_GRIMOIRE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var book_m := _make_3d_hero_mat("res://assets/textures/power_heroes/obsidian_iron_ink.png", Color(0.56, 0.26, 0.88), Color(0.08, 0.02, 0.14), 0.72, 0.74, Color(0.32, 0.08, 0.62), 0.0024)
+				var page_m := _make_3d_hero_mat("res://assets/textures/power_heroes/bone_ivory_ink.png", Color(0.92, 0.88, 0.78), Color(0.16, 0.10, 0.22), 0.32, 0.35, Color.BLACK, 0.0018)
+				var chn_m := _make_3d_hero_mat("res://assets/textures/power_heroes/storm_steel_ink.png", Color(0.68, 0.72, 0.86), Color(0.10, 0.08, 0.18), 0.90, 0.70, Color(0.18, 0.06, 0.32), 0.0020)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "BookPages":
+						mi.material_override = page_m
+					elif nm == "IronChains":
+						mi.material_override = chn_m
+					else:
+						mi.material_override = book_m
+				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045})
 			_attach_cel_slashes(Color(0.68, 0.28, 1.0, 1.0), Color(0.88, 0.68, 1.0, 1.0), Color(0.45, 0.16, 0.85, 1.0), Color(0.82, 0.56, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
@@ -2480,29 +2619,51 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				mi.rotation_degrees = Vector3(-90.0, float(ai) * 45.0, 0.0)
 				_hybrid_stage_root.add_child(mi)
 				_alc_mist_rings.append({"node": mi, "mat": mmat, "spin": (85.0 if ai % 2 == 0 else -110.0)})
-			for hi in range(22):
-				var hc := _make_25d_particle_quad(TEX_HEX_THORN_25D, Vector2(0.15, 0.15), Color(0.72, 0.30, 1.0, 1.0), Color(0.96, 0.94, 1.0, 1.0), 10, float(hi) * 0.2, 6)
-				var hnd := hc["node"] as MeshInstance3D
-				hnd.visible = false
-				_hybrid_stage_root.add_child(hnd)
-				_hybrid_motes.append({"node": hnd, "mat": hc["mat"] as ShaderMaterial, "pattern": "strike", "angle": float(hi) * (TAU / 22.0), "rad": _rng.randf_range(0.28, 0.88), "spd": _rng.randf_range(0.85, 1.55), "phase": _rng.randf()})
+			var thorn_m := _make_3d_hero_mat("res://assets/textures/power_heroes/obsidian_iron_ink.png", Color(0.76, 0.32, 1.0), Color(0.10, 0.02, 0.18), 0.88, 0.80, Color(0.48, 0.12, 0.82), 0.0018)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_HEX_THORN, 22, thorn_m, "strike", 0.92)
 
 		"SPEC_MAGNET":
-			# Living 2.5D Runic Horseshoe Magnet (anim_mode=11) + 5 Attracted 3D Cards + 24 Polarity Sparks
-			var mg_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_MAGNET_25D, 0.86, 0.86, Color(0.94, 0.34, 0.38, 1.0), Color(1.0, 0.97, 0.96, 1.0), mg_mats, 11)
-			_hero_25d_mat = mg_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = mg_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.05})
+			# Sculpted True-3D Black-Steel & Copper Runic Horseshoe Magnet + Dynamic Flux Arcs + Attracted Cards
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_RUNE_MAGNET)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var mag_m := _make_3d_hero_mat("res://assets/textures/power_heroes/obsidian_iron_ink.png", Color(0.62, 0.72, 0.86), Color(0.08, 0.10, 0.16), 0.90, 0.70, Color.BLACK, 0.0024)
+				var coil_m := _make_3d_hero_mat("res://assets/textures/power_heroes/copper_alembic_ink.png", Color(1.0, 0.70, 0.42), Color(0.24, 0.10, 0.04), 0.88, 0.68, Color.BLACK, 0.0020)
+				var pol_n_m := _make_3d_hero_mat("res://assets/textures/relics/blood_wine_ink.png", Color(1.0, 0.28, 0.34), Color(0.28, 0.02, 0.04), 0.95, 0.86, Color(0.95, 0.22, 0.28), 0.0018)
+				var pol_s_m := _make_3d_hero_mat("res://assets/textures/power_heroes/storm_steel_ink.png", Color(0.32, 0.94, 1.0), Color(0.04, 0.18, 0.32), 0.95, 0.86, Color(0.28, 0.88, 1.0), 0.0018)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "CopperCoils":
+						mi.material_override = coil_m
+					elif nm == "PoleNorth":
+						mi.material_override = pol_n_m
+					elif nm == "PoleSouth":
+						mi.material_override = pol_s_m
+					else:
+						mi.material_override = mag_m
+				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05})
+			_magnet_arcs_mesh = ImmediateMesh.new()
+			_magnet_arcs_inst = MeshInstance3D.new()
+			_magnet_arcs_inst.mesh = _magnet_arcs_mesh
+			var arc_mat := StandardMaterial3D.new()
+			arc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			arc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			arc_mat.vertex_color_use_as_albedo = true
+			arc_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_magnet_arcs_inst.material_override = arc_mat
+			_hybrid_stage_root.add_child(_magnet_arcs_inst)
 			_attach_cel_slashes(Color(0.94, 0.34, 0.38, 1.0), Color(1.0, 0.72, 0.75, 1.0), Color(0.32, 0.92, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 0.0)
 			for ai in range(5):
 				var ac := _create_card_quad_node(CARD_BACK_TEX, tex_path, _accent, Vector2(0.13, 0.19))
 				ac.position = Vector3((float(ai) - 2.0) * 0.26, 0.32, -0.45)
 				_hybrid_stage_root.add_child(ac)
 				_hybrid_spinners.append({"node": ac, "spin_y": 180.0, "bob": 0.08, "phase": float(ai)})
-			for si in range(24):
+			for si in range(22):
 				var col_sp := Color(0.35, 0.92, 1.0, 1.0) if si % 2 == 0 else Color(1.0, 0.32, 0.38, 1.0)
 				var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, col_sp, Color(0.96, 0.96, 1.0, 1.0), 2.35, float(si) * 0.4, 6)
 				var nd := ic["node"] as MeshInstance3D
@@ -2510,29 +2671,30 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				smat.set_shader_parameter("frame_index", float((si % 8) + 2))
 				nd.visible = false
 				_hybrid_stage_root.add_child(nd)
-				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "orbit", "angle": float(si) * (TAU / 24.0), "rad": _rng.randf_range(0.28, 0.88), "spd": _rng.randf_range(0.9, 1.7), "phase": _rng.randf()})
+				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "orbit", "angle": float(si) * (TAU / 22.0), "rad": _rng.randf_range(0.28, 0.88), "spd": _rng.randf_range(0.9, 1.7), "phase": _rng.randf()})
 
 		"SPEC_SHIELD":
-			# Twin Symmetrical Angled Living 2.5D Bastion Shields (anim_mode=12) + 24 Golden Barrier Sparks
-			var sh_mats_l := {}
-			_hero_25d_root = _make_25d_diorama(TEX_SHIELD_25D, 0.72, 0.82, Color(0.50, 0.90, 1.0, 1.0), Color(0.96, 0.99, 1.0, 1.0), sh_mats_l, 12)
-			_hero_25d_mat = sh_mats_l.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = sh_mats_l.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(-0.32, 0.40, 0.08)
-			_hero_25d_root.rotation_degrees = Vector3(-6.0, -18.0, 0.0)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 8.0, "bob": 0.04})
-
-			var sh_mats_r := {}
-			var shield_r := _make_25d_diorama(TEX_SHIELD_25D, 0.72, 0.82, Color(1.0, 0.86, 0.36, 1.0), Color(1.0, 0.98, 0.92, 1.0), sh_mats_r, 12)
-			shield_r.position = Vector3(0.32, 0.40, 0.08)
-			shield_r.rotation_degrees = Vector3(-6.0, 18.0, 0.0)
-			_hybrid_stage_root.add_child(shield_r)
-			_hybrid_spinners.append({"node": shield_r, "spin_y": -8.0, "bob": 0.04, "phase": 1.2})
-			_extra_25d_mats.append(sh_mats_r)
-
+			# Twin Sculpted True-3D Gothic Pavise Shields + Heavy Slam Sparks & Golden Rune Shards
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_IRON_BASTION)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var steel_m := _make_3d_hero_mat("res://assets/textures/power_heroes/storm_steel_ink.png", Color(0.76, 0.92, 1.0), Color(0.08, 0.16, 0.28), 0.92, 0.76, Color(0.10, 0.34, 0.56), 0.0024)
+				var gld_cr_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.38), Color(0.26, 0.16, 0.04), 0.96, 0.80, Color(0.32, 0.22, 0.04), 0.0020)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "GildedCrosses":
+						mi.material_override = gld_cr_m
+					else:
+						mi.material_override = steel_m
+				_hero_3d_root.position = Vector3(0.0, 0.04, 0.02)
+				_hybrid_stage_root.add_child(_hero_3d_root)
 			_attach_cel_slashes(Color(0.50, 0.90, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), Color(1.0, 0.86, 0.36, 1.0), Color(1.0, 0.94, 0.65, 1.0), 0.5)
-			for si in range(24):
+			var sh_splinter_m := _make_3d_hero_mat("res://assets/textures/power_heroes/dark_ash_wood_ink.png", Color(1.0, 0.84, 0.42), Color(0.18, 0.12, 0.06), 0.72, 0.64, Color(0.32, 0.22, 0.06), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_MIRROR_SHARD, 12, sh_splinter_m, "burst", 0.55)
+			for si in range(20):
 				var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(1.0, 0.86, 0.36, 1.0), Color(0.92, 0.98, 1.0, 1.0), 2.35, float(si) * 0.4, 6)
 				var nd := ic["node"] as MeshInstance3D
 				var smat := ic["mat"] as ShaderMaterial
@@ -2540,53 +2702,60 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				smat.set_shader_parameter("frame_index", float((si % 8) + 2))
 				nd.visible = false
 				_hybrid_stage_root.add_child(nd)
-				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "rise", "angle": float(si) * (TAU / 24.0), "rad": _rng.randf_range(0.28, 0.86), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
+				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "rise", "angle": float(si) * (TAU / 20.0), "rad": _rng.randf_range(0.28, 0.86), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
 
 		"SPEC_GAMBLER":
-			# Spinning Living 2.5D Wheel of Fortune + Foreground Tumbling Bone Dice (anim_mode=13) + Florin Burst
-			var gw_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_GAMBLER_WHEEL_25D, 0.98, 0.98, Color(1.0, 0.80, 0.28, 1.0), Color(1.0, 0.98, 0.92, 1.0), gw_mats, 13)
-			_hero_25d_mat = gw_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = gw_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.46, -0.28)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_z": 115.0, "bob": 0.03})
-
-			var gd_mats := {}
-			var dice_fg := _make_25d_diorama(TEX_GAMBLER_DICE_25D, 0.56, 0.56, Color(1.0, 0.82, 0.30, 1.0), Color(1.0, 0.98, 0.94, 1.0), gd_mats, 13)
-			dice_fg.position = Vector3(0.0, 0.38, -0.06)
-			_hybrid_stage_root.add_child(dice_fg)
-			_hybrid_spinners.append({"node": dice_fg, "spin_y": 24.0, "bob": 0.09, "phase": 0.6})
-			_extra_25d_mats.append(gd_mats)
-
+			# Spinning True-3D Fortune Wheel + Foreground Tumbling Bone Dice + Showering 3D Florins
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_GAMBLER_WHEEL)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var wh_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.84, 0.32), Color(0.26, 0.14, 0.03), 0.92, 0.74, Color(0.24, 0.16, 0.03), 0.0024)
+				for nm in _hero_3d_parts.keys():
+					(_hero_3d_parts[nm] as MeshInstance3D).material_override = wh_m
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.26)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+			_gambler_dice_root = _load_glb_scene(GLB_GAMBLER_DICE)
+			if _gambler_dice_root != null:
+				var dparts := {}
+				_collect_hero_parts(_gambler_dice_root, dparts)
+				var bone_m := _make_3d_hero_mat("res://assets/textures/power_heroes/bone_ivory_ink.png", Color(1.0, 0.96, 0.86), Color(0.24, 0.16, 0.08), 0.68, 0.56, Color.BLACK, 0.0022)
+				var pip_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.86, 0.24), Color(0.28, 0.16, 0.02), 0.96, 0.82, Color(0.42, 0.28, 0.04), 0.0014)
+				for dnm in dparts.keys():
+					(dparts[dnm] as MeshInstance3D).material_override = pip_m if "Pips" in dnm else bone_m
+				_gambler_dice_root.position = Vector3(0.0, 0.14, 0.02)
+				_hybrid_stage_root.add_child(_gambler_dice_root)
 			_attach_cel_slashes(Color(1.0, 0.78, 0.28, 1.0), Color(1.0, 0.94, 0.68, 1.0), Color(0.95, 0.34, 0.34, 1.0), Color(1.0, 0.82, 0.72, 1.0), 1.0)
-			for ci in range(22):
-				var use_florin := (ci % 2 == 0)
-				if use_florin:
-					var fc := _make_25d_particle_quad(TEX_GOLD_FLORIN_25D, Vector2(0.14, 0.14), Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.98, 0.92, 1.0), 13, float(ci) * 0.2, 6)
-					var fnd := fc["node"] as MeshInstance3D
-					fnd.visible = false
-					_hybrid_stage_root.add_child(fnd)
-					_hybrid_motes.append({"node": fnd, "mat": fc["mat"] as ShaderMaterial, "pattern": "burst", "angle": float(ci) * (TAU / 22.0), "rad": _rng.randf_range(0.28, 0.92), "spd": _rng.randf_range(0.8, 1.6), "phase": _rng.randf()})
-				else:
-					var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(1.0, 0.86, 0.32, 1.0), Color(1.0, 0.94, 0.65, 1.0), 2.35, float(ci) * 0.4, 6)
-					var nd := ic["node"] as MeshInstance3D
-					var smat := ic["mat"] as ShaderMaterial
-					smat.set_shader_parameter("royal_shift", 1.0)
-					smat.set_shader_parameter("frame_index", float((ci % 8) + 2))
-					nd.visible = false
-					_hybrid_stage_root.add_child(nd)
-					_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "burst", "angle": float(ci) * (TAU / 22.0), "rad": _rng.randf_range(0.28, 0.92), "spd": _rng.randf_range(0.8, 1.6), "phase": _rng.randf()})
+			var gf_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.86, 0.28), Color(0.28, 0.16, 0.02), 0.95, 0.80, Color(0.38, 0.26, 0.04), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 20, gf_mat, "rain_bounce", 0.74)
 
 		"SPEC_PLAGUE":
-			# Living 2.5D Frost Plague Skull Mask (anim_mode=14) + Swirling Ice Mist + 26 Frost Crystal Shards
-			var pl_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_PLAGUE_25D, 0.86, 0.90, Color(0.42, 0.94, 0.72, 1.0), Color(0.95, 0.99, 0.98, 1.0), pl_mats, 14)
-			_hero_25d_mat = pl_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = pl_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.05})
+			# Sculpted True-3D Plague Doctor Mask + Crystal Lenses + 24 Erupting 3D Icicle Spikes + Blizzard Mist
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_FROST_PLAGUE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var pmask_m := _make_3d_hero_mat("res://assets/textures/power_heroes/obsidian_iron_ink.png", Color(0.46, 0.56, 0.66), Color(0.04, 0.10, 0.16), 0.72, 0.68, Color(0.06, 0.22, 0.30), 0.0024)
+				var icrc_m := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.66, 0.98, 1.0), Color(0.10, 0.36, 0.48), 0.96, 0.88, Color(0.38, 0.94, 0.86), 0.0018)
+				var lens_g := ShaderMaterial.new()
+				lens_g.shader = SHADER_GLASS_3D
+				lens_g.set_shader_parameter("glass_tint", Color(0.46, 0.98, 0.82, 1.0))
+				lens_g.set_shader_parameter("base_alpha", 0.58)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "CrystalLenses":
+						mi.material_override = lens_g
+					elif nm == "FrostCrown":
+						mi.material_override = icrc_m
+					else:
+						mi.material_override = pmask_m
+				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045})
 			_attach_cel_slashes(Color(0.42, 0.94, 0.72, 1.0), Color(0.78, 1.0, 0.92, 1.0), Color(0.58, 0.96, 1.0, 1.0), Color(0.86, 1.0, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
@@ -2599,39 +2768,45 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				mi.rotation_degrees = Vector3(-90.0, float(ai) * 40.0, 0.0)
 				_hybrid_stage_root.add_child(mi)
 				_alc_mist_rings.append({"node": mi, "mat": mmat, "spin": (85.0 if ai % 2 == 0 else -105.0)})
-			for fi in range(26):
-				var fc := _make_25d_particle_quad(TEX_FROST_CRYSTAL_25D, Vector2(0.15, 0.15), Color(0.42, 0.94, 0.78, 1.0), Color(0.95, 0.99, 1.0, 1.0), 14, float(fi) * 0.2, 6)
-				var fnd := fc["node"] as MeshInstance3D
-				fnd.visible = false
-				_hybrid_stage_root.add_child(fnd)
-				_hybrid_motes.append({"node": fnd, "mat": fc["mat"] as ShaderMaterial, "pattern": "orbit", "angle": float(fi) * (TAU / 26.0), "rad": _rng.randf_range(0.30, 0.92), "spd": _rng.randf_range(0.75, 1.45), "phase": _rng.randf()})
+			var ice_sh_m := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.62, 0.98, 1.0), Color(0.08, 0.34, 0.48), 0.98, 0.88, Color(0.32, 0.92, 0.94), 0.0018)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 22, ice_sh_m, "erupt", 0.95)
 
 		_:
-			# SPEC_CROWN (and clean fallback): Living 2.5D Imperial Sovereign Crown (anim_mode=15) + Royal Gold Florins & Sparks
-			var cr_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_CROWN_25D, 0.88, 0.88, Color(1.0, 0.88, 0.36, 1.0), Color(1.0, 0.98, 0.94, 1.0), cr_mats, 15)
-			_hero_25d_mat = cr_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = cr_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.44, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.05})
+			# SPEC_CROWN (and clean fallback): Sculpted True-3D Imperial Crown + Crossed Scepters + Wax Drops + Florin Dust
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_ROYAL_CROWN)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var cr_gold_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.34), Color(0.28, 0.16, 0.02), 0.95, 0.82, Color(0.32, 0.22, 0.03), 0.0024)
+				var cr_vel_m := _make_3d_hero_mat("res://assets/textures/power_heroes/royal_crimson_velvet_ink.png", Color(0.96, 0.20, 0.28), Color(0.22, 0.02, 0.04), 0.42, 0.56, Color.BLACK, 0.0020)
+				var cr_gem_m := _make_3d_hero_mat("res://assets/textures/relics/blood_wine_ink.png", Color(1.0, 0.32, 0.38), Color(0.28, 0.02, 0.04), 0.98, 0.90, Color(0.95, 0.18, 0.24), 0.0016)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "VelvetCap":
+						mi.material_override = cr_vel_m
+					elif nm == "CrownGems":
+						mi.material_override = cr_gem_m
+					else:
+						mi.material_override = cr_gold_m
+				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04})
 			_attach_cel_slashes(Color(1.0, 0.88, 0.36, 1.0), Color(1.0, 0.95, 0.72, 1.0), Color(0.98, 0.24, 0.28, 1.0), Color(1.0, 0.78, 0.74, 1.0), 1.0)
-			for si in range(26):
-				if si % 2 == 0:
-					var fc := _make_25d_particle_quad(TEX_GOLD_FLORIN_25D, Vector2(0.14, 0.14), Color(1.0, 0.88, 0.34, 1.0), Color(1.0, 0.98, 0.92, 1.0), 15, float(si) * 0.2, 6)
-					var fnd := fc["node"] as MeshInstance3D
-					fnd.visible = false
-					_hybrid_stage_root.add_child(fnd)
-					_hybrid_motes.append({"node": fnd, "mat": fc["mat"] as ShaderMaterial, "pattern": "rise", "angle": float(si) * (TAU / 26.0), "rad": _rng.randf_range(0.28, 0.90), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
-				else:
-					var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(1.0, 0.88, 0.36, 1.0), Color(1.0, 0.94, 0.65, 1.0), 2.35, float(si) * 0.4, 6)
-					var nd := ic["node"] as MeshInstance3D
-					var smat := ic["mat"] as ShaderMaterial
-					smat.set_shader_parameter("royal_shift", 1.0)
-					smat.set_shader_parameter("frame_index", float((si % 8) + 2))
-					nd.visible = false
-					_hybrid_stage_root.add_child(nd)
-					_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "rise", "angle": float(si) * (TAU / 26.0), "rad": _rng.randf_range(0.28, 0.90), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
+			var cr_fl_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.36), Color(0.28, 0.18, 0.03), 0.96, 0.82, Color(0.45, 0.32, 0.05), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, cr_fl_m, "rise", 0.68)
+			var wax_m := _make_3d_hero_mat("res://assets/textures/power_heroes/royal_crimson_velvet_ink.png", Color(0.96, 0.16, 0.24), Color(0.26, 0.02, 0.04), 0.92, 0.80, Color(0.65, 0.08, 0.12), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_LIQUID_DROP, 10, wax_m, "rain_bounce", 0.95)
+			for si in range(14):
+				var ic := _make_cel_quad(TEX_INK_SPARKS_SHEET, Vector2(4.0, 4.0), 0.16, 0.16, Color(1.0, 0.88, 0.36, 1.0), Color(1.0, 0.94, 0.65, 1.0), 2.35, float(si) * 0.4, 6)
+				var nd := ic["node"] as MeshInstance3D
+				var smat := ic["mat"] as ShaderMaterial
+				smat.set_shader_parameter("royal_shift", 1.0)
+				smat.set_shader_parameter("frame_index", float((si % 8) + 2))
+				nd.visible = false
+				_hybrid_stage_root.add_child(nd)
+				_hybrid_motes.append({"node": nd, "mat": smat, "is_cel": true, "pattern": "rise", "angle": float(si) * (TAU / 14.0), "rad": _rng.randf_range(0.28, 0.90), "spd": _rng.randf_range(0.8, 1.5), "phase": _rng.randf()})
 
 
 func _spawn_hybrid_motes(count: int, mesh: Mesh, mesh_scale: Vector3, mat: Material, pattern: String) -> void:
@@ -2744,10 +2919,115 @@ func _animate_hybrid_power(t: float) -> void:
 
 	if _fluid_mat != null:
 		_fluid_mat.set_shader_parameter("time_sec", t)
+		_fluid_mat.set_shader_parameter("tilt_vec", Vector2(sin(t * 3.1) * 0.14, cos(t * 2.5) * 0.14))
 		_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.65) * 2.0, 0.0, 1.6))
 
+	# Per-card True-3D sub-part animation & dynamic magnet flux
+	if is_instance_valid(_hero_3d_root):
+		match _card_id:
+			"SPEC_MIDAS":
+				var grip := sin(clampf((t - 1.35) / 1.55, 0.0, 1.0) * PI)
+				for fnm in ["ThumbFinger", "IndexFinger", "MiddleFinger", "RingFinger", "PinkyFinger"]:
+					var f_nd := _hero_3d_parts.get(fnm, null) as Node3D
+					if is_instance_valid(f_nd):
+						f_nd.rotation_degrees.x = -grip * 26.0
+			"SPEC_ORACLE":
+				var lid_open := clampf(env * 1.35, 0.0, 1.0)
+				var top_lid := _hero_3d_parts.get("EyelidTop", null) as Node3D
+				var bot_lid := _hero_3d_parts.get("EyelidBot", null) as Node3D
+				var sun_ring := _hero_3d_parts.get("SunburstRing", null) as Node3D
+				var pupil := _hero_3d_parts.get("CrystalPupil", null) as Node3D
+				if is_instance_valid(top_lid):
+					top_lid.rotation_degrees.x = -lid_open * 30.0
+				if is_instance_valid(bot_lid):
+					bot_lid.rotation_degrees.x = lid_open * 26.0
+				if is_instance_valid(sun_ring):
+					sun_ring.rotation_degrees.z = t * 26.0
+				if is_instance_valid(pupil):
+					pupil.rotation_degrees = Vector3(sin(t * 2.4) * 8.0, cos(t * 1.8) * 14.0, 0.0)
+			"SPEC_JESTER":
+				var mface := _hero_3d_parts.get("MaskFace", null) as Node3D
+				var jcap := _hero_3d_parts.get("JesterCap", null) as Node3D
+				var jbells := _hero_3d_parts.get("JesterBells", null) as Node3D
+				if is_instance_valid(mface):
+					mface.rotation_degrees.z = sin(t * 5.2) * 8.5
+				if is_instance_valid(jcap):
+					jcap.rotation_degrees.z = -sin(t * 5.2 + 0.5) * 12.0
+				if is_instance_valid(jbells):
+					jbells.position.y = absf(sin(t * 7.5)) * 0.025
+			"SPEC_HEX":
+				var open_u := clampf((t - 1.35) / 0.45, 0.0, 1.0) * out_u
+				var cov_l := _hero_3d_parts.get("CoverLeft", null) as Node3D
+				var cov_r := _hero_3d_parts.get("CoverRight", null) as Node3D
+				var chns := _hero_3d_parts.get("IronChains", null) as Node3D
+				if is_instance_valid(cov_l):
+					cov_l.rotation_degrees.y = -open_u * 44.0
+				if is_instance_valid(cov_r):
+					cov_r.rotation_degrees.y = open_u * 44.0
+				if is_instance_valid(chns):
+					chns.scale = Vector3.ONE * lerpf(1.0, 1.24, open_u)
+					chns.rotation_degrees.z = sin(t * 9.0) * 6.0 * open_u
+			"SPEC_MAGNET":
+				if is_instance_valid(_magnet_arcs_inst) and _magnet_arcs_mesh != null:
+					var arc_on := (t >= 0.90 and t <= 3.70) and env > 0.02
+					_magnet_arcs_inst.visible = arc_on
+					if arc_on and (_bolt_rebuild_acc >= 0.04 or _magnet_arcs_mesh.get_surface_count() == 0):
+						_bolt_rebuild_acc = 0.0
+						_magnet_arcs_mesh.clear_surfaces()
+						_magnet_arcs_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+						var base_m := _hero_3d_root.position
+						var n_pole := base_m + Vector3(-0.18, 0.14, 0.0)
+						var s_pole := base_m + Vector3(0.18, 0.14, 0.0)
+						for mi in range(4):
+							_emit_bolt_ribbon(n_pole, s_pole, 7, 0.09, 0.022, Color(0.32, 0.94, 1.0, 0.96) if mi % 2 == 0 else Color(1.0, 0.32, 0.38, 0.96), _magnet_arcs_mesh)
+						for ci in range(mini(5, _hybrid_spinners.size())):
+							var sp_nd := _hybrid_spinners[ci].get("node", null) as Node3D
+							if is_instance_valid(sp_nd) and sp_nd != _hero_3d_root:
+								var dst_p := sp_nd.position
+								var src_p := n_pole if ci % 2 == 0 else s_pole
+								_emit_bolt_ribbon(src_p, dst_p, 6, 0.07, 0.016, Color(0.45, 0.95, 1.0, 0.92), _magnet_arcs_mesh)
+						_magnet_arcs_mesh.surface_end()
+			"SPEC_SHIELD":
+				var slam_u := ease(clampf((t - 1.20) / 0.36, 0.0, 1.0), 2.1)
+				var s_l := _hero_3d_parts.get("ShieldLeft", null) as Node3D
+				var s_r := _hero_3d_parts.get("ShieldRight", null) as Node3D
+				_hero_3d_root.position = Vector3(0.0, lerpf(0.42, 0.04, slam_u), 0.02)
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env * lerpf(0.75, 1.02, slam_u))
+				_hero_3d_root.rotation_degrees = Vector3(0.0, sin(t * 1.4) * 14.0, 0.0)
+				if is_instance_valid(s_l):
+					s_l.position.x = lerpf(-0.22, -0.02, slam_u)
+				if is_instance_valid(s_r):
+					s_r.position.x = lerpf(0.22, 0.02, slam_u)
+			"SPEC_GAMBLER":
+				var w_spin := ease(clampf((t - 0.65) / 2.25, 0.0, 1.0), 0.35) * 1080.0
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env)
+				_hero_3d_root.rotation_degrees = Vector3(-6.0, sin(t * 1.3) * 12.0, 0.0)
+				var f_wheel := _hero_3d_parts.get("FortuneWheel", null) as Node3D
+				var w_ptr := _hero_3d_parts.get("WheelPointer", null) as Node3D
+				if is_instance_valid(f_wheel):
+					f_wheel.rotation_degrees.z = w_spin
+				if is_instance_valid(w_ptr):
+					w_ptr.rotation_degrees.z = -absf(sin(deg_to_rad(w_spin * 2.5))) * 22.0
+				if is_instance_valid(_gambler_dice_root):
+					_gambler_dice_root.visible = env > 0.02
+					var d_u := clampf((t - 0.85) / 1.45, 0.0, 1.0)
+					var bounce_h := absf(sin(d_u * PI * 3.0)) * 0.24 * (1.0 - d_u)
+					_gambler_dice_root.position = Vector3(sin(t * 2.2) * 0.14 * (1.0 - d_u), 0.12 + bounce_h, lerpf(-0.34, 0.12, ease(d_u, 0.5)))
+					_gambler_dice_root.rotation_degrees = Vector3((1.0 - d_u) * 540.0, (1.0 - d_u) * 420.0 + 18.0, (1.0 - d_u) * 320.0)
+					_gambler_dice_root.scale = Vector3.ONE * maxf(0.05, env)
+			"SPEC_PLAGUE":
+				var fc := _hero_3d_parts.get("FrostCrown", null) as Node3D
+				if is_instance_valid(fc):
+					fc.scale = Vector3.ONE * (1.0 + sin(t * 4.5) * 0.06)
+			"SPEC_CROWN":
+				var sc_nd := _hero_3d_parts.get("Scepters", null) as Node3D
+				if is_instance_valid(sc_nd):
+					sc_nd.rotation_degrees.z = sin(t * 2.8) * 8.0
+
+	_animate_glb_motes(t, env)
+
 	for ed in _alc_elixir_drops:
-		var edn := ed["node"] as MeshInstance3D
+		var edn := ed["node"] as Node3D
 		if not is_instance_valid(edn):
 			continue
 		if t >= 0.85 and t <= 3.55:
@@ -2803,3 +3083,64 @@ func _animate_hybrid_power(t: float) -> void:
 					m_mat.set_shader_parameter("frame_index", 2.0 + fmod(life * 8.0, 8.0))
 		else:
 			mn.visible = false
+
+
+func _animate_glb_motes(t: float, env: float) -> void:
+	for mp in _mote_3d_pools:
+		var nd: Node3D = mp.get("node", null) as Node3D
+		if not is_instance_valid(nd):
+			continue
+		if t >= 0.85 and t <= 3.75 and env > 0.02:
+			var spd := float(mp.get("spd", 1.0))
+			var ph := float(mp.get("phase", 0.0))
+			var life := fmod((t - 0.85) * spd + ph, 1.0)
+			var a := float(mp.get("angle", 0.0))
+			var rad := float(mp.get("rad", 0.50))
+			var base_sc := float(mp.get("base_scale", 1.0))
+			var pat := str(mp.get("pattern", "rise"))
+			var origin := _impact_pos if nd.get_parent() == _fx_root else Vector3.ZERO
+			nd.visible = true
+			match pat:
+				"rain_bounce":
+					var drop_u := clampf(life / 0.65, 0.0, 1.0)
+					var y_val := lerpf(0.92, 0.02, drop_u * drop_u)
+					if life > 0.65:
+						var b_u := (life - 0.65) / 0.35
+						y_val = 0.02 + absf(sin(b_u * PI * 2.0)) * 0.16 * (1.0 - b_u)
+					var r_cur := rad * (0.42 + life * 0.68)
+					nd.position = origin + Vector3(cos(a) * r_cur, y_val, sin(a) * r_cur)
+					nd.rotation_degrees = Vector3(life * 320.0, rad_to_deg(-a), life * 240.0)
+					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.4, 0.35, 1.15) * env
+				"strike":
+					var sr := _rival_pos - _impact_pos
+					var start_p := origin + Vector3(cos(a) * 0.22, 0.36, sin(a) * 0.22)
+					var end_p := origin + sr + Vector3(cos(a) * 0.22, 0.26, sin(a) * 0.22)
+					var arc_lift := Vector3(0.0, sin(life * PI) * 0.32, 0.0)
+					nd.position = start_p.lerp(end_p, ease(life, 0.45)) + arc_lift
+					nd.rotation_degrees = Vector3(-28.0 + life * 36.0, rad_to_deg(-a) + 90.0, life * 160.0)
+					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.5, 0.35, 1.2) * env
+				"erupt":
+					var er_u := ease(life, 0.38)
+					var r_out := rad * (0.35 + er_u * 0.72)
+					nd.position = origin + Vector3(cos(a) * r_out, -0.06 + er_u * 0.66, sin(a) * r_out)
+					nd.rotation_degrees = Vector3(24.0 * cos(a), rad_to_deg(-a), -24.0 * sin(a))
+					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.35, 0.25, 1.15) * env
+				"burst":
+					var br_u := ease(life, 0.42)
+					var r_b := rad * (0.20 + br_u * 1.12)
+					nd.position = origin + Vector3(cos(a + life * 1.6) * r_b, 0.20 + sin(life * PI) * 0.56, sin(a + life * 1.6) * r_b)
+					nd.rotation_degrees = Vector3(life * 260.0, rad_to_deg(-a), life * 180.0)
+					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.35, 0.25, 1.15) * env
+				"orbit":
+					var r_o := rad * (0.65 + 0.30 * sin(t * 2.0 + ph * TAU))
+					var ang_o := a + t * (1.8 + spd * 0.7)
+					nd.position = origin + Vector3(cos(ang_o) * r_o, 0.24 + sin(t * 3.6 + a) * 0.24, sin(ang_o) * r_o)
+					nd.rotation_degrees = Vector3(t * 140.0 + ph * 180.0, rad_to_deg(-ang_o), t * 90.0)
+					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.4, 0.40, 1.15) * env
+				_:
+					var r_u := rad * (0.55 + life * 0.55)
+					nd.position = origin + Vector3(cos(a + life * 2.4) * r_u, 0.08 + life * 0.96, sin(a + life * 2.4) * r_u)
+					nd.rotation_degrees = Vector3(life * 210.0, rad_to_deg(-a), life * 140.0)
+					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.35, 0.25, 1.15) * env
+		else:
+			nd.visible = false

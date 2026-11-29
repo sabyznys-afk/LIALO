@@ -4,7 +4,28 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196 i finální export Windows buildu (`build/windows/LIALO.exe`) jsou hotové.
+> Všechny úkoly z v0.196–v0.200 jsou hotové a ověřené.
+
+---
+
+## 🎯 LIALO v0.200 — Master `/goal` Plan: Pravé 3D Power Karty (15/15), Popisky Každé Animace & Centrování Textů
+
+> **Kompletní specifikace:** [GOAL_V0200_POWER_3D_CAPTIONS_ALIGNMENT_PLAN.md](docs/GOAL_V0200_POWER_3D_CAPTIONS_ALIGNMENT_PLAN.md)
+
+### Checklist Fází `/goal` (v0.200)
+- [x] **Milník 1 — Oprava vycentrování textů (7 skupin) + Univerzální Action Caption Bar (SP i MP):**
+  - [x] Vycentrovat `turn_banner_sub_lbl` (Výhra/Prohra), `spirko_tip_popup` (symetrické `-220..+220` + levý spacer), `stagger_callout_pill`, `pending_seven_banner_pill`, `_spawn_score_popup`, `mp_battle_table_3d` (`slam_btn`/`cancel_btn`) a modal nadpisy.
+  - [x] Přidat `grow_horizontal = GROW_DIRECTION_BOTH` na všechny středové `PanelContainer` panely.
+  - [x] Opravit podklad + responzivní šířku banneru v `PowerCardVfxShowcase._draw_overlay()` (+ CZ/EN podpora) a zarovnání v `CinematicDirector._build_letterbox_overlay()`.
+  - [x] Nasadit jednotný **Action Caption Bar** s jasným popisem „co se právě děje“ pro každou animaci (Power karty, Rytířský štít & blok, Edice, Prší karty, Relikvie, Grand Seal, Soupeř/Boss).
+- [x] **Milník 2 — Power Karty #1–#5 polish + napojení všech 15/15 do bojového `CinematicDirector`:**
+  - [x] Drobné grafické posílení `SPEC_VAMPIRE`, `SPEC_STORM`, `SPEC_MIRROR`, `SPEC_ALCHEMIST`, `SPEC_PHOENIX`.
+  - [x] Přepojit bojový `CinematicDirector` ze 4 na všech **15/15 `SPEC_*`** včetně čistého `TavernRealityShiftController.reset()`.
+- [x] **Milník 3 — Pravé 3D `.glb` + dynamika + vlastní `tavern_wall_shift` (režimy 6..10) pro karty #6–#10:**
+  - [x] `SPEC_MIDAS`, `SPEC_CHRONOS`, `SPEC_ORACLE`, `SPEC_JESTER`, `SPEC_HEX` (+ vedlejší 3D projektily bez primitivních meshů).
+- [x] **Milník 4 — Pravé 3D `.glb` + dynamika + vlastní `tavern_wall_shift` (režimy 11..15) pro karty #11–#15 + Plná QA:**
+  - [x] `SPEC_MAGNET`, `SPEC_SHIELD`, `SPEC_GAMBLER`, `SPEC_PLAGUE`, `SPEC_CROWN`.
+  - [x] Aktualizovat `verify_power_25d_p2b.gd` pro všech 15/15 True-3D karet, ověřit RTX 4060 GPU bočním náhledem & 6/6 Godot testy a pushnout.
 
 ---
 
@@ -68,11 +89,11 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
   - [x] `SPEC_PHOENIX`: Kloubový 3D Fénix s reálným máváním křídel + živé 3D plameny + žhavé stěny krčmy
   - [x] `SPEC_MIRROR`: 3D zrcadlový portál + vlnící se tekuté sklo + 3D rozlétající se střepy + praskliny v krčmě
   - [x] `SPEC_ALCHEMIST`: 3D mosazný kelímek s trubkami a prstenci + vřící/přetékající elixír + přeměna krčmy
-- [ ] **Fáze 3 — Zbývajících 10 Power Karet po dávkách (vždy 3D `.glb` + dynamika + proměna krčmy):**
-  - [ ] Dávka 3A: `SPEC_MIDAS` (3D rukavice + tekoucí roztavené zlato + padající 3D floriny), `SPEC_CHRONOS` (3D astroláb + písek proti gravitaci + zamrzlá krčma), `SPEC_ORACLE` (3D oko + světelné kužely + souhvězdí na zdech)
-  - [ ] Dávka 3B: `SPEC_JESTER` (3D maska s houpajícími rolničkami + vír 3D karet), `SPEC_HEX` (3D grimoár + plazící se stínové úpony po stěnách), `SPEC_MAGNET` (3D podkova + dynamické siločáry)
-  - [ ] Dávka 3C: `SPEC_SHIELD` (3D nýtované pavézy + nárazové třísky), `SPEC_GAMBLER` (kutálející se 3D kostky + kolo štěstěny), `SPEC_PLAGUE` (3D morová maska + namrzající jinovatka po krčmě), `SPEC_CROWN` (3D koruna + kapající pečetní vosk + prapory krčmy)
-- [ ] **Fáze 4 — GPU Multi-Angle QA (čelně + 60° z boku) & 4/4 Godot Testy (`exit code 0`)**
+- [x] **Fáze 3 — Zbývajících 10 Power Karet po dávkách (vždy 3D `.glb` + dynamika + proměna krčmy):** *(Hotovo — v0.200)*
+  - [x] Dávka 3A: `SPEC_MIDAS` (3D rukavice + tekoucí roztavené zlato + padající 3D floriny), `SPEC_CHRONOS` (3D astroláb + písek proti gravitaci + zamrzlá krčma), `SPEC_ORACLE` (3D oko + světelné kužely + souhvězdí na zdech)
+  - [x] Dávka 3B: `SPEC_JESTER` (3D maska s houpajícími rolničkami + vír 3D karet), `SPEC_HEX` (3D grimoár + plazící se stínové úpony po stěnách), `SPEC_MAGNET` (3D podkova + dynamické siločáry)
+  - [x] Dávka 3C: `SPEC_SHIELD` (3D nýtované pavézy + nárazové třísky), `SPEC_GAMBLER` (kutálející se 3D kostky + kolo štěstěny), `SPEC_PLAGUE` (3D morová maska + namrzající jinovatka po krčmě), `SPEC_CROWN` (3D koruna + kapající pečetní vosk + prapory krčmy)
+- [x] **Fáze 4 — GPU Multi-Angle QA (čelně + 60° z boku) & 4/4 Godot Testy (`exit code 0`)** *(Hotovo — v0.200, 6/6 testů)*
 
 ---
 

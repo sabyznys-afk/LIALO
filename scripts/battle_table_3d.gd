@@ -322,6 +322,11 @@ var stagger_callout_pill: PanelContainer
 var stagger_callout_lbl: Label
 var stagger_callout_tween: Tween
 var stagger_callout_ttl: float = 0.0
+var action_caption_panel: PanelContainer
+var action_caption_title_lbl: Label
+var action_caption_desc_lbl: Label
+var action_caption_tween: Tween
+var action_caption_ttl: float = 0.0
 var stagger_eq_row: HBoxContainer
 var stagger_eq_chips_lbl: Label
 var stagger_eq_mult_lbl: Label
@@ -1004,8 +1009,14 @@ func _record_table_item_activation(item_id: String, item_node: Variant, target_o
 
 	if overcharged:
 		_show_stagger_callout(_tr("OVERCHARGE (-2 dur): %s" % item_name, "PŘETÍŽENÍ (-2 výdrž): %s" % item_name), Color(1.0, 0.62, 0.18), 1.35)
+		_show_action_caption(_tr("⚡ OVERCHARGE: %s" % item_name, "⚡ PŘETÍŽENÍ: %s" % item_name), _tr("Used 2× in one turn — loses 2 durability! (%d/%d left)" % [rem, MAX_TABLE_ITEM_USES], "Použito 2× v jednom tahu — ztrácí 2 výdrže! (%d/%d zbývá)" % [rem, MAX_TABLE_ITEM_USES]), Color(1.0, 0.62, 0.18), 2.5)
 		if not shattered:
 			Fx.float_number(self, origin + Vector3(0.0, 0.36, 0.0), _tr("OVERCHARGE (-2 dur)", "PŘETÍŽENÍ (-2 výdrž)"), Color(1.0, 0.66, 0.18), 46, 0.18, 0.80, 1.35)
+	elif shattered:
+		_show_action_caption(_tr("✦ %s SHATTERED!" % item_name, "✦ %s ROZBITO!" % item_name), _tr("Final charge spent — repair at the Crossroads Smith.", "Poslední nabití spotřebováno — opravíš u Kováře."), Color(1.0, 0.40, 0.28), 2.4)
+	else:
+		var item_desc := str(t_info.get("desc", "")) if not t_info.is_empty() else (str(n_node.get_meta("hover_desc", "")) if is_instance_valid(n_node) else "")
+		_show_action_caption(_tr("✦ RELIC ACTIVATED: %s (%d/%d)" % [item_name, rem, MAX_TABLE_ITEM_USES], "✦ RELIKVIE: %s (%d/%d)" % [item_name, rem, MAX_TABLE_ITEM_USES]), item_desc, col, 2.3)
 
 	if shattered:
 		invoked_table_relics[item_id] = true
@@ -1053,6 +1064,9 @@ func _enter_cinematic_camera_lock() -> void:
 	hovered_prop_id = ""
 	if prop_hover_pill:
 		prop_hover_pill.visible = false
+	if action_caption_panel:
+		action_caption_panel.visible = false
+		action_caption_ttl = 0.0
 	if hover_inspect_panel:
 		hover_inspect_panel.visible = false
 	if stack_action_bar:
@@ -1277,6 +1291,9 @@ func set_active(active: bool) -> void:
 			cam.rotation_degrees.z = 0.0
 		if stagger_callout_pill:
 			stagger_callout_pill.visible = false
+		if action_caption_panel:
+			action_caption_panel.visible = false
+			action_caption_ttl = 0.0
 		if defeat_summary_overlay:
 			defeat_summary_overlay.visible = false
 		if victory_summary_overlay:
@@ -5310,6 +5327,80 @@ func _pulse_relic_trigger(rel_id: String, bonus_txt: String, show_center_popup: 
 		_spawn_score_popup(step_line, col.lightened(0.25), true)
 	else:
 		_show_stagger_callout(step_line, col.lightened(0.25))
+	var r_desc := str(r_info.get("desc", ""))
+	_show_action_caption(step_line, r_desc, col, 2.1)
+
+func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hold_sec: float = 2.2) -> void:
+	if not is_instance_valid(action_caption_panel) or not is_instance_valid(action_caption_title_lbl):
+		return
+	if title_txt.strip_edges() == "" and detail_txt.strip_edges() == "":
+		action_caption_panel.visible = false
+		action_caption_ttl = 0.0
+		return
+	if _is_cinematic_playing():
+		# CinematicDirector owns its own full letterbox title/subtitle banner; avoid double-stacking.
+		action_caption_panel.visible = false
+		return
+	if action_caption_tween and action_caption_tween.is_valid():
+		action_caption_tween.kill()
+	action_caption_ttl = _pace(clampf(hold_sec, 1.4, 4.2))
+	var sb := _make_plaque_style(Color(0.055, 0.040, 0.032, 0.94), col.lightened(0.08), 14)
+	sb.set_border_width_all(2)
+	sb.content_margin_left = 18; sb.content_margin_right = 18
+	sb.content_margin_top = 7; sb.content_margin_bottom = 8
+	action_caption_panel.add_theme_stylebox_override("panel", sb)
+	action_caption_title_lbl.text = title_txt
+	action_caption_title_lbl.add_theme_color_override("font_color", col.lightened(0.32))
+	if is_instance_valid(action_caption_desc_lbl):
+		action_caption_desc_lbl.text = detail_txt
+		action_caption_desc_lbl.visible = detail_txt.strip_edges() != ""
+	action_caption_panel.offset_left = -220.0
+	action_caption_panel.offset_right = 220.0
+	action_caption_panel.offset_top = 114.0
+	action_caption_panel.size = Vector2(440.0, 62.0)
+	action_caption_panel.reset_size()
+	action_caption_panel.offset_left = -maxf(220.0, action_caption_panel.size.x * 0.5)
+	action_caption_panel.offset_right = maxf(220.0, action_caption_panel.size.x * 0.5)
+	action_caption_panel.offset_top = 114.0
+	action_caption_panel.pivot_offset = action_caption_panel.size * 0.5
+	action_caption_panel.visible = true
+	action_caption_panel.modulate.a = 0.0
+	action_caption_panel.scale = Vector2(0.92, 0.92)
+	action_caption_tween = create_tween()
+	action_caption_tween.set_parallel(true)
+	action_caption_tween.tween_property(action_caption_panel, "modulate:a", 1.0, 0.16)
+	action_caption_tween.tween_property(action_caption_panel, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _describe_step_action_caption(st: Dictionary) -> String:
+	var ph := str(st.get("phase", ""))
+	var lbl := str(st.get("label", ""))
+	var u := lbl.to_upper()
+	if ph == "prsi":
+		if "SEVEN" in u or "SEDMA" in u or "+2" in u:
+			return _tr("Seven Trap active — Rival must draw penalty cards unless stacked!", "Sedma v platnosti — Soupeř líže trestné karty (lze přebít)!")
+		if "ACE" in u or "ESO" in u or "SKIP" in u:
+			return _tr("Ace Strike — Pierces rival HP and stuns their next turn!", "Eso úder — Zraňuje soupeře a přeskočí jeho další tah!")
+		if "QUEEN" in u or "SVRŠEK" in u or "CHANGE" in u:
+			return _tr("Suit shifted cleanly to your chosen color!", "Barva hry změněna na zvolený symbol!")
+		if "KING" in u or "KRÁL" in u:
+			return _tr("Royal decree challenges the rival to answer with a King!", "Královská výzva — soupeř musí odpovědět Králem!")
+	if "KNIGHT" in u or "RYTÍŘ" in u:
+		if "MIST" in u or "MLH" in u:
+			return _tr("Hides your card in Battle Mist & charges Knight Shield!", "Skryje kartu do mlhy a nabije Rytířský štít!")
+		return _tr("Knight strike deals bonus score and charges your Shield!", "Rytířský úder přidá body a nabije tvůj Štít!")
+	if "MAGE" in u or "MÁG" in u or "CHARG" in u or "ARCANE" in u or "ARKÁN" in u:
+		return _tr("Mage spells gain arcane charges in hand — unleashing burst multipliers!", "Kouzla Mága se v ruce nabíjí a násobí výsledné skóre!")
+	if "MERCHANT" in u or "KUPEC" in u or "GOLD" in u or "ZLAT" in u:
+		return _tr("Merchant trade grants extra Florins for the Crossroads Shop!", "Kupecký tah přináší zlaťáky do Obchodu!")
+	if "THIEF" in u or "ZLODĚJ" in u or "STEAL" in u:
+		return _tr("Thief precision steals cards or strips rival points!", "Zlodějský zásah krade karty nebo ubírá body soupeři!")
+	if "FLOW" in u or "ŘETĚZ" in u or "CHAIN" in u:
+		return _tr("Flow Chain builds escalating multiplier from back-to-back plays!", "Řetězení tahů navyšuje bonusový násobič!")
+	if ph == "shed":
+		return _tr("Hand Emptied Finisher — massive bonus points awarded!", "Dohraná ruka — udělen velký závěrečný bonus!")
+	if ph == "boss":
+		return _tr("Boss modifier triggered during scoring calculation!", "Boss modifikátor zasáhl do výpočtu skóre!")
+	return lbl
 
 func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.14) -> void:
 	if not stagger_callout_pill or not stagger_callout_lbl:
@@ -5320,17 +5411,18 @@ func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.14) -
 		return
 	if stagger_callout_tween and stagger_callout_tween.is_valid():
 		stagger_callout_tween.kill()
-	stagger_callout_ttl = 1.8
+	stagger_callout_ttl = _pace(1.8)
 	var sb := _make_plaque_style(Color(0.055, 0.042, 0.036, 0.95), col, 18)
 	sb.set_border_width_all(2)
 	sb.content_margin_left = 18; sb.content_margin_right = 18
 	sb.content_margin_top = 8; sb.content_margin_bottom = 8
 	stagger_callout_pill.add_theme_stylebox_override("panel", sb)
 	stagger_callout_lbl.text = txt
+	stagger_callout_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stagger_callout_lbl.add_theme_color_override("font_color", col.lightened(0.28))
-	var pill_w := maxf(304.0, stagger_callout_pill.size.x)
 	stagger_callout_pill.position = Vector2(162.0, 166.0)
 	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
+	stagger_callout_pill.reset_size()
 	stagger_callout_pill.visible = true
 	stagger_callout_pill.modulate.a = 1.0
 	stagger_callout_pill.pivot_offset = stagger_callout_pill.size * 0.5
@@ -5818,15 +5910,15 @@ func _spawn_score_popup(txt: String, col: Color, is_player: bool) -> void:
 	var vp_w: float = get_viewport().get_visible_rect().size.x
 	var banner := Control.new()
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bw := 380.0 if is_player else 440.0
+	var bw := minf(vp_w - 32.0, 380.0 if is_player else 440.0)
 	var bh := 64.0
 	banner.size = Vector2(bw, bh)
 	banner.pivot_offset = Vector2(bw * 0.5, bh * 0.5)
 	if is_player:
-		banner.position = Vector2(154.0, 174.0)
+		banner.position = Vector2(clampf(154.0, 16.0, maxf(16.0, vp_w - bw - 16.0)), 174.0)
 		_active_popup_lbl = banner
 	else:
-		banner.position = Vector2(maxf(480.0, vp_w - 496.0), 156.0)
+		banner.position = Vector2(clampf(vp_w - bw - 56.0, 16.0, maxf(16.0, vp_w - bw - 16.0)), 156.0)
 
 	# Open, layered calligraphic ink brush & gold flourish (no static black StyleBoxFlat!)
 	var flourish := Control.new()
@@ -8122,6 +8214,14 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_grp.add_child(turn_banner_lbl)
 
 	turn_banner_sub_lbl = Label.new()
+	turn_banner_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn_banner_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	turn_banner_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	turn_banner_sub_lbl.add_theme_font_override("font", _get_font(false))
+	turn_banner_sub_lbl.add_theme_font_size_override("font_size", 15)
+	turn_banner_sub_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
+	turn_banner_sub_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.02, 0.96))
+	turn_banner_sub_lbl.add_theme_constant_override("outline_size", 6)
 	turn_banner_sub_lbl.visible = false
 	turn_banner_grp.add_child(turn_banner_sub_lbl)
 
@@ -8453,6 +8553,7 @@ func _setup_minimal_overlay_hud() -> void:
 	tutorial_ghost_center_panel.anchor_top = 1.0
 	tutorial_ghost_center_panel.anchor_right = 0.5
 	tutorial_ghost_center_panel.anchor_bottom = 1.0
+	tutorial_ghost_center_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tutorial_ghost_center_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	tutorial_ghost_center_panel.offset_left = -310
 	tutorial_ghost_center_panel.offset_top = -36
@@ -8619,6 +8720,7 @@ func _setup_minimal_overlay_hud() -> void:
 	pending_seven_banner_pill = PanelContainer.new()
 	pending_seven_banner_pill.position = Vector2(166, 302)
 	pending_seven_banner_pill.custom_minimum_size = Vector2(310, 44)
+	pending_seven_banner_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pending_seven_banner_pill.pivot_offset = Vector2(155, 22)
 	pending_seven_banner_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pending_seven_banner_pill.visible = false
@@ -8641,6 +8743,7 @@ func _setup_minimal_overlay_hud() -> void:
 	stagger_callout_pill = PanelContainer.new()
 	stagger_callout_pill.position = Vector2(162, 166)
 	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
+	stagger_callout_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	stagger_callout_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stagger_callout_pill.visible = false
 	var sc_sb := _make_plaque_style(Color(0.055, 0.042, 0.036, 0.95), Color(1.0, 0.84, 0.34), 18)
@@ -8663,6 +8766,7 @@ func _setup_minimal_overlay_hud() -> void:
 	sc_vb.add_child(sc_top_row)
 
 	stagger_callout_lbl = Label.new()
+	stagger_callout_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stagger_callout_lbl.add_theme_font_override("font", _get_font(true))
 	stagger_callout_lbl.add_theme_font_size_override("font_size", 18)
 	stagger_callout_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
@@ -8742,6 +8846,64 @@ func _setup_minimal_overlay_hud() -> void:
 	stagger_eq_row.add_child(_wrap_eq_capsule(stagger_eq_total_lbl, Color(0.12, 0.09, 0.02, 0.96), Color(1.0, 0.86, 0.32, 0.98), 16, 5, 10))
 
 	hud_root.add_child(stagger_callout_pill)
+
+	# UNIVERSAL TOP-CENTER "WHAT'S HAPPENING" ACTION CAPTION BAR (clear of left/right wings and Spirko popup)
+	action_caption_panel = PanelContainer.new()
+	action_caption_panel.name = "ActionCaptionBar"
+	action_caption_panel.anchor_left = 0.5
+	action_caption_panel.anchor_right = 0.5
+	action_caption_panel.anchor_top = 0.0
+	action_caption_panel.anchor_bottom = 0.0
+	action_caption_panel.offset_left = -220
+	action_caption_panel.offset_right = 220
+	action_caption_panel.offset_top = 114
+	action_caption_panel.offset_bottom = 182
+	action_caption_panel.custom_minimum_size = Vector2(440, 62)
+	action_caption_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	action_caption_panel.grow_vertical = Control.GROW_DIRECTION_END
+	action_caption_panel.pivot_offset = Vector2(220, 31)
+	action_caption_panel.z_index = 35
+	action_caption_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_caption_panel.visible = false
+	var ac_sb := _make_plaque_style(Color(0.055, 0.040, 0.032, 0.94), Color(0.96, 0.78, 0.32, 0.94), 14)
+	ac_sb.set_border_width_all(2)
+	ac_sb.content_margin_left = 18
+	ac_sb.content_margin_right = 18
+	ac_sb.content_margin_top = 7
+	ac_sb.content_margin_bottom = 8
+	action_caption_panel.add_theme_stylebox_override("panel", ac_sb)
+	var ac_vb := VBoxContainer.new()
+	ac_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	ac_vb.custom_minimum_size = Vector2(404, 0)
+	ac_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ac_vb.add_theme_constant_override("separation", 3)
+	ac_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_caption_panel.add_child(ac_vb)
+	action_caption_title_lbl = Label.new()
+	action_caption_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_caption_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	action_caption_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	action_caption_title_lbl.custom_minimum_size = Vector2(404, 0)
+	action_caption_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_caption_title_lbl.add_theme_font_override("font", _get_font(true))
+	action_caption_title_lbl.add_theme_font_size_override("font_size", 17)
+	action_caption_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
+	action_caption_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.015, 0.01))
+	action_caption_title_lbl.add_theme_constant_override("outline_size", 5)
+	ac_vb.add_child(action_caption_title_lbl)
+	action_caption_desc_lbl = Label.new()
+	action_caption_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_caption_desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	action_caption_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	action_caption_desc_lbl.custom_minimum_size = Vector2(404, 0)
+	action_caption_desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_caption_desc_lbl.add_theme_font_override("font", _get_font(false))
+	action_caption_desc_lbl.add_theme_font_size_override("font_size", 13)
+	action_caption_desc_lbl.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82))
+	action_caption_desc_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.015, 0.01))
+	action_caption_desc_lbl.add_theme_constant_override("outline_size", 3)
+	ac_vb.add_child(action_caption_desc_lbl)
+	hud_root.add_child(action_caption_panel)
 
 	# Old bottom dock backdrop & peek_hud_bar hidden permanently per user request
 	dock_backdrop_panel = PanelContainer.new()
@@ -9057,6 +9219,8 @@ func _setup_minimal_overlay_hud() -> void:
 	item_review_bar.anchor_top = 1.0
 	item_review_bar.anchor_right = 0.5
 	item_review_bar.anchor_bottom = 1.0
+	item_review_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	item_review_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	item_review_bar.offset_left = -280
 	item_review_bar.offset_top = -66
 	item_review_bar.offset_right = 280
@@ -9219,6 +9383,8 @@ func _setup_minimal_overlay_hud() -> void:
 	suit_modal.anchor_top = 0.5
 	suit_modal.anchor_right = 0.5
 	suit_modal.anchor_bottom = 0.5
+	suit_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	suit_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	suit_modal.offset_left = -275
 	suit_modal.offset_top = -188
 	suit_modal.offset_right = 275
@@ -9881,17 +10047,19 @@ func _setup_spirko_tip_popup() -> void:
 	spirko_tip_popup.anchor_right = 0.5
 	spirko_tip_popup.anchor_top = 0.0
 	spirko_tip_popup.anchor_bottom = 0.0
-	spirko_tip_popup.offset_left = -185
-	spirko_tip_popup.offset_right = 265
-	spirko_tip_popup.offset_top = 12
-	spirko_tip_popup.offset_bottom = 114
-	spirko_tip_popup.pivot_offset = Vector2(225, 51)
+	spirko_tip_popup.offset_left = -196
+	spirko_tip_popup.offset_right = 196
+	spirko_tip_popup.offset_top = 10
+	spirko_tip_popup.offset_bottom = 108
+	spirko_tip_popup.custom_minimum_size = Vector2(392, 0)
+	spirko_tip_popup.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	spirko_tip_popup.pivot_offset = Vector2(196, 49)
 	spirko_tip_popup.z_index = 44
 	spirko_tip_popup.visible = false
 	spirko_tip_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	var pop_sb := _make_plaque_style(Color(0.075, 0.052, 0.040, 0.96), Color(0.92, 0.74, 0.30, 0.96), 12)
 	pop_sb.set_border_width_all(2)
-	pop_sb.content_margin_left = 18
+	pop_sb.content_margin_left = 14
 	pop_sb.content_margin_right = 14
 	pop_sb.content_margin_top = 10
 	pop_sb.content_margin_bottom = 12
@@ -9912,9 +10080,10 @@ func _setup_spirko_tip_popup() -> void:
 	spirko_tip_title_lbl = Label.new()
 	spirko_tip_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spirko_tip_title_lbl.text = "SPIRKO'S TIP"
+	spirko_tip_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	spirko_tip_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	spirko_tip_title_lbl.add_theme_font_override("font", _get_font(true))
-	spirko_tip_title_lbl.add_theme_font_size_override("font_size", 17)
+	spirko_tip_title_lbl.add_theme_font_size_override("font_size", 16)
 	spirko_tip_title_lbl.add_theme_color_override("font_color", Color(0.54, 0.94, 1.0))
 	spirko_tip_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03))
 	spirko_tip_title_lbl.add_theme_constant_override("outline_size", 4)
@@ -9938,6 +10107,7 @@ func _setup_spirko_tip_popup() -> void:
 
 	spirko_tip_body_lbl = Label.new()
 	spirko_tip_body_lbl.text = ""
+	spirko_tip_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	spirko_tip_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spirko_tip_body_lbl.add_theme_font_override("font", _get_font(false))
 	spirko_tip_body_lbl.add_theme_font_size_override("font_size", 14)
@@ -11238,6 +11408,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("set_shields", player_shields)
 			_spawn_score_popup(_tr("SHIELD BLOCKED -%d ♥ HP!" % blocked, "ŠTÍT VYKRYL -%d ♥ HP!" % blocked), Color(0.45, 0.94, 1.0), true)
+			_show_action_caption(_tr("🛡 SHIELD BLOCKED -%d ♥ HP!" % blocked, "🛡 ŠTÍT VYKRYL -%d ♥ HP!" % blocked), _tr("Your Iron Shield absorbed the incoming blow (%d remaining)." % player_shields, "Tvůj Železný štít vykryl úder (zbývá %d)." % player_shields), Color(0.45, 0.94, 1.0), 2.3)
 			SwordCardAnim.play_sword_card_score_anim(self, {"suit": "CERVEN", "rank": "D", "edition": "KNIGHT", "shield_block": true}, null, true, player_hand_anchor.global_position + Vector3(0.0, 0.14, -0.18), blocked, 1.2, false)
 			_refresh_table_labels()
 			if dmg <= 0:
@@ -11337,6 +11508,18 @@ func _process(delta: float) -> void:
 			stagger_callout_tween.tween_callback(func():
 				if is_instance_valid(stagger_callout_pill):
 					stagger_callout_pill.visible = false
+			)
+	if action_caption_ttl > 0.0:
+		action_caption_ttl -= delta
+		if action_caption_ttl <= 0.0 and is_instance_valid(action_caption_panel) and action_caption_panel.visible:
+			action_caption_ttl = 0.0
+			if action_caption_tween and action_caption_tween.is_valid():
+				action_caption_tween.kill()
+			action_caption_tween = create_tween()
+			action_caption_tween.tween_property(action_caption_panel, "modulate:a", 0.0, 0.25)
+			action_caption_tween.tween_callback(func():
+				if is_instance_valid(action_caption_panel):
+					action_caption_panel.visible = false
 			)
 
 	_update_gameplay_gfx(delta, t)
@@ -14001,6 +14184,7 @@ func _execute_balatro_stagger_timeline(
 				player_hp_heart.call("set_shields", ev_sh)
 			play_sfx_requested.emit("card_shield_guard")
 			_spawn_score_popup(_tr("AEGIS FORGED! +1 FULL SHIELD (3/3)", "ŠTÍT UKOVÁN! +1 CELÝ ŠTÍT (3/3)"), Color(1.0, 0.88, 0.34), true)
+			_show_action_caption(_tr("🛡 KNIGHT SHIELD FORGED! (3/3)", "🛡 RYTÍŘSKÝ ŠTÍT UKOVÁN! (3/3)"), _tr("All 3 segments filled — gained +1 full protective Shield!", "Všechny 3 dílky nabity — získáváš +1 celý ochranný Štít!"), Color(1.0, 0.88, 0.34), 2.4)
 			await get_tree().create_timer(_pace(0.72)).timeout
 		else:
 			_trigger_focus_zoom(-7.0, _pace(0.48), -5.0, 2.0)
@@ -14008,6 +14192,7 @@ func _execute_balatro_stagger_timeline(
 				player_hp_heart.call("trigger_shield_charge_pulse", ev_chg, false)
 			play_sfx_requested.emit("anim_parry_clang")
 			_spawn_score_popup(_tr("KNIGHT SHIELD: %d/3" % ev_chg, "RYTÍŘSKÝ ŠTÍT: %d/3" % ev_chg), Color(0.45, 0.94, 1.0), true)
+			_show_action_caption(_tr("🛡 SHIELD CHARGE %d/3" % ev_chg, "🛡 NABITÍ ŠTÍTU %d/3" % ev_chg), _tr("Knight card filled +1 segment — at 3/3 you forge +1 full Shield.", "Karta Rytíře nabila +1 dílek — při 3/3 získáš celý Štít."), Color(0.45, 0.94, 1.0), 2.0)
 			await get_tree().create_timer(_pace(0.48)).timeout
 		if token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return
@@ -14048,6 +14233,7 @@ func _execute_balatro_stagger_timeline(
 				sword_triggered_step3 = true
 		Fx.float_number(self, pop_pos, lbl_s, ecol.lightened(0.22), 52, 0.22, 0.90, 1.35)
 		_show_stagger_callout(lbl_s, ecol, 1.18)
+		_show_action_caption(lbl_s, _describe_step_action_caption(st), ecol, 2.1)
 		_update_stagger_equation_theatre(card_val, float(cnt), 1.0, total_pts, step_cursor, total_steps_count, "chips")
 		if "Vampire" in lbl_s or "Upír" in lbl_s or "Shadow Hex" in lbl_s or "Stínový" in lbl_s or "Frost" in lbl_s or "Mráz" in lbl_s:
 			_trigger_boss_recoil_stagger(false)
@@ -14096,8 +14282,10 @@ func _execute_balatro_stagger_timeline(
 		_update_stagger_equation_theatre(card_val, float(cnt), 1.0, total_pts, step_cursor, total_steps_count, "total")
 		if str(st.get("phase", "")) == "boss":
 			_trigger_boss_modifier_flare(str(st.get("label", "")))
+			_show_action_caption(_tr("☠ BOSS MODIFIER", "☠ SCHOPNOST BOSSE"), str(st.get("label", "")), pcol, 2.2)
 		else:
 			emit_signal("play_sfx_pitched_requested", "card_deal", 1.55)
+			_show_action_caption(str(st.get("label", "")), _describe_step_action_caption(st), pcol, 2.0)
 
 	# Climax: Flagship Slam Shockwave + Immediate Score Credit
 	var eff_mult := float(score_res.get("effective_mult", float(cnt)))
@@ -14429,9 +14617,10 @@ func _check_and_trigger_bankai(chosen_cards: Array) -> void:
 				display_ai_score = float(ai_score)
 		if not tutorial_mode:
 			_apply_hp_damage(false, 2, _tr("GRAND SEAL FINISHER!", "ÚDER VELKÉ PEČETĚ!"), true)
+		var b_loc_cap := Catalog.get_deck_build_loc(bankai_build_id, opts_language)
+		_show_action_caption("✦ %s ✦" % str(b_loc_cap.get("bankai_name", "GRAND SEAL")), str(b_loc_cap.get("bankai_desc", "")), b_loc_cap.get("col", Color(0.45, 0.94, 1.0)), 3.2)
 		if combat_log_drawer != null:
-			var b_loc := Catalog.get_deck_build_loc(bankai_build_id, opts_language)
-			combat_log_drawer.add_entry("%s — %s" % [str(b_loc["bankai_name"]), str(b_loc["bankai_desc"])], b_loc["col"])
+			combat_log_drawer.add_entry("%s — %s" % [str(b_loc_cap["bankai_name"]), str(b_loc_cap["bankai_desc"])], b_loc_cap["col"])
 
 
 func _step_player_turn_timer(delta: float, t_sec: float) -> void:
@@ -15033,7 +15222,21 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		ai_score = maxi(0, ai_score - reflect_dmg)
 		display_ai_score = float(ai_score)
 		_spawn_score_popup(_tr("SHIELD REFLECTED -%d!" % reflect_dmg, "ŠTÍT ODRAZIL -%d!" % reflect_dmg), Color(0.45, 0.94, 1.0), true)
+		_show_action_caption(_tr("🛡 SHIELD REFLECTED -%d PTS!" % reflect_dmg, "🛡 ŠTÍT ODRAZIL -%d BODŮ!" % reflect_dmg), _tr("Your Shield blocked the rival's effect and countered back!", "Tvůj Štít zablokoval efekt soupeře a vrátil úder!"), Color(0.45, 0.94, 1.0), 2.3)
 		_refresh_table_labels()
+	else:
+		var ai_s_obj := _get_suit_obj(c["suit"])
+		var ai_r_disp := _get_rank_name(str(c.get("rank", "")))
+		var ai_eff_desc := _tr("+%d pts to Rival" % ai_pts, "+%d bodů soupeři" % ai_pts)
+		if c["rank"] == "7" and not is_merch:
+			ai_eff_desc = _tr("Seven Trap! You draw +2 penalty cards unless stacked!", "Sedma! Lížeš +2 trestné karty, pokud nepřebiješ!")
+		elif c["rank"] == "E" and not is_merch:
+			ai_eff_desc = _tr("Ace Strike! Deals -1 ♥ HP & skips your turn unless countered!", "Eso! Ubírá -1 ♥ HP a bere tah, pokud nepřebiješ!")
+		elif c["rank"] == "H" and not is_merch:
+			ai_eff_desc = _tr("Queen shifted active suit to %s!" % ai_s_obj["name"], "Svršek změnil barvu na %s!" % ai_s_obj["name"])
+		elif c_cls == "KNIGHT":
+			ai_eff_desc = _tr("Hidden in Battle Mist — guess which card the rival played!", "Skryto v mlze — uhádni zahranou kartu soupeře!")
+		_show_action_caption(_tr("◀ RIVAL PLAYED: %s %s" % [ai_s_obj["sym"], ai_r_disp], "◀ SOUPEŘ ZAHRÁL: %s %s" % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.2)
 	if not shielded_hit and not is_merch:
 		if c["rank"] == "7":
 			pending_seven_trap_bonus = 0
@@ -15085,6 +15288,7 @@ func _apply_ai_draw_or_skip_state() -> Array:
 			_award_player_score_immediately(pending_ace_stun_bonus, _tr("Ace Lockdown (+%d)" % pending_ace_stun_bonus, "Omráčení Esem (+%d)" % pending_ace_stun_bonus), Color(0.42, 0.94, 1.0))
 			pending_ace_stun_bonus = 0
 		table_status_label3d.text = _tr("Rival frozen by your Ace!", "Soupeř zmražen tvým Esem!")
+		_show_action_caption(_tr("❄ RIVAL STUNNED BY ACE", "❄ SOUPEŘ STOJÍ PO ESU"), _tr("Rival skipped their turn under Ace lockdown.", "Soupeř přišel o tah díky tvému Esu."), Color(0.45, 0.92, 1.0), 2.0)
 	elif pending_draw > 0:
 		var cnt := pending_draw
 		pending_draw = 0
@@ -15111,6 +15315,7 @@ func _apply_ai_draw_or_skip_state() -> Array:
 			_award_player_score_immediately(hex_pts, _tr("Hex Doll (+%d)" % hex_pts, "Prokletá panenka (+%d)" % hex_pts), Color(0.86, 0.44, 1.0))
 			_pulse_relic_trigger("REL_HEX_DOLL", "+%d!" % hex_pts, false)
 		table_status_label3d.text = _tr("Rival forced to draw +%d cards!" % cnt, "Soupeř musel lízat +%d karty!" % cnt)
+		_show_action_caption(_tr("✦ SEVEN TRAP HIT (+%d CARDS)" % cnt, "✦ ZÁSAH SEDMOU (+%d KARET)" % cnt), _tr("Rival drew +%d penalty cards from the deck!" % cnt, "Soupeř musel dobrat +%d trestných karet!" % cnt), Color(1.0, 0.78, 0.28), 2.1)
 	else:
 		var dc_one := _draw_from_deck()
 		ai_hand.append(dc_one)
@@ -15305,6 +15510,8 @@ func _build_shop_gate_overlay() -> void:
 
 	var box := PanelContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.offset_left = -340
 	box.offset_top = -150
 	box.offset_right = 340
@@ -15534,6 +15741,7 @@ func _build_peddler_modal() -> void:
 
 	peddler_title_lbl = Label.new()
 	peddler_title_lbl.text = _tr("☾ CROSSROADS SHOP — 3D ARTIFACTS ☽", "☾ KUPECKÝ OBCHOD — 3D ARTEFAKTY ☽")
+	peddler_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	peddler_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	peddler_title_lbl.add_theme_font_override("font", _get_font(true))
 	peddler_title_lbl.add_theme_font_size_override("font_size", 26)
@@ -15998,6 +16206,8 @@ func _build_thief_heist_modal() -> void:
 	thief_heist_modal.anchor_top = 0.5
 	thief_heist_modal.anchor_right = 0.5
 	thief_heist_modal.anchor_bottom = 0.5
+	thief_heist_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	thief_heist_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	thief_heist_modal.offset_left = -410
 	thief_heist_modal.offset_top = -185
 	thief_heist_modal.offset_right = 410
@@ -16186,6 +16396,8 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 		if turn_banner_sub_lbl:
 			turn_banner_sub_lbl.position = Vector2(12, 50)
 			turn_banner_sub_lbl.size = Vector2(616, 24)
+			turn_banner_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			turn_banner_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			turn_banner_sub_lbl.add_theme_font_size_override("font_size", 14)
 	else:
 		# Normal Play: Prominent Bottom-Left Calligraphy Directly Underneath the 2D Heart Indicator!
@@ -16231,6 +16443,8 @@ func _build_victory_summary_overlay() -> void:
 
 	var box := PanelContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.offset_left = -330
 	box.offset_top = -195
 	box.offset_right = 330
@@ -16359,6 +16573,8 @@ func _build_defeat_summary_overlay() -> void:
 
 	var box := PanelContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.offset_left = -330
 	box.offset_top = -185
 	box.offset_right = 330
@@ -17061,6 +17277,7 @@ func _setup_unlock_tip_banner() -> void:
 	unlock_tip_panel.add_child(vb)
 
 	unlock_tip_title_lbl = Label.new()
+	unlock_tip_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	unlock_tip_title_lbl.add_theme_font_override("font", _get_font(true))
 	unlock_tip_title_lbl.add_theme_font_size_override("font_size", 15)
 	unlock_tip_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40))
@@ -17264,6 +17481,8 @@ func _setup_card_guide_modal() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.075, 0.058, 0.046, 0.98)
@@ -17288,6 +17507,7 @@ func _setup_card_guide_modal() -> void:
 	root_vb.add_child(hdr)
 
 	card_guide_title_lbl = Label.new()
+	card_guide_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card_guide_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card_guide_title_lbl.add_theme_font_override("font", _get_font(true))
 	card_guide_title_lbl.add_theme_font_size_override("font_size", 20)
@@ -17332,6 +17552,8 @@ func _setup_round_transition_overlay() -> void:
 	round_transition_ribbon.anchor_top = 0.5
 	round_transition_ribbon.anchor_right = 0.5
 	round_transition_ribbon.anchor_bottom = 0.5
+	round_transition_ribbon.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	round_transition_ribbon.grow_vertical = Control.GROW_DIRECTION_BOTH
 	round_transition_ribbon.offset_left = -270
 	round_transition_ribbon.offset_top = -68
 	round_transition_ribbon.offset_right = 270

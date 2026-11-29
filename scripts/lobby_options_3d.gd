@@ -686,6 +686,8 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.anchor_top = 1.0
 	book_wrap.anchor_right = 0.5
 	book_wrap.anchor_bottom = 1.0
+	book_wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	book_wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	book_wrap.offset_left = -530
 	book_wrap.offset_right = 530
 	book_wrap.offset_top = -486

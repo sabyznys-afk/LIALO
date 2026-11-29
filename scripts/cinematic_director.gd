@@ -235,13 +235,20 @@ func _start_cinematic_from_profile(
 	# Apply dramatic table dimming on host_table if supported
 	_set_host_dramatic_lighting(0.76, _banner_accent)
 
-	# Spawn dramatic mood lighting & 3D Blender VFX rig
+	# Spawn dramatic mood lighting & 3D VFX rig (all 15 Power Cards use UnifiedPowerSpectacle True-3D showcase!)
 	_spawn_cutscene_lights(profile)
-	_spawn_cutscene_vfx_glb(profile)
-	if not is_rival and _active_profile_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_MIRROR", "SPEC_ALCHEMIST"]:
+	var use_unified_power := (not is_rival) and (_active_profile_id in CineProfiles.ACTIVE_SPECIAL_CARD_IDS)
+	if not use_unified_power:
+		_spawn_cutscene_vfx_glb(profile)
+	else:
 		var sc_host: Node = _host_table if is_instance_valid(_host_table) else self
 		var p_showcase := PowerCardVfxShowcase.new()
 		p_showcase.name = "UnifiedPowerSpectacle"
+		p_showcase.set_language_cs(is_cs)
+		if is_instance_valid(_host_table) and "tavern_reality_shift" in _host_table:
+			var trs: Variant = _host_table.get("tavern_reality_shift")
+			if trs != null:
+				p_showcase.set_reality_shift_controller(trs)
 		sc_host.add_child(p_showcase)
 		p_showcase.setup_battle_fx(card_pos, rival_pos, _active_profile_id, false, _cam, null)
 		set_meta("_active_power_showcase", p_showcase)
@@ -341,6 +348,10 @@ func _cleanup_active_cutscene(restore_cam: bool) -> void:
 		if is_instance_valid(old_sc):
 			old_sc.queue_free()
 		remove_meta("_active_power_showcase")
+	if is_instance_valid(_host_table) and "tavern_reality_shift" in _host_table:
+		var trs_reset: Variant = _host_table.get("tavern_reality_shift")
+		if trs_reset != null:
+			trs_reset.reset()
 
 	if is_instance_valid(_active_key_spot):
 		_active_key_spot.queue_free()
@@ -903,41 +914,55 @@ func _build_letterbox_overlay() -> void:
 	_banner_container.anchor_right = 0.5
 	_banner_container.anchor_top = 1.0
 	_banner_container.anchor_bottom = 1.0
-	_banner_container.offset_left = -340.0
-	_banner_container.offset_right = 340.0
-	_banner_container.offset_top = -142.0
-	_banner_container.offset_bottom = -74.0
+	_banner_container.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner_container.offset_left = -360.0
+	_banner_container.offset_right = 360.0
+	_banner_container.offset_top = -150.0
+	_banner_container.offset_bottom = -72.0
 	_banner_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_container.draw.connect(func(): _draw_banner_plaque(_banner_container))
 	_overlay_root.add_child(_banner_container)
 
 	var f := _display_font if _display_font != null else ThemeDB.fallback_font
 
+	var b_margin := MarginContainer.new()
+	b_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_margin.add_theme_constant_override("margin_left", 40)
+	b_margin.add_theme_constant_override("margin_right", 40)
+	b_margin.add_theme_constant_override("margin_top", 6)
+	b_margin.add_theme_constant_override("margin_bottom", 6)
+	_banner_container.add_child(b_margin)
+
+	var b_vb := VBoxContainer.new()
+	b_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	b_vb.add_theme_constant_override("separation", 2)
+	b_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_margin.add_child(b_vb)
+
 	_title_lbl = Label.new()
 	_title_lbl.name = "TitleLabel"
-	_title_lbl.position = Vector2(16.0, 6.0)
-	_title_lbl.size = Vector2(648.0, 32.0)
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_lbl.add_theme_font_override("font", f)
 	_title_lbl.add_theme_font_size_override("font_size", 22)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80))
 	_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.01, 0.02, 0.98))
 	_title_lbl.add_theme_constant_override("outline_size", 7)
-	_banner_container.add_child(_title_lbl)
+	b_vb.add_child(_title_lbl)
 
 	_subtitle_lbl = Label.new()
 	_subtitle_lbl.name = "SubtitleLabel"
-	_subtitle_lbl.position = Vector2(16.0, 38.0)
-	_subtitle_lbl.size = Vector2(648.0, 22.0)
 	_subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle_lbl.add_theme_font_override("font", f)
 	_subtitle_lbl.add_theme_font_size_override("font_size", 13)
 	_subtitle_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.48))
 	_subtitle_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.01, 0.02, 0.96))
 	_subtitle_lbl.add_theme_constant_override("outline_size", 5)
-	_banner_container.add_child(_subtitle_lbl)
+	b_vb.add_child(_subtitle_lbl)
 
 
 func _show_letterbox_banner(title_txt: String, sub_txt: String, accent_col: Color) -> void:

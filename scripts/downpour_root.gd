@@ -2285,6 +2285,7 @@ func _build_deck_selector_modal() -> void:
 
 	collection_title_lbl = Label.new()
 	collection_title_lbl.text = "ARSENAL & CARD COLLECTION"
+	collection_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	collection_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	collection_title_lbl.add_theme_font_override("font", _get_font(true))
 	collection_title_lbl.add_theme_font_size_override("font_size", 28)
@@ -2399,6 +2400,8 @@ func _build_deck_selector_modal() -> void:
 	# Dedicated Card Inspection Detail Modal (opens over full-screen Arsenal)
 	collection_detail_modal = PanelContainer.new()
 	collection_detail_modal.set_anchors_preset(Control.PRESET_CENTER)
+	collection_detail_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	collection_detail_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	collection_detail_modal.offset_left = -360
 	collection_detail_modal.offset_top = -235
 	collection_detail_modal.offset_right = 360
@@ -5945,6 +5948,8 @@ func _build_roguelite_modals() -> void:
 	shop_modal.anchor_top = 0.5
 	shop_modal.anchor_right = 0.5
 	shop_modal.anchor_bottom = 0.5
+	shop_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	shop_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	shop_modal.offset_left = -430
 	shop_modal.offset_top = -295
 	shop_modal.offset_right = 430
@@ -5963,6 +5968,7 @@ func _build_roguelite_modals() -> void:
 
 	shop_title_lbl = Label.new()
 	shop_title_lbl.text = _tr("✦ RUNECASTER'S BAZAAR ✦", "✦ RUNOVÝ OBCHOD ✦")
+	shop_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shop_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop_title_lbl.add_theme_font_override("font", _get_font(true))
 	shop_title_lbl.add_theme_font_size_override("font_size", 25)
@@ -6035,6 +6041,8 @@ func _build_roguelite_modals() -> void:
 	sculpt_modal.anchor_top = 0.5
 	sculpt_modal.anchor_right = 0.5
 	sculpt_modal.anchor_bottom = 0.5
+	sculpt_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	sculpt_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	sculpt_modal.offset_left = -465
 	sculpt_modal.offset_top = -310
 	sculpt_modal.offset_right = 465
@@ -6049,6 +6057,7 @@ func _build_roguelite_modals() -> void:
 
 	sculpt_title_lbl = Label.new()
 	sculpt_title_lbl.text = _tr("RUNEFORGE — CARD TRANSMUTATION", "RUNOVÁ KOVÁRNA — ÚPRAVA KARET")
+	sculpt_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sculpt_title_lbl.add_theme_font_override("font", _get_font(true))
 	sculpt_title_lbl.add_theme_font_size_override("font_size", 24)
 	sculpt_title_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 0.54))
@@ -6122,6 +6131,8 @@ func _build_roguelite_modals() -> void:
 	almanac_modal.anchor_top = 0.5
 	almanac_modal.anchor_right = 0.5
 	almanac_modal.anchor_bottom = 0.5
+	almanac_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	almanac_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	almanac_modal.offset_left = -450
 	almanac_modal.offset_top = -305
 	almanac_modal.offset_right = 450
@@ -6605,6 +6616,7 @@ func _show_shop_toast(msg: String, col: Color = Color(0.46, 0.96, 0.62)) -> void
 	toast.z_index = 95
 	toast.add_theme_stylebox_override("panel", _make_pill_style(Color(0.06, 0.10, 0.08, 0.96), col, 4))
 	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	toast.offset_top = 18
 	toast.offset_left = -220
 	toast.offset_right = 220
@@ -7041,6 +7053,8 @@ func _build_map_guide_modal() -> void:
 	# Popup 1: Rules & Overview
 	map_guide_modal = PanelContainer.new()
 	map_guide_modal.set_anchors_preset(Control.PRESET_CENTER)
+	map_guide_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	map_guide_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	map_guide_modal.offset_left = -380
 	map_guide_modal.offset_top = -235
 	map_guide_modal.offset_right = 380
@@ -7100,6 +7114,8 @@ func _build_map_guide_modal() -> void:
 	# Popup 2: Cozy Centered Animated Map & Table Navigation Popup
 	map_nav_modal = PanelContainer.new()
 	map_nav_modal.set_anchors_preset(Control.PRESET_CENTER)
+	map_nav_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	map_nav_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
 	map_nav_modal.offset_left = -350
 	map_nav_modal.offset_top = -205
 	map_nav_modal.offset_right = 350

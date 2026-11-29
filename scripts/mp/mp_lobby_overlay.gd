@@ -350,6 +350,8 @@ func _build_ui() -> void:
 	_toast_panel = PanelContainer.new()
 	_toast_panel.anchor_left = 0.5; _toast_panel.anchor_right = 0.5
 	_toast_panel.anchor_top = 1.0; _toast_panel.anchor_bottom = 1.0
+	_toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_toast_panel.offset_left = -220; _toast_panel.offset_right = 220
 	_toast_panel.offset_top = -62; _toast_panel.offset_bottom = -20
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
