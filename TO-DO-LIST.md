@@ -25,6 +25,27 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 
 ---
 
+## 🛠️ Plánovaná Vlna (v0.206) — Tutoriál (Vampire Leech & Levý Panel), Ztlumení Hudby při Loadingu, Auto-Komiks jen s `OK` & Rework Fujira Intra
+> **Stav:** Naplánováno k realizaci (všechny body níže se provedou v dalším implementačním běhu v0.206).
+- [ ] **1. Tutoriál — Oprava Vampire Leech (`SPEC_VAMPIRE`) & nové animace (`scripts/battle_table_3d.gd`, `scripts/cinematic_director.gd`, `scripts/battle/power_card_vfx_showcase.gd`):**
+  - Diagnostikovat a opravit krok 6 tutoriálu (`tutorial_step == 6`, `tutorial_substep == 0`), kde `SPEC_VAMPIRE` (Upíří pijavice / *Vampire Leech*) nefunguje korektně a nespouští novou True-3D animaci Power karty.
+  - Zajistit plnou funkčnost efektu, přehrání nové 3D animace s Action Caption Barem a čistý přechod do podkroku `substep == 1` (baňka IGNIS).
+- [ ] **2. Tutoriál — Přesun textu z horního středu vlevo (`scripts/battle_table_3d.gd` — `_layout_tutorial_ghost_center_panel`):**
+  - Přesunout panel instrukcí tutoriálu (`tutorial_ghost_center_panel`) z horního středu (`mid_x`, `offset_top = 14.0`) na **levou stranu** (`anchor_left = 0.0`, `offset_left = 14.0`, přímo pod sjednocený blok Poháru + Srdce + Štítu na osu ostatních pop-up oken), aby nepřekrýval stůl a byl vizuálně jednotný se `spirko_tip_popup`.
+- [ ] **3. Loading Screen — Ztlumení herní hudby proti překrývání (`scripts/downpour_root.gd`, `scripts/ui/snake_loading_screen.gd`):**
+  - V `show_ouroboros_loading()` pozastavit/ztlumit běžící herní hudbu a ambient (`bgm_player`, `amb_player`, `battle_bgm_players`) sjednoceným mute flagem a po skončení (`loader.finished`) hudbu plynule obnovit, aby se zvuk Úroborového hada (`sfx_loading_snake.mp3`) nikdy nepřekrýval s hudbou v pozadí.
+- [ ] **4. Komiksový Lore — Automatický běh bez tlačítek + tlačítko `OK` až na konci (`scripts/ui/comic_cutscene_player.gd`, `scripts/downpour_root.gd`):**
+  - Při herním a lore přehrávání skrýt všechna průběžná ovládací tlačítka (`◄`, `►`, `MANUAL/AUTO`, `Skip [ESC]`, průběžné `Pokračovat` i spodní nápovědu).
+  - Komiks pojede **automaticky** od prvního po poslední panel (`auto_advance = true`); na posledním panelu se sám nezavře, ale teprve po jeho dohrání zobrazí jediné čisté tlačítko **`OK`** k potvrzení a zavření. (Krokovací ovladače zůstanou pouze v Dev Toolu 2 `[F10]`.)
+- [ ] **5. Fujira Studios Intro — Původní barvy, bez ptáků/zvířat, detailnější & menší hora Kriváň, jen jemný sníh (`scripts/ui/fujira_studio_intro.gd`):**
+  - Obnovit původní teplejší barevnou paletu (`rock_tint = Color(0.86, 0.44, 0.20)`, `shadow_tint = Color(0.42, 0.24, 0.20)`, teplé sluneční světlo `Color(1.0, 0.86, 0.62)` + zlatý rim light `Color(1.0, 0.78, 0.40)`).
+  - Odstranit létající/skákající siluety ptáků a zvířat nad horou — čistá kompozice hory Kriváň a východu slunce.
+  - Zmenšit horu (`scale` z `0.74` na `~0.58–0.62`) a zvýšit její detail (ostřejší skalní kresba, lepší světelný reliéf hřebenů, čistý ink obrys bez artefaktů).
+  - Výrazně ubrat sníh — jen lehký jemný poprašek (`GPUParticles3D.amount` snížit z `96` na `~20–28`, 2D vločky z `38` na `~12–16` s jemnou průhledností).
+- [ ] **6. Ověření po implementaci v0.206:** 8/8 headless testovacích sad (`exit 0`) + RTX 4060 GPU vizuální QA (tutoriál krok 6 s Vampire Leech a levým panelem, čistý auto-komiks s `OK` a přepracované Fujira intro).
+
+---
+
 ## 🎨 Zbývající Vlny Grafiky & Příběhu (Campaign Story v2.0 — M2B–M6)
 > **Master Blueprint:** [CAMPAIGN_STORY_V2_MASTER_PLAN.md](docs/CAMPAIGN_STORY_V2_MASTER_PLAN.md)
 - [ ] **M2B + M3 (Model Sheets 5 Bossů + Vlna 1 Grafiky Akt I–V & Epilog):** Vygenerovat `sheet_ramesses`, `sheet_caesar`, `sheet_charles4`, `sheet_anne_bonny`, `sheet_capone` + 2.5D vrstvy (`build_comic_layers.py`) pro `COMIC_ERA1–5_*` a `COMIC_EPILOGUE_FINALE`.
