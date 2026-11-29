@@ -65,6 +65,7 @@ var dev_inspector: DevAssetInspectorScript
 var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
+var _comic_music_muted: bool = false
 var collection_close_btn: Button
 var collection_det_close_btn: Button
 var _explain_back_btn: Button
@@ -644,10 +645,11 @@ func _notification(what: int) -> void:
 func _on_window_focus_changed(focused: bool) -> void:
 	window_focused = focused
 	var paused := not focused
+	var mus_paused := paused or _comic_music_muted
 	if is_instance_valid(bgm_player):
-		bgm_player.stream_paused = paused
+		bgm_player.stream_paused = mus_paused
 	if is_instance_valid(amb_player):
-		amb_player.stream_paused = paused
+		amb_player.stream_paused = mus_paused
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_paused"):
 		splash_intro_node.call("set_audio_paused", paused)
 	if is_instance_valid(splash_sfx_player):
@@ -662,7 +664,7 @@ func _on_window_focus_changed(focused: bool) -> void:
 	for k in battle_bgm_players.keys():
 		var bp: AudioStreamPlayer = battle_bgm_players[k]
 		if is_instance_valid(bp):
-			bp.stream_paused = paused
+			bp.stream_paused = mus_paused
 	for sp in sfx_pool:
 		if is_instance_valid(sp):
 			sp.stream_paused = paused
@@ -1123,6 +1125,7 @@ func _ready() -> void:
 	comic_player = ComicCutscenePlayerScript.new()
 	comic_layer.add_child(comic_player)
 	comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
+	comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
 
 	_apply_audio_state()
 	# Startup opens directly with the Fujira Studios intro + Fujira Studios sound
@@ -1459,6 +1462,19 @@ func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), durati
 	add_child(loader)
 
 
+func _set_comic_music_muted(muted: bool) -> void:
+	_comic_music_muted = muted
+	var mus_paused := (not window_focused) or _comic_music_muted
+	if is_instance_valid(bgm_player):
+		bgm_player.stream_paused = mus_paused
+	if is_instance_valid(amb_player):
+		amb_player.stream_paused = mus_paused
+	for k in battle_bgm_players.keys():
+		var bp: AudioStreamPlayer = battle_bgm_players[k]
+		if is_instance_valid(bp):
+			bp.stream_paused = mus_paused
+
+
 func _play_story_comic_once(scene_id: String, on_done: Callable = Callable()) -> void:
 	if scene_id == "":
 		if on_done.is_valid():
@@ -1483,7 +1499,7 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable()) ->
 			fn.call()
 	conn_arr.append(handler)
 	comic_player.scene_finished.connect(handler)
-	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), true, false)
+	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), false, false)
 
 
 func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
@@ -6967,7 +6983,7 @@ func _rebuild_almanac_ui() -> void:
 				rbtn.pressed.connect(func():
 					_play_sfx("ui_click")
 					_close_animated_modal(almanac_modal)
-					comic_player.play_scene(cid_cap, lang_code, true, false)
+					comic_player.play_scene(cid_cap, lang_code, false, false)
 				)
 				hb.add_child(rbtn)
 			almanac_list_box.add_child(row)

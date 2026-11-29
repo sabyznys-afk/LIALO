@@ -1,10 +1,8 @@
 extends CanvasLayer
-## LIALO Ouroboros Serpent Loading Screen (v3 — Ultra-Detailed Woodcut 2D Edition)
-## - High-resolution 1024x256 anatomical keeled-scale serpent body ribbon with seamless UV tiling
-## - Detailed fanged head (closed/open) + spined barbed tail + crimson woodcut aura
-## - Used whenever loading Campaign battles, Multiplayer matches, or World transitions
-## - Plays ONLY the rich studio track assets/audio/sfx_loading_snake.mp3 (no simple sine tones!)
-## - Supports fast transition loading mode (auto-fires on_mid_load callback behind cover)
+## LIALO Ouroboros Serpent Loading Screen (v4 — Hand-Inked Woodcut & Five-Seals Alchemical Ring)
+## - High-resolution seamless crimson & gold keeled-scale serpent ribbon + ornate open/closed heads & barbed tail
+## - Five-Seals rotating alchemical sigil ring + parchment grain background + LialoDisplay typography
+## - Plays ONLY the rich studio track assets/audio/sfx_loading_snake.mp3
 
 signal finished
 
@@ -15,12 +13,14 @@ const HEAD_CLOSED_PATH := "res://assets/ui/ouroboros_head_closed.png"
 const HEAD_OPEN_PATH := "res://assets/ui/ouroboros_head_open.png"
 const BODY_STRIP_PATH := "res://assets/ui/ouroboros_body_strip.png"
 const TAIL_PATH := "res://assets/ui/ouroboros_tail.png"
+const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
+const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 
 const AUDIO_MAX_SEC := 15.0
-const SEGMENTS := 64
-const SEG_SPACING := 9.2
+const SEGMENTS := 68
+const SEG_SPACING := 8.8
 const START_CIRCLE_R := 188.0
-const SEAL_CIRCLE_R := 124.0
+const SEAL_CIRCLE_R := 126.0
 
 var volume_db: float = -4.0
 var loading_title: String = "LOADING"
@@ -37,6 +37,8 @@ var _canvas: Control
 var _label: Label
 var _sub_label: Label
 var _player: AudioStreamPlayer
+var _font_disp: Font
+var _font_body: Font
 
 # High-res textures
 var _tex_head_closed: Texture2D
@@ -76,14 +78,29 @@ func configure_transition(title: String, mid_cb: Callable = Callable(), duration
 	volume_db = vol_db
 
 
+static func _load_ouro_tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var t := Toon.tex(path)
+		if t != null:
+			return t
+	if FileAccess.file_exists(path):
+		var img := Image.new()
+		if img.load(ProjectSettings.globalize_path(path)) == OK and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
 func _ready() -> void:
 	layer = 95
 	_rng.seed = int(Time.get_ticks_msec()) ^ 2026193
 
-	_tex_head_closed = Toon.tex(HEAD_CLOSED_PATH)
-	_tex_head_open = Toon.tex(HEAD_OPEN_PATH)
-	_tex_body = Toon.tex(BODY_STRIP_PATH)
-	_tex_tail = Toon.tex(TAIL_PATH)
+	_font_disp = load(FONT_DISP_PATH) as Font if ResourceLoader.exists(FONT_DISP_PATH) else ThemeDB.fallback_font
+	_font_body = load(FONT_BODY_PATH) as Font if ResourceLoader.exists(FONT_BODY_PATH) else ThemeDB.fallback_font
+
+	_tex_head_closed = _load_ouro_tex(HEAD_CLOSED_PATH)
+	_tex_head_open = _load_ouro_tex(HEAD_OPEN_PATH)
+	_tex_body = _load_ouro_tex(BODY_STRIP_PATH)
+	_tex_tail = _load_ouro_tex(TAIL_PATH)
 	_load_bg_card_textures()
 
 	_root = Control.new()
@@ -94,7 +111,7 @@ func _ready() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.032, 0.019, 0.020, 1.0)
+	bg.color = Color(0.036, 0.022, 0.020, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
 
@@ -110,13 +127,14 @@ func _ready() -> void:
 	_label.text = loading_title
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_label.offset_top = -98
-	_label.offset_left = -320
-	_label.offset_right = 320
-	_label.add_theme_font_size_override("font_size", 24)
-	_label.add_theme_color_override("font_color", Color(0.94, 0.80, 0.48))
-	_label.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
-	_label.add_theme_constant_override("outline_size", 5)
+	_label.offset_top = -102
+	_label.offset_left = -360
+	_label.offset_right = 360
+	_label.add_theme_font_override("font", _font_disp)
+	_label.add_theme_font_size_override("font_size", 26)
+	_label.add_theme_color_override("font_color", Color(0.96, 0.82, 0.44))
+	_label.add_theme_color_override("font_outline_color", Color(0.03, 0.015, 0.015))
+	_label.add_theme_constant_override("outline_size", 6)
 	_root.add_child(_label)
 
 	_sub_label = Label.new()
@@ -124,16 +142,16 @@ func _ready() -> void:
 	_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_sub_label.offset_top = -62
-	_sub_label.offset_left = -280
-	_sub_label.offset_right = 280
+	_sub_label.offset_left = -300
+	_sub_label.offset_right = 300
+	_sub_label.add_theme_font_override("font", _font_body)
 	_sub_label.add_theme_font_size_override("font_size", 14)
-	_sub_label.add_theme_color_override("font_color", Color(0.76, 0.62, 0.46, 0.85))
+	_sub_label.add_theme_color_override("font_color", Color(0.78, 0.66, 0.48, 0.88))
 	_root.add_child(_sub_label)
 
 	var vs := _vp_size()
 	var center := vs * 0.5
 	if transition_mode:
-		# Start already sweeping into the center coil so loading feels immediate and vivid!
 		_circle_ang = PI * 0.9
 		_circle_r = START_CIRCLE_R
 		_head_pos = center + Vector2(cos(_circle_ang), sin(_circle_ang)) * _circle_r
@@ -152,7 +170,6 @@ func _ready() -> void:
 
 	_init_bg_cards(vs)
 
-	# Smooth quick fade-in over 0.22s so loading transitions feel crisp
 	var fade_in := create_tween()
 	fade_in.tween_property(_root, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -254,7 +271,6 @@ func _process(delta: float) -> void:
 	_bite_flash = maxf(0.0, _bite_flash - dt * 2.8)
 	_tail_dodge_offset = lerpf(_tail_dodge_offset, 0.0, 1.0 - exp(-5.5 * dt))
 
-	# Fire heavy scene load callback safely once loading screen is opaque (~0.26s)
 	if not _mid_fired and _t >= 0.26:
 		_mid_fired = true
 		if on_mid_load.is_valid():
@@ -440,30 +456,44 @@ func _sample_spine(center: Vector2) -> PackedVector2Array:
 
 func _seg_half_width(u: float) -> float:
 	if u < 0.09:
-		return lerpf(19.5, 24.5, u / 0.09)
-	return lerpf(24.5, 5.5, pow((u - 0.09) / 0.91, 1.28))
+		return lerpf(19.5, 25.0, u / 0.09)
+	return lerpf(25.0, 6.2, pow((u - 0.09) / 0.91, 1.25))
 
 
 func _draw_scene() -> void:
 	var vs := _vp_size()
 	var center := vs * 0.5
 
+	# Subtle warm alchemical parchment aura behind center seal
+	_canvas.draw_circle(center, SEAL_CIRCLE_R + 140.0, Color(0.16, 0.06, 0.04, 0.22 + _seal_glow * 0.16))
+	_canvas.draw_circle(center, SEAL_CIRCLE_R + 55.0, Color(0.45, 0.18, 0.08, 0.10 + _seal_glow * 0.22))
+
 	_draw_bg_cards()
 
-	# Ancient woodcut ritual rings behind serpent
-	var ring_a := 0.24 + _seal_glow * 0.65
-	var ring_col := Color(0.68, 0.20, 0.14, ring_a).lerp(Color(1.0, 0.78, 0.32, ring_a), _seal_glow)
-	_canvas.draw_arc(center, _circle_r + 46.0, 0.0, TAU, 96, ring_col, 2.4)
-	_canvas.draw_arc(center, _circle_r - 38.0, 0.0, TAU, 96, Color(ring_col.r, ring_col.g, ring_col.b, ring_a * 0.65), 1.6)
-	for ti in range(24):
-		var a := float(ti) * (TAU / 24.0) + _t * (0.28 + _seal_glow * 0.6)
+	# Ornate Engraved Five-Seals Alchemical Ring behind Serpent
+	var ring_a := 0.30 + _seal_glow * 0.65
+	var ring_col := Color(0.74, 0.28, 0.16, ring_a).lerp(Color(1.0, 0.80, 0.34, ring_a), _seal_glow)
+	_canvas.draw_arc(center, _circle_r + 52.0, 0.0, TAU, 96, Color(ring_col.r, ring_col.g, ring_col.b, ring_a * 0.45), 1.4)
+	_canvas.draw_arc(center, _circle_r + 44.0, 0.0, TAU, 96, ring_col, 2.6)
+	_canvas.draw_arc(center, _circle_r - 38.0, 0.0, TAU, 96, Color(ring_col.r, ring_col.g, ring_col.b, ring_a * 0.72), 1.8)
+	for ti in range(36):
+		var a := float(ti) * (TAU / 36.0) + _t * (0.24 + _seal_glow * 0.55)
+		var len_tick := 12.0 if (ti % 3 == 0) else 6.0
 		var p1 := center + Vector2(cos(a), sin(a)) * (_circle_r + 39.0)
-		var p2 := center + Vector2(cos(a), sin(a)) * (_circle_r + 53.0)
-		_canvas.draw_line(p1, p2, ring_col, 1.9)
+		var p2 := center + Vector2(cos(a), sin(a)) * (_circle_r + 39.0 + len_tick)
+		_canvas.draw_line(p1, p2, ring_col, 2.0 if (ti % 3 == 0) else 1.2)
+
+	# 5 Golden Seal Nodes Orbiting the Alchemical Ring
+	for si in range(5):
+		var sa := float(si) * (TAU / 5.0) - _t * 0.32
+		var sp := center + Vector2(cos(sa), sin(sa)) * (_circle_r + 48.0)
+		_canvas.draw_circle(sp, 8.5, Color(0.05, 0.03, 0.03, 0.92))
+		_canvas.draw_circle(sp, 6.2, Color(ring_col.r, ring_col.g, ring_col.b, 0.45 + _seal_glow * 0.50))
+		_canvas.draw_arc(sp, 8.5, 0.0, TAU, 16, ring_col, 1.8)
 
 	if _seal_glow > 0.01:
 		var shock_r := SEAL_CIRCLE_R + _seal_glow * 140.0
-		_canvas.draw_arc(center, shock_r, 0.0, TAU, 96, Color(1.0, 0.76, 0.28, (1.0 - _seal_glow) * 0.88), 4.2)
+		_canvas.draw_arc(center, shock_r, 0.0, TAU, 96, Color(1.0, 0.78, 0.30, (1.0 - _seal_glow) * 0.88), 4.2)
 
 	var pts := _sample_spine(center)
 	var n := pts.size()
@@ -474,11 +504,11 @@ func _draw_scene() -> void:
 	for i in range(n - 1):
 		var u := float(i) / float(n - 1)
 		var hw := _seg_half_width(u)
-		_canvas.draw_line(pts[i] + Vector2(7, 10), pts[i + 1] + Vector2(7, 10), Color(0.0, 0.0, 0.0, 0.45), hw * 1.9)
+		_canvas.draw_line(pts[i] + Vector2(8, 11), pts[i + 1] + Vector2(8, 11), Color(0.0, 0.0, 0.0, 0.48), hw * 1.95)
 
 	var tangents: Array[Vector2] = []
 	for i in range(n):
-		var fwd := (pts[maxi(i - 1, 0)] - pts[mini(i + 1, n - 1)])
+		var fwd := (pts[maxi(i - 2, 0)] - pts[mini(i + 2, n - 1)])
 		tangents.append(fwd.normalized() if fwd.length_squared() > 0.0001 else Vector2.RIGHT)
 
 	var left_pts := PackedVector2Array()
@@ -493,12 +523,15 @@ func _draw_scene() -> void:
 		if i > 0:
 			arc_lens.append(arc_lens[i - 1] + pts[i].distance_to(pts[i - 1]))
 
-	# Continuous arc-length UV tiled detailed 1024x256 keeled-scale serpent body!
+	# Continuous arc-length UV tiled detailed 1024x256 keeled-scale serpent body with gold-leaf pulse
 	if _tex_body != null:
-		var tile_px := 220.0
-		var tint := Color.WHITE.lerp(Color(1.0, 0.90, 0.65), _seal_glow * 0.35)
-		var cols := PackedColorArray([tint, tint, tint, tint])
+		var tile_px := 210.0
+		var pulse_pos := fmod(_t * 0.9, 1.3)
 		for i in range(n - 2, -1, -1):
+			var u := float(i) / float(n - 1)
+			var shim := clampf(1.0 - absf(u - pulse_pos) * 5.0, 0.0, 1.0) * (0.25 + _seal_glow * 0.45)
+			var tint := Color.WHITE.lerp(Color(1.0, 0.90, 0.62), _seal_glow * 0.25 + shim)
+			var cols := PackedColorArray([tint, tint, tint, tint])
 			var u0 := arc_lens[i] / tile_px
 			var u1 := arc_lens[i + 1] / tile_px
 			var quad := PackedVector2Array([left_pts[i], right_pts[i], right_pts[i + 1], left_pts[i + 1]])
@@ -513,18 +546,20 @@ func _draw_scene() -> void:
 	if _tex_tail != null:
 		var tail_pos := pts[n - 1]
 		var tail_ang := tangents[n - 1].angle()
-		_canvas.draw_set_transform(tail_pos, tail_ang, Vector2(0.38, 0.38))
-		_canvas.draw_texture(_tex_tail, Vector2(-240.0, -80.0), Color.WHITE)
+		var t_sz := _tex_tail.get_size()
+		_canvas.draw_set_transform(tail_pos, tail_ang, Vector2(0.36, 0.36))
+		_canvas.draw_texture(_tex_tail, Vector2(-t_sz.x * 0.84, -t_sz.y * 0.5), Color.WHITE)
 		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# Detailed fanged woodcut head
 	var head_tex := _tex_head_open if (_jaw_open > 0.45 and _tex_head_open != null) else _tex_head_closed
 	if head_tex != null:
 		var head_ang := tangents[0].angle()
-		var h_sc := 0.38 + _jaw_open * 0.045 + _seal_glow * 0.035
-		var h_tint := Color.WHITE.lerp(Color(1.0, 0.88, 0.62), _seal_glow * 0.45)
+		var h_sc := 0.24 + _jaw_open * 0.025 + _seal_glow * 0.020
+		var h_tint := Color.WHITE.lerp(Color(1.0, 0.88, 0.62), _seal_glow * 0.35)
+		var h_sz := head_tex.get_size()
 		_canvas.draw_set_transform(pts[0], head_ang, Vector2(h_sc, h_sc))
-		_canvas.draw_texture(head_tex, Vector2(-150.0, -144.0), h_tint)
+		_canvas.draw_texture(head_tex, Vector2(-h_sz.x * 0.28, -h_sz.y * 0.5), h_tint)
 		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if _bite_flash > 0.01:

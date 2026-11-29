@@ -1,17 +1,17 @@
 class_name ComicCutscenePlayer
 extends Control
 
-## Animated Dark-Woodcut Motion-Comic Engine v2.0 for LIALO.
+## Animated Hand-Inked Woodcut Motion-Comic Engine v2.1 for LIALO.
 ## Features:
-## - 6 Cinematic Page Templates (STAIRCASE_4, TRIPTYCH_TALL, SPLASH_HERO,
-##   DIAGONAL_SLASH, FLASHBACK_TORN, MID_BATTLE_CUTIN)
-## - 4-Layer 2.5D Depth Stack (L0_bg, L1_mid + puppet sway, L2_fx + emissive
-##   gold-leaf glint, L3_fg pop-out) + rich procedural woodcut-ink fallback
-## - 3 Custom Shaders: comic_ink_reveal, comic_woodcut_post, comic_puppet_sway
-## - 2-Frame B&W Impact Flash, Page Micro-Shake, Typewriter Speech Bubbles & Prev/Next UI
+## - 7 Cinematic Layouts including Multi-Row Stacked Grids (STACKED_SPLIT_4,
+##   SPLASH_HERO, FLASHBACK_TORN 2-row, STAIRCASE_4, TRIPTYCH_TALL, DIAGONAL_SLASH, MID_BATTLE_CUTIN)
+## - 6 Choreographed Entrances (slide_left, drop_top, slash_right, rise_bottom, zoom_punch, ink_bloom)
+## - 4 Directional Screen/Page Shake Profiles (horizontal_jolt, vertical_slam, diagonal_slash_kick, subtle_tremor)
+## - Hand-Inked Comic Speech Balloons with Pointed Tails & Manual Confirm Button (SFX-only, no BGM)
 
 signal scene_finished(scene_id: String)
 signal sfx_requested(sfx_key: String)
+signal comic_music_mute_requested(muted: bool)
 
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const Toon := preload("res://scripts/toon_style.gd")
@@ -24,6 +24,9 @@ const SHADER_INK_REVEAL := "res://shaders/comic_ink_reveal.gdshader"
 const SHADER_WOODCUT_POST := "res://shaders/comic_woodcut_post.gdshader"
 const SHADER_PUPPET_SWAY := "res://shaders/comic_puppet_sway.gdshader"
 
+const DEFAULT_ENTERS := ["slide_left", "drop_top", "slash_right", "rise_bottom", "zoom_punch"]
+const DEFAULT_SHAKES := ["horizontal_jolt", "vertical_slam", "diagonal_slash_kick", "subtle_tremor"]
+
 var _font_disp: Font
 var _font_body: Font
 var _font_quill: Font
@@ -35,7 +38,7 @@ var _sh_puppet_sway: Shader
 var _scene_id: String = ""
 var _scene: Dictionary = {}
 var _lang: String = "en"
-var _auto_advance: bool = true
+var _auto_advance: bool = false
 var _embedded: bool = false
 var _playing: bool = false
 var _panel_idx: int = -1
@@ -44,7 +47,10 @@ var _fx_time: float = 0.0
 var _is_headless: bool = false
 var _shake_timer: float = 0.0
 var _shake_amp: float = 0.0
+var _shake_style: String = "horizontal_jolt"
 var _impact_timer: float = 0.0
+var _slash_fx_timer: float = 0.0
+var _slash_rect: Rect2 = Rect2()
 var _bubble_tween: Tween
 
 var _bg_rect: ColorRect
@@ -52,7 +58,8 @@ var _page_pan: PanelContainer
 var _page_base_pos: Vector2 = Vector2.ZERO
 var _act_pill: Label
 var _title_lbl: Label
-var _hint_lbl: Label
+var _progress_lbl: Label
+var _confirm_btn: Button
 var _prev_btn: Button
 var _next_btn: Button
 var _auto_btn: Button
@@ -101,8 +108,8 @@ func _build_shell() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
 	_page_pan = PanelContainer.new()
@@ -111,7 +118,7 @@ func _build_shell() -> void:
 	page_sb.border_color = Color(0.86, 0.68, 0.28, 0.94)
 	page_sb.set_border_width_all(3)
 	page_sb.set_corner_radius_all(12)
-	page_sb.set_content_margin_all(16)
+	page_sb.set_content_margin_all(14)
 	_page_pan.add_theme_stylebox_override("panel", page_sb)
 	margin.add_child(_page_pan)
 
@@ -152,7 +159,7 @@ func _build_shell() -> void:
 	_prev_btn = _make_hdr_btn("◄", Vector2(36, 32), func(): prev_panel())
 	hdr.add_child(_prev_btn)
 
-	_auto_btn = _make_hdr_btn("AUTO", Vector2(68, 32), func(): toggle_autoplay())
+	_auto_btn = _make_hdr_btn("MANUAL", Vector2(76, 32), func(): toggle_autoplay())
 	hdr.add_child(_auto_btn)
 
 	_next_btn = _make_hdr_btn("►", Vector2(36, 32), func(): advance_or_finish())
@@ -168,12 +175,39 @@ func _build_shell() -> void:
 	_stage_area.resized.connect(_layout_panels)
 	vb.add_child(_stage_area)
 
-	_hint_lbl = Label.new()
-	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_lbl.add_theme_font_override("font", _font_body)
-	_hint_lbl.add_theme_font_size_override("font_size", 13)
-	_hint_lbl.add_theme_color_override("font_color", Color(0.84, 0.76, 0.60))
-	vb.add_child(_hint_lbl)
+	# Bottom Confirmation Bar — lets player read bubbles & captions at leisure and explicitly Confirm
+	var footer_hb := HBoxContainer.new()
+	footer_hb.add_theme_constant_override("separation", 12)
+	vb.add_child(footer_hb)
+
+	_progress_lbl = Label.new()
+	_progress_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_progress_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_progress_lbl.add_theme_font_override("font", _font_body)
+	_progress_lbl.add_theme_font_size_override("font_size", 13)
+	_progress_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62))
+	footer_hb.add_child(_progress_lbl)
+
+	_confirm_btn = Button.new()
+	_confirm_btn.custom_minimum_size = Vector2(232, 38)
+	_confirm_btn.text = "Pokračovat ▸ [SPACE]"
+	_confirm_btn.add_theme_font_override("font", _font_disp)
+	_confirm_btn.add_theme_font_size_override("font_size", 14)
+	_confirm_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.74))
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.24, 0.16, 0.08, 0.98)
+	csb.border_color = Color(0.96, 0.78, 0.30, 0.98)
+	csb.set_border_width_all(2)
+	csb.set_corner_radius_all(8)
+	csb.set_content_margin_all(6)
+	_confirm_btn.add_theme_stylebox_override("normal", csb)
+	var chsb := csb.duplicate() as StyleBoxFlat
+	chsb.bg_color = Color(0.36, 0.24, 0.11, 1.0)
+	chsb.border_color = Color(1.0, 0.90, 0.46, 1.0)
+	_confirm_btn.add_theme_stylebox_override("hover", chsb)
+	_confirm_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_confirm_btn.pressed.connect(advance_or_finish)
+	footer_hb.add_child(_confirm_btn)
 
 	_weather_ctrl = Control.new()
 	_weather_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -187,6 +221,7 @@ func _build_shell() -> void:
 		_post_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_post_mat = ShaderMaterial.new()
 		_post_mat.shader = _sh_woodcut_post
+		_post_mat.set_shader_parameter("u_comic_ink", 0.72)
 		_post_rect.material = _post_mat
 		add_child(_post_rect)
 
@@ -239,7 +274,7 @@ static func has_layered_art(scene_id: String, panel_idx_1based: int = 1) -> bool
 static func get_scene_layer_summary(scene_id: String) -> String:
 	var sc: Dictionary = StoryData.get_comic_scene(scene_id)
 	var panels: Array = sc.get("panels", [])
-	var tpl := str(sc.get("template", "STAIRCASE_4"))
+	var tpl := str(sc.get("template", "STACKED_SPLIT_4"))
 	var layered_cnt := 0
 	for i in range(panels.size()):
 		if has_layered_art(scene_id, i + 1):
@@ -247,7 +282,7 @@ static func get_scene_layer_summary(scene_id: String) -> String:
 	return "Template: %s | Panels: %d | Detailed Layered PNGs: %d/%d" % [tpl, panels.size(), layered_cnt, panels.size()]
 
 
-func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true, embedded: bool = false) -> void:
+func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = false, embedded: bool = false) -> void:
 	var data: Dictionary = StoryData.get_comic_scene(scene_id)
 	if data.is_empty():
 		visible = false
@@ -263,11 +298,15 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_panel_timer = 0.0
 	_fx_time = 0.0
 	_shake_timer = 0.0
+	_slash_fx_timer = 0.0
 	_impact_timer = 0.0
 	_burst_pts.clear()
 	visible = true
 
-	var tpl := str(data.get("template", "STAIRCASE_4"))
+	# Silence BGM while comic plays (SFX remain active)
+	comic_music_mute_requested.emit(true)
+
+	var tpl := str(data.get("template", "STACKED_SPLIT_4"))
 	var is_cutin := (tpl == "MID_BATTLE_CUTIN")
 	var pal: Dictionary = data.get("palette", {})
 	var bg_col: Color = pal.get("bg", Color(0.06, 0.05, 0.05))
@@ -290,19 +329,18 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 		psb.border_color = accent
 	_page_pan.add_theme_stylebox_override("panel", psb)
 
-	# Adjust page container vertical framing for MID_BATTLE_CUTIN so live 3D table peeks above/below
 	var margin_node := _page_pan.get_parent() as MarginContainer
 	if margin_node != null:
 		if is_cutin:
 			var vp_h := maxf(480.0, get_viewport_rect().size.y)
-			var pad_v := int(vp_h * 0.18)
+			var pad_v := int(vp_h * 0.17)
 			margin_node.add_theme_constant_override("margin_top", pad_v)
 			margin_node.add_theme_constant_override("margin_bottom", pad_v)
 			margin_node.add_theme_constant_override("margin_left", 72)
 			margin_node.add_theme_constant_override("margin_right", 72)
 		else:
-			margin_node.add_theme_constant_override("margin_top", 18)
-			margin_node.add_theme_constant_override("margin_bottom", 18)
+			margin_node.add_theme_constant_override("margin_top", 16)
+			margin_node.add_theme_constant_override("margin_bottom", 16)
 			margin_node.add_theme_constant_override("margin_left", 28)
 			margin_node.add_theme_constant_override("margin_right", 28)
 
@@ -310,13 +348,13 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_title_lbl.text = str(data.get("title_cs" if lang == "cs" else "title_en", scene_id))
 	_skip_btn.text = "Přeskočit [ESC]" if lang == "cs" else "Skip [ESC]"
 	_update_auto_btn_label()
-	_hint_lbl.text = "[KLIK / SPACE] Další panel  •  [←/→] Listovat  •  [ESC] Přeskočit" if lang == "cs" else "[CLICK / SPACE] Next Panel  •  [←/→] Browse  •  [ESC] Skip"
 
 	if is_instance_valid(_post_mat):
 		var sep_val := float(data.get("sepia", 0.0))
 		_post_mat.set_shader_parameter("u_sepia", sep_val)
 		_post_mat.set_shader_parameter("u_impact_invert", 0.0)
-		_post_mat.set_shader_parameter("u_strength", 0.0 if is_cutin else (0.35 + sep_val * 0.45))
+		_post_mat.set_shader_parameter("u_comic_ink", 0.74)
+		_post_mat.set_shader_parameter("u_strength", 0.0 if is_cutin else (0.34 + sep_val * 0.42))
 		_post_mat.set_shader_parameter("u_tint", Color(1.0, 0.94, 0.84) if sep_val > 0.1 else Color(1.0, 0.97, 0.93))
 
 	_init_weather(str(data.get("weather", "rain")))
@@ -327,7 +365,22 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 
 func _update_auto_btn_label() -> void:
 	if is_instance_valid(_auto_btn):
-		_auto_btn.text = ("AUTO ▶" if _auto_advance else "PAUSE II")
+		_auto_btn.text = ("AUTO ▶" if _auto_advance else "MANUAL")
+
+
+func _update_confirm_footer() -> void:
+	var panels: Array = _scene.get("panels", [])
+	var total := maxi(1, panels.size())
+	var cur := clampi(_panel_idx + 1, 1, total)
+	var is_last := (_panel_idx >= total - 1)
+	if is_instance_valid(_progress_lbl):
+		var nav_hint := "[KLIK / SPACE] Další  •  [←/→] Listovat  •  [ESC] Zavřít" if _lang == "cs" else "[CLICK / SPACE] Next  •  [←/→] Browse  •  [ESC] Skip"
+		_progress_lbl.text = "Panel %d / %d    •    %s" % [cur, total, nav_hint]
+	if is_instance_valid(_confirm_btn):
+		if _lang == "cs":
+			_confirm_btn.text = "Dokončit ⚔ [SPACE]" if is_last else "Pokračovat ▸ [SPACE]"
+		else:
+			_confirm_btn.text = "Finish ⚔ [SPACE]" if is_last else "Continue ▸ [SPACE]"
 
 
 func toggle_autoplay() -> void:
@@ -340,6 +393,9 @@ func stop_scene() -> void:
 		return
 	_playing = false
 	visible = false
+	if _bubble_tween and _bubble_tween.is_valid():
+		_bubble_tween.kill()
+	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
 	_clear_panels()
 	scene_finished.emit(finished_id)
@@ -348,7 +404,6 @@ func stop_scene() -> void:
 func advance_or_finish() -> void:
 	if not _playing:
 		return
-	# If active panel still runs typewriter dialogue, complete it cleanly first
 	if _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
 		var cur: Dictionary = _panel_nodes[_panel_idx]
 		var blbl: Label = cur.get("bubble_lbl", null) as Label
@@ -375,6 +430,7 @@ func prev_panel() -> void:
 		cur_card.modulate.a = 0.0
 	_panel_idx -= 1
 	_focus_panel_visuals(_panel_idx)
+	_update_confirm_footer()
 
 
 func _clear_panels() -> void:
@@ -396,32 +452,75 @@ static func _localize_speaker(spk: String, lang: String) -> String:
 		_: return spk
 
 
+func _draw_comic_speech_balloon(b_ctrl: Control, b_style: String, tail_dir: String) -> void:
+	var s := b_ctrl.size
+	if s.x < 30.0 or s.y < 24.0:
+		return
+	var r_body := Rect2(Vector2(2.0, 12.0), Vector2(s.x - 6.0, s.y - 16.0))
+	var fill := Color(0.96, 0.91, 0.80, 0.97)
+	var border := Color(0.05, 0.03, 0.02, 1.0)
+	if b_style == "ghost":
+		fill = Color(0.06, 0.11, 0.14, 0.95)
+		border = Color(0.42, 0.90, 1.0, 0.96)
+	elif b_style == "shout":
+		fill = Color(0.20, 0.05, 0.05, 0.97)
+		border = Color(1.0, 0.72, 0.24, 1.0)
+
+	# Drop ink shadow behind balloon
+	var sh_rect := Rect2(r_body.position + Vector2(3.0, 3.0), r_body.size)
+	b_ctrl.draw_rect(sh_rect, Color(0.02, 0.015, 0.015, 0.65), true)
+
+	# Main comic speech balloon body
+	b_ctrl.draw_rect(r_body, fill, true)
+	b_ctrl.draw_rect(r_body, border, false, 2.8)
+	if b_style == "ghost":
+		b_ctrl.draw_rect(Rect2(r_body.position + Vector2(3, 3), r_body.size - Vector2(6, 6)), Color(1.0, 0.86, 0.42, 0.35), false, 1.0)
+	elif b_style == "shout":
+		# Spiky dramatic outer notches for shout bursts
+		for k in range(4):
+			var px := lerpf(r_body.position.x + 18.0, r_body.end.x - 18.0, float(k) / 3.0)
+			b_ctrl.draw_line(Vector2(px, r_body.position.y), Vector2(px - 4.0, r_body.position.y - 5.0), border, 2.0)
+
+	# Pointed triangular speech tail aimed toward speaker
+	var tx := s.x * 0.50
+	if tail_dir == "up_left":
+		tx = s.x * 0.26
+	elif tail_dir == "up_right":
+		tx = s.x * 0.74
+	var tail_tip := Vector2(tx - 6.0, 1.0)
+	var tail_l := Vector2(tx - 11.0, r_body.position.y + 1.5)
+	var tail_r := Vector2(tx + 9.0, r_body.position.y + 1.5)
+	b_ctrl.draw_colored_polygon(PackedVector2Array([tail_tip, tail_l, tail_r]), fill)
+	b_ctrl.draw_line(tail_l, tail_tip, border, 2.6, true)
+	b_ctrl.draw_line(tail_tip, tail_r, border, 2.6, true)
+
+
 func _rebuild_panels() -> void:
 	_clear_panels()
 	var panels: Array = _scene.get("panels", [])
 	var pal: Dictionary = _scene.get("palette", {})
 	var accent: Color = pal.get("accent", Color(1.0, 0.82, 0.34))
-	var tpl := str(_scene.get("template", "STAIRCASE_4"))
+	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
+	var is_stacked := (tpl in ["STACKED_SPLIT_4", "FLASHBACK_TORN", "SPLASH_HERO"])
 
 	for pi in range(panels.size()):
 		var p: Dictionary = panels[pi]
 		var card := PanelContainer.new()
 		card.modulate.a = 0.0
-		card.z_index = pi if tpl != "SPLASH_HERO" else (0 if pi == 0 else (2 + pi))
+		card.z_index = pi
 		var csb := StyleBoxFlat.new()
 		csb.bg_color = Color(0.075, 0.062, 0.050, 1.0)
 		csb.border_color = Color(0.76, 0.58, 0.24, 0.96) if tpl == "FLASHBACK_TORN" else Color(0.03, 0.025, 0.02, 1.0)
 		csb.set_border_width_all(4 if tpl != "FLASHBACK_TORN" else 3)
 		csb.set_corner_radius_all(6 if tpl != "TRIPTYCH_TALL" else 14)
-		csb.set_content_margin_all(7)
+		csb.set_content_margin_all(6)
 		card.add_theme_stylebox_override("panel", csb)
 		_stage_area.add_child(card)
 
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 6)
+		vb.add_theme_constant_override("separation", 5)
 		card.add_child(vb)
 
-		# Artwork stage supporting 4 depth layers + unclipped pop-out L3
 		var art_holder := Control.new()
 		art_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		art_holder.clip_contents = false
@@ -434,7 +533,6 @@ func _rebuild_panels() -> void:
 
 		var layer_stack: Array[Dictionary] = _build_panel_art_stack(art_clip, art_holder, p, accent, pi)
 
-		# Gold-leaf shimmer overlay inside panel
 		var glint_ctrl := Control.new()
 		glint_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 		glint_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -442,7 +540,6 @@ func _rebuild_panels() -> void:
 		glint_ctrl.draw.connect(func(): _draw_panel_ornament_and_glint(glint_ctrl, accent, pi_cap))
 		art_clip.add_child(glint_ctrl)
 
-		# Comic Action Stamp Overlay (upper-right)
 		var stamp_txt := str(p.get("stamp", ""))
 		var stamp_lbl: Label = null
 		if stamp_txt != "":
@@ -450,53 +547,54 @@ func _rebuild_panels() -> void:
 			stamp_lbl.text = stamp_txt
 			stamp_lbl.anchor_left = 1.0; stamp_lbl.anchor_right = 1.0
 			stamp_lbl.anchor_top = 0.0; stamp_lbl.anchor_bottom = 0.0
-			stamp_lbl.offset_left = -134; stamp_lbl.offset_right = -10
-			stamp_lbl.offset_top = 12; stamp_lbl.offset_bottom = 50
+			stamp_lbl.offset_left = -130; stamp_lbl.offset_right = -10
+			stamp_lbl.offset_top = 10; stamp_lbl.offset_bottom = 46
 			stamp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			stamp_lbl.rotation_degrees = -9.0
 			stamp_lbl.scale = Vector2(0.2, 0.2)
 			stamp_lbl.add_theme_font_override("font", _font_disp)
-			stamp_lbl.add_theme_font_size_override("font_size", 24)
+			stamp_lbl.add_theme_font_size_override("font_size", 22)
 			stamp_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28))
 			stamp_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.02))
 			stamp_lbl.add_theme_constant_override("outline_size", 7)
 			art_holder.add_child(stamp_lbl)
 
-		# Styled Speech Bubble
+		# Hand-Inked Comic Speech Balloon with Pointed Tail
 		var spk := str(p.get("speaker", ""))
 		var b_txt := str(p.get("bubble_cs" if _lang == "cs" else "bubble_en", ""))
 		var b_style := str(p.get("bubble_style", "normal"))
+		var tail_dir := str(p.get("tail_dir", "up_left" if (pi % 2 == 0) else "up_center"))
 		var blbl: Label = null
 		if b_txt != "":
-			var bpan := PanelContainer.new()
+			var bpan := Control.new()
 			bpan.anchor_left = 0.04; bpan.anchor_right = 0.96
 			bpan.anchor_top = 1.0; bpan.anchor_bottom = 1.0
-			bpan.offset_top = -82; bpan.offset_bottom = -8
-			var bsb := StyleBoxFlat.new()
-			if b_style == "ghost":
-				bsb.bg_color = Color(0.05, 0.09, 0.11, 0.94)
-				bsb.border_color = Color(0.42, 0.90, 1.0, 0.92)
-			elif b_style == "shout":
-				bsb.bg_color = Color(0.18, 0.05, 0.05, 0.96)
-				bsb.border_color = Color(1.0, 0.68, 0.24, 0.98)
-			else:
-				bsb.bg_color = Color(0.95, 0.90, 0.78, 0.96)
-				bsb.border_color = Color(0.06, 0.04, 0.03, 1.0)
-			bsb.set_border_width_all(2)
-			bsb.set_corner_radius_all(10 if b_style != "shout" else 4)
-			bsb.set_content_margin_all(7)
-			bpan.add_theme_stylebox_override("panel", bsb)
+			bpan.offset_top = -78 if not is_stacked else -72
+			bpan.offset_bottom = -4
+			bpan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var bs_cap := b_style
+			var td_cap := tail_dir
+			bpan.draw.connect(func(): _draw_comic_speech_balloon(bpan, bs_cap, td_cap))
+
+			var bmargin := MarginContainer.new()
+			bmargin.set_anchors_preset(Control.PRESET_FULL_RECT)
+			bmargin.add_theme_constant_override("margin_left", 10)
+			bmargin.add_theme_constant_override("margin_right", 10)
+			bmargin.add_theme_constant_override("margin_top", 16)
+			bmargin.add_theme_constant_override("margin_bottom", 8)
+			bpan.add_child(bmargin)
 
 			blbl = Label.new()
 			var spk_loc := _localize_speaker(spk, _lang)
 			blbl.text = ("%s: \"%s\"" % [spk_loc, b_txt]) if spk_loc != "" else b_txt
 			blbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			blbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			blbl.visible_characters = 0
 			blbl.add_theme_font_override("font", _font_body)
-			blbl.add_theme_font_size_override("font_size", 12)
+			blbl.add_theme_font_size_override("font_size", 11 if is_stacked else 12)
 			var b_text_col := Color(0.86, 0.97, 1.0) if b_style == "ghost" else (Color(1.0, 0.92, 0.80) if b_style == "shout" else Color(0.09, 0.06, 0.04))
 			blbl.add_theme_color_override("font_color", b_text_col)
-			bpan.add_child(blbl)
+			bmargin.add_child(blbl)
 			art_clip.add_child(bpan)
 
 		# Narrator Caption Strip
@@ -506,22 +604,21 @@ func _rebuild_panels() -> void:
 		cap_sb.border_color = Color(accent.r, accent.g, accent.b, 0.75)
 		cap_sb.set_border_width_all(1)
 		cap_sb.set_corner_radius_all(4)
-		cap_sb.set_content_margin_all(7)
+		cap_sb.set_content_margin_all(6)
 		cap_pan.add_theme_stylebox_override("panel", cap_sb)
 		vb.add_child(cap_pan)
 
 		var cap_lbl := Label.new()
 		cap_lbl.text = str(p.get("caption_cs" if _lang == "cs" else "caption_en", ""))
 		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cap_lbl.custom_minimum_size = Vector2(180, 46)
+		cap_lbl.custom_minimum_size = Vector2(180, 38 if is_stacked else 44)
 		cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		cap_lbl.add_theme_font_override("font", _font_quill if tpl == "FLASHBACK_TORN" else _font_body)
-		cap_lbl.add_theme_font_size_override("font_size", 12)
+		cap_lbl.add_theme_font_size_override("font_size", 11 if is_stacked else 12)
 		cap_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78))
 		cap_pan.add_child(cap_lbl)
 
-		# Ink-wash brush reveal cover overlay
 		var ink_cover: ColorRect = null
 		var ink_mat: ShaderMaterial = null
 		if _sh_ink_reveal != null and not _is_headless:
@@ -584,7 +681,7 @@ func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionar
 		for fx_tex in [l2_tex, em_tex]:
 			if fx_tex != null:
 				var tr2 := _make_layer_tex_rect(fx_tex, true)
-				tr2.modulate = Color(1.0, 1.0, 1.0, 0.78)
+				tr2.modulate = Color(1.0, 1.0, 1.0, 0.74)
 				art_clip.add_child(tr2)
 				stack.append({"node": tr2, "depth": 0.88, "base_pos": Vector2.ZERO, "kb_zoom": 1.07, "kind": "L2"})
 
@@ -624,9 +721,57 @@ func _compute_panel_rects(tpl: String, count: int, area: Vector2) -> Array[Rect2
 	var rects: Array[Rect2] = []
 	if count <= 0 or area.x < 40.0 or area.y < 40.0:
 		return rects
-	var gap := 12.0
+	var gap := 10.0
 
 	match tpl:
+		"STACKED_SPLIT_4":
+			if count == 4:
+				var w_side := area.x * 0.29
+				var w_mid := area.x - w_side * 2.0 - gap * 2.0
+				var h_half := (area.y - gap) * 0.50
+				rects.append(Rect2(Vector2(0.0, 0.0), Vector2(w_side, area.y)))
+				rects.append(Rect2(Vector2(w_side + gap, 0.0), Vector2(w_mid, h_half)))
+				rects.append(Rect2(Vector2(w_side + gap, h_half + gap), Vector2(w_mid, h_half)))
+				rects.append(Rect2(Vector2(w_side + gap + w_mid + gap, 0.0), Vector2(w_side, area.y)))
+			else:
+				var w := (area.x - gap * float(count - 1)) / float(count)
+				for i in range(count):
+					rects.append(Rect2(Vector2(float(i) * (w + gap), 0.0), Vector2(w, area.y)))
+		"SPLASH_HERO":
+			if count == 3:
+				var w_hero := area.x * 0.56
+				var w_side := area.x - w_hero - gap
+				var h_half := (area.y - gap) * 0.50
+				rects.append(Rect2(Vector2.ZERO, Vector2(w_hero, area.y)))
+				rects.append(Rect2(Vector2(w_hero + gap, 0.0), Vector2(w_side, h_half)))
+				rects.append(Rect2(Vector2(w_hero + gap, h_half + gap), Vector2(w_side, h_half)))
+			elif count == 2:
+				var w_hero2 := area.x * 0.60
+				var w_side2 := area.x - w_hero2 - gap
+				rects.append(Rect2(Vector2.ZERO, Vector2(w_hero2, area.y)))
+				rects.append(Rect2(Vector2(w_hero2 + gap, 0.0), Vector2(w_side2, area.y)))
+			else:
+				rects.append(Rect2(Vector2.ZERO, area))
+		"FLASHBACK_TORN":
+			if count == 5:
+				var h_row := (area.y - gap) * 0.50
+				var w_top := (area.x - gap * 2.0) / 3.0
+				for ti in range(3):
+					rects.append(Rect2(Vector2(float(ti) * (w_top + gap), 0.0), Vector2(w_top, h_row)))
+				var w_bot := (area.x - gap) * 0.50
+				for bi in range(2):
+					rects.append(Rect2(Vector2(float(bi) * (w_bot + gap), h_row + gap), Vector2(w_bot, h_row)))
+			elif count == 3:
+				var w_l := area.x * 0.48
+				var w_r := area.x - w_l - gap
+				var h_h := (area.y - gap) * 0.50
+				rects.append(Rect2(Vector2.ZERO, Vector2(w_l, area.y)))
+				rects.append(Rect2(Vector2(w_l + gap, 0.0), Vector2(w_r, h_h)))
+				rects.append(Rect2(Vector2(w_l + gap, h_h + gap), Vector2(w_r, h_h)))
+			else:
+				var w := (area.x - gap * float(count - 1)) / float(count)
+				for i in range(count):
+					rects.append(Rect2(Vector2(float(i) * (w + gap), 0.0), Vector2(w, area.y)))
 		"STAIRCASE_4":
 			var w := (area.x - gap * float(count - 1)) / float(count)
 			for i in range(count):
@@ -634,32 +779,16 @@ func _compute_panel_rects(tpl: String, count: int, area: Vector2) -> Array[Rect2
 				var h := area.y * lerpf(0.84, 1.0, frac)
 				var y := (area.y - h) * (0.55 - 0.35 * frac)
 				rects.append(Rect2(Vector2(float(i) * (w + gap), y), Vector2(w, h)))
-		"SPLASH_HERO":
-			rects.append(Rect2(Vector2.ZERO, area))
-			if count == 2:
-				rects.append(Rect2(Vector2(area.x * 0.62, area.y * 0.48), Vector2(area.x * 0.36, area.y * 0.49)))
-			elif count >= 3:
-				rects.append(Rect2(Vector2(area.x * 0.64, area.y * 0.04), Vector2(area.x * 0.34, area.y * 0.42)))
-				for i in range(2, count):
-					var row_x := area.x * 0.60 if i == 2 else area.x * (0.04 + 0.28 * float(i - 3))
-					rects.append(Rect2(Vector2(row_x, area.y * 0.50), Vector2(area.x * 0.38, area.y * 0.47)))
 		"DIAGONAL_SLASH":
 			var w := (area.x - gap * float(count - 1)) / float(count)
 			for i in range(count):
-				var y_off := -6.0 if (i % 2 == 0) else 6.0
-				rects.append(Rect2(Vector2(float(i) * (w + gap), maxf(0.0, y_off)), Vector2(w, area.y - 10.0)))
-		"FLASHBACK_TORN":
-			var w := (area.x - gap * float(count - 1)) / float(count)
-			for i in range(count):
-				var h := area.y * (0.94 if (i % 2 == 0) else 0.90)
-				var y := (area.y - h) * 0.5
-				rects.append(Rect2(Vector2(float(i) * (w + gap), y), Vector2(w, h)))
+				var y_off := 0.0 if (i % 2 == 0) else 8.0
+				rects.append(Rect2(Vector2(float(i) * (w + gap), y_off), Vector2(w, area.y - 10.0)))
 		"MID_BATTLE_CUTIN":
 			var w := (area.x - gap * float(count - 1)) / float(count)
 			for i in range(count):
 				rects.append(Rect2(Vector2(float(i) * (w + gap), 0.0), Vector2(w, area.y)))
 		_:
-			# TRIPTYCH_TALL and default balanced tall columns
 			var w := (area.x - gap * float(count - 1)) / float(count)
 			for i in range(count):
 				rects.append(Rect2(Vector2(float(i) * (w + gap), 0.0), Vector2(w, area.y)))
@@ -672,7 +801,7 @@ func _layout_panels() -> void:
 	var area := _stage_area.size
 	if area.x < 40.0 or area.y < 40.0:
 		return
-	var tpl := str(_scene.get("template", "STAIRCASE_4"))
+	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
 	var rects := _compute_panel_rects(tpl, _panel_nodes.size(), area)
 	for i in range(mini(rects.size(), _panel_nodes.size())):
 		var r := rects[i]
@@ -698,6 +827,7 @@ func _reveal_next_panel() -> void:
 	var blbl: Label = entry.get("bubble_lbl", null) as Label
 	var ink_mat: ShaderMaterial = entry.get("ink_mat", null) as ShaderMaterial
 	var pdata: Dictionary = entry["data"]
+	var base_r: Rect2 = entry.get("base_rect", Rect2(card.position, card.size))
 	_panel_timer = float(pdata.get("dur", 3.0))
 
 	var sfx_k := str(pdata.get("sfx", ""))
@@ -705,22 +835,55 @@ func _reveal_next_panel() -> void:
 		sfx_requested.emit(sfx_k)
 
 	_focus_panel_visuals(_panel_idx)
+	_update_confirm_footer()
 
-	var tpl := str(_scene.get("template", "STAIRCASE_4"))
-	var tilt := -1.1 if (_panel_idx % 2 == 0) else 1.1
+	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
+	var enter_style := str(pdata.get("enter_style", DEFAULT_ENTERS[_panel_idx % DEFAULT_ENTERS.size()]))
+	var end_tilt := -0.8 if (_panel_idx % 2 == 0) else 0.8
 	if tpl == "DIAGONAL_SLASH" or tpl == "MID_BATTLE_CUTIN":
-		tilt *= 1.8
-	elif tpl == "SPLASH_HERO" and _panel_idx == 0:
-		tilt = 0.0
+		end_tilt *= 2.0
+	elif tpl in ["STACKED_SPLIT_4", "SPLASH_HERO", "FLASHBACK_TORN"]:
+		end_tilt *= 0.6
+
+	var start_off := Vector2.ZERO
+	var start_sc := Vector2(0.94, 0.94)
+	var start_rot := end_tilt * 2.0
+	match enter_style:
+		"slide_left":
+			start_off = Vector2(-220.0, 0.0)
+			start_sc = Vector2(0.96, 0.96)
+			start_rot = -2.2
+		"slash_right":
+			start_off = Vector2(240.0, -28.0)
+			start_sc = Vector2(0.95, 0.95)
+			start_rot = 3.2
+			_slash_fx_timer = 0.30
+			_slash_rect = base_r
+			if not _is_headless:
+				sfx_requested.emit("anim_sword_slash")
+		"drop_top":
+			start_off = Vector2(0.0, -170.0)
+			start_sc = Vector2(0.96, 0.96)
+			start_rot = 0.0
+		"rise_bottom":
+			start_off = Vector2(0.0, 175.0)
+			start_sc = Vector2(0.95, 0.95)
+			start_rot = 0.0
+		"zoom_punch":
+			start_off = Vector2.ZERO
+			start_sc = Vector2(0.68, 0.68)
+			start_rot = end_tilt * 2.5
 
 	card.pivot_offset = card.size * 0.5
-	card.rotation_degrees = tilt * 2.2
-	card.scale = Vector2(0.93, 0.93)
+	card.position = base_r.position + start_off
+	card.rotation_degrees = start_rot
+	card.scale = start_sc
 	var tw := card.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(card, "modulate:a", 1.0, 0.24)
-	tw.tween_property(card, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "rotation_degrees", tilt, 0.36)
+	tw.tween_property(card, "modulate:a", 1.0, 0.22)
+	tw.tween_property(card, "position", base_r.position, 0.38).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "scale", Vector2.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "rotation_degrees", end_tilt, 0.36)
 
 	if is_instance_valid(ink_mat):
 		ink_mat.set_shader_parameter("u_progress", 0.0)
@@ -752,8 +915,9 @@ func _reveal_next_panel() -> void:
 
 	var has_impact := bool(pdata.get("impact_frame", false)) or bool(pdata.get("shake", false))
 	if has_impact:
-		_shake_timer = 0.28
-		_shake_amp = 9.0 if bool(pdata.get("impact_frame", false)) else 5.0
+		_shake_style = str(pdata.get("shake_style", DEFAULT_SHAKES[_panel_idx % DEFAULT_SHAKES.size()]))
+		_shake_timer = 0.32
+		_shake_amp = 10.5 if bool(pdata.get("impact_frame", false)) else 6.0
 		if bool(pdata.get("impact_frame", false)):
 			_impact_timer = 0.075
 			if is_instance_valid(_post_mat):
@@ -773,7 +937,7 @@ func _focus_panel_visuals(active_idx: int) -> void:
 		if not is_instance_valid(c):
 			continue
 		if i < active_idx:
-			c.modulate = Color(0.78, 0.76, 0.74, 1.0)
+			c.modulate = Color(0.80, 0.78, 0.76, 1.0)
 		elif i == active_idx:
 			c.modulate = Color(1.0, 1.0, 1.0, c.modulate.a)
 
@@ -836,7 +1000,9 @@ func _process(delta: float) -> void:
 			if _impact_timer <= 0.0:
 				_post_mat.set_shader_parameter("u_impact_invert", 0.0)
 
-	# 2.5D Mouse Parallax across revealed panel layers (guarded against uninitialized/huge mouse coords)
+	if _slash_fx_timer > 0.0:
+		_slash_fx_timer = maxf(0.0, _slash_fx_timer - dt)
+
 	if not _is_headless:
 		var vp_sz := get_viewport_rect().size
 		if vp_sz.x > 10.0 and vp_sz.y > 10.0:
@@ -854,16 +1020,27 @@ func _process(delta: float) -> void:
 						var target := base_p - m_norm * (9.0 * float(ld.get("depth", 0.5)))
 						lnode.position = lnode.position.lerp(target, minf(1.0, dt * 8.0))
 
-	# Page micro-shake decay
+	# 4 Distinct Directional Shake Curves
 	if is_instance_valid(_page_pan):
 		if _shake_timer > 0.0:
 			_shake_timer = maxf(0.0, _shake_timer - dt)
-			var mag := _shake_amp * (_shake_timer / 0.28)
-			_page_pan.position = _page_base_pos + Vector2(_rng.randf_range(-mag, mag), _rng.randf_range(-mag, mag))
+			var u := _shake_timer / 0.32
+			var env := _shake_amp * u * u
+			var off := Vector2.ZERO
+			match _shake_style:
+				"vertical_slam":
+					off = Vector2(sin(_fx_time * 38.0) * env * 0.18, sin(_fx_time * 52.0) * env)
+				"diagonal_slash_kick":
+					var dir_s := sin(_fx_time * 48.0) * env
+					off = Vector2(dir_s * 0.85, -dir_s * 0.65)
+				"subtle_tremor":
+					off = Vector2(sin(_fx_time * 60.0), cos(_fx_time * 53.0)) * (env * 0.45)
+				_:
+					off = Vector2(sin(_fx_time * 54.0) * env, cos(_fx_time * 34.0) * env * 0.25)
+			_page_pan.position = _page_base_pos + off
 		elif _page_base_pos != Vector2.ZERO:
 			_page_pan.position = _page_pan.position.lerp(_page_base_pos, minf(1.0, dt * 14.0))
 
-	# Weather & Spark step
 	for p in _weather_pts:
 		p["x"] = fmod(float(p["x"]) + float(p["vx"]) * dt + 1.0, 1.0)
 		p["y"] = fmod(float(p["y"]) + float(p["vy"]) * dt + 1.0, 1.0)
@@ -932,6 +1109,15 @@ func _draw_weather() -> void:
 		elif kind == "sun":
 			_weather_ctrl.draw_circle(pos, s * 0.90, Color(1.0, 0.92, 0.48, 0.42))
 
+	if _slash_fx_timer > 0.0 and is_instance_valid(_stage_area):
+		var sr := _slash_rect
+		var base_ofs := _stage_area.global_position - global_position
+		var p_a := base_ofs + Vector2(sr.end.x + 28.0, sr.position.y - 24.0)
+		var p_b := base_ofs + Vector2(sr.position.x - 28.0, sr.end.y + 24.0)
+		var u := _slash_fx_timer / 0.30
+		_weather_ctrl.draw_line(p_a, p_b, Color(1.0, 0.92, 0.44, u * 0.65), 14.0 * u, true)
+		_weather_ctrl.draw_line(p_a, p_b, Color(1.0, 1.0, 1.0, u * 0.95), 4.0 * u, true)
+
 	for sp in _burst_pts:
 		var pos := Vector2(float(sp["x"]) * sz.x, float(sp["y"]) * sz.y)
 		var ratio := clampf(float(sp["life"]) / float(sp["max_life"]), 0.0, 1.0)
@@ -943,13 +1129,11 @@ func _draw_panel_ornament_and_glint(cv: Control, accent: Color, idx: int) -> voi
 	var s := cv.size
 	if s.x < 24.0 or s.y < 24.0:
 		return
-	# Corner brass pins + crisp inner ink filigree frame
 	var rim := Color(accent.r, accent.g, accent.b, 0.36)
 	cv.draw_rect(Rect2(Vector2(4, 4), s - Vector2(8, 8)), rim, false, 1.2)
 	for corner in [Vector2(8, 8), Vector2(s.x - 8, 8), Vector2(8, s.y - 8), Vector2(s.x - 8, s.y - 8)]:
 		cv.draw_circle(corner, 2.3, Color(accent.r, accent.g, accent.b, 0.68))
 
-	# Signature gold-leaf diagonal shimmer sweep every few seconds per panel
 	var period := 5.6
 	var phase := fmod(_fx_time + float(idx) * 1.45, period)
 	if phase < 0.75:
@@ -979,7 +1163,6 @@ func _draw_comic_motif(cv: Control, motif: String, accent: Color, _idx: int) -> 
 	var ink := Color(0.04, 0.03, 0.025)
 	var pulse := 0.88 + 0.12 * sin(_fx_time * 3.4)
 
-	# Chiaroscuro backlight halo + woodcut crosshatch bands
 	cv.draw_circle(c, minf(s.x, s.y) * 0.48 * pulse, Color(accent.r, accent.g, accent.b, 0.13))
 	cv.draw_circle(c, minf(s.x, s.y) * 0.28 * pulse, Color(accent.r, accent.g, accent.b, 0.18))
 	for hy in range(6, int(s.y), 12):

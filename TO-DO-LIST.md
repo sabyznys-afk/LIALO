@@ -4,7 +4,7 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.203 jsou hotové a ověřené. Níže navazují zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
+> Všechny úkoly z v0.196–v0.204 jsou hotové a ověřené. Níže navazují zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
 
 ---
 
@@ -14,6 +14,17 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - [ ] **M4 (Vlna 2 Boss Phase 2/3 Cut-In Grafika):** Vygenerovat detailní panely pro `COMIC_BOSS1..4_PHASE2` a `COMIC_CAPONE_PHASE3_FLASH`.
 - [ ] **M5 (Mezihry, 3 Konce & Kronika Codex):** Vytvořit `story_interlude_modal.gd` (`INTERLUDE_CHOICES` po bossech), přepracovat `chronicle_codex_panel.gd` (vizualizace 5 Pečetí + tajné stránky) a vyrobit grafiku Vlny 3 (`COMIC_FLASHBACK_*`, `COMIC_EPILOGUE_THRONE`, `COMIC_EPILOGUE_DEATH`).
 - [ ] **M6 (Audio Příběhu):** Charakterové voice chimes (Theodorik, Ramesse II., Caesar, Karel IV., Anne Bonny, Capone, Převozník Popela) + komiksové SFX (`sfx_comic_ink_brush`, `sfx_comic_seal_crack`).
+
+---
+
+## 🎯 LIALO v0.204 — Kreslený Styl Komiksů (Bez AI), Variabilní Příchody & Otřesy, Skládané Panely, Confirm Bar, Špičaté Bubliny, Čisté SFX, Kamzíkový Kriváň & Úroborový Had
+
+### Checklist Fází (v0.204 — Hotovo & Ověřeno)
+- [x] **Kreslený Print Stylizer (`build_comic_layers.py`, `comic_woodcut_post.gdshader`):** Edge-preserving cel kvantizace, výrazné Sobel černé tušové obrysy a Ben-Day tiskový rastr ve stínech přes `sheet_theodoric.png` i panely `p1..p4`.
+- [x] **Variabilní Panely, Skládané Layouty & Čisté SFX (`comic_cutscene_player.gd`, `campaign_story_data.gd`, `downpour_root.gd`):** Skládané rozvržení (`STACKED_SPLIT_4` — 2 panely uprostřed nad sebou, `SPLASH_HERO` — 2 vpravo nad sebou, `FLASHBACK_TORN` — 2 řádky), 6 směrů příchodů (`slide_left`, `slash_right` s jiskřivým švihem, `drop_top`, `rise_bottom`, `zoom_punch`), 4 směrové otřesy, ruční tlačítko **Confirm / Pokračovat ▸ [SPACE]** + komiksové bubliny se špičatým ocáskem a ztlumení BGM hudby během komiksů (jen SFX).
+- [x] **Obnovené & Vylepšené Fujira Intro (`fujira_studio_intro.gd`):** Návrat 3 skákajících 3D Tatranských kamzíků (`intro_chamois.glb`) nad horou Kriváň bez oříznutí na horním okraji, měkký 10-krokový mlžný přechod horizontu, 6cípé sněhové vločky a nulový počet `TankardRelic` warningů.
+- [x] **Rework Úroborového Hada (`build_ouroboros_art.py`, `assets/ui/ouroboros_*.png`, `snake_loading_screen.gd`):** Nové ručně kreslené woodcut textury hlavy (zavřená/otevřená tlama), bezešvého šupinatého těla a ostnatého zlatého ocasu bez bílého hala, alchymistický prstenec Pěti Pečetí a typografie `LialoDisplay.ttf`.
+- [x] **Ověření:** 8/8 headless sad (`exit 0`, 0 `TankardRelic` warningů) + 4× RTX 4060 GPU QA (`v0204_*_qa.png`).
 
 ---
 

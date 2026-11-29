@@ -2,11 +2,12 @@ class_name FujiraStudioIntro
 extends Control
 
 ## Universal Portable Studio Intro for Fujira Studios (zero game-specific dependencies).
-## Drop-in Control for ANY Fujira Studios game:
-##   - Sunrise parchment sky + stylized jagged snow mountain peak (uses optional GLB or procedural mesh)
-##   - Detailed ALL-BLACK articulated 3D soaring bird (shoulder + outer elbow wing joints, 7 splayed primaries, 7 tail feathers, ink outline)
+## Restored & Polished Tatran Chamois Edition:
+##   - Sunrise parchment sky with radiating engraving rays + seamless horizon mist blend
+##   - Kriváň 3D massif (krivan_intro_massif.glb) with refined ink outline & animated snowfall shader
+##   - 3 Articulated 3D Tatra Chamois (intro_chamois.glb, LeapCycle) bounding across the ridge
+##     with golden/snow hoof spindrift clouds + 6-point crystal snowflakes
 ##   - Crisp "FUJIRA STUDIOS" emblem reveal + optional internal studio audio player
-##   - Supports skippable boot playback OR continuous loop preview in QA/Dev Inspector.
 
 signal intro_finished()
 signal sfx_requested(sfx_key: String)
@@ -14,6 +15,7 @@ signal sfx_requested(sfx_key: String)
 const MOUNTAIN_SHADER_PATH := "res://shaders/mountain.gdshader"
 const OUTLINE_SHADER_PATH := "res://shaders/outline.gdshader"
 const MOUNTAIN_GLB_PATH := "res://assets/models/krivan_intro_massif.glb"
+const CHAMOIS_GLB_PATH := "res://assets/models/intro_chamois.glb"
 const ROCK_TEX_PATH := "res://assets/map/mountain_rock.png"
 const STUDIO_SFX_PATH := "res://assets/audio/sfx_splash_fujara.wav"
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
@@ -40,13 +42,9 @@ var _mtn_root: Node3D = null
 var _mtn_mat: ShaderMaterial = null
 var _snow_particles: GPUParticles3D = null
 
-var _bird_root: Node3D = null
-var _bird_wing_l_in: Node3D = null
-var _bird_wing_l_out: Node3D = null
-var _bird_wing_r_in: Node3D = null
-var _bird_wing_r_out: Node3D = null
-var _bird_tail_root: Node3D = null
-var _bird_trails: Array[Dictionary] = []
+var _chamois_nodes: Array[Node3D] = []
+var _chamois_anims: Array[AnimationPlayer] = []
+var _chamois_trails: Array[Dictionary] = []
 
 var _fg_canvas: Control = null
 var _audio_player: AudioStreamPlayer = null
@@ -86,6 +84,9 @@ func start_intro(with_audio: bool = true, loop_mode: bool = false) -> void:
 	_finished = false
 	loop_preview = loop_mode
 	visible = true
+	for ch in _chamois_nodes:
+		if is_instance_valid(ch):
+			ch.visible = false
 	if is_instance_valid(_vp):
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _is_headless else SubViewport.UPDATE_ALWAYS
 	if with_audio and play_internal_audio and not _is_headless and is_instance_valid(_audio_player):
@@ -154,51 +155,52 @@ func _build_scene() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.76, 0.62, 0.52)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.78, 0.65, 0.56)
+	env.ambient_light_energy = 0.62
 	we.environment = env
 	_vp.add_child(we)
 
 	_sun_light = DirectionalLight3D.new()
-	_sun_light.light_color = Color(1.0, 0.86, 0.62)
-	_sun_light.light_energy = 1.15
-	_sun_light.rotation_degrees = Vector3(-28.0, 52.0, 0.0)
-	_sun_light.shadow_enabled = true
+	_sun_light.light_color = Color(1.0, 0.90, 0.72)
+	_sun_light.light_energy = 0.95
+	_sun_light.rotation_degrees = Vector3(-24.0, 38.0, 0.0)
+	_sun_light.shadow_enabled = false
 	_vp.add_child(_sun_light)
 
 	_rim_light = DirectionalLight3D.new()
-	_rim_light.light_color = Color(1.0, 0.78, 0.42)
-	_rim_light.light_energy = 0.90
-	_rim_light.rotation_degrees = Vector3(14.0, 162.0, 0.0)
+	_rim_light.light_color = Color(0.84, 0.88, 0.98)
+	_rim_light.light_energy = 0.65
+	_rim_light.rotation_degrees = Vector3(12.0, 150.0, 0.0)
 	_vp.add_child(_rim_light)
 
 	_cam = Camera3D.new()
 	_cam.fov = 26.5
-	_cam.position = Vector3(0.0, 0.74, 8.35)
+	_cam.position = Vector3(0.0, 0.72, 8.35)
 	_vp.add_child(_cam)
-	_cam.look_at(Vector3(0.0, 1.30, 0.0), Vector3.UP)
+	_cam.look_at(Vector3(0.0, 1.32, 0.0), Vector3.UP)
 
-	# Stylized Mountain Peak (portable procedural fallback if GLB absent)
+	# Stylized Kriváň Mountain Massif with clean crisp granite-snow tone & ink silhouette
 	if ResourceLoader.exists(MOUNTAIN_SHADER_PATH):
 		_mtn_mat = ShaderMaterial.new()
 		_mtn_mat.shader = load(MOUNTAIN_SHADER_PATH) as Shader
-		_mtn_mat.set_shader_parameter("rock_tint", Color(0.84, 0.44, 0.22))
+		_mtn_mat.set_shader_parameter("rock_tint", Color(0.52, 0.36, 0.28))
 		if ResourceLoader.exists(ROCK_TEX_PATH):
 			_mtn_mat.set_shader_parameter("rock_tex", load(ROCK_TEX_PATH) as Texture2D)
 		_mtn_mat.set_shader_parameter("uv_scale", Vector2(2.6, 2.6))
 		_mtn_mat.set_shader_parameter("peak_height", 3.06)
-		_mtn_mat.set_shader_parameter("snow_line_ratio", 1.28)
-		_mtn_mat.set_shader_parameter("snow_col", Color(0.96, 0.94, 0.90))
-		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.50, 0.62, 0.80))
-		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.95, 0.84))
-		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.60)
+		_mtn_mat.set_shader_parameter("snow_line_ratio", 0.78)
+		_mtn_mat.set_shader_parameter("snow_col", Color(0.97, 0.95, 0.92))
+		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.52, 0.64, 0.82))
+		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.95, 0.86))
+		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.45)
 		_mtn_mat.set_shader_parameter("sparkle_strength", 0.55)
-		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.42, 0.24, 0.20))
-		_mtn_mat.set_shader_parameter("band_soft", 0.055)
+		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.28, 0.22, 0.26))
+		_mtn_mat.set_shader_parameter("band_soft", 0.075)
 		if ResourceLoader.exists(OUTLINE_SHADER_PATH):
 			var m_out := ShaderMaterial.new()
 			m_out.shader = load(OUTLINE_SHADER_PATH) as Shader
-			m_out.set_shader_parameter("thickness", 0.022)
+			m_out.set_shader_parameter("thickness", 0.011)
+			m_out.set_shader_parameter("outline_color", Color(0.14, 0.09, 0.06, 1.0))
 			_mtn_mat.next_pass = m_out
 
 	var loaded_mtn: Node3D = null
@@ -223,8 +225,8 @@ func _build_scene() -> void:
 			sm.albedo_color = Color(0.28, 0.24, 0.22)
 			fb.material_override = sm
 		_mtn_root.add_child(fb)
-	_mtn_root.scale = Vector3.ONE * 0.72
-	_mtn_root.position = Vector3(0.0, -2.85, 0.0)
+	_mtn_root.scale = Vector3.ONE * 0.74
+	_mtn_root.position = Vector3(0.0, -2.95, 0.0)
 	_vp.add_child(_mtn_root)
 
 	# 3D Fine Summit Snow Particles
@@ -243,7 +245,7 @@ func _build_scene() -> void:
 	spm.gravity = Vector3(0.14, -0.34, 0.02)
 	_snow_particles.process_material = spm
 	var sqm := QuadMesh.new()
-	sqm.size = Vector2(0.015, 0.015)
+	sqm.size = Vector2(0.014, 0.014)
 	var sq_mat := StandardMaterial3D.new()
 	sq_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sq_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -253,15 +255,15 @@ func _build_scene() -> void:
 	_snow_particles.draw_pass_1 = sqm
 	_vp.add_child(_snow_particles)
 
-	# Ultra-Detailed ALL-BLACK Articulated Soaring Bird ("celý černý")
-	_build_all_black_bird()
+	# Restored 3 Animated 3D Tatra Chamois leaping across Kriváň ridge (zero GLB owner warnings)
+	_build_tatra_chamois_trio()
 
-	for _si in range(34):
+	for _si in range(38):
 		_snow_flakes.append({
 			"x": _rng.randf(),
 			"y": _rng.randf(),
-			"spd": _rng.randf_range(0.06, 0.16),
-			"sz": _rng.randf_range(1.6, 3.8),
+			"spd": _rng.randf_range(0.05, 0.14),
+			"sz": _rng.randf_range(2.2, 4.6),
 			"ph": _rng.randf_range(0.0, TAU),
 		})
 
@@ -275,230 +277,68 @@ func _build_scene() -> void:
 	add_child(_audio_player)
 
 
-func _build_all_black_bird() -> void:
-	_bird_root = Node3D.new()
-	_bird_root.visible = false
-	_bird_root.scale = Vector3.ONE * 0.86
-	_vp.add_child(_bird_root)
+func _build_tatra_chamois_trio() -> void:
+	_chamois_nodes.clear()
+	_chamois_anims.clear()
+	_chamois_trails.clear()
 
-	var mat_black := StandardMaterial3D.new()
-	mat_black.albedo_color = Color(0.05, 0.055, 0.07, 1.0)
-	if ResourceLoader.exists("res://assets/textures/fujira_feather_ink.png"):
-		mat_black.albedo_texture = load("res://assets/textures/fujira_feather_ink.png") as Texture2D
-	mat_black.roughness = 0.62
-	mat_black.metallic = 0.12
+	var ch_outline: ShaderMaterial = null
 	if ResourceLoader.exists(OUTLINE_SHADER_PATH):
-		var out_m := ShaderMaterial.new()
-		out_m.shader = load(OUTLINE_SHADER_PATH) as Shader
-		out_m.set_shader_parameter("thickness", 0.007)
-		out_m.set_shader_parameter("outline_color", Color(0.01, 0.01, 0.015, 1.0))
-		mat_black.next_pass = out_m
+		ch_outline = ShaderMaterial.new()
+		ch_outline.shader = load(OUTLINE_SHADER_PATH) as Shader
+		ch_outline.set_shader_parameter("thickness", 0.0042)
+		ch_outline.set_shader_parameter("outline_color", Color(0.08, 0.05, 0.03, 1.0))
 
-	var bird_glb_path := "res://assets/models/fujira_black_bird.glb"
-	if ResourceLoader.exists(bird_glb_path):
-		var packed := load(bird_glb_path) as PackedScene
-		if packed != null:
-			var inst := packed.instantiate() as Node3D
-			if is_instance_valid(inst):
-				_apply_mat_rec(inst, mat_black)
-				# Reparent articulated nodes under proper shoulder/elbow/tail pivots
-				var body_n := inst.find_child("Body", true, false) as Node3D
-				var wl_in := inst.find_child("WingL_In", true, false) as Node3D
-				var wl_out := inst.find_child("WingL_Out", true, false) as Node3D
-				var wr_in := inst.find_child("WingR_In", true, false) as Node3D
-				var wr_out := inst.find_child("WingR_Out", true, false) as Node3D
-				var tail_n := inst.find_child("TailFan", true, false) as Node3D
+	var chamois_packed: PackedScene = load(CHAMOIS_GLB_PATH) as PackedScene if ResourceLoader.exists(CHAMOIS_GLB_PATH) else null
+	var scales := [0.56, 0.50, 0.46]
+	for c_idx in range(3):
+		if chamois_packed == null:
+			continue
+		var c_inst := chamois_packed.instantiate() as Node3D
+		if not is_instance_valid(c_inst):
+			continue
+		c_inst.visible = false
+		c_inst.scale = Vector3.ONE * float(scales[c_idx])
+		if ch_outline != null:
+			_attach_outline_to_surfaces(c_inst, ch_outline)
+		_vp.add_child(c_inst)
+		_chamois_nodes.append(c_inst)
+		var ap := _find_anim_player_recursive(c_inst)
+		if ap != null:
+			if ap.has_animation("LeapCycle"):
+				var anim_l := ap.get_animation("LeapCycle")
+				if anim_l != null:
+					anim_l.loop_mode = Animation.LOOP_LINEAR
+			ap.speed_scale = 1.30
+		_chamois_anims.append(ap)
 
-				if is_instance_valid(body_n):
-					body_n.reparent(_bird_root, false)
-				_bird_tail_root = Node3D.new()
-				_bird_tail_root.position = Vector3(-0.22, -0.01, 0.0)
-				_bird_root.add_child(_bird_tail_root)
-				if is_instance_valid(tail_n):
-					tail_n.reparent(_bird_tail_root, false)
 
-				_bird_wing_l_in = Node3D.new()
-				_bird_wing_l_in.position = Vector3(0.06, 0.03, -0.08)
-				_bird_root.add_child(_bird_wing_l_in)
-				if is_instance_valid(wl_in):
-					wl_in.reparent(_bird_wing_l_in, false)
-				_bird_wing_l_out = Node3D.new()
-				_bird_wing_l_out.position = Vector3(-0.02, 0.014, -0.32)
-				_bird_wing_l_in.add_child(_bird_wing_l_out)
-				if is_instance_valid(wl_out):
-					wl_out.reparent(_bird_wing_l_out, false)
+func _attach_outline_to_surfaces(node: Node, out_mat: ShaderMaterial) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.material_override != null:
+			var dup := mi.material_override.duplicate() as Material
+			dup.next_pass = out_mat
+			mi.material_override = dup
+		elif mi.mesh != null:
+			for si in range(mi.mesh.get_surface_count()):
+				var mat := mi.get_active_material(si)
+				if mat != null:
+					var dup := mat.duplicate() as Material
+					dup.next_pass = out_mat
+					mi.set_surface_override_material(si, dup)
+	for ch in node.get_children():
+		_attach_outline_to_surfaces(ch, out_mat)
 
-				_bird_wing_r_in = Node3D.new()
-				_bird_wing_r_in.position = Vector3(0.06, 0.03, 0.08)
-				_bird_root.add_child(_bird_wing_r_in)
-				if is_instance_valid(wr_in):
-					wr_in.reparent(_bird_wing_r_in, false)
-				_bird_wing_r_out = Node3D.new()
-				_bird_wing_r_out.position = Vector3(-0.02, 0.014, 0.32)
-				_bird_wing_r_in.add_child(_bird_wing_r_out)
-				if is_instance_valid(wr_out):
-					wr_out.reparent(_bird_wing_r_out, false)
 
-				inst.queue_free()
-				return
-
-	var mat_eye := StandardMaterial3D.new()
-	mat_eye.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat_eye.albedo_color = Color(0.95, 0.76, 0.26, 1.0)
-
-	# 1. Aerodynamic sculpted torso & breast keel
-	var torso := MeshInstance3D.new()
-	var t_m := SphereMesh.new()
-	t_m.radius = 0.105
-	t_m.height = 0.44
-	torso.mesh = t_m
-	torso.rotation_degrees = Vector3(0.0, 0.0, -90.0)
-	torso.scale = Vector3(0.76, 1.0, 0.80)
-	torso.material_override = mat_black
-	_bird_root.add_child(torso)
-
-	# 2. Curved neck, crested raptor head, fierce brow & hooked black beak
-	var neck := MeshInstance3D.new()
-	var n_m := CylinderMesh.new()
-	n_m.top_radius = 0.052
-	n_m.bottom_radius = 0.082
-	n_m.height = 0.14
-	neck.mesh = n_m
-	neck.position = Vector3(0.18, 0.025, 0.0)
-	neck.rotation_degrees = Vector3(0.0, 0.0, -76.0)
-	neck.material_override = mat_black
-	_bird_root.add_child(neck)
-
-	var head := MeshInstance3D.new()
-	var h_m := SphereMesh.new()
-	h_m.radius = 0.068
-	h_m.height = 0.145
-	head.mesh = h_m
-	head.position = Vector3(0.265, 0.052, 0.0)
-	head.rotation_degrees = Vector3(0.0, 0.0, -82.0)
-	head.material_override = mat_black
-	_bird_root.add_child(head)
-
-	# Swept-back head crest feathers
-	for ci in range(3):
-		var cr := MeshInstance3D.new()
-		var cm := BoxMesh.new()
-		cm.size = Vector3(0.10 - float(ci) * 0.02, 0.012, 0.032)
-		cr.mesh = cm
-		cr.position = Vector3(0.21 - float(ci) * 0.02, 0.10 - float(ci) * 0.012, 0.0)
-		cr.rotation_degrees = Vector3(0.0, 0.0, -18.0)
-		cr.material_override = mat_black
-		_bird_root.add_child(cr)
-
-	var beak_upper := MeshInstance3D.new()
-	var bk := PrismMesh.new()
-	bk.size = Vector3(0.048, 0.105, 0.036)
-	beak_upper.mesh = bk
-	beak_upper.position = Vector3(0.355, 0.042, 0.0)
-	beak_upper.rotation_degrees = Vector3(0.0, 0.0, -98.0)
-	beak_upper.material_override = mat_black
-	_bird_root.add_child(beak_upper)
-
-	var beak_tip := MeshInstance3D.new()
-	var bt := PrismMesh.new()
-	bt.size = Vector3(0.022, 0.042, 0.020)
-	beak_tip.mesh = bt
-	beak_tip.position = Vector3(0.402, 0.022, 0.0)
-	beak_tip.rotation_degrees = Vector3(0.0, 0.0, -138.0)
-	beak_tip.material_override = mat_black
-	_bird_root.add_child(beak_tip)
-
-	for side_e in [-1.0, 1.0]:
-		var eye := MeshInstance3D.new()
-		var em := SphereMesh.new()
-		em.radius = 0.011
-		em.height = 0.022
-		eye.mesh = em
-		eye.position = Vector3(0.295, 0.064, side_e * 0.046)
-		eye.material_override = mat_eye
-		_bird_root.add_child(eye)
-
-		# Tucked dark talons
-		var talon := MeshInstance3D.new()
-		var tm := CylinderMesh.new()
-		tm.top_radius = 0.016
-		tm.bottom_radius = 0.006
-		tm.height = 0.11
-		talon.mesh = tm
-		talon.position = Vector3(-0.08, -0.072, side_e * 0.042)
-		talon.rotation_degrees = Vector3(0.0, 0.0, 62.0)
-		talon.material_override = mat_black
-		_bird_root.add_child(talon)
-
-	# 3. 7 Splayed Black Tail Feathers
-	_bird_tail_root = Node3D.new()
-	_bird_tail_root.position = Vector3(-0.20, 0.0, 0.0)
-	_bird_root.add_child(_bird_tail_root)
-	for ti in range(-3, 4):
-		var tf := MeshInstance3D.new()
-		var tfb := BoxMesh.new()
-		tfb.size = Vector3(0.30 - float(abs(ti)) * 0.022, 0.009, 0.048)
-		tf.mesh = tfb
-		tf.position = Vector3(-0.14, 0.0, float(ti) * 0.036)
-		tf.rotation_degrees = Vector3(0.0, float(ti) * -9.5, 4.0)
-		tf.material_override = mat_black
-		_bird_tail_root.add_child(tf)
-
-	# 4. Two-Joint Articulated All-Black Wings (Shoulder + Elbow + 7 Fanned Primaries each!)
-	for side_s in [-1.0, 1.0]:
-		var shoulder_piv := Node3D.new()
-		shoulder_piv.position = Vector3(0.04, 0.04, side_s * 0.068)
-		_bird_root.add_child(shoulder_piv)
-
-		var inner_w := MeshInstance3D.new()
-		var iw_b := BoxMesh.new()
-		iw_b.size = Vector3(0.24, 0.018, 0.44)
-		inner_w.mesh = iw_b
-		inner_w.position = Vector3(-0.02, 0.0, side_s * 0.21)
-		inner_w.rotation_degrees = Vector3(0.0, side_s * -8.0, 0.0)
-		inner_w.material_override = mat_black
-		shoulder_piv.add_child(inner_w)
-
-		# Secondary wing coverts
-		for sc_i in range(4):
-			var cov := MeshInstance3D.new()
-			var cb := BoxMesh.new()
-			cb.size = Vector3(0.14, 0.010, 0.09)
-			cov.mesh = cb
-			cov.position = Vector3(-0.14, 0.004, side_s * (0.10 + float(sc_i) * 0.088))
-			cov.rotation_degrees = Vector3(0.0, side_s * -10.0, 0.0)
-			cov.material_override = mat_black
-			shoulder_piv.add_child(cov)
-
-		var elbow_piv := Node3D.new()
-		elbow_piv.position = Vector3(-0.04, 0.0, side_s * 0.41)
-		shoulder_piv.add_child(elbow_piv)
-
-		var outer_w := MeshInstance3D.new()
-		var ow_b := BoxMesh.new()
-		ow_b.size = Vector3(0.18, 0.014, 0.42)
-		outer_w.mesh = ow_b
-		outer_w.position = Vector3(-0.07, 0.006, side_s * 0.19)
-		outer_w.rotation_degrees = Vector3(side_s * 4.0, side_s * -18.0, 0.0)
-		outer_w.material_override = mat_black
-		elbow_piv.add_child(outer_w)
-
-		for pf_i in range(7):
-			var pf := MeshInstance3D.new()
-			var pf_b := BoxMesh.new()
-			pf_b.size = Vector3(0.046, 0.008, 0.25 - float(pf_i) * 0.018)
-			pf.mesh = pf_b
-			pf.position = Vector3(-0.03 - float(pf_i) * 0.038, 0.012 + float(pf_i) * 0.002, side_s * (0.40 - float(pf_i) * 0.036))
-			pf.rotation_degrees = Vector3(side_s * 10.0, side_s * (-10.0 - float(pf_i) * 10.0), 0.0)
-			pf.material_override = mat_black
-			elbow_piv.add_child(pf)
-
-		if side_s < 0.0:
-			_bird_wing_l_in = shoulder_piv
-			_bird_wing_l_out = elbow_piv
-		else:
-			_bird_wing_r_in = shoulder_piv
-			_bird_wing_r_out = elbow_piv
+func _find_anim_player_recursive(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for ch in node.get_children():
+		var found := _find_anim_player_recursive(ch)
+		if found != null:
+			return found
+	return null
 
 
 func _build_procedural_peak() -> ArrayMesh:
@@ -527,11 +367,11 @@ func _apply_mat_rec(node: Node, mat: Material) -> void:
 		_apply_mat_rec(ch, mat)
 
 
-func _bird_flight_pos(gp: float) -> Vector3:
-	var x := lerpf(-3.25, 3.20, gp)
-	var dip := -sin(gp * PI) * 0.42 + pow(maxf(0.0, gp - 0.45), 1.6) * 0.85
-	var y := 2.28 + dip
-	var z := lerpf(1.45, 0.72, gp) + sin(gp * PI * 1.4) * 0.22
+func _krivan_chamois_arc_pos(gp: float, c_idx: int) -> Vector3:
+	var x := lerpf(-2.35, 2.45, gp)
+	var shoulder_y := 1.04 + (1.0 - pow(clampf(absf(x) / 2.5, 0.0, 1.0), 1.45)) * 0.52
+	var y := shoulder_y + sin(gp * PI) * 0.44 + float(c_idx % 2) * 0.12
+	var z := 0.96 + float(c_idx) * 0.14 - sin(gp * PI) * 0.06
 	return Vector3(x, y, z)
 
 
@@ -552,66 +392,75 @@ func _process(delta: float) -> void:
 
 func _update_visuals() -> void:
 	var t := _time * 0.88
-	var rise_p := clampf((t - 0.38) / 0.92, 0.0, 1.0)
-	var rise_ease := clampf(ease(rise_p, 0.32), 0.0, 1.05)
+	var rise_p := clampf((t - 0.35) / 0.90, 0.0, 1.0)
+	var rise_ease := clampf(ease(rise_p, 0.32), 0.0, 1.04)
 	if rise_p > 0.75:
 		rise_ease = 1.0 + sin(((rise_p - 0.75) / 0.25) * PI) * 0.032
 
 	if is_instance_valid(_mtn_root):
-		_mtn_root.position.y = lerpf(-2.85, -0.06, rise_ease)
+		_mtn_root.position.y = lerpf(-2.95, -0.18, rise_ease)
 		_mtn_root.rotation_degrees.y = sin(t * 0.42) * 3.5
 
 	if is_instance_valid(_cam):
 		var cd := clampf(t / 4.2, 0.0, 1.0)
-		_cam.position = Vector3(sin(t * 0.35) * 0.18, lerpf(0.76, 0.84, cd), lerpf(8.85, 8.25, cd))
-		_cam.look_at(Vector3(0.0, lerpf(1.24, 1.18, cd), 0.0), Vector3.UP)
+		_cam.position = Vector3(sin(t * 0.35) * 0.18, lerpf(0.72, 0.82, cd), lerpf(8.45, 7.85, cd))
+		_cam.look_at(Vector3(0.0, lerpf(1.34, 1.28, cd), 0.0), Vector3.UP)
 
 	if _mtn_mat != null:
-		var snow_cov := clampf((t - 1.05) / 1.30, 0.0, 1.0)
-		_mtn_mat.set_shader_parameter("snow_line_ratio", lerpf(1.28, 0.36, ease(snow_cov, 0.54)))
+		var snow_cov := clampf((t - 0.80) / 1.35, 0.0, 1.0)
+		_mtn_mat.set_shader_parameter("snow_line_ratio", lerpf(0.78, 0.28, ease(snow_cov, 0.54)))
 		_mtn_mat.set_shader_parameter("snow_time", t)
 
 	if is_instance_valid(_snow_particles):
-		_snow_particles.emitting = (t >= 0.90 and t <= 4.10)
+		_snow_particles.emitting = (t >= 0.85 and t <= 4.10)
 
-	# All-Black Articulated Bird Wingbeat + Soar Animation
-	_bird_trails.clear()
-	if is_instance_valid(_bird_root):
-		var bp := (t - 1.45) / 2.35
-		if bp > 0.005 and bp < 0.995:
-			_bird_root.visible = true
-			var p_now := _bird_flight_pos(bp)
-			var p_next := _bird_flight_pos(minf(bp + 0.025, 1.0))
-			var vel := p_next - p_now
-			_bird_root.position = p_now
+	# 3 Animated 3D Tatra Chamois Leaping Across Kriváň Ridge + Spindrift Trails
+	_chamois_trails.clear()
+	var can_unproject := (
+		is_instance_valid(_cam)
+		and is_instance_valid(_vp)
+		and is_instance_valid(_vp_container)
+		and _vp.size.x > 0
+		and _vp.size.y > 0
+	)
+	var vp_to_canvas := (_vp_container.size / Vector2(_vp.size)) if can_unproject else Vector2.ONE
+
+	for c_idx in range(_chamois_nodes.size()):
+		var ch := _chamois_nodes[c_idx]
+		if not is_instance_valid(ch):
+			continue
+		var ap: AnimationPlayer = _chamois_anims[c_idx] if c_idx < _chamois_anims.size() else null
+		var g_start := 1.72 + float(c_idx) * 0.34
+		var gp := (t - g_start) / 1.24
+		if gp > 0.005 and gp < 0.995:
+			if not ch.visible:
+				ch.visible = true
+				if is_instance_valid(ap) and ap.has_animation("LeapCycle"):
+					ap.play("LeapCycle")
+					ap.seek(fmod(float(c_idx) * 0.22, 1.1), true)
+			var pos_now := _krivan_chamois_arc_pos(gp, c_idx)
+			var pos_next := _krivan_chamois_arc_pos(minf(gp + 0.025, 1.0), c_idx)
+			var vel := pos_next - pos_now
+			ch.position = pos_now
 			var pitch_deg := rad_to_deg(atan2(vel.y, maxf(0.001, vel.x)))
-			var bank_deg := sin(bp * PI * 1.5) * 18.0
-			_bird_root.rotation_degrees = Vector3(bank_deg, -10.0, clampf(pitch_deg, -28.0, 28.0))
+			ch.rotation_degrees = Vector3(sin(gp * PI * 2.0) * 4.5, -12.0 + float(c_idx) * 3.0, clampf(pitch_deg, -34.0, 34.0))
 
-			var flap_env := 1.0 if (bp < 0.40 or bp > 0.72) else 0.18
-			var flap_in := sin(t * 11.5) * 34.0 * flap_env + 6.0
-			var flap_out := sin(t * 11.5 - 0.65) * 26.0 * flap_env
-			if is_instance_valid(_bird_wing_l_in):
-				_bird_wing_l_in.rotation_degrees.x = flap_in
-			if is_instance_valid(_bird_wing_r_in):
-				_bird_wing_r_in.rotation_degrees.x = -flap_in
-			if is_instance_valid(_bird_wing_l_out):
-				_bird_wing_l_out.rotation_degrees.x = flap_out
-			if is_instance_valid(_bird_wing_r_out):
-				_bird_wing_r_out.rotation_degrees.x = -flap_out
-			if is_instance_valid(_bird_tail_root):
-				_bird_tail_root.rotation_degrees.z = -sin(t * 11.5) * 6.0 * flap_env
-
-			if is_instance_valid(_cam) and is_instance_valid(_vp) and is_instance_valid(_vp_container) and _vp.size.x > 0 and _vp.size.y > 0:
-				var scale_v := _vp_container.size / Vector2(_vp.size)
-				var edge_fade := clampf(sin(bp * PI) * 2.4, 0.0, 1.0)
-				for tr_i in range(1, 9):
-					var tp := clampf(bp - float(tr_i) * 0.022, 0.0, 1.0)
-					var w_tr := _bird_flight_pos(tp) + Vector3(-0.18, 0.02, 0.0)
+			if can_unproject:
+				var edge_fade := clampf(sin(gp * PI) * 2.6, 0.0, 1.0)
+				for tr_i in range(1, 7):
+					var tp := clampf(gp - float(tr_i) * 0.024, 0.0, 1.0)
+					var w_tr := _krivan_chamois_arc_pos(tp, c_idx) + Vector3(-0.14, 0.04, 0.0)
 					if not _cam.is_position_behind(w_tr):
-						_bird_trails.append({"pos": _cam.unproject_position(w_tr) * scale_v, "step": tr_i, "alpha": edge_fade})
+						_chamois_trails.append({
+							"pos": _cam.unproject_position(w_tr) * vp_to_canvas,
+							"step": tr_i,
+							"alpha": edge_fade,
+						})
 		else:
-			_bird_root.visible = false
+			if ch.visible:
+				ch.visible = false
+				if is_instance_valid(ap):
+					ap.stop()
 
 	if is_instance_valid(_sky_canvas):
 		_sky_canvas.queue_redraw()
@@ -627,12 +476,29 @@ func _draw_sky() -> void:
 	var horizon_y := rect.size.y * 0.62
 	var t := _time * 0.88
 	var sun_rise := clampf((t - 0.05) / 0.85, 0.0, 1.0)
-	var bg_col := Color(0.11, 0.10, 0.12).lerp(Color(0.95, 0.92, 0.87), ease(sun_rise, 0.45))
+	var bg_col := Color(0.10, 0.09, 0.11).lerp(Color(0.95, 0.91, 0.85), ease(sun_rise, 0.45))
 	_sky_canvas.draw_rect(rect, bg_col)
-	var sun_y := lerpf(horizon_y + 50.0, horizon_y - 225.0, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
+
+	var sun_y := lerpf(horizon_y + 50.0, horizon_y - 220.0, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
 	var sun_pos := Vector2(cx + 68.0, sun_y)
-	_sky_canvas.draw_circle(sun_pos, 148.0 * sun_rise, Color(1.0, 0.78, 0.36, 0.36 * sun_rise))
-	_sky_canvas.draw_circle(sun_pos, 82.0 * sun_rise, Color(1.0, 0.88, 0.54, 0.82 * sun_rise))
+	# Subtle woodcut engraving sunrise rays
+	if sun_rise > 0.12:
+		for ri in range(18):
+			var ra := float(ri) * (TAU / 18.0) + t * 0.08
+			var p_in := sun_pos + Vector2(cos(ra), sin(ra)) * 86.0
+			var p_out := sun_pos + Vector2(cos(ra), sin(ra)) * 340.0
+			_sky_canvas.draw_line(p_in, p_out, Color(0.96, 0.78, 0.38, 0.14 * sun_rise), 2.2)
+
+	_sky_canvas.draw_circle(sun_pos, 152.0 * sun_rise, Color(1.0, 0.78, 0.36, 0.34 * sun_rise))
+	_sky_canvas.draw_circle(sun_pos, 84.0 * sun_rise, Color(1.0, 0.88, 0.54, 0.84 * sun_rise))
+
+
+func _draw_snowflake_star(canvas: Control, c: Vector2, r: float, ang: float, col: Color) -> void:
+	for k in range(3):
+		var a := ang + float(k) * (PI / 3.0)
+		var d := Vector2(cos(a), sin(a)) * r
+		canvas.draw_line(c - d, c + d, col, 1.35)
+	canvas.draw_circle(c, r * 0.28, col)
 
 
 func _draw_foreground() -> void:
@@ -645,36 +511,48 @@ func _draw_foreground() -> void:
 	var horizon_y := h * 0.62
 	var t := _time * 0.88
 
-	var col_ground := Color(0.12, 0.10, 0.10).lerp(Color(0.89, 0.85, 0.78), ease(clampf((t - 0.05) / 0.85, 0.0, 1.0), 0.45))
+	var col_ground := Color(0.11, 0.09, 0.09).lerp(Color(0.89, 0.84, 0.76), ease(clampf((t - 0.05) / 0.85, 0.0, 1.0), 0.45))
+
+	# Smooth 10-band feather gradient so SubViewport blends seamlessly with parchment ground (zero hard seam!)
+	for bi in range(10):
+		var frac := float(bi + 1) / 10.0
+		var bh := 3.2
+		var by := horizon_y - 32.0 + float(bi) * bh
+		_fg_canvas.draw_rect(Rect2(0.0, by, w, bh + 0.5), Color(col_ground.r, col_ground.g, col_ground.b, frac * frac * 0.85))
 	_fg_canvas.draw_rect(Rect2(0.0, horizon_y, w, h - horizon_y), col_ground)
-	_fg_canvas.draw_line(Vector2(cx - 420.0, horizon_y), Vector2(cx + 420.0, horizon_y), Color(0.12, 0.10, 0.09, 0.88), 2.5)
 
-	# Smooth tapered Wingtip Wind Ink Trails
-	if _bird_trails.size() >= 3:
-		for ti in range(_bird_trails.size() - 1):
-			var p0: Vector2 = _bird_trails[ti]["pos"]
-			var p1: Vector2 = _bird_trails[ti + 1]["pos"]
-			var frac := 1.0 - float(ti) / float(_bird_trails.size())
-			var a := float(_bird_trails[ti]["alpha"]) * frac * frac * 0.56
-			_fg_canvas.draw_line(p0, p1, Color(0.07, 0.06, 0.07, a), 1.0 + frac * 3.8, true)
+	var line_prog := clampf((t - 0.32) / 0.75, 0.0, 1.0)
+	_fg_canvas.draw_line(Vector2(cx - 440.0 * ease(line_prog, 0.35), horizon_y), Vector2(cx + 440.0 * ease(line_prog, 0.35), horizon_y), Color(0.16, 0.11, 0.08, 0.90), 2.8)
 
-	# Drifting Foreground Snow Flakes
-	if t >= 1.0:
-		var snow_fade := clampf((t - 1.0) / 0.6, 0.0, 1.0) * (1.0 if t < 3.9 else clampf(1.0 - (t - 3.9) / 0.7, 0.0, 1.0))
+	# Golden & Snow Spindrift Puffs behind Leaping 3D Chamois hooves
+	for tr in _chamois_trails:
+		var tr_i: int = int(tr["step"])
+		var edge_fade: float = float(tr["alpha"])
+		var s_pos: Vector2 = tr["pos"]
+		var p_col := Color(1.0, 0.98, 0.92, (0.50 - float(tr_i) * 0.07) * edge_fade) if (tr_i % 2 == 0) else Color(0.98, 0.80, 0.34, (0.54 - float(tr_i) * 0.08) * edge_fade)
+		_fg_canvas.draw_circle(s_pos, maxf(1.2, 6.2 - float(tr_i) * 0.7), p_col)
+
+	# Delicate 6-Point Crystal Snowflakes
+	if t >= 0.95:
+		var snow_fade := clampf((t - 0.95) / 0.6, 0.0, 1.0) * (1.0 if t < 3.9 else clampf(1.0 - (t - 3.9) / 0.7, 0.0, 1.0))
 		for sf in _snow_flakes:
-			var fx := fmod(float(sf["x"]) * w + t * 55.0 * float(sf["spd"]) * 8.0, w)
-			var fy := fmod(float(sf["y"]) * h + t * 420.0 * float(sf["spd"]), h)
-			_fg_canvas.draw_circle(Vector2(fx, fy), float(sf["sz"]), Color(0.98, 0.98, 1.0, 0.55 * snow_fade))
+			var fx := fmod(float(sf["x"]) * w + t * 52.0 * float(sf["spd"]) * 8.0, w)
+			var fy := fmod(float(sf["y"]) * h + t * 390.0 * float(sf["spd"]), h)
+			var ang := float(sf["ph"]) + t * 1.4
+			_draw_snowflake_star(_fg_canvas, Vector2(fx, fy), float(sf["sz"]), ang, Color(0.98, 0.98, 1.0, 0.56 * snow_fade))
 
-	# Universal Fujira Studios Brand Title Reveal (zero game-specific strings!)
+	# Polished Universal Fujira Studios Brand Title Reveal
 	var title_a := clampf((t - 1.35) / 0.55, 0.0, 1.0)
 	if title_a > 0.01 and _font_disp != null:
 		var ty := horizon_y + 72.0
 		var title := "FUJIRA STUDIOS"
-		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty + 2.0), title, HORIZONTAL_ALIGNMENT_CENTER, 560, 44, Color(0.98, 0.94, 0.86, 0.7 * title_a))
+		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty + 2.0), title, HORIZONTAL_ALIGNMENT_CENTER, 560, 44, Color(0.98, 0.94, 0.86, 0.72 * title_a))
 		_fg_canvas.draw_string(_font_disp, Vector2(cx - 280.0, ty), title, HORIZONTAL_ALIGNMENT_CENTER, 560, 44, Color(0.11, 0.08, 0.06, title_a))
-		var line_w := 190.0 * ease(title_a, 0.4)
+		var line_w := 196.0 * ease(title_a, 0.4)
 		_fg_canvas.draw_line(Vector2(cx - line_w, ty + 18.0), Vector2(cx + line_w, ty + 18.0), Color(0.56, 0.36, 0.14, 0.88 * title_a), 2.2)
+		# Ornate center diamond clasp on rule
+		var dc := Vector2(cx, ty + 18.0)
+		_fg_canvas.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -5), dc + Vector2(6, 0), dc + Vector2(0, 5), dc + Vector2(-6, 0)]), Color(0.76, 0.54, 0.18, 0.95 * title_a))
 
 	# Clean Entrance & Exit Fade Curtain
 	if t < 0.28:
