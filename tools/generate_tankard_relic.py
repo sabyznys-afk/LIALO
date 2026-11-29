@@ -874,7 +874,49 @@ def build_spilled_ale() -> MeshData:
     return md
 
 
+def validate_mesh_winding_and_uvs(meshes: list[MeshData]) -> None:
+    """Prune degenerate triangles, check NaNs/zero normals, and verify outward winding across all meshes."""
+    for md in meshes:
+        if not md.positions or not md.indices:
+            raise ValueError(f"Empty mesh data in {md.name}")
+        pos_arr = np.array(md.positions, dtype=np.float64)
+        nrm_arr = np.array(md.normals, dtype=np.float64)
+        uv_arr = np.array(md.uvs, dtype=np.float64)
+        if not (np.all(np.isfinite(pos_arr)) and np.all(np.isfinite(nrm_arr)) and np.all(np.isfinite(uv_arr))):
+            raise ValueError(f"Non-finite vertex attribute in mesh {md.name}")
+        nrm_lens = np.linalg.norm(nrm_arr, axis=1)
+        if np.any(nrm_lens < 1e-5):
+            raise ValueError(f"Zero-length normal detected in mesh {md.name}")
+
+        kept_indices: list[int] = []
+        pruned = 0
+        flipped = 0
+        for ti in range(0, len(md.indices), 3):
+            ia, ib, ic = md.indices[ti], md.indices[ti + 1], md.indices[ti + 2]
+            if ia == ib or ib == ic or ia == ic:
+                pruned += 1
+                continue
+            pa, pb, pc = pos_arr[ia], pos_arr[ib], pos_arr[ic]
+            fn = np.cross(pb - pa, pc - pa)
+            area2 = float(np.linalg.norm(fn))
+            if area2 < 1e-11:
+                pruned += 1
+                continue
+            n_avg = nrm_arr[ia] + nrm_arr[ib] + nrm_arr[ic]
+            if float(np.dot(fn, n_avg)) < -1e-9:
+                kept_indices.extend((ia, ic, ib))
+                flipped += 1
+            else:
+                kept_indices.extend((ia, ib, ic))
+        md.indices = kept_indices
+        if not md.indices:
+            raise ValueError(f"All triangles pruned as degenerate in mesh {md.name}")
+        if flipped > 0 or pruned > 0:
+            print(f"  [validate] {md.name}: pruned={pruned} degenerate, aligned={flipped} tris")
+
+
 def export_glb(meshes: list[MeshData], out_path: Path) -> None:
+    validate_mesh_winding_and_uvs(meshes)
     bin_buf = bytearray()
     buffer_views: list[dict] = []
     accessors: list[dict] = []

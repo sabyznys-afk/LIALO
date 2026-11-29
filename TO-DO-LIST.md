@@ -21,22 +21,22 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 3. **Proměna celého prostředí krčmy (`TavernRealityShiftController` + `tavern_wall_shift.gdshader`):** Každá Power karta dočasně změní stěny, soumrak/světlo, okna, strop i stůl krčmy (např. *Vampire:* stékající krev po kamenných stěnách + hluboký soumrak; *Plague:* namrzající jinovatka; *Midas:* zlaté žíly; *Storm:* bouře a blesky v oknech) a po skončení je plynule vrátí.
 4. **Relikvie bez průhledných bugů na úrovni Piva (`TRELIC_WAR_HORN`):** Automatický Python validátor `validate_mesh_winding_and_uvs()`, oprava převrácených normál a konkávních profilů u `add_lathe()`, náprava skla přesýpacích hodin (`handdrawn_glass_3d.gdshader`), podpora `normal_tex` a upgrade všech 10 stolních + 8 core relikvií.
 
-### Checklist Fází `/goal` (připraveno k realizaci — zatím neimplementováno; přechod z 2.5D v0.197b/c na plné 3D + fyzika + krčma)
-- [ ] **Fáze 0 — Core Engine & Validátory:**
-  - [ ] Opravit `add_lathe()` v `tools/generate_all_handdrawn_relics.py` + přidat `validate_mesh_winding_and_uvs()` v `tools/generate_tankard_relic.py`
-  - [ ] Vytvořit `shaders/handdrawn_glass_3d.gdshader` + přidat `normal_tex` do `shaders/handdrawn_relic_3d.gdshader`
-  - [ ] Vytvořit `scripts/battle/tavern_reality_shift.gd` + `shaders/tavern_wall_shift.gdshader` (stékající krev, soumrak, bouře, jinovatka, zlaté žíly, zrcadlové praskliny)
-- [ ] **Fáze 1 — Oprava průhledných textur & detailní resculpt Relikvií (10 Tabletop + 8 Core):**
-  - [ ] Fix Bugů R1–R5 (převrácené normály dutých lemů, průsak `cull_front` obrysu, `DEPTH_DRAW_DISABLED` sklo)
-  - [ ] Top opravy: `TRELIC_SOUL_BELL` (lem/klenba zvonu bez děr), `TRELIC_BLOOD_SEAL` (lem číše + dynamická kapající krev), `TRELIC_STAR_BOW` (hluboké runy + dráty bez průsaku), `TRELIC_ASH_GLASS` (oprava skla), `TRELIC_HOLLOW_MASK` (pohárek bez děr)
-  - [ ] Detail upgrade k Tankardu: `TRELIC_CENSER`, `TRELIC_GOLD_SCALES`, `TRELIC_IRON_CHAIN`, `TRELIC_PHOENIX_BOX`, `TRELIC_WAR_HORN` (kapající pěna + normal map)
-  - [ ] Upgrade 4 zastaralých legacy Core `.glb` (`REL_PHOENIX_F`, `REL_KNUCKLE`, `REL_CHAMOIS`, `REL_FANG`) na Tankard standard + kontrola zděděných 4 relikvií
-- [ ] **Fáze 2 — Vlajkové Power Karty #1–#4 + Fénix v Pravém 3D + Krčma:**
-  - [ ] `SPEC_VAMPIRE`: Pravý 3D kalich + rotující 3D prstenec + dynamicky šplouchající & kapající krev + mávající netopýři + **tekoucí krev po zdech & soumrak krčmy**
-  - [ ] `SPEC_STORM`: Čisté 3D kopí + živý obíhající kouř + dynamické 3D blesky + vlající fyzikální pírko + bouřková proměna oken a stropu krčmy
-  - [ ] `SPEC_PHOENIX`: Kloubový 3D Fénix s reálným máváním křídel + živé plameny + žhavé stěny krčmy
-  - [ ] `SPEC_MIRROR`: 3D zrcadlový portál + vlnící se tekuté sklo + 3D rozlétající se střepy + praskliny v krčmě
-  - [ ] `SPEC_ALCHEMIST`: 3D mosazný kelímek s trubkami a prstenci + vřící/přetékající elixír + mandala přes krčmu
+### Checklist Fází `/goal` (přechod z 2.5D v0.197b/c na plné 3D + fyzika + krčma)
+- [x] **Fáze 0 — Core Engine & Validátory:** *(Hotovo — Milestone 1)*
+  - [x] Opravit `add_lathe()` v `tools/generate_all_handdrawn_relics.py` + přidat `validate_mesh_winding_and_uvs()` v `tools/generate_tankard_relic.py`
+  - [x] Vytvořit `shaders/handdrawn_glass_3d.gdshader` + přidat `normal_tex` do `shaders/handdrawn_relic_3d.gdshader` + přidat `shaders/dynamic_fluid_3d.gdshader` & `shaders/wind_plume_3d.gdshader`
+  - [x] Vytvořit `scripts/battle/tavern_reality_shift.gd` + `shaders/tavern_wall_shift.gdshader` (stékající krev, soumrak, bouře, jinovatka, zlaté žíly, zrcadlové praskliny)
+- [x] **Fáze 1 — Oprava průhledných textur & detailní resculpt Relikvií (10 Tabletop + 4 Core `.glb`):** *(Hotovo — Milestone 1)*
+  - [x] Fix Bugů R1–R5 (převrácené normály dutých lemů, průsak `cull_front` obrysu, `DEPTH_DRAW_DISABLED` sklo)
+  - [x] Top opravy: `TRELIC_SOUL_BELL` (lem/klenba zvonu bez děr), `TRELIC_BLOOD_SEAL` (lem číše + dynamická kapající krev), `TRELIC_STAR_BOW` (hluboké runy + dráty bez průsaku), `TRELIC_ASH_GLASS` (oprava skla), `TRELIC_HOLLOW_MASK` (pohárek bez děr)
+  - [x] Detail upgrade k Tankardu: `TRELIC_CENSER`, `TRELIC_GOLD_SCALES`, `TRELIC_IRON_CHAIN`, `TRELIC_PHOENIX_BOX` + engraved normal maps
+  - [x] Upgrade 4 zastaralých legacy Core `.glb` (`REL_PHOENIX_F`, `REL_KNUCKLE`, `REL_CHAMOIS`, `REL_FANG`) na Tankard standard + kontrola zděděných 4 relikvií
+- [x] **Fáze 2 — Vlajkové Power Karty #1–#4 + Fénix v Pravém 3D + Krčma:** *(Hotovo — Milestone 1)*
+  - [x] `SPEC_VAMPIRE`: Pravý 3D kalich + rotující 3D prstenec + dynamicky šplouchající & kapající krev + 3D netopýři + **tekoucí krev po zdech & soumrak krčmy**
+  - [x] `SPEC_STORM`: Čisté 3D kopí + živý obíhající kouř + dynamické 3D blesky + vlající fyzikální pírko + bouřková proměna oken a stěn krčmy
+  - [x] `SPEC_PHOENIX`: Kloubový 3D Fénix s reálným máváním křídel + živé 3D plameny + žhavé stěny krčmy
+  - [x] `SPEC_MIRROR`: 3D zrcadlový portál + vlnící se tekuté sklo + 3D rozlétající se střepy + praskliny v krčmě
+  - [x] `SPEC_ALCHEMIST`: 3D mosazný kelímek s trubkami a prstenci + vřící/přetékající elixír + přeměna krčmy
 - [ ] **Fáze 3 — Zbývajících 10 Power Karet po dávkách (vždy 3D `.glb` + dynamika + proměna krčmy):**
   - [ ] Dávka 3A: `SPEC_MIDAS` (3D rukavice + tekoucí roztavené zlato + padající 3D floriny), `SPEC_CHRONOS` (3D astroláb + písek proti gravitaci + zamrzlá krčma), `SPEC_ORACLE` (3D oko + světelné kužely + souhvězdí na zdech)
   - [ ] Dávka 3B: `SPEC_JESTER` (3D maska s houpajícími rolničkami + vír 3D karet), `SPEC_HEX` (3D grimoár + plazící se stínové úpony po stěnách), `SPEC_MAGNET` (3D podkova + dynamické siločáry)

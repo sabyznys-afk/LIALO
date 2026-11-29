@@ -19,6 +19,23 @@ const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 const SHADER_CEL := preload("res://shaders/sword_cel_sprite.gdshader")
 const SHADER_BLADE := preload("res://shaders/sword_blade_cutout.gdshader")
 const SHADER_LIVING_25D := preload("res://shaders/power_25d_living.gdshader")
+const SHADER_HANDDRAWN := preload("res://shaders/handdrawn_relic_3d.gdshader")
+const SHADER_HANDDRAWN_OUTLINE := preload("res://shaders/handdrawn_outline_3d.gdshader")
+const SHADER_GLASS_3D := preload("res://shaders/handdrawn_glass_3d.gdshader")
+const SHADER_FLUID_3D := preload("res://shaders/dynamic_fluid_3d.gdshader")
+const SHADER_WIND_PLUME := preload("res://shaders/wind_plume_3d.gdshader")
+const SHADER_WALL_SHIFT := preload("res://shaders/tavern_wall_shift.gdshader")
+const SHADER_FLAME_3D := preload("res://shaders/tavern_hearth_fire.gdshader")
+const SHADER_WISP := preload("res://shaders/relic_ribbon_wisp.gdshader")
+const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
+
+const GLB_VAMPIRE_CHALICE := "res://assets/models/power_heroes/power_vampire_chalice.glb"
+const GLB_GOTHIC_BAT := "res://assets/models/power_heroes/power_gothic_bat.glb"
+const GLB_STORM_SPEAR := "res://assets/models/power_heroes/power_storm_spear.glb"
+const GLB_ASH_PHOENIX := "res://assets/models/power_heroes/power_ash_phoenix.glb"
+const GLB_MIRROR_GATE := "res://assets/models/power_heroes/power_mirror_gate.glb"
+const GLB_MIRROR_SHARD := "res://assets/models/power_heroes/power_mirror_shard.glb"
+const GLB_ALCHEMIST_CRUCIBLE := "res://assets/models/power_heroes/power_alchemist_crucible.glb"
 
 const DURATION: float = 4.20
 const CARD_BACK_TEX := "res://assets/table/deck_back_klasic.png"
@@ -250,6 +267,20 @@ var _hybrid_spinners: Array[Dictionary] = []
 var _hybrid_motes: Array[Dictionary] = []
 var _hybrid_pillars: Array[MeshInstance3D] = []
 
+# True-3D Hero & Dynamic Physics + Tavern Reality Shift (v0.198)
+var _reality_shift: TavernRealityShiftController = null
+var _hero_3d_root: Node3D = null
+var _hero_3d_parts: Dictionary = {}
+var _fluid_mat: ShaderMaterial = null
+var _wind_plume_mat: ShaderMaterial = null
+var _vamp_drops: Array[Dictionary] = []
+var _storm_smoke_ribbons: Array[Dictionary] = []
+var _phoenix_flames: Array[MeshInstance3D] = []
+var _mirror_shards_3d: Array[Dictionary] = []
+var _alc_elixir_drops: Array[Dictionary] = []
+var _bat_template: PackedScene = null
+var _shard_template: PackedScene = null
+
 
 func _ready() -> void:
 	_is_headless = DisplayServer.get_name() == "headless"
@@ -259,10 +290,16 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _reality_shift != null:
+		_reality_shift.reset()
 	if is_instance_valid(_overlay):
 		if _overlay.draw.is_connected(_draw_overlay):
 			_overlay.draw.disconnect(_draw_overlay)
 		_overlay.queue_redraw()
+
+
+func set_reality_shift_controller(ctrl: TavernRealityShiftController) -> void:
+	_reality_shift = ctrl
 
 
 func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool = true, card_id: String = "SPEC_STORM") -> void:
@@ -360,12 +397,94 @@ func _apply_ink_outline(node: Node, thickness: float = 0.012, col: Color = Color
 			stack.append(ch)
 
 
+func _load_glb_scene(res_path: String) -> Node3D:
+	if ResourceLoader.exists(res_path):
+		var packed := load(res_path) as PackedScene
+		if packed != null:
+			var sc := packed.instantiate()
+			if sc is Node3D:
+				return sc as Node3D
+	if FileAccess.file_exists(res_path):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(ProjectSettings.globalize_path(res_path), st) == OK:
+			var gen := doc.generate_scene(st)
+			if gen is Node3D:
+				return gen as Node3D
+	return null
+
+
+func _make_3d_hero_mat(
+	tex_path: String,
+	tint: Color,
+	shadow_tint: Color,
+	spec_str: float = 0.72,
+	rim_str: float = 0.54,
+	emission: Color = Color.BLACK,
+	outline_thick: float = 0.0028,
+	norm_path: String = "res://assets/textures/relics/relic_metal_normal.png"
+) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_HANDDRAWN
+	mat.set_shader_parameter("albedo_tint", tint)
+	mat.set_shader_parameter("shadow_tint", shadow_tint)
+	mat.set_shader_parameter("highlight_tint", Color(1.0, 0.95, 0.84, 1.0))
+	mat.set_shader_parameter("hatch_strength", 0.62)
+	mat.set_shader_parameter("hatch_density", 46.0)
+	mat.set_shader_parameter("specular_strength", spec_str)
+	mat.set_shader_parameter("specular_size", 28.0)
+	mat.set_shader_parameter("rim_strength", rim_str)
+	mat.set_shader_parameter("ao_ink_strength", 0.78)
+	mat.set_shader_parameter("emission_color", emission)
+	var tx := Toon.tex(tex_path) if tex_path != "" else null
+	if tx != null:
+		mat.set_shader_parameter("albedo_tex", tx)
+		mat.set_shader_parameter("use_texture", true)
+	else:
+		mat.set_shader_parameter("use_texture", false)
+	var ntx := Toon.tex(norm_path) if norm_path != "" else null
+	if ntx != null:
+		mat.set_shader_parameter("normal_tex", ntx)
+		mat.set_shader_parameter("use_normal_map", true)
+		mat.set_shader_parameter("normal_strength", 0.55)
+	if outline_thick > 0.0:
+		var out := ShaderMaterial.new()
+		out.shader = SHADER_HANDDRAWN_OUTLINE
+		out.set_shader_parameter("thickness", outline_thick)
+		out.set_shader_parameter("dist_scale", outline_thick * 1.8)
+		out.set_shader_parameter("outline_color", Color(0.035, 0.022, 0.018, 1.0))
+		mat.next_pass = out
+	return mat
+
+
+func _collect_hero_parts(node: Node, out_dict: Dictionary) -> void:
+	if node is MeshInstance3D:
+		out_dict[str(node.name)] = node
+	for ch in node.get_children():
+		_collect_hero_parts(ch, out_dict)
+
+
 func _build_fpv_stage() -> void:
 	if is_instance_valid(_stage_root):
 		_stage_root.queue_free()
 	_stage_root = Node3D.new()
 	_stage_root.name = "FpvTavernStage"
 	add_child(_stage_root)
+	_reality_shift = TavernShiftScript.new()
+
+	var we := WorldEnvironment.new()
+	var wenv := Environment.new()
+	wenv.background_mode = Environment.BG_COLOR
+	wenv.background_color = Color(0.035, 0.028, 0.045)
+	wenv.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	wenv.ambient_light_color = Color(0.22, 0.19, 0.24)
+	wenv.ambient_light_energy = 0.85
+	wenv.fog_enabled = true
+	wenv.fog_light_color = Color(0.035, 0.030, 0.048)
+	wenv.fog_density = 0.028
+	we.environment = wenv
+	_stage_root.add_child(we)
+	_reality_shift.register_environment(wenv)
 
 	var wood_mat := Toon.pbr(Color(0.32, 0.20, 0.12), WOOD_TEX, 0.65, 0.04, Vector2(2.6, 2.6))
 	var tbl := MeshInstance3D.new()
@@ -402,20 +521,50 @@ func _build_fpv_stage() -> void:
 	disc_ring.material_override = brass_mat
 	_stage_root.add_child(disc_ring)
 
-	var wall := MeshInstance3D.new()
-	var w_box := BoxMesh.new()
-	w_box.size = Vector3(6.4, 3.6, 0.18)
-	wall.mesh = w_box
-	wall.position = Vector3(0.0, 1.5, -2.55)
-	wall.material_override = Toon.pbr(Color(0.10, 0.08, 0.08), "", 0.88, 0.02)
-	_stage_root.add_child(wall)
+	# 3-Wall Dark Carved Stone Tavern Alcove powered by TavernRealityShiftController (no blank void background!)
+	var wall_shift_mat := ShaderMaterial.new()
+	wall_shift_mat.shader = SHADER_WALL_SHIFT
+	wall_shift_mat.set_shader_parameter("overlay_only", false)
+	var stex := Toon.tex("res://assets/table/stone_floor.png")
+	if stex != null:
+		wall_shift_mat.set_shader_parameter("stone_tex", stex)
+		wall_shift_mat.set_shader_parameter("use_stone_tex", true)
+	var snorm := Toon.tex("res://assets/textures/tavern/tavern_stone_normal.png")
+	if snorm != null:
+		wall_shift_mat.set_shader_parameter("stone_normal_tex", snorm)
+		wall_shift_mat.set_shader_parameter("use_stone_normal", true)
+	wall_shift_mat.set_shader_parameter("base_stone_tint", Color(0.24, 0.22, 0.24, 1.0))
+	_reality_shift.register_wall_material(wall_shift_mat)
+
+	for wspec in [
+		{"pos": Vector3(0.0, 1.65, -2.55), "rot": Vector3.ZERO, "sz": Vector3(6.6, 3.8, 0.18)},
+		{"pos": Vector3(-2.85, 1.65, -0.55), "rot": Vector3(0.0, 68.0, 0.0), "sz": Vector3(5.2, 3.8, 0.18)},
+		{"pos": Vector3(2.85, 1.65, -0.55), "rot": Vector3(0.0, -68.0, 0.0), "sz": Vector3(5.2, 3.8, 0.18)},
+	]:
+		var wall := MeshInstance3D.new()
+		var w_box := BoxMesh.new()
+		w_box.size = wspec["sz"]
+		wall.mesh = w_box
+		wall.position = wspec["pos"]
+		wall.rotation_degrees = wspec["rot"]
+		wall.material_override = wall_shift_mat
+		_stage_root.add_child(wall)
 
 	_warm_light = OmniLight3D.new()
 	_warm_light.position = Vector3(-0.95, 1.45, 0.25)
 	_warm_light.light_color = Color(1.0, 0.72, 0.36)
 	_warm_light.light_energy = 2.4
-	_warm_light.omni_range = 5.5
+	_warm_light.omni_range = 6.0
 	_stage_root.add_child(_warm_light)
+	_reality_shift.register_tavern_light(_warm_light)
+
+	var win_flash := OmniLight3D.new()
+	win_flash.position = Vector3(1.15, 2.05, -2.10)
+	win_flash.light_color = Color(0.45, 0.72, 1.0)
+	win_flash.light_energy = 0.65
+	win_flash.omni_range = 6.5
+	_stage_root.add_child(win_flash)
+	_reality_shift.register_window_flash_light(win_flash)
 
 	_fx_light = OmniLight3D.new()
 	_fx_light.position = Vector3(0.0, 1.95, -0.10)
@@ -738,6 +887,15 @@ func _build_fx_rig() -> void:
 	_cel_slash_b = null
 	_cel_slash_b_mat = null
 	_alc_mist_rings.clear()
+	_hero_3d_root = null
+	_hero_3d_parts.clear()
+	_fluid_mat = null
+	_wind_plume_mat = null
+	_vamp_drops.clear()
+	_storm_smoke_ribbons.clear()
+	_phoenix_flames.clear()
+	_mirror_shards_3d.clear()
+	_alc_elixir_drops.clear()
 
 	var meta: Dictionary = CARD_META[_card_id]
 	var tex_path: String = str(meta["tex"])
@@ -853,14 +1011,64 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 		_vortex_root.add_child(vr)
 		_vortex_layers.append(vr)
 
-	# Hand-Drawn 2.5D Living Celestial Tempest Spear Diorama (anim_mode=1) + Dual Cel Storm-Slash Canopies
-	var s_mats := {}
-	_hero_25d_root = _make_25d_diorama(TEX_STORM_25D, 0.78, 0.92, Color(0.28, 0.94, 1.0, 1.0), Color(0.96, 0.99, 1.0, 1.0), s_mats, 1)
-	_hero_25d_mat = s_mats.get("front", null) as ShaderMaterial
-	_hero_25d_shadow_mat = s_mats.get("shadow", null) as ShaderMaterial
-	_hero_25d_root.position = _impact_pos + Vector3(0.0, 0.42, -0.06)
-	_hero_25d_root.visible = false
-	_fx_root.add_child(_hero_25d_root)
+	# True Sculpted 3D Storm Spear Hero (clean blade/shaft/guard + live wind-whipping WindPlumeTassel!)
+	_hero_25d_root = null
+	_hero_25d_mat = null
+	_hero_25d_shadow_mat = null
+	_hero_3d_root = _load_glb_scene(GLB_STORM_SPEAR)
+	if _hero_3d_root != null:
+		_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+		var blade_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/storm_steel_ink.png", Color(0.86, 0.96, 1.0), Color(0.08, 0.14, 0.24), 0.92, 0.72, Color(0.10, 0.34, 0.52), 0.0024)
+		var shaft_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/dark_ash_wood_ink.png", Color(0.92, 0.88, 0.84), Color(0.10, 0.08, 0.12), 0.28, 0.38, Color.BLACK, 0.0024, "res://assets/textures/relics/relic_wood_normal.png")
+		var guard_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(0.98, 0.92, 0.78), Color(0.18, 0.14, 0.10), 0.84, 0.65, Color(0.08, 0.22, 0.34), 0.0024)
+		_wind_plume_mat = ShaderMaterial.new()
+		_wind_plume_mat.shader = SHADER_WIND_PLUME
+		_wind_plume_mat.set_shader_parameter("base_color", Color(0.18, 0.68, 0.96, 1.0))
+		_wind_plume_mat.set_shader_parameter("tip_color", Color(0.88, 0.98, 1.0, 1.0))
+		_wind_plume_mat.set_shader_parameter("wind_strength", 0.095)
+		_wind_plume_mat.set_shader_parameter("wind_freq", 11.0)
+		_wind_plume_mat.set_shader_parameter("emission_boost", 0.85)
+		for nm in _hero_3d_parts.keys():
+			var mi := _hero_3d_parts[nm] as MeshInstance3D
+			if nm == "SpearBlade":
+				mi.material_override = blade_mat
+			elif nm == "SpearShaft":
+				mi.material_override = shaft_mat
+			elif nm == "RuneGuard":
+				mi.material_override = guard_mat
+			elif nm == "WindPlumeTassel":
+				mi.material_override = _wind_plume_mat
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, 0.48, -0.06)
+		_hero_3d_root.visible = false
+		_fx_root.add_child(_hero_3d_root)
+
+	# 6 Dynamic Swirling 3D Storm-Smoke Mist Spirals wrapping around spear shaft (pure translucent mist, NO dark rectangle smudge!)
+	for rbi in range(6):
+		var m_cfg := _make_cel_quad(
+			TEX_MIST_SHEET,
+			Vector2(4.0, 4.0),
+			0.36,
+			0.68,
+			Color(0.38, 0.94, 1.0, 1.0),
+			Color(0.84, 0.98, 1.0, 0.62),
+			1.45,
+			2.1 + float(rbi) * 1.7,
+			5
+		)
+		var rib := m_cfg["node"] as MeshInstance3D
+		var rmat := m_cfg["mat"] as ShaderMaterial
+		rmat.set_shader_parameter("loop_sheet", 1.0)
+		rmat.set_shader_parameter("blend_next", 0.55)
+		rmat.set_shader_parameter("opacity", 0.0)
+		rib.visible = false
+		_fx_root.add_child(rib)
+		_storm_smoke_ribbons.append({
+			"node": rib,
+			"mat": rmat,
+			"angle": float(rbi) * (TAU / 6.0),
+			"rad": 0.14 + float(rbi % 2) * 0.07,
+			"spd": 2.4 + float(rbi % 3) * 0.65,
+		})
 
 	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(0.28, 0.94, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 2.55, 3.3, 4)
 	_cel_slash_a = sa["node"] as MeshInstance3D
@@ -937,39 +1145,103 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 
 
 func _build_vampire_specific_rig() -> void:
-	# Layer 1: Independent Spinning Hand-Drawn Crimson Blood Eclipse Halo Ring (anim_mode=5) behind Chalice
-	var e_mats := {}
-	_vampire_eclipse_ring = _make_25d_diorama(TEX_VAMPIRE_ECLIPSE_RING_25D, 1.08, 1.08, Color(0.95, 0.12, 0.20, 1.0), Color(1.0, 0.94, 0.94, 1.0), e_mats, 5)
-	_vampire_eclipse_mat = e_mats.get("front", null) as ShaderMaterial
-	_vampire_eclipse_shadow_mat = e_mats.get("shadow", null) as ShaderMaterial
-	_vampire_eclipse_ring.position = _impact_pos + Vector3(0.0, 0.46, -0.34)
-	_vampire_eclipse_ring.visible = false
-	_fx_root.add_child(_vampire_eclipse_ring)
+	# True Sculpted 3D Gothic Blood Chalice + Independent 3D Eclipse Ring + Dynamic Sloshing Blood + Falling 3D Droplets
+	_vampire_eclipse_ring = null
+	_vampire_eclipse_mat = null
+	_vampire_eclipse_shadow_mat = null
+	_hero_25d_root = null
+	_hero_25d_mat = null
+	_hero_25d_shadow_mat = null
 
-	# Layer 2: Clean Living 2.5D Gothic Vampire Blood Chalice (anim_mode=0: flowing liquid blood + pulsing rubies!)
-	var v_mats := {}
-	_hero_25d_root = _make_25d_diorama(TEX_VAMPIRE_CHALICE_25D, 0.72, 0.78, Color(0.96, 0.14, 0.24, 1.0), Color(1.0, 0.96, 0.94, 1.0), v_mats, 0)
-	_hero_25d_mat = v_mats.get("front", null) as ShaderMaterial
-	_hero_25d_shadow_mat = v_mats.get("shadow", null) as ShaderMaterial
-	_hero_25d_root.position = _impact_pos + Vector3(0.0, 0.38, -0.14)
-	_hero_25d_root.visible = false
-	_fx_root.add_child(_hero_25d_root)
+	_hero_3d_root = _load_glb_scene(GLB_VAMPIRE_CHALICE)
+	if _hero_3d_root != null:
+		_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+		var chal_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/chalice_obsidian_ink.png", Color(1.06, 0.90, 0.90), Color(0.14, 0.04, 0.06), 0.92, 0.68, Color(0.08, 0.02, 0.03), 0.0026)
+		var fil_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(0.98, 0.86, 0.58), Color(0.20, 0.12, 0.06), 0.82, 0.62, Color.BLACK, 0.0024)
+		var ruby_mat := _make_3d_hero_mat("res://assets/textures/relics/blood_wine_ink.png", Color(1.0, 0.24, 0.30), Color(0.28, 0.02, 0.04), 0.96, 0.82, Color(0.85, 0.10, 0.16), 0.0018)
+		var halo_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/chalice_obsidian_ink.png", Color(0.96, 0.18, 0.26), Color(0.24, 0.02, 0.05), 0.65, 0.85, Color(0.92, 0.10, 0.18), 0.0024)
+		_fluid_mat = ShaderMaterial.new()
+		_fluid_mat.shader = SHADER_FLUID_3D
+		_fluid_mat.set_shader_parameter("meniscus_radius", 0.20)
+		_fluid_mat.set_shader_parameter("slosh_amp", 0.024)
+		_fluid_mat.set_shader_parameter("slosh_freq", 7.8)
+		_fluid_mat.set_shader_parameter("base_color", Color(0.76, 0.04, 0.09, 1.0))
+		_fluid_mat.set_shader_parameter("deep_color", Color(0.18, 0.01, 0.02, 1.0))
+		_fluid_mat.set_shader_parameter("rim_glow", Color(1.0, 0.22, 0.28, 1.0))
+		for nm in _hero_3d_parts.keys():
+			var mi := _hero_3d_parts[nm] as MeshInstance3D
+			if nm == "ChaliceBody":
+				mi.material_override = chal_mat
+			elif nm == "GildedFiligree":
+				mi.material_override = fil_mat
+			elif nm == "RubyGems":
+				mi.material_override = ruby_mat
+			elif nm == "EclipseHaloRing":
+				mi.material_override = halo_mat
+				mi.position = Vector3(0.0, 0.42, -0.20)
+				_vampire_eclipse_ring = mi
+			elif nm == "LiquidBloodSurface":
+				mi.material_override = _fluid_mat
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, 0.08, -0.14)
+		_hero_3d_root.visible = false
+		_fx_root.add_child(_hero_3d_root)
 
-	# Layer 3: 10 Independent Animated Vertex Wing-Flapping Gothic 2.5D Bats (anim_mode=4!)
-	_bats.clear()
-	for bi in range(10):
-		var ph := float(bi) * 0.37
-		var b_cfg := _make_25d_particle_quad(TEX_GOTHIC_BAT_25D, Vector2(0.24, 0.24), Color(0.92, 0.14, 0.24, 1.0), Color(1.0, 0.96, 0.96, 1.0), 4, ph, 7)
-		var b_nd := b_cfg["node"] as MeshInstance3D
-		b_nd.visible = false
-		_fx_root.add_child(b_nd)
-		_bats.append({
-			"node": b_nd,
-			"mat": b_cfg["mat"] as ShaderMaterial,
-			"angle": float(bi) * (TAU / 10.0),
-			"phase": ph,
-			"rad": _rng.randf_range(0.32, 0.78),
+	# 24 Physically Reactive Gravity-Arcing 3D Blood Droplets spilling from sloshing chalice rim
+	var drop_m := SphereMesh.new()
+	drop_m.radius = 0.012
+	drop_m.height = 0.032
+	drop_m.radial_segments = 8
+	drop_m.rings = 5
+	var drop_mat := StandardMaterial3D.new()
+	drop_mat.albedo_color = Color(0.86, 0.05, 0.11, 0.96)
+	drop_mat.emission_enabled = true
+	drop_mat.emission = Color(0.55, 0.04, 0.08)
+	drop_mat.emission_energy_multiplier = 0.95
+	drop_mat.roughness = 0.08
+	for di in range(24):
+		var dm := MeshInstance3D.new()
+		dm.mesh = drop_m
+		dm.material_override = drop_mat
+		dm.visible = false
+		_fx_root.add_child(dm)
+		_vamp_drops.append({
+			"node": dm,
+			"angle": float(di) * (TAU / 24.0) + _rng.randf_range(-0.18, 0.18),
+			"phase": _rng.randf(),
+			"spd": _rng.randf_range(0.95, 1.55),
+			"out_vel": _rng.randf_range(0.14, 0.34),
 		})
+
+	# Layer 3: 10 Independent Articulated 3D Gothic Bats with Flapping BatWingL / BatWingR
+	_bats.clear()
+	_bat_template = load(GLB_GOTHIC_BAT) as PackedScene if ResourceLoader.exists(GLB_GOTHIC_BAT) else null
+	var bat_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/chalice_obsidian_ink.png", Color(0.24, 0.16, 0.20), Color(0.04, 0.02, 0.03), 0.32, 0.68, Color(0.32, 0.03, 0.06), 0.0020)
+	for bi in range(10):
+		var ph := float(bi) * 0.41
+		var b_node: Node3D = null
+		var wing_l: Node3D = null
+		var wing_r: Node3D = null
+		if _bat_template != null:
+			b_node = _bat_template.instantiate() as Node3D
+		else:
+			b_node = _load_glb_scene(GLB_GOTHIC_BAT)
+		if b_node != null:
+			var bparts := {}
+			_collect_hero_parts(b_node, bparts)
+			for bnm in bparts.keys():
+				(bparts[bnm] as MeshInstance3D).material_override = bat_mat
+			wing_l = bparts.get("BatWingL", null) as Node3D
+			wing_r = bparts.get("BatWingR", null) as Node3D
+			b_node.visible = false
+			_fx_root.add_child(b_node)
+			_bats.append({
+				"node": b_node,
+				"wing_l": wing_l,
+				"wing_r": wing_r,
+				"angle": float(bi) * (TAU / 10.0),
+				"phase": ph,
+				"rad": _rng.randf_range(0.34, 0.80),
+			})
 
 	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(0.96, 0.10, 0.20, 1.0), Color(1.0, 0.22, 0.30, 1.0), 2.50, 4.1, 4)
 	_cel_slash_a = sa["node"] as MeshInstance3D
@@ -1039,14 +1311,51 @@ func _build_phoenix_specific_rig() -> void:
 		_fx_root.add_child(ch)
 		_curse_chains.append({"node": ch, "dir": Vector3(cos(float(ci) * 1.57), 0.7, sin(float(ci) * 1.57))})
 
-	# Towering Living Hand-Drawn 2.5D Woodcut Ash Phoenix Diorama (anim_mode=2: vertex wing-flap + flame flicker)
-	var p_mats := {}
-	_hero_25d_root = _make_25d_diorama(TEX_PHOENIX_25D, 0.88, 0.88, Color(1.0, 0.58, 0.16, 1.0), Color(1.0, 0.97, 0.92, 1.0), p_mats, 2)
-	_hero_25d_mat = p_mats.get("front", null) as ShaderMaterial
-	_hero_25d_shadow_mat = p_mats.get("shadow", null) as ShaderMaterial
-	_hero_25d_root.position = _impact_pos + Vector3(0.0, 0.40, -0.16)
-	_hero_25d_root.visible = false
-	_fx_root.add_child(_hero_25d_root)
+	# Articulated True-3D Ash Phoenix with Independent Pivoting Wings + Real-Time 3D Flame Tongues
+	_hero_25d_root = null
+	_hero_25d_mat = null
+	_hero_25d_shadow_mat = null
+	_hero_3d_root = _load_glb_scene(GLB_ASH_PHOENIX)
+	if _hero_3d_root != null:
+		_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+		var phx_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/phoenix_gold_feather_ink.png", Color(1.0, 0.76, 0.44), Color(0.24, 0.05, 0.02), 0.72, 0.85, Color(0.45, 0.12, 0.02), 0.0026)
+		for nm in _hero_3d_parts.keys():
+			(_hero_3d_parts[nm] as MeshInstance3D).material_override = phx_mat
+		var wl := _hero_3d_parts.get("WingL_In", null) as Node3D
+		var wr := _hero_3d_parts.get("WingR_In", null) as Node3D
+		if is_instance_valid(wl):
+			wl.position = Vector3(-0.05, 0.06, 0.0)
+			var wlo := _hero_3d_parts.get("WingL_Out", null) as Node3D
+			if is_instance_valid(wlo):
+				wlo.owner = null
+				wlo.reparent(wl, false)
+				wlo.position = Vector3(-0.22, 0.05, -0.02)
+		if is_instance_valid(wr):
+			wr.position = Vector3(0.05, 0.06, 0.0)
+			var wro := _hero_3d_parts.get("WingR_Out", null) as Node3D
+			if is_instance_valid(wro):
+				wro.owner = null
+				wro.reparent(wr, false)
+				wro.position = Vector3(0.22, 0.05, -0.02)
+		# Attach 6 live animated 3D flame ribbons around Phoenix wings & body
+		for fi in range(6):
+			var fm := MeshInstance3D.new()
+			var fq := QuadMesh.new()
+			fq.size = Vector2(0.24, 0.56)
+			fq.subdivide_depth = 8
+			fm.mesh = fq
+			var fmat := ShaderMaterial.new()
+			fmat.shader = SHADER_FLAME_3D
+			fmat.set_shader_parameter("speed", 3.4 + float(fi % 3) * 0.6)
+			fmat.set_shader_parameter("intensity", 2.2)
+			fm.material_override = fmat
+			fm.position = Vector3((float(fi) - 2.5) * 0.12, 0.08 + float(fi % 2) * 0.08, -0.05)
+			fm.rotation_degrees = Vector3(0.0, float(fi) * 28.0, (float(fi) - 2.5) * 10.0)
+			_hero_3d_root.add_child(fm)
+			_phoenix_flames.append(fm)
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, 0.48, -0.14)
+		_hero_3d_root.visible = false
+		_fx_root.add_child(_hero_3d_root)
 
 	var pa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(1.0, 0.56, 0.14, 1.0), Color(1.0, 0.78, 0.45, 1.0), 2.55, 3.8, 4)
 	_cel_slash_a = pa["node"] as MeshInstance3D
@@ -1220,6 +1529,45 @@ func _apply_animation_state(t: float) -> void:
 		if _seal_cel_mist_mat != null:
 			_seal_cel_mist_mat.set_shader_parameter("frame_index", fmod(t * 9.0, 16.0))
 			_seal_cel_mist_mat.set_shader_parameter("opacity", seal_a * 0.72)
+
+	# 1B. Tavern Reality Shift across surrounding walls, dusk lighting & windows (v0.198)
+	if _reality_shift != null:
+		var dur_s := _get_duration()
+		var s_in := clampf((t - 0.30) / 0.75, 0.0, 1.0)
+		var s_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
+		_reality_shift.apply_shift(_card_id, s_in * s_out, t)
+
+	# 1C. Sculpted True-3D Hero Models for Flagship Power Cards (#1-5)
+	if is_instance_valid(_hero_3d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
+		var h_in := clampf((t - 1.15) / 0.36, 0.0, 1.0)
+		var h_out := 1.0 if t < 3.45 else clampf(1.0 - (t - 3.45) / 0.75, 0.0, 1.0)
+		var h_op := h_in * h_out
+		_hero_3d_root.visible = h_op > 0.01
+		var ease_pop := ease(h_in, 0.32)
+		if _card_id == "SPEC_VAMPIRE":
+			var tilt_x := sin(t * 2.8) * 10.5
+			var tilt_z := cos(t * 2.2) * 9.5
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(-0.18, 0.04, ease_pop) + sin(t * 3.2) * 0.02, -0.14)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.42, 0.92, ease_pop)
+			_hero_3d_root.rotation_degrees = Vector3(tilt_x, sin(t * 1.6) * 24.0, tilt_z)
+			if is_instance_valid(_vampire_eclipse_ring):
+				_vampire_eclipse_ring.rotation_degrees.z = t * 52.0
+			if _fluid_mat != null:
+				_fluid_mat.set_shader_parameter("time_sec", t)
+				_fluid_mat.set_shader_parameter("tilt_vec", Vector2(sin(t * 2.2) * 0.14, cos(t * 2.8) * 0.14))
+				_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.62) * 2.2, 0.0, 1.8))
+		elif _card_id == "SPEC_STORM":
+			var plunge := ease(clampf((t - 1.18) / 0.34, 0.0, 1.0), 2.2)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.25, 0.44, plunge), -0.06)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.68, 0.95, plunge)
+			_hero_3d_root.rotation_degrees = Vector3(-10.0, t * 34.0, -8.0 + sin(t * 5.0) * 6.0)
+			if _wind_plume_mat != null:
+				_wind_plume_mat.set_shader_parameter("time_sec", t)
+				_wind_plume_mat.set_shader_parameter("wind_strength", 0.095 + 0.045 * sin(t * 6.5))
+		elif _card_id == "SPEC_PHOENIX":
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.08, 0.48, ease_pop) + sin(t * 6.8) * 0.035, -0.14)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 0.95, ease_pop)
+			_hero_3d_root.rotation_degrees = Vector3(-12.0 + sin(t * 6.8) * 5.0, sin(t * 2.2) * 18.0, 0.0)
 
 	if is_instance_valid(_hero_25d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
 		var hero_in := clampf((t - 1.28) / 0.34, 0.0, 1.0)
@@ -1415,6 +1763,21 @@ func _animate_storm(t: float) -> void:
 			_bolt_rebuild_acc = 0.0
 			_rebuild_dynamic_bolts(t)
 
+	for ri in range(_storm_smoke_ribbons.size()):
+		var rd := _storm_smoke_ribbons[ri]
+		var rnode := rd["node"] as MeshInstance3D
+		var rmat := rd["mat"] as ShaderMaterial
+		if is_instance_valid(rnode):
+			var sm_a := clampf((t - 0.65) / 0.45, 0.0, 1.0) * (1.0 if t < 3.15 else clampf(1.0 - (t - 3.15) / 0.70, 0.0, 1.0))
+			rnode.visible = sm_a > 0.01
+			var ang := float(rd["angle"]) + t * float(rd["spd"])
+			var rad := float(rd["rad"])
+			rnode.position = _impact_pos + Vector3(cos(ang) * rad, 0.44 + sin(t * 3.0 + ang) * 0.06, -0.06 + sin(ang) * rad)
+			rnode.rotation_degrees = Vector3(12.0, rad_to_deg(-ang) + 90.0, sin(t * 4.5 + ang) * 10.0)
+			if rmat != null:
+				rmat.set_shader_parameter("frame_index", fmod(t * 11.0 + float(ri) * 2.5, 16.0))
+				rmat.set_shader_parameter("opacity", sm_a * 0.68)
+
 	for sp in _sparks:
 		var nd: MeshInstance3D = sp["node"] as MeshInstance3D
 		var spmat: ShaderMaterial = sp.get("mat", null) as ShaderMaterial
@@ -1466,20 +1829,40 @@ func _animate_vampire(t: float) -> void:
 		if mm != null:
 			mm.albedo_color.a = m_u * out_u * 0.90
 
+	for dd in _vamp_drops:
+		var dn := dd["node"] as MeshInstance3D
+		if not is_instance_valid(dn):
+			continue
+		if t >= 1.25 and t <= 3.70:
+			var life := fmod((t - 1.25) * float(dd["spd"]) + float(dd["phase"]), 1.0)
+			var a := float(dd["angle"]) + life * 0.45
+			var rim_r := 0.195 + life * float(dd["out_vel"])
+			# Ballistic splash arc jumping slightly above chalice rim (y=0.56) then dropping under gravity onto table!
+			var h_arc := 0.56 + 0.18 * life - 0.74 * (life * life)
+			dn.visible = h_arc >= 0.02
+			dn.position = _impact_pos + Vector3(cos(a) * rim_r, h_arc, -0.14 + sin(a) * rim_r)
+			dn.scale = Vector3(0.85, 1.45 if life > 0.35 else 1.0, 0.85) * clampf(sin(life * PI) * 1.4, 0.25, 1.15)
+		else:
+			dn.visible = false
+
 	for bd in _bats:
-		var bn: MeshInstance3D = bd["node"] as MeshInstance3D
-		var bmat: ShaderMaterial = bd.get("mat", null) as ShaderMaterial
-		if t >= 0.72 and t <= 3.30:
+		var bn: Node3D = bd["node"] as Node3D
+		if t >= 0.72 and t <= 3.45:
 			bn.visible = true
-			var u := (t - 0.72) / 2.58
+			var u := (t - 0.72) / 2.73
 			var a := float(bd["angle"]) + u * 5.2
 			var r := float(bd["rad"]) * (0.55 + sin(u * PI) * 0.85)
-			bn.position = _impact_pos + Vector3(cos(a) * r, 0.20 + sin(u * PI * 1.4 + float(bd["phase"])) * 0.68, sin(a) * r * 0.65 - 0.14)
-			bn.rotation_degrees = Vector3(-8.0, rad_to_deg(cos(a) * 0.35), sin(t * 8.0 + float(bd["phase"])) * 14.0)
-			bn.scale = Vector3.ONE * clampf(sin(u * PI) * 2.2, 0.45, 1.15)
-			if bmat != null:
-				bmat.set_shader_parameter("time_sec", t)
-				bmat.set_shader_parameter("opacity", clampf(sin(u * PI) * 2.4, 0.0, 1.0))
+			var ph := float(bd["phase"])
+			bn.position = _impact_pos + Vector3(cos(a) * r, 0.24 + sin(u * PI * 1.4 + ph) * 0.68, sin(a) * r * 0.65 - 0.14)
+			bn.rotation_degrees = Vector3(-10.0, rad_to_deg(-a) + 90.0, sin(t * 6.0 + ph) * 12.0)
+			bn.scale = Vector3.ONE * clampf(sin(u * PI) * 2.2, 0.55, 1.25)
+			var flap_bat := sin(t * 22.0 + ph * 3.0) * 46.0
+			var wl := bd.get("wing_l", null) as Node3D
+			var wr := bd.get("wing_r", null) as Node3D
+			if is_instance_valid(wl):
+				wl.rotation_degrees.z = flap_bat
+			if is_instance_valid(wr):
+				wr.rotation_degrees.z = -flap_bat
 		else:
 			bn.visible = false
 
@@ -1539,19 +1922,24 @@ func _animate_phoenix(t: float) -> void:
 		_flame_pillar.scale = Vector3(lerpf(0.7, 1.35, fa), 1.0, lerpf(0.7, 1.35, fa))
 		_flame_pillar_mat.albedo_color.a = fa * 0.82
 
-	if is_instance_valid(_phoenix_bird_root):
-		if t >= 1.45 and t <= 3.75:
-			_phoenix_bird_root.visible = true
-			var pu := ease(clampf((t - 1.45) / 2.30, 0.0, 1.0), 0.5)
-			_phoenix_bird_root.position = _impact_pos + Vector3(0.0, 0.25 + pu * 0.95, -pu * 0.35)
-			_phoenix_bird_root.scale = Vector3.ONE * lerpf(0.55, 1.35, sin(pu * PI))
-			var flap := sin(t * 13.0) * 26.0
-			if is_instance_valid(_phoenix_wing_l):
-				_phoenix_wing_l.rotation_degrees.z = flap
-			if is_instance_valid(_phoenix_wing_r):
-				_phoenix_wing_r.rotation_degrees.z = -flap
-		else:
-			_phoenix_bird_root.visible = false
+	if _hero_3d_root != null and _card_id == "SPEC_PHOENIX":
+		var flap := sin(t * 11.5) * 32.0
+		var lag_flap := sin(t * 11.5 - 0.65) * 28.0
+		var wl_in := _hero_3d_parts.get("WingL_In", null) as Node3D
+		var wl_out := _hero_3d_parts.get("WingL_Out", null) as Node3D
+		var wr_in := _hero_3d_parts.get("WingR_In", null) as Node3D
+		var wr_out := _hero_3d_parts.get("WingR_Out", null) as Node3D
+		var tail := _hero_3d_parts.get("TailPlumes", null) as Node3D
+		if is_instance_valid(wl_in):
+			wl_in.rotation_degrees.z = flap
+		if is_instance_valid(wl_out):
+			wl_out.rotation_degrees.z = lag_flap * 0.85
+		if is_instance_valid(wr_in):
+			wr_in.rotation_degrees.z = -flap
+		if is_instance_valid(wr_out):
+			wr_out.rotation_degrees.z = -lag_flap * 0.85
+		if is_instance_valid(tail):
+			tail.rotation_degrees.x = sin(t * 9.0) * 14.0
 
 	for fd in _feathers:
 		var fm: MeshInstance3D = fd["node"] as MeshInstance3D
@@ -1668,6 +2056,15 @@ func _rebuild_dynamic_bolts(t: float) -> void:
 			_emit_bolt_ribbon(b_pt, t_pt, 7, 0.08, 0.020, Color(0.45, 0.94, 1.0, 0.94))
 	else:
 		var top_c := _impact_pos + Vector3(0.0, 1.36, 0.0)
+		var spear_center := (_hero_3d_root.global_position if (is_instance_valid(_hero_3d_root) and _hero_3d_root.is_inside_tree()) else _impact_pos + Vector3(0.0, 0.44, -0.06))
+		var spear_blade_p := spear_center + Vector3(0.0, 0.36, 0.0)
+		var spear_guard_p := spear_center + Vector3(0.0, 0.14, 0.0)
+		# Lightning jumping dynamically right along the 3D forged SpearBlade & RuneGuard!
+		for si in range(5):
+			var sa := float(si) * (TAU / 5.0) + t * 5.0
+			var j_dst := spear_guard_p + Vector3(cos(sa) * 0.28, _rng.randf_range(-0.18, 0.24), sin(sa) * 0.28)
+			_emit_bolt_ribbon(spear_blade_p + Vector3(_rng.randf_range(-0.04, 0.04), _rng.randf_range(-0.12, 0.12), _rng.randf_range(-0.03, 0.03)), j_dst, 6, 0.075, 0.024, Color(0.02, 0.03, 0.05, 0.96))
+			_emit_bolt_ribbon(spear_blade_p, j_dst, 6, 0.075, 0.015, Color(0.65, 0.98, 1.0, 1.0))
 		for bi in range(8):
 			var a := float(bi) * (TAU / 8.0) + _rng.randf_range(-0.25, 0.25)
 			var src := top_c + Vector3(cos(a) * _rng.randf_range(0.08, 0.42), 0.12, sin(a) * _rng.randf_range(0.08, 0.42))
@@ -1697,7 +2094,7 @@ func _emit_bolt_ribbon(p_start: Vector3, p_end: Vector3, segs: int, jitter: floa
 		pts.append(base)
 	pts.append(p_end)
 
-	var cam_pos := _cam.global_position if is_instance_valid(_cam) else (_impact_pos + Vector3(0.0, 1.2, 1.5))
+	var cam_pos := _cam.global_position if (is_instance_valid(_cam) and _cam.is_inside_tree()) else (_impact_pos + Vector3(0.0, 1.2, 1.5))
 	for i in range(pts.size() - 1):
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
@@ -1803,77 +2200,128 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 
 	match card_id:
 		"SPEC_MIRROR":
-			# Towering Living 2.5D Gothic Twin Mirror Gate Diorama (anim_mode=3: liquid-mirror ripple + runes) + 2.5D Shards
-			var m_mats := {}
-			_hero_25d_root = _make_25d_diorama(TEX_MIRROR_25D, 0.88, 0.92, Color(0.42, 0.90, 1.0, 1.0), Color(0.96, 0.99, 1.0, 1.0), m_mats, 3)
-			_hero_25d_mat = m_mats.get("front", null) as ShaderMaterial
-			_hero_25d_shadow_mat = m_mats.get("shadow", null) as ShaderMaterial
-			_hero_25d_root.position = Vector3(0.0, 0.42, -0.18)
-			_hybrid_stage_root.add_child(_hero_25d_root)
-			_hybrid_spinners.append({"node": _hero_25d_root, "spin_y": 14.0, "bob": 0.04})
+			# Architectural True-3D Gothic Twin Mirror Gate + Shimmering Liquid Glass + 28 True-3D Crystal Shards
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_MIRROR_GATE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var stone_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.76, 0.90, 1.0), Color(0.10, 0.16, 0.28), 0.56, 0.65, Color.BLACK, 0.0026, "res://assets/textures/relics/relic_stone_normal.png")
+				var gold_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.90, 0.52), Color(0.24, 0.16, 0.06), 0.88, 0.72, Color(0.22, 0.16, 0.04), 0.0022)
+				var mir_glass := ShaderMaterial.new()
+				mir_glass.shader = SHADER_GLASS_3D
+				mir_glass.set_shader_parameter("glass_tint", Color(0.56, 0.92, 1.0, 1.0))
+				mir_glass.set_shader_parameter("base_alpha", 0.52)
+				mir_glass.set_shader_parameter("rim_alpha", 0.48)
+				mir_glass.set_shader_parameter("spec_strength", 1.8)
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "StoneArchFrame":
+						mi.material_override = stone_m
+					elif nm == "GildedFiligree":
+						mi.material_override = gold_m
+					elif "MirrorGlass" in nm:
+						mi.material_override = mir_glass
+				_hero_3d_root.position = Vector3(0.0, 0.06, -0.18)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.03})
 
-			var ma := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.28, 1.28, Color(0.45, 0.92, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 2.35, 2.9, 4)
-			_cel_slash_a = ma["node"] as MeshInstance3D
-			_cel_slash_a_mat = ma["mat"] as ShaderMaterial
-			_cel_slash_a_mat.set_shader_parameter("royal_shift", 0.0)
-			_cel_slash_a.position = _impact_pos + Vector3(0.0, 0.04, 0.06)
-			_cel_slash_a.rotation_degrees = Vector3(-84.0, 30.0, -16.0)
-			_cel_slash_a.visible = false
-			_fx_root.add_child(_cel_slash_a)
-
-			var mb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.16, 1.16, Color(0.78, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 2.15, 6.4, 5)
-			_cel_slash_b = mb["node"] as MeshInstance3D
-			_cel_slash_b_mat = mb["mat"] as ShaderMaterial
-			_cel_slash_b_mat.set_shader_parameter("flip_x", 1.0)
-			_cel_slash_b_mat.set_shader_parameter("royal_shift", 0.0)
-			_cel_slash_b.position = _impact_pos + Vector3(0.0, 0.05, 0.08)
-			_cel_slash_b.rotation_degrees = Vector3(-82.0, -34.0, 16.0)
-			_cel_slash_b.visible = false
-			_fx_root.add_child(_cel_slash_b)
+			_attach_cel_slashes(Color(0.45, 0.92, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), Color(0.78, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 0.0)
 
 			for mi in range(2):
 				var mc := _create_card_quad_node(tex_path, CARD_BACK_TEX, _accent, Vector2(0.18, 0.26))
-				mc.position = Vector3((-0.44 if mi == 0 else 0.44), 0.36, 0.04)
+				mc.position = Vector3((-0.46 if mi == 0 else 0.46), 0.36, 0.04)
 				_hybrid_stage_root.add_child(mc)
 				_hybrid_spinners.append({"node": mc, "spin_y": 140.0 if mi == 0 else -140.0, "bob": 0.08})
 
-			# 24 Hand-Drawn 2.5D Shattered Ornate Mirror Crystal Shards (NO PrismMesh vectors!)
-			for si in range(24):
-				var sh := _make_25d_particle_quad(TEX_MIRROR_SHARD_25D, Vector2(0.15, 0.15), Color(0.56, 0.94, 1.0, 1.0), Color(0.96, 0.99, 1.0, 1.0), 3, float(si) * 0.2, 6)
-				var nd := sh["node"] as MeshInstance3D
-				nd.visible = false
-				_hybrid_stage_root.add_child(nd)
-				_hybrid_motes.append({
-					"node": nd,
-					"mat": sh["mat"] as ShaderMaterial,
-					"pattern": "burst",
-					"angle": float(si) * (TAU / 24.0) + _rng.randf_range(-0.2, 0.2),
-					"rad": _rng.randf_range(0.28, 0.90),
-					"spd": _rng.randf_range(0.7, 1.5),
-					"phase": _rng.randf(),
-				})
+			# 28 Faceted True-3D Shattered Crystal Shards (power_mirror_shard.glb)
+			_shard_template = load(GLB_MIRROR_SHARD) as PackedScene if ResourceLoader.exists(GLB_MIRROR_SHARD) else null
+			var sh_glass := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.76, 0.97, 1.0), Color(0.14, 0.34, 0.52), 0.98, 0.88, Color(0.32, 0.78, 1.0), 0.0018)
+			for si in range(28):
+				var sh_nd := _shard_template.instantiate() as Node3D if _shard_template != null else _load_glb_scene(GLB_MIRROR_SHARD)
+				if sh_nd != null:
+					var sparts := {}
+					_collect_hero_parts(sh_nd, sparts)
+					for snm in sparts.keys():
+						(sparts[snm] as MeshInstance3D).material_override = sh_glass
+					sh_nd.visible = false
+					_hybrid_stage_root.add_child(sh_nd)
+					_mirror_shards_3d.append({
+						"node": sh_nd,
+						"angle": float(si) * (TAU / 28.0) + _rng.randf_range(-0.2, 0.2),
+						"rad": _rng.randf_range(0.30, 0.94),
+						"spd": _rng.randf_range(0.75, 1.45),
+						"phase": _rng.randf(),
+					})
 
 		"SPEC_ALCHEMIST":
-			# Counter-rotating Gilded Transmutation Bezels + Glowing Elixir Core + Layered Emerald/Gold Vapor, Runes & Ink Sparks
-			for ri in range(2):
-				var tr := MeshInstance3D.new()
-				var tm := TorusMesh.new()
-				tm.inner_radius = 0.42 + float(ri) * 0.12; tm.outer_radius = 0.445 + float(ri) * 0.12; tm.rings = 36; tm.ring_segments = 8
-				tr.mesh = tm
-				tr.position = Vector3(0.0, 0.10 + float(ri) * 0.16, 0.0)
-				tr.material_override = trim_mat
-				_apply_ink_outline(tr, 0.010)
-				_hybrid_stage_root.add_child(tr)
-				_hybrid_spinners.append({"node": tr, "spin_y": 160.0 if ri == 0 else -190.0, "bob": 0.04})
-			var flask := MeshInstance3D.new()
-			var sphm := SphereMesh.new()
-			sphm.radius = 0.095; sphm.height = 0.19
-			flask.mesh = sphm
-			flask.position = Vector3(0.0, 0.34, 0.0)
-			flask.material_override = _make_hybrid_mat(Color(0.55, 1.0, 0.48), 0.72)
-			_apply_ink_outline(flask, 0.011)
-			_hybrid_stage_root.add_child(flask)
-			_hybrid_pillars.append(flask)
+			# Sculpted True-3D Brass/Copper Alchemy Crucible + Counter-Rotating 3D Astrolabe + Bubbling Emerald Elixir
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_ALCHEMIST_CRUCIBLE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var br_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(0.98, 0.86, 0.44), Color(0.22, 0.14, 0.05), 0.85, 0.65, Color.BLACK, 0.0024)
+				var cop_m := _make_3d_hero_mat("res://assets/textures/power_heroes/copper_alembic_ink.png", Color(0.96, 0.68, 0.42), Color(0.24, 0.10, 0.05), 0.82, 0.62, Color.BLACK, 0.0022)
+				var ret_glass := ShaderMaterial.new()
+				ret_glass.shader = SHADER_GLASS_3D
+				ret_glass.set_shader_parameter("glass_tint", Color(0.62, 1.0, 0.72, 1.0))
+				ret_glass.set_shader_parameter("base_alpha", 0.28)
+				_fluid_mat = ShaderMaterial.new()
+				_fluid_mat.shader = SHADER_FLUID_3D
+				_fluid_mat.set_shader_parameter("meniscus_radius", 0.155)
+				_fluid_mat.set_shader_parameter("slosh_amp", 0.020)
+				_fluid_mat.set_shader_parameter("slosh_freq", 8.5)
+				_fluid_mat.set_shader_parameter("base_color", Color(0.18, 0.88, 0.34, 1.0))
+				_fluid_mat.set_shader_parameter("deep_color", Color(0.04, 0.28, 0.10, 1.0))
+				_fluid_mat.set_shader_parameter("rim_glow", Color(0.76, 1.0, 0.38, 1.0))
+				for nm in _hero_3d_parts.keys():
+					var mi := _hero_3d_parts[nm] as MeshInstance3D
+					if nm == "CrucibleBowl":
+						mi.material_override = br_m
+					elif nm == "CopperTubes":
+						mi.material_override = cop_m
+					elif nm == "AstrolabeOuter":
+						mi.material_override = br_m
+						mi.position = Vector3(0.0, 0.24, 0.0)
+						_hybrid_spinners.append({"node": mi, "spin_y": 145.0, "bob": 0.02})
+					elif nm == "AstrolabeInner":
+						mi.material_override = br_m
+						mi.position = Vector3(0.0, 0.36, 0.0)
+						_hybrid_spinners.append({"node": mi, "spin_y": -185.0, "bob": 0.02})
+					elif nm == "GlassRetort":
+						mi.material_override = ret_glass
+					elif nm == "ElixirLiquidSurface":
+						mi.material_override = _fluid_mat
+				_hero_3d_root.position = Vector3(0.0, 0.06, -0.06)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+
+			# 18 Bubbling Emerald 3D Elixir Droplets popping out of the crucible
+			var ed_mesh := SphereMesh.new()
+			ed_mesh.radius = 0.011
+			ed_mesh.height = 0.024
+			ed_mesh.radial_segments = 8
+			ed_mesh.rings = 5
+			var ed_mat := StandardMaterial3D.new()
+			ed_mat.albedo_color = Color(0.45, 1.0, 0.38)
+			ed_mat.emission_enabled = true
+			ed_mat.emission = Color(0.32, 0.96, 0.30)
+			ed_mat.emission_energy_multiplier = 1.4
+			for di in range(18):
+				var ed := MeshInstance3D.new()
+				ed.mesh = ed_mesh
+				ed.material_override = ed_mat
+				ed.visible = false
+				_hybrid_stage_root.add_child(ed)
+				_alc_elixir_drops.append({
+					"node": ed,
+					"angle": float(di) * (TAU / 18.0),
+					"rad": _rng.randf_range(0.05, 0.16),
+					"spd": _rng.randf_range(0.85, 1.5),
+					"phase": _rng.randf(),
+				})
 
 			# Added surrounding alchemy halo vapor, carved rune ring & rising hand-drawn ink sparks
 			for ai in range(3):
@@ -2277,6 +2725,39 @@ func _animate_hybrid_power(t: float) -> void:
 			var p_env := clampf((t - 1.35) / 0.35, 0.0, 1.0) * out_u
 			p_nd.visible = p_env > 0.01
 			p_nd.scale = Vector3(0.6 + p_env * 0.6, p_env * 1.15, 0.6 + p_env * 0.6)
+
+	if _fluid_mat != null:
+		_fluid_mat.set_shader_parameter("time_sec", t)
+		_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.65) * 2.0, 0.0, 1.6))
+
+	for ed in _alc_elixir_drops:
+		var edn := ed["node"] as MeshInstance3D
+		if not is_instance_valid(edn):
+			continue
+		if t >= 0.85 and t <= 3.55:
+			var life := fmod((t - 0.85) * float(ed["spd"]) + float(ed["phase"]), 1.0)
+			var a := float(ed["angle"])
+			var rad := float(ed["rad"]) * (0.6 + life * 0.9)
+			edn.visible = true
+			edn.position = Vector3(cos(a) * rad, 0.40 + sin(life * PI) * 0.36, -0.06 + sin(a) * rad)
+			edn.scale = Vector3.ONE * sin(life * PI) * 1.15
+		else:
+			edn.visible = false
+
+	for ms in _mirror_shards_3d:
+		var msn := ms["node"] as Node3D
+		if not is_instance_valid(msn):
+			continue
+		if t >= 1.10 and t <= 3.65:
+			msn.visible = true
+			var life := fmod((t - 1.10) * float(ms["spd"]) + float(ms["phase"]), 1.0)
+			var a := float(ms["angle"]) + life * 2.2
+			var r := float(ms["rad"]) * (0.35 + life * 0.95)
+			msn.position = Vector3(cos(a) * r * 1.1, 0.30 + sin(life * PI) * 0.65, sin(a) * r * 1.1 - 0.14)
+			msn.rotation_degrees = Vector3(life * 280.0, rad_to_deg(-a), life * 190.0)
+			msn.scale = Vector3.ONE * sin(life * PI) * 1.1
+		else:
+			msn.visible = false
 
 	for m in _hybrid_motes:
 		var mn: MeshInstance3D = m["node"] as MeshInstance3D

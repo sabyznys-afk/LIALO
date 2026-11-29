@@ -180,6 +180,16 @@ func _build_relic_particles() -> void:
 				var a := float(i) * (TAU / 3.0)
 				return Vector3(cos(a) * 0.012, 0.098, sin(a) * 0.012)
 			, 0.018, 0.028, 1.6, 2.3, 0.0022, 0.88)
+			var drop_mesh := SphereMesh.new()
+			drop_mesh.radius = 0.0024
+			drop_mesh.height = 0.0064
+			drop_mesh.radial_segments = 8
+			drop_mesh.rings = 4
+			var droplet_3d_mat := _make_ink_fx_mat(Color(0.84, 0.06, 0.12), Color(0.22, 0.01, 0.03), Color(0.28, 0.02, 0.04), 0.00035)
+			_spawn_mote_pool(8, drop_mesh, droplet_3d_mat, func(i: int) -> Vector3:
+				var a := float(i) * (TAU / 8.0) + 0.35
+				return Vector3(cos(a) * 0.0335, 0.089, sin(a) * 0.0335)
+			, -0.068, -0.046, 0.72, 1.15, 0.0012, 0.92)
 			_spawn_mote_pool(3, quad_sm, drop_mat, func(i: int) -> Vector3:
 				var a := float(i) * (TAU / 3.0) + 0.4
 				return Vector3(cos(a) * 0.033, 0.084, sin(a) * 0.033)
@@ -267,11 +277,15 @@ func _update_frame(dt: float) -> void:
 					sh.position = bp + Vector3(0.0, sin(_time * 2.8 + float(si) * 2.1) * 0.0045, 0.0)
 					sh.rotation.y = (_base_rot.get(nm, Vector3.ZERO) as Vector3).y + _time * 0.9 * (1.0 if si % 2 == 0 else -1.0)
 		"TRELIC_BLOOD_SEAL":
-			var wine: Node3D = _node_refs.get("WineDome", null) as Node3D
+			var wine: MeshInstance3D = _node_refs.get("WineDome", null) as MeshInstance3D
 			if is_instance_valid(wine):
+				if wine.material_override is ShaderMaterial:
+					var wmat := wine.material_override as ShaderMaterial
+					wmat.set_shader_parameter("time_sec", _time)
+					wmat.set_shader_parameter("tilt_vec", Vector2(sin(_time * 1.9) * 0.055, cos(_time * 2.3) * 0.045))
 				var bs: Vector3 = _base_scale.get("WineDome", Vector3.ONE)
-				var s_w := 1.0 + sin(_time * 3.1) * 0.022
-				wine.scale = Vector3(bs.x * s_w, bs.y * (1.0 - sin(_time * 3.1) * 0.04), bs.z * s_w)
+				var s_w := 1.0 + sin(_time * 3.1) * 0.018
+				wine.scale = Vector3(bs.x * s_w, bs.y, bs.z * s_w)
 		"TRELIC_SOUL_BELL":
 			var sway := sin(_time * 2.1) * 0.065
 			var bell: Node3D = _node_refs.get("BronzeBell", null) as Node3D

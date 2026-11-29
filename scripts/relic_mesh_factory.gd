@@ -8,6 +8,8 @@ const BlenderVfx = preload("res://scripts/blender_vfx_animator.gd")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 const HANDDRAWN_RELIC_SHADER := preload("res://shaders/handdrawn_relic_3d.gdshader")
 const HANDDRAWN_OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
+const HANDDRAWN_GLASS_SHADER := preload("res://shaders/handdrawn_glass_3d.gdshader")
+const DYNAMIC_FLUID_SHADER := preload("res://shaders/dynamic_fluid_3d.gdshader")
 const TankardBubblesFxScript := preload("res://scripts/battle/tankard_bubbles_fx.gd")
 const RelicLivingFxScript := preload("res://scripts/battle/relic_living_fx.gd")
 
@@ -21,6 +23,10 @@ const HANDDRAWN_TRELIC_IDS := [
 	"TRELIC_SOUL_BELL",
 	"TRELIC_CENSER",
 	"TRELIC_PHOENIX_BOX",
+	"REL_PHOENIX_F",
+	"REL_KNUCKLE",
+	"REL_CHAMOIS",
+	"REL_FANG",
 ]
 
 
@@ -58,7 +64,8 @@ static func _make_handdrawn_mat(
 	outline_thick: float,
 	uv_sc: Vector2 = Vector2.ONE,
 	ao_str: float = 0.78,
-	emission: Color = Color.BLACK
+	emission: Color = Color.BLACK,
+	normal_path: String = ""
 ) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = HANDDRAWN_RELIC_SHADER
@@ -79,6 +86,11 @@ static func _make_handdrawn_mat(
 		mat.set_shader_parameter("use_texture", true)
 	else:
 		mat.set_shader_parameter("use_texture", false)
+	var ntx := Toon.tex(normal_path) if normal_path != "" else null
+	if ntx != null:
+		mat.set_shader_parameter("normal_tex", ntx)
+		mat.set_shader_parameter("use_normal_map", true)
+		mat.set_shader_parameter("normal_strength", 0.55)
 	if outline_thick > 0.0:
 		var out := ShaderMaterial.new()
 		out.shader = HANDDRAWN_OUTLINE_SHADER
@@ -209,39 +221,41 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 		0.25, 28.0, 0.95, 36.0, 0.72, 0.00055, Vector2.ONE, 0.45,
 		Color(0.55, 0.08, 0.10)
 	)
-	var wine_mat := _make_handdrawn_mat(
-		"res://assets/textures/relics/blood_wine_ink.png",
-		Color(0.96, 0.24, 0.26), Color(0.22, 0.03, 0.04),
-		0.30, 32.0, 0.92, 34.0, 0.54, 0.00060, Vector2.ONE, 0.52,
-		Color(0.28, 0.04, 0.05)
-	)
+	var wine_mat := ShaderMaterial.new()
+	wine_mat.shader = DYNAMIC_FLUID_SHADER
+	wine_mat.set_shader_parameter("meniscus_radius", 0.0296)
+	wine_mat.set_shader_parameter("slosh_amp", 0.0024)
+	wine_mat.set_shader_parameter("slosh_freq", 4.8)
+	wine_mat.set_shader_parameter("base_color", Color(0.76, 0.05, 0.10, 1.0))
+	wine_mat.set_shader_parameter("deep_color", Color(0.20, 0.01, 0.03, 1.0))
+	wine_mat.set_shader_parameter("rim_glow", Color(1.0, 0.24, 0.28, 1.0))
 	var cradle_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/tankard_oak_ink.png",
 		Color(0.84, 0.72, 0.62), Color(0.12, 0.07, 0.05),
-		0.88, 38.0, 0.14, 18.0, 0.30, 0.00095, Vector2(0.8, 0.8), 0.82
+		0.88, 38.0, 0.14, 18.0, 0.30, 0.00095, Vector2(0.8, 0.8), 0.82, Color.BLACK,
+		"res://assets/textures/relics/relic_wood_normal.png"
 	)
 	var whet_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/whetstone_granite_ink.png",
 		Color(1.00, 0.98, 0.94), Color(0.18, 0.17, 0.16),
-		0.86, 46.0, 0.22, 20.0, 0.36, 0.00095, Vector2.ONE, 0.82
+		0.86, 46.0, 0.22, 20.0, 0.36, 0.00095, Vector2.ONE, 0.82, Color.BLACK,
+		"res://assets/textures/relics/relic_stone_normal.png"
 	)
 	var steel_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/forged_steel_ink.png",
-		Color(1.02, 1.04, 1.08), Color(0.22, 0.24, 0.30),
-		0.54, 50.0, 0.90, 34.0, 0.62, 0.00075, Vector2.ONE, 0.76
+		Color(0.76, 0.80, 0.86), Color(0.16, 0.18, 0.24),
+		0.56, 50.0, 0.90, 34.0, 0.62, 0.00075, Vector2.ONE, 0.76, Color.BLACK,
+		"res://assets/textures/relics/relic_metal_normal.png"
 	)
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	glass_mat.albedo_color = Color(0.78, 0.92, 0.98, 0.28)
-	if ResourceLoader.exists("res://assets/textures/relics/hourglass_glass_ink.png"):
-		glass_mat.albedo_texture = load("res://assets/textures/relics/hourglass_glass_ink.png") as Texture2D
-	glass_mat.roughness = 0.08
-	glass_mat.metallic = 0.16
-	glass_mat.rim_enabled = true
-	glass_mat.rim = 0.85
-	glass_mat.rim_tint = 0.45
-	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var glass_mat := ShaderMaterial.new()
+	glass_mat.shader = HANDDRAWN_GLASS_SHADER
+	glass_mat.set_shader_parameter("glass_tint", Color(0.76, 0.91, 0.98, 1.0))
+	glass_mat.set_shader_parameter("base_alpha", 0.22)
+	glass_mat.set_shader_parameter("rim_alpha", 0.66)
+	var gtex := Toon.tex("res://assets/textures/relics/hourglass_glass_ink.png")
+	if gtex != null:
+		glass_mat.set_shader_parameter("streak_tex", gtex)
+		glass_mat.set_shader_parameter("use_streak_tex", true)
 	var sand_mat := _make_handdrawn_mat(
 		"res://assets/textures/relics/gold_sand_ink.png",
 		Color(1.04, 0.94, 0.68), Color(0.38, 0.24, 0.08),
@@ -298,31 +312,31 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 		if cur is MeshInstance3D:
 			var mi := cur as MeshInstance3D
 			var nm: String = str(mi.name)
-			if "CupRim" in nm or "LeatherStrop" in nm:
+			if "CupRim" in nm or "LeatherStrop" in nm or "BookCover" in nm:
 				mi.material_override = leather_dice_mat
-			elif "BoneDice" in nm:
+			elif "BoneDice" in nm or "BoneFang" in nm or "ParchmentPages" in nm:
 				mi.material_override = ivory_mat
 			elif "PipBowls" in nm:
 				mi.material_override = pip_mat
 			elif "Brass" in nm or "DaggerGuard" in nm or "DrawstringCord" in nm:
 				mi.material_override = brass_mat
-			elif "SlateMonolith" in nm or "RuneShard" in nm:
+			elif "SlateMonolith" in nm or "RuneShard" in nm or "SlatePlinth" in nm:
 				mi.material_override = slate_mat
 			elif "RuneGlyphs" in nm or "SoulClapper" in nm:
 				mi.material_override = rune_mat
 			elif "CopperWire" in nm:
 				mi.material_override = copper_mat
-			elif "GobletBody" in nm:
+			elif "GobletBody" in nm or "SilverCollar" in nm:
 				mi.material_override = silver_mat
-			elif "RubyGems" in nm or "WaxRibbon" in nm:
+			elif "RubyGems" in nm or "WaxRibbon" in nm or "OathSeal" in nm or "SevenWaxSeal" in nm or "BloodRuneCore" in nm:
 				mi.material_override = ruby_mat
 			elif "WineDome" in nm:
 				mi.material_override = wine_mat
-			elif "TimberCradle" in nm:
+			elif "TimberCradle" in nm or "ChoppingBlock" in nm or "LecternWood" in nm:
 				mi.material_override = cradle_mat
 			elif "WhetstoneBlock" in nm:
 				mi.material_override = whet_mat
-			elif "SharpeningDagger" in nm:
+			elif "SharpeningDagger" in nm or "ExecutionBlade" in nm or "ArmorSteel" in nm:
 				mi.material_override = steel_mat
 			elif "GlassBulbs" in nm:
 				mi.material_override = glass_mat
@@ -334,7 +348,7 @@ static func _apply_handdrawn_relic_materials(rel_id: String, glb_root: Node3D, a
 				mi.material_override = coin_mat
 			elif "GallowsPost" in nm:
 				mi.material_override = timber_mat
-			elif "IronBraces" in nm or "IronCrane" in nm or "CenserChains" in nm:
+			elif "IronBraces" in nm or "IronCrane" in nm or "CenserChains" in nm or "IronBands" in nm:
 				mi.material_override = iron_mat
 			elif "BronzeBell" in nm:
 				mi.material_override = bronze_mat

@@ -74,10 +74,58 @@ def _xform_n(n: tuple[float, float, float], rmat: np.ndarray | None) -> tuple[fl
     return _norm3(n)
 
 
+def recompute_crease_safe_normals(md: MeshData, min_weld_dot: float = 0.45) -> None:
+    """Compute area-weighted face normals and weld across UV seams ONLY when normals agree (never flips thin rims)."""
+    n_verts = len(md.positions)
+    p_arr = np.array(md.positions, dtype=np.float64)
+    orig_n = np.array(md.normals, dtype=np.float64)
+    face_acc = np.zeros((n_verts, 3), dtype=np.float64)
+
+    for ti in range(0, len(md.indices), 3):
+        ia, ib, ic = md.indices[ti], md.indices[ti + 1], md.indices[ti + 2]
+        fn = np.cross(p_arr[ib] - p_arr[ia], p_arr[ic] - p_arr[ia])
+        # Keep orientation consistent with analytical vertex normals
+        n_avg = orig_n[ia] + orig_n[ib] + orig_n[ic]
+        if float(np.dot(fn, n_avg)) < 0.0:
+            md.indices[ti + 1], md.indices[ti + 2] = ic, ib
+            fn = -fn
+        face_acc[ia] += fn
+        face_acc[ib] += fn
+        face_acc[ic] += fn
+
+    # Spatial weld buckets respecting crease angle (dot >= min_weld_dot)
+    buckets: dict[tuple[int, int, int], list[int]] = {}
+    for vi, p in enumerate(md.positions):
+        key = (round(p[0] * 18000.0), round(p[1] * 18000.0), round(p[2] * 18000.0))
+        buckets.setdefault(key, []).append(vi)
+
+    out_n = face_acc.copy()
+    for _key, idxs in buckets.items():
+        if len(idxs) <= 1:
+            continue
+        for vi in idxs:
+            nv = orig_n[vi]
+            acc = face_acc[vi].copy()
+            for vj in idxs:
+                if vj != vi and float(np.dot(nv, orig_n[vj])) >= min_weld_dot:
+                    acc += face_acc[vj]
+            out_n[vi] = acc
+
+    lens = np.linalg.norm(out_n, axis=1, keepdims=True)
+    # Fallback to analytical normals if any tiny face had near-zero area sum
+    valid = lens[:, 0] > 1e-10
+    final_n = orig_n.copy()
+    final_n[valid] = out_n[valid] / lens[valid]
+    md.normals = [tuple(map(float, row)) for row in final_n]
+
+
 def finalize_mesh(md: MeshData, smooth: bool = True, weld: bool = True) -> MeshData:
     md.enforce_outward_winding_from_normals()
     if smooth:
-        md.recompute_smooth_normals(weld_positions=weld)
+        if weld:
+            recompute_crease_safe_normals(md, min_weld_dot=0.45)
+        else:
+            md.recompute_smooth_normals(weld_positions=False)
         md.enforce_outward_winding_from_normals()
     return md
 
@@ -93,10 +141,11 @@ def add_lathe(
     cap_bottom: bool = True,
     cap_top: bool = True,
     uv_v_scale: float = 1.0,
+    invert_normals: bool = False,
 ) -> None:
     rmat = _rot_mat(*rot_deg) if rot_deg != (0.0, 0.0, 0.0) else None
     n_p = len(profile)
-    # Precompute 2D profile outward normals in (r, y)
+    # Precompute 2D profile outward (or inward if invert_normals) normals in (r, y)
     prof_n: list[tuple[float, float]] = []
     for i in range(n_p):
         if i == 0:
@@ -108,13 +157,14 @@ def add_lathe(
         else:
             dr = profile[i + 1][0] - profile[i - 1][0]
             dy = profile[i + 1][1] - profile[i - 1][1]
-        # As profile ascends (+y), outward radial normal is (+dy, -dr)
         ln = math.sqrt(dr * dr + dy * dy) or 1.0
         nr, ny = dy / ln, -dr / ln
         if profile[i][0] < 1e-5 and i == 0:
             nr, ny = 0.0, -1.0
         elif profile[i][0] < 1e-5 and i == n_p - 1:
             nr, ny = 0.0, 1.0
+        if invert_normals:
+            nr, ny = -nr, -ny
         prof_n.append((nr, ny))
 
     grid: list[list[int]] = []
@@ -134,17 +184,54 @@ def add_lathe(
 
     for pi in range(n_p - 1):
         for si in range(segs):
-            md.add_quad(grid[pi][si], grid[pi][si + 1], grid[pi + 1][si + 1], grid[pi + 1][si], flip=True)
+            md.add_quad(grid[pi][si], grid[pi][si + 1], grid[pi + 1][si + 1], grid[pi + 1][si], flip=(not invert_normals))
 
     if cap_bottom and profile[0][0] > 1e-5:
-        c0 = md.add_vertex(_xform_pt((0.0, profile[0][1], 0.0), offset, rmat), _xform_n((0.0, -1.0, 0.0), rmat), (0.5, 0.5), profile[0][2] * 0.75)
+        bn = (0.0, 1.0, 0.0) if invert_normals else (0.0, -1.0, 0.0)
+        c0 = md.add_vertex(_xform_pt((0.0, profile[0][1], 0.0), offset, rmat), _xform_n(bn, rmat), (0.5, 0.5), profile[0][2] * 0.75)
         for si in range(segs):
-            md.add_tri(c0, grid[0][si], grid[0][si + 1], flip=False)
+            md.add_tri(c0, grid[0][si], grid[0][si + 1], flip=invert_normals)
 
     if cap_top and profile[-1][0] > 1e-5:
-        c1 = md.add_vertex(_xform_pt((0.0, profile[-1][1], 0.0), offset, rmat), _xform_n((0.0, 1.0, 0.0), rmat), (0.5, 0.5), profile[-1][2])
+        tn = (0.0, -1.0, 0.0) if invert_normals else (0.0, 1.0, 0.0)
+        c1 = md.add_vertex(_xform_pt((0.0, profile[-1][1], 0.0), offset, rmat), _xform_n(tn, rmat), (0.5, 0.5), profile[-1][2])
         for si in range(segs):
-            md.add_tri(c1, grid[-1][si], grid[-1][si + 1], flip=True)
+            md.add_tri(c1, grid[-1][si], grid[-1][si + 1], flip=(not invert_normals))
+
+
+def add_fluid_disc(
+    md: MeshData,
+    center: tuple[float, float, float],
+    radius: float,
+    r_rings: int = 10,
+    a_segs: int = 36,
+    ao_center: float = 0.78,
+    ao_rim: float = 0.98,
+) -> None:
+    """High-resolution subdivided 3D disc surface for real-time dynamic_fluid_3d.gdshader vertex waves."""
+    cx, cy, cz = center
+    c_idx = md.add_vertex((cx, cy, cz), (0.0, 1.0, 0.0), (0.5, 0.5), ao_center)
+    rings: list[list[int]] = []
+    for ri in range(1, r_rings + 1):
+        rf = ri / r_rings
+        rad = radius * rf
+        ao = ao_center + (ao_rim - ao_center) * rf
+        row: list[int] = []
+        for si in range(a_segs + 1):
+            ang = (si / a_segs) * math.tau
+            ca, sa = math.cos(ang), math.sin(ang)
+            row.append(md.add_vertex(
+                (cx + ca * rad, cy, cz + sa * rad),
+                (0.0, 1.0, 0.0),
+                (0.5 + 0.5 * rf * ca, 0.5 + 0.5 * rf * sa),
+                ao,
+            ))
+        rings.append(row)
+    for si in range(a_segs):
+        md.add_tri(c_idx, rings[0][si + 1], rings[0][si], flip=False)
+    for ri in range(r_rings - 1):
+        for si in range(a_segs):
+            md.add_quad(rings[ri][si], rings[ri][si + 1], rings[ri + 1][si + 1], rings[ri + 1][si], flip=True)
 
 
 def add_ellipsoid(
@@ -633,16 +720,25 @@ def _gen_ember_plume_tex(path: Path) -> None:
 # ==============================================================================
 
 def build_trelic_hollow_mask() -> list[MeshData]:
-    # Loaded Bone Dice — carved leather cup rim base + 2 stacked rounded ivory dice + inlaid pip bowls + brass corner caps
+    # Loaded Bone Dice — watertight double-walled carved leather dice cup + brass rim hoop + 2 beveled ivory dice
     cup = MeshData("CupRim")
+    # Outer leather wall ascending +Y
     add_lathe(cup, [
-        (0.033, 0.000, 0.45), (0.0345, 0.004, 0.72), (0.033, 0.011, 0.90),
-        (0.029, 0.013, 0.96), (0.027, 0.004, 0.35), (0.000, 0.004, 0.25)
-    ], segs=36, cap_bottom=True, cap_top=False)
+        (0.032, 0.000, 0.40), (0.0345, 0.004, 0.75), (0.0338, 0.011, 0.92), (0.0315, 0.0145, 0.98)
+    ], segs=40, cap_bottom=True, cap_top=False, invert_normals=False)
+    # Inner leather cavity ascending +Y (strictly inward normals -> zero transparent walls!)
+    add_lathe(cup, [
+        (0.025, 0.0045, 0.35), (0.0265, 0.010, 0.65), (0.0275, 0.0145, 0.90)
+    ], segs=40, cap_bottom=True, cap_top=False, invert_normals=True)
 
     dice = MeshData("BoneDice")
     pips = MeshData("PipBowls")
     brass = MeshData("BrassBrackets")
+    # Solid rolled brass lip collar sealing top edge of the leather cup + 8 brass studs
+    add_torus(brass, (0.0, 0.0145, 0.0), 0.0295, 0.0022, 40, 10, ao_val=0.92)
+    for si in range(8):
+        ang = si * (math.tau / 8.0)
+        add_ellipsoid(brass, (math.cos(ang) * 0.0342, 0.0075, math.sin(ang) * 0.0342), (0.0018, 0.0018, 0.0018), 8, 6)
 
     dice_specs = [
         ((-0.011, 0.022, 0.004), (10.0, 24.0, -8.0), 0.0165),
@@ -755,70 +851,59 @@ def build_trelic_star_bow() -> list[MeshData]:
 
 
 def build_trelic_blood_seal() -> list[MeshData]:
-    # Crimson Blood Goblet — fluted Gothic silver/brass chalice + 4 claw-set rubies + brimming wine dome + wax ribbon
+    # Crimson Blood Goblet — watertight fluted Gothic chalice + thick rolled rim + 4 rubies + live fluid surface (NO frozen drips!)
     body = MeshData("GobletBody")
-    chalice_profile = [
-        (0.028, 0.000, 0.36), (0.029, 0.004, 0.72), (0.021, 0.009, 0.65),
-        (0.011, 0.015, 0.45), (0.0075, 0.022, 0.78),
+    # Strictly ascending outer stem + cup wall (outward normals)
+    outer_profile = [
+        (0.0285, 0.000, 0.36), (0.0295, 0.004, 0.74), (0.0215, 0.009, 0.65),
+        (0.0112, 0.015, 0.48), (0.0078, 0.022, 0.78),
         # Knopped stem bulge
-        (0.0125, 0.028, 0.96), (0.014, 0.031, 1.00), (0.012, 0.034, 0.92),
-        (0.0072, 0.039, 0.68), (0.0085, 0.046, 0.52),
+        (0.0130, 0.028, 0.96), (0.0148, 0.031, 1.00), (0.0124, 0.034, 0.92),
+        (0.0075, 0.039, 0.68), (0.0088, 0.046, 0.54),
         # Flared Gothic cup bowl
-        (0.019, 0.052, 0.68), (0.0265, 0.062, 0.88), (0.0305, 0.075, 0.96),
-        (0.0335, 0.089, 1.00), (0.0345, 0.092, 0.95),
-        # Lip inward roll
-        (0.0310, 0.093, 0.80), (0.0285, 0.088, 0.45), (0.024, 0.072, 0.30), (0.0, 0.062, 0.25),
+        (0.0195, 0.052, 0.68), (0.0270, 0.062, 0.88), (0.0310, 0.075, 0.96),
+        (0.0338, 0.088, 1.00), (0.0346, 0.092, 0.96),
     ]
-    add_lathe(body, chalice_profile, segs=44, flute_amp=0.032, flute_freq=10, cap_bottom=True, cap_top=False, uv_v_scale=1.6)
-    add_torus(body, (0.0, 0.090, 0.0), 0.0335, 0.0022, 36, 10, ao_val=0.95)
-    add_torus(body, (0.0, 0.051, 0.0), 0.0155, 0.0024, 24, 10, ao_val=0.72)
+    add_lathe(body, outer_profile, segs=44, flute_amp=0.034, flute_freq=10, cap_bottom=True, cap_top=False, uv_v_scale=1.6, invert_normals=False)
+    # Strictly ascending inner cup cavity (inward normals -> 0 backface holes!)
+    inner_profile = [
+        (0.0225, 0.064, 0.25), (0.0265, 0.074, 0.38), (0.0294, 0.085, 0.56), (0.0308, 0.092, 0.78)
+    ]
+    add_lathe(body, inner_profile, segs=44, cap_bottom=True, cap_top=False, invert_normals=True)
+    # Heavy sculpted Gothic lip torus sealing outer & inner bowl rim + base foot & stem moldings
+    add_torus(body, (0.0, 0.092, 0.0), 0.0327, 0.0024, 44, 12, ao_val=0.96)
+    add_torus(body, (0.0, 0.051, 0.0), 0.0162, 0.0024, 28, 10, ao_val=0.74)
+    add_torus(body, (0.0, 0.004, 0.0), 0.0295, 0.0018, 36, 10, ao_val=0.80)
 
     rubies = MeshData("RubyGems")
     for gi in range(4):
         ang = gi * (math.pi * 0.5) + 0.39
-        gx, gz = math.cos(ang) * 0.0318, math.sin(ang) * 0.0318
-        add_ellipsoid(rubies, (gx, 0.072, gz), (0.0044, 0.0064, 0.0044), 10, 8, ao_bot=0.45, ao_top=1.0)
-        # Sculpted gothic bezel + 4 claw prongs cradling each ruby
-        add_torus(body, (gx * 0.96, 0.072, gz * 0.96), 0.0052, 0.0015, 14, 8, rot_deg=(0.0, -math.degrees(ang), 90.0), ao_val=0.40)
+        gx, gz = math.cos(ang) * 0.0322, math.sin(ang) * 0.0322
+        add_ellipsoid(rubies, (gx, 0.073, gz), (0.0046, 0.0066, 0.0046), 12, 8, ao_bot=0.45, ao_top=1.0)
+        add_torus(body, (gx * 0.96, 0.073, gz * 0.96), 0.0054, 0.0016, 16, 8, rot_deg=(0.0, -math.degrees(ang), 90.0), ao_val=0.42)
         for ci in (-1.0, 1.0):
             ca = ang + ci * 0.14
             claw = [
-                (math.cos(ca) * 0.0295, 0.066, math.sin(ca) * 0.0295),
-                (math.cos(ca) * 0.0355, 0.072, math.sin(ca) * 0.0355),
-                (math.cos(ang) * 0.0342, 0.078, math.sin(ang) * 0.0342),
+                (math.cos(ca) * 0.0298, 0.066, math.sin(ca) * 0.0298),
+                (math.cos(ca) * 0.0360, 0.073, math.sin(ca) * 0.0360),
+                (math.cos(ang) * 0.0346, 0.079, math.sin(ang) * 0.0346),
             ]
-            add_swept_3d(body, claw, [0.0012, 0.0011, 0.0008], segs=6)
+            add_swept_3d(body, claw, [0.0013, 0.0011, 0.0008], segs=6)
 
     wine = MeshData("WineDome")
-    def wine_ripple(lx, ly, lz, uf, vf, th, ph):
-        rad = math.sqrt(lx * lx + lz * lz)
-        dip = 0.0022 * math.cos(rad * 185.0) + 0.0014 * math.sin(th * 3.0) * (rad / 0.030)
-        return (lx, ly + dip, lz, 0.70 + 0.30 * vf)
-    add_ellipsoid(wine, (0.0, 0.0885, 0.0), (0.0295, 0.0054, 0.0295), 32, 12, mod_fn=wine_ripple)
-    # Sculpted overflowing blood-wine drips & streams spilling down the chalice rim
-    for di, dang in enumerate([0.42, 1.85, 3.25, 4.95]):
-        dca, dsa = math.cos(dang), math.sin(dang)
-        drop_len = 0.020 if di % 2 == 0 else 0.013
-        drip_pts = [
-            (dca * 0.0285, 0.091, dsa * 0.0285),
-            (dca * 0.0352, 0.090, dsa * 0.0352),
-            (dca * 0.0345, 0.082, dsa * 0.0345),
-            (dca * 0.0315, 0.088 - drop_len, dsa * 0.0315),
-        ]
-        add_swept_3d(wine, drip_pts, [0.0018, 0.0024, 0.0017, 0.0023], segs=8)
-        add_ellipsoid(wine, (dca * 0.0315, 0.087 - drop_len, dsa * 0.0315), (0.0026, 0.0034, 0.0026), 10, 8)
+    # Clean dynamic liquid surface mesh (no frozen stalactite drips — RelicLivingFx animates waves + falling droplets!)
+    add_fluid_disc(wine, (0.0, 0.0885, 0.0), 0.0296, r_rings=10, a_segs=36, ao_center=0.72, ao_rim=0.98)
 
     wax = MeshData("WaxRibbon")
-    # Stem crimson wax seal medallion + twin fluttering seal ribbons
-    add_ellipsoid(wax, (0.0, 0.031, 0.0135), (0.0065, 0.0065, 0.0026), 14, 8, ao_bot=0.5, ao_top=0.98)
+    add_ellipsoid(wax, (0.0, 0.031, 0.0138), (0.0068, 0.0068, 0.0028), 14, 8, ao_bot=0.5, ao_top=0.98)
     for side in (-1.0, 1.0):
         rib = [
-            (side * 0.002, 0.028, 0.0125),
-            (side * 0.009, 0.020, 0.0175),
-            (side * 0.013, 0.012, 0.0210),
+            (side * 0.002, 0.028, 0.0128),
+            (side * 0.009, 0.020, 0.0178),
+            (side * 0.013, 0.012, 0.0212),
             (side * 0.015, 0.005, 0.0195),
         ]
-        add_swept_3d(wax, rib, [0.0024, 0.0022, 0.0020, 0.0015], segs=8, aspect_b=0.35)
+        add_swept_3d(wax, rib, [0.0025, 0.0022, 0.0020, 0.0015], segs=8, aspect_b=0.35)
 
     return [finalize_mesh(body), finalize_mesh(rubies), finalize_mesh(wine), finalize_mesh(wax)]
 
@@ -991,32 +1076,32 @@ def build_trelic_soul_bell() -> list[MeshData]:
         add_torus(iron, (0.012, ly, 0.0), 0.0042, 0.0014, 16, 8, rot_deg=lrot)
 
     bell = MeshData("BronzeBell")
-    # Single continuous closed hollow-bell profile: inner dome -> rounded bottom lip -> outer flared wall -> crown
-    # Ordered so outward normals point inward on inner vault, downward on bottom lip, outward on outer wall!
-    hollow_bell_prof = [
-        # Inner vault descending from crown to lip (radius increases as Y decreases -> normals point IN/DOWN!)
-        (0.0012, 0.080, 0.25),
-        (0.0082, 0.077, 0.30),
-        (0.0122, 0.068, 0.36),
-        (0.0148, 0.055, 0.42),
-        (0.0180, 0.043, 0.50),
-        (0.0228, 0.034, 0.62),
-        # Rounded bottom rim lip
-        (0.0248, 0.031, 0.78),
-        (0.0274, 0.0305, 0.88),
-        (0.0290, 0.0325, 1.00),
-        # Outer wall ascending (+Y)
+    # Watertight split outer wall + inner vault + heavy soundbow lip torus (ZERO flipped rim winding!)
+    outer_bell = [
+        (0.0285, 0.0315, 0.94),
         (0.0252, 0.0375, 0.96),
         (0.0200, 0.049, 0.90),
         (0.0168, 0.063, 0.94),
-        (0.0142, 0.076, 0.94),
-        (0.0086, 0.083, 0.88),
-        (0.0012, 0.0845, 0.72),
+        (0.0144, 0.076, 0.94),
+        (0.0088, 0.083, 0.88),
+        (0.0010, 0.085, 0.72),
     ]
-    add_lathe(bell, hollow_bell_prof, segs=36, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=False, uv_v_scale=1.35)
-    # Gothic relief bands around shoulder and soundbow
-    add_torus(bell, (0.012, 0.0355, 0.0), 0.0266, 0.0021, 32, 8)
-    add_torus(bell, (0.012, 0.0720, 0.0), 0.0148, 0.0015, 28, 8)
+    inner_bell = [
+        (0.0242, 0.0315, 0.56),
+        (0.0215, 0.0375, 0.50),
+        (0.0164, 0.049, 0.42),
+        (0.0134, 0.063, 0.36),
+        (0.0110, 0.075, 0.30),
+        (0.0068, 0.080, 0.25),
+        (0.0010, 0.0815, 0.22),
+    ]
+    add_lathe(bell, outer_bell, segs=40, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=True, uv_v_scale=1.35, invert_normals=False)
+    add_lathe(bell, inner_bell, segs=40, offset=(0.012, 0.0, 0.0), cap_bottom=False, cap_top=True, uv_v_scale=1.2, invert_normals=True)
+    # Solid thick bottom soundbow lip torus + Gothic shoulder/crown relief rings + studs
+    add_torus(bell, (0.012, 0.0315, 0.0), 0.0264, 0.0026, 40, 12, ao_val=0.88)
+    add_torus(bell, (0.012, 0.0375, 0.0), 0.0256, 0.0019, 36, 8, ao_val=0.92)
+    add_torus(bell, (0.012, 0.0725, 0.0), 0.0150, 0.0016, 32, 8, ao_val=0.90)
+    add_torus(iron, (0.012, 0.085, 0.0), 0.0046, 0.0015, 16, 8, rot_deg=(0.0, 90.0, 0.0))
 
     clapper = MeshData("SoulClapper")
     add_swept_3d(clapper, [(0.012, 0.076, 0.0), (0.012, 0.031, 0.0)], [0.0017, 0.0020], segs=8)
@@ -1055,14 +1140,17 @@ def build_trelic_censer() -> list[MeshData]:
             add_torus(chains, lp, 0.0026, 0.0009, 12, 6, rot_deg=(0.0 if li % 2 == 0 else 90.0, math.degrees(a), 0.0))
 
     brass = MeshData("BrassCenser")
-    # Lower solid brass bowl + equatorial scalloped belt + arched lattice cage ribs + top crown finial
-    bowl_prof = [
-        (0.000, 0.025, 0.45), (0.005, 0.028, 0.72), (0.016, 0.036, 0.88),
-        (0.022, 0.047, 0.98), (0.023, 0.052, 1.00), (0.020, 0.052, 0.65),
-        (0.012, 0.040, 0.35), (0.000, 0.036, 0.25),
+    # Watertight split outer bowl + inner ash cup + solid lip torus (ZERO inverted lip faces!)
+    bowl_outer = [
+        (0.000, 0.024, 0.45), (0.006, 0.028, 0.74), (0.017, 0.036, 0.88),
+        (0.0225, 0.047, 0.98), (0.0232, 0.052, 1.00),
     ]
-    add_lathe(brass, bowl_prof, segs=30, offset=(cx, 0.0, cz), cap_bottom=True, cap_top=False)
-    add_torus(brass, (cx, 0.051, cz), 0.0225, 0.0022, 28, 8)
+    bowl_inner = [
+        (0.011, 0.038, 0.32), (0.017, 0.045, 0.48), (0.0200, 0.052, 0.68),
+    ]
+    add_lathe(brass, bowl_outer, segs=36, offset=(cx, 0.0, cz), cap_bottom=True, cap_top=False, invert_normals=False)
+    add_lathe(brass, bowl_inner, segs=36, offset=(cx, 0.0, cz), cap_bottom=True, cap_top=False, invert_normals=True)
+    add_torus(brass, (cx, 0.0515, cz), 0.0216, 0.0024, 36, 10, ao_val=0.92)
     # 6 arched openwork lattice cage ribs over glowing core
     for ri in range(6):
         a = ri * (math.tau / 6.0)
@@ -1073,8 +1161,8 @@ def build_trelic_censer() -> list[MeshData]:
             r = 0.022 * math.cos(phi)
             y = 0.051 + 0.023 * math.sin(phi)
             rib_pts.append((cx + math.cos(a) * r, y, cz + math.sin(a) * r))
-        add_swept_3d(brass, rib_pts, [0.0018] * 10, segs=6)
-    add_ellipsoid(brass, (cx, 0.075, cz), (0.005, 0.006, 0.005), 10, 8)
+        add_swept_3d(brass, rib_pts, [0.0021] * 10, segs=8)
+    add_ellipsoid(brass, (cx, 0.075, cz), (0.0052, 0.0064, 0.0052), 12, 8)
 
     coals = MeshData("EmberCoals")
     def coal_crags(lx, ly, lz, uf, vf, th, ph):
@@ -1164,6 +1252,115 @@ def build_handdrawn_oathblade() -> list[MeshData]:
     return [finalize_mesh(blade), finalize_mesh(guard), finalize_mesh(grip), finalize_mesh(gem)]
 
 
+def _gen_engraved_normal_tex(path: Path, freq_x: float = 18.0, freq_y: float = 28.0, depth: float = 0.38) -> None:
+    """Generate clean OpenGL tangent-space normal map (512x512) for carved woodcut/metal relief."""
+    W, H = 512, 512
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    u, v = x / W, y / H
+    h = (
+        np.sin(u * math.tau * freq_x + np.cos(v * math.tau * 3.0) * 0.8) * 0.45
+        + np.cos(v * math.tau * freq_y) * 0.35
+        + np.sin((u + v) * math.tau * 12.0) * 0.20
+    )
+    dh_du = np.gradient(h, axis=1) * depth * 4.5
+    dh_dv = np.gradient(h, axis=0) * depth * 4.5
+    nx = -dh_du
+    ny = -dh_dv
+    nz = np.ones_like(nx)
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+    arr = np.stack([(nx / ln * 0.5 + 0.5) * 255.0, (ny / ln * 0.5 + 0.5) * 255.0, (nz / ln * 0.5 + 0.5) * 255.0], axis=-1)
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").save(path, "PNG")
+
+
+def build_rel_phoenix_f() -> list[MeshData]:
+    # REL_FINAL_TOLL (Executioner's Oath / Katova prisaha) — Oak chopping block + forged executioner blade + sealed parchment
+    block = MeshData("ChoppingBlock")
+    add_lathe(block, [
+        (0.032, 0.000, 0.42), (0.033, 0.006, 0.78), (0.030, 0.022, 0.88),
+        (0.031, 0.036, 0.94), (0.029, 0.040, 0.98)
+    ], segs=32, flute_amp=0.022, flute_freq=12, cap_bottom=True, cap_top=True)
+    iron = MeshData("IronBands")
+    for by in (0.009, 0.031):
+        add_torus(iron, (0.0, by, 0.0), 0.0312, 0.0020, 32, 8)
+    blade = MeshData("ExecutionBlade")
+    b_rot = (-12.0, 14.0, -18.0)
+    b_off = (0.002, 0.064, 0.0)
+    rmat = _rot_mat(*b_rot)
+    add_rounded_box(blade, b_off, (0.011, 0.034, 0.0028), bevel=0.0012, subdiv=6, rot_deg=b_rot)
+    brass = MeshData("GuardBrass")
+    add_rounded_box(brass, _xform_pt((0.0, 0.028, 0.0), b_off, rmat), (0.019, 0.0032, 0.0048), bevel=0.0012, subdiv=4, rot_deg=b_rot)
+    add_swept_3d(brass, [_xform_pt((0.0, 0.030 + i * 0.0045, 0.0), b_off, rmat) for i in range(6)], [0.0038, 0.0035, 0.0038, 0.0035, 0.0038, 0.0045], segs=10)
+    wax = MeshData("OathSeal")
+    add_rounded_box(wax, (0.010, 0.041, 0.010), (0.016, 0.0016, 0.012), bevel=0.0006, subdiv=4, rot_deg=(0.0, -24.0, 0.0))
+    add_ellipsoid(wax, (0.014, 0.043, 0.014), (0.0045, 0.0020, 0.0045), 12, 8)
+    return [finalize_mesh(block), finalize_mesh(iron), finalize_mesh(blade), finalize_mesh(brass), finalize_mesh(wax)]
+
+
+def build_rel_knuckle() -> list[MeshData]:
+    # REL_IRON_BOOT (Aegis Greaves / Kralovske holene) — Pair of riveted gothic steel shin greaves with nested knee plates
+    steel = MeshData("ArmorSteel")
+    brass = MeshData("ArmorBrass")
+    for side in (-1.0, 1.0):
+        ox = side * 0.017
+        oz = -0.003 * side
+        ry = side * 12.0
+        # Sculpted fluted steel shin guard
+        add_lathe(steel, [
+            (0.0145, 0.004, 0.48), (0.0132, 0.022, 0.82), (0.0152, 0.044, 0.94),
+            (0.0165, 0.062, 0.98), (0.0148, 0.070, 0.88)
+        ], segs=24, offset=(ox, 0.0, oz), rot_deg=(4.0 * side, ry, -4.0 * side), flute_amp=0.045, flute_freq=8)
+        # Sabaton armored steel foot forward
+        add_rounded_box(steel, (ox, 0.007, oz + 0.013), (0.0115, 0.0065, 0.0155), bevel=0.0032, subdiv=5, rot_deg=(0.0, ry, 0.0))
+        # Nested contoured gothic steel+brass knee-cop (poleyn) wrapping cleanly over shin top
+        add_rounded_box(brass, (ox, 0.062, oz + 0.011), (0.0125, 0.0115, 0.0075), bevel=0.0038, subdiv=5, rot_deg=(-12.0, ry, 0.0))
+        add_torus(brass, (ox, 0.016, oz), 0.0142, 0.0018, 22, 8, rot_deg=(0.0, ry, 0.0))
+        add_torus(brass, (ox, 0.052, oz), 0.0164, 0.0018, 22, 8, rot_deg=(0.0, ry, 0.0))
+        add_torus(brass, (ox, 0.069, oz), 0.0152, 0.0016, 22, 8, rot_deg=(0.0, ry, 0.0))
+    return [finalize_mesh(steel), finalize_mesh(brass)]
+
+
+def build_rel_chamois() -> list[MeshData]:
+    # REL_SEVEN_GRIMOIRE (Grimoire of Sevens / Grimoar sedmicek) — Open iron-bound leather spellbook with curled pages & wax seal VII
+    stand = MeshData("LecternWood")
+    add_rounded_box(stand, (0.0, 0.007, 0.0), (0.032, 0.006, 0.022), bevel=0.0018, subdiv=4)
+    add_rounded_box(stand, (0.0, 0.024, -0.008), (0.008, 0.016, 0.007), bevel=0.0016, subdiv=4)
+    leather = MeshData("BookCover")
+    pages = MeshData("ParchmentPages")
+    brass = MeshData("BookBrass")
+    for side in (-1.0, 1.0):
+        rot_l = (26.0, 0.0, -side * 20.0)
+        add_rounded_box(leather, (side * 0.018, 0.044, 0.0), (0.018, 0.0028, 0.026), bevel=0.0012, subdiv=4, rot_deg=rot_l)
+        add_rounded_box(pages, (side * 0.017, 0.048, 0.0), (0.016, 0.0038, 0.023), bevel=0.0016, subdiv=5, rot_deg=rot_l)
+        add_rounded_box(brass, (side * 0.032, 0.040, 0.022), (0.0042, 0.0040, 0.0042), bevel=0.0010, subdiv=3, rot_deg=rot_l)
+        add_rounded_box(brass, (side * 0.032, 0.040, -0.022), (0.0042, 0.0040, 0.0042), bevel=0.0010, subdiv=3, rot_deg=rot_l)
+    seal = MeshData("SevenWaxSeal")
+    add_ellipsoid(seal, (0.016, 0.053, 0.010), (0.0058, 0.0024, 0.0058), 14, 8, rot_deg=(26.0, 0.0, -20.0))
+    return [finalize_mesh(stand), finalize_mesh(leather), finalize_mesh(pages), finalize_mesh(brass), finalize_mesh(seal)]
+
+
+def build_rel_fang() -> list[MeshData]:
+    # REL_FANG (Phantom Fang / Stinovy tesak) — Sculpted giant curved ivory fang + spiked silver collar + crimson rune plinth
+    plinth = MeshData("SlatePlinth")
+    add_lathe(plinth, [
+        (0.033, 0.000, 0.42), (0.034, 0.005, 0.78), (0.027, 0.012, 0.90), (0.022, 0.016, 0.96)
+    ], segs=28, flute_amp=0.04, flute_freq=8, cap_bottom=True, cap_top=True)
+    collar = MeshData("SilverCollar")
+    add_torus(collar, (0.0, 0.020, 0.0), 0.019, 0.0038, 28, 10)
+    add_torus(collar, (0.0, 0.027, 0.0), 0.016, 0.0026, 24, 8)
+    for si in range(6):
+        ang = si * (math.tau / 6.0)
+        add_lathe(collar, [(0.0035, 0.0, 0.5), (0.0006, 0.012, 1.0)], segs=8, offset=(math.cos(ang) * 0.018, 0.022, math.sin(ang) * 0.018), rot_deg=(math.sin(ang) * 28.0, 0.0, -math.cos(ang) * 28.0))
+    fang = MeshData("BoneFang")
+    f_pts = [
+        (0.0, 0.016, 0.0), (0.003, 0.034, 0.002), (0.008, 0.056, 0.005),
+        (0.010, 0.078, 0.004), (0.004, 0.098, -0.004), (-0.006, 0.112, -0.012),
+    ]
+    add_swept_3d(fang, f_pts, [0.015, 0.013, 0.010, 0.007, 0.0036, 0.0007], segs=16, aspect_b=0.82)
+    ruby = MeshData("BloodRuneCore")
+    add_ellipsoid(ruby, (0.0, 0.022, 0.0195), (0.0052, 0.0068, 0.0035), 12, 8)
+    return [finalize_mesh(plinth), finalize_mesh(collar), finalize_mesh(fang), finalize_mesh(ruby)]
+
+
 # ==============================================================================
 # 4. MAIN PIPELINE
 # ==============================================================================
@@ -1173,7 +1370,7 @@ def main() -> None:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     SWORD_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("1/2 Generating hand-inked woodcut textures...")
+    print("1/3 Generating hand-inked woodcut textures & normal maps...")
     _gen_ivory_bone_tex(TEX_DIR / "dice_ivory_ink.png")
     _gen_leather_stitched_tex(TEX_DIR / "dice_leather_ink.png", (98.0, 56.0, 34.0))
     _gen_slate_stone_tex(TEX_DIR / "rune_slate_ink.png")
@@ -1188,11 +1385,15 @@ def main() -> None:
     _gen_florin_gold_tex(TEX_DIR / "florin_gold_ink.png")
     _gen_cracked_bronze_tex(TEX_DIR / "cracked_bronze_ink.png")
     _gen_leather_stitched_tex(TEX_DIR / "gallows_timber_ink.png", (86.0, 54.0, 34.0))
+    _gen_leather_stitched_tex(TEX_DIR / "gallows_oak_ink.png", (86.0, 54.0, 34.0))
     _gen_ember_coal_tex(TEX_DIR / "ember_coal_ink.png")
     _gen_leather_stitched_tex(TEX_DIR / "reliquary_ebony_ink.png", (52.0, 34.0, 26.0))
     _gen_ember_plume_tex(TEX_DIR / "ember_plume_ink.png")
+    _gen_engraved_normal_tex(TEX_DIR / "relic_metal_normal.png", freq_x=22.0, freq_y=18.0, depth=0.40)
+    _gen_engraved_normal_tex(TEX_DIR / "relic_wood_normal.png", freq_x=28.0, freq_y=6.0, depth=0.36)
+    _gen_engraved_normal_tex(TEX_DIR / "relic_stone_normal.png", freq_x=12.0, freq_y=14.0, depth=0.44)
 
-    print("2/2 Sculpting & exporting 9 TRELIC_*.glb + handdrawn_oathblade.glb...")
+    print("2/3 Sculpting & validating 9 TRELIC_*.glb + 4 Core REL_*.glb + handdrawn_oathblade.glb...")
     relic_builders = {
         "TRELIC_HOLLOW_MASK": build_trelic_hollow_mask,
         "TRELIC_STAR_BOW": build_trelic_star_bow,
@@ -1203,6 +1404,10 @@ def main() -> None:
         "TRELIC_SOUL_BELL": build_trelic_soul_bell,
         "TRELIC_CENSER": build_trelic_censer,
         "TRELIC_PHOENIX_BOX": build_trelic_phoenix_box,
+        "REL_PHOENIX_F": build_rel_phoenix_f,
+        "REL_KNUCKLE": build_rel_knuckle,
+        "REL_CHAMOIS": build_rel_chamois,
+        "REL_FANG": build_rel_fang,
     }
     for rel_id, fn in relic_builders.items():
         meshes = fn()

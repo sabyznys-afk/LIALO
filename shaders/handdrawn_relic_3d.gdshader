@@ -6,6 +6,9 @@ shader_type spatial;
 uniform vec4 albedo_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_texture = true;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform bool use_normal_map = false;
+uniform float normal_strength : hint_range(0.0, 2.0) = 0.65;
 uniform vec2 uv_scale = vec2(1.0, 1.0);
 
 uniform vec4 shadow_tint : source_color = vec4(0.14, 0.09, 0.08, 1.0);
@@ -38,6 +41,10 @@ void fragment() {
 	// Subtle rag-paper tooth variation so flat regions feel painted rather than digital
 	float paper = sin(v_uv.x * 88.0 + sin(v_uv.y * 37.0) * 1.8) * cos(v_uv.y * 92.0 - v_uv.x * 21.0) * 0.016;
 	ALBEDO = clamp(base + paper, vec3(0.0), vec3(1.0));
+	if (use_normal_map) {
+		NORMAL_MAP = texture(normal_tex, v_uv).rgb;
+		NORMAL_MAP_DEPTH = normal_strength;
+	}
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.0;
 	EMISSION = emission_color.rgb;

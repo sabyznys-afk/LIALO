@@ -35,6 +35,7 @@ const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.g
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const RelicInspect3D := preload("res://scripts/ui/relic_inspect_3d.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
+const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
@@ -275,6 +276,7 @@ var exterior_lightning_meshes: Array[MeshInstance3D] = []
 
 var tavern_chandelier: Node3D
 var hearth_fire_light: OmniLight3D
+var tavern_reality_shift: TavernRealityShiftController = null
 var storm_rain_meshes: Array[MeshInstance3D] = []
 var storm_window_lights: Array[Light3D] = []
 var lantern_lights: Array[OmniLight3D] = []
@@ -3121,6 +3123,8 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			Fx.light_pillar(self, impact_pos, accent_c, 1.6, 0.8)
 		emit_signal("play_sfx_pitched_requested", "card_ace_strike", 1.12 if pid == "SPEC_STORM" else 1.02)
 		var card_vfx := PowerCardShowcase.new()
+		if tavern_reality_shift != null:
+			card_vfx.set_reality_shift_controller(tavern_reality_shift)
 		add_child(card_vfx)
 		card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
 			emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
@@ -3152,6 +3156,13 @@ func _setup_epic_3d_tavern_environment() -> void:
 	var wainscot_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.18, 0.11, 0.07), 0.65, 0.66, 0.05, "res://assets/textures/tavern/tavern_wood_normal.png")
 	var iron_mat := Toon.pbr(Color(0.18, 0.20, 0.24), "", 0.42, 0.84)
 	var stone_wall_mat := _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.24, 0.23, 0.25), 0.44, 0.90, 0.02, "res://assets/textures/tavern/tavern_stone_normal.png", "res://assets/textures/tavern/tavern_stone_ao.png")
+	if tavern_reality_shift == null:
+		tavern_reality_shift = TavernShiftScript.new()
+	tavern_reality_shift.attach_next_pass_overlay_to_stone_material(stone_wall_mat)
+	if gfx_env != null:
+		tavern_reality_shift.register_environment(gfx_env)
+	if is_instance_valid(table_spot_light):
+		tavern_reality_shift.register_tavern_light(table_spot_light)
 
 	# 1. Krčmové stoličky okolo stola (vzadu vysoká za súperom + bočné)
 	_spawn_tavern_chair(Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15)
