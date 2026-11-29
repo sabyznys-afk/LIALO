@@ -4,7 +4,28 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.202 jsou hotové a ověřené.
+> Všechny úkoly z v0.196–v0.203 jsou hotové a ověřené. Níže navazují zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
+
+---
+
+## 🎨 Zbývající Vlny Grafiky & Příběhu (Campaign Story v2.0 — M2B–M6)
+> **Master Blueprint:** [CAMPAIGN_STORY_V2_MASTER_PLAN.md](docs/CAMPAIGN_STORY_V2_MASTER_PLAN.md)
+- [ ] **M2B + M3 (Model Sheets 5 Bossů + Vlna 1 Grafiky Akt I–V & Epilog):** Vygenerovat `sheet_ramesses`, `sheet_caesar`, `sheet_charles4`, `sheet_anne_bonny`, `sheet_capone` + 2.5D vrstvy (`build_comic_layers.py`) pro `COMIC_ERA1–5_*` a `COMIC_EPILOGUE_FINALE`.
+- [ ] **M4 (Vlna 2 Boss Phase 2/3 Cut-In Grafika):** Vygenerovat detailní panely pro `COMIC_BOSS1..4_PHASE2` a `COMIC_CAPONE_PHASE3_FLASH`.
+- [ ] **M5 (Mezihry, 3 Konce & Kronika Codex):** Vytvořit `story_interlude_modal.gd` (`INTERLUDE_CHOICES` po bossech), přepracovat `chronicle_codex_panel.gd` (vizualizace 5 Pečetí + tajné stránky) a vyrobit grafiku Vlny 3 (`COMIC_FLASHBACK_*`, `COMIC_EPILOGUE_THRONE`, `COMIC_EPILOGUE_DEATH`).
+- [ ] **M6 (Audio Příběhu):** Charakterové voice chimes (Theodorik, Ramesse II., Caesar, Karel IV., Anne Bonny, Capone, Převozník Popela) + komiksové SFX (`sfx_comic_ink_brush`, `sfx_comic_seal_crack`).
+
+---
+
+## 🎯 LIALO v0.203 — Campaign Story v2.0, Mistr Theodorik + 15 Historických Jmen, Motion-Comic Engine v2.0 & Prolog Grafika
+
+### Checklist Fází (v0.203 — Hotovo & Ověřeno)
+- [x] **Master Plan & Historické Přejmenování (`lialo_catalog.gd`, `battle_table_3d.gd`, `deck_builder_panel.gd`):** Přejmenování herních textů ze *Spirka* na **Mistra Theodorika (*Magister Theodoric*)**, úprava všech 15 soupeřů v `ERA_STAGES` na historické postavy (Khaemwaset, Amenhotep, Ramesse II., Crixus, Cassius, Caesar, Bohuš z Karlštejna, Jindřich z Lipé, Karel IV., Calico Jack, Bartholomew, Anne Bonny, Frank Nitti, Jake Guzik, Al Capone) + perzistence voleb/kodexu/konců v sekci `[story]`.
+- [x] **Rozšíření Příběhu na 22 Scén (`campaign_story_data.gd`):** 22 komiksových scén napříč 3 vlnami, 5× Boss Phase 2/3 komiksové cut-iny, reaktivní `COMBAT_BARKS` pro všech 15 soupeřů (CZ/EN), `INTERLUDE_CHOICES` a `SEALS_CODEX`.
+- [x] **Motion-Comic Engine v2.0 + 3 Shadery (`comic_cutscene_player.gd`, `shaders/comic_*.gdshader`):** `comic_ink_reveal.gdshader`, `comic_woodcut_post.gdshader` (sépie + rastr + impact invert), `comic_puppet_sway.gdshader`, 6 filmových rozvržení (`STAIRCASE_4`, `TRIPTYCH_TALL`, `SPLASH_HERO`, `DIAGONAL_SLASH`, `FLASHBACK_TORN`, `MID_BATTLE_CUTIN`), 4-vrstvý 2.5D parallax, opravené přeskakování typewriteru a ovládání vpřed/vzad/auto.
+- [x] **Napojení v Boji, Galerii & `F9` Inspectoru:** Všech 5 Boss Phase 2 (+ Capone Fáze 3) mid-battle cut-inů, neblokující `CombatBarkPanel` v `battle_table_3d.gd`, 22-scénová galerie s počítadlem Pečetí v `downpour_root.gd`, detail vrstev v `dev_asset_inspector.gd`.
+- [x] **Grafika Prologu (`assets/story/` + `tools/build_comic_layers.py`):** Master sheet `sheet_theodoric.png` + 4 vrstvené dark-woodcut panely (`p1..p4` `L0_bg` / `emissive` / `L3_fg`) pro `COMIC_PROLOGUE_INTRO`.
+- [x] **Ověření (8/8 testů + GPU QA):** Nová sada `verify_story_comics.gd` + všech 7 stávajících sad (`8/8 exit 0`) a kontrola RTX 4060 GPU snímků (`v0203_prologue_comic_v2_qa.png`, `v0203_flashback_twist_qa.png`, `v0203_boss_cutin_qa.png`).
 
 ---
 

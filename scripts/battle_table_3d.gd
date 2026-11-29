@@ -360,6 +360,11 @@ var spirko_tip_title_lbl: Label
 var spirko_tip_body_lbl: Label
 var spirko_tip_close_btn: Button
 var spirko_tip_tween: Tween
+var _combat_bark_panel: PanelContainer
+var _combat_bark_lbl: Label
+var _combat_bark_tween: Tween
+var _low_hp_bark_fired: bool = false
+var _combo_bark_fired: bool = false
 var active_run_profile: Dictionary = {}
 var cards_points_revealed: bool = true
 var abilities_revealed: bool = true
@@ -7141,8 +7146,8 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 	match step:
 		0:
 			return {
-				"en": "Hey! Welcome to LIALO — high-stakes tavern card duels of wit and blade. I'm Spirko, the tavern ghost, and I'll teach you every trick!",
-				"cs": "Čau! Vítej v LIALU — krčmových karetních soubojích na život a na smrt. Jsem Spirko, duch této krčmy, a naučím tě všechny triky!",
+				"en": "Hey! Welcome to LIALO — high-stakes tavern card duels of wit and blade. I'm Magister Theodoric, keeper of this lantern, and I'll teach you every trick!",
+				"cs": "Vítej v LIALU — krčmových karetních soubojích na život a na smrt. Jsem Mistr Theodorik, strážce zdejší lucerny, a naučím tě všechny triky!",
 				"task_en": "", "task_cs": "",
 				"btn_en": "Start Learning [SPACE] ▸", "btn_cs": "Jdeme na to [SPACE] ▸",
 				"show_btn": true,
@@ -8673,7 +8678,7 @@ func _setup_minimal_overlay_hud() -> void:
 	gc_hdr.add_child(gc_spacer)
 
 	var spirko_tag := Label.new()
-	spirko_tag.text = "SPIRKO"
+	spirko_tag.text = "THEODORIC"
 	spirko_tag.add_theme_font_override("font", _get_font(true))
 	spirko_tag.add_theme_font_size_override("font_size", 12)
 	spirko_tag.add_theme_color_override("font_color", Color(0.62, 0.88, 0.96, 0.86))
@@ -9249,6 +9254,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	_setup_card_guide_modal()
 	_setup_spirko_tip_popup()
+	_setup_combat_bark_pill()
 	if get_viewport() and not get_viewport().size_changed.is_connected(_on_battle_viewport_resized):
 		get_viewport().size_changed.connect(_on_battle_viewport_resized)
 
@@ -9801,6 +9807,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	opening_turn_committed = false
 	opening_veto_used = false
 	invoked_table_relics.clear()
+	_low_hp_bark_fired = false
+	_combo_bark_fired = false
 	relic_mgr.reset_all()
 	relic_mgr.load_broken_list(run_loadout.get("broken_relics", []))
 	if combat_log_drawer != null:
@@ -10076,6 +10084,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			_play_table_items_intro_showcase()
 			_check_battle_unlock_tips()
 			_check_campaign_micro_tutorial()
+			_trigger_combat_bark("intro")
 	)
 
 func _setup_spirko_tip_popup() -> void:
@@ -10122,7 +10131,7 @@ func _setup_spirko_tip_popup() -> void:
 	spirko_tip_title_lbl = Label.new()
 	spirko_tip_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spirko_tip_title_lbl.custom_minimum_size = Vector2(236, 0)
-	spirko_tip_title_lbl.text = "SPIRKO'S TIP"
+	spirko_tip_title_lbl.text = "THEODORIC'S COUNSEL"
 	spirko_tip_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	spirko_tip_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	spirko_tip_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -10213,11 +10222,98 @@ func _check_campaign_micro_tutorial() -> void:
 		return
 	Catalog.mark_micro_tutorial_completed(active_run_profile, e_id)
 	Catalog.save_profile(active_run_profile)
-	var title_t := str(tip.get("title_cs" if opts_language == "cs" else "title_en", "SPIRKO TIP"))
+	var title_t := str(tip.get("title_cs" if opts_language == "cs" else "title_en", "THEODORIC'S COUNSEL"))
 	var body_t := str(tip.get("body_cs" if opts_language == "cs" else "body_en", ""))
 	_show_spirko_tip_popup(title_t, body_t)
 	if combat_log_drawer != null:
 		combat_log_drawer.add_entry("%s — %s" % [title_t, body_t], Color(0.45, 0.94, 1.0))
+
+func _setup_combat_bark_pill() -> void:
+	if is_instance_valid(_combat_bark_panel) or not is_instance_valid(hud_root):
+		return
+	_combat_bark_panel = PanelContainer.new()
+	_combat_bark_panel.name = "CombatBarkPanel"
+	_combat_bark_panel.anchor_left = 0.5
+	_combat_bark_panel.anchor_right = 0.5
+	_combat_bark_panel.anchor_top = 0.0
+	_combat_bark_panel.anchor_bottom = 0.0
+	_combat_bark_panel.offset_left = -250.0
+	_combat_bark_panel.offset_right = 250.0
+	_combat_bark_panel.offset_top = 66.0
+	_combat_bark_panel.offset_bottom = 104.0
+	_combat_bark_panel.z_index = 42
+	_combat_bark_panel.visible = false
+	_combat_bark_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.055, 0.04, 0.90)
+	sb.border_color = Color(0.86, 0.66, 0.28, 0.88)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(6)
+	_combat_bark_panel.add_theme_stylebox_override("panel", sb)
+	hud_root.add_child(_combat_bark_panel)
+
+	_combat_bark_lbl = Label.new()
+	_combat_bark_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combat_bark_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_combat_bark_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_combat_bark_lbl.add_theme_font_override("font", _get_font(false))
+	_combat_bark_lbl.add_theme_font_size_override("font_size", 13)
+	_combat_bark_lbl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
+	_combat_bark_panel.add_child(_combat_bark_lbl)
+
+func _trigger_combat_bark(trigger_key: String) -> void:
+	if tutorial_mode or not is_inside_tree():
+		return
+	if trigger_key == "low_hp":
+		if _low_hp_bark_fired:
+			return
+		_low_hp_bark_fired = true
+	elif trigger_key == "combo":
+		if _combo_bark_fired:
+			return
+		_combo_bark_fired = true
+	var e_id := str(active_era.get("id", "antika"))
+	var st_i := int(active_stage_data.get("stage_idx", 0))
+	var bark: Dictionary = StoryData.get_combat_bark(e_id, st_i, trigger_key, opts_language)
+	if bark.is_empty():
+		return
+	if not is_instance_valid(_combat_bark_panel):
+		_setup_combat_bark_pill()
+	if not is_instance_valid(_combat_bark_panel) or not is_instance_valid(_combat_bark_lbl):
+		return
+	_combat_bark_lbl.text = "%s: \"%s\"" % [str(bark["speaker"]), str(bark["text"])]
+	_combat_bark_panel.visible = true
+	_combat_bark_panel.modulate.a = 0.0
+	if _combat_bark_tween and _combat_bark_tween.is_valid():
+		_combat_bark_tween.kill()
+	_combat_bark_tween = create_tween()
+	_combat_bark_tween.tween_property(_combat_bark_panel, "modulate:a", 1.0, 0.18)
+	_combat_bark_tween.tween_interval(2.7)
+	_combat_bark_tween.tween_property(_combat_bark_panel, "modulate:a", 0.0, 0.35)
+	_combat_bark_tween.tween_callback(func():
+		if is_instance_valid(_combat_bark_panel):
+			_combat_bark_panel.visible = false
+	)
+
+func _trigger_mid_battle_comic(scene_id: String, force_in_script: bool = false) -> void:
+	if scene_id == "" or not is_inside_tree():
+		return
+	var is_hl := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if is_hl and not force_in_script:
+		return
+	if _mid_comic_layer == null:
+		_mid_comic_layer = CanvasLayer.new()
+		_mid_comic_layer.layer = 27
+		add_child(_mid_comic_layer)
+	var flash_cp := ComicPlayerScript.new()
+	_mid_comic_layer.add_child(flash_cp)
+	flash_cp.sfx_requested.connect(func(sk: String): emit_signal("play_sfx_requested", sk))
+	flash_cp.scene_finished.connect(func(_sid: String):
+		if is_instance_valid(flash_cp):
+			flash_cp.queue_free()
+	)
+	flash_cp.play_scene(scene_id, opts_language, true, true)
 
 func _check_boss_phase_awakening() -> void:
 	if tutorial_mode or not is_inside_tree():
@@ -10268,19 +10364,7 @@ func _check_boss_phase_awakening() -> void:
 			"prohibicia":
 				ai_score += 15
 				display_ai_score = float(ai_score)
-				var is_hl := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
-				if not is_hl:
-					if _mid_comic_layer == null:
-						_mid_comic_layer = CanvasLayer.new()
-						_mid_comic_layer.layer = 27
-						add_child(_mid_comic_layer)
-					var flash_cp := ComicPlayerScript.new()
-					_mid_comic_layer.add_child(flash_cp)
-					flash_cp.scene_finished.connect(func(_sid: String):
-						if is_instance_valid(flash_cp):
-							flash_cp.queue_free()
-					)
-					flash_cp.play_scene("COMIC_CAPONE_PHASE2", opts_language, true, true)
+		_trigger_mid_battle_comic(str(bp_info.get("phase2_comic", "")))
 	elif e_id == "prohibicia" and boss_phase == 2 and (ai_hp <= 2 or sc_ratio >= 0.85):
 		boss_phase = 3
 		overdrive_light_target = maxf(overdrive_light_target, 1.55)
@@ -10288,6 +10372,7 @@ func _check_boss_phase_awakening() -> void:
 		var p3_desc := str(bp_info.get("phase3_desc_cs" if opts_language == "cs" else "phase3_desc_en", ""))
 		_flash_turn_toast(p3_title, p3_desc, Color(1.0, 0.88, 0.34), 3.6, true)
 		cam_kick_shake = maxf(cam_kick_shake, 0.80)
+		_trigger_mid_battle_comic(str(bp_info.get("phase3_comic", "")))
 		if bankai_charged.size() < bankai_combo.size():
 			for bk in bankai_combo:
 				if not (bk in bankai_charged):
@@ -11507,6 +11592,8 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 		Fx.float_number(self, r_pos, ("CRIT PIERCE -%d ♥!" % dmg) if pierce_shield else ("-%d ♥ HP!" % dmg), Color(1.0, 0.86, 0.26) if pierce_shield else Color(1.0, 0.32, 0.24), 78 if (dmg >= 4 or pierce_shield) else 64, 0.26, 1.0, 1.85)
 	_refresh_table_labels()
 	if not to_player:
+		if ai_hp <= 3 and ai_hp > 0:
+			_trigger_combat_bark("low_hp")
 		_check_boss_phase_awakening()
 	return dmg
 
@@ -13812,6 +13899,8 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		var p_slam := str(score_res.get("slam_name", chosen_cards[0].get("rname", "Card")))
 		var p_fsum := str(score_res.get("formula_summary", "+%d" % total_pts))
 		combat_log_drawer.add_entry(_tr("▶ YOU: %s (%s)" % [p_slam, p_fsum], "▶ TY: %s (%s)" % [p_slam, p_fsum]), Color(0.56, 0.94, 1.0))
+	if chosen_cards.size() >= 3:
+		_trigger_combat_bark("combo")
 	var force_lightning := bool(score_res["lightning"]) or is_combo_slam
 
 	if not phoenix_cleared:
@@ -14657,6 +14746,7 @@ func _check_and_trigger_bankai(chosen_cards: Array) -> void:
 				ai_score = maxi(0, ai_score - 14)
 				display_ai_score = float(ai_score)
 		if not tutorial_mode:
+			_trigger_combat_bark("grand_seal")
 			_apply_hp_damage(false, 2, _tr("GRAND SEAL FINISHER!", "ÚDER VELKÉ PEČETĚ!"), true)
 		var b_loc_cap := Catalog.get_deck_build_loc(bankai_build_id, opts_language)
 		_show_action_caption("✦ %s ✦" % str(b_loc_cap.get("bankai_name", "GRAND SEAL")), str(b_loc_cap.get("bankai_desc", "")), b_loc_cap.get("col", Color(0.45, 0.94, 1.0)), 3.2)
@@ -15836,7 +15926,7 @@ func _build_peddler_modal() -> void:
 	gh_hb.add_child(peddler_ghost_ctrl)
 
 	peddler_ghost_lbl = Label.new()
-	peddler_ghost_lbl.text = _tr("Spirko: \"Checkpoint saved! Hover 3D items to inspect them.\"", "Spirko: \"Checkpoint uložen! Najeď na předmět pro detail.\"")
+	peddler_ghost_lbl.text = _tr("Magister Theodoric: \"Checkpoint saved! Hover 3D items to inspect them.\"", "Mistr Theodorik: \"Checkpoint uložen! Najeď na předmět pro detail.\"")
 	peddler_ghost_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	peddler_ghost_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	peddler_ghost_lbl.add_theme_font_override("font", _get_font(false))
@@ -15896,7 +15986,7 @@ func _open_peddler_modal() -> void:
 	if peddler_title_lbl:
 		peddler_title_lbl.text = _tr("☾ ROUND %d CROSSROADS SHOP ☽" % current_round_num, "☾ OBCHOD PO %d. KOLE ☽" % current_round_num)
 	if peddler_ghost_lbl:
-		_start_handwriting_anim(peddler_ghost_lbl, _tr("Spirko: \"Checkpoint saved (+15g)! Hover items to inspect & buy.\"", "Spirko: \"Checkpoint uložen (+15g)! Najeď na předmět a vyber si.\""), 46.0, false)
+		_start_handwriting_anim(peddler_ghost_lbl, _tr("Magister Theodoric: \"Checkpoint saved (+15g)! Hover items to inspect & buy.\"", "Mistr Theodorik: \"Checkpoint uložen (+15g)! Najeď na předmět a vyber si.\""), 46.0, false)
 	_rebuild_peddler_ui()
 	peddler_modal.visible = true
 	peddler_modal.scale = Vector2.ONE
@@ -15935,7 +16025,7 @@ func _rebuild_peddler_ui() -> void:
 		card_pc.add_theme_stylebox_override("panel", csb)
 		card_pc.mouse_entered.connect(func():
 			if peddler_ghost_lbl:
-				_start_handwriting_anim(peddler_ghost_lbl, "Spirko — %s: \"%s\"" % [loc_name, loc_desc], 52.0, false)
+				_start_handwriting_anim(peddler_ghost_lbl, "Theodoric — %s: \"%s\"" % [loc_name, loc_desc], 52.0, false)
 		)
 		peddler_cards_hbox.add_child(card_pc)
 

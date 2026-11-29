@@ -1073,6 +1073,7 @@ func _trigger_selected_preview() -> void:
 			_comic_preview_node = ComicPlayerScript.new()
 			_stage_stack.add_child(_comic_preview_node)
 			var sc_cap: String = str(it.get("scene_id", "COMIC_PROLOGUE_INTRO"))
+			_stage_meta_lbl.text = "%s | %s" % [sc_cap, ComicPlayerScript.get_scene_layer_summary(sc_cap)]
 			_comic_preview_node.play_scene(sc_cap, "en", true, true)
 			_comic_preview_node.scene_finished.connect(func(_sid: String):
 				if _loop_enabled and is_instance_valid(_comic_preview_node) and visible:

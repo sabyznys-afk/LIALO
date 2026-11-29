@@ -155,18 +155,18 @@ func _mark_tut_action(step_idx: int) -> void:
 func _get_spirko_dialogue() -> String:
 	var done_cnt := _count_tut_done()
 	if done_cnt >= 5:
-		return _tr("Spirko: Magnificent! All 5 forging rites are complete — your deck is battle-ready!", "Spirko: Skvělé! Všech 5 kroků kovárny je hotovo — balíček je připraven do boje!")
+		return _tr("Theodoric: Magnificent! All 5 forging rites are complete — your deck is battle-ready!", "Mistr Theodorik: Skvělé! Všech 5 kroků kovárny je hotovo — balíček je připraven do boje!")
 	match _tut_step:
 		0:
-			return _tr("Spirko: Step 1 — Click ANY of the 32 cards to infuse Knight (+1/3 Shield), Mage, Thief or keep Normal (+6g Florins)! Tap ? to learn!", "Spirko: Krok 1 — Klikni na JAKOUKOLI ze 32 karet pro výběr třídy (Rytíř = +1/3 Štítu, Klasika = +6 Zlatých) nebo na ? pro detail!")
+			return _tr("Theodoric: Step 1 — Click ANY of the 32 cards to infuse Knight (+1/3 Shield), Mage, Thief or keep Normal (+6g Florins)! Tap ? to learn!", "Theodorik: Krok 1 — Klikni na JAKOUKOLI ze 32 karet pro výběr třídy (Rytíř = +1/3 Štítu, Klasika = +6 Zlatých) nebo na ? pro detail!")
 		1:
-			return _tr("Spirko: Step 2 — Equip up to 3 Power Cards (max 1 Mythic). Tap ? on any card to inspect its Arsenal lore!", "Spirko: Krok 2 — Vybav až 3 Mocné karty (max 1 Mýtickou). Klikni na ? pro detail v Arzenálu!")
+			return _tr("Theodoric: Step 2 — Equip up to 3 Power Cards (max 1 Mythic). Tap ? on any card to inspect its Arsenal lore!", "Theodorik: Krok 2 — Vybav až 3 Mocné karty (max 1 Mýtickou). Klikni na ? pro detail v Arzenálu!")
 		2:
-			return _tr("Spirko: Step 3 — Forge your 4-card Grand Seal combination and hit Preview to see the ink finisher!", "Spirko: Krok 3 — Sestav 4 karty Velké Pečeti a vyzkoušej Ukázku animace!")
+			return _tr("Theodoric: Step 3 — Forge your 4-card Grand Seal combination and hit Preview to see the ink finisher!", "Theodorik: Krok 3 — Sestav 4 karty Velké Pečeti a vyzkoušej Ukázku animace!")
 		3:
-			return _tr("Spirko: Step 4 — Equip 2 physical 3D Tabletop Relics and pick your Card Back & Blade!", "Spirko: Krok 4 — Vybav 2 stolní 3D Relikvie a vyber rub karet i čepel!")
+			return _tr("Theodoric: Step 4 — Equip 2 physical 3D Tabletop Relics and pick your Card Back & Blade!", "Theodorik: Krok 4 — Vybav 2 stolní 3D Relikvie a vyber rub karet i čepel!")
 		_:
-			return _tr("Spirko: Final Step — Name your deck and hit Save & Play so Campaign and Multiplayer both use your forge build!", "Spirko: Poslední krok — Pojmenuj balíček a klikni na Uložit a hrát pro Kampaň i Multiplayer!")
+			return _tr("Theodoric: Final Step — Name your deck and hit Save & Play so Campaign and Multiplayer both use your forge build!", "Theodorik: Poslední krok — Pojmenuj balíček a klikni na Uložit a hrát pro Kampaň i Multiplayer!")
 
 
 func _make_explain_mini_btn(card_key: String, is_power: bool) -> Button:
@@ -571,7 +571,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 
 	var guide_btn := Button.new()
 	guide_btn.custom_minimum_size = Vector2(168, 36)
-	guide_btn.text = _tr("Spirko Tutor (%d/5)" % _count_tut_done(), "Spirko Průvodce (%d/5)" % _count_tut_done())
+	guide_btn.text = _tr("Theodoric Tutor (%d/5)" % _count_tut_done(), "Rádce Theodorik (%d/5)" % _count_tut_done())
 	LialoIcons.apply_button_icon(guide_btn, "help", 16)
 	guide_btn.add_theme_font_override("font", _font_disp)
 	guide_btn.add_theme_font_size_override("font_size", 13)

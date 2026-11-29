@@ -1,0 +1,87 @@
+extends SceneTree
+
+const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
+const Catalog := preload("res://scripts/lialo_catalog.gd")
+const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
+
+var _failures := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if not cond:
+		push_error("VERIFY_STORY_COMICS FAIL: " + msg)
+		print("  FAIL: " + msg)
+		_failures += 1
+
+
+func _init() -> void:
+	print("=== VERIFY STORY & MOTION-COMICS v2.0 START ===")
+
+	# 1. All 22 Scenes + Valid Templates
+	_assert(StoryData.COMIC_ORDER.size() == 22, "COMIC_ORDER must list 22 scenes (got %d)" % StoryData.COMIC_ORDER.size())
+	_assert(StoryData.COMIC_SCENES.size() == 22, "COMIC_SCENES must define 22 scenes (got %d)" % StoryData.COMIC_SCENES.size())
+	for cid in StoryData.COMIC_ORDER:
+		var sc := StoryData.get_comic_scene(cid)
+		_assert(not sc.is_empty(), "Missing comic scene in catalog: " + cid)
+		var tpl := str(sc.get("template", ""))
+		_assert(tpl in StoryData.VALID_TEMPLATES, "Invalid template '%s' on %s" % [tpl, cid])
+		var panels: Array = sc.get("panels", [])
+		_assert(panels.size() >= 2, "Comic scene %s must have >=2 panels" % cid)
+		var scene_txt := str(sc)
+		_assert(not scene_txt.contains("Spirko") and not scene_txt.contains("SPIRKO"), "Comic %s still contains legacy 'Spirko' name" % cid)
+
+	# 2. All 3 Custom Shaders Load
+	for sh_p in [
+		"res://shaders/comic_ink_reveal.gdshader",
+		"res://shaders/comic_woodcut_post.gdshader",
+		"res://shaders/comic_puppet_sway.gdshader",
+	]:
+		_assert(ResourceLoader.exists(sh_p), "Shader missing: " + sh_p)
+		var sh := load(sh_p) as Shader
+		_assert(sh != null, "Shader failed to load: " + sh_p)
+
+	# 3. 15 Historical Opponent Names + Combat Barks + 5 Boss Phase Comics
+	for era_id in Catalog.ERA_ORDER:
+		var stages: Array = Catalog.ERA_STAGES.get(era_id, [])
+		_assert(stages.size() == 3, "Era %s must have 3 stages" % era_id)
+		for st_i in range(3):
+			var bark_intro := StoryData.get_combat_bark(era_id, st_i, "intro", "en")
+			var bark_cs := StoryData.get_combat_bark(era_id, st_i, "combo", "cs")
+			_assert(not bark_intro.is_empty() and not bark_cs.is_empty(), "Missing COMBAT_BARKS for %s_%d" % [era_id, st_i])
+		var bp := StoryData.get_boss_phase_info(era_id)
+		var p2_cid := str(bp.get("phase2_comic", ""))
+		_assert(p2_cid != "" and not StoryData.get_comic_scene(p2_cid).is_empty(), "Era %s missing valid phase2_comic" % era_id)
+		var tip := StoryData.get_era_micro_tutorial(era_id)
+		_assert(not str(tip).contains("Spirko") and not str(tip).contains("SPIRKO"), "Era micro-tutorial %s still contains Spirko" % era_id)
+
+	# 4. Prologue Layered Graphic Assets Present (4 panels × 3 layers + Theodoric sheet)
+	var sheet_p := "res://assets/story/sheets/sheet_theodoric.png"
+	_assert(FileAccess.file_exists(sheet_p) or ResourceLoader.exists(sheet_p), "Missing Theodoric model sheet: " + sheet_p)
+	for pi in range(1, 5):
+		for layer_sfx in ["L0_bg.png", "emissive.png", "L3_fg.png"]:
+			var lp := "res://assets/story/comics/COMIC_PROLOGUE_INTRO/p%d_%s" % [pi, layer_sfx]
+			_assert(FileAccess.file_exists(lp) or ResourceLoader.exists(lp), "Missing Prologue layer PNG: " + lp)
+			var tex := ComicPlayerScript._load_comic_tex(lp)
+			_assert(tex != null, "Failed to load Prologue layer Texture2D: " + lp)
+
+	# 5. Live ComicCutscenePlayer Playback Across All 6 Templates + Prev/Next
+	var cp := ComicPlayerScript.new() as Control
+	root.add_child(cp)
+	await process_frame
+	for test_cid in [
+		"COMIC_PROLOGUE_INTRO",
+		"COMIC_ERA1_INTRO",
+		"COMIC_ERA1_WIN",
+		"COMIC_ERA4_WIN",
+		"COMIC_ERA3_WIN",
+		"COMIC_BOSS1_PHASE2",
+	]:
+		cp.call("play_scene", test_cid, "cs", false, test_cid == "COMIC_BOSS1_PHASE2")
+		cp.call("advance_or_finish")
+		cp.call("prev_panel")
+		cp.call("stop_scene")
+	cp.queue_free()
+
+	if _failures == 0:
+		print("=== VERIFY STORY & MOTION-COMICS v2.0: ALL CHECKS PASSED ===")
+	quit(0 if _failures == 0 else 1)

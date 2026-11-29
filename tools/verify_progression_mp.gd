@@ -392,7 +392,7 @@ func _run_all() -> void:
 	mpl_room.call("_select_match_mode", MpConfig.MODE_PRIVATE)
 	_assert(bool(mpl_room.get("_in_match_room")), "MpLobbyOverlay enters native Match Room on mode selection")
 	mpl_room.queue_free()
-	print("  OK 12: v0.195 Universal Fujira Intro, 4x Power VFX, 5 Decks, Spirko/Explain, Relics, Battle HUD, Settings & MP Match Room verified")
+	print("  OK 12: v0.195 Universal Fujira Intro, 4x Power VFX, 5 Decks, Theodoric/Explain, Relics, Battle HUD, Settings & MP Match Room verified")
 
 	# 13. v0.196 Complete To-Do Overhaul Checks
 	if RelicMeshScript != null:
@@ -424,7 +424,7 @@ func _run_all() -> void:
 
 	var StoryDataScript = load("res://scripts/campaign/campaign_story_data.gd")
 	var ComicPlayerScript = load("res://scripts/ui/comic_cutscene_player.gd")
-	_assert(StoryDataScript != null and StoryDataScript.COMIC_SCENES.size() == 12, "LialoStoryData defines all 12 motion-comic scenes")
+	_assert(StoryDataScript != null and StoryDataScript.COMIC_SCENES.size() == 22, "LialoStoryData defines all 22 motion-comic scenes")
 	_assert(StoryDataScript != null and StoryDataScript.ERA_MICRO_TUTORIALS.size() == 5, "LialoStoryData defines all 5 Era Micro-Tutorials")
 	_assert(StoryDataScript != null and StoryDataScript.BOSS_PHASES.size() == 5, "LialoStoryData defines all 5 Multi-Phase Boss configs")
 	if ComicPlayerScript != null:

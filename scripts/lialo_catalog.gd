@@ -466,29 +466,29 @@ const ALCHEMY_ITEMS := [
 
 const ERA_STAGES := {
 	"antika": [
-		{"stage_idx": 0, "stage_name": "Temple Guard", "stage_name_cs": "Chrámový strážce", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.75, "gold": 90},
-		{"stage_idx": 1, "stage_name": "High Scribe", "stage_name_cs": "Vrchní písař", "boss_mod": "SCROLL_TAX", "boss_desc": "Deck draws cost 2 pts; same suit grants Flow bonus!", "boss_desc_cs": "Lízání z balíčku stojí 2 b.; stejná barva dává bonus!", "target_mult": 0.95, "gold": 125},
-		{"stage_idx": 2, "stage_name": "Pharaoh Ramesses (BOSS)", "stage_name_cs": "Faraon Ramesse (BOSS)", "boss_mod": "PHARAOH_SEAL", "boss_desc": "Solo plays <20 pts pay -2 tax; Power Cards & Combos gain +15!", "boss_desc_cs": "Slabé karty (<20 b.) mají daň -2 b.; komba a Mocné karty +15!", "target_mult": 1.15, "gold": 200},
+		{"stage_idx": 0, "stage_name": "Khaemwaset, Temple Guard", "stage_name_cs": "Khaemwaset, Strážce brány", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.75, "gold": 90},
+		{"stage_idx": 1, "stage_name": "Amenhotep, High Scribe", "stage_name_cs": "Amenhotep, Vrchní písař", "boss_mod": "SCROLL_TAX", "boss_desc": "Deck draws cost 2 pts; same suit grants Flow bonus!", "boss_desc_cs": "Lízání z balíčku stojí 2 b.; stejná barva dává bonus!", "target_mult": 0.95, "gold": 125},
+		{"stage_idx": 2, "stage_name": "Pharaoh Ramesses II (BOSS)", "stage_name_cs": "Faraon Ramesse II. (BOSS)", "boss_mod": "PHARAOH_SEAL", "boss_desc": "Solo plays <20 pts pay -2 tax; Power Cards & Combos gain +15!", "boss_desc_cs": "Slabé karty (<20 b.) mají daň -2 b.; komba a Mocné karty +15!", "target_mult": 1.15, "gold": 200},
 	],
 	"rim": [
-		{"stage_idx": 0, "stage_name": "Arena Gladiator", "stage_name_cs": "Gladiátor arény", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.80, "gold": 105},
-		{"stage_idx": 1, "stage_name": "Centurion Captain", "stage_name_cs": "Velitel centurie", "boss_mod": "IRON_WALL", "boss_desc": "Rival opens with +15 Score skirmish lead.", "boss_desc_cs": "Soupeř začíná s lehkým náskokem +15 bodů.", "target_mult": 1.00, "gold": 145},
-		{"stage_idx": 2, "stage_name": "Julius Caesar (BOSS)", "stage_name_cs": "Julius Caesar (BOSS)", "boss_mod": "CAESAR_TRIBUTE", "boss_desc": "Solo plays grant Rival +4 pts; Combos strike +25!", "boss_desc_cs": "Samostatná karta dá soupeři +4 b.; komba udeří +25 b.!", "target_mult": 1.20, "gold": 230},
+		{"stage_idx": 0, "stage_name": "Crixus, Arena Gladiator", "stage_name_cs": "Crixus, Gladiátor arény", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.80, "gold": 105},
+		{"stage_idx": 1, "stage_name": "Centurion Cassius", "stage_name_cs": "Centurion Cassius", "boss_mod": "IRON_WALL", "boss_desc": "Rival opens with +15 Score skirmish lead.", "boss_desc_cs": "Soupeř začíná s lehkým náskokem +15 bodů.", "target_mult": 1.00, "gold": 145},
+		{"stage_idx": 2, "stage_name": "Gaius Julius Caesar (BOSS)", "stage_name_cs": "Gaius Julius Caesar (BOSS)", "boss_mod": "CAESAR_TRIBUTE", "boss_desc": "Solo plays grant Rival +4 pts; Combos strike +25!", "boss_desc_cs": "Samostatná karta dá soupeři +4 b.; komba udeří +25 b.!", "target_mult": 1.20, "gold": 230},
 	],
 	"stredovek": [
-		{"stage_idx": 0, "stage_name": "Tavern Squire", "stage_name_cs": "Krčmový zbrojnoš", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.82, "gold": 120},
-		{"stage_idx": 1, "stage_name": "Royal Joust Knight", "stage_name_cs": "Turnajový rytíř", "boss_mod": "IRON_JOUST", "boss_desc": "Sevens, Combos & Power Cards get +20 Bonus (-1 solo).", "boss_desc_cs": "Sedmy, komba a Mocné karty mají +20 b. (ostatní sólo -1 b.).", "target_mult": 1.00, "gold": 165},
+		{"stage_idx": 0, "stage_name": "Bohuš of Karlštejn, Squire", "stage_name_cs": "Bohuš z Karlštejna, Zbrojnoš", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.82, "gold": 120},
+		{"stage_idx": 1, "stage_name": "Sir Henry of Lipá, Knight", "stage_name_cs": "Pan Jindřich z Lipé, Rytíř", "boss_mod": "IRON_JOUST", "boss_desc": "Sevens, Combos & Power Cards get +20 Bonus (-1 solo).", "boss_desc_cs": "Sedmy, komba a Mocné karty mají +20 b. (ostatní sólo -1 b.).", "target_mult": 1.00, "gold": 165},
 		{"stage_idx": 2, "stage_name": "King Charles IV (BOSS)", "stage_name_cs": "Král Karel IV. (BOSS)", "boss_mod": "CROWN_DECREE", "boss_desc": "Rival Court cards gain +4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřovy figury berou +4 b., pokud nemáš Štít!", "target_mult": 1.22, "gold": 265},
 	],
 	"objavy": [
-		{"stage_idx": 0, "stage_name": "Deck Quartermaster", "stage_name_cs": "Palubní důstojník", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.85, "gold": 140},
-		{"stage_idx": 1, "stage_name": "Sea Navigator", "stage_name_cs": "Mořský navigátor", "boss_mod": "SHIFTING_WINDS", "boss_desc": "Winds rotate the Active Suit every 3 turns!", "boss_desc_cs": "Mořský vítr každé 3 tahy změní barvu na stole!", "target_mult": 1.02, "gold": 190},
-		{"stage_idx": 2, "stage_name": "Pirate Queen Anne (BOSS)", "stage_name_cs": "Pirátská královna (BOSS)", "boss_mod": "PLUNDER", "boss_desc": "Rival Aces or 7s raid 4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřova Esa a 7 berou 4 b., pokud nemáš Štít!", "target_mult": 1.25, "gold": 300},
+		{"stage_idx": 0, "stage_name": "Calico Jack, Quartermaster", "stage_name_cs": "Calico Jack, Důstojník", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.85, "gold": 140},
+		{"stage_idx": 1, "stage_name": "Captain Bartholomew, Navigator", "stage_name_cs": "Kapitán Bartholomew, Navigátor", "boss_mod": "SHIFTING_WINDS", "boss_desc": "Winds rotate the Active Suit every 3 turns!", "boss_desc_cs": "Mořský vítr každé 3 tahy změní barvu na stole!", "target_mult": 1.02, "gold": 190},
+		{"stage_idx": 2, "stage_name": "Pirate Queen Anne Bonny (BOSS)", "stage_name_cs": "Anne Bonny, Královna bouří (BOSS)", "boss_mod": "PLUNDER", "boss_desc": "Rival Aces or 7s raid 4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřova Esa a 7 berou 4 b., pokud nemáš Štít!", "target_mult": 1.25, "gold": 300},
 	],
 	"prohibicia": [
-		{"stage_idx": 0, "stage_name": "Speakeasy Bouncer", "stage_name_cs": "Vyhazovač z baru", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.85, "gold": 160},
-		{"stage_idx": 1, "stage_name": "Syndicate Accountant", "stage_name_cs": "Účetní syndikátu", "boss_mod": "SYNDICATE_CUT", "boss_desc": "Solo plays pay 5% fee; 2×+ Combos earn +30 bonus!", "boss_desc_cs": "Sólo tah platí 5% výpalné; kombo 2+ získá +30 b.!", "target_mult": 1.05, "gold": 220},
-		{"stage_idx": 2, "stage_name": "Al Capone (FINAL BOSS)", "stage_name_cs": "Al Capone (HLAVNÍ BOSS)", "boss_mod": "DON_RACKETEER", "boss_desc": "Starts at +20 pts & +3 Seven Threat!", "boss_desc_cs": "Začíná s +20 body a silným útokem Sedmami!", "target_mult": 1.25, "gold": 350},
+		{"stage_idx": 0, "stage_name": "Frank Nitti, Speakeasy Enforcer", "stage_name_cs": "Frank Nitti, Strážce baru", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.85, "gold": 160},
+		{"stage_idx": 1, "stage_name": "Jake Guzik, Syndicate Accountant", "stage_name_cs": "Jake Guzik, Účetní syndikátu", "boss_mod": "SYNDICATE_CUT", "boss_desc": "Solo plays pay 5% fee; 2×+ Combos earn +30 bonus!", "boss_desc_cs": "Sólo tah platí 5% výpalné; kombo 2+ získá +30 b.!", "target_mult": 1.05, "gold": 220},
+		{"stage_idx": 2, "stage_name": "Alfonso Capone (FINAL BOSS)", "stage_name_cs": "Al Capone (HLAVNÍ BOSS)", "boss_mod": "DON_RACKETEER", "boss_desc": "Starts at +20 pts & +3 Seven Threat!", "boss_desc_cs": "Začíná s +20 body a silným útokem Sedmami!", "target_mult": 1.25, "gold": 350},
 	],
 }
 
@@ -1110,6 +1110,10 @@ static func get_default_profile() -> Dictionary:
 		"seen_unlock_tips": [],
 		"seen_comics": [],
 		"completed_micro_tutorials": [],
+		"story_choices": {},
+		"codex_unlocked": [],
+		"ending_unlocked": [],
+		"secret_pages_found": [],
 	}
 
 static func has_seen_comic(prof: Dictionary, comic_id: String) -> bool:
@@ -1139,6 +1143,29 @@ static func mark_micro_tutorial_completed(prof: Dictionary, era_id: String) -> v
 	if not (era_id in arr):
 		arr.append(era_id)
 	prof["completed_micro_tutorials"] = arr
+
+static func record_story_choice(prof: Dictionary, choice_id: String, option_id: String) -> void:
+	if choice_id == "":
+		return
+	var sc_map: Dictionary = prof.get("story_choices", {}) if (prof.get("story_choices", {}) is Dictionary) else {}
+	sc_map[choice_id] = option_id
+	prof["story_choices"] = sc_map
+
+static func unlock_codex_entry(prof: Dictionary, entry_id: String) -> void:
+	if entry_id == "":
+		return
+	var arr: Array = prof.get("codex_unlocked", []) if (prof.get("codex_unlocked", []) is Array) else []
+	if not (entry_id in arr):
+		arr.append(entry_id)
+	prof["codex_unlocked"] = arr
+
+static func unlock_ending(prof: Dictionary, ending_id: String) -> void:
+	if ending_id == "":
+		return
+	var arr: Array = prof.get("ending_unlocked", []) if (prof.get("ending_unlocked", []) is Array) else []
+	if not (ending_id in arr):
+		arr.append(ending_id)
+	prof["ending_unlocked"] = arr
 
 static func has_seen_unlock_tip(prof: Dictionary, tip_id: String) -> bool:
 	if tip_id == "":
@@ -1516,6 +1543,25 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 				clean_mt.append(mt_id)
 	prof["completed_micro_tutorials"] = clean_mt
 
+	var raw_st_ch = prof.get("story_choices", {})
+	var clean_st_ch: Dictionary = {}
+	if raw_st_ch is Dictionary:
+		for k_v in raw_st_ch.keys():
+			var ks := str(k_v)
+			if ks != "":
+				clean_st_ch[ks] = str(raw_st_ch[k_v])
+	prof["story_choices"] = clean_st_ch
+
+	for arr_k in ["codex_unlocked", "ending_unlocked", "secret_pages_found"]:
+		var clean_sarr: Array = []
+		var raw_sarr = prof.get(arr_k, [])
+		if raw_sarr is Array:
+			for sv in raw_sarr:
+				var ss := str(sv)
+				if ss != "" and not (ss in clean_sarr):
+					clean_sarr.append(ss)
+		prof[arr_k] = clean_sarr
+
 	# Sanitize mp_loadout against unlocked meta-collection & slot caps
 	var raw_mp = prof.get("mp_loadout", {})
 	var mp_in: Dictionary = raw_mp if raw_mp is Dictionary else {}
@@ -1767,6 +1813,14 @@ static func load_profile() -> Dictionary:
 		var sd_saved = cfg.get_value("deck", "saved_decks", [])
 		if sd_saved is Array:
 			prof["saved_decks"] = sd_saved
+	if cfg.has_section("story"):
+		for sk in ["seen_comics", "completed_micro_tutorials", "codex_unlocked", "ending_unlocked", "secret_pages_found"]:
+			var sv_arr = cfg.get_value("story", sk, prof[sk])
+			if sv_arr is Array:
+				prof[sk] = sv_arr
+		var sv_ch = cfg.get_value("story", "story_choices", prof["story_choices"])
+		if sv_ch is Dictionary:
+			prof["story_choices"] = sv_ch
 
 	# Legacy save migration: preserve existing owned cards/relics & grant ladder unlocks for already-cleared eras
 	if not has_meta_pc or not has_meta_rel or not has_meta_trel:
@@ -1824,6 +1878,12 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("meta", "unlocked_relics", prof.get("unlocked_relics", STARTER_RELICS))
 	cfg.set_value("meta", "unlocked_table_relics", prof.get("unlocked_table_relics", STARTER_TABLE_RELICS))
 	cfg.set_value("meta", "mp_loadout", prof.get("mp_loadout", {}))
+	cfg.set_value("story", "seen_comics", prof.get("seen_comics", []))
+	cfg.set_value("story", "completed_micro_tutorials", prof.get("completed_micro_tutorials", []))
+	cfg.set_value("story", "story_choices", prof.get("story_choices", {}))
+	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))
+	cfg.set_value("story", "ending_unlocked", prof.get("ending_unlocked", []))
+	cfg.set_value("story", "secret_pages_found", prof.get("secret_pages_found", []))
 	cfg.save(PROFILE_PATH)
 
 static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Array[Dictionary]:

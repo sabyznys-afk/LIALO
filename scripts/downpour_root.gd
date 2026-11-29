@@ -6923,13 +6923,29 @@ func _rebuild_almanac_ui() -> void:
 				hb.add_child(eq_btn)
 			almanac_list_box.add_child(row)
 	else:
-		# Chronicle / Story Comic Replay Gallery (all 12 scenes)
+		# Chronicle / Story Comic Replay Gallery (all 22 scenes across 3 Waves)
+		var ec_map: Dictionary = run_profile.get("era_cleared", {})
+		var broken_cnt := 0
+		for e_k in Catalog.ERA_ORDER:
+			if bool(ec_map.get(e_k, false)):
+				broken_cnt += 1
+		var hdr_row := PanelContainer.new()
+		hdr_row.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.14, 0.10, 0.06, 0.96), Color(0.95, 0.78, 0.34)))
+		var hdr_lbl := Label.new()
+		hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hdr_lbl.text = _tr("✦ CHRONICLE OF THE FIVE SEALS (%d / 5 Broken) — 22 Motion-Comic Chapters ✦" % broken_cnt, "✦ KRONIKA PĚTI PEČETÍ (%d / 5 Zlomeno) — 22 Komiksových kapitol ✦" % broken_cnt)
+		hdr_lbl.add_theme_font_size_override("font_size", 15)
+		hdr_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
+		hdr_row.add_child(hdr_lbl)
+		almanac_list_box.add_child(hdr_row)
+
 		for cid_v in StoryData.COMIC_ORDER:
 			var cid: String = str(cid_v)
 			var sc: Dictionary = StoryData.get_comic_scene(cid)
 			var seen := Catalog.has_seen_comic(run_profile, cid)
 			var pal: Dictionary = sc.get("palette", {})
 			var ac: Color = pal.get("accent", Color(0.95, 0.78, 0.34))
+			var act_tag := str(sc.get("act_tag_cs" if lang_code == "cs" else "act_tag_en", "STORY"))
 			var row := PanelContainer.new()
 			row.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.11, 0.08, 0.06, 0.94) if seen else Color(0.08, 0.07, 0.08, 0.90), ac if seen else Color(0.36, 0.34, 0.36)))
 			var hb := HBoxContainer.new()
@@ -6939,8 +6955,8 @@ func _rebuild_almanac_ui() -> void:
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var s_title := str(sc.get("title_cs" if lang_code == "cs" else "title_en", cid))
 			var tag_s := _tr("[SEEN • REPLAY READY]", "[SHLÉDNUTO • PŘEHRÁT]") if seen else _tr("[LOCKED IN CAMPAIGN]", "[ZAMČENO V KAMPANI]")
-			lbl.text = "✦ %s  %s" % [s_title, tag_s]
-			lbl.add_theme_font_size_override("font_size", 15)
+			lbl.text = "[%s]  %s  %s" % [act_tag, s_title, tag_s]
+			lbl.add_theme_font_size_override("font_size", 14)
 			lbl.add_theme_color_override("font_color", ac.lightened(0.22) if seen else Color(0.68, 0.64, 0.62))
 			hb.add_child(lbl)
 			if seen and is_instance_valid(comic_player):
