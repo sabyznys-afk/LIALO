@@ -33,6 +33,15 @@ def _is_bg_pixel(r: int, g: int, b: int, bg_rgb: tuple[float, float, float]) -> 
     return False
 
 
+def _is_pure_interior_bg(r: int, g: int, b: int, bg_rgb: tuple[float, float, float]) -> bool:
+    """Strict match for enclosed flat off-white/cream canvas pockets inside props/arms."""
+    br, bg_c, bb = bg_rgb
+    dist = abs(r - br) + abs(g - bg_c) + abs(b - bb)
+    lum = (r + g + b) / 3.0
+    sat = max(r, g, b) - min(r, g, b)
+    return dist < 26 and lum > 232.0 and sat < 18
+
+
 def _extract_glow_pixel(r: int, g: int, b: int, a: int, mode: str) -> tuple[int, int, int, int] | None:
     if a < 40:
         return None
@@ -98,6 +107,43 @@ def process_character(src_path: Path, out_dir: Path, char_id: str, glow_mode: st
                     if _is_bg_pixel(r, g, b, bg_rgb):
                         bg[idx] = 1
                         q.append((nx, ny))
+
+    # 1b. Enclosed pure-backdrop pockets (e.g. inside crook hook or behind crossed blades)
+    pocket_vis = bytearray(w * h)
+    for y in range(h):
+        for x in range(w):
+            i0 = y * w + x
+            if bg[i0] or pocket_vis[i0]:
+                continue
+            r0, g0, b0, _ = px[x, y]
+            if not _is_pure_interior_bg(r0, g0, b0, bg_rgb):
+                continue
+            pocket_vis[i0] = 1
+            pq: deque[int] = deque([i0])
+            pocket_cells: list[int] = []
+            while pq:
+                pi = pq.popleft()
+                pocket_cells.append(pi)
+                px_c, py_c = pi % w, pi // w
+                for nx, ny in ((px_c + 1, py_c), (px_c - 1, py_c), (px_c, py_c + 1), (px_c, py_c - 1)):
+                    if 0 <= nx < w and 0 <= ny < h:
+                        ni = ny * w + nx
+                        if not bg[ni] and not pocket_vis[ni]:
+                            rn, gn, bn, _ = px[nx, ny]
+                            if _is_pure_interior_bg(rn, gn, bn, bg_rgb):
+                                pocket_vis[ni] = 1
+                                pq.append(ni)
+            if len(pocket_cells) >= 35:
+                for pi in pocket_cells:
+                    bg[pi] = 1
+                    px_c, py_c = pi % w, pi // w
+                    for nx, ny in ((px_c + 1, py_c), (px_c - 1, py_c), (px_c, py_c + 1), (px_c, py_c - 1)):
+                        if 0 <= nx < w and 0 <= ny < h:
+                            ni = ny * w + nx
+                            if not bg[ni]:
+                                rn, gn, bn, _ = px[nx, ny]
+                                if _is_bg_pixel(rn, gn, bn, bg_rgb):
+                                    bg[ni] = 1
 
     # 2. Connected components -> keep largest main character silhouette (+ sizable adjacent parts > 1.5%)
     comp_id = [-1] * (w * h)
