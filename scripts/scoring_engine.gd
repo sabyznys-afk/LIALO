@@ -50,57 +50,57 @@ const RANK_ABILITY_INFO := {
 		"title": "Seven Barrage", "title_cs": "Sedmový útok",
 		"badge": "+2 DRAW", "badge_cs": "+2 LÍZÁNÍ",
 		"col": Color(0.95, 0.34, 0.34),
-		"desc": "Rival draws +2 unless blocked by another 7! Worth 7 × count pts.",
-		"desc_cs": "Soupeř líže +2, pokud nedá další 7! Dává 7 × počet b."
+		"desc": "Rival +2 (stack 7)",
+		"desc_cs": "Soupeř +2 (přebij 7)"
 	},
 	"8": {
 		"title": "Eight Infinity", "title_cs": "Nekonečná Osma",
 		"badge": "∞ 8 × COUNT", "badge_cs": "∞ 8 × POČET",
 		"col": Color(0.32, 0.88, 1.0),
-		"desc": "Stack multiple 8s at once! 1→8, 2→16, 3→24, 4→32 pts.",
-		"desc_cs": "Vykládej více Osmiček najednou! 1→8, 2→16, 3→24, 4→32 b."
+		"desc": "Chain ∞ Eights (8 × count)",
+		"desc_cs": "Řetěz ∞ Osmiček (8 × počet)"
 	},
 	"9": {
 		"title": "Nine Conduit", "title_cs": "Vysátí Devítky",
 		"badge": "✨ +1 REDRAW", "badge_cs": "✨ +1 VÝMĚNA",
 		"col": Color(0.92, 0.38, 0.68),
-		"desc": "Charges Mage cards (+1) & grants +1 Redraw. Worth 9 × count pts.",
-		"desc_cs": "Nabije Mágy (+1) a přidá +1 výměnu. Dává 9 × počet b."
+		"desc": "+1 Mage Charge • +1 Redraw",
+		"desc_cs": "+1 Nabití Mága • +1 Výměna"
 	},
 	"10": {
 		"title": "Ten Bullion", "title_cs": "Zlatá Desítka",
 		"badge": "+10 GOLD", "badge_cs": "+10 ZLATO",
 		"col": Color(1.0, 0.82, 0.24),
-		"desc": "Mints +10 Florins on play! Worth 10 × count pts.",
-		"desc_cs": "Vyrazí +10 Zlatých při zahrání! Dává 10 × počet b."
+		"desc": "+10 Florins on play",
+		"desc_cs": "+10 Zlaťáků při zahrání"
 	},
 	"D": {
 		"title": "Jack Guard", "title_cs": "Obrana Spodka",
 		"badge": "+1 SHIELD", "badge_cs": "+1 ŠTÍT",
 		"col": Color(0.46, 0.94, 0.56),
-		"desc": "Grants +1 Guard Shield against curses & damage! Worth 12 × count pts.",
-		"desc_cs": "Přidá +1 Štít proti kletbám a útokům! Dává 12 × počet b."
+		"desc": "+1 Guard Shield",
+		"desc_cs": "+1 Štít obrany"
 	},
 	"H": {
-		"title": "Queen Wild", "title_cs": "Změna barvy (Svršek)",
+		"title": "Queen Wild", "title_cs": "Změna barvy",
 		"badge": "WILD SUIT", "badge_cs": "ZMĚNA BARVY",
 		"col": Color(0.74, 0.52, 1.0),
-		"desc": "Play on any suit and choose the next suit! Worth 16 × count pts.",
-		"desc_cs": "Lze zahrát na cokoli a zvolit novou barvu! Dává 16 × počet b."
+		"desc": "Wild • Choose next suit",
+		"desc_cs": "Na cokoli • Zvol barvu"
 	},
 	"K": {
 		"title": "King Challenge", "title_cs": "Královský útok",
 		"badge": "1-3 HP DMG", "badge_cs": "1–3 HP ÚTOK",
 		"col": Color(1.0, 0.72, 0.28),
-		"desc": "Deals 1–3 ♥ HP & Curse unless Rival blocks with a King! Worth 18 × count pts.",
-		"desc_cs": "Ubírá 1–3 ♥ HP a kletbu, pokud soupeř nedá Krále! Dává 18 × počet b."
+		"desc": "1–3 ♥ DMG + Curse (block w/ K)",
+		"desc_cs": "1–3 ♥ HP + Kletba (přebij K)"
 	},
 	"E": {
 		"title": "Ace Strike", "title_cs": "Stopka Esa",
 		"badge": "1/4/6 HP DMG", "badge_cs": "1/4/6 HP ÚTOK",
 		"col": Color(0.96, 0.86, 0.32),
-		"desc": "Deals 1 / 4 / 6 ♥ HP DMG + Stun! Worth 20 × count pts.",
-		"desc_cs": "Bere 1 / 4 / 6 ♥ HP a zastaví soupeře! Dává 20 × počet b."
+		"desc": "1/4/6 ♥ DMG + Stun (3× = KO)",
+		"desc_cs": "1/4/6 ♥ HP + Stopka (3× = KO)"
 	},
 }
 

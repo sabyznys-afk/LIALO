@@ -10,6 +10,7 @@ extends Control
 signal deck_changed(profile: Dictionary)
 signal sfx_requested(sfx_name: String)
 signal explain_card_requested(card_key: String, is_power: bool)
+signal tutorial_completed()
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
@@ -77,6 +78,8 @@ var _fx_time: float = 0.0
 var _fx_col: Color = Color(0.88, 0.68, 0.28)
 var _tut_step: int = 0
 var _tut_done_flags: Array[bool] = [false, false, false, false, false]
+var _interactive_tut_active: bool = false
+var _interactive_tut_step: int = 0
 var _spirko_celebrate_t: float = 0.0
 var _spirko_avatar: Control
 var _fx_target_col: Color = Color(0.88, 0.68, 0.28)
@@ -132,6 +135,39 @@ func setup_builder(prof: Dictionary, lang: String = "en", card_face_cache: Dicti
 	_rebuild_ui()
 
 
+func start_interactive_tutorial(lang: String = "cs") -> void:
+	_lang = lang
+	_interactive_tut_active = true
+	_interactive_tut_step = 0
+	_current_step = 0
+	_guide_open = false
+	_rebuild_ui(true, false)
+
+
+func _advance_interactive_tutorial() -> void:
+	if not _interactive_tut_active:
+		return
+	_interactive_tut_step += 1
+	if _interactive_tut_step >= 4:
+		_interactive_tut_active = false
+		_spirko_celebrate_t = 1.4
+		tutorial_completed.emit()
+		_rebuild_ui(false, false)
+		return
+	match _interactive_tut_step:
+		0: _current_step = 0
+		1: _current_step = 1
+		2: _current_step = 2
+		3: _current_step = 4
+	_rebuild_ui(true, false)
+
+
+func _skip_interactive_tutorial() -> void:
+	_interactive_tut_active = false
+	tutorial_completed.emit()
+	_rebuild_ui(false, false)
+
+
 func _tr(en: String, cs: String) -> String:
 	return cs if _lang == "cs" else en
 
@@ -155,18 +191,18 @@ func _mark_tut_action(step_idx: int) -> void:
 func _get_spirko_dialogue() -> String:
 	var done_cnt := _count_tut_done()
 	if done_cnt >= 5:
-		return _tr("Theodoric: Magnificent! All 5 forging rites are complete — your deck is battle-ready!", "Mistr Theodorik: Skvělé! Všech 5 kroků kovárny je hotovo — balíček je připraven do boje!")
+		return _tr("Theodoric: All 5 rites done — ready for battle!", "Theodorik: Všech 5 kroků hotovo — připraven k boji!")
 	match _tut_step:
 		0:
-			return _tr("Theodoric: Step 1 — Click ANY of the 32 cards to infuse Knight (+1/3 Shield), Mage, Thief or keep Normal (+6g Florins)! Tap ? to learn!", "Theodorik: Krok 1 — Klikni na JAKOUKOLI ze 32 karet pro výběr třídy (Rytíř = +1/3 Štítu, Klasika = +6 Zlatých) nebo na ? pro detail!")
+			return _tr("1/5 • Click any card to set Class (Knight = +1/3 Shield, Normal = +6g).", "1/5 • Klikni na kartu pro Třídu (Rytíř = +1/3 Štítu, Klasika = +6g).")
 		1:
-			return _tr("Theodoric: Step 2 — Equip up to 3 Power Cards (max 1 Mythic). Tap ? on any card to inspect its Arsenal lore!", "Theodorik: Krok 2 — Vybav až 3 Mocné karty (max 1 Mýtickou). Klikni na ? pro detail v Arzenálu!")
+			return _tr("2/5 • Equip up to 3 Power Cards (max 1 Mythic).", "2/5 • Vybav až 3 Mocné karty (max 1 Mýtickou).")
 		2:
-			return _tr("Theodoric: Step 3 — Forge your 4-card Grand Seal combination and hit Preview to see the ink finisher!", "Theodorik: Krok 3 — Sestav 4 karty Velké Pečeti a vyzkoušej Ukázku animace!")
+			return _tr("3/5 • Forge 4-card Grand Seal & preview FX.", "3/5 • Sestav 4 karty Velké Pečeti a zkus Ukázku.")
 		3:
-			return _tr("Theodoric: Step 4 — Equip 2 physical 3D Tabletop Relics and pick your Card Back & Blade!", "Theodorik: Krok 4 — Vybav 2 stolní 3D Relikvie a vyber rub karet i čepel!")
+			return _tr("4/5 • Equip 2 Tabletop Relics, Card Back & Blade.", "4/5 • Vybav 2 Relikvie, Rub karet a Čepel.")
 		_:
-			return _tr("Theodoric: Final Step — Name your deck and hit Save & Play so Campaign and Multiplayer both use your forge build!", "Theodorik: Poslední krok — Pojmenuj balíček a klikni na Uložit a hrát pro Kampaň i Multiplayer!")
+			return _tr("5/5 • Name & Save Deck for Campaign & MP!", "5/5 • Pojmenuj a Ulož balíček pro Kampaň i MP!")
 
 
 func _make_explain_mini_btn(card_key: String, is_power: bool) -> Button:
@@ -589,6 +625,65 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 	hdr_hb.add_child(guide_btn)
 
 	hdr_hb.add_child(LialoIcons.make_icon_label_row("check", _tr("SYNCED", "SYNC"), 16, 13, Color(0.46, 0.96, 0.62)))
+
+	# === INTERACTIVE POST-BATTLE-2 DECK BUILDER TUTORIAL CALLOUT (C3) ===
+	if _interactive_tut_active:
+		var it_pan := PanelContainer.new()
+		it_pan.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.12, 0.16, 0.97), Color(0.36, 0.90, 1.0, 0.96), 12, 12))
+		_content_vb.add_child(it_pan)
+		var it_hb := HBoxContainer.new()
+		it_hb.add_theme_constant_override("separation", 12)
+		it_pan.add_child(it_hb)
+
+		var it_badge := Label.new()
+		it_badge.text = _tr("✦ DECK TUTORIAL %d/4" % (_interactive_tut_step + 1), "✦ TUTORIÁL BALÍČKU %d/4" % (_interactive_tut_step + 1))
+		it_badge.add_theme_font_override("font", _font_disp)
+		it_badge.add_theme_font_size_override("font_size", 15)
+		it_badge.add_theme_color_override("font_color", Color(0.46, 0.94, 1.0))
+		it_hb.add_child(it_badge)
+
+		var it_steps := [
+			{"en": "🃏 32-Card Deck • Click any card to set Knight/Mage/Thief class.", "cs": "🃏 32 karet • Kliknutím nastav Rytíře/Mága/Zloděje nebo +6g."},
+			{"en": "⚡ Equip up to 3 Power Cards (max 1 Mythic) for your duel.", "cs": "⚡ Nasaď až 3 Mocné karty (max 1 Mýtickou) do souboje."},
+			{"en": "⚖️ Check Suit & Class synergies + 4-card Grand Seal.", "cs": "⚖️ Zkontroluj synergie a 4karetní Velkou Pečeť."},
+			{"en": "⚔️ Ready for Pharaoh Ramesses II! Save deck to continue.", "cs": "⚔️ Připraven na Faraona Ramesse II.! Ulož balíček a jdi na Bosse."},
+		]
+		var it_txt := Label.new()
+		var cur_it: Dictionary = it_steps[clampi(_interactive_tut_step, 0, 3)]
+		it_txt.text = _tr(str(cur_it["en"]), str(cur_it["cs"]))
+		it_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		it_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		it_txt.add_theme_font_override("font", _font_body)
+		it_txt.add_theme_font_size_override("font_size", 14)
+		it_txt.add_theme_color_override("font_color", COL_PARCHMENT)
+		it_hb.add_child(it_txt)
+
+		var next_btn := Button.new()
+		next_btn.custom_minimum_size = Vector2(128, 36)
+		var is_last_it := (_interactive_tut_step >= 3)
+		next_btn.text = _tr("Done ✓" if is_last_it else "Next ▸", "Hotovo ✓" if is_last_it else "Další ▸")
+		next_btn.add_theme_font_override("font", _font_disp)
+		next_btn.add_theme_font_size_override("font_size", 13)
+		next_btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+		next_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.34, 0.22, 0.98), Color(0.46, 0.96, 0.62), 8, 6))
+		next_btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_advance_interactive_tutorial()
+		)
+		it_hb.add_child(next_btn)
+
+		var skip_btn := Button.new()
+		skip_btn.custom_minimum_size = Vector2(92, 36)
+		skip_btn.text = _tr("Skip", "Přeskočit")
+		skip_btn.add_theme_font_override("font", _font_body)
+		skip_btn.add_theme_font_size_override("font_size", 12)
+		skip_btn.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
+		skip_btn.add_theme_stylebox_override("normal", _make_box_style(COL_WALNUT_CARD, Color(0.55, 0.45, 0.32, 0.7), 8, 6))
+		skip_btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_skip_interactive_tutorial()
+		)
+		it_hb.add_child(skip_btn)
 
 	# === INTERACTIVE HAND-DRAWN 2D SPIRKO TUTOR DOCK ===
 	if _guide_open:

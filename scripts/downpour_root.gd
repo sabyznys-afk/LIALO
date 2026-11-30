@@ -69,8 +69,13 @@ var story_dev_tool: StoryLoreDevToolScript
 var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
+var _pending_deck_builder_tutorial: bool = false
 var _comic_music_muted: bool = false
 var _loading_music_muted: bool = false
+var power_bgm_player: AudioStreamPlayer
+var _power_bgm_active: bool = false
+var _power_bgm_duck_db: float = 0.0
+var _power_bgm_cache: Dictionary = {}
 var collection_close_btn: Button
 var collection_det_close_btn: Button
 var _explain_back_btn: Button
@@ -505,6 +510,10 @@ func _setup_audio_engine() -> void:
 	bgm_player.volume_db = -6.0
 	add_child(bgm_player)
 
+	power_bgm_player = AudioStreamPlayer.new()
+	power_bgm_player.volume_db = -3.0
+	add_child(power_bgm_player)
+
 	amb_player = AudioStreamPlayer.new()
 	amb_player.volume_db = -13.0
 	add_child(amb_player)
@@ -698,12 +707,39 @@ func _has_layered_battle_bgm() -> bool:
 
 func _apply_battle_layer_volumes() -> void:
 	var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
+	var total_duck := minf(bgm_duck_db, _power_bgm_duck_db)
 	for k in battle_bgm_players.keys():
 		var bp: AudioStreamPlayer = battle_bgm_players[k]
 		if not is_instance_valid(bp):
 			continue
 		var w := clampf(float(battle_layer_gains.get(k, 0.0)), 0.0, 1.0)
-		bp.volume_db = _calc_vol_db(-6.5 + linear_to_db(w) + bgm_duck_db, mus_pct) if w > 0.008 else -80.0
+		bp.volume_db = _calc_vol_db(-6.5 + linear_to_db(w) + total_duck, mus_pct) if w > 0.008 else -80.0
+
+func _on_power_card_bgm_requested(slug: String, active: bool) -> void:
+	_power_bgm_active = active
+	if active and slug != "":
+		var st: AudioStream = _power_bgm_cache.get(slug, null) as AudioStream
+		if st == null:
+			for ext in ["mp3", "ogg", "wav"]:
+				var p := "res://assets/audio/bgm_power_%s.%s" % [slug, ext]
+				if ResourceLoader.exists(p) or FileAccess.file_exists(p):
+					st = load(p) as AudioStream
+					if st != null:
+						_power_bgm_cache[slug] = st
+						break
+		if st != null and music_enabled and is_instance_valid(power_bgm_player):
+			var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
+			power_bgm_player.stream = st
+			power_bgm_player.volume_db = _calc_vol_db(-2.5, mus_pct)
+			power_bgm_player.stream_paused = _is_music_muted_or_paused()
+			power_bgm_player.play(0.0)
+	elif not active and is_instance_valid(power_bgm_player) and power_bgm_player.playing:
+		var tw := create_tween()
+		tw.tween_property(power_bgm_player, "volume_db", -80.0, 0.35)
+		tw.tween_callback(func():
+			if is_instance_valid(power_bgm_player) and not _power_bgm_active:
+				power_bgm_player.stop()
+		)
 
 func _update_battle_music_mix(delta: float) -> void:
 	if active_bgm_key != "battle" or not _has_layered_battle_bgm():
@@ -711,6 +747,8 @@ func _update_battle_music_mix(delta: float) -> void:
 	bgm_duck_timer = maxf(0.0, bgm_duck_timer - delta)
 	var target_duck := -5.5 if bgm_duck_timer > 0.0 else 0.0
 	bgm_duck_db = lerpf(bgm_duck_db, target_duck, clampf(delta * (5.5 if bgm_duck_timer > 0.0 else 2.6), 0.0, 1.0))
+	var target_p_duck := (-22.0 if (is_instance_valid(power_bgm_player) and power_bgm_player.playing) else -10.0) if _power_bgm_active else 0.0
+	_power_bgm_duck_db = lerpf(_power_bgm_duck_db, target_p_duck, clampf(delta * (8.0 if _power_bgm_active else 2.4), 0.0, 1.0))
 	var target_int := 0.0
 	var is_boss_stage := false
 	if battle_3d and is_instance_valid(battle_3d):
@@ -1066,6 +1104,8 @@ func _ready() -> void:
 			var v := -2.0 if sname.begins_with("power_") else -4.5
 			_play_sfx(sname, v, pitch_val)
 		)
+	if battle_3d.has_signal("power_card_bgm_requested"):
+		battle_3d.power_card_bgm_requested.connect(_on_power_card_bgm_requested)
 	if battle_3d.has_signal("toggle_mute_requested"):
 		battle_3d.toggle_mute_requested.connect(_toggle_audio_mute)
 	if battle_3d.has_signal("volume_changed_requested"):
@@ -1198,6 +1238,8 @@ func _switch_to(next_state: ScreenState) -> void:
 		elif pending_post_match_shop:
 			pending_post_match_shop = false
 			_open_shop_modal(true)
+		else:
+			_maybe_launch_pending_deck_builder_tutorial()
 
 	var in_match := (next_state == ScreenState.MATCH_3D)
 	battle_3d.set_active(in_match)
@@ -1387,6 +1429,9 @@ func _on_match_won_details(details: Dictionary) -> void:
 	for ui in range(mini(2, lock_pool.size())):
 		Catalog.unlock_card(run_profile, lock_pool[ui])
 
+	if (not is_tut_match) and won_ante <= 0 and won_stage_idx == 1 and not Catalog.is_deck_builder_tutorial_done(run_profile):
+		_pending_deck_builder_tutorial = true
+
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = true
 	Catalog.save_profile(run_profile)
@@ -1448,6 +1493,8 @@ func _sync_music_pause_state() -> void:
 	var mus_paused := _is_music_muted_or_paused()
 	if is_instance_valid(bgm_player):
 		bgm_player.stream_paused = mus_paused
+	if is_instance_valid(power_bgm_player):
+		power_bgm_player.stream_paused = mus_paused
 	if is_instance_valid(amb_player):
 		amb_player.stream_paused = mus_paused
 	for k in battle_bgm_players.keys():
@@ -2445,6 +2492,10 @@ func _build_deck_selector_modal() -> void:
 		_refresh_map_roguelite_hud()
 		_populate_menu_signs()
 	)
+	collection_deck_builder.tutorial_completed.connect(func():
+		Catalog.mark_deck_builder_tutorial_done(run_profile)
+		Catalog.save_profile(run_profile)
+	)
 	scroll_inner.add_child(collection_deck_builder)
 
 	# Dedicated Card Inspection Detail Modal (opens over full-screen Arsenal)
@@ -2552,6 +2603,18 @@ func _clear_active_collection_hover() -> void:
 		_active_collection_hover_reset.call()
 	_active_collection_hover_slot = null
 	_active_collection_hover_reset = Callable()
+
+func _maybe_launch_pending_deck_builder_tutorial() -> void:
+	if not _pending_deck_builder_tutorial:
+		return
+	if Catalog.is_deck_builder_tutorial_done(run_profile):
+		_pending_deck_builder_tutorial = false
+		return
+	_pending_deck_builder_tutorial = false
+	_open_collection_modal(4)
+	if is_instance_valid(collection_deck_builder):
+		collection_deck_builder.start_interactive_tutorial(str(game_options.get("language", "en")))
+
 
 func _open_collection_modal(tab: int = 0) -> void:
 	_clear_active_collection_hover()
@@ -6084,6 +6147,7 @@ func _build_roguelite_modals() -> void:
 		_close_animated_modal(shop_modal)
 		_refresh_map_roguelite_hud()
 		_update_campaign_card(selected_era_idx)
+		_maybe_launch_pending_deck_builder_tutorial()
 	)
 	s_ftr.add_child(shop_close)
 	shop_close_btn = shop_close
@@ -7554,6 +7618,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_close_animated_modal(map_nav_modal)
 				_close_animated_modal(shop_modal)
 				_close_animated_modal(almanac_modal)
+				_maybe_launch_pending_deck_builder_tutorial()
 			return
 		if event is InputEventMouseButton:
 			if event.button_index == MOUSE_BUTTON_RIGHT:

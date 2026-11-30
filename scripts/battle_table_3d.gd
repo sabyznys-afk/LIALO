@@ -13,6 +13,7 @@ signal match_won_details(details: Dictionary)
 signal match_lost_details(details: Dictionary)
 signal play_sfx_requested(sfx_name: String)
 signal play_sfx_pitched_requested(sfx_name: String, pitch_val: float)
+signal power_card_bgm_requested(slug: String, active: bool)
 signal toggle_mute_requested
 signal volume_changed_requested(new_pct: int)
 signal print_mode_changed(new_mode: int)
@@ -766,6 +767,10 @@ func _setup_cinematic_director() -> void:
 	if cinematic_director.has_signal("sfx_requested"):
 		cinematic_director.connect("sfx_requested", func(sk: String, _v: float, p: float):
 			emit_signal("play_sfx_pitched_requested", sk, p)
+		)
+	if cinematic_director.has_signal("power_bgm_requested"):
+		cinematic_director.connect("power_bgm_requested", func(slug: String, active: bool):
+			emit_signal("power_card_bgm_requested", slug, active)
 		)
 	cinematic_director.call("setup", self, cam, hud_root, _get_font(true))
 	if is_instance_valid(opp_silhouette_root):
@@ -5249,8 +5254,10 @@ func _rebuild_relic_visuals() -> void:
 					elif r_id_cap == "REL_MERCHANT_LEDGER":
 						var scm := maxi(ScoreEng.MERCHANT_LEDGER_CHIP_STEP, int(match_relic_scales.get("REL_MERCHANT_LEDGER", run_shop_rerolls * ScoreEng.MERCHANT_LEDGER_CHIP_STEP)) + ScoreEng.MERCHANT_LEDGER_CHIP_STEP)
 						sub_txt = _tr("Scaling Artifact — Current: +%d Chips (%d rerolls)" % [scm, run_shop_rerolls], "Rostoucí relikvie — Aktuálně: +%d bodů (%d obnovení)" % [scm, run_shop_rerolls])
+					hover_inspect_sub.visible = true
 					hover_inspect_sub.text = sub_txt
 					hover_inspect_desc.text = str(rl.get("desc", ""))
+					_fit_hover_inspect_panel()
 					hover_inspect_panel.visible = true
 			)
 			badge.mouse_exited.connect(func():
@@ -6933,88 +6940,88 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 	match step:
 		0:
 			return {
-				"en": "Welcome to LIALO — tavern card duels of wit and steel. I'm Magister Theodoric — let's begin!",
-				"cs": "Vítej v LIALU — krčmových karetních soubojích. Jsem Mistr Theodorik — jdeme na věc!",
+				"en": "LIALO — tavern duels of wit & steel. I'm Theodoric!",
+				"cs": "LIALO — krčmové duely. Jsem Theodorik!",
 				"task_en": "", "task_cs": "",
-				"btn_en": "Start Learning [SPACE] ▸", "btn_cs": "Jdeme na to [SPACE] ▸",
+				"btn_en": "Start [SPACE] ▸", "btn_cs": "Začít [SPACE] ▸",
 				"show_btn": true,
 			}
 		1:
 			return {
-				"en": "Before Turn 1, you can Veto your hand once [V] or stake the Sword.",
-				"cs": "Před 1. tahem můžeš 1× vetovat ruku [V] nebo vsadit Meč.",
+				"en": "Veto hand once [V] or stake Sword.",
+				"cs": "Veto ruky 1× [V] nebo sázka Mečem.",
 				"task_en": "", "task_cs": "",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		2:
 			return {
-				"en": "Match the active Suit (♥/●/♠/♣) or Rank. Points pour into the Chalice.",
-				"cs": "Hoď stejnou Barvu (♥/●/♠/♣) nebo Hodnotu. Body se sčítají do Kalicha.",
-				"task_en": "TASK: Play your glowing ♥ Ten ([W] or click)!",
-				"task_cs": "ÚKOL: Zahraj svítící ♥ Desítku ([W] nebo klikem)!",
+				"en": "Match Suit (♥/●/♠/♣) or Rank → Chalice.",
+				"cs": "Stejná Barva (♥/●/♠/♣) nebo Hodnota → Kalich.",
+				"task_en": "▶ Play glowing ♥ Ten ([W] / click)",
+				"task_cs": "▶ Zahraj ♥ Desítku ([W] / klik)",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		3:
 			return {
-				"en": "Seven (7) deals +2 draw & 3× POINTS! Queen (H) changes Suit.",
-				"cs": "Sedma (7) nutí lízat +2 a dává 3× BODY! Svršek (H) mění Barvu.",
-				"task_en": "TASK: Play your glowing ♥ Seven (7)!",
-				"task_cs": "ÚKOL: Zahraj svou svítící ♥ Sedmičku (7)!",
+				"en": "7 = Rival +2 & 3× pts • Q (H) = Wild Suit.",
+				"cs": "7 = Soupeř +2 & 3× b. • Svršek (H) = Změna barvy.",
+				"task_en": "▶ Play glowing ♥ Seven (7)",
+				"task_cs": "▶ Zahraj ♥ Sedmičku (7)",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		4:
 			return {
-				"en": "Chain Eights (8 ∞) or up to 3 Aces into a Combo!",
-				"cs": "Řetěz Osmičky (8 ∞) nebo až 3 Esa do jednoho Komba!",
-				"task_en": "TASK: Right-click [RMB] both Eights, then play Combo [W]!",
-				"task_cs": "ÚKOL: Pravým klikem [RMB] označ obě Osmičky a odpal Kombo [W]!",
+				"en": "Chain 8s (∞) or up to 3 Aces!",
+				"cs": "Řetěz Osmičky (∞) nebo až 3 Esa!",
+				"task_en": "▶ [RMB] both 8s, then Combo [W]",
+				"task_cs": "▶ [RMB] obě 8, pak Kombo [W]",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		5:
 			return {
-				"en": "Hearts (10 ♥ HP): King hits 1–3 HP; Aces deal 1/4 HP + Stun; 3× Ace = INSTANT KILL!",
-				"cs": "Srdce (10 ♥ HP): Král bere 1–3 HP; Esa berou 1/4 HP + Stopku; 3× Eso = OKAMŽITÁ SMRT!",
-				"task_en": "TASK: Right-click both Aces (E) & slam a 2× Combo (-4 ♥ HP)!",
-				"task_cs": "ÚKOL: Spoj obě Esa (E) pravým klikem a udeř za -4 ♥ HP!",
+				"en": "K = 1–3 ♥ DMG • Ace = 1/4 ♥ + Stun • 3× Ace = KO!",
+				"cs": "Král = 1–3 ♥ • Eso = 1/4 ♥ + Stop • 3× Eso = KO!",
+				"task_en": "▶ [RMB] both Aces (E) & Slam (-4 ♥)",
+				"task_cs": "▶ [RMB] obě Esa (E) a Udeř (-4 ♥)",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		6:
 			if sub == 0:
 				return {
-					"en": "Power Cards unleash special abilities & high points!",
-					"cs": "Mocné karty spouštějí silné efekty a spoustu bodů!",
-					"task_en": "TASK: Play Vampire Leech from your hand!",
-					"task_cs": "ÚKOL: Zahraj z ruky Upíří pijavici!",
+					"en": "Power Cards = special effects + big pts!",
+					"cs": "Mocné karty = silný efekt + hodně bodů!",
+					"task_en": "▶ Play Vampire Leech",
+					"task_cs": "▶ Zahraj Upíří pijavici",
 					"btn_en": "Next", "btn_cs": "Dál",
 					"show_btn": false,
 				}
 			else:
 				return {
-					"en": "Your 3D IGNIS Phial burns the Rival for 3 rounds (costs 20 pts).",
-					"cs": "Ohnivá baňka IGNIS podpálí soupeře na 3 kola (stojí 20 b.).",
-					"task_en": "TASK: Click the glowing 3D IGNIS Phial on the right!",
-					"task_cs": "ÚKOL: Klikni na svítící 3D baňku IGNIS vpravo!",
+					"en": "IGNIS Phial burns Rival 3 turns (20 pts).",
+					"cs": "IGNIS pálí soupeře 3 kola (20 b.).",
+					"task_en": "▶ Click glowing 3D IGNIS Phial",
+					"task_cs": "▶ Klikni na 3D baňku IGNIS",
 					"btn_en": "Next", "btn_cs": "Dál",
 					"show_btn": false,
 				}
 		7:
 			return {
-				"en": "Win by 0 ♥ HP, Chalice Score Goal, or 3× Aces. 0 cards ends the round!",
-				"cs": "Vyhraj na 0 ♥ HP, Cíl Kalicha nebo 3× Eso. 0 karet v ruce ukončí kolo!",
-				"task_en": "FINAL TASK: Play your last card to win the round!",
-				"task_cs": "POSLEDNÍ ÚKOL: Vyhoď poslední kartu a vyhraj kolo!",
+				"en": "Win: 0 ♥ HP, Score Goal, or 3× Ace. 0 cards ends round!",
+				"cs": "Výhra: 0 ♥ HP, Cíl Kalicha nebo 3× Eso!",
+				"task_en": "▶ Play last card to win!",
+				"task_cs": "▶ Hoď poslední kartu a vyhraj!",
 				"btn_en": "Finish", "btn_cs": "Dokončit",
 				"show_btn": false,
 			}
 		_:
 			return {
-				"en": "Round Won! You've mastered LIALO — step up to the tables!",
-				"cs": "Kolo vyhráno! Ovládáš LIALO — hurá ke stolům!",
+				"en": "Won! Ready for the tavern tables!",
+				"cs": "Výhra! Hurá ke stolům!",
 				"task_en": "", "task_cs": "",
 				"btn_en": "Play Now! ▸", "btn_cs": "Hrát naplno! ▸",
 				"show_btn": true,
@@ -7653,12 +7660,11 @@ func _setup_minimal_overlay_hud() -> void:
 	combo_hud_grp.mouse_filter = Control.MOUSE_FILTER_PASS
 	combo_hud_grp.mouse_entered.connect(func():
 		if hover_inspect_panel and hover_inspect_title and hovered_card_idx < 0:
+			hover_inspect_sub.visible = true
 			hover_inspect_title.text = _tr("✦ SCORE LEDGER", "✦ ZÁPIS BODŮ")
-			hover_inspect_sub.text = _tr("Card Value × Count = Points", "Hodnota karty × Počet = Body")
-			if tutorial_mode:
-				hover_inspect_desc.text = _tr("Play cards to queue points and charge the Chalice.\nHover or stage cards to preview your combo equation.", "Zahráním karet nabiješ Kalich k cíli.\nNajeď na kartu nebo ji vyber pro náhled rovnice.")
-			else:
-				hover_inspect_desc.text = _tr("Play cards to charge the Chalice.\nHover cards to preview exact combo points.", "Zahraj karty pro nabití Kalicha.\nNajeď na kartu pro náhled bodů.")
+			hover_inspect_sub.text = _tr("Card × Count = Pts", "Karta × Počet = Body")
+			hover_inspect_desc.text = _tr("Combos & Relics multiply points.", "Komba a Relikvie násobí body.")
+			_fit_hover_inspect_panel()
 			hover_inspect_panel.visible = true
 	)
 	combo_hud_grp.mouse_exited.connect(func():
@@ -8753,7 +8759,11 @@ func _setup_minimal_overlay_hud() -> void:
 	hover_inspect_panel.anchor_left = 1.0
 	hover_inspect_panel.anchor_top = 0.0
 	hover_inspect_panel.anchor_right = 1.0
-	hover_inspect_panel.offset_left = -410
+	hover_inspect_panel.anchor_bottom = 0.0
+	hover_inspect_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hover_inspect_panel.grow_vertical = Control.GROW_DIRECTION_END
+	hover_inspect_panel.custom_minimum_size = Vector2(280.0, 0.0)
+	hover_inspect_panel.offset_left = -310
 	hover_inspect_panel.offset_top = 204
 	hover_inspect_panel.offset_right = -16
 	hover_inspect_panel.offset_bottom = 342
@@ -8773,16 +8783,21 @@ func _setup_minimal_overlay_hud() -> void:
 	hip_vb.add_theme_constant_override("separation", 3)
 	hover_inspect_panel.add_child(hip_vb)
 	hover_inspect_title = Label.new()
+	hover_inspect_title.custom_minimum_size = Vector2(252.0, 0.0)
+	hover_inspect_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hover_inspect_title.add_theme_font_override("font", _get_font(true))
 	hover_inspect_title.add_theme_font_size_override("font_size", 18)
 	hover_inspect_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 	hip_vb.add_child(hover_inspect_title)
 	hover_inspect_sub = Label.new()
+	hover_inspect_sub.custom_minimum_size = Vector2(252.0, 0.0)
+	hover_inspect_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hover_inspect_sub.add_theme_font_override("font", _get_font(false))
 	hover_inspect_sub.add_theme_font_size_override("font_size", 14)
 	hover_inspect_sub.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0))
 	hip_vb.add_child(hover_inspect_sub)
 	hover_inspect_desc = Label.new()
+	hover_inspect_desc.custom_minimum_size = Vector2(252.0, 0.0)
 	hover_inspect_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hover_inspect_desc.add_theme_font_override("font", _get_font(false))
 	hover_inspect_desc.add_theme_font_size_override("font_size", 14)
@@ -12116,6 +12131,22 @@ func _recompute_hand_fan_bases() -> void:
 			if ch is Area3D and ch.has_meta("card_index"):
 				ch.set_meta("card_index", i)
 
+func _fit_hover_inspect_panel() -> void:
+	if not is_instance_valid(hover_inspect_panel):
+		return
+	hover_inspect_panel.anchor_left = 1.0
+	hover_inspect_panel.anchor_right = 1.0
+	hover_inspect_panel.anchor_top = 0.0
+	hover_inspect_panel.anchor_bottom = 0.0
+	hover_inspect_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hover_inspect_panel.custom_minimum_size = Vector2(280.0, 0.0)
+	hover_inspect_panel.reset_size()
+	var pw := maxf(280.0, hover_inspect_panel.size.x)
+	hover_inspect_panel.offset_right = -16.0
+	hover_inspect_panel.offset_left = -16.0 - pw
+	hover_inspect_panel.offset_top = 204.0
+	hover_inspect_panel.offset_bottom = 204.0 + maxf(68.0, hover_inspect_panel.size.y)
+
 func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 	hovered_card_idx = -1
 	hovered_draw_deck = false
@@ -12260,22 +12291,22 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 			if is_plain_normal:
 				hover_inspect_panel.visible = false
 			else:
-				var type_tags: Array[String] = [str(hs.get("name", ""))]
+				var type_tags: Array[String] = ["%s %s" % [hs["sym"], str(hs.get("name", ""))]]
 				if hp_id != "":
-					type_tags.append(_tr("Power Card", "Mocná karta"))
+					type_tags.append(_tr("⚡ Power", "⚡ Mocná"))
 				elif hcls_id != "NORMAL":
 					type_tags.append(str(hed.get("name", hcls_id)))
 				if is_deb:
-					type_tags.append(_tr("Taxed", "Zdaněno"))
+					type_tags.append(_tr("Tax", "Daň"))
 				var ab_line := ""
 				if hp_id != "":
 					ab_line = str(hp_loc.get("power_line", hp_loc.get("desc", hc.get("desc", ""))))
 				elif hcls_id == "MERCHANT":
-					ab_line = _tr("+5 pts & +15g Florins", "+5 b. a +15g Zlaťáků")
+					ab_line = _tr("+5 pts • +15g", "+5 b. • +15g")
 				elif hcls_id == "MAGE":
 					var mc := int(hc.get("mage_charge", 0))
 					var mmax := int(hed.get("max_charge", 2))
-					ab_line = _tr("Mage %d/%d — %s" % [mc, mmax, "+20 & ×2 READY" if mc >= mmax else "charges in hand (+5)"], "Mág %d/%d — %s" % [mc, mmax, "+20 a ×2 PŘIPRAVENO" if mc >= mmax else "nabíjí se v ruce (+5)"])
+					ab_line = _tr("Mage %d/%d (%s)" % [mc, mmax, "+20 & ×2" if mc >= mmax else "charge +5"], "Mág %d/%d (%s)" % [mc, mmax, "+20 & ×2" if mc >= mmax else "nabití +5"])
 				elif hcls_id != "NORMAL":
 					ab_line = str(hed.get("desc", ""))
 				elif tutorial_mode:
@@ -12285,21 +12316,21 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 				if is_deb:
 					var deb_tip := _get_boss_counterplay_tip()
 					ab_line = ("%s • %s" % [ab_line, deb_tip]) if ab_line != "" else deb_tip
-				elif ab_line == "":
-					ab_line = _tr("Standard card (Chain 8s ∞ or up to 3 Aces)", "Běžná karta (Řetěz 8 ∞ nebo až 3 Esa)")
 				var bullets: Array[String] = [
-					_tr("• Points: %s pts", "• Body: %s b.") % _format_pts_ui(p_tot),
-					_tr("• Type: %s", "• Typ: %s") % " • ".join(type_tags),
-					_tr("• Ability: %s", "• Efekt: %s") % ab_line,
+					_tr("• %s pts", "• %s b.") % _format_pts_ui(p_tot),
+					"• %s" % " • ".join(type_tags),
 				]
+				if ab_line != "":
+					bullets.append("• %s" % ab_line)
 				hover_inspect_desc.text = "\n".join(bullets)
-				hover_inspect_panel.reset_size()
+				_fit_hover_inspect_panel()
 				hover_inspect_panel.visible = true
 	elif hover_inspect_panel and not _is_hand_tucked() and hovered_boss_plaque and active_boss_mod != "":
-		hover_inspect_title.text = _tr("BOSS EDICT: %s", "PRAVIDLO BOSSE: %s") % active_boss_mod.replace("_", " ")
+		hover_inspect_title.text = _tr("BOSS: %s", "BOSS: %s") % active_boss_mod.replace("_", " ")
 		hover_inspect_sub.visible = true
 		hover_inspect_sub.text = _get_stage_name_loc()
 		hover_inspect_desc.text = "%s\n%s" % [_get_boss_desc_loc(), _get_boss_counterplay_tip()]
+		_fit_hover_inspect_panel()
 		hover_inspect_panel.visible = true
 	elif hover_inspect_panel and (_is_hand_tucked() or peddler_open or (hovered_card_idx < 0 and not hovered_boss_plaque)):
 		hover_inspect_panel.visible = false

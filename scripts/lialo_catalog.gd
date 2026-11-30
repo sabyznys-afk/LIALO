@@ -1110,6 +1110,7 @@ static func get_default_profile() -> Dictionary:
 		"seen_unlock_tips": [],
 		"seen_comics": [],
 		"story_comic_version": 205,
+		"deck_builder_tutorial_done": false,
 		"completed_micro_tutorials": [],
 		"story_choices": {},
 		"codex_unlocked": [],
@@ -1134,6 +1135,17 @@ static func mark_comic_seen(prof: Dictionary, comic_id: String) -> void:
 static func reset_seen_comics(prof: Dictionary) -> void:
 	prof["seen_comics"] = []
 	prof["story_comic_version"] = 205
+	prof["deck_builder_tutorial_done"] = false
+	save_profile(prof)
+
+static func is_deck_builder_tutorial_done(prof: Dictionary) -> bool:
+	return bool(prof.get("deck_builder_tutorial_done", false))
+
+static func mark_deck_builder_tutorial_done(prof: Dictionary) -> void:
+	prof["deck_builder_tutorial_done"] = true
+
+static func reset_deck_builder_tutorial(prof: Dictionary) -> void:
+	prof["deck_builder_tutorial_done"] = false
 	save_profile(prof)
 
 static func has_completed_micro_tutorial(prof: Dictionary, era_id: String) -> bool:
@@ -1832,8 +1844,10 @@ static func load_profile() -> Dictionary:
 			# Recover once from pre-v0.205 headless test runs that wrote seen_comics to user://
 			prof["seen_comics"] = []
 		prof["story_comic_version"] = 205
+		prof["deck_builder_tutorial_done"] = bool(cfg.get_value("story", "deck_builder_tutorial_done", false))
 	else:
 		prof["story_comic_version"] = 205
+		prof["deck_builder_tutorial_done"] = false
 
 	# Legacy save migration: preserve existing owned cards/relics & grant ladder unlocks for already-cleared eras
 	if not has_meta_pc or not has_meta_rel or not has_meta_trel:
@@ -1893,6 +1907,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("meta", "mp_loadout", prof.get("mp_loadout", {}))
 	cfg.set_value("story", "seen_comics", prof.get("seen_comics", []))
 	cfg.set_value("story", "story_comic_version", int(prof.get("story_comic_version", 205)))
+	cfg.set_value("story", "deck_builder_tutorial_done", bool(prof.get("deck_builder_tutorial_done", false)))
 	cfg.set_value("story", "completed_micro_tutorials", prof.get("completed_micro_tutorials", []))
 	cfg.set_value("story", "story_choices", prof.get("story_choices", {}))
 	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))

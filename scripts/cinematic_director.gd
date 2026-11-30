@@ -21,6 +21,7 @@ signal cinematic_started(profile_id: String)
 signal cinematic_impact(profile_id: String)
 signal cinematic_finished(profile_id: String, skipped: bool)
 signal sfx_requested(sfx_key: String, vol_db: float, pitch: float)
+signal power_bgm_requested(slug: String, active: bool)
 
 static var _glb_cache: Dictionary = {}
 
@@ -268,6 +269,9 @@ func _start_cinematic_from_profile(
 	_update_opponent_pose_choreography(0.0)
 	if not _is_rival_turn:
 		_emit_power_stem_sfx("cast", -2.5)
+		if _active_profile_id.begins_with("SPEC_"):
+			var bgm_slug := _active_profile_id.replace("SPEC_", "").to_lower()
+			power_bgm_requested.emit(bgm_slug, true)
 	emit_signal("cinematic_started", _active_profile_id)
 
 
@@ -345,6 +349,7 @@ func _cleanup_active_cutscene(restore_cam: bool) -> void:
 	_playing = false
 	_on_impact_cb = Callable()
 	_on_finished_cb = Callable()
+	power_bgm_requested.emit("", false)
 
 	if is_instance_valid(_active_vfx_node):
 		_active_vfx_node.queue_free()

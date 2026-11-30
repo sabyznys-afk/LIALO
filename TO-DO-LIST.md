@@ -52,10 +52,9 @@ Po každé dokončené podvlně spusť všechny aktivní headless testovací sad
 
 ### Checklist Úkolů Vlny C
 
-- [ ] **C1. Minimalizace textů v celém UI & Oprava úzkého tooltipu karty (`scripts/battle_table_3d.gd`, `scripts/lialo_catalog.gd`, `scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`):**
-  - **Root cause úzkého tooltipu (`hover_inspect_panel`):** V `battle_table_3d.gd` volání `hover_inspect_panel.reset_size()` bez nastaveného `custom_minimum_size.x` smrskne šířku panelu na `~100 px` (viz bugovaný úzký pruh s textem *„Rival draws +2 unless blocked by another 7! Worth 7 × count pts.“*).
-  - **Oprava:** Nastavit `hover_inspect_panel.custom_minimum_size = Vector2(280, 0)` (a pevné pravé okraje `offset_left = -310, offset_right = -16`), vyhodit redundantní slova typu `Points:`, `Type:`, `Ability:`, `Worth X × count pts.` — zobrazit jen ultra-čistý formát (`• 7 pts`, `• ♥ Hearts`, `• Rival +2 (stack 7)`).
-  - **Globální zestručnění textů:** Projít a osekat ukecané popisy v tutoriálu, kartovém průvodci `[F1]`, bojových popupech, relikviích i Deck Builderu na krátká hesla + ikony.
+- [x] **C1. Minimalizace textů v celém UI & Oprava úzkého tooltipu karty (`scripts/battle_table_3d.gd`, `scripts/scoring_engine.gd`, `scripts/ui/deck_builder_panel.gd`):**
+  - **Root cause úzkého tooltipu (`hover_inspect_panel`):** Přidán `_fit_hover_inspect_panel()` s `custom_minimum_size = Vector2(280, 0)`, pravým ukotvením (`GROW_DIRECTION_BEGIN`, `offset_right = -16`) a `custom_minimum_size.x = 252` na title/sub/desc labelu.
+  - **Zestručnění tooltipu i UI:** Odstraněny redundantní texty (`Worth X × count pts.`, `Body:`, `Typ:`, `Efekt:`) -> čisté odrážky (`• 21 b.`, `• ♥ Červené`, `• Soupeř +2 (přebij 7)`); zkráceny texty tutoriálu a rádce v Deck Builderu.
 
 - [ ] **C2. Rework všech 15 postav kampaně ve stylu Magistra Theodorika (`tools/build_character_25d_layers.py`, `shaders/theodoric_25d_card.gdshader`, `scripts/battle_table_3d.gd`, `assets/characters/25d/`):**
   - Přepracovat **všech 15 soupeřů & bossů napříč 5 Érami** z generických GLB siluet na ručně kreslené **2.5D-v-3D** postavy u stolu (při zachování kompatibility uzlu `opp_silhouette_root`):
@@ -66,10 +65,9 @@ Po každé dokončené podvlně spusť všechny aktivní headless testovací sad
     - **Éra V (Chicago):** *Frank Nitti*, *Jake Guzik*, *Al Capone*
   - **Směr kvality ("Human-Made", NE AI):** Ještě **vyšší detail než Theodorik**, ale záměrně **ruční, ne-symetrické provedení** — nesymetrické pózy a výrazy, nepravidelná tloušťka tušových linek, organické woodcut šrafování, nedokonalosti ručního gouache tisku, oddělené 2.5D vrstvy (tělo + zářící podpisová rekvizita + hloubkový stín), jemný dechový sway i hit-recoil.
 
-- [ ] **C3. Interaktivní Tutoriál Deck Builderu ihned po 2. kampaně bitvě (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`, `scripts/lialo_catalog.gd`):**
-  - Automaticky spustit po prvním vítězství ve **2. kampaně bitvě** (`stage_idx == 1` — Amenhotep, přesně před prvním bossem Éry I Ramessem II.).
-  - Uložit příznak `[story] deck_builder_tutorial_done = true` (resetovatelný z Dev Toolu 2 `[F10]`).
-  - Stručné bodové vedení bez románů textu: (1) otevřít Deck Builder -> (2) náhled složení karet -> (3) nasadit/vyměnit Power Kartu nebo upravit balík -> (4) uložit a jít na Bosse.
+- [x] **C3. Interaktivní Tutoriál Deck Builderu ihned po 2. kampaně bitvě (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`, `scripts/lialo_catalog.gd`):**
+  - Spouští se automaticky po 1. vítězství ve **2. kampaně bitvě** (`won_stage_idx == 1` — Amenhotep, před Ramessem II.) po zavření obchodu.
+  - Perzistentní příznak `[story] deck_builder_tutorial_done` v `lialo_catalog.gd` (resetovatelný z Dev Toolu 2 `[F10]`), 4krokový interaktivní banner v `DeckBuilderPanel`.
 
 - [ ] **C4. Rework 13 konkrétních Power Karet — vyšší ruční 2.5D detail, opravy bugů & unikátní efekty (`scripts/cinematic_director.gd`, `scripts/cinematic_profiles.gd`, `scripts/battle/power_card_vfx_showcase.gd`, `scripts/battle_table_3d.gd`, `shaders/`):**
   - **`SPEC_MIRROR` (Twin Mirror / Mirror Gate):** Pryč s „modrou deskou/sračkou“ — udělat **cool starožitný ručně kreslený 2.5D magický artefakt zrcadla** (tepaný gotický rám z obsidiánu a stříbra, ryté runy, portálová hladina a tříštící se echo animace).
@@ -89,9 +87,8 @@ Po každé dokončené podvlně spusť všechny aktivní headless testovací sad
 - [ ] **C5. Bohatší pozadí u VŠECH 15 Power Karet (+5 mini animací & detailů v pozadí každé karty):**
   - Každá z **15 Power karet** (včetně `SPEC_VAMPIRE` a `SPEC_STORM`) dostane hlubší tematické 2.5D/3D pozadí cutscény s minimálně **5 vrstvenými mini-animacemi & mikro-detaily** (parallaxní inkoustová mračna/klenby, protiběžné runy, hloubkové částice atmosféry, dynamické světelné šachty, oživené rekvizity v pozadí).
 
-- [ ] **C6. Epická hudba ke všem 15 Power Kartám (`docs/SFX_GENERATION_LIST.md` Priorita E + `scripts/cinematic_director.gd` / `scripts/downpour_root.gd`):**
-  - Hotových **15 unikátních anglických hudebních promptů** pro všechny Power karty je připraveno v **`docs/SFX_GENERATION_LIST.md` (sekce `Priorita E`, soubory `bgm_power_<slug>.mp3`)**.
-  - Napojit automatické načítání & přehrávání `bgm_power_<slug>.mp3` během Power Card cutscény s plynulým ztlumením bitevní hudby a čistým návratem.
+- [x] **C6. Epická hudba ke všem 15 Power Kartám (`docs/SFX_GENERATION_LIST.md` Priorita E + `scripts/cinematic_director.gd` / `scripts/battle_table_3d.gd` / `scripts/downpour_root.gd`):**
+  - Napojen signál `power_bgm_requested(slug, active)` -> `power_card_bgm_requested` -> dedikovaný `power_bgm_player` načítající `assets/audio/bgm_power_<slug>.mp3` s plynulým ztlumením bitevní hudby (`-22 dB` / `-10 dB`) a návratem po dohrání nebo přeskočení.
 
 - [ ] **C7. Sjednocení zbývajících 21 komiksových cutscén kampaně (`#14b`):**
   - Přepracovat všechny zbývající cutscény Aktů I–V, Boss Phase 2/3, Flashbacků a Epilogů na stejnou plnou ručně kreslenou 2.5D vrstvenou kvalitu jako má Prolog #1.
