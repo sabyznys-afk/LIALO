@@ -8,12 +8,13 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 
 ---
 
-## 🎨 VLNA B — Velký Grafický, Postavový & VFX Rework (Vysoká priorita)
-- [ ] **#2b. Grafický rework Magistra Theodorika (bývalý Spirko):** Přepracovat herní 2.5D/3D model/vizuál postavy u stolu přesně podle `sheet_theodoric.png` z 1. cutscény — děsivější, detailnější ručně kreslený styl s ostrými inkoustovými konturami a hlubším stíněním.
-- [ ] **#9. Organické ručně kreslené Srdce HP:** Zjednodušit tvar hráčova i soupeřova 3D/2D srdce na méně překombinovanou, přirozeně asymetrickou ručně kreslenou siluetu.
-- [ ] **#10. 10+ Animací pozadí pro Džbán & Počítací Score Panel:** Vytvořit sadu 10+ plynule se střídajících atmosférických pozadí za Kalichem a výpočetním panelem (`LAST PLAY` / `SCORE`), reagujících na fázi souboje a hrané kombinace.
-- [ ] **#14a. 5× Detailnější Karetní VFX & Plná IGNIS Cutscéna:** Nahradit jednoduché geometrické válce/kruhy na stole (např. cyan `+16` kruh/sloupec) bohatými, ručně stylizovanými 5× detailnějšími efekty pro karty a vytvořit plnou dedikovanou cutscénu/animaci pro Ohnivou baňku IGNIS.
-- [ ] **#14c. Náhodné hlášky postav v bublinách (`COMBAT_BARKS`):** Vykreslovat charakterové hlášky soupeřů i bossů přímo v komiksových bublinách u stolu při zahrání silné karty, útoku nebo zásahu (napojené na náhodné krátké hlasové chimes).
+## ✅ Dokončená Vlna B (v0.208) — Rework Theodorika, Organická Srdce, 12 Animací Scoreboardu, 5× Karetní VFX/IGNIS & Komiksové Bubliny
+> **Stav:** Hotovo, ověřeno aktivními headless sadami + GPU vizuální QA.
+- [x] **#2b. Grafický rework Magistra Theodorika (`build_theodoric_25d_layers.py`, `theodoric_25d_card.gdshader`, `battle_table_3d.gd`):** Theodorik u stolu přepracován na věrnou 2.5D-v-3D ručně kreslenou podobu podle `sheet_theodoric.png` z 1. cutscény (hloubkový inkoustový stín, vlající plášť, pulzující tyrkysová lucerna a pronikavé oči v kápi) při zachování kompatibility GLB uzlů.
+- [x] **#9. Organické ručně kreslené Srdce HP (`assets/ui/heart_2d_player.png`, `heart_2d_boss.png`):** Nové jednodušší, přirozeně asymetrické ručně kreslené srdce hráče i okované srdce bosse bez složitých zlatých žilek (`512×512` čisté RGBA výřezy).
+- [x] **#10. 12 Animací pozadí pro Džbán & Počítací Score Panel (`shaders/score_board_bg_themes.gdshader`, `battle_table_3d.gd`):** Implementováno 12 unikátních rotujících atmosférických světů (oheň výhně, astroláb, déšť, runy, krev, zlaťáky, světlušky, bouře, přesýpací hodiny, vitráž, mlha lucerny, zatmění) za Kalichem i rovnicí skóre.
+- [x] **#14a. 5× Detailnější Karetní VFX & Plná 4-Aktová IGNIS Cutscéna (`shaders/fx_arcane_pillar.gdshader`, `shaders/fx_ring.gdshader`, `fx_lib.gd`, `sword_card_animator.gd`, `battle_table_3d.gd`):** Jednoduché válce a toroidy nahrazeny protiběžnými runovými sloupy, trojitými rytými mandalami, inkoustovými kapkami a zlatými jiskrami; IGNIS dostal plnou 4fázovou animaci (pečeť -> ohnivá kometa s letovými prstenci -> sloup ohně + dvojitá mandala -> dohořívající runa).
+- [x] **#14c. Náhodné hlášky postav v komiksových bublinách (`campaign_story_data.gd`, `battle_table_3d.gd`):** Přidány charakterové profily hlasových tónů + náhodné hlášky pro soupeře i bossy všech 5 ér při tazích, zásazích a zásahu IGNISem v nově stylizované pergamenové komiksové bublině se šipkou k hlavě postavy.
 
 ## 📖 VLNA C — Kompletní Ručně Kreslené Komiksy Kampaně (`#14b`)
 - [ ] **#14b. Sjednotit zbývajících 21 komiksových cutscén kampaně:** Přepracovat všechny zbývající cutscény Aktů I–V, Boss Phase 2/3, Flashbacků a Epilogů na stejnou plnou ručně kreslenou 2.5D vrstvenou kvalitu jako má Prolog #1.

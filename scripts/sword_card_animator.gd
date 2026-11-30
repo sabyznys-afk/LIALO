@@ -1365,12 +1365,15 @@ class _AncientCircleRig extends Node3D:
 
 
 class _Ignis2DVfxRig extends Node3D:
+	const Fx = preload("res://scripts/fx_lib.gd")
 	var _t := 0.0
-	var _dur := 2.75
+	var _dur := 3.25
 	var _pace := 1.0
 	var _start := Vector3.ZERO
 	var _target := Vector3.ZERO
 	var _impact_called := false
+	var _mid_ring_1 := false
+	var _mid_ring_2 := false
 	var _finish_called := false
 	var _on_impact: Callable
 	var _on_finish: Callable
@@ -1382,10 +1385,13 @@ class _Ignis2DVfxRig extends Node3D:
 	var _launch_sigil_mat: ShaderMaterial
 	var _impact_sigil: MeshInstance3D
 	var _impact_sigil_mat: ShaderMaterial
+	var _impact_sigil2: MeshInstance3D
+	var _impact_sigil2_mat: ShaderMaterial
 	var _rune_ring: MeshInstance3D
 	var _rune_ring_mat: ShaderMaterial
 	var _slash_burst: MeshInstance3D
 	var _slash_burst_mat: ShaderMaterial
+	var _comet_trail: CPUParticles3D
 	var _light: OmniLight3D
 
 	func setup(
@@ -1400,7 +1406,7 @@ class _Ignis2DVfxRig extends Node3D:
 		_start = start_local + Vector3(0.0, 0.08, 0.0)
 		_target = target_local
 		_pace = clampf(pace_mult, 0.65, 2.0)
-		_dur = 2.75 * _pace
+		_dur = 3.25 * _pace
 		_on_impact = on_impact_cb
 		_on_finish = on_finish_cb
 
@@ -1412,33 +1418,65 @@ class _Ignis2DVfxRig extends Node3D:
 		_light = OmniLight3D.new()
 		_light.position = _start + Vector3(0.0, 0.3, 0.0)
 		_light.light_color = Color(1.0, 0.48, 0.14)
-		_light.light_energy = 1.6
-		_light.omni_range = 3.2
+		_light.light_energy = 1.8
+		_light.omni_range = 3.6
 		add_child(_light)
 
-		# Launch 2D hand-drawn ancient fire sigil under coaster
+		# Act 1 Launch: Twin hand-drawn fire sigil + rising spiral ember swirl under coaster
 		_launch_sigil_mat = ShaderMaterial.new()
 		_launch_sigil_mat.shader = blade_shader
 		_launch_sigil_mat.set_shader_parameter("blade_tex", ignis_sig_tex)
 		_launch_sigil_mat.set_shader_parameter("tint_col", Color(1.0, 0.92, 0.80, 1.0))
 		_launch_sigil_mat.set_shader_parameter("glow_col", Color(1.0, 0.42, 0.10, 1.0))
-		_launch_sigil_mat.set_shader_parameter("rune_glow", 2.2)
+		_launch_sigil_mat.set_shader_parameter("rune_glow", 2.4)
 		_launch_sigil_mat.set_shader_parameter("opacity", 1.0)
-		_launch_sigil = _mk_quad("IgnisLaunchSigil", 0.56, 0.56, _launch_sigil_mat, 2)
+		_launch_sigil = _mk_quad("IgnisLaunchSigil", 0.64, 0.64, _launch_sigil_mat, 2)
 		_launch_sigil.position = start_local + Vector3(0.0, 0.02, 0.0)
 		_launch_sigil.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		add_child(_launch_sigil)
+		var launch_sparks := Fx.burst(self, to_global(start_local + Vector3(0.0, 0.04, 0.0)), Color(1.0, 0.56, 0.16), 24, 1.05, 0.72, 0.028, -0.95, true, 36.0, Vector3.UP, true)
+		launch_sparks.orbit_velocity_min = 0.85
+		launch_sparks.orbit_velocity_max = 1.65
 
-		# Hero 2D woodcut IGNIS Phial cutout
+		# Hero 2D woodcut IGNIS Phial cutout + attached blazing fire-comet trail
 		_phial_pivot = Node3D.new()
 		_phial_pivot.name = "IgnisPhial2DPivot"
 		_phial_pivot.position = _start
 		add_child(_phial_pivot)
 
+		_comet_trail = CPUParticles3D.new()
+		_comet_trail.name = "IgnisCometTrail"
+		_comet_trail.amount = 42
+		_comet_trail.lifetime = 0.48
+		_comet_trail.local_coords = false
+		_comet_trail.emitting = true
+		var cq := QuadMesh.new()
+		cq.size = Vector2(0.042, 0.042)
+		_comet_trail.mesh = cq
+		var cm := StandardMaterial3D.new()
+		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		cm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		cm.vertex_color_use_as_albedo = true
+		cm.albedo_texture = Fx.spark_tex()
+		_comet_trail.material_override = cm
+		_comet_trail.direction = Vector3.UP
+		_comet_trail.spread = 180.0
+		_comet_trail.initial_velocity_min = 0.12
+		_comet_trail.initial_velocity_max = 0.46
+		_comet_trail.gravity = Vector3(0.0, 0.25, 0.0)
+		var cg := Gradient.new()
+		cg.set_color(0, Color(1.0, 0.94, 0.65, 1.0))
+		cg.add_point(0.35, Color(1.0, 0.46, 0.12, 0.92))
+		cg.set_color(1, Color(0.92, 0.14, 0.04, 0.0))
+		_comet_trail.color_ramp = cg
+		_phial_pivot.add_child(_comet_trail)
+
 		var aspect := 0.75
 		if phial_tex != null and phial_tex.get_size().y > 1.0:
 			aspect = phial_tex.get_size().x / phial_tex.get_size().y
-		var ph := 0.42
+		var ph := 0.44
 		var pw := ph * aspect
 
 		_phial_mat = ShaderMaterial.new()
@@ -1446,7 +1484,7 @@ class _Ignis2DVfxRig extends Node3D:
 		_phial_mat.set_shader_parameter("blade_tex", phial_tex)
 		_phial_mat.set_shader_parameter("tint_col", Color(1.0, 0.96, 0.90, 1.0))
 		_phial_mat.set_shader_parameter("glow_col", Color(1.0, 0.45, 0.12, 1.0))
-		_phial_mat.set_shader_parameter("rune_glow", 1.85)
+		_phial_mat.set_shader_parameter("rune_glow", 2.05)
 		_phial_mat.set_shader_parameter("opacity", 1.0)
 		var pm := _mk_quad("IgnisPhialMain", pw, ph, _phial_mat, 6)
 		_phial_pivot.add_child(pm)
@@ -1463,14 +1501,23 @@ class _Ignis2DVfxRig extends Node3D:
 		ps.position = Vector3(0.005, -0.005, -0.006)
 		_phial_pivot.add_child(ps)
 
-		# Impact massive 2D hand-drawn fire mandala + rune rings
+		# Act 3 Impact: Twin massive counter-rotating fire mandalas + cel flames + ground rune ring
 		_impact_sigil_mat = _launch_sigil_mat.duplicate() as ShaderMaterial
 		_impact_sigil_mat.set_shader_parameter("opacity", 0.0)
-		_impact_sigil = _mk_quad("IgnisImpactMandala", 1.45, 1.45, _impact_sigil_mat, 4)
+		_impact_sigil = _mk_quad("IgnisImpactMandala", 1.60, 1.60, _impact_sigil_mat, 4)
 		_impact_sigil.position = _target + Vector3(0.0, 0.10, 0.0)
 		_impact_sigil.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
 		_impact_sigil.visible = false
 		add_child(_impact_sigil)
+
+		_impact_sigil2_mat = _launch_sigil_mat.duplicate() as ShaderMaterial
+		_impact_sigil2_mat.set_shader_parameter("glow_col", Color(1.0, 0.80, 0.24, 1.0))
+		_impact_sigil2_mat.set_shader_parameter("opacity", 0.0)
+		_impact_sigil2 = _mk_quad("IgnisImpactMandalaInner", 1.12, 1.12, _impact_sigil2_mat, 5)
+		_impact_sigil2.position = _target + Vector3(0.0, 0.12, 0.02)
+		_impact_sigil2.rotation_degrees = Vector3(-18.0, 0.0, 24.0)
+		_impact_sigil2.visible = false
+		add_child(_impact_sigil2)
 
 		_rune_ring_mat = ShaderMaterial.new()
 		_rune_ring_mat.shader = cel_shader
@@ -1479,10 +1526,10 @@ class _Ignis2DVfxRig extends Node3D:
 		_rune_ring_mat.set_shader_parameter("frame_index", 0.0)
 		_rune_ring_mat.set_shader_parameter("tint_col", Color(1.0, 0.90, 0.75, 1.0))
 		_rune_ring_mat.set_shader_parameter("glow_col", Color(1.0, 0.36, 0.10, 1.0))
-		_rune_ring_mat.set_shader_parameter("glow_strength", 2.5)
+		_rune_ring_mat.set_shader_parameter("glow_strength", 2.8)
 		_rune_ring_mat.set_shader_parameter("royal_shift", 1.0)
 		_rune_ring_mat.set_shader_parameter("opacity", 0.0)
-		_rune_ring = _mk_quad("IgnisRuneCircle", 1.55, 1.55, _rune_ring_mat, 3)
+		_rune_ring = _mk_quad("IgnisRuneCircle", 1.80, 1.80, _rune_ring_mat, 3)
 		_rune_ring.position = Vector3(_target.x, 0.84, _target.z)
 		_rune_ring.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		_rune_ring.visible = false
@@ -1494,10 +1541,10 @@ class _Ignis2DVfxRig extends Node3D:
 		_slash_burst_mat.set_shader_parameter("grid_size", Vector2(6.0, 4.0))
 		_slash_burst_mat.set_shader_parameter("tint_col", Color(1.0, 0.86, 0.62, 1.0))
 		_slash_burst_mat.set_shader_parameter("glow_col", Color(1.0, 0.38, 0.10, 1.0))
-		_slash_burst_mat.set_shader_parameter("glow_strength", 2.4)
+		_slash_burst_mat.set_shader_parameter("glow_strength", 2.6)
 		_slash_burst_mat.set_shader_parameter("royal_shift", 1.0)
-		_slash_burst = _mk_quad("IgnisSlashFire", 1.35, 1.35, _slash_burst_mat, 7)
-		_slash_burst.position = _target + Vector3(0.0, 0.22, 0.0)
+		_slash_burst = _mk_quad("IgnisSlashFire", 1.50, 1.50, _slash_burst_mat, 7)
+		_slash_burst.position = _target + Vector3(0.0, 0.24, 0.0)
 		_slash_burst.rotation_degrees = Vector3(-20.0, 22.0, 0.0)
 		_slash_burst.visible = false
 		add_child(_slash_burst)
@@ -1515,56 +1562,83 @@ class _Ignis2DVfxRig extends Node3D:
 	func _process(delta: float) -> void:
 		_t += minf(delta, 0.05)
 		var nt := _t / maxf(0.25, _pace)
-		if nt < 0.62:
-			# Beat 1: Rise from table coaster & ignite
-			var u := clampf(nt / 0.62, 0.0, 1.0)
+		if nt < 0.72:
+			# Act 1: Alchemical Seal Ignition & Levitating Phial Charge
+			var u := clampf(nt / 0.72, 0.0, 1.0)
 			var eo := 1.0 - pow(1.0 - u, 3.0)
-			_phial_pivot.position = _start + Vector3(0.0, lerpf(0.0, 0.42, eo), 0.0)
-			_phial_pivot.rotation_degrees = Vector3(0.0, 18.0, sin(u * PI * 3.0) * 14.0)
-			_phial_pivot.scale = Vector3.ONE * lerpf(0.35, 1.15, eo)
-			_launch_sigil.scale = Vector3.ONE * lerpf(0.25, 1.25, eo)
-			_launch_sigil.rotation_degrees.y += delta * 65.0
+			_phial_pivot.position = _start + Vector3(0.0, lerpf(0.0, 0.46, eo), 0.0)
+			_phial_pivot.rotation_degrees = Vector3(0.0, 18.0 + u * 28.0, sin(u * PI * 3.5) * 16.0)
+			_phial_pivot.scale = Vector3.ONE * lerpf(0.35, 1.22, eo)
+			_launch_sigil.scale = Vector3.ONE * lerpf(0.25, 1.38, eo)
+			_launch_sigil.rotation_degrees.y += delta * 90.0
 			_light.global_position = _phial_pivot.global_position
-		elif nt < 1.32:
-			# Beat 2: High parabolic throw tumbling across the table toward rival!
-			var u := clampf((nt - 0.62) / 0.70, 0.0, 1.0)
-			var mid := (_start + Vector3(0.0, 0.42, 0.0)).lerp(_target, u)
-			mid.y += sin(u * PI) * 0.62
+			_light.light_energy = lerpf(1.6, 3.2, u)
+		elif nt < 1.48:
+			# Act 2: Blazing Comet Arc toward Rival with mid-air vortex rings
+			var u := clampf((nt - 0.72) / 0.76, 0.0, 1.0)
+			var mid := (_start + Vector3(0.0, 0.46, 0.0)).lerp(_target, u)
+			mid.y += sin(u * PI) * 0.68
 			_phial_pivot.position = mid
-			_phial_pivot.rotation_degrees = Vector3(lerpf(0.0, -25.0, u), 18.0, -u * 540.0)
-			_phial_pivot.scale = Vector3.ONE * lerpf(1.15, 1.28, u)
-			var sig_fade := 1.0 - clampf(u * 2.2, 0.0, 1.0)
+			_phial_pivot.rotation_degrees = Vector3(lerpf(0.0, -28.0, u), 18.0, -u * 660.0)
+			_phial_pivot.scale = Vector3.ONE * lerpf(1.22, 1.38, u)
+			var sig_fade := 1.0 - clampf(u * 2.4, 0.0, 1.0)
 			_launch_sigil_mat.set_shader_parameter("opacity", sig_fade)
 			_light.global_position = _phial_pivot.global_position
-		elif nt < 2.25:
-			# Beat 3: Explosive 2D hand-drawn fire mandala + cel flames
+			if u > 0.33 and not _mid_ring_1:
+				_mid_ring_1 = true
+				Fx.ring(self, to_global(mid), Color(1.0, 0.46, 0.12), 0.42, 0.38, 0.11, 2.1, 8.0)
+			elif u > 0.68 and not _mid_ring_2:
+				_mid_ring_2 = true
+				Fx.ring(self, to_global(mid), Color(1.0, 0.74, 0.22), 0.48, 0.36, 0.11, 2.2, 10.0)
+		elif nt < 2.60:
+			# Act 3: Cataclysmic Hellfire Detonation (Fire Pillar + Twin Mandalas + Shards)
 			if not _impact_called:
 				_impact_called = true
 				_phial_pivot.visible = false
+				if is_instance_valid(_comet_trail):
+					_comet_trail.emitting = false
 				_launch_sigil.visible = false
 				_impact_sigil.visible = true
+				_impact_sigil2.visible = true
 				_rune_ring.visible = true
 				_slash_burst.visible = true
+				var imp_g := to_global(_target)
+				Fx.light_pillar(self, imp_g, Color(1.0, 0.42, 0.10), 1.85, 1.05 * _pace)
+				Fx.shard_burst(self, imp_g + Vector3(0.0, 0.08, 0.0), Color(1.0, 0.62, 0.18), 16, 0.72)
+				Fx.ring(self, imp_g + Vector3(0.0, 0.02, 0.0), Color(1.0, 0.26, 0.08), 1.35, 0.65, 0.13, 2.4, 16.0)
 				if _on_impact.is_valid():
 					_on_impact.call()
-			var u := clampf((nt - 1.32) / 0.93, 0.0, 1.0)
-			var pop := 1.0 - pow(1.0 - minf(1.0, u * 4.0), 3.0)
-			_impact_sigil.scale = Vector3.ONE * lerpf(0.30, 1.38, pop)
-			_impact_sigil.rotation_degrees.z += delta * 58.0
-			_impact_sigil_mat.set_shader_parameter("opacity", clampf((1.0 - u) * 2.2, 0.0, 1.0))
-			_impact_sigil_mat.set_shader_parameter("dissolve", clampf((u - 0.58) / 0.42, 0.0, 1.0))
+			var u := clampf((nt - 1.48) / 1.12, 0.0, 1.0)
+			var pop := 1.0 - pow(1.0 - minf(1.0, u * 4.2), 3.0)
+			_impact_sigil.scale = Vector3.ONE * lerpf(0.32, 1.46, pop)
+			_impact_sigil.rotation_degrees.z += delta * 66.0
+			_impact_sigil_mat.set_shader_parameter("opacity", clampf((1.0 - u) * 2.4, 0.0, 1.0))
+			_impact_sigil_mat.set_shader_parameter("dissolve", clampf((u - 0.56) / 0.44, 0.0, 1.0))
 
-			_rune_ring.scale = Vector3.ONE * lerpf(0.25, 1.30, pop)
-			_rune_ring.rotation_degrees.y -= delta * 75.0
+			_impact_sigil2.scale = Vector3.ONE * lerpf(0.24, 1.28, pop)
+			_impact_sigil2.rotation_degrees.z -= delta * 95.0
+			_impact_sigil2_mat.set_shader_parameter("opacity", clampf((1.0 - u) * 2.1, 0.0, 1.0))
+			_impact_sigil2_mat.set_shader_parameter("dissolve", clampf((u - 0.48) / 0.52, 0.0, 1.0))
+
+			_rune_ring.scale = Vector3.ONE * lerpf(0.28, 1.42, pop)
+			_rune_ring.rotation_degrees.y -= delta * 82.0
 			_rune_ring_mat.set_shader_parameter("frame_index", minf(15.0, u * 16.0))
-			_rune_ring_mat.set_shader_parameter("opacity", 1.0)
-			_rune_ring_mat.set_shader_parameter("dissolve", clampf((u - 0.62) / 0.38, 0.0, 1.0))
+			_rune_ring_mat.set_shader_parameter("opacity", clampf((1.0 - u) * 1.6, 0.0, 1.0))
+			_rune_ring_mat.set_shader_parameter("dissolve", clampf((u - 0.60) / 0.40, 0.0, 1.0))
 
-			_slash_burst.scale = Vector3.ONE * lerpf(0.75, 1.40, u)
+			_slash_burst.scale = Vector3.ONE * lerpf(0.75, 1.48, u)
 			_slash_burst_mat.set_shader_parameter("frame_index", minf(23.0, u * 23.0))
 			_slash_burst_mat.set_shader_parameter("opacity", clampf((1.0 - u) * 2.4, 0.0, 1.0))
-			_light.global_position = _target + Vector3(0.0, 0.35, 0.0)
-			_light.light_energy = lerpf(4.8, 0.4, u)
+			_light.global_position = to_global(_target) + Vector3(0.0, 0.40, 0.0)
+			_light.light_energy = lerpf(5.5, 0.8, u) * (0.88 + 0.16 * sin(_t * 28.0))
+		elif nt < 3.18:
+			# Act 4: Lingering Scorched Ash Seal fading gently on table
+			var u := clampf((nt - 2.60) / 0.58, 0.0, 1.0)
+			_impact_sigil.visible = false
+			_impact_sigil2.visible = false
+			_slash_burst.visible = false
+			_rune_ring_mat.set_shader_parameter("opacity", (1.0 - u) * 0.65)
+			_light.light_energy = (1.0 - u) * 0.8
 		else:
 			if not _finish_called:
 				_finish_called = true

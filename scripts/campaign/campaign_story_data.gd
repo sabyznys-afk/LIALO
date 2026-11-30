@@ -1682,6 +1682,201 @@ static func get_combat_bark(era_id: String, stage_idx: int, trigger_key: String,
 	return {"speaker": spk, "text": txt}
 
 
+const CHARACTER_VOICE_PROFILES: Dictionary = {
+	"theodoric": {"sfx": "comic_ink_brush", "pitch": 0.78, "tint": Color(0.42, 0.94, 1.0)},
+	"antika_0": {"sfx": "card_suit_shift", "pitch": 0.88, "tint": Color(0.95, 0.78, 0.34)},
+	"antika_1": {"sfx": "card_suit_shift", "pitch": 0.82, "tint": Color(0.92, 0.72, 0.30)},
+	"antika_2": {"sfx": "card_shield_guard", "pitch": 0.74, "tint": Color(1.0, 0.84, 0.28)},
+	"rim_0": {"sfx": "anim_sword_unsheathe", "pitch": 0.96, "tint": Color(1.0, 0.42, 0.32)},
+	"rim_1": {"sfx": "card_shield_guard", "pitch": 0.88, "tint": Color(0.96, 0.38, 0.28)},
+	"rim_2": {"sfx": "card_shield_guard", "pitch": 0.76, "tint": Color(1.0, 0.34, 0.30)},
+	"stredovek_0": {"sfx": "comic_ink_brush", "pitch": 0.94, "tint": Color(0.55, 0.86, 1.0)},
+	"stredovek_1": {"sfx": "anim_sword_unsheathe", "pitch": 0.92, "tint": Color(0.68, 0.88, 1.0)},
+	"stredovek_2": {"sfx": "card_shield_guard", "pitch": 0.80, "tint": Color(1.0, 0.84, 0.36)},
+	"objavy_0": {"sfx": "ui_hover", "pitch": 1.14, "tint": Color(0.46, 0.94, 0.78)},
+	"objavy_1": {"sfx": "ui_hover", "pitch": 1.06, "tint": Color(0.54, 0.88, 0.98)},
+	"objavy_2": {"sfx": "anim_sword_unsheathe", "pitch": 1.24, "tint": Color(1.0, 0.48, 0.62)},
+	"prohibicia_0": {"sfx": "comic_wooden_slam", "pitch": 0.86, "tint": Color(0.86, 0.74, 0.48)},
+	"prohibicia_1": {"sfx": "comic_wooden_slam", "pitch": 0.94, "tint": Color(0.76, 0.84, 0.92)},
+	"prohibicia_2": {"sfx": "comic_wooden_slam", "pitch": 0.72, "tint": Color(1.0, 0.38, 0.34)},
+}
+
+const RANDOM_COMBAT_BARKS: Dictionary = {
+	"antika": {
+		"rival_play_en": [
+			"By the Nile's judgment, answer that!",
+			"Carved in sandstone — read my play!",
+			"Your lantern sputters against old gold.",
+		],
+		"rival_play_cs": [
+			"Soud Nilu rozhodne — odpověz na to!",
+			"Vytesáno do pískovce — přebij to!",
+			"Tvá lucerna před starým zlatem pohasíná.",
+		],
+		"took_hit_en": [
+			"A scratch on royal bronze — nothing more!",
+			"The scribes will tally your insolence.",
+			"Sand shifts... you merely bought yourself a breath.",
+		],
+		"took_hit_cs": [
+			"Škrábanec na královském bronzu — nic víc!",
+			"Písaři si tuhle troufalost zapamatují.",
+			"Písek se přesypal... jen sis koupil chvilku času.",
+		],
+		"ignis_burn_en": [
+			"Curse that alchemist glass — it blisters!",
+			"Ra's heat turns upon the throne?!",
+		],
+		"ignis_burn_cs": [
+			"Zatracené alchymistovo sklo — to pálí!",
+			"Žár samotného Ra proti mému trůnu?!",
+		],
+	},
+	"rim": {
+		"rival_play_en": [
+			"For the Eagle — hold this line!",
+			"Shields locked! Let's see your steel.",
+			"Every centurion strikes cleaner than that.",
+		],
+		"rival_play_cs": [
+			"Za Orla — udrž tuhle linii!",
+			"Štíty u sebe! Ukaž, co máš v rukávu.",
+			"Každý setník udeří čistěji než ty.",
+		],
+		"took_hit_en": [
+			"Hah! Gladiator blood runs hotter than that!",
+			"Good blow — now feel Rome's counter-thrust!",
+			"Steel rings true... try that again!",
+		],
+		"took_hit_cs": [
+			"Ha! Gladiátorská krev vře ještě víc!",
+			"Dobrý úder — teď ochutnej odvetu Říma!",
+			"Ocel zazvonila... zkus to znovu!",
+		],
+		"ignis_burn_en": [
+			"Greek fire at a card table?! Cowardly!",
+			"Testudo cannot block hellfire in the eyes!",
+		],
+		"ignis_burn_cs": [
+			"Řecký oheň u karetního stolu?! Zbabělče!",
+			"Ani želva nezastaví pekelný žár!",
+		],
+	},
+	"stredovek": {
+		"rival_play_en": [
+			"God and Saint Wenceslas weigh every card!",
+			"A knightly gambit — answer cleanly!",
+			"The tavern candle flickers before Prague steel.",
+		],
+		"rival_play_cs": [
+			"Bůh a svatý Václav zváží každou kartu!",
+			"Rytířský tah — odpověz se ctí!",
+			"Svíce v krčmě se chvěje před českou ocelí.",
+		],
+		"took_hit_en": [
+			"My armor bends, yet my oath stands firm!",
+			"Sharp blade, traveler — no wonder Theodorik chose you.",
+			"Well struck! Let the crown decide the rest.",
+		],
+		"took_hit_cs": [
+			"Zbroj se prohla, ale má přísaha drží!",
+			"Ostrá rána, poutníku — není divu, že tě Theodorik vybral.",
+			"Zdatný úder! Zbytek rozsoudí koruna.",
+		],
+		"ignis_burn_en": [
+			"Hellfire upon sacred velvet?! Witchcraft!",
+			"Ack — the lantern's ember bites deep!",
+		],
+		"ignis_burn_cs": [
+			"Pekelný oheň na posvátném suknu?! Čarodějnictví!",
+			"Uff — lucernový žár pálí až do morku!",
+		],
+	},
+	"objavy": {
+		"rival_play_en": [
+			"Broadside away, landlubber!",
+			"Dead men tell no secrets — top that card!",
+			"Luck blows like a gale across these planks!",
+		],
+		"rival_play_cs": [
+			"Boční salva pálí, suchozemče!",
+			"Mrtví nic neprozradí — přebij tuhle kartu!",
+			"Štěstěna duje jako bouře přes palubu!",
+		],
+		"took_hit_en": [
+			"Argh — grazed my ribs! Next cannonball's yours!",
+			"You've got salt in your veins after all!",
+			"Keep swinging, mate — I've survived worse storms!",
+		],
+		"took_hit_cs": [
+			"Argh — škráblo mě to! Další koule je tvoje!",
+			"Přece jen máš v žilách mořskou sůl!",
+			"Jen bij dál — přežil jsem horší bouře!",
+		],
+		"ignis_burn_en": [
+			"Powder keg's lit — douse the rigging!",
+			"Blast that cursed fire-bottle!",
+		],
+		"ignis_burn_cs": [
+			"Sud se střelným prachem hoří — haste plachty!",
+			"K čertu s tou ohnivou lahví!",
+		],
+	},
+	"prohibicia": {
+		"rival_play_en": [
+			"Strictly business, pal. Pay up!",
+			"Chicago rules — nobody leaves ahead.",
+			"Take a good look at the syndicate's hand.",
+		],
+		"rival_play_cs": [
+			"Čistý byznys, kamaráde. Zaplať!",
+			"Chicagská pravidla — nikdo neodejde v plusu.",
+			"Dobře si prohlédni kartu syndikátu.",
+		],
+		"took_hit_en": [
+			"Whoa! Somebody's playing rough tonight!",
+			"Wise guy, huh? You just made the ledger personal.",
+			"That stung — wait 'til the Fifth Seal drops.",
+		],
+		"took_hit_cs": [
+			"Páni! Někdo dneska hraje hodně zostra!",
+			"Chytrák, co? Teď už je to osobní.",
+			"To štíplo — počkej, až dopadne Pátá pečeť.",
+		],
+		"ignis_burn_en": [
+			"Hot damn — my best suit's on fire!",
+			"Somebody cut the lights and put out that phial!",
+		],
+		"ignis_burn_cs": [
+			"Zatraceně — hoří mi nejlepší oblek!",
+			"Zhasněte tu ohnivou baňku, hned!",
+		],
+	},
+}
+
+
+static func get_random_combat_bark(era_id: String, stage_idx: int, trigger_key: String, lang: String = "en") -> Dictionary:
+	var k := "%s_%d" % [era_id, clampi(stage_idx, 0, 2)]
+	var voice: Dictionary = CHARACTER_VOICE_PROFILES.get(k, {"sfx": "comic_ink_brush", "pitch": 0.92, "tint": Color(0.96, 0.80, 0.36)})
+	var fixed := get_combat_bark(era_id, stage_idx, trigger_key, lang)
+	if not fixed.is_empty():
+		fixed["sfx"] = voice["sfx"]
+		fixed["pitch"] = voice["pitch"]
+		fixed["tint"] = voice["tint"]
+		return fixed
+	var entry: Dictionary = COMBAT_BARKS.get(k, {})
+	var spk := str(entry.get("speaker_cs" if lang == "cs" else "speaker_en", ""))
+	if spk == "":
+		return {}
+	var pool_era: Dictionary = RANDOM_COMBAT_BARKS.get(era_id, {})
+	var arr: Variant = pool_era.get("%s_%s" % [trigger_key, "cs" if lang == "cs" else "en"], [])
+	if not (arr is Array) or (arr as Array).is_empty():
+		return {}
+	var lines := arr as Array
+	var line_txt := str(lines[randi() % lines.size()])
+	return {"speaker": spk, "text": line_txt, "sfx": voice["sfx"], "pitch": voice["pitch"], "tint": voice["tint"]}
+
+
 static func get_interlude_choice(era_id: String) -> Dictionary:
 	var v = INTERLUDE_CHOICES.get(era_id, {})
 	return (v as Dictionary) if (v is Dictionary) else {}

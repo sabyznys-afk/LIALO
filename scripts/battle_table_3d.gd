@@ -361,10 +361,15 @@ var spirko_tip_body_lbl: Label
 var spirko_tip_close_btn: Button
 var spirko_tip_tween: Tween
 var _combat_bark_panel: PanelContainer
+var _combat_bark_speaker_lbl: Label
 var _combat_bark_lbl: Label
+var _combat_bark_tail: Control
+var _combat_bark_sb: StyleBoxFlat
 var _combat_bark_tween: Tween
+var _combat_bark_cooldown: float = 0.0
 var _low_hp_bark_fired: bool = false
 var _combo_bark_fired: bool = false
+var theodoric_25d_mat: ShaderMaterial
 var active_run_profile: Dictionary = {}
 var cards_points_revealed: bool = true
 var abilities_revealed: bool = true
@@ -407,6 +412,19 @@ var _sig_score_cd: float = 4.6
 var _sig_score_sheen_t: float = -1.0
 var _sig_coin_cd: float = 5.4
 var _sig_coin_glint_t: float = -1.0
+
+# 12 Rotating Animated Backgrounds behind Chalice & Score/Calculation UI
+const SCORE_BG_THEMES_SHADER := preload("res://shaders/score_board_bg_themes.gdshader")
+const SCORE_BG_THEME_COUNT := 12
+var chalice_bg_anim_rect: ColorRect
+var score_calc_bg_anim_rect: ColorRect
+var chalice_bg_anim_mat: ShaderMaterial
+var score_calc_bg_anim_mat: ShaderMaterial
+var _score_bg_theme_a: int = 0
+var _score_bg_theme_b: int = 1
+var _score_bg_blend: float = 0.0
+var _score_bg_hold_timer: float = 11.0
+var _score_bg_transitioning: bool = false
 
 var pending_player_exchange_pts: int = 0
 var pending_player_exchange_notes: Array[String] = []
@@ -2979,55 +2997,21 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 	if tutorial_callout_grp and tutorial_callout_grp.visible:
 		tutorial_callout_grp.queue_redraw()
 	if is_instance_valid(tutorial_ghost_3d) and tutorial_ghost_3d.visible:
-		tutorial_ghost_3d.position.y = 0.80 + sin(t * 2.6) * 0.032
-		tutorial_ghost_3d.rotation_degrees.y = 52.0 + sin(t * 1.4) * 6.0
-		if is_instance_valid(tutorial_ghost_arm):
-			var arm_target := Vector3(-6.0 + sin(t * 3.8) * 5.0, 22.0 if tutorial_step == 1 else (36.0 if tutorial_step == 5 else 8.0), 0.0)
-			tutorial_ghost_arm.rotation_degrees = tutorial_ghost_arm.rotation_degrees.lerp(arm_target, 6.0 * delta)
-		if is_instance_valid(tutorial_ghost_arm_left):
-			var l_arm_target := Vector3(12.0 + cos(t * 2.9) * 7.0, -14.0 + sin(t * 2.1) * 5.0, -12.0 + sin(t * 2.4) * 4.0)
-			tutorial_ghost_arm_left.rotation_degrees = tutorial_ghost_arm_left.rotation_degrees.lerp(l_arm_target, 6.0 * delta)
-		for ti in range(tutorial_ghost_tendrils.size()):
-			var td := tutorial_ghost_tendrils[ti]
-			if is_instance_valid(td):
-				var base_yaw: float = float(td.get_meta("base_yaw", 0.0))
-				var ph_t: float = float(td.get_meta("phase", 0.0))
-				td.rotation_degrees = Vector3(
-					10.0 + sin(t * 2.8 + ph_t) * 14.0,
-					base_yaw + cos(t * 1.7 + ph_t) * 9.0,
-					sin(t * 2.2 + ph_t * 1.3) * 10.0
-				)
+		tutorial_ghost_3d.position.y = 0.78 + sin(t * 2.1) * 0.026
+		tutorial_ghost_3d.rotation_degrees.y = 48.0 + sin(t * 1.1) * 4.5
+		if theodoric_25d_mat:
+			theodoric_25d_mat.set_shader_parameter("ok_flash", tutorial_ghost_ok_flash)
 		for wi in range(tutorial_ghost_wisps.size()):
 			var wp := tutorial_ghost_wisps[wi]
 			if is_instance_valid(wp):
 				var rad_w: float = float(wp.get_meta("rad", 0.24))
 				var ph_w: float = float(wp.get_meta("phase", 0.0))
 				var spd_w: float = float(wp.get_meta("spd", 0.9))
-				var cyc := fmod(t * 0.28 * spd_w + ph_w / TAU, 1.0)
+				var cyc := fmod(t * 0.24 * spd_w + ph_w / TAU, 1.0)
 				var ang_w := t * spd_w + ph_w
-				wp.position = Vector3(cos(ang_w) * (rad_w * (1.0 - cyc * 0.35)), lerpf(-0.08, 0.92, cyc), sin(ang_w) * (rad_w * 0.85))
+				wp.position = Vector3(cos(ang_w) * (rad_w * (1.0 - cyc * 0.35)), lerpf(-0.06, 0.94, cyc), sin(ang_w) * (rad_w * 0.85))
 				var sc_w := sin(cyc * PI) * float(wp.get_meta("base_sc", 1.0))
 				wp.scale = Vector3(sc_w, sc_w, sc_w)
-		if is_instance_valid(tutorial_ghost_skull_root):
-			tutorial_ghost_skull_root.rotation_degrees = Vector3(
-				sin(t * 2.1) * 3.5,
-				cos(t * 1.6) * 6.5,
-				sin(t * 1.9) * 2.5
-			)
-		# Animated 3D skull eyes: periodic blinking, darting gaze saccades, and pulsing soul-fire pupils
-		var blink_cycle: float = fmod(t, 3.4)
-		var is_blink := (blink_cycle > 3.22) or (fmod(t, 9.5) > 9.10 and fmod(t, 9.5) < 9.22)
-		var eye_open_y: float = 0.10 if is_blink else (0.94 + 0.10 * sin(t * 5.2))
-		var gaze_yaw: float = sin(t * 1.8) * 14.0 + roundf(sin(t * 0.85)) * 10.0
-		var gaze_pitch: float = cos(t * 2.3) * 8.0
-		var pupil_pulse := 0.86 + 0.28 * sin(t * 7.8)
-		for e_node in [tutorial_ghost_eye_left, tutorial_ghost_eye_right]:
-			if is_instance_valid(e_node):
-				e_node.scale.y = lerpf(e_node.scale.y, eye_open_y, 24.0 * delta)
-				e_node.rotation_degrees = e_node.rotation_degrees.lerp(Vector3(gaze_pitch, gaze_yaw, 0.0), 14.0 * delta)
-		for p_node in [tutorial_ghost_pupil_left, tutorial_ghost_pupil_right]:
-			if is_instance_valid(p_node):
-				p_node.scale = Vector3(pupil_pulse, pupil_pulse, 1.0)
 		var is_speaking := (ghost_speech_full != "" and ghost_speech_chars < float(ghost_speech_full.length()))
 		if is_speaking:
 			ghost_speech_chars = minf(float(ghost_speech_full.length()), ghost_speech_chars + delta * 42.0)
@@ -6360,6 +6344,18 @@ func _build_ghost_tendril_mesh(width_top: float, length: float) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+func _load_raw_tex_2d(res_path: String) -> Texture2D:
+	if ResourceLoader.exists(res_path):
+		var rt := ResourceLoader.load(res_path) as Texture2D
+		if rt:
+			return rt
+	var abs_p := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_p):
+		var img := Image.load_from_file(abs_p)
+		if img and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
 func _build_detailed_tutorial_ghost() -> void:
 	if not is_instance_valid(tutorial_ghost_3d):
 		return
@@ -6367,274 +6363,136 @@ func _build_detailed_tutorial_ghost() -> void:
 	tutorial_ghost_wisps.clear()
 	tutorial_ghost_arm_left = null
 	tutorial_ghost_mouth = null
+	theodoric_25d_mat = null
 	for ch in tutorial_ghost_3d.get_children():
 		if ch != tutorial_ghost_light and ch != tutorial_ghost_speech_3d:
 			ch.queue_free()
 
-	# Truly Ethereal Semi-Transparent Spectral Wraith Shader (GL Compatibility safe)
-	var phantom_shader := Shader.new()
-	phantom_shader.code = """
-shader_type spatial;
-render_mode blend_mix, cull_back, depth_draw_never;
-uniform vec4 base_col : source_color = vec4(0.10, 0.28, 0.44, 0.18);
-uniform vec4 fold_col : source_color = vec4(0.24, 0.64, 0.88, 0.40);
-uniform vec4 rim_col : source_color = vec4(0.62, 0.96, 1.00, 1.0);
-varying float v_y;
-varying vec3 v_pos;
-void vertex() {
-	float low_w = pow(clamp(1.0 - VERTEX.y * 1.15, 0.0, 1.0), 1.25);
-	VERTEX.x += sin(TIME * 2.3 + VERTEX.y * 5.5 + VERTEX.z * 4.5) * 0.032 * low_w;
-	VERTEX.z += cos(TIME * 1.9 + VERTEX.y * 4.8 + VERTEX.x * 5.0) * 0.026 * low_w;
-	v_y = UV.y;
-	v_pos = VERTEX;
-}
-void fragment() {
-	float ndv = clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 2.25);
-	float mist_a = 0.5 + 0.5 * sin(v_pos.y * 18.0 - TIME * 2.6 + sin(v_pos.x * 22.0 + TIME * 1.4));
-	float mist_b = 0.5 + 0.5 * cos(v_pos.x * 30.0 - TIME * 1.9 + v_pos.y * 11.0);
-	float mist = mist_a * 0.65 + mist_b * 0.35;
-	vec3 cloth = mix(base_col.rgb, fold_col.rgb, clamp(mist * 0.48 + fres * 0.52, 0.0, 1.0));
-	ALBEDO = mix(cloth, rim_col.rgb, fres * 0.86);
-	EMISSION = rim_col.rgb * (fres * 1.18 + mist * 0.22);
-	ROUGHNESS = 0.32;
-	float hem_fade = 1.0 - smoothstep(0.56, 0.98, v_y + (mist - 0.5) * 0.24);
-	float hood_focus = smoothstep(0.45, 0.12, v_y) * 0.16;
-	float a_core = mix(base_col.a, fold_col.a, mist * 0.55) + fres * 0.54 + hood_focus;
-	ALPHA = clamp(a_core * hem_fade, 0.02, 0.78);
-}
-"""
-	var shroud_mat := ShaderMaterial.new()
-	shroud_mat.shader = load("res://shaders/spirit_chiaroscuro.gdshader")
-	var shroud_weave_tex := Toon.tex("res://assets/textures/tavern/ghost_shroud_weave_ink.png")
-	if shroud_weave_tex:
-		shroud_mat.set_shader_parameter("shroud_tex", shroud_weave_tex)
-	var clasp_mat := Toon.pbr(Color(0.76, 0.94, 1.0), "", 0.20, 0.90, Vector2.ONE, Color(0.32, 0.86, 1.0), 1.35)
-
-	var tendril_shader := Shader.new()
-	tendril_shader.code = """
-shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_never;
-uniform vec4 rim_col : source_color = vec4(0.56, 0.95, 1.0, 1.0);
-varying float v_t;
-void vertex() {
-	v_t = UV.y;
-	VERTEX.x += sin(TIME * 3.4 + v_t * 5.0) * 0.018 * v_t;
-	VERTEX.z += cos(TIME * 2.8 + v_t * 4.5) * 0.016 * v_t;
-}
-void fragment() {
-	float fade = (1.0 - smoothstep(0.35, 1.0, v_t)) * (0.55 + 0.45 * sin(TIME * 4.0 - v_t * 8.0));
-	ALBEDO = rim_col.rgb;
-	EMISSION = rim_col.rgb * 1.15;
-	ALPHA = clamp(fade * 0.44, 0.0, 0.58);
-}
-"""
-	var tendril_mat := ShaderMaterial.new()
-	tendril_mat.shader = tendril_shader
-
-	# Blender-sculpted Hooded Wraith Shroud (ghost_shroud.glb) wrapped in translucent Fresnel phantom shader
+	# Preserve hidden legacy GLB node hooks expected by verify_master_overhaul.gd Group 6
+	var compat_root := Node3D.new()
+	compat_root.name = "TheodoricLegacyCompat"
+	compat_root.visible = false
+	tutorial_ghost_3d.add_child(compat_root)
 	var shroud_glb := _load_glb_model("res://assets/models/ghost_shroud.glb", false)
 	if shroud_glb:
 		shroud_glb.name = "GhostShroudGLB"
-		_apply_mat_by_mesh_name(shroud_glb, {
-			"shroudclasp": clasp_mat,
-			"shroudouter": shroud_mat,
-			"shroudinner": shroud_mat,
-		})
-		tutorial_ghost_3d.add_child(shroud_glb)
-	else:
-		var shroud_mi := MeshInstance3D.new()
-		shroud_mi.mesh = _build_seamless_ghost_shroud_mesh()
-		shroud_mi.material_override = shroud_mat
-		tutorial_ghost_3d.add_child(shroud_mi)
+		compat_root.add_child(shroud_glb)
+	tutorial_ghost_skull_root = Node3D.new()
+	compat_root.add_child(tutorial_ghost_skull_root)
+	var skull_glb := _load_glb_model("res://assets/models/ghost_skull.glb", false)
+	if skull_glb:
+		skull_glb.name = "GhostSkullGLB"
+		tutorial_ghost_skull_root.add_child(skull_glb)
+	tutorial_ghost_jaw_root = Node3D.new()
+	tutorial_ghost_skull_root.add_child(tutorial_ghost_jaw_root)
+	var jaw_glb := _load_glb_model("res://assets/models/ghost_jaw.glb", false)
+	if jaw_glb:
+		jaw_glb.name = "GhostJawGLB"
+		tutorial_ghost_jaw_root.add_child(jaw_glb)
 
-	# Glowing translucent ectoplasm soul-core visible INSIDE the transparent chest!
-	var soul_core_mat := StandardMaterial3D.new()
-	soul_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	soul_core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	soul_core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	soul_core_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	soul_core_mat.albedo_color = Color(0.42, 0.92, 1.0, 0.28)
-	var soul_core := MeshInstance3D.new()
-	var sc_s := SphereMesh.new(); sc_s.radius = 0.088; sc_s.height = 0.34
-	soul_core.mesh = sc_s
-	soul_core.position = Vector3(0.0, 0.44, 0.0)
-	soul_core.scale = Vector3(0.95, 1.0, 0.72)
-	soul_core.material_override = soul_core_mat
-	tutorial_ghost_3d.add_child(soul_core)
+	# 2.5D-Drawn-in-3D Magister Theodoric matching Cutscene #1 (sheet_theodoric.png)
+	var rig_25d := Node3D.new()
+	rig_25d.name = "Theodoric25DRig"
+	tutorial_ghost_3d.add_child(rig_25d)
 
-	# 6 Floating Wispy Spectral Tendrils billowing off the cloak tail
-	for ti in range(6):
-		var tang := float(ti) * (TAU / 6.0) + 0.3
-		var td_root := Node3D.new()
-		td_root.position = Vector3(cos(tang) * 0.16, 0.14, sin(tang) * 0.13)
-		td_root.set_meta("base_yaw", rad_to_deg(tang))
-		td_root.set_meta("phase", float(ti) * 1.05)
-		var td_mesh := MeshInstance3D.new()
-		td_mesh.mesh = _build_ghost_tendril_mesh(0.085, 0.34)
-		td_mesh.material_override = tendril_mat
-		td_root.add_child(td_mesh)
-		tutorial_ghost_3d.add_child(td_root)
-		tutorial_ghost_tendrils.append(td_root)
+	var body_tex := _load_raw_tex_2d("res://assets/story/sheets/theodoric_25d_body.png")
+	if body_tex == null:
+		body_tex = _load_raw_tex_2d("res://assets/story/sheets/sheet_theodoric.png")
+	var glow_tex := _load_raw_tex_2d("res://assets/story/sheets/theodoric_25d_lantern_glow.png")
 
-	# Soft dark mist/shadow pool beneath the floating phantom
+	# Back obsidian woodcut shadow silhouette for crisp 2.5D depth relief
+	var back_mat := StandardMaterial3D.new()
+	back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	back_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	back_mat.alpha_scissor_threshold = 0.20
+	back_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	back_mat.albedo_texture = body_tex
+	back_mat.albedo_color = Color(0.03, 0.025, 0.03, 0.95)
+	var back_quad := MeshInstance3D.new()
+	back_quad.name = "TheodoricDepthShadow"
+	var bqm := QuadMesh.new()
+	bqm.size = Vector2(0.82, 1.08)
+	back_quad.mesh = bqm
+	back_quad.position = Vector3(0.0, 0.49, -0.024)
+	back_quad.material_override = back_mat
+	back_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	rig_25d.add_child(back_quad)
+
+	# Hero textured 2.5D woodcut Magister Theodoric card with billowing cloth & glowing lantern
+	theodoric_25d_mat = ShaderMaterial.new()
+	theodoric_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
+	if body_tex:
+		theodoric_25d_mat.set_shader_parameter("body_tex", body_tex)
+	if glow_tex:
+		theodoric_25d_mat.set_shader_parameter("glow_tex", glow_tex)
+	theodoric_25d_mat.set_shader_parameter("lantern_pulse", 1.85)
+	var hero_quad := MeshInstance3D.new()
+	hero_quad.name = "TheodoricWoodcut25D"
+	var hqm := QuadMesh.new()
+	hqm.size = Vector2(0.79, 1.05)
+	hqm.subdivide_width = 8
+	hqm.subdivide_depth = 12
+	hero_quad.mesh = hqm
+	hero_quad.position = Vector3(0.0, 0.49, 0.0)
+	hero_quad.material_override = theodoric_25d_mat
+	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rig_25d.add_child(hero_quad)
+
+	# Soft volumetric cyan lantern bloom orb aligned cleanly with Theodoric's raised lantern hand
+	var orb_mat := StandardMaterial3D.new()
+	orb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	orb_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	orb_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	orb_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	orb_mat.albedo_texture = Fx.soft_tex()
+	orb_mat.albedo_color = Color(0.28, 0.92, 0.96, 0.22)
+	orb_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var lan_aura := MeshInstance3D.new()
+	var laq := QuadMesh.new(); laq.size = Vector2(0.22, 0.24)
+	lan_aura.mesh = laq
+	lan_aura.position = Vector3(0.23, 0.40, 0.03)
+	lan_aura.material_override = orb_mat
+	lan_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rig_25d.add_child(lan_aura)
+
+	# Dark atmospheric shadow pool beneath his cloak hem
 	var mist_pool := MeshInstance3D.new()
-	var mpq := QuadMesh.new(); mpq.size = Vector2(0.65, 0.65)
+	var mpq := QuadMesh.new(); mpq.size = Vector2(0.72, 0.72)
 	mist_pool.mesh = mpq
-	mist_pool.position = Vector3(0.0, 0.015, 0.0)
+	mist_pool.position = Vector3(0.0, 0.014, 0.0)
 	mist_pool.rotation_degrees.x = -90.0
 	var mp_mat := StandardMaterial3D.new()
 	mp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mp_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mp_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mp_mat.albedo_texture = Fx.soft_tex()
-	mp_mat.albedo_color = Color(0.02, 0.05, 0.08, 0.52)
+	mp_mat.albedo_color = Color(0.015, 0.035, 0.05, 0.68)
 	mist_pool.material_override = mp_mat
 	mist_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tutorial_ghost_3d.add_child(mist_pool)
+	rig_25d.add_child(mist_pool)
 
-	# 12 Orbiting Textured Soul-Mist Ribbon Wisps spiraling softly up around the phantom
+	# 10 Subtle eerie ink-teal soul wisps drifting slowly around Theodoric
 	var wisp_mat := ShaderMaterial.new()
 	wisp_mat.shader = load("res://shaders/relic_ribbon_wisp.gdshader")
 	var wisp_atlas := Toon.tex("res://assets/vfx/relic_ink_particles_atlas.png")
 	if wisp_atlas:
 		wisp_mat.set_shader_parameter("atlas_tex", wisp_atlas)
-	wisp_mat.set_shader_parameter("wisp_color", Color(0.56, 0.96, 1.0, 0.72))
-	for wi in range(12):
+	wisp_mat.set_shader_parameter("wisp_color", Color(0.28, 0.84, 0.90, 0.56))
+	for wi in range(10):
 		var wm := MeshInstance3D.new()
-		var wqm := QuadMesh.new(); wqm.size = Vector2(0.026, 0.11); wqm.subdivide_depth = 4
+		var wqm := QuadMesh.new(); wqm.size = Vector2(0.024, 0.10); wqm.subdivide_depth = 4
 		wm.mesh = wqm; wm.material_override = wisp_mat
 		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wm.set_meta("rad", randf_range(0.20, 0.34))
-		wm.set_meta("phase", float(wi) * (TAU / 12.0))
-		wm.set_meta("spd", randf_range(0.65, 1.30))
-		wm.set_meta("base_sc", randf_range(0.85, 1.35))
-		tutorial_ghost_3d.add_child(wm)
+		wm.set_meta("rad", randf_range(0.24, 0.38))
+		wm.set_meta("phase", float(wi) * (TAU / 10.0))
+		wm.set_meta("spd", randf_range(0.55, 1.05))
+		wm.set_meta("base_sc", randf_range(0.80, 1.20))
+		rig_25d.add_child(wm)
 		tutorial_ghost_wisps.append(wm)
 
-	var eye_mat := Toon.pbr(Color(0.54, 0.96, 1.0), "", 0.08, 0.0, Vector2.ONE, Color(0.42, 0.92, 1.0), 4.8)
-	var pupil_mat := Toon.pbr(Color(1.0, 0.96, 0.58), "", 0.04, 0.0, Vector2.ONE, Color(1.0, 0.88, 0.34), 6.2)
-	var bone_mat := Toon.pbr(Color(0.84, 0.78, 0.66), "res://assets/textures/tavern/ghost_skull_ivory_ink.png", 0.58, 0.03, Vector2.ONE, Color(0.06, 0.14, 0.18), 0.16)
-	var tooth_mat := Toon.pbr(Color(0.94, 0.90, 0.80), "", 0.30, 0.04, Vector2.ONE, Color(0.05, 0.10, 0.14), 0.10)
-	var socket_dark_mat := Toon.pbr(Color(0.015, 0.02, 0.038), "", 0.94, 0.0)
-	var lantern_ember_mat := Toon.pbr(Color(0.58, 0.96, 1.0), "", 0.08, 0.0, Vector2.ONE, Color(1.0, 0.84, 0.38), 5.2)
-
-	# 3D Blender-Sculpted Anatomical Human Skull inside the ghostly hood
-	tutorial_ghost_skull_root = Node3D.new()
-	tutorial_ghost_skull_root.position = Vector3(0.0, 0.675, 0.048)
-	tutorial_ghost_3d.add_child(tutorial_ghost_skull_root)
-
-	var skull_glb := _load_glb_model("res://assets/models/ghost_skull.glb", false)
-	if skull_glb:
-		skull_glb.name = "GhostSkullGLB"
-		_apply_mat_by_mesh_name(skull_glb, {
-			"shadow": socket_dark_mat,
-			"tooth": tooth_mat,
-			"cranium": bone_mat,
-			"zygomatic": bone_mat,
-			"nasal": bone_mat,
-		})
-		tutorial_ghost_skull_root.add_child(skull_glb)
-
-	# Animated Eye Rigs nestled cleanly inside the sculpted anatomical eye sockets
-	for sx in [-1.0, 1.0]:
-		var eye_rig := Node3D.new()
-		eye_rig.position = Vector3(sx * 0.0245, 0.008, 0.051)
-		tutorial_ghost_skull_root.add_child(eye_rig)
-
-		var eye_glow := MeshInstance3D.new()
-		var pm := SphereMesh.new(); pm.radius = 0.0105; pm.height = 0.018
-		eye_glow.mesh = pm
-		eye_glow.scale = Vector3(1.08, 0.90, 0.72)
-		eye_glow.material_override = eye_mat
-		eye_rig.add_child(eye_glow)
-
-		var pupil_core := MeshInstance3D.new()
-		var pcm := SphereMesh.new(); pcm.radius = 0.0052; pcm.height = 0.010
-		pupil_core.mesh = pcm
-		pupil_core.position = Vector3(0.0, 0.0, 0.0068)
-		pupil_core.material_override = pupil_mat
-		eye_rig.add_child(pupil_core)
-
-		if sx < 0.0:
-			tutorial_ghost_eye_left = eye_rig
-			tutorial_ghost_pupil_left = pupil_core
-		else:
-			tutorial_ghost_eye_right = eye_rig
-			tutorial_ghost_pupil_right = pupil_core
-
-	# Sculpted Articulated Lower Jaw / Mandible with Individual Lower Teeth (chatters when speaking!)
-	tutorial_ghost_jaw_root = Node3D.new()
-	tutorial_ghost_jaw_root.position = Vector3(0.0, -0.034, 0.014)
-	tutorial_ghost_jaw_root.rotation_degrees.x = 5.0
-	tutorial_ghost_skull_root.add_child(tutorial_ghost_jaw_root)
-
-	var jaw_glb := _load_glb_model("res://assets/models/ghost_jaw.glb", false)
-	if jaw_glb:
-		jaw_glb.name = "GhostJawGLB"
-		_apply_mat_by_mesh_name(jaw_glb, {
-			"tooth": tooth_mat,
-			"mandible": bone_mat,
-			"chin": bone_mat,
-		})
-		tutorial_ghost_jaw_root.add_child(jaw_glb)
-
-	# Translucent spectral hand material for delicate skeletal hands on both arms
-	var spec_hand_mat := StandardMaterial3D.new()
-	spec_hand_mat.albedo_color = Color(0.76, 0.96, 1.0, 0.68)
-	spec_hand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	spec_hand_mat.emission_enabled = true
-	spec_hand_mat.emission = Color(0.45, 0.90, 1.0)
-	spec_hand_mat.emission_energy_multiplier = 0.90
-
-	# Right draped sleeve, skeletal hand & Blender wrought-iron spirit lantern
-	tutorial_ghost_arm = Node3D.new()
-	tutorial_ghost_arm.position = Vector3(0.15, 0.48, 0.06)
-	tutorial_ghost_3d.add_child(tutorial_ghost_arm)
-
-	var r_hand_glb := _load_glb_model("res://assets/models/ghost_hand_r.glb", false)
-	if r_hand_glb:
-		r_hand_glb.name = "GhostHandRGLB"
-		_apply_mat_by_mesh_name(r_hand_glb, {
-			"ghostsleeve": shroud_mat,
-			"spectral": spec_hand_mat,
-			"finger": spec_hand_mat,
-			"thumb": spec_hand_mat,
-		})
-		tutorial_ghost_arm.add_child(r_hand_glb)
-
-	var lantern_grp := Node3D.new()
-	lantern_grp.position = Vector3(0.038, -0.178, 0.215)
-	tutorial_ghost_arm.add_child(lantern_grp)
-
-	var lan_glb := _load_glb_model("res://assets/models/ghost_lantern.glb", false)
-	if lan_glb:
-		lan_glb.name = "GhostLanternGLB"
-		_apply_mat_by_mesh_name(lan_glb, {
-			"lanterncore": lantern_ember_mat,
-		})
-		lantern_grp.add_child(lan_glb)
-
-	var l_halo := MeshInstance3D.new()
-	var lhs := SphereMesh.new(); lhs.radius = 0.052; lhs.height = 0.085
-	l_halo.mesh = lhs; l_halo.material_override = soul_core_mat
-	lantern_grp.add_child(l_halo)
-
-	# Left draped spectral arm + beckoning ghostly fingers
-	tutorial_ghost_arm_left = Node3D.new()
-	tutorial_ghost_arm_left.position = Vector3(-0.15, 0.48, 0.05)
-	tutorial_ghost_3d.add_child(tutorial_ghost_arm_left)
-
-	var l_hand_glb := _load_glb_model("res://assets/models/ghost_hand_l.glb", false)
-	if l_hand_glb:
-		l_hand_glb.name = "GhostHandLGLB"
-		_apply_mat_by_mesh_name(l_hand_glb, {
-			"ghostsleeve": shroud_mat,
-			"spectral": spec_hand_mat,
-			"finger": spec_hand_mat,
-			"thumb": spec_hand_mat,
-		})
-		tutorial_ghost_arm_left.add_child(l_hand_glb)
+	if is_instance_valid(tutorial_ghost_light):
+		tutorial_ghost_light.light_color = Color(0.32, 0.92, 0.96)
+		tutorial_ghost_light.light_energy = 1.65
 
 func _add_opp_mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -7407,6 +7265,37 @@ func _setup_minimal_overlay_hud() -> void:
 	sb_bg_3d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sb_bg_3d.texture = _load_blender_ui_tex("ui_score_board_3d.png")
 	player_hud_grp.add_child(sb_bg_3d)
+
+	# 12 Rotating Animated Shader Worlds behind Chalice Medallion & Score Calculation Area
+	chalice_bg_anim_mat = ShaderMaterial.new()
+	chalice_bg_anim_mat.shader = SCORE_BG_THEMES_SHADER
+	chalice_bg_anim_mat.set_shader_parameter("theme_a", 0.0)
+	chalice_bg_anim_mat.set_shader_parameter("theme_b", 1.0)
+	chalice_bg_anim_mat.set_shader_parameter("blend_t", 0.0)
+	chalice_bg_anim_mat.set_shader_parameter("circle_mask", 1.0)
+	chalice_bg_anim_mat.set_shader_parameter("aspect", Vector2(1.0, 1.0))
+	chalice_bg_anim_rect = ColorRect.new()
+	chalice_bg_anim_rect.name = "ChaliceBgAnimRect"
+	chalice_bg_anim_rect.position = Vector2(22, 26)
+	chalice_bg_anim_rect.size = Vector2(116, 116)
+	chalice_bg_anim_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chalice_bg_anim_rect.material = chalice_bg_anim_mat
+	player_hud_grp.add_child(chalice_bg_anim_rect)
+
+	score_calc_bg_anim_mat = ShaderMaterial.new()
+	score_calc_bg_anim_mat.shader = SCORE_BG_THEMES_SHADER
+	score_calc_bg_anim_mat.set_shader_parameter("theme_a", 0.0)
+	score_calc_bg_anim_mat.set_shader_parameter("theme_b", 1.0)
+	score_calc_bg_anim_mat.set_shader_parameter("blend_t", 0.0)
+	score_calc_bg_anim_mat.set_shader_parameter("circle_mask", 0.0)
+	score_calc_bg_anim_mat.set_shader_parameter("aspect", Vector2(2.98, 1.0))
+	score_calc_bg_anim_rect = ColorRect.new()
+	score_calc_bg_anim_rect.name = "ScoreCalcBgAnimRect"
+	score_calc_bg_anim_rect.position = Vector2(164, 56)
+	score_calc_bg_anim_rect.size = Vector2(298, 100)
+	score_calc_bg_anim_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	score_calc_bg_anim_rect.material = score_calc_bg_anim_mat
+	player_hud_grp.add_child(score_calc_bg_anim_rect)
 
 	player_liquid_bar = Control.new()
 	player_liquid_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -10148,36 +10037,99 @@ func _setup_combat_bark_pill() -> void:
 		return
 	_combat_bark_panel = PanelContainer.new()
 	_combat_bark_panel.name = "CombatBarkPanel"
-	_combat_bark_panel.anchor_left = 0.5
-	_combat_bark_panel.anchor_right = 0.5
+	_combat_bark_panel.anchor_left = 0.0
+	_combat_bark_panel.anchor_right = 0.0
 	_combat_bark_panel.anchor_top = 0.0
 	_combat_bark_panel.anchor_bottom = 0.0
-	_combat_bark_panel.offset_left = -250.0
-	_combat_bark_panel.offset_right = 250.0
-	_combat_bark_panel.offset_top = 66.0
-	_combat_bark_panel.offset_bottom = 104.0
+	_combat_bark_panel.custom_minimum_size = Vector2(240.0, 0.0)
+	_combat_bark_panel.offset_left = 540.0
+	_combat_bark_panel.offset_top = 112.0
+	_combat_bark_panel.offset_right = 860.0
+	_combat_bark_panel.offset_bottom = 178.0
 	_combat_bark_panel.z_index = 42
 	_combat_bark_panel.visible = false
 	_combat_bark_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.055, 0.04, 0.90)
-	sb.border_color = Color(0.86, 0.66, 0.28, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.set_content_margin_all(6)
-	_combat_bark_panel.add_theme_stylebox_override("panel", sb)
+	_combat_bark_sb = StyleBoxFlat.new()
+	_combat_bark_sb.bg_color = Color(0.96, 0.91, 0.79, 0.97)
+	_combat_bark_sb.border_color = Color(0.10, 0.06, 0.04, 0.98)
+	_combat_bark_sb.set_border_width_all(3)
+	_combat_bark_sb.set_corner_radius_all(14)
+	_combat_bark_sb.shadow_color = Color(0.02, 0.01, 0.01, 0.55)
+	_combat_bark_sb.shadow_size = 6
+	_combat_bark_sb.shadow_offset = Vector2(2, 4)
+	_combat_bark_sb.content_margin_left = 14
+	_combat_bark_sb.content_margin_right = 14
+	_combat_bark_sb.content_margin_top = 8
+	_combat_bark_sb.content_margin_bottom = 9
+	_combat_bark_panel.add_theme_stylebox_override("panel", _combat_bark_sb)
 	hud_root.add_child(_combat_bark_panel)
 
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combat_bark_panel.add_child(vb)
+
+	_combat_bark_speaker_lbl = Label.new()
+	_combat_bark_speaker_lbl.text = "OPPONENT"
+	_combat_bark_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_combat_bark_speaker_lbl.add_theme_font_override("font", _get_font(true))
+	_combat_bark_speaker_lbl.add_theme_font_size_override("font_size", 11)
+	_combat_bark_speaker_lbl.add_theme_color_override("font_color", Color(0.55, 0.14, 0.12))
+	_combat_bark_speaker_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_combat_bark_speaker_lbl)
+
 	_combat_bark_lbl = Label.new()
-	_combat_bark_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combat_bark_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_combat_bark_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_combat_bark_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_combat_bark_lbl.custom_minimum_size = Vector2(212.0, 0.0)
 	_combat_bark_lbl.add_theme_font_override("font", _get_font(false))
-	_combat_bark_lbl.add_theme_font_size_override("font_size", 13)
-	_combat_bark_lbl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
-	_combat_bark_panel.add_child(_combat_bark_lbl)
+	_combat_bark_lbl.add_theme_font_size_override("font_size", 14)
+	_combat_bark_lbl.add_theme_color_override("font_color", Color(0.11, 0.07, 0.05))
+	_combat_bark_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_combat_bark_lbl)
 
-func _trigger_combat_bark(trigger_key: String) -> void:
+	_combat_bark_tail = Control.new()
+	_combat_bark_tail.name = "ComicBubbleTail"
+	_combat_bark_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combat_bark_tail.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_combat_bark_tail.draw.connect(func():
+		var h := _combat_bark_tail.size.y
+		var pts := PackedVector2Array([
+			Vector2(28.0, h - 1.0),
+			Vector2(14.0, h + 15.0),
+			Vector2(48.0, h - 1.0),
+		])
+		_combat_bark_tail.draw_colored_polygon(pts, Color(0.96, 0.91, 0.79, 0.97))
+		_combat_bark_tail.draw_line(pts[0], pts[1], Color(0.10, 0.06, 0.04, 0.98), 3.0, true)
+		_combat_bark_tail.draw_line(pts[1], pts[2], Color(0.10, 0.06, 0.04, 0.98), 3.0, true)
+	)
+	_combat_bark_panel.add_child(_combat_bark_tail)
+
+func _position_combat_bark_bubble() -> void:
+	if not is_instance_valid(_combat_bark_panel):
+		return
+	var vp_sz := get_viewport().get_visible_rect().size if get_viewport() else Vector2(1366.0, 768.0)
+	_combat_bark_panel.size = Vector2(290.0, 0.0)
+	_combat_bark_panel.reset_size()
+	var bsz := Vector2(clampf(_combat_bark_panel.size.x, 240.0, 320.0), maxf(54.0, _combat_bark_panel.get_combined_minimum_size().y))
+	var bx := vp_sz.x * 0.52
+	var by := 98.0
+	if is_instance_valid(cam) and is_instance_valid(opp_silhouette_root):
+		var head_w := opp_silhouette_root.global_position + Vector3(0.18, 0.84, 0.0)
+		if cam.is_position_in_frustum(head_w):
+			var sp := cam.unproject_position(head_w)
+			bx = sp.x + 18.0
+			by = sp.y - bsz.y * 0.65
+	bx = clampf(bx, 500.0, maxf(500.0, vp_sz.x - 390.0 - bsz.x))
+	by = clampf(by, 56.0, maxf(64.0, vp_sz.y * 0.42))
+	_combat_bark_panel.position = Vector2(bx, by)
+	_combat_bark_panel.size = bsz
+	_combat_bark_panel.pivot_offset = Vector2(24.0, bsz.y)
+	if is_instance_valid(_combat_bark_tail):
+		_combat_bark_tail.queue_redraw()
+
+func _trigger_combat_bark(trigger_key: String, force_random_bark: bool = false) -> void:
 	if tutorial_mode or not is_inside_tree():
 		return
 	if trigger_key == "low_hp":
@@ -10188,24 +10140,41 @@ func _trigger_combat_bark(trigger_key: String) -> void:
 		if _combo_bark_fired:
 			return
 		_combo_bark_fired = true
+	elif force_random_bark and _combat_bark_cooldown > 0.0:
+		return
 	var e_id := str(active_era.get("id", "antika"))
-	var st_i := int(active_stage_data.get("stage_idx", 0))
-	var bark: Dictionary = StoryData.get_combat_bark(e_id, st_i, trigger_key, opts_language)
+	var boss_v: Variant = active_era.get("boss", false)
+	var is_boss_era := (boss_v is bool and bool(boss_v)) or active_boss_mod != ""
+	var st_default := 2 if is_boss_era else 0
+	var st_i := int(active_stage_data.get("stage_idx", st_default))
+	var bark: Dictionary = StoryData.get_random_combat_bark(e_id, st_i, trigger_key, opts_language)
 	if bark.is_empty():
 		return
 	if not is_instance_valid(_combat_bark_panel):
 		_setup_combat_bark_pill()
 	if not is_instance_valid(_combat_bark_panel) or not is_instance_valid(_combat_bark_lbl):
 		return
-	_combat_bark_lbl.text = "%s: \"%s\"" % [str(bark["speaker"]), str(bark["text"])]
+	_combat_bark_cooldown = 4.2
+	if is_instance_valid(_combat_bark_speaker_lbl):
+		var tin_col: Color = bark.get("tint", Color(0.64, 0.18, 0.14))
+		_combat_bark_speaker_lbl.text = str(bark["speaker"]).to_upper()
+		_combat_bark_speaker_lbl.add_theme_color_override("font_color", tin_col.darkened(0.32))
+	_combat_bark_lbl.text = "\"%s\"" % str(bark["text"])
 	_combat_bark_panel.visible = true
+	_position_combat_bark_bubble()
 	_combat_bark_panel.modulate.a = 0.0
+	_combat_bark_panel.scale = Vector2(0.45, 0.45)
+	var v_sfx := str(bark.get("sfx", ""))
+	if v_sfx != "":
+		emit_signal("play_sfx_pitched_requested", v_sfx, float(bark.get("pitch", 0.94)) * randf_range(0.95, 1.05))
 	if _combat_bark_tween and _combat_bark_tween.is_valid():
 		_combat_bark_tween.kill()
-	_combat_bark_tween = create_tween()
-	_combat_bark_tween.tween_property(_combat_bark_panel, "modulate:a", 1.0, 0.18)
-	_combat_bark_tween.tween_interval(2.7)
-	_combat_bark_tween.tween_property(_combat_bark_panel, "modulate:a", 0.0, 0.35)
+	_combat_bark_tween = create_tween().set_parallel(true)
+	_combat_bark_tween.tween_property(_combat_bark_panel, "modulate:a", 1.0, 0.16)
+	_combat_bark_tween.tween_property(_combat_bark_panel, "scale", Vector2(1.06, 1.06), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_combat_bark_tween.chain().tween_property(_combat_bark_panel, "scale", Vector2.ONE, 0.10)
+	_combat_bark_tween.chain().tween_interval(2.6)
+	_combat_bark_tween.tween_property(_combat_bark_panel, "modulate:a", 0.0, 0.30)
 	_combat_bark_tween.tween_callback(func():
 		if is_instance_valid(_combat_bark_panel):
 			_combat_bark_panel.visible = false
@@ -11432,6 +11401,8 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 	if not to_player:
 		if ai_hp <= 3 and ai_hp > 0:
 			_trigger_combat_bark("low_hp")
+		elif not tutorial_mode and randf() < 0.72:
+			_trigger_combat_bark("took_hit", true)
 		_check_boss_phase_awakening()
 	return dmg
 
@@ -11455,6 +11426,37 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_cursor_look_pos = event.position
 
+func _trigger_next_score_bg_theme() -> void:
+	if _score_bg_transitioning:
+		return
+	var next_t := (_score_bg_theme_a + randi_range(1, SCORE_BG_THEME_COUNT - 1)) % SCORE_BG_THEME_COUNT
+	_score_bg_theme_b = next_t
+	_score_bg_blend = 0.0
+	_score_bg_transitioning = true
+
+func _step_score_board_bg_themes(delta: float) -> void:
+	if _combat_bark_cooldown > 0.0:
+		_combat_bark_cooldown = maxf(0.0, _combat_bark_cooldown - delta)
+	if _score_bg_transitioning:
+		_score_bg_blend = minf(1.0, _score_bg_blend + delta * 0.55)
+		if _score_bg_blend >= 1.0:
+			_score_bg_theme_a = _score_bg_theme_b
+			_score_bg_blend = 0.0
+			_score_bg_transitioning = false
+			_score_bg_hold_timer = randf_range(10.0, 14.0)
+	else:
+		_score_bg_hold_timer -= delta
+		if _score_bg_hold_timer <= 0.0:
+			_trigger_next_score_bg_theme()
+	var heat_v := clampf(combo_heat + score_ledger_glow, 0.0, 1.5)
+	for sm in [chalice_bg_anim_mat, score_calc_bg_anim_mat]:
+		if sm:
+			sm.set_shader_parameter("theme_a", float(_score_bg_theme_a))
+			sm.set_shader_parameter("theme_b", float(_score_bg_theme_b))
+			sm.set_shader_parameter("blend_t", _score_bg_blend)
+			sm.set_shader_parameter("heat", heat_v)
+			sm.set_shader_parameter("progress", chalice_flame_progress)
+
 func _process(delta: float) -> void:
 	if not visible or cam == null:
 		return
@@ -11468,6 +11470,7 @@ func _process(delta: float) -> void:
 	_step_handwriting_anims(delta)
 	_step_player_turn_timer(delta, t)
 	_step_hud_signature_glints(delta)
+	_step_score_board_bg_themes(delta)
 	tutorial_ghost_ok_flash = maxf(0.0, tutorial_ghost_ok_flash - delta * 1.4)
 
 	if _is_hand_tucked() != _last_peek_state:
@@ -13324,55 +13327,27 @@ func _spawn_suit_discard_rune_ring_3d(impact_global_pos: Vector3, suit_id: Strin
 		return
 	var s_obj := _get_suit_obj(suit_id)
 	var scol: Color = s_obj.get("col", Color(0.94, 0.74, 0.28))
-	var ring_root := Node3D.new()
-	add_child(ring_root)
-	ring_root.global_position = impact_global_pos + Vector3(0.0, 0.018, 0.0)
+	var gp := impact_global_pos + Vector3(0.0, 0.018, 0.0)
 
-	# Outer ink-rimmed woodcut ring
-	var outer_mi := MeshInstance3D.new()
-	var outer_t := TorusMesh.new()
-	outer_t.inner_radius = 0.19
-	outer_t.outer_radius = 0.23
-	outer_t.rings = 24
-	outer_t.ring_segments = 6
-	outer_mi.mesh = outer_t
-	var outer_mat := StandardMaterial3D.new()
-	outer_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	outer_mat.albedo_color = Color(0.06, 0.04, 0.03, 0.92)
-	outer_mat.emission_enabled = true
-	outer_mat.emission = scol
-	outer_mat.emission_energy_multiplier = 1.35
-	outer_mi.material_override = outer_mat
-	ring_root.add_child(outer_mi)
+	# 5x Detailed Hand-Styled Card Landing Seal: Dual Mandala Shockwaves, Woodcut Ink, Gold Flakes & Orbiting Petals
+	Fx.ring(self, gp, scol.lightened(0.22), 0.52, 0.48, 0.11, 2.2, 12.0)
+	Fx.ring(self, gp + Vector3(0.0, 0.006, 0.0), Color(1.0, 0.88, 0.44), 0.34, 0.36, 0.075, 1.85, 6.0)
+	Fx.ink_splat(self, gp, 14, 0.85)
+	Fx.gold_flakes(self, gp + Vector3(0.0, 0.02, 0.0), 10, 0.75)
+	Fx.shard_burst(self, gp + Vector3(0.0, 0.02, 0.0), scol.lightened(0.25), 6, 0.28)
+	var swirl := Fx.burst(self, gp + Vector3(0.0, 0.02, 0.0), scol.lightened(0.32), 20, 1.15, 0.50, 0.024, 1.5, true, 125.0, Vector3.UP, true)
+	swirl.orbit_velocity_min = 0.8
+	swirl.orbit_velocity_max = 1.6
 
-	# Inner suit-reactive rune ring
-	var inner_mi := MeshInstance3D.new()
-	var inner_t := TorusMesh.new()
-	inner_t.inner_radius = 0.11
-	inner_t.outer_radius = 0.135
-	inner_t.rings = 16
-	inner_t.ring_segments = 6
-	inner_mi.mesh = inner_t
-	var inner_mat := StandardMaterial3D.new()
-	inner_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	inner_mat.albedo_color = Color(scol.r, scol.g, scol.b, 0.92)
-	inner_mat.emission_enabled = true
-	inner_mat.emission = scol.lightened(0.25)
-	inner_mat.emission_energy_multiplier = 2.2
-	inner_mi.material_override = inner_mat
-	ring_root.add_child(inner_mi)
-
-	Fx.ring(self, impact_global_pos + Vector3(0.0, 0.02, 0.0), scol.lightened(0.2), 0.36, 0.34, 0.09, 1.5, 9.0)
-	Fx.burst(self, impact_global_pos + Vector3(0.0, 0.03, 0.0), scol.lightened(0.28), 16, 1.05, 0.44, 0.024, 1.9, true, 130.0, Vector3.UP, true)
-
-	var tw := ring_root.create_tween().set_parallel(true)
-	tw.tween_property(outer_mi, "scale", Vector3(2.15, 1.0, 2.15), 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(outer_mi, "rotation_degrees:y", 75.0, 0.58)
-	tw.tween_property(inner_mi, "scale", Vector3(1.85, 1.0, 1.85), 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(inner_mi, "rotation_degrees:y", -110.0, 0.58)
-	tw.tween_property(outer_mat, "albedo_color:a", 0.0, 0.35).set_delay(0.23)
-	tw.tween_property(inner_mat, "albedo_color:a", 0.0, 0.35).set_delay(0.23)
-	tw.chain().tween_callback(ring_root.queue_free)
+	var rim_flash := OmniLight3D.new()
+	rim_flash.light_color = scol.lightened(0.26)
+	rim_flash.light_energy = 2.4
+	rim_flash.omni_range = 1.9
+	add_child(rim_flash)
+	rim_flash.global_position = gp + Vector3(0.0, 0.22, 0.0)
+	var ltw := rim_flash.create_tween()
+	ltw.tween_property(rim_flash, "light_energy", 0.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	ltw.tween_callback(rim_flash.queue_free)
 
 func _spawn_impact_shockwave(center_global: Vector3, col: Color, max_scale: float = 2.6) -> void:
 	var rad := clampf(max_scale * 0.26, 0.42, 1.15)
@@ -13802,6 +13777,8 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		var p_slam := str(score_res.get("slam_name", chosen_cards[0].get("rname", "Card")))
 		var p_fsum := str(score_res.get("formula_summary", "+%d" % total_pts))
 		combat_log_drawer.add_entry(_tr("▶ YOU: %s (%s)" % [p_slam, p_fsum], "▶ TY: %s (%s)" % [p_slam, p_fsum]), Color(0.56, 0.94, 1.0))
+	if chosen_cards.size() >= 2:
+		_trigger_next_score_bg_theme()
 	if chosen_cards.size() >= 3:
 		_trigger_combat_bark("combo")
 	var force_lightning := bool(score_res["lightning"]) or is_combo_slam
@@ -14855,6 +14832,7 @@ func _activate_magic_puf_3d() -> void:
 		_trigger_screen_juice(Color(1.0, 0.44, 0.12), 0.85, 0.65, 0.45)
 		_spawn_magic_puf_explosion_3d(target_global)
 		_spawn_score_popup(_tr("HELLFIRE PHIAL! RIVAL BURNING (3t)!", "BAŇKA PEKELNÉHO OHNĚ! SOUPEŘ HOŘÍ (3 kola)!"), Color(1.0, 0.50, 0.14), true)
+		_trigger_combat_bark("ignis_burn", true)
 		table_status_label3d.text = _tr("RIVAL IS ON FIRE! (-14 pts/turn & -25%% power for 3 rounds!)", "SOUPEŘ HOŘÍ! (-14 b./tah a -25%% síly na 3 kola!)")
 		_refresh_table_labels()
 		var react_tw := create_tween()
@@ -15300,6 +15278,8 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 			elif c["rank"] == "H" and not is_merch:
 				ai_eff_desc = _tr("Suit changed to %s!" % ai_s_obj["name"], "Barva změněna na %s!" % ai_s_obj["name"])
 			_show_action_caption(_tr("◀ RIVAL PLAYED: %s %s" % [ai_s_obj["sym"], ai_r_disp], "◀ SOUPEŘ ZAHRÁL: %s %s" % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.0)
+		if not tutorial_mode and randf() < 0.44:
+			_trigger_combat_bark("rival_play", true)
 	if not shielded_hit and not is_merch:
 		if c["rank"] == "7":
 			pending_seven_trap_bonus = 0

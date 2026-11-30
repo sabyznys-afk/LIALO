@@ -4,6 +4,7 @@ class_name FxLib
 ## All functions take a parent Node3D (inside the tree) and GLOBAL positions.
 
 const RING_SHADER := preload("res://shaders/fx_ring.gdshader")
+const PILLAR_SHADER := preload("res://shaders/fx_arcane_pillar.gdshader")
 const FONT_PATH := "res://assets/fonts/LialoDisplay.ttf"
 
 static var _soft_tex: Texture2D
@@ -244,26 +245,8 @@ static func dagger_slash(parent: Node3D, gpos: Vector3, toward: Vector3, power: 
 		tw.tween_property(root, "global_position", toward + Vector3(0, 0.25, 0), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(root, "scale", Vector3.ONE * 0.05, 0.24)
 		tw.tween_callback(root.queue_free)
-	# crimson slash arcs (thin flat torus-like rings tilted vertically)
-	for k in range(2):
-		var arc := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.26
-		tm.outer_radius = 0.275
-		tm.rings = 24
-		tm.ring_segments = 6
-		arc.mesh = tm
-		var am := _unlit_mat(Color(1.0, 0.18, 0.12, 0.9))
-		arc.material_override = am
-		parent.add_child(arc)
-		arc.global_position = gpos + Vector3(0, 0.24, 0)
-		arc.rotation_degrees = Vector3(90.0, 0.0, 45.0 if k == 0 else -45.0)
-		arc.scale = Vector3(0.3, 0.3, 0.3)
-		var atw := arc.create_tween()
-		atw.tween_interval(0.05 * k)
-		atw.tween_property(arc, "scale", Vector3(1.25, 1.25, 1.25), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		atw.parallel().tween_property(am, "albedo_color:a", 0.0, 0.30)
-		atw.tween_callback(arc.queue_free)
+	for side in [-1.0, 1.0]:
+		tybw_slash_arc(parent, gpos + Vector3(0.0, 0.18, 0.0), toward + Vector3(0.0, 0.18, 0.0), Color(1.0, 0.22, 0.14), true, 0.85 * power, side * 34.0)
 	ring(parent, gpos + Vector3(0, 0.012, 0), Color(1.0, 0.12, 0.08), 0.75 * power, 0.50, 0.10, 2.2, 12.0)
 	burst(parent, gpos + Vector3(0, 0.2, 0), Color(1.0, 0.18, 0.10), 26, 1.6, 0.5, 0.03, 2.5, true, 160.0)
 
@@ -310,28 +293,93 @@ static func sigil_clock(parent: Node3D, gpos: Vector3, side_pos: Vector3, power:
 	rtw.tween_callback(hand_root.queue_free)
 
 
-## Vertical pillar of light (Horník suit lock, Crown, etc.).
+## 5x Detail Arcane Vortex Pillar (replaces plain cylinder with twin counter-spiraling rune helices, base mandalas & rising spark spiral).
 static func light_pillar(parent: Node3D, gpos: Vector3, col: Color, height: float = 1.6, dur: float = 0.8) -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.10
-	cm.bottom_radius = 0.16
-	cm.height = height
-	cm.cap_top = false
-	cm.cap_bottom = false
-	mi.mesh = cm
-	var m := _unlit_mat(Color(col.r, col.g, col.b, 0.55))
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
-	mi.global_position = gpos + Vector3(0, height * 0.5, 0)
-	mi.scale = Vector3(0.1, 1.0, 0.1)
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3(1.0, 1.0, 1.0), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(dur * 0.4)
-	tw.tween_property(mi, "scale", Vector3(0.05, 1.2, 0.05), dur * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(m, "albedo_color:a", 0.0, dur * 0.5)
-	tw.tween_callback(mi.queue_free)
+	if not is_instance_valid(parent):
+		return
+	var root := Node3D.new()
+	root.name = "ArcaneVortexPillar"
+	parent.add_child(root)
+	root.global_position = gpos
+
+	# Twin counter-rotating etched shader vortex cones/cylinders
+	var outer_mi := MeshInstance3D.new()
+	var outer_cm := CylinderMesh.new()
+	outer_cm.top_radius = 0.24
+	outer_cm.bottom_radius = 0.14
+	outer_cm.height = height
+	outer_cm.radial_segments = 24
+	outer_cm.cap_top = false
+	outer_cm.cap_bottom = false
+	outer_mi.mesh = outer_cm
+	outer_mi.position = Vector3(0, height * 0.5, 0)
+	var outer_sm := ShaderMaterial.new()
+	outer_sm.shader = PILLAR_SHADER
+	outer_sm.set_shader_parameter("pillar_color", Color(col.r, col.g, col.b, 1.0))
+	outer_sm.set_shader_parameter("core_color", Color(1.0, 0.92, 0.62, 1.0))
+	outer_sm.set_shader_parameter("spin_speed", 2.8)
+	outer_sm.set_shader_parameter("intensity", 2.1)
+	outer_sm.set_shader_parameter("opacity", 1.0)
+	outer_mi.material_override = outer_sm
+	outer_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(outer_mi)
+
+	var inner_mi := MeshInstance3D.new()
+	var inner_cm := CylinderMesh.new()
+	inner_cm.top_radius = 0.10
+	inner_cm.bottom_radius = 0.08
+	inner_cm.height = height * 0.96
+	inner_cm.radial_segments = 18
+	inner_cm.cap_top = false
+	inner_cm.cap_bottom = false
+	inner_mi.mesh = inner_cm
+	inner_mi.position = Vector3(0, height * 0.48, 0)
+	var inner_sm := ShaderMaterial.new()
+	inner_sm.shader = PILLAR_SHADER
+	inner_sm.set_shader_parameter("pillar_color", col.lightened(0.35))
+	inner_sm.set_shader_parameter("core_color", Color(1.0, 0.98, 0.85, 1.0))
+	inner_sm.set_shader_parameter("spin_speed", -4.2)
+	inner_sm.set_shader_parameter("intensity", 2.6)
+	inner_sm.set_shader_parameter("opacity", 0.95)
+	inner_mi.material_override = inner_sm
+	inner_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(inner_mi)
+
+	# Ground rune mandalas + rising orbital ember helix + brief pillar light
+	ring(parent, gpos + Vector3(0, 0.015, 0), col.lightened(0.25), 0.62, dur * 0.72, 0.10, 2.2, 12.0)
+	ring(parent, gpos + Vector3(0, 0.022, 0), Color(1.0, 0.88, 0.46), 0.38, dur * 0.55, 0.07, 1.9, 6.0)
+	var p := burst(parent, gpos + Vector3(0, 0.04, 0), col.lightened(0.30), 30, 1.35, dur * 0.95, 0.028, -1.25, true, 22.0, Vector3.UP, true)
+	p.orbit_velocity_min = 1.1
+	p.orbit_velocity_max = 1.9
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = 0.16
+	p.emission_ring_inner_radius = 0.10
+	p.emission_ring_height = 0.02
+
+	var pl := OmniLight3D.new()
+	pl.light_color = col.lightened(0.28)
+	pl.light_energy = 2.8
+	pl.omni_range = 2.6
+	parent.add_child(pl)
+	pl.global_position = gpos + Vector3(0, 0.45, 0)
+	var ltw := pl.create_tween()
+	ltw.tween_property(pl, "light_energy", 0.0, dur * 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ltw.tween_callback(pl.queue_free)
+
+	root.scale = Vector3(0.18, 0.25, 0.18)
+	var tw := root.create_tween()
+	tw.tween_property(root, "scale", Vector3(1.08, 1.0, 1.08), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(outer_mi, "rotation_degrees:y", 190.0, dur).from(0.0)
+	tw.parallel().tween_property(inner_mi, "rotation_degrees:y", -280.0, dur).from(0.0)
+	tw.tween_interval(dur * 0.34)
+	tw.tween_property(root, "scale", Vector3(0.08, 1.18, 0.08), dur * 0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_method(func(v: float):
+		if is_instance_valid(outer_mi):
+			outer_sm.set_shader_parameter("opacity", v)
+			inner_sm.set_shader_parameter("opacity", v)
+	, 1.0, 0.0, dur * 0.46)
+	tw.tween_callback(root.queue_free)
 
 
 ## 4-colour prismatic compass spin that locks onto the chosen suit colour.
@@ -561,24 +609,26 @@ static func attach_magical_card_trail(card_node: Node3D, col: Color) -> Dictiona
 	return handles
 
 
-## Unified high-craft card-play impact shockwave + woodcut ink + ember burst + warm table flash.
+## Unified high-craft card-play impact shockwave + woodcut ink + ember burst + twin arcane rings + warm table flash.
 static func card_slam_master(parent: Node3D, impact_pos: Vector3, col: Color, intensity: float = 1.0) -> void:
 	if not is_instance_valid(parent):
 		return
 	var pwr := clampf(intensity, 0.6, 2.0)
-	ink_splat(parent, impact_pos, int(round(14.0 * pwr)), pwr)
-	burst(parent, impact_pos + Vector3(0.0, 0.025, 0.0), col.lightened(0.22), int(round(20.0 * pwr)), 1.35 * pwr, 0.52, 0.028, 2.0, true, 125.0, Vector3.UP, true)
-	ring(parent, impact_pos + Vector3(0.0, 0.014, 0.0), col.lightened(0.20), 0.58 * pwr, 0.42, 0.11, 2.1, 10.0)
-	ring(parent, impact_pos + Vector3(0.0, 0.018, 0.0), Color(1.0, 0.90, 0.52), 0.36 * pwr, 0.32, 0.07, 1.7, 0.0)
+	ink_splat(parent, impact_pos, int(round(18.0 * pwr)), pwr)
+	burst(parent, impact_pos + Vector3(0.0, 0.025, 0.0), col.lightened(0.24), int(round(26.0 * pwr)), 1.48 * pwr, 0.56, 0.030, 1.9, true, 130.0, Vector3.UP, true)
+	gold_flakes(parent, impact_pos + Vector3(0.0, 0.04, 0.0), int(round(12.0 * pwr)), pwr * 0.85)
+	ring(parent, impact_pos + Vector3(0.0, 0.014, 0.0), col.lightened(0.22), 0.64 * pwr, 0.46, 0.11, 2.25, 12.0)
+	ring(parent, impact_pos + Vector3(0.0, 0.019, 0.0), Color(1.0, 0.90, 0.52), 0.42 * pwr, 0.36, 0.075, 1.9, 6.0)
+	shard_burst(parent, impact_pos + Vector3(0.0, 0.03, 0.0), col.lightened(0.18), int(round(8.0 * pwr)), 0.32 * pwr)
 	var imp_light := OmniLight3D.new()
 	imp_light.light_color = col.lightened(0.30)
-	imp_light.light_energy = 3.6 * pwr
-	imp_light.omni_range = 2.8
+	imp_light.light_energy = 4.0 * pwr
+	imp_light.omni_range = 3.0
 	imp_light.omni_attenuation = 1.3
 	parent.add_child(imp_light)
 	imp_light.global_position = impact_pos + Vector3(0.0, 0.28, 0.0)
 	var ltw := imp_light.create_tween()
-	ltw.tween_property(imp_light, "light_energy", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	ltw.tween_property(imp_light, "light_energy", 0.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	ltw.tween_callback(imp_light.queue_free)
 
 
