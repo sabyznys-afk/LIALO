@@ -1096,7 +1096,7 @@ func _spawn_tavern_hearth(parent: Node3D, pos: Vector3, stone_mat: Material, woo
 	hearth_fire_light = OmniLight3D.new()
 	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0); hearth_fire_light.light_color = Color(1.0, 0.56, 0.18)
 	hearth_fire_light.light_energy = 2.8; hearth_fire_light.omni_range = 6.2
-	hearth_fire_light.shadow_enabled = true; hearth_fire_light.shadow_bias = 0.05; hearth.add_child(hearth_fire_light)
+	hearth_fire_light.shadow_enabled = false; hearth_fire_light.shadow_bias = 0.05; hearth.add_child(hearth_fire_light)
 
 
 func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_mat: Material) -> void:
@@ -1126,7 +1126,7 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 	moon_light.position = Vector3(0.0, 0.25, -0.35); moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
 	moon_light.spot_range = 7.5; moon_light.spot_angle = 44.0
 	moon_light.light_color = Color(0.46, 0.72, 1.0); moon_light.light_energy = 2.4
-	moon_light.shadow_enabled = true; moon_light.shadow_bias = 0.04
+	moon_light.shadow_enabled = false; moon_light.shadow_bias = 0.04
 	root.add_child(moon_light); storm_window_lights.append(moon_light)
 	var ray_mat := ShaderMaterial.new()
 	ray_mat.shader = load("res://shaders/window_godray.gdshader")

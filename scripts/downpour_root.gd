@@ -1640,6 +1640,7 @@ func _build_splash_screen() -> void:
 	splash_3d_vp.own_world_3d = true
 	splash_3d_vp.msaa_3d = Viewport.MSAA_4X
 	splash_3d_vp.size = Vector2i(1280, 446)
+	splash_3d_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if DisplayServer.get_name() == "headless" else SubViewport.UPDATE_WHEN_VISIBLE
 	splash_3d_container.add_child(splash_3d_vp)
 
 	var we := WorldEnvironment.new()
@@ -2865,7 +2866,7 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 			vp.size = Vector2i(196, 220)
 			vp.own_world_3d = true
 			vp.transparent_bg = true
-			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 			vpc.add_child(vp)
 			var env := WorldEnvironment.new()
 			var we := Environment.new()

@@ -154,6 +154,11 @@ func _exit_tree() -> void:
 
 func open_inspector() -> void:
 	visible = true
+	if not _is_headless:
+		if is_instance_valid(_vp):
+			_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		if is_instance_valid(_fpv_vp):
+			_fpv_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	if _all_items.is_empty():
 		_catalog_all_items()
 		_apply_filter()
@@ -165,6 +170,10 @@ func close_inspector() -> void:
 	if not visible:
 		return
 	_stop_all_previews()
+	if is_instance_valid(_vp):
+		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if is_instance_valid(_fpv_vp):
+		_fpv_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	visible = false
 	closed.emit()
 
@@ -484,7 +493,7 @@ func _build_stage_3d() -> void:
 	_vp.size = Vector2i(760, 480)
 	_vp.own_world_3d = true
 	_vp.transparent_bg = true
-	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _is_headless else SubViewport.UPDATE_ALWAYS
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_vp_container.add_child(_vp)
 
 	var env := WorldEnvironment.new()
@@ -586,7 +595,7 @@ func _build_stage_fpv() -> void:
 	_fpv_vp.size = Vector2i(960, 540)
 	_fpv_vp.own_world_3d = true
 	_fpv_vp.msaa_3d = Viewport.MSAA_4X
-	_fpv_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _is_headless else SubViewport.UPDATE_ALWAYS
+	_fpv_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_fpv_vp_container.add_child(_fpv_vp)
 
 	var env := WorldEnvironment.new()

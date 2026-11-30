@@ -1387,7 +1387,7 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 			svp.size = Vector2i(140, 66)
 			svp.own_world_3d = true
 			svp.transparent_bg = true
-			svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			svp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 			svc.add_child(svp)
 
 			var env := WorldEnvironment.new()

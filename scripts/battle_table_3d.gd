@@ -428,6 +428,17 @@ var _score_fx_rings: Array[Dictionary] = []
 var _score_fx_beams_alpha: float = 0.0
 var _score_fx_active_time: float = 0.0
 
+var _hud_last_player_sc: int = -999999
+var _hud_last_target_sc: int = -999999
+var _hud_last_ai_sc: int = -999999
+var _hud_last_lap_num: int = -1
+var _hud_last_chalice_prog: float = -1.0
+var _hud_last_pending_pts: int = -1
+var _hud_combo_dial_was_active: bool = false
+var _hud_last_ghost_float_y: float = -9999.0
+var _hud_last_ghost_step: int = -1
+var _cached_ghost_wave_border: Control = null
+
 var rival_hud_grp: Control
 var ai_liquid_bar: Control
 var ai_score_lbl: Label
@@ -3596,7 +3607,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	moon_light.spot_angle = 44.0
 	moon_light.light_color = Color(0.46, 0.72, 1.0)
 	moon_light.light_energy = 2.4
-	moon_light.shadow_enabled = true
+	moon_light.shadow_enabled = false
 	moon_light.shadow_bias = 0.04
 	root.add_child(moon_light)
 	storm_window_lights.append(moon_light)
@@ -4095,7 +4106,7 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 	hearth_fire_light.light_color = Color(1.0, 0.56, 0.18)
 	hearth_fire_light.light_energy = 2.8
 	hearth_fire_light.omni_range = 6.2
-	hearth_fire_light.shadow_enabled = true
+	hearth_fire_light.shadow_enabled = false
 	hearth_fire_light.shadow_bias = 0.05
 	hearth.add_child(hearth_fire_light)
 
@@ -11758,14 +11769,18 @@ func _process(delta: float) -> void:
 			emit_signal("play_sfx_pitched_requested", "card_hover", clampf(0.98 + (display_player_score / maxf(1.0, float(target_score))) * 0.48, 0.98, 1.55))
 	elif player_score_lbl and player_score_lbl.scale.distance_to(Vector2.ONE) > 0.005:
 		player_score_lbl.scale = player_score_lbl.scale.lerp(Vector2.ONE, clampf(delta * 14.0, 0.0, 1.0))
+	var target_changed := (target_score != _hud_last_target_sc)
 	var shown_sc := int(round(display_player_score)) if absf(display_player_score - float(player_score)) > 0.25 else player_score
-	if player_score_lbl:
+	if player_score_lbl and (shown_sc != _hud_last_player_sc or target_changed):
+		_hud_last_player_sc = shown_sc
 		player_score_lbl.text = _tr("SCORE: %s / %s", "BODY: %s / %s") % [_format_pts_ui(shown_sc), _format_pts_ui(target_score)]
 	if wheel_lap_lbl:
 		var lap_num := int(floor(display_player_score / 100.0)) + 1
-		var lap_cols_ui: Array[Color] = [Color(0.98, 0.78, 0.30), Color(0.32, 0.92, 1.0), Color(0.88, 0.48, 1.0), Color(1.0, 0.36, 0.32), Color(0.34, 0.98, 0.56), Color(1.0, 0.95, 0.74)]
-		wheel_lap_lbl.text = _tr("100 PT ×%d", "100 B ×%d") % lap_num
-		wheel_lap_lbl.add_theme_color_override("font_color", lap_cols_ui[(lap_num - 1) % lap_cols_ui.size()])
+		if lap_num != _hud_last_lap_num:
+			_hud_last_lap_num = lap_num
+			var lap_cols_ui: Array[Color] = [Color(0.98, 0.78, 0.30), Color(0.32, 0.92, 1.0), Color(0.88, 0.48, 1.0), Color(1.0, 0.36, 0.32), Color(0.34, 0.98, 0.56), Color(1.0, 0.95, 0.74)]
+			wheel_lap_lbl.text = _tr("100 PT ×%d", "100 B ×%d") % lap_num
+			wheel_lap_lbl.add_theme_color_override("font_color", lap_cols_ui[(lap_num - 1) % lap_cols_ui.size()])
 	_sync_charge_chalice_art(false)
 	var raw_prog := clampf(display_player_score / float(maxi(1, target_score)), 0.0, 1.45) if hud_score_revealed else 0.0
 	var pend_preview_prog := clampf((display_player_score + float(pending_player_exchange_pts)) / float(maxi(1, target_score)), 0.0, 1.45) if hud_score_revealed else 0.0
@@ -11789,20 +11804,31 @@ func _process(delta: float) -> void:
 		score_chalice_art.position.y = 30.0 + sin(t * (2.4 + chalice_flame_progress * 1.4)) * (0.5 + minf(1.2, chalice_flame_progress * 0.9))
 		if is_instance_valid(score_chalice_next) and score_chalice_next.visible:
 			score_chalice_next.position.y = score_chalice_art.position.y
-	if wheel_canvas and player_hud_grp and player_hud_grp.visible:
-		wheel_canvas.queue_redraw()
-	if score_goal_bar_ctrl:
+	var prog_dirty := is_rolling or target_changed or absf(chalice_flame_progress - _hud_last_chalice_prog) > 0.0005 or pending_player_exchange_pts != _hud_last_pending_pts or score_ledger_glow > 0.005 or score_sheen_phase >= 0.0
+	if prog_dirty:
+		_hud_last_chalice_prog = chalice_flame_progress
+		_hud_last_pending_pts = pending_player_exchange_pts
+		if wheel_canvas and player_hud_grp and player_hud_grp.visible:
+			wheel_canvas.queue_redraw()
+		if score_goal_bar_ctrl:
+			score_goal_bar_ctrl.queue_redraw()
+	elif score_goal_bar_ctrl and pending_player_exchange_pts > 0:
 		score_goal_bar_ctrl.queue_redraw()
 
 	if absf(display_ai_score - float(ai_score)) > 0.25:
 		var ai_spd := maxf(90.0, absf(float(ai_score) - display_ai_score) * 20.0)
 		display_ai_score = move_toward(display_ai_score, float(ai_score), ai_spd * delta)
-		if ai_score_lbl:
-			ai_score_lbl.text = _tr("RIVAL: %s / %s", "SOUPEŘ: %s / %s") % [_format_pts_ui(int(round(display_ai_score))), _format_pts_ui(target_score)]
+		var shown_ai_roll := int(round(display_ai_score))
+		if ai_score_lbl and (shown_ai_roll != _hud_last_ai_sc or target_changed):
+			_hud_last_ai_sc = shown_ai_roll
+			ai_score_lbl.text = _tr("RIVAL: %s / %s", "SOUPEŘ: %s / %s") % [_format_pts_ui(shown_ai_roll), _format_pts_ui(target_score)]
 		if ai_liquid_bar:
 			ai_liquid_bar.queue_redraw()
-	elif ai_score_lbl:
+	elif ai_score_lbl and (ai_score != _hud_last_ai_sc or target_changed):
+		_hud_last_ai_sc = ai_score
 		ai_score_lbl.text = _tr("RIVAL: %s / %s", "SOUPEŘ: %s / %s") % [_format_pts_ui(ai_score), _format_pts_ui(target_score)]
+	if target_changed:
+		_hud_last_target_sc = target_score
 
 	# 3D Raycast from mouse into table scene
 	_update_3d_hover(m_pos, delta)
@@ -11838,8 +11864,10 @@ func _process(delta: float) -> void:
 			combo_embers.remove_at(ei)
 		else:
 			em["pos"] = em["pos"] + em["vel"] * delta
-	if combo_dial_ctrl and combo_hud_grp and combo_hud_grp.visible:
+	var combo_dial_active := (score_ledger_glow > 0.01) or (combo_heat > 0.42) or (score_sheen_phase >= 0.0) or (not combo_embers.is_empty())
+	if combo_dial_ctrl and combo_hud_grp and combo_hud_grp.visible and (combo_dial_active or _hud_combo_dial_was_active):
 		combo_dial_ctrl.queue_redraw()
+	_hud_combo_dial_was_active = combo_dial_active
 
 	# Animate Fullscreen Score Resolution Multi-FX (Orbs, Lightning Bolts, Viewport Ember Rain, Rings, Starburst & Ledger Glow)
 	var fx_dirty := false
@@ -11946,9 +11974,16 @@ func _process(delta: float) -> void:
 			else:
 				dc.visible = false
 			if from_top < 5:
-				var dfm := dc.get_node_or_null("CardFaceMesh") as MeshInstance3D
-				if dfm and dfm.material_override is ShaderMaterial:
-					(dfm.material_override as ShaderMaterial).set_shader_parameter("tilt_vec", cam_tilt_vec)
+				var face_mat: ShaderMaterial = null
+				if dc.has_meta("_cached_face_mat"):
+					face_mat = dc.get_meta("_cached_face_mat") as ShaderMaterial
+				else:
+					var dfm := dc.get_node_or_null("CardFaceMesh") as MeshInstance3D
+					if dfm and dfm.material_override is ShaderMaterial:
+						face_mat = dfm.material_override as ShaderMaterial
+					dc.set_meta("_cached_face_mat", face_mat)
+				if face_mat != null:
+					face_mat.set_shader_parameter("tilt_vec", cam_tilt_vec)
 
 	# Epoch Boss Silhouette Reactive States:
 	# 1) Nervous lean-in when player > 50% of target_score
@@ -12044,15 +12079,21 @@ func _process(delta: float) -> void:
 		tutorial_arrow_overlay.queue_redraw()
 	if tutorial_ghost_center_panel and tutorial_ghost_center_panel.visible:
 		var float_y := roundf(sin(t * 2.6) * 3.5)
-		_layout_tutorial_ghost_center_panel(float_y)
+		if float_y != _hud_last_ghost_float_y or tutorial_step != _hud_last_ghost_step:
+			_hud_last_ghost_float_y = float_y
+			_hud_last_ghost_step = tutorial_step
+			_layout_tutorial_ghost_center_panel(float_y)
 		var hw_inf := _get_handwriting_progress(tutorial_ghost_center_lbl)
 		var pop_sc := 1.0 + float(hw_inf.get("pop", 0.0)) * 0.015 + tutorial_ghost_ok_flash * 0.03
 		tutorial_ghost_center_panel.pivot_offset = tutorial_ghost_center_panel.size * 0.5
 		tutorial_ghost_center_panel.scale = Vector2(pop_sc, pop_sc)
 		tutorial_ghost_center_panel.rotation = 0.0
-		var gw_node := tutorial_ghost_center_panel.get_node_or_null("GhostWaveBorder") as Control
-		if gw_node:
-			gw_node.queue_redraw()
+		if not is_instance_valid(_cached_ghost_wave_border):
+			_cached_ghost_wave_border = tutorial_ghost_center_panel.get_node_or_null("GhostWaveBorder") as Control
+		if is_instance_valid(_cached_ghost_wave_border):
+			_cached_ghost_wave_border.queue_redraw()
+	else:
+		_hud_last_ghost_float_y = -9999.0
 	if pending_seven_banner_pill and pending_seven_banner_pill.visible:
 		var p_sc := 1.0 + sin(t * 6.5) * 0.045
 		pending_seven_banner_pill.scale = Vector2(p_sc, p_sc)
@@ -12177,7 +12218,7 @@ func _process(delta: float) -> void:
 		drp.position.x = float(drp.get_meta("base_x", 0.0)) - cycle * 0.32
 	for i in range(lantern_lights.size()):
 		lantern_lights[i].light_energy = 1.7 + sin(t * 8.5 + float(i) * 2.1) * 0.22
-	if dust_motes_root:
+	if dust_motes_root and not (dust_motes_root.get_child_count() == 1 and dust_motes_root.get_child(0) is GPUParticles3D):
 		for m in dust_motes_root.get_children():
 			if not m.has_meta("base_pos"):
 				continue
@@ -15799,7 +15840,7 @@ func _build_3d_shop_item_viewport(emblem: String, col: Color) -> SubViewportCont
 	svp.size = Vector2i(142, 142)
 	svp.transparent_bg = true
 	svp.own_world_3d = true
-	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(svp)
 
 	var w_root := Node3D.new()

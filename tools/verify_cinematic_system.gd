@@ -251,6 +251,9 @@ func _run_verification() -> void:
 	print("OK CinematicDirector.skip_current() verified")
 
 	host_table.free()
+	var sword_anim_script = load("res://scripts/sword_card_animator.gd")
+	if sword_anim_script != null and sword_anim_script.has_method("clear_static_caches"):
+		sword_anim_script.call("clear_static_caches")
 
 	if _failures.is_empty():
 		print("VERIFY_CINEMATIC_SYSTEM_ALL_PASSED")

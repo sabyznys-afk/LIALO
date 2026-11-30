@@ -36,6 +36,15 @@ static var _sfx_cleave_royal: AudioStream = null
 static var _weapon_tex_cache: Dictionary = {}
 
 
+static func clear_static_caches() -> void:
+	_sfx_unsheathe = null
+	_sfx_cleave_mist = null
+	_sfx_cleave_royal = null
+	_shader_cel = null
+	_shader_blade = null
+	_weapon_tex_cache.clear()
+
+
 static func _load_weapon_tex(path: String) -> Texture2D:
 	if _weapon_tex_cache.has(path):
 		return _weapon_tex_cache[path] as Texture2D
@@ -729,6 +738,8 @@ class _SwordVfxRig extends Node3D:
 		return mi
 
 	func _setup_audio(table_node: Node3D, sfx_draw: AudioStream) -> void:
+		if DisplayServer.get_name() == "headless":
+			return
 		var vol_db := _get_audio_db(table_node, -6.5)
 		if vol_db <= -79.0:
 			return
@@ -743,6 +754,14 @@ class _SwordVfxRig extends Node3D:
 		_audio_cleave.volume_db = vol_db + 1.5
 		_audio_cleave.pitch_scale = 1.04 if _is_knight_mist else 0.90
 		add_child(_audio_cleave)
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_audio_draw):
+			_audio_draw.stop()
+			_audio_draw.stream = null
+		if is_instance_valid(_audio_cleave):
+			_audio_cleave.stop()
+			_audio_cleave.stream = null
 
 	func _get_audio_db(table_node: Node3D, base_db: float) -> float:
 		if not is_instance_valid(table_node):

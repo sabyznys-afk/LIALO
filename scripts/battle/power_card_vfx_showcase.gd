@@ -237,6 +237,8 @@ var _beats_fired: Dictionary = {}
 var _bolt_rebuild_acc: float = 0.0
 var _finished_emitted: bool = false
 var _with_stinger: bool = true
+var _card_slug: String = ""
+var _use_custom_studio_sfx: bool = false
 var _is_cs: bool = false
 
 # Preview Stage Nodes
@@ -360,6 +362,8 @@ func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool 
 	_mode = "fpv_preview"
 	_with_stinger = true
 	_card_id = card_id if CARD_META.has(card_id) else "SPEC_STORM"
+	_card_slug = _card_id.replace("SPEC_", "").to_lower()
+	_use_custom_studio_sfx = _with_stinger and _has_power_stem_sfx(_card_slug, "cast")
 	var meta: Dictionary = CARD_META[_card_id]
 	_accent = meta["accent"] as Color
 	_cam = cam
@@ -389,6 +393,8 @@ func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = 
 	_mode = "battle_fx"
 	_with_stinger = with_stinger
 	_card_id = card_id if CARD_META.has(card_id) else "SPEC_STORM"
+	_card_slug = _card_id.replace("SPEC_", "").to_lower()
+	_use_custom_studio_sfx = _with_stinger and _has_power_stem_sfx(_card_slug, "cast")
 	var meta: Dictionary = CARD_META[_card_id]
 	_accent = meta["accent"] as Color
 	_loop = false
@@ -1596,16 +1602,14 @@ func _has_power_stem_sfx(slug: String, stage_suffix: String) -> bool:
 
 
 func _apply_animation_state(t: float) -> void:
-	var slug := _card_id.replace("SPEC_", "").to_lower()
-	var use_custom_studio := _with_stinger and _has_power_stem_sfx(slug, "cast")
-	if use_custom_studio:
-		_fire_beat("studio_cast", 0.05, "power_%s_cast" % slug, -2.5, 1.0)
-		_fire_beat("studio_shift", 0.85, "power_%s_shift" % slug, -2.5, 1.0)
-		_fire_beat("studio_impact", 1.56, "power_%s_impact" % slug, -1.5, 1.0)
-		_fire_beat("studio_tail", 2.45, "power_%s_tail" % slug, -3.0, 1.0)
+	if _use_custom_studio_sfx:
+		_fire_beat("studio_cast", 0.05, "power_%s_cast" % _card_slug, -2.5, 1.0)
+		_fire_beat("studio_shift", 0.85, "power_%s_shift" % _card_slug, -2.5, 1.0)
+		_fire_beat("studio_impact", 1.56, "power_%s_impact" % _card_slug, -1.5, 1.0)
+		_fire_beat("studio_tail", 2.45, "power_%s_tail" % _card_slug, -3.0, 1.0)
 
 	# Common 5-act beats tuned to 4.20s (fallback when card doesn't use bespoke multi-stem studio cues)
-	if not use_custom_studio:
+	if not _use_custom_studio_sfx:
 		_fire_beat("rise", 0.05, "card_throw_whoosh", -5.0, 1.04)
 		_fire_beat("charge", 0.22, "anim_sword_unsheathe", -6.0, 1.18)
 		_fire_beat("slam", 0.85, "card_slam", -3.0, 1.0)

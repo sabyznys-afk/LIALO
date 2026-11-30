@@ -45,6 +45,16 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 
 ---
 
+## ⚡ Performance Optimalizace & Cleanup Vlna (Hotovo & Ověřeno)
+- [x] **Skryté 3D `SubViewport`y (`downpour_root.gd`, `deck_builder_panel.gd`, `dev_asset_inspector.gd`, `battle_table_3d.gd`):** Všech `20+` modálních a inspector `SubViewport`ů přepnuto z `UPDATE_ALWAYS` na `UPDATE_WHEN_VISIBLE` / `UPDATE_DISABLED` (nulové renderování 3D náhledů na pozadí při zavřeném okně).
+- [x] **Snížení shadow passů v boji z 9/frame na 1/frame (`battle_table_3d.gd`, `tavern_scene_builder.gd`):** Vypnuty redundantní stíny na krbu (`OmniLight3D` cubemap = 6 passů) a obou oknech (`moon_light`); ostré stíny hlavního `table_spot_light` nad stolem zachovány.
+- [x] **Eliminace per-frame alokací & dirty-tracking HUD (`heartbeat_hp_display.gd`, `power_card_vfx_showcase.gd`, `battle_table_3d.gd`):** Cachované `StyleBoxFlat`y mimo `_draw()`, jednorázové ověření `sfx_power_*` stemů při startu, dirty-tracking textů/progress barů v `_process()`, cache `CardFaceMesh` materiálu odhozených karet a `GhostWaveBorder`, přeskočení zbytečné smyčky nad `GPUParticles3D` prachem.
+- [x] **Oprava ObjectDB & Resource leaků (`sword_card_animator.gd`, `verify_cinematic_system.gd`):** Headless audio guard, úklid `AudioStreamPlayer` v `_exit_tree()` a `clear_static_caches()` (`3 ObjectDB leaky + 1 resource leak -> 0/0`).
+- [x] **Úklid mrtvých duplicitních `.wav` (`-14,5 MB`):** Odstraněno 8 nepoužívaných / MP3 zastíněných `.wav` souborů (`bgm_battle_tavern`, `bgm_lobby_znelka`, `bgm_campaign_map`, `sfx_card_deal`, `sfx_card_slam`, `sfx_lose`, `sfx_puf`, `sfx_win`).
+- [x] **Ověření:** 8/8 headless testů (`exit 0`, 0 leaků) + RTX 4060 GPU QA (`perf_battle_qa.png`).
+
+---
+
 ## 🎯 LIALO v0.205 — Oprava Spouštění Animací při Startu, Story & Lore Dev Tool 2 (`F10`), Miniaturní Logo Hry (`icon.png`) & Prioritní Plán Sociálních Médií
 
 ### Checklist Fází (v0.205 — Hotovo & Ověřeno)

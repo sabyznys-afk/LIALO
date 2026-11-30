@@ -77,6 +77,26 @@ var _sig_shield_sheen_t: float = -1.0
 var _sig_heart_cd: float = 3.5
 var _sig_heart_glint_t: float = -1.0
 
+var _badge_sb_free: StyleBoxFlat
+var _badge_sb_docked: StyleBoxFlat
+
+
+func _ensure_badge_styleboxes() -> void:
+	if _badge_sb_free != null and _badge_sb_docked != null:
+		return
+	_badge_sb_free = StyleBoxFlat.new()
+	_badge_sb_free.bg_color = Color(0.105, 0.075, 0.050, 0.94)
+	_badge_sb_free.border_color = Color(0.82, 0.64, 0.24, 0.96)
+	_badge_sb_free.set_border_width_all(2)
+	_badge_sb_free.set_corner_radius_all(12)
+
+	_badge_sb_docked = _badge_sb_free.duplicate() as StyleBoxFlat
+	_badge_sb_docked.border_width_top = 0
+	_badge_sb_docked.corner_radius_top_left = 0
+	_badge_sb_docked.corner_radius_top_right = 0
+	_badge_sb_docked.corner_radius_bottom_left = 12
+	_badge_sb_docked.corner_radius_bottom_right = 12
+
 
 func set_docked_to_chalice(docked: bool) -> void:
 	_docked_to_chalice = docked
@@ -729,19 +749,8 @@ func _draw() -> void:
 	var ratio := get_hp_ratio()
 
 	if not _is_rival:
-		var badge_sb := StyleBoxFlat.new()
-		badge_sb.bg_color = Color(0.105, 0.075, 0.050, 0.94)
-		badge_sb.border_color = Color(0.82, 0.64, 0.24, 0.96)
-		badge_sb.set_border_width_all(2)
-		if _docked_to_chalice:
-			badge_sb.border_width_top = 0
-			badge_sb.corner_radius_top_left = 0
-			badge_sb.corner_radius_top_right = 0
-			badge_sb.corner_radius_bottom_left = 12
-			badge_sb.corner_radius_bottom_right = 12
-		else:
-			badge_sb.set_corner_radius_all(12)
-		draw_style_box(badge_sb, Rect2(Vector2.ZERO, sz))
+		_ensure_badge_styleboxes()
+		draw_style_box(_badge_sb_docked if _docked_to_chalice else _badge_sb_free, Rect2(Vector2.ZERO, sz))
 		# Recessed inner brass bevel rail + bottom corner rivets matching ScoreBoardBg3D
 		draw_rect(Rect2(5.0, 0.0 if _docked_to_chalice else 5.0, sz.x - 10.0, sz.y - (5.0 if _docked_to_chalice else 10.0)), Color(0.76, 0.58, 0.24, 0.28), false, 1.0)
 		for rx in [7.0, sz.x - 7.0]:
