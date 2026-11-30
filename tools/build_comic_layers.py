@@ -1,14 +1,18 @@
-"""Build hand-inked 2.5D layered comic panel textures (L0_bg, L3_fg, emissive) and Model Sheets.
+"""Build hand-inked 2.5D layered comic panel textures (L0_bg, L1_mid, L3_fg, emissive) and Model Sheets.
 
 Applies a crisp edge-preserving cel-flat paint pass, bold Sobel black ink contours,
-print halftone dot screen in shadows, and subtle diagonal woodcut hatching so every
-panel reads like an authentic hand-inked graphic novel rather than soft AI airbrush art.
+print halftone dot screen in shadows, subtle diagonal woodcut hatching, optional
+warm sepia grade, weather-specific foreground pop layers, and optional L1 midground
+cutouts with adaptive parchment/paper background removal for 4-layer parallax.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections import deque
+import json
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -16,10 +20,37 @@ import numpy as np
 
 TARGET_W = 1024
 TARGET_H = 1280
+DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def center_crop_resize(img: Image.Image, target_w: int, target_h: int) -> Image.Image:
+def parse_crop_box(crop_spec: str | list[float] | tuple[float, ...] | None) -> tuple[float, float, float, float] | None:
+    if not crop_spec:
+        return None
+    if isinstance(crop_spec, str):
+        parts = [float(p.strip()) for p in crop_spec.split(",") if p.strip()]
+    else:
+        parts = [float(p) for p in crop_spec]
+    if len(parts) != 4:
+        raise ValueError(f"Expected 4 normalized crop coords (x0,y0,x1,y1), got: {crop_spec}")
+    x0, y0, x1, y1 = parts
+    x0 = max(0.0, min(0.95, x0))
+    y0 = max(0.0, min(0.95, y0))
+    x1 = max(x0 + 0.05, min(1.0, x1))
+    y1 = max(y0 + 0.05, min(1.0, y1))
+    return (x0, y0, x1, y1)
+
+
+def center_crop_resize(
+    img: Image.Image,
+    target_w: int,
+    target_h: int,
+    crop_norm: tuple[float, float, float, float] | None = None,
+) -> Image.Image:
     src = img.convert("RGB")
+    if crop_norm is not None:
+        sw, sh = src.size
+        x0, y0, x1, y1 = crop_norm
+        src = src.crop((int(sw * x0), int(sh * y0), int(sw * x1), int(sh * y1)))
     sw, sh = src.size
     target_ratio = target_w / target_h
     src_ratio = sw / sh
@@ -34,7 +65,7 @@ def center_crop_resize(img: Image.Image, target_w: int, target_h: int) -> Image.
     return src.crop(box).resize((target_w, target_h), Image.Resampling.LANCZOS)
 
 
-def stylize_hand_drawn_comic(rgb_img: Image.Image) -> Image.Image:
+def stylize_hand_drawn_comic(rgb_img: Image.Image, sepia: float = 0.0) -> Image.Image:
     """Transform smooth painterly art into bold hand-inked comic flats + Ben-Day print halftone."""
     # 1. Edge-preserving paint simplification to flatten soft AI gradients
     flat_img = rgb_img.filter(ImageFilter.MedianFilter(size=5))
@@ -82,6 +113,20 @@ def stylize_hand_drawn_comic(rgb_img: Image.Image) -> Image.Image:
     out = paint * (1.0 - halftone_cut[:, :, None]) + fiber
     out = out * (1.0 - ink_mask[:, :, None]) + ink_col * ink_mask[:, :, None]
     out = np.clip(out * np.array([1.02, 0.99, 0.94], dtype=np.float32), 0.0, 1.0)
+
+    if sepia > 0.001:
+        s_amt = float(np.clip(sepia, 0.0, 1.0))
+        ol = 0.299 * out[:, :, 0] + 0.587 * out[:, :, 1] + 0.114 * out[:, :, 2]
+        sepia_rgb = np.stack(
+            [
+                np.clip(ol * 1.12 + 0.05, 0.0, 1.0),
+                np.clip(ol * 0.92 + 0.02, 0.0, 1.0),
+                np.clip(ol * 0.68, 0.0, 1.0),
+            ],
+            axis=-1,
+        )
+        out = out * (1.0 - s_amt) + sepia_rgb * s_amt
+
     return Image.fromarray((out * 255.0).astype(np.uint8), mode="RGB")
 
 
@@ -98,8 +143,88 @@ def build_emissive_mask(rgb_img: Image.Image) -> Image.Image:
     return em_img.filter(ImageFilter.GaussianBlur(radius=2.0))
 
 
-def build_foreground_pop_layer(panel_num: int, w: int, h: int) -> Image.Image:
-    """Generate transparent hand-inked corner filigree, drifting rain streaks, and gold embers for L3 parallax."""
+def _extract_l1_cutout(
+    src_img: Image.Image,
+    target_w: int,
+    target_h: int,
+    scale: float = 0.86,
+    offset: tuple[float, float] = (0.0, 0.0),
+    flip_x: bool = False,
+    sepia: float = 0.0,
+) -> Image.Image:
+    """Cut out foreground subject from parchment/flat backdrop and compose onto 1024x1280 L1_mid."""
+    rgba = src_img.convert("RGBA")
+    if flip_x:
+        rgba = rgba.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    arr = np.asarray(rgba, dtype=np.float32)
+    h, w, _ = arr.shape
+    rgb = arr[:, :, :3]
+
+    # Sample border corners for adaptive backdrop removal (only if no native alpha)
+    has_alpha = bool(np.any(arr[:, :, 3] < 245))
+    if not has_alpha:
+        corners = np.concatenate(
+            [
+                rgb[0:10, 0:10].reshape(-1, 3),
+                rgb[0:10, w - 10 : w].reshape(-1, 3),
+                rgb[h - 10 : h, 0:10].reshape(-1, 3),
+                rgb[h - 10 : h, w - 10 : w].reshape(-1, 3),
+            ],
+            axis=0,
+        )
+        bg_med = np.median(corners, axis=0)
+        dist = np.linalg.norm(rgb - bg_med[None, None, :], axis=-1)
+        bg_cand = dist < 44.0
+
+        visited = np.zeros((h, w), dtype=bool)
+        q: deque[tuple[int, int]] = deque()
+        for sx in range(0, w, 2):
+            for sy in (0, h - 1):
+                if bg_cand[sy, sx]:
+                    visited[sy, sx] = True
+                    q.append((sy, sx))
+        for sy in range(0, h, 2):
+            for sx in (0, w - 1):
+                if bg_cand[sy, sx] and not visited[sy, sx]:
+                    visited[sy, sx] = True
+                    q.append((sy, sx))
+        while q:
+            cy, cx = q.popleft()
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = cy + dy, cx + dx
+                if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and bg_cand[ny, nx]:
+                    visited[ny, nx] = True
+                    q.append((ny, nx))
+        alpha_arr = np.where(visited, 0.0, 255.0).astype(np.uint8)
+        alpha_img = Image.fromarray(alpha_arr, mode="L").filter(ImageFilter.GaussianBlur(radius=1.0))
+    else:
+        alpha_img = rgba.split()[3]
+
+    styled_rgb = stylize_hand_drawn_comic(rgba.convert("RGB"), sepia=sepia)
+    cutout = styled_rgb.convert("RGBA")
+    cutout.putalpha(alpha_img)
+
+    # Fit cutout inside target frame at requested scale & offset with subtle dark rim halo
+    fit_ratio = min((target_w * scale) / float(w), (target_h * scale) / float(h))
+    nw = max(16, int(round(w * fit_ratio)))
+    nh = max(16, int(round(h * fit_ratio)))
+    cut_resized = cutout.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    canvas = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
+    px = int(round((target_w - nw) * 0.5 + offset[0] * target_w))
+    py = int(round((target_h - nh) * 0.5 + offset[1] * target_h))
+
+    # Subtle dark ink drop shadow for 2.5D separation over L0_bg
+    shadow_alpha = cut_resized.split()[3].point(lambda a: int(a * 0.45)).filter(ImageFilter.GaussianBlur(radius=6.0))
+    shadow = Image.new("RGBA", (nw, nh), (10, 8, 7, 255))
+    shadow.putalpha(shadow_alpha)
+    canvas.paste(shadow, (px + 10, py + 12), shadow)
+    canvas.paste(cut_resized, (px, py), cut_resized)
+    return canvas
+
+
+def build_foreground_pop_layer(panel_num: int, w: int, h: int, weather: str = "") -> Image.Image:
+    """Generate transparent hand-inked corner filigree and weather/mood particles for L3 parallax."""
     fg = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(fg)
 
@@ -114,12 +239,67 @@ def build_foreground_pop_layer(panel_num: int, w: int, h: int) -> Image.Image:
         draw.line([(cx + dx * 6, cy + dy * 6), (cx + dx * (corner - 10), cy + dy * 6)], fill=gold, width=2)
 
     rng = np.random.default_rng(seed=2026 + panel_num * 97)
-    if panel_num in (1, 2):
+    w_mode = weather.strip().lower()
+    if w_mode == "" and panel_num in (1, 2):
+        w_mode = "rain"
+
+    if w_mode == "rain":
         for _ in range(36):
             x0 = int(rng.integers(20, w - 20))
             y0 = int(rng.integers(20, h - 80))
             ln = int(rng.integers(32, 78))
             draw.line([(x0, y0), (x0 - ln // 4, y0 + ln)], fill=(175, 224, 255, 78), width=2)
+    elif w_mode == "sand":
+        for _ in range(42):
+            x0 = int(rng.integers(20, w - 120))
+            y0 = int(rng.integers(40, h - 40))
+            ln = int(rng.integers(45, 110))
+            draw.line([(x0, y0), (x0 + ln, y0 + int(rng.integers(-6, 8)))], fill=(246, 208, 128, 86), width=2)
+    elif w_mode == "embers":
+        for _ in range(34):
+            x0 = int(rng.integers(24, w - 24))
+            y0 = int(rng.integers(36, h - 24))
+            rad = int(rng.integers(2, 6))
+            col = (255, 146, 54, 170) if rng.random() > 0.35 else (255, 214, 96, 185)
+            draw.ellipse([x0 - rad, y0 - rad, x0 + rad, y0 + rad], fill=col)
+    elif w_mode == "lightning":
+        for _ in range(10):
+            x0 = int(rng.integers(60, w - 60))
+            y0 = int(rng.integers(30, h // 2))
+            pts = [(x0, y0)]
+            for _s in range(4):
+                x0 += int(rng.integers(-28, 28))
+                y0 += int(rng.integers(24, 58))
+                pts.append((x0, y0))
+            draw.line(pts, fill=(135, 240, 255, 165), width=2)
+    elif w_mode == "smoke":
+        for _ in range(18):
+            x0 = int(rng.integers(40, w - 140))
+            y0 = int(rng.integers(60, h - 80))
+            rw = int(rng.integers(48, 120))
+            rh = int(rng.integers(14, 34))
+            draw.ellipse([x0, y0, x0 + rw, y0 + rh], fill=(175, 165, 155, 42))
+    elif w_mode == "sun":
+        for _ in range(32):
+            x0 = int(rng.integers(28, w - 28))
+            y0 = int(rng.integers(28, h - 28))
+            rad = int(rng.integers(3, 7))
+            draw.ellipse([x0 - rad, y0 - rad, x0 + rad, y0 + rad], fill=(255, 224, 124, 155))
+    elif w_mode == "cutin":
+        cx_mid, cy_mid = w // 2, h // 2
+        for ai in range(28):
+            ang = float(ai) * (2.0 * np.pi / 28.0) + float(rng.uniform(-0.04, 0.04))
+            r0 = int(rng.integers(310, 420))
+            r1 = 740
+            p0 = (int(cx_mid + np.cos(ang) * r0), int(cy_mid + np.sin(ang) * r0))
+            p1 = (int(cx_mid + np.cos(ang) * r1), int(cy_mid + np.sin(ang) * r1))
+            draw.line([p0, p1], fill=ink if ai % 2 == 0 else (246, 198, 92, 160), width=3)
+    elif w_mode == "flashback":
+        for edge_i in range(44):
+            y_t = int((edge_i / 43.0) * h)
+            x_j = int(rng.integers(8, 28))
+            draw.line([(0, y_t), (x_j, y_t + 6)], fill=(14, 10, 8, 160), width=4)
+            draw.line([(w, y_t), (w - x_j, y_t + 6)], fill=(14, 10, 8, 160), width=4)
     else:
         for _ in range(28):
             x0 = int(rng.integers(28, w - 28))
@@ -131,16 +311,122 @@ def build_foreground_pop_layer(panel_num: int, w: int, h: int) -> Image.Image:
     return fg
 
 
+def process_panel(
+    scene_dir: Path,
+    idx: int,
+    src_path: Path,
+    weather: str = "",
+    sepia: float = 0.0,
+    crop_norm: tuple[float, float, float, float] | None = None,
+    l1_mid_path: Path | None = None,
+    l1_scale: float = 0.86,
+    l1_offset: tuple[float, float] = (0.0, 0.0),
+    l1_flip: bool = False,
+) -> None:
+    if not src_path.is_file():
+        raise FileNotFoundError(f"Missing panel source image: {src_path}")
+    scene_dir.mkdir(parents=True, exist_ok=True)
+    with Image.open(src_path) as im:
+        resized = center_crop_resize(im, TARGET_W, TARGET_H, crop_norm=crop_norm)
+        l0 = stylize_hand_drawn_comic(resized, sepia=sepia)
+        em = build_emissive_mask(l0)
+        l3 = build_foreground_pop_layer(idx, TARGET_W, TARGET_H, weather=weather)
+
+        p_l0 = scene_dir / f"p{idx}_L0_bg.png"
+        p_em = scene_dir / f"p{idx}_emissive.png"
+        p_l3 = scene_dir / f"p{idx}_L3_fg.png"
+        l0.save(p_l0, format="PNG", optimize=True)
+        em.save(p_em, format="PNG", optimize=True)
+        l3.save(p_l3, format="PNG", optimize=True)
+        created = [p_l0.name, p_em.name, p_l3.name]
+
+    if l1_mid_path is not None:
+        if not l1_mid_path.is_file():
+            raise FileNotFoundError(f"Missing L1 midground source image: {l1_mid_path}")
+        with Image.open(l1_mid_path) as m_im:
+            l1 = _extract_l1_cutout(
+                m_im,
+                TARGET_W,
+                TARGET_H,
+                scale=l1_scale,
+                offset=l1_offset,
+                flip_x=l1_flip,
+                sepia=sepia,
+            )
+            p_l1 = scene_dir / f"p{idx}_L1_mid.png"
+            l1.save(p_l1, format="PNG", optimize=True)
+            created.append(p_l1.name)
+
+    print(f"OK stylized {scene_dir.name} p{idx} -> {', '.join(created)}")
+
+
+def run_batch(root: Path, manifest_path: Path) -> None:
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Batch manifest not found: {manifest_path}")
+    data: Any = json.loads(manifest_path.read_text(encoding="utf-8"))
+    scenes: list[dict[str, Any]] = data if isinstance(data, list) else data.get("scenes", [])
+    sheets_dir = root / "assets" / "story" / "sheets"
+    sheets_dir.mkdir(parents=True, exist_ok=True)
+    if isinstance(data, dict):
+        for sh in data.get("sheets", []):
+            sh_src = Path(sh["src"])
+            if sh_src.is_file():
+                dst_sheet = sheets_dir / sh["name"]
+                with Image.open(sh_src) as shim:
+                    stylize_hand_drawn_comic(shim.convert("RGB")).save(dst_sheet, format="PNG", optimize=True)
+                print(f"OK stylized sheet -> {dst_sheet}")
+
+    for sc in scenes:
+        scene_id = sc["scene"]
+        scene_dir = root / "assets" / "story" / "comics" / scene_id
+        weather = str(sc.get("weather", ""))
+        sepia = float(sc.get("sepia", 0.0))
+        for idx, panel in enumerate(sc.get("panels", []), start=1):
+            if isinstance(panel, str):
+                p_cfg: dict[str, Any] = {"src": panel}
+            else:
+                p_cfg = panel
+            p_idx = int(p_cfg.get("index", idx))
+            src_p = Path(p_cfg["src"])
+            l1_raw = p_cfg.get("l1_mid")
+            l1_p = Path(l1_raw) if l1_raw else None
+            off_raw = p_cfg.get("l1_offset", [0.0, 0.0])
+            process_panel(
+                scene_dir=scene_dir,
+                idx=p_idx,
+                src_path=src_p,
+                weather=str(p_cfg.get("weather", weather)),
+                sepia=float(p_cfg.get("sepia", sepia)),
+                crop_norm=parse_crop_box(p_cfg.get("crop")),
+                l1_mid_path=l1_p,
+                l1_scale=float(p_cfg.get("l1_scale", 0.86)),
+                l1_offset=(float(off_raw[0]), float(off_raw[1])),
+                l1_flip=bool(p_cfg.get("l1_flip", False)),
+            )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build hand-inked 2.5D comic panel layers for LIALO.")
-    parser.add_argument("--project-root", default="d:/downpour-godot")
+    parser.add_argument("--project-root", default=str(DEFAULT_PROJECT_ROOT))
     parser.add_argument("--sheet-src", default="")
     parser.add_argument("--sheet-name", default="sheet_theodoric.png")
     parser.add_argument("--scene", default="COMIC_PROLOGUE_INTRO")
     parser.add_argument("--panels", nargs="*", default=[])
+    parser.add_argument("--weather", default="")
+    parser.add_argument("--sepia", type=float, default=0.0)
+    parser.add_argument("--crop", default="")
+    parser.add_argument("--l1-mid", default="")
+    parser.add_argument("--l1-scale", type=float, default=0.86)
+    parser.add_argument("--l1-offset", default="0.0,0.0")
+    parser.add_argument("--l1-flip", action="store_true")
+    parser.add_argument("--batch", default="")
     args = parser.parse_args()
 
     root = Path(args.project_root)
+    if args.batch:
+        run_batch(root, Path(args.batch))
+        return
+
     sheets_dir = root / "assets" / "story" / "sheets"
     scene_dir = root / "assets" / "story" / "comics" / args.scene
     sheets_dir.mkdir(parents=True, exist_ok=True)
@@ -149,27 +435,28 @@ def main() -> None:
     if args.sheet_src and Path(args.sheet_src).is_file():
         dst_sheet = sheets_dir / args.sheet_name
         with Image.open(args.sheet_src) as shim:
-            styled_sheet = stylize_hand_drawn_comic(shim.convert("RGB"))
+            styled_sheet = stylize_hand_drawn_comic(shim.convert("RGB"), sepia=args.sepia)
             styled_sheet.save(dst_sheet, format="PNG", optimize=True)
         print(f"OK stylized sheet -> {dst_sheet}")
 
-    for idx, p_path in enumerate(args.panels, start=1):
-        src_p = Path(p_path)
-        if not src_p.is_file():
-            raise FileNotFoundError(f"Missing panel source image: {src_p}")
-        with Image.open(src_p) as im:
-            resized = center_crop_resize(im, TARGET_W, TARGET_H)
-            l0 = stylize_hand_drawn_comic(resized)
-            em = build_emissive_mask(l0)
-            l3 = build_foreground_pop_layer(idx, TARGET_W, TARGET_H)
+    off_parts = [float(v.strip()) for v in args.l1_offset.split(",") if v.strip()]
+    l1_off = (off_parts[0], off_parts[1]) if len(off_parts) == 2 else (0.0, 0.0)
+    l1_path = Path(args.l1_mid) if args.l1_mid else None
+    crop_box = parse_crop_box(args.crop) if args.crop else None
 
-            p_l0 = scene_dir / f"p{idx}_L0_bg.png"
-            p_em = scene_dir / f"p{idx}_emissive.png"
-            p_l3 = scene_dir / f"p{idx}_L3_fg.png"
-            l0.save(p_l0, format="PNG", optimize=True)
-            em.save(p_em, format="PNG", optimize=True)
-            l3.save(p_l3, format="PNG", optimize=True)
-            print(f"OK stylized panel p{idx} -> {p_l0.name}, {p_em.name}, {p_l3.name}")
+    for idx, p_path in enumerate(args.panels, start=1):
+        process_panel(
+            scene_dir=scene_dir,
+            idx=idx,
+            src_path=Path(p_path),
+            weather=args.weather,
+            sepia=args.sepia,
+            crop_norm=crop_box,
+            l1_mid_path=l1_path,
+            l1_scale=args.l1_scale,
+            l1_offset=l1_off,
+            l1_flip=args.l1_flip,
+        )
 
 
 if __name__ == "__main__":

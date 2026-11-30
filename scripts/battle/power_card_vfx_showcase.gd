@@ -2685,6 +2685,25 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			if jes_25d != null:
 				_hybrid_stage_root.add_child(jes_25d)
 				_hybrid_spinners.append({"node": jes_25d, "spin_y": -18.0, "bob": 0.06})
+			for psi in range(4):
+				var str_qm := QuadMesh.new()
+				str_qm.size = Vector2(0.008, 0.85)
+				var str_mi := MeshInstance3D.new()
+				str_mi.mesh = str_qm
+				var str_mat := StandardMaterial3D.new()
+				str_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				str_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				str_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				str_mat.albedo_color = Color(1.0, 0.78, 0.30, 0.88) if psi % 2 == 0 else Color(0.98, 0.24, 0.56, 0.88)
+				str_mat.emission_enabled = true
+				str_mat.emission = str_mat.albedo_color
+				str_mat.emission_energy_multiplier = 1.4
+				str_mi.material_override = str_mat
+				var sx := lerpf(-0.34, 0.34, float(psi) / 3.0)
+				str_mi.position = Vector3(sx, 0.92, -0.18 + float(psi % 2) * 0.04)
+				str_mi.rotation_degrees = Vector3(0.0, 0.0, (float(psi) - 1.5) * 6.5)
+				_hybrid_stage_root.add_child(str_mi)
+				_hybrid_spinners.append({"node": str_mi, "spin_z": 4.2 if psi % 2 == 0 else -4.2, "bob": 0.035, "phase": float(psi) * 0.9})
 			_attach_cel_slashes(Color(0.96, 0.42, 0.92, 1.0), Color(1.0, 0.78, 0.96, 1.0), Color(1.0, 0.84, 0.28, 1.0), Color(1.0, 0.94, 0.65, 1.0), 0.5)
 			for ci in range(6):
 				var a := float(ci) * (TAU / 6.0)
@@ -2944,6 +2963,12 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			if cr_dec != null:
 				_hybrid_stage_root.add_child(cr_dec)
 				_hybrid_spinners.append({"node": cr_dec, "spin_y": 0.0, "bob": 0.025})
+			for b_side in [-1.0, 1.0]:
+				var bn_nd := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.24, 0.72), Vector3(b_side * 0.58, 0.56, -0.18), Color(0.98, 0.24, 0.28))
+				if bn_nd != null:
+					bn_nd.rotation_degrees = Vector3(0.0, b_side * -14.0, b_side * 4.0)
+					_hybrid_stage_root.add_child(bn_nd)
+					_hybrid_spinners.append({"node": bn_nd, "spin_y": b_side * 5.0, "bob": 0.032, "phase": 0.6 if b_side > 0.0 else 0.0})
 			_attach_cel_slashes(Color(1.0, 0.88, 0.36, 1.0), Color(1.0, 0.95, 0.72, 1.0), Color(0.98, 0.24, 0.28, 1.0), Color(1.0, 0.78, 0.74, 1.0), 1.0)
 			var cr_fl_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.36), Color(0.28, 0.18, 0.03), 0.96, 0.82, Color(0.45, 0.32, 0.05), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, cr_fl_m, "rise", 0.68)

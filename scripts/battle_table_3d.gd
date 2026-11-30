@@ -6660,7 +6660,15 @@ func apply_opponent_midas_gold(duration_sec: float = 4.8) -> void:
 		gold_ov.albedo_color.a = v * 0.92,
 		0.0, 1.0, 0.35
 	)
-	_opp_midas_tween.tween_interval(maxf(1.0, duration_sec))
+	var cascade_interval := maxf(0.35, (maxf(1.0, duration_sec) - 0.1) / 3.0)
+	for bi in range(3):
+		_opp_midas_tween.tween_interval(cascade_interval)
+		_opp_midas_tween.tween_callback(func():
+			if is_instance_valid(opp_silhouette_root):
+				var b_pos := opp_silhouette_root.global_position + Vector3(randf_range(-0.18, 0.18), 0.78, 0.18)
+				Fx.burst(self, b_pos, Color(1.0, 0.84, 0.22), 18, 1.05, 0.65, 0.035, -1.2, true, 120.0, Vector3.DOWN, false)
+				Fx.embers(self, opp_silhouette_root.global_position + Vector3(0.0, 0.38, 0.16), 14, 0.75)
+		)
 	_opp_midas_tween.tween_method(func(v: float):
 		if is_instance_valid(opp_25d_mat):
 			opp_25d_mat.set_shader_parameter("midas_gold", v)
@@ -13909,6 +13917,11 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 			pending_draw = 0
 			deck.push_front(card.duplicate())
 			deck.shuffle()
+		"SPEC_MIDAS":
+			emit_signal("play_sfx_requested", "prop_coins")
+			apply_opponent_midas_gold(4.8)
+			if not quiet_popup:
+				_spawn_score_popup(_tr("MIDAS: +15g & Gilded!", "MIDAS: +15g & Zlato!"), acc, true)
 		"SPEC_CHRONOS":
 			extra_player_turn = true
 		"SPEC_MAGNET":
@@ -14317,7 +14330,14 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 					2.8
 				)
 			if special_cine_id == "SPEC_MIDAS":
+				emit_signal("play_sfx_requested", "prop_coins")
 				apply_opponent_midas_gold(4.8)
+				_show_action_caption(
+					_tr("✨ MIDAS TOUCH!", "✨ MIDASŮV DOTEK!"),
+					_tr("Rival turned to solid gold (+20 pts & +15g)!", "Soupeř proměněn v ryzí zlato (+20 b. & +15g)!"),
+					Color(1.0, 0.86, 0.22),
+					2.8
+				)
 			elif special_cine_id == "SPEC_PLAGUE":
 				apply_opponent_frost_encase(4.8)
 			elif special_cine_id == "SPEC_SHIELD":
