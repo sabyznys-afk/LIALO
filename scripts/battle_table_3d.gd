@@ -1966,15 +1966,6 @@ func _setup_opponent_shadow_and_hands() -> void:
 	opp_glove_right_mesh.rotation_degrees = Vector3(18.0, -162.0, 14.0)
 	opp_hands_anchor.add_child(opp_glove_right_mesh)
 
-func _add_dark_part(parent: Node3D, m: Mesh, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var inst := MeshInstance3D.new()
-	inst.mesh = m
-	inst.position = pos
-	inst.rotation_degrees = rot_deg
-	inst.material_override = dark_silhouette_mat
-	parent.add_child(inst)
-	return inst
-
 func _spawn_boss_epoch_particles(era_id: String, accent_col: Color) -> void:
 	if not is_instance_valid(opp_ambient_fx_root):
 		return
@@ -3607,7 +3598,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	moon_light.spot_angle = 44.0
 	moon_light.light_color = Color(0.46, 0.72, 1.0)
 	moon_light.light_energy = 2.4
-	moon_light.shadow_enabled = false
+	moon_light.shadow_enabled = true
 	moon_light.shadow_bias = 0.04
 	root.add_child(moon_light)
 	storm_window_lights.append(moon_light)
@@ -4106,7 +4097,7 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 	hearth_fire_light.light_color = Color(1.0, 0.56, 0.18)
 	hearth_fire_light.light_energy = 2.8
 	hearth_fire_light.omni_range = 6.2
-	hearth_fire_light.shadow_enabled = false
+	hearth_fire_light.shadow_enabled = true
 	hearth_fire_light.shadow_bias = 0.05
 	hearth.add_child(hearth_fire_light)
 
@@ -5028,10 +5019,6 @@ func _spawn_hud_sparkles(screen_pos: Vector2, col: Color, count: int = 16) -> vo
 		tw.tween_property(sp, "modulate:a", 0.0, dur * 0.55).set_delay(dur * 0.45)
 		tw.chain().tween_callback(sp.queue_free)
 
-func set_mute_label(muted: bool) -> void:
-	battle_audio_muted = muted
-	_refresh_battle_audio_toggle_text()
-
 func set_audio_hud(muted: bool, vol_pct: int) -> void:
 	battle_audio_muted = muted
 	battle_audio_pct = vol_pct
@@ -5055,24 +5042,6 @@ func _refresh_battle_audio_toggle_text() -> void:
 		LialoIcons.apply_button_icon(battle_audio_toggle_btn, "sound_off" if is_off else "sound_on", 14)
 	if battle_audio_drawer:
 		battle_audio_drawer.visible = battle_audio_drawer_open
-
-func _get_combo_mult(cnt: int) -> float:
-	var base := float(ScoreEng.SLAM_BASE_MULT.get(cnt, 4.5 + float(maxi(0, cnt - 4)) * 1.5))
-	if not tutorial_mode and cnt <= 1 and "REL_FUJARA" in run_active_relics:
-		base += 2.5
-	if not tutorial_mode and cnt >= 2 and "REL_OVERCHARGE" in run_active_relics:
-		base += float(cnt - 1) * 2.0
-	if not tutorial_mode and storm_surge_mult > 0.0:
-		base += storm_surge_mult
-	return base
-
-func _get_ai_score_mult() -> float:
-	if tutorial_mode:
-		return 1.0
-	if active_boss_mod == "ENDLESS_TITAN" or active_campaign_difficulty == "classic":
-		var boss_boost := 0.58 if active_boss_mod == "ENDLESS_TITAN" else 0.42
-		return maxf(1.0, (float(target_score) / 260.0) * boss_boost)
-	return clampf((float(target_score) / 520.0) * 0.25, 0.55, 1.35)
 
 func _get_last_echo_card() -> Dictionary:
 	for idx in range(discard_pile.size() - 1, -1, -1):
@@ -5845,20 +5814,6 @@ func _flush_pending_exchange_scores_immediately() -> void:
 	_sync_charge_chalice_art(true)
 	_refresh_score_ledger_ui()
 
-func _spawn_score_fx_bolts_burst(from_pos: Vector2, to_pos: Vector2, col: Color, count: int = 5) -> void:
-	for bi in range(count):
-		var pts := PackedVector2Array()
-		var segs := 9
-		for s in range(segs + 1):
-			var u := float(s) / float(segs)
-			var p := from_pos.lerp(to_pos, u)
-			if s > 0 and s < segs:
-				var perp := (to_pos - from_pos).normalized()
-				perp = Vector2(-perp.y, perp.x)
-				p += perp * randf_range(-52.0, 52.0) * sin(u * PI) + Vector2(randf_range(-16.0, 16.0), randf_range(-16.0, 16.0))
-			pts.append(p)
-		_score_fx_bolts.append({"pts": pts, "life": 0.42 + float(bi) * 0.05, "max_life": 0.48, "col": col, "w": 3.4 - float(bi) * 0.35})
-
 func _draw_score_fx_overlay() -> void:
 	if not score_fx_overlay:
 		return
@@ -5915,10 +5870,6 @@ func _draw_score_fx_overlay() -> void:
 		var d2 := Vector2(-d1.y, d1.x) * 0.65
 		var diamond := PackedVector2Array([ep + d1, ep + d2, ep - d1, ep - d2])
 		score_fx_overlay.draw_colored_polygon(diamond, Color(ec.r, ec.g, ec.b, lf * 0.90))
-
-func _resolve_turn_pair_scoring_fx(_token: int) -> void:
-	_flush_pending_exchange_scores_immediately()
-	score_resolving_active = false
 
 func _spawn_score_popup(txt: String, col: Color, is_player: bool) -> void:
 	if not hud_root:
@@ -6093,13 +6044,6 @@ func _finish_handwriting_anim(lbl: Label) -> void:
 	if _hw_targets.has(key):
 		_hw_targets.erase(key)
 	lbl.visible_characters = -1
-
-func _is_handwriting_busy(lbl: Label) -> bool:
-	if lbl == tutorial_ghost_center_lbl and is_instance_valid(tutorial_ghost_quill):
-		return bool(tutorial_ghost_quill.call("is_busy"))
-	if not is_instance_valid(lbl):
-		return false
-	return _hw_targets.has(lbl.get_instance_id())
 
 func _get_handwriting_progress(lbl: Label) -> Dictionary:
 	if lbl == tutorial_ghost_center_lbl and is_instance_valid(tutorial_ghost_quill):
@@ -6738,32 +6682,6 @@ func _build_opponent_sculpted_head(head_root: Node3D, skin_mat: Material, socket
 					boss_eye_left = iris
 				else:
 					boss_eye_right = iris
-
-func _apply_subtle_outline_next_pass(root: Node, thickness: float = 0.0040, outline_col: Color = Color(0.045, 0.032, 0.026, 1.0)) -> void:
-	if not is_instance_valid(root):
-		return
-	var outline_mat := ShaderMaterial.new()
-	outline_mat.shader = OUTLINE_SHADER
-	outline_mat.set_shader_parameter("outline_color", outline_col)
-	outline_mat.set_shader_parameter("thickness", thickness)
-	var stack: Array[Node] = [root]
-	while not stack.is_empty():
-		var cur: Node = stack.pop_back()
-		if cur is MeshInstance3D:
-			var mi := cur as MeshInstance3D
-			var nm := mi.name.to_lower()
-			var skip_outline := ("eye" in nm) or ("socket" in nm) or ("ember" in nm) or ("pupil" in nm) or ("iris" in nm) or ("glow" in nm)
-			if not skip_outline and mi.mesh != null:
-				for si in range(mi.mesh.get_surface_count()):
-					var base_mat := mi.get_surface_override_material(si)
-					if base_mat == null:
-						base_mat = mi.mesh.surface_get_material(si)
-					if base_mat is BaseMaterial3D:
-						var dup := base_mat.duplicate() as BaseMaterial3D
-						dup.next_pass = outline_mat
-						mi.set_surface_override_material(si, dup)
-		for ch in cur.get_children():
-			stack.append(ch)
 
 func _hide_non_boss_headgear_meshes(head_piv: Node3D) -> void:
 	if not is_instance_valid(head_piv):
@@ -9599,49 +9517,6 @@ func _save_shop_checkpoint() -> void:
 	}
 	_sync_contextual_cancel_btn()
 
-func _restore_or_exit_checkpoint() -> void:
-	_cancel_active_cinematic()
-	if not checkpoint_state.is_empty() and not tutorial_mode:
-		player_score = int(checkpoint_state.get("player_score", player_score))
-		ai_score = int(checkpoint_state.get("ai_score", ai_score))
-		display_player_score = float(player_score)
-		display_ai_score = float(ai_score)
-		current_round_num = int(checkpoint_state.get("current_round_num", current_round_num))
-		match_turn_count = int(checkpoint_state.get("match_turn_count", match_turn_count))
-		player_available_gold = int(checkpoint_state.get("player_available_gold", player_available_gold))
-		puf_charges = int(checkpoint_state.get("puf_charges", puf_charges))
-		player_shields = int(checkpoint_state.get("player_shields", player_shields))
-		redraws_left = int(checkpoint_state.get("redraws_left", redraws_left))
-		player_hand = (checkpoint_state.get("player_hand", []) as Array).duplicate(true)
-		ai_hand = (checkpoint_state.get("ai_hand", []) as Array).duplicate(true)
-		deck = (checkpoint_state.get("deck", []) as Array).duplicate(true)
-		discard_pile = (checkpoint_state.get("discard_pile", []) as Array).duplicate(true)
-		active_suit_id = str(checkpoint_state.get("active_suit_id", active_suit_id))
-		pending_draw = 0
-		pending_skip = false
-		pending_seven_trap_bonus = 0
-		pending_player_exchange_pts = 0
-		pending_player_exchange_notes.clear()
-		pending_player_best_slam = 0
-		pending_player_best_desc = ""
-		pending_ai_exchange_pts = 0
-		pending_ai_exchange_notes.clear()
-		_score_resolve_token += 1
-		score_resolving_active = false
-		last_settled_eq_str = ""
-		if pending_seven_banner_pill:
-			pending_seven_banner_pill.visible = false
-		busy_animating = false
-		is_player_turn = true
-		_sync_charge_chalice_art(true)
-		_refresh_score_ledger_ui()
-		_rebuild_all_3d_hands()
-		_refresh_discard_top_mesh()
-		_refresh_table_labels()
-		_spawn_score_popup(_tr("↺ RESTORED SHOP CHECKPOINT!", "↺ VRÁCENO NA CHECKPOINT PO OBCHODĚ!"), Color(0.45, 0.94, 1.0), true)
-		return
-	emit_signal("exit_to_map_requested")
-
 func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial: bool = false, run_loadout: Dictionary = {}) -> void:
 	set_active(true)
 	_cursor_look_pos = Vector2(-1.0, -1.0)
@@ -10587,76 +10462,6 @@ func set_duel_wager(w_type: String, silent: bool = false) -> void:
 	if not silent:
 		_refresh_table_labels()
 
-func _draw_tutorial_ghost_callout(ctrl: Control) -> void:
-	var sz := ctrl.size
-	var t := Time.get_ticks_msec() * 0.001
-	var acc := tutorial_ghost_accent
-
-	# 1. Farebný ručne kreslený pergamenovo-atramentový podklad (Colorful Hand-Inked Storybook Panel)
-	var r := Rect2(Vector2.ZERO, sz)
-	ctrl.draw_rect(r, Color(0.06, 0.07, 0.12, 0.92))
-	ctrl.draw_rect(Rect2(4, 4, 104, sz.y - 8), Color(acc.r * 0.22, acc.g * 0.24, acc.b * 0.28, 0.65))
-	ctrl.draw_rect(r.grow(-2.0), Color(acc.r, acc.g, acc.b, 0.88), false, 2.8)
-	ctrl.draw_rect(r.grow(-6.0), Color(1.0, 0.92, 0.64, 0.42), false, 1.4)
-	ctrl.draw_line(Vector2(108, 10), Vector2(108, sz.y - 10), Color(acc.r, acc.g, acc.b, 0.55), 2.0)
-
-	# 2. Animovaný Duch Krčmára ("Spirko") v ľavom portrétovom okne!
-	var bob_y := sin(t * 3.4) * 6.5
-	var sway_x := cos(t * 2.2) * 3.0
-	var gc := Vector2(56.0 + sway_x, 86.0 + bob_y)
-
-	# Svetelná ektoplazmová aura za duchom
-	ctrl.draw_circle(gc + Vector2(0, -6), 42.0 + sin(t * 4.0) * 3.0, Color(acc.r, acc.g, acc.b, 0.18))
-	ctrl.draw_circle(gc + Vector2(0, -6), 30.0, Color(acc.r, acc.g, acc.b, 0.28))
-
-	# Vlajúci plášť ducha so zvlneným spodným lemom
-	var ghost_poly := PackedVector2Array([
-		gc + Vector2(-24, -14),
-		gc + Vector2(-18, -32),
-		gc + Vector2(0, -38),
-		gc + Vector2(18, -32),
-		gc + Vector2(24, -14),
-		gc + Vector2(26, 22 + sin(t * 5.5) * 4.0),
-		gc + Vector2(13, 15 + cos(t * 5.5 + 1.0) * 4.0),
-		gc + Vector2(0, 25 + sin(t * 5.5 + 2.0) * 4.5),
-		gc + Vector2(-13, 15 + cos(t * 5.5 + 3.0) * 4.0),
-		gc + Vector2(-26, 22 + sin(t * 5.5 + 4.0) * 4.0),
-	])
-	var ghost_fill := Color(0.84, 0.98, 1.0, 0.92).lerp(Color(acc.r, acc.g, acc.b, 0.94), 0.28)
-	ctrl.draw_colored_polygon(ghost_poly, ghost_fill)
-	ctrl.draw_polyline(ghost_poly + PackedVector2Array([ghost_poly[0]]), Color(0.10, 0.14, 0.22, 0.95), 2.4)
-
-	# Klobúčik krčmára / mága na hlave ducha
-	var hat_poly := PackedVector2Array([
-		gc + Vector2(-26, -28),
-		gc + Vector2(0, -56 + sin(t * 4.2) * 2.5),
-		gc + Vector2(26, -28),
-	])
-	ctrl.draw_colored_polygon(hat_poly, Color(0.24, 0.16, 0.42, 0.95))
-	ctrl.draw_polyline(hat_poly + PackedVector2Array([hat_poly[0]]), Color(0.96, 0.80, 0.32, 0.92), 2.0)
-
-	# Žiariace žmurkajúce oči a veselý úsmev
-	var blink := 0.15 if fmod(t, 3.4) > 3.22 else 1.0
-	for ex in [-9.0, 9.0]:
-		ctrl.draw_circle(gc + Vector2(ex, -16.0), 4.6 * blink, Color(0.08, 0.10, 0.16, 0.95))
-		if blink > 0.5:
-			ctrl.draw_circle(gc + Vector2(ex - 1.2, -17.5), 1.8, Color(1.0, 0.98, 0.72, 0.98))
-	ctrl.draw_arc(gc + Vector2(0, -8.0), 7.5, 0.15 * PI, 0.85 * PI, 12, Color(0.10, 0.14, 0.22, 0.92), 2.2)
-
-	# Mávajúca rúčka s malým zlatým lampášikom
-	var lantern_p := gc + Vector2(30.0, -4.0 + sin(t * 6.0) * 4.0)
-	ctrl.draw_line(gc + Vector2(20.0, -8.0), lantern_p, Color(0.12, 0.14, 0.20, 0.90), 2.2)
-	ctrl.draw_circle(lantern_p + Vector2(0, 7.0), 11.0, Color(1.0, 0.82, 0.28, 0.35))
-	ctrl.draw_circle(lantern_p + Vector2(0, 7.0), 5.0, Color(1.0, 0.94, 0.58, 0.96))
-
-	# Vznášajúce sa farebné iskričky okolo ducha
-	for mi in range(6):
-		var mx := 16.0 + fmod(float(mi) * 19.0 + sin(t * 2.4 + float(mi)) * 8.0, 84.0)
-		var my := 18.0 + fmod(float(mi) * 23.0 - t * 22.0, sz.y - 32.0)
-		if my < 14.0:
-			my += sz.y - 32.0
-		ctrl.draw_circle(Vector2(mx, my), 2.2, Color(acc.r, acc.g, acc.b, 0.78))
-
 func _update_tutorial_callout_ui(step: int, animate_magic: bool = true) -> void:
 	_apply_staged_tutorial_state(step, animate_magic)
 	# NO pop-up window! Our full-sized 3D Ghost Companion speaks diegetically right next to the player!
@@ -10768,27 +10573,6 @@ func _ensure_tutorial_seven_setup() -> void:
 	var top_r := str(discard_pile.back().get("rank", "9")) if not discard_pile.is_empty() else "9"
 	var use_s := active_suit_id if top_r != "7" else "CERVEN"
 	player_hand.append(_make_card_dict(use_s, "7"))
-
-func _setup_tutorial_final_round() -> void:
-	# Clean 3-card solvable hand so player can win 1 full Prší Round by reaching 0 cards!
-	pending_draw = 0
-	pending_skip = false
-	pending_skip_turns = 0
-	pending_king_challenge.clear()
-	staged_card_indices.clear()
-	player_hand.clear()
-	var s_now := active_suit_id if active_suit_id != "" else "CERVEN"
-	var alt_s := "ZELEN" if s_now != "ZELEN" else "GULA"
-	player_hand.append(_make_card_dict(s_now, "10"))
-	player_hand.append(_make_card_dict(s_now, "E"))
-	player_hand.append(_make_card_dict(alt_s, "E"))
-	# Gentle AI hand so final tutorial round stays fair & quick
-	ai_hand = [
-		_make_card_dict("ZALUD", "9"),
-		_make_card_dict("GULA", "D"),
-		_make_card_dict("ZELEN", "10"),
-		_make_card_dict("ZALUD", "K"),
-	]
 
 func _reveal_points_and_score_magic() -> void:
 	cards_points_revealed = true
@@ -12704,23 +12488,6 @@ func _get_active_bet_summary() -> String:
 	elif active_wager_type == "ITEM":
 		return _tr("PHIAL +45g", "BAŇKA +45g")
 	return _tr("%dg STAKE", "SÁZKA %dg") % wager_gold_amount
-
-func _refresh_peek_hud_text() -> void:
-	if not peek_hud_lbl:
-		return
-	var s_obj := _get_suit_obj(active_suit_id)
-	var top_txt := "Empty"
-	if not discard_pile.is_empty():
-		var tc: Dictionary = discard_pile.back()
-		if bool(tc.get("_mist_hidden", false)):
-			top_txt = "? IN BATTLE MIST ?"
-		else:
-			var ts := _get_suit_obj(str(tc.get("suit", active_suit_id)))
-			var ed_id := Catalog.normalize_card_class(str(tc.get("edition", "NORMAL")))
-			var ed_suf := (" [%s]" % ed_id) if ed_id != "NORMAL" else ""
-			top_txt = "%s %s%s" % [ts["sym"], str(tc.get("rname", tc.get("rank", "?"))), ed_suf]
-	var mode_tag := _tr("RIVAL ITEMS", "SOUPEŘOVY PŘEDMĚTY") if cam_view_mode == CameraViewMode.RIVAL_ITEMS else (_tr("ITEMS • CONTINUE [SPACE]", "PŘEDMĚTY • POKRAČOVAT [SPACE]") if turn_stage == TurnStage.ITEM_REVIEW else _tr("ITEMS [SPACE] • PLAY [W]", "PŘEDMĚTY [SPACE] • HRÁT [W]"))
-	peek_hud_lbl.text = "%s  •  Top: %s  •  Suit: %s %s  •  Bet: %s  •  Pile: %d" % [mode_tag, top_txt, s_obj["sym"], s_obj["name"], _get_active_bet_summary(), discard_pile.size()]
 
 func _animate_wager_showcase_3d(emit_fx: bool = true) -> void:
 	wager_showcase_boost = 1.0
@@ -16052,12 +15819,6 @@ func _build_peddler_modal() -> void:
 	close_btn.pressed.connect(_close_peddler_shop)
 	ftr.add_child(close_btn)
 	peddler_close_btn = close_btn
-
-func _draw_medieval_item_emblem(ctrl: Control, emblem: String, col: Color) -> void:
-	var c := ctrl.size * 0.5
-	var r := minf(ctrl.size.x, ctrl.size.y) * 0.42
-	ctrl.draw_circle(c, r + 3.0, Color(0.06, 0.04, 0.03, 0.90))
-	ctrl.draw_arc(c, r, 0.0, TAU, 32, col * 0.85, 2.2)
 
 func _open_peddler_modal() -> void:
 	if not peddler_modal:

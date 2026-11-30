@@ -574,28 +574,6 @@ func _setup_audio_engine() -> void:
 			if ost:
 				sfx_cache[opt_key] = ost
 
-	_generate_procedural_sfx_wavs()
-
-func _make_pcm16_wav(samples: PackedFloat32Array, mix_rate: int = 22050) -> AudioStreamWAV:
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = mix_rate
-	wav.stereo = false
-	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
-	var bytes := PackedByteArray()
-	bytes.resize(samples.size() * 2)
-	for i in range(samples.size()):
-		var v := clampi(int(round(clampf(samples[i], -1.0, 1.0) * 32767.0)), -32768, 32767)
-		bytes.encode_s16(i * 2, v)
-	wav.data = bytes
-	return wav
-
-func _generate_procedural_sfx_wavs() -> void:
-	# Simple repeating single-tone procedural battle SFX (chord_lute, overdrive_hum,
-	# prop_tankard/coins/dice, boss_omen, ghost_speak, quill_scratch) removed so battle
-	# audio uses only rich complex music tracks and real studio foley/impact SFX.
-	pass
-
 func _load_audio(stem_or_path: String, loop: bool) -> AudioStream:
 	var stem := stem_or_path.get_basename() if (stem_or_path.ends_with(".mp3") or stem_or_path.ends_with(".wav")) else stem_or_path
 	var mp3_path := stem + ".mp3"
@@ -998,9 +976,6 @@ func _create_audio_control_pill() -> PanelContainer:
 	audio_toggle_btns.append(toggle_btn)
 	h.add_child(toggle_btn)
 	return pill
-
-func _create_mute_button() -> PanelContainer:
-	return _create_audio_control_pill()
 
 func _ready() -> void:
 	if get_viewport():
@@ -6791,13 +6766,6 @@ func _buy_shop_offer(idx: int) -> void:
 	_rebuild_shop_ui(false)
 	_refresh_map_roguelite_hud()
 	_update_campaign_card(selected_era_idx)
-
-func _open_almanac_modal(tab: int = 0) -> void:
-	almanac_tab_idx = tab
-	if shop_modal:
-		shop_modal.visible = false
-	_rebuild_almanac_ui()
-	_open_animated_modal(almanac_modal)
 
 func _rebuild_almanac_ui() -> void:
 	if not almanac_list_box:
