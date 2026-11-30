@@ -4,7 +4,47 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.208 (včetně Vlny A & Vlny B) jsou hotové a ověřené. Níže je připravená kompletní **Vlna C (UI minimalizace & oprava tooltipu, 15× ručně kreslených 2.5D postav ve stylu Theodorika, Deck Builder tutoriál po 2. bitvě, rework 13 Power karet + bohatší pozadí & hudba pro všech 15 karet + 21 komiksů kampaně)** s hotovým `/goal` příkazem pro autonomní splnění, prioritní **(P0) plán sociálních médií** a zbývající milníky M2B–M6.
+> Všechny úkoly z v0.196–v0.208 (Vlna A & B) jsou hotové; z Vlny C jsou hotové `C1`, `C3`, `C4`, `C5`, `C6` a `12/15` postav `C2`. Níže je **prioritní VLNA D — ZÍTŘEJŠÍ EXTREME PUSH** (konec floating PNG postav -> živé 5vrstvé usazené 2.5D loutky, 100 % `[VRSTVY]` komiksů `22/22`, a 10× epické Power Card cutscény) včetně hotového `/goal` příkazu + detailního blueprintu [WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md).
+
+---
+
+## 🔥 VLNA D (ZÍTŘEJŠÍ EXTREME PUSH — v0.210+) — Živé Multi-Layer 2.5D Postavy, 22/22 `[VRSTVY]` Komiksů & 10× Epické Power Card Cutscény
+> **Master Blueprint:** [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md)
+> **Cíl:** Extrémní vizuální skok — žádná plovoucí oříznutá PNG u stolu, žádný `[KONCEPT]` komiks se žlutým kolečkem v `[F10]`, a u všech 15 Power karet 10× filmové 4-aktové cutscény s full-screen post-processem!
+
+### 🤖 Hotový `/goal` příkaz na zítřek (po resetu image kvóty)
+> Zítra ráno zkopíruj přesně tento `/goal` blok (případně spusť s `/boost` pro maximální kvalitu):
+
+```text
+/goal Proveď kompletní Vlnu D (EXTREME PUSH) podle docs/WAVE_D_EXTREME_PUSH_PLAN.md a TO-DO-LIST.md v repozitáři d:\downpour-godot. Žádné polovičaté zkratky — každá změna musí vypadat na úrovni Prologu #1 a prvního tutoriálu:
+
+1. [D1 Živé 5vrstvé usazené postavy (konec floating PNG)]
+   - Postav `tools/build_character_multilayer_25d.py` + `Character25DPuppetRig` v `battle_table_3d.gd` + `shaders/character_25d_lit_puppet.gdshader`: 5 hloubkových vrstev (`L0_back` židle/stín/zadní plášť, `L1_torso` trup fyzicky usazený ZA polstrovaný okraj stolu s AO kontaktním stínem, `L2_head` nezávislý look-at/blink/recoil pivot hlavy, `L3_prop` nezávisle hýbající se ruka se zbraní/lucernou, `L4_atmosphere` reaktivní svícnové světlo krčmy + rim-light + relief ze šrafování + částice před i za postavou).
+   - Oprav krémovou kapsu pod loktem `antika_khaemwaset` a po resetu image kvóty dogeneruj poslední 3 Chicago postavy (`prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`), takže 15/15 soupeřů + Theodorik pojedou na novém 5vrstvém rigu.
+
+2. [D2 100% [VRSTVY] Ručně Kreslené Komiksy (22/22 scén, 0 [KONCEPT])]
+   - Vygeneruj a zpracuj přes `tools/build_comic_layers.py --batch` kompletní vrstvy (`L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`) pro všech 21 zbývajících scén (61 panelů) v `assets/story/comics/` tak, aby v `[F10]` Story & Lore Dev Toolu 2 mělo všech 22/22 scén status `[VRSTVY]` a 0 `[KONCEPT]`.
+
+3. [D3 10× Epické Power Card Cutscény (všech 15 karet)]
+   - Vytvoř `shaders/power_cutscene_post.gdshader` (impact-invert frame, chromatická aberace, radial blur, speed-lines, dimenzionální viněta) a přepiš režii v `cinematic_director.gd` + `power_card_vfx_showcase.gd` na plný 4-aktový systém (`Akt 0 Reality Shatter 75ms impact frame + Dutch zoom` -> `Akt 1 10× GPU částic & mandaly & god-rays` -> `Akt 2 80ms hitstop + trauma shake + velkolepá mutace stolu/soupeře` -> `Akt 3 audio & čistý návrat`).
+   - Každá z 15 karet dostane obří unikátní spektákl popsaný v `docs/WAVE_D_EXTREME_PUSH_PLAN.md` (Hitsugaya ledový obrost + křídla u `SPEC_PLAGUE`, 60+ pršících kostek + zlatá kostka u `SPEC_GAMBLER`, Midas zlatá socha na multi-layer rigu + 80 zlaťáků, odletící mnohovrstvý Fénix u `SPEC_PHOENIX`, vykovaná stojící pavéza u `SPEC_SHIELD`, rozlomené zrcadlové střepy u `SPEC_MIRROR`, atd.).
+
+Tvrdé QA brány po každé podvlně (D1 -> D2 -> D3):
+- `--headless --import` + všechny aktivní headless testy v Godot 4.7.2 (`NotificationTimeoutSeconds <= 120`) s 0 chybami a 0 ObjectDB/Resource leaky.
+- RTX GPU vizuální QA screenshoty ze hry (stůl s Theodorikem a Khaemwasetem usazenými za okrajem stolu, `[F10]` Dev Tool se 22/22 `[VRSTVY]`, a showcase screenshoty všech 15 Power karet). Nakonec odškrtni v `TO-DO-LIST.md`, commitni a pushni na `origin/main`.
+```
+
+### Checklist Úkolů Vlny D
+
+- [ ] **D1. Živé 5vrstvé usazené 2.5D-v-3D postavy v krčmě + `15/15` postav (`tools/build_character_multilayer_25d.py`, `shaders/character_25d_lit_puppet.gdshader`, `scripts/battle_table_3d.gd`):**
+  - Zrušit efekt „floating PNG“: vyřešit fyzické usazení za okraj stolu (`L1_torso`), krčmovou židli/trůn (`L0_back`), samostatně pohyblivou hlavu (`L2_head`), zbraň/lucernu (`L3_prop`) a reaktivní svícnové/era osvětlení + relief ze šrafování (`L4_atmosphere`).
+  - Vyčistit krémovou kapsu u `antika_khaemwaset`, dogenerovat poslední 3 postavy Éry V (`prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`) a nasadit rig na **Magistra Theodorika + všech 15/15 soupeřů/bossů**.
+
+- [ ] **D2. Kompletní 22/22 `[VRSTVY]` Ručně Kreslené Komiksy Kampaně (0 `[KONCEPT]` v `[F10]`):**
+  - Vygenerovat a sestavit plné vrstvy (`L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`) pro všech 21 zbývajících scén (61 panelů) v `assets/story/comics/` na kvalitě Prologu #1.
+
+- [ ] **D3. 10× Epické 4-Aktové Cutscény pro všech 15 Power Karet (`shaders/power_cutscene_post.gdshader`, `scripts/cinematic_director.gd`, `scripts/battle/power_card_vfx_showcase.gd`):**
+  - Plný full-screen post-process (*75ms* woodcut impact frame, *80ms* hitstop, *speed-lines*, radiální blur, roztržení pozadí do kapesní dimenze), dynamický Dutch-angle pohyb kamery a 150–400 GPU částic + obří signature vyvrcholení u každé z 15 karet podle [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md).
 
 ---
 
