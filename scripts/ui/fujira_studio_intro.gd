@@ -155,51 +155,52 @@ func _build_scene() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.65, 0.56)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.82, 0.66, 0.52)
+	env.ambient_light_energy = 0.65
 	we.environment = env
 	_vp.add_child(we)
 
 	_sun_light = DirectionalLight3D.new()
-	_sun_light.light_color = Color(1.0, 0.90, 0.72)
-	_sun_light.light_energy = 0.95
+	_sun_light.light_color = Color(1.0, 0.86, 0.62)
+	_sun_light.light_energy = 1.15
 	_sun_light.rotation_degrees = Vector3(-24.0, 38.0, 0.0)
 	_sun_light.shadow_enabled = false
 	_vp.add_child(_sun_light)
 
 	_rim_light = DirectionalLight3D.new()
-	_rim_light.light_color = Color(0.84, 0.88, 0.98)
-	_rim_light.light_energy = 0.65
+	_rim_light.light_color = Color(1.0, 0.78, 0.40)
+	_rim_light.light_energy = 0.85
 	_rim_light.rotation_degrees = Vector3(12.0, 150.0, 0.0)
+	_rim_light.shadow_enabled = false
 	_vp.add_child(_rim_light)
 
 	_cam = Camera3D.new()
 	_cam.fov = 26.5
 	_cam.position = Vector3(0.0, 0.72, 8.35)
 	_vp.add_child(_cam)
-	_cam.look_at(Vector3(0.0, 1.32, 0.0), Vector3.UP)
+	_cam.look_at(Vector3(0.0, 1.12, 0.0), Vector3.UP)
 
-	# Stylized Kriváň Mountain Massif with clean crisp granite-snow tone & ink silhouette
+	# Stylized Kriváň Mountain Massif with warm original granite-gold palette & crisp detail
 	if ResourceLoader.exists(MOUNTAIN_SHADER_PATH):
 		_mtn_mat = ShaderMaterial.new()
 		_mtn_mat.shader = load(MOUNTAIN_SHADER_PATH) as Shader
-		_mtn_mat.set_shader_parameter("rock_tint", Color(0.52, 0.36, 0.28))
+		_mtn_mat.set_shader_parameter("rock_tint", Color(0.86, 0.44, 0.20))
 		if ResourceLoader.exists(ROCK_TEX_PATH):
 			_mtn_mat.set_shader_parameter("rock_tex", load(ROCK_TEX_PATH) as Texture2D)
-		_mtn_mat.set_shader_parameter("uv_scale", Vector2(2.6, 2.6))
+		_mtn_mat.set_shader_parameter("uv_scale", Vector2(3.8, 3.8))
 		_mtn_mat.set_shader_parameter("peak_height", 3.06)
-		_mtn_mat.set_shader_parameter("snow_line_ratio", 0.78)
-		_mtn_mat.set_shader_parameter("snow_col", Color(0.97, 0.95, 0.92))
-		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.52, 0.64, 0.82))
-		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.95, 0.86))
-		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.45)
-		_mtn_mat.set_shader_parameter("sparkle_strength", 0.55)
-		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.28, 0.22, 0.26))
-		_mtn_mat.set_shader_parameter("band_soft", 0.075)
+		_mtn_mat.set_shader_parameter("snow_line_ratio", 0.80)
+		_mtn_mat.set_shader_parameter("snow_col", Color(0.98, 0.95, 0.88))
+		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.76, 0.64, 0.56))
+		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.92, 0.74))
+		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.42)
+		_mtn_mat.set_shader_parameter("sparkle_strength", 0.45)
+		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.42, 0.24, 0.20))
+		_mtn_mat.set_shader_parameter("band_soft", 0.055)
 		if ResourceLoader.exists(OUTLINE_SHADER_PATH):
 			var m_out := ShaderMaterial.new()
 			m_out.shader = load(OUTLINE_SHADER_PATH) as Shader
-			m_out.set_shader_parameter("thickness", 0.011)
+			m_out.set_shader_parameter("thickness", 0.0085)
 			m_out.set_shader_parameter("outline_color", Color(0.14, 0.09, 0.06, 1.0))
 			_mtn_mat.next_pass = m_out
 
@@ -225,45 +226,43 @@ func _build_scene() -> void:
 			sm.albedo_color = Color(0.28, 0.24, 0.22)
 			fb.material_override = sm
 		_mtn_root.add_child(fb)
-	_mtn_root.scale = Vector3.ONE * 0.74
-	_mtn_root.position = Vector3(0.0, -2.95, 0.0)
+	_mtn_root.scale = Vector3.ONE * 0.60
+	_mtn_root.position = Vector3(0.0, -2.60, 0.0)
 	_vp.add_child(_mtn_root)
 
-	# 3D Fine Summit Snow Particles
+	# 3D Light Dusting Summit Snow Particles
 	_snow_particles = GPUParticles3D.new()
-	_snow_particles.amount = 96
+	_snow_particles.amount = 24
 	_snow_particles.lifetime = 3.0
 	_snow_particles.emitting = false
-	_snow_particles.position = Vector3(-0.2, 2.55, 0.55)
+	_snow_particles.position = Vector3(-0.2, 2.35, 0.55)
 	var spm := ParticleProcessMaterial.new()
 	spm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	spm.emission_box_extents = Vector3(3.8, 0.90, 1.4)
+	spm.emission_box_extents = Vector3(3.4, 0.80, 1.2)
 	spm.direction = Vector3(0.38, -0.75, 0.08)
 	spm.spread = 28.0
-	spm.initial_velocity_min = 0.28
-	spm.initial_velocity_max = 0.65
-	spm.gravity = Vector3(0.14, -0.34, 0.02)
+	spm.initial_velocity_min = 0.24
+	spm.initial_velocity_max = 0.52
+	spm.gravity = Vector3(0.12, -0.28, 0.02)
 	_snow_particles.process_material = spm
 	var sqm := QuadMesh.new()
-	sqm.size = Vector2(0.014, 0.014)
+	sqm.size = Vector2(0.011, 0.011)
 	var sq_mat := StandardMaterial3D.new()
 	sq_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sq_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sq_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	sq_mat.albedo_color = Color(0.98, 0.98, 1.0, 0.50)
+	sq_mat.albedo_color = Color(0.98, 0.97, 0.94, 0.34)
 	sqm.material = sq_mat
 	_snow_particles.draw_pass_1 = sqm
 	_vp.add_child(_snow_particles)
 
-	# Restored 3 Animated 3D Tatra Chamois leaping across Kriváň ridge (zero GLB owner warnings)
-	_build_tatra_chamois_trio()
-
-	for _si in range(38):
+	# Pure serene peak silhouette — no chamois or flying animals over Kriváň
+	for _si in range(14):
 		_snow_flakes.append({
 			"x": _rng.randf(),
 			"y": _rng.randf(),
-			"spd": _rng.randf_range(0.05, 0.14),
-			"sz": _rng.randf_range(2.2, 4.6),
+			"spd": _rng.randf_range(0.04, 0.11),
+			"sz": _rng.randf_range(1.6, 3.2),
 			"ph": _rng.randf_range(0.0, TAU),
 		})
 
@@ -398,17 +397,17 @@ func _update_visuals() -> void:
 		rise_ease = 1.0 + sin(((rise_p - 0.75) / 0.25) * PI) * 0.032
 
 	if is_instance_valid(_mtn_root):
-		_mtn_root.position.y = lerpf(-2.95, -0.18, rise_ease)
+		_mtn_root.position.y = lerpf(-2.90, -0.52, rise_ease)
 		_mtn_root.rotation_degrees.y = sin(t * 0.42) * 3.5
 
 	if is_instance_valid(_cam):
 		var cd := clampf(t / 4.2, 0.0, 1.0)
-		_cam.position = Vector3(sin(t * 0.35) * 0.18, lerpf(0.72, 0.82, cd), lerpf(8.45, 7.85, cd))
-		_cam.look_at(Vector3(0.0, lerpf(1.34, 1.28, cd), 0.0), Vector3.UP)
+		_cam.position = Vector3(sin(t * 0.35) * 0.18, lerpf(0.72, 0.80, cd), lerpf(8.45, 7.95, cd))
+		_cam.look_at(Vector3(0.0, lerpf(1.06, 1.02, cd), 0.0), Vector3.UP)
 
 	if _mtn_mat != null:
 		var snow_cov := clampf((t - 0.80) / 1.35, 0.0, 1.0)
-		_mtn_mat.set_shader_parameter("snow_line_ratio", lerpf(0.78, 0.28, ease(snow_cov, 0.54)))
+		_mtn_mat.set_shader_parameter("snow_line_ratio", lerpf(0.78, 0.29, ease(snow_cov, 0.54)))
 		_mtn_mat.set_shader_parameter("snow_time", t)
 
 	if is_instance_valid(_snow_particles):
@@ -547,7 +546,7 @@ func _draw_foreground() -> void:
 			var fx := fmod(float(sf["x"]) * w + t * 52.0 * float(sf["spd"]) * 8.0, w)
 			var fy := fmod(float(sf["y"]) * h + t * 390.0 * float(sf["spd"]), h)
 			var ang := float(sf["ph"]) + t * 1.4
-			_draw_snowflake_star(_fg_canvas, Vector2(fx, fy), float(sf["sz"]), ang, Color(0.98, 0.98, 1.0, 0.56 * snow_fade))
+			_draw_snowflake_star(_fg_canvas, Vector2(fx, fy), float(sf["sz"]), ang, Color(0.98, 0.97, 0.94, 0.32 * snow_fade))
 
 	# Polished Universal Fujira Studios Brand Title Reveal
 	var title_a := clampf((t - 1.35) / 0.55, 0.0, 1.0)

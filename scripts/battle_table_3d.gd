@@ -7266,12 +7266,9 @@ func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 	if not is_instance_valid(tutorial_ghost_center_panel) or not tutorial_ghost_center_panel.visible:
 		return
 	var is_centered_card := (tutorial_step == 0 or tutorial_step >= 8)
-	var vp_w: float = get_viewport().get_visible_rect().size.x if get_viewport() else 1366.0
-	var left_edge := (player_hud_grp.global_position.x + player_hud_grp.size.x) if (player_hud_grp and player_hud_grp.visible and player_hud_grp.size.x > 0.0) else 492.0
-	var right_edge := rival_hud_grp.global_position.x if (rival_hud_grp and rival_hud_grp.visible and rival_hud_grp.global_position.x > left_edge + 120.0) else (vp_w - 368.0)
-	var gap := right_edge - left_edge
-	var min_gw := 410.0 if gap >= 434.0 else maxf(280.0, gap - 20.0)
-	var gw := 620.0 if is_centered_card else clampf(gap - 24.0, min_gw, 540.0)
+	var vp_rect := get_viewport().get_visible_rect() if get_viewport() else Rect2(0.0, 0.0, 1366.0, 768.0)
+	var vp_h: float = vp_rect.size.y
+	var gw := 620.0 if is_centered_card else 330.0
 	tutorial_ghost_center_panel.custom_minimum_size = Vector2(gw, 0)
 	if tutorial_ghost_center_lbl:
 		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 56.0, 0)
@@ -7292,15 +7289,14 @@ func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 		tutorial_ghost_center_panel.offset_left = -310.0
 		tutorial_ghost_center_panel.offset_right = 310.0
 	else:
-		var mid_x := (left_edge + right_edge) * 0.5
 		tutorial_ghost_center_panel.anchor_left = 0.0
 		tutorial_ghost_center_panel.anchor_right = 0.0
 		tutorial_ghost_center_panel.anchor_top = 0.0
 		tutorial_ghost_center_panel.anchor_bottom = 0.0
-		tutorial_ghost_center_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		tutorial_ghost_center_panel.grow_horizontal = Control.GROW_DIRECTION_END
 		tutorial_ghost_center_panel.grow_vertical = Control.GROW_DIRECTION_END
-		tutorial_ghost_center_panel.offset_left = mid_x - gw * 0.5
-		tutorial_ghost_center_panel.offset_right = mid_x + gw * 0.5
+		tutorial_ghost_center_panel.offset_left = 14.0
+		tutorial_ghost_center_panel.offset_right = 14.0 + gw
 	tutorial_ghost_center_panel.size = Vector2(gw, 0)
 	tutorial_ghost_center_panel.reset_size()
 	var gh := maxf(68.0, tutorial_ghost_center_panel.get_combined_minimum_size().y)
@@ -7308,11 +7304,11 @@ func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 		tutorial_ghost_center_panel.offset_bottom = -36.0 + float_y
 		tutorial_ghost_center_panel.offset_top = -36.0 - gh + float_y
 	else:
-		var mid_x2 := (left_edge + right_edge) * 0.5
-		tutorial_ghost_center_panel.offset_left = mid_x2 - gw * 0.5
-		tutorial_ghost_center_panel.offset_right = mid_x2 + gw * 0.5
-		tutorial_ghost_center_panel.offset_top = 14.0 + float_y
-		tutorial_ghost_center_panel.offset_bottom = 14.0 + gh + float_y
+		var top_y := clampf(372.0 + float_y, 358.0, maxf(358.0, vp_h - gh - 150.0))
+		tutorial_ghost_center_panel.offset_left = 14.0
+		tutorial_ghost_center_panel.offset_right = 14.0 + gw
+		tutorial_ghost_center_panel.offset_top = top_y
+		tutorial_ghost_center_panel.offset_bottom = top_y + gh
 
 func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void:
 	if hud_shop_btn:
@@ -7408,10 +7404,9 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 		tutorial_ghost_center_panel.pivot_offset = tutorial_ghost_center_panel.size * 0.5
 		tutorial_ghost_center_panel.scale = Vector2.ONE
 		var is_centered_card := (step == 0 or step >= 8)
-		var vp_w: float = get_viewport().get_visible_rect().size.x if get_viewport() else 1366.0
-		var gw := 620.0 if is_centered_card else clampf((vp_w - 368.0 - 492.0) - 24.0, 410.0, 540.0)
+		var gw := 620.0 if is_centered_card else 330.0
 		tutorial_ghost_center_panel.custom_minimum_size = Vector2(gw, 0)
-		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 48.0, 0)
+		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 56.0, 0)
 		if tutorial_step_badge_lbl:
 			if step == 0:
 				tutorial_step_badge_lbl.text = _tr("✦ INTRO", "✦ ÚVOD")
@@ -10959,6 +10954,16 @@ func _setup_tutorial_special_and_phial_step() -> void:
 	pending_skip_turns = 0
 	pending_king_challenge.clear()
 	staged_card_indices.clear()
+	ai_score = maxi(ai_score, 30)
+	display_ai_score = float(ai_score)
+	player_score = maxi(player_score, 25)
+	display_player_score = float(player_score)
+	target_score = maxi(target_score, player_score + 120)
+	puf_revealed = true
+	puf_charges = maxi(puf_charges, 1)
+	if is_instance_valid(magic_puf_bottle):
+		magic_puf_bottle.visible = true
+	_refresh_table_labels()
 	var p_data := Catalog.get_power_card_loc("SPEC_VAMPIRE", opts_language)
 	var use_suit := active_suit_id if active_suit_id != "" else "CERVEN"
 	var spec_card := {
@@ -12800,6 +12805,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or mist_guess_open or thief_heist_open:
 		return
 	if _is_cinematic_playing():
+		if not bool(cinematic_director.call("can_user_skip")):
+			get_viewport().set_input_as_handled()
+			return
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
 			cinematic_director.call("skip_current")
 			get_viewport().set_input_as_handled()
@@ -13718,6 +13726,19 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 				_spawn_score_popup(_tr("BASTION: +2 Shields!", "BAŠTA: +2 Štíty!"), acc, true)
 		"SPEC_PLAGUE":
 			ai_stun_turns = maxi(ai_stun_turns, 1)
+		"SPEC_VAMPIRE":
+			display_ai_score = float(ai_score)
+			if ai_score_lbl and hud_score_revealed:
+				ai_score_lbl.text = _tr("RIVAL: %s / %s", "SOUPEŘ: %s / %s") % [_format_pts_ui(ai_score), _format_pts_ui(target_score)]
+				_punch_hud_label(ai_score_lbl, 1.24)
+			if not quiet_popup:
+				_spawn_score_popup(_tr("-15 LEECH!", "-15 PIJAVICE!"), Color(0.96, 0.14, 0.24), false)
+				_show_action_caption(
+					_tr("🩸 VAMPIRE LEECH!", "🩸 UPÍŘÍ PIJAVICE!"),
+					_tr("Drained 15 pts from Rival & siphoned to your Chalice!", "Vysáto 15 bodů soupeři a přidáno do tvého kalicha!"),
+					Color(0.96, 0.14, 0.24),
+					2.8
+				)
 
 func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	if play_indices.is_empty():
@@ -14054,6 +14075,21 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				for card in chosen_cards:
 					if str(card.get("power_id", "")) != "":
 						_execute_power_card_side_effects(card, echo_card, true, true)
+			var drain_amt := int(score_res.get("rival_drain", 0))
+			if special_cine_id == "SPEC_VAMPIRE" or drain_amt > 0:
+				display_ai_score = float(ai_score)
+				if ai_score_lbl and hud_score_revealed:
+					ai_score_lbl.text = _tr("RIVAL: %s / %s", "SOUPEŘ: %s / %s") % [_format_pts_ui(ai_score), _format_pts_ui(target_score)]
+					_punch_hud_label(ai_score_lbl, 1.32)
+				var drain_txt := "-%d" % (drain_amt if drain_amt > 0 else 15)
+				_spawn_score_popup(drain_txt, Color(0.96, 0.14, 0.24), false)
+				_trigger_boss_recoil_stagger(false)
+				_show_action_caption(
+					_tr("🩸 VAMPIRE LEECH!", "🩸 UPÍŘÍ PIJAVICE!"),
+					_tr("Drained 15 pts from Rival & siphoned to your Chalice!", "Vysáto 15 bodů soupeři a přidáno do tvého kalicha!"),
+					Color(0.96, 0.14, 0.24),
+					2.8
+				)
 			_sync_heartbeat_hp_displays(true)
 			var slam_pitch := clampf(1.02 + eff_mult * 0.025, 0.96, 1.38)
 			emit_signal("play_sfx_pitched_requested", "card_slam", slam_pitch)
@@ -15613,11 +15649,18 @@ func _finish_ai_3d_turn() -> void:
 		elif tutorial_step == 6 and tutorial_substep == 0 and _tutorial_action_done == "played_special":
 			tutorial_substep = 1
 			_tutorial_action_done = ""
+			turn_stage = TurnStage.CARD_PLAY
+			cards_tucked = false
+			puf_revealed = true
+			puf_charges = maxi(puf_charges, 1)
+			if is_instance_valid(magic_puf_bottle):
+				magic_puf_bottle.visible = true
 			_trigger_ghost_ok_flash()
 			_update_tutorial_callout_ui(6, true)
 			emit_signal("play_sfx_requested", "turn_player")
 			_rebuild_all_3d_hands()
 			_refresh_table_labels()
+			set_camera_view_mode(CameraViewMode.CARDS, true)
 			return
 	emit_signal("play_sfx_requested", "turn_player")
 	_rebuild_all_3d_hands()

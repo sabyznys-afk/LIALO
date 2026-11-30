@@ -40,6 +40,7 @@ var _scene: Dictionary = {}
 var _lang: String = "en"
 var _auto_advance: bool = false
 var _embedded: bool = false
+var _dev_controls: bool = false
 var _playing: bool = false
 var _panel_idx: int = -1
 var _panel_timer: float = 0.0
@@ -282,7 +283,7 @@ static func get_scene_layer_summary(scene_id: String) -> String:
 	return "Template: %s | Panels: %d | Detailed Layered PNGs: %d/%d" % [tpl, panels.size(), layered_cnt, panels.size()]
 
 
-func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = false, embedded: bool = false) -> void:
+func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true, embedded: bool = false, dev_controls: bool = false) -> void:
 	var data: Dictionary = StoryData.get_comic_scene(scene_id)
 	if data.is_empty():
 		visible = false
@@ -291,8 +292,9 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = fals
 	_scene_id = scene_id
 	_scene = data
 	_lang = lang
-	_auto_advance = auto_advance
 	_embedded = embedded
+	_dev_controls = dev_controls or embedded
+	_auto_advance = auto_advance if _dev_controls else true
 	_playing = true
 	_panel_idx = -1
 	_panel_timer = 0.0
@@ -347,6 +349,16 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = fals
 	_act_pill.text = str(data.get("act_tag_cs" if lang == "cs" else "act_tag_en", "STORY"))
 	_title_lbl.text = str(data.get("title_cs" if lang == "cs" else "title_en", scene_id))
 	_skip_btn.text = "Přeskočit [ESC]" if lang == "cs" else "Skip [ESC]"
+	if is_instance_valid(_prev_btn):
+		_prev_btn.visible = _dev_controls
+	if is_instance_valid(_auto_btn):
+		_auto_btn.visible = _dev_controls
+	if is_instance_valid(_next_btn):
+		_next_btn.visible = _dev_controls
+	if is_instance_valid(_skip_btn):
+		_skip_btn.visible = _dev_controls
+	if is_instance_valid(_progress_lbl):
+		_progress_lbl.visible = _dev_controls
 	_update_auto_btn_label()
 
 	if is_instance_valid(_post_rect):
@@ -376,13 +388,22 @@ func _update_confirm_footer() -> void:
 	var cur := clampi(_panel_idx + 1, 1, total)
 	var is_last := (_panel_idx >= total - 1)
 	if is_instance_valid(_progress_lbl):
-		var nav_hint := "[KLIK / SPACE] Další  •  [←/→] Listovat  •  [ESC] Zavřít" if _lang == "cs" else "[CLICK / SPACE] Next  •  [←/→] Browse  •  [ESC] Skip"
-		_progress_lbl.text = "Panel %d / %d    •    %s" % [cur, total, nav_hint]
+		_progress_lbl.visible = _dev_controls
+		if _dev_controls:
+			var nav_hint := "[KLIK / SPACE] Další  •  [←/→] Listovat  •  [ESC] Zavřít" if _lang == "cs" else "[CLICK / SPACE] Next  •  [←/→] Browse  •  [ESC] Skip"
+			_progress_lbl.text = "Panel %d / %d    •    %s" % [cur, total, nav_hint]
 	if is_instance_valid(_confirm_btn):
-		if _lang == "cs":
-			_confirm_btn.text = "Dokončit ⚔ [SPACE]" if is_last else "Pokračovat ▸ [SPACE]"
+		if not _dev_controls:
+			_confirm_btn.visible = is_last
+			_confirm_btn.text = "OK"
+			_confirm_btn.custom_minimum_size = Vector2(148.0, 42.0)
 		else:
-			_confirm_btn.text = "Finish ⚔ [SPACE]" if is_last else "Continue ▸ [SPACE]"
+			_confirm_btn.visible = true
+			_confirm_btn.custom_minimum_size = Vector2(0.0, 0.0)
+			if _lang == "cs":
+				_confirm_btn.text = "Dokončit ⚔ [SPACE]" if is_last else "Pokračovat ▸ [SPACE]"
+			else:
+				_confirm_btn.text = "Finish ⚔ [SPACE]" if is_last else "Continue ▸ [SPACE]"
 
 
 func toggle_autoplay() -> void:
@@ -991,14 +1012,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
+		var panels: Array = _scene.get("panels", [])
+		var is_last := (_panel_idx >= panels.size() - 1)
 		if ke.keycode == KEY_ESCAPE:
-			stop_scene()
+			if _dev_controls or is_last:
+				stop_scene()
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_RIGHT:
-			advance_or_finish()
+			if _dev_controls or is_last or ke.keycode != KEY_RIGHT:
+				advance_or_finish()
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_LEFT:
-			prev_panel()
+			if _dev_controls:
+				prev_panel()
 			get_viewport().set_input_as_handled()
 
 
@@ -1087,9 +1113,12 @@ func _process(delta: float) -> void:
 					a.queue_redraw()
 
 	if _auto_advance:
-		_panel_timer -= dt
-		if _panel_timer <= 0.0:
-			advance_or_finish()
+		var panels: Array = _scene.get("panels", [])
+		var is_last := (_panel_idx >= panels.size() - 1)
+		if _dev_controls or not is_last:
+			_panel_timer -= dt
+			if _panel_timer <= 0.0:
+				advance_or_finish()
 
 
 func _init_weather(kind: String) -> void:

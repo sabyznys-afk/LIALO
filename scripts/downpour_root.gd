@@ -70,6 +70,7 @@ var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
 var _comic_music_muted: bool = false
+var _loading_music_muted: bool = false
 var collection_close_btn: Button
 var collection_det_close_btn: Button
 var _explain_back_btn: Button
@@ -650,11 +651,7 @@ func _notification(what: int) -> void:
 func _on_window_focus_changed(focused: bool) -> void:
 	window_focused = focused
 	var paused := not focused
-	var mus_paused := paused or _comic_music_muted
-	if is_instance_valid(bgm_player):
-		bgm_player.stream_paused = mus_paused
-	if is_instance_valid(amb_player):
-		amb_player.stream_paused = mus_paused
+	_sync_music_pause_state()
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_paused"):
 		splash_intro_node.call("set_audio_paused", paused)
 	if is_instance_valid(splash_sfx_player):
@@ -666,10 +663,6 @@ func _on_window_focus_changed(focused: bool) -> void:
 			_splash_audio_pending = false
 		else:
 			splash_sfx_player.stream_paused = paused
-	for k in battle_bgm_players.keys():
-		var bp: AudioStreamPlayer = battle_bgm_players[k]
-		if is_instance_valid(bp):
-			bp.stream_paused = mus_paused
 	for sp in sfx_pool:
 		if is_instance_valid(sp):
 			sp.stream_paused = paused
@@ -816,7 +809,7 @@ func _update_battle_music_mix(delta: float) -> void:
 		if is_instance_valid(bp) and bp.stream != null:
 			if new_w > 0.01 and not bp.playing:
 				bp.volume_db = -80.0
-				bp.stream_paused = not window_focused
+				bp.stream_paused = _is_music_muted_or_paused()
 				bp.play(0.0)
 			elif new_w <= 0.005 and bp.playing:
 				bp.stop()
@@ -873,7 +866,7 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 			if is_instance_valid(bp):
 				bp.volume_db = -80.0
 				bp.stream = st
-				bp.stream_paused = not window_focused
+				bp.stream_paused = _is_music_muted_or_paused()
 		_apply_battle_layer_volumes()
 		var active_bp: AudioStreamPlayer = battle_bgm_players.get(battle_active_tier, null)
 		if is_instance_valid(active_bp) and active_bp.stream != null:
@@ -882,13 +875,13 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		_stop_battle_bgm_layers()
 		var target_stream: AudioStream = bgm_cache[key]
 		bgm_player.volume_db = _calc_vol_db(-5.5 if key == "lobby" else -6.5, mus_pct)
-		bgm_player.stream_paused = not window_focused
+		bgm_player.stream_paused = _is_music_muted_or_paused()
 		if not bgm_player.playing or bgm_player.stream != target_stream:
 			bgm_player.stream = target_stream
 			bgm_player.play()
 	if with_tavern_amb and bgm_cache.has("amb_tavern") and bgm_cache["amb_tavern"]:
 		amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
-		amb_player.stream_paused = not window_focused
+		amb_player.stream_paused = _is_music_muted_or_paused()
 		if not amb_player.playing or amb_player.stream != bgm_cache["amb_tavern"]:
 			amb_player.stream = bgm_cache["amb_tavern"]
 			amb_player.play()
@@ -1463,15 +1456,21 @@ func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), durati
 		if on_mid.is_valid():
 			on_mid.call()
 		return
+	_set_loading_music_muted(true)
 	var loader := SnakeLoadingScreenScript.new()
 	var vdb := -80.0 if (audio_muted or audio_volume_pct <= 0) else (-6.5 + linear_to_db(clampf(float(audio_volume_pct) / 100.0, 0.05, 1.0)))
 	loader.configure_transition(title, on_mid, duration_sec, vdb)
+	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
+	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
 	add_child(loader)
 
 
-func _set_comic_music_muted(muted: bool) -> void:
-	_comic_music_muted = muted
-	var mus_paused := (not window_focused) or _comic_music_muted
+func _is_music_muted_or_paused() -> bool:
+	return (not window_focused) or _comic_music_muted or _loading_music_muted
+
+
+func _sync_music_pause_state() -> void:
+	var mus_paused := _is_music_muted_or_paused()
 	if is_instance_valid(bgm_player):
 		bgm_player.stream_paused = mus_paused
 	if is_instance_valid(amb_player):
@@ -1480,6 +1479,16 @@ func _set_comic_music_muted(muted: bool) -> void:
 		var bp: AudioStreamPlayer = battle_bgm_players[k]
 		if is_instance_valid(bp):
 			bp.stream_paused = mus_paused
+
+
+func _set_loading_music_muted(muted: bool) -> void:
+	_loading_music_muted = muted
+	_sync_music_pause_state()
+
+
+func _set_comic_music_muted(muted: bool) -> void:
+	_comic_music_muted = muted
+	_sync_music_pause_state()
 
 
 func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), force_replay: bool = false) -> void:
@@ -1508,7 +1517,7 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 			fn.call()
 	conn_arr.append(handler)
 	comic_player.scene_finished.connect(handler)
-	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), false, false)
+	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
 
 
 func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
@@ -7015,7 +7024,7 @@ func _rebuild_almanac_ui() -> void:
 				rbtn.pressed.connect(func():
 					_play_sfx("ui_click")
 					_close_animated_modal(almanac_modal)
-					comic_player.play_scene(cid_cap, lang_code, false, false)
+					comic_player.play_scene(cid_cap, lang_code, true, false, false)
 				)
 				hb.add_child(rbtn)
 			almanac_list_box.add_child(row)
@@ -7506,7 +7515,7 @@ func _open_story_dev_tool() -> void:
 						comic_player.scene_finished.disconnect(restore_arr[0])
 				restore_arr.append(restore_fn)
 				comic_player.scene_finished.connect(restore_fn)
-				comic_player.play_scene(scene_id, lang, auto_adv, false)
+				comic_player.play_scene(scene_id, lang, auto_adv, false, true)
 		)
 		story_dev_layer.add_child(story_dev_tool)
 	if is_instance_valid(story_dev_tool):

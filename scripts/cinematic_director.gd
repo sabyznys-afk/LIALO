@@ -121,6 +121,10 @@ func is_playing() -> bool:
 	return _playing
 
 
+func can_user_skip() -> bool:
+	return _playing and _elapsed >= 0.65
+
+
 func play_special_card_cinematic(
 	card_id: String,
 	card_pos: Vector3,

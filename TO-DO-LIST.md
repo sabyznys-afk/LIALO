@@ -4,7 +4,7 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.205 jsou hotové a ověřené. Níže je **prioritní (P0) plán sociálních médií** a zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
+> Všechny úkoly z v0.196–v0.206 jsou hotové a ověřené. Níže je **prioritní (P0) plán sociálních médií** a zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
 
 ---
 
@@ -25,24 +25,14 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 
 ---
 
-## 🛠️ Plánovaná Vlna (v0.206) — Tutoriál (Vampire Leech & Levý Panel), Ztlumení Hudby při Loadingu, Auto-Komiks jen s `OK` & Rework Fujira Intra
-> **Stav:** Naplánováno k realizaci (všechny body níže se provedou v dalším implementačním běhu v0.206).
-- [ ] **1. Tutoriál — Oprava Vampire Leech (`SPEC_VAMPIRE`) & nové animace (`scripts/battle_table_3d.gd`, `scripts/cinematic_director.gd`, `scripts/battle/power_card_vfx_showcase.gd`):**
-  - Diagnostikovat a opravit krok 6 tutoriálu (`tutorial_step == 6`, `tutorial_substep == 0`), kde `SPEC_VAMPIRE` (Upíří pijavice / *Vampire Leech*) nefunguje korektně a nespouští novou True-3D animaci Power karty.
-  - Zajistit plnou funkčnost efektu, přehrání nové 3D animace s Action Caption Barem a čistý přechod do podkroku `substep == 1` (baňka IGNIS).
-- [ ] **2. Tutoriál — Přesun textu z horního středu vlevo (`scripts/battle_table_3d.gd` — `_layout_tutorial_ghost_center_panel`):**
-  - Přesunout panel instrukcí tutoriálu (`tutorial_ghost_center_panel`) z horního středu (`mid_x`, `offset_top = 14.0`) na **levou stranu** (`anchor_left = 0.0`, `offset_left = 14.0`, přímo pod sjednocený blok Poháru + Srdce + Štítu na osu ostatních pop-up oken), aby nepřekrýval stůl a byl vizuálně jednotný se `spirko_tip_popup`.
-- [ ] **3. Loading Screen — Ztlumení herní hudby proti překrývání (`scripts/downpour_root.gd`, `scripts/ui/snake_loading_screen.gd`):**
-  - V `show_ouroboros_loading()` pozastavit/ztlumit běžící herní hudbu a ambient (`bgm_player`, `amb_player`, `battle_bgm_players`) sjednoceným mute flagem a po skončení (`loader.finished`) hudbu plynule obnovit, aby se zvuk Úroborového hada (`sfx_loading_snake.mp3`) nikdy nepřekrýval s hudbou v pozadí.
-- [ ] **4. Komiksový Lore — Automatický běh bez tlačítek + tlačítko `OK` až na konci (`scripts/ui/comic_cutscene_player.gd`, `scripts/downpour_root.gd`):**
-  - Při herním a lore přehrávání skrýt všechna průběžná ovládací tlačítka (`◄`, `►`, `MANUAL/AUTO`, `Skip [ESC]`, průběžné `Pokračovat` i spodní nápovědu).
-  - Komiks pojede **automaticky** od prvního po poslední panel (`auto_advance = true`); na posledním panelu se sám nezavře, ale teprve po jeho dohrání zobrazí jediné čisté tlačítko **`OK`** k potvrzení a zavření. (Krokovací ovladače zůstanou pouze v Dev Toolu 2 `[F10]`.)
-- [ ] **5. Fujira Studios Intro — Původní barvy, bez ptáků/zvířat, detailnější & menší hora Kriváň, jen jemný sníh (`scripts/ui/fujira_studio_intro.gd`):**
-  - Obnovit původní teplejší barevnou paletu (`rock_tint = Color(0.86, 0.44, 0.20)`, `shadow_tint = Color(0.42, 0.24, 0.20)`, teplé sluneční světlo `Color(1.0, 0.86, 0.62)` + zlatý rim light `Color(1.0, 0.78, 0.40)`).
-  - Odstranit létající/skákající siluety ptáků a zvířat nad horou — čistá kompozice hory Kriváň a východu slunce.
-  - Zmenšit horu (`scale` z `0.74` na `~0.58–0.62`) a zvýšit její detail (ostřejší skalní kresba, lepší světelný reliéf hřebenů, čistý ink obrys bez artefaktů).
-  - Výrazně ubrat sníh — jen lehký jemný poprašek (`GPUParticles3D.amount` snížit z `96` na `~20–28`, 2D vločky z `38` na `~12–16` s jemnou průhledností).
-- [ ] **6. Ověření po implementaci v0.206:** 8/8 headless testovacích sad (`exit 0`) + RTX 4060 GPU vizuální QA (tutoriál krok 6 s Vampire Leech a levým panelem, čistý auto-komiks s `OK` a přepracované Fujira intro).
+## ✅ Dokončená Vlna (v0.206) — Tutoriál (Vampire Leech & Levý Panel), Ztlumení Hudby při Loadingu, Auto-Komiks jen s `OK` & Rework Fujira Intra
+> **Stav:** Hotovo, ověřeno 8/8 headless sadami + GPU vizuální QA.
+- [x] **1. Tutoriál — Oprava Vampire Leech (`SPEC_VAMPIRE`) & nové animace (`scripts/battle_table_3d.gd`, `scripts/cinematic_director.gd`):** Přidán 0.65s skip-guard (`can_user_skip()`) proti nechtěnému přeskočení 3D animace, garantováno `ai_score >= 30`, `player_score >= 25`, `puf_charges >= 1` a `target_score` v kroku 6, doplněna synchronizace HUD skóre + `-15` popup + Boss recoil + Action Caption Bar při dopadu, a opraven přechod do `substep == 1` (reset `TurnStage.CARD_PLAY`, `cards_tucked = false`, kamera `CARDS` a zobrazená baňka IGNIS).
+- [x] **2. Tutoriál — Přesun textu z horního středu vlevo (`scripts/battle_table_3d.gd` — `_layout_tutorial_ghost_center_panel`):** Panel instrukcí (`tutorial_ghost_center_panel`) přesunut pro aktivní kroky 1–7 na levou stranu (`offset_left = 14.0`, šířka `330 px`, pod sjednocený blok Poháru + Srdce + Štítu na osu `spirko_tip_popup`).
+- [x] **3. Loading Screen — Ztlumení herní hudby proti překrývání (`scripts/downpour_root.gd`):** Přidán `_loading_music_muted` a sjednocený helper `_is_music_muted_or_paused()` / `_sync_music_pause_state()` pro `bgm_player`, `amb_player` i `battle_bgm_players` (včetně `_play_bgm` při `on_mid` přechodu), s čistým obnovením po `loader.finished` / `tree_exited`.
+- [x] **4. Komiksový Lore — Automatický běh bez tlačítek + tlačítko `OK` až na konci (`scripts/ui/comic_cutscene_player.gd`, `scripts/downpour_root.gd`):** Přidán přepínač `dev_controls` (výchozí `false` pro hru i galerii, `true` jen pro Dev Tool 2 `[F10]` a embedded náhled). V herním režimu běží panely automaticky (`auto_advance = true`) bez průběžných tlačítek a na posledním panelu se zastaví se zobrazením jediného tlačítka **`OK`**.
+- [x] **5. Fujira Studios Intro — Původní barvy, bez ptáků/zvířat, detailnější & menší hora Kriváň, jen jemný sníh (`scripts/ui/fujira_studio_intro.gd`):** Obnovena teplá paleta (`rock_tint (0.86, 0.44, 0.20)`, `shadow_tint (0.42, 0.24, 0.20)`, teplé slunce & zlatý rim), odstraněni kamzíci/zvířata nad horou, hora zmenšena (`scale = 0.60`) a posazena přesně na horizont s vyšším detailem (`uv_scale (3.8, 3.8)`), sníh zredukován na lehký poprašek (`24` 3D částic + `14` jemných 2D vloček).
+- [x] **6. Ověření po implementaci v0.206:** 8/8 headless sad (`exit 0`) + GPU vizuální QA (`qa_fujira_intro.png`, `qa_comic_mid.png`, `qa_comic_end.png`, `qa_tutorial_step6_left.png`).
 
 ---
 
