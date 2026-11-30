@@ -102,6 +102,16 @@ Všetky už existujúce súbory v `assets/audio/` majú `power_vampire_*` a `pow
 
 ---
 
+## Priorita C+ — IGNIS Cutscéna (Hudební Stinger / Audio)
+
+> **Poznámka:** Hra už nyní pro IGNIS automaticky vrství dramatickou směs `power_phoenix_cast` + `power_phoenix_shift` + `power_phoenix_impact` + `power_phoenix_tail`. Jakmile do `assets/audio/` vložíš vlastní `sfx_ignis_cutscene.mp3`, načte se automaticky místo záložního mixu.
+
+| Udalosť | Súbor (`assets/audio/`) | Dĺžka | Prompt (EN) |
+| :--- | :--- | :--- | :--- |
+| **IGNIS Phial Cutscéna** | `sfx_ignis_cutscene.mp3` | 4.2s | *Dark medieval alchemy buildup with ominous deep war horn drone, rising glass alchemy hiss and flaming whoosh crescendo, culminating in a colossal firebomb glass shatter detonation and roaring ember tail, fantasy tavern card game, crisp clean mix, short reverb tail* |
+
+---
+
 ## Priorita D — Atmosféra & Počasie Krčmy
 
 | Zvuk | Súbor (`assets/audio/`) | Dĺžka | Prompt (EN) |

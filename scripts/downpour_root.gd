@@ -566,7 +566,7 @@ func _setup_audio_engine() -> void:
 		"relic_bone_dice", "relic_censer", "relic_coin_purse", "relic_whetstone", "relic_phoenix_box",
 		"shield_charge_1", "shield_charge_2", "shield_charge_3", "shield_block", "shield_reflect",
 		"bankai_ignite", "overcharge_warn", "edition_mage", "edition_knight", "edition_merchant", "edition_thief",
-		"distant_thunder",
+		"distant_thunder", "ignis_cutscene",
 		"comic_ink_brush", "comic_seal_crack", "comic_shing", "comic_wooden_slam", "comic_whoosh"
 	]:
 		if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % opt_key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % opt_key) or FileAccess.file_exists("res://assets/audio/sfx_%s.mp3" % opt_key):

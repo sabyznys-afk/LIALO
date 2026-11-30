@@ -4,7 +4,34 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.206 jsou hotové a ověřené. Níže je **prioritní (P0) plán sociálních médií** a zbývající grafické vlny M2B–M6 pro Campaign Story v2.0.
+> Všechny úkoly z v0.196–v0.207 jsou hotové a ověřené. Níže je **prioritní (P0) plán sociálních médií**, rozplánovaná **Vlna B (grafika & VFX)**, **Vlna C (komiksy kampaně)** a zbývající milníky M2B–M6.
+
+---
+
+## 🎨 VLNA B — Velký Grafický, Postavový & VFX Rework (Vysoká priorita)
+- [ ] **#2b. Grafický rework Magistra Theodorika (bývalý Spirko):** Přepracovat herní 2.5D/3D model/vizuál postavy u stolu přesně podle `sheet_theodoric.png` z 1. cutscény — děsivější, detailnější ručně kreslený styl s ostrými inkoustovými konturami a hlubším stíněním.
+- [ ] **#9. Organické ručně kreslené Srdce HP:** Zjednodušit tvar hráčova i soupeřova 3D/2D srdce na méně překombinovanou, přirozeně asymetrickou ručně kreslenou siluetu.
+- [ ] **#10. 10+ Animací pozadí pro Džbán & Počítací Score Panel:** Vytvořit sadu 10+ plynule se střídajících atmosférických pozadí za Kalichem a výpočetním panelem (`LAST PLAY` / `SCORE`), reagujících na fázi souboje a hrané kombinace.
+- [ ] **#14a. 5× Detailnější Karetní VFX & Plná IGNIS Cutscéna:** Nahradit jednoduché geometrické válce/kruhy na stole (např. cyan `+16` kruh/sloupec) bohatými, ručně stylizovanými 5× detailnějšími efekty pro karty a vytvořit plnou dedikovanou cutscénu/animaci pro Ohnivou baňku IGNIS.
+- [ ] **#14c. Náhodné hlášky postav v bublinách (`COMBAT_BARKS`):** Vykreslovat charakterové hlášky soupeřů i bossů přímo v komiksových bublinách u stolu při zahrání silné karty, útoku nebo zásahu (napojené na náhodné krátké hlasové chimes).
+
+## 📖 VLNA C — Kompletní Ručně Kreslené Komiksy Kampaně (`#14b`)
+- [ ] **#14b. Sjednotit zbývajících 21 komiksových cutscén kampaně:** Přepracovat všechny zbývající cutscény Aktů I–V, Boss Phase 2/3, Flashbacků a Epilogů na stejnou plnou ručně kreslenou 2.5D vrstvenou kvalitu jako má Prolog #1.
+
+---
+
+## ✅ Dokončená Vlna A (v0.207) — Fonty, Tutoriál bez Veta/Sázky, IGNIS Audio, Popupy, `Log [L]` & 15s Battle Mist
+> **Stav:** Hotovo, ověřeno 8/8 headless sadami + GPU vizuální QA.
+- [x] **1. & 4. Sjednocení fontu & zkrácení textů (`battle_table_3d.gd`):** Písmo `tutorial_ghost_quill` i popisků sjednoceno na `LialoBody.ttf` (konec rozhozených mezer u `y`, `f` a `e` z `LialoQuill.ttf`); texty v tutoriálu zkráceny a zjednodušeny.
+- [x] **2a. Odstranění Veta & Sázky Mečem z 1. tutoriálu (`battle_table_3d.gd`):** První tutoriál nyní přeskakuje Veto/Meč (`0 -> 2`, badge `KROK 1..6 / 6`), učí hráče čistě základy hraní a Veto/Meč představí až jednorázový tip před 1. normálním duelem.
+- [x] **3. IGNIS Cutscene Audio (`battle_table_3d.gd`, `downpour_root.gd`, `SFX_GENERATION_LIST.md`):** Napojena dramatická vrstvená zvuková směs (`power_phoenix_*` + `anim_sword_*` + automatické načtení budoucího `sfx_ignis_cutscene.mp3`) a dopsán ElevenLabs prompt do `SFX_GENERATION_LIST.md`.
+- [x] **5. Oprava překrývání `Play Now! ▸` a spodních tlačítek:** Vycentrovaná karta závěru/úvodu tutoriálu zvednuta a `quick_action_bar` (`PLAY CARD [W]`, `VIEW TABLE [SPACE]`) během ní korektně skrytý.
+- [x] **6. Bodový Tooltip karty:** Hover detail karty přeformátován na 3 přehledné odrážky (`• Body`, `• Typ`, `• Efekt`).
+- [x] **7. Svitek vpravo dole bez prázdného místa:** Přidán dynamický výpočet výšky `_fit_bottom_right_drawer_height()` podle skutečně viditelných tlačítek.
+- [x] **8. Detailnější & větší ikony `?` a `⚙` (`52×52 px`):** Piktogramy překresleny ostrou vektorovou kresbou (8zubé mosazné kolo a zdobený medailon `?`), které plně vyplňují kruhy.
+- [x] **11. Zrušení lišty `No Relics` & čisté `Log [L]` (`combat_log_drawer.gd`):** Odstraněna překážející lišta nad soupeřovým srdcem; ponecháno pouze kompaktní tlačítko `Log [L]` vlevo od HUDu soupeře.
+- [x] **12. Oprava spoileru v Mlze + šťavnatější popupy:** Opravena chyba, kdy hláška `RIVAL PLAYED` prozrazovala skrytou kartu Rytíře (nyní `? (MLHA)`), zkráceny popisy a vylepšeny pop-in animace bannerů.
+- [x] **13. Animované 15s okno Battle Mist s barevnými piktogramy:** Přidán živý 15sekundový odpočet (bar + sekundy s automatickým vypršením) a velké ručně kreslené barevné symboly Červených, Zelených, Kulí a Žaludů.
 
 ---
 

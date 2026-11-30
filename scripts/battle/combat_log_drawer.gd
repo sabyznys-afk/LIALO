@@ -20,66 +20,43 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 	_font = font
 	_lang = lang
 
-	# Compact mini relic-charge indicator pill + [L] Log toggle button (top-right below Rival HUD)
+	# Standalone compact Log [L] toggle button positioned clear of Rival HUD (-362..-14) and Rival Heart
 	mini_relic_pill = PanelContainer.new()
 	mini_relic_pill.name = "MiniRelicChargePill"
 	mini_relic_pill.anchor_left = 1.0
 	mini_relic_pill.anchor_top = 0.0
 	mini_relic_pill.anchor_right = 1.0
-	mini_relic_pill.offset_left = -362
-	mini_relic_pill.offset_top = 90
-	mini_relic_pill.offset_right = -14
-	mini_relic_pill.offset_bottom = 120
+	mini_relic_pill.offset_left = -462
+	mini_relic_pill.offset_top = 14
+	mini_relic_pill.offset_right = -370
+	mini_relic_pill.offset_bottom = 44
 	mini_relic_pill.mouse_filter = Control.MOUSE_FILTER_PASS
-	var pill_sb := StyleBoxFlat.new()
-	pill_sb.bg_color = Color(0.05, 0.04, 0.055, 0.88)
-	pill_sb.border_color = Color(0.76, 0.58, 0.26, 0.82)
-	pill_sb.set_border_width_all(1)
-	pill_sb.set_corner_radius_all(8)
-	pill_sb.content_margin_left = 10
-	pill_sb.content_margin_right = 6
-	pill_sb.content_margin_top = 3
-	pill_sb.content_margin_bottom = 3
-	mini_relic_pill.add_theme_stylebox_override("panel", pill_sb)
+	mini_relic_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	hud_root.add_child(mini_relic_pill)
 
-	var pill_row := HBoxContainer.new()
-	pill_row.add_theme_constant_override("separation", 8)
-	pill_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	mini_relic_pill.add_child(pill_row)
-
-	mini_relic_lbl = Label.new()
-	mini_relic_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mini_relic_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	mini_relic_lbl.clip_text = true
-	mini_relic_lbl.text = ""
-	if _font:
-		mini_relic_lbl.add_theme_font_override("font", _font)
-	mini_relic_lbl.add_theme_font_size_override("font_size", 11)
-	mini_relic_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
-	mini_relic_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02))
-	mini_relic_lbl.add_theme_constant_override("outline_size", 3)
-	pill_row.add_child(mini_relic_lbl)
+	mini_relic_lbl = null
 
 	log_toggle_btn = Button.new()
-	log_toggle_btn.text = _tr("📜 Log [L]", "📜 Záznam [L]")
-	log_toggle_btn.custom_minimum_size = Vector2(82, 22)
+	log_toggle_btn.text = _tr("Log [L]", "Záznam [L]")
+	log_toggle_btn.custom_minimum_size = Vector2(88, 28)
 	log_toggle_btn.focus_mode = Control.FOCUS_NONE
 	if _font:
 		log_toggle_btn.add_theme_font_override("font", _font)
-	log_toggle_btn.add_theme_font_size_override("font_size", 10)
+	log_toggle_btn.add_theme_font_size_override("font_size", 12)
 	log_toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
 	var btn_sb := StyleBoxFlat.new()
-	btn_sb.bg_color = Color(0.14, 0.10, 0.07, 0.94)
-	btn_sb.border_color = Color(0.86, 0.66, 0.28, 0.90)
+	btn_sb.bg_color = Color(0.08, 0.06, 0.065, 0.92)
+	btn_sb.border_color = Color(0.84, 0.66, 0.28, 0.90)
 	btn_sb.set_border_width_all(1)
-	btn_sb.set_corner_radius_all(5)
+	btn_sb.set_corner_radius_all(8)
+	btn_sb.content_margin_left = 8; btn_sb.content_margin_right = 8
+	btn_sb.content_margin_top = 3; btn_sb.content_margin_bottom = 3
 	log_toggle_btn.add_theme_stylebox_override("normal", btn_sb)
 	var btn_hov := btn_sb.duplicate() as StyleBoxFlat
-	btn_hov.bg_color = Color(0.24, 0.17, 0.10, 0.96)
+	btn_hov.bg_color = Color(0.18, 0.13, 0.09, 0.96)
 	log_toggle_btn.add_theme_stylebox_override("hover", btn_hov)
 	log_toggle_btn.pressed.connect(toggle)
-	pill_row.add_child(log_toggle_btn)
+	mini_relic_pill.add_child(log_toggle_btn)
 
 	# Toggleable Combat Log Drawer
 	drawer_panel = PanelContainer.new()
@@ -144,9 +121,9 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 func set_language(lang: String) -> void:
 	_lang = lang
 	if is_instance_valid(log_toggle_btn):
-		log_toggle_btn.text = _tr("📜 Log [L]", "📜 Záznam [L]")
+		log_toggle_btn.text = _tr("Log [L]", "Záznam [L]")
 	if is_instance_valid(drawer_title_lbl):
-		drawer_title_lbl.text = _tr("📜 COMBAT LOG [L]", "📜 ZÁZNAM BOJE [L]")
+		drawer_title_lbl.text = _tr("COMBAT LOG [L]", "ZÁZNAM BOJE [L]")
 
 
 func toggle() -> void:

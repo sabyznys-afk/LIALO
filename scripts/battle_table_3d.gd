@@ -550,6 +550,12 @@ var mist_guess_sub_lbl: Label
 var mist_guess_options_box: HBoxContainer
 var mist_guess_options: Array[Dictionary] = []
 var mist_guess_open: bool = false
+var mist_guess_timer: float = 0.0
+const MIST_GUESS_DURATION := 15.0
+var mist_timer_lbl: Label
+var mist_timer_bar_fill: ColorRect
+var mist_modal_sb: StyleBoxFlat
+var mist_guess_btn_rows: Array[Dictionary] = []
 var thief_heist_modal: PanelContainer
 var thief_heist_title_lbl: Label
 var thief_heist_cls_lbl: Label
@@ -1348,21 +1354,11 @@ func _get_font(display: bool = true) -> Font:
 	return ThemeDB.fallback_font
 
 func _get_quill_font() -> Font:
+	# Unified readable LialoBody font eliminates LialoQuill italic kerning gaps on y/f/e.
 	if _cached_quill_font != null:
 		return _cached_quill_font
-	if ResourceLoader.exists(FONT_QUILL_PATH):
-		var fq := load(FONT_QUILL_PATH) as Font
-		if fq:
-			_cached_quill_font = fq
-			return fq
-	if FileAccess.file_exists(FONT_QUILL_PATH):
-		var raw_bytes := FileAccess.get_file_as_bytes(FONT_QUILL_PATH)
-		if raw_bytes.size() > 0:
-			var ff := FontFile.new()
-			ff.data = raw_bytes
-			_cached_quill_font = ff
-			return ff
-	return _get_font(false)
+	_cached_quill_font = _get_font(false)
+	return _cached_quill_font
 
 # ============================================================================
 # 1. TEMNÁ MIESTNOSŤ, HMLA A BODOVÉ SVETLO NAD STOLOM (LIAR'S BAR VIBE)
@@ -5365,17 +5361,19 @@ func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hol
 	action_caption_panel.offset_top = 18.0
 	action_caption_panel.size = Vector2(440.0, 62.0)
 	action_caption_panel.reset_size()
-	action_caption_panel.offset_left = -maxf(220.0, action_caption_panel.size.x * 0.5)
-	action_caption_panel.offset_right = maxf(220.0, action_caption_panel.size.x * 0.5)
-	action_caption_panel.offset_top = 18.0
+	action_caption_panel.offset_left = -maxf(200.0, action_caption_panel.size.x * 0.5)
+	action_caption_panel.offset_right = maxf(200.0, action_caption_panel.size.x * 0.5)
+	action_caption_panel.offset_top = 4.0
 	action_caption_panel.pivot_offset = action_caption_panel.size * 0.5
 	action_caption_panel.visible = true
 	action_caption_panel.modulate.a = 0.0
-	action_caption_panel.scale = Vector2(0.92, 0.92)
+	action_caption_panel.scale = Vector2(0.72, 0.72)
 	action_caption_tween = create_tween()
 	action_caption_tween.set_parallel(true)
 	action_caption_tween.tween_property(action_caption_panel, "modulate:a", 1.0, 0.16)
-	action_caption_tween.tween_property(action_caption_panel, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	action_caption_tween.tween_property(action_caption_panel, "offset_top", 18.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	action_caption_tween.tween_property(action_caption_panel, "scale", Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	action_caption_tween.chain().tween_property(action_caption_panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _describe_step_action_caption(st: Dictionary) -> String:
 	var ph := str(st.get("phase", ""))
@@ -5383,32 +5381,32 @@ func _describe_step_action_caption(st: Dictionary) -> String:
 	var u := lbl.to_upper()
 	if ph == "prsi":
 		if "SEVEN" in u or "SEDMA" in u or "+2" in u:
-			return _tr("Seven Trap active — Rival must draw penalty cards unless stacked!", "Sedma v platnosti — Soupeř líže trestné karty (lze přebít)!")
+			return _tr("Seven Trap: Rival draws +2!", "Sedma: Soupeř líže +2!")
 		if "ACE" in u or "ESO" in u or "SKIP" in u:
-			return _tr("Ace Strike — Pierces rival HP and stuns their next turn!", "Eso úder — Zraňuje soupeře a přeskočí jeho další tah!")
+			return _tr("Ace Strike: -HP & Stun!", "Eso: -HP a přeskok tahu!")
 		if "QUEEN" in u or "SVRŠEK" in u or "CHANGE" in u:
-			return _tr("Suit shifted cleanly to your chosen color!", "Barva hry změněna na zvolený symbol!")
+			return _tr("Suit shifted!", "Barva změněna!")
 		if "KING" in u or "KRÁL" in u:
-			return _tr("Royal decree challenges the rival to answer with a King!", "Královská výzva — soupeř musí odpovědět Králem!")
+			return _tr("King Challenge active!", "Královská výzva!")
 	if "KNIGHT" in u or "RYTÍŘ" in u:
 		if "MIST" in u or "MLH" in u:
-			return _tr("Hides your card in Battle Mist & charges Knight Shield!", "Skryje kartu do mlhy a nabije Rytířský štít!")
-		return _tr("Knight strike deals bonus score and charges your Shield!", "Rytířský úder přidá body a nabije tvůj Štít!")
+			return _tr("Hidden in Mist + Shield!", "Skryto v mlze + Štít!")
+		return _tr("Knight bonus + Shield!", "Rytíř + Štít!")
 	if "MAGE" in u or "MÁG" in u or "CHARG" in u or "ARCANE" in u or "ARKÁN" in u:
-		return _tr("Mage spells gain arcane charges in hand — unleashing burst multipliers!", "Kouzla Mága se v ruce nabíjí a násobí výsledné skóre!")
+		return _tr("Arcane surge unleashed!", "Magické nabití odpáleno!")
 	if "MERCHANT" in u or "KUPEC" in u or "GOLD" in u or "ZLAT" in u:
-		return _tr("Merchant trade grants extra Florins for the Crossroads Shop!", "Kupecký tah přináší zlaťáky do Obchodu!")
+		return _tr("Bonus Florins gained!", "Zlaťáky navíc!")
 	if "THIEF" in u or "ZLODĚJ" in u or "STEAL" in u:
-		return _tr("Thief precision steals cards or strips rival points!", "Zlodějský zásah krade karty nebo ubírá body soupeři!")
+		return _tr("Points & tempo stolen!", "Ukradeny body a tempo!")
 	if "FLOW" in u or "ŘETĚZ" in u or "CHAIN" in u:
-		return _tr("Flow Chain builds escalating multiplier from back-to-back plays!", "Řetězení tahů navyšuje bonusový násobič!")
+		return _tr("Flow Chain multiplier!", "Násobič řetězu tahů!")
 	if ph == "shed":
-		return _tr("Hand Emptied Finisher — massive bonus points awarded!", "Dohraná ruka — udělen velký závěrečný bonus!")
+		return _tr("Hand Emptied Finisher!", "Ruka dohrána — bonus!")
 	if ph == "boss":
-		return _tr("Boss modifier triggered during scoring calculation!", "Boss modifikátor zasáhl do výpočtu skóre!")
+		return _tr("Boss Edict triggered!", "Pravidlo Bosse aktivní!")
 	return lbl
 
-func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.14) -> void:
+func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.20) -> void:
 	if not stagger_callout_pill or not stagger_callout_lbl:
 		return
 	if txt == "":
@@ -5430,11 +5428,13 @@ func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.14) -
 	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
 	stagger_callout_pill.reset_size()
 	stagger_callout_pill.visible = true
-	stagger_callout_pill.modulate.a = 1.0
+	stagger_callout_pill.modulate.a = 0.0
 	stagger_callout_pill.pivot_offset = stagger_callout_pill.size * 0.5
-	stagger_callout_pill.scale = Vector2(punch_scale, punch_scale)
-	stagger_callout_tween = create_tween()
-	stagger_callout_tween.tween_property(stagger_callout_pill, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	stagger_callout_pill.scale = Vector2(0.72, 0.72)
+	stagger_callout_tween = create_tween().set_parallel(true)
+	stagger_callout_tween.tween_property(stagger_callout_pill, "modulate:a", 1.0, 0.14)
+	stagger_callout_tween.tween_property(stagger_callout_pill, "scale", Vector2(punch_scale, punch_scale), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	stagger_callout_tween.chain().tween_property(stagger_callout_pill, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _update_stagger_equation_theatre(cur_chips: int, cur_flat: float, _cur_x: float, sub_tot: int, step_idx: int, total_steps: int, punch_what: String = "") -> void:
 	if stagger_step_progress_lbl:
@@ -7075,108 +7075,88 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 	match step:
 		0:
 			return {
-				"en": "Hey! Welcome to LIALO — high-stakes tavern card duels of wit and blade. I'm Magister Theodoric, keeper of this lantern, and I'll teach you every trick!",
-				"cs": "Vítej v LIALU — krčmových karetních soubojích na život a na smrt. Jsem Mistr Theodorik, strážce zdejší lucerny, a naučím tě všechny triky!",
+				"en": "Welcome to LIALO — tavern card duels of wit and steel. I'm Magister Theodoric — let's begin!",
+				"cs": "Vítej v LIALU — krčmových karetních soubojích. Jsem Mistr Theodorik — jdeme na věc!",
 				"task_en": "", "task_cs": "",
 				"btn_en": "Start Learning [SPACE] ▸", "btn_cs": "Jdeme na to [SPACE] ▸",
 				"show_btn": true,
 			}
 		1:
-			if sub == 0:
-				return {
-					"en": "Before Turn 1, you can Veto a bad opening hand once or decline the duel.",
-					"cs": "Před 1. tahem můžeš 1× vyměnit špatnou ruku (Veto) nebo duel odmítnout.",
-					"task_en": "TASK: Press [V] (or click Veto Hand) to deal 5 fresh cards!",
-					"task_cs": "ÚKOL: Stiskni [V] (nebo klikni na Vetovat karty) pro novou ruku!",
-					"btn_en": "Next", "btn_cs": "Dál",
-					"show_btn": false,
-				}
-			elif sub == 1:
-				return {
-					"en": "OK! Press [TAB] or [SPACE] anytime to switch between Cards and 3D Table Items.",
-					"cs": "OK! Klávesou [TAB] nebo [SPACE] kdykoliv přepneš mezi Kartami a 3D Stolem.",
-					"task_en": "TASK: Toggle to 3D Table [TAB] and click your 3D SWORD to stake it!",
-					"task_cs": "ÚKOL: Přepni na 3D Stůl [TAB] a klikni na svůj 3D MEČ pro sázku!",
-					"btn_en": "Next", "btn_cs": "Dál",
-					"show_btn": false,
-				}
-			else:
-				return {
-					"en": "OK! Blood Oath Sword staked (+100g on victory)!",
-					"cs": "OK! Krvavá přísaha meče je vsazena (+100g při výhře)!",
-					"task_en": "TASK: Press [TAB] or [SPACE] again to return to your 3D cards!",
-					"task_cs": "ÚKOL: Stiskni znovu [TAB] nebo [SPACE] a vrať se ke svým kartám!",
-					"btn_en": "Next", "btn_cs": "Dál",
-					"show_btn": false,
-				}
+			return {
+				"en": "Before Turn 1, you can Veto your hand once [V] or stake the Sword.",
+				"cs": "Před 1. tahem můžeš 1× vetovat ruku [V] nebo vsadit Meč.",
+				"task_en": "", "task_cs": "",
+				"btn_en": "Next", "btn_cs": "Dál",
+				"show_btn": false,
+			}
 		2:
 			return {
-				"en": "Match the active Suit (♥/●/♠/♣) or Rank. Turn points settle together into the Chalice.",
-				"cs": "Základ Prší: hoď stejnou Barvu (♥/●/♠/♣) nebo Hodnotu. Body tahu se slijí do Kalicha.",
-				"task_en": "TASK: Play your glowing ♥ Ten from hand (click or press [W])!",
-				"task_cs": "ÚKOL: Zahraj svítící ♥ Desítku z ruky (klikem nebo klávesou [W])!",
+				"en": "Match the active Suit (♥/●/♠/♣) or Rank. Points pour into the Chalice.",
+				"cs": "Hoď stejnou Barvu (♥/●/♠/♣) nebo Hodnotu. Body se sčítají do Kalicha.",
+				"task_en": "TASK: Play your glowing ♥ Ten ([W] or click)!",
+				"task_cs": "ÚKOL: Zahraj svítící ♥ Desítku ([W] nebo klikem)!",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		3:
 			return {
-				"en": "OK! Seven (7) forces +2 draw & 3× POINTS (21 pts)! Queen (H) shifts Suit.",
-				"cs": "OK! Sedmička (7) dává +2 karty a 3× BODY (21 b.)! Svršek (H) mění Barvu.",
-				"task_en": "TASK: Play your glowing ♥ Seven (7) now!",
-				"task_cs": "ÚKOL: Zahraj teď svou svítící ♥ Sedmičku (7)!",
+				"en": "Seven (7) deals +2 draw & 3× POINTS! Queen (H) changes Suit.",
+				"cs": "Sedma (7) nutí lízat +2 a dává 3× BODY! Svršek (H) mění Barvu.",
+				"task_en": "TASK: Play your glowing ♥ Seven (7)!",
+				"task_cs": "ÚKOL: Zahraj svou svítící ♥ Sedmičku (7)!",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		4:
 			return {
-				"en": "OK! Only Eights (8 ∞) or up to 3 Aces can be chained into a Combo!",
-				"cs": "OK! Řetězit do komba lze jen Osmičky (8 ∞) nebo max. 3 Esa najednou!",
-				"task_en": "TASK: Right-click [RMB] both Eights (8) and slam a 2× Combo [W]!",
-				"task_cs": "ÚKOL: Označ pravým klikem [RMB] obě Osmičky (8) a odpal 2× Kombo [W]!",
+				"en": "Chain Eights (8 ∞) or up to 3 Aces into a Combo!",
+				"cs": "Řetěz Osmičky (8 ∞) nebo až 3 Esa do jednoho Komba!",
+				"task_en": "TASK: Right-click [RMB] both Eights, then play Combo [W]!",
+				"task_cs": "ÚKOL: Pravým klikem [RMB] označ obě Osmičky a odpal Kombo [W]!",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		5:
 			return {
-				"en": "OK! 3D Hearts (10 ♥ HP): King hits 1–3 HP; 1/2 Aces deal 1/4 HP + Stun; 3× Aces = INSTANT KILL (chosen target in MP)!",
-				"cs": "OK! 3D Srdce (10 ♥ HP): Král bere 1–3 HP; 1/2 Esa berou 1/4 HP + Stopku; 3× Eso = OKAMŽITÁ SMRT (v MP zvolený cíl)!",
-				"task_en": "TASK: Stack both Aces (E) into a combo to strike Rival's heart for -4 ♥ HP!",
-				"task_cs": "ÚKOL: Spoj obě Esa (E) do komba — zasáhneš soupeřovo srdce za -4 ♥ HP!",
+				"en": "Hearts (10 ♥ HP): King hits 1–3 HP; Aces deal 1/4 HP + Stun; 3× Ace = INSTANT KILL!",
+				"cs": "Srdce (10 ♥ HP): Král bere 1–3 HP; Esa berou 1/4 HP + Stopku; 3× Eso = OKAMŽITÁ SMRT!",
+				"task_en": "TASK: Right-click both Aces (E) & slam a 2× Combo (-4 ♥ HP)!",
+				"task_cs": "ÚKOL: Spoj obě Esa (E) pravým klikem a udeř za -4 ♥ HP!",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		6:
 			if sub == 0:
 				return {
-					"en": "OK! Rival's heart is racing! Unleash a Special Card cutscene.",
-					"cs": "OK! Soupeřovo srdce zběsile buší! Povolej Mocnou kartu s cutscénou.",
-					"task_en": "TASK: Play your special card Vampire Leech (SPEC_VAMPIRE)!",
-					"task_cs": "ÚKOL: Zahraj speciální kartu Upíří pijavice (SPEC_VAMPIRE)!",
+					"en": "Power Cards unleash special abilities & high points!",
+					"cs": "Mocné karty spouštějí silné efekty a spoustu bodů!",
+					"task_en": "TASK: Play Vampire Leech from your hand!",
+					"task_cs": "ÚKOL: Zahraj z ruky Upíří pijavici!",
 					"btn_en": "Next", "btn_cs": "Dál",
 					"show_btn": false,
 				}
 			else:
 				return {
-					"en": "OK! Your 3D Hellfire Phial IGNIS glows on the right (costs 20 pts).",
-					"cs": "OK! Na stole vpravo plane 3D Baňka pekelného ohně IGNIS (stojí 20 b.).",
-					"task_en": "TASK: Click the 3D Hellfire Phial IGNIS (or via [TAB]) to burn Rival!",
-					"task_cs": "ÚKOL: Klikni na 3D Ohnivou baňku IGNIS (nebo přes [TAB]) a zapal soupeře!",
+					"en": "Your 3D IGNIS Phial burns the Rival for 3 rounds (costs 20 pts).",
+					"cs": "Ohnivá baňka IGNIS podpálí soupeře na 3 kola (stojí 20 b.).",
+					"task_en": "TASK: Click the glowing 3D IGNIS Phial on the right!",
+					"task_cs": "ÚKOL: Klikni na svítící 3D baňku IGNIS vpravo!",
 					"btn_en": "Next", "btn_cs": "Dál",
 					"show_btn": false,
 				}
 		7:
 			return {
-				"en": "OK! 3 ways to win: 0 ♥ HP, Chalice Score Goal (e.g. 520), or 3× Aces = Instant Kill! New round starts whenever ANY player reaches 0 cards. Shop opens every 3rd round.",
-				"cs": "OK! 3 cesty k výhře: 0 ♥ HP, Cíl Kalicha (např. 520) nebo 3× Eso = Okamžitá smrt! Nové kolo začíná, jakmile komukoli dojdou karty! Obchod je každé 3. kolo.",
-				"task_en": "FINAL TASK: Play your last card (0 in hand = Round Won! +bonus & next round)!",
-				"task_cs": "POSLEDNÍ ÚKOL: Vyhoď poslední kartu (0 karet = Kolo vyhráno! +bonus a nové kolo)!",
+				"en": "Win by 0 ♥ HP, Chalice Score Goal, or 3× Aces. 0 cards ends the round!",
+				"cs": "Vyhraj na 0 ♥ HP, Cíl Kalicha nebo 3× Eso. 0 karet v ruce ukončí kolo!",
+				"task_en": "FINAL TASK: Play your last card to win the round!",
+				"task_cs": "POSLEDNÍ ÚKOL: Vyhoď poslední kartu a vyhraj kolo!",
 				"btn_en": "Finish", "btn_cs": "Dokončit",
 				"show_btn": false,
 			}
 		_:
 			return {
-				"en": "OK! 0 cards — Round Won! (+bonus & next round) — you master all of LIALO! (Replay anytime from Options.)",
-				"cs": "OK! 0 karet — Kolo vyhráno! (+bonus a nové kolo) — ovládáš celé LIALO! (Tutoriál můžeš kdykoliv zopakovat v Nastavení.)",
+				"en": "Round Won! You've mastered LIALO — step up to the tables!",
+				"cs": "Kolo vyhráno! Ovládáš LIALO — hurá ke stolům!",
 				"task_en": "", "task_cs": "",
 				"btn_en": "Play Now! ▸", "btn_cs": "Hrát naplno! ▸",
 				"show_btn": true,
@@ -7187,7 +7167,7 @@ func _advance_tutorial_substep() -> void:
 		return
 	if tutorial_step == 0:
 		tutorial_substep = 0
-		_advance_tutorial_to(1)
+		_advance_tutorial_to(2)
 	elif tutorial_step >= 8:
 		_skip_tutorial_immediately()
 
@@ -7230,8 +7210,8 @@ func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 	tutorial_ghost_center_panel.reset_size()
 	var gh := maxf(68.0, tutorial_ghost_center_panel.get_combined_minimum_size().y)
 	if is_centered_card:
-		tutorial_ghost_center_panel.offset_bottom = -36.0 + float_y
-		tutorial_ghost_center_panel.offset_top = -36.0 - gh + float_y
+		tutorial_ghost_center_panel.offset_bottom = -86.0 + float_y
+		tutorial_ghost_center_panel.offset_top = -86.0 - gh + float_y
 	else:
 		var top_y := clampf(372.0 + float_y, 358.0, maxf(358.0, vp_h - gh - 150.0))
 		tutorial_ghost_center_panel.offset_left = 14.0
@@ -7248,15 +7228,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 		wager_bar_panel.visible = false
 	if veto_standalone_panel:
 		var show_veto_real := (not tutorial_mode) and (not opening_turn_committed) and current_round_num == 1 and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not _is_cinematic_playing())
-		var show_veto_tut := tutorial_mode and (step == 1 and tutorial_substep == 0) and (not intro_animating)
-		veto_standalone_panel.visible = show_veto_real or show_veto_tut
-		if show_veto_tut:
-			if wager_veto_hand_btn:
-				wager_veto_hand_btn.disabled = false
-				wager_veto_hand_btn.text = _tr("Veto Hand [V]", "Vetovat karty [V]")
-			if wager_veto_duel_btn:
-				wager_veto_duel_btn.disabled = false
-				wager_veto_duel_btn.text = _tr("Veto Game", "Vetovat hru")
+		veto_standalone_panel.visible = show_veto_real
 	_refresh_wager_indicator_ui()
 	if player_puf_lbl:
 		player_puf_lbl.visible = false
@@ -7342,7 +7314,8 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 			elif step >= 8:
 				tutorial_step_badge_lbl.text = _tr("★ COMPLETE", "★ DOKONČENO")
 			else:
-				tutorial_step_badge_lbl.text = _tr("✦ STEP %d / 7" % step, "✦ KROK %d / 7" % step)
+				var disp_step := maxi(1, step - 1)
+				tutorial_step_badge_lbl.text = _tr("✦ STEP %d / 6" % disp_step, "✦ KROK %d / 6" % disp_step)
 		if tutorial_task_pill and tutorial_task_lbl:
 			tutorial_task_pill.visible = (task_txt != "")
 			tutorial_task_lbl.text = task_txt
@@ -8300,10 +8273,10 @@ func _setup_minimal_overlay_hud() -> void:
 	tutorial_skip_btn.anchor_top = 1.0
 	tutorial_skip_btn.anchor_right = 1.0
 	tutorial_skip_btn.anchor_bottom = 1.0
-	tutorial_skip_btn.offset_left = -254
-	tutorial_skip_btn.offset_top = -54
-	tutorial_skip_btn.offset_right = -116
-	tutorial_skip_btn.offset_bottom = -14
+	tutorial_skip_btn.offset_left = -274
+	tutorial_skip_btn.offset_top = -58
+	tutorial_skip_btn.offset_right = -136
+	tutorial_skip_btn.offset_bottom = -18
 	tutorial_skip_btn.visible = false
 	tutorial_skip_btn.add_theme_font_override("font", _get_font(false))
 	tutorial_skip_btn.add_theme_font_size_override("font_size", 15)
@@ -8611,15 +8584,15 @@ func _setup_minimal_overlay_hud() -> void:
 	tutorial_ghost_center_lbl = Label.new()
 	tutorial_ghost_center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tutorial_ghost_center_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_ghost_center_lbl.add_theme_font_override("font", _get_quill_font())
-	tutorial_ghost_center_lbl.add_theme_font_size_override("font_size", 20)
+	tutorial_ghost_center_lbl.add_theme_font_override("font", _get_font(false))
+	tutorial_ghost_center_lbl.add_theme_font_size_override("font_size", 19)
 	tutorial_ghost_center_lbl.add_theme_color_override("font_color", Color(0.97, 0.94, 0.86))
 	gc_vb.add_child(tutorial_ghost_center_lbl)
 
 	tutorial_ghost_quill = HandwritingQuillScript.new()
 	tutorial_ghost_quill.name = "TutorialGhostQuill"
 	tutorial_ghost_quill.visible = false
-	tutorial_ghost_quill.call("setup", _get_quill_font(), 21, Color(0.97, 0.94, 0.86), Color(0.45, 0.94, 1.0), Color(0.98, 0.94, 0.82), Color(0.45, 0.92, 1.0, 0.85))
+	tutorial_ghost_quill.call("setup", _get_font(false), 19, Color(0.97, 0.94, 0.86), Color(0.45, 0.94, 1.0), Color(0.98, 0.94, 0.82), Color(0.45, 0.92, 1.0, 0.85))
 	tutorial_ghost_quill.quill_stroke_sfx.connect(func(pitch_val: float):
 		emit_signal("play_sfx_pitched_requested", "quill_scratch", pitch_val)
 	)
@@ -8640,7 +8613,7 @@ func _setup_minimal_overlay_hud() -> void:
 	tutorial_task_lbl = Label.new()
 	tutorial_task_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tutorial_task_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_task_lbl.add_theme_font_override("font", _get_font(true))
+	tutorial_task_lbl.add_theme_font_override("font", _get_font(false))
 	tutorial_task_lbl.add_theme_font_size_override("font_size", 15)
 	tutorial_task_lbl.add_theme_color_override("font_color", Color(0.56, 1.0, 0.74))
 	tutorial_task_pill.add_child(tutorial_task_lbl)
@@ -8934,30 +8907,61 @@ func _setup_minimal_overlay_hud() -> void:
 	_build_mist_guess_modal()
 	_build_thief_heist_modal()
 
-	# BOTTOM-RIGHT: Compact Gear Icon Button + Help/Actions Drawer Toggle (?)
+	# BOTTOM-RIGHT: Compact 52x52 High-Detail Brass Gear & Help/Actions Drawer Toggle (?)
 	settings_icon_btn = Button.new()
 	settings_icon_btn.text = ""
 	settings_icon_btn.tooltip_text = _tr("Options", "Nastavení")
-	LialoIcons.apply_button_icon(settings_icon_btn, "gear", 36)
-	settings_icon_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_icon_btn.focus_mode = Control.FOCUS_NONE
 	settings_icon_btn.anchor_left = 1.0
 	settings_icon_btn.anchor_top = 1.0
 	settings_icon_btn.anchor_right = 1.0
 	settings_icon_btn.anchor_bottom = 1.0
-	settings_icon_btn.offset_left = -58
-	settings_icon_btn.offset_top = -56
+	settings_icon_btn.offset_left = -66
+	settings_icon_btn.offset_top = -66
 	settings_icon_btn.offset_right = -14
-	settings_icon_btn.offset_bottom = -12
-	_style_action_button(settings_icon_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.88, 0.68, 0.28), 22)
+	settings_icon_btn.offset_bottom = -14
+	_style_action_button(settings_icon_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.90, 0.70, 0.30), 26)
 	for st_name in ["normal", "hover", "pressed", "focus"]:
 		var st_sb := settings_icon_btn.get_theme_stylebox(st_name)
 		if st_sb is StyleBoxFlat:
 			var sb_copy := (st_sb as StyleBoxFlat).duplicate() as StyleBoxFlat
-			sb_copy.content_margin_left = 2
-			sb_copy.content_margin_right = 2
-			sb_copy.content_margin_top = 2
-			sb_copy.content_margin_bottom = 2
+			sb_copy.set_border_width_all(2)
+			sb_copy.content_margin_left = 0; sb_copy.content_margin_right = 0
+			sb_copy.content_margin_top = 0; sb_copy.content_margin_bottom = 0
 			settings_icon_btn.add_theme_stylebox_override(st_name, sb_copy)
+	var gear_art := Control.new()
+	gear_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gear_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_art.draw.connect(func():
+		var c := gear_art.size * 0.5
+		var teeth := 8
+		var r_out := minf(c.x, c.y) * 0.78
+		var r_in := minf(c.x, c.y) * 0.54
+		var pts := PackedVector2Array()
+		for ti in range(teeth):
+			var a0 := float(ti) * TAU / float(teeth)
+			var da := TAU / float(teeth)
+			pts.append(c + Vector2(cos(a0 - da * 0.28), sin(a0 - da * 0.28)) * r_in)
+			pts.append(c + Vector2(cos(a0 - da * 0.16), sin(a0 - da * 0.16)) * r_out)
+			pts.append(c + Vector2(cos(a0 + da * 0.16), sin(a0 + da * 0.16)) * r_out)
+			pts.append(c + Vector2(cos(a0 + da * 0.28), sin(a0 + da * 0.28)) * r_in)
+		var sh := PackedVector2Array()
+		for p in pts:
+			sh.append(p + Vector2(0.0, 2.0))
+		gear_art.draw_colored_polygon(sh, Color(0.02, 0.015, 0.01, 0.80))
+		gear_art.draw_colored_polygon(pts, Color(0.86, 0.67, 0.28, 1.0))
+		gear_art.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1.0, 0.88, 0.54, 0.95), 1.4, true)
+		gear_art.draw_circle(c, r_in * 0.72, Color(0.22, 0.16, 0.09, 1.0))
+		gear_art.draw_arc(c, r_in * 0.72, 0.0, TAU, 24, Color(0.95, 0.76, 0.36, 0.90), 1.5, true)
+		for ri in range(4):
+			var ra := float(ri) * PI * 0.5 + PI * 0.25
+			var rp := c + Vector2(cos(ra), sin(ra)) * (r_in * 0.50)
+			gear_art.draw_circle(rp, 1.8, Color(0.98, 0.84, 0.48, 0.95))
+		gear_art.draw_circle(c, r_in * 0.36, Color(0.92, 0.74, 0.34, 1.0))
+		gear_art.draw_circle(c, r_in * 0.21, Color(0.11, 0.085, 0.068, 1.0))
+		gear_art.draw_arc(c, r_in * 0.21, 0.0, TAU, 18, Color(1.0, 0.88, 0.52, 0.85), 1.2, true)
+	)
+	settings_icon_btn.add_child(gear_art)
 	settings_icon_btn.pressed.connect(func():
 		emit_signal("play_sfx_requested", "ui_click")
 		emit_signal("open_options_requested")
@@ -8968,26 +8972,55 @@ func _setup_minimal_overlay_hud() -> void:
 	card_guide_btn.name = "CardGuideBtn"
 	card_guide_btn.text = ""
 	card_guide_btn.tooltip_text = _tr("Actions & Help Drawer ([F1] Guide)", "Akce a Nápověda ([F1] Průvodce)")
-	LialoIcons.apply_button_icon(card_guide_btn, "help", 36)
-	card_guide_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_guide_btn.focus_mode = Control.FOCUS_NONE
 	card_guide_btn.anchor_left = 1.0
 	card_guide_btn.anchor_top = 1.0
 	card_guide_btn.anchor_right = 1.0
 	card_guide_btn.anchor_bottom = 1.0
-	card_guide_btn.offset_left = -108
-	card_guide_btn.offset_top = -56
-	card_guide_btn.offset_right = -64
-	card_guide_btn.offset_bottom = -12
-	_style_action_button(card_guide_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.88, 0.68, 0.28), 22)
+	card_guide_btn.offset_left = -126
+	card_guide_btn.offset_top = -66
+	card_guide_btn.offset_right = -74
+	card_guide_btn.offset_bottom = -14
+	_style_action_button(card_guide_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.90, 0.70, 0.30), 26)
 	for st_name in ["normal", "hover", "pressed", "focus"]:
 		var st_sb := card_guide_btn.get_theme_stylebox(st_name)
 		if st_sb is StyleBoxFlat:
 			var sb_copy := (st_sb as StyleBoxFlat).duplicate() as StyleBoxFlat
-			sb_copy.content_margin_left = 2
-			sb_copy.content_margin_right = 2
-			sb_copy.content_margin_top = 2
-			sb_copy.content_margin_bottom = 2
+			sb_copy.set_border_width_all(2)
+			sb_copy.content_margin_left = 0; sb_copy.content_margin_right = 0
+			sb_copy.content_margin_top = 0; sb_copy.content_margin_bottom = 0
 			card_guide_btn.add_theme_stylebox_override(st_name, sb_copy)
+	var help_art := Control.new()
+	help_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	help_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	help_art.draw.connect(func():
+		var c := help_art.size * 0.5
+		var rad := minf(c.x, c.y) * 0.76
+		help_art.draw_circle(c, rad, Color(0.24, 0.17, 0.09, 0.94))
+		help_art.draw_arc(c, rad, 0.0, TAU, 32, Color(0.88, 0.68, 0.28, 0.92), 1.8, true)
+		help_art.draw_arc(c, rad * 0.84, 0.0, TAU, 28, Color(0.98, 0.85, 0.48, 0.42), 1.0, true)
+		for pi in range(4):
+			var pa := float(pi) * PI * 0.5
+			var pp := c + Vector2(cos(pa), sin(pa)) * (rad * 0.92)
+			help_art.draw_circle(pp, 1.8, Color(1.0, 0.88, 0.52, 0.95))
+		var q_pts := PackedVector2Array()
+		var hc := c + Vector2(0.0, -rad * 0.22)
+		for si in range(13):
+			var ang := PI * 1.15 - (float(si) / 12.0) * (PI * 1.55)
+			q_pts.append(hc + Vector2(cos(ang), -sin(ang)) * (rad * 0.34))
+		q_pts.append(c + Vector2(0.0, rad * 0.22))
+		var q_sh := PackedVector2Array()
+		for p in q_pts:
+			q_sh.append(p + Vector2(0.0, 1.8))
+		help_art.draw_polyline(q_sh, Color(0.02, 0.015, 0.01, 0.82), 5.4, true)
+		help_art.draw_polyline(q_pts, Color(0.98, 0.86, 0.48, 1.0), 4.2, true)
+		help_art.draw_polyline(q_pts, Color(1.0, 0.96, 0.80, 0.90), 1.8, true)
+		var dot_p := c + Vector2(0.0, rad * 0.48)
+		help_art.draw_circle(dot_p + Vector2(0.0, 1.5), 3.4, Color(0.02, 0.015, 0.01, 0.82))
+		help_art.draw_circle(dot_p, 3.2, Color(0.98, 0.84, 0.42, 1.0))
+		help_art.draw_circle(dot_p + Vector2(-0.7, -0.7), 1.2, Color(1.0, 0.97, 0.86, 0.95))
+	)
+	card_guide_btn.add_child(help_art)
 	card_guide_btn.pressed.connect(func():
 		emit_signal("play_sfx_requested", "ui_click")
 		_toggle_bottom_right_drawer()
@@ -9001,10 +9034,11 @@ func _setup_minimal_overlay_hud() -> void:
 	bottom_right_drawer.anchor_right = 1.0
 	bottom_right_drawer.anchor_bottom = 1.0
 	bottom_right_drawer.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom_right_drawer.offset_left = -232
-	bottom_right_drawer.offset_top = -384
+	bottom_right_drawer.size_flags_vertical = Control.SIZE_SHRINK_END
+	bottom_right_drawer.offset_left = -224
+	bottom_right_drawer.offset_top = -74
 	bottom_right_drawer.offset_right = -14
-	bottom_right_drawer.offset_bottom = -64
+	bottom_right_drawer.offset_bottom = -74
 	bottom_right_drawer.visible = false
 	bottom_right_drawer.modulate.a = 0.0
 	var brd_sb := StyleBoxFlat.new()
@@ -9685,7 +9719,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	ai_max_hp = DEFAULT_MAX_HP
 	player_hp = player_max_hp
 	ai_hp = ai_max_hp
-	opening_turn_committed = false
+	opening_turn_committed = is_tutorial
 	opening_veto_used = false
 	invoked_table_relics.clear()
 	_low_hp_bark_fired = false
@@ -10369,8 +10403,6 @@ func _deal_tutorial_round() -> void:
 		if not (c is Area3D):
 			c.queue_free()
 
-	# Pre-veto starter hand for Step 1a; Veto [V] deals the scripted combo hand
-	_deal_tutorial_pre_veto_hand()
 	ai_hand = [
 		_make_card_dict("ZALUD", "8"),
 		_make_card_dict("GULA", "9"),
@@ -10382,6 +10414,9 @@ func _deal_tutorial_round() -> void:
 	discard_pile.append(first)
 	active_suit_id = "CERVEN"
 	_add_card_mesh_to_discard_pile(first)
+
+	# Scripted tutorial hand ready immediately (Veto/Bet moved to normal duels later)
+	_deal_tutorial_scripted_hand_after_veto()
 
 	var reserved := ["CERVEN_8", "CERVEN_10", "ZELEN_8", "CERVEN_7", "CERVEN_H",
 		"ZALUD_8", "GULA_9", "ZELEN_10", "ZALUD_K", "GULA_K", "CERVEN_9", "ZELEN_7", "GULA_8"]
@@ -10807,8 +10842,9 @@ func _advance_tutorial_to(next_step: int) -> void:
 		set_camera_view_mode(CameraViewMode.CARDS, false)
 		cards_points_revealed = true
 		hud_score_revealed = true
+		_deal_tutorial_scripted_hand_after_veto()
 		_reveal_points_and_score_magic()
-		_rebuild_all_3d_hands()
+		_animate_hand_return_wave()
 	elif next_step == 3:
 		set_camera_view_mode(CameraViewMode.CARDS, false)
 		cards_points_revealed = true
@@ -11310,6 +11346,8 @@ func _sort_player_hand(mode: String) -> void:
 			tw.tween_property(cn, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _can_play(card: Dictionary) -> bool:
+	if discard_pile.is_empty():
+		return true
 	if sealed_suit_turns > 0 and sealed_suit_id != "" and str(card.get("suit", "")) == sealed_suit_id and str(card.get("rank", "")) != "H" and not bool(card.get("wild", false)):
 		return false
 	var top: Dictionary = discard_pile.back()
@@ -11463,6 +11501,26 @@ func _process(delta: float) -> void:
 				if is_instance_valid(action_caption_panel):
 					action_caption_panel.visible = false
 			)
+
+	if mist_guess_open:
+		var pulse_c := Color(0.55 + 0.30 * absf(sin(t * 3.8)), 0.88, 1.0)
+		if mist_guess_timer <= 5.0:
+			pulse_c = Color(1.0, 0.34 + 0.22 * absf(sin(t * 7.5)), 0.28)
+		if mist_modal_sb:
+			mist_modal_sb.border_color = pulse_c
+		var is_hl_tick := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+		if not is_hl_tick:
+			mist_guess_timer = maxf(0.0, mist_guess_timer - delta)
+			var frac := clampf(mist_guess_timer / MIST_GUESS_DURATION, 0.0, 1.0)
+			if is_instance_valid(mist_timer_bar_fill):
+				mist_timer_bar_fill.anchor_right = frac
+				mist_timer_bar_fill.color = Color(0.98, 0.32, 0.28) if mist_guess_timer <= 5.0 else (Color(1.0, 0.78, 0.26) if mist_guess_timer <= 8.0 else Color(0.45, 0.94, 1.0))
+			if is_instance_valid(mist_timer_lbl):
+				var secs_left := ceili(mist_guess_timer)
+				mist_timer_lbl.text = "%ds" % secs_left
+				mist_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36) if secs_left <= 5 else (Color(1.0, 0.84, 0.38) if secs_left <= 8 else Color(0.68, 0.96, 1.0)))
+			if mist_guess_timer <= 0.0:
+				_timeout_mist_guess()
 
 	_update_gameplay_gfx(delta, t)
 
@@ -12184,7 +12242,7 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 			var p_xm := float(prev_res["x_mult_product"])
 			var p_eff := float(prev_res["effective_mult"])
 			var p_tot := int(prev_res["final_score"])
-			hover_inspect_sub.text = "%s" % str(prev_res.get("formula_summary", "+%s pts" % _format_pts_ui(p_tot)))
+			hover_inspect_sub.visible = false
 			if staged_card_indices.is_empty() and hud_combo_revealed and is_player_turn and not busy_animating:
 				if _can_play(hc):
 					_update_combo_hud(_tr("PREVIEW: %s", "NÁHLED: %s") % disp_rname.to_upper(), p_chips, p_flat, p_tot, false, p_xm)
@@ -12199,29 +12257,44 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 			if is_plain_normal:
 				hover_inspect_panel.visible = false
 			else:
-				var desc_parts: Array[String] = []
+				var type_tags: Array[String] = [str(hs.get("name", ""))]
 				if hp_id != "":
-					desc_parts.append(str(hp_loc.get("desc", hc.get("desc", ""))))
+					type_tags.append(_tr("Power Card", "Mocná karta"))
+				elif hcls_id != "NORMAL":
+					type_tags.append(str(hed.get("name", hcls_id)))
+				if is_deb:
+					type_tags.append(_tr("Taxed", "Zdaněno"))
+				var ab_line := ""
+				if hp_id != "":
+					ab_line = str(hp_loc.get("power_line", hp_loc.get("desc", hc.get("desc", ""))))
 				elif hcls_id == "MERCHANT":
-					desc_parts.append(_tr("Merchant — +5 pts & +15g Florins.", "Kupec — +5 b. a +15g při zahrání."))
+					ab_line = _tr("+5 pts & +15g Florins", "+5 b. a +15g Zlaťáků")
+				elif hcls_id == "MAGE":
+					var mc := int(hc.get("mage_charge", 0))
+					var mmax := int(hed.get("max_charge", 2))
+					ab_line = _tr("Mage %d/%d — %s" % [mc, mmax, "+20 & ×2 READY" if mc >= mmax else "charges in hand (+5)"], "Mág %d/%d — %s" % [mc, mmax, "+20 a ×2 PŘIPRAVENO" if mc >= mmax else "nabíjí se v ruce (+5)"])
+				elif hcls_id != "NORMAL":
+					ab_line = str(hed.get("desc", ""))
 				elif tutorial_mode:
 					var r_ab := ScoreEng.get_rank_ability_info(str(hc["rank"]), opts_language)
 					if not r_ab.is_empty():
-						desc_parts.append("%s — %s" % [str(r_ab.get("badge", "")), str(r_ab.get("desc", ""))])
-				if hcls_id == "MAGE":
-					var mc := int(hc.get("mage_charge", 0))
-					var mmax := int(hed.get("max_charge", 2))
-					desc_parts.append(_tr("Mage %d/%d — %s" % [mc, mmax, "READY (+20 & ×2)!" if mc >= mmax else "Charges in hand (+5 now)."], "Mág %d/%d — %s" % [mc, mmax, "PŘIPRAVEN (+20 a ×2)!" if mc >= mmax else "Nabíjí se (+5 b.)."]))
-				elif hcls_id != "NORMAL" and hcls_id != "MERCHANT":
-					desc_parts.append("✦ %s: %s" % [hed["name"], hed["desc"]])
+						ab_line = str(r_ab.get("desc", r_ab.get("badge", "")))
 				if is_deb:
-					desc_parts.append("%s: %s" % [active_boss_mod.replace("_", " "), _get_boss_counterplay_tip()])
-				elif tutorial_mode and desc_parts.is_empty():
-					desc_parts.append(_tr("Stack 8s (∞) or up to 3 Aces! Right-click for Combo.", "Skákej Osmičky (∞) nebo až 3 Esa! Pravým klikem tvoř kombo."))
-				hover_inspect_desc.text = "\n".join(desc_parts)
+					var deb_tip := _get_boss_counterplay_tip()
+					ab_line = ("%s • %s" % [ab_line, deb_tip]) if ab_line != "" else deb_tip
+				elif ab_line == "":
+					ab_line = _tr("Standard card (Chain 8s ∞ or up to 3 Aces)", "Běžná karta (Řetěz 8 ∞ nebo až 3 Esa)")
+				var bullets: Array[String] = [
+					_tr("• Points: %s pts", "• Body: %s b.") % _format_pts_ui(p_tot),
+					_tr("• Type: %s", "• Typ: %s") % " • ".join(type_tags),
+					_tr("• Ability: %s", "• Efekt: %s") % ab_line,
+				]
+				hover_inspect_desc.text = "\n".join(bullets)
+				hover_inspect_panel.reset_size()
 				hover_inspect_panel.visible = true
 	elif hover_inspect_panel and not _is_hand_tucked() and hovered_boss_plaque and active_boss_mod != "":
 		hover_inspect_title.text = _tr("BOSS EDICT: %s", "PRAVIDLO BOSSE: %s") % active_boss_mod.replace("_", " ")
+		hover_inspect_sub.visible = true
 		hover_inspect_sub.text = _get_stage_name_loc()
 		hover_inspect_desc.text = "%s\n%s" % [_get_boss_desc_loc(), _get_boss_counterplay_tip()]
 		hover_inspect_panel.visible = true
@@ -13397,7 +13470,7 @@ func _sync_peek_ui_visibility() -> void:
 	var cine_active := _is_cinematic_playing() or cam_view_mode == CameraViewMode.CINEMATIC
 	if wager_bar_panel:
 		wager_bar_panel.visible = false
-	var show_opening_pact := ((not tutorial_mode and not opening_turn_committed and current_round_num == 1) or (tutorial_mode and tutorial_step == 1 and tutorial_substep == 0)) and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not cine_active) and (not (victory_summary_overlay and victory_summary_overlay.visible))
+	var show_opening_pact := (not tutorial_mode) and (not opening_turn_committed) and current_round_num == 1 and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not cine_active) and (not (victory_summary_overlay and victory_summary_overlay.visible))
 	if veto_standalone_panel:
 		veto_standalone_panel.visible = show_opening_pact
 		if show_opening_pact:
@@ -13459,7 +13532,8 @@ func _sync_peek_ui_visibility() -> void:
 		if stack_action_bar:
 			stack_action_bar.visible = (not staged_card_indices.is_empty()) and is_player_turn and not busy_animating
 		if quick_action_bar:
-			quick_action_bar.visible = staged_card_indices.is_empty() and is_player_turn and not busy_animating
+			quick_action_bar.visible = staged_card_indices.is_empty() and is_player_turn and not busy_animating and not (tutorial_mode and (tutorial_step == 0 or tutorial_step >= 8))
+	_fit_bottom_right_drawer_height()
 
 func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = {}, allow_echo: bool = true, quiet_popup: bool = false) -> void:
 	var p_id: String = str(card.get("power_id", ""))
@@ -14726,8 +14800,14 @@ func _activate_magic_puf_3d() -> void:
 	var coaster_global := to_global(coaster_pos)
 	var target_global := opp_hands_anchor.global_position + Vector3(0.0, 0.06, 0.14)
 	Fx.item_ritual_activation(self, coaster_global + Vector3(0.0, 0.06, 0.0), target_global, Color(1.0, 0.44, 0.12))
+	var has_ignis_cutscene := ResourceLoader.exists("res://assets/audio/sfx_ignis_cutscene.mp3") or FileAccess.file_exists("res://assets/audio/sfx_ignis_cutscene.mp3")
+	if has_ignis_cutscene:
+		emit_signal("play_sfx_requested", "ignis_cutscene")
+	else:
+		emit_signal("play_sfx_requested", "power_phoenix_cast")
+		emit_signal("play_sfx_pitched_requested", "power_phoenix_shift", 0.92)
+		emit_signal("play_sfx_pitched_requested", "anim_sword_unsheathe", 0.85)
 	emit_signal("play_sfx_requested", "card_throw_whoosh")
-	emit_signal("play_sfx_pitched_requested", "anim_sword_unsheathe", 0.85)
 
 	var was_status_vis := table_status_label3d.visible
 	table_status_label3d.visible = false
@@ -14763,6 +14843,13 @@ func _activate_magic_puf_3d() -> void:
 			opp_fire_fx_root.visible = true
 		if is_instance_valid(opp_fire_light):
 			opp_fire_light.light_energy = 1.1
+		if not has_ignis_cutscene:
+			emit_signal("play_sfx_requested", "power_phoenix_impact")
+			emit_signal("play_sfx_pitched_requested", "anim_sword_cleave", 0.82)
+			get_tree().create_timer(0.55).timeout.connect(func():
+				if my_sess == _battle_session_token and is_inside_tree():
+					emit_signal("play_sfx_requested", "power_phoenix_tail")
+			)
 		emit_signal("play_sfx_pitched_requested", "puf", 0.96)
 		emit_signal("play_sfx_pitched_requested", "card_slam", 0.85)
 		_trigger_screen_juice(Color(1.0, 0.44, 0.12), 0.85, 0.65, 0.45)
@@ -15202,16 +15289,17 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 	else:
 		var ai_s_obj := _get_suit_obj(c["suit"])
 		var ai_r_disp := _get_rank_name(str(c.get("rank", "")))
-		var ai_eff_desc := _tr("+%d pts to Rival" % ai_pts, "+%d bodů soupeři" % ai_pts)
-		if c["rank"] == "7" and not is_merch:
-			ai_eff_desc = _tr("Seven Trap! You draw +2 penalty cards unless stacked!", "Sedma! Lížeš +2 trestné karty, pokud nepřebiješ!")
-		elif c["rank"] == "E" and not is_merch:
-			ai_eff_desc = _tr("Ace Strike! Deals -1 ♥ HP & skips your turn unless countered!", "Eso! Ubírá -1 ♥ HP a bere tah, pokud nepřebiješ!")
-		elif c["rank"] == "H" and not is_merch:
-			ai_eff_desc = _tr("Queen shifted active suit to %s!" % ai_s_obj["name"], "Svršek změnil barvu na %s!" % ai_s_obj["name"])
-		elif c_cls == "KNIGHT":
-			ai_eff_desc = _tr("Hidden in Battle Mist — guess which card the rival played!", "Skryto v mlze — uhádni zahranou kartu soupeře!")
-		_show_action_caption(_tr("◀ RIVAL PLAYED: %s %s" % [ai_s_obj["sym"], ai_r_disp], "◀ SOUPEŘ ZAHRÁL: %s %s" % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.2)
+		if c_cls == "KNIGHT":
+			_show_action_caption(_tr("◀ RIVAL PLAYED: ? (MIST)", "◀ SOUPEŘ ZAHRÁL: ? (MLHA)"), _tr("Guess the hidden Knight!", "Uhádni skrytého Rytíře!"), Color(0.58, 0.88, 1.0), 2.1)
+		else:
+			var ai_eff_desc := _tr("+%d pts to Rival" % ai_pts, "+%d b. soupeři" % ai_pts)
+			if c["rank"] == "7" and not is_merch:
+				ai_eff_desc = _tr("Seven Trap: draw +2 unless stacked!", "Sedma: lížeš +2, pokud nepřebiješ!")
+			elif c["rank"] == "E" and not is_merch:
+				ai_eff_desc = _tr("Ace: -1 ♥ HP & Stun!", "Eso: -1 ♥ HP a přeskok tahu!")
+			elif c["rank"] == "H" and not is_merch:
+				ai_eff_desc = _tr("Suit changed to %s!" % ai_s_obj["name"], "Barva změněna na %s!" % ai_s_obj["name"])
+			_show_action_caption(_tr("◀ RIVAL PLAYED: %s %s" % [ai_s_obj["sym"], ai_r_disp], "◀ SOUPEŘ ZAHRÁL: %s %s" % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.0)
 	if not shielded_hit and not is_merch:
 		if c["rank"] == "7":
 			pending_seven_trap_bonus = 0
@@ -16034,6 +16122,67 @@ func _close_peddler_shop() -> void:
 	_refresh_table_labels()
 	_trigger_turn_table_bet_glance(false)
 
+func _draw_mist_suit_emblem(ctrl: Control) -> void:
+	var s_id := str(ctrl.get_meta("suit_id", "CERVEN"))
+	var c := ctrl.size * 0.5
+	var r := minf(c.x, c.y) * 0.82
+	if s_id == "CERVEN":
+		# Vivid Ruby Heart with dark wine outline & rose highlight
+		var pts := PackedVector2Array()
+		for i in range(28):
+			var t := float(i) / 28.0 * TAU
+			var hx := 16.0 * pow(sin(t), 3)
+			var hy := -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))
+			pts.append(c + Vector2(hx, hy) * (r / 17.5))
+		ctrl.draw_colored_polygon(pts, Color(0.94, 0.16, 0.24, 1.0))
+		ctrl.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.32, 0.04, 0.06, 0.95), 2.0, true)
+		ctrl.draw_circle(c + Vector2(-r * 0.28, -r * 0.24), r * 0.18, Color(1.0, 0.68, 0.72, 0.85))
+	elif s_id == "ZELEN":
+		# Vivid Emerald Linden Leaf with gold vein & stem
+		var leaf := PackedVector2Array([
+			c + Vector2(0.0, -r * 0.94),
+			c + Vector2(r * 0.68, -r * 0.18),
+			c + Vector2(r * 0.64, r * 0.44),
+			c + Vector2(r * 0.14, r * 0.74),
+			c + Vector2(-r * 0.14, r * 0.74),
+			c + Vector2(-r * 0.64, r * 0.44),
+			c + Vector2(-r * 0.68, -r * 0.18),
+		])
+		ctrl.draw_colored_polygon(leaf, Color(0.18, 0.82, 0.36, 1.0))
+		ctrl.draw_polyline(leaf + PackedVector2Array([leaf[0]]), Color(0.06, 0.28, 0.10, 0.95), 2.0, true)
+		ctrl.draw_line(c + Vector2(0.0, r * 0.95), c + Vector2(0.0, -r * 0.68), Color(0.92, 0.88, 0.42, 0.92), 2.0, true)
+		ctrl.draw_line(c + Vector2(0.0, r * 0.06), c + Vector2(-r * 0.36, -r * 0.22), Color(0.80, 0.96, 0.62, 0.80), 1.4, true)
+		ctrl.draw_line(c + Vector2(0.0, r * 0.06), c + Vector2(r * 0.36, -r * 0.22), Color(0.80, 0.96, 0.62, 0.80), 1.4, true)
+	elif s_id == "GULA":
+		# Radiant Golden Bell with top loop, bronze outline & sound slit
+		ctrl.draw_arc(c + Vector2(0.0, -r * 0.68), r * 0.18, 0.0, TAU, 16, Color(1.0, 0.86, 0.34, 1.0), 2.4, true)
+		ctrl.draw_circle(c, r * 0.70, Color(0.98, 0.78, 0.16, 1.0))
+		ctrl.draw_arc(c, r * 0.70, 0.0, TAU, 24, Color(0.38, 0.22, 0.04, 0.95), 2.0, true)
+		ctrl.draw_line(c + Vector2(-r * 0.64, r * 0.04), c + Vector2(r * 0.64, r * 0.04), Color(0.42, 0.24, 0.04, 0.92), 2.2, true)
+		ctrl.draw_line(c + Vector2(-r * 0.34, r * 0.38), c + Vector2(r * 0.34, r * 0.38), Color(0.18, 0.08, 0.02, 0.95), 2.6, true)
+		ctrl.draw_circle(c + Vector2(-r * 0.26, -r * 0.26), r * 0.16, Color(1.0, 0.96, 0.76, 0.90))
+	else:
+		# Warm Chestnut Acorn (ZALUD) with oak cap
+		var body := PackedVector2Array([
+			c + Vector2(-r * 0.44, -r * 0.06),
+			c + Vector2(r * 0.44, -r * 0.06),
+			c + Vector2(r * 0.36, r * 0.56),
+			c + Vector2(0.0, r * 0.88),
+			c + Vector2(-r * 0.36, r * 0.56),
+		])
+		ctrl.draw_colored_polygon(body, Color(0.86, 0.56, 0.22, 1.0))
+		ctrl.draw_polyline(body + PackedVector2Array([body[0]]), Color(0.28, 0.14, 0.04, 0.95), 1.8, true)
+		var cap := PackedVector2Array([
+			c + Vector2(-r * 0.58, -r * 0.06),
+			c + Vector2(-r * 0.48, -r * 0.52),
+			c + Vector2(0.0, -r * 0.68),
+			c + Vector2(r * 0.48, -r * 0.52),
+			c + Vector2(r * 0.58, -r * 0.06),
+		])
+		ctrl.draw_colored_polygon(cap, Color(0.46, 0.26, 0.12, 1.0))
+		ctrl.draw_polyline(cap + PackedVector2Array([cap[0]]), Color(0.22, 0.10, 0.03, 0.95), 1.8, true)
+		ctrl.draw_line(c + Vector2(0.0, -r * 0.68), c + Vector2(r * 0.10, -r * 0.94), Color(0.38, 0.22, 0.08, 1.0), 3.0, true)
+
 func _build_mist_guess_modal() -> void:
 	mist_guess_modal = PanelContainer.new()
 	mist_guess_modal.anchor_left = 0.5
@@ -16042,40 +16191,70 @@ func _build_mist_guess_modal() -> void:
 	mist_guess_modal.anchor_bottom = 0.5
 	mist_guess_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mist_guess_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
-	mist_guess_modal.custom_minimum_size = Vector2(700, 0)
-	mist_guess_modal.offset_left = -350
-	mist_guess_modal.offset_top = -100
-	mist_guess_modal.offset_right = 350
-	mist_guess_modal.offset_bottom = 100
+	mist_guess_modal.custom_minimum_size = Vector2(720, 0)
+	mist_guess_modal.offset_left = -360
+	mist_guess_modal.offset_top = -112
+	mist_guess_modal.offset_right = 360
+	mist_guess_modal.offset_bottom = 112
 	mist_guess_modal.z_index = 46
 	mist_guess_modal.visible = false
-	var msb := _make_plaque_style(Color(0.06, 0.08, 0.12, 0.97), Color(0.60, 0.88, 0.98), 14)
-	msb.set_border_width_all(3)
-	msb.content_margin_left = 20; msb.content_margin_right = 20
-	msb.content_margin_top = 14; msb.content_margin_bottom = 14
-	mist_guess_modal.add_theme_stylebox_override("panel", msb)
+	mist_modal_sb = _make_plaque_style(Color(0.055, 0.078, 0.12, 0.97), Color(0.60, 0.88, 0.98), 14)
+	mist_modal_sb.set_border_width_all(3)
+	mist_modal_sb.content_margin_left = 22; mist_modal_sb.content_margin_right = 22
+	mist_modal_sb.content_margin_top = 16; mist_modal_sb.content_margin_bottom = 16
+	mist_guess_modal.add_theme_stylebox_override("panel", mist_modal_sb)
 	hud_root.add_child(mist_guess_modal)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	mist_guess_modal.add_child(vb)
 
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 12)
+	vb.add_child(hdr_row)
+
 	var ttl := Label.new()
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ttl.text = _tr("BATTLE MIST — GUESS THE KNIGHT!", "BOJOVÁ MLHA — UHÁDNI RYTÍŘE!")
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ttl.add_theme_font_override("font", _get_font(true))
-	ttl.add_theme_font_size_override("font_size", 20)
+	ttl.add_theme_font_size_override("font_size", 21)
 	ttl.add_theme_color_override("font_color", Color(0.74, 0.94, 1.0))
-	vb.add_child(ttl)
+	hdr_row.add_child(ttl)
 	mist_guess_title_lbl = ttl
 
+	mist_timer_lbl = Label.new()
+	mist_timer_lbl.text = "15s"
+	mist_timer_lbl.custom_minimum_size = Vector2(44, 0)
+	mist_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mist_timer_lbl.add_theme_font_override("font", _get_font(false))
+	mist_timer_lbl.add_theme_font_size_override("font_size", 18)
+	mist_timer_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 1.0))
+	hdr_row.add_child(mist_timer_lbl)
+
+	var bar_track := Panel.new()
+	bar_track.custom_minimum_size = Vector2(0, 8)
+	var bt_sb := StyleBoxFlat.new()
+	bt_sb.bg_color = Color(0.03, 0.04, 0.07, 0.95)
+	bt_sb.set_corner_radius_all(4)
+	bar_track.add_theme_stylebox_override("panel", bt_sb)
+	vb.add_child(bar_track)
+
+	mist_timer_bar_fill = ColorRect.new()
+	mist_timer_bar_fill.anchor_left = 0.0; mist_timer_bar_fill.anchor_top = 0.0
+	mist_timer_bar_fill.anchor_right = 1.0; mist_timer_bar_fill.anchor_bottom = 1.0
+	mist_timer_bar_fill.offset_left = 1; mist_timer_bar_fill.offset_top = 1
+	mist_timer_bar_fill.offset_right = -1; mist_timer_bar_fill.offset_bottom = -1
+	mist_timer_bar_fill.color = Color(0.45, 0.94, 1.0)
+	bar_track.add_child(mist_timer_bar_fill)
+
 	var sub := Label.new()
-	sub.text = _tr("Rival hid a Knight card in Battle Mist — guess which card they played! Correct = +10 pts | Wrong = draw +1 & Rival +15 pts.", "Soupeř zahrál skrytého Rytíře v mlze — tipni, jakou kartu položil! Správně = +10 b. | Špatně = +1 karta & soupeř +15 b.")
+	sub.text = _tr("Correct: +10 pts  •  Wrong / Timeout: +1 card & Rival +15", "Správně: +10 b.  •  Chyba / Čas: +1 karta a Soupeř +15")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_override("font", _get_font(false))
 	sub.add_theme_font_size_override("font_size", 14)
-	sub.add_theme_color_override("font_color", Color(0.88, 0.90, 0.94))
+	sub.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96))
 	vb.add_child(sub)
 	mist_guess_sub_lbl = sub
 
@@ -16083,6 +16262,38 @@ func _build_mist_guess_modal() -> void:
 	mist_guess_options_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	mist_guess_options_box.add_theme_constant_override("separation", 10)
 	vb.add_child(mist_guess_options_box)
+
+	mist_guess_btn_rows.clear()
+	for bi in range(4):
+		var btn := Button.new()
+		btn.text = ""
+		btn.custom_minimum_size = Vector2(158, 66)
+		btn.focus_mode = Control.FOCUS_NONE
+		var hb := HBoxContainer.new()
+		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_theme_constant_override("separation", 8)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(hb)
+
+		var emblem := Control.new()
+		emblem.custom_minimum_size = Vector2(34, 34)
+		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		emblem.set_meta("suit_id", "CERVEN")
+		emblem.draw.connect(func(): _draw_mist_suit_emblem(emblem))
+		hb.add_child(emblem)
+
+		var lbl := Label.new()
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_override("font", _get_font(false))
+		lbl.add_theme_font_size_override("font_size", 15)
+		hb.add_child(lbl)
+
+		var ci := bi
+		btn.pressed.connect(func(): submit_mist_guess(ci))
+		mist_guess_options_box.add_child(btn)
+		mist_guess_btn_rows.append({"btn": btn, "emblem": emblem, "lbl": lbl})
 
 func _open_mist_guess_modal(true_card: Dictionary) -> void:
 	knight_mist_active = true
@@ -16113,43 +16324,83 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 			mist_guess_options.append({"suit": str(rs["id"]), "rank": r_id, "rname": _get_rank_name(r_id), "correct": false})
 	mist_guess_options.shuffle()
 
-	for ch in mist_guess_options_box.get_children():
-		ch.queue_free()
+	mist_guess_timer = MIST_GUESS_DURATION
+	if is_instance_valid(mist_timer_lbl):
+		mist_timer_lbl.text = "15s"
+		mist_timer_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 1.0))
+	if is_instance_valid(mist_timer_bar_fill):
+		mist_timer_bar_fill.anchor_right = 1.0
+		mist_timer_bar_fill.color = Color(0.45, 0.94, 1.0)
 	if mist_guess_title_lbl:
 		mist_guess_title_lbl.text = _tr("BATTLE MIST — GUESS THE KNIGHT!", "BOJOVÁ MLHA — UHÁDNI RYTÍŘE!")
 	if mist_guess_sub_lbl:
-		mist_guess_sub_lbl.text = _tr("Rival hid a Knight card in Battle Mist — guess which card they played! Correct = +10 pts | Wrong = draw +1 & Rival +15 pts.", "Soupeř zahrál skrytého Rytíře v mlze — tipni, jakou kartu položil! Správně = +10 b. | Špatně = +1 karta & soupeř +15 b.")
-	for i in range(mist_guess_options.size()):
+		mist_guess_sub_lbl.text = _tr("Correct: +10 pts  •  Wrong / Timeout: +1 card & Rival +15", "Správně: +10 b.  •  Chyba / Čas: +1 karta a Soupeř +15")
+
+	for i in range(mini(mist_guess_options.size(), mist_guess_btn_rows.size())):
 		var opt: Dictionary = mist_guess_options[i]
 		var sobj := _get_suit_obj(str(opt["suit"]))
-		var btn := Button.new()
-		btn.text = "%s %s\n(%s)" % [sobj["sym"], str(opt["rname"]), sobj["name"]]
-		btn.custom_minimum_size = Vector2(150, 58)
-		btn.add_theme_font_override("font", _get_font(true))
-		btn.add_theme_font_size_override("font_size", 14)
+		var row := mist_guess_btn_rows[i]
+		var btn: Button = row["btn"]
+		var emblem: Control = row["emblem"]
+		var lbl: Label = row["lbl"]
 		var bcol: Color = sobj["col"]
-		btn.add_theme_color_override("font_color", bcol.lightened(0.45))
+		lbl.text = "%s\n%s" % [str(opt["rname"]), str(sobj["name"])]
+		lbl.add_theme_color_override("font_color", bcol.lightened(0.55))
+		emblem.set_meta("suit_id", str(opt["suit"]))
+		emblem.queue_redraw()
 		var btn_norm := StyleBoxFlat.new()
 		btn_norm.bg_color = Color(0.11, 0.085, 0.07, 0.96)
 		btn_norm.border_color = bcol
 		btn_norm.set_border_width_all(2)
 		btn_norm.set_corner_radius_all(10)
-		btn_norm.content_margin_left = 10; btn_norm.content_margin_right = 10
-		btn_norm.content_margin_top = 6; btn_norm.content_margin_bottom = 6
 		var btn_hov := btn_norm.duplicate() as StyleBoxFlat
-		btn_hov.bg_color = Color(0.19, 0.145, 0.11, 0.98)
+		btn_hov.bg_color = Color(0.20, 0.15, 0.11, 0.98)
 		btn_hov.border_color = bcol.lightened(0.35)
 		btn.add_theme_stylebox_override("normal", btn_norm)
 		btn.add_theme_stylebox_override("hover", btn_hov)
 		btn.add_theme_stylebox_override("pressed", btn_norm)
-		var ci := i
-		btn.pressed.connect(func(): submit_mist_guess(ci))
-		mist_guess_options_box.add_child(btn)
+		btn.pivot_offset = btn.custom_minimum_size * 0.5
+		btn.scale = Vector2(0.80, 0.80)
+		btn.modulate.a = 0.0
+		var btw := btn.create_tween().set_parallel(true)
+		btw.tween_interval(0.05 * float(i))
+		btw.chain().set_parallel(true)
+		btw.tween_property(btn, "modulate:a", 1.0, 0.16)
+		btw.tween_property(btn, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	mist_guess_open = true
 	if mist_guess_modal:
 		mist_guess_modal.visible = true
+		mist_guess_modal.offset_left = -360
+		mist_guess_modal.offset_top = -112
+		mist_guess_modal.offset_right = 360
+		mist_guess_modal.offset_bottom = 112
+		mist_guess_modal.pivot_offset = Vector2(360, 112)
+		mist_guess_modal.scale = Vector2(0.80, 0.80)
+		mist_guess_modal.modulate.a = 0.0
+		var mtw := mist_guess_modal.create_tween().set_parallel(true)
+		mtw.tween_property(mist_guess_modal, "modulate:a", 1.0, 0.18)
+		mtw.tween_property(mist_guess_modal, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	emit_signal("play_sfx_requested", "ui_hover")
+
+func _timeout_mist_guess() -> void:
+	if not mist_guess_open:
+		return
+	mist_guess_open = false
+	if mist_guess_modal:
+		mist_guess_modal.visible = false
+	knight_mist_active = false
+	if is_instance_valid(discard_mist_fx_root):
+		discard_mist_fx_root.visible = false
+	if not discard_pile.is_empty():
+		discard_pile.back()["_mist_hidden"] = false
+		_refresh_discard_top_mesh()
+	player_hand.append(_draw_from_deck())
+	_award_ai_score_immediately(15, _tr("TIME UP! +15 RIVAL", "ČAS VYPRŠEL! +15 SOUPEŘ"), Color(1.0, 0.42, 0.36))
+	emit_signal("play_sfx_requested", "error")
+	_spawn_score_popup(_tr("TIME'S UP! +1 CARD & +15 RIVAL", "ČAS VYPRŠEL! +1 KARTA a +15 SOUPEŘ"), Color(1.0, 0.42, 0.36), false)
+	table_status_label3d.text = _tr("Too slow! Mist veiled the Knight (+1 card).", "Pozdě! Mlha skryla Rytíře (+1 karta).")
+	_finish_ai_3d_turn()
 
 func submit_mist_guess(idx: int) -> void:
 	if not mist_guess_open or idx < 0 or idx >= mist_guess_options.size():
@@ -16396,12 +16647,13 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 	if turn_ornament_ctrl:
 		turn_ornament_ctrl.queue_redraw()
 	turn_banner_grp.visible = true
-	turn_banner_grp.scale = Vector2(0.88, 0.88) if not stay_visible else Vector2(0.76, 0.76)
-	turn_banner_grp.modulate.a = 0.25 if not stay_visible else 0.0
+	turn_banner_grp.scale = Vector2(0.76, 0.76) if not stay_visible else Vector2(0.70, 0.70)
+	turn_banner_grp.modulate.a = 0.0
 	turn_toast_tween = create_tween()
 	turn_toast_tween.set_parallel(true)
-	turn_toast_tween.tween_property(turn_banner_grp, "modulate:a", 1.0, 0.16)
-	turn_toast_tween.tween_property(turn_banner_grp, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	turn_toast_tween.tween_property(turn_banner_grp, "modulate:a", 1.0, 0.14)
+	turn_toast_tween.tween_property(turn_banner_grp, "scale", Vector2(1.06, 1.06), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	turn_toast_tween.chain().tween_property(turn_banner_grp, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _build_victory_summary_overlay() -> void:
 	victory_summary_overlay = Control.new()
@@ -17050,7 +17302,7 @@ func _refresh_table_labels() -> void:
 		else:
 			stack_action_bar.visible = false
 			if quick_action_bar:
-				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked()
+				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked() and not (tutorial_mode and (tutorial_step == 0 or tutorial_step >= 8))
 
 	# Pop-In Top-Center Crown Callout: shows active Turn & Wager Stake concisely without overlapping!
 	if not (busy_animating and (player_score >= target_score or ai_score >= target_score)):
@@ -17351,6 +17603,14 @@ func _dismiss_unlock_tip() -> void:
 func _check_battle_unlock_tips() -> void:
 	if tutorial_mode:
 		return
+	if current_round_num == 1 and not opening_turn_committed:
+		_try_show_unlock_tip(
+			"unlock_veto_and_bet",
+			"✦ VETO & SWORD WAGER", "✦ VETO A SÁZKA MEČEM",
+			"Before Turn 1, you can Veto your hand once [V], decline the duel, or switch to the Table [TAB] and click your 3D Sword to stake it!",
+			"Před 1. tahem můžeš 1× vetovat ruku [V], odmítnout duel, nebo přepnout na Stůl [TAB] a klikem na 3D Meč ho vsadit!",
+			Color(0.96, 0.80, 0.36)
+		)
 	if active_boss_mod != "":
 		_try_show_unlock_tip(
 			"unlock_boss_stage",
@@ -17686,6 +17946,20 @@ func _populate_card_guide_modal() -> void:
 	if power_ids.is_empty() and run_active_relics.is_empty() and run_table_relics.is_empty():
 		_add_guide_row(card_guide_scroll_vb, _tr("None yet", "Zatím žádné"), _tr("Visit the Peddler's Shop (every 3rd round) to buy Special Cards & Relics!", "Navštiv Kupecký obchod (každé 3. kolo) pro nákup Mocných karet a Relikvií!"), Color(0.68, 0.64, 0.58))
 
+func _fit_bottom_right_drawer_height() -> void:
+	if not is_instance_valid(bottom_right_drawer):
+		return
+	bottom_right_drawer.size = Vector2(210.0, 0.0)
+	bottom_right_drawer.reset_size()
+	var min_sz := bottom_right_drawer.get_combined_minimum_size()
+	var target_h := maxf(88.0, min_sz.y)
+	bottom_right_drawer.offset_left = -224.0
+	bottom_right_drawer.offset_right = -14.0
+	bottom_right_drawer.offset_bottom = -74.0
+	bottom_right_drawer.offset_top = -74.0 - target_h
+	bottom_right_drawer.size = Vector2(210.0, target_h)
+	bottom_right_drawer.pivot_offset = Vector2(105.0, target_h)
+
 func _toggle_bottom_right_drawer(force_state: Variant = null) -> void:
 	if not is_instance_valid(bottom_right_drawer):
 		return
@@ -17693,7 +17967,7 @@ func _toggle_bottom_right_drawer(force_state: Variant = null) -> void:
 	bottom_right_drawer_open = next_open
 	if bottom_right_drawer_tween and bottom_right_drawer_tween.is_valid():
 		bottom_right_drawer_tween.kill()
-	bottom_right_drawer.pivot_offset = Vector2(bottom_right_drawer.size.x * 0.5, bottom_right_drawer.size.y)
+	_fit_bottom_right_drawer_height()
 	bottom_right_drawer_tween = create_tween().set_parallel(true)
 	if next_open:
 		bottom_right_drawer.visible = true
