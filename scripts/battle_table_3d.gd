@@ -291,6 +291,12 @@ var player_hand_light: OmniLight3D
 var boss_rim_light: SpotLight3D
 var opp_silhouette_root: Node3D
 var opp_ambient_fx_root: Node3D
+var opp_25d_mat: ShaderMaterial = null
+var _opp_midas_tween: Tween = null
+var _opp_frost_tween: Tween = null
+var _opp_frost_crystals_root: Node3D = null
+var _persistent_bastion_shield_root: Node3D = null
+var _persistent_gambler_die_root: Node3D = null
 var dark_silhouette_mat: ShaderMaterial
 var table_felt_mat: ShaderMaterial
 var table_pulse_strength: float = 0.0
@@ -1326,6 +1332,7 @@ func set_active(active: bool) -> void:
 		dramatic_lighting_dim = 0.0
 		_stagger_seq_token += 1
 		_clear_blender_vfx()
+		_clear_c4_persistent_table_props()
 		for dn in _scored_display_nodes:
 			if is_instance_valid(dn):
 				dn.queue_free()
@@ -2221,6 +2228,14 @@ func _trigger_boss_recoil_stagger(intense: bool = false) -> void:
 	opp_recoil_time = maxf(opp_recoil_time, 0.82 if intense else 0.48)
 	opp_shake_time = maxf(opp_shake_time, 0.65 if intense else 0.42)
 	chandelier_sway_boost = minf(2.5, chandelier_sway_boost + (1.4 if intense else 0.75))
+	if is_instance_valid(opp_25d_mat):
+		opp_25d_mat.set_shader_parameter("hit_flash", 1.0 if intense else 0.72)
+		var ftw := create_tween()
+		ftw.tween_method(func(v: float):
+			if is_instance_valid(opp_25d_mat):
+				opp_25d_mat.set_shader_parameter("hit_flash", v),
+			1.0 if intense else 0.72, 0.0, 0.38
+		)
 	if is_instance_valid(opp_silhouette_root):
 		var plume_pos := opp_silhouette_root.global_position + Vector3(0.0, 0.56, 0.18)
 		Fx.ink_splat(self, plume_pos, 24 if intense else 14, 1.35 if intense else 0.95)
@@ -6568,9 +6583,249 @@ func _hide_non_boss_headgear_meshes(head_piv: Node3D) -> void:
 		if not keep_face:
 			(ch as Node3D).visible = false
 
+func _resolve_opponent_character_25d_id(era_id: String, tier: int) -> String:
+	var e := era_id.to_lower()
+	match e:
+		"antika":
+			if tier >= 2: return "antika_ramesses"
+			return "antika_amenhotep" if tier == 1 else "antika_khaemwaset"
+		"rim":
+			if tier >= 2: return "rim_caesar"
+			return "rim_cassius" if tier == 1 else "rim_crixus"
+		"stredovek":
+			if tier >= 2: return "stredovek_karel"
+			return "stredovek_jindrich" if tier == 1 else "stredovek_bohus"
+		"objavy":
+			if tier >= 2: return "objavy_anne_bonny"
+			return "objavy_bartholomew" if tier == 1 else "objavy_calico"
+		"prohibicia":
+			if tier >= 2: return "prohibicia_capone"
+			return "prohibicia_guzik" if tier == 1 else "prohibicia_nitti"
+	return "stredovek_bohus"
+
+
+func _clear_c4_persistent_table_props() -> void:
+	if _opp_midas_tween and _opp_midas_tween.is_valid():
+		_opp_midas_tween.kill()
+	if _opp_frost_tween and _opp_frost_tween.is_valid():
+		_opp_frost_tween.kill()
+	if is_instance_valid(opp_25d_mat):
+		opp_25d_mat.set_shader_parameter("midas_gold", 0.0)
+		opp_25d_mat.set_shader_parameter("frost_ice", 0.0)
+		opp_25d_mat.set_shader_parameter("hit_flash", 0.0)
+	if is_instance_valid(_opp_frost_crystals_root):
+		_opp_frost_crystals_root.queue_free()
+	_opp_frost_crystals_root = null
+	if is_instance_valid(_persistent_bastion_shield_root):
+		_persistent_bastion_shield_root.queue_free()
+	_persistent_bastion_shield_root = null
+	if is_instance_valid(_persistent_gambler_die_root):
+		_persistent_gambler_die_root.queue_free()
+	_persistent_gambler_die_root = null
+
+
+func _set_opp_glb_overlay_mat(mat: Material) -> void:
+	if not is_instance_valid(opp_silhouette_root):
+		return
+	var stack: Array[Node] = [opp_silhouette_root]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		if nd is MeshInstance3D:
+			var mi := nd as MeshInstance3D
+			if not ("25D" in mi.name) and not ("Shadow" in mi.name):
+				mi.material_overlay = mat
+		for ch in nd.get_children():
+			stack.append(ch)
+
+
+func apply_opponent_midas_gold(duration_sec: float = 4.8) -> void:
+	if not is_instance_valid(opp_silhouette_root):
+		return
+	if _opp_midas_tween and _opp_midas_tween.is_valid():
+		_opp_midas_tween.kill()
+	var gold_ov := StandardMaterial3D.new()
+	gold_ov.albedo_color = Color(1.0, 0.80, 0.22, 0.92)
+	gold_ov.metallic = 0.92
+	gold_ov.roughness = 0.24
+	gold_ov.emission_enabled = true
+	gold_ov.emission = Color(0.95, 0.68, 0.14)
+	gold_ov.emission_energy_multiplier = 0.65
+	gold_ov.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_set_opp_glb_overlay_mat(gold_ov)
+	Fx.burst(self, opp_silhouette_root.global_position + Vector3(0.0, 0.58, 0.15), Color(1.0, 0.86, 0.26), 24, 1.35, 0.72, 0.04, -0.4, true, 140.0, Vector3.UP, false)
+	_opp_midas_tween = create_tween()
+	_opp_midas_tween.tween_method(func(v: float):
+		if is_instance_valid(opp_25d_mat):
+			opp_25d_mat.set_shader_parameter("midas_gold", v)
+		gold_ov.albedo_color.a = v * 0.92,
+		0.0, 1.0, 0.35
+	)
+	_opp_midas_tween.tween_interval(maxf(1.0, duration_sec))
+	_opp_midas_tween.tween_method(func(v: float):
+		if is_instance_valid(opp_25d_mat):
+			opp_25d_mat.set_shader_parameter("midas_gold", v)
+		gold_ov.albedo_color.a = v * 0.92,
+		1.0, 0.0, 0.65
+	)
+	_opp_midas_tween.tween_callback(func():
+		_set_opp_glb_overlay_mat(null)
+	)
+
+
+func apply_opponent_frost_encase(duration_sec: float = 4.8) -> void:
+	if not is_instance_valid(opp_silhouette_root):
+		return
+	if _opp_frost_tween and _opp_frost_tween.is_valid():
+		_opp_frost_tween.kill()
+	if is_instance_valid(_opp_frost_crystals_root):
+		_opp_frost_crystals_root.queue_free()
+	_opp_frost_crystals_root = Node3D.new()
+	_opp_frost_crystals_root.name = "HitsugayaFrostEncase"
+	opp_silhouette_root.add_child(_opp_frost_crystals_root)
+
+	var ice_mat := StandardMaterial3D.new()
+	ice_mat.albedo_color = Color(0.56, 0.92, 1.0, 0.76)
+	ice_mat.metallic = 0.15
+	ice_mat.roughness = 0.12
+	ice_mat.emission_enabled = true
+	ice_mat.emission = Color(0.32, 0.85, 1.0)
+	ice_mat.emission_energy_multiplier = 0.85
+	ice_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_set_opp_glb_overlay_mat(ice_mat)
+
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.11, 0.42, 0.11)
+	for ci in range(12):
+		var sh := MeshInstance3D.new()
+		sh.mesh = prism
+		sh.material_override = ice_mat
+		var ang := float(ci) * (TAU / 12.0)
+		var rad := 0.24 + float(ci % 3) * 0.09
+		sh.position = Vector3(cos(ang) * rad, 0.18 + float(ci % 4) * 0.16, sin(ang) * 0.12 + 0.04)
+		sh.rotation_degrees = Vector3((sin(ang) * 28.0), rad_to_deg(ang), -cos(ang) * 32.0)
+		sh.scale = Vector3(0.1, 0.1, 0.1)
+		_opp_frost_crystals_root.add_child(sh)
+		var stw := create_tween()
+		stw.tween_property(sh, "scale", Vector3.ONE * (0.85 + float(ci % 3) * 0.22), 0.28 + float(ci % 4) * 0.05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_opp_frost_tween = create_tween()
+	_opp_frost_tween.tween_method(func(v: float):
+		if is_instance_valid(opp_25d_mat):
+			opp_25d_mat.set_shader_parameter("frost_ice", v)
+		ice_mat.albedo_color.a = v * 0.76,
+		0.0, 1.0, 0.32
+	)
+	_opp_frost_tween.tween_interval(maxf(1.0, duration_sec))
+	_opp_frost_tween.tween_method(func(v: float):
+		if is_instance_valid(opp_25d_mat):
+			opp_25d_mat.set_shader_parameter("frost_ice", v)
+		ice_mat.albedo_color.a = v * 0.76,
+		1.0, 0.0, 0.60
+	)
+	_opp_frost_tween.tween_callback(func():
+		_set_opp_glb_overlay_mat(null)
+		if is_instance_valid(_opp_frost_crystals_root):
+			_opp_frost_crystals_root.queue_free()
+		_opp_frost_crystals_root = null
+	)
+
+
+func spawn_persistent_bastion_shield(duration_sec: float = 10.0) -> void:
+	if is_instance_valid(_persistent_bastion_shield_root):
+		_persistent_bastion_shield_root.queue_free()
+	_persistent_bastion_shield_root = Node3D.new()
+	_persistent_bastion_shield_root.name = "PersistentBastionShield"
+	_persistent_bastion_shield_root.position = Vector3(-0.50, 0.96, 0.34)
+	_persistent_bastion_shield_root.rotation_degrees = Vector3(-12.0, 22.0, 0.0)
+	add_child(_persistent_bastion_shield_root)
+
+	var p_tex := _load_raw_tex_2d("res://assets/textures/power_c4/shield_pavise_25d.png")
+	if p_tex != null:
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.32, 0.42)
+		var qmat := StandardMaterial3D.new()
+		qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		qmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		qmat.albedo_texture = p_tex
+		var qinst := MeshInstance3D.new()
+		qinst.mesh = qm
+		qinst.material_override = qmat
+		_persistent_bastion_shield_root.add_child(qinst)
+	else:
+		var glb := _load_glb_model("res://assets/models/power_3d/power_iron_bastion.glb", true)
+		if glb:
+			glb.scale = Vector3.ONE * 0.42
+			_persistent_bastion_shield_root.add_child(glb)
+
+	_persistent_bastion_shield_root.scale = Vector3(0.05, 0.05, 0.05)
+	var tw := create_tween()
+	tw.tween_property(_persistent_bastion_shield_root, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_persistent_bastion_shield_root, "position:y", 1.00, 1.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_persistent_bastion_shield_root, "position:y", 0.94, 1.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(maxf(1.0, duration_sec - 3.2))
+	tw.tween_property(_persistent_bastion_shield_root, "scale", Vector3(0.02, 0.02, 0.02), 0.30)
+	tw.tween_callback(func():
+		if is_instance_valid(_persistent_bastion_shield_root):
+			_persistent_bastion_shield_root.queue_free()
+		_persistent_bastion_shield_root = null
+	)
+
+
+func spawn_persistent_golden_die(duration_sec: float = 12.0) -> void:
+	if is_instance_valid(_persistent_gambler_die_root):
+		_persistent_gambler_die_root.queue_free()
+	_persistent_gambler_die_root = Node3D.new()
+	_persistent_gambler_die_root.name = "PersistentGoldenDie"
+	_persistent_gambler_die_root.position = Vector3(0.38, 0.855, 0.38)
+	add_child(_persistent_gambler_die_root)
+
+	var d_glb := _load_glb_model("res://assets/models/power_3d/power_gambler_dice.glb", true)
+	var gold_m := StandardMaterial3D.new()
+	gold_m.albedo_color = Color(1.0, 0.84, 0.24)
+	gold_m.metallic = 0.88
+	gold_m.roughness = 0.22
+	gold_m.emission_enabled = true
+	gold_m.emission = Color(0.92, 0.68, 0.14)
+	gold_m.emission_energy_multiplier = 0.55
+	if d_glb != null:
+		var pip_m := StandardMaterial3D.new()
+		pip_m.albedo_color = Color(0.14, 0.07, 0.03)
+		pip_m.roughness = 0.45
+		var stack: Array[Node] = [d_glb]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			if n is MeshInstance3D:
+				(n as MeshInstance3D).material_override = pip_m if ("Pips" in n.name) else gold_m
+			for ch in n.get_children():
+				stack.append(ch)
+		d_glb.scale = Vector3.ONE * 0.55
+		_persistent_gambler_die_root.add_child(d_glb)
+	else:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.085, 0.085, 0.085)
+		var bi := MeshInstance3D.new()
+		bi.mesh = bm
+		bi.material_override = gold_m
+		_persistent_gambler_die_root.add_child(bi)
+
+	_persistent_gambler_die_root.position.y = 1.25
+	var tw := create_tween()
+	tw.tween_property(_persistent_gambler_die_root, "position:y", 0.855, 0.38).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_persistent_gambler_die_root, "rotation_degrees", Vector3(0.0, 24.0, 0.0), 0.38)
+	tw.tween_interval(maxf(1.0, duration_sec - 0.8))
+	tw.tween_property(_persistent_gambler_die_root, "scale", Vector3(0.02, 0.02, 0.02), 0.35)
+	tw.tween_callback(func():
+		if is_instance_valid(_persistent_gambler_die_root):
+			_persistent_gambler_die_root.queue_free()
+		_persistent_gambler_die_root = null
+	)
+
+
 func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1.0, 0.66, 0.22)) -> void:
 	if not is_instance_valid(opp_silhouette_root):
 		return
+	opp_25d_mat = null
 	for ch in opp_silhouette_root.get_children():
 		ch.queue_free()
 	opp_eye_nodes.clear()
@@ -6600,79 +6855,160 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_eye_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.45 if is_boss else 0.28)
 
-	# 1. Load Sculpted Era Opponent GLB + Apply Hybrid 3D+Hand-Drawn Woodcut Style
-	var era_opp_map := {
-		"antika": "res://assets/models/opponents/opp_antika.glb",
-		"rim": "res://assets/models/opponents/opp_rim.glb",
-		"stredovek": "res://assets/models/opponents/opp_stredovek.glb",
-		"objavy": "res://assets/models/opponents/opp_objavy.glb",
-		"prohibicia": "res://assets/models/opponents/opp_prohibicia.glb",
-	}
-	var resolved_era := e if era_opp_map.has(e) else "stredovek"
-	var era_opp_glb := _load_glb_model(str(era_opp_map[resolved_era]), true)
-	if era_opp_glb != null:
+	# 1. Check for Hand-Drawn 2.5D-v-3D Character Portrait (C2) first, preserving exact pivot hierarchy!
+	var char_25d_id := _resolve_opponent_character_25d_id(e, tier)
+	var body_25d_path := "res://assets/characters/25d/%s_body.png" % char_25d_id
+	var glow_25d_path := "res://assets/characters/25d/%s_glow.png" % char_25d_id
+	var body_25d_tex := _load_raw_tex_2d(body_25d_path) if (ResourceLoader.exists(body_25d_path) or FileAccess.file_exists(body_25d_path)) else null
+	if body_25d_tex != null:
 		_has_sculpted_opp_glb = true
 		if is_instance_valid(opp_glove_left_mesh):
 			opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
 		if is_instance_valid(opp_glove_right_mesh):
 			opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
-		era_opp_glb.name = "EraOpponentGLB_" + resolved_era
-		opp_silhouette_root.add_child(era_opp_glb)
-		CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, resolved_era, rim_col)
+		var rig_25d := Node3D.new()
+		rig_25d.name = "OppWoodcut25D_" + char_25d_id
+		opp_silhouette_root.add_child(rig_25d)
 
-		opp_torso_node = era_opp_glb.find_child("TorsoPivot", true, false) as Node3D
-		opp_head_node = era_opp_glb.find_child("HeadPivot", true, false) as Node3D
-		opp_arm_left_node = era_opp_glb.find_child("ArmLPivot", true, false) as Node3D
-		opp_arm_right_node = era_opp_glb.find_child("ArmRPivot", true, false) as Node3D
-		var eye_l := era_opp_glb.find_child("EyeL", true, false) as Node3D
-		var eye_r := era_opp_glb.find_child("EyeR", true, false) as Node3D
-		if is_instance_valid(eye_l):
-			opp_eye_nodes.append(eye_l)
-			boss_eye_left = eye_l
-		if is_instance_valid(eye_r):
-			opp_eye_nodes.append(eye_r)
-			boss_eye_right = eye_r
-
-		# Campaign Boss Regalia on HeadPivot (hide non-boss headgear first so there is zero clipping/z-fighting)
-		if is_boss and is_instance_valid(opp_head_node):
-			var head_reg_map := {
-				"stredovek": "res://assets/models/boss_charles_iv.glb",
-				"antika": "res://assets/models/boss_ramesses.glb",
-				"rim": "res://assets/models/boss_caesar.glb",
-				"objavy": "res://assets/models/boss_pirate_anne.glb",
-				"prohibicia": "res://assets/models/boss_al_capone.glb",
-			}
-			if head_reg_map.has(resolved_era):
-				var bh_glb := _load_glb_model(str(head_reg_map[resolved_era]), true)
-				if bh_glb:
-					_hide_non_boss_headgear_meshes(opp_head_node)
-					bh_glb.name = "BossHeadRegaliaGLB"
-					CharacterRig3D.apply_handdrawn_character_style(bh_glb, resolved_era, rim_col)
-					opp_head_node.add_child(bh_glb)
-	else:
-		# Graceful fallback if an era GLB is unavailable
-		var fallback_mat := Toon.pbr(Color(0.22, 0.14, 0.14), "", 0.72, 0.08)
 		opp_torso_node = Node3D.new()
 		opp_torso_node.name = "TorsoPivot"
-		opp_silhouette_root.add_child(opp_torso_node)
-		_add_opp_mesh(opp_torso_node, _build_sculpted_torso_mesh(0.26, 0.195, 0.23, 0.155, 0.128, 0.56), Vector3.ZERO, fallback_mat)
+		rig_25d.add_child(opp_torso_node)
+
+		var q_size := Vector2(0.94, 1.24) if is_boss else Vector2(0.84, 1.12)
+		var back_mat := StandardMaterial3D.new()
+		back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		back_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		back_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		back_mat.albedo_texture = body_25d_tex
+		back_mat.albedo_color = Color(0.03, 0.02, 0.02, 0.88)
+		var bqm := QuadMesh.new()
+		bqm.size = q_size * 1.03
+		var back_quad := MeshInstance3D.new()
+		back_quad.name = "ShadowSilhouette"
+		back_quad.mesh = bqm
+		back_quad.position = Vector3(0.0, q_size.y * 0.44, -0.028)
+		back_quad.material_override = back_mat
+		opp_torso_node.add_child(back_quad)
+
+		opp_25d_mat = ShaderMaterial.new()
+		opp_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
+		opp_25d_mat.set_shader_parameter("body_tex", body_25d_tex)
+		var glow_25d_tex := _load_raw_tex_2d(glow_25d_path) if (ResourceLoader.exists(glow_25d_path) or FileAccess.file_exists(glow_25d_path)) else null
+		if glow_25d_tex != null:
+			opp_25d_mat.set_shader_parameter("glow_tex", glow_25d_tex)
+		opp_25d_mat.set_shader_parameter("sway_amp", 0.012)
+		opp_25d_mat.set_shader_parameter("lantern_pulse", 1.75 if is_boss else 1.45)
+		opp_25d_mat.set_shader_parameter("rim_cyan", rim_col)
+		opp_25d_mat.set_shader_parameter("bottom_fade_start", 0.88)
+
+		var hqm := QuadMesh.new()
+		hqm.size = q_size
+		hqm.subdivide_width = 8
+		hqm.subdivide_depth = 12
+		var hero_quad := MeshInstance3D.new()
+		hero_quad.name = "CharacterWoodcut25D"
+		hero_quad.mesh = hqm
+		hero_quad.position = Vector3(0.0, q_size.y * 0.44, 0.0)
+		hero_quad.material_override = opp_25d_mat
+		hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		opp_torso_node.add_child(hero_quad)
+
 		opp_head_node = Node3D.new()
 		opp_head_node.name = "HeadPivot"
-		opp_head_node.position = Vector3(0.0, 0.562, 0.01)
+		opp_head_node.position = Vector3(0.0, q_size.y * 0.72, 0.02)
 		opp_torso_node.add_child(opp_head_node)
-		var skin_fb := Toon.pbr(Color(0.72, 0.54, 0.42), "", 0.56, 0.02)
-		var sock_fb := Toon.pbr(Color(0.05, 0.04, 0.05), "", 0.90, 0.0)
-		var eye_fb := Toon.pbr(rim_col, "", 0.10, 0.0, Vector2.ONE, rim_col, 2.4)
-		var hair_fb := Toon.pbr(Color(0.14, 0.10, 0.08), "", 0.76, 0.04)
-		_build_opponent_sculpted_head(opp_head_node, skin_fb, sock_fb, eye_fb, hair_fb, is_boss, e)
 		opp_arm_left_node = Node3D.new()
 		opp_arm_left_node.name = "ArmLPivot"
-		opp_arm_left_node.position = Vector3(-0.26, 0.44, 0.02)
+		opp_arm_left_node.position = Vector3(-0.24, q_size.y * 0.36, 0.02)
 		opp_torso_node.add_child(opp_arm_left_node)
 		opp_arm_right_node = Node3D.new()
 		opp_arm_right_node.name = "ArmRPivot"
-		opp_arm_right_node.position = Vector3(0.26, 0.44, 0.02)
+		opp_arm_right_node.position = Vector3(0.24, q_size.y * 0.36, 0.02)
 		opp_torso_node.add_child(opp_arm_right_node)
+		boss_eye_left = MeshInstance3D.new()
+		boss_eye_left.name = "EyeL"
+		boss_eye_left.position = Vector3(-0.04, 0.04, 0.03)
+		opp_head_node.add_child(boss_eye_left)
+		boss_eye_right = MeshInstance3D.new()
+		boss_eye_right.name = "EyeR"
+		boss_eye_right.position = Vector3(0.04, 0.04, 0.03)
+		opp_head_node.add_child(boss_eye_right)
+		opp_eye_nodes.append(boss_eye_left)
+		opp_eye_nodes.append(boss_eye_right)
+	else:
+		# 2. Fallback: Load Sculpted Era Opponent GLB + Apply Hybrid 3D+Hand-Drawn Woodcut Style
+		var era_opp_map := {
+			"antika": "res://assets/models/opponents/opp_antika.glb",
+			"rim": "res://assets/models/opponents/opp_rim.glb",
+			"stredovek": "res://assets/models/opponents/opp_stredovek.glb",
+			"objavy": "res://assets/models/opponents/opp_objavy.glb",
+			"prohibicia": "res://assets/models/opponents/opp_prohibicia.glb",
+		}
+		var resolved_era := e if era_opp_map.has(e) else "stredovek"
+		var era_opp_glb := _load_glb_model(str(era_opp_map[resolved_era]), true)
+		if era_opp_glb != null:
+			_has_sculpted_opp_glb = true
+			if is_instance_valid(opp_glove_left_mesh):
+				opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
+			if is_instance_valid(opp_glove_right_mesh):
+				opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
+			era_opp_glb.name = "EraOpponentGLB_" + resolved_era
+			opp_silhouette_root.add_child(era_opp_glb)
+			CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, resolved_era, rim_col)
+
+			opp_torso_node = era_opp_glb.find_child("TorsoPivot", true, false) as Node3D
+			opp_head_node = era_opp_glb.find_child("HeadPivot", true, false) as Node3D
+			opp_arm_left_node = era_opp_glb.find_child("ArmLPivot", true, false) as Node3D
+			opp_arm_right_node = era_opp_glb.find_child("ArmRPivot", true, false) as Node3D
+			var eye_l := era_opp_glb.find_child("EyeL", true, false) as Node3D
+			var eye_r := era_opp_glb.find_child("EyeR", true, false) as Node3D
+			if is_instance_valid(eye_l):
+				opp_eye_nodes.append(eye_l)
+				boss_eye_left = eye_l
+			if is_instance_valid(eye_r):
+				opp_eye_nodes.append(eye_r)
+				boss_eye_right = eye_r
+
+			# Campaign Boss Regalia on HeadPivot (hide non-boss headgear first so there is zero clipping/z-fighting)
+			if is_boss and is_instance_valid(opp_head_node):
+				var head_reg_map := {
+					"stredovek": "res://assets/models/boss_charles_iv.glb",
+					"antika": "res://assets/models/boss_ramesses.glb",
+					"rim": "res://assets/models/boss_caesar.glb",
+					"objavy": "res://assets/models/boss_pirate_anne.glb",
+					"prohibicia": "res://assets/models/boss_al_capone.glb",
+				}
+				if head_reg_map.has(resolved_era):
+					var bh_glb := _load_glb_model(str(head_reg_map[resolved_era]), true)
+					if bh_glb:
+						_hide_non_boss_headgear_meshes(opp_head_node)
+						bh_glb.name = "BossHeadRegaliaGLB"
+						CharacterRig3D.apply_handdrawn_character_style(bh_glb, resolved_era, rim_col)
+						opp_head_node.add_child(bh_glb)
+		else:
+			# Graceful fallback if an era GLB is unavailable
+			var fallback_mat := Toon.pbr(Color(0.22, 0.14, 0.14), "", 0.72, 0.08)
+			opp_torso_node = Node3D.new()
+			opp_torso_node.name = "TorsoPivot"
+			opp_silhouette_root.add_child(opp_torso_node)
+			_add_opp_mesh(opp_torso_node, _build_sculpted_torso_mesh(0.26, 0.195, 0.23, 0.155, 0.128, 0.56), Vector3.ZERO, fallback_mat)
+			opp_head_node = Node3D.new()
+			opp_head_node.name = "HeadPivot"
+			opp_head_node.position = Vector3(0.0, 0.562, 0.01)
+			opp_torso_node.add_child(opp_head_node)
+			var skin_fb := Toon.pbr(Color(0.72, 0.54, 0.42), "", 0.56, 0.02)
+			var sock_fb := Toon.pbr(Color(0.05, 0.04, 0.05), "", 0.90, 0.0)
+			var eye_fb := Toon.pbr(rim_col, "", 0.10, 0.0, Vector2.ONE, rim_col, 2.4)
+			var hair_fb := Toon.pbr(Color(0.14, 0.10, 0.08), "", 0.76, 0.04)
+			_build_opponent_sculpted_head(opp_head_node, skin_fb, sock_fb, eye_fb, hair_fb, is_boss, e)
+			opp_arm_left_node = Node3D.new()
+			opp_arm_left_node.name = "ArmLPivot"
+			opp_arm_left_node.position = Vector3(-0.26, 0.44, 0.02)
+			opp_torso_node.add_child(opp_arm_left_node)
+			opp_arm_right_node = Node3D.new()
+			opp_arm_right_node.name = "ArmRPivot"
+			opp_arm_right_node.position = Vector3(0.26, 0.44, 0.02)
+			opp_torso_node.add_child(opp_arm_right_node)
 
 	# 2. Spinning Boss Sigil Halo (radiates behind Elites & Campaign Bosses)
 	boss_sigil_halo = MeshInstance3D.new()
@@ -13980,6 +14316,14 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 					Color(0.96, 0.14, 0.24),
 					2.8
 				)
+			if special_cine_id == "SPEC_MIDAS":
+				apply_opponent_midas_gold(4.8)
+			elif special_cine_id == "SPEC_PLAGUE":
+				apply_opponent_frost_encase(4.8)
+			elif special_cine_id == "SPEC_SHIELD":
+				spawn_persistent_bastion_shield(10.0)
+			elif special_cine_id == "SPEC_GAMBLER":
+				spawn_persistent_golden_die(12.0)
 			_sync_heartbeat_hp_displays(true)
 			var slam_pitch := clampf(1.02 + eff_mult * 0.025, 0.96, 1.38)
 			emit_signal("play_sfx_pitched_requested", "card_slam", slam_pitch)
