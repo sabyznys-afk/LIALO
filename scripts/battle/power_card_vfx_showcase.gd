@@ -1587,13 +1587,22 @@ func _fire_beat(beat_id: String, at_time: float, sfx_key: String, vol_db: float,
 		sfx_triggered.emit(sfx_key, vol_db, pitch)
 
 
+func _has_power_stem_sfx(slug: String, stage_suffix: String) -> bool:
+	if slug == "":
+		return false
+	var p_mp3 := "res://assets/audio/sfx_power_%s_%s.mp3" % [slug, stage_suffix]
+	var p_wav := "res://assets/audio/sfx_power_%s_%s.wav" % [slug, stage_suffix]
+	return ResourceLoader.exists(p_mp3) or ResourceLoader.exists(p_wav) or FileAccess.file_exists(p_mp3)
+
+
 func _apply_animation_state(t: float) -> void:
-	var use_custom_studio := _with_stinger and (_card_id in ["SPEC_VAMPIRE", "SPEC_STORM"])
-	if _with_stinger:
-		if _card_id == "SPEC_VAMPIRE":
-			_fire_beat("studio_cast", 0.05, "power_vampire_cast", -2.5, 1.0)
-		elif _card_id == "SPEC_STORM":
-			_fire_beat("studio_cast", 0.05, "power_storm_cast", -2.5, 1.0)
+	var slug := _card_id.replace("SPEC_", "").to_lower()
+	var use_custom_studio := _with_stinger and _has_power_stem_sfx(slug, "cast")
+	if use_custom_studio:
+		_fire_beat("studio_cast", 0.05, "power_%s_cast" % slug, -2.5, 1.0)
+		_fire_beat("studio_shift", 0.85, "power_%s_shift" % slug, -2.5, 1.0)
+		_fire_beat("studio_impact", 1.56, "power_%s_impact" % slug, -1.5, 1.0)
+		_fire_beat("studio_tail", 2.45, "power_%s_tail" % slug, -3.0, 1.0)
 
 	# Common 5-act beats tuned to 4.20s (fallback when card doesn't use bespoke multi-stem studio cues)
 	if not use_custom_studio:
@@ -2078,8 +2087,9 @@ func _animate_vampire(t: float) -> void:
 
 
 func _animate_phoenix(t: float) -> void:
-	_fire_beat("burn", 1.56, "card_ace_strike", -2.5, 1.06)
-	_fire_beat("soar", 2.10, "anim_sword_cleave", -4.0, 1.28)
+	if not _with_stinger:
+		_fire_beat("burn", 1.56, "card_ace_strike", -2.5, 1.06)
+		_fire_beat("soar", 2.10, "anim_sword_cleave", -4.0, 1.28)
 
 	for ci in range(_curse_chains.size()):
 		var cd: Dictionary = _curse_chains[ci]
@@ -2142,8 +2152,9 @@ func _animate_phoenix(t: float) -> void:
 
 
 func _animate_chronos(t: float) -> void:
-	_fire_beat("freeze", 1.56, "card_suit_shift", -2.5, 0.78)
-	_fire_beat("rewind", 2.30, "anim_parry_clang", -4.0, 1.18)
+	if not _with_stinger:
+		_fire_beat("freeze", 1.56, "card_suit_shift", -2.5, 0.78)
+		_fire_beat("rewind", 2.30, "anim_parry_clang", -4.0, 1.18)
 
 	var c_in := clampf((t - 0.55) / 0.42, 0.0, 1.0)
 	var c_out := 1.0 if t < 4.30 else clampf(1.0 - (t - 4.30) / 0.85, 0.0, 1.0)

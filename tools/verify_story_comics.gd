@@ -83,7 +83,10 @@ func _init() -> void:
 		cp.call("stop_scene")
 	cp.queue_free()
 
-	# 6. Miniature Logo Icon Assets & project.godot wiring
+	# 6. Miniature Logo Icon Assets, Comic SFX & project.godot wiring
+	for csfx in ["sfx_comic_ink_brush.mp3", "sfx_comic_seal_crack.mp3", "sfx_comic_shing.mp3", "sfx_comic_wooden_slam.mp3", "sfx_comic_whoosh.mp3"]:
+		var csfx_p: String = "res://assets/audio/" + str(csfx)
+		_assert(FileAccess.file_exists(csfx_p) or ResourceLoader.exists(csfx_p), "Missing comic SFX: " + csfx_p)
 	_assert(FileAccess.file_exists("res://icon.png") or ResourceLoader.exists("res://icon.png"), "Missing root res://icon.png")
 	_assert(FileAccess.file_exists("res://assets/ui/lialo_logo_miniature.png") or ResourceLoader.exists("res://assets/ui/lialo_logo_miniature.png"), "Missing res://assets/ui/lialo_logo_miniature.png")
 	var pg_txt := FileAccess.get_file_as_string("res://project.godot")

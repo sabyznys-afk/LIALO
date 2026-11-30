@@ -556,7 +556,7 @@ func _setup_audio_engine() -> void:
 	for slug in ["phoenix", "mirror", "alchemist", "midas", "chronos", "oracle", "jester", "hex", "magnet", "shield", "gambler", "plague", "crown"]:
 		for stg in ["cast", "shift", "impact", "tail"]:
 			var pk := "power_%s_%s" % [slug, stg]
-			if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % pk) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % pk):
+			if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % pk) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % pk) or FileAccess.file_exists("res://assets/audio/sfx_%s.mp3" % pk):
 				var pst := _load_audio("res://assets/audio/sfx_%s" % pk, false)
 				if pst:
 					sfx_cache[pk] = pst
@@ -565,9 +565,10 @@ func _setup_audio_engine() -> void:
 		"relic_bone_dice", "relic_censer", "relic_coin_purse", "relic_whetstone", "relic_phoenix_box",
 		"shield_charge_1", "shield_charge_2", "shield_charge_3", "shield_block", "shield_reflect",
 		"bankai_ignite", "overcharge_warn", "edition_mage", "edition_knight", "edition_merchant", "edition_thief",
-		"distant_thunder"
+		"distant_thunder",
+		"comic_ink_brush", "comic_seal_crack", "comic_shing", "comic_wooden_slam", "comic_whoosh"
 	]:
-		if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % opt_key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % opt_key):
+		if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % opt_key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % opt_key) or FileAccess.file_exists("res://assets/audio/sfx_%s.mp3" % opt_key):
 			var ost := _load_audio("res://assets/audio/sfx_%s" % opt_key, false)
 			if ost:
 				sfx_cache[opt_key] = ost

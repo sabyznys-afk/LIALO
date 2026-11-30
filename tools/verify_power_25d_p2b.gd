@@ -93,7 +93,14 @@ func _run_headless_checks() -> void:
 		if is_instance_valid(hybrid_root) and not _assert_no_primitive_heroes(hybrid_root, fx, cid):
 			quit(1)
 			return
-		print("  OK: ", cid, " (3D parts=", mesh_cnt, ")")
+		var slug_sfx: String = str(cid).replace("SPEC_", "").to_lower()
+		for stg_sfx in ["cast", "shift", "impact", "tail"]:
+			var sfx_p: String = "res://assets/audio/sfx_power_%s_%s.mp3" % [slug_sfx, str(stg_sfx)]
+			if not FileAccess.file_exists(sfx_p) and not ResourceLoader.exists(sfx_p):
+				printerr("FAIL: Missing Power Card SFX file ", sfx_p, " for ", cid)
+				quit(1)
+				return
+		print("  OK: ", cid, " (3D parts=", mesh_cnt, ", 4/4 SFX stems present)")
 		root.remove_child(fx)
 		fx.free()
 	print("ALL 15/15 TRUE-3D POWER CARDS VERIFIED (ZERO PRIMITIVE HEROES, ZERO NULL TEXTURES)")

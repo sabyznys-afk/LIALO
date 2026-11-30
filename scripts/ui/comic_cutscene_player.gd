@@ -833,8 +833,16 @@ func _reveal_next_panel() -> void:
 	_panel_timer = float(pdata.get("dur", 3.0))
 
 	var sfx_k := str(pdata.get("sfx", ""))
-	if sfx_k != "" and not _is_headless:
-		sfx_requested.emit(sfx_k)
+	if not _is_headless:
+		if sfx_k != "":
+			sfx_requested.emit(sfx_k)
+		var stamp_u := str(pdata.get("stamp", "")).to_upper()
+		if "CRACK" in stamp_u or "SHATTER" in stamp_u or "BREAK" in stamp_u:
+			sfx_requested.emit("comic_seal_crack")
+		elif "SHING" in stamp_u or "CLINK" in stamp_u or "CLANG" in stamp_u:
+			sfx_requested.emit("comic_shing")
+		elif "SLAM" in stamp_u or "THUD" in stamp_u or "DEAL" in stamp_u:
+			sfx_requested.emit("comic_wooden_slam")
 
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
@@ -855,6 +863,8 @@ func _reveal_next_panel() -> void:
 			start_off = Vector2(-220.0, 0.0)
 			start_sc = Vector2(0.96, 0.96)
 			start_rot = -2.2
+			if not _is_headless:
+				sfx_requested.emit("comic_ink_brush")
 		"slash_right":
 			start_off = Vector2(240.0, -28.0)
 			start_sc = Vector2(0.95, 0.95)
@@ -862,19 +872,25 @@ func _reveal_next_panel() -> void:
 			_slash_fx_timer = 0.30
 			_slash_rect = base_r
 			if not _is_headless:
-				sfx_requested.emit("anim_sword_slash")
+				sfx_requested.emit("comic_whoosh")
 		"drop_top":
 			start_off = Vector2(0.0, -170.0)
 			start_sc = Vector2(0.96, 0.96)
 			start_rot = 0.0
+			if not _is_headless:
+				sfx_requested.emit("comic_ink_brush")
 		"rise_bottom":
 			start_off = Vector2(0.0, 175.0)
 			start_sc = Vector2(0.95, 0.95)
 			start_rot = 0.0
+			if not _is_headless:
+				sfx_requested.emit("comic_ink_brush")
 		"zoom_punch":
 			start_off = Vector2.ZERO
 			start_sc = Vector2(0.68, 0.68)
 			start_rot = end_tilt * 2.5
+			if not _is_headless:
+				sfx_requested.emit("comic_wooden_slam")
 
 	card.pivot_offset = card.size * 0.5
 	card.position = base_r.position + start_off

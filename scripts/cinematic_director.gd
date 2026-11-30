@@ -272,10 +272,7 @@ func _emit_power_stem_sfx(stage_suffix: String, vol_db: float) -> void:
 	if slug == "":
 		return
 	var key := "power_%s_%s" % [slug, stage_suffix]
-	if _active_profile_id in ["SPEC_VAMPIRE", "SPEC_STORM"]:
-		emit_signal("sfx_requested", key, vol_db, 1.0)
-		return
-	if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % key):
+	if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % key) or FileAccess.file_exists("res://assets/audio/sfx_%s.mp3" % key):
 		emit_signal("sfx_requested", key, vol_db, 1.0)
 
 

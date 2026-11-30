@@ -6,9 +6,9 @@ Všetky už existujúce súbory v `assets/audio/` majú `power_vampire_*` a `pow
 
 ---
 
-## Priorita A — Zostávajúcich 13 Power Kariet (`SPEC_*`)
+## Priorita A — Zostávajúcich 13 Power Kariet (`SPEC_*`) — ✅ HOTOVO (52/52 integrovaných v `assets/audio/`)
 
-*(`SPEC_VAMPIRE` a `SPEC_STORM` sú už vygenerované.)*
+*(`SPEC_VAMPIRE`, `SPEC_STORM` aj všetkých 13 zvyšných Power kariet sú už vygenerované a integrované!)*
 
 | Karta | Súbory na vloženie do `assets/audio/` | Dĺžka | Prompt (EN) pre generátor |
 | :--- | :--- | :--- | :--- |
