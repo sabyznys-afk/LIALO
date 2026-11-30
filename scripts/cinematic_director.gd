@@ -16,6 +16,7 @@ const CineProfiles = preload("res://scripts/cinematic_profiles.gd")
 const Fx = preload("res://scripts/fx_lib.gd")
 const SwordCardAnim = preload("res://scripts/sword_card_animator.gd")
 const TYBW_IMPACT_SHADER := preload("res://shaders/tybw_impact.gdshader")
+const POWER_POST_SHADER := preload("res://shaders/power_cutscene_post.gdshader")
 
 signal cinematic_started(profile_id: String)
 signal cinematic_impact(profile_id: String)
@@ -85,6 +86,10 @@ var _active_rim_omni: OmniLight3D = null
 var _overlay_root: Control = null
 var _tybw_rect: ColorRect = null
 var _tybw_mat: ShaderMaterial = null
+var _post_fx_rect: ColorRect = null
+var _post_fx_mat: ShaderMaterial = null
+var _hitstop_freeze_t: float = 0.0
+var _act0_shatter_t: float = 0.0
 var _top_bar: Control = null
 var _bottom_bar: Control = null
 var _banner_container: Control = null
@@ -200,6 +205,8 @@ func _start_cinematic_from_profile(
 	_tail_fired = false
 	_impact_flash_t = 0.0
 	_slash_t = 0.0
+	_hitstop_freeze_t = 0.0
+	_act0_shatter_t = 0.075 if (not is_rival and _active_profile_id.begins_with("SPEC_")) else 0.0
 	_shake_amp = 0.0
 	_fov_punch = 0.0
 	_shake_style = str(profile.get("shake_style", "heavy_thud"))
@@ -288,6 +295,12 @@ func _process(delta: float) -> void:
 	if not _playing:
 		return
 	var dt := clampf(delta, 0.001, 0.1)
+	if _act0_shatter_t > 0.0:
+		_act0_shatter_t = maxf(0.0, _act0_shatter_t - dt)
+	if _hitstop_freeze_t > 0.0:
+		_hitstop_freeze_t = maxf(0.0, _hitstop_freeze_t - dt)
+		_update_power_post_fx(dt)
+		return
 	_elapsed += dt
 
 	# Animate letterbox bar reveal &退場
@@ -312,6 +325,8 @@ func _process(delta: float) -> void:
 		_fov_punch = _profile_fov_punch
 		_impact_flash_t = 1.0
 		_slash_t = 1.0
+		if not _is_rival_turn and _active_profile_id.begins_with("SPEC_"):
+			_hitstop_freeze_t = 0.080
 		_pulse_lights_on_impact()
 		_trigger_tybw_climax_fx()
 		if not _is_rival_turn:
@@ -330,6 +345,7 @@ func _process(delta: float) -> void:
 	_impact_flash_t = maxf(0.0, _impact_flash_t - dt * 4.6)
 	_slash_t = maxf(0.0, _slash_t - dt * 2.1)
 	_update_tybw_overlay_uniforms()
+	_update_power_post_fx(dt)
 	_shake_amp = move_toward(_shake_amp, 0.0, dt * 0.088)
 	_fov_punch = lerpf(_fov_punch, 0.0, clampf(dt * 7.5, 0.0, 1.0))
 
@@ -347,6 +363,10 @@ func _process(delta: float) -> void:
 
 func _cleanup_active_cutscene(restore_cam: bool) -> void:
 	_playing = false
+	_hitstop_freeze_t = 0.0
+	_act0_shatter_t = 0.0
+	if is_instance_valid(_post_fx_rect):
+		_post_fx_rect.visible = false
 	_on_impact_cb = Callable()
 	_on_finished_cb = Callable()
 	power_bgm_requested.emit("", false)
@@ -936,6 +956,20 @@ func _build_letterbox_overlay() -> void:
 	_tybw_rect.material = _tybw_mat
 	_overlay_root.add_child(_tybw_rect)
 
+	if DisplayServer.get_name() != "headless":
+		_post_fx_mat = ShaderMaterial.new()
+		_post_fx_mat.shader = POWER_POST_SHADER
+		_post_fx_rect = ColorRect.new()
+		_post_fx_rect.name = "PowerCutscenePostOverlay"
+		_post_fx_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_post_fx_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_post_fx_rect.material = _post_fx_mat
+		_post_fx_rect.visible = false
+		_overlay_root.add_child(_post_fx_rect)
+	else:
+		_post_fx_rect = null
+		_post_fx_mat = null
+
 	_top_bar = Control.new()
 	_top_bar.name = "TopCinemaBar"
 	_top_bar.anchor_left = 0.0
@@ -1030,7 +1064,29 @@ func _show_letterbox_banner(title_txt: String, sub_txt: String, accent_col: Colo
 		_subtitle_lbl.add_theme_color_override("font_color", accent_col.lightened(0.25))
 	_bar_anim_t = 0.0
 	_overlay_root.visible = true
+	if is_instance_valid(_post_fx_rect):
+		_post_fx_rect.visible = (not _is_rival_turn and _active_profile_id.begins_with("SPEC_"))
 	_update_letterbox_visuals()
+
+
+func _update_power_post_fx(_dt: float) -> void:
+	if not is_instance_valid(_post_fx_rect) or _post_fx_mat == null:
+		return
+	var is_spec := (not _is_rival_turn and _active_profile_id.begins_with("SPEC_"))
+	if not is_spec:
+		_post_fx_rect.visible = false
+		return
+	_post_fx_rect.visible = true
+	var act0_u := clampf(_act0_shatter_t / 0.075, 0.0, 1.0)
+	var hit_u := 1.0 if _hitstop_freeze_t > 0.0 else clampf(_impact_flash_t, 0.0, 1.0)
+	var env := minf(clampf(_elapsed / 0.25, 0.0, 1.0), clampf((_duration - _elapsed) / 0.35, 0.0, 1.0))
+	_post_fx_mat.set_shader_parameter("u_impact_invert", maxf(act0_u * 0.85, (1.0 if _hitstop_freeze_t > 0.0 else _impact_flash_t * 0.65)))
+	_post_fx_mat.set_shader_parameter("u_chromatic", maxf(act0_u * 0.55, hit_u * 0.85))
+	_post_fx_mat.set_shader_parameter("u_radial_blur", maxf(act0_u * 0.45, hit_u * 0.72))
+	_post_fx_mat.set_shader_parameter("u_speed_lines", maxf(act0_u * 0.90, clampf(_slash_t, 0.0, 1.0) * 0.82))
+	_post_fx_mat.set_shader_parameter("u_vignette", env * 0.48)
+	_post_fx_mat.set_shader_parameter("u_accent_color", _banner_accent)
+	_post_fx_mat.set_shader_parameter("u_time", _elapsed)
 
 
 func _update_letterbox_visuals() -> void:

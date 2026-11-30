@@ -12,6 +12,11 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 > **Master Blueprint:** [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md)
 > **Cíl:** Extrémní vizuální skok — žádná plovoucí oříznutá PNG u stolu, žádný `[KONCEPT]` komiks se žlutým kolečkem v `[F10]`, a u všech 15 Power karet 10× filmové 4-aktové cutscény s full-screen post-processem!
 
+### 📌 Zítra (generování obrázků po resetu kvóty `generate_image`)
+- [ ] **D1b (3 zbývající postavy Éry V — Chicago):** Dogenerovat `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`, prohnat přes `tools/build_character_25d_layers.py` a `tools/build_character_multilayer_25d.py --all` -> **15/15** postav na 5vrstvém usazeném rigu.
+- [ ] **D2 / C7 (21 zbývajících komiksů kampaně, 61 panelů):** Vygenerovat klíčové dark-woodcut podklady a sestavit vrstvy (`L0_bg`, `L1_mid`, `emissive`, `L3_fg`) přes `tools/build_comic_layers.py --batch` tak, aby všech **22/22 scén** v `[F10]` mělo status **`[VRSTVY]`** a **0 `[KONCEPT]`**.
+- [ ] **D3 (per-card 10× VFX spektákly u 15 Power karet):** Rozšířit individuální částicové/3D choreografie jednotlivých 15 Power karet v `power_card_vfx_showcase.gd` nad dnešním full-screen post-process & hitstop jádrem.
+
 ### 🤖 Hotový `/goal` příkaz na zítřek (po resetu image kvóty)
 > Zítra ráno zkopíruj přesně tento `/goal` blok (případně spusť s `/boost` pro maximální kvalitu):
 
@@ -36,15 +41,18 @@ Tvrdé QA brány po každé podvlně (D1 -> D2 -> D3):
 
 ### Checklist Úkolů Vlny D
 
-- [ ] **D1. Živé 5vrstvé usazené 2.5D-v-3D postavy v krčmě + `15/15` postav (`tools/build_character_multilayer_25d.py`, `shaders/character_25d_lit_puppet.gdshader`, `scripts/battle_table_3d.gd`):**
-  - Zrušit efekt „floating PNG“: vyřešit fyzické usazení za okraj stolu (`L1_torso`), krčmovou židli/trůn (`L0_back`), samostatně pohyblivou hlavu (`L2_head`), zbraň/lucernu (`L3_prop`) a reaktivní svícnové/era osvětlení + relief ze šrafování (`L4_atmosphere`).
-  - Vyčistit krémovou kapsu u `antika_khaemwaset`, dogenerovat poslední 3 postavy Éry V (`prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`) a nasadit rig na **Magistra Theodorika + všech 15/15 soupeřů/bossů**.
+- [x] **D1a. Živé 5vrstvé usazené 2.5D-v-3D postavy v krčmě + oprava Khaemwaseta (`tools/build_character_multilayer_25d.py`, `shaders/character_25d_lit_puppet.gdshader`, `scripts/battle_table_3d.gd`):**
+  - *(Hotovo & ověřeno)* Postavena multi-layer pipeline (`L0_ChairBackrest` židle za postavou, `L1_torso` usazený za okrajem stolu s AO kontaktním stínem, `L2_head` na `HeadPivot`, `L3_prop` na `ArmRPivot`, `character_25d_lit_puppet.gdshader` s reliéfním svícnovým světlem a rim-lightem) pro **Magistra Theodorika + všech 12/15 stávajících postav**; vyčištěna krémová kapsa pod loktem `antika_khaemwaset`.
+
+- [ ] **D1b. Zbývající 3 postavy Éry V (Chicago) -> `15/15` (`generate_image` zítra):**
+  - Dogenerovat `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png` a rozdělit přes `build_character_25d_layers.py` + `build_character_multilayer_25d.py --all`.
 
 - [ ] **D2. Kompletní 22/22 `[VRSTVY]` Ručně Kreslené Komiksy Kampaně (0 `[KONCEPT]` v `[F10]`):**
   - Vygenerovat a sestavit plné vrstvy (`L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`) pro všech 21 zbývajících scén (61 panelů) v `assets/story/comics/` na kvalitě Prologu #1.
 
 - [ ] **D3. 10× Epické 4-Aktové Cutscény pro všech 15 Power Karet (`shaders/power_cutscene_post.gdshader`, `scripts/cinematic_director.gd`, `scripts/battle/power_card_vfx_showcase.gd`):**
-  - Plný full-screen post-process (*75ms* woodcut impact frame, *80ms* hitstop, *speed-lines*, radiální blur, roztržení pozadí do kapesní dimenze), dynamický Dutch-angle pohyb kamery a 150–400 GPU částic + obří signature vyvrcholení u každé z 15 karet podle [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md).
+  - *(Hotovo jádro — `power_cutscene_post.gdshader` + Akt 0 75ms Reality Shatter + Akt 2 80ms Hitstop + chromatická aberace, radiální blur & speed-lines v `cinematic_director.gd`.)*
+  - *(Zbývá zítra)* Doplnit individuální 10× částicové/3D spektákly pro všech 15 Power karet podle [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md).
 
 ---
 

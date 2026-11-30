@@ -292,6 +292,7 @@ var boss_rim_light: SpotLight3D
 var opp_silhouette_root: Node3D
 var opp_ambient_fx_root: Node3D
 var opp_25d_mat: ShaderMaterial = null
+var opp_25d_mats: Array[ShaderMaterial] = []
 var _opp_midas_tween: Tween = null
 var _opp_frost_tween: Tween = null
 var _opp_frost_crystals_root: Node3D = null
@@ -377,6 +378,7 @@ var _combat_bark_cooldown: float = 0.0
 var _low_hp_bark_fired: bool = false
 var _combo_bark_fired: bool = false
 var theodoric_25d_mat: ShaderMaterial
+var theodoric_25d_mats: Array[ShaderMaterial] = []
 var active_run_profile: Dictionary = {}
 var cards_points_revealed: bool = true
 var abilities_revealed: bool = true
@@ -2228,13 +2230,13 @@ func _trigger_boss_recoil_stagger(intense: bool = false) -> void:
 	opp_recoil_time = maxf(opp_recoil_time, 0.82 if intense else 0.48)
 	opp_shake_time = maxf(opp_shake_time, 0.65 if intense else 0.42)
 	chandelier_sway_boost = minf(2.5, chandelier_sway_boost + (1.4 if intense else 0.75))
-	if is_instance_valid(opp_25d_mat):
-		opp_25d_mat.set_shader_parameter("hit_flash", 1.0 if intense else 0.72)
+	if is_instance_valid(opp_25d_mat) or not opp_25d_mats.is_empty():
+		var flash_v := 1.0 if intense else 0.72
+		_set_opp_25d_shader_param(&"hit_flash", flash_v)
 		var ftw := create_tween()
 		ftw.tween_method(func(v: float):
-			if is_instance_valid(opp_25d_mat):
-				opp_25d_mat.set_shader_parameter("hit_flash", v),
-			1.0 if intense else 0.72, 0.0, 0.38
+			_set_opp_25d_shader_param(&"hit_flash", v),
+			flash_v, 0.0, 0.38
 		)
 	if is_instance_valid(opp_silhouette_root):
 		var plume_pos := opp_silhouette_root.global_position + Vector3(0.0, 0.56, 0.18)
@@ -3019,6 +3021,9 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 	if is_instance_valid(tutorial_ghost_3d) and tutorial_ghost_3d.visible:
 		tutorial_ghost_3d.position.y = 0.78 + sin(t * 2.1) * 0.026
 		tutorial_ghost_3d.rotation_degrees.y = 48.0 + sin(t * 1.1) * 4.5
+		for tm in theodoric_25d_mats:
+			if is_instance_valid(tm):
+				tm.set_shader_parameter("ok_flash", tutorial_ghost_ok_flash)
 		if theodoric_25d_mat:
 			theodoric_25d_mat.set_shader_parameter("ok_flash", tutorial_ghost_ok_flash)
 		for wi in range(tutorial_ghost_wisps.size()):
@@ -6386,6 +6391,7 @@ func _build_detailed_tutorial_ghost() -> void:
 	tutorial_ghost_arm_left = null
 	tutorial_ghost_mouth = null
 	theodoric_25d_mat = null
+	theodoric_25d_mats.clear()
 	for ch in tutorial_ghost_3d.get_children():
 		if ch != tutorial_ghost_light and ch != tutorial_ghost_speech_3d:
 			ch.queue_free()
@@ -6440,11 +6446,28 @@ func _build_detailed_tutorial_ghost() -> void:
 	back_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	rig_25d.add_child(back_quad)
 
-	# Hero textured 2.5D woodcut Magister Theodoric card with billowing cloth & glowing lantern
+	# Hero textured 2.5D woodcut Magister Theodoric card (5-layer seated puppet when available)
+	var theo_l1 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L1_torso.png")
+	var theo_l2 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L2_head.png")
+	var theo_l3 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L3_prop.png")
+	var theo_seated_y := 0.34 if theo_l1 != null else 0.49
+	if theo_l1 != null:
+		_spawn_chair_backrest_25d(rig_25d, Color(0.11, 0.08, 0.06), Color(0.28, 0.78, 0.86), false)
+	back_quad.position = Vector3(0.0, theo_seated_y, -0.024)
+
+	var lit_puppet_sh := load("res://shaders/character_25d_lit_puppet.gdshader") as Shader
 	theodoric_25d_mat = ShaderMaterial.new()
-	theodoric_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
-	if body_tex:
-		theodoric_25d_mat.set_shader_parameter("body_tex", body_tex)
+	if theo_l1 != null and lit_puppet_sh != null:
+		theodoric_25d_mat.shader = lit_puppet_sh
+		theodoric_25d_mat.set_shader_parameter("body_tex", theo_l1)
+		theodoric_25d_mat.set_shader_parameter("layer_role", 0)
+		theodoric_25d_mat.set_shader_parameter("sway_amp", 0.012)
+		theodoric_25d_mat.set_shader_parameter("bottom_fade_start", 0.92)
+		theodoric_25d_mats.append(theodoric_25d_mat)
+	else:
+		theodoric_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
+		if body_tex:
+			theodoric_25d_mat.set_shader_parameter("body_tex", body_tex)
 	if glow_tex:
 		theodoric_25d_mat.set_shader_parameter("glow_tex", glow_tex)
 	theodoric_25d_mat.set_shader_parameter("lantern_pulse", 1.85)
@@ -6455,10 +6478,33 @@ func _build_detailed_tutorial_ghost() -> void:
 	hqm.subdivide_width = 8
 	hqm.subdivide_depth = 12
 	hero_quad.mesh = hqm
-	hero_quad.position = Vector3(0.0, 0.49, 0.0)
+	hero_quad.position = Vector3(0.0, theo_seated_y, 0.0)
 	hero_quad.material_override = theodoric_25d_mat
 	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rig_25d.add_child(hero_quad)
+
+	if theo_l1 != null and lit_puppet_sh != null:
+		for extra_pair in [[theo_l2, 1, "TheodoricHead25D", 0.032], [theo_l3, 2, "TheodoricLanternArm25D", 0.068]]:
+			var etex: Texture2D = extra_pair[0]
+			if etex == null:
+				continue
+			var emat := ShaderMaterial.new()
+			emat.shader = lit_puppet_sh
+			emat.set_shader_parameter("body_tex", etex)
+			if glow_tex:
+				emat.set_shader_parameter("glow_tex", glow_tex)
+			emat.set_shader_parameter("layer_role", int(extra_pair[1]))
+			emat.set_shader_parameter("sway_amp", 0.010)
+			emat.set_shader_parameter("lantern_pulse", 1.85)
+			emat.set_shader_parameter("bottom_fade_start", 0.94)
+			theodoric_25d_mats.append(emat)
+			var equad := MeshInstance3D.new()
+			equad.name = str(extra_pair[2])
+			equad.mesh = hqm
+			equad.position = Vector3(0.0, theo_seated_y, float(extra_pair[3]))
+			equad.material_override = emat
+			equad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rig_25d.add_child(equad)
 
 	# Soft volumetric cyan lantern bloom orb aligned cleanly with Theodoric's raised lantern hand
 	var orb_mat := StandardMaterial3D.new()
@@ -6604,15 +6650,57 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int) -> String:
 	return "stredovek_bohus"
 
 
+func _set_opp_25d_shader_param(param: StringName, val: Variant) -> void:
+	if is_instance_valid(opp_25d_mat):
+		opp_25d_mat.set_shader_parameter(param, val)
+	for m in opp_25d_mats:
+		if is_instance_valid(m) and m != opp_25d_mat:
+			m.set_shader_parameter(param, val)
+
+
+func _spawn_chair_backrest_25d(parent: Node3D, wood_col: Color, accent_col: Color, is_boss: bool) -> void:
+	var chair := Node3D.new()
+	chair.name = "L0_ChairBackrest"
+	chair.position = Vector3(0.0, 0.24, -0.14)
+	parent.add_child(chair)
+	var wood_mat := Toon.pbr(wood_col, "", 0.85, 0.05)
+	var trim_mat := Toon.pbr(accent_col, "", 0.35, 0.65)
+	var back_h := 0.72 if is_boss else 0.58
+	var back_w := 0.56 if is_boss else 0.46
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.055, back_h, 0.045)
+	for sx in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		post.mesh = post_mesh
+		post.material_override = wood_mat
+		post.position = Vector3(sx * back_w * 0.5, back_h * 0.5 - 0.16, 0.0)
+		chair.add_child(post)
+		var fin := MeshInstance3D.new()
+		var fm := SphereMesh.new()
+		fm.radius = 0.036 if is_boss else 0.026
+		fm.height = fm.radius * 2.0
+		fin.mesh = fm
+		fin.material_override = trim_mat
+		fin.position = Vector3(sx * back_w * 0.5, back_h - 0.15, 0.0)
+		chair.add_child(fin)
+	var slat_m := BoxMesh.new()
+	slat_m.size = Vector3(back_w - 0.04, 0.075, 0.032)
+	for row_y in [0.16, 0.34]:
+		var slat := MeshInstance3D.new()
+		slat.mesh = slat_m
+		slat.material_override = wood_mat
+		slat.position = Vector3(0.0, row_y, 0.0)
+		chair.add_child(slat)
+
+
 func _clear_c4_persistent_table_props() -> void:
 	if _opp_midas_tween and _opp_midas_tween.is_valid():
 		_opp_midas_tween.kill()
 	if _opp_frost_tween and _opp_frost_tween.is_valid():
 		_opp_frost_tween.kill()
-	if is_instance_valid(opp_25d_mat):
-		opp_25d_mat.set_shader_parameter("midas_gold", 0.0)
-		opp_25d_mat.set_shader_parameter("frost_ice", 0.0)
-		opp_25d_mat.set_shader_parameter("hit_flash", 0.0)
+	_set_opp_25d_shader_param(&"midas_gold", 0.0)
+	_set_opp_25d_shader_param(&"frost_ice", 0.0)
+	_set_opp_25d_shader_param(&"hit_flash", 0.0)
 	if is_instance_valid(_opp_frost_crystals_root):
 		_opp_frost_crystals_root.queue_free()
 	_opp_frost_crystals_root = null
@@ -6655,8 +6743,7 @@ func apply_opponent_midas_gold(duration_sec: float = 4.8) -> void:
 	Fx.burst(self, opp_silhouette_root.global_position + Vector3(0.0, 0.58, 0.15), Color(1.0, 0.86, 0.26), 24, 1.35, 0.72, 0.04, -0.4, true, 140.0, Vector3.UP, false)
 	_opp_midas_tween = create_tween()
 	_opp_midas_tween.tween_method(func(v: float):
-		if is_instance_valid(opp_25d_mat):
-			opp_25d_mat.set_shader_parameter("midas_gold", v)
+		_set_opp_25d_shader_param(&"midas_gold", v)
 		gold_ov.albedo_color.a = v * 0.92,
 		0.0, 1.0, 0.35
 	)
@@ -6670,8 +6757,7 @@ func apply_opponent_midas_gold(duration_sec: float = 4.8) -> void:
 				Fx.embers(self, opp_silhouette_root.global_position + Vector3(0.0, 0.38, 0.16), 14, 0.75)
 		)
 	_opp_midas_tween.tween_method(func(v: float):
-		if is_instance_valid(opp_25d_mat):
-			opp_25d_mat.set_shader_parameter("midas_gold", v)
+		_set_opp_25d_shader_param(&"midas_gold", v)
 		gold_ov.albedo_color.a = v * 0.92,
 		1.0, 0.0, 0.65
 	)
@@ -6718,15 +6804,13 @@ func apply_opponent_frost_encase(duration_sec: float = 4.8) -> void:
 
 	_opp_frost_tween = create_tween()
 	_opp_frost_tween.tween_method(func(v: float):
-		if is_instance_valid(opp_25d_mat):
-			opp_25d_mat.set_shader_parameter("frost_ice", v)
+		_set_opp_25d_shader_param(&"frost_ice", v)
 		ice_mat.albedo_color.a = v * 0.76,
 		0.0, 1.0, 0.32
 	)
 	_opp_frost_tween.tween_interval(maxf(1.0, duration_sec))
 	_opp_frost_tween.tween_method(func(v: float):
-		if is_instance_valid(opp_25d_mat):
-			opp_25d_mat.set_shader_parameter("frost_ice", v)
+		_set_opp_25d_shader_param(&"frost_ice", v)
 		ice_mat.albedo_color.a = v * 0.76,
 		1.0, 0.0, 0.60
 	)
@@ -6834,6 +6918,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	if not is_instance_valid(opp_silhouette_root):
 		return
 	opp_25d_mat = null
+	opp_25d_mats.clear()
 	for ch in opp_silhouette_root.get_children():
 		ch.queue_free()
 	opp_eye_nodes.clear()
@@ -6883,6 +6968,15 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		rig_25d.add_child(opp_torso_node)
 
 		var q_size := Vector2(0.94, 1.24) if is_boss else Vector2(0.84, 1.12)
+		var l1_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L1_torso.png" % char_25d_id)
+		var l2_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L2_head.png" % char_25d_id)
+		var l3_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L3_prop.png" % char_25d_id)
+		var is_multilayer := (l1_tex != null)
+		var seated_y := (q_size.y * 0.30) if is_multilayer else (q_size.y * 0.44)
+
+		if is_multilayer:
+			_spawn_chair_backrest_25d(rig_25d, Color(0.11, 0.075, 0.055), rim_col, is_boss)
+
 		var back_mat := StandardMaterial3D.new()
 		back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		back_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -6894,45 +6988,95 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		var back_quad := MeshInstance3D.new()
 		back_quad.name = "ShadowSilhouette"
 		back_quad.mesh = bqm
-		back_quad.position = Vector3(0.0, q_size.y * 0.44, -0.028)
+		back_quad.position = Vector3(0.0, seated_y, -0.065 if is_multilayer else -0.028)
 		back_quad.material_override = back_mat
 		opp_torso_node.add_child(back_quad)
 
-		opp_25d_mat = ShaderMaterial.new()
-		opp_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
-		opp_25d_mat.set_shader_parameter("body_tex", body_25d_tex)
 		var glow_25d_tex := _load_raw_tex_2d(glow_25d_path) if (ResourceLoader.exists(glow_25d_path) or FileAccess.file_exists(glow_25d_path)) else null
+		var lit_sh := load("res://shaders/character_25d_lit_puppet.gdshader") as Shader
+		var hqm := QuadMesh.new()
+		hqm.size = q_size
+		hqm.subdivide_width = 8
+		hqm.subdivide_depth = 12
+
+		opp_25d_mat = ShaderMaterial.new()
+		if is_multilayer and lit_sh != null:
+			opp_25d_mat.shader = lit_sh
+			opp_25d_mat.set_shader_parameter("body_tex", l1_tex)
+			opp_25d_mat.set_shader_parameter("layer_role", 0)
+			opp_25d_mat.set_shader_parameter("bottom_fade_start", 0.92)
+		else:
+			opp_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
+			opp_25d_mat.set_shader_parameter("body_tex", body_25d_tex)
+			opp_25d_mat.set_shader_parameter("bottom_fade_start", 0.88)
 		if glow_25d_tex != null:
 			opp_25d_mat.set_shader_parameter("glow_tex", glow_25d_tex)
 		opp_25d_mat.set_shader_parameter("sway_amp", 0.012)
 		opp_25d_mat.set_shader_parameter("lantern_pulse", 1.75 if is_boss else 1.45)
 		opp_25d_mat.set_shader_parameter("rim_cyan", rim_col)
-		opp_25d_mat.set_shader_parameter("bottom_fade_start", 0.88)
+		opp_25d_mats.append(opp_25d_mat)
 
-		var hqm := QuadMesh.new()
-		hqm.size = q_size
-		hqm.subdivide_width = 8
-		hqm.subdivide_depth = 12
 		var hero_quad := MeshInstance3D.new()
 		hero_quad.name = "CharacterWoodcut25D"
 		hero_quad.mesh = hqm
-		hero_quad.position = Vector3(0.0, q_size.y * 0.44, 0.0)
+		hero_quad.position = Vector3(0.0, seated_y, -0.04 if is_multilayer else 0.0)
 		hero_quad.material_override = opp_25d_mat
 		hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		opp_torso_node.add_child(hero_quad)
 
+		var head_pivot_y := q_size.y * (0.56 if is_multilayer else 0.72)
 		opp_head_node = Node3D.new()
 		opp_head_node.name = "HeadPivot"
-		opp_head_node.position = Vector3(0.0, q_size.y * 0.72, 0.02)
+		opp_head_node.position = Vector3(0.0, head_pivot_y, 0.03)
 		opp_torso_node.add_child(opp_head_node)
 		opp_arm_left_node = Node3D.new()
 		opp_arm_left_node.name = "ArmLPivot"
-		opp_arm_left_node.position = Vector3(-0.24, q_size.y * 0.36, 0.02)
+		opp_arm_left_node.position = Vector3(-0.24, q_size.y * 0.24, 0.02)
 		opp_torso_node.add_child(opp_arm_left_node)
 		opp_arm_right_node = Node3D.new()
 		opp_arm_right_node.name = "ArmRPivot"
-		opp_arm_right_node.position = Vector3(0.24, q_size.y * 0.36, 0.02)
+		opp_arm_right_node.position = Vector3(0.22, q_size.y * 0.24, 0.05)
 		opp_torso_node.add_child(opp_arm_right_node)
+
+		if is_multilayer and lit_sh != null:
+			if l2_tex != null:
+				var head_mat := ShaderMaterial.new()
+				head_mat.shader = lit_sh
+				head_mat.set_shader_parameter("body_tex", l2_tex)
+				if glow_25d_tex != null:
+					head_mat.set_shader_parameter("glow_tex", glow_25d_tex)
+				head_mat.set_shader_parameter("layer_role", 1)
+				head_mat.set_shader_parameter("sway_amp", 0.008)
+				head_mat.set_shader_parameter("lantern_pulse", 1.75 if is_boss else 1.45)
+				head_mat.set_shader_parameter("rim_cyan", rim_col)
+				head_mat.set_shader_parameter("bottom_fade_start", 0.94)
+				opp_25d_mats.append(head_mat)
+				var head_quad := MeshInstance3D.new()
+				head_quad.name = "HeadLayer25D"
+				head_quad.mesh = hqm
+				head_quad.position = Vector3(0.0, seated_y - head_pivot_y, 0.0)
+				head_quad.material_override = head_mat
+				head_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				opp_head_node.add_child(head_quad)
+			if l3_tex != null:
+				var prop_mat := ShaderMaterial.new()
+				prop_mat.shader = lit_sh
+				prop_mat.set_shader_parameter("body_tex", l3_tex)
+				if glow_25d_tex != null:
+					prop_mat.set_shader_parameter("glow_tex", glow_25d_tex)
+				prop_mat.set_shader_parameter("layer_role", 2)
+				prop_mat.set_shader_parameter("sway_amp", 0.015)
+				prop_mat.set_shader_parameter("lantern_pulse", 1.85 if is_boss else 1.55)
+				prop_mat.set_shader_parameter("rim_cyan", rim_col)
+				prop_mat.set_shader_parameter("bottom_fade_start", 0.94)
+				opp_25d_mats.append(prop_mat)
+				var prop_quad := MeshInstance3D.new()
+				prop_quad.name = "PropLayer25D"
+				prop_quad.mesh = hqm
+				prop_quad.position = Vector3(-0.22, seated_y - q_size.y * 0.24, 0.03)
+				prop_quad.material_override = prop_mat
+				prop_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				opp_arm_right_node.add_child(prop_quad)
 		boss_eye_left = MeshInstance3D.new()
 		boss_eye_left.name = "EyeL"
 		boss_eye_left.position = Vector3(-0.04, 0.04, 0.03)
