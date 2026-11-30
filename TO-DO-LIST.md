@@ -4,7 +4,7 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.207 jsou hotové a ověřené. Níže je **prioritní (P0) plán sociálních médií**, rozplánovaná **Vlna B (grafika & VFX)**, **Vlna C (komiksy kampaně)** a zbývající milníky M2B–M6.
+> Všechny úkoly z v0.196–v0.208 (včetně Vlny A & Vlny B) jsou hotové a ověřené. Níže je připravená kompletní **Vlna C (UI minimalizace & oprava tooltipu, 15× ručně kreslených 2.5D postav ve stylu Theodorika, Deck Builder tutoriál po 2. bitvě, rework 13 Power karet + bohatší pozadí & hudba pro všech 15 karet + 21 komiksů kampaně)** s hotovým `/goal` příkazem pro autonomní splnění, prioritní **(P0) plán sociálních médií** a zbývající milníky M2B–M6.
 
 ---
 
@@ -16,8 +16,85 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - [x] **#14a. 5× Detailnější Karetní VFX & Plná 4-Aktová IGNIS Cutscéna (`shaders/fx_arcane_pillar.gdshader`, `shaders/fx_ring.gdshader`, `fx_lib.gd`, `sword_card_animator.gd`, `battle_table_3d.gd`):** Jednoduché válce a toroidy nahrazeny protiběžnými runovými sloupy, trojitými rytými mandalami, inkoustovými kapkami a zlatými jiskrami; IGNIS dostal plnou 4fázovou animaci (pečeť -> ohnivá kometa s letovými prstenci -> sloup ohně + dvojitá mandala -> dohořívající runa).
 - [x] **#14c. Náhodné hlášky postav v komiksových bublinách (`campaign_story_data.gd`, `battle_table_3d.gd`):** Přidány charakterové profily hlasových tónů + náhodné hlášky pro soupeře i bossy všech 5 ér při tazích, zásazích a zásahu IGNISem v nově stylizované pergamenové komiksové bublině se šipkou k hlavě postavy.
 
-## 📖 VLNA C — Kompletní Ručně Kreslené Komiksy Kampaně (`#14b`)
-- [ ] **#14b. Sjednotit zbývajících 21 komiksových cutscén kampaně:** Přepracovat všechny zbývající cutscény Aktů I–V, Boss Phase 2/3, Flashbacků a Epilogů na stejnou plnou ručně kreslenou 2.5D vrstvenou kvalitu jako má Prolog #1.
+---
+
+## 🚀 VLNA C — Master Plán (Minimalizace Textu, 15× 2.5D Postav, Deck Builder Tutoriál, Rework 13 Power Karet + Pozadí & Hudba + 21 Komiksů)
+
+### 🤖 Hotový `/goal` příkaz ke zkopírování pro kámoše
+> Zkopíruj přesně tento blok do Antigravity (použije příkaz `/goal`, rozdělí Vlnu C na dílčí podvlny, vše implementuje a po každé podvlně ověří headless testy i GPU screenshoty):
+
+```text
+/goal Splň kompletně celou Vlnu C z TO-DO-LIST.md (úkoly C1 až C7) v repozitáři d:\downpour-godot, postupuj po logických podvlnách s průběžným ověřením:
+
+1. [C1 Minimalizace textu & Tooltip fix] V battle_table_3d.gd oprav bug úzkého hover_inspect_panel po reset_size() (nastav custom_minimum_size = Vector2(280, 0) a čisté pravé ukotvení) a zkrať všechny popisky v karetním tooltipu (odstraň "Worth X × count pts." apod. na ultra-stručné odrážky) i zbytečně ukecané texty v celém UI/HUD/tutoriálu/Deck Builderu na minimum slov + ikonky.
+2. [C2 15× 2.5D-v-3D Postav ve stylu Theodorika] Zobecni tools/build_theodoric_25d_layers.py na build_character_25d_layers.py + vyrob ručně kreslené 2.5D-v-3D vrstvy (assets/characters/25d/) pro všech 15 historických soupeřů & bossů všech 5 Ér v battle_table_3d.gd (zachovej GLB kompatibilitu opp_silhouette_root). Požadavek stylu: VĚTŠÍ detail než Theodorik a výrazně "human-made" organická ruční kresba bez AI symetrie (asymetrické pózy, jizvy/výrazy, rozdílná tloušťka tušové linky, ruční šrafování, osobité rekvizity, emissivní akcenty, dýchací sway & hit-recoil).
+3. [C3 Deck Builder Tutoriál po 2. kampaně bitvě] V downpour_root.gd, deck_builder_panel.gd a lialo_catalog.gd napoj interaktivní krátký tutoriál Deck Builderu automaticky ihned po výhře 2. kampaně bitvy (stage_idx == 1, před bossem Ramesse II.) s perzistentním příznakem [story] deck_builder_tutorial_done.
+4. [C4 + C5 Rework 13 Power Karet + Bohatší pozadí u všech 15 karet] V cinematic_director.gd, cinematic_profiles.gd, battle_table_3d.gd, power_card_vfx_showcase.gd a shaderech přepracuj do vyššího ručně kresleného 2.5D detailu a unikátních animací těchto 13 karet:
+   - SPEC_MIRROR: cool starožitný ručně kreslený 2.5D magický artefakt zrcadla (ne modrou desku).
+   - SPEC_ALCHEMIST: detailní ručně kreslený alchymistický kotel/alembik a bohatá transmutace.
+   - SPEC_ORACLE: víc 2.5D ručně kreslená věštecká koule v astrolábu.
+   - SPEC_PHOENIX: mnohem detailnější ručně kreslený fénix + na konci viditelně odletí pryč.
+   - SPEC_MIDAS: oprav všechny bugy + dočasná epická proměna soupeře v ryzí zlato (zlatý shader na opp_silhouette_root + sypající se prach/mince).
+   - SPEC_CHRONOS: víc ručních clockwork/hourglass detailů + bohatší časové efekty.
+   - SPEC_JESTER: mnohem víc detailů & výrazný vrstvený 2.5D chaos (maska, karty, nitě).
+   - SPEC_HEX: přepracovat divnou knihu na pořádný okovaný ručně kreslený prokletý grimoár.
+   - SPEC_MAGNET: kompletní rework od nuly (cool runový magnetovec s elektrickými/magnetickými oblouky strhávajícími karty a jiskry).
+   - SPEC_SHIELD: víc ručních detailů středověké pavézy + štít po seslání zůstane chvíli viditelně stát/vznášet se u hráče.
+   - SPEC_GAMBLER: epický déšť kostek z nebe všude po stole + na konci zůstane ležet zlatá kostka na stole před hráčem.
+   - SPEC_PLAGUE: Bleach Captain Hitsugaya vibe — mrazivá bouře & ledové krystaly, soupeř viditelně obroste ledem.
+   - SPEC_CROWN: kompletní rework Sovereign Decree (2.5D královský dekret, pečeť, žezlo, prapory).
+   Navíc u VŠECH 15 Power karet (včetně SPEC_VAMPIRE a SPEC_STORM) přidej propracovanější pozadí s minimálně 5 vrstvenými mini-animacemi a mikro-detaily v pozadí.
+5. [C6 Power Card Hudba] V cinematic_director.gd / downpour_root.gd napoj automatické načítání a přehrávání bgm_power_<slug>.mp3 z assets/audio/ (prompty jsou v docs/SFX_GENERATION_LIST.md Priorita E) s plynulým ztlumením bitevní hudby během cutscény.
+6. [C7 21 Komiksů (#14b)] Dokonči sjednocení zbývajících 21 komiksových cutscén kampaně na 2.5D vrstvenou kvalitu Prologu #1.
+
+Po každé dokončené podvlně spusť všechny aktivní headless testovací sady v C:\Users\arnos\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe (--headless --path d:\downpour-godot, max timeout 120s), udělej RTX GPU vizuální QA screenshoty a ověř 0 chyb i 0 ObjectDB/Resource leaků. Nakonec aktualizuj TO-DO-LIST.md a commitni s pushnutím na origin/main.
+```
+
+### Checklist Úkolů Vlny C
+
+- [ ] **C1. Minimalizace textů v celém UI & Oprava úzkého tooltipu karty (`scripts/battle_table_3d.gd`, `scripts/lialo_catalog.gd`, `scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`):**
+  - **Root cause úzkého tooltipu (`hover_inspect_panel`):** V `battle_table_3d.gd` volání `hover_inspect_panel.reset_size()` bez nastaveného `custom_minimum_size.x` smrskne šířku panelu na `~100 px` (viz bugovaný úzký pruh s textem *„Rival draws +2 unless blocked by another 7! Worth 7 × count pts.“*).
+  - **Oprava:** Nastavit `hover_inspect_panel.custom_minimum_size = Vector2(280, 0)` (a pevné pravé okraje `offset_left = -310, offset_right = -16`), vyhodit redundantní slova typu `Points:`, `Type:`, `Ability:`, `Worth X × count pts.` — zobrazit jen ultra-čistý formát (`• 7 pts`, `• ♥ Hearts`, `• Rival +2 (stack 7)`).
+  - **Globální zestručnění textů:** Projít a osekat ukecané popisy v tutoriálu, kartovém průvodci `[F1]`, bojových popupech, relikviích i Deck Builderu na krátká hesla + ikony.
+
+- [ ] **C2. Rework všech 15 postav kampaně ve stylu Magistra Theodorika (`tools/build_character_25d_layers.py`, `shaders/theodoric_25d_card.gdshader`, `scripts/battle_table_3d.gd`, `assets/characters/25d/`):**
+  - Přepracovat **všech 15 soupeřů & bossů napříč 5 Érami** z generických GLB siluet na ručně kreslené **2.5D-v-3D** postavy u stolu (při zachování kompatibility uzlu `opp_silhouette_root`):
+    - **Éra I (Egypt):** *Khaemwaset*, *Amenhotep*, *Ramesse II.*
+    - **Éra II (Řím):** *Crixus*, *Cassius*, *Caesar*
+    - **Éra III (Čechy):** *Bohuš z Karlštejna*, *Jindřich z Lipé*, *Karel IV.*
+    - **Éra IV (Piráti):** *Calico Jack*, *Bartholomew*, *Anne Bonny*
+    - **Éra V (Chicago):** *Frank Nitti*, *Jake Guzik*, *Al Capone*
+  - **Směr kvality ("Human-Made", NE AI):** Ještě **vyšší detail než Theodorik**, ale záměrně **ruční, ne-symetrické provedení** — nesymetrické pózy a výrazy, nepravidelná tloušťka tušových linek, organické woodcut šrafování, nedokonalosti ručního gouache tisku, oddělené 2.5D vrstvy (tělo + zářící podpisová rekvizita + hloubkový stín), jemný dechový sway i hit-recoil.
+
+- [ ] **C3. Interaktivní Tutoriál Deck Builderu ihned po 2. kampaně bitvě (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`, `scripts/lialo_catalog.gd`):**
+  - Automaticky spustit po prvním vítězství ve **2. kampaně bitvě** (`stage_idx == 1` — Amenhotep, přesně před prvním bossem Éry I Ramessem II.).
+  - Uložit příznak `[story] deck_builder_tutorial_done = true` (resetovatelný z Dev Toolu 2 `[F10]`).
+  - Stručné bodové vedení bez románů textu: (1) otevřít Deck Builder -> (2) náhled složení karet -> (3) nasadit/vyměnit Power Kartu nebo upravit balík -> (4) uložit a jít na Bosse.
+
+- [ ] **C4. Rework 13 konkrétních Power Karet — vyšší ruční 2.5D detail, opravy bugů & unikátní efekty (`scripts/cinematic_director.gd`, `scripts/cinematic_profiles.gd`, `scripts/battle/power_card_vfx_showcase.gd`, `scripts/battle_table_3d.gd`, `shaders/`):**
+  - **`SPEC_MIRROR` (Twin Mirror / Mirror Gate):** Pryč s „modrou deskou/sračkou“ — udělat **cool starožitný ručně kreslený 2.5D magický artefakt zrcadla** (tepaný gotický rám z obsidiánu a stříbra, ryté runy, portálová hladina a tříštící se echo animace).
+  - **`SPEC_ALCHEMIST` (Gold Transmuter / Alchemist Crucible):** Mnohem víc ručních detailů & bohatší animace (alchymistický měděný kotel/alembik, skleněné baňky, bublající transmutace, zlaté páry).
+  - **`SPEC_ORACLE` (Seer's Eye / Oracle Seeking Orb):** Víc **2.5D ručně kreslený styl** (mosazný astroláb svírající kreslenou věšteckou kouli / oko s tušovou duhovkou a skenovacím paprskem).
+  - **`SPEC_PHOENIX` (Ash Phoenix):** O hodně víc detailů & výraznější **hand-drawn** dřevorytové peří + **finální animace, jak Fénix roztáhne křídla a odletí pryč** se stopou jisker.
+  - **`SPEC_MIDAS` (Midas Touch):** **Opravit všechny současné bugy!** + vizuální rework + **epická dočasná proměna soupeře v ryzí zlato** (kovový zlatý statue shader na `opp_silhouette_root`, záblesk, zlatý prach & padající dukáty, po chvíli se zlato zase rozpraská).
+  - **`SPEC_CHRONOS` (Chronos Glass):** Víc detailů ručně kreslených přesýpacích hodin & hodinových ozubených kol + bohatší time-freeze/rewind efekty.
+  - **`SPEC_JESTER` (Tavern Jester / Fool's Gambit):** O hodně víc detailů & výraznější **vrstvený 2.5D styl** (asymetrická šaškovská maska, loutkové nitě, poletující tarotové karty v hloubce a chaotický inkoustový výbuch).
+  - **`SPEC_HEX` (Shadow Hex):** Divnou knihu přepracovat na pořádný **ručně kreslený okovaný prokletý grimoár** (praskající řetězy, otevřené stránky a šlehající stínové trny & runy kletby).
+  - **`SPEC_MAGNET` (Rune Magnet / Arcane Magnet):** Současný vzhled je divný — **kompletně předělat od nuly** (ručně kreslený runový magnetovec s měděnými cívkami a praskajícími magnetickými oblouky, které strhávají zářící karty & jiskry).
+  - **`SPEC_SHIELD` (Iron Bastion):** Mnohem víc detailů & víc **hand-drawn** styl okované středověké pavézy + **vykovaný štít po seslání zůstane chvíli viditelně stát/vznášet se u hráče** jako aktivní obrana.
+  - **`SPEC_GAMBLER` (Loaded Dice / Loaded Fate):** Ultra-epický **déšť kostek z nebe všude po stole** s odskoky a jiskrami + **na konci zůstane ležet zářící zlatá kostka na stole přímo před hráčem**!
+  - **`SPEC_PLAGUE` (Frost Blight / Frost Plague):** **Vibe jak z Bleach — kapitán Tōshirō Hitsugaya (*Daiguren Hyōrinmaru*)** — ledové květy, mrazivá vichřice a obří krystaly ledu, takže **soupeř/cíl viditelně obroste krystalickým ledem**!
+  - **`SPEC_CROWN` (Royal Decree / Sovereign Decree):** Kompletní rework vizuálu & animace — monumentální 2.5D rozvíjející se královský pergamenový dekret, žezlo/koruna, dopad masivní rudé pečeti a vlající prapory.
+
+- [ ] **C5. Bohatší pozadí u VŠECH 15 Power Karet (+5 mini animací & detailů v pozadí každé karty):**
+  - Každá z **15 Power karet** (včetně `SPEC_VAMPIRE` a `SPEC_STORM`) dostane hlubší tematické 2.5D/3D pozadí cutscény s minimálně **5 vrstvenými mini-animacemi & mikro-detaily** (parallaxní inkoustová mračna/klenby, protiběžné runy, hloubkové částice atmosféry, dynamické světelné šachty, oživené rekvizity v pozadí).
+
+- [ ] **C6. Epická hudba ke všem 15 Power Kartám (`docs/SFX_GENERATION_LIST.md` Priorita E + `scripts/cinematic_director.gd` / `scripts/downpour_root.gd`):**
+  - Hotových **15 unikátních anglických hudebních promptů** pro všechny Power karty je připraveno v **`docs/SFX_GENERATION_LIST.md` (sekce `Priorita E`, soubory `bgm_power_<slug>.mp3`)**.
+  - Napojit automatické načítání & přehrávání `bgm_power_<slug>.mp3` během Power Card cutscény s plynulým ztlumením bitevní hudby a čistým návratem.
+
+- [ ] **C7. Sjednocení zbývajících 21 komiksových cutscén kampaně (`#14b`):**
+  - Přepracovat všechny zbývající cutscény Aktů I–V, Boss Phase 2/3, Flashbacků a Epilogů na stejnou plnou ručně kreslenou 2.5D vrstvenou kvalitu jako má Prolog #1.
 
 ---
 
