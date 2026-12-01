@@ -191,7 +191,7 @@ func _mark_tut_action(step_idx: int) -> void:
 func _get_spirko_dialogue() -> String:
 	var done_cnt := _count_tut_done()
 	if done_cnt >= 5:
-		return _tr("Theodoric: All 5 rites done — ready for battle!", "Theodorik: Všech 5 kroků hotovo — připraven k boji!")
+		return _tr("Theodoric: Good — that deck can hold its own. Go win a hand.", "Theodorik: Dobře — tenhle balíček už něco vydrží. Běž je obrat.")
 	match _tut_step:
 		0:
 			return _tr("1/5 • Click any card to set Class (Knight = +1/3 Shield, Normal = +6g).", "1/5 • Klikni na kartu pro Třídu (Rytíř = +1/3 Štítu, Klasika = +6g).")

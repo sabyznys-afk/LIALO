@@ -7,6 +7,8 @@ extends Node
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
+const LANDMARK_WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdshader")
+const LANDMARK_OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
 const MpConfig := preload("res://scripts/mp/mp_config.gd")
 const MpDevEntry := preload("res://scripts/mp/mp_dev_entry.gd")
 const LobbyOptions3DScript := preload("res://scripts/lobby_options_3d.gd")
@@ -5414,6 +5416,147 @@ func _spawn_3d_tree(pos: Vector3, scale_f: float) -> void:
 	root.set_meta("sway_phase", randf() * TAU)
 	map_tree_nodes.append(root)
 
+func _apply_landmark_woodcut_style(root: Node3D, accent_col: Color) -> void:
+	if not is_instance_valid(root):
+		return
+	var tex_stone := Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+	var tex_roof := Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
+	var tex_wood := Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
+	var tex_deco := Toon.tex("res://assets/textures/map_landmarks/map_deco_facade_ink.png")
+
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back() as Node
+		for ch in cur.get_children():
+			stack.append(ch)
+		if not (cur is MeshInstance3D):
+			continue
+		var mi := cur as MeshInstance3D
+		var low := str(mi.name).to_lower()
+
+		if "windowglow" in low:
+			var glow_m := StandardMaterial3D.new()
+			glow_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			glow_m.albedo_color = Color(1.0, 0.85, 0.42)
+			mi.material_override = glow_m
+			continue
+
+		var src_mat := mi.get_active_material(0)
+		var orig_col := Color(0.76, 0.70, 0.58)
+		if src_mat is BaseMaterial3D:
+			orig_col = (src_mat as BaseMaterial3D).albedo_color
+
+		var tex_res: Texture2D = tex_stone
+		var tint := orig_col
+		var sh_tint := Color(0.14, 0.10, 0.08)
+		var tri_sc := 1.45
+		var hatch_st := 0.58
+		var hatch_den := 22.0
+		var metal_sh := 0.0
+		var ol_thick := 0.015
+
+		if "gold" in low:
+			tex_res = tex_deco if tex_deco else tex_stone
+			tint = Color(0.95, 0.76, 0.28)
+			sh_tint = Color(0.24, 0.14, 0.05)
+			metal_sh = 0.72
+			ol_thick = 0.011
+		elif "water" in low:
+			tex_res = tex_deco if tex_deco else tex_stone
+			tint = Color(0.18, 0.46, 0.54)
+			sh_tint = Color(0.06, 0.16, 0.22)
+			metal_sh = 0.35
+			ol_thick = 0.0
+		elif "sail" in low:
+			tex_res = tex_deco if tex_deco else tex_wood
+			tint = Color(0.92, 0.87, 0.76)
+			sh_tint = Color(0.28, 0.22, 0.16)
+			ol_thick = 0.010
+		elif "banner" in low:
+			tex_res = tex_deco if tex_deco else tex_roof
+			tint = Color(0.78, 0.18, 0.16)
+			sh_tint = Color(0.22, 0.06, 0.06)
+			ol_thick = 0.008
+		elif "roofslate" in low:
+			tex_res = tex_roof if tex_roof else tex_stone
+			tint = Color(0.28, 0.34, 0.38)
+			sh_tint = Color(0.08, 0.09, 0.11)
+		elif "roof" in low:
+			tex_res = tex_roof if tex_roof else tex_stone
+			tint = Color(0.62, 0.24, 0.19)
+			sh_tint = Color(0.18, 0.07, 0.06)
+		elif "brick" in low:
+			tex_res = tex_roof if tex_roof else tex_stone
+			tint = Color(0.48, 0.22, 0.19)
+			sh_tint = Color(0.14, 0.06, 0.06)
+		elif "wood" in low or "palmtrunk" in low:
+			tex_res = tex_wood if tex_wood else tex_stone
+			tint = Color(0.48, 0.31, 0.18)
+			sh_tint = Color(0.14, 0.08, 0.05)
+		elif "palmleaf" in low:
+			tex_res = tex_deco if tex_deco else tex_wood
+			tint = Color(0.32, 0.48, 0.25)
+			sh_tint = Color(0.10, 0.16, 0.08)
+			ol_thick = 0.008
+		elif "iron" in low:
+			tex_res = tex_stone
+			tint = Color(0.24, 0.25, 0.28)
+			sh_tint = Color(0.06, 0.06, 0.08)
+			metal_sh = 0.45
+			ol_thick = 0.008
+		elif "sandstonedark" in low:
+			tex_res = tex_stone
+			tint = Color(0.70, 0.56, 0.36)
+			sh_tint = Color(0.22, 0.15, 0.09)
+		elif "sandstone" in low:
+			tex_res = tex_stone
+			tint = Color(0.88, 0.74, 0.46)
+			sh_tint = Color(0.28, 0.19, 0.10)
+		elif "marble" in low:
+			tex_res = tex_deco if ("pilaster" in low or "cavea" in low) else tex_stone
+			tint = orig_col.lerp(Color(0.90, 0.85, 0.76), 0.35)
+			sh_tint = Color(0.22, 0.18, 0.15)
+		elif "stonedeco" in low:
+			tex_res = tex_deco if tex_deco else tex_stone
+			tint = Color(0.74, 0.66, 0.55)
+			sh_tint = Color(0.18, 0.14, 0.11)
+		elif "stonedark" in low:
+			tex_res = tex_stone
+			tint = Color(0.38, 0.35, 0.32)
+			sh_tint = Color(0.10, 0.09, 0.09)
+		else:
+			tex_res = tex_stone
+			tint = Color(0.62, 0.58, 0.52)
+			sh_tint = Color(0.15, 0.13, 0.12)
+
+		var smat := ShaderMaterial.new()
+		smat.shader = LANDMARK_WOODCUT_SHADER
+		smat.set_shader_parameter("albedo_tex", tex_res)
+		smat.set_shader_parameter("use_texture", tex_res != null)
+		smat.set_shader_parameter("albedo_tint", tint)
+		smat.set_shader_parameter("shadow_tint", sh_tint)
+		smat.set_shader_parameter("highlight_tint", Color(1.0, 0.94, 0.80))
+		smat.set_shader_parameter("ink_color", Color(0.035, 0.022, 0.018, 1.0))
+		smat.set_shader_parameter("rim_color", accent_col)
+		smat.set_shader_parameter("triplanar_scale", tri_sc)
+		smat.set_shader_parameter("hatch_strength", hatch_st)
+		smat.set_shader_parameter("hatch_density", hatch_den)
+		smat.set_shader_parameter("contour_ink_strength", 0.52)
+		smat.set_shader_parameter("gouache_warmth", 0.42)
+		smat.set_shader_parameter("metallic_sheen", metal_sh)
+		smat.set_shader_parameter("rim_strength", 0.34)
+		smat.set_shader_parameter("ao_ink_strength", 0.46)
+
+		if ol_thick > 0.001:
+			var ol := ShaderMaterial.new()
+			ol.shader = LANDMARK_OUTLINE_SHADER
+			ol.set_shader_parameter("outline_color", Color(0.032, 0.020, 0.016, 1.0))
+			ol.set_shader_parameter("thickness", ol_thick)
+			ol.set_shader_parameter("dist_scale", 0.0011)
+			smat.next_pass = ol
+		mi.material_override = smat
+
+
 func _spawn_era_monument(era: Dictionary) -> void:
 	var pos: Vector3 = era["pos"]
 	var m_root := Node3D.new()
@@ -5435,19 +5578,19 @@ func _spawn_era_monument(era: Dictionary) -> void:
 
 	# Okultné blikotavé svetlo sviece / majáka nad každou pevnosťou
 	var beacon := OmniLight3D.new()
-	beacon.position = Vector3(0.0, 2.45, 0.25)
+	beacon.position = Vector3(0.0, 3.25, 0.40)
 	beacon.light_color = Color(0.92, 0.78, 0.56).lerp(era["border_col"], 0.25)
-	beacon.light_energy = 1.35 if (ERAS_DATA.find(era) == selected_era_idx) else 0.65
-	beacon.omni_range = 7.2
-	beacon.omni_attenuation = 1.45
+	beacon.light_energy = 1.45 if (ERAS_DATA.find(era) == selected_era_idx) else 0.75
+	beacon.omni_range = 8.4
+	beacon.omni_attenuation = 1.40
 	m_root.add_child(beacon)
 	era_beacon_lights.append(beacon)
 
 	# Spoločný tmavý kamenný podstavec zapustený do zeme
 	var base := MeshInstance3D.new()
 	var bc := CylinderMesh.new()
-	bc.top_radius = 1.65
-	bc.bottom_radius = 1.85
+	bc.top_radius = 1.68
+	bc.bottom_radius = 1.88
 	bc.height = 0.28
 	bc.radial_segments = 8
 	base.mesh = bc
@@ -5456,106 +5599,26 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	m_root.add_child(base)
 
 	var era_id: String = str(era["id"])
-	match era_id:
-		"antika":
-			# Stupňovitá zlatistá pyramída + obelisky
-			for step in range(3):
-				var b := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				var w := 2.0 - float(step) * 0.52
-				bm.size = Vector3(w, 0.42, w)
-				b.mesh = bm
-				b.position = Vector3(0, 0.48 + float(step) * 0.40, 0)
-				b.material_override = Toon.mat(Color(0.84, 0.70, 0.42), "", 0.035)
-				m_root.add_child(b)
-			var cap := MeshInstance3D.new()
-			var cc := CylinderMesh.new()
-			cc.top_radius = 0.01; cc.bottom_radius = 0.42; cc.height = 0.55; cc.radial_segments = 4
-			cap.mesh = cc; cap.rotation_degrees.y = 45.0; cap.position = Vector3(0, 1.78, 0)
-			cap.material_override = Toon.mat(Color(0.95, 0.76, 0.28), "", 0.03)
-			m_root.add_child(cap)
-			for ox in [-1.05, 1.05]:
-				var ob := MeshInstance3D.new()
-				var oc := CylinderMesh.new()
-				oc.top_radius = 0.08; oc.bottom_radius = 0.16; oc.height = 1.25; oc.radial_segments = 4
-				ob.mesh = oc; ob.position = Vector3(ox, 0.90, 0.85)
-				ob.material_override = Toon.mat(Color(0.88, 0.76, 0.52), "", 0.03)
-				m_root.add_child(ob)
-		"rim":
-			# Rímska arkáda / kolonáda zo stĺpov s architrávom
-			var col_mat := Toon.mat(Color(0.88, 0.84, 0.76), "", 0.03)
-			for ci in range(6):
-				var ang := float(ci) * (TAU / 6.0)
-				var col_m := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.14; cm.bottom_radius = 0.16; cm.height = 1.35; cm.radial_segments = 8
-				col_m.mesh = cm
-				col_m.position = Vector3(cos(ang) * 1.02, 0.95, sin(ang) * 1.02)
-				col_m.material_override = col_mat
-				m_root.add_child(col_m)
-			var arch := MeshInstance3D.new()
-			var am := TorusMesh.new()
-			am.inner_radius = 0.82; am.outer_radius = 1.22
-			arch.mesh = am; arch.position = Vector3(0, 1.66, 0); arch.scale.y = 0.65
-			arch.material_override = col_mat
-			m_root.add_child(arch)
-			var banner := MeshInstance3D.new()
-			var bbm := BoxMesh.new(); bbm.size = Vector3(0.45, 0.9, 0.15)
-			banner.mesh = bbm; banner.position = Vector3(0, 0.92, 0)
-			banner.material_override = Toon.mat(Color(0.76, 0.22, 0.18), "", 0.025)
-			m_root.add_child(banner)
-		"stredovek":
-			# Kamenná hradná pevnosť s cimburím a praporom
-			var stone_m := Toon.mat(Color(0.62, 0.58, 0.50), "", 0.035)
-			var keep := MeshInstance3D.new()
-			var km := BoxMesh.new(); km.size = Vector3(1.45, 1.4, 1.25)
-			keep.mesh = km; keep.position = Vector3(0, 0.98, 0); keep.material_override = stone_m
-			m_root.add_child(keep)
-			for cx in [-0.72, 0.72]:
-				for cz in [-0.62, 0.62]:
-					var tur := MeshInstance3D.new()
-					var tm := CylinderMesh.new()
-					tm.top_radius = 0.24; tm.bottom_radius = 0.26; tm.height = 1.75; tm.radial_segments = 8
-					tur.mesh = tm; tur.position = Vector3(cx, 1.15, cz); tur.material_override = stone_m
-					m_root.add_child(tur)
-			var door := MeshInstance3D.new()
-			var dm := BoxMesh.new(); dm.size = Vector3(0.42, 0.62, 0.12)
-			door.mesh = dm; door.position = Vector3(0, 0.58, 0.64)
-			door.material_override = Toon.mat(Color(0.36, 0.22, 0.12), "res://assets/table/wood.png", 0.02)
-			m_root.add_child(door)
-			var roof_k := MeshInstance3D.new()
-			var rkc := CylinderMesh.new(); rkc.top_radius = 0.02; rkc.bottom_radius = 0.72; rkc.height = 0.75; rkc.radial_segments = 4
-			roof_k.mesh = rkc; roof_k.rotation_degrees.y = 45.0; roof_k.position = Vector3(0, 2.02, 0)
-			roof_k.material_override = Toon.mat(Color(0.28, 0.34, 0.31), "", 0.03)
-			m_root.add_child(roof_k)
-		"objavy":
-			# Korzárske mólo a lodný trup so sťažňom & plachtou
-			var wood_m := Toon.mat(Color(0.42, 0.27, 0.15), "res://assets/table/wood.png", 0.03)
-			var hull := MeshInstance3D.new()
-			var hm := BoxMesh.new(); hm.size = Vector3(0.95, 0.55, 2.1)
-			hull.mesh = hm; hull.position = Vector3(0, 0.55, 0); hull.material_override = wood_m
-			m_root.add_child(hull)
-			var mast := MeshInstance3D.new()
-			var mm := CylinderMesh.new(); mm.top_radius = 0.06; mm.bottom_radius = 0.08; mm.height = 1.95
-			mast.mesh = mm; mast.position = Vector3(0, 1.55, 0); mast.material_override = wood_m
-			m_root.add_child(mast)
-			var sail := MeshInstance3D.new()
-			var sm := BoxMesh.new(); sm.size = Vector3(1.15, 0.95, 0.06)
-			sail.mesh = sm; sail.position = Vector3(0, 1.58, 0.12)
-			sail.material_override = Toon.mat(Color(0.76, 0.69, 0.55), "", 0.025)
-			m_root.add_child(sail)
-		_:
-			# 1930s Art-Deco tehlový klub + teplý neónový vchod
-			var brick := MeshInstance3D.new()
-			var bm := BoxMesh.new(); bm.size = Vector3(1.55, 1.45, 1.35)
-			brick.mesh = bm; brick.position = Vector3(0, 1.0, 0)
-			brick.material_override = Toon.mat(Color(0.28, 0.22, 0.26), "", 0.035)
-			m_root.add_child(brick)
-			var marq := MeshInstance3D.new()
-			var mm := BoxMesh.new(); mm.size = Vector3(1.15, 0.34, 0.35)
-			marq.mesh = mm; marq.position = Vector3(0, 1.25, 0.72)
-			marq.material_override = Toon.mat(Color(0.88, 0.62, 0.24), "", 0.025, Vector2.ONE, Color(0.55, 0.35, 0.10))
-			m_root.add_child(marq)
+	var glb_path := "res://assets/models/map/landmark_%s.glb" % era_id
+	var loaded := false
+	if ResourceLoader.exists(glb_path):
+		var packed := load(glb_path) as PackedScene
+		if packed != null:
+			var lm := packed.instantiate() as Node3D
+			if lm != null:
+				lm.name = "LandmarkGLB_" + era_id
+				lm.position = Vector3(0.0, 0.26, 0.0)
+				_apply_landmark_woodcut_style(lm, era["border_col"])
+				m_root.add_child(lm)
+				loaded = true
+	if not loaded:
+		var fb := MeshInstance3D.new()
+		var fbm := BoxMesh.new()
+		fbm.size = Vector3(1.5, 1.5, 1.5)
+		fb.mesh = fbm
+		fb.position = Vector3(0.0, 1.0, 0.0)
+		fb.material_override = Toon.mat(era["border_col"], "", 0.03)
+		m_root.add_child(fb)
 
 	# Čistý popisok podstavca vpredu dole (žiadne vznášajúce sa piktogramy nad budovami)
 	var label3d := Label3D.new()
