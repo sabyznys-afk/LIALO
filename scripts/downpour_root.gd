@@ -255,6 +255,10 @@ var campaign_title_lbl: Label
 var campaign_desc_lbl: Label
 var campaign_play_btn: Button
 var era_towers: Array[Node3D] = []
+var era_story_badges: Array[Node3D] = []
+var campaign_replay_story_btn: Button = null
+var map_btn_deck: Button = null
+var _shop_forge_bg_canvas: Control = null
 var map_guide_modal: PanelContainer
 var map_nav_modal: PanelContainer
 var first_map_guide_shown: bool = false
@@ -1123,6 +1127,8 @@ func _ready() -> void:
 	battle_3d.position = Vector3(500.0, 0.0, 500.0)
 	battle_3d.exit_to_map_requested.connect(func():
 		_play_sfx("ui_click")
+		if first_battle_tutorial_done and not Catalog.is_deck_builder_tutorial_done(run_profile):
+			_pending_deck_builder_tutorial = true
 		_switch_to(ScreenState.WORLD_3D)
 	)
 	battle_3d.battle_won.connect(func(_pts: int):
@@ -1495,7 +1501,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 	for ui in range(mini(2, lock_pool.size())):
 		Catalog.unlock_card(run_profile, lock_pool[ui])
 
-	if (not is_tut_match) and won_ante <= 0 and won_stage_idx == 1 and not Catalog.is_deck_builder_tutorial_done(run_profile):
+	if ((is_tut_match) or (won_ante <= 0 and won_stage_idx == 1)) and not Catalog.is_deck_builder_tutorial_done(run_profile):
 		_pending_deck_builder_tutorial = true
 
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
@@ -1653,6 +1659,28 @@ func _maybe_open_pending_interlude(on_done: Callable = Callable()) -> void:
 			on_done.call()
 
 
+func _get_pre_battle_story_comic_id(e_id: String, st_idx: int, is_tut: bool) -> String:
+	if is_tut:
+		return "COMIC_PROLOGUE_INTRO"
+	const ERA_INTRO_COMICS := {
+		"antika": "COMIC_ERA1_INTRO",
+		"rim": "COMIC_ERA2_INTRO",
+		"stredovek": "COMIC_ERA3_INTRO",
+		"objavy": "COMIC_ERA4_INTRO",
+		"prohibicia": "COMIC_ERA5_INTRO",
+	}
+	const BOSS_FLASHBACK_COMICS := {
+		"rim": "COMIC_FLASHBACK_PRAGUE_FORGE",
+		"stredovek": "COMIC_FLASHBACK_RELIC_SOULS",
+		"objavy": "COMIC_FLASHBACK_DEBT_LEDGER",
+	}
+	if st_idx == 0:
+		return str(ERA_INTRO_COMICS.get(e_id, ""))
+	if st_idx == 2:
+		return str(BOSS_FLASHBACK_COMICS.get(e_id, ""))
+	return ""
+
+
 func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
 	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
 	var era: Dictionary = ERAS_DATA[idx]
@@ -1663,14 +1691,7 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
 	if not run_tut:
 		loadout["profile"] = run_profile
 	var st_idx := int((run_profile.get("era_stage", {}) as Dictionary).get(e_id, 0))
-	const ERA_INTRO_COMICS := {
-		"antika": "COMIC_ERA1_INTRO",
-		"rim": "COMIC_ERA2_INTRO",
-		"stredovek": "COMIC_ERA3_INTRO",
-		"objavy": "COMIC_ERA4_INTRO",
-		"prohibicia": "COMIC_ERA5_INTRO",
-	}
-	var story_cid := "COMIC_PROLOGUE_INTRO" if run_tut else (str(ERA_INTRO_COMICS.get(e_id, "")) if st_idx == 0 else "")
+	var story_cid := _get_pre_battle_story_comic_id(e_id, st_idx, run_tut)
 	var era_title := _tr("ENTERING DUEL — %s" % str(era.get("name", "TAVERN")).to_upper(), "NAČÍTÁNÍ DUELU — %s" % str(era.get("name_cs", "KRČMA")).to_upper())
 	_play_story_comic_once(story_cid, func():
 		show_ouroboros_loading(era_title, func():
@@ -5552,6 +5573,31 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	m_root.add_child(beacon)
 	era_beacon_lights.append(beacon)
 
+	# Golden wax-seal story badge indicating unseen era/flashback story comic
+	var badge := Node3D.new()
+	badge.name = "StorySealBadge3D"
+	badge.position = Vector3(1.65, 1.35, 1.15)
+	var disc := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.28
+	dm.bottom_radius = 0.28
+	dm.height = 0.08
+	disc.mesh = dm
+	disc.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	disc.material_override = Toon.mat(Color(0.86, 0.22, 0.22), "", 0.0, Vector2.ONE, Color(0.95, 0.64, 0.18) * 0.45)
+	badge.add_child(disc)
+	var b_lbl := Label3D.new()
+	b_lbl.text = "✦"
+	b_lbl.font_size = 44
+	b_lbl.pixel_size = 0.006
+	b_lbl.modulate = Color(1.0, 0.90, 0.38)
+	b_lbl.outline_size = 8
+	b_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b_lbl.position = Vector3(0.0, 0.0, 0.06)
+	badge.add_child(b_lbl)
+	m_root.add_child(badge)
+	era_story_badges.append(badge)
+
 	# Spoločný tmavý kamenný podstavec zapustený do zeme
 	var base := MeshInstance3D.new()
 	var bc := CylinderMesh.new()
@@ -5839,6 +5885,17 @@ func _build_3d_hud() -> void:
 	hbox.add_child(btn_nav)
 	map_btn_nav = btn_nav
 
+	var btn_deck := Button.new()
+	btn_deck.text = _tr("Deck", "Balíček")
+	LialoIcons.apply_button_icon(btn_deck, "cards", 16)
+	btn_deck.add_theme_font_size_override("font_size", 17)
+	btn_deck.pressed.connect(func():
+		_play_sfx("ui_click")
+		_open_collection_modal(4)
+	)
+	hbox.add_child(btn_deck)
+	map_btn_deck = btn_deck
+
 	var btn_shop := Button.new()
 	btn_shop.text = _tr("✦ Bazaar", "✦ Obchod")
 	btn_shop.visible = false
@@ -5998,8 +6055,13 @@ func _build_3d_hud() -> void:
 	)
 	cvbox.add_child(campaign_diff_btn)
 
+	var c_act_row := HBoxContainer.new()
+	c_act_row.add_theme_constant_override("separation", 8)
+	cvbox.add_child(c_act_row)
+
 	campaign_play_btn = Button.new()
 	campaign_play_btn.custom_minimum_size = Vector2(0, 44)
+	campaign_play_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	campaign_play_btn.add_theme_font_size_override("font_size", 19)
 	campaign_play_btn.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -6007,7 +6069,21 @@ func _build_3d_hud() -> void:
 			_launch_era_battle(clampi(selected_era_idx, 0, ERAS_DATA.size() - 1))
 		)
 	)
-	cvbox.add_child(campaign_play_btn)
+	c_act_row.add_child(campaign_play_btn)
+
+	campaign_replay_story_btn = Button.new()
+	campaign_replay_story_btn.text = _tr("Story", "Příběh")
+	LialoIcons.apply_button_icon(campaign_replay_story_btn, "scroll", 15)
+	campaign_replay_story_btn.custom_minimum_size = Vector2(114, 44)
+	campaign_replay_story_btn.add_theme_font_size_override("font_size", 15)
+	campaign_replay_story_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		var e_sel: Dictionary = ERAS_DATA[clampi(selected_era_idx, 0, ERAS_DATA.size() - 1)]
+		var cid := _get_pre_battle_story_comic_id(str(e_sel.get("id", "antika")), 0, false)
+		if cid != "":
+			_play_story_comic_once(cid, Callable(), true)
+	)
+	c_act_row.add_child(campaign_replay_story_btn)
 	_build_roguelite_modals()
 	_refresh_map_roguelite_hud()
 	_update_campaign_card(0)
@@ -6137,8 +6213,29 @@ func _build_roguelite_modals() -> void:
 	shop_modal.offset_right = 430
 	shop_modal.offset_bottom = 295
 	shop_modal.visible = false
+	shop_modal.clip_contents = true
 	shop_modal.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.08, 0.06, 0.05, 0.96), Color(0.95, 0.78, 0.30)))
 	ui_layer.add_child(shop_modal)
+
+	_shop_forge_bg_canvas = Control.new()
+	_shop_forge_bg_canvas.name = "ShopForgeAnimBg"
+	_shop_forge_bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shop_forge_bg_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shop_forge_bg_canvas.draw.connect(func():
+		var sz := _shop_forge_bg_canvas.size
+		if sz.x < 10.0 or sz.y < 10.0:
+			return
+		var st := float(Time.get_ticks_msec()) * 0.001
+		var flick := 0.5 + 0.5 * sin(st * 5.6) * cos(st * 3.4)
+		_shop_forge_bg_canvas.draw_circle(Vector2(sz.x * 0.5, sz.y * 0.14), sz.x * 0.44, Color(0.96, 0.54, 0.14, 0.05 + 0.025 * flick))
+		for ei in range(28):
+			var eu := fmod(st * (0.11 + float(ei % 4) * 0.03) + float(ei) * 0.089, 1.0)
+			var ex := fmod(float(ei) * 149.7, sz.x) + sin(st * 2.1 + float(ei)) * 14.0
+			var ey := lerpf(sz.y, 0.0, eu)
+			var ea := sin(eu * PI) * 0.44
+			_shop_forge_bg_canvas.draw_circle(Vector2(ex, ey), 2.3 if (ei % 3 != 0) else 1.4, Color(1.0, 0.74, 0.24, ea))
+	)
+	shop_modal.add_child(_shop_forge_bg_canvas)
 
 	var svb := VBoxContainer.new()
 	svb.add_theme_constant_override("separation", 10)
@@ -6184,21 +6281,7 @@ func _build_roguelite_modals() -> void:
 	reroll_btn.add_theme_font_size_override("font_size", 16)
 	reroll_btn.custom_minimum_size = Vector2(215, 42)
 	reroll_btn.pressed.connect(func():
-		var g := int(run_profile.get("gold", 0))
-		if g < 15:
-			_play_sfx("error")
-			return
-		run_profile["gold"] = g - 15
-		var rr := int(run_profile.get("shop_rerolls", 0)) + 1
-		run_profile["shop_rerolls"] = rr
-		var rs: Dictionary = run_profile.get("relic_scales", {})
-		rs["REL_MERCHANT_LEDGER"] = rr * 18
-		run_profile["relic_scales"] = rs
-		shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
-		Catalog.save_profile(run_profile)
-		_play_sfx("card_shuffle")
-		_rebuild_shop_ui(false)
-		_refresh_map_roguelite_hud()
+		_reroll_shop_offers()
 	)
 	s_ftr.add_child(reroll_btn)
 	shop_reroll_btn = reroll_btn
@@ -6435,6 +6518,10 @@ func _reroll_shop_offers() -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	Catalog.save_profile(run_profile)
 	_play_sfx("card_shuffle")
+	if is_instance_valid(shop_items_box):
+		var sw_tw := shop_items_box.create_tween()
+		sw_tw.tween_property(shop_items_box, "modulate:a", 0.35, 0.08)
+		sw_tw.tween_property(shop_items_box, "modulate:a", 1.0, 0.14)
 	if is_instance_valid(peddler_stall_container) and peddler_stall_container.visible and is_instance_valid(peddler_stall_3d):
 		peddler_stall_3d.refresh_offers(shop_offers, int(run_profile.get("gold", 0)), 15)
 	_rebuild_shop_ui(false)
@@ -6571,6 +6658,23 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 		row_sb.content_margin_left = 18; row_sb.content_margin_right = 18
 		row_sb.content_margin_top = 14; row_sb.content_margin_bottom = 14
 		card_row.add_theme_stylebox_override("panel", row_sb)
+		card_row.pivot_offset = Vector2(360, 48)
+		card_row.modulate.a = 0.0
+		card_row.scale = Vector2(0.92, 0.92)
+		var deal_tw := card_row.create_tween().set_parallel(true)
+		deal_tw.tween_interval(0.055 * float(i))
+		deal_tw.chain().set_parallel(true)
+		deal_tw.tween_property(card_row, "modulate:a", 1.0, 0.16)
+		deal_tw.tween_property(card_row, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		card_row.mouse_entered.connect(func():
+			_play_sfx("ui_hover", -12.0)
+			var htw := card_row.create_tween()
+			htw.tween_property(card_row, "scale", Vector2(1.022, 1.022), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		)
+		card_row.mouse_exited.connect(func():
+			var htw := card_row.create_tween()
+			htw.tween_property(card_row, "scale", Vector2.ONE, 0.10)
+		)
 		shop_items_box.add_child(card_row)
 
 		var hb := HBoxContainer.new()
@@ -6876,6 +6980,58 @@ func _show_shop_toast(msg: String, col: Color = Color(0.46, 0.96, 0.62)) -> void
 			toast.queue_free()
 	)
 
+func _spawn_shop_coin_burst(origin_global: Vector2, target_ctrl: Control, count: int = 18, is_forge_sparks: bool = false) -> void:
+	if not is_instance_valid(shop_modal) or not shop_modal.visible:
+		return
+	var fx := Control.new()
+	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.z_index = 96
+	shop_modal.add_child(fx)
+	var end_local := (target_ctrl.get_global_rect().get_center() - shop_modal.global_position) if is_instance_valid(target_ctrl) else Vector2(shop_modal.size.x * 0.85, 28.0)
+	var start_local := origin_global - shop_modal.global_position
+	var particles: Array[Dictionary] = []
+	for pi in range(maxi(1, count)):
+		var ang := randf() * TAU
+		var spd := randf_range(50.0, 180.0)
+		particles.append({
+			"ang": ang,
+			"spd": spd,
+			"rad": randf_range(3.0, 5.2),
+			"arc": Vector2(cos(ang), sin(ang)) * spd * 0.35,
+		})
+	var state := {"u": 0.0}
+	fx.draw.connect(func():
+		var u: float = float(state["u"])
+		for p in particles:
+			var pos: Vector2
+			var col: Color
+			if is_forge_sparks:
+				pos = start_local + Vector2(cos(float(p["ang"])), sin(float(p["ang"]))) * (u * float(p["spd"])) + Vector2(0.0, u * u * 90.0)
+				col = Color(1.0, 0.56, 0.16, 1.0 - u)
+			else:
+				var p0: Vector2 = start_local + (p["arc"] as Vector2) * sin(u * PI)
+				pos = p0.lerp(end_local, u * u)
+				col = Color(1.0, 0.88, 0.30, 1.0 - u * 0.4)
+			fx.draw_circle(pos, float(p["rad"]) * (1.0 - u * 0.35), col)
+	)
+	var tw := fx.create_tween()
+	tw.tween_method(func(v: float):
+		state["u"] = v
+		if is_instance_valid(fx):
+			fx.queue_redraw()
+	, 0.0, 1.0, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		if is_instance_valid(target_ctrl):
+			target_ctrl.pivot_offset = target_ctrl.size * 0.5
+			var gtw := target_ctrl.create_tween()
+			gtw.tween_property(target_ctrl, "scale", Vector2(1.18, 1.18), 0.08)
+			gtw.tween_property(target_ctrl, "scale", Vector2.ONE, 0.14)
+		if is_instance_valid(fx):
+			fx.queue_free()
+	)
+
+
 func _buy_shop_offer(idx: int) -> void:
 	if idx < 0 or idx >= shop_offers.size():
 		return
@@ -6950,8 +7106,13 @@ func _buy_shop_offer(idx: int) -> void:
 
 	Catalog.save_profile(run_profile)
 	_play_sfx("win")
+	if is_instance_valid(shop_modal) and shop_modal.visible:
+		var burst_orig := shop_modal.global_position + shop_modal.size * Vector2(0.75, 0.45)
+		_spawn_shop_coin_burst(burst_orig, shop_gold_lbl, 18, kind == "repair_relic")
 	if is_instance_valid(peddler_stall_container) and peddler_stall_container.visible and is_instance_valid(peddler_stall_3d):
 		peddler_stall_3d.refresh_offers(shop_offers, int(run_profile.get("gold", 0)), 15)
+		if peddler_stall_3d.has_method("play_buy_fx"):
+			peddler_stall_3d.play_buy_fx(idx, kind == "repair_relic")
 	_rebuild_shop_ui(false)
 	_refresh_map_roguelite_hud()
 	_update_campaign_card(selected_era_idx)
@@ -7197,7 +7358,20 @@ func _rebuild_almanac_ui() -> void:
 				hb.add_child(rbtn)
 			almanac_list_box.add_child(row)
 
+func _refresh_map_story_badges() -> void:
+	var st_map: Dictionary = run_profile.get("era_stage", {})
+	for ei in range(mini(era_story_badges.size(), ERAS_DATA.size())):
+		var b := era_story_badges[ei]
+		if not is_instance_valid(b):
+			continue
+		var e_id := str(ERAS_DATA[ei].get("id", ""))
+		var st_idx := int(st_map.get(e_id, 0))
+		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
+		b.visible = (cid != "") and not Catalog.has_seen_comic(run_profile, cid)
+
+
 func _refresh_map_roguelite_hud() -> void:
+	_refresh_map_story_badges()
 	if map_gold_lbl:
 		map_gold_lbl.text = "%d  |  %s %d" % [int(run_profile.get("gold", 0)), _tr("Asc.", "Vzestup"), int(run_profile.get("ascension", 1))]
 	if map_relics_row:
@@ -7458,6 +7632,7 @@ func _trigger_era_click_anim(idx: int) -> void:
 			ring.visible = false
 
 func _update_campaign_card(idx: int) -> void:
+	_refresh_map_story_badges()
 	if idx < 0 or idx >= ERAS_DATA.size() or campaign_title_lbl == null:
 		return
 	var era: Dictionary = ERAS_DATA[idx]
@@ -7910,6 +8085,22 @@ func _process(delta: float) -> void:
 	elif current_screen == ScreenState.MATCH_3D:
 		pass
 	elif current_screen == ScreenState.WORLD_3D:
+		if is_instance_valid(shop_modal) and shop_modal.visible and is_instance_valid(_shop_forge_bg_canvas):
+			_shop_forge_bg_canvas.queue_redraw()
+		for bi in range(era_story_badges.size()):
+			var b := era_story_badges[bi]
+			if is_instance_valid(b) and b.visible:
+				b.position.y = 1.35 + sin(t * 2.6 + float(bi)) * 0.14
+				b.rotation.y += delta * 1.4
+		if is_instance_valid(map_btn_deck):
+			if first_battle_tutorial_done and not Catalog.is_deck_builder_tutorial_done(run_profile):
+				var dp := 1.0 + 0.06 * (0.5 + 0.5 * sin(t * 5.4))
+				map_btn_deck.pivot_offset = map_btn_deck.size * 0.5
+				map_btn_deck.scale = Vector2(dp, dp)
+				map_btn_deck.modulate = Color(1.12, 1.06, 0.86)
+			else:
+				map_btn_deck.scale = Vector2.ONE
+				map_btn_deck.modulate = Color.WHITE
 		if map_open_active:
 			map_open_time += delta
 			if map_open_time >= 1.65:

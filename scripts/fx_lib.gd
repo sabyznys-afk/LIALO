@@ -10,6 +10,48 @@ const FONT_PATH := "res://assets/fonts/LialoDisplay.ttf"
 static var _soft_tex: Texture2D
 static var _spark_tex: Texture2D
 static var _font: Font
+static var _cached_particle_mats: Dictionary = {}
+static var _default_scale_curve: Curve = null
+static var _ring_mat_pool: Array[ShaderMaterial] = []
+static var _ring_quad_mesh: QuadMesh = null
+
+
+static func warm_up_caches() -> void:
+	soft_tex()
+	spark_tex()
+	font()
+	_get_default_scale_curve()
+	for add_b in [true, false]:
+		for hard_b in [true, false]:
+			_particle_mat(add_b, hard_b)
+	while _ring_mat_pool.size() < 4:
+		var sm := ShaderMaterial.new()
+		sm.shader = RING_SHADER
+		_ring_mat_pool.append(sm)
+	if _ring_quad_mesh == null:
+		_ring_quad_mesh = QuadMesh.new()
+		_ring_quad_mesh.size = Vector2(1.0, 1.0)
+		_ring_quad_mesh.orientation = PlaneMesh.FACE_Y
+
+
+static func clear_static_caches() -> void:
+	_soft_tex = null
+	_spark_tex = null
+	_font = null
+	_cached_particle_mats.clear()
+	_default_scale_curve = null
+	_ring_mat_pool.clear()
+	_ring_quad_mesh = null
+
+
+static func _get_default_scale_curve() -> Curve:
+	if _default_scale_curve == null:
+		var sc := Curve.new()
+		sc.add_point(Vector2(0.0, 1.0))
+		sc.add_point(Vector2(0.7, 0.75))
+		sc.add_point(Vector2(1.0, 0.0))
+		_default_scale_curve = sc
+	return _default_scale_curve
 
 
 static func soft_tex() -> Texture2D:
@@ -58,6 +100,9 @@ static func font() -> Font:
 
 
 static func _particle_mat(additive: bool, hard: bool) -> StandardMaterial3D:
+	var k := "%s_%s" % [additive, hard]
+	if _cached_particle_mats.has(k):
+		return _cached_particle_mats[k] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -67,6 +112,7 @@ static func _particle_mat(additive: bool, hard: bool) -> StandardMaterial3D:
 	m.albedo_texture = spark_tex() if hard else soft_tex()
 	m.disable_receive_shadows = true
 	m.no_depth_test = false
+	_cached_particle_mats[k] = m
 	return m
 
 
@@ -103,11 +149,7 @@ static func burst(parent: Node3D, gpos: Vector3, col: Color, amount: int = 24, s
 	p.damping_max = 2.8
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.4
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 1.0))
-	sc.add_point(Vector2(0.7, 0.75))
-	sc.add_point(Vector2(1.0, 0.0))
-	p.scale_amount_curve = sc
+	p.scale_amount_curve = _get_default_scale_curve()
 	var gr := Gradient.new()
 	gr.set_color(0, Color(col.r * 1.0 + 0.35, col.g + 0.35, col.b + 0.35, 1.0))
 	gr.set_color(1, Color(col.r, col.g, col.b, 0.0))
@@ -126,12 +168,18 @@ static func burst(parent: Node3D, gpos: Vector3, col: Color, amount: int = 24, s
 static func ring(parent: Node3D, gpos: Vector3, col: Color, radius: float = 0.5, dur: float = 0.42,
 		thickness: float = 0.10, intensity: float = 1.6, spokes: float = 0.0) -> void:
 	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(radius * 2.0, radius * 2.0)
-	q.orientation = PlaneMesh.FACE_Y
-	mi.mesh = q
-	var sm := ShaderMaterial.new()
-	sm.shader = RING_SHADER
+	if _ring_quad_mesh == null:
+		_ring_quad_mesh = QuadMesh.new()
+		_ring_quad_mesh.size = Vector2(1.0, 1.0)
+		_ring_quad_mesh.orientation = PlaneMesh.FACE_Y
+	mi.mesh = _ring_quad_mesh
+	mi.scale = Vector3(radius * 2.0, 1.0, radius * 2.0)
+	var sm: ShaderMaterial
+	if not _ring_mat_pool.is_empty():
+		sm = _ring_mat_pool.pop_back()
+	else:
+		sm = ShaderMaterial.new()
+		sm.shader = RING_SHADER
 	sm.set_shader_parameter("ring_color", col)
 	sm.set_shader_parameter("thickness", thickness)
 	sm.set_shader_parameter("intensity", intensity)
@@ -143,7 +191,12 @@ static func ring(parent: Node3D, gpos: Vector3, col: Color, radius: float = 0.5,
 	mi.global_position = gpos
 	var tw := mi.create_tween()
 	tw.tween_method(func(v: float): sm.set_shader_parameter("progress", v), 0.0, 1.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(mi.queue_free)
+	tw.tween_callback(func():
+		if _ring_mat_pool.size() < 16:
+			_ring_mat_pool.append(sm)
+		if is_instance_valid(mi):
+			mi.queue_free()
+	)
 
 
 ## Balatro-style floating score tag (+15 / +4 Mult / x1.5) that pops, rises and fades in 3D.

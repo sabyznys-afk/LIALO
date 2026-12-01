@@ -20,16 +20,16 @@ const TEX_BONE := "res://assets/textures/characters_3d/char_bone_woodcut_ink.png
 
 const CHARACTER_3D_PROFILES := {
 	"theodoric": {
-		"skin": Color(0.84, 0.80, 0.70),
-		"cloth": Color(0.28, 0.30, 0.34),
-		"secondary": Color(0.38, 0.42, 0.46),
-		"metal": Color(0.48, 0.52, 0.56),
+		"skin": Color(0.76, 0.72, 0.62),
+		"cloth": Color(0.20, 0.22, 0.26),
+		"secondary": Color(0.28, 0.32, 0.36),
+		"metal": Color(0.46, 0.50, 0.54),
 		"gold": Color(0.84, 0.66, 0.30),
 		"hair": Color(0.20, 0.18, 0.16),
 		"eye": Color(0.34, 0.96, 1.0),
-		"rim": Color(0.28, 0.90, 0.98),
-		"scale": 1.18,
-		"y_off": 0.08,
+		"rim": Color(0.28, 0.88, 0.96),
+		"scale": 1.15,
+		"y_off": -0.14,
 	},
 	# --- ERA I: ANTIKA ---
 	"antika_khaemwaset": {
@@ -815,11 +815,27 @@ static func build_theodoric_3d_rig(
 
 	var lan_light := OmniLight3D.new()
 	lan_light.name = "TheodoricLanternOmni"
-	lan_light.light_color = Color(0.32, 0.94, 1.0)
-	lan_light.light_energy = 1.65
-	lan_light.omni_range = 1.75
+	lan_light.light_color = Color(0.36, 0.88, 0.94)
+	lan_light.light_energy = 0.82
+	lan_light.omni_range = 1.45
 	lan_light.position = Vector3(0.0, 0.02, 0.0)
 	lan_holder.add_child(lan_light)
+
+	# Contact shadow disc grounding seated torso behind the oak table edge
+	var shadow_disc := MeshInstance3D.new()
+	shadow_disc.name = "TheodoricTableContactShadow"
+	var sd_mesh := CylinderMesh.new()
+	sd_mesh.top_radius = 0.28
+	sd_mesh.bottom_radius = 0.32
+	sd_mesh.height = 0.02
+	shadow_disc.mesh = sd_mesh
+	shadow_disc.position = Vector3(0.0, 0.14, 0.04)
+	var sd_mat := StandardMaterial3D.new()
+	sd_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sd_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sd_mat.albedo_color = Color(0.02, 0.015, 0.015, 0.58)
+	shadow_disc.material_override = sd_mat
+	torso.add_child(shadow_disc)
 
 	# Left Hand + Ornate Feathered Calligraphy Quill
 	var arm_l := Node3D.new()

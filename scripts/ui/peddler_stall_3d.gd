@@ -133,10 +133,58 @@ func refresh_offers(offers: Array, coins: int, reroll_cost: int) -> void:
 	_reroll_cost = reroll_cost
 	_update_hud_header()
 	_rebuild_counter_slots()
+	for si in range(_slot_nodes.size()):
+		var sd: Dictionary = _slot_nodes[si]
+		var slot_root := sd.get("root") as Node3D
+		if is_instance_valid(slot_root):
+			var base_sc := slot_root.scale
+			slot_root.scale = base_sc * 0.25
+			var tw := slot_root.create_tween()
+			tw.tween_interval(0.05 * float(si))
+			tw.tween_property(slot_root, "scale", base_sc, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if _selected_idx >= 0 and _selected_idx < _offers.size():
 		_update_inspector(_selected_idx)
 	else:
 		_select_first_available_slot()
+
+
+## Celebratory coin / blacksmith spark burst on purchase in the 3D Peddler Stall.
+func play_buy_fx(slot_idx: int, is_repair: bool = false) -> void:
+	if slot_idx < 0 or slot_idx >= _slot_nodes.size():
+		return
+	var sd: Dictionary = _slot_nodes[slot_idx]
+	var slot_root := sd.get("root") as Node3D
+	if not is_instance_valid(slot_root):
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = 24
+	p.lifetime = 0.55
+	var q := QuadMesh.new()
+	q.size = Vector2(0.032, 0.032)
+	p.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = Color(1.0, 0.55, 0.16) if is_repair else Color(1.0, 0.88, 0.30)
+	p.material_override = m
+	p.direction = Vector3.UP
+	p.spread = 110.0
+	p.initial_velocity_min = 0.65
+	p.initial_velocity_max = 1.45
+	p.gravity = Vector3(0.0, -2.4, 0.0)
+	slot_root.add_child(p)
+	p.emitting = true
+	var wr: WeakRef = weakref(p)
+	if get_tree():
+		get_tree().create_timer(0.85).timeout.connect(func():
+			var n := wr.get_ref() as Node
+			if is_instance_valid(n):
+				n.queue_free()
+		)
 
 
 ## Cleans up active tweens and hides the stall overlay.

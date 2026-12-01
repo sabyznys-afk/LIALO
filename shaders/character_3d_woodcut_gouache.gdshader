@@ -81,7 +81,7 @@ void fragment() {
 	ALBEDO = base;
 	ROUGHNESS = mix(0.92, 0.48, eff_metal);
 	METALLIC = 0.0;
-	SPECULAR = 0.08;
+	SPECULAR = 0.05;
 	EMISSION = emission_color.rgb
 		+ vec3(0.16, 0.92, 0.60) * ok_flash * 0.52
 		+ vec3(0.96, 0.24, 0.08) * hit_flash * 0.65
@@ -132,7 +132,7 @@ void light() {
 	vec3 lit_surface = ALBEDO * ramp * hatch_mul;
 	lit_surface = mix(lit_surface, ink_color.rgb, clamp(edge_ink * 0.68, 0.0, 0.78));
 
-	DIFFUSE_LIGHT += lit_surface * LIGHT_COLOR / PI * 1.48;
+	DIFFUSE_LIGHT += lit_surface * LIGHT_COLOR / PI * 1.28;
 
 	// Brushed gouache metal gleam for gold/steel crowns & armor (zero plastic sheen)
 	float eff_metal = clamp(metallic_sheen + midas_gold * 0.60, 0.0, 1.0);
@@ -145,5 +145,5 @@ void light() {
 
 	// Tavern candlelight / spectral cyan lantern silhouette catchlight
 	float rim = pow(1.0 - ndotv, 2.7) * smoothstep(-0.22, 0.55, lit) * rim_strength * lantern_pulse * ATTENUATION;
-	DIFFUSE_LIGHT += rim_color.rgb * LIGHT_COLOR * rim * 0.52;
+	DIFFUSE_LIGHT += rim_color.rgb * LIGHT_COLOR * rim * 0.42;
 }

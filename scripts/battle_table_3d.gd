@@ -33,6 +33,7 @@ const CinematicDirectorScript := preload("res://scripts/cinematic_director.gd")
 const HandwritingQuillScript := preload("res://scripts/handwriting_quill.gd")
 const TableRelicMgrScript := preload("res://scripts/battle/table_relic_manager.gd")
 const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.gd")
+const BATTLE_MIST_BG_SHADER := preload("res://shaders/battle_mist_bg.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
@@ -551,7 +552,14 @@ var last_player_play_rank: String = ""
 var dock_backdrop_panel: PanelContainer
 var quick_action_bar: HBoxContainer
 var quick_play_btn: Button
+var quick_draw_btn: Button
 var quick_peek_btn: Button
+const SCORE_LEDGER_RECT := Rect2(165.0, 52.0, 296.0, 96.0)
+var _hands_rebuild_dirty: bool = false
+var _hands_rebuild_count: int = 0
+var _hands_in_place_updates: int = 0
+var _last_hand_struct_sig: String = ""
+var _prewarmed_shaders_once: bool = false
 var peddler_offers: Array[Dictionary] = []
 var peddler_open: bool = false
 var peddler_modal: PanelContainer
@@ -586,7 +594,14 @@ const MIST_GUESS_DURATION := 15.0
 var mist_timer_lbl: Label
 var mist_timer_bar_fill: ColorRect
 var mist_modal_sb: StyleBoxFlat
+var mist_bg_mat: ShaderMaterial
+var mist_pill_win_lbl: Label
+var mist_pill_lose_lbl: Label
 var mist_guess_btn_rows: Array[Dictionary] = []
+var _chalice_win_stage: Control = null
+var _last_win_cinematic_type: String = ""
+var _victory_bg_canvas: Control = null
+var _peddler_bg_canvas: Control = null
 var thief_heist_modal: PanelContainer
 var thief_heist_title_lbl: Label
 var thief_heist_cls_lbl: Label
@@ -1212,7 +1227,7 @@ func _setup_tutorial_beacon_3d() -> void:
 	# 3D Full Human-Scale Animated Ghost Companion ("Spirko — Duch Krčmára") seated physically next to the player
 	tutorial_ghost_3d = Node3D.new()
 	tutorial_ghost_3d.name = "TutorialGhost3D"
-	tutorial_ghost_3d.position = Vector3(-0.92, 0.80, 0.14)
+	tutorial_ghost_3d.position = Vector3(-0.92, 0.62, 0.14)
 	tutorial_ghost_3d.rotation_degrees = Vector3(0.0, 52.0, 0.0)
 	tutorial_ghost_3d.visible = false
 	add_child(tutorial_ghost_3d)
@@ -1302,8 +1317,8 @@ func _setup_tutorial_beacon_3d() -> void:
 	tutorial_ghost_light = OmniLight3D.new()
 	tutorial_ghost_light.position = Vector3(0.16, 0.58, 0.36)
 	tutorial_ghost_light.light_color = Color(0.56, 0.80, 0.96)
-	tutorial_ghost_light.light_energy = 1.45
-	tutorial_ghost_light.omni_range = 1.95
+	tutorial_ghost_light.light_energy = 0.78
+	tutorial_ghost_light.omni_range = 1.60
 	tutorial_ghost_3d.add_child(tutorial_ghost_light)
 
 	# Diegetic 3D Floating Spoken Text beside Spirko's head (NO rectangular pop-up window!)
@@ -1391,6 +1406,9 @@ func set_active(active: bool) -> void:
 			defeat_summary_overlay.visible = false
 		if victory_summary_overlay:
 			victory_summary_overlay.visible = false
+		if is_instance_valid(_chalice_win_stage):
+			_chalice_win_stage.queue_free()
+			_chalice_win_stage = null
 		if peek_hud_bar:
 			peek_hud_bar.visible = false
 		if intro_title_grp:
@@ -3050,7 +3068,7 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 	var ghost_vis := is_instance_valid(tutorial_ghost_3d) and tutorial_ghost_3d.visible
 	if ghost_vis or (tutorial_mode and is_instance_valid(opp_silhouette_root)):
 		if ghost_vis:
-			tutorial_ghost_3d.position.y = 0.78 + sin(t * 2.1) * 0.026
+			tutorial_ghost_3d.position.y = 0.62 + sin(t * 2.1) * 0.022
 			tutorial_ghost_3d.rotation_degrees.y = 48.0 + sin(t * 1.1) * 4.5
 		for tm in theodoric_25d_mats:
 			if is_instance_valid(tm):
@@ -4698,6 +4716,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 
 	# Rámik a telo karty (Knight = hrubší kovový plát, Mage = arkánový lem)
 	var rim := MeshInstance3D.new()
+	rim.name = "CardRimMesh"
 	var rbox := BoxMesh.new()
 	var is_knight_plate := (face_up and ed_id == "KNIGHT")
 	var is_mage_aura := (face_up and ed_id == "MAGE")
@@ -6150,6 +6169,8 @@ func _refresh_hud_language_labels() -> void:
 		tutorial_skip_btn.text = _tr("Skip ›", "Přeskočit ›")
 	if quick_play_btn:
 		quick_play_btn.text = _tr("PLAY CARD [W]", "HRÁT KARTU [W]")
+	if quick_draw_btn:
+		quick_draw_btn.text = _tr("DRAW CARD [S]", "LÍZNOUT [S]")
 	if quick_peek_btn:
 		quick_peek_btn.text = _tr("VIEW TABLE [SPACE]", "POHLED STŮL [SPACE]")
 	if is_instance_valid(view_toggle_btn):
@@ -6860,13 +6881,13 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		rim_col = prof.get("rim", rim_col)
 
 	opp_key_light.light_color = Color(0.84, 0.95, 0.98) if char_id == "theodoric" else Color(1.0, 0.92, 0.82)
-	opp_key_light.light_energy = 1.16 if (is_boss or char_id == "theodoric") else 1.04
+	opp_key_light.light_energy = 0.62 if char_id == "theodoric" else (1.04 if is_boss else 0.92)
 
 	# Subtle warm/era rim light behind shoulders for crisp True-3D woodcut contour pop against dark tavern wall
 	var opp_rim_light := OmniLight3D.new()
 	opp_rim_light.position = Vector3(-0.34, 0.92, -0.34)
 	opp_rim_light.light_color = rim_col
-	opp_rim_light.light_energy = 0.78 if is_boss else 0.62
+	opp_rim_light.light_energy = 0.50 if char_id == "theodoric" else (0.78 if is_boss else 0.62)
 	opp_rim_light.omni_range = 2.2
 	opp_silhouette_root.add_child(opp_rim_light)
 
@@ -6881,7 +6902,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		var td := CharacterRig3D.build_theodoric_3d_rig(Callable(self, "_load_glb_model"), opp_25d_mats, true)
 		var theo_root := td["root"] as Node3D
 		theo_root.name = "OppWoodcut3D_theodoric"
-		theo_root.position = Vector3(0.0, float(prof.get("y_off", 0.08)), 0.04)
+		theo_root.position = Vector3(0.0, float(prof.get("y_off", -0.14)), 0.04)
 		theo_root.scale = Vector3.ONE * float(prof.get("scale", 1.18))
 		opp_silhouette_root.add_child(theo_root)
 
@@ -7271,6 +7292,15 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 				"show_btn": false,
 			}
 		2:
+			if sub == 1:
+				return {
+					"en": "Your Draw Deck holds your cards, Power Cards, and forged Classes — after duels you'll craft your own deck. Draw a card now!",
+					"cs": "Tvůj balíček jsou karty, Mocné karty i vylepšené Edice — po souboji si v něm poskládáš vlastní zbraně. Lízni si kartu!",
+					"task_en": "▶ Press [S] or click the 3D Deck",
+					"task_cs": "▶ Stiskni [S] nebo klikni na 3D Balíček",
+					"btn_en": "Next", "btn_cs": "Dál",
+					"show_btn": false,
+				}
 			return {
 				"en": "Match either the suit on the table or the card's value. Everything you score pours into your chalice.",
 				"cs": "Hraj stejnou barvu nebo stejnou hodnotu, jaká leží na stole. Každý bod se přičte do tvého kalicha.",
@@ -7614,8 +7644,8 @@ func _setup_minimal_overlay_hud() -> void:
 	score_calc_bg_anim_mat.set_shader_parameter("aspect", Vector2(2.98, 1.0))
 	score_calc_bg_anim_rect = ColorRect.new()
 	score_calc_bg_anim_rect.name = "ScoreCalcBgAnimRect"
-	score_calc_bg_anim_rect.position = Vector2(164, 56)
-	score_calc_bg_anim_rect.size = Vector2(298, 100)
+	score_calc_bg_anim_rect.position = Vector2(167, 54)
+	score_calc_bg_anim_rect.size = Vector2(292, 92)
 	score_calc_bg_anim_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_calc_bg_anim_rect.material = score_calc_bg_anim_mat
 	player_hud_grp.add_child(score_calc_bg_anim_rect)
@@ -7967,11 +7997,11 @@ func _setup_minimal_overlay_hud() -> void:
 	player_puf_lbl.visible = false
 	hud_root.add_child(player_puf_lbl)
 
-	# ZONE 2 INSIDE SCORE BOARD: Fixed Permanent Score Ledger & Equation Display (x: 162..464, y: 54..158)
+	# ZONE 2 INSIDE SCORE BOARD: Fixed Permanent Score Ledger & Equation Display (aligned inside ScoreBoardBg3D)
 	combo_hud_grp = Control.new()
-	combo_hud_grp.position = Vector2(162, 54)
-	combo_hud_grp.size = Vector2(302, 104)
-	combo_hud_grp.pivot_offset = Vector2(151, 52)
+	combo_hud_grp.position = SCORE_LEDGER_RECT.position
+	combo_hud_grp.size = SCORE_LEDGER_RECT.size
+	combo_hud_grp.pivot_offset = SCORE_LEDGER_RECT.size * 0.5
 	combo_hud_grp.clip_contents = true
 	combo_hud_grp.mouse_filter = Control.MOUSE_FILTER_PASS
 	combo_hud_grp.mouse_entered.connect(func():
@@ -8000,8 +8030,8 @@ func _setup_minimal_overlay_hud() -> void:
 	combo_hud_grp.add_child(score_ledger_panel)
 
 	combo_flame_rect = ColorRect.new()
-	combo_flame_rect.position = Vector2(5, 5)
-	combo_flame_rect.size = Vector2(292, 94)
+	combo_flame_rect.position = Vector2(4, 4)
+	combo_flame_rect.size = Vector2(288, 88)
 	combo_flame_rect.visible = false
 	combo_flame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	combo_flame_mat = null
@@ -8063,8 +8093,8 @@ func _setup_minimal_overlay_hud() -> void:
 
 	combo_title_lbl = Label.new()
 	combo_title_lbl.text = _tr("CARD × COUNT", "KARTA × POČET")
-	combo_title_lbl.position = Vector2(10, 2)
-	combo_title_lbl.size = Vector2(184, 16)
+	combo_title_lbl.position = Vector2(10, 4)
+	combo_title_lbl.size = Vector2(178, 16)
 	combo_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	combo_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	combo_title_lbl.clip_text = true
@@ -8078,7 +8108,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	score_delta_lbl = Label.new()
 	score_delta_lbl.text = "EVEN"
-	score_delta_lbl.position = Vector2(196, 2)
+	score_delta_lbl.position = Vector2(190, 4)
 	score_delta_lbl.size = Vector2(96, 16)
 	score_delta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_delta_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -8096,8 +8126,8 @@ func _setup_minimal_overlay_hud() -> void:
 	combo_hud_grp.add_child(score_ledger_eq_lbl)
 
 	var cf_row := HBoxContainer.new()
-	cf_row.position = Vector2(8, 17)
-	cf_row.size = Vector2(286, 40)
+	cf_row.position = Vector2(6, 22)
+	cf_row.size = Vector2(284, 38)
 	cf_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cf_row.add_theme_constant_override("separation", 5)
 	cf_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -8106,15 +8136,15 @@ func _setup_minimal_overlay_hud() -> void:
 	# Breakdown pills hidden cleanly so Score Ledger stays uncluttered
 	score_breakdown_row = HBoxContainer.new()
 	score_breakdown_row.position = Vector2(8, 60)
-	score_breakdown_row.size = Vector2(286, 0)
+	score_breakdown_row.size = Vector2(280, 0)
 	score_breakdown_row.visible = false
 	score_breakdown_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	combo_hud_grp.add_child(score_breakdown_row)
 
 	score_history_lbl = Label.new()
 	score_history_lbl.text = ""
-	score_history_lbl.position = Vector2(8, 62)
-	score_history_lbl.size = Vector2(286, 24)
+	score_history_lbl.position = Vector2(8, 64)
+	score_history_lbl.size = Vector2(280, 22)
 	score_history_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_history_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	score_history_lbl.clip_text = true
@@ -9522,15 +9552,15 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# (Sort hand bar & ViewToggleBtn are now housed inside bottom_right_drawer)
 
-	# CENTER DOCK DEFAULT OVAL PILLS: [W] Quick Play + [R] Look Table
+	# CENTER DOCK DEFAULT OVAL PILLS: [W] Quick Play + [S] Draw Card + [SPACE] View Table
 	quick_action_bar = HBoxContainer.new()
 	quick_action_bar.anchor_left = 0.5
 	quick_action_bar.anchor_top = 1.0
 	quick_action_bar.anchor_right = 0.5
 	quick_action_bar.anchor_bottom = 1.0
-	quick_action_bar.offset_left = -215
+	quick_action_bar.offset_left = -306
 	quick_action_bar.offset_top = -55
-	quick_action_bar.offset_right = 215
+	quick_action_bar.offset_right = 306
 	quick_action_bar.offset_bottom = -16
 	quick_action_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	quick_action_bar.add_theme_constant_override("separation", 10)
@@ -9538,7 +9568,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	quick_play_btn = Button.new()
 	quick_play_btn.text = _tr("PLAY CARD [W]", "HRÁT KARTU [W]")
-	quick_play_btn.custom_minimum_size = Vector2(184, 38)
+	quick_play_btn.custom_minimum_size = Vector2(186, 38)
 	quick_play_btn.add_theme_font_override("font", _get_font(true))
 	quick_play_btn.add_theme_font_size_override("font_size", 15)
 	quick_play_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
@@ -9552,9 +9582,23 @@ func _setup_minimal_overlay_hud() -> void:
 	)
 	quick_action_bar.add_child(quick_play_btn)
 
+	quick_draw_btn = Button.new()
+	quick_draw_btn.name = "QuickDrawBtn"
+	quick_draw_btn.text = _tr("DRAW CARD [S]", "LÍZNOUT [S]")
+	quick_draw_btn.custom_minimum_size = Vector2(196, 38)
+	quick_draw_btn.pivot_offset = Vector2(98, 19)
+	quick_draw_btn.add_theme_font_override("font", _get_font(true))
+	quick_draw_btn.add_theme_font_size_override("font_size", 15)
+	quick_draw_btn.add_theme_color_override("font_color", Color(0.84, 0.98, 1.0))
+	_style_action_button(quick_draw_btn, Color(0.11, 0.18, 0.22, 0.96), Color(0.46, 0.86, 0.94), 19)
+	quick_draw_btn.pressed.connect(func():
+		_try_quick_draw_action()
+	)
+	quick_action_bar.add_child(quick_draw_btn)
+
 	quick_peek_btn = Button.new()
 	quick_peek_btn.text = _tr("VIEW TABLE [SPACE]", "POHLED STŮL [SPACE]")
-	quick_peek_btn.custom_minimum_size = Vector2(204, 38)
+	quick_peek_btn.custom_minimum_size = Vector2(198, 38)
 	quick_peek_btn.add_theme_font_override("font", _get_font(true))
 	quick_peek_btn.add_theme_font_size_override("font_size", 14)
 	quick_peek_btn.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
@@ -9809,6 +9853,7 @@ func _save_shop_checkpoint() -> void:
 	_sync_contextual_cancel_btn()
 
 func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial: bool = false, run_loadout: Dictionary = {}) -> void:
+	_prewarm_battle_shaders_and_fx()
 	set_active(true)
 	_cursor_look_pos = Vector2(-1.0, -1.0)
 	_cancel_active_cinematic()
@@ -10114,7 +10159,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		ai_score_lbl.modulate.a = 1.0
 	if combo_hud_grp:
 		combo_hud_grp.visible = hud_combo_revealed
-		combo_hud_grp.position = Vector2(162, 68)
+		combo_hud_grp.position = SCORE_LEDGER_RECT.position
 		combo_hud_grp.scale = Vector2.ONE
 		combo_hud_grp.modulate.a = 1.0
 	if tutorial_callout_grp:
@@ -11199,7 +11244,7 @@ func _advance_tutorial_to(next_step: int) -> void:
 		hud_score_revealed = true
 		hud_combo_revealed = true
 		if combo_hud_grp:
-			combo_hud_grp.position = Vector2(162, 68)
+			combo_hud_grp.position = SCORE_LEDGER_RECT.position
 		_ensure_tutorial_combo_pair()
 		_reveal_combo_hud_magic()
 	elif next_step == 5:
@@ -11258,7 +11303,7 @@ func _skip_tutorial_immediately() -> void:
 		ai_score_lbl.visible = true
 	if combo_hud_grp:
 		combo_hud_grp.visible = true
-		combo_hud_grp.position = Vector2(162, 68)
+		combo_hud_grp.position = SCORE_LEDGER_RECT.position
 	if magic_puf_bottle:
 		magic_puf_bottle.visible = true
 		magic_puf_bottle.scale = Vector3.ONE
@@ -11427,7 +11472,139 @@ func _add_card_mesh_to_discard_pile(card_data: Dictionary) -> Node3D:
 	discard_pile_root.add_child(c_node)
 	return c_node
 
+func _prewarm_battle_shaders_and_fx() -> void:
+	Fx.warm_up_caches()
+	if _prewarmed_shaders_once:
+		return
+	_prewarmed_shaders_once = true
+	if DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+		return
+	var rig := Node3D.new()
+	rig.name = "ShaderPrewarmRig"
+	rig.position = Vector3(0.0, -24.0, 0.0)
+	rig.scale = Vector3.ONE * 0.01
+	var sh_list: Array[Shader] = [
+		Fx.RING_SHADER,
+		Fx.PILLAR_SHADER,
+		CARD_FX_SHADER,
+		CharacterRig3D.WOODCUT_SHADER,
+		CHALICE_FIRE_SHADER,
+	]
+	for si in range(sh_list.size()):
+		var sh := sh_list[si]
+		if sh == null:
+			continue
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.05, 0.05)
+		mi.mesh = q
+		mi.position = Vector3(float(si) * 0.06, 0.0, 0.0)
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		mi.material_override = sm
+		rig.add_child(mi)
+	add_child(rig)
+	var wr: WeakRef = weakref(rig)
+	get_tree().create_timer(0.15).timeout.connect(func():
+		var r := wr.get_ref() as Node
+		if is_instance_valid(r):
+			r.queue_free()
+	)
+
+
+func _compute_hand_struct_sig() -> String:
+	var parts: PackedStringArray = []
+	for c in player_hand:
+		if c is Dictionary:
+			parts.append("%s|%s|%s|%s|%s|%d|%d" % [
+				str(c.get("deck_key", "")),
+				str(c.get("suit", "")),
+				str(c.get("rank", "")),
+				str(c.get("edition", "")),
+				str(c.get("power_id", "")),
+				int(c.get("pts", 0)),
+				int(c.get("mage_charge", 0)),
+			])
+	parts.append("AI:%d:%d:%d:%s:%s:%s" % [ai_hand.size(), rival_cards_revealed_turns, tutorial_step, str(staged_card_indices), str(is_player_turn), str(busy_animating)])
+	return ";".join(parts)
+
+
+func _request_rebuild_3d_hands() -> void:
+	if _hands_rebuild_dirty:
+		return
+	_hands_rebuild_dirty = true
+	call_deferred("_flush_dirty_3d_hands")
+
+
+func _flush_dirty_3d_hands() -> void:
+	if not _hands_rebuild_dirty:
+		return
+	_hands_rebuild_dirty = false
+	_rebuild_all_3d_hands()
+
+
+func _refresh_hand_visual_states() -> void:
+	_hands_in_place_updates += 1
+	var p_cnt := player_hand.size()
+	for i in range(mini(p_cnt, player_card_nodes.size())):
+		var c_node := player_card_nodes[i]
+		if not is_instance_valid(c_node):
+			continue
+		var c_data: Dictionary = player_hand[i]
+		var is_power := str(c_data.get("power_id", "")) != ""
+		var playable := is_player_turn and not busy_animating and _can_play(c_data)
+		var is_staged := i in staged_card_indices
+		var can_chain := false
+		if not is_staged and not staged_card_indices.is_empty():
+			var base_r := _get_staged_base_rank()
+			var staged_ace_cnt := 0
+			for si_a in staged_card_indices:
+				if si_a >= 0 and si_a < player_hand.size() and str(player_hand[si_a].get("rank", "")) == "E":
+					staged_ace_cnt += 1
+			if bool(c_data.get("wild", false)):
+				can_chain = true
+			elif base_r == "" and (str(c_data["rank"]) == "8" or str(c_data["rank"]) == "E" or is_power):
+				can_chain = true
+			elif base_r == "8" and str(c_data["rank"]) == "8":
+				can_chain = true
+			elif base_r == "E" and str(c_data["rank"]) == "E" and staged_ace_cnt < 3:
+				can_chain = true
+			elif base_r == "PWR" and is_power:
+				can_chain = true
+		var in_combo := (is_staged and staged_card_indices.size() >= 2) or (can_chain and not staged_card_indices.is_empty())
+		var is_debuffed := _is_card_debuffed_by_boss(c_data, in_combo)
+		c_node.set_meta("is_playable", playable or can_chain)
+		c_node.set_meta("is_debuffed", is_debuffed)
+		var fm := c_node.get_node_or_null("CardFaceMesh") as MeshInstance3D
+		if fm and fm.material_override is ShaderMaterial:
+			(fm.material_override as ShaderMaterial).set_shader_parameter("debuffed", 1.0 if is_debuffed else 0.0)
+		var rim_m := c_node.get_node_or_null("CardRimMesh") as MeshInstance3D
+		if rim_m and rim_m.material_override is StandardMaterial3D:
+			var ed_id := str(c_node.get_meta("card_class_id", "NORMAL"))
+			if ed_id != "KNIGHT" and ed_id != "MAGE" and not is_power:
+				var border := Color(0.24, 0.86, 0.52) if playable else Color(0.35, 0.38, 0.44)
+				if can_chain:
+					border = Color(1.0, 0.64, 0.18)
+				if is_staged or reorder_src_idx == i:
+					border = Color(1.0, 0.88, 0.24)
+				(rim_m.material_override as StandardMaterial3D).albedo_color = border
+	_recompute_hand_fan_bases()
+
+
 func _rebuild_all_3d_hands() -> void:
+	_hands_rebuild_dirty = false
+	var sig := _compute_hand_struct_sig()
+	if sig == _last_hand_struct_sig and not player_card_nodes.is_empty() and player_card_nodes.size() == player_hand.size() and opp_card_nodes.size() == ai_hand.size():
+		var all_valid := true
+		for pn in player_card_nodes:
+			if not is_instance_valid(pn):
+				all_valid = false
+				break
+		if all_valid:
+			_refresh_hand_visual_states()
+			return
+	_last_hand_struct_sig = sig
+	_hands_rebuild_count += 1
 	# 1. Player's 3D fanned cards in hand
 	for n in player_card_nodes:
 		if is_instance_valid(n):
@@ -11910,23 +12087,35 @@ func _process(delta: float) -> void:
 
 	if mist_guess_open:
 		var pulse_c := Color(0.55 + 0.30 * absf(sin(t * 3.8)), 0.88, 1.0)
-		if mist_guess_timer <= 5.0:
-			pulse_c = Color(1.0, 0.34 + 0.22 * absf(sin(t * 7.5)), 0.28)
+		if mist_guess_timer <= 4.0:
+			pulse_c = Color(1.0, 0.28 + 0.24 * absf(sin(t * 9.5)), 0.24)
 		if mist_modal_sb:
 			mist_modal_sb.border_color = pulse_c
+		if mist_bg_mat:
+			mist_bg_mat.set_shader_parameter("urgency", clampf((4.0 - mist_guess_timer) / 4.0, 0.0, 1.0))
+		if mist_guess_timer <= 4.0:
+			for bi in range(mist_guess_btn_rows.size()):
+				var mb: Button = mist_guess_btn_rows[bi].get("btn", null)
+				if is_instance_valid(mb):
+					var base_x := float(mb.get_meta("base_x", mb.position.x))
+					mb.position.x = base_x + sin(t * 38.0 + float(bi) * 1.7) * 2.4
 		var is_hl_tick := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
 		if not is_hl_tick:
 			mist_guess_timer = maxf(0.0, mist_guess_timer - delta)
 			var frac := clampf(mist_guess_timer / MIST_GUESS_DURATION, 0.0, 1.0)
 			if is_instance_valid(mist_timer_bar_fill):
 				mist_timer_bar_fill.anchor_right = frac
-				mist_timer_bar_fill.color = Color(0.98, 0.32, 0.28) if mist_guess_timer <= 5.0 else (Color(1.0, 0.78, 0.26) if mist_guess_timer <= 8.0 else Color(0.45, 0.94, 1.0))
+				mist_timer_bar_fill.color = Color(0.98, 0.26, 0.24) if mist_guess_timer <= 4.0 else (Color(1.0, 0.78, 0.26) if mist_guess_timer <= 8.0 else Color(0.45, 0.94, 1.0))
 			if is_instance_valid(mist_timer_lbl):
 				var secs_left := ceili(mist_guess_timer)
 				mist_timer_lbl.text = "%ds" % secs_left
-				mist_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36) if secs_left <= 5 else (Color(1.0, 0.84, 0.38) if secs_left <= 8 else Color(0.68, 0.96, 1.0)))
+				mist_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.34, 0.30) if secs_left <= 4 else (Color(1.0, 0.84, 0.38) if secs_left <= 8 else Color(0.68, 0.96, 1.0)))
 			if mist_guess_timer <= 0.0:
 				_timeout_mist_guess()
+	if victory_summary_overlay and victory_summary_overlay.visible and is_instance_valid(_victory_bg_canvas):
+		_victory_bg_canvas.queue_redraw()
+	if peddler_open and is_instance_valid(_peddler_bg_canvas):
+		_peddler_bg_canvas.queue_redraw()
 
 	_update_gameplay_gfx(delta, t)
 
@@ -13088,6 +13277,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if victory_summary_overlay and victory_summary_overlay.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
 			_battle_session_token += 1
+			dramatic_lighting_dim = 0.0
 			victory_summary_overlay.visible = false
 			emit_signal("exit_to_map_requested")
 			get_viewport().set_input_as_handled()
@@ -13199,6 +13389,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					_whisper_tutorial_nudge(_tr("Wager staked! Press [TAB] or [SPACE] to return to your cards.", "Sázka je uzavřena! Stiskni [TAB] nebo [SPACE] pro návrat ke kartám."))
 				get_viewport().set_input_as_handled()
 				return
+			if tutorial_mode and tutorial_step == 2 and tutorial_substep == 1:
+				_whisper_tutorial_nudge(_tr("Press [S] or click the glowing 3D Draw Deck to draw a card!", "Stiskni [S] nebo klikni na svítící 3D Balíček a lízni kartu!"))
+				get_viewport().set_input_as_handled()
+				return
 			if tutorial_mode and tutorial_step == 4:
 				for i8 in range(player_hand.size()):
 					if str(player_hand[i8].get("rank", "")) == "8" and not (i8 in staged_card_indices):
@@ -13240,6 +13434,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_whisper_tutorial_nudge(_tr("Follow the task above first!", "Splň nejdřív úkol nahoře!"))
 			get_viewport().set_input_as_handled()
+			return
+		elif event.keycode == KEY_S:
+			if _try_quick_draw_action():
+				get_viewport().set_input_as_handled()
 			return
 		elif event.keycode == KEY_M and not tutorial_mode:
 			_redraw_staged_cards()
@@ -13364,7 +13562,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if tutorial_mode:
 			if tutorial_step == 0:
 				return
-			if tutorial_step >= 1 and tutorial_step <= 6 and hovered_draw_deck:
+			var allow_deck_click := (tutorial_step == 2 and tutorial_substep == 1)
+			if tutorial_step >= 1 and tutorial_step <= 6 and hovered_draw_deck and not allow_deck_click:
 				_whisper_tutorial_nudge(_tr("No need to draw — follow the highlighted task above!", "Teď nelízej — splň zvýrazněný úkol nahoře!"))
 				return
 
@@ -13382,7 +13581,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_show_stagger_callout(_tr("Press [SPACE] to leave Items and inspect your hand first!", "Stiskni [SPACE] pro přechod z předmětů ke kartám!"), Color(0.98, 0.84, 0.42), 1.05)
 				emit_signal("play_sfx_requested", "ui_click")
 				return
-			if tutorial_mode and tutorial_step >= 1 and tutorial_step <= 6:
+			if tutorial_mode and tutorial_step >= 1 and tutorial_step <= 6 and not (tutorial_step == 2 and tutorial_substep == 1):
 				_whisper_tutorial_nudge(_tr("No need to draw — follow the highlighted task above!", "Teď nelízej — splň zvýrazněný úkol nahoře!"))
 				return
 			staged_card_indices.clear()
@@ -15150,6 +15349,29 @@ func _step_player_turn_timer(delta: float, t_sec: float) -> void:
 		_player_draw_from_3d_deck()
 
 
+func _try_quick_draw_action() -> bool:
+	if not visible or not is_player_turn or busy_animating or intro_animating:
+		return false
+	if peddler_open or shop_gate_open or mist_guess_open or thief_heist_open or _is_cinematic_playing():
+		return false
+	if is_instance_valid(suit_modal) and suit_modal.visible:
+		return false
+	if _is_hand_tucked():
+		return false
+	if not tutorial_mode and turn_stage == TurnStage.ITEM_REVIEW:
+		_show_stagger_callout(_tr("Inspect items or press [SPACE] to switch to cards!", "Prohlédni předměty nebo stiskni [SPACE] pro karty!"), Color(0.98, 0.84, 0.42), 1.05)
+		emit_signal("play_sfx_requested", "ui_click")
+		return true
+	if tutorial_mode:
+		var allow_draw_tut := (tutorial_step == 2 and tutorial_substep == 1) or tutorial_step >= 8
+		if not allow_draw_tut:
+			_whisper_tutorial_nudge(_tr("Follow the current tutorial task first!", "Splň nejdřív aktuální krok tutoriálu!"))
+			return true
+	emit_signal("play_sfx_requested", "ui_click")
+	_player_draw_from_3d_deck()
+	return true
+
+
 func _player_draw_from_3d_deck() -> void:
 	turn_stage = TurnStage.RESOLVING
 	opening_turn_committed = true
@@ -15963,7 +16185,23 @@ func _finish_ai_3d_turn() -> void:
 			pending_draw = 0
 			pending_skip = false
 			pending_skip_turns = 0
-		if tutorial_step == 2 and (_tutorial_action_done == "played_card" or _tutorial_action_done == "played_seven" or _tutorial_action_done == "played_special" or _tutorial_action_done == "slammed_combo"):
+		if tutorial_step == 2 and tutorial_substep == 0 and (_tutorial_action_done == "played_card" or _tutorial_action_done == "played_seven" or _tutorial_action_done == "played_special" or _tutorial_action_done == "slammed_combo"):
+			tutorial_substep = 1
+			_tutorial_action_done = ""
+			_trigger_ghost_ok_flash()
+			_update_tutorial_callout_ui(2, true)
+			if is_instance_valid(tutorial_beacon_mesh) and is_instance_valid(draw_deck_root):
+				tutorial_beacon_mesh.position = draw_deck_root.position + Vector3(0.0, 0.02, 0.0)
+				tutorial_beacon_mesh.visible = true
+			emit_signal("play_sfx_requested", "turn_player")
+			_rebuild_all_3d_hands()
+			_refresh_table_labels()
+			turn_stage = TurnStage.CARD_PLAY
+			set_camera_view_mode(CameraViewMode.CARDS, true)
+			return
+		elif tutorial_step == 2 and tutorial_substep == 1 and _tutorial_action_done == "drew_card":
+			if is_instance_valid(tutorial_beacon_mesh):
+				tutorial_beacon_mesh.visible = false
 			_trigger_ghost_ok_flash()
 			_advance_tutorial_to(3)
 			return
@@ -16238,6 +16476,26 @@ func _build_peddler_modal() -> void:
 	peddler_modal.add_theme_stylebox_override("panel", pm_sb)
 	hud_root.add_child(peddler_modal)
 
+	_peddler_bg_canvas = Control.new()
+	_peddler_bg_canvas.name = "PeddlerForgeAnimBg"
+	_peddler_bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_peddler_bg_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_peddler_bg_canvas.draw.connect(func():
+		var sz := _peddler_bg_canvas.size
+		if sz.x < 10.0 or sz.y < 10.0:
+			return
+		var pt := float(Time.get_ticks_msec()) * 0.001
+		var flick := 0.5 + 0.5 * sin(pt * 5.2) * cos(pt * 3.1)
+		_peddler_bg_canvas.draw_circle(Vector2(sz.x * 0.5, sz.y * 0.12), sz.x * 0.42, Color(0.95, 0.54, 0.16, 0.045 + 0.02 * flick))
+		for ei in range(28):
+			var eu := fmod(pt * (0.12 + float(ei % 4) * 0.03) + float(ei) * 0.091, 1.0)
+			var ex := fmod(float(ei) * 163.7, sz.x) + sin(pt * 1.9 + float(ei)) * 16.0
+			var ey := lerpf(sz.y, 0.0, eu)
+			var ea := sin(eu * PI) * 0.42
+			_peddler_bg_canvas.draw_circle(Vector2(ex, ey), 2.4 if (ei % 2 == 0) else 1.5, Color(1.0, 0.72, 0.24, ea))
+	)
+	peddler_modal.add_child(_peddler_bg_canvas)
+
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
 	peddler_modal.add_child(vb)
@@ -16393,9 +16651,24 @@ func _rebuild_peddler_ui() -> void:
 		csb.content_margin_left = 14; csb.content_margin_right = 14
 		csb.content_margin_top = 12; csb.content_margin_bottom = 12
 		card_pc.add_theme_stylebox_override("panel", csb)
+		card_pc.pivot_offset = Vector2(140, 180)
+		card_pc.modulate.a = 0.0
+		card_pc.scale = Vector2(0.84, 0.84)
+		var deal_tw := card_pc.create_tween().set_parallel(true)
+		deal_tw.tween_interval(0.055 * float(i))
+		deal_tw.chain().set_parallel(true)
+		deal_tw.tween_property(card_pc, "modulate:a", 1.0, 0.18)
+		deal_tw.tween_property(card_pc, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		card_pc.mouse_entered.connect(func():
+			emit_signal("play_sfx_requested", "ui_hover")
+			var htw := card_pc.create_tween()
+			htw.tween_property(card_pc, "scale", Vector2(1.035, 1.035), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if peddler_ghost_lbl:
 				_start_handwriting_anim(peddler_ghost_lbl, "Theodoric — %s: \"%s\"" % [loc_name, loc_desc], 52.0, false)
+		)
+		card_pc.mouse_exited.connect(func():
+			var htw := card_pc.create_tween()
+			htw.tween_property(card_pc, "scale", Vector2.ONE, 0.12)
 		)
 		peddler_cards_hbox.add_child(card_pc)
 
@@ -16530,6 +16803,13 @@ func _buy_peddler_offer(idx: int) -> void:
 		_spawn_purchased_table_item_3d(offer)
 	_save_shop_checkpoint()
 	emit_signal("play_sfx_requested", "prop_coins")
+	if hud_root:
+		_spawn_hud_sparkles(hud_root.size * 0.5, Color(1.0, 0.86, 0.28), 24)
+	if is_instance_valid(peddler_gold_lbl):
+		peddler_gold_lbl.pivot_offset = peddler_gold_lbl.size * 0.5
+		var gtw := peddler_gold_lbl.create_tween()
+		gtw.tween_property(peddler_gold_lbl, "scale", Vector2(1.22, 1.22), 0.10)
+		gtw.tween_property(peddler_gold_lbl, "scale", Vector2.ONE, 0.16)
 	Fx.burst(self, to_global(Vector3(0.0, 0.96, 0.0)), col, 22, 0.85, 0.55, 0.025, 0.35, true, 140.0)
 	_spawn_score_popup("✦ %s!" % _tr(str(offer.get("name", "Upgrade")), str(offer.get("name_cs", offer.get("name", "Artefakt")))), col, true)
 	table_status_label3d.text = _tr("Peddler Upgrade: %s!", "Získáno: %s!") % _tr(str(offer.get("name", "")), str(offer.get("name_cs", offer.get("name", ""))))
@@ -16628,19 +16908,30 @@ func _build_mist_guess_modal() -> void:
 	mist_guess_modal.anchor_bottom = 0.5
 	mist_guess_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mist_guess_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
-	mist_guess_modal.custom_minimum_size = Vector2(720, 0)
+	mist_guess_modal.custom_minimum_size = Vector2(720, 310)
 	mist_guess_modal.offset_left = -360
-	mist_guess_modal.offset_top = -112
+	mist_guess_modal.offset_top = -155
 	mist_guess_modal.offset_right = 360
-	mist_guess_modal.offset_bottom = 112
+	mist_guess_modal.offset_bottom = 155
 	mist_guess_modal.z_index = 46
 	mist_guess_modal.visible = false
-	mist_modal_sb = _make_plaque_style(Color(0.055, 0.078, 0.12, 0.97), Color(0.60, 0.88, 0.98), 14)
+	mist_guess_modal.clip_contents = true
+	mist_modal_sb = _make_plaque_style(Color(0.04, 0.06, 0.10, 0.96), Color(0.54, 0.88, 0.98), 16)
 	mist_modal_sb.set_border_width_all(3)
-	mist_modal_sb.content_margin_left = 22; mist_modal_sb.content_margin_right = 22
-	mist_modal_sb.content_margin_top = 16; mist_modal_sb.content_margin_bottom = 16
+	mist_modal_sb.content_margin_left = 20; mist_modal_sb.content_margin_right = 20
+	mist_modal_sb.content_margin_top = 16; mist_modal_sb.content_margin_bottom = 18
 	mist_guess_modal.add_theme_stylebox_override("panel", mist_modal_sb)
 	hud_root.add_child(mist_guess_modal)
+
+	var mist_bg_rect := ColorRect.new()
+	mist_bg_rect.name = "MistAnimatedBg"
+	mist_bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mist_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mist_bg_mat = ShaderMaterial.new()
+	mist_bg_mat.shader = BATTLE_MIST_BG_SHADER
+	mist_bg_mat.set_shader_parameter("urgency", 0.0)
+	mist_bg_rect.material = mist_bg_mat
+	mist_guess_modal.add_child(mist_bg_rect)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
@@ -16652,20 +16943,52 @@ func _build_mist_guess_modal() -> void:
 
 	var ttl := Label.new()
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ttl.text = _tr("BATTLE MIST — GUESS THE KNIGHT!", "BOJOVÁ MLHA — UHÁDNI RYTÍŘE!")
-	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.text = _tr("BATTLE MIST", "BOJOVÁ MLHA")
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ttl.add_theme_font_override("font", _get_font(true))
-	ttl.add_theme_font_size_override("font_size", 21)
-	ttl.add_theme_color_override("font_color", Color(0.74, 0.94, 1.0))
+	ttl.add_theme_font_size_override("font_size", 24)
+	ttl.add_theme_color_override("font_color", Color(0.76, 0.96, 1.0))
 	hdr_row.add_child(ttl)
 	mist_guess_title_lbl = ttl
 
+	var pills_hb := HBoxContainer.new()
+	pills_hb.add_theme_constant_override("separation", 8)
+	hdr_row.add_child(pills_hb)
+
+	var p_ok := PanelContainer.new()
+	var ok_sb := _make_plaque_style(Color(0.06, 0.20, 0.14, 0.92), Color(0.32, 0.96, 0.62), 10)
+	ok_sb.set_border_width_all(1)
+	ok_sb.content_margin_left = 10; ok_sb.content_margin_right = 10
+	ok_sb.content_margin_top = 3; ok_sb.content_margin_bottom = 3
+	p_ok.add_theme_stylebox_override("panel", ok_sb)
+	mist_pill_win_lbl = Label.new()
+	mist_pill_win_lbl.text = "✓ +10"
+	mist_pill_win_lbl.add_theme_font_override("font", _get_font(true))
+	mist_pill_win_lbl.add_theme_font_size_override("font_size", 14)
+	mist_pill_win_lbl.add_theme_color_override("font_color", Color(0.56, 1.0, 0.74))
+	p_ok.add_child(mist_pill_win_lbl)
+	pills_hb.add_child(p_ok)
+
+	var p_bad := PanelContainer.new()
+	var bad_sb := _make_plaque_style(Color(0.22, 0.07, 0.09, 0.92), Color(1.0, 0.36, 0.34), 10)
+	bad_sb.set_border_width_all(1)
+	bad_sb.content_margin_left = 10; bad_sb.content_margin_right = 10
+	bad_sb.content_margin_top = 3; bad_sb.content_margin_bottom = 3
+	p_bad.add_theme_stylebox_override("panel", bad_sb)
+	mist_pill_lose_lbl = Label.new()
+	mist_pill_lose_lbl.text = "✕ +1🃏  +15"
+	mist_pill_lose_lbl.add_theme_font_override("font", _get_font(true))
+	mist_pill_lose_lbl.add_theme_font_size_override("font_size", 14)
+	mist_pill_lose_lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+	p_bad.add_child(mist_pill_lose_lbl)
+	pills_hb.add_child(p_bad)
+
 	mist_timer_lbl = Label.new()
 	mist_timer_lbl.text = "15s"
-	mist_timer_lbl.custom_minimum_size = Vector2(44, 0)
+	mist_timer_lbl.custom_minimum_size = Vector2(54, 0)
 	mist_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	mist_timer_lbl.add_theme_font_override("font", _get_font(false))
-	mist_timer_lbl.add_theme_font_size_override("font_size", 18)
+	mist_timer_lbl.add_theme_font_override("font", _get_font(true))
+	mist_timer_lbl.add_theme_font_size_override("font_size", 22)
 	mist_timer_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 1.0))
 	hdr_row.add_child(mist_timer_lbl)
 
@@ -16685,50 +17008,61 @@ func _build_mist_guess_modal() -> void:
 	mist_timer_bar_fill.color = Color(0.45, 0.94, 1.0)
 	bar_track.add_child(mist_timer_bar_fill)
 
-	var sub := Label.new()
-	sub.text = _tr("Correct: +10 pts  •  Wrong / Timeout: +1 card & Rival +15", "Správně: +10 b.  •  Chyba / Čas: +1 karta a Soupeř +15")
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_font_override("font", _get_font(false))
-	sub.add_theme_font_size_override("font_size", 14)
-	sub.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96))
-	vb.add_child(sub)
-	mist_guess_sub_lbl = sub
+	mist_guess_sub_lbl = Label.new()
+	mist_guess_sub_lbl.visible = false
+	vb.add_child(mist_guess_sub_lbl)
 
 	mist_guess_options_box = HBoxContainer.new()
 	mist_guess_options_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	mist_guess_options_box.add_theme_constant_override("separation", 10)
+	mist_guess_options_box.add_theme_constant_override("separation", 14)
 	vb.add_child(mist_guess_options_box)
 
 	mist_guess_btn_rows.clear()
 	for bi in range(4):
 		var btn := Button.new()
 		btn.text = ""
-		btn.custom_minimum_size = Vector2(158, 66)
+		btn.custom_minimum_size = Vector2(150, 182)
+		btn.pivot_offset = Vector2(75, 91)
 		btn.focus_mode = Control.FOCUS_NONE
-		var hb := HBoxContainer.new()
-		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		hb.add_theme_constant_override("separation", 8)
-		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(hb)
+
+		var card_vb := VBoxContainer.new()
+		card_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		card_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		card_vb.add_theme_constant_override("separation", 8)
+		card_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(card_vb)
 
 		var emblem := Control.new()
-		emblem.custom_minimum_size = Vector2(34, 34)
+		emblem.custom_minimum_size = Vector2(62, 62)
+		emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		emblem.set_meta("suit_id", "CERVEN")
 		emblem.draw.connect(func(): _draw_mist_suit_emblem(emblem))
-		hb.add_child(emblem)
+		card_vb.add_child(emblem)
 
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_override("font", _get_font(false))
-		lbl.add_theme_font_size_override("font_size", 15)
-		hb.add_child(lbl)
+		lbl.add_theme_font_override("font", _get_font(true))
+		lbl.add_theme_font_size_override("font_size", 16)
+		card_vb.add_child(lbl)
 
 		var ci := bi
 		btn.pressed.connect(func(): submit_mist_guess(ci))
+		btn.mouse_entered.connect(func():
+			if not mist_guess_open:
+				return
+			emit_signal("play_sfx_requested", "ui_hover")
+			var htw := btn.create_tween().set_parallel(true)
+			htw.tween_property(btn, "scale", Vector2(1.055, 1.055), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			htw.tween_property(btn, "position:y", -7.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		)
+		btn.mouse_exited.connect(func():
+			var htw := btn.create_tween().set_parallel(true)
+			htw.tween_property(btn, "scale", Vector2.ONE, 0.12)
+			htw.tween_property(btn, "position:y", 0.0, 0.12)
+		)
 		mist_guess_options_box.add_child(btn)
 		mist_guess_btn_rows.append({"btn": btn, "emblem": emblem, "lbl": lbl})
 
@@ -16762,6 +17096,8 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 	mist_guess_options.shuffle()
 
 	mist_guess_timer = MIST_GUESS_DURATION
+	if mist_bg_mat:
+		mist_bg_mat.set_shader_parameter("urgency", 0.0)
 	if is_instance_valid(mist_timer_lbl):
 		mist_timer_lbl.text = "15s"
 		mist_timer_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 1.0))
@@ -16769,9 +17105,7 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 		mist_timer_bar_fill.anchor_right = 1.0
 		mist_timer_bar_fill.color = Color(0.45, 0.94, 1.0)
 	if mist_guess_title_lbl:
-		mist_guess_title_lbl.text = _tr("BATTLE MIST — GUESS THE KNIGHT!", "BOJOVÁ MLHA — UHÁDNI RYTÍŘE!")
-	if mist_guess_sub_lbl:
-		mist_guess_sub_lbl.text = _tr("Correct: +10 pts  •  Wrong / Timeout: +1 card & Rival +15", "Správně: +10 b.  •  Chyba / Čas: +1 karta a Soupeř +15")
+		mist_guess_title_lbl.text = _tr("BATTLE MIST", "BOJOVÁ MLHA")
 
 	for i in range(mini(mist_guess_options.size(), mist_guess_btn_rows.size())):
 		var opt: Dictionary = mist_guess_options[i]
@@ -16786,33 +17120,35 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 		emblem.set_meta("suit_id", str(opt["suit"]))
 		emblem.queue_redraw()
 		var btn_norm := StyleBoxFlat.new()
-		btn_norm.bg_color = Color(0.11, 0.085, 0.07, 0.96)
+		btn_norm.bg_color = Color(0.07, 0.075, 0.11, 0.94)
 		btn_norm.border_color = bcol
 		btn_norm.set_border_width_all(2)
-		btn_norm.set_corner_radius_all(10)
+		btn_norm.set_corner_radius_all(12)
 		var btn_hov := btn_norm.duplicate() as StyleBoxFlat
-		btn_hov.bg_color = Color(0.20, 0.15, 0.11, 0.98)
-		btn_hov.border_color = bcol.lightened(0.35)
+		btn_hov.bg_color = Color(0.14, 0.16, 0.22, 0.98)
+		btn_hov.border_color = Color(1.0, 0.86, 0.34)
 		btn.add_theme_stylebox_override("normal", btn_norm)
 		btn.add_theme_stylebox_override("hover", btn_hov)
 		btn.add_theme_stylebox_override("pressed", btn_norm)
 		btn.pivot_offset = btn.custom_minimum_size * 0.5
-		btn.scale = Vector2(0.80, 0.80)
+		btn.position.y = 0.0
+		btn.set_meta("base_x", btn.position.x)
+		btn.scale = Vector2(0.06, 0.94)
 		btn.modulate.a = 0.0
 		var btw := btn.create_tween().set_parallel(true)
-		btw.tween_interval(0.05 * float(i))
+		btw.tween_interval(0.06 * float(i))
 		btw.chain().set_parallel(true)
-		btw.tween_property(btn, "modulate:a", 1.0, 0.16)
-		btw.tween_property(btn, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		btw.tween_property(btn, "modulate:a", 1.0, 0.18)
+		btw.tween_property(btn, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	mist_guess_open = true
 	if mist_guess_modal:
 		mist_guess_modal.visible = true
 		mist_guess_modal.offset_left = -360
-		mist_guess_modal.offset_top = -112
+		mist_guess_modal.offset_top = -155
 		mist_guess_modal.offset_right = 360
-		mist_guess_modal.offset_bottom = 112
-		mist_guess_modal.pivot_offset = Vector2(360, 112)
+		mist_guess_modal.offset_bottom = 155
+		mist_guess_modal.pivot_offset = Vector2(360, 155)
 		mist_guess_modal.scale = Vector2(0.80, 0.80)
 		mist_guess_modal.modulate.a = 0.0
 		var mtw := mist_guess_modal.create_tween().set_parallel(true)
@@ -16853,10 +17189,14 @@ func submit_mist_guess(idx: int) -> void:
 		discard_pile.back()["_mist_hidden"] = false
 		_refresh_discard_top_mesh()
 	if bool(picked.get("correct", false)):
+		if hud_root:
+			_spawn_hud_sparkles(hud_root.size * 0.5, Color(0.45, 0.96, 1.0), 28)
 		_bank_player_turn_score(10, _tr("Mist Pierced (+10)", "Mlha odhalena (+10)"), Color(0.55, 0.94, 1.0))
 		emit_signal("play_sfx_requested", "ui_click")
 		table_status_label3d.text = _tr("Sharp eye! Named the Knight!", "Bystré oko! Uhádl jsi Rytíře v mlze!")
 	else:
+		if hud_root:
+			_spawn_hud_sparkles(hud_root.size * 0.5, Color(1.0, 0.34, 0.30), 22)
 		player_hand.append(_draw_from_deck())
 		_award_ai_score_immediately(15, _tr("WRONG! +15 RIVAL", "ŠPATNĚ! +15 SOUPEŘ"), Color(1.0, 0.42, 0.36))
 		emit_signal("play_sfx_requested", "error")
@@ -17102,9 +17442,55 @@ func _build_victory_summary_overlay() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.014, 0.018, 0.78)
+	bg.color = Color(0.025, 0.012, 0.015, 0.90)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	victory_summary_overlay.add_child(bg)
+
+	_victory_bg_canvas = Control.new()
+	_victory_bg_canvas.name = "VictoryAnimatedBg"
+	_victory_bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_victory_bg_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_victory_bg_canvas.draw.connect(func():
+		var sz := _victory_bg_canvas.size
+		if sz.x < 10.0 or sz.y < 10.0:
+			return
+		var cen := sz * 0.5
+		var vt := float(Time.get_ticks_msec()) * 0.001
+		# 16 rotating golden cathedral god-rays
+		for ri in range(16):
+			var a0 := vt * 0.14 + float(ri) * (TAU / 16.0)
+			var w_ang := 0.075
+			var r_len := maxf(sz.x, sz.y) * 0.85
+			var poly := PackedVector2Array([
+				cen,
+				cen + Vector2(cos(a0 - w_ang), sin(a0 - w_ang)) * r_len,
+				cen + Vector2(cos(a0 + w_ang), sin(a0 + w_ang)) * r_len,
+			])
+			_victory_bg_canvas.draw_colored_polygon(poly, Color(1.0, 0.82, 0.28, 0.055 if (ri % 2 == 0) else 0.028))
+		# 10 floating stylized golden playing cards in background depth
+		for ci in range(10):
+			var u := fmod(vt * 0.045 + float(ci) * 0.137, 1.0)
+			var cx := lerpf(sz.x * 0.06, sz.x * 0.94, fmod(float(ci) * 0.618 + 0.12, 1.0)) + sin(vt * 1.1 + float(ci)) * 22.0
+			var cy := lerpf(sz.y + 60.0, -70.0, u)
+			var c_alpha := sin(u * PI) * 0.22
+			var cw := 34.0
+			var ch := 48.0
+			var rect := Rect2(cx - cw * 0.5, cy - ch * 0.5, cw, ch)
+			_victory_bg_canvas.draw_rect(rect, Color(0.14, 0.08, 0.04, c_alpha), true)
+			_victory_bg_canvas.draw_rect(rect, Color(1.0, 0.84, 0.32, c_alpha * 1.8), false, 1.6)
+		# 48 rising golden embers & shimmering coins
+		for ei in range(48):
+			var eu := fmod(vt * (0.14 + float(ei % 5) * 0.03) + float(ei) * 0.073, 1.0)
+			var ex := fmod(float(ei) * 197.3, sz.x) + sin(vt * 2.2 + float(ei)) * 18.0
+			var ey := lerpf(sz.y + 20.0, -20.0, eu)
+			var ea := sin(eu * PI) * (0.35 + 0.35 * sin(vt * 5.0 + float(ei)))
+			var rad := 2.2 if (ei % 3 != 0) else 3.8
+			_victory_bg_canvas.draw_circle(Vector2(ex, ey), rad, Color(1.0, 0.86, 0.32, clampf(ea, 0.0, 0.85)))
+		# Engraved full-screen frame border
+		_victory_bg_canvas.draw_rect(Rect2(14, 14, sz.x - 28, sz.y - 28), Color(0.88, 0.68, 0.24, 0.38), false, 2.0)
+		_victory_bg_canvas.draw_rect(Rect2(22, 22, sz.x - 44, sz.y - 44), Color(0.65, 0.48, 0.18, 0.24), false, 1.0)
+	)
+	victory_summary_overlay.add_child(_victory_bg_canvas)
 
 	var outer_box := PanelContainer.new()
 	outer_box.set_anchors_preset(Control.PRESET_CENTER)
@@ -17156,14 +17542,22 @@ func _build_victory_summary_overlay() -> void:
 			victory_crown_ctrl.draw_line(r0, r1, Color(1.0, 0.86, 0.30, 0.32), 2.5, true)
 		if DisplayServer.get_name() == "headless" or not is_instance_valid(_victory_crown_pivot):
 			var bob := sin(ct * 3.4) * 3.5
+			# Engraved golden laurel wreath + chalice/crest medallion
+			for side in [-1.0, 1.0]:
+				for li in range(6):
+					var la := -0.8 + float(li) * 0.28
+					var lp := cc + Vector2(side * cos(la) * 44.0, sin(la) * 34.0 + bob)
+					victory_crown_ctrl.draw_circle(lp, 5.2, Color(0.92, 0.72, 0.22, 0.85))
+			victory_crown_ctrl.draw_arc(cc + Vector2(0, bob), 34.0, 0.0, TAU, 40, Color(1.0, 0.84, 0.28, 0.92), 3.0, true)
+			victory_crown_ctrl.draw_circle(cc + Vector2(0, bob), 28.0, Color(0.18, 0.09, 0.05, 0.95))
 			var c_poly := PackedVector2Array([
-				cc + Vector2(-42, 22 + bob), cc + Vector2(-48, -14 + bob),
-				cc + Vector2(-24, 4 + bob), cc + Vector2(0, -28 + bob),
-				cc + Vector2(24, 4 + bob), cc + Vector2(48, -14 + bob),
-				cc + Vector2(42, 22 + bob),
+				cc + Vector2(-20, 12 + bob), cc + Vector2(-24, -8 + bob),
+				cc + Vector2(-11, 2 + bob), cc + Vector2(0, -16 + bob),
+				cc + Vector2(11, 2 + bob), cc + Vector2(24, -8 + bob),
+				cc + Vector2(20, 12 + bob),
 			])
-			victory_crown_ctrl.draw_colored_polygon(c_poly, Color(1.0, 0.82, 0.22))
-			victory_crown_ctrl.draw_polyline(c_poly + PackedVector2Array([c_poly[0]]), Color(0.18, 0.10, 0.04), 2.6, true)
+			victory_crown_ctrl.draw_colored_polygon(c_poly, Color(1.0, 0.84, 0.26))
+			victory_crown_ctrl.draw_polyline(c_poly + PackedVector2Array([c_poly[0]]), Color(0.18, 0.10, 0.04), 2.2, true)
 	)
 	vb.add_child(victory_crown_ctrl)
 
@@ -17302,14 +17696,18 @@ func _build_victory_summary_overlay() -> void:
 	_style_action_button(victory_continue_btn, Color(0.32, 0.18, 0.05, 0.98), Color(1.0, 0.84, 0.30), 22)
 	victory_continue_btn.pressed.connect(func():
 		_battle_session_token += 1
+		dramatic_lighting_dim = 0.0
 		if victory_summary_overlay:
 			victory_summary_overlay.visible = false
+		if is_instance_valid(_chalice_win_stage):
+			_chalice_win_stage.queue_free()
+			_chalice_win_stage = null
 		if visible:
 			emit_signal("exit_to_map_requested")
 	)
 	vb.add_child(victory_continue_btn)
 
-func _show_victory_summary_overlay(wager_payout: int, win_gold: int) -> void:
+func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: float = 3.65) -> void:
 	if not victory_summary_overlay:
 		return
 	var best_played := maxi(10, match_best_slam)
@@ -17317,9 +17715,9 @@ func _show_victory_summary_overlay(wager_payout: int, win_gold: int) -> void:
 	if victory_title_lbl:
 		victory_title_lbl.text = _tr("✦ VICTORY! ✦", "✦ VÍTĚZSTVÍ! ✦")
 	if _victory_stat_vals.size() >= 4:
-		_victory_stat_vals[0].text = "%d / %d" % [player_score, target_score]
+		_victory_stat_vals[0].text = "0 / %d" % target_score
 		_victory_stat_vals[1].text = "♥ %d / %d HP" % [player_hp, player_max_hp]
-		_victory_stat_vals[2].text = "+%d g (+%dg)" % [win_gold, wager_payout]
+		_victory_stat_vals[2].text = "+0 g (+%dg)" % wager_payout
 		_victory_stat_vals[3].text = your_desc
 	if victory_stats_lbl:
 		victory_stats_lbl.text = _tr(
@@ -17332,13 +17730,176 @@ func _show_victory_summary_overlay(wager_payout: int, win_gold: int) -> void:
 	victory_summary_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	victory_summary_overlay.modulate.a = 0.0
 	var tw := victory_summary_overlay.create_tween()
-	tw.tween_interval(3.65)
+	tw.tween_interval(maxf(0.0, delay_sec))
 	tw.tween_callback(func():
+		if turn_banner_grp:
+			turn_banner_grp.visible = false
+		if stagger_callout_pill:
+			stagger_callout_pill.visible = false
 		if is_instance_valid(victory_summary_overlay):
 			victory_summary_overlay.visible = true
 			victory_summary_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+			if is_instance_valid(_victory_bg_canvas):
+				_victory_bg_canvas.queue_redraw()
+			if _victory_stat_vals.size() >= 4:
+				var c_tw := victory_summary_overlay.create_tween()
+				c_tw.tween_method(func(u: float):
+					if _victory_stat_vals.size() >= 3:
+						_victory_stat_vals[0].text = "%d / %d" % [int(round(float(player_score) * u)), target_score]
+						_victory_stat_vals[2].text = "+%d g (+%dg)" % [int(round(float(win_gold) * u)), wager_payout]
+				, 0.0, 1.0, 0.78).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	)
 	tw.tween_property(victory_summary_overlay, "modulate:a", 1.0, 0.42)
+
+
+func _play_chalice_score_victory_cinematic(wager_payout: int, win_gold: int) -> void:
+	finisher_anim_active = true
+	cards_tucked = true
+	if turn_banner_grp:
+		turn_banner_grp.visible = false
+		_last_turn_toast_key = ""
+	if stagger_callout_pill:
+		stagger_callout_pill.visible = false
+	if table_status_label3d:
+		table_status_label3d.visible = false
+	if quick_action_bar:
+		quick_action_bar.visible = false
+	if stack_action_bar:
+		stack_action_bar.visible = false
+	if veto_standalone_panel:
+		veto_standalone_panel.visible = false
+
+	dramatic_lighting_tint = Color(1.0, 0.78, 0.24)
+	var dim_tw := create_tween()
+	dim_tw.tween_property(self, "dramatic_lighting_dim", 0.86, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	if is_instance_valid(_chalice_win_stage):
+		_chalice_win_stage.queue_free()
+	_chalice_win_stage = Control.new()
+	_chalice_win_stage.name = "ChaliceScoreWinStage"
+	_chalice_win_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chalice_win_stage.z_index = 46
+	_chalice_win_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(_chalice_win_stage)
+
+	var vp_sz := hud_root.size if hud_root.size.x > 100.0 else Vector2(1366.0, 768.0)
+	var start_pos := Vector2(80.0, 94.0)
+	var end_pos := vp_sz * 0.5
+	var burst_state := {"t": -1.0}
+
+	var fx_layer := Control.new()
+	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.draw.connect(func():
+		var c := end_pos
+		var bt_val: float = float(burst_state["t"])
+		var beam_poly := PackedVector2Array([
+			Vector2(c.x - 90.0, 0.0), Vector2(c.x + 90.0, 0.0),
+			Vector2(c.x + 260.0, vp_sz.y), Vector2(c.x - 260.0, vp_sz.y),
+		])
+		fx_layer.draw_colored_polygon(beam_poly, Color(1.0, 0.82, 0.28, 0.10))
+		if bt_val >= 0.0:
+			for ri in range(3):
+				var ru := clampf(bt_val * 1.4 - float(ri) * 0.16, 0.0, 1.0)
+				if ru > 0.0 and ru < 1.0:
+					var rad := lerpf(36.0, 420.0, ru)
+					fx_layer.draw_arc(c, rad, 0.0, TAU, 64, Color(1.0, 0.88, 0.34, (1.0 - ru) * 0.88), 5.0 - ru * 3.0, true)
+			for si in range(84):
+				var sa := float(si) * (TAU / 84.0) + float(si % 3) * 0.17
+				var spd := 180.0 + float((si * 37) % 240)
+				var sp := c + Vector2(cos(sa), sin(sa)) * (bt_val * spd) + Vector2(0.0, bt_val * bt_val * 120.0)
+				var sa_alpha := clampf(1.0 - bt_val * 0.95, 0.0, 1.0)
+				fx_layer.draw_circle(sp, 3.6 if (si % 4 == 0) else 2.2, Color(1.0, 0.90, 0.36, sa_alpha))
+	)
+	_chalice_win_stage.add_child(fx_layer)
+
+	var chalice_holder := Control.new()
+	chalice_holder.position = start_pos
+	chalice_holder.size = Vector2(120, 120)
+	chalice_holder.pivot_offset = Vector2(60, 60)
+	chalice_holder.scale = Vector2(1.0, 1.0)
+	chalice_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chalice_win_stage.add_child(chalice_holder)
+
+	var back_fire := ColorRect.new()
+	back_fire.size = Vector2(120, 120)
+	back_fire.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bf_mat := ShaderMaterial.new()
+	bf_mat.shader = CHALICE_FIRE_SHADER
+	bf_mat.set_shader_parameter("progress", 0.65)
+	bf_mat.set_shader_parameter("heat_surge", 0.8)
+	bf_mat.set_shader_parameter("front_pass", 0.0)
+	back_fire.material = bf_mat
+	chalice_holder.add_child(back_fire)
+
+	var vessel := TextureRect.new()
+	vessel.position = Vector2(6, 6)
+	vessel.size = Vector2(108, 108)
+	vessel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vessel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vessel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v_mat := ShaderMaterial.new()
+	v_mat.shader = CHALICE_VESSEL_SHADER
+	v_mat.set_shader_parameter("progress", 0.85)
+	v_mat.set_shader_parameter("heat_surge", 1.2)
+	v_mat.set_shader_parameter("fire_tint", Color(1.0, 0.86, 0.30, 1.0))
+	vessel.material = v_mat
+	var ch_3d := _load_blender_ui_tex("chalice_3d.png")
+	if ch_3d != null:
+		vessel.texture = ch_3d
+	elif not charge_tier_textures.is_empty():
+		vessel.texture = charge_tier_textures.back()
+	chalice_holder.add_child(vessel)
+
+	var front_fire := ColorRect.new()
+	front_fire.size = Vector2(120, 120)
+	front_fire.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ff_mat := ShaderMaterial.new()
+	ff_mat.shader = CHALICE_FIRE_SHADER
+	ff_mat.set_shader_parameter("progress", 0.65)
+	ff_mat.set_shader_parameter("heat_surge", 0.8)
+	ff_mat.set_shader_parameter("front_pass", 1.0)
+	front_fire.material = ff_mat
+	chalice_holder.add_child(front_fire)
+
+	var my_sess := _battle_session_token
+	var ctw := _chalice_win_stage.create_tween()
+	ctw.set_parallel(true)
+	ctw.tween_property(chalice_holder, "position", end_pos - Vector2(60.0, 60.0), 1.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	ctw.tween_property(chalice_holder, "scale", Vector2(3.4, 3.4), 1.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	ctw.tween_method(func(u: float):
+		bf_mat.set_shader_parameter("progress", lerpf(0.65, 1.0, u))
+		bf_mat.set_shader_parameter("heat_surge", lerpf(0.8, 2.0, u))
+		ff_mat.set_shader_parameter("progress", lerpf(0.65, 1.0, u))
+		ff_mat.set_shader_parameter("heat_surge", lerpf(0.8, 2.0, u))
+		v_mat.set_shader_parameter("progress", 1.0)
+		v_mat.set_shader_parameter("heat_surge", lerpf(1.2, 2.0, u))
+	, 0.0, 1.0, 1.35)
+	ctw.chain().tween_callback(func():
+		if my_sess != _battle_session_token or not is_inside_tree():
+			return
+		emit_signal("play_sfx_requested", "bankai_ignite")
+		emit_signal("play_sfx_requested", "prop_coins")
+		_trigger_screen_juice(Color(1.0, 0.86, 0.30), 0.95, 1.0, 0.55)
+		cam_spring.trigger_score_recoil(maxi(600, target_score), 8.0, 1.25)
+		if hud_root:
+			_spawn_hud_sparkles(end_pos, Color(1.0, 0.88, 0.34), 48)
+		var btw := fx_layer.create_tween()
+		btw.tween_method(func(v: float):
+			burst_state["t"] = v
+			if is_instance_valid(fx_layer):
+				fx_layer.queue_redraw()
+		, 0.0, 1.0, 1.15)
+	)
+	ctw.chain().tween_interval(1.10)
+	ctw.chain().tween_property(_chalice_win_stage, "modulate:a", 0.0, 0.25)
+	ctw.chain().tween_callback(func():
+		if is_instance_valid(_chalice_win_stage):
+			_chalice_win_stage.queue_free()
+			_chalice_win_stage = null
+	)
+
+	_show_victory_summary_overlay(wager_payout, win_gold, 2.35)
 
 func _build_defeat_summary_overlay() -> void:
 	defeat_summary_overlay = Control.new()
@@ -17645,15 +18206,21 @@ func _check_win_or_redeal() -> bool:
 	if ko_win or player_score >= target_score or time_up_win:
 		busy_animating = true
 		emit_signal("play_sfx_requested", "win")
-		_play_sword_execution_finisher(true)
 		table_status_label3d.text = ""
 		var wager_payout := (100 + duel_sword_bonus_gold) if active_wager_type == "SWORD" else (wager_gold_amount if active_wager_type == "GOLD" else 45)
 		match_bonus_gold += wager_payout
-		var win_banner_title := _tr("KNOCKOUT! RIVAL SLAIN (0 ♥ HP)", "K.O.! SOUPEŘ PADL (0 ♥ HP)") if ko_win else (_tr("RIVAL EXECUTED BY SWORD OATH!", "SOUPEŘ POPRAVEN PŘÍSAHOU MEČE!") if active_wager_type == "SWORD" else _tr("VICTORY BY THE BLADE", "VÍTĚZSTVÍ ČEPELÍ"))
-		var win_banner_sub := _tr("Sword Bet Won! Rival executed (+%dg)!" % wager_payout, "Sázka na Meč vyhrána! (+%dg)" % wager_payout) if active_wager_type == "SWORD" else _tr("Wager Won (+%dg) — Score: %d | %d/%d HP" % [wager_payout, player_score, player_hp, player_max_hp], "Sázka vyhrána (+%dg) — Skóre: %d | %d/%d HP" % [wager_payout, player_score, player_hp, player_max_hp])
-		_flash_turn_toast(win_banner_title, win_banner_sub, Color(1.0, 0.34, 0.26) if (active_wager_type == "SWORD" or ko_win) else Color(1.0, 0.84, 0.28), 2.4, true)
 		var win_gold := int(active_stage_data.get("gold", 90)) + match_bonus_gold + (15 if (not tutorial_mode and "REL_GREED" in run_active_relics) else 0)
-		_show_victory_summary_overlay(wager_payout, win_gold)
+		var use_sword_finisher := ko_win or (active_wager_type == "SWORD")
+		if use_sword_finisher:
+			_last_win_cinematic_type = "sword"
+			_play_sword_execution_finisher(true)
+			var win_banner_title := _tr("KNOCKOUT! RIVAL SLAIN (0 ♥ HP)", "K.O.! SOUPEŘ PADL (0 ♥ HP)") if ko_win else _tr("RIVAL EXECUTED BY SWORD OATH!", "SOUPEŘ POPRAVEN PŘÍSAHOU MEČE!")
+			var win_banner_sub := _tr("Sword Bet Won! Rival executed (+%dg)!" % wager_payout, "Sázka na Meč vyhrána! (+%dg)" % wager_payout) if active_wager_type == "SWORD" else _tr("Wager Won (+%dg) — Score: %d | %d/%d HP" % [wager_payout, player_score, player_hp, player_max_hp], "Sázka vyhrána (+%dg) — Skóre: %d | %d/%d HP" % [wager_payout, player_score, player_hp, player_max_hp])
+			_flash_turn_toast(win_banner_title, win_banner_sub, Color(1.0, 0.34, 0.26), 2.4, true)
+			_show_victory_summary_overlay(wager_payout, win_gold, 3.65)
+		else:
+			_last_win_cinematic_type = "chalice"
+			_play_chalice_score_victory_cinematic(wager_payout, win_gold)
 		emit_signal("match_won_details", {
 			"score": player_score,
 			"carry_out_score": player_score,
@@ -17873,6 +18440,20 @@ func _refresh_table_labels() -> void:
 			stack_action_bar.visible = false
 			if quick_action_bar:
 				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked() and not (tutorial_mode and (tutorial_step == 0 or tutorial_step >= 8))
+			if is_instance_valid(quick_draw_btn) and quick_action_bar and quick_action_bar.visible:
+				var has_play := false
+				for pc_chk in player_hand:
+					if _can_play(pc_chk):
+						has_play = true
+						break
+				var pulse_draw := (not has_play) or (tutorial_mode and tutorial_step == 2 and tutorial_substep == 1)
+				if pulse_draw:
+					var sp := 1.0 + 0.055 * (0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.0068))
+					quick_draw_btn.scale = Vector2(sp, sp)
+					quick_draw_btn.modulate = Color(1.06, 1.12, 1.15)
+				else:
+					quick_draw_btn.scale = Vector2.ONE
+					quick_draw_btn.modulate = Color.WHITE
 
 	# Pop-In Top-Center Crown Callout: shows active Turn & Wager Stake concisely without overlapping!
 	if not (busy_animating and (player_score >= target_score or ai_score >= target_score)):
@@ -18626,3 +19207,8 @@ func trigger_hud_signature_glints_preview() -> void:
 		hud_sheen_overlay.queue_redraw()
 	if is_instance_valid(player_hp_heart) and player_hp_heart.has_method("trigger_signature_sheen_preview"):
 		player_hp_heart.call("trigger_signature_sheen_preview")
+
+
+func _exit_tree() -> void:
+	Fx.clear_static_caches()
+	SwordCardAnim.clear_static_caches()

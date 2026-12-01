@@ -28,27 +28,6 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 
 ---
 
-## 🔥 Aktuální Vlna F (`v0.216+`) — Radikální Polish, Nulové Mikrolagy, Fullscreen Výhra & Příběh
-> **Master Blueprint:** [docs/WAVE_F_RADICAL_POLISH_PLAN.md](docs/WAVE_F_RADICAL_POLISH_PLAN.md)
-
-### ⚡ Podvlna F1 — Výkon, Theodorik, Zarovnání HUDu & `DRAW CARD [S]`
-- [ ] **F1.1 Nulové mikrolagy při pokládání karet (`battle_table_3d.gd`, `fx_lib.gd`, `sword_card_animator.gd`):** Pre-warm všech shaderů a VFX během loading screenu, material/particle pooling a náhrada redundantních volání `_rebuild_all_3d_hands()` za 1× per-frame dirty-flag + in-place update ruky bez destrukce 3D meshů.
-- [ ] **F1.2 Usazený Theodorik & temné krčmové nasvícení (`battle_table_3d.gd`, `character_rig_3d.gd`, `character_3d_woodcut_gouache.gdshader`):** Snížit Theodorika níž za obrubu stolu (aby seděl a nelevitoval nad stolem) a stáhnout přesvícení (`tutorial_ghost_light` + `opp_key_light`) do výrazného šerosvitu lucerny.
-- [ ] **F1.3 Zarovnání `LAST PLAY` v Scoreboardu (`battle_table_3d.gd`):** Posunout `combo_hud_grp` + `score_calc_bg_anim_rect` i zlaté rohové závorky `combo_dial_ctrl` výše a přesně dovnitř břidlicového výřezu `ScoreBoardBg3D`, aby spodní rohy nepřečnívaly pod panel.
-- [ ] **F1.4 Třetí spodní tlačítko `DRAW CARD [S]` + klávesa `S` (`battle_table_3d.gd`):** Rozšířit `quick_action_bar` na 3 vyvážená tlačítka (`PLAY CARD [W]` | `DRAW CARD [S]` | `VIEW TABLE [SPACE]`) a napojit `KEY_S` na `_player_draw_from_3d_deck()` s vizuální výzvou, když hráč nemá co hrát.
-
-### 🏆 Podvlna F2 — Fullscreen Výhra s Zoomem na Kalich & Radikální `BATTLE MIST`
-- [ ] **F2.1 Zoom-In na Zlatý Kalich při Výhře na Body (`battle_table_3d.gd`):** Oddělit bodovou výhru od popravčí sekvence mečem a vytvořit filmový **2.6s Zoom-In na Zlatý Kalich** (ohňový shader na `100%`, exploze tekutého zlata, tlakové prstence a jiskry), ze kterého plynule vzejde fullscreen vítězství bez prosvítajících bannerů vzadu.
-- [ ] **F2.2 Fullscreen Animovaná Obrazovka Výhry (`battle_table_3d.gd`):** Přestavět `victory_summary_overlay` na `PRESET_FULL_RECT` s živým animovaným pozadím (zlaté paprsky, plující karty, uhlíky), rytým kovaným erbem/kalichem místo ploché žluté korunky, postupným count-upem kořisti a dominantním tlačítkem pokračování.
-- [ ] **F2.3 Radikální Rework `BATTLE MIST` (`battle_table_3d.gd`):** Stáhnout texty na ikonové štítky (`✓ +10` / `✕ +1🃏 +15`), přidat živý shader vířící mlhy na pozadí, staggered flip 4 tarotových karet z mlhy, hover levitaci se zlatým odleskem, rudý urgency pulse pod `4s` a efektní rozprsk mlhy po volbě.
-
-### 📖 Podvlna F3 — Příběh v Celé Kampani, Deck v Tutoriálu & Živý Animovaný Bazar
-- [ ] **F3.1 Příběhové komiksy napříč celou kampaní (`downpour_root.gd`, `lialo_catalog.gd`):** Napojit všechny existující scény (`COMIC_ERA1..5_INTRO` v Stage 0, `COMIC_ERA1..5_MICRO` v Stage 1, `COMIC_FLASHBACK_1..3` & `COMIC_FLASHBACK_TWIST` před Bossy, `COMIC_ERA1..4_WIN` + 3 Epilogy), zvednout migraci `story_comic_version = 216` a přidat pečetní story odznak na uzly mapy.
-- [ ] **F3.2 Interaktivní Deck & Deck Builder v Tutoriálu (`battle_table_3d.gd`, `downpour_root.gd`):** Přidat přímý interaktivní krok Balíčku (`[S]` / 3D balíček) do Tutoriálu 1 + odemknout krátkou prohlídku Deck Builderu hned po Tutoriálu (místo čekání až po 2. bitvě).
-- [ ] **F3.3 Živý Animovaný Bazar / Kovář (`downpour_root.gd`, `battle_table_3d.gd`):** Živé mihotavé svíčkové/výhňové pozadí, staggered pružinové rozdání karet nabídek, hover zdvih se světelným odleskem, exploze letících zlaťáků & razítko při nákupu, sweep animace Rerollu a kovářské jiskry při opravě relikvií.
-
----
-
 ## 📱 Sociální sítě (TikTok & Instagram — Human-Edited Pipeline)
 > **Master Strategie:** [docs/SOCIAL_MEDIA_CONTENT_PLAN.md](docs/SOCIAL_MEDIA_CONTENT_PLAN.md) | **Audio Prompty:** [docs/SFX_GENERATION_LIST.md](docs/SFX_GENERATION_LIST.md)
 
