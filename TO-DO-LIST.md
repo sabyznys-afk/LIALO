@@ -43,11 +43,11 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - [x] **E4.2 Přirozený lidský přepis dialogů Bossů, Soupeřů & Theodorika (`scripts/campaign/campaign_story_data.gd`, `scripts/ui/deck_builder_panel.gd`):**
   - Přepsány všechny bubliny ve **22/22 komiksech** (`COMIC_SCENES`), všech **15×4 bojových replik** (`COMBAT_BARKS`), všech **5 érách náhodných hlášek** (`RANDOM_COMBAT_BARKS`) i hlášky rádce v Deck Builderu v EN i CS do úderného lidského tónu bez AI frází a technických kódů v řeči postav (včetně opravy `antika` nápovědy na Bazar po 2. kole). Ověřeno přes [verify_e4_landmarks_closeup.png](screenshots/verify_e4_landmarks_closeup.png) na RTX 4060 GPU a **6/6** headless testy (`exit 0`).
 
-### 🃏 Vlna E5 — Lobby 100+ Měnících se Animací Karet *(Minecraft Splash Style)*
-- [ ] **E5.1 100+ karetních animací v pozadí Lobby (`downpour_root.gd`):** Generátor & přehrávač 100+ unikátních choreografií, které se náhodně střídají v pozadí hlavního menu.
+### ✅ Vlna E5 — Lobby 100+ Měnících se Animací Karet *(Minecraft Splash Style — Hotovo & Ověřeno)*
+- [x] **E5.1 109 karetních animací v pozadí Lobby (`scripts/ui/lobby_card_choreographer.gd`, `scripts/downpour_root.gd`):** Generátor & přehrávač **109 unikátních choreografií** napříč **26 vizuálními enginy** (*Ouroboros Loop*, *Cathedral Rose*, *Twin DNA Helix*, *Prague Clockwork*, *Storm Maelstrom*, *Mirror Shatter Gate*, *Pharaoh Pyramid*, *Celestial Orrery*, *Imperial Fireworks*, 5× karetní duely rytíře/fénixe/šaška aj.) s Fisher-Yates náhodným střídáním bez opakování a klikacím Minecraft-splash štítkem vlevo dole. Ověřeno na RTX 4060 GPU (`verify_e5_lobby_choreographies.png`) i headless testem (`verify_wave_e5_e6_m5.gd`).
 
-### ⚔️ Vlna E6 — Multiplayer (`MP`) Overhaul & ElevenLabs Audio Integrace
-- [ ] **E6.1 MP 10+ Animací, Assets, Piktogramy & VFX:** Rozšíření online multiplayeru o 10+ výrazných animací tahů, lepší ikony a částicové efekty.
+### ✅ Vlna E6 — Multiplayer (`MP`) Overhaul & ElevenLabs Audio Integrace *(Hotovo & Ověřeno)*
+- [x] **E6.1 MP 10+ Animací, Assets, Piktogramy & VFX (`tools/generate_mp_woodcut_icons.py`, `scripts/mp/mp_anim_fx.gd`, `scripts/mp/mp_battle_table_3d.gd`, `scripts/mp/mp_lobby_overlay.gd`):** Vygenerováno **12 ručně rytých woodcut MP ikon** (`assets/ui/icons/icon_mp_*.png`) + rytý arénový prstenec `mp_card_clash_ring.png`; vytvořen modul `MpAnimFx` se **14 3D animacemi a VFX** (`CARD_PLAY`, `2×–4×` kombo střety, sedmový řetěz, esové kopí, H-vír, štítová kupole & odraz, `PARRY_WINDUP`, `PARRY_DEFLECT`, `SHED_OVERDRIVE`, `BLOOD_DRAW`, `GHOST_ACT`, `CHRONOS_SAVE`, `BANKAI_AWAKENING` + směrový recoil postav) a přidána 4tlačítková taktická lišta reakcí vedle `Log [L]`. Ověřeno přes `verify_e6_mp_icon_sheet.png`, `verify_e6_mp_icons_vfx.png` na RTX 4060 GPU i `verify_wave_e5_e6_m5.gd`.
 - [x] **E6.2 ElevenLabs Audio Pack:** Integrováno všech **20 unikátních ElevenLabs MP3** z archivu do `assets/audio/` (**Priorita B:** `10/10` stolních relikvií + **Priorita C:** `shield_charge_1/2`, `shield_block`, `shield_reflect`, `bankai_ignite`, `overcharge_warn`, `edition_mage/knight/merchant/thief`), doplněno **6 bezduplicitních aliasů** v `downpour_root.gd` (`shield_charge_3`, `prop_coins`, `prop_dice`, `prop_tankard`, `boss_omen`, `sword_draw`) a napojeny všechny živé herní spouštěče v `battle_table_3d.gd`, `mp/mp_battle_table_3d.gd` i `battle/bankai_fx.gd`. Ověřeno přes `--import`, všech **26/26** klíčů + `BankaiFx` stinger a **6/6** hlavních headless testovacích sad (`exit 0`).
 
 ---
@@ -180,12 +180,12 @@ Po každé dokončené podvlně spusť všechny aktivní headless testovací sad
 
 ---
 
-## 🎨 Zbývající Vlny Grafiky & Příběhu (Campaign Story v2.0 — M2B–M6)
+## ✅ Dokončená Vlna Grafiky & Příběhu (Campaign Story v2.0 — M2B–M6)
 > **Master Blueprint:** [CAMPAIGN_STORY_V2_MASTER_PLAN.md](docs/CAMPAIGN_STORY_V2_MASTER_PLAN.md)
-- [ ] **M2B + M3 (Model Sheets 5 Bossů + Vlna 1 Grafiky Akt I–V & Epilog):** Vygenerovat `sheet_ramesses`, `sheet_caesar`, `sheet_charles4`, `sheet_anne_bonny`, `sheet_capone` + 2.5D vrstvy (`build_comic_layers.py`) pro `COMIC_ERA1–5_*` a `COMIC_EPILOGUE_FINALE`.
-- [ ] **M4 (Vlna 2 Boss Phase 2/3 Cut-In Grafika):** Vygenerovat detailní panely pro `COMIC_BOSS1..4_PHASE2` a `COMIC_CAPONE_PHASE3_FLASH`.
-- [ ] **M5 (Mezihry, 3 Konce & Kronika Codex):** Vytvořit `story_interlude_modal.gd` (`INTERLUDE_CHOICES` po bossech), přepracovat `chronicle_codex_panel.gd` (vizualizace 5 Pečetí + tajné stránky) a vyrobit grafiku Vlny 3 (`COMIC_FLASHBACK_*`, `COMIC_EPILOGUE_THRONE`, `COMIC_EPILOGUE_DEATH`).
-- [ ] **M6 (Audio Příběhu):** Charakterové voice chimes (Theodorik, Ramesse II., Caesar, Karel IV., Anne Bonny, Capone, Převozník Popela) + komiksové SFX (`sfx_comic_ink_brush`, `sfx_comic_seal_crack`).
+- [x] **M2B + M3 (Model Sheets 5 Bossů + Vlna 1 Grafiky Akt I–V & Epilog):** Vygenerovány `sheet_ramesses.png`, `sheet_caesar.png`, `sheet_charles4.png`, `sheet_anne_bonny.png`, `sheet_capone.png` v `assets/story/sheets/` + všech `22/22` komiksů (`65` panelů, 5 vrstev) v `assets/story/comics/` *(dokončeno ve Vlně D)*.
+- [x] **M4 (Vlna 2 Boss Phase 2/3 Cut-In Grafika):** Vygenerovány všechny vrstvené panely pro `COMIC_BOSS1..4_PHASE2` a `COMIC_CAPONE_PHASE3_FLASH` *(dokončeno ve Vlně D)*.
+- [x] **M5 (Mezihry, 3 Konce & Kronika Codex — `story_interlude_modal.gd`, `chronicle_codex_panel.gd`, `downpour_root.gd`):** Vytvořen po-bossový dialog `StoryInterludeModal` pro všech 5 ér s větvícími volbami (Cesta Úsvitu vs Cesta Trůnu, odměny v zlaťácích a odemykání pečetí/konců včetně `COMIC_EPILOGUE_FINALE`, `COMIC_EPILOGUE_THRONE` a `COMIC_EPILOGUE_DEATH` při porážce od Capona) + `ChronicleCodexPanel` v Kronice (5 Pečetí, ukazatel cesty Úsvit/Trůn, přehrávač 3 epilogů). Ověřeno přes `verify_m5_interlude.png`, `verify_m5_codex.png` a `verify_wave_e5_e6_m5.gd`.
+- [x] **M6 (Audio Příběhu):** Charakterové voice profily (`VOICE_PROFILES` v `campaign_story_data.gd`) i všech 5 komiksových SFX (`sfx_comic_ink_brush`, `sfx_comic_seal_crack`, `sfx_comic_shing`, `sfx_comic_wooden_slam`, `sfx_comic_whoosh`) a `boss_omen` integrovány a napojeny v `downpour_root.gd` & `comic_cutscene_player.gd`.
 
 ---
 

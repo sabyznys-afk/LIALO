@@ -18,6 +18,7 @@ const TavernBuilder = preload("res://scripts/battle/tavern_scene_builder.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
+const MpAnim = preload("res://scripts/mp/mp_anim_fx.gd")
 
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
@@ -1162,12 +1163,17 @@ func _build_hud() -> void:
 	pvb.alignment = BoxContainer.ALIGNMENT_CENTER
 	pvb.add_theme_constant_override("separation", 12)
 	parry_panel.add_child(pvb)
+	var parry_hdr := HBoxContainer.new()
+	parry_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	parry_hdr.add_theme_constant_override("separation", 10)
+	parry_hdr.add_child(Icons.make_icon_rect("mp_parry", 28, Color(1.0, 0.72, 0.36)))
 	parry_title_lbl = Label.new()
 	parry_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_apply_font(parry_title_lbl, true)
 	parry_title_lbl.add_theme_font_size_override("font_size", 24)
 	parry_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.34, 0.28))
-	pvb.add_child(parry_title_lbl)
+	parry_hdr.add_child(parry_title_lbl)
+	pvb.add_child(parry_hdr)
 	parry_timer_lbl = Label.new()
 	parry_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_apply_font(parry_timer_lbl, false)
@@ -1190,12 +1196,13 @@ func _build_hud() -> void:
 	ghb.alignment = BoxContainer.ALIGNMENT_CENTER
 	ghb.add_theme_constant_override("separation", 12)
 	ghost_panel.add_child(ghb)
+	ghb.add_child(Icons.make_icon_rect("mp_ghost", 22, Color(0.68, 0.94, 1.0)))
 	ghost_cd_lbl = Label.new()
 	ghost_cd_lbl.text = "TAVERN GHOST — Ready!"
 	_apply_font(ghost_cd_lbl, true)
 	ghost_cd_lbl.add_theme_color_override("font_color", Color(0.68, 0.92, 1.0))
 	ghb.add_child(ghost_cd_lbl)
-	for ga in [["GHOST_HEX", "Curse Target (-8 HP)", "dagger"], ["GHOST_BLESS", "Shield Target (+10)", "shield"], ["GHOST_SUIT", "Shift Suit", "mist"]]:
+	for ga in [["GHOST_HEX", "Curse Target (-8 HP)", "mp_blood_draw"], ["GHOST_BLESS", "Shield Target (+10)", "mp_shield_reflect"], ["GHOST_SUIT", "Shift Suit", "mp_vortex"]]:
 		var gb := Button.new()
 		gb.text = ga[1]
 		Icons.apply_button_icon(gb, ga[2], 14)
@@ -1308,6 +1315,11 @@ func _build_hud() -> void:
 	rtvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	round_transition_ribbon.add_child(rtvb)
 
+	var rt_hdr := HBoxContainer.new()
+	rt_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	rt_hdr.add_theme_constant_override("separation", 10)
+	rt_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rt_hdr.add_child(Icons.make_icon_rect("mp_round_bell", 26, Color(1.0, 0.88, 0.42)))
 	round_transition_title_lbl = Label.new()
 	round_transition_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_apply_font(round_transition_title_lbl, true)
@@ -1316,7 +1328,8 @@ func _build_hud() -> void:
 	round_transition_title_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.02, 1.0))
 	round_transition_title_lbl.add_theme_constant_override("outline_size", 6)
 	round_transition_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rtvb.add_child(round_transition_title_lbl)
+	rt_hdr.add_child(round_transition_title_lbl)
+	rtvb.add_child(rt_hdr)
 
 	round_transition_sub_lbl = Label.new()
 	round_transition_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1349,14 +1362,14 @@ func _build_hud() -> void:
 	freelook_badge_lbl.add_theme_color_override("font_color", Color(0.74, 0.92, 1.0))
 	freelook_badge_panel.add_child(freelook_badge_lbl)
 
-	# Q7: Toggleable MP Combat Log Drawer [L]
+	# Q7: Toggleable MP Combat Log Drawer [L] (safely below 186px tall Heart+Shield plaque)
 	combat_log_toggle_btn = Button.new()
 	combat_log_toggle_btn.name = "MpCombatLogBtn"
 	combat_log_toggle_btn.text = "Log [L]"
 	Icons.apply_button_icon(combat_log_toggle_btn, "scroll", 14)
 	combat_log_toggle_btn.anchor_left = 0.0; combat_log_toggle_btn.anchor_right = 0.0
 	combat_log_toggle_btn.offset_left = 18; combat_log_toggle_btn.offset_right = 114
-	combat_log_toggle_btn.offset_top = 124; combat_log_toggle_btn.offset_bottom = 154
+	combat_log_toggle_btn.offset_top = 210; combat_log_toggle_btn.offset_bottom = 240
 	_style_tavern_btn(combat_log_toggle_btn, Color(0.11, 0.085, 0.06, 0.88), Color(0.72, 0.54, 0.24, 0.82), false, 8)
 	combat_log_toggle_btn.pressed.connect(func():
 		if is_instance_valid(combat_log_panel):
@@ -1365,11 +1378,43 @@ func _build_hud() -> void:
 	)
 	hud_root.add_child(combat_log_toggle_btn)
 
+	# E6.1: Compact 4-button MP Tavern Emote Bar right beside Log [L]
+	var emote_hb := HBoxContainer.new()
+	emote_hb.name = "MpEmoteBar"
+	emote_hb.anchor_left = 0.0; emote_hb.anchor_right = 0.0
+	emote_hb.offset_left = 122; emote_hb.offset_right = 318
+	emote_hb.offset_top = 210; emote_hb.offset_bottom = 240
+	emote_hb.add_theme_constant_override("separation", 5)
+	for em_raw in [
+		{"ic": "mp_combo_clash", "txt": "DUEL!", "col": Color(1.0, 0.84, 0.34), "sfx": "edition_knight"},
+		{"ic": "mp_shield_reflect", "txt": "GUARD!", "col": Color(0.45, 0.94, 1.0), "sfx": "shield_charge_1"},
+		{"ic": "mp_overdrive", "txt": "NICE SLAM!", "col": Color(0.46, 1.0, 0.66), "sfx": "edition_merchant"},
+		{"ic": "mp_execution", "txt": "BOLD MOVE!", "col": Color(1.0, 0.40, 0.34), "sfx": "edition_thief"},
+	]:
+		var em: Dictionary = em_raw as Dictionary
+		var eb := Button.new()
+		eb.custom_minimum_size = Vector2(36, 30)
+		eb.tooltip_text = str(em["txt"])
+		Icons.apply_button_icon(eb, str(em["ic"]), 18)
+		_style_tavern_btn(eb, Color(0.11, 0.085, 0.06, 0.88), (em["col"] as Color) * Color(0.9, 0.9, 0.9, 0.85), false, 7)
+		var em_txt: String = str(em["txt"])
+		var em_col: Color = em["col"] as Color
+		var em_sfx: String = str(em["sfx"])
+		eb.pressed.connect(func():
+			play_sfx_requested.emit(em_sfx)
+			var my_p: Vector3 = _seat_world_pos(my_seat, 1.15)
+			Fx.float_number(self, my_p + Vector3(0.0, 0.24, 0.0), em_txt, em_col, 56, 0.22, 0.95, 1.35)
+			Fx.burst(self, my_p + Vector3(0.0, 0.14, 0.0), em_col, 14, 1.1, 0.42, 0.028, 1.2, true, 140.0)
+			_append_combat_log("[color=#ffd966]%s:[/color] %s" % [str(_get_pub_seat(my_seat).get("name", "You")), em_txt])
+		)
+		emote_hb.add_child(eb)
+	hud_root.add_child(emote_hb)
+
 	combat_log_panel = PanelContainer.new()
 	combat_log_panel.name = "MpCombatLogDrawer"
 	combat_log_panel.anchor_left = 0.0; combat_log_panel.anchor_right = 0.0
 	combat_log_panel.offset_left = 18; combat_log_panel.offset_right = 378
-	combat_log_panel.offset_top = 160; combat_log_panel.offset_bottom = 390
+	combat_log_panel.offset_top = 246; combat_log_panel.offset_bottom = 466
 	combat_log_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.06, 0.045, 0.035, 0.92), Color(0.72, 0.54, 0.24, 0.85), 2, 10, 10))
 	combat_log_panel.visible = false
 	hud_root.add_child(combat_log_panel)
@@ -1457,13 +1502,18 @@ func _on_public_state(state: Dictionary) -> void:
 		var is_alive := bool(s["alive"])
 		var is_turn := (si == t_seat and is_alive)
 		if is_instance_valid(turn_strip_box):
-			var pill := Label.new()
-			var mark := "> " if is_turn else ("" if is_alive else "[GHOST] ")
-			pill.text = "%s%s" % [mark, str(s["name"])]
-			_apply_font(pill, false)
-			pill.add_theme_font_size_override("font_size", 12)
-			pill.add_theme_color_override("font_color", Color(1.0, 0.86, 0.30) if is_turn else (Color(0.86, 0.90, 0.88) if is_alive else Color(0.55, 0.58, 0.62)))
-			turn_strip_box.add_child(pill)
+			var mark := "" if is_alive else "[GHOST] "
+			var pcol := Color(1.0, 0.86, 0.30) if is_turn else (Color(0.86, 0.90, 0.88) if is_alive else Color(0.55, 0.58, 0.62))
+			if is_turn or not is_alive:
+				var row := Icons.make_icon_label_row("mp_target" if is_turn else "mp_ghost", "%s%s" % [mark, str(s["name"])], 13, 12, pcol)
+				turn_strip_box.add_child(row)
+			else:
+				var pill := Label.new()
+				pill.text = str(s["name"])
+				_apply_font(pill, false)
+				pill.add_theme_font_size_override("font_size", 12)
+				pill.add_theme_color_override("font_color", pcol)
+				turn_strip_box.add_child(pill)
 
 		if seat_nodes.has(si):
 			var sn: Dictionary = seat_nodes[si]
@@ -1587,6 +1637,7 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			_append_combat_log("[color=#55f0ff]%s UNLEASHED %s![/color]" % [b_caster, gs_name])
 			_show_calligraphic_banner(gs_name, "%s — 4-CARD GRAND SEAL" % b_caster.to_upper(), 4, 3.2)
 			cam_kick_shake = maxf(cam_kick_shake, 0.72)
+			MpAnim.play_bankai_arena_pillar(self, _seat_world_pos(b_seat, 0.85), b_def.get("col", Color(0.32, 0.88, 1.0)))
 			if is_instance_valid(bankai_fx):
 				bankai_fx.trigger_bankai(b_id, b_caster, b_combo, "en", b_seat == my_seat)
 		"CARD_PLAY":
@@ -1668,9 +1719,23 @@ func _on_vfx_event(evt: Dictionary) -> void:
 				discard_suit_ring_mat.emission = play_suit_col
 				discard_suit_ring_mat.emission_energy_multiplier = 2.6
 			Fx.ring(self, Vector3(0.0, 0.845, 0.0), play_suit_col, 0.52 + (mult_f - 1.0) * 0.14, 0.42, 0.04, 1.8, 5.0)
+			MpAnim.play_card_flight_arc(self, from_p, center, play_suit_col, c_tier)
 			if c_tier >= 2:
-				Fx.beam(self, center + Vector3(0.0, 0.12, 0.0), to_p + Vector3(0.0, 0.16, 0.0), Color(0.45, 0.94, 1.0) if c_tier >= 3 else play_suit_col.lightened(0.25), 0.26)
-				Fx.burst(self, center + Vector3(0.0, 0.12, 0.0), play_suit_col.lightened(0.2), 14 + c_tier * 6, 1.3, 0.48, 0.030, 1.4, true, 160.0)
+				MpAnim.play_combo_clash_volley(self, from_p, center, to_p, play_suit_col, c_tier)
+			var lead_r_mp := str(lead_c.get("rank", ""))
+			var lead_cls_mp := Catalog.normalize_card_class(str(lead_c.get("edition", "NORMAL")))
+			if lead_r_mp == "7":
+				MpAnim.play_seven_curse_chain(self, center, to_p)
+			elif lead_r_mp == "E":
+				MpAnim.play_ace_execution_lance(self, from_p, to_p, play_suit_col)
+			elif lead_r_mp == "H":
+				MpAnim.play_suit_shift_vortex(self, center, play_suit_col)
+			if lead_r_mp == "D" or lead_cls_mp == "KNIGHT":
+				MpAnim.play_shield_dome_pulse(self, from_p, c_tier >= 3)
+			if seat_nodes.has(ts):
+				var v_av: Node3D = seat_nodes[ts].get("avatar") as Node3D
+				if is_instance_valid(v_av):
+					MpAnim.play_seat_hit_recoil(v_av, from_p, to_p, clampf(0.65 + float(c_tier - 1) * 0.25, 0.65, 1.45))
 			var mp_float_sz := 86 if c_tier >= 4 else (76 if c_tier == 3 else (66 if c_tier == 2 else 54))
 			var mp_float_sc := clampf(1.35 + (mult_f - 1.0) * 0.22, 1.35, 2.05)
 			Fx.float_number(self, center + Vector3(0.0, 0.30, 0.0), ("%d× +%d" % [c_tier, dmg_v]) if c_tier >= 2 else ("+%d" % dmg_v), play_suit_col.lightened(0.28), mp_float_sz, 0.30, 1.05, mp_float_sc)
@@ -1735,7 +1800,8 @@ func _on_vfx_event(evt: Dictionary) -> void:
 		"PARRY_WINDUP":
 			play_sfx_requested.emit("anim_sword_unsheathe")
 			cam_kick_shake = 0.55
-			Fx.ring(self, center + Vector3(0.0, 0.04, 0.0), Color(1.0, 0.25, 0.22), 1.35, 0.8, 0.08, 2.5, 8.0)
+			var pw_seat := int(evt.get("to_seat", my_seat))
+			MpAnim.play_parry_windup_arena(self, _seat_world_pos(pw_seat, 0.90), center)
 		"PARRY_DEFLECT":
 			var fn2 := str(_get_pub_seat(int(evt.get("from_seat", 0))).get("name", "Defender"))
 			var tn2 := str(_get_pub_seat(int(evt.get("to_seat", 1))).get("name", "Attacker"))
@@ -1743,11 +1809,18 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			play_sfx_requested.emit("shield_reflect")
 			var fs2 := int(evt.get("from_seat", 0))
 			var ts2 := int(evt.get("to_seat", 1))
+			var df_pos2 := _seat_world_pos(fs2, 1.04)
+			var at_pos2 := _seat_world_pos(ts2, 1.04)
+			MpAnim.play_shield_reflect_ricochet(self, df_pos2, at_pos2)
+			if seat_nodes.has(ts2):
+				var v_av2: Node3D = seat_nodes[ts2].get("avatar") as Node3D
+				if is_instance_valid(v_av2):
+					MpAnim.play_seat_hit_recoil(v_av2, df_pos2, at_pos2, 1.3)
 			SwordCardAnim.play_sword_card_mp_strike(
 				self,
 				{"suit": "CERVEN", "rank": "K", "edition": "KNIGHT"},
-				_seat_world_pos(fs2, 1.04),
-				_seat_world_pos(ts2, 1.04),
+				df_pos2,
+				at_pos2,
 				center,
 				120,
 				3.0,
@@ -1762,12 +1835,18 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			play_sfx_requested.emit("card_ace_strike")
 			var fs3 := int(evt.get("from_seat", 0))
 			var ts3 := int(evt.get("to_seat", 1))
+			var at_pos3 := _seat_world_pos(fs3, 1.05)
 			var vpos := _seat_world_pos(ts3, 1.15)
+			MpAnim.play_ace_execution_lance(self, at_pos3, vpos, Color(1.0, 0.28, 0.22))
+			if seat_nodes.has(ts3):
+				var v_av3: Node3D = seat_nodes[ts3].get("avatar") as Node3D
+				if is_instance_valid(v_av3):
+					MpAnim.play_seat_hit_recoil(v_av3, at_pos3, vpos, 1.5)
 			BlenderVfx.play_defeat_execution_anim(self, ts3 == my_seat, center, vpos)
 			SwordCardAnim.play_sword_card_mp_strike(
 				self,
 				{"suit": "CERVEN", "rank": "E", "edition": "KNIGHT"},
-				_seat_world_pos(fs3, 1.05),
+				at_pos3,
 				vpos,
 				center.lerp(vpos, 0.5),
 				150,
@@ -1779,15 +1858,40 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			cam_kick_shake = 1.15
 			cam_spring.trigger_score_recoil(300, 4.0, 1.1)
 		"SHED_OVERDRIVE":
-			var fn_s := str(_get_pub_seat(int(evt.get("seat", 0))).get("name", "Player"))
+			var s_seat := int(evt.get("seat", 0))
+			var fn_s := str(_get_pub_seat(s_seat).get("name", "Player"))
 			_append_combat_log("[color=#7dff9e]%s[/color] triggered PRŠÍ OVERDRIVE (-42 AoE)!" % fn_s)
-			Fx.ring(self, center + Vector3(0.0, 0.03, 0.0), Color(0.45, 1.0, 0.65), 1.5, 0.7, 0.10, 2.2, 14.0)
+			var t_pts: Array = []
+			for sk in seat_nodes.keys():
+				if int(sk) != s_seat:
+					t_pts.append(_seat_world_pos(int(sk), 0.90))
+			MpAnim.play_shed_overdrive_nova(self, _seat_world_pos(s_seat, 0.90), center, t_pts)
 		"BLOOD_DRAW":
-			var fn_b := str(_get_pub_seat(int(evt.get("seat", 0))).get("name", "Player"))
-			_append_combat_log("[color=#ff7575]%s[/color] drew %d Blood-Tax cards (-%d DMG)!" % [fn_b, int(evt.get("count", 0)), int(evt.get("dmg", 0))])
+			var b_seat_i := int(evt.get("seat", 0))
+			var b_cnt := int(evt.get("count", 0))
+			var fn_b := str(_get_pub_seat(b_seat_i).get("name", "Player"))
+			_append_combat_log("[color=#ff7575]%s[/color] drew %d Blood-Tax cards (-%d DMG)!" % [fn_b, b_cnt, int(evt.get("dmg", 0))])
+			var v_bpos := _seat_world_pos(b_seat_i, 0.95)
+			MpAnim.play_blood_draw_siphon(self, center, v_bpos, b_cnt)
+			if seat_nodes.has(b_seat_i):
+				var v_avb: Node3D = seat_nodes[b_seat_i].get("avatar") as Node3D
+				if is_instance_valid(v_avb):
+					MpAnim.play_seat_hit_recoil(v_avb, center, v_bpos, 0.85)
 		"GHOST_ACT":
-			var fn_g := str(_get_pub_seat(int(evt.get("from_seat", 0))).get("name", "Ghost"))
+			var g_fs := int(evt.get("from_seat", 0))
+			var g_ts := int(evt.get("to_seat", 1))
+			var fn_g := str(_get_pub_seat(g_fs).get("name", "Ghost"))
 			_append_combat_log("[color=#8be9fd]%s[/color] used %s" % [fn_g, str(evt.get("action", "GHOST"))])
+			MpAnim.play_ghost_haunt_ritual(self, _seat_world_pos(g_fs, 0.95), _seat_world_pos(g_ts, 0.95))
+		"CARD_DRAW":
+			var cd_seat := int(evt.get("seat", 0))
+			MpAnim.play_card_flight_arc(self, center, _seat_world_pos(cd_seat, 0.92), Color(0.84, 0.78, 0.62), 1)
+		"CHRONOS_SAVE":
+			var ch_seat := int(evt.get("seat", 0))
+			var fn_ch := str(_get_pub_seat(ch_seat).get("name", "Duelist"))
+			_append_combat_log("[color=#ffd966]%s[/color] triggered CHRONOS REWIND SAVE!" % fn_ch)
+			_show_calligraphic_banner("CHRONOS REWIND!", "%s escaped lethal fate!" % fn_ch, 3, 2.2)
+			MpAnim.play_chronos_rewind_save(self, _seat_world_pos(ch_seat, 0.92))
 
 
 func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:
@@ -2416,7 +2520,7 @@ func _refresh_target_and_actions() -> void:
 			var tb := Button.new()
 			var mark := "[TARGET] " if is_sel else ("> " if is_t else ("" if is_alive else "[GHOST] "))
 			tb.text = "%s%s  %d HP  %d SH  %dC" % [mark, str(s["name"]), int(s["hp"]), int(s["shields"]), int(s["hand_count"])]
-			Icons.apply_button_icon(tb, "sword" if is_sel else ("hourglass" if is_t else "players"), 14)
+			Icons.apply_button_icon(tb, "mp_target" if is_sel else ("hourglass" if is_t else ("mp_ghost" if not is_alive else "players")), 15)
 			tb.disabled = not is_alive
 			tb.custom_minimum_size = Vector2(296, 38)
 			_style_tavern_btn(
@@ -2463,10 +2567,13 @@ func _refresh_target_and_actions() -> void:
 		slam_btn.disabled = (not my_turn) or selected_indices.is_empty()
 		if ace_sel >= 4:
 			slam_btn.text = "4× ACE EXECUTION!"
+			Icons.apply_button_icon(slam_btn, "mp_execution", 16)
 		elif ace_sel == 3:
 			slam_btn.text = "3× ACE EXECUTION!"
+			Icons.apply_button_icon(slam_btn, "mp_execution", 16)
 		else:
 			slam_btn.text = "SLAM (%d)" % selected_indices.size() if not selected_indices.is_empty() else "SLAM CARDS"
+			Icons.apply_button_icon(slam_btn, "mp_combo_clash" if selected_indices.size() >= 2 else "sword", 15)
 	if is_instance_valid(cancel_btn):
 		cancel_btn.visible = my_turn and (not selected_indices.is_empty())
 

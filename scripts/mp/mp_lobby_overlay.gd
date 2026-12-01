@@ -384,14 +384,14 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 
 	# Card 1: QUICK PLAY
 	var qp_card := _make_entry_action_card(
-		cards_hb, "tavern",
+		cards_hb, "mp_combo_clash",
 		"QUICK PLAY" if _lang != "cs" else "RYCHLÁ HRA",
 		"Auto-join a public tavern table or host one instantly." if _lang != "cs" else "Okamžitě najdi veřejný stůl nebo založ novou hru.",
 		Color(0.28, 0.72, 0.98)
 	)
 	play_match_btn = Button.new()
 	play_match_btn.text = "PLAY NOW" if _lang != "cs" else "HRÁT TEĎ"
-	Icons.apply_button_icon(play_match_btn, "sword", 18)
+	Icons.apply_button_icon(play_match_btn, "mp_combo_clash", 18)
 	play_match_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(play_match_btn, Color(0.14, 0.24, 0.34, 0.98), Color(0.38, 0.82, 1.0, 0.95), true, 10)
 	play_match_btn.pressed.connect(func():
@@ -402,14 +402,14 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 
 	# Card 2: CREATE ROOM
 	var cr_card := _make_entry_action_card(
-		cards_hb, "crown",
+		cards_hb, "mp_round_bell",
 		"CREATE ROOM" if _lang != "cs" else "ZALOŽIT STŮL",
 		"Open a 2–4 player private room with an invite code." if _lang != "cs" else "Vytvoř soukromý stůl pro 2–4 hráče a pozvi přátele kódem.",
 		Color(0.98, 0.76, 0.26)
 	)
 	private_create_btn = Button.new()
 	private_create_btn.text = "CREATE TABLE" if _lang != "cs" else "VYTVOŘIT STŮL"
-	Icons.apply_button_icon(private_create_btn, "crown", 18)
+	Icons.apply_button_icon(private_create_btn, "mp_round_bell", 18)
 	private_create_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(private_create_btn, Color(0.34, 0.16, 0.08, 0.98), Color(0.98, 0.76, 0.26, 0.96), true, 10)
 	private_create_btn.pressed.connect(func():
@@ -420,7 +420,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 
 	# Card 3: JOIN BY CODE
 	var jn_card := _make_entry_action_card(
-		cards_hb, "cards",
+		cards_hb, "mp_target",
 		"JOIN BY CODE" if _lang != "cs" else "PŘIPOJIT KÓDEM",
 		"Enter or paste a 6-character room code from a friend." if _lang != "cs" else "Zadej nebo vlož 6znakový kód místnosti od kamaráda.",
 		Color(0.46, 0.94, 0.62)
@@ -722,7 +722,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 
 	ready_btn = Button.new()
 	ready_btn.text = "READY UP"
-	Icons.apply_button_icon(ready_btn, "check", 18)
+	Icons.apply_button_icon(ready_btn, "mp_parry", 18)
 	ready_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ready_btn.custom_minimum_size = Vector2(200, 48)
 	_style_tavern_btn(ready_btn, Color(0.14, 0.26, 0.15, 0.98), Color(0.54, 0.92, 0.50, 0.94), true, 10)
@@ -736,7 +736,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 
 	start_btn = Button.new()
 	start_btn.text = "START MATCH" if _lang != "cs" else "SPUSTIT PARTII"
-	Icons.apply_button_icon(start_btn, "sword", 20)
+	Icons.apply_button_icon(start_btn, "mp_grand_seal", 20)
 	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start_btn.custom_minimum_size = Vector2(240, 48)
 	_style_tavern_btn(start_btn, Color(0.36, 0.16, 0.08, 0.98), Color(0.98, 0.78, 0.28, 0.98), true, 10)

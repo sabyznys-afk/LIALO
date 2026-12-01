@@ -20,6 +20,9 @@ const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_studio_intro.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
+const LobbyChoreoScript := preload("res://scripts/ui/lobby_card_choreographer.gd")
+const StoryInterludeModalScript := preload("res://scripts/ui/story_interlude_modal.gd")
+const ChronicleCodexPanelScript := preload("res://scripts/ui/chronicle_codex_panel.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, MATCH_3D }
 
@@ -71,6 +74,8 @@ var story_dev_tool: StoryLoreDevToolScript
 var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
+var _pending_interlude_era_id: String = ""
+var story_interlude_modal: StoryInterludeModalScript = null
 var _pending_deck_builder_tutorial: bool = false
 var _comic_music_muted: bool = false
 var _loading_music_muted: bool = false
@@ -203,6 +208,8 @@ var lobby_intro_time: float = 0.0
 var lobby_intro_active: bool = false
 var lobby_intro_cards: Array[Dictionary] = []
 var lobby_prev_phase: int = -1
+var lobby_choreographer: LobbyChoreoScript = null
+var lobby_splash_btn: Button = null
 var showcase_cards: Array[Dictionary] = []
 var showcase_spawn_accum: float = 0.0
 var shuffle_cards: Array[Dictionary] = []
@@ -1241,6 +1248,9 @@ func _switch_to(next_state: ScreenState) -> void:
 		_play_bgm("lobby", false)
 		if prev_state != ScreenState.MAIN_MENU:
 			_play_menu_entrance(prev_state == ScreenState.SPLASH)
+			if lobby_choreographer != null:
+				lobby_choreographer.pick_random_next()
+				_refresh_lobby_splash_btn()
 
 	var in_map := (next_state == ScreenState.WORLD_3D)
 	world_3d_root.visible = in_map
@@ -1255,19 +1265,20 @@ func _switch_to(next_state: ScreenState) -> void:
 		_refresh_map_roguelite_hud()
 		_update_campaign_card(selected_era_idx)
 		_play_map_opening_animations()
+		var after_interlude := func():
+			if pending_post_match_shop:
+				pending_post_match_shop = false
+				_open_shop_modal(true)
+			else:
+				_maybe_launch_pending_deck_builder_tutorial()
 		if _pending_win_comic_id != "":
 			var w_cid := _pending_win_comic_id
 			_pending_win_comic_id = ""
-			_play_story_comic_once(w_cid, func():
-				if pending_post_match_shop:
-					pending_post_match_shop = false
-					_open_shop_modal(true)
-			)
-		elif pending_post_match_shop:
-			pending_post_match_shop = false
-			_open_shop_modal(true)
+			_play_story_comic_once(w_cid, func(): _maybe_open_pending_interlude(after_interlude))
+		elif _pending_interlude_era_id != "":
+			_maybe_open_pending_interlude(after_interlude)
 		else:
-			_maybe_launch_pending_deck_builder_tutorial()
+			after_interlude.call()
 
 	var in_match := (next_state == ScreenState.MATCH_3D)
 	battle_3d.set_active(in_match)
@@ -1410,8 +1421,9 @@ func _on_match_won_details(details: Dictionary) -> void:
 				"rim": "COMIC_ERA2_WIN",
 				"stredovek": "COMIC_ERA3_WIN",
 				"objavy": "COMIC_ERA4_WIN",
-				"prohibicia": "COMIC_EPILOGUE_FINALE",
 			}
+			Catalog.unlock_codex_entry(run_profile, "seal_" + e_id)
+			_pending_interlude_era_id = e_id
 			_pending_win_comic_id = str(ERA_WIN_COMICS.get(e_id, ""))
 			var clr: Dictionary = run_profile.get("era_cleared", {})
 			clr[e_id] = true
@@ -1494,6 +1506,10 @@ func _on_match_lost_details(details: Dictionary) -> void:
 		"blessing": next_bless,
 	}
 	last_victory_info.clear()
+	if str(details.get("era_id", "")) == "prohibicia" and int(details.get("stage_idx", 0)) >= 2:
+		Catalog.unlock_ending(run_profile, "ending_death")
+		if not Catalog.has_seen_comic(run_profile, "COMIC_EPILOGUE_DEATH"):
+			_pending_win_comic_id = "COMIC_EPILOGUE_DEATH"
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = true
 	Catalog.save_profile(run_profile)
@@ -1568,6 +1584,43 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 	conn_arr.append(handler)
 	comic_player.scene_finished.connect(handler)
 	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
+
+
+func _maybe_open_pending_interlude(on_done: Callable = Callable()) -> void:
+	var era_id: String = _pending_interlude_era_id
+	_pending_interlude_era_id = ""
+	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if era_id == "" or is_headless_run:
+		if on_done.is_valid():
+			on_done.call()
+		return
+	if not is_instance_valid(story_interlude_modal):
+		var modal_layer := CanvasLayer.new()
+		modal_layer.layer = 29
+		add_child(modal_layer)
+		story_interlude_modal = StoryInterludeModalScript.new()
+		story_interlude_modal.sfx_requested.connect(func(sk: String): _play_sfx(sk))
+		modal_layer.add_child(story_interlude_modal)
+	var cb := [on_done]
+	var conn_arr: Array[Callable] = []
+	var handler := func(_e: String, _cid: String, opt: Dictionary):
+		if not conn_arr.is_empty() and story_interlude_modal.choice_made.is_connected(conn_arr[0]):
+			story_interlude_modal.choice_made.disconnect(conn_arr[0])
+		_refresh_map_roguelite_hud()
+		var epi_cid: String = str(opt.get("comic_id", ""))
+		var fn: Callable = cb[0]
+		if epi_cid != "":
+			_play_story_comic_once(epi_cid, fn, true)
+		elif fn.is_valid():
+			fn.call()
+	conn_arr.append(handler)
+	story_interlude_modal.choice_made.connect(handler)
+	var lang: String = str(game_options.get("language", "en"))
+	if not story_interlude_modal.open_for_era(era_id, lang, run_profile):
+		if not conn_arr.is_empty() and story_interlude_modal.choice_made.is_connected(conn_arr[0]):
+			story_interlude_modal.choice_made.disconnect(conn_arr[0])
+		if on_done.is_valid():
+			on_done.call()
 
 
 func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
@@ -2376,6 +2429,31 @@ func _build_main_menu() -> void:
 	legal_footer.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.90))
 	legal_footer.add_theme_constant_override("outline_size", 4)
 	menu_control.add_child(legal_footer)
+
+	lobby_choreographer = LobbyChoreoScript.new()
+	lobby_splash_btn = Button.new()
+	lobby_splash_btn.anchor_left = 0.0
+	lobby_splash_btn.anchor_top = 1.0
+	lobby_splash_btn.anchor_bottom = 1.0
+	lobby_splash_btn.offset_left = 18
+	lobby_splash_btn.offset_top = -74
+	lobby_splash_btn.offset_right = 376
+	lobby_splash_btn.offset_bottom = -42
+	lobby_splash_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	LialoIcons.apply_button_icon(lobby_splash_btn, "cards", 14)
+	lobby_splash_btn.add_theme_font_size_override("font_size", 12)
+	lobby_splash_btn.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
+	lobby_splash_btn.add_theme_stylebox_override("normal", _make_pill_style(Color(0.09, 0.07, 0.05, 0.84), Color(0.76, 0.58, 0.24, 0.72), 1))
+	lobby_splash_btn.pressed.connect(func():
+		_play_sfx("card_hover", -9.0, 1.08)
+		if lobby_choreographer != null:
+			lobby_choreographer.pick_random_next()
+			_refresh_lobby_splash_btn()
+			if is_instance_valid(lobby_fx_canvas):
+				lobby_fx_canvas.queue_redraw()
+	)
+	menu_control.add_child(lobby_splash_btn)
+	_refresh_lobby_splash_btn()
 
 	lobby_story_dev_btn = Button.new()
 	lobby_story_dev_btn.text = "DEV 2: LORE [F10]"
@@ -4140,6 +4218,13 @@ func _pick_lobby_card_rank(seed_idx: int = -1) -> String:
 		return str(r_item.get("id", "7"))
 	return str(LOBBY_RANKS[randi() % LOBBY_RANKS.size()])
 
+func _refresh_lobby_splash_btn() -> void:
+	if not is_instance_valid(lobby_splash_btn) or lobby_choreographer == null:
+		return
+	var lang: String = str(game_options.get("language", "en"))
+	lobby_splash_btn.text = "%s  ▸" % lobby_choreographer.get_splash_badge_text(lang)
+	lobby_splash_btn.tooltip_text = _tr("Click to cycle 109 Lobby card choreographies", "Kliknutím přepneš na další ze 109 karetních animací v lobby")
+
 func _update_lobby_card_animations(delta: float) -> void:
 	if lobby_intro_active:
 		lobby_intro_time += delta
@@ -4157,91 +4242,14 @@ func _update_lobby_card_animations(delta: float) -> void:
 	if is_instance_valid(lobby_sun_canvas):
 		lobby_sun_canvas.queue_redraw()
 
-	# Kontinuálna kartová slučka začne hladko nadväzovať na otváracie prsknutie
-	if not lobby_intro_active or lobby_intro_time >= 1.90:
-		lobby_anim_time += delta
-	var cycle := LOBBY_PHASE_DUR * float(LOBBY_PHASE_CNT)
-	var ct := fmod(lobby_anim_time, cycle)
-	var phase := int(ct / LOBBY_PHASE_DUR) % LOBBY_PHASE_CNT
-	var phase_t := fmod(ct, LOBBY_PHASE_DUR)
 	var vp := lobby_fx_canvas.get_viewport_rect().size if lobby_fx_canvas else Vector2(1280, 720)
-
-	if phase != lobby_prev_phase:
-		lobby_prev_phase = phase
-		showcase_cards.clear()
-		showcase_spawn_accum = 0.25
-		shuffle_cards.clear()
-		shuffle_spawn_accum = 0.18
-		if phase == 1:
-			_play_sfx("card_shuffle", -11.0, 0.98)
-
-	if phase == 0:
-		# 0: Vylepšená Solitaire Kaskáda Kariet — odrážajúce sa karty s plynulou hodvábnou stopou po dopade na stôl!
-		showcase_spawn_accum += delta
-		if showcase_spawn_accum >= 0.22 and phase_t < 6.0:
-			showcase_spawn_accum = 0.0
-			var side := -1.0 if (randi() % 2 == 0) else 1.0
-			var origin := Vector2(vp.x * (0.13 if side < 0 else 0.87), vp.y * randf_range(0.18, 0.34))
-			var vx := side * -randf_range(190.0, 340.0)
-			var vy := randf_range(-240.0, -70.0)
-			showcase_cards.append({
-				"pos": origin,
-				"vel": Vector2(vx, vy),
-				"rot": randf_range(-0.35, 0.35),
-				"vrot": randf_range(-2.1, 2.1),
-				"flip": randf_range(0.0, TAU),
-				"suit": LOBBY_SUITS[randi() % LOBBY_SUITS.size()],
-				"rank": _pick_lobby_card_rank(),
-				"age": 0.0,
-				"trail": [],
-				"bounces": 0,
-			})
-		var floor_y := vp.y * 0.89
-		for c in showcase_cards:
-			c["age"] = float(c["age"]) + delta
-			var tr: Array = c["trail"]
-			tr.append({
-				"pos": c["pos"],
-				"rot": float(c["rot"]),
-				"flip_cos": cos(float(c["flip"])),
-			})
-			if tr.size() > 11:
-				tr.pop_front()
-			var v: Vector2 = c["vel"]
-			v.y += 690.0 * delta
-			var next_pos: Vector2 = c["pos"] + v * delta
-			if next_pos.y >= floor_y and v.y > 0.0 and int(c["bounces"]) < 4:
-				next_pos.y = floor_y
-				v.y = -absf(v.y) * 0.78
-				v.x *= 0.96
-				c["bounces"] = int(c["bounces"]) + 1
-			c["vel"] = v
-			c["pos"] = next_pos
-			c["rot"] = float(c["rot"]) + float(c["vrot"]) * delta
-			c["flip"] = float(c["flip"]) + delta * 3.4
-		for i in range(showcase_cards.size() - 1, -1, -1):
-			var p: Vector2 = showcase_cards[i]["pos"]
-			if p.y > vp.y + 180.0 or p.x < -190.0 or p.x > vp.x + 190.0:
-				showcase_cards.remove_at(i)
-
-	elif phase == 1:
-		# 1: Detailné rukavice miešajú hustejší prúd veľkých kariet mostíkovým oblúkom
-		shuffle_spawn_accum += delta
-		if shuffle_spawn_accum >= 0.062 and phase_t > 0.35 and phase_t < 6.2:
-			shuffle_spawn_accum = 0.0
-			var dir := 1.0 if (randi() % 2 == 0) else -1.0
-			shuffle_cards.append({
-				"p": 0.0,
-				"dir": dir,
-				"speed": randf_range(1.08, 1.42),
-				"arc": randf_range(165.0, 265.0),
-				"suit": LOBBY_SUITS[randi() % LOBBY_SUITS.size()],
-				"rank": _pick_lobby_card_rank(),
-			})
-		for i in range(shuffle_cards.size() - 1, -1, -1):
-			shuffle_cards[i]["p"] = float(shuffle_cards[i]["p"]) + float(shuffle_cards[i]["speed"]) * delta
-			if float(shuffle_cards[i]["p"]) >= 1.05:
-				shuffle_cards.remove_at(i)
+	if (not lobby_intro_active or lobby_intro_time >= 1.90) and lobby_choreographer != null:
+		lobby_anim_time += delta
+		var swapped: bool = lobby_choreographer.advance(delta, vp, self)
+		if swapped:
+			_refresh_lobby_splash_btn()
+			if str(lobby_choreographer.current_choreo.get("engine", "")) == "riffle":
+				_play_sfx("card_shuffle", -11.0, 0.98)
 
 	if lobby_fx_canvas:
 		lobby_fx_canvas.queue_redraw()
@@ -4252,13 +4260,6 @@ func _draw_lobby_card_showcase() -> void:
 	var rect := lobby_fx_canvas.get_viewport_rect()
 	var w := rect.size.x
 	var h := rect.size.y
-	var cycle := LOBBY_PHASE_DUR * float(LOBBY_PHASE_CNT)
-	var ct := fmod(lobby_anim_time, cycle)
-	var phase := int(ct / LOBBY_PHASE_DUR) % LOBBY_PHASE_CNT
-	var phase_t := fmod(ct, LOBBY_PHASE_DUR)
-	var fade := clampf(phase_t / 0.50, 0.0, 1.0) * clampf((LOBBY_PHASE_DUR - phase_t) / 0.65, 0.0, 1.0)
-	if lobby_intro_active:
-		fade *= clampf((lobby_intro_time - 1.90) / 0.85, 0.0, 1.0)
 	var card_sz := Vector2(124.0, 178.0)
 
 	# Úvodné prsknutie a poskočenie kariet z tmy (v prvých ~2.8s lobby intra!)
@@ -4277,11 +4278,9 @@ func _draw_lobby_card_showcase() -> void:
 				var arc_u := u / 0.72
 				py = lerpf(ic["origin"].y, float(ic["ground_y"]), arc_u) - sin(arc_u * PI) * (float(ic["ground_y"]) - float(ic["peak_y"]))
 			else:
-				# Dvojité elastické poskočenie pri dopade na plst stola!
 				var bu := (u - 0.72) / 0.28
 				var hop := absf(sin(bu * PI * 2.0)) * (1.0 - bu * 0.55) * float(ic["hop_amp"])
 				py = float(ic["ground_y"]) - hop
-			# Jemné dobežné poskočenie po dopade
 			if t_c > dur and t_c < dur + 0.55:
 				var after := (t_c - dur) / 0.55
 				py -= absf(sin(after * PI * 1.5)) * (1.0 - after) * (float(ic["hop_amp"]) * 0.34)
@@ -4290,120 +4289,12 @@ func _draw_lobby_card_showcase() -> void:
 			var sc_c := lerpf(0.32, 1.08, ease(clampf(u * 1.4, 0.0, 1.0), 0.35))
 			_draw_lobby_card(Vector2(px, py), card_sz * sc_c, rot_c, flip_c, ic["suit"], str(ic["rank"]), 0.96 * burst_fade)
 
-	if phase == 0:
-		for c in showcase_cards:
-			var sc := lerpf(0.86, 1.12, clampf(float(c["age"]) / 0.65, 0.0, 1.0))
-			var tr: Array = c.get("trail", [])
-			var tr_len := tr.size()
-			for ti in range(tr_len):
-				var snap: Dictionary = tr[ti]
-				var u := float(ti + 1) / float(maxi(1, tr_len + 1))
-				_draw_lobby_card(snap["pos"], card_sz * (sc * lerpf(0.90, 0.99, u)), float(snap["rot"]), float(snap["flip_cos"]), c["suit"], str(c["rank"]), 0.24 * u * fade)
-			_draw_lobby_card(c["pos"], card_sz * sc, float(c["rot"]), cos(float(c["flip"])), c["suit"], str(c["rank"]), 0.96 * fade)
-
-	elif phase == 1:
-		var enter := ease(clampf(phase_t / 0.55, 0.0, 1.0), 0.4) * ease(clampf((LOBBY_PHASE_DUR - phase_t) / 0.55, 0.0, 1.0), 0.4)
-		var ly := h * 0.76 + sin(phase_t * 14.0) * 6.5
-		var ry := h * 0.76 + cos(phase_t * 14.0) * 6.5
-		var lx := lerpf(-170.0, w * 0.135, enter)
-		var rx := lerpf(w + 170.0, w * 0.865, enter)
-
-		# Vrstvené balíčky kariet zovreté v rukách s pružným ohybom pri riffle-miešaní
-		for st_k in range(4):
-			var off := float(st_k) * 3.5
-			var bend_l := sin(phase_t * 15.0 + float(st_k) * 0.4) * 0.04
-			var bend_r := cos(phase_t * 15.0 + float(st_k) * 0.4) * 0.04
-			_draw_lobby_card(Vector2(lx + 24.0 + off, ly - 24.0 - off * 0.6), card_sz, -0.22 + bend_l, -1.0, LOBBY_SUITS[st_k % 4], "7", 0.96 * fade)
-			_draw_lobby_card(Vector2(rx - 24.0 - off, ry - 24.0 - off * 0.6), card_sz, 0.22 - bend_r, -1.0, LOBBY_SUITS[(st_k + 1) % 4], "E", 0.96 * fade)
-
-		for sc in shuffle_cards:
-			var p := clampf(float(sc["p"]), 0.0, 1.0)
-			var dir := float(sc["dir"])
-			var sx := lx + 42.0 if dir > 0.0 else rx - 42.0
-			var ex := rx - 42.0 if dir > 0.0 else lx + 42.0
-			var px := lerpf(sx, ex, p)
-			var py := lerpf(ly - 28.0, ry - 28.0, p) - sin(p * PI) * float(sc["arc"])
-			var flip_c := cos(p * PI * 3.0)
-			var r_ang := sin(p * PI * 2.0) * 0.38 * dir
-			lobby_fx_canvas.draw_circle(Vector2(px - dir * 18.0, py + 6.0), 3.4, Color(1.0, 0.84, 0.38, 0.38 * fade))
-			_draw_lobby_card(Vector2(px, py), card_sz * 0.96, r_ang, flip_c, sc["suit"], str(sc["rank"]), fade)
-
-		_draw_stylized_gloved_hand(Vector2(lx, ly), 1.0, fade, phase_t)
-		_draw_stylized_gloved_hand(Vector2(rx, ry), -1.0, fade, phase_t + 1.1)
-
-	elif phase == 2:
-		# 2: Levitujúce veľké karty v dvoch naklonených astrolábových prstencoch okolo celej scény
-		var total_cards := 24
-		var cen := Vector2(w * 0.5, h * 0.50)
-		lobby_fx_canvas.draw_arc(cen, w * 0.42, 0.0, TAU, 64, Color(0.92, 0.72, 0.28, 0.18 * fade), 2.0)
-		var items := []
-		for i in range(total_cards):
-			var ang := phase_t * 0.55 + float(i) * (TAU / float(total_cards))
-			var ring := (i % 2)
-			var rx := w * (0.44 if ring == 0 else 0.35)
-			var ry := h * (0.40 if ring == 0 else 0.26)
-			var px := cen.x + cos(ang) * rx
-			var py := cen.y + sin(ang) * ry + sin(phase_t * 2.2 + float(i)) * 14.0
-			var depth := sin(ang)
-			var scale_c := lerpf(0.76, 1.14, (depth + 1.0) * 0.5)
-			var flip_c := sin(phase_t * 1.6 + float(i) * 0.85)
-			items.append({
-				"depth": depth,
-				"pos": Vector2(px, py),
-				"scale": scale_c,
-				"flip": flip_c,
-				"rot": cos(ang) * 0.28,
-				"suit": LOBBY_SUITS[i % LOBBY_SUITS.size()],
-				"rank": _pick_lobby_card_rank(i),
-			})
-		items.sort_custom(func(a, b): return float(a["depth"]) < float(b["depth"]))
-		for it in items:
-			var s: float = float(it["scale"])
-			var alp := lerpf(0.58, 0.98, (float(it["depth"]) + 1.0) * 0.5) * fade
-			_draw_lobby_card(it["pos"], card_sz * s, float(it["rot"]), float(it["flip"]), it["suit"], str(it["rank"]), alp)
-
-	elif phase == 3:
-		# 3: Krupiérske rozdávanie vejárom na 4 rohy stola & synchrónne otáčanie!
-		var cen := Vector2(w * 0.5, h * 0.44)
-		var corners := [
-			Vector2(w * 0.14, h * 0.22),
-			Vector2(w * 0.86, h * 0.22),
-			Vector2(w * 0.15, h * 0.80),
-			Vector2(w * 0.85, h * 0.80),
-		]
-		for k in range(24):
-			var local_t := clampf((phase_t - float(k) * 0.11) / 0.85, 0.0, 1.0)
-			if local_t <= 0.01:
-				continue
-			var seat: Vector2 = corners[k % 4]
-			var idx_in_seat := int(k / 4)
-			var dest := seat + Vector2((float(idx_in_seat) - 2.5) * 42.0, sin(float(idx_in_seat) * 0.6) * 14.0)
-			var e := ease(local_t, 0.35)
-			var pos := cen.lerp(dest, e) + Vector2(0.0, -sin(e * PI) * 55.0)
-			var flip_c := cos((1.0 - e) * PI * 1.5)
-			var rot_c := (float(idx_in_seat) - 2.5) * 0.13 * e
-			_draw_lobby_card(pos, card_sz * lerpf(0.75, 1.02, e), rot_c, flip_c, LOBBY_SUITS[k % 4], _pick_lobby_card_rank(k + 3), 0.95 * fade)
-
-	elif phase == 4:
-		# 4: Veľký kartový víchor naprieč stolom v sínusových vlnách
-		var count := 28
-		for i in range(count):
-			var spd := 0.22 + fmod(float(i) * 0.073, 0.18)
-			var u := fmod(phase_t * spd + float(i) * 0.14, 1.18) - 0.09
-			var px := lerpf(-140.0, w + 140.0, u)
-			var lane_y := lerpf(h * 0.12, h * 0.90, fmod(float(i) * 0.29, 1.0))
-			var py := lane_y + sin(u * TAU * 1.4 + float(i)) * 46.0
-			var flip_c := cos(phase_t * 2.4 + float(i) * 0.9)
-			var scale_c := 0.82 + 0.35 * sin(u * PI)
-			_draw_lobby_card(Vector2(px, py), card_sz * scale_c, cos(u * PI) * 0.35, flip_c, LOBBY_SUITS[(i + 2) % 4], _pick_lobby_card_rank(i + 7), 0.92 * fade)
-
-	elif phase == 5:
-		# 5: 2D RYTÍŘSKÝ SOUBOJ MEZI KARTAMI — rytíř vyskočí z levé karty obloukem do pravé karty a šermuje s obráncem!
-		_draw_lobby_phase_knight_card_duel(w, h, phase_t, fade, card_sz)
-
-	else:
-		# 6: 2D ALCHYMISTICKÝ SOUBOJ DRAKA A MÁGA MEZI KARTAMI — křížová palba plamenů, blesků a runových pečetí!
-		_draw_lobby_phase_arcane_card_clash(w, h, phase_t, fade, card_sz)
+	if lobby_choreographer != null:
+		var pt: float = lobby_choreographer.phase_time
+		var fade := clampf(pt / 0.50, 0.0, 1.0) * clampf((LobbyChoreoScript.PHASE_DUR - pt) / 0.65, 0.0, 1.0)
+		if lobby_intro_active:
+			fade *= clampf((lobby_intro_time - 1.90) / 0.85, 0.0, 1.0)
+		lobby_choreographer.draw(lobby_fx_canvas, self, w, h, fade, card_sz)
 
 func _draw_lobby_card(pos: Vector2, size: Vector2, rot: float, flip_cos: float, suit: Dictionary, rank: String, alpha: float, override_tex: Texture2D = null) -> void:
 	if alpha <= 0.02:
@@ -7128,6 +7019,16 @@ func _rebuild_almanac_ui() -> void:
 		hdr_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
 		hdr_row.add_child(hdr_lbl)
 		almanac_list_box.add_child(hdr_row)
+
+		var codex_panel := ChronicleCodexPanelScript.new()
+		codex_panel.populate(run_profile, lang_code)
+		codex_panel.replay_comic_requested.connect(func(cid_replay: String):
+			_play_sfx("ui_click")
+			_close_animated_modal(almanac_modal)
+			if is_instance_valid(comic_player):
+				comic_player.play_scene(cid_replay, lang_code, true, false, false)
+		)
+		almanac_list_box.add_child(codex_panel)
 
 		for cid_v in StoryData.COMIC_ORDER:
 			var cid: String = str(cid_v)
