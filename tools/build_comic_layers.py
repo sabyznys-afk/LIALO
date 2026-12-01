@@ -311,6 +311,62 @@ def build_foreground_pop_layer(panel_num: int, w: int, h: int, weather: str = ""
     return fg
 
 
+def build_action_fx_layer(panel_num: int, w: int, h: int, fx_mode: str = "") -> Image.Image:
+    """Generate dramatic dark-woodcut action FX overlay (slashes, lightning, bursts) for L2_fx."""
+    fx = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    mode = fx_mode.strip().lower()
+    if not mode or mode == "none":
+        return fx
+    draw = ImageDraw.Draw(fx)
+    rng = np.random.default_rng(seed=9100 + panel_num * 53 + sum(ord(c) for c in mode))
+    cx, cy = w // 2, h // 2
+
+    if mode in ("slash", "seal_shatter"):
+        for si in range(7):
+            y0 = int(h * (0.18 + si * 0.11)) + int(rng.integers(-24, 24))
+            y1 = int(h * (0.08 + si * 0.11)) + int(rng.integers(-24, 24))
+            draw.line([(36, y0), (w - 36, y1)], fill=(12, 9, 8, 200), width=8 if si % 2 == 0 else 4)
+            draw.line([(48, y0 - 4), (w - 48, y1 - 4)], fill=(255, 224, 132, 195), width=3)
+        if mode == "seal_shatter":
+            for ri in range(18):
+                ang = float(ri) * (2.0 * np.pi / 18.0) + float(rng.uniform(-0.1, 0.1))
+                r0 = int(rng.integers(70, 150))
+                r1 = int(rng.integers(240, 440))
+                draw.line(
+                    [(int(cx + np.cos(ang) * r0), int(cy + np.sin(ang) * r0)), (int(cx + np.cos(ang) * r1), int(cy + np.sin(ang) * r1))],
+                    fill=(255, 196, 86, 175),
+                    width=3,
+                )
+    elif mode in ("sand_burst", "fire_burst", "smoke_swirl"):
+        col_a = (248, 200, 112, 135) if mode == "sand_burst" else ((255, 136, 48, 155) if mode == "fire_burst" else (196, 190, 178, 95))
+        col_b = (12, 9, 8, 175)
+        for bi in range(24):
+            ang = float(rng.uniform(-0.6, 0.6))
+            y_b = int(rng.integers(60, h - 60))
+            x_b = int(rng.integers(40, w // 2))
+            ln = int(rng.integers(140, 360))
+            p1 = (x_b + int(np.cos(ang) * ln), y_b + int(np.sin(ang) * ln))
+            draw.line([(x_b, y_b), p1], fill=col_a if bi % 2 == 0 else col_b, width=3 if bi % 3 else 5)
+    elif mode == "lightning_crack":
+        for _ in range(8):
+            x0 = int(rng.integers(90, w - 90))
+            y0 = 24
+            pts = [(x0, y0)]
+            for _s in range(7):
+                x0 += int(rng.integers(-55, 55))
+                y0 += int(rng.integers(75, 150))
+                pts.append((x0, y0))
+            draw.line(pts, fill=(115, 238, 255, 215), width=4)
+            draw.line([(px + 3, py) for px, py in pts], fill=(12, 9, 8, 180), width=2)
+    elif mode == "dawn_rays":
+        for ri in range(14):
+            ang = -0.35 + float(ri) * 0.085
+            p0 = (w // 2, -40)
+            p1 = (int(w // 2 + np.sin(ang) * 1400), int(np.cos(ang) * 1400))
+            draw.line([p0, p1], fill=(255, 228, 148, 86), width=10)
+    return fx
+
+
 def process_panel(
     scene_dir: Path,
     idx: int,
@@ -322,6 +378,7 @@ def process_panel(
     l1_scale: float = 0.86,
     l1_offset: tuple[float, float] = (0.0, 0.0),
     l1_flip: bool = False,
+    fx_mode: str = "",
 ) -> None:
     if not src_path.is_file():
         raise FileNotFoundError(f"Missing panel source image: {src_path}")
@@ -356,6 +413,12 @@ def process_panel(
             p_l1 = scene_dir / f"p{idx}_L1_mid.png"
             l1.save(p_l1, format="PNG", optimize=True)
             created.append(p_l1.name)
+
+    if fx_mode.strip() and fx_mode.strip().lower() != "none":
+        l2 = build_action_fx_layer(idx, TARGET_W, TARGET_H, fx_mode=fx_mode)
+        p_l2 = scene_dir / f"p{idx}_L2_fx.png"
+        l2.save(p_l2, format="PNG", optimize=True)
+        created.append(p_l2.name)
 
     print(f"OK stylized {scene_dir.name} p{idx} -> {', '.join(created)}")
 
@@ -402,6 +465,7 @@ def run_batch(root: Path, manifest_path: Path) -> None:
                 l1_scale=float(p_cfg.get("l1_scale", 0.86)),
                 l1_offset=(float(off_raw[0]), float(off_raw[1])),
                 l1_flip=bool(p_cfg.get("l1_flip", False)),
+                fx_mode=str(p_cfg.get("fx_mode", sc.get("fx_mode", ""))),
             )
 
 

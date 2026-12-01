@@ -344,6 +344,15 @@ var _bg_props: Array[Node3D] = []
 var _gambler_rain_dice: Array[Dictionary] = []
 var _c4_25d_overlays: Array[Node3D] = []
 
+# D3: 10x Single-Draw-Call MultiMesh Swarms + Hero Wings/Spires/Climax Flash Light
+var _d3_swarm_mm: MultiMeshInstance3D = null
+var _d3_swarm_data: Array[Dictionary] = []
+var _d3_swarm_mode: String = ""
+var _d3_extra_nodes: Array[Node3D] = []
+var _d3_impact_flash_light: OmniLight3D = null
+var _d3_wing_left: Node3D = null
+var _d3_wing_right: Node3D = null
+
 
 func _ready() -> void:
 	_is_headless = DisplayServer.get_name() == "headless"
@@ -1081,6 +1090,8 @@ func _build_fx_rig() -> void:
 		_:
 			_build_hybrid_power_rig(_card_id, tex_path)
 
+	_build_d3_spectacle_swarm(_card_id)
+
 
 func _build_storm_specific_rig(tex_path: String) -> void:
 	_vortex_root = Node3D.new()
@@ -1680,7 +1691,9 @@ func _apply_animation_state(t: float) -> void:
 		var s_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
 		_reality_shift.apply_shift(_card_id, s_in * s_out, t)
 
-	_animate_rich_card_background(t, clampf(1.0 - maxf(0.0, t - 3.35) / 0.75, 0.0, 1.0))
+	var d3_env := clampf(1.0 - maxf(0.0, t - 3.35) / 0.75, 0.0, 1.0)
+	_animate_rich_card_background(t, d3_env)
+	_animate_d3_spectacle_swarm(t, d3_env)
 
 	# 1C. Sculpted True-3D Hero Models for Flagship Power Cards (#1-5)
 	if is_instance_valid(_hero_3d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
@@ -2871,10 +2884,10 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			_attach_cel_slashes(Color(1.0, 0.78, 0.28, 1.0), Color(1.0, 0.94, 0.68, 1.0), Color(0.95, 0.34, 0.34, 1.0), Color(1.0, 0.82, 0.72, 1.0), 1.0)
 			var gf_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.86, 0.28), Color(0.28, 0.16, 0.02), 0.95, 0.80, Color(0.38, 0.26, 0.04), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 20, gf_mat, "rain_bounce", 0.74)
-			# Epic Sky-to-Table 24-Dice Rain (C4 SPEC_GAMBLER)
+			# Epic Sky-to-Table 56-Dice Rain (D3 SPEC_GAMBLER)
 			_gambler_rain_dice.clear()
 			var d_tmpl: PackedScene = load(GLB_GAMBLER_DICE) as PackedScene if ResourceLoader.exists(GLB_GAMBLER_DICE) else null
-			for di in range(24):
+			for di in range(56):
 				var rd := d_tmpl.instantiate() as Node3D if d_tmpl != null else _load_glb_scene(GLB_GAMBLER_DICE)
 				if rd != null:
 					var dp := {}
@@ -2885,9 +2898,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 					_hybrid_stage_root.add_child(rd)
 					_gambler_rain_dice.append({
 						"node": rd,
-						"x": _rng.randf_range(-0.92, 0.92),
-						"z": _rng.randf_range(-0.52, 0.54),
-						"phase": float(di) * 0.055,
+						"x": _rng.randf_range(-1.18, 1.18),
+						"z": _rng.randf_range(-0.64, 0.68),
+						"phase": float(di) * 0.024,
 						"spin": Vector3(_rng.randf_range(380, 680), _rng.randf_range(340, 620), _rng.randf_range(300, 560)),
 					})
 
@@ -3396,17 +3409,17 @@ func _build_rich_card_background(card_id: String) -> void:
 	_bg_veil.material_override = veil_mat
 	_bg_layers_root.add_child(_bg_veil)
 
-	# Layer 2: Dual Counter-Rotating Engraved Rune Mandalas (QuadMesh + fx_ring shader — zero primitives!)
+	# Layer 2: Triple Counter-Rotating Engraved Rune Mandalas (QuadMesh + fx_ring shader — zero primitives!)
 	var ring_sh := load("res://shaders/fx_ring.gdshader") as Shader
-	for ri in range(2):
+	for ri in range(3):
 		var rm := QuadMesh.new()
-		var r_sz := 1.65 + float(ri) * 0.65
+		var r_sz := 1.65 + float(ri) * 0.72
 		rm.size = Vector2(r_sz, r_sz)
 		var rmat: Material
 		if ring_sh != null:
 			var sm := ShaderMaterial.new()
 			sm.shader = ring_sh
-			sm.set_shader_parameter("col", Color(_accent.r, _accent.g, _accent.b, 0.52 - float(ri) * 0.14))
+			sm.set_shader_parameter("col", Color(_accent.r, _accent.g, _accent.b, 0.56 - float(ri) * 0.13))
 			rmat = sm
 		else:
 			var sm2 := StandardMaterial3D.new()
@@ -3414,26 +3427,26 @@ func _build_rich_card_background(card_id: String) -> void:
 			sm2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			sm2.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			sm2.albedo_texture = Fx.soft_tex()
-			sm2.albedo_color = Color(_accent.r, _accent.g, _accent.b, 0.42 - float(ri) * 0.14)
+			sm2.albedo_color = Color(_accent.r, _accent.g, _accent.b, 0.44 - float(ri) * 0.12)
 			rmat = sm2
 		var r_nd := MeshInstance3D.new()
 		r_nd.mesh = rm
-		r_nd.position = Vector3(0.0, 0.04 + float(ri) * 0.03, -0.10)
+		r_nd.position = Vector3(0.0, 0.035 + float(ri) * 0.025, -0.10)
 		r_nd.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		r_nd.material_override = rmat
 		_bg_layers_root.add_child(r_nd)
 		_bg_rings.append(r_nd)
 
-	# Layer 3: 3 Volumetric Arcane Light Shafts sweeping behind hero (QuadMesh + fx_arcane_pillar shader)
+	# Layer 3: 5 Volumetric Arcane Light Shafts sweeping across arena (QuadMesh + fx_arcane_pillar shader)
 	var pil_sh := load("res://shaders/fx_arcane_pillar.gdshader") as Shader
-	for pi in range(3):
+	for pi in range(5):
 		var pm := QuadMesh.new()
-		pm.size = Vector2(0.42, 2.4)
+		pm.size = Vector2(0.46, 2.7)
 		var pmat: Material
 		if pil_sh != null:
 			var psm := ShaderMaterial.new()
 			psm.shader = pil_sh
-			psm.set_shader_parameter("col", Color(_accent.r, _accent.g, _accent.b, 0.24))
+			psm.set_shader_parameter("col", Color(_accent.r, _accent.g, _accent.b, 0.28))
 			pmat = psm
 		else:
 			var psm2 := StandardMaterial3D.new()
@@ -3442,15 +3455,24 @@ func _build_rich_card_background(card_id: String) -> void:
 			psm2.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			psm2.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 			psm2.albedo_texture = Fx.soft_tex()
-			psm2.albedo_color = Color(_accent.r, _accent.g, _accent.b, 0.18)
+			psm2.albedo_color = Color(_accent.r, _accent.g, _accent.b, 0.22)
 			pmat = psm2
 		var p_nd := MeshInstance3D.new()
 		p_nd.mesh = pm
-		p_nd.position = Vector3((float(pi) - 1.0) * 0.68, 0.95, -0.45)
-		p_nd.rotation_degrees = Vector3(8.0, 0.0, (float(pi) - 1.0) * -14.0)
+		p_nd.position = Vector3((float(pi) - 2.0) * 0.56, 1.02, -0.48)
+		p_nd.rotation_degrees = Vector3(8.0, 0.0, (float(pi) - 2.0) * -12.0)
 		p_nd.material_override = pmat
 		_bg_layers_root.add_child(p_nd)
 		_bg_pillars.append(p_nd)
+
+	# Layer 6: Climax Flood OmniLight3D illuminating whole tavern in card's signature hue
+	_d3_impact_flash_light = OmniLight3D.new()
+	_d3_impact_flash_light.name = "D3ImpactFloodLight"
+	_d3_impact_flash_light.position = Vector3(0.0, 2.05, -0.15)
+	_d3_impact_flash_light.light_color = _accent
+	_d3_impact_flash_light.light_energy = 0.0
+	_d3_impact_flash_light.omni_range = 7.5
+	_bg_layers_root.add_child(_d3_impact_flash_light)
 
 	# Layer 4: 18 Depth-Layered Micro-Particles
 	var mote_qm := QuadMesh.new()
@@ -3508,13 +3530,17 @@ func _animate_rich_card_background(t: float, env: float) -> void:
 	for ri in range(_bg_rings.size()):
 		var r_nd := _bg_rings[ri]
 		if is_instance_valid(r_nd):
-			r_nd.rotation_degrees.y = t * (44.0 if ri == 0 else -58.0)
-			r_nd.scale = Vector3.ONE * (0.85 + bg_a * 0.25)
+			var spd := 46.0 if (ri % 2 == 0) else -64.0
+			r_nd.rotation_degrees.y = t * spd
+			r_nd.scale = Vector3.ONE * (0.85 + bg_a * 0.30)
 	for pi in range(_bg_pillars.size()):
 		var p_nd := _bg_pillars[pi]
 		if is_instance_valid(p_nd):
-			p_nd.rotation_degrees.z = (float(pi) - 1.0) * -14.0 + sin(t * 1.6 + float(pi)) * 5.5
-			p_nd.scale = Vector3(1.0, bg_a * (0.90 + 0.12 * sin(t * 2.4 + float(pi))), 1.0)
+			p_nd.rotation_degrees.z = (float(pi) - 2.0) * -12.0 + sin(t * 1.8 + float(pi)) * 6.5
+			p_nd.scale = Vector3(1.0, bg_a * (0.92 + 0.14 * sin(t * 2.5 + float(pi))), 1.0)
+	if is_instance_valid(_d3_impact_flash_light):
+		var climax_pulse := exp(-pow((t - 1.65) * 2.8, 2.0)) * 5.2
+		_d3_impact_flash_light.light_energy = bg_a * (0.55 + climax_pulse)
 	for bm in _bg_motes:
 		var m_nd := bm["node"] as MeshInstance3D
 		if is_instance_valid(m_nd):
@@ -3527,3 +3553,290 @@ func _animate_rich_card_background(t: float, env: float) -> void:
 		if is_instance_valid(s_nd):
 			s_nd.position.y = 0.42 + float(si % 2) * 0.28 + sin(t * 2.1 + float(si)) * 0.06
 			s_nd.rotation_degrees.z = sin(t * 1.7 + float(si)) * 7.5
+
+
+func _build_d3_spectacle_swarm(card_id: String) -> void:
+	_d3_swarm_data.clear()
+	_d3_extra_nodes.clear()
+	_d3_wing_left = null
+	_d3_wing_right = null
+
+	var count := 200
+	var p_size := Vector3(0.055, 0.055, 0.055)
+	var col_a := _accent
+	var col_b := _accent.lightened(0.45)
+	match card_id:
+		"SPEC_VAMPIRE":
+			_d3_swarm_mode = "siphon"
+			count = 220
+			p_size = Vector3(0.06, 0.06, 0.14)
+			col_a = Color(0.96, 0.12, 0.22)
+			col_b = Color(1.0, 0.45, 0.48)
+		"SPEC_STORM":
+			_d3_swarm_mode = "lightning_rain"
+			count = 220
+			p_size = Vector3(0.032, 0.28, 0.032)
+			col_a = Color(0.32, 0.94, 1.0)
+			col_b = Color(0.88, 0.98, 1.0)
+		"SPEC_MIRROR":
+			_d3_swarm_mode = "shatter_orbit"
+			count = 180
+			p_size = Vector3(0.09, 0.14, 0.018)
+			col_a = Color(0.70, 0.92, 1.0)
+			col_b = Color(1.0, 1.0, 1.0)
+		"SPEC_ALCHEMIST":
+			_d3_swarm_mode = "crucible_boil"
+			count = 220
+			p_size = Vector3(0.065, 0.065, 0.065)
+			col_a = Color(1.0, 0.82, 0.24)
+			col_b = Color(0.42, 0.98, 0.56)
+		"SPEC_ORACLE":
+			_d3_swarm_mode = "celestial_scan"
+			count = 200
+			p_size = Vector3(0.05, 0.05, 0.16)
+			col_a = Color(0.98, 0.84, 0.36)
+			col_b = Color(0.55, 0.92, 1.0)
+		"SPEC_PHOENIX":
+			_d3_swarm_mode = "phoenix_embers"
+			count = 260
+			p_size = Vector3(0.045, 0.11, 0.025)
+			col_a = Color(1.0, 0.44, 0.12)
+			col_b = Color(1.0, 0.92, 0.42)
+		"SPEC_MIDAS":
+			_d3_swarm_mode = "gold_shower"
+			count = 150
+			p_size = Vector3(0.11, 0.022, 0.11)
+			col_a = Color(1.0, 0.84, 0.22)
+			col_b = Color(1.0, 0.96, 0.65)
+		"SPEC_CHRONOS":
+			_d3_swarm_mode = "reverse_sand"
+			count = 200
+			p_size = Vector3(0.04, 0.09, 0.04)
+			col_a = Color(0.98, 0.80, 0.34)
+			col_b = Color(0.55, 0.92, 1.0)
+		"SPEC_JESTER":
+			_d3_swarm_mode = "tarot_vortex"
+			count = 130
+			p_size = Vector3(0.11, 0.16, 0.015)
+			col_a = Color(0.98, 0.26, 0.58)
+			col_b = Color(1.0, 0.88, 0.28)
+		"SPEC_HEX":
+			_d3_swarm_mode = "shadow_wisps"
+			count = 180
+			p_size = Vector3(0.045, 0.22, 0.045)
+			col_a = Color(0.74, 0.24, 0.98)
+			col_b = Color(0.18, 0.06, 0.28)
+		"SPEC_MAGNET":
+			_d3_swarm_mode = "lightning_rain"
+			count = 220
+			p_size = Vector3(0.036, 0.036, 0.18)
+			col_a = Color(0.45, 0.94, 1.0)
+			col_b = Color(1.0, 0.78, 0.32)
+		"SPEC_SHIELD":
+			_d3_swarm_mode = "forge_sparks"
+			count = 240
+			p_size = Vector3(0.035, 0.13, 0.035)
+			col_a = Color(0.52, 0.90, 1.0)
+			col_b = Color(1.0, 0.88, 0.42)
+		"SPEC_GAMBLER":
+			_d3_swarm_mode = "jackpot_sparks"
+			count = 180
+			p_size = Vector3(0.06, 0.06, 0.06)
+			col_a = Color(1.0, 0.86, 0.26)
+			col_b = Color(1.0, 0.42, 0.32)
+		"SPEC_PLAGUE":
+			_d3_swarm_mode = "blizzard_lotus"
+			count = 220
+			p_size = Vector3(0.08, 0.16, 0.025)
+			col_a = Color(0.54, 0.96, 1.0)
+			col_b = Color(0.92, 0.99, 1.0)
+		"SPEC_CROWN":
+			_d3_swarm_mode = "royal_banner_gold"
+			count = 220
+			p_size = Vector3(0.085, 0.02, 0.085)
+			col_a = Color(1.0, 0.86, 0.28)
+			col_b = Color(0.95, 0.24, 0.32)
+		_:
+			_d3_swarm_mode = "forge_sparks"
+			count = 180
+
+	var bm := QuadMesh.new()
+	bm.size = Vector2(maxf(p_size.x, 0.06), maxf(p_size.y, p_size.z))
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if card_id != "SPEC_HEX" else BaseMaterial3D.BLEND_MODE_MIX
+	smat.vertex_color_use_as_albedo = true
+	smat.albedo_texture = Fx.soft_tex()
+	smat.albedo_color = Color(1.0, 1.0, 1.0, 0.94)
+	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = bm
+	mm.instance_count = count
+
+	_d3_swarm_mm = MultiMeshInstance3D.new()
+	_d3_swarm_mm.name = "D3SpectacleSwarm_" + card_id
+	_d3_swarm_mm.multimesh = mm
+	_d3_swarm_mm.material_override = smat
+	_d3_swarm_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx_root.add_child(_d3_swarm_mm)
+
+	for i in range(count):
+		var col := col_a.lerp(col_b, _rng.randf())
+		mm.set_instance_color(i, col)
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+		_d3_swarm_data.append({
+			"ang": _rng.randf_range(0.0, TAU),
+			"rad": _rng.randf_range(0.24, 1.48),
+			"ph": _rng.randf(),
+			"spd": _rng.randf_range(0.55, 1.65),
+			"h": _rng.randf_range(0.15, 1.55),
+			"rx": _rng.randf_range(-0.95, 0.95),
+			"rz": _rng.randf_range(-0.60, 0.65),
+		})
+
+	# Signature D3 3D Structural Spectacles (Wings, Spires, Lightning, Banners)
+	if card_id in ["SPEC_PHOENIX", "SPEC_PLAGUE"]:
+		var is_ice := (card_id == "SPEC_PLAGUE")
+		var wing_tex := "res://assets/textures/power_c4/plague_ice_flower_25d.png" if is_ice else "res://assets/textures/power_c4/phoenix_woodcut_25d.png"
+		var wing_col := Color(0.56, 0.96, 1.0, 0.88) if is_ice else Color(1.0, 0.56, 0.16, 0.92)
+		var lw := _spawn_c4_25d_quad(wing_tex, Vector2(0.95, 1.15), _impact_pos + Vector3(-0.62, 0.68, -0.22), wing_col)
+		var rw := _spawn_c4_25d_quad(wing_tex, Vector2(0.95, 1.15), _impact_pos + Vector3(0.62, 0.68, -0.22), wing_col)
+		if lw != null:
+			lw.rotation_degrees.y = 18.0
+			_fx_root.add_child(lw)
+			_d3_wing_left = lw
+			_d3_extra_nodes.append(lw)
+		if rw != null:
+			rw.scale.x = -1.0
+			rw.rotation_degrees.y = -18.0
+			_fx_root.add_child(rw)
+			_d3_wing_right = rw
+			_d3_extra_nodes.append(rw)
+
+	if card_id in ["SPEC_PLAGUE", "SPEC_HEX", "SPEC_STORM"]:
+		var sp_col := Color(0.58, 0.96, 1.0, 0.88) if card_id == "SPEC_PLAGUE" else (Color(0.56, 0.18, 0.82, 0.88) if card_id == "SPEC_HEX" else Color(0.62, 0.96, 1.0, 0.94))
+		var pil_sh := load("res://shaders/fx_arcane_pillar.gdshader") as Shader
+		var sp_mat: Material
+		if pil_sh != null:
+			var ssm := ShaderMaterial.new()
+			ssm.shader = pil_sh
+			ssm.set_shader_parameter("col", sp_col)
+			sp_mat = ssm
+		else:
+			var s_fb := StandardMaterial3D.new()
+			s_fb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			s_fb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			s_fb.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if card_id != "SPEC_HEX" else BaseMaterial3D.BLEND_MODE_MIX
+			s_fb.cull_mode = BaseMaterial3D.CULL_DISABLED
+			s_fb.albedo_texture = Fx.soft_tex()
+			s_fb.albedo_color = sp_col
+			sp_mat = s_fb
+		var sp_qm := QuadMesh.new()
+		sp_qm.size = Vector2(0.32, 1.45) if card_id != "SPEC_STORM" else Vector2(0.22, 2.35)
+		var sp_cnt := 10 if card_id != "SPEC_STORM" else 6
+		for si in range(sp_cnt):
+			var sp := MeshInstance3D.new()
+			sp.mesh = sp_qm
+			sp.material_override = sp_mat
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ang := float(si) * (TAU / float(sp_cnt))
+			var center_p := _rival_pos if card_id != "SPEC_STORM" else _impact_pos
+			sp.position = center_p + Vector3(cos(ang) * 0.68, 0.35, sin(ang) * 0.48)
+			sp.rotation_degrees = Vector3(sin(ang) * 18.0, rad_to_deg(-ang), cos(ang) * 14.0)
+			sp.visible = false
+			_fx_root.add_child(sp)
+			_d3_extra_nodes.append(sp)
+
+	if card_id == "SPEC_CROWN":
+		var b_mat := StandardMaterial3D.new()
+		b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		b_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		b_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		b_mat.albedo_color = Color(0.86, 0.16, 0.22, 0.88)
+		var b_qm := QuadMesh.new()
+		b_qm.size = Vector2(0.26, 1.55)
+		for bi in range(6):
+			var bn := MeshInstance3D.new()
+			bn.mesh = b_qm
+			bn.material_override = b_mat
+			var side := -1.0 if (bi % 2 == 0) else 1.0
+			bn.position = _impact_pos + Vector3(side * (0.95 + float(bi / 2) * 0.32), 0.95, -0.45 + float(bi / 2) * 0.25)
+			bn.visible = false
+			_fx_root.add_child(bn)
+			_d3_extra_nodes.append(bn)
+
+
+func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
+	if is_instance_valid(_d3_swarm_mm) and _d3_swarm_mm.multimesh != null:
+		var mm := _d3_swarm_mm.multimesh
+		var active := t >= 0.45 and env > 0.02
+		_d3_swarm_mm.visible = active
+		if active:
+			var n := _d3_swarm_data.size()
+			var ramp := clampf((t - 0.45) / 0.55, 0.0, 1.0) * env
+			var climax_boost := 1.0 + exp(-pow((t - 1.65) * 3.0, 2.0)) * 0.65
+			var rival_off := _rival_pos - _impact_pos
+			for i in range(n):
+				var d := _d3_swarm_data[i]
+				var ph := fmod(float(d["ph"]) + t * float(d["spd"]) * 0.58, 1.0)
+				var ang := float(d["ang"]) + t * float(d["spd"]) * 1.35
+				var rad := float(d["rad"])
+				var pos := _impact_pos
+				var rot := Vector3(t * 2.4 + ph * 4.0, ang, t * 1.8)
+				var sc := Vector3.ONE * (sin(ph * PI) * 1.25 * ramp * climax_boost)
+				match _d3_swarm_mode:
+					"siphon":
+						var p_start := _rival_pos + Vector3(cos(ang) * 0.35, 0.35 + sin(ang) * 0.25, sin(ang) * 0.25)
+						var p_end := _impact_pos + Vector3(0.0, 0.18, 0.15)
+						pos = p_start.lerp(p_end, ease(ph, 0.55)) + Vector3(cos(ang + ph * 6.0) * 0.24, sin(ph * PI) * 0.45, 0.0)
+					"lightning_rain":
+						pos = _impact_pos + Vector3(float(d["rx"]) * 1.35, lerpf(2.1, -0.05, ph * ph), float(d["rz"]) * 1.2)
+						rot = Vector3(0.0, ang, 0.18 * sin(t * 14.0 + ph * 10.0))
+					"gold_shower", "royal_banner_gold":
+						var gy := lerpf(2.2, 0.04, clampf(ph / 0.72, 0.0, 1.0))
+						if ph > 0.72:
+							gy = 0.04 + absf(sin((ph - 0.72) * PI * 6.0)) * 0.16
+						pos = _impact_pos + Vector3(float(d["rx"]) * 1.25, gy, float(d["rz"]) * 1.1)
+						rot = Vector3(ph * 12.0, ang, ph * 8.0)
+					"reverse_sand":
+						pos = _impact_pos + Vector3(cos(ang) * rad, lerpf(0.02, 1.85, ph), sin(ang) * rad)
+						sc *= 1.15
+					"phoenix_embers":
+						var fly_lift := ease(clampf((t - 2.55) / 1.35, 0.0, 1.0), 1.8) * 1.85
+						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.4 + ph * 0.9)), 0.08 + ph * 1.75 + fly_lift, sin(ang) * rad - fly_lift * 0.8)
+					"blizzard_lotus":
+						var tgt := _impact_pos + rival_off * 0.55
+						pos = tgt + Vector3(cos(ang * 1.5) * (rad * (0.55 + 0.4 * sin(ph * PI))), 0.15 + sin(ph * PI) * 1.35, sin(ang * 1.5) * rad)
+					_:
+						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.35 + ph * 0.75)), 0.10 + float(d["h"]) * ph, sin(ang) * rad)
+				var bs := Basis.from_euler(rot).scaled(sc)
+				mm.set_instance_transform(i, Transform3D(bs, pos))
+
+	var wing_env := clampf((t - 1.15) / 0.35, 0.0, 1.0) * env
+	if is_instance_valid(_d3_wing_left) and is_instance_valid(_d3_wing_right):
+		var show_w := wing_env > 0.02
+		_d3_wing_left.visible = show_w
+		_d3_wing_right.visible = show_w
+		if show_w:
+			var flap := sin(t * 7.5) * 18.0
+			var soar := ease(clampf((t - 2.55) / 1.35, 0.0, 1.0), 1.8) * 2.25 if _card_id == "SPEC_PHOENIX" else 0.0
+			_d3_wing_left.position = _impact_pos + Vector3(-0.62 - wing_env * 0.14, 0.68 + soar, -0.22 - soar * 0.6)
+			_d3_wing_right.position = _impact_pos + Vector3(0.62 + wing_env * 0.14, 0.68 + soar, -0.22 - soar * 0.6)
+			_d3_wing_left.rotation_degrees = Vector3(-8.0, 22.0 + flap, 10.0)
+			_d3_wing_right.rotation_degrees = Vector3(-8.0, -22.0 - flap, -10.0)
+			var ws := lerpf(0.2, 1.18, wing_env)
+			_d3_wing_left.scale = Vector3(ws, ws, 1.0)
+			_d3_wing_right.scale = Vector3(-ws, ws, 1.0)
+
+	var erupt_u := clampf((t - 1.25) / 0.32, 0.0, 1.0) * env
+	for en in _d3_extra_nodes:
+		if not is_instance_valid(en) or en == _d3_wing_left or en == _d3_wing_right:
+			continue
+		en.visible = erupt_u > 0.02
+		if en.visible:
+			en.scale = Vector3(erupt_u, ease(erupt_u, 0.45), erupt_u)
+

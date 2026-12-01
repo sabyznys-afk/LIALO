@@ -4,69 +4,26 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.208 (Vlna A & B) jsou hotové; z Vlny C jsou hotové `C1`, `C3`, `C4`, `C5`, `C6` a `12/15` postav `C2`. Níže je **prioritní VLNA D — ZÍTŘEJŠÍ EXTREME PUSH** (konec floating PNG postav -> živé 5vrstvé usazené 2.5D loutky, 100 % `[VRSTVY]` komiksů `22/22`, a 10× epické Power Card cutscény) včetně hotového `/goal` příkazu + detailního blueprintu [WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md).
+> Všechny úkoly z v0.196–v0.210 (Vlny A, B, C i D — EXTREME PUSH) jsou hotové a ověřené 6/6 headless testovacími sadami! Níže zůstávají už jen **prioritní (P0) plán sociálních médií** a zbývající doplňkové milníky M2B–M6 / audio MP3 podle [SFX_GENERATION_LIST.md](docs/SFX_GENERATION_LIST.md).
 
 ---
 
-## 🔥 VLNA D (ZÍTŘEJŠÍ EXTREME PUSH — v0.210+) — Živé Multi-Layer 2.5D Postavy, 22/22 `[VRSTVY]` Komiksů & 10× Epické Power Card Cutscény
+## ✅ Dokončená Vlna D (v0.210) — 15/15 Živých 5vrstvých 2.5D Postav, 22/22 `[VRSTVY]` Komiksů & 10× Epické Power Card VFX
 > **Master Blueprint:** [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md)
-> **Cíl:** Extrémní vizuální skok — žádná plovoucí oříznutá PNG u stolu, žádný `[KONCEPT]` komiks se žlutým kolečkem v `[F10]`, a u všech 15 Power karet 10× filmové 4-aktové cutscény s full-screen post-processem!
+> **Stav:** Hotovo a ověřeno 6/6 headless sadami (`verify_battle_redesign`, `verify_era_opponents`, `verify_story_comics`, `verify_cinematic_system`, `verify_power_25d_p2b`, `verify_master_overhaul` — `exit 0`, 0 chyb).
 
-### 📌 Zítra (generování obrázků po resetu kvóty `generate_image`)
-- [ ] **D1b (3 zbývající postavy Éry V — Chicago):** Dogenerovat `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`, prohnat přes `tools/build_character_25d_layers.py` a `tools/build_character_multilayer_25d.py --all` -> **15/15** postav na 5vrstvém usazeném rigu.
-- [ ] **D2 / C7 (21 zbývajících komiksů kampaně, 61 panelů):** Vygenerovat klíčové dark-woodcut podklady a sestavit vrstvy (`L0_bg`, `L1_mid`, `emissive`, `L3_fg`) přes `tools/build_comic_layers.py --batch` tak, aby všech **22/22 scén** v `[F10]` mělo status **`[VRSTVY]`** a **0 `[KONCEPT]`**.
-- [ ] **D3 (per-card 10× VFX spektákly u 15 Power karet):** Rozšířit individuální částicové/3D choreografie jednotlivých 15 Power karet v `power_card_vfx_showcase.gd` nad dnešním full-screen post-process & hitstop jádrem.
+- [x] **D1a + D1b. Živé 5vrstvé usazené 2.5D-v-3D postavy v krčmě — všech `15/15` + Theodorik (`tools/build_character_multilayer_25d.py`, `shaders/character_25d_lit_puppet.gdshader`, `scripts/battle_table_3d.gd`):**
+  - Kompletní `assets/characters/25d/` (`30` PNG = všech 15 postav) a `assets/characters/25d_multi/` (`16` 5vrstvých složek: `theodoric` + všech 15 soupeřů/bossů včetně `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone`) + všech 5 Boss Model Sheetů v `assets/story/sheets/` (`sheet_ramesses.png`, `sheet_caesar.png`, `sheet_charles4.png`, `sheet_anne_bonny.png`, `sheet_capone.png`).
 
-### 🤖 Hotový `/goal` příkaz na zítřek (po resetu image kvóty)
-> Zítra ráno zkopíruj přesně tento `/goal` blok (případně spusť s `/boost` pro maximální kvalitu):
+- [x] **D2 / C7. Kompletní `22/22 [VRSTVY]` Ručně Kreslené Komiksy Kampaně (`0 [KONCEPT]` v `[F10]`, `65` panelů):**
+  - Všech 21 zbývajících scén (61 panelů) vygenerováno přes vylepšený `tools/build_comic_layers.py --batch` (vrstvy `L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`): **Éry I–IV** s novými widescreen dřevorytovými malbami + **Éra V / Flashbacky / Epilogy** se stylizovanými dřevorytovými krčmovými vrstvami a výřezy Capona, Nittiho, Guzika a Theodorika (možno kdykoli volitelně vyměnit za dedikované malby pro Chicago/Výheň/Svítání/Trůn).
 
-```text
-/goal Proveď kompletní Vlnu D (EXTREME PUSH) podle docs/WAVE_D_EXTREME_PUSH_PLAN.md a TO-DO-LIST.md v repozitáři d:\downpour-godot. Žádné polovičaté zkratky — každá změna musí vypadat na úrovni Prologu #1 a prvního tutoriálu:
-
-1. [D1 Živé 5vrstvé usazené postavy (konec floating PNG)]
-   - Postav `tools/build_character_multilayer_25d.py` + `Character25DPuppetRig` v `battle_table_3d.gd` + `shaders/character_25d_lit_puppet.gdshader`: 5 hloubkových vrstev (`L0_back` židle/stín/zadní plášť, `L1_torso` trup fyzicky usazený ZA polstrovaný okraj stolu s AO kontaktním stínem, `L2_head` nezávislý look-at/blink/recoil pivot hlavy, `L3_prop` nezávisle hýbající se ruka se zbraní/lucernou, `L4_atmosphere` reaktivní svícnové světlo krčmy + rim-light + relief ze šrafování + částice před i za postavou).
-   - Oprav krémovou kapsu pod loktem `antika_khaemwaset` a po resetu image kvóty dogeneruj poslední 3 Chicago postavy (`prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`), takže 15/15 soupeřů + Theodorik pojedou na novém 5vrstvém rigu.
-
-2. [D2 100% [VRSTVY] Ručně Kreslené Komiksy (22/22 scén, 0 [KONCEPT])]
-   - Vygeneruj a zpracuj přes `tools/build_comic_layers.py --batch` kompletní vrstvy (`L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`) pro všech 21 zbývajících scén (61 panelů) v `assets/story/comics/` tak, aby v `[F10]` Story & Lore Dev Toolu 2 mělo všech 22/22 scén status `[VRSTVY]` a 0 `[KONCEPT]`.
-
-3. [D3 10× Epické Power Card Cutscény (všech 15 karet)]
-   - Vytvoř `shaders/power_cutscene_post.gdshader` (impact-invert frame, chromatická aberace, radial blur, speed-lines, dimenzionální viněta) a přepiš režii v `cinematic_director.gd` + `power_card_vfx_showcase.gd` na plný 4-aktový systém (`Akt 0 Reality Shatter 75ms impact frame + Dutch zoom` -> `Akt 1 10× GPU částic & mandaly & god-rays` -> `Akt 2 80ms hitstop + trauma shake + velkolepá mutace stolu/soupeře` -> `Akt 3 audio & čistý návrat`).
-   - Každá z 15 karet dostane obří unikátní spektákl popsaný v `docs/WAVE_D_EXTREME_PUSH_PLAN.md` (Hitsugaya ledový obrost + křídla u `SPEC_PLAGUE`, 60+ pršících kostek + zlatá kostka u `SPEC_GAMBLER`, Midas zlatá socha na multi-layer rigu + 80 zlaťáků, odletící mnohovrstvý Fénix u `SPEC_PHOENIX`, vykovaná stojící pavéza u `SPEC_SHIELD`, rozlomené zrcadlové střepy u `SPEC_MIRROR`, atd.).
-
-Tvrdé QA brány po každé podvlně (D1 -> D2 -> D3):
-- `--headless --import` + všechny aktivní headless testy v Godot 4.7.2 (`NotificationTimeoutSeconds <= 120`) s 0 chybami a 0 ObjectDB/Resource leaky.
-- RTX GPU vizuální QA screenshoty ze hry (stůl s Theodorikem a Khaemwasetem usazenými za okrajem stolu, `[F10]` Dev Tool se 22/22 `[VRSTVY]`, a showcase screenshoty všech 15 Power karet). Nakonec odškrtni v `TO-DO-LIST.md`, commitni a pushni na `origin/main`.
-```
-
-### Checklist Úkolů Vlny D
-
-- [x] **D1a. Živé 5vrstvé usazené 2.5D-v-3D postavy v krčmě + oprava Khaemwaseta (`tools/build_character_multilayer_25d.py`, `shaders/character_25d_lit_puppet.gdshader`, `scripts/battle_table_3d.gd`):**
-  - *(Hotovo & ověřeno)* Postavena multi-layer pipeline (`L0_ChairBackrest` židle za postavou, `L1_torso` usazený za okrajem stolu s AO kontaktním stínem, `L2_head` na `HeadPivot`, `L3_prop` na `ArmRPivot`, `character_25d_lit_puppet.gdshader` s reliéfním svícnovým světlem a rim-lightem) pro **Magistra Theodorika + všech 12/15 stávajících postav**; vyčištěna krémová kapsa pod loktem `antika_khaemwaset`.
-
-- [ ] **D1b. Zbývající 3 postavy Éry V (Chicago) -> `15/15` (`generate_image` zítra):**
-  - Dogenerovat `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png` a rozdělit přes `build_character_25d_layers.py` + `build_character_multilayer_25d.py --all`.
-
-- [ ] **D2. Kompletní 22/22 `[VRSTVY]` Ručně Kreslené Komiksy Kampaně (0 `[KONCEPT]` v `[F10]`):**
-  - Vygenerovat a sestavit plné vrstvy (`L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`) pro všech 21 zbývajících scén (61 panelů) v `assets/story/comics/` na kvalitě Prologu #1.
-
-- [ ] **D3. 10× Epické 4-Aktové Cutscény pro všech 15 Power Karet (`shaders/power_cutscene_post.gdshader`, `scripts/cinematic_director.gd`, `scripts/battle/power_card_vfx_showcase.gd`):**
-  - *(Hotovo jádro — `power_cutscene_post.gdshader` + Akt 0 75ms Reality Shatter + Akt 2 80ms Hitstop + chromatická aberace, radiální blur & speed-lines v `cinematic_director.gd`.)*
-  - *(Zbývá zítra)* Doplnit individuální 10× částicové/3D spektákly pro všech 15 Power karet podle [docs/WAVE_D_EXTREME_PUSH_PLAN.md](docs/WAVE_D_EXTREME_PUSH_PLAN.md).
+- [x] **D3. 10× Epické 4-Aktové Cutscény & MultiMesh Roje pro všech 15 Power Karet (`shaders/power_cutscene_post.gdshader`, `scripts/cinematic_director.gd`, `scripts/battle/power_card_vfx_showcase.gd`):**
+  - Přidáno `power_cutscene_post.gdshader` + Akt 0 (`75ms` Reality Shatter) + Akt 2 (`80ms` Hitstop) + 7vrstvé pozadí (3 protiběžné mandaly, 5 objemových god-ray šachet, `_d3_impact_flash_light` záblesk) + 150–260 instancí `MultiMeshInstance3D` pro každou ze 15 karet, 56 kostek u `SPEC_GAMBLER`, Hitsugaya ledová křídla & 10 krystalových pilířů u `SPEC_PLAGUE`, křídla Fénixe, stínové trny u `SPEC_HEX` a královské prapory u `SPEC_CROWN`.
 
 ---
 
-## ✅ Dokončená Vlna B (v0.208) — Rework Theodorika, Organická Srdce, 12 Animací Scoreboardu, 5× Karetní VFX/IGNIS & Komiksové Bubliny
-> **Stav:** Hotovo, ověřeno aktivními headless sadami + GPU vizuální QA.
-- [x] **#2b. Grafický rework Magistra Theodorika (`build_theodoric_25d_layers.py`, `theodoric_25d_card.gdshader`, `battle_table_3d.gd`):** Theodorik u stolu přepracován na věrnou 2.5D-v-3D ručně kreslenou podobu podle `sheet_theodoric.png` z 1. cutscény (hloubkový inkoustový stín, vlající plášť, pulzující tyrkysová lucerna a pronikavé oči v kápi) při zachování kompatibility GLB uzlů.
-- [x] **#9. Organické ručně kreslené Srdce HP (`assets/ui/heart_2d_player.png`, `heart_2d_boss.png`):** Nové jednodušší, přirozeně asymetrické ručně kreslené srdce hráče i okované srdce bosse bez složitých zlatých žilek (`512×512` čisté RGBA výřezy).
-- [x] **#10. 12 Animací pozadí pro Džbán & Počítací Score Panel (`shaders/score_board_bg_themes.gdshader`, `battle_table_3d.gd`):** Implementováno 12 unikátních rotujících atmosférických světů (oheň výhně, astroláb, déšť, runy, krev, zlaťáky, světlušky, bouře, přesýpací hodiny, vitráž, mlha lucerny, zatmění) za Kalichem i rovnicí skóre.
-- [x] **#14a. 5× Detailnější Karetní VFX & Plná 4-Aktová IGNIS Cutscéna (`shaders/fx_arcane_pillar.gdshader`, `shaders/fx_ring.gdshader`, `fx_lib.gd`, `sword_card_animator.gd`, `battle_table_3d.gd`):** Jednoduché válce a toroidy nahrazeny protiběžnými runovými sloupy, trojitými rytými mandalami, inkoustovými kapkami a zlatými jiskrami; IGNIS dostal plnou 4fázovou animaci (pečeť -> ohnivá kometa s letovými prstenci -> sloup ohně + dvojitá mandala -> dohořívající runa).
-- [x] **#14c. Náhodné hlášky postav v komiksových bublinách (`campaign_story_data.gd`, `battle_table_3d.gd`):** Přidány charakterové profily hlasových tónů + náhodné hlášky pro soupeře i bossy všech 5 ér při tazích, zásazích a zásahu IGNISem v nově stylizované pergamenové komiksové bublině se šipkou k hlavě postavy.
-
----
-
-## 🚀 VLNA C — Master Plán (Minimalizace Textu, 15× 2.5D Postav, Deck Builder Tutoriál, Rework 13 Power Karet + Pozadí & Hudba + 21 Komiksů)
+## ✅ Dokončená Vlna C (v0.209–v0.210) — UI Minimalizace, `15/15` Postav, Deck Builder Tutoriál, Rework 13 Power Karet & `22/22` Komiksů
 
 ### 🤖 Hotový `/goal` příkaz ke zkopírování pro kámoše
 > Zkopíruj přesně tento blok do Antigravity (použije příkaz `/goal`, rozdělí Vlnu C na dílčí podvlny, vše implementuje a po každé podvlně ověří headless testy i GPU screenshoty):
@@ -104,9 +61,8 @@ Po každé dokončené podvlně spusť všechny aktivní headless testovací sad
   - **Root cause úzkého tooltipu (`hover_inspect_panel`):** Přidán `_fit_hover_inspect_panel()` s `custom_minimum_size = Vector2(280, 0)`, pravým ukotvením (`GROW_DIRECTION_BEGIN`, `offset_right = -16`) a `custom_minimum_size.x = 252` na title/sub/desc labelu.
   - **Zestručnění tooltipu i UI:** Odstraněny redundantní texty (`Worth X × count pts.`, `Body:`, `Typ:`, `Efekt:`) -> čisté odrážky (`• 21 b.`, `• ♥ Červené`, `• Soupeř +2 (přebij 7)`); zkráceny texty tutoriálu a rádce v Deck Builderu.
 
-- [ ] **C2. Rework všech 15 postav kampaně ve stylu Magistra Theodorika (`tools/build_character_25d_layers.py`, `shaders/theodoric_25d_card.gdshader`, `scripts/battle_table_3d.gd`, `assets/characters/25d/`):**
-  - *(Hotovo — engine + 12/15 postav: kompletní Éry I–IV + 4 Boss Model Sheety)* Zobecněný skript `build_character_25d_layers.py` (včetně čistého ořezu uzavřených kapes u rekvizit), rozšířený `theodoric_25d_card.gdshader`, 15postavový 2.5D loader a kompletně vygenerované + naimportované postavy pro **Éru I Egypt** (`antika_khaemwaset`, `antika_amenhotep`, `antika_ramesses`), **Éru II Řím** (`rim_crixus`, `rim_cassius`, `rim_caesar`), **Éru III Čechy** (`stredovek_bohus`, `stredovek_jindrich`, `stredovek_karel`) a **Éru IV Piráti** (`objavy_calico`, `objavy_bartholomew`, `objavy_anne_bonny`) + Boss sheety (`sheet_ramesses.png`, `sheet_caesar.png`, `sheet_charles4.png`, `sheet_anne_bonny.png` v `assets/story/sheets/`).
-  - *(Čeká na reset kvóty `generate_image` za ~5 hod)* Dogenerovat už jen zbývající **3 postavy Éry V (Chicago)**: `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` (+ `sheet_capone.png`) a prohnat přes `build_character_25d_layers.py`.
+- [x] **C2. Rework všech 15 postav kampaně ve stylu Magistra Theodorika (`tools/build_character_25d_layers.py`, `shaders/theodoric_25d_card.gdshader`, `scripts/battle_table_3d.gd`, `assets/characters/25d/`):**
+  - *(15/15 hotovo)* Kompletní Éry I–V (Egypt, Řím, Čechy, Piráti i Chicago: `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_capone` + `sheet_capone.png`) včetně 5vrstvého rig exportu v `assets/characters/25d_multi/`.
 
 - [x] **C3. Interaktivní Tutoriál Deck Builderu ihned po 2. kampaně bitvě (`scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`, `scripts/lialo_catalog.gd`):**
   - Spouští se automaticky po 1. vítězství ve **2. kampaně bitvě** (`won_stage_idx == 1` — Amenhotep, před Ramessem II.) po zavření obchodu.
@@ -122,8 +78,18 @@ Po každé dokončené podvlně spusť všechny aktivní headless testovací sad
 - [x] **C6. Epická hudba ke všem 15 Power Kartám (`docs/SFX_GENERATION_LIST.md` Priorita E + `scripts/cinematic_director.gd` / `scripts/battle_table_3d.gd` / `scripts/downpour_root.gd`):**
   - Napojen signál `power_bgm_requested(slug, active)` -> `power_card_bgm_requested` -> dedikovaný `power_bgm_player` načítající `assets/audio/bgm_power_<slug>.mp3` s plynulým ztlumením bitevní hudby (`-22 dB` / `-10 dB`) a návratem po dohrání nebo přeskočení.
 
-- [ ] **C7. Sjednocení zbývajících 21 komiksových cutscén kampaně (`#14b`):**
-  - Přepracovat všechny zbývající cutscény Aktů I–V, Boss Phase 2/3, Flashbacků a Epilogů na stejnou plnou ručně kreslenou 2.5D vrstvenou kvalitu jako má Prolog #1.
+- [x] **C7. Sjednocení zbývajících 21 komiksových cutscén kampaně (`#14b`):**
+  - Všech **22/22 scén (65 panelů)** má vygenerované a naimportované vrstvy (`L0_bg`, `L1_mid`, `L2_fx`, `emissive`, `L3_fg`) v `assets/story/comics/`.
+
+---
+
+## ✅ Dokončená Vlna B (v0.208) — Rework Theodorika, Organická Srdce, 12 Animací Scoreboardu, 5× Karetní VFX/IGNIS & Komiksové Bubliny
+> **Stav:** Hotovo, ověřeno aktivními headless sadami + GPU vizuální QA.
+- [x] **#2b. Grafický rework Magistra Theodorika (`build_theodoric_25d_layers.py`, `theodoric_25d_card.gdshader`, `battle_table_3d.gd`):** Theodorik u stolu přepracován na věrnou 2.5D-v-3D ručně kreslenou podobu podle `sheet_theodoric.png` z 1. cutscény (hloubkový inkoustový stín, vlající plášť, pulzující tyrkysová lucerna a pronikavé oči v kápi) při zachování kompatibility GLB uzlů.
+- [x] **#9. Organické ručně kreslené Srdce HP (`assets/ui/heart_2d_player.png`, `heart_2d_boss.png`):** Nové jednodušší, přirozeně asymetrické ručně kreslené srdce hráče i okované srdce bosse bez složitých zlatých žilek (`512×512` čisté RGBA výřezy).
+- [x] **#10. 12 Animací pozadí pro Džbán & Počítací Score Panel (`shaders/score_board_bg_themes.gdshader`, `battle_table_3d.gd`):** Implementováno 12 unikátních rotujících atmosférických světů (oheň výhně, astroláb, déšť, runy, krev, zlaťáky, světlušky, bouře, přesýpací hodiny, vitráž, mlha lucerny, zatmění) za Kalichem i rovnicí skóre.
+- [x] **#14a. 5× Detailnější Karetní VFX & Plná 4-Aktová IGNIS Cutscéna (`shaders/fx_arcane_pillar.gdshader`, `shaders/fx_ring.gdshader`, `fx_lib.gd`, `sword_card_animator.gd`, `battle_table_3d.gd`):** Jednoduché válce a toroidy nahrazeny protiběžnými runovými sloupy, trojitými rytými mandalami, inkoustovými kapkami a zlatými jiskrami; IGNIS dostal plnou 4fázovou animaci (pečeť -> ohnivá kometa s letovými prstenci -> sloup ohně + dvojitá mandala -> dohořívající runa).
+- [x] **#14c. Náhodné hlášky postav v komiksových bublinách (`campaign_story_data.gd`, `battle_table_3d.gd`):** Přidány charakterové profily hlasových tónů + náhodné hlášky pro soupeře i bossy všech 5 ér při tazích, zásazích a zásahu IGNISem v nově stylizované pergamenové komiksové bublině se šipkou k hlavě postavy.
 
 ---
 
