@@ -51,7 +51,7 @@ func _ready() -> void:
 
 func _load_bankai_stinger() -> AudioStream:
 	# Use rich studio impact SFX instead of simple procedural sine-wave tones
-	for p in ["res://assets/audio/sfx_anim_sword_cleave.mp3", "res://assets/audio/sfx_card_ace_strike.mp3"]:
+	for p in ["res://assets/audio/sfx_bankai_ignite.mp3", "res://assets/audio/sfx_anim_sword_cleave.mp3", "res://assets/audio/sfx_card_ace_strike.mp3"]:
 		if ResourceLoader.exists(p):
 			return load(p) as AudioStream
 		if FileAccess.file_exists(p):

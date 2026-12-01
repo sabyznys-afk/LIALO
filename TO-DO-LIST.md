@@ -48,7 +48,7 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 
 ### ⚔️ Vlna E6 — Multiplayer (`MP`) Overhaul & ElevenLabs Audio Integrace
 - [ ] **E6.1 MP 10+ Animací, Assets, Piktogramy & VFX:** Rozšíření online multiplayeru o 10+ výrazných animací tahů, lepší ikony a částicové efekty.
-- [ ] **E6.2 ElevenLabs Audio Pack:** Integrace nových MP3 souborů od uživatele *(připraveno k doplnění ihned po dodání přílohy)*.
+- [x] **E6.2 ElevenLabs Audio Pack:** Integrováno všech **20 unikátních ElevenLabs MP3** z archivu do `assets/audio/` (**Priorita B:** `10/10` stolních relikvií + **Priorita C:** `shield_charge_1/2`, `shield_block`, `shield_reflect`, `bankai_ignite`, `overcharge_warn`, `edition_mage/knight/merchant/thief`), doplněno **6 bezduplicitních aliasů** v `downpour_root.gd` (`shield_charge_3`, `prop_coins`, `prop_dice`, `prop_tankard`, `boss_omen`, `sword_draw`) a napojeny všechny živé herní spouštěče v `battle_table_3d.gd`, `mp/mp_battle_table_3d.gd` i `battle/bankai_fx.gd`. Ověřeno přes `--import`, všech **26/26** klíčů + `BankaiFx` stinger a **6/6** hlavních headless testovacích sad (`exit 0`).
 
 ---
 

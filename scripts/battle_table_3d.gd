@@ -1032,6 +1032,31 @@ func _refresh_combat_log_relic_pill() -> void:
 		})
 	combat_log_drawer.update_relic_pill(entries)
 
+const TABLE_RELIC_SFX_MAP := {
+	"TRELIC_SOUL_BELL": "relic_soul_bell",
+	"TRELIC_BLOOD_SEAL": "relic_blood_seal",
+	"TRELIC_STAR_BOW": "relic_fire_rune",
+	"TRELIC_ASH_GLASS": "relic_hourglass",
+	"TRELIC_WAR_HORN": "relic_tankard",
+	"TRELIC_HOLLOW_MASK": "relic_bone_dice",
+	"TRELIC_CENSER": "relic_censer",
+	"TRELIC_GOLD_SCALES": "relic_coin_purse",
+	"TRELIC_IRON_CHAIN": "relic_whetstone",
+	"TRELIC_PHOENIX_BOX": "relic_phoenix_box",
+}
+
+func _get_table_relic_sfx(tid: String) -> String:
+	return str(TABLE_RELIC_SFX_MAP.get(tid, "relic_phoenix_box"))
+
+func _get_passive_relic_sfx(rel_id: String) -> String:
+	if rel_id in ["REL_GREED", "REL_MERCHANT_LEDGER", "REL_COURT_SOVEREIGN", "REL_RED_SEAL"]:
+		return "prop_coins"
+	if rel_id in ["REL_IRON_BOOT", "REL_ROYAL", "REL_HEX_DOLL", "REL_FORGEMASTER"]:
+		return "shield_charge_1"
+	if rel_id in ["REL_STORMCAP", "REL_OVERCHARGE", "REL_PHOENIX_F", "REL_ALEMBIC", "REL_FANG", "REL_FINAL_TOLL", "REL_WOODCUTTER"]:
+		return "relic_fire_rune"
+	return "edition_mage"
+
 func _record_table_item_activation(item_id: String, item_node: Variant, target_override: Vector3 = Vector3.ZERO, anim_key: String = "") -> int:
 	var n_node: Node3D = item_node as Node3D if item_node is Node3D else null
 	var origin := n_node.global_position if is_instance_valid(n_node) else (discard_pile_root.global_position if is_instance_valid(discard_pile_root) else Vector3(0.0, 0.85, 0.0))
@@ -1073,6 +1098,7 @@ func _record_table_item_activation(item_id: String, item_node: Variant, target_o
 					rtag.text = "%s [%d/%d]" % [item_name, rem, MAX_TABLE_ITEM_USES]
 
 	if overcharged:
+		emit_signal("play_sfx_requested", "overcharge_warn")
 		_show_stagger_callout(_tr("OVERCHARGE (-2 dur): %s" % item_name, "PŘETÍŽENÍ (-2 výdrž): %s" % item_name), Color(1.0, 0.62, 0.18), 1.35)
 		_show_action_caption(_tr("⚡ OVERCHARGE: %s" % item_name, "⚡ PŘETÍŽENÍ: %s" % item_name), _tr("Used 2× in one turn — loses 2 durability! (%d/%d left)" % [rem, MAX_TABLE_ITEM_USES], "Použito 2× v jednom tahu — ztrácí 2 výdrže! (%d/%d zbývá)" % [rem, MAX_TABLE_ITEM_USES]), Color(1.0, 0.62, 0.18), 2.5)
 		if not shattered:
@@ -11658,6 +11684,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			dmg -= blocked
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("set_shields", player_shields)
+			emit_signal("play_sfx_requested", "shield_block")
 			_spawn_score_popup(_tr("SHIELD BLOCKED -%d ♥ HP!" % blocked, "ŠTÍT VYKRYL -%d ♥ HP!" % blocked), Color(0.45, 0.94, 1.0), true)
 			_show_action_caption(_tr("🛡 SHIELD BLOCKED -%d ♥ HP!" % blocked, "🛡 ŠTÍT VYKRYL -%d ♥ HP!" % blocked), _tr("Your Iron Shield absorbed the incoming blow (%d remaining)." % player_shields, "Tvůj Železný štít vykryl úder (zbývá %d)." % player_shields), Color(0.45, 0.94, 1.0), 2.3)
 			SwordCardAnim.play_sword_card_score_anim(self, {"suit": "CERVEN", "rank": "D", "edition": "KNIGHT", "shield_block": true}, null, true, player_hand_anchor.global_position + Vector3(0.0, 0.14, -0.18), blocked, 1.2, false)
@@ -11683,6 +11710,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			dmg -= r_blocked
 			if is_instance_valid(rival_hp_heart):
 				rival_hp_heart.call("set_shields", ai_shields)
+			emit_signal("play_sfx_pitched_requested", "shield_block", 0.88)
 			_spawn_score_popup(_tr("RIVAL SHIELD BLOCKED -%d!" % r_blocked, "SOUPEŘŮV ŠTÍT VYKRYL -%d!" % r_blocked), Color(0.56, 0.88, 1.0), false)
 			if dmg <= 0:
 				return 0
@@ -13493,7 +13521,7 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 				if t_halo:
 					t_halo.visible = (t_rem > 0)
 			Fx.relic_tybw_ritual(self, t_origin, t_target, tid, tcol)
-			emit_signal("play_sfx_pitched_requested", "chord_lute", 1.24)
+			emit_signal("play_sfx_requested", _get_table_relic_sfx(tid))
 			var tr_msg := ""
 			match tid:
 				"TRELIC_SOUL_BELL":
@@ -13570,7 +13598,7 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 			_refresh_table_labels()
 			_rebuild_all_3d_hands()
 		else:
-			emit_signal("play_sfx_pitched_requested", "chord_lute", 1.04)
+			emit_signal("play_sfx_pitched_requested", _get_table_relic_sfx(tid), 1.06)
 			_show_stagger_callout("✦ %s" % str(t_info.get("name", tid)), tcol.lightened(0.20), 1.15)
 	elif prop_id.begins_with("relic:"):
 		var rel_id := prop_id.substr(6)
@@ -13595,7 +13623,7 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 					halo_n.visible = (r_rem > 0)
 				var r_target := discard_pile_root.global_position + Vector3(0.0, 0.05, 0.0) if is_instance_valid(discard_pile_root) else rn.global_position + Vector3(0.0, 0.25, -0.35)
 				Fx.item_ritual_activation(self, rn.global_position + Vector3(0.0, 0.08, 0.0), r_target, col.lightened(0.35))
-			emit_signal("play_sfx_pitched_requested", "prop_coins" if rel_id in ["REL_GREED", "REL_MERCHANT_LEDGER", "REL_COURT_SOVEREIGN", "REL_RED_SEAL"] else "chord_lute", 1.18)
+			emit_signal("play_sfx_pitched_requested", _get_passive_relic_sfx(rel_id), 1.08)
 			var chan_msg := ""
 			if rel_id in ["REL_GREED", "REL_MERCHANT_LEDGER", "REL_COURT_SOVEREIGN", "REL_RED_SEAL"]:
 				player_available_gold += 8
@@ -13617,7 +13645,7 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 			_refresh_table_labels()
 			_rebuild_all_3d_hands()
 		else:
-			emit_signal("play_sfx_pitched_requested", "chord_lute", 1.08)
+			emit_signal("play_sfx_pitched_requested", _get_passive_relic_sfx(rel_id), 1.04)
 			_show_stagger_callout("✦ %s" % str(r_info.get("name", rel_id)), col.lightened(0.20), 1.15)
 	elif prop_id.begins_with("shop_item_"):
 		for p_node in purchased_table_item_nodes:
@@ -14568,7 +14596,7 @@ func _execute_balatro_stagger_timeline(
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("trigger_shield_charge_pulse", ev_chg, true)
 				player_hp_heart.call("set_shields", ev_sh)
-			play_sfx_requested.emit("card_shield_guard")
+			play_sfx_requested.emit("shield_charge_3")
 			_spawn_score_popup(_tr("AEGIS FORGED! +1 FULL SHIELD (3/3)", "ŠTÍT UKOVÁN! +1 CELÝ ŠTÍT (3/3)"), Color(1.0, 0.88, 0.34), true)
 			_show_action_caption(_tr("🛡 KNIGHT SHIELD FORGED! (3/3)", "🛡 RYTÍŘSKÝ ŠTÍT UKOVÁN! (3/3)"), _tr("All 3 segments filled — gained +1 full protective Shield!", "Všechny 3 dílky nabity — získáváš +1 celý ochranný Štít!"), Color(1.0, 0.88, 0.34), 2.4)
 			await get_tree().create_timer(_pace(0.72)).timeout
@@ -14576,7 +14604,7 @@ func _execute_balatro_stagger_timeline(
 			_trigger_focus_zoom(-7.0, _pace(0.48), -5.0, 2.0)
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("trigger_shield_charge_pulse", ev_chg, false)
-			play_sfx_requested.emit("anim_parry_clang")
+			play_sfx_requested.emit("shield_charge_1" if ev_chg <= 1 else "shield_charge_2")
 			_spawn_score_popup(_tr("KNIGHT SHIELD: %d/3" % ev_chg, "RYTÍŘSKÝ ŠTÍT: %d/3" % ev_chg), Color(0.45, 0.94, 1.0), true)
 			_show_action_caption(_tr("🛡 SHIELD CHARGE %d/3" % ev_chg, "🛡 NABITÍ ŠTÍTU %d/3" % ev_chg), _tr("Knight card filled +1 segment — at 3/3 you forge +1 full Shield.", "Karta Rytíře nabila +1 dílek — při 3/3 získáš celý Štít."), Color(0.45, 0.94, 1.0), 2.0)
 			await get_tree().create_timer(_pace(0.48)).timeout
@@ -14631,6 +14659,19 @@ func _execute_balatro_stagger_timeline(
 		var semi_pitch := clampf(pow(2.0, float(musical_step) / 12.0), 1.05, 2.25)
 		musical_step += 1
 		emit_signal("play_sfx_pitched_requested", "card_deal", semi_pitch)
+		if str(st.get("phase", "")) == "edition":
+			var lbl_u := lbl_s.to_upper()
+			var ed_sfx := ""
+			if "MAGE" in lbl_u or "ARCANE" in lbl_u or "MÁG" in lbl_u or "ARKÁN" in lbl_u:
+				ed_sfx = "edition_mage"
+			elif "STEEL" in lbl_u or "KNIGHT" in lbl_u or "OCEL" in lbl_u or "RYTÍŘ" in lbl_u:
+				ed_sfx = "edition_knight"
+			elif "BULLION" in lbl_u or "MERCHANT" in lbl_u or "GUILD" in lbl_u or "KUPEC" in lbl_u:
+				ed_sfx = "edition_merchant"
+			elif "SHADOW" in lbl_u or "THIEF" in lbl_u or "STÍN" in lbl_u or "ZLODĚJ" in lbl_u:
+				ed_sfx = "edition_thief"
+			if ed_sfx != "":
+				emit_signal("play_sfx_requested", ed_sfx)
 		emit_signal("play_sfx_pitched_requested", "chord_lute", semi_pitch)
 		if sword_triggered_step3:
 			await get_tree().create_timer(_pace(0.32)).timeout
@@ -15615,6 +15656,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		var reflect_dmg := maxi(4, int(round(float(ai_pts) * 0.5)))
 		ai_score = maxi(0, ai_score - reflect_dmg)
 		display_ai_score = float(ai_score)
+		emit_signal("play_sfx_requested", "shield_reflect")
 		_spawn_score_popup(_tr("SHIELD REFLECTED -%d!" % reflect_dmg, "ŠTÍT ODRAZIL -%d!" % reflect_dmg), Color(0.45, 0.94, 1.0), true)
 		_show_action_caption(_tr("🛡 SHIELD REFLECTED -%d PTS!" % reflect_dmg, "🛡 ŠTÍT ODRAZIL -%d BODŮ!" % reflect_dmg), _tr("Your Shield blocked the rival's effect and countered back!", "Tvůj Štít zablokoval efekt soupeře a vrátil úder!"), Color(0.45, 0.94, 1.0), 2.3)
 		_refresh_table_labels()

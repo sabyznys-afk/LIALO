@@ -67,7 +67,9 @@ Všetky už existujúce súbory v `assets/audio/` majú `power_vampire_*` a `pow
 
 ---
 
-## Priorita B — 10 Stolných Relikvií (`TRELIC_*`)
+## Priorita B — 10 Stolných Relikvií (`TRELIC_*`) — ✅ HOTOVO (10/10 integrovaných v `assets/audio/`)
+
+*(Všech 10 unikátních ElevenLabs MP3 stemů pro stolní relikvie je naimportováno v `assets/audio/` a napojeno v `battle_table_3d.gd` i přes aliasy v `downpour_root.gd`.)*
 
 | Relikvia | Súbor (`assets/audio/`) | Dĺžka | Prompt (EN) |
 | :--- | :--- | :--- | :--- |
@@ -84,7 +86,9 @@ Všetky už existujúce súbory v `assets/audio/` majú `power_vampire_*` a `pow
 
 ---
 
-## Priorita C — Bojový HUD, Rytířský Štít, Edice & Grand Seal
+## Priorita C — Bojový HUD, Rytířský Štít, Edice & Grand Seal — ✅ HOTOVO (11/11 integrovaných / namapovaných)
+
+*(10 nových ElevenLabs MP3 souborů + čistý alias `shield_charge_3 -> relic_soul_bell` pokrývá všechna nabití štítu, blok/odraz, `bankai_ignite`, `overcharge_warn` i všechny 4 edice v SP, MP i `BankaiFx`.)*
 
 | Udalosť | Súbor (`assets/audio/`) | Dĺžka | Prompt (EN) |
 | :--- | :--- | :--- | :--- |

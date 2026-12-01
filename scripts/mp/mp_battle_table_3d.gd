@@ -1655,6 +1655,9 @@ func _on_vfx_event(evt: Dictionary) -> void:
 					play_sfx_requested.emit("card_seven_curse")
 				elif lpid == "" and lr == "H":
 					play_sfx_requested.emit("card_suit_shift")
+				var led_cls := Catalog.normalize_card_class(str(lead_card.get("edition", "NORMAL")))
+				if led_cls != "NORMAL":
+					play_sfx_requested.emit("edition_%s" % led_cls.to_lower())
 			_top_down_auto_timer = maxf(_top_down_auto_timer, 1.35)
 			cam_kick_shake = maxf(cam_kick_shake, clampf(0.28 + (mult_f - 1.0) * 0.24, 0.28, 1.10))
 			var lead_c: Dictionary = cards_arr[0] if not cards_arr.is_empty() and typeof(cards_arr[0]) == TYPE_DICTIONARY else {}
@@ -1737,7 +1740,7 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var fn2 := str(_get_pub_seat(int(evt.get("from_seat", 0))).get("name", "Defender"))
 			var tn2 := str(_get_pub_seat(int(evt.get("to_seat", 1))).get("name", "Attacker"))
 			_append_combat_log("[color=#d896ff]%s DEFLECTED[/color] execution back at %s (%d DMG)!" % [fn2, tn2, int(evt.get("dmg", 0))])
-			play_sfx_requested.emit("anim_parry_clang")
+			play_sfx_requested.emit("shield_reflect")
 			var fs2 := int(evt.get("from_seat", 0))
 			var ts2 := int(evt.get("to_seat", 1))
 			SwordCardAnim.play_sword_card_mp_strike(

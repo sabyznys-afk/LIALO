@@ -585,6 +585,20 @@ func _setup_audio_engine() -> void:
 			if ost:
 				sfx_cache[opt_key] = ost
 
+	# Zero-duplication aliases so 3/3 forged shield & previously silent prop/combat cues resolve cleanly
+	if not sfx_cache.has("shield_charge_3") and sfx_cache.has("relic_soul_bell"):
+		sfx_cache["shield_charge_3"] = sfx_cache["relic_soul_bell"]
+	if not sfx_cache.has("prop_coins") and sfx_cache.has("relic_coin_purse"):
+		sfx_cache["prop_coins"] = sfx_cache["relic_coin_purse"]
+	if not sfx_cache.has("prop_dice") and sfx_cache.has("relic_bone_dice"):
+		sfx_cache["prop_dice"] = sfx_cache["relic_bone_dice"]
+	if not sfx_cache.has("prop_tankard") and sfx_cache.has("relic_tankard"):
+		sfx_cache["prop_tankard"] = sfx_cache["relic_tankard"]
+	if not sfx_cache.has("boss_omen") and sfx_cache.has("relic_censer"):
+		sfx_cache["boss_omen"] = sfx_cache["relic_censer"]
+	if not sfx_cache.has("sword_draw") and sfx_cache.has("edition_knight"):
+		sfx_cache["sword_draw"] = sfx_cache["edition_knight"]
+
 func _load_audio(stem_or_path: String, loop: bool) -> AudioStream:
 	var stem := stem_or_path.get_basename() if (stem_or_path.ends_with(".mp3") or stem_or_path.ends_with(".wav")) else stem_or_path
 	var mp3_path := stem + ".mp3"
@@ -1089,6 +1103,14 @@ func _ready() -> void:
 			if sname.begins_with("power_"):
 				v = -2.0
 				p = 1.0
+			elif sname == "bankai_ignite":
+				v = -2.0
+				p = 1.0
+			elif sname == "shield_charge_3":
+				v = -3.0
+				p = 1.15
+			elif sname.begins_with("relic_"):
+				v = -3.5
 			else:
 				match sname:
 					"card_hover":
@@ -1099,6 +1121,10 @@ func _ready() -> void:
 						v = -5.5
 					"card_ace_strike", "anim_parry_clang":
 						v = -3.5
+					"shield_charge_1", "shield_charge_2", "shield_block", "shield_reflect", "overcharge_warn":
+						v = -3.5
+					"edition_mage", "edition_knight", "edition_merchant", "edition_thief":
+						v = -4.0
 			_play_sfx(sname, v, p)
 		)
 	if battle_3d.has_signal("play_sfx_pitched_requested"):
