@@ -2093,7 +2093,9 @@ func _get_opponent_visual_tier() -> int:
 		return 0
 	var s_idx := int(active_stage_data.get("stage_idx", 0))
 	var s_name := str(active_stage_data.get("stage_name", "")).to_upper()
-	if s_idx >= 2 or active_endless_ante > 0 or "(BOSS)" in s_name or "FINAL BOSS" in s_name:
+	if s_idx >= 3 or active_endless_ante > 0 or "(BOSS)" in s_name or "FINAL BOSS" in s_name:
+		return 3
+	if s_idx == 2:
 		return 2
 	if s_idx == 1 or active_boss_mod != "":
 		return 1
@@ -6555,20 +6557,20 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int) -> String:
 	var e := era_id.to_lower()
 	match e:
 		"antika":
-			if tier >= 2: return "antika_ramesses"
-			return "antika_amenhotep" if tier == 1 else "antika_khaemwaset"
+			if tier >= 3: return "antika_ramesses"
+			return "antika_amenhotep" if tier >= 1 else "antika_khaemwaset"
 		"rim":
-			if tier >= 2: return "rim_caesar"
-			return "rim_cassius" if tier == 1 else "rim_crixus"
+			if tier >= 3: return "rim_caesar"
+			return "rim_cassius" if tier >= 1 else "rim_crixus"
 		"stredovek":
-			if tier >= 2: return "stredovek_karel"
-			return "stredovek_jindrich" if tier == 1 else "stredovek_bohus"
+			if tier >= 3: return "stredovek_karel"
+			return "stredovek_jindrich" if tier >= 1 else "stredovek_bohus"
 		"objavy":
-			if tier >= 2: return "objavy_anne_bonny"
-			return "objavy_bartholomew" if tier == 1 else "objavy_calico"
+			if tier >= 3: return "objavy_anne_bonny"
+			return "objavy_bartholomew" if tier >= 1 else "objavy_calico"
 		"prohibicia":
-			if tier >= 2: return "prohibicia_capone"
-			return "prohibicia_guzik" if tier == 1 else "prohibicia_nitti"
+			if tier >= 3: return "prohibicia_capone"
+			return "prohibicia_guzik" if tier >= 1 else "prohibicia_nitti"
 	return "stredovek_bohus"
 
 
@@ -6856,8 +6858,8 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 
 	var e := era_id.to_lower()
 	var tier := _get_opponent_visual_tier()
-	var is_boss := (tier >= 2)
-	var is_elite := (tier == 1)
+	var is_boss := (tier >= 3)
+	var is_elite := (tier == 1 or tier == 2)
 
 	# Dedicated warm front key fill light so opponent & Campaign Boss facial features, crowns & garments read clearly
 	var opp_key_light := OmniLight3D.new()
@@ -16068,7 +16070,7 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 	var my_cine_tok := _cinematic_seq_token
 	_enter_cinematic_camera_lock()
 	var era_id := str(active_era.get("id", "stredovek"))
-	var is_boss := (_get_opponent_visual_tier() >= 2)
+	var is_boss := (_get_opponent_visual_tier() >= 3)
 	var card_world := discard_pile_root.global_position + Vector3(0.0, float(mini(discard_pile.size() + 1, 12)) * 0.0055, 0.0)
 	var rival_world := opp_silhouette_root.global_position + Vector3(0.0, 0.42, 0.0) if is_instance_valid(opp_silhouette_root) else to_global(Vector3(0.0, 1.28, -1.50))
 	var impact_done := false

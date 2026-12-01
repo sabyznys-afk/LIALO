@@ -44,7 +44,7 @@ func _init() -> void:
 	# 3. 15 Historical Opponent Names + Combat Barks + 5 Boss Phase Comics
 	for era_id in Catalog.ERA_ORDER:
 		var stages: Array = Catalog.ERA_STAGES.get(era_id, [])
-		_assert(stages.size() == 3, "Era %s must have 3 stages" % era_id)
+		_assert(stages.size() == 4, "Era %s must have 4 stages" % era_id)
 		for st_i in range(3):
 			var bark_intro := StoryData.get_combat_bark(era_id, st_i, "intro", "en")
 			var bark_cs := StoryData.get_combat_bark(era_id, st_i, "combo", "cs")

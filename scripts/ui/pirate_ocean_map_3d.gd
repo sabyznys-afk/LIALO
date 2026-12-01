@@ -1,0 +1,609 @@
+class_name PirateOceanMap3D
+extends SubViewportContainer
+
+signal battle_requested(era_id: String, stage_idx: int)
+signal back_to_world_requested()
+signal story_replay_requested(era_id: String, stage_idx: int)
+
+const NODE_POSITIONS: Array[Vector3] = [
+	Vector3(-9.5, 0.0, 4.0),
+	Vector3(-2.5, 0.0, -4.5),
+	Vector3(3.5, 0.0, 4.5),
+	Vector3(10.5, 0.0, -2.5),
+]
+
+var _era_id: String = "objavy"
+var _lang: String = "en"
+var _prof: Dictionary = {}
+var _stages: Array = []
+var _unlocked_max_idx: int = 0
+var _era_cleared: bool = false
+var _selected_idx: int = 0
+var _time: float = 0.0
+
+var _viewport: SubViewport
+var _world_root: Node3D
+var _cam: Camera3D
+var _vessel_roots: Array[Node3D] = []
+var _selection_ring: MeshInstance3D
+var _ui_overlay: Control
+var _nameplate_btns: Array[Button] = []
+
+var _back_btn: Button
+var _title_lbl: Label
+var _info_panel: PanelContainer
+var _info_city_lbl: Label
+var _info_opp_lbl: Label
+var _info_stats_lbl: Label
+var _info_mod_lbl: Label
+var _enter_btn: Button
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stretch = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_3d_scene()
+	_build_hud()
+
+func _build_3d_scene() -> void:
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.physics_object_picking = false
+	add_child(_viewport)
+
+	_world_root = Node3D.new()
+	_viewport.add_child(_world_root)
+
+	# Sky & Atmosphere
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.16, 0.34, 0.56)
+	sky_mat.sky_horizon_color = Color(0.84, 0.64, 0.42)
+	sky_mat.ground_bottom_color = Color(0.08, 0.14, 0.22)
+	sky_mat.ground_horizon_color = Color(0.76, 0.58, 0.38)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.72
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.68, 0.58, 0.46)
+	env.fog_density = 0.009
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_world_root.add_child(we)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
+	sun.light_color = Color(1.0, 0.90, 0.72)
+	sun.light_energy = 1.35
+	_world_root.add_child(sun)
+
+	_cam = Camera3D.new()
+	_cam.position = Vector3(0.5, 11.8, 17.2)
+	_cam.fov = 44.0
+	_world_root.add_child(_cam)
+	_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
+
+	# Stylized Sea of Thieves Ocean
+	var ocean_mesh := PlaneMesh.new()
+	ocean_mesh.size = Vector2(96.0, 96.0)
+	ocean_mesh.subdivide_width = 48
+	ocean_mesh.subdivide_depth = 48
+	var ocean := MeshInstance3D.new()
+	ocean.mesh = ocean_mesh
+	if ResourceLoader.exists("res://shaders/pirate_ocean_water.gdshader"):
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/pirate_ocean_water.gdshader")
+		ocean.material_override = sm
+	else:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.06, 0.28, 0.44)
+		ocean.material_override = mat
+	_world_root.add_child(ocean)
+
+	# Decorative rocky sea stacks
+	var rock_spots := [
+		Vector3(-14.0, -0.3, -5.0),
+		Vector3(-6.2, -0.4, 7.2),
+		Vector3(0.8, -0.3, -7.8),
+		Vector3(6.5, -0.4, -7.5),
+		Vector3(-12.5, -0.2, 8.5),
+	]
+	for rp in rock_spots:
+		_spawn_sea_rock(rp)
+
+	# Dashed 3D route buoys between 0 -> 1 -> 2 -> 3
+	for i in range(NODE_POSITIONS.size() - 1):
+		var p0: Vector3 = NODE_POSITIONS[i]
+		var p1: Vector3 = NODE_POSITIONS[i + 1]
+		for k in range(1, 5):
+			var t := float(k) / 5.0
+			var bp := p0.lerp(p1, t)
+			bp.y = 0.08
+			var buoy := MeshInstance3D.new()
+			var sph := SphereMesh.new()
+			sph.radius = 0.14
+			sph.height = 0.28
+			buoy.mesh = sph
+			var bm := StandardMaterial3D.new()
+			bm.albedo_color = Color(0.95, 0.78, 0.30)
+			bm.emission_enabled = true
+			bm.emission = Color(0.92, 0.68, 0.18)
+			bm.emission_energy_multiplier = 0.7
+			buoy.material_override = bm
+			buoy.position = bp
+			_world_root.add_child(buoy)
+
+	# 3 Ships + 1 Boss Island (Port Royal)
+	_vessel_roots.clear()
+	_vessel_roots.append(_build_ship(NODE_POSITIONS[0], Color(0.14, 0.10, 0.10), Color(0.76, 0.16, 0.16), 0.32))
+	_vessel_roots.append(_build_ship(NODE_POSITIONS[1], Color(0.24, 0.18, 0.12), Color(0.86, 0.68, 0.34), -0.40))
+	_vessel_roots.append(_build_ship(NODE_POSITIONS[2], Color(0.12, 0.18, 0.34), Color(0.94, 0.92, 0.86), 0.55))
+	_vessel_roots.append(_build_port_royal_island(NODE_POSITIONS[3]))
+
+	# Active Selection Ring on Water
+	_selection_ring = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 2.15
+	torus.outer_radius = 2.45
+	_selection_ring.mesh = torus
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.82, 0.24)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.78, 0.20)
+	rmat.emission_energy_multiplier = 1.4
+	_selection_ring.material_override = rmat
+	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.15, 0.0)
+	_world_root.add_child(_selection_ring)
+
+func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	_world_root.add_child(root)
+
+	var hull_mat := StandardMaterial3D.new()
+	hull_mat.albedo_color = hull_col
+	hull_mat.roughness = 0.75
+
+	var trim_mat := StandardMaterial3D.new()
+	trim_mat.albedo_color = Color(0.76, 0.58, 0.20)
+	trim_mat.metallic = 0.6
+
+	var sail_mat := StandardMaterial3D.new()
+	sail_mat.albedo_color = sail_col
+	sail_mat.roughness = 0.85
+
+	# Main hull
+	var hull := MeshInstance3D.new()
+	var hbox := BoxMesh.new()
+	hbox.size = Vector3(1.25, 0.72, 3.30)
+	hull.mesh = hbox
+	hull.material_override = hull_mat
+	hull.position = Vector3(0.0, 0.32, 0.0)
+	root.add_child(hull)
+
+	# Stern quarterdeck
+	var stern := MeshInstance3D.new()
+	var sbox := BoxMesh.new()
+	sbox.size = Vector3(1.18, 0.55, 1.05)
+	stern.mesh = sbox
+	stern.material_override = hull_mat
+	stern.position = Vector3(0.0, 0.82, -1.05)
+	root.add_child(stern)
+
+	# Bowsprit
+	var bow := MeshInstance3D.new()
+	var bcyl := CylinderMesh.new()
+	bcyl.top_radius = 0.04
+	bcyl.bottom_radius = 0.08
+	bcyl.height = 1.55
+	bow.mesh = bcyl
+	bow.material_override = trim_mat
+	bow.rotation_degrees = Vector3(68.0, 0.0, 0.0)
+	bow.position = Vector3(0.0, 0.85, 2.05)
+	root.add_child(bow)
+
+	# 2 Masts + Sails
+	for m_info in [
+		{"z": 0.35, "h": 2.9, "sw": 1.65, "sh": 1.35},
+		{"z": -0.75, "h": 2.35, "sw": 1.30, "sh": 1.05},
+	]:
+		var mast := MeshInstance3D.new()
+		var mcyl := CylinderMesh.new()
+		mcyl.top_radius = 0.05
+		mcyl.bottom_radius = 0.08
+		mcyl.height = float(m_info["h"])
+		mast.mesh = mcyl
+		mast.material_override = trim_mat
+		mast.position = Vector3(0.0, 0.55 + float(m_info["h"]) * 0.5, float(m_info["z"]))
+		root.add_child(mast)
+
+		var sail := MeshInstance3D.new()
+		var s_mesh := BoxMesh.new()
+		s_mesh.size = Vector3(float(m_info["sw"]), float(m_info["sh"]), 0.08)
+		sail.mesh = s_mesh
+		sail.material_override = sail_mat
+		sail.position = Vector3(0.0, 1.15 + float(m_info["sh"]) * 0.5, float(m_info["z"]) + 0.10)
+		root.add_child(sail)
+
+	return root
+
+func _build_port_royal_island(pos: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	_world_root.add_child(root)
+
+	var sand_mat := StandardMaterial3D.new()
+	sand_mat.albedo_color = Color(0.76, 0.64, 0.42)
+	sand_mat.roughness = 0.92
+
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.38, 0.34, 0.30)
+	rock_mat.roughness = 0.88
+
+	var fort_mat := StandardMaterial3D.new()
+	fort_mat.albedo_color = Color(0.58, 0.52, 0.44)
+	fort_mat.roughness = 0.82
+
+	var roof_mat := StandardMaterial3D.new()
+	roof_mat.albedo_color = Color(0.68, 0.20, 0.14)
+
+	# Island base
+	var base := MeshInstance3D.new()
+	var bcyl := CylinderMesh.new()
+	bcyl.top_radius = 2.65
+	bcyl.bottom_radius = 3.45
+	bcyl.height = 0.95
+	base.mesh = bcyl
+	base.material_override = sand_mat
+	base.position = Vector3(0.0, 0.22, 0.0)
+	root.add_child(base)
+
+	# Central rocky bluff
+	var hill := MeshInstance3D.new()
+	var hcyl := CylinderMesh.new()
+	hcyl.top_radius = 1.45
+	hcyl.bottom_radius = 2.15
+	hcyl.height = 1.10
+	hill.mesh = hcyl
+	hill.material_override = rock_mat
+	hill.position = Vector3(0.2, 0.95, -0.2)
+	root.add_child(hill)
+
+	# Stone fortress keep
+	var keep := MeshInstance3D.new()
+	var kbox := BoxMesh.new()
+	kbox.size = Vector3(1.45, 1.05, 1.35)
+	keep.mesh = kbox
+	keep.material_override = fort_mat
+	keep.position = Vector3(0.2, 1.95, -0.2)
+	root.add_child(keep)
+
+	# Lighthouse tower + glowing beacon
+	var tower := MeshInstance3D.new()
+	var tcyl := CylinderMesh.new()
+	tcyl.top_radius = 0.24
+	tcyl.bottom_radius = 0.34
+	tcyl.height = 1.75
+	tower.mesh = tcyl
+	tower.material_override = fort_mat
+	tower.position = Vector3(-0.75, 2.05, 0.45)
+	root.add_child(tower)
+
+	var lantern := MeshInstance3D.new()
+	var lsph := SphereMesh.new()
+	lsph.radius = 0.24
+	lsph.height = 0.48
+	lantern.mesh = lsph
+	var lmat := StandardMaterial3D.new()
+	lmat.albedo_color = Color(1.0, 0.88, 0.42)
+	lmat.emission_enabled = true
+	lmat.emission = Color(1.0, 0.78, 0.24)
+	lmat.emission_energy_multiplier = 2.6
+	lantern.material_override = lmat
+	lantern.position = Vector3(-0.75, 3.05, 0.45)
+	root.add_child(lantern)
+
+	# Red fort cap
+	var cap := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.05
+	cone.bottom_radius = 0.36
+	cone.height = 0.42
+	cap.mesh = cone
+	cap.material_override = roof_mat
+	cap.position = Vector3(-0.75, 3.40, 0.45)
+	root.add_child(cap)
+
+	# Palm trees
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.42, 0.28, 0.16)
+	var leaf_mat := StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color(0.18, 0.46, 0.18)
+	for p_off in [Vector3(1.55, 0.7, 0.85), Vector3(-1.45, 0.7, -0.95)]:
+		var tr := MeshInstance3D.new()
+		var t_mesh := CylinderMesh.new()
+		t_mesh.top_radius = 0.08
+		t_mesh.bottom_radius = 0.13
+		t_mesh.height = 1.35
+		tr.mesh = t_mesh
+		tr.material_override = trunk_mat
+		tr.position = p_off + Vector3(0.0, 0.65, 0.0)
+		root.add_child(tr)
+
+		var crown := MeshInstance3D.new()
+		var c_mesh := SphereMesh.new()
+		c_mesh.radius = 0.55
+		c_mesh.height = 0.55
+		crown.mesh = c_mesh
+		crown.material_override = leaf_mat
+		crown.position = p_off + Vector3(0.0, 1.35, 0.0)
+		root.add_child(crown)
+
+	return root
+
+func _spawn_sea_rock(pos: Vector3) -> void:
+	var r := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.45
+	mesh.bottom_radius = 1.10
+	mesh.height = 1.25
+	r.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.24, 0.23, 0.24)
+	mat.roughness = 0.9
+	r.material_override = mat
+	r.position = pos
+	_world_root.add_child(r)
+
+func _build_hud() -> void:
+	_ui_overlay = Control.new()
+	_ui_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_overlay.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_ui_overlay)
+
+	# Top bar
+	var top_bar := HBoxContainer.new()
+	top_bar.anchor_left = 0.0
+	top_bar.anchor_right = 1.0
+	top_bar.anchor_top = 0.0
+	top_bar.anchor_bottom = 0.0
+	top_bar.offset_left = 22.0
+	top_bar.offset_top = 18.0
+	top_bar.offset_right = -22.0
+	top_bar.offset_bottom = 66.0
+	top_bar.add_theme_constant_override("separation", 16)
+	_ui_overlay.add_child(top_bar)
+
+	_back_btn = Button.new()
+	_back_btn.text = "← WORLD MAP"
+	_back_btn.custom_minimum_size = Vector2(168, 42)
+	_back_btn.add_theme_font_size_override("font_size", 15)
+	_back_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
+	_back_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.92), Color(0.76, 0.58, 0.24), 2, 8))
+	_back_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.16, 0.24, 0.30, 0.96), Color(0.98, 0.82, 0.36), 2, 8))
+	_back_btn.pressed.connect(func() -> void: back_to_world_requested.emit())
+	top_bar.add_child(_back_btn)
+
+	var title_box := PanelContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.16, 0.88), Color(0.78, 0.60, 0.26), 2, 10))
+	top_bar.add_child(title_box)
+
+	_title_lbl = Label.new()
+	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_lbl.add_theme_font_size_override("font_size", 20)
+	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50))
+	title_box.add_child(_title_lbl)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(168, 42)
+	top_bar.add_child(spacer)
+
+	# Floating nameplate buttons projected above ships/island
+	_nameplate_btns.clear()
+	for i in range(4):
+		var nb := Button.new()
+		nb.custom_minimum_size = Vector2(180, 34)
+		nb.add_theme_font_size_override("font_size", 13)
+		var idx := i
+		nb.pressed.connect(func() -> void: select_stage(idx))
+		_ui_overlay.add_child(nb)
+		_nameplate_btns.append(nb)
+
+	# Bottom-Right Info Card
+	_info_panel = PanelContainer.new()
+	_info_panel.anchor_left = 1.0
+	_info_panel.anchor_right = 1.0
+	_info_panel.anchor_top = 1.0
+	_info_panel.anchor_bottom = 1.0
+	_info_panel.offset_left = -396.0
+	_info_panel.offset_top = -256.0
+	_info_panel.offset_right = -24.0
+	_info_panel.offset_bottom = -22.0
+	_info_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.11, 0.14, 0.94), Color(0.84, 0.65, 0.28), 2, 12))
+	_ui_overlay.add_child(_info_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	_info_panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	margin.add_child(vbox)
+
+	_info_city_lbl = Label.new()
+	_info_city_lbl.add_theme_font_size_override("font_size", 21)
+	_info_city_lbl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.42))
+	vbox.add_child(_info_city_lbl)
+
+	_info_opp_lbl = Label.new()
+	_info_opp_lbl.add_theme_font_size_override("font_size", 15)
+	_info_opp_lbl.add_theme_color_override("font_color", Color(0.94, 0.90, 0.82))
+	_info_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(_info_opp_lbl)
+
+	_info_stats_lbl = Label.new()
+	_info_stats_lbl.add_theme_font_size_override("font_size", 14)
+	_info_stats_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.72))
+	vbox.add_child(_info_stats_lbl)
+
+	_info_mod_lbl = Label.new()
+	_info_mod_lbl.add_theme_font_size_override("font_size", 13)
+	_info_mod_lbl.add_theme_color_override("font_color", Color(0.88, 0.76, 0.56))
+	_info_mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info_mod_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(_info_mod_lbl)
+
+	_enter_btn = Button.new()
+	_enter_btn.custom_minimum_size = Vector2(0, 44)
+	_enter_btn.add_theme_font_size_override("font_size", 16)
+	_enter_btn.add_theme_color_override("font_color", Color(0.12, 0.08, 0.03))
+	_enter_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.92, 0.72, 0.24), Color(1.0, 0.90, 0.55), 2, 8))
+	_enter_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.98, 0.80, 0.34), Color(1.0, 0.96, 0.72), 2, 8))
+	_enter_btn.add_theme_stylebox_override("disabled", _make_panel_style(Color(0.28, 0.24, 0.20, 0.8), Color(0.45, 0.38, 0.30), 1, 8))
+	_enter_btn.pressed.connect(func() -> void:
+		if _is_stage_playable(_selected_idx):
+			battle_requested.emit(_era_id, _selected_idx)
+	)
+	vbox.add_child(_enter_btn)
+
+func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
+	_era_id = era_id
+	_prof = prof
+	_lang = lang
+	_stages = LialoCatalog.ERA_STAGES.get(era_id, [])
+	var es_map: Dictionary = prof.get("era_stage", {})
+	var ec_map: Dictionary = prof.get("era_cleared", {})
+	_era_cleared = bool(ec_map.get(era_id, false))
+	_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
+	_selected_idx = _unlocked_max_idx
+
+	_back_btn.text = "← MAPA SVĚTA" if lang == "cs" else "← WORLD MAP"
+	_title_lbl.text = "VĚK PIRÁTŮ — KARIBSKÉ MOŘE (3D)" if lang == "cs" else "AGE OF PIRACY — CARIBBEAN SEAS (3D)"
+
+	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
+		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
+
+	_refresh_nameplates()
+	_update_info_card()
+	show()
+
+func close_region() -> void:
+	hide()
+
+func get_selected_stage_idx() -> int:
+	return _selected_idx
+
+func select_stage(st_idx: int) -> void:
+	if st_idx < 0 or st_idx >= _stages.size():
+		return
+	_selected_idx = st_idx
+	_refresh_nameplates()
+	_update_info_card()
+	if st_idx < NODE_POSITIONS.size():
+		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.15, 0.0)
+
+func _is_stage_playable(st_idx: int) -> bool:
+	return _era_cleared or st_idx <= _unlocked_max_idx
+
+func _refresh_nameplates() -> void:
+	for i in range(mini(_stages.size(), _nameplate_btns.size())):
+		var st: Dictionary = _stages[i]
+		var nb: Button = _nameplate_btns[i]
+		var is_completed := _era_cleared or (i < _unlocked_max_idx)
+		var is_active := (not _era_cleared) and (i == _unlocked_max_idx)
+		var is_boss := (i == _stages.size() - 1)
+		var is_sel := (i == _selected_idx)
+		var c_name := str(st.get("city_name_cs" if _lang == "cs" else "city_name", "Ship"))
+		var prefix := "★ " if is_completed else ("♛ " if (is_active and is_boss) else ("⚔ " if is_active else "🔒 "))
+		nb.text = prefix + c_name
+		if is_completed:
+			nb.add_theme_color_override("font_color", Color(0.98, 0.86, 0.42))
+			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.92), Color(0.96, 0.78, 0.28), 3 if is_sel else 2, 8))
+		elif is_active:
+			nb.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.45, 0.16, 0.10, 0.94), Color(1.0, 0.82, 0.30), 3 if is_sel else 2, 8))
+		else:
+			nb.add_theme_color_override("font_color", Color(0.68, 0.66, 0.62))
+			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.12, 0.14, 0.86), Color(0.38, 0.34, 0.30), 2, 8))
+
+func _update_info_card() -> void:
+	if _selected_idx < 0 or _selected_idx >= _stages.size():
+		return
+	var st: Dictionary = _stages[_selected_idx]
+	var is_boss := (_selected_idx == _stages.size() - 1)
+	var city := str(st.get("city_name_cs" if _lang == "cs" else "city_name", ""))
+	var opp := str(st.get("stage_name_cs" if _lang == "cs" else "stage_name", ""))
+	var asc := int(_prof.get("ascension", 1))
+	var diff := str(_prof.get("campaign_difficulty", "traveler"))
+	var target := LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
+	var gold := int(st.get("gold", 120))
+	var mod_txt := str(st.get("boss_desc_cs" if _lang == "cs" else "boss_desc", ""))
+
+	_info_city_lbl.text = ("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])
+	_info_opp_lbl.text = opp
+	_info_stats_lbl.text = ("Cíl: %d b.  •  Odměna: +%d zlaťáků" if _lang == "cs" else "Target: %d pts  •  Reward: +%d Florins") % [target, gold]
+	if mod_txt == "":
+		_info_mod_lbl.text = "Námořní přestřelka — žádné kletby moře." if _lang == "cs" else "Naval skirmish — no sea curses active."
+	else:
+		_info_mod_lbl.text = mod_txt
+
+	var playable := _is_stage_playable(_selected_idx)
+	_enter_btn.disabled = not playable
+	if playable:
+		_enter_btn.text = "VSTOUPIT DO BITVY" if _lang == "cs" else "ENTER BATTLE"
+	else:
+		_enter_btn.text = "ZAMČENO — PORAŽ PŘEDCHOZÍ" if _lang == "cs" else "LOCKED — CLEAR PREVIOUS"
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_time += delta
+	# Gentle wave bobbing on the 3 pirate/navy ships
+	for i in range(mini(3, _vessel_roots.size())):
+		var ship := _vessel_roots[i]
+		ship.position.y = sin(_time * 1.8 + float(i) * 1.7) * 0.14
+		ship.rotation.z = sin(_time * 1.4 + float(i) * 2.1) * 0.055
+		ship.rotation.x = cos(_time * 1.1 + float(i) * 1.3) * 0.03
+
+	_selection_ring.rotation.y += delta * 0.9
+
+	# Subtle mouse camera sway
+	var sz := size
+	if sz.x > 10.0 and sz.y > 10.0:
+		var m := get_viewport().get_mouse_position()
+		var norm := ((m / sz) - Vector2(0.5, 0.5)) * 2.0
+		norm.x = clampf(norm.x, -1.0, 1.0)
+		norm.y = clampf(norm.y, -1.0, 1.0)
+		var target_cam := Vector3(0.5 + norm.x * 0.8, 11.8 - norm.y * 0.4, 17.2)
+		_cam.position = _cam.position.lerp(target_cam, clampf(delta * 4.0, 0.0, 1.0))
+		_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
+
+	# Project 3D anchor points to 2D floating nameplates
+	for i in range(mini(NODE_POSITIONS.size(), _nameplate_btns.size())):
+		var anchor_3d := NODE_POSITIONS[i] + Vector3(0.0, 3.6 if i == 3 else 3.2, 0.0)
+		if not _cam.is_position_behind(anchor_3d):
+			var sp := _cam.unproject_position(anchor_3d)
+			var nb := _nameplate_btns[i]
+			nb.position = Vector2(clampf(sp.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp.y - 18.0, 74.0, maxf(74.0, sz.y - 60.0)))
+			nb.visible = true
+		else:
+			_nameplate_btns[i].visible = false
+
+func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	return sb

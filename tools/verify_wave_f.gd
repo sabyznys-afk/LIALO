@@ -132,9 +132,9 @@ func _run_all() -> void:
 
 	_assert(str(dr.call("_get_pre_battle_story_comic_id", "antika", 0, true)) == "COMIC_PROLOGUE_INTRO", "Tutorial comic must be COMIC_PROLOGUE_INTRO")
 	_assert(str(dr.call("_get_pre_battle_story_comic_id", "antika", 0, false)) == "COMIC_ERA1_INTRO", "Era 1 st 0 must be COMIC_ERA1_INTRO")
-	_assert(str(dr.call("_get_pre_battle_story_comic_id", "rim", 2, false)) == "COMIC_FLASHBACK_PRAGUE_FORGE", "Era 2 st 2 must be COMIC_FLASHBACK_PRAGUE_FORGE")
-	_assert(str(dr.call("_get_pre_battle_story_comic_id", "stredovek", 2, false)) == "COMIC_FLASHBACK_RELIC_SOULS", "Era 3 st 2 must be COMIC_FLASHBACK_RELIC_SOULS")
-	_assert(str(dr.call("_get_pre_battle_story_comic_id", "objavy", 2, false)) == "COMIC_FLASHBACK_DEBT_LEDGER", "Era 4 st 2 must be COMIC_FLASHBACK_DEBT_LEDGER")
+	_assert(str(dr.call("_get_pre_battle_story_comic_id", "rim", 3, false)) == "COMIC_FLASHBACK_PRAGUE_FORGE", "Era 2 st 3 must be COMIC_FLASHBACK_PRAGUE_FORGE")
+	_assert(str(dr.call("_get_pre_battle_story_comic_id", "stredovek", 3, false)) == "COMIC_FLASHBACK_RELIC_SOULS", "Era 3 st 3 must be COMIC_FLASHBACK_RELIC_SOULS")
+	_assert(str(dr.call("_get_pre_battle_story_comic_id", "objavy", 3, false)) == "COMIC_FLASHBACK_DEBT_LEDGER", "Era 4 st 3 must be COMIC_FLASHBACK_DEBT_LEDGER")
 	_assert((dr.get("era_story_badges") as Array).size() == 5, "All 5 map towers must have StorySealBadge3D")
 	_assert(is_instance_valid(dr.get("_shop_forge_bg_canvas")), "shop_modal must have ShopForgeAnimBg canvas")
 	_assert(is_instance_valid(dr.get("map_btn_deck")), "Map top panel must have Deck button")

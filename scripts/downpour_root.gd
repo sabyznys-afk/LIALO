@@ -24,7 +24,7 @@ const LobbyChoreoScript := preload("res://scripts/ui/lobby_card_choreographer.gd
 const StoryInterludeModalScript := preload("res://scripts/ui/story_interlude_modal.gd")
 const ChronicleCodexPanelScript := preload("res://scripts/ui/chronicle_codex_panel.gd")
 
-enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, MATCH_3D }
+enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
 var current_screen: ScreenState = ScreenState.SPLASH
 var player_level: int = 1
@@ -255,7 +255,13 @@ var campaign_title_lbl: Label
 var campaign_desc_lbl: Label
 var campaign_play_btn: Button
 var era_towers: Array[Node3D] = []
+var era_storm_clouds: Array[Node3D] = []
 var era_story_badges: Array[Node3D] = []
+var regional_map_25d: RegionalMap25D = null
+var pirate_ocean_map_3d: PirateOceanMap3D = null
+var active_region_era_id: String = ""
+var _return_to_region_after_match: bool = false
+var _is_zooming_to_region: bool = false
 var campaign_replay_story_btn: Button = null
 var map_btn_deck: Button = null
 var _shop_forge_bg_canvas: Control = null
@@ -272,6 +278,7 @@ const PeddlerStall3DScript = preload("res://scripts/ui/peddler_stall_3d.gd")
 const MOUNTAIN_SHADER := preload("res://shaders/mountain_toon.gdshader")
 const MAP_PARCHMENT_SHADER := preload("res://shaders/map_parchment.gdshader")
 const LOBBY_SUN_SHADER := preload("res://shaders/lobby_sun.gdshader")
+const INK_STORM_SHADER := preload("res://shaders/ink_storm_cloud.gdshader")
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_UI_PATH := "res://assets/fonts/LialoBody.ttf"
 const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
@@ -1123,13 +1130,29 @@ func _ready() -> void:
 	_build_3d_world()
 	_build_3d_hud()
 
+	var region_parent: Node = hud_3d_control.get_parent() if hud_3d_control != null else self
+	regional_map_25d = RegionalMap25D.new()
+	regional_map_25d.hide()
+	regional_map_25d.battle_requested.connect(_on_region_battle_requested)
+	regional_map_25d.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
+	region_parent.add_child(regional_map_25d)
+
+	pirate_ocean_map_3d = PirateOceanMap3D.new()
+	pirate_ocean_map_3d.hide()
+	pirate_ocean_map_3d.battle_requested.connect(_on_region_battle_requested)
+	pirate_ocean_map_3d.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
+	region_parent.add_child(pirate_ocean_map_3d)
+
 	battle_3d = BattleTable3DScript.new()
 	battle_3d.position = Vector3(500.0, 0.0, 500.0)
 	battle_3d.exit_to_map_requested.connect(func():
 		_play_sfx("ui_click")
 		if first_battle_tutorial_done and not Catalog.is_deck_builder_tutorial_done(run_profile):
 			_pending_deck_builder_tutorial = true
-		_switch_to(ScreenState.WORLD_3D)
+		if _return_to_region_after_match and active_region_era_id != "" and not endless_mode_selected:
+			_open_region_map(active_region_era_id)
+		else:
+			_switch_to(ScreenState.WORLD_3D)
 	)
 	battle_3d.battle_won.connect(func(_pts: int):
 		player_level += 1
@@ -1288,16 +1311,22 @@ func _switch_to(next_state: ScreenState) -> void:
 				_refresh_lobby_splash_btn()
 
 	var in_map := (next_state == ScreenState.WORLD_3D)
+	var in_region := (next_state == ScreenState.REGION_MAP)
 	world_3d_root.visible = in_map
 	if map_woodcut_layer:
 		map_woodcut_layer.visible = in_map
 	hud_3d_control.visible = in_map
 	cam_3d.current = in_map
+	if regional_map_25d:
+		regional_map_25d.visible = in_region and active_region_era_id != "objavy"
+	if pirate_ocean_map_3d:
+		pirate_ocean_map_3d.visible = in_region and active_region_era_id == "objavy"
 	if world_env_node:
 		world_env_node.environment.fog_enabled = false
 	if in_map:
 		_play_bgm("map", false)
 		_refresh_map_roguelite_hud()
+		_refresh_era_storm_clouds()
 		_update_campaign_card(selected_era_idx)
 		_play_map_opening_animations()
 		var after_interlude := func():
@@ -1317,11 +1346,12 @@ func _switch_to(next_state: ScreenState) -> void:
 	if in_match:
 		_play_bgm("battle", true)
 
-func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool = false) -> Dictionary:
+func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool = false, override_stage_idx: int = -1) -> Dictionary:
 	var e_id: String = str(era.get("id", "stredovek"))
 	var stages: Array = Catalog.ERA_STAGES.get(e_id, [])
 	var st_map: Dictionary = run_profile.get("era_stage", {})
-	var st_idx := clampi(int(st_map.get(e_id, 0)), 0, maxi(0, stages.size() - 1))
+	var raw_st: int = override_stage_idx if override_stage_idx >= 0 else int(st_map.get(e_id, 0))
+	var st_idx := clampi(raw_st, 0, maxi(0, stages.size() - 1))
 	var st_data: Dictionary = stages[st_idx] if not stages.is_empty() else {"stage_idx": 0, "stage_name": era.get("boss", "Rival"), "boss_mod": "", "boss_desc": "", "target_mult": 1.0, "gold": 45}
 	var asc := clampi(int(run_profile.get("ascension", 1)), 1, Catalog.MAX_ASCENSION)
 
@@ -1447,7 +1477,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	else:
 		var st_map: Dictionary = run_profile.get("era_stage", {})
 		var cur_st := int(st_map.get(e_id, 0))
-		if cur_st >= 2:
+		if won_stage_idx >= 3:
+			_return_to_region_after_match = false
 			const ERA_WIN_COMICS := {
 				"antika": "COMIC_ERA1_WIN",
 				"rim": "COMIC_ERA2_WIN",
@@ -1477,7 +1508,10 @@ func _on_match_won_details(details: Dictionary) -> void:
 					clr[er["id"]] = false
 				run_profile["era_cleared"] = clr
 		else:
-			st_map[e_id] = cur_st + 1
+			_return_to_region_after_match = true
+			var already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
+			if not already_cleared and won_stage_idx >= cur_st:
+				st_map[e_id] = mini(3, won_stage_idx + 1)
 		run_profile["era_stage"] = st_map
 
 	last_victory_info = details.duplicate()
@@ -1676,21 +1710,62 @@ func _get_pre_battle_story_comic_id(e_id: String, st_idx: int, is_tut: bool) -> 
 	}
 	if st_idx == 0:
 		return str(ERA_INTRO_COMICS.get(e_id, ""))
-	if st_idx == 2:
+	if st_idx == 3:
 		return str(BOSS_FLASHBACK_COMICS.get(e_id, ""))
 	return ""
 
 
-func _launch_era_battle(era_idx: int, force_tutorial: bool = false) -> void:
+func _on_region_battle_requested(era_id: String, stage_idx: int) -> void:
+	for i in range(ERAS_DATA.size()):
+		if str(ERAS_DATA[i].get("id", "")) == era_id:
+			_play_sfx("ui_click")
+			_play_transition_to(func():
+				_launch_era_battle(i, false, stage_idx)
+			)
+			return
+
+func _open_region_map(era_id: String) -> void:
+	active_region_era_id = era_id
+	var lang_code := str(game_options.get("language", "en"))
+	_switch_to(ScreenState.REGION_MAP)
+	if era_id == "objavy":
+		if pirate_ocean_map_3d:
+			pirate_ocean_map_3d.open_region(era_id, run_profile, lang_code)
+	else:
+		if regional_map_25d:
+			regional_map_25d.open_region(era_id, run_profile, lang_code)
+
+func _enter_era_region_with_zoom(era_idx: int) -> void:
+	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
+	var era: Dictionary = ERAS_DATA[idx]
+	var e_id: String = str(era.get("id", "antika"))
+	if not Catalog.is_era_unlocked(run_profile, e_id):
+		if hud_3d_control and is_instance_valid(hud_3d_control):
+			_show_toast(_tr("Locked! Defeat the previous Era's Boss first.", "Zamčeno! Nejprve poraž bosse předchozí éry."))
+		return
+	if DisplayServer.get_name() == "headless" or _is_zooming_to_region or not is_inside_tree():
+		_open_region_map(e_id)
+		return
+	_is_zooming_to_region = true
+	var epos: Vector3 = era.get("pos", Vector3.ZERO)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(cam_3d, "global_position", epos + Vector3(0.0, 6.2, 6.5), 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.chain().tween_callback(func() -> void:
+		_is_zooming_to_region = false
+		_open_region_map(e_id)
+	)
+
+func _launch_era_battle(era_idx: int, force_tutorial: bool = false, override_stage_idx: int = -1) -> void:
 	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
 	var era: Dictionary = ERAS_DATA[idx]
 	var e_id: String = str(era.get("id", "antika"))
 	var run_tut := force_tutorial or not first_battle_tutorial_done
 	first_battle_tutorial_done = true
-	var loadout := {} if run_tut else _build_roguelite_loadout_for_era(era, false)
+	var loadout := {} if run_tut else _build_roguelite_loadout_for_era(era, false, override_stage_idx)
 	if not run_tut:
 		loadout["profile"] = run_profile
-	var st_idx := int((run_profile.get("era_stage", {}) as Dictionary).get(e_id, 0))
+	var st_idx := override_stage_idx if override_stage_idx >= 0 else int((run_profile.get("era_stage", {}) as Dictionary).get(e_id, 0))
 	var story_cid := _get_pre_battle_story_comic_id(e_id, st_idx, run_tut)
 	var era_title := _tr("ENTERING DUEL — %s" % str(era.get("name", "TAVERN")).to_upper(), "NAČÍTÁNÍ DUELU — %s" % str(era.get("name_cs", "KRČMA")).to_upper())
 	_play_story_comic_once(story_cid, func():
@@ -5598,6 +5673,34 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	m_root.add_child(badge)
 	era_story_badges.append(badge)
 
+	# Swirling Ink Storm Cloud Cluster + Wax Lock Seal for locked eras
+	var storm := Node3D.new()
+	storm.name = "InkStormCloud3D"
+	storm.position = Vector3(0.0, 1.9, 0.0)
+	var smat := ShaderMaterial.new()
+	smat.shader = INK_STORM_SHADER
+	smat.set_shader_parameter("dissolve", 0.0)
+	for puff_pos in [Vector3(0.0, 0.4, 0.0), Vector3(-1.15, -0.1, 0.65), Vector3(1.15, 0.0, -0.55)]:
+		var puff := MeshInstance3D.new()
+		var psph := SphereMesh.new()
+		psph.radius = 1.65
+		psph.height = 2.15
+		puff.mesh = psph
+		puff.position = puff_pos
+		puff.material_override = smat
+		storm.add_child(puff)
+	var lock_lbl := Label3D.new()
+	lock_lbl.text = "🔒"
+	lock_lbl.font_size = 64
+	lock_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lock_lbl.modulate = Color(0.96, 0.72, 0.24)
+	lock_lbl.position = Vector3(0.0, 1.85, 0.0)
+	storm.add_child(lock_lbl)
+	storm.set_meta("storm_mat", smat)
+	storm.visible = not Catalog.is_era_unlocked(run_profile, str(era.get("id", "antika")))
+	m_root.add_child(storm)
+	era_storm_clouds.append(storm)
+
 	# Spoločný tmavý kamenný podstavec zapustený do zeme
 	var base := MeshInstance3D.new()
 	var bc := CylinderMesh.new()
@@ -6065,9 +6168,13 @@ func _build_3d_hud() -> void:
 	campaign_play_btn.add_theme_font_size_override("font_size", 19)
 	campaign_play_btn.pressed.connect(func():
 		_play_sfx("ui_click")
-		_play_transition_to(func():
-			_launch_era_battle(clampi(selected_era_idx, 0, ERAS_DATA.size() - 1))
-		)
+		var sel_i := clampi(selected_era_idx, 0, ERAS_DATA.size() - 1)
+		if endless_mode_selected:
+			_play_transition_to(func():
+				_launch_era_battle(sel_i)
+			)
+		else:
+			_enter_era_region_with_zoom(sel_i)
 	)
 	c_act_row.add_child(campaign_play_btn)
 
@@ -7695,7 +7802,7 @@ func _update_campaign_card(idx: int) -> void:
 		var twist := _tr(str(st_data.get("boss_desc", "")), str(st_data.get("boss_desc_cs", st_data.get("boss_desc", ""))))
 		var twist_line := ("✦ %s\n" % twist) if twist != "" else ""
 
-		campaign_title_lbl.text = _tr("%s  —  Stage %d/3%s" % [era_name, st_idx + 1, clr_star], "%s  —  Zápas %d/3%s" % [era_name, st_idx + 1, clr_star])
+		campaign_title_lbl.text = _tr("%s  —  Stage %d/4%s" % [era_name, st_idx + 1, clr_star], "%s  —  Zápas %d/4%s" % [era_name, st_idx + 1, clr_star])
 		campaign_desc_lbl.text = _tr("Rival: %s   |   Goal: %d pts   |   +%dg\n%sDeck: %s (%d • Asc. %d)%s", "Soupeř: %s   |   Cíl: %d b.   |   +%dg\n%sBalíček: %s (%d • Vzest. %d)%s") % [
 			rival_name,
 			goal_pts,
@@ -7706,7 +7813,69 @@ func _update_campaign_card(idx: int) -> void:
 			asc,
 			bless_note,
 		]
-		campaign_play_btn.text = _tr("PLAY %d/3: %s" % [st_idx + 1, rival_name], "HRÁT %d/3: %s" % [st_idx + 1, rival_name])
+		var era_unlocked := Catalog.is_era_unlocked(run_profile, e_id)
+		campaign_play_btn.disabled = not era_unlocked
+		if era_unlocked:
+			campaign_play_btn.text = _tr("OPEN REGION (%d/4)" % [st_idx + 1], "OTEVŘÍT MAPU (%d/4)" % [st_idx + 1])
+		else:
+			campaign_play_btn.text = _tr("🔒 LOCKED — CLEAR PREVIOUS ERA", "🔒 ZAMČENO — DOKONČI PŘEDCHOZÍ ÉRU")
+
+func _refresh_era_storm_clouds() -> void:
+	for i in range(mini(ERAS_DATA.size(), era_storm_clouds.size())):
+		var storm: Node3D = era_storm_clouds[i]
+		if not is_instance_valid(storm):
+			continue
+		var e_id: String = str(ERAS_DATA[i].get("id", "antika"))
+		var unlocked := Catalog.is_era_unlocked(run_profile, e_id)
+		var smat := storm.get_meta("storm_mat", null) as ShaderMaterial
+		if not unlocked:
+			storm.visible = true
+			if smat != null:
+				smat.set_shader_parameter("dissolve", 0.0)
+		elif storm.visible:
+			if DisplayServer.get_name() == "headless" or smat == null or not is_inside_tree():
+				storm.visible = false
+			else:
+				var tw := create_tween()
+				tw.tween_method(func(v: float) -> void:
+					if is_instance_valid(smat):
+						smat.set_shader_parameter("dissolve", v)
+				, 0.0, 1.0, 0.95)
+				tw.tween_callback(func() -> void:
+					if is_instance_valid(storm):
+						storm.visible = false
+				)
+
+func _show_toast(msg: String) -> void:
+	if hud_3d_control == null or not is_instance_valid(hud_3d_control):
+		return
+	var old_t := hud_3d_control.get_node_or_null("WorldToastPill")
+	if old_t != null:
+		old_t.queue_free()
+	var toast := PanelContainer.new()
+	toast.name = "WorldToastPill"
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.z_index = 95
+	toast.add_theme_stylebox_override("panel", _make_pill_style(Color(0.14, 0.06, 0.06, 0.96), Color(0.96, 0.44, 0.32), 4))
+	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast.offset_top = 82
+	toast.offset_left = -240
+	toast.offset_right = 240
+	var lbl := Label.new()
+	lbl.text = msg
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.80))
+	toast.add_child(lbl)
+	hud_3d_control.add_child(toast)
+	var tw := toast.create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(toast, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(toast):
+			toast.queue_free()
+	)
 
 func _find_era_at_screen_pos(mouse_pos: Vector2) -> int:
 	var best_idx := -1
@@ -7946,7 +8115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if hit_idx >= 0:
 					_trigger_era_click_anim(hit_idx)
 					if selected_era_idx == hit_idx:
-						_launch_era_battle(hit_idx)
+						_enter_era_region_with_zoom(hit_idx)
 					else:
 						selected_era_idx = hit_idx
 						_update_campaign_card(hit_idx)

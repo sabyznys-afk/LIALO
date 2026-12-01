@@ -111,26 +111,31 @@ const ERA_ORDER: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohi
 
 const CAMPAIGN_UNLOCK_LADDER := {
 	"antika": [
-		{"power_cards": ["SPEC_SHIELD"], "relics": ["REL_FORGEMASTER"], "table_relics": ["TRELIC_WAR_HORN"]},
-		{"power_cards": ["SPEC_VAMPIRE"], "relics": ["REL_FANG"], "table_relics": ["TRELIC_BLOOD_SEAL"]},
+		{"power_cards": ["SPEC_SHIELD"], "relics": ["REL_FORGEMASTER"], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_FANG"], "table_relics": ["TRELIC_WAR_HORN"]},
+		{"power_cards": ["SPEC_VAMPIRE"], "relics": [], "table_relics": ["TRELIC_BLOOD_SEAL"]},
 		{"power_cards": ["SPEC_MIDAS"], "relics": ["REL_IRON_BOOT"], "table_relics": ["TRELIC_SOUL_BELL"]},
 	],
 	"rim": [
-		{"power_cards": ["SPEC_ALCHEMIST"], "relics": [], "table_relics": ["TRELIC_IRON_CHAIN"]},
+		{"power_cards": ["SPEC_ALCHEMIST"], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": [], "table_relics": ["TRELIC_IRON_CHAIN"]},
 		{"power_cards": ["SPEC_MAGNET"], "relics": ["REL_ROYAL"], "table_relics": ["TRELIC_STAR_BOW"]},
 		{"power_cards": ["SPEC_PLAGUE"], "relics": [], "table_relics": []},
 	],
 	"stredovek": [
-		{"power_cards": ["SPEC_GAMBLER"], "relics": ["REL_SEVEN_GRIMOIRE"], "table_relics": ["TRELIC_CENSER"]},
+		{"power_cards": ["SPEC_GAMBLER"], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_SEVEN_GRIMOIRE"], "table_relics": ["TRELIC_CENSER"]},
 		{"power_cards": ["SPEC_MIRROR"], "relics": [], "table_relics": ["TRELIC_HOLLOW_MASK"]},
 		{"power_cards": ["SPEC_CROWN"], "relics": [], "table_relics": []},
 	],
 	"objavy": [
-		{"power_cards": ["SPEC_STORM"], "relics": ["REL_OVERCHARGE"], "table_relics": ["TRELIC_ASH_GLASS"]},
+		{"power_cards": ["SPEC_STORM"], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_OVERCHARGE"], "table_relics": ["TRELIC_ASH_GLASS"]},
 		{"power_cards": ["SPEC_PHOENIX"], "relics": [], "table_relics": ["TRELIC_PHOENIX_BOX"]},
 		{"power_cards": ["SPEC_JESTER"], "relics": ["REL_FINAL_TOLL"], "table_relics": []},
 	],
 	"prohibicia": [
+		{"power_cards": [], "relics": [], "table_relics": []},
 		{"power_cards": [], "relics": [], "table_relics": []},
 		{"power_cards": [], "relics": [], "table_relics": []},
 		{"power_cards": ["SPEC_CHRONOS"], "relics": [], "table_relics": []},
@@ -146,27 +151,27 @@ const DEFAULT_UNLOCKED_CARDS := [
 ]
 
 const ERA_BASE_TARGETS := {
-	"antika": 60,
-	"rim": 75,
-	"stredovek": 90,
-	"objavy": 110,
-	"prohibicia": 130,
+	"antika": 70,
+	"rim": 90,
+	"stredovek": 115,
+	"objavy": 140,
+	"prohibicia": 170,
 }
 
 const CLASSIC_BASE_TARGETS := {
-	"antika": 80,
-	"rim": 100,
-	"stredovek": 120,
-	"objavy": 145,
-	"prohibicia": 175,
+	"antika": 90,
+	"rim": 115,
+	"stredovek": 145,
+	"objavy": 180,
+	"prohibicia": 215,
 }
 
 const CLASSIC_STAGE_MULTS := {
-	"antika": [0.80, 1.00, 1.25],
-	"rim": [0.85, 1.05, 1.30],
-	"stredovek": [0.85, 1.05, 1.32],
-	"objavy": [0.88, 1.08, 1.36],
-	"prohibicia": [0.90, 1.12, 1.45],
+	"antika": [0.78, 0.94, 1.12, 1.35],
+	"rim": [0.80, 0.96, 1.14, 1.38],
+	"stredovek": [0.82, 0.98, 1.16, 1.40],
+	"objavy": [0.85, 1.00, 1.20, 1.44],
+	"prohibicia": [0.88, 1.05, 1.24, 1.50],
 }
 
 const CARD_CLASSES := {
@@ -466,29 +471,134 @@ const ALCHEMY_ITEMS := [
 
 const ERA_STAGES := {
 	"antika": [
-		{"stage_idx": 0, "stage_name": "Khaemwaset, Temple Guard", "stage_name_cs": "Khaemwaset, Strážce brány", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.75, "gold": 90},
-		{"stage_idx": 1, "stage_name": "Amenhotep, High Scribe", "stage_name_cs": "Amenhotep, Vrchní písař", "boss_mod": "SCROLL_TAX", "boss_desc": "Deck draws cost 2 pts; same suit grants Flow bonus!", "boss_desc_cs": "Lízání z balíčku stojí 2 b.; stejná barva dává bonus!", "target_mult": 0.95, "gold": 125},
-		{"stage_idx": 2, "stage_name": "Pharaoh Ramesses II (BOSS)", "stage_name_cs": "Faraon Ramesse II. (BOSS)", "boss_mod": "PHARAOH_SEAL", "boss_desc": "Solo plays <20 pts pay -2 tax; Power Cards & Combos gain +15!", "boss_desc_cs": "Slabé karty (<20 b.) mají daň -2 b.; komba a Mocné karty +15!", "target_mult": 1.15, "gold": 200},
+		{
+			"stage_idx": 0, "city_id": "abu_simbel", "city_name": "Abu Simbel", "city_name_cs": "Abú Simbel",
+			"char_id": "khaemwaset", "stage_name": "Khaemwaset, Sun-Gate Warden", "stage_name_cs": "Khaemwaset, Strážce sluneční brány",
+			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
+			"target_mult": 0.78, "gold": 75, "map_uv": Vector2(0.53, 0.84), "is_ship": false,
+		},
+		{
+			"stage_idx": 1, "city_id": "luxor", "city_name": "Luxor", "city_name_cs": "Luxor",
+			"char_id": "amenhotep", "stage_name": "Amenhotep, High Scribe of Karnak", "stage_name_cs": "Amenhotep, Vrchní písař z Karnaku",
+			"boss_mod": "SCROLL_TAX", "boss_desc": "Deck draws cost 2 pts; same suit grants Flow bonus!", "boss_desc_cs": "Lízání z balíčku stojí 2 b.; stejná barva dává bonus!",
+			"target_mult": 0.94, "gold": 95, "map_uv": Vector2(0.58, 0.62), "is_ship": false,
+		},
+		{
+			"stage_idx": 2, "city_id": "alexandria", "city_name": "Alexandria", "city_name_cs": "Alexandrie",
+			"char_id": "ptolemy_scholar", "stage_name": "Hypatia, Oracle of the Lighthouse", "stage_name_cs": "Hypatia, Věštkyně z Majáku",
+			"boss_mod": "SCROLL_TAX", "boss_desc": "Pharos flame taxes lone cards; Suit combos shine!", "boss_desc_cs": "Plamen Majáku zdaňuje sólo tahy; barevná komba září!",
+			"target_mult": 1.12, "gold": 125, "map_uv": Vector2(0.42, 0.22), "is_ship": false,
+		},
+		{
+			"stage_idx": 3, "city_id": "giza", "city_name": "Giza", "city_name_cs": "Gíza",
+			"char_id": "ramesses_ii", "stage_name": "Pharaoh Ramesses II (BOSS)", "stage_name_cs": "Faraon Ramesse II. (BOSS)",
+			"boss_mod": "PHARAOH_SEAL", "boss_desc": "Solo plays <20 pts pay -2 tax; Power Cards & Combos gain +15!", "boss_desc_cs": "Slabé karty (<20 b.) mají daň -2 b.; komba a Mocné karty +15!",
+			"target_mult": 1.35, "gold": 210, "map_uv": Vector2(0.49, 0.34), "is_ship": false,
+		},
 	],
 	"rim": [
-		{"stage_idx": 0, "stage_name": "Crixus, Arena Gladiator", "stage_name_cs": "Crixus, Gladiátor arény", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.80, "gold": 105},
-		{"stage_idx": 1, "stage_name": "Centurion Cassius", "stage_name_cs": "Centurion Cassius", "boss_mod": "IRON_WALL", "boss_desc": "Rival opens with +15 Score skirmish lead.", "boss_desc_cs": "Soupeř začíná s lehkým náskokem +15 bodů.", "target_mult": 1.00, "gold": 145},
-		{"stage_idx": 2, "stage_name": "Gaius Julius Caesar (BOSS)", "stage_name_cs": "Gaius Julius Caesar (BOSS)", "boss_mod": "CAESAR_TRIBUTE", "boss_desc": "Solo plays grant Rival +4 pts; Combos strike +25!", "boss_desc_cs": "Samostatná karta dá soupeři +4 b.; komba udeří +25 b.!", "target_mult": 1.20, "gold": 230},
+		{
+			"stage_idx": 0, "city_id": "konstantinople", "city_name": "Constantinople", "city_name_cs": "Konstantinopol",
+			"char_id": "belisarius_guard", "stage_name": "Flavius, Bosporus Prefect", "stage_name_cs": "Flavius, Prefekt Bosporu",
+			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
+			"target_mult": 0.78, "gold": 90, "map_uv": Vector2(0.76, 0.45), "is_ship": false,
+		},
+		{
+			"stage_idx": 1, "city_id": "carthago", "city_name": "Carthago", "city_name_cs": "Kartágo",
+			"char_id": "crixus", "stage_name": "Crixus, Arena Champion", "stage_name_cs": "Crixus, Šampion arény",
+			"boss_mod": "IRON_WALL", "boss_desc": "Rival opens with +15 Score skirmish lead.", "boss_desc_cs": "Soupeř začíná s lehkým náskokem +15 bodů.",
+			"target_mult": 0.94, "gold": 115, "map_uv": Vector2(0.46, 0.68), "is_ship": false,
+		},
+		{
+			"stage_idx": 2, "city_id": "londinium", "city_name": "Londinium", "city_name_cs": "Londinium",
+			"char_id": "cassius", "stage_name": "Centurion Cassius, Thames Wall", "stage_name_cs": "Centurion Cassius, Strážce Temže",
+			"boss_mod": "IRON_WALL", "boss_desc": "Imperial shield wall grants Rival early momentum.", "boss_desc_cs": "Železná zeď legie dává soupeři úvodní náskok.",
+			"target_mult": 1.12, "gold": 145, "map_uv": Vector2(0.26, 0.18), "is_ship": false,
+		},
+		{
+			"stage_idx": 3, "city_id": "roma", "city_name": "Roma", "city_name_cs": "Řím",
+			"char_id": "julius_caesar", "stage_name": "Gaius Julius Caesar (BOSS)", "stage_name_cs": "Gaius Julius Caesar (BOSS)",
+			"boss_mod": "CAESAR_TRIBUTE", "boss_desc": "Solo plays grant Rival +4 pts; Combos strike +25!", "boss_desc_cs": "Samostatná karta dá soupeři +4 b.; komba udeří +25 b.!",
+			"target_mult": 1.35, "gold": 240, "map_uv": Vector2(0.49, 0.48), "is_ship": false,
+		},
 	],
 	"stredovek": [
-		{"stage_idx": 0, "stage_name": "Bohuš of Karlštejn, Squire", "stage_name_cs": "Bohuš z Karlštejna, Zbrojnoš", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.82, "gold": 120},
-		{"stage_idx": 1, "stage_name": "Sir Henry of Lipá, Knight", "stage_name_cs": "Pan Jindřich z Lipé, Rytíř", "boss_mod": "IRON_JOUST", "boss_desc": "Sevens, Combos & Power Cards get +20 Bonus (-1 solo).", "boss_desc_cs": "Sedmy, komba a Mocné karty mají +20 b. (ostatní sólo -1 b.).", "target_mult": 1.00, "gold": 165},
-		{"stage_idx": 2, "stage_name": "King Charles IV (BOSS)", "stage_name_cs": "Král Karel IV. (BOSS)", "boss_mod": "CROWN_DECREE", "boss_desc": "Rival Court cards gain +4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřovy figury berou +4 b., pokud nemáš Štít!", "target_mult": 1.22, "gold": 265},
+		{
+			"stage_idx": 0, "city_id": "paris", "city_name": "Paris", "city_name_cs": "Paříž",
+			"char_id": "bohus", "stage_name": "Chevalier d'Orléans, Duelist", "stage_name_cs": "Rytíř z Orléansu, Šermíř",
+			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
+			"target_mult": 0.78, "gold": 105, "map_uv": Vector2(0.285, 0.48), "is_ship": false,
+		},
+		{
+			"stage_idx": 1, "city_id": "venice", "city_name": "Venice", "city_name_cs": "Benátky",
+			"char_id": "venetian_doge", "stage_name": "Enrico, Masked Merchant of Venice", "stage_name_cs": "Enrico, Maskovaný kupec benátský",
+			"boss_mod": "IRON_JOUST", "boss_desc": "Sevens, Combos & Power Cards get +20 Bonus (-1 solo).", "boss_desc_cs": "Sedmy, komba a Mocné karty mají +20 b. (ostatní sólo -1 b.).",
+			"target_mult": 0.94, "gold": 135, "map_uv": Vector2(0.51, 0.75), "is_ship": false,
+		},
+		{
+			"stage_idx": 2, "city_id": "vienna", "city_name": "Vienna", "city_name_cs": "Vídeň",
+			"char_id": "jindrich", "stage_name": "Sir Henry of Lipá, Imperial Marshal", "stage_name_cs": "Pan Jindřich z Lipé, Maršálek",
+			"boss_mod": "IRON_JOUST", "boss_desc": "Danube tournament favors Combos & Sevens (+20).", "boss_desc_cs": "Dunajský turnaj zvýhodňuje komba a Sedmy (+20 b.).",
+			"target_mult": 1.12, "gold": 170, "map_uv": Vector2(0.64, 0.56), "is_ship": false,
+		},
+		{
+			"stage_idx": 3, "city_id": "prague", "city_name": "Prague", "city_name_cs": "Praha",
+			"char_id": "charles_iv", "stage_name": "King Charles IV (BOSS)", "stage_name_cs": "Král Karel IV. (BOSS)",
+			"boss_mod": "CROWN_DECREE", "boss_desc": "Rival Court cards gain +4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřovy figury berou +4 b., pokud nemáš Štít!",
+			"target_mult": 1.35, "gold": 275, "map_uv": Vector2(0.59, 0.44), "is_ship": false,
+		},
 	],
 	"objavy": [
-		{"stage_idx": 0, "stage_name": "Calico Jack, Quartermaster", "stage_name_cs": "Calico Jack, Důstojník", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.85, "gold": 140},
-		{"stage_idx": 1, "stage_name": "Captain Bartholomew, Navigator", "stage_name_cs": "Kapitán Bartholomew, Navigátor", "boss_mod": "SHIFTING_WINDS", "boss_desc": "Winds rotate the Active Suit every 3 turns!", "boss_desc_cs": "Mořský vítr každé 3 tahy změní barvu na stole!", "target_mult": 1.02, "gold": 190},
-		{"stage_idx": 2, "stage_name": "Pirate Queen Anne Bonny (BOSS)", "stage_name_cs": "Anne Bonny, Královna bouří (BOSS)", "boss_mod": "PLUNDER", "boss_desc": "Rival Aces or 7s raid 4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřova Esa a 7 berou 4 b., pokud nemáš Štít!", "target_mult": 1.25, "gold": 300},
+		{
+			"stage_idx": 0, "city_id": "queen_annes_revenge", "city_name": "Queen Anne's Revenge", "city_name_cs": "Pomsta královny Anny",
+			"char_id": "calico_jack", "stage_name": "Calico Jack, Quartermaster", "stage_name_cs": "Calico Jack, Kormidelník",
+			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
+			"target_mult": 0.78, "gold": 120, "map_uv": Vector2(0.22, 0.56), "is_ship": true,
+		},
+		{
+			"stage_idx": 1, "city_id": "whydah_gally", "city_name": "Whydah Gally", "city_name_cs": "Whydah Gally",
+			"char_id": "bartholomew", "stage_name": "Captain Black Sam, Gale Navigator", "stage_name_cs": "Kapitán Black Sam, Navigátor bouří",
+			"boss_mod": "SHIFTING_WINDS", "boss_desc": "Winds rotate the Active Suit every 3 turns!", "boss_desc_cs": "Mořský vítr každé 3 tahy změní barvu na stole!",
+			"target_mult": 0.94, "gold": 155, "map_uv": Vector2(0.46, 0.34), "is_ship": true,
+		},
+		{
+			"stage_idx": 2, "city_id": "hms_pearl", "city_name": "HMS Pearl", "city_name_cs": "HMS Pearl",
+			"char_id": "royal_admiral", "stage_name": "Commodore Norrington, Royal Navy", "stage_name_cs": "Komodor Norrington, Královské loďstvo",
+			"boss_mod": "SHIFTING_WINDS", "boss_desc": "Cannon volleys shift the Active Suit every 3 turns!", "boss_desc_cs": "Salvy děl mění barvu na stole každé 3 tahy!",
+			"target_mult": 1.12, "gold": 195, "map_uv": Vector2(0.58, 0.66), "is_ship": true,
+		},
+		{
+			"stage_idx": 3, "city_id": "port_royal", "city_name": "Port Royal", "city_name_cs": "Port Royal",
+			"char_id": "anne_bonny", "stage_name": "Pirate Queen Anne Bonny (BOSS)", "stage_name_cs": "Anne Bonny, Královna bouří (BOSS)",
+			"boss_mod": "PLUNDER", "boss_desc": "Rival Aces or 7s raid 4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřova Esa a 7 berou 4 b., pokud nemáš Štít!",
+			"target_mult": 1.35, "gold": 310, "map_uv": Vector2(0.80, 0.42), "is_ship": false,
+		},
 	],
 	"prohibicia": [
-		{"stage_idx": 0, "stage_name": "Frank Nitti, Speakeasy Enforcer", "stage_name_cs": "Frank Nitti, Strážce baru", "boss_mod": "", "boss_desc": "", "boss_desc_cs": "", "target_mult": 0.85, "gold": 160},
-		{"stage_idx": 1, "stage_name": "Jake Guzik, Syndicate Accountant", "stage_name_cs": "Jake Guzik, Účetní syndikátu", "boss_mod": "SYNDICATE_CUT", "boss_desc": "Solo plays pay 5% fee; 2×+ Combos earn +30 bonus!", "boss_desc_cs": "Sólo tah platí 5% výpalné; kombo 2+ získá +30 b.!", "target_mult": 1.05, "gold": 220},
-		{"stage_idx": 2, "stage_name": "Alfonso Capone (FINAL BOSS)", "stage_name_cs": "Al Capone (HLAVNÍ BOSS)", "boss_mod": "DON_RACKETEER", "boss_desc": "Starts at +20 pts & +3 Seven Threat!", "boss_desc_cs": "Začíná s +20 body a silným útokem Sedmami!", "target_mult": 1.25, "gold": 350},
+		{
+			"stage_idx": 0, "city_id": "brooklyn", "city_name": "Brooklyn", "city_name_cs": "Brooklyn",
+			"char_id": "frank_nitti", "stage_name": "Frank Nitti, Five Points Enforcer", "stage_name_cs": "Frank Nitti, Vymahač z Five Points",
+			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
+			"target_mult": 0.78, "gold": 140, "map_uv": Vector2(0.84, 0.34), "is_ship": false,
+		},
+		{
+			"stage_idx": 1, "city_id": "chicago", "city_name": "Chicago", "city_name_cs": "Chicago",
+			"char_id": "jake_guzik", "stage_name": "Jake Guzik, Outfit Accountant", "stage_name_cs": "Jake Guzik, Účetní syndikátu",
+			"boss_mod": "SYNDICATE_CUT", "boss_desc": "Solo plays pay 5% fee; 2×+ Combos earn +30 bonus!", "boss_desc_cs": "Sólo tah platí 5% výpalné; kombo 2+ získá +30 b.!",
+			"target_mult": 0.94, "gold": 180, "map_uv": Vector2(0.62, 0.33), "is_ship": false,
+		},
+		{
+			"stage_idx": 2, "city_id": "alcatraz", "city_name": "Alcatraz", "city_name_cs": "Alcatraz",
+			"char_id": "warden_rock", "stage_name": "Warden Johnston, The Rock", "stage_name_cs": "Dozorce Johnston, Skála",
+			"boss_mod": "SYNDICATE_CUT", "boss_desc": "Cellblock lock taxes solo plays; Combos break out (+30)!", "boss_desc_cs": "Vězeňský řád zdaňuje sólo tahy; komba prorazí (+30 b.)!",
+			"target_mult": 1.12, "gold": 225, "map_uv": Vector2(0.13, 0.46), "is_ship": false,
+		},
+		{
+			"stage_idx": 3, "city_id": "palm_island", "city_name": "Palm Island", "city_name_cs": "Palm Island",
+			"char_id": "al_capone", "stage_name": "Alfonso Capone (FINAL BOSS)", "stage_name_cs": "Al Capone (HLAVNÍ BOSS)",
+			"boss_mod": "DON_RACKETEER", "boss_desc": "Starts at +20 pts & +3 Seven Threat!", "boss_desc_cs": "Začíná s +20 body a silným útokem Sedmami!",
+			"target_mult": 1.35, "gold": 360, "map_uv": Vector2(0.79, 0.80), "is_ship": false,
+		},
 	],
 }
 
@@ -1110,6 +1220,7 @@ static func get_default_profile() -> Dictionary:
 		"seen_unlock_tips": [],
 		"seen_comics": [],
 		"story_comic_version": 216,
+		"campaign_overhaul_version": 220,
 		"deck_builder_tutorial_done": false,
 		"completed_micro_tutorials": [],
 		"story_choices": {},
@@ -1256,6 +1367,14 @@ static func is_relic_unlocked(prof: Dictionary, rel_id: String) -> bool:
 static func is_table_relic_unlocked(prof: Dictionary, tid: String) -> bool:
 	var arr = prof.get("unlocked_table_relics", STARTER_TABLE_RELICS)
 	return (arr is Array) and (tid in arr)
+
+static func is_era_unlocked(prof: Dictionary, era_id: String) -> bool:
+	var idx := ERA_ORDER.find(era_id)
+	if idx <= 0:
+		return idx == 0
+	var ec: Dictionary = prof.get("era_cleared", {})
+	var prev_id: String = ERA_ORDER[idx - 1]
+	return bool(ec.get(prev_id, false))
 
 static func get_reached_era_index(prof: Dictionary) -> int:
 	var ec: Dictionary = prof.get("era_cleared", {})
@@ -1844,9 +1963,17 @@ static func load_profile() -> Dictionary:
 			# Recover once from pre-v0.216 profiles so all campaign story comics play cleanly
 			prof["seen_comics"] = []
 		prof["story_comic_version"] = 216
+		var co_ver := int(cfg.get_value("story", "campaign_overhaul_version", 0))
+		if co_ver < 220:
+			var es_clamp: Dictionary = prof.get("era_stage", {})
+			for eid in ERA_ORDER:
+				es_clamp[eid] = clampi(int(es_clamp.get(eid, 0)), 0, 3)
+			prof["era_stage"] = es_clamp
+		prof["campaign_overhaul_version"] = 220
 		prof["deck_builder_tutorial_done"] = bool(cfg.get_value("story", "deck_builder_tutorial_done", false))
 	else:
 		prof["story_comic_version"] = 216
+		prof["campaign_overhaul_version"] = 220
 		prof["deck_builder_tutorial_done"] = false
 
 	# Legacy save migration: preserve existing owned cards/relics & grant ladder unlocks for already-cleared eras
@@ -1864,7 +1991,7 @@ static func load_profile() -> Dictionary:
 		var ec_map: Dictionary = prof.get("era_cleared", {})
 		var es_map: Dictionary = prof.get("era_stage", {})
 		for eid in ERA_ORDER:
-			var cleared_cnt := 3 if bool(ec_map.get(eid, false)) else clampi(int(es_map.get(eid, 0)), 0, 3)
+			var cleared_cnt := 4 if bool(ec_map.get(eid, false)) else clampi(int(es_map.get(eid, 0)), 0, 4)
 			for st_i in range(cleared_cnt):
 				claim_stage_unlocks(prof, eid, st_i, false)
 
@@ -1907,6 +2034,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("meta", "mp_loadout", prof.get("mp_loadout", {}))
 	cfg.set_value("story", "seen_comics", prof.get("seen_comics", []))
 	cfg.set_value("story", "story_comic_version", int(prof.get("story_comic_version", 216)))
+	cfg.set_value("story", "campaign_overhaul_version", int(prof.get("campaign_overhaul_version", 220)))
 	cfg.set_value("story", "deck_builder_tutorial_done", bool(prof.get("deck_builder_tutorial_done", false)))
 	cfg.set_value("story", "completed_micro_tutorials", prof.get("completed_micro_tutorials", []))
 	cfg.set_value("story", "story_choices", prof.get("story_choices", {}))

@@ -90,7 +90,7 @@ func _run_verification() -> void:
 			"wager_type": "GOLD",
 			"campaign_difficulty": "traveler",
 			"stage_data": {
-				"stage_idx": 2 if is_boss_case else 0,
+				"stage_idx": 3 if is_boss_case else 0,
 				"stage_name": "Boss Stage (BOSS)" if is_boss_case else "Stage 1",
 			},
 		}

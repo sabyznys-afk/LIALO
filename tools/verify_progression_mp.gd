@@ -74,9 +74,9 @@ func _run_all() -> void:
 	# 3. Deterministic 5-era ladder + shop gating + Blacksmith repair
 	var p3 := Catalog.get_default_profile()
 	for eid in Catalog.ERA_ORDER:
-		for st in range(3):
+		for st in range(4):
 			Catalog.claim_stage_unlocks(p3, eid, st, false)
-	_assert(Catalog.is_power_card_unlocked(p3, "SPEC_CHRONOS"), "Final boss prohibicia stage 2 unlocks SPEC_CHRONOS")
+	_assert(Catalog.is_power_card_unlocked(p3, "SPEC_CHRONOS"), "Final boss prohibicia stage 3 unlocks SPEC_CHRONOS")
 	_assert(Catalog.get_unlock_source_label("SPEC_CHRONOS", "en") != "", "Unlock source label non-empty")
 
 	var p_repair := Catalog.get_default_profile()
