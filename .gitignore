@@ -14,3 +14,7 @@ tools/backup_audio_orig/
 tools/backup_spec_orig/
 tools/backup_table_orig/
 tools/blender_ui/*.blend1
+
+# Generated social media captures & rendered videos
+social_output/
+screenshots/

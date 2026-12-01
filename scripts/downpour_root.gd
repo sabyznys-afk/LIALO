@@ -155,6 +155,8 @@ var audio_drawers: Array[Control] = []
 var audio_sliders: Array[HSlider] = []
 var audio_pct_labels: Array[Label] = []
 var active_bgm_key: String = ""
+var _pre_shop_bgm_key: String = ""
+var _battle_uses_era_bgm: bool = false
 var music_enabled: bool = true # Active across Lialo Lobby, Map & In-Game Battle (paused automatically when unfocused).
 var window_focused: bool = true
 var _splash_audio_pending: bool = false
@@ -556,7 +558,17 @@ func _setup_audio_engine() -> void:
 	bgm_cache["battle_climax"] = _load_audio("res://assets/audio/bgm_battle_intense", true)
 	if bgm_cache["battle_climax"] == null:
 		bgm_cache["battle_climax"] = bgm_cache["battle_epic"]
-	bgm_cache["battle_boss"] = bgm_cache["battle_climax"]
+	var boss_final := _load_audio("res://assets/audio/bgm_boss_final", true)
+	bgm_cache["battle_boss"] = boss_final if boss_final != null else bgm_cache["battle_climax"]
+	bgm_cache["era_antika"] = _load_audio("res://assets/audio/bgm_era1_egypt", true)
+	bgm_cache["era_rim"] = _load_audio("res://assets/audio/bgm_era2_rome", true)
+	bgm_cache["era_stredovek"] = _load_audio("res://assets/audio/bgm_era3_bohemia", true)
+	bgm_cache["era_objavy"] = _load_audio("res://assets/audio/bgm_era4_pirates", true)
+	bgm_cache["era_prohibicia"] = _load_audio("res://assets/audio/bgm_era5_chicago", true)
+	bgm_cache["defeat"] = _load_audio("res://assets/audio/bgm_defeat_gallows", true)
+	bgm_cache["shop"] = _load_audio("res://assets/audio/bgm_peddler_shop", true)
+	bgm_cache["comic"] = _load_audio("res://assets/audio/bgm_comic_lore", true)
+	bgm_cache["victory"] = _load_audio("res://assets/audio/bgm_victory_chalice", true)
 	bgm_cache["battle"] = bgm_cache["battle_epic"] if bgm_cache["battle_epic"] != null else bgm_cache["battle_climax"]
 	bgm_cache["amb_tavern"] = _load_audio("res://assets/audio/amb_tavern", true)
 
@@ -824,11 +836,14 @@ func _update_battle_music_mix(delta: float) -> void:
 	battle_music_intensity = lerpf(battle_music_intensity, target_int, clampf(delta * 1.4, 0.0, 1.0))
 
 	# Hysteresis tier selection: only one independent BGM track owns the mix (clean 0.7s crossfade, no clashing dual songs).
-	var has_calm: bool = bgm_cache.get("battle_calm", null) != null
+	var has_calm: bool = (battle_bgm_players.get("calm", null) != null and (battle_bgm_players["calm"] as AudioStreamPlayer).stream != null) or (bgm_cache.get("battle_calm", null) != null)
 	var has_epic: bool = bgm_cache.get("battle_epic", null) != null
 	var has_climax: bool = bgm_cache.get("battle_climax", null) != null or bgm_cache.get("battle_boss", null) != null
-	if battle_active_tier == "calm":
-		if battle_music_intensity >= 0.45:
+	var calm_to_epic_th := 0.62 if _battle_uses_era_bgm else 0.45
+	if is_boss_stage and bgm_cache.get("battle_boss", null) != null:
+		battle_active_tier = "climax"
+	elif battle_active_tier == "calm":
+		if battle_music_intensity >= calm_to_epic_th:
 			if has_epic:
 				battle_active_tier = "epic"
 			elif has_climax:
@@ -881,17 +896,26 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		_stop_battle_bgm_layers()
 		battle_music_intensity = 0.0
 		var is_boss_stage := false
+		var era_id := ""
+		var is_tut := false
 		if battle_3d and is_instance_valid(battle_3d):
 			is_boss_stage = str(battle_3d.active_boss_mod) != "" or int(battle_3d.active_endless_ante) > 0
+			era_id = str(battle_3d.active_era.get("id", ""))
+			is_tut = bool(battle_3d.tutorial_mode)
+		var era_stream: AudioStream = null if (is_tut or era_id == "") else (bgm_cache.get("era_" + era_id, null) as AudioStream)
+		_battle_uses_era_bgm = (era_stream != null)
+		var calm_stream: AudioStream = era_stream if era_stream != null else (bgm_cache.get("battle_calm", null) as AudioStream)
 		var climax_stream: AudioStream = bgm_cache.get("battle_boss" if (is_boss_stage and bgm_cache.get("battle_boss", null) != null) else "battle_climax", null)
 		if climax_stream == null:
 			climax_stream = bgm_cache.get("battle_climax", null)
 		var streams := {
-			"calm": bgm_cache.get("battle_calm", null),
+			"calm": calm_stream,
 			"epic": bgm_cache.get("battle_epic", null),
 			"climax": climax_stream,
 		}
-		if is_boss_stage and streams["epic"] != null:
+		if is_boss_stage and streams["climax"] != null:
+			battle_active_tier = "climax"
+		elif is_boss_stage and streams["epic"] != null:
 			battle_active_tier = "epic"
 		elif streams["calm"] != null:
 			battle_active_tier = "calm"
@@ -1477,6 +1501,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
 	Catalog.save_profile(run_profile)
+	if bgm_cache.get("victory", null) != null:
+		_play_bgm("victory", false)
 
 func _on_match_lost_details(details: Dictionary) -> void:
 	var st_gold := maxi(50, int(details.get("stage_gold", 90)))
@@ -1515,6 +1541,8 @@ func _on_match_lost_details(details: Dictionary) -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
 	Catalog.save_profile(run_profile)
+	if bgm_cache.get("defeat", null) != null:
+		_play_bgm("defeat", false)
 
 func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), duration_sec: float = 2.9) -> void:
 	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
@@ -6376,6 +6404,9 @@ func _build_roguelite_modals() -> void:
 
 func _open_shop_modal(after_win: bool = false) -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en"))) if shop_offers.is_empty() else shop_offers
+	if bgm_cache.get("shop", null) != null and active_bgm_key != "shop":
+		_pre_shop_bgm_key = active_bgm_key
+		_play_bgm("shop", false)
 	if almanac_modal:
 		almanac_modal.visible = false
 	if sculpt_modal:
@@ -6417,6 +6448,10 @@ func _close_peddler_stall() -> void:
 		peddler_stall_container.visible = false
 	_refresh_map_roguelite_hud()
 	_update_campaign_card(selected_era_idx)
+	if active_bgm_key == "shop":
+		var ret_key := _pre_shop_bgm_key if _pre_shop_bgm_key != "" else ("lobby" if current_screen == ScreenState.MAIN_MENU else "map")
+		_pre_shop_bgm_key = ""
+		_play_bgm(ret_key, ret_key == "battle")
 	_maybe_launch_pending_deck_builder_tutorial()
 
 func _rebuild_shop_ui(after_win: bool = false) -> void:
