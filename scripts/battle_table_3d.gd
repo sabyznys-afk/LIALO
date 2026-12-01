@@ -3020,13 +3020,15 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 				ov.queue_redraw()
 	if tutorial_callout_grp and tutorial_callout_grp.visible:
 		tutorial_callout_grp.queue_redraw()
-	if is_instance_valid(tutorial_ghost_3d) and tutorial_ghost_3d.visible:
-		tutorial_ghost_3d.position.y = 0.78 + sin(t * 2.1) * 0.026
-		tutorial_ghost_3d.rotation_degrees.y = 48.0 + sin(t * 1.1) * 4.5
+	var ghost_vis := is_instance_valid(tutorial_ghost_3d) and tutorial_ghost_3d.visible
+	if ghost_vis or (tutorial_mode and is_instance_valid(opp_silhouette_root)):
+		if ghost_vis:
+			tutorial_ghost_3d.position.y = 0.78 + sin(t * 2.1) * 0.026
+			tutorial_ghost_3d.rotation_degrees.y = 48.0 + sin(t * 1.1) * 4.5
 		for tm in theodoric_25d_mats:
 			if is_instance_valid(tm):
 				tm.set_shader_parameter("ok_flash", tutorial_ghost_ok_flash)
-		if theodoric_25d_mat:
+		if is_instance_valid(theodoric_25d_mat):
 			theodoric_25d_mat.set_shader_parameter("ok_flash", tutorial_ghost_ok_flash)
 		for wi in range(tutorial_ghost_wisps.size()):
 			var wp := tutorial_ghost_wisps[wi]
@@ -3061,7 +3063,7 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 				tutorial_ghost_jaw_root.rotation_degrees.x = lerpf(tutorial_ghost_jaw_root.rotation_degrees.x, idle_chatter, 12.0 * delta)
 			elif is_instance_valid(tutorial_ghost_mouth):
 				tutorial_ghost_mouth.scale = tutorial_ghost_mouth.scale.lerp(Vector3(1.0, 0.22, 1.0), 10.0 * delta)
-		if is_instance_valid(tutorial_ghost_speech_lbl) and tutorial_ghost_speech_lbl.visible and cam:
+		if ghost_vis and is_instance_valid(tutorial_ghost_speech_lbl) and tutorial_ghost_speech_lbl.visible and cam:
 			var sp_world := tutorial_ghost_3d.global_position + Vector3(0.20, 0.72, 0.02)
 			var sp_2d := cam.unproject_position(sp_world)
 			tutorial_ghost_speech_lbl.position = Vector2(clampf(sp_2d.x, 236.0, 258.0), clampf(sp_2d.y, 92.0, 146.0))
@@ -6398,136 +6400,26 @@ func _build_detailed_tutorial_ghost() -> void:
 		if ch != tutorial_ghost_light and ch != tutorial_ghost_speech_3d:
 			ch.queue_free()
 
-	# Preserve hidden legacy GLB node hooks expected by verify_master_overhaul.gd Group 6
-	var compat_root := Node3D.new()
-	compat_root.name = "TheodoricLegacyCompat"
-	compat_root.visible = false
-	tutorial_ghost_3d.add_child(compat_root)
-	var shroud_glb := _load_glb_model("res://assets/models/ghost_shroud.glb", false)
-	if shroud_glb:
-		shroud_glb.name = "GhostShroudGLB"
-		compat_root.add_child(shroud_glb)
-	tutorial_ghost_skull_root = Node3D.new()
-	compat_root.add_child(tutorial_ghost_skull_root)
-	var skull_glb := _load_glb_model("res://assets/models/ghost_skull.glb", false)
-	if skull_glb:
-		skull_glb.name = "GhostSkullGLB"
-		tutorial_ghost_skull_root.add_child(skull_glb)
-	tutorial_ghost_jaw_root = Node3D.new()
-	tutorial_ghost_skull_root.add_child(tutorial_ghost_jaw_root)
-	var jaw_glb := _load_glb_model("res://assets/models/ghost_jaw.glb", false)
-	if jaw_glb:
-		jaw_glb.name = "GhostJawGLB"
-		tutorial_ghost_jaw_root.add_child(jaw_glb)
-
-	# 2.5D-Drawn-in-3D Magister Theodoric matching Cutscene #1 (sheet_theodoric.png)
-	var rig_25d := Node3D.new()
-	rig_25d.name = "Theodoric25DRig"
-	tutorial_ghost_3d.add_child(rig_25d)
-
-	var body_tex := _load_raw_tex_2d("res://assets/story/sheets/theodoric_25d_body.png")
-	if body_tex == null:
-		body_tex = _load_raw_tex_2d("res://assets/story/sheets/sheet_theodoric.png")
-	var glow_tex := _load_raw_tex_2d("res://assets/story/sheets/theodoric_25d_lantern_glow.png")
-
-	# Back obsidian woodcut shadow silhouette for crisp 2.5D depth relief
-	var back_mat := StandardMaterial3D.new()
-	back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	back_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	back_mat.alpha_scissor_threshold = 0.20
-	back_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	back_mat.albedo_texture = body_tex
-	back_mat.albedo_color = Color(0.03, 0.025, 0.03, 0.95)
-	var back_quad := MeshInstance3D.new()
-	back_quad.name = "TheodoricDepthShadow"
-	var bqm := QuadMesh.new()
-	bqm.size = Vector2(0.82, 1.08)
-	back_quad.mesh = bqm
-	back_quad.position = Vector3(0.0, 0.49, -0.024)
-	back_quad.material_override = back_mat
-	back_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	rig_25d.add_child(back_quad)
-
-	# Hero textured 2.5D woodcut Magister Theodoric card (5-layer seated puppet when available)
-	var theo_l1 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L1_torso.png")
-	var theo_l2 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L2_head.png")
-	var theo_l3 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L3_prop.png")
-	var theo_seated_y := 0.56 if theo_l1 != null else 0.58
-	back_quad.position = Vector3(0.0, theo_seated_y, -0.024)
-
-	var lit_puppet_sh := load("res://shaders/character_25d_lit_puppet.gdshader") as Shader
-	theodoric_25d_mat = ShaderMaterial.new()
-	if theo_l1 != null and lit_puppet_sh != null:
-		theodoric_25d_mat.shader = lit_puppet_sh
-		theodoric_25d_mat.set_shader_parameter("body_tex", theo_l1)
-		theodoric_25d_mat.set_shader_parameter("layer_role", 0)
-		theodoric_25d_mat.set_shader_parameter("sway_amp", 0.012)
-		theodoric_25d_mat.set_shader_parameter("bottom_fade_start", 0.92)
-		theodoric_25d_mats.append(theodoric_25d_mat)
-	else:
-		theodoric_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
-		if body_tex:
-			theodoric_25d_mat.set_shader_parameter("body_tex", body_tex)
-	if glow_tex:
-		theodoric_25d_mat.set_shader_parameter("glow_tex", glow_tex)
-	theodoric_25d_mat.set_shader_parameter("lantern_pulse", 1.85)
-	var hero_quad := MeshInstance3D.new()
-	hero_quad.name = "TheodoricWoodcut25D"
-	var hqm := QuadMesh.new()
-	hqm.size = Vector2(0.79, 1.05)
-	hqm.subdivide_width = 8
-	hqm.subdivide_depth = 12
-	hero_quad.mesh = hqm
-	hero_quad.position = Vector3(0.0, theo_seated_y, 0.0)
-	hero_quad.material_override = theodoric_25d_mat
-	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rig_25d.add_child(hero_quad)
-
-	if theo_l1 != null and lit_puppet_sh != null:
-		for extra_pair in [[theo_l2, 1, "TheodoricHead25D", 0.032], [theo_l3, 2, "TheodoricLanternArm25D", 0.068]]:
-			var etex: Texture2D = extra_pair[0]
-			if etex == null:
-				continue
-			var emat := ShaderMaterial.new()
-			emat.shader = lit_puppet_sh
-			emat.set_shader_parameter("body_tex", etex)
-			if glow_tex:
-				emat.set_shader_parameter("glow_tex", glow_tex)
-			emat.set_shader_parameter("layer_role", int(extra_pair[1]))
-			emat.set_shader_parameter("sway_amp", 0.010)
-			emat.set_shader_parameter("lantern_pulse", 1.85)
-			emat.set_shader_parameter("bottom_fade_start", 0.94)
-			theodoric_25d_mats.append(emat)
-			var equad := MeshInstance3D.new()
-			equad.name = str(extra_pair[2])
-			equad.mesh = hqm
-			equad.position = Vector3(0.0, theo_seated_y, float(extra_pair[3]))
-			equad.material_override = emat
-			equad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			rig_25d.add_child(equad)
-
-	# Soft volumetric cyan lantern bloom orb aligned cleanly with Theodoric's raised lantern hand
-	var orb_mat := StandardMaterial3D.new()
-	orb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	orb_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	orb_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	orb_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	orb_mat.albedo_texture = Fx.soft_tex()
-	orb_mat.albedo_color = Color(0.28, 0.92, 0.96, 0.22)
-	orb_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	var lan_aura := MeshInstance3D.new()
-	var laq := QuadMesh.new(); laq.size = Vector2(0.22, 0.24)
-	lan_aura.mesh = laq
-	lan_aura.position = Vector3(0.23, 0.40, 0.03)
-	lan_aura.material_override = orb_mat
-	lan_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rig_25d.add_child(lan_aura)
+	# True-3D Sculpted Magister Theodoric in Hand-Inked Woodcut & Gouache Shader
+	var td := CharacterRig3D.build_theodoric_3d_rig(Callable(self, "_load_glb_model"), theodoric_25d_mats, true)
+	var rig_3d := td["root"] as Node3D
+	rig_3d.name = "Theodoric3DRig"
+	tutorial_ghost_3d.add_child(rig_3d)
+	tutorial_ghost_skull_root = td["head"] as Node3D
+	tutorial_ghost_jaw_root = td["jaw"] as Node3D
+	tutorial_ghost_arm_left = td["arm_l"] as Node3D
+	if not theodoric_25d_mats.is_empty():
+		theodoric_25d_mat = theodoric_25d_mats[0]
+	var w_arr: Array = td.get("wisps", [])
+	for w in w_arr:
+		if w is MeshInstance3D:
+			tutorial_ghost_wisps.append(w as MeshInstance3D)
 
 	# Dark atmospheric shadow pool beneath his cloak hem
 	var mist_pool := MeshInstance3D.new()
 	var mpq := QuadMesh.new(); mpq.size = Vector2(0.72, 0.72)
 	mist_pool.mesh = mpq
-	mist_pool.position = Vector3(0.0, 0.014, 0.0)
+	mist_pool.position = Vector3(0.0, -0.20, 0.0)
 	mist_pool.rotation_degrees.x = -90.0
 	var mp_mat := StandardMaterial3D.new()
 	mp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -6537,26 +6429,7 @@ func _build_detailed_tutorial_ghost() -> void:
 	mp_mat.albedo_color = Color(0.015, 0.035, 0.05, 0.68)
 	mist_pool.material_override = mp_mat
 	mist_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rig_25d.add_child(mist_pool)
-
-	# 10 Subtle eerie ink-teal soul wisps drifting slowly around Theodoric
-	var wisp_mat := ShaderMaterial.new()
-	wisp_mat.shader = load("res://shaders/relic_ribbon_wisp.gdshader")
-	var wisp_atlas := Toon.tex("res://assets/vfx/relic_ink_particles_atlas.png")
-	if wisp_atlas:
-		wisp_mat.set_shader_parameter("atlas_tex", wisp_atlas)
-	wisp_mat.set_shader_parameter("wisp_color", Color(0.28, 0.84, 0.90, 0.56))
-	for wi in range(10):
-		var wm := MeshInstance3D.new()
-		var wqm := QuadMesh.new(); wqm.size = Vector2(0.024, 0.10); wqm.subdivide_depth = 4
-		wm.mesh = wqm; wm.material_override = wisp_mat
-		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wm.set_meta("rad", randf_range(0.24, 0.38))
-		wm.set_meta("phase", float(wi) * (TAU / 10.0))
-		wm.set_meta("spd", randf_range(0.55, 1.05))
-		wm.set_meta("base_sc", randf_range(0.80, 1.20))
-		rig_25d.add_child(wm)
-		tutorial_ghost_wisps.append(wm)
+	rig_3d.add_child(mist_pool)
 
 	if is_instance_valid(tutorial_ghost_light):
 		tutorial_ghost_light.light_color = Color(0.32, 0.92, 0.96)
@@ -6720,7 +6593,8 @@ func _set_opp_glb_overlay_mat(mat: Material) -> void:
 		var nd: Node = stack.pop_back()
 		if nd is MeshInstance3D:
 			var mi := nd as MeshInstance3D
-			if not ("25D" in mi.name) and not ("Shadow" in mi.name):
+			var is_woodcut := (mi.material_override is ShaderMaterial) and ((mi.material_override as ShaderMaterial).shader == CharacterRig3D.WOODCUT_SHADER)
+			if not ("25D" in mi.name) and not ("Shadow" in mi.name) and not is_woodcut:
 				mi.material_overlay = mat
 		for ch in nd.get_children():
 			stack.append(ch)
@@ -6948,146 +6822,60 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_eye_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.45 if is_boss else 0.28)
 
-	# 1. Check for Hand-Drawn 2.5D-v-3D Character Portrait (C2) first, preserving exact pivot hierarchy!
-	var char_25d_id := "theodoric" if tutorial_mode else _resolve_opponent_character_25d_id(e, tier)
-	var body_25d_path := "res://assets/story/sheets/theodoric_25d_body.png" if char_25d_id == "theodoric" else ("res://assets/characters/25d/%s_body.png" % char_25d_id)
-	var glow_25d_path := "res://assets/story/sheets/theodoric_25d_lantern_glow.png" if char_25d_id == "theodoric" else ("res://assets/characters/25d/%s_glow.png" % char_25d_id)
-	if char_25d_id == "theodoric":
+	var char_id := "theodoric" if tutorial_mode else _resolve_opponent_character_25d_id(e, tier)
+	var prof := CharacterRig3D.get_profile(char_id)
+	if char_id == "theodoric":
 		rim_col = Color(0.28, 0.88, 0.96)
-	var body_25d_tex := _load_raw_tex_2d(body_25d_path) if (ResourceLoader.exists(body_25d_path) or FileAccess.file_exists(body_25d_path)) else null
-	if body_25d_tex != null:
+	else:
+		rim_col = prof.get("rim", rim_col)
+
+	opp_key_light.light_color = Color(0.84, 0.95, 0.98) if char_id == "theodoric" else Color(1.0, 0.92, 0.82)
+	opp_key_light.light_energy = 1.16 if (is_boss or char_id == "theodoric") else 1.04
+
+	# Subtle warm/era rim light behind shoulders for crisp True-3D woodcut contour pop against dark tavern wall
+	var opp_rim_light := OmniLight3D.new()
+	opp_rim_light.position = Vector3(-0.34, 0.92, -0.34)
+	opp_rim_light.light_color = rim_col
+	opp_rim_light.light_energy = 0.78 if is_boss else 0.62
+	opp_rim_light.omni_range = 2.2
+	opp_silhouette_root.add_child(opp_rim_light)
+
+	if char_id == "theodoric":
+		# True-3D Sculpted Magister Theodoric sitting directly across the oak table as tutorial opponent!
 		_has_sculpted_opp_glb = true
 		if is_instance_valid(opp_glove_left_mesh):
 			opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
 		if is_instance_valid(opp_glove_right_mesh):
 			opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
-		var rig_25d := Node3D.new()
-		rig_25d.name = "OppWoodcut25D_" + char_25d_id
-		opp_silhouette_root.add_child(rig_25d)
 
-		opp_torso_node = Node3D.new()
-		opp_torso_node.name = "TorsoPivot"
-		rig_25d.add_child(opp_torso_node)
+		var td := CharacterRig3D.build_theodoric_3d_rig(Callable(self, "_load_glb_model"), opp_25d_mats, true)
+		var theo_root := td["root"] as Node3D
+		theo_root.name = "OppWoodcut3D_theodoric"
+		theo_root.position = Vector3(0.0, float(prof.get("y_off", 0.08)), 0.04)
+		theo_root.scale = Vector3.ONE * float(prof.get("scale", 1.18))
+		opp_silhouette_root.add_child(theo_root)
 
-		var q_size := Vector2(0.96, 1.26) if char_25d_id == "theodoric" else (Vector2(0.94, 1.24) if is_boss else Vector2(0.84, 1.12))
-		var l1_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L1_torso.png" % char_25d_id)
-		var l2_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L2_head.png" % char_25d_id)
-		var l3_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L3_prop.png" % char_25d_id)
-		var is_multilayer := (l1_tex != null)
-		var seated_y := q_size.y * 0.48 if char_25d_id == "theodoric" else (q_size.y * 0.45)
-
-		var back_mat := StandardMaterial3D.new()
-		back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		back_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		back_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		back_mat.albedo_texture = body_25d_tex
-		back_mat.albedo_color = Color(0.03, 0.02, 0.02, 0.88)
-		var bqm := QuadMesh.new()
-		bqm.size = q_size * 1.03
-		var back_quad := MeshInstance3D.new()
-		back_quad.name = "ShadowSilhouette"
-		back_quad.mesh = bqm
-		back_quad.position = Vector3(0.0, seated_y, -0.065 if is_multilayer else -0.028)
-		back_quad.material_override = back_mat
-		opp_torso_node.add_child(back_quad)
-
-		var glow_25d_tex := _load_raw_tex_2d(glow_25d_path) if (ResourceLoader.exists(glow_25d_path) or FileAccess.file_exists(glow_25d_path)) else null
-		var lit_sh := load("res://shaders/character_25d_lit_puppet.gdshader") as Shader
-		var hqm := QuadMesh.new()
-		hqm.size = q_size
-		hqm.subdivide_width = 8
-		hqm.subdivide_depth = 12
-
-		opp_25d_mat = ShaderMaterial.new()
-		if is_multilayer and lit_sh != null:
-			opp_25d_mat.shader = lit_sh
-			opp_25d_mat.set_shader_parameter("body_tex", l1_tex)
-			opp_25d_mat.set_shader_parameter("layer_role", 0)
-			opp_25d_mat.set_shader_parameter("bottom_fade_start", 0.92)
-		else:
-			opp_25d_mat.shader = load("res://shaders/theodoric_25d_card.gdshader")
-			opp_25d_mat.set_shader_parameter("body_tex", body_25d_tex)
-			opp_25d_mat.set_shader_parameter("bottom_fade_start", 0.88)
-		if glow_25d_tex != null:
-			opp_25d_mat.set_shader_parameter("glow_tex", glow_25d_tex)
-		opp_25d_mat.set_shader_parameter("sway_amp", 0.012)
-		opp_25d_mat.set_shader_parameter("lantern_pulse", 1.75 if is_boss else 1.45)
-		opp_25d_mat.set_shader_parameter("rim_cyan", rim_col)
-		opp_25d_mats.append(opp_25d_mat)
-
-		var hero_quad := MeshInstance3D.new()
-		hero_quad.name = "CharacterWoodcut25D"
-		hero_quad.mesh = hqm
-		hero_quad.position = Vector3(0.0, seated_y, -0.04 if is_multilayer else 0.0)
-		hero_quad.material_override = opp_25d_mat
-		hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		opp_torso_node.add_child(hero_quad)
-
-		var head_pivot_y := q_size.y * (0.56 if is_multilayer else 0.72)
-		opp_head_node = Node3D.new()
-		opp_head_node.name = "HeadPivot"
-		opp_head_node.position = Vector3(0.0, head_pivot_y, 0.03)
-		opp_torso_node.add_child(opp_head_node)
-		opp_arm_left_node = Node3D.new()
-		opp_arm_left_node.name = "ArmLPivot"
-		opp_arm_left_node.position = Vector3(-0.24, q_size.y * 0.24, 0.02)
-		opp_torso_node.add_child(opp_arm_left_node)
-		opp_arm_right_node = Node3D.new()
-		opp_arm_right_node.name = "ArmRPivot"
-		opp_arm_right_node.position = Vector3(0.22, q_size.y * 0.24, 0.05)
-		opp_torso_node.add_child(opp_arm_right_node)
-
-		if is_multilayer and lit_sh != null:
-			if l2_tex != null:
-				var head_mat := ShaderMaterial.new()
-				head_mat.shader = lit_sh
-				head_mat.set_shader_parameter("body_tex", l2_tex)
-				if glow_25d_tex != null:
-					head_mat.set_shader_parameter("glow_tex", glow_25d_tex)
-				head_mat.set_shader_parameter("layer_role", 1)
-				head_mat.set_shader_parameter("sway_amp", 0.008)
-				head_mat.set_shader_parameter("lantern_pulse", 1.75 if is_boss else 1.45)
-				head_mat.set_shader_parameter("rim_cyan", rim_col)
-				head_mat.set_shader_parameter("bottom_fade_start", 0.94)
-				opp_25d_mats.append(head_mat)
-				var head_quad := MeshInstance3D.new()
-				head_quad.name = "HeadLayer25D"
-				head_quad.mesh = hqm
-				head_quad.position = Vector3(0.0, seated_y - head_pivot_y, 0.0)
-				head_quad.material_override = head_mat
-				head_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				opp_head_node.add_child(head_quad)
-			if l3_tex != null:
-				var prop_mat := ShaderMaterial.new()
-				prop_mat.shader = lit_sh
-				prop_mat.set_shader_parameter("body_tex", l3_tex)
-				if glow_25d_tex != null:
-					prop_mat.set_shader_parameter("glow_tex", glow_25d_tex)
-				prop_mat.set_shader_parameter("layer_role", 2)
-				prop_mat.set_shader_parameter("sway_amp", 0.015)
-				prop_mat.set_shader_parameter("lantern_pulse", 1.85 if is_boss else 1.55)
-				prop_mat.set_shader_parameter("rim_cyan", rim_col)
-				prop_mat.set_shader_parameter("bottom_fade_start", 0.94)
-				opp_25d_mats.append(prop_mat)
-				var prop_quad := MeshInstance3D.new()
-				prop_quad.name = "PropLayer25D"
-				prop_quad.mesh = hqm
-				prop_quad.position = Vector3(-0.22, seated_y - q_size.y * 0.24, 0.03)
-				prop_quad.material_override = prop_mat
-				prop_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				opp_arm_right_node.add_child(prop_quad)
-		boss_eye_left = MeshInstance3D.new()
-		boss_eye_left.name = "EyeL"
-		boss_eye_left.position = Vector3(-0.04, 0.04, 0.03)
-		opp_head_node.add_child(boss_eye_left)
-		boss_eye_right = MeshInstance3D.new()
-		boss_eye_right.name = "EyeR"
-		boss_eye_right.position = Vector3(0.04, 0.04, 0.03)
-		opp_head_node.add_child(boss_eye_right)
-		opp_eye_nodes.append(boss_eye_left)
-		opp_eye_nodes.append(boss_eye_right)
+		opp_torso_node = td["torso"] as Node3D
+		opp_head_node = td["head"] as Node3D
+		opp_arm_left_node = td["arm_l"] as Node3D
+		opp_arm_right_node = td["arm_r"] as Node3D
+		boss_eye_left = td["eye_l"] as Node3D
+		boss_eye_right = td["eye_r"] as Node3D
+		if is_instance_valid(boss_eye_left):
+			opp_eye_nodes.append(boss_eye_left)
+		if is_instance_valid(boss_eye_right):
+			opp_eye_nodes.append(boss_eye_right)
+		# Bind tutorial jaw & mats so live dialogue/OK-flashes drive Theodoric directly across the table
+		tutorial_ghost_jaw_root = td["jaw"] as Node3D
+		tutorial_ghost_skull_root = opp_head_node
+		for m in opp_25d_mats:
+			if not theodoric_25d_mats.has(m):
+				theodoric_25d_mats.append(m)
+		if not opp_25d_mats.is_empty():
+			opp_25d_mat = opp_25d_mats[0]
+			theodoric_25d_mat = opp_25d_mats[0]
 	else:
-		# 2. Fallback: Load Sculpted Era Opponent GLB + Apply Hybrid 3D+Hand-Drawn Woodcut Style
+		# True-3D Sculpted Era Opponent / Boss Rig with Woodcut & Gouache Shader + Variant Accessories / Boss Regalia
 		var era_opp_map := {
 			"antika": "res://assets/models/opponents/opp_antika.glb",
 			"rim": "res://assets/models/opponents/opp_rim.glb",
@@ -7103,9 +6891,10 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 				opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
 			if is_instance_valid(opp_glove_right_mesh):
 				opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
-			era_opp_glb.name = "EraOpponentGLB_" + resolved_era
+			era_opp_glb.name = "OppWoodcut3D_" + char_id
+			era_opp_glb.position = Vector3(0.0, float(prof.get("y_off", 0.04)), 0.04)
+			era_opp_glb.scale = Vector3.ONE * float(prof.get("scale", 1.18))
 			opp_silhouette_root.add_child(era_opp_glb)
-			CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, resolved_era, rim_col)
 
 			opp_torso_node = era_opp_glb.find_child("TorsoPivot", true, false) as Node3D
 			opp_head_node = era_opp_glb.find_child("HeadPivot", true, false) as Node3D
@@ -7120,7 +6909,11 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 				opp_eye_nodes.append(eye_r)
 				boss_eye_right = eye_r
 
-			# Campaign Boss Regalia on HeadPivot (hide non-boss headgear first so there is zero clipping/z-fighting)
+			# Tier & Boss mesh visibility cleanup before attaching crowns / tier accessories
+			if is_boss and is_instance_valid(opp_head_node):
+				_hide_non_boss_headgear_meshes(opp_head_node)
+			CharacterRig3D.apply_character_mesh_visibility(era_opp_glb, char_id)
+
 			if is_boss and is_instance_valid(opp_head_node):
 				var head_reg_map := {
 					"stredovek": "res://assets/models/boss_charles_iv.glb",
@@ -7132,10 +6925,15 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 				if head_reg_map.has(resolved_era):
 					var bh_glb := _load_glb_model(str(head_reg_map[resolved_era]), true)
 					if bh_glb:
-						_hide_non_boss_headgear_meshes(opp_head_node)
 						bh_glb.name = "BossHeadRegaliaGLB"
-						CharacterRig3D.apply_handdrawn_character_style(bh_glb, resolved_era, rim_col)
 						opp_head_node.add_child(bh_glb)
+			else:
+				CharacterRig3D.attach_variant_accessory(era_opp_glb, char_id, Callable(self, "_load_glb_model"), rim_col, opp_25d_mats)
+
+			# Apply unified True-3D woodcut crosshatching & per-character gouache palette across entire character
+			CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, char_id, rim_col, opp_25d_mats)
+			if not opp_25d_mats.is_empty():
+				opp_25d_mat = opp_25d_mats[0]
 		else:
 			# Graceful fallback if an era GLB is unavailable
 			var fallback_mat := Toon.pbr(Color(0.22, 0.14, 0.14), "", 0.72, 0.08)

@@ -207,7 +207,10 @@ func _run_all() -> void:
 	await _wait_frames(20)
 	var ghost_root := bt.get("tutorial_ghost_3d") as Node3D
 	var opp_root := bt.get("opp_silhouette_root") as Node3D
-	_assert(is_instance_valid(opp_root) and opp_root.visible and opp_root.find_child("OppWoodcut25D_theodoric", true, false) != null, "Magister Theodoric must be seated as opponent in tutorial")
+	_assert(is_instance_valid(opp_root) and opp_root.visible and opp_root.find_child("OppWoodcut3D_theodoric", true, false) != null, "Magister Theodoric True-3D rig must be seated as opponent in tutorial")
+	_assert(opp_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load inside OppWoodcut3D_theodoric")
+	_assert(opp_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load inside OppWoodcut3D_theodoric")
+	_assert(opp_root.find_child("GhostJawGLB", true, false) != null, "GhostJawGLB must load inside OppWoodcut3D_theodoric")
 	_assert(is_instance_valid(ghost_root) and not ghost_root.visible, "Duplicate side tutorial_ghost_3d must stay hidden in tutorial")
 	_assert(ghost_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load in tutorial_ghost_3d")
 	_assert(ghost_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load in tutorial_ghost_3d")
