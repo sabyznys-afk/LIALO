@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIALO — Marketing, Steam SEO &amp; Launch Playbook (Fujira Studios)</title>
+<style>
+  :root {
+    --bg: #0c0907;
+    --bg-panel: #17120e;
+    --bg-card: #1f1712;
+    --bg-input: #110d0a;
+    --border: #4a3723;
+    --border-gold: #c9973b;
+    --gold: #ecc05e;
+    --gold-dim: #b48a3e;
+    --crimson: #d94348;
+    --cyan: #4cd7e8;
+    --emerald: #52c97a;
+    --text: #efe5d5;
+    --text-dim: #b5a690;
+    --font-disp: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(ellipse at top right, #1f1610 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #140f0c 0%, #0e0a08 100%);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand img, .brand svg {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    border: 1px solid var(--border-gold);
+    background: #0a0706;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: var(--font-disp);
+    font-size: 1.15rem;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+  }
+  .brand small {
+    display: block;
+    color: var(--text-dim);
+    font-size: 0.74rem;
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .nav-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover {
+    background: rgba(236, 192, 94, 0.08);
+    color: var(--text);
+  }
+  .nav-btn.active {
+    background: linear-gradient(90deg, rgba(236, 192, 94, 0.16), rgba(217, 67, 72, 0.08));
+    border-color: var(--border-gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-dim);
+  }
+  .pill.gold { border-color: var(--border-gold); color: var(--gold); background: rgba(236,192,94,0.1); }
+  .pill.cyan { border-color: rgba(76,215,232,0.5); color: var(--cyan); background: rgba(76,215,232,0.1); }
+  .pill.crimson { border-color: rgba(217,67,72,0.55); color: #ff8c8f; background: rgba(217,67,72,0.12); }
+  .pill.emerald { border-color: rgba(82,201,122,0.55); color: var(--emerald); background: rgba(82,201,122,0.12); }
+
+  /* Main content */
+  .main {
+    padding: 28px 34px 64px;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .tab-panel { display: none; animation: fadeIn 0.18s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-head h2 {
+    margin: 0;
+    font-family: var(--font-disp);
+    font-size: 1.7rem;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+  }
+  .page-head p {
+    margin: 4px 0 0;
+    color: var(--text-dim);
+    font-size: 0.94rem;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .card.gold-edge { border-color: var(--border-gold); }
+  .card h3 {
+    margin: 0 0 10px;
+    font-family: var(--font-disp);
+    font-size: 1.12rem;
+    color: var(--gold);
+  }
+  .card h4 {
+    margin: 12px 0 6px;
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+
+  .kpi {
+    background: linear-gradient(180deg, #221913 0%, #17120e 100%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi .label { font-size: 0.78rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .val { font-family: var(--font-disp); font-size: 1.55rem; font-weight: 700; color: var(--gold); margin: 4px 0; }
+  .kpi .sub { font-size: 0.8rem; color: var(--text-dim); }
+
+  .callout {
+    border-left: 4px solid var(--gold);
+    background: rgba(236, 192, 94, 0.07);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 0.92rem;
+  }
+  .callout.warn {
+    border-left-color: var(--crimson);
+    background: rgba(217, 67, 72, 0.1);
+  }
+  .callout.tip {
+    border-left-color: var(--cyan);
+    background: rgba(76, 215, 232, 0.08);
+  }
+
+  ul.clean { margin: 8px 0 0; padding-left: 18px; }
+  ul.clean li { margin-bottom: 6px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.89rem;
+    margin-top: 8px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--gold);
+    font-family: var(--font-disp);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  /* Controls & Inputs */
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+  textarea { resize: vertical; min-height: 82px; line-height: 1.45; }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-gold);
+    background: linear-gradient(180deg, #322416 0%, #22170e 100%);
+    color: var(--gold);
+    padding: 7px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    font-weight: 600;
+    transition: all 0.14s ease;
+  }
+  .btn:hover { background: #3e2d1b; border-color: var(--gold); }
+  .btn.sm { padding: 4px 10px; font-size: 0.77rem; }
+  .btn.primary {
+    background: linear-gradient(180deg, #d8a645 0%, #b38025 100%);
+    color: #160f09;
+    border-color: #f3d280;
+  }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-dim);
+  }
+  .btn.ghost.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(236,192,94,0.12);
+  }
+
+  .code-box {
+    background: #0b0806;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: #e9d9bd;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Capsule Simulator */
+  .capsule-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: flex-end;
+    margin-top: 10px;
+  }
+  .capsule-mock {
+    position: relative;
+    background: radial-gradient(circle at 65% 40%, #4d1919 0%, #1d120d 55%, #090605 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  .capsule-mock.small { width: 184px; height: 69px; padding: 6px 8px; }
+  .capsule-mock.header { width: 467px; max-width: 100%; height: 181px; padding: 18px 24px; }
+  .capsule-title {
+    font-family: var(--font-disp);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #f5d073;
+    text-shadow: 0 2px 6px #000, 0 0 12px rgba(236,192,94,0.45);
+  }
+  .capsule-mock.small .capsule-title { font-size: 1.08rem; }
+  .capsule-mock.header .capsule-title { font-size: 2.35rem; }
+  .capsule-card-icon {
+    background: linear-gradient(135deg, #f0c96d, #8d5c1e);
+    border: 2px solid #0b0806;
+    border-radius: 4px;
+    transform: rotate(11deg);
+    box-shadow: 0 0 14px rgba(236,192,94,0.5);
+  }
+  .capsule-mock.small .capsule-card-icon { width: 30px; height: 42px; }
+  .capsule-mock.header .capsule-card-icon { width: 64px; height: 92px; }
+
+  /* Hook items */
+  .hook-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    margin-bottom: 8px;
+  }
+
+  .status-badge {
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: #221a14;
+    color: var(--text-dim);
+  }
+  .status-badge[data-state="filmed"] { border-color: rgba(76,215,232,0.6); color: var(--cyan); background: rgba(76,215,232,0.12); }
+  .status-badge[data-state="posted"] { border-color: rgba(82,201,122,0.6); color: var(--emerald); background: rgba(82,201,122,0.14); }
+
+  /* Roadmap */
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .road-step {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--gold-dim);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.82rem;
+  }
+  .road-step strong { display: block; color: var(--gold); margin-bottom: 4px; font-size: 0.84rem; }
+
+  /* Checklists */
+  .chk-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    margin-bottom: 7px;
+    cursor: pointer;
+  }
+  .chk-row input { margin-top: 4px; accent-color: var(--gold); }
+  .chk-row.done span { text-decoration: line-through; color: var(--text-dim); }
+
+  /* Sliders */
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: #231910;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .nav { flex-direction: row; flex-wrap: wrap; }
+    .main { padding: 20px 16px 48px; }
+    .grid-2, .grid-3, .grid-4, .roadmap { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="../assets/ui/lialo_logo_miniature.png" alt="LIALO Logo" onerror="this.style.display='none';document.getElementById('logo-fb').style.display='block';">
+      <svg id="logo-fb" style="display:none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="24" stroke="#ecc05e" stroke-width="4"/>
+        <path d="M32 18 L44 32 L32 48 L20 32 Z" fill="#d94348" stroke="#ecc05e" stroke-width="2"/>
+      </svg>
+      <div>
+        <h1>LIALO HUB</h1>
+        <small>Marketing, Steam SEO &amp; Guides</small>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-btn active" data-tab="overview">⚔️ Přehled &amp; USP</button>
+      <button class="nav-btn" data-tab="steam-seo">🔍 Steam SEO &amp; Kapsule</button>
+      <button class="nav-btn" data-tab="platforms">📊 Platformy &amp; Komunita</button>
+      <button class="nav-btn" data-tab="hooks">🎬 Hooky &amp; 10 Scénářů</button>
+      <button class="nav-btn" data-tab="outreach">✉️ Outreach &amp; Press Kit</button>
+      <button class="nav-btn" data-tab="pipeline">🎞️ Pipeline &amp; FFmpeg</button>
+      <button class="nav-btn" data-tab="calculator">🧮 Kalkulačka WL &amp; Tržeb</button>
+      <button class="nav-btn" data-tab="call-agenda">📞 Agenda Hovoru &amp; Role</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div><strong>Fujira Studios</strong> • 2členný tým</div>
+      <div style="margin-top:6px;">
+        <span class="pill gold">Prší × Balatro</span>
+        <span class="pill cyan">Godot 4</span>
+      </div>
+      <div style="margin-top:10px;font-size:0.74rem;">Všechny poznámky, checklisty i stavy klipů se ukládají lokálně v prohlížeči.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- 1. OVERVIEW -->
+    <section class="tab-panel active" id="tab-overview">
+      <div class="page-head">
+        <div>
+          <h2>LIALO — Master Marketing &amp; Launch Playbook</h2>
+          <p>Dark Woodcut Gothic Tavern Roguelike Deckbuilder • České Prší × Balatro × Inscryption</p>
+        </div>
+        <span class="pill gold">Cíl: 7 000 – 10 000+ Steam Wishlistů</span>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="kpi">
+          <div class="label">Steam Capsule CTR</div>
+          <div class="val">&ge; 2,0 %</div>
+          <div class="sub">Pod 0,5 % = algoritmický hrob</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Návštěva &rarr; Wishlist</div>
+          <div class="val">15 %+</div>
+          <div class="sub">Zdravá Steam stránka: 10–20 %</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Steam Next Fest (Demo)</div>
+          <div class="val">5–15 tis. WL</div>
+          <div class="sub">Demo vydat 1–2 týdny PŘED festem</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Konverze WL &rarr; Prodej</div>
+          <div class="val">18 %+ (T1)</div>
+          <div class="sub">Rogueliky mají nadprůměrný start</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card gold-edge">
+          <h3>4 Neporazitelné Trumfy LIALO (USP)</h3>
+          <ul class="clean">
+            <li><strong>1. „Czech Uno / Prší on Steroids“:</strong> Pravidlo zná celý svět za 5 sekund (Prší / Mau-Mau / Uno), ale s <em>Balatro</em> multiplikátory, 15 True-3D Power kartami a relikviemi vytváří okamžitý „aha!“ moment + obří nostalgii v ČR/SR/DE/PL/AT.</li>
+            <li><strong>2. Dark Woodcut 3D Estetika:</strong> Hmatatelný 3D stůl, stínoví i plně 3D dřevorytoví bossové, bijící srdce, kalichy a ručně ryté karty místo plochých 2D okének.</li>
+            <li><strong>3. Historické Éry &amp; Bizarní Bossové:</strong> Ramesse II., Julius Caesar, Karel IV., Anne Bonny a Al Capone v temné krčmě mimo čas. Perfektní virální kontrast.</li>
+            <li><strong>4. Kampaň + Online Multiplayer:</strong> Většina deckbuilderů je jen singleplayer. „Prokleté Prší“ s kamarády násobí retenci i zájem streamerů ve dvojicích.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Strategie Dvou Trhů (Dual-Market Playbook)</h3>
+          <h4>🌍 Globální trh (EN — hlavní priorita pro objem)</h4>
+          <p style="margin:4px 0 12px;color:var(--text-dim);font-size:0.9rem;">85–90 % Steam prodejů a wishlistů přichází v angličtině (USA, DE, UK, Asie po lokalizaci). Veškeré hlavní Steam texty, tagy, velcí/střední YouTubeři a hlavní Reddit/TikTok komunikace jedou <strong>anglicky</strong>.</p>
+          <h4>🇨🇿 Domácí trh (CZ/SK — akcelerátor prvních 1 000–2 000 WL)</h4>
+          <p style="margin:4px 0 0;color:var(--text-dim);font-size:0.9rem;">Česká média (<em>Vortex.cz, BonusWeb, Hrej.cz, Indian</em>) a CZ/SK tvůrci rádi podpoří domácí hru s Prším. Domácí základna dodá první betatestery na Discord a klíčových <strong>10–30 pozitivních recenzí v den vydání</strong> pro nakopnutí Steam algoritmu.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>6fázová Cesta ke Steam Launchi (Doporučené pořadí)</h3>
+        <div class="roadmap">
+          <div class="road-step"><strong>1. Coming Soon</strong>Hotová Capsule Art, 5+ čistých screenů, 4 GIFy, správných 7 tagů, 30s teaser.</div>
+          <div class="road-step"><strong>2. Outreach &amp; Klipy</strong>3 klipy týdně (TikTok/Shorts/Reels) + sběr 200–300 mikro-tvůrců (Balatro/Inscryption).</div>
+          <div class="road-step"><strong>3. Steam Playtest</strong>Uzavřený i veřejný playtest pro Discord komunitu — ladění balancu, bugů a čitelnosti.</div>
+          <div class="road-step"><strong>4. Demo (T-14 dní)</strong>Vydat veřejné Demo 1–2 týdny PŘED Next Festem + rozeslat klíče/odkaz 200+ tvůrcům.</div>
+          <div class="road-step"><strong>5. Steam Next Fest</strong>Maximalizace livestreams + sběr 5k–15k wishlistů. Nikdy nelaunchovat hned týden po festu!</div>
+          <div class="road-step"><strong>6. Polish &amp; Launch</strong>3–6 týdnů po festu: oprava bugů z dema, rozeslání recenzentských klíčů, den-1 Discord recenze.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. STEAM SEO -->
+    <section class="tab-panel" id="tab-steam-seo">
+      <div class="page-head">
+        <div>
+          <h2>Steam Store SEO, Tagy, Capsule &amp; UTM Builder</h2>
+          <p>Nejvyšší ROI ze všeho — bez vyladěné Steam stránky je reklama nalévání vody do děravého kýble.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card gold-edge">
+          <h3>Primární Tagy &amp; Kotvící Hry</h3>
+          <p style="font-size:0.88rem;color:var(--text-dim);margin-top:0;">Steam páruje „More Like This“ podle <strong>prvních 5–7 nejpřesnějších tagů</strong>. Nikdy neplýtvejte horní pozice obecnými štítky!</p>
+          <div style="margin:10px 0;">
+            <span class="pill gold">1. Roguelike Deckbuilder</span>
+            <span class="pill gold">2. Card Battler</span>
+            <span class="pill gold">3. Deckbuilding</span>
+            <span class="pill gold">4. Roguelite</span>
+            <span class="pill gold">5. Card Game</span>
+            <span class="pill gold">6. Dark Fantasy</span>
+            <span class="pill gold">7. Turn-Based Strategy</span>
+            <span class="pill cyan">+ Multiplayer / Online PvP (níže)</span>
+          </div>
+          <div class="callout warn" style="margin-bottom:10px;">
+            <strong>❌ Zakázané obecné tagy na top pozicích:</strong> <code>Indie</code>, <code>Singleplayer</code>, <code>2D</code>, <code>3D</code>, <code>Atmospheric</code> — nic neříkají o publiku a rozbíjí doporučovací algoritmus.
+          </div>
+          <div><strong>Kotvící hry (Anchor Games):</strong> <em>Balatro, Inscryption, Slay the Spire, Buckshot Roulette, CloverPit, Monster Train, Dicey Dungeons</em>.</div>
+        </div>
+
+        <div class="card">
+          <h3>Steam Capsule Art — Simulátor Velikosti (`184×69 px`)</h3>
+          <p style="font-size:0.88rem;color:var(--text-dim);margin-top:0;">V malé kapsuli musí okamžitě křičet <strong>kontrastní silueta + ostré logo LIALO</strong> bez podtitulků.</p>
+          <div class="capsule-stage">
+            <div>
+              <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:4px;">Small Capsule (184×69 px) — reálná velikost:</div>
+              <div class="capsule-mock small">
+                <div class="capsule-title">LIALO</div>
+                <div class="capsule-card-icon"></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:4px;">Header Capsule (467×181 px) — náhled kompozice:</div>
+              <div class="capsule-mock header">
+                <div>
+                  <div class="capsule-title">LIALO</div>
+                  <div style="font-size:0.78rem;color:#c9b89c;">Tady žádný drobný text — jen ikonický vizuál!</div>
+                </div>
+                <div class="capsule-card-icon"></div>
+              </div>
+            </div>
+          </div>
+          <div class="callout tip" style="margin-bottom:0;">
+            <strong>Doporučení:</strong> Investovat pár tisíc Kč do profesionálního ilustrátora pro finální Capsule Art má nejvyšší návratnost ze všech grafických výdajů.
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <div class="row-between">
+            <h3>Short Description (max 300 znaků)</h3>
+            <span class="pill cyan">Google + Discord + Reddit náhled</span>
+          </div>
+          <label style="font-size:0.82rem;color:var(--gold);font-weight:600;">EN Draft (<span id="cnt-en">0</span> / 300)</label>
+          <textarea id="desc-en">A dark woodcut roguelike deckbuilder where Central European Prší (Uno) meets Balatro-style synergies. Break rules with 15 3D Power Cards, outwit historical bosses from Caesar to Al Capone in a haunted tavern, or duel friends online.</textarea>
+          <div style="margin:6px 0 12px;"><button class="btn sm" onclick="copyEl('desc-en')">Kopírovat EN</button></div>
+
+          <label style="font-size:0.82rem;color:var(--gold);font-weight:600;">CZ Draft (<span id="cnt-cz">0</span> / 300)</label>
+          <textarea id="desc-cz">Temný dřevorytecký roguelike deckbuilder, kde se české Prší potkává se synergiemi ve stylu Balatra. Lámej pravidla s 15 3D Power kartami, přechytrač historické bossy od Caesara po Al Capona v prokleté krčmě nebo vyzvi přátele online.</textarea>
+          <div style="margin-top:6px;"><button class="btn sm" onclick="copyEl('desc-cz')">Kopírovat CZ</button></div>
+        </div>
+
+        <div class="card gold-edge">
+          <h3>Interaktivní Steamworks UTM Link Builder</h3>
+          <p style="font-size:0.86rem;color:var(--text-dim);margin-top:0;">Pouze malá písmena a podtržítka (automaticky převedeno).</p>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-dim);">Steam App ID</label>
+              <input type="text" id="utm-appid" value="APP_ID">
+            </div>
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-dim);">utm_source (platforma)</label>
+              <select id="utm-source">
+                <option value="tiktok">tiktok</option>
+                <option value="youtube">youtube</option>
+                <option value="reddit">reddit</option>
+                <option value="instagram">instagram</option>
+                <option value="discord">discord</option>
+                <option value="x_twitter">x_twitter</option>
+                <option value="press_cz">press_cz</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-dim);">utm_medium (formát)</label>
+              <select id="utm-medium">
+                <option value="short">short</option>
+                <option value="creator">creator</option>
+                <option value="post">post</option>
+                <option value="reel">reel</option>
+                <option value="bio_link">bio_link</option>
+                <option value="article">article</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-dim);">utm_campaign (vlna)</label>
+              <input type="text" id="utm-campaign" value="pilot_w1">
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label style="font-size:0.78rem;color:var(--text-dim);">utm_content (ID klipu / tvůrce)</label>
+            <input type="text" id="utm-content" value="vampire_leech_01">
+          </div>
+          <div class="code-box" id="utm-preview" style="margin-top:12px;"></div>
+          <div class="row-between" style="margin-top:10px;">
+            <button class="btn primary" onclick="copyText(document.getElementById('utm-preview').textContent)">📋 Kopírovat UTM odkaz</button>
+          </div>
+          <div class="callout warn" style="margin-bottom:0;font-size:0.83rem;">
+            <strong>Attribution Caveat:</strong> Steamworks UTM započítá wishlist jen pokud je uživatel v prohlížeči přihlášený ke Steamu. Lidé z mobilu často otevřou Steam appku — sledujte vždy i celkový denní skok návštěv a WL v grafu!
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>4 Povinné GIFy do sekce „About This Game“ (každý &lt; 15 MB, bez HUD šumu)</h3>
+        <div class="grid-4" style="margin-top:10px;">
+          <div class="kpi"><div class="label">GIF 1</div><div style="color:var(--gold);font-weight:700;">True-3D Power Impact</div><div class="sub">Vampire Leech / Chronos se zpomalením času a otřesem kamery.</div></div>
+          <div class="kpi"><div class="label">GIF 2</div><div style="color:var(--gold);font-weight:700;">Combo &amp; Multiplikátor</div><div class="sub">Vyskládání 3–4 karet, exploze násobiče v kalichu (×4 &rarr; ×16).</div></div>
+          <div class="kpi"><div class="label">GIF 3</div><div style="color:var(--gold);font-weight:700;">Boss &amp; Phase 2 Cut-In</div><div class="sub">Al Capone / Ramesse II. + komiksový přechod do fáze 2.</div></div>
+          <div class="kpi"><div class="label">GIF 4</div><div style="color:var(--gold);font-weight:700;">Relikvie &amp; 3D Krčma</div><div class="sub">Aktivace relikvií na stole, baňka IGNIS, déšť za oknem a svíčky.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PLATFORMS & COMMUNITY -->
+    <section class="tab-panel" id="tab-platforms">
+      <div class="page-head">
+        <div>
+          <h2>Žebříček Platforem podle ROI &amp; Guide pro Reddit / Discord</h2>
+          <p>Pro 2členný tým je největší nepřítel roztříštěnost. Tady je tvrdé rozdělení, kde je 80 % výsledků.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card gold-edge">
+          <span class="pill gold">TIER 1 — 80 % výsledků</span>
+          <h3 style="margin-top:8px;">1. Steam + Next Fest<br>2. Mikro-YouTubeři (1k–50k)<br>3. 1 klip &rarr; 3 sítě</h3>
+          <ul class="clean" style="font-size:0.9rem;">
+            <li><strong>Playtest + Demo:</strong> Demo vydat 1–2 týdny PŘED Next Festem, aby mělo recenze a videa už na startu.</li>
+            <li><strong>Mikro-tvůrci (1k–50k):</strong> Hráli v posledních 6 měsících <em>Balatro / Inscryption / CloverPit</em>. Odepisují a tvoří masivní vlny WL.</li>
+            <li><strong>1 video `9:16` bez vodoznaku:</strong> Nahrát současně na TikTok, YT Shorts i IG Reels. První 3 sekundy musí být zoom na kartu a čísla!</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="pill cyan">TIER 2 — 15 % času</span>
+          <h3 style="margin-top:8px;">Hráčský Reddit &amp; Discord</h3>
+          <ul class="clean" style="font-size:0.9rem;">
+            <li><strong>Reddit — pouze hráči:</strong> <code>r/roguelites</code>, <code>r/deckbuildinggames</code>, <code>r/indiegaming</code>, <code>r/pcgaming</code>, občas <code>r/czech</code>.</li>
+            <li><strong>❌ Past na čas:</strong> <code>r/gamedev</code> a <code>r/IndieDev</code> mají konverzi pod <strong>0,1 %</strong> (300k views = ~250 WL). Kolegové chválí shadery, ale nekupují.</li>
+            <li><strong>Discord = retenční trychtýř:</strong> Lidé tam hry nehledají, ale držíte tam jádro 200–500 fanoušků na recenze v den vydání.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="pill crimson">TIER 3 — Vynechat / Min</span>
+          <h3 style="margin-top:8px;">X/Bluesky &amp; Placené Ads</h3>
+          <ul class="clean" style="font-size:0.9rem;">
+            <li><strong>X / Bluesky:</strong> Jen sobotní cross-post <code>#screenshotsaturday</code> pro kontakt s novináři. Netrávit tam hodiny.</li>
+            <li><strong>Placená reklama:</strong> <strong>ZATÍM 0 Kč.</strong> Dokud organika + UTM nepotvrdí konverzi Steam stránky &ge; 15 %, reklama jen pálí peníze.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h3>Guide: Reddit Anti-Ban &amp; Vysoká Konverze</h3>
+          <ul class="clean" style="font-size:0.9rem;">
+            <li><strong>Pravidlo 9:1 / Hodnota první:</strong> Každý post musí mít nativní video/GIF přímo v Reddit playeru (ne jen holý YouTube odkaz) a poutavý příběh nebo technický/herní twist.</li>
+            <li><strong>Název rozhoduje o 70 % kliků:</strong> Místo „Check out my indie card game“ napiš: <em>„We turned 500-year-old Czech tavern card game Prší into a cursed Balatro-like where you duel Al Capone — here is our 3D Vampire Leech card.“</em></li>
+            <li><strong>Steam odkaz až do prvního komentáře</strong> (u subredditů, které zakazují promo v těle postu) — vždy s UTM tagem!</li>
+            <li><strong>Okamžité odpovědi:</strong> První 2 hodiny po postnutí odpovídejte na každý komentář — rozjíždí to algoritmus.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Guide: Minimální Discord Blueprint (6 kanálů pro 2 lidi)</h3>
+          <p style="font-size:0.86rem;color:var(--text-dim);margin-top:0;">Nepřehánějte to s 25 prázdnými kanály. Stačí útulná krčma:</p>
+          <table>
+            <tr><th>Kanál</th><th>Účel</th></tr>
+            <tr><td><code>#announcements</code></td><td>Patch notes, datum dema, odkazy na Steam (jen admin)</td></tr>
+            <tr><td><code>#tavern-chat</code></td><td>Obecná diskuze &amp; uvítání nových hráčů</td></tr>
+            <tr><td><code>#playtest-feedback</code></td><td>Návrhy k balancu, UI a novým Power kartám</td></tr>
+            <tr><td><code>#bug-reports</code></td><td>Rychlé hlášení chyb ze hry se screenshoty</td></tr>
+            <tr><td><code>#insane-combos</code></td><td>Sdílení nejvyšších skóre a šílených synergií (materiál pro klipy!)</td></tr>
+            <tr><td><code>#balance-polls</code></td><td>Hlasování komunity = pocit spoluvlastnictví &rarr; <strong>Day-1 Review Squad</strong></td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HOOKS & SCENARIOS -->
+    <section class="tab-panel" id="tab-hooks">
+      <div class="page-head">
+        <div>
+          <h2>Banka 20 Hooků (0–3 s) &amp; 10 Pilotních Scénářů</h2>
+          <p>Udržitelné tempo: 3 klipy týdně (Pondělí, Středa, Pátek) + sobotní #screenshotsaturday.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h3 style="margin:0;">Testované 3sekundové Hooky (Text přes obraz v 0:00–0:03)</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="hook-search" placeholder="Hledat hook (např. Capone, Prší, 3D)..." style="width:230px;">
+            <button class="btn ghost active" data-lang="all" onclick="setHookLang('all', this)">Vše (20)</button>
+            <button class="btn ghost" data-lang="en" onclick="setHookLang('en', this)">EN (13)</button>
+            <button class="btn ghost" data-lang="cz" onclick="setHookLang('cz', this)">CZ (7)</button>
+          </div>
+        </div>
+        <div id="hooks-list"></div>
+      </div>
+
+      <div class="card gold-edge">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h3 style="margin:0;">10 Pilotních Scénářů (Klikni na stav pro uložení postupu)</h3>
+          <span class="pill gold" id="scenarios-progress">0 / 10 natočeno/vydáno</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Pilíř</th>
+              <th>Hook (0–3 s)</th>
+              <th>Vizuální průběh (3–15 s)</th>
+              <th>Payoff &amp; CTA</th>
+              <th>Stav</th>
+            </tr>
+          </thead>
+          <tbody id="scenarios-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. OUTREACH & PRESS KIT -->
+    <section class="tab-panel" id="tab-outreach">
+      <div class="page-head">
+        <div>
+          <h2>Creator Outreach (200–300 TVŮRCŮ) &amp; Press Kit Guide</h2>
+          <p>Mikro-YouTubeři &amp; streameři (1k–50k) mají nejlepší poměr úsilí / wishlisty.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card gold-edge">
+          <h3>Jak najít 200–300 správných tvůrců za 2 večery</h3>
+          <ul class="clean" style="font-size:0.9rem;">
+            <li><strong>Krok 1 (Anchor Search):</strong> Na YouTube a Twitchi vyhledejte videa z posledních 6 měsíců pro: <code>Balatro mods</code>, <code>CloverPit demo</code>, <code>Inscryption Kaycee's Mod</code>, <code>Buckshot Roulette</code>, <code>Slay the Spire 2</code>.</li>
+            <li><strong>Krok 2 (Sweet Spot):</strong> Filtrujte kanály s <strong>1 000 – 50 000 odběrateli</strong> (nebo 15–300 průměrnými diváky na Twitchi). Ti čtou e-maily osobně!</li>
+            <li><strong>Krok 3 (Tabulka v Google Sheets):</strong> Sloupce: <code>Kanál | Platforma | Email | Poslední hra | Osloveno (datum) | Klíč poslán | Video vyšlo (link)</code>.</li>
+            <li><strong>Krok 4 (Kadence):</strong> Každý pátek 15 krátkých personalizovaných e-mailů (zmínit konkrétní video, které nedávno natočili).</li>
+          </ul>
+          <div class="callout tip" style="margin-bottom:0;">
+            <strong>Press Kit Checklist (kliknutím odškrtni):</strong>
+            <div id="presskit-list" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Šablony E-mailů (1-klik kopírování)</h3>
+
+          <div class="row-between" style="margin-top:6px;">
+            <strong style="color:var(--gold);font-size:0.88rem;">1. EN Cold Pitch — Mikro-YouTubeři &amp; Streameři</strong>
+            <button class="btn sm" onclick="copyEl('tpl-en-creator')">Kopírovat</button>
+          </div>
+          <textarea id="tpl-en-creator" style="min-height:145px;margin:6px 0 12px;">Subject: Cursed 3D Prší × Balatro roguelike (Steam Key / Demo) — LIALO
+
+Hey [Name], loved your recent [Balatro / Inscryption] run!
+
+We're a 2-person Czech studio making LIALO — a dark woodcut 3D roguelike deckbuilder where Central European Prší (Uno) meets Balatro-style multipliers, 15 reality-breaking 3D Power Cards, and historical bosses from Julius Caesar to Al Capone (plus online multiplayer).
+
+Would you like an early Steam key / demo link to try breaking the table?
+30s GIF/Clip: [LINK] | Steam: [UTM_LINK]
+
+Best, [Your Name] — Fujira Studios</textarea>
+
+          <div class="row-between">
+            <strong style="color:var(--gold);font-size:0.88rem;">2. CZ/SK Pitch — Vortex, Hrej, BonusWeb, Indian &amp; CZ tvůrci</strong>
+            <button class="btn sm" onclick="copyEl('tpl-cz-press')">Kopírovat</button>
+          </div>
+          <textarea id="tpl-cz-press" style="min-height:130px;margin:6px 0 12px;">Předmět: Český dřevorytecký roguelike LIALO — Prší × Balatro v 3D krčmě (Demo / Klíč)
+
+Ahoj [Jméno / redakce],
+ve dvou v ČR vyvíjíme v Godotu 4 hru LIALO — temný dřevorytecký roguelike deckbuilder, který mění klasické české Prší v taktický masakr s 3D Power kartami, relikviemi, historickými bossy (Karel IV., Ramesse II., Al Capone) i online multiplayerem.
+
+Posíláme krátkou ukázku a rádi vám hned pošleme build / klíč na vyzkoušení:
+Trailer / GIF: [LINK] | Steam: [UTM_LINK]
+
+Díky moc, [Tvé jméno] — Fujira Studios</textarea>
+
+          <div class="row-between">
+            <strong style="color:var(--gold);font-size:0.88rem;">3. Krátký Follow-up (po 7 dnech bez odpovědi)</strong>
+            <button class="btn sm" onclick="copyEl('tpl-followup')">Kopírovat</button>
+          </div>
+          <textarea id="tpl-followup" style="min-height:78px;margin-top:6px;">Hey [Name], quick bump in case this got buried! Just added the new 3D Al Capone boss &amp; updated demo — happy to drop a Steam key whenever you have a spare slot.</textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PIPELINE & FFMPEG -->
+    <section class="tab-panel" id="tab-pipeline">
+      <div class="page-head">
+        <div>
+          <h2>Výrobní Pipeline (Antigravity + Godot + FFmpeg)</h2>
+          <p>Nulové zdržování vývoje — surové záběry rovnou z dev nástrojů v enginu bez HUD šumu.</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card">
+          <h3>1. Sběr surových klipů v Godotu</h3>
+          <p style="font-size:0.88rem;color:var(--text-dim);">Využijte <strong>Dev Tool 1 (<code>[F9]</code>)</strong> pro Power Karty &amp; 3D modely a <strong>Dev Tool 2 (<code>[F10]</code>)</strong> pro komiksy a bossy. Nahrávejte v 60 FPS do sdílené složky <code>raw_clips/</code>.</p>
+        </div>
+        <div class="card">
+          <h3>2. Dávkový střih přes FFmpeg</h3>
+          <p style="font-size:0.88rem;color:var(--text-dim);">Ořez na <code>1080×1920</code> (9:16), dynamický zoom na stůl, vypálení 3s hooku a přilepení 2s end-card se Steam tlačítkem a logem <code>lialo_logo_miniature.png</code>.</p>
+        </div>
+        <div class="card">
+          <h3>3. Rychlé titulky &amp; Retence</h3>
+          <p style="font-size:0.88rem;color:var(--text-dim);">Doladění titulků po slovech v <strong>CapCut / InVideo</strong> (max 15–20 min/klip). Pravidlo: žádný prázdný úvod, zvukový úder do 0,5 s, vždy <strong>bez vodoznaku</strong>!</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card gold-edge">
+          <div class="row-between">
+            <h3>FFmpeg Recept A: 16:9 Gameplay &rarr; 9:16 Vertical Short</h3>
+            <button class="btn sm" onclick="copyEl('ff-vertical')">Kopírovat</button>
+          </div>
+          <div class="code-box" id="ff-vertical">ffmpeg -i raw_1080p.mp4 -vf "crop=ih*9/16:ih:(iw-ih*9/16)/2:0,scale=1080:1920:flags=lanczos,eq=contrast=1.06:saturation=1.10" -c:v libx264 -crf 18 -preset fast -c:a aac -b:a 192k short_9x16.mp4</div>
+
+          <div class="row-between" style="margin-top:14px;">
+            <h3>FFmpeg Recept B: Ostrý Steam GIF (&lt; 15 MB, 600 px)</h3>
+            <button class="btn sm" onclick="copyEl('ff-gif')">Kopírovat</button>
+          </div>
+          <div class="code-box" id="ff-gif">ffmpeg -ss 00:00:01 -t 5.5 -i raw_clip.mp4 -vf "fps=20,scale=600:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=192[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" -loop 0 steam_about.gif</div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h3>FFmpeg Recept C: Normalizace zvuku (-14 LUFS pro TikTok/YT)</h3>
+            <button class="btn sm" onclick="copyEl('ff-audio')">Kopírovat</button>
+          </div>
+          <div class="code-box" id="ff-audio">ffmpeg -i short_9x16.mp4 -af "loudnorm=I=-14:TP=-1.5:LRA=11" -c:v copy short_final_loud.mp4</div>
+
+          <h4 style="margin-top:16px;">Checklist před nahráním každého klipu</h4>
+          <ul class="clean" style="font-size:0.88rem;">
+            <li>Je v prvních <strong>0–3 s</strong> jasný vizuální pohyb + velký čitelný hook text?</li>
+            <li>Jsou karty a čísla v <strong>9:16</strong> ořezu velké a ne schované pod UI TikToku (spodní/pravý okraj)?</li>
+            <li>Má export <strong>0 vodoznaků</strong> před nahráním na TikTok, YT Shorts a IG Reels?</li>
+            <li>Je v připnutém komentáři / biu funkční odkaz s <strong>UTM parametry</strong>?</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CALCULATOR -->
+    <section class="tab-panel" id="tab-calculator">
+      <div class="page-head">
+        <div>
+          <h2>Interaktivní Kalkulačka Wishlistů &amp; 1. Týdne Prodejů</h2>
+          <p>Modelujte si reálné cíle před launchem podle benchmarků pro indie roguelike deckbuildery (2025/2026).</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card gold-edge">
+          <h3>Vstupní Parametry</h3>
+          <div style="margin-bottom:14px;">
+            <div class="row-between"><strong>Wishlisty před launchem</strong><span class="pill gold" id="lbl-wl">8 500 WL</span></div>
+            <input type="range" id="rng-wl" min="1000" max="30000" step="500" value="8500">
+          </div>
+          <div style="margin-bottom:14px;">
+            <div class="row-between"><strong>Cena hry na Steamu (USD)</strong><span class="pill gold" id="lbl-price">$12.99</span></div>
+            <input type="range" id="rng-price" min="7.99" max="19.99" step="1" value="12.99">
+          </div>
+          <div style="margin-bottom:14px;">
+            <div class="row-between"><strong>Konverze WL &rarr; Prodej (1. týden)</strong><span class="pill cyan" id="lbl-w2s">18 %</span></div>
+            <input type="range" id="rng-w2s" min="10" max="26" step="1" value="18">
+          </div>
+          <div>
+            <div class="row-between"><strong>Konverze Návštěvy &rarr; WL</strong><span class="pill cyan" id="lbl-v2w">15 %</span></div>
+            <input type="range" id="rng-v2w" min="6" max="25" step="1" value="15">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Odhad Výsledků (1. týden)</h3>
+            <span class="pill emerald" id="calc-tier">Popular Upcoming Ready!</span>
+          </div>
+          <div class="grid-2" style="gap:12px;">
+            <div class="kpi">
+              <div class="label">Prodané kusy (Týden 1)</div>
+              <div class="val" id="out-units">0</div>
+              <div class="sub">Z toho odhad recenzí: <strong id="out-reviews">0</strong></div>
+            </div>
+            <div class="kpi">
+              <div class="label">Hrubý obrat (Gross)</div>
+              <div class="val" id="out-gross">$0</div>
+              <div class="sub">Před Steam 30% &amp; DPH/slevami</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Čistý příjem studia (~65 %)</div>
+              <div class="val" id="out-net">$0</div>
+              <div class="sub" id="out-czk">cca 0 Kč</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Potřebná návštěvnost Steamu</div>
+              <div class="val" id="out-visits">0</div>
+              <div class="sub">Pro dosažení zvolených WL</div>
+            </div>
+          </div>
+          <div class="callout" style="margin-bottom:0;font-size:0.84rem;">
+            <strong>Pravidlo 7 000+ WL:</strong> Hranice pro <em>Popular Upcoming</em> na Steamu. Jakmile se přes ni přehoupnete před vydáním, Steam začne hru výrazně tlačit organicky sám.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. CALL AGENDA & ROLES -->
+    <section class="tab-panel" id="tab-call-agenda">
+      <div class="page-head">
+        <div>
+          <h2>Agenda Hovoru: 7 Rozhodnutí &amp; Rozdělení Rolí</h2>
+          <p>Odklepejte spolu během hovoru a vyexportujte čistý Markdown zápis do repozitáře.</p>
+        </div>
+        <button class="btn primary" onclick="exportCallNotes()">📋 Exportovat zápis z hovoru (Markdown)</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card gold-edge">
+          <h3>Parťák A — Tech, Steamworks &amp; Capture (~3 hod/týden)</h3>
+          <input type="text" id="role-a-name" placeholder="Jméno parťáka A (např. Arnošt)" style="margin-bottom:10px;">
+          <ul class="clean" style="font-size:0.88rem;color:var(--text-dim);">
+            <li>Správa Steamworks stránky, tagů, buildů, Playtestu a UTM odkazů.</li>
+            <li>Sběr čistých gameplay klipů z Godotu (<code>[F9]</code>/<code>[F10]</code>) do sdílené složky.</li>
+            <li>Příprava a ladění veřejného dema pro Next Fest.</li>
+          </ul>
+        </div>
+        <div class="card gold-edge">
+          <h3>Parťák B — Obsah, Komunita &amp; Outreach (~3–5 hod/týden)</h3>
+          <input type="text" id="role-b-name" placeholder="Jméno parťáka B" style="margin-bottom:10px;">
+          <ul class="clean" style="font-size:0.88rem;color:var(--text-dim);">
+            <li>Výběr 3 klipů týdně &rarr; přidání 3s hooku &rarr; upload na TikTok / Shorts / Reels.</li>
+            <li>Tabulka 200–300 mikro-YouTuberů/streamerů + 15 osobních e-mailů týdně.</li>
+            <li>Discord komunita, 1× týdně hráčský Reddit + CZ/SK média před demem.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>7 Rozhodnutí k Odklepnutí</h3>
+        <div id="agenda-list" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card" id="export-box-wrap" style="display:none;margin-top:16px;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">Vyexportovaný Zápis (Markdown)</h3>
+          <button class="btn sm" onclick="copyEl('export-md')">Kopírovat</button>
+        </div>
+        <textarea id="export-md" style="min-height:180px;font-family:var(--font-mono);font-size:0.82rem;"></textarea>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast">Zkopírováno do schránky!</div>
+
+<script>
+(function() {
+  const LS_KEY = "lialo_marketing_hub_v1";
+  const state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveState() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  window.showToast = function(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg || "Hotovo!";
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  };
+
+  window.copyText = function(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast("Zkopírováno do schránky!"))
+        .catch(() => fallbackCopy(txt));
+    } else {
+      fallbackCopy(txt);
+    }
+  };
+  function fallbackCopy(txt) {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast("Zkopírováno!"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  window.copyEl = function(id) {
+    const el = document.getElementById(id);
+    if (el) copyText(el.value !== undefined ? el.value : el.textContent);
+  };
+
+  // Tabs
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      const target = document.getElementById("tab-" + btn.dataset.tab);
+      if (target) target.classList.add("active");
+    });
+  });
+
+  // Short desc counters
+  function bindCounter(taId, cntId) {
+    const ta = document.getElementById(taId);
+    const cnt = document.getElementById(cntId);
+    const update = () => {
+      const len = ta.value.length;
+      cnt.textContent = len;
+      cnt.style.color = len > 300 ? "#ff767a" : "#4cd7e8";
+    };
+    ta.addEventListener("input", update);
+    update();
+  }
+  bindCounter("desc-en", "cnt-en");
+  bindCounter("desc-cz", "cnt-cz");
+
+  // UTM Builder
+  function cleanUtm(s) {
+    return (s || "").toLowerCase().trim().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+  }
+  function updateUtm() {
+    const appid = (document.getElementById("utm-appid").value || "APP_ID").trim() || "APP_ID";
+    const src = cleanUtm(document.getElementById("utm-source").value);
+    const med = cleanUtm(document.getElementById("utm-medium").value);
+    const cmp = cleanUtm(document.getElementById("utm-campaign").value) || "pilot_w1";
+    const cnt = cleanUtm(document.getElementById("utm-content").value) || "clip_01";
+    document.getElementById("utm-preview").textContent =
+      "https://store.steampowered.com/app/" + appid + "/LIALO/?utm_source=" + src +
+      "&utm_medium=" + med + "&utm_campaign=" + cmp + "&utm_content=" + cnt;
+  }
+  ["utm-appid", "utm-source", "utm-medium", "utm-campaign", "utm-content"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateUtm);
+    document.getElementById(id).addEventListener("change", updateUtm);
+  });
+  updateUtm();
+
+  // Hooks bank (15 original + 5 Wave E bonus hooks)
+  const HOOKS = [
+    { lang: "en", tag: "Core", text: "What if Uno / Mau-Mau was a cursed roguelike in a gothic tavern?" },
+    { lang: "en", tag: "Bosses", text: "I put Al Capone and Julius Caesar at the same card table..." },
+    { lang: "en", tag: "Power Card", text: "POV: You play ONE Vampire Leech card and steal the boss's soul." },
+    { lang: "en", tag: "Culture", text: "Turning a 500-year-old Central European tavern card game into Balatro." },
+    { lang: "en", tag: "Combo", text: "Wait for the multiplier when 4 Knight cards hit the table..." },
+    { lang: "en", tag: "Craft", text: "Why our card game has a 3D beating heart instead of an HP bar." },
+    { lang: "en", tag: "Power Card", text: "Making a roguelike deckbuilder where EVERY Power Card breaks reality." },
+    { lang: "en", tag: "Craft", text: "From rough ink sketch to a cursed 3D chalice in Godot." },
+    { lang: "en", tag: "Bosses", text: "When the boss enters Phase 2 and steals your turn..." },
+    { lang: "en", tag: "Challenge", text: "Can you beat King Charles IV with only starter cards?" },
+    { lang: "en", tag: "Wave E 3D", text: "We rebuilt all 15 cards as full 3D woodcut cutscenes — wait for Mirror Gate." },
+    { lang: "en", tag: "Wave E Map", text: "Sculpting 5 historical eras on a 3D tavern map in Blender + Godot 4." },
+    { lang: "en", tag: "Power Card", text: "This ice card literally freezes the boss in crystal mid-duel." },
+    { lang: "cz", tag: "Core", text: "Co kdyby klasické Prší bylo prokletý roguelike ve stylu Balatra?" },
+    { lang: "cz", tag: "Bossové", text: "Karel IV. vs Al Capone u jednoho stolu v temné krčmě." },
+    { lang: "cz", tag: "Power Karta", text: "Zahraješ Upíří pijavici a celá krčma zčervená krví..." },
+    { lang: "cz", tag: "Devlog", text: "Děláme ve dvou českou karetní hru v Godotu — takhle vypadá po roce práce." },
+    { lang: "cz", tag: "Combo", text: "Takhle vypadá, když v Prší vytočíš kombo ×16 a zničíš bosse na jeden tah." },
+    { lang: "cz", tag: "Wave E 3D", text: "Z plochých obrázků na plné 3D vyřezávané loutky a zrcadlové brány v Godotu." },
+    { lang: "cz", tag: "Multiplayer", text: "Když zničíš kamaráda v prokletém online Prší poslední kartou..." }
+  ];
+  let activeHookLang = "all";
+  window.setHookLang = function(lang, btn) {
+    activeHookLang = lang;
+    document.querySelectorAll("[data-lang]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderHooks();
+  };
+  function renderHooks() {
+    const q = (document.getElementById("hook-search").value || "").toLowerCase().trim();
+    const list = document.getElementById("hooks-list");
+    const filtered = HOOKS.filter(h => (activeHookLang === "all" || h.lang === activeHookLang) && (!q || h.text.toLowerCase().includes(q) || h.tag.toLowerCase().includes(q)));
+    list.innerHTML = filtered.map((h, i) => `
+      <div class="hook-item">
+        <div>
+          <span class="pill ${h.lang === "cz" ? "cyan" : "gold"}" style="margin-right:6px;">${h.lang.toUpperCase()}</span>
+          <span class="pill" style="margin-right:8px;">${h.tag}</span>
+          <span>"${h.text}"</span>
+        </div>
+        <button class="btn sm" onclick='copyText(${JSON.stringify(h.text)})'>Kopírovat</button>
+      </div>
+    `).join("") || "<p style='color:var(--text-dim)'>Žádný hook neodpovídá filtru.</p>";
+  }
+  document.getElementById("hook-search").addEventListener("input", renderHooks);
+  renderHooks();
+
+  // 10 Pilot Scenarios
+  const SCENARIOS = [
+    ["1", "Power Karta", "POV: You play ONE Vampire Leech card...", "Přiblížení ruky -> SPEC_VAMPIRE -> karmínový kalich & otřes", "-15 soupeři -> Wishlist LIALO on Steam"],
+    ["2", "Prší × Balatro", "What if Uno was a cursed roguelike?", "Klasická sedma/svršek -> 3D krčma a násobič ×8", "Výbuch bodů -> Demo & Playtest soon"],
+    ["3", "Historický Boss", "I put Al Capone and Caesar at the same table...", "Střih 5 bossů (Ramesse, Caesar, Karel IV., Bonny, Capone)", "Phase 2 cut-in -> Which boss first?"],
+    ["4", "Woodcut Craft", "Why we ditched flat 2D cards...", "Split: starý prototyp vs. 3D woodcut + svíčky + déšť", "Zoom na kartu -> Made in Godot 4"],
+    ["5", "Srdce HP", "No boring green HP bars in our card game.", "Zoom na bijící srdce -> zásah -> zrychlení tepu & praskliny", "Poslední kapka -> Steam link in bio"],
+    ["6", "Combo Masakr", "Wait for the 4-card Knight slam...", "4 karty -> dopad na stůl -> blesky + rostoucí skóre", "Překonání cíle -> Could you survive?"],
+    ["7", "České Prší (CZ)", "Prší na steroidech — český roguelike.", "Červený král, Žaludová sedma + 3D efekt baňky IGNIS", "Výhra nad Karlem IV. -> Hoď do Wishlistu!"],
+    ["8", "Relic Synergy", "Two cursed relics that completely break the game.", "2 relikvie na stole -> spuštění efektu -> exploze zlaťáků", "Šílené skóre -> Drop your dream relic"],
+    ["9", "Komiks & Lore", "Every boss has a secret phase...", "Motion-komiks (vrstvený déšť, inkoust, bubliny)", "Konec panelu -> Play the campaign"],
+    ["10", "Multiplayer", "Ruining friendships in cursed medieval Prší.", "4-player stůl -> +2 / skip na kamaráda v posledním tahu", "Vítězný úder -> Online MP included"]
+  ];
+  state.scenarios = state.scenarios || {};
+  const cycleOrder = ["plan", "filmed", "posted"];
+  const cycleLabels = { plan: "Plán", filmed: "Natočeno", posted: "Vydáno ✓" };
+
+  function renderScenarios() {
+    const tbody = document.getElementById("scenarios-body");
+    let done = 0;
+    tbody.innerHTML = SCENARIOS.map(row => {
+      const id = row[0];
+      const st = state.scenarios[id] || "plan";
+      if (st !== "plan") done++;
+      return `<tr>
+        <td><strong>${id}</strong></td>
+        <td><span class="pill">${row[1]}</span></td>
+        <td><em>"${row[2]}"</em></td>
+        <td style="color:var(--text-dim)">${row[3]}</td>
+        <td style="color:var(--text-dim)">${row[4]}</td>
+        <td><span class="status-badge" data-state="${st}" onclick="cycleScenario('${id}')">${cycleLabels[st]}</span></td>
+      </tr>`;
+    }).join("");
+    document.getElementById("scenarios-progress").textContent = done + " / 10 natočeno/vydáno";
+  }
+  window.cycleScenario = function(id) {
+    const cur = state.scenarios[id] || "plan";
+    const next = cycleOrder[(cycleOrder.indexOf(cur) + 1) % cycleOrder.length];
+    state.scenarios[id] = next;
+    saveState();
+    renderScenarios();
+  };
+  renderScenarios();
+
+  // Press Kit checklist
+  const PRESSKIT_ITEMS = [
+    "Průhledné logo LIALO (PNG + ikona)",
+    "6 čistých 1080p screenshotů bez debug HUDu",
+    "30s akční gameplay trailer (MP4)",
+    "4 akční GIFy pod 15 MB do sekce About This Game",
+    "1stránkový Fact Sheet (EN + CZ: žánr, datum, cena, kontakty)",
+    "Veřejný kontaktní e-mail studia (např. press@fujirastudios...)"
+  ];
+  state.presskit = state.presskit || {};
+  function renderPresskit() {
+    const box = document.getElementById("presskit-list");
+    box.innerHTML = PRESSKIT_ITEMS.map((txt, idx) => {
+      const chk = !!state.presskit[idx];
+      return `<label class="chk-row ${chk ? "done" : ""}">
+        <input type="checkbox" ${chk ? "checked" : ""} onchange="togglePresskit(${idx}, this.checked)">
+        <span>${txt}</span>
+      </label>`;
+    }).join("");
+  }
+  window.togglePresskit = function(idx, val) {
+    state.presskit[idx] = val;
+    saveState();
+    renderPresskit();
+  };
+  renderPresskit();
+
+  // Calculator
+  function updateCalc() {
+    const wl = Number(document.getElementById("rng-wl").value);
+    const price = Number(document.getElementById("rng-price").value);
+    const w2s = Number(document.getElementById("rng-w2s").value) / 100;
+    const v2w = Number(document.getElementById("rng-v2w").value) / 100;
+
+    document.getElementById("lbl-wl").textContent = wl.toLocaleString("cs-CZ") + " WL";
+    document.getElementById("lbl-price").textContent = "$" + price.toFixed(2);
+    document.getElementById("lbl-w2s").textContent = Math.round(w2s * 100) + " %";
+    document.getElementById("lbl-v2w").textContent = Math.round(v2w * 100) + " %";
+
+    const units = Math.round(wl * w2s);
+    const gross = Math.round(units * price);
+    const net = Math.round(gross * 0.65);
+    const czk = Math.round(net * 23.5);
+    const visits = Math.round(wl / v2w);
+    const reviews = Math.round(units / 40);
+
+    document.getElementById("out-units").textContent = units.toLocaleString("cs-CZ");
+    document.getElementById("out-reviews").textContent = "~" + reviews;
+    document.getElementById("out-gross").textContent = "$" + gross.toLocaleString("en-US");
+    document.getElementById("out-net").textContent = "$" + net.toLocaleString("en-US");
+    document.getElementById("out-czk").textContent = "cca " + czk.toLocaleString("cs-CZ") + " Kč";
+    document.getElementById("out-visits").textContent = visits.toLocaleString("cs-CZ");
+
+    const tier = document.getElementById("calc-tier");
+    if (wl < 7000) {
+      tier.textContent = "Pod hranicí Popular Upcoming (7k)";
+      tier.className = "pill crimson";
+    } else if (wl < 15000) {
+      tier.textContent = "Popular Upcoming Ready!";
+      tier.className = "pill emerald";
+    } else {
+      tier.textContent = "Silný Indie Breakout!";
+      tier.className = "pill gold";
+    }
+  }
+  ["rng-wl", "rng-price", "rng-w2s", "rng-v2w"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateCalc);
+  });
+  updateCalc();
+
+  // Call Agenda
+  const AGENDA = [
+    ["1. Kdo je Parťák A a kdo Parťák B?", "Výše rozdělte jména pro Steam/capture vs. obsah/outreach."],
+    ["2. Kdy spustíme veřejnou Steam stránku ('Coming Soon')?", "Doporučení: co nejdříve po hotové Capsule Art + 5 screenech + 30s teaseru."],
+    ["3. Rozpočet na profesionální Steam Capsule Art", "Odložíme si bokem rozpočet na ilustrátora pro hlavní kapsuli?"],
+    ["4. Cílový termín Playtestu / Dema & Steam Next Festu", "Na který Next Fest reálně cílíme (únor / červen / říjen)?"],
+    ["5. Jazyková strategie kanálů", "Hlavní TikTok/Shorts/Reddit čistě EN + pro ČR/SR cílené PR & pár CZ videí?"],
+    ["6. Založení Discord serveru", "Otevřeme ho až se Steam stránkou / Playtestem, ať lidé nepřijdou do prázdna?"],
+    ["7. Týdenní limit hodin", "Kolik hodin týdně (např. 3 + 3 hod) oba garantujeme bez brzdění vývoje?"]
+  ];
+  state.agenda = state.agenda || {};
+  state.roles = state.roles || { a: "", b: "" };
+
+  const ra = document.getElementById("role-a-name");
+  const rb = document.getElementById("role-b-name");
+  ra.value = state.roles.a || "";
+  rb.value = state.roles.b || "";
+  ra.addEventListener("input", () => { state.roles.a = ra.value; saveState(); });
+  rb.addEventListener("input", () => { state.roles.b = rb.value; saveState(); });
+
+  function renderAgenda() {
+    const root = document.getElementById("agenda-list");
+    root.innerHTML = AGENDA.map((item, i) => {
+      const saved = state.agenda[i] || "";
+      return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-panel);margin-bottom:10px;">
+        <div style="font-weight:700;color:var(--gold);">${item[0]}</div>
+        <div style="font-size:0.83rem;color:var(--text-dim);margin-bottom:6px;">${item[1]}</div>
+        <input type="text" value="${saved.replace(/"/g, "&quot;")}" placeholder="Zapište vaše finální rozhodnutí..." oninput="saveAgenda(${i}, this.value)">
+      </div>`;
+    }).join("");
+  }
+  window.saveAgenda = function(i, val) {
+    state.agenda[i] = val;
+    saveState();
+  };
+  renderAgenda();
+
+  window.exportCallNotes = function() {
+    const lines = [
+      "# LIALO — Zápis z marketingového hovoru",
+      "",
+      "- **Parťák A (Steamworks, buildy & capture):** " + (state.roles.a || "(doplnit)"),
+      "- **Parťák B (Obsah, sítě, outreach & Discord):** " + (state.roles.b || "(doplnit)"),
+      "",
+      "## 7 Rozhodnutí"
+    ];
+    AGENDA.forEach((item, i) => {
+      lines.push("- **" + item[0] + "** -> " + (state.agenda[i] || "(zatím nevyplněno)"));
+    });
+    const md = lines.join("\n");
+    document.getElementById("export-box-wrap").style.display = "block";
+    document.getElementById("export-md").value = md;
+    copyText(md);
+  };
+})();
+</script>
+</body>
+</html>
