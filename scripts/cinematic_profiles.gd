@@ -127,71 +127,71 @@ static func _build_shots_phoenix_rising_crane(dur: float) -> Array:
 
 static func _build_shots_mirror_prism_snap(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.96, 1.26, 0.24), "look_at": Vector3(0.04, 1.14, -0.12), "fov": 35.0, "trans": "cut", "roll": -8.5},
-		{"time": dur * 0.22, "pos": Vector3(-0.96, 1.34, 0.16), "look_at": Vector3(0.02, 1.18, -0.16), "fov": 38.0, "trans": "cut", "roll": 8.5},
-		{"time": dur * 0.48, "pos": Vector3(0.66, 1.04, 0.56), "look_at": Vector3(0.00, 1.18, -0.78), "fov": 33.0, "trans": "cut", "roll": -7.0},
-		{"time": dur * 0.65, "pos": Vector3(-0.56, 1.42, 0.70), "look_at": Vector3(0.00, 1.26, -1.30), "fov": 44.0, "trans": "cut", "roll": 4.2},
-		{"time": dur * 0.81, "pos": Vector3(0.00, 1.60, 1.26), "look_at": Vector3(0.00, 1.10, -0.82), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.84, 1.24, 0.22), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 34.0, "trans": "cut", "roll": -6.5},
+		{"time": dur * 0.21, "pos": Vector3(-0.82, 1.32, 0.20), "look_at": Vector3(0.02, 1.22, -0.16), "fov": 35.0, "trans": "orbit", "roll": 5.5},
+		{"time": dur * 0.48, "pos": Vector3(0.54, 1.06, 0.50), "look_at": Vector3(0.00, 1.20, -0.62), "fov": 33.0, "trans": "cut", "roll": -5.8},
+		{"time": dur * 0.65, "pos": Vector3(-0.52, 1.40, 0.66), "look_at": Vector3(0.00, 1.26, -1.24), "fov": 43.0, "trans": "cut", "roll": 3.8},
+		{"time": dur * 0.81, "pos": Vector3(0.00, 1.58, 1.22), "look_at": Vector3(0.00, 1.14, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_alchemist_spiral_brew(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.38, 1.30, 0.40), "look_at": Vector3(0.04, 1.00, -0.06), "fov": 35.0, "trans": "cut", "roll": -2.4},
-		{"time": dur * 0.21, "pos": Vector3(-0.82, 1.62, 0.18), "look_at": Vector3(0.04, 1.14, -0.16), "fov": 45.0, "trans": "orbit", "roll": 3.4},
-		{"time": dur * 0.48, "pos": Vector3(0.58, 1.18, 0.52), "look_at": Vector3(0.00, 1.16, -0.62), "fov": 40.0, "trans": "cubic", "roll": -3.2},
-		{"time": dur * 0.65, "pos": Vector3(-0.44, 1.44, 0.72), "look_at": Vector3(0.00, 1.24, -1.26), "fov": 46.0, "trans": "cut", "roll": 2.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.62, 1.26), "look_at": Vector3(0.00, 1.10, -0.80), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.36, 1.26, 0.36), "look_at": Vector3(0.02, 1.04, -0.06), "fov": 34.0, "trans": "cut", "roll": -2.4},
+		{"time": dur * 0.21, "pos": Vector3(-0.74, 1.54, 0.16), "look_at": Vector3(0.02, 1.16, -0.12), "fov": 40.0, "trans": "orbit", "roll": 3.4},
+		{"time": dur * 0.48, "pos": Vector3(0.52, 1.16, 0.46), "look_at": Vector3(0.00, 1.16, -0.58), "fov": 38.0, "trans": "cubic", "roll": -3.2},
+		{"time": dur * 0.65, "pos": Vector3(-0.42, 1.42, 0.68), "look_at": Vector3(0.00, 1.24, -1.24), "fov": 45.0, "trans": "cut", "roll": 2.0},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 1.60, 1.24), "look_at": Vector3(0.00, 1.12, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_midas_royal_orbit(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-0.56, 1.76, 0.62), "look_at": Vector3(0.04, 1.08, -0.10), "fov": 48.0, "trans": "cut", "roll": 2.2},
-		{"time": dur * 0.22, "pos": Vector3(0.76, 1.56, 0.44), "look_at": Vector3(0.02, 1.18, -0.16), "fov": 44.0, "trans": "orbit", "roll": -2.6},
-		{"time": dur * 0.49, "pos": Vector3(0.00, 1.14, 0.68), "look_at": Vector3(0.00, 1.22, -0.64), "fov": 38.0, "trans": "cubic", "roll": 0.0},
-		{"time": dur * 0.66, "pos": Vector3(0.42, 1.48, 0.76), "look_at": Vector3(0.00, 1.26, -1.30), "fov": 45.0, "trans": "cut", "roll": 1.8},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.64, 1.28), "look_at": Vector3(0.00, 1.12, -0.80), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-0.52, 1.68, 0.56), "look_at": Vector3(0.02, 1.12, -0.10), "fov": 44.0, "trans": "cut", "roll": 2.2},
+		{"time": dur * 0.22, "pos": Vector3(0.68, 1.48, 0.40), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 40.0, "trans": "orbit", "roll": -2.6},
+		{"time": dur * 0.49, "pos": Vector3(0.00, 1.14, 0.60), "look_at": Vector3(0.00, 1.22, -0.58), "fov": 36.0, "trans": "cubic", "roll": 0.0},
+		{"time": dur * 0.66, "pos": Vector3(0.42, 1.46, 0.72), "look_at": Vector3(0.00, 1.26, -1.26), "fov": 44.0, "trans": "cut", "roll": 1.8},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 1.62, 1.26), "look_at": Vector3(0.00, 1.12, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_chronos_pendulum(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-0.92, 1.26, 0.28), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 42.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.22, "pos": Vector3(0.92, 1.26, 0.28), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 42.0, "trans": "cubic", "roll": 0.0},
-		{"time": dur * 0.46, "pos": Vector3(0.00, 1.24, 0.62), "look_at": Vector3(0.00, 1.20, -0.22), "fov": 31.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.66, "pos": Vector3(-0.36, 1.38, 0.72), "look_at": Vector3(0.00, 1.26, -1.28), "fov": 44.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.62, 1.26), "look_at": Vector3(0.00, 1.10, -0.80), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-0.82, 1.24, 0.26), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 38.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.22, "pos": Vector3(0.82, 1.24, 0.26), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 38.0, "trans": "cubic", "roll": 0.0},
+		{"time": dur * 0.46, "pos": Vector3(0.00, 1.22, 0.56), "look_at": Vector3(0.00, 1.20, -0.20), "fov": 30.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.66, "pos": Vector3(-0.36, 1.38, 0.70), "look_at": Vector3(0.00, 1.26, -1.24), "fov": 44.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 1.60, 1.24), "look_at": Vector3(0.00, 1.12, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_jester_whip_dutch(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-0.48, 0.96, 0.64), "look_at": Vector3(0.04, 1.06, -0.06), "fov": 44.0, "trans": "cut", "roll": 10.2},
-		{"time": dur * 0.20, "pos": Vector3(0.72, 1.22, 0.42), "look_at": Vector3(0.02, 1.22, -0.16), "fov": 46.0, "trans": "cut", "roll": -11.0},
-		{"time": dur * 0.46, "pos": Vector3(-0.60, 1.38, 0.34), "look_at": Vector3(0.00, 1.18, -0.45), "fov": 37.0, "trans": "orbit", "roll": 7.4},
-		{"time": dur * 0.65, "pos": Vector3(0.52, 1.16, 0.70), "look_at": Vector3(0.00, 1.24, -1.28), "fov": 45.0, "trans": "cut", "roll": -4.8},
-		{"time": dur * 0.81, "pos": Vector3(0.00, 1.62, 1.26), "look_at": Vector3(0.00, 1.10, -0.80), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-0.44, 0.98, 0.56), "look_at": Vector3(0.02, 1.12, -0.10), "fov": 40.0, "trans": "cut", "roll": 9.2},
+		{"time": dur * 0.20, "pos": Vector3(0.64, 1.22, 0.38), "look_at": Vector3(0.02, 1.22, -0.14), "fov": 39.0, "trans": "cut", "roll": -9.5},
+		{"time": dur * 0.46, "pos": Vector3(-0.54, 1.34, 0.32), "look_at": Vector3(0.00, 1.18, -0.40), "fov": 35.0, "trans": "orbit", "roll": 6.4},
+		{"time": dur * 0.65, "pos": Vector3(0.48, 1.16, 0.68), "look_at": Vector3(0.00, 1.24, -1.24), "fov": 44.0, "trans": "cut", "roll": -4.4},
+		{"time": dur * 0.81, "pos": Vector3(0.00, 1.60, 1.24), "look_at": Vector3(0.00, 1.12, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_bastion_anvil(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.00, 0.96, 0.56), "look_at": Vector3(0.02, 1.12, -0.12), "fov": 37.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.21, "pos": Vector3(0.48, 1.22, 0.62), "look_at": Vector3(0.02, 1.14, -0.14), "fov": 42.0, "trans": "cubic", "roll": -2.4},
-		{"time": dur * 0.47, "pos": Vector3(-0.34, 0.94, 0.50), "look_at": Vector3(0.00, 1.14, -0.58), "fov": 34.0, "trans": "cut", "roll": 2.8},
-		{"time": dur * 0.64, "pos": Vector3(0.00, 1.48, 1.14), "look_at": Vector3(0.00, 1.22, -1.24), "fov": 50.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.62, 1.28), "look_at": Vector3(0.00, 1.10, -0.80), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.00, 0.98, 0.52), "look_at": Vector3(0.02, 1.14, -0.12), "fov": 35.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.21, "pos": Vector3(0.44, 1.20, 0.56), "look_at": Vector3(0.02, 1.16, -0.14), "fov": 38.0, "trans": "cubic", "roll": -2.4},
+		{"time": dur * 0.47, "pos": Vector3(-0.32, 0.96, 0.46), "look_at": Vector3(0.00, 1.16, -0.52), "fov": 33.0, "trans": "cut", "roll": 2.8},
+		{"time": dur * 0.64, "pos": Vector3(0.00, 1.46, 1.06), "look_at": Vector3(0.00, 1.22, -1.20), "fov": 48.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 1.60, 1.24), "look_at": Vector3(0.00, 1.12, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_dread_creep(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-0.92, 1.06, 0.42), "look_at": Vector3(0.04, 1.08, -0.12), "fov": 38.0, "trans": "cut", "roll": -5.0},
-		{"time": dur * 0.22, "pos": Vector3(-0.42, 1.12, 0.36), "look_at": Vector3(0.02, 1.22, -0.22), "fov": 33.0, "trans": "cubic", "roll": -3.0},
-		{"time": dur * 0.48, "pos": Vector3(0.62, 1.02, 0.48), "look_at": Vector3(0.00, 1.18, -0.78), "fov": 36.0, "trans": "cut", "roll": 4.6},
-		{"time": dur * 0.65, "pos": Vector3(-0.48, 1.36, 0.72), "look_at": Vector3(0.00, 1.26, -1.32), "fov": 44.0, "trans": "cut", "roll": -2.8},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.62, 1.26), "look_at": Vector3(0.00, 1.10, -0.80), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-0.80, 1.06, 0.38), "look_at": Vector3(0.02, 1.14, -0.12), "fov": 36.0, "trans": "cut", "roll": -4.6},
+		{"time": dur * 0.22, "pos": Vector3(-0.38, 1.14, 0.32), "look_at": Vector3(0.02, 1.22, -0.18), "fov": 32.0, "trans": "cubic", "roll": -2.8},
+		{"time": dur * 0.48, "pos": Vector3(0.56, 1.04, 0.44), "look_at": Vector3(0.00, 1.18, -0.70), "fov": 35.0, "trans": "cut", "roll": 4.2},
+		{"time": dur * 0.65, "pos": Vector3(-0.46, 1.36, 0.68), "look_at": Vector3(0.00, 1.26, -1.28), "fov": 43.0, "trans": "cut", "roll": -2.6},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 1.60, 1.24), "look_at": Vector3(0.00, 1.12, -0.78), "fov": 54.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
@@ -220,7 +220,7 @@ const CARD_CAM_SHAKE_PRESETS := {
 const SPECIAL_CARD_PROFILES := {
 	"SPEC_VAMPIRE": {
 		"id": "SPEC_VAMPIRE",
-		"duration": 5.65,
+		"duration": 6.10,
 		"title_en": "VAMPIRE LEECH",
 		"title_cs": "UPÍŘÍ PIJAVICE",
 		"subtitle_en": "BLOOD SIPHON • STEALS 15 PTS FROM RIVAL FOR YOU",
@@ -231,12 +231,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.55,
 		"light_color": Color(1.0, 0.14, 0.24),
 		"light_energy": 8.4,
-		"hitstop_at": 3.45,
+		"hitstop_at": 3.42,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_STORM": {
 		"id": "SPEC_STORM",
-		"duration": 5.80,
+		"duration": 6.10,
 		"title_en": "THUNDER STRIKE",
 		"title_cs": "ÚDER BLESKU",
 		"subtitle_en": "THUNDER VOLLEY • RIVAL DRAWS +3 & +0.8× MULTIPLIER",
@@ -247,12 +247,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.62,
 		"light_color": Color(0.32, 0.94, 1.0),
 		"light_energy": 8.8,
-		"hitstop_at": 3.55,
+		"hitstop_at": 3.42,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_MIRROR": {
 		"id": "SPEC_MIRROR",
-		"duration": 5.35,
+		"duration": 6.30,
 		"title_en": "TWIN MIRROR",
 		"title_cs": "ZRCADLO OZVĚN",
 		"subtitle_en": "REFLECT ECHO • DUPLICATES YOUR LAST PLAYED CARD POWER",
@@ -263,12 +263,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.50,
 		"light_color": Color(0.78, 0.90, 1.0),
 		"light_energy": 7.6,
-		"hitstop_at": 3.25,
+		"hitstop_at": 3.53,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_ALCHEMIST": {
 		"id": "SPEC_ALCHEMIST",
-		"duration": 5.45,
+		"duration": 5.90,
 		"title_en": "GOLD TRANSMUTER",
 		"title_cs": "ALCHYMISTA",
 		"subtitle_en": "GOLDEN TRANSMUTE • UPGRADES HAND & +1 IGNIS PHIAL",
@@ -279,12 +279,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.52,
 		"light_color": Color(1.0, 0.72, 0.24),
 		"light_energy": 8.0,
-		"hitstop_at": 3.32,
+		"hitstop_at": 3.30,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_ORACLE": {
 		"id": "SPEC_ORACLE",
-		"duration": 5.20,
+		"duration": 5.90,
 		"title_en": "SEER'S EYE",
 		"title_cs": "OKO VĚŠTCE",
 		"subtitle_en": "ALMIGHTY GAZE • UNVEIL EVERY RIVAL CARD",
@@ -295,12 +295,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.48,
 		"light_color": Color(0.42, 0.98, 0.84),
 		"light_energy": 7.6,
-		"hitstop_at": 3.15,
+		"hitstop_at": 3.30,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_PHOENIX": {
 		"id": "SPEC_PHOENIX",
-		"duration": 6.10,
+		"duration": 6.30,
 		"title_en": "ASH PHOENIX",
 		"title_cs": "FÉNIX Z POPELA",
 		"subtitle_en": "ZANKA PYRE • IMMORTAL SUNFIRE PURGE +30",
@@ -311,12 +311,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.72,
 		"light_color": Color(1.0, 0.50, 0.16),
 		"light_energy": 9.2,
-		"hitstop_at": 3.72,
+		"hitstop_at": 3.53,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_MIDAS": {
 		"id": "SPEC_MIDAS",
-		"duration": 5.60,
+		"duration": 5.90,
 		"title_en": "MIDAS TOUCH",
 		"title_cs": "MIDASŮV DOTEK",
 		"subtitle_en": "SOVEREIGN VAULT • +20 PTS & +15 FLORINS — RIVAL GILDED",
@@ -327,12 +327,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.56,
 		"light_color": Color(1.0, 0.88, 0.28),
 		"light_energy": 8.4,
-		"hitstop_at": 3.40,
+		"hitstop_at": 3.30,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_CHRONOS": {
 		"id": "SPEC_CHRONOS",
-		"duration": 6.20,
+		"duration": 6.30,
 		"title_en": "CHRONOS GLASS",
 		"title_cs": "PŘESÝPACÍ HODINY",
 		"subtitle_en": "TIME SHATTERED • CLAIM AN IMMEDIATE EXTRA TURN",
@@ -343,12 +343,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.70,
 		"light_color": Color(1.0, 0.92, 0.48),
 		"light_energy": 9.0,
-		"hitstop_at": 3.78,
+		"hitstop_at": 3.53,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_JESTER": {
 		"id": "SPEC_JESTER",
-		"duration": 5.30,
+		"duration": 6.10,
 		"title_en": "TAVERN JESTER",
 		"title_cs": "KRČMOVÝ ŠAŠEK",
 		"subtitle_en": "SHADOW THEATER • TRIGGER EVERY RELIC TWICE",
@@ -359,12 +359,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.52,
 		"light_color": Color(1.0, 0.34, 0.84),
 		"light_energy": 8.0,
-		"hitstop_at": 3.22,
+		"hitstop_at": 3.42,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_HEX": {
 		"id": "SPEC_HEX",
-		"duration": 5.65,
+		"duration": 6.10,
 		"title_en": "SHADOW HEX",
 		"title_cs": "KLETBA STÍNU",
 		"subtitle_en": "KUROHITSUGI SEAL • RIVAL -18 PTS & +15 PTS",
@@ -375,12 +375,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.62,
 		"light_color": Color(0.72, 0.28, 1.0),
 		"light_energy": 8.4,
-		"hitstop_at": 3.46,
+		"hitstop_at": 3.42,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_MAGNET": {
 		"id": "SPEC_MAGNET",
-		"duration": 5.25,
+		"duration": 5.90,
 		"title_en": "RUNE MAGNET",
 		"title_cs": "RUNOVÝ MAGNET",
 		"subtitle_en": "SPIRITUAL PULL • CONJURE 2 MATCHING CARDS",
@@ -391,12 +391,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.48,
 		"light_color": Color(0.42, 0.84, 1.0),
 		"light_energy": 7.8,
-		"hitstop_at": 3.18,
+		"hitstop_at": 3.30,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_SHIELD": {
 		"id": "SPEC_SHIELD",
-		"duration": 5.25,
+		"duration": 5.90,
 		"title_en": "IRON BASTION",
 		"title_cs": "ŽELEZNÁ BAŠTA",
 		"subtitle_en": "BLUT VENE AEGIS • +2 REFLECT SHIELDS",
@@ -407,12 +407,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.50,
 		"light_color": Color(0.70, 0.88, 1.0),
 		"light_energy": 7.8,
-		"hitstop_at": 3.20,
+		"hitstop_at": 3.30,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_GAMBLER": {
 		"id": "SPEC_GAMBLER",
-		"duration": 5.45,
+		"duration": 5.90,
 		"title_en": "LOADED DICE",
 		"title_cs": "CINKNUTÉ KOSTKY",
 		"subtitle_en": "FATE'S BALANCE • ×1.5 / ×2.0 / ×3.5 SURGE",
@@ -423,12 +423,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.54,
 		"light_color": Color(1.0, 0.68, 0.22),
 		"light_energy": 8.2,
-		"hitstop_at": 3.34,
+		"hitstop_at": 3.30,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_PLAGUE": {
 		"id": "SPEC_PLAGUE",
-		"duration": 5.65,
+		"duration": 6.10,
 		"title_en": "FROST BLIGHT",
 		"title_cs": "MRAZIVÁ ZHOUBA",
 		"subtitle_en": "ABSOLUTE ZERO • FREEZE RIVAL & -14 PTS",
@@ -439,12 +439,12 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.60,
 		"light_color": Color(0.38, 0.96, 1.0),
 		"light_energy": 8.5,
-		"hitstop_at": 3.45,
+		"hitstop_at": 3.42,
 		"opponent_pose_key": "recoil_stagger",
 	},
 	"SPEC_CROWN": {
 		"id": "SPEC_CROWN",
-		"duration": 5.95,
+		"duration": 6.30,
 		"title_en": "ROYAL DECREE",
 		"title_cs": "KRÁLOVSKÝ GLEJT",
 		"subtitle_en": "SOUL KING EDICT • +20 PTS PER COURT CARD",
@@ -455,7 +455,7 @@ const SPECIAL_CARD_PROFILES := {
 		"vfx_scale": 1.68,
 		"light_color": Color(1.0, 0.88, 0.32),
 		"light_energy": 8.8,
-		"hitstop_at": 3.64,
+		"hitstop_at": 3.53,
 		"opponent_pose_key": "recoil_stagger",
 	},
 }

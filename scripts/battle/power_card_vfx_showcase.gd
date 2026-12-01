@@ -28,6 +28,7 @@ const SHADER_WIND_PLUME := preload("res://shaders/wind_plume_3d.gdshader")
 const SHADER_WALL_SHIFT := preload("res://shaders/tavern_wall_shift.gdshader")
 const SHADER_FLAME_3D := preload("res://shaders/tavern_hearth_fire.gdshader")
 const SHADER_WISP := preload("res://shaders/relic_ribbon_wisp.gdshader")
+const SHADER_ANTIQUE_MIRROR := preload("res://shaders/antique_mirror_surface.gdshader")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 
 const GLB_VAMPIRE_CHALICE := "res://assets/models/power_heroes/power_vampire_chalice.glb"
@@ -352,6 +353,8 @@ var _d3_extra_nodes: Array[Node3D] = []
 var _d3_impact_flash_light: OmniLight3D = null
 var _d3_wing_left: Node3D = null
 var _d3_wing_right: Node3D = null
+var _mirror_surface_mat: ShaderMaterial = null
+var _mirror_shard_surface_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -402,11 +405,11 @@ func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool 
 
 
 func _get_duration() -> float:
-	if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN"]:
-		return 6.00
-	if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_MIRROR", "SPEC_ALCHEMIST"]:
-		return 5.80
-	return 5.40
+	if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN", "SPEC_MIRROR"]:
+		return 6.30
+	if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_HEX", "SPEC_JESTER", "SPEC_PLAGUE"]:
+		return 6.10
+	return 5.90
 
 
 func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = "SPEC_STORM", with_stinger: bool = false, cam_override: Camera3D = null, overlay_override: Control = null) -> void:
@@ -421,7 +424,7 @@ func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = 
 	var vp := get_viewport()
 	_cam = cam_override if is_instance_valid(cam_override) else (vp.get_camera_3d() if vp != null else null)
 	if is_instance_valid(_cam):
-		_cam_base_pos = _cam.global_position
+		_cam_base_pos = _cam.global_position if _cam.is_inside_tree() else _cam.position
 		_cam_base_fov = _cam.fov
 	_overlay = overlay_override
 	if is_instance_valid(_overlay) and not _overlay.draw.is_connected(_draw_overlay):
@@ -1716,16 +1719,17 @@ func _apply_animation_state(t: float) -> void:
 				_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.62) * 2.2, 0.0, 1.8))
 		elif _card_id == "SPEC_STORM":
 			var plunge := ease(clampf((t - 1.18) / 0.34, 0.0, 1.0), 2.2)
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.25, 0.44, plunge), -0.06)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.68, 0.95, plunge)
-			_hero_3d_root.rotation_degrees = Vector3(-10.0, t * 34.0, -8.0 + sin(t * 5.0) * 6.0)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.25, 0.50, plunge), -0.06)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.92, 1.38, plunge)
+			_hero_3d_root.rotation_degrees = Vector3(-14.0, t * 34.0, -18.0 + sin(t * 5.0) * 6.0)
 			if _wind_plume_mat != null:
 				_wind_plume_mat.set_shader_parameter("time_sec", t)
 				_wind_plume_mat.set_shader_parameter("wind_strength", 0.095 + 0.045 * sin(t * 6.5))
 		elif _card_id == "SPEC_PHOENIX":
-			var fly_u := ease(clampf((t - 2.55) / 1.35, 0.0, 1.0), 1.8)
+			var fly_start := maxf(2.85, dur_s - 2.05)
+			var fly_u := ease(clampf((t - fly_start) / 1.55, 0.0, 1.0), 1.8)
 			_hero_3d_root.position = _impact_pos + Vector3(sin(fly_u * 2.4) * 0.45, lerpf(0.08, 0.48, ease_pop) + sin(t * 6.8) * 0.035 + fly_u * 2.35, -0.14 - fly_u * 1.85)
-			_hero_3d_root.scale = Vector3.ONE * (lerpf(0.45, 0.95, ease_pop) * (1.0 - fly_u * 0.45))
+			_hero_3d_root.scale = Vector3.ONE * (lerpf(0.58, 1.32, ease_pop) * (1.0 - fly_u * 0.40))
 			_hero_3d_root.rotation_degrees = Vector3(-12.0 - fly_u * 22.0 + sin(t * 6.8) * 5.0, sin(t * 2.2) * 18.0 + fly_u * 16.0, -fly_u * 14.0)
 
 	if is_instance_valid(_hero_25d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
@@ -1962,14 +1966,16 @@ func _animate_storm(t: float) -> void:
 		_fire_beat("curse_1", 2.80, "card_deal", -4.5, 1.22)
 		_fire_beat("curse_2", 2.98, "card_deal", -4.5, 1.35)
 
+	var dur_s := _get_duration()
 	if is_instance_valid(_vortex_root):
 		var v_alpha := 0.0
+		var v_fade := dur_s - 1.20
 		if t >= 0.22 and t < 1.56:
 			v_alpha = clampf((t - 0.22) / 0.72, 0.0, 1.0) * 0.78
-		elif t >= 1.56 and t < 2.65:
+		elif t >= 1.56 and t < v_fade:
 			v_alpha = 1.0
-		elif t >= 2.65:
-			v_alpha = clampf(1.0 - (t - 2.65) / 1.10, 0.0, 1.0)
+		elif t >= v_fade:
+			v_alpha = clampf(1.0 - (t - v_fade) / 1.10, 0.0, 1.0)
 		_vortex_root.visible = v_alpha > 0.01
 		_vortex_root.scale = Vector3.ONE * (0.48 + v_alpha * 0.92)
 		for vi in range(_vortex_layers.size()):
@@ -1983,7 +1989,7 @@ func _animate_storm(t: float) -> void:
 						cmat.set_shader_parameter("opacity", v_alpha * (0.95 if vi == 1 else 0.75))
 
 	if is_instance_valid(_bolts_mesh) and _bolts_mesh_inst != null:
-		var bolts_active := (t >= 0.18 and t < 2.65)
+		var bolts_active := (t >= 0.18 and t < (dur_s - 1.25))
 		_bolts_mesh_inst.visible = bolts_active
 		if bolts_active and (_bolt_rebuild_acc >= 0.038 or t < 0.06):
 			_bolt_rebuild_acc = 0.0
@@ -1994,7 +2000,8 @@ func _animate_storm(t: float) -> void:
 		var rnode := rd["node"] as MeshInstance3D
 		var rmat := rd["mat"] as ShaderMaterial
 		if is_instance_valid(rnode):
-			var sm_a := clampf((t - 0.65) / 0.45, 0.0, 1.0) * (1.0 if t < 3.15 else clampf(1.0 - (t - 3.15) / 0.70, 0.0, 1.0))
+			var sm_fade := dur_s - 0.90
+			var sm_a := clampf((t - 0.65) / 0.45, 0.0, 1.0) * (1.0 if t < sm_fade else clampf(1.0 - (t - sm_fade) / 0.80, 0.0, 1.0))
 			rnode.visible = sm_a > 0.01
 			var ang := float(rd["angle"]) + t * float(rd["spd"])
 			var rad := float(rd["rad"])
@@ -2007,7 +2014,7 @@ func _animate_storm(t: float) -> void:
 	for sp in _sparks:
 		var nd: MeshInstance3D = sp["node"] as MeshInstance3D
 		var spmat: ShaderMaterial = sp.get("mat", null) as ShaderMaterial
-		if t >= 0.85 and t < 3.25:
+		if t >= 0.85 and t < (dur_s - 0.70):
 			var life := fmod((t - 0.85) * float(sp["spd"]) + float(sp["phase"]), 1.0)
 			nd.visible = true
 			var a := float(sp["angle"]) + life * 0.55
@@ -2121,6 +2128,7 @@ func _animate_vampire(t: float) -> void:
 
 
 func _animate_phoenix(t: float) -> void:
+	var dur_s := _get_duration()
 	if not _with_stinger:
 		_fire_beat("burn", 1.56, "card_ace_strike", -2.5, 1.06)
 		_fire_beat("soar", 2.10, "anim_sword_cleave", -4.0, 1.28)
@@ -2142,8 +2150,9 @@ func _animate_phoenix(t: float) -> void:
 
 	if is_instance_valid(_flame_pillar) and _flame_pillar_mat != null:
 		var fa := 0.0
-		if t >= 1.56 and t <= 3.45:
-			fa = sin(minf((t - 1.56) / 1.89, 1.0) * PI)
+		var flame_end := dur_s - 1.05
+		if t >= 1.56 and t <= flame_end:
+			fa = sin(minf((t - 1.56) / maxf(0.5, flame_end - 1.56), 1.0) * PI)
 		_flame_pillar.visible = fa > 0.01
 		_flame_pillar.rotation_degrees.y = t * 240.0
 		_flame_pillar.scale = Vector3(lerpf(0.7, 1.35, fa), 1.0, lerpf(0.7, 1.35, fa))
@@ -2171,7 +2180,7 @@ func _animate_phoenix(t: float) -> void:
 	for fd in _feathers:
 		var fm: MeshInstance3D = fd["node"] as MeshInstance3D
 		var fmat: ShaderMaterial = fd.get("mat", null) as ShaderMaterial
-		if t >= 1.28 and t <= 3.85:
+		if t >= 1.28 and t <= (dur_s - 0.55):
 			fm.visible = true
 			var life := fmod((t - 1.28) * float(fd["spd"]) + float(fd["phase"]), 1.0)
 			var a := float(fd["angle"]) + life * 3.8
@@ -2186,24 +2195,26 @@ func _animate_phoenix(t: float) -> void:
 
 
 func _animate_chronos(t: float) -> void:
+	var dur_s := _get_duration()
 	if not _with_stinger:
 		_fire_beat("freeze", 1.56, "card_suit_shift", -2.5, 0.78)
 		_fire_beat("rewind", 2.30, "anim_parry_clang", -4.0, 1.18)
 
 	var c_in := clampf((t - 0.55) / 0.42, 0.0, 1.0)
-	var c_out := 1.0 if t < 4.30 else clampf(1.0 - (t - 4.30) / 0.85, 0.0, 1.0)
+	var c_fade := dur_s - 0.85
+	var c_out := 1.0 if t < c_fade else clampf(1.0 - (t - c_fade) / 0.80, 0.0, 1.0)
 	var c_op := c_in * c_out
 	var c_pop := ease(c_in, 0.35)
 
 	if is_instance_valid(_hero_3d_root):
 		_hero_3d_root.visible = c_op > 0.01
-		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.14, 0.44, c_pop) + sin(t * 2.4) * 0.025, -0.18)
-		_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 1.02, c_pop)
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.14, 0.46, c_pop) + sin(t * 2.4) * 0.025, -0.18)
+		_hero_3d_root.scale = Vector3.ONE * lerpf(0.62, 1.38, c_pop)
 		_hero_3d_root.rotation_degrees = Vector3(-8.0, sin(t * 1.4) * 22.0, 0.0)
 
-	# Rewind gear rings & clock hands sharply during time-freeze burst (1.56s - 3.20s)
-	var rewind := (t >= 1.56 and t <= 3.20)
-	var spin_z := t * 48.0 if t < 1.56 else (1.56 * 48.0 - (t - 1.56) * 165.0 if rewind else (1.56 * 48.0 - 1.64 * 165.0 + (t - 3.20) * 56.0))
+	# Rewind gear rings & clock hands sharply during time-freeze burst (1.56s - 3.60s)
+	var rewind := (t >= 1.56 and t <= 3.60)
+	var spin_z := t * 48.0 if t < 1.56 else (1.56 * 48.0 - (t - 1.56) * 165.0 if rewind else (1.56 * 48.0 - 2.04 * 165.0 + (t - 3.60) * 56.0))
 	for gi in range(_astro_gears.size()):
 		var gnd := _astro_gears[gi]
 		if is_instance_valid(gnd):
@@ -2239,13 +2250,13 @@ func _animate_chronos(t: float) -> void:
 		var sh: Node3D = gd["node"] as Node3D
 		if not is_instance_valid(sh):
 			continue
-		if t >= 1.15 and t <= 4.30:
+		if t >= 1.15 and t <= (dur_s - 0.65):
 			sh.visible = true
-			var frozen := (t >= 1.65 and t <= 3.15)
+			var frozen := (t >= 1.65 and t <= 3.55)
 			var wobble := 0.0 if frozen else sin(t * 8.0) * 0.04
 			sh.position = (gd["pos"] as Vector3) + Vector3(0.0, wobble, 0.0)
 			sh.rotation_degrees = (gd["rot"] as Vector3) + (Vector3.ZERO if frozen else Vector3(0.0, t * 55.0, t * 42.0))
-			sh.scale = Vector3.ONE * 0.92
+			sh.scale = Vector3.ONE * 0.96
 		else:
 			sh.visible = false
 
@@ -2411,6 +2422,8 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 	_hybrid_spinners.clear()
 	_hybrid_motes.clear()
 	_hybrid_pillars.clear()
+	_mirror_surface_mat = null
+	_mirror_shard_surface_mat = null
 
 	var main_mat := _make_hybrid_mat(_accent, 0.95)
 	var trim_mat := _make_hybrid_mat(Color(1.0, 0.90, 0.48), 0.96)
@@ -2418,44 +2431,49 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 
 	match card_id:
 		"SPEC_MIRROR":
-			# Architectural True-3D Gothic Twin Mirror Gate + Shimmering Liquid Glass + 28 True-3D Crystal Shards
+			# 10x Baroque Antique Standing Oval Magic Mirror + Reflective SHADER_ANTIQUE_MIRROR + 28 3D Crystal Shards
 			_hero_25d_root = null
 			_hero_25d_mat = null
 			_hero_25d_shadow_mat = null
 			_hero_3d_root = _load_glb_scene(GLB_MIRROR_GATE)
 			if _hero_3d_root != null:
 				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
-				var stone_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.76, 0.90, 1.0), Color(0.10, 0.16, 0.28), 0.56, 0.65, Color.BLACK, 0.0026, "res://assets/textures/relics/relic_stone_normal.png")
-				var gold_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.90, 0.52), Color(0.24, 0.16, 0.06), 0.88, 0.72, Color(0.22, 0.16, 0.04), 0.0022)
-				var mir_glass := ShaderMaterial.new()
-				mir_glass.shader = SHADER_GLASS_3D
-				mir_glass.set_shader_parameter("glass_tint", Color(0.56, 0.92, 1.0, 1.0))
-				mir_glass.set_shader_parameter("base_alpha", 0.52)
-				mir_glass.set_shader_parameter("rim_alpha", 0.48)
-				mir_glass.set_shader_parameter("spec_strength", 1.8)
+				var stone_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.62, 0.68, 0.78), Color(0.08, 0.10, 0.16), 0.88, 0.75, Color.BLACK, 0.0024, "res://assets/textures/relics/relic_stone_normal.png")
+				var gold_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.44), Color(0.24, 0.14, 0.04), 0.94, 0.76, Color(0.24, 0.18, 0.04), 0.0022)
+				var patina_tex := _load_tex_25d("res://assets/textures/power_heroes/mirror_marble_ink.png")
+				_mirror_surface_mat = ShaderMaterial.new()
+				_mirror_surface_mat.shader = SHADER_ANTIQUE_MIRROR
+				if patina_tex != null:
+					_mirror_surface_mat.set_shader_parameter("albedo_tex", patina_tex)
+				_mirror_surface_mat.set_shader_parameter("is_shard_layer", false)
+				_mirror_surface_mat.set_shader_parameter("portal_intensity", 0.78)
+				_mirror_shard_surface_mat = ShaderMaterial.new()
+				_mirror_shard_surface_mat.shader = SHADER_ANTIQUE_MIRROR
+				if patina_tex != null:
+					_mirror_shard_surface_mat.set_shader_parameter("albedo_tex", patina_tex)
+				_mirror_shard_surface_mat.set_shader_parameter("is_shard_layer", true)
+				_mirror_shard_surface_mat.set_shader_parameter("portal_intensity", 1.25)
 				for nm in _hero_3d_parts.keys():
 					var mi := _hero_3d_parts[nm] as MeshInstance3D
 					if nm == "StoneArchFrame":
 						mi.material_override = stone_m
 					elif nm == "GildedFiligree":
 						mi.material_override = gold_m
-					elif "MirrorGlass" in nm:
-						mi.material_override = mir_glass
-				_hero_3d_root.position = Vector3(0.0, 0.06, -0.18)
+					elif nm == "MirrorGlassL":
+						mi.material_override = _mirror_surface_mat
+					elif nm == "MirrorGlassR":
+						mi.material_override = _mirror_shard_surface_mat
+				_hero_3d_root.position = Vector3(0.0, 0.04, -0.18)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.03})
-			var mir_25d := _spawn_c4_25d_quad("res://assets/textures/power_c4/mirror_artifact_25d.png", Vector2(0.86, 0.96), Vector3(0.0, 0.44, -0.13), Color(0.55, 0.94, 1.0))
-			if mir_25d != null:
-				_hybrid_stage_root.add_child(mir_25d)
-				_hybrid_spinners.append({"node": mir_25d, "spin_y": 14.0, "bob": 0.03})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.028, "base_scale": 1.38})
 
 			_attach_cel_slashes(Color(0.45, 0.92, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), Color(0.78, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 0.0)
 
 			for mi in range(2):
 				var mc := _create_card_quad_node(tex_path, CARD_BACK_TEX, _accent, Vector2(0.18, 0.26))
-				mc.position = Vector3((-0.46 if mi == 0 else 0.46), 0.36, 0.04)
+				mc.position = Vector3((-0.62 if mi == 0 else 0.62), 0.42, 0.06)
 				_hybrid_stage_root.add_child(mc)
-				_hybrid_spinners.append({"node": mc, "spin_y": 140.0 if mi == 0 else -140.0, "bob": 0.08})
+				_hybrid_spinners.append({"node": mc, "spin_y": 140.0 if mi == 0 else -140.0, "bob": 0.08, "base_scale": 1.05})
 
 			# 28 Faceted True-3D Shattered Crystal Shards (power_mirror_shard.glb)
 			_shard_template = load(GLB_MIRROR_SHARD) as PackedScene if ResourceLoader.exists(GLB_MIRROR_SHARD) else null
@@ -2519,6 +2537,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = _fluid_mat
 				_hero_3d_root.position = Vector3(0.0, 0.06, -0.06)
 				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.02, "base_scale": 1.38})
 
 			# 18 Bubbling Emerald Sculpted 3D Elixir Droplets popping out of crucible (zero SphereMesh!)
 			var ed_tmpl: PackedScene = load(GLB_LIQUID_DROP) as PackedScene if ResourceLoader.exists(GLB_LIQUID_DROP) else null
@@ -2610,13 +2629,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = pup_m
 					else:
 						mi.material_override = sun_m
-				_hero_3d_root.position = Vector3(0.0, 0.46, -0.18)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.18)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045})
-			var ora_25d := _spawn_c4_25d_quad("res://assets/textures/power_c4/oracle_astrolabe_25d.png", Vector2(0.88, 0.88), Vector3(0.0, 0.48, -0.22), Color(0.45, 0.98, 0.88))
-			if ora_25d != null:
-				_hybrid_stage_root.add_child(ora_25d)
-				_hybrid_spinners.append({"node": ora_25d, "spin_y": -22.0, "bob": 0.045})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.44})
 			_attach_cel_slashes(Color(0.38, 0.98, 0.84, 1.0), Color(0.84, 1.0, 0.94, 1.0), Color(0.76, 0.56, 1.0, 1.0), Color(0.94, 0.84, 1.0, 1.0), 0.4)
 			var o_shard_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.45, 0.98, 0.86), Color(0.14, 0.10, 0.28), 0.92, 0.84, Color(0.28, 0.88, 0.74), 0.0016)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_MIRROR_SHARD, 14, o_shard_m, "orbit", 0.52)
@@ -2647,16 +2662,28 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				_fluid_mat.set_shader_parameter("base_color", Color(1.0, 0.78, 0.14, 1.0))
 				_fluid_mat.set_shader_parameter("deep_color", Color(0.45, 0.24, 0.02, 1.0))
 				_fluid_mat.set_shader_parameter("rim_glow", Color(1.0, 0.96, 0.54, 1.0))
+				var knuckle_xform := {
+					"ThumbFinger":  {"pos": Vector3(-0.082, 0.165, 0.025), "rot": Vector3(-14.0, 28.0, 44.0)},
+					"IndexFinger":  {"pos": Vector3(-0.056, 0.246, 0.012), "rot": Vector3(12.0, 0.0, 12.0)},
+					"MiddleFinger": {"pos": Vector3(-0.018, 0.252, 0.012), "rot": Vector3(14.0, 0.0, 3.0)},
+					"RingFinger":   {"pos": Vector3(0.020, 0.248, 0.012),  "rot": Vector3(13.0, 0.0, -5.0)},
+					"PinkyFinger":  {"pos": Vector3(0.056, 0.238, 0.012),  "rot": Vector3(10.0, 0.0, -14.0)},
+				}
 				for nm in _hero_3d_parts.keys():
 					var mi := _hero_3d_parts[nm] as MeshInstance3D
 					if nm == "MoltenGoldSurface":
 						mi.material_override = _fluid_mat
 					else:
 						mi.material_override = gld_m
+					if knuckle_xform.has(nm):
+						var kf: Dictionary = knuckle_xform[nm]
+						mi.position = kf["pos"] as Vector3
+						mi.rotation_degrees = kf["rot"] as Vector3
+						mi.set_meta("base_rx", mi.rotation_degrees.x)
 				_hero_3d_root.position = Vector3(0.0, 0.36, -0.14)
 				_hero_3d_root.rotation_degrees = Vector3(14.0, 12.0, 0.0)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.42})
 			_attach_cel_slashes(Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.94, 0.68, 1.0), Color(1.0, 0.68, 0.14, 1.0), Color(1.0, 0.88, 0.50, 1.0), 1.0)
 			var florin_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.32), Color(0.28, 0.18, 0.02), 0.96, 0.82, Color(0.42, 0.30, 0.04), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 26, florin_mat, "rain_bounce", 0.78)
@@ -2681,7 +2708,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			if _hero_3d_root != null:
 				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
 				var mask_m := _make_3d_hero_mat("res://assets/textures/power_heroes/bone_ivory_ink.png", Color(1.0, 0.94, 0.88), Color(0.22, 0.08, 0.24), 0.72, 0.65, Color.BLACK, 0.0024)
-				var silk_m := _make_3d_hero_mat("res://assets/textures/power_heroes/jester_silk_ink.png", Color(0.98, 0.40, 0.92), Color(0.24, 0.04, 0.22), 0.56, 0.62, Color(0.32, 0.06, 0.28), 0.0024)
+				var silk_m := _make_3d_hero_mat("res://assets/textures/power_heroes/jester_brocade_ink.png", Color(1.04, 0.86, 0.96), Color(0.24, 0.04, 0.22), 0.62, 0.68, Color(0.28, 0.05, 0.24), 0.0024)
 				var bell_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.88, 0.36), Color(0.26, 0.16, 0.04), 0.94, 0.78, Color(0.28, 0.20, 0.04), 0.0020)
 				for nm in _hero_3d_parts.keys():
 					var mi := _hero_3d_parts[nm] as MeshInstance3D
@@ -2693,11 +2720,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = mask_m
 				_hero_3d_root.position = Vector3(0.0, 0.44, -0.16)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 22.0, "bob": 0.06})
-			var jes_25d := _spawn_c4_25d_quad("res://assets/textures/power_c4/jester_chaos_25d.png", Vector2(0.86, 0.86), Vector3(0.0, 0.48, -0.20), Color(0.98, 0.46, 0.94))
-			if jes_25d != null:
-				_hybrid_stage_root.add_child(jes_25d)
-				_hybrid_spinners.append({"node": jes_25d, "spin_y": -18.0, "bob": 0.06})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 20.0, "bob": 0.055, "base_scale": 1.46})
 			for psi in range(4):
 				var str_qm := QuadMesh.new()
 				str_qm.size = Vector2(0.008, 0.85)
@@ -2721,9 +2744,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			for ci in range(6):
 				var a := float(ci) * (TAU / 6.0)
 				var jc := _create_card_quad_node(CARD_BACK_TEX, CARD_BACK_TEX, _accent if ci % 2 == 0 else Color(1.0, 0.82, 0.28), Vector2(0.14, 0.20))
-				jc.position = Vector3(cos(a) * 0.44, 0.36 + float(ci % 3) * 0.10, sin(a) * 0.44)
+				jc.position = Vector3(cos(a) * 0.72, 0.42 + float(ci % 3) * 0.12, -0.20 + sin(a) * 0.36)
 				_hybrid_stage_root.add_child(jc)
-				_hybrid_spinners.append({"node": jc, "spin_y": 240.0, "bob": 0.12, "phase": a})
+				_hybrid_spinners.append({"node": jc, "spin_y": 240.0, "bob": 0.10, "phase": a, "base_scale": 0.95})
 			var j_coin_m := _make_3d_hero_mat("res://assets/textures/power_heroes/jester_silk_ink.png", Color(0.98, 0.48, 0.94), Color(0.24, 0.04, 0.26), 0.88, 0.76, Color(0.55, 0.14, 0.52), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, j_coin_m, "burst", 0.72)
 
@@ -2736,7 +2759,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			if _hero_3d_root != null:
 				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
 				var book_m := _make_3d_hero_mat("res://assets/textures/power_heroes/obsidian_iron_ink.png", Color(0.56, 0.26, 0.88), Color(0.08, 0.02, 0.14), 0.72, 0.74, Color(0.32, 0.08, 0.62), 0.0024)
-				var page_m := _make_3d_hero_mat("res://assets/textures/power_heroes/bone_ivory_ink.png", Color(0.92, 0.88, 0.78), Color(0.16, 0.10, 0.22), 0.32, 0.35, Color.BLACK, 0.0018)
+				var page_m := _make_3d_hero_mat("res://assets/textures/power_heroes/grimoire_parchment_ink.png", Color(0.98, 0.94, 0.84), Color(0.16, 0.10, 0.22), 0.36, 0.38, Color.BLACK, 0.0018)
 				var chn_m := _make_3d_hero_mat("res://assets/textures/power_heroes/storm_steel_ink.png", Color(0.68, 0.72, 0.86), Color(0.10, 0.08, 0.18), 0.90, 0.70, Color(0.18, 0.06, 0.32), 0.0020)
 				for nm in _hero_3d_parts.keys():
 					var mi := _hero_3d_parts[nm] as MeshInstance3D
@@ -2746,13 +2769,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = chn_m
 					else:
 						mi.material_override = book_m
-				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045})
-			var hex_25d := _spawn_c4_25d_quad("res://assets/textures/power_c4/hex_grimoire_25d.png", Vector2(0.92, 0.84), Vector3(0.0, 0.46, -0.19), Color(0.72, 0.34, 1.0))
-			if hex_25d != null:
-				_hybrid_stage_root.add_child(hex_25d)
-				_hybrid_spinners.append({"node": hex_25d, "spin_y": -10.0, "bob": 0.04})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.48})
 			_attach_cel_slashes(Color(0.68, 0.28, 1.0, 1.0), Color(0.88, 0.68, 1.0, 1.0), Color(0.45, 0.16, 0.85, 1.0), Color(0.82, 0.56, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
@@ -2792,11 +2811,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = mag_m
 				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05})
-			var mag_25d := _spawn_c4_25d_quad("res://assets/textures/power_c4/magnet_lodestone_25d.png", Vector2(0.88, 0.88), Vector3(0.0, 0.48, -0.19), Color(0.36, 0.94, 1.0))
-			if mag_25d != null:
-				_hybrid_stage_root.add_child(mag_25d)
-				_hybrid_spinners.append({"node": mag_25d, "spin_y": -16.0, "bob": 0.05})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05, "base_scale": 1.46})
 			_magnet_arcs_mesh = ImmediateMesh.new()
 			_magnet_arcs_inst = MeshInstance3D.new()
 			_magnet_arcs_inst.mesh = _magnet_arcs_mesh
@@ -2841,10 +2856,6 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = steel_m
 				_hero_3d_root.position = Vector3(0.0, 0.04, 0.02)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-			var sh_25d := _spawn_c4_25d_quad("res://assets/textures/power_c4/shield_pavise_25d.png", Vector2(0.82, 0.96), Vector3(0.0, 0.46, -0.08), Color(0.55, 0.92, 1.0))
-			if sh_25d != null:
-				_hybrid_stage_root.add_child(sh_25d)
-				_hybrid_spinners.append({"node": sh_25d, "spin_y": 0.0, "bob": 0.03})
 			_attach_cel_slashes(Color(0.50, 0.90, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), Color(1.0, 0.86, 0.36, 1.0), Color(1.0, 0.94, 0.65, 1.0), 0.5)
 			var sh_splinter_m := _make_3d_hero_mat("res://assets/textures/power_heroes/dark_ash_wood_ink.png", Color(1.0, 0.84, 0.42), Color(0.18, 0.12, 0.06), 0.72, 0.64, Color(0.32, 0.22, 0.06), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_MIRROR_SHARD, 12, sh_splinter_m, "burst", 0.55)
@@ -2928,12 +2939,12 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = pmask_m
 				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045})
-			# Bleach Captain Hitsugaya Daiguren Hyorinmaru 4-Petal Ice Flower Halo (C4 SPEC_PLAGUE)
-			var ice_fl := _spawn_c4_25d_quad("res://assets/textures/power_c4/plague_ice_flower_25d.png", Vector2(1.48, 1.48), Vector3(0.0, 0.56, -0.28), Color(0.45, 0.96, 1.0))
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.44})
+			# Bleach Captain Hitsugaya Daiguren Hyorinmaru 4-Petal Ice Flower Halo (cleanly behind 3D mask!)
+			var ice_fl := _spawn_c4_25d_quad("res://assets/textures/power_c4/plague_ice_flower_25d.png", Vector2(1.56, 1.56), Vector3(0.0, 0.56, -0.48), Color(0.45, 0.96, 1.0))
 			if ice_fl != null:
 				_hybrid_stage_root.add_child(ice_fl)
-				_hybrid_spinners.append({"node": ice_fl, "spin_z": 48.0, "bob": 0.02})
+				_hybrid_spinners.append({"node": ice_fl, "spin_z": 48.0, "bob": 0.02, "base_scale": 1.0})
 			_attach_cel_slashes(Color(0.42, 0.94, 0.72, 1.0), Color(0.78, 1.0, 0.92, 1.0), Color(0.58, 0.96, 1.0, 1.0), Color(0.86, 1.0, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
@@ -2970,18 +2981,18 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = cr_gold_m
 				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04})
-			# Sovereign Decree Monumental Unfurling Parchment + Flanking Banners (C4 SPEC_CROWN)
-			var cr_dec := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.98, 1.06), Vector3(0.0, 0.52, -0.24), Color(1.0, 0.88, 0.36))
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.42})
+			# Sovereign Decree Parchment + Flanking Banners cleanly clear behind the 10x Imperial Crown
+			var cr_dec := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.96, 1.04), Vector3(0.0, 0.54, -0.48), Color(1.0, 0.88, 0.36))
 			if cr_dec != null:
 				_hybrid_stage_root.add_child(cr_dec)
-				_hybrid_spinners.append({"node": cr_dec, "spin_y": 0.0, "bob": 0.025})
+				_hybrid_spinners.append({"node": cr_dec, "spin_y": 0.0, "bob": 0.025, "base_scale": 1.0})
 			for b_side in [-1.0, 1.0]:
-				var bn_nd := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.24, 0.72), Vector3(b_side * 0.58, 0.56, -0.18), Color(0.98, 0.24, 0.28))
+				var bn_nd := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.24, 0.72), Vector3(b_side * 0.82, 0.58, -0.38), Color(0.98, 0.24, 0.28))
 				if bn_nd != null:
 					bn_nd.rotation_degrees = Vector3(0.0, b_side * -14.0, b_side * 4.0)
 					_hybrid_stage_root.add_child(bn_nd)
-					_hybrid_spinners.append({"node": bn_nd, "spin_y": b_side * 5.0, "bob": 0.032, "phase": 0.6 if b_side > 0.0 else 0.0})
+					_hybrid_spinners.append({"node": bn_nd, "spin_y": b_side * 5.0, "bob": 0.032, "phase": 0.6 if b_side > 0.0 else 0.0, "base_scale": 1.0})
 			_attach_cel_slashes(Color(1.0, 0.88, 0.36, 1.0), Color(1.0, 0.95, 0.72, 1.0), Color(0.98, 0.24, 0.28, 1.0), Color(1.0, 0.78, 0.74, 1.0), 1.0)
 			var cr_fl_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.36), Color(0.28, 0.18, 0.03), 0.96, 0.82, Color(0.45, 0.32, 0.05), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, cr_fl_m, "rise", 0.68)
@@ -3018,15 +3029,27 @@ func _spawn_hybrid_motes(count: int, mesh: Mesh, mesh_scale: Vector3, mat: Mater
 
 
 func _animate_hybrid_power(t: float) -> void:
+	var dur_s := _get_duration()
+	var hitstop_t := dur_s * 0.56
 	_fire_beat("impact_main", 1.56, "card_ace_strike", -2.5, 1.05)
 	_fire_beat("echo_climax", 2.24, "anim_sword_cleave", -4.0, 1.15)
 	if not is_instance_valid(_hybrid_stage_root):
 		return
 
 	var vis_u := clampf((t - 0.55) / 0.50, 0.0, 1.0)
-	var out_u := 1.0 if t < 3.25 else clampf(1.0 - (t - 3.25) / 0.85, 0.0, 1.0)
+	var fade_at := dur_s - 0.85
+	var out_u := 1.0 if t < fade_at else clampf(1.0 - (t - fade_at) / 0.80, 0.0, 1.0)
 	var env := vis_u * out_u
 	_hybrid_stage_root.visible = env > 0.01
+
+	if _mirror_surface_mat != null:
+		var m_burst := 0.78 + exp(-pow((t - hitstop_t) * 2.4, 2.0)) * 0.65
+		_mirror_surface_mat.set_shader_parameter("time_sec", t)
+		_mirror_surface_mat.set_shader_parameter("portal_intensity", m_burst)
+	if _mirror_shard_surface_mat != null:
+		var s_burst := 1.10 + exp(-pow((t - hitstop_t) * 2.4, 2.0)) * 0.75
+		_mirror_shard_surface_mat.set_shader_parameter("time_sec", t)
+		_mirror_shard_surface_mat.set_shader_parameter("portal_intensity", s_burst)
 
 	var sheen_v := fmod(maxf(0.0, t - 1.25) * 0.95, 1.8) - 0.3
 	if _hero_25d_mat != null:
@@ -3094,7 +3117,9 @@ func _animate_hybrid_power(t: float) -> void:
 			sp["base_rot"] = nd.rotation_degrees
 		var b_pos: Vector3 = sp["base_pos"]
 		var b_rot: Vector3 = sp["base_rot"]
-		var s_sc := maxf(0.05, env * (1.18 if (t >= 3.80 and t <= 4.80) else 1.0))
+		var base_sc := float(sp.get("base_scale", 1.0))
+		var climax_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.14
+		var s_sc := maxf(0.05, env * base_sc * climax_surge)
 		nd.scale = Vector3.ONE * s_sc
 		nd.rotation_degrees = b_rot + Vector3(float(sp.get("spin_x", 0.0)), float(sp.get("spin_y", 0.0)), float(sp.get("spin_z", 0.0))) * t
 		nd.position = b_pos + Vector3(0.0, sin(t * 4.5 + float(sp.get("phase", 0.0))) * float(sp.get("bob", 0.04)), 0.0)
@@ -3114,12 +3139,19 @@ func _animate_hybrid_power(t: float) -> void:
 	# Per-card True-3D sub-part animation & dynamic magnet flux
 	if is_instance_valid(_hero_3d_root):
 		match _card_id:
+			"SPEC_MIRROR":
+				var g_r := _hero_3d_parts.get("MirrorGlassR", null) as Node3D
+				if is_instance_valid(g_r):
+					var mir_pop := clampf((t - 1.25) / 0.55, 0.0, 1.0) * out_u
+					g_r.position.z = 0.035 + mir_pop * 0.055
+					g_r.rotation_degrees.z = sin(t * 2.2) * 8.0 * mir_pop
+					g_r.scale = Vector3.ONE * (0.94 + 0.12 * mir_pop)
 			"SPEC_MIDAS":
 				var grip := sin(clampf((t - 1.35) / 1.55, 0.0, 1.0) * PI)
 				for fnm in ["ThumbFinger", "IndexFinger", "MiddleFinger", "RingFinger", "PinkyFinger"]:
 					var f_nd := _hero_3d_parts.get(fnm, null) as Node3D
 					if is_instance_valid(f_nd):
-						f_nd.rotation_degrees.x = -grip * 26.0
+						f_nd.rotation_degrees.x = float(f_nd.get_meta("base_rx", 12.0)) + grip * 32.0
 			"SPEC_ORACLE":
 				var lid_open := clampf(env * 1.35, 0.0, 1.0)
 				var top_lid := _hero_3d_parts.get("EyelidTop", null) as Node3D
@@ -3158,15 +3190,15 @@ func _animate_hybrid_power(t: float) -> void:
 					chns.rotation_degrees.z = sin(t * 9.0) * 6.0 * open_u
 			"SPEC_MAGNET":
 				if is_instance_valid(_magnet_arcs_inst) and _magnet_arcs_mesh != null:
-					var arc_on := (t >= 0.90 and t <= 3.70) and env > 0.02
+					var arc_on := (t >= 0.85 and t <= (dur_s - 0.65)) and env > 0.02
 					_magnet_arcs_inst.visible = arc_on
 					if arc_on and (_bolt_rebuild_acc >= 0.04 or _magnet_arcs_mesh.get_surface_count() == 0):
 						_bolt_rebuild_acc = 0.0
 						_magnet_arcs_mesh.clear_surfaces()
 						_magnet_arcs_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 						var base_m := _hero_3d_root.position
-						var n_pole := base_m + Vector3(-0.18, 0.14, 0.0)
-						var s_pole := base_m + Vector3(0.18, 0.14, 0.0)
+						var n_pole := base_m + Vector3(-0.22, 0.14, 0.0)
+						var s_pole := base_m + Vector3(0.22, 0.14, 0.0)
 						for mi in range(4):
 							_emit_bolt_ribbon(n_pole, s_pole, 7, 0.09, 0.022, Color(0.32, 0.94, 1.0, 0.96) if mi % 2 == 0 else Color(1.0, 0.32, 0.38, 0.96), _magnet_arcs_mesh)
 						for ci in range(mini(5, _hybrid_spinners.size())):
@@ -3180,8 +3212,9 @@ func _animate_hybrid_power(t: float) -> void:
 				var slam_u := ease(clampf((t - 1.20) / 0.36, 0.0, 1.0), 2.1)
 				var s_l := _hero_3d_parts.get("ShieldLeft", null) as Node3D
 				var s_r := _hero_3d_parts.get("ShieldRight", null) as Node3D
-				_hero_3d_root.position = Vector3(0.0, lerpf(0.42, 0.04, slam_u), 0.02)
-				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env * lerpf(0.75, 1.02, slam_u))
+				var sh_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.12
+				_hero_3d_root.position = Vector3(0.0, lerpf(0.42, 0.02, slam_u), 0.02)
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env * lerpf(1.05, 1.42, slam_u) * sh_surge)
 				_hero_3d_root.rotation_degrees = Vector3(0.0, sin(t * 1.4) * 14.0, 0.0)
 				if is_instance_valid(s_l):
 					s_l.position.x = lerpf(-0.22, -0.02, slam_u)
@@ -3189,7 +3222,8 @@ func _animate_hybrid_power(t: float) -> void:
 					s_r.position.x = lerpf(0.22, 0.02, slam_u)
 			"SPEC_GAMBLER":
 				var w_spin := ease(clampf((t - 0.65) / 2.25, 0.0, 1.0), 0.35) * 1080.0
-				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env)
+				var g_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.12
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env * 1.40 * g_surge)
 				_hero_3d_root.rotation_degrees = Vector3(-6.0, sin(t * 1.3) * 12.0, 0.0)
 				var f_wheel := _hero_3d_parts.get("FortuneWheel", null) as Node3D
 				var w_ptr := _hero_3d_parts.get("WheelPointer", null) as Node3D
@@ -3201,9 +3235,9 @@ func _animate_hybrid_power(t: float) -> void:
 					_gambler_dice_root.visible = env > 0.02
 					var d_u := clampf((t - 0.85) / 1.45, 0.0, 1.0)
 					var bounce_h := absf(sin(d_u * PI * 3.0)) * 0.24 * (1.0 - d_u)
-					_gambler_dice_root.position = Vector3(sin(t * 2.2) * 0.14 * (1.0 - d_u), 0.12 + bounce_h, lerpf(-0.34, 0.12, ease(d_u, 0.5)))
+					_gambler_dice_root.position = Vector3(sin(t * 2.2) * 0.14 * (1.0 - d_u), 0.14 + bounce_h, lerpf(-0.34, 0.12, ease(d_u, 0.5)))
 					_gambler_dice_root.rotation_degrees = Vector3((1.0 - d_u) * 540.0, (1.0 - d_u) * 420.0 + 18.0, (1.0 - d_u) * 320.0)
-					_gambler_dice_root.scale = Vector3.ONE * maxf(0.05, env)
+					_gambler_dice_root.scale = Vector3.ONE * maxf(0.05, env * 1.35)
 			"SPEC_PLAGUE":
 				var fc := _hero_3d_parts.get("FrostCrown", null) as Node3D
 				if is_instance_valid(fc):
@@ -3219,7 +3253,7 @@ func _animate_hybrid_power(t: float) -> void:
 		var edn := ed["node"] as Node3D
 		if not is_instance_valid(edn):
 			continue
-		if t >= 0.85 and t <= 3.55:
+		if t >= 0.85 and t <= (dur_s - 0.65):
 			var life := fmod((t - 0.85) * float(ed["spd"]) + float(ed["phase"]), 1.0)
 			var a := float(ed["angle"])
 			var rad := float(ed["rad"]) * (0.6 + life * 0.9)
@@ -3233,14 +3267,14 @@ func _animate_hybrid_power(t: float) -> void:
 		var msn := ms["node"] as Node3D
 		if not is_instance_valid(msn):
 			continue
-		if t >= 1.10 and t <= 3.65:
+		if t >= 1.10 and t <= (dur_s - 0.55):
 			msn.visible = true
 			var life := fmod((t - 1.10) * float(ms["spd"]) + float(ms["phase"]), 1.0)
 			var a := float(ms["angle"]) + life * 2.2
 			var r := float(ms["rad"]) * (0.35 + life * 0.95)
 			msn.position = Vector3(cos(a) * r * 1.1, 0.30 + sin(life * PI) * 0.65, sin(a) * r * 1.1 - 0.14)
 			msn.rotation_degrees = Vector3(life * 280.0, rad_to_deg(-a), life * 190.0)
-			msn.scale = Vector3.ONE * sin(life * PI) * 1.1
+			msn.scale = Vector3.ONE * sin(life * PI) * 1.15
 		else:
 			msn.visible = false
 
@@ -3249,7 +3283,7 @@ func _animate_hybrid_power(t: float) -> void:
 		var m_mat: ShaderMaterial = m.get("mat", null) as ShaderMaterial
 		if not is_instance_valid(mn):
 			continue
-		if t >= 0.75 and t < 3.55:
+		if t >= 0.75 and t < (dur_s - 0.60):
 			mn.visible = true
 			var life := fmod((t - 0.75) * float(m["spd"]) + float(m["phase"]), 1.0)
 			var a := float(m["angle"]) + life * 3.4
@@ -3275,11 +3309,12 @@ func _animate_hybrid_power(t: float) -> void:
 
 
 func _animate_glb_motes(t: float, env: float) -> void:
+	var dur_s := _get_duration()
 	for mp in _mote_3d_pools:
 		var nd: Node3D = mp.get("node", null) as Node3D
 		if not is_instance_valid(nd):
 			continue
-		if t >= 0.85 and t <= 3.75 and env > 0.02:
+		if t >= 0.85 and t <= (dur_s - 0.55) and env > 0.02:
 			var spd := float(mp.get("spd", 1.0))
 			var ph := float(mp.get("phase", 0.0))
 			var life := fmod((t - 0.85) * spd + ph, 1.0)
@@ -3340,7 +3375,7 @@ func _animate_glb_motes(t: float, env: float) -> void:
 		if not is_instance_valid(dn):
 			continue
 		var dt_u := t - (0.75 + float(grd["phase"]))
-		if dt_u > 0.0 and t < 3.80:
+		if dt_u > 0.0 and t < (dur_s - 0.45):
 			dn.visible = true
 			var drop_p := clampf(dt_u / 0.52, 0.0, 1.0)
 			var y_pos := lerpf(1.65, 0.035, drop_p * drop_p)
@@ -3698,11 +3733,10 @@ func _build_d3_spectacle_swarm(card_id: String) -> void:
 			"rz": _rng.randf_range(-0.60, 0.65),
 		})
 
-	# Signature D3 3D Structural Spectacles (Wings, Spires, Lightning, Banners)
-	if card_id in ["SPEC_PHOENIX", "SPEC_PLAGUE"]:
-		var is_ice := (card_id == "SPEC_PLAGUE")
-		var wing_tex := "res://assets/textures/power_c4/plague_ice_flower_25d.png" if is_ice else "res://assets/textures/power_c4/phoenix_woodcut_25d.png"
-		var wing_col := Color(0.56, 0.96, 1.0, 0.88) if is_ice else Color(1.0, 0.56, 0.16, 0.92)
+	# Signature D3 3D Structural Spectacles (Hitsugaya Ice Wings, Spires, Lightning, Banners)
+	if card_id == "SPEC_PLAGUE":
+		var wing_tex := "res://assets/textures/power_c4/plague_ice_flower_25d.png"
+		var wing_col := Color(0.56, 0.96, 1.0, 0.88)
 		var lw := _spawn_c4_25d_quad(wing_tex, Vector2(0.95, 1.15), _impact_pos + Vector3(-0.62, 0.68, -0.22), wing_col)
 		var rw := _spawn_c4_25d_quad(wing_tex, Vector2(0.95, 1.15), _impact_pos + Vector3(0.62, 0.68, -0.22), wing_col)
 		if lw != null:
@@ -3806,7 +3840,7 @@ func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
 						pos = _impact_pos + Vector3(cos(ang) * rad, lerpf(0.02, 1.85, ph), sin(ang) * rad)
 						sc *= 1.15
 					"phoenix_embers":
-						var fly_lift := ease(clampf((t - 2.55) / 1.35, 0.0, 1.0), 1.8) * 1.85
+						var fly_lift := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.85
 						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.4 + ph * 0.9)), 0.08 + ph * 1.75 + fly_lift, sin(ang) * rad - fly_lift * 0.8)
 					"blizzard_lotus":
 						var tgt := _impact_pos + rival_off * 0.55
@@ -3823,7 +3857,7 @@ func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
 		_d3_wing_right.visible = show_w
 		if show_w:
 			var flap := sin(t * 7.5) * 18.0
-			var soar := ease(clampf((t - 2.55) / 1.35, 0.0, 1.0), 1.8) * 2.25 if _card_id == "SPEC_PHOENIX" else 0.0
+			var soar := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 2.25 if _card_id == "SPEC_PHOENIX" else 0.0
 			_d3_wing_left.position = _impact_pos + Vector3(-0.62 - wing_env * 0.14, 0.68 + soar, -0.22 - soar * 0.6)
 			_d3_wing_right.position = _impact_pos + Vector3(0.62 + wing_env * 0.14, 0.68 + soar, -0.22 - soar * 0.6)
 			_d3_wing_left.rotation_degrees = Vector3(-8.0, 22.0 + flap, 10.0)
