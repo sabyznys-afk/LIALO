@@ -206,15 +206,17 @@ func _run_all() -> void:
 	bt.call("start_3d_battle", era, deck, true, {})
 	await _wait_frames(20)
 	var ghost_root := bt.get("tutorial_ghost_3d") as Node3D
-	_assert(is_instance_valid(ghost_root) and ghost_root.visible, "tutorial_ghost_3d must be visible in tutorial")
+	var opp_root := bt.get("opp_silhouette_root") as Node3D
+	_assert(is_instance_valid(opp_root) and opp_root.visible and opp_root.find_child("OppWoodcut25D_theodoric", true, false) != null, "Magister Theodoric must be seated as opponent in tutorial")
+	_assert(is_instance_valid(ghost_root) and not ghost_root.visible, "Duplicate side tutorial_ghost_3d must stay hidden in tutorial")
 	_assert(ghost_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load in tutorial_ghost_3d")
 	_assert(ghost_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load in tutorial_ghost_3d")
 	_assert(ghost_root.find_child("GhostJawGLB", true, false) != null, "GhostJawGLB must load in tutorial_ghost_3d")
-	# Frame camera nicely on Ghost v2 so we can inspect body & face directly!
+	# Frame camera nicely on seated Magister Theodoric so we can inspect body & face directly!
 	var bt_cam := bt.get("cam") as Camera3D
-	if is_instance_valid(bt_cam):
+	if is_instance_valid(bt_cam) and is_instance_valid(opp_root):
 		bt.set("cam_impact_active", true)
-		bt_cam.look_at_from_position(ghost_root.global_position + Vector3(0.45, 0.68, 0.92), ghost_root.global_position + Vector3(0.0, 0.56, 0.0), Vector3.UP)
+		bt_cam.look_at_from_position(opp_root.global_position + Vector3(0.18, 0.72, 1.38), opp_root.global_position + Vector3(0.0, 0.56, 0.0), Vector3.UP)
 		bt_cam.fov = 44.0
 	await _save_shot("verify_master_ghost_v2.png")
 	bt.queue_free()

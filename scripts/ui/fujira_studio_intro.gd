@@ -184,18 +184,18 @@ func _build_scene() -> void:
 	if ResourceLoader.exists(MOUNTAIN_SHADER_PATH):
 		_mtn_mat = ShaderMaterial.new()
 		_mtn_mat.shader = load(MOUNTAIN_SHADER_PATH) as Shader
-		_mtn_mat.set_shader_parameter("rock_tint", Color(0.86, 0.44, 0.20))
+		_mtn_mat.set_shader_parameter("rock_tint", Color(0.76, 0.52, 0.36))
 		if ResourceLoader.exists(ROCK_TEX_PATH):
 			_mtn_mat.set_shader_parameter("rock_tex", load(ROCK_TEX_PATH) as Texture2D)
 		_mtn_mat.set_shader_parameter("uv_scale", Vector2(3.8, 3.8))
 		_mtn_mat.set_shader_parameter("peak_height", 3.06)
-		_mtn_mat.set_shader_parameter("snow_line_ratio", 0.80)
-		_mtn_mat.set_shader_parameter("snow_col", Color(0.98, 0.95, 0.88))
-		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.76, 0.64, 0.56))
-		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.92, 0.74))
-		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.42)
-		_mtn_mat.set_shader_parameter("sparkle_strength", 0.45)
-		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.42, 0.24, 0.20))
+		_mtn_mat.set_shader_parameter("snow_line_ratio", 0.78)
+		_mtn_mat.set_shader_parameter("snow_col", Color(0.98, 0.96, 0.92))
+		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.46, 0.60, 0.82))
+		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.88, 0.64))
+		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.45)
+		_mtn_mat.set_shader_parameter("sparkle_strength", 0.52)
+		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.24, 0.20, 0.28))
 		_mtn_mat.set_shader_parameter("band_soft", 0.055)
 		if ResourceLoader.exists(OUTLINE_SHADER_PATH):
 			var m_out := ShaderMaterial.new()
@@ -478,22 +478,74 @@ func _draw_sky() -> void:
 	var horizon_y := rect.size.y * 0.62
 	var t := _time * 0.88
 	var sun_rise := clampf((t - 0.05) / 0.85, 0.0, 1.0)
-	var bg_col := Color(0.10, 0.09, 0.11).lerp(Color(0.95, 0.91, 0.85), ease(sun_rise, 0.45))
-	_sky_canvas.draw_rect(rect, bg_col)
+	var ease_rise := ease(sun_rise, 0.45)
+
+	# 8-band alpine dawn atmospheric sky gradient (dusk zenith -> rose-violet mid -> golden apricot horizon)
+	var zenith_c := Color(0.06, 0.06, 0.09).lerp(Color(0.32, 0.46, 0.68), ease_rise)
+	var mid_c := Color(0.09, 0.08, 0.11).lerp(Color(0.84, 0.68, 0.62), ease_rise)
+	var hor_c := Color(0.13, 0.10, 0.09).lerp(Color(0.98, 0.88, 0.74), ease_rise)
+	var bands := 8
+	for bi in range(bands):
+		var u0 := float(bi) / float(bands)
+		var u1 := float(bi + 1) / float(bands)
+		var band_c := zenith_c.lerp(mid_c, minf(1.0, u0 * 1.6)) if u0 < 0.55 else mid_c.lerp(hor_c, (u0 - 0.55) / 0.45)
+		_sky_canvas.draw_rect(Rect2(0.0, horizon_y * u0, rect.size.x, horizon_y * (u1 - u0) + 1.0), band_c)
+	_sky_canvas.draw_rect(Rect2(0.0, horizon_y, rect.size.x, rect.size.y - horizon_y), hor_c)
 
 	var sc := clampf(sz.y / 660.0, 0.55, 1.15)
 	var sun_y := lerpf(horizon_y + 50.0 * sc, horizon_y - 220.0 * sc, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
 	var sun_pos := Vector2(cx + 68.0 * sc, sun_y)
-	# Subtle woodcut engraving sunrise rays
-	if sun_rise > 0.12:
-		for ri in range(18):
-			var ra := float(ri) * (TAU / 18.0) + t * 0.08
-			var p_in := sun_pos + Vector2(cos(ra), sin(ra)) * (86.0 * sc)
-			var p_out := sun_pos + Vector2(cos(ra), sin(ra)) * (340.0 * sc)
-			_sky_canvas.draw_line(p_in, p_out, Color(0.96, 0.78, 0.38, 0.14 * sun_rise), 2.2)
+	var pulse := 1.0 + 0.035 * sin(t * 2.6)
 
-	_sky_canvas.draw_circle(sun_pos, 152.0 * sc * sun_rise, Color(1.0, 0.78, 0.36, 0.34 * sun_rise))
-	_sky_canvas.draw_circle(sun_pos, 84.0 * sc * sun_rise, Color(1.0, 0.88, 0.54, 0.84 * sun_rise))
+	if sun_rise > 0.05:
+		# 5 concentric soft atmospheric solar bloom halos
+		var halo_radii := [285.0, 220.0, 165.0, 122.0, 96.0]
+		var halo_alphas := [0.08, 0.14, 0.22, 0.34, 0.48]
+		for hi in range(halo_radii.size()):
+			var hc := Color(1.0, 0.62 + float(hi) * 0.07, 0.28 + float(hi) * 0.05, float(halo_alphas[hi]) * sun_rise)
+			_sky_canvas.draw_circle(sun_pos, float(halo_radii[hi]) * sc * sun_rise * pulse, hc)
+
+		# 32 alternating long/short tapered woodcut sunbeams slowly rotating
+		for ri in range(32):
+			var ra := float(ri) * (TAU / 32.0) + t * 0.055
+			var is_major := (ri % 2 == 0)
+			var r_in := (90.0 if is_major else 96.0) * sc * sun_rise
+			var r_out := (420.0 if is_major else 245.0) * sc * sun_rise * (0.94 + 0.06 * sin(t * 2.1 + float(ri)))
+			var dir_v := Vector2(cos(ra), sin(ra))
+			var perp_v := Vector2(-dir_v.y, dir_v.x) * ((5.5 if is_major else 2.8) * sc)
+			var poly := PackedVector2Array([
+				sun_pos + dir_v * r_in - perp_v,
+				sun_pos + dir_v * r_in + perp_v,
+				sun_pos + dir_v * r_out + perp_v * 0.15,
+				sun_pos + dir_v * r_out - perp_v * 0.15,
+			])
+			_sky_canvas.draw_colored_polygon(poly, Color(0.99, 0.80, 0.38, (0.20 if is_major else 0.12) * sun_rise))
+
+		# 12 counter-rotating triangular corona flame spikes around the solar rim
+		for si in range(12):
+			var sa := float(si) * (TAU / 12.0) - t * 0.085
+			var sv := Vector2(cos(sa), sin(sa))
+			var spv := Vector2(-sv.y, sv.x) * (15.0 * sc * sun_rise)
+			var sp_poly := PackedVector2Array([
+				sun_pos + sv * (74.0 * sc * sun_rise) - spv,
+				sun_pos + sv * (74.0 * sc * sun_rise) + spv,
+				sun_pos + sv * (118.0 * sc * sun_rise * pulse),
+			])
+			_sky_canvas.draw_colored_polygon(sp_poly, Color(1.0, 0.72, 0.24, 0.56 * sun_rise))
+
+		# Concentric engraved woodcut astrolabe/corona rings + 24 tick marks
+		_sky_canvas.draw_arc(sun_pos, 108.0 * sc * sun_rise, 0.0, TAU, 72, Color(0.90, 0.58, 0.18, 0.38 * sun_rise), 1.6)
+		_sky_canvas.draw_arc(sun_pos, 94.0 * sc * sun_rise, t * 0.25, t * 0.25 + TAU * 0.85, 64, Color(0.98, 0.82, 0.42, 0.48 * sun_rise), 2.0)
+		for ti in range(24):
+			var ta := float(ti) * (TAU / 24.0) - t * 0.04
+			var tv := Vector2(cos(ta), sin(ta))
+			_sky_canvas.draw_line(sun_pos + tv * (104.0 * sc * sun_rise), sun_pos + tv * (113.0 * sc * sun_rise), Color(0.92, 0.64, 0.24, 0.45 * sun_rise), 1.4)
+
+	# 4-layer solar disc (amber corona rim -> deep gold -> warm sunlit photosphere -> ivory core)
+	_sky_canvas.draw_circle(sun_pos, 82.0 * sc * sun_rise, Color(0.98, 0.66, 0.22, 0.90 * sun_rise))
+	_sky_canvas.draw_circle(sun_pos, 72.0 * sc * sun_rise, Color(1.0, 0.82, 0.38, 0.94 * sun_rise))
+	_sky_canvas.draw_circle(sun_pos, 56.0 * sc * sun_rise, Color(1.0, 0.91, 0.60, 0.96 * sun_rise))
+	_sky_canvas.draw_circle(sun_pos, 34.0 * sc * sun_rise, Color(1.0, 0.97, 0.84, 0.92 * sun_rise))
 
 
 func _draw_snowflake_star(canvas: Control, c: Vector2, r: float, ang: float, col: Color) -> void:

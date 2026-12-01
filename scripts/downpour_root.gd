@@ -359,7 +359,7 @@ const ERAS_DATA = [
 		"skin_name_cs": "Zlaté faraonovy nátepníky",
 		"glove_col": Color(0.55, 0.40, 0.12),
 		"border_col": Color(0.96, 0.74, 0.26),
-		"target": 520,
+		"target": 220,
 		"pos": Vector3(0.4, 0, 14.0),
 		"color": Color(0.91, 0.76, 0.41)
 	},
@@ -373,7 +373,7 @@ const ERAS_DATA = [
 		"skin_name_cs": "Chrániče římské legie",
 		"glove_col": Color(0.45, 0.14, 0.14),
 		"border_col": Color(0.91, 0.44, 0.32),
-		"target": 920,
+		"target": 360,
 		"pos": Vector3(-14.4, 0, 6.8),
 		"color": Color(0.90, 0.43, 0.31)
 	},
@@ -387,7 +387,7 @@ const ERAS_DATA = [
 		"skin_name_cs": "Rytířské železné rukavice",
 		"glove_col": Color(0.24, 0.29, 0.35),
 		"border_col": Color(0.58, 0.83, 0.69),
-		"target": 1500,
+		"target": 540,
 		"pos": Vector3(-14.4, 0, -7.6),
 		"color": Color(0.58, 0.83, 0.69)
 	},
@@ -401,7 +401,7 @@ const ERAS_DATA = [
 		"skin_name_cs": "Korzárská manžeta",
 		"glove_col": Color(0.10, 0.22, 0.33),
 		"border_col": Color(0.30, 0.78, 0.94),
-		"target": 2400,
+		"target": 780,
 		"pos": Vector3(8.4, 0, -11.6),
 		"color": Color(0.30, 0.78, 0.94)
 	},
@@ -415,7 +415,7 @@ const ERAS_DATA = [
 		"skin_name_cs": "Černé mafiánské rukavice",
 		"glove_col": Color(0.12, 0.12, 0.15),
 		"border_col": Color(0.78, 0.49, 1.0),
-		"target": 3800,
+		"target": 1080,
 		"pos": Vector3(17.2, 0, 0.4),
 		"color": Color(0.78, 0.49, 1.0)
 	}
@@ -1704,20 +1704,20 @@ func _build_splash_screen() -> void:
 
 	splash_mtn_mat = ShaderMaterial.new()
 	splash_mtn_mat.shader = MOUNTAIN_SHADER
-	splash_mtn_mat.set_shader_parameter("rock_tint", Color(0.86, 0.44, 0.20))
+	splash_mtn_mat.set_shader_parameter("rock_tint", Color(0.76, 0.52, 0.36))
 	var rock_tex := Toon.tex("res://assets/map/mountain_rock.png")
 	if rock_tex:
 		splash_mtn_mat.set_shader_parameter("rock_tex", rock_tex)
 	splash_mtn_mat.set_shader_parameter("uv_scale", Vector2(2.6, 2.6))
 	splash_mtn_mat.set_shader_parameter("peak_height", 3.06)
 	splash_mtn_mat.set_shader_parameter("snow_line_ratio", 1.28)
-	splash_mtn_mat.set_shader_parameter("snow_col", Color(0.96, 0.94, 0.90))
-	splash_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.50, 0.62, 0.80))
-	splash_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.95, 0.84))
+	splash_mtn_mat.set_shader_parameter("snow_col", Color(0.98, 0.96, 0.92))
+	splash_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.46, 0.60, 0.82))
+	splash_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.88, 0.64))
 	splash_mtn_mat.set_shader_parameter("wind_drift_strength", 0.62)
 	splash_mtn_mat.set_shader_parameter("sparkle_strength", 0.60)
 	splash_mtn_mat.set_shader_parameter("snow_time", 0.0)
-	splash_mtn_mat.set_shader_parameter("shadow_tint", Color(0.42, 0.24, 0.20))
+	splash_mtn_mat.set_shader_parameter("shadow_tint", Color(0.24, 0.20, 0.28))
 	splash_mtn_mat.set_shader_parameter("band_soft", 0.055)
 	var m_outline := ShaderMaterial.new()
 	m_outline.shader = preload("res://shaders/outline.gdshader")
@@ -1914,15 +1914,69 @@ func _draw_splash_sky() -> void:
 	var cx := rect.size.x * 0.5
 	var horizon_y := rect.size.y * 0.62
 	var t := splash_time * 0.88
-
+	var sc := clampf(rect.size.y / 660.0, 0.55, 1.15)
 	var sun_rise := clampf((t - 0.05) / 0.85, 0.0, 1.0)
-	var bg_col := Color(0.11, 0.10, 0.12).lerp(Color(0.95, 0.92, 0.87), ease(sun_rise, 0.45))
-	splash_sky_canvas.draw_rect(rect, bg_col)
+	var ease_rise := ease(sun_rise, 0.45)
 
-	var sun_y := lerpf(horizon_y + 50.0, horizon_y - 225.0, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
-	var sun_pos := Vector2(cx + 68.0, sun_y)
-	splash_sky_canvas.draw_circle(sun_pos, 148.0 * sun_rise, Color(1.0, 0.78, 0.36, 0.36 * sun_rise))
-	splash_sky_canvas.draw_circle(sun_pos, 82.0 * sun_rise, Color(1.0, 0.88, 0.54, 0.82 * sun_rise))
+	var zenith_c := Color(0.06, 0.06, 0.09).lerp(Color(0.32, 0.46, 0.68), ease_rise)
+	var mid_c := Color(0.09, 0.08, 0.11).lerp(Color(0.84, 0.68, 0.62), ease_rise)
+	var hor_c := Color(0.13, 0.10, 0.09).lerp(Color(0.98, 0.88, 0.74), ease_rise)
+	var bands := 8
+	for bi in range(bands):
+		var u0 := float(bi) / float(bands)
+		var u1 := float(bi + 1) / float(bands)
+		var band_c := zenith_c.lerp(mid_c, minf(1.0, u0 * 1.6)) if u0 < 0.55 else mid_c.lerp(hor_c, (u0 - 0.55) / 0.45)
+		splash_sky_canvas.draw_rect(Rect2(0.0, horizon_y * u0, rect.size.x, horizon_y * (u1 - u0) + 1.0), band_c)
+	splash_sky_canvas.draw_rect(Rect2(0.0, horizon_y, rect.size.x, rect.size.y - horizon_y), hor_c)
+
+	var sun_y := lerpf(horizon_y + 50.0 * sc, horizon_y - 220.0 * sc, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
+	var sun_pos := Vector2(cx + 68.0 * sc, sun_y)
+	var pulse := 1.0 + 0.035 * sin(t * 2.6)
+
+	if sun_rise > 0.05:
+		var halo_radii := [285.0, 220.0, 165.0, 122.0, 96.0]
+		var halo_alphas := [0.08, 0.14, 0.22, 0.34, 0.48]
+		for hi in range(halo_radii.size()):
+			var hc := Color(1.0, 0.62 + float(hi) * 0.07, 0.28 + float(hi) * 0.05, float(halo_alphas[hi]) * sun_rise)
+			splash_sky_canvas.draw_circle(sun_pos, float(halo_radii[hi]) * sc * sun_rise * pulse, hc)
+
+		for ri in range(32):
+			var ra := float(ri) * (TAU / 32.0) + t * 0.055
+			var is_major := (ri % 2 == 0)
+			var r_in := (90.0 if is_major else 96.0) * sc * sun_rise
+			var r_out := (420.0 if is_major else 245.0) * sc * sun_rise * (0.94 + 0.06 * sin(t * 2.1 + float(ri)))
+			var dir_v := Vector2(cos(ra), sin(ra))
+			var perp_v := Vector2(-dir_v.y, dir_v.x) * ((5.5 if is_major else 2.8) * sc)
+			var poly := PackedVector2Array([
+				sun_pos + dir_v * r_in - perp_v,
+				sun_pos + dir_v * r_in + perp_v,
+				sun_pos + dir_v * r_out + perp_v * 0.15,
+				sun_pos + dir_v * r_out - perp_v * 0.15,
+			])
+			splash_sky_canvas.draw_colored_polygon(poly, Color(0.99, 0.80, 0.38, (0.20 if is_major else 0.12) * sun_rise))
+
+		for si in range(12):
+			var sa := float(si) * (TAU / 12.0) - t * 0.085
+			var sv := Vector2(cos(sa), sin(sa))
+			var spv := Vector2(-sv.y, sv.x) * (15.0 * sc * sun_rise)
+			var sp_poly := PackedVector2Array([
+				sun_pos + sv * (74.0 * sc * sun_rise) - spv,
+				sun_pos + sv * (74.0 * sc * sun_rise) + spv,
+				sun_pos + sv * (118.0 * sc * sun_rise * pulse),
+			])
+			splash_sky_canvas.draw_colored_polygon(sp_poly, Color(1.0, 0.72, 0.24, 0.56 * sun_rise))
+
+		splash_sky_canvas.draw_arc(sun_pos, 108.0 * sc * sun_rise, 0.0, TAU, 72, Color(0.90, 0.58, 0.18, 0.38 * sun_rise), 1.6)
+		splash_sky_canvas.draw_arc(sun_pos, 94.0 * sc * sun_rise, t * 0.25, t * 0.25 + TAU * 0.85, 64, Color(0.98, 0.82, 0.42, 0.48 * sun_rise), 2.0)
+		for ti in range(24):
+			var ta := float(ti) * (TAU / 24.0) - t * 0.04
+			var tv := Vector2(cos(ta), sin(ta))
+			splash_sky_canvas.draw_line(sun_pos + tv * (104.0 * sc * sun_rise), sun_pos + tv * (113.0 * sc * sun_rise), Color(0.92, 0.64, 0.24, 0.45 * sun_rise), 1.4)
+
+	splash_sky_canvas.draw_circle(sun_pos, 82.0 * sc * sun_rise, Color(0.98, 0.66, 0.22, 0.90 * sun_rise))
+	splash_sky_canvas.draw_circle(sun_pos, 72.0 * sc * sun_rise, Color(1.0, 0.82, 0.38, 0.94 * sun_rise))
+	splash_sky_canvas.draw_circle(sun_pos, 56.0 * sc * sun_rise, Color(1.0, 0.91, 0.60, 0.96 * sun_rise))
+	splash_sky_canvas.draw_circle(sun_pos, 34.0 * sc * sun_rise, Color(1.0, 0.97, 0.84, 0.92 * sun_rise))
 
 
 func _krivan_bird_flight_pos(gp: float) -> Vector3:
@@ -5503,25 +5557,7 @@ func _spawn_era_monument(era: Dictionary) -> void:
 			marq.material_override = Toon.mat(Color(0.88, 0.62, 0.24), "", 0.025, Vector2.ONE, Color(0.55, 0.35, 0.10))
 			m_root.add_child(marq)
 
-	# Ikona éry vznášajúca sa nad monumentom
-	var icons_tex := Toon.tex("res://assets/map/era_icons.png")
-	var idx := ERAS_DATA.find(era)
-	if icons_tex and idx >= 0:
-		var spr := Sprite3D.new()
-		var atlas := AtlasTexture.new()
-		atlas.atlas = icons_tex
-		var w := icons_tex.get_width() / 5.0
-		atlas.region = Rect2(w * idx, 0, w, icons_tex.get_height())
-		spr.texture = atlas
-		spr.pixel_size = 0.0085
-		spr.modulate = Color(0.92, 0.85, 0.72)
-		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		spr.position = Vector3(0, 4.05, 0)
-		spr.set_meta("base_y", 4.05)
-		m_root.add_child(spr)
-		era_medallions.append(spr)
-
-	# Čistý popisok podstavca vpredu dole (neprekrýva stavbu ani znak)
+	# Čistý popisok podstavca vpredu dole (žiadne vznášajúce sa piktogramy nad budovami)
 	var label3d := Label3D.new()
 	label3d.text = _tr(str(era["name"]), str(era.get("name_cs", era["name"])))
 	label3d.font = _get_font(true)
@@ -5689,31 +5725,6 @@ func _build_3d_hud() -> void:
 					])
 					book_folio_fx.draw_colored_polygon(arr_poly, a_col)
 					book_folio_fx.draw_polyline(arr_poly + PackedVector2Array([arr_poly[0]]), Color(0.08, 0.04, 0.02, a_col.a), 1.6)
-
-			# Draw prominent bouncing Target Arrow + Step-by-Step Banner directly above the selected Era monument!
-			var target_idx := clampi(selected_era_idx, 0, ERAS_DATA.size() - 1)
-			var mon_w: Vector3 = ERAS_DATA[target_idx]["pos"] + Vector3(0.0, 3.4, 0.0)
-			if not cam_3d.is_position_behind(mon_w):
-				var mon_2d := cam_3d.unproject_position(mon_w)
-				mon_2d.x = clampf(mon_2d.x, 150.0, vp.x - 150.0)
-				mon_2d.y = clampf(mon_2d.y, 145.0, vp.y - 140.0)
-				var bob_y := sin(t * 4.8) * 7.0
-				var tip := mon_2d + Vector2(0.0, bob_y)
-				# Big golden downward-pointing arrow (šipka)
-				var big_arr := PackedVector2Array([
-					tip,
-					tip + Vector2(-18.0, -24.0),
-					tip + Vector2(-7.0, -24.0),
-					tip + Vector2(-7.0, -44.0),
-					tip + Vector2(7.0, -44.0),
-					tip + Vector2(7.0, -24.0),
-					tip + Vector2(18.0, -24.0),
-				])
-				book_folio_fx.draw_colored_polygon(big_arr, Color(1.0, 0.86, 0.24, 0.98 * open_u))
-				book_folio_fx.draw_polyline(big_arr + PackedVector2Array([big_arr[0]]), Color(0.08, 0.03, 0.02, 0.96 * open_u), 2.4)
-				var era_title := _tr(str(ERAS_DATA[target_idx].get("name", "Era")), str(ERAS_DATA[target_idx].get("name_cs", "Epocha")))
-				var guide_txt := _tr("STEP %d: %s — CLICK!" % [target_idx + 1, era_title], "KROK %d: %s — KLIKNI!" % [target_idx + 1, era_title])
-				_draw_cloud_bubble(book_folio_fx, tip + Vector2(0.0, -64.0), guide_txt, df, 0.98 * open_u, 1.04 * open_u, true)
 	)
 	hud_3d_control.add_child(book_folio_fx)
 

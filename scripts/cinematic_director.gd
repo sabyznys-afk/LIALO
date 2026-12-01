@@ -49,6 +49,7 @@ var _saved_cam_v_offset: float = 0.0
 var _has_saved_cam: bool = false
 
 # Active Playback State
+var _using_unified_power: bool = false
 var _playing: bool = false
 var _active_profile: Dictionary = {}
 var _active_profile_id: String = ""
@@ -256,6 +257,7 @@ func _start_cinematic_from_profile(
 	# Spawn dramatic mood lighting & 3D VFX rig (all 15 Power Cards use UnifiedPowerSpectacle True-3D showcase!)
 	_spawn_cutscene_lights(profile)
 	var use_unified_power := (not is_rival) and (_active_profile_id in CineProfiles.ACTIVE_SPECIAL_CARD_IDS)
+	_using_unified_power = use_unified_power
 	if not use_unified_power:
 		_spawn_cutscene_vfx_glb(profile)
 	else:
@@ -314,7 +316,8 @@ func _process(delta: float) -> void:
 		_manifest_fired = true
 		_shake_amp = maxf(_shake_amp, _profile_shake_amp * 0.42)
 		_fov_punch = _profile_fov_punch * 0.35
-		_trigger_tybw_manifest_fx()
+		if not _using_unified_power:
+			_trigger_tybw_manifest_fx()
 		if not _is_rival_turn:
 			_emit_power_stem_sfx("shift", -2.5)
 
@@ -328,7 +331,8 @@ func _process(delta: float) -> void:
 		if not _is_rival_turn and _active_profile_id.begins_with("SPEC_"):
 			_hitstop_freeze_t = 0.080
 		_pulse_lights_on_impact()
-		_trigger_tybw_climax_fx()
+		if not _using_unified_power:
+			_trigger_tybw_climax_fx()
 		if not _is_rival_turn:
 			_emit_power_stem_sfx("impact", -1.5)
 		emit_signal("cinematic_impact", _active_profile_id)
@@ -363,6 +367,7 @@ func _process(delta: float) -> void:
 
 func _cleanup_active_cutscene(restore_cam: bool) -> void:
 	_playing = false
+	_using_unified_power = false
 	_hitstop_freeze_t = 0.0
 	_act0_shatter_t = 0.0
 	if is_instance_valid(_post_fx_rect):

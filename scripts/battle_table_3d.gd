@@ -147,7 +147,7 @@ const RANKS = [
 	{"id": "E",  "name": "Ace",       "name_cs": "Eso",      "pts": 20}
 ]
 
-const MAX_MATCH_ROUNDS := 6
+const MAX_MATCH_ROUNDS := 3
 
 enum CameraViewMode { CARDS, TABLE_ITEMS, CINEMATIC, RIVAL_ITEMS }
 enum TurnStage { ITEM_REVIEW, CARD_PLAY, RESOLVING }
@@ -344,6 +344,8 @@ var stagger_eq_total_lbl: Label
 var stagger_step_progress_lbl: Label
 var _stagger_seq_token: int = 0
 var _ai_turn_seq: int = 0
+var _ai_turn_watchdog_t: float = 0.0
+var _score_bg_anim_time: float = 0.0
 var _battle_session_token: int = 0
 var _active_popup_lbl: Control = null
 var _last_peek_state: bool = false
@@ -3151,7 +3153,7 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			has_fancy = true
 			break
 	var b_card_fx: Node3D = null
-	if _should_play_weapon_card_anim(lead, cnt) or has_fancy:
+	if (not (skip_power_showcase and pid != "")) and (_should_play_weapon_card_anim(lead, cnt) or has_fancy):
 		b_card_fx = SwordCardAnim.play_ancient_circle_sigil(self, lead, impact_pos)
 		_register_blender_vfx(b_card_fx)
 
@@ -3181,7 +3183,7 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
 		)
 		card_vfx.setup_battle_fx(impact_pos, rival_pos, pid, false)
-	elif pid != "":
+	elif pid != "" and not skip_power_showcase:
 		Fx.shard_burst(self, impact_pos, lead.get("accent", Color(1.0, 0.84, 0.32)), 8, 0.42)
 
 	if pid == "":
@@ -6450,9 +6452,7 @@ func _build_detailed_tutorial_ghost() -> void:
 	var theo_l1 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L1_torso.png")
 	var theo_l2 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L2_head.png")
 	var theo_l3 := _load_raw_tex_2d("res://assets/characters/25d_multi/theodoric/L3_prop.png")
-	var theo_seated_y := 0.34 if theo_l1 != null else 0.49
-	if theo_l1 != null:
-		_spawn_chair_backrest_25d(rig_25d, Color(0.11, 0.08, 0.06), Color(0.28, 0.78, 0.86), false)
+	var theo_seated_y := 0.56 if theo_l1 != null else 0.58
 	back_quad.position = Vector3(0.0, theo_seated_y, -0.024)
 
 	var lit_puppet_sh := load("res://shaders/character_25d_lit_puppet.gdshader") as Shader
@@ -6949,9 +6949,11 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.45 if is_boss else 0.28)
 
 	# 1. Check for Hand-Drawn 2.5D-v-3D Character Portrait (C2) first, preserving exact pivot hierarchy!
-	var char_25d_id := _resolve_opponent_character_25d_id(e, tier)
-	var body_25d_path := "res://assets/characters/25d/%s_body.png" % char_25d_id
-	var glow_25d_path := "res://assets/characters/25d/%s_glow.png" % char_25d_id
+	var char_25d_id := "theodoric" if tutorial_mode else _resolve_opponent_character_25d_id(e, tier)
+	var body_25d_path := "res://assets/story/sheets/theodoric_25d_body.png" if char_25d_id == "theodoric" else ("res://assets/characters/25d/%s_body.png" % char_25d_id)
+	var glow_25d_path := "res://assets/story/sheets/theodoric_25d_lantern_glow.png" if char_25d_id == "theodoric" else ("res://assets/characters/25d/%s_glow.png" % char_25d_id)
+	if char_25d_id == "theodoric":
+		rim_col = Color(0.28, 0.88, 0.96)
 	var body_25d_tex := _load_raw_tex_2d(body_25d_path) if (ResourceLoader.exists(body_25d_path) or FileAccess.file_exists(body_25d_path)) else null
 	if body_25d_tex != null:
 		_has_sculpted_opp_glb = true
@@ -6967,15 +6969,12 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		opp_torso_node.name = "TorsoPivot"
 		rig_25d.add_child(opp_torso_node)
 
-		var q_size := Vector2(0.94, 1.24) if is_boss else Vector2(0.84, 1.12)
+		var q_size := Vector2(0.96, 1.26) if char_25d_id == "theodoric" else (Vector2(0.94, 1.24) if is_boss else Vector2(0.84, 1.12))
 		var l1_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L1_torso.png" % char_25d_id)
 		var l2_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L2_head.png" % char_25d_id)
 		var l3_tex := _load_raw_tex_2d("res://assets/characters/25d_multi/%s/L3_prop.png" % char_25d_id)
 		var is_multilayer := (l1_tex != null)
-		var seated_y := (q_size.y * 0.30) if is_multilayer else (q_size.y * 0.44)
-
-		if is_multilayer:
-			_spawn_chair_backrest_25d(rig_25d, Color(0.11, 0.075, 0.055), rim_col, is_boss)
+		var seated_y := q_size.y * 0.48 if char_25d_id == "theodoric" else (q_size.y * 0.45)
 
 		var back_mat := StandardMaterial3D.new()
 		back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -7420,69 +7419,70 @@ func _update_prop_hover_and_edge_peek(delta: float, mouse_pos: Vector2, _vp_size
 func _trigger_ghost_ok_flash() -> void:
 	tutorial_ghost_ok_flash = 1.0
 	emit_signal("play_sfx_pitched_requested", "turn_player", 1.32)
-	if is_instance_valid(tutorial_ghost_3d):
-		Fx.burst(self, tutorial_ghost_3d.global_position + Vector3(0.0, 0.56, 0.14), Color(0.36, 1.0, 0.62), 20, 0.95, 0.55, 0.032, 0.4, true, 160.0)
-		Fx.float_number(self, tutorial_ghost_3d.global_position + Vector3(0.0, 0.78, 0.12), "OK!", Color(0.42, 1.0, 0.66), 72, 0.24, 0.85, 1.55)
+	var fx_anchor := opp_silhouette_root if (tutorial_mode and is_instance_valid(opp_silhouette_root)) else tutorial_ghost_3d
+	if is_instance_valid(fx_anchor):
+		Fx.burst(self, fx_anchor.global_position + Vector3(0.0, 0.56, 0.14), Color(0.36, 1.0, 0.62), 20, 0.95, 0.55, 0.032, 0.4, true, 160.0)
+		Fx.float_number(self, fx_anchor.global_position + Vector3(0.0, 0.78, 0.12), "OK!", Color(0.42, 1.0, 0.66), 72, 0.24, 0.85, 1.55)
 
 func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 	match step:
 		0:
 			return {
-				"en": "LIALO — tavern duels of wit & steel. I'm Theodoric!",
-				"cs": "LIALO — krčmové duely. Jsem Theodorik!",
+				"en": "Sit down and catch your breath. I'm Theodoric — let's play a quick hand so you know the table before the real cutthroats arrive.",
+				"cs": "Posaď se a vydechni. Jsem Theodorik — než sem přijdou ostří hráči, rozdáme si pár cvičných tahů.",
 				"task_en": "", "task_cs": "",
-				"btn_en": "Start [SPACE] ▸", "btn_cs": "Začít [SPACE] ▸",
+				"btn_en": "Deal cards [SPACE] ▸", "btn_cs": "Rozdej karty [SPACE] ▸",
 				"show_btn": true,
 			}
 		1:
 			return {
-				"en": "Veto hand once [V] or stake Sword.",
-				"cs": "Veto ruky 1× [V] nebo sázka Mečem.",
+				"en": "You can veto a bad opening hand once, or stake your blade.",
+				"cs": "Špatné karty na startu můžeš jednou vyměnit, nebo rovnou vsadit meč.",
 				"task_en": "", "task_cs": "",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		2:
 			return {
-				"en": "Match Suit (♥/●/♠/♣) or Rank → Chalice.",
-				"cs": "Stejná Barva (♥/●/♠/♣) nebo Hodnota → Kalich.",
-				"task_en": "▶ Play glowing ♥ Ten ([W] / click)",
-				"task_cs": "▶ Zahraj ♥ Desítku ([W] / klik)",
+				"en": "Match either the suit on the table or the card's value. Everything you score pours into your chalice.",
+				"cs": "Hraj stejnou barvu nebo stejnou hodnotu, jaká leží na stole. Každý bod se přičte do tvého kalicha.",
+				"task_en": "▶ Play the lit ♥ Ten",
+				"task_cs": "▶ Zahraj ♥ Desítku",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		3:
 			return {
-				"en": "7 = Rival +2 & 3× pts • Q (H) = Wild Suit.",
-				"cs": "7 = Soupeř +2 & 3× b. • Svršek (H) = Změna barvy.",
-				"task_en": "▶ Play glowing ♥ Seven (7)",
-				"task_cs": "▶ Zahraj ♥ Sedmičku (7)",
+				"en": "A Seven makes me draw two cards — and pays you triple points if I can't answer with another Seven. (Queens shift the suit anytime.)",
+				"cs": "Sedma mě donutí líznout dvě karty — a když ji nepřebiju další Sedmou, bereš trojnásobek bodů. (Svrškem pak měníš barvu.)",
+				"task_en": "▶ Play your ♥ Seven",
+				"task_cs": "▶ Zahraj ♥ Sedmičku",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		4:
 			return {
-				"en": "Chain 8s (∞) or up to 3 Aces!",
-				"cs": "Řetěz Osmičky (∞) nebo až 3 Esa!",
-				"task_en": "▶ [RMB] both 8s, then Combo [W]",
-				"task_cs": "▶ [RMB] obě 8, pak Kombo [W]",
+				"en": "Stack matching Eights together — right-click both to slam them as one big combo.",
+				"cs": "Osmičky můžeš skládat přes sebe — označ je obě pravým tlačítkem a hoď je naráz jako kombo.",
+				"task_en": "▶ [RMB] both Eights, then play Combo",
+				"task_cs": "▶ [RMB] označ obě Osmy a zahraj kombo",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		5:
 			return {
-				"en": "K = 1–3 ♥ DMG • Ace = 1/4 ♥ + Stun • 3× Ace = KO!",
-				"cs": "Král = 1–3 ♥ • Eso = 1/4 ♥ + Stop • 3× Eso = KO!",
-				"task_en": "▶ [RMB] both Aces (E) & Slam (-4 ♥)",
-				"task_cs": "▶ [RMB] obě Esa (E) a Udeř (-4 ♥)",
+				"en": "Aces strike straight at the heart — and landing three at once ends the duel on the spot.",
+				"cs": "Esa míří přímo na srdce — a když přibiješ tři naráz, soupeř padne na místě.",
+				"task_en": "▶ [RMB] both Aces & Strike (-4 ♥)",
+				"task_cs": "▶ [RMB] spoj obě Esa a udeř (-4 ♥)",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
 		6:
 			if sub == 0:
 				return {
-					"en": "Power Cards = special effects + big pts!",
-					"cs": "Mocné karty = silný efekt + hodně bodů!",
+					"en": "Power cards turn the whole table upside down. Try Vampire Leech and watch what happens.",
+					"cs": "Mocné karty dokážou převrátit celý stůl. Zkus Upíří pijavici a dívej se.",
 					"task_en": "▶ Play Vampire Leech",
 					"task_cs": "▶ Zahraj Upíří pijavici",
 					"btn_en": "Next", "btn_cs": "Dál",
@@ -7490,28 +7490,28 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 				}
 			else:
 				return {
-					"en": "IGNIS Phial burns Rival 3 turns (20 pts).",
-					"cs": "IGNIS pálí soupeře 3 kola (20 b.).",
-					"task_en": "▶ Click glowing 3D IGNIS Phial",
-					"task_cs": "▶ Klikni na 3D baňku IGNIS",
+					"en": "That flask beside you is Ignis. Toss it at a rival and watch them burn for three turns.",
+					"cs": "Ta baňka vedle tebe je Ignis. Hoď ji po soupeři a nech ho tři kola hořet.",
+					"task_en": "▶ Click the 3D Ignis Flask",
+					"task_cs": "▶ Klikni na 3D baňku Ignis",
 					"btn_en": "Next", "btn_cs": "Dál",
 					"show_btn": false,
 				}
 		7:
 			return {
-				"en": "Win: 0 ♥ HP, Score Goal, or 3× Ace. 0 cards ends round!",
-				"cs": "Výhra: 0 ♥ HP, Cíl Kalicha nebo 3× Eso!",
-				"task_en": "▶ Play last card to win!",
-				"task_cs": "▶ Hoď poslední kartu a vyhraj!",
+				"en": "Drop your rival to zero hearts, fill the chalice first, or play three Aces — matches run three rounds. Clear your hand now.",
+				"cs": "Seber soupeři všechna srdce, naplň kalich jako první, nebo hoď tři Esa — hraje se na tři kola. Teď dohoď poslední kartu.",
+				"task_en": "▶ Play your last card",
+				"task_cs": "▶ Hoď poslední kartu",
 				"btn_en": "Finish", "btn_cs": "Dokončit",
 				"show_btn": false,
 			}
 		_:
 			return {
-				"en": "Won! Ready for the tavern tables!",
-				"cs": "Výhra! Hurá ke stolům!",
+				"en": "Cleanly played. You know the ropes now — go take their gold.",
+				"cs": "Čistá práce. Základy máš v malíku — jdi si pro zlato.",
 				"task_en": "", "task_cs": "",
-				"btn_en": "Play Now! ▸", "btn_cs": "Hrát naplno! ▸",
+				"btn_en": "Play Now! ▸", "btn_cs": "K opravdovým stolům! ▸",
 				"show_btn": true,
 			}
 
@@ -7624,7 +7624,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 	if is_instance_valid(discard_pile_root): discard_pile_root.visible = show_table
 	if is_instance_valid(player_hand_anchor): player_hand_anchor.visible = show_hand
 	if is_instance_valid(player_body_root): player_body_root.visible = show_hand
-	if is_instance_valid(opp_silhouette_root): opp_silhouette_root.visible = show_table
+	if is_instance_valid(opp_silhouette_root): opp_silhouette_root.visible = true
 	if is_instance_valid(opp_hands_anchor): opp_hands_anchor.visible = show_table
 	if is_instance_valid(boss_plaque_root): boss_plaque_root.visible = show_phial
 	if is_instance_valid(magic_puf_bottle): magic_puf_bottle.visible = show_phial
@@ -9949,6 +9949,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	_cancel_active_cinematic()
 	_battle_session_token += 1
 	_ai_turn_seq += 1
+	_ai_turn_watchdog_t = 0.0
+	_score_bg_anim_time = 0.0
 	_stagger_seq_token += 1
 	_score_resolve_token += 1
 	active_era = era
@@ -10262,11 +10264,11 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	if tutorial_ghost_3d:
 		if is_tutorial:
 			_build_detailed_tutorial_ghost()
-		tutorial_ghost_3d.visible = is_tutorial
+		tutorial_ghost_3d.visible = false
 	if tutorial_ghost_speech_3d:
 		tutorial_ghost_speech_3d.visible = false
 	if tutorial_ghost_speech_lbl:
-		tutorial_ghost_speech_lbl.visible = is_tutorial
+		tutorial_ghost_speech_lbl.visible = false
 	_last_turn_toast_key = ""
 	finisher_anim_active = false
 	opp_recoil_time = 0.0
@@ -10367,8 +10369,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	var intro_tw := intro_seq_tween
 	intro_tw.set_parallel(true)
 	table_status_label3d.visible = false
-	var target_intro_cam := Vector3(-0.32, 1.50, 0.76) if tutorial_mode else Vector3(0.0, 1.72, 1.48)
-	var target_intro_rot := Vector3(1.0, 44.0, 0.0) if tutorial_mode else Vector3(base_cam_rot.x - 2.0, 0.0, 0.0)
+	var target_intro_cam := Vector3(0.0, 1.44, 0.46) if tutorial_mode else Vector3(0.0, 1.72, 1.48)
+	var target_intro_rot := Vector3(-4.5, 0.0, 0.0) if tutorial_mode else Vector3(base_cam_rot.x - 2.0, 0.0, 0.0)
 	intro_tw.tween_property(cam, "position", target_intro_cam, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	intro_tw.tween_property(cam, "rotation_degrees", target_intro_rot, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var end_hand_pos := HAND_POS_TUCKED if (cards_tucked or tutorial_mode) else HAND_POS_UP
@@ -10984,50 +10986,50 @@ func _update_tutorial_callout_ui(step: int, animate_magic: bool = true) -> void:
 	match step:
 		0:
 			spoken_line = _tr(
-				"\"Psst, friend! Pull up a chair — I'll show you how to win gold and keep your head!\"",
-				"\"Psst, příteli! Sedni ke stolu — ukážu ti, jak v téhle krčmě vyhrát zlato i život!\""
+				"\"Sit down and catch your breath. I'm Theodoric — let's play a quick hand before the real cutthroats arrive.\"",
+				"\"Posaď se a vydechni. Jsem Theodorik — než sem přijdou ostří hráči, rozdáme si pár cvičných tahů.\""
 			)
 			accent = Color(0.56, 0.80, 0.96)
 		1:
 			spoken_line = _tr(
-				"\"Bad opening deal? Veto it [V]! Press [TAB] to inspect 3D table items and stake your Sword!\"",
-				"\"Špatné karty na startu? Vetuj je [V]! Klávesou [TAB] koukni na 3D předměty a vsaď Meč!\""
+				"\"Rough hand? You can veto it once, or stake your blade right on the table.\"",
+				"\"Špatné karty na startu? Jednou je můžeš vyměnit, nebo rovnou vsadit meč.\""
 			)
 			accent = Color(1.0, 0.84, 0.34)
 		2:
 			spoken_line = _tr(
-				"\"Suit on Suit, Rank on Rank! Both turns settle together into your Charge Chalice!\"",
-				"\"Barva na barvu, hodnota na hodnotu! Body obou tahů se slijí do Kalicha!\""
+				"\"Match the suit or the rank on the table — everything pours into your chalice.\"",
+				"\"Hraj stejnou barvu nebo hodnotu na stole — všechno se přičte do kalicha.\""
 			)
 			accent = Color(0.42, 0.96, 0.72)
 		3:
 			spoken_line = _tr(
-				"\"Seven deals +2 cards (and 3× pts if they draw)! Queen shifts Suit and Jack grants a Shield!\"",
-				"\"Sedma dává +2 karty (a 3× body, když soupeř líže)! Svršek mění barvu a Spodek dává Štít!\""
+				"\"A Seven forces me to draw two — and pays triple if I have no Seven to counter. Queens change the suit.\"",
+				"\"Sedma mě donutí líznout dvě karty — a když ji nepřebiju, bereš trojnásobek bodů. Svršek mění barvu.\""
 			)
 			accent = Color(0.36, 0.92, 1.0)
 		4:
 			spoken_line = _tr(
-				"\"Chain Law: Stack Eights (∞) or up to 3 Aces! Right-click [RMB] matching cards for a Combo!\"",
-				"\"Zákon řetězení: Skládej Osmičky (∞) nebo až 3 Esa! Pravým klikem [RMB] postavíš kombo!\""
+				"\"Eights stack together — right-click both and slam them as one big combo.\"",
+				"\"Osmičky můžeš skládat přes sebe — označ je obě pravým tlačítkem a hoď je jako kombo.\""
 			)
 			accent = Color(0.98, 0.52, 0.92)
 		5:
 			spoken_line = _tr(
-				"\"Watch the 3D Hearts! As HP drops, heartbeat races & cracks glow. Beware giant Boss Hearts!\"",
-				"\"Sleduj 3D Srdce! Když HP klesá, tep zrychluje a praskliny žhnou. Pozor na Boss Srdce!\""
+				"\"Aces hit straight at the heart. Land three at once and the duel ends on the spot.\"",
+				"\"Esa míří přímo na srdce. Přibij tři naráz a soupeř padne na místě.\""
 			)
 			accent = Color(1.0, 0.34, 0.38)
 		6:
 			spoken_line = _tr(
-				"\"Special Cards trigger dramatic cutscenes, and the IGNIS Phial burns rivals for 3 rounds!\"",
-				"\"Mocné karty spouští filmové cutscény a baňka IGNIS pálí soupeře na 3 kola!\""
+				"\"Power cards warp the whole tavern — and that Ignis flask beside you sets rivals ablaze.\"",
+				"\"Mocné karty převrátí celou krčmu — a baňka Ignis vedle tebe soupeře na tři kola zapálí.\""
 			)
 			accent = Color(1.0, 0.54, 0.22)
 		_:
 			spoken_line = _tr(
-				"\"Empty your hand for a Finisher bonus! Duels last 6 rounds with the Shop every 3rd round!\"",
-				"\"Vyhoď poslední kartu pro Finisher bonus! Zápas má 6 kol, Obchod cinkne každé 3. kolo!\""
+				"\"Matches run three rounds — knock their hearts out, fill your chalice first, or play three Aces.\"",
+				"\"Zápas se hraje na tři kola — seber soupeři srdce, naplň kalich první, nebo hoď tři Esa.\""
 			)
 			accent = Color(1.0, 0.90, 0.42)
 
@@ -11038,9 +11040,9 @@ func _update_tutorial_callout_ui(step: int, animate_magic: bool = true) -> void:
 	if is_instance_valid(tutorial_ghost_light):
 		tutorial_ghost_light.light_color = accent
 	if is_instance_valid(tutorial_ghost_3d):
-		tutorial_ghost_3d.visible = true
-		if animate_magic:
-			Fx.burst(self, tutorial_ghost_3d.global_position + Vector3(0.0, 0.52, 0.15), accent, 18, 0.85, 0.55, 0.03, 0.4, true, 140.0)
+		tutorial_ghost_3d.visible = false
+		if animate_magic and is_instance_valid(opp_silhouette_root):
+			Fx.burst(self, opp_silhouette_root.global_position + Vector3(0.0, 0.52, 0.15), accent, 18, 0.85, 0.55, 0.03, 0.4, true, 140.0)
 	if is_instance_valid(tutorial_ghost_speech_3d):
 		tutorial_ghost_speech_3d.visible = false
 	if is_instance_valid(tutorial_ghost_speech_lbl):
@@ -11368,6 +11370,8 @@ func _advance_tutorial_to(next_step: int) -> void:
 func _skip_tutorial_immediately() -> void:
 	_battle_session_token += 1
 	_ai_turn_seq += 1
+	_ai_turn_watchdog_t = 0.0
+	_score_bg_anim_time = 0.0
 	_stagger_seq_token += 1
 	_score_resolve_token += 1
 	_cancel_active_cinematic()
@@ -11952,6 +11956,9 @@ func _step_score_board_bg_themes(delta: float) -> void:
 		if _score_bg_hold_timer <= 0.0:
 			_trigger_next_score_bg_theme()
 	var heat_v := clampf(combo_heat + score_ledger_glow, 0.0, 1.5)
+	var prog := clampf(chalice_flame_progress, 0.0, 1.0)
+	var speed_mult := 0.14 + pow(prog, 1.45) * 1.55 + heat_v * 0.58
+	_score_bg_anim_time += delta * clampf(speed_mult, 0.14, 2.75)
 	for sm in [chalice_bg_anim_mat, score_calc_bg_anim_mat]:
 		if sm:
 			sm.set_shader_parameter("theme_a", float(_score_bg_theme_a))
@@ -11959,6 +11966,7 @@ func _step_score_board_bg_themes(delta: float) -> void:
 			sm.set_shader_parameter("blend_t", _score_bg_blend)
 			sm.set_shader_parameter("heat", heat_v)
 			sm.set_shader_parameter("progress", chalice_flame_progress)
+			sm.set_shader_parameter("anim_time", _score_bg_anim_time)
 
 func _process(delta: float) -> void:
 	if not visible or cam == null:
@@ -11975,6 +11983,21 @@ func _process(delta: float) -> void:
 	_step_hud_signature_glints(delta)
 	_step_score_board_bg_themes(delta)
 	tutorial_ghost_ok_flash = maxf(0.0, tutorial_ghost_ok_flash - delta * 1.4)
+	if tutorial_mode and (tutorial_ghost_ok_flash > 0.001 or opp_recoil_time <= 0.01):
+		_set_opp_25d_shader_param(&"ok_flash", tutorial_ghost_ok_flash)
+
+	# Safety watchdog: recover cleanly if Rival turn ever stalls without an active modal or cutscene
+	var modal_active := mist_guess_open or thief_heist_open or shop_gate_open or peddler_open or (suit_modal != null and suit_modal.visible)
+	var match_ended := (victory_summary_overlay != null and victory_summary_overlay.visible) or (defeat_summary_overlay != null and defeat_summary_overlay.visible)
+	if not is_player_turn and not intro_animating and not modal_active and not match_ended and not _is_cinematic_playing():
+		_ai_turn_watchdog_t += delta
+		if _ai_turn_watchdog_t >= 6.0:
+			_ai_turn_watchdog_t = 0.0
+			push_warning("[AI_WATCHDOG] Recovering stalled rival turn")
+			busy_animating = false
+			_finish_ai_3d_turn()
+	else:
+		_ai_turn_watchdog_t = 0.0
 
 	if _is_hand_tucked() != _last_peek_state:
 		_sync_peek_ui_visibility()
@@ -12058,8 +12081,8 @@ func _process(delta: float) -> void:
 			freelook_yaw = 0.0
 			freelook_pitch = 0.0
 
-			var target_pitch := 1.0 if is_ghost_closeup else (-22.0 if is_rival_items_view else (-74.0 if is_top_down_view else -31.0))
-			var target_yaw := 44.0 if is_ghost_closeup else 0.0
+			var target_pitch := -4.5 if is_ghost_closeup else (-22.0 if is_rival_items_view else (-74.0 if is_top_down_view else -31.0))
+			var target_yaw := 0.0
 			if active_player_count > 2 and not is_player_turn and not is_ghost_closeup and not intro_animating and not tutorial_mode:
 				var vp_fl := get_viewport().get_visible_rect().size
 				var mp_fl := get_viewport().get_mouse_position()
@@ -12072,10 +12095,10 @@ func _process(delta: float) -> void:
 					target_pitch = clampf(target_pitch + freelook_pitch, -82.0, -8.0)
 			_focus_zoom_timer = maxf(0.0, _focus_zoom_timer - delta)
 			var fz_env := clampf(_focus_zoom_timer / 0.22, 0.0, 1.0) if _focus_zoom_timer > 0.0 else 0.0
-			var target_cam_pos := Vector3(-0.32, 1.50, 0.76) if is_ghost_closeup else (Vector3(0.0, 1.54, 1.04) if is_rival_items_view else (Vector3(0.0, 2.68, 0.48) if is_top_down_view else Vector3(0.0, 1.78, 1.48)))
+			var target_cam_pos := Vector3(0.0, 1.44, 0.46) if is_ghost_closeup else (Vector3(0.0, 1.54, 1.04) if is_rival_items_view else (Vector3(0.0, 2.68, 0.48) if is_top_down_view else Vector3(0.0, 1.78, 1.48)))
 			if fz_env > 0.001 and not is_top_down_view and not is_ghost_closeup and not is_rival_items_view:
 				target_cam_pos += Vector3(0.0, -0.06, -0.18) * fz_env
-			var target_fov := (62.0 if is_ghost_closeup else (64.0 if is_rival_items_view else 72.0)) + _focus_zoom_fov_delta * fz_env
+			var target_fov := (56.0 if is_ghost_closeup else (64.0 if is_rival_items_view else 72.0)) + _focus_zoom_fov_delta * fz_env
 			target_pitch += _focus_zoom_pitch_delta * fz_env
 			target_yaw += _focus_zoom_yaw_delta * fz_env
 			cam.position = cam.position.lerp(target_cam_pos, 9.0 * delta)
@@ -13535,7 +13558,7 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 	if tutorial_mode and tutorial_step == 6:
 		if tutorial_substep == 0:
 			if str(player_hand[c_idx].get("power_id", "")) != "SPEC_VAMPIRE":
-				_whisper_tutorial_nudge(_tr("Task: Play your special card Vampire Leech (SPEC_VAMPIRE)!", "Úkol: Zahraj speciální kartu Upíří pijavice (SPEC_VAMPIRE)!"))
+				_whisper_tutorial_nudge(_tr("Play Vampire Leech from your hand!", "Zahraj z ruky Upíří pijavici!"))
 				return
 		else:
 			_whisper_tutorial_nudge(_tr("First toss the 3D Hellfire Phial IGNIS on the right side of the table!", "Nejdřív vyzkoušej 3D Baňku pekelného ohně IGNIS vpravo na stole!"))
@@ -14391,7 +14414,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 
 	var run_special_cine := false
 	var special_cine_id := ""
-	if is_instance_valid(cinematic_director) and (not tutorial_mode or (tutorial_step == 6 and tutorial_substep == 0)):
+	if is_instance_valid(cinematic_director) and (not tutorial_mode or tutorial_step >= 6):
 		for c_chk in chosen_cards:
 			var chk_pid := str(c_chk.get("power_id", ""))
 			if chk_pid != "":
@@ -14494,7 +14517,8 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			emit_signal("play_sfx_pitched_requested", "puf", 0.68)
 			_spawn_card_impact_dust(target_pos)
 			_spawn_suit_discard_rune_ring_3d(target_pos, chosen_suit)
-			_spawn_lightning_bolt_3d(target_pos, accent_c)
+			if special_cine_id == "SPEC_STORM":
+				_spawn_lightning_bolt_3d(target_pos, accent_c)
 			_spawn_impact_shockwave(target_pos, accent_c, 3.1)
 		var on_special_finished := func():
 			if my_cine_tok != _cinematic_seq_token or my_token != _stagger_seq_token or not is_inside_tree() or not visible:
@@ -14719,7 +14743,7 @@ func _execute_balatro_stagger_timeline(
 		musical_step += 1
 		emit_signal("play_sfx_pitched_requested", "card_hover", semi_pitch)
 		emit_signal("play_sfx_pitched_requested", "chord_lute", semi_pitch * 0.88)
-		if ci < chosen_cards.size() and not sword_fired_idxs.has(ci) and _should_play_weapon_card_anim(chosen_cards[ci], cnt):
+		if ci < chosen_cards.size() and not sword_fired_idxs.has(ci) and not (skip_power_showcase and str(chosen_cards[ci].get("power_id", "")) != "") and _should_play_weapon_card_anim(chosen_cards[ci], cnt):
 			var sc_card: Dictionary = chosen_cards[ci]
 			var sc_cls := Catalog.normalize_card_class(str(sc_card.get("edition", "NORMAL")))
 			sword_fired_idxs[ci] = true
@@ -14905,7 +14929,7 @@ func _execute_balatro_stagger_timeline(
 		Fx.thief_shunpo_strike(self, impact_pos, rival_fx_pos, Color(0.18, 0.92, 0.56))
 	if played_has_merchant:
 		Fx.merchant_gold_vault(self, impact_pos)
-	if cnt >= 2 or total_pts >= 28 or is_shed:
+	if not skip_power_showcase and (cnt >= 2 or total_pts >= 28 or is_shed):
 		Fx.tybw_slash_arc(self, impact_pos + Vector3(0.0, 0.22, 0.0), rival_fx_pos, climax_col, true, 1.20 if cnt >= 2 else 1.05, -24.0)
 
 	_award_player_score_immediately(total_pts, queued_desc, climax_col, total_pts, queued_desc, card_val, cnt)
@@ -15314,7 +15338,7 @@ func _activate_magic_puf_3d() -> void:
 
 	var coaster_pos: Vector3 = magic_puf_bottle.get_meta("base_pos", magic_puf_bottle.position)
 	var coaster_global := to_global(coaster_pos)
-	var target_global := opp_hands_anchor.global_position + Vector3(0.0, 0.06, 0.14)
+	var target_global := (opp_silhouette_root.global_position + Vector3(0.0, 0.52, 0.16)) if is_instance_valid(opp_silhouette_root) else (opp_hands_anchor.global_position + Vector3(0.0, 0.36, -0.18))
 	Fx.item_ritual_activation(self, coaster_global + Vector3(0.0, 0.06, 0.0), target_global, Color(1.0, 0.44, 0.12))
 	var has_ignis_cutscene := ResourceLoader.exists("res://assets/audio/sfx_ignis_cutscene.mp3") or FileAccess.file_exists("res://assets/audio/sfx_ignis_cutscene.mp3")
 	if has_ignis_cutscene:
@@ -15358,7 +15382,8 @@ func _activate_magic_puf_3d() -> void:
 		if is_instance_valid(opp_fire_fx_root):
 			opp_fire_fx_root.visible = true
 		if is_instance_valid(opp_fire_light):
-			opp_fire_light.light_energy = 1.1
+			opp_fire_light.light_energy = 2.6
+		_set_opp_25d_shader_param(&"hit_flash", 0.85)
 		if not has_ignis_cutscene:
 			emit_signal("play_sfx_requested", "power_phoenix_impact")
 			emit_signal("play_sfx_pitched_requested", "anim_sword_cleave", 0.82)
@@ -15501,6 +15526,7 @@ func _refresh_discard_top_mesh() -> void:
 
 func _start_ai_3d_turn() -> void:
 	_ai_turn_seq += 1
+	_ai_turn_watchdog_t = 0.0
 	var my_ai_seq := _ai_turn_seq
 	turn_stage = TurnStage.RESOLVING
 	opp_play_anim_t = 1.0
@@ -15670,14 +15696,17 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			if _should_play_weapon_card_anim(c, 1):
 				var r_sword_fx := SwordCardAnim.play_sword_card_score_anim(self, c, null, false, target_pos, ai_pts, 1.0, is_rival_knight)
 				_register_blender_vfx(r_sword_fx)
-			if is_rival_knight and not tutorial_mode and not _check_win_or_redeal():
-				table_status_label3d.text = _tr("RIVAL KNIGHT! Memorize: %s %s before MIST rolls in!", "RYTÍŘ SOUPEŘE! Zapamatuj si: %s %s před MLHOU!") % [s_obj["sym"], _get_rank_name(str(c.get("rank", "")))]
-				_rebuild_all_3d_hands()
-				get_tree().create_timer(_pace(1.45)).timeout.connect(func():
-					if my_ai_seq == _ai_turn_seq and is_inside_tree() and visible and not tutorial_mode:
-						_open_mist_guess_modal(c)
-				)
-				return
+			if is_rival_knight:
+				if _check_win_or_redeal():
+					return
+				if not tutorial_mode and not is_player_turn:
+					table_status_label3d.text = _tr("RIVAL KNIGHT! Memorize: %s %s before MIST rolls in!", "RYTÍŘ SOUPEŘE! Zapamatuj si: %s %s před MLHOU!") % [s_obj["sym"], _get_rank_name(str(c.get("rank", "")))]
+					_rebuild_all_3d_hands()
+					get_tree().create_timer(_pace(1.45)).timeout.connect(func():
+						if my_ai_seq == _ai_turn_seq and is_inside_tree() and visible and not tutorial_mode and not is_player_turn:
+							_open_mist_guess_modal(c)
+					)
+					return
 			_rebuild_all_3d_hands()
 			get_tree().create_timer(_pace(1.35)).timeout.connect(func():
 				if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
@@ -15690,18 +15719,6 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 				_finish_ai_3d_turn()
 			)
 			return
-			var r_disp2 := _get_rank_name(str(c.get("rank", "")))
-			if cards_points_revealed:
-				table_status_label3d.text = _tr("Rival played: %s %s (+%s pts)", "Soupeř zahrál: %s %s (+%s b.)") % [s_obj["sym"], r_disp2, _format_pts_ui(ai_pts)]
-			else:
-				table_status_label3d.text = _tr("Rival played: %s %s", "Soupeř zahrál: %s %s") % [s_obj["sym"], r_disp2]
-			_rebuild_all_3d_hands()
-			_refresh_table_labels()
-			get_tree().create_timer(_pace(0.32)).timeout.connect(func():
-				if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
-					return
-				_finish_ai_3d_turn()
-			)
 		)
 	else:
 		var ai_drawn := _apply_ai_draw_or_skip_state()
@@ -16007,8 +16024,10 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 	)
 
 func _finish_ai_3d_turn() -> void:
+	_ai_turn_watchdog_t = 0.0
+	var my_sess := _battle_session_token
+	var my_ai_seq := _ai_turn_seq
 	_score_resolve_token += 1
-	var my_resolve_tok := _score_resolve_token
 	if not tutorial_mode:
 		rival_cards_revealed_turns = maxi(0, rival_cards_revealed_turns - 1)
 		match_turn_count += 1
@@ -16033,10 +16052,11 @@ func _finish_ai_3d_turn() -> void:
 	_rebuild_all_3d_hands()
 	_refresh_table_labels()
 	await get_tree().create_timer(_pace(0.18)).timeout
-	if my_resolve_tok != _score_resolve_token or not is_inside_tree() or not visible:
+	if my_sess != _battle_session_token or my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 		return
 	if _check_win_or_redeal():
 		return
+	_ai_turn_watchdog_t = 0.0
 	busy_animating = false
 	is_player_turn = true
 	relic_mgr.reset_turn()
@@ -17653,7 +17673,7 @@ func _check_win_or_redeal() -> bool:
 		_rebuild_all_3d_hands()
 		_refresh_table_labels()
 		_play_round_transition_anim(finished_r, current_round_num, p_won_r)
-		if not tutorial_mode and finished_r % 3 == 0:
+		if not tutorial_mode and finished_r == 2:
 			_open_shop_gate_prompt()
 		elif not tutorial_mode:
 			turn_stage = TurnStage.CARD_PLAY
@@ -17734,7 +17754,7 @@ func _refresh_table_labels() -> void:
 	if player_puf_lbl:
 		player_puf_lbl.visible = false
 	if round_counter_lbl:
-		round_counter_lbl.text = _tr("ROUND %d / 6", "%d. / 6 KOLO") % clampi(current_round_num, 1, MAX_MATCH_ROUNDS)
+		round_counter_lbl.text = _tr("ROUND %d / %d", "%d. / %d KOLO") % [clampi(current_round_num, 1, MAX_MATCH_ROUNDS), MAX_MATCH_ROUNDS]
 	if bottom_left_status_lbl:
 		bottom_left_status_lbl.text = _tr("Cards: %d", "Karty: %d") % player_hand.size()
 	if status_coins_lbl:
@@ -17993,7 +18013,7 @@ func _draw_tutorial_arrow_overlay() -> void:
 			if is_instance_valid(tavern_bell_root) and tavern_bell_root.visible:
 				var pb = _project_world_to_hud(tavern_bell_root.global_position + Vector3(0.0, 0.12, 0.0))
 				if pb is Vector2:
-					_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pb, Vector2(-64.0, -58.0), _tr("Shop every 3rd R", "Obchod každé 3. kolo"), gold)
+					_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pb, Vector2(-64.0, -58.0), _tr("Shop after R2", "Obchod po 2. kole"), gold)
 
 func _setup_unlock_tip_banner() -> void:
 	unlock_tip_panel = PanelContainer.new()

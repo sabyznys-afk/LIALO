@@ -5,6 +5,7 @@ uniform float theme_b = 1.0;
 uniform float blend_t = 0.0;
 uniform float heat = 0.25;
 uniform float progress = 0.0;
+uniform float anim_time = 0.0;
 uniform float circle_mask = 0.0;
 uniform vec2 aspect = vec2(1.0, 1.0);
 
@@ -120,7 +121,7 @@ void fragment() {
 
 	int idx_a = clamp(int(round(theme_a)), 0, 11);
 	int idx_b = clamp(int(round(theme_b)), 0, 11);
-	float t = TIME * (1.0 + heat * 0.22);
+	float t = anim_time;
 
 	vec3 ca = eval_theme(idx_a, UV, centered, t, heat);
 	vec3 cb = eval_theme(idx_b, UV, centered, t, heat);

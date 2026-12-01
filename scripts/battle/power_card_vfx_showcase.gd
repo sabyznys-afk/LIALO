@@ -1685,28 +1685,28 @@ func _apply_animation_state(t: float) -> void:
 			_seal_cel_mist_mat.set_shader_parameter("opacity", seal_a * 0.72)
 
 	# 1B. Tavern Reality Shift across surrounding walls, dusk lighting & windows (v0.198)
+	var dur_s := _get_duration()
 	if _reality_shift != null:
-		var dur_s := _get_duration()
 		var s_in := clampf((t - 0.30) / 0.75, 0.0, 1.0)
 		var s_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
 		_reality_shift.apply_shift(_card_id, s_in * s_out, t)
 
-	var d3_env := clampf(1.0 - maxf(0.0, t - 3.35) / 0.75, 0.0, 1.0)
+	var d3_env := clampf(1.0 - maxf(0.0, t - (dur_s - 0.85)) / 0.75, 0.0, 1.0)
 	_animate_rich_card_background(t, d3_env)
 	_animate_d3_spectacle_swarm(t, d3_env)
 
 	# 1C. Sculpted True-3D Hero Models for Flagship Power Cards (#1-5)
 	if is_instance_valid(_hero_3d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
 		var h_in := clampf((t - 1.15) / 0.36, 0.0, 1.0)
-		var h_out := 1.0 if t < 3.45 else clampf(1.0 - (t - 3.45) / 0.75, 0.0, 1.0)
+		var h_out := 1.0 if t < (dur_s - 0.85) else clampf(1.0 - (t - (dur_s - 0.85)) / 0.75, 0.0, 1.0)
 		var h_op := h_in * h_out
 		_hero_3d_root.visible = h_op > 0.01
 		var ease_pop := ease(h_in, 0.32)
 		if _card_id == "SPEC_VAMPIRE":
 			var tilt_x := sin(t * 2.8) * 10.5
 			var tilt_z := cos(t * 2.2) * 9.5
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(-0.18, 0.04, ease_pop) + sin(t * 3.2) * 0.02, -0.14)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.42, 0.92, ease_pop)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(-0.08, 0.22, ease_pop) + sin(t * 3.2) * 0.025, -0.14)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.56, 1.28, ease_pop)
 			_hero_3d_root.rotation_degrees = Vector3(tilt_x, sin(t * 1.6) * 24.0, tilt_z)
 			if is_instance_valid(_vampire_eclipse_ring):
 				_vampire_eclipse_ring.rotation_degrees.z = t * 52.0
@@ -1730,7 +1730,7 @@ func _apply_animation_state(t: float) -> void:
 
 	if is_instance_valid(_hero_25d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
 		var hero_in := clampf((t - 1.28) / 0.34, 0.0, 1.0)
-		var hero_out := 1.0 if t < 3.30 else clampf(1.0 - (t - 3.30) / 0.75, 0.0, 1.0)
+		var hero_out := 1.0 if t < (dur_s - 0.85) else clampf(1.0 - (t - (dur_s - 0.85)) / 0.75, 0.0, 1.0)
 		var hero_op := hero_in * hero_out
 		_hero_25d_root.visible = hero_op > 0.01
 		var ease_pop := ease(hero_in, 0.32)
@@ -2038,6 +2038,7 @@ func _animate_storm(t: float) -> void:
 
 
 func _animate_vampire(t: float) -> void:
+	var dur_s := _get_duration()
 	if _with_stinger:
 		_fire_beat("vamp_shift", 0.85, "power_vampire_shift", -2.5, 1.0)
 		_fire_beat("vamp_impact", 1.56, "power_vampire_impact", -1.5, 1.0)
@@ -2048,7 +2049,7 @@ func _animate_vampire(t: float) -> void:
 
 	if is_instance_valid(_blood_moon_mesh):
 		var m_u := clampf((t - 0.50) / 0.90, 0.0, 1.0)
-		var out_u := 1.0 if t < 3.15 else clampf(1.0 - (t - 3.15) / 0.85, 0.0, 1.0)
+		var out_u := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
 		_blood_moon_mesh.visible = m_u > 0.01 and out_u > 0.01
 		_blood_moon_mesh.position = _rival_pos + Vector3(0.0, lerpf(-0.15, 0.54, m_u), -0.58)
 		var mm := _blood_moon_mesh.material_override as StandardMaterial3D
@@ -2059,29 +2060,28 @@ func _animate_vampire(t: float) -> void:
 		var dn := dd["node"] as Node3D
 		if not is_instance_valid(dn):
 			continue
-		if t >= 1.25 and t <= 3.70:
-			var life := fmod((t - 1.25) * float(dd["spd"]) + float(dd["phase"]), 1.0)
+		if t >= 1.05 and t <= (dur_s - 0.55):
+			var life := fmod((t - 1.05) * float(dd["spd"]) + float(dd["phase"]), 1.0)
 			var a := float(dd["angle"]) + life * 0.45
-			var rim_r := 0.195 + life * float(dd["out_vel"])
-			# Ballistic splash arc jumping slightly above chalice rim (y=0.56) then dropping under gravity onto table!
-			var h_arc := 0.56 + 0.18 * life - 0.74 * (life * life)
+			var rim_r := 0.25 + life * float(dd["out_vel"]) * 1.25
+			var h_arc := 0.70 + 0.22 * life - 0.82 * (life * life)
 			dn.visible = h_arc >= 0.02
 			dn.position = _impact_pos + Vector3(cos(a) * rim_r, h_arc, -0.14 + sin(a) * rim_r)
-			dn.scale = Vector3(0.85, 1.45 if life > 0.35 else 1.0, 0.85) * clampf(sin(life * PI) * 1.4, 0.25, 1.15)
+			dn.scale = Vector3(0.95, 1.55 if life > 0.35 else 1.08, 0.95) * clampf(sin(life * PI) * 1.4, 0.28, 1.22)
 		else:
 			dn.visible = false
 
 	for bd in _bats:
 		var bn: Node3D = bd["node"] as Node3D
-		if t >= 0.72 and t <= 3.45:
+		if t >= 0.55 and t <= (dur_s - 0.65):
 			bn.visible = true
-			var u := (t - 0.72) / 2.73
-			var a := float(bd["angle"]) + u * 5.2
-			var r := float(bd["rad"]) * (0.55 + sin(u * PI) * 0.85)
+			var u := (t - 0.55) / maxf(0.5, dur_s - 1.20)
+			var a := float(bd["angle"]) + u * 6.8
+			var r := float(bd["rad"]) * (0.55 + sin(u * PI) * 0.88)
 			var ph := float(bd["phase"])
-			bn.position = _impact_pos + Vector3(cos(a) * r, 0.24 + sin(u * PI * 1.4 + ph) * 0.68, sin(a) * r * 0.65 - 0.14)
+			bn.position = _impact_pos + Vector3(cos(a) * r, 0.28 + sin(u * PI * 1.4 + ph) * 0.72, sin(a) * r * 0.65 - 0.14)
 			bn.rotation_degrees = Vector3(-10.0, rad_to_deg(-a) + 90.0, sin(t * 6.0 + ph) * 12.0)
-			bn.scale = Vector3.ONE * clampf(sin(u * PI) * 2.2, 0.55, 1.25)
+			bn.scale = Vector3.ONE * clampf(sin(u * PI) * 2.3, 0.60, 1.35)
 			var flap_bat := sin(t * 22.0 + ph * 3.0) * 46.0
 			var wl := bd.get("wing_l", null) as Node3D
 			var wr := bd.get("wing_r", null) as Node3D
@@ -2095,13 +2095,13 @@ func _animate_vampire(t: float) -> void:
 	for od in _siphon_orbs:
 		var on: MeshInstance3D = od["node"] as MeshInstance3D
 		var omat: ShaderMaterial = od.get("mat", null) as ShaderMaterial
-		var ou := (t - float(od["delay"])) / 0.75
+		var ou := (t - float(od["delay"])) / 0.95
 		if ou >= 0.0 and ou <= 1.0:
 			on.visible = true
 			var eu := ease(ou, 0.48)
 			var mid := _rival_pos.lerp(_hand_pos, 0.5) + Vector3(float(od["arc_x"]), float(od["arc_y"]), 0.0)
 			on.position = _rival_pos.lerp(mid, eu).lerp(mid.lerp(_hand_pos, eu), eu)
-			on.scale = Vector3.ONE * sin(eu * PI) * 1.2
+			on.scale = Vector3.ONE * sin(eu * PI) * 1.35
 			on.rotation_degrees.z = eu * 240.0
 			if omat != null:
 				omat.set_shader_parameter("opacity", sin(eu * PI))
@@ -2109,7 +2109,7 @@ func _animate_vampire(t: float) -> void:
 			on.visible = false
 
 	if is_instance_valid(_siphon_ribbons_mesh) and _siphon_ribbons_inst != null:
-		var rib_on := (t >= 2.10 and t <= 3.65)
+		var rib_on := (t >= 1.80 and t <= (dur_s - 0.45))
 		_siphon_ribbons_inst.visible = rib_on
 		if rib_on and _bolt_rebuild_acc >= 0.04:
 			_bolt_rebuild_acc = 0.0

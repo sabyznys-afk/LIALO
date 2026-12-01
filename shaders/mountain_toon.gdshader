@@ -101,17 +101,24 @@ void fragment() {
 	v_snow_mask = snow_mask;
 	v_frost_mask = frost_mask;
 
-	// Exposed alpine granite with engraved topographic contour rings & frosted crevices
+	// Multi-zone alpine elevation palette: emerald valley foothills -> warm ochre/slate granite -> glacier & alpenglow snow
 	float contour = smoothstep(0.18, 0.55, abs(sin(v_local_pos.y * 9.5 + (gully_n + crag_n) * 10.0)));
-	vec3 ground_c = rock * mix(0.82, 1.0, contour);
-	vec3 frost_col = mix(rock * 0.80, snow_col.rgb * vec3(0.90, 0.94, 1.0), 0.72);
+	vec3 valley_col = vec3(0.17, 0.25, 0.22); // Muted alpine spruce & damp slate foothills
+	vec3 slate_col = vec3(0.28, 0.30, 0.36);  // Deep alpine couloir granite
+	vec3 granite_warm = mix(rock, vec3(0.62, 0.41, 0.27), 0.45); // Sunlit terracotta-ochre Kriváň rock ribs
+	float valley_zone = 1.0 - smoothstep(0.12, 0.34, h_norm + gully_n * 0.14);
+	float vein_mix = smoothstep(-0.18, 0.22, gully_n * 0.8 + crag_n * 0.7);
+	vec3 rock_rich = mix(slate_col, granite_warm, vein_mix);
+	rock_rich = mix(rock_rich, valley_col, valley_zone * 0.82);
+	vec3 ground_c = rock_rich * mix(0.76, 1.04, contour);
+	vec3 frost_col = mix(ground_c * 0.78, snow_col.rgb * vec3(0.84, 0.92, 1.0), 0.74);
 	ground_c = mix(ground_c, frost_col, frost_mask * (0.62 + 0.38 * clamp(crag_n + 0.5, 0.0, 1.0)));
 
 	// Wind-carved sastrugi micro-relief & soft cool/warm modulation inside deep snowpack
 	float sastrugi = fbm3(v_local_pos * vec3(5.8, 2.2, 8.4) + vec3(snow_time * 0.015, 0.0, 0.0));
 	float sastrugi_band = smoothstep(0.32, 0.72, sastrugi);
-	vec3 snow_base = mix(snow_col.rgb * mix(snow_shadow_col.rgb, vec3(1.0), 0.78), snow_col.rgb * snow_sun_tint.rgb, sastrugi_band);
-	snow_base = mix(snow_base, snow_col.rgb, 0.35);
+	vec3 snow_base = mix(snow_col.rgb * mix(snow_shadow_col.rgb, vec3(0.92, 0.96, 1.0), 0.65), snow_col.rgb * snow_sun_tint.rgb, sastrugi_band);
+	snow_base = mix(snow_base, snow_col.rgb, 0.32);
 
 	ALBEDO = mix(ground_c, snow_base, snow_mask);
 	ROUGHNESS = mix(0.96, 0.76, snow_mask);

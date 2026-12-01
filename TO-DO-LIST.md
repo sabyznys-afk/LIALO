@@ -4,7 +4,41 @@ Sdílený seznam úkolů a poznámek mezi námi v repozitáři.
 - Přidávejte nové úkoly nebo vzkazy pro druhého přímo sem.
 - **Jakmile je úkol hotový a ověřený, z tohoto souboru ho smažte.**
 
-> Všechny úkoly z v0.196–v0.210 (Vlny A, B, C i D — EXTREME PUSH) jsou hotové a ověřené 6/6 headless testovacími sadami! Níže zůstávají už jen **prioritní (P0) plán sociálních médií** a zbývající doplňkové milníky M2B–M6 / audio MP3 podle [SFX_GENERATION_LIST.md](docs/SFX_GENERATION_LIST.md).
+> Všechny úkoly z v0.196–v0.210 (Vlny A, B, C i D — EXTREME PUSH) jsou hotové a ověřené 6/6 headless testovacími sadami! Níže je **nový Master Plán Vlny E** (`E1`–`E6`) z aktuálního QA kola + prioritní plán sociálních médií a audio balík.
+
+---
+
+## 🔥 Aktuální Vlna E (`v0.211+`) — QA Overhaul, Opravené Bugy & 10× Epické 3D Power Karty
+> **Master Blueprint:** [docs/WAVE_E_MASTER_FOCUS_PLAN.md](docs/WAVE_E_MASTER_FOCUS_PLAN.md)
+
+### ✅ Vlna E1 — Kritické bugy, Tutoriál/Theodorik, 3 kola, IGNIS & Fujira Intro *(Hotovo — ověřeno 6/6 hlavními sadami)*
+- [x] **E1.1 Fix `RIVAL'S TURN` Freeze Softlocku (`battle_table_3d.gd`, `cinematic_director.gd`):** Oprava `_finish_ai_3d_turn()` po `await`, zajištění callbacků při `skip_current()`, čisté větvení Rytířské mlhy a přidání 6s AI Turn Watchdogu v `_process()`.
+- [x] **E1.2 Dvojitá židle, výška Theodorika & Theodorik v Tutoriálu 1 (`battle_table_3d.gd`):** Odstranění duplicitního `_spawn_chair_backrest_25d` (`L0_ChairBackrest`), vytažení Theodorika i soupeřů výš nad okraj stolu, posazení **Magistra Theodorika** přímo jako soupeře v Tutoriálu 1 (místo Khaemwaseta a bez dvojníka bokem) + vycentrování úvodní kamery.
+- [x] **E1.3 Změna z 6 kol na 3 kola & nižší cílové skóre (`battle_table_3d.gd`, `downpour_root.gd`):** `MAX_MATCH_ROUNDS := 3`, oprava natvrdo zapsaného `"ROUND %d / 6"`, spuštění obchodu po 2. kole a snížení cílů v `ERAS_DATA` (`220 / 360 / 540 / 780 / 1080`).
+- [x] **E1.4 Oprava dvojitého spouštění Power karet & návrat epického `SPEC_VAMPIRE` (`cinematic_director.gd`, `battle_table_3d.gd`, `power_card_vfx_showcase.gd`):** Zákaz starého TYBW / `SwordCardAnim` zásahu při aktivním `UnifiedPowerSpectacle`, plné cutscény v tutoriálu, odstranění falešného blesku mimo Bouři, sjednocení délky 5.4–6.0s bez brzkého zhasnutí a zvětšení 3D Krvavého kalichu.
+- [x] **E1.5 `IGNIS` rework (`sword_card_animator.gd`, `battle_table_3d.gd`):** Smazání 2D piktogramů/pečetí při kliknutí i dopadu; oheň letí přímo na soupeře a pohltí ho vrstvenými sloupy plamenů a žhavých jisker.
+- [x] **E1.6 Scoreboard pozadí — pomalý start a zrychlování (`score_board_bg_themes.gdshader`, `battle_table_3d.gd`):** Monotónně integrovaný `anim_time` uniform (`0.14×` na začátku → plynulé zrychlování až `2.75×` podle skóre a heatu).
+- [x] **E1.7 Přirozené lidské texty Tutoriálu & Theodorika (`battle_table_3d.gd`):** Přepis krkolomných vět (`"LIALO — tavern duels of wit & steel..."`, `"7 = Rival +2 & 3× pts • Q (H) = Wild Suit."`) a odstranění syrových ID (`SPEC_VAMPIRE`).
+- [x] **E1.8 Čistá mapa kampaně + Fujira Intro Hora & Slunce (`downpour_root.gd`, `fujira_studio_intro.gd`, `mountain_toon.gdshader`):** Odstranění vznášejících se kruhových piktogramů (`era_icons.png`) i obří šipky `STEP X — CLICK!` nad budovami; bohaté alpské barvy hory + komplexní vrstvené slunce se 32+12 paprsky, korónami a gradientem oblohy.
+
+### 🔥 Vlna E2 — MAXIMUM FOCUS: 10× Detail 3D Objektů Power Karet & Epické Cutscény
+- [ ] **E2.1 `Mirror Gate` (`SPEC_MIRROR`) 5×–10× Detail Rebuild (`tools/generate_power_hero_glbs.py`, `power_card_vfx_showcase.gd`):** Změna levné modré brány na bohaté starožitné barokní zrcadlo se sraženým sklem, odlesky, plovoucími střepy a hlubinným vírem.
+- [ ] **E2.2 `Shadow Hex` (`SPEC_HEX`) & `Fool's Gambit` (`SPEC_JESTER`) 10× Detail Rebuild:** Okovaný prokletý grimoár se řetězy, lebkou a animovanými stránkami + detailní šaškovská loutka s maskami, rolničkami a tarotem.
+- [ ] **E2.3 Mikro-detaily, větší měřítko & delší epická choreografie pro všech 15 Power karet:** `Arcane Magnet`, `Alchemist Crucible`, `Oracle Orb`, `Iron Bastion`, `Chronos Astrolabe`, `Midas Gauntlet`, `Ash Phoenix`, `Frost Plague`, `Loaded Fate`, `Sovereign Decree` + ladění kamery a tempa cutscén (`6.0s+`).
+
+### 🗿 Vlna E3 — Skutečné 3D Postavy v Ručně Rytém Woodcut & Gouache Shaderu
+- [ ] **E3.1 3D modely postav místo plochých 2D kartonů (`assets/models/opponents/`, `shaders/`):** Sculpted 3D busty Theodorika i všech 15 soupeřů/bossů s tušovým woodcut/gouache shaderem zachovávajícím styl ruční kresby.
+
+### 🏛️ Vlna E4 — Proper 3D Budovy na Mapě & Přirozené Dialogy Všech Bossů
+- [ ] **E4.1 Blender Sculpted 3D Landmarks (`assets/models/map/`, `downpour_root.gd`):** Náhrada primitivních válců/kostek za detailní pyramidu & Sfingu (Egypt), Koloseum (Řím), Karlštejn (Čechy), pirátskou pevnost s galeonou (Objevy) a 1920s Chicago Art-Deco mrakodrap (Prohibice).
+- [ ] **E4.2 Přirozený přepis textů Bossů & Hlášek (`campaign_story_data.gd`, `battle_table_3d.gd`):** Všech 15 bossů/soupeřů mluví lidsky, úderně a stylově bez "AI-cringe".
+
+### 🃏 Vlna E5 — Lobby 100+ Měnících se Animací Karet *(Minecraft Splash Style)*
+- [ ] **E5.1 100+ karetních animací v pozadí Lobby (`downpour_root.gd`):** Generátor & přehrávač 100+ unikátních choreografií, které se náhodně střídají v pozadí hlavního menu.
+
+### ⚔️ Vlna E6 — Multiplayer (`MP`) Overhaul & ElevenLabs Audio Integrace
+- [ ] **E6.1 MP 10+ Animací, Assets, Piktogramy & VFX:** Rozšíření online multiplayeru o 10+ výrazných animací tahů, lepší ikony a částicové efekty.
+- [ ] **E6.2 ElevenLabs Audio Pack:** Integrace nových MP3 souborů od uživatele *(připraveno k doplnění ihned po dodání přílohy)*.
 
 ---
 
