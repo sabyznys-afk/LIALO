@@ -1,0 +1,979 @@
+class_name PeddlerStall3D
+extends Node3D
+## 3D "Maringotka / Peddler's Wagon" shop experience for LIALO.
+## Builds a dark-booth wooden stall with glowing Peddler eyes in the shadows,
+## crooked hanging signs, warm lantern light, a weathered oak counter with 5
+## interactive 3D item slots, smooth camera zoom, and an overlay HUD.
+
+signal buy_requested(offer_idx: int)
+signal reroll_requested()
+signal close_requested()
+
+const RelicMeshFactoryScript := preload("res://scripts/relic_mesh_factory.gd")
+const Toon := preload("res://scripts/toon_style.gd")
+const Catalog := preload("res://scripts/lialo_catalog.gd")
+
+const SLOT_COUNT := 5
+const SLOT_X := [-1.12, -0.56, 0.0, 0.56, 1.12]
+const SLOT_Z := 0.14
+const SLOT_PICK_RADIUS := 0.27
+
+const CAM_START_POS := Vector3(0.0, 1.05, 3.35)
+const CAM_START_LOOK := Vector3(0.0, 0.52, -0.15)
+const CAM_COUNTER_POS := Vector3(0.0, 2.35, 1.45)
+const CAM_COUNTER_LOOK := Vector3(0.0, 0.05, 0.05)
+
+var _camera: Camera3D
+var _cam_tween: Tween
+var _cam_progress: float = 0.0
+
+var _left_eye: MeshInstance3D
+var _right_eye: MeshInstance3D
+var _eye_mat: StandardMaterial3D
+var _eye_blink_timer: float = 2.8
+var _eye_blink_phase: float = 0.0
+
+var _lantern_light: OmniLight3D
+var _lantern_core_mat: StandardMaterial3D
+var _hover_spot: SpotLight3D
+
+var _slots_root: Node3D
+var _slot_nodes: Array[Dictionary] = []
+
+var _offers: Array = []
+var _coins: int = 0
+var _reroll_cost: int = 25
+var _after_win: bool = false
+var _quill_font: Font = null
+
+var _hovered_idx: int = -1
+var _selected_idx: int = -1
+var _elapsed: float = 0.0
+var _is_open: bool = false
+
+# HUD nodes
+var _hud_layer: CanvasLayer
+var _title_lbl: Label
+var _coins_lbl: Label
+var _reroll_btn: Button
+var _close_btn: Button
+var _inspector_panel: PanelContainer
+var _insp_badge_lbl: Label
+var _insp_title_lbl: Label
+var _insp_desc_lbl: Label
+var _insp_cost_lbl: Label
+var _insp_buy_btn: Button
+
+
+func _ready() -> void:
+	_build_environment_and_lights()
+	_build_stall_geometry()
+	_build_camera()
+	_build_hud()
+
+
+func _exit_tree() -> void:
+	_kill_tweens()
+
+
+func _process(delta: float) -> void:
+	if not _is_open:
+		return
+	_elapsed += delta
+	_update_lantern_flicker()
+	_update_peddler_eyes(delta)
+	_update_slots_animation(delta)
+	_update_hover_spotlight(delta)
+
+
+func _input(event: InputEvent) -> void:
+	if not _is_open or _camera == null or not is_visible_in_tree():
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		var hit_idx := _pick_slot_at_screen_pos(mm.position)
+		if hit_idx != _hovered_idx:
+			_set_hovered_slot(hit_idx)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			var hit_idx := _pick_slot_at_screen_pos(mb.position)
+			if hit_idx >= 0:
+				if _selected_idx == hit_idx and _can_buy_slot(hit_idx):
+					buy_requested.emit(hit_idx)
+				else:
+					_select_slot(hit_idx)
+				get_viewport().set_input_as_handled()
+
+
+## Opens the 3D Peddler Stall with the given offers, currency, and optional font.
+func open_shop(offers: Array, coins: int, reroll_cost: int, after_win: bool, quill_font: Font = null) -> void:
+	_offers = offers.duplicate(true)
+	_coins = coins
+	_reroll_cost = reroll_cost
+	_after_win = after_win
+	_quill_font = quill_font
+	_is_open = true
+	_hovered_idx = -1
+	_selected_idx = -1
+	visible = true
+	if _hud_layer != null:
+		_hud_layer.visible = true
+	_apply_hud_font()
+	_update_hud_header()
+	_rebuild_counter_slots()
+	_select_first_available_slot()
+	_play_camera_intro()
+
+
+## Refreshes the 5 counter items and HUD currency after a purchase or reroll.
+func refresh_offers(offers: Array, coins: int, reroll_cost: int) -> void:
+	_offers = offers.duplicate(true)
+	_coins = coins
+	_reroll_cost = reroll_cost
+	_update_hud_header()
+	_rebuild_counter_slots()
+	if _selected_idx >= 0 and _selected_idx < _offers.size():
+		_update_inspector(_selected_idx)
+	else:
+		_select_first_available_slot()
+
+
+## Cleans up active tweens and hides the stall overlay.
+func close_shop() -> void:
+	_is_open = false
+	_kill_tweens()
+	if _hud_layer != null:
+		_hud_layer.visible = false
+	visible = false
+
+
+func _kill_tweens() -> void:
+	if _cam_tween != null and _cam_tween.is_valid():
+		_cam_tween.kill()
+	_cam_tween = null
+	for sd in _slot_nodes:
+		var tw: Tween = sd.get("tween")
+		if tw != null and tw.is_valid():
+			tw.kill()
+
+
+# ==============================================================================
+# ENVIRONMENT, LIGHTING & STALL ARCHITECTURE
+# ==============================================================================
+
+func _build_environment_and_lights() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.025, 0.022, 0.032)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.18, 0.16, 0.22)
+	env.ambient_light_energy = 0.55
+	env.glow_enabled = true
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.2
+
+	var we := WorldEnvironment.new()
+	we.name = "StallWorldEnv"
+	we.environment = env
+	add_child(we)
+
+	# Cool moonlight rim from upper-left
+	var moon := DirectionalLight3D.new()
+	moon.name = "MoonRimLight"
+	moon.light_color = Color(0.62, 0.72, 0.95)
+	moon.light_energy = 0.55
+	moon.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
+	add_child(moon)
+
+	# Overhead counter fill so all 5 items remain crisp
+	var counter_spot := SpotLight3D.new()
+	counter_spot.name = "CounterKeySpot"
+	counter_spot.position = Vector3(0.0, 2.55, 0.65)
+	counter_spot.rotation_degrees = Vector3(-72.0, 0.0, 0.0)
+	counter_spot.light_color = Color(1.0, 0.90, 0.74)
+	counter_spot.light_energy = 2.2
+	counter_spot.spot_range = 6.0
+	counter_spot.spot_angle = 52.0
+	counter_spot.spot_attenuation = 0.75
+	add_child(counter_spot)
+
+	# Dynamic warm spotlight following hovered slot
+	_hover_spot = SpotLight3D.new()
+	_hover_spot.name = "HoverSlotSpot"
+	_hover_spot.position = Vector3(0.0, 1.35, 0.35)
+	_hover_spot.rotation_degrees = Vector3(-82.0, 0.0, 0.0)
+	_hover_spot.light_color = Color(1.0, 0.84, 0.48)
+	_hover_spot.light_energy = 0.0
+	_hover_spot.spot_range = 3.0
+	_hover_spot.spot_angle = 22.0
+	add_child(_hover_spot)
+
+
+func _build_stall_geometry() -> void:
+	var oak_mat := _make_std_mat(Color(0.20, 0.12, 0.07), 0.86, 0.04)
+	var dark_oak_mat := _make_std_mat(Color(0.11, 0.07, 0.045), 0.90, 0.04)
+	var roof_mat := _make_std_mat(Color(0.14, 0.10, 0.08), 0.92, 0.08)
+	var brass_mat := _make_std_mat(Color(0.76, 0.58, 0.24), 0.32, 0.78)
+	var iron_mat := _make_std_mat(Color(0.16, 0.16, 0.18), 0.52, 0.68)
+	var recess_mat := _make_std_mat(Color(0.015, 0.012, 0.018), 0.98, 0.0)
+	var velvet_mat := _make_std_mat(Color(0.16, 0.05, 0.07), 0.95, 0.02)
+
+	var stall := Node3D.new()
+	stall.name = "StallArchitecture"
+	add_child(stall)
+
+	# 1. Wide weathered oak counter (y = 0.0 top surface, x from -1.6 to +1.6)
+	_add_box(stall, Vector3(3.20, 0.12, 1.18), Vector3(0.0, -0.06, 0.08), oak_mat)
+	# Counter front apron & lower base
+	_add_box(stall, Vector3(3.04, 0.72, 0.96), Vector3(0.0, -0.48, 0.04), dark_oak_mat)
+	# Velvet runner strip along the 5-slot display zone
+	_add_box(stall, Vector3(2.86, 0.008, 0.56), Vector3(0.0, 0.004, SLOT_Z), velvet_mat)
+	# Brass edge trim on front of counter
+	_add_box(stall, Vector3(3.22, 0.024, 0.03), Vector3(0.0, -0.012, 0.67), brass_mat)
+
+	# 2. Timber frame posts & crossbeams
+	var post_positions := [
+		Vector3(-1.52, 0.78, 0.52),
+		Vector3(1.52, 0.78, 0.52),
+		Vector3(-1.52, 0.78, -0.82),
+		Vector3(1.52, 0.78, -0.82),
+	]
+	for p in post_positions:
+		_add_box(stall, Vector3(0.12, 1.72, 0.12), p, dark_oak_mat)
+
+	# Top lintel & side beams
+	_add_box(stall, Vector3(3.22, 0.11, 0.12), Vector3(0.0, 1.62, 0.52), oak_mat)
+	_add_box(stall, Vector3(3.22, 0.11, 0.12), Vector3(0.0, 1.68, -0.82), oak_mat)
+	_add_box(stall, Vector3(0.11, 0.11, 1.46), Vector3(-1.52, 1.64, -0.15), oak_mat)
+	_add_box(stall, Vector3(0.11, 0.11, 1.46), Vector3(1.52, 1.64, -0.15), oak_mat)
+
+	# 3. Dark shadowed interior recess
+	_add_box(stall, Vector3(2.94, 1.66, 0.06), Vector3(0.0, 0.80, -0.80), recess_mat)
+	_add_box(stall, Vector3(0.06, 1.66, 1.32), Vector3(-1.46, 0.80, -0.15), recess_mat)
+	_add_box(stall, Vector3(0.06, 1.66, 1.32), Vector3(1.46, 0.80, -0.15), recess_mat)
+	_add_box(stall, Vector3(2.94, 0.06, 1.32), Vector3(0.0, 1.58, -0.15), recess_mat)
+
+	# 4. Plank / corrugated pitched roof
+	for ri in range(7):
+		var rz := -0.96 + float(ri) * 0.27
+		var ry := 1.76 + (1.0 - absf(rz + 0.15) * 0.45) * 0.20
+		var plank := _add_box(stall, Vector3(3.48, 0.055, 0.29), Vector3(0.0, ry, rz), roof_mat)
+		plank.rotation_degrees.x = 12.0 if rz > -0.15 else -10.0
+
+	# 5. Glowing animated Peddler eyes in the dark recess
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.albedo_color = Color(0.98, 0.92, 0.58)
+	_eye_mat.emission_enabled = true
+	_eye_mat.emission = Color(0.95, 0.86, 0.42)
+	_eye_mat.emission_energy_multiplier = 2.8
+	_eye_mat.roughness = 0.2
+
+	var eye_mesh := SphereMesh.new()
+	eye_mesh.radius = 0.032
+	eye_mesh.height = 0.056
+
+	_left_eye = MeshInstance3D.new()
+	_left_eye.name = "PeddlerEyeLeft"
+	_left_eye.mesh = eye_mesh
+	_left_eye.material_override = _eye_mat
+	_left_eye.position = Vector3(-0.085, 0.92, -0.62)
+	stall.add_child(_left_eye)
+
+	_right_eye = MeshInstance3D.new()
+	_right_eye.name = "PeddlerEyeRight"
+	_right_eye.mesh = eye_mesh
+	_right_eye.material_override = _eye_mat
+	_right_eye.position = Vector3(0.085, 0.92, -0.62)
+	stall.add_child(_right_eye)
+
+	# 6. Crooked hanging wooden signs
+	_add_crooked_sign(stall, "PEDDLER'S WAGON", Vector3(0.0, 1.44, 0.58), Vector3(0.98, 0.20, 0.035), -2.2, oak_mat, iron_mat, 0.075)
+	_add_crooked_sign(stall, "CURIOS & RELICS", Vector3(-1.12, 1.28, 0.57), Vector3(0.68, 0.16, 0.03), 5.5, oak_mat, iron_mat, 0.055)
+	_add_crooked_sign(stall, "GUD DEALZ", Vector3(1.16, 1.26, 0.57), Vector3(0.54, 0.16, 0.03), -6.8, oak_mat, iron_mat, 0.062)
+
+	# 7. Warm hanging brass lantern on right eave
+	var lantern_root := Node3D.new()
+	lantern_root.name = "HangingLantern"
+	lantern_root.position = Vector3(1.24, 1.24, 0.62)
+	stall.add_child(lantern_root)
+
+	_add_cyl(lantern_root, 0.008, 0.008, 0.34, Vector3(0.0, 0.19, 0.0), iron_mat)
+	_add_cyl(lantern_root, 0.02, 0.08, 0.05, Vector3(0.0, 0.04, 0.0), brass_mat)
+	_add_cyl(lantern_root, 0.075, 0.06, 0.03, Vector3(0.0, -0.10, 0.0), brass_mat)
+
+	_lantern_core_mat = StandardMaterial3D.new()
+	_lantern_core_mat.albedo_color = Color(1.0, 0.82, 0.42)
+	_lantern_core_mat.emission_enabled = true
+	_lantern_core_mat.emission = Color(1.0, 0.68, 0.24)
+	_lantern_core_mat.emission_energy_multiplier = 3.2
+	var core_mi := MeshInstance3D.new()
+	var core_sph := SphereMesh.new()
+	core_sph.radius = 0.045
+	core_sph.height = 0.10
+	core_mi.mesh = core_sph
+	core_mi.material_override = _lantern_core_mat
+	core_mi.position = Vector3(0.0, -0.03, 0.0)
+	lantern_root.add_child(core_mi)
+
+	_lantern_light = OmniLight3D.new()
+	_lantern_light.name = "LanternOmniLight"
+	_lantern_light.position = Vector3(0.0, -0.04, 0.04)
+	_lantern_light.light_color = Color(1.0, 0.76, 0.42)
+	_lantern_light.light_energy = 2.4
+	_lantern_light.omni_range = 5.5
+	_lantern_light.omni_attenuation = 1.15
+	lantern_root.add_child(_lantern_light)
+
+	_slots_root = Node3D.new()
+	_slots_root.name = "CounterSlots"
+	add_child(_slots_root)
+
+
+func _add_crooked_sign(
+	parent: Node3D,
+	text: String,
+	pos: Vector3,
+	size: Vector3,
+	tilt_z_deg: float,
+	wood_mat: Material,
+	iron_mat: Material,
+	font_size_m: float
+) -> void:
+	var sign_node := Node3D.new()
+	sign_node.position = pos
+	sign_node.rotation_degrees.z = tilt_z_deg
+	parent.add_child(sign_node)
+
+	_add_box(sign_node, size, Vector3.ZERO, wood_mat)
+	# Two tiny iron hanging pegs
+	_add_cyl(sign_node, 0.008, 0.008, 0.14, Vector3(-size.x * 0.36, size.y * 0.65, 0.0), iron_mat)
+	_add_cyl(sign_node, 0.008, 0.008, 0.14, Vector3(size.x * 0.36, size.y * 0.65, 0.0), iron_mat)
+
+	var lbl := Label3D.new()
+	lbl.text = text
+	lbl.position = Vector3(0.0, 0.0, size.z * 0.55)
+	lbl.pixel_size = font_size_m / 36.0
+	lbl.font_size = 36
+	lbl.modulate = Color(0.96, 0.87, 0.64)
+	lbl.outline_modulate = Color(0.06, 0.04, 0.03)
+	lbl.outline_size = 8
+	sign_node.add_child(lbl)
+
+
+# ==============================================================================
+# CAMERA RIG & SMOOTH ZOOM
+# ==============================================================================
+
+func _build_camera() -> void:
+	_camera = Camera3D.new()
+	_camera.name = "StallCamera"
+	_camera.fov = 44.0
+	_camera.near = 0.05
+	_camera.far = 40.0
+	_camera.current = true
+	add_child(_camera)
+	_apply_camera_blend(0.0)
+
+
+func _play_camera_intro() -> void:
+	if _cam_tween != null and _cam_tween.is_valid():
+		_cam_tween.kill()
+	_apply_camera_blend(0.0)
+	if DisplayServer.get_name() == "headless":
+		_apply_camera_blend(1.0)
+		return
+	_cam_tween = create_tween()
+	_cam_tween.set_trans(Tween.TRANS_CUBIC)
+	_cam_tween.set_ease(Tween.EASE_OUT)
+	_cam_tween.tween_method(_apply_camera_blend, 0.0, 1.0, 0.55)
+
+
+func _apply_camera_blend(t: float) -> void:
+	_cam_progress = t
+	if _camera == null:
+		return
+	var pos := CAM_START_POS.lerp(CAM_COUNTER_POS, t)
+	var look := CAM_START_LOOK.lerp(CAM_COUNTER_LOOK, t)
+	_camera.position = pos
+	_camera.look_at(look, Vector3.UP)
+
+
+# ==============================================================================
+# 5 PHYSICAL 3D ITEM SLOTS
+# ==============================================================================
+
+func _rebuild_counter_slots() -> void:
+	if _slots_root == null:
+		return
+	for sd in _slot_nodes:
+		var tw: Tween = sd.get("tween")
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_slot_nodes.clear()
+	for ch in _slots_root.get_children():
+		ch.queue_free()
+
+	var count := mini(_offers.size(), SLOT_COUNT)
+	for i in range(count):
+		var off: Dictionary = _offers[i]
+		var slot_pos := Vector3(SLOT_X[i], 0.0, SLOT_Z)
+		var slot_data := _create_slot_node(i, off, slot_pos)
+		_slot_nodes.append(slot_data)
+
+
+func _create_slot_node(idx: int, off: Dictionary, pos: Vector3) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "ShopSlot_%d" % idx
+	root.position = pos
+	_slots_root.add_child(root)
+
+	var accent: Color = off.get("col", off.get("accent", Color(1.0, 0.84, 0.30)))
+	var sold := bool(off.get("bought", off.get("sold", false)))
+	var cost := int(off.get("cost", 0))
+	var kind := str(off.get("kind", ""))
+
+	# Velvet & brass display coaster
+	var coaster_wood := _make_std_mat(Color(0.15, 0.08, 0.05), 0.75, 0.1)
+	var coaster_velvet := _make_std_mat(Color(0.24, 0.05, 0.08), 0.94, 0.02)
+	var coaster_brass := _make_std_mat(Color(0.78, 0.60, 0.24), 0.28, 0.82)
+	_add_cyl(root, 0.19, 0.21, 0.022, Vector3(0.0, 0.011, 0.0), coaster_wood, 16)
+	_add_cyl(root, 0.17, 0.17, 0.008, Vector3(0.0, 0.024, 0.0), coaster_velvet, 16)
+	_add_torus(root, 0.178, 0.194, Vector3(0.0, 0.025, 0.0), coaster_brass)
+
+	# Hover / selection highlight ring
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = accent.lightened(0.3)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = accent
+	ring_mat.emission_energy_multiplier = 0.0
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_mat.albedo_color.a = 0.0
+	var ring_mi := _add_torus(root, 0.205, 0.228, Vector3(0.0, 0.016, 0.0), ring_mat)
+	ring_mi.name = "HighlightRing"
+
+	var item_pivot := Node3D.new()
+	item_pivot.name = "ItemPivot"
+	item_pivot.position = Vector3(0.0, 0.032, 0.0)
+	root.add_child(item_pivot)
+
+	var is_card := _is_card_offer(kind)
+	if sold:
+		_build_sold_wax_seal(item_pivot)
+	elif is_card:
+		_build_card_plaque(item_pivot, off, accent)
+	else:
+		_build_relic_model(item_pivot, off, accent)
+
+	# Front price plaque
+	_build_price_tag(root, cost, sold, _coins >= cost)
+
+	return {
+		"idx": idx,
+		"root": root,
+		"pivot": item_pivot,
+		"ring_mat": ring_mat,
+		"accent": accent,
+		"sold": sold,
+		"rotates": (not is_card) and (not sold),
+		"base_y": 0.032,
+		"hover_amount": 0.0,
+		"tween": null,
+	}
+
+
+func _is_card_offer(kind: String) -> bool:
+	return kind in ["power_card", "alchemy", "edition", "card_class", "pack_random"]
+
+
+func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
+	# Small brass easel stand
+	var brass_mat := _make_std_mat(Color(0.76, 0.58, 0.24), 0.30, 0.80)
+	_add_box(pivot, Vector3(0.18, 0.016, 0.09), Vector3(0.0, 0.008, 0.01), brass_mat)
+
+	var card_holder := Node3D.new()
+	card_holder.position = Vector3(0.0, 0.165, 0.0)
+	card_holder.rotation_degrees.x = -34.0
+	pivot.add_child(card_holder)
+
+	# Rim & backing box
+	var rim_mat := _make_std_mat(accent, 0.35, 0.55)
+	rim_mat.emission_enabled = true
+	rim_mat.emission = accent * 0.35
+	_add_box(card_holder, Vector3(0.24, 0.32, 0.014), Vector3.ZERO, rim_mat)
+
+	var art_tex := _resolve_offer_texture(off)
+	var face_mat := StandardMaterial3D.new()
+	if art_tex != null:
+		face_mat.albedo_texture = art_tex
+		face_mat.albedo_color = Color.WHITE
+		face_mat.roughness = 0.65
+	else:
+		face_mat.albedo_color = Color(0.88, 0.80, 0.64).lerp(accent, 0.16)
+		face_mat.roughness = 0.85
+
+	var face_mi := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.215, 0.295)
+	face_mi.mesh = quad
+	face_mi.material_override = face_mat
+	face_mi.position = Vector3(0.0, 0.0, 0.0085)
+	card_holder.add_child(face_mi)
+
+	if art_tex == null:
+		var card_lbl := Label3D.new()
+		card_lbl.text = str(off.get("title", off.get("name", "Card"))).left(24)
+		card_lbl.position = Vector3(0.0, 0.03, 0.014)
+		card_lbl.pixel_size = 0.0014
+		card_lbl.font_size = 24
+		card_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card_lbl.width = 140.0
+		card_lbl.modulate = Color(0.14, 0.09, 0.06)
+		card_holder.add_child(card_lbl)
+
+
+func _build_relic_model(pivot: Node3D, off: Dictionary, accent: Color) -> void:
+	var oid := str(off.get("id", ""))
+	var kind := str(off.get("kind", ""))
+	var emblem := str(off.get("emblem", ""))
+	var mesh_node: Node3D = null
+
+	if kind in ["table_relic", "relic"] or oid.begins_with("REL_") or oid.begins_with("TRELIC_"):
+		mesh_node = RelicMeshFactoryScript.build_relic_3d_mesh(oid, accent)
+		if mesh_node != null:
+			mesh_node.scale = Vector3.ONE * 2.1
+	elif kind == "repair_relic":
+		mesh_node = RelicMeshFactoryScript.build_medieval_shop_item_3d("whetstone", accent)
+		if mesh_node != null:
+			mesh_node.scale = Vector3.ONE * 1.45
+	elif emblem != "":
+		mesh_node = RelicMeshFactoryScript.build_medieval_shop_item_3d(emblem, accent)
+		if mesh_node != null:
+			mesh_node.scale = Vector3.ONE * 1.45
+	else:
+		mesh_node = RelicMeshFactoryScript.build_medieval_shop_item_3d("chalice", accent)
+		if mesh_node != null:
+			mesh_node.scale = Vector3.ONE * 1.45
+
+	if mesh_node != null:
+		pivot.add_child(mesh_node)
+
+
+func _build_sold_wax_seal(pivot: Node3D) -> void:
+	var wax_mat := _make_std_mat(Color(0.58, 0.08, 0.09), 0.45, 0.08)
+	_add_cyl(pivot, 0.11, 0.12, 0.024, Vector3(0.0, 0.012, 0.0), wax_mat, 14)
+	var sold_lbl := Label3D.new()
+	sold_lbl.text = "SOLD"
+	sold_lbl.position = Vector3(0.0, 0.028, 0.0)
+	sold_lbl.rotation_degrees.x = -90.0
+	sold_lbl.pixel_size = 0.0022
+	sold_lbl.font_size = 32
+	sold_lbl.modulate = Color(0.98, 0.86, 0.62)
+	sold_lbl.outline_modulate = Color(0.18, 0.02, 0.02)
+	sold_lbl.outline_size = 6
+	pivot.add_child(sold_lbl)
+
+
+func _build_price_tag(root: Node3D, cost: int, sold: bool, affordable: bool) -> void:
+	var tag_node := Node3D.new()
+	tag_node.position = Vector3(0.0, 0.024, 0.245)
+	tag_node.rotation_degrees.x = -42.0
+	root.add_child(tag_node)
+
+	var tag_mat := _make_std_mat(Color(0.16, 0.11, 0.07), 0.78, 0.15)
+	_add_box(tag_node, Vector3(0.16, 0.055, 0.012), Vector3.ZERO, tag_mat)
+
+	var lbl := Label3D.new()
+	lbl.text = "SOLD" if sold else ("%d Fl" % cost)
+	lbl.position = Vector3(0.0, 0.0, 0.008)
+	lbl.pixel_size = 0.0014
+	lbl.font_size = 24
+	if sold:
+		lbl.modulate = Color(0.65, 0.56, 0.52)
+	elif affordable:
+		lbl.modulate = Color(1.0, 0.86, 0.36)
+	else:
+		lbl.modulate = Color(0.95, 0.42, 0.38)
+	lbl.outline_modulate = Color(0.05, 0.03, 0.02)
+	lbl.outline_size = 5
+	tag_node.add_child(lbl)
+
+
+func _resolve_offer_texture(off: Dictionary) -> Texture2D:
+	var kind := str(off.get("kind", ""))
+	var oid := str(off.get("id", ""))
+	var art_p := str(off.get("art_file", ""))
+	if art_p != "" and not art_p.begins_with("res://"):
+		art_p = "res://assets/cards/" + art_p
+	if art_p == "" and kind == "power_card":
+		var pc_info := Catalog.get_power_card(oid)
+		var af := str(pc_info.get("art_file", ""))
+		if af != "":
+			art_p = "res://assets/cards/" + af
+	elif art_p == "" and kind == "relic":
+		art_p = Catalog.get_relic_art_path(oid)
+
+	if art_p != "" and ResourceLoader.exists(art_p):
+		var tx: Texture2D = Toon.tex(art_p) if kind == "relic" else load(art_p)
+		return tx
+	return null
+
+
+# ==============================================================================
+# ANIMATION & RAYCAST PICKING
+# ==============================================================================
+
+func _update_lantern_flicker() -> void:
+	var flicker := 1.0 + sin(_elapsed * 7.3) * 0.06 + sin(_elapsed * 13.7) * 0.04
+	if _lantern_light != null:
+		_lantern_light.light_energy = 2.4 * flicker
+	if _lantern_core_mat != null:
+		_lantern_core_mat.emission_energy_multiplier = 3.2 * flicker
+
+
+func _update_peddler_eyes(delta: float) -> void:
+	if _left_eye == null or _right_eye == null:
+		return
+	var target_x := 0.0
+	var active_idx := _hovered_idx if _hovered_idx >= 0 else _selected_idx
+	if active_idx >= 0 and active_idx < SLOT_X.size():
+		target_x = SLOT_X[active_idx] * 0.025
+	_left_eye.position.x = lerpf(_left_eye.position.x, -0.085 + target_x, clampf(delta * 8.0, 0.0, 1.0))
+	_right_eye.position.x = lerpf(_right_eye.position.x, 0.085 + target_x, clampf(delta * 8.0, 0.0, 1.0))
+
+	_eye_blink_timer -= delta
+	if _eye_blink_timer <= 0.0:
+		_eye_blink_phase += delta * 10.0
+		var sy := clampf(absf(cos(_eye_blink_phase)), 0.08, 1.0)
+		_left_eye.scale.y = sy
+		_right_eye.scale.y = sy
+		if _eye_blink_phase >= PI:
+			_eye_blink_phase = 0.0
+			_eye_blink_timer = randf_range(3.2, 5.6)
+			_left_eye.scale.y = 1.0
+			_right_eye.scale.y = 1.0
+
+
+func _update_slots_animation(delta: float) -> void:
+	for sd in _slot_nodes:
+		var idx: int = sd["idx"]
+		var pivot: Node3D = sd["pivot"]
+		var ring_mat: StandardMaterial3D = sd["ring_mat"]
+		var is_active := (idx == _hovered_idx or idx == _selected_idx)
+		var target_hover := 1.0 if is_active else 0.0
+		var cur_hover := lerpf(float(sd["hover_amount"]), target_hover, clampf(delta * 12.0, 0.0, 1.0))
+		sd["hover_amount"] = cur_hover
+
+		var bob := sin(_elapsed * 2.2 + float(idx) * 1.1) * 0.008 if bool(sd["rotates"]) else 0.0
+		pivot.position.y = float(sd["base_y"]) + cur_hover * 0.055 + bob
+		if bool(sd["rotates"]):
+			pivot.rotate_y(delta * (1.25 if idx == _hovered_idx else 0.52))
+
+		ring_mat.emission_energy_multiplier = cur_hover * 2.1
+		ring_mat.albedo_color.a = cur_hover * 0.85
+
+
+func _update_hover_spotlight(delta: float) -> void:
+	if _hover_spot == null:
+		return
+	var active_idx := _hovered_idx if _hovered_idx >= 0 else _selected_idx
+	if active_idx >= 0 and active_idx < SLOT_X.size():
+		_hover_spot.position.x = lerpf(_hover_spot.position.x, SLOT_X[active_idx], clampf(delta * 14.0, 0.0, 1.0))
+		_hover_spot.light_energy = lerpf(_hover_spot.light_energy, 3.4, clampf(delta * 10.0, 0.0, 1.0))
+	else:
+		_hover_spot.light_energy = lerpf(_hover_spot.light_energy, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+
+
+func _pick_slot_at_screen_pos(screen_pos: Vector2) -> int:
+	if _camera == null or _slot_nodes.is_empty():
+		return -1
+	var ray_orig := _camera.project_ray_origin(screen_pos)
+	var ray_dir := _camera.project_ray_normal(screen_pos)
+	var counter_plane := Plane(Vector3.UP, 0.08)
+	var hit: Variant = counter_plane.intersects_ray(ray_orig, ray_dir)
+	if hit == null:
+		return -1
+	var hit_v: Vector3 = hit
+	var best_idx := -1
+	var best_dist := SLOT_PICK_RADIUS
+	for sd in _slot_nodes:
+		var root: Node3D = sd["root"]
+		var d := Vector2(hit_v.x - root.position.x, hit_v.z - root.position.z).length()
+		if d < best_dist:
+			best_dist = d
+			best_idx = int(sd["idx"])
+	return best_idx
+
+
+func _set_hovered_slot(idx: int) -> void:
+	_hovered_idx = idx
+	if idx >= 0:
+		_update_inspector(idx)
+	elif _selected_idx >= 0:
+		_update_inspector(_selected_idx)
+
+
+func _select_slot(idx: int) -> void:
+	_selected_idx = idx
+	_update_inspector(idx)
+
+
+func _select_first_available_slot() -> void:
+	for i in range(_offers.size()):
+		if not bool(_offers[i].get("bought", _offers[i].get("sold", false))):
+			_select_slot(i)
+			return
+	if not _offers.is_empty():
+		_select_slot(0)
+	elif _inspector_panel != null:
+		_inspector_panel.visible = false
+
+
+func _can_buy_slot(idx: int) -> bool:
+	if idx < 0 or idx >= _offers.size():
+		return false
+	var off: Dictionary = _offers[idx]
+	if bool(off.get("bought", off.get("sold", false))):
+		return false
+	return _coins >= int(off.get("cost", 0))
+
+
+# ==============================================================================
+# OVERLAY HUD & INSPECTOR PLAQUE
+# ==============================================================================
+
+func _build_hud() -> void:
+	_hud_layer = CanvasLayer.new()
+	_hud_layer.name = "PeddlerHudLayer"
+	_hud_layer.layer = 12
+	_hud_layer.visible = false
+	add_child(_hud_layer)
+
+	var root_ctrl := Control.new()
+	root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(root_ctrl)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	root_ctrl.add_child(margin)
+
+	var main_vb := VBoxContainer.new()
+	main_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(main_vb)
+
+	# Top bar
+	var top_bar := PanelContainer.new()
+	top_bar.add_theme_stylebox_override("panel", _make_hud_panel_style(Color(0.08, 0.06, 0.05, 0.88), Color(0.76, 0.58, 0.24)))
+	main_vb.add_child(top_bar)
+
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 16)
+	top_bar.add_child(top_hb)
+
+	_title_lbl = Label.new()
+	_title_lbl.text = "★ PEDDLER'S WAGON ★"
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.add_theme_font_size_override("font_size", 22)
+	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
+	top_hb.add_child(_title_lbl)
+
+	_coins_lbl = Label.new()
+	_coins_lbl.text = "0 Florins"
+	_coins_lbl.add_theme_font_size_override("font_size", 19)
+	_coins_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40))
+	top_hb.add_child(_coins_lbl)
+
+	_reroll_btn = Button.new()
+	_reroll_btn.text = "Reroll (25)"
+	_reroll_btn.custom_minimum_size = Vector2(140, 38)
+	_reroll_btn.pressed.connect(func(): reroll_requested.emit())
+	top_hb.add_child(_reroll_btn)
+
+	_close_btn = Button.new()
+	_close_btn.text = "Leave Stall"
+	_close_btn.custom_minimum_size = Vector2(145, 38)
+	_close_btn.pressed.connect(func(): close_requested.emit())
+	top_hb.add_child(_close_btn)
+
+	# Middle spacer so 3D counter remains unobstructed
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_vb.add_child(spacer)
+
+	# Bottom Inspector Plaque
+	_inspector_panel = PanelContainer.new()
+	_inspector_panel.visible = false
+	_inspector_panel.add_theme_stylebox_override("panel", _make_hud_panel_style(Color(0.07, 0.055, 0.05, 0.92), Color(0.80, 0.62, 0.28)))
+	main_vb.add_child(_inspector_panel)
+
+	var insp_hb := HBoxContainer.new()
+	insp_hb.add_theme_constant_override("separation", 18)
+	_inspector_panel.add_child(insp_hb)
+
+	var insp_vb := VBoxContainer.new()
+	insp_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	insp_vb.add_theme_constant_override("separation", 4)
+	insp_hb.add_child(insp_vb)
+
+	var hdr_hb := HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 10)
+	insp_vb.add_child(hdr_hb)
+
+	_insp_badge_lbl = Label.new()
+	_insp_badge_lbl.add_theme_font_size_override("font_size", 13)
+	_insp_badge_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38))
+	hdr_hb.add_child(_insp_badge_lbl)
+
+	_insp_title_lbl = Label.new()
+	_insp_title_lbl.add_theme_font_size_override("font_size", 20)
+	_insp_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86))
+	hdr_hb.add_child(_insp_title_lbl)
+
+	_insp_desc_lbl = Label.new()
+	_insp_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_insp_desc_lbl.add_theme_font_size_override("font_size", 14)
+	_insp_desc_lbl.add_theme_color_override("font_color", Color(0.86, 0.82, 0.76))
+	insp_vb.add_child(_insp_desc_lbl)
+
+	var buy_vb := VBoxContainer.new()
+	buy_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	buy_vb.add_theme_constant_override("separation", 6)
+	insp_hb.add_child(buy_vb)
+
+	_insp_cost_lbl = Label.new()
+	_insp_cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_insp_cost_lbl.add_theme_font_size_override("font_size", 16)
+	_insp_cost_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	buy_vb.add_child(_insp_cost_lbl)
+
+	_insp_buy_btn = Button.new()
+	_insp_buy_btn.custom_minimum_size = Vector2(165, 42)
+	_insp_buy_btn.pressed.connect(func():
+		var target_idx := _selected_idx if _selected_idx >= 0 else _hovered_idx
+		if _can_buy_slot(target_idx):
+			buy_requested.emit(target_idx)
+	)
+	buy_vb.add_child(_insp_buy_btn)
+
+
+func _apply_hud_font() -> void:
+	if _quill_font == null:
+		return
+	for lbl in [_title_lbl, _coins_lbl, _insp_badge_lbl, _insp_title_lbl, _insp_cost_lbl]:
+		if lbl != null:
+			lbl.add_theme_font_override("font", _quill_font)
+	for btn in [_reroll_btn, _close_btn, _insp_buy_btn]:
+		if btn != null:
+			btn.add_theme_font_override("font", _quill_font)
+
+
+func _update_hud_header() -> void:
+	if _title_lbl != null:
+		_title_lbl.text = "★ PEDDLER'S WAGON  •  VICTORY SPOILS ★" if _after_win else "★ PEDDLER'S WAGON ★"
+	if _coins_lbl != null:
+		_coins_lbl.text = "%d Florins" % _coins
+	if _reroll_btn != null:
+		_reroll_btn.text = "Reroll (%d)" % _reroll_cost
+		_reroll_btn.disabled = (_coins < _reroll_cost)
+	if _close_btn != null:
+		_close_btn.text = "Return to Map" if _after_win else "Leave Stall"
+
+
+func _update_inspector(idx: int) -> void:
+	if _inspector_panel == null or idx < 0 or idx >= _offers.size():
+		return
+	var off: Dictionary = _offers[idx]
+	var accent: Color = off.get("col", off.get("accent", Color(1.0, 0.84, 0.30)))
+	var sold := bool(off.get("bought", off.get("sold", false)))
+	var cost := int(off.get("cost", 0))
+	var kind := str(off.get("kind", "curio")).to_upper().replace("_", " ")
+
+	_inspector_panel.visible = true
+	_inspector_panel.add_theme_stylebox_override("panel", _make_hud_panel_style(Color(0.07, 0.055, 0.05, 0.92), accent))
+	_insp_badge_lbl.text = "[%s]" % kind
+	_insp_badge_lbl.add_theme_color_override("font_color", accent.lightened(0.25))
+	_insp_title_lbl.text = str(off.get("title", off.get("name", "Curio")))
+	var sub := str(off.get("sub", ""))
+	var desc := str(off.get("desc", ""))
+	_insp_desc_lbl.text = ("%s — %s" % [sub, desc]) if sub != "" else desc
+
+	if sold:
+		_insp_cost_lbl.text = "SOLD"
+		_insp_buy_btn.text = "SOLD"
+		_insp_buy_btn.disabled = true
+	else:
+		_insp_cost_lbl.text = "%d Florins" % cost
+		_insp_buy_btn.text = "Buy (%d)" % cost
+		_insp_buy_btn.disabled = (_coins < cost)
+
+
+# ==============================================================================
+# MESH & STYLE HELPERS
+# ==============================================================================
+
+func _make_std_mat(col: Color, roughness: float = 0.8, metallic: float = 0.0) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = roughness
+	mat.metallic = metallic
+	return mat
+
+
+func _make_hud_panel_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	return sb
+
+
+func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _add_cyl(parent: Node3D, top_r: float, bot_r: float, height: float, pos: Vector3, mat: Material, segs: int = 12) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bot_r
+	cm.height = height
+	cm.radial_segments = segs
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _add_torus(parent: Node3D, inner_r: float, outer_r: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = inner_r
+	tm.outer_radius = outer_r
+	tm.rings = 20
+	tm.ring_segments = 10
+	mi.mesh = tm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi

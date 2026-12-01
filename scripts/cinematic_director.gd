@@ -270,7 +270,7 @@ func _start_cinematic_from_profile(
 			if trs != null:
 				p_showcase.set_reality_shift_controller(trs)
 		sc_host.add_child(p_showcase)
-		p_showcase.setup_battle_fx(card_pos, rival_pos, _active_profile_id, false, _cam, null)
+		p_showcase.setup_battle_fx(_card_local_pos, _rival_local_pos, _active_profile_id, false, _cam, null)
 		set_meta("_active_power_showcase", p_showcase)
 
 	_playing = true

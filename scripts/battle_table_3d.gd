@@ -221,6 +221,8 @@ var pending_seven_banner_pill: PanelContainer
 var pending_seven_banner_lbl: Label
 var victory_summary_overlay: Control
 var victory_crown_ctrl: Control
+var _victory_crown_pivot: Node3D = null
+var _victory_stat_vals: Array[Label] = []
 var victory_title_lbl: Label
 var victory_stats_lbl: Label
 var victory_continue_btn: Button
@@ -856,8 +858,7 @@ func _sync_heartbeat_hp_displays(animate_change: bool = true) -> void:
 	var show_rival_hp := ((not tutorial_mode) or tutorial_step >= 5) and (not _is_cinematic_playing())
 	if is_instance_valid(rival_hp_heart):
 		rival_hp_heart.visible = show_rival_hp
-		var r_tag := ("%d" % rival_burn_turns) if rival_burn_turns > 0 else (("%d" % rival_poison_turns) if rival_poison_turns > 0 else "")
-		rival_hp_heart.call("set_hp_with_status", ai_hp, ai_max_hp, ai_shields, r_tag, animate_change)
+		rival_hp_heart.call("set_hp_with_status", ai_hp, ai_max_hp, ai_shields, "", animate_change)
 
 func _position_rival_hp_heart(is_boss: bool) -> void:
 	if not is_instance_valid(rival_hp_heart):
@@ -3210,7 +3211,7 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 		card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
 			emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
 		)
-		card_vfx.setup_battle_fx(impact_pos, rival_pos, pid, false)
+		card_vfx.setup_battle_fx(to_local(impact_pos), to_local(rival_pos), pid, false)
 	elif pid != "" and not skip_power_showcase:
 		Fx.shard_burst(self, impact_pos, lead.get("accent", Color(1.0, 0.84, 0.32)), 8, 0.42)
 
@@ -5001,12 +5002,13 @@ func _draw_liquid_bar(ctrl: Control, rect: Rect2, pct: float, fill_col: Color, t
 		ctrl.draw_line(Vector2(rect.position.x, mid_y), Vector2(fx1, mid_y), Color(fill_col.r, fill_col.g, fill_col.b, 0.35), rect.size.y + 4.0, true)
 		ctrl.draw_line(Vector2(rect.position.x, mid_y), Vector2(fx1, mid_y), fill_col, rect.size.y * 0.72, true)
 		ctrl.draw_line(Vector2(rect.position.x, mid_y - 1.2), Vector2(fx1, mid_y - 1.2), tip_col, 1.8, true)
-		# Diamond rune finial at tip
+		# Diamond rune finial at tip (clamped strictly inside rect bounds)
+		var fx_tip := clampf(fx1, rect.position.x + 5.5, rect.position.x + rect.size.x - 5.5)
 		var dpts := PackedVector2Array([
-			Vector2(fx1, mid_y - 5.5),
-			Vector2(fx1 + 5.5, mid_y),
-			Vector2(fx1, mid_y + 5.5),
-			Vector2(fx1 - 4.0, mid_y)
+			Vector2(fx_tip, mid_y - 5.0),
+			Vector2(fx_tip + 5.0, mid_y),
+			Vector2(fx_tip, mid_y + 5.0),
+			Vector2(fx_tip - 4.0, mid_y)
 		])
 		ctrl.draw_colored_polygon(dpts, tip_col)
 	# Fine notched runes at 1/3 & 2/3
@@ -6817,6 +6819,8 @@ func spawn_persistent_golden_die(duration_sec: float = 12.0) -> void:
 func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1.0, 0.66, 0.22)) -> void:
 	if not is_instance_valid(opp_silhouette_root):
 		return
+	opp_silhouette_root.visible = true
+	opp_silhouette_root.scale = Vector3.ONE
 	opp_25d_mat = null
 	opp_25d_mats.clear()
 	for ch in opp_silhouette_root.get_children():
@@ -7805,12 +7809,12 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hp_heart.anchor_top = 0.0
 	player_hp_heart.anchor_right = 0.0
 	player_hp_heart.anchor_bottom = 0.0
-	player_hp_heart.position = Vector2(11.0, 162.0)
+	player_hp_heart.position = Vector2(11.0, 174.0)
 	player_hp_heart.size = Vector2(138.0, 186.0)
 	player_hud_grp.add_child(player_hp_heart)
 	player_hud_grp.call_deferred("move_child", player_hp_heart, 0)
 	player_hp_heart.call("setup", _get_font(true), false, false)
-	player_hp_heart.call("set_docked_to_chalice", true)
+	player_hp_heart.call("set_docked_to_chalice", false)
 	player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", false, player_knight_shield_charge)
 
 	hud_sheen_overlay = Control.new()
@@ -8059,8 +8063,8 @@ func _setup_minimal_overlay_hud() -> void:
 
 	combo_title_lbl = Label.new()
 	combo_title_lbl.text = _tr("CARD × COUNT", "KARTA × POČET")
-	combo_title_lbl.position = Vector2(10, 4)
-	combo_title_lbl.size = Vector2(184, 18)
+	combo_title_lbl.position = Vector2(10, 2)
+	combo_title_lbl.size = Vector2(184, 16)
 	combo_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	combo_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	combo_title_lbl.clip_text = true
@@ -8074,8 +8078,8 @@ func _setup_minimal_overlay_hud() -> void:
 
 	score_delta_lbl = Label.new()
 	score_delta_lbl.text = "EVEN"
-	score_delta_lbl.position = Vector2(196, 4)
-	score_delta_lbl.size = Vector2(96, 18)
+	score_delta_lbl.position = Vector2(196, 2)
+	score_delta_lbl.size = Vector2(96, 16)
 	score_delta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_delta_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	score_delta_lbl.clip_text = true
@@ -8092,8 +8096,8 @@ func _setup_minimal_overlay_hud() -> void:
 	combo_hud_grp.add_child(score_ledger_eq_lbl)
 
 	var cf_row := HBoxContainer.new()
-	cf_row.position = Vector2(8, 25)
-	cf_row.size = Vector2(286, 42)
+	cf_row.position = Vector2(8, 17)
+	cf_row.size = Vector2(286, 40)
 	cf_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cf_row.add_theme_constant_override("separation", 5)
 	cf_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -8101,7 +8105,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# Breakdown pills hidden cleanly so Score Ledger stays uncluttered
 	score_breakdown_row = HBoxContainer.new()
-	score_breakdown_row.position = Vector2(8, 70)
+	score_breakdown_row.position = Vector2(8, 60)
 	score_breakdown_row.size = Vector2(286, 0)
 	score_breakdown_row.visible = false
 	score_breakdown_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -8109,16 +8113,16 @@ func _setup_minimal_overlay_hud() -> void:
 
 	score_history_lbl = Label.new()
 	score_history_lbl.text = ""
-	score_history_lbl.position = Vector2(8, 74)
-	score_history_lbl.size = Vector2(286, 18)
+	score_history_lbl.position = Vector2(8, 62)
+	score_history_lbl.size = Vector2(286, 24)
 	score_history_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_history_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	score_history_lbl.clip_text = true
 	score_history_lbl.add_theme_font_override("font", _get_font(true))
-	score_history_lbl.add_theme_font_size_override("font_size", 10)
-	score_history_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.72))
+	score_history_lbl.add_theme_font_size_override("font_size", 13)
+	score_history_lbl.add_theme_color_override("font_color", Color(0.90, 0.96, 0.78))
 	score_history_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02))
-	score_history_lbl.add_theme_constant_override("outline_size", 3)
+	score_history_lbl.add_theme_constant_override("outline_size", 4)
 	score_history_lbl.visible = false
 	combo_hud_grp.add_child(score_history_lbl)
 
@@ -8191,24 +8195,60 @@ func _setup_minimal_overlay_hud() -> void:
 	rival_hud_grp.mouse_filter = Control.MOUSE_FILTER_PASS
 	hud_root.add_child(rival_hud_grp)
 
-	var rh_bg_3d := TextureRect.new()
-	rh_bg_3d.name = "RivalHudBg3D"
-	rh_bg_3d.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rh_bg_3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rh_bg_3d.stretch_mode = TextureRect.STRETCH_SCALE
-	rh_bg_3d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rh_bg_3d.texture = _load_blender_ui_tex("ui_rival_hud_3d.png")
-	rival_hud_grp.add_child(rh_bg_3d)
+	var rh_panel := Panel.new()
+	rh_panel.name = "RivalHudBg3D"
+	rh_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rh_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rh_sb := StyleBoxFlat.new()
+	rh_sb.bg_color = Color(0.085, 0.062, 0.048, 0.96)
+	rh_sb.border_color = Color(0.84, 0.64, 0.25, 0.96)
+	rh_sb.set_border_width_all(2)
+	rh_sb.set_corner_radius_all(8)
+	rh_panel.add_theme_stylebox_override("panel", rh_sb)
+	rival_hud_grp.add_child(rh_panel)
+
+	var round_pill := Panel.new()
+	round_pill.position = Vector2(10, 8)
+	round_pill.size = Vector2(114, 26)
+	round_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rp_sb := StyleBoxFlat.new()
+	rp_sb.bg_color = Color(0.045, 0.032, 0.028, 0.95)
+	rp_sb.border_color = Color(0.72, 0.54, 0.22, 0.85)
+	rp_sb.set_border_width_all(1)
+	rp_sb.set_corner_radius_all(6)
+	round_pill.add_theme_stylebox_override("panel", rp_sb)
+	rival_hud_grp.add_child(round_pill)
+
+	var cards_pill := Panel.new()
+	cards_pill.position = Vector2(10, 39)
+	cards_pill.size = Vector2(114, 26)
+	cards_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cards_pill.add_theme_stylebox_override("panel", rp_sb.duplicate())
+	rival_hud_grp.add_child(cards_pill)
+
+	var ai_bar_clip := Panel.new()
+	ai_bar_clip.position = Vector2(134, 41)
+	ai_bar_clip.size = Vector2(202, 16)
+	ai_bar_clip.clip_contents = true
+	ai_bar_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ab_sb := StyleBoxFlat.new()
+	ab_sb.bg_color = Color(0.05, 0.035, 0.04, 0.95)
+	ab_sb.border_color = Color(0.68, 0.50, 0.22, 0.80)
+	ab_sb.set_border_width_all(1)
+	ab_sb.set_corner_radius_all(6)
+	ai_bar_clip.add_theme_stylebox_override("panel", ab_sb)
+	rival_hud_grp.add_child(ai_bar_clip)
 
 	ai_liquid_bar = Control.new()
-	ai_liquid_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ai_liquid_bar.position = Vector2(2, 1)
+	ai_liquid_bar.size = Vector2(198, 14)
 	ai_liquid_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ai_liquid_bar.draw.connect(func():
-		var bar_r := Rect2(18.0, 43.0, 194.0, 12.0)
+		var bar_r := Rect2(4.0, 1.0, 190.0, 12.0)
 		var pct := (display_ai_score / float(maxi(1, target_score))) if hud_score_revealed else 0.0
 		_draw_liquid_bar(ai_liquid_bar, bar_r, pct, Color(0.84, 0.18, 0.28), Color(1.0, 0.68, 0.52))
 	)
-	rival_hud_grp.add_child(ai_liquid_bar)
+	ai_bar_clip.add_child(ai_liquid_bar)
 
 	# 3D Animated Rival / Boss Heartbeat HP Widget cleanly positioned beside Rival Score Plaque
 	rival_hp_heart = HeartbeatHpScript.new()
@@ -8223,26 +8263,27 @@ func _setup_minimal_overlay_hud() -> void:
 
 	ai_score_lbl = Label.new()
 	ai_score_lbl.text = "RIVAL: 0 / 120"
-	ai_score_lbl.position = Vector2(18, 6)
-	ai_score_lbl.size = Vector2(186, 24)
+	ai_score_lbl.position = Vector2(134, 8)
+	ai_score_lbl.size = Vector2(202, 24)
+	ai_score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ai_score_lbl.add_theme_font_override("font", _get_font(true))
-	ai_score_lbl.add_theme_font_size_override("font_size", 17)
+	ai_score_lbl.add_theme_font_size_override("font_size", 16)
 	ai_score_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.50))
 	ai_score_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.01, 0.02))
 	ai_score_lbl.add_theme_constant_override("outline_size", 6)
 	rival_hud_grp.add_child(ai_score_lbl)
 
 	round_counter_lbl = Label.new()
-	round_counter_lbl.text = "ROUND 1 / 6"
-	round_counter_lbl.position = Vector2(208, 6)
-	round_counter_lbl.size = Vector2(134, 24)
+	round_counter_lbl.text = "ROUND 1 / 3"
+	round_counter_lbl.position = Vector2(12, 8)
+	round_counter_lbl.size = Vector2(110, 26)
 	round_counter_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	round_counter_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	round_counter_lbl.add_theme_font_override("font", _get_font(true))
-	round_counter_lbl.add_theme_font_size_override("font_size", 16)
+	round_counter_lbl.add_theme_font_size_override("font_size", 15)
 	round_counter_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
 	round_counter_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.01, 0.02))
-	round_counter_lbl.add_theme_constant_override("outline_size", 6)
+	round_counter_lbl.add_theme_constant_override("outline_size", 5)
 	rival_hud_grp.add_child(round_counter_lbl)
 
 	battle_audio_toggle_btn = Button.new()
@@ -8304,11 +8345,11 @@ func _setup_minimal_overlay_hud() -> void:
 
 	ai_cards_lbl = Label.new()
 	ai_cards_lbl.text = "Cards: 5"
-	ai_cards_lbl.position = Vector2(226, 39)
-	ai_cards_lbl.size = Vector2(116, 22)
+	ai_cards_lbl.position = Vector2(12, 39)
+	ai_cards_lbl.size = Vector2(110, 26)
 	ai_cards_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ai_cards_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ai_cards_lbl.clip_text = false
+	ai_cards_lbl.clip_text = true
 	ai_cards_lbl.add_theme_font_override("font", _get_font(false))
 	ai_cards_lbl.add_theme_font_size_override("font_size", 13)
 	ai_cards_lbl.add_theme_color_override("font_color", Color(0.92, 0.84, 0.86))
@@ -11274,11 +11315,22 @@ func _deal_new_3d_round() -> void:
 		var aed := Catalog.normalize_card_class(str(ac.get("edition", "NORMAL")))
 		var apts := ScoreEng.get_base_card_chips(arank, 15)
 		var rname := _get_rank_name(arank)
-		deck.append({
+		var cloned_d := {
 			"deck_key": str(ac.get("source_key", "%s_%s" % [asuit, arank])),
 			"suit": asuit, "rank": arank, "pts": apts,
 			"rname": rname, "edition": aed, "mage_charge": 0
-		})
+		}
+		var apid := str(ac.get("power_id", ""))
+		if apid != "":
+			var pc := Catalog.get_power_card(apid)
+			cloned_d["power_id"] = apid
+			cloned_d["accent"] = pc.get("accent", ac.get("accent", Color(1.0, 0.84, 0.28)))
+			cloned_d["art_file"] = str(pc.get("art_file", ac.get("art_file", "%s.png" % apid)))
+			cloned_d["wild"] = bool(pc.get("wild", false))
+			cloned_d["pts"] = int(pc.get("pts", apts))
+			cloned_d["name"] = str(pc.get("name", ac.get("name", apid)))
+			cloned_d["name_cs"] = str(pc.get("name_cs", ac.get("name_cs", apid)))
+		deck.append(cloned_d)
 
 	# Inject unlocked Custom Power Cards into the shared/player draw pool!
 	var injected_powers: Array[Dictionary] = []
@@ -11450,12 +11502,11 @@ func _rebuild_all_3d_hands() -> void:
 
 		var c_node := _build_3d_card_node(c_data, true, border)
 		var step_w := clampf(0.154 - float(maxi(0, p_cnt - 5)) * 0.007, 0.118, 0.154)
-		var norm := (float(i) - p_mid) / maxf(1.0, p_mid)
 		var spread_x := (float(i) - p_mid) * step_w
 		var arc_y := -pow(absf(float(i) - p_mid), 1.42) * 0.013 + 0.014
-		var depth_z := float(i) * 0.0075 + (1.0 - absf(norm)) * 0.010
+		var depth_z := float(i) * 0.014
 		var tilt_z := -(float(i) - p_mid) * clampf(5.0 - float(maxi(0, p_cnt - 6)) * 0.30, 3.2, 5.0)
-		var tilt_y := -(float(i) - p_mid) * 1.5
+		var tilt_y := 0.0
 
 		var in_combo := (is_staged and staged_card_indices.size() >= 2) or (can_chain and not staged_card_indices.is_empty())
 		var is_debuffed := _is_card_debuffed_by_boss(c_data, in_combo)
@@ -12296,8 +12347,12 @@ func _process(delta: float) -> void:
 		pending_seven_banner_pill.scale = Vector2(p_sc, p_sc)
 	if peddler_ghost_ctrl and peddler_open:
 		peddler_ghost_ctrl.queue_redraw()
-	if victory_crown_ctrl and victory_summary_overlay and victory_summary_overlay.visible:
-		victory_crown_ctrl.queue_redraw()
+	if victory_summary_overlay and victory_summary_overlay.visible:
+		if victory_crown_ctrl:
+			victory_crown_ctrl.queue_redraw()
+		if is_instance_valid(_victory_crown_pivot):
+			_victory_crown_pivot.rotation_degrees.y = fmod(t * 44.0, 360.0)
+			_victory_crown_pivot.position.y = sin(t * 2.8) * 0.045
 	# Handled smoothly via CameraRecoilSpring above; zero jitter override needed.
 
 	var shake_x := 0.0
@@ -12332,10 +12387,13 @@ func _process(delta: float) -> void:
 	_animate_3d_hand_rig(player_glove_right_mesh, t, p_grip, p_flick, p_pinch_r, 2.4, delta)
 
 	# Opponent hands snugly grip the lower-outer edges of opp_card_nodes in front of chest above the table
-	if is_instance_valid(opp_hands_anchor) and _has_sculpted_opp_glb and is_instance_valid(opp_arm_left_node) and is_instance_valid(opp_arm_right_node):
-		var arm_mid := (opp_arm_left_node.global_position + opp_arm_right_node.global_position) * 0.5
-		var target_opp_hand_pos := Vector3(arm_mid.x, clampf(arm_mid.y - 0.12, 1.06, 1.16), clampf(arm_mid.z + 0.48, -0.94, -0.82))
-		opp_hands_anchor.global_position = opp_hands_anchor.global_position.lerp(target_opp_hand_pos, 10.0 * delta)
+	if is_instance_valid(opp_hands_anchor) and _has_sculpted_opp_glb:
+		opp_hands_anchor.visible = true
+		var target_local := Vector3(0.0, 1.06, -0.84)
+		if is_instance_valid(opp_arm_left_node) and is_instance_valid(opp_arm_right_node):
+			var arm_mid_local := to_local((opp_arm_left_node.global_position + opp_arm_right_node.global_position) * 0.5)
+			target_local = Vector3(clampf(arm_mid_local.x, -0.22, 0.22), clampf(arm_mid_local.y - 0.10, 0.98, 1.12), clampf(arm_mid_local.z + 0.48, -0.92, -0.78))
+		opp_hands_anchor.position = opp_hands_anchor.position.lerp(target_local, 10.0 * delta)
 	var o_left_x := -0.18
 	var o_right_x := 0.18
 	if not opp_card_nodes.is_empty():
@@ -12460,7 +12518,7 @@ func _recompute_hand_fan_bases() -> void:
 			continue
 		var spread_x := (i - p_mid) * 0.142
 		var arc_y := -absf(i - p_mid) * 0.016
-		var depth_z := i * 0.006
+		var depth_z := float(i) * 0.014
 		var tilt_z := -(i - p_mid) * 4.6
 		cn.set_meta("base_pos", Vector3(spread_x, arc_y, depth_z))
 		cn.set_meta("base_rot", Vector3(0.0, 0.0, tilt_z))
@@ -17044,91 +17102,204 @@ func _build_victory_summary_overlay() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.015, 0.02, 0.74)
+	bg.color = Color(0.02, 0.014, 0.018, 0.78)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	victory_summary_overlay.add_child(bg)
 
-	var box := PanelContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.offset_left = -330
-	box.offset_top = -195
-	box.offset_right = 330
-	box.offset_bottom = 195
-	box.pivot_offset = Vector2(330, 195)
-	var b_sb := _make_plaque_style(Color(0.06, 0.045, 0.038, 0.96), Color(1.0, 0.84, 0.28), 28)
-	b_sb.set_border_width_all(3)
-	b_sb.content_margin_left = 28; b_sb.content_margin_right = 28
-	b_sb.content_margin_top = 22; b_sb.content_margin_bottom = 22
-	box.add_theme_stylebox_override("panel", b_sb)
-	victory_summary_overlay.add_child(box)
+	var outer_box := PanelContainer.new()
+	outer_box.set_anchors_preset(Control.PRESET_CENTER)
+	outer_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	outer_box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	outer_box.offset_left = -370
+	outer_box.offset_top = -232
+	outer_box.offset_right = 370
+	outer_box.offset_bottom = 232
+	outer_box.pivot_offset = Vector2(370, 232)
+	var outer_sb := StyleBoxFlat.new()
+	outer_sb.bg_color = Color(0.11, 0.04, 0.035, 0.98)
+	outer_sb.border_color = Color(1.0, 0.84, 0.30, 0.98)
+	outer_sb.set_border_width_all(3)
+	outer_sb.set_corner_radius_all(18)
+	outer_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.78)
+	outer_sb.shadow_size = 18
+	outer_sb.set_content_margin_all(10)
+	outer_box.add_theme_stylebox_override("panel", outer_sb)
+	victory_summary_overlay.add_child(outer_box)
+
+	var inner_box := PanelContainer.new()
+	var inner_sb := StyleBoxFlat.new()
+	inner_sb.bg_color = Color(0.055, 0.042, 0.034, 0.98)
+	inner_sb.border_color = Color(0.76, 0.56, 0.20, 0.88)
+	inner_sb.set_border_width_all(2)
+	inner_sb.set_corner_radius_all(12)
+	inner_sb.content_margin_left = 24; inner_sb.content_margin_right = 24
+	inner_sb.content_margin_top = 18; inner_sb.content_margin_bottom = 20
+	inner_box.add_theme_stylebox_override("panel", inner_sb)
+	outer_box.add_child(inner_box)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 12)
-	box.add_child(vb)
+	inner_box.add_child(vb)
 
-	# Animated Golden Crown (Korunka) with Royal Jewels & Sunburst Rays!
+	# 3D Spinning Royal Crown SubViewport (with 2D sunburst halo behind it!)
 	victory_crown_ctrl = Control.new()
-	victory_crown_ctrl.custom_minimum_size = Vector2(140, 96)
+	victory_crown_ctrl.custom_minimum_size = Vector2(220, 134)
 	victory_crown_ctrl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	victory_crown_ctrl.draw.connect(func():
-		var cc := victory_crown_ctrl.size * 0.5 + Vector2(0, 8)
+		var cc := victory_crown_ctrl.size * 0.5 + Vector2(0, 4)
 		var ct := float(Time.get_ticks_msec()) * 0.001
-		var bob := sin(ct * 3.4) * 3.5
-		# Sunburst rays behind crown
-		for ri in range(12):
-			var ra := ct * 0.7 + float(ri) * (TAU / 12.0)
-			var r0 := cc + Vector2(cos(ra), sin(ra)) * 22.0
-			var r1 := cc + Vector2(cos(ra), sin(ra)) * (44.0 + sin(ct * 4.0 + float(ri)) * 4.0)
-			victory_crown_ctrl.draw_line(r0, r1, Color(1.0, 0.86, 0.30, 0.36), 3.0, true)
-		var c_poly := PackedVector2Array([
-			cc + Vector2(-42, 22 + bob),
-			cc + Vector2(-48, -14 + bob),
-			cc + Vector2(-24, 4 + bob),
-			cc + Vector2(0, -28 + bob),
-			cc + Vector2(24, 4 + bob),
-			cc + Vector2(48, -14 + bob),
-			cc + Vector2(42, 22 + bob),
-		])
-		victory_crown_ctrl.draw_colored_polygon(c_poly, Color(1.0, 0.82, 0.22))
-		victory_crown_ctrl.draw_polyline(c_poly + PackedVector2Array([c_poly[0]]), Color(0.18, 0.10, 0.04), 2.6, true)
-		victory_crown_ctrl.draw_rect(Rect2(cc.x - 42, cc.y + 14 + bob, 84, 10), Color(0.78, 0.16, 0.20))
-		# Crown jewels
-		victory_crown_ctrl.draw_circle(cc + Vector2(0, -28 + bob), 5.5, Color(0.35, 0.94, 1.0))
-		victory_crown_ctrl.draw_circle(cc + Vector2(-48, -14 + bob), 4.5, Color(1.0, 0.32, 0.36))
-		victory_crown_ctrl.draw_circle(cc + Vector2(48, -14 + bob), 4.5, Color(1.0, 0.32, 0.36))
-		victory_crown_ctrl.draw_circle(cc + Vector2(0, 6 + bob), 5.0, Color(0.95, 0.22, 0.28))
+		for ri in range(16):
+			var ra := ct * 0.65 + float(ri) * (TAU / 16.0)
+			var r0 := cc + Vector2(cos(ra), sin(ra)) * 26.0
+			var r1 := cc + Vector2(cos(ra), sin(ra)) * (56.0 + sin(ct * 3.8 + float(ri)) * 6.0)
+			victory_crown_ctrl.draw_line(r0, r1, Color(1.0, 0.86, 0.30, 0.32), 2.5, true)
+		if DisplayServer.get_name() == "headless" or not is_instance_valid(_victory_crown_pivot):
+			var bob := sin(ct * 3.4) * 3.5
+			var c_poly := PackedVector2Array([
+				cc + Vector2(-42, 22 + bob), cc + Vector2(-48, -14 + bob),
+				cc + Vector2(-24, 4 + bob), cc + Vector2(0, -28 + bob),
+				cc + Vector2(24, 4 + bob), cc + Vector2(48, -14 + bob),
+				cc + Vector2(42, 22 + bob),
+			])
+			victory_crown_ctrl.draw_colored_polygon(c_poly, Color(1.0, 0.82, 0.22))
+			victory_crown_ctrl.draw_polyline(c_poly + PackedVector2Array([c_poly[0]]), Color(0.18, 0.10, 0.04), 2.6, true)
 	)
 	vb.add_child(victory_crown_ctrl)
+
+	if DisplayServer.get_name() != "headless":
+		var svc := SubViewportContainer.new()
+		svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		svc.stretch = true
+		svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		victory_crown_ctrl.add_child(svc)
+
+		var sv := SubViewport.new()
+		sv.own_world_3d = true
+		sv.transparent_bg = true
+		sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		sv.msaa_3d = Viewport.MSAA_4X
+		svc.add_child(sv)
+
+		var c_cam := Camera3D.new()
+		c_cam.position = Vector3(0.0, 0.56, 1.48)
+		c_cam.look_at_from_position(c_cam.position, Vector3(0.0, 0.14, 0.0), Vector3.UP)
+		c_cam.fov = 38.0
+		sv.add_child(c_cam)
+
+		var c_key := DirectionalLight3D.new()
+		c_key.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+		c_key.light_energy = 1.9
+		c_key.light_color = Color(1.0, 0.92, 0.72)
+		sv.add_child(c_key)
+
+		var c_rim := DirectionalLight3D.new()
+		c_rim.rotation_degrees = Vector3(18.0, -140.0, 0.0)
+		c_rim.light_energy = 1.2
+		c_rim.light_color = Color(1.0, 0.72, 0.28)
+		sv.add_child(c_rim)
+
+		_victory_crown_pivot = Node3D.new()
+		sv.add_child(_victory_crown_pivot)
+
+		var crown_glb := _load_glb_model("res://assets/models/power_heroes/power_royal_crown.glb", false)
+		if crown_glb != null:
+			crown_glb.scale = Vector3.ONE * 1.18
+			var g_mat := Toon.pbr(Color(1.0, 0.80, 0.22), "", 0.24, 0.88)
+			g_mat.emission_enabled = true
+			g_mat.emission = Color(0.55, 0.36, 0.04)
+			g_mat.emission_energy_multiplier = 0.45
+			for ch in crown_glb.find_children("*", "MeshInstance3D", true, false):
+				var mi := ch as MeshInstance3D
+				if "Velvet" in mi.name:
+					mi.material_override = Toon.pbr(Color(0.68, 0.10, 0.14), "", 0.58, 0.05)
+				elif "Gem" in mi.name:
+					var gm := Toon.pbr(Color(0.95, 0.18, 0.24), "", 0.12, 0.2)
+					gm.emission_enabled = true
+					gm.emission = Color(0.95, 0.20, 0.25)
+					gm.emission_energy_multiplier = 1.2
+					mi.material_override = gm
+				else:
+					mi.material_override = g_mat
+			_victory_crown_pivot.add_child(crown_glb)
+		else:
+			var fb_ring := MeshInstance3D.new()
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.36; tm.bottom_radius = 0.28; tm.height = 0.26
+			fb_ring.mesh = tm
+			fb_ring.material_override = Toon.pbr(Color(1.0, 0.82, 0.22), "", 0.22, 0.88)
+			_victory_crown_pivot.add_child(fb_ring)
 
 	victory_title_lbl = Label.new()
 	victory_title_lbl.text = "YOU WON!"
 	victory_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	victory_title_lbl.add_theme_font_override("font", _get_font(true))
-	victory_title_lbl.add_theme_font_size_override("font_size", 32)
+	victory_title_lbl.add_theme_font_size_override("font_size", 34)
 	victory_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.36))
 	victory_title_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.01))
 	victory_title_lbl.add_theme_constant_override("outline_size", 8)
 	vb.add_child(victory_title_lbl)
 
+	var stats_grid := GridContainer.new()
+	stats_grid.columns = 2
+	stats_grid.add_theme_constant_override("h_separation", 12)
+	stats_grid.add_theme_constant_override("v_separation", 10)
+	stats_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(stats_grid)
+
+	_victory_stat_vals.clear()
+	var stat_titles := [
+		_tr("CARRY-OUT SCORE", "ODNÁŠENÉ SKÓRE"),
+		_tr("SURVIVED HP", "PŘEŽIL S HP"),
+		_tr("SPOILS & WAGER", "KOŘIST A SÁZKA"),
+		_tr("BEST MOVE", "NEJLEPŠÍ TAH"),
+	]
+	for st_t in stat_titles:
+		var tile := PanelContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var t_sb := StyleBoxFlat.new()
+		t_sb.bg_color = Color(0.09, 0.065, 0.048, 0.95)
+		t_sb.border_color = Color(0.70, 0.52, 0.22, 0.78)
+		t_sb.set_border_width_all(1)
+		t_sb.set_corner_radius_all(8)
+		t_sb.set_content_margin_all(10)
+		tile.add_theme_stylebox_override("panel", t_sb)
+		stats_grid.add_child(tile)
+
+		var tvb := VBoxContainer.new()
+		tvb.add_theme_constant_override("separation", 2)
+		tile.add_child(tvb)
+
+		var k_lbl := Label.new()
+		k_lbl.text = st_t
+		k_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		k_lbl.add_theme_font_override("font", _get_font(true))
+		k_lbl.add_theme_font_size_override("font_size", 11)
+		k_lbl.add_theme_color_override("font_color", Color(0.78, 0.66, 0.42))
+		tvb.add_child(k_lbl)
+
+		var v_lbl := Label.new()
+		v_lbl.text = "-"
+		v_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v_lbl.add_theme_font_override("font", _get_font(true))
+		v_lbl.add_theme_font_size_override("font_size", 16)
+		v_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+		tvb.add_child(v_lbl)
+		_victory_stat_vals.append(v_lbl)
+
 	victory_stats_lbl = Label.new()
-	victory_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	victory_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	victory_stats_lbl.add_theme_font_override("font", _get_font(false))
-	victory_stats_lbl.add_theme_font_size_override("font_size", 17)
-	victory_stats_lbl.add_theme_color_override("font_color", Color(0.94, 0.90, 0.82))
+	victory_stats_lbl.visible = false
 	vb.add_child(victory_stats_lbl)
 
 	victory_continue_btn = Button.new()
 	victory_continue_btn.text = "CLAIM SPOILS & CONTINUE ›"
-	victory_continue_btn.custom_minimum_size = Vector2(280, 48)
+	victory_continue_btn.custom_minimum_size = Vector2(310, 50)
 	victory_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	victory_continue_btn.add_theme_font_override("font", _get_font(true))
-	victory_continue_btn.add_theme_font_size_override("font_size", 16)
+	victory_continue_btn.add_theme_font_size_override("font_size", 17)
 	victory_continue_btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.80))
-	_style_action_button(victory_continue_btn, Color(0.28, 0.18, 0.06, 0.98), Color(1.0, 0.84, 0.30), 22)
+	_style_action_button(victory_continue_btn, Color(0.32, 0.18, 0.05, 0.98), Color(1.0, 0.84, 0.30), 22)
 	victory_continue_btn.pressed.connect(func():
 		_battle_session_token += 1
 		if victory_summary_overlay:
@@ -17144,7 +17315,12 @@ func _show_victory_summary_overlay(wager_payout: int, win_gold: int) -> void:
 	var best_played := maxi(10, match_best_slam)
 	var your_desc := match_best_move_desc if match_best_move_desc != "" else ("+%d pts Slam" % best_played)
 	if victory_title_lbl:
-		victory_title_lbl.text = _tr("YOU WON!", "VÍTĚZSTVÍ!")
+		victory_title_lbl.text = _tr("✦ VICTORY! ✦", "✦ VÍTĚZSTVÍ! ✦")
+	if _victory_stat_vals.size() >= 4:
+		_victory_stat_vals[0].text = "%d / %d" % [player_score, target_score]
+		_victory_stat_vals[1].text = "♥ %d / %d HP" % [player_hp, player_max_hp]
+		_victory_stat_vals[2].text = "+%d g (+%dg)" % [win_gold, wager_payout]
+		_victory_stat_vals[3].text = your_desc
 	if victory_stats_lbl:
 		victory_stats_lbl.text = _tr(
 			"Carry-Out Score: %d / %d pts   •   ♥ Survived: %d/%d HP   •   Spoils: +%d (+%dg Wager)\n★ Your Best Move: %s",
@@ -17356,17 +17532,32 @@ func _play_sword_execution_finisher(player_won: bool) -> void:
 				Fx.dagger_slash(self, to_global(Vector3(0.0, 1.28, -1.52)), to_global(Vector3(0.0, 1.18, -1.78)), 1.8)
 				Fx.light_pillar(self, to_global(Vector3(0.0, 0.82, -1.60)), Color(1.0, 0.22, 0.18), 2.1, 1.1)
 				Fx.float_number(self, to_global(Vector3(0.0, 1.56, -1.48)), _tr("RIVAL EXECUTED! +100g", "SOUPEŘ POPRAVEN! +100g"), Color(1.0, 0.28, 0.22), 74, 0.30, 1.35, 1.85)
+			for oc_n in opp_card_nodes:
+				if is_instance_valid(oc_n):
+					var octw := oc_n.create_tween().set_parallel(true)
+					octw.tween_property(oc_n, "position", oc_n.position + Vector3(randf_range(-0.45, 0.45), randf_range(0.22, 0.55), randf_range(-0.45, 0.15)), 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+					octw.tween_property(oc_n, "rotation_degrees", Vector3(randf_range(-85, 85), randf_range(-120, 120), randf_range(-90, 90)), 0.52)
+					octw.tween_property(oc_n, "scale", Vector3(0.02, 0.02, 0.02), 0.52)
 			if is_instance_valid(opp_silhouette_root):
-				var otw := opp_silhouette_root.create_tween().set_parallel(true)
+				_set_opp_25d_shader_param(&"hit_flash", 1.0)
+				var diss_p := opp_silhouette_root.global_position + Vector3(0.0, 0.56, 0.08)
+				Fx.ink_splat(self, diss_p, 38, 1.75)
+				Fx.burst(self, diss_p, trail_col, 42, 1.55, 0.85, 0.045, -0.5, true, 160.0, Vector3.UP, false)
+				Fx.embers(self, diss_p, 38, 1.45)
+				Fx.light_pillar(self, opp_silhouette_root.global_position + Vector3(0.0, 0.1, 0.0), trail_col, 2.2, 1.0)
+				var base_p := opp_silhouette_root.position
+				var otw := opp_silhouette_root.create_tween()
 				_opp_finisher_tween = otw
-				if active_wager_type == "SWORD":
-					otw.tween_property(opp_silhouette_root, "position", Vector3(0.18, -0.25, -2.55), 0.55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-					otw.tween_property(opp_silhouette_root, "rotation_degrees", Vector3(-78.0, 34.0, -52.0), 0.55)
-					otw.tween_property(opp_silhouette_root, "scale", Vector3(0.25, 0.25, 0.25), 0.55)
-				else:
-					otw.tween_property(opp_silhouette_root, "position", Vector3(0.0, 0.34, -2.35), 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-					otw.tween_property(opp_silhouette_root, "rotation_degrees", Vector3(-42.0, 18.0, -24.0), 0.65)
-					otw.tween_property(opp_silhouette_root, "scale", Vector3(0.65, 0.65, 0.65), 0.65)
+				# Hit shiver -> dramatic shatter/crumble dissolve into ash & gold!
+				otw.tween_property(opp_silhouette_root, "position", base_p + Vector3(-0.08, 0.06, -0.06), 0.06)
+				otw.tween_property(opp_silhouette_root, "position", base_p + Vector3(0.08, 0.04, -0.10), 0.06)
+				otw.tween_property(opp_silhouette_root, "scale", Vector3(1.24, 0.02, 1.24), 0.52).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+				otw.parallel().tween_property(opp_silhouette_root, "position", base_p + Vector3(0.0, -0.42, -0.35), 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				otw.parallel().tween_property(opp_silhouette_root, "rotation_degrees", Vector3(-28.0, 18.0, -14.0), 0.52)
+				otw.tween_callback(func():
+					if is_instance_valid(opp_silhouette_root):
+						opp_silhouette_root.visible = false
+				)
 		if hud_root:
 			_spawn_hud_sparkles(hud_root.size * 0.5, trail_col, 44)
 

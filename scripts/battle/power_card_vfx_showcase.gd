@@ -424,7 +424,11 @@ func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = 
 	var vp := get_viewport()
 	_cam = cam_override if is_instance_valid(cam_override) else (vp.get_camera_3d() if vp != null else null)
 	if is_instance_valid(_cam):
-		_cam_base_pos = _cam.global_position if _cam.is_inside_tree() else _cam.position
+		var parent_3d := get_parent() as Node3D
+		if _cam.is_inside_tree() and parent_3d != null:
+			_cam_base_pos = parent_3d.to_local(_cam.global_position)
+		else:
+			_cam_base_pos = _cam.global_position if _cam.is_inside_tree() else _cam.position
 		_cam_base_fov = _cam.fov
 	_overlay = overlay_override
 	if is_instance_valid(_overlay) and not _overlay.draw.is_connected(_draw_overlay):

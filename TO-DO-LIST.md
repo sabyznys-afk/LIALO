@@ -53,5 +53,5 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 > **Master Strategie:** [docs/SOCIAL_MEDIA_CONTENT_PLAN.md](docs/SOCIAL_MEDIA_CONTENT_PLAN.md) | **Audio Prompty:** [docs/SFX_GENERATION_LIST.md](docs/SFX_GENERATION_LIST.md)
 
 - [ ] **1. Odsouhlasení stylu Pilotní dávky #1:** Potvrdit jazyk videí (`EN` vs. `CZ + EN` verze), typ komentáře/titulků (SFX + rytmické titulky vs. hlas) a přesné koncové CTA (`Steam Wishlist` / `Discord` / název hry).
-- [ ] **2. Lokální Capture + FFmpeg Human-Edited Pipeline:** Vytvořit automatickou RTX 4060 `9:16` / `4:5` záznamovou cestu ze hry (bez HUD šumu) + šablonový Python/FFmpeg střihací nástroj (bezešvé zoomy, J-cuty, screen shake na beat, dynamické titulky a lidská nepravidelnost střihu).
+- [x] **2. Lokální Capture + FFmpeg Human-Edited Pipeline (`tools/capture_social_clips.gd`, `tools/build_social_videos.py`):** Vytvořena automatická záznamová cesta (`9:16` i `16:9`) + dávkový Python/FFmpeg export do MP4 (`libx264`) a GIF.
 - [ ] **3. Pilotní dávka #1 (5× `9:16` Video + 2× `4:5` Karusel):** Vygenerovat finální `.mp4` a karuselové PNG balíky připravené pro ruční publikaci na TikTok a Instagram.

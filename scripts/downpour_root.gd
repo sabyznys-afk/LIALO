@@ -92,6 +92,7 @@ var map_btn_back: Button
 var map_btn_guide: Button
 var map_btn_nav: Button
 var map_btn_shop: Button
+var map_wooden_shop_sign: Control = null
 var map_guide_title: Label
 var map_guide_body: Label
 var map_guide_next_btn: Button
@@ -210,6 +211,9 @@ var lobby_intro_cards: Array[Dictionary] = []
 var lobby_prev_phase: int = -1
 var lobby_choreographer: LobbyChoreoScript = null
 var lobby_splash_btn: Button = null
+var peddler_stall_3d: PeddlerStall3D = null
+var peddler_stall_viewport: SubViewport = null
+var peddler_stall_container: SubViewportContainer = null
 var showcase_cards: Array[Dictionary] = []
 var showcase_spawn_accum: float = 0.0
 var shuffle_cards: Array[Dictionary] = []
@@ -258,6 +262,7 @@ var battle_3d: Node3D
 
 const BattleTable3DScript = preload("res://scripts/battle_table_3d.gd")
 const Toon = preload("res://scripts/toon_style.gd")
+const PeddlerStall3DScript = preload("res://scripts/ui/peddler_stall_3d.gd")
 const MOUNTAIN_SHADER := preload("res://shaders/mountain_toon.gdshader")
 const MAP_PARCHMENT_SHADER := preload("res://shaders/map_parchment.gdshader")
 const LOBBY_SUN_SHADER := preload("res://shaders/lobby_sun.gdshader")
@@ -1266,11 +1271,8 @@ func _switch_to(next_state: ScreenState) -> void:
 		_update_campaign_card(selected_era_idx)
 		_play_map_opening_animations()
 		var after_interlude := func():
-			if pending_post_match_shop:
-				pending_post_match_shop = false
-				_open_shop_modal(true)
-			else:
-				_maybe_launch_pending_deck_builder_tutorial()
+			pending_post_match_shop = false
+			_maybe_launch_pending_deck_builder_tutorial()
 		if _pending_win_comic_id != "":
 			var w_cid := _pending_win_comic_id
 			_pending_win_comic_id = ""
@@ -1473,7 +1475,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 		_pending_deck_builder_tutorial = true
 
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
-	pending_post_match_shop = true
+	pending_post_match_shop = false
 	Catalog.save_profile(run_profile)
 
 func _on_match_lost_details(details: Dictionary) -> void:
@@ -1511,7 +1513,7 @@ func _on_match_lost_details(details: Dictionary) -> void:
 		if not Catalog.has_seen_comic(run_profile, "COMIC_EPILOGUE_DEATH"):
 			_pending_win_comic_id = "COMIC_EPILOGUE_DEATH"
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
-	pending_post_match_shop = true
+	pending_post_match_shop = false
 	Catalog.save_profile(run_profile)
 
 func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), duration_sec: float = 2.9) -> void:
@@ -3972,7 +3974,24 @@ func _populate_menu_signs() -> void:
 			)
 	))
 
-func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sign_size: Vector2, icon_px: float, title_font_px: int, show_arrow: bool, on_click: Callable, skip_click_anim: bool = false) -> Control:
+	# Dedicated ornate wooden Shop plaque ("Maringotka / Peddler's Stall")
+	var shop_row := HBoxContainer.new()
+	shop_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	signs_box.add_child(shop_row)
+	shop_row.add_child(_create_wooden_sign(
+		"OBCHODNÍKŮV VŮZ" if cs else "PEDDLER'S SHOP",
+		1,
+		false,
+		Vector2(340, 74),
+		32.0,
+		22,
+		true,
+		func():
+			_play_sfx("ui_click")
+			_open_shop_modal(false)
+	))
+
+func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sign_size: Vector2, icon_px: float, title_font_px: int, show_arrow: bool, on_click: Callable, skip_click_anim: bool = false, register_in_menu: bool = true) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = sign_size
 
@@ -3983,7 +4002,8 @@ func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sig
 	visual.set_meta("phase", float(menu_sign_visuals.size()) * 1.45)
 	visual.set_meta("hovered", false)
 	holder.add_child(visual)
-	menu_sign_visuals.append(visual)
+	if register_in_menu:
+		menu_sign_visuals.append(visual)
 
 	var sign_tex := Toon.tex("res://assets/lobby/sign_wood_locked.png" if is_locked else "res://assets/lobby/sign_wood.png")
 	if sign_tex:
@@ -4035,6 +4055,7 @@ func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sig
 	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02))
 	lbl.add_theme_constant_override("outline_size", 6)
 	content_row.add_child(lbl)
+	holder.set_meta("label_node", lbl)
 
 	var arrow_holder := Control.new()
 	arrow_holder.custom_minimum_size = Vector2(32 if show_arrow else 0, sign_size.y)
@@ -5792,6 +5813,7 @@ func _build_3d_hud() -> void:
 
 	var btn_shop := Button.new()
 	btn_shop.text = _tr("✦ Bazaar", "✦ Obchod")
+	btn_shop.visible = false
 	btn_shop.add_theme_font_size_override("font_size", 17)
 	btn_shop.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -5823,6 +5845,31 @@ func _build_3d_hud() -> void:
 
 	var map_audio := _create_audio_control_pill()
 	hbox.add_child(map_audio)
+
+	# Dedicated ornate wooden Shop plaque on Campaign Map (top-right, clear of top_panel & compass)
+	map_wooden_shop_sign = _create_wooden_sign(
+		_tr("PEDDLER'S SHOP", "OBCHODNÍKŮV VŮZ"),
+		1,
+		false,
+		Vector2(280, 72),
+		30.0,
+		20,
+		true,
+		func():
+			_play_sfx("ui_click")
+			_open_shop_modal(false),
+		false,
+		false
+	)
+	map_wooden_shop_sign.anchor_left = 1.0
+	map_wooden_shop_sign.anchor_top = 0.0
+	map_wooden_shop_sign.anchor_right = 1.0
+	map_wooden_shop_sign.anchor_bottom = 0.0
+	map_wooden_shop_sign.offset_left = -316.0
+	map_wooden_shop_sign.offset_top = 24.0
+	map_wooden_shop_sign.offset_right = -36.0
+	map_wooden_shop_sign.offset_bottom = 96.0
+	hud_3d_control.add_child(map_wooden_shop_sign)
 
 	# Bottom panel of selected campaign + Difficulty Toggle + Ascension 1-10 & Endless Mode Epoch 6+ selector
 	campaign_card_panel = PanelContainer.new()
@@ -6143,6 +6190,26 @@ func _build_roguelite_modals() -> void:
 	s_ftr.add_child(shop_close)
 	shop_close_btn = shop_close
 
+	# 1A. 3D MARINGOTKA / PEDDLER STALL SHOP
+	peddler_stall_container = SubViewportContainer.new()
+	peddler_stall_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	peddler_stall_container.stretch = true
+	peddler_stall_container.visible = false
+	peddler_stall_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	ui_layer.add_child(peddler_stall_container)
+
+	peddler_stall_viewport = SubViewport.new()
+	peddler_stall_viewport.own_world_3d = true
+	peddler_stall_viewport.transparent_bg = false
+	peddler_stall_viewport.msaa_3d = Viewport.MSAA_4X
+	peddler_stall_container.add_child(peddler_stall_viewport)
+
+	peddler_stall_3d = PeddlerStall3DScript.new()
+	peddler_stall_3d.buy_requested.connect(_buy_shop_offer)
+	peddler_stall_3d.reroll_requested.connect(_reroll_shop_offers)
+	peddler_stall_3d.close_requested.connect(_close_peddler_stall)
+	peddler_stall_viewport.add_child(peddler_stall_3d)
+
 	# 1B. DECK SCULPTING & ALCHEMY TARGET PICKER MODAL
 	sculpt_modal = PanelContainer.new()
 	sculpt_modal.anchor_left = 0.5
@@ -6313,8 +6380,44 @@ func _open_shop_modal(after_win: bool = false) -> void:
 		almanac_modal.visible = false
 	if sculpt_modal:
 		sculpt_modal.visible = false
-	_rebuild_shop_ui(after_win)
-	_open_animated_modal(shop_modal)
+	if shop_modal:
+		shop_modal.visible = false
+	if is_instance_valid(peddler_stall_container) and is_instance_valid(peddler_stall_3d):
+		peddler_stall_container.visible = true
+		peddler_stall_container.move_to_front()
+		peddler_stall_3d.open_shop(shop_offers, int(run_profile.get("gold", 0)), 15, after_win, _get_quill_font())
+	else:
+		_rebuild_shop_ui(after_win)
+		_open_animated_modal(shop_modal)
+
+func _reroll_shop_offers() -> void:
+	var g := int(run_profile.get("gold", 0))
+	if g < 15:
+		_play_sfx("error")
+		return
+	run_profile["gold"] = g - 15
+	var rr := int(run_profile.get("shop_rerolls", 0)) + 1
+	run_profile["shop_rerolls"] = rr
+	var rs: Dictionary = run_profile.get("relic_scales", {})
+	rs["REL_MERCHANT_LEDGER"] = rr * 18
+	run_profile["relic_scales"] = rs
+	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
+	Catalog.save_profile(run_profile)
+	_play_sfx("card_shuffle")
+	if is_instance_valid(peddler_stall_container) and peddler_stall_container.visible and is_instance_valid(peddler_stall_3d):
+		peddler_stall_3d.refresh_offers(shop_offers, int(run_profile.get("gold", 0)), 15)
+	_rebuild_shop_ui(false)
+	_refresh_map_roguelite_hud()
+
+func _close_peddler_stall() -> void:
+	_play_sfx("ui_click")
+	if is_instance_valid(peddler_stall_3d):
+		peddler_stall_3d.close_shop()
+	if is_instance_valid(peddler_stall_container):
+		peddler_stall_container.visible = false
+	_refresh_map_roguelite_hud()
+	_update_campaign_card(selected_era_idx)
+	_maybe_launch_pending_deck_builder_tutorial()
 
 func _rebuild_shop_ui(after_win: bool = false) -> void:
 	if not shop_items_box or not shop_gold_lbl:
@@ -6462,14 +6565,8 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 			var tr_thumb := PanelContainer.new()
 			tr_thumb.custom_minimum_size = Vector2(76, 76)
 			tr_thumb.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.06, 0.05, 0.08), ocol))
-			var tr_badge := Label.new()
-			tr_badge.text = "✦\n3D"
-			tr_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			tr_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			tr_badge.add_theme_font_override("font", _get_font(true))
-			tr_badge.add_theme_font_size_override("font_size", 20)
-			tr_badge.add_theme_color_override("font_color", ocol.lightened(0.32))
-			tr_thumb.add_child(tr_badge)
+			var tr_icon := LialoIcons.make_icon_rect("relic", 42, ocol.lightened(0.32))
+			tr_thumb.add_child(tr_icon)
 			hb.add_child(tr_thumb)
 
 		var info_vb := VBoxContainer.new()
@@ -6818,6 +6915,8 @@ func _buy_shop_offer(idx: int) -> void:
 
 	Catalog.save_profile(run_profile)
 	_play_sfx("win")
+	if is_instance_valid(peddler_stall_container) and peddler_stall_container.visible and is_instance_valid(peddler_stall_3d):
+		peddler_stall_3d.refresh_offers(shop_offers, int(run_profile.get("gold", 0)), 15)
 	_rebuild_shop_ui(false)
 	_refresh_map_roguelite_hud()
 	_update_campaign_card(selected_era_idx)
@@ -7447,6 +7546,10 @@ func _refresh_map_ui_texts() -> void:
 		map_btn_nav.text = _tr("Wayfinder", "Ovládání")
 	if map_btn_shop:
 		map_btn_shop.text = _tr("✦ Bazaar", "✦ Obchod")
+	if is_instance_valid(map_wooden_shop_sign) and map_wooden_shop_sign.has_meta("label_node"):
+		var w_lbl: Label = map_wooden_shop_sign.get_meta("label_node")
+		if is_instance_valid(w_lbl):
+			w_lbl.text = _tr("PEDDLER'S SHOP", "OBCHODNÍKŮV VŮZ")
 	if map_print_btn:
 		map_print_btn.tooltip_text = _tr("Cycle Visual Mode [F8]", "Přepnout vzhled [F8]")
 		_apply_woodcut_mode(woodcut_mode, false)

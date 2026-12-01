@@ -1420,20 +1420,20 @@ class _Ignis2DVfxRig extends Node3D:
 		launch_sparks.orbit_velocity_min = 0.85
 		launch_sparks.orbit_velocity_max = 1.65
 
-		# Hero IGNIS Phial + blazing fire-comet trail
+		# Hero 3D Sculpted Alchemical Fire Phial (bottle + brass seal + burning wick) + blazing fire-comet trail
 		_phial_pivot = Node3D.new()
-		_phial_pivot.name = "IgnisPhial2DPivot"
+		_phial_pivot.name = "IgnisPhial3DPivot"
 		_phial_pivot.position = _start
 		add_child(_phial_pivot)
 
 		_comet_trail = CPUParticles3D.new()
 		_comet_trail.name = "IgnisCometTrail"
-		_comet_trail.amount = 56
-		_comet_trail.lifetime = 0.52
+		_comet_trail.amount = 64
+		_comet_trail.lifetime = 0.55
 		_comet_trail.local_coords = false
 		_comet_trail.emitting = true
 		var cq := QuadMesh.new()
-		cq.size = Vector2(0.068, 0.068)
+		cq.size = Vector2(0.072, 0.072)
 		_comet_trail.mesh = cq
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1446,8 +1446,8 @@ class _Ignis2DVfxRig extends Node3D:
 		_comet_trail.direction = Vector3.UP
 		_comet_trail.spread = 180.0
 		_comet_trail.initial_velocity_min = 0.15
-		_comet_trail.initial_velocity_max = 0.52
-		_comet_trail.gravity = Vector3(0.0, 0.45, 0.0)
+		_comet_trail.initial_velocity_max = 0.58
+		_comet_trail.gravity = Vector3(0.0, 0.48, 0.0)
 		var cg := Gradient.new()
 		cg.set_color(0, Color(1.0, 0.96, 0.68, 1.0))
 		cg.add_point(0.32, Color(1.0, 0.44, 0.10, 0.95))
@@ -1455,33 +1455,108 @@ class _Ignis2DVfxRig extends Node3D:
 		_comet_trail.color_ramp = cg
 		_phial_pivot.add_child(_comet_trail)
 
-		var aspect := 0.75
-		if phial_tex != null and phial_tex.get_size().y > 1.0:
-			aspect = phial_tex.get_size().x / phial_tex.get_size().y
-		var ph := 0.44
-		var pw := ph * aspect
+		var glass_mat := StandardMaterial3D.new()
+		glass_mat.albedo_color = Color(0.95, 0.34, 0.08, 0.86)
+		glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass_mat.roughness = 0.14
+		glass_mat.metallic = 0.08
+		glass_mat.emission_enabled = true
+		glass_mat.emission = Color(1.0, 0.42, 0.10)
+		glass_mat.emission_energy_multiplier = 1.45
 
-		_phial_mat = ShaderMaterial.new()
-		_phial_mat.shader = blade_shader
-		_phial_mat.set_shader_parameter("blade_tex", phial_tex)
-		_phial_mat.set_shader_parameter("tint_col", Color(1.0, 0.96, 0.90, 1.0))
-		_phial_mat.set_shader_parameter("glow_col", Color(1.0, 0.45, 0.12, 1.0))
-		_phial_mat.set_shader_parameter("rune_glow", 2.05)
-		_phial_mat.set_shader_parameter("opacity", 1.0)
-		var pm := _mk_quad("IgnisPhialMain", pw, ph, _phial_mat, 6)
-		_phial_pivot.add_child(pm)
+		var core_mat := StandardMaterial3D.new()
+		core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		core_mat.albedo_color = Color(1.0, 0.86, 0.34)
 
-		_phial_shadow_mat = ShaderMaterial.new()
-		_phial_shadow_mat.shader = blade_shader
-		_phial_shadow_mat.set_shader_parameter("blade_tex", phial_tex)
-		_phial_shadow_mat.set_shader_parameter("tint_col", Color(0.08, 0.04, 0.03, 0.9))
-		_phial_shadow_mat.set_shader_parameter("glow_col", Color(0.05, 0.02, 0.02, 1.0))
-		_phial_shadow_mat.set_shader_parameter("rune_glow", 0.0)
-		_phial_shadow_mat.set_shader_parameter("sheen_strength", 0.0)
-		_phial_shadow_mat.set_shader_parameter("opacity", 0.9)
-		var ps := _mk_quad("IgnisPhialInk", pw * 1.03, ph * 1.02, _phial_shadow_mat, 5)
-		ps.position = Vector3(0.005, -0.005, -0.006)
-		_phial_pivot.add_child(ps)
+		var brass_mat := StandardMaterial3D.new()
+		brass_mat.albedo_color = Color(0.86, 0.64, 0.22)
+		brass_mat.metallic = 0.88
+		brass_mat.roughness = 0.28
+
+		var ruby_mat := StandardMaterial3D.new()
+		ruby_mat.albedo_color = Color(0.92, 0.14, 0.18)
+		ruby_mat.emission_enabled = true
+		ruby_mat.emission = Color(0.95, 0.20, 0.14)
+		ruby_mat.emission_energy_multiplier = 1.1
+
+		var belly := MeshInstance3D.new()
+		belly.name = "IgnisBottleBelly"
+		var b_sm := SphereMesh.new()
+		b_sm.radius = 0.115
+		b_sm.height = 0.21
+		belly.mesh = b_sm
+		belly.scale = Vector3(1.0, 0.94, 0.86)
+		belly.material_override = glass_mat
+		_phial_pivot.add_child(belly)
+
+		var fire_core := MeshInstance3D.new()
+		fire_core.name = "IgnisBottleCore"
+		var fc_sm := SphereMesh.new()
+		fc_sm.radius = 0.078
+		fc_sm.height = 0.135
+		fire_core.mesh = fc_sm
+		fire_core.material_override = core_mat
+		_phial_pivot.add_child(fire_core)
+
+		var band := MeshInstance3D.new()
+		var bd_m := CylinderMesh.new()
+		bd_m.top_radius = 0.118
+		bd_m.bottom_radius = 0.118
+		bd_m.height = 0.028
+		band.mesh = bd_m
+		band.material_override = brass_mat
+		_phial_pivot.add_child(band)
+
+		var seal := MeshInstance3D.new()
+		var sl_m := SphereMesh.new()
+		sl_m.radius = 0.028
+		sl_m.height = 0.056
+		seal.mesh = sl_m
+		seal.position = Vector3(0.0, 0.0, 0.108)
+		seal.scale = Vector3(1.0, 1.0, 0.45)
+		seal.material_override = ruby_mat
+		_phial_pivot.add_child(seal)
+
+		var neck := MeshInstance3D.new()
+		var nk_m := CylinderMesh.new()
+		nk_m.top_radius = 0.036
+		nk_m.bottom_radius = 0.048
+		nk_m.height = 0.095
+		neck.mesh = nk_m
+		neck.position = Vector3(0.0, 0.132, 0.0)
+		neck.material_override = glass_mat
+		_phial_pivot.add_child(neck)
+
+		var collar := MeshInstance3D.new()
+		var cl_m := CylinderMesh.new()
+		cl_m.top_radius = 0.044
+		cl_m.bottom_radius = 0.042
+		cl_m.height = 0.022
+		collar.mesh = cl_m
+		collar.position = Vector3(0.0, 0.175, 0.0)
+		collar.material_override = brass_mat
+		_phial_pivot.add_child(collar)
+
+		var wick := MeshInstance3D.new()
+		var wk_m := CylinderMesh.new()
+		wk_m.top_radius = 0.012
+		wk_m.bottom_radius = 0.016
+		wk_m.height = 0.065
+		wick.mesh = wk_m
+		wick.position = Vector3(0.0, 0.21, 0.0)
+		wick.rotation_degrees = Vector3(0.0, 0.0, -14.0)
+		wick.material_override = brass_mat
+		_phial_pivot.add_child(wick)
+
+		var wick_flame := MeshInstance3D.new()
+		var wf_m := CylinderMesh.new()
+		wf_m.top_radius = 0.0
+		wf_m.bottom_radius = 0.034
+		wf_m.height = 0.095
+		wick_flame.mesh = wf_m
+		wick_flame.position = Vector3(0.012, 0.265, 0.0)
+		wick_flame.material_override = core_mat
+		_phial_pivot.add_child(wick_flame)
 
 		# Enemy-engulfing fire particles (zero pictograms — pure roaring inferno!)
 		_fire_core_ps = _make_fire_column_ps(72, 0.95, Vector3(0.28, 0.14, 0.22), 1.45, 2.35, 0.26, Color(1.0, 0.94, 0.62, 1.0), Color(1.0, 0.36, 0.06, 0.94))
@@ -1595,12 +1670,12 @@ class _Ignis2DVfxRig extends Node3D:
 			_light.global_position = _phial_pivot.global_position
 			_light.light_energy = lerpf(1.8, 3.4, u)
 		elif nt < 1.24:
-			# Act 2: Blazing Comet Arc straight into the Rival
+			# Act 2: Blazing 3D Tumbling Fire Bottle Arc straight into the Rival
 			var u := clampf((nt - 0.56) / 0.68, 0.0, 1.0)
 			var mid := (_start + Vector3(0.0, 0.44, 0.0)).lerp(_target, u)
-			mid.y += sin(u * PI) * 0.48
+			mid.y += sin(u * PI) * 0.55
 			_phial_pivot.position = mid
-			_phial_pivot.rotation_degrees = Vector3(lerpf(0.0, -28.0, u), 18.0, -u * 720.0)
+			_phial_pivot.rotation_degrees = Vector3(-u * 780.0, 18.0 + u * 160.0, -u * 360.0)
 			_phial_pivot.scale = Vector3.ONE * lerpf(1.22, 1.38, u)
 			_light.global_position = _phial_pivot.global_position
 			if u > 0.33 and not _mid_ring_1:
