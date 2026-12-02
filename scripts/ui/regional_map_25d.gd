@@ -66,6 +66,180 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 
+func _draw_woodcut_compass_rose(c: Control, center: Vector2, radius: float, t: float) -> void:
+	var ink := Color(0.08, 0.05, 0.03, 0.86)
+	var parchment := Color(0.92, 0.83, 0.62, 0.78)
+	var gold := Color(0.88, 0.68, 0.24, 0.90)
+	c.draw_circle(center, radius + 3.0, Color(0.06, 0.04, 0.02, 0.34))
+	c.draw_arc(center, radius, 0.0, TAU, 48, ink, 2.2, true)
+	c.draw_arc(center, radius * 0.80, 0.0, TAU, 36, gold, 1.3, true)
+	for tick_i in range(16):
+		var a := float(tick_i) * TAU / 16.0
+		var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
+		c.draw_line(center + Vector2.from_angle(a) * r0, center + Vector2.from_angle(a) * radius, ink, 1.4, true)
+	var rot := t * 0.08 + sin(t * 0.55) * 0.06
+	for pt_i in range(8):
+		var a := rot + float(pt_i) * TAU / 8.0
+		var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
+		var left := center + Vector2.from_angle(a - 0.28) * (radius * 0.20)
+		var right := center + Vector2.from_angle(a + 0.28) * (radius * 0.20)
+		c.draw_colored_polygon(PackedVector2Array([center, tip, left]), gold if pt_i == 0 else ink)
+		c.draw_colored_polygon(PackedVector2Array([center, tip, right]), parchment)
+		c.draw_line(left, tip, ink, 1.1, true)
+		c.draw_line(tip, right, ink, 1.1, true)
+	c.draw_circle(center, radius * 0.13, gold)
+	c.draw_arc(center, radius * 0.13, 0.0, TAU, 16, ink, 1.4, true)
+
+
+func _draw_woodcut_city_silhouette(c: Control, era_id: String, stage_idx: int, base: Vector2, is_unlocked: bool, is_active: bool, is_completed: bool, t: float) -> void:
+	var ink := Color(0.07, 0.05, 0.03, 0.92 if is_unlocked else 0.54)
+	var stone_lit := Color(0.92, 0.82, 0.62, 0.90 if is_unlocked else 0.42)
+	var stone_mid := Color(0.70, 0.58, 0.40, 0.88 if is_unlocked else 0.36)
+	var lantern := Color(1.0, 0.78, 0.28, (0.72 + 0.28 * sin(t * 5.2 + float(stage_idx) * 1.7)) if is_unlocked else 0.18)
+	var anchor := base + Vector2(0.0, -34.0)
+
+	# Ground engraved hillock pedestal under each settlement
+	c.draw_rect(Rect2(anchor.x - 36.0, anchor.y - 2.0, 72.0, 5.0), Color(0.09, 0.06, 0.04, 0.45), true)
+	c.draw_line(Vector2(anchor.x - 40.0, anchor.y), Vector2(anchor.x + 40.0, anchor.y), ink, 2.0, true)
+
+	match era_id:
+		"antika":
+			# Stepped pyramid + twin obelisks + sacred brazier
+			var pyr := PackedVector2Array([
+				anchor + Vector2(-28.0, 0.0),
+				anchor + Vector2(-6.0, -28.0 - float(stage_idx % 2) * 5.0),
+				anchor + Vector2(18.0, 0.0),
+			])
+			c.draw_colored_polygon(pyr, stone_lit)
+			c.draw_polyline(pyr + PackedVector2Array([pyr[0]]), ink, 2.0, true)
+			var ob_x := anchor.x + 22.0
+			var ob := PackedVector2Array([
+				Vector2(ob_x - 3.5, anchor.y),
+				Vector2(ob_x - 2.0, anchor.y - 25.0),
+				Vector2(ob_x, anchor.y - 30.0),
+				Vector2(ob_x + 2.0, anchor.y - 25.0),
+				Vector2(ob_x + 3.5, anchor.y),
+			])
+			c.draw_colored_polygon(ob, stone_mid)
+			c.draw_polyline(ob, ink, 1.5, true)
+			c.draw_circle(Vector2(anchor.x - 6.0, anchor.y - 35.0), 3.0, lantern)
+		"rim", "stary_rim":
+			# Roman domed basilica + twin aqueduct arches + SPQR eagle banner
+			c.draw_rect(Rect2(anchor.x - 24.0, anchor.y - 14.0, 20.0, 14.0), stone_mid, true)
+			c.draw_rect(Rect2(anchor.x - 24.0, anchor.y - 14.0, 20.0, 14.0), ink, false, 1.6)
+			c.draw_circle(Vector2(anchor.x + 8.0, anchor.y - 14.0), 13.0, stone_lit)
+			c.draw_rect(Rect2(anchor.x - 6.0, anchor.y - 14.0, 28.0, 14.0), stone_lit, true)
+			c.draw_rect(Rect2(anchor.x - 6.0, anchor.y - 14.0, 28.0, 14.0), ink, false, 1.8)
+			for arch_k in range(3):
+				c.draw_rect(Rect2(anchor.x - 21.0 + float(arch_k) * 6.0, anchor.y - 8.0, 3.5, 8.0), ink, true)
+			c.draw_rect(Rect2(anchor.x + 5.0, anchor.y - 9.0, 5.0, 9.0), lantern, true)
+		"prohibicia":
+			# Noir 1920s Art-Deco stepped spires + speakeasy marquee lantern glow
+			var heights := [22.0, 32.0 + float(stage_idx % 2) * 5.0, 19.0]
+			for bk in range(3):
+				var bx := anchor.x - 24.0 + float(bk) * 16.0
+				var bh: float = heights[bk]
+				var r := Rect2(bx, anchor.y - bh, 14.0, bh)
+				c.draw_rect(r, stone_mid if bk != 1 else stone_lit, true)
+				c.draw_rect(r, ink, false, 1.8)
+				c.draw_line(Vector2(bx + 7.0, anchor.y - bh), Vector2(bx + 7.0, anchor.y - bh - 7.0), ink, 1.6)
+				for wy in range(int(bh / 8.0)):
+					c.draw_rect(Rect2(bx + 3.0, anchor.y - bh + 4.0 + float(wy) * 7.0, 3.0, 3.5), lantern, true)
+					c.draw_rect(Rect2(bx + 8.0, anchor.y - bh + 4.0 + float(wy) * 7.0, 3.0, 3.5), lantern if (wy + stage_idx) % 2 == 0 else ink, true)
+		_:
+			# Medieval fortified keep, cathedral spire & merloned curtain walls
+			c.draw_rect(Rect2(anchor.x - 26.0, anchor.y - 15.0, 52.0, 15.0), stone_mid, true)
+			c.draw_rect(Rect2(anchor.x - 26.0, anchor.y - 15.0, 52.0, 15.0), ink, false, 1.8)
+			for mk in range(5):
+				c.draw_rect(Rect2(anchor.x - 25.0 + float(mk) * 11.0, anchor.y - 19.0, 6.0, 4.0), stone_lit, true)
+				c.draw_rect(Rect2(anchor.x - 25.0 + float(mk) * 11.0, anchor.y - 19.0, 6.0, 4.0), ink, false, 1.3)
+			var keep_h := 29.0 + float(stage_idx % 3) * 4.0
+			c.draw_rect(Rect2(anchor.x - 9.0, anchor.y - keep_h, 18.0, keep_h), stone_lit, true)
+			c.draw_rect(Rect2(anchor.x - 9.0, anchor.y - keep_h, 18.0, keep_h), ink, false, 1.8)
+			var roof := PackedVector2Array([
+				Vector2(anchor.x - 11.0, anchor.y - keep_h),
+				Vector2(anchor.x, anchor.y - keep_h - 14.0),
+				Vector2(anchor.x + 11.0, anchor.y - keep_h),
+			])
+			c.draw_colored_polygon(roof, Color(0.32, 0.14, 0.10, 0.94 if is_unlocked else 0.50))
+			c.draw_polyline(roof + PackedVector2Array([roof[0]]), ink, 1.7, true)
+			c.draw_rect(Rect2(anchor.x - 2.0, anchor.y - keep_h + 7.0, 4.0, 6.0), lantern, true)
+			c.draw_rect(Rect2(anchor.x - 19.0, anchor.y - 9.0, 4.0, 5.0), lantern, true)
+			c.draw_rect(Rect2(anchor.x + 15.0, anchor.y - 9.0, 4.0, 5.0), lantern, true)
+
+	# Waving cloth banner + curling chimney smoke on every unlocked city
+	if is_unlocked:
+		var pole := anchor + Vector2(26.0, -24.0)
+		c.draw_line(anchor + Vector2(26.0, 0.0), pole, ink, 1.8, true)
+		var wave := sin(t * 4.8 + float(stage_idx)) * 3.0
+		var b_col := Color(0.86, 0.22, 0.14, 0.94) if is_active else (Color(0.94, 0.74, 0.22, 0.92) if is_completed else stone_lit)
+		var banner := PackedVector2Array([
+			pole,
+			pole + Vector2(14.0, 2.0 + wave * 0.5),
+			pole + Vector2(9.0, 5.0 + wave),
+			pole + Vector2(14.0, 8.0 + wave * 0.4),
+			pole + Vector2(0.0, 8.0),
+		])
+		c.draw_colored_polygon(banner, b_col)
+		c.draw_polyline(banner + PackedVector2Array([pole]), ink, 1.2, true)
+		for sk in range(3):
+			var phase := fmod(t * 0.75 + float(sk) * 0.33 + float(stage_idx) * 0.19, 1.0)
+			var sp := anchor + Vector2(-12.0 + sin(phase * 6.0 + float(stage_idx)) * 4.5, -24.0 - phase * 22.0)
+			c.draw_circle(sp, 2.5 + phase * 3.2, Color(0.88, 0.82, 0.72, (1.0 - phase) * 0.38))
+
+
+func _draw_living_atlas_cities(canvas: Control) -> void:
+	var s := canvas.size
+	if s.x < 64.0 or s.y < 64.0:
+		return
+	var t := float(canvas.get_meta("anim_t", 0.0))
+	var era_val = get("_era_id")
+	var era_id := str(era_val) if era_val != null else "stredovek"
+	var stages_val = get("_stages")
+	var stages: Array = stages_val if stages_val is Array else []
+	var unl_val = get("_unlocked_max_idx")
+	if unl_val == null:
+		unl_val = get("_unlocked_count")
+	var unlocked_idx := int(unl_val) if unl_val != null else 0
+	var era_cleared := bool(get("_era_cleared"))
+
+	# Ornate rotating engraved compass rose in lower-left atlas margin
+	_draw_woodcut_compass_rose(canvas, Vector2(92.0, s.y - 102.0), 46.0, t)
+
+	# Double-ruled antique map border hairline
+	var frame_ink := Color(0.10, 0.07, 0.04, 0.65)
+	var frame_gold := Color(0.82, 0.66, 0.32, 0.46)
+	canvas.draw_rect(Rect2(14.0, 14.0, s.x - 28.0, s.y - 28.0), frame_ink, false, 2.0)
+	canvas.draw_rect(Rect2(20.0, 20.0, s.x - 40.0, s.y - 40.0), frame_gold, false, 1.2)
+
+	if stages.is_empty():
+		return
+
+	var pts: Array[Vector2] = []
+	for i in range(stages.size()):
+		var st: Dictionary = stages[i]
+		var uv: Vector2 = st.get("map_uv", Vector2(0.2 + float(i) * 0.18, 0.5))
+		var px := Vector2(clampf(uv.x, 0.06, 0.94) * s.x, clampf(uv.y, 0.14, 0.86) * s.y)
+		pts.append(px)
+		var is_unl := era_cleared or (i <= unlocked_idx)
+		var is_act := (i == stages.size() - 1) if era_cleared else (i == unlocked_idx)
+		var is_comp := era_cleared or (i < unlocked_idx)
+		_draw_woodcut_city_silhouette(canvas, era_id, i, px, is_unl, is_act, is_comp, t)
+
+	# Traveling glowing golden courier seal gliding along unlocked caravan route
+	var seal_limit := (stages.size() - 1) if era_cleared else unlocked_idx
+	if seal_limit > 0 and pts.size() > 1:
+		var seg_count := mini(seal_limit, pts.size() - 1)
+		if seg_count > 0:
+			var travel := fmod(t * 0.24, float(seg_count))
+			var si := clampi(int(floor(travel)), 0, seg_count - 1)
+			var frac := travel - float(si)
+			var seal_pos := pts[si].lerp(pts[si + 1], frac)
+			canvas.draw_circle(seal_pos, 8.0, Color(1.0, 0.78, 0.24, 0.32))
+			canvas.draw_circle(seal_pos, 4.2, Color(0.98, 0.86, 0.38, 0.96))
+			canvas.draw_arc(seal_pos, 6.2, 0.0, TAU, 16, Color(0.08, 0.05, 0.03, 0.88), 1.4, true)
+
+
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -88,6 +262,39 @@ func _build_ui() -> void:
 	vignette.color = Color(0.05, 0.03, 0.02, 0.16)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vignette)
+
+	var woodcut_post := ColorRect.new()
+	woodcut_post.name = "WoodcutUnifiedFilter"
+	woodcut_post.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	woodcut_post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var woodcut_shader := load("res://shaders/regional_map_woodcut.gdshader") as Shader
+	if woodcut_shader:
+		var mat := ShaderMaterial.new()
+		mat.shader = woodcut_shader
+		mat.set_shader_parameter("edge_strength", 0.90)
+		mat.set_shader_parameter("hatch_strength", 0.56)
+		mat.set_shader_parameter("sepia_warmth", 0.34)
+		mat.set_shader_parameter("vignette_strength", 0.42)
+		woodcut_post.material = mat
+	add_child(woodcut_post)
+
+	var cities_canvas := Control.new()
+	cities_canvas.name = "LivingAtlasCities"
+	cities_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cities_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cities_canvas.draw.connect(func() -> void: _draw_living_atlas_cities(cities_canvas))
+	add_child(cities_canvas)
+
+	var atlas_ticker := Timer.new()
+	atlas_ticker.name = "AtlasCityTicker"
+	atlas_ticker.wait_time = 0.033
+	atlas_ticker.autostart = true
+	atlas_ticker.timeout.connect(func() -> void:
+		if visible:
+			cities_canvas.set_meta("anim_t", float(cities_canvas.get_meta("anim_t", 0.0)) + 0.033)
+			cities_canvas.queue_redraw()
+	)
+	cities_canvas.add_child(atlas_ticker)
 
 	_trail_canvas = _RegionalTrailCanvas.new()
 	_trail_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

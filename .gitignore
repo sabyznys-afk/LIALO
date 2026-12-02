@@ -13,6 +13,9 @@ tools/__pycache__/
 tools/backup_audio_orig/
 tools/backup_spec_orig/
 tools/backup_table_orig/
+tools/backup_cards_orig/
+tools/backup_cards_orig_h1/
+tools/backup_maps_orig/
 tools/blender_ui/*.blend1
 
 # Generated social media captures & rendered videos

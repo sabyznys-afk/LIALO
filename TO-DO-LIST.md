@@ -34,3 +34,16 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 - [ ] **1. Odsouhlasení stylu Pilotní dávky #1:** Potvrdit jazyk videí (`EN` vs. `CZ + EN` verze), typ komentáře/titulků (SFX + rytmické titulky vs. hlas) a přesné koncové CTA (`Steam Wishlist` / `Discord` / název hry).
 - [x] **2. Lokální Capture + FFmpeg Human-Edited Pipeline (`tools/capture_social_clips.gd`, `tools/build_social_videos.py`):** Vytvořena automatická záznamová cesta (`9:16` i `16:9`) + dávkový Python/FFmpeg export do MP4 (`libx264`) a GIF.
 - [ ] **3. Pilotní dávka #1 (5× `9:16` Video + 2× `4:5` Karusel):** Vygenerovat finální `.mp4` a karuselové PNG balíky připravené pro ruční publikaci na TikTok a Instagram.
+
+---
+
+## 🛠️ Wave H — Dřevořezové karty, sjednocené mapy, bezlagové intro/loading & Out-Zoom Power Karet
+
+> **Plán & Dokumentace:** [docs/WAVE_H_MAJESTIC_CRAFT_PLAN.md](docs/WAVE_H_MAJESTIC_CRAFT_PLAN.md)
+
+- [x] **H1 — Remaster karet & class identita:** Větší čísla a znaky na všech 32 kartách (`540×810`), ručně rytý filigrán, Mage aura + `CardClassHalo`, Knight kovaný damaškový kov + 3D nýty, Thief stínový dým + záblesky.
+- [x] **H2 — Jednotný styl map & živá města:** `regional_map_woodcut.gdshader` napříč 2.5D mapami i 3D pirátským oceánem, remaster `region_stredovek.png`, animovaná ručně kreslená města, kompas, vlajky, kouř a maják v Port Royal.
+- [x] **H3 — Komiksy:** Zpřesněná Sobel dřevořezová kontura, vícevrstvé šrafování a dvojité rámečky panelů i bublin (`comic_woodcut_post.gdshader`, `comic_cutscene_player.gd`).
+- [x] **H4 — Čistý loading screen (Ouroboros + rotující Oko):** Single-pass shader (`ouroboros_eye_loading.gdshader`), odstraněny padající karty a alokace z `_process`.
+- [x] **H5 — Bezlagové Fujira Studios intro:** Sluneční paprsky a astroláb přesunuty do GPU shaderu (`fujira_sky_sun.gdshader`), odlehčený 3D viewport a pohlcený shader warmup.
+- [x] **H6 — Debug & Out-Zoom všech 15 Power Karet:** Širokoúhlá kamera (`FOV 52°–64°`) bez ořezu, opravy výšky nad stolem a viditelnosti všech 15 `SPEC_*` efektů.

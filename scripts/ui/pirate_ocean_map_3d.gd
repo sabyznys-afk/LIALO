@@ -144,12 +144,14 @@ func _build_3d_scene() -> void:
 			buoy.position = bp
 			_world_root.add_child(buoy)
 
-	# 3 Ships + 1 Boss Island (Port Royal)
+	# 3 Ships + 1 Boss Island (Port Royal) + Living Maritime Pennants & Rotating Lighthouse
 	_vessel_roots.clear()
 	_vessel_roots.append(_build_ship(NODE_POSITIONS[0], Color(0.14, 0.10, 0.10), Color(0.76, 0.16, 0.16), 0.32))
 	_vessel_roots.append(_build_ship(NODE_POSITIONS[1], Color(0.24, 0.18, 0.12), Color(0.86, 0.68, 0.34), -0.40))
 	_vessel_roots.append(_build_ship(NODE_POSITIONS[2], Color(0.12, 0.18, 0.34), Color(0.94, 0.92, 0.86), 0.55))
-	_vessel_roots.append(_build_port_royal_island(NODE_POSITIONS[3]))
+	var port_royal := _build_port_royal_island(NODE_POSITIONS[3])
+	_vessel_roots.append(port_royal)
+	_attach_living_pirate_atlas_details(port_royal)
 
 	# Active Selection Ring on Water
 	_selection_ring = MeshInstance3D.new()
@@ -367,11 +369,117 @@ func _spawn_sea_rock(pos: Vector3) -> void:
 	r.position = pos
 	_world_root.add_child(r)
 
+func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
+	var ship_flags: Array[MeshInstance3D] = []
+	var flag_cols := [
+		Color(0.86, 0.16, 0.14),
+		Color(0.92, 0.72, 0.22),
+		Color(0.94, 0.90, 0.80),
+	]
+	for si in range(mini(3, _vessel_roots.size())):
+		var ship := _vessel_roots[si]
+		var flag_mesh := BoxMesh.new()
+		flag_mesh.size = Vector3(0.95, 0.42, 0.06)
+		var fmi := MeshInstance3D.new()
+		fmi.name = "LivingPennant_%d" % si
+		fmi.mesh = flag_mesh
+		fmi.position = Vector3(0.45, 3.05, 0.0)
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = flag_cols[si % flag_cols.size()]
+		fm.roughness = 0.78
+		fmi.material_override = fm
+		ship.add_child(fmi)
+		ship_flags.append(fmi)
+
+	# Rotating Golden Lighthouse Tower + Sweeping Light Cone on Port Royal Boss Island
+	var beacon_pivot: Node3D = null
+	if is_instance_valid(port_royal):
+		var tower := MeshInstance3D.new()
+		var tmesh := CylinderMesh.new()
+		tmesh.top_radius = 0.26
+		tmesh.bottom_radius = 0.40
+		tmesh.height = 2.4
+		tower.mesh = tmesh
+		tower.position = Vector3(1.15, 1.55, -0.45)
+		var tmat := StandardMaterial3D.new()
+		tmat.albedo_color = Color(0.76, 0.68, 0.54)
+		tmat.roughness = 0.90
+		tower.material_override = tmat
+		port_royal.add_child(tower)
+
+		var lantern := MeshInstance3D.new()
+		var lmesh := SphereMesh.new()
+		lmesh.radius = 0.28
+		lantern.mesh = lmesh
+		lantern.position = Vector3(0.0, 1.32, 0.0)
+		var lmat := StandardMaterial3D.new()
+		lmat.albedo_color = Color(1.0, 0.90, 0.50)
+		lmat.emission_enabled = true
+		lmat.emission = Color(1.0, 0.80, 0.26)
+		lmat.emission_energy_multiplier = 2.4
+		lantern.material_override = lmat
+		tower.add_child(lantern)
+
+		beacon_pivot = Node3D.new()
+		beacon_pivot.name = "PortRoyalLighthousePivot"
+		lantern.add_child(beacon_pivot)
+
+		var cone := MeshInstance3D.new()
+		var cmesh := CylinderMesh.new()
+		cmesh.top_radius = 0.14
+		cmesh.bottom_radius = 1.65
+		cmesh.height = 7.2
+		cone.mesh = cmesh
+		cone.rotation_degrees = Vector3(0.0, 0.0, 86.0)
+		cone.position = Vector3(3.6, -0.15, 0.0)
+		var cmat := StandardMaterial3D.new()
+		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cmat.albedo_color = Color(1.0, 0.84, 0.36, 0.16)
+		cmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cone.material_override = cmat
+		beacon_pivot.add_child(cone)
+
+	var anim_timer := Timer.new()
+	anim_timer.name = "LivingPiratePropsTicker"
+	anim_timer.wait_time = 0.033
+	anim_timer.autostart = true
+	anim_timer.timeout.connect(func() -> void:
+		if not visible:
+			return
+		var pt := float(anim_timer.get_meta("pt", 0.0)) + 0.033
+		anim_timer.set_meta("pt", pt)
+		if is_instance_valid(beacon_pivot):
+			beacon_pivot.rotate_y(0.033 * 0.95)
+		for fi in range(ship_flags.size()):
+			var fm_node := ship_flags[fi]
+			if is_instance_valid(fm_node):
+				fm_node.rotation_degrees.y = sin(pt * 4.6 + float(fi) * 1.3) * 18.0
+				fm_node.rotation_degrees.z = cos(pt * 3.8 + float(fi)) * 6.0
+	)
+	_world_root.add_child(anim_timer)
+
+
 func _build_hud() -> void:
 	_ui_overlay = Control.new()
 	_ui_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_overlay.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_ui_overlay)
+
+	var woodcut_post := ColorRect.new()
+	woodcut_post.name = "WoodcutOceanFilter"
+	woodcut_post.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	woodcut_post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var woodcut_shader := load("res://shaders/regional_map_woodcut.gdshader") as Shader
+	if woodcut_shader:
+		var mat := ShaderMaterial.new()
+		mat.shader = woodcut_shader
+		mat.set_shader_parameter("edge_strength", 1.05)
+		mat.set_shader_parameter("hatch_strength", 0.62)
+		mat.set_shader_parameter("sepia_warmth", 0.38)
+		mat.set_shader_parameter("vignette_strength", 0.44)
+		woodcut_post.material = mat
+	_ui_overlay.add_child(woodcut_post)
 
 	# Top bar
 	var top_bar := HBoxContainer.new()

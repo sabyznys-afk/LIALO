@@ -493,9 +493,14 @@ func _draw_comic_speech_balloon(b_ctrl: Control, b_style: String, tail_dir: Stri
 	var sh_rect := Rect2(r_body.position + Vector2(3.0, 3.0), r_body.size)
 	b_ctrl.draw_rect(sh_rect, Color(0.02, 0.015, 0.015, 0.65), true)
 
-	# Main comic speech balloon body
+	# Main comic speech balloon body with hand-ruled inner woodcut filigree line
 	b_ctrl.draw_rect(r_body, fill, true)
 	b_ctrl.draw_rect(r_body, border, false, 2.8)
+	var inner_col := Color(border.r, border.g, border.b, 0.30)
+	b_ctrl.draw_rect(Rect2(r_body.position + Vector2(3.5, 3.5), r_body.size - Vector2(7.0, 7.0)), inner_col, false, 1.0)
+	for hk in range(4):
+		var hx := r_body.end.x - 16.0 + float(hk) * 3.5
+		b_ctrl.draw_line(Vector2(hx, r_body.end.y - 3.0), Vector2(hx + 3.0, r_body.end.y - 7.0), inner_col, 1.0)
 	if b_style == "ghost":
 		b_ctrl.draw_rect(Rect2(r_body.position + Vector2(3, 3), r_body.size - Vector2(6, 6)), Color(1.0, 0.86, 0.42, 0.35), false, 1.0)
 	elif b_style == "shout":
@@ -1061,7 +1066,9 @@ func _process(delta: float) -> void:
 					var lnode := ld["node"] as Control
 					if is_instance_valid(lnode):
 						var base_p: Vector2 = ld.get("base_pos", Vector2.ZERO)
-						var target := base_p - m_norm * (9.0 * float(ld.get("depth", 0.5)))
+						var depth := float(ld.get("depth", 0.5))
+						var idle_sway := Vector2(sin(_fx_time * 1.15 + float(i)) * 2.2, cos(_fx_time * 0.88 + depth * 2.0) * 1.5) * depth
+						var target := base_p - m_norm * (12.0 * depth) + idle_sway
 						lnode.position = lnode.position.lerp(target, minf(1.0, dt * 8.0))
 
 	# 4 Distinct Directional Shake Curves
@@ -1176,10 +1183,23 @@ func _draw_panel_ornament_and_glint(cv: Control, accent: Color, idx: int) -> voi
 	var s := cv.size
 	if s.x < 24.0 or s.y < 24.0:
 		return
-	var rim := Color(accent.r, accent.g, accent.b, 0.36)
-	cv.draw_rect(Rect2(Vector2(4, 4), s - Vector2(8, 8)), rim, false, 1.2)
-	for corner in [Vector2(8, 8), Vector2(s.x - 8, 8), Vector2(8, s.y - 8), Vector2(s.x - 8, s.y - 8)]:
-		cv.draw_circle(corner, 2.3, Color(accent.r, accent.g, accent.b, 0.68))
+	var ink_dark := Color(0.03, 0.02, 0.015, 0.85)
+	var rim := Color(accent.r, accent.g, accent.b, 0.48)
+	var rim_soft := Color(accent.r, accent.g, accent.b, 0.24)
+	cv.draw_rect(Rect2(Vector2(3, 3), s - Vector2(6, 6)), ink_dark, false, 2.2)
+	cv.draw_rect(Rect2(Vector2(6, 6), s - Vector2(12, 12)), rim, false, 1.3)
+	cv.draw_rect(Rect2(Vector2(10, 10), s - Vector2(20, 20)), rim_soft, false, 0.9)
+
+	# Hand-engraved woodcut corner filigree & corner burin hatch ticks
+	for corner in [Vector2(9, 9), Vector2(s.x - 9, 9), Vector2(9, s.y - 9), Vector2(s.x - 9, s.y - 9)]:
+		cv.draw_circle(corner, 3.2, ink_dark)
+		cv.draw_circle(corner, 2.1, Color(accent.r, accent.g, accent.b, 0.82))
+	var tick_step := 18.0
+	var tx := 22.0
+	while tx < s.x - 22.0:
+		cv.draw_line(Vector2(tx, 6.0), Vector2(tx, 9.0), rim_soft, 1.0)
+		cv.draw_line(Vector2(tx, s.y - 6.0), Vector2(tx, s.y - 9.0), rim_soft, 1.0)
+		tx += tick_step
 
 	var period := 5.6
 	var phase := fmod(_fx_time + float(idx) * 1.45, period)
@@ -1218,12 +1238,16 @@ func _draw_comic_motif(cv: Control, motif: String, accent: Color, _idx: int) -> 
 	match motif:
 		"rain_tavern", "sunrise_tavern":
 			var glow_col := Color(1.0, 0.86, 0.42, 0.62) if motif == "sunrise_tavern" else Color(0.45, 0.72, 0.95, 0.28)
+			cv.draw_rect(Rect2(c.x - 62, c.y - 78, 124, 146), Color(0.14, 0.10, 0.07, 0.65), false, 3.0)
 			cv.draw_rect(Rect2(c.x - 56, c.y - 72, 112, 134), glow_col)
 			cv.draw_rect(Rect2(c.x - 56, c.y - 72, 112, 134), ink, false, 4.5)
 			cv.draw_line(Vector2(c.x, c.y - 72), Vector2(c.x, c.y + 62), ink, 3.0)
 			cv.draw_line(Vector2(c.x - 56, c.y - 4), Vector2(c.x + 56, c.y - 4), ink, 3.0)
+			for gx in range(-48, 52, 16):
+				cv.draw_line(Vector2(c.x + float(gx), c.y - 72), Vector2(c.x + float(gx) - 18.0, c.y + 62), Color(accent.r, accent.g, accent.b, 0.12), 1.4)
 		"spirko_lantern", "theodoric_lantern", "sepia_flashback":
-			cv.draw_circle(c + Vector2(38, -10), 46.0 * pulse, Color(accent.r, accent.g, accent.b, 0.30))
+			cv.draw_circle(c + Vector2(38, -10), 48.0 * pulse, Color(accent.r, accent.g, accent.b, 0.32))
+			cv.draw_circle(c + Vector2(38, -10), 26.0 * pulse, Color(1.0, 0.92, 0.56, 0.26))
 			cv.draw_colored_polygon(PackedVector2Array([
 				c + Vector2(-48, 78), c + Vector2(-34, -8), c + Vector2(34, -8), c + Vector2(48, 78)
 			]), Color(0.13, 0.12, 0.15))
@@ -1236,13 +1260,16 @@ func _draw_comic_motif(cv: Control, motif: String, accent: Color, _idx: int) -> 
 			cv.draw_rect(Rect2(c.x + 28, c.y - 16, 20, 30), Color(accent.r, accent.g, accent.b, 0.92))
 			cv.draw_rect(Rect2(c.x + 28, c.y - 16, 20, 30), ink, false, 2.2)
 		"five_seals", "seal_crack":
+			cv.draw_arc(c, 54.0, 0.0, TAU, 40, Color(accent.r, accent.g, accent.b, 0.30), 1.5, true)
 			for si in range(5):
 				var ang := float(si) * (TAU / 5.0) - PI * 0.5
 				var p := c + Vector2(cos(ang), sin(ang)) * 54.0
+				cv.draw_circle(p, 21.0, Color(accent.r, accent.g, accent.b, 0.22))
 				cv.draw_circle(p, 19.0, Color(accent.r, accent.g, accent.b, 0.76))
 				cv.draw_arc(p, 19.0, 0.0, TAU, 24, ink, 2.5)
 			if motif == "seal_crack":
 				cv.draw_line(c + Vector2(-58, -62), c + Vector2(58, 62), Color(1.0, 0.94, 0.58), 4.5)
+				cv.draw_line(c + Vector2(-30, -10), c + Vector2(22, -48), Color(1.0, 0.94, 0.58), 2.5)
 		"deal_cards":
 			for ci in range(4):
 				var off := (float(ci) - 1.5) * 28.0
@@ -1250,6 +1277,8 @@ func _draw_comic_motif(cv: Control, motif: String, accent: Color, _idx: int) -> 
 				cv.draw_rect(Rect2(-24, -36, 48, 72), Color(0.90, 0.84, 0.70))
 				cv.draw_rect(Rect2(-24, -36, 48, 72), ink, false, 3.0)
 				cv.draw_rect(Rect2(-18, -30, 36, 60), accent, false, 2.0)
+				cv.draw_circle(Vector2.ZERO, 9.0, ink)
+				cv.draw_circle(Vector2.ZERO, 5.5, accent)
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"lighthouse_flame":
 			cv.draw_colored_polygon(PackedVector2Array([

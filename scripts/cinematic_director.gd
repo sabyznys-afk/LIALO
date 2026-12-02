@@ -212,7 +212,7 @@ func _start_cinematic_from_profile(
 	_fov_punch = 0.0
 	_shake_style = str(profile.get("shake_style", "heavy_thud"))
 	_profile_shake_amp = float(profile.get("shake_amp", 0.056))
-	_profile_fov_punch = float(profile.get("fov_punch", -6.8))
+	_profile_fov_punch = clampf(float(profile.get("fov_punch", -3.2)), -4.5, 0.0)
 	_on_impact_cb = on_impact
 	_on_finished_cb = on_finished
 
@@ -493,8 +493,8 @@ func _update_camera_choreography(_dt: float) -> void:
 	else:
 		# Dramatic slow push-in during hard-cut shots so every camera angle breathes
 		var push_dir := (target_local_look - target_local_pos)
-		target_local_pos = target_local_pos + push_dir * (shot_u * 0.095)
-		target_fov = target_fov - shot_u * 2.4
+		target_local_pos = target_local_pos - push_dir * (shot_u * 0.14)
+		target_fov = target_fov + shot_u * 1.8
 
 	var world_pos := _host_table.to_global(target_local_pos) if is_instance_valid(_host_table) else target_local_pos
 	var world_look := _host_table.to_global(target_local_look) if is_instance_valid(_host_table) else target_local_look
@@ -508,7 +508,7 @@ func _update_camera_choreography(_dt: float) -> void:
 		_cam.look_at_from_position(world_pos, world_look, Vector3.UP)
 		if absf(target_roll) > 0.01:
 			_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(target_roll))
-	_cam.fov = clampf(target_fov + _fov_punch, 28.0, 78.0)
+	_cam.fov = clampf(target_fov + _fov_punch, 48.0, 76.0)
 	_cam.h_offset = 0.0
 	_cam.v_offset = 0.0
 

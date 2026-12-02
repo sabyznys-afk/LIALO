@@ -42,6 +42,7 @@ const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
+const CARD_CLASS_HALO_SHADER := preload("res://shaders/card_class_halo.gdshader")
 const SCREEN_JUICE_SHADER := preload("res://shaders/screen_juice.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
 const COMBO_FLAME_SHADER := preload("res://shaders/combo_flame.gdshader")
@@ -4716,38 +4717,52 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	card_root.set_meta("card_class_id", ed_id)
 	card_root.set_meta("is_power_card", is_power)
 
-	# Rámik a telo karty (Knight = hrubší kovový plát, Mage = arkánový lem)
+	# Rámik a telo karty (Knight = hrubší kovový plát + rohy se nýty, Mage = arkánové halo, Thief = stínove halo)
 	var rim := MeshInstance3D.new()
 	rim.name = "CardRimMesh"
 	var rbox := BoxMesh.new()
 	var is_knight_plate := (face_up and ed_id == "KNIGHT")
 	var is_mage_aura := (face_up and ed_id == "MAGE")
-	rbox.size = Vector3(0.200 if is_knight_plate else (0.202 if is_mage_aura else 0.194), 0.290 if is_knight_plate else (0.292 if is_mage_aura else 0.284), 0.0072 if is_knight_plate else (0.0055 if is_mage_aura else 0.004))
+	var is_thief_veil := (face_up and ed_id == "THIEF")
+	rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.194), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.284), 0.0086 if is_knight_plate else (0.0055 if is_mage_aura else 0.004))
 	rim.mesh = rbox
-	rim.position = Vector3(0.0, 0.0, -0.0020 if is_knight_plate else (-0.0022 if is_mage_aura else 0.0))
-	var rim_col := Color(0.68, 0.78, 0.88) if is_knight_plate else (Color(0.32, 0.72, 1.0) if is_mage_aura else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col))
-	var rim_emit := acc_col * (0.42 if is_mage_aura else 0.18) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
+	rim.position = Vector3(0.0, 0.0, -0.0024 if is_knight_plate else (-0.0022 if is_mage_aura else 0.0))
+	var rim_col := Color(0.62, 0.72, 0.84) if is_knight_plate else (Color(0.32, 0.72, 1.0) if is_mage_aura else (Color(0.14, 0.88, 0.56) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col)))
+	var rim_emit := acc_col * (0.45 if is_mage_aura else 0.22) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
 	if is_knight_plate:
-		rim.material_override = Toon.pbr(rim_col, "", 0.26, 0.80, Vector2.ONE, Color(0.45, 0.78, 1.0), 0.14)
+		var k_rim_mat := Toon.pbr(rim_col, "", 0.16, 0.92, Vector2.ONE, Color(0.50, 0.80, 1.0), 0.14)
+		rim.material_override = k_rim_mat
+		var stud_mesh := SphereMesh.new()
+		stud_mesh.radius = 0.0062
+		stud_mesh.height = 0.0048
+		for sx in [-0.089, 0.089]:
+			for sy in [-0.134, 0.134]:
+				var stud := MeshInstance3D.new()
+				stud.mesh = stud_mesh
+				stud.position = Vector3(sx, sy, 0.0038)
+				stud.material_override = k_rim_mat
+				stud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				card_root.add_child(stud)
 	else:
 		rim.material_override = Toon.mat(rim_col, "", 0.0, Vector2.ONE, rim_emit)
 	card_root.add_child(rim)
 
-	if is_mage_aura and not is_mist_hidden:
-		var mage_halo := MeshInstance3D.new()
-		mage_halo.name = "MageArcaneRimHalo"
-		var hbox := BoxMesh.new()
-		hbox.size = Vector3(0.214, 0.306, 0.0025)
-		mage_halo.mesh = hbox
-		mage_halo.position = Vector3(0.0, 0.0, -0.0046)
-		var hmat := StandardMaterial3D.new()
-		hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		hmat.albedo_color = Color(0.28, 0.68, 1.0, 0.18)
-		hmat.emission_enabled = true
-		hmat.emission = acc_col.lerp(Color(0.32, 0.74, 1.0), 0.5)
-		hmat.emission_energy_multiplier = 0.50
-		mage_halo.material_override = hmat
-		card_root.add_child(mage_halo)
+	if (is_mage_aura or is_thief_veil) and not is_mist_hidden:
+		var halo_q := MeshInstance3D.new()
+		halo_q.name = "CardClassHalo"
+		var hquad := QuadMesh.new()
+		hquad.size = Vector2(0.258, 0.348)
+		halo_q.mesh = hquad
+		halo_q.position = Vector3(0.0, 0.0, -0.0048)
+		var hmat := ShaderMaterial.new()
+		hmat.shader = CARD_CLASS_HALO_SHADER
+		hmat.set_shader_parameter("mode", 1 if is_mage_aura else 4)
+		hmat.set_shader_parameter("mage_charge", clampf(float(m_chg) / float(m_max), 0.0, 1.0) if is_mage_aura else 0.0)
+		hmat.set_shader_parameter("hover_glow", 0.0)
+		hmat.set_shader_parameter("accent_color", acc_col)
+		halo_q.material_override = hmat
+		halo_q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card_root.add_child(halo_q)
 
 	if face_up and shader_ed_id > 0 and not is_mist_hidden:
 		Fx.attach_card_class_aura(card_root, shader_ed_id, acc_col)
@@ -4798,19 +4813,24 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		elif shader_ed_id > 0:
 			var ed_loc := Catalog.get_card_class_loc(ed_id, opts_language)
 			var ed_lbl := Label3D.new()
+			var ed_sym := "✦ " if ed_id == "MAGE" else ("⚔ " if ed_id == "KNIGHT" else ("☽ " if ed_id == "THIEF" else "◈ "))
 			if ed_id == "MAGE":
-				ed_lbl.text = _tr("MAGEREADY!", "MÁGPŘIPRAVEN!") if m_chg >= m_max else _tr("MAGE %d/%d" % [m_chg, m_max], "MÁG %d/%d" % [m_chg, m_max])
+				ed_lbl.text = "✦ " + (_tr("MAGE READY!", "MÁG NABITÝ!") if m_chg >= m_max else _tr("MAGE %d/%d" % [m_chg, m_max], "MÁG %d/%d" % [m_chg, m_max]))
 			elif ed_id == "MERCHANT":
-				ed_lbl.text = _tr("GUILD +16g", "KUPEC +16g")
+				ed_lbl.text = "◈ " + _tr("GUILD +16g", "KUPEC +16g")
+			elif ed_id == "KNIGHT":
+				ed_lbl.text = "⚔ " + _tr("KNIGHT", "RYTÍŘ")
+			elif ed_id == "THIEF":
+				ed_lbl.text = "☽ " + _tr("THIEF", "ZLODĚJ")
 			else:
-				ed_lbl.text = str(ed_loc.get("badge", ed_info.get("badge", "")))
+				ed_lbl.text = ed_sym + str(ed_loc.get("badge", ed_info.get("badge", "")))
 			ed_lbl.font = df
 			ed_lbl.modulate = Color(0.45, 0.96, 1.0) if (ed_id == "MAGE" and m_chg >= m_max) else ed_info.get("col", Color.CYAN)
-			ed_lbl.font_size = 13
-			ed_lbl.outline_size = 6
-			ed_lbl.pixel_size = 0.00105
+			ed_lbl.font_size = 18
+			ed_lbl.outline_size = 8
+			ed_lbl.pixel_size = 0.00125
 			ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			ed_lbl.position = Vector3(0.076, 0.106, 0.004)
+			ed_lbl.position = Vector3(0.078, 0.112, 0.0046)
 			card_root.add_child(ed_lbl)
 		elif is_power:
 			var pw_tag := Label3D.new()
@@ -12999,6 +13019,9 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 			sm.set_shader_parameter("hover_glow", target_glow)
 			sm.set_shader_parameter("tilt_vec", base_cam_tilt + card_tilt)
 			sm.set_shader_parameter("playable", 1.0 if (is_playable or is_staged or i == hovered_card_idx) else 0.0)
+			var halo_mesh := c_node.get_node_or_null("CardClassHalo") as MeshInstance3D
+			if halo_mesh and halo_mesh.material_override is ShaderMaterial:
+				(halo_mesh.material_override as ShaderMaterial).set_shader_parameter("hover_glow", target_glow)
 		var c_shadow := c_node.get_node_or_null("ContactShadow") as MeshInstance3D
 		if c_shadow:
 			var lift := clampf((c_node.scale.x - 1.0) / 0.24, 0.0, 1.0)

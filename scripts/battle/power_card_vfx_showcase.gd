@@ -267,9 +267,9 @@ var _rival_pos: Vector3 = Vector3(0.0, 1.15, -1.16)
 var _hand_pos: Vector3 = Vector3(0.0, 1.04, 0.72)
 
 var _cam: Camera3D = null
-var _cam_base_pos: Vector3 = Vector3(0.0, 1.56, 1.24)
-var _cam_base_look: Vector3 = Vector3(0.0, 0.94, -0.42)
-var _cam_base_fov: float = 54.0
+var _cam_base_pos: Vector3 = Vector3(0.0, 1.88, 2.08)
+var _cam_base_look: Vector3 = Vector3(0.0, 1.08, -0.36)
+var _cam_base_fov: float = 58.0
 
 var _overlay: Control = null
 var _font_disp: Font = null
@@ -1692,13 +1692,13 @@ func _apply_animation_state(t: float) -> void:
 		_hero_card.visible = show_card
 		if t < 0.85:
 			var u := ease(clampf(t / 0.85, 0.0, 1.0), 0.42)
-			var hover_pos := _cam_base_pos.lerp(_impact_pos + Vector3(0.0, 0.36, 0.18), 0.58)
+			var hover_pos := _cam_base_pos.lerp(_impact_pos + Vector3(0.0, 0.36, 0.18), 0.68)
 			_hero_card.position = _hand_pos.lerp(hover_pos, u) + Vector3(0.0, sin(t * 8.5) * 0.020 * u, 0.0)
 			_hero_card.rotation_degrees = Vector3(lerpf(-35.0, -14.0, u), lerpf(0.0, 360.0, u * 0.95), sin(t * 7.5) * 4.5)
 			_hero_card.scale = Vector3.ONE * lerpf(0.75, 1.20, u)
 		elif t < 1.04:
 			var u := ease(clampf((t - 0.85) / 0.19, 0.0, 1.0), 2.2)
-			var hover_pos := _cam_base_pos.lerp(_impact_pos + Vector3(0.0, 0.36, 0.18), 0.58)
+			var hover_pos := _cam_base_pos.lerp(_impact_pos + Vector3(0.0, 0.36, 0.18), 0.68)
 			_hero_card.position = hover_pos.lerp(_impact_pos + Vector3(0.0, 0.018, 0.0), u)
 			_hero_card.rotation_degrees = Vector3(lerpf(-14.0, -90.0, u), 0.0, 0.0)
 			_hero_card.scale = Vector3.ONE * lerpf(1.20, 0.96, u)
@@ -1752,8 +1752,8 @@ func _apply_animation_state(t: float) -> void:
 		if _card_id == "SPEC_VAMPIRE":
 			var tilt_x := sin(t * 2.8) * 10.5
 			var tilt_z := cos(t * 2.2) * 9.5
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(-0.08, 0.22, ease_pop) + sin(t * 3.2) * 0.025, -0.14)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.56, 1.28, ease_pop)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.08, 0.34, ease_pop) + sin(t * 3.2) * 0.025, -0.14)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.68, 1.40, ease_pop)
 			_hero_3d_root.rotation_degrees = Vector3(tilt_x, sin(t * 1.6) * 24.0, tilt_z)
 			if is_instance_valid(_vampire_eclipse_ring):
 				_vampire_eclipse_ring.rotation_degrees.z = t * 52.0
@@ -1763,8 +1763,8 @@ func _apply_animation_state(t: float) -> void:
 				_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.62) * 2.2, 0.0, 1.8))
 		elif _card_id == "SPEC_STORM":
 			var plunge := ease(clampf((t - 1.18) / 0.34, 0.0, 1.0), 2.2)
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.25, 0.50, plunge), -0.06)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.92, 1.38, plunge)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.42, 0.54, plunge), -0.06)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.96, 1.44, plunge)
 			_hero_3d_root.rotation_degrees = Vector3(-14.0, t * 34.0, -18.0 + sin(t * 5.0) * 6.0)
 			if _wind_plume_mat != null:
 				_wind_plume_mat.set_shader_parameter("time_sec", t)
@@ -1772,8 +1772,10 @@ func _apply_animation_state(t: float) -> void:
 		elif _card_id == "SPEC_PHOENIX":
 			var fly_start := maxf(2.85, dur_s - 2.05)
 			var fly_u := ease(clampf((t - fly_start) / 1.55, 0.0, 1.0), 1.8)
-			_hero_3d_root.position = _impact_pos + Vector3(sin(fly_u * 2.4) * 0.45, lerpf(0.08, 0.48, ease_pop) + sin(t * 6.8) * 0.035 + fly_u * 2.35, -0.14 - fly_u * 1.85)
-			_hero_3d_root.scale = Vector3.ONE * (lerpf(0.58, 1.32, ease_pop) * (1.0 - fly_u * 0.40))
+			if fly_u >= 0.99:
+				_hero_3d_root.visible = false
+			_hero_3d_root.position = _impact_pos + Vector3(sin(fly_u * 2.4) * 0.45, lerpf(0.24, 0.56, ease_pop) + sin(t * 6.8) * 0.035 + fly_u * 2.25, -0.14 - fly_u * 1.85)
+			_hero_3d_root.scale = Vector3.ONE * (lerpf(0.68, 1.44, ease_pop) * (1.0 - fly_u * 0.36))
 			_hero_3d_root.rotation_degrees = Vector3(-12.0 - fly_u * 22.0 + sin(t * 6.8) * 5.0, sin(t * 2.2) * 18.0 + fly_u * 16.0, -fly_u * 14.0)
 
 	if is_instance_valid(_hero_25d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
@@ -1915,85 +1917,85 @@ func _apply_animation_state(t: float) -> void:
 				var u := ease(t / 1.00, 0.5)
 				match mode_c:
 					"sky_plunge":
-						target_fov = lerpf(54.0, 36.0, u)
-						cam_off = Vector3(0.32 * (1.0 - u), lerpf(0.68, -0.10, u), -0.30 * u)
-						roll_deg = lerpf(4.0, -3.0, u)
+						target_fov = lerpf(62.0, 56.0, u)
+						cam_off = Vector3(0.42 * (1.0 - u), lerpf(0.72, 0.08, u), 0.14 * (1.0 - u))
+						roll_deg = lerpf(3.2, -2.4, u)
 					"low_prowl":
-						target_fov = lerpf(44.0, 34.0, u)
-						cam_off = Vector3(-0.52 * u, -0.34 * u, -0.44 * u)
-						look_off = Vector3(0.0, 0.14 * u, 0.12)
-						roll_deg = -6.0 * u
+						target_fov = lerpf(58.0, 54.0, u)
+						cam_off = Vector3(-0.62 * u, -0.24 * u, -0.06 * u)
+						look_off = Vector3(0.0, 0.14 * u, 0.08)
+						roll_deg = -4.2 * u
 					"dutch_whip":
-						target_fov = lerpf(46.0, 35.0, u)
-						cam_off = Vector3(0.65 * u, -0.12 * u, -0.32 * u)
-						roll_deg = 9.5 * u
+						target_fov = lerpf(60.0, 55.0, u)
+						cam_off = Vector3(0.74 * u, -0.04 * u, 0.04 * (1.0 - u))
+						roll_deg = 6.4 * u
 					"pendulum_freeze":
-						target_fov = lerpf(44.0, 31.0, u)
-						cam_off = Vector3(-0.75 * (1.0 - u), -0.06, -0.36 * u)
+						target_fov = lerpf(58.0, 52.0, u)
+						cam_off = Vector3(-0.82 * (1.0 - u), 0.04, 0.02)
 					_:
-						target_fov = lerpf(50.0, 38.0, u)
-						cam_off = Vector3(0.0, -0.20 * u, -0.34 * u)
+						target_fov = lerpf(60.0, 55.0, u)
+						cam_off = Vector3(0.0, -0.10 * u, 0.04)
 			elif t < 2.50:
 				var u := (t - 1.00) / 1.50
 				match mode_c:
 					"sky_plunge":
-						target_fov = lerpf(36.0, 52.0, sin(u * PI * 0.5))
-						cam_off = Vector3(-0.48 * sin(u * PI), lerpf(-0.10, 0.44, u), -0.15)
-						look_off = Vector3(0.0, 0.22, -0.25)
-						roll_deg = lerpf(-5.0, 6.0, u)
+						target_fov = lerpf(56.0, 64.0, sin(u * PI * 0.5))
+						cam_off = Vector3(-0.56 * sin(u * PI), lerpf(0.08, 0.56, u), 0.22 * u)
+						look_off = Vector3(0.0, 0.22, -0.22)
+						roll_deg = lerpf(-3.6, 4.4, u)
 					"low_prowl":
-						target_fov = lerpf(34.0, 48.0, u)
-						cam_off = Vector3(lerpf(-0.52, 0.58, sin(u * PI * 0.5)), -0.30, -0.28)
-						look_off = Vector3(0.0, 0.18, -0.28)
-						roll_deg = lerpf(-6.0, 5.2, u)
+						target_fov = lerpf(54.0, 60.0, u)
+						cam_off = Vector3(lerpf(-0.62, 0.66, sin(u * PI * 0.5)), -0.20, 0.10)
+						look_off = Vector3(0.0, 0.18, -0.24)
+						roll_deg = lerpf(-4.2, 3.8, u)
 					"dutch_whip":
-						target_fov = lerpf(35.0, 46.0, u)
-						cam_off = Vector3(lerpf(0.65, -0.68, u), 0.18 * sin(u * PI), -0.24)
-						look_off = Vector3(0.0, 0.12, -0.28)
-						roll_deg = lerpf(9.5, -10.5, u)
+						target_fov = lerpf(55.0, 60.0, u)
+						cam_off = Vector3(lerpf(0.74, -0.76, u), 0.22 * sin(u * PI), 0.12)
+						look_off = Vector3(0.0, 0.14, -0.24)
+						roll_deg = lerpf(6.4, -7.0, u)
 					"pendulum_freeze":
-						target_fov = 33.0 + sin(u * PI) * 8.0
-						cam_off = Vector3(lerpf(-0.78, 0.78, ease(u, 0.5)), 0.08, -0.20)
-						look_off = Vector3(0.0, 0.12, -0.20)
+						target_fov = 53.0 + sin(u * PI) * 7.0
+						cam_off = Vector3(lerpf(-0.84, 0.84, ease(u, 0.5)), 0.12, 0.14)
+						look_off = Vector3(0.0, 0.14, -0.18)
 					_:
-						target_fov = lerpf(38.0, 54.0, sin(u * PI * 0.5))
-						cam_off = Vector3(sin(u * PI) * 0.42, 0.28 * u, -0.10)
-						look_off = Vector3(0.0, 0.14, -0.30)
-						roll_deg = lerpf(-4.5, 4.0, u)
+						target_fov = lerpf(55.0, 62.0, sin(u * PI * 0.5))
+						cam_off = Vector3(sin(u * PI) * 0.52, 0.30 * u, 0.18)
+						look_off = Vector3(0.0, 0.14, -0.26)
+						roll_deg = lerpf(-3.2, 3.0, u)
 			elif t < 3.80:
 				var u := (t - 2.50) / 1.30
 				var ang := lerpf(-0.65, 0.65, u)
-				target_fov = 44.0 if mode_c != "pendulum_freeze" else 34.0
-				cam_off = Vector3(sin(ang) * 0.85, 0.16, cos(ang) * 0.35 - 0.35)
-				look_off = Vector3(0.0, 0.12, -0.22)
-				roll_deg = 0.0 if mode_c == "pendulum_freeze" else sin(ang) * -5.0
+				target_fov = 58.0 if mode_c != "pendulum_freeze" else 54.0
+				cam_off = Vector3(sin(ang) * 0.96, 0.24, cos(ang) * 0.38 + 0.06)
+				look_off = Vector3(0.0, 0.14, -0.20)
+				roll_deg = 0.0 if mode_c == "pendulum_freeze" else sin(ang) * -3.6
 			elif t < 4.80:
 				var quake := 1.0 - clampf((t - 3.80) / 1.00, 0.0, 1.0) * 0.6
 				if mode_c == "sky_plunge":
-					target_fov = 38.0 + (1.0 - quake) * 7.0
+					target_fov = 56.0 + (1.0 - quake) * 6.0
 					var jt := floorf(t * 95.0)
-					cam_off = Vector3(sin(jt * 19.7) * 0.036 * quake, cos(jt * 27.3) * 0.032 * quake, -0.22)
-					roll_deg = sin(jt * 13.5) * 4.5 * quake
+					cam_off = Vector3(sin(jt * 19.7) * 0.036 * quake, cos(jt * 27.3) * 0.032 * quake, 0.20)
+					roll_deg = sin(jt * 13.5) * 3.4 * quake
 				elif mode_c == "pendulum_freeze":
 					var tk := floorf(t * 10.0)
 					var snp := maxf(0.0, 1.0 - (t * 10.0 - tk) * 5.0)
-					target_fov = 34.0
-					cam_off = Vector3(sin(tk * 2.4) * 0.024 * snp, -snp * 0.018, -0.26)
-					roll_deg = cos(tk * 3.1) * 2.5 * snp
+					target_fov = 54.0
+					cam_off = Vector3(sin(tk * 2.4) * 0.024 * snp, -snp * 0.018, 0.16)
+					roll_deg = cos(tk * 3.1) * 2.0 * snp
 				elif mode_c == "fortress_push":
-					target_fov = 42.0 + (1.0 - quake) * 6.0
-					cam_off = Vector3(0.0, -absf(sin(t * 22.0)) * 0.048 * quake, -0.14)
-					roll_deg = sin(t * 16.0) * 2.0 * quake
+					target_fov = 56.0 + (1.0 - quake) * 6.0
+					cam_off = Vector3(0.0, -absf(sin(t * 22.0)) * 0.048 * quake, 0.22)
+					roll_deg = sin(t * 16.0) * 1.6 * quake
 				else:
-					target_fov = 40.0 + (1.0 - quake) * 6.0
-					cam_off = Vector3(0.18 + sin(t * 84.0) * 0.032 * quake, -0.06 + cos(t * 72.0) * 0.025 * quake, -0.24)
-					roll_deg = 5.2 * sin(t * 15.0) * quake
-				look_off = Vector3(0.0, 0.08, -0.45)
+					target_fov = 56.0 + (1.0 - quake) * 6.0
+					cam_off = Vector3(0.18 + sin(t * 84.0) * 0.032 * quake, -0.04 + cos(t * 72.0) * 0.025 * quake, 0.18)
+					roll_deg = 3.8 * sin(t * 15.0) * quake
+				look_off = Vector3(0.0, 0.10, -0.40)
 			else:
 				var u := ease(clampf((t - 4.80) / maxf(0.4, dur_c - 4.80), 0.0, 1.0), 0.45)
-				target_fov = lerpf(46.0, _cam_base_fov, u)
-				cam_off = Vector3(0.0, 0.0, lerpf(-0.18, 0.0, u))
-			_cam.fov = target_fov
+				target_fov = lerpf(62.0, _cam_base_fov, u)
+				cam_off = Vector3(0.0, lerpf(0.18, 0.0, u), lerpf(0.32, 0.0, u))
+			_cam.fov = clampf(target_fov, 50.0, 68.0)
 			_cam.look_at_from_position(_cam_base_pos + cam_off, _cam_base_look + look_off, Vector3.UP)
 			_cam.rotation_degrees.z += roll_deg
 
@@ -2111,8 +2113,8 @@ func _animate_vampire(t: float) -> void:
 		var dn := dd["node"] as Node3D
 		if not is_instance_valid(dn):
 			continue
-		if t >= 1.05 and t <= (dur_s - 0.55):
-			var life := fmod((t - 1.05) * float(dd["spd"]) + float(dd["phase"]), 1.0)
+		if t >= 1.22 and t <= (dur_s - 0.55):
+			var life := fmod((t - 1.22) * float(dd["spd"]) + float(dd["phase"]), 1.0)
 			var a := float(dd["angle"]) + life * 0.45
 			var rim_r := 0.25 + life * float(dd["out_vel"]) * 1.25
 			var h_arc := 0.70 + 0.22 * life - 0.82 * (life * life)
@@ -2252,8 +2254,8 @@ func _animate_chronos(t: float) -> void:
 
 	if is_instance_valid(_hero_3d_root):
 		_hero_3d_root.visible = c_op > 0.01
-		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.14, 0.46, c_pop) + sin(t * 2.4) * 0.025, -0.18)
-		_hero_3d_root.scale = Vector3.ONE * lerpf(0.62, 1.38, c_pop)
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.24, 0.54, c_pop) + sin(t * 2.4) * 0.025, -0.18)
+		_hero_3d_root.scale = Vector3.ONE * lerpf(0.70, 1.48, c_pop)
 		_hero_3d_root.rotation_degrees = Vector3(-8.0, sin(t * 1.4) * 22.0, 0.0)
 
 	# Rewind gear rings & clock hands sharply during time-freeze burst (1.56s - 3.60s)
@@ -2507,9 +2509,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = _mirror_surface_mat
 					elif nm == "MirrorGlassR":
 						mi.material_override = _mirror_shard_surface_mat
-				_hero_3d_root.position = Vector3(0.0, 0.04, -0.18)
+				_hero_3d_root.position = Vector3(0.0, 0.12, -0.18)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.028, "base_scale": 1.38})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.028, "base_scale": 1.48})
 
 			_attach_cel_slashes(Color(0.45, 0.92, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), Color(0.78, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 0.0)
 
@@ -2579,9 +2581,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = ret_glass
 					elif nm == "ElixirLiquidSurface":
 						mi.material_override = _fluid_mat
-				_hero_3d_root.position = Vector3(0.0, 0.06, -0.06)
+				_hero_3d_root.position = Vector3(0.0, 0.14, -0.06)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.02, "base_scale": 1.38})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.02, "base_scale": 1.48})
 
 			# 18 Bubbling Emerald Sculpted 3D Elixir Droplets popping out of crucible (zero SphereMesh!)
 			var ed_tmpl: PackedScene = load(GLB_LIQUID_DROP) as PackedScene if ResourceLoader.exists(GLB_LIQUID_DROP) else null
@@ -2673,9 +2675,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = pup_m
 					else:
 						mi.material_override = sun_m
-				_hero_3d_root.position = Vector3(0.0, 0.48, -0.18)
+				_hero_3d_root.position = Vector3(0.0, 0.52, -0.18)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.44})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.52})
 			_attach_cel_slashes(Color(0.38, 0.98, 0.84, 1.0), Color(0.84, 1.0, 0.94, 1.0), Color(0.76, 0.56, 1.0, 1.0), Color(0.94, 0.84, 1.0, 1.0), 0.4)
 			var o_shard_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.45, 0.98, 0.86), Color(0.14, 0.10, 0.28), 0.92, 0.84, Color(0.28, 0.88, 0.74), 0.0016)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_MIRROR_SHARD, 14, o_shard_m, "orbit", 0.52)
@@ -2724,10 +2726,10 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.position = kf["pos"] as Vector3
 						mi.rotation_degrees = kf["rot"] as Vector3
 						mi.set_meta("base_rx", mi.rotation_degrees.x)
-				_hero_3d_root.position = Vector3(0.0, 0.36, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
 				_hero_3d_root.rotation_degrees = Vector3(14.0, 12.0, 0.0)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.42})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.50})
 			_attach_cel_slashes(Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.94, 0.68, 1.0), Color(1.0, 0.68, 0.14, 1.0), Color(1.0, 0.88, 0.50, 1.0), 1.0)
 			var florin_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.32), Color(0.28, 0.18, 0.02), 0.96, 0.82, Color(0.42, 0.30, 0.04), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 26, florin_mat, "rain_bounce", 0.78)
@@ -2762,9 +2764,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = bell_m
 					else:
 						mi.material_override = mask_m
-				_hero_3d_root.position = Vector3(0.0, 0.44, -0.16)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.16)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 20.0, "bob": 0.055, "base_scale": 1.46})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 20.0, "bob": 0.055, "base_scale": 1.54})
 			for psi in range(4):
 				var str_qm := QuadMesh.new()
 				str_qm.size = Vector2(0.008, 0.85)
@@ -2813,9 +2815,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = chn_m
 					else:
 						mi.material_override = book_m
-				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.48})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.56})
 			_attach_cel_slashes(Color(0.68, 0.28, 1.0, 1.0), Color(0.88, 0.68, 1.0, 1.0), Color(0.45, 0.16, 0.85, 1.0), Color(0.82, 0.56, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
@@ -2853,9 +2855,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = pol_s_m
 					else:
 						mi.material_override = mag_m
-				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.50, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05, "base_scale": 1.46})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05, "base_scale": 1.54})
 			_magnet_arcs_mesh = ImmediateMesh.new()
 			_magnet_arcs_inst = MeshInstance3D.new()
 			_magnet_arcs_inst.mesh = _magnet_arcs_mesh
@@ -2981,9 +2983,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = icrc_m
 					else:
 						mi.material_override = pmask_m
-				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.44})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.52})
 			# Bleach Captain Hitsugaya Daiguren Hyorinmaru 4-Petal Ice Flower Halo (cleanly behind 3D mask!)
 			var ice_fl := _spawn_c4_25d_quad("res://assets/textures/power_c4/plague_ice_flower_25d.png", Vector2(1.56, 1.56), Vector3(0.0, 0.56, -0.48), Color(0.45, 0.96, 1.0))
 			if ice_fl != null:
@@ -3108,9 +3110,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = cr_gem_m
 					else:
 						mi.material_override = cr_gold_m
-				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.42})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.52})
 			# Sovereign Decree Parchment + Flanking Banners cleanly clear behind the 10x Imperial Crown
 			var cr_dec := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.96, 1.04), Vector3(0.0, 0.54, -0.48), Color(1.0, 0.88, 0.36))
 			if cr_dec != null:
@@ -3338,21 +3340,23 @@ func _animate_hybrid_power(t: float) -> void:
 								_emit_bolt_ribbon(src_p, dst_p, 6, 0.07, 0.016, Color(0.45, 0.95, 1.0, 0.92), _magnet_arcs_mesh)
 						_magnet_arcs_mesh.surface_end()
 			"SPEC_SHIELD":
+				_hero_3d_root.visible = env > 0.02
 				var slam_u := ease(clampf((t - 1.20) / 0.36, 0.0, 1.0), 2.1)
 				var s_l := _hero_3d_parts.get("ShieldLeft", null) as Node3D
 				var s_r := _hero_3d_parts.get("ShieldRight", null) as Node3D
 				var sh_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.12
-				_hero_3d_root.position = Vector3(0.0, lerpf(0.42, 0.02, slam_u), 0.02)
-				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env * lerpf(1.05, 1.42, slam_u) * sh_surge)
+				_hero_3d_root.position = Vector3(0.0, lerpf(0.48, 0.12, slam_u), 0.02)
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.001, env * lerpf(1.12, 1.48, slam_u) * sh_surge)
 				_hero_3d_root.rotation_degrees = Vector3(0.0, sin(t * 1.4) * 14.0, 0.0)
 				if is_instance_valid(s_l):
 					s_l.position.x = lerpf(-0.22, -0.02, slam_u)
 				if is_instance_valid(s_r):
 					s_r.position.x = lerpf(0.22, 0.02, slam_u)
 			"SPEC_GAMBLER":
+				_hero_3d_root.visible = env > 0.02
 				var w_spin := ease(clampf((t - 0.65) / 2.25, 0.0, 1.0), 0.35) * 1080.0
 				var g_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.12
-				_hero_3d_root.scale = Vector3.ONE * maxf(0.05, env * 1.40 * g_surge)
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.001, env * 1.48 * g_surge)
 				_hero_3d_root.rotation_degrees = Vector3(-6.0, sin(t * 1.3) * 12.0, 0.0)
 				var f_wheel := _hero_3d_parts.get("FortuneWheel", null) as Node3D
 				var w_ptr := _hero_3d_parts.get("WheelPointer", null) as Node3D
@@ -3364,9 +3368,9 @@ func _animate_hybrid_power(t: float) -> void:
 					_gambler_dice_root.visible = env > 0.02
 					var d_u := clampf((t - 0.85) / 1.45, 0.0, 1.0)
 					var bounce_h := absf(sin(d_u * PI * 3.0)) * 0.24 * (1.0 - d_u)
-					_gambler_dice_root.position = Vector3(sin(t * 2.2) * 0.14 * (1.0 - d_u), 0.14 + bounce_h, lerpf(-0.34, 0.12, ease(d_u, 0.5)))
+					_gambler_dice_root.position = Vector3(sin(t * 2.2) * 0.14 * (1.0 - d_u), 0.16 + bounce_h, lerpf(-0.34, 0.12, ease(d_u, 0.5)))
 					_gambler_dice_root.rotation_degrees = Vector3((1.0 - d_u) * 540.0, (1.0 - d_u) * 420.0 + 18.0, (1.0 - d_u) * 320.0)
-					_gambler_dice_root.scale = Vector3.ONE * maxf(0.05, env * 1.35)
+					_gambler_dice_root.scale = Vector3.ONE * maxf(0.001, env * 1.42)
 			"SPEC_PLAGUE":
 				var fc := _hero_3d_parts.get("FrostCrown", null) as Node3D
 				if is_instance_valid(fc):
