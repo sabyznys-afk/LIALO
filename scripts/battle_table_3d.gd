@@ -4662,7 +4662,11 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	var df := _get_font(true)
 	var p_id: String = str(card_data.get("power_id", ""))
 	var is_power := p_id != ""
-	var ed_id: String = Catalog.normalize_card_class(str(card_data.get("edition", "NORMAL")))
+	var raw_ed := str(card_data.get("edition", ""))
+	if is_power and (raw_ed == "" or raw_ed == "NORMAL"):
+		var pc_meta := Catalog.get_power_card(p_id)
+		raw_ed = str(pc_meta.get("edition", "NORMAL"))
+	var ed_id: String = Catalog.normalize_card_class(raw_ed if raw_ed != "" else "NORMAL")
 	var ed_info: Dictionary = Catalog.get_card_class(ed_id)
 	var shader_ed_id: int = int(ed_info.get("shader_id", 0))
 	var is_mist_hidden := bool(card_data.get("_mist_hidden", false))
@@ -4832,6 +4836,17 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			ed_lbl.position = Vector3(0.078, 0.112, 0.0046)
 			card_root.add_child(ed_lbl)
+			if is_power:
+				var pw_sub := Label3D.new()
+				pw_sub.text = _tr("★ WILD", "★ DIVOKÁ") if card_data.get("wild", false) else _tr("⚡ POWER", "⚡ MOCNÁ")
+				pw_sub.font = df
+				pw_sub.modulate = Color(1.0, 0.90, 0.42)
+				pw_sub.font_size = 12
+				pw_sub.outline_size = 5
+				pw_sub.pixel_size = 0.00105
+				pw_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				pw_sub.position = Vector3(0.078, 0.088, 0.0046)
+				card_root.add_child(pw_sub)
 		elif is_power:
 			var pw_tag := Label3D.new()
 			pw_tag.text = _tr("WILD", "DIVOKÁ") if card_data.get("wild", false) else _tr("POWER", "MOCNÁ")
@@ -11219,7 +11234,7 @@ func _setup_tutorial_special_and_phial_step() -> void:
 		"accent": p_data.get("accent", Color(0.92, 0.16, 0.26)),
 		"power_line": str(p_data.get("power_line", "Drain 15 pts from Rival")),
 		"desc": str(p_data.get("desc", "Steals 15 pts from Rival.")),
-		"edition": "NORMAL",
+		"edition": Catalog.normalize_card_class(str(p_data.get("edition", "THIEF"))),
 		"mage_charge": 0,
 	}
 	player_hand = [
@@ -11423,7 +11438,7 @@ func _deal_new_3d_round() -> void:
 			"accent": pc["accent"],
 			"power_line": pc["power_line"],
 			"desc": pc["desc"],
-			"edition": Catalog.normalize_card_class(str(run_card_editions.get(pc["id"], "NORMAL"))),
+			"edition": Catalog.normalize_card_class(str(run_card_editions.get(pc["id"], pc.get("edition", "NORMAL")))),
 			"mage_charge": 0,
 		}
 		injected_powers.append(p_card)

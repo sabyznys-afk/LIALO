@@ -169,6 +169,36 @@ func _run_all() -> void:
 	test_cam.queue_free()
 	test_overlay.queue_free()
 
+	# 7. Wave I: Thematic Classes on all 20 Power Cards + Ink Storm Cloud Shader + Dev Tool 27 Comics
+	var CatalogScript := load("res://scripts/lialo_catalog.gd")
+	var valid_eds := ["MAGE", "KNIGHT", "THIEF", "MERCHANT"]
+	var missing_eds: Array[String] = []
+	for pdef in CatalogScript.POWER_CARDS:
+		var pid := str(pdef.get("id", ""))
+		var ed := str(pdef.get("edition", ""))
+		if not (ed in valid_eds):
+			missing_eds.append("%s:%s" % [pid, ed])
+	_check(CatalogScript.POWER_CARDS.size() == 20 and missing_eds.is_empty(), "All 20 Power Cards define thematic edition in MAGE/KNIGHT/THIEF/MERCHANT (%s)" % [", ".join(missing_eds) if not missing_eds.is_empty() else "OK"])
+
+	var storm_sh := load("res://shaders/ink_storm_cloud.gdshader") as Shader
+	_check(storm_sh != null and storm_sh.get_code().length() > 100, "ink_storm_cloud.gdshader loads cleanly")
+
+	var StoryDevScript := load("res://scripts/ui/story_lore_dev_tool.gd")
+	var StoryDataScript := load("res://scripts/campaign/campaign_story_data.gd")
+	if StoryDevScript != null and StoryDataScript != null:
+		var dev: Control = StoryDevScript.new()
+		root.add_child(dev)
+		_check(StoryDataScript.COMIC_ORDER.size() == 27, "StoryData.COMIC_ORDER contains all 27 comics")
+		var city_matches := 0
+		dev.set("_comic_filter", "CITY")
+		for sid in StoryDataScript.COMIC_ORDER:
+			if dev.call("_matches_comic_filter", sid):
+				city_matches += 1
+		_check(city_matches == 5, "StoryLoreDevTool CITY filter matches all 5 city comics (%d)" % city_matches)
+		dev.call("_select_campaign_stage", "antika", 3)
+		_check(int(dev.get("_selected_stage_idx")) == 3, "StoryLoreDevTool selects 4th stage / Boss index 3 cleanly")
+		dev.queue_free()
+
 	await process_frame
 	print("=== WAVE H SUMMARY: %d passed, %d failed ===" % [_passed, _errors.size()])
 	if not _errors.is_empty():

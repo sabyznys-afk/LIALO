@@ -219,7 +219,7 @@ const EDITIONS := CARD_CLASSES
 ## v poli `art_file` (napr. `SPEC_VAMPIRE.png`, `SPEC_STORM.png`, ...). Hra ho automaticky načíta!
 const POWER_CARDS := [
 	{
-		"id": "SPEC_VAMPIRE", "name": "Vampire Leech", "name_cs": "Upíří pijavice", "short": "LEECH", "short_cs": "UPÍR", "suit": "CERVEN",
+		"id": "SPEC_VAMPIRE", "edition": "THIEF", "name": "Vampire Leech", "name_cs": "Upíří pijavice", "short": "LEECH", "short_cs": "UPÍR", "suit": "CERVEN",
 		"pts": 22, "cost": 16, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(0.92, 0.16, 0.26), "art_file": "SPEC_VAMPIRE.png",
 		"power_line": "Drain 15 pts from Rival", "power_line_cs": "Vysaje 15 b. soupeři",
@@ -227,7 +227,7 @@ const POWER_CARDS := [
 		"desc_cs": "Sebere soupeři 15 bodů (×1.5 násobitel, pokud jedou Srdce)."
 	},
 	{
-		"id": "SPEC_STORM", "name": "Thunder Strike", "name_cs": "Úder blesku", "short": "STORM", "short_cs": "BOUŘE", "suit": "ZELEN",
+		"id": "SPEC_STORM", "edition": "MAGE", "name": "Thunder Strike", "name_cs": "Úder blesku", "short": "STORM", "short_cs": "BOUŘE", "suit": "ZELEN",
 		"pts": 25, "cost": 18, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
 		"accent": Color(0.32, 0.88, 1.0), "art_file": "SPEC_STORM.png",
 		"power_line": "+3 Draw & ×1.5 Surge", "power_line_cs": "+3 lízání a ×1.5 výboj",
@@ -235,7 +235,7 @@ const POWER_CARDS := [
 		"desc_cs": "Soupeř líže +3 karty a příští kombo získá ×1.5 výboj!"
 	},
 	{
-		"id": "SPEC_MIRROR", "name": "Twin Mirror", "name_cs": "Zrcadlo ozvěn", "short": "MIRROR", "short_cs": "ZRCADLO", "suit": "CERVEN",
+		"id": "SPEC_MIRROR", "edition": "MAGE", "name": "Twin Mirror", "name_cs": "Zrcadlo ozvěn", "short": "MIRROR", "short_cs": "ZRCADLO", "suit": "CERVEN",
 		"pts": 18, "cost": 19, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": true,
 		"accent": Color(0.76, 0.84, 1.0), "art_file": "SPEC_MIRROR.png",
 		"power_line": "Echo Last Played Card", "power_line_cs": "Zopakuje minulou kartu",
@@ -243,7 +243,7 @@ const POWER_CARDS := [
 		"desc_cs": "DIVOKÁ: Zopakuje poslední hranou kartu včetně její síly!"
 	},
 	{
-		"id": "SPEC_ALCHEMIST", "name": "Gold Transmuter", "name_cs": "Alchymista", "short": "ALCH", "short_cs": "ALCHYM.", "suit": "ZALUD",
+		"id": "SPEC_ALCHEMIST", "edition": "MERCHANT", "name": "Gold Transmuter", "name_cs": "Alchymista", "short": "ALCH", "short_cs": "ALCHYM.", "suit": "ZALUD",
 		"pts": 20, "cost": 17, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(1.0, 0.78, 0.24), "art_file": "SPEC_ALCHEMIST.png",
 		"power_line": "Upgrade Hand +1 Phial", "power_line_cs": "Povýší kartu +1 Ohněm",
@@ -251,7 +251,7 @@ const POWER_CARDS := [
 		"desc_cs": "Promění 1 obyčejnou kartu v ruce na Mága/Rytíře a přidá +1 Baňku!"
 	},
 	{
-		"id": "SPEC_ORACLE", "name": "Seer's Eye", "name_cs": "Oko věštce", "short": "SEER", "short_cs": "VĚŠTEC", "suit": "ZELEN",
+		"id": "SPEC_ORACLE", "edition": "MAGE", "name": "Seer's Eye", "name_cs": "Oko věštce", "short": "SEER", "short_cs": "VĚŠTEC", "suit": "ZELEN",
 		"pts": 18, "cost": 14, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
 		"accent": Color(0.50, 0.96, 0.82), "art_file": "SPEC_ORACLE.png",
 		"power_line": "Reveal Rival +1 Card", "power_line_cs": "Odhalí soupeře +1 karta",
@@ -259,7 +259,7 @@ const POWER_CARDS := [
 		"desc_cs": "Na 2 kola odkryje soupeřovy karty a lízne +1 kartu."
 	},
 	{
-		"id": "SPEC_PHOENIX", "name": "Ash Phoenix", "name_cs": "Fénix z popela", "short": "PHOENIX", "short_cs": "FÉNIX", "suit": "CERVEN",
+		"id": "SPEC_PHOENIX", "edition": "MAGE", "name": "Ash Phoenix", "name_cs": "Fénix z popela", "short": "PHOENIX", "short_cs": "FÉNIX", "suit": "CERVEN",
 		"pts": 28, "cost": 20, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
 		"accent": Color(1.0, 0.48, 0.16), "art_file": "SPEC_PHOENIX.png",
 		"power_line": "Clear Curse +30 Burn", "power_line_cs": "Zruší útok +30 b.",
@@ -267,7 +267,7 @@ const POWER_CARDS := [
 		"desc_cs": "Spálí hrozbu lízání (+2), přidá +30 b. a vrátí se do balíčku!"
 	},
 	{
-		"id": "SPEC_MIDAS", "name": "Midas Touch", "name_cs": "Midasův dotek", "short": "MIDAS", "short_cs": "MIDAS", "suit": "GULA",
+		"id": "SPEC_MIDAS", "edition": "MERCHANT", "name": "Midas Touch", "name_cs": "Midasův dotek", "short": "MIDAS", "short_cs": "MIDAS", "suit": "GULA",
 		"pts": 20, "cost": 18, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(1.0, 0.86, 0.22), "art_file": "SPEC_MIDAS.png",
 		"power_line": "+20 pts & +15 Gold", "power_line_cs": "+20 b. & +15 Zlatých",
@@ -275,7 +275,7 @@ const POWER_CARDS := [
 		"desc_cs": "Přidá +20 bonusových bodů a +15 Zlatých!"
 	},
 	{
-		"id": "SPEC_CHRONOS", "name": "Chronos Glass", "name_cs": "Presýpací hodiny", "short": "TIME", "short_cs": "ČAS", "suit": "GULA",
+		"id": "SPEC_CHRONOS", "edition": "MAGE", "name": "Chronos Glass", "name_cs": "Presýpací hodiny", "short": "TIME", "short_cs": "ČAS", "suit": "GULA",
 		"pts": 25, "cost": 24, "rarity": "Mythic", "rarity_cs": "Mýtická", "wild": true,
 		"accent": Color(0.96, 0.88, 0.44), "art_file": "SPEC_CHRONOS.png",
 		"power_line": "Extra Turn Immediately!", "power_line_cs": "Hraješ ihned znovu!",
@@ -283,7 +283,7 @@ const POWER_CARDS := [
 		"desc_cs": "DIVOKÁ: Zastaví čas — soupeř nehraje a ty jdeš hned znovu!"
 	},
 	{
-		"id": "SPEC_JESTER", "name": "Tavern Jester", "name_cs": "Krčmový šašek", "short": "JESTER", "short_cs": "ŠAŠEK", "suit": "GULA",
+		"id": "SPEC_JESTER", "edition": "THIEF", "name": "Tavern Jester", "name_cs": "Krčmový šašek", "short": "JESTER", "short_cs": "ŠAŠEK", "suit": "GULA",
 		"pts": 20, "cost": 20, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": true,
 		"accent": Color(0.96, 0.34, 0.82), "art_file": "SPEC_JESTER.png",
 		"power_line": "Trigger Relics Twice!", "power_line_cs": "Relikvie 2× za tah!",
@@ -291,7 +291,7 @@ const POWER_CARDS := [
 		"desc_cs": "DIVOKÁ: Spustí všechny tvé Relikvie v tomto tahu dvakrát!"
 	},
 	{
-		"id": "SPEC_HEX", "name": "Shadow Hex", "name_cs": "Kletba stínu", "short": "HEX", "short_cs": "KLETBA", "suit": "ZALUD",
+		"id": "SPEC_HEX", "edition": "THIEF", "name": "Shadow Hex", "name_cs": "Kletba stínu", "short": "HEX", "short_cs": "KLETBA", "suit": "ZALUD",
 		"pts": 16, "cost": 14, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
 		"accent": Color(0.66, 0.28, 0.94), "art_file": "SPEC_HEX.png",
 		"power_line": "Rival -15 pts / +15 pts", "power_line_cs": "Soupeř -15 b. / +15 b.",
@@ -299,7 +299,7 @@ const POWER_CARDS := [
 		"desc_cs": "Prokleje soupeře (-15 b.) a přidá ti +15 bonusových bodů."
 	},
 	{
-		"id": "SPEC_MAGNET", "name": "Rune Magnet", "name_cs": "Runový magnet", "short": "MAGNET", "short_cs": "MAGNET", "suit": "GULA",
+		"id": "SPEC_MAGNET", "edition": "MAGE", "name": "Rune Magnet", "name_cs": "Runový magnet", "short": "MAGNET", "short_cs": "MAGNET", "suit": "GULA",
 		"pts": 18, "cost": 16, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(0.45, 0.78, 1.0), "art_file": "SPEC_MAGNET.png",
 		"power_line": "Pull 2 Matching Cards", "power_line_cs": "Přitáhne 2 stejné karty",
@@ -307,7 +307,7 @@ const POWER_CARDS := [
 		"desc_cs": "Vytáhne z balíčku až 2 stejné hodnoty přímo do tvé ruky!"
 	},
 	{
-		"id": "SPEC_SHIELD", "name": "Iron Bastion", "name_cs": "Železná bašta", "short": "SHIELD", "short_cs": "ŠTÍT", "suit": "ZALUD",
+		"id": "SPEC_SHIELD", "edition": "KNIGHT", "name": "Iron Bastion", "name_cs": "Železná bašta", "short": "SHIELD", "short_cs": "ŠTÍT", "suit": "ZALUD",
 		"pts": 22, "cost": 15, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
 		"accent": Color(0.68, 0.78, 0.88), "art_file": "SPEC_SHIELD.png",
 		"power_line": "+2 Reflect Shields", "power_line_cs": "+2 Odrazové štíty",
@@ -315,7 +315,7 @@ const POWER_CARDS := [
 		"desc_cs": "Přidá 2 Štíty: vykryjí a odrazí příští útoky soupeře!"
 	},
 	{
-		"id": "SPEC_GAMBLER", "name": "Loaded Dice", "name_cs": "Cinknuté kostky", "short": "DICE", "short_cs": "KOSTKY", "suit": "ZALUD",
+		"id": "SPEC_GAMBLER", "edition": "MERCHANT", "name": "Loaded Dice", "name_cs": "Cinknuté kostky", "short": "DICE", "short_cs": "KOSTKY", "suit": "ZALUD",
 		"pts": 15, "cost": 17, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": true,
 		"accent": Color(0.98, 0.62, 0.20), "art_file": "SPEC_GAMBLER.png",
 		"power_line": "×2.0 Solo / ×3.0 Combo", "power_line_cs": "×2.0 Sólo / ×3.0 Kombo",
@@ -323,7 +323,7 @@ const POWER_CARDS := [
 		"desc_cs": "DIVOKÁ: Dává ×2.0 násobič sólo, nebo ×3.0 násobič v kombu!"
 	},
 	{
-		"id": "SPEC_PLAGUE", "name": "Frost Blight", "name_cs": "Mrazivá zhouba", "short": "FROST", "short_cs": "MRÁZ", "suit": "ZELEN",
+		"id": "SPEC_PLAGUE", "edition": "THIEF", "name": "Frost Blight", "name_cs": "Mrazivá zhouba", "short": "FROST", "short_cs": "MRÁZ", "suit": "ZELEN",
 		"pts": 24, "cost": 17, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(0.42, 0.92, 0.98), "art_file": "SPEC_PLAGUE.png",
 		"power_line": "Stun Rival & -15 pts", "power_line_cs": "Omráčí soupeře a -15 b.",
@@ -331,7 +331,7 @@ const POWER_CARDS := [
 		"desc_cs": "Zmrazí soupeře (-15 b.) a vynechá mu 1 tah!"
 	},
 	{
-		"id": "SPEC_CROWN", "name": "Royal Decree", "name_cs": "Královský glejt", "short": "CROWN", "short_cs": "KORUNA", "suit": "GULA",
+		"id": "SPEC_CROWN", "edition": "KNIGHT", "name": "Royal Decree", "name_cs": "Královský glejt", "short": "CROWN", "short_cs": "KORUNA", "suit": "GULA",
 		"pts": 26, "cost": 22, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
 		"accent": Color(1.0, 0.86, 0.30), "art_file": "SPEC_CROWN.png",
 		"power_line": "+20/Court Card Held", "power_line_cs": "+20 b. za figuru v ruce",
@@ -340,7 +340,7 @@ const POWER_CARDS := [
 	},
 	# --- 5 MYTHIC ERA POWER CARDS (Unlocked by clearing each Era Boss) ---
 	{
-		"id": "SPEC_ERA_RA", "era_id": "antika", "is_era_mythic": true,
+		"id": "SPEC_ERA_RA", "edition": "MAGE", "era_id": "antika", "is_era_mythic": true,
 		"name": "Solar Eye of Ra", "name_cs": "Sluneční oko Ra", "short": "RA", "short_cs": "RA", "suit": "GULA",
 		"pts": 32, "cost": 30, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
 		"accent": Color(1.0, 0.84, 0.22), "art_file": "SPEC_ERA_RA.png",
@@ -349,7 +349,7 @@ const POWER_CARDS := [
 		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. Dá +35 slunečních bodů, ×1.4 kombo a vyléčí +1 HP!"
 	},
 	{
-		"id": "SPEC_ERA_AQUILA", "era_id": "rim", "is_era_mythic": true,
+		"id": "SPEC_ERA_AQUILA", "edition": "KNIGHT", "era_id": "rim", "is_era_mythic": true,
 		"name": "Legion's Golden Aquila", "name_cs": "Zlatý orel legie", "short": "AQUILA", "short_cs": "OREL", "suit": "ZALUD",
 		"pts": 34, "cost": 32, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
 		"accent": Color(0.98, 0.28, 0.22), "art_file": "SPEC_ERA_AQUILA.png",
@@ -358,7 +358,7 @@ const POWER_CARDS := [
 		"desc_cs": "MÝTICKÁ ÉRA: Přidá +3 Štíty, +28 bodů a ×1.35 legionářský násobič!"
 	},
 	{
-		"id": "SPEC_ERA_GOLEM", "era_id": "stredovek", "is_era_mythic": true,
+		"id": "SPEC_ERA_GOLEM", "edition": "KNIGHT", "era_id": "stredovek", "is_era_mythic": true,
 		"name": "Clay Golem of Prague", "name_cs": "Pražský Golem", "short": "GOLEM", "short_cs": "GOLEM", "suit": "CERVEN",
 		"pts": 35, "cost": 33, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
 		"accent": Color(0.96, 0.56, 0.18), "art_file": "SPEC_ERA_GOLEM.png",
@@ -367,7 +367,7 @@ const POWER_CARDS := [
 		"desc_cs": "MÝTICKÁ ÉRA: Udeří za +22 bodů, srazí soupeři -22 b. a omráčí ho na 1 tah!"
 	},
 	{
-		"id": "SPEC_ERA_KRAKEN", "era_id": "objavy", "is_era_mythic": true,
+		"id": "SPEC_ERA_KRAKEN", "edition": "KNIGHT", "era_id": "objavy", "is_era_mythic": true,
 		"name": "Abyssal Kraken", "name_cs": "Hlubinný Kraken", "short": "KRAKEN", "short_cs": "KRAKEN", "suit": "ZELEN",
 		"pts": 36, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
 		"accent": Color(0.18, 0.88, 0.78), "art_file": "SPEC_ERA_KRAKEN.png",
@@ -376,7 +376,7 @@ const POWER_CARDS := [
 		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. Soupeř líže +4 karty, ztratí -15 b. a ×1.5 výboj!"
 	},
 	{
-		"id": "SPEC_ERA_TOMMY", "era_id": "prohibicia", "is_era_mythic": true,
+		"id": "SPEC_ERA_TOMMY", "edition": "THIEF", "era_id": "prohibicia", "is_era_mythic": true,
 		"name": "Syndicate Overdrive", "name_cs": "Převrat Syndikátu", "short": "TOMMY", "short_cs": "SYNDIKÁT", "suit": "GULA",
 		"pts": 38, "cost": 36, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
 		"accent": Color(1.0, 0.34, 0.28), "art_file": "SPEC_ERA_TOMMY.png",

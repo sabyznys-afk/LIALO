@@ -43,15 +43,15 @@ void fragment() {
 	float edge = smoothstep(0.16, 0.48, sqrt(gx * gx + gy * gy)) * smoothstep(0.95, 0.20, luma);
 
 	// Multi-tier burin engraving crosshatching + crisp rag-paper print halftone
-	float h45 = smoothstep(0.55, 0.94, abs(sin((FRAGCOORD.x + FRAGCOORD.y) * 0.52)));
-	float hn45 = smoothstep(0.62, 0.96, abs(sin((FRAGCOORD.x - FRAGCOORD.y) * 0.48)));
-	float h_hor = smoothstep(0.68, 0.97, abs(sin(FRAGCOORD.y * 0.72)));
-	float mid_hatch = mix(1.0, 1.0 - h45 * 0.24, smoothstep(0.46, 0.16, luma));
-	float deep_hatch = mix(mid_hatch, 1.0 - max(h45, hn45) * 0.34 - h_hor * 0.10, smoothstep(0.22, 0.04, luma));
+	float h45 = smoothstep(0.56, 0.94, abs(sin((FRAGCOORD.x + FRAGCOORD.y) * 0.54)));
+	float hn45 = smoothstep(0.62, 0.96, abs(sin((FRAGCOORD.x - FRAGCOORD.y) * 0.50)));
+	float h_hor = smoothstep(0.70, 0.97, abs(sin(FRAGCOORD.y * 0.72)));
+	float mid_hatch = mix(1.0, 1.0 - h45 * 0.22, smoothstep(0.42, 0.14, luma));
+	float deep_hatch = mix(mid_hatch, 1.0 - max(h45, hn45) * 0.34 - h_hor * 0.08, smoothstep(0.20, 0.04, luma));
 
-	src *= mix(1.0, deep_hatch, 0.50 + u_comic_ink * 0.45);
-	src = mix(src, smoothstep(0.03, 0.96, src), u_comic_ink * 0.26);
-	src = mix(src, vec3(0.045, 0.032, 0.025), edge * (0.48 + u_comic_ink * 0.28));
+	src *= mix(1.0, deep_hatch, 0.44 + u_comic_ink * 0.42);
+	src = mix(src, smoothstep(0.02, 0.97, src), u_comic_ink * 0.24);
+	src = mix(src, vec3(0.045, 0.032, 0.025), edge * (0.56 + u_comic_ink * 0.30));
 
 	// Optional sepia age grade for flashbacks
 	if (u_sepia > 0.001) {
@@ -63,12 +63,12 @@ void fragment() {
 		src = mix(src, sep * vec3(1.05, 0.94, 0.76), u_sepia);
 	}
 
-	// Rag paper fiber grain + warm candle vignette + era tint
+	// Rag paper fiber grain + gentle warm book vignette + era tint
 	float gr = (hash12(floor(SCREEN_UV * vec2(720.0, 405.0)) + vec2(boil_tick * 7.0, 0.0)) - 0.5) * u_grain;
-	float fiber = sin(FRAGCOORD.x * 0.14) * cos(FRAGCOORD.y * 0.13) * (u_grain * 0.35);
+	float fiber = sin(FRAGCOORD.x * 0.14) * cos(FRAGCOORD.y * 0.13) * (u_grain * 0.32);
 	src = clamp(src * u_tint.rgb + vec3(gr + fiber), 0.0, 1.0);
-	float vig = smoothstep(0.95, 0.34, length(SCREEN_UV - vec2(0.5)));
-	src *= mix(0.78, 1.0, vig);
+	float vig = smoothstep(0.98, 0.36, length(SCREEN_UV - vec2(0.5)));
+	src *= mix(0.88, 1.0, vig);
 
 	// 2-frame B&W high-contrast anime/woodcut impact inversion
 	if (u_impact_invert > 0.01) {

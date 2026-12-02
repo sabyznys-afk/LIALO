@@ -265,7 +265,7 @@ func _build_ui() -> void:
 	root_vb.add_child(tab_row)
 
 	var tab_defs := [
-		["Komiksy & Animace (22)", "cards"],
+		["Komiksy & Animace (%d)" % StoryData.COMIC_ORDER.size(), "cards"],
 		["Kampaň, Bosové & Barks (5 Ér)", "sword"],
 		["Lore, Pečeti & Intra", "seal"],
 	]
@@ -356,9 +356,10 @@ func _build_tab_comics() -> Control:
 	left_vb.add_child(filter_row)
 
 	for f_pair in [
-		["ALL", "Vše (22)"],
+		["ALL", "Vše (%d)" % StoryData.COMIC_ORDER.size()],
 		["PRO_EPI", "Prolog/Epilog"],
 		["ACTS", "Akt I–V"],
+		["CITY", "Města (5) ★"],
 		["BOSS", "Boss Cut-Iny"],
 		["FLASH", "Flashbacky"],
 	]:
@@ -478,6 +479,8 @@ func _matches_comic_filter(sid: String) -> bool:
 			return sid.begins_with("COMIC_PROLOGUE") or sid.begins_with("COMIC_EPILOGUE")
 		"ACTS":
 			return sid.begins_with("COMIC_ERA")
+		"CITY":
+			return sid.begins_with("COMIC_CITY_")
 		"BOSS":
 			return sid.contains("_PHASE")
 		"FLASH":
@@ -506,15 +509,18 @@ func _populate_comic_list() -> void:
 			continue
 		var sc: Dictionary = StoryData.get_comic_scene(sid)
 		var has_art := ComicPlayerScript.has_layered_art(sid, 1)
+		var is_city := sid.begins_with("COMIC_CITY_")
 		var title_txt := str(sc.get("title_cs" if _lang == "cs" else "title_en", sid))
+		var tag_txt := "MĚSTO ★" if is_city else ("VRSTVY" if has_art else "KONCEPT")
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
 		b.custom_minimum_size = Vector2(0, 32)
-		b.text = "[%s] %s" % ["VRSTVY" if has_art else "KONCEPT", title_txt]
+		b.text = "[%s] %s" % [tag_txt, title_txt]
 		b.add_theme_font_override("font", _font_body)
 		b.add_theme_font_size_override("font_size", 12)
-		b.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44) if has_art else Color(0.76, 0.72, 0.66))
+		var col := Color(0.96, 0.84, 0.44) if has_art else (Color(0.98, 0.78, 0.36) if is_city else Color(0.76, 0.72, 0.66))
+		b.add_theme_color_override("font_color", col)
 		var sid_cap := sid
 		b.pressed.connect(func():
 			sfx_requested.emit("ui_click")
@@ -668,10 +674,10 @@ func _populate_campaign_list() -> void:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.clip_text = true
 			b.custom_minimum_size = Vector2(0, 30)
-			b.text = "  %d. %s" % [si + 1, sname]
+			b.text = "  %d. %s%s" % [si + 1, sname, " ★ BOSS" if si == stages.size() - 1 else ""]
 			b.add_theme_font_override("font", _font_body)
 			b.add_theme_font_size_override("font_size", 12)
-			b.add_theme_color_override("font_color", Color(1.0, 0.76, 0.56) if si == 2 else Color(0.86, 0.82, 0.74))
+			b.add_theme_color_override("font_color", Color(1.0, 0.76, 0.56) if si == stages.size() - 1 else Color(0.86, 0.82, 0.74))
 			var eid_c := eid
 			var si_c := si
 			b.pressed.connect(func():
@@ -691,7 +697,8 @@ func _jump_to_comic_tab(scene_id: String) -> void:
 
 func _select_campaign_stage(era_id: String, stage_idx: int) -> void:
 	_selected_era_id = era_id
-	_selected_stage_idx = clampi(stage_idx, 0, 2)
+	var stages: Array = Catalog.ERA_STAGES.get(era_id, [])
+	_selected_stage_idx = clampi(stage_idx, 0, maxi(0, stages.size() - 1))
 	var sel_key := "%s_%d" % [era_id, _selected_stage_idx]
 	for k in _camp_item_btns.keys():
 		var b: Button = _camp_item_btns[k]
@@ -704,7 +711,6 @@ func _select_campaign_stage(era_id: String, stage_idx: int) -> void:
 			2 if sel else 1, 5, 5
 		))
 
-	var stages: Array = Catalog.ERA_STAGES.get(era_id, [])
 	var st: Dictionary = stages[_selected_stage_idx] if _selected_stage_idx < stages.size() else {}
 	var boss_info: Dictionary = StoryData.get_boss_phase_info(era_id)
 	var ei := Catalog.ERA_ORDER.find(era_id) + 1
@@ -730,10 +736,19 @@ func _select_campaign_stage(era_id: String, stage_idx: int) -> void:
 		_camp_desc_lbl.text = "\n".join(lines)
 
 	var intro_map := {"antika": "COMIC_ERA1_INTRO", "rim": "COMIC_ERA2_INTRO", "stredovek": "COMIC_ERA3_INTRO", "objavy": "COMIC_ERA4_INTRO", "prohibicia": "COMIC_ERA5_INTRO"}
+	var city_comic_map := {
+		"antika_2": "COMIC_CITY_ALEXANDRIA",
+		"rim_2": "COMIC_CITY_LONDINIUM",
+		"stredovek_1": "COMIC_CITY_VENICE",
+		"objavy_2": "COMIC_CITY_HMS_PEARL",
+		"prohibicia_2": "COMIC_CITY_ALCATRAZ",
+	}
 	var win_map := {"antika": "COMIC_ERA1_WIN", "rim": "COMIC_ERA2_WIN", "stredovek": "COMIC_ERA3_WIN", "objavy": "COMIC_ERA4_WIN", "prohibicia": "COMIC_EPILOGUE_FINALE"}
-	var intro_cid := str(intro_map.get(era_id, "COMIC_PROLOGUE_INTRO"))
+	var intro_cid := str(city_comic_map.get(sel_key, intro_map.get(era_id, "COMIC_PROLOGUE_INTRO")))
 	var cutin_cid := str(boss_info.get("phase2_comic", "COMIC_BOSS1_PHASE2"))
 	var win_cid := str(win_map.get(era_id, "COMIC_EPILOGUE_FINALE"))
+	if is_instance_valid(_camp_intro_btn):
+		_camp_intro_btn.text = "Městský Komiks ★" if city_comic_map.has(sel_key) else "Úvod Aktu"
 
 	for pair in [[_camp_intro_btn, intro_cid], [_camp_cutin_btn, cutin_cid], [_camp_win_btn, win_cid]]:
 		var btn: Button = pair[0]

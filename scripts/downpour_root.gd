@@ -5742,28 +5742,47 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	m_root.add_child(badge)
 	era_story_badges.append(badge)
 
-	# Swirling Ink Storm Cloud Cluster + Wax Lock Seal for locked eras
+	# Detailed Multi-Puff Woodcut Cumulus Storm Bank + Wax Seal Lock on Locked Eras
 	var storm := Node3D.new()
 	storm.name = "InkStormCloud3D"
-	storm.position = Vector3(0.0, 1.9, 0.0)
+	storm.position = Vector3(0.0, 1.95, 0.0)
 	var smat := ShaderMaterial.new()
 	smat.shader = INK_STORM_SHADER
 	smat.set_shader_parameter("dissolve", 0.0)
-	for puff_pos in [Vector3(0.0, 0.4, 0.0), Vector3(-1.15, -0.1, 0.65), Vector3(1.15, 0.0, -0.55)]:
+	var cloud_puffs := [
+		{"pos": Vector3(0.0, 0.55, 0.0),   "sc": Vector3(1.25, 0.85, 1.15)},
+		{"pos": Vector3(-1.25, 0.15, 0.55), "sc": Vector3(1.05, 0.78, 1.00)},
+		{"pos": Vector3(1.28, 0.22, 0.48),  "sc": Vector3(1.08, 0.80, 0.98)},
+		{"pos": Vector3(-0.75, 0.35, -0.82),"sc": Vector3(1.12, 0.82, 1.05)},
+		{"pos": Vector3(0.82, 0.38, -0.78), "sc": Vector3(1.06, 0.78, 1.02)},
+		{"pos": Vector3(-1.55, -0.22, -0.15),"sc": Vector3(0.92, 0.68, 0.88)},
+		{"pos": Vector3(1.58, -0.18, -0.20),"sc": Vector3(0.94, 0.70, 0.90)},
+		{"pos": Vector3(0.0, -0.15, 1.05),  "sc": Vector3(1.10, 0.72, 0.92)},
+		{"pos": Vector3(-0.62, 0.95, 0.25), "sc": Vector3(0.84, 0.66, 0.82)},
+		{"pos": Vector3(0.58, 0.98, 0.18),  "sc": Vector3(0.86, 0.68, 0.84)},
+		{"pos": Vector3(0.0, 1.18, -0.10),  "sc": Vector3(0.90, 0.72, 0.88)},
+	]
+	for cp in cloud_puffs:
 		var puff := MeshInstance3D.new()
 		var psph := SphereMesh.new()
-		psph.radius = 1.65
-		psph.height = 2.15
+		psph.radius = 1.48
+		psph.height = 2.05
+		psph.radial_segments = 18
+		psph.rings = 10
 		puff.mesh = psph
-		puff.position = puff_pos
+		puff.position = cp["pos"]
+		puff.scale = cp["sc"]
 		puff.material_override = smat
 		storm.add_child(puff)
 	var lock_lbl := Label3D.new()
 	lock_lbl.text = "🔒"
-	lock_lbl.font_size = 64
+	lock_lbl.font_size = 76
+	lock_lbl.pixel_size = 0.008
+	lock_lbl.outline_size = 12
+	lock_lbl.outline_modulate = Color(0.06, 0.04, 0.02)
 	lock_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lock_lbl.modulate = Color(0.96, 0.72, 0.24)
-	lock_lbl.position = Vector3(0.0, 1.85, 0.0)
+	lock_lbl.modulate = Color(0.98, 0.78, 0.28)
+	lock_lbl.position = Vector3(0.0, 2.25, 0.35)
 	storm.add_child(lock_lbl)
 	storm.set_meta("storm_mat", smat)
 	storm.visible = not Catalog.is_era_unlocked(run_profile, str(era.get("id", "antika")))
@@ -5804,18 +5823,21 @@ func _spawn_era_monument(era: Dictionary) -> void:
 		fb.material_override = Toon.mat(era["border_col"], "", 0.03)
 		m_root.add_child(fb)
 
-	# Čistý popisok podstavca vpredu dole (žiadne vznášajúce sa piktogramy nad budovami)
+	# BIG bold heraldic monument title when unlocked (subtle dimmed nameplate when covered by clouds)
+	var is_era_open := Catalog.is_era_unlocked(run_profile, era_id)
 	var label3d := Label3D.new()
-	label3d.text = _tr(str(era["name"]), str(era.get("name_cs", era["name"])))
+	var base_title := _tr(str(era["name"]), str(era.get("name_cs", era["name"])))
+	label3d.text = ("✦ " + base_title.to_upper() + " ✦") if is_era_open else base_title
 	label3d.font = _get_font(true)
-	label3d.font_size = 44
-	label3d.outline_size = 5
-	label3d.outline_modulate = Color(0.88, 0.84, 0.74)
-	label3d.modulate = Color(0.14, 0.10, 0.07)
+	label3d.font_size = 86 if is_era_open else 48
+	label3d.pixel_size = 0.0085 if is_era_open else 0.0062
+	label3d.outline_size = 18 if is_era_open else 8
+	label3d.outline_modulate = Color(0.05, 0.03, 0.02, 0.98)
+	label3d.modulate = Color(1.0, 0.92, 0.56) if is_era_open else Color(0.72, 0.68, 0.60, 0.85)
 	label3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label3d.position = Vector3(0, 0.68, 2.58)
+	label3d.position = Vector3(0, 0.95 if is_era_open else 0.68, 2.75)
 	m_root.add_child(label3d)
-	era_label3d_nodes.append({"lbl": label3d, "en": str(era["name"]), "cs": str(era.get("name_cs", era["name"]))})
+	era_label3d_nodes.append({"lbl": label3d, "en": str(era["name"]), "cs": str(era.get("name_cs", era["name"])), "era_id": era_id})
 
 func _make_book_panel_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -7896,6 +7918,18 @@ func _refresh_era_storm_clouds() -> void:
 			continue
 		var e_id: String = str(ERAS_DATA[i].get("id", "antika"))
 		var unlocked := Catalog.is_era_unlocked(run_profile, e_id)
+		if i < era_label3d_nodes.size():
+			var lentry: Dictionary = era_label3d_nodes[i]
+			var lbl3 := lentry.get("lbl") as Label3D
+			if is_instance_valid(lbl3):
+				var bt := _tr(str(lentry.get("en", "")), str(lentry.get("cs", "")))
+				lbl3.text = ("✦ " + bt.to_upper() + " ✦") if unlocked else bt
+				lbl3.font_size = 86 if unlocked else 48
+				lbl3.pixel_size = 0.0085 if unlocked else 0.0062
+				lbl3.outline_size = 18 if unlocked else 8
+				lbl3.outline_modulate = Color(0.05, 0.03, 0.02, 0.98)
+				lbl3.modulate = Color(1.0, 0.92, 0.56) if unlocked else Color(0.72, 0.68, 0.60, 0.85)
+				lbl3.position = Vector3(0, 0.95 if unlocked else 0.68, 2.75)
 		var smat := storm.get_meta("storm_mat", null) as ShaderMaterial
 		if not unlocked:
 			storm.visible = true
@@ -8004,7 +8038,10 @@ func _refresh_map_ui_texts() -> void:
 	for el in era_label3d_nodes:
 		var lbl3: Label3D = el.get("lbl")
 		if is_instance_valid(lbl3):
-			lbl3.text = _tr(str(el.get("en", "")), str(el.get("cs", "")))
+			var eid_el := str(el.get("era_id", ""))
+			var is_open := true if eid_el == "" else Catalog.is_era_unlocked(run_profile, eid_el)
+			var bt := _tr(str(el.get("en", "")), str(el.get("cs", "")))
+			lbl3.text = ("✦ " + bt.to_upper() + " ✦") if is_open else bt
 	if map_guide_title:
 		map_guide_title.text = _tr("DUEL LAWS — CARDS & COMBAT", "PRAVIDLA DUELU — PRŠÍ A SOUBOJ")
 	if map_guide_body:

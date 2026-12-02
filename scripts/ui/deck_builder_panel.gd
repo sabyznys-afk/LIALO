@@ -59,7 +59,8 @@ var _table_cache: Dictionary = {}
 
 var _current_step: int = 0
 var _step_dir: int = 1
-var _guide_open: bool = true
+var _guide_open: bool = false
+var _power_class_filter: String = "ALL"
 var _bg_fx: Control
 var _content_vb: VBoxContainer
 var _step_body_wrap: Control
@@ -298,48 +299,22 @@ func _draw_animated_bg() -> void:
 	var sz := _bg_fx.size
 	if sz.x < 20.0 or sz.y < 20.0:
 		return
-	_bg_fx.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.042, 0.028, 0.022, 0.88))
+	_bg_fx.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.048, 0.036, 0.028, 0.94))
 
-	# Warm breathing forge hearth glow at bottom & flanks
-	var breath := 0.86 + 0.14 * sin(_fx_time * 3.1)
-	for gx_f in [0.18, 0.50, 0.82]:
-		_bg_fx.draw_circle(Vector2(sz.x * gx_f, sz.y * 1.03), sz.x * 0.28, Color(0.86, 0.28, 0.06, 0.12 * breath))
-
-	# Dual counter-rotating arcane runic circles
+	# Calm antique tavern studio candlelight gradient & subtle brass framing hairline
 	var center := Vector2(sz.x * 0.5, sz.y * 0.44)
-	var r := minf(sz.x * 0.34, 240.0)
-	var warm_col := _fx_col.lerp(Color(0.92, 0.70, 0.30), 0.35)
-	var rune_col := Color(0.36, 0.88, 1.0, 0.14)
-	_bg_fx.draw_arc(center, r, 0.0, TAU, 80, Color(warm_col.r, warm_col.g, warm_col.b, 0.16), 2.2)
-	_bg_fx.draw_arc(center, r * 0.78, 0.0, TAU, 64, rune_col, 1.6)
-	for ti in range(16):
-		var a := float(ti) * (TAU / 16.0) + _fx_time * 0.18
-		var p1 := center + Vector2(cos(a), sin(a)) * (r * 0.94)
-		var p2 := center + Vector2(cos(a), sin(a)) * (r * 1.05)
-		_bg_fx.draw_line(p1, p2, Color(warm_col.r, warm_col.g, warm_col.b, 0.20) if ti % 2 == 0 else rune_col, 1.6)
-	var tri_pts := PackedVector2Array()
-	for vi in range(4):
-		var va := -_fx_time * 0.22 + float(vi % 3) * (TAU / 3.0)
-		tri_pts.append(center + Vector2(cos(va), sin(va)) * (r * 0.78))
-	_bg_fx.draw_polyline(tri_pts, rune_col, 1.4, true)
-
-	# Stylized flickering forge flames along the bottom edge
-	for fi in range(20):
-		var fx := (float(fi) + 0.5) / 20.0 * sz.x
-		var fh := 22.0 + 22.0 * absf(sin(_fx_time * 4.4 + float(fi) * 1.4))
-		var sway := sin(_fx_time * 5.6 + float(fi)) * 8.0
-		var fw := sz.x / 26.0
-		_bg_fx.draw_colored_polygon(PackedVector2Array([
-			Vector2(fx - fw, sz.y + 2.0), Vector2(fx + sway, sz.y - fh), Vector2(fx + fw, sz.y + 2.0)
-		]), Color(0.90, 0.30, 0.06, 0.22))
+	_bg_fx.draw_circle(center, sz.x * 0.46, Color(0.14, 0.095, 0.055, 0.34))
+	_bg_fx.draw_circle(center, sz.x * 0.24, Color(_fx_col.r, _fx_col.g, _fx_col.b, 0.06))
+	_bg_fx.draw_rect(Rect2(10.0, 10.0, sz.x - 20.0, sz.y - 20.0), Color(0.62, 0.48, 0.24, 0.22), false, 1.5)
 
 	for mi in range(_motes.size()):
+		if mi % 2 == 1:
+			continue
 		var m := _motes[mi]
-		var mx := float(m["x"]) * sz.x + sin(_fx_time * 1.6 + float(m["ph"])) * 14.0
+		var mx := float(m["x"]) * sz.x + sin(_fx_time * 1.1 + float(m["ph"])) * 8.0
 		var my := float(m["y"]) * sz.y
-		var a := 0.20 + 0.20 * sin(_fx_time * 2.8 + float(m["ph"]))
-		var mc := Color(0.42, 0.92, 1.0, a) if (mi % 3 == 0) else Color(1.0, 0.72, 0.30, a)
-		_bg_fx.draw_circle(Vector2(mx, my), float(m["sz"]), mc)
+		var a := 0.10 + 0.08 * sin(_fx_time * 2.0 + float(m["ph"]))
+		_bg_fx.draw_circle(Vector2(mx, my), float(m["sz"]) * 0.75, Color(0.92, 0.76, 0.42, a))
 
 
 func _make_box_style(bg: Color, border: Color, rad: int = 10, pad: int = 10) -> StyleBoxFlat:
@@ -599,7 +574,14 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 	hdr_vb.add_child(t_lbl)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "%s  •  %d / 5" % [str(cur_build["name"]), _current_step + 1]
+	var step_hints := [
+		_tr("Step 1/5 — Pick Archetype & click D–E cards to assign Class (Knight / Mage / Thief / Merchant).", "Krok 1/5 — Zvol styl a kliknutím nastav třídy karet D–E."),
+		_tr("Step 2/5 — Equip up to 3 thematic Power Cards (max 1 Mythic).", "Krok 2/5 — Vyber až 3 tematické Mocné karty podle třídy (max 1 Mýtická)."),
+		_tr("Step 3/5 — Forge your 4-Card Grand Seal combo.", "Krok 3/5 — Sestav 4karetní kombo Velké Pečeti."),
+		_tr("Step 4/5 — Choose 2 Relics, Card Back & Blade.", "Krok 4/5 — Vybav 2 Relikvie, Rub karet a Čepel."),
+		_tr("Step 5/5 — Name and Save your Deck.", "Krok 5/5 — Pojmenuj a ulož svůj balíček."),
+	]
+	sub_lbl.text = "%s  •  %s" % [str(cur_build["name"]), str(step_hints[clampi(_current_step, 0, 4)])]
 	sub_lbl.add_theme_font_override("font", _font_body)
 	sub_lbl.add_theme_font_size_override("font_size", 13)
 	sub_lbl.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
@@ -1067,32 +1049,76 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 	badge_hb.add_child(cnt_lbl)
 	hdr_hb.add_child(badge_pan)
 
+	# Thematic Class Filter Pills (All / Mage / Knight / Thief / Merchant)
+	var filter_hb := HBoxContainer.new()
+	filter_hb.add_theme_constant_override("separation", 8)
+	pc_vb.add_child(filter_hb)
+	for cf in [
+		["ALL", _tr("All Classes", "Všechny třídy"), COL_GOLD_TEXT],
+		["MAGE", _tr("✦ Mage", "✦ Mág"), Color(0.45, 0.90, 1.0)],
+		["KNIGHT", _tr("⚔ Knight", "⚔ Rytíř"), Color(0.84, 0.88, 0.96)],
+		["THIEF", _tr("☽ Thief", "☽ Zloděj"), Color(0.32, 0.96, 0.62)],
+		["MERCHANT", _tr("◈ Merchant", "◈ Kupec"), Color(1.0, 0.84, 0.30)],
+	]:
+		var f_id := str(cf[0])
+		var f_col: Color = cf[2]
+		var is_sel := (_power_class_filter == f_id)
+		var fb := Button.new()
+		fb.custom_minimum_size = Vector2(124, 32)
+		fb.text = str(cf[1])
+		fb.add_theme_font_override("font", _font_disp)
+		fb.add_theme_font_size_override("font_size", 12)
+		fb.add_theme_color_override("font_color", f_col if is_sel else COL_PARCHMENT_DIM)
+		fb.add_theme_stylebox_override("normal", _make_box_style(
+			Color(0.22, 0.16, 0.09, 0.98) if is_sel else COL_WALNUT_DEEP,
+			f_col if is_sel else Color(0.42, 0.34, 0.24, 0.70), 7, 5
+		))
+		fb.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_power_class_filter = f_id
+			_rebuild_ui()
+		)
+		filter_hb.add_child(fb)
+
+	var pc_scroll := ScrollContainer.new()
+	pc_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pc_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc_scroll.custom_minimum_size = Vector2(0, 420)
+	pc_vb.add_child(pc_scroll)
+
 	var pc_grid := GridContainer.new()
-	pc_grid.columns = 8
-	pc_grid.add_theme_constant_override("h_separation", 8)
-	pc_grid.add_theme_constant_override("v_separation", 8)
-	pc_vb.add_child(pc_grid)
+	pc_grid.columns = 5
+	pc_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc_grid.add_theme_constant_override("h_separation", 10)
+	pc_grid.add_theme_constant_override("v_separation", 10)
+	pc_scroll.add_child(pc_grid)
 
 	for pc_raw in Catalog.POWER_CARDS:
 		var pid := str(pc_raw["id"])
+		var card_cls := Catalog.normalize_card_class(str(pc_raw.get("edition", "MAGE")))
+		if _power_class_filter != "ALL" and card_cls != _power_class_filter:
+			continue
+		var cls_loc := Catalog.get_card_class_loc(card_cls, _lang)
+		var cls_col: Color = cls_loc.get("col", COL_GOLD_TEXT)
+		var cls_sym := "✦ " if card_cls == "MAGE" else ("⚔ " if card_cls == "KNIGHT" else ("☽ " if card_cls == "THIEF" else "◈ "))
+		var cls_title := cls_sym + str(cls_loc.get("badge", card_cls))
 		var pcl := Catalog.get_power_card_loc(pid, _lang)
 		var is_ul := Catalog.is_power_card_unlocked(_profile, pid) or (pid in eq_pcs)
 		var is_eq := pid in eq_pcs
-		var is_mythic := str(pc_raw.get("rarity", "")) == "Mythic"
-		var accent: Color = pcl["accent"]
+		var is_mythic := str(pc_raw.get("rarity", "")).begins_with("Mythic")
 
 		var pb := Button.new()
 		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pb.custom_minimum_size = Vector2(118, 168)
+		pb.custom_minimum_size = Vector2(176, 208)
 		pb.disabled = not is_ul
-		pb.tooltip_text = "%s — %s" % [str(pcl["name"]), str(pcl["desc"])]
+		pb.tooltip_text = "%s [%s] — %s" % [str(pcl["name"]), cls_title, str(pcl["desc"])]
 		pb.add_theme_stylebox_override("normal", _make_box_style(
 			Color(0.22, 0.16, 0.08, 0.98) if is_eq else COL_WALNUT_DEEP,
-			COL_GOLD_TEXT if is_eq else (Color(0.96, 0.72, 0.24, 0.85) if is_mythic else Color(0.46, 0.36, 0.24, 0.78)),
-			8, 4
+			COL_GOLD_TEXT if is_eq else cls_col,
+			9, 6
 		))
 		pb.add_theme_stylebox_override("hover", _make_box_style(
-			Color(0.26, 0.19, 0.10, 1.0), accent.lightened(0.25), 8, 4
+			Color(0.26, 0.19, 0.10, 1.0), cls_col.lightened(0.25), 9, 6
 		))
 
 		var card_vb := VBoxContainer.new()
@@ -1103,7 +1129,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		pb.add_child(card_vb)
 
 		var tex_wrap := Control.new()
-		tex_wrap.custom_minimum_size = Vector2(88, 114)
+		tex_wrap.custom_minimum_size = Vector2(92, 118)
 		tex_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card_vb.add_child(tex_wrap)
 
@@ -1165,12 +1191,21 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		p_exp_btn.offset_right = -4; p_exp_btn.offset_bottom = 24
 		pb.add_child(p_exp_btn)
 
+		var cls_tag_lbl := Label.new()
+		cls_tag_lbl.text = cls_title
+		cls_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cls_tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cls_tag_lbl.add_theme_font_override("font", _font_disp)
+		cls_tag_lbl.add_theme_font_size_override("font_size", 10)
+		cls_tag_lbl.add_theme_color_override("font_color", cls_col if is_ul else COL_PARCHMENT_DIM)
+		card_vb.add_child(cls_tag_lbl)
+
 		var name_lbl := Label.new()
 		name_lbl.text = str(pcl["short"])
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_lbl.add_theme_font_override("font", _font_disp)
-		name_lbl.add_theme_font_size_override("font_size", 11)
+		name_lbl.add_theme_font_size_override("font_size", 12)
 		name_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT if is_eq else COL_PARCHMENT)
 		card_vb.add_child(name_lbl)
 
@@ -1180,12 +1215,12 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		pwr_lbl.clip_text = true
 		pwr_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pwr_lbl.add_theme_font_override("font", _font_body)
-		pwr_lbl.add_theme_font_size_override("font_size", 10)
+		pwr_lbl.add_theme_font_size_override("font_size", 11)
 		pwr_lbl.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
 		card_vb.add_child(pwr_lbl)
 
 		if is_ul:
-			_attach_card_hover(pb, 0.030, 6.0, 1.08)
+			_attach_card_hover(pb, 0.024, 5.0, 1.05)
 
 		pb.pressed.connect(func():
 			sfx_requested.emit("card_hover")
@@ -1196,7 +1231,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 				if is_mythic:
 					var filtered: Array = []
 					for existing_id in arr:
-						if str(Catalog.get_power_card(str(existing_id)).get("rarity", "")) != "Mythic":
+						if not str(Catalog.get_power_card(str(existing_id)).get("rarity", "")).begins_with("Mythic"):
 							filtered.append(existing_id)
 					arr = filtered
 				while arr.size() >= Catalog.MAX_POWER_CARDS:

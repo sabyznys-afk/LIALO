@@ -323,13 +323,24 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	if is_cutin:
 		psb.bg_color = Color(bg_col.r * 0.85, bg_col.g * 0.85, bg_col.b * 0.85, 0.94)
 		psb.border_color = accent
+		psb.set_border_width_all(3)
 	elif tpl == "FLASHBACK_TORN":
-		psb.bg_color = Color(0.14, 0.11, 0.075, 0.98)
-		psb.border_color = Color(0.56, 0.42, 0.24, 0.92)
+		psb.bg_color = Color(0.82, 0.74, 0.59, 0.99)
+		psb.border_color = Color(0.14, 0.09, 0.05, 1.0)
+		psb.set_border_width_all(5)
 	else:
-		psb.bg_color = Color(0.095, 0.075, 0.056, 0.98)
-		psb.border_color = accent
+		# Authentic antique cream-parchment graphic-novel page with bold India-ink gutter frame
+		psb.bg_color = Color(0.89, 0.82, 0.69, 0.99)
+		psb.border_color = Color(0.05, 0.035, 0.025, 1.0)
+		psb.set_border_width_all(5)
 	_page_pan.add_theme_stylebox_override("panel", psb)
+
+	if is_instance_valid(_title_lbl):
+		_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.46) if is_cutin else Color(0.12, 0.075, 0.04))
+		_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02) if is_cutin else Color(0.96, 0.90, 0.78, 0.85))
+		_title_lbl.add_theme_constant_override("outline_size", 5 if is_cutin else 3)
+	if is_instance_valid(_progress_lbl):
+		_progress_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62) if is_cutin else Color(0.22, 0.15, 0.09))
 
 	var margin_node := _page_pan.get_parent() as MarginContainer
 	if margin_node != null:
@@ -479,48 +490,69 @@ func _draw_comic_speech_balloon(b_ctrl: Control, b_style: String, tail_dir: Stri
 	var s := b_ctrl.size
 	if s.x < 30.0 or s.y < 24.0:
 		return
-	var r_body := Rect2(Vector2(2.0, 12.0), Vector2(s.x - 6.0, s.y - 16.0))
-	var fill := Color(0.96, 0.91, 0.80, 0.97)
+	var r_body := Rect2(Vector2(4.0, 12.0), Vector2(s.x - 10.0, s.y - 16.0))
+	var fill := Color(0.98, 0.95, 0.87, 0.98)
 	var border := Color(0.05, 0.03, 0.02, 1.0)
 	if b_style == "ghost":
-		fill = Color(0.06, 0.11, 0.14, 0.95)
-		border = Color(0.42, 0.90, 1.0, 0.96)
+		fill = Color(0.06, 0.12, 0.16, 0.96)
+		border = Color(0.45, 0.92, 1.0, 0.98)
 	elif b_style == "shout":
-		fill = Color(0.20, 0.05, 0.05, 0.97)
-		border = Color(1.0, 0.72, 0.24, 1.0)
+		fill = Color(0.24, 0.05, 0.05, 0.98)
+		border = Color(1.0, 0.78, 0.24, 1.0)
 
-	# Drop ink shadow behind balloon
-	var sh_rect := Rect2(r_body.position + Vector2(3.0, 3.0), r_body.size)
-	b_ctrl.draw_rect(sh_rect, Color(0.02, 0.015, 0.015, 0.65), true)
+	# Build rounded organic graphic-novel balloon contour (or spiky shout burst)
+	var center := r_body.get_center()
+	var rx := r_body.size.x * 0.5
+	var ry := r_body.size.y * 0.5
+	var pts := PackedVector2Array()
+	var segs := 32
+	for i in range(segs):
+		var a := float(i) * TAU / float(segs)
+		# Superellipse exponent ~3.4 gives authentic comic balloon shoulder curvature
+		var ca := cos(a)
+		var sa := sin(a)
+		var sx := signf(ca) * pow(absf(ca), 0.58)
+		var sy := signf(sa) * pow(absf(sa), 0.58)
+		var r_mul := 1.0
+		if b_style == "shout":
+			r_mul = 1.08 if (i % 2 == 0) else 0.90
+		elif b_style == "ghost":
+			r_mul = 1.0 + 0.05 * sin(a * 8.0)
+		pts.append(center + Vector2(sx * rx * r_mul, sy * ry * r_mul))
 
-	# Main comic speech balloon body with hand-ruled inner woodcut filigree line
-	b_ctrl.draw_rect(r_body, fill, true)
-	b_ctrl.draw_rect(r_body, border, false, 2.8)
-	var inner_col := Color(border.r, border.g, border.b, 0.30)
-	b_ctrl.draw_rect(Rect2(r_body.position + Vector2(3.5, 3.5), r_body.size - Vector2(7.0, 7.0)), inner_col, false, 1.0)
-	for hk in range(4):
-		var hx := r_body.end.x - 16.0 + float(hk) * 3.5
-		b_ctrl.draw_line(Vector2(hx, r_body.end.y - 3.0), Vector2(hx + 3.0, r_body.end.y - 7.0), inner_col, 1.0)
-	if b_style == "ghost":
-		b_ctrl.draw_rect(Rect2(r_body.position + Vector2(3, 3), r_body.size - Vector2(6, 6)), Color(1.0, 0.86, 0.42, 0.35), false, 1.0)
-	elif b_style == "shout":
-		# Spiky dramatic outer notches for shout bursts
-		for k in range(4):
-			var px := lerpf(r_body.position.x + 18.0, r_body.end.x - 18.0, float(k) / 3.0)
-			b_ctrl.draw_line(Vector2(px, r_body.position.y), Vector2(px - 4.0, r_body.position.y - 5.0), border, 2.0)
+	# Drop ink shadow offset
+	var sh_pts := PackedVector2Array()
+	for pt in pts:
+		sh_pts.append(pt + Vector2(3.5, 3.5))
+	b_ctrl.draw_colored_polygon(sh_pts, Color(0.03, 0.02, 0.015, 0.55))
 
-	# Pointed triangular speech tail aimed toward speaker
+	# Tail geometry anchored into the balloon interior so fill merges seamlessly
 	var tx := s.x * 0.50
 	if tail_dir == "up_left":
-		tx = s.x * 0.26
+		tx = s.x * 0.24
 	elif tail_dir == "up_right":
-		tx = s.x * 0.74
-	var tail_tip := Vector2(tx - 6.0, 1.0)
-	var tail_l := Vector2(tx - 11.0, r_body.position.y + 1.5)
-	var tail_r := Vector2(tx + 9.0, r_body.position.y + 1.5)
+		tx = s.x * 0.76
+	var tail_tip := Vector2(tx - 6.0, 0.5)
+	var tail_l := Vector2(tx - 10.0, r_body.position.y + 4.0)
+	var tail_r := Vector2(tx + 9.0, r_body.position.y + 4.0)
+
+	b_ctrl.draw_colored_polygon(pts, fill)
 	b_ctrl.draw_colored_polygon(PackedVector2Array([tail_tip, tail_l, tail_r]), fill)
-	b_ctrl.draw_line(tail_l, tail_tip, border, 2.6, true)
-	b_ctrl.draw_line(tail_tip, tail_r, border, 2.6, true)
+
+	# Crisp India-ink balloon outline + inner fine woodcut accent line
+	var closed := PackedVector2Array(pts)
+	closed.append(pts[0])
+	b_ctrl.draw_polyline(closed, border, 3.0, true)
+	var inner_pts := PackedVector2Array()
+	for pt in pts:
+		inner_pts.append(center + (pt - center) * Vector2(0.955, 0.90))
+	inner_pts.append(inner_pts[0])
+	b_ctrl.draw_polyline(inner_pts, Color(border.r, border.g, border.b, 0.22), 1.0, true)
+
+	# Cover tail seam and stroke tail edges
+	b_ctrl.draw_colored_polygon(PackedVector2Array([tail_tip, tail_l, tail_r]), fill)
+	b_ctrl.draw_line(tail_l, tail_tip, border, 2.8, true)
+	b_ctrl.draw_line(tail_tip, tail_r, border, 2.8, true)
 
 
 func _rebuild_panels() -> void:
@@ -537,11 +569,11 @@ func _rebuild_panels() -> void:
 		card.modulate.a = 0.0
 		card.z_index = pi
 		var csb := StyleBoxFlat.new()
-		csb.bg_color = Color(0.075, 0.062, 0.050, 1.0)
-		csb.border_color = Color(0.76, 0.58, 0.24, 0.96) if tpl == "FLASHBACK_TORN" else Color(0.03, 0.025, 0.02, 1.0)
-		csb.set_border_width_all(4 if tpl != "FLASHBACK_TORN" else 3)
-		csb.set_corner_radius_all(6 if tpl != "TRIPTYCH_TALL" else 14)
-		csb.set_content_margin_all(6)
+		csb.bg_color = Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.16, 0.12, 0.085, 1.0)
+		csb.border_color = Color(0.32, 0.21, 0.11, 0.96) if tpl == "FLASHBACK_TORN" else Color(0.04, 0.028, 0.02, 1.0)
+		csb.set_border_width_all(4)
+		csb.set_corner_radius_all(4 if tpl != "TRIPTYCH_TALL" else 12)
+		csb.set_content_margin_all(5)
 		card.add_theme_stylebox_override("panel", csb)
 		_stage_area.add_child(card)
 
@@ -575,16 +607,36 @@ func _rebuild_panels() -> void:
 			stamp_lbl.text = stamp_txt
 			stamp_lbl.anchor_left = 1.0; stamp_lbl.anchor_right = 1.0
 			stamp_lbl.anchor_top = 0.0; stamp_lbl.anchor_bottom = 0.0
-			stamp_lbl.offset_left = -130; stamp_lbl.offset_right = -10
-			stamp_lbl.offset_top = 10; stamp_lbl.offset_bottom = 46
+			stamp_lbl.offset_left = -138; stamp_lbl.offset_right = -10
+			stamp_lbl.offset_top = 8; stamp_lbl.offset_bottom = 50
 			stamp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			stamp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			stamp_lbl.rotation_degrees = -9.0
 			stamp_lbl.scale = Vector2(0.2, 0.2)
 			stamp_lbl.add_theme_font_override("font", _font_disp)
-			stamp_lbl.add_theme_font_size_override("font_size", 22)
-			stamp_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28))
+			stamp_lbl.add_theme_font_size_override("font_size", 21)
+			stamp_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.42))
 			stamp_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.02))
 			stamp_lbl.add_theme_constant_override("outline_size", 7)
+			var burst_bg := Control.new()
+			burst_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+			burst_bg.show_behind_parent = true
+			burst_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var bg_cap := burst_bg
+			burst_bg.draw.connect(func():
+				var st_sz := bg_cap.size
+				var ctr := st_sz * 0.5
+				var star := PackedVector2Array()
+				for si in range(16):
+					var ang := float(si) * TAU / 16.0
+					var rr := 1.0 if (si % 2 == 0) else 0.72
+					star.append(ctr + Vector2(cos(ang) * st_sz.x * 0.52 * rr, sin(ang) * st_sz.y * 0.62 * rr))
+				bg_cap.draw_colored_polygon(star, Color(0.72, 0.14, 0.09, 0.96))
+				var star_loop := PackedVector2Array(star)
+				star_loop.append(star[0])
+				bg_cap.draw_polyline(star_loop, Color(0.04, 0.02, 0.02, 1.0), 2.5, true)
+			)
+			stamp_lbl.add_child(burst_bg)
 			art_holder.add_child(stamp_lbl)
 
 		# Hand-Inked Comic Speech Balloon with Pointed Tail
@@ -625,13 +677,14 @@ func _rebuild_panels() -> void:
 			bmargin.add_child(blbl)
 			art_clip.add_child(bpan)
 
-		# Narrator Caption Strip
+		# Narrator Caption Strip (Antique printed graphic-novel caption plaque)
+		var is_cutin_tpl := (tpl == "MID_BATTLE_CUTIN")
 		var cap_pan := PanelContainer.new()
 		var cap_sb := StyleBoxFlat.new()
-		cap_sb.bg_color = Color(0.13, 0.095, 0.06, 0.96)
-		cap_sb.border_color = Color(accent.r, accent.g, accent.b, 0.75)
-		cap_sb.set_border_width_all(1)
-		cap_sb.set_corner_radius_all(4)
+		cap_sb.bg_color = Color(0.13, 0.095, 0.06, 0.96) if is_cutin_tpl else Color(0.95, 0.89, 0.74, 0.98)
+		cap_sb.border_color = Color(accent.r, accent.g, accent.b, 0.75) if is_cutin_tpl else Color(0.06, 0.04, 0.025, 0.96)
+		cap_sb.set_border_width_all(1 if is_cutin_tpl else 2)
+		cap_sb.set_corner_radius_all(3)
 		cap_sb.set_content_margin_all(6)
 		cap_pan.add_theme_stylebox_override("panel", cap_sb)
 		vb.add_child(cap_pan)
@@ -644,7 +697,7 @@ func _rebuild_panels() -> void:
 		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		cap_lbl.add_theme_font_override("font", _font_quill if tpl == "FLASHBACK_TORN" else _font_body)
 		cap_lbl.add_theme_font_size_override("font_size", 11 if is_stacked else 12)
-		cap_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78))
+		cap_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78) if is_cutin_tpl else Color(0.10, 0.065, 0.04))
 		cap_pan.add_child(cap_lbl)
 
 		var ink_cover: ColorRect = null
@@ -1219,113 +1272,291 @@ func _draw_comic_motif(cv: Control, motif: String, accent: Color, _idx: int) -> 
 	var s := cv.size
 	if s.x < 20.0 or s.y < 20.0:
 		return
-	var bg_c := Color(0.11, 0.085, 0.068)
+	var ink := Color(0.04, 0.028, 0.022)
+	var paper := Color(0.92, 0.85, 0.70)
+	var warm_sky := Color(0.16, 0.12, 0.09)
 	if motif == "sepia_flashback":
-		bg_c = Color(0.22, 0.17, 0.11)
+		warm_sky = Color(0.24, 0.18, 0.12)
 	elif motif == "sunrise_tavern":
-		bg_c = Color(0.26, 0.18, 0.09)
-	cv.draw_rect(Rect2(Vector2.ZERO, s), bg_c)
+		warm_sky = Color(0.28, 0.19, 0.10)
+	elif motif in ["desert_obelisk", "pharaoh_scarab", "lighthouse_flame"]:
+		warm_sky = Color(0.22, 0.16, 0.09)
+	elif motif in ["anne_compass", "galleon_storm", "ship_broadside", "speakeasy_alley", "prison_bars"]:
+		warm_sky = Color(0.10, 0.13, 0.18)
+	cv.draw_rect(Rect2(Vector2.ZERO, s), warm_sky)
 
 	var c := Vector2(s.x * 0.5, s.y * 0.44)
-	var ink := Color(0.04, 0.03, 0.025)
 	var pulse := 0.88 + 0.12 * sin(_fx_time * 3.4)
 
-	cv.draw_circle(c, minf(s.x, s.y) * 0.48 * pulse, Color(accent.r, accent.g, accent.b, 0.13))
-	cv.draw_circle(c, minf(s.x, s.y) * 0.28 * pulse, Color(accent.r, accent.g, accent.b, 0.18))
-	for hy in range(6, int(s.y), 12):
-		cv.draw_line(Vector2(0, float(hy)), Vector2(s.x, float(hy)), Color(0.04, 0.03, 0.025, 0.30), 1.0)
+	# Radial woodcut spotlight & engraved horizontal sky lines
+	cv.draw_circle(c, minf(s.x, s.y) * 0.54 * pulse, Color(accent.r, accent.g, accent.b, 0.16))
+	cv.draw_circle(c, minf(s.x, s.y) * 0.34 * pulse, Color(accent.r, accent.g, accent.b, 0.24))
+	for hy in range(6, int(s.y), 9):
+		cv.draw_line(Vector2(0, float(hy)), Vector2(s.x, float(hy)), Color(0.03, 0.02, 0.015, 0.24), 1.0)
+	# Engraved horizon ground band for grounded scenes
+	cv.draw_rect(Rect2(0.0, s.y * 0.76, s.x, s.y * 0.24), Color(0.06, 0.045, 0.035, 0.65))
+	cv.draw_line(Vector2(0.0, s.y * 0.76), Vector2(s.x, s.y * 0.76), ink, 2.5)
 
 	match motif:
 		"rain_tavern", "sunrise_tavern":
-			var glow_col := Color(1.0, 0.86, 0.42, 0.62) if motif == "sunrise_tavern" else Color(0.45, 0.72, 0.95, 0.28)
-			cv.draw_rect(Rect2(c.x - 62, c.y - 78, 124, 146), Color(0.14, 0.10, 0.07, 0.65), false, 3.0)
+			var glow_col := Color(1.0, 0.86, 0.42, 0.72) if motif == "sunrise_tavern" else Color(0.45, 0.74, 0.96, 0.36)
+			cv.draw_circle(c + Vector2(0, -10), 78.0 * pulse, Color(accent.r, accent.g, accent.b, 0.24))
+			cv.draw_rect(Rect2(c.x - 66, c.y - 80, 132, 150), Color(0.14, 0.10, 0.07, 0.85))
 			cv.draw_rect(Rect2(c.x - 56, c.y - 72, 112, 134), glow_col)
 			cv.draw_rect(Rect2(c.x - 56, c.y - 72, 112, 134), ink, false, 4.5)
 			cv.draw_line(Vector2(c.x, c.y - 72), Vector2(c.x, c.y + 62), ink, 3.0)
 			cv.draw_line(Vector2(c.x - 56, c.y - 4), Vector2(c.x + 56, c.y - 4), ink, 3.0)
-			for gx in range(-48, 52, 16):
-				cv.draw_line(Vector2(c.x + float(gx), c.y - 72), Vector2(c.x + float(gx) - 18.0, c.y + 62), Color(accent.r, accent.g, accent.b, 0.12), 1.4)
+			# Hanging tavern mug sign
+			cv.draw_line(Vector2(c.x + 58, c.y - 68), Vector2(c.x + 86, c.y - 68), ink, 3.0)
+			cv.draw_rect(Rect2(c.x + 68, c.y - 64, 24, 26), Color(0.86, 0.68, 0.26))
+			cv.draw_rect(Rect2(c.x + 68, c.y - 64, 24, 26), ink, false, 2.2)
+			for gx in range(-54, 56, 14):
+				cv.draw_line(Vector2(c.x + float(gx), c.y - 72), Vector2(c.x + float(gx) - 20.0, c.y + 62), Color(paper.r, paper.g, paper.b, 0.22), 1.4)
 		"spirko_lantern", "theodoric_lantern", "sepia_flashback":
-			cv.draw_circle(c + Vector2(38, -10), 48.0 * pulse, Color(accent.r, accent.g, accent.b, 0.32))
-			cv.draw_circle(c + Vector2(38, -10), 26.0 * pulse, Color(1.0, 0.92, 0.56, 0.26))
+			cv.draw_circle(c + Vector2(40, -12), 54.0 * pulse, Color(accent.r, accent.g, accent.b, 0.34))
+			cv.draw_circle(c + Vector2(40, -12), 28.0 * pulse, Color(1.0, 0.94, 0.62, 0.38))
+			# Cloak + wide hood shoulders with crosshatching
 			cv.draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-48, 78), c + Vector2(-34, -8), c + Vector2(34, -8), c + Vector2(48, 78)
-			]), Color(0.13, 0.12, 0.15))
-			cv.draw_circle(c + Vector2(0, -26), 22.0, Color(0.84, 0.74, 0.58))
+				c + Vector2(-56, 80), c + Vector2(-38, -10), c + Vector2(38, -10), c + Vector2(56, 80)
+			]), Color(0.14, 0.11, 0.10))
+			cv.draw_polyline(PackedVector2Array([
+				c + Vector2(-56, 80), c + Vector2(-38, -10), c + Vector2(38, -10), c + Vector2(56, 80)
+			]), ink, 3.5)
+			cv.draw_circle(c + Vector2(0, -28), 23.0, Color(0.86, 0.76, 0.58))
+			cv.draw_arc(c + Vector2(0, -28), 23.0, 0.0, TAU, 24, ink, 2.8)
 			cv.draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-36, -34), c + Vector2(0, -80), c + Vector2(36, -34)
+				c + Vector2(-42, -34), c + Vector2(0, -86), c + Vector2(42, -34)
 			]), ink)
-			cv.draw_circle(c + Vector2(-7, -27), 3.0, accent)
-			cv.draw_circle(c + Vector2(7, -27), 3.0, accent)
-			cv.draw_rect(Rect2(c.x + 28, c.y - 16, 20, 30), Color(accent.r, accent.g, accent.b, 0.92))
-			cv.draw_rect(Rect2(c.x + 28, c.y - 16, 20, 30), ink, false, 2.2)
+			cv.draw_circle(c + Vector2(-7, -28), 3.2, accent)
+			cv.draw_circle(c + Vector2(7, -28), 3.2, accent)
+			# Brass lantern in hand
+			cv.draw_line(Vector2(c.x + 38, c.y - 26), Vector2(c.x + 38, c.y - 16), ink, 2.5)
+			cv.draw_rect(Rect2(c.x + 28, c.y - 16, 22, 32), Color(accent.r, accent.g, accent.b, 0.94))
+			cv.draw_rect(Rect2(c.x + 28, c.y - 16, 22, 32), ink, false, 2.5)
 		"five_seals", "seal_crack":
-			cv.draw_arc(c, 54.0, 0.0, TAU, 40, Color(accent.r, accent.g, accent.b, 0.30), 1.5, true)
+			cv.draw_arc(c, 58.0, 0.0, TAU, 40, Color(accent.r, accent.g, accent.b, 0.42), 2.0, true)
+			cv.draw_arc(c, 34.0, 0.0, TAU, 32, Color(paper.r, paper.g, paper.b, 0.25), 1.4, true)
 			for si in range(5):
 				var ang := float(si) * (TAU / 5.0) - PI * 0.5
-				var p := c + Vector2(cos(ang), sin(ang)) * 54.0
-				cv.draw_circle(p, 21.0, Color(accent.r, accent.g, accent.b, 0.22))
-				cv.draw_circle(p, 19.0, Color(accent.r, accent.g, accent.b, 0.76))
-				cv.draw_arc(p, 19.0, 0.0, TAU, 24, ink, 2.5)
+				var p := c + Vector2(cos(ang), sin(ang)) * 56.0
+				cv.draw_circle(p, 22.0, Color(accent.r, accent.g, accent.b, 0.24))
+				cv.draw_circle(p, 18.0, Color(accent.r, accent.g, accent.b, 0.85))
+				cv.draw_arc(p, 18.0, 0.0, TAU, 24, ink, 2.8)
+				cv.draw_line(c, p, Color(accent.r, accent.g, accent.b, 0.26), 1.6)
 			if motif == "seal_crack":
-				cv.draw_line(c + Vector2(-58, -62), c + Vector2(58, 62), Color(1.0, 0.94, 0.58), 4.5)
-				cv.draw_line(c + Vector2(-30, -10), c + Vector2(22, -48), Color(1.0, 0.94, 0.58), 2.5)
+				cv.draw_line(c + Vector2(-62, -66), c + Vector2(62, 66), Color(1.0, 0.95, 0.58), 5.0)
+				cv.draw_line(c + Vector2(-34, -12), c + Vector2(26, -50), Color(1.0, 0.95, 0.58), 2.8)
 		"deal_cards":
 			for ci in range(4):
-				var off := (float(ci) - 1.5) * 28.0
-				cv.draw_set_transform(c + Vector2(off, absf(off) * 0.2), (float(ci) - 1.5) * 0.16, Vector2.ONE)
-				cv.draw_rect(Rect2(-24, -36, 48, 72), Color(0.90, 0.84, 0.70))
-				cv.draw_rect(Rect2(-24, -36, 48, 72), ink, false, 3.0)
+				var off := (float(ci) - 1.5) * 30.0
+				cv.draw_set_transform(c + Vector2(off, absf(off) * 0.22), (float(ci) - 1.5) * 0.17, Vector2.ONE)
+				cv.draw_rect(Rect2(-24, -36, 48, 72), Color(0.95, 0.89, 0.74))
+				cv.draw_rect(Rect2(-24, -36, 48, 72), ink, false, 3.2)
 				cv.draw_rect(Rect2(-18, -30, 36, 60), accent, false, 2.0)
-				cv.draw_circle(Vector2.ZERO, 9.0, ink)
-				cv.draw_circle(Vector2.ZERO, 5.5, accent)
+				cv.draw_circle(Vector2.ZERO, 10.0, ink)
+				cv.draw_circle(Vector2.ZERO, 6.0, accent)
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		"lighthouse_flame":
-			cv.draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-26, 74), c + Vector2(-14, -46), c + Vector2(14, -46), c + Vector2(26, 74)
-			]), Color(0.76, 0.68, 0.54))
-			cv.draw_polyline(PackedVector2Array([
-				c + Vector2(-26, 74), c + Vector2(-14, -46), c + Vector2(14, -46), c + Vector2(26, 74)
-			]), ink, 3.0)
-			cv.draw_circle(c + Vector2(0, -56), 24.0 * pulse, Color(accent.r, accent.g, accent.b, 0.72))
-			cv.draw_line(c + Vector2(0, -56), c + Vector2(-95, -90), Color(accent.r, accent.g, accent.b, 0.35), 14.0)
-			cv.draw_line(c + Vector2(0, -56), c + Vector2(95, -90), Color(accent.r, accent.g, accent.b, 0.35), 14.0)
-		"roman_wall":
-			cv.draw_rect(Rect2(c.x - 86, c.y + 4, 172, 68), Color(0.54, 0.44, 0.36))
-			cv.draw_rect(Rect2(c.x - 86, c.y + 4, 172, 68), ink, false, 3.5)
-			for bi in range(5):
-				var bx := c.x - 78.0 + float(bi) * 34.0
-				cv.draw_rect(Rect2(bx, c.y - 16, 22, 20), Color(0.54, 0.44, 0.36))
-				cv.draw_rect(Rect2(bx, c.y - 16, 22, 20), ink, false, 2.5)
-		"venetian_mask":
-			cv.draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-62, -16), c + Vector2(-22, -34), c + Vector2(0, -18), c + Vector2(22, -34), c + Vector2(62, -16),
-				c + Vector2(46, 26), c + Vector2(0, 12), c + Vector2(-46, 26)
-			]), Color(0.95, 0.80, 0.34))
-			cv.draw_circle(c + Vector2(-24, -6), 11.0, ink)
-			cv.draw_circle(c + Vector2(24, -6), 11.0, ink)
-			cv.draw_circle(c + Vector2(-24, -6), 4.0, accent)
-			cv.draw_circle(c + Vector2(24, -6), 4.0, accent)
-		"ship_broadside":
-			cv.draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-84, 12), c + Vector2(84, 12), c + Vector2(64, 58), c + Vector2(-64, 58)
-			]), Color(0.28, 0.20, 0.14))
-			cv.draw_rect(Rect2(c.x - 4, c.y - 76, 8, 88), ink)
-			cv.draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-38, -68), c + Vector2(44, -68), c + Vector2(36, -6), c + Vector2(-32, -6)
-			]), Color(0.88, 0.84, 0.74))
+		"desert_obelisk":
+			# Egyptian pyramids + central carved obelisk + desert sun disk
+			cv.draw_circle(c + Vector2(54, -44), 24.0 * pulse, Color(1.0, 0.84, 0.34, 0.86))
+			cv.draw_arc(c + Vector2(54, -44), 24.0 * pulse, 0.0, TAU, 28, ink, 2.2)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-95, 62), c + Vector2(-42, -16), c + Vector2(14, 62)]), Color(0.68, 0.52, 0.28))
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-95, 62), c + Vector2(-42, -16), c + Vector2(14, 62)]), ink, 3.0)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 66), c + Vector2(-8, -56), c + Vector2(0, -76), c + Vector2(8, -56), c + Vector2(12, 66)]), Color(0.84, 0.68, 0.38))
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-12, 66), c + Vector2(-8, -56), c + Vector2(0, -76), c + Vector2(8, -56), c + Vector2(12, 66)]), ink, 3.2)
+			for gy in range(-42, 52, 16):
+				cv.draw_line(Vector2(c.x - 5, c.y + float(gy)), Vector2(c.x + 5, c.y + float(gy)), ink, 1.8)
+		"pharaoh_scarab":
+			# Winged Khepri scarab crest in hammered gold
+			for side in [-1.0, 1.0]:
+				var wp := PackedVector2Array([
+					c + Vector2(side * 18, -6),
+					c + Vector2(side * 96, -34),
+					c + Vector2(side * 86, 2),
+					c + Vector2(side * 22, 16),
+				])
+				cv.draw_colored_polygon(wp, Color(0.92, 0.72, 0.26))
+				wp.append(wp[0])
+				cv.draw_polyline(wp, ink, 2.8)
+			cv.draw_circle(c, 28.0, Color(0.98, 0.80, 0.28))
+			cv.draw_arc(c, 28.0, 0.0, TAU, 28, ink, 3.5)
+			cv.draw_line(c + Vector2(0, -28), c + Vector2(0, 28), ink, 2.5)
+			cv.draw_circle(c + Vector2(0, -40), 14.0 * pulse, Color(1.0, 0.45, 0.18, 0.90))
+			cv.draw_arc(c + Vector2(0, -40), 14.0 * pulse, 0.0, TAU, 20, ink, 2.4)
+		"colosseum_fire":
+			# Flavian amphitheatre tiers + arena fire glow
+			cv.draw_circle(c + Vector2(0, 10), 56.0 * pulse, Color(1.0, 0.44, 0.16, 0.35))
+			cv.draw_rect(Rect2(c.x - 86, c.y - 34, 172, 86), Color(0.76, 0.66, 0.50))
+			cv.draw_rect(Rect2(c.x - 86, c.y - 34, 172, 86), ink, false, 3.5)
+			for row in range(2):
+				for col_i in range(5):
+					var ax := c.x - 74.0 + float(col_i) * 32.0
+					var ay := c.y - 24.0 + float(row) * 38.0
+					cv.draw_rect(Rect2(ax, ay, 20, 28), Color(0.12, 0.07, 0.05))
+					cv.draw_rect(Rect2(ax, ay, 20, 28), ink, false, 2.2)
+		"caesar_eagle":
+			# Roman Legion Aquila standard + laurel wreath
+			cv.draw_arc(c, 52.0, 0.25, PI - 0.25, 24, Color(0.38, 0.72, 0.36), 6.0)
+			cv.draw_line(c + Vector2(0, -56), c + Vector2(0, 74), ink, 5.0)
+			cv.draw_rect(Rect2(c.x - 24, c.y + 8, 48, 22), Color(0.72, 0.14, 0.14))
+			cv.draw_rect(Rect2(c.x - 24, c.y + 8, 48, 22), ink, false, 2.4)
+			for side in [-1.0, 1.0]:
+				var ep := PackedVector2Array([c + Vector2(0, -26), c + Vector2(side * 66, -48), c + Vector2(side * 50, -14), c + Vector2(0, -8)])
+				cv.draw_colored_polygon(ep, Color(0.96, 0.78, 0.28))
+				ep.append(ep[0])
+				cv.draw_polyline(ep, ink, 2.6)
+			cv.draw_circle(c + Vector2(0, -24), 14.0, Color(0.98, 0.82, 0.30))
+			cv.draw_arc(c + Vector2(0, -24), 14.0, 0.0, TAU, 20, ink, 2.8)
+		"prague_spires":
+			# Gothic cathedral spires + arched bridge silhouette
+			for sx_off in [[-54.0, -48.0], [0.0, -76.0], [54.0, -52.0]]:
+				var bx := c.x + float(sx_off[0])
+				var top_y := c.y + float(sx_off[1])
+				cv.draw_colored_polygon(PackedVector2Array([Vector2(bx - 16, c.y + 42), Vector2(bx, top_y), Vector2(bx + 16, c.y + 42)]), Color(0.16, 0.14, 0.18))
+				cv.draw_polyline(PackedVector2Array([Vector2(bx - 16, c.y + 42), Vector2(bx, top_y), Vector2(bx + 16, c.y + 42)]), ink, 3.0)
+			cv.draw_rect(Rect2(c.x - 94, c.y + 38, 188, 32), Color(0.46, 0.38, 0.30))
+			cv.draw_rect(Rect2(c.x - 94, c.y + 38, 188, 32), ink, false, 3.0)
+			for ai in range(3):
+				cv.draw_circle(c + Vector2((float(ai) - 1.0) * 56.0, 62.0), 16.0, Color(0.08, 0.12, 0.18))
+		"charles_crown":
+			# Bohemian St. Wenceslas Royal Crown + ruby cross
+			var crown_pts := PackedVector2Array([
+				c + Vector2(-58, 30), c + Vector2(-66, -24), c + Vector2(-34, 4),
+				c + Vector2(0, -34), c + Vector2(34, 4), c + Vector2(66, -24),
+				c + Vector2(58, 30)
+			])
+			cv.draw_colored_polygon(crown_pts, Color(0.96, 0.78, 0.24))
+			crown_pts.append(crown_pts[0])
+			cv.draw_polyline(crown_pts, ink, 3.5)
+			cv.draw_line(c + Vector2(0, -60), c + Vector2(0, -28), Color(0.98, 0.84, 0.30), 5.0)
+			cv.draw_line(c + Vector2(-14, -46), c + Vector2(14, -46), Color(0.98, 0.84, 0.30), 5.0)
+			for gi in range(-2, 3):
+				cv.draw_circle(c + Vector2(float(gi) * 24.0, 14.0), 6.0, Color(0.84, 0.16, 0.18) if (gi % 2 == 0) else Color(0.20, 0.56, 0.88))
+				cv.draw_arc(c + Vector2(float(gi) * 24.0, 14.0), 6.0, 0.0, TAU, 14, ink, 1.8)
+		"anne_compass":
+			# Maritime brass compass rose
+			cv.draw_circle(c, 54.0, Color(0.18, 0.15, 0.11))
+			cv.draw_arc(c, 54.0, 0.0, TAU, 36, Color(0.92, 0.76, 0.32), 4.0)
+			cv.draw_arc(c, 58.0, 0.0, TAU, 36, ink, 3.0)
 			for ci in range(4):
-				cv.draw_circle(c + Vector2(-42.0 + float(ci) * 28.0, 32.0), 6.0, accent)
+				var ca := float(ci) * (PI * 0.5)
+				var dir := Vector2(cos(ca), sin(ca))
+				var perp := Vector2(-dir.y, dir.x)
+				cv.draw_colored_polygon(PackedVector2Array([c + dir * 48.0, c + perp * 11.0, c - perp * 11.0]), Color(0.96, 0.82, 0.34) if (ci % 2 == 0) else paper)
+			cv.draw_circle(c, 8.0, Color(0.82, 0.22, 0.18))
+			cv.draw_arc(c, 8.0, 0.0, TAU, 16, ink, 2.0)
+		"galleon_storm":
+			# Storm waves + listing galleon sails + lightning bolt
+			cv.draw_polyline(PackedVector2Array([c + Vector2(56, -86), c + Vector2(36, -34), c + Vector2(52, -32), c + Vector2(22, 18)]), Color(0.68, 0.94, 1.0), 4.0)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-78, 16), c + Vector2(78, 8), c + Vector2(56, 54), c + Vector2(-62, 56)]), Color(0.32, 0.22, 0.14))
+			cv.draw_rect(Rect2(c.x - 4, c.y - 70, 8, 84), ink)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-42, -62), c + Vector2(44, -68), c + Vector2(36, -6), c + Vector2(-36, 0)]), paper)
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-42, -62), c + Vector2(44, -68), c + Vector2(36, -6), c + Vector2(-36, 0), c + Vector2(-42, -62)]), ink, 2.8)
+		"speakeasy_alley":
+			# 1920s brick alley + vintage headlamp cones + neon door sign
+			cv.draw_rect(Rect2(c.x - 92, c.y - 72, 48, 144), Color(0.18, 0.12, 0.12))
+			cv.draw_rect(Rect2(c.x + 44, c.y - 72, 48, 144), Color(0.18, 0.12, 0.12))
+			cv.draw_rect(Rect2(c.x - 92, c.y - 72, 48, 144), ink, false, 3.0)
+			cv.draw_rect(Rect2(c.x + 44, c.y - 72, 48, 144), ink, false, 3.0)
+			cv.draw_rect(Rect2(c.x - 22, c.y - 18, 44, 82), Color(0.32, 0.22, 0.14))
+			cv.draw_rect(Rect2(c.x - 22, c.y - 18, 44, 82), ink, false, 3.0)
+			cv.draw_circle(c + Vector2(0, -42), 26.0 * pulse, Color(1.0, 0.82, 0.34, 0.45))
+			cv.draw_rect(Rect2(c.x - 32, c.y - 54, 64, 22), Color(0.76, 0.16, 0.14))
+			cv.draw_rect(Rect2(c.x - 32, c.y - 54, 64, 22), ink, false, 2.4)
+		"capone_ledger":
+			# Open crime syndicate ledger + gold coins + Tommy drum silhouette
+			cv.draw_rect(Rect2(c.x - 74, c.y - 44, 148, 96), paper)
+			cv.draw_rect(Rect2(c.x - 74, c.y - 44, 148, 96), ink, false, 3.5)
+			cv.draw_line(Vector2(c.x, c.y - 44), Vector2(c.x, c.y + 52), ink, 3.0)
+			for ly in range(-32, 44, 14):
+				cv.draw_line(Vector2(c.x - 62, c.y + float(ly)), Vector2(c.x - 10, c.y + float(ly)), Color(0.25, 0.18, 0.12), 2.0)
+				cv.draw_line(Vector2(c.x + 10, c.y + float(ly)), Vector2(c.x + 62, c.y + float(ly)), Color(0.25, 0.18, 0.12), 2.0)
+			cv.draw_circle(c + Vector2(36, 18), 16.0, Color(0.96, 0.78, 0.22))
+			cv.draw_arc(c + Vector2(36, 18), 16.0, 0.0, TAU, 20, ink, 2.5)
+		"lighthouse_flame":
+			for wy in range(4):
+				var yw := s.y * (0.78 + float(wy) * 0.05)
+				for wx in range(0, int(s.x), 28):
+					cv.draw_arc(Vector2(float(wx), yw), 12.0, 0.15, PI - 0.15, 8, Color(0.28, 0.56, 0.72, 0.45), 1.6)
+			cv.draw_rect(Rect2(c.x - 108, c.y + 44, 216, 36), Color(0.56, 0.46, 0.34))
+			cv.draw_rect(Rect2(c.x - 108, c.y + 44, 216, 36), ink, false, 2.8)
+			for arch_i in range(-3, 4):
+				cv.draw_circle(c + Vector2(float(arch_i) * 28.0, 68.0), 8.0, ink)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-42, 46), c + Vector2(-30, -14), c + Vector2(30, -14), c + Vector2(42, 46)]), Color(0.84, 0.74, 0.54))
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-42, 46), c + Vector2(-30, -14), c + Vector2(30, -14), c + Vector2(42, 46)]), ink, 3.0)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-24, -14), c + Vector2(-17, -56), c + Vector2(17, -56), c + Vector2(24, -14)]), Color(0.88, 0.78, 0.58))
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-24, -14), c + Vector2(-17, -56), c + Vector2(17, -56), c + Vector2(24, -14)]), ink, 2.8)
+			for sy in [-38, -22, 2, 20, 36]:
+				cv.draw_line(Vector2(c.x - 22.0, c.y + float(sy)), Vector2(c.x + 22.0, c.y + float(sy)), Color(0.24, 0.16, 0.10, 0.45), 1.3)
+			cv.draw_rect(Rect2(c.x - 14, c.y - 76, 28, 20), Color(0.18, 0.14, 0.10, 0.72), false, 2.5)
+			cv.draw_line(c + Vector2(-10, -76), c + Vector2(0, -90), ink, 2.5)
+			cv.draw_line(c + Vector2(10, -76), c + Vector2(0, -90), ink, 2.5)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -68), c + Vector2(-s.x * 0.46, -110), c + Vector2(-s.x * 0.46, -54)]), Color(accent.r, accent.g, accent.b, 0.18))
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -68), c + Vector2(s.x * 0.46, -110), c + Vector2(s.x * 0.46, -54)]), Color(accent.r, accent.g, accent.b, 0.18))
+			cv.draw_circle(c + Vector2(0, -68), 18.0 * pulse, Color(1.0, 0.90, 0.46, 0.88))
+			cv.draw_arc(c + Vector2(0, -68), 22.0 * pulse, 0.0, TAU, 24, Color(accent.r, accent.g, accent.b, 0.62), 2.0)
+			if _idx >= 1:
+				cv.draw_arc(c + Vector2(0, -24), 74.0, 0.0, TAU, 40, Color(0.96, 0.80, 0.36, 0.34), 2.0)
+				cv.draw_arc(c + Vector2(0, -24), 56.0, 0.4, PI * 1.65, 28, Color(0.45, 0.88, 1.0, 0.42), 1.8)
+				cv.draw_circle(c + Vector2(54, -44), 5.5, Color(1.0, 0.92, 0.56))
+				cv.draw_circle(c + Vector2(-50, -4), 4.5, Color(0.45, 0.90, 1.0))
+		"roman_wall":
+			# Londinium Roman fort battlements + river Thames fog + crossed gladius & wax seal
+			cv.draw_rect(Rect2(c.x - 102, c.y + 4, 204, 70), Color(0.60, 0.49, 0.39))
+			cv.draw_rect(Rect2(c.x - 102, c.y + 4, 204, 70), ink, false, 3.5)
+			for row in range(3):
+				var y_b := c.y + 18.0 + float(row) * 18.0
+				cv.draw_line(Vector2(c.x - 100, y_b), Vector2(c.x + 100, y_b), Color(0.18, 0.12, 0.08, 0.45), 1.5)
+			for bi in range(6):
+				var bx := c.x - 94.0 + float(bi) * 34.0
+				cv.draw_rect(Rect2(bx, c.y - 18, 22, 22), Color(0.64, 0.52, 0.41))
+				cv.draw_rect(Rect2(bx, c.y - 18, 22, 22), ink, false, 2.8)
+			cv.draw_line(c + Vector2(-42, -74), c + Vector2(42, 0), Color(0.84, 0.86, 0.90), 5.0)
+			cv.draw_line(c + Vector2(42, -74), c + Vector2(-42, 0), Color(0.84, 0.86, 0.90), 5.0)
+			cv.draw_circle(c + Vector2(0, -37), 16.0, Color(0.76, 0.16, 0.14))
+			cv.draw_arc(c + Vector2(0, -37), 16.0, 0.0, TAU, 24, ink, 2.5)
+		"venetian_mask":
+			# St. Mark's lagoon reflection + carnival masque with feathers & filigree
+			cv.draw_arc(c + Vector2(-46, -24), 48.0, 3.6, 5.2, 16, Color(0.82, 0.24, 0.28), 7.0)
+			cv.draw_arc(c + Vector2(46, -24), 48.0, 4.2, 5.8, 16, Color(0.82, 0.24, 0.28), 7.0)
+			var mpts := PackedVector2Array([
+				c + Vector2(-72, -16), c + Vector2(-28, -38), c + Vector2(0, -18), c + Vector2(28, -38), c + Vector2(72, -16),
+				c + Vector2(54, 28), c + Vector2(0, 14), c + Vector2(-54, 28)
+			])
+			cv.draw_colored_polygon(mpts, Color(0.96, 0.82, 0.34))
+			mpts.append(mpts[0])
+			cv.draw_polyline(mpts, ink, 3.2)
+			cv.draw_circle(c + Vector2(-26, -6), 12.0, ink)
+			cv.draw_circle(c + Vector2(26, -6), 12.0, ink)
+			cv.draw_circle(c + Vector2(-26, -6), 4.8, accent)
+			cv.draw_circle(c + Vector2(26, -6), 4.8, accent)
+		"ship_broadside":
+			# HMS Pearl three-masted frigate silhouette + brass gunports + rigging lines
+			cv.draw_line(c + Vector2(-90, 8), c + Vector2(0, -82), Color(0.88, 0.82, 0.68, 0.32), 1.4)
+			cv.draw_line(c + Vector2(90, 8), c + Vector2(0, -82), Color(0.88, 0.82, 0.68, 0.32), 1.4)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-92, 12), c + Vector2(92, 12), c + Vector2(68, 60), c + Vector2(-68, 60)]), Color(0.32, 0.22, 0.14))
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-92, 12), c + Vector2(92, 12), c + Vector2(68, 60), c + Vector2(-68, 60), c + Vector2(-92, 12)]), ink, 3.2)
+			cv.draw_rect(Rect2(c.x - 4, c.y - 82, 8, 94), ink)
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-46, -72), c + Vector2(52, -72), c + Vector2(40, -6), c + Vector2(-38, -6)]), paper)
+			cv.draw_polyline(PackedVector2Array([c + Vector2(-46, -72), c + Vector2(52, -72), c + Vector2(40, -6), c + Vector2(-38, -6), c + Vector2(-46, -72)]), ink, 2.8)
+			for ci in range(4):
+				cv.draw_circle(c + Vector2(-44.0 + float(ci) * 29.0, 34.0), 7.0, accent)
+				cv.draw_arc(c + Vector2(-44.0 + float(ci) * 29.0, 34.0), 7.0, 0.0, TAU, 16, ink, 2.0)
 		"prison_bars":
-			cv.draw_rect(Rect2(c.x - 76, c.y - 68, 152, 136), Color(0.14, 0.16, 0.20))
+			# Alcatraz cellblock iron bars + hanging naked bulb + ledger cards behind cage
+			cv.draw_rect(Rect2(c.x - 86, c.y - 72, 172, 144), Color(0.14, 0.17, 0.22))
+			cv.draw_circle(c + Vector2(0, -48), 32.0 * pulse, Color(1.0, 0.86, 0.38, 0.32))
+			cv.draw_circle(c + Vector2(0, -48), 9.0, Color(1.0, 0.92, 0.56))
 			for pi in range(6):
-				var px := c.x - 60.0 + float(pi) * 24.0
-				cv.draw_line(Vector2(px, c.y - 68), Vector2(px, c.y + 68), Color(0.70, 0.76, 0.84), 5.0)
-			cv.draw_rect(Rect2(c.x - 76, c.y - 68, 152, 136), ink, false, 4.0)
+				var px := c.x - 66.0 + float(pi) * 26.0
+				cv.draw_line(Vector2(px, c.y - 72), Vector2(px, c.y + 72), Color(0.76, 0.82, 0.88), 5.5)
+				cv.draw_line(Vector2(px - 2.0, c.y - 72), Vector2(px - 2.0, c.y + 72), ink, 1.5)
+			cv.draw_line(Vector2(c.x - 86, c.y), Vector2(c.x + 86, c.y), ink, 6.0)
+			cv.draw_rect(Rect2(c.x - 86, c.y - 72, 172, 144), ink, false, 4.5)
 		_:
 			for ri in range(14):
 				var ra := float(ri) * (TAU / 14.0) + _fx_time * 0.12
-				cv.draw_line(c, c + Vector2(cos(ra), sin(ra)) * 130.0, Color(accent.r, accent.g, accent.b, 0.20), 2.0)
+				cv.draw_line(c, c + Vector2(cos(ra), sin(ra)) * 130.0, Color(accent.r, accent.g, accent.b, 0.22), 2.0)
 			cv.draw_circle(c, 50.0, Color(accent.r, accent.g, accent.b, 0.84))
 			cv.draw_arc(c, 50.0, 0.0, TAU, 36, ink, 4.0)
 			cv.draw_arc(c, 36.0, 0.0, TAU, 28, Color(0.98, 0.92, 0.72), 2.5)

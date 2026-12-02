@@ -91,101 +91,85 @@ func _draw_woodcut_compass_rose(c: Control, center: Vector2, radius: float, t: f
 	c.draw_arc(center, radius * 0.13, 0.0, TAU, 16, ink, 1.4, true)
 
 
-func _draw_woodcut_city_silhouette(c: Control, era_id: String, stage_idx: int, base: Vector2, is_unlocked: bool, is_active: bool, is_completed: bool, t: float) -> void:
-	var ink := Color(0.07, 0.05, 0.03, 0.92 if is_unlocked else 0.54)
-	var stone_lit := Color(0.92, 0.82, 0.62, 0.90 if is_unlocked else 0.42)
-	var stone_mid := Color(0.70, 0.58, 0.40, 0.88 if is_unlocked else 0.36)
-	var lantern := Color(1.0, 0.78, 0.28, (0.72 + 0.28 * sin(t * 5.2 + float(stage_idx) * 1.7)) if is_unlocked else 0.18)
-	var anchor := base + Vector2(0.0, -34.0)
+func _draw_woodcut_cloud_bank(c: Control, center: Vector2, stage_idx: int, t: float) -> void:
+	# Detailed hand-inked woodcut cumulus storm cloud cluster covering locked locations
+	var ink := Color(0.06, 0.045, 0.035, 0.94)
+	var shadow_col := Color(0.28, 0.24, 0.20, 0.90)
+	var mid_col := Color(0.66, 0.58, 0.45, 0.92)
+	var cream_top := Color(0.92, 0.85, 0.70, 0.94)
 
-	# Ground engraved hillock pedestal under each settlement
-	c.draw_rect(Rect2(anchor.x - 36.0, anchor.y - 2.0, 72.0, 5.0), Color(0.09, 0.06, 0.04, 0.45), true)
-	c.draw_line(Vector2(anchor.x - 40.0, anchor.y), Vector2(anchor.x + 40.0, anchor.y), ink, 2.0, true)
+	var drift_x := sin(t * 0.75 + float(stage_idx) * 1.9) * 4.5
+	var drift_y := cos(t * 0.62 + float(stage_idx) * 1.3) * 2.5
+	var o := center + Vector2(drift_x, -6.0 + drift_y)
 
-	match era_id:
-		"antika":
-			# Stepped pyramid + twin obelisks + sacred brazier
-			var pyr := PackedVector2Array([
-				anchor + Vector2(-28.0, 0.0),
-				anchor + Vector2(-6.0, -28.0 - float(stage_idx % 2) * 5.0),
-				anchor + Vector2(18.0, 0.0),
-			])
-			c.draw_colored_polygon(pyr, stone_lit)
-			c.draw_polyline(pyr + PackedVector2Array([pyr[0]]), ink, 2.0, true)
-			var ob_x := anchor.x + 22.0
-			var ob := PackedVector2Array([
-				Vector2(ob_x - 3.5, anchor.y),
-				Vector2(ob_x - 2.0, anchor.y - 25.0),
-				Vector2(ob_x, anchor.y - 30.0),
-				Vector2(ob_x + 2.0, anchor.y - 25.0),
-				Vector2(ob_x + 3.5, anchor.y),
-			])
-			c.draw_colored_polygon(ob, stone_mid)
-			c.draw_polyline(ob, ink, 1.5, true)
-			c.draw_circle(Vector2(anchor.x - 6.0, anchor.y - 35.0), 3.0, lantern)
-		"rim", "stary_rim":
-			# Roman domed basilica + twin aqueduct arches + SPQR eagle banner
-			c.draw_rect(Rect2(anchor.x - 24.0, anchor.y - 14.0, 20.0, 14.0), stone_mid, true)
-			c.draw_rect(Rect2(anchor.x - 24.0, anchor.y - 14.0, 20.0, 14.0), ink, false, 1.6)
-			c.draw_circle(Vector2(anchor.x + 8.0, anchor.y - 14.0), 13.0, stone_lit)
-			c.draw_rect(Rect2(anchor.x - 6.0, anchor.y - 14.0, 28.0, 14.0), stone_lit, true)
-			c.draw_rect(Rect2(anchor.x - 6.0, anchor.y - 14.0, 28.0, 14.0), ink, false, 1.8)
-			for arch_k in range(3):
-				c.draw_rect(Rect2(anchor.x - 21.0 + float(arch_k) * 6.0, anchor.y - 8.0, 3.5, 8.0), ink, true)
-			c.draw_rect(Rect2(anchor.x + 5.0, anchor.y - 9.0, 5.0, 9.0), lantern, true)
-		"prohibicia":
-			# Noir 1920s Art-Deco stepped spires + speakeasy marquee lantern glow
-			var heights := [22.0, 32.0 + float(stage_idx % 2) * 5.0, 19.0]
-			for bk in range(3):
-				var bx := anchor.x - 24.0 + float(bk) * 16.0
-				var bh: float = heights[bk]
-				var r := Rect2(bx, anchor.y - bh, 14.0, bh)
-				c.draw_rect(r, stone_mid if bk != 1 else stone_lit, true)
-				c.draw_rect(r, ink, false, 1.8)
-				c.draw_line(Vector2(bx + 7.0, anchor.y - bh), Vector2(bx + 7.0, anchor.y - bh - 7.0), ink, 1.6)
-				for wy in range(int(bh / 8.0)):
-					c.draw_rect(Rect2(bx + 3.0, anchor.y - bh + 4.0 + float(wy) * 7.0, 3.0, 3.5), lantern, true)
-					c.draw_rect(Rect2(bx + 8.0, anchor.y - bh + 4.0 + float(wy) * 7.0, 3.0, 3.5), lantern if (wy + stage_idx) % 2 == 0 else ink, true)
-		_:
-			# Medieval fortified keep, cathedral spire & merloned curtain walls
-			c.draw_rect(Rect2(anchor.x - 26.0, anchor.y - 15.0, 52.0, 15.0), stone_mid, true)
-			c.draw_rect(Rect2(anchor.x - 26.0, anchor.y - 15.0, 52.0, 15.0), ink, false, 1.8)
-			for mk in range(5):
-				c.draw_rect(Rect2(anchor.x - 25.0 + float(mk) * 11.0, anchor.y - 19.0, 6.0, 4.0), stone_lit, true)
-				c.draw_rect(Rect2(anchor.x - 25.0 + float(mk) * 11.0, anchor.y - 19.0, 6.0, 4.0), ink, false, 1.3)
-			var keep_h := 29.0 + float(stage_idx % 3) * 4.0
-			c.draw_rect(Rect2(anchor.x - 9.0, anchor.y - keep_h, 18.0, keep_h), stone_lit, true)
-			c.draw_rect(Rect2(anchor.x - 9.0, anchor.y - keep_h, 18.0, keep_h), ink, false, 1.8)
-			var roof := PackedVector2Array([
-				Vector2(anchor.x - 11.0, anchor.y - keep_h),
-				Vector2(anchor.x, anchor.y - keep_h - 14.0),
-				Vector2(anchor.x + 11.0, anchor.y - keep_h),
-			])
-			c.draw_colored_polygon(roof, Color(0.32, 0.14, 0.10, 0.94 if is_unlocked else 0.50))
-			c.draw_polyline(roof + PackedVector2Array([roof[0]]), ink, 1.7, true)
-			c.draw_rect(Rect2(anchor.x - 2.0, anchor.y - keep_h + 7.0, 4.0, 6.0), lantern, true)
-			c.draw_rect(Rect2(anchor.x - 19.0, anchor.y - 9.0, 4.0, 5.0), lantern, true)
-			c.draw_rect(Rect2(anchor.x + 15.0, anchor.y - 9.0, 4.0, 5.0), lantern, true)
+	# Trailing swirling wind wisps around cloud base
+	for wi in range(4):
+		var wy := 16.0 + float(wi) * 7.0
+		var wx := -56.0 + float(wi) * 12.0 + sin(t * 1.4 + float(wi)) * 5.0
+		c.draw_line(o + Vector2(wx, wy), o + Vector2(wx + 42.0, wy - 3.0), Color(0.10, 0.07, 0.05, 0.55), 1.8, true)
 
-	# Waving cloth banner + curling chimney smoke on every unlocked city
-	if is_unlocked:
-		var pole := anchor + Vector2(26.0, -24.0)
-		c.draw_line(anchor + Vector2(26.0, 0.0), pole, ink, 1.8, true)
-		var wave := sin(t * 4.8 + float(stage_idx)) * 3.0
-		var b_col := Color(0.86, 0.22, 0.14, 0.94) if is_active else (Color(0.94, 0.74, 0.22, 0.92) if is_completed else stone_lit)
-		var banner := PackedVector2Array([
-			pole,
-			pole + Vector2(14.0, 2.0 + wave * 0.5),
-			pole + Vector2(9.0, 5.0 + wave),
-			pole + Vector2(14.0, 8.0 + wave * 0.4),
-			pole + Vector2(0.0, 8.0),
-		])
-		c.draw_colored_polygon(banner, b_col)
-		c.draw_polyline(banner + PackedVector2Array([pole]), ink, 1.2, true)
-		for sk in range(3):
-			var phase := fmod(t * 0.75 + float(sk) * 0.33 + float(stage_idx) * 0.19, 1.0)
-			var sp := anchor + Vector2(-12.0 + sin(phase * 6.0 + float(stage_idx)) * 4.5, -24.0 - phase * 22.0)
-			c.draw_circle(sp, 2.5 + phase * 3.2, Color(0.88, 0.82, 0.72, (1.0 - phase) * 0.38))
+	# Shadowed dark charcoal cumulus under-puffs
+	var under_puffs := [
+		[Vector2(-38.0, 12.0), 26.0],
+		[Vector2(38.0, 11.0), 25.0],
+		[Vector2(-12.0, 18.0), 30.0],
+		[Vector2(16.0, 17.0), 28.0],
+	]
+	for up in under_puffs:
+		var p: Vector2 = o + up[0]
+		var r: float = up[1]
+		c.draw_circle(p, r + 2.2, ink)
+		c.draw_circle(p, r, shadow_col)
+
+	# Layered sunlit mid & cream top cloud puffs
+	var body_puffs := [
+		[Vector2(-46.0, 2.0), 22.0, mid_col],
+		[Vector2(46.0, 2.0), 22.0, mid_col],
+		[Vector2(-24.0, -8.0), 27.0, mid_col],
+		[Vector2(24.0, -7.0), 26.0, mid_col],
+		[Vector2(0.0, 2.0), 30.0, mid_col],
+		[Vector2(-20.0, -14.0), 22.0, cream_top],
+		[Vector2(20.0, -13.0), 21.0, cream_top],
+		[Vector2(0.0, -20.0), 26.0, cream_top],
+		[Vector2(0.0, -4.0), 23.0, cream_top],
+	]
+	for bp in body_puffs:
+		var p: Vector2 = o + bp[0]
+		var r: float = bp[1]
+		var col: Color = bp[2]
+		c.draw_circle(p, r + 1.8, ink)
+		c.draw_circle(p, r, col)
+
+	# Engraved woodcut burin crosshatch shading along the lower-right cumulus folds
+	for hk in range(-4, 5):
+		var hx := float(hk) * 9.0
+		c.draw_line(o + Vector2(hx - 6.0, 22.0), o + Vector2(hx + 7.0, 7.0), Color(0.06, 0.04, 0.03, 0.58), 1.4, true)
+
+
+func _draw_unlocked_city_accent(c: Control, base: Vector2, stage_idx: int, is_active: bool, is_completed: bool, t: float) -> void:
+	# Radiant compass ring + gentle fluttering heraldic banner beside unlocked cities (no clunky grey blocks)
+	var pulse := 0.85 + 0.15 * sin(t * 3.4 + float(stage_idx))
+	if is_active:
+		c.draw_arc(base, 36.0 * pulse, 0.0, TAU, 36, Color(1.0, 0.80, 0.24, 0.55), 2.0, true)
+		c.draw_arc(base, 44.0, 0.0, TAU, 36, Color(0.92, 0.24, 0.16, 0.36), 1.4, true)
+	elif is_completed:
+		c.draw_arc(base, 33.0, 0.0, TAU, 32, Color(0.96, 0.78, 0.28, 0.44), 1.8, true)
+
+	var pole_base := base + Vector2(26.0, -10.0)
+	var pole_top := pole_base + Vector2(0.0, -26.0)
+	var ink := Color(0.07, 0.05, 0.03, 0.92)
+	c.draw_line(pole_base, pole_top, ink, 2.0, true)
+	var wave := sin(t * 4.8 + float(stage_idx)) * 3.0
+	var b_col := Color(0.88, 0.20, 0.14, 0.95) if is_active else Color(0.94, 0.74, 0.22, 0.94)
+	var banner := PackedVector2Array([
+		pole_top,
+		pole_top + Vector2(16.0, 2.0 + wave * 0.5),
+		pole_top + Vector2(10.0, 5.5 + wave),
+		pole_top + Vector2(16.0, 9.0 + wave * 0.4),
+		pole_top + Vector2(0.0, 9.0),
+	])
+	c.draw_colored_polygon(banner, b_col)
+	c.draw_polyline(banner + PackedVector2Array([pole_top]), ink, 1.3, true)
 
 
 func _draw_living_atlas_cities(canvas: Control) -> void:
@@ -193,8 +177,6 @@ func _draw_living_atlas_cities(canvas: Control) -> void:
 	if s.x < 64.0 or s.y < 64.0:
 		return
 	var t := float(canvas.get_meta("anim_t", 0.0))
-	var era_val = get("_era_id")
-	var era_id := str(era_val) if era_val != null else "stredovek"
 	var stages_val = get("_stages")
 	var stages: Array = stages_val if stages_val is Array else []
 	var unl_val = get("_unlocked_max_idx")
@@ -219,12 +201,15 @@ func _draw_living_atlas_cities(canvas: Control) -> void:
 	for i in range(stages.size()):
 		var st: Dictionary = stages[i]
 		var uv: Vector2 = st.get("map_uv", Vector2(0.2 + float(i) * 0.18, 0.5))
-		var px := Vector2(clampf(uv.x, 0.06, 0.94) * s.x, clampf(uv.y, 0.14, 0.86) * s.y)
+		var px := Vector2(clampf(uv.x, 0.06, 0.94) * s.x, clampf(uv.y, 0.14, 0.86) * s.y) + _parallax_offset * 0.45
 		pts.append(px)
 		var is_unl := era_cleared or (i <= unlocked_idx)
 		var is_act := (i == stages.size() - 1) if era_cleared else (i == unlocked_idx)
 		var is_comp := era_cleared or (i < unlocked_idx)
-		_draw_woodcut_city_silhouette(canvas, era_id, i, px, is_unl, is_act, is_comp, t)
+		if is_unl:
+			_draw_unlocked_city_accent(canvas, px, i, is_act, is_comp, t)
+		else:
+			_draw_woodcut_cloud_bank(canvas, px, i, t)
 
 	# Traveling glowing golden courier seal gliding along unlocked caravan route
 	var seal_limit := (stages.size() - 1) if era_cleared else unlocked_idx
@@ -545,16 +530,20 @@ func _rebuild_pins() -> void:
 		_pins_layer.add_child(btn)
 		_pin_buttons.append(btn)
 
+		var disp_fnt := load("res://assets/fonts/LialoDisplay.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
 		var lbl := Label.new()
 		var c_name := str(st.get("city_name_cs" if _lang == "cs" else "city_name", "City"))
 		if is_boss:
 			c_name += " ♛"
+		lbl.set_meta("raw_city", c_name)
 		lbl.text = c_name
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 13)
-		lbl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
-		lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.02, 0.96))
-		lbl.add_theme_constant_override("outline_size", 4)
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_override("font", disp_fnt)
+		lbl.add_theme_font_size_override("font_size", 19)
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54))
+		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.98))
+		lbl.add_theme_constant_override("outline_size", 5)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pins_layer.add_child(lbl)
 		_pin_labels.append(lbl)
@@ -565,6 +554,7 @@ func _refresh_pin_states() -> void:
 	for i in range(_stages.size()):
 		var btn: Button = _pin_buttons[i]
 		var ring: Panel = _pin_rings[i]
+		var lbl: Label = _pin_labels[i]
 		var is_completed := _era_cleared or (i < _unlocked_max_idx)
 		var is_active := (not _era_cleared) and (i == _unlocked_max_idx)
 		var is_locked := (not _era_cleared) and (i > _unlocked_max_idx)
@@ -583,12 +573,32 @@ func _refresh_pin_states() -> void:
 			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.82, 0.32, 0.18), Color(1.0, 0.92, 0.48), 3, 22))
 		else:
 			btn.text = "🔒"
-			btn.add_theme_color_override("font_color", Color(0.68, 0.64, 0.58))
-			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.16, 0.13, 0.12, 0.92), Color(0.42, 0.34, 0.28), 2, 22))
-			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.22, 0.18, 0.16, 0.95), Color(0.56, 0.46, 0.36), 2, 22))
+			btn.add_theme_color_override("font_color", Color(0.86, 0.74, 0.46))
+			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.16, 0.12, 0.09, 0.94), Color(0.74, 0.56, 0.24), 2, 22))
+			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.24, 0.18, 0.12, 0.96), Color(0.92, 0.74, 0.34), 2, 22))
 
 		ring.visible = is_active or is_sel
-		_pin_labels[i].modulate = Color(0.65, 0.62, 0.58, 0.78) if is_locked else Color.WHITE
+		var raw_c := str(lbl.get_meta("raw_city", lbl.text))
+		if is_locked:
+			lbl.text = " 🔒 " + raw_c + " "
+			lbl.add_theme_font_size_override("font_size", 13)
+			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
+			var lock_sb := _make_panel_style(Color(0.14, 0.12, 0.10, 0.86), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
+			lock_sb.set_content_margin_all(2)
+			lbl.add_theme_stylebox_override("normal", lock_sb)
+			lbl.modulate = Color(0.90, 0.86, 0.80, 0.92)
+		else:
+			lbl.text = " " + raw_c.to_upper() + " "
+			lbl.add_theme_font_size_override("font_size", 20)
+			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
+			var pill_sb := _make_panel_style(
+				Color(0.11, 0.075, 0.045, 0.92),
+				Color(0.96, 0.76, 0.28, 0.94) if is_active else Color(0.74, 0.56, 0.24, 0.84),
+				2, 8
+			)
+			pill_sb.set_content_margin_all(4)
+			lbl.add_theme_stylebox_override("normal", pill_sb)
+			lbl.modulate = Color.WHITE
 
 func _layout_pins() -> void:
 	var sz := size
@@ -603,8 +613,9 @@ func _layout_pins() -> void:
 		if i < _pin_buttons.size():
 			_pin_buttons[i].position = pos - Vector2(22.0, 22.0) + _parallax_offset * 0.45
 			_pin_rings[i].position = pos - Vector2(29.0, 29.0) + _parallax_offset * 0.45
-			_pin_labels[i].position = pos + Vector2(-72.0, 26.0) + _parallax_offset * 0.45
-			_pin_labels[i].custom_minimum_size = Vector2(144.0, 22.0)
+			_pin_labels[i].custom_minimum_size = Vector2(216.0, 32.0)
+			_pin_labels[i].size = Vector2(216.0, 32.0)
+			_pin_labels[i].position = pos + Vector2(-108.0, 28.0) + _parallax_offset * 0.45
 
 	_trail_canvas.configure(pts, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.45)
 
@@ -691,15 +702,7 @@ class _RegionalTrailCanvas extends Control:
 	func _draw() -> void:
 		if _pts.size() < 2:
 			return
-		# Dark ink mist over locked locations
-		for i in range(_pts.size()):
-			var is_locked := (not _era_cleared) and (i > _unlocked_max)
-			if is_locked:
-				var c := _pts[i] + _offset
-				draw_circle(c, 74.0, Color(0.05, 0.04, 0.03, 0.50))
-				draw_circle(c, 46.0, Color(0.03, 0.02, 0.02, 0.42))
-
-		# Dashed ink trail between stages 0->1->2->3
+		# Dashed antique caravan route trail between stages 0->1->2->3 (clouds are drawn by LivingAtlasCities)
 		for i in range(_pts.size() - 1):
 			var a := _pts[i] + _offset
 			var b := _pts[i + 1] + _offset
