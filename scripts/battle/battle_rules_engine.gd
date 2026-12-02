@@ -1,0 +1,561 @@
+extends RefCounted
+class_name BattleRulesEngine
+## Pure, deterministic combat rules, tactical AI, Boss Intent & Phase-2 mechanics,
+## Class Resonance, Blacksmith Infusions, and Mid-Battle Snapshot persistence.
+
+const Catalog = preload("res://scripts/lialo_catalog.gd")
+
+const MID_BATTLE_SAVE_PATH := "user://lialo_mid_battle.json"
+
+const CLASS_META := {
+	"MAGE": {
+		"sym": "✦", "name": "Mage", "name_cs": "Mág",
+		"col": Color(0.68, 0.42, 1.0),
+		"desc": "Double-charges all Mage cards + 1.25× strike",
+		"desc_cs": "2× nabití všech Mágových karet + ×1.25 úder",
+	},
+	"KNIGHT": {
+		"sym": "⚔", "name": "Knight", "name_cs": "Rytíř",
+		"col": Color(0.45, 0.86, 1.0),
+		"desc": "+1 Shield & stronger reflect barrier",
+		"desc_cs": "+1 Štít a silnější odraz útoků",
+	},
+	"THIEF": {
+		"sym": "☽", "name": "Thief", "name_cs": "Zloděj",
+		"col": Color(0.28, 0.94, 0.62),
+		"desc": "Steals +12 pts from rival & reveals 1 hidden card",
+		"desc_cs": "Ukradne soupeři +12 b. a odhalí jeho kartu",
+	},
+	"MERCHANT": {
+		"sym": "◈", "name": "Merchant", "name_cs": "Kupec",
+		"col": Color(1.0, 0.84, 0.24),
+		"desc": "+15 Gold & 20% off next Tavern Shop",
+		"desc_cs": "+15 Zlaťáků a 20% sleva v dalším obchodě",
+	},
+}
+
+const INFUSIONS := {
+	"INF_EMBER": {
+		"id": "INF_EMBER",
+		"sym": "🔥",
+		"name": "Ember Seal",
+		"name_cs": "Ohnivá pečeť",
+		"short": "+10 PTS",
+		"short_cs": "+10 B.",
+		"col": Color(1.0, 0.48, 0.20),
+		"bonus_pts": 10,
+		"desc": "+10 base score whenever this card is played.",
+		"desc_cs": "+10 základních bodů pokaždé, když kartu zahraješ.",
+	},
+	"INF_SWIFT": {
+		"id": "INF_SWIFT",
+		"sym": "🪶",
+		"name": "Swift Quill",
+		"name_cs": "Rychlé brko",
+		"short": "+1 DRAW",
+		"short_cs": "+1 KARTA",
+		"col": Color(0.42, 0.88, 1.0),
+		"draw_bonus": 1,
+		"desc": "Draw +1 extra card after playing this card.",
+		"desc_cs": "Po zahrání této karty si rovnou lízneš +1 kartu.",
+	},
+	"INF_GILDED": {
+		"id": "INF_GILDED",
+		"sym": "🪙",
+		"name": "Gilded Rim",
+		"name_cs": "Zlatý okraj",
+		"short": "+6g",
+		"short_cs": "+6g",
+		"col": Color(1.0, 0.84, 0.24),
+		"gold_bonus": 6,
+		"desc": "Earn +6 Florins whenever this card scores.",
+		"desc_cs": "Pokaždé při zahrání vynese +6 Zlaťáků navíc.",
+	},
+	"INF_ECHO": {
+		"id": "INF_ECHO",
+		"sym": "♊",
+		"name": "Echo Rune",
+		"name_cs": "Runa ozvěny",
+		"short": "+0.35×",
+		"short_cs": "+0.35×",
+		"col": Color(0.76, 0.48, 1.0),
+		"mult_bonus": 0.35,
+		"desc": "Adds +0.35× combo multiplier to any hand with this card.",
+		"desc_cs": "Přidá +0.35× k násobiči komba při každém zahrání.",
+	},
+	"INF_WARD": {
+		"id": "INF_WARD",
+		"sym": "🛡",
+		"name": "Iron Ward",
+		"name_cs": "Železná ochrana",
+		"short": "+1 SHD",
+		"short_cs": "+1 ŠTÍT",
+		"col": Color(0.55, 0.90, 0.96),
+		"shield_bonus": 1,
+		"desc": "Grants +1 Shield when played inside a Combo (2+ cards).",
+		"desc_cs": "Udělí +1 Štít, pokud tuto kartu zahraješ v kombu (2+ karty).",
+	},
+}
+
+const INFUSION_ORDER := ["INF_EMBER", "INF_SWIFT", "INF_GILDED", "INF_ECHO", "INF_WARD"]
+
+
+static func get_class_meta(ed_id: String, lang: String = "en") -> Dictionary:
+	var norm := Catalog.normalize_card_class(ed_id)
+	var d: Dictionary = (CLASS_META.get(norm, {}) as Dictionary).duplicate()
+	if not d.is_empty() and lang == "cs":
+		d["name"] = str(d.get("name_cs", d.get("name", "")))
+		d["desc"] = str(d.get("desc_cs", d.get("desc", "")))
+	return d
+
+
+static func get_infusion(inf_id: String, lang: String = "en") -> Dictionary:
+	if inf_id == "" or not INFUSIONS.has(inf_id):
+		return {}
+	var d: Dictionary = (INFUSIONS[inf_id] as Dictionary).duplicate()
+	if lang == "cs":
+		d["name"] = str(d.get("name_cs", d.get("name", "")))
+		d["short"] = str(d.get("short_cs", d.get("short", "")))
+		d["desc"] = str(d.get("desc_cs", d.get("desc", "")))
+	return d
+
+
+static func _suit_name(suit_id: String, lang: String) -> String:
+	match suit_id:
+		"CERVEN": return "Srdce" if lang == "cs" else "Hearts"
+		"ZELEN": return "Zelené" if lang == "cs" else "Leaves"
+		"ZALUD": return "Žaludy" if lang == "cs" else "Acorns"
+		"GULA": return "Kule" if lang == "cs" else "Bells"
+	return suit_id
+
+
+# ============================================================================
+# #2 PLAYABILITY REASON TOOLTIP
+# ============================================================================
+static func get_unplayable_reason(card: Dictionary, ctx: Dictionary, lang: String = "en") -> String:
+	var discard_pile: Array = ctx.get("discard_pile", [])
+	if discard_pile.is_empty():
+		return ""
+	var pending_draw := int(ctx.get("pending_draw", 0))
+	var pending_skip := bool(ctx.get("pending_skip", false))
+	var active_suit := str(ctx.get("active_suit_id", "CERVEN"))
+	var sealed_turns := int(ctx.get("sealed_suit_turns", 0))
+	var sealed_id := str(ctx.get("sealed_suit_id", ""))
+	var rank := str(card.get("rank", ""))
+	var suit := str(card.get("suit", ""))
+	var p_id := str(card.get("power_id", ""))
+
+	if sealed_turns > 0 and sealed_id != "" and suit == sealed_id and rank != "H" and not bool(card.get("wild", false)):
+		return ("Barva %s je zapečetěna bossem!" % _suit_name(sealed_id, lang)) if lang == "cs" else ("%s sealed by Boss!" % _suit_name(sealed_id, lang))
+	if pending_draw > 0 and rank != "7" and p_id != "SPEC_PHOENIX":
+		return ("Aktivní Sedma (+%d)! Přebij 7 nebo Fénixem." % pending_draw) if lang == "cs" else ("Active Seven (+%d)! Counter with 7 or Phoenix." % pending_draw)
+	if pending_skip and rank != "E" and p_id != "SPEC_CHRONOS":
+		return "Aktivní Stopka Esa! Přebij Esem nebo Chronosem." if lang == "cs" else "Active Ace Stun! Counter with Ace or Chronos."
+	var top: Dictionary = discard_pile.back()
+	var top_rank := str(top.get("rank", ""))
+	if lang == "cs":
+		return "Vyžaduje barvu %s, hodnotu %s nebo Svrška." % [_suit_name(active_suit, lang), top_rank]
+	return "Needs %s suit, rank %s, or Queen." % [_suit_name(active_suit, lang), top_rank]
+
+
+# ============================================================================
+# #10 SMART COMBO PARTNER DISCOVERY
+# ============================================================================
+static func find_combo_partners(hand: Array, focus_idx: int) -> Array[int]:
+	var partners: Array[int] = []
+	if focus_idx < 0 or focus_idx >= hand.size():
+		return partners
+	var base_card: Dictionary = hand[focus_idx]
+	if str(base_card.get("power_id", "")) != "":
+		return partners
+	var base_rank := str(base_card.get("rank", ""))
+	if base_rank == "":
+		return partners
+	for i in range(hand.size()):
+		if i == focus_idx:
+			continue
+		var c: Dictionary = hand[i]
+		if str(c.get("power_id", "")) == "" and str(c.get("rank", "")) == base_rank:
+			partners.append(i)
+	return partners
+
+
+# ============================================================================
+# #24 CLASS RESONANCE SYNERGY ENGINE
+# ============================================================================
+static func evaluate_class_resonance(chosen_cards: Array, prev_class: String, lang: String = "en") -> Dictionary:
+	var counts: Dictionary = {}
+	var play_classes: Array[String] = []
+	for c in chosen_cards:
+		var cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
+		if cls != "NORMAL" and cls != "":
+			counts[cls] = int(counts.get(cls, 0)) + 1
+			if not (cls in play_classes):
+				play_classes.append(cls)
+
+	var triggered_cls := ""
+	for cls_k in ["MAGE", "KNIGHT", "THIEF", "MERCHANT"]:
+		if int(counts.get(cls_k, 0)) >= 2:
+			triggered_cls = cls_k
+			break
+	if triggered_cls == "" and prev_class != "" and prev_class != "NORMAL" and (prev_class in play_classes):
+		triggered_cls = prev_class
+
+	var next_prev: String = str(play_classes.back()) if not play_classes.is_empty() else prev_class
+	if triggered_cls == "":
+		return {
+			"triggered": false,
+			"class_id": "",
+			"next_prev_class": next_prev,
+			"bonus_mult": 1.0,
+			"bonus_pts": 0,
+			"extra_shields": 0,
+			"steal_pts": 0,
+			"peek_rival": 0,
+			"bonus_gold": 0,
+			"shop_discount_pct": 0,
+			"mage_double_charge": false,
+			"label": "",
+			"color": Color.WHITE,
+		}
+
+	var meta := get_class_meta(triggered_cls, lang)
+	var col: Color = meta.get("col", Color.GOLD)
+	var out := {
+		"triggered": true,
+		"class_id": triggered_cls,
+		"next_prev_class": triggered_cls,
+		"bonus_mult": 1.0,
+		"bonus_pts": 8,
+		"extra_shields": 0,
+		"steal_pts": 0,
+		"peek_rival": 0,
+		"bonus_gold": 0,
+		"shop_discount_pct": 0,
+		"mage_double_charge": false,
+		"label": "",
+		"color": col,
+	}
+	match triggered_cls:
+		"MAGE":
+			out["bonus_mult"] = 1.25
+			out["mage_double_charge"] = true
+			out["label"] = "✦ REZONANCE MÁGA (+2× nabití, ×1.25)!" if lang == "cs" else "✦ MAGE RESONANCE (+2× Charge, ×1.25)!"
+		"KNIGHT":
+			out["extra_shields"] = 1
+			out["bonus_pts"] = 12
+			out["label"] = "⚔ REZONANCE RYTÍŘE (+1 Štít, +12 b.)!" if lang == "cs" else "⚔ KNIGHT RESONANCE (+1 Shield, +12 pts)!"
+		"THIEF":
+			out["steal_pts"] = 12
+			out["peek_rival"] = 1
+			out["label"] = "☽ REZONANCE ZLODĚJE (Krádež 12 b. + Odhalení)!" if lang == "cs" else "☽ THIEF RESONANCE (Steal 12 pts + Reveal)!"
+		"MERCHANT":
+			out["bonus_gold"] = 15
+			out["shop_discount_pct"] = 20
+			out["label"] = "◈ REZONANCE KUPCE (+15g, 20% sleva)!" if lang == "cs" else "◈ MERCHANT RESONANCE (+15g, 20% Shop Off)!"
+	return out
+
+
+# ============================================================================
+# #28 CARD INFUSIONS / BLACKSMITH RUNES
+# ============================================================================
+static func apply_infusion_play_effects(cards: Array, _lang: String = "en") -> Dictionary:
+	var total_pts := 0
+	var extra_draws := 0
+	var bonus_gold := 0
+	var mult_add := 0.0
+	var bonus_shields := 0
+	var triggered_names: Array[String] = []
+	var is_combo := cards.size() >= 2
+	for c in cards:
+		var inf_id := str(c.get("infusion", ""))
+		if inf_id == "" or not INFUSIONS.has(inf_id):
+			continue
+		var inf: Dictionary = INFUSIONS[inf_id]
+		total_pts += int(inf.get("bonus_pts", 0))
+		extra_draws += int(inf.get("draw_bonus", 0))
+		bonus_gold += int(inf.get("gold_bonus", 0))
+		mult_add += float(inf.get("mult_bonus", 0.0))
+		if is_combo:
+			bonus_shields += int(inf.get("shield_bonus", 0))
+		var nm := str(inf.get("sym", "◆")) + " " + str(inf.get("short_cs" if _lang == "cs" else "short", inf_id))
+		if not (nm in triggered_names):
+			triggered_names.append(nm)
+	return {
+		"bonus_pts": total_pts,
+		"extra_draws": extra_draws,
+		"bonus_gold": bonus_gold,
+		"mult_add": mult_add,
+		"bonus_shields": bonus_shields,
+		"labels": triggered_names,
+	}
+
+
+# ============================================================================
+# #17 BOSS INTENT & #26 PHASE-2 TABLE MECHANICS
+# ============================================================================
+static func get_phase2_table_rule(era_id: String, lang: String = "en") -> Dictionary:
+	match era_id:
+		"antika":
+			return {
+				"id": "P2_SANDSTORM",
+				"title": "Sandstorm Veil" if lang != "cs" else "Závoj písečné bouře",
+				"desc": "Veils 1 card in mist each turn until a Heart clears it." if lang != "cs" else "Každý tah zahalí 1 kartu do mlhy, dokud ji nerozeženeš Srdcem.",
+				"counter": "Play Hearts (♥) or Wild Queens." if lang != "cs" else "Zahraj Srdce (♥) nebo Svrška.",
+			}
+		"rim":
+			return {
+				"id": "P2_SENATE_TAX",
+				"title": "Senate Solo Tax" if lang != "cs" else "Senátní daň samotáře",
+				"desc": "Solo cards lose -25% score; Combos (2+) ignore taxes!" if lang != "cs" else "Samostatná karta dává -25 % bodů; Komba (2+) daň neplatí!",
+				"counter": "Right-click to pair 2+ cards into Combos." if lang != "cs" else "Pravým klikem spoj 2+ karty do komba.",
+			}
+		"stredovek":
+			return {
+				"id": "P2_ROYAL_DECREE",
+				"title": "Royal Chivalry Decree" if lang != "cs" else "Královský rytířský řád",
+				"desc": "Boss shields 25% of single strikes; Court/Combos hit +10." if lang != "cs" else "Boss tlumí 25 % sólo ran; Komba a Královské karty dají +10 b.",
+				"counter": "Strike with Court cards (D/H/K/E) or Combos." if lang != "cs" else "Útoč figurami (D/H/K/E) nebo komby.",
+			}
+		"objavy":
+			return {
+				"id": "P2_SHIFTING_GALE",
+				"title": "Trade Wind Surge" if lang != "cs" else "Pasátový příliv",
+				"desc": "Favorable wind suit rotates each turn (+35% pts!)." if lang != "cs" else "Každý tah se mění příznivý vítr barvy (+35 % bodů!).",
+				"counter": "Match the highlighted wind suit." if lang != "cs" else "Sleduj zvýrazněnou barvu větru.",
+			}
+		_:
+			return {
+				"id": "P2_SYNDICATE_RAKE",
+				"title": "Syndicate Suit Freeze" if lang != "cs" else "Mafiánský zákaz barvy",
+				"desc": "Playing a non-combo card seals that suit next turn for rival/player tension." if lang != "cs" else "Sólo karta zapečetí svou barvu pro příští výpad.",
+				"counter": "Use Queens, Power Cards, or Combos." if lang != "cs" else "Používej Svršky, Mocné karty nebo komba.",
+			}
+
+
+static func get_boss_intent(ctx: Dictionary, lang: String = "en") -> Dictionary:
+	var is_boss := bool(ctx.get("is_boss", false))
+	var era_id := str(ctx.get("era_id", "stredovek"))
+	var boss_mod := str(ctx.get("boss_mod", ""))
+	var p2_done := bool(ctx.get("boss_phase2_triggered", false))
+	var ai_hp := int(ctx.get("ai_hp", 100))
+	var ai_max := maxi(1, int(ctx.get("ai_max_hp", 100)))
+	var p2_thresh := int(ceil(float(ai_max) * 0.5))
+	var p2_hp_left := maxi(0, ai_hp - p2_thresh)
+	var ai_hand: Array = ctx.get("ai_hand", [])
+	var can_counter_7 := false
+	var has_ace := false
+	for ac in ai_hand:
+		if str(ac.get("rank", "")) == "7":
+			can_counter_7 = true
+		elif str(ac.get("rank", "")) == "E":
+			has_ace = true
+
+	var threat_txt := ""
+	if can_counter_7:
+		threat_txt = "V ruce má Sedmu (+2 lízání)!" if lang == "cs" else "Holding Seven (+2 Draw danger)!"
+	elif has_ace:
+		threat_txt = "Chystá Stopku Esa!" if lang == "cs" else "Threatens Ace Stun!"
+	elif is_boss:
+		var p2 := get_phase2_table_rule(era_id, lang)
+		if p2_done:
+			threat_txt = str(p2.get("desc", ""))
+		else:
+			threat_txt = ("Fáze 2 za %d HP: %s" % [p2_hp_left, str(p2.get("title", ""))]) if lang == "cs" else ("Phase 2 in %d HP: %s" % [p2_hp_left, str(p2.get("title", ""))])
+	else:
+		threat_txt = "Standardní taktický tah" if lang == "cs" else "Standard tactical play"
+
+	var counter := "Sleduj aktivní barvu a šetři si 7/Svrška." if lang == "cs" else "Track active suit and keep 7/Queen ready."
+	if boss_mod == "CURSE_SUIT_ZALUD":
+		counter = "Nepočítej s čistým Křížem/Žaludem — spojuj komba." if lang == "cs" else "Avoid solo Acorn plays — pair Combos."
+	elif is_boss and p2_done:
+		counter = str(get_phase2_table_rule(era_id, lang).get("counter", counter))
+
+	return {
+		"icon": "♛" if is_boss else "⚔",
+		"title": ("ÚMYSL BOSSE" if is_boss else "ÚMYSL SOUPEŘE") if lang == "cs" else ("BOSS INTENT" if is_boss else "RIVAL INTENT"),
+		"desc": threat_txt,
+		"counter_tip": counter,
+		"phase2_active": p2_done,
+		"phase2_hp_left": p2_hp_left,
+		"accent": Color(1.0, 0.42, 0.28) if p2_done else (Color(1.0, 0.80, 0.30) if is_boss else Color(0.68, 0.84, 1.0)),
+	}
+
+
+static func apply_phase2_turn_rule(era_id: String, chosen_cards: Array, hand: Array) -> Dictionary:
+	var pts_mult := 1.0
+	var pts_flat := 0
+	var mist_idx := -1
+	var clear_mist := false
+	var seal_suit := ""
+	var wind_suit := ""
+	var is_combo := chosen_cards.size() >= 2
+
+	match era_id:
+		"antika":
+			var has_heart := false
+			for c in chosen_cards:
+				if str(c.get("suit", "")) == "CERVEN" or str(c.get("rank", "")) == "H":
+					has_heart = true
+			if has_heart:
+				clear_mist = true
+			elif hand.size() > 1:
+				mist_idx = hand.size() - 1
+		"rim":
+			if not is_combo:
+				pts_mult = 0.75
+		"stredovek":
+			if is_combo:
+				pts_flat += 10
+			else:
+				pts_mult = 0.75
+		"objavy":
+			var wind_suits := ["CERVEN", "ZELEN", "GULA", "ZALUD"]
+			wind_suit = wind_suits[randi() % wind_suits.size()]
+			for c in chosen_cards:
+				if str(c.get("suit", "")) == wind_suit:
+					pts_mult = 1.35
+					break
+		"prohibicia":
+			if not is_combo and chosen_cards.size() == 1:
+				seal_suit = str(chosen_cards[0].get("suit", ""))
+	return {
+		"pts_mult": pts_mult,
+		"pts_flat": pts_flat,
+		"mist_idx": mist_idx,
+		"clear_mist": clear_mist,
+		"seal_suit": seal_suit,
+		"next_wind_suit": wind_suit,
+	}
+
+
+# ============================================================================
+# #25 PERSONALITY TACTICAL AI ENGINE
+# ============================================================================
+static func choose_ai_play_idx_tactical(ai_hand: Array, ctx: Dictionary, can_play_fn: Callable) -> int:
+	var playable: Array[int] = []
+	for i in range(ai_hand.size()):
+		if can_play_fn.call(ai_hand[i]):
+			playable.append(i)
+	if playable.is_empty():
+		return -1
+
+	var mercy := bool(ctx.get("mercy", false))
+	if mercy:
+		for idx in playable:
+			if not (str(ai_hand[idx].get("rank", "")) in ["7", "E"]):
+				return idx
+
+	var era_id := str(ctx.get("era_id", "stredovek"))
+	var player_cards_cnt := int(ctx.get("player_hand_size", 4))
+	var ai_score := int(ctx.get("ai_score", 0))
+	var target := maxi(1, int(ctx.get("target_score", 60)))
+
+	# Count duplicates in AI hand so Pharaoh/Tacticians know combo strength
+	var rank_counts: Dictionary = {}
+	for ac in ai_hand:
+		var r := str(ac.get("rank", ""))
+		rank_counts[r] = int(rank_counts.get(r, 0)) + 1
+
+	var best_idx := playable[0]
+	var best_score := -9999.0
+	for idx in playable:
+		var c: Dictionary = ai_hand[idx]
+		var r := str(c.get("rank", ""))
+		var pts := float(c.get("pts", 10))
+		var cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
+		var dupes := int(rank_counts.get(r, 1))
+		var sc := pts
+
+		# Urgent defense if player nearly wins or nearly empty hand
+		if player_cards_cnt <= 2 and (r in ["7", "E", "K"]):
+			sc += 45.0
+		if ai_score + int(pts) >= target:
+			sc += 120.0
+
+		match era_id:
+			"antika": # Pharaoh hoards matching sets & finishes big
+				sc += float(dupes - 1) * 18.0
+				if cls == "MAGE":
+					sc += 12.0
+			"rim": # Caesar presses Court & Ace/King aggression early
+				if r in ["E", "K", "D"]:
+					sc += 24.0
+				if cls == "KNIGHT":
+					sc += 10.0
+			"stredovek": # Charles IV plays high-value defense & Knights
+				if r == "D" or cls == "KNIGHT":
+					sc += 20.0
+				sc += pts * 0.5
+			"objavy": # Anne Bonny loves Thieves, Sevens & suit-switching Queens
+				if cls == "THIEF" or r == "7" or r == "H":
+					sc += 22.0
+			"prohibicia": # Capone targets Merchants, Kings & high-roll Aces
+				if cls == "MERCHANT" or r in ["10", "K", "E"]:
+					sc += 22.0
+
+		if sc > best_score:
+			best_score = sc
+			best_idx = idx
+	return best_idx
+
+
+# ============================================================================
+# #30 DETERMINISTIC RNG SEED + MID-BATTLE SNAPSHOT PERSISTENCE
+# ============================================================================
+static func create_seeded_rng(seed_val: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val if seed_val != 0 else int(Time.get_unix_time_from_system())
+	return rng
+
+
+static func serialize_battle_snapshot(state: Dictionary) -> Dictionary:
+	return {
+		"version": 1,
+		"timestamp": int(Time.get_unix_time_from_system()),
+		"seed": int(state.get("seed", 0)),
+		"era_id": str(state.get("era_id", "antika")),
+		"stage_idx": int(state.get("stage_idx", 0)),
+		"endless_ante": int(state.get("endless_ante", 0)),
+		"player_score": int(state.get("player_score", 0)),
+		"ai_score": int(state.get("ai_score", 0)),
+		"target_score": int(state.get("target_score", 55)),
+		"player_hp": int(state.get("player_hp", 100)),
+		"ai_hp": int(state.get("ai_hp", 100)),
+		"player_shields": int(state.get("player_shields", 0)),
+		"turn_count": int(state.get("turn_count", 1)),
+		"active_suit_id": str(state.get("active_suit_id", "CERVEN")),
+		"pending_draw": int(state.get("pending_draw", 0)),
+		"pending_skip": bool(state.get("pending_skip", false)),
+		"last_class_id": str(state.get("last_class_id", "")),
+		"player_hand": (state.get("player_hand", []) as Array).duplicate(true),
+		"ai_hand": (state.get("ai_hand", []) as Array).duplicate(true),
+		"draw_deck": (state.get("draw_deck", []) as Array).duplicate(true),
+		"discard_pile": (state.get("discard_pile", []) as Array).duplicate(true),
+	}
+
+
+static func save_mid_battle(snapshot: Dictionary) -> bool:
+	if (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args()):
+		return true
+	var f := FileAccess.open(MID_BATTLE_SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(snapshot))
+	f.close()
+	return true
+
+
+static func load_mid_battle() -> Dictionary:
+	if not FileAccess.file_exists(MID_BATTLE_SAVE_PATH):
+		return {}
+	var txt := FileAccess.get_file_as_string(MID_BATTLE_SAVE_PATH)
+	if txt == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(txt)
+	return parsed as Dictionary if parsed is Dictionary else {}
+
+
+static func clear_mid_battle() -> void:
+	if FileAccess.file_exists(MID_BATTLE_SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(MID_BATTLE_SAVE_PATH))

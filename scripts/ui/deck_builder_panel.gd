@@ -1174,14 +1174,36 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 			)
 			tex_wrap.add_child(banner_ov)
 
+		# Prominent large Class Emblem Crest (top-left) so Power Card class stands out immediately
+		var emb_pan := PanelContainer.new()
+		emb_pan.position = Vector2(4, 4)
+		emb_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var emb_sb := StyleBoxFlat.new()
+		emb_sb.bg_color = Color(0.06, 0.045, 0.04, 0.94)
+		emb_sb.border_color = cls_col
+		emb_sb.set_border_width_all(2)
+		emb_sb.set_corner_radius_all(14)
+		emb_sb.set_content_margin_all(3)
+		emb_pan.add_theme_stylebox_override("panel", emb_sb)
+		var emb_lbl := Label.new()
+		emb_lbl.text = cls_sym.strip_edges()
+		emb_lbl.custom_minimum_size = Vector2(22, 22)
+		emb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emb_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		emb_lbl.add_theme_font_override("font", _font_disp)
+		emb_lbl.add_theme_font_size_override("font_size", 16)
+		emb_lbl.add_theme_color_override("font_color", cls_col)
+		emb_pan.add_child(emb_lbl)
+		pb.add_child(emb_pan)
+
 		if is_eq or not is_ul or is_mythic:
 			var badge_ic := LialoIcons.make_icon_rect(
 				"check" if is_eq else ("lock" if not is_ul else "star"),
-				18,
+				16,
 				Color(0.46, 1.0, 0.62) if is_eq else (COL_PARCHMENT_DIM if not is_ul else COL_GOLD_TEXT)
 			)
-			badge_ic.position = Vector2(4, 4)
-			tex_wrap.add_child(badge_ic)
+			badge_ic.position = Vector2(34, 6)
+			pb.add_child(badge_ic)
 
 		# Explain ? corner button (jumps directly into Arsenal Power Cards explanation)
 		var p_exp_btn := _make_explain_mini_btn(pid, true)

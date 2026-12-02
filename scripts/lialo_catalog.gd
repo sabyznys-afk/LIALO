@@ -1273,6 +1273,15 @@ static func get_default_profile() -> Dictionary:
 		"endless_ante": 0,
 		"era_stage": {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
 		"era_cleared": {"antika": false, "rim": false, "stredovek": false, "objavy": false, "prohibicia": false},
+		"city_stars": {},
+		"card_infusions": {},
+		"hand_sort_mode": "rank",
+		"battle_speed_mult": 1.0,
+		"large_text_mode": false,
+		"colorblind_suits": false,
+		"shop_discount_pct": 0,
+		"endless_best_ante": 0,
+		"endless_best_combo": 1,
 		"custom_cards": STARTER_POWER_CARDS.duplicate(),
 		"active_relics": [],
 		"table_relics": STARTER_TABLE_RELICS.duplicate(),
@@ -1964,6 +1973,20 @@ static func load_profile() -> Dictionary:
 	prof["shop_rerolls"] = int(cfg.get_value("run", "shop_rerolls", 0))
 	prof["endless_unlocked"] = bool(cfg.get_value("run", "endless_unlocked", false))
 	prof["endless_ante"] = maxi(0, int(cfg.get_value("run", "endless_ante", 0)))
+	prof["endless_best_ante"] = maxi(0, int(cfg.get_value("run", "endless_best_ante", 0)))
+	prof["endless_best_combo"] = maxi(1, int(cfg.get_value("run", "endless_best_combo", 1)))
+	prof["shop_discount_pct"] = clampi(int(cfg.get_value("run", "shop_discount_pct", 0)), 0, 50)
+	prof["hand_sort_mode"] = str(cfg.get_value("run", "hand_sort_mode", "rank"))
+	prof["battle_speed_mult"] = clampf(float(cfg.get_value("run", "battle_speed_mult", 1.0)), 1.0, 2.0)
+	prof["large_text_mode"] = bool(cfg.get_value("run", "large_text_mode", false))
+	prof["colorblind_suits"] = bool(cfg.get_value("run", "colorblind_suits", false))
+	var cs_map = cfg.get_value("run", "city_stars", {})
+	if cs_map is Dictionary:
+		prof["city_stars"] = cs_map
+	var inf_map = cfg.get_value("deck", "card_infusions", {})
+	if inf_map is Dictionary:
+		prof["card_infusions"] = inf_map
+	prof["endless_ante"] = maxi(0, int(cfg.get_value("run", "endless_ante", 0)))
 	var es = cfg.get_value("run", "era_stage", prof["era_stage"])
 	if es is Dictionary:
 		prof["era_stage"] = es
@@ -2105,6 +2128,14 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("run", "shop_rerolls", int(prof.get("shop_rerolls", 0)))
 	cfg.set_value("run", "endless_unlocked", bool(prof.get("endless_unlocked", false)))
 	cfg.set_value("run", "endless_ante", maxi(0, int(prof.get("endless_ante", 0))))
+	cfg.set_value("run", "endless_best_ante", maxi(0, int(prof.get("endless_best_ante", 0))))
+	cfg.set_value("run", "endless_best_combo", maxi(1, int(prof.get("endless_best_combo", 1))))
+	cfg.set_value("run", "shop_discount_pct", clampi(int(prof.get("shop_discount_pct", 0)), 0, 50))
+	cfg.set_value("run", "hand_sort_mode", str(prof.get("hand_sort_mode", "rank")))
+	cfg.set_value("run", "battle_speed_mult", clampf(float(prof.get("battle_speed_mult", 1.0)), 1.0, 2.0))
+	cfg.set_value("run", "large_text_mode", bool(prof.get("large_text_mode", false)))
+	cfg.set_value("run", "colorblind_suits", bool(prof.get("colorblind_suits", false)))
+	cfg.set_value("run", "city_stars", prof.get("city_stars", {}))
 	cfg.set_value("run", "era_stage", prof.get("era_stage", {}))
 	cfg.set_value("run", "era_cleared", prof.get("era_cleared", {}))
 	cfg.set_value("run", "broken_relics", prof.get("broken_relics", []))
@@ -2112,6 +2143,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("deck", "active_relics", prof.get("active_relics", []))
 	cfg.set_value("deck", "table_relics", prof.get("table_relics", []))
 	cfg.set_value("deck", "card_editions", prof.get("card_editions", {}))
+	cfg.set_value("deck", "card_infusions", prof.get("card_infusions", {}))
 	cfg.set_value("deck", "selected_build_id", str(prof.get("selected_build_id", "GUILLOTINE_ACES")))
 	cfg.set_value("deck", "bankai_combo", prof.get("bankai_combo", []))
 	cfg.set_value("deck", "saved_decks", prof.get("saved_decks", []))
@@ -2255,10 +2287,49 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 			"col": alc["col"],
 			"bought": false,
 		})
+	var disc_pct := clampi(int(_prof.get("shop_discount_pct", 0)), 0, 50)
 	var visible_offers: Array[Dictionary] = []
 	for off in offers:
 		var oid := str(off.get("id", ""))
 		if (oid in ARCHIVED_CARD_IDS) or (oid in ARCHIVED_RELIC_IDS) or is_relic_hidden(oid):
 			continue
+		if disc_pct > 0 and off.has("cost"):
+			var raw_cost := int(off["cost"])
+			off["cost"] = maxi(5, int(round(float(raw_cost) * (1.0 - float(disc_pct) / 100.0))))
+			off["discount_pct"] = disc_pct
 		visible_offers.append(off)
 	return visible_offers
+
+
+const ASCENSION_SEALS := [
+	{"level": 1, "name": "Seal I — Apprentice", "name_cs": "Pečeť I — Učedník", "desc": "Standard Campaign balance.", "desc_cs": "Standardní rovnováha kampaně."},
+	{"level": 2, "name": "Seal II — Iron Tithe", "name_cs": "Pečeť II — Železný desátek", "desc": "Higher target scores & +20% Gold rewards.", "desc_cs": "Vyšší bodové cíle & +20 % zlaťáků."},
+	{"level": 3, "name": "Seal III — Dark Ink", "name_cs": "Pečeť III — Temný inkoust", "desc": "Bosses strike harder; +40% Gold & Rune drop boost.", "desc_cs": "Bosové útočí tvrději; +40 % zlata a run."},
+	{"level": 4, "name": "Seal IV — Blood Oath", "name_cs": "Pečeť IV — Krvavá přísaha", "desc": "Extreme tactical duels & +60% rewards.", "desc_cs": "Extrémní taktické duely a +60 % odměn."},
+	{"level": 5, "name": "Seal V — Eternal Downpour", "name_cs": "Pečeť V — Věčný liják", "desc": "Supreme difficulty for built decks (+80% Gold).", "desc_cs": "Nejvyšší zkouška pro vyladěné balíčky (+80 % zlata)."},
+]
+
+
+static func get_ascension_seal_info(level: int, lang: String = "en") -> Dictionary:
+	var idx := clampi(level - 1, 0, ASCENSION_SEALS.size() - 1)
+	var d: Dictionary = ASCENSION_SEALS[idx].duplicate()
+	if lang == "cs":
+		d["name"] = str(d.get("name_cs", d["name"]))
+		d["desc"] = str(d.get("desc_cs", d["desc"]))
+	return d
+
+
+static func get_card_infusion(prof: Dictionary, card_key: String) -> String:
+	var m = prof.get("card_infusions", {})
+	if m is Dictionary:
+		return str((m as Dictionary).get(card_key, ""))
+	return ""
+
+
+static func set_card_infusion(prof: Dictionary, card_key: String, inf_id: String) -> void:
+	var m: Dictionary = prof.get("card_infusions", {}) if (prof.get("card_infusions", {}) is Dictionary) else {}
+	if inf_id == "":
+		m.erase(card_key)
+	else:
+		m[card_key] = inf_id
+	prof["card_infusions"] = m

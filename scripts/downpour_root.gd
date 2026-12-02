@@ -23,6 +23,9 @@ const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_play
 const LobbyChoreoScript := preload("res://scripts/ui/lobby_card_choreographer.gd")
 const StoryInterludeModalScript := preload("res://scripts/ui/story_interlude_modal.gd")
 const ChronicleCodexPanelScript := preload("res://scripts/ui/chronicle_codex_panel.gd")
+const CampaignRewardsModalScript := preload("res://scripts/campaign/campaign_rewards_modal.gd")
+const BattleInspectorOverlayScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
+const BattleRulesEngineScript := preload("res://scripts/battle/battle_rules_engine.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
@@ -31,6 +34,14 @@ var player_level: int = 1
 var builder_unlock_level: int = 10
 var run_profile: Dictionary = {}
 var pending_post_match_shop: bool = false
+var _rewards_modal: CampaignRewardsModal
+var _match_summary_overlay: BattleInspectorOverlay
+var _pending_victory_draft: bool = false
+var _pending_field_camp: bool = false
+var _last_match_won: bool = false
+var _last_match_details: Dictionary = {}
+var _last_battle_era_idx: int = 0
+var _last_battle_stage_idx: int = 0
 var last_victory_info: Dictionary = {}
 var shop_offers: Array[Dictionary] = []
 var shop_modal: PanelContainer
@@ -1213,6 +1224,12 @@ func _ready() -> void:
 			_open_region_map(active_region_era_id)
 		else:
 			_switch_to(ScreenState.WORLD_3D)
+		var is_hl := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+		if not is_hl and not _last_match_details.is_empty():
+			var d_snap := _last_match_details.duplicate(true)
+			var w_snap := _last_match_won
+			_last_match_details.clear()
+			call_deferred("open_match_summary_modal", w_snap, d_snap)
 	)
 	battle_3d.battle_won.connect(func(_pts: int):
 		player_level += 1
@@ -1533,6 +1550,36 @@ func _on_match_won_details(details: Dictionary) -> void:
 	var won_stage_idx := int(details.get("stage_idx", int(st_map_pre.get(e_id, 0))))
 	var is_tut_match := bool(details.get("is_tutorial", false)) or e_id == "tutorial"
 
+	# #24 Merchant Resonance discount accumulation + #21 3-Star City Bounty evaluation + #27 Endless records
+	var disc_add := int(details.get("shop_discount_delta", 0))
+	if disc_add > 0:
+		run_profile["shop_discount_pct"] = mini(50, int(run_profile.get("shop_discount_pct", 0)) + disc_add)
+	if not is_tut_match and e_id != "endless":
+		var new_stars := CampaignRewardsModalScript.evaluate_city_bounties(details)
+		var cs_map: Dictionary = run_profile.get("city_stars", {}) if (run_profile.get("city_stars", {}) is Dictionary) else {}
+		var c_key := "%s_%d" % [e_id, won_stage_idx]
+		var prev_stars: Array = cs_map.get(c_key, [false, false, false])
+		var merged: Array = [false, false, false]
+		var gained_stars := 0
+		for si_b in range(3):
+			var had_s := (si_b < prev_stars.size()) and bool(prev_stars[si_b])
+			var now_s := bool(new_stars[si_b])
+			merged[si_b] = had_s or now_s
+			if now_s and not had_s:
+				gained_stars += 1
+		cs_map[c_key] = merged
+		run_profile["city_stars"] = cs_map
+		if gained_stars > 0:
+			run_profile["gold"] = int(run_profile.get("gold", 0)) + gained_stars * 20
+	if int(details.get("endless_ante", 0)) >= 1:
+		run_profile["endless_best_ante"] = maxi(int(run_profile.get("endless_best_ante", 0)), int(details["endless_ante"]))
+		run_profile["endless_best_combo"] = maxi(int(run_profile.get("endless_best_combo", 1)), int(details.get("max_combo", 1)))
+	_last_match_won = true
+	_last_match_details = details.duplicate(true)
+	if not is_tut_match:
+		_pending_victory_draft = true
+		_pending_field_camp = (won_stage_idx == 1)
+
 	var won_ante := int(details.get("endless_ante", 0))
 	if won_ante >= 1:
 		run_profile["endless_ante"] = maxi(1, won_ante) + 1
@@ -1636,6 +1683,10 @@ func _on_match_lost_details(details: Dictionary) -> void:
 		"blessing": next_bless,
 	}
 	last_victory_info.clear()
+	_last_match_won = false
+	_last_match_details = details.duplicate(true)
+	_pending_victory_draft = false
+	_pending_field_camp = false
 	if str(details.get("era_id", "")) == "prohibicia" and int(details.get("stage_idx", 0)) >= 2:
 		Catalog.unlock_ending(run_profile, "ending_death")
 		if not Catalog.has_seen_comic(run_profile, "COMIC_EPILOGUE_DEATH"):
@@ -1835,6 +1886,8 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false, override_sta
 	if not run_tut:
 		loadout["profile"] = run_profile
 	var st_idx := override_stage_idx if override_stage_idx >= 0 else int((run_profile.get("era_stage", {}) as Dictionary).get(e_id, 0))
+	_last_battle_era_idx = idx
+	_last_battle_stage_idx = st_idx
 	var story_cid := _get_pre_battle_story_comic_id(e_id, st_idx, run_tut)
 	var era_title := _tr("ENTERING DUEL — %s" % str(era.get("name", "TAVERN")).to_upper(), "NAČÍTÁNÍ DUELU — %s" % str(era.get("name_cs", "KRČMA")).to_upper())
 	_play_story_comic_once(story_cid, func():
@@ -8486,3 +8539,76 @@ func _process(delta: float) -> void:
 				if is_instance_valid(lg):
 					var sgn := 1.0 if (li % 2 == 0) else -1.0
 					lg.rotation_degrees.x = sin(t * 9.0 + float(sh["phase"])) * 24.0 * sgn if trotting else 0.0
+
+
+func _ensure_rewards_modal() -> CampaignRewardsModal:
+	if not is_instance_valid(_rewards_modal):
+		_rewards_modal = CampaignRewardsModalScript.new()
+		_rewards_modal.reward_claimed.connect(func(_prof: Dictionary):
+			_refresh_map_roguelite_hud()
+			if _pending_field_camp:
+				_pending_field_camp = false
+				var lang := str(game_options.get("language", "cs"))
+				_rewards_modal.open_field_camp(run_profile, active_region_era_id, lang)
+		)
+		_rewards_modal.camp_finished.connect(func(_prof: Dictionary):
+			_refresh_map_roguelite_hud()
+		)
+		_rewards_modal.seal_selected.connect(func(_lvl: int):
+			_refresh_map_roguelite_hud()
+		)
+		_rewards_modal.endless_requested.connect(func():
+			endless_mode_selected = true
+			_launch_era_battle(0, false, 0)
+		)
+		add_child(_rewards_modal)
+	return _rewards_modal
+
+
+func open_match_summary_modal(won: bool, details: Dictionary) -> void:
+	var lang := str(game_options.get("language", "cs"))
+	if not is_instance_valid(_match_summary_overlay):
+		_match_summary_overlay = BattleInspectorOverlayScript.new()
+		_match_summary_overlay.retry_requested.connect(func():
+			_play_sfx("ui_click")
+			_launch_era_battle(_last_battle_era_idx, false, _last_battle_stage_idx)
+		)
+		_match_summary_overlay.edit_deck_requested.connect(func():
+			_play_sfx("ui_click")
+			_open_collection_modal(4)
+		)
+		_match_summary_overlay.continue_requested.connect(func():
+			_play_sfx("ui_click")
+			if _pending_victory_draft:
+				_pending_victory_draft = false
+				var rm := _ensure_rewards_modal()
+				rm.open_draft_rewards(run_profile, str(details.get("era_id", "antika")), int(details.get("stage_idx", 0)), lang)
+			elif _pending_field_camp:
+				_pending_field_camp = false
+				var rm2 := _ensure_rewards_modal()
+				rm2.open_field_camp(run_profile, str(details.get("era_id", "antika")), lang)
+		)
+		add_child(_match_summary_overlay)
+	_match_summary_overlay.show_match_summary(won, details, lang)
+
+
+func open_seals_ascension_modal() -> void:
+	var lang := str(game_options.get("language", "cs"))
+	_ensure_rewards_modal().open_seals_ascension(run_profile, lang)
+
+
+func try_resume_mid_battle() -> bool:
+	var snap := BattleRulesEngineScript.load_mid_battle()
+	if snap.is_empty():
+		return false
+	var e_id := str(snap.get("era_id", "antika"))
+	var found_era: Dictionary = ERAS_DATA[0]
+	for er in ERAS_DATA:
+		if str(er.get("id", "")) == e_id:
+			found_era = er
+			break
+	if is_instance_valid(battle_3d):
+		battle_3d.resume_mid_battle_snapshot(snap, found_era, PLAYER_DECKS[selected_deck_idx], run_profile)
+		_switch_to(ScreenState.MATCH_3D)
+		return true
+	return false

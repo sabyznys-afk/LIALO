@@ -579,6 +579,11 @@ func _refresh_pin_states() -> void:
 
 		ring.visible = is_active or is_sel
 		var raw_c := str(lbl.get_meta("raw_city", lbl.text))
+		var stars_map: Dictionary = _prof.get("city_stars", {})
+		var st_arr: Array = stars_map.get("%s_%d" % [_era_id, i], [])
+		var stars_str := ""
+		if st_arr is Array and st_arr.size() >= 3:
+			stars_str = " " + ("★" if bool(st_arr[0]) else "☆") + ("★" if bool(st_arr[1]) else "☆") + ("★" if bool(st_arr[2]) else "☆")
 		if is_locked:
 			lbl.text = " 🔒 " + raw_c + " "
 			lbl.add_theme_font_size_override("font_size", 13)
@@ -588,7 +593,7 @@ func _refresh_pin_states() -> void:
 			lbl.add_theme_stylebox_override("normal", lock_sb)
 			lbl.modulate = Color(0.90, 0.86, 0.80, 0.92)
 		else:
-			lbl.text = " " + raw_c.to_upper() + " "
+			lbl.text = " " + raw_c.to_upper() + stars_str + " "
 			lbl.add_theme_font_size_override("font_size", 20)
 			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
 			var pill_sb := _make_panel_style(
@@ -632,13 +637,24 @@ func _update_info_card() -> void:
 	var gold := int(st.get("gold", 80))
 	var mod_txt := str(st.get("boss_desc_cs" if _lang == "cs" else "boss_desc", ""))
 
-	_info_city_lbl.text = ("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])
+	var stars_map: Dictionary = _prof.get("city_stars", {})
+	var st_arr: Array = stars_map.get("%s_%d" % [_era_id, _selected_idx], [])
+	var stars_badge := ""
+	if st_arr is Array and st_arr.size() >= 3:
+		stars_badge = "  •  " + ("★" if bool(st_arr[0]) else "☆") + ("★" if bool(st_arr[1]) else "☆") + ("★" if bool(st_arr[2]) else "☆")
+	var seal_tag := ("  |  Pečeť %d" % asc if _lang == "cs" else "  |  Seal %d" % asc) if asc > 1 else ""
+
+	_info_city_lbl.text = (("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])) + stars_badge
 	_info_opp_lbl.text = opp
-	_info_stats_lbl.text = ("Cíl: %d b.  •  Odměna: +%d zlaťáků" if _lang == "cs" else "Target: %d pts  •  Reward: +%d Florins") % [target, gold]
+	_info_stats_lbl.text = (("Cíl: %d b.  •  Odměna: +%d zlaťáků" if _lang == "cs" else "Target: %d pts  •  Reward: +%d Florins") % [target, gold]) + seal_tag
+	var bmod := str(st.get("boss_mod", ""))
+	var intel_tip := ""
+	if bmod != "":
+		intel_tip = ("Rada: Hledej komba (2+) a hlídej speciální karty proti %s." % opp) if _lang == "cs" else ("Counter: Build 2+ combos and hold counter cards vs %s." % opp)
 	if mod_txt == "":
-		_info_mod_lbl.text = "Standardní duel — žádné kletby lokace." if _lang == "cs" else "Standard duel — no location curse active."
+		_info_mod_lbl.text = ("Standardní duel — ideální na nabití balíčku & ★★★ výzev." if _lang == "cs" else "Standard duel — ideal for deck charging & ★★★ bounties.")
 	else:
-		_info_mod_lbl.text = mod_txt
+		_info_mod_lbl.text = (mod_txt + "\n" + intel_tip) if intel_tip != "" else mod_txt
 
 	var playable := _is_stage_playable(_selected_idx)
 	_enter_btn.disabled = not playable

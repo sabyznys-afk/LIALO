@@ -619,6 +619,40 @@ static func calculate_hand_score(
 			x_mult_product *= s_fac
 			breakdown_chips.append({"tag": "SURGE", "val": "×%s" % _fmt_num(s_fac), "col": Color(0.32, 0.90, 1.0)})
 
+		# #28 Blacksmith Card Infusions (applied cleanly in live combat & previews)
+		var inf_pts := 0
+		var inf_mult := 0.0
+		for ic in played_cards:
+			var inf_id := str(ic.get("infusion", ""))
+			match inf_id:
+				"INF_EMBER":
+					inf_pts += 10
+				"INF_SWIFT":
+					extra_draw += 1
+				"INF_GILDED":
+					bonus_gold += 6
+				"INF_ECHO":
+					inf_mult += 0.35
+				"INF_WARD":
+					if cnt >= 2:
+						shields_gained += 1
+		if inf_pts > 0 or inf_mult > 0.01:
+			bonus_pts += inf_pts
+			if inf_mult > 0.01:
+				x_mult_product *= (1.0 + inf_mult)
+			breakdown_chips.append({"tag": "RUNE", "val": "+%d/×%.2f" % [inf_pts, 1.0 + inf_mult], "col": Color(1.0, 0.58, 0.24)})
+			steps.append(_make_step("relic", "Blacksmith Rune (+%d / ×%.2f)" % [inf_pts, 1.0 + inf_mult], "Card Infusion", inf_pts, 0.0, 1.0 + inf_mult, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.58, 0.24)))
+
+		# #24 Class Resonance context multiplier (for preview & breakdown accuracy)
+		var res_pts := int(context.get("resonance_bonus_pts", 0))
+		var res_mult := float(context.get("resonance_bonus_mult", 1.0))
+		if res_pts > 0 or res_mult > 1.01:
+			bonus_pts += res_pts
+			x_mult_product *= res_mult
+			lightning = true
+			breakdown_chips.append({"tag": "RESONANCE", "val": "×%.2f" % res_mult, "col": Color(0.76, 0.54, 1.0)})
+			steps.append(_make_step("relic", "Class Resonance", "Class Synergy", res_pts, 0.0, res_mult, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.76, 0.54, 1.0), "", true))
+
 	final_score = int(round(float(base_subtotal + bonus_pts) * x_mult_product))
 	var eff_mult := mult_val * x_mult_product
 
