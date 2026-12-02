@@ -29,6 +29,11 @@ const COMIC_ORDER: Array[String] = [
 	"COMIC_EPILOGUE_FINALE",
 	"COMIC_EPILOGUE_THRONE",
 	"COMIC_EPILOGUE_DEATH",
+	"COMIC_CITY_ALEXANDRIA",
+	"COMIC_CITY_LONDINIUM",
+	"COMIC_CITY_VENICE",
+	"COMIC_CITY_HMS_PEARL",
+	"COMIC_CITY_ALCATRAZ",
 ]
 
 const VALID_TEMPLATES: Array[String] = [
@@ -1315,6 +1320,186 @@ const COMIC_SCENES: Dictionary = {
 			},
 		],
 	},
+	"COMIC_CITY_ALEXANDRIA": {
+		"title_en": "ALEXANDRIA — BEACON OF ASHES",
+		"title_cs": "ALEXANDRIE — MAJÁK Z POPELA",
+		"era_id": "antika",
+		"act_tag_en": "ACT I • ALEXANDRIA",
+		"act_tag_cs": "AKT I • ALEXANDRIE",
+		"template": "TRIPTYCH_TALL",
+		"palette": {"bg": Color(0.08, 0.09, 0.11), "accent": Color(0.38, 0.90, 0.98), "ink": Color(0.05, 0.04, 0.03)},
+		"weather": "sand",
+		"sepia": 0.0,
+		"panels": [
+			{
+				"motif": "lighthouse_flame",
+				"caption_en": "Above the marble harbor, the Great Lighthouse burns with cold starlight.",
+				"caption_cs": "Nad mramorovým přístavem plane Velký maják studeným světlem hvězd.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.9, "sfx": "card_draw",
+			},
+			{
+				"motif": "lighthouse_flame",
+				"caption_en": "Hypatia turns her brass astrolabe toward your chair.",
+				"caption_cs": "Hypatia otočí svůj mosazný astroláb přímo k tvé židli.",
+				"speaker": "Hypatia",
+				"bubble_en": "Every suit is an orbit, traveler. Let us see if your math outlives the Pharaoh's tax.",
+				"bubble_cs": "Každá barva je oběžná dráha, poutníku. Uvidíme, zda tvé počty přežijí faraonovu daň.",
+				"bubble_style": "normal", "stamp": "ORBIT!", "shake": true, "impact_frame": false, "voice_id": "antika_2", "dur": 3.2, "sfx": "card_slam",
+			},
+			{
+				"motif": "deal_cards",
+				"caption_en": "Papyrus scrolls rustle as four gilded cards lock onto the table.",
+				"caption_cs": "Papyry zašustí a na stůl dopadnou čtyři zlacené karty.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.6, "sfx": "card_deal",
+			},
+		],
+	},
+	"COMIC_CITY_LONDINIUM": {
+		"title_en": "LONDINIUM — THE THAMES WALL",
+		"title_cs": "LONDINIUM — ZEĎ NA TEMŽI",
+		"era_id": "rim",
+		"act_tag_en": "ACT II • LONDINIUM",
+		"act_tag_cs": "AKT II • LONDINIUM",
+		"template": "STAIRCASE_4",
+		"palette": {"bg": Color(0.09, 0.08, 0.08), "accent": Color(0.92, 0.42, 0.32), "ink": Color(0.05, 0.04, 0.03)},
+		"weather": "rain",
+		"sepia": 0.0,
+		"panels": [
+			{
+				"motif": "roman_wall",
+				"caption_en": "River mist coils around the Roman bastions along the Thames.",
+				"caption_cs": "Říční mlha se ovíjí kolem římských hradeb podél Temže.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.8, "sfx": "rain_thunder",
+			},
+			{
+				"motif": "roman_wall",
+				"caption_en": "Centurion Cassius slams his iron gauntlet onto the garrison table.",
+				"caption_cs": "Centurion Cassius udeří železnou rukavicí do posádkového stolu.",
+				"speaker": "Cassius",
+				"bubble_en": "Northern rain softens weak men. Here at the Empire's edge, only steel holds.",
+				"bubble_cs": "Severský déšť slabochy zlomí. Tady na kraji říše drží jen ocel.",
+				"bubble_style": "shout", "stamp": "CLANG!", "shake": true, "impact_frame": true, "voice_id": "rim_2", "dur": 3.2, "sfx": "anim_parry_clang",
+			},
+			{
+				"motif": "deal_cards",
+				"caption_en": "Roman shields rattle outside as the frontier duel begins.",
+				"caption_cs": "Venku řinčí štíty legie a pohraniční duel začíná.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.6, "sfx": "card_deal",
+			},
+		],
+	},
+	"COMIC_CITY_VENICE": {
+		"title_en": "VENICE — MASKED LEDGER",
+		"title_cs": "BENÁTKY — MASKOVANÁ KNIHA",
+		"era_id": "stredovek",
+		"act_tag_en": "ACT III • VENICE",
+		"act_tag_cs": "AKT III • BENÁTKY",
+		"template": "DIAGONAL_SLASH",
+		"palette": {"bg": Color(0.11, 0.06, 0.08), "accent": Color(0.98, 0.78, 0.30), "ink": Color(0.05, 0.03, 0.03)},
+		"weather": "embers",
+		"sepia": 0.0,
+		"panels": [
+			{
+				"motif": "venetian_mask",
+				"caption_en": "Lanterns bob along the black canals as carnival bells toll midnight.",
+				"caption_cs": "Nad černými kanály se houpou lucerny a zvony odbíjejí půlnoc.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.8, "sfx": "ui_hover",
+			},
+			{
+				"motif": "venetian_mask",
+				"caption_en": "Enrico tilts his gilded mask and fans a velvet deck.",
+				"caption_cs": "Enrico nakloní zlacenou masku a rozloží sametový balíček.",
+				"speaker": "Enrico",
+				"bubble_en": "In Venice, every smile hides a debt — and Sevens decide who sails at dawn.",
+				"bubble_cs": "V Benátkách každý úsměv skrývá dluh — a Sedmy rozhodují, kdo ráno vypluje.",
+				"bubble_style": "whisper", "stamp": "MASQUE!", "shake": false, "impact_frame": false, "voice_id": "stredovek_1", "dur": 3.2, "sfx": "comic_ink_brush",
+			},
+			{
+				"motif": "deal_cards",
+				"caption_en": "Gold florins clink across the lagoon gondola.",
+				"caption_cs": "Zlaťáky zacinkají na palubě gondoly.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.6, "sfx": "card_deal",
+			},
+		],
+	},
+	"COMIC_CITY_HMS_PEARL": {
+		"title_en": "HMS PEARL — ROYAL BROADSIDE",
+		"title_cs": "HMS PEARL — KRÁLOVSKÁ SALVA",
+		"era_id": "objavy",
+		"act_tag_en": "ACT IV • HMS PEARL",
+		"act_tag_cs": "AKT IV • HMS PEARL",
+		"template": "SPLASH_HERO",
+		"palette": {"bg": Color(0.06, 0.10, 0.16), "accent": Color(0.46, 0.80, 1.0), "ink": Color(0.04, 0.04, 0.05)},
+		"weather": "rain",
+		"sepia": 0.0,
+		"panels": [
+			{
+				"motif": "ship_broadside",
+				"caption_en": "Forty brass cannons gleam behind the gunports of HMS Pearl.",
+				"caption_cs": "Za střílnami HMS Pearl se leskne čtyřicet mosazných děl.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.8, "sfx": "rain_thunder",
+			},
+			{
+				"motif": "ship_broadside",
+				"caption_en": "Commodore Norrington adjusts his tricorne against the gale.",
+				"caption_cs": "Komodor Norrington si narazí třírohý klobouk proti vichřici.",
+				"speaker": "Norrington",
+				"bubble_en": "No pirate or tavern ghost outruns the King's Navy. Present your hand!",
+				"bubble_cs": "Žádný pirát ani krčmový duch neuteče Královskému loďstvu. Vylož karty!",
+				"bubble_style": "shout", "stamp": "FIRE!", "shake": true, "impact_frame": true, "voice_id": "objavy_2", "dur": 3.2, "sfx": "card_slam",
+			},
+			{
+				"motif": "deal_cards",
+				"caption_en": "Gunpowder smoke drifts across the quarterdeck felt.",
+				"caption_cs": "Střelný prach se převalí přes sukno na velitelské palubě.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.6, "sfx": "card_deal",
+			},
+		],
+	},
+	"COMIC_CITY_ALCATRAZ": {
+		"title_en": "ALCATRAZ — CELLBLOCK LEDGER",
+		"title_cs": "ALCATRAZ — ÚČET CEL",
+		"era_id": "prohibicia",
+		"act_tag_en": "ACT V • ALCATRAZ",
+		"act_tag_cs": "AKT V • ALCATRAZ",
+		"template": "STACKED_SPLIT_4",
+		"palette": {"bg": Color(0.07, 0.08, 0.09), "accent": Color(0.56, 0.84, 1.0), "ink": Color(0.03, 0.03, 0.04)},
+		"weather": "rain",
+		"sepia": 0.0,
+		"panels": [
+			{
+				"motif": "prison_bars",
+				"caption_en": "Searchlights sweep the freezing waves around The Rock.",
+				"caption_cs": "Světlomety pročesávají ledové vlny kolem Skály.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.8, "sfx": "ui_hover",
+			},
+			{
+				"motif": "prison_bars",
+				"caption_en": "Warden Johnston locks the cellblock gate and drops the keys.",
+				"caption_cs": "Dozorce Johnston zamkne mříž a položí svazek klíčů.",
+				"speaker": "Warden Johnston",
+				"bubble_en": "Capone thought bars could hold his books. Nobody leaves The Rock without paying.",
+				"bubble_cs": "Capone si myslel, že mříže udrží jeho knihy. Ze Skály nikdo neodejde bez placení.",
+				"bubble_style": "normal", "stamp": "LOCKED!", "shake": true, "impact_frame": false, "voice_id": "prohibicia_2", "dur": 3.2, "sfx": "comic_wooden_slam",
+			},
+			{
+				"motif": "deal_cards",
+				"caption_en": "Steel bars cast long shadows over the final warm-up deal.",
+				"caption_cs": "Ocelové mříže vrhají dlouhé stíny na předposlední rozdání.",
+				"speaker": "", "bubble_en": "", "bubble_cs": "", "bubble_style": "normal",
+				"stamp": "", "shake": false, "impact_frame": false, "voice_id": "ambient", "dur": 2.6, "sfx": "card_deal",
+			},
+		],
+	},
 }
 
 const ERA_MICRO_TUTORIALS: Dictionary = {
@@ -1442,6 +1627,17 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_cs": "Tohle světlo nepatří do žádného chrámu!",
 	},
 	"antika_2": {
+		"speaker_en": "Hypatia", "speaker_cs": "Hypatia",
+		"intro_en": "The Lighthouse reveals every bluff. Let's test your geometry at the table.",
+		"intro_cs": "Maják odhalí každý blaf. Otestujme u stolu tvou geometrii.",
+		"combo_en": "Symmetry in motion — worthy of the Great Library!",
+		"combo_cs": "Čistá symetrie — hodná Velké knihovny!",
+		"low_hp_en": "My astrolabe didn't chart a hand like this...",
+		"low_hp_cs": "Můj astroláb takovou ruku nečekal...",
+		"grand_seal_en": "Starfire across the papyrus!",
+		"grand_seal_cs": "Hvězdný oheň na papyru!",
+	},
+	"antika_3": {
 		"speaker_en": "Ramesses II", "speaker_cs": "Ramesse II.",
 		"intro_en": "Penny cards won't keep you breathing at my table. Show me a real play.",
 		"intro_cs": "Haléřové karty tě u mého stolu neudrží. Ukaž pořádnou hru.",
@@ -1453,6 +1649,17 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_cs": "Drž tu zatracenou pečeť dál od trůnu!",
 	},
 	"rim_0": {
+		"speaker_en": "Flavius", "speaker_cs": "Flavius",
+		"intro_en": "The Bosporus tolls every passing ship. Pay your ante cleanly.",
+		"intro_cs": "Bospor vybírá mýto od každé lodi. Zaplať svůj vklad poctivě.",
+		"combo_en": "Sharp flanking move — straight through the strait!",
+		"combo_cs": "Ostrý obchvat — přímo skrz úžinu!",
+		"low_hp_en": "Hold the harbor chains... he's breaking through!",
+		"low_hp_cs": "Držte přístavní řetězy... proráží!",
+		"grand_seal_en": "Greek fire on the felt?!",
+		"grand_seal_cs": "Řecký oheň na suknu?!",
+	},
+	"rim_1": {
 		"speaker_en": "Crixus", "speaker_cs": "Crixus",
 		"intro_en": "I bled in the sand for half the Empire. A card game won't scare me.",
 		"intro_cs": "Krvácel jsem v aréně pro půlku Říma. Pár karet mě nevyděsí.",
@@ -1463,8 +1670,8 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_en": "Now THAT'S a pit-fighter's swing!",
 		"grand_seal_cs": "Tak TOMUHLE říkám rána šampiona!",
 	},
-	"rim_1": {
-		"speaker_en": "Senator Cassius", "speaker_cs": "Senátor Cassius",
+	"rim_2": {
+		"speaker_en": "Centurion Cassius", "speaker_cs": "Centurion Cassius",
 		"intro_en": "Tenth Legion doesn't fold on cheap bluffs. Go on, deal.",
 		"intro_cs": "Desátá legie na laciné blafy nepadá. Tak rozdávej.",
 		"combo_en": "Tighten the line! Where'd he pull that pair from?!",
@@ -1474,7 +1681,7 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_en": "Broke straight through the shield wall!",
 		"grand_seal_cs": "Proletělo to přímo skrz štíty!",
 	},
-	"rim_2": {
+	"rim_3": {
 		"speaker_en": "Caesar", "speaker_cs": "Caesar",
 		"intro_en": "One lonely card won't rattle the Senate. Let's see how long you last.",
 		"intro_cs": "Jedna osamělá karta Senátem nepohne. Uvidíme, co vydržíš.",
@@ -1497,6 +1704,17 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_cs": "Počkej — tu karlštejnskou Pečeť přece zavřeli pod zámek?!",
 	},
 	"stredovek_1": {
+		"speaker_en": "Enrico", "speaker_cs": "Enrico",
+		"intro_en": "Behind this gilded mask, every card has a Venetian price.",
+		"intro_cs": "Za touto zlacenou maskou má každá karta svou benátskou cenu.",
+		"combo_en": "Bravo! That combo could buy half the Grand Canal!",
+		"combo_cs": "Bravo! Tohle kombo by koupilo půlku Velkého kanálu!",
+		"low_hp_en": "My mask is cracking... well played, stranger.",
+		"low_hp_cs": "Maska praská... výborně sehráno, cizinče.",
+		"grand_seal_en": "Brighter than Venetian glass!",
+		"grand_seal_cs": "Jasnější než benátské zlato!",
+	},
+	"stredovek_2": {
 		"speaker_en": "Sir Henry of Lipá", "speaker_cs": "Pan Jindřich",
 		"intro_en": "Keep your steel sharp and your hand honest. Your move.",
 		"intro_cs": "Čepel ostrou a hru rovnou. Jsi na tahu.",
@@ -1507,7 +1725,7 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_en": "Pierced clean through tempered plate!",
 		"grand_seal_cs": "Prošlo to skrz kalený plát!",
 	},
-	"stredovek_2": {
+	"stredovek_3": {
 		"speaker_en": "Charles IV", "speaker_cs": "Karel IV.",
 		"intro_en": "My court painter disappears for years, then sends you in his place? Deal the cards.",
 		"intro_cs": "Můj dvorní malíř zmizí na léta a pošle za sebe tebe? Rozdej karty.",
@@ -1541,6 +1759,17 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_cs": "Tomuhle se i bouře klidí z cesty!",
 	},
 	"objavy_2": {
+		"speaker_en": "Commodore Norrington", "speaker_cs": "Komodor Norrington",
+		"intro_en": "By Royal Charter, your hand is forfeit. Lay down your cards.",
+		"intro_cs": "Z královského pověření je tvá hra neplatná. Vylož karty.",
+		"combo_en": "By Jove — that broadside nearly took the mainmast!",
+		"combo_cs": "U všech všudy — ta salva málem srazila hlavní stěžeň!",
+		"low_hp_en": "Prepare to repel boarders... I won't strike the colors!",
+		"low_hp_cs": "Připravit na abordáž... vlajku nestáhnu!",
+		"grand_seal_en": "Full Admiralty seal shattered!",
+		"grand_seal_cs": "Královská pečeť rozdrcena!",
+	},
+	"objavy_3": {
 		"speaker_en": "Anne Bonny", "speaker_cs": "Anne Bonny",
 		"intro_en": "Hold onto your hat — tonight the sea decides what suit flies.",
 		"intro_cs": "Přidrž si klobouk — dneska určuje barvu vítr.",
@@ -1574,6 +1803,17 @@ const COMBAT_BARKS: Dictionary = {
 		"grand_seal_cs": "Všechny smlouvy v trezoru jsou na maděru!",
 	},
 	"prohibicia_2": {
+		"speaker_en": "Warden Johnston", "speaker_cs": "Dozorce Johnston",
+		"intro_en": "Lights out at nine. Nobody walks off Alcatraz with an unpaid tab.",
+		"intro_cs": "Večerka v devět. Z Alcatrazu nikdo neodejde s nezaplaceným účtem.",
+		"combo_en": "Sound the siren! He's picking the cellblock lock!",
+		"combo_cs": "Spusťte sirénu! Vylamuje zámek cely!",
+		"low_hp_en": "Keys are slipping... Capone's waiting on Palm Island.",
+		"low_hp_cs": "Klíče kloužou z ruky... Capone čeká na Palm Islandu.",
+		"grand_seal_en": "Clean through steel bars!",
+		"grand_seal_cs": "Proletělo to skrz ocelové mříže!",
+	},
+	"prohibicia_3": {
 		"speaker_en": "Al Capone", "speaker_cs": "Al Capone",
 		"intro_en": "Fifty years I ran this joint on the Ghost's tab. Put something real on the cloth.",
 		"intro_cs": "Padesát let držím tenhle podnik na účet Ducha. Polož na stůl něco pořádnýho.",
@@ -1669,7 +1909,7 @@ static func get_boss_phase_info(era_id: String) -> Dictionary:
 
 
 static func get_combat_bark(era_id: String, stage_idx: int, trigger_key: String, lang: String = "en") -> Dictionary:
-	var k := "%s_%d" % [era_id, clampi(stage_idx, 0, 2)]
+	var k := "%s_%d" % [era_id, clampi(stage_idx, 0, 3)]
 	var entry = COMBAT_BARKS.get(k, {})
 	if not (entry is Dictionary) or (entry as Dictionary).is_empty():
 		return {}
@@ -1686,19 +1926,24 @@ const CHARACTER_VOICE_PROFILES: Dictionary = {
 	"theodoric": {"sfx": "comic_ink_brush", "pitch": 0.78, "tint": Color(0.42, 0.94, 1.0)},
 	"antika_0": {"sfx": "card_suit_shift", "pitch": 0.88, "tint": Color(0.95, 0.78, 0.34)},
 	"antika_1": {"sfx": "card_suit_shift", "pitch": 0.82, "tint": Color(0.92, 0.72, 0.30)},
-	"antika_2": {"sfx": "card_shield_guard", "pitch": 0.74, "tint": Color(1.0, 0.84, 0.28)},
-	"rim_0": {"sfx": "anim_sword_unsheathe", "pitch": 0.96, "tint": Color(1.0, 0.42, 0.32)},
-	"rim_1": {"sfx": "card_shield_guard", "pitch": 0.88, "tint": Color(0.96, 0.38, 0.28)},
-	"rim_2": {"sfx": "card_shield_guard", "pitch": 0.76, "tint": Color(1.0, 0.34, 0.30)},
+	"antika_2": {"sfx": "card_suit_shift", "pitch": 1.12, "tint": Color(0.38, 0.90, 0.98)},
+	"antika_3": {"sfx": "card_shield_guard", "pitch": 0.74, "tint": Color(1.0, 0.84, 0.28)},
+	"rim_0": {"sfx": "anim_sword_unsheathe", "pitch": 0.90, "tint": Color(0.84, 0.52, 0.96)},
+	"rim_1": {"sfx": "anim_sword_unsheathe", "pitch": 0.96, "tint": Color(1.0, 0.42, 0.32)},
+	"rim_2": {"sfx": "card_shield_guard", "pitch": 0.88, "tint": Color(0.96, 0.38, 0.28)},
+	"rim_3": {"sfx": "card_shield_guard", "pitch": 0.76, "tint": Color(1.0, 0.34, 0.30)},
 	"stredovek_0": {"sfx": "comic_ink_brush", "pitch": 0.94, "tint": Color(0.55, 0.86, 1.0)},
-	"stredovek_1": {"sfx": "anim_sword_unsheathe", "pitch": 0.92, "tint": Color(0.68, 0.88, 1.0)},
-	"stredovek_2": {"sfx": "card_shield_guard", "pitch": 0.80, "tint": Color(1.0, 0.84, 0.36)},
+	"stredovek_1": {"sfx": "comic_ink_brush", "pitch": 1.04, "tint": Color(0.96, 0.72, 0.32)},
+	"stredovek_2": {"sfx": "anim_sword_unsheathe", "pitch": 0.92, "tint": Color(0.68, 0.88, 1.0)},
+	"stredovek_3": {"sfx": "card_shield_guard", "pitch": 0.80, "tint": Color(1.0, 0.84, 0.36)},
 	"objavy_0": {"sfx": "ui_hover", "pitch": 1.14, "tint": Color(0.46, 0.94, 0.78)},
 	"objavy_1": {"sfx": "ui_hover", "pitch": 1.06, "tint": Color(0.54, 0.88, 0.98)},
-	"objavy_2": {"sfx": "anim_sword_unsheathe", "pitch": 1.24, "tint": Color(1.0, 0.48, 0.62)},
+	"objavy_2": {"sfx": "anim_sword_unsheathe", "pitch": 0.96, "tint": Color(0.46, 0.76, 1.0)},
+	"objavy_3": {"sfx": "anim_sword_unsheathe", "pitch": 1.24, "tint": Color(1.0, 0.48, 0.62)},
 	"prohibicia_0": {"sfx": "comic_wooden_slam", "pitch": 0.86, "tint": Color(0.86, 0.74, 0.48)},
 	"prohibicia_1": {"sfx": "comic_wooden_slam", "pitch": 0.94, "tint": Color(0.76, 0.84, 0.92)},
-	"prohibicia_2": {"sfx": "comic_wooden_slam", "pitch": 0.72, "tint": Color(1.0, 0.38, 0.34)},
+	"prohibicia_2": {"sfx": "comic_wooden_slam", "pitch": 0.80, "tint": Color(0.54, 0.78, 0.96)},
+	"prohibicia_3": {"sfx": "comic_wooden_slam", "pitch": 0.72, "tint": Color(1.0, 0.38, 0.34)},
 }
 
 const RANDOM_COMBAT_BARKS: Dictionary = {
@@ -1856,7 +2101,7 @@ const RANDOM_COMBAT_BARKS: Dictionary = {
 
 
 static func get_random_combat_bark(era_id: String, stage_idx: int, trigger_key: String, lang: String = "en") -> Dictionary:
-	var k := "%s_%d" % [era_id, clampi(stage_idx, 0, 2)]
+	var k := "%s_%d" % [era_id, clampi(stage_idx, 0, 3)]
 	var voice: Dictionary = CHARACTER_VOICE_PROFILES.get(k, {"sfx": "comic_ink_brush", "pitch": 0.92, "tint": Color(0.96, 0.80, 0.36)})
 	var fixed := get_combat_bark(era_id, stage_idx, trigger_key, lang)
 	if not fixed.is_empty():

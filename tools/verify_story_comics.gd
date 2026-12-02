@@ -18,9 +18,9 @@ func _assert(cond: bool, msg: String) -> void:
 func _init() -> void:
 	print("=== VERIFY STORY & MOTION-COMICS v2.0 START ===")
 
-	# 1. All 22 Scenes + Valid Templates
-	_assert(StoryData.COMIC_ORDER.size() == 22, "COMIC_ORDER must list 22 scenes (got %d)" % StoryData.COMIC_ORDER.size())
-	_assert(StoryData.COMIC_SCENES.size() == 22, "COMIC_SCENES must define 22 scenes (got %d)" % StoryData.COMIC_SCENES.size())
+	# 1. All 27 Scenes + Valid Templates
+	_assert(StoryData.COMIC_ORDER.size() == 27, "COMIC_ORDER must list 27 scenes (got %d)" % StoryData.COMIC_ORDER.size())
+	_assert(StoryData.COMIC_SCENES.size() == 27, "COMIC_SCENES must define 27 scenes (got %d)" % StoryData.COMIC_SCENES.size())
 	for cid in StoryData.COMIC_ORDER:
 		var sc := StoryData.get_comic_scene(cid)
 		_assert(not sc.is_empty(), "Missing comic scene in catalog: " + cid)
@@ -45,7 +45,7 @@ func _init() -> void:
 	for era_id in Catalog.ERA_ORDER:
 		var stages: Array = Catalog.ERA_STAGES.get(era_id, [])
 		_assert(stages.size() == 4, "Era %s must have 4 stages" % era_id)
-		for st_i in range(3):
+		for st_i in range(4):
 			var bark_intro := StoryData.get_combat_bark(era_id, st_i, "intro", "en")
 			var bark_cs := StoryData.get_combat_bark(era_id, st_i, "combo", "cs")
 			_assert(not bark_intro.is_empty() and not bark_cs.is_empty(), "Missing COMBAT_BARKS for %s_%d" % [era_id, st_i])

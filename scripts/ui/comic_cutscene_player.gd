@@ -1251,6 +1251,48 @@ func _draw_comic_motif(cv: Control, motif: String, accent: Color, _idx: int) -> 
 				cv.draw_rect(Rect2(-24, -36, 48, 72), ink, false, 3.0)
 				cv.draw_rect(Rect2(-18, -30, 36, 60), accent, false, 2.0)
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"lighthouse_flame":
+			cv.draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-26, 74), c + Vector2(-14, -46), c + Vector2(14, -46), c + Vector2(26, 74)
+			]), Color(0.76, 0.68, 0.54))
+			cv.draw_polyline(PackedVector2Array([
+				c + Vector2(-26, 74), c + Vector2(-14, -46), c + Vector2(14, -46), c + Vector2(26, 74)
+			]), ink, 3.0)
+			cv.draw_circle(c + Vector2(0, -56), 24.0 * pulse, Color(accent.r, accent.g, accent.b, 0.72))
+			cv.draw_line(c + Vector2(0, -56), c + Vector2(-95, -90), Color(accent.r, accent.g, accent.b, 0.35), 14.0)
+			cv.draw_line(c + Vector2(0, -56), c + Vector2(95, -90), Color(accent.r, accent.g, accent.b, 0.35), 14.0)
+		"roman_wall":
+			cv.draw_rect(Rect2(c.x - 86, c.y + 4, 172, 68), Color(0.54, 0.44, 0.36))
+			cv.draw_rect(Rect2(c.x - 86, c.y + 4, 172, 68), ink, false, 3.5)
+			for bi in range(5):
+				var bx := c.x - 78.0 + float(bi) * 34.0
+				cv.draw_rect(Rect2(bx, c.y - 16, 22, 20), Color(0.54, 0.44, 0.36))
+				cv.draw_rect(Rect2(bx, c.y - 16, 22, 20), ink, false, 2.5)
+		"venetian_mask":
+			cv.draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-62, -16), c + Vector2(-22, -34), c + Vector2(0, -18), c + Vector2(22, -34), c + Vector2(62, -16),
+				c + Vector2(46, 26), c + Vector2(0, 12), c + Vector2(-46, 26)
+			]), Color(0.95, 0.80, 0.34))
+			cv.draw_circle(c + Vector2(-24, -6), 11.0, ink)
+			cv.draw_circle(c + Vector2(24, -6), 11.0, ink)
+			cv.draw_circle(c + Vector2(-24, -6), 4.0, accent)
+			cv.draw_circle(c + Vector2(24, -6), 4.0, accent)
+		"ship_broadside":
+			cv.draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-84, 12), c + Vector2(84, 12), c + Vector2(64, 58), c + Vector2(-64, 58)
+			]), Color(0.28, 0.20, 0.14))
+			cv.draw_rect(Rect2(c.x - 4, c.y - 76, 8, 88), ink)
+			cv.draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-38, -68), c + Vector2(44, -68), c + Vector2(36, -6), c + Vector2(-32, -6)
+			]), Color(0.88, 0.84, 0.74))
+			for ci in range(4):
+				cv.draw_circle(c + Vector2(-42.0 + float(ci) * 28.0, 32.0), 6.0, accent)
+		"prison_bars":
+			cv.draw_rect(Rect2(c.x - 76, c.y - 68, 152, 136), Color(0.14, 0.16, 0.20))
+			for pi in range(6):
+				var px := c.x - 60.0 + float(pi) * 24.0
+				cv.draw_line(Vector2(px, c.y - 68), Vector2(px, c.y + 68), Color(0.70, 0.76, 0.84), 5.0)
+			cv.draw_rect(Rect2(c.x - 76, c.y - 68, 152, 136), ink, false, 4.0)
 		_:
 			for ri in range(14):
 				var ra := float(ri) * (TAU / 14.0) + _fx_time * 0.12

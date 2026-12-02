@@ -886,6 +886,18 @@ func _update_battle_music_mix(delta: float) -> void:
 				bp.volume_db = -80.0
 	_apply_battle_layer_volumes()
 
+func _get_stage_bgm_remix_profile(era_id: String, stage_idx: int, is_boss: bool) -> Dictionary:
+	var era_key := ("era_" + era_id) if bgm_cache.has("era_" + era_id) else "battle_calm"
+	if is_boss or stage_idx >= 3:
+		return {"pitch": 1.0, "vol_offset_db": 0.0, "calm_key": era_key, "epic_key": "battle_epic", "climax_key": "battle_boss"}
+	match stage_idx:
+		0:
+			return {"pitch": 0.96, "vol_offset_db": -1.0, "calm_key": era_key, "epic_key": "battle_calm", "climax_key": "battle_epic"}
+		1:
+			return {"pitch": 1.02, "vol_offset_db": 0.0, "calm_key": era_key, "epic_key": "battle_epic", "climax_key": "battle_climax"}
+		_:
+			return {"pitch": 1.05, "vol_offset_db": 0.5, "calm_key": "battle_epic" if bgm_cache.has("battle_epic") else era_key, "epic_key": era_key, "climax_key": "battle_climax"}
+
 func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 	active_bgm_key = key
 	bgm_duck_timer = 0.0
@@ -900,28 +912,45 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 	var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
 	var amb_pct := clampi(int(game_options.get("ambient_volume", 70)), 0, 100)
 	if key == "":
+		bgm_player.pitch_scale = 1.0
 		bgm_player.stop()
 		_stop_battle_bgm_layers()
+	elif key == "region":
+		_stop_battle_bgm_layers()
+		var reg_key := ("era_" + active_region_era_id) if bgm_cache.has("era_" + active_region_era_id) else "map"
+		var reg_stream: AudioStream = bgm_cache.get(reg_key, bgm_cache.get("map", null)) as AudioStream
+		if reg_stream != null:
+			bgm_player.pitch_scale = 0.93
+			bgm_player.volume_db = _calc_vol_db(-10.0, mus_pct)
+			bgm_player.stream_paused = _is_music_muted_or_paused()
+			if not bgm_player.playing or bgm_player.stream != reg_stream:
+				bgm_player.stream = reg_stream
+				bgm_player.play()
 	elif key == "battle" and _has_layered_battle_bgm():
+		bgm_player.pitch_scale = 1.0
 		bgm_player.stop()
 		_stop_battle_bgm_layers()
 		battle_music_intensity = 0.0
 		var is_boss_stage := false
 		var era_id := ""
+		var st_idx := 0
 		var is_tut := false
 		if battle_3d and is_instance_valid(battle_3d):
 			is_boss_stage = str(battle_3d.active_boss_mod) != "" or int(battle_3d.active_endless_ante) > 0
 			era_id = str(battle_3d.active_era.get("id", ""))
+			st_idx = int(battle_3d.active_stage_data.get("stage_idx", 0))
 			is_tut = bool(battle_3d.tutorial_mode)
-		var era_stream: AudioStream = null if (is_tut or era_id == "") else (bgm_cache.get("era_" + era_id, null) as AudioStream)
+		var rmx := _get_stage_bgm_remix_profile(era_id, st_idx, is_boss_stage)
+		var era_stream: AudioStream = null if (is_tut or era_id == "") else (bgm_cache.get(str(rmx["calm_key"]), null) as AudioStream)
 		_battle_uses_era_bgm = (era_stream != null)
 		var calm_stream: AudioStream = era_stream if era_stream != null else (bgm_cache.get("battle_calm", null) as AudioStream)
-		var climax_stream: AudioStream = bgm_cache.get("battle_boss" if (is_boss_stage and bgm_cache.get("battle_boss", null) != null) else "battle_climax", null)
+		var epic_stream: AudioStream = bgm_cache.get(str(rmx["epic_key"]), bgm_cache.get("battle_epic", null)) as AudioStream
+		var climax_stream: AudioStream = bgm_cache.get(str(rmx["climax_key"]), bgm_cache.get("battle_climax", null)) as AudioStream
 		if climax_stream == null:
 			climax_stream = bgm_cache.get("battle_climax", null)
 		var streams := {
 			"calm": calm_stream,
-			"epic": bgm_cache.get("battle_epic", null),
+			"epic": epic_stream,
 			"climax": climax_stream,
 		}
 		if is_boss_stage and streams["climax"] != null:
@@ -939,11 +968,13 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 			"epic": 1.0 if battle_active_tier == "epic" else 0.0,
 			"climax": 1.0 if battle_active_tier == "climax" else 0.0,
 		}
+		var rmx_pitch := float(rmx.get("pitch", 1.0)) if not is_tut else 1.0
 		for k in battle_bgm_players.keys():
 			var bp: AudioStreamPlayer = battle_bgm_players[k]
 			var st: AudioStream = streams.get(k, null)
 			if is_instance_valid(bp):
 				bp.volume_db = -80.0
+				bp.pitch_scale = rmx_pitch
 				bp.stream = st
 				bp.stream_paused = _is_music_muted_or_paused()
 		_apply_battle_layer_volumes()
@@ -952,6 +983,7 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 			active_bp.play(0.0)
 	elif bgm_cache.has(key) and bgm_cache[key]:
 		_stop_battle_bgm_layers()
+		bgm_player.pitch_scale = 1.0
 		var target_stream: AudioStream = bgm_cache[key]
 		bgm_player.volume_db = _calc_vol_db(-5.5 if key == "lobby" else -6.5, mus_pct)
 		bgm_player.stream_paused = _is_music_muted_or_paused()
@@ -1135,12 +1167,22 @@ func _ready() -> void:
 	regional_map_25d.hide()
 	regional_map_25d.battle_requested.connect(_on_region_battle_requested)
 	regional_map_25d.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
+	regional_map_25d.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
+		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
+		if cid != "":
+			_play_story_comic_once(cid, Callable(), true)
+	)
 	region_parent.add_child(regional_map_25d)
 
 	pirate_ocean_map_3d = PirateOceanMap3D.new()
 	pirate_ocean_map_3d.hide()
 	pirate_ocean_map_3d.battle_requested.connect(_on_region_battle_requested)
 	pirate_ocean_map_3d.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
+	pirate_ocean_map_3d.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
+		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
+		if cid != "":
+			_play_story_comic_once(cid, Callable(), true)
+	)
 	region_parent.add_child(pirate_ocean_map_3d)
 
 	battle_3d = BattleTable3DScript.new()
@@ -1323,7 +1365,9 @@ func _switch_to(next_state: ScreenState) -> void:
 		pirate_ocean_map_3d.visible = in_region and active_region_era_id == "objavy"
 	if world_env_node:
 		world_env_node.environment.fog_enabled = false
-	if in_map:
+	if in_region:
+		_play_bgm("region", false)
+	elif in_map:
 		_play_bgm("map", false)
 		_refresh_map_roguelite_hud()
 		_refresh_era_storm_clouds()
@@ -1708,11 +1752,18 @@ func _get_pre_battle_story_comic_id(e_id: String, st_idx: int, is_tut: bool) -> 
 		"stredovek": "COMIC_FLASHBACK_RELIC_SOULS",
 		"objavy": "COMIC_FLASHBACK_DEBT_LEDGER",
 	}
+	const CITY_COMICS := {
+		"antika_2": "COMIC_CITY_ALEXANDRIA",
+		"rim_2": "COMIC_CITY_LONDINIUM",
+		"stredovek_1": "COMIC_CITY_VENICE",
+		"objavy_2": "COMIC_CITY_HMS_PEARL",
+		"prohibicia_2": "COMIC_CITY_ALCATRAZ",
+	}
 	if st_idx == 0:
 		return str(ERA_INTRO_COMICS.get(e_id, ""))
 	if st_idx == 3:
 		return str(BOSS_FLASHBACK_COMICS.get(e_id, ""))
-	return ""
+	return str(CITY_COMICS.get("%s_%d" % [e_id, st_idx], ""))
 
 
 func _on_region_battle_requested(era_id: String, stage_idx: int) -> void:

@@ -6558,19 +6558,24 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int) -> String:
 	match e:
 		"antika":
 			if tier >= 3: return "antika_ramesses"
-			return "antika_amenhotep" if tier >= 1 else "antika_khaemwaset"
+			if tier == 2: return "antika_hypatia"
+			return "antika_amenhotep" if tier == 1 else "antika_khaemwaset"
 		"rim":
 			if tier >= 3: return "rim_caesar"
-			return "rim_cassius" if tier >= 1 else "rim_crixus"
+			if tier == 2: return "rim_cassius"
+			return "rim_crixus" if tier == 1 else "rim_flavius"
 		"stredovek":
 			if tier >= 3: return "stredovek_karel"
-			return "stredovek_jindrich" if tier >= 1 else "stredovek_bohus"
+			if tier == 2: return "stredovek_jindrich"
+			return "stredovek_enrico" if tier == 1 else "stredovek_bohus"
 		"objavy":
 			if tier >= 3: return "objavy_anne_bonny"
-			return "objavy_bartholomew" if tier >= 1 else "objavy_calico"
+			if tier == 2: return "objavy_norrington"
+			return "objavy_bartholomew" if tier == 1 else "objavy_calico"
 		"prohibicia":
 			if tier >= 3: return "prohibicia_capone"
-			return "prohibicia_guzik" if tier >= 1 else "prohibicia_nitti"
+			if tier == 2: return "prohibicia_warden"
+			return "prohibicia_guzik" if tier == 1 else "prohibicia_nitti"
 	return "stredovek_bohus"
 
 
@@ -10263,7 +10268,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	emit_signal("play_sfx_requested", "card_shuffle")
 
 	if intro_title_grp and intro_title_lbl:
-		intro_title_lbl.text = _tr("LIALO — LEARN TO PLAY", "LIALO — ZÁKLADY HRY") if tutorial_mode else _tr("%s\nDeck: %s  •  Goal: %d pts | 10 ♥ HP", "%s\nBalíček: %s  •  Cíl: %d b | 10 ♥ HP") % [str(era.get("boss", "Tavern Duel")), deck_lbl, target_score]
+		var opp_title := _tr(str(active_stage_data.get("stage_name", era.get("boss", "Tavern Duel"))), str(active_stage_data.get("stage_name_cs", active_stage_data.get("stage_name", era.get("boss", "Tavern Duel")))))
+		intro_title_lbl.text = _tr("LIALO — LEARN TO PLAY", "LIALO — ZÁKLADY HRY") if tutorial_mode else _tr("%s\nDeck: %s  •  Goal: %d pts | 10 ♥ HP", "%s\nBalíček: %s  •  Cíl: %d b | 10 ♥ HP") % [opp_title, deck_lbl, target_score]
 		intro_title_grp.visible = true
 		intro_title_grp.modulate.a = 0.0
 		var b_tw := create_tween()

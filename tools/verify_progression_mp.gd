@@ -424,7 +424,7 @@ func _run_all() -> void:
 
 	var StoryDataScript = load("res://scripts/campaign/campaign_story_data.gd")
 	var ComicPlayerScript = load("res://scripts/ui/comic_cutscene_player.gd")
-	_assert(StoryDataScript != null and StoryDataScript.COMIC_SCENES.size() == 22, "LialoStoryData defines all 22 motion-comic scenes")
+	_assert(StoryDataScript != null and StoryDataScript.COMIC_SCENES.size() == 27, "LialoStoryData defines all 27 motion-comic scenes")
 	_assert(StoryDataScript != null and StoryDataScript.ERA_MICRO_TUTORIALS.size() == 5, "LialoStoryData defines all 5 Era Micro-Tutorials")
 	_assert(StoryDataScript != null and StoryDataScript.BOSS_PHASES.size() == 5, "LialoStoryData defines all 5 Multi-Phase Boss configs")
 	if ComicPlayerScript != null:

@@ -66,6 +66,23 @@ const CHARACTER_3D_PROFILES := {
 		"accessory_rot": Vector3.ZERO,
 		"accessory_scale": 1.0,
 	},
+	"antika_hypatia": {
+		"skin": Color(0.88, 0.72, 0.58),
+		"cloth": Color(0.90, 0.86, 0.74),
+		"secondary": Color(0.22, 0.58, 0.64),
+		"metal": Color(0.82, 0.70, 0.36),
+		"gold": Color(0.98, 0.84, 0.34),
+		"hair": Color(0.24, 0.16, 0.12),
+		"eye": Color(0.42, 0.94, 1.0),
+		"rim": Color(0.38, 0.90, 0.96),
+		"scale": 1.18,
+		"y_off": 0.04,
+		"accessory_glb": "res://assets/models/opponents/variants/var_rim_senator_circlet.glb",
+		"accessory_pivot": "HeadPivot",
+		"accessory_pos": Vector3(0.0, 0.0, 0.0),
+		"accessory_rot": Vector3.ZERO,
+		"accessory_scale": 1.0,
+	},
 	"antika_ramesses": {
 		"skin": Color(0.84, 0.62, 0.44),
 		"cloth": Color(0.78, 0.26, 0.18),
@@ -79,6 +96,23 @@ const CHARACTER_3D_PROFILES := {
 		"y_off": 0.05,
 	},
 	# --- ERA II: RIM ---
+	"rim_flavius": {
+		"skin": Color(0.84, 0.66, 0.52),
+		"cloth": Color(0.46, 0.16, 0.46),
+		"secondary": Color(0.84, 0.72, 0.42),
+		"metal": Color(0.78, 0.68, 0.42),
+		"gold": Color(0.96, 0.78, 0.26),
+		"hair": Color(0.22, 0.18, 0.14),
+		"eye": Color(1.0, 0.80, 0.36),
+		"rim": Color(0.84, 0.52, 0.96),
+		"scale": 1.17,
+		"y_off": 0.03,
+		"accessory_glb": "res://assets/models/opponents/variants/var_rim_senator_circlet.glb",
+		"accessory_pivot": "HeadPivot",
+		"accessory_pos": Vector3(0.0, 0.0, 0.0),
+		"accessory_rot": Vector3.ZERO,
+		"accessory_scale": 1.0,
+	},
 	"rim_crixus": {
 		"skin": Color(0.82, 0.64, 0.50),
 		"cloth": Color(0.52, 0.24, 0.18),
@@ -137,6 +171,23 @@ const CHARACTER_3D_PROFILES := {
 		"rim": Color(0.72, 0.86, 0.46),
 		"scale": 1.15,
 		"y_off": 0.03,
+		"accessory_glb": "res://assets/models/opponents/variants/var_stredovek_merc_hood.glb",
+		"accessory_pivot": "TorsoPivot",
+		"accessory_pos": Vector3(0.0, 0.0, 0.0),
+		"accessory_rot": Vector3.ZERO,
+		"accessory_scale": 1.0,
+	},
+	"stredovek_enrico": {
+		"skin": Color(0.88, 0.72, 0.60),
+		"cloth": Color(0.62, 0.14, 0.22),
+		"secondary": Color(0.18, 0.46, 0.52),
+		"metal": Color(0.82, 0.72, 0.34),
+		"gold": Color(0.98, 0.82, 0.30),
+		"hair": Color(0.20, 0.16, 0.14),
+		"eye": Color(0.44, 0.92, 0.88),
+		"rim": Color(0.96, 0.72, 0.32),
+		"scale": 1.18,
+		"y_off": 0.04,
 		"accessory_glb": "res://assets/models/opponents/variants/var_stredovek_merc_hood.glb",
 		"accessory_pivot": "TorsoPivot",
 		"accessory_pos": Vector3(0.0, 0.0, 0.0),
@@ -207,6 +258,23 @@ const CHARACTER_3D_PROFILES := {
 		"accessory_rot": Vector3.ZERO,
 		"accessory_scale": 1.0,
 	},
+	"objavy_norrington": {
+		"skin": Color(0.90, 0.76, 0.66),
+		"cloth": Color(0.14, 0.22, 0.44),
+		"secondary": Color(0.94, 0.92, 0.86),
+		"metal": Color(0.78, 0.80, 0.84),
+		"gold": Color(0.98, 0.82, 0.28),
+		"hair": Color(0.86, 0.84, 0.80),
+		"eye": Color(0.52, 0.86, 1.0),
+		"rim": Color(0.46, 0.76, 1.0),
+		"scale": 1.21,
+		"y_off": 0.04,
+		"accessory_glb": "res://assets/models/opponents/variants/var_objavy_admiral_plume.glb",
+		"accessory_pivot": "HeadPivot",
+		"accessory_pos": Vector3(0.0, 0.0, 0.0),
+		"accessory_rot": Vector3.ZERO,
+		"accessory_scale": 1.0,
+	},
 	"objavy_anne_bonny": {
 		"skin": Color(0.90, 0.72, 0.60),
 		"cloth": Color(0.72, 0.18, 0.22),
@@ -247,6 +315,23 @@ const CHARACTER_3D_PROFILES := {
 		"eye": Color(1.0, 0.82, 0.36),
 		"rim": Color(0.98, 0.76, 0.36),
 		"scale": 1.20,
+		"y_off": 0.04,
+		"accessory_glb": "res://assets/models/opponents/variants/var_prohibicia_fixer_glasses.glb",
+		"accessory_pivot": "HeadPivot",
+		"accessory_pos": Vector3(0.0, 0.0, 0.0),
+		"accessory_rot": Vector3.ZERO,
+		"accessory_scale": 1.0,
+	},
+	"prohibicia_warden": {
+		"skin": Color(0.82, 0.68, 0.56),
+		"cloth": Color(0.20, 0.23, 0.28),
+		"secondary": Color(0.42, 0.46, 0.52),
+		"metal": Color(0.72, 0.76, 0.82),
+		"gold": Color(0.86, 0.74, 0.36),
+		"hair": Color(0.44, 0.44, 0.46),
+		"eye": Color(0.56, 0.88, 1.0),
+		"rim": Color(0.54, 0.78, 0.96),
+		"scale": 1.21,
 		"y_off": 0.04,
 		"accessory_glb": "res://assets/models/opponents/variants/var_prohibicia_fixer_glasses.glb",
 		"accessory_pivot": "HeadPivot",
@@ -310,13 +395,17 @@ static func apply_character_mesh_visibility(root: Node3D, char_id: String) -> vo
 			_set_matching_nodes_visible(head_piv, ["uraeus"], false)
 		"antika_amenhotep":
 			_set_matching_nodes_visible(head_piv, ["uraeus", "nemescrowncap"], false)
+		"antika_hypatia":
+			_set_matching_nodes_visible(head_piv, ["uraeus", "nemescrowncap", "ceremonialbeard", "beardkohlring"], false)
 		"antika_ramesses":
 			_set_matching_nodes_visible(head_piv, ["ceremonialbeard", "beardkohlring"], false)
+		"rim_flavius":
+			_set_matching_nodes_visible(head_piv, ["galea", "crestbrass", "transversehorsehaircrest", "gladiatorcheekscar"], false)
 		"rim_cassius":
 			_set_matching_nodes_visible(head_piv, ["galea", "crestbrass", "transversehorsehaircrest", "gladiatorcheekscar"], false)
 		"rim_caesar":
 			_set_matching_nodes_visible(head_piv, ["gladiatorcheekscar"], false)
-		"stredovek_bohus":
+		"stredovek_bohus", "stredovek_enrico":
 			_set_matching_nodes_visible(head_piv, ["flutedsallet", "sallet", "visorhingepivot"], false)
 		"stredovek_karel":
 			_set_matching_nodes_visible(head_piv, ["knightchinbeard", "knightmustache"], false)
@@ -324,9 +413,11 @@ static func apply_character_mesh_visibility(root: Node3D, char_id: String) -> vo
 			_set_matching_nodes_visible(head_piv, ["tricorn", "tatteredplume"], false)
 		"objavy_bartholomew":
 			_set_matching_nodes_visible(head_piv, ["tatteredplume"], false)
+		"objavy_norrington":
+			_set_matching_nodes_visible(head_piv, ["corsairbeard", "corsairjawbeard", "corsairmustache", "beardbrassbead", "corsairgoldearring"], false)
 		"objavy_anne_bonny":
 			_set_matching_nodes_visible(head_piv, ["corsairbeard", "corsairjawbeard", "corsairmustache", "beardbrassbead", "corsairgoldearring"], false)
-		"prohibicia_guzik":
+		"prohibicia_guzik", "prohibicia_warden":
 			_set_matching_nodes_visible(head_piv, ["fedoratiltholder", "havanacigarbody", "cigar", "enforcerscar"], false)
 		"prohibicia_capone":
 			_set_matching_nodes_visible(head_piv, ["slickedbackhair", "havanacigarbody", "cigar", "enforcerscar"], false)

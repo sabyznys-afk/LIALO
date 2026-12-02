@@ -54,6 +54,7 @@ var _info_opp_lbl: Label
 var _info_stats_lbl: Label
 var _info_mod_lbl: Label
 var _enter_btn: Button
+var _story_btn: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -182,8 +183,13 @@ func _build_ui() -> void:
 	_info_mod_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(_info_mod_lbl)
 
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(btn_row)
+
 	_enter_btn = Button.new()
 	_enter_btn.custom_minimum_size = Vector2(0, 44)
+	_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_enter_btn.add_theme_font_size_override("font_size", 16)
 	_enter_btn.add_theme_color_override("font_color", Color(0.12, 0.08, 0.03))
 	_enter_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.92, 0.72, 0.24), Color(1.0, 0.90, 0.55), 2, 8))
@@ -193,7 +199,18 @@ func _build_ui() -> void:
 		if _is_stage_playable(_selected_idx):
 			battle_requested.emit(_era_id, _selected_idx)
 	)
-	vbox.add_child(_enter_btn)
+	btn_row.add_child(_enter_btn)
+
+	_story_btn = Button.new()
+	_story_btn.custom_minimum_size = Vector2(96, 44)
+	_story_btn.add_theme_font_size_override("font_size", 14)
+	_story_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
+	_story_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.16, 0.12, 0.08, 0.94), Color(0.76, 0.58, 0.24), 2, 8))
+	_story_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.26, 0.18, 0.10, 0.98), Color(0.98, 0.82, 0.36), 2, 8))
+	_story_btn.pressed.connect(func() -> void:
+		story_replay_requested.emit(_era_id, _selected_idx)
+	)
+	btn_row.add_child(_story_btn)
 
 	resized.connect(_layout_pins)
 
@@ -370,6 +387,8 @@ func _update_info_card() -> void:
 		_enter_btn.text = "VSTOUPIT DO BITVY" if _lang == "cs" else "ENTER BATTLE"
 	else:
 		_enter_btn.text = "ZAMČENO — PORAŽ PŘEDCHOZÍ" if _lang == "cs" else "LOCKED — CLEAR PREVIOUS"
+	_story_btn.text = "PŘÍBĚH" if _lang == "cs" else "STORY"
+	_story_btn.visible = playable and (_selected_idx == 0 or _selected_idx == 3 or (_era_id == "antika" and _selected_idx == 2) or (_era_id == "rim" and _selected_idx == 2) or (_era_id == "stredovek" and _selected_idx == 1) or (_era_id == "prohibicia" and _selected_idx == 2))
 
 func _process(delta: float) -> void:
 	if not visible:
