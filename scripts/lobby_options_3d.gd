@@ -809,6 +809,8 @@ func _build_hybrid_codex_overlay() -> void:
 	right_page.add_child(_create_book_button_row("difficulty"))
 	right_page.add_child(_create_book_button_row("game_pace"))
 	right_page.add_child(_create_book_button_row("turn_timer_sec"))
+	right_page.add_child(_create_book_button_row("large_text_mode"))
+	right_page.add_child(_create_book_button_row("colorblind_suits"))
 	right_page.add_child(_create_book_button_row("mute"))
 	right_page.add_child(_create_book_slider_row("volume", 0.0, 100.0, 5.0))
 	right_page.add_child(_create_book_slider_row("music_volume", 0.0, 100.0, 5.0))
@@ -1191,6 +1193,10 @@ func _trigger_station(key: String) -> void:
 			var cur_t := int(_opts.get("turn_timer_sec", 35))
 			var ti := (maxi(0, t_order.find(cur_t)) + 1) % t_order.size()
 			emit_signal("option_changed", "turn_timer_sec", t_order[ti])
+		"large_text_mode":
+			emit_signal("option_changed", "large_text_mode", not bool(_opts.get("large_text_mode", false)))
+		"colorblind_suits":
+			emit_signal("option_changed", "colorblind_suits", not bool(_opts.get("colorblind_suits", false)))
 		"mute":
 			_animate_bell_pulse()
 			emit_signal("mute_toggled")
@@ -1277,6 +1283,8 @@ func _refresh_all_visuals() -> void:
 		"camera_shake":    "Otřesy kamery" if cs else "Camera Shake",
 		"screen_vfx":      "Screen VFX",
 		"turn_timer_sec":  "Limit tahu" if cs else "Turn Timer",
+		"large_text_mode": "Velké písmo HUD" if cs else "Large Text Mode",
+		"colorblind_suits":"Barvoslepý režim" if cs else "Colorblind Suits",
 		"difficulty":      "Obtížnost" if cs else "Difficulty",
 		"game_pace":       "Tempo hry" if cs else "Game Pace",
 		"mute":            "Zvuk" if cs else "Audio",
@@ -1297,6 +1305,8 @@ func _refresh_all_visuals() -> void:
 		"camera_shake":    ("Zapnuto" if shake_on else "Vypnuto") if cs else ("Enabled" if shake_on else "Disabled"),
 		"screen_vfx":      ("Plné" if svfx_on else "Minimální") if cs else ("Full" if svfx_on else "Minimal"),
 		"turn_timer_sec":  "%d s (Auto-líz)" % t_sec if cs else "%ds (Auto-Draw)" % t_sec,
+		"large_text_mode": ("Zapnuto" if bool(_opts.get("large_text_mode", false)) else "Vypnuto") if cs else ("ON" if bool(_opts.get("large_text_mode", false)) else "OFF"),
+		"colorblind_suits":("Zapnuto" if bool(_opts.get("colorblind_suits", false)) else "Vypnuto") if cs else ("ON" if bool(_opts.get("colorblind_suits", false)) else "OFF"),
 		"difficulty":      ("Poutník (Lehčí)" if is_trav else "Klasická (Těžší)") if cs else ("Traveler (Easy)" if is_trav else "Classic (Hard)"),
 		"game_pace":       str(pnames.get(gp, pnames["relaxed"])),
 		"mute":            ("Ztlumeno" if cs else "Muted") if (_muted or _vol_pct <= 0) else ("Zapnuto" if cs else "Audio ON"),

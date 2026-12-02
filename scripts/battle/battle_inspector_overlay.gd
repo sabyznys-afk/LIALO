@@ -166,6 +166,22 @@ func show_pile_inspector(title: String, cards: Array, is_draw_pile: bool, lang: 
 	visible = true
 
 
+func show_both_piles(draw_cards: Array, discard_cards: Array, start_on_draw: bool = true, lang: String = "cs") -> void:
+	var title_d := ("DOBÍRACÍ BALÍČEK (%d)" % draw_cards.size()) if lang == "cs" else ("DRAW DECK (%d)" % draw_cards.size())
+	var title_x := ("ODHAZOVACÍ BALÍČEK (%d)" % discard_cards.size()) if lang == "cs" else ("DISCARD PILE (%d)" % discard_cards.size())
+	show_pile_inspector(title_d if start_on_draw else title_x, draw_cards if start_on_draw else discard_cards, start_on_draw, lang)
+	var b_draw := _make_btn(title_d, Color(0.14, 0.24, 0.30) if start_on_draw else Color(0.11, 0.09, 0.08), Color(0.45, 0.90, 1.0) if start_on_draw else Color(0.45, 0.36, 0.24), func():
+		show_both_piles(draw_cards, discard_cards, true, lang)
+	)
+	var b_disc := _make_btn(title_x, Color(0.28, 0.16, 0.10) if not start_on_draw else Color(0.11, 0.09, 0.08), Color(1.0, 0.78, 0.28) if not start_on_draw else Color(0.45, 0.36, 0.24), func():
+		show_both_piles(draw_cards, discard_cards, false, lang)
+	)
+	_btn_row.add_child(b_draw)
+	_btn_row.move_child(b_draw, 0)
+	_btn_row.add_child(b_disc)
+	_btn_row.move_child(b_disc, 1)
+
+
 func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> void:
 	_clear_content()
 	_title_lbl.text = ("VÍTĚZSTVÍ — ROZPAD ZÁPASU" if won else "PORÁŽKA — PŘEHLED ZÁPASU") if lang == "cs" else ("VICTORY — MATCH SUMMARY" if won else "DEFEAT — MATCH SUMMARY")

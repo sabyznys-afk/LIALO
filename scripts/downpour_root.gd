@@ -53,6 +53,8 @@ var almanac_tab_idx: int = 0
 var almanac_list_box: VBoxContainer
 var map_gold_lbl: Label
 var map_relics_row: HBoxContainer
+var map_seals_btn: Button
+var map_resume_btn: Button
 var sculpt_modal: PanelContainer
 var sculpt_title_lbl: Label
 var sculpt_desc_lbl: Label
@@ -4041,6 +4043,14 @@ func _build_options_modal() -> void:
 				game_options["turn_timer_sec"] = clampi(int(value), 30, 45)
 				Catalog.save_options(game_options)
 				_refresh_options_ui(false)
+			"large_text_mode", "colorblind_suits":
+				game_options[key] = bool(value)
+				run_profile[key] = bool(value)
+				Catalog.save_options(game_options)
+				Catalog.save_profile(run_profile)
+				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
+					battle_3d.apply_options(game_options)
+				_refresh_options_ui(false)
 			"cam_sensitivity":
 				game_options["cam_sensitivity"] = float(value)
 				Catalog.save_options(game_options)
@@ -6165,6 +6175,29 @@ func _build_3d_hud() -> void:
 	map_relics_row.add_theme_constant_override("separation", 5)
 	hbox.add_child(map_relics_row)
 
+	map_seals_btn = Button.new()
+	map_seals_btn.text = _tr("🜲 Seals", "🜲 Pečeti")
+	map_seals_btn.tooltip_text = _tr("Five Seals Ascension (I-V) & Ouroboros Endless", "Prokletí 5 Pečetí (I–V) & Ouroboros Endless")
+	map_seals_btn.add_theme_font_size_override("font_size", 14)
+	map_seals_btn.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+	map_seals_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		open_seals_ascension_modal()
+	)
+	hbox.add_child(map_seals_btn)
+
+	map_resume_btn = Button.new()
+	map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")
+	map_resume_btn.tooltip_text = _tr("Resume your auto-saved in-progress duel", "Obnovit rozehraný souboj přesně tam, kde jsi skončil")
+	map_resume_btn.add_theme_font_size_override("font_size", 14)
+	map_resume_btn.add_theme_color_override("font_color", Color(0.42, 0.98, 0.62))
+	map_resume_btn.visible = not BattleRulesEngineScript.load_mid_battle().is_empty()
+	map_resume_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		try_resume_mid_battle()
+	)
+	hbox.add_child(map_resume_btn)
+
 	map_print_btn = Button.new()
 	map_print_btn.text = _tr("Woodcut", "Dřevoryt")
 	map_print_btn.tooltip_text = _tr("Cycle Visual Mode [F8]", "Přepnout vzhled [F8]")
@@ -7625,6 +7658,10 @@ func _refresh_map_roguelite_hud() -> void:
 	_refresh_map_story_badges()
 	if map_gold_lbl:
 		map_gold_lbl.text = "%d  |  %s %d" % [int(run_profile.get("gold", 0)), _tr("Asc.", "Vzestup"), int(run_profile.get("ascension", 1))]
+	if is_instance_valid(map_seals_btn):
+		map_seals_btn.text = _tr("🜲 Seal %d" % int(run_profile.get("ascension", 1)), "🜲 Pečeť %d" % int(run_profile.get("ascension", 1)))
+	if is_instance_valid(map_resume_btn):
+		map_resume_btn.visible = not BattleRulesEngineScript.load_mid_battle().is_empty()
 	if map_relics_row:
 		for c in map_relics_row.get_children():
 			c.queue_free()

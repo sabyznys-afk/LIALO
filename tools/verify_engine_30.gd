@@ -85,8 +85,8 @@ func _run_all() -> void:
 	# #14 Pile Inspector & #13/#23 Summary Overlay
 	var insp: CanvasLayer = InspectorScript.new()
 	root.add_child(insp)
-	insp.call("show_pile_inspector", "DRAW DECK", [{"suit": "CERVEN", "rank": "E", "pts": 20, "edition": "MAGE", "infusion": "INF_EMBER"}], true, "cs")
-	_check(insp.visible, "#14 Draw/Discard Pile Inspector renders cleanly")
+	insp.call("show_both_piles", [{"suit": "CERVEN", "rank": "E", "pts": 20, "edition": "MAGE", "infusion": "INF_EMBER"}], [{"suit": "GULA", "rank": "10", "pts": 10, "edition": "MERCHANT"}], true, "cs")
+	_check(insp.visible, "#14 Draw/Discard Pile Inspector with switcher tabs renders cleanly")
 	insp.call("show_match_summary", false, {"player_score": 40, "ai_score": 60, "target_score": 60, "best_slam": 32, "breakdown": {"base_pts": 24, "class_pts": 8, "relic_pts": 10, "infusion_pts": 10, "mvp_card": "Eso", "mvp_pts": 32}}, "cs")
 	_check(insp.visible, "#13/#23 Match Summary & MVP Breakdown renders with Quick Retry")
 	insp.queue_free()
@@ -154,8 +154,17 @@ func _run_all() -> void:
 	var snap: Dictionary = RulesScript.serialize_battle_snapshot({"seed": 424242, "era_id": "antika", "stage_idx": 1, "player_score": 28, "ai_score": 14, "player_hand": [{"suit": "CERVEN", "rank": "E"}]})
 	_check(int(snap.get("seed", 0)) == 424242 and int(snap.get("player_score", 0)) == 28 and (snap.get("player_hand") as Array).size() == 1, "#30 Mid-battle snapshot serializes cards, seed, and score cleanly")
 
+	# #29 LobbyOptions3D UI contains Large Text & Colorblind rows + DownpourRoot Map Seals & Resume hooks
+	var OptScript = load("res://scripts/lobby_options_3d.gd")
+	var opt_ui: Control = OptScript.new()
+	root.add_child(opt_ui)
+	opt_ui.call("setup", null, null)
+	var rw_dict: Dictionary = opt_ui.get("_row_widgets")
+	_check(rw_dict.has("large_text_mode") and rw_dict.has("colorblind_suits"), "#29 LobbyOptions3D exposes Large Text & Colorblind Suits toggles in UI")
+	opt_ui.queue_free()
+
 	# Verify DownpourRoot preload & helpers load cleanly
-	_check(RootScript != null, "DownpourRoot compiles cleanly with all 30-item campaign hooks")
+	_check(RootScript != null, "DownpourRoot compiles cleanly with all 30-item campaign & HUD hooks")
 
 	bt.queue_free()
 	await process_frame

@@ -121,6 +121,48 @@ func _run_visuals() -> void:
 	root.add_child(rew)
 	rew.call("open_draft_rewards", prof, "antika", 1, "cs")
 	await _snap("05_campaign_draft_rewards.png")
+
+	# 8. Five Seals Ascension & Endless Modal
+	rew.call("open_seals_ascension", prof, "cs")
+	await _snap("08_seals_ascension_modal.png")
 	rew.queue_free()
+	await process_frame
+
+	# 7. Pile Inspector with Draw Deck & Discard Tabs + Infusion Badges
+	var insp2: CanvasLayer = _inspector_script.new()
+	root.add_child(insp2)
+	insp2.call("show_both_piles", [
+		{"suit": "CERVEN", "rank": "E", "pts": 20, "edition": "MAGE", "infusion": "INF_EMBER"},
+		{"suit": "ZELEN", "rank": "K", "pts": 18, "edition": "KNIGHT", "infusion": "INF_WARD"},
+		{"suit": "ZALUD", "rank": "8", "pts": 8, "edition": "THIEF", "infusion": "INF_SWIFT"},
+		{"suit": "POWER", "short": "BOUŘE", "pts": 25, "edition": "MAGE"},
+	], [
+		{"suit": "GULA", "rank": "10", "pts": 10, "edition": "MERCHANT", "infusion": "INF_GILDED"},
+	], true, "cs")
+	await _snap("07_pile_inspector_tabs.png")
+	insp2.queue_free()
+	await process_frame
+
+	# 6. Live BattleTable3D 3D HUD & Hand Layout Visual Audit
+	var bt: Node3D = _battle_3d_script.new()
+	root.add_child(bt)
+	var era_d: Dictionary = {"id": "antika", "name": "Ancient Egypt & Greece", "name_cs": "Starověký Egypt a Řecko", "boss": "Amenhotep", "boss_col": Color(0.95, 0.72, 0.25), "col": Color(0.95, 0.72, 0.25), "target": 66}
+	var deck_d: Dictionary = {"id": "GUILLOTINE_ACES", "name": "Katova poprava (Esa)", "name_cs": "Katova poprava (Esa)", "col": Color(0.32, 0.88, 1.0), "border_col": Color(0.96, 0.78, 0.28)}
+	bt.call("start_3d_battle", era_d, deck_d, false, {
+		"profile": prof,
+		"custom_cards": ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_SHIELD"],
+		"active_relics": ["REL_COMBO_CROWN"],
+		"table_relics": ["TRELIC_BLOOD_SEAL"],
+		"card_editions": prof.get("card_editions", {}),
+		"card_infusions": {"CERVEN_E": "INF_EMBER"},
+		"stage_data": _catalog_script.ERA_STAGES["antika"][1],
+	})
+	bt.call("apply_options", {"language": "cs", "high_fx": true, "game_pace": "fast"})
+	await create_timer(1.4).timeout
+	bt.call("_confirm_item_review_to_cards", false)
+	bt.set("pending_draw", 2)
+	bt.call("_refresh_table_labels")
+	await _snap("06_live_battle_hud.png")
+	bt.queue_free()
 
 	quit(0)

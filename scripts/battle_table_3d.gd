@@ -9821,14 +9821,14 @@ func _setup_minimal_overlay_hud() -> void:
 	_preplay_preview_lbl.visible = false
 	hud_root.add_child(_preplay_preview_lbl)
 
-	# #8 Clear Active Suit / Seven (+2/+4) / Ace Skip Pulsing State Token Pill
+	# #8 Clear Active Suit / Seven (+2/+4) / Ace Skip Pulsing State Token Pill (Top-Center clear of Chalice & Rival HUD)
 	_table_state_token_pill = PanelContainer.new()
-	_table_state_token_pill.anchor_left = 1.0; _table_state_token_pill.anchor_right = 1.0
+	_table_state_token_pill.anchor_left = 0.5; _table_state_token_pill.anchor_right = 0.5
 	_table_state_token_pill.anchor_top = 0.0; _table_state_token_pill.anchor_bottom = 0.0
-	_table_state_token_pill.offset_left = -278; _table_state_token_pill.offset_right = -16
-	_table_state_token_pill.offset_top = 128; _table_state_token_pill.offset_bottom = 166
+	_table_state_token_pill.offset_left = -165; _table_state_token_pill.offset_right = 165
+	_table_state_token_pill.offset_top = 14; _table_state_token_pill.offset_bottom = 50
 	_table_state_token_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_table_state_token_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.06, 0.05, 0.92), Color(0.84, 0.66, 0.28), 10))
+	_table_state_token_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.06, 0.05, 0.94), Color(0.84, 0.66, 0.28), 10))
 	_table_state_token_lbl = Label.new()
 	_table_state_token_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_table_state_token_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -9837,12 +9837,12 @@ func _setup_minimal_overlay_hud() -> void:
 	_table_state_token_pill.add_child(_table_state_token_lbl)
 	hud_root.add_child(_table_state_token_pill)
 
-	# #17 Boss Intent & Counterplay Preview Pill (Left HUD edge)
+	# #17 Boss Intent & Counterplay Preview Pill (Right HUD below Rival HP Heart)
 	_boss_intent_pill = PanelContainer.new()
-	_boss_intent_pill.anchor_left = 0.0; _boss_intent_pill.anchor_right = 0.0
+	_boss_intent_pill.anchor_left = 1.0; _boss_intent_pill.anchor_right = 1.0
 	_boss_intent_pill.anchor_top = 0.0; _boss_intent_pill.anchor_bottom = 0.0
-	_boss_intent_pill.offset_left = 16; _boss_intent_pill.offset_right = 278
-	_boss_intent_pill.offset_top = 216; _boss_intent_pill.offset_bottom = 264
+	_boss_intent_pill.offset_left = -296; _boss_intent_pill.offset_right = -16
+	_boss_intent_pill.offset_top = 200; _boss_intent_pill.offset_bottom = 250
 	_boss_intent_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.055, 0.05, 0.92), Color(0.86, 0.56, 0.24), 10))
 	_boss_intent_lbl = Label.new()
 	_boss_intent_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -9853,14 +9853,15 @@ func _setup_minimal_overlay_hud() -> void:
 	_boss_intent_pill.visible = false
 	hud_root.add_child(_boss_intent_pill)
 
-	# #5 Toggleable Compact Keyboard Shortcut Legend [H]
+	# #5 Toggleable Compact Keyboard Shortcut Legend [H] (Bottom-Right above Help/Settings buttons)
 	_shortcut_hint_pill = PanelContainer.new()
-	_shortcut_hint_pill.anchor_left = 0.0; _shortcut_hint_pill.anchor_right = 0.0
+	_shortcut_hint_pill.anchor_left = 1.0; _shortcut_hint_pill.anchor_right = 1.0
 	_shortcut_hint_pill.anchor_top = 1.0; _shortcut_hint_pill.anchor_bottom = 1.0
-	_shortcut_hint_pill.offset_left = 16; _shortcut_hint_pill.offset_right = 330
-	_shortcut_hint_pill.offset_top = -42; _shortcut_hint_pill.offset_bottom = -14
+	_shortcut_hint_pill.offset_left = -336; _shortcut_hint_pill.offset_right = -16
+	_shortcut_hint_pill.offset_top = -102; _shortcut_hint_pill.offset_bottom = -74
 	_shortcut_hint_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.06, 0.048, 0.04, 0.84), Color(0.48, 0.38, 0.22, 0.72), 8))
 	var sh_lbl := Label.new()
+	sh_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sh_lbl.text = _tr("[W] Play • [D/S] Draw • [R] Sort • [I] Deck • [H] Hide", "[W] Hrát • [D/S] Líz • [R] Řadit • [I] Balík • [H] Skrýt")
 	sh_lbl.add_theme_font_override("font", _get_font(false))
 	sh_lbl.add_theme_font_size_override("font_size", 10)
@@ -13022,8 +13023,7 @@ func _cycle_battle_speed() -> void:
 func _open_pile_inspector_modal(show_draw: bool = true) -> void:
 	if not is_instance_valid(_inspector_overlay):
 		return
-	var ttl := _tr("DRAW DECK (%d CARDS)" % deck.size(), "DOBÍRACÍ BALÍČEK (%d KARET)" % deck.size()) if show_draw else _tr("DISCARD PILE (%d CARDS)" % discard_pile.size(), "ODHAZOVACÍ BALÍČEK (%d KARET)" % discard_pile.size())
-	_inspector_overlay.show_pile_inspector(ttl, deck if show_draw else discard_pile, show_draw, opts_language)
+	_inspector_overlay.show_both_piles(deck, discard_pile, show_draw, opts_language)
 	emit_signal("play_sfx_requested", "ui_click")
 
 
@@ -13130,8 +13130,8 @@ func _fit_hover_inspect_panel() -> void:
 	var pw := maxf(280.0, hover_inspect_panel.size.x)
 	hover_inspect_panel.offset_right = -16.0
 	hover_inspect_panel.offset_left = -16.0 - pw
-	hover_inspect_panel.offset_top = 204.0
-	hover_inspect_panel.offset_bottom = 204.0 + maxf(68.0, hover_inspect_panel.size.y)
+	hover_inspect_panel.offset_top = 258.0
+	hover_inspect_panel.offset_bottom = 258.0 + maxf(68.0, hover_inspect_panel.size.y)
 
 func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 	hovered_card_idx = -1
@@ -14168,11 +14168,16 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 			_whisper_tutorial_nudge(_tr("First toss the 3D Hellfire Phial IGNIS on the right side of the table!", "Nejdřív vyzkoušej 3D Baňku pekelného ohně IGNIS vpravo na stole!"))
 			return
 
+	var now_ms := Time.get_ticks_msec()
+	var is_double_click := (c_idx == _last_click_card_idx) and ((now_ms - _last_click_ms) <= 340)
+	_last_click_card_idx = c_idx
+	_last_click_ms = now_ms
+
 	if not staged_card_indices.is_empty():
 		if c_idx in staged_card_indices:
 			_launch_staged_stack()
 			return
-		if not from_arena_drop:
+		if not from_arena_drop and not is_double_click:
 			var base_r := _get_staged_base_rank()
 			var clk_c: Dictionary = player_hand[c_idx]
 			var clk_rank: String = str(clk_c["rank"])
