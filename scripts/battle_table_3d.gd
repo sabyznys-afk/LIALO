@@ -14443,6 +14443,10 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		combat_log_drawer.add_entry(_tr("▶ YOU: %s (%s)" % [p_slam, p_fsum], "▶ TY: %s (%s)" % [p_slam, p_fsum]), Color(0.56, 0.94, 1.0))
 	if chosen_cards.size() >= 2:
 		_trigger_next_score_bg_theme()
+		if "REL_ERA_LAUREL" in relic_mgr.get_effective_passive_relics(run_active_relics):
+			player_shields += 1
+			if is_instance_valid(player_hp_heart):
+				player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", true, player_knight_shield_charge)
 	if chosen_cards.size() >= 3:
 		_trigger_combat_bark("combo")
 	var force_lightning := bool(score_res["lightning"]) or is_combo_slam

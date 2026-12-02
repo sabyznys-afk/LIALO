@@ -1489,6 +1489,7 @@ static func get_item_era_index(item_id: String) -> int:
 static func get_unlock_source_label(item_id: String, lang: String = "en") -> String:
 	if (item_id in STARTER_POWER_CARDS) or (item_id in STARTER_RELICS) or (item_id in STARTER_TABLE_RELICS):
 		return "Startovní výbava" if lang == "cs" else "Starter Vault"
+	var is_mythic_era := bool(get_power_card(item_id).get("is_era_mythic", false))
 	var era_names_en := {"antika": "Antiquity", "rim": "Rome", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
 	var era_names_cs := {"antika": "Antika", "rim": "Řím", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
 	for eid in ERA_ORDER:
@@ -1498,11 +1499,16 @@ static func get_unlock_source_label(item_id: String, lang: String = "en") -> Str
 			if (item_id in st.get("power_cards", [])) or (item_id in st.get("relics", [])) or (item_id in st.get("table_relics", [])):
 				var era_stages: Array = ERA_STAGES.get(eid, [])
 				var boss_name := ""
+				var city_name := ""
 				if st_idx >= 0 and st_idx < era_stages.size():
 					boss_name = str(era_stages[st_idx].get("stage_name_cs" if lang == "cs" else "stage_name", ""))
+					city_name = str(era_stages[st_idx].get("city_name_cs" if lang == "cs" else "city_name", ""))
 				var e_lbl := str((era_names_cs if lang == "cs" else era_names_en).get(eid, eid))
-				if boss_name != "":
-					return ("%s • %s (nebo Obchod)" if lang == "cs" else "%s • %s (or Shop)") % [e_lbl, boss_name]
+				var loc_lbl := ("%s (%s)" % [city_name, boss_name]) if (city_name != "" and boss_name != "") else boss_name
+				if loc_lbl != "":
+					if is_mythic_era:
+						return ("%s • %s (Odměna za Bosse éry)" if lang == "cs" else "%s • %s (Era Boss Reward)") % [e_lbl, loc_lbl]
+					return ("%s • %s (nebo Obchod)" if lang == "cs" else "%s • %s (or Shop)") % [e_lbl, loc_lbl]
 				return ("%s • Stádium %d" if lang == "cs" else "%s • Stage %d") % [e_lbl, st_idx + 1]
 	return "Krčmový obchod" if lang == "cs" else "Tavern Shop"
 
@@ -1532,6 +1538,8 @@ static func claim_stage_unlocks(prof: Dictionary, era_id: String, stage_idx: int
 		var candidates: Array[Dictionary] = []
 		for pc in POWER_CARDS:
 			var pid_s := str(pc.get("id", ""))
+			if bool(pc.get("is_era_mythic", false)):
+				continue
 			if not (pid_s in ARCHIVED_CARD_IDS) and not is_power_card_unlocked(prof, pid_s) and get_item_era_index(pid_s) <= max_era:
 				candidates.append({"kind": "power_card", "id": pid_s, "name": str(pc.get("name", pid_s)), "name_cs": str(pc.get("name_cs", pid_s)), "col": pc.get("accent", Color(1.0, 0.84, 0.34))})
 		for r in get_visible_relics():
@@ -2134,15 +2142,20 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 	var offers: Array[Dictionary] = []
 	var max_era := mini(ERA_ORDER.size() - 1, get_reached_era_index(_prof) + 1)
 
-	# 1 Power Card gated by reached_era + 1
+	# 1 Power Card gated by reached_era + 1 (Mythic Era cards only appear in shop once Boss-unlocked)
 	var pool_pc: Array[Dictionary] = []
 	for pc_raw in POWER_CARDS:
 		var pid := str(pc_raw.get("id", ""))
+		if bool(pc_raw.get("is_era_mythic", false)) and not is_power_card_unlocked(_prof, pid):
+			continue
 		if not (pid in ARCHIVED_CARD_IDS) and get_item_era_index(pid) <= max_era:
 			pool_pc.append(pc_raw)
 	if pool_pc.is_empty():
 		for pc_raw in POWER_CARDS:
-			if not (str(pc_raw.get("id", "")) in ARCHIVED_CARD_IDS):
+			var pid_fb := str(pc_raw.get("id", ""))
+			if bool(pc_raw.get("is_era_mythic", false)) and not is_power_card_unlocked(_prof, pid_fb):
+				continue
+			if not (pid_fb in ARCHIVED_CARD_IDS):
 				pool_pc.append(pc_raw)
 	pool_pc.shuffle()
 	var pc0 := get_power_card_loc(str(pool_pc[0]["id"]), lang)

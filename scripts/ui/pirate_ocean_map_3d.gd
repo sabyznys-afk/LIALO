@@ -4,6 +4,8 @@ extends SubViewportContainer
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
+signal deck_requested()
+signal shop_requested()
 
 const NODE_POSITIONS: Array[Vector3] = [
 	Vector3(-9.5, 0.0, 4.0),
@@ -31,6 +33,9 @@ var _nameplate_btns: Array[Button] = []
 
 var _back_btn: Button
 var _title_lbl: Label
+var _gold_prog_lbl: Label
+var _deck_btn: Button
+var _shop_btn: Button
 var _info_panel: PanelContainer
 var _info_city_lbl: Label
 var _info_opp_lbl: Label
@@ -403,9 +408,41 @@ func _build_hud() -> void:
 	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50))
 	title_box.add_child(_title_lbl)
 
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(168, 42)
-	top_bar.add_child(spacer)
+	var right_box := HBoxContainer.new()
+	right_box.add_theme_constant_override("separation", 8)
+	top_bar.add_child(right_box)
+
+	var gp_pill := PanelContainer.new()
+	gp_pill.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.16, 0.90), Color(0.76, 0.58, 0.24), 2, 8))
+	right_box.add_child(gp_pill)
+
+	_gold_prog_lbl = Label.new()
+	_gold_prog_lbl.custom_minimum_size = Vector2(104, 40)
+	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_gold_prog_lbl.add_theme_font_size_override("font_size", 14)
+	_gold_prog_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.42))
+	gp_pill.add_child(_gold_prog_lbl)
+
+	_deck_btn = Button.new()
+	_deck_btn.text = "DECK"
+	_deck_btn.custom_minimum_size = Vector2(92, 42)
+	_deck_btn.add_theme_font_size_override("font_size", 14)
+	_deck_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
+	_deck_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.92), Color(0.76, 0.58, 0.24), 2, 8))
+	_deck_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.16, 0.24, 0.30, 0.96), Color(0.98, 0.82, 0.36), 2, 8))
+	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
+	right_box.add_child(_deck_btn)
+
+	_shop_btn = Button.new()
+	_shop_btn.text = "SHOP"
+	_shop_btn.custom_minimum_size = Vector2(92, 42)
+	_shop_btn.add_theme_font_size_override("font_size", 14)
+	_shop_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
+	_shop_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.14, 0.16, 0.20, 0.92), Color(0.86, 0.66, 0.28), 2, 8))
+	_shop_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.22, 0.26, 0.30, 0.96), Color(1.0, 0.86, 0.40), 2, 8))
+	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
+	right_box.add_child(_shop_btn)
 
 	# Floating nameplate buttons projected above ships/island
 	_nameplate_btns.clear()
@@ -507,6 +544,11 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 
 	_back_btn.text = "← MAPA SVĚTA" if lang == "cs" else "← WORLD MAP"
 	_title_lbl.text = "VĚK PIRÁTŮ — KARIBSKÉ MOŘE (3D)" if lang == "cs" else "AGE OF PIRACY — CARIBBEAN SEAS (3D)"
+	var cur_gold := int(prof.get("gold", 200))
+	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
+	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
+	_deck_btn.text = "BALÍČEK" if lang == "cs" else "DECK"
+	_shop_btn.text = "OBCHOD" if lang == "cs" else "SHOP"
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)

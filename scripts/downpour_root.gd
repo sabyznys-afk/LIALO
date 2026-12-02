@@ -1172,6 +1172,15 @@ func _ready() -> void:
 		if cid != "":
 			_play_story_comic_once(cid, Callable(), true)
 	)
+	regional_map_25d.deck_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		if map_btn_deck != null:
+			map_btn_deck.emit_signal("pressed")
+	)
+	regional_map_25d.shop_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		_open_shop_modal(false)
+	)
 	region_parent.add_child(regional_map_25d)
 
 	pirate_ocean_map_3d = PirateOceanMap3D.new()
@@ -1182,6 +1191,15 @@ func _ready() -> void:
 		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
 		if cid != "":
 			_play_story_comic_once(cid, Callable(), true)
+	)
+	pirate_ocean_map_3d.deck_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		if map_btn_deck != null:
+			map_btn_deck.emit_signal("pressed")
+	)
+	pirate_ocean_map_3d.shop_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		_open_shop_modal(false)
 	)
 	region_parent.add_child(pirate_ocean_map_3d)
 
