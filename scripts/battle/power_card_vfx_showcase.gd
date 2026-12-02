@@ -211,6 +211,46 @@ const CARD_META := {
 		"sub": "+20 Bonus Points for every Court Card in play!",
 		"sub_cs": "+20 Bonusových bodů za každou figuru ve hře!",
 	},
+	"SPEC_ERA_RA": {
+		"tex": "res://assets/cards/SPEC_ERA_RA.png",
+		"accent": Color(1.0, 0.84, 0.22),
+		"title": "★ SOLAR EYE OF RA! ★",
+		"title_cs": "★ SLUNEČNÍ OKO RA! ★",
+		"sub": "MYTHIC ERA • +35 Solar Burn, ×1.4 Mult & +1 HP",
+		"sub_cs": "MÝTICKÁ ÉRA • +35 b., ×1.4 kombo & +1 HP",
+	},
+	"SPEC_ERA_AQUILA": {
+		"tex": "res://assets/cards/SPEC_ERA_AQUILA.png",
+		"accent": Color(0.98, 0.28, 0.22),
+		"title": "★ LEGION'S GOLDEN AQUILA! ★",
+		"title_cs": "★ ZLATÝ OREL LEGIE! ★",
+		"sub": "MYTHIC ERA • +3 Shields, +28 Score & ×1.35 Mult",
+		"sub_cs": "MÝTICKÁ ÉRA • +3 Štíty, +28 b. & ×1.35",
+	},
+	"SPEC_ERA_GOLEM": {
+		"tex": "res://assets/cards/SPEC_ERA_GOLEM.png",
+		"accent": Color(0.96, 0.56, 0.18),
+		"title": "★ CLAY GOLEM OF PRAGUE! ★",
+		"title_cs": "★ PRAŽSKÝ GOLEM! ★",
+		"sub": "MYTHIC ERA • +22 Score, -22 Rival & Stun 1 Turn",
+		"sub_cs": "MÝTICKÁ ÉRA • +22 b., -22 soupeři & Omráčení",
+	},
+	"SPEC_ERA_KRAKEN": {
+		"tex": "res://assets/cards/SPEC_ERA_KRAKEN.png",
+		"accent": Color(0.18, 0.88, 0.78),
+		"title": "★ ABYSSAL KRAKEN! ★",
+		"title_cs": "★ HLUBINNÝ KRAKEN! ★",
+		"sub": "MYTHIC ERA • Rival +4 Draw, -15 pts & ×1.5 Surge",
+		"sub_cs": "MÝTICKÁ ÉRA • Soupeř +4 lízání, -15 b. & ×1.5",
+	},
+	"SPEC_ERA_TOMMY": {
+		"tex": "res://assets/cards/SPEC_ERA_TOMMY.png",
+		"accent": Color(1.0, 0.34, 0.28),
+		"title": "★ SYNDICATE OVERDRIVE! ★",
+		"title_cs": "★ PŘEVRAT SYNDIKÁTU! ★",
+		"sub": "MYTHIC ERA • +30 Score, +25g, +1 Phial & Extra Turn",
+		"sub_cs": "MÝTICKÁ ÉRA • +30 b., +25g, +1 Baňka & Tah navíc",
+	},
 }
 
 var _mode: String = "fpv_preview"
@@ -1862,13 +1902,13 @@ func _apply_animation_state(t: float) -> void:
 			var mode_c := "default"
 			if _card_id in ["SPEC_STORM", "SPEC_PHOENIX", "SPEC_MAGNET"]:
 				mode_c = "sky_plunge"
-			elif _card_id in ["SPEC_VAMPIRE", "SPEC_HEX", "SPEC_PLAGUE"]:
+			elif _card_id in ["SPEC_VAMPIRE", "SPEC_HEX", "SPEC_PLAGUE", "SPEC_ERA_KRAKEN"]:
 				mode_c = "low_prowl"
 			elif _card_id in ["SPEC_MIRROR", "SPEC_JESTER", "SPEC_GAMBLER"]:
 				mode_c = "dutch_whip"
-			elif _card_id in ["SPEC_CHRONOS", "SPEC_ORACLE"]:
+			elif _card_id in ["SPEC_CHRONOS", "SPEC_ORACLE", "SPEC_ERA_RA", "SPEC_ERA_TOMMY"]:
 				mode_c = "pendulum_freeze"
-			elif _card_id in ["SPEC_MIDAS", "SPEC_SHIELD", "SPEC_CROWN"]:
+			elif _card_id in ["SPEC_MIDAS", "SPEC_SHIELD", "SPEC_CROWN", "SPEC_ERA_AQUILA", "SPEC_ERA_GOLEM"]:
 				mode_c = "fortress_push"
 
 			if t < 1.00:
@@ -2964,6 +3004,91 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			var ice_sh_m := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.62, 0.98, 1.0), Color(0.08, 0.34, 0.48), 0.98, 0.88, Color(0.32, 0.92, 0.94), 0.0018)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 22, ice_sh_m, "erupt", 0.95)
 
+		"SPEC_ERA_RA":
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_ORACLE_EYE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var ra_gold := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.08, 0.88, 0.30), Color(0.32, 0.18, 0.02), 0.96, 0.85, Color(0.45, 0.30, 0.04), 0.0024)
+				for nm in _hero_3d_parts.keys():
+					(_hero_3d_parts[nm] as MeshInstance3D).material_override = ra_gold
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 28.0, "bob": 0.05, "base_scale": 1.48})
+			_attach_cel_slashes(Color(1.0, 0.84, 0.22, 1.0), Color(1.0, 0.96, 0.72, 1.0), Color(1.0, 0.56, 0.14, 1.0), Color(1.0, 0.88, 0.46, 1.0), 1.0)
+			var ra_fl := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.08, 0.88, 0.28), Color(0.30, 0.18, 0.02), 0.95, 0.82, Color(0.55, 0.35, 0.04), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 18, ra_fl, "rise", 0.75)
+
+		"SPEC_ERA_AQUILA":
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_IRON_BASTION)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var aq_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/royal_crimson_velvet_ink.png", Color(0.98, 0.28, 0.24), Color(0.28, 0.04, 0.04), 0.85, 0.75, Color(0.35, 0.08, 0.04), 0.0024)
+				for nm in _hero_3d_parts.keys():
+					(_hero_3d_parts[nm] as MeshInstance3D).material_override = aq_mat
+				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.04, "base_scale": 1.44})
+			_attach_cel_slashes(Color(1.0, 0.30, 0.24, 1.0), Color(1.0, 0.84, 0.32, 1.0), Color(0.92, 0.18, 0.18, 1.0), Color(1.0, 0.76, 0.38, 1.0), 1.0)
+			var aq_sp := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.86, 0.34), Color(0.28, 0.16, 0.02), 0.94, 0.82, Color(0.34, 0.22, 0.04), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, aq_sp, "orbit", 0.72)
+
+		"SPEC_ERA_GOLEM":
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_MIDAS_GAUNTLET)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var go_mat := _make_3d_hero_mat("res://assets/textures/relics/relic_stone_normal.png", Color(0.86, 0.48, 0.24), Color(0.24, 0.08, 0.02), 0.78, 0.45, Color(0.45, 0.18, 0.04), 0.0026)
+				for nm in _hero_3d_parts.keys():
+					(_hero_3d_parts[nm] as MeshInstance3D).material_override = go_mat
+				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.035, "base_scale": 1.46})
+			_attach_cel_slashes(Color(0.98, 0.56, 0.18, 1.0), Color(1.0, 0.86, 0.44, 1.0), Color(0.84, 0.34, 0.12, 1.0), Color(1.0, 0.74, 0.34, 1.0), 1.0)
+			var go_sh := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.70, 0.24), Color(0.26, 0.12, 0.02), 0.92, 0.70, Color(0.48, 0.24, 0.02), 0.0016)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_HEX_THORN, 16, go_sh, "erupt", 0.82)
+
+		"SPEC_ERA_KRAKEN":
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_FROST_PLAGUE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var kr_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.18, 0.86, 0.76), Color(0.04, 0.22, 0.24), 0.94, 0.82, Color(0.12, 0.55, 0.52), 0.0022)
+				for nm in _hero_3d_parts.keys():
+					(_hero_3d_parts[nm] as MeshInstance3D).material_override = kr_mat
+				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 24.0, "bob": 0.05, "base_scale": 1.44})
+			_attach_cel_slashes(Color(0.18, 0.88, 0.78, 1.0), Color(0.76, 1.0, 0.94, 1.0), Color(0.12, 0.54, 0.62, 1.0), Color(0.55, 0.96, 0.92, 1.0), 1.0)
+			var kr_sh := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.24, 0.92, 0.84), Color(0.04, 0.26, 0.28), 0.96, 0.86, Color(0.18, 0.65, 0.60), 0.0016)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 18, kr_sh, "orbit", 0.86)
+
+		"SPEC_ERA_TOMMY":
+			_hero_25d_root = null
+			_hero_25d_mat = null
+			_hero_25d_shadow_mat = null
+			_hero_3d_root = _load_glb_scene(GLB_CHRONOS_ASTROLABE)
+			if _hero_3d_root != null:
+				_collect_hero_parts(_hero_3d_root, _hero_3d_parts)
+				var tm_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/royal_crimson_velvet_ink.png", Color(1.0, 0.36, 0.28), Color(0.26, 0.04, 0.04), 0.94, 0.80, Color(0.45, 0.12, 0.06), 0.0024)
+				for nm in _hero_3d_parts.keys():
+					(_hero_3d_parts[nm] as MeshInstance3D).material_override = tm_mat
+				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
+				_hybrid_stage_root.add_child(_hero_3d_root)
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 36.0, "bob": 0.04, "base_scale": 1.46})
+			_attach_cel_slashes(Color(1.0, 0.34, 0.28, 1.0), Color(1.0, 0.86, 0.38, 1.0), Color(0.84, 0.18, 0.18, 1.0), Color(1.0, 0.72, 0.42, 1.0), 1.0)
+			var tm_fl := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.34), Color(0.28, 0.16, 0.02), 0.96, 0.82, Color(0.45, 0.32, 0.05), 0.0014)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 20, tm_fl, "rain_bounce", 0.74)
+
 		_:
 			# SPEC_CROWN (and clean fallback): Sculpted True-3D Imperial Crown + Crossed Scepters + Wax Drops + Florin Dust
 			_hero_25d_root = null
@@ -3695,6 +3820,36 @@ func _build_d3_spectacle_swarm(card_id: String) -> void:
 			p_size = Vector3(0.085, 0.02, 0.085)
 			col_a = Color(1.0, 0.86, 0.28)
 			col_b = Color(0.95, 0.24, 0.32)
+		"SPEC_ERA_RA":
+			_d3_swarm_mode = "gold_shower"
+			count = 220
+			p_size = Vector3(0.11, 0.03, 0.11)
+			col_a = Color(1.0, 0.86, 0.24)
+			col_b = Color(1.0, 0.56, 0.14)
+		"SPEC_ERA_AQUILA":
+			_d3_swarm_mode = "royal_banner_gold"
+			count = 220
+			p_size = Vector3(0.09, 0.02, 0.09)
+			col_a = Color(0.98, 0.28, 0.22)
+			col_b = Color(1.0, 0.86, 0.32)
+		"SPEC_ERA_GOLEM":
+			_d3_swarm_mode = "forge_sparks"
+			count = 220
+			p_size = Vector3(0.06, 0.12, 0.06)
+			col_a = Color(0.96, 0.56, 0.18)
+			col_b = Color(1.0, 0.84, 0.34)
+		"SPEC_ERA_KRAKEN":
+			_d3_swarm_mode = "lightning_rain"
+			count = 240
+			p_size = Vector3(0.04, 0.04, 0.20)
+			col_a = Color(0.18, 0.88, 0.78)
+			col_b = Color(0.76, 1.0, 0.94)
+		"SPEC_ERA_TOMMY":
+			_d3_swarm_mode = "gold_shower"
+			count = 240
+			p_size = Vector3(0.10, 0.025, 0.10)
+			col_a = Color(1.0, 0.34, 0.28)
+			col_b = Color(1.0, 0.88, 0.36)
 		_:
 			_d3_swarm_mode = "forge_sparks"
 			count = 180

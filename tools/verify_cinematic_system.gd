@@ -99,9 +99,9 @@ func _run_verification() -> void:
 			print("OK Cinematic GLB: %s (meshes=%d, anim=%.2fs)" % [gpath, mcnt, dur])
 		inst.free()
 
-	# 2. Verify all 15 active SPEC_* card profiles (and confirm SPEC_PRISM is excluded)
-	if CineProfiles.ACTIVE_SPECIAL_CARD_IDS.size() != 15:
-		_fail("Expected 15 active SPEC_* card IDs, got %d" % CineProfiles.ACTIVE_SPECIAL_CARD_IDS.size())
+	# 2. Verify all 20 active SPEC_* card profiles (and confirm SPEC_PRISM is excluded)
+	if CineProfiles.ACTIVE_SPECIAL_CARD_IDS.size() != 20:
+		_fail("Expected 20 active SPEC_* card IDs, got %d" % CineProfiles.ACTIVE_SPECIAL_CARD_IDS.size())
 	if CineProfiles.has_special_card_profile("SPEC_PRISM"):
 		_fail("SPEC_PRISM must not be in active SPECIAL_CARD_PROFILES")
 

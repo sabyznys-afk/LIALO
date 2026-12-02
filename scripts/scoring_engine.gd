@@ -512,6 +512,54 @@ static func calculate_hand_score(
 					breakdown_chips.append({"tag": "Mist Conduit", "val": "×1.45", "col": Color(0.38, 0.96, 0.78)})
 					steps.append(_make_step("relic", "Mistborn Conduit (×1.45)", "Mage / Power Surge", 0, 0.0, 1.45, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.38, 0.96, 0.78), "REL_OVERCHARGE", true))
 
+			# 5 Era Passive Relics (Campaign Overhaul G3)
+			if "REL_ERA_SCARAB" in active_relics:
+				var scarab_hits := 0
+				for sc in played_cards:
+					if str(sc.get("suit", "")) == "GULA" or str(sc.get("power_id", "")) != "":
+						scarab_hits += 1
+				if scarab_hits > 0:
+					bonus_pts += 14 * scarab_hits
+					bonus_gold += 4 * scarab_hits
+					breakdown_chips.append({"tag": "Scarab", "val": "+%d/+%dg" % [14 * scarab_hits, 4 * scarab_hits], "col": Color(1.0, 0.82, 0.24)})
+					steps.append(_make_step("relic", "Sun Scarab (+%d)" % (14 * scarab_hits), "Bells / Power", 14 * scarab_hits, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24), "REL_ERA_SCARAB"))
+			if "REL_ERA_LAUREL" in active_relics and cnt >= 2:
+				bonus_pts += 18
+				breakdown_chips.append({"tag": "Laurel", "val": "+18 & +1🛡", "col": Color(0.96, 0.34, 0.26)})
+				steps.append(_make_step("relic", "Imperial Laurel (+18 & +1 Shield)", "2+ Combo", 18, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.96, 0.34, 0.26), "REL_ERA_LAUREL"))
+			if "REL_ERA_ASTRONOMICAL" in active_relics:
+				var orloj_hits := 0
+				for oc in played_cards:
+					if str(oc.get("rank", "")) in ["10", "K", "E"]:
+						orloj_hits += 1
+				if orloj_hits > 0:
+					bonus_pts += 10 * orloj_hits
+					x_mult_product *= 1.30
+					lightning = true
+					breakdown_chips.append({"tag": "Orloj", "val": "×1.30", "col": Color(0.98, 0.78, 0.32)})
+					steps.append(_make_step("relic", "Orloj Gear (×1.30)", "10 / K / E", 10 * orloj_hits, 0.0, 1.30, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.98, 0.78, 0.32), "REL_ERA_ASTRONOMICAL", true))
+			if "REL_ERA_COMPASS" in active_relics:
+				var comp_hits := 0
+				for cc in played_cards:
+					if str(cc.get("suit", "")) == "ZELEN" or bool(cc.get("is_wild", false)) or str(cc.get("rank", "")) == "H":
+						comp_hits += 1
+				if comp_hits > 0:
+					bonus_pts += 12 * comp_hits
+					rival_drain += 14 * comp_hits
+					breakdown_chips.append({"tag": "Astrolabe", "val": "-%d Rival" % (14 * comp_hits), "col": Color(0.24, 0.90, 0.82)})
+					steps.append(_make_step("relic", "Corsair's Astrolabe (+%d / -%d)" % [12 * comp_hits, 14 * comp_hits], "Leaves / Wild", 12 * comp_hits, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.24, 0.90, 0.82), "REL_ERA_COMPASS"))
+			if "REL_ERA_LEDGER" in active_relics:
+				var pwr_hits := 0
+				for lc in played_cards:
+					if str(lc.get("power_id", "")) != "":
+						pwr_hits += 1
+				if pwr_hits > 0:
+					bonus_pts += 25 * pwr_hits
+					x_mult_product *= 1.25
+					lightning = true
+					breakdown_chips.append({"tag": "Ledger", "val": "×1.25", "col": Color(1.0, 0.42, 0.32)})
+					steps.append(_make_step("relic", "Black Ledger (×1.25)", "Power Surge", 25 * pwr_hits, 0.0, 1.25, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.42, 0.32), "REL_ERA_LEDGER", true))
+
 		# Grand Seal Awakening Persistent Build Buff (4-card combo transformation)
 		if bool(context.get("bankai_active", false)):
 			var b_build := str(context.get("bankai_build_id", "GUILLOTINE_ACES"))
@@ -736,4 +784,29 @@ static func _apply_power_scoring(
 			var bonus_c := courts * 20
 			res["chips"] = bonus_c
 			res["label"] = ("Královský dekret: +%d (%d figur)" if cs else "Royal Decree: +%d (%d Courts)") % [bonus_c, courts]
+		"SPEC_ERA_RA":
+			res["chips"] = 35
+			res["x_mult"] = 1.40
+			res["lightning"] = true
+			res["label"] = "☀ Oko Ra: +35 & ×1.4!" if cs else "☀ Eye of Ra: +35 & ×1.4!"
+		"SPEC_ERA_AQUILA":
+			res["chips"] = 28
+			res["x_mult"] = 1.35
+			res["lightning"] = true
+			res["label"] = "🦅 Orel legie: +28 & ×1.35!" if cs else "🦅 Aquila: +28 & ×1.35!"
+		"SPEC_ERA_GOLEM":
+			res["chips"] = 22
+			res["rival_drain"] = 22
+			res["lightning"] = true
+			res["label"] = "🗿 Pražský Golem: +22 / -22!" if cs else "🗿 Golem: +22 / -22 & Stun!"
+		"SPEC_ERA_KRAKEN":
+			res["rival_drain"] = 15
+			res["x_mult"] = 1.50
+			res["lightning"] = true
+			res["label"] = "🐙 Kraken: +4 lízání & ×1.5!" if cs else "🐙 Kraken: +4 Draw & ×1.5!"
+		"SPEC_ERA_TOMMY":
+			res["chips"] = 30
+			res["gold"] = 25
+			res["lightning"] = true
+			res["label"] = "👑 Syndikát: +30, +25g & Tah!" if cs else "👑 Overdrive: +30, +25g & Turn!"
 	return res

@@ -113,32 +113,32 @@ const CAMPAIGN_UNLOCK_LADDER := {
 	"antika": [
 		{"power_cards": ["SPEC_SHIELD"], "relics": ["REL_FORGEMASTER"], "table_relics": []},
 		{"power_cards": [], "relics": ["REL_FANG"], "table_relics": ["TRELIC_WAR_HORN"]},
-		{"power_cards": ["SPEC_VAMPIRE"], "relics": [], "table_relics": ["TRELIC_BLOOD_SEAL"]},
-		{"power_cards": ["SPEC_MIDAS"], "relics": ["REL_IRON_BOOT"], "table_relics": ["TRELIC_SOUL_BELL"]},
+		{"power_cards": ["SPEC_VAMPIRE"], "relics": ["REL_ERA_SCARAB"], "table_relics": ["TRELIC_BLOOD_SEAL"]},
+		{"power_cards": ["SPEC_MIDAS", "SPEC_ERA_RA"], "relics": ["REL_IRON_BOOT"], "table_relics": ["TRELIC_SOUL_BELL"]},
 	],
 	"rim": [
 		{"power_cards": ["SPEC_ALCHEMIST"], "relics": [], "table_relics": []},
-		{"power_cards": [], "relics": [], "table_relics": ["TRELIC_IRON_CHAIN"]},
+		{"power_cards": [], "relics": ["REL_ERA_LAUREL"], "table_relics": ["TRELIC_IRON_CHAIN"]},
 		{"power_cards": ["SPEC_MAGNET"], "relics": ["REL_ROYAL"], "table_relics": ["TRELIC_STAR_BOW"]},
-		{"power_cards": ["SPEC_PLAGUE"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_PLAGUE", "SPEC_ERA_AQUILA"], "relics": [], "table_relics": []},
 	],
 	"stredovek": [
 		{"power_cards": ["SPEC_GAMBLER"], "relics": [], "table_relics": []},
-		{"power_cards": [], "relics": ["REL_SEVEN_GRIMOIRE"], "table_relics": ["TRELIC_CENSER"]},
+		{"power_cards": [], "relics": ["REL_SEVEN_GRIMOIRE", "REL_ERA_ASTRONOMICAL"], "table_relics": ["TRELIC_CENSER"]},
 		{"power_cards": ["SPEC_MIRROR"], "relics": [], "table_relics": ["TRELIC_HOLLOW_MASK"]},
-		{"power_cards": ["SPEC_CROWN"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_CROWN", "SPEC_ERA_GOLEM"], "relics": [], "table_relics": []},
 	],
 	"objavy": [
 		{"power_cards": ["SPEC_STORM"], "relics": [], "table_relics": []},
-		{"power_cards": [], "relics": ["REL_OVERCHARGE"], "table_relics": ["TRELIC_ASH_GLASS"]},
+		{"power_cards": [], "relics": ["REL_OVERCHARGE", "REL_ERA_COMPASS"], "table_relics": ["TRELIC_ASH_GLASS"]},
 		{"power_cards": ["SPEC_PHOENIX"], "relics": [], "table_relics": ["TRELIC_PHOENIX_BOX"]},
-		{"power_cards": ["SPEC_JESTER"], "relics": ["REL_FINAL_TOLL"], "table_relics": []},
+		{"power_cards": ["SPEC_JESTER", "SPEC_ERA_KRAKEN"], "relics": ["REL_FINAL_TOLL"], "table_relics": []},
 	],
 	"prohibicia": [
 		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_ERA_LEDGER"], "table_relics": []},
 		{"power_cards": [], "relics": [], "table_relics": []},
-		{"power_cards": [], "relics": [], "table_relics": []},
-		{"power_cards": ["SPEC_CHRONOS"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_CHRONOS", "SPEC_ERA_TOMMY"], "relics": [], "table_relics": []},
 	],
 }
 
@@ -338,6 +338,52 @@ const POWER_CARDS := [
 		"desc": "Adds +20 pts for every Court Card (D/H/K/E) in your hand!",
 		"desc_cs": "Přidá +20 bodů za každého Spodka, Svrška, Krále či Eso v ruce!"
 	},
+	# --- 5 MYTHIC ERA POWER CARDS (Unlocked by clearing each Era Boss) ---
+	{
+		"id": "SPEC_ERA_RA", "era_id": "antika", "is_era_mythic": true,
+		"name": "Solar Eye of Ra", "name_cs": "Sluneční oko Ra", "short": "RA", "short_cs": "RA", "suit": "GULA",
+		"pts": 32, "cost": 30, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"accent": Color(1.0, 0.84, 0.22), "art_file": "SPEC_ERA_RA.png",
+		"power_line": "WILD: +35 Burn, ×1.4 & +1 HP", "power_line_cs": "DIVOKÁ: +35 b., ×1.4 a +1 HP",
+		"desc": "MYTHIC ERA: WILD card. Deals +35 Solar Burn, ×1.4 Combo Mult & heals +1 HP!",
+		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. Dá +35 slunečních bodů, ×1.4 kombo a vyléčí +1 HP!"
+	},
+	{
+		"id": "SPEC_ERA_AQUILA", "era_id": "rim", "is_era_mythic": true,
+		"name": "Legion's Golden Aquila", "name_cs": "Zlatý orel legie", "short": "AQUILA", "short_cs": "OREL", "suit": "ZALUD",
+		"pts": 34, "cost": 32, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
+		"accent": Color(0.98, 0.28, 0.22), "art_file": "SPEC_ERA_AQUILA.png",
+		"power_line": "+3 Shields, +28 & ×1.35", "power_line_cs": "+3 Štíty, +28 b. a ×1.35",
+		"desc": "MYTHIC ERA: Raises +3 Shields, +28 Score & ×1.35 Legion Mult!",
+		"desc_cs": "MÝTICKÁ ÉRA: Přidá +3 Štíty, +28 bodů a ×1.35 legionářský násobič!"
+	},
+	{
+		"id": "SPEC_ERA_GOLEM", "era_id": "stredovek", "is_era_mythic": true,
+		"name": "Clay Golem of Prague", "name_cs": "Pražský Golem", "short": "GOLEM", "short_cs": "GOLEM", "suit": "CERVEN",
+		"pts": 35, "cost": 33, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
+		"accent": Color(0.96, 0.56, 0.18), "art_file": "SPEC_ERA_GOLEM.png",
+		"power_line": "+22, -22 Rival & Stun", "power_line_cs": "+22 b., -22 soupeři a Omráčení",
+		"desc": "MYTHIC ERA: Strikes +22 Score, crushes -22 Rival pts & stuns Rival for 1 turn!",
+		"desc_cs": "MÝTICKÁ ÉRA: Udeří za +22 bodů, srazí soupeři -22 b. a omráčí ho na 1 tah!"
+	},
+	{
+		"id": "SPEC_ERA_KRAKEN", "era_id": "objavy", "is_era_mythic": true,
+		"name": "Abyssal Kraken", "name_cs": "Hlubinný Kraken", "short": "KRAKEN", "short_cs": "KRAKEN", "suit": "ZELEN",
+		"pts": 36, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"accent": Color(0.18, 0.88, 0.78), "art_file": "SPEC_ERA_KRAKEN.png",
+		"power_line": "WILD: +4 Draw, -15 & ×1.5", "power_line_cs": "DIVOKÁ: +4 lízání, -15 b. a ×1.5",
+		"desc": "MYTHIC ERA: WILD card. Forces Rival +4 Draw, drains -15 pts & ×1.5 Surge!",
+		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. Soupeř líže +4 karty, ztratí -15 b. a ×1.5 výboj!"
+	},
+	{
+		"id": "SPEC_ERA_TOMMY", "era_id": "prohibicia", "is_era_mythic": true,
+		"name": "Syndicate Overdrive", "name_cs": "Převrat Syndikátu", "short": "TOMMY", "short_cs": "SYNDIKÁT", "suit": "GULA",
+		"pts": 38, "cost": 36, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"accent": Color(1.0, 0.34, 0.28), "art_file": "SPEC_ERA_TOMMY.png",
+		"power_line": "WILD: +30, +25g, +1 Phial & Turn", "power_line_cs": "DIVOKÁ: +30 b., +25g, +1 Baňka, Tah",
+		"desc": "MYTHIC ERA: WILD card. +30 Score, +25 Florins, +1 Fire Phial & Extra Turn!",
+		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. +30 bodů, +25 Zlaťáků, +1 Ohnivá baňka a Tah navíc!"
+	},
 ]
 
 # ============================================================================
@@ -411,6 +457,47 @@ const RELICS := [
 		"category": "Mistblade Build", "category_cs": "Build: Rytíř mlhy", "col": Color(0.38, 0.96, 0.78),
 		"desc": "MISTBLADE RELIC: 2+ Combos grant +1 Mage Charge & ×1.45 Mult on Mage/Power bursts!",
 		"desc_cs": "RELIKVIE MLHY: 2+ komba přidají +1 Mage Charge a ×1.45 násobič na Mágy a Mocné karty!"
+	},
+	# --- 5 ERA PASSIVE RELICS (Campaign Overhaul G3) ---
+	{
+		"id": "REL_ERA_SCARAB", "build_id": "ERA_ANTIKA", "era_id": "antika",
+		"name": "Sun Scarab", "name_cs": "Sluneční skarabeus", "icon": "Scarab", "icon_key": "coin",
+		"glb": "res://assets/models/relics/TRELIC_GOLD_SCALES.glb", "cost": 28,
+		"category": "Egypt Era Relic", "category_cs": "Relikvie: Egypt", "col": Color(1.0, 0.82, 0.24),
+		"desc": "ERA RELIC: Bells (●) & Power Cards add +14 Score & +4 Florins!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Koule (●) a Mocné karty přidají +14 bodů a +4 Zlaťáky!"
+	},
+	{
+		"id": "REL_ERA_LAUREL", "build_id": "ERA_RIM", "era_id": "rim",
+		"name": "Imperial Laurel", "name_cs": "Císařský vavřín", "icon": "Laurel", "icon_key": "shield",
+		"glb": "res://assets/models/relics/TRELIC_WAR_HORN.glb", "cost": 30,
+		"category": "Rome Era Relic", "category_cs": "Relikvie: Řím", "col": Color(0.96, 0.34, 0.26),
+		"desc": "ERA RELIC: 2+ Card Combos grant +18 Score & +1 Shield!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Komba ze 2+ karet přidají +18 bodů a +1 Štít!"
+	},
+	{
+		"id": "REL_ERA_ASTRONOMICAL", "build_id": "ERA_STREDOVEK", "era_id": "stredovek",
+		"name": "Orloj Gear", "name_cs": "Kolo Orloje", "icon": "Orloj", "icon_key": "crown",
+		"glb": "res://assets/models/relics/TRELIC_ASH_GLASS.glb", "cost": 32,
+		"category": "Europe Era Relic", "category_cs": "Relikvie: Evropa", "col": Color(0.98, 0.78, 0.32),
+		"desc": "ERA RELIC: Tens (10), Kings (K) & Aces (E) gain ×1.30 X-Mult & +10 Score!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Desítky (10), Králové (K) a Esa (E) mají ×1.30 násobič a +10 bodů!"
+	},
+	{
+		"id": "REL_ERA_COMPASS", "build_id": "ERA_OBJAVY", "era_id": "objavy",
+		"name": "Corsair's Astrolabe", "name_cs": "Korzárský astroláb", "icon": "Compass", "icon_key": "dagger",
+		"glb": "res://assets/models/relics/TRELIC_STAR_BOW.glb", "cost": 34,
+		"category": "Pirate Era Relic", "category_cs": "Relikvie: Piráti", "col": Color(0.24, 0.90, 0.82),
+		"desc": "ERA RELIC: Leaves (♠) & Wild cards drain -14 Rival pts & add +12 Score!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Listy (♠) a Divoké karty vysají soupeři -14 b. a přidají +12 b.!"
+	},
+	{
+		"id": "REL_ERA_LEDGER", "build_id": "ERA_PROHIBICIA", "era_id": "prohibicia",
+		"name": "Black Ledger", "name_cs": "Černá kniha dluhů", "icon": "Ledger", "icon_key": "scroll",
+		"glb": "res://assets/models/relics/TRELIC_SOUL_BELL.glb", "cost": 36,
+		"category": "Prohibition Relic", "category_cs": "Relikvie: Prohibice", "col": Color(1.0, 0.42, 0.32),
+		"desc": "ERA RELIC: Every Power Card gains +25 Score & ×1.25 X-Mult!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Každá Mocná karta získá +25 bodů a ×1.25 násobič!"
 	},
 ]
 

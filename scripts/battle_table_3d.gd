@@ -14234,6 +14234,32 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 					Color(0.96, 0.14, 0.24),
 					2.8
 				)
+		"SPEC_ERA_RA":
+			player_hp = mini(player_max_hp, player_hp + 1)
+			if is_instance_valid(player_hp_heart):
+				player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", true, player_knight_shield_charge)
+			if not quiet_popup:
+				_spawn_score_popup(_tr("SOLAR REBIRTH: +1 ♥ HP!", "SLUNEČNÍ OBNOVA: +1 ♥ HP!"), acc, true)
+		"SPEC_ERA_AQUILA":
+			player_shields += 3
+			if not quiet_popup:
+				_spawn_score_popup(_tr("LEGION PHALANX: +3 SHIELDS!", "FALANGA LEGIE: +3 ŠTÍTY!"), acc, true)
+		"SPEC_ERA_GOLEM":
+			ai_stun_turns = maxi(ai_stun_turns, 1)
+			if not quiet_popup:
+				_spawn_score_popup(_tr("GOLEM CRUSH: RIVAL STUNNED!", "ÚDER GOLEMA: OMRÁČEN!"), acc, true)
+		"SPEC_ERA_KRAKEN":
+			for _ki in range(4):
+				var k_card := _draw_from_deck()
+				if not k_card.is_empty():
+					ai_hand.append(k_card)
+			if not quiet_popup:
+				_spawn_score_popup(_tr("ABYSSAL KRAKEN: RIVAL +4 DRAW!", "HLUBINNÝ KRAKEN: SOUPEŘ +4 KARTY!"), acc, false)
+		"SPEC_ERA_TOMMY":
+			extra_player_turn = true
+			puf_charges += 1
+			if not quiet_popup:
+				_spawn_score_popup(_tr("SYNDICATE: +1 PHIAL & EXTRA TURN!", "SYNDIKÁT: +1 BAŇKA & TAH NAVÍC!"), acc, true)
 
 func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	if play_indices.is_empty():

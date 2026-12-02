@@ -977,6 +977,28 @@ func _apply_power_card_effect(s: Dictionary, tgt_s: Dictionary, pid: String) -> 
 			s["shields"] = int(s["shields"]) + 12
 			s["gold"] = int(s["gold"]) + 12
 			banner_text = "ROYAL DECREE! %s rallied court (+12 Shield & +12g)!" % s["name"]
+		"SPEC_ERA_RA":
+			s["hp"] = mini(int(s.get("max_hp", 10)), int(s.get("hp", 10)) + 1)
+			banner_text = "SOLAR EYE OF RA! %s healed +1 HP!" % s["name"]
+		"SPEC_ERA_AQUILA":
+			s["shields"] = int(s["shields"]) + 30
+			banner_text = "GOLDEN AQUILA! %s raised +30 Shield!" % s["name"]
+		"SPEC_ERA_GOLEM":
+			if not tgt_s.is_empty():
+				_apply_damage(s, tgt_s, 22)
+				if not ("REL_HEX_DOLL" in tgt_s.get("passive_relics", [])):
+					tgt_s["stunned"] = true
+			banner_text = "CLAY GOLEM! %s crushed & stunned %s!" % [s["name"], str(tgt_s.get("name", "Rival"))]
+		"SPEC_ERA_KRAKEN":
+			if not tgt_s.is_empty():
+				_apply_damage(s, tgt_s, 15)
+				for _ki in range(4):
+					_draw_one_for_seat(tgt_s)
+			banner_text = "ABYSSAL KRAKEN! %s forced +4 draw!" % s["name"]
+		"SPEC_ERA_TOMMY":
+			s["gold"] = int(s["gold"]) + 25
+			s["extra_turn"] = true
+			banner_text = "SYNDICATE OVERDRIVE! %s gained +25g & Extra Turn!" % s["name"]
 
 
 func _rotate_hands_clockwise(card_count: int) -> void:

@@ -134,6 +134,9 @@ func _run_all() -> void:
 		if pid == "SPEC_PRISM":
 			continue
 		auth._apply_power_card_effect(s0, s1, pid)
+	s1["hp"] = int(s1.get("max_hp", 100))
+	s1["alive"] = true
+	auth.match_over = false
 
 	# Test all 10 TRELIC_* items via handle_use_item (resetting item_used_this_turn & turn_seat between uses)
 	var all_trelics := [
@@ -230,7 +233,7 @@ func _run_all() -> void:
 	print("  OK 8: MpHistory, TavernSceneBuilder & client-seat camera clearance verified")
 
 	# 9. v0.192 Overhaul: 8 Core Relics (4×2), Turn Timer 30-45s, DeckBuilder, Bankai 4-Card Combo & Ouroboros loader
-	_assert(Catalog.RELICS.size() == 8 and Catalog.get_visible_relics().size() == 8, "Arsenal must have exactly 8 core build relics (got %d)" % Catalog.RELICS.size())
+	_assert(Catalog.RELICS.size() == 13 and Catalog.get_visible_relics().size() == 13, "Arsenal must have 13 relics (got %d)" % Catalog.RELICS.size())
 	_assert(Catalog.DECK_BUILDS.size() == 4, "Must have 4 core deck builds")
 	for db in Catalog.DECK_BUILDS:
 		_assert(Catalog.get_relics_for_build(str(db["id"])).size() == 2, "Build %s must have exactly 2 signature relics" % str(db["id"]))
@@ -435,7 +438,7 @@ func _run_all() -> void:
 		cp_test.queue_free()
 
 	var Showcase196 = load("res://scripts/battle/power_card_vfx_showcase.gd")
-	_assert(Showcase196 != null and Showcase196.CARD_META.size() == 15, "PowerCardVfxShowcase supports all 15 SPEC Power Cards")
+	_assert(Showcase196 != null and Showcase196.CARD_META.size() == 20, "PowerCardVfxShowcase supports all 20 SPEC Power Cards")
 	print("  OK 13: v0.196 10x Hand-Drawn Relics, Hybrid 2.5D VFX, Knight 3/3 Shield, Normal +6g, Animated Backgrounds, 12x Comics, 5x Boss Phases & 15x Power Cards verified")
 
 	if _failures.is_empty():

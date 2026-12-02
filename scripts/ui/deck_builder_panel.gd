@@ -395,7 +395,7 @@ func _sanitize_local_loadout() -> void:
 		var pdata := Catalog.get_power_card(pid)
 		if pdata.is_empty():
 			continue
-		if str(pdata.get("rarity", "")) == "Mythic":
+		if str(pdata.get("rarity", "")).begins_with("Mythic"):
 			if mythic_cnt >= 1:
 				continue
 			mythic_cnt += 1
@@ -1023,7 +1023,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 	var mythic_equipped := 0
 	for ep in eq_pcs:
 		var pd := Catalog.get_power_card(str(ep))
-		if str(pd.get("rarity", "")) == "Mythic":
+		if str(pd.get("rarity", "")).begins_with("Mythic"):
 			mythic_equipped += 1
 
 	var pc_pan := PanelContainer.new()
