@@ -7,6 +7,8 @@ signal story_replay_requested(era_id: String, stage_idx: int)
 signal deck_requested()
 signal shop_requested()
 
+const WOODCUT_CLOUD_TEX := preload("res://assets/map/woodcut_storm_cloud.png")
+
 const MAP_TEXTURES := {
 	"antika": "res://assets/maps/region_antika.png",
 	"rim": "res://assets/maps/region_rim.png",
@@ -92,15 +94,28 @@ func _draw_woodcut_compass_rose(c: Control, center: Vector2, radius: float, t: f
 
 
 func _draw_woodcut_cloud_bank(c: Control, center: Vector2, stage_idx: int, t: float) -> void:
-	# Detailed hand-inked woodcut cumulus storm cloud cluster covering locked locations
+	# Textured hand-engraved copperplate woodcut storm cloud cluster covering locked locations
+	var drift_x := sin(t * 0.72 + float(stage_idx) * 1.9) * 4.5
+	var drift_y := cos(t * 0.58 + float(stage_idx) * 1.3) * 2.4
+	var o := center + Vector2(drift_x, -6.0 + drift_y)
+
+	if WOODCUT_CLOUD_TEX != null:
+		var cw := 162.0
+		var ch := 118.0
+		var bob2 := sin(t * 0.95 + float(stage_idx)) * 2.5
+		# Soft sepia drop shadow on parchment beneath storm cloud
+		c.draw_texture_rect(WOODCUT_CLOUD_TEX, Rect2(o - Vector2(cw * 0.50, ch * 0.54) + Vector2(4.0, 7.0), Vector2(cw, ch)), false, Color(0.06, 0.04, 0.02, 0.42))
+		# Trailing flanking wisp cloud shifted gently
+		c.draw_texture_rect(WOODCUT_CLOUD_TEX, Rect2(o - Vector2(cw * 0.44, ch * 0.48) + Vector2(12.0 + bob2, 4.0), Vector2(cw * 0.88, ch * 0.86)), false, Color(0.84, 0.78, 0.68, 0.88))
+		# Primary foreground engraved cumulus storm cloud
+		c.draw_texture_rect(WOODCUT_CLOUD_TEX, Rect2(o - Vector2(cw * 0.52, ch * 0.58), Vector2(cw, ch)), false, Color(0.95, 0.90, 0.80, 0.96))
+		return
+
+	# Vector fallback if texture missing
 	var ink := Color(0.06, 0.045, 0.035, 0.94)
 	var shadow_col := Color(0.28, 0.24, 0.20, 0.90)
 	var mid_col := Color(0.66, 0.58, 0.45, 0.92)
 	var cream_top := Color(0.92, 0.85, 0.70, 0.94)
-
-	var drift_x := sin(t * 0.75 + float(stage_idx) * 1.9) * 4.5
-	var drift_y := cos(t * 0.62 + float(stage_idx) * 1.3) * 2.5
-	var o := center + Vector2(drift_x, -6.0 + drift_y)
 
 	# Trailing swirling wind wisps around cloud base
 	for wi in range(4):

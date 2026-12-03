@@ -92,7 +92,7 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 
 	drawer_title_lbl = Label.new()
 	drawer_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	drawer_title_lbl.text = _tr("📜 COMBAT LOG [L]", "📜 ZÁZNAM BOJE [L]")
+	drawer_title_lbl.text = _tr("COMBAT LOG [L]", "ZÁZNAM BOJE [L]")
 	if _font:
 		drawer_title_lbl.add_theme_font_override("font", _font)
 	drawer_title_lbl.add_theme_font_size_override("font_size", 12)

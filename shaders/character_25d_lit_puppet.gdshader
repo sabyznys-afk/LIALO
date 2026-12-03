@@ -5,8 +5,8 @@ uniform sampler2D body_tex : source_color, filter_linear_mipmap;
 uniform sampler2D glow_tex : source_color, filter_linear_mipmap;
 uniform float sway_amp = 0.014;
 uniform float lantern_pulse = 1.65;
-uniform vec4 rim_cyan : source_color = vec4(0.32, 0.92, 0.96, 1.0);
-uniform vec4 candle_color : source_color = vec4(1.0, 0.64, 0.26, 1.0);
+uniform vec4 rim_cyan : source_color = vec4(0.32, 0.86, 0.90, 1.0);
+uniform vec4 candle_color : source_color = vec4(1.0, 0.72, 0.36, 1.0);
 uniform vec3 candle_dir = vec3(-0.45, 0.55, 0.70);
 uniform float ok_flash = 0.0;
 uniform float hit_flash = 0.0;
@@ -57,9 +57,9 @@ void fragment() {
 	float ao_mask = (layer_role == 0) ? smoothstep(ao_bottom_start, 0.98, v_uv.y) : 0.0;
 	float ao_factor = 1.0 - ao_mask * ao_bottom_strength;
 
-	float pulse = 0.84 + 0.24 * sin(TIME * 3.4) + 0.12 * sin(TIME * 7.8) + ok_flash * 0.9;
+	float pulse = 0.86 + 0.20 * sin(TIME * 3.4) + 0.10 * sin(TIME * 7.8) + ok_flash * 0.85;
 	vec3 ink_col = body.rgb * ao_factor * (0.95 + ok_flash * 0.18) + body.rgb * candle_lit;
-	vec3 glow_add = glow.rgb * glow.a * (lantern_pulse * 0.55 * pulse) + rim_cyan.rgb * fres * (0.16 + ok_flash * 0.45);
+	vec3 glow_add = glow.rgb * glow.a * (lantern_pulse * 0.52 * pulse) + rim_cyan.rgb * fres * (0.09 + ok_flash * 0.42);
 	vec3 final_col = ink_col + glow_add;
 
 	if (midas_gold > 0.001) {

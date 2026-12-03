@@ -370,6 +370,7 @@ var unlock_tip_title_lbl: Label
 var unlock_tip_body_lbl: Label
 var unlock_tip_btn: Button
 var _active_unlock_tip_id: String = ""
+var _active_unlock_tip_data: Dictionary = {}
 var _unlock_tip_queue: Array[Dictionary] = []
 var spirko_tip_popup: PanelContainer
 var spirko_tip_title_lbl: Label
@@ -6435,6 +6436,7 @@ func apply_options(opts: Dictionary) -> void:
 	set_duel_wager(active_wager_type, true)
 	if tutorial_mode:
 		_update_tutorial_callout_ui(tutorial_step, false)
+	_refresh_active_unlock_tip()
 	if is_inside_tree() and player_hand.size() > 0:
 		_rebuild_all_3d_hands()
 	if not discard_pile.is_empty():
@@ -6603,6 +6605,147 @@ func _load_raw_tex_2d(res_path: String) -> Texture2D:
 			return ImageTexture.create_from_image(img)
 	return null
 
+func _spawn_25d_multi_puppet(parent_root: Node3D, char_id: String, rim_col: Color, is_boss: bool, out_mats: Array[ShaderMaterial], pulse_strength: float = 1.45) -> Dictionary:
+	## Spawns the hand-inked 4-layer candle-lit 2.5D puppet rig from assets/characters/25d_multi/<char_id>/.
+	var base_dir := "res://assets/characters/25d_multi/%s" % char_id
+	var l1_tex := _load_raw_tex_2d(base_dir + "/L1_torso.png")
+	if l1_tex == null:
+		return {}
+	var l2_tex := _load_raw_tex_2d(base_dir + "/L2_head.png")
+	var l3_tex := _load_raw_tex_2d(base_dir + "/L3_prop.png")
+	var glow_tex := _load_raw_tex_2d(base_dir + "/glow.png")
+	var lit_sh := load("res://shaders/character_25d_lit_puppet.gdshader") as Shader
+	if lit_sh == null:
+		return {}
+
+	var rig := Node3D.new()
+	rig.name = "OppWoodcut25D_" + char_id
+	parent_root.add_child(rig)
+
+	var torso := Node3D.new()
+	torso.name = "TorsoPivot"
+	rig.add_child(torso)
+
+	var q_size := Vector2(0.86, 1.14) if is_boss else Vector2(0.78, 1.04)
+	var seated_y := q_size.y * 0.24
+	_spawn_chair_backrest_25d(rig, Color(0.11, 0.075, 0.055), rim_col, is_boss)
+
+	var back_mat := StandardMaterial3D.new()
+	back_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	back_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	back_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	back_mat.albedo_texture = l1_tex
+	back_mat.albedo_color = Color(0.03, 0.02, 0.02, 0.86)
+	var bqm := QuadMesh.new()
+	bqm.size = q_size * 1.03
+	var back_quad := MeshInstance3D.new()
+	back_quad.name = "ShadowSilhouette"
+	back_quad.mesh = bqm
+	back_quad.position = Vector3(0.0, seated_y, -0.065)
+	back_quad.material_override = back_mat
+	torso.add_child(back_quad)
+
+	var hqm := QuadMesh.new()
+	hqm.size = q_size
+	hqm.subdivide_width = 8
+	hqm.subdivide_depth = 12
+
+	var body_mat := ShaderMaterial.new()
+	body_mat.shader = lit_sh
+	body_mat.set_shader_parameter("body_tex", l1_tex)
+	if glow_tex != null:
+		body_mat.set_shader_parameter("glow_tex", glow_tex)
+	body_mat.set_shader_parameter("layer_role", 0)
+	body_mat.set_shader_parameter("sway_amp", 0.011)
+	body_mat.set_shader_parameter("lantern_pulse", pulse_strength)
+	body_mat.set_shader_parameter("rim_cyan", rim_col)
+	body_mat.set_shader_parameter("bottom_fade_start", 0.92)
+	out_mats.append(body_mat)
+
+	var hero_quad := MeshInstance3D.new()
+	hero_quad.name = "CharacterWoodcut25D"
+	hero_quad.mesh = hqm
+	hero_quad.position = Vector3(0.0, seated_y, -0.038)
+	hero_quad.material_override = body_mat
+	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	torso.add_child(hero_quad)
+
+	var head_pivot_y := q_size.y * 0.54
+	var head := Node3D.new()
+	head.name = "HeadPivot"
+	head.position = Vector3(0.0, head_pivot_y, 0.025)
+	torso.add_child(head)
+
+	var arm_l := Node3D.new()
+	arm_l.name = "ArmLPivot"
+	arm_l.position = Vector3(-0.24, q_size.y * 0.22, 0.02)
+	torso.add_child(arm_l)
+
+	var arm_r := Node3D.new()
+	arm_r.name = "ArmRPivot"
+	arm_r.position = Vector3(0.22, q_size.y * 0.22, 0.045)
+	torso.add_child(arm_r)
+
+	if l2_tex != null:
+		var head_mat := ShaderMaterial.new()
+		head_mat.shader = lit_sh
+		head_mat.set_shader_parameter("body_tex", l2_tex)
+		if glow_tex != null:
+			head_mat.set_shader_parameter("glow_tex", glow_tex)
+		head_mat.set_shader_parameter("layer_role", 1)
+		head_mat.set_shader_parameter("sway_amp", 0.008)
+		head_mat.set_shader_parameter("lantern_pulse", pulse_strength)
+		head_mat.set_shader_parameter("rim_cyan", rim_col)
+		head_mat.set_shader_parameter("bottom_fade_start", 0.94)
+		out_mats.append(head_mat)
+		var head_quad := MeshInstance3D.new()
+		head_quad.name = "HeadLayer25D"
+		head_quad.mesh = hqm
+		head_quad.position = Vector3(0.0, seated_y - head_pivot_y, 0.0)
+		head_quad.material_override = head_mat
+		head_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head.add_child(head_quad)
+
+	if l3_tex != null:
+		var prop_mat := ShaderMaterial.new()
+		prop_mat.shader = lit_sh
+		prop_mat.set_shader_parameter("body_tex", l3_tex)
+		if glow_tex != null:
+			prop_mat.set_shader_parameter("glow_tex", glow_tex)
+		prop_mat.set_shader_parameter("layer_role", 2)
+		prop_mat.set_shader_parameter("sway_amp", 0.014)
+		prop_mat.set_shader_parameter("lantern_pulse", pulse_strength + 0.10)
+		prop_mat.set_shader_parameter("rim_cyan", rim_col)
+		prop_mat.set_shader_parameter("bottom_fade_start", 0.94)
+		out_mats.append(prop_mat)
+		var prop_quad := MeshInstance3D.new()
+		prop_quad.name = "PropLayer25D"
+		prop_quad.mesh = hqm
+		prop_quad.position = Vector3(-0.22, seated_y - q_size.y * 0.22, 0.028)
+		prop_quad.material_override = prop_mat
+		prop_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arm_r.add_child(prop_quad)
+
+	var eye_l := MeshInstance3D.new()
+	eye_l.name = "EyeL"
+	eye_l.position = Vector3(-0.04, 0.04, 0.03)
+	head.add_child(eye_l)
+	var eye_r := MeshInstance3D.new()
+	eye_r.name = "EyeR"
+	eye_r.position = Vector3(0.04, 0.04, 0.03)
+	head.add_child(eye_r)
+
+	return {
+		"root": rig,
+		"torso": torso,
+		"head": head,
+		"arm_l": arm_l,
+		"arm_r": arm_r,
+		"eye_l": eye_l,
+		"eye_r": eye_r,
+	}
+
+
 func _build_detailed_tutorial_ghost() -> void:
 	if not is_instance_valid(tutorial_ghost_3d):
 		return
@@ -6616,7 +6759,21 @@ func _build_detailed_tutorial_ghost() -> void:
 		if ch != tutorial_ghost_light and ch != tutorial_ghost_speech_3d:
 			ch.queue_free()
 
-	# True-3D Sculpted Magister Theodoric in Hand-Inked Woodcut & Gouache Shader
+	var p25d := _spawn_25d_multi_puppet(tutorial_ghost_3d, "theodoric", Color(0.28, 0.84, 0.92), false, theodoric_25d_mats, 1.75)
+	if not p25d.is_empty():
+		var rig_25d := p25d["root"] as Node3D
+		rig_25d.name = "Theodoric25DRig"
+		tutorial_ghost_skull_root = p25d["head"] as Node3D
+		tutorial_ghost_jaw_root = null
+		tutorial_ghost_arm_left = p25d["arm_l"] as Node3D
+		if not theodoric_25d_mats.is_empty():
+			theodoric_25d_mat = theodoric_25d_mats[0]
+		if is_instance_valid(tutorial_ghost_light):
+			tutorial_ghost_light.light_color = Color(0.32, 0.90, 0.94)
+			tutorial_ghost_light.light_energy = 1.55
+		return
+
+	# Fallback to 3D sculpted rig if 25d_multi assets are unavailable
 	var td := CharacterRig3D.build_theodoric_3d_rig(Callable(self, "_load_glb_model"), theodoric_25d_mats, true)
 	var rig_3d := td["root"] as Node3D
 	rig_3d.name = "Theodoric3DRig"
@@ -7063,8 +7220,36 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	opp_rim_light.omni_range = 2.2
 	opp_silhouette_root.add_child(opp_rim_light)
 
-	if char_id == "theodoric":
-		# True-3D Sculpted Magister Theodoric sitting directly across the oak table as tutorial opponent!
+	# Unified 4-layer Hand-Inked 2.5D Puppet for Theodoric & all 20 Campaign Opponents
+	var p25d := _spawn_25d_multi_puppet(opp_silhouette_root, char_id, rim_col, is_boss, opp_25d_mats, 1.75 if is_boss else 1.45)
+	if not p25d.is_empty():
+		_has_sculpted_opp_glb = true
+		if is_instance_valid(opp_glove_left_mesh):
+			opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
+		if is_instance_valid(opp_glove_right_mesh):
+			opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
+		opp_torso_node = p25d["torso"] as Node3D
+		opp_head_node = p25d["head"] as Node3D
+		opp_arm_left_node = p25d["arm_l"] as Node3D
+		opp_arm_right_node = p25d["arm_r"] as Node3D
+		boss_eye_left = p25d["eye_l"] as Node3D
+		boss_eye_right = p25d["eye_r"] as Node3D
+		if is_instance_valid(boss_eye_left):
+			opp_eye_nodes.append(boss_eye_left)
+		if is_instance_valid(boss_eye_right):
+			opp_eye_nodes.append(boss_eye_right)
+		if not opp_25d_mats.is_empty():
+			opp_25d_mat = opp_25d_mats[0]
+		if char_id == "theodoric":
+			tutorial_ghost_skull_root = opp_head_node
+			tutorial_ghost_jaw_root = null
+			for m in opp_25d_mats:
+				if not theodoric_25d_mats.has(m):
+					theodoric_25d_mats.append(m)
+			if not opp_25d_mats.is_empty():
+				theodoric_25d_mat = opp_25d_mats[0]
+	elif char_id == "theodoric":
+		# Fallback True-3D Sculpted Magister Theodoric sitting directly across the oak table!
 		_has_sculpted_opp_glb = true
 		if is_instance_valid(opp_glove_left_mesh):
 			opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
@@ -13946,7 +14131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_sort_player_hand("power")
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_F8:
+		elif event.keycode == KEY_F8 and Catalog.is_dev_tools_enabled():
 			var cycle_modes := [0, 2, 3]
 			var cur_pos := cycle_modes.find(woodcut_print_mode)
 			var next_mode: int = cycle_modes[(cur_pos + 1) % cycle_modes.size()] if cur_pos >= 0 else 3
@@ -19402,19 +19587,32 @@ func _try_show_unlock_tip(tip_id: String, title_en: String, title_cs: String, bo
 		return
 	_present_unlock_tip(tip_data)
 
+func _refresh_active_unlock_tip() -> void:
+	if not is_instance_valid(unlock_tip_panel):
+		return
+	var skip_b := unlock_tip_panel.find_child("UnlockTipSkipAllBtn", true, false) as Button
+	if is_instance_valid(skip_b):
+		skip_b.text = _tr("Skip All", "Přeskočit vše")
+	if is_instance_valid(unlock_tip_btn):
+		unlock_tip_btn.text = _tr("Got it [SPACE]", "Rozumím [SPACE]")
+	if _active_unlock_tip_data.is_empty() or not unlock_tip_panel.visible:
+		return
+	unlock_tip_title_lbl.text = _tr(str(_active_unlock_tip_data.get("title_en", "")), str(_active_unlock_tip_data.get("title_cs", ""))) + ((" (%d left)" % _unlock_tip_queue.size()) if (opts_language != "cs" and not _unlock_tip_queue.is_empty()) else ((" (%d další)" % _unlock_tip_queue.size()) if not _unlock_tip_queue.is_empty() else ""))
+	unlock_tip_body_lbl.text = _tr(str(_active_unlock_tip_data.get("body_en", "")), str(_active_unlock_tip_data.get("body_cs", "")))
+
+
 func _present_unlock_tip(tip_data: Dictionary) -> void:
 	if not is_instance_valid(unlock_tip_panel):
 		return
+	_active_unlock_tip_data = tip_data.duplicate()
 	_active_unlock_tip_id = str(tip_data.get("id", ""))
 	var acol: Color = tip_data.get("col", Color(0.96, 0.80, 0.36))
 	var sb := unlock_tip_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb:
 		sb.border_color = acol
-	unlock_tip_title_lbl.text = _tr(str(tip_data["title_en"]), str(tip_data["title_cs"])) + ((" (%d left)" % _unlock_tip_queue.size()) if (opts_language != "cs" and not _unlock_tip_queue.is_empty()) else ((" (%d další)" % _unlock_tip_queue.size()) if not _unlock_tip_queue.is_empty() else ""))
 	unlock_tip_title_lbl.add_theme_color_override("font_color", acol)
-	unlock_tip_body_lbl.text = _tr(str(tip_data["body_en"]), str(tip_data["body_cs"]))
-	unlock_tip_btn.text = _tr("Got it [SPACE]", "Rozumím [SPACE]")
 	unlock_tip_panel.visible = true
+	_refresh_active_unlock_tip()
 	unlock_tip_panel.modulate.a = 0.0
 	var tw := unlock_tip_panel.create_tween()
 	tw.tween_property(unlock_tip_panel, "modulate:a", 1.0, 0.22)
@@ -19423,6 +19621,7 @@ func _dismiss_unlock_tip() -> void:
 	if _active_unlock_tip_id != "":
 		Catalog.mark_unlock_tip_seen(active_run_profile, _active_unlock_tip_id)
 		_active_unlock_tip_id = ""
+	_active_unlock_tip_data.clear()
 	if is_instance_valid(unlock_tip_panel):
 		unlock_tip_panel.visible = false
 	emit_signal("play_sfx_requested", "ui_click")

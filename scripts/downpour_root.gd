@@ -17,6 +17,8 @@ const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd"
 const DevAssetInspectorScript := preload("res://scripts/ui/dev_asset_inspector.gd")
 const StoryLoreDevToolScript := preload("res://scripts/ui/story_lore_dev_tool.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const AlphaDiagnosticsScript := preload("res://scripts/ui/alpha_diagnostics.gd")
 const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_studio_intro.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
@@ -80,6 +82,9 @@ var options_3d: LobbyOptions3DScript
 var lobby_options_btn: Button
 var lobby_dev_btn: Button
 var lobby_story_dev_btn: Button
+var lobby_alpha_lbl: Label
+var _alpha_toast_layer: CanvasLayer = null
+var _alpha_welcome_layer: CanvasLayer = null
 var dev_inspector_layer: CanvasLayer
 var dev_inspector: DevAssetInspectorScript
 var story_dev_layer: CanvasLayer
@@ -1388,6 +1393,7 @@ func _switch_to(next_state: ScreenState) -> void:
 			if lobby_choreographer != null:
 				lobby_choreographer.pick_random_next()
 				_refresh_lobby_splash_btn()
+		_maybe_show_alpha_welcome_modal()
 
 	var in_map := (next_state == ScreenState.WORLD_3D)
 	var in_region := (next_state == ScreenState.REGION_MAP)
@@ -2723,6 +2729,7 @@ func _build_main_menu() -> void:
 		_play_sfx("ui_click")
 		_open_story_dev_tool()
 	)
+	lobby_story_dev_btn.visible = Catalog.is_dev_tools_enabled()
 	menu_control.add_child(lobby_story_dev_btn)
 
 	lobby_dev_btn = Button.new()
@@ -2742,7 +2749,26 @@ func _build_main_menu() -> void:
 		_play_sfx("ui_click")
 		_open_dev_inspector()
 	)
+	lobby_dev_btn.visible = Catalog.is_dev_tools_enabled()
 	menu_control.add_child(lobby_dev_btn)
+
+	lobby_alpha_lbl = Label.new()
+	lobby_alpha_lbl.name = "AlphaWatermarkLabel"
+	lobby_alpha_lbl.anchor_left = 0.5
+	lobby_alpha_lbl.anchor_top = 1.0
+	lobby_alpha_lbl.anchor_right = 0.5
+	lobby_alpha_lbl.anchor_bottom = 1.0
+	lobby_alpha_lbl.offset_left = -260
+	lobby_alpha_lbl.offset_top = -34
+	lobby_alpha_lbl.offset_right = 260
+	lobby_alpha_lbl.offset_bottom = -10
+	lobby_alpha_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, "Nahlásit chybu" if _is_cs() else "Report Bug"]
+	lobby_alpha_lbl.add_theme_font_override("font", LialoTheme.body_font())
+	lobby_alpha_lbl.add_theme_font_size_override("font_size", 12)
+	lobby_alpha_lbl.add_theme_color_override("font_color", Color(0.82, 0.75, 0.60, 0.72))
+	lobby_alpha_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_control.add_child(lobby_alpha_lbl)
 
 	_build_deck_selector_modal()
 	_build_options_modal()
@@ -2861,6 +2887,7 @@ func _build_deck_selector_modal() -> void:
 
 	var scroll_inner := VBoxContainer.new()
 	scroll_inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_inner.add_theme_constant_override("separation", 18)
 	collection_scroll.add_child(scroll_inner)
 
@@ -2896,6 +2923,8 @@ func _build_deck_selector_modal() -> void:
 
 	collection_deck_builder = DeckBuilderPanelScript.new()
 	collection_deck_builder.visible = false
+	collection_deck_builder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	collection_deck_builder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	collection_deck_builder.sfx_requested.connect(func(sn: String): _play_sfx(sn))
 	collection_deck_builder.explain_card_requested.connect(_on_deck_builder_explain_card)
 	collection_deck_builder.deck_changed.connect(func(_p: Dictionary):
@@ -4095,6 +4124,20 @@ func _build_options_modal() -> void:
 	options_3d.sfx_requested.connect(func(sname: String):
 		_play_sfx(sname)
 	)
+	options_3d.report_bug_requested.connect(func():
+		_trigger_alpha_bug_report()
+	)
+	options_3d.reset_progress_requested.connect(func():
+		run_profile = Catalog.reset_profile()
+		selected_era_idx = 0
+		active_region_era_id = "antika"
+		_refresh_map_roguelite_hud()
+		_refresh_era_storm_clouds()
+		_update_campaign_card(0)
+		_populate_menu_signs()
+		_refresh_options_ui(true)
+		_show_alpha_toast(_tr("Alpha progress reset cleanly (backup saved).", "Alpha postup čistě resetován (záloha uložena)."))
+	)
 	_refresh_options_ui()
 
 func _open_options_modal() -> void:
@@ -4104,6 +4147,15 @@ func _open_options_modal() -> void:
 
 func _refresh_options_ui(full_rebuild: bool = true) -> void:
 	var cs := _is_cs()
+	if is_instance_valid(lobby_dev_btn):
+		lobby_dev_btn.visible = Catalog.is_dev_tools_enabled()
+	if is_instance_valid(lobby_story_dev_btn):
+		lobby_story_dev_btn.visible = Catalog.is_dev_tools_enabled()
+	if is_instance_valid(lobby_alpha_lbl):
+		lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, "Nahlásit chybu" if cs else "Report Bug"]
+	if is_instance_valid(map_resume_btn):
+		map_resume_btn.text = "▶ Pokračovat v bitvě" if cs else "▶ Resume Battle"
+		map_resume_btn.tooltip_text = "Obnovit rozehraný souboj přesně tam, kde jsi skončil" if cs else "Resume your auto-saved in-progress duel"
 	if lobby_options_btn:
 		lobby_options_btn.text = "NASTAVENÍ" if cs else "OPTIONS"
 		LialoIcons.apply_button_icon(lobby_options_btn, "gear", 16)
@@ -6190,7 +6242,7 @@ func _build_3d_hud() -> void:
 	map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")
 	map_resume_btn.tooltip_text = _tr("Resume your auto-saved in-progress duel", "Obnovit rozehraný souboj přesně tam, kde jsi skončil")
 	map_resume_btn.add_theme_font_size_override("font_size", 14)
-	map_resume_btn.add_theme_color_override("font_color", Color(0.42, 0.98, 0.62))
+	map_resume_btn.add_theme_color_override("font_color", Color(0.68, 0.86, 0.58))
 	map_resume_btn.visible = not BattleRulesEngineScript.load_mid_battle().is_empty()
 	map_resume_btn.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -6936,8 +6988,8 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 	for i in range(shop_offers.size()):
 		var off: Dictionary = shop_offers[i]
 		var card_row := PanelContainer.new()
-		var ocol: Color = off.get("col", Color(1.0, 0.84, 0.30))
-		var row_sb := _make_modal_card_style(Color(0.11, 0.08, 0.10, 0.96), ocol)
+		var ocol: Color = LialoTheme.mute_accent(off.get("col", LialoTheme.BORDER_GOLD_BRIGHT), 0.42)
+		var row_sb := _make_modal_card_style(LialoTheme.BG_CARD_SLOT, ocol)
 		row_sb.set_corner_radius_all(22)
 		row_sb.content_margin_left = 18; row_sb.content_margin_right = 18
 		row_sb.content_margin_top = 14; row_sb.content_margin_bottom = 14
@@ -8237,17 +8289,159 @@ func _open_story_dev_tool() -> void:
 			story_dev_tool.open_tool(str(game_options.get("language", "cs")))
 
 
+func _show_alpha_toast(msg: String, dur_sec: float = 3.2) -> void:
+	if not is_inside_tree():
+		return
+	if is_instance_valid(_alpha_toast_layer):
+		_alpha_toast_layer.queue_free()
+	_alpha_toast_layer = CanvasLayer.new()
+	_alpha_toast_layer.layer = 120
+	add_child(_alpha_toast_layer)
+
+	var pan := PanelContainer.new()
+	pan.anchor_left = 0.5
+	pan.anchor_right = 0.5
+	pan.anchor_top = 0.0
+	pan.anchor_bottom = 0.0
+	pan.offset_left = -310
+	pan.offset_top = 18
+	pan.offset_right = 310
+	pan.offset_bottom = 66
+	pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD_BRIGHT, 2, 10, 16, 10))
+	_alpha_toast_layer.add_child(pan)
+
+	var lbl := Label.new()
+	lbl.text = msg
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_override("font", LialoTheme.body_font())
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
+	pan.add_child(lbl)
+
+	var layer_ref := _alpha_toast_layer
+	get_tree().create_timer(dur_sec).timeout.connect(func():
+		if is_instance_valid(layer_ref):
+			layer_ref.queue_free()
+	)
+
+
+func _trigger_alpha_bug_report() -> void:
+	_play_sfx("ui_click")
+	var res := AlphaDiagnosticsScript.capture_bug_report(self)
+	if bool(res.get("ok", false)):
+		_show_alpha_toast(_tr(
+			"Bug report saved & copied to clipboard!\n%s" % str(res.get("report_path", "")),
+			"Hlášení chyby uloženo a zkopírováno do schránky!\n%s" % str(res.get("report_path", ""))
+		), 4.5)
+	else:
+		_show_alpha_toast(_tr("Could not write bug report.", "Nepodařilo se uložit hlášení chyby."), 3.0)
+
+
+func _dismiss_alpha_welcome_modal() -> void:
+	if is_instance_valid(_alpha_welcome_layer):
+		_alpha_welcome_layer.queue_free()
+		_alpha_welcome_layer = null
+	game_options["alpha_welcome_seen_v02"] = true
+	Catalog.save_options(game_options)
+	_play_sfx("ui_click")
+
+
+func _maybe_show_alpha_welcome_modal() -> void:
+	if DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+		return
+	if bool(game_options.get("alpha_welcome_seen_v02", false)):
+		return
+	if is_instance_valid(_alpha_welcome_layer):
+		return
+	_alpha_welcome_layer = CanvasLayer.new()
+	_alpha_welcome_layer.layer = 115
+	add_child(_alpha_welcome_layer)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = LialoTheme.BG_BACKDROP
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	_alpha_welcome_layer.add_child(bg)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_alpha_welcome_layer.add_child(cc)
+
+	var pan := PanelContainer.new()
+	pan.custom_minimum_size = Vector2(720, 0)
+	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 24, 22))
+	cc.add_child(pan)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	pan.add_child(vb)
+
+	var cs := _is_cs()
+	var title := Label.new()
+	title.text = ("VÍTEJ V LIALO — %s (TESTERSKÁ VERZE)" if cs else "WELCOME TO LIALO — %s (TESTER BUILD)") % Catalog.ALPHA_VERSION
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", LialoTheme.display_font())
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
+	vb.add_child(title)
+
+	var body := Label.new()
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_override("font", LialoTheme.body_font())
+	body.add_theme_font_size_override("font_size", 15)
+	body.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	body.text = (
+		"Děkujeme za testování rané Alpha verze! Zde je rychlý přehled:\n\n"
+		+ "• Obsah Alpha v0.2: 5 historických ér (20 měst), 20 Mocných karet podle tříd, 3hvězdičkové městské odměny, Prokletí Pěti Pečetí, Kovárna & LAN/VPN Multiplayer.\n"
+		+ "• Ovládání v bitvě: [Dvojklik] nebo [W] Zahraje kartu • [Pravý klik] Připraví kombo • [S/D] Lízne kartu • [R] Seřadí ruku • [SPACE] Stůl / Karty • [F1] Nápověda.\n"
+		+ "• Jazyk & Přístupnost: Kdykoli v Nastavení přepneš Čeština / English, Velké písmo HUD i Barvoslepý režim.\n"
+		+ "• Hlášení chyb: Stiskni kdykoli [F12] — hra uloží snímek obrazovky i log a zkopíruje hlášení do schránky!"
+		if cs else
+		"Thanks for playtesting this early Alpha build! Quick overview:\n\n"
+		+ "• Alpha v0.2 Scope: 5 historical eras (20 cities), 20 class-themed Power Cards, 3-Star City Bounties, Five Seals Ascension, Deck Forge & LAN/VPN Multiplayer.\n"
+		+ "• Combat Controls: [Double-click] or [W] Play card • [Right-click] Stage combo • [S/D] Draw • [R] Sort • [SPACE] Table/Cards • [F1] Help.\n"
+		+ "• Language & Accessibility: Toggle Czech / English, Large Text HUD, and Colorblind Suits anytime in Options.\n"
+		+ "• Bug Reporting: Press [F12] anytime — captures screenshot + log automatically and copies details to your clipboard!"
+	)
+	vb.add_child(body)
+
+	var btn_hb := HBoxContainer.new()
+	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(btn_hb)
+
+	var ok_btn := Button.new()
+	ok_btn.text = "Začít testovat [SPACE]" if cs else "Start Playtesting [SPACE]"
+	ok_btn.custom_minimum_size = Vector2(260, 42)
+	LialoTheme.apply_button(ok_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
+	LialoIcons.apply_button_icon(ok_btn, "check", 16)
+	ok_btn.pressed.connect(_dismiss_alpha_welcome_modal)
+	btn_hb.add_child(ok_btn)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
-		_play_sfx("ui_click")
-		_open_dev_inspector()
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F12:
+		_trigger_alpha_bug_report()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
-		_play_sfx("ui_click")
-		_open_story_dev_tool()
-		get_viewport().set_input_as_handled()
+	if is_instance_valid(_alpha_welcome_layer) and _alpha_welcome_layer.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+			_dismiss_alpha_welcome_modal()
+			get_viewport().set_input_as_handled()
 		return
+	if Catalog.is_dev_tools_enabled():
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+			_play_sfx("ui_click")
+			_open_dev_inspector()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
+			_play_sfx("ui_click")
+			_open_story_dev_tool()
+			get_viewport().set_input_as_handled()
+			return
 
 	if current_screen == ScreenState.SPLASH:
 		if event is InputEventMouseButton or event is InputEventKey:
@@ -8263,7 +8457,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_switch_to(ScreenState.MAIN_MENU)
 		return
 
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8 and current_screen == ScreenState.WORLD_3D:
+	if Catalog.is_dev_tools_enabled() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8 and current_screen == ScreenState.WORLD_3D:
 		_play_sfx("ui_click")
 		_apply_woodcut_mode(_next_visual_mode(woodcut_mode), true)
 		return

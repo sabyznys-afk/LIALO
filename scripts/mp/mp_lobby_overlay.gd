@@ -11,6 +11,7 @@ const History = preload("res://scripts/mp/mp_history.gd")
 const Catalog = preload("res://scripts/lialo_catalog.gd")
 const Toon = preload("res://scripts/toon_style.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
 const DeckBuilderScript = preload("res://scripts/ui/deck_builder_panel.gd")
 
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
@@ -198,13 +199,7 @@ func _apply_font(ctrl: Control, is_display: bool = false) -> void:
 
 
 func _make_tavern_panel_sb(bg: Color, border: Color, border_w: int = 2, radius: int = 12, pad: int = 14) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(pad)
-	return sb
+	return LialoTheme.make_panel_style(bg, LialoTheme.mute_accent(border, 0.28), border_w, radius, pad, pad)
 
 
 func _style_tavern_btn(btn: Button, bg: Color, border: Color, is_display: bool = false, radius: int = 9, with_hover: bool = true) -> void:

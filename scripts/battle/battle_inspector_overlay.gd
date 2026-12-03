@@ -7,6 +7,8 @@ signal edit_deck_requested()
 signal continue_requested()
 signal closed()
 
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+
 var _font_disp: Font
 var _font_body: Font
 var _panel: PanelContainer
@@ -19,12 +21,12 @@ var _btn_row: HBoxContainer
 func _init() -> void:
 	layer = 62
 	visible = false
-	_font_disp = load("res://assets/fonts/LialoDisplay.ttf") if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
-	_font_body = load("res://assets/fonts/LialoBody.ttf") if ResourceLoader.exists("res://assets/fonts/LialoBody.ttf") else ThemeDB.fallback_font
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.03, 0.024, 0.02, 0.80)
+	bg.color = LialoTheme.BG_BACKDROP
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
 
@@ -34,13 +36,7 @@ func _init() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(760, 460)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.085, 0.068, 0.052, 0.98)
-	sb.border_color = Color(0.90, 0.72, 0.30, 0.96)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.set_content_margin_all(20)
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 20, 20))
 	center.add_child(_panel)
 
 	var main_vb := VBoxContainer.new()
@@ -136,12 +132,12 @@ func show_pile_inspector(title: String, cards: Array, is_draw_pile: bool, lang: 
 		var meta := BattleRulesEngine.get_class_meta(ed, lang)
 		var inf_id := str(c.get("infusion", ""))
 		var inf := BattleRulesEngine.get_infusion(inf_id, lang)
-		var psb := StyleBoxFlat.new()
-		psb.bg_color = Color(0.13, 0.10, 0.08, 0.96)
-		psb.border_color = meta.get("col", Color(0.45, 0.36, 0.24)) if not meta.is_empty() else Color(0.45, 0.36, 0.24)
-		psb.set_border_width_all(2 if not meta.is_empty() else 1)
-		psb.set_corner_radius_all(8)
-		psb.set_content_margin_all(6)
+		var psb := LialoTheme.make_panel_style(
+			LialoTheme.BG_CARD_SLOT,
+			LialoTheme.mute_accent(meta.get("col", LialoTheme.BORDER_BRONZE), 0.34) if not meta.is_empty() else LialoTheme.BORDER_BRONZE,
+			2 if not meta.is_empty() else 1,
+			8, 6, 6
+		)
 		pan.add_theme_stylebox_override("panel", psb)
 
 		var lbl := Label.new()
@@ -170,10 +166,10 @@ func show_both_piles(draw_cards: Array, discard_cards: Array, start_on_draw: boo
 	var title_d := ("DOBÍRACÍ BALÍČEK (%d)" % draw_cards.size()) if lang == "cs" else ("DRAW DECK (%d)" % draw_cards.size())
 	var title_x := ("ODHAZOVACÍ BALÍČEK (%d)" % discard_cards.size()) if lang == "cs" else ("DISCARD PILE (%d)" % discard_cards.size())
 	show_pile_inspector(title_d if start_on_draw else title_x, draw_cards if start_on_draw else discard_cards, start_on_draw, lang)
-	var b_draw := _make_btn(title_d, Color(0.14, 0.24, 0.30) if start_on_draw else Color(0.11, 0.09, 0.08), Color(0.45, 0.90, 1.0) if start_on_draw else Color(0.45, 0.36, 0.24), func():
+	var b_draw := _make_btn(title_d, Color(0.16, 0.14, 0.11) if start_on_draw else LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD_BRIGHT if start_on_draw else LialoTheme.BORDER_BRONZE, func():
 		show_both_piles(draw_cards, discard_cards, true, lang)
 	)
-	var b_disc := _make_btn(title_x, Color(0.28, 0.16, 0.10) if not start_on_draw else Color(0.11, 0.09, 0.08), Color(1.0, 0.78, 0.28) if not start_on_draw else Color(0.45, 0.36, 0.24), func():
+	var b_disc := _make_btn(title_x, Color(0.22, 0.14, 0.09) if not start_on_draw else LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD_BRIGHT if not start_on_draw else LialoTheme.BORDER_BRONZE, func():
 		show_both_piles(draw_cards, discard_cards, false, lang)
 	)
 	_btn_row.add_child(b_draw)
@@ -191,27 +187,23 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 	_sub_lbl.text = ("Skóre: %d vs %d (Cíl %d b.) • Největší úder: %d b." % [score_p, score_ai, tgt, int(details.get("best_slam", 0))]) if lang == "cs" else ("Score: %d vs %d (Target %d pts) • Best Slam: %d pts" % [score_p, score_ai, tgt, int(details.get("best_slam", 0))])
 
 	var brk: Dictionary = details.get("breakdown", {})
+	var mvp_raw := str(brk.get("mvp_card", "-"))
+	var mvp_fmt := LialoTheme.format_card_id(mvp_raw, lang)
 	var rows := [
-		["Základní body karet" if lang == "cs" else "Base Card Points", "+%d" % int(brk.get("base_pts", 0)), Color(0.96, 0.90, 0.74)],
-		["Třídní synergie & Rezonance" if lang == "cs" else "Class Synergies & Resonance", "+%d" % (int(brk.get("class_pts", 0)) + int(brk.get("resonance_pts", 0))), Color(0.68, 0.52, 1.0)],
-		["Relikvie & Stolní předměty" if lang == "cs" else "Relics & Table Items", "+%d" % int(brk.get("relic_pts", 0)), Color(0.42, 0.92, 0.98)],
-		["Kovářské Runy (Infusions)" if lang == "cs" else "Blacksmith Infusions", "+%d" % int(brk.get("infusion_pts", 0)), Color(1.0, 0.62, 0.26)],
-		["MVP Karta zápasu" if lang == "cs" else "MVP Card", "%s (%d b.)" % [str(brk.get("mvp_card", "-")), int(brk.get("mvp_pts", 0))], Color(1.0, 0.86, 0.32)],
+		["Základní body karet" if lang == "cs" else "Base Card Points", "+%d" % int(brk.get("base_pts", 0)), LialoTheme.TEXT_IVORY],
+		["Třídní synergie & Rezonance" if lang == "cs" else "Class Synergies & Resonance", "+%d" % (int(brk.get("class_pts", 0)) + int(brk.get("resonance_pts", 0))), LialoTheme.CLASS_MAGE.lightened(0.18)],
+		["Relikvie & Stolní předměty" if lang == "cs" else "Relics & Table Items", "+%d" % int(brk.get("relic_pts", 0)), LialoTheme.CLASS_THIEF.lightened(0.22)],
+		["Kovářské Runy (Infusions)" if lang == "cs" else "Blacksmith Infusions", "+%d" % int(brk.get("infusion_pts", 0)), Color(0.92, 0.60, 0.28)],
+		["MVP Karta zápasu" if lang == "cs" else "MVP Card", "%s (%d b.)" % [mvp_fmt, int(brk.get("mvp_pts", 0))], LialoTheme.TEXT_GOLD],
 	]
 	for rw in rows:
 		var pan := PanelContainer.new()
-		var rsb := StyleBoxFlat.new()
-		rsb.bg_color = Color(0.12, 0.095, 0.075, 0.96)
-		rsb.border_color = Color(0.36, 0.28, 0.18, 0.80)
-		rsb.set_border_width_all(1)
-		rsb.set_corner_radius_all(8)
-		rsb.set_content_margin_all(10)
-		pan.add_theme_stylebox_override("panel", rsb)
+		pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, LialoTheme.BORDER_BRONZE, 1, 8, 10, 10))
 		var hb := HBoxContainer.new()
 		pan.add_child(hb)
 		var l1 := Label.new(); l1.text = str(rw[0]); l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l1.add_theme_font_override("font", _font_body); l1.add_theme_font_size_override("font_size", 14)
-		l1.add_theme_color_override("font_color", Color(0.90, 0.86, 0.78))
+		l1.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
 		var l2 := Label.new(); l2.text = str(rw[1])
 		l2.add_theme_font_override("font", _font_disp); l2.add_theme_font_size_override("font_size", 16)
 		l2.add_theme_color_override("font_color", rw[2])
@@ -219,11 +211,11 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 		_body_vb.add_child(pan)
 
 	if not won:
-		_btn_row.add_child(_make_btn("⚔ Zkusit znovu hned" if lang == "cs" else "⚔ Quick Retry", Color(0.54, 0.18, 0.12), Color(1.0, 0.82, 0.32), func():
+		_btn_row.add_child(_make_btn("Zkusit znovu hned" if lang == "cs" else "Quick Retry", Color(0.46, 0.16, 0.12), LialoTheme.BORDER_GOLD, func():
 			visible = false
 			retry_requested.emit()
 		))
-		_btn_row.add_child(_make_btn("🛠 Upravit balíček" if lang == "cs" else "🛠 Edit Deck", Color(0.16, 0.20, 0.28), Color(0.55, 0.80, 1.0), func():
+		_btn_row.add_child(_make_btn("Upravit balíček" if lang == "cs" else "Edit Deck", Color(0.14, 0.16, 0.20), LialoTheme.CLASS_KNIGHT, func():
 			visible = false
 			edit_deck_requested.emit()
 		))

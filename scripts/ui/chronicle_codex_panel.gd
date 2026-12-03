@@ -9,6 +9,7 @@ signal replay_comic_requested(comic_id: String)
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const Icons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
 
 func _init() -> void:
@@ -16,16 +17,7 @@ func _init() -> void:
 
 
 func _make_card_sb(bg: Color, border: Color, bw: int = 2) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	return sb
+	return LialoTheme.make_panel_style(bg, LialoTheme.mute_accent(border, 0.25), bw, 8, 10, 8)
 
 
 func _suit_to_icon(suit_id: String) -> String:
@@ -42,8 +34,8 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		ch.queue_free()
 
 	var is_cs: bool = (lang == "cs")
-	var font_disp: Font = load("res://assets/fonts/LialoDisplay.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
-	var font_body: Font = load("res://assets/fonts/LialoBody.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoBody.ttf") else ThemeDB.fallback_font
+	var font_disp: Font = LialoTheme.display_font()
+	var font_body: Font = LialoTheme.body_font()
 
 	var era_cleared: Dictionary = run_profile.get("era_cleared", {}) as Dictionary
 	var codex_list: Array = run_profile.get("codex_unlocked", []) as Array

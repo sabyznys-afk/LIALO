@@ -110,13 +110,13 @@ void fragment() {
 			if (!use_texture) {
 				base = mix(base * 0.78, accent_color.rgb * 0.30 + vec3(0.05, 0.04, 0.06), 0.58);
 			}
-			base = mix(base, vec3(0.02, 0.015, 0.025), ink_frame * 0.82);
-			fx_emit += accent_color.rgb * (rim_mask * (0.42 + aura_flare * 0.72 + hover_glow * 0.45) + fresnel * 0.35);
-			out_metallic = max(out_metallic, 0.32 + ink_frame * 0.45);
-			out_roughness = min(out_roughness, 0.32);
+			base = mix(base, vec3(0.02, 0.015, 0.025), ink_frame * 0.84);
+			fx_emit += accent_color.rgb * (rim_mask * (0.18 + aura_flare * 0.28 + hover_glow * 0.24) + fresnel * 0.18);
+			out_metallic = max(out_metallic, 0.36 + ink_frame * 0.45);
+			out_roughness = min(out_roughness, 0.30);
 		}
 
-		// ARCHETYPE 1: MAGE (Runecaster) — Rich Swirling Violet-Cyan Aura + Crisp Counter-Rotating Rune Circles
+		// ARCHETYPE 1: MAGE (Runecaster) — Refined Astral Indigo & Pale Starlight Alchemical Foil
 		if (edition_id == 1) {
 			vec2 p = (uv - vec2(0.5, 0.5)) * vec2(1.0, 1.48);
 			float r = length(p);
@@ -129,24 +129,23 @@ void fragment() {
 			float star = smoothstep(0.016, 0.002, abs(r - (0.26 + 0.075 * cos(spin2 * 6.0))));
 			float wisp = fbm(vec2(uv.x * 8.0 + sin(TIME * 0.9), uv.y * 12.5 - TIME * 2.8));
 			float flame_wisps = smoothstep(0.30, 0.84, wisp);
-			float pulse = 0.68 + 0.32 * sin(TIME * (3.4 + mage_charge * 4.2));
+			float pulse = 0.72 + 0.28 * sin(TIME * (3.1 + mage_charge * 3.8));
 			float aura_band = smoothstep(0.24, 0.014, border_dist);
 			float outer_halo = smoothstep(0.055, 0.002, border_dist);
 
-			vec3 violet_aura = vec3(0.58, 0.22, 1.00);
-			vec3 cyan_aura = vec3(0.18, 0.94, 1.00);
-			vec3 mage_c = mix(violet_aura, cyan_aura, clamp(mage_charge * 0.55 + flame_wisps * 0.62 + 0.22 * sin(TIME * 2.2 + uv.y * 6.0), 0.0, 1.0));
+			vec3 indigo_aura = vec3(0.36, 0.28, 0.68);
+			vec3 starlight_aura = vec3(0.58, 0.72, 0.86);
+			vec3 mage_c = mix(indigo_aura, starlight_aura, clamp(mage_charge * 0.50 + flame_wisps * 0.58 + 0.18 * sin(TIME * 2.2 + uv.y * 6.0), 0.0, 1.0));
 			float magic_mask = clamp(outer_ring + inner_ring * 0.90 + glyphs * 1.15 + star * 0.78, 0.0, 1.4);
 
-			// Keep center artwork vibrant while bathing borders & sigils in unmistakably clear arcane glow
 			float tex_lum = dot(tex_c.rgb, vec3(0.299, 0.587, 0.114));
 			float ink_protect = smoothstep(0.22, 0.65, tex_lum);
-			base = mix(base, base * vec3(0.86, 0.92, 1.04) + mage_c * 0.14, aura_band * 0.58);
-			vec3 border_glow = mage_c * (rim_mask * (0.48 + flame_wisps * 0.42) + outer_halo * (0.42 + pulse * 0.28) + aura_band * flame_wisps * 0.28);
-			vec3 circle_glow = mage_c * (magic_mask * (0.24 + mage_charge * 0.30) * mix(0.45, 1.0, ink_protect));
-			fx_emit += (border_glow + circle_glow + mage_c * fresnel * 0.26) * (0.76 + pulse * 0.24 + mage_charge * 0.35);
-			out_metallic = 0.24;
-			out_roughness = 0.28;
+			base = mix(base, base * vec3(0.88, 0.91, 0.98) + mage_c * 0.09, aura_band * 0.44);
+			vec3 border_glow = mage_c * (rim_mask * (0.26 + flame_wisps * 0.24) + outer_halo * (0.24 + pulse * 0.16) + aura_band * flame_wisps * 0.16);
+			vec3 circle_glow = mage_c * (magic_mask * (0.16 + mage_charge * 0.22) * mix(0.45, 1.0, ink_protect));
+			fx_emit += (border_glow + circle_glow + mage_c * fresnel * 0.18) * (0.72 + pulse * 0.20 + mage_charge * 0.28);
+			out_metallic = 0.28;
+			out_roughness = 0.30;
 		}
 		// ARCHETYPE 2: KNIGHT (Mistblade) — Full-Surface Forged Brushed Damascus Steel & 8 Iron Rivets
 		else if (edition_id == 2) {
@@ -191,15 +190,15 @@ void fragment() {
 			out_metallic = mix(0.78, 0.96, clamp(armor_frame + rivet + spec_sweep * 0.5 - keep_ink * 0.18, 0.0, 1.0));
 			out_roughness = mix(0.26, 0.13, clamp(spec_sweep + armor_frame * 0.65 + r_corner_hi, 0.0, 1.0));
 		}
-		// ARCHETYPE 3: MERCHANT (Guildsman) — Burnished 24k Embossed Gold Plate Trim
+		// ARCHETYPE 3: MERCHANT (Guildsman) — Burnished Antique 24k Gold Leaf Plate Trim
 		else if (edition_id == 3) {
 			float liquid = vnoise(uv * 6.5 + vec2(TIME * 0.26, -TIME * 0.18) + tilt_vec);
-			vec3 gold_c = vec3(1.0, 0.82, 0.24);
+			vec3 gold_c = vec3(0.88, 0.68, 0.24);
 			float shimmer = smoothstep(0.46, 0.84, liquid + tilt_shift * 0.35);
 			float coin_trim = smoothstep(0.007, 0.001, abs(border_dist - 0.068));
-			base = mix(base, gold_c * 0.48 + base * 0.58, 0.14 + rim_mask * 0.28);
-			fx_emit += gold_c * (0.06 + shimmer * 0.20 + rim_mask * 0.18 + coin_trim * 0.20 + fresnel * 0.12);
-			out_metallic = 0.78;
+			base = mix(base, gold_c * 0.44 + base * 0.60, 0.12 + rim_mask * 0.24);
+			fx_emit += gold_c * (0.04 + shimmer * 0.14 + rim_mask * 0.12 + coin_trim * 0.14 + fresnel * 0.09);
+			out_metallic = 0.80;
 			out_roughness = 0.24;
 		}
 		// ARCHETYPE 4: THIEF (Cutpurse) — Obsidian Chiaroscuro + Curling Dark Shadow-Smoke Tendrils + Dagger Glint
@@ -221,16 +220,16 @@ void fragment() {
 			float slash1 = smoothstep(0.016, 0.0, abs(fract(blade_c1) - 0.5)) * smoothstep(0.15, 0.50, smoke_1);
 			float slash2 = smoothstep(0.011, 0.0, abs(fract(blade_c2) - 0.5)) * smoothstep(0.20, 0.55, smoke_2);
 
-			vec3 dark_cloak = vec3(0.035, 0.032, 0.048);
-			vec3 emerald_edge = vec3(0.16, 0.92, 0.58);
-			vec3 crimson_glint = vec3(0.96, 0.18, 0.34);
-			vec3 blade_col = mix(emerald_edge, crimson_glint, clamp(slash2 * 1.2 + fresnel * 0.5, 0.0, 1.0));
+			vec3 dark_cloak = vec3(0.038, 0.034, 0.046);
+			vec3 verdigris_edge = vec3(0.22, 0.52, 0.42);
+			vec3 crimson_glint = vec3(0.62, 0.18, 0.20);
+			vec3 blade_col = mix(verdigris_edge, crimson_glint, clamp(slash2 * 1.2 + fresnel * 0.5, 0.0, 1.0));
 
-			base = mix(base * vec3(0.84, 0.86, 0.90), dark_cloak, shadow_veil * (1.0 - keep_fg * 0.45));
-			fx_emit += emerald_edge * (rim_mask * (0.20 + curl_tendrils * 0.22) + fresnel * 0.18);
-			fx_emit += blade_col * (slash1 * 0.42 + slash2 * 0.34);
+			base = mix(base * vec3(0.86, 0.86, 0.88), dark_cloak, shadow_veil * (1.0 - keep_fg * 0.45));
+			fx_emit += verdigris_edge * (rim_mask * (0.14 + curl_tendrils * 0.16) + fresnel * 0.12);
+			fx_emit += blade_col * (slash1 * 0.28 + slash2 * 0.22);
 			out_metallic = 0.44;
-			out_roughness = mix(0.46, 0.20, clamp(slash1 + slash2, 0.0, 1.0));
+			out_roughness = mix(0.46, 0.22, clamp(slash1 + slash2, 0.0, 1.0));
 		}
 
 		fx_emit += accent_color.rgb * (rim_mask * hover_glow * 0.36 + fresnel * hover_glow * 0.14);

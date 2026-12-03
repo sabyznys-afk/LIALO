@@ -9,10 +9,19 @@ class_name LialoCatalog
 ## - 5 historických ér × 3 eskalované štádiá (Ascension 1–10 + Endless Mode Epoch 6+)
 
 const PROFILE_PATH := "user://lialo_profile.cfg"
+const PROFILE_BACKUP_PATH := "user://lialo_profile.cfg.bak"
+const PROFILE_RESET_BACKUP_PATH := "user://lialo_profile_before_reset.cfg"
 const OPTIONS_PATH := "user://lialo_options.cfg"
+const ALPHA_VERSION := "Alpha v0.2.0"
+const ALPHA_BUILD_DATE := "2026-12-03"
+const SAVE_SCHEMA_VERSION := 2
 const MAX_ASCENSION := 10
 const MAX_ACTIVE_RELICS := 2
 const MAX_POWER_CARDS := 3
+
+
+static func is_dev_tools_enabled() -> bool:
+	return OS.is_debug_build() or OS.get_cmdline_user_args().has("--dev") or OS.get_cmdline_args().has("--dev")
 
 const ARCHIVED_CARD_IDS: Array[String] = ["SPEC_PRISM"]
 const ARCHIVED_RELIC_IDS: Array[String] = [
@@ -1574,7 +1583,7 @@ static func claim_stage_unlocks(prof: Dictionary, era_id: String, stage_idx: int
 
 static func get_default_options() -> Dictionary:
 	return {
-		"language": "en",
+		"language": "cs",
 		"sfx_volume": 85,
 		"music_volume": 75,
 		"ambient_volume": 70,
@@ -1593,6 +1602,7 @@ static func get_default_options() -> Dictionary:
 		"turn_timer_sec": 35, # 30..45s per turn (auto-draw on expiry)
 		"fullscreen": true,
 		"tutorial_done": false,
+		"alpha_welcome_seen_v02": false,
 	}
 
 static func load_options() -> Dictionary:
@@ -1600,8 +1610,8 @@ static func load_options() -> Dictionary:
 	var cfg := ConfigFile.new()
 	if cfg.load(OPTIONS_PATH) != OK:
 		return opts
-	var l := str(cfg.get_value("general", "language", "en"))
-	opts["language"] = l if (l == "en" or l == "cs") else "en"
+	var l := str(cfg.get_value("general", "language", "cs"))
+	opts["language"] = l if (l == "en" or l == "cs") else "cs"
 	opts["sfx_volume"] = clampi(int(cfg.get_value("audio", "sfx_volume", 85)), 0, 100)
 	opts["music_volume"] = clampi(int(cfg.get_value("audio", "music_volume", 75)), 0, 100)
 	opts["ambient_volume"] = clampi(int(cfg.get_value("audio", "ambient_volume", 70)), 0, 100)
@@ -1624,14 +1634,16 @@ static func load_options() -> Dictionary:
 	opts["turn_timer_sec"] = clampi(int(cfg.get_value("general", "turn_timer_sec", 35)), 30, 45)
 	opts["fullscreen"] = bool(cfg.get_value("video", "fullscreen", true))
 	opts["tutorial_done"] = bool(cfg.get_value("general", "tutorial_done", false))
+	opts["alpha_welcome_seen_v02"] = bool(cfg.get_value("general", "alpha_welcome_seen_v02", false))
 	return opts
 
 static func save_options(opts: Dictionary) -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("general", "language", str(opts.get("language", "en")))
+	cfg.set_value("general", "language", str(opts.get("language", "cs")))
 	cfg.set_value("general", "game_pace", str(opts.get("game_pace", "relaxed")))
 	cfg.set_value("general", "turn_timer_sec", clampi(int(opts.get("turn_timer_sec", 35)), 30, 45))
 	cfg.set_value("general", "tutorial_done", bool(opts.get("tutorial_done", false)))
+	cfg.set_value("general", "alpha_welcome_seen_v02", bool(opts.get("alpha_welcome_seen_v02", false)))
 	cfg.set_value("audio", "sfx_volume", clampi(int(opts.get("sfx_volume", 85)), 0, 100))
 	cfg.set_value("audio", "music_volume", clampi(int(opts.get("music_volume", 75)), 0, 100))
 	cfg.set_value("audio", "ambient_volume", clampi(int(opts.get("ambient_volume", 70)), 0, 100))
@@ -1960,8 +1972,14 @@ static func delete_saved_deck(prof: Dictionary, deck_id: String) -> void:
 static func load_profile() -> Dictionary:
 	var prof := get_default_profile()
 	var cfg := ConfigFile.new()
-	if cfg.load(PROFILE_PATH) != OK:
-		return sanitize_profile(prof)
+	var err := cfg.load(PROFILE_PATH)
+	if err != OK or not cfg.has_section("run"):
+		cfg = ConfigFile.new()
+		if FileAccess.file_exists(PROFILE_BACKUP_PATH) and cfg.load(PROFILE_BACKUP_PATH) == OK and cfg.has_section("run"):
+			push_warning("Primary save failed to load; recovered cleanly from backup: " + PROFILE_BACKUP_PATH)
+		else:
+			return sanitize_profile(prof)
+	prof["save_schema_version"] = int(cfg.get_value("run", "save_schema_version", 1))
 	prof["gold"] = int(cfg.get_value("run", "gold", prof["gold"]))
 	var diff_v := str(cfg.get_value("run", "campaign_difficulty", prof["campaign_difficulty"]))
 	prof["campaign_difficulty"] = diff_v if (diff_v == "traveler" or diff_v == "classic") else "traveler"
@@ -2115,9 +2133,28 @@ static func load_profile() -> Dictionary:
 
 	return sanitize_profile(prof)
 
+static func reset_profile() -> Dictionary:
+	if FileAccess.file_exists(PROFILE_PATH):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(PROFILE_PATH), ProjectSettings.globalize_path(PROFILE_RESET_BACKUP_PATH))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
+	if FileAccess.file_exists(PROFILE_BACKUP_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_BACKUP_PATH))
+	var mid_p := "user://lialo_mid_battle.json"
+	if FileAccess.file_exists(mid_p):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(mid_p))
+	var fresh := get_default_profile()
+	save_profile(fresh)
+	return fresh
+
+
 static func save_profile(prof: Dictionary) -> void:
 	sanitize_profile(prof)
+	if FileAccess.file_exists(PROFILE_PATH):
+		var chk_cfg := ConfigFile.new()
+		if chk_cfg.load(PROFILE_PATH) == OK:
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(PROFILE_PATH), ProjectSettings.globalize_path(PROFILE_BACKUP_PATH))
 	var cfg := ConfigFile.new()
+	cfg.set_value("run", "save_schema_version", SAVE_SCHEMA_VERSION)
 	cfg.set_value("run", "gold", int(prof.get("gold", 200)))
 	cfg.set_value("run", "campaign_difficulty", str(prof.get("campaign_difficulty", "traveler")))
 	cfg.set_value("run", "retry_blessing", clampi(int(prof.get("retry_blessing", 0)), 0, 3))

@@ -9,6 +9,8 @@ signal seal_selected(level: int)
 signal endless_requested()
 
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const LialoIcons = preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
 
 var _font_disp: Font
 var _font_body: Font
@@ -25,12 +27,12 @@ var _lang: String = "cs"
 func _init() -> void:
 	layer = 64
 	visible = false
-	_font_disp = load("res://assets/fonts/LialoDisplay.ttf") if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
-	_font_body = load("res://assets/fonts/LialoBody.ttf") if ResourceLoader.exists("res://assets/fonts/LialoBody.ttf") else ThemeDB.fallback_font
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.03, 0.022, 0.018, 0.84)
+	bg.color = LialoTheme.BG_BACKDROP
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
 
@@ -40,13 +42,7 @@ func _init() -> void:
 
 	var pan := PanelContainer.new()
 	pan.custom_minimum_size = Vector2(880, 440)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.085, 0.066, 0.048, 0.98)
-	sb.border_color = Color(0.94, 0.74, 0.28, 0.98)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.set_content_margin_all(22)
-	pan.add_theme_stylebox_override("panel", sb)
+	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 22, 22))
 	cc.add_child(pan)
 
 	var vb := VBoxContainer.new()
@@ -97,19 +93,13 @@ func _clear_cards() -> void:
 		ch.queue_free()
 
 
-func _add_choice_card(icon_txt: String, title_txt: String, desc_txt: String, col: Color, on_pick: Callable) -> void:
+func _add_choice_card(icon_id: String, title_txt: String, desc_txt: String, col: Color, on_pick: Callable) -> void:
+	var muted_col := LialoTheme.mute_accent(col, 0.34)
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(256, 250)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.095, 0.072, 0.98)
-	sb.border_color = col
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.set_content_margin_all(14)
+	var sb := LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, muted_col, 2, 12, 14, 14)
 	btn.add_theme_stylebox_override("normal", sb)
-	var hsb := sb.duplicate() as StyleBoxFlat
-	hsb.bg_color = Color(0.19, 0.145, 0.10, 1.0)
-	hsb.border_color = Color(1.0, 0.92, 0.56)
+	var hsb := LialoTheme.make_panel_style(Color(0.18, 0.14, 0.095, 1.0), LialoTheme.BORDER_GOLD_BRIGHT, 2, 12, 14, 14)
 	btn.add_theme_stylebox_override("hover", hsb)
 
 	var vb := VBoxContainer.new()
@@ -119,13 +109,21 @@ func _add_choice_card(icon_txt: String, title_txt: String, desc_txt: String, col
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(vb)
 
-	var ic := Label.new()
-	ic.text = icon_txt
-	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ic.add_theme_font_size_override("font_size", 42)
-	ic.add_theme_color_override("font_color", col)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(ic)
+	var ic_tex := LialoIcons.get_icon(icon_id)
+	if ic_tex != null:
+		var ic_wrap := CenterContainer.new()
+		ic_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic_wrap.add_child(LialoIcons.make_icon_rect(icon_id, 42, muted_col.lightened(0.22)))
+		vb.add_child(ic_wrap)
+	else:
+		var ic := Label.new()
+		ic.text = icon_id
+		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ic.add_theme_font_override("font", _font_disp)
+		ic.add_theme_font_size_override("font_size", 36)
+		ic.add_theme_color_override("font_color", muted_col)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(ic)
 
 	var tl := Label.new()
 	tl.text = title_txt
@@ -151,18 +149,13 @@ func _add_choice_card(icon_txt: String, title_txt: String, desc_txt: String, col
 	_cards_hb.add_child(btn)
 
 
-func _make_footer_btn(txt: String, on_press: Callable) -> Button:
+func _make_footer_btn(txt: String, on_press: Callable, icon_id: String = "") -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(200, 40)
-	b.add_theme_font_override("font", _font_disp)
-	b.add_theme_font_size_override("font_size", 13)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.18, 0.13, 0.08, 0.96)
-	sb.border_color = Color(0.84, 0.66, 0.28, 0.90)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	b.add_theme_stylebox_override("normal", sb)
+	b.custom_minimum_size = Vector2(210, 40)
+	LialoTheme.apply_button(b, LialoTheme.BORDER_GOLD, true, 13, 8)
+	if icon_id != "":
+		LialoIcons.apply_button_icon(b, icon_id, 16)
 	b.pressed.connect(on_press)
 	return b
 
@@ -187,14 +180,16 @@ func _populate_draft_choices() -> void:
 	var cands := ["CERVEN_E", "ZALUD_E", "ZELEN_E", "GULA_E", "CERVEN_K", "GULA_K", "ZELEN_7", "CERVEN_D"]
 	var classes := ["MAGE", "KNIGHT", "THIEF", "MERCHANT"]
 	var pick_card := str(cands[randi() % cands.size()])
+	var pick_card_loc := LialoTheme.format_card_id(pick_card, _lang)
 	var pick_cls := str(classes[randi() % classes.size()])
 	var cls_meta := BattleRulesEngine.get_class_meta(pick_cls, _lang)
+	var cls_icon := "bolt" if pick_cls == "MAGE" else ("sword" if pick_cls == "KNIGHT" else ("dagger" if pick_cls == "THIEF" else "coin"))
 
 	_add_choice_card(
-		str(cls_meta.get("sym", "✦")),
+		cls_icon,
 		("Povýšení třídy: %s" % str(cls_meta.get("name", pick_cls))) if _lang == "cs" else ("Class Upgrade: %s" % str(cls_meta.get("name", pick_cls))),
-		("Karta %s získá trvale třídu %s!" % [pick_card, str(cls_meta.get("name", pick_cls))]) if _lang == "cs" else ("Permanently forge %s onto %s!" % [str(cls_meta.get("name", pick_cls)), pick_card]),
-		cls_meta.get("col", Color(0.68, 0.48, 1.0)),
+		("Karta %s získá trvale třídu %s!" % [pick_card_loc, str(cls_meta.get("name", pick_cls))]) if _lang == "cs" else ("Permanently forge %s onto %s!" % [str(cls_meta.get("name", pick_cls)), pick_card_loc]),
+		cls_meta.get("col", LialoTheme.CLASS_MAGE),
 		func():
 			var ce: Dictionary = _profile.get("card_editions", {})
 			ce[pick_card] = pick_cls
@@ -207,11 +202,12 @@ func _populate_draft_choices() -> void:
 	var inf_id := str(BattleRulesEngine.INFUSION_ORDER[randi() % BattleRulesEngine.INFUSION_ORDER.size()])
 	var inf := BattleRulesEngine.get_infusion(inf_id, _lang)
 	var inf_card := str(cands[(randi() + 3) % cands.size()])
+	var inf_card_loc := LialoTheme.format_card_id(inf_card, _lang)
 	_add_choice_card(
-		str(inf.get("sym", "🔥")),
+		"fire",
 		("Runa: %s" % str(inf.get("name", inf_id))) if _lang == "cs" else ("Rune: %s" % str(inf.get("name", inf_id))),
-		("%s → %s\n%s" % [inf_card, str(inf.get("short", "")), str(inf.get("desc", ""))]),
-		inf.get("col", Color(1.0, 0.62, 0.24)),
+		("%s → %s\n%s" % [inf_card_loc, str(inf.get("short", "")), str(inf.get("desc", ""))]),
+		inf.get("col", LialoTheme.CLASS_MERCHANT),
 		func():
 			var infs: Dictionary = _profile.get("card_infusions", {})
 			infs[inf_card] = inf_id
@@ -223,10 +219,10 @@ func _populate_draft_choices() -> void:
 
 	var bonus_gold := 55 + _stage_idx * 20
 	_add_choice_card(
-		"🪙",
+		"coin",
 		("+%d Zlaťáků" % bonus_gold) if _lang == "cs" else ("+%d Florins" % bonus_gold),
 		"Čisté zlato do pokladny pro obchodníka a kováře." if _lang == "cs" else "Straight gold into your treasury for Merchant & Blacksmith.",
-		Color(1.0, 0.84, 0.24),
+		LialoTheme.BORDER_GOLD_BRIGHT,
 		func():
 			_profile["gold"] = int(_profile.get("gold", 0)) + bonus_gold
 			Catalog.save_profile(_profile)
@@ -235,11 +231,11 @@ func _populate_draft_choices() -> void:
 	)
 
 	var g_now := int(_profile.get("gold", 0))
-	var rr_btn := _make_footer_btn(("🎲 Přehodit nabídku (25g)" if _lang == "cs" else "🎲 Reroll (25g)"), func():
+	var rr_btn := _make_footer_btn(("Přehodit nabídku (25g)" if _lang == "cs" else "Reroll (25g)"), func():
 		if int(_profile.get("gold", 0)) >= 25:
 			_profile["gold"] = int(_profile.get("gold", 0)) - 25
 			_populate_draft_choices()
-	)
+	, "dice")
 	rr_btn.disabled = (g_now < 25)
 	_footer_hb.add_child(rr_btn)
 
@@ -256,10 +252,10 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 	_sub_lbl.text = "Vyber si jednu polní přípravu před finálovou částí éry." if lang == "cs" else "Choose one camp preparation before facing the final cities."
 
 	_add_choice_card(
-		"⚒",
+		"relic",
 		"Opravit všechny relikvie" if lang == "cs" else "Repair All Relics",
 		"Zdarma opraví rozbité stolní i pasivní relikvie před bossem." if lang == "cs" else "Free repair for all cracked passive and table relics.",
-		Color(0.45, 0.88, 1.0),
+		LialoTheme.CLASS_KNIGHT,
 		func():
 			_profile["broken_relics"] = []
 			Catalog.save_profile(_profile)
@@ -270,11 +266,12 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 	var inf_id := str(BattleRulesEngine.INFUSION_ORDER[randi() % BattleRulesEngine.INFUSION_ORDER.size()])
 	var inf := BattleRulesEngine.get_infusion(inf_id, lang)
 	var target_card := "CERVEN_E"
+	var target_loc := LialoTheme.format_card_id(target_card, lang)
 	_add_choice_card(
-		str(inf.get("sym", "🔥")),
+		"fire",
 		("Kovářská runa: %s" % str(inf.get("name", inf_id))) if lang == "cs" else ("Blacksmith Rune: %s" % str(inf.get("name", inf_id))),
-		("Vykove %s na Eso srdcové (%s)." % [str(inf.get("name", "")), str(inf.get("desc", ""))]) if lang == "cs" else ("Infuses %s onto Ace of Hearts." % str(inf.get("name", ""))),
-		inf.get("col", Color(1.0, 0.56, 0.24)),
+		("Vykove %s na kartu %s (%s)." % [str(inf.get("name", "")), target_loc, str(inf.get("desc", ""))]) if lang == "cs" else ("Infuses %s onto %s (%s)." % [str(inf.get("name", "")), target_loc, str(inf.get("desc", ""))]),
+		inf.get("col", LialoTheme.CLASS_MERCHANT),
 		func():
 			var infs: Dictionary = _profile.get("card_infusions", {})
 			infs[target_card] = inf_id
@@ -285,10 +282,10 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 	)
 
 	_add_choice_card(
-		"🍺",
+		"tavern",
 		"Požehnání táboráku (+65g)" if lang == "cs" else "Campfire Rations (+65g)",
 		"Získej +65 Zlaťáků a +1 Požehnání pro další bitvu." if lang == "cs" else "Gain +65 Florins and +1 Retry Blessing for next duel.",
-		Color(1.0, 0.82, 0.28),
+		LialoTheme.BORDER_GOLD_BRIGHT,
 		func():
 			_profile["gold"] = int(_profile.get("gold", 0)) + 65
 			_profile["retry_blessing"] = mini(3, int(_profile.get("retry_blessing", 0)) + 1)
@@ -316,10 +313,10 @@ func open_seals_ascension(profile: Dictionary, lang: String = "cs") -> void:
 		var unlocked: bool = (lvl <= max_seal) or (lvl == 1)
 		var bonus_pct: int = (lvl - 1) * 20
 		_add_choice_card(
-			"🜲" if unlocked else "🔒",
+			"seal" if unlocked else "lock",
 			("Pečeť %d (+%d%% Cíl / +%d%% Zlato)" % [lvl, bonus_pct, bonus_pct]) if lang == "cs" else ("Seal %d (+%d%% Target / +%d%% Gold)" % [lvl, bonus_pct, bonus_pct]),
 			"Vyšší výzva i odměny v celé kampani." if unlocked else ("Odemkneš dokončením Pečeti %d." % (lvl - 1)),
-			Color(1.0, 0.80, 0.28) if lvl == active_seal else Color(0.62, 0.56, 0.44),
+			LialoTheme.BORDER_GOLD_BRIGHT if lvl == active_seal else LialoTheme.BORDER_BRONZE,
 			func():
 				if unlocked:
 					_profile["ascension"] = lvl
@@ -331,7 +328,7 @@ func open_seals_ascension(profile: Dictionary, lang: String = "cs") -> void:
 	var end_btn := _make_footer_btn("∞ Spustit Ouroboros Endless" if lang == "cs" else "∞ Launch Ouroboros Endless", func():
 		visible = false
 		endless_requested.emit()
-	)
+	, "star")
 	_footer_hb.add_child(end_btn)
 	_footer_hb.add_child(_make_footer_btn("Zavřít" if lang == "cs" else "Close", func():
 		visible = false

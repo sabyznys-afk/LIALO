@@ -16,6 +16,8 @@ signal replay_tutorial_requested()
 signal return_requested()
 signal close_requested()
 signal sfx_requested(sfx_name: String)
+signal report_bug_requested()
+signal reset_progress_requested()
 
 const Toon := preload("res://scripts/toon_style.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
@@ -95,6 +97,7 @@ var _profile: Dictionary = {}
 var _muted: bool = false
 var _vol_pct: int = 85
 var _screen_kind: String = "MAIN_MENU"
+var _reset_confirm_pending: bool = false
 
 # Foreground Hybrid Parchment Codex UI (fixed coordinates, zero drift!)
 var _ui_overlay: Control
@@ -816,6 +819,9 @@ func _build_hybrid_codex_overlay() -> void:
 	right_page.add_child(_create_book_slider_row("music_volume", 0.0, 100.0, 5.0))
 	right_page.add_child(_create_book_slider_row("ambient_volume", 0.0, 100.0, 5.0))
 	right_page.add_child(_create_book_slider_row("cam_sensitivity", 0.5, 2.0, 0.1))
+	right_page.add_child(_make_parchment_divider())
+	right_page.add_child(_create_book_button_row("report_bug"))
+	right_page.add_child(_create_book_button_row("reset_alpha"))
 
 	# 3. Bottom Action Dock (Replay Tutorial, Return, Save & Resume)
 	var bot_bar := PanelContainer.new()
@@ -1207,6 +1213,18 @@ func _trigger_station(key: String) -> void:
 			var cur_s := float(_opts.get("cam_sensitivity", 1.0))
 			var next_s := 0.5 if cur_s >= 1.95 else snappedf(minf(2.0, cur_s + 0.2), 0.1)
 			emit_signal("option_changed", "cam_sensitivity", next_s)
+		"report_bug":
+			emit_signal("sfx_requested", "ui_click")
+			emit_signal("report_bug_requested")
+		"reset_alpha":
+			emit_signal("sfx_requested", "ui_click")
+			if not _reset_confirm_pending:
+				_reset_confirm_pending = true
+				_refresh_all_visuals()
+			else:
+				_reset_confirm_pending = false
+				emit_signal("reset_progress_requested")
+				_refresh_all_visuals()
 
 
 func _refresh_all_visuals() -> void:
@@ -1292,6 +1310,8 @@ func _refresh_all_visuals() -> void:
 		"music_volume":    "Hudba" if cs else "Music Vol",
 		"ambient_volume":  "Krčma Ambient" if cs else "Ambient Vol",
 		"cam_sensitivity": "Citlivost myši" if cs else "Look Sens",
+		"report_bug":      "Hlášení chyb" if cs else "Diagnostics",
+		"reset_alpha":     "Alpha postup" if cs else "Alpha Save",
 	}
 	var t_sec := clampi(int(_opts.get("turn_timer_sec", 35)), 30, 45)
 	var btn_texts := {
@@ -1310,6 +1330,8 @@ func _refresh_all_visuals() -> void:
 		"difficulty":      ("Poutník (Lehčí)" if is_trav else "Klasická (Těžší)") if cs else ("Traveler (Easy)" if is_trav else "Classic (Hard)"),
 		"game_pace":       str(pnames.get(gp, pnames["relaxed"])),
 		"mute":            ("Ztlumeno" if cs else "Muted") if (_muted or _vol_pct <= 0) else ("Zapnuto" if cs else "Audio ON"),
+		"report_bug":      "Nahlásit chybu [F12]" if cs else "Report Bug [F12]",
+		"reset_alpha":     ("Opravdu smazat? Klikni znovu" if _reset_confirm_pending else "Resetovat Alpha postup") if cs else ("Confirm Reset? Click Again" if _reset_confirm_pending else "Reset Alpha Progress"),
 	}
 
 	for k in _row_widgets.keys():

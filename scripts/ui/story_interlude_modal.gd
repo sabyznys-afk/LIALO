@@ -11,6 +11,7 @@ signal sfx_requested(sfx_key: String)
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const Icons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
 var _title_lbl: Label
 var _prompt_lbl: Label
@@ -27,22 +28,13 @@ func _init() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_font_disp = load("res://assets/fonts/LialoDisplay.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
-	_font_body = load("res://assets/fonts/LialoBody.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoBody.ttf") else ThemeDB.fallback_font
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
 	_build_ui()
 
 
 func _make_sb(bg: Color, border: Color, bw: int = 2, rad: int = 12, pad: int = 16) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(rad)
-	sb.content_margin_left = pad
-	sb.content_margin_right = pad
-	sb.content_margin_top = pad
-	sb.content_margin_bottom = pad
-	return sb
+	return LialoTheme.make_panel_style(bg, LialoTheme.mute_accent(border, 0.25), bw, rad, pad, pad)
 
 
 func _build_ui() -> void:

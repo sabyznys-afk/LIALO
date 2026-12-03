@@ -39,9 +39,11 @@ if not defined GODOT_BIN (
 )
 
 if not defined GODOT_BIN (
+    if exist "%USERPROFILE%\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" set "GODOT_BIN=%USERPROFILE%\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+)
+if not defined GODOT_BIN (
     if exist "C:\Godot\Godot.exe" set "GODOT_BIN=C:\Godot\Godot.exe"
 )
-
 if not defined GODOT_BIN (
     if exist "%USERPROFILE%\Godot\Godot.exe" set "GODOT_BIN=%USERPROFILE%\Godot\Godot.exe"
 )
@@ -54,8 +56,9 @@ if not defined GODOT_BIN (
     exit /b 1
 )
 
-echo Exportuji hru LIALO pro Windows (build\windows\LIALO.exe)...
+echo Exportuji LIALO Alpha v0.2 pro Windows (build\windows\LIALO.exe)...
 if not exist "%PROJ_DIR%\build\windows" mkdir "%PROJ_DIR%\build\windows"
+"%GODOT_BIN%" --headless --import --path "%PROJ_DIR%" --quit
 "%GODOT_BIN%" --headless --export-release "Windows Desktop" "%PROJ_DIR%\build\windows\LIALO.exe" --path "%PROJ_DIR%"
 echo.
 if %ERRORLEVEL% neq 0 (

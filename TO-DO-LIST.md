@@ -6,9 +6,9 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 
 ---
 
-## 👤 Úkol pro Kámoše — Manuální QA všech 15 Power Karet & animací
+## 👤 Úkol pro Kámoše — Manuální QA všech 20 Power Karet & animací
 
-> **Zadání:** Ručně si v souboji i přes Dev Tool `[F9]` postupně spusť a ohodnoť **všech 15 Power Karet**. Sleduj: (1) kvalitu a detail 3D objektu z blízka, (2) tempo & kameru bez záseků, (3) návrat kamery do ruky a souhru se skóre, (4) hlasitost a timing ElevenLabs SFX/hudby, (5) jestli neproběhne žádný zbytečný blesk/duplicitní efekt. Ke každé napiš krátký verdikt (`OK` nebo co doladit):
+> **Zadání:** Ručně si v souboji i přes Dev Tool `[F9]` postupně spusť a ohodnoť **všech 20 Power Karet** (15 základních + 5 Mýtických Érových). Sleduj: (1) kvalitu a detail 3D objektu z blízka, (2) tempo & kameru bez záseků, (3) návrat kamery do ruky a souhru se skóre, (4) hlasitost a timing ElevenLabs SFX/hudby, (5) jestli neproběhne žádný zbytečný blesk/duplicitní efekt. Ke každé napiš krátký verdikt (`OK` nebo co doladit):
 
 - [ ] **1. `SPEC_VAMPIRE`** *(Upíří pijavice / Vampire Leech)* — temná krčma, 3D Krvavý kalich, sání bodů `-15 / +15`: `___`
 - [ ] **2. `SPEC_STORM`** *(Úder blesku / Thunder Strike)* — 3D Bouřkové kopí, blesky a dopad na soupeře: `___`
@@ -25,6 +25,24 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 - [ ] **13. `SPEC_GAMBLER`** *(Cinknuté kostky / Loaded Dice)* — 3D kostky + MultiMesh déšť kostek + zlatá kostka na stole: `___`
 - [ ] **14. `SPEC_PLAGUE`** *(Mrazivá zhouba / Frost Blight)* — Hitsugaya ledová křídla, krystaly + námraza soupeře: `___`
 - [ ] **15. `SPEC_CROWN`** *(Královský glejt / Royal Decree)* — 3D koruna, prapory, pečetní vosk a královský verdikt: `___`
+- [ ] **16. `SPEC_ERA_RA`** *(Sluneční oko Ra / Solar Eye of Ra)* — Mýtická éra Antika, solární výboj & vyléčení `+1 HP`: `___`
+- [ ] **17. `SPEC_ERA_AQUILA`** *(Zlatý orel legie / Legion's Golden Aquila)* — Mýtická éra Řím, legionářský štít + násobič: `___`
+- [ ] **18. `SPEC_ERA_GOLEM`** *(Pražský Golem / Clay Golem of Prague)* — Mýtická éra Středověk, úder a omráčení soupeře: `___`
+- [ ] **19. `SPEC_ERA_KRAKEN`** *(Hlubinný Kraken / Abyssal Kraken)* — Mýtická éra Piráti, bouřlivý vír `+4` lízání: `___`
+- [ ] **20. `SPEC_ERA_TOMMY`** *(Převrat Syndikátu / Syndicate Overdrive)* — Mýtická éra Prohibice, salva + ohnivá baňka + tah navíc: `___`
+
+---
+
+## 🧪 Alpha v0.2.0 — Vizuální sjednocení & Tester Build (`build/windows/LIALO_Alpha_v0.2_Win64.zip`)
+
+> **Dokumentace pro testery:** [docs/alpha/README_TESTERS_CZ_EN.txt](docs/alpha/README_TESTERS_CZ_EN.txt) | [docs/alpha/ALPHA_TESTER_CHECKLIST.md](docs/alpha/ALPHA_TESTER_CHECKLIST.md)
+
+- [x] **Design System (`LialoTheme`) & sjednocené UI:** Dřevořezová paleta ořech/pergamen/mosaz napříč Deck Builderem (full-rect), Codexem, Inspektorem, Combat Logem, Interlude a MP Lobby; `LialoIcons` namísto raw Unicode emoji a čisté lokalizované názvy karet.
+- [x] **4-vrstvé 2.5D dřevořezové loutky (21/21):** Všech 20 bossů/soupeřů + Rádce Theodorik v `assets/characters/25d_multi/` (vč. `antika_hypatia`, `rim_flavius`, `stredovek_enrico`, `objavy_norrington`, `prohibicia_warden`).
+- [x] **Vrstvené komiksy (27/27) & sjednocené mapy:** Doplněno 5 městských komiksů (`COMIC_CITY_ALEXANDRIA`, `LONDINIUM`, `VENICE`, `HMS_PEARL`, `ALCATRAZ`), remasterovány `region_rim.png` + `region_stredovek.png` do teplého sépiového pergamenu a přidán `woodcut_storm_cloud.png`.
+- [x] **Odstranění neónu ze shaderů:** `card_class_halo.gdshader`, `card_fx.gdshader`, `tavern_wall_shift.gdshader` i `character_25d_lit_puppet.gdshader` převedeny na temně alchymistické fólie a kamenné runové stěny.
+- [x] **Alpha Tester UX & Bezpečnost:** Výchozí jazyk `cs` + 1-klik EN přepínač, zamknuté dev nástroje mimo debug/`--dev`, `.bak` záloha profilu + obnova poškozených savů, uvítací dialog Alpha v0.2.0 a `[F12]` `AlphaDiagnostics` (screenshot + log + schránka).
+- [ ] **Volitelné post-quota vylepšení AI grafikou (`image-generator`):** Po obnovení AI kvóty (HTTP 429) volitelně nahradit lokálně složené portréty `objavy_norrington`, `prohibicia_warden` a úvodní záběry 5 `COMIC_CITY_*` komiksů dedikovanými `image-generator` rendery.
 
 ---
 

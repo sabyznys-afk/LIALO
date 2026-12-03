@@ -15,6 +15,7 @@ signal tutorial_completed()
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const BankaiFxScript := preload("res://scripts/battle/bankai_fx.gd")
 
 const SUITS := [
@@ -91,10 +92,12 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	custom_minimum_size = Vector2(1160, 780)
-	_font_disp = load("res://assets/fonts/LialoDisplay.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
-	_font_body = load("res://assets/fonts/LialoBody.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoBody.ttf") else ThemeDB.fallback_font
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	custom_minimum_size = Vector2(0, 680)
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
 
 	for _i in range(34):
 		_motes.append({
@@ -106,13 +109,15 @@ func _ready() -> void:
 		})
 
 	_bg_fx = Control.new()
-	_bg_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bg_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bg_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg_fx.draw.connect(_draw_animated_bg)
 	add_child(_bg_fx)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_theme_constant_override("margin_left", 14)
 	margin.add_theme_constant_override("margin_right", 14)
 	margin.add_theme_constant_override("margin_top", 10)
@@ -221,7 +226,7 @@ func _make_explain_mini_btn(card_key: String, is_power: bool) -> Button:
 	sb_n.set_border_width_all(1)
 	sb_n.set_corner_radius_all(10)
 	var sb_h := sb_n.duplicate() as StyleBoxFlat
-	sb_h.bg_color = Color(0.42, 0.92, 1.0, 1.0)
+	sb_h.bg_color = LialoTheme.BORDER_GOLD_BRIGHT
 	eb.add_theme_stylebox_override("normal", sb_n)
 	eb.add_theme_stylebox_override("hover", sb_h)
 	eb.pressed.connect(func():
@@ -1099,7 +1104,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		if _power_class_filter != "ALL" and card_cls != _power_class_filter:
 			continue
 		var cls_loc := Catalog.get_card_class_loc(card_cls, _lang)
-		var cls_col: Color = cls_loc.get("col", COL_GOLD_TEXT)
+		var cls_col: Color = LialoTheme.mute_accent(cls_loc.get("col", COL_GOLD_TEXT), 0.34)
 		var cls_sym := "✦ " if card_cls == "MAGE" else ("⚔ " if card_cls == "KNIGHT" else ("☽ " if card_cls == "THIEF" else "◈ "))
 		var cls_title := cls_sym + str(cls_loc.get("badge", card_cls))
 		var pcl := Catalog.get_power_card_loc(pid, _lang)
