@@ -1,6 +1,6 @@
 extends Node
 ## LIALO — Fujira Studios (Godot 4.x Engine)
-## 1) Animované intro "FUJIRA STUDIOS" (Vystúpi hora -> Plynulo zasneží -> Kamzíky + znelka)
+## 1) Minimalistické animované intro "FUJIRA STUDIOS" (Vystúpi hora -> Zasneží vrchol -> znelka)
 ## 2) Hlavné menu "LIALO" (5 epických kartových animácií + znelka + hero KAMPAŇ + čisté tabule)
 ## 3) 3D Mapa Kampane (Tmavozelený okraj + 3D oblaky po okrajoch, upscalovaná textúra, návod)
 ## 4) Skutočný 3D Stôl (BattleTable3D) v živej krčme s výhľadom z okien & close-up hodom kariet
@@ -1966,7 +1966,7 @@ func _build_splash_screen() -> void:
 	splash_control.theme = game_theme
 	ui_layer.add_child(splash_control)
 
-	# Universal portable Fujira Studios intro with articulated all-black soaring bird
+	# Universal portable minimalistic Fujira Studios intro (isolated SubViewport, zero animals)
 	splash_intro_node = FujiraStudioIntroScript.new()
 	splash_intro_node.set("skippable", true)
 	splash_intro_node.connect("intro_finished", func():

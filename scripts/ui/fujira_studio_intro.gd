@@ -1,26 +1,25 @@
 class_name FujiraStudioIntro
 extends Control
 
-## Universal Portable Studio Intro for Fujira Studios (zero game-specific dependencies).
-## Wave H5 Performance & Craft Upgrade:
-##   - Single-pass GPU alpine sunrise + rotating sunbeams & astrolabe shader (zero CPU polygon allocations)
-##   - Crisp Kriváň 3D massif (krivan_intro_massif.glb) with refined ink outline at optimized 960x340 MSAA_2X
-##   - 3 Articulated 3D Tatra Chamois (intro_chamois.glb, LeapCycle) bounding seamlessly across the ridge
-##   - Pre-allocated foreground ornament geometry + capped delta timing to eliminate frame-1 startup hitch
+## Universal Minimalistic Studio Intro for Fujira Studios (zero game-specific dependencies).
+## Pure alpine silhouette architecture:
+##   - Isolated 3D SubViewport (own_world_3d = true) so lighting never leaks into main game scenes
+##   - Crisp Krivan 3D massif (krivan_intro_massif.glb) lit with mountain_toon.gdshader & fine hairline contour
+##   - Restrained obsidian-amber dawn sky (fujira_sky_sun.gdshader) with zero clutter or wildlife
+##   - Pre-allocated minimalist typography & capped delta timing for zero startup hitch
 
 signal intro_finished()
 signal sfx_requested(sfx_key: String)
 
 const SKY_SHADER_PATH := "res://shaders/fujira_sky_sun.gdshader"
-const MOUNTAIN_SHADER_PATH := "res://shaders/mountain.gdshader"
+const MOUNTAIN_SHADER_PATH := "res://shaders/mountain_toon.gdshader"
 const OUTLINE_SHADER_PATH := "res://shaders/outline.gdshader"
 const MOUNTAIN_GLB_PATH := "res://assets/models/krivan_intro_massif.glb"
-const CHAMOIS_GLB_PATH := "res://assets/models/intro_chamois.glb"
 const ROCK_TEX_PATH := "res://assets/map/mountain_rock.png"
 const STUDIO_SFX_PATH := "res://assets/audio/sfx_splash_fujara.wav"
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 
-const DURATION: float = 5.30
+const DURATION: float = 3.80
 
 var skippable: bool = true
 var play_internal_audio: bool = true
@@ -43,13 +42,9 @@ var _rim_light: DirectionalLight3D = null
 var _mtn_root: Node3D = null
 var _mtn_mat: ShaderMaterial = null
 
-var _chamois_nodes: Array[Node3D] = []
-var _chamois_anims: Array[AnimationPlayer] = []
-var _chamois_trails: Array[Dictionary] = []
-
 var _fg_canvas: Control = null
 var _audio_player: AudioStreamPlayer = null
-var _snow_flakes: Array[Dictionary] = []
+var _dust_motes: Array[Dictionary] = []
 var _diamond_pts: PackedVector2Array = PackedVector2Array()
 var _rng := RandomNumberGenerator.new()
 
@@ -65,14 +60,14 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not skippable or not _active or _finished or _time < 0.45:
+	if not skippable or not _active or _finished or _time < 0.35:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		skip_intro()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not skippable or not _active or _finished or _time < 0.45:
+	if not visible or not skippable or not _active or _finished or _time < 0.35:
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
@@ -88,12 +83,6 @@ func start_intro(with_audio: bool = true, loop_mode: bool = false) -> void:
 	_finished = false
 	loop_preview = loop_mode
 	visible = true
-	for ch in _chamois_nodes:
-		if is_instance_valid(ch):
-			ch.visible = false
-	for ap in _chamois_anims:
-		if is_instance_valid(ap):
-			ap.stop()
 	if is_instance_valid(_vp):
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _is_headless else SubViewport.UPDATE_ALWAYS
 	if with_audio and play_internal_audio and not _is_headless and is_instance_valid(_audio_player):
@@ -134,10 +123,10 @@ func set_audio_volume_db(vol_db: float) -> void:
 
 
 func _build_scene() -> void:
-	# 1. GPU Alpine Sunrise Sky + Sunbeams + Astrolabe Rings (1 draw call)
+	# 1. Restrained obsidian-to-amber dawn sky (single GPU pass)
 	_sky_rect = ColorRect.new()
 	_sky_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_sky_rect.color = Color(0.14, 0.10, 0.08, 1.0)
+	_sky_rect.color = Color(0.032, 0.028, 0.034, 1.0)
 	_sky_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if ResourceLoader.exists(SKY_SHADER_PATH) and not _is_headless:
 		var sh := load(SKY_SHADER_PATH) as Shader
@@ -145,67 +134,84 @@ func _build_scene() -> void:
 			_sky_mat = ShaderMaterial.new()
 			_sky_mat.shader = sh
 			_sky_mat.set_shader_parameter("u_time", 0.0)
-			_sky_mat.set_shader_parameter("u_sun_uv", Vector2(0.5, 0.40))
+			_sky_mat.set_shader_parameter("u_sun_uv", Vector2(0.5, 0.42))
 			_sky_mat.set_shader_parameter("u_sky_alpha", 1.0)
 			_sky_mat.set_shader_parameter("u_resolution", Vector2(1920.0, 1080.0))
 			_sky_rect.material = _sky_mat
 	add_child(_sky_rect)
 
-	# 2. Optimized 3D SubViewport (960x340 MSAA_2X avoids fillrate bottlenecks cleanly)
+	# 2. Isolated 3D SubViewport (own_world_3d = true prevents any light/env leakage)
 	_vp_container = SubViewportContainer.new()
 	_vp_container.anchor_left = 0.0
 	_vp_container.anchor_right = 1.0
-	_vp_container.anchor_top = 0.04
-	_vp_container.anchor_bottom = 0.72
+	_vp_container.anchor_top = 0.06
+	_vp_container.anchor_bottom = 0.68
 	_vp_container.stretch = true
 	_vp_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_vp_container)
 
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(960, 340)
+	_vp.size = Vector2i(1280, 460)
+	_vp.own_world_3d = true
 	_vp.transparent_bg = true
-	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_vp_container.add_child(_vp)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.84, 0.72, 0.56)
-	env.ambient_light_energy = 0.78
+	env.ambient_light_color = Color(0.28, 0.24, 0.26)
+	env.ambient_light_energy = 0.42
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_vp.add_child(we)
 
 	_sun_light = DirectionalLight3D.new()
-	_sun_light.rotation_degrees = Vector3(-28.0, -34.0, 0.0)
-	_sun_light.light_color = Color(1.0, 0.88, 0.64)
-	_sun_light.light_energy = 1.65
+	_sun_light.rotation_degrees = Vector3(-24.0, 42.0, 0.0)
+	_sun_light.light_color = Color(1.0, 0.84, 0.58)
+	_sun_light.light_energy = 1.15
+	_sun_light.shadow_enabled = true
+	_sun_light.directional_shadow_max_distance = 18.0
+	_sun_light.shadow_bias = 0.02
 	_vp.add_child(_sun_light)
 
 	_rim_light = DirectionalLight3D.new()
-	_rim_light.rotation_degrees = Vector3(-16.0, 146.0, 0.0)
-	_rim_light.light_color = Color(0.62, 0.78, 1.0)
-	_rim_light.light_energy = 0.72
+	_rim_light.rotation_degrees = Vector3(12.0, 165.0, 0.0)
+	_rim_light.light_color = Color(1.0, 0.78, 0.44)
+	_rim_light.light_energy = 0.85
+	_rim_light.shadow_enabled = false
 	_vp.add_child(_rim_light)
 
 	_cam = Camera3D.new()
-	_cam.position = Vector3(0.0, 1.38, 4.05)
-	_cam.fov = 38.0
+	_cam.fov = 26.5
+	var c_pos := Vector3(0.0, 0.86, 8.55)
+	_cam.transform = Transform3D(Basis.looking_at(Vector3(0.0, 1.38, 0.0) - c_pos, Vector3.UP), c_pos)
 	_vp.add_child(_cam)
-	_cam.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
 
-	# 3. Kriváň 3D Massif + Refined Woodcut Outline
+	# 3. Krivan 3D Massif + mountain_toon.gdshader & ultra-fine contour
 	if ResourceLoader.exists(MOUNTAIN_SHADER_PATH):
 		_mtn_mat = ShaderMaterial.new()
 		_mtn_mat.shader = load(MOUNTAIN_SHADER_PATH) as Shader
+		_mtn_mat.set_shader_parameter("rock_tint", Color(0.32, 0.28, 0.28))
 		if ResourceLoader.exists(ROCK_TEX_PATH):
 			_mtn_mat.set_shader_parameter("rock_tex", load(ROCK_TEX_PATH) as Texture2D)
+		_mtn_mat.set_shader_parameter("uv_scale", Vector2(2.4, 2.4))
+		_mtn_mat.set_shader_parameter("peak_height", 3.06)
+		_mtn_mat.set_shader_parameter("snow_line_ratio", 0.72)
+		_mtn_mat.set_shader_parameter("snow_col", Color(0.92, 0.88, 0.80))
+		_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.24, 0.28, 0.38))
+		_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.86, 0.62))
+		_mtn_mat.set_shader_parameter("shadow_tint", Color(0.10, 0.09, 0.12))
+		_mtn_mat.set_shader_parameter("band_soft", 0.06)
+		_mtn_mat.set_shader_parameter("wind_drift_strength", 0.45)
+		_mtn_mat.set_shader_parameter("sparkle_strength", 0.22)
+		_mtn_mat.set_shader_parameter("snow_time", 0.0)
 		if ResourceLoader.exists(OUTLINE_SHADER_PATH):
 			var out_m := ShaderMaterial.new()
 			out_m.shader = load(OUTLINE_SHADER_PATH) as Shader
-			out_m.set_shader_parameter("thickness", 0.0046)
-			out_m.set_shader_parameter("outline_color", Color(0.06, 0.04, 0.03, 1.0))
+			out_m.set_shader_parameter("thickness", 0.008)
+			out_m.set_shader_parameter("outline_color", Color(0.04, 0.03, 0.03, 1.0))
 			_mtn_mat.next_pass = out_m
 
 	if ResourceLoader.exists(MOUNTAIN_GLB_PATH):
@@ -216,57 +222,22 @@ func _build_scene() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _build_procedural_peak()
 		_mtn_root = mi
-	_mtn_root.position = Vector3(0.0, -0.35, 0.0)
-	_mtn_root.scale = Vector3.ONE * 0.95
+	_mtn_root.position = Vector3(0.0, 0.0, 0.0)
+	_mtn_root.scale = Vector3.ONE
 	if _mtn_mat != null:
 		_apply_mat_rec(_mtn_root, _mtn_mat)
 	_vp.add_child(_mtn_root)
 
-	# 4. 3 Articulated Tatra Chamois
-	_chamois_nodes.clear()
-	_chamois_anims.clear()
-	_chamois_trails.clear()
-
-	var ch_outline: ShaderMaterial = null
-	if ResourceLoader.exists(OUTLINE_SHADER_PATH):
-		ch_outline = ShaderMaterial.new()
-		ch_outline.shader = load(OUTLINE_SHADER_PATH) as Shader
-		ch_outline.set_shader_parameter("thickness", 0.0042)
-		ch_outline.set_shader_parameter("outline_color", Color(0.08, 0.05, 0.03, 1.0))
-
-	var chamois_packed: PackedScene = load(CHAMOIS_GLB_PATH) as PackedScene if ResourceLoader.exists(CHAMOIS_GLB_PATH) else null
-	var scales := [0.56, 0.50, 0.46]
-	for c_idx in range(3):
-		if chamois_packed == null:
-			continue
-		var c_inst := chamois_packed.instantiate() as Node3D
-		if not is_instance_valid(c_inst):
-			continue
-		c_inst.visible = false
-		c_inst.scale = Vector3.ONE * float(scales[c_idx])
-		if ch_outline != null:
-			_attach_outline_to_surfaces(c_inst, ch_outline)
-		_vp.add_child(c_inst)
-		_chamois_nodes.append(c_inst)
-		var ap := _find_anim_player_recursive(c_inst)
-		if ap != null:
-			if ap.has_animation("LeapCycle"):
-				var anim_l := ap.get_animation("LeapCycle")
-				if anim_l != null:
-					anim_l.loop_mode = Animation.LOOP_LINEAR
-			ap.speed_scale = 1.30
-		_chamois_anims.append(ap)
-
-	# 5. Foreground Mist, Woodcut Title Emblem & Light Alpine Snowflakes
-	_snow_flakes.clear()
-	for _si in range(32):
-		_snow_flakes.append({
+	# 4. Quiet sparse drifting motes & minimalist wordmark canvas
+	_dust_motes.clear()
+	for _si in range(10):
+		_dust_motes.append({
 			"x": _rng.randf(),
 			"y": _rng.randf(),
-			"vx": _rng.randf_range(-0.025, 0.025),
-			"vy": _rng.randf_range(0.06, 0.14),
-			"r": _rng.randf_range(1.6, 3.8),
-			"a": _rng.randf_range(0.32, 0.78),
+			"vx": _rng.randf_range(-0.012, 0.012),
+			"vy": _rng.randf_range(0.018, 0.042),
+			"r": _rng.randf_range(1.0, 1.8),
+			"a": _rng.randf_range(0.12, 0.32),
 		})
 
 	_fg_canvas = Control.new()
@@ -278,34 +249,6 @@ func _build_scene() -> void:
 	_audio_player = AudioStreamPlayer.new()
 	_audio_player.bus = "Master"
 	add_child(_audio_player)
-
-
-func _attach_outline_to_surfaces(node: Node, out_mat: ShaderMaterial) -> void:
-	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if mi.material_override != null:
-			var dup := mi.material_override.duplicate() as Material
-			dup.next_pass = out_mat
-			mi.material_override = dup
-		elif mi.mesh != null:
-			for si in range(mi.mesh.get_surface_count()):
-				var mat := mi.get_active_material(si)
-				if mat != null:
-					var dup := mat.duplicate() as Material
-					dup.next_pass = out_mat
-					mi.set_surface_override_material(si, dup)
-	for ch in node.get_children():
-		_attach_outline_to_surfaces(ch, out_mat)
-
-
-func _find_anim_player_recursive(node: Node) -> AnimationPlayer:
-	if node is AnimationPlayer:
-		return node as AnimationPlayer
-	for ch in node.get_children():
-		var found := _find_anim_player_recursive(ch)
-		if found != null:
-			return found
-	return null
 
 
 func _build_procedural_peak() -> ArrayMesh:
@@ -334,18 +277,9 @@ func _apply_mat_rec(node: Node, mat: Material) -> void:
 		_apply_mat_rec(ch, mat)
 
 
-func _krivan_chamois_arc_pos(gp: float, c_idx: int) -> Vector3:
-	var x := lerpf(-2.35, 2.45, gp)
-	var shoulder_y := 1.04 + (1.0 - pow(clampf(absf(x) / 2.5, 0.0, 1.0), 1.45)) * 0.52
-	var y := shoulder_y + sin(gp * PI) * 0.44 + float(c_idx % 2) * 0.12
-	var z := 0.96 + float(c_idx) * 0.14 - sin(gp * PI) * 0.06
-	return Vector3(x, y, z)
-
-
 func _process(delta: float) -> void:
 	if not _active or _finished:
 		return
-	# Absorb shader-warmup hitches on initial 2 rendered frames without lurching the animation clock
 	if _warmup_frames > 0:
 		_warmup_frames -= 1
 		_update_visuals()
@@ -353,7 +287,7 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.033)
 	_time += dt
 
-	for fl in _snow_flakes:
+	for fl in _dust_motes:
 		fl["x"] = fmod(float(fl["x"]) + float(fl["vx"]) * dt + 1.0, 1.0)
 		fl["y"] = fmod(float(fl["y"]) + float(fl["vy"]) * dt + 1.0, 1.0)
 
@@ -362,50 +296,32 @@ func _process(delta: float) -> void:
 	if _time >= DURATION:
 		if loop_preview:
 			_time = 0.0
-			for ap in _chamois_anims:
-				if is_instance_valid(ap):
-					ap.stop()
 		else:
 			skip_intro()
 
 
 func _update_visuals() -> void:
 	var norm := clampf(_time / DURATION, 0.0, 1.0)
-	var fade_in := clampf(_time / 0.55, 0.0, 1.0)
-	var fade_out := clampf((DURATION - _time) / 0.55, 0.0, 1.0) if not loop_preview else 1.0
+	var fade_in := clampf(_time / 0.50, 0.0, 1.0)
+	var fade_out := clampf((DURATION - _time) / 0.50, 0.0, 1.0) if not loop_preview else 1.0
 	modulate.a = clampf(fade_in * fade_out, 0.0, 1.0)
 
 	if is_instance_valid(_sky_mat) and is_instance_valid(_sky_rect):
 		_sky_mat.set_shader_parameter("u_time", _time)
-		_sky_mat.set_shader_parameter("u_sun_uv", Vector2(0.5, lerpf(0.46, 0.34, ease(norm, -1.4))))
+		_sky_mat.set_shader_parameter("u_sun_uv", Vector2(0.5, lerpf(0.46, 0.37, ease(norm, -1.4))))
 		_sky_mat.set_shader_parameter("u_sky_alpha", fade_in)
 		_sky_mat.set_shader_parameter("u_resolution", _sky_rect.size)
 
-	if is_instance_valid(_cam):
-		_cam.position = Vector3(sin(_time * 0.35) * 0.08, lerpf(1.36, 1.48, norm), lerpf(4.25, 3.88, norm))
-		_cam.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
+	if is_instance_valid(_mtn_root):
+		var rise_t := clampf(_time / 1.10, 0.0, 1.0)
+		_mtn_root.position.y = lerpf(-0.22, 0.0, ease(rise_t, -2.0))
+	if is_instance_valid(_mtn_mat):
+		_mtn_mat.set_shader_parameter("snow_line_ratio", lerpf(0.92, 0.62, ease(clampf(_time / 2.2, 0.0, 1.0), -1.6)))
+		_mtn_mat.set_shader_parameter("snow_time", _time)
 
-	for ci in range(_chamois_nodes.size()):
-		var ch := _chamois_nodes[ci]
-		if not is_instance_valid(ch):
-			continue
-		var start_t := 0.85 + float(ci) * 0.42
-		var span := 2.45
-		if _time < start_t or _time > start_t + span:
-			ch.visible = false
-			continue
-		var gp := clampf((_time - start_t) / span, 0.0, 1.0)
-		ch.visible = true
-		var p_now := _krivan_chamois_arc_pos(gp, ci)
-		var p_next := _krivan_chamois_arc_pos(minf(1.0, gp + 0.02), ci)
-		ch.position = p_now
-		var dir := (p_next - p_now)
-		if dir.length_squared() > 0.0001:
-			ch.rotation.y = atan2(dir.x, dir.z)
-		if ci < _chamois_anims.size():
-			var ap := _chamois_anims[ci]
-			if is_instance_valid(ap) and not ap.is_playing() and ap.has_animation("LeapCycle"):
-				ap.play("LeapCycle")
+	if is_instance_valid(_cam):
+		var c_pos := Vector3(0.0, lerpf(0.84, 0.88, norm), lerpf(8.65, 8.20, norm))
+		_cam.transform = Transform3D(Basis.looking_at(Vector3(0.0, 1.38, 0.0) - c_pos, Vector3.UP), c_pos)
 
 	if is_instance_valid(_fg_canvas) and not _is_headless:
 		_fg_canvas.queue_redraw()
@@ -416,40 +332,43 @@ func _draw_foreground() -> void:
 	if s.x < 40.0 or s.y < 40.0:
 		return
 
-	# Horizon ridge parchment ground apron seamlessly uniting viewport bottom
-	var ground_y := s.y * 0.68
-	_fg_canvas.draw_rect(Rect2(0.0, ground_y, s.x, s.y - ground_y), Color(0.085, 0.062, 0.046, 0.96), true)
-	_fg_canvas.draw_line(Vector2(0.0, ground_y), Vector2(s.x, ground_y), Color(0.86, 0.68, 0.34, 0.45), 2.0)
+	# Smooth dark obsidian fade blending mountain base into minimalist title field
+	var base_dark := Color(0.031, 0.024, 0.027)
+	for step_i in range(6):
+		var y0 := s.y * (0.58 + float(step_i) * 0.023)
+		var a := clampf(float(step_i + 1) / 6.0, 0.0, 1.0) * 0.94
+		_fg_canvas.draw_rect(Rect2(0.0, y0, s.x, s.y * 0.030), Color(base_dark.r, base_dark.g, base_dark.b, a), true)
+	var floor_y := s.y * 0.71
+	_fg_canvas.draw_rect(Rect2(0.0, floor_y, s.x, s.y - floor_y), Color(base_dark.r, base_dark.g, base_dark.b, 0.98), true)
 
-	# Soft engraved snow particles
-	for fl in _snow_flakes:
+	# Quiet sparse ambient motes
+	for fl in _dust_motes:
 		var pos := Vector2(float(fl["x"]) * s.x, float(fl["y"]) * s.y)
-		_fg_canvas.draw_circle(pos, float(fl["r"]), Color(1.0, 0.96, 0.88, float(fl["a"])))
+		_fg_canvas.draw_circle(pos, float(fl["r"]), Color(1.0, 0.93, 0.78, float(fl["a"])))
 
-	# Title reveal envelope
-	var title_a := clampf((_time - 0.70) / 0.75, 0.0, 1.0)
+	# Minimalist centered FUJIRA STUDIOS wordmark
+	var title_a := clampf((_time - 0.55) / 0.75, 0.0, 1.0)
 	if title_a <= 0.01:
 		return
-	var cy := s.y * 0.815
+	var cy := s.y * 0.805
 	var cx := s.x * 0.5
-	var line_hw := clampf((_time - 0.80) / 0.70, 0.0, 1.0) * 240.0
-	var gold := Color(0.94, 0.78, 0.38, title_a * 0.90)
-	var ink := Color(0.05, 0.035, 0.025, title_a * 0.95)
+	var line_hw := clampf((_time - 0.65) / 0.70, 0.0, 1.0) * 185.0
+	var gold := Color(0.92, 0.78, 0.44, title_a * 0.68)
+	var ink := Color(0.03, 0.022, 0.022, title_a * 0.92)
 
-	_fg_canvas.draw_line(Vector2(cx - line_hw, cy - 32.0), Vector2(cx + line_hw, cy - 32.0), gold, 1.8, true)
-	_fg_canvas.draw_line(Vector2(cx - line_hw * 0.72, cy + 28.0), Vector2(cx + line_hw * 0.72, cy + 28.0), gold, 1.4, true)
+	_fg_canvas.draw_line(Vector2(cx - line_hw, cy - 30.0), Vector2(cx + line_hw, cy - 30.0), gold, 1.1, true)
+	_fg_canvas.draw_line(Vector2(cx - line_hw * 0.48, cy + 26.0), Vector2(cx + line_hw * 0.48, cy + 26.0), Color(gold.r, gold.g, gold.b, title_a * 0.35), 1.0, true)
 
-	# Pre-allocated center engraved diamond clasp
-	var dc := Vector2(cx, cy - 32.0)
-	_diamond_pts[0] = dc + Vector2(0.0, -7.0)
-	_diamond_pts[1] = dc + Vector2(7.0, 0.0)
-	_diamond_pts[2] = dc + Vector2(0.0, 7.0)
-	_diamond_pts[3] = dc + Vector2(-7.0, 0.0)
+	var dc := Vector2(cx, cy - 30.0)
+	_diamond_pts[0] = dc + Vector2(0.0, -4.5)
+	_diamond_pts[1] = dc + Vector2(4.5, 0.0)
+	_diamond_pts[2] = dc + Vector2(0.0, 4.5)
+	_diamond_pts[3] = dc + Vector2(-4.5, 0.0)
 	_fg_canvas.draw_colored_polygon(_diamond_pts, gold)
 
 	var title_str := "FUJIRA STUDIOS"
-	var fsize := 44
+	var fsize := 46
 	var tsz := _font_disp.get_string_size(title_str, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
 	var tpos := Vector2(cx - tsz.x * 0.5, cy + 12.0)
-	_fg_canvas.draw_string(_font_disp, tpos + Vector2(2.0, 3.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, ink)
-	_fg_canvas.draw_string(_font_disp, tpos, title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(0.98, 0.88, 0.62, title_a))
+	_fg_canvas.draw_string(_font_disp, tpos + Vector2(1.5, 2.5), title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, ink)
+	_fg_canvas.draw_string(_font_disp, tpos, title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(0.96, 0.89, 0.70, title_a))

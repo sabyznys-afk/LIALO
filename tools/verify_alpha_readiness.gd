@@ -161,5 +161,10 @@ func _run() -> void:
 			push_error("export_presets.cfg missing: " + req)
 	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.2.0.0 + icon")
 
+	# 9. Verify FujiraStudioIntro is isolated (own_world_3d), uses mountain_toon, and contains zero animals
+	var fi_src := FileAccess.get_file_as_string("res://scripts/ui/fujira_studio_intro.gd")
+	var fi_ok := ("own_world_3d = true" in fi_src) and ("mountain_toon.gdshader" in fi_src) and (not ("chamois" in fi_src.to_lower()))
+	_check(fi_ok, "FujiraStudioIntro isolates World3D, uses mountain_toon.gdshader & has zero animals")
+
 	print("=== VERIFY ALPHA READINESS: %d passed, %d failed ===" % [_passed, _fails.size()])
 	quit(0 if _fails.is_empty() else 1)

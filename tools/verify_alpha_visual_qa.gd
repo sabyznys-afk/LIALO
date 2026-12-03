@@ -42,7 +42,13 @@ func _run_visuals() -> void:
 	opts["alpha_welcome_seen_v02"] = true
 	app.set("game_options", opts)
 	if is_instance_valid(app.get("splash_intro_node")):
-		app.get("splash_intro_node").call("skip_intro")
+		var sp = app.get("splash_intro_node")
+		sp.set("_warmup_frames", 0)
+		sp.set("_time", 2.0)
+		sp.call("_update_visuals")
+		await create_timer(0.30).timeout
+		await _snap("00_fujira_intro_minimal.png")
+		sp.call("skip_intro")
 	app.call("_switch_to", app.ScreenState.MAIN_MENU)
 	app.call("_refresh_options_ui", true)
 	await create_timer(0.45).timeout
