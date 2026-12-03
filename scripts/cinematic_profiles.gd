@@ -66,18 +66,24 @@ const VALID_POSE_KEYS := [
 ]
 
 
+const SPECIAL_CAM_FOV_BASE := 58.0
+const SPECIAL_CAM_LOOK_CENTER := Vector3(0.0, 1.24, -0.14)
+const SPECIAL_CAM_LOOK_IMPACT := Vector3(0.0, 1.22, -0.68)
+const SPECIAL_CAM_LOOK_RIVAL := Vector3(0.0, 1.24, -1.16)
+
+
 static func _build_5act_special_shots(dur: float, flip_x: float = 1.0) -> Array:
 	return [
 		# Act I: Grand out-zoomed low-angle aura awakening showing card & table context
-		{"time": 0.00, "pos": Vector3(-0.92 * flip_x, 1.48, 1.38), "look_at": Vector3(0.06, 1.06, -0.10), "fov": 56.0, "trans": "cut", "roll": -2.4 * flip_x},
+		{"time": 0.00, "pos": Vector3(-1.12 * flip_x, 1.88, 2.24), "look_at": Vector3(0.0, 1.20, -0.14), "fov": 58.0, "trans": "cut", "roll": -2.2 * flip_x},
 		# Act II: Wide sweeping orbital climb as towering 3D manifestation rises cleanly inside frame
-		{"time": dur * 0.21, "pos": Vector3(1.18 * flip_x, 1.82, 1.08), "look_at": Vector3(0.02, 1.24, -0.26), "fov": 58.0, "trans": "orbit", "roll": 3.2 * flip_x},
+		{"time": dur * 0.21, "pos": Vector3(1.36 * flip_x, 2.10, 2.08), "look_at": Vector3(0.0, 1.26, -0.22), "fov": 58.0, "trans": "orbit", "roll": 2.6 * flip_x},
 		# Act III-A: Dramatic whip-angle preserving full 3D centerpiece + flying props before impact
-		{"time": dur * 0.48, "pos": Vector3(-0.88 * flip_x, 1.44, 1.18), "look_at": Vector3(0.02, 1.20, -0.64), "fov": 54.0, "trans": "cut", "roll": -3.8 * flip_x},
+		{"time": dur * 0.48, "pos": Vector3(-1.08 * flip_x, 1.84, 2.18), "look_at": Vector3(0.0, 1.24, -0.52), "fov": 56.0, "trans": "cut", "roll": -3.0 * flip_x},
 		# Act III-B: Wide impact recoil framing both table centerpiece and Rival recoil
-		{"time": dur * 0.64, "pos": Vector3(0.78 * flip_x, 1.72, 1.42), "look_at": Vector3(0.00, 1.24, -1.24), "fov": 58.0, "trans": "cut", "roll": 2.0 * flip_x},
+		{"time": dur * 0.64, "pos": Vector3(0.96 * flip_x, 2.04, 2.34), "look_at": Vector3(0.0, 1.24, -1.06), "fov": 58.0, "trans": "cut", "roll": 1.8 * flip_x},
 		# Act IV: Majestic wide crane pull-out across drifting embers & mist
-		{"time": dur * 0.80, "pos": Vector3(0.00, 1.94, 1.96), "look_at": Vector3(0.00, 1.14, -0.82), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": dur * 0.80, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
@@ -102,125 +108,125 @@ static func _build_5act_boss_shots(dur: float, flip_x: float = 1.0) -> Array:
 
 static func _build_shots_vampire_low_circle(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-1.06, 1.32, 1.28), "look_at": Vector3(0.04, 1.10, -0.10), "fov": 54.0, "trans": "cut", "roll": -4.6},
-		{"time": dur * 0.20, "pos": Vector3(1.04, 1.42, 1.18), "look_at": Vector3(0.02, 1.18, -0.16), "fov": 56.0, "trans": "orbit", "roll": 4.0},
-		{"time": dur * 0.48, "pos": Vector3(-0.68, 1.30, 1.24), "look_at": Vector3(0.00, 1.24, -0.78), "fov": 52.0, "trans": "cut", "roll": -3.2},
-		{"time": dur * 0.65, "pos": Vector3(0.68, 1.56, 1.42), "look_at": Vector3(0.00, 1.30, -1.24), "fov": 56.0, "trans": "cut", "roll": 2.4},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.90, 1.94), "look_at": Vector3(0.00, 1.14, -0.80), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-1.24, 1.66, 2.22), "look_at": Vector3(0.0, 1.22, -0.14), "fov": 58.0, "trans": "cut", "roll": -3.8},
+		{"time": dur * 0.20, "pos": Vector3(1.26, 1.80, 2.12), "look_at": Vector3(0.0, 1.24, -0.18), "fov": 58.0, "trans": "orbit", "roll": 3.4},
+		{"time": dur * 0.48, "pos": Vector3(-0.98, 1.72, 2.18), "look_at": Vector3(0.0, 1.24, -0.52), "fov": 56.0, "trans": "cut", "roll": -2.8},
+		{"time": dur * 0.65, "pos": Vector3(0.90, 1.94, 2.34), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": 2.2},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_storm_sky_plunge(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.78, 2.48, 1.28), "look_at": Vector3(0.02, 1.06, -0.08), "fov": 60.0, "trans": "cut", "roll": 3.0},
-		{"time": dur * 0.19, "pos": Vector3(-0.88, 2.10, 1.02), "look_at": Vector3(0.02, 1.22, -0.12), "fov": 58.0, "trans": "cubic", "roll": -3.6},
-		{"time": dur * 0.46, "pos": Vector3(0.76, 1.42, 1.22), "look_at": Vector3(0.00, 1.28, -0.45), "fov": 54.0, "trans": "cut", "roll": 4.4},
-		{"time": dur * 0.64, "pos": Vector3(-0.78, 1.76, 1.44), "look_at": Vector3(0.00, 1.26, -1.24), "fov": 58.0, "trans": "cut", "roll": -2.8},
-		{"time": dur * 0.81, "pos": Vector3(0.00, 1.96, 1.98), "look_at": Vector3(0.00, 1.16, -0.82), "fov": 64.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.98, 2.58, 2.22), "look_at": Vector3(0.0, 1.22, -0.14), "fov": 60.0, "trans": "cut", "roll": 2.8},
+		{"time": dur * 0.19, "pos": Vector3(-1.14, 2.32, 2.04), "look_at": Vector3(0.0, 1.26, -0.16), "fov": 58.0, "trans": "cubic", "roll": -3.2},
+		{"time": dur * 0.46, "pos": Vector3(0.98, 1.84, 2.16), "look_at": Vector3(0.0, 1.26, -0.44), "fov": 56.0, "trans": "cut", "roll": 3.6},
+		{"time": dur * 0.64, "pos": Vector3(-0.96, 2.04, 2.36), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 60.0, "trans": "cut", "roll": -2.4},
+		{"time": dur * 0.81, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_phoenix_rising_crane(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.00, 1.32, 1.28), "look_at": Vector3(0.02, 1.08, -0.06), "fov": 56.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.20, "pos": Vector3(1.18, 1.96, 1.28), "look_at": Vector3(0.02, 1.30, -0.20), "fov": 60.0, "trans": "orbit", "roll": 3.0},
-		{"time": dur * 0.47, "pos": Vector3(-1.02, 1.62, 1.08), "look_at": Vector3(0.00, 1.34, -0.60), "fov": 56.0, "trans": "cut", "roll": -4.2},
-		{"time": dur * 0.65, "pos": Vector3(0.84, 1.88, 1.46), "look_at": Vector3(0.00, 1.30, -1.24), "fov": 58.0, "trans": "cut", "roll": 2.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.98, 2.02), "look_at": Vector3(0.00, 1.18, -0.80), "fov": 64.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.00, 1.72, 2.24), "look_at": Vector3(0.0, 1.20, -0.14), "fov": 58.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.20, "pos": Vector3(1.36, 2.22, 2.18), "look_at": Vector3(0.0, 1.28, -0.18), "fov": 60.0, "trans": "orbit", "roll": 2.8},
+		{"time": dur * 0.47, "pos": Vector3(-1.18, 1.98, 2.12), "look_at": Vector3(0.0, 1.30, -0.48), "fov": 58.0, "trans": "cut", "roll": -3.4},
+		{"time": dur * 0.65, "pos": Vector3(0.96, 2.12, 2.38), "look_at": Vector3(0.0, 1.28, -1.08), "fov": 60.0, "trans": "cut", "roll": 1.8},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_mirror_prism_snap(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(1.14, 1.56, 1.08), "look_at": Vector3(0.02, 1.22, -0.16), "fov": 54.0, "trans": "cut", "roll": -4.6},
-		{"time": dur * 0.21, "pos": Vector3(-1.12, 1.62, 1.06), "look_at": Vector3(0.02, 1.24, -0.18), "fov": 56.0, "trans": "orbit", "roll": 4.0},
-		{"time": dur * 0.48, "pos": Vector3(0.84, 1.44, 1.22), "look_at": Vector3(0.00, 1.22, -0.60), "fov": 54.0, "trans": "cut", "roll": -4.2},
-		{"time": dur * 0.65, "pos": Vector3(-0.82, 1.70, 1.42), "look_at": Vector3(0.00, 1.28, -1.20), "fov": 58.0, "trans": "cut", "roll": 2.8},
-		{"time": dur * 0.81, "pos": Vector3(0.00, 1.92, 1.94), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(1.28, 1.88, 2.10), "look_at": Vector3(0.0, 1.24, -0.16), "fov": 58.0, "trans": "cut", "roll": -3.8},
+		{"time": dur * 0.21, "pos": Vector3(-1.28, 1.92, 2.08), "look_at": Vector3(0.0, 1.26, -0.18), "fov": 58.0, "trans": "orbit", "roll": 3.4},
+		{"time": dur * 0.48, "pos": Vector3(1.06, 1.82, 2.18), "look_at": Vector3(0.0, 1.24, -0.50), "fov": 56.0, "trans": "cut", "roll": -3.4},
+		{"time": dur * 0.65, "pos": Vector3(-0.96, 2.02, 2.36), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": 2.4},
+		{"time": dur * 0.81, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_alchemist_spiral_brew(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.68, 1.56, 1.24), "look_at": Vector3(0.02, 1.12, -0.08), "fov": 54.0, "trans": "cut", "roll": -2.0},
-		{"time": dur * 0.21, "pos": Vector3(-1.08, 1.80, 1.06), "look_at": Vector3(0.02, 1.20, -0.14), "fov": 56.0, "trans": "orbit", "roll": 2.8},
-		{"time": dur * 0.48, "pos": Vector3(0.84, 1.48, 1.22), "look_at": Vector3(0.00, 1.20, -0.56), "fov": 54.0, "trans": "cubic", "roll": -2.6},
-		{"time": dur * 0.65, "pos": Vector3(-0.76, 1.72, 1.42), "look_at": Vector3(0.00, 1.26, -1.20), "fov": 58.0, "trans": "cut", "roll": 1.8},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.94, 1.94), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.94, 1.92, 2.20), "look_at": Vector3(0.0, 1.20, -0.12), "fov": 58.0, "trans": "cut", "roll": -1.8},
+		{"time": dur * 0.21, "pos": Vector3(-1.28, 2.12, 2.06), "look_at": Vector3(0.0, 1.24, -0.16), "fov": 58.0, "trans": "orbit", "roll": 2.4},
+		{"time": dur * 0.48, "pos": Vector3(1.06, 1.84, 2.18), "look_at": Vector3(0.0, 1.24, -0.48), "fov": 56.0, "trans": "cubic", "roll": -2.2},
+		{"time": dur * 0.65, "pos": Vector3(-0.92, 2.02, 2.36), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": 1.6},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_midas_royal_orbit(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-0.84, 1.90, 1.32), "look_at": Vector3(0.02, 1.18, -0.12), "fov": 56.0, "trans": "cut", "roll": 1.8},
-		{"time": dur * 0.22, "pos": Vector3(1.04, 1.76, 1.18), "look_at": Vector3(0.02, 1.22, -0.16), "fov": 56.0, "trans": "orbit", "roll": -2.2},
-		{"time": dur * 0.49, "pos": Vector3(0.00, 1.50, 1.34), "look_at": Vector3(0.00, 1.24, -0.56), "fov": 54.0, "trans": "cubic", "roll": 0.0},
-		{"time": dur * 0.66, "pos": Vector3(0.74, 1.76, 1.44), "look_at": Vector3(0.00, 1.28, -1.22), "fov": 58.0, "trans": "cut", "roll": 1.6},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.94, 1.96), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-1.08, 2.14, 2.22), "look_at": Vector3(0.0, 1.22, -0.14), "fov": 58.0, "trans": "cut", "roll": 1.6},
+		{"time": dur * 0.22, "pos": Vector3(1.24, 2.04, 2.14), "look_at": Vector3(0.0, 1.24, -0.18), "fov": 58.0, "trans": "orbit", "roll": -2.0},
+		{"time": dur * 0.49, "pos": Vector3(0.00, 1.88, 2.26), "look_at": Vector3(0.0, 1.24, -0.48), "fov": 56.0, "trans": "cubic", "roll": 0.0},
+		{"time": dur * 0.66, "pos": Vector3(0.92, 2.04, 2.38), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": 1.4},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_chronos_pendulum(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-1.12, 1.56, 1.14), "look_at": Vector3(0.02, 1.22, -0.16), "fov": 54.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.22, "pos": Vector3(1.12, 1.56, 1.14), "look_at": Vector3(0.02, 1.22, -0.16), "fov": 54.0, "trans": "cubic", "roll": 0.0},
-		{"time": dur * 0.46, "pos": Vector3(0.00, 1.54, 1.34), "look_at": Vector3(0.00, 1.24, -0.22), "fov": 52.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.66, "pos": Vector3(-0.72, 1.70, 1.44), "look_at": Vector3(0.00, 1.28, -1.20), "fov": 58.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.94, 1.96), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-1.26, 1.88, 2.14), "look_at": Vector3(0.0, 1.24, -0.16), "fov": 58.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.22, "pos": Vector3(1.26, 1.88, 2.14), "look_at": Vector3(0.0, 1.24, -0.16), "fov": 58.0, "trans": "cubic", "roll": 0.0},
+		{"time": dur * 0.46, "pos": Vector3(0.00, 1.90, 2.24), "look_at": Vector3(0.0, 1.24, -0.22), "fov": 56.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.66, "pos": Vector3(-0.90, 2.02, 2.38), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_jester_whip_dutch(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-0.78, 1.38, 1.28), "look_at": Vector3(0.02, 1.18, -0.12), "fov": 56.0, "trans": "cut", "roll": 6.4},
-		{"time": dur * 0.20, "pos": Vector3(0.98, 1.54, 1.18), "look_at": Vector3(0.02, 1.24, -0.16), "fov": 56.0, "trans": "cut", "roll": -6.8},
-		{"time": dur * 0.46, "pos": Vector3(-0.88, 1.62, 1.16), "look_at": Vector3(0.00, 1.22, -0.40), "fov": 54.0, "trans": "orbit", "roll": 4.8},
-		{"time": dur * 0.65, "pos": Vector3(0.78, 1.52, 1.42), "look_at": Vector3(0.00, 1.26, -1.20), "fov": 58.0, "trans": "cut", "roll": -3.2},
-		{"time": dur * 0.81, "pos": Vector3(0.00, 1.94, 1.96), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-1.02, 1.78, 2.22), "look_at": Vector3(0.0, 1.22, -0.14), "fov": 58.0, "trans": "cut", "roll": 4.8},
+		{"time": dur * 0.20, "pos": Vector3(1.18, 1.90, 2.12), "look_at": Vector3(0.0, 1.26, -0.18), "fov": 58.0, "trans": "cut", "roll": -5.0},
+		{"time": dur * 0.46, "pos": Vector3(-1.08, 1.96, 2.14), "look_at": Vector3(0.0, 1.24, -0.44), "fov": 56.0, "trans": "orbit", "roll": 3.8},
+		{"time": dur * 0.65, "pos": Vector3(0.94, 1.92, 2.34), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": -2.6},
+		{"time": dur * 0.81, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_bastion_anvil(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(0.00, 1.36, 1.30), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 54.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.21, "pos": Vector3(0.80, 1.52, 1.28), "look_at": Vector3(0.02, 1.20, -0.16), "fov": 56.0, "trans": "cubic", "roll": -1.8},
-		{"time": dur * 0.47, "pos": Vector3(-0.68, 1.36, 1.24), "look_at": Vector3(0.00, 1.20, -0.52), "fov": 54.0, "trans": "cut", "roll": 2.2},
-		{"time": dur * 0.64, "pos": Vector3(0.00, 1.76, 1.66), "look_at": Vector3(0.00, 1.24, -1.16), "fov": 58.0, "trans": "cut", "roll": 0.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.94, 1.96), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(0.00, 1.72, 2.24), "look_at": Vector3(0.0, 1.22, -0.14), "fov": 58.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.21, "pos": Vector3(1.04, 1.90, 2.18), "look_at": Vector3(0.0, 1.24, -0.18), "fov": 58.0, "trans": "cubic", "roll": -1.6},
+		{"time": dur * 0.47, "pos": Vector3(-0.96, 1.78, 2.20), "look_at": Vector3(0.0, 1.24, -0.48), "fov": 56.0, "trans": "cut", "roll": 1.8},
+		{"time": dur * 0.64, "pos": Vector3(0.00, 2.04, 2.44), "look_at": Vector3(0.0, 1.24, -1.04), "fov": 58.0, "trans": "cut", "roll": 0.0},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 static func _build_shots_dread_creep(dur: float) -> Array:
 	return [
-		{"time": 0.00, "pos": Vector3(-1.10, 1.40, 1.20), "look_at": Vector3(0.02, 1.18, -0.14), "fov": 54.0, "trans": "cut", "roll": -3.4},
-		{"time": dur * 0.22, "pos": Vector3(-0.74, 1.48, 1.14), "look_at": Vector3(0.02, 1.24, -0.18), "fov": 52.0, "trans": "cubic", "roll": -2.2},
-		{"time": dur * 0.48, "pos": Vector3(0.88, 1.40, 1.24), "look_at": Vector3(0.00, 1.22, -0.68), "fov": 54.0, "trans": "cut", "roll": 3.0},
-		{"time": dur * 0.65, "pos": Vector3(-0.78, 1.68, 1.44), "look_at": Vector3(0.00, 1.28, -1.24), "fov": 58.0, "trans": "cut", "roll": -2.0},
-		{"time": dur * 0.82, "pos": Vector3(0.00, 1.94, 1.96), "look_at": Vector3(0.00, 1.16, -0.78), "fov": 62.0, "trans": "cubic", "roll": 0.0},
+		{"time": 0.00, "pos": Vector3(-1.24, 1.78, 2.18), "look_at": Vector3(0.0, 1.22, -0.14), "fov": 58.0, "trans": "cut", "roll": -2.8},
+		{"time": dur * 0.22, "pos": Vector3(-0.96, 1.86, 2.12), "look_at": Vector3(0.0, 1.26, -0.18), "fov": 56.0, "trans": "cubic", "roll": -1.8},
+		{"time": dur * 0.48, "pos": Vector3(1.08, 1.80, 2.18), "look_at": Vector3(0.0, 1.24, -0.52), "fov": 56.0, "trans": "cut", "roll": 2.4},
+		{"time": dur * 0.65, "pos": Vector3(-0.94, 1.98, 2.38), "look_at": Vector3(0.0, 1.26, -1.08), "fov": 58.0, "trans": "cut", "roll": -1.8},
+		{"time": dur * 0.82, "pos": Vector3(0.00, 2.26, 2.68), "look_at": Vector3(0.0, 1.18, -0.68), "fov": 62.0, "trans": "cubic", "roll": 0.0},
 	]
 
 
 const CARD_CAM_SHAKE_PRESETS := {
-	"SPEC_VAMPIRE":   {"cam": "vampire",   "shake_style": "blood_throb",     "shake_amp": 0.042, "fov_punch": -2.8},
-	"SPEC_STORM":     {"cam": "storm",     "shake_style": "electric_jitter", "shake_amp": 0.062, "fov_punch": -4.0},
-	"SPEC_PHOENIX":   {"cam": "phoenix",   "shake_style": "heat_roar",       "shake_amp": 0.054, "fov_punch": -3.4},
-	"SPEC_MIRROR":    {"cam": "mirror",    "shake_style": "shatter_snap",    "shake_amp": 0.058, "fov_punch": -3.6},
-	"SPEC_ALCHEMIST": {"cam": "alchemist", "shake_style": "boil_pop",        "shake_amp": 0.038, "fov_punch": -2.4},
-	"SPEC_MIDAS":     {"cam": "midas",     "shake_style": "heavy_thud",      "shake_amp": 0.058, "fov_punch": -3.0},
-	"SPEC_CHRONOS":   {"cam": "chronos",   "shake_style": "clock_tick",      "shake_amp": 0.034, "fov_punch": -4.2},
-	"SPEC_ORACLE":    {"cam": "chronos",   "shake_style": "clock_tick",      "shake_amp": 0.030, "fov_punch": -3.4},
-	"SPEC_JESTER":    {"cam": "jester",    "shake_style": "chaotic_wobble",  "shake_amp": 0.048, "fov_punch": -2.8},
-	"SPEC_HEX":       {"cam": "dread",     "shake_style": "blood_throb",     "shake_amp": 0.046, "fov_punch": -3.2},
-	"SPEC_MAGNET":    {"cam": "bastion",   "shake_style": "electric_jitter", "shake_amp": 0.050, "fov_punch": -3.4},
-	"SPEC_SHIELD":    {"cam": "bastion",   "shake_style": "heavy_thud",      "shake_amp": 0.066, "fov_punch": -3.6},
-	"SPEC_GAMBLER":   {"cam": "jester",    "shake_style": "chaotic_wobble",  "shake_amp": 0.044, "fov_punch": -2.6},
-	"SPEC_PLAGUE":    {"cam": "dread",     "shake_style": "frost_crack",     "shake_amp": 0.050, "fov_punch": -3.2},
-	"SPEC_CROWN":     {"cam": "midas",     "shake_style": "heavy_thud",      "shake_amp": 0.054, "fov_punch": -3.0},
-	"SPEC_ERA_RA":    {"cam": "phoenix",   "shake_style": "heat_roar",       "shake_amp": 0.058, "fov_punch": -3.6},
-	"SPEC_ERA_AQUILA":{"cam": "bastion",   "shake_style": "heavy_thud",      "shake_amp": 0.062, "fov_punch": -3.4},
-	"SPEC_ERA_GOLEM": {"cam": "bastion",   "shake_style": "heavy_thud",      "shake_amp": 0.064, "fov_punch": -3.6},
-	"SPEC_ERA_KRAKEN":{"cam": "storm",     "shake_style": "electric_jitter", "shake_amp": 0.060, "fov_punch": -3.8},
-	"SPEC_ERA_TOMMY": {"cam": "chronos",   "shake_style": "clock_tick",      "shake_amp": 0.052, "fov_punch": -4.0},
+	"SPEC_VAMPIRE":   {"cam": "vampire",   "shake_style": "blood_throb",     "shake_amp": 0.042, "fov_punch": -1.8},
+	"SPEC_STORM":     {"cam": "storm",     "shake_style": "electric_jitter", "shake_amp": 0.062, "fov_punch": -2.4},
+	"SPEC_PHOENIX":   {"cam": "phoenix",   "shake_style": "heat_roar",       "shake_amp": 0.054, "fov_punch": -2.2},
+	"SPEC_MIRROR":    {"cam": "mirror",    "shake_style": "shatter_snap",    "shake_amp": 0.058, "fov_punch": -2.2},
+	"SPEC_ALCHEMIST": {"cam": "alchemist", "shake_style": "boil_pop",        "shake_amp": 0.038, "fov_punch": -1.6},
+	"SPEC_MIDAS":     {"cam": "midas",     "shake_style": "heavy_thud",      "shake_amp": 0.058, "fov_punch": -2.0},
+	"SPEC_CHRONOS":   {"cam": "chronos",   "shake_style": "clock_tick",      "shake_amp": 0.034, "fov_punch": -2.6},
+	"SPEC_ORACLE":    {"cam": "chronos",   "shake_style": "clock_tick",      "shake_amp": 0.030, "fov_punch": -2.0},
+	"SPEC_JESTER":    {"cam": "jester",    "shake_style": "chaotic_wobble",  "shake_amp": 0.048, "fov_punch": -1.8},
+	"SPEC_HEX":       {"cam": "dread",     "shake_style": "blood_throb",     "shake_amp": 0.046, "fov_punch": -2.0},
+	"SPEC_MAGNET":    {"cam": "bastion",   "shake_style": "electric_jitter", "shake_amp": 0.050, "fov_punch": -2.0},
+	"SPEC_SHIELD":    {"cam": "bastion",   "shake_style": "heavy_thud",      "shake_amp": 0.066, "fov_punch": -2.2},
+	"SPEC_GAMBLER":   {"cam": "jester",    "shake_style": "chaotic_wobble",  "shake_amp": 0.044, "fov_punch": -1.8},
+	"SPEC_PLAGUE":    {"cam": "dread",     "shake_style": "frost_crack",     "shake_amp": 0.050, "fov_punch": -2.0},
+	"SPEC_CROWN":     {"cam": "midas",     "shake_style": "heavy_thud",      "shake_amp": 0.054, "fov_punch": -2.0},
+	"SPEC_ERA_RA":    {"cam": "phoenix",   "shake_style": "heat_roar",       "shake_amp": 0.058, "fov_punch": -2.2},
+	"SPEC_ERA_AQUILA":{"cam": "bastion",   "shake_style": "heavy_thud",      "shake_amp": 0.062, "fov_punch": -2.2},
+	"SPEC_ERA_GOLEM": {"cam": "bastion",   "shake_style": "heavy_thud",      "shake_amp": 0.064, "fov_punch": -2.2},
+	"SPEC_ERA_KRAKEN":{"cam": "storm",     "shake_style": "electric_jitter", "shake_amp": 0.060, "fov_punch": -2.4},
+	"SPEC_ERA_TOMMY": {"cam": "chronos",   "shake_style": "clock_tick",      "shake_amp": 0.052, "fov_punch": -2.4},
 }
 
 

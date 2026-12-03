@@ -253,6 +253,34 @@ const CARD_META := {
 	},
 }
 
+const HERO_SCALE_TABLE := {
+	"SPEC_VAMPIRE": 0.80,
+	"SPEC_STORM": 0.88,
+	"SPEC_PHOENIX": 0.88,
+	"SPEC_CHRONOS": 0.88,
+	"SPEC_MIRROR": 0.82,
+	"SPEC_ALCHEMIST": 0.94,
+	"SPEC_ORACLE": 0.78,
+	"SPEC_MIDAS": 1.20,
+	"SPEC_JESTER": 0.88,
+	"SPEC_HEX": 0.98,
+	"SPEC_MAGNET": 0.96,
+	"SPEC_SHIELD": 0.94,
+	"SPEC_GAMBLER": 0.86,
+	"SPEC_PLAGUE": 1.05,
+	"SPEC_CROWN": 1.06,
+	"SPEC_ERA_RA": 0.80,
+	"SPEC_ERA_AQUILA": 0.94,
+	"SPEC_ERA_GOLEM": 1.20,
+	"SPEC_ERA_KRAKEN": 1.02,
+	"SPEC_ERA_TOMMY": 0.86,
+}
+
+
+static func get_unified_hero_scale(cid: String) -> float:
+	return float(HERO_SCALE_TABLE.get(cid, 0.92))
+
+
 var _mode: String = "fpv_preview"
 var _card_id: String = "SPEC_STORM"
 var _accent: Color = Color(0.32, 0.92, 1.0)
@@ -267,8 +295,8 @@ var _rival_pos: Vector3 = Vector3(0.0, 1.15, -1.16)
 var _hand_pos: Vector3 = Vector3(0.0, 1.04, 0.72)
 
 var _cam: Camera3D = null
-var _cam_base_pos: Vector3 = Vector3(0.0, 1.88, 2.08)
-var _cam_base_look: Vector3 = Vector3(0.0, 1.08, -0.36)
+var _cam_base_pos: Vector3 = Vector3(0.0, 2.02, 2.68)
+var _cam_base_look: Vector3 = Vector3(0.0, 1.16, -0.22)
 var _cam_base_fov: float = 58.0
 
 var _overlay: Control = null
@@ -664,9 +692,9 @@ func _build_fpv_stage() -> void:
 	_reality_shift.register_wall_material(wall_shift_mat)
 
 	for wspec in [
-		{"pos": Vector3(0.0, 1.65, -2.55), "rot": Vector3.ZERO, "sz": Vector3(6.6, 3.8, 0.18)},
-		{"pos": Vector3(-2.85, 1.65, -0.55), "rot": Vector3(0.0, 68.0, 0.0), "sz": Vector3(5.2, 3.8, 0.18)},
-		{"pos": Vector3(2.85, 1.65, -0.55), "rot": Vector3(0.0, -68.0, 0.0), "sz": Vector3(5.2, 3.8, 0.18)},
+		{"pos": Vector3(0.0, 1.90, -2.55), "rot": Vector3.ZERO, "sz": Vector3(8.8, 5.2, 0.18)},
+		{"pos": Vector3(-3.35, 1.90, 0.25), "rot": Vector3(0.0, 68.0, 0.0), "sz": Vector3(7.6, 5.2, 0.18)},
+		{"pos": Vector3(3.35, 1.90, 0.25), "rot": Vector3(0.0, -68.0, 0.0), "sz": Vector3(7.6, 5.2, 0.18)},
 	]:
 		var wall := MeshInstance3D.new()
 		var w_box := BoxMesh.new()
@@ -976,7 +1004,7 @@ func _make_cel_quad(tex_path: String, grid: Vector2, w: float, h: float, glow_co
 
 
 func _attach_cel_slashes(col_a: Color, tint_a: Color, col_b: Color, tint_b: Color, royal_shift: float = 0.0) -> void:
-	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.30, 1.30, col_a, tint_a, 2.45, 3.1, 4)
+	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.05, 1.05, col_a, tint_a, 2.45, 3.1, 4)
 	_cel_slash_a = sa["node"] as MeshInstance3D
 	_cel_slash_a_mat = sa["mat"] as ShaderMaterial
 	_cel_slash_a_mat.set_shader_parameter("royal_shift", royal_shift)
@@ -985,7 +1013,7 @@ func _attach_cel_slashes(col_a: Color, tint_a: Color, col_b: Color, tint_b: Colo
 	_cel_slash_a.visible = false
 	_fx_root.add_child(_cel_slash_a)
 
-	var sb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.18, 1.18, col_b, tint_b, 2.25, 6.7, 5)
+	var sb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 0.96, 0.96, col_b, tint_b, 2.25, 6.7, 5)
 	_cel_slash_b = sb["node"] as MeshInstance3D
 	_cel_slash_b_mat = sb["mat"] as ShaderMaterial
 	_cel_slash_b_mat.set_shader_parameter("flip_x", 1.0)
@@ -1014,7 +1042,7 @@ func _spawn_glb_motes(parent_nd: Node3D, glb_path: String, count: int, mat: Mate
 			"pattern": pattern,
 			"base_scale": base_scale * _rng.randf_range(0.82, 1.24),
 			"angle": float(i) * (TAU / float(maxi(1, count))) + _rng.randf_range(-0.18, 0.18),
-			"rad": _rng.randf_range(0.18, 0.86),
+			"rad": _rng.randf_range(0.18, 0.72),
 			"spd": _rng.randf_range(0.75, 1.55),
 			"phase": _rng.randf(),
 		})
@@ -1089,13 +1117,13 @@ func _build_fx_rig() -> void:
 	_rune_seal_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_rune_seal_mat.albedo_color = Color(_accent.r, _accent.g, _accent.b, 0.0)
 
-	var sigil_cfg := _make_cel_quad(TEX_IMPACT_SHEET, Vector2(4.0, 4.0), 1.48, 1.48, _accent.lightened(0.15), Color(0.98, 0.99, 1.0, 1.0), 2.15, 2.7, 1)
+	var sigil_cfg := _make_cel_quad(TEX_IMPACT_SHEET, Vector2(4.0, 4.0), 1.18, 1.18, _accent.lightened(0.15), Color(0.98, 0.99, 1.0, 1.0), 2.15, 2.7, 1)
 	_seal_cel_outer = sigil_cfg["node"] as MeshInstance3D
 	_seal_cel_outer_mat = sigil_cfg["mat"] as ShaderMaterial
 	_seal_cel_outer.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	_rune_seal_root.add_child(_seal_cel_outer)
 
-	var mist_cfg := _make_cel_quad(TEX_MIST_SHEET, Vector2(4.0, 4.0), 1.72, 1.72, _accent, Color(_accent.r, _accent.g, _accent.b, 0.72), 0.95, 5.1, 0)
+	var mist_cfg := _make_cel_quad(TEX_MIST_SHEET, Vector2(4.0, 4.0), 1.38, 1.38, _accent, Color(_accent.r, _accent.g, _accent.b, 0.72), 0.95, 5.1, 0)
 	_seal_cel_mist = mist_cfg["node"] as MeshInstance3D
 	_seal_cel_mist_mat = mist_cfg["mat"] as ShaderMaterial
 	_seal_cel_mist_mat.set_shader_parameter("loop_sheet", 1.0)
@@ -1142,7 +1170,7 @@ func _build_fx_rig() -> void:
 
 func _build_storm_specific_rig(tex_path: String) -> void:
 	_vortex_root = Node3D.new()
-	_vortex_root.position = _impact_pos + Vector3(0.0, 1.18, 0.0)
+	_vortex_root.position = _impact_pos + Vector3(0.0, 0.96, 0.0)
 	_fx_root.add_child(_vortex_root)
 
 	# Hand-Drawn Cel Mist & Carved Sigil Storm Vortex Overhead (replaces flat TorusMesh rings)
@@ -1152,8 +1180,8 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 		var v_cfg := _make_cel_quad(
 			TEX_IMPACT_SHEET if use_sig else TEX_MIST_SHEET,
 			Vector2(4.0, 4.0),
-			1.28 - float(vi) * 0.24,
-			1.28 - float(vi) * 0.24,
+			0.98 - float(vi) * 0.18,
+			0.98 - float(vi) * 0.18,
 			Color(0.32, 0.94, 1.0, 1.0),
 			Color(0.75, 0.96, 1.0, 0.88 if not use_sig else 0.96),
 			2.1 if use_sig else 1.15,
@@ -1229,7 +1257,7 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 			"spd": 2.6 + float(rbi % 3) * 0.70,
 		})
 
-	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(0.28, 0.94, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 2.55, 3.3, 4)
+	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.05, 1.05, Color(0.28, 0.94, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), 2.55, 3.3, 4)
 	_cel_slash_a = sa["node"] as MeshInstance3D
 	_cel_slash_a_mat = sa["mat"] as ShaderMaterial
 	_cel_slash_a_mat.set_shader_parameter("royal_shift", 0.0)
@@ -1238,7 +1266,7 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 	_cel_slash_a.visible = false
 	_fx_root.add_child(_cel_slash_a)
 
-	var sb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.20, 1.20, Color(0.42, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 2.35, 7.9, 5)
+	var sb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 0.96, 0.96, Color(0.42, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 2.35, 7.9, 5)
 	_cel_slash_b = sb["node"] as MeshInstance3D
 	_cel_slash_b_mat = sb["mat"] as ShaderMaterial
 	_cel_slash_b_mat.set_shader_parameter("flip_x", 1.0)
@@ -1286,7 +1314,7 @@ func _build_storm_specific_rig(tex_path: String) -> void:
 			"mat": spmat,
 			"is_cel": not use_bolt_tex,
 			"angle": float(spi) * (TAU / 32.0) + _rng.randf_range(-0.2, 0.2),
-			"rad": _rng.randf_range(0.20, 0.96),
+			"rad": _rng.randf_range(0.18, 0.78),
 			"spd": _rng.randf_range(0.75, 1.85),
 			"phase": _rng.randf(),
 		})
@@ -1393,10 +1421,10 @@ func _build_vampire_specific_rig() -> void:
 				"wing_r": wing_r,
 				"angle": float(bi) * (TAU / 10.0),
 				"phase": ph,
-				"rad": _rng.randf_range(0.34, 0.80),
+				"rad": _rng.randf_range(0.28, 0.66),
 			})
 
-	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(0.96, 0.10, 0.20, 1.0), Color(1.0, 0.22, 0.30, 1.0), 2.50, 4.1, 4)
+	var sa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.05, 1.05, Color(0.96, 0.10, 0.20, 1.0), Color(1.0, 0.22, 0.30, 1.0), 2.50, 4.1, 4)
 	_cel_slash_a = sa["node"] as MeshInstance3D
 	_cel_slash_a_mat = sa["mat"] as ShaderMaterial
 	_cel_slash_a_mat.set_shader_parameter("royal_shift", 0.0)
@@ -1405,7 +1433,7 @@ func _build_vampire_specific_rig() -> void:
 	_cel_slash_a.visible = false
 	_fx_root.add_child(_cel_slash_a)
 
-	var sb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.18, 1.18, Color(0.92, 0.12, 0.26, 1.0), Color(1.0, 0.28, 0.38, 1.0), 2.25, 8.7, 5)
+	var sb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 0.96, 0.96, Color(0.92, 0.12, 0.26, 1.0), Color(1.0, 0.28, 0.38, 1.0), 2.25, 8.7, 5)
 	_cel_slash_b = sb["node"] as MeshInstance3D
 	_cel_slash_b_mat = sb["mat"] as ShaderMaterial
 	_cel_slash_b_mat.set_shader_parameter("flip_x", 1.0)
@@ -1496,7 +1524,7 @@ func _build_phoenix_specific_rig() -> void:
 		for fi in range(6):
 			var fm := MeshInstance3D.new()
 			var fq := QuadMesh.new()
-			fq.size = Vector2(0.24, 0.56)
+			fq.size = Vector2(0.18, 0.40)
 			fq.subdivide_depth = 8
 			fm.mesh = fq
 			var fmat := ShaderMaterial.new()
@@ -1513,7 +1541,7 @@ func _build_phoenix_specific_rig() -> void:
 			if is_instance_valid(wn):
 				var wm := MeshInstance3D.new()
 				var wq := QuadMesh.new()
-				wq.size = Vector2(0.20, 0.42)
+				wq.size = Vector2(0.15, 0.32)
 				wq.subdivide_depth = 6
 				wm.mesh = wq
 				var wmat := ShaderMaterial.new()
@@ -1528,7 +1556,7 @@ func _build_phoenix_specific_rig() -> void:
 		_hero_3d_root.visible = false
 		_fx_root.add_child(_hero_3d_root)
 
-	var pa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.32, 1.32, Color(1.0, 0.56, 0.14, 1.0), Color(1.0, 0.78, 0.45, 1.0), 2.55, 3.8, 4)
+	var pa := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.05, 1.05, Color(1.0, 0.56, 0.14, 1.0), Color(1.0, 0.78, 0.45, 1.0), 2.55, 3.8, 4)
 	_cel_slash_a = pa["node"] as MeshInstance3D
 	_cel_slash_a_mat = pa["mat"] as ShaderMaterial
 	_cel_slash_a_mat.set_shader_parameter("royal_shift", 1.0)
@@ -1537,7 +1565,7 @@ func _build_phoenix_specific_rig() -> void:
 	_cel_slash_a.visible = false
 	_fx_root.add_child(_cel_slash_a)
 
-	var pb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.18, 1.18, Color(1.0, 0.80, 0.24, 1.0), Color(1.0, 0.78, 0.45, 1.0), 2.35, 7.1, 5)
+	var pb := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 0.96, 0.96, Color(1.0, 0.80, 0.24, 1.0), Color(1.0, 0.78, 0.45, 1.0), 2.35, 7.1, 5)
 	_cel_slash_b = pb["node"] as MeshInstance3D
 	_cel_slash_b_mat = pb["mat"] as ShaderMaterial
 	_cel_slash_b_mat.set_shader_parameter("flip_x", 1.0)
@@ -1562,7 +1590,7 @@ func _build_phoenix_specific_rig() -> void:
 			"node": fm,
 			"mat": fc["mat"] as ShaderMaterial,
 			"angle": float(fi) * (TAU / 32.0),
-			"rad": _rng.randf_range(0.24, 1.00),
+			"rad": _rng.randf_range(0.20, 0.82),
 			"spd": _rng.randf_range(0.6, 1.5),
 			"phase": _rng.randf(),
 		})
@@ -1623,7 +1651,7 @@ func _build_chronos_specific_rig() -> void:
 			_fx_root.add_child(sh)
 			_glass_shards.append({
 				"node": sh,
-				"pos": _impact_pos + Vector3(_rng.randf_range(-0.80, 0.80), _rng.randf_range(0.18, 1.05), _rng.randf_range(-0.65, 0.30)),
+				"pos": _impact_pos + Vector3(_rng.randf_range(-0.68, 0.68), _rng.randf_range(0.16, 0.88), _rng.randf_range(-0.55, 0.25)),
 				"rot": Vector3(_rng.randf_range(-25.0, 25.0), _rng.randf_range(-40.0, 40.0), _rng.randf_range(0.0, 360.0)),
 			})
 	var sand_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.92, 0.42), Color(0.28, 0.20, 0.04), 0.96, 0.80, Color(0.65, 0.52, 0.10), 0.0012)
@@ -1752,8 +1780,8 @@ func _apply_animation_state(t: float) -> void:
 		if _card_id == "SPEC_VAMPIRE":
 			var tilt_x := sin(t * 2.8) * 10.5
 			var tilt_z := cos(t * 2.2) * 9.5
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.08, 0.34, ease_pop) + sin(t * 3.2) * 0.025, -0.14)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.68, 1.40, ease_pop)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.14, 0.42, ease_pop) + sin(t * 3.2) * 0.025, -0.14)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 0.80, ease_pop)
 			_hero_3d_root.rotation_degrees = Vector3(tilt_x, sin(t * 1.6) * 24.0, tilt_z)
 			if is_instance_valid(_vampire_eclipse_ring):
 				_vampire_eclipse_ring.rotation_degrees.z = t * 52.0
@@ -1763,8 +1791,8 @@ func _apply_animation_state(t: float) -> void:
 				_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.62) * 2.2, 0.0, 1.8))
 		elif _card_id == "SPEC_STORM":
 			var plunge := ease(clampf((t - 1.18) / 0.34, 0.0, 1.0), 2.2)
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.42, 0.54, plunge), -0.06)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.96, 1.44, plunge)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.08, 0.46, plunge), -0.06)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.60, 0.88, plunge)
 			_hero_3d_root.rotation_degrees = Vector3(-14.0, t * 34.0, -18.0 + sin(t * 5.0) * 6.0)
 			if _wind_plume_mat != null:
 				_wind_plume_mat.set_shader_parameter("time_sec", t)
@@ -1774,8 +1802,8 @@ func _apply_animation_state(t: float) -> void:
 			var fly_u := ease(clampf((t - fly_start) / 1.55, 0.0, 1.0), 1.8)
 			if fly_u >= 0.99:
 				_hero_3d_root.visible = false
-			_hero_3d_root.position = _impact_pos + Vector3(sin(fly_u * 2.4) * 0.45, lerpf(0.24, 0.56, ease_pop) + sin(t * 6.8) * 0.035 + fly_u * 2.25, -0.14 - fly_u * 1.85)
-			_hero_3d_root.scale = Vector3.ONE * (lerpf(0.68, 1.44, ease_pop) * (1.0 - fly_u * 0.36))
+			_hero_3d_root.position = _impact_pos + Vector3(sin(fly_u * 2.4) * 0.40, lerpf(0.24, 0.50, ease_pop) + sin(t * 6.8) * 0.025 + fly_u * 1.55, -0.14 - fly_u * 1.65)
+			_hero_3d_root.scale = Vector3.ONE * (lerpf(0.46, 0.88, ease_pop) * (1.0 - fly_u * 0.36))
 			_hero_3d_root.rotation_degrees = Vector3(-12.0 - fly_u * 22.0 + sin(t * 6.8) * 5.0, sin(t * 2.2) * 18.0 + fly_u * 16.0, -fly_u * 14.0)
 
 	if is_instance_valid(_hero_25d_root) and _card_id in ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_PHOENIX"]:
@@ -1850,7 +1878,7 @@ func _apply_animation_state(t: float) -> void:
 		if local_t >= 0.0 and local_t <= 0.75:
 			var u := local_t / 0.75
 			sr.visible = true
-			sr.scale = Vector3.ONE * lerpf(0.6, 3.7 + float(si) * 0.75, ease(u, 0.45))
+			sr.scale = Vector3.ONE * lerpf(0.45, 2.35 + float(si) * 0.45, ease(u, 0.45))
 			smat.albedo_color = Color(_accent.r, _accent.g, _accent.b, (1.0 - u) * 0.92)
 		else:
 			sr.visible = false
@@ -1917,85 +1945,85 @@ func _apply_animation_state(t: float) -> void:
 				var u := ease(t / 1.00, 0.5)
 				match mode_c:
 					"sky_plunge":
-						target_fov = lerpf(62.0, 56.0, u)
-						cam_off = Vector3(0.42 * (1.0 - u), lerpf(0.72, 0.08, u), 0.14 * (1.0 - u))
-						roll_deg = lerpf(3.2, -2.4, u)
+						target_fov = lerpf(62.0, 58.0, u)
+						cam_off = Vector3(0.36 * (1.0 - u), lerpf(0.46, 0.06, u), 0.10 * (1.0 - u))
+						roll_deg = lerpf(2.8, -2.0, u)
 					"low_prowl":
-						target_fov = lerpf(58.0, 54.0, u)
-						cam_off = Vector3(-0.62 * u, -0.24 * u, -0.06 * u)
-						look_off = Vector3(0.0, 0.14 * u, 0.08)
-						roll_deg = -4.2 * u
+						target_fov = lerpf(60.0, 56.0, u)
+						cam_off = Vector3(-0.52 * u, -0.18 * u, -0.04 * u)
+						look_off = Vector3(0.0, 0.10 * u, 0.06)
+						roll_deg = -3.4 * u
 					"dutch_whip":
-						target_fov = lerpf(60.0, 55.0, u)
-						cam_off = Vector3(0.74 * u, -0.04 * u, 0.04 * (1.0 - u))
-						roll_deg = 6.4 * u
+						target_fov = lerpf(60.0, 58.0, u)
+						cam_off = Vector3(0.62 * u, -0.04 * u, 0.04 * (1.0 - u))
+						roll_deg = 4.8 * u
 					"pendulum_freeze":
-						target_fov = lerpf(58.0, 52.0, u)
-						cam_off = Vector3(-0.82 * (1.0 - u), 0.04, 0.02)
+						target_fov = lerpf(60.0, 56.0, u)
+						cam_off = Vector3(-0.66 * (1.0 - u), 0.04, 0.02)
 					_:
-						target_fov = lerpf(60.0, 55.0, u)
-						cam_off = Vector3(0.0, -0.10 * u, 0.04)
+						target_fov = lerpf(60.0, 58.0, u)
+						cam_off = Vector3(0.0, -0.08 * u, 0.04)
 			elif t < 2.50:
 				var u := (t - 1.00) / 1.50
 				match mode_c:
 					"sky_plunge":
-						target_fov = lerpf(56.0, 64.0, sin(u * PI * 0.5))
-						cam_off = Vector3(-0.56 * sin(u * PI), lerpf(0.08, 0.56, u), 0.22 * u)
-						look_off = Vector3(0.0, 0.22, -0.22)
-						roll_deg = lerpf(-3.6, 4.4, u)
+						target_fov = lerpf(58.0, 62.0, sin(u * PI * 0.5))
+						cam_off = Vector3(-0.48 * sin(u * PI), lerpf(0.06, 0.42, u), 0.16 * u)
+						look_off = Vector3(0.0, 0.14, -0.14)
+						roll_deg = lerpf(-3.0, 3.6, u)
 					"low_prowl":
-						target_fov = lerpf(54.0, 60.0, u)
-						cam_off = Vector3(lerpf(-0.62, 0.66, sin(u * PI * 0.5)), -0.20, 0.10)
-						look_off = Vector3(0.0, 0.18, -0.24)
-						roll_deg = lerpf(-4.2, 3.8, u)
+						target_fov = lerpf(56.0, 60.0, u)
+						cam_off = Vector3(lerpf(-0.52, 0.56, sin(u * PI * 0.5)), -0.14, 0.08)
+						look_off = Vector3(0.0, 0.12, -0.16)
+						roll_deg = lerpf(-3.4, 3.2, u)
 					"dutch_whip":
-						target_fov = lerpf(55.0, 60.0, u)
-						cam_off = Vector3(lerpf(0.74, -0.76, u), 0.22 * sin(u * PI), 0.12)
-						look_off = Vector3(0.0, 0.14, -0.24)
-						roll_deg = lerpf(6.4, -7.0, u)
+						target_fov = lerpf(58.0, 60.0, u)
+						cam_off = Vector3(lerpf(0.62, -0.64, u), 0.16 * sin(u * PI), 0.10)
+						look_off = Vector3(0.0, 0.10, -0.16)
+						roll_deg = lerpf(4.8, -5.2, u)
 					"pendulum_freeze":
-						target_fov = 53.0 + sin(u * PI) * 7.0
-						cam_off = Vector3(lerpf(-0.84, 0.84, ease(u, 0.5)), 0.12, 0.14)
-						look_off = Vector3(0.0, 0.14, -0.18)
+						target_fov = 56.0 + sin(u * PI) * 4.0
+						cam_off = Vector3(lerpf(-0.68, 0.68, ease(u, 0.5)), 0.10, 0.12)
+						look_off = Vector3(0.0, 0.10, -0.14)
 					_:
-						target_fov = lerpf(55.0, 62.0, sin(u * PI * 0.5))
-						cam_off = Vector3(sin(u * PI) * 0.52, 0.30 * u, 0.18)
-						look_off = Vector3(0.0, 0.14, -0.26)
-						roll_deg = lerpf(-3.2, 3.0, u)
+						target_fov = lerpf(58.0, 62.0, sin(u * PI * 0.5))
+						cam_off = Vector3(sin(u * PI) * 0.44, 0.22 * u, 0.14)
+						look_off = Vector3(0.0, 0.10, -0.18)
+						roll_deg = lerpf(-2.8, 2.6, u)
 			elif t < 3.80:
 				var u := (t - 2.50) / 1.30
 				var ang := lerpf(-0.65, 0.65, u)
-				target_fov = 58.0 if mode_c != "pendulum_freeze" else 54.0
-				cam_off = Vector3(sin(ang) * 0.96, 0.24, cos(ang) * 0.38 + 0.06)
-				look_off = Vector3(0.0, 0.14, -0.20)
-				roll_deg = 0.0 if mode_c == "pendulum_freeze" else sin(ang) * -3.6
+				target_fov = 58.0 if mode_c != "pendulum_freeze" else 56.0
+				cam_off = Vector3(sin(ang) * 0.72, 0.18, cos(ang) * 0.24 + 0.04)
+				look_off = Vector3(0.0, 0.10, -0.16)
+				roll_deg = 0.0 if mode_c == "pendulum_freeze" else sin(ang) * -3.0
 			elif t < 4.80:
 				var quake := 1.0 - clampf((t - 3.80) / 1.00, 0.0, 1.0) * 0.6
 				if mode_c == "sky_plunge":
-					target_fov = 56.0 + (1.0 - quake) * 6.0
+					target_fov = 58.0 + (1.0 - quake) * 4.0
 					var jt := floorf(t * 95.0)
-					cam_off = Vector3(sin(jt * 19.7) * 0.036 * quake, cos(jt * 27.3) * 0.032 * quake, 0.20)
-					roll_deg = sin(jt * 13.5) * 3.4 * quake
+					cam_off = Vector3(sin(jt * 19.7) * 0.036 * quake, cos(jt * 27.3) * 0.032 * quake, 0.16)
+					roll_deg = sin(jt * 13.5) * 3.0 * quake
 				elif mode_c == "pendulum_freeze":
 					var tk := floorf(t * 10.0)
 					var snp := maxf(0.0, 1.0 - (t * 10.0 - tk) * 5.0)
-					target_fov = 54.0
-					cam_off = Vector3(sin(tk * 2.4) * 0.024 * snp, -snp * 0.018, 0.16)
+					target_fov = 56.0
+					cam_off = Vector3(sin(tk * 2.4) * 0.024 * snp, -snp * 0.018, 0.14)
 					roll_deg = cos(tk * 3.1) * 2.0 * snp
 				elif mode_c == "fortress_push":
-					target_fov = 56.0 + (1.0 - quake) * 6.0
-					cam_off = Vector3(0.0, -absf(sin(t * 22.0)) * 0.048 * quake, 0.22)
+					target_fov = 58.0 + (1.0 - quake) * 4.0
+					cam_off = Vector3(0.0, -absf(sin(t * 22.0)) * 0.048 * quake, 0.18)
 					roll_deg = sin(t * 16.0) * 1.6 * quake
 				else:
-					target_fov = 56.0 + (1.0 - quake) * 6.0
-					cam_off = Vector3(0.18 + sin(t * 84.0) * 0.032 * quake, -0.04 + cos(t * 72.0) * 0.025 * quake, 0.18)
-					roll_deg = 3.8 * sin(t * 15.0) * quake
-				look_off = Vector3(0.0, 0.10, -0.40)
+					target_fov = 58.0 + (1.0 - quake) * 4.0
+					cam_off = Vector3(0.14 + sin(t * 84.0) * 0.032 * quake, -0.04 + cos(t * 72.0) * 0.025 * quake, 0.16)
+					roll_deg = 3.2 * sin(t * 15.0) * quake
+				look_off = Vector3(0.0, 0.08, -0.28)
 			else:
 				var u := ease(clampf((t - 4.80) / maxf(0.4, dur_c - 4.80), 0.0, 1.0), 0.45)
 				target_fov = lerpf(62.0, _cam_base_fov, u)
-				cam_off = Vector3(0.0, lerpf(0.18, 0.0, u), lerpf(0.32, 0.0, u))
-			_cam.fov = clampf(target_fov, 50.0, 68.0)
+				cam_off = Vector3(0.0, lerpf(0.14, 0.0, u), lerpf(0.24, 0.0, u))
+			_cam.fov = clampf(target_fov, 54.0, 66.0)
 			_cam.look_at_from_position(_cam_base_pos + cam_off, _cam_base_look + look_off, Vector3.UP)
 			_cam.rotation_degrees.z += roll_deg
 
@@ -2023,7 +2051,7 @@ func _animate_storm(t: float) -> void:
 		elif t >= v_fade:
 			v_alpha = clampf(1.0 - (t - v_fade) / 1.10, 0.0, 1.0)
 		_vortex_root.visible = v_alpha > 0.01
-		_vortex_root.scale = Vector3.ONE * (0.48 + v_alpha * 0.92)
+		_vortex_root.scale = Vector3.ONE * (0.42 + v_alpha * 0.68)
 		for vi in range(_vortex_layers.size()):
 			var vr := _vortex_layers[vi]
 			if is_instance_valid(vr):
@@ -2065,7 +2093,7 @@ func _animate_storm(t: float) -> void:
 			nd.visible = true
 			var a := float(sp["angle"]) + life * 0.55
 			var r := float(sp["rad"]) * (0.45 + life * 0.95)
-			nd.position = _impact_pos + Vector3(cos(a) * r, life * 1.15, sin(a) * r)
+			nd.position = _impact_pos + Vector3(cos(a) * r, life * 0.92, sin(a) * r)
 			nd.rotation_degrees = Vector3(0.0, rad_to_deg(-a), 18.0 + life * 90.0)
 			if spmat != null:
 				spmat.set_shader_parameter("time_sec", t)
@@ -2231,7 +2259,7 @@ func _animate_phoenix(t: float) -> void:
 			var life := fmod((t - 1.28) * float(fd["spd"]) + float(fd["phase"]), 1.0)
 			var a := float(fd["angle"]) + life * 3.8
 			var r := float(fd["rad"]) * (0.35 + life * 0.95)
-			fm.position = _impact_pos + Vector3(cos(a) * r, 0.12 + life * 1.15, sin(a) * r)
+			fm.position = _impact_pos + Vector3(cos(a) * r, 0.12 + life * 0.92, sin(a) * r)
 			fm.rotation_degrees = Vector3(-18.0, rad_to_deg(-a), life * 210.0)
 			if fmat != null:
 				fmat.set_shader_parameter("time_sec", t)
@@ -2254,8 +2282,8 @@ func _animate_chronos(t: float) -> void:
 
 	if is_instance_valid(_hero_3d_root):
 		_hero_3d_root.visible = c_op > 0.01
-		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.24, 0.54, c_pop) + sin(t * 2.4) * 0.025, -0.18)
-		_hero_3d_root.scale = Vector3.ONE * lerpf(0.70, 1.48, c_pop)
+		_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.22, 0.48, c_pop) + sin(t * 2.4) * 0.025, -0.18)
+		_hero_3d_root.scale = Vector3.ONE * lerpf(0.46, 0.88, c_pop)
 		_hero_3d_root.rotation_degrees = Vector3(-8.0, sin(t * 1.4) * 22.0, 0.0)
 
 	# Rewind gear rings & clock hands sharply during time-freeze burst (1.56s - 3.60s)
@@ -2427,7 +2455,7 @@ func _draw_overlay() -> void:
 		var bu := clampf((_t - 1.62) / 0.22, 0.0, 1.0)
 		var out_a := 1.0 if _t < 3.10 else clampf(1.0 - (_t - 3.10) / 0.55, 0.0, 1.0)
 		var slam_sc := lerpf(1.26, 1.0, ease(bu, 0.35))
-		var banner_y := clampf(vs.y * 0.13, 52.0, 108.0)
+		var banner_y := clampf(vs.y * 0.085, 36.0, 68.0)
 		var f_sz := clampi(int(round(clampf(vs.x * 0.028, 20.0, 34.0) * slam_sc)), 18, 40)
 		var sub_sz := clampi(int(round(clampf(vs.x * 0.013, 12.0, 16.0))), 11, 16)
 		var box_w := maxf(180.0, minf(vs.x - 40.0, 680.0))
@@ -2509,17 +2537,17 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = _mirror_surface_mat
 					elif nm == "MirrorGlassR":
 						mi.material_override = _mirror_shard_surface_mat
-				_hero_3d_root.position = Vector3(0.0, 0.12, -0.18)
+				_hero_3d_root.position = Vector3(0.0, 0.06, -0.18)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.028, "base_scale": 1.48})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.028, "base_scale": get_unified_hero_scale("SPEC_MIRROR")})
 
 			_attach_cel_slashes(Color(0.45, 0.92, 1.0, 1.0), Color(0.84, 0.98, 1.0, 1.0), Color(0.78, 0.96, 1.0, 1.0), Color(0.88, 0.99, 1.0, 1.0), 0.0)
 
 			for mi in range(2):
 				var mc := _create_card_quad_node(tex_path, CARD_BACK_TEX, _accent, Vector2(0.18, 0.26))
-				mc.position = Vector3((-0.62 if mi == 0 else 0.62), 0.42, 0.06)
+				mc.position = Vector3((-0.50 if mi == 0 else 0.50), 0.40, 0.06)
 				_hybrid_stage_root.add_child(mc)
-				_hybrid_spinners.append({"node": mc, "spin_y": 140.0 if mi == 0 else -140.0, "bob": 0.08, "base_scale": 1.05})
+				_hybrid_spinners.append({"node": mc, "spin_y": 140.0 if mi == 0 else -140.0, "bob": 0.08, "base_scale": 0.92})
 
 			# 28 Faceted True-3D Shattered Crystal Shards (power_mirror_shard.glb)
 			_shard_template = load(GLB_MIRROR_SHARD) as PackedScene if ResourceLoader.exists(GLB_MIRROR_SHARD) else null
@@ -2581,9 +2609,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = ret_glass
 					elif nm == "ElixirLiquidSurface":
 						mi.material_override = _fluid_mat
-				_hero_3d_root.position = Vector3(0.0, 0.14, -0.06)
+				_hero_3d_root.position = Vector3(0.0, 0.06, -0.06)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.02, "base_scale": 1.48})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 12.0, "bob": 0.02, "base_scale": get_unified_hero_scale("SPEC_ALCHEMIST")})
 
 			# 18 Bubbling Emerald Sculpted 3D Elixir Droplets popping out of crucible (zero SphereMesh!)
 			var ed_tmpl: PackedScene = load(GLB_LIQUID_DROP) as PackedScene if ResourceLoader.exists(GLB_LIQUID_DROP) else null
@@ -2611,8 +2639,8 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var m_cfg := _make_cel_quad(
 					TEX_IMPACT_SHEET if is_rune else TEX_MIST_SHEET,
 					Vector2(4.0, 4.0),
-					1.36 - float(ai) * 0.24,
-					1.36 - float(ai) * 0.24,
+					1.08 - float(ai) * 0.18,
+					1.08 - float(ai) * 0.18,
 					Color(0.56, 0.98, 0.44, 1.0) if ai != 2 else Color(1.0, 0.86, 0.34, 1.0),
 					Color(0.76, 1.0, 0.68, 0.82),
 					2.1 if is_rune else 1.25,
@@ -2623,12 +2651,12 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var mmat := m_cfg["mat"] as ShaderMaterial
 				mmat.set_shader_parameter("loop_sheet", 1.0)
 				mmat.set_shader_parameter("blend_next", 0.55)
-				mi.position = Vector3(0.0, 0.08 + float(ai) * 0.16, 0.0)
+				mi.position = Vector3(0.0, 0.08 + float(ai) * 0.14, 0.0)
 				mi.rotation_degrees = Vector3(-90.0, float(ai) * 40.0, 0.0)
 				_hybrid_stage_root.add_child(mi)
 				_alc_mist_rings.append({"node": mi, "mat": mmat, "spin": (90.0 if ai % 2 == 0 else -110.0)})
 
-			var alc_slash := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.26, 1.26, Color(0.45, 0.96, 0.48, 1.0), Color(0.84, 1.0, 0.72, 1.0), 2.35, 5.4, 4)
+			var alc_slash := _make_cel_quad(TEX_SLASH_SHEET, Vector2(6.0, 4.0), 1.05, 1.05, Color(0.45, 0.96, 0.48, 1.0), Color(0.84, 1.0, 0.72, 1.0), 2.35, 5.4, 4)
 			_cel_slash_a = alc_slash["node"] as MeshInstance3D
 			_cel_slash_a_mat = alc_slash["mat"] as ShaderMaterial
 			_cel_slash_a_mat.set_shader_parameter("royal_shift", 0.0)
@@ -2675,9 +2703,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = pup_m
 					else:
 						mi.material_override = sun_m
-				_hero_3d_root.position = Vector3(0.0, 0.52, -0.18)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.18)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.52})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": get_unified_hero_scale("SPEC_ORACLE")})
 			_attach_cel_slashes(Color(0.38, 0.98, 0.84, 1.0), Color(0.84, 1.0, 0.94, 1.0), Color(0.76, 0.56, 1.0, 1.0), Color(0.94, 0.84, 1.0, 1.0), 0.4)
 			var o_shard_m := _make_3d_hero_mat("res://assets/textures/power_heroes/mirror_marble_ink.png", Color(0.45, 0.98, 0.86), Color(0.14, 0.10, 0.28), 0.92, 0.84, Color(0.28, 0.88, 0.74), 0.0016)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_MIRROR_SHARD, 14, o_shard_m, "orbit", 0.52)
@@ -2726,10 +2754,10 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.position = kf["pos"] as Vector3
 						mi.rotation_degrees = kf["rot"] as Vector3
 						mi.set_meta("base_rx", mi.rotation_degrees.x)
-				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.38, -0.14)
 				_hero_3d_root.rotation_degrees = Vector3(14.0, 12.0, 0.0)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.50})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": get_unified_hero_scale("SPEC_MIDAS")})
 			_attach_cel_slashes(Color(1.0, 0.84, 0.24, 1.0), Color(1.0, 0.94, 0.68, 1.0), Color(1.0, 0.68, 0.14, 1.0), Color(1.0, 0.88, 0.50, 1.0), 1.0)
 			var florin_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.90, 0.32), Color(0.28, 0.18, 0.02), 0.96, 0.82, Color(0.42, 0.30, 0.04), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 26, florin_mat, "rain_bounce", 0.78)
@@ -2764,12 +2792,12 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = bell_m
 					else:
 						mi.material_override = mask_m
-				_hero_3d_root.position = Vector3(0.0, 0.48, -0.16)
+				_hero_3d_root.position = Vector3(0.0, 0.38, -0.16)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 20.0, "bob": 0.055, "base_scale": 1.54})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 20.0, "bob": 0.055, "base_scale": get_unified_hero_scale("SPEC_JESTER")})
 			for psi in range(4):
 				var str_qm := QuadMesh.new()
-				str_qm.size = Vector2(0.008, 0.85)
+				str_qm.size = Vector2(0.007, 0.66)
 				var str_mi := MeshInstance3D.new()
 				str_mi.mesh = str_qm
 				var str_mat := StandardMaterial3D.new()
@@ -2781,8 +2809,8 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				str_mat.emission = str_mat.albedo_color
 				str_mat.emission_energy_multiplier = 1.4
 				str_mi.material_override = str_mat
-				var sx := lerpf(-0.34, 0.34, float(psi) / 3.0)
-				str_mi.position = Vector3(sx, 0.92, -0.18 + float(psi % 2) * 0.04)
+				var sx := lerpf(-0.28, 0.28, float(psi) / 3.0)
+				str_mi.position = Vector3(sx, 0.72, -0.18 + float(psi % 2) * 0.04)
 				str_mi.rotation_degrees = Vector3(0.0, 0.0, (float(psi) - 1.5) * 6.5)
 				_hybrid_stage_root.add_child(str_mi)
 				_hybrid_spinners.append({"node": str_mi, "spin_z": 4.2 if psi % 2 == 0 else -4.2, "bob": 0.035, "phase": float(psi) * 0.9})
@@ -2790,9 +2818,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 			for ci in range(6):
 				var a := float(ci) * (TAU / 6.0)
 				var jc := _create_card_quad_node(CARD_BACK_TEX, CARD_BACK_TEX, _accent if ci % 2 == 0 else Color(1.0, 0.82, 0.28), Vector2(0.14, 0.20))
-				jc.position = Vector3(cos(a) * 0.72, 0.42 + float(ci % 3) * 0.12, -0.20 + sin(a) * 0.36)
+				jc.position = Vector3(cos(a) * 0.58, 0.38 + float(ci % 3) * 0.10, -0.20 + sin(a) * 0.30)
 				_hybrid_stage_root.add_child(jc)
-				_hybrid_spinners.append({"node": jc, "spin_y": 240.0, "bob": 0.10, "phase": a, "base_scale": 0.95})
+				_hybrid_spinners.append({"node": jc, "spin_y": 240.0, "bob": 0.10, "phase": a, "base_scale": 0.88})
 			var j_coin_m := _make_3d_hero_mat("res://assets/textures/power_heroes/jester_silk_ink.png", Color(0.98, 0.48, 0.94), Color(0.24, 0.04, 0.26), 0.88, 0.76, Color(0.55, 0.14, 0.52), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, j_coin_m, "burst", 0.72)
 
@@ -2815,13 +2843,13 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = chn_m
 					else:
 						mi.material_override = book_m
-				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.56})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": get_unified_hero_scale("SPEC_HEX")})
 			_attach_cel_slashes(Color(0.68, 0.28, 1.0, 1.0), Color(0.88, 0.68, 1.0, 1.0), Color(0.45, 0.16, 0.85, 1.0), Color(0.82, 0.56, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
-				var m_cfg := _make_cel_quad(TEX_IMPACT_SHEET if is_rune else TEX_MIST_SHEET, Vector2(4.0, 4.0), 1.38 - float(ai) * 0.22, 1.38 - float(ai) * 0.22, Color(0.68, 0.28, 1.0, 1.0), Color(0.84, 0.64, 1.0, 0.82), 2.1 if is_rune else 1.25, 2.3 + float(ai) * 2.1, 2 + ai)
+				var m_cfg := _make_cel_quad(TEX_IMPACT_SHEET if is_rune else TEX_MIST_SHEET, Vector2(4.0, 4.0), 1.08 - float(ai) * 0.18, 1.08 - float(ai) * 0.18, Color(0.68, 0.28, 1.0, 1.0), Color(0.84, 0.64, 1.0, 0.82), 2.1 if is_rune else 1.25, 2.3 + float(ai) * 2.1, 2 + ai)
 				var mi := m_cfg["node"] as MeshInstance3D
 				var mmat := m_cfg["mat"] as ShaderMaterial
 				mmat.set_shader_parameter("loop_sheet", 1.0)
@@ -2855,9 +2883,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = pol_s_m
 					else:
 						mi.material_override = mag_m
-				_hero_3d_root.position = Vector3(0.0, 0.50, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05, "base_scale": 1.54})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.05, "base_scale": get_unified_hero_scale("SPEC_MAGNET")})
 			_magnet_arcs_mesh = ImmediateMesh.new()
 			_magnet_arcs_inst = MeshInstance3D.new()
 			_magnet_arcs_inst.mesh = _magnet_arcs_mesh
@@ -2926,7 +2954,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var wh_m := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.84, 0.32), Color(0.26, 0.14, 0.03), 0.92, 0.74, Color(0.24, 0.16, 0.03), 0.0024)
 				for nm in _hero_3d_parts.keys():
 					(_hero_3d_parts[nm] as MeshInstance3D).material_override = wh_m
-				_hero_3d_root.position = Vector3(0.0, 0.48, -0.26)
+				_hero_3d_root.position = Vector3(0.0, 0.46, -0.24)
 				_hybrid_stage_root.add_child(_hero_3d_root)
 			_gambler_dice_root = _load_glb_scene(GLB_GAMBLER_DICE)
 			if _gambler_dice_root != null:
@@ -2955,8 +2983,8 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 					_hybrid_stage_root.add_child(rd)
 					_gambler_rain_dice.append({
 						"node": rd,
-						"x": _rng.randf_range(-1.18, 1.18),
-						"z": _rng.randf_range(-0.64, 0.68),
+						"x": _rng.randf_range(-0.95, 0.95),
+						"z": _rng.randf_range(-0.56, 0.56),
 						"phase": float(di) * 0.024,
 						"spin": Vector3(_rng.randf_range(380, 680), _rng.randf_range(340, 620), _rng.randf_range(300, 560)),
 					})
@@ -2983,18 +3011,18 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = icrc_m
 					else:
 						mi.material_override = pmask_m
-				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": 1.52})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.045, "base_scale": get_unified_hero_scale("SPEC_PLAGUE")})
 			# Bleach Captain Hitsugaya Daiguren Hyorinmaru 4-Petal Ice Flower Halo (cleanly behind 3D mask!)
-			var ice_fl := _spawn_c4_25d_quad("res://assets/textures/power_c4/plague_ice_flower_25d.png", Vector2(1.56, 1.56), Vector3(0.0, 0.56, -0.48), Color(0.45, 0.96, 1.0))
+			var ice_fl := _spawn_c4_25d_quad("res://assets/textures/power_c4/plague_ice_flower_25d.png", Vector2(1.12, 1.12), Vector3(0.0, 0.46, -0.44), Color(0.45, 0.96, 1.0))
 			if ice_fl != null:
 				_hybrid_stage_root.add_child(ice_fl)
 				_hybrid_spinners.append({"node": ice_fl, "spin_z": 48.0, "bob": 0.02, "base_scale": 1.0})
 			_attach_cel_slashes(Color(0.42, 0.94, 0.72, 1.0), Color(0.78, 1.0, 0.92, 1.0), Color(0.58, 0.96, 1.0, 1.0), Color(0.86, 1.0, 1.0, 1.0), 0.0)
 			for ai in range(2):
 				var is_rune := (ai == 1)
-				var m_cfg := _make_cel_quad(TEX_IMPACT_SHEET if is_rune else TEX_MIST_SHEET, Vector2(4.0, 4.0), 1.40 - float(ai) * 0.24, 1.40 - float(ai) * 0.24, Color(0.42, 0.94, 0.78, 1.0), Color(0.76, 1.0, 0.94, 0.82), 2.0 if is_rune else 1.25, 3.1 + float(ai) * 2.0, 2 + ai)
+				var m_cfg := _make_cel_quad(TEX_IMPACT_SHEET if is_rune else TEX_MIST_SHEET, Vector2(4.0, 4.0), 1.08 - float(ai) * 0.18, 1.08 - float(ai) * 0.18, Color(0.42, 0.94, 0.78, 1.0), Color(0.76, 1.0, 0.94, 0.82), 2.0 if is_rune else 1.25, 3.1 + float(ai) * 2.0, 2 + ai)
 				var mi := m_cfg["node"] as MeshInstance3D
 				var mmat := m_cfg["mat"] as ShaderMaterial
 				mmat.set_shader_parameter("loop_sheet", 1.0)
@@ -3004,7 +3032,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				_hybrid_stage_root.add_child(mi)
 				_alc_mist_rings.append({"node": mi, "mat": mmat, "spin": (85.0 if ai % 2 == 0 else -105.0)})
 			var ice_sh_m := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.62, 0.98, 1.0), Color(0.08, 0.34, 0.48), 0.98, 0.88, Color(0.32, 0.92, 0.94), 0.0018)
-			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 22, ice_sh_m, "erupt", 0.95)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 22, ice_sh_m, "erupt", 0.90)
 
 		"SPEC_ERA_RA":
 			_hero_25d_root = null
@@ -3018,7 +3046,7 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 					(_hero_3d_parts[nm] as MeshInstance3D).material_override = ra_gold
 				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 28.0, "bob": 0.05, "base_scale": 1.48})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 28.0, "bob": 0.05, "base_scale": get_unified_hero_scale("SPEC_ERA_RA")})
 			_attach_cel_slashes(Color(1.0, 0.84, 0.22, 1.0), Color(1.0, 0.96, 0.72, 1.0), Color(1.0, 0.56, 0.14, 1.0), Color(1.0, 0.88, 0.46, 1.0), 1.0)
 			var ra_fl := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.08, 0.88, 0.28), Color(0.30, 0.18, 0.02), 0.95, 0.82, Color(0.55, 0.35, 0.04), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 18, ra_fl, "rise", 0.75)
@@ -3033,9 +3061,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var aq_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/royal_crimson_velvet_ink.png", Color(0.98, 0.28, 0.24), Color(0.28, 0.04, 0.04), 0.85, 0.75, Color(0.35, 0.08, 0.04), 0.0024)
 				for nm in _hero_3d_parts.keys():
 					(_hero_3d_parts[nm] as MeshInstance3D).material_override = aq_mat
-				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.10, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.04, "base_scale": 1.44})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 18.0, "bob": 0.04, "base_scale": get_unified_hero_scale("SPEC_ERA_AQUILA")})
 			_attach_cel_slashes(Color(1.0, 0.30, 0.24, 1.0), Color(1.0, 0.84, 0.32, 1.0), Color(0.92, 0.18, 0.18, 1.0), Color(1.0, 0.76, 0.38, 1.0), 1.0)
 			var aq_sp := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.04, 0.86, 0.34), Color(0.28, 0.16, 0.02), 0.94, 0.82, Color(0.34, 0.22, 0.04), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 16, aq_sp, "orbit", 0.72)
@@ -3050,12 +3078,12 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var go_mat := _make_3d_hero_mat("res://assets/textures/relics/relic_stone_normal.png", Color(0.86, 0.48, 0.24), Color(0.24, 0.08, 0.02), 0.78, 0.45, Color(0.45, 0.18, 0.04), 0.0026)
 				for nm in _hero_3d_parts.keys():
 					(_hero_3d_parts[nm] as MeshInstance3D).material_override = go_mat
-				_hero_3d_root.position = Vector3(0.0, 0.44, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.38, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.035, "base_scale": 1.46})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 14.0, "bob": 0.035, "base_scale": get_unified_hero_scale("SPEC_ERA_GOLEM")})
 			_attach_cel_slashes(Color(0.98, 0.56, 0.18, 1.0), Color(1.0, 0.86, 0.44, 1.0), Color(0.84, 0.34, 0.12, 1.0), Color(1.0, 0.74, 0.34, 1.0), 1.0)
 			var go_sh := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.0, 0.70, 0.24), Color(0.26, 0.12, 0.02), 0.92, 0.70, Color(0.48, 0.24, 0.02), 0.0016)
-			_spawn_glb_motes(_hybrid_stage_root, GLB_HEX_THORN, 16, go_sh, "erupt", 0.82)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_HEX_THORN, 16, go_sh, "erupt", 0.78)
 
 		"SPEC_ERA_KRAKEN":
 			_hero_25d_root = null
@@ -3067,12 +3095,12 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var kr_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.18, 0.86, 0.76), Color(0.04, 0.22, 0.24), 0.94, 0.82, Color(0.12, 0.55, 0.52), 0.0022)
 				for nm in _hero_3d_parts.keys():
 					(_hero_3d_parts[nm] as MeshInstance3D).material_override = kr_mat
-				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 24.0, "bob": 0.05, "base_scale": 1.44})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 24.0, "bob": 0.05, "base_scale": get_unified_hero_scale("SPEC_ERA_KRAKEN")})
 			_attach_cel_slashes(Color(0.18, 0.88, 0.78, 1.0), Color(0.76, 1.0, 0.94, 1.0), Color(0.12, 0.54, 0.62, 1.0), Color(0.55, 0.96, 0.92, 1.0), 1.0)
 			var kr_sh := _make_3d_hero_mat("res://assets/textures/power_heroes/frost_ice_crystal_ink.png", Color(0.24, 0.92, 0.84), Color(0.04, 0.26, 0.28), 0.96, 0.86, Color(0.18, 0.65, 0.60), 0.0016)
-			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 18, kr_sh, "orbit", 0.86)
+			_spawn_glb_motes(_hybrid_stage_root, GLB_ICICLE_SHARD, 18, kr_sh, "orbit", 0.82)
 
 		"SPEC_ERA_TOMMY":
 			_hero_25d_root = null
@@ -3084,9 +3112,9 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 				var tm_mat := _make_3d_hero_mat("res://assets/textures/power_heroes/royal_crimson_velvet_ink.png", Color(1.0, 0.36, 0.28), Color(0.26, 0.04, 0.04), 0.94, 0.80, Color(0.45, 0.12, 0.06), 0.0024)
 				for nm in _hero_3d_parts.keys():
 					(_hero_3d_parts[nm] as MeshInstance3D).material_override = tm_mat
-				_hero_3d_root.position = Vector3(0.0, 0.46, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 36.0, "bob": 0.04, "base_scale": 1.46})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 36.0, "bob": 0.04, "base_scale": get_unified_hero_scale("SPEC_ERA_TOMMY")})
 			_attach_cel_slashes(Color(1.0, 0.34, 0.28, 1.0), Color(1.0, 0.86, 0.38, 1.0), Color(0.84, 0.18, 0.18, 1.0), Color(1.0, 0.72, 0.42, 1.0), 1.0)
 			var tm_fl := _make_3d_hero_mat("res://assets/textures/power_heroes/gilded_brass_ink.png", Color(1.06, 0.88, 0.34), Color(0.28, 0.16, 0.02), 0.96, 0.82, Color(0.45, 0.32, 0.05), 0.0014)
 			_spawn_glb_motes(_hybrid_stage_root, GLB_GOLD_FLORIN, 20, tm_fl, "rain_bounce", 0.74)
@@ -3110,16 +3138,16 @@ func _build_hybrid_power_rig(card_id: String, tex_path: String) -> void:
 						mi.material_override = cr_gem_m
 					else:
 						mi.material_override = cr_gold_m
-				_hero_3d_root.position = Vector3(0.0, 0.48, -0.14)
+				_hero_3d_root.position = Vector3(0.0, 0.42, -0.14)
 				_hybrid_stage_root.add_child(_hero_3d_root)
-				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": 1.52})
+				_hybrid_spinners.append({"node": _hero_3d_root, "spin_y": 16.0, "bob": 0.04, "base_scale": get_unified_hero_scale("SPEC_CROWN")})
 			# Sovereign Decree Parchment + Flanking Banners cleanly clear behind the 10x Imperial Crown
-			var cr_dec := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.96, 1.04), Vector3(0.0, 0.54, -0.48), Color(1.0, 0.88, 0.36))
+			var cr_dec := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.76, 0.82), Vector3(0.0, 0.44, -0.44), Color(1.0, 0.88, 0.36))
 			if cr_dec != null:
 				_hybrid_stage_root.add_child(cr_dec)
 				_hybrid_spinners.append({"node": cr_dec, "spin_y": 0.0, "bob": 0.025, "base_scale": 1.0})
 			for b_side in [-1.0, 1.0]:
-				var bn_nd := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.24, 0.72), Vector3(b_side * 0.82, 0.58, -0.38), Color(0.98, 0.24, 0.28))
+				var bn_nd := _spawn_c4_25d_quad("res://assets/textures/power_c4/crown_decree_25d.png", Vector2(0.20, 0.58), Vector3(b_side * 0.64, 0.48, -0.38), Color(0.98, 0.24, 0.28))
 				if bn_nd != null:
 					bn_nd.rotation_degrees = Vector3(0.0, b_side * -14.0, b_side * 4.0)
 					_hybrid_stage_root.add_child(bn_nd)
@@ -3249,7 +3277,7 @@ func _animate_hybrid_power(t: float) -> void:
 		var b_pos: Vector3 = sp["base_pos"]
 		var b_rot: Vector3 = sp["base_rot"]
 		var base_sc := float(sp.get("base_scale", 1.0))
-		var climax_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.14
+		var climax_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.08
 		var s_sc := maxf(0.05, env * base_sc * climax_surge)
 		nd.scale = Vector3.ONE * s_sc
 		nd.rotation_degrees = b_rot + Vector3(float(sp.get("spin_x", 0.0)), float(sp.get("spin_y", 0.0)), float(sp.get("spin_z", 0.0))) * t
@@ -3344,9 +3372,9 @@ func _animate_hybrid_power(t: float) -> void:
 				var slam_u := ease(clampf((t - 1.20) / 0.36, 0.0, 1.0), 2.1)
 				var s_l := _hero_3d_parts.get("ShieldLeft", null) as Node3D
 				var s_r := _hero_3d_parts.get("ShieldRight", null) as Node3D
-				var sh_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.12
-				_hero_3d_root.position = Vector3(0.0, lerpf(0.48, 0.12, slam_u), 0.02)
-				_hero_3d_root.scale = Vector3.ONE * maxf(0.001, env * lerpf(1.12, 1.48, slam_u) * sh_surge)
+				var sh_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.08
+				_hero_3d_root.position = Vector3(0.0, lerpf(0.34, 0.08, slam_u), 0.02)
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.001, env * lerpf(0.72, get_unified_hero_scale("SPEC_SHIELD"), slam_u) * sh_surge)
 				_hero_3d_root.rotation_degrees = Vector3(0.0, sin(t * 1.4) * 14.0, 0.0)
 				if is_instance_valid(s_l):
 					s_l.position.x = lerpf(-0.22, -0.02, slam_u)
@@ -3355,8 +3383,8 @@ func _animate_hybrid_power(t: float) -> void:
 			"SPEC_GAMBLER":
 				_hero_3d_root.visible = env > 0.02
 				var w_spin := ease(clampf((t - 0.65) / 2.25, 0.0, 1.0), 0.35) * 1080.0
-				var g_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.12
-				_hero_3d_root.scale = Vector3.ONE * maxf(0.001, env * 1.48 * g_surge)
+				var g_surge := 1.0 + exp(-pow((t - hitstop_t) * 2.6, 2.0)) * 0.08
+				_hero_3d_root.scale = Vector3.ONE * maxf(0.001, env * get_unified_hero_scale("SPEC_GAMBLER") * g_surge)
 				_hero_3d_root.rotation_degrees = Vector3(-6.0, sin(t * 1.3) * 12.0, 0.0)
 				var f_wheel := _hero_3d_parts.get("FortuneWheel", null) as Node3D
 				var w_ptr := _hero_3d_parts.get("WheelPointer", null) as Node3D
@@ -3370,7 +3398,7 @@ func _animate_hybrid_power(t: float) -> void:
 					var bounce_h := absf(sin(d_u * PI * 3.0)) * 0.24 * (1.0 - d_u)
 					_gambler_dice_root.position = Vector3(sin(t * 2.2) * 0.14 * (1.0 - d_u), 0.16 + bounce_h, lerpf(-0.34, 0.12, ease(d_u, 0.5)))
 					_gambler_dice_root.rotation_degrees = Vector3((1.0 - d_u) * 540.0, (1.0 - d_u) * 420.0 + 18.0, (1.0 - d_u) * 320.0)
-					_gambler_dice_root.scale = Vector3.ONE * maxf(0.001, env * 1.42)
+					_gambler_dice_root.scale = Vector3.ONE * maxf(0.001, env * 1.05)
 			"SPEC_PLAGUE":
 				var fc := _hero_3d_parts.get("FrostCrown", null) as Node3D
 				if is_instance_valid(fc):
@@ -3496,7 +3524,7 @@ func _animate_glb_motes(t: float, env: float) -> void:
 					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.4, 0.40, 1.15) * env
 				_:
 					var r_u := rad * (0.55 + life * 0.55)
-					nd.position = origin + Vector3(cos(a + life * 2.4) * r_u, 0.08 + life * 0.96, sin(a + life * 2.4) * r_u)
+					nd.position = origin + Vector3(cos(a + life * 2.4) * r_u, 0.08 + life * 0.80, sin(a + life * 2.4) * r_u)
 					nd.rotation_degrees = Vector3(life * 210.0, rad_to_deg(-a), life * 140.0)
 					nd.scale = Vector3.ONE * base_sc * clampf(sin(life * PI) * 1.35, 0.25, 1.15) * env
 		else:
@@ -3511,7 +3539,7 @@ func _animate_glb_motes(t: float, env: float) -> void:
 		if dt_u > 0.0 and t < (dur_s - 0.45):
 			dn.visible = true
 			var drop_p := clampf(dt_u / 0.52, 0.0, 1.0)
-			var y_pos := lerpf(1.65, 0.035, drop_p * drop_p)
+			var y_pos := lerpf(1.35, 0.035, drop_p * drop_p)
 			if dt_u > 0.52:
 				var b_u := clampf((dt_u - 0.52) / 0.65, 0.0, 1.0)
 				y_pos = 0.035 + absf(sin(b_u * PI * 2.5)) * 0.14 * (1.0 - b_u)
@@ -3563,7 +3591,7 @@ func _build_rich_card_background(card_id: String) -> void:
 
 	# Layer 1: Parallax Atmospheric Mist Veil behind spectacle
 	var veil_qm := QuadMesh.new()
-	veil_qm.size = Vector2(3.6, 2.2)
+	veil_qm.size = Vector2(2.8, 1.75)
 	var veil_mat := StandardMaterial3D.new()
 	veil_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	veil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -3573,7 +3601,7 @@ func _build_rich_card_background(card_id: String) -> void:
 	veil_mat.albedo_color = Color(_accent.r, _accent.g, _accent.b, 0.24)
 	_bg_veil = MeshInstance3D.new()
 	_bg_veil.mesh = veil_qm
-	_bg_veil.position = Vector3(0.0, 0.72, -0.62)
+	_bg_veil.position = Vector3(0.0, 0.62, -0.68)
 	_bg_veil.material_override = veil_mat
 	_bg_layers_root.add_child(_bg_veil)
 
@@ -3581,7 +3609,7 @@ func _build_rich_card_background(card_id: String) -> void:
 	var ring_sh := load("res://shaders/fx_ring.gdshader") as Shader
 	for ri in range(3):
 		var rm := QuadMesh.new()
-		var r_sz := 1.65 + float(ri) * 0.72
+		var r_sz := 1.22 + float(ri) * 0.46
 		rm.size = Vector2(r_sz, r_sz)
 		var rmat: Material
 		if ring_sh != null:
@@ -3609,7 +3637,7 @@ func _build_rich_card_background(card_id: String) -> void:
 	var pil_sh := load("res://shaders/fx_arcane_pillar.gdshader") as Shader
 	for pi in range(5):
 		var pm := QuadMesh.new()
-		pm.size = Vector2(0.46, 2.7)
+		pm.size = Vector2(0.36, 2.05)
 		var pmat: Material
 		if pil_sh != null:
 			var psm := ShaderMaterial.new()
@@ -3627,7 +3655,7 @@ func _build_rich_card_background(card_id: String) -> void:
 			pmat = psm2
 		var p_nd := MeshInstance3D.new()
 		p_nd.mesh = pm
-		p_nd.position = Vector3((float(pi) - 2.0) * 0.56, 1.02, -0.48)
+		p_nd.position = Vector3((float(pi) - 2.0) * 0.44, 0.82, -0.48)
 		p_nd.rotation_degrees = Vector3(8.0, 0.0, (float(pi) - 2.0) * -12.0)
 		p_nd.material_override = pmat
 		_bg_layers_root.add_child(p_nd)
@@ -3660,8 +3688,8 @@ func _build_rich_card_background(card_id: String) -> void:
 		_bg_layers_root.add_child(m_nd)
 		_bg_motes.append({
 			"node": m_nd,
-			"x": _rng.randf_range(-1.45, 1.45),
-			"z": _rng.randf_range(-0.65, 0.15),
+			"x": _rng.randf_range(-1.15, 1.15),
+			"z": _rng.randf_range(-0.60, 0.15),
 			"spd": _rng.randf_range(0.35, 0.85),
 			"ph": _rng.randf(),
 		})
@@ -3680,7 +3708,7 @@ func _build_rich_card_background(card_id: String) -> void:
 		s_nd.mesh = prop_qm
 		s_nd.material_override = prop_mat
 		var side := -1.0 if si < 2 else 1.0
-		s_nd.position = Vector3(side * (0.85 + float(si % 2) * 0.35), 0.42 + float(si % 2) * 0.28, -0.42)
+		s_nd.position = Vector3(side * (0.68 + float(si % 2) * 0.28), 0.42 + float(si % 2) * 0.28, -0.42)
 		_bg_layers_root.add_child(s_nd)
 		_bg_props.append(s_nd)
 
@@ -3714,7 +3742,7 @@ func _animate_rich_card_background(t: float, env: float) -> void:
 		if is_instance_valid(m_nd):
 			m_nd.visible = true
 			var ph := fmod(float(bm["ph"]) + t * float(bm["spd"]) * 0.35, 1.0)
-			m_nd.position = Vector3(float(bm["x"]) + sin(t * 2.0 + ph * 6.0) * 0.08, 0.08 + ph * 1.35, float(bm["z"]))
+			m_nd.position = Vector3(float(bm["x"]) + sin(t * 2.0 + ph * 6.0) * 0.08, 0.08 + ph * 1.08, float(bm["z"]))
 			m_nd.scale = Vector3.ONE * (sin(ph * PI) * 1.25 * bg_a)
 	for si in range(_bg_props.size()):
 		var s_nd := _bg_props[si]
@@ -3888,20 +3916,20 @@ func _build_d3_spectacle_swarm(card_id: String) -> void:
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
 		_d3_swarm_data.append({
 			"ang": _rng.randf_range(0.0, TAU),
-			"rad": _rng.randf_range(0.24, 1.48),
+			"rad": _rng.randf_range(0.20, 1.10),
 			"ph": _rng.randf(),
 			"spd": _rng.randf_range(0.55, 1.65),
-			"h": _rng.randf_range(0.15, 1.55),
-			"rx": _rng.randf_range(-0.95, 0.95),
-			"rz": _rng.randf_range(-0.60, 0.65),
+			"h": _rng.randf_range(0.12, 1.16),
+			"rx": _rng.randf_range(-0.78, 0.78),
+			"rz": _rng.randf_range(-0.50, 0.52),
 		})
 
 	# Signature D3 3D Structural Spectacles (Hitsugaya Ice Wings, Spires, Lightning, Banners)
 	if card_id == "SPEC_PLAGUE":
 		var wing_tex := "res://assets/textures/power_c4/plague_ice_flower_25d.png"
 		var wing_col := Color(0.56, 0.96, 1.0, 0.88)
-		var lw := _spawn_c4_25d_quad(wing_tex, Vector2(0.95, 1.15), _impact_pos + Vector3(-0.62, 0.68, -0.22), wing_col)
-		var rw := _spawn_c4_25d_quad(wing_tex, Vector2(0.95, 1.15), _impact_pos + Vector3(0.62, 0.68, -0.22), wing_col)
+		var lw := _spawn_c4_25d_quad(wing_tex, Vector2(0.68, 0.84), _impact_pos + Vector3(-0.48, 0.50, -0.22), wing_col)
+		var rw := _spawn_c4_25d_quad(wing_tex, Vector2(0.68, 0.84), _impact_pos + Vector3(0.48, 0.50, -0.22), wing_col)
 		if lw != null:
 			lw.rotation_degrees.y = 18.0
 			_fx_root.add_child(lw)
@@ -3933,7 +3961,7 @@ func _build_d3_spectacle_swarm(card_id: String) -> void:
 			s_fb.albedo_color = sp_col
 			sp_mat = s_fb
 		var sp_qm := QuadMesh.new()
-		sp_qm.size = Vector2(0.32, 1.45) if card_id != "SPEC_STORM" else Vector2(0.22, 2.35)
+		sp_qm.size = Vector2(0.24, 1.08) if card_id != "SPEC_STORM" else Vector2(0.18, 1.62)
 		var sp_cnt := 10 if card_id != "SPEC_STORM" else 6
 		for si in range(sp_cnt):
 			var sp := MeshInstance3D.new()
@@ -3942,7 +3970,7 @@ func _build_d3_spectacle_swarm(card_id: String) -> void:
 			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var ang := float(si) * (TAU / float(sp_cnt))
 			var center_p := _rival_pos if card_id != "SPEC_STORM" else _impact_pos
-			sp.position = center_p + Vector3(cos(ang) * 0.68, 0.35, sin(ang) * 0.48)
+			sp.position = center_p + Vector3(cos(ang) * 0.56, 0.28, sin(ang) * 0.42)
 			sp.rotation_degrees = Vector3(sin(ang) * 18.0, rad_to_deg(-ang), cos(ang) * 14.0)
 			sp.visible = false
 			_fx_root.add_child(sp)
@@ -3955,13 +3983,13 @@ func _build_d3_spectacle_swarm(card_id: String) -> void:
 		b_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		b_mat.albedo_color = Color(0.86, 0.16, 0.22, 0.88)
 		var b_qm := QuadMesh.new()
-		b_qm.size = Vector2(0.26, 1.55)
+		b_qm.size = Vector2(0.20, 1.12)
 		for bi in range(6):
 			var bn := MeshInstance3D.new()
 			bn.mesh = b_qm
 			bn.material_override = b_mat
 			var side := -1.0 if (bi % 2 == 0) else 1.0
-			bn.position = _impact_pos + Vector3(side * (0.95 + float(bi / 2) * 0.32), 0.95, -0.45 + float(bi / 2) * 0.25)
+			bn.position = _impact_pos + Vector3(side * (0.72 + float(bi / 2) * 0.24), 0.66, -0.45 + float(bi / 2) * 0.22)
 			bn.visible = false
 			_fx_root.add_child(bn)
 			_d3_extra_nodes.append(bn)
@@ -3984,30 +4012,30 @@ func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
 				var rad := float(d["rad"])
 				var pos := _impact_pos
 				var rot := Vector3(t * 2.4 + ph * 4.0, ang, t * 1.8)
-				var sc := Vector3.ONE * (sin(ph * PI) * 1.25 * ramp * climax_boost)
+				var sc := Vector3.ONE * (sin(ph * PI) * 0.98 * ramp * climax_boost)
 				match _d3_swarm_mode:
 					"siphon":
 						var p_start := _rival_pos + Vector3(cos(ang) * 0.35, 0.35 + sin(ang) * 0.25, sin(ang) * 0.25)
 						var p_end := _impact_pos + Vector3(0.0, 0.18, 0.15)
 						pos = p_start.lerp(p_end, ease(ph, 0.55)) + Vector3(cos(ang + ph * 6.0) * 0.24, sin(ph * PI) * 0.45, 0.0)
 					"lightning_rain":
-						pos = _impact_pos + Vector3(float(d["rx"]) * 1.35, lerpf(2.1, -0.05, ph * ph), float(d["rz"]) * 1.2)
+						pos = _impact_pos + Vector3(float(d["rx"]) * 1.10, lerpf(1.62, -0.04, ph * ph), float(d["rz"]) * 1.1)
 						rot = Vector3(0.0, ang, 0.18 * sin(t * 14.0 + ph * 10.0))
 					"gold_shower", "royal_banner_gold":
-						var gy := lerpf(2.2, 0.04, clampf(ph / 0.72, 0.0, 1.0))
+						var gy := lerpf(1.65, 0.04, clampf(ph / 0.72, 0.0, 1.0))
 						if ph > 0.72:
 							gy = 0.04 + absf(sin((ph - 0.72) * PI * 6.0)) * 0.16
-						pos = _impact_pos + Vector3(float(d["rx"]) * 1.25, gy, float(d["rz"]) * 1.1)
+						pos = _impact_pos + Vector3(float(d["rx"]) * 1.08, gy, float(d["rz"]) * 1.05)
 						rot = Vector3(ph * 12.0, ang, ph * 8.0)
 					"reverse_sand":
-						pos = _impact_pos + Vector3(cos(ang) * rad, lerpf(0.02, 1.85, ph), sin(ang) * rad)
-						sc *= 1.15
+						pos = _impact_pos + Vector3(cos(ang) * rad, lerpf(0.02, 1.48, ph), sin(ang) * rad)
+						sc *= 1.10
 					"phoenix_embers":
-						var fly_lift := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.85
-						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.4 + ph * 0.9)), 0.08 + ph * 1.75 + fly_lift, sin(ang) * rad - fly_lift * 0.8)
+						var fly_lift := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.35
+						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.4 + ph * 0.9)), 0.08 + ph * 1.38 + fly_lift, sin(ang) * rad - fly_lift * 0.8)
 					"blizzard_lotus":
 						var tgt := _impact_pos + rival_off * 0.55
-						pos = tgt + Vector3(cos(ang * 1.5) * (rad * (0.55 + 0.4 * sin(ph * PI))), 0.15 + sin(ph * PI) * 1.35, sin(ang * 1.5) * rad)
+						pos = tgt + Vector3(cos(ang * 1.5) * (rad * (0.55 + 0.4 * sin(ph * PI))), 0.15 + sin(ph * PI) * 1.05, sin(ang * 1.5) * rad)
 					_:
 						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.35 + ph * 0.75)), 0.10 + float(d["h"]) * ph, sin(ang) * rad)
 				var bs := Basis.from_euler(rot).scaled(sc)
@@ -4020,12 +4048,12 @@ func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
 		_d3_wing_right.visible = show_w
 		if show_w:
 			var flap := sin(t * 7.5) * 18.0
-			var soar := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 2.25 if _card_id == "SPEC_PHOENIX" else 0.0
-			_d3_wing_left.position = _impact_pos + Vector3(-0.62 - wing_env * 0.14, 0.68 + soar, -0.22 - soar * 0.6)
-			_d3_wing_right.position = _impact_pos + Vector3(0.62 + wing_env * 0.14, 0.68 + soar, -0.22 - soar * 0.6)
+			var soar := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.65 if _card_id == "SPEC_PHOENIX" else 0.0
+			_d3_wing_left.position = _impact_pos + Vector3(-0.48 - wing_env * 0.10, 0.50 + soar, -0.22 - soar * 0.6)
+			_d3_wing_right.position = _impact_pos + Vector3(0.48 + wing_env * 0.10, 0.50 + soar, -0.22 - soar * 0.6)
 			_d3_wing_left.rotation_degrees = Vector3(-8.0, 22.0 + flap, 10.0)
 			_d3_wing_right.rotation_degrees = Vector3(-8.0, -22.0 - flap, -10.0)
-			var ws := lerpf(0.2, 1.18, wing_env)
+			var ws := lerpf(0.2, 0.98, wing_env)
 			_d3_wing_left.scale = Vector3(ws, ws, 1.0)
 			_d3_wing_right.scale = Vector3(-ws, ws, 1.0)
 

@@ -212,7 +212,7 @@ func _start_cinematic_from_profile(
 	_fov_punch = 0.0
 	_shake_style = str(profile.get("shake_style", "heavy_thud"))
 	_profile_shake_amp = float(profile.get("shake_amp", 0.056))
-	_profile_fov_punch = clampf(float(profile.get("fov_punch", -3.2)), -4.5, 0.0)
+	_profile_fov_punch = clampf(float(profile.get("fov_punch", -2.0)), -2.8, 0.0)
 	_on_impact_cb = on_impact
 	_on_finished_cb = on_finished
 
@@ -493,8 +493,8 @@ func _update_camera_choreography(_dt: float) -> void:
 	else:
 		# Dramatic slow push-in during hard-cut shots so every camera angle breathes
 		var push_dir := (target_local_look - target_local_pos)
-		target_local_pos = target_local_pos - push_dir * (shot_u * 0.14)
-		target_fov = target_fov + shot_u * 1.8
+		target_local_pos = target_local_pos - push_dir * (shot_u * 0.08)
+		target_fov = target_fov + shot_u * 1.4
 
 	var world_pos := _host_table.to_global(target_local_pos) if is_instance_valid(_host_table) else target_local_pos
 	var world_look := _host_table.to_global(target_local_look) if is_instance_valid(_host_table) else target_local_look
@@ -508,7 +508,7 @@ func _update_camera_choreography(_dt: float) -> void:
 		_cam.look_at_from_position(world_pos, world_look, Vector3.UP)
 		if absf(target_roll) > 0.01:
 			_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(target_roll))
-	_cam.fov = clampf(target_fov + _fov_punch, 48.0, 76.0)
+	_cam.fov = clampf(target_fov + _fov_punch, 52.0, 76.0)
 	_cam.h_offset = 0.0
 	_cam.v_offset = 0.0
 
@@ -982,7 +982,7 @@ func _build_letterbox_overlay() -> void:
 	_top_bar.anchor_top = 0.0
 	_top_bar.anchor_bottom = 0.0
 	_top_bar.offset_top = 0.0
-	_top_bar.offset_bottom = 66.0
+	_top_bar.offset_bottom = 48.0
 	_top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top_bar.draw.connect(func(): _draw_cinema_bar(_top_bar, true))
 	_overlay_root.add_child(_top_bar)
@@ -993,7 +993,7 @@ func _build_letterbox_overlay() -> void:
 	_bottom_bar.anchor_right = 1.0
 	_bottom_bar.anchor_top = 1.0
 	_bottom_bar.anchor_bottom = 1.0
-	_bottom_bar.offset_top = -66.0
+	_bottom_bar.offset_top = -48.0
 	_bottom_bar.offset_bottom = 0.0
 	_bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bottom_bar.draw.connect(func(): _draw_cinema_bar(_bottom_bar, false))
@@ -1008,8 +1008,8 @@ func _build_letterbox_overlay() -> void:
 	_banner_container.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner_container.offset_left = -360.0
 	_banner_container.offset_right = 360.0
-	_banner_container.offset_top = -150.0
-	_banner_container.offset_bottom = -72.0
+	_banner_container.offset_top = -124.0
+	_banner_container.offset_bottom = -52.0
 	_banner_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_container.draw.connect(func(): _draw_banner_plaque(_banner_container))
 	_overlay_root.add_child(_banner_container)

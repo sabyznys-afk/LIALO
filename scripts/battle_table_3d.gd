@@ -15169,7 +15169,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		_cinematic_seq_token += 1
 		var my_cine_tok := _cinematic_seq_token
 		_enter_cinematic_camera_lock()
-		var card_world := target_pos + Vector3(0.0, 0.12, 0.12)
+		var card_world := to_global(Vector3(0.0, 0.816, -0.02))
 		var rival_world := opp_silhouette_root.global_position + Vector3(0.0, 0.42, 0.0) if is_instance_valid(opp_silhouette_root) else to_global(Vector3(0.0, 1.28, -1.50))
 		var accent_c: Color = chosen_cards[0].get("accent", s_obj["col"])
 		var impact_done := false
