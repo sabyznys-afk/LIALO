@@ -147,7 +147,8 @@ void light() {
 	vec3 snow_shade = mix(snow_shadow_col.rgb * 0.72, snow_sun_tint.rgb * 1.04, b_mid * 0.46 + b_hi * 0.54) * hatch_snow;
 
 	float snow_blend = clamp(v_snow_mask + v_frost_mask * 0.45, 0.0, 1.0);
-	vec3 shade = mix(rock_shade, snow_shade, snow_blend);
+	float lit_gate = mix(0.18, 1.0, smoothstep(0.02, 0.25, clamp(ndl, 0.0, 1.0) * ATTENUATION));
+	vec3 shade = mix(rock_shade, snow_shade, snow_blend) * lit_gate;
 
 	// Alpenglow Fresnel rim on snowy ridges
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.4);

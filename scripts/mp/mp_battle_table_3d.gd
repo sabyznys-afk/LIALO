@@ -528,6 +528,8 @@ func _build_3d_tavern() -> void:
 	cam.fov = 72.0
 	cam.position = Vector3(0.0, 1.78, 1.48)
 	cam.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
+	if tavern_env != null and tavern_env.env != null:
+		cam.environment = tavern_env.env
 	add_child(cam)
 	cam.current = true
 
@@ -540,13 +542,20 @@ func _build_3d_tavern() -> void:
 	woodcut_mat = ShaderMaterial.new()
 	woodcut_mat.shader = WOODCUT_POST_SHADER
 	var opts := Catalog.load_options()
-	woodcut_mat.set_shader_parameter("print_mode", int(opts.get("visual_mode", 3)))
+	woodcut_mat.set_shader_parameter("print_mode", 3)
+	if tavern_env != null:
+		tavern_env.apply_shadow_quality(int(opts.get("shadow_quality", 2)))
 	woodcut_mat.set_shader_parameter("edge_strength", 0.62)
 	woodcut_mat.set_shader_parameter("hatch_strength", 0.38)
 	woodcut_mat.set_shader_parameter("vignette_strength", 0.48)
 	wc.material = woodcut_mat
 	woodcut_layer.add_child(wc)
 	add_child(woodcut_layer)
+
+
+func apply_shadow_quality(sq: int) -> void:
+	if tavern_env != null:
+		tavern_env.apply_shadow_quality(sq)
 
 
 func _seat_angle_rad(abs_seat: int) -> float:

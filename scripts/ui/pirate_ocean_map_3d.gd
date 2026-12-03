@@ -43,6 +43,7 @@ var _info_stats_lbl: Label
 var _info_mod_lbl: Label
 var _enter_btn: Button
 var _story_btn: Button
+var _sun_light: DirectionalLight3D
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -50,6 +51,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_3d_scene()
 	_build_hud()
+
+
+func apply_shadow_quality(sq: int) -> void:
+	var q := clampi(sq, 0, 2)
+	if is_instance_valid(_sun_light):
+		_sun_light.shadow_enabled = (q > 0)
+		_sun_light.shadow_blur = 2.1 if q == 1 else 1.25
+		_sun_light.shadow_opacity = 0.68 if q == 1 else 0.82
+
 
 func _build_3d_scene() -> void:
 	_viewport = SubViewport.new()
@@ -82,11 +92,18 @@ func _build_3d_scene() -> void:
 	we.environment = env
 	_world_root.add_child(we)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
-	sun.light_color = Color(1.0, 0.90, 0.72)
-	sun.light_energy = 1.35
-	_world_root.add_child(sun)
+	_sun_light = DirectionalLight3D.new()
+	_sun_light.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
+	_sun_light.light_color = Color(1.0, 0.90, 0.72)
+	_sun_light.light_energy = 1.35
+	_sun_light.shadow_enabled = true
+	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun_light.directional_shadow_max_distance = 65.0
+	_sun_light.shadow_bias = 0.03
+	_sun_light.shadow_normal_bias = 0.8
+	_sun_light.shadow_blur = 1.25
+	_sun_light.shadow_opacity = 0.82
+	_world_root.add_child(_sun_light)
 
 	_cam = Camera3D.new()
 	_cam.position = Vector3(0.5, 11.8, 17.2)

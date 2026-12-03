@@ -91,8 +91,8 @@ func _on_match_started(_init: Dictionary) -> void:
 		var muted := bool(_root.get("audio_muted")) if _root else false
 		var vpct := int(_root.get("audio_volume_pct")) if _root else 85
 		_arena.configure(_mp_net, muted, vpct)
-		if _arena.woodcut_mat and _root and _root.get("woodcut_mode") != null:
-			_arena.woodcut_mat.set_shader_parameter("print_mode", int(_root.get("woodcut_mode")))
+		if _arena.woodcut_mat:
+			_arena.woodcut_mat.set_shader_parameter("print_mode", 3)
 		_arena.play_sfx_requested.connect(func(sn: String):
 			if is_instance_valid(_root) and _root.has_method("_play_sfx"):
 				_root.call("_play_sfx", sn, -5.0, randf_range(0.96, 1.04))
@@ -110,8 +110,8 @@ func _on_match_started(_init: Dictionary) -> void:
 					_root.call("_open_options_modal")
 			)
 		_root.add_child(_arena)
-		if is_instance_valid(_arena.woodcut_mat) and _root:
-			_arena.woodcut_mat.set_shader_parameter("print_mode", int(_root.get("woodcut_mode")))
+		if is_instance_valid(_arena.woodcut_mat):
+			_arena.woodcut_mat.set_shader_parameter("print_mode", 3)
 		if is_instance_valid(_root) and _root.has_method("_play_bgm"):
 			_root.call("_play_bgm", "battle", true)
 

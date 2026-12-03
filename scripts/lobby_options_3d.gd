@@ -328,7 +328,7 @@ func _build_3d_study_scene() -> void:
 	env.background_color = Color(0.032, 0.022, 0.018)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.38, 0.28, 0.22)
-	env.ambient_light_energy = 0.54
+	env.ambient_light_energy = 0.36
 	_world_env.environment = env
 	_vp.add_child(_world_env)
 
@@ -344,6 +344,9 @@ func _build_3d_study_scene() -> void:
 	_candle_light.light_energy = 2.6
 	_candle_light.omni_range = 3.6
 	_candle_light.shadow_enabled = true
+	_candle_light.shadow_bias = 0.012
+	_candle_light.shadow_normal_bias = 0.06
+	_candle_light.shadow_blur = 1.35
 	_vp.add_child(_candle_light)
 
 	_key_spot = SpotLight3D.new()
@@ -352,6 +355,9 @@ func _build_3d_study_scene() -> void:
 	_key_spot.spot_range = 4.6
 	_key_spot.spot_angle = 56.0
 	_key_spot.shadow_enabled = true
+	_key_spot.shadow_bias = 0.012
+	_key_spot.shadow_normal_bias = 0.06
+	_key_spot.shadow_blur = 1.35
 	_vp.add_child(_key_spot)
 	_key_spot.look_at_from_position(Vector3(0.08, 1.48, 0.72), Vector3(0.0, 0.0, -0.32), Vector3.UP)
 
@@ -754,7 +760,9 @@ func _build_hybrid_codex_overlay() -> void:
 
 	left_page.add_child(_create_book_button_row("language"))
 	left_page.add_child(_create_book_button_row("fullscreen"))
-	left_page.add_child(_create_book_button_row("visual_mode"))
+	var vm_row := _create_book_button_row("visual_mode")
+	vm_row.visible = false
+	left_page.add_child(vm_row)
 	left_page.add_child(_create_book_button_row("high_fx"))
 	left_page.add_child(_create_book_button_row("shadow_quality"))
 	left_page.add_child(_create_book_button_row("vsync"))
@@ -1161,13 +1169,7 @@ func _trigger_station(key: String) -> void:
 			var next_fs := not bool(_opts.get("fullscreen", true))
 			emit_signal("option_changed", "fullscreen", next_fs)
 		"visual_mode":
-			var order: Array[int] = [0, 2, 3]
-			var cur_m := int(_opts.get("visual_mode", 3))
-			if cur_m == 1:
-				cur_m = 2
-			var cur_i := order.find(cur_m)
-			var next_mode: int = order[(maxi(0, cur_i) + 1) % order.size()]
-			emit_signal("option_changed", "visual_mode", next_mode)
+			emit_signal("option_changed", "visual_mode", 3)
 		"high_fx":
 			var next_fx := not bool(_opts.get("high_fx", true))
 			emit_signal("option_changed", "high_fx", next_fx)
@@ -1227,9 +1229,25 @@ func _trigger_station(key: String) -> void:
 				_refresh_all_visuals()
 
 
+func apply_shadow_quality(sq: int) -> void:
+	var q := clampi(sq, 0, 2)
+	var sh_on := (q > 0)
+	var blur_v := 2.2 if q == 1 else 1.35
+	var op_v := 0.76 if q == 1 else 0.90
+	if is_instance_valid(_candle_light):
+		_candle_light.shadow_enabled = sh_on
+		_candle_light.shadow_blur = blur_v
+		_candle_light.shadow_opacity = op_v
+	if is_instance_valid(_key_spot):
+		_key_spot.shadow_enabled = sh_on
+		_key_spot.shadow_blur = blur_v
+		_key_spot.shadow_opacity = op_v
+
+
 func _refresh_all_visuals() -> void:
 	var cs := (str(_opts.get("language", "en")) == "cs")
-	var vm := int(_opts.get("visual_mode", 3))
+	var vm := 3
+	apply_shadow_quality(int(_opts.get("shadow_quality", 2)))
 	var hfx := bool(_opts.get("high_fx", true))
 	var fs := bool(_opts.get("fullscreen", true))
 	var is_trav := (str(_profile.get("campaign_difficulty", "traveler")) == "traveler")
@@ -1374,7 +1392,7 @@ func _refresh_all_visuals() -> void:
 
 	# Sync 3D Prism Lantern & Post-Processing Visual Mode Live Preview
 	if is_instance_valid(_post_mat):
-		_post_mat.set_shader_parameter("print_mode", vm)
+		_post_mat.set_shader_parameter("print_mode", 3)
 	var mode_colors := {
 		3: Color(1.0, 0.78, 0.34),
 		0: Color(0.94, 0.88, 0.70),

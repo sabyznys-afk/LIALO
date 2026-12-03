@@ -13,7 +13,7 @@ uniform float hit_flash = 0.0;
 uniform float midas_gold = 0.0;
 uniform float frost_ice = 0.0;
 uniform float bottom_fade_start = 0.92;
-uniform float ao_bottom_strength = 0.42;
+uniform float ao_bottom_strength = 0.54;
 uniform float ao_bottom_start = 0.76;
 uniform int layer_role = 0; // 0 = torso, 1 = head, 2 = prop
 
@@ -51,14 +51,14 @@ void fragment() {
 	vec3 relief_n = normalize(vec3(-lum_dx * 16.0, -lum_dy * 16.0, 1.0));
 	float candle_ndotl = clamp(dot(relief_n, normalize(candle_dir)), 0.0, 1.0);
 	float flicker = 0.88 + 0.12 * sin(TIME * 7.3) + 0.06 * cos(TIME * 13.7);
-	vec3 candle_lit = candle_color.rgb * (0.14 * candle_ndotl * flicker);
+	vec3 candle_lit = candle_color.rgb * (0.24 * candle_ndotl * flicker);
 
 	// Table-edge contact ambient occlusion darkening at lower torso
 	float ao_mask = (layer_role == 0) ? smoothstep(ao_bottom_start, 0.98, v_uv.y) : 0.0;
 	float ao_factor = 1.0 - ao_mask * ao_bottom_strength;
 
 	float pulse = 0.86 + 0.20 * sin(TIME * 3.4) + 0.10 * sin(TIME * 7.8) + ok_flash * 0.85;
-	vec3 ink_col = body.rgb * ao_factor * (0.95 + ok_flash * 0.18) + body.rgb * candle_lit;
+	vec3 ink_col = body.rgb * vec3(0.90, 0.85, 0.80) * ao_factor * (0.86 + ok_flash * 0.18) + body.rgb * candle_lit;
 	vec3 glow_add = glow.rgb * glow.a * (lantern_pulse * 0.52 * pulse) + rim_cyan.rgb * fres * (0.09 + ok_flash * 0.42);
 	vec3 final_col = ink_col + glow_add;
 

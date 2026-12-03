@@ -245,6 +245,8 @@ var menu_icons_tex: Texture2D
 # 3D Top-Down Mapa Kampane
 var world_3d_root: Node3D
 var world_env_node: WorldEnvironment
+var world_map_env: Environment
+var world_sun_light: DirectionalLight3D
 var cam_pivot: Node3D
 var cam_3d: Camera3D
 var is_dragging_cam: bool = false
@@ -1155,11 +1157,11 @@ func _ready() -> void:
 
 	_setup_audio_engine()
 	game_options = Catalog.load_options()
-	woodcut_mode = int(game_options.get("visual_mode", 3))
+	woodcut_mode = 3
 	audio_volume_pct = int(game_options.get("sfx_volume", 85))
 	audio_muted = bool(game_options.get("muted", false))
 	if map_woodcut_mat:
-		map_woodcut_mat.set_shader_parameter("print_mode", woodcut_mode)
+		map_woodcut_mat.set_shader_parameter("print_mode", 3)
 	if bool(game_options.get("fullscreen", true)) and DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
@@ -1406,8 +1408,9 @@ func _switch_to(next_state: ScreenState) -> void:
 		regional_map_25d.visible = in_region and active_region_era_id != "objavy"
 	if pirate_ocean_map_3d:
 		pirate_ocean_map_3d.visible = in_region and active_region_era_id == "objavy"
-	if world_env_node:
-		world_env_node.environment.fog_enabled = false
+	if is_instance_valid(world_env_node) and world_map_env != null:
+		world_env_node.environment = world_map_env if in_map else null
+		world_map_env.fog_enabled = false
 	if in_region:
 		_play_bgm("region", false)
 	elif in_map:
@@ -4020,18 +4023,19 @@ func _build_options_modal() -> void:
 				Catalog.save_options(game_options)
 				_refresh_options_ui(false)
 			"visual_mode":
-				var next_mode := int(value)
-				game_options["visual_mode"] = next_mode
+				game_options["visual_mode"] = 3
 				Catalog.save_options(game_options)
-				_apply_woodcut_mode(next_mode, true)
+				_apply_woodcut_mode(3, true)
 				_refresh_options_ui(false)
 			"high_fx":
 				game_options["high_fx"] = bool(value)
 				Catalog.save_options(game_options)
 				_refresh_options_ui(false)
 			"shadow_quality":
-				game_options["shadow_quality"] = clampi(int(value), 0, 2)
+				var sq := clampi(int(value), 0, 2)
+				game_options["shadow_quality"] = sq
 				Catalog.save_options(game_options)
+				_apply_shadow_quality_all(sq)
 				_refresh_options_ui(false)
 			"vsync":
 				var vs := bool(value)
@@ -4168,6 +4172,7 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		options_3d.sync_state(game_options, run_profile, audio_muted, audio_volume_pct, sk)
 	if battle_3d and battle_3d.has_method("apply_options"):
 		battle_3d.apply_options(game_options)
+	_apply_shadow_quality_all(int(game_options.get("shadow_quality", 2)))
 	if full_rebuild:
 		_populate_menu_signs()
 		_rebuild_collection_view()
@@ -5136,15 +5141,22 @@ func _build_3d_world() -> void:
 
 	# Eerie twilight candlelight / cold moonlight rig for mysterious grimoire atlas
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(0.88, 0.85, 0.78)
-	sun.light_energy = 0.86
-	sun.rotation_degrees = Vector3(-52, 30, 0)
+	world_sun_light = sun
+	sun.light_color = Color(1.0, 0.90, 0.74)
+	sun.light_energy = 1.25
+	sun.rotation_degrees = Vector3(-42.0, 34.0, 0.0)
 	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 58.0
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 0.8
+	sun.shadow_blur = 1.2
+	sun.shadow_opacity = 0.88
 	world_3d_root.add_child(sun)
 
 	var moon_rim := DirectionalLight3D.new()
 	moon_rim.light_color = Color(0.60, 0.65, 0.74)
-	moon_rim.light_energy = 0.44
+	moon_rim.light_energy = 0.28
 	moon_rim.rotation_degrees = Vector3(-36, -135, 0)
 	moon_rim.shadow_enabled = false
 	world_3d_root.add_child(moon_rim)
@@ -5154,9 +5166,10 @@ func _build_3d_world() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.038, 0.030, 0.024)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.34, 0.30, 0.25)
-	env.ambient_light_energy = 0.90
-	world_env_node.environment = env
+	env.ambient_light_color = Color(0.28, 0.24, 0.20)
+	env.ambient_light_energy = 0.56
+	world_map_env = env
+	world_env_node.environment = null
 	world_3d_root.add_child(world_env_node)
 
 	cam_pivot = Node3D.new()
@@ -5167,6 +5180,7 @@ func _build_3d_world() -> void:
 	cam_3d.position = Vector3(0, 21.0, 12.5)
 	cam_3d.rotation_degrees = Vector3(-59.0, 0.0, 0.0)
 	cam_3d.fov = 44.0
+	cam_3d.environment = world_map_env
 	cam_pivot.add_child(cam_3d)
 
 	var ground := MeshInstance3D.new()
@@ -6251,12 +6265,13 @@ func _build_3d_hud() -> void:
 	hbox.add_child(map_resume_btn)
 
 	map_print_btn = Button.new()
-	map_print_btn.text = _tr("Woodcut", "Dřevoryt")
-	map_print_btn.tooltip_text = _tr("Cycle Visual Mode [F8]", "Přepnout vzhled [F8]")
+	map_print_btn.text = _tr("Ultra Detailed", "Ultra Detailní")
+	map_print_btn.tooltip_text = _tr("Ultra Detailed Mode", "Režim Ultra Detailní")
 	map_print_btn.add_theme_font_size_override("font_size", 16)
+	map_print_btn.visible = false
 	map_print_btn.pressed.connect(func():
 		_play_sfx("ui_click")
-		_apply_woodcut_mode(_next_visual_mode(woodcut_mode), true)
+		_apply_woodcut_mode(3, true)
 	)
 	hbox.add_child(map_print_btn)
 
@@ -8137,29 +8152,41 @@ func _find_era_at_screen_pos(mouse_pos: Vector2) -> int:
 				best_idx = i
 	return best_idx
 
-func _apply_woodcut_mode(mode_idx: int, sync_battle: bool = true) -> void:
-	var norm := posmod(mode_idx, 4)
-	if norm == 1:
-		norm = 2
-	woodcut_mode = norm
+func _apply_woodcut_mode(_mode_idx: int, sync_battle: bool = true) -> void:
+	woodcut_mode = 3
 	if map_woodcut_mat:
-		map_woodcut_mat.set_shader_parameter("print_mode", woodcut_mode)
+		map_woodcut_mat.set_shader_parameter("print_mode", 3)
 	if map_print_btn:
-		var labels := (
-			{0: "Dřevoryt Inkoust", 2: "3D", 3: "Ultra Detailní"}
-			if _is_cs() else
-			{0: "Woodcut Ink", 2: "3D", 3: "Ultra Detailed"}
-		)
-		map_print_btn.text = str(labels.get(woodcut_mode, "Ultra Detailed"))
+		map_print_btn.text = "Ultra Detailní" if _is_cs() else "Ultra Detailed"
+		map_print_btn.visible = false
 	if sync_battle and battle_3d and battle_3d.has_method("set_print_mode"):
-		battle_3d.set_print_mode(woodcut_mode)
+		battle_3d.set_print_mode(3)
 
 
-func _next_visual_mode(cur_mode: int) -> int:
-	var order: Array[int] = [0, 2, 3]
-	var norm := 2 if cur_mode == 1 else cur_mode
-	var idx := order.find(norm)
-	return order[(maxi(0, idx) + 1) % order.size()]
+func _next_visual_mode(_cur_mode: int) -> int:
+	return 3
+
+
+func _apply_shadow_quality_all(sq: int) -> void:
+	var q := clampi(sq, 0, 2)
+	var sh_on := (q > 0)
+	var soft := (q == 1)
+	if is_instance_valid(world_sun_light):
+		world_sun_light.shadow_enabled = sh_on
+		world_sun_light.shadow_blur = 2.1 if soft else 1.2
+		world_sun_light.shadow_opacity = 0.72 if soft else 0.88
+	if battle_3d and battle_3d.has_method("apply_shadow_quality"):
+		battle_3d.apply_shadow_quality(q)
+	if is_instance_valid(options_3d) and options_3d.has_method("apply_shadow_quality"):
+		options_3d.apply_shadow_quality(q)
+	if is_instance_valid(peddler_stall_3d) and peddler_stall_3d.has_method("apply_shadow_quality"):
+		peddler_stall_3d.apply_shadow_quality(q)
+	if is_instance_valid(pirate_ocean_map_3d) and pirate_ocean_map_3d.has_method("apply_shadow_quality"):
+		pirate_ocean_map_3d.apply_shadow_quality(q)
+	if is_instance_valid(mp_entry) and is_instance_valid(mp_entry.get("_arena")):
+		var arena = mp_entry.get("_arena")
+		if arena.has_method("apply_shadow_quality"):
+			arena.apply_shadow_quality(q)
 
 func _refresh_map_ui_texts() -> void:
 	if map_btn_back:

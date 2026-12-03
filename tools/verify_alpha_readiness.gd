@@ -102,9 +102,17 @@ func _run() -> void:
 	_check(LialoThemeScript.format_card_id("CERVEN_K", "cs") == "Srdcový Král" and LialoThemeScript.format_card_id("CERVEN_K", "en") == "King of Hearts", "LialoTheme.format_card_id formats CERVEN_K cleanly in CS & EN")
 	_check(LialoThemeScript.format_card_id("GULA_10", "cs") == "Kulová Desítka" and LialoThemeScript.format_card_id("ZALUD_D", "cs") == "Žaludový Spodek", "LialoTheme.format_card_id handles feminine/masculine Czech card names")
 
-	# 5. Verify Alpha constants & default Czech language
+	# 5. Verify Alpha constants, default Czech language, and locked Ultra Detailed mode
 	var def_opts := Catalog.get_default_options()
 	_check(str(def_opts.get("language", "")) == "cs", "Default language is Czech (cs)")
+	_check(int(def_opts.get("visual_mode", -1)) == 3, "Default visual_mode is Ultra Detailed (3)")
+	var orig_opts := _backup_user_file(Catalog.OPTIONS_PATH)
+	var ocfg := ConfigFile.new()
+	ocfg.set_value("video", "visual_mode", 0)
+	ocfg.save(Catalog.OPTIONS_PATH)
+	var loaded_opts := Catalog.load_options()
+	_check(int(loaded_opts.get("visual_mode", -1)) == 3, "Legacy visual_mode=0 migrates/locks to Ultra Detailed (3)")
+	_restore_user_file(Catalog.OPTIONS_PATH, orig_opts)
 	_check(Catalog.ALPHA_VERSION.begins_with("Alpha v0.2") and Catalog.SAVE_SCHEMA_VERSION >= 2, "Alpha version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
 
 	# 6. Verify save .bak recovery & reset_profile cleanly (while preserving developer's real user:// saves!)

@@ -40,8 +40,9 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float lit = ndl * ATTENUATION;
+	float ndl = max(dot(NORMAL, LIGHT), 0.0);
+	float att = clamp(ATTENUATION, 0.0, 1.0);
+	float lit = ndl * att;
 
 	// Screen-aligned clean burin engraving lines (zero harsh pixel stipple)
 	float wave = sin(FRAGCOORD.y * 0.042 + FRAGCOORD.x * 0.016 + v_world_pos.x * 2.8) * 1.25;
@@ -51,8 +52,8 @@ void light() {
 	float stroke1 = smoothstep(0.18, 0.54, abs(sin(p1)));
 	float stroke2 = smoothstep(0.22, 0.58, abs(sin(p2)));
 
-	float b_hi = smoothstep(0.30, 0.30 + band_soft, lit);
-	float b_mid = smoothstep(0.06, 0.06 + band_soft, lit);
+	float b_hi = smoothstep(0.28, 0.28 + band_soft * 1.8, lit);
+	float b_mid = smoothstep(0.04, 0.04 + band_soft * 1.4, lit);
 
 	float hatch_mid = mix(1.0 - 0.50 * hatch_strength, 1.0, stroke1);
 	float hatch_deep = mix(1.0 - 0.72 * hatch_strength, 1.0, stroke1 * stroke2);
@@ -60,14 +61,14 @@ void light() {
 	float tone_mul = mix(hatch_deep, hatch_mid, b_mid);
 	tone_mul = mix(tone_mul, 1.0, b_hi);
 
-	vec3 ink_col = shadow_tint.rgb * 0.24;
-	vec3 base_shade = mix(ink_col, vec3(1.0), b_mid * 0.48 + b_hi * 0.52);
-	vec3 final_shade = base_shade * mix(vec3(1.0), vec3(tone_mul), clamp(hatch_strength, 0.0, 1.0));
+	float direct_mul = b_mid * 0.44 + b_hi * 0.56;
+	vec3 ink_col = shadow_tint.rgb * 0.14 * smoothstep(0.0, 0.04, ndl) * att;
+	vec3 final_shade = mix(ink_col, vec3(1.0), direct_mul) * mix(vec3(1.0), vec3(tone_mul), clamp(hatch_strength * 0.55, 0.0, 1.0));
 
 	DIFFUSE_LIGHT += ALBEDO * final_shade * LIGHT_COLOR / PI * 1.65;
 
 	// Etched highlight rim for dramatic silhouette readability in candlelight
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.8);
 	float rim_hatch = mix(0.75, 1.0, stroke1);
-	DIFFUSE_LIGHT += LIGHT_COLOR * rim * rim_strength * rim_hatch * ATTENUATION * 0.13;
+	DIFFUSE_LIGHT += LIGHT_COLOR * rim * rim_strength * rim_hatch * att * smoothstep(0.0, 0.2, ndl) * 0.13;
 }

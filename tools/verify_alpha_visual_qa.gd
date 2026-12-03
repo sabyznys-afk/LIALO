@@ -63,11 +63,25 @@ func _run_visuals() -> void:
 	var loadout0: Dictionary = app.call("_build_roguelite_loadout_for_era", era0, false, 1)
 	loadout0["profile"] = db_prof
 	var bt = app.get("battle_3d")
-	bt.call("apply_options", {"language": "cs", "high_fx": true, "game_pace": "fast"})
+	bt.call("apply_options", {"language": "cs", "high_fx": true, "shadow_quality": 2, "game_pace": "fast"})
 	bt.call("start_3d_battle", era0, deck0, false, loadout0)
 	app.call("_switch_to", app.ScreenState.MATCH_3D)
 	await create_timer(0.95).timeout
 	await _snap("06_live_battle_25d_opponent.png")
+
+	# 11. Medieval Stredovek Battle (moonlight + warm Rembrandt candle shadows)
+	var era2: Dictionary = app.get("ERAS_DATA")[2]
+	var loadout2: Dictionary = app.call("_build_roguelite_loadout_for_era", era2, false, 1)
+	loadout2["profile"] = db_prof
+	bt.call("start_3d_battle", era2, deck0, false, loadout2)
+	await create_timer(0.85).timeout
+	await _snap("11_battle_medieval_moonlight.png")
+
+	# 12. 3D Options Book (visual_mode removed, Shadows: Sharp, desk shadows)
+	app.call("_switch_to", app.ScreenState.MAIN_MENU)
+	app.call("_open_options_modal")
+	await create_timer(0.55).timeout
+	await _snap("12_options_3d_ultra_only.png")
 
 	app.queue_free()
 	await process_frame

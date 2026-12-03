@@ -102,18 +102,17 @@ void fragment() {
 
 void light() {
 	float ndl = max(dot(NORMAL, LIGHT), 0.0);
-	float lit = ndl * ATTENUATION;
+	float att = clamp(ATTENUATION, 0.0, 1.0);
+	float lit = ndl * att;
+	float shadow_soft = smoothstep(0.04, 0.42, lit);
+	float hi_band = smoothstep(0.32, 0.62, lit);
+	float direct = mix(shadow_soft * 0.72, 1.0, hi_band * 0.55);
 
 	float wave = sin(FRAGCOORD.y * 0.04 + FRAGCOORD.x * 0.015 + v_world_pos.x * 0.65) * 1.1;
 	float h1 = smoothstep(0.16, 0.56, abs(sin((FRAGCOORD.x + FRAGCOORD.y) * 0.42 + wave)));
+	float hatch = mix(mix(0.84, 1.0, h1), 1.0, smoothstep(0.08, 0.36, lit));
+	hatch = mix(1.0, hatch, clamp(hatch_strength * 0.55, 0.0, 1.0));
 
-	float b_hi = smoothstep(0.30, 0.42, lit);
-	float b_mid = smoothstep(0.05, 0.16, lit);
-
-	float hatch = mix(mix(0.72, 1.0, h1), mix(0.86, 1.0, h1), b_mid);
-	hatch = mix(hatch, 1.0, b_hi);
-	hatch = mix(1.0, hatch, clamp(hatch_strength, 0.0, 1.0));
-
-	vec3 shade = mix(vec3(0.52, 0.48, 0.43), vec3(1.0), b_mid * 0.34 + b_hi * 0.66) * hatch;
-	DIFFUSE_LIGHT += ALBEDO * shade * LIGHT_COLOR / PI * 1.68;
+	vec3 lit_col = mix(vec3(0.76, 0.68, 0.58), vec3(1.04, 0.99, 0.92), hi_band);
+	DIFFUSE_LIGHT += ALBEDO * lit_col * direct * hatch * LIGHT_COLOR / PI * 2.15;
 }

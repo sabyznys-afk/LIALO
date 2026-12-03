@@ -1588,7 +1588,7 @@ static func get_default_options() -> Dictionary:
 		"music_volume": 75,
 		"ambient_volume": 70,
 		"muted": false,
-		"visual_mode": 3, # 0=Woodcut Ink, 2=3D, 3=Ultra Detailed
+		"visual_mode": 3, # Locked to Ultra Detailed
 		"high_fx": true,
 		"shadow_quality": 2, # 0=Off, 1=Soft, 2=Sharp
 		"vsync": true,
@@ -1616,10 +1616,7 @@ static func load_options() -> Dictionary:
 	opts["music_volume"] = clampi(int(cfg.get_value("audio", "music_volume", 75)), 0, 100)
 	opts["ambient_volume"] = clampi(int(cfg.get_value("audio", "ambient_volume", 70)), 0, 100)
 	opts["muted"] = bool(cfg.get_value("audio", "muted", false))
-	var vm := clampi(int(cfg.get_value("video", "visual_mode", 3)), 0, 3)
-	if vm == 1:
-		vm = 2
-	opts["visual_mode"] = vm
+	opts["visual_mode"] = 3
 	opts["high_fx"] = bool(cfg.get_value("video", "high_fx", true))
 	opts["shadow_quality"] = clampi(int(cfg.get_value("video", "shadow_quality", 2)), 0, 2)
 	opts["vsync"] = bool(cfg.get_value("video", "vsync", true))
@@ -1648,10 +1645,7 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("audio", "music_volume", clampi(int(opts.get("music_volume", 75)), 0, 100))
 	cfg.set_value("audio", "ambient_volume", clampi(int(opts.get("ambient_volume", 70)), 0, 100))
 	cfg.set_value("audio", "muted", bool(opts.get("muted", false)))
-	var vm := clampi(int(opts.get("visual_mode", 3)), 0, 3)
-	if vm == 1:
-		vm = 2
-	cfg.set_value("video", "visual_mode", vm)
+	cfg.set_value("video", "visual_mode", 3)
 	cfg.set_value("video", "high_fx", bool(opts.get("high_fx", true)))
 	cfg.set_value("video", "shadow_quality", clampi(int(opts.get("shadow_quality", 2)), 0, 2))
 	cfg.set_value("video", "vsync", bool(opts.get("vsync", true)))

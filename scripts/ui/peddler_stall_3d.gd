@@ -36,6 +36,7 @@ var _eye_blink_phase: float = 0.0
 var _lantern_light: OmniLight3D
 var _lantern_core_mat: StandardMaterial3D
 var _hover_spot: SpotLight3D
+var _counter_spot: SpotLight3D
 
 var _slots_root: Node3D
 var _slot_nodes: Array[Dictionary] = []
@@ -234,17 +235,23 @@ func _build_environment_and_lights() -> void:
 	moon.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
 	add_child(moon)
 
-	# Overhead counter fill so all 5 items remain crisp
-	var counter_spot := SpotLight3D.new()
-	counter_spot.name = "CounterKeySpot"
-	counter_spot.position = Vector3(0.0, 2.55, 0.65)
-	counter_spot.rotation_degrees = Vector3(-72.0, 0.0, 0.0)
-	counter_spot.light_color = Color(1.0, 0.90, 0.74)
-	counter_spot.light_energy = 2.2
-	counter_spot.spot_range = 6.0
-	counter_spot.spot_angle = 52.0
-	counter_spot.spot_attenuation = 0.75
-	add_child(counter_spot)
+	# Overhead counter fill at a slight off-axis angle so all 5 items cast crisp grounding shadows
+	_counter_spot = SpotLight3D.new()
+	_counter_spot.name = "CounterKeySpot"
+	var cs_pos := Vector3(-0.28, 2.55, 0.68)
+	var cs_tgt := Vector3(0.0, 0.0, 0.05)
+	_counter_spot.transform = Transform3D(Basis.looking_at(cs_tgt - cs_pos, Vector3.UP), cs_pos)
+	_counter_spot.light_color = Color(1.0, 0.90, 0.74)
+	_counter_spot.light_energy = 2.2
+	_counter_spot.spot_range = 6.0
+	_counter_spot.spot_angle = 52.0
+	_counter_spot.spot_attenuation = 0.75
+	_counter_spot.shadow_enabled = true
+	_counter_spot.shadow_bias = 0.01
+	_counter_spot.shadow_normal_bias = 0.05
+	_counter_spot.shadow_blur = 1.35
+	_counter_spot.shadow_opacity = 0.88
+	add_child(_counter_spot)
 
 	# Dynamic warm spotlight following hovered slot
 	_hover_spot = SpotLight3D.new()
@@ -256,6 +263,14 @@ func _build_environment_and_lights() -> void:
 	_hover_spot.spot_range = 3.0
 	_hover_spot.spot_angle = 22.0
 	add_child(_hover_spot)
+
+
+func apply_shadow_quality(sq: int) -> void:
+	var q := clampi(sq, 0, 2)
+	if is_instance_valid(_counter_spot):
+		_counter_spot.shadow_enabled = (q > 0)
+		_counter_spot.shadow_blur = 2.2 if q == 1 else 1.35
+		_counter_spot.shadow_opacity = 0.74 if q == 1 else 0.88
 
 
 func _build_stall_geometry() -> void:

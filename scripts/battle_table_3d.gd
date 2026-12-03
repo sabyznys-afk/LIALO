@@ -60,8 +60,11 @@ var _cached_quill_font: Font = null
 # --- Gameplay graphics overhaul state ---
 const SUIT_ASTRO_ANGLES := {"CERVEN": 0.0, "ZALUD": PI * 0.5, "ZELEN": PI, "GULA": PI * 1.5}
 var gfx_env: Environment
-var gfx_base_ambient_energy: float = 0.72
-var gfx_base_spot_energy: float = 0.96
+var gfx_env_node: WorldEnvironment
+var gfx_base_ambient_energy: float = 0.28
+var gfx_base_spot_energy: float = 2.65
+var _spot_focus_mult: float = 1.0
+var candelabra_glow_light: OmniLight3D
 var suit_pulse_age: float = 10.0
 var gfx_last_suit_id: String = ""
 var astrolabe_root: Node3D
@@ -182,6 +185,7 @@ var _focus_zoom_pitch_delta: float = 0.0
 var _focus_zoom_yaw_delta: float = 0.0
 var opts_language: String = "en"
 var opts_high_fx: bool = true
+var opts_shadow_quality: int = 2
 var opts_cam_sens: float = 1.0
 var opts_game_pace: String = "relaxed"
 var _shop_gate_tween: Tween
@@ -1457,8 +1461,13 @@ func set_active(active: bool) -> void:
 			intro_title_grp.visible = false
 		if tutorial_beacon_mesh:
 			tutorial_beacon_mesh.visible = false
+	if is_instance_valid(gfx_env_node):
+		gfx_env_node.environment = gfx_env if active else null
 	if cam:
+		cam.environment = gfx_env if active else null
 		cam.current = active
+	if active:
+		apply_shadow_quality(opts_shadow_quality)
 	if woodcut_layer:
 		woodcut_layer.visible = active
 	if hud_root:
@@ -1488,35 +1497,45 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.020, 0.028, 0.055)
+	env.background_color = Color(0.016, 0.014, 0.022)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.085, 0.09, 0.13)
+	env.ambient_light_color = Color(0.14, 0.11, 0.13)
+	env.ambient_light_energy = 0.28
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.025, 0.032, 0.055)
-	env.fog_density = 0.024
-	env_node.environment = env
-	add_child(env_node)
+	env.fog_light_color = Color(0.028, 0.022, 0.030)
+	env.fog_density = 0.022
 	gfx_env = env
+	gfx_env_node = env_node
+	env_node.environment = gfx_env if visible else null
+	add_child(env_node)
 	gfx_base_ambient_energy = env.ambient_light_energy
 
-	# Hlavná teplá lampa visiaca priamo nad stredom stola (osvetľuje stôl a ruky, postava vzadu ostáva v tme!)
+	# Hlavná teplá lampa s Rembrandtovým uhlom nad stolom (jasné uhlové tiene a reliéf!)
 	table_spot_light = SpotLight3D.new()
-	table_spot_light.position = Vector3(0.0, 2.80, 0.05)
-	table_spot_light.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	table_spot_light.light_color = Color(0.98, 0.89, 0.78)
-	table_spot_light.light_energy = 0.96
-	table_spot_light.spot_range = 6.5
-	table_spot_light.spot_angle = 49.0
-	table_spot_light.spot_angle_attenuation = 1.45
+	var spot_pos := Vector3(-0.42, 2.86, 0.34)
+	var spot_target := Vector3(0.06, 0.80, -0.06)
+	table_spot_light.transform = Transform3D(Basis.looking_at(spot_target - spot_pos, Vector3.UP), spot_pos)
+	table_spot_light.light_color = Color(1.0, 0.84, 0.62)
+	table_spot_light.light_energy = 2.65
+	gfx_base_spot_energy = 2.65
+	table_spot_light.spot_range = 6.8
+	table_spot_light.spot_angle = 44.0
+	table_spot_light.spot_angle_attenuation = 2.0
+	table_spot_light.spot_attenuation = 1.15
 	table_spot_light.shadow_enabled = true
+	table_spot_light.shadow_bias = 0.008
+	table_spot_light.shadow_normal_bias = 0.05
+	table_spot_light.shadow_blur = 1.15
+	table_spot_light.shadow_opacity = 0.92
 	add_child(table_spot_light)
 
 	# Podsvietenie rúk hráča — jemné teplé osvetlenie bez prepálenia kariet
 	player_hand_light = OmniLight3D.new()
 	player_hand_light.position = Vector3(0.0, 1.38, 1.22)
 	player_hand_light.light_color = Color(0.98, 0.90, 0.78)
-	player_hand_light.light_energy = 0.55
-	player_hand_light.omni_range = 2.3
+	player_hand_light.light_energy = 0.40
+	player_hand_light.omni_range = 1.80
+	player_hand_light.omni_attenuation = 1.8
 	add_child(player_hand_light)
 
 	# Dedicated rim backlight behind the Boss Silhouette — tinted per historical epoch
@@ -1524,9 +1543,9 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	boss_rim_light.position = Vector3(0.0, 1.88, -2.36)
 	boss_rim_light.rotation_degrees = Vector3(-28.0, 0.0, 0.0)
 	boss_rim_light.light_color = Color(1.0, 0.66, 0.24)
-	boss_rim_light.light_energy = 4.5
-	boss_rim_light.spot_range = 3.6
-	boss_rim_light.spot_angle = 44.0
+	boss_rim_light.light_energy = 1.45
+	boss_rim_light.spot_range = 3.4
+	boss_rim_light.spot_angle = 40.0
 	add_child(boss_rim_light)
 
 	# Dedicated atmospheric Buckshot item-review spotlight over active player's tabletop props
@@ -1598,14 +1617,34 @@ func _make_triplanar_pbr_mat(tex_path: String, tint: Color, world_scale: float, 
 		if nt:
 			m.normal_enabled = true
 			m.normal_texture = nt
-			m.normal_scale = 0.85
+			m.normal_scale = 1.15
 	if ao_path != "":
 		var at := Toon.tex(ao_path)
 		if at:
 			m.ao_enabled = true
 			m.ao_texture = at
-			m.ao_light_affect = 0.65
+			m.ao_light_affect = 0.80
 	return m
+
+
+func _attach_prop_contact_shadow(parent: Node3D, size_xz: Vector2, alpha: float = 0.46, y_off: float = 0.004, offset_xz: Vector2 = Vector2(0.014, -0.012)) -> MeshInstance3D:
+	var sh := MeshInstance3D.new()
+	sh.name = "PropContactShadow"
+	var qm := QuadMesh.new()
+	qm.size = size_xz
+	sh.mesh = qm
+	sh.position = Vector3(offset_xz.x, y_off, offset_xz.y)
+	sh.rotation_degrees.x = -90.0
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	smat.albedo_texture = Fx.soft_tex()
+	smat.albedo_color = Color(0.015, 0.010, 0.008, alpha)
+	sh.material_override = smat
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(sh)
+	return sh
 
 func _setup_3d_table_and_props() -> void:
 	# Blender-sculpted Heavy Carved Oak & Brass Duel Table (flat play bed y=0.798 out to r=1.44, bolstered armrest rim)
@@ -1689,11 +1728,13 @@ func _setup_3d_table_and_props() -> void:
 	player_sword_root.set_meta("base_scale", Vector3.ONE)
 	player_sword_root.set_meta("prop_id", "sword")
 	_attach_sword_hover_area(player_sword_root)
+	_attach_prop_contact_shadow(player_sword_root, Vector2(0.16, 0.62), 0.42, -0.004, Vector2(0.014, -0.010))
 	add_child(player_sword_root)
 
 	opp_sword_root = _build_3d_sword_mesh("SWORD_CRIMSON")
 	opp_sword_root.position = Vector3(-0.38, 0.822, -0.74)
 	opp_sword_root.rotation_degrees = Vector3(0.0, 96.0, 0.0)
+	_attach_prop_contact_shadow(opp_sword_root, Vector2(0.16, 0.62), 0.42, -0.004, Vector2(0.014, -0.010))
 	add_child(opp_sword_root)
 
 	# Jemný zlatý okruh na stole pre Peek (SPACE) okolo odhodenej kopy
@@ -1774,6 +1815,7 @@ func _setup_3d_table_and_props() -> void:
 	draw_deck_root.set_meta("base_pos", draw_deck_root.position)
 	draw_deck_root.set_meta("base_scale", Vector3.ONE)
 	draw_deck_root.set_meta("prop_id", "deck")
+	_attach_prop_contact_shadow(draw_deck_root, Vector2(0.28, 0.38), 0.48, 0.004, Vector2(0.016, -0.012))
 	add_child(draw_deck_root)
 
 	var deck_glb := _load_glb_model("res://assets/models/deck_shoe.glb", true)
@@ -2216,7 +2258,7 @@ func _build_opponent_silhouette_for_era(era_id: String) -> void:
 	var v_tier := _get_opponent_visual_tier()
 	if is_instance_valid(boss_rim_light):
 		boss_rim_light.light_color = rim_col
-		boss_rim_light.light_energy = 1.65 if v_tier >= 2 else (1.25 if v_tier == 1 else 0.95)
+		boss_rim_light.light_energy = 1.85 if v_tier >= 2 else (1.45 if v_tier == 1 else 1.15)
 	_build_detailed_opponent_character(era_id, rim_col)
 	_spawn_boss_epoch_particles(era_id, rim_col)
 	_ensure_boss_stone_plaque_3d()
@@ -3088,9 +3130,10 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 		var base_amb := gfx_base_ambient_energy * lerpf(1.0, 0.45, overdrive_light_t)
 		gfx_env.ambient_light_energy = lerpf(base_amb, gfx_base_ambient_energy * 0.18, dim_amt)
 	if is_instance_valid(table_spot_light):
-		var flick := 1.0 + overdrive_light_t * (0.08 * sin(t * 23.0) + 0.05 * sin(t * 37.0))
-		var base_e := lerpf(gfx_base_spot_energy, gfx_base_spot_energy * 1.24, overdrive_light_t) * flick
-		table_spot_light.light_energy = minf(1.38, lerpf(base_e, gfx_base_spot_energy * 0.28, dim_amt))
+		var candle_breathe := 1.0 + 0.025 * sin(t * 5.7) + 0.015 * cos(t * 11.3)
+		var flick := candle_breathe + overdrive_light_t * (0.08 * sin(t * 23.0) + 0.05 * sin(t * 37.0))
+		var base_e := gfx_base_spot_energy * _spot_focus_mult * lerpf(1.0, 1.26, overdrive_light_t) * flick
+		table_spot_light.light_energy = minf(3.6, lerpf(base_e, gfx_base_spot_energy * 0.24, dim_amt))
 		var base_col := Color(1.0, 0.84, 0.62).lerp(Color(1.0, 0.66, 0.36), overdrive_light_t)
 		table_spot_light.light_color = base_col.lerp(dramatic_lighting_tint, dim_amt * 0.72)
 	if is_instance_valid(opp_fire_fx_root) and opp_fire_fx_root.visible:
@@ -3297,9 +3340,9 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 func _setup_epic_3d_tavern_environment() -> void:
 	# World-Space Triplanar UV PBR materials: NO stretched wall/beam/ceiling/floor textures anywhere!
 	var beam_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.24, 0.16, 0.10), 0.52, 0.72, 0.04, "res://assets/textures/tavern/tavern_wood_normal.png")
-	var wainscot_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.18, 0.11, 0.07), 0.65, 0.66, 0.05, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var wainscot_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.15, 0.095, 0.062), 0.65, 0.66, 0.05, "res://assets/textures/tavern/tavern_wood_normal.png")
 	var iron_mat := Toon.pbr(Color(0.18, 0.20, 0.24), "", 0.42, 0.84)
-	var stone_wall_mat := _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.24, 0.23, 0.25), 0.44, 0.90, 0.02, "res://assets/textures/tavern/tavern_stone_normal.png", "res://assets/textures/tavern/tavern_stone_ao.png")
+	var stone_wall_mat := _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.20, 0.18, 0.19), 0.44, 0.90, 0.02, "res://assets/textures/tavern/tavern_stone_normal.png", "res://assets/textures/tavern/tavern_stone_ao.png")
 	if tavern_reality_shift == null:
 		tavern_reality_shift = TavernShiftScript.new()
 	tavern_reality_shift.attach_next_pass_overlay_to_stone_material(stone_wall_mat)
@@ -3447,7 +3490,7 @@ func _setup_epic_3d_tavern_environment() -> void:
 		link.material_override = iron_mat
 		tavern_chandelier.add_child(link)
 
-	var chand_glb := _load_glb_model("res://assets/models/tavern_chandelier.glb", true)
+	var chand_glb := _load_glb_model("res://assets/models/tavern_chandelier.glb", false)
 	if chand_glb:
 		chand_glb.name = "TavernChandelierGLB"
 		tavern_chandelier.add_child(chand_glb)
@@ -3505,6 +3548,7 @@ func _setup_epic_3d_tavern_environment() -> void:
 	dust_qm.material = dust_mat
 	dust_gp.draw_pass_1 = dust_qm
 	dust_motes_root.add_child(dust_gp)
+	apply_shadow_quality(opts_shadow_quality)
 
 func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, iron_mat: Material) -> void:
 	var brass_mat := Toon.pbr(Color(0.88, 0.68, 0.24), "", 0.26, 0.88)
@@ -3638,6 +3682,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	gmat.set_shader_parameter("glass_tint", Color(0.18, 0.32, 0.54, 0.24))
 	gmat.set_shader_parameter("moon_halo", Color(0.62, 0.82, 1.0, 0.42))
 	glass.material_override = gmat
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(glass)
 
 	for bar_x in [-0.60, 0.0, 0.60]:
@@ -3693,11 +3738,16 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	moon_light.position = Vector3(0.0, 0.25, -0.35)
 	moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
 	moon_light.spot_range = 7.5
-	moon_light.spot_angle = 44.0
+	moon_light.spot_angle = 36.0
+	moon_light.spot_angle_attenuation = 1.8
+	moon_light.spot_attenuation = 1.4
 	moon_light.light_color = Color(0.46, 0.72, 1.0)
-	moon_light.light_energy = 2.4
+	moon_light.light_energy = 1.10
 	moon_light.shadow_enabled = true
-	moon_light.shadow_bias = 0.04
+	moon_light.shadow_bias = 0.02
+	moon_light.shadow_normal_bias = 0.10
+	moon_light.shadow_blur = 1.5
+	moon_light.shadow_opacity = 0.84
 	root.add_child(moon_light)
 	storm_window_lights.append(moon_light)
 
@@ -3752,13 +3802,13 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 	var rain_vis := (exterior_vista_theme == "storm_rain")
 
 	if exterior_vista_theme == "sun_mountains":
-		sky_col = Color(0.24, 0.54, 0.86)
-		hor_col = Color(0.96, 0.72, 0.36)
-		far_base = Color(0.24, 0.34, 0.48)
-		far_snow = Color(1.0, 0.96, 0.88)
-		mid_base = Color(0.16, 0.32, 0.24)
-		mid_snow = Color(0.92, 0.86, 0.74)
-		win_col = Color(1.0, 0.82, 0.46)
+		sky_col = Color(0.13, 0.21, 0.36)
+		hor_col = Color(0.86, 0.48, 0.22)
+		far_base = Color(0.18, 0.22, 0.32)
+		far_snow = Color(0.95, 0.78, 0.56)
+		mid_base = Color(0.12, 0.19, 0.18)
+		mid_snow = Color(0.84, 0.66, 0.46)
+		win_col = Color(1.0, 0.68, 0.34)
 	elif exterior_vista_theme == "starry_night":
 		sky_col = Color(0.02, 0.04, 0.14)
 		hor_col = Color(0.09, 0.14, 0.32)
@@ -4192,11 +4242,15 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 
 	hearth_fire_light = OmniLight3D.new()
 	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0)
-	hearth_fire_light.light_color = Color(1.0, 0.56, 0.18)
-	hearth_fire_light.light_energy = 2.8
-	hearth_fire_light.omni_range = 6.2
+	hearth_fire_light.light_color = Color(1.0, 0.48, 0.14)
+	hearth_fire_light.light_energy = 1.85
+	hearth_fire_light.omni_range = 6.0
+	hearth_fire_light.omni_attenuation = 1.45
 	hearth_fire_light.shadow_enabled = true
-	hearth_fire_light.shadow_bias = 0.05
+	hearth_fire_light.shadow_bias = 0.025
+	hearth_fire_light.shadow_normal_bias = 0.12
+	hearth_fire_light.shadow_blur = 1.55
+	hearth_fire_light.shadow_opacity = 0.88
 	hearth.add_child(hearth_fire_light)
 
 func _spawn_crate(pos: Vector3, s: float, wood_mat: Material) -> void:
@@ -4271,6 +4325,7 @@ func _spawn_tavern_shop_bell(pos: Vector3) -> void:
 	tavern_bell_root.set_meta("base_pos", pos)
 	tavern_bell_root.set_meta("base_scale", Vector3.ONE)
 	tavern_bell_root.set_meta("prop_id", "bell")
+	_attach_prop_contact_shadow(tavern_bell_root, Vector2(0.22, 0.22), 0.44, 0.004, Vector2(0.012, -0.010))
 	add_child(tavern_bell_root)
 
 	RelicMesh.build_shop_bell_meshes(tavern_bell_root)
@@ -4291,6 +4346,7 @@ func _spawn_table_dice_and_coins() -> void:
 	tavern_coins_root.set_meta("base_pos", tavern_coins_root.position)
 	tavern_coins_root.set_meta("base_scale", Vector3.ONE)
 	tavern_coins_root.set_meta("prop_id", "coins")
+	_attach_prop_contact_shadow(tavern_coins_root, Vector2(0.34, 0.26), 0.44, 0.004, Vector2(0.014, -0.010))
 	add_child(tavern_coins_root)
 
 	RelicMesh.build_coins_pouch_meshes(tavern_coins_root)
@@ -4311,6 +4367,7 @@ func _spawn_table_dice_and_coins() -> void:
 	tavern_dice_root.set_meta("base_pos", tavern_dice_root.position)
 	tavern_dice_root.set_meta("base_scale", Vector3.ONE)
 	tavern_dice_root.set_meta("prop_id", "dice")
+	_attach_prop_contact_shadow(tavern_dice_root, Vector2(0.20, 0.18), 0.36, -0.014, Vector2(0.010, -0.008))
 	add_child(tavern_dice_root)
 	RelicMesh.build_bone_dice_meshes(tavern_dice_root)
 
@@ -4357,9 +4414,10 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0) -
 
 	var l_light := OmniLight3D.new()
 	l_light.position = Vector3(0, 0, 0.28)
-	l_light.light_color = Color(1.0, 0.68, 0.30)
-	l_light.light_energy = 1.8
-	l_light.omni_range = 3.6
+	l_light.light_color = Color(1.0, 0.64, 0.26)
+	l_light.light_energy = 0.68
+	l_light.omni_range = 2.35
+	l_light.omni_attenuation = 1.85
 	root.add_child(l_light)
 	lantern_lights.append(l_light)
 
@@ -4383,6 +4441,7 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0) -
 func _spawn_candle(pos: Vector3) -> void:
 	var root := Node3D.new()
 	root.position = pos
+	_attach_prop_contact_shadow(root, Vector2(0.30, 0.26), 0.48, 0.004, Vector2(0.014, -0.012))
 	add_child(root)
 	var cand_glb := _load_glb_model("res://assets/models/candelabra.glb", true)
 	if cand_glb:
@@ -4424,10 +4483,12 @@ func _spawn_candle(pos: Vector3) -> void:
 		root.add_child(f_halo)
 	var glow := OmniLight3D.new()
 	glow.position.y = 0.27
-	glow.light_color = Color(1.0, 0.68, 0.34)
-	glow.light_energy = 1.15
-	glow.omni_range = 1.4
+	glow.light_color = Color(1.0, 0.60, 0.22)
+	glow.light_energy = 0.68
+	glow.omni_range = 1.30
+	glow.omni_attenuation = 1.85
 	root.add_child(glow)
+	candelabra_glow_light = glow
 
 func _spawn_mug(pos: Vector3) -> void:
 	# Striebro-zlatý krčah a pohár duelanta (klikateľný pre prípitok!)
@@ -4436,6 +4497,7 @@ func _spawn_mug(pos: Vector3) -> void:
 	tavern_mug_root.set_meta("base_pos", pos)
 	tavern_mug_root.set_meta("base_scale", Vector3.ONE)
 	tavern_mug_root.set_meta("prop_id", "mug")
+	_attach_prop_contact_shadow(tavern_mug_root, Vector2(0.26, 0.26), 0.46, 0.004, Vector2(0.014, -0.012))
 	add_child(tavern_mug_root)
 
 	RelicMesh.build_tavern_mug_meshes(tavern_mug_root)
@@ -6204,13 +6266,29 @@ func _spawn_score_popup(txt: String, col: Color, is_player: bool) -> void:
 			b_inst.queue_free()
 	)
 
-func set_print_mode(mode_idx: int) -> void:
-	var norm := posmod(mode_idx, 4)
-	if norm == 1:
-		norm = 2
-	woodcut_print_mode = norm
+func set_print_mode(_mode_idx: int) -> void:
+	woodcut_print_mode = 3
 	if woodcut_post_mat:
-		woodcut_post_mat.set_shader_parameter("print_mode", woodcut_print_mode)
+		woodcut_post_mat.set_shader_parameter("print_mode", 3)
+
+
+func apply_shadow_quality(sq: int) -> void:
+	opts_shadow_quality = clampi(sq, 0, 2)
+	var sh_on := (opts_shadow_quality > 0)
+	var soft := (opts_shadow_quality == 1)
+	if is_instance_valid(table_spot_light):
+		table_spot_light.shadow_enabled = sh_on
+		table_spot_light.shadow_blur = 2.2 if soft else 1.15
+		table_spot_light.shadow_opacity = 0.78 if soft else 0.92
+	if is_instance_valid(hearth_fire_light):
+		hearth_fire_light.shadow_enabled = sh_on
+		hearth_fire_light.shadow_blur = 2.4 if soft else 1.55
+		hearth_fire_light.shadow_opacity = 0.72 if soft else 0.88
+	for wl in storm_window_lights:
+		if is_instance_valid(wl):
+			wl.shadow_enabled = sh_on
+			wl.shadow_blur = 2.3 if soft else 1.50
+			wl.shadow_opacity = 0.70 if soft else 0.84
 
 func _tr(en_txt: String, cs_txt: String) -> String:
 	return Catalog.tr_loc(opts_language, en_txt, cs_txt)
@@ -6420,7 +6498,8 @@ func apply_options(opts: Dictionary) -> void:
 	opts_turn_timer_sec = clampf(float(opts.get("turn_timer_sec", 35)), 30.0, 45.0)
 	player_turn_timer = minf(player_turn_timer, opts_turn_timer_sec)
 	turn_glance_duration = _pace(1.45)
-	set_print_mode(int(opts.get("visual_mode", 3)))
+	set_print_mode(3)
+	apply_shadow_quality(int(opts.get("shadow_quality", 2)))
 	if is_instance_valid(dust_motes_root):
 		dust_motes_root.visible = opts_high_fx
 	if is_instance_valid(chandelier_cone_mesh):
@@ -7188,12 +7267,13 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	var is_boss := (tier >= 3)
 	var is_elite := (tier == 1 or tier == 2)
 
-	# Dedicated warm front key fill light so opponent & Campaign Boss facial features, crowns & garments read clearly
+	# Subtle warm fill for held cards & shoulders — keeps dramatic chiaroscuro table shadows intact
 	var opp_key_light := OmniLight3D.new()
 	opp_key_light.position = Vector3(0.0, 0.95, 0.78)
 	opp_key_light.light_color = Color(1.0, 0.93, 0.84)
-	opp_key_light.light_energy = 0.88 if is_boss else (0.78 if is_elite else 0.70)
-	opp_key_light.omni_range = 2.8
+	opp_key_light.light_energy = 0.30 if is_boss else 0.26
+	opp_key_light.omni_range = 1.55
+	opp_key_light.omni_attenuation = 1.8
 	opp_silhouette_root.add_child(opp_key_light)
 
 	boss_eye_mat = StandardMaterial3D.new()
@@ -7210,14 +7290,14 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		rim_col = prof.get("rim", rim_col)
 
 	opp_key_light.light_color = Color(0.84, 0.95, 0.98) if char_id == "theodoric" else Color(1.0, 0.92, 0.82)
-	opp_key_light.light_energy = 0.62 if char_id == "theodoric" else (1.04 if is_boss else 0.92)
+	opp_key_light.light_energy = 0.22 if char_id == "theodoric" else (0.30 if is_boss else 0.26)
 
 	# Subtle warm/era rim light behind shoulders for crisp True-3D woodcut contour pop against dark tavern wall
 	var opp_rim_light := OmniLight3D.new()
 	opp_rim_light.position = Vector3(-0.34, 0.92, -0.34)
 	opp_rim_light.light_color = rim_col
-	opp_rim_light.light_energy = 0.50 if char_id == "theodoric" else (0.78 if is_boss else 0.62)
-	opp_rim_light.omni_range = 2.2
+	opp_rim_light.light_energy = 0.30 if char_id == "theodoric" else (0.48 if is_boss else 0.38)
+	opp_rim_light.omni_range = 1.80
 	opp_silhouette_root.add_child(opp_rim_light)
 
 	# Unified 4-layer Hand-Inked 2.5D Puppet for Theodoric & all 20 Campaign Opponents
@@ -13101,13 +13181,14 @@ func _process(delta: float) -> void:
 		_animate_3d_hand_rig(opp_glove_right_mesh, t + 2.1, o_grip, o_flick * 0.5, o_pinch, o_drum, delta)
 
 	if player_hand_light:
-		var target_hl := 0.52 if (is_player_turn and not busy_animating) else 0.26
+		var target_hl := 0.40 if (is_player_turn and not busy_animating) else 0.22
 		player_hand_light.light_energy = lerpf(player_hand_light.light_energy, target_hl, 7.0 * delta)
-	if table_spot_light:
-		var target_sl := 1.12 if (cards_tucked or wager_showcase_boost > 0.1) else (0.96 if (is_player_turn and not busy_animating) else 0.76)
-		table_spot_light.light_energy = lerpf(table_spot_light.light_energy, target_sl, 5.5 * delta)
+	var target_sm := 1.08 if (cards_tucked or wager_showcase_boost > 0.1) else (1.00 if (is_player_turn and not busy_animating) else 0.86)
+	_spot_focus_mult = lerpf(_spot_focus_mult, target_sm, 5.5 * delta)
 	if hearth_fire_light:
-		hearth_fire_light.light_energy = 2.6 + sin(t * 11.0) * 0.35 + cos(t * 17.5) * 0.22
+		hearth_fire_light.light_energy = 1.85 + sin(t * 11.0) * 0.22 + cos(t * 17.5) * 0.14
+	if is_instance_valid(candelabra_glow_light):
+		candelabra_glow_light.light_energy = 0.68 + sin(t * 9.3) * 0.06 + cos(t * 15.1) * 0.04
 	if tavern_chandelier:
 		var ch_extra := sin(t * 5.2) * chandelier_sway_boost * 4.5
 		tavern_chandelier.rotation_degrees.z = sin(t * 1.1) * 1.8 + ch_extra
@@ -13121,23 +13202,23 @@ func _process(delta: float) -> void:
 		storm_flash = pow(maxf(0.0, sin(t * 0.65) * sin(t * 4.3 + 0.7)), 10.0)
 	for wl in storm_window_lights:
 		if exterior_vista_theme == "sun_mountains":
-			wl.light_energy = 2.6 + sin(t * 0.8) * 0.25
+			wl.light_energy = 1.15 + sin(t * 0.8) * 0.08
 		elif exterior_vista_theme == "full_moon":
-			wl.light_energy = 2.1 + sin(t * 1.1) * 0.15
+			wl.light_energy = 1.10 + sin(t * 1.1) * 0.08
 		elif exterior_vista_theme == "starry_night":
-			wl.light_energy = 1.25
+			wl.light_energy = 0.76
 		else:
-			wl.light_energy = 1.55 + storm_flash * 5.0
+			wl.light_energy = 0.88 + storm_flash * 4.2
 	for lt in exterior_lightning_meshes:
 		if is_instance_valid(lt):
 			lt.visible = (storm_flash > 0.18)
-	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.16 + sin(t * 0.9) * 0.03)
+	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.12 + sin(t * 0.9) * 0.025)
 	if exterior_vista_theme == "sun_mountains":
-		ray_col_dyn = Color(1.0, 0.84, 0.52, 0.22 + sin(t * 0.7) * 0.03)
+		ray_col_dyn = Color(1.0, 0.78, 0.44, 0.14 + sin(t * 0.7) * 0.025)
 	elif exterior_vista_theme == "starry_night":
-		ray_col_dyn = Color(0.38, 0.58, 0.95, 0.11 + sin(t * 0.8) * 0.02)
+		ray_col_dyn = Color(0.38, 0.58, 0.95, 0.09 + sin(t * 0.8) * 0.02)
 	elif exterior_vista_theme == "storm_rain":
-		ray_col_dyn = Color(0.56, 0.82, 1.0, 0.14 + storm_flash * 0.42)
+		ray_col_dyn = Color(0.56, 0.82, 1.0, 0.11 + storm_flash * 0.36)
 	for gmat in window_godray_mats:
 		if is_instance_valid(gmat):
 			gmat.set_shader_parameter("ray_color", ray_col_dyn)
@@ -13154,7 +13235,7 @@ func _process(delta: float) -> void:
 		drp.position.y = 0.70 - cycle * 1.40
 		drp.position.x = float(drp.get_meta("base_x", 0.0)) - cycle * 0.32
 	for i in range(lantern_lights.size()):
-		lantern_lights[i].light_energy = 1.7 + sin(t * 8.5 + float(i) * 2.1) * 0.22
+		lantern_lights[i].light_energy = 0.68 + sin(t * 8.5 + float(i) * 2.1) * 0.10
 	if dust_motes_root and not (dust_motes_root.get_child_count() == 1 and dust_motes_root.get_child(0) is GPUParticles3D):
 		for m in dust_motes_root.get_children():
 			if not m.has_meta("base_pos"):
@@ -14132,14 +14213,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		elif event.keycode == KEY_F8 and Catalog.is_dev_tools_enabled():
-			var cycle_modes := [0, 2, 3]
-			var cur_pos := cycle_modes.find(woodcut_print_mode)
-			var next_mode: int = cycle_modes[(cur_pos + 1) % cycle_modes.size()] if cur_pos >= 0 else 3
-			set_print_mode(next_mode)
-			emit_signal("print_mode_changed", woodcut_print_mode)
+			set_print_mode(3)
+			emit_signal("print_mode_changed", 3)
 			emit_signal("play_sfx_requested", "ui_click")
-			var mode_names := ["WOODCUT INK", "3D", "3D", "ULTRA DETAILED"]
-			_show_stagger_callout("STYLE: " + mode_names[woodcut_print_mode] + " [F8]", Color(0.96, 0.84, 0.46), 1.18)
+			_show_stagger_callout("STYLE: ULTRA DETAILED (LOCKED)", Color(0.96, 0.84, 0.46), 1.18)
 			if stagger_callout_tween and stagger_callout_tween.is_valid():
 				stagger_callout_tween.tween_interval(1.3)
 				stagger_callout_tween.tween_property(stagger_callout_pill, "modulate:a", 0.0, 0.35)

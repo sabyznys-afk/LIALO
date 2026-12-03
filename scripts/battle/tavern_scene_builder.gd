@@ -103,13 +103,13 @@ func animate_ambient(delta: float, t: float, active_suit_id: String, is_my_turn:
 	# Keep table calm — no spinning arcade felt rings in MP either
 
 	if is_instance_valid(player_hand_light):
-		var target_hl := 0.52 if is_my_turn else 0.28
+		var target_hl := 0.40 if is_my_turn else 0.22
 		player_hand_light.light_energy = lerpf(player_hand_light.light_energy, target_hl, 7.0 * delta)
 	if is_instance_valid(table_spot_light):
-		var target_sl := 1.90 if is_top_down else (1.72 if is_my_turn else 1.45)
+		var target_sl := 2.85 if is_top_down else (2.65 if is_my_turn else 2.28)
 		table_spot_light.light_energy = lerpf(table_spot_light.light_energy, target_sl, 5.5 * delta)
 	if is_instance_valid(hearth_fire_light):
-		hearth_fire_light.light_energy = 2.6 + sin(t * 11.0) * 0.35 + cos(t * 17.5) * 0.22
+		hearth_fire_light.light_energy = 1.85 + sin(t * 11.0) * 0.22 + cos(t * 17.5) * 0.14
 	if is_instance_valid(tavern_chandelier):
 		var ch_extra := sin(t * 5.2) * chandelier_sway_boost * 4.5
 		tavern_chandelier.rotation_degrees.z = sin(t * 1.1) * 1.8 + ch_extra
@@ -121,7 +121,7 @@ func animate_ambient(delta: float, t: float, active_suit_id: String, is_my_turn:
 	for i in range(lantern_lights.size()):
 		var ll := lantern_lights[i]
 		if is_instance_valid(ll):
-			ll.light_energy = 1.7 + sin(t * 8.5 + float(i) * 2.1) * 0.22
+			ll.light_energy = 0.68 + sin(t * 8.5 + float(i) * 2.1) * 0.10
 
 	var storm_flash := 0.0
 	if exterior_vista_theme == "storm_rain":
@@ -130,23 +130,23 @@ func animate_ambient(delta: float, t: float, active_suit_id: String, is_my_turn:
 		if not is_instance_valid(wl):
 			continue
 		if exterior_vista_theme == "sun_mountains":
-			wl.light_energy = 2.6 + sin(t * 0.8) * 0.25
+			wl.light_energy = 1.15 + sin(t * 0.8) * 0.08
 		elif exterior_vista_theme == "full_moon":
-			wl.light_energy = 2.1 + sin(t * 1.1) * 0.15
+			wl.light_energy = 1.10 + sin(t * 1.1) * 0.08
 		elif exterior_vista_theme == "starry_night":
-			wl.light_energy = 1.25
+			wl.light_energy = 0.76
 		else:
-			wl.light_energy = 1.55 + storm_flash * 5.0
+			wl.light_energy = 0.88 + storm_flash * 4.2
 	for lt in exterior_lightning_meshes:
 		if is_instance_valid(lt):
 			lt.visible = (storm_flash > 0.18)
-	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.16 + sin(t * 0.9) * 0.03)
+	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.12 + sin(t * 0.9) * 0.025)
 	if exterior_vista_theme == "sun_mountains":
-		ray_col_dyn = Color(1.0, 0.84, 0.52, 0.22 + sin(t * 0.7) * 0.03)
+		ray_col_dyn = Color(1.0, 0.78, 0.44, 0.14 + sin(t * 0.7) * 0.025)
 	elif exterior_vista_theme == "starry_night":
-		ray_col_dyn = Color(0.38, 0.58, 0.95, 0.11 + sin(t * 0.8) * 0.02)
+		ray_col_dyn = Color(0.38, 0.58, 0.95, 0.09 + sin(t * 0.8) * 0.02)
 	elif exterior_vista_theme == "storm_rain":
-		ray_col_dyn = Color(0.56, 0.82, 1.0, 0.14 + storm_flash * 0.42)
+		ray_col_dyn = Color(0.56, 0.82, 1.0, 0.11 + storm_flash * 0.36)
 	for gmat in window_godray_mats:
 		if is_instance_valid(gmat):
 			gmat.set_shader_parameter("ray_color", ray_col_dyn)
@@ -182,49 +182,75 @@ func _setup_dark_atmosphere_and_lighting(parent: Node3D) -> void:
 	var env_node := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.020, 0.028, 0.055)
+	env.background_color = Color(0.016, 0.014, 0.022)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.085, 0.09, 0.13)
-	env.ambient_light_energy = 0.72
+	env.ambient_light_color = Color(0.14, 0.11, 0.13)
+	env.ambient_light_energy = 0.28
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.025, 0.032, 0.055)
-	env.fog_density = 0.024
+	env.fog_light_color = Color(0.028, 0.022, 0.030)
+	env.fog_density = 0.022
 	env_node.environment = env
 	parent.add_child(env_node)
 
 	table_spot_light = SpotLight3D.new()
-	table_spot_light.position = Vector3(0.0, 2.80, 0.05)
-	table_spot_light.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	table_spot_light.light_color = Color(1.0, 0.87, 0.70)
-	table_spot_light.light_energy = 1.65
-	table_spot_light.spot_range = 6.5
-	table_spot_light.spot_angle = 49.0
-	table_spot_light.spot_angle_attenuation = 1.9
+	var spot_pos := Vector3(-0.42, 2.86, 0.34)
+	var spot_target := Vector3(0.06, 0.80, -0.06)
+	table_spot_light.transform = Transform3D(Basis.looking_at(spot_target - spot_pos, Vector3.UP), spot_pos)
+	table_spot_light.light_color = Color(1.0, 0.84, 0.62)
+	table_spot_light.light_energy = 2.65
+	table_spot_light.spot_range = 6.8
+	table_spot_light.spot_angle = 44.0
+	table_spot_light.spot_angle_attenuation = 2.0
+	table_spot_light.spot_attenuation = 1.15
 	table_spot_light.shadow_enabled = true
+	table_spot_light.shadow_bias = 0.008
+	table_spot_light.shadow_normal_bias = 0.05
+	table_spot_light.shadow_blur = 1.15
+	table_spot_light.shadow_opacity = 0.92
 	parent.add_child(table_spot_light)
 
 	player_hand_light = OmniLight3D.new()
 	player_hand_light.position = Vector3(0.0, 1.38, 1.22)
 	player_hand_light.light_color = Color(0.98, 0.90, 0.78)
-	player_hand_light.light_energy = 0.55
-	player_hand_light.omni_range = 2.3
+	player_hand_light.light_energy = 0.40
+	player_hand_light.omni_range = 1.80
+	player_hand_light.omni_attenuation = 1.8
 	parent.add_child(player_hand_light)
 
 	# Warm rim backlights across the far semicircle so 2-4P opponent avatars read cleanly like Campaign bosses
 	for rspec in [
-		{"pos": Vector3(0.0, 1.88, -2.36), "rot": Vector3(-28.0, 0.0, 0.0), "e": 3.4},
-		{"pos": Vector3(-2.15, 1.85, -1.25), "rot": Vector3(-28.0, -56.0, 0.0), "e": 2.4},
-		{"pos": Vector3(2.15, 1.85, -1.25), "rot": Vector3(-28.0, 56.0, 0.0), "e": 2.4},
+		{"pos": Vector3(0.0, 1.88, -2.36), "rot": Vector3(-28.0, 0.0, 0.0), "e": 1.6},
+		{"pos": Vector3(-2.15, 1.85, -1.25), "rot": Vector3(-28.0, -56.0, 0.0), "e": 1.2},
+		{"pos": Vector3(2.15, 1.85, -1.25), "rot": Vector3(-28.0, 56.0, 0.0), "e": 1.2},
 	]:
 		var rim := SpotLight3D.new()
 		rim.position = rspec["pos"]
 		rim.rotation_degrees = rspec["rot"]
 		rim.light_color = Color(1.0, 0.66, 0.24)
 		rim.light_energy = float(rspec["e"])
-		rim.spot_range = 3.8
-		rim.spot_angle = 48.0
+		rim.spot_range = 3.5
+		rim.spot_angle = 42.0
 		parent.add_child(rim)
 		boss_rim_lights.append(rim)
+
+
+func apply_shadow_quality(sq: int) -> void:
+	var q := clampi(sq, 0, 2)
+	var sh_on := (q > 0)
+	var soft := (q == 1)
+	if is_instance_valid(table_spot_light):
+		table_spot_light.shadow_enabled = sh_on
+		table_spot_light.shadow_blur = 2.2 if soft else 1.15
+		table_spot_light.shadow_opacity = 0.78 if soft else 0.92
+	if is_instance_valid(hearth_fire_light):
+		hearth_fire_light.shadow_enabled = sh_on
+		hearth_fire_light.shadow_blur = 2.4 if soft else 1.55
+		hearth_fire_light.shadow_opacity = 0.72 if soft else 0.88
+	for wl in storm_window_lights:
+		if is_instance_valid(wl):
+			wl.shadow_enabled = sh_on
+			wl.shadow_blur = 2.3 if soft else 1.50
+			wl.shadow_opacity = 0.70 if soft else 0.84
 
 
 func _load_glb_model(res_path: String, cast_shadows: bool = true) -> Node3D:
@@ -286,13 +312,13 @@ func _make_triplanar_pbr_mat(tex_path: String, tint: Color, world_scale: float, 
 		if nt:
 			m.normal_enabled = true
 			m.normal_texture = nt
-			m.normal_scale = 0.85
+			m.normal_scale = 1.15
 	if ao_path != "":
 		var at := Toon.tex(ao_path)
 		if at:
 			m.ao_enabled = true
 			m.ao_texture = at
-			m.ao_light_affect = 0.65
+			m.ao_light_affect = 0.80
 	return m
 
 
@@ -587,9 +613,9 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 
 func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> void:
 	var beam_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.24, 0.16, 0.10), 0.52, 0.72, 0.04, "res://assets/textures/tavern/tavern_wood_normal.png")
-	var wainscot_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.18, 0.11, 0.07), 0.65, 0.66, 0.05, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var wainscot_mat := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.15, 0.095, 0.062), 0.65, 0.66, 0.05, "res://assets/textures/tavern/tavern_wood_normal.png")
 	var iron_mat := Toon.pbr(Color(0.18, 0.20, 0.24), "", 0.42, 0.84)
-	var stone_wall_mat := _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.24, 0.23, 0.25), 0.44, 0.90, 0.02, "res://assets/textures/tavern/tavern_stone_normal.png", "res://assets/textures/tavern/tavern_stone_ao.png")
+	var stone_wall_mat := _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.20, 0.18, 0.19), 0.44, 0.90, 0.02, "res://assets/textures/tavern/tavern_stone_normal.png", "res://assets/textures/tavern/tavern_stone_ao.png")
 
 	# Tavern chairs around far & side arcs
 	_spawn_tavern_chair(parent, Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15)
@@ -719,7 +745,7 @@ func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> voi
 		link.rotation_degrees = Vector3(90.0, 90.0 if (li_c % 2 == 1) else 0.0, 0.0)
 		link.material_override = iron_mat
 		tavern_chandelier.add_child(link)
-	var chand_glb := _load_glb_model("res://assets/models/tavern_chandelier.glb", true)
+	var chand_glb := _load_glb_model("res://assets/models/tavern_chandelier.glb", false)
 	if chand_glb:
 		chand_glb.name = "TavernChandelierGLB"
 		tavern_chandelier.add_child(chand_glb)
@@ -855,10 +881,10 @@ func apply_vista_era(era_id: String) -> void:
 	var rain_vis := (exterior_vista_theme == "storm_rain")
 
 	if exterior_vista_theme == "sun_mountains":
-		sky_col = Color(0.24, 0.54, 0.86); hor_col = Color(0.96, 0.72, 0.36)
-		far_base = Color(0.24, 0.34, 0.48); far_snow = Color(1.0, 0.96, 0.88)
-		mid_base = Color(0.16, 0.32, 0.24); mid_snow = Color(0.92, 0.86, 0.74)
-		win_col = Color(1.0, 0.82, 0.46)
+		sky_col = Color(0.13, 0.21, 0.36); hor_col = Color(0.86, 0.48, 0.22)
+		far_base = Color(0.18, 0.22, 0.32); far_snow = Color(0.95, 0.78, 0.56)
+		mid_base = Color(0.12, 0.19, 0.18); mid_snow = Color(0.84, 0.66, 0.46)
+		win_col = Color(1.0, 0.68, 0.34)
 	elif exterior_vista_theme == "starry_night":
 		sky_col = Color(0.02, 0.04, 0.14); hor_col = Color(0.09, 0.14, 0.32)
 		far_base = Color(0.04, 0.07, 0.18); far_snow = Color(0.42, 0.56, 0.86)
@@ -1094,9 +1120,10 @@ func _spawn_tavern_hearth(parent: Node3D, pos: Vector3, stone_mat: Material, woo
 		log_m.mesh = lm; var row_y := 0.14 if li_log < 2 else 0.26; var row_z := -1.04 + float(li_log % 2) * 0.15 if li_log < 2 else -0.965
 		log_m.position = Vector3(0.44, row_y, row_z); log_m.rotation_degrees.z = 90.0; log_m.material_override = wood_mat; hearth.add_child(log_m)
 	hearth_fire_light = OmniLight3D.new()
-	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0); hearth_fire_light.light_color = Color(1.0, 0.56, 0.18)
-	hearth_fire_light.light_energy = 2.8; hearth_fire_light.omni_range = 6.2
-	hearth_fire_light.shadow_enabled = true; hearth_fire_light.shadow_bias = 0.05; hearth.add_child(hearth_fire_light)
+	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0); hearth_fire_light.light_color = Color(1.0, 0.48, 0.14)
+	hearth_fire_light.light_energy = 1.85; hearth_fire_light.omni_range = 6.0; hearth_fire_light.omni_attenuation = 1.45
+	hearth_fire_light.shadow_enabled = true; hearth_fire_light.shadow_bias = 0.025; hearth_fire_light.shadow_normal_bias = 0.12
+	hearth_fire_light.shadow_blur = 1.55; hearth_fire_light.shadow_opacity = 0.88; hearth.add_child(hearth_fire_light)
 
 
 func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_mat: Material) -> void:
@@ -1107,7 +1134,9 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 	gmat.shader = load("res://shaders/tavern_window_glass.gdshader")
 	gmat.set_shader_parameter("glass_tint", Color(0.18, 0.32, 0.54, 0.24))
 	gmat.set_shader_parameter("moon_halo", Color(0.62, 0.82, 1.0, 0.42))
-	glass.material_override = gmat; root.add_child(glass)
+	glass.material_override = gmat
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(glass)
 	for bar_x in [-0.60, 0.0, 0.60]:
 		var bar := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.08, 1.72, 0.14)
 		bar.mesh = bb; bar.position = Vector3(bar_x, 0, 0.02); bar.material_override = iron_mat if bar_x == 0.0 else wood_mat; root.add_child(bar)
@@ -1124,9 +1153,10 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 		root.add_child(drop); storm_rain_meshes.append(drop)
 	var moon_light := SpotLight3D.new()
 	moon_light.position = Vector3(0.0, 0.25, -0.35); moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
-	moon_light.spot_range = 7.5; moon_light.spot_angle = 44.0
-	moon_light.light_color = Color(0.46, 0.72, 1.0); moon_light.light_energy = 2.4
-	moon_light.shadow_enabled = true; moon_light.shadow_bias = 0.04
+	moon_light.spot_range = 7.5; moon_light.spot_angle = 36.0; moon_light.spot_angle_attenuation = 1.8; moon_light.spot_attenuation = 1.4
+	moon_light.light_color = Color(0.46, 0.72, 1.0); moon_light.light_energy = 1.10
+	moon_light.shadow_enabled = true; moon_light.shadow_bias = 0.02; moon_light.shadow_normal_bias = 0.10
+	moon_light.shadow_blur = 1.5; moon_light.shadow_opacity = 0.84
 	root.add_child(moon_light); storm_window_lights.append(moon_light)
 	var ray_mat := ShaderMaterial.new()
 	ray_mat.shader = load("res://shaders/window_godray.gdshader")
@@ -1160,7 +1190,7 @@ func _spawn_wall_lantern(parent: Node3D, pos: Vector3, iron_mat: Material, rot_y
 		var l_flame := MeshInstance3D.new(); var lqm := QuadMesh.new(); lqm.size = Vector2(0.045, 0.075); lqm.subdivide_depth = 4
 		l_flame.mesh = lqm; l_flame.position = Vector3(0, -0.01, 0.16); l_flame.rotation_degrees.y = cross_y
 		l_flame.material_override = lan_flame_mat; l_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(l_flame)
-	var l_light := OmniLight3D.new(); l_light.position = Vector3(0, 0, 0.28); l_light.light_color = Color(1.0, 0.68, 0.30); l_light.light_energy = 1.8; l_light.omni_range = 3.6
+	var l_light := OmniLight3D.new(); l_light.position = Vector3(0, 0, 0.28); l_light.light_color = Color(1.0, 0.64, 0.26); l_light.light_energy = 0.68; l_light.omni_range = 2.35; l_light.omni_attenuation = 1.85
 	root.add_child(l_light); lantern_lights.append(l_light)
 
 
@@ -1179,7 +1209,7 @@ func _spawn_candle(parent: Node3D, pos: Vector3) -> void:
 			var flame := MeshInstance3D.new(); var fqm := QuadMesh.new(); fqm.size = Vector2(0.028, 0.052); fqm.subdivide_depth = 4
 			flame.mesh = fqm; flame.position = Vector3(cx, top_y + 0.016, 0.0); flame.rotation_degrees.y = cross_y
 			flame.material_override = candle_flame_mat; flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(flame)
-	var glow := OmniLight3D.new(); glow.position.y = 0.27; glow.light_color = Color(1.0, 0.68, 0.34); glow.light_energy = 1.15; glow.omni_range = 1.4; root.add_child(glow)
+	var glow := OmniLight3D.new(); glow.position.y = 0.27; glow.light_color = Color(1.0, 0.60, 0.22); glow.light_energy = 0.68; glow.omni_range = 1.30; glow.omni_attenuation = 1.85; root.add_child(glow)
 
 
 func _spawn_mug(parent: Node3D, pos: Vector3) -> void:

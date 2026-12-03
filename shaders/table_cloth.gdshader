@@ -40,7 +40,7 @@ void fragment() {
 	float weave = (tex_sample.r * 0.45 + tex_sample.g * 0.35 + tex_sample.b * 0.20);
 	// velvet sheen: brighter at grazing view angles
 	float nv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float velvet = pow(1.0 - nv, 3.0) * 0.55;
+	float velvet = pow(1.0 - nv, 3.0) * 0.26;
 
 	vec3 col = mix(base_cloth_col.rgb * (0.78 + weave * 0.50), vec3(0.07, 0.06, 0.11) * (0.74 + weave * 0.46), smoothstep(0.28, 0.84, r));
 	col *= 0.90 + weave_pat * 0.16 + fibre;
@@ -73,7 +73,7 @@ void fragment() {
 	col = mix(col, inlay_gold_col.rgb * foil_shimmer, gold_mask * 0.88);
 
 	// --- Warm radial candle falloff (pool of light around center) ---
-	float candle = 1.16 - smoothstep(0.10, 0.98, r) * 0.44;
+	float candle = 1.12 - smoothstep(0.12, 0.96, r) * 0.52;
 	col *= candle;
 	col *= mix(1.0, 0.70, overdrive * smoothstep(0.35, 0.95, r)); // stage vignette on overdrive
 
@@ -82,14 +82,14 @@ void fragment() {
 	float rip_fade = clamp(1.0 - suit_pulse_t / 1.4, 0.0, 1.0);
 	float ripple = smoothstep(0.07, 0.0, abs(dr - rip_rad)) * rip_fade * suit_pulse_power;
 	float ripple2 = smoothstep(0.04, 0.0, abs(dr - rip_rad * 0.62)) * rip_fade * 0.6 * suit_pulse_power;
-	float suit_halo = smoothstep(0.42, 0.18, dr) * 0.06;
+	float suit_halo = smoothstep(0.42, 0.18, dr) * 0.032;
 
 	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.28;
 
 	ALBEDO = col;
 	ROUGHNESS = mix(0.88, 0.36, gold_mask);
 	METALLIC = mix(0.04, 0.68, gold_mask);
-	EMISSION = inlay_gold_col.rgb * gold_mask * (0.08 + astro * 0.06)
+	EMISSION = inlay_gold_col.rgb * gold_mask * (0.045 + astro * 0.035)
 		+ suit_col.rgb * (ripple + ripple2 + suit_halo)
 		+ pulse_col.rgb * spec_burn
 		+ vec3(1.0, 0.55, 0.18) * overdrive * smoothstep(0.5, 0.0, dr) * 0.18;
