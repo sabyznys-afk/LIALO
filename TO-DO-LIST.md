@@ -42,7 +42,7 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 - [x] **Vrstvené komiksy (27/27) & sjednocené mapy:** Doplněno 5 městských komiksů (`COMIC_CITY_ALEXANDRIA`, `LONDINIUM`, `VENICE`, `HMS_PEARL`, `ALCATRAZ`), remasterovány `region_rim.png` + `region_stredovek.png` do teplého sépiového pergamenu a přidán `woodcut_storm_cloud.png`.
 - [x] **Odstranění neónu ze shaderů:** `card_class_halo.gdshader`, `card_fx.gdshader`, `tavern_wall_shift.gdshader` i `character_25d_lit_puppet.gdshader` převedeny na temně alchymistické fólie a kamenné runové stěny.
 - [x] **Alpha Tester UX & Bezpečnost:** Výchozí jazyk `cs` + 1-klik EN přepínač, zamknuté dev nástroje mimo debug/`--dev`, `.bak` záloha profilu + obnova poškozených savů, uvítací dialog Alpha v0.2.0 a `[F12]` `AlphaDiagnostics` (screenshot + log + schránka).
-- [ ] **Volitelné post-quota vylepšení AI grafikou (`image-generator`):** Po obnovení AI kvóty (HTTP 429) volitelně nahradit lokálně složené portréty `objavy_norrington`, `prohibicia_warden` a úvodní záběry 5 `COMIC_CITY_*` komiksů dedikovanými `image-generator` rendery.
+- [ ] **Volitelné post-quota vylepšení AI grafikou (`image-generator`):** Hotovo: `objavy_norrington`, `prohibicia_warden` (4vrstvé 2.5D loutky) a úvodní panel `COMIC_CITY_LONDINIUM` (`p1`). Zbývá po obnovení AI kvóty (HTTP 429): úvodní panely `p1` pro `COMIC_CITY_ALEXANDRIA`, `COMIC_CITY_VENICE`, `COMIC_CITY_HMS_PEARL`, `COMIC_CITY_ALCATRAZ`.
 
 ---
 
