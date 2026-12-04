@@ -14,6 +14,10 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _initialize() -> void:
+	create_timer(60.0).timeout.connect(func() -> void:
+		push_error("TIMEOUT: verify_engine_30 exceeded 60s")
+		quit(124)
+	)
 	call_deferred("_run_all")
 
 
