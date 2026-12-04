@@ -275,13 +275,13 @@ func apply_shadow_quality(sq: int) -> void:
 
 
 func _build_stall_geometry() -> void:
-	var oak_mat := _make_std_mat(Color(0.20, 0.12, 0.07), 0.86, 0.04)
-	var dark_oak_mat := _make_std_mat(Color(0.11, 0.07, 0.045), 0.90, 0.04)
-	var roof_mat := _make_std_mat(Color(0.14, 0.10, 0.08), 0.92, 0.08)
-	var brass_mat := _make_std_mat(Color(0.76, 0.58, 0.24), 0.32, 0.78)
-	var iron_mat := _make_std_mat(Color(0.16, 0.16, 0.18), 0.52, 0.68)
-	var recess_mat := _make_std_mat(Color(0.015, 0.012, 0.018), 0.98, 0.0)
-	var velvet_mat := _make_std_mat(Color(0.16, 0.05, 0.07), 0.95, 0.02)
+	var oak_mat := Toon.mat(Color(0.32, 0.20, 0.12), "res://assets/table/wood.png", 0.008, Vector2(2.0, 2.0))
+	var dark_oak_mat := Toon.mat(Color(0.18, 0.11, 0.07), "res://assets/table/wood.png", 0.008, Vector2(2.0, 2.0))
+	var roof_mat := Toon.mat(Color(0.24, 0.18, 0.15), "res://assets/table/stone_floor.png", 0.008, Vector2(3.0, 2.0))
+	var brass_mat := Toon.pbr(Color(0.74, 0.56, 0.22), "", 0.30, 0.80, Vector2.ONE, Color(0.88, 0.68, 0.26), 0.05)
+	var iron_mat := Toon.pbr(Color(0.20, 0.20, 0.22), "", 0.48, 0.72)
+	var recess_mat := Toon.mat(Color(0.06, 0.045, 0.035), "res://assets/table/wood.png", 0.0, Vector2(3.0, 2.0))
+	var velvet_mat := Toon.mat(Color(0.28, 0.08, 0.09), "res://assets/table/felt.png", 0.004, Vector2(3.0, 1.0))
 
 	var stall := Node3D.new()
 	stall.name = "StallArchitecture"
@@ -416,12 +416,13 @@ func _add_crooked_sign(
 
 	var lbl := Label3D.new()
 	lbl.text = text
+	lbl.font = _quill_font if _quill_font != null else LialoTheme.display_font()
 	lbl.position = Vector3(0.0, 0.0, size.z * 0.55)
 	lbl.pixel_size = font_size_m / 36.0
-	lbl.font_size = 36
-	lbl.modulate = Color(0.96, 0.87, 0.64)
-	lbl.outline_modulate = Color(0.06, 0.04, 0.03)
-	lbl.outline_size = 8
+	lbl.font_size = 34
+	lbl.modulate = Color(0.95, 0.83, 0.52)
+	lbl.outline_modulate = Color(0.05, 0.03, 0.02)
+	lbl.outline_size = 9
 	sign_node.add_child(lbl)
 
 
@@ -561,19 +562,20 @@ func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
 	pivot.add_child(card_holder)
 
 	# Rim & backing box
-	var rim_mat := _make_std_mat(accent, 0.35, 0.55)
+	var muted_acc := LialoTheme.mute_accent(accent, 0.35)
+	var rim_mat := _make_std_mat(muted_acc, 0.42, 0.48)
 	rim_mat.emission_enabled = true
-	rim_mat.emission = accent * 0.35
+	rim_mat.emission = muted_acc * 0.14
 	_add_box(card_holder, Vector3(0.24, 0.32, 0.014), Vector3.ZERO, rim_mat)
 
 	var art_tex := _resolve_offer_texture(off)
 	var face_mat := StandardMaterial3D.new()
 	if art_tex != null:
 		face_mat.albedo_texture = art_tex
-		face_mat.albedo_color = Color.WHITE
-		face_mat.roughness = 0.65
+		face_mat.albedo_color = Color(0.94, 0.90, 0.82)
+		face_mat.roughness = 0.72
 	else:
-		face_mat.albedo_color = Color(0.76, 0.67, 0.50).lerp(accent, 0.14)
+		face_mat.albedo_color = Color(0.76, 0.67, 0.50).lerp(muted_acc, 0.12)
 		face_mat.roughness = 0.85
 
 	var face_mi := MeshInstance3D.new()
@@ -677,8 +679,13 @@ func _resolve_offer_texture(off: Dictionary) -> Texture2D:
 			art_p = "res://assets/cards/" + af
 	elif art_p == "" and kind == "relic":
 		art_p = Catalog.get_relic_art_path(oid)
+	elif art_p == "" and kind == "table_relic":
+		art_p = Catalog.get_table_relic_art_path(oid)
+	elif art_p == "" and kind == "repair_relic":
+		art_p = "res://assets/shop/whetstone.png"
 	elif art_p == "" and kind == "alchemy":
-		art_p = "res://assets/cards/SPEC_ALCHEMY.png"
+		var act := str(off.get("action", ""))
+		art_p = "res://assets/shop/phial.png" if act == "infuse" else "res://assets/cards/SPEC_ALCHEMIST.png"
 	elif art_p == "" and kind in ["edition", "card_class", "pack_random"]:
 		if emblem != "" and ResourceLoader.exists("res://assets/shop/%s.png" % emblem):
 			art_p = "res://assets/shop/%s.png" % emblem

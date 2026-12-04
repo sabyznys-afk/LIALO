@@ -508,10 +508,10 @@ func _build_3d_tavern() -> void:
 	discard_suit_ring.mesh = dtor
 	discard_suit_ring.position = Vector3(0.0, 0.824, 0.0)
 	discard_suit_ring_mat = StandardMaterial3D.new()
-	discard_suit_ring_mat.albedo_color = Color(0.92, 0.24, 0.26, 0.72)
+	discard_suit_ring_mat.albedo_color = Color(0.66, 0.24, 0.22, 0.45)
 	discard_suit_ring_mat.emission_enabled = true
-	discard_suit_ring_mat.emission = Color(0.92, 0.24, 0.26)
-	discard_suit_ring_mat.emission_energy_multiplier = 1.2
+	discard_suit_ring_mat.emission = Color(0.66, 0.24, 0.22)
+	discard_suit_ring_mat.emission_energy_multiplier = 0.28
 	discard_suit_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	discard_suit_ring.material_override = discard_suit_ring_mat
 	add_child(discard_suit_ring)
@@ -1388,17 +1388,17 @@ func _build_hud() -> void:
 	emote_hb.offset_top = 210; emote_hb.offset_bottom = 240
 	emote_hb.add_theme_constant_override("separation", 5)
 	for em_raw in [
-		{"ic": "mp_combo_clash", "txt": "DUEL!", "col": Color(1.0, 0.84, 0.34), "sfx": "edition_knight"},
-		{"ic": "mp_shield_reflect", "txt": "GUARD!", "col": Color(0.45, 0.94, 1.0), "sfx": "shield_charge_1"},
-		{"ic": "mp_overdrive", "txt": "NICE SLAM!", "col": Color(0.46, 1.0, 0.66), "sfx": "edition_merchant"},
-		{"ic": "mp_execution", "txt": "BOLD MOVE!", "col": Color(1.0, 0.40, 0.34), "sfx": "edition_thief"},
+		{"ic": "mp_combo_clash", "txt": "DUEL!", "col": Color(0.84, 0.68, 0.34), "sfx": "edition_knight"},
+		{"ic": "mp_shield_reflect", "txt": "GUARD!", "col": Color(0.56, 0.68, 0.76), "sfx": "shield_charge_1"},
+		{"ic": "mp_overdrive", "txt": "NICE SLAM!", "col": Color(0.48, 0.68, 0.50), "sfx": "edition_merchant"},
+		{"ic": "mp_execution", "txt": "BOLD MOVE!", "col": Color(0.76, 0.34, 0.30), "sfx": "edition_thief"},
 	]:
 		var em: Dictionary = em_raw as Dictionary
 		var eb := Button.new()
 		eb.custom_minimum_size = Vector2(36, 30)
 		eb.tooltip_text = str(em["txt"])
 		Icons.apply_button_icon(eb, str(em["ic"]), 18)
-		_style_tavern_btn(eb, Color(0.11, 0.085, 0.06, 0.88), (em["col"] as Color) * Color(0.9, 0.9, 0.9, 0.85), false, 7)
+		_style_tavern_btn(eb, LialoTheme.BG_WALNUT, LialoTheme.mute_accent(em["col"] as Color, 0.25), false, 7)
 		var em_txt: String = str(em["txt"])
 		var em_col: Color = em["col"] as Color
 		var em_sfx: String = str(em["sfx"])

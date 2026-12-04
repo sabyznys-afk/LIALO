@@ -2782,12 +2782,13 @@ func _build_deck_selector_modal() -> void:
 	collection_stats_lbl.text = "25 / 48 Unlocked"
 	collection_stats_lbl.add_theme_font_override("font", _get_font(true))
 	collection_stats_lbl.add_theme_font_size_override("font_size", 16)
-	collection_stats_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.72))
+	collection_stats_lbl.add_theme_color_override("font_color", Color(0.64, 0.78, 0.58))
 	top_hb.add_child(collection_stats_lbl)
 
 	collection_flip_btn = Button.new()
 	collection_flip_btn.text = _tr("Flip All", "Otočit vše")
 	collection_flip_btn.custom_minimum_size = Vector2(146, 40)
+	LialoTheme.apply_button(collection_flip_btn, LialoTheme.BORDER_GOLD, false, 14, 8)
 	collection_flip_btn.pressed.connect(func():
 		_play_sfx("card_shuffle")
 		collection_flip_all = not collection_flip_all
@@ -2800,7 +2801,7 @@ func _build_deck_selector_modal() -> void:
 	collection_close_btn.text = _tr("Close [ESC]", "Zavřít [ESC]")
 	LialoIcons.apply_button_icon(collection_close_btn, "cross", 16)
 	collection_close_btn.custom_minimum_size = Vector2(144, 40)
-	collection_close_btn.add_theme_color_override("font_color", Color(1.0, 0.78, 0.70))
+	LialoTheme.apply_button(collection_close_btn, Color(0.66, 0.34, 0.28), false, 14, 8)
 	collection_close_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_close_animated_modal(deck_modal)
@@ -3018,67 +3019,38 @@ func _draw_locked_chains_overlay(ctrl: Control, caption: String) -> void:
 	var sz := ctrl.size
 	if sz.x < 16.0 or sz.y < 16.0:
 		return
-	# Dark veil over locked card
-	ctrl.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.04, 0.56))
-	var iron_dark := Color(0.14, 0.15, 0.18, 0.98)
-	var iron_mid := Color(0.42, 0.45, 0.52, 0.98)
-	var iron_hi := Color(0.76, 0.80, 0.88, 0.95)
-	var rust := Color(0.38, 0.24, 0.16, 0.85)
+	# Dark sepia-bronze veil + sleek engraved lock crest on locked collection cards
+	ctrl.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.04, 0.03, 0.025, 0.62))
+	var bronze_dark := Color(0.14, 0.11, 0.08, 0.95)
+	var bronze_mid := Color(0.46, 0.37, 0.24, 0.90)
+	var brass_hi := Color(0.76, 0.62, 0.34, 0.90)
 
-	# Two heavy diagonal iron chains crossing in an X across the locked card
-	var diag_pairs := [
-		[Vector2(8, 12), Vector2(sz.x - 8, sz.y - 12)],
-		[Vector2(sz.x - 8, 12), Vector2(8, sz.y - 12)],
-	]
-	for pair in diag_pairs:
+	# Crisp thin antique bronze diagonal chains across the locked card
+	for pair in [
+		[Vector2(14, 18), Vector2(sz.x - 14, sz.y - 18)],
+		[Vector2(sz.x - 14, 18), Vector2(14, sz.y - 18)],
+	]:
 		var p0: Vector2 = pair[0]
 		var p1: Vector2 = pair[1]
-		var dir := (p1 - p0).normalized()
-		var perp := Vector2(-dir.y, dir.x)
-		var dist := p0.distance_to(p1)
-		var links := int(dist / 17.0)
-		for li in range(links + 1):
-			var u := float(li) / float(maxi(1, links))
-			var lp := p0.lerp(p1, u)
-			var is_even := (li % 2 == 0)
-			var l_len := 10.5
-			var l_wid := 5.5 if is_even else 3.2
-			var a := lp - dir * l_len * 0.5
-			var b := lp + dir * l_len * 0.5
-			ctrl.draw_line(a + Vector2(2, 3), b + Vector2(2, 3), Color(0, 0, 0, 0.55), l_wid * 2.1)
-			ctrl.draw_line(a, b, iron_dark, l_wid * 2.0)
-			ctrl.draw_line(a, b, iron_mid, l_wid * 1.35)
-			if is_even:
-				ctrl.draw_line(a + perp * 1.5, b + perp * 1.5, iron_hi, 1.8)
-				ctrl.draw_circle(lp, 2.2, iron_dark)
+		ctrl.draw_line(p0 + Vector2(1, 2), p1 + Vector2(1, 2), Color(0, 0, 0, 0.45), 3.6, true)
+		ctrl.draw_line(p0, p1, bronze_dark, 2.8, true)
+		ctrl.draw_line(p0, p1, bronze_mid, 1.4, true)
 
-	# Heavy medieval iron padlock in center
+	# Compact circular antique-brass lock medallion in center
 	var c := sz * 0.5
-	# Shackle loop
-	ctrl.draw_arc(c + Vector2(0, -14), 13.0, PI, TAU, 18, iron_dark, 8.0)
-	ctrl.draw_arc(c + Vector2(0, -14), 13.0, PI, TAU, 18, iron_mid, 5.0)
-	ctrl.draw_arc(c + Vector2(0, -14), 13.0, PI + 0.3, TAU - 0.3, 14, iron_hi, 2.0)
-	# Padlock body
-	var lock_r := Rect2(c.x - 20, c.y - 12, 40, 34)
-	ctrl.draw_rect(Rect2(lock_r.position + Vector2(3, 4), lock_r.size), Color(0, 0, 0, 0.6))
-	ctrl.draw_rect(lock_r, iron_dark)
-	ctrl.draw_rect(lock_r.grow(-2.5), iron_mid)
-	ctrl.draw_rect(Rect2(lock_r.position.x + 3, lock_r.position.y + 3, lock_r.size.x - 6, 5), rust)
-	ctrl.draw_rect(lock_r, iron_hi, false, 2.0)
-	# 4 corner rivets on padlock
-	for rx in [-14.0, 14.0]:
-		for ry in [-6.0, 16.0]:
-			ctrl.draw_circle(c + Vector2(rx, ry), 2.4, iron_hi)
-	# Keyhole
-	ctrl.draw_circle(c + Vector2(0, 2), 4.2, iron_dark)
-	ctrl.draw_line(c + Vector2(0, 2), c + Vector2(0, 13), iron_dark, 3.6)
+	ctrl.draw_arc(c + Vector2(0, -10), 9.0, PI, TAU, 20, brass_hi, 3.2, true)
+	ctrl.draw_circle(c + Vector2(0, 4), 17.0, Color(0, 0, 0, 0.55))
+	ctrl.draw_circle(c + Vector2(0, 3), 16.0, bronze_dark)
+	ctrl.draw_arc(c + Vector2(0, 3), 15.0, 0.0, TAU, 28, brass_hi, 2.0, true)
+	ctrl.draw_circle(c + Vector2(0, 1), 3.2, brass_hi)
+	ctrl.draw_line(c + Vector2(0, 1), c + Vector2(0, 10), brass_hi, 2.6, true)
 
 	if caption != "":
 		var df := _get_font(true)
-		var pill_r := Rect2(10, sz.y - 36, sz.x - 20, 24)
-		ctrl.draw_rect(pill_r, Color(0.05, 0.04, 0.05, 0.92))
-		ctrl.draw_rect(pill_r, iron_mid, false, 1.5)
-		ctrl.draw_string(df, Vector2(12, sz.y - 19), caption, HORIZONTAL_ALIGNMENT_CENTER, sz.x - 24, 12, Color(0.88, 0.86, 0.82))
+		var pill_r := Rect2(12, sz.y - 34, sz.x - 24, 22)
+		ctrl.draw_rect(pill_r, Color(0.06, 0.045, 0.035, 0.94))
+		ctrl.draw_rect(pill_r, bronze_mid, false, 1.5)
+		ctrl.draw_string(df, Vector2(14, sz.y - 18), caption, HORIZONTAL_ALIGNMENT_CENTER, sz.x - 28, 11, Color(0.90, 0.84, 0.72))
 
 func _draw_custom_arsenal_illustration(ctrl: Control, entry: Dictionary, show_front: bool) -> void:
 	var sz := ctrl.size
@@ -3233,7 +3205,7 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 	var card_panel := PanelContainer.new()
 	card_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	card_panel.pivot_offset = Vector2(102, 172 if has_mp_footer else 147)
-	var border_c := Color(0.35, 0.98, 0.56) if is_equipped else (accent if unlocked else Color(0.36, 0.36, 0.40))
+	var border_c := Color(0.46, 0.66, 0.44) if is_equipped else (LialoTheme.mute_accent(accent, 0.52) if unlocked else Color(0.36, 0.30, 0.24))
 	card_panel.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.08, 0.07, 0.075, 0.98), border_c))
 	slot.add_child(card_panel)
 
@@ -3597,13 +3569,11 @@ func _build_48_card_fanned_ribbon(all_entries: Array[Dictionary]) -> Control:
 					fan_canvas.draw_texture_rect(card_back_tex, r, false, Color(0.92, 0.88, 0.80) if ul else Color(0.36, 0.36, 0.40))
 				else:
 					fan_canvas.draw_rect(r, Color(0.16, 0.14, 0.18))
-				var rim_c: Color = e.get("col", Color(0.9, 0.7, 0.25)) if (is_hov or ul) else Color(0.35, 0.36, 0.40)
-				fan_canvas.draw_rect(r, rim_c, false, 2.6 if is_hov else 1.5)
+				var rim_c: Color = LialoTheme.mute_accent(e.get("col", LialoTheme.BORDER_GOLD), 0.52) if (is_hov or ul) else Color(0.36, 0.30, 0.24)
+				fan_canvas.draw_rect(r, rim_c, false, 2.4 if is_hov else 1.4)
 				if not ul:
-					# Draw crossed iron chains on locked cards in the fan too!
-					fan_canvas.draw_line(r.position + Vector2(4, 6), r.position + r.size - Vector2(4, 6), Color(0.56, 0.60, 0.68, 0.92), 2.6)
-					fan_canvas.draw_line(Vector2(r.position.x + r.size.x - 4, r.position.y + 6), Vector2(r.position.x + 4, r.position.y + r.size.y - 6), Color(0.56, 0.60, 0.68, 0.92), 2.6)
-					fan_canvas.draw_circle(r.position + r.size * 0.5, 5.5, Color(0.22, 0.24, 0.28, 0.98))
+					fan_canvas.draw_line(r.position + Vector2(5, 7), r.position + r.size - Vector2(5, 7), Color(0.44, 0.36, 0.24, 0.72), 1.6, true)
+					fan_canvas.draw_line(Vector2(r.position.x + r.size.x - 5, r.position.y + 7), Vector2(r.position.x + 5, r.position.y + r.size.y - 7), Color(0.44, 0.36, 0.24, 0.72), 1.6, true)
 	)
 	return holder
 
@@ -5249,12 +5219,12 @@ func _spawn_river_flow() -> void:
 	var aqua_mat := StandardMaterial3D.new()
 	aqua_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	aqua_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	aqua_mat.albedo_color = Color(0.28, 0.40, 0.40, 0.34)
+	aqua_mat.albedo_color = Color(0.36, 0.34, 0.28, 0.26)
 
 	var glint_mat := StandardMaterial3D.new()
 	glint_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glint_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glint_mat.albedo_color = Color(0.68, 0.74, 0.64, 0.44)
+	glint_mat.albedo_color = Color(0.62, 0.56, 0.44, 0.32)
 
 	# Organické hladké elipsovité prúžky vody a trblietavé kvapky (bez ostrých hranatých čiar)
 	var drop_mesh := SphereMesh.new()
@@ -5597,8 +5567,8 @@ func _spawn_3d_tree(pos: Vector3, scale_f: float) -> void:
 	trunk.material_override = Toon.mat(Color(0.22, 0.15, 0.10), "res://assets/table/wood.png", 0.015)
 	root.add_child(trunk)
 
-	# Textured warm olive-pine woodcut evergreens matching engraved parchment cartography
-	var green := Color(0.24, 0.29, 0.20).lerp(Color(0.33, 0.37, 0.25), randf())
+	# Textured warm olive-sage woodcut evergreens matching antique parchment cartography
+	var green := Color(0.88, 0.85, 0.74).lerp(Color(1.02, 0.98, 0.86), randf())
 	var leaf_mat := Toon.mat(green, "res://assets/map/tree_foliage.png", 0.015, Vector2(2.0, 2.0))
 	for k in range(3):
 		var cone := MeshInstance3D.new()
@@ -5662,9 +5632,9 @@ func _apply_landmark_woodcut_style(root: Node3D, accent_col: Color) -> void:
 			ol_thick = 0.011
 		elif "water" in low:
 			tex_res = tex_deco if tex_deco else tex_stone
-			tint = Color(0.18, 0.46, 0.54)
-			sh_tint = Color(0.06, 0.16, 0.22)
-			metal_sh = 0.35
+			tint = Color(0.16, 0.26, 0.28)
+			sh_tint = Color(0.05, 0.09, 0.11)
+			metal_sh = 0.22
 			ol_thick = 0.0
 		elif "sail" in low:
 			tex_res = tex_deco if tex_deco else tex_wood
@@ -5770,7 +5740,8 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	torus.outer_radius = 2.22
 	ring.mesh = torus
 	ring.position = Vector3(0, 0.06, 0)
-	ring.material_override = Toon.mat(era["border_col"], "", 0.0, Vector2.ONE, era["border_col"] * 0.28)
+	var ring_col := LialoTheme.mute_accent(era["border_col"], 0.45)
+	ring.material_override = Toon.mat(ring_col, "", 0.0, Vector2.ONE, ring_col * 0.14)
 	ring.visible = (ERAS_DATA.find(era) == selected_era_idx)
 	m_root.add_child(ring)
 	era_ring_meshes.append(ring)

@@ -2,6 +2,7 @@ class_name PirateOceanMap3D
 extends SubViewportContainer
 
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const Toon := preload("res://scripts/toon_style.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
@@ -211,17 +212,9 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 	root.rotation.y = yaw
 	_world_root.add_child(root)
 
-	var hull_mat := StandardMaterial3D.new()
-	hull_mat.albedo_color = hull_col
-	hull_mat.roughness = 0.75
-
-	var trim_mat := StandardMaterial3D.new()
-	trim_mat.albedo_color = Color(0.76, 0.58, 0.20)
-	trim_mat.metallic = 0.6
-
-	var sail_mat := StandardMaterial3D.new()
-	sail_mat.albedo_color = sail_col
-	sail_mat.roughness = 0.85
+	var hull_mat := Toon.mat(hull_col.lightened(0.40).lerp(Color(0.86, 0.68, 0.50), 0.45), "res://assets/table/wood.png", 0.014, Vector2(2.0, 2.0))
+	var trim_mat := Toon.pbr(Color(0.84, 0.66, 0.28), "", 0.28, 0.78)
+	var sail_mat := Toon.mat(sail_col, "", 0.012)
 
 	# Main hull
 	var hull := MeshInstance3D.new()
@@ -231,6 +224,22 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 	hull.material_override = hull_mat
 	hull.position = Vector3(0.0, 0.32, 0.0)
 	root.add_child(hull)
+
+	# Tapered prow beak + brass gunwale rails
+	var prow := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.06; pm.bottom_radius = 0.58; pm.height = 1.05; pm.radial_segments = 6
+	prow.mesh = pm
+	prow.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	prow.position = Vector3(0.0, 0.34, 2.10)
+	prow.material_override = hull_mat
+	root.add_child(prow)
+
+	for sx in [-0.63, 0.63]:
+		var rail := MeshInstance3D.new()
+		var rm := BoxMesh.new(); rm.size = Vector3(0.06, 0.09, 3.32)
+		rail.mesh = rm; rail.position = Vector3(sx, 0.70, 0.0); rail.material_override = trim_mat
+		root.add_child(rail)
 
 	# Stern quarterdeck
 	var stern := MeshInstance3D.new()
@@ -253,7 +262,7 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 	bow.position = Vector3(0.0, 0.85, 2.05)
 	root.add_child(bow)
 
-	# 2 Masts + Sails
+	# 2 Masts + Yardarms + Sails
 	for m_info in [
 		{"z": 0.35, "h": 2.9, "sw": 1.65, "sh": 1.35},
 		{"z": -0.75, "h": 2.35, "sw": 1.30, "sh": 1.05},
@@ -267,6 +276,13 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 		mast.material_override = trim_mat
 		mast.position = Vector3(0.0, 0.55 + float(m_info["h"]) * 0.5, float(m_info["z"]))
 		root.add_child(mast)
+
+		var yard := MeshInstance3D.new()
+		var yc := CylinderMesh.new(); yc.top_radius = 0.03; yc.bottom_radius = 0.03; yc.height = float(m_info["sw"]) + 0.32
+		yard.mesh = yc; yard.rotation_degrees.z = 90.0
+		yard.position = Vector3(0.0, 1.15 + float(m_info["sh"]) + 0.04, float(m_info["z"]) + 0.08)
+		yard.material_override = trim_mat
+		root.add_child(yard)
 
 		var sail := MeshInstance3D.new()
 		var s_mesh := BoxMesh.new()
@@ -283,20 +299,10 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	root.position = pos
 	_world_root.add_child(root)
 
-	var sand_mat := StandardMaterial3D.new()
-	sand_mat.albedo_color = Color(0.76, 0.64, 0.42)
-	sand_mat.roughness = 0.92
-
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.38, 0.34, 0.30)
-	rock_mat.roughness = 0.88
-
-	var fort_mat := StandardMaterial3D.new()
-	fort_mat.albedo_color = Color(0.58, 0.52, 0.44)
-	fort_mat.roughness = 0.82
-
-	var roof_mat := StandardMaterial3D.new()
-	roof_mat.albedo_color = Color(0.68, 0.20, 0.14)
+	var sand_mat := Toon.mat(Color(0.80, 0.68, 0.46), "", 0.012)
+	var rock_mat := Toon.mat(Color(0.56, 0.50, 0.44), "", 0.015)
+	var fort_mat := Toon.mat(Color(0.68, 0.60, 0.50), "", 0.014)
+	var roof_mat := Toon.mat(Color(0.68, 0.24, 0.18), "", 0.012)
 
 	# Island base
 	var base := MeshInstance3D.new()
@@ -320,7 +326,7 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	hill.position = Vector3(0.2, 0.95, -0.2)
 	root.add_child(hill)
 
-	# Stone fortress keep
+	# Stone fortress keep + battlements
 	var keep := MeshInstance3D.new()
 	var kbox := BoxMesh.new()
 	kbox.size = Vector3(1.45, 1.05, 1.35)
@@ -328,6 +334,13 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	keep.material_override = fort_mat
 	keep.position = Vector3(0.2, 1.95, -0.2)
 	root.add_child(keep)
+	for cx_k in [-0.52, 0.0, 0.52]:
+		for cz_k in [-0.52, 0.52]:
+			var mer := MeshInstance3D.new()
+			var mm := BoxMesh.new(); mm.size = Vector3(0.24, 0.20, 0.20)
+			mer.mesh = mm; mer.material_override = fort_mat
+			mer.position = Vector3(0.2 + cx_k, 2.55, -0.2 + cz_k)
+			root.add_child(mer)
 
 	# Lighthouse tower + glowing beacon
 	var tower := MeshInstance3D.new()
@@ -346,10 +359,10 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	lsph.height = 0.48
 	lantern.mesh = lsph
 	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(1.0, 0.88, 0.42)
+	lmat.albedo_color = Color(1.0, 0.88, 0.46)
 	lmat.emission_enabled = true
-	lmat.emission = Color(1.0, 0.78, 0.24)
-	lmat.emission_energy_multiplier = 2.6
+	lmat.emission = Color(1.0, 0.74, 0.24)
+	lmat.emission_energy_multiplier = 2.0
 	lantern.material_override = lmat
 	lantern.position = Vector3(-0.75, 3.05, 0.45)
 	root.add_child(lantern)
@@ -365,11 +378,9 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	cap.position = Vector3(-0.75, 3.40, 0.45)
 	root.add_child(cap)
 
-	# Palm trees
-	var trunk_mat := StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.42, 0.28, 0.16)
-	var leaf_mat := StandardMaterial3D.new()
-	leaf_mat.albedo_color = Color(0.18, 0.46, 0.18)
+	# Woodcut coastal palms using engraved pine/palm foliage texture
+	var trunk_mat := Toon.mat(Color(0.54, 0.36, 0.20), "", 0.012)
+	var leaf_mat := Toon.mat(Color(0.88, 0.90, 0.72), "res://assets/map/tree_foliage.png", 0.014, Vector2(2.0, 2.0))
 	for p_off in [Vector3(1.55, 0.7, 0.85), Vector3(-1.45, 0.7, -0.95)]:
 		var tr := MeshInstance3D.new()
 		var t_mesh := CylinderMesh.new()
@@ -382,9 +393,8 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 		root.add_child(tr)
 
 		var crown := MeshInstance3D.new()
-		var c_mesh := SphereMesh.new()
-		c_mesh.radius = 0.55
-		c_mesh.height = 0.55
+		var c_mesh := CylinderMesh.new()
+		c_mesh.top_radius = 0.04; c_mesh.bottom_radius = 0.68; c_mesh.height = 0.62; c_mesh.radial_segments = 8
 		crown.mesh = c_mesh
 		crown.material_override = leaf_mat
 		crown.position = p_off + Vector3(0.0, 1.35, 0.0)
@@ -395,14 +405,12 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 func _spawn_sea_rock(pos: Vector3) -> void:
 	var r := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.45
-	mesh.bottom_radius = 1.10
-	mesh.height = 1.25
+	mesh.top_radius = 0.38
+	mesh.bottom_radius = 1.08
+	mesh.height = 1.35
+	mesh.radial_segments = 7
 	r.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.24, 0.23, 0.24)
-	mat.roughness = 0.9
-	r.material_override = mat
+	r.material_override = Toon.mat(Color(0.46, 0.42, 0.38), "", 0.016)
 	r.position = pos
 	_world_root.add_child(r)
 
@@ -722,14 +730,14 @@ func _refresh_nameplates() -> void:
 		var prefix := "★ " if is_completed else ("♛ " if (is_active and is_boss) else ("⚔ " if is_active else "🔒 "))
 		nb.text = prefix + c_name
 		if is_completed:
-			nb.add_theme_color_override("font_color", Color(0.98, 0.86, 0.42))
-			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.92), Color(0.96, 0.78, 0.28), 3 if is_sel else 2, 8))
+			nb.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
+			nb.add_theme_stylebox_override("normal", _make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD_BRIGHT if is_sel else LialoTheme.BORDER_GOLD, 3 if is_sel else 2, 8))
 		elif is_active:
-			nb.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
-			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.45, 0.16, 0.10, 0.94), Color(1.0, 0.82, 0.30), 3 if is_sel else 2, 8))
+			nb.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.22, 0.12, 0.08, 0.96), LialoTheme.BORDER_GOLD_BRIGHT if is_sel else LialoTheme.BORDER_GOLD, 3 if is_sel else 2, 8))
 		else:
-			nb.add_theme_color_override("font_color", Color(0.68, 0.66, 0.62))
-			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.12, 0.14, 0.86), Color(0.38, 0.34, 0.30), 2, 8))
+			nb.add_theme_color_override("font_color", LialoTheme.TEXT_MUTED)
+			nb.add_theme_stylebox_override("normal", _make_panel_style(LialoTheme.BG_WALNUT_DEEP, Color(0.36, 0.29, 0.20), 2, 8))
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():

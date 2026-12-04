@@ -115,8 +115,8 @@ func open_for_era(era_id: String, lang: String, run_profile: Dictionary) -> bool
 		var opt_card := PanelContainer.new()
 		opt_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		opt_card.custom_minimum_size = Vector2(320, 134)
-		var border_col := Color(0.96, 0.42, 0.28, 0.92) if is_throne else Color(0.36, 0.88, 0.82, 0.92)
-		var bg_col := Color(0.15, 0.08, 0.07, 0.95) if is_throne else Color(0.07, 0.13, 0.14, 0.95)
+		var border_col := Color(0.74, 0.38, 0.28, 0.92) if is_throne else Color(0.48, 0.66, 0.56, 0.92)
+		var bg_col := Color(0.15, 0.09, 0.07, 0.96) if is_throne else Color(0.10, 0.13, 0.11, 0.96)
 		opt_card.add_theme_stylebox_override("panel", _make_sb(bg_col, border_col, 2, 10, 14))
 		_options_box.add_child(opt_card)
 
@@ -151,7 +151,7 @@ func open_for_era(era_id: String, lang: String, run_profile: Dictionary) -> bool
 		btn.text = ("ZPEČETIT VOLBU" if is_cs else "SEAL CHOICE") + gold_tag
 		Icons.apply_button_icon(btn, "crown" if is_throne else "check", 15)
 		btn.custom_minimum_size = Vector2(0, 38)
-		btn.add_theme_stylebox_override("normal", _make_sb(Color(0.24, 0.12, 0.08, 0.96) if is_throne else Color(0.10, 0.22, 0.22, 0.96), border_col, 2, 8, 8))
+		btn.add_theme_stylebox_override("normal", _make_sb(Color(0.22, 0.12, 0.08, 0.96) if is_throne else Color(0.13, 0.18, 0.15, 0.96), border_col, 2, 8, 8))
 		btn.pressed.connect(func(): _on_option_chosen(opt))
 		ovb.add_child(btn)
 

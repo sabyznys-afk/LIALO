@@ -257,8 +257,8 @@ func _draw_bg_fx() -> void:
 	if not is_instance_valid(_bg_fx_canvas):
 		return
 	var sz := _bg_fx_canvas.size
-	_bg_fx_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.032, 0.024, 0.020, 0.96))
-	_bg_fx_canvas.draw_circle(Vector2(sz.x * 0.5, sz.y * 0.46), maxf(sz.x, sz.y) * 0.42, Color(0.14, 0.07, 0.03, 0.24))
+	_bg_fx_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.032, 0.024, 0.020, 0.62))
+	_bg_fx_canvas.draw_circle(Vector2(sz.x * 0.5, sz.y * 0.46), maxf(sz.x, sz.y) * 0.42, Color(0.14, 0.07, 0.03, 0.20))
 	for e in _embers:
 		var ex := fmod(float(e["x"]), maxf(1.0, sz.x))
 		var ey := fmod(float(e["y"]), maxf(1.0, sz.y))
@@ -269,6 +269,16 @@ func _draw_bg_fx() -> void:
 
 
 func _build_ui() -> void:
+	if ResourceLoader.exists("res://assets/ui/mp_arena_bg.png"):
+		var arena_bg := TextureRect.new()
+		arena_bg.texture = load("res://assets/ui/mp_arena_bg.png")
+		arena_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		arena_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		arena_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		arena_bg.modulate = Color(0.46, 0.36, 0.28, 0.90)
+		arena_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(arena_bg)
+
 	_bg_fx_canvas = Control.new()
 	_bg_fx_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bg_fx_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -382,13 +392,13 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 		cards_hb, "mp_combo_clash",
 		"QUICK PLAY" if _lang != "cs" else "RYCHLÁ HRA",
 		"Auto-join a public tavern table or host one instantly." if _lang != "cs" else "Okamžitě najdi veřejný stůl nebo založ novou hru.",
-		Color(0.28, 0.72, 0.98)
+		Color(0.62, 0.68, 0.76)
 	)
 	play_match_btn = Button.new()
 	play_match_btn.text = "PLAY NOW" if _lang != "cs" else "HRÁT TEĎ"
 	Icons.apply_button_icon(play_match_btn, "mp_combo_clash", 18)
 	play_match_btn.custom_minimum_size = Vector2(0, 48)
-	_style_tavern_btn(play_match_btn, Color(0.14, 0.24, 0.34, 0.98), Color(0.38, 0.82, 1.0, 0.95), true, 10)
+	_style_tavern_btn(play_match_btn, Color(0.16, 0.14, 0.12, 0.98), Color(0.72, 0.60, 0.34, 0.92), true, 10)
 	play_match_btn.pressed.connect(func():
 		_select_match_mode(Config.MODE_UNRANKED)
 		_on_play_match_pressed()
@@ -400,13 +410,13 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 		cards_hb, "mp_round_bell",
 		"CREATE ROOM" if _lang != "cs" else "ZALOŽIT STŮL",
 		"Open a 2–4 player private room with an invite code." if _lang != "cs" else "Vytvoř soukromý stůl pro 2–4 hráče a pozvi přátele kódem.",
-		Color(0.98, 0.76, 0.26)
+		LialoTheme.BORDER_GOLD_BRIGHT
 	)
 	private_create_btn = Button.new()
 	private_create_btn.text = "CREATE TABLE" if _lang != "cs" else "VYTVOŘIT STŮL"
 	Icons.apply_button_icon(private_create_btn, "mp_round_bell", 18)
 	private_create_btn.custom_minimum_size = Vector2(0, 48)
-	_style_tavern_btn(private_create_btn, Color(0.34, 0.16, 0.08, 0.98), Color(0.98, 0.76, 0.26, 0.96), true, 10)
+	_style_tavern_btn(private_create_btn, Color(0.26, 0.14, 0.08, 0.98), LialoTheme.BORDER_GOLD_BRIGHT, true, 10)
 	private_create_btn.pressed.connect(func():
 		_select_match_mode(Config.MODE_PRIVATE)
 		_on_host_pressed()
@@ -418,7 +428,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 		cards_hb, "mp_target",
 		"JOIN BY CODE" if _lang != "cs" else "PŘIPOJIT KÓDEM",
 		"Enter or paste a 6-character room code from a friend." if _lang != "cs" else "Zadej nebo vlož 6znakový kód místnosti od kamaráda.",
-		Color(0.46, 0.94, 0.62)
+		Color(0.56, 0.68, 0.50)
 	)
 	var code_hb := HBoxContainer.new()
 	code_hb.add_theme_constant_override("separation", 6)
@@ -455,7 +465,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	private_join_btn.text = "JOIN TABLE" if _lang != "cs" else "PŘIPOJIT SE"
 	Icons.apply_button_icon(private_join_btn, "check", 18)
 	private_join_btn.custom_minimum_size = Vector2(0, 48)
-	_style_tavern_btn(private_join_btn, Color(0.12, 0.24, 0.14, 0.98), Color(0.46, 0.92, 0.56, 0.94), true, 10)
+	_style_tavern_btn(private_join_btn, Color(0.14, 0.20, 0.14, 0.98), Color(0.56, 0.68, 0.50, 0.92), true, 10)
 	private_join_btn.pressed.connect(func():
 		_select_match_mode(Config.MODE_PRIVATE)
 		_on_private_join_pressed()

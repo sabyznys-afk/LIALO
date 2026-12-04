@@ -1798,8 +1798,8 @@ func _setup_3d_table_and_props() -> void:
 	table_pot_chips_root.position = Vector3(0.56, 0.816, -0.06)
 	add_child(table_pot_chips_root)
 	for st_i in range(3):
-		var col_chip := Color(0.96, 0.78, 0.22) if st_i % 2 == 0 else Color(0.84, 0.22, 0.26)
-		var cmat := Toon.mat(col_chip, "", 0.004, Vector2.ONE, col_chip * 0.12)
+		var col_chip := Color(0.64, 0.50, 0.22) if st_i % 2 == 0 else Color(0.48, 0.15, 0.13)
+		var cmat := Toon.pbr(col_chip, "", 0.38, 0.65 if st_i % 2 == 0 else 0.15)
 		var sx := -0.06 + float(st_i) * 0.062
 		var sz := 0.02 if st_i == 1 else -0.02
 		var stack_h := 5 - st_i
@@ -3088,8 +3088,8 @@ func _build_suit_astrolabe_and_rim() -> void:
 	tray_base.mesh = tbm; tray_base.material_override = tray_wood
 	relic_tray.add_child(tray_base)
 	var tray_rim := MeshInstance3D.new()
-	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.022, 0.70)
-	tray_rim.mesh = trm; tray_rim.position.y = -0.002; tray_rim.material_override = dark_brass
+	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.016, 0.70)
+	tray_rim.mesh = trm; tray_rim.position.y = -0.006; tray_rim.material_override = dark_brass
 	relic_tray.add_child(tray_rim)
 	for cz in [-0.32, 0.32]:
 		for cx_t in [-0.14, 0.14]:
@@ -9070,8 +9070,8 @@ func _setup_minimal_overlay_hud() -> void:
 	wager_veto_hand_btn.tooltip_text = _tr("Veto opening hand once: redraw 5 fresh cards + top table card before Turn 1", "Vetovat úvodní karty (1×): vymění úvodních 5 karet i kartu na stole před 1. tahem")
 	wager_veto_hand_btn.add_theme_font_override("font", _get_font(true))
 	wager_veto_hand_btn.add_theme_font_size_override("font_size", 11)
-	wager_veto_hand_btn.add_theme_color_override("font_color", Color(0.58, 0.94, 1.0))
-	_style_blender_button(wager_veto_hand_btn, "ui_wager_veto_btn_3d.png", Color(0.80, 0.98, 1.10), Color(0.98, 1.18, 1.30), Color(0.64, 0.80, 0.90), Color(0.50, 0.52, 0.56, 0.65), 10, 4)
+	wager_veto_hand_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_style_blender_button(wager_veto_hand_btn, "ui_wager_veto_btn_3d.png", Color(0.86, 0.78, 0.64), Color(1.0, 0.90, 0.68), Color(0.66, 0.58, 0.44), LialoTheme.BORDER_GOLD, 10, 4)
 	wager_veto_hand_btn.pressed.connect(_perform_opening_veto_hand)
 	vs_hb.add_child(wager_veto_hand_btn)
 
@@ -9083,20 +9083,20 @@ func _setup_minimal_overlay_hud() -> void:
 	wager_veto_duel_btn.tooltip_text = _tr("Veto / decline this duel before making your opening move (returns safely to map)", "Vetovat / odmítnout duel na začátku hry před 1. tahem (návrat na mapu bez trestu)")
 	wager_veto_duel_btn.add_theme_font_override("font", _get_font(true))
 	wager_veto_duel_btn.add_theme_font_size_override("font_size", 11)
-	wager_veto_duel_btn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.68))
-	_style_blender_button(wager_veto_duel_btn, "ui_wager_veto_btn_3d.png", Color(1.14, 0.78, 0.78), Color(1.32, 0.94, 0.92), Color(0.86, 0.60, 0.60), Color(0.50, 0.52, 0.56, 0.65), 10, 4)
+	wager_veto_duel_btn.add_theme_color_override("font_color", Color(0.95, 0.80, 0.72))
+	_style_blender_button(wager_veto_duel_btn, "ui_wager_veto_btn_3d.png", Color(0.88, 0.62, 0.56), Color(1.0, 0.74, 0.66), Color(0.68, 0.46, 0.42), Color(0.66, 0.28, 0.24), 10, 4)
 	wager_veto_duel_btn.pressed.connect(_perform_opening_veto_duel)
 	vs_hb.add_child(wager_veto_duel_btn)
 
-	# ZONE 1 RIGHT GUTTER SEAL: Wrapped Boss Rule Ribbon cleanly below Rival HUD (x: 994..1350, y: 90..132)
+	# ZONE 1 RIGHT GUTTER SEAL: Wrapped Boss Rule Ribbon cleanly left of Rival HP Heart (no overlap!)
 	boss_rule_lbl = Label.new()
 	boss_rule_lbl.anchor_left = 1.0
 	boss_rule_lbl.anchor_top = 0.0
 	boss_rule_lbl.anchor_right = 1.0
-	boss_rule_lbl.offset_left = -372
-	boss_rule_lbl.offset_top = 90
-	boss_rule_lbl.offset_right = -16
-	boss_rule_lbl.offset_bottom = 132
+	boss_rule_lbl.offset_left = -418
+	boss_rule_lbl.offset_top = 92
+	boss_rule_lbl.offset_right = -142
+	boss_rule_lbl.offset_bottom = 186
 	boss_rule_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	boss_rule_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	boss_rule_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -9993,8 +9993,8 @@ func _setup_minimal_overlay_hud() -> void:
 	_boss_intent_pill = PanelContainer.new()
 	_boss_intent_pill.anchor_left = 1.0; _boss_intent_pill.anchor_right = 1.0
 	_boss_intent_pill.anchor_top = 0.0; _boss_intent_pill.anchor_bottom = 0.0
-	_boss_intent_pill.offset_left = -296; _boss_intent_pill.offset_right = -16
-	_boss_intent_pill.offset_top = 200; _boss_intent_pill.offset_bottom = 250
+	_boss_intent_pill.offset_left = -316; _boss_intent_pill.offset_right = -16
+	_boss_intent_pill.offset_top = 216; _boss_intent_pill.offset_bottom = 266
 	_boss_intent_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.055, 0.05, 0.92), Color(0.86, 0.56, 0.24), 10))
 	_boss_intent_lbl = Label.new()
 	_boss_intent_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

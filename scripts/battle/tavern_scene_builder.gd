@@ -466,8 +466,8 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	table_pot_chips_root.position = Vector3(0.56, 0.816, -0.06)
 	parent.add_child(table_pot_chips_root)
 	for st_i in range(3):
-		var col_chip := Color(0.96, 0.78, 0.22) if st_i % 2 == 0 else Color(0.84, 0.22, 0.26)
-		var cmat := Toon.mat(col_chip, "", 0.004, Vector2.ONE, col_chip * 0.12)
+		var col_chip := Color(0.64, 0.50, 0.22) if st_i % 2 == 0 else Color(0.48, 0.15, 0.13)
+		var cmat := Toon.pbr(col_chip, "", 0.38, 0.65 if st_i % 2 == 0 else 0.15)
 		var sx := -0.06 + float(st_i) * 0.062
 		var sz := 0.02 if st_i == 1 else -0.02
 		var stack_h := 5 - st_i
@@ -606,8 +606,8 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 	tray_base.mesh = tbm; tray_base.material_override = tray_wood
 	relic_tray.add_child(tray_base)
 	var tray_rim := MeshInstance3D.new()
-	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.022, 0.70)
-	tray_rim.mesh = trm; tray_rim.position.y = -0.002; tray_rim.material_override = dark_brass
+	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.016, 0.70)
+	tray_rim.mesh = trm; tray_rim.position.y = -0.006; tray_rim.material_override = dark_brass
 	relic_tray.add_child(tray_rim)
 
 

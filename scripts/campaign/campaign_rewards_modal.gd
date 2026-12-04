@@ -94,7 +94,7 @@ func _clear_cards() -> void:
 
 
 func _add_choice_card(icon_id: String, title_txt: String, desc_txt: String, col: Color, on_pick: Callable) -> void:
-	var muted_col := LialoTheme.mute_accent(col, 0.34)
+	var muted_col := LialoTheme.mute_accent(col, 0.50)
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(256, 250)
 	var sb := LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, muted_col, 2, 12, 14, 14)
