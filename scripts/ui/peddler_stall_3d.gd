@@ -46,7 +46,7 @@ var _offers: Array = []
 var _coins: int = 0
 var _reroll_cost: int = 25
 var _after_win: bool = false
-var _quill_font: Font = null
+var _ui_font: Font = null
 
 var _hovered_idx: int = -1
 var _selected_idx: int = -1
@@ -109,12 +109,12 @@ func _input(event: InputEvent) -> void:
 
 
 ## Opens the 3D Peddler Stall with the given offers, currency, and optional font.
-func open_shop(offers: Array, coins: int, reroll_cost: int, after_win: bool, quill_font: Font = null) -> void:
+func open_shop(offers: Array, coins: int, reroll_cost: int, after_win: bool, ui_font: Font = null) -> void:
 	_offers = offers.duplicate(true)
 	_coins = coins
 	_reroll_cost = reroll_cost
 	_after_win = after_win
-	_quill_font = quill_font
+	_ui_font = ui_font if ui_font != null else LialoTheme.body_font()
 	_is_open = true
 	_hovered_idx = -1
 	_selected_idx = -1
@@ -416,7 +416,7 @@ func _add_crooked_sign(
 
 	var lbl := Label3D.new()
 	lbl.text = text
-	lbl.font = _quill_font if _quill_font != null else LialoTheme.display_font()
+	lbl.font = LialoTheme.display_font()
 	lbl.position = Vector3(0.0, 0.0, size.z * 0.55)
 	lbl.pixel_size = font_size_m / 36.0
 	lbl.font_size = 34
@@ -946,14 +946,16 @@ func _build_hud() -> void:
 
 
 func _apply_hud_font() -> void:
-	if _quill_font == null:
-		return
-	for lbl in [_title_lbl, _coins_lbl, _insp_badge_lbl, _insp_title_lbl, _insp_cost_lbl]:
+	var body_f := _ui_font if _ui_font != null else LialoTheme.body_font()
+	var disp_f := LialoTheme.display_font()
+	if _title_lbl != null:
+		_title_lbl.add_theme_font_override("font", disp_f)
+	for lbl in [_coins_lbl, _insp_badge_lbl, _insp_title_lbl, _insp_cost_lbl]:
 		if lbl != null:
-			lbl.add_theme_font_override("font", _quill_font)
+			lbl.add_theme_font_override("font", body_f)
 	for btn in [_reroll_btn, _close_btn, _insp_buy_btn]:
 		if btn != null:
-			btn.add_theme_font_override("font", _quill_font)
+			btn.add_theme_font_override("font", body_f)
 
 
 func _update_hud_header() -> void:

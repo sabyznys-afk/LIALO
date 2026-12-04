@@ -291,8 +291,6 @@ const LOBBY_SUN_SHADER := preload("res://shaders/lobby_sun.gdshader")
 const INK_STORM_SHADER := preload("res://shaders/ink_storm_cloud.gdshader")
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_UI_PATH := "res://assets/fonts/LialoBody.ttf"
-const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
-var _cached_quill_font: Font = null
 
 const LOBBY_SUITS = [
 	{"id": "CERVEN", "sym": "♥", "col": Color(0.86, 0.20, 0.24)},
@@ -467,20 +465,6 @@ func _get_font(display: bool = false) -> Font:
 	return ThemeDB.fallback_font
 
 func _get_quill_font() -> Font:
-	if _cached_quill_font != null:
-		return _cached_quill_font
-	if ResourceLoader.exists(FONT_QUILL_PATH):
-		var fq := load(FONT_QUILL_PATH) as Font
-		if fq:
-			_cached_quill_font = fq
-			return fq
-	if FileAccess.file_exists(FONT_QUILL_PATH):
-		var raw_bytes := FileAccess.get_file_as_bytes(FONT_QUILL_PATH)
-		if raw_bytes.size() > 0:
-			var ff := FontFile.new()
-			ff.data = raw_bytes
-			_cached_quill_font = ff
-			return ff
 	return _get_font(false)
 
 func _build_global_theme() -> Theme:
@@ -3496,7 +3480,7 @@ func _build_options_modal() -> void:
 
 	options_3d = LobbyOptions3DScript.new()
 	options_3d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	options_3d.setup(_get_font(true), _get_font(false), _get_quill_font())
+	options_3d.setup(_get_font(true), _get_font(false))
 	options_layer.add_child(options_3d)
 	options_3d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -6331,7 +6315,7 @@ func _open_shop_modal(after_win: bool = false) -> void:
 	if is_instance_valid(peddler_stall_container) and is_instance_valid(peddler_stall_3d):
 		peddler_stall_container.visible = true
 		peddler_stall_container.move_to_front()
-		peddler_stall_3d.open_shop(shop_offers, int(run_profile.get("gold", 0)), 15, after_win, _get_quill_font())
+		peddler_stall_3d.open_shop(shop_offers, int(run_profile.get("gold", 0)), 15, after_win, _get_font(false))
 	else:
 		_rebuild_shop_ui(after_win)
 		_open_animated_modal(shop_modal)

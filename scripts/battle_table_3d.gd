@@ -55,8 +55,6 @@ const CHALICE_FIRE_SHADER := preload("res://shaders/chalice_fire.gdshader")
 const CHALICE_VESSEL_SHADER := preload("res://shaders/chalice_vessel.gdshader")
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_UI_PATH := "res://assets/fonts/LialoBody.ttf"
-const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
-var _cached_quill_font: Font = null
 
 # --- Gameplay graphics overhaul state ---
 const SUIT_ASTRO_ANGLES := {"CERVEN": 0.0, "ZALUD": PI * 0.5, "ZELEN": PI, "GULA": PI * 1.5}
@@ -1489,11 +1487,7 @@ func _get_font(display: bool = true) -> Font:
 	return ThemeDB.fallback_font
 
 func _get_quill_font() -> Font:
-	# Unified readable LialoBody font eliminates LialoQuill italic kerning gaps on y/f/e.
-	if _cached_quill_font != null:
-		return _cached_quill_font
-	_cached_quill_font = _get_font(false)
-	return _cached_quill_font
+	return _get_font(false)
 
 # ============================================================================
 # 1. TEMNÁ MIESTNOSŤ, HMLA A BODOVÉ SVETLO NAD STOLOM (LIAR'S BAR VIBE)

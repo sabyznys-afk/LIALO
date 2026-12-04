@@ -24,7 +24,6 @@ const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
-const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
 
 const PATH_LEDGER := "res://assets/models/lobby_options/settings_desk_ledger.glb"
 const PATH_DIAL := "res://assets/models/lobby_options/settings_brass_dial.glb"
@@ -39,7 +38,6 @@ const CAM_BASE_TARGET := Vector3(0.0, -0.18, -0.26)
 
 var _disp_font: Font
 var _body_font: Font
-var _quill_font: Font
 
 # 3D Scene hierarchy
 var _vp_container: SubViewportContainer
@@ -126,15 +124,9 @@ func _ready() -> void:
 	modulate.a = 0.0
 
 
-func setup(display_font: Font, body_font: Font, quill_font: Font = null) -> void:
+func setup(display_font: Font, body_font: Font, _legacy_quill_font: Font = null) -> void:
 	_disp_font = display_font if display_font != null else ThemeDB.fallback_font
 	_body_font = body_font if body_font != null else ThemeDB.fallback_font
-	if quill_font != null:
-		_quill_font = quill_font
-	elif ResourceLoader.exists(FONT_QUILL_PATH):
-		_quill_font = load(FONT_QUILL_PATH) as Font
-	else:
-		_quill_font = _body_font
 	if _vp_container != null:
 		return
 	_build_3d_study_scene()
@@ -170,7 +162,7 @@ func get_slider(key: String) -> HSlider:
 
 func open_3d() -> void:
 	if _vp_container == null:
-		setup(_disp_font, _body_font, _quill_font)
+		setup(_disp_font, _body_font)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if get_viewport() != null:
 		var vp_r := get_viewport().get_visible_rect().size
@@ -778,7 +770,7 @@ func _build_hybrid_codex_overlay() -> void:
 	_codex_keys_lbl.custom_minimum_size = Vector2(360.0, 38.0)
 	_codex_keys_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_codex_keys_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_codex_keys_lbl.add_theme_font_override("font", _quill_font)
+	_codex_keys_lbl.add_theme_font_override("font", _body_font)
 	_codex_keys_lbl.add_theme_font_size_override("font_size", 15)
 	_codex_keys_lbl.add_theme_color_override("font_color", Color(0.16, 0.10, 0.06))
 	c_vb.add_child(_codex_keys_lbl)
@@ -894,8 +886,8 @@ func _create_book_button_row(key: String) -> Control:
 	name_lbl.custom_minimum_size = Vector2(182, 0)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_override("font", _quill_font)
-	name_lbl.add_theme_font_size_override("font_size", 19)
+	name_lbl.add_theme_font_override("font", _body_font)
+	name_lbl.add_theme_font_size_override("font_size", 17)
 	name_lbl.add_theme_color_override("font_color", Color(0.16, 0.10, 0.05))
 	row.add_child(name_lbl)
 
@@ -932,8 +924,8 @@ func _create_book_slider_row(key: String, min_v: float, max_v: float, step_v: fl
 	var name_lbl := Label.new()
 	name_lbl.custom_minimum_size = Vector2(152, 0)
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_override("font", _quill_font)
-	name_lbl.add_theme_font_size_override("font_size", 19)
+	name_lbl.add_theme_font_override("font", _body_font)
+	name_lbl.add_theme_font_size_override("font_size", 17)
 	name_lbl.add_theme_color_override("font_color", Color(0.16, 0.10, 0.05))
 	row.add_child(name_lbl)
 

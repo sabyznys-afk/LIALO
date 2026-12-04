@@ -84,9 +84,10 @@ func _run_all() -> void:
 	print("  OK Group 1: Simplified Scoring (1x8=8, 2x8=16, 3x8=24, 4x8=32, 2xE=40)")
 
 	# -------------------------------------------------------------------------
-	# 2. Track A: LialoQuill Font + HandwritingQuill + Intro Mist + Settings Codex
+	# 2. Track A: Unified LialoBody Font + HandwritingQuill + Intro Mist + Settings Codex
 	# -------------------------------------------------------------------------
-	_assert(FileAccess.file_exists("res://assets/fonts/LialoQuill.ttf"), "Missing res://assets/fonts/LialoQuill.ttf")
+	_assert(FileAccess.file_exists("res://assets/fonts/LialoBody.ttf"), "Missing res://assets/fonts/LialoBody.ttf")
+	_assert(FileAccess.file_exists("res://assets/fonts/LialoDisplay.ttf"), "Missing res://assets/fonts/LialoDisplay.ttf")
 	var dr: Node = DownpourRootScript.new()
 	dr.name = "DownpourRoot_Verify"
 	root.add_child(dr)
@@ -97,8 +98,9 @@ func _run_all() -> void:
 
 	var fq: Variant = dr.call("_get_quill_font")
 	var fb: Variant = dr.call("_get_font", false)
-	_assert(fq != null and fq is Font, "DownpourRoot._get_quill_font() must return Font")
-	_assert(fq != fb, "DownpourRoot._get_quill_font() must load LialoQuill.ttf rather than fallback font")
+	_assert(fb != null and fb is Font, "DownpourRoot._get_font(false) must return Font")
+	_assert(fb != ThemeDB.fallback_font, "DownpourRoot._get_font(false) must load LialoBody.ttf rather than fallback font")
+	_assert(fq == fb, "DownpourRoot._get_quill_font() must alias LialoBody.ttf")
 
 	# Splash alpine mist + audio focus readiness
 	dr.call("_switch_to", DownpourRootScript.ScreenState.SPLASH)
@@ -112,7 +114,7 @@ func _run_all() -> void:
 	# HandwritingQuill stroke SFX & progression
 	var q: Control = QuillScript.new()
 	root.add_child(q)
-	q.call("setup", fq as Font, 26)
+	q.call("setup", fb as Font, 26)
 	var stroke_hits := [0]
 	q.quill_stroke_sfx.connect(func(_p): stroke_hits[0] += 1)
 	q.call("start_text", "First rule of the tavern: inspect your relics before drawing steel.", 38.0, "relaxed", true)
@@ -137,7 +139,7 @@ func _run_all() -> void:
 	await _wait_frames(3)
 	dr.queue_free()
 	await _wait_frames(3)
-	print("  OK Group 2: Track A (LialoQuill, HandwritingQuill, Intro Mist + Audio, Settings Codex)")
+	print("  OK Group 2: Track A (LialoBody, HandwritingQuill, Intro Mist + Audio, Settings Codex)")
 
 	# -------------------------------------------------------------------------
 	# 3. BattleTable3D: Buckshot Turn Flow, Camera Look, Immediate AI Score & UI

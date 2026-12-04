@@ -6,8 +6,6 @@ extends RefCounted
 
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
-const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
-const FONT_SCRIPT_PATH := "res://assets/fonts/LialoScript.ttf"
 
 # Core Walnut & Aged Parchment Surfaces
 const BG_BACKDROP := Color(0.025, 0.020, 0.016, 0.86)
@@ -60,14 +58,6 @@ static func display_font() -> Font:
 
 static func body_font() -> Font:
 	return _get_font(FONT_BODY_PATH)
-
-
-static func quill_font() -> Font:
-	return _get_font(FONT_QUILL_PATH)
-
-
-static func script_font() -> Font:
-	return _get_font(FONT_SCRIPT_PATH)
 
 
 static func mute_accent(col: Color, weight: float = 0.36) -> Color:

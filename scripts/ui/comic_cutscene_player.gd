@@ -19,7 +19,6 @@ const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
-const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
 
 const SHADER_INK_REVEAL := "res://shaders/comic_ink_reveal.gdshader"
 const SHADER_WOODCUT_POST := "res://shaders/comic_woodcut_post.gdshader"
@@ -30,7 +29,6 @@ const DEFAULT_SHAKES := ["horizontal_jolt", "vertical_slam", "diagonal_slash_kic
 
 var _font_disp: Font
 var _font_body: Font
-var _font_quill: Font
 
 var _sh_ink_reveal: Shader
 var _sh_woodcut_post: Shader
@@ -87,7 +85,6 @@ func _ready() -> void:
 
 	_font_disp = LialoTheme.display_font()
 	_font_body = LialoTheme.body_font()
-	_font_quill = LialoTheme.quill_font()
 
 	if ResourceLoader.exists(SHADER_INK_REVEAL):
 		_sh_ink_reveal = load(SHADER_INK_REVEAL) as Shader
@@ -652,7 +649,7 @@ func _rebuild_panels() -> void:
 		cap_lbl.custom_minimum_size = Vector2(180, 38 if is_stacked else 44)
 		cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cap_lbl.add_theme_font_override("font", _font_quill if tpl == "FLASHBACK_TORN" else _font_body)
+		cap_lbl.add_theme_font_override("font", _font_body)
 		cap_lbl.add_theme_font_size_override("font_size", 11 if is_stacked else 12)
 		cap_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78) if is_cutin_tpl else Color(0.10, 0.065, 0.04))
 		cap_pan.add_child(cap_lbl)

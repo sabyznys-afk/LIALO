@@ -25,4 +25,4 @@ Portions of the audio and visual concept textures in this build were created wit
 
 ## 3. Third-Party Licenses & Open Fonts
 - **Godot Engine `4.7.2`:** Licensed under the **MIT License** (include Godot's MIT copyright notice in final store/about credits).
-- **Fonts (`assets/fonts/LialoDisplay.ttf`, `LialoBody.ttf`, `LialoScript.ttf`):** All three medieval & book-serif typefaces are licensed under the **SIL Open Font License, Version 1.1 (`OFL-1.1`)**, permitting free commercial embedding and distribution with full English and Czech/Slovak diacritic support (`ANTQUAB.TTF` and `BOOKOSB.TTF` removed).
+- **Fonts (`assets/fonts/LialoDisplay.ttf`, `LialoBody.ttf`):** Both medieval & book-serif typefaces are licensed under the **SIL Open Font License, Version 1.1 (`OFL-1.1`)**, permitting free commercial embedding and distribution with full English and Czech/Slovak diacritic support (`ANTQUAB.TTF`, `BOOKOSB.TTF`, `LialoQuill.ttf`, and `LialoScript.ttf` removed).
