@@ -35,6 +35,7 @@ const TableRelicMgrScript := preload("res://scripts/battle/table_relic_manager.g
 const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.gd")
 const BATTLE_MIST_BG_SHADER := preload("res://shaders/battle_mist_bg.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
@@ -1872,7 +1873,7 @@ func _setup_3d_table_and_props() -> void:
 	var db_mat := StandardMaterial3D.new()
 	db_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	db_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	db_mat.albedo_color = Color(0.45, 0.94, 1.0, 0.85)
+	db_mat.albedo_color = Color(0.92, 0.74, 0.30, 0.72)
 	draw_deck_beacon.material_override = db_mat
 	draw_deck_beacon.visible = false
 	draw_deck_root.add_child(draw_deck_beacon)
@@ -3601,14 +3602,24 @@ func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, ir
 	var asm := BoxMesh.new(); asm.size = Vector3(1.15, 0.08, 0.36)
 	alc_shelf.mesh = asm; alc_shelf.position = Vector3(3.25, 1.72, -4.82); alc_shelf.material_override = beam_mat
 	add_child(alc_shelf)
-	var potion_cols := [Color(0.20, 0.88, 0.48), Color(0.92, 0.22, 0.36), Color(0.32, 0.66, 1.0), Color(0.96, 0.76, 0.22)]
+	var apothecary_cols := [Color(0.11, 0.20, 0.13), Color(0.24, 0.08, 0.08), Color(0.28, 0.16, 0.07), Color(0.13, 0.15, 0.22)]
+	var cork_mat := Toon.pbr(Color(0.34, 0.22, 0.13), "", 0.85, 0.02)
 	for p_i in range(4):
-		var pot := MeshInstance3D.new()
-		var pm := SphereMesh.new(); pm.radius = 0.065; pm.height = 0.13
-		pot.mesh = pm; pot.position = Vector3(2.86 + float(p_i) * 0.25, 1.83, -4.80)
-		var pc: Color = potion_cols[p_i]
-		pot.material_override = Toon.pbr(pc, "", 0.18, 0.08, Vector2.ONE, pc * 0.55, 1.4)
-		add_child(pot)
+		var px := 2.86 + float(p_i) * 0.25
+		var pc: Color = apothecary_cols[p_i]
+		var bmat := Toon.pbr(pc, "", 0.22, 0.08)
+		var body := MeshInstance3D.new()
+		var bm := CylinderMesh.new(); bm.top_radius = 0.036; bm.bottom_radius = 0.052; bm.height = 0.13; bm.radial_segments = 12
+		body.mesh = bm; body.position = Vector3(px, 1.825, -4.80); body.material_override = bmat
+		add_child(body)
+		var neck := MeshInstance3D.new()
+		var nm := CylinderMesh.new(); nm.top_radius = 0.014; nm.bottom_radius = 0.022; nm.height = 0.055; nm.radial_segments = 10
+		neck.mesh = nm; neck.position = Vector3(px, 1.915, -4.80); neck.material_override = bmat
+		add_child(neck)
+		var cork := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.013; cm.bottom_radius = 0.011; cm.height = 0.024; cm.radial_segments = 8
+		cork.mesh = cm; cork.position = Vector3(px, 1.950, -4.80); cork.material_override = cork_mat
+		add_child(cork)
 
 func _spawn_tavern_chair(pos: Vector3, rot_y: float, wood_mat: Material, tall_scale: float) -> void:
 	var root := Node3D.new()
@@ -4665,14 +4676,21 @@ func _refresh_draw_deck_theme(chosen_deck: Dictionary) -> void:
 	var trim_mat: Material = Toon.pbr(acc_col, "", 0.30, 0.80)
 	var dark_mat: Material = Toon.pbr(Color(0.18, 0.14, 0.12), "", 0.56, 0.35)
 	if style_id == "antika":
-		# Stepped gilded sandstone pedestal + solar scarab clasp front
+		# Weathered sandstone & antique darkened bronze pedestal + lapis scarab clasp front
+		var sand_plinth := Toon.pbr(Color(0.42, 0.32, 0.19), "res://assets/table/wood.png", 0.72, 0.12)
+		var rim_bronze := Toon.pbr(Color(0.56, 0.40, 0.16), "", 0.46, 0.68)
 		var plinth := MeshInstance3D.new()
-		var pbox := BoxMesh.new(); pbox.size = Vector3(0.228, 0.014, 0.312)
-		plinth.mesh = pbox; plinth.position = Vector3(0.0, 0.007, 0.0); plinth.material_override = trim_mat
+		var pbox := BoxMesh.new(); pbox.size = Vector3(0.226, 0.014, 0.310)
+		plinth.mesh = pbox; plinth.position = Vector3(0.0, 0.007, 0.0); plinth.material_override = sand_plinth
 		trim_root.add_child(plinth)
+		for sx in [-0.108, 0.108]:
+			var bar := MeshInstance3D.new()
+			var bbx := BoxMesh.new(); bbx.size = Vector3(0.010, 0.018, 0.312)
+			bar.mesh = bbx; bar.position = Vector3(sx, 0.009, 0.0); bar.material_override = rim_bronze
+			trim_root.add_child(bar)
 		var clasp := MeshInstance3D.new()
-		var csph := SphereMesh.new(); csph.radius = 0.018; csph.height = 0.014
-		clasp.mesh = csph; clasp.position = Vector3(0.0, 0.036, 0.146); clasp.material_override = Toon.pbr(Color(0.16, 0.42, 0.72), "", 0.28, 0.35)
+		var csph := SphereMesh.new(); csph.radius = 0.016; csph.height = 0.012
+		clasp.mesh = csph; clasp.position = Vector3(0.0, 0.036, 0.146); clasp.material_override = Toon.pbr(Color(0.18, 0.34, 0.54), "", 0.32, 0.35)
 		trim_root.add_child(clasp)
 	elif style_id == "rim":
 		# Imperial riveted bronze side bars & legion boss studs
@@ -4834,10 +4852,10 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.194), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.284), 0.0086 if is_knight_plate else (0.0055 if is_mage_aura else 0.004))
 	rim.mesh = rbox
 	rim.position = Vector3(0.0, 0.0, -0.0024 if is_knight_plate else (-0.0022 if is_mage_aura else 0.0))
-	var rim_col := Color(0.62, 0.72, 0.84) if is_knight_plate else (Color(0.32, 0.72, 1.0) if is_mage_aura else (Color(0.14, 0.88, 0.56) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col)))
-	var rim_emit := acc_col * (0.45 if is_mage_aura else 0.22) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
+	var rim_col := Color(0.56, 0.60, 0.66) if is_knight_plate else (Color(0.36, 0.48, 0.68) if is_mage_aura else (Color(0.24, 0.46, 0.36) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col)))
+	var rim_emit := acc_col * (0.16 if is_mage_aura else 0.12) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
 	if is_knight_plate:
-		var k_rim_mat := Toon.pbr(rim_col, "", 0.16, 0.92, Vector2.ONE, Color(0.50, 0.80, 1.0), 0.14)
+		var k_rim_mat := Toon.pbr(rim_col, "", 0.16, 0.92, Vector2.ONE, Color(0.46, 0.54, 0.64), 0.08)
 		rim.material_override = k_rim_mat
 		var stud_mesh := SphereMesh.new()
 		stud_mesh.radius = 0.0062
@@ -4947,13 +4965,14 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				else:
 					ed_lbl.text = ed_sym + str(ed_loc.get("badge", ed_info.get("badge", "")))
 			ed_lbl.font = df
-			var cls_bright: Color = Color(0.45, 0.96, 1.0) if (ed_id == "MAGE" and m_chg >= m_max) else ed_info.get("col", Color.CYAN)
+			var cls_raw: Color = Color(0.76, 0.86, 0.98) if (ed_id == "MAGE" and m_chg >= m_max) else ed_info.get("col", LialoTheme.BORDER_GOLD)
+			var cls_bright: Color = LialoTheme.mute_accent(cls_raw, 0.28)
 			ed_lbl.modulate = cls_bright
-			ed_lbl.font_size = 16 if is_power else 18
+			ed_lbl.font_size = 15 if is_power else 18
 			ed_lbl.outline_size = 7
-			ed_lbl.pixel_size = 0.00118 if is_power else 0.00125
+			ed_lbl.pixel_size = 0.00112 if is_power else 0.00125
 			ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			ed_lbl.position = Vector3(0.080, 0.114, 0.0046)
+			ed_lbl.position = Vector3(0.080, 0.118 if is_power else 0.114, 0.0046)
 			card_root.add_child(ed_lbl)
 			if is_power:
 				# #1 Prominent Sculpted 3D Class Medallion Crest (framed cleanly inside top-left corner)
@@ -4967,7 +4986,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				var m_mat := StandardMaterial3D.new()
 				m_mat.albedo_color = Color(0.06, 0.045, 0.04)
 				m_mat.emission_enabled = true
-				m_mat.emission = cls_bright * 0.45
+				m_mat.emission = cls_bright * 0.36
 				m_mat.roughness = 0.25; m_mat.metallic = 0.82
 				med_disc.material_override = m_mat
 				card_root.add_child(med_disc)
@@ -4979,7 +4998,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				med_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 				med_ring.position = Vector3(-0.058, 0.102, 0.0056)
 				var r_mat := StandardMaterial3D.new()
-				r_mat.albedo_color = cls_bright; r_mat.emission_enabled = true; r_mat.emission = cls_bright * 0.85
+				r_mat.albedo_color = cls_bright; r_mat.emission_enabled = true; r_mat.emission = cls_bright * 0.65
 				med_ring.material_override = r_mat
 				card_root.add_child(med_ring)
 
@@ -4987,7 +5006,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				big_emblem.name = "BigClassEmblem3D"
 				big_emblem.text = ed_sym.strip_edges()
 				big_emblem.font = df
-				big_emblem.modulate = cls_bright.lightened(0.28)
+				big_emblem.modulate = cls_bright.lightened(0.24)
 				big_emblem.outline_modulate = Color(0.03, 0.02, 0.02)
 				big_emblem.outline_size = 9
 				big_emblem.font_size = 34 if ed_id == "KNIGHT" else 40
@@ -4998,12 +5017,12 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				var pw_sub := Label3D.new()
 				pw_sub.text = _tr("★ WILD", "★ DIVOKÁ") if card_data.get("wild", false) else _tr("⚡ POWER", "⚡ MOCNÁ")
 				pw_sub.font = df
-				pw_sub.modulate = Color(1.0, 0.90, 0.42)
+				pw_sub.modulate = LialoTheme.TEXT_GOLD
 				pw_sub.font_size = 11
 				pw_sub.outline_size = 5
 				pw_sub.pixel_size = 0.00102
 				pw_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				pw_sub.position = Vector3(0.080, 0.090, 0.0046)
+				pw_sub.position = Vector3(0.080, 0.095, 0.0046)
 				card_root.add_child(pw_sub)
 
 		# #15 Grand Seal (Bankai) & #28 Infusion Rune badges cleanly above bottom nameplate (zero overlap with +pts)
@@ -5034,16 +5053,16 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				inf_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				inf_lbl.position = Vector3(0.076, 0.056, 0.0048)
 				card_root.add_child(inf_lbl)
-		elif is_power:
+		elif is_power and shader_ed_id == 0:
 			var pw_tag := Label3D.new()
 			pw_tag.text = _tr("WILD", "DIVOKÁ") if card_data.get("wild", false) else _tr("POWER", "MOCNÁ")
 			pw_tag.font = df
-			pw_tag.modulate = Color(1.0, 0.90, 0.42)
+			pw_tag.modulate = LialoTheme.TEXT_GOLD
 			pw_tag.font_size = 13
 			pw_tag.outline_size = 5
 			pw_tag.pixel_size = 0.00105
 			pw_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			pw_tag.position = Vector3(0.076, 0.106, 0.004)
+			pw_tag.position = Vector3(0.076, 0.114, 0.0046)
 			card_root.add_child(pw_tag)
 
 		var center_lbl := Label3D.new()
@@ -5106,31 +5125,17 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 # 5. MINIMALISTICKÝ HUD & ŠTART ZÁPASU
 # ============================================================================
 func _make_plaque_style(bg_col: Color, border_col: Color, radius: int = 12) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(2)
+	var sb := LialoTheme.make_panel_style(bg_col, border_col, 2, radius, 14, 8)
 	sb.border_width_bottom = 4
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	sb.shadow_size = 12
 	sb.shadow_offset = Vector2(0, 4)
 	return sb
 
 func _make_bevel_btn_style(bg_col: Color, border_col: Color, is_pressed: bool = false, radius: int = 10) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col.darkened(0.24) if is_pressed else bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(2)
+	var sb := LialoTheme.make_panel_style(bg_col.darkened(0.24) if is_pressed else bg_col, border_col, 2, radius, 14, 7)
 	sb.border_width_top = 1 if is_pressed else 2
 	sb.border_width_bottom = 2 if is_pressed else 4
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
 	sb.content_margin_top = 9 if is_pressed else 7
 	sb.content_margin_bottom = 6 if is_pressed else 9
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
@@ -5196,17 +5201,11 @@ func _style_blender_button(btn: Button, tex_name: String, normal: Color = Color.
 		_style_action_button(btn, Color(0.14, 0.09, 0.09, 0.94), Color(0.86, 0.58, 0.30), 14)
 
 func _make_ink_btn_style(glow_col: Color, is_hover: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(glow_col.r, glow_col.g, glow_col.b, 0.14 if is_hover else 0.0)
-	sb.border_color = Color(glow_col.r, glow_col.g, glow_col.b, 0.85 if is_hover else 0.0)
+	var sb := LialoTheme.make_pill_style(Color(glow_col.r, glow_col.g, glow_col.b, 0.14 if is_hover else 0.0), Color(glow_col.r, glow_col.g, glow_col.b, 0.85 if is_hover else 0.0), 6, 8, 4)
 	sb.set_border_width_all(0)
 	if is_hover:
 		sb.border_width_bottom = 2
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	sb.shadow_size = 0
 	return sb
 
 func _draw_feathered_oval(ctrl: Control, center: Vector2, radii: Vector2, base_col: Color) -> void:
@@ -5513,12 +5512,7 @@ func _rebuild_relic_visuals() -> void:
 				var ico_bg := PanelContainer.new()
 				ico_bg.custom_minimum_size = Vector2(24, 24)
 				ico_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var ibs := StyleBoxFlat.new()
-				ibs.bg_color = Color(0.92, 0.86, 0.74, 0.24)
-				ibs.set_corner_radius_all(6)
-				ibs.content_margin_left = 1; ibs.content_margin_right = 1
-				ibs.content_margin_top = 1; ibs.content_margin_bottom = 1
-				ico_bg.add_theme_stylebox_override("panel", ibs)
+				ico_bg.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.18, 0.14, 0.10, 0.65), LialoTheme.BORDER_BRONZE, 6, 1, 1))
 				var icon_tr := TextureRect.new()
 				icon_tr.name = "RelicIcon"
 				icon_tr.texture = r_tex
@@ -8597,10 +8591,10 @@ func _setup_minimal_overlay_hud() -> void:
 	chips_lbl.text = "0"
 	chips_lbl.add_theme_font_override("font", _get_font(true))
 	chips_lbl.add_theme_font_size_override("font_size", 26)
-	chips_lbl.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
-	chips_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.10))
+	chips_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	chips_lbl.add_theme_color_override("font_outline_color", LialoTheme.BORDER_INK)
 	chips_lbl.add_theme_constant_override("outline_size", 7)
-	cf_row.add_child(_wrap_eq_capsule(chips_lbl, Color(0.04, 0.09, 0.16, 0.96), Color(0.32, 0.90, 1.0, 0.96), 12, 4, 10))
+	cf_row.add_child(_wrap_eq_capsule(chips_lbl, Color(0.11, 0.10, 0.13, 0.96), LialoTheme.CLASS_KNIGHT, 12, 4, 10))
 
 	var mul_sep := Label.new()
 	mul_sep.text = "×"
@@ -8666,23 +8660,14 @@ func _setup_minimal_overlay_hud() -> void:
 	rh_panel.name = "RivalHudBg3D"
 	rh_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rh_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rh_sb := StyleBoxFlat.new()
-	rh_sb.bg_color = Color(0.085, 0.062, 0.048, 0.96)
-	rh_sb.border_color = Color(0.84, 0.64, 0.25, 0.96)
-	rh_sb.set_border_width_all(2)
-	rh_sb.set_corner_radius_all(8)
-	rh_panel.add_theme_stylebox_override("panel", rh_sb)
+	rh_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 8, 8, 6))
 	rival_hud_grp.add_child(rh_panel)
 
 	var round_pill := Panel.new()
 	round_pill.position = Vector2(10, 8)
 	round_pill.size = Vector2(114, 26)
 	round_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rp_sb := StyleBoxFlat.new()
-	rp_sb.bg_color = Color(0.045, 0.032, 0.028, 0.95)
-	rp_sb.border_color = Color(0.72, 0.54, 0.22, 0.85)
-	rp_sb.set_border_width_all(1)
-	rp_sb.set_corner_radius_all(6)
+	var rp_sb := LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_BRONZE, 6, 4, 2)
 	round_pill.add_theme_stylebox_override("panel", rp_sb)
 	rival_hud_grp.add_child(round_pill)
 
@@ -8698,12 +8683,7 @@ func _setup_minimal_overlay_hud() -> void:
 	ai_bar_clip.size = Vector2(202, 16)
 	ai_bar_clip.clip_contents = true
 	ai_bar_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ab_sb := StyleBoxFlat.new()
-	ab_sb.bg_color = Color(0.05, 0.035, 0.04, 0.95)
-	ab_sb.border_color = Color(0.68, 0.50, 0.22, 0.80)
-	ab_sb.set_border_width_all(1)
-	ab_sb.set_corner_radius_all(6)
-	ai_bar_clip.add_theme_stylebox_override("panel", ab_sb)
+	ai_bar_clip.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_BRONZE, 6, 2, 1))
 	rival_hud_grp.add_child(ai_bar_clip)
 
 	ai_liquid_bar = Control.new()
@@ -8785,17 +8765,7 @@ func _setup_minimal_overlay_hud() -> void:
 	battle_vol_slider.value = 85.0
 	battle_vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	battle_vol_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var sl_bg := StyleBoxFlat.new()
-	sl_bg.bg_color = Color(0.18, 0.13, 0.10, 0.85)
-	sl_bg.set_corner_radius_all(3)
-	sl_bg.content_margin_top = 4
-	sl_bg.content_margin_bottom = 4
-	var sl_fill := StyleBoxFlat.new()
-	sl_fill.bg_color = Color(0.92, 0.72, 0.28, 0.94)
-	sl_fill.set_corner_radius_all(3)
-	battle_vol_slider.add_theme_stylebox_override("slider", sl_bg)
-	battle_vol_slider.add_theme_stylebox_override("grabber_area", sl_fill)
-	battle_vol_slider.add_theme_stylebox_override("grabber_area_highlight", sl_fill)
+	LialoTheme.apply_slider(battle_vol_slider, LialoTheme.BORDER_GOLD)
 	battle_vol_slider.value_changed.connect(func(val: float):
 		emit_signal("volume_changed_requested", int(round(val)))
 	)
@@ -8890,13 +8860,7 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -110
 	turn_timer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_timer_pill.visible = false
-	var tt_sb := StyleBoxFlat.new()
-	tt_sb.bg_color = Color(0.08, 0.06, 0.045, 0.90)
-	tt_sb.border_color = Color(0.92, 0.74, 0.28, 0.86)
-	tt_sb.set_border_width_all(2)
-	tt_sb.set_corner_radius_all(8)
-	tt_sb.set_content_margin_all(5)
-	turn_timer_pill.add_theme_stylebox_override("panel", tt_sb)
+	turn_timer_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 5, 5))
 	hud_root.add_child(turn_timer_pill)
 
 	var tt_vb := VBoxContainer.new()
@@ -8936,21 +8900,13 @@ func _setup_minimal_overlay_hud() -> void:
 	bankai_seal_pill.offset_right = 250; bankai_seal_pill.offset_bottom = -152
 	bankai_seal_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bankai_seal_pill.visible = false
-	var bk_sb := StyleBoxFlat.new()
-	bk_sb.bg_color = Color(0.06, 0.05, 0.08, 0.90)
-	bk_sb.border_color = Color(0.32, 0.88, 1.0, 0.85)
-	bk_sb.set_border_width_all(2)
-	bk_sb.set_corner_radius_all(8)
-	bk_sb.set_content_margin_all(4)
-	bankai_seal_pill.add_theme_stylebox_override("panel", bk_sb)
+	bankai_seal_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.CLASS_KNIGHT, 8, 6, 4))
 	hud_root.add_child(bankai_seal_pill)
 
 	bankai_seal_lbl = Label.new()
 	bankai_seal_lbl.text = _tr("GRAND SEAL: 0 / 4", "VELKÁ PEČEŤ: 0 / 4")
 	bankai_seal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bankai_seal_lbl.add_theme_font_override("font", _get_font(true))
-	bankai_seal_lbl.add_theme_font_size_override("font_size", 13)
-	bankai_seal_lbl.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
+	LialoTheme.apply_label(bankai_seal_lbl, 13, LialoTheme.TEXT_GOLD, true, 3)
 	bankai_seal_pill.add_child(bankai_seal_lbl)
 
 	hint_lbl = null
@@ -9173,16 +9129,7 @@ func _setup_minimal_overlay_hud() -> void:
 	prop_hover_pill.offset_right = -16
 	prop_hover_pill.offset_bottom = 328
 	prop_hover_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ph_sb := StyleBoxFlat.new()
-	ph_sb.bg_color = Color(0.08, 0.055, 0.045, 0.94)
-	ph_sb.border_color = Color(0.92, 0.72, 0.32, 0.90)
-	ph_sb.set_border_width_all(2)
-	ph_sb.set_corner_radius_all(8)
-	ph_sb.content_margin_left = 14
-	ph_sb.content_margin_right = 14
-	ph_sb.content_margin_top = 8
-	ph_sb.content_margin_bottom = 8
-	prop_hover_pill.add_theme_stylebox_override("panel", ph_sb)
+	prop_hover_pill.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 8, 14, 8))
 	var ph_vb := VBoxContainer.new()
 	ph_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ph_vb.add_theme_constant_override("separation", 2)
@@ -9217,14 +9164,9 @@ func _setup_minimal_overlay_hud() -> void:
 	tutorial_ghost_center_panel.offset_right = 310
 	tutorial_ghost_center_panel.offset_bottom = -36
 	tutorial_ghost_center_panel.pivot_offset = Vector2(310, 56)
-	var gc_sb := StyleBoxFlat.new()
-	gc_sb.bg_color = Color(0.065, 0.052, 0.044, 0.96)
-	gc_sb.border_color = Color(0.86, 0.70, 0.34, 0.94)
-	gc_sb.set_border_width_all(2)
-	gc_sb.set_corner_radius_all(16)
+	var gc_sb := LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 16, 0, 0)
 	gc_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
 	gc_sb.shadow_size = 12
-	gc_sb.set_content_margin_all(0)
 	tutorial_ghost_center_panel.add_theme_stylebox_override("panel", gc_sb)
 	var ghost_wave := Control.new()
 	ghost_wave.name = "GhostWaveBorder"
@@ -9235,21 +9177,19 @@ func _setup_minimal_overlay_hud() -> void:
 		if sz.x < 24.0 or sz.y < 24.0:
 			return
 		var gt := float(Time.get_ticks_msec()) * 0.001
-		var ok_col := Color(0.36, 1.0, 0.62)
+		var ok_col := LialoTheme.CLASS_THIEF.lightened(0.22)
 		var ring_col := tutorial_ghost_accent.lerp(ok_col, clampf(tutorial_ghost_ok_flash, 0.0, 1.0))
-		var inner_sb := StyleBoxFlat.new()
+		var inner_sb := LialoTheme.make_panel_style(Color.TRANSPARENT, Color(ring_col.r, ring_col.g, ring_col.b, 0.44 + 0.16 * sin(gt * 3.2)), 1, 13, 0, 0)
 		inner_sb.draw_center = false
-		inner_sb.border_color = Color(ring_col.r, ring_col.g, ring_col.b, 0.44 + 0.16 * sin(gt * 3.2))
-		inner_sb.set_border_width_all(1)
-		inner_sb.set_corner_radius_all(13)
+		inner_sb.shadow_size = 0
 		ghost_wave.draw_style_box(inner_sb, Rect2(Vector2(5.0, 5.0), sz - Vector2(10.0, 10.0)))
 		var hw := _get_handwriting_progress(tutorial_ghost_center_lbl)
 		if bool(hw.get("active", false)):
 			var frac := float(hw.get("frac", 0.0))
 			var qx := lerpf(38.0, sz.x - 38.0, frac)
 			var qy := (sz.y * 0.42 if tutorial_continue_btn and tutorial_continue_btn.visible else sz.y * 0.50) + sin(gt * 28.0) * 2.5
-			ghost_wave.draw_circle(Vector2(qx, qy), 8.5, Color(0.42, 0.96, 1.0, 0.34))
-			ghost_wave.draw_circle(Vector2(qx, qy), 3.0, Color(1.0, 0.96, 0.72, 0.96))
+			ghost_wave.draw_circle(Vector2(qx, qy), 8.5, Color(0.86, 0.72, 0.42, 0.34))
+			ghost_wave.draw_circle(Vector2(qx, qy), 3.0, LialoTheme.TEXT_GOLD)
 	)
 	tutorial_ghost_center_panel.add_child(ghost_wave)
 	var gc_pad := MarginContainer.new()
@@ -9267,21 +9207,10 @@ func _setup_minimal_overlay_hud() -> void:
 	gc_vb.add_child(gc_hdr)
 
 	tutorial_step_badge_pill = PanelContainer.new()
-	var badge_sb := StyleBoxFlat.new()
-	badge_sb.bg_color = Color(0.18, 0.13, 0.06, 0.96)
-	badge_sb.border_color = Color(0.92, 0.76, 0.36, 0.92)
-	badge_sb.set_border_width_all(1)
-	badge_sb.set_corner_radius_all(9)
-	badge_sb.content_margin_left = 10
-	badge_sb.content_margin_right = 10
-	badge_sb.content_margin_top = 2
-	badge_sb.content_margin_bottom = 2
-	tutorial_step_badge_pill.add_theme_stylebox_override("panel", badge_sb)
+	tutorial_step_badge_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.18, 0.13, 0.06, 0.96), LialoTheme.BORDER_GOLD, 9, 10, 2))
 	tutorial_step_badge_lbl = Label.new()
 	tutorial_step_badge_lbl.text = _tr("✦ INTRO", "✦ ÚVOD")
-	tutorial_step_badge_lbl.add_theme_font_override("font", _get_font(true))
-	tutorial_step_badge_lbl.add_theme_font_size_override("font_size", 13)
-	tutorial_step_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
+	LialoTheme.apply_label(tutorial_step_badge_lbl, 13, LialoTheme.TEXT_GOLD, true, 0)
 	tutorial_step_badge_pill.add_child(tutorial_step_badge_lbl)
 	gc_hdr.add_child(tutorial_step_badge_pill)
 
@@ -9291,23 +9220,19 @@ func _setup_minimal_overlay_hud() -> void:
 
 	var spirko_tag := Label.new()
 	spirko_tag.text = "THEODORIC"
-	spirko_tag.add_theme_font_override("font", _get_font(true))
-	spirko_tag.add_theme_font_size_override("font_size", 12)
-	spirko_tag.add_theme_color_override("font_color", Color(0.62, 0.88, 0.96, 0.86))
+	LialoTheme.apply_label(spirko_tag, 12, LialoTheme.TEXT_MUTED, true, 0)
 	gc_hdr.add_child(spirko_tag)
 
 	tutorial_ghost_center_lbl = Label.new()
 	tutorial_ghost_center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tutorial_ghost_center_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_ghost_center_lbl.add_theme_font_override("font", _get_font(false))
-	tutorial_ghost_center_lbl.add_theme_font_size_override("font_size", 19)
-	tutorial_ghost_center_lbl.add_theme_color_override("font_color", Color(0.97, 0.94, 0.86))
+	LialoTheme.apply_label(tutorial_ghost_center_lbl, 19, LialoTheme.TEXT_IVORY, false, 0)
 	gc_vb.add_child(tutorial_ghost_center_lbl)
 
 	tutorial_ghost_quill = HandwritingQuillScript.new()
 	tutorial_ghost_quill.name = "TutorialGhostQuill"
 	tutorial_ghost_quill.visible = false
-	tutorial_ghost_quill.call("setup", _get_font(false), 19, Color(0.97, 0.94, 0.86), Color(0.45, 0.94, 1.0), Color(0.98, 0.94, 0.82), Color(0.45, 0.92, 1.0, 0.85))
+	tutorial_ghost_quill.call("setup", _get_font(false), 19, LialoTheme.TEXT_IVORY, LialoTheme.BORDER_GOLD, LialoTheme.TEXT_IVORY, LialoTheme.BORDER_GOLD)
 	tutorial_ghost_quill.quill_stroke_sfx.connect(func(pitch_val: float):
 		emit_signal("play_sfx_pitched_requested", "quill_scratch", pitch_val)
 	)
@@ -9315,22 +9240,11 @@ func _setup_minimal_overlay_hud() -> void:
 
 	tutorial_task_pill = PanelContainer.new()
 	tutorial_task_pill.visible = false
-	var task_sb := StyleBoxFlat.new()
-	task_sb.bg_color = Color(0.08, 0.19, 0.13, 0.96)
-	task_sb.border_color = Color(0.38, 0.96, 0.64, 0.92)
-	task_sb.set_border_width_all(1)
-	task_sb.set_corner_radius_all(10)
-	task_sb.content_margin_left = 12
-	task_sb.content_margin_right = 12
-	task_sb.content_margin_top = 5
-	task_sb.content_margin_bottom = 5
-	tutorial_task_pill.add_theme_stylebox_override("panel", task_sb)
+	tutorial_task_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.11, 0.14, 0.10, 0.96), LialoTheme.CLASS_THIEF, 10, 12, 5))
 	tutorial_task_lbl = Label.new()
 	tutorial_task_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tutorial_task_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_task_lbl.add_theme_font_override("font", _get_font(false))
-	tutorial_task_lbl.add_theme_font_size_override("font_size", 15)
-	tutorial_task_lbl.add_theme_color_override("font_color", Color(0.56, 1.0, 0.74))
+	LialoTheme.apply_label(tutorial_task_lbl, 15, LialoTheme.TEXT_GOLD, false, 0)
 	tutorial_task_pill.add_child(tutorial_task_lbl)
 	gc_vb.add_child(tutorial_task_pill)
 
@@ -9340,9 +9254,7 @@ func _setup_minimal_overlay_hud() -> void:
 	tutorial_continue_btn = Button.new()
 	tutorial_continue_btn.text = _tr("Start Learning [SPACE] ▸", "Jdeme na to [SPACE] ▸")
 	tutorial_continue_btn.custom_minimum_size = Vector2(236, 38)
-	tutorial_continue_btn.add_theme_font_override("font", _get_font(true))
-	tutorial_continue_btn.add_theme_font_size_override("font_size", 17)
-	_style_action_button(tutorial_continue_btn, Color(0.08, 0.24, 0.34, 0.94), Color(0.45, 0.92, 1.0), 18)
+	LialoTheme.apply_button(tutorial_continue_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 17, 18)
 	tutorial_continue_btn.pressed.connect(func():
 		_finish_handwriting_anim(tutorial_ghost_center_lbl)
 		_advance_tutorial_substep()
@@ -9589,32 +9501,19 @@ func _setup_minimal_overlay_hud() -> void:
 	hover_inspect_panel.offset_bottom = 342
 	hover_inspect_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hover_inspect_panel.visible = false
-	var hip_sb := StyleBoxFlat.new()
-	hip_sb.bg_color = Color(0.075, 0.055, 0.045, 0.94)
-	hip_sb.border_color = Color(0.88, 0.70, 0.28, 0.90)
-	hip_sb.set_border_width_all(2)
-	hip_sb.set_corner_radius_all(18)
-	hip_sb.content_margin_left = 14
-	hip_sb.content_margin_right = 14
-	hip_sb.content_margin_top = 8
-	hip_sb.content_margin_bottom = 8
-	hover_inspect_panel.add_theme_stylebox_override("panel", hip_sb)
+	hover_inspect_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 14, 14, 8))
 	var hip_vb := VBoxContainer.new()
 	hip_vb.add_theme_constant_override("separation", 3)
 	hover_inspect_panel.add_child(hip_vb)
 	hover_inspect_title = Label.new()
 	hover_inspect_title.custom_minimum_size = Vector2(252.0, 0.0)
 	hover_inspect_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hover_inspect_title.add_theme_font_override("font", _get_font(true))
-	hover_inspect_title.add_theme_font_size_override("font_size", 18)
-	hover_inspect_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
+	LialoTheme.apply_label(hover_inspect_title, 18, LialoTheme.TEXT_GOLD, true, 0)
 	hip_vb.add_child(hover_inspect_title)
 	hover_inspect_sub = Label.new()
 	hover_inspect_sub.custom_minimum_size = Vector2(252.0, 0.0)
 	hover_inspect_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hover_inspect_sub.add_theme_font_override("font", _get_font(false))
-	hover_inspect_sub.add_theme_font_size_override("font_size", 14)
-	hover_inspect_sub.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0))
+	LialoTheme.apply_label(hover_inspect_sub, 14, LialoTheme.CLASS_KNIGHT, false, 0)
 	hip_vb.add_child(hover_inspect_sub)
 	hover_inspect_desc = Label.new()
 	hover_inspect_desc.custom_minimum_size = Vector2(252.0, 0.0)
@@ -9765,21 +9664,9 @@ func _setup_minimal_overlay_hud() -> void:
 	bottom_right_drawer.offset_bottom = -74
 	bottom_right_drawer.visible = false
 	bottom_right_drawer.modulate.a = 0.0
-	var brd_sb := StyleBoxFlat.new()
-	brd_sb.bg_color = Color(0.91, 0.84, 0.67, 0.98)
-	brd_sb.border_color = Color(0.38, 0.24, 0.12, 0.96)
-	brd_sb.border_width_left = 3
-	brd_sb.border_width_right = 3
+	var brd_sb := LialoTheme.make_panel_style(Color(0.91, 0.84, 0.67, 0.98), Color(0.38, 0.24, 0.12, 0.96), 3, 6, 10, 8)
 	brd_sb.border_width_top = 2
 	brd_sb.border_width_bottom = 2
-	brd_sb.set_corner_radius_all(6)
-	brd_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	brd_sb.shadow_size = 8
-	brd_sb.shadow_offset = Vector2(0, 4)
-	brd_sb.content_margin_left = 10
-	brd_sb.content_margin_right = 10
-	brd_sb.content_margin_top = 8
-	brd_sb.content_margin_bottom = 8
 	bottom_right_drawer.add_theme_stylebox_override("panel", brd_sb)
 	hud_root.add_child(bottom_right_drawer)
 
@@ -10026,8 +9913,8 @@ func _setup_minimal_overlay_hud() -> void:
 	quick_draw_btn.pivot_offset = Vector2(98, 19)
 	quick_draw_btn.add_theme_font_override("font", _get_font(true))
 	quick_draw_btn.add_theme_font_size_override("font_size", 15)
-	quick_draw_btn.add_theme_color_override("font_color", Color(0.84, 0.98, 1.0))
-	_style_action_button(quick_draw_btn, Color(0.11, 0.18, 0.22, 0.96), Color(0.46, 0.86, 0.94), 19)
+	quick_draw_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_style_action_button(quick_draw_btn, LialoTheme.BG_WALNUT, LialoTheme.CLASS_KNIGHT, 19)
 	quick_draw_btn.pressed.connect(func():
 		_try_quick_draw_action()
 	)
@@ -10066,8 +9953,8 @@ func _setup_minimal_overlay_hud() -> void:
 	_inspector_open_btn.tooltip_text = _tr("Inspect Draw Deck & Discard Pile [I]", "Prohlédnout dobírací a odhazovací balíček [I]")
 	_inspector_open_btn.add_theme_font_override("font", _get_font(true))
 	_inspector_open_btn.add_theme_font_size_override("font_size", 15)
-	_inspector_open_btn.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0))
-	_style_action_button(_inspector_open_btn, Color(0.11, 0.14, 0.18, 0.94), Color(0.48, 0.80, 0.94), 19)
+	_inspector_open_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_style_action_button(_inspector_open_btn, LialoTheme.BG_WALNUT, LialoTheme.BORDER_BRONZE, 19)
 	_inspector_open_btn.pressed.connect(func(): _open_pile_inspector_modal(true))
 	quick_action_bar.add_child(_inspector_open_btn)
 
@@ -11024,18 +10911,7 @@ func _setup_combat_bark_pill() -> void:
 	_combat_bark_panel.z_index = 42
 	_combat_bark_panel.visible = false
 	_combat_bark_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_combat_bark_sb = StyleBoxFlat.new()
-	_combat_bark_sb.bg_color = Color(0.96, 0.91, 0.79, 0.97)
-	_combat_bark_sb.border_color = Color(0.10, 0.06, 0.04, 0.98)
-	_combat_bark_sb.set_border_width_all(3)
-	_combat_bark_sb.set_corner_radius_all(14)
-	_combat_bark_sb.shadow_color = Color(0.02, 0.01, 0.01, 0.55)
-	_combat_bark_sb.shadow_size = 6
-	_combat_bark_sb.shadow_offset = Vector2(2, 4)
-	_combat_bark_sb.content_margin_left = 14
-	_combat_bark_sb.content_margin_right = 14
-	_combat_bark_sb.content_margin_top = 8
-	_combat_bark_sb.content_margin_bottom = 9
+	_combat_bark_sb = LialoTheme.make_panel_style(Color(0.96, 0.91, 0.79, 0.97), LialoTheme.BORDER_INK, 3, 14, 14, 9)
 	_combat_bark_panel.add_theme_stylebox_override("panel", _combat_bark_sb)
 	hud_root.add_child(_combat_bark_panel)
 
@@ -17347,15 +17223,7 @@ func _build_peddler_modal() -> void:
 	peddler_modal.offset_bottom = 0
 	peddler_modal.z_index = 40
 	peddler_modal.visible = false
-	var pm_sb := StyleBoxFlat.new()
-	pm_sb.bg_color = Color(0.032, 0.025, 0.022, 0.98)
-	pm_sb.border_color = Color(0.84, 0.64, 0.24, 0.96)
-	pm_sb.set_border_width_all(3)
-	pm_sb.content_margin_left = 44
-	pm_sb.content_margin_right = 44
-	pm_sb.content_margin_top = 24
-	pm_sb.content_margin_bottom = 24
-	peddler_modal.add_theme_stylebox_override("panel", pm_sb)
+	peddler_modal.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.032, 0.025, 0.022, 0.98), LialoTheme.BORDER_GOLD, 3, 0, 44, 24))
 	hud_root.add_child(peddler_modal)
 
 	_peddler_bg_canvas = Control.new()
@@ -17871,15 +17739,12 @@ func _build_mist_guess_modal() -> void:
 	mist_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mist_timer_lbl.add_theme_font_override("font", _get_font(true))
 	mist_timer_lbl.add_theme_font_size_override("font_size", 22)
-	mist_timer_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 1.0))
+	mist_timer_lbl.add_theme_color_override("font_color", LialoTheme.CLASS_KNIGHT)
 	hdr_row.add_child(mist_timer_lbl)
 
 	var bar_track := Panel.new()
 	bar_track.custom_minimum_size = Vector2(0, 8)
-	var bt_sb := StyleBoxFlat.new()
-	bt_sb.bg_color = Color(0.03, 0.04, 0.07, 0.95)
-	bt_sb.set_corner_radius_all(4)
-	bar_track.add_theme_stylebox_override("panel", bt_sb)
+	bar_track.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_BRONZE, 4, 0, 0))
 	vb.add_child(bar_track)
 
 	mist_timer_bar_fill = ColorRect.new()
@@ -17887,7 +17752,7 @@ func _build_mist_guess_modal() -> void:
 	mist_timer_bar_fill.anchor_right = 1.0; mist_timer_bar_fill.anchor_bottom = 1.0
 	mist_timer_bar_fill.offset_left = 1; mist_timer_bar_fill.offset_top = 1
 	mist_timer_bar_fill.offset_right = -1; mist_timer_bar_fill.offset_bottom = -1
-	mist_timer_bar_fill.color = Color(0.45, 0.94, 1.0)
+	mist_timer_bar_fill.color = LialoTheme.CLASS_KNIGHT
 	bar_track.add_child(mist_timer_bar_fill)
 
 	mist_guess_sub_lbl = Label.new()
@@ -17982,10 +17847,10 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 		mist_bg_mat.set_shader_parameter("urgency", 0.0)
 	if is_instance_valid(mist_timer_lbl):
 		mist_timer_lbl.text = "15s"
-		mist_timer_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 1.0))
+		mist_timer_lbl.add_theme_color_override("font_color", LialoTheme.CLASS_KNIGHT)
 	if is_instance_valid(mist_timer_bar_fill):
 		mist_timer_bar_fill.anchor_right = 1.0
-		mist_timer_bar_fill.color = Color(0.45, 0.94, 1.0)
+		mist_timer_bar_fill.color = LialoTheme.CLASS_KNIGHT
 	if mist_guess_title_lbl:
 		mist_guess_title_lbl.text = _tr("BATTLE MIST", "BOJOVÁ MLHA")
 
@@ -18001,14 +17866,10 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 		lbl.add_theme_color_override("font_color", bcol.lightened(0.55))
 		emblem.set_meta("suit_id", str(opt["suit"]))
 		emblem.queue_redraw()
-		var btn_norm := StyleBoxFlat.new()
-		btn_norm.bg_color = Color(0.07, 0.075, 0.11, 0.94)
-		btn_norm.border_color = bcol
-		btn_norm.set_border_width_all(2)
-		btn_norm.set_corner_radius_all(12)
+		var btn_norm := LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, bcol, 2, 12, 8, 8)
 		var btn_hov := btn_norm.duplicate() as StyleBoxFlat
-		btn_hov.bg_color = Color(0.14, 0.16, 0.22, 0.98)
-		btn_hov.border_color = Color(1.0, 0.86, 0.34)
+		btn_hov.bg_color = Color(0.20, 0.16, 0.12, 0.98)
+		btn_hov.border_color = LialoTheme.BORDER_GOLD_BRIGHT
 		btn.add_theme_stylebox_override("normal", btn_norm)
 		btn.add_theme_stylebox_override("hover", btn_hov)
 		btn.add_theme_stylebox_override("pressed", btn_norm)
@@ -18383,26 +18244,14 @@ func _build_victory_summary_overlay() -> void:
 	outer_box.offset_right = 370
 	outer_box.offset_bottom = 232
 	outer_box.pivot_offset = Vector2(370, 232)
-	var outer_sb := StyleBoxFlat.new()
-	outer_sb.bg_color = Color(0.11, 0.04, 0.035, 0.98)
-	outer_sb.border_color = Color(1.0, 0.84, 0.30, 0.98)
-	outer_sb.set_border_width_all(3)
-	outer_sb.set_corner_radius_all(18)
+	var outer_sb := LialoTheme.make_panel_style(Color(0.11, 0.04, 0.035, 0.98), LialoTheme.BORDER_GOLD_BRIGHT, 3, 18, 10, 10)
 	outer_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.78)
 	outer_sb.shadow_size = 18
-	outer_sb.set_content_margin_all(10)
 	outer_box.add_theme_stylebox_override("panel", outer_sb)
 	victory_summary_overlay.add_child(outer_box)
 
 	var inner_box := PanelContainer.new()
-	var inner_sb := StyleBoxFlat.new()
-	inner_sb.bg_color = Color(0.055, 0.042, 0.034, 0.98)
-	inner_sb.border_color = Color(0.76, 0.56, 0.20, 0.88)
-	inner_sb.set_border_width_all(2)
-	inner_sb.set_corner_radius_all(12)
-	inner_sb.content_margin_left = 24; inner_sb.content_margin_right = 24
-	inner_sb.content_margin_top = 18; inner_sb.content_margin_bottom = 20
-	inner_box.add_theme_stylebox_override("panel", inner_sb)
+	inner_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 12, 24, 19))
 	outer_box.add_child(inner_box)
 
 	var vb := VBoxContainer.new()
@@ -18533,13 +18382,7 @@ func _build_victory_summary_overlay() -> void:
 	for st_t in stat_titles:
 		var tile := PanelContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var t_sb := StyleBoxFlat.new()
-		t_sb.bg_color = Color(0.09, 0.065, 0.048, 0.95)
-		t_sb.border_color = Color(0.70, 0.52, 0.22, 0.78)
-		t_sb.set_border_width_all(1)
-		t_sb.set_corner_radius_all(8)
-		t_sb.set_content_margin_all(10)
-		tile.add_theme_stylebox_override("panel", t_sb)
+		tile.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_BRONZE, 8, 10, 10))
 		stats_grid.add_child(tile)
 
 		var tvb := VBoxContainer.new()
@@ -19465,11 +19308,7 @@ func _draw_tutorial_callout_arrow(ctrl: Control, target_pt: Vector2, tail_offset
 		var vp_sz := ctrl.size
 		box_pos.x = clampf(box_pos.x, 8.0, maxf(8.0, vp_sz.x - box_sz.x - 8.0))
 		box_pos.y = clampf(box_pos.y, 8.0, maxf(8.0, vp_sz.y - box_sz.y - 8.0))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.06, 0.05, 0.04, 0.94)
-		sb.border_color = accent
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(8)
+		var sb := LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, accent, 8, 10, 5)
 		ctrl.draw_style_box(sb, Rect2(box_pos, box_sz))
 		ctrl.draw_string(fnt, box_pos + Vector2(pad.x, pad.y + txt_sz.y * 0.78), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(1.0, 0.96, 0.84))
 
@@ -19478,10 +19317,10 @@ func _draw_tutorial_arrow_overlay() -> void:
 		return
 	if intro_animating or busy_animating or _is_cinematic_playing():
 		return
-	var gold := Color(1.0, 0.84, 0.34, 0.96)
-	var cyan := Color(0.36, 0.92, 1.0, 0.96)
-	var emerald := Color(0.40, 0.96, 0.66, 0.96)
-	var crimson := Color(1.0, 0.42, 0.42, 0.96)
+	var gold := LialoTheme.TEXT_GOLD
+	var cyan := LialoTheme.CLASS_KNIGHT
+	var emerald := LialoTheme.CLASS_THIEF.lightened(0.20)
+	var crimson := LialoTheme.ACCENT_CRIMSON.lightened(0.18)
 
 	match tutorial_step:
 		1:
@@ -19581,16 +19420,7 @@ func _setup_unlock_tip_banner() -> void:
 	unlock_tip_panel.offset_bottom = 384
 	unlock_tip_panel.z_index = 28
 	unlock_tip_panel.visible = false
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.06, 0.05, 0.96)
-	sb.border_color = Color(0.94, 0.78, 0.34, 0.95)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	unlock_tip_panel.add_theme_stylebox_override("panel", sb)
+	unlock_tip_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 12, 14, 10))
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -19636,7 +19466,7 @@ func _setup_unlock_tip_banner() -> void:
 	unlock_tip_btn.custom_minimum_size = Vector2(148, 30)
 	unlock_tip_btn.add_theme_font_override("font", _get_font(true))
 	unlock_tip_btn.add_theme_font_size_override("font_size", 13)
-	_style_action_button(unlock_tip_btn, Color(0.16, 0.24, 0.14, 0.96), Color(0.46, 0.94, 0.62), 10)
+	_style_action_button(unlock_tip_btn, Color(0.18, 0.13, 0.08, 0.96), LialoTheme.BORDER_GOLD, 10)
 	unlock_tip_btn.pressed.connect(_dismiss_unlock_tip)
 	btn_row.add_child(unlock_tip_btn)
 	hud_root.add_child(unlock_tip_panel)
@@ -19826,18 +19656,10 @@ func _setup_card_guide_modal() -> void:
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.075, 0.058, 0.046, 0.98)
-	sb.border_color = Color(0.88, 0.70, 0.32, 0.96)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(16)
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.75)
-	sb.shadow_size = 18
-	sb.content_margin_left = 20
-	sb.content_margin_right = 20
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", sb)
+	var cg_sb := LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 16, 20, 17)
+	cg_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.75)
+	cg_sb.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", cg_sb)
 	card_guide_modal.add_child(panel)
 
 	var root_vb := VBoxContainer.new()
@@ -19918,7 +19740,7 @@ func _setup_round_transition_overlay() -> void:
 	round_transition_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	round_transition_sub_lbl.add_theme_font_override("font", _get_font(true))
 	round_transition_sub_lbl.add_theme_font_size_override("font_size", 15)
-	round_transition_sub_lbl.add_theme_color_override("font_color", Color(0.54, 0.96, 0.68))
+	round_transition_sub_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
 	round_transition_sub_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01))
 	round_transition_sub_lbl.add_theme_constant_override("outline_size", 5)
 	rvb.add_child(round_transition_sub_lbl)
@@ -19956,14 +19778,7 @@ func _add_guide_row(parent_vb: VBoxContainer, badge_txt: String, desc_txt: Strin
 
 	var pill := PanelContainer.new()
 	pill.custom_minimum_size = Vector2(128, 0)
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(badge_col.r * 0.22, badge_col.g * 0.22, badge_col.b * 0.22, 0.92)
-	psb.border_color = Color(badge_col.r, badge_col.g, badge_col.b, 0.72)
-	psb.set_border_width_all(1)
-	psb.set_corner_radius_all(6)
-	psb.content_margin_left = 8; psb.content_margin_right = 8
-	psb.content_margin_top = 4; psb.content_margin_bottom = 4
-	pill.add_theme_stylebox_override("panel", psb)
+	pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(badge_col.r * 0.22, badge_col.g * 0.22, badge_col.b * 0.22, 0.92), Color(badge_col.r, badge_col.g, badge_col.b, 0.72), 6, 8, 4))
 	row.add_child(pill)
 
 	var blbl := Label.new()

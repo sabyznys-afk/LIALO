@@ -12,6 +12,7 @@ signal hp_depleted(is_rival: bool, is_boss: bool)
 const HEART_2D_SHADER := preload("res://shaders/heart_2d_living.gdshader")
 const KNIGHT_SHIELD_SHADER := preload("res://shaders/knight_shield_3part.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const PATH_HEART_PLAYER_PNG := "res://assets/ui/heart_2d_player.png"
 const PATH_HEART_BOSS_PNG := "res://assets/ui/heart_2d_boss.png"
 const PATH_HEART_CRACKS_PNG := "res://assets/ui/heart_2d_cracks.png"
@@ -84,11 +85,14 @@ var _badge_sb_docked: StyleBoxFlat
 func _ensure_badge_styleboxes() -> void:
 	if _badge_sb_free != null and _badge_sb_docked != null:
 		return
-	_badge_sb_free = StyleBoxFlat.new()
-	_badge_sb_free.bg_color = Color(0.105, 0.075, 0.050, 0.94)
-	_badge_sb_free.border_color = Color(0.82, 0.64, 0.24, 0.96)
-	_badge_sb_free.set_border_width_all(2)
-	_badge_sb_free.set_corner_radius_all(12)
+	_badge_sb_free = LialoTheme.make_panel_style(Color(0.105, 0.075, 0.050, 0.94), LialoTheme.BORDER_GOLD, 2, 12, 8, 4)
+
+	_badge_sb_docked = _badge_sb_free.duplicate() as StyleBoxFlat
+	_badge_sb_docked.border_width_top = 0
+	_badge_sb_docked.corner_radius_top_left = 0
+	_badge_sb_docked.corner_radius_top_right = 0
+	_badge_sb_docked.corner_radius_bottom_left = 12
+	_badge_sb_docked.corner_radius_bottom_right = 12
 
 	_badge_sb_docked = _badge_sb_free.duplicate() as StyleBoxFlat
 	_badge_sb_docked.border_width_top = 0
@@ -478,16 +482,7 @@ func _apply_frame_metrics() -> void:
 			cr_tex_sb.content_margin_bottom = 1
 			_crown_plaque.add_theme_stylebox_override("panel", cr_tex_sb)
 		else:
-			var cr_sb := StyleBoxFlat.new()
-			cr_sb.bg_color = Color(0.11, 0.025, 0.035, 0.94)
-			cr_sb.border_color = _boss_accent_col
-			cr_sb.set_border_width_all(1)
-			cr_sb.set_corner_radius_all(7)
-			cr_sb.content_margin_left = 5
-			cr_sb.content_margin_right = 5
-			cr_sb.content_margin_top = 1
-			cr_sb.content_margin_bottom = 1
-			_crown_plaque.add_theme_stylebox_override("panel", cr_sb)
+			_crown_plaque.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.11, 0.025, 0.035, 0.94), _boss_accent_col, 7, 5, 1))
 		var cr_w := 58.0
 		var cr_h := 14.0
 		_crown_plaque.position = Vector2((heart_w - cr_w) * 0.5, 0.0)
@@ -507,17 +502,9 @@ func _apply_frame_metrics() -> void:
 			hp_tex_sb.content_margin_bottom = 1
 			_hp_plaque.add_theme_stylebox_override("panel", hp_tex_sb)
 		else:
-			var hp_sb := StyleBoxFlat.new()
-			hp_sb.bg_color = Color(0.08, 0.022, 0.028, 0.95) if not _is_boss else Color(0.10, 0.018, 0.026, 0.96)
-			var border_col := _boss_accent_col if _is_boss else (Color(0.90, 0.62, 0.26, 0.94) if not _is_rival else Color(0.90, 0.38, 0.36, 0.94))
-			hp_sb.border_color = border_col
-			hp_sb.set_border_width_all(2 if _is_boss else 1)
-			hp_sb.set_corner_radius_all(9)
-			hp_sb.content_margin_left = 6
-			hp_sb.content_margin_right = 6
-			hp_sb.content_margin_top = 1
-			hp_sb.content_margin_bottom = 1
-			_hp_plaque.add_theme_stylebox_override("panel", hp_sb)
+			var border_col := _boss_accent_col if _is_boss else (LialoTheme.BORDER_GOLD if not _is_rival else Color(0.90, 0.38, 0.36, 0.94))
+			var bg_hp := Color(0.08, 0.022, 0.028, 0.95) if not _is_boss else Color(0.10, 0.018, 0.026, 0.96)
+			_hp_plaque.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(bg_hp, border_col, 2 if _is_boss else 1, 9, 6, 1))
 
 		var plaque_w := 96.0 if _is_boss else (88.0 if not _is_rival else 78.0)
 		var plaque_h := 20.0 if (_is_boss or not _is_rival) else 19.0

@@ -1,6 +1,8 @@
 class_name PirateOceanMap3D
 extends SubViewportContainer
 
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
@@ -72,22 +74,23 @@ func _build_3d_scene() -> void:
 	_world_root = Node3D.new()
 	_viewport.add_child(_world_root)
 
-	# Sky & Atmosphere
+	# Sky & Atmosphere — atmospheric golden-hour antique maritime dusk matching World Map
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.16, 0.34, 0.56)
-	sky_mat.sky_horizon_color = Color(0.84, 0.64, 0.42)
-	sky_mat.ground_bottom_color = Color(0.08, 0.14, 0.22)
-	sky_mat.ground_horizon_color = Color(0.76, 0.58, 0.38)
+	sky_mat.sky_top_color = Color(0.08, 0.13, 0.22)
+	sky_mat.sky_horizon_color = Color(0.68, 0.48, 0.30)
+	sky_mat.ground_bottom_color = Color(0.06, 0.09, 0.13)
+	sky_mat.ground_horizon_color = Color(0.56, 0.40, 0.26)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.72
+	env.ambient_light_energy = 0.58
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.68, 0.58, 0.46)
-	env.fog_density = 0.009
+	env.fog_light_color = Color(0.42, 0.34, 0.26)
+	env.fog_density = 0.011
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_world_root.add_child(we)
@@ -139,26 +142,43 @@ func _build_3d_scene() -> void:
 	for rp in rock_spots:
 		_spawn_sea_rock(rp)
 
-	# Dashed 3D route buoys between 0 -> 1 -> 2 -> 3
+	# Dashed 3D oak cask & brass lantern route buoys between 0 -> 1 -> 2 -> 3
+	var cask_mat := StandardMaterial3D.new()
+	cask_mat.albedo_color = Color(0.24, 0.15, 0.09)
+	cask_mat.roughness = 0.82
+	var brass_cap_mat := StandardMaterial3D.new()
+	brass_cap_mat.albedo_color = Color(0.68, 0.50, 0.20)
+	brass_cap_mat.metallic = 0.78
+	brass_cap_mat.roughness = 0.36
+	var lantern_wick_mat := StandardMaterial3D.new()
+	lantern_wick_mat.albedo_color = Color(0.95, 0.76, 0.34)
+	lantern_wick_mat.emission_enabled = true
+	lantern_wick_mat.emission = Color(0.92, 0.66, 0.22)
+	lantern_wick_mat.emission_energy_multiplier = 0.65
 	for i in range(NODE_POSITIONS.size() - 1):
 		var p0: Vector3 = NODE_POSITIONS[i]
 		var p1: Vector3 = NODE_POSITIONS[i + 1]
 		for k in range(1, 5):
 			var t := float(k) / 5.0
 			var bp := p0.lerp(p1, t)
-			bp.y = 0.08
-			var buoy := MeshInstance3D.new()
-			var sph := SphereMesh.new()
-			sph.radius = 0.14
-			sph.height = 0.28
-			buoy.mesh = sph
-			var bm := StandardMaterial3D.new()
-			bm.albedo_color = Color(0.95, 0.78, 0.30)
-			bm.emission_enabled = true
-			bm.emission = Color(0.92, 0.68, 0.18)
-			bm.emission_energy_multiplier = 0.7
-			buoy.material_override = bm
+			bp.y = 0.04
+			var buoy := Node3D.new()
 			buoy.position = bp
+			var cask := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.13; cm.bottom_radius = 0.15; cm.height = 0.22; cm.radial_segments = 10
+			cask.mesh = cm; cask.material_override = cask_mat
+			buoy.add_child(cask)
+			var cap := MeshInstance3D.new()
+			var lm := CylinderMesh.new()
+			lm.top_radius = 0.06; lm.bottom_radius = 0.08; lm.height = 0.10; lm.radial_segments = 8
+			cap.mesh = lm; cap.position.y = 0.15; cap.material_override = lantern_wick_mat
+			buoy.add_child(cap)
+			var top_b := MeshInstance3D.new()
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.02; tm.bottom_radius = 0.09; tm.height = 0.06; tm.radial_segments = 8
+			top_b.mesh = tm; top_b.position.y = 0.22; top_b.material_override = brass_cap_mat
+			buoy.add_child(top_b)
 			_world_root.add_child(buoy)
 
 	# 3 Ships + 1 Boss Island (Port Royal) + Living Maritime Pennants & Rotating Lighthouse
@@ -514,23 +534,19 @@ func _build_hud() -> void:
 	_back_btn = Button.new()
 	_back_btn.text = "← WORLD MAP"
 	_back_btn.custom_minimum_size = Vector2(168, 42)
-	_back_btn.add_theme_font_size_override("font_size", 15)
-	_back_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
-	_back_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.92), Color(0.76, 0.58, 0.24), 2, 8))
-	_back_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.16, 0.24, 0.30, 0.96), Color(0.98, 0.82, 0.36), 2, 8))
+	LialoTheme.apply_button(_back_btn, LialoTheme.BORDER_GOLD, true, 15, 8)
 	_back_btn.pressed.connect(func() -> void: back_to_world_requested.emit())
 	top_bar.add_child(_back_btn)
 
 	var title_box := PanelContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_box.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.16, 0.88), Color(0.78, 0.60, 0.26), 2, 10))
+	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 12, 6))
 	top_bar.add_child(title_box)
 
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_lbl.add_theme_font_size_override("font_size", 20)
-	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50))
+	LialoTheme.apply_label(_title_lbl, 20, LialoTheme.TEXT_GOLD, true)
 	title_box.add_child(_title_lbl)
 
 	var right_box := HBoxContainer.new()
@@ -538,34 +554,27 @@ func _build_hud() -> void:
 	top_bar.add_child(right_box)
 
 	var gp_pill := PanelContainer.new()
-	gp_pill.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.16, 0.90), Color(0.76, 0.58, 0.24), 2, 8))
+	gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 10, 4))
 	right_box.add_child(gp_pill)
 
 	_gold_prog_lbl = Label.new()
 	_gold_prog_lbl.custom_minimum_size = Vector2(104, 40)
 	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_gold_prog_lbl.add_theme_font_size_override("font_size", 14)
-	_gold_prog_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.42))
+	LialoTheme.apply_label(_gold_prog_lbl, 14, LialoTheme.TEXT_GOLD, true)
 	gp_pill.add_child(_gold_prog_lbl)
 
 	_deck_btn = Button.new()
 	_deck_btn.text = "DECK"
 	_deck_btn.custom_minimum_size = Vector2(92, 42)
-	_deck_btn.add_theme_font_size_override("font_size", 14)
-	_deck_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
-	_deck_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.92), Color(0.76, 0.58, 0.24), 2, 8))
-	_deck_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.16, 0.24, 0.30, 0.96), Color(0.98, 0.82, 0.36), 2, 8))
+	LialoTheme.apply_button(_deck_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
 	right_box.add_child(_deck_btn)
 
 	_shop_btn = Button.new()
 	_shop_btn.text = "SHOP"
 	_shop_btn.custom_minimum_size = Vector2(92, 42)
-	_shop_btn.add_theme_font_size_override("font_size", 14)
-	_shop_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
-	_shop_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.14, 0.16, 0.20, 0.92), Color(0.86, 0.66, 0.28), 2, 8))
-	_shop_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.22, 0.26, 0.30, 0.96), Color(1.0, 0.86, 0.40), 2, 8))
+	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	right_box.add_child(_shop_btn)
 
@@ -574,6 +583,7 @@ func _build_hud() -> void:
 	for i in range(4):
 		var nb := Button.new()
 		nb.custom_minimum_size = Vector2(180, 34)
+		nb.add_theme_font_override("font", LialoTheme.display_font())
 		nb.add_theme_font_size_override("font_size", 13)
 		var idx := i
 		nb.pressed.connect(func() -> void: select_stage(idx))
@@ -590,7 +600,7 @@ func _build_hud() -> void:
 	_info_panel.offset_top = -256.0
 	_info_panel.offset_right = -24.0
 	_info_panel.offset_bottom = -22.0
-	_info_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.11, 0.14, 0.94), Color(0.84, 0.65, 0.28), 2, 12))
+	_info_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 12, 16, 14))
 	_ui_overlay.add_child(_info_panel)
 
 	var margin := MarginContainer.new()
@@ -787,9 +797,4 @@ func _process(delta: float) -> void:
 			_nameplate_btns[i].visible = false
 
 func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
-	return sb
+	return LialoTheme.make_panel_style(bg_col, border_col, border_w, radius, 10, 6)

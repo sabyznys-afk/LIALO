@@ -18,6 +18,7 @@ const TavernBuilder = preload("res://scripts/battle/tavern_scene_builder.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
 const MpAnim = preload("res://scripts/mp/mp_anim_fx.gd")
 
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
@@ -764,16 +765,8 @@ func _apply_font(ctrl: Control, is_display: bool = false) -> void:
 
 
 func _make_tavern_panel_sb(bg: Color, border: Color, border_w: int = 2, radius: int = 12, pad: int = 12) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_w)
+	var sb := LialoTheme.make_panel_style(bg, border, border_w, radius, pad, maxi(6, pad - 4))
 	sb.border_width_bottom = border_w + 2
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = pad
-	sb.content_margin_right = pad
-	sb.content_margin_top = maxi(6, pad - 4)
-	sb.content_margin_bottom = maxi(6, pad - 4)
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	sb.shadow_size = 10
 	sb.shadow_offset = Vector2(0, 4)

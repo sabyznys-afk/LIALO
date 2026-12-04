@@ -219,14 +219,10 @@ func _make_explain_mini_btn(card_key: String, is_power: bool) -> Button:
 	eb.z_index = 2
 	eb.add_theme_font_override("font", _font_disp)
 	eb.add_theme_font_size_override("font_size", 11)
-	eb.add_theme_color_override("font_color", Color(0.08, 0.05, 0.03))
-	var sb_n := StyleBoxFlat.new()
-	sb_n.bg_color = Color(0.94, 0.78, 0.34, 0.94)
-	sb_n.border_color = Color(0.14, 0.09, 0.04)
-	sb_n.set_border_width_all(1)
-	sb_n.set_corner_radius_all(10)
+	eb.add_theme_color_override("font_color", LialoTheme.TEXT_INK)
+	var sb_n := LialoTheme.make_pill_style(LialoTheme.BORDER_GOLD_BRIGHT, LialoTheme.BORDER_INK, 10, 4, 2)
 	var sb_h := sb_n.duplicate() as StyleBoxFlat
-	sb_h.bg_color = LialoTheme.BORDER_GOLD_BRIGHT
+	sb_h.bg_color = LialoTheme.TEXT_GOLD
 	eb.add_theme_stylebox_override("normal", sb_n)
 	eb.add_theme_stylebox_override("hover", sb_h)
 	eb.pressed.connect(func():
@@ -245,7 +241,7 @@ func _draw_spirko_2d(cv: Control) -> void:
 	var bob := sin(_fx_time * 3.4) * 2.5 - absf(sin(_spirko_celebrate_t * 8.0)) * (6.0 if _spirko_celebrate_t > 0.0 else 0.0)
 	# Parchment halo & ink ring
 	cv.draw_circle(Vector2(cx, cy - 4.0), 40.0, Color(0.12, 0.10, 0.08, 0.95))
-	var ring_c := Color(0.46, 0.98, 0.62, 0.9) if _spirko_celebrate_t > 0.0 else Color(0.34, 0.88, 1.0, 0.78)
+	var ring_c := LialoTheme.CLASS_THIEF.lightened(0.20) if _spirko_celebrate_t > 0.0 else LialoTheme.BORDER_GOLD
 	cv.draw_arc(Vector2(cx, cy - 4.0), 40.0, 0.0, TAU, 40, ring_c, 2.4, true)
 	# Crosshatched cloak shoulders
 	var cloak := PackedVector2Array([
@@ -256,7 +252,7 @@ func _draw_spirko_2d(cv: Control) -> void:
 	# Quill staff beside Spirko
 	var arm_wave := sin(_fx_time * 5.0) * 3.0 + (sin(_spirko_celebrate_t * 14.0) * 6.0 if _spirko_celebrate_t > 0.0 else 0.0)
 	cv.draw_line(Vector2(cx + 22, cy + 28), Vector2(cx + 28, cy - 22 + bob + arm_wave), Color(0.84, 0.64, 0.28), 2.5, true)
-	cv.draw_circle(Vector2(cx + 28, cy - 24 + bob + arm_wave), 5.0, Color(0.42, 0.94, 1.0, 0.92))
+	cv.draw_circle(Vector2(cx + 28, cy - 24 + bob + arm_wave), 5.0, LialoTheme.TEXT_GOLD)
 	# Head + tavern wide-brim mage hat + hand-drawn woodcut hatching
 	cv.draw_circle(Vector2(cx, cy - 6.0 + bob), 14.0, Color(0.88, 0.76, 0.62))
 	cv.draw_arc(Vector2(cx, cy - 6.0 + bob), 14.0, 0.0, TAU, 24, Color(0.06, 0.04, 0.04), 2.2, true)
@@ -275,7 +271,7 @@ func _draw_spirko_2d(cv: Control) -> void:
 	var eye_h: float = 0.8 if blink else 3.4
 	for ex in [-5.5, 5.5]:
 		cv.draw_circle(Vector2(cx + ex, cy - 5.0 + bob), 4.2, Color(0.08, 0.06, 0.04))
-		cv.draw_rect(Rect2(cx + ex - 2.4, cy - 5.0 + bob - eye_h * 0.5, 4.8, eye_h), Color(0.45, 0.96, 1.0))
+		cv.draw_rect(Rect2(cx + ex - 2.4, cy - 5.0 + bob - eye_h * 0.5, 4.8, eye_h), LialoTheme.TEXT_GOLD)
 
 
 func _process(delta: float) -> void:
@@ -323,13 +319,8 @@ func _draw_animated_bg() -> void:
 
 
 func _make_box_style(bg: Color, border: Color, rad: int = 10, pad: int = 10) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(2)
+	var sb := LialoTheme.make_panel_style(bg, border, 2, rad, pad, pad)
 	sb.border_width_bottom = 4
-	sb.set_corner_radius_all(rad)
-	sb.set_content_margin_all(pad)
 	return sb
 
 
@@ -611,12 +602,12 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 	)
 	hdr_hb.add_child(guide_btn)
 
-	hdr_hb.add_child(LialoIcons.make_icon_label_row("check", _tr("SYNCED", "SYNC"), 16, 13, Color(0.46, 0.96, 0.62)))
+	hdr_hb.add_child(LialoIcons.make_icon_label_row("check", _tr("SYNCED", "SYNC"), 16, 13, Color(0.48, 0.72, 0.50)))
 
 	# === INTERACTIVE POST-BATTLE-2 DECK BUILDER TUTORIAL CALLOUT (C3) ===
 	if _interactive_tut_active:
 		var it_pan := PanelContainer.new()
-		it_pan.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.12, 0.16, 0.97), Color(0.36, 0.90, 1.0, 0.96), 12, 12))
+		it_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_DEEP, COL_GOLD_BORDER, 12, 12))
 		_content_vb.add_child(it_pan)
 		var it_hb := HBoxContainer.new()
 		it_hb.add_theme_constant_override("separation", 12)
@@ -626,7 +617,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 		it_badge.text = _tr("✦ DECK TUTORIAL %d/4" % (_interactive_tut_step + 1), "✦ TUTORIÁL BALÍČKU %d/4" % (_interactive_tut_step + 1))
 		it_badge.add_theme_font_override("font", _font_disp)
 		it_badge.add_theme_font_size_override("font_size", 15)
-		it_badge.add_theme_color_override("font_color", Color(0.46, 0.94, 1.0))
+		it_badge.add_theme_color_override("font_color", COL_GOLD_TEXT)
 		it_hb.add_child(it_badge)
 
 		var it_steps := [
@@ -652,7 +643,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 		next_btn.add_theme_font_override("font", _font_disp)
 		next_btn.add_theme_font_size_override("font_size", 13)
 		next_btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
-		next_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.34, 0.22, 0.98), Color(0.46, 0.96, 0.62), 8, 6))
+		next_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.16, 0.25, 0.16, 0.96), Color(0.44, 0.68, 0.46), 8, 6))
 		next_btn.pressed.connect(func():
 			sfx_requested.emit("ui_click")
 			_advance_interactive_tutorial()
@@ -675,7 +666,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 	# === INTERACTIVE HAND-DRAWN 2D SPIRKO TUTOR DOCK ===
 	if _guide_open:
 		var guide_pan := PanelContainer.new()
-		guide_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_DEEP, Color(0.32, 0.86, 0.98, 0.85), 10, 10))
+		guide_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_DEEP, COL_GOLD_BORDER, 10, 10))
 		_content_vb.add_child(guide_pan)
 
 		var g_outer := HBoxContainer.new()
@@ -1183,13 +1174,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		var emb_pan := PanelContainer.new()
 		emb_pan.position = Vector2(4, 4)
 		emb_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var emb_sb := StyleBoxFlat.new()
-		emb_sb.bg_color = Color(0.06, 0.045, 0.04, 0.94)
-		emb_sb.border_color = cls_col
-		emb_sb.set_border_width_all(2)
-		emb_sb.set_corner_radius_all(14)
-		emb_sb.set_content_margin_all(3)
-		emb_pan.add_theme_stylebox_override("panel", emb_sb)
+		emb_pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.06, 0.045, 0.04, 0.94), cls_col, 2, 14, 3, 3))
 		var emb_lbl := Label.new()
 		emb_lbl.text = cls_sym.strip_edges()
 		emb_lbl.custom_minimum_size = Vector2(22, 22)
@@ -1482,7 +1467,6 @@ func _build_step_3_grand_seal(parent: VBoxContainer, sel_build_id: String, cur_b
 # STEP 4: 3D TABLETOP RELICS ONLY + VISUAL CARD BACKS & SWORD SKINS
 # ============================================================================
 func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
-	var is_headless := DisplayServer.get_name() == "headless"
 	var tbl_rels: Array = _profile.get("table_relics", [])
 
 	# Top: 2x 3D Tabletop Relics ONLY (live rotating SubViewport preview)
@@ -1527,52 +1511,28 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 		cvb.add_theme_constant_override("separation", 4)
 		card_pan.add_child(cvb)
 
-		# Live 3D SubViewport preview (headless-safe)
+		# Engraved woodcut relic plaque preview (consistent 2D studio art instead of blank white SubViewport)
 		var vp_wrap := PanelContainer.new()
-		vp_wrap.custom_minimum_size = Vector2(0, 66)
-		vp_wrap.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.03, 0.025, 0.95), Color(0.38, 0.30, 0.18, 0.65), 6, 2))
+		vp_wrap.custom_minimum_size = Vector2(0, 68)
+		vp_wrap.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.035, 0.025, 0.95), Color(0.38, 0.30, 0.18, 0.65), 6, 2))
 		cvb.add_child(vp_wrap)
 
-		if not is_headless:
-			var svc := SubViewportContainer.new()
-			svc.set_anchors_preset(Control.PRESET_FULL_RECT)
-			svc.stretch = true
-			svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			vp_wrap.add_child(svc)
-
-			var svp := SubViewport.new()
-			svp.size = Vector2i(140, 66)
-			svp.own_world_3d = true
-			svp.transparent_bg = true
-			svp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-			svc.add_child(svp)
-
-			var env := WorldEnvironment.new()
-			var we := Environment.new()
-			we.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			we.ambient_light_color = Color(0.55, 0.48, 0.40)
-			we.ambient_light_energy = 1.25
-			env.environment = we
-			svp.add_child(env)
-
-			var dl := DirectionalLight3D.new()
-			dl.rotation_degrees = Vector3(-40.0, 35.0, 0.0)
-			dl.light_energy = 1.6
-			svp.add_child(dl)
-
-			var cam := Camera3D.new()
-			cam.position = Vector3(0.0, 0.15, 1.35)
-			cam.fov = 36.0
-			svp.add_child(cam)
-
-			var piv := Node3D.new()
-			svp.add_child(piv)
-			_relic_pivots.append(piv)
-			_populate_mini_relic_3d(piv, tid, rcol)
+		var rel_art_path := "res://assets/relics/%s.png" % tid
+		var hl_row := CenterContainer.new()
+		hl_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hl_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ResourceLoader.exists(rel_art_path):
+			var rel_tex := TextureRect.new()
+			rel_tex.texture = load(rel_art_path)
+			rel_tex.custom_minimum_size = Vector2(60, 60)
+			rel_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rel_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rel_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rel_tex.modulate = Color.WHITE if is_ul else Color(0.58, 0.52, 0.46, 0.72)
+			hl_row.add_child(rel_tex)
 		else:
-			var hl_row := CenterContainer.new()
 			hl_row.add_child(LialoIcons.make_icon_rect("trophy" if is_ul else "lock", 26, rcol if is_ul else COL_PARCHMENT_DIM))
-			vp_wrap.add_child(hl_row)
+		vp_wrap.add_child(hl_row)
 
 		var n_lbl := Label.new()
 		n_lbl.text = str(tloc["name"])
@@ -1596,8 +1556,8 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 		eq_btn.add_theme_font_override("font", _font_body)
 		eq_btn.add_theme_font_size_override("font_size", 11)
 		eq_btn.add_theme_stylebox_override("normal", _make_box_style(
-			Color(0.14, 0.28, 0.14, 0.96) if is_eq else COL_WALNUT_CARD,
-			Color(0.46, 0.96, 0.58) if is_eq else Color(0.45, 0.36, 0.24), 6, 3
+			Color(0.16, 0.25, 0.16, 0.96) if is_eq else COL_WALNUT_CARD,
+			Color(0.44, 0.68, 0.46) if is_eq else Color(0.45, 0.36, 0.24), 6, 3
 		))
 		eq_btn.pressed.connect(func():
 			sfx_requested.emit("ui_click")
@@ -1747,9 +1707,21 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 		svb.add_theme_constant_override("separation", 5)
 		sbtn.add_child(svb)
 
-		var sw_ic := LialoIcons.make_icon_rect("sword" if is_ul else "lock", 30, trail_c if is_ul else COL_PARCHMENT_DIM)
-		sw_ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		svb.add_child(sw_ic)
+		var sw_art_path := "res://assets/relics/%s.png" % sid
+		if ResourceLoader.exists(sw_art_path):
+			var sw_tex := TextureRect.new()
+			sw_tex.texture = load(sw_art_path)
+			sw_tex.custom_minimum_size = Vector2(44, 44)
+			sw_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			sw_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			sw_tex.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			sw_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sw_tex.modulate = Color.WHITE if is_ul else Color(0.58, 0.52, 0.46, 0.72)
+			svb.add_child(sw_tex)
+		else:
+			var sw_ic := LialoIcons.make_icon_rect("sword" if is_ul else "lock", 30, trail_c if is_ul else COL_PARCHMENT_DIM)
+			sw_ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			svb.add_child(sw_ic)
 
 		# Visual blade + guard + trail color bar
 		var swatch_hb := HBoxContainer.new()
@@ -1916,7 +1888,7 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 	LialoIcons.apply_button_icon(play_btn, "check", 18)
 	play_btn.add_theme_font_override("font", _font_disp)
 	play_btn.add_theme_font_size_override("font_size", 15)
-	play_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.32, 0.16, 0.98), Color(0.46, 0.96, 0.56), 10, 8))
+	play_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.16, 0.25, 0.16, 0.96), Color(0.44, 0.68, 0.46), 10, 8))
 	_attach_button_hover(play_btn, 1.05)
 	play_btn.pressed.connect(func():
 		sfx_requested.emit("ui_click")

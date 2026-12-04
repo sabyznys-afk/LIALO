@@ -1,6 +1,8 @@
 class_name RegionalMap25D
 extends Control
 
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
@@ -13,7 +15,7 @@ const MAP_TEXTURES := {
 	"antika": "res://assets/maps/region_antika.png",
 	"rim": "res://assets/maps/region_rim.png",
 	"stredovek": "res://assets/maps/region_stredovek.png",
-	"objavy": "res://assets/maps/region_rim.png",
+	"objavy": "res://assets/maps/region_objavy.png",
 	"prohibicia": "res://assets/maps/region_prohibicia.png",
 }
 
@@ -705,12 +707,7 @@ func _process(delta: float) -> void:
 	_trail_canvas.set_pulse(_pulse_time)
 
 func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
-	return sb
+	return LialoTheme.make_panel_style(bg_col, border_col, border_w, radius, 10, 6)
 
 class _RegionalTrailCanvas extends Control:
 	var _pts: Array[Vector2] = []

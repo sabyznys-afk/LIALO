@@ -15,6 +15,7 @@ signal comic_music_mute_requested(muted: bool)
 
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const Toon := preload("res://scripts/toon_style.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
@@ -84,9 +85,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
-	_font_disp = load(FONT_DISP_PATH) as Font if ResourceLoader.exists(FONT_DISP_PATH) else ThemeDB.fallback_font
-	_font_body = load(FONT_BODY_PATH) as Font if ResourceLoader.exists(FONT_BODY_PATH) else ThemeDB.fallback_font
-	_font_quill = load(FONT_QUILL_PATH) as Font if ResourceLoader.exists(FONT_QUILL_PATH) else _font_body
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
+	_font_quill = LialoTheme.quill_font()
 
 	if ResourceLoader.exists(SHADER_INK_REVEAL):
 		_sh_ink_reveal = load(SHADER_INK_REVEAL) as Shader
@@ -114,13 +115,7 @@ func _build_shell() -> void:
 	add_child(margin)
 
 	_page_pan = PanelContainer.new()
-	var page_sb := StyleBoxFlat.new()
-	page_sb.bg_color = Color(0.095, 0.075, 0.056, 0.98)
-	page_sb.border_color = Color(0.86, 0.68, 0.28, 0.94)
-	page_sb.set_border_width_all(3)
-	page_sb.set_corner_radius_all(12)
-	page_sb.set_content_margin_all(14)
-	_page_pan.add_theme_stylebox_override("panel", page_sb)
+	_page_pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.095, 0.075, 0.056, 0.98), LialoTheme.BORDER_GOLD, 3, 12, 14, 14))
 	margin.add_child(_page_pan)
 
 	var vb := VBoxContainer.new()
@@ -138,13 +133,7 @@ func _build_shell() -> void:
 	_act_pill.add_theme_font_override("font", _font_disp)
 	_act_pill.add_theme_font_size_override("font_size", 12)
 	_act_pill.add_theme_color_override("font_color", Color(0.96, 0.86, 0.56))
-	var ap_sb := StyleBoxFlat.new()
-	ap_sb.bg_color = Color(0.16, 0.11, 0.07, 0.95)
-	ap_sb.border_color = Color(0.84, 0.66, 0.28, 0.85)
-	ap_sb.set_border_width_all(1)
-	ap_sb.set_corner_radius_all(6)
-	ap_sb.set_content_margin_all(5)
-	_act_pill.add_theme_stylebox_override("normal", ap_sb)
+	_act_pill.add_theme_stylebox_override("normal", LialoTheme.make_pill_style(Color(0.16, 0.11, 0.07, 0.95), LialoTheme.BORDER_GOLD, 6, 5, 5))
 	hdr.add_child(_act_pill)
 
 	_title_lbl = Label.new()
@@ -192,20 +181,7 @@ func _build_shell() -> void:
 	_confirm_btn = Button.new()
 	_confirm_btn.custom_minimum_size = Vector2(232, 38)
 	_confirm_btn.text = "Pokračovat ▸ [SPACE]"
-	_confirm_btn.add_theme_font_override("font", _font_disp)
-	_confirm_btn.add_theme_font_size_override("font_size", 14)
-	_confirm_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.74))
-	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.24, 0.16, 0.08, 0.98)
-	csb.border_color = Color(0.96, 0.78, 0.30, 0.98)
-	csb.set_border_width_all(2)
-	csb.set_corner_radius_all(8)
-	csb.set_content_margin_all(6)
-	_confirm_btn.add_theme_stylebox_override("normal", csb)
-	var chsb := csb.duplicate() as StyleBoxFlat
-	chsb.bg_color = Color(0.36, 0.24, 0.11, 1.0)
-	chsb.border_color = Color(1.0, 0.90, 0.46, 1.0)
-	_confirm_btn.add_theme_stylebox_override("hover", chsb)
+	LialoTheme.apply_button(_confirm_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
 	_confirm_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	_confirm_btn.pressed.connect(advance_or_finish)
 	footer_hb.add_child(_confirm_btn)
@@ -231,18 +207,7 @@ func _make_hdr_btn(txt: String, min_sz: Vector2, on_press: Callable) -> Button:
 	var btn := Button.new()
 	btn.text = txt
 	btn.custom_minimum_size = min_sz
-	btn.add_theme_font_override("font", _font_disp)
-	btn.add_theme_font_size_override("font_size", 12)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.18, 0.11, 0.08, 0.95)
-	sb.border_color = Color(0.84, 0.64, 0.28, 0.90)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(7)
-	btn.add_theme_stylebox_override("normal", sb)
-	var hsb := sb.duplicate() as StyleBoxFlat
-	hsb.bg_color = Color(0.28, 0.17, 0.10, 0.98)
-	hsb.border_color = Color(1.0, 0.84, 0.36, 1.0)
-	btn.add_theme_stylebox_override("hover", hsb)
+	LialoTheme.apply_button(btn, LialoTheme.BORDER_GOLD, true, 12, 7)
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	btn.pressed.connect(on_press)
 	return btn
@@ -568,13 +533,9 @@ func _rebuild_panels() -> void:
 		var card := PanelContainer.new()
 		card.modulate.a = 0.0
 		card.z_index = pi
-		var csb := StyleBoxFlat.new()
-		csb.bg_color = Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.16, 0.12, 0.085, 1.0)
-		csb.border_color = Color(0.32, 0.21, 0.11, 0.96) if tpl == "FLASHBACK_TORN" else Color(0.04, 0.028, 0.02, 1.0)
-		csb.set_border_width_all(4)
-		csb.set_corner_radius_all(4 if tpl != "TRIPTYCH_TALL" else 12)
-		csb.set_content_margin_all(5)
-		card.add_theme_stylebox_override("panel", csb)
+		var card_bg := Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.16, 0.12, 0.085, 1.0)
+		var card_brd := Color(0.32, 0.21, 0.11, 0.96) if tpl == "FLASHBACK_TORN" else Color(0.04, 0.028, 0.02, 1.0)
+		card.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(card_bg, card_brd, 4, 4 if tpl != "TRIPTYCH_TALL" else 12, 5, 5))
 		_stage_area.add_child(card)
 
 		var vb := VBoxContainer.new()
@@ -680,13 +641,9 @@ func _rebuild_panels() -> void:
 		# Narrator Caption Strip (Antique printed graphic-novel caption plaque)
 		var is_cutin_tpl := (tpl == "MID_BATTLE_CUTIN")
 		var cap_pan := PanelContainer.new()
-		var cap_sb := StyleBoxFlat.new()
-		cap_sb.bg_color = Color(0.13, 0.095, 0.06, 0.96) if is_cutin_tpl else Color(0.95, 0.89, 0.74, 0.98)
-		cap_sb.border_color = Color(accent.r, accent.g, accent.b, 0.75) if is_cutin_tpl else Color(0.06, 0.04, 0.025, 0.96)
-		cap_sb.set_border_width_all(1 if is_cutin_tpl else 2)
-		cap_sb.set_corner_radius_all(3)
-		cap_sb.set_content_margin_all(6)
-		cap_pan.add_theme_stylebox_override("panel", cap_sb)
+		var cap_bg := Color(0.13, 0.095, 0.06, 0.96) if is_cutin_tpl else Color(0.95, 0.89, 0.74, 0.98)
+		var cap_brd := Color(accent.r, accent.g, accent.b, 0.75) if is_cutin_tpl else Color(0.06, 0.04, 0.025, 0.96)
+		cap_pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(cap_bg, cap_brd, 1 if is_cutin_tpl else 2, 3, 6, 6))
 		vb.add_child(cap_pan)
 
 		var cap_lbl := Label.new()

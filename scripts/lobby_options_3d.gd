@@ -21,6 +21,7 @@ signal reset_progress_requested()
 
 const Toon := preload("res://scripts/toon_style.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 const FONT_QUILL_PATH := "res://assets/fonts/LialoQuill.ttf"
@@ -625,17 +626,9 @@ func _spawn_dial_station(key: String, pos: Vector3) -> void:
 # FOREGROUND FIXED MEDIEVAL PARCHMENT CODEX OVERLAY (ZERO OVERLAP / ZERO DRIFT)
 # =============================================================================
 func _make_badge_style(bg_col: Color, border_col: Color, bottom_lip: int = 3, radius: int = 9) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(2)
+	var sb := LialoTheme.make_panel_style(bg_col, border_col, 2, radius, 10, 4)
 	sb.border_width_bottom = bottom_lip
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 4
 	sb.content_margin_bottom = 5
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
 	sb.shadow_size = 4
 	sb.shadow_offset = Vector2(0, 2)
 	return sb
@@ -703,13 +696,8 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.offset_bottom = -82
 	book_wrap.custom_minimum_size = Vector2(1060, 404)
 	book_wrap.mouse_filter = Control.MOUSE_FILTER_STOP
-	var leather_sb := StyleBoxFlat.new()
-	leather_sb.bg_color = Color(0.18, 0.11, 0.065, 0.97)
-	leather_sb.border_color = Color(0.78, 0.58, 0.24, 0.96)
-	leather_sb.set_border_width_all(3)
+	var leather_sb := LialoTheme.make_panel_style(Color(0.18, 0.11, 0.065, 0.97), LialoTheme.BORDER_GOLD, 3, 16, 0, 0)
 	leather_sb.border_width_bottom = 6
-	leather_sb.set_corner_radius_all(16)
-	leather_sb.set_content_margin_all(0)
 	leather_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
 	leather_sb.shadow_size = 18
 	leather_sb.shadow_offset = Vector2(0, 6)
@@ -956,17 +944,7 @@ func _create_book_slider_row(key: String, min_v: float, max_v: float, step_v: fl
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sl.custom_minimum_size = Vector2(170, 26)
-	var track_bg := StyleBoxFlat.new()
-	track_bg.bg_color = Color(0.28, 0.19, 0.11, 0.85)
-	track_bg.set_corner_radius_all(4)
-	track_bg.content_margin_top = 4
-	track_bg.content_margin_bottom = 4
-	sl.add_theme_stylebox_override("slider", track_bg)
-	var grab_fill := StyleBoxFlat.new()
-	grab_fill.bg_color = Color(0.76, 0.56, 0.20, 0.95)
-	grab_fill.set_corner_radius_all(4)
-	sl.add_theme_stylebox_override("grabber_area", grab_fill)
-	sl.add_theme_stylebox_override("grabber_area_highlight", grab_fill)
+	LialoTheme.apply_slider(sl, LialoTheme.BORDER_GOLD)
 	sl.mouse_entered.connect(func():
 		_ui_hovered_station = key
 		_set_hovered_station(key)

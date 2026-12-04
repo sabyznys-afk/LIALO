@@ -133,17 +133,17 @@ void fragment() {
 			float aura_band = smoothstep(0.24, 0.014, border_dist);
 			float outer_halo = smoothstep(0.055, 0.002, border_dist);
 
-			vec3 indigo_aura = vec3(0.36, 0.28, 0.68);
-			vec3 starlight_aura = vec3(0.58, 0.72, 0.86);
-			vec3 mage_c = mix(indigo_aura, starlight_aura, clamp(mage_charge * 0.50 + flame_wisps * 0.58 + 0.18 * sin(TIME * 2.2 + uv.y * 6.0), 0.0, 1.0));
-			float magic_mask = clamp(outer_ring + inner_ring * 0.90 + glyphs * 1.15 + star * 0.78, 0.0, 1.4);
+			vec3 indigo_aura = vec3(0.32, 0.25, 0.58);
+			vec3 starlight_aura = vec3(0.54, 0.64, 0.80);
+			vec3 mage_c = mix(indigo_aura, starlight_aura, clamp(mage_charge * 0.44 + flame_wisps * 0.50 + 0.14 * sin(TIME * 2.2 + uv.y * 6.0), 0.0, 1.0));
+			float magic_mask = clamp(outer_ring + inner_ring * 0.85 + glyphs * 1.05 + star * 0.72, 0.0, 1.25);
 
 			float tex_lum = dot(tex_c.rgb, vec3(0.299, 0.587, 0.114));
 			float ink_protect = smoothstep(0.22, 0.65, tex_lum);
-			base = mix(base, base * vec3(0.88, 0.91, 0.98) + mage_c * 0.09, aura_band * 0.44);
-			vec3 border_glow = mage_c * (rim_mask * (0.26 + flame_wisps * 0.24) + outer_halo * (0.24 + pulse * 0.16) + aura_band * flame_wisps * 0.16);
-			vec3 circle_glow = mage_c * (magic_mask * (0.16 + mage_charge * 0.22) * mix(0.45, 1.0, ink_protect));
-			fx_emit += (border_glow + circle_glow + mage_c * fresnel * 0.18) * (0.72 + pulse * 0.20 + mage_charge * 0.28);
+			base = mix(base, base * vec3(0.90, 0.92, 0.97) + mage_c * 0.07, aura_band * 0.36);
+			vec3 border_glow = mage_c * (rim_mask * (0.20 + flame_wisps * 0.18) + outer_halo * (0.18 + pulse * 0.12) + aura_band * flame_wisps * 0.12);
+			vec3 circle_glow = mage_c * (magic_mask * (0.12 + mage_charge * 0.18) * mix(0.45, 1.0, ink_protect));
+			fx_emit += (border_glow + circle_glow + mage_c * fresnel * 0.14) * (0.64 + pulse * 0.16 + mage_charge * 0.24);
 			out_metallic = 0.28;
 			out_roughness = 0.30;
 		}
@@ -221,8 +221,8 @@ void fragment() {
 			float slash2 = smoothstep(0.011, 0.0, abs(fract(blade_c2) - 0.5)) * smoothstep(0.20, 0.55, smoke_2);
 
 			vec3 dark_cloak = vec3(0.038, 0.034, 0.046);
-			vec3 verdigris_edge = vec3(0.22, 0.52, 0.42);
-			vec3 crimson_glint = vec3(0.62, 0.18, 0.20);
+			vec3 verdigris_edge = vec3(0.22, 0.42, 0.34);
+			vec3 crimson_glint = vec3(0.58, 0.18, 0.20);
 			vec3 blade_col = mix(verdigris_edge, crimson_glint, clamp(slash2 * 1.2 + fresnel * 0.5, 0.0, 1.0));
 
 			base = mix(base * vec3(0.86, 0.86, 0.88), dark_cloak, shadow_veil * (1.0 - keep_fg * 0.45));

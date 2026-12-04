@@ -1,6 +1,7 @@
 extends RefCounted
 class_name CombatLogDrawer
 
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const MAX_LOG_ENTRIES: int = 60
 
 var mini_relic_pill: PanelContainer
@@ -40,21 +41,7 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 	log_toggle_btn.text = _tr("Log [L]", "Záznam [L]")
 	log_toggle_btn.custom_minimum_size = Vector2(88, 28)
 	log_toggle_btn.focus_mode = Control.FOCUS_NONE
-	if _font:
-		log_toggle_btn.add_theme_font_override("font", _font)
-	log_toggle_btn.add_theme_font_size_override("font_size", 12)
-	log_toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
-	var btn_sb := StyleBoxFlat.new()
-	btn_sb.bg_color = Color(0.08, 0.06, 0.065, 0.92)
-	btn_sb.border_color = Color(0.84, 0.66, 0.28, 0.90)
-	btn_sb.set_border_width_all(1)
-	btn_sb.set_corner_radius_all(8)
-	btn_sb.content_margin_left = 8; btn_sb.content_margin_right = 8
-	btn_sb.content_margin_top = 3; btn_sb.content_margin_bottom = 3
-	log_toggle_btn.add_theme_stylebox_override("normal", btn_sb)
-	var btn_hov := btn_sb.duplicate() as StyleBoxFlat
-	btn_hov.bg_color = Color(0.18, 0.13, 0.09, 0.96)
-	log_toggle_btn.add_theme_stylebox_override("hover", btn_hov)
+	LialoTheme.apply_button(log_toggle_btn, LialoTheme.BORDER_GOLD, true, 12, 8)
 	log_toggle_btn.pressed.connect(toggle)
 	mini_relic_pill.add_child(log_toggle_btn)
 
@@ -71,16 +58,7 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 	drawer_panel.visible = false
 	drawer_panel.z_index = 18
 	drawer_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var dr_sb := StyleBoxFlat.new()
-	dr_sb.bg_color = Color(0.04, 0.03, 0.045, 0.93)
-	dr_sb.border_color = Color(0.84, 0.64, 0.28, 0.90)
-	dr_sb.set_border_width_all(2)
-	dr_sb.set_corner_radius_all(10)
-	dr_sb.content_margin_left = 10
-	dr_sb.content_margin_right = 10
-	dr_sb.content_margin_top = 8
-	dr_sb.content_margin_bottom = 8
-	drawer_panel.add_theme_stylebox_override("panel", dr_sb)
+	drawer_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 10, 10, 8))
 	hud_root.add_child(drawer_panel)
 
 	var vbox := VBoxContainer.new()

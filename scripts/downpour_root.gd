@@ -507,48 +507,25 @@ func _build_global_theme() -> Theme:
 	th.set_color("font_color", "Button", Color(0.98, 0.92, 0.78))
 	th.set_color("font_hover_color", "Button", Color(1.0, 0.88, 0.46))
 
-	var b_norm := StyleBoxFlat.new()
-	b_norm.bg_color = Color(0.14, 0.105, 0.085, 0.96)
-	b_norm.border_color = Color(0.76, 0.58, 0.28, 0.94)
-	b_norm.set_border_width_all(2)
-	b_norm.border_width_bottom = 4
-	b_norm.set_corner_radius_all(10)
-	b_norm.content_margin_left = 16
-	b_norm.content_margin_right = 16
-	b_norm.content_margin_top = 9
-	b_norm.content_margin_bottom = 10
-	b_norm.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	b_norm.shadow_size = 6
-	b_norm.shadow_offset = Vector2(0, 3)
+	var b_norm := LialoTheme.make_button_style("normal", LialoTheme.BORDER_GOLD, 10)
+	b_norm.content_margin_left = 16; b_norm.content_margin_right = 16
+	b_norm.content_margin_top = 9; b_norm.content_margin_bottom = 10
 	th.set_stylebox("normal", "Button", b_norm)
 
-	var b_hov := b_norm.duplicate() as StyleBoxFlat
-	b_hov.bg_color = Color(0.24, 0.175, 0.125, 0.98)
-	b_hov.border_color = Color(1.0, 0.84, 0.38, 1.0)
+	var b_hov := LialoTheme.make_button_style("hover", LialoTheme.BORDER_GOLD_BRIGHT, 10)
+	b_hov.content_margin_left = 16; b_hov.content_margin_right = 16
 	th.set_stylebox("hover", "Button", b_hov)
 
-	var b_press := b_norm.duplicate() as StyleBoxFlat
-	b_press.bg_color = Color(0.10, 0.075, 0.060, 1.0)
-	b_press.border_width_bottom = 2
-	b_press.content_margin_top = 11
-	b_press.content_margin_bottom = 8
+	var b_press := LialoTheme.make_button_style("pressed", LialoTheme.BORDER_GOLD, 10)
+	b_press.content_margin_left = 16; b_press.content_margin_right = 16
 	th.set_stylebox("pressed", "Button", b_press)
 
-	var b_dis := b_norm.duplicate() as StyleBoxFlat
-	b_dis.bg_color = Color(0.09, 0.08, 0.075, 0.72)
-	b_dis.border_color = Color(0.38, 0.32, 0.24, 0.55)
+	var b_dis := LialoTheme.make_button_style("disabled", LialoTheme.BORDER_BRONZE, 10)
+	b_dis.content_margin_left = 16; b_dis.content_margin_right = 16
 	th.set_stylebox("disabled", "Button", b_dis)
-	th.set_color("font_disabled_color", "Button", Color(0.55, 0.50, 0.44, 0.75))
+	th.set_color("font_disabled_color", "Button", LialoTheme.TEXT_MUTED * Color(1, 1, 1, 0.7))
 
-	var pan := StyleBoxFlat.new()
-	pan.bg_color = Color(0.08, 0.065, 0.055, 0.95)
-	pan.border_color = Color(0.80, 0.62, 0.30, 0.95)
-	pan.set_border_width_all(2)
-	pan.set_corner_radius_all(12)
-	pan.content_margin_left = 16
-	pan.content_margin_right = 16
-	pan.content_margin_top = 12
-	pan.content_margin_bottom = 12
+	var pan := LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 12, 16, 12)
 	th.set_stylebox("panel", "PanelContainer", pan)
 	return th
 
@@ -1059,16 +1036,7 @@ func _set_audio_volume(pct: int) -> void:
 
 func _create_audio_control_pill() -> PanelContainer:
 	var pill := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.08, 0.06, 0.90)
-	sb.border_color = Color(0.76, 0.58, 0.26, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	pill.add_theme_stylebox_override("panel", sb)
+	pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 9, 8, 4))
 
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
@@ -1095,17 +1063,7 @@ func _create_audio_control_pill() -> PanelContainer:
 	sl.value = float(audio_volume_pct)
 	sl.custom_minimum_size = Vector2(104, 24)
 	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var grab_sb := StyleBoxFlat.new()
-	grab_sb.bg_color = Color(0.24, 0.19, 0.14)
-	grab_sb.border_color = Color(0.86, 0.68, 0.28)
-	grab_sb.set_border_width_all(1)
-	grab_sb.set_corner_radius_all(4)
-	var fill_sb := StyleBoxFlat.new()
-	fill_sb.bg_color = Color(0.88, 0.68, 0.24)
-	fill_sb.set_corner_radius_all(4)
-	sl.add_theme_stylebox_override("slider", grab_sb)
-	sl.add_theme_stylebox_override("grabber_area", fill_sb)
-	sl.add_theme_stylebox_override("grabber_area_highlight", fill_sb)
+	LialoTheme.apply_slider(sl, LialoTheme.BORDER_GOLD)
 	sl.value_changed.connect(func(val: float): _set_audio_volume(int(round(val))))
 	audio_sliders.append(sl)
 	drawer.add_child(sl)
@@ -2800,15 +2758,7 @@ func _build_deck_selector_modal() -> void:
 	deck_modal.offset_right = 0
 	deck_modal.offset_bottom = 0
 	deck_modal.visible = false
-	var ars_sb := StyleBoxFlat.new()
-	ars_sb.bg_color = Color(0.032, 0.024, 0.020, 0.72)
-	ars_sb.border_color = Color(0.84, 0.64, 0.24, 0.96)
-	ars_sb.set_border_width_all(3)
-	ars_sb.content_margin_left = 40
-	ars_sb.content_margin_right = 40
-	ars_sb.content_margin_top = 26
-	ars_sb.content_margin_bottom = 26
-	deck_modal.add_theme_stylebox_override("panel", ars_sb)
+	deck_modal.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.032, 0.024, 0.020, 0.72), LialoTheme.BORDER_GOLD, 3, 0, 40, 26))
 	arsenal_layer.add_child(deck_modal)
 
 	var vbox := VBoxContainer.new()
@@ -3729,16 +3679,8 @@ func _on_deck_builder_explain_card(card_key: String, is_power: bool) -> void:
 		_open_card_collection_detail(found_v as Dictionary)
 
 func _make_pill_style(bg_col: Color, border_col: Color, bottom_lip: int = 4) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(2)
+	var sb := LialoTheme.make_panel_style(bg_col, border_col, 2, 10, 14, 8)
 	sb.border_width_bottom = bottom_lip
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
 	return sb
 
 func _rebuild_collection_view() -> void:
@@ -5340,14 +5282,15 @@ func _spawn_river_flow() -> void:
 
 func _spawn_map_wildlife() -> void:
 	map_sheep_actors.clear()
-	var wool_mat := Toon.mat(Color(0.56, 0.50, 0.42), "", 0.025, Vector2.ONE, Color(0.10, 0.08, 0.07))
-	var face_mat := Toon.mat(Color(0.11, 0.09, 0.08), "", 0.020)
+	var wool_mat := Toon.mat(Color(0.76, 0.71, 0.61), "", 0.012, Vector2.ONE, Color(0.08, 0.07, 0.05))
+	var face_mat := Toon.mat(Color(0.14, 0.11, 0.09), "", 0.012)
 	for idx in range(SHEEP_PASTURES.size()):
 		var home: Vector3 = SHEEP_PASTURES[idx]
 		if _dist_to_any_era(home) < 4.5 or _on_path_or_river(home):
 			continue
 		var sheep := Node3D.new()
 		sheep.position = home
+		sheep.scale = Vector3.ONE * 0.58
 		world_3d_root.add_child(sheep)
 
 		# Nadýchané telo zo 3 vlnených gúľ
@@ -5488,17 +5431,13 @@ func _spawn_era_trail_markers() -> void:
 		{"a": Vector3(-14.4, 0.0, -7.6), "ctrl": Vector3(-4.2, 0.0, -9.6),  "b": Vector3(8.4, 0.0, -11.6)},
 		{"a": Vector3(8.4, 0.0, -11.6),  "ctrl": Vector3(8.2, 0.0, -3.2),   "b": Vector3(17.2, 0.0, 0.4)},
 	]
-	var wax_mat := StandardMaterial3D.new()
-	wax_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	wax_mat.albedo_color = Color(0.58, 0.13, 0.11)
-	var rim_mat := StandardMaterial3D.new()
-	rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rim_mat.albedo_color = Color(0.14, 0.07, 0.05)
+	var wax_mat := Toon.pbr(Color(0.46, 0.12, 0.10), "", 0.52, 0.08)
+	var rim_mat := Toon.pbr(Color(0.62, 0.46, 0.20), "", 0.34, 0.78)
 
 	var dot_m := CylinderMesh.new()
-	dot_m.top_radius = 0.22; dot_m.bottom_radius = 0.25; dot_m.height = 0.036; dot_m.radial_segments = 10
+	dot_m.top_radius = 0.135; dot_m.bottom_radius = 0.150; dot_m.height = 0.030; dot_m.radial_segments = 10
 	var ring_m := CylinderMesh.new()
-	ring_m.top_radius = 0.28; ring_m.bottom_radius = 0.30; ring_m.height = 0.020; ring_m.radial_segments = 10
+	ring_m.top_radius = 0.185; ring_m.bottom_radius = 0.205; ring_m.height = 0.018; ring_m.radial_segments = 10
 
 	for seg in segments:
 		var p0: Vector3 = seg["a"]
@@ -5649,27 +5588,27 @@ func _spawn_3d_tree(pos: Vector3, scale_f: float) -> void:
 
 	var trunk := MeshInstance3D.new()
 	var tc := CylinderMesh.new()
-	tc.top_radius = 0.075
-	tc.bottom_radius = 0.12
-	tc.height = 0.58
+	tc.top_radius = 0.060
+	tc.bottom_radius = 0.105
+	tc.height = 0.56
 	tc.radial_segments = 6
 	trunk.mesh = tc
-	trunk.position.y = 0.29
-	trunk.material_override = Toon.mat(Color(0.18, 0.12, 0.08), "", 0.025)
+	trunk.position.y = 0.28
+	trunk.material_override = Toon.mat(Color(0.22, 0.15, 0.10), "res://assets/table/wood.png", 0.015)
 	root.add_child(trunk)
 
-	# Brooding smoky charcoal-moss woodcut evergreens matching antique engraved parchment
-	var green := Color(0.17, 0.19, 0.16).lerp(Color(0.24, 0.25, 0.21), randf())
-	var leaf_mat := Toon.mat(green, "", 0.032)
+	# Textured warm olive-pine woodcut evergreens matching engraved parchment cartography
+	var green := Color(0.24, 0.29, 0.20).lerp(Color(0.33, 0.37, 0.25), randf())
+	var leaf_mat := Toon.mat(green, "res://assets/map/tree_foliage.png", 0.015, Vector2(2.0, 2.0))
 	for k in range(3):
 		var cone := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.03
-		cm.bottom_radius = 0.72 - float(k) * 0.16
-		cm.height = 0.92 - float(k) * 0.12
+		cm.top_radius = 0.025
+		cm.bottom_radius = 0.58 - float(k) * 0.14
+		cm.height = 0.86 - float(k) * 0.10
 		cm.radial_segments = 9
 		cone.mesh = cm
-		cone.position.y = 0.85 + float(k) * 0.44
+		cone.position.y = 0.80 + float(k) * 0.42
 		cone.rotation_degrees.y = float(k) * 24.0
 		cone.material_override = leaf_mat
 		root.add_child(cone)
@@ -5969,16 +5908,7 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	era_label3d_nodes.append({"lbl": label3d, "en": str(era["name"]), "cs": str(era.get("name_cs", era["name"])), "era_id": era_id})
 
 func _make_book_panel_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.042, 0.034, 0.92)
-	sb.border_color = Color(0.70, 0.54, 0.24, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 12
-	return sb
+	return LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 8, 14, 11)
 
 func _build_3d_hud() -> void:
 	hud_3d_control = Control.new()
@@ -6539,16 +6469,7 @@ func _play_map_opening_animations() -> void:
 	zoom_tw.tween_property(self, "cam_zoom", 1.0, 0.76).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _make_modal_card_style(bg_col: Color, border_col: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 16
-	return sb
+	return LialoTheme.make_panel_style(bg_col, border_col, 3, 14, 18, 15)
 
 func _build_roguelite_modals() -> void:
 	# 1. TRAVELING ALCHEMIST & MERCHANT SHOP MODAL

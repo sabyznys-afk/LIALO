@@ -84,16 +84,7 @@ func _make_btn(txt: String, bg: Color, border: Color, on_press: Callable) -> But
 	var b := Button.new()
 	b.text = txt
 	b.custom_minimum_size = Vector2(180, 42)
-	b.add_theme_font_override("font", _font_disp)
-	b.add_theme_font_size_override("font_size", 14)
-	b.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.set_content_margin_all(8)
-	b.add_theme_stylebox_override("normal", sb)
+	LialoTheme.apply_button(b, border, true, 14, 8)
 	b.pressed.connect(on_press)
 	return b
 

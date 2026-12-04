@@ -56,7 +56,7 @@ const DECK_BUILDS := [
 		"name": "Guillotine Aces",
 		"name_cs": "Katova poprava (Esa)",
 		"icon_key": "sword",
-		"col": Color(0.32, 0.88, 1.0),
+		"col": Color(0.70, 0.76, 0.84),
 		"relics": ["REL_FORGEMASTER", "REL_FINAL_TOLL"],
 		"default_bankai": ["CERVEN_E", "ZALUD_E", "ZELEN_E", "GULA_E"],
 		"bankai_name": "GRAND SEAL: SEAL OF EXECUTION",
@@ -86,7 +86,7 @@ const DECK_BUILDS := [
 		"name": "Chaos Jester",
 		"name_cs": "Šašek chaosu",
 		"icon_key": "dice",
-		"col": Color(0.96, 0.36, 0.78),
+		"col": Color(0.78, 0.34, 0.38),
 		"relics": ["REL_GREED", "REL_SEVEN_GRIMOIRE"],
 		"default_bankai": ["CERVEN_7", "GULA_7", "ZALUD_7", "ZELEN_H"],
 		"bankai_name": "GRAND SEAL: JESTER'S PACT",
@@ -101,7 +101,7 @@ const DECK_BUILDS := [
 		"name": "Mistblade Shadow",
 		"name_cs": "Rytíř mlhy",
 		"icon_key": "mist",
-		"col": Color(0.38, 0.96, 0.78),
+		"col": Color(0.36, 0.64, 0.52),
 		"relics": ["REL_FANG", "REL_OVERCHARGE"],
 		"default_bankai": ["CERVEN_9", "ZELEN_8", "ZALUD_8", "CERVEN_E"],
 		"bankai_name": "GRAND SEAL: MISTBOUND RITE",
@@ -194,28 +194,28 @@ const CARD_CLASSES := {
 	"MAGE": {
 		"id": "MAGE", "name": "Runecaster", "name_cs": "Mág", "short_cls": "Mage", "short_cls_cs": "Mág", "badge": "MAGE", "badge_cs": "MÁG", "shader_id": 1,
 		"gold_bonus": 2, "max_charge": 2,
-		"col": Color(0.64, 0.44, 1.0), "cost": 26,
+		"col": Color(0.56, 0.54, 0.86), "cost": 26,
 		"desc": "Charges in hand (+1/round to 2/2). At 2/2: +20 pts, ×2.0 Mult, -12 Rival & +1 Card! (+5 pts uncharged).",
 		"desc_cs": "Nabíjí se v ruce (+1/kolo do 2/2). Plná (2/2): +20 b., ×2.0, -12 soupeři a +1 karta! (+5 b. nenabitá)."
 	},
 	"KNIGHT": {
 		"id": "KNIGHT", "name": "Mistblade", "name_cs": "Rytíř", "short_cls": "Knight", "short_cls_cs": "Rytíř", "badge": "KNIGHT", "badge_cs": "RYTÍŘ", "shader_id": 2,
 		"gold_bonus": 2, "max_charge": 3,
-		"col": Color(0.60, 0.88, 0.98), "cost": 24,
+		"col": Color(0.68, 0.76, 0.84), "cost": 24,
 		"desc": "Stealth strike (+10 pts, ×1.5) & +1/3 Aegis Shield! 3 Knights (3/3) forge +1 Full Shield (blocks 1 HP DMG).",
 		"desc_cs": "Rychlý úder (+10 b., ×1.5) v mlze a +1/3 Štítu! 3 Rytíři (3/3) ukovou +1 celý Štít (blokuje 1 HP DMG)."
 	},
 	"MERCHANT": {
 		"id": "MERCHANT", "name": "Guildsman", "name_cs": "Kupec", "short_cls": "Merchant", "short_cls_cs": "Kupec", "badge": "GUILD", "badge_cs": "KUPEC", "shader_id": 3,
 		"gold_bonus": 15, "max_charge": 0,
-		"col": Color(1.0, 0.82, 0.24), "cost": 22,
+		"col": Color(0.88, 0.70, 0.28), "cost": 22,
 		"desc": "Skips card power, but grants +5 pts & +15 Florins on play! Easy target for Thieves.",
 		"desc_cs": "Nemá bojovou schopnost, ale dá +5 b. a +15 Zlatých! Snadný cíl pro Zloděje."
 	},
 	"THIEF": {
 		"id": "THIEF", "name": "Cutpurse", "name_cs": "Zloděj", "short_cls": "Thief", "short_cls_cs": "Zloděj", "badge": "THIEF", "badge_cs": "ZLODĚJ", "shader_id": 4,
 		"gold_bonus": 4, "max_charge": 0,
-		"col": Color(0.28, 0.90, 0.56), "cost": 28,
+		"col": Color(0.32, 0.64, 0.48), "cost": 28,
 		"desc": "Shadow Cut (+10 pts). Guess 2+ matching non-Mages in Rival's hand: steal 1 card & Rival draws +2!",
 		"desc_cs": "Stínový řez (+10 b.). Tipni 2+ karty v ruce soupeře: ukradneš 1 kartu a soupeř lízne +2!"
 	},

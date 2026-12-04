@@ -51,11 +51,11 @@ void fragment() {
 		float rune_band = smoothstep(0.016, 0.002, abs(out_d - 0.068)) * smoothstep(0.25, 0.78, sin(ang * 14.0 + t * (1.6 + mage_charge * 1.4)));
 		float pulse = 0.72 + 0.28 * sin(t * (3.1 + mage_charge * 3.5));
 
-		vec3 indigo = vec3(0.36, 0.28, 0.68);
-		vec3 starlight = vec3(0.58, 0.72, 0.86);
-		vec3 halo_col = mix(indigo, starlight, clamp(wisps * 0.66 + mage_charge * 0.42, 0.0, 1.0));
-		float alpha = clamp((edge_core * 0.62 + fade_outer * wisps * 0.54 + rune_band * 0.56) * pulse * (0.68 + hover_glow * 0.30 + mage_charge * 0.26), 0.0, 0.68);
-		ALBEDO = halo_col * (0.94 + hover_glow * 0.26 + mage_charge * 0.24);
+		vec3 indigo = vec3(0.32, 0.25, 0.58);
+		vec3 starlight = vec3(0.56, 0.62, 0.78);
+		vec3 halo_col = mix(indigo, starlight, clamp(wisps * 0.54 + mage_charge * 0.38, 0.0, 1.0));
+		float alpha = clamp((edge_core * 0.44 + fade_outer * wisps * 0.38 + rune_band * 0.42) * pulse * (0.58 + hover_glow * 0.28 + mage_charge * 0.22), 0.0, 0.48);
+		ALBEDO = halo_col * (0.86 + hover_glow * 0.24 + mage_charge * 0.22);
 		ALPHA = alpha * smoothstep(0.21, 0.01, out_d);
 	} else if (mode == 4) {
 		// THIEF: Curling obsidian shadow-smoke wisps + muted antique verdigris & dried wax crimson glints
@@ -65,10 +65,10 @@ void fragment() {
 		float smoke_b = fbm(vec2(uv.x * 11.5 - t * 0.75, uv.y * 12.0 + sin(uv.x * 8.0 + t) * 0.4));
 		float curl = smoothstep(0.36, 0.82, smoke_a * 0.58 + smoke_b * 0.42);
 		vec3 shadow_core = vec3(0.03, 0.025, 0.03);
-		vec3 vein_tint = mix(vec3(0.22, 0.52, 0.42), vec3(0.58, 0.16, 0.18), smoothstep(0.55, 0.86, smoke_b));
-		float vein_w = smoothstep(0.62, 0.86, smoke_b) * (0.28 + hover_glow * 0.42);
-		float alpha = clamp((edge_core * 0.84 + fade_outer * curl * 0.74) * (0.76 + hover_glow * 0.22), 0.0, 0.88);
-		ALBEDO = mix(shadow_core, vein_tint, vein_w * 0.58);
+		vec3 vein_tint = mix(vec3(0.24, 0.44, 0.36), vec3(0.54, 0.16, 0.18), smoothstep(0.55, 0.86, smoke_b));
+		float vein_w = smoothstep(0.62, 0.86, smoke_b) * (0.24 + hover_glow * 0.36);
+		float alpha = clamp((edge_core * 0.78 + fade_outer * curl * 0.64) * (0.68 + hover_glow * 0.22), 0.0, 0.76);
+		ALBEDO = mix(shadow_core, vein_tint, vein_w * 0.52);
 		ALPHA = alpha * smoothstep(0.21, 0.01, out_d);
 	} else {
 		ALBEDO = accent_color.rgb;

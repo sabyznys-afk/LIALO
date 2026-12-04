@@ -842,14 +842,24 @@ func _spawn_gothic_room_architecture(parent: Node3D, beam_mat: Material, stone_m
 	var asm := BoxMesh.new(); asm.size = Vector3(1.15, 0.08, 0.36)
 	alc_shelf.mesh = asm; alc_shelf.position = Vector3(3.25, 1.72, -4.82); alc_shelf.material_override = beam_mat
 	parent.add_child(alc_shelf)
-	var potion_cols := [Color(0.20, 0.88, 0.48), Color(0.92, 0.22, 0.36), Color(0.32, 0.66, 1.0), Color(0.96, 0.76, 0.22)]
+	var apothecary_cols := [Color(0.11, 0.20, 0.13), Color(0.24, 0.08, 0.08), Color(0.28, 0.16, 0.07), Color(0.13, 0.15, 0.22)]
+	var cork_mat := Toon.pbr(Color(0.34, 0.22, 0.13), "", 0.85, 0.02)
 	for p_i in range(4):
-		var pot := MeshInstance3D.new()
-		var pm := SphereMesh.new(); pm.radius = 0.065; pm.height = 0.13
-		pot.mesh = pm; pot.position = Vector3(2.86 + float(p_i) * 0.25, 1.83, -4.80)
-		var pc: Color = potion_cols[p_i]
-		pot.material_override = Toon.pbr(pc, "", 0.18, 0.08, Vector2.ONE, pc * 0.55, 1.4)
-		parent.add_child(pot)
+		var px := 2.86 + float(p_i) * 0.25
+		var pc: Color = apothecary_cols[p_i]
+		var bmat := Toon.pbr(pc, "", 0.22, 0.08)
+		var body := MeshInstance3D.new()
+		var bm := CylinderMesh.new(); bm.top_radius = 0.036; bm.bottom_radius = 0.052; bm.height = 0.13; bm.radial_segments = 12
+		body.mesh = bm; body.position = Vector3(px, 1.825, -4.80); body.material_override = bmat
+		parent.add_child(body)
+		var neck := MeshInstance3D.new()
+		var nm := CylinderMesh.new(); nm.top_radius = 0.014; nm.bottom_radius = 0.022; nm.height = 0.055; nm.radial_segments = 10
+		neck.mesh = nm; neck.position = Vector3(px, 1.915, -4.80); neck.material_override = bmat
+		parent.add_child(neck)
+		var cork := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.013; cm.bottom_radius = 0.011; cm.height = 0.024; cm.radial_segments = 8
+		cork.mesh = cm; cork.position = Vector3(px, 1.950, -4.80); cork.material_override = cork_mat
+		parent.add_child(cork)
 
 
 func apply_vista_era(era_id: String) -> void:

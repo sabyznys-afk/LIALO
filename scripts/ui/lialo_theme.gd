@@ -115,6 +115,85 @@ static func make_button_style(state: String = "normal", accent: Color = BORDER_G
 	return sb
 
 
+static func make_pill_style(
+	bg: Color = BG_WALNUT_DEEP,
+	border: Color = BORDER_BRONZE,
+	radius: int = 8,
+	pad_h: int = 10,
+	pad_v: int = 5
+) -> StyleBoxFlat:
+	var sb := make_panel_style(bg, border, 1, radius, pad_h, pad_v)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, 1)
+	return sb
+
+
+static func make_card_slot_style(selected: bool = false, accent: Color = BORDER_GOLD, radius: int = 10) -> StyleBoxFlat:
+	var bg := Color(0.16, 0.12, 0.08, 0.96) if selected else BG_CARD_SLOT
+	var brd := accent if selected else BORDER_BRONZE
+	var bw := 3 if selected else 2
+	return make_panel_style(bg, brd, bw, radius, 10, 8)
+
+
+static func apply_panel(
+	panel: PanelContainer,
+	bg: Color = BG_WALNUT,
+	border: Color = BORDER_GOLD,
+	border_w: int = 2,
+	radius: int = 10,
+	pad_h: int = 14,
+	pad_v: int = 12
+) -> void:
+	if not is_instance_valid(panel):
+		return
+	panel.add_theme_stylebox_override("panel", make_panel_style(bg, border, border_w, radius, pad_h, pad_v))
+
+
+static func apply_label(
+	lbl: Label,
+	font_size: int = 14,
+	col: Color = TEXT_IVORY,
+	is_display: bool = false,
+	outline: int = 3
+) -> void:
+	if not is_instance_valid(lbl):
+		return
+	lbl.add_theme_font_override("font", display_font() if is_display else body_font())
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", col)
+	if outline > 0:
+		lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.015, 0.92))
+		lbl.add_theme_constant_override("outline_size", outline)
+
+
+static func apply_slider(slider: HSlider, accent: Color = BORDER_GOLD) -> void:
+	if not is_instance_valid(slider):
+		return
+	var rail := StyleBoxFlat.new()
+	rail.bg_color = BG_WALNUT_DEEP
+	rail.border_color = BORDER_BRONZE
+	rail.set_border_width_all(1)
+	rail.set_corner_radius_all(4)
+	rail.content_margin_top = 4
+	rail.content_margin_bottom = 4
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = accent
+	fill.set_corner_radius_all(4)
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = TEXT_GOLD
+	grab.border_color = BORDER_INK
+	grab.set_border_width_all(1)
+	grab.set_corner_radius_all(6)
+	grab.content_margin_left = 6
+	grab.content_margin_right = 6
+	grab.content_margin_top = 8
+	grab.content_margin_bottom = 8
+	slider.add_theme_stylebox_override("slider", rail)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	slider.add_theme_stylebox_override("grabber", grab)
+
+
 static func apply_button(btn: Button, accent: Color = BORDER_GOLD, is_display: bool = true, font_size: int = 14, radius: int = 8) -> void:
 	if not is_instance_valid(btn):
 		return

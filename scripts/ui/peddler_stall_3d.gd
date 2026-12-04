@@ -12,6 +12,7 @@ signal close_requested()
 const RelicMeshFactoryScript := preload("res://scripts/relic_mesh_factory.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
 const SLOT_COUNT := 5
 const SLOT_X := [-1.12, -0.56, 0.0, 0.56, 1.12]
@@ -572,7 +573,7 @@ func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
 		face_mat.albedo_color = Color.WHITE
 		face_mat.roughness = 0.65
 	else:
-		face_mat.albedo_color = Color(0.88, 0.80, 0.64).lerp(accent, 0.16)
+		face_mat.albedo_color = Color(0.76, 0.67, 0.50).lerp(accent, 0.14)
 		face_mat.roughness = 0.85
 
 	var face_mi := MeshInstance3D.new()
@@ -665,6 +666,7 @@ func _build_price_tag(root: Node3D, cost: int, sold: bool, affordable: bool) -> 
 func _resolve_offer_texture(off: Dictionary) -> Texture2D:
 	var kind := str(off.get("kind", ""))
 	var oid := str(off.get("id", ""))
+	var emblem := str(off.get("emblem", ""))
 	var art_p := str(off.get("art_file", ""))
 	if art_p != "" and not art_p.begins_with("res://"):
 		art_p = "res://assets/cards/" + art_p
@@ -675,9 +677,16 @@ func _resolve_offer_texture(off: Dictionary) -> Texture2D:
 			art_p = "res://assets/cards/" + af
 	elif art_p == "" and kind == "relic":
 		art_p = Catalog.get_relic_art_path(oid)
+	elif art_p == "" and kind == "alchemy":
+		art_p = "res://assets/cards/SPEC_ALCHEMY.png"
+	elif art_p == "" and kind in ["edition", "card_class", "pack_random"]:
+		if emblem != "" and ResourceLoader.exists("res://assets/shop/%s.png" % emblem):
+			art_p = "res://assets/shop/%s.png" % emblem
+		else:
+			art_p = "res://assets/shop/scroll.png"
 
 	if art_p != "" and ResourceLoader.exists(art_p):
-		var tx: Texture2D = Toon.tex(art_p) if kind == "relic" else load(art_p)
+		var tx: Texture2D = Toon.tex(art_p) if (kind == "relic" or art_p.begins_with("res://assets/shop/")) else load(art_p)
 		return tx
 	return null
 
@@ -856,12 +865,14 @@ func _build_hud() -> void:
 	_reroll_btn = Button.new()
 	_reroll_btn.text = "Reroll (25)"
 	_reroll_btn.custom_minimum_size = Vector2(140, 38)
+	LialoTheme.apply_button(_reroll_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	_reroll_btn.pressed.connect(func(): reroll_requested.emit())
 	top_hb.add_child(_reroll_btn)
 
 	_close_btn = Button.new()
 	_close_btn.text = "Leave Stall"
 	_close_btn.custom_minimum_size = Vector2(145, 38)
+	LialoTheme.apply_button(_close_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
 	_close_btn.pressed.connect(func(): close_requested.emit())
 	top_hb.add_child(_close_btn)
 
@@ -991,16 +1002,7 @@ func _make_std_mat(col: Color, roughness: float = 0.8, metallic: float = 0.0) ->
 
 
 func _make_hud_panel_style(bg: Color, border: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	return sb
+	return LialoTheme.make_panel_style(bg, border, 2, 12, 16, 10)
 
 
 func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
