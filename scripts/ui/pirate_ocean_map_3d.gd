@@ -673,6 +673,7 @@ func _build_hud() -> void:
 		story_replay_requested.emit(_era_id, _selected_idx)
 	)
 	btn_row.add_child(_story_btn)
+	set_process(false)
 
 func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_era_id = era_id
@@ -698,9 +699,11 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 
 	_refresh_nameplates()
 	_update_info_card()
+	set_process(true)
 	show()
 
 func close_region() -> void:
+	set_process(false)
 	hide()
 
 func get_selected_stage_idx() -> int:

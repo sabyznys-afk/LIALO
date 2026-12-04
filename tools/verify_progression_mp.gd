@@ -196,8 +196,9 @@ func _run_all() -> void:
 
 	# 8. MpHistory persistence, TavernSceneBuilder, & client seat rebuild regression
 	var tmp_hist := "user://test_mp_history_tmp.json"
-	if FileAccess.file_exists(tmp_hist):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_hist))
+	for hp_clean in [tmp_hist, tmp_hist + ".bak", tmp_hist + ".tmp"]:
+		if FileAccess.file_exists(hp_clean):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(hp_clean))
 	MpHistory.save_prefs({"player_name": "ArnyTest", "last_ip": "26.43.4.115", "last_port": 24780}, tmp_hist)
 	MpHistory.record_opponent("Simon", "26.31.132.116", 24780, true, "CHAR_MONARCH", 1, tmp_hist)
 	MpHistory.record_opponent("Simon", "26.31.132.116", 24780, true, "CHAR_MONARCH", -1, tmp_hist)
@@ -207,8 +208,9 @@ func _run_all() -> void:
 	_assert(rec_arr.size() == 1 and int(rec_arr[0]["wins"]) == 1 and int(rec_arr[0]["losses"]) == 1, "MpHistory W-L record updated")
 	MpHistory.remove_opponent("Simon", "26.31.132.116", tmp_hist)
 	_assert(MpHistory.get_recent_players(tmp_hist).is_empty(), "MpHistory remove_opponent cleared list")
-	if FileAccess.file_exists(tmp_hist):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_hist))
+	for hp_clean2 in [tmp_hist, tmp_hist + ".bak", tmp_hist + ".tmp"]:
+		if FileAccess.file_exists(hp_clean2):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(hp_clean2))
 
 	var tb_root := Node3D.new()
 	var tb := TavernBuilder.new()

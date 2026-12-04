@@ -132,25 +132,10 @@ var menu_control: Control
 var hud_3d_control: Control
 var signs_box: VBoxContainer
 
-# Splash animácia 3D hory (Kriváň z Blenderu + sunrise + 3D sneženie + 3D animované kamzíky)
-var splash_sky_canvas: Control
-var splash_3d_container: SubViewportContainer
-var splash_3d_vp: SubViewport
-var splash_3d_cam: Camera3D
-var splash_3d_sun: DirectionalLight3D
-var splash_3d_rim_light: DirectionalLight3D
-var splash_mtn_root: Node3D
-var splash_mtn_mat: ShaderMaterial
-var splash_3d_snow_particles: GPUParticles3D
-var splash_bird_root: Node3D
-var splash_bird_wing_l: Node3D
-var splash_bird_wing_r: Node3D
-var splash_bird_trails: Array[Dictionary] = []
-var splash_canvas: Control
 var splash_time: float = 0.0
 var splash_skipped: bool = false
 
-# Audio & Music System (Theme, Map, Tavern + Ambient + SFX — Focus Gated!)
+# Audio & Music System (Theme, Map, Tavern + Ambient + SFX — Focus Gated & Bus Routed)
 var bgm_player: AudioStreamPlayer
 var amb_player: AudioStreamPlayer
 var splash_sfx_player: AudioStreamPlayer
@@ -164,6 +149,11 @@ var sfx_pool: Array[AudioStreamPlayer] = []
 var sfx_pool_idx: int = 0
 var sfx_cache: Dictionary = {}
 var bgm_cache: Dictionary = {}
+var _bgm_paths: Dictionary = {}
+var _sfx_paths: Dictionary = {}
+var _sfx_aliases: Dictionary = {}
+var _sfx_missing: Dictionary = {}
+var _bgm_fade_tw: Tween = null
 var audio_muted: bool = false
 var audio_volume_pct: int = 85
 var audio_drawer_open: bool = false
@@ -531,56 +521,60 @@ func _build_global_theme() -> Theme:
 
 func _setup_audio_engine() -> void:
 	bgm_player = AudioStreamPlayer.new()
+	bgm_player.bus = "Music"
 	bgm_player.volume_db = -6.0
 	add_child(bgm_player)
 
 	power_bgm_player = AudioStreamPlayer.new()
+	power_bgm_player.bus = "Music"
 	power_bgm_player.volume_db = -3.0
 	add_child(power_bgm_player)
 
 	amb_player = AudioStreamPlayer.new()
+	amb_player.bus = "Ambience"
 	amb_player.volume_db = -13.0
 	add_child(amb_player)
 
 	splash_sfx_player = AudioStreamPlayer.new()
+	splash_sfx_player.bus = "SFX"
 	splash_sfx_player.volume_db = -4.5
 	add_child(splash_sfx_player)
 
 	for b_layer in ["calm", "epic", "climax"]:
 		var bp := AudioStreamPlayer.new()
+		bp.bus = "Music"
 		bp.volume_db = -80.0
 		add_child(bp)
 		battle_bgm_players[b_layer] = bp
 
 	for _i in range(12):
 		var sp := AudioStreamPlayer.new()
+		sp.bus = "SFX"
 		sp.volume_db = -6.0
 		add_child(sp)
 		sfx_pool.append(sp)
 
-	bgm_cache["lobby"] = _load_audio("res://assets/audio/bgm_lobby_znelka", true)
-	bgm_cache["map"] = _load_audio("res://assets/audio/bgm_campaign_map", true)
-	bgm_cache["battle_calm"] = _load_audio("res://assets/audio/bgm_battle_calm", true)
-	bgm_cache["battle_epic"] = _load_audio("res://assets/audio/bgm_battle_epic", true)
-	# Original intense-battle theme drives the climax layer & boss fights
-	bgm_cache["battle_climax"] = _load_audio("res://assets/audio/bgm_battle_intense", true)
-	if bgm_cache["battle_climax"] == null:
-		bgm_cache["battle_climax"] = bgm_cache["battle_epic"]
-	var boss_final := _load_audio("res://assets/audio/bgm_boss_final", true)
-	bgm_cache["battle_boss"] = boss_final if boss_final != null else bgm_cache["battle_climax"]
-	bgm_cache["era_antika"] = _load_audio("res://assets/audio/bgm_era1_egypt", true)
-	bgm_cache["era_rim"] = _load_audio("res://assets/audio/bgm_era2_rome", true)
-	bgm_cache["era_stredovek"] = _load_audio("res://assets/audio/bgm_era3_bohemia", true)
-	bgm_cache["era_objavy"] = _load_audio("res://assets/audio/bgm_era4_pirates", true)
-	bgm_cache["era_prohibicia"] = _load_audio("res://assets/audio/bgm_era5_chicago", true)
-	bgm_cache["defeat"] = _load_audio("res://assets/audio/bgm_defeat_gallows", true)
-	bgm_cache["shop"] = _load_audio("res://assets/audio/bgm_peddler_shop", true)
-	bgm_cache["comic"] = _load_audio("res://assets/audio/bgm_comic_lore", true)
-	bgm_cache["victory"] = _load_audio("res://assets/audio/bgm_victory_chalice", true)
-	bgm_cache["battle"] = bgm_cache["battle_epic"] if bgm_cache["battle_epic"] != null else bgm_cache["battle_climax"]
-	bgm_cache["amb_tavern"] = _load_audio("res://assets/audio/amb_tavern", true)
+	# Register BGM stems for lazy on-demand loading via GameAudio (cuts boot I/O & static RAM dramatically)
+	_bgm_paths = {
+		"lobby": "res://assets/audio/bgm_lobby_znelka",
+		"map": "res://assets/audio/bgm_campaign_map",
+		"battle_calm": "res://assets/audio/bgm_battle_calm",
+		"battle_epic": "res://assets/audio/bgm_battle_epic",
+		"battle_climax": "res://assets/audio/bgm_battle_intense",
+		"battle_boss": "res://assets/audio/bgm_boss_final",
+		"era_antika": "res://assets/audio/bgm_era1_egypt",
+		"era_rim": "res://assets/audio/bgm_era2_rome",
+		"era_stredovek": "res://assets/audio/bgm_era3_bohemia",
+		"era_objavy": "res://assets/audio/bgm_era4_pirates",
+		"era_prohibicia": "res://assets/audio/bgm_era5_chicago",
+		"defeat": "res://assets/audio/bgm_defeat_gallows",
+		"shop": "res://assets/audio/bgm_peddler_shop",
+		"comic": "res://assets/audio/bgm_comic_lore",
+		"victory": "res://assets/audio/bgm_victory_chalice",
+		"amb_tavern": "res://assets/audio/amb_tavern",
+	}
 
-	# Only rich foley/studio SFX (keep pure ElevenLabs SFX stems; no external BGM/music stingers over original soundtrack)
+	_sfx_paths.clear()
 	for sfx_key in [
 		"splash_fujara", "ui_hover", "ui_click", "card_hover",
 		"card_shuffle", "card_deal", "card_throw_whoosh", "card_slam",
@@ -592,18 +586,12 @@ func _setup_audio_engine() -> void:
 		"power_vampire_master", "power_vampire_cast", "power_vampire_shift", "power_vampire_impact", "power_vampire_tail",
 		"power_storm_master", "power_storm_cast", "power_storm_shift", "power_storm_impact", "power_storm_tail"
 	]:
-		var st := _load_audio("res://assets/audio/sfx_%s" % sfx_key, false)
-		if st:
-			sfx_cache[sfx_key] = st
+		_sfx_paths[sfx_key] = "res://assets/audio/sfx_%s" % sfx_key
 
-	# Auto-load newly generated Power Card stems, Relic SFX & Combat HUD SFX when dropped into assets/audio/
 	for slug in ["phoenix", "mirror", "alchemist", "midas", "chronos", "oracle", "jester", "hex", "magnet", "shield", "gambler", "plague", "crown"]:
 		for stg in ["cast", "shift", "impact", "tail"]:
 			var pk := "power_%s_%s" % [slug, stg]
-			if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % pk) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % pk) or FileAccess.file_exists("res://assets/audio/sfx_%s.mp3" % pk):
-				var pst := _load_audio("res://assets/audio/sfx_%s" % pk, false)
-				if pst:
-					sfx_cache[pk] = pst
+			_sfx_paths[pk] = "res://assets/audio/sfx_%s" % pk
 	for opt_key in [
 		"relic_soul_bell", "relic_blood_seal", "relic_fire_rune", "relic_hourglass", "relic_tankard",
 		"relic_bone_dice", "relic_censer", "relic_coin_purse", "relic_whetstone", "relic_phoenix_box",
@@ -612,24 +600,74 @@ func _setup_audio_engine() -> void:
 		"distant_thunder", "ignis_cutscene",
 		"comic_ink_brush", "comic_seal_crack", "comic_shing", "comic_wooden_slam", "comic_whoosh"
 	]:
-		if ResourceLoader.exists("res://assets/audio/sfx_%s.mp3" % opt_key) or ResourceLoader.exists("res://assets/audio/sfx_%s.wav" % opt_key) or FileAccess.file_exists("res://assets/audio/sfx_%s.mp3" % opt_key):
-			var ost := _load_audio("res://assets/audio/sfx_%s" % opt_key, false)
-			if ost:
-				sfx_cache[opt_key] = ost
+		_sfx_paths[opt_key] = "res://assets/audio/sfx_%s" % opt_key
 
-	# Zero-duplication aliases so 3/3 forged shield & previously silent prop/combat cues resolve cleanly
-	if not sfx_cache.has("shield_charge_3") and sfx_cache.has("relic_soul_bell"):
-		sfx_cache["shield_charge_3"] = sfx_cache["relic_soul_bell"]
-	if not sfx_cache.has("prop_coins") and sfx_cache.has("relic_coin_purse"):
-		sfx_cache["prop_coins"] = sfx_cache["relic_coin_purse"]
-	if not sfx_cache.has("prop_dice") and sfx_cache.has("relic_bone_dice"):
-		sfx_cache["prop_dice"] = sfx_cache["relic_bone_dice"]
-	if not sfx_cache.has("prop_tankard") and sfx_cache.has("relic_tankard"):
-		sfx_cache["prop_tankard"] = sfx_cache["relic_tankard"]
-	if not sfx_cache.has("boss_omen") and sfx_cache.has("relic_censer"):
-		sfx_cache["boss_omen"] = sfx_cache["relic_censer"]
-	if not sfx_cache.has("sword_draw") and sfx_cache.has("edition_knight"):
-		sfx_cache["sword_draw"] = sfx_cache["edition_knight"]
+	_sfx_aliases = {
+		"shield_charge_3": "relic_soul_bell",
+		"prop_coins": "relic_coin_purse",
+		"prop_dice": "relic_bone_dice",
+		"prop_tankard": "relic_tankard",
+		"boss_omen": "relic_censer",
+		"sword_draw": "edition_knight",
+	}
+
+func _get_bgm_stream(key: String) -> AudioStream:
+	if key == "":
+		return null
+	if bgm_cache.has(key):
+		return bgm_cache[key] as AudioStream
+	var ga := get_node_or_null("/root/GameAudio")
+	var stem: String = str(_bgm_paths.get(key, ""))
+	var st: AudioStream = null
+	if stem != "":
+		st = ga.call("get_stream", stem, true) as AudioStream if ga != null else _load_audio(stem, true)
+	if st == null:
+		match key:
+			"battle_climax":
+				st = _get_bgm_stream("battle_epic")
+			"battle_boss":
+				st = _get_bgm_stream("battle_climax")
+			"battle":
+				st = _get_bgm_stream("battle_epic")
+				if st == null:
+					st = _get_bgm_stream("battle_climax")
+	if st != null:
+		bgm_cache[key] = st
+	return st
+
+func _has_bgm(key: String) -> bool:
+	if bgm_cache.has(key):
+		return bgm_cache[key] != null
+	if key == "battle":
+		return _has_bgm("battle_epic") or _has_bgm("battle_climax")
+	var stem := str(_bgm_paths.get(key, ""))
+	if stem != "" and (ResourceLoader.exists(stem + ".mp3") or ResourceLoader.exists(stem + ".wav") or FileAccess.file_exists(stem + ".mp3")):
+		return true
+	if key == "battle_climax":
+		return _has_bgm("battle_epic")
+	if key == "battle_boss":
+		return _has_bgm("battle_climax")
+	return false
+
+func _get_sfx_stream(key: String) -> AudioStream:
+	if key == "":
+		return null
+	if sfx_cache.has(key):
+		return sfx_cache[key] as AudioStream
+	if _sfx_missing.has(key):
+		return null
+	var ga := get_node_or_null("/root/GameAudio")
+	var stem := str(_sfx_paths.get(key, "res://assets/audio/sfx_%s" % key))
+	var st: AudioStream = null
+	if ResourceLoader.exists(stem + ".mp3") or ResourceLoader.exists(stem + ".wav") or FileAccess.file_exists(stem + ".mp3"):
+		st = ga.call("get_stream", stem, false) as AudioStream if ga != null else _load_audio(stem, false)
+	if st == null and _sfx_aliases.has(key):
+		st = _get_sfx_stream(str(_sfx_aliases[key]))
+	if st != null:
+		sfx_cache[key] = st
+	else:
+		_sfx_missing[key] = true
+	return st
 
 func _load_audio(stem_or_path: String, loop: bool) -> AudioStream:
 	var stem := stem_or_path.get_basename() if (stem_or_path.ends_with(".mp3") or stem_or_path.ends_with(".wav")) else stem_or_path
@@ -669,11 +707,10 @@ func _load_wav(path: String, loop: bool) -> AudioStream:
 			wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	return st
 
-func _calc_vol_db(base_db: float, channel_pct: int = 100) -> float:
-	if audio_muted or audio_volume_pct <= 0 or channel_pct <= 0:
+func _calc_vol_db(base_db: float, _channel_pct: int = 100) -> float:
+	if audio_muted or audio_volume_pct <= 0 or _channel_pct <= 0:
 		return -80.0
-	var lin := clampf((float(audio_volume_pct) / 100.0) * (float(channel_pct) / 100.0), 0.001, 1.0)
-	return base_db + linear_to_db(lin)
+	return base_db
 
 func _notification(what: int) -> void:
 	if "--script" in OS.get_cmdline_args():
@@ -690,8 +727,9 @@ func _on_window_focus_changed(focused: bool) -> void:
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_paused"):
 		splash_intro_node.call("set_audio_paused", paused)
 	if is_instance_valid(splash_sfx_player):
-		if focused and current_screen == ScreenState.SPLASH and (_splash_audio_pending or not splash_sfx_player.playing) and splash_time < 4.5 and sfx_cache.has("splash_fujara") and not audio_muted and audio_volume_pct > 0:
-			splash_sfx_player.stream = sfx_cache["splash_fujara"]
+		var sp_st := _get_sfx_stream("splash_fujara") if (focused and current_screen == ScreenState.SPLASH and (_splash_audio_pending or not splash_sfx_player.playing) and splash_time < 4.5 and not audio_muted and audio_volume_pct > 0) else null
+		if sp_st != null:
+			splash_sfx_player.stream = sp_st
 			splash_sfx_player.volume_db = _calc_vol_db(-3.5)
 			splash_sfx_player.stream_paused = false
 			splash_sfx_player.play()
@@ -705,9 +743,19 @@ func _on_window_focus_changed(focused: bool) -> void:
 
 func _apply_audio_state() -> void:
 	var mute_bus := (not window_focused) or audio_muted or audio_volume_pct <= 0
-	AudioServer.set_bus_mute(0, mute_bus)
 	var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
 	var amb_pct := clampi(int(game_options.get("ambient_volume", 70)), 0, 100)
+	var ga := get_node_or_null("/root/GameAudio")
+	if ga != null:
+		ga.call("apply_options", {
+			"muted": mute_bus,
+			"master_volume": 100,
+			"sfx_volume": audio_volume_pct,
+			"music_volume": clampi(int(round(float(mus_pct) * float(audio_volume_pct) / 100.0)), 0, 100),
+			"ambient_volume": clampi(int(round(float(amb_pct) * float(audio_volume_pct) / 100.0)), 0, 100),
+		})
+	else:
+		AudioServer.set_bus_mute(0, mute_bus)
 	bgm_player.volume_db = _calc_vol_db(-5.5 if active_bgm_key == "lobby" else -6.5, mus_pct)
 	amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
 	if is_instance_valid(splash_sfx_player):
@@ -751,7 +799,7 @@ func _stop_battle_bgm_layers() -> void:
 			bp.volume_db = -80.0
 
 func _has_layered_battle_bgm() -> bool:
-	return (bgm_cache.get("battle_calm", null) != null) or (bgm_cache.get("battle_epic", null) != null) or (bgm_cache.get("battle_climax", null) != null)
+	return _has_bgm("battle_calm") or _has_bgm("battle_epic") or _has_bgm("battle_climax")
 
 func _apply_battle_layer_volumes() -> void:
 	var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
@@ -844,11 +892,11 @@ func _update_battle_music_mix(delta: float) -> void:
 	battle_music_intensity = lerpf(battle_music_intensity, target_int, clampf(delta * 1.4, 0.0, 1.0))
 
 	# Hysteresis tier selection: only one independent BGM track owns the mix (clean 0.7s crossfade, no clashing dual songs).
-	var has_calm: bool = (battle_bgm_players.get("calm", null) != null and (battle_bgm_players["calm"] as AudioStreamPlayer).stream != null) or (bgm_cache.get("battle_calm", null) != null)
-	var has_epic: bool = bgm_cache.get("battle_epic", null) != null
-	var has_climax: bool = bgm_cache.get("battle_climax", null) != null or bgm_cache.get("battle_boss", null) != null
+	var has_calm: bool = (battle_bgm_players.get("calm", null) != null and (battle_bgm_players["calm"] as AudioStreamPlayer).stream != null) or _has_bgm("battle_calm")
+	var has_epic: bool = _has_bgm("battle_epic")
+	var has_climax: bool = _has_bgm("battle_climax") or _has_bgm("battle_boss")
 	var calm_to_epic_th := 0.62 if _battle_uses_era_bgm else 0.45
-	if is_boss_stage and bgm_cache.get("battle_boss", null) != null:
+	if is_boss_stage and _has_bgm("battle_boss"):
 		battle_active_tier = "climax"
 	elif battle_active_tier == "calm":
 		if battle_music_intensity >= calm_to_epic_th:
@@ -884,7 +932,7 @@ func _update_battle_music_mix(delta: float) -> void:
 	_apply_battle_layer_volumes()
 
 func _get_stage_bgm_remix_profile(era_id: String, stage_idx: int, is_boss: bool) -> Dictionary:
-	var era_key := ("era_" + era_id) if bgm_cache.has("era_" + era_id) else "battle_calm"
+	var era_key := ("era_" + era_id) if _has_bgm("era_" + era_id) else "battle_calm"
 	if is_boss or stage_idx >= 3:
 		return {"pitch": 1.0, "vol_offset_db": 0.0, "calm_key": era_key, "epic_key": "battle_epic", "climax_key": "battle_boss"}
 	match stage_idx:
@@ -893,7 +941,17 @@ func _get_stage_bgm_remix_profile(era_id: String, stage_idx: int, is_boss: bool)
 		1:
 			return {"pitch": 1.02, "vol_offset_db": 0.0, "calm_key": era_key, "epic_key": "battle_epic", "climax_key": "battle_climax"}
 		_:
-			return {"pitch": 1.05, "vol_offset_db": 0.5, "calm_key": "battle_epic" if bgm_cache.has("battle_epic") else era_key, "epic_key": era_key, "climax_key": "battle_climax"}
+			return {"pitch": 1.05, "vol_offset_db": 0.5, "calm_key": "battle_epic" if _has_bgm("battle_epic") else era_key, "epic_key": era_key, "climax_key": "battle_climax"}
+
+func _fade_in_bgm_player(target_db: float, duration_sec: float = 0.35) -> void:
+	if is_instance_valid(_bgm_fade_tw) and _bgm_fade_tw.is_valid():
+		_bgm_fade_tw.kill()
+	if not is_inside_tree() or DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+		bgm_player.volume_db = target_db
+		return
+	bgm_player.volume_db = -32.0
+	_bgm_fade_tw = create_tween()
+	_bgm_fade_tw.tween_property(bgm_player, "volume_db", target_db, duration_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 	active_bgm_key = key
@@ -914,15 +972,20 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		_stop_battle_bgm_layers()
 	elif key == "region":
 		_stop_battle_bgm_layers()
-		var reg_key := ("era_" + active_region_era_id) if bgm_cache.has("era_" + active_region_era_id) else "map"
-		var reg_stream: AudioStream = bgm_cache.get(reg_key, bgm_cache.get("map", null)) as AudioStream
+		var reg_key := ("era_" + active_region_era_id) if _has_bgm("era_" + active_region_era_id) else "map"
+		var reg_stream: AudioStream = _get_bgm_stream(reg_key)
+		if reg_stream == null:
+			reg_stream = _get_bgm_stream("map")
 		if reg_stream != null:
 			bgm_player.pitch_scale = 0.93
-			bgm_player.volume_db = _calc_vol_db(-10.0, mus_pct)
+			var reg_db := _calc_vol_db(-10.0, mus_pct)
 			bgm_player.stream_paused = _is_music_muted_or_paused()
 			if not bgm_player.playing or bgm_player.stream != reg_stream:
 				bgm_player.stream = reg_stream
 				bgm_player.play()
+				_fade_in_bgm_player(reg_db, 0.35)
+			else:
+				bgm_player.volume_db = reg_db
 	elif key == "battle" and _has_layered_battle_bgm():
 		bgm_player.pitch_scale = 1.0
 		bgm_player.stop()
@@ -938,13 +1001,15 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 			st_idx = int(battle_3d.active_stage_data.get("stage_idx", 0))
 			is_tut = bool(battle_3d.tutorial_mode)
 		var rmx := _get_stage_bgm_remix_profile(era_id, st_idx, is_boss_stage)
-		var era_stream: AudioStream = null if (is_tut or era_id == "") else (bgm_cache.get(str(rmx["calm_key"]), null) as AudioStream)
+		var era_stream: AudioStream = null if (is_tut or era_id == "") else _get_bgm_stream(str(rmx["calm_key"]))
 		_battle_uses_era_bgm = (era_stream != null)
-		var calm_stream: AudioStream = era_stream if era_stream != null else (bgm_cache.get("battle_calm", null) as AudioStream)
-		var epic_stream: AudioStream = bgm_cache.get(str(rmx["epic_key"]), bgm_cache.get("battle_epic", null)) as AudioStream
-		var climax_stream: AudioStream = bgm_cache.get(str(rmx["climax_key"]), bgm_cache.get("battle_climax", null)) as AudioStream
+		var calm_stream: AudioStream = era_stream if era_stream != null else _get_bgm_stream("battle_calm")
+		var epic_stream: AudioStream = _get_bgm_stream(str(rmx["epic_key"]))
+		if epic_stream == null:
+			epic_stream = _get_bgm_stream("battle_epic")
+		var climax_stream: AudioStream = _get_bgm_stream(str(rmx["climax_key"]))
 		if climax_stream == null:
-			climax_stream = bgm_cache.get("battle_climax", null)
+			climax_stream = _get_bgm_stream("battle_climax")
 		var streams := {
 			"calm": calm_stream,
 			"epic": epic_stream,
@@ -978,20 +1043,25 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		var active_bp: AudioStreamPlayer = battle_bgm_players.get(battle_active_tier, null)
 		if is_instance_valid(active_bp) and active_bp.stream != null:
 			active_bp.play(0.0)
-	elif bgm_cache.has(key) and bgm_cache[key]:
-		_stop_battle_bgm_layers()
-		bgm_player.pitch_scale = 1.0
-		var target_stream: AudioStream = bgm_cache[key]
-		bgm_player.volume_db = _calc_vol_db(-5.5 if key == "lobby" else -6.5, mus_pct)
-		bgm_player.stream_paused = _is_music_muted_or_paused()
-		if not bgm_player.playing or bgm_player.stream != target_stream:
-			bgm_player.stream = target_stream
-			bgm_player.play()
-	if with_tavern_amb and bgm_cache.has("amb_tavern") and bgm_cache["amb_tavern"]:
+	else:
+		var target_stream: AudioStream = _get_bgm_stream(key)
+		if target_stream != null:
+			_stop_battle_bgm_layers()
+			bgm_player.pitch_scale = 1.0
+			var target_db := _calc_vol_db(-5.5 if key == "lobby" else -6.5, mus_pct)
+			bgm_player.stream_paused = _is_music_muted_or_paused()
+			if not bgm_player.playing or bgm_player.stream != target_stream:
+				bgm_player.stream = target_stream
+				bgm_player.play()
+				_fade_in_bgm_player(target_db, 0.35)
+			else:
+				bgm_player.volume_db = target_db
+	var amb_stream := _get_bgm_stream("amb_tavern") if with_tavern_amb else null
+	if with_tavern_amb and amb_stream != null:
 		amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
 		amb_player.stream_paused = _is_music_muted_or_paused()
-		if not amb_player.playing or amb_player.stream != bgm_cache["amb_tavern"]:
-			amb_player.stream = bgm_cache["amb_tavern"]
+		if not amb_player.playing or amb_player.stream != amb_stream:
+			amb_player.stream = amb_stream
 			amb_player.play()
 	elif not with_tavern_amb:
 		amb_player.stop()
@@ -1002,10 +1072,13 @@ func _play_sfx(key: String, vol_db: float = -5.5, pitch: float = 1.0) -> void:
 	var resolved_key := key
 	if key == "quill_scratch":
 		var q_cand := "quill_scratch_%d" % (randi() % 3)
-		if sfx_cache.has(q_cand):
+		if _get_sfx_stream(q_cand) != null:
 			resolved_key = q_cand
 	var is_power_studio := resolved_key.begins_with("power_")
-	if not window_focused or audio_muted or audio_volume_pct <= 0 or not sfx_cache.has(resolved_key) or sfx_pool.is_empty():
+	if not window_focused or audio_muted or audio_volume_pct <= 0 or sfx_pool.is_empty():
+		return
+	var st := _get_sfx_stream(resolved_key)
+	if st == null:
 		return
 	if is_power_studio and resolved_key.ends_with("_master"):
 		bgm_duck_timer = maxf(bgm_duck_timer, 2.2)
@@ -1014,7 +1087,9 @@ func _play_sfx(key: String, vol_db: float = -5.5, pitch: float = 1.0) -> void:
 	var eff_pitch := 1.0 if is_power_studio else pitch
 	var p: AudioStreamPlayer = sfx_pool[sfx_pool_idx]
 	sfx_pool_idx = (sfx_pool_idx + 1) % sfx_pool.size()
-	p.stream = sfx_cache[resolved_key]
+	var ga := get_node_or_null("/root/GameAudio")
+	p.bus = str(ga.call("resolve_bus_for_sfx", resolved_key)) if ga != null else ("UI" if (resolved_key.begins_with("ui_") or resolved_key.begins_with("btn_") or resolved_key == "card_hover") else "SFX")
+	p.stream = st
 	p.volume_db = _calc_vol_db(eff_vol)
 	p.pitch_scale = eff_pitch
 	p.stream_paused = false
@@ -1339,8 +1414,9 @@ func _switch_to(next_state: ScreenState) -> void:
 	if next_state == ScreenState.SPLASH and not is_instance_valid(splash_intro_node):
 		_play_bgm("", false)
 		_splash_audio_pending = false
-		if is_instance_valid(splash_sfx_player) and sfx_cache.has("splash_fujara") and not audio_muted and audio_volume_pct > 0:
-			splash_sfx_player.stream = sfx_cache["splash_fujara"]
+		var sp_st := _get_sfx_stream("splash_fujara")
+		if is_instance_valid(splash_sfx_player) and sp_st != null and not audio_muted and audio_volume_pct > 0:
+			splash_sfx_player.stream = sp_st
 			splash_sfx_player.volume_db = _calc_vol_db(-3.5)
 			splash_sfx_player.stream_paused = not window_focused
 			splash_sfx_player.play()
@@ -1393,6 +1469,9 @@ func _switch_to(next_state: ScreenState) -> void:
 	battle_3d.set_active(in_match)
 	if in_match:
 		_play_bgm("battle", true)
+	var ge := get_node_or_null("/root/GameEvents")
+	if ge != null:
+		ge.emit_signal("screen_changed", int(prev_state), int(next_state))
 
 func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool = false, override_stage_idx: int = -1) -> Dictionary:
 	var e_id: String = str(era.get("id", "stredovek"))
@@ -1619,7 +1698,11 @@ func _on_match_won_details(details: Dictionary) -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
 	Catalog.save_profile(run_profile)
-	if bgm_cache.get("victory", null) != null:
+	var ge := get_node_or_null("/root/GameEvents")
+	if ge != null:
+		ge.emit_signal("profile_saved", run_profile)
+		ge.emit_signal("battle_finished", true, _last_match_details)
+	if _has_bgm("victory"):
 		_play_bgm("victory", false)
 
 func _on_match_lost_details(details: Dictionary) -> void:
@@ -1663,7 +1746,11 @@ func _on_match_lost_details(details: Dictionary) -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
 	Catalog.save_profile(run_profile)
-	if bgm_cache.get("defeat", null) != null:
+	var ge := get_node_or_null("/root/GameEvents")
+	if ge != null:
+		ge.emit_signal("profile_saved", run_profile)
+		ge.emit_signal("battle_finished", false, _last_match_details)
+	if _has_bgm("defeat"):
 		_play_bgm("defeat", false)
 
 func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), duration_sec: float = 2.9) -> void:
@@ -1861,6 +1948,9 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false, override_sta
 	var era_title := _tr("ENTERING DUEL — %s" % str(era.get("name", "TAVERN")).to_upper(), "NAČÍTÁNÍ DUELU — %s" % str(era.get("name_cs", "KRČMA")).to_upper())
 	_play_story_comic_once(story_cid, func():
 		show_ouroboros_loading(era_title, func():
+			var ge := get_node_or_null("/root/GameEvents")
+			if ge != null:
+				ge.emit_signal("battle_started", e_id, st_idx)
 			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
 			_switch_to(ScreenState.MATCH_3D)
 		, 2.8)
@@ -1934,516 +2024,6 @@ func _build_splash_screen() -> void:
 	)
 	splash_control.add_child(splash_intro_node)
 	splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5))
-	if is_instance_valid(splash_intro_node):
-		return
-
-	# 1. Back layer: sunrise parchment sky + rising sun behind the 3D mountain
-	splash_sky_canvas = Control.new()
-	splash_sky_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	splash_sky_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash_sky_canvas.draw.connect(_draw_splash_sky)
-	splash_control.add_child(splash_sky_canvas)
-
-	# 2. Middle layer: isolated 3D SubViewport clipped cleanly along the 0.62 horizon line!
-	splash_3d_container = SubViewportContainer.new()
-	splash_3d_container.anchor_left = 0.0
-	splash_3d_container.anchor_top = 0.0
-	splash_3d_container.anchor_right = 1.0
-	splash_3d_container.anchor_bottom = 0.62
-	splash_3d_container.stretch = true
-	splash_3d_container.clip_contents = true
-	splash_3d_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash_control.add_child(splash_3d_container)
-
-	splash_3d_vp = SubViewport.new()
-	splash_3d_vp.transparent_bg = true
-	splash_3d_vp.own_world_3d = true
-	splash_3d_vp.msaa_3d = Viewport.MSAA_4X
-	splash_3d_vp.size = Vector2i(1280, 446)
-	splash_3d_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if DisplayServer.get_name() == "headless" else SubViewport.UPDATE_WHEN_VISIBLE
-	splash_3d_container.add_child(splash_3d_vp)
-
-	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.76, 0.62, 0.52)
-	env.ambient_light_energy = 0.54
-	we.environment = env
-	splash_3d_vp.add_child(we)
-
-	splash_3d_sun = DirectionalLight3D.new()
-	splash_3d_sun.light_color = Color(1.0, 0.86, 0.62)
-	splash_3d_sun.light_energy = 1.12
-	splash_3d_sun.rotation_degrees = Vector3(-28.0, 52.0, 0.0)
-	splash_3d_sun.shadow_enabled = true
-	splash_3d_vp.add_child(splash_3d_sun)
-
-	var fill_sun := DirectionalLight3D.new()
-	fill_sun.light_color = Color(0.54, 0.68, 0.92)
-	fill_sun.light_energy = 0.28
-	fill_sun.rotation_degrees = Vector3(-42.0, -125.0, 0.0)
-	fill_sun.shadow_enabled = false
-	splash_3d_vp.add_child(fill_sun)
-
-	# Golden sunrise rim backlight catching snow crests and leaping 3D chamois silhouettes
-	splash_3d_rim_light = DirectionalLight3D.new()
-	splash_3d_rim_light.light_color = Color(1.0, 0.78, 0.40)
-	splash_3d_rim_light.light_energy = 0.85
-	splash_3d_rim_light.rotation_degrees = Vector3(14.0, 162.0, 0.0)
-	splash_3d_rim_light.shadow_enabled = false
-	splash_3d_vp.add_child(splash_3d_rim_light)
-
-	splash_3d_cam = Camera3D.new()
-	splash_3d_cam.fov = 26.5
-	splash_3d_cam.position = Vector3(0.0, 0.72, 8.35)
-	splash_3d_vp.add_child(splash_3d_cam)
-	splash_3d_cam.look_at(Vector3(0.0, 1.36, 0.0), Vector3.UP)
-
-	splash_mtn_mat = ShaderMaterial.new()
-	splash_mtn_mat.shader = MOUNTAIN_SHADER
-	splash_mtn_mat.set_shader_parameter("rock_tint", Color(0.76, 0.52, 0.36))
-	var rock_tex := Toon.tex("res://assets/map/mountain_rock.png")
-	if rock_tex:
-		splash_mtn_mat.set_shader_parameter("rock_tex", rock_tex)
-	splash_mtn_mat.set_shader_parameter("uv_scale", Vector2(2.6, 2.6))
-	splash_mtn_mat.set_shader_parameter("peak_height", 3.06)
-	splash_mtn_mat.set_shader_parameter("snow_line_ratio", 1.28)
-	splash_mtn_mat.set_shader_parameter("snow_col", Color(0.98, 0.96, 0.92))
-	splash_mtn_mat.set_shader_parameter("snow_shadow_col", Color(0.46, 0.60, 0.82))
-	splash_mtn_mat.set_shader_parameter("snow_sun_tint", Color(1.0, 0.88, 0.64))
-	splash_mtn_mat.set_shader_parameter("wind_drift_strength", 0.62)
-	splash_mtn_mat.set_shader_parameter("sparkle_strength", 0.60)
-	splash_mtn_mat.set_shader_parameter("snow_time", 0.0)
-	splash_mtn_mat.set_shader_parameter("shadow_tint", Color(0.24, 0.20, 0.28))
-	splash_mtn_mat.set_shader_parameter("band_soft", 0.055)
-	var m_outline := ShaderMaterial.new()
-	m_outline.shader = preload("res://shaders/outline.gdshader")
-	m_outline.set_shader_parameter("thickness", 0.022)
-	splash_mtn_mat.next_pass = m_outline
-
-	var loaded_mtn := _load_glb_scene("res://assets/models/krivan_intro_massif.glb")
-	if loaded_mtn != null:
-		splash_mtn_root = loaded_mtn
-		_apply_mat_recursive(splash_mtn_root, splash_mtn_mat)
-	else:
-		splash_mtn_root = Node3D.new()
-		var fb := MeshInstance3D.new()
-		fb.mesh = _build_jagged_peak_mesh(0.28, 2.2, 2.65, 16, 42)
-		fb.material_override = splash_mtn_mat
-		splash_mtn_root.add_child(fb)
-	splash_mtn_root.scale = Vector3.ONE * 0.78
-	splash_mtn_root.position = Vector3(0.0, -2.85, 0.0)
-	splash_3d_vp.add_child(splash_mtn_root)
-
-	# 3D fine summit micro-snow & drifting mist particles
-	splash_3d_snow_particles = GPUParticles3D.new()
-	splash_3d_snow_particles.amount = 110
-	splash_3d_snow_particles.lifetime = 3.2
-	splash_3d_snow_particles.emitting = false
-	splash_3d_snow_particles.position = Vector3(-0.2, 2.55, 0.55)
-	var snow_pm := ParticleProcessMaterial.new()
-	snow_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	snow_pm.emission_box_extents = Vector3(3.8, 0.90, 1.4)
-	snow_pm.direction = Vector3(0.38, -0.75, 0.08)
-	snow_pm.spread = 28.0
-	snow_pm.initial_velocity_min = 0.28
-	snow_pm.initial_velocity_max = 0.65
-	snow_pm.gravity = Vector3(0.14, -0.34, 0.02)
-	snow_pm.turbulence_enabled = true
-	snow_pm.turbulence_noise_strength = 0.85
-	snow_pm.turbulence_noise_scale = 2.6
-	snow_pm.scale_min = 0.45
-	snow_pm.scale_max = 1.05
-	splash_3d_snow_particles.process_material = snow_pm
-	var snow_qm := QuadMesh.new()
-	snow_qm.size = Vector2(0.012, 0.012)
-	var soft_grad := Gradient.new()
-	soft_grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	soft_grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	soft_grad.add_point(0.4, Color(1.0, 1.0, 1.0, 0.45))
-	var soft_tex := GradientTexture2D.new()
-	soft_tex.gradient = soft_grad
-	soft_tex.fill = GradientTexture2D.FILL_RADIAL
-	soft_tex.fill_from = Vector2(0.5, 0.5)
-	soft_tex.fill_to = Vector2(1.0, 0.5)
-	soft_tex.width = 32
-	soft_tex.height = 32
-	var snow_qmat := StandardMaterial3D.new()
-	snow_qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	snow_qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	snow_qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	snow_qmat.albedo_texture = soft_tex
-	snow_qmat.albedo_color = Color(0.96, 0.98, 1.0, 0.42)
-	snow_qm.material = snow_qmat
-	splash_3d_snow_particles.draw_pass_1 = snow_qm
-	splash_3d_vp.add_child(splash_3d_snow_particles)
-
-	# Articulated 3D Soaring Alpine Eagle / Falcon flying in across Krivan's snow peak!
-	splash_bird_trails.clear()
-	var bird_outline := ShaderMaterial.new()
-	bird_outline.shader = preload("res://shaders/outline.gdshader")
-	bird_outline.set_shader_parameter("thickness", 0.008)
-	bird_outline.set_shader_parameter("outline_color", Color(0.05, 0.03, 0.02, 1.0))
-
-	var mat_plumage := StandardMaterial3D.new()
-	mat_plumage.albedo_color = Color(0.16, 0.11, 0.08)
-	mat_plumage.roughness = 0.65
-	mat_plumage.next_pass = bird_outline
-
-	var mat_head_gold := StandardMaterial3D.new()
-	mat_head_gold.albedo_color = Color(0.46, 0.30, 0.14)
-	mat_head_gold.roughness = 0.55
-	mat_head_gold.next_pass = bird_outline
-
-	var mat_beak := StandardMaterial3D.new()
-	mat_beak.albedo_color = Color(0.96, 0.74, 0.22)
-	mat_beak.roughness = 0.35
-	mat_beak.next_pass = bird_outline
-
-	var mat_wing_tip := StandardMaterial3D.new()
-	mat_wing_tip.albedo_color = Color(0.10, 0.07, 0.06)
-	mat_wing_tip.roughness = 0.62
-	mat_wing_tip.next_pass = bird_outline
-
-	splash_bird_root = Node3D.new()
-	splash_bird_root.visible = false
-	splash_bird_root.scale = Vector3.ONE * 0.72
-	splash_3d_vp.add_child(splash_bird_root)
-
-	# Streamlined feathered torso pointing along +X
-	var b_torso := MeshInstance3D.new()
-	var t_sph := SphereMesh.new()
-	t_sph.radius = 0.12; t_sph.height = 0.44
-	b_torso.mesh = t_sph
-	b_torso.rotation_degrees = Vector3(0.0, 0.0, -90.0)
-	b_torso.scale = Vector3(0.75, 1.0, 0.82)
-	b_torso.material_override = mat_plumage
-	splash_bird_root.add_child(b_torso)
-
-	# Golden eagle head & hooked beak at +X front
-	var b_head := MeshInstance3D.new()
-	var h_sph := SphereMesh.new()
-	h_sph.radius = 0.078; h_sph.height = 0.16
-	b_head.mesh = h_sph
-	b_head.position = Vector3(0.24, 0.03, 0.0)
-	b_head.material_override = mat_head_gold
-	splash_bird_root.add_child(b_head)
-
-	var b_beak := MeshInstance3D.new()
-	var bk_prism := PrismMesh.new()
-	bk_prism.size = Vector3(0.055, 0.11, 0.042)
-	b_beak.mesh = bk_prism
-	b_beak.position = Vector3(0.34, 0.015, 0.0)
-	b_beak.rotation_degrees = Vector3(0.0, 0.0, -102.0)
-	b_beak.material_override = mat_beak
-	splash_bird_root.add_child(b_beak)
-
-	# Fanned tail feathers at -X rear
-	for tf_i in range(-2, 3):
-		var tf := MeshInstance3D.new()
-		var tf_box := BoxMesh.new()
-		tf_box.size = Vector3(0.28, 0.014, 0.055)
-		tf.mesh = tf_box
-		tf.position = Vector3(-0.28, -0.01, float(tf_i) * 0.042)
-		tf.rotation_degrees = Vector3(0.0, float(tf_i) * -10.5, 4.0)
-		tf.material_override = mat_wing_tip if abs(tf_i) == 2 else mat_plumage
-		splash_bird_root.add_child(tf)
-
-	# Articulated Left (-Z) & Right (+Z) Wings with layered primary flight feathers
-	for side_s in [-1.0, 1.0]:
-		var w_piv := Node3D.new()
-		w_piv.position = Vector3(0.04, 0.04, side_s * 0.07)
-		splash_bird_root.add_child(w_piv)
-		if side_s < 0.0:
-			splash_bird_wing_l = w_piv
-		else:
-			splash_bird_wing_r = w_piv
-
-		# Inner wing airfoil
-		var w_in := MeshInstance3D.new()
-		var wi_b := BoxMesh.new()
-		wi_b.size = Vector3(0.24, 0.022, 0.42)
-		w_in.mesh = wi_b
-		w_in.position = Vector3(-0.02, 0.0, side_s * 0.20)
-		w_in.rotation_degrees = Vector3(0.0, side_s * -8.0, 0.0)
-		w_in.material_override = mat_plumage
-		w_piv.add_child(w_in)
-
-		# Swept outer wing pinion
-		var w_out := MeshInstance3D.new()
-		var wo_b := BoxMesh.new()
-		wo_b.size = Vector3(0.18, 0.016, 0.44)
-		w_out.mesh = wo_b
-		w_out.position = Vector3(-0.09, 0.01, side_s * 0.56)
-		w_out.rotation_degrees = Vector3(side_s * 6.0, side_s * -20.0, 0.0)
-		w_out.material_override = mat_wing_tip
-		w_piv.add_child(w_out)
-
-		# Splayed primary flight feathers at wingtip
-		for pf_i in range(4):
-			var pf := MeshInstance3D.new()
-			var pf_b := BoxMesh.new()
-			pf_b.size = Vector3(0.055, 0.010, 0.22 - float(pf_i) * 0.02)
-			pf.mesh = pf_b
-			pf.position = Vector3(-0.06 - float(pf_i) * 0.052, 0.02 + float(pf_i) * 0.004, side_s * (0.78 - float(pf_i) * 0.04))
-			pf.rotation_degrees = Vector3(side_s * 12.0, side_s * (-12.0 - float(pf_i) * 11.0), 0.0)
-			pf.material_override = mat_wing_tip
-			w_piv.add_child(pf)
-
-	# 3. Front layer: foreground snow flakes, golden hoof spindrift, studio title & dark curtain
-	splash_canvas = Control.new()
-	splash_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	splash_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash_canvas.draw.connect(_draw_splash_animation)
-	splash_control.add_child(splash_canvas)
-
-func _draw_snowflake_star(canvas: Control, c: Vector2, r: float, ang: float, col: Color) -> void:
-	for k in range(3):
-		var a := ang + float(k) * (PI / 3.0)
-		var d := Vector2(cos(a), sin(a)) * r
-		canvas.draw_line(c - d, c + d, col, 1.35)
-	canvas.draw_circle(c, r * 0.28, col)
-
-func _draw_splash_sky() -> void:
-	if not is_instance_valid(splash_sky_canvas):
-		return
-	var rect := splash_sky_canvas.get_viewport_rect()
-	var cx := rect.size.x * 0.5
-	var horizon_y := rect.size.y * 0.62
-	var t := splash_time * 0.88
-	var sc := clampf(rect.size.y / 660.0, 0.55, 1.15)
-	var sun_rise := clampf((t - 0.05) / 0.85, 0.0, 1.0)
-	var ease_rise := ease(sun_rise, 0.45)
-
-	var zenith_c := Color(0.06, 0.06, 0.09).lerp(Color(0.32, 0.46, 0.68), ease_rise)
-	var mid_c := Color(0.09, 0.08, 0.11).lerp(Color(0.84, 0.68, 0.62), ease_rise)
-	var hor_c := Color(0.13, 0.10, 0.09).lerp(Color(0.98, 0.88, 0.74), ease_rise)
-	var bands := 8
-	for bi in range(bands):
-		var u0 := float(bi) / float(bands)
-		var u1 := float(bi + 1) / float(bands)
-		var band_c := zenith_c.lerp(mid_c, minf(1.0, u0 * 1.6)) if u0 < 0.55 else mid_c.lerp(hor_c, (u0 - 0.55) / 0.45)
-		splash_sky_canvas.draw_rect(Rect2(0.0, horizon_y * u0, rect.size.x, horizon_y * (u1 - u0) + 1.0), band_c)
-	splash_sky_canvas.draw_rect(Rect2(0.0, horizon_y, rect.size.x, rect.size.y - horizon_y), hor_c)
-
-	var sun_y := lerpf(horizon_y + 50.0 * sc, horizon_y - 220.0 * sc, ease(clampf(t / 1.15, 0.0, 1.0), 0.4))
-	var sun_pos := Vector2(cx + 68.0 * sc, sun_y)
-	var pulse := 1.0 + 0.035 * sin(t * 2.6)
-
-	if sun_rise > 0.05:
-		var halo_radii := [285.0, 220.0, 165.0, 122.0, 96.0]
-		var halo_alphas := [0.08, 0.14, 0.22, 0.34, 0.48]
-		for hi in range(halo_radii.size()):
-			var hc := Color(1.0, 0.62 + float(hi) * 0.07, 0.28 + float(hi) * 0.05, float(halo_alphas[hi]) * sun_rise)
-			splash_sky_canvas.draw_circle(sun_pos, float(halo_radii[hi]) * sc * sun_rise * pulse, hc)
-
-		for ri in range(32):
-			var ra := float(ri) * (TAU / 32.0) + t * 0.055
-			var is_major := (ri % 2 == 0)
-			var r_in := (90.0 if is_major else 96.0) * sc * sun_rise
-			var r_out := (420.0 if is_major else 245.0) * sc * sun_rise * (0.94 + 0.06 * sin(t * 2.1 + float(ri)))
-			var dir_v := Vector2(cos(ra), sin(ra))
-			var perp_v := Vector2(-dir_v.y, dir_v.x) * ((5.5 if is_major else 2.8) * sc)
-			var poly := PackedVector2Array([
-				sun_pos + dir_v * r_in - perp_v,
-				sun_pos + dir_v * r_in + perp_v,
-				sun_pos + dir_v * r_out + perp_v * 0.15,
-				sun_pos + dir_v * r_out - perp_v * 0.15,
-			])
-			splash_sky_canvas.draw_colored_polygon(poly, Color(0.99, 0.80, 0.38, (0.20 if is_major else 0.12) * sun_rise))
-
-		for si in range(12):
-			var sa := float(si) * (TAU / 12.0) - t * 0.085
-			var sv := Vector2(cos(sa), sin(sa))
-			var spv := Vector2(-sv.y, sv.x) * (15.0 * sc * sun_rise)
-			var sp_poly := PackedVector2Array([
-				sun_pos + sv * (74.0 * sc * sun_rise) - spv,
-				sun_pos + sv * (74.0 * sc * sun_rise) + spv,
-				sun_pos + sv * (118.0 * sc * sun_rise * pulse),
-			])
-			splash_sky_canvas.draw_colored_polygon(sp_poly, Color(1.0, 0.72, 0.24, 0.56 * sun_rise))
-
-		splash_sky_canvas.draw_arc(sun_pos, 108.0 * sc * sun_rise, 0.0, TAU, 72, Color(0.90, 0.58, 0.18, 0.38 * sun_rise), 1.6)
-		splash_sky_canvas.draw_arc(sun_pos, 94.0 * sc * sun_rise, t * 0.25, t * 0.25 + TAU * 0.85, 64, Color(0.98, 0.82, 0.42, 0.48 * sun_rise), 2.0)
-		for ti in range(24):
-			var ta := float(ti) * (TAU / 24.0) - t * 0.04
-			var tv := Vector2(cos(ta), sin(ta))
-			splash_sky_canvas.draw_line(sun_pos + tv * (104.0 * sc * sun_rise), sun_pos + tv * (113.0 * sc * sun_rise), Color(0.92, 0.64, 0.24, 0.45 * sun_rise), 1.4)
-
-	splash_sky_canvas.draw_circle(sun_pos, 82.0 * sc * sun_rise, Color(0.98, 0.66, 0.22, 0.90 * sun_rise))
-	splash_sky_canvas.draw_circle(sun_pos, 72.0 * sc * sun_rise, Color(1.0, 0.82, 0.38, 0.94 * sun_rise))
-	splash_sky_canvas.draw_circle(sun_pos, 56.0 * sc * sun_rise, Color(1.0, 0.91, 0.60, 0.96 * sun_rise))
-	splash_sky_canvas.draw_circle(sun_pos, 34.0 * sc * sun_rise, Color(1.0, 0.97, 0.84, 0.92 * sun_rise))
-
-
-func _krivan_bird_flight_pos(gp: float) -> Vector3:
-	# Sweeping eagle swoop from upper-left sky down toward the peak crest, then soaring toward sunrise right!
-	var x := lerpf(-3.25, 3.15, gp)
-	var dip := -sin(gp * PI) * 0.42 + pow(maxf(0.0, gp - 0.45), 1.6) * 0.85
-	var y := 2.32 + dip
-	var z := lerpf(1.45, 0.72, gp) + sin(gp * PI * 1.4) * 0.22
-	return Vector3(x, y, z)
-
-
-func _update_splash_3d() -> void:
-	var t := splash_time * 0.88
-	var rise_p := clampf((t - 0.38) / 0.92, 0.0, 1.0)
-	var rise_ease := clampf(ease(rise_p, 0.32), 0.0, 1.05)
-	if rise_p > 0.75:
-		var settle := (rise_p - 0.75) / 0.25
-		rise_ease = 1.0 + sin(settle * PI) * 0.035
-
-	if is_instance_valid(splash_mtn_root):
-		splash_mtn_root.position.y = lerpf(-2.85, -0.04, rise_ease)
-		splash_mtn_root.rotation_degrees.y = sin(t * 0.42) * 3.5
-
-	if is_instance_valid(splash_3d_cam):
-		var cam_dolly := clampf(t / 4.2, 0.0, 1.0)
-		splash_3d_cam.position = Vector3(sin(t * 0.35) * 0.18, lerpf(0.76, 0.84, cam_dolly), lerpf(8.85, 8.25, cam_dolly))
-		splash_3d_cam.look_at(Vector3(0.0, lerpf(1.24, 1.18, cam_dolly), 0.0), Vector3.UP)
-
-	if is_instance_valid(splash_3d_sun):
-		var sun_sweep := clampf((t - 0.2) / 3.2, 0.0, 1.0)
-		splash_3d_sun.rotation_degrees = Vector3(lerpf(-18.0, -34.0, sun_sweep), lerpf(62.0, 40.0, sun_sweep), 0.0)
-
-	if splash_mtn_mat:
-		var snow_cov := clampf((t - 1.05) / 1.30, 0.0, 1.0)
-		var snow_line := lerpf(1.28, 0.36, ease(snow_cov, 0.54))
-		splash_mtn_mat.set_shader_parameter("snow_line_ratio", snow_line)
-		splash_mtn_mat.set_shader_parameter("snow_time", t)
-
-	if is_instance_valid(splash_3d_snow_particles):
-		splash_3d_snow_particles.emitting = (t >= 0.90 and t <= 4.10)
-
-	# Animate soaring 3D Alpine Bird flying in across the smaller Krivan peak!
-	splash_bird_trails.clear()
-	var can_unproject := (
-		is_instance_valid(splash_3d_cam)
-		and is_instance_valid(splash_3d_vp)
-		and is_instance_valid(splash_3d_container)
-		and splash_3d_vp.size.x > 0
-		and splash_3d_vp.size.y > 0
-	)
-	var vp_to_canvas := Vector2.ONE
-	if can_unproject:
-		vp_to_canvas = splash_3d_container.size / Vector2(splash_3d_vp.size)
-
-	if is_instance_valid(splash_bird_root):
-		var bp := (t - 1.55) / 2.25
-		if bp > 0.005 and bp < 0.995:
-			splash_bird_root.visible = true
-			var pos_now := _krivan_bird_flight_pos(bp)
-			var pos_next := _krivan_bird_flight_pos(minf(bp + 0.025, 1.0))
-			var vel := pos_next - pos_now
-			splash_bird_root.position = pos_now
-			var pitch_deg := rad_to_deg(atan2(vel.y, maxf(0.001, vel.x)))
-			var bank_deg := sin(bp * PI * 1.5) * 18.0
-			splash_bird_root.rotation_degrees = Vector3(bank_deg, -10.0, clampf(pitch_deg, -28.0, 28.0))
-			# Realistic alternating powerful wingbeats -> majestic soaring glide across the summit
-			var flap_env := 1.0 if (bp < 0.38 or bp > 0.72) else 0.18
-			var flap_deg := sin(t * 11.5) * 34.0 * flap_env + 6.0
-			if is_instance_valid(splash_bird_wing_l):
-				splash_bird_wing_l.rotation_degrees.x = flap_deg
-			if is_instance_valid(splash_bird_wing_r):
-				splash_bird_wing_r.rotation_degrees.x = -flap_deg
-
-			if can_unproject:
-				var edge_fade := clampf(sin(bp * PI) * 2.4, 0.0, 1.0)
-				for tr_i in range(1, 9):
-					var tp := clampf(bp - float(tr_i) * 0.022, 0.0, 1.0)
-					var w_tr := _krivan_bird_flight_pos(tp) + Vector3(-0.18, 0.02, 0.0)
-					if not splash_3d_cam.is_position_behind(w_tr):
-						var s_pt := splash_3d_cam.unproject_position(w_tr) * vp_to_canvas
-						splash_bird_trails.append({"pos": s_pt, "step": tr_i, "alpha": edge_fade})
-		else:
-			splash_bird_root.visible = false
-
-	if is_instance_valid(splash_sky_canvas):
-		splash_sky_canvas.queue_redraw()
-	if is_instance_valid(splash_canvas):
-		splash_canvas.queue_redraw()
-
-
-func _draw_splash_animation() -> void:
-	var rect := splash_canvas.get_viewport_rect()
-	var w := rect.size.x
-	var h := rect.size.y
-	var cx := w * 0.5
-	var horizon_y := h * 0.62
-	# Brisk majestic pacing (~5.3s total) with Blender 3D Krivan peak underneath
-	var t := splash_time * 0.88
-
-	var rise_p := clampf((t - 0.38) / 0.92, 0.0, 1.0)
-	var rise_ease := clampf(ease(rise_p, 0.32), 0.0, 1.05)
-	if rise_p > 0.75:
-		var settle := (rise_p - 0.75) / 0.25
-		rise_ease = 1.0 + sin(settle * PI) * 0.035
-
-	if rise_ease > 0.05 and t >= 1.12 and t <= 1.85:
-		var dp := (t - 1.12) / 0.73
-		for i in range(6):
-			var side := -1.0 if i < 3 else 1.0
-			var k := float(i % 3)
-			var px := cx + side * (75.0 + k * 55.0 + dp * 42.0)
-			var py := horizon_y - 8.0 - sin(dp * PI) * 18.0
-			splash_canvas.draw_circle(Vector2(px, py), (18.0 - k * 3.0) * (1.0 - dp * 0.5), Color(0.86, 0.80, 0.72, (1.0 - dp) * 0.55))
-
-	# Falling alpine mist wisps drifting slowly down Krivan + tiny sub-pixel micro-snow motes (t = 0.95 .. 4.10)
-	if t >= 0.95 and t <= 4.10:
-		var mist_alpha := clampf((t - 0.95) / 0.45, 0.0, 1.0) * clampf((4.10 - t) / 0.70, 0.0, 1.0)
-		# Layered translucent falling mountain mist/fog sheets
-		for w_i in range(28):
-			var cyc := fmod((t - 0.95) * (0.14 + fmod(float(w_i) * 0.037, 0.10)) + float(w_i) * 0.17, 1.0)
-			var mx := cx + (fmod(float(w_i) * 97.3, 620.0) - 310.0) + sin(t * 0.85 + float(w_i) * 0.9) * 26.0 + cyc * 18.0
-			var my := (horizon_y - 290.0) + ease(cyc, 0.85) * 305.0
-			var rx := 38.0 + fmod(float(w_i) * 19.0, 44.0)
-			var edge_f := sin(cyc * PI)
-			var m_col := Color(0.92, 0.95, 0.99, (0.048 + fmod(float(w_i), 3.0) * 0.016) * mist_alpha * edge_f)
-			splash_canvas.draw_set_transform(Vector2(mx, my), 0.06 * sin(t + float(w_i)), Vector2(1.9, 0.42))
-			splash_canvas.draw_circle(Vector2.ZERO, rx, m_col)
-			splash_canvas.draw_circle(Vector2(14.0, -5.0), rx * 0.68, Color(0.96, 0.97, 1.0, m_col.a * 0.75))
-		splash_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# Tiny delicate micro-snow specks
-		for f_i in range(44):
-			var seed_x := fmod(float(f_i) * 73.1, 560.0) - 280.0
-			var spd := 0.24 + fmod(float(f_i) * 0.13, 0.22)
-			var fy_cyc := fmod((t - 0.95) * spd + float(f_i) * 0.13, 1.0)
-			var drift := sin(t * 1.6 + float(f_i) * 0.7) * 9.0 + fy_cyc * 16.0
-			var fx := cx + seed_x + drift
-			var fy := (horizon_y - 310.0) + fy_cyc * 310.0
-			var rad := 0.9 + fmod(float(f_i) * 0.31, 0.75)
-			splash_canvas.draw_circle(Vector2(fx, fy), rad, Color(0.96, 0.98, 1.0, 0.46 * mist_alpha * sin(fy_cyc * PI)))
-
-	# Zlatistý vzdušný vír a peříčka za letícím alpským orlem
-	for tr in splash_bird_trails:
-		var tr_i: int = int(tr["step"])
-		var edge_fade: float = float(tr["alpha"])
-		var s_pos: Vector2 = tr["pos"]
-		var p_col := Color(1.0, 0.96, 0.86, (0.42 - float(tr_i) * 0.045) * edge_fade) if (tr_i % 2 == 0) else Color(0.98, 0.78, 0.36, (0.46 - float(tr_i) * 0.05) * edge_fade)
-		splash_canvas.draw_circle(s_pos, maxf(1.2, 5.2 - float(tr_i) * 0.5), p_col)
-
-	# Podkladová linka horizontu
-	splash_canvas.draw_line(Vector2(cx - 460.0 * rise_ease, horizon_y), Vector2(cx + 460.0 * rise_ease, horizon_y), Color(0.24, 0.18, 0.13, 0.88), 3.2)
-
-	# Názov FUJIRA STUDIOS pod horou
-	var title_a := clampf((t - 2.0) / 0.65, 0.0, 1.0)
-	if title_a > 0.01:
-		var df := _get_font(true)
-		var uf := _get_font(false)
-		var slide_y := (1.0 - ease(title_a, 0.3)) * 24.0
-		var title_col := Color(0.15, 0.12, 0.10, title_a)
-		splash_canvas.draw_string(df, Vector2(0, horizon_y + 62.0 + slide_y), "FUJIRA STUDIOS", HORIZONTAL_ALIGNMENT_CENTER, w, 46, title_col)
-		var sub_a := clampf((t - 2.55) / 0.5, 0.0, 1.0)
-		if sub_a > 0.01:
-			splash_canvas.draw_string(uf, Vector2(0, horizon_y + 96.0), "PRESENTS", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(0.55, 0.38, 0.22, sub_a))
-		if t > 2.85:
-			splash_canvas.draw_string(uf, Vector2(0, h - 38.0), "Click or press any key to continue", HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(0.45, 0.40, 0.35, 0.75))
-
-	# Plynulý prechod do tmy v závere intra pred vstupom do Lobby (t = 4.30 .. 4.76)
-	var fade_to_dark := clampf((t - 4.30) / 0.44, 0.0, 1.0)
-	if fade_to_dark > 0.005:
-		splash_canvas.draw_rect(rect, Color(0.02, 0.03, 0.03, fade_to_dark))
 
 # ============================================================================
 # 2. HLAVNÉ MENU "LIALO" (Čierne pozadie + Vylepšená Solitaire Kartová Animácia)
@@ -4000,6 +3580,9 @@ func _build_options_modal() -> void:
 				game_options["cam_sensitivity"] = float(value)
 				Catalog.save_options(game_options)
 				_refresh_options_ui(false)
+		var ge := get_node_or_null("/root/GameEvents")
+		if ge != null:
+			ge.emit_signal("options_changed", game_options)
 	)
 	options_3d.difficulty_toggled.connect(func():
 		var cur_d := str(run_profile.get("campaign_difficulty", "traveler"))
@@ -4012,12 +3595,18 @@ func _build_options_modal() -> void:
 		_toggle_audio_mute()
 		game_options["muted"] = audio_muted
 		Catalog.save_options(game_options)
+		var ge := get_node_or_null("/root/GameEvents")
+		if ge != null:
+			ge.emit_signal("options_changed", game_options)
 		_refresh_options_ui(false)
 	)
 	options_3d.volume_changed.connect(func(vol_pct: int):
 		_set_audio_volume(vol_pct)
 		game_options["sfx_volume"] = vol_pct
 		Catalog.save_options(game_options)
+		var ge := get_node_or_null("/root/GameEvents")
+		if ge != null:
+			ge.emit_signal("options_changed", game_options)
 		_refresh_options_ui(false)
 	)
 	options_3d.replay_tutorial_requested.connect(func():
@@ -4282,16 +3871,16 @@ func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sig
 	content_row.add_child(lbl)
 	holder.set_meta("label_node", lbl)
 
-	var arrow_holder := Control.new()
-	arrow_holder.custom_minimum_size = Vector2(32 if show_arrow else 0, sign_size.y)
-	arrow_holder.size_flags_vertical = Control.SIZE_FILL
-	arrow_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var arrow_bevel: Label = null
 	var arrow_lbl: Label = null
 	if show_arrow and not is_locked:
+		var arrow_holder := Control.new()
+		arrow_holder.custom_minimum_size = Vector2(32, sign_size.y)
+		arrow_holder.size_flags_vertical = Control.SIZE_FILL
+		arrow_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# Lowered, wood-carved chisel groove arrow aligned with the LialoDisplay baseline
 		arrow_bevel = Label.new()
-		arrow_bevel.text = "➜"
+		arrow_bevel.text = "âžś"
 		arrow_bevel.set_anchors_preset(Control.PRESET_FULL_RECT)
 		arrow_bevel.offset_left = 3.0
 		arrow_bevel.offset_top = 7.0
@@ -6730,7 +6319,7 @@ func _build_roguelite_modals() -> void:
 
 func _open_shop_modal(after_win: bool = false) -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en"))) if shop_offers.is_empty() else shop_offers
-	if bgm_cache.get("shop", null) != null and active_bgm_key != "shop":
+	if _has_bgm("shop") and active_bgm_key != "shop":
 		_pre_shop_bgm_key = active_bgm_key
 		_play_bgm("shop", false)
 	if almanac_modal:
@@ -8524,7 +8113,6 @@ func _process(delta: float) -> void:
 	if current_screen == ScreenState.SPLASH:
 		if not is_instance_valid(splash_intro_node):
 			splash_time += delta
-			_update_splash_3d()
 			if splash_time >= 5.3 and not splash_skipped:
 				splash_skipped = true
 				_switch_to(ScreenState.MAIN_MENU)
@@ -8762,3 +8350,36 @@ func try_resume_mid_battle() -> bool:
 		_switch_to(ScreenState.MATCH_3D)
 		return true
 	return false
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_bgm_fade_tw) and _bgm_fade_tw.is_valid():
+		_bgm_fade_tw.kill()
+	for p in [bgm_player, power_bgm_player, amb_player, splash_sfx_player]:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	for k in battle_bgm_players.keys():
+		var bp: AudioStreamPlayer = battle_bgm_players[k] as AudioStreamPlayer
+		if is_instance_valid(bp):
+			bp.stop()
+			bp.stream = null
+	for sp in sfx_pool:
+		if is_instance_valid(sp):
+			sp.stop()
+			sp.stream = null
+	bgm_cache.clear()
+	sfx_cache.clear()
+	_bgm_paths.clear()
+	_sfx_paths.clear()
+	_sfx_aliases.clear()
+	_sfx_missing.clear()
+	card_face_cache.clear()
+	Toon.clear_caches()
+	LialoIcons.clear_cache()
+	LialoTheme.clear_cache()
+	MpAnimFx.clear_static_caches()
+	BlenderVfxAnimator.clear_static_caches()
+	CinematicDirector.clear_static_caches()
+	load("res://scripts/fx_lib.gd").clear_static_caches()
+	load("res://scripts/sword_card_animator.gd").clear_static_caches()

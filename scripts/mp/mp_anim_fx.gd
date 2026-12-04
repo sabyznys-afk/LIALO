@@ -10,6 +10,10 @@ const CLASH_RING_PATH := "res://assets/ui/mp_card_clash_ring.png"
 static var _ring_tex_cache: Texture2D = null
 
 
+static func clear_static_caches() -> void:
+	_ring_tex_cache = null
+
+
 static func _get_ring_tex() -> Texture2D:
 	if _ring_tex_cache != null:
 		return _ring_tex_cache

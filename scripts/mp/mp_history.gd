@@ -3,6 +3,7 @@ extends RefCounted
 
 ## Persistent Multiplayer Preferences, Recent Opponents, W-L Records, and Quick Rematch History.
 
+const SaveStore := preload("res://scripts/core/save_store.gd")
 const HISTORY_PATH := "user://lialo_mp_history.json"
 const MAX_RECENT_PLAYERS := 12
 
@@ -39,16 +40,7 @@ static func get_default_data() -> Dictionary:
 static func load_data(path_override: String = "") -> Dictionary:
 	var p := _resolve_path(path_override)
 	var out := get_default_data()
-	if not FileAccess.file_exists(p):
-		return out
-	var f := FileAccess.open(p, FileAccess.READ)
-	if f == null:
-		return out
-	var txt := f.get_as_text()
-	f.close()
-	if txt.strip_edges().is_empty():
-		return out
-	var parsed: Variant = JSON.parse_string(txt)
+	var parsed: Variant = SaveStore.load_json_safe(p, p + ".bak")
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return out
 	var d := parsed as Dictionary
@@ -77,11 +69,7 @@ static func load_data(path_override: String = "") -> Dictionary:
 
 static func save_data(data: Dictionary, path_override: String = "") -> void:
 	var p := _resolve_path(path_override)
-	var f := FileAccess.open(p, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify(data, "\t"))
-	f.close()
+	SaveStore.save_json_atomic(p, data, p + ".bak")
 
 
 static func save_prefs(prefs: Dictionary, path_override: String = "") -> void:

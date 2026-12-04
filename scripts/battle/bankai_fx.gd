@@ -44,6 +44,7 @@ func _ready() -> void:
 	_root.add_child(_canvas)
 
 	_sfx_player = AudioStreamPlayer.new()
+	_sfx_player.bus = "SFX"
 	_sfx_player.volume_db = -3.0
 	add_child(_sfx_player)
 	_sfx_bankai = _load_bankai_stinger()

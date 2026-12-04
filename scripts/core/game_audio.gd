@@ -1,0 +1,257 @@
+extends Node
+## Unified Global Audio Manager & Stream Cache for LIALO.
+## Manages AudioServer buses (Master, Music, SFX, Ambience, UI), lazy cached loading,
+## anti-spam SFX pooling, and smooth crossfaded BGM playback.
+
+const POOL_SIZE := 16
+const SFX_DEFAULT_COOLDOWN_MS := 35
+const UI_COOLDOWN_MS := 45
+
+var _stream_cache: Dictionary = {}
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _sfx_idx: int = 0
+var _last_play_msec: Dictionary = {}
+
+var _bgm_decks: Array[AudioStreamPlayer] = []
+var _active_deck: int = 0
+var _bgm_tween: Tween = null
+var _amb_player: AudioStreamPlayer = null
+var _amb_tween: Tween = null
+
+var _master_muted: bool = false
+var _master_vol_pct: int = 100
+var _music_vol_pct: int = 75
+var _sfx_vol_pct: int = 85
+var _amb_vol_pct: int = 70
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for _i in range(POOL_SIZE):
+		var sp := AudioStreamPlayer.new()
+		sp.bus = "SFX"
+		add_child(sp)
+		_sfx_pool.append(sp)
+
+	for _d in range(2):
+		var bp := AudioStreamPlayer.new()
+		bp.bus = "Music"
+		bp.volume_db = -80.0
+		add_child(bp)
+		_bgm_decks.append(bp)
+
+	_amb_player = AudioStreamPlayer.new()
+	_amb_player.bus = "Ambience"
+	_amb_player.volume_db = -80.0
+	add_child(_amb_player)
+
+	var ev := get_node_or_null("/root/GameEvents")
+	if ev != null:
+		if ev.has_signal("audio_settings_changed"):
+			ev.connect("audio_settings_changed", Callable(self, "apply_options"))
+		if ev.has_signal("options_changed"):
+			ev.connect("options_changed", Callable(self, "apply_options"))
+
+
+func _exit_tree() -> void:
+	stop_all()
+	clear_caches()
+
+
+func stop_all() -> void:
+	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	if is_instance_valid(_amb_tween) and _amb_tween.is_valid():
+		_amb_tween.kill()
+	for sp in _sfx_pool:
+		if is_instance_valid(sp):
+			sp.stop()
+			sp.stream = null
+	for bp in _bgm_decks:
+		if is_instance_valid(bp):
+			bp.stop()
+			bp.stream = null
+	if is_instance_valid(_amb_player):
+		_amb_player.stop()
+		_amb_player.stream = null
+
+
+func clear_caches() -> void:
+	_stream_cache.clear()
+	_last_play_msec.clear()
+
+
+func get_cache_count() -> int:
+	return _stream_cache.size()
+
+
+func resolve_bus_for_sfx(key: String) -> String:
+	var k := key.to_lower()
+	if k.begins_with("ui_") or k.begins_with("btn_") or k == "card_hover":
+		return "UI"
+	return "SFX"
+
+
+func apply_options(opts: Dictionary) -> void:
+	_master_muted = bool(opts.get("muted", false))
+	_sfx_vol_pct = clampi(int(opts.get("sfx_volume", 85)), 0, 100)
+	_music_vol_pct = clampi(int(opts.get("music_volume", 75)), 0, 100)
+	_amb_vol_pct = clampi(int(opts.get("ambient_volume", 70)), 0, 100)
+	_master_vol_pct = clampi(int(opts.get("master_volume", 100)), 0, 100)
+
+	_apply_bus_level("Master", _master_vol_pct, _master_muted)
+	_apply_bus_level("Music", _music_vol_pct, _master_muted or _music_vol_pct <= 0)
+	_apply_bus_level("SFX", _sfx_vol_pct, _master_muted or _sfx_vol_pct <= 0)
+	_apply_bus_level("UI", _sfx_vol_pct, _master_muted or _sfx_vol_pct <= 0)
+	_apply_bus_level("Ambience", _amb_vol_pct, _master_muted or _amb_vol_pct <= 0)
+
+
+func set_muted(muted: bool) -> void:
+	_master_muted = muted
+	_apply_bus_level("Master", _master_vol_pct, _master_muted)
+
+
+func _apply_bus_level(bus_name: String, pct: int, muted: bool) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	AudioServer.set_bus_mute(idx, muted)
+	var lin := clampf(float(pct) / 100.0, 0.0001, 1.0)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(lin) if pct > 0 else -80.0)
+
+
+func get_stream(stem_or_path: String, loop: bool = false) -> AudioStream:
+	if stem_or_path == "":
+		return null
+	var stem := stem_or_path.get_basename() if (stem_or_path.ends_with(".mp3") or stem_or_path.ends_with(".wav")) else stem_or_path
+	var cache_key := "%s|%s" % [stem, "1" if loop else "0"]
+	if _stream_cache.has(cache_key):
+		return _stream_cache[cache_key] as AudioStream
+
+	var loaded: AudioStream = null
+	var mp3_path := stem + ".mp3"
+	if ResourceLoader.exists(mp3_path):
+		var st_mp3 := load(mp3_path)
+		if st_mp3 is AudioStreamMP3:
+			var dup := (st_mp3 as AudioStreamMP3).duplicate() as AudioStreamMP3
+			if dup != null:
+				dup.loop = loop
+				loaded = dup
+			else:
+				(st_mp3 as AudioStreamMP3).loop = loop
+				loaded = st_mp3
+	elif FileAccess.file_exists(mp3_path):
+		var raw := FileAccess.get_file_as_bytes(mp3_path)
+		if not raw.is_empty():
+			var mp3 := AudioStreamMP3.load_from_buffer(raw)
+			if mp3 != null:
+				mp3.loop = loop
+				loaded = mp3
+
+	if loaded == null:
+		loaded = _load_wav(stem + ".wav", loop)
+
+	if loaded != null:
+		_stream_cache[cache_key] = loaded
+	return loaded
+
+
+func _load_wav(path: String, loop: bool) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	var st := load(path)
+	if st is AudioStreamWAV:
+		var wav := st as AudioStreamWAV
+		if loop:
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			var bytes_per_sample := 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+			var chans := 2 if wav.stereo else 1
+			if bytes_per_sample > 0 and chans > 0:
+				wav.loop_end = int(wav.data.size() / (bytes_per_sample * chans))
+		else:
+			wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return st
+
+
+func play_sfx(key_or_stem: String, vol_db: float = -5.5, pitch: float = 1.0, bus: String = "", cooldown_ms: int = -1) -> void:
+	if _master_muted or _sfx_vol_pct <= 0:
+		return
+	var target_bus := bus if bus != "" else resolve_bus_for_sfx(key_or_stem)
+	var cd := cooldown_ms if cooldown_ms >= 0 else (UI_COOLDOWN_MS if target_bus == "UI" else SFX_DEFAULT_COOLDOWN_MS)
+	var now := Time.get_ticks_msec()
+	if cd > 0 and _last_play_msec.has(key_or_stem):
+		if now - int(_last_play_msec[key_or_stem]) < cd:
+			return
+	_last_play_msec[key_or_stem] = now
+
+	var path := key_or_stem if key_or_stem.begins_with("res://") else ("res://assets/audio/sfx_%s" % key_or_stem)
+	var stream := get_stream(path, false)
+	if stream == null:
+		return
+	play_stream(stream, vol_db, pitch, target_bus)
+
+
+func play_stream(stream: AudioStream, vol_db: float = -5.5, pitch: float = 1.0, bus: String = "SFX") -> void:
+	if stream == null or _sfx_pool.is_empty():
+		return
+	var p := _sfx_pool[_sfx_idx % _sfx_pool.size()]
+	_sfx_idx = (_sfx_idx + 1) % _sfx_pool.size()
+	if not is_instance_valid(p):
+		return
+	p.bus = bus
+	p.stream = stream
+	p.volume_db = vol_db
+	p.pitch_scale = clampf(pitch, 0.4, 2.2)
+	p.play()
+
+
+func play_bgm_stream(stream: AudioStream, vol_db: float = -6.0, fade_sec: float = 0.45, pitch: float = 1.0) -> void:
+	if _bgm_decks.size() < 2 or stream == null:
+		return
+	var cur := _bgm_decks[_active_deck]
+	if is_instance_valid(cur) and cur.playing and cur.stream == stream:
+		cur.pitch_scale = pitch
+		cur.volume_db = vol_db
+		return
+
+	var next_idx := 1 - _active_deck
+	var nxt := _bgm_decks[next_idx]
+	_active_deck = next_idx
+	if not is_instance_valid(nxt):
+		return
+	nxt.stream = stream
+	nxt.pitch_scale = pitch
+	nxt.volume_db = -42.0 if fade_sec > 0.02 else vol_db
+	nxt.play()
+
+	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	if fade_sec > 0.02 and is_inside_tree():
+		_bgm_tween = create_tween()
+		_bgm_tween.set_parallel(true)
+		_bgm_tween.tween_property(nxt, "volume_db", vol_db, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if is_instance_valid(cur) and cur.playing:
+			_bgm_tween.tween_property(cur, "volume_db", -50.0, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			_bgm_tween.chain().tween_callback(func():
+				if is_instance_valid(cur) and _bgm_decks[_active_deck] != cur:
+					cur.stop()
+			)
+	elif is_instance_valid(cur) and cur.playing:
+		cur.stop()
+
+
+func play_ambience_stream(stream: AudioStream, vol_db: float = -12.5, fade_sec: float = 0.4) -> void:
+	if not is_instance_valid(_amb_player) or stream == null:
+		return
+	if _amb_player.playing and _amb_player.stream == stream:
+		_amb_player.volume_db = vol_db
+		return
+	_amb_player.stream = stream
+	_amb_player.volume_db = -40.0 if fade_sec > 0.02 else vol_db
+	_amb_player.play()
+	if is_instance_valid(_amb_tween) and _amb_tween.is_valid():
+		_amb_tween.kill()
+	if fade_sec > 0.02 and is_inside_tree():
+		_amb_tween = create_tween()
+		_amb_tween.tween_property(_amb_player, "volume_db", vol_db, fade_sec)

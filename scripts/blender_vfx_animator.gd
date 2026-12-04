@@ -22,6 +22,10 @@ const PATH_DEFEAT_EXEC := "res://assets/models/vfx/defeat_execution_anim.glb"
 static var _scene_cache: Dictionary = {}
 
 
+static func clear_static_caches() -> void:
+	_scene_cache.clear()
+
+
 static func _load_scene(path: String) -> PackedScene:
 	if _scene_cache.has(path):
 		return _scene_cache[path] as PackedScene

@@ -745,18 +745,24 @@ func _build_stage_audio() -> void:
 
 func _build_audio_players() -> void:
 	_audio_player = AudioStreamPlayer.new()
+	_audio_player.bus = "SFX"
 	add_child(_audio_player)
 	for _si in range(6):
 		var sp := AudioStreamPlayer.new()
+		sp.bus = "SFX"
 		add_child(sp)
 		_sfx_pool.append(sp)
 	_bgm_calm_player = AudioStreamPlayer.new()
+	_bgm_calm_player.bus = "Music"
 	add_child(_bgm_calm_player)
 	_bgm_epic_player = AudioStreamPlayer.new()
+	_bgm_epic_player.bus = "Music"
 	add_child(_bgm_epic_player)
 	_bgm_climax_player = AudioStreamPlayer.new()
+	_bgm_climax_player.bus = "Music"
 	add_child(_bgm_climax_player)
 	_bgm_amb_player = AudioStreamPlayer.new()
+	_bgm_amb_player.bus = "Ambience"
 	add_child(_bgm_amb_player)
 
 

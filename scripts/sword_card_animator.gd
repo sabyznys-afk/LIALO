@@ -744,12 +744,14 @@ class _SwordVfxRig extends Node3D:
 		if vol_db <= -79.0:
 			return
 		_audio_draw = AudioStreamPlayer.new()
+		_audio_draw.bus = "SFX"
 		_audio_draw.stream = sfx_draw
 		_audio_draw.volume_db = vol_db
 		add_child(_audio_draw)
 		_audio_draw.play()
 
 		_audio_cleave = AudioStreamPlayer.new()
+		_audio_cleave.bus = "SFX"
 		_audio_cleave.stream = _sfx_cleave_stream
 		_audio_cleave.volume_db = vol_db + 1.5
 		_audio_cleave.pitch_scale = 1.04 if _is_knight_mist else 0.90

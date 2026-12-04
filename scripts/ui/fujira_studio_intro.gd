@@ -247,7 +247,7 @@ func _build_scene() -> void:
 	add_child(_fg_canvas)
 
 	_audio_player = AudioStreamPlayer.new()
-	_audio_player.bus = "Master"
+	_audio_player.bus = "SFX"
 	add_child(_audio_player)
 
 

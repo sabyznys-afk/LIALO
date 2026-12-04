@@ -4,6 +4,7 @@ class_name BattleRulesEngine
 ## Class Resonance, Blacksmith Infusions, and Mid-Battle Snapshot persistence.
 
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const SaveStore = preload("res://scripts/core/save_store.gd")
 
 const MID_BATTLE_SAVE_PATH := "user://lialo_mid_battle.json"
 
@@ -538,24 +539,22 @@ static func serialize_battle_snapshot(state: Dictionary) -> Dictionary:
 static func save_mid_battle(snapshot: Dictionary) -> bool:
 	if (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args()):
 		return true
-	var f := FileAccess.open(MID_BATTLE_SAVE_PATH, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(snapshot))
-	f.close()
-	return true
+	return SaveStore.save_json_atomic(MID_BATTLE_SAVE_PATH, snapshot, MID_BATTLE_SAVE_PATH + ".bak")
 
 
 static func load_mid_battle() -> Dictionary:
-	if not FileAccess.file_exists(MID_BATTLE_SAVE_PATH):
+	var parsed: Variant = SaveStore.load_json_safe(MID_BATTLE_SAVE_PATH, MID_BATTLE_SAVE_PATH + ".bak")
+	if not (parsed is Dictionary):
 		return {}
-	var txt := FileAccess.get_file_as_string(MID_BATTLE_SAVE_PATH)
-	if txt == "":
+	var d := parsed as Dictionary
+	if not (d.has("version") and d.has("era_id")):
 		return {}
-	var parsed: Variant = JSON.parse_string(txt)
-	return parsed as Dictionary if parsed is Dictionary else {}
+	return d
 
 
 static func clear_mid_battle() -> void:
 	if FileAccess.file_exists(MID_BATTLE_SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(MID_BATTLE_SAVE_PATH))
+	var bak_path := MID_BATTLE_SAVE_PATH + ".bak"
+	if FileAccess.file_exists(bak_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(bak_path))

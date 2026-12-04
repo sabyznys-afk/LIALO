@@ -38,6 +38,10 @@ const ACCENT_CRIMSON := Color(0.72, 0.24, 0.20, 1.0)
 static var _cached_fonts: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_cached_fonts.clear()
+
+
 static func _get_font(path: String) -> Font:
 	if _cached_fonts.has(path):
 		return _cached_fonts[path] as Font

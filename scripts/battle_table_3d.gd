@@ -410,6 +410,8 @@ var _combo_suggest_indices: Array[int] = []
 var _last_click_card_idx: int = -1
 var _last_click_ms: int = 0
 var _joy_focus_idx: int = 0
+var _is_headless: bool = false
+var _is_script_run: bool = false
 var _speed_toggle_btn: Button
 var _inspector_open_btn: Button
 var _boss_intent_pill: PanelContainer
@@ -813,6 +815,8 @@ var _suit_crest_cache: Dictionary = {}
 var pending_hornik_idx: int = -1
 
 func _ready() -> void:
+	_is_headless = (DisplayServer.get_name() == "headless")
+	_is_script_run = ("--script" in OS.get_cmdline_args())
 	_setup_dark_atmosphere_and_lighting()
 	_setup_3d_table_and_props()
 	_setup_opponent_shadow_and_hands()
@@ -12548,7 +12552,7 @@ func _process(delta: float) -> void:
 				if is_instance_valid(mb):
 					var base_x := float(mb.get_meta("base_x", mb.position.x))
 					mb.position.x = base_x + sin(t * 38.0 + float(bi) * 1.7) * 2.4
-		var is_hl_tick := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+		var is_hl_tick := _is_headless or _is_script_run
 		if not is_hl_tick:
 			mist_guess_timer = maxf(0.0, mist_guess_timer - delta)
 			var frac := clampf(mist_guess_timer / MIST_GUESS_DURATION, 0.0, 1.0)
@@ -13942,7 +13946,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
+		if event.keycode == KEY_ESCAPE or event.is_action_pressed("lialo_cancel"):
 			if suit_modal and suit_modal.visible:
 				pass
 			else:
@@ -13950,11 +13954,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				emit_signal("open_options_requested")
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode == KEY_TAB:
+		if event.keycode == KEY_TAB or event.is_action_pressed("lialo_view_toggle"):
 			toggle_camera_view_mode(true)
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode == KEY_L:
+		if event.keycode == KEY_L or event.is_action_pressed("lialo_combat_log"):
 			if combat_log_drawer != null:
 				combat_log_drawer.toggle()
 			get_viewport().set_input_as_handled()
@@ -13979,7 +13983,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_camera_view_mode(true)
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_W:
+		elif event.keycode == KEY_W or event.is_action_pressed("lialo_play"):
 			if not is_player_turn or busy_animating:
 				get_viewport().set_input_as_handled()
 				return
@@ -14050,20 +14054,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				_whisper_tutorial_nudge(_tr("Follow the task above first!", "Splň nejdřív úkol nahoře!"))
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_S or event.keycode == KEY_D:
+		elif event.keycode == KEY_S or event.keycode == KEY_D or event.is_action_pressed("lialo_draw"):
 			if _try_quick_draw_action():
 				get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_R and not tutorial_mode:
+		elif (event.keycode == KEY_R or event.is_action_pressed("lialo_sort")) and not tutorial_mode:
 			var next_sort := "suit" if hand_sort_pref == "rank" else ("power" if hand_sort_pref == "suit" else "rank")
 			_sort_player_hand(next_sort)
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_I and not tutorial_mode:
+		elif (event.keycode == KEY_I or event.is_action_pressed("lialo_deck_inspect")) and not tutorial_mode:
 			_open_pile_inspector_modal(not Input.is_key_pressed(KEY_SHIFT))
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_H:
+		elif event.keycode == KEY_H or event.is_action_pressed("lialo_help"):
 			if is_instance_valid(_shortcut_hint_pill):
 				_shortcut_hint_pill.visible = not _shortcut_hint_pill.visible
 			get_viewport().set_input_as_handled()
@@ -14072,7 +14076,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_redraw_staged_cards()
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_V and not opening_turn_committed and not opening_veto_used and ((not tutorial_mode) or (tutorial_step == 1 and tutorial_substep == 0)):
+		elif (event.keycode == KEY_V or event.is_action_pressed("lialo_veto")) and not opening_turn_committed and not opening_veto_used and ((not tutorial_mode) or (tutorial_step == 1 and tutorial_substep == 0)):
 			_perform_opening_veto_hand()
 			get_viewport().set_input_as_handled()
 			return
@@ -14106,11 +14110,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	# #29 Gamepad / Steam Deck Navigation & Combat Controls
 	if event is InputEventJoypadButton and event.pressed and not busy_animating:
 		var jb := (event as InputEventJoypadButton).button_index
-		if jb == JOY_BUTTON_DPAD_LEFT and player_hand.size() > 0:
+		if (event.is_action_pressed("lialo_veto") or jb == JOY_BUTTON_BACK) and not opening_turn_committed and not opening_veto_used and ((not tutorial_mode) or (tutorial_step == 1 and tutorial_substep == 0)):
+			_perform_opening_veto_hand()
+			get_viewport().set_input_as_handled()
+			return
+		elif (jb == JOY_BUTTON_DPAD_LEFT or event.is_action_pressed("lialo_card_prev")) and player_hand.size() > 0:
 			_joy_focus_idx = wrapi(_joy_focus_idx - 1, 0, player_hand.size())
 			hovered_card_idx = _joy_focus_idx
 			emit_signal("play_sfx_requested", "card_hover")
-		elif jb == JOY_BUTTON_DPAD_RIGHT and player_hand.size() > 0:
+		elif (jb == JOY_BUTTON_DPAD_RIGHT or event.is_action_pressed("lialo_card_next")) and player_hand.size() > 0:
 			_joy_focus_idx = wrapi(_joy_focus_idx + 1, 0, player_hand.size())
 			hovered_card_idx = _joy_focus_idx
 			emit_signal("play_sfx_requested", "card_hover")
@@ -14118,18 +14126,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			_handle_card_click_or_drop(_joy_focus_idx, false)
 		elif jb == JOY_BUTTON_Y and is_player_turn and _joy_focus_idx >= 0 and _joy_focus_idx < player_hand.size():
 			_toggle_stage_card(_joy_focus_idx)
-		elif jb == JOY_BUTTON_X:
+		elif jb == JOY_BUTTON_X or event.is_action_pressed("lialo_draw"):
 			_try_quick_draw_action()
-		elif jb == JOY_BUTTON_B:
+		elif jb == JOY_BUTTON_B or event.is_action_pressed("lialo_cancel"):
 			staged_card_indices.clear()
 			_rebuild_all_3d_hands()
-		elif jb == JOY_BUTTON_LEFT_SHOULDER and not tutorial_mode:
+		elif (jb == JOY_BUTTON_LEFT_SHOULDER or event.is_action_pressed("lialo_sort")) and not tutorial_mode:
 			var next_s := "suit" if hand_sort_pref == "rank" else ("power" if hand_sort_pref == "suit" else "rank")
 			_sort_player_hand(next_s)
-		elif jb == JOY_BUTTON_RIGHT_SHOULDER:
+		elif jb == JOY_BUTTON_RIGHT_SHOULDER or event.is_action_pressed("lialo_view_toggle"):
 			toggle_camera_view_mode(true)
 		get_viewport().set_input_as_handled()
 		return
+
+	if event.is_pressed() and not event.is_echo() and not (event is InputEventMouseButton):
+		if event.is_action_pressed("lialo_card_prev") and player_hand.size() > 0:
+			_joy_focus_idx = wrapi(_joy_focus_idx - 1, 0, player_hand.size())
+			hovered_card_idx = _joy_focus_idx
+			emit_signal("play_sfx_requested", "card_hover")
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("lialo_card_next") and player_hand.size() > 0:
+			_joy_focus_idx = wrapi(_joy_focus_idx + 1, 0, player_hand.size())
+			hovered_card_idx = _joy_focus_idx
+			emit_signal("play_sfx_requested", "card_hover")
+			get_viewport().set_input_as_handled()
+			return
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed:
@@ -15554,7 +15576,7 @@ func _execute_balatro_stagger_timeline(
 	# Per-card crisp kinetic hop (Card Value × Running Count)
 	for ci in range(chip_steps.size()):
 		await get_tree().create_timer(_pace(0.14)).timeout
-		if token != _stagger_seq_token or not is_inside_tree() or not visible:
+		if not is_instance_valid(self) or token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return
 		step_cursor += 1
 		var st: Dictionary = chip_steps[ci]
@@ -16427,7 +16449,7 @@ func _run_ai_item_review_stage(my_ai_seq: int) -> void:
 	set_camera_view_mode(CameraViewMode.RIVAL_ITEMS, false)
 	wager_showcase_boost = 0.75
 	await get_tree().create_timer(_pace(0.45)).timeout
-	if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
+	if not is_instance_valid(self) or my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 		return
 
 	var want_item := opp_item_charges > 0 and (ai_hp <= 5 or (match_turn_count % 3 == 1 and ai_score < target_score))
@@ -16930,7 +16952,7 @@ func _finish_ai_3d_turn() -> void:
 	_rebuild_all_3d_hands()
 	_refresh_table_labels()
 	await get_tree().create_timer(_pace(0.18)).timeout
-	if my_sess != _battle_session_token or my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
+	if not is_instance_valid(self) or my_sess != _battle_session_token or my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 		return
 	if _check_win_or_redeal():
 		return

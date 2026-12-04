@@ -8,10 +8,12 @@ class_name LialoCatalog
 ## - 6 Alchymistických Elixírov na Deck Sculpting (Remove, Duplicate, Suit Transmute, Foil/Holo/Poly Infusion)
 ## - 5 historických ér × 3 eskalované štádiá (Ascension 1–10 + Endless Mode Epoch 6+)
 
+const SaveStore := preload("res://scripts/core/save_store.gd")
 const PROFILE_PATH := "user://lialo_profile.cfg"
 const PROFILE_BACKUP_PATH := "user://lialo_profile.cfg.bak"
 const PROFILE_RESET_BACKUP_PATH := "user://lialo_profile_before_reset.cfg"
 const OPTIONS_PATH := "user://lialo_options.cfg"
+const OPTIONS_BACKUP_PATH := "user://lialo_options.cfg.bak"
 const ALPHA_VERSION := "Alpha v0.2.0"
 const ALPHA_BUILD_DATE := "2026-12-03"
 const SAVE_SCHEMA_VERSION := 2
@@ -1607,8 +1609,8 @@ static func get_default_options() -> Dictionary:
 
 static func load_options() -> Dictionary:
 	var opts := get_default_options()
-	var cfg := ConfigFile.new()
-	if cfg.load(OPTIONS_PATH) != OK:
+	var cfg := SaveStore.load_config_safe(OPTIONS_PATH, OPTIONS_BACKUP_PATH, "general")
+	if cfg == null or cfg.get_sections().is_empty():
 		return opts
 	var l := str(cfg.get_value("general", "language", "cs"))
 	opts["language"] = l if (l == "en" or l == "cs") else "cs"
@@ -1656,7 +1658,7 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("controls", "cam_sensitivity", clampf(float(opts.get("cam_sensitivity", 1.0)), 0.4, 2.2))
 	cfg.set_value("controls", "mp_freelook_enabled", bool(opts.get("mp_freelook_enabled", true)))
 	cfg.set_value("controls", "mp_freelook_sensitivity", clampf(float(opts.get("mp_freelook_sensitivity", 1.0)), 0.4, 2.0))
-	cfg.save(OPTIONS_PATH)
+	SaveStore.save_config_atomic(OPTIONS_PATH, cfg, OPTIONS_BACKUP_PATH)
 
 static func sanitize_profile(prof: Dictionary) -> Dictionary:
 	# Strip archived Power Cards (e.g. SPEC_PRISM) and unknown power card IDs from custom_cards & unlocked_cards
@@ -1965,14 +1967,9 @@ static func delete_saved_deck(prof: Dictionary, deck_id: String) -> void:
 
 static func load_profile() -> Dictionary:
 	var prof := get_default_profile()
-	var cfg := ConfigFile.new()
-	var err := cfg.load(PROFILE_PATH)
-	if err != OK or not cfg.has_section("run"):
-		cfg = ConfigFile.new()
-		if FileAccess.file_exists(PROFILE_BACKUP_PATH) and cfg.load(PROFILE_BACKUP_PATH) == OK and cfg.has_section("run"):
-			push_warning("Primary save failed to load; recovered cleanly from backup: " + PROFILE_BACKUP_PATH)
-		else:
-			return sanitize_profile(prof)
+	var cfg := SaveStore.load_config_safe(PROFILE_PATH, PROFILE_BACKUP_PATH, "run")
+	if cfg == null or not cfg.has_section("run"):
+		return sanitize_profile(prof)
 	prof["save_schema_version"] = int(cfg.get_value("run", "save_schema_version", 1))
 	prof["gold"] = int(cfg.get_value("run", "gold", prof["gold"]))
 	var diff_v := str(cfg.get_value("run", "campaign_difficulty", prof["campaign_difficulty"]))
@@ -2136,6 +2133,8 @@ static func reset_profile() -> Dictionary:
 	var mid_p := "user://lialo_mid_battle.json"
 	if FileAccess.file_exists(mid_p):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(mid_p))
+	if FileAccess.file_exists(mid_p + ".bak"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(mid_p + ".bak"))
 	var fresh := get_default_profile()
 	save_profile(fresh)
 	return fresh
@@ -2143,10 +2142,6 @@ static func reset_profile() -> Dictionary:
 
 static func save_profile(prof: Dictionary) -> void:
 	sanitize_profile(prof)
-	if FileAccess.file_exists(PROFILE_PATH):
-		var chk_cfg := ConfigFile.new()
-		if chk_cfg.load(PROFILE_PATH) == OK:
-			DirAccess.copy_absolute(ProjectSettings.globalize_path(PROFILE_PATH), ProjectSettings.globalize_path(PROFILE_BACKUP_PATH))
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "save_schema_version", SAVE_SCHEMA_VERSION)
 	cfg.set_value("run", "gold", int(prof.get("gold", 200)))
@@ -2199,7 +2194,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))
 	cfg.set_value("story", "ending_unlocked", prof.get("ending_unlocked", []))
 	cfg.set_value("story", "secret_pages_found", prof.get("secret_pages_found", []))
-	cfg.save(PROFILE_PATH)
+	SaveStore.save_config_atomic(PROFILE_PATH, cfg, PROFILE_BACKUP_PATH)
 
 static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Array[Dictionary]:
 	var offers: Array[Dictionary] = []

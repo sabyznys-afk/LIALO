@@ -26,6 +26,10 @@ signal power_bgm_requested(slug: String, active: bool)
 
 static var _glb_cache: Dictionary = {}
 
+
+static func clear_static_caches() -> void:
+	_glb_cache.clear()
+
 var _host_table: Node3D = null
 var _cam: Camera3D = null
 var _hud_layer: Control = null
