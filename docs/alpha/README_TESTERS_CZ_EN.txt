@@ -1,6 +1,6 @@
 ========================================================================
 LIALO — Alpha v0.2.0 (Tester Build / Testovací verze)
-Fujara Studios • Historical Prší Roguelike & Deckbuilder
+Fujira Studios • Historical Prší Roguelike & Deckbuilder
 ========================================================================
 
 [CZ] JAK HRÁT A TESTOVAT
@@ -30,7 +30,7 @@ OVLÁDÁNÍ V BITVĚ:
 - [F12]                      : HLÁŠENÍ CHYB (uloží screenshot + diagnostiku a zkopíruje do schránky!)
 
 UKLÁDÁNÍ & RESET POSTUPU:
-- Pozice a profil se ukládají do: %APPDATA%\Godot\app_userdata\LIALO — Fujara Studios\
+- Pozice a profil se ukládají do: %APPDATA%\Godot\app_userdata\LIALO — Fujara Studios\ (od v0.3.0 automaticky migrováno do LIALO — Fujira Studios\)
 - Automatická záloha lialo_profile.cfg.bak se vytváří před každým uložením.
 - Pro test nového průchodu použij v Nastavení tlačítko „Resetovat Alpha postup“
   (vyžaduje dvojí potvrzení kliknutím).
