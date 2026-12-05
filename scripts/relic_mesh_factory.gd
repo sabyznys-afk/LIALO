@@ -1030,6 +1030,8 @@ static func build_sword_3d_mesh(skin_id: String, sk: Dictionary = {}) -> Node3D:
 	var trail_col: Color = sk.get("trail_col", Color(0.95, 0.28, 0.28))
 
 	var glb_sw := _load_glb("res://assets/models/swords/%s.glb" % skin_id)
+	if glb_sw == null:
+		glb_sw = _load_glb("res://assets/models/%s.glb" % skin_id)
 	if glb_sw != null:
 		glb_sw.name = "HeroSwordGLB"
 		root.add_child(glb_sw)

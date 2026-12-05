@@ -11,10 +11,13 @@ var _stream_cache: Dictionary = {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_idx: int = 0
 var _last_play_msec: Dictionary = {}
+var _throttled_sfx_count: int = 0
 
 var _bgm_decks: Array[AudioStreamPlayer] = []
 var _active_deck: int = 0
 var _bgm_tween: Tween = null
+var _bgm_duck_tween: Tween = null
+var _bgm_duck_db: float = 0.0
 var _amb_player: AudioStreamPlayer = null
 var _amb_tween: Tween = null
 
@@ -23,6 +26,32 @@ var _master_vol_pct: int = 100
 var _music_vol_pct: int = 75
 var _sfx_vol_pct: int = 85
 var _amb_vol_pct: int = 70
+
+
+func get_throttled_count() -> int:
+	return _throttled_sfx_count
+
+
+func reset_throttled_count() -> void:
+	_throttled_sfx_count = 0
+
+
+func get_current_duck_db() -> float:
+	return _bgm_duck_db
+
+
+func duck_bgm(duck_db: float = -6.0, hold_sec: float = 1.6) -> void:
+	if is_instance_valid(_bgm_duck_tween) and _bgm_duck_tween.is_valid():
+		_bgm_duck_tween.kill()
+	_bgm_duck_db = clampf(duck_db, -24.0, 0.0)
+	_apply_bus_level_with_offset("Music", _music_vol_pct, _master_muted or _music_vol_pct <= 0, _bgm_duck_db)
+	if is_inside_tree() and hold_sec > 0.05:
+		_bgm_duck_tween = create_tween()
+		_bgm_duck_tween.tween_interval(hold_sec)
+		_bgm_duck_tween.tween_method(func(v: float) -> void:
+			_bgm_duck_db = v
+			_apply_bus_level_with_offset("Music", _music_vol_pct, _master_muted or _music_vol_pct <= 0, _bgm_duck_db),
+			_bgm_duck_db, 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _ready() -> void:
@@ -61,6 +90,10 @@ func _exit_tree() -> void:
 func stop_all() -> void:
 	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
 		_bgm_tween.kill()
+	if is_instance_valid(_bgm_duck_tween) and _bgm_duck_tween.is_valid():
+		_bgm_duck_tween.kill()
+	_bgm_duck_db = 0.0
+	_apply_bus_level_with_offset("Music", _music_vol_pct, _master_muted or _music_vol_pct <= 0, 0.0)
 	if is_instance_valid(_amb_tween) and _amb_tween.is_valid():
 		_amb_tween.kill()
 	for sp in _sfx_pool:
@@ -100,7 +133,7 @@ func apply_options(opts: Dictionary) -> void:
 	_master_vol_pct = clampi(int(opts.get("master_volume", 100)), 0, 100)
 
 	_apply_bus_level("Master", _master_vol_pct, _master_muted)
-	_apply_bus_level("Music", _music_vol_pct, _master_muted or _music_vol_pct <= 0)
+	_apply_bus_level_with_offset("Music", _music_vol_pct, _master_muted or _music_vol_pct <= 0, _bgm_duck_db)
 	_apply_bus_level("SFX", _sfx_vol_pct, _master_muted or _sfx_vol_pct <= 0)
 	_apply_bus_level("UI", _sfx_vol_pct, _master_muted or _sfx_vol_pct <= 0)
 	_apply_bus_level("Ambience", _amb_vol_pct, _master_muted or _amb_vol_pct <= 0)
@@ -112,12 +145,16 @@ func set_muted(muted: bool) -> void:
 
 
 func _apply_bus_level(bus_name: String, pct: int, muted: bool) -> void:
+	_apply_bus_level_with_offset(bus_name, pct, muted, 0.0)
+
+
+func _apply_bus_level_with_offset(bus_name: String, pct: int, muted: bool, offset_db: float) -> void:
 	var idx := AudioServer.get_bus_index(bus_name)
 	if idx < 0:
 		return
 	AudioServer.set_bus_mute(idx, muted)
 	var lin := clampf(float(pct) / 100.0, 0.0001, 1.0)
-	AudioServer.set_bus_volume_db(idx, linear_to_db(lin) if pct > 0 else -80.0)
+	AudioServer.set_bus_volume_db(idx, (linear_to_db(lin) + offset_db) if pct > 0 else -80.0)
 
 
 func get_stream(stem_or_path: String, loop: bool = false) -> AudioStream:
@@ -182,6 +219,7 @@ func play_sfx(key_or_stem: String, vol_db: float = -5.5, pitch: float = 1.0, bus
 	var now := Time.get_ticks_msec()
 	if cd > 0 and _last_play_msec.has(key_or_stem):
 		if now - int(_last_play_msec[key_or_stem]) < cd:
+			_throttled_sfx_count += 1
 			return
 	_last_play_msec[key_or_stem] = now
 

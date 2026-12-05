@@ -1,11 +1,11 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
-uniform vec4 deep_col : source_color = vec4(0.03, 0.14, 0.22, 1.0);
-uniform vec4 shallow_col : source_color = vec4(0.08, 0.36, 0.44, 1.0);
-uniform vec4 foam_col : source_color = vec4(0.84, 0.90, 0.88, 1.0);
-uniform float wave_amp = 0.18;
-uniform float wave_freq = 0.42;
+uniform vec4 deep_col : source_color = vec4(0.055, 0.175, 0.215, 1.0);
+uniform vec4 shallow_col : source_color = vec4(0.145, 0.365, 0.385, 1.0);
+uniform vec4 foam_col : source_color = vec4(0.86, 0.82, 0.72, 1.0);
+uniform float wave_amp = 0.11;
+uniform float wave_freq = 0.24;
 
 varying vec3 v_world_pos;
 
@@ -36,23 +36,23 @@ void vertex() {
 }
 
 void fragment() {
-	float t = TIME * 0.35;
+	float t = TIME * 0.26;
 	vec2 p = v_world_pos.xz;
-	float n1 = noise(p * 0.45 + vec2(t, -t * 0.6));
-	float n2 = noise(p * 1.15 - vec2(t * 0.8, t * 0.5));
-	float crest = smoothstep(0.62, 0.86, n1 * 0.6 + n2 * 0.4 + v_world_pos.y * 0.85);
+	float n1 = noise(p * 0.22 + vec2(t, -t * 0.5));
+	float n2 = noise(p * 0.48 - vec2(t * 0.65, t * 0.4));
+	float crest = smoothstep(0.66, 0.92, n1 * 0.65 + n2 * 0.35 + v_world_pos.y * 0.70);
 
-	// Subtle nautical chart grid etched onto the ocean
-	float gx = smoothstep(0.96, 1.0, abs(cos(p.x * 0.35)));
-	float gz = smoothstep(0.96, 1.0, abs(cos(p.y * 0.35)));
-	float grid = max(gx, gz) * 0.12;
+	// Soft woodcut nautical chart grid etched gently onto the parchment-turquoise ocean
+	float gx = smoothstep(0.975, 1.0, abs(cos(p.x * 0.28)));
+	float gz = smoothstep(0.975, 1.0, abs(cos(p.y * 0.28)));
+	float grid = max(gx, gz) * 0.085;
 
-	float dist_fade = smoothstep(14.0, 38.0, length(p));
-	vec3 col = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.25, 0.85, n1) * 0.7 + dist_fade * 0.3);
-	col = mix(col, foam_col.rgb, crest * 0.45);
-	col += vec3(0.45, 0.65, 0.62) * grid * (1.0 - dist_fade);
+	float dist_fade = smoothstep(10.0, 30.0, length(p));
+	vec3 col = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.22, 0.86, n1) * 0.68 + dist_fade * 0.32);
+	col = mix(col, foam_col.rgb, crest * 0.26);
+	col += vec3(0.46, 0.58, 0.52) * grid * (1.0 - dist_fade);
 
 	ALBEDO = col;
-	ROUGHNESS = 0.52;
-	METALLIC = 0.06;
+	ROUGHNESS = 0.62;
+	METALLIC = 0.03;
 }

@@ -231,7 +231,7 @@ func get_projected_station_rects() -> Dictionary:
 	var res := {}
 	for key in _row_widgets.keys():
 		var w_row: Control = _row_widgets[key].get("row", null) as Control
-		if is_instance_valid(w_row):
+		if is_instance_valid(w_row) and w_row.visible:
 			res[key] = w_row.get_global_rect()
 	if is_instance_valid(_codex_keys_lbl):
 		res["codex"] = _codex_keys_lbl.get_global_rect()

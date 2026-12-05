@@ -623,22 +623,26 @@ func _build_hud() -> void:
 	margin.add_child(vbox)
 
 	_info_city_lbl = Label.new()
+	_info_city_lbl.add_theme_font_override("font", LialoTheme.display_font())
 	_info_city_lbl.add_theme_font_size_override("font_size", 21)
 	_info_city_lbl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.42))
 	vbox.add_child(_info_city_lbl)
 
 	_info_opp_lbl = Label.new()
+	_info_opp_lbl.add_theme_font_override("font", LialoTheme.body_font())
 	_info_opp_lbl.add_theme_font_size_override("font_size", 15)
 	_info_opp_lbl.add_theme_color_override("font_color", Color(0.94, 0.90, 0.82))
 	_info_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_info_opp_lbl)
 
 	_info_stats_lbl = Label.new()
+	_info_stats_lbl.add_theme_font_override("font", LialoTheme.body_font())
 	_info_stats_lbl.add_theme_font_size_override("font_size", 14)
 	_info_stats_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.72))
 	vbox.add_child(_info_stats_lbl)
 
 	_info_mod_lbl = Label.new()
+	_info_mod_lbl.add_theme_font_override("font", LialoTheme.body_font())
 	_info_mod_lbl.add_theme_font_size_override("font_size", 13)
 	_info_mod_lbl.add_theme_color_override("font_color", Color(0.88, 0.76, 0.56))
 	_info_mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -652,6 +656,7 @@ func _build_hud() -> void:
 	_enter_btn = Button.new()
 	_enter_btn.custom_minimum_size = Vector2(0, 44)
 	_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_enter_btn.add_theme_font_override("font", LialoTheme.display_font())
 	_enter_btn.add_theme_font_size_override("font_size", 16)
 	_enter_btn.add_theme_color_override("font_color", Color(0.12, 0.08, 0.03))
 	_enter_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.92, 0.72, 0.24), Color(1.0, 0.90, 0.55), 2, 8))
@@ -665,6 +670,7 @@ func _build_hud() -> void:
 
 	_story_btn = Button.new()
 	_story_btn.custom_minimum_size = Vector2(96, 44)
+	_story_btn.add_theme_font_override("font", LialoTheme.display_font())
 	_story_btn.add_theme_font_size_override("font_size", 14)
 	_story_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
 	_story_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.94), Color(0.76, 0.58, 0.24), 2, 8))

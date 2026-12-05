@@ -175,7 +175,8 @@ var top_down_manual: bool = false
 var _top_down_auto_timer: float = 0.0
 var _cam_blend: float = 0.0
 
-var seat_nodes: Dictionary = {} # seat_idx -> {root, avatar, hand_grp, deck_mesh, sword, turn_ring, lbl, hit_area}
+var seat_nodes: Dictionary = {} # seat_idx -> {root, avatar, hand_grp, deck_mesh, sword, turn_ring, turn_light, portrait, lbl, hit_area}
+var _mp_candle_lights: Array[OmniLight3D] = []
 var _built_seat_count: int = -1
 var _discard_visual_count: int = 0
 var _toast_msg: String = ""
@@ -199,6 +200,9 @@ func _ready() -> void:
 	_build_3d_tavern()
 	_setup_mp_fpp_hand()
 	_build_hud()
+	var ge := get_node_or_null("/root/GameEvents")
+	if ge != null and ge.has_signal("language_changed"):
+		ge.connect("language_changed", Callable(self, "_refresh_localized_hud"))
 	if mp_net != null:
 		mp_net.public_state_received.connect(_on_public_state)
 		mp_net.private_hand_received.connect(_on_private_hand)
@@ -211,6 +215,22 @@ func _ready() -> void:
 		if not mp_net.last_private_packet.is_empty():
 			var lp: Dictionary = mp_net.last_private_packet
 			_on_private_hand(int(lp["seat"]), lp["hand"], lp["items"], lp["meta"])
+
+
+func _refresh_localized_hud(_new_lang: String = "") -> void:
+	LialoTheme.refresh_font_fallbacks(LialoI18n.get_language())
+	_ensure_fonts()
+	var exit_btn := hud_root.find_child("MpLeaveBtn", true, false) as Button if is_instance_valid(hud_root) else null
+	if is_instance_valid(exit_btn):
+		exit_btn.text = LialoI18n.tr_key("ui.mp_battle.leave_short", {}, "← Leave")
+	if is_instance_valid(combat_log_toggle_btn):
+		combat_log_toggle_btn.text = LialoI18n.tr_key("ui.mp_battle.log_btn", {}, "Log [L]")
+	if is_instance_valid(cancel_btn):
+		cancel_btn.text = LialoI18n.tr_key("ui.mp_battle.cancel", {}, "Cancel")
+	if not public_state.is_empty():
+		_on_public_state(public_state)
+	else:
+		_refresh_target_and_actions()
 
 
 func _exit_tree() -> void:
@@ -268,6 +288,14 @@ func _process(delta: float) -> void:
 			tp.rotation_degrees.x = lerpf(tp.rotation_degrees.x, 4.5 if is_t else 0.0, clampf(delta * 5.0, 0.0, 1.0))
 		if is_instance_valid(hp):
 			hp.rotation_degrees.y = sin(_mp_anim_t * 0.85 + ph) * (6.0 if is_t else 3.5)
+		var tl := sn.get("turn_light") as OmniLight3D
+		if is_instance_valid(tl) and tl.visible:
+			tl.light_energy = 0.78 + sin(_mp_anim_t * 4.5 + ph) * 0.16
+
+	for ci in range(_mp_candle_lights.size()):
+		var cl := _mp_candle_lights[ci]
+		if is_instance_valid(cl):
+			cl.light_energy = 0.54 + sin(_mp_anim_t * 7.2 + float(ci) * 2.1) * 0.08 + cos(_mp_anim_t * 11.3 + float(ci)) * 0.05
 
 	if _top_down_auto_timer > 0.0:
 		_top_down_auto_timer = maxf(0.0, _top_down_auto_timer - delta)
@@ -490,6 +518,10 @@ func _build_3d_tavern() -> void:
 	else:
 		vista_era = str(History.load_data().get("last_vista_era", "stredovek"))
 	tavern_env.build(self, vista_era, Vector2(0.0, 0.0))
+	if is_instance_valid(tavern_env.table_spot_light):
+		tavern_env.table_spot_light.light_color = Color(1.0, 0.88, 0.68)
+		tavern_env.table_spot_light.light_energy = 2.65
+	_spawn_mp_table_candles()
 
 	# Center Discard Anchor & Suit Indicator (Campaign-aligned)
 	discard_pile_root = Node3D.new()
@@ -609,14 +641,25 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 
 		var scol: Color = s.get("color", Color(0.85, 0.68, 0.30))
 
-		# Turn glow ring on felt
+		# Golden active-turn halo on table felt
 		var ring := MeshInstance3D.new()
-		var tor := TorusMesh.new(); tor.inner_radius = 0.22; tor.outer_radius = 0.255; tor.rings = 24; tor.ring_segments = 8
+		var tor := TorusMesh.new(); tor.inner_radius = 0.23; tor.outer_radius = 0.275; tor.rings = 28; tor.ring_segments = 8
 		ring.mesh = tor
-		ring.position = Vector3(0.0, 0.008, 0.0)
-		ring.material_override = Toon.mat(scol, "", 0.0, Vector2.ONE, scol * 1.8)
+		ring.position = Vector3(0.0, 0.009, 0.0)
+		var ring_col := Color(1.0, 0.84, 0.24)
+		ring.material_override = Toon.mat(ring_col, "", 0.0, Vector2.ONE, ring_col * 2.2)
 		ring.visible = false
 		sroot.add_child(ring)
+
+		var turn_light: OmniLight3D = null
+		if not is_local:
+			turn_light = OmniLight3D.new()
+			turn_light.position = Vector3(0.0, 0.76, 0.12)
+			turn_light.light_color = Color(1.0, 0.82, 0.34)
+			turn_light.omni_range = 1.65
+			turn_light.light_energy = 0.85
+			turn_light.visible = false
+			sroot.add_child(turn_light)
 
 		var char_id := str(s.get("character_id", ""))
 		if char_id == "":
@@ -717,6 +760,26 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 			hand_grp.position = Vector3(0.0, 0.27, 0.04)
 		sroot.add_child(hand_grp)
 
+		var portrait_sp: Sprite3D = null
+		if not is_local:
+			var crest_tex := Toon.tex(seat_back_p)
+			if crest_tex != null:
+				var p_holder := Node3D.new()
+				p_holder.position = Vector3(-0.30, 0.34, 0.24)
+				p_holder.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+				sroot.add_child(p_holder)
+				var frame_m := MeshInstance3D.new()
+				var fb := BoxMesh.new()
+				fb.size = Vector3(0.145, 0.195, 0.014)
+				frame_m.mesh = fb
+				frame_m.material_override = Toon.pbr(Color(0.76, 0.56, 0.22), "", 0.32, 0.72)
+				p_holder.add_child(frame_m)
+				portrait_sp = Sprite3D.new()
+				portrait_sp.texture = crest_tex
+				portrait_sp.pixel_size = 0.00024
+				portrait_sp.position = Vector3(0.0, 0.0, 0.010)
+				p_holder.add_child(portrait_sp)
+
 		var lbl := Label3D.new()
 		lbl.position = Vector3(0.0, 0.08, 0.34)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -742,8 +805,51 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 			"deck_mesh": deck_m,
 			"sword": sword_p,
 			"turn_ring": ring,
+			"turn_light": turn_light,
+			"portrait": portrait_sp,
 			"lbl": lbl,
 		}
+
+
+func _spawn_mp_table_candles() -> void:
+	for old_c in _mp_candle_lights:
+		if is_instance_valid(old_c):
+			old_c.queue_free()
+	_mp_candle_lights.clear()
+	var wax_mat := Toon.mat(Color(0.92, 0.84, 0.66), "", 0.010)
+	var wick_mat := StandardMaterial3D.new()
+	wick_mat.albedo_color = Color(1.0, 0.78, 0.32)
+	wick_mat.emission_enabled = true
+	wick_mat.emission = Color(1.0, 0.66, 0.22)
+	wick_mat.emission_energy_multiplier = 2.4
+	var brass_mat := Toon.pbr(Color(0.72, 0.54, 0.22), "", 0.32, 0.75)
+	for pos in [
+		Vector3(-0.92, 0.825, -0.68),
+		Vector3(0.92, 0.825, -0.68),
+		Vector3(-0.88, 0.825, 0.56),
+	]:
+		var holder := Node3D.new()
+		holder.position = pos
+		add_child(holder)
+		var dish := MeshInstance3D.new()
+		var dm := CylinderMesh.new(); dm.top_radius = 0.048; dm.bottom_radius = 0.056; dm.height = 0.016
+		dish.mesh = dm; dish.material_override = brass_mat; dish.position.y = 0.008
+		holder.add_child(dish)
+		var cyl := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.024; cm.bottom_radius = 0.028; cm.height = 0.11
+		cyl.mesh = cm; cyl.material_override = wax_mat; cyl.position.y = 0.068
+		holder.add_child(cyl)
+		var flame := MeshInstance3D.new()
+		var fm := SphereMesh.new(); fm.radius = 0.015; fm.height = 0.034
+		flame.mesh = fm; flame.material_override = wick_mat; flame.position.y = 0.136
+		holder.add_child(flame)
+		var om := OmniLight3D.new()
+		om.position = Vector3(0.0, 0.18, 0.0)
+		om.light_color = Color(1.0, 0.72, 0.34)
+		om.omni_range = 2.6
+		om.light_energy = 0.55
+		holder.add_child(om)
+		_mp_candle_lights.append(om)
 
 
 # ---------------------------------------------------------------------------
@@ -1529,6 +1635,9 @@ func _on_public_state(state: Dictionary) -> void:
 		if seat_nodes.has(si):
 			var sn: Dictionary = seat_nodes[si]
 			sn["turn_ring"].visible = is_turn and (si != my_seat)
+			var tl := sn.get("turn_light") as OmniLight3D
+			if is_instance_valid(tl):
+				tl.visible = is_turn and is_alive and (si != my_seat)
 			var cards_str := LialoI18n.tr_key("ui.mp_battle.mist_hidden", {}, "MIST?") if bool(s["mist_cloaked"]) else str(s["hand_count"])
 			sn["lbl"].text = LialoI18n.tr_key("ui.mp_battle.seat_stat_line", {"name": str(s["name"]), "hp": int(s["hp"]), "sh": int(s["shields"]), "cards": cards_str}, "%s\nHP %d   SH %d   Cards %s" % [str(s["name"]), int(s["hp"]), int(s["shields"]), cards_str])
 			sn["lbl"].modulate = Color(1.0, 0.90, 0.40) if is_turn else (Color.WHITE if is_alive else Color(0.55, 0.65, 0.72))

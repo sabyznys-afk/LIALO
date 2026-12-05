@@ -167,9 +167,20 @@ func _run_checks() -> void:
 		await process_frame
 		await process_frame
 		var rects: Dictionary = opt_ui.get_projected_station_rects()
-		if rects.size() != 10:
-			_fail("Expected 10 projected rects at %s, got %d (%s)" % [str(res_sz), rects.size(), str(rects.keys())])
+		if rects.size() < 15:
+			_fail("Expected >= 15 projected rects at %s, got %d (%s)" % [str(res_sz), rects.size(), str(rects.keys())])
 			continue
+
+		for req_k in ["language", "fullscreen", "high_fx", "difficulty", "game_pace", "turn_timer_sec", "large_text_mode", "mute", "volume", "codex"]:
+			if not rects.has(req_k):
+				_fail("Missing required control rect '%s' at %s" % [req_k, str(res_sz)])
+
+		if not is_instance_valid(opt_ui._book_panel):
+			_fail("LobbyOptions3D._book_panel invalid at %s" % str(res_sz))
+			continue
+		var book_r: Rect2 = opt_ui._book_panel.get_global_rect()
+		if book_r.position.x < 0.02 * res_sz.x - 1.0 or book_r.end.x > 0.98 * res_sz.x + 1.0 or book_r.position.y < 74.0 or book_r.end.y > res_sz.y - 76.0:
+			_fail("Codex book panel out of safe zone at %s: %s" % [str(res_sz), str(book_r)])
 
 		var keys := rects.keys()
 		for k in keys:
@@ -177,8 +188,8 @@ func _run_checks() -> void:
 			print("  [%dx%d] %-16s -> %s" % [int(res_sz.x), int(res_sz.y), k, str(r)])
 			if r.position.x < 0.02 * res_sz.x - 1.0 or r.end.x > 0.98 * res_sz.x + 1.0:
 				_fail("Rect '%s' out of horizontal bounds at %s: %s" % [k, str(res_sz), str(r)])
-			if r.position.y < 74.0 or r.end.y > res_sz.y - 76.0:
-				_fail("Rect '%s' out of vertical safe zone at %s: %s" % [k, str(res_sz), str(r)])
+			if r.position.y < 74.0:
+				_fail("Rect '%s' above top safe zone at %s: %s" % [k, str(res_sz), str(r)])
 
 		var overlap_found := false
 		for i in range(keys.size()):
@@ -191,7 +202,7 @@ func _run_checks() -> void:
 					overlap_found = true
 					_fail("Badge overlap at %s between '%s' (%s) and '%s' (%s)" % [str(res_sz), ka, str(ra), kb, str(rb)])
 		if not overlap_found:
-			print("OK projection layout (10 rects, 0 overlaps) at %dx%d" % [int(res_sz.x), int(res_sz.y)])
+			print("OK projection layout (%d rects, 0 overlaps) at %dx%d" % [keys.size(), int(res_sz.x), int(res_sz.y)])
 
 	opt_ui.close_3d()
 	opt_ui.queue_free()

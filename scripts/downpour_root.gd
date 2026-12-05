@@ -3783,12 +3783,12 @@ func _populate_menu_signs() -> void:
 	))
 	var mp_unlocked := MpConfig.is_test_mp_available()
 	sub_row.add_child(_create_wooden_sign(
-		_tr("MULTIPLAYER", "VÍCE HRÁČŮ"),
+		LialoI18n.tr_key("ui.mp_lobby.menu_sign", {}, "LAN / PRIVATE TABLE"),
 		2,
 		not mp_unlocked,
 		Vector2(268, 82),
 		32.0,
-		20,
+		18,
 		mp_unlocked,
 		func():
 			var entry: Node = mp_entry if is_instance_valid(mp_entry) else get_node_or_null("MpDevEntry")
@@ -4776,11 +4776,17 @@ func _build_3d_world() -> void:
 			bx = rng.randf_range(half + 0.5, half + 14); bz = rng.randf_range(-half, half)
 		_spawn_3d_tree(Vector3(bx, 0, bz), rng.randf_range(1.1, 1.95))
 
-	for i in range(180):
+	for i in range(260):
 		var t_pos := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
 		if _dist_to_any_era(t_pos) < 4.3 or _on_path_or_river(t_pos) or _near_sheep_pasture(t_pos, 2.8):
 			continue
 		_spawn_3d_tree(t_pos, rng.randf_range(0.85, 1.45))
+		if i % 6 == 0:
+			for sub_t in range(2):
+				var off := Vector3(rng.randf_range(-1.45, 1.45), 0.0, rng.randf_range(-1.45, 1.45))
+				var g_pos := t_pos + off
+				if absf(g_pos.x) <= half and absf(g_pos.z) <= half and _dist_to_any_era(g_pos) >= 4.2 and not _on_path_or_river(g_pos) and not _near_sheep_pasture(g_pos, 2.6):
+					_spawn_3d_tree(g_pos, rng.randf_range(0.68, 1.18))
 	for i in range(45):
 		var r_pos := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
 		if _dist_to_any_era(r_pos) < 3.6 or _on_path_or_river(r_pos) or _near_sheep_pasture(r_pos, 2.2):
@@ -4790,6 +4796,7 @@ func _build_3d_world() -> void:
 	_spawn_map_mist(rng, half)
 	_spawn_river_flow()
 	_spawn_era_trail_markers()
+	_spawn_roadside_waystones(rng)
 	_spawn_map_wildlife()
 	for era in ERAS_DATA:
 		_spawn_era_monument(era)
@@ -4832,12 +4839,12 @@ func _spawn_river_flow() -> void:
 	var aqua_mat := StandardMaterial3D.new()
 	aqua_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	aqua_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	aqua_mat.albedo_color = Color(0.36, 0.34, 0.28, 0.26)
+	aqua_mat.albedo_color = Color(0.32, 0.46, 0.52, 0.34)
 
 	var glint_mat := StandardMaterial3D.new()
 	glint_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glint_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glint_mat.albedo_color = Color(0.62, 0.56, 0.44, 0.32)
+	glint_mat.albedo_color = Color(0.76, 0.74, 0.64, 0.42)
 
 	# Organické hladké elipsovité prúžky vody a trblietavé kvapky (bez ostrých hranatých čiar)
 	var drop_mesh := SphereMesh.new()
@@ -5041,6 +5048,44 @@ func _spawn_era_trail_markers() -> void:
 			world_3d_root.add_child(wax)
 			map_trail_beads.append(base_ring)
 			map_trail_beads.append(wax)
+
+
+func _spawn_roadside_waystones(rng: RandomNumberGenerator) -> void:
+	var stone_mat := Toon.mat(Color(0.66, 0.61, 0.52), "res://assets/textures/map_landmarks/map_stone_woodcut_ink.png", 0.014)
+	var lantern_mat := StandardMaterial3D.new()
+	lantern_mat.albedo_color = Color(0.96, 0.78, 0.34)
+	lantern_mat.emission_enabled = true
+	lantern_mat.emission = Color(0.95, 0.68, 0.22)
+	lantern_mat.emission_energy_multiplier = 0.75
+	var stone_mesh := BoxMesh.new()
+	stone_mesh.size = Vector3(0.24, 0.52, 0.16)
+	var cap_mesh := BoxMesh.new()
+	cap_mesh.size = Vector3(0.18, 0.12, 0.18)
+	var waystone_pts := [
+		Vector3(-4.8, 0.0, 12.6),
+		Vector3(-12.6, 0.0, 2.2),
+		Vector3(-9.6, 0.0, -9.2),
+		Vector3(1.2, 0.0, -10.8),
+		Vector3(12.2, 0.0, -4.6),
+	]
+	for wi in range(waystone_pts.size()):
+		var wp: Vector3 = waystone_pts[wi]
+		if _dist_to_any_era(wp) < 3.4 or _on_path_or_river(wp):
+			continue
+		var post := Node3D.new()
+		post.position = wp
+		post.rotation.y = rng.randf_range(-0.4, 0.4)
+		var pillar := MeshInstance3D.new()
+		pillar.mesh = stone_mesh
+		pillar.position.y = 0.26
+		pillar.material_override = stone_mat
+		post.add_child(pillar)
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = cap_mesh
+		lamp.position.y = 0.58
+		lamp.material_override = lantern_mat
+		post.add_child(lamp)
+		world_3d_root.add_child(post)
 
 const MAP_SIZE := 40.0
 

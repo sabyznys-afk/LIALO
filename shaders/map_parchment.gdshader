@@ -58,11 +58,14 @@ void fragment() {
 		// Antique bone-vellum trails & clearings (soft neutral parchment without yellow blowout)
 		vec3 path_col = mix(vec3(0.52, 0.51, 0.46), vec3(0.62, 0.60, 0.54), blotch);
 
-		// Deep Stygian slate ink river + delicate engraved silver current hairlines
-		float wave_phase = uv.y * 340.0 + sin(uv.x * 110.0 + TIME * 0.85) * 2.6 - TIME * 1.3;
-		float river_wave = smoothstep(0.72, 0.96, sin(wave_phase) * 0.5 + 0.5);
-		float shore = smoothstep(0.02, 0.10, src.b - max(src.r, src.g) * 0.90);
-		vec3 water_col = mix(vec3(0.11, 0.14, 0.155), vec3(0.26, 0.31, 0.31), river_wave * 0.32 * shore);
+		// Stylized engraved ink-slate cartographic waterway + warm-silver current hairlines
+		float wave_phase = uv.y * 170.0 + sin(uv.x * 55.0 + TIME * 0.75) * 1.8 - TIME * 1.1;
+		float river_wave = smoothstep(0.68, 0.95, sin(wave_phase) * 0.5 + 0.5);
+		float shore = smoothstep(0.02, 0.11, src.b - max(src.r, src.g) * 0.90);
+		vec3 channel_col = mix(vec3(0.24, 0.33, 0.36), vec3(0.16, 0.23, 0.28), shore * 0.85);
+		vec3 water_col = mix(channel_col, vec3(0.56, 0.62, 0.60), river_wave * 0.42 * shore);
+		float bank_ink = smoothstep(0.015, 0.045, src.b - max(src.r, src.g) * 0.90) * (1.0 - smoothstep(0.045, 0.085, src.b - max(src.r, src.g) * 0.90));
+		water_col = mix(water_col, vec3(0.10, 0.08, 0.06), bank_ink * 0.45);
 
 		vec3 terrain = mix(wild_col, path_col, is_path);
 		terrain = mix(terrain, water_col, is_water);

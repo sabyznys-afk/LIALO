@@ -98,6 +98,10 @@ var copy_pub_btn: Button
 var _vpn_copy_str: String = ""
 var _lan_copy_str: String = ""
 var _pub_copy_str: String = ""
+var _title_lbl: Label
+var _entry_host_ip_lbl: Label
+var _entry_copy_btn: Button
+var _is_bot_practice: bool = false
 
 var _toast_panel: PanelContainer
 var _toast_lbl: Label
@@ -144,6 +148,45 @@ func _ready() -> void:
 			_on_lobby_updated(mp_net.lobby_seats, mp_net.room_settings)
 	_refresh_controls()
 	_play_entrance_anim()
+	var ge := get_node_or_null("/root/GameEvents")
+	if ge != null and ge.has_signal("language_changed"):
+		ge.connect("language_changed", Callable(self, "_on_language_changed_mp"))
+
+
+func _on_language_changed_mp(new_lang: String) -> void:
+	_lang = LialoI18n.normalize_language(new_lang)
+	_refresh_entry_ip_readout()
+	_refresh_controls()
+
+
+func _get_best_lan_invite_addr() -> String:
+	var port := Config.DEFAULT_PORT
+	var ip_str := "127.0.0.1"
+	if mp_net != null and mp_net.has_method("get_host_network_addresses"):
+		var addrs: Dictionary = mp_net.get_host_network_addresses()
+		var vpn_ip := str(addrs.get("vpn_ip", ""))
+		var lan_ip := str(addrs.get("lan_ip", "127.0.0.1"))
+		ip_str = vpn_ip if vpn_ip != "" else lan_ip
+	return "%s:%d" % [ip_str, port]
+
+
+func _refresh_entry_ip_readout() -> void:
+	var invite := _get_best_lan_invite_addr()
+	_lan_copy_str = invite
+	if is_instance_valid(_title_lbl):
+		_title_lbl.text = LialoI18n.tr_key("ui.mp_lobby.title", {}, "LAN / PRIVATE TABLE (FRIENDS VIA LAN/VPN)")
+	if is_instance_valid(_entry_host_ip_lbl):
+		_entry_host_ip_lbl.text = LialoI18n.tr_key("ui.mp_lobby.lan_tip", {"port": Config.DEFAULT_PORT}, "Tip: On different networks, use ZeroTier or Radmin VPN and share your IP:%d." % Config.DEFAULT_PORT)
+	if is_instance_valid(_entry_copy_btn):
+		_entry_copy_btn.text = LialoI18n.tr_key("ui.mp_lobby.copy_invite", {"addr": invite}, "Copy Invite (%s)" % invite)
+	if is_instance_valid(private_create_btn):
+		private_create_btn.text = LialoI18n.tr_key("ui.mp_lobby.btn_host", {"port": Config.DEFAULT_PORT}, "HOST TABLE (%d)" % Config.DEFAULT_PORT)
+	if is_instance_valid(room_code_edit):
+		room_code_edit.placeholder_text = LialoI18n.tr_key("ui.mp_lobby.input_ip_code", {"port": Config.DEFAULT_PORT}, "IP:%d or Code..." % Config.DEFAULT_PORT)
+	if is_instance_valid(private_join_btn):
+		private_join_btn.text = LialoI18n.tr_key("ui.mp_lobby.btn_join", {}, "JOIN TABLE")
+	if is_instance_valid(play_match_btn):
+		play_match_btn.text = LialoI18n.tr_key("ui.mp_lobby.btn_bots", {}, "PLAY VS 3 BOTS")
 
 
 func _process(delta: float) -> void:
@@ -301,25 +344,28 @@ func _build_ui() -> void:
 	hdr_hb.add_theme_constant_override("separation", 12)
 	root_vb.add_child(hdr_hb)
 
-	var title_row := Icons.make_icon_label_row("sword", _tr_mp("MULTIPLAYER TAVERN", "HOSPODSKÝ MULTIPLAYER"), 24, 24, Color(1.0, 0.86, 0.42))
+	var title_row := Icons.make_icon_label_row("sword", LialoI18n.tr_key("ui.mp_lobby.title", {}, "LAN / PRIVATE TABLE (FRIENDS VIA LAN/VPN)"), 24, 22, Color(1.0, 0.86, 0.42))
 	title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for ch in title_row.get_children():
 		if ch is Label:
+			_title_lbl = ch as Label
+			_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_apply_font(ch, true)
 	hdr_hb.add_child(title_row)
 
 	var conn_pill := PanelContainer.new()
-	conn_pill.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.09, 0.07, 0.055, 0.92), Color(0.48, 0.38, 0.22, 0.72), 1, 12, 6))
+	conn_pill.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.09, 0.08, 0.055, 0.92), Color(0.54, 0.64, 0.36, 0.78), 1, 12, 6))
 	hdr_hb.add_child(conn_pill)
 	var conn_hb := HBoxContainer.new()
 	conn_hb.add_theme_constant_override("separation", 6)
 	conn_pill.add_child(conn_hb)
-	_conn_dot_icon = Icons.make_icon_rect("tavern", 14, Color(0.74, 0.70, 0.64))
+	_conn_dot_icon = Icons.make_icon_rect("tavern", 14, Color(0.76, 0.90, 0.62))
 	conn_hb.add_child(_conn_dot_icon)
 	_conn_dot_lbl = Label.new()
-	_conn_dot_lbl.text = "Offline"
+	_conn_dot_lbl.text = LialoI18n.tr_key("ui.mp_lobby.status_ready", {}, "Ready (LAN / VPN)")
 	_apply_font(_conn_dot_lbl, false)
 	_conn_dot_lbl.add_theme_font_size_override("font_size", 12)
+	_conn_dot_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.62))
 	conn_hb.add_child(_conn_dot_lbl)
 
 	dev_settings_btn = Button.new()
@@ -387,47 +433,51 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	cards_hb.add_theme_constant_override("separation", 18)
 	_entry_view.add_child(cards_hb)
 
-	# Card 1: QUICK PLAY
-	var qp_card := _make_entry_action_card(
-		cards_hb, "mp_combo_clash",
-		_tr_mp("QUICK PLAY", "RYCHLÁ HRA"),
-		_tr_mp("Auto-join a public tavern table or host one instantly.", "Okamžitě najdi veřejný stůl nebo založ novou hru."),
-		Color(0.62, 0.68, 0.76)
-	)
-	play_match_btn = Button.new()
-	play_match_btn.text = _tr_mp("PLAY NOW", "HRÁT TEĎ")
-	Icons.apply_button_icon(play_match_btn, "mp_combo_clash", 18)
-	play_match_btn.custom_minimum_size = Vector2(0, 48)
-	_style_tavern_btn(play_match_btn, Color(0.16, 0.14, 0.12, 0.98), Color(0.72, 0.60, 0.34, 0.92), true, 10)
-	play_match_btn.pressed.connect(func():
-		_select_match_mode(Config.MODE_UNRANKED)
-		_on_play_match_pressed()
-	)
-	qp_card.add_child(play_match_btn)
-
-	# Card 2: CREATE ROOM
+	# Card 1: HOST PRIVATE TABLE (LAN / VPN)
+	var invite_addr := _get_best_lan_invite_addr()
 	var cr_card := _make_entry_action_card(
 		cards_hb, "mp_round_bell",
-		_tr_mp("CREATE ROOM", "ZALOŽIT STŮL"),
-		_tr_mp("Open a 2–4 player private room with an invite code.", "Vytvoř soukromý stůl pro 2–4 hráče a pozvi přátele kódem."),
+		LialoI18n.tr_key("ui.mp_lobby.card_host_title", {}, "HOST PRIVATE TABLE"),
+		LialoI18n.tr_key("ui.mp_lobby.card_host_sub", {"port": Config.DEFAULT_PORT}, "Host a 2–4 player table on port %d via LAN, ZeroTier, or Radmin VPN." % Config.DEFAULT_PORT),
 		LialoTheme.BORDER_GOLD_BRIGHT
 	)
+	_entry_host_ip_lbl = Label.new()
+	_entry_host_ip_lbl.text = LialoI18n.tr_key("ui.mp_lobby.lan_tip", {"port": Config.DEFAULT_PORT}, "Tip: On different networks, use ZeroTier or Radmin VPN and share your IP:%d." % Config.DEFAULT_PORT)
+	_entry_host_ip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_entry_host_ip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_apply_font(_entry_host_ip_lbl, false)
+	_entry_host_ip_lbl.add_theme_font_size_override("font_size", 11)
+	_entry_host_ip_lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.56))
+	cr_card.add_child(_entry_host_ip_lbl)
+
+	_entry_copy_btn = Button.new()
+	_entry_copy_btn.text = LialoI18n.tr_key("ui.mp_lobby.copy_invite", {"addr": invite_addr}, "Copy Invite (%s)" % invite_addr)
+	_entry_copy_btn.custom_minimum_size = Vector2(0, 32)
+	_entry_copy_btn.add_theme_font_size_override("font_size", 12)
+	_style_tavern_btn(_entry_copy_btn, Color(0.16, 0.13, 0.10, 0.96), Color(0.68, 0.54, 0.28, 0.86), false, 8, false)
+	_entry_copy_btn.pressed.connect(func():
+		play_click_sfx.emit()
+		_copy_and_toast(_get_best_lan_invite_addr(), "LAN/VPN IP")
+	)
+	cr_card.add_child(_entry_copy_btn)
+
 	private_create_btn = Button.new()
-	private_create_btn.text = _tr_mp("CREATE TABLE", "VYTVOŘIT STŮL")
+	private_create_btn.text = LialoI18n.tr_key("ui.mp_lobby.btn_host", {"port": Config.DEFAULT_PORT}, "HOST TABLE (%d)" % Config.DEFAULT_PORT)
 	Icons.apply_button_icon(private_create_btn, "mp_round_bell", 18)
 	private_create_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(private_create_btn, Color(0.26, 0.14, 0.08, 0.98), LialoTheme.BORDER_GOLD_BRIGHT, true, 10)
 	private_create_btn.pressed.connect(func():
+		_is_bot_practice = false
 		_select_match_mode(Config.MODE_PRIVATE)
 		_on_host_pressed()
 	)
 	cr_card.add_child(private_create_btn)
 
-	# Card 3: JOIN BY CODE
+	# Card 2: JOIN TABLE (IP / CODE)
 	var jn_card := _make_entry_action_card(
 		cards_hb, "mp_target",
-		_tr_mp("JOIN BY CODE", "PŘIPOJIT KÓDEM"),
-		_tr_mp("Enter or paste a 6-character room code from a friend.", "Zadej nebo vlož 6znakový kód místnosti od kamaráda."),
+		LialoI18n.tr_key("ui.mp_lobby.card_join_title", {}, "JOIN TABLE (IP / CODE)"),
+		LialoI18n.tr_key("ui.mp_lobby.card_join_sub", {"port": Config.DEFAULT_PORT}, "Enter a friend's LAN/VPN IP (e.g. 192.168.1.5:%d) or local room code." % Config.DEFAULT_PORT),
 		Color(0.56, 0.68, 0.50)
 	)
 	var code_hb := HBoxContainer.new()
@@ -435,14 +485,15 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	jn_card.add_child(code_hb)
 
 	room_code_edit = LineEdit.new()
-	room_code_edit.placeholder_text = _tr_mp("CODE...", "KÓD...")
-	room_code_edit.max_length = 8
+	room_code_edit.placeholder_text = LialoI18n.tr_key("ui.mp_lobby.input_ip_code", {"port": Config.DEFAULT_PORT}, "IP:%d or Code..." % Config.DEFAULT_PORT)
+	room_code_edit.max_length = 32
 	room_code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	room_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room_code_edit.custom_minimum_size = Vector2(0, 40)
-	room_code_edit.add_theme_font_size_override("font_size", 16)
+	room_code_edit.add_theme_font_size_override("font_size", 15)
 	_style_tavern_input(room_code_edit)
 	room_code_edit.text_submitted.connect(func(_t: String):
+		_is_bot_practice = false
 		_select_match_mode(Config.MODE_PRIVATE)
 		_on_private_join_pressed()
 	)
@@ -455,22 +506,40 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	paste_btn.pressed.connect(func():
 		play_click_sfx.emit()
 		if DisplayServer.get_name() != "headless":
-			var clip := DisplayServer.clipboard_get().strip_edges().to_upper()
+			var clip := DisplayServer.clipboard_get().strip_edges()
 			if not clip.is_empty():
-				room_code_edit.text = clip.substr(0, 8)
+				room_code_edit.text = clip.substr(0, 32)
 	)
 	code_hb.add_child(paste_btn)
 
 	private_join_btn = Button.new()
-	private_join_btn.text = _tr_mp("JOIN TABLE", "PŘIPOJIT SE")
+	private_join_btn.text = LialoI18n.tr_key("ui.mp_lobby.btn_join", {}, "JOIN TABLE")
 	Icons.apply_button_icon(private_join_btn, "check", 18)
 	private_join_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(private_join_btn, Color(0.14, 0.20, 0.14, 0.98), Color(0.56, 0.68, 0.50, 0.92), true, 10)
 	private_join_btn.pressed.connect(func():
+		_is_bot_practice = false
 		_select_match_mode(Config.MODE_PRIVATE)
 		_on_private_join_pressed()
 	)
 	jn_card.add_child(private_join_btn)
+
+	# Card 3: PRACTICE VS BOTS (2–4 PLAYERS)
+	var bot_card := _make_entry_action_card(
+		cards_hb, "players",
+		LialoI18n.tr_key("ui.mp_lobby.card_bots_title", {}, "PRACTICE VS BOTS"),
+		LialoI18n.tr_key("ui.mp_lobby.card_bots_sub", {}, "Instant 4-player offline tavern table with 3 AI bots — zero network setup."),
+		Color(0.62, 0.68, 0.76)
+	)
+	play_match_btn = Button.new()
+	play_match_btn.text = LialoI18n.tr_key("ui.mp_lobby.btn_bots", {}, "PLAY VS 3 BOTS")
+	Icons.apply_button_icon(play_match_btn, "players", 18)
+	play_match_btn.custom_minimum_size = Vector2(0, 48)
+	_style_tavern_btn(play_match_btn, Color(0.16, 0.14, 0.12, 0.98), Color(0.72, 0.60, 0.34, 0.92), true, 10)
+	play_match_btn.pressed.connect(func():
+		_on_practice_bots_pressed()
+	)
+	bot_card.add_child(play_match_btn)
 
 	var bot_sp := Control.new()
 	bot_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1102,54 +1171,70 @@ func _push_deck_update() -> void:
 		]
 
 
-func _on_play_match_pressed() -> void:
+func _on_practice_bots_pressed() -> void:
 	play_click_sfx.emit()
 	_persist_ui_prefs()
-	if mp_net == null or bool(mp_net.get("in_session")):
+	_is_bot_practice = true
+	_selected_match_mode = Config.MODE_PRIVATE
+	_in_match_room = true
+	if mp_net == null:
+		_refresh_controls()
 		return
-	var port := maxi(1024, int(port_edit.text.to_int())) if is_instance_valid(port_edit) else Config.DEFAULT_PORT
-	var target_ip := ip_edit.text.strip_edges() if is_instance_valid(ip_edit) else "127.0.0.1"
-	var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
-	mp_net.room_settings["vista_era"] = _selected_vista_era
-	mp_net.room_settings["match_mode"] = _selected_match_mode
-	if _selected_match_mode == Config.MODE_RANKED:
-		mp_net.room_settings["rule_mode"] = Config.RULE_BALANCED_ARENA
-	if not target_ip.is_empty() and target_ip != "127.0.0.1" and target_ip != "localhost":
-		mp_net.join_room(target_ip, port, pname, mp_net.local_deck_cfg)
-		_local_ready = false
-		_on_status_changed("Searching & joining %s:%d..." % [target_ip, port], false)
-	else:
-		var err: int = int(mp_net.host_room(port, pname, mp_net.local_deck_cfg))
-		if err == OK:
+	if not bool(mp_net.get("in_session")):
+		var port := maxi(1024, int(port_edit.text.to_int())) if is_instance_valid(port_edit) else Config.DEFAULT_PORT
+		var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
+		mp_net.room_settings["vista_era"] = _selected_vista_era
+		mp_net.room_settings["match_mode"] = Config.MODE_PRIVATE
+		mp_net.room_settings["room_code"] = "BOTS"
+		_room_code_str = "BOTS"
+		if int(mp_net.host_room(port, pname, mp_net.local_deck_cfg)) == OK:
+			for _b in range(3):
+				mp_net.add_test_bot()
 			_local_ready = true
-		else:
-			mp_net.join_room("127.0.0.1", port, pname, mp_net.local_deck_cfg)
-			_local_ready = false
-			_on_status_changed("Found active local table — joining...", false)
 	_refresh_controls()
+
+
+func _on_play_match_pressed() -> void:
+	_on_practice_bots_pressed()
 
 
 func _on_private_join_pressed() -> void:
 	play_click_sfx.emit()
 	_persist_ui_prefs()
+	_is_bot_practice = false
 	if mp_net == null:
 		return
-	var rc := room_code_edit.text.strip_edges().to_upper() if is_instance_valid(room_code_edit) else ""
-	if rc.is_empty():
-		_on_status_changed("Enter a Room Code first, or click CREATE ROOM.", true)
+	var raw_in := room_code_edit.text.strip_edges() if is_instance_valid(room_code_edit) else ""
+	if raw_in.is_empty():
+		_on_status_changed(_tr_mp("Enter a friend's IP or Room Code first.", "Zadej nejdříve IP kamaráda nebo kód stolu."), true)
 		_in_match_room = false
 		_refresh_controls()
 		return
+	var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
+	var port := maxi(1024, int(port_edit.text.to_int())) if is_instance_valid(port_edit) else Config.DEFAULT_PORT
+	if "." in raw_in or ":" in raw_in or raw_in.to_lower() == "localhost":
+		var parts := raw_in.split(":")
+		var target_ip := parts[0].strip_edges()
+		if parts.size() >= 2 and parts[1].strip_edges().is_valid_int():
+			port = maxi(1024, int(parts[1].strip_edges()))
+		if is_instance_valid(ip_edit):
+			ip_edit.text = target_ip
+		if is_instance_valid(port_edit):
+			port_edit.text = str(port)
+		mp_net.join_room(target_ip, port, pname, mp_net.local_deck_cfg)
+		_local_ready = false
+		_on_status_changed(_tr_mp("Connecting to %s:%d...", "Připojuji se k %s:%d...") % [target_ip, port], false)
+		_refresh_controls()
+		return
+	var rc := raw_in.to_upper()
 	mp_net.room_settings["room_code"] = rc
 	_room_code_str = rc
-	var port := maxi(1024, int(port_edit.text.to_int())) if is_instance_valid(port_edit) else Config.DEFAULT_PORT
-	var target_ip := ip_edit.text.strip_edges() if is_instance_valid(ip_edit) else "127.0.0.1"
-	if target_ip.is_empty():
-		target_ip = "127.0.0.1"
-	var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
-	mp_net.join_room(target_ip, port, pname, mp_net.local_deck_cfg)
+	var ip_fb := ip_edit.text.strip_edges() if is_instance_valid(ip_edit) else "127.0.0.1"
+	if ip_fb.is_empty():
+		ip_fb = "127.0.0.1"
+	mp_net.join_room(ip_fb, port, pname, mp_net.local_deck_cfg)
 	_local_ready = false
-	_on_status_changed("Joining Private Room [%s]..." % rc, false)
+	_on_status_changed(_tr_mp("Joining Table [%s]...", "Připojuji se ke stolu [%s]...") % rc, false)
 	_refresh_controls()
 
 
@@ -1395,29 +1480,29 @@ func _refresh_controls() -> void:
 
 	if is_instance_valid(_conn_dot_lbl):
 		if not in_s:
-			_conn_dot_lbl.text = "Offline"
-			_conn_dot_lbl.add_theme_color_override("font_color", Color(0.74, 0.70, 0.64))
+			_conn_dot_lbl.text = LialoI18n.tr_key("ui.mp_lobby.status_ready", {}, "Ready (LAN / VPN)")
+			_conn_dot_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.62))
 			if is_instance_valid(_conn_dot_icon):
-				_conn_dot_icon.modulate = Color(0.74, 0.70, 0.64)
+				_conn_dot_icon.modulate = Color(0.76, 0.90, 0.62)
 		elif is_h:
-			_conn_dot_lbl.text = "Hosting"
+			_conn_dot_lbl.text = LialoI18n.tr_key("ui.mp_lobby.status_hosting", {}, "Hosting (LAN / VPN)")
 			_conn_dot_lbl.add_theme_color_override("font_color", Color(0.45, 0.96, 0.62))
 			if is_instance_valid(_conn_dot_icon):
 				_conn_dot_icon.modulate = Color(0.45, 0.96, 0.62)
 		else:
-			_conn_dot_lbl.text = "Connected"
+			_conn_dot_lbl.text = LialoI18n.tr_key("ui.mp_lobby.status_connected", {}, "Connected (LAN / VPN)")
 			_conn_dot_lbl.add_theme_color_override("font_color", Color(0.48, 0.88, 1.0))
 			if is_instance_valid(_conn_dot_icon):
 				_conn_dot_icon.modulate = Color(0.48, 0.88, 1.0)
 
 	if show_room:
 		if is_instance_valid(_room_title_lbl):
-			var mt := {
-				Config.MODE_PRIVATE: "PRIVATE TABLE  •  2–4 Players",
-				Config.MODE_UNRANKED: "PUBLIC TAVERN  •  2–4 Players",
-				Config.MODE_RANKED: "RANKED ARENA  •  Balanced Match",
-			}
-			_room_title_lbl.text = str(mt.get(_selected_match_mode, "TAVERN TABLE"))
+			if _is_bot_practice:
+				_room_title_lbl.text = LialoI18n.tr_key("ui.mp_lobby.room_bots", {}, "PRACTICE VS BOTS  •  4-Player Tavern")
+			elif _selected_match_mode == Config.MODE_RANKED:
+				_room_title_lbl.text = LialoI18n.tr_key("ui.mp_lobby.room_balanced", {}, "BALANCED ARENA  •  LAN / VPN")
+			else:
+				_room_title_lbl.text = LialoI18n.tr_key("ui.mp_lobby.room_private", {}, "PRIVATE LAN / VPN TABLE  •  2–4 Players")
 		if is_instance_valid(copy_code_btn):
 			var rc_disp := _room_code_str if not _room_code_str.is_empty() else "LOCAL"
 			copy_code_btn.text = "CODE: %s  (COPY)" % rc_disp
