@@ -47,8 +47,7 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot`.
 ---
 
 ## 🎨 Zbývající volitelná AI grafika (`image-generator`)
-- Hotovo: `objavy_norrington`, `prohibicia_warden` (4vrstvé 2.5D loutky) a úvodní panely `p1` pro `COMIC_CITY_ALEXANDRIA`, `COMIC_CITY_LONDINIUM`, `COMIC_CITY_VENICE`.
-- [ ] Zbývá po kvótě: úvodní panely `p1` pro `COMIC_CITY_HMS_PEARL` a `COMIC_CITY_ALCATRAZ`.
+- [x] Hotovo všech 5 městských komiksů (`COMIC_CITY_ALEXANDRIA`, `COMIC_CITY_LONDINIUM`, `COMIC_CITY_VENICE`, `COMIC_CITY_HMS_PEARL`, `COMIC_CITY_ALCATRAZ`) + obě 4vrstvé 2.5D loutky (`objavy_norrington`, `prohibicia_warden`).
 
 ---
 
