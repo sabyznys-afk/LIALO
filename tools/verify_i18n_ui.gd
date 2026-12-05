@@ -82,13 +82,15 @@ func _run() -> void:
 
 	# 4. ComicCutscenePlayer centering, anti-overlap, large_text_mode, and DE/RU/CJK text audit
 	var cp := ComicPlayerScript.new() as Control
+	cp.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	cp.position = Vector2.ZERO
 	cp.size = Vector2(1366, 768)
 	root.add_child(cp)
 	await process_frame
 
 	LialoI18n.set_language("de")
 	cp.call("play_scene", "COMIC_PROLOGUE_INTRO", "de", false, false, false)
-	await process_frame
+	await create_timer(0.48).timeout
 
 	var stage := cp.get("_stage_area") as Control
 	var pnodes: Array = cp.get("_panel_nodes")
@@ -103,28 +105,31 @@ func _run() -> void:
 		_check(absf(c0_center - stage_w * 0.5) <= 25.0, "Panel 0 horizontally centered (center=%.1f vs stage=%.1f)" % [c0_center, stage_w * 0.5])
 		_check(card0.size.x >= stage_w * 0.48, "Panel 0 hero width >= 48%% of stage (%.1f vs %.1f)" % [card0.size.x, stage_w])
 
-		# Large text scaling test
-		var blbl0 := pnodes[0].get("bubble_lbl", null) as Label
+		# Large text scaling test (use first panel with speech balloon + panel 0 caption)
+		var blbl_any: Label = null
+		for pn in pnodes:
+			var candidate := pn.get("bubble_lbl", null) as Label
+			if candidate != null:
+				blbl_any = candidate
+				break
 		var clbl0 := pnodes[0].get("caption_lbl", null) as Label
-		_check(blbl0 != null and blbl0.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "Panel 0 bubble uses AUTOWRAP_WORD_SMART")
+		_check(blbl_any != null and blbl_any.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "Comic speech balloon uses AUTOWRAP_WORD_SMART")
 		_check(clbl0 != null and clbl0.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "Panel 0 caption uses AUTOWRAP_WORD_SMART")
 		var en_cap := "1348. The tavern of the Ashen Dealer sleeps above Prague's deepest catacombs."
 		_check(clbl0 != null and clbl0.text != "" and clbl0.text != en_cap, "Panel 0 caption localized in DE (got '%s')" % (clbl0.text.left(45) if clbl0 != null else ""))
 
 		cp.call("set_large_text_mode", false)
 		var norm_c_sz := clbl0.get_theme_font_size("font_size") if clbl0 != null else 0
-		var norm_b_sz := blbl0.get_theme_font_size("font_size") if blbl0 != null else 0
+		var norm_b_sz := blbl_any.get_theme_font_size("font_size") if blbl_any != null else 0
 		cp.call("set_large_text_mode", true)
 		var lg_c_sz := clbl0.get_theme_font_size("font_size") if clbl0 != null else 0
-		var lg_b_sz := blbl0.get_theme_font_size("font_size") if blbl0 != null else 0
+		var lg_b_sz := blbl_any.get_theme_font_size("font_size") if blbl_any != null else 0
 		_check(lg_c_sz > norm_c_sz and lg_b_sz > norm_b_sz, "set_large_text_mode(true) increases caption (%d->%d) and bubble (%d->%d) font sizes" % [norm_c_sz, lg_c_sz, norm_b_sz, lg_b_sz])
 		cp.call("set_large_text_mode", false)
 
 		# Advance to panel 1 and verify non-intersecting base rects
 		cp.call("advance_or_finish")
-		if blbl0 != null and blbl0.visible_characters < blbl0.get_total_character_count():
-			cp.call("advance_or_finish")
-		await process_frame
+		await create_timer(0.48).timeout
 		var r0: Rect2 = pnodes[0]["base_rect"]
 		var r1: Rect2 = pnodes[1]["base_rect"]
 		_check(not r0.intersects(r1), "After advancing to Panel 1, Panel 0 and Panel 1 base_rects do not intersect")
@@ -138,10 +143,11 @@ func _run() -> void:
 	var opts := Catalog.load_options()
 	for lang in HARD_LOCALES:
 		LialoI18n.set_language(lang)
-		var prof := Catalog.create_starter_profile(lang)
+		var prof := Catalog.get_default_profile()
 
 		var host := Control.new()
-		host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		host.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		host.position = Vector2.ZERO
 		host.size = Vector2(1366, 768)
 		root.add_child(host)
 

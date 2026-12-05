@@ -957,12 +957,18 @@ func _layout_panels() -> void:
 		_panel_nodes[i]["base_rect"] = br
 		if i == 0:
 			_panel_nodes[i]["solo_rect"] = solo
+		var old_tw: Tween = _panel_nodes[i].get("enter_tween", null) as Tween
+		if old_tw != null and old_tw.is_valid():
+			old_tw.kill()
 		var r := solo if (i == 0 and center_first) else br
 		var card := _panel_nodes[i]["card"] as PanelContainer
 		if is_instance_valid(card):
 			card.position = r.position
 			card.size = r.size
 			card.pivot_offset = r.size * 0.5
+			if i <= _panel_idx:
+				card.scale = Vector2.ONE
+				card.modulate.a = 1.0
 	if is_instance_valid(_page_pan):
 		_page_base_pos = _page_pan.position
 
@@ -1068,6 +1074,7 @@ func _reveal_next_panel() -> void:
 	card.rotation_degrees = start_rot
 	card.scale = start_sc
 	var tw := card.create_tween()
+	entry["enter_tween"] = tw
 	tw.set_parallel(true)
 	tw.tween_property(card, "modulate:a", 1.0, 0.22)
 	tw.tween_property(card, "position", base_r.position, 0.38).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
