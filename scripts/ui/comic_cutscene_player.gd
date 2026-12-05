@@ -14,6 +14,7 @@ signal sfx_requested(sfx_key: String)
 signal comic_music_mute_requested(muted: bool)
 
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
+const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
@@ -40,6 +41,7 @@ var _lang: String = "en"
 var _auto_advance: bool = false
 var _embedded: bool = false
 var _dev_controls: bool = false
+var _large_text: bool = false
 var _playing: bool = false
 var _panel_idx: int = -1
 var _panel_timer: float = 0.0
@@ -52,6 +54,7 @@ var _impact_timer: float = 0.0
 var _slash_fx_timer: float = 0.0
 var _slash_rect: Rect2 = Rect2()
 var _bubble_tween: Tween
+var _panel_tween: Tween
 
 var _bg_rect: ColorRect
 var _page_pan: PanelContainer
@@ -65,6 +68,7 @@ var _next_btn: Button
 var _auto_btn: Button
 var _skip_btn: Button
 var _stage_area: Control
+var _folio_ornament: Control
 var _weather_ctrl: Control
 var _post_rect: ColorRect
 var _post_mat: ShaderMaterial
@@ -136,6 +140,8 @@ func _build_shell() -> void:
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.clip_text = true
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.add_theme_font_override("font", _font_disp)
 	_title_lbl.add_theme_font_size_override("font_size", 22)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.46))
@@ -161,6 +167,13 @@ func _build_shell() -> void:
 	_stage_area.clip_contents = false
 	_stage_area.resized.connect(_layout_panels)
 	vb.add_child(_stage_area)
+
+	_folio_ornament = Control.new()
+	_folio_ornament.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_folio_ornament.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_folio_ornament.visible = false
+	_folio_ornament.draw.connect(_draw_solo_folio_ornament)
+	_stage_area.add_child(_folio_ornament)
 
 	# Bottom Confirmation Bar — lets player read bubbles & captions at leisure and explicitly Confirm
 	var footer_hb := HBoxContainer.new()
@@ -245,6 +258,78 @@ static func get_scene_layer_summary(scene_id: String) -> String:
 	return "Template: %s | Panels: %d | Detailed Layered PNGs: %d/%d" % [tpl, panels.size(), layered_cnt, panels.size()]
 
 
+func set_large_text_mode(enabled: bool) -> void:
+	_large_text = enabled
+	_apply_text_scale()
+
+
+func _apply_text_scale() -> void:
+	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
+	var is_stacked := (tpl in ["STACKED_SPLIT_4", "FLASHBACK_TORN", "SPLASH_HERO"])
+	if is_instance_valid(_title_lbl):
+		_title_lbl.add_theme_font_size_override("font_size", 26 if _large_text else 22)
+	var b_sz := (15 if is_stacked else 16) if _large_text else (11 if is_stacked else 12)
+	var c_sz := (15 if is_stacked else 16) if _large_text else (11 if is_stacked else 12)
+	var b_top := (-98.0 if is_stacked else -106.0) if _large_text else (-72.0 if is_stacked else -78.0)
+	var c_min_h := (56.0 if is_stacked else 62.0) if _large_text else (38.0 if is_stacked else 44.0)
+	for entry in _panel_nodes:
+		var blbl := entry.get("bubble_lbl", null) as Label
+		if is_instance_valid(blbl):
+			blbl.add_theme_font_size_override("font_size", b_sz)
+		var bpan := entry.get("bubble_panel", null) as Control
+		if is_instance_valid(bpan):
+			bpan.offset_top = b_top
+		var cap_lbl := entry.get("caption_lbl", null) as Label
+		if is_instance_valid(cap_lbl):
+			cap_lbl.add_theme_font_size_override("font_size", c_sz)
+			cap_lbl.custom_minimum_size = Vector2(180.0, c_min_h)
+
+
+func _should_center_solo_panel() -> bool:
+	return _panel_idx == 0 and _panel_nodes.size() > 1 and str(_scene.get("template", "")) != "MID_BATTLE_CUTIN"
+
+
+func _get_solo_panel_rect(area: Vector2) -> Rect2:
+	if area.x < 40.0 or area.y < 40.0:
+		return Rect2(Vector2.ZERO, area)
+	var w := clampf(minf(area.x * 0.64, area.y * 1.15), minf(area.x * 0.54, 460.0), area.x * 0.86)
+	var h := area.y * 0.94
+	return Rect2((area - Vector2(w, h)) * 0.5, Vector2(w, h))
+
+
+func _draw_solo_folio_ornament() -> void:
+	if not is_instance_valid(_stage_area):
+		return
+	var area := _stage_area.size
+	if area.x < 80.0 or area.y < 80.0:
+		return
+	var solo := _get_solo_panel_rect(area)
+	var outer := solo.grow(16.0)
+	outer.position.x = maxf(4.0, outer.position.x)
+	outer.position.y = maxf(4.0, outer.position.y)
+	outer.size.x = minf(area.x - outer.position.x - 4.0, outer.size.x)
+	outer.size.y = minf(area.y - outer.position.y - 4.0, outer.size.y)
+	var pal: Dictionary = _scene.get("palette", {})
+	var accent: Color = pal.get("accent", LialoTheme.BORDER_GOLD)
+	_folio_ornament.draw_rect(outer, Color(0.11, 0.08, 0.05, 0.22), true)
+	_folio_ornament.draw_rect(outer, Color(0.08, 0.05, 0.03, 0.55), false, 2.0)
+	_folio_ornament.draw_rect(outer.grow(-6.0), Color(accent.r, accent.g, accent.b, 0.45), false, 1.5)
+	var corners := [
+		outer.position,
+		Vector2(outer.end.x, outer.position.y),
+		Vector2(outer.position.x, outer.end.y),
+		outer.end,
+	]
+	for cpt in corners:
+		var pts := PackedVector2Array([
+			cpt + Vector2(0.0, -7.0),
+			cpt + Vector2(7.0, 0.0),
+			cpt + Vector2(0.0, 7.0),
+			cpt + Vector2(-7.0, 0.0),
+		])
+		_folio_ornament.draw_colored_polygon(pts, Color(accent.r, accent.g, accent.b, 0.72))
+
+
 func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true, embedded: bool = false, dev_controls: bool = false) -> void:
 	var data: Dictionary = StoryData.get_comic_scene(scene_id)
 	if data.is_empty():
@@ -257,6 +342,7 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_embedded = embedded
 	_dev_controls = dev_controls or embedded
 	_auto_advance = auto_advance if _dev_controls else true
+	_large_text = bool(Catalog.load_options().get("large_text_mode", _large_text))
 	_playing = true
 	_panel_idx = -1
 	_panel_timer = 0.0
@@ -333,9 +419,9 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	if is_instance_valid(_next_btn):
 		_next_btn.visible = _dev_controls
 	if is_instance_valid(_skip_btn):
-		_skip_btn.visible = _dev_controls
+		_skip_btn.visible = _dev_controls or (not _embedded)
 	if is_instance_valid(_progress_lbl):
-		_progress_lbl.visible = _dev_controls
+		_progress_lbl.visible = _dev_controls or (not _embedded)
 	_update_auto_btn_label()
 
 	if is_instance_valid(_post_rect):
@@ -365,19 +451,17 @@ func _update_confirm_footer() -> void:
 	var cur := clampi(_panel_idx + 1, 1, total)
 	var is_last := (_panel_idx >= total - 1)
 	if is_instance_valid(_progress_lbl):
-		_progress_lbl.visible = _dev_controls
+		_progress_lbl.visible = _dev_controls or (not _embedded)
 		if _dev_controls:
 			var nav_hint := LialoI18n.tr_text("[CLICK / SPACE] Next  •  [←/→] Browse  •  [ESC] Skip", "[KLIK / SPACE] Další  •  [←/→] Listovat  •  [ESC] Zavřít", _lang)
 			_progress_lbl.text = "Panel %d / %d    •    %s" % [cur, total, nav_hint]
+		elif not _embedded:
+			var tap_hint := LialoI18n.tr_text("[CLICK / SPACE] Continue", "[KLIK / SPACE] Pokračovat", _lang)
+			_progress_lbl.text = "Panel %d / %d    •    %s" % [cur, total, tap_hint]
 	if is_instance_valid(_confirm_btn):
-		if not _dev_controls:
-			_confirm_btn.visible = is_last
-			_confirm_btn.text = "OK"
-			_confirm_btn.custom_minimum_size = Vector2(148.0, 42.0)
-		else:
-			_confirm_btn.visible = true
-			_confirm_btn.custom_minimum_size = Vector2(0.0, 0.0)
-			_confirm_btn.text = LialoI18n.tr_text("Finish ⚔ [SPACE]", "Dokončit ⚔ [SPACE]", _lang) if is_last else LialoI18n.tr_text("Continue ▸ [SPACE]", "Pokračovat ▸ [SPACE]", _lang)
+		_confirm_btn.visible = true
+		_confirm_btn.custom_minimum_size = Vector2(180.0, 38.0) if not _dev_controls else Vector2(0.0, 0.0)
+		_confirm_btn.text = LialoI18n.tr_text("Finish ⚔ [SPACE]", "Dokončit ⚔ [SPACE]", _lang) if is_last else LialoI18n.tr_text("Continue ▸ [SPACE]", "Pokračovat ▸ [SPACE]", _lang)
 
 
 func toggle_autoplay() -> void:
@@ -392,6 +476,10 @@ func stop_scene() -> void:
 	visible = false
 	if _bubble_tween and _bubble_tween.is_valid():
 		_bubble_tween.kill()
+	if _panel_tween and _panel_tween.is_valid():
+		_panel_tween.kill()
+	if is_instance_valid(_folio_ornament):
+		_folio_ornament.visible = false
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
 	_clear_panels()
@@ -426,6 +514,21 @@ func prev_panel() -> void:
 	if is_instance_valid(cur_card):
 		cur_card.modulate.a = 0.0
 	_panel_idx -= 1
+	if _should_center_solo_panel():
+		var p0 := _panel_nodes[0]
+		var c0 := p0["card"] as PanelContainer
+		var sr: Rect2 = p0.get("solo_rect", p0.get("base_rect", Rect2()))
+		if is_instance_valid(c0) and sr.size.x > 10.0:
+			if _panel_tween and _panel_tween.is_valid():
+				_panel_tween.kill()
+			c0.pivot_offset = sr.size * 0.5
+			_panel_tween = c0.create_tween()
+			_panel_tween.set_parallel(true)
+			_panel_tween.tween_property(c0, "position", sr.position, 0.30).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_panel_tween.tween_property(c0, "size", sr.size, 0.30).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		if is_instance_valid(_folio_ornament):
+			_folio_ornament.visible = true
+			_folio_ornament.queue_redraw()
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
 
@@ -435,7 +538,8 @@ func _clear_panels() -> void:
 	_sway_mats.clear()
 	if is_instance_valid(_stage_area):
 		for ch in _stage_area.get_children():
-			ch.queue_free()
+			if ch != _folio_ornament:
+				ch.queue_free()
 
 
 static func _localize_speaker(spk: String, lang: String) -> String:
@@ -601,9 +705,10 @@ func _rebuild_panels() -> void:
 		var b_txt := LialoI18n.tr_field(p, "bubble_en", "bubble_cs", _lang)
 		var b_style := str(p.get("bubble_style", "normal"))
 		var tail_dir := str(p.get("tail_dir", "up_left" if (pi % 2 == 0) else "up_center"))
+		var bpan: Control = null
 		var blbl: Label = null
 		if b_txt != "":
-			var bpan := Control.new()
+			bpan = Control.new()
 			bpan.anchor_left = 0.04; bpan.anchor_right = 0.96
 			bpan.anchor_top = 1.0; bpan.anchor_bottom = 1.0
 			bpan.offset_top = -78 if not is_stacked else -72
@@ -672,12 +777,16 @@ func _rebuild_panels() -> void:
 			"layers": layer_stack,
 			"glint": glint_ctrl,
 			"stamp": stamp_lbl,
+			"bubble_panel": bpan,
 			"bubble_lbl": blbl,
+			"caption_lbl": cap_lbl,
 			"ink_cover": ink_cover,
 			"ink_mat": ink_mat,
 			"data": p,
 			"base_rect": Rect2(),
+			"solo_rect": Rect2(),
 		})
+	_apply_text_scale()
 
 
 func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionary, accent: Color, pi: int) -> Array[Dictionary]:
@@ -837,14 +946,23 @@ func _layout_panels() -> void:
 		return
 	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
 	var rects := _compute_panel_rects(tpl, _panel_nodes.size(), area)
+	var solo := _get_solo_panel_rect(area)
+	var center_first := _should_center_solo_panel()
+	if is_instance_valid(_folio_ornament):
+		_folio_ornament.visible = center_first
+		if center_first:
+			_folio_ornament.queue_redraw()
 	for i in range(mini(rects.size(), _panel_nodes.size())):
-		var r := rects[i]
+		var br := rects[i]
+		_panel_nodes[i]["base_rect"] = br
+		if i == 0:
+			_panel_nodes[i]["solo_rect"] = solo
+		var r := solo if (i == 0 and center_first) else br
 		var card := _panel_nodes[i]["card"] as PanelContainer
 		if is_instance_valid(card):
 			card.position = r.position
 			card.size = r.size
 			card.pivot_offset = r.size * 0.5
-		_panel_nodes[i]["base_rect"] = r
 	if is_instance_valid(_page_pan):
 		_page_base_pos = _page_pan.position
 
@@ -862,6 +980,26 @@ func _reveal_next_panel() -> void:
 	var ink_mat: ShaderMaterial = entry.get("ink_mat", null) as ShaderMaterial
 	var pdata: Dictionary = entry["data"]
 	var base_r: Rect2 = entry.get("base_rect", Rect2(card.position, card.size))
+	var center_first := _should_center_solo_panel()
+	if _panel_idx == 0 and center_first:
+		base_r = entry.get("solo_rect", base_r)
+		if is_instance_valid(_folio_ornament):
+			_folio_ornament.visible = true
+			_folio_ornament.queue_redraw()
+	elif _panel_idx == 1 and _panel_nodes.size() > 1 and str(_scene.get("template", "")) != "MID_BATTLE_CUTIN":
+		var p0 := _panel_nodes[0]
+		var c0 := p0["card"] as PanelContainer
+		var r0: Rect2 = p0.get("base_rect", Rect2())
+		if is_instance_valid(c0) and r0.size.x > 10.0:
+			if _panel_tween and _panel_tween.is_valid():
+				_panel_tween.kill()
+			c0.pivot_offset = r0.size * 0.5
+			_panel_tween = c0.create_tween()
+			_panel_tween.set_parallel(true)
+			_panel_tween.tween_property(c0, "position", r0.position, 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_panel_tween.tween_property(c0, "size", r0.size, 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		if is_instance_valid(_folio_ornament):
+			_folio_ornament.visible = false
 	_panel_timer = float(pdata.get("dur", 3.0))
 
 	var sfx_k := str(pdata.get("sfx", ""))
@@ -924,8 +1062,9 @@ func _reveal_next_panel() -> void:
 			if not _is_headless:
 				sfx_requested.emit("comic_wooden_slam")
 
-	card.pivot_offset = card.size * 0.5
+	card.pivot_offset = base_r.size * 0.5
 	card.position = base_r.position + start_off
+	card.size = base_r.size
 	card.rotation_degrees = start_rot
 	card.scale = start_sc
 	var tw := card.create_tween()
@@ -1026,7 +1165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var panels: Array = _scene.get("panels", [])
 		var is_last := (_panel_idx >= panels.size() - 1)
 		if ke.keycode == KEY_ESCAPE:
-			if _dev_controls or is_last:
+			if _dev_controls or is_last or (not _embedded):
 				stop_scene()
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_RIGHT:

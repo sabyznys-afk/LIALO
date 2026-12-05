@@ -145,7 +145,8 @@ def main() -> int:
     locales = sorted(p.name for p in I18N_DIR.iterdir() if p.is_dir())
     if "uk" in locales:
         errors.append("Forbidden locale 'uk' present under assets/i18n/")
-    for req in ("en", "cs"):
+    req_locales = ("cs", "de", "en", "es", "fr", "ja", "ko", "pt_BR", "ru", "zh_CN") if "--require-all-10" in sys.argv else ("en", "cs")
+    for req in req_locales:
         if req not in locales:
             errors.append(f"Required locale '{req}' missing under assets/i18n/")
 

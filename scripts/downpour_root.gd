@@ -3595,6 +3595,8 @@ func _build_options_modal() -> void:
 				run_profile[key] = bool(value)
 				Catalog.save_options(game_options)
 				Catalog.save_profile(run_profile)
+				if key == "large_text_mode" and is_instance_valid(comic_player):
+					comic_player.set_large_text_mode(bool(value))
 				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
 					battle_3d.apply_options(game_options)
 				_refresh_options_ui(false)
@@ -8020,6 +8022,8 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 			run_profile["large_text_mode"] = nv
 			Catalog.save_options(game_options)
 			Catalog.save_profile(run_profile)
+			if is_instance_valid(comic_player):
+				comic_player.set_large_text_mode(nv)
 			_rebuild_welcome_setup_modal(false)
 		)
 		grid.add_child(lt_b)
@@ -8035,6 +8039,8 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 			run_profile["colorblind_suits"] = nv
 			Catalog.save_options(game_options)
 			Catalog.save_profile(run_profile)
+			if is_instance_valid(comic_player):
+				comic_player.set_large_text_mode(nv)
 			_rebuild_welcome_setup_modal(false)
 		)
 		grid.add_child(cb_b)
