@@ -1626,11 +1626,93 @@ static func get_default_options() -> Dictionary:
 		"mp_freelook_enabled": true,
 		"mp_freelook_sensitivity": 1.0,
 		"game_pace": "relaxed", # "relaxed" (default), "normal", "fast"
-		"turn_timer_sec": 35, # 30..45s per turn (auto-draw on expiry)
+		"turn_timer_sec": 35, # 0 = No Limit, or 30..60s per turn
 		"fullscreen": true,
 		"tutorial_done": false,
 		"alpha_welcome_seen_v02": false,
+		"veteran_unlock_all": false,
+		"keybindings": {},
 	}
+
+
+const REMAPPABLE_ACTIONS: Array[String] = [
+	"lialo_play",
+	"lialo_stage",
+	"lialo_draw",
+	"lialo_sort",
+	"lialo_veto",
+	"lialo_view_toggle",
+	"lialo_deck_inspect",
+	"lialo_combat_log",
+	"lialo_confirm",
+	"lialo_help",
+]
+
+
+static func normalize_turn_timer(val: int) -> int:
+	if val <= 0:
+		return 0
+	return clampi(val, 30, 60)
+
+
+static func get_default_keybindings() -> Dictionary:
+	return {
+		"lialo_play": KEY_W,
+		"lialo_stage": KEY_E,
+		"lialo_draw": KEY_D,
+		"lialo_sort": KEY_R,
+		"lialo_veto": KEY_V,
+		"lialo_view_toggle": KEY_TAB,
+		"lialo_deck_inspect": KEY_I,
+		"lialo_combat_log": KEY_L,
+		"lialo_confirm": KEY_SPACE,
+		"lialo_help": KEY_F1,
+	}
+
+
+static func apply_keybindings(opts: Dictionary) -> void:
+	var kb_raw = opts.get("keybindings", {})
+	var kb: Dictionary = kb_raw if (kb_raw is Dictionary) else {}
+	var defs := get_default_keybindings()
+	for act in REMAPPABLE_ACTIONS:
+		if not InputMap.has_action(act):
+			continue
+		var target_kc := int(kb.get(act, defs.get(act, 0)))
+		if target_kc <= 0:
+			continue
+		var preserved_non_keys: Array[InputEvent] = []
+		for ev in InputMap.action_get_events(act):
+			if not (ev is InputEventKey):
+				preserved_non_keys.append(ev)
+		InputMap.action_erase_events(act)
+		var kev := InputEventKey.new()
+		kev.keycode = target_kc as Key
+		InputMap.action_add_event(act, kev)
+		# Keep secondary draw key [S] if using default [D] draw
+		if act == "lialo_draw" and target_kc == KEY_D:
+			var kev_s := InputEventKey.new()
+			kev_s.keycode = KEY_S
+			InputMap.action_add_event(act, kev_s)
+		# Keep [ENTER] secondary confirm if using default [SPACE] confirm
+		elif act == "lialo_confirm" and target_kc == KEY_SPACE:
+			var kev_ent := InputEventKey.new()
+			kev_ent.keycode = KEY_ENTER
+			InputMap.action_add_event(act, kev_ent)
+		for pe in preserved_non_keys:
+			InputMap.action_add_event(act, pe)
+
+
+static func get_action_key_label(action: String) -> String:
+	if InputMap.has_action(action):
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventKey:
+				var kc := (ev as InputEventKey).keycode
+				if kc != 0:
+					return OS.get_keycode_string(kc)
+	var defs := get_default_keybindings()
+	if defs.has(action):
+		return OS.get_keycode_string(int(defs[action]))
+	return "?"
 
 static func load_options() -> Dictionary:
 	var opts := get_default_options()
@@ -1655,19 +1737,28 @@ static func load_options() -> Dictionary:
 	opts["mp_freelook_sensitivity"] = clampf(float(cfg.get_value("controls", "mp_freelook_sensitivity", 1.0)), 0.4, 2.0)
 	var gp := str(cfg.get_value("general", "game_pace", "relaxed"))
 	opts["game_pace"] = gp if (gp in ["relaxed", "normal", "fast"]) else "relaxed"
-	opts["turn_timer_sec"] = clampi(int(cfg.get_value("general", "turn_timer_sec", 35)), 30, 45)
+	opts["turn_timer_sec"] = normalize_turn_timer(int(cfg.get_value("general", "turn_timer_sec", 35)))
 	opts["fullscreen"] = bool(cfg.get_value("video", "fullscreen", true))
 	opts["tutorial_done"] = bool(cfg.get_value("general", "tutorial_done", false))
 	opts["alpha_welcome_seen_v02"] = bool(cfg.get_value("general", "alpha_welcome_seen_v02", false))
+	opts["veteran_unlock_all"] = bool(cfg.get_value("general", "veteran_unlock_all", false))
+	var saved_kb := {}
+	for act in REMAPPABLE_ACTIONS:
+		if cfg.has_section_key("controls", "key_" + act):
+			saved_kb[act] = int(cfg.get_value("controls", "key_" + act, 0))
+	opts["keybindings"] = saved_kb
 	return opts
 
 static func save_options(opts: Dictionary) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("general", "language", str(opts.get("language", "cs")))
 	cfg.set_value("general", "game_pace", str(opts.get("game_pace", "relaxed")))
-	cfg.set_value("general", "turn_timer_sec", clampi(int(opts.get("turn_timer_sec", 35)), 30, 45))
+	cfg.set_value("general", "turn_timer_sec", normalize_turn_timer(int(opts.get("turn_timer_sec", 35))))
 	cfg.set_value("general", "tutorial_done", bool(opts.get("tutorial_done", false)))
 	cfg.set_value("general", "alpha_welcome_seen_v02", bool(opts.get("alpha_welcome_seen_v02", false)))
+	cfg.set_value("general", "veteran_unlock_all", bool(opts.get("veteran_unlock_all", false)))
+	cfg.set_value("general", "large_text_mode", bool(opts.get("large_text_mode", false)))
+	cfg.set_value("general", "colorblind_suits", bool(opts.get("colorblind_suits", false)))
 	cfg.set_value("audio", "sfx_volume", clampi(int(opts.get("sfx_volume", 85)), 0, 100))
 	cfg.set_value("audio", "music_volume", clampi(int(opts.get("music_volume", 75)), 0, 100))
 	cfg.set_value("audio", "ambient_volume", clampi(int(opts.get("ambient_volume", 70)), 0, 100))
@@ -1683,6 +1774,10 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("controls", "cam_sensitivity", clampf(float(opts.get("cam_sensitivity", 1.0)), 0.4, 2.2))
 	cfg.set_value("controls", "mp_freelook_enabled", bool(opts.get("mp_freelook_enabled", true)))
 	cfg.set_value("controls", "mp_freelook_sensitivity", clampf(float(opts.get("mp_freelook_sensitivity", 1.0)), 0.4, 2.0))
+	var kb_save: Dictionary = opts.get("keybindings", {}) if (opts.get("keybindings", {}) is Dictionary) else {}
+	for act in REMAPPABLE_ACTIONS:
+		if kb_save.has(act) and int(kb_save[act]) > 0:
+			cfg.set_value("controls", "key_" + act, int(kb_save[act]))
 	SaveStore.save_config_atomic(OPTIONS_PATH, cfg, OPTIONS_BACKUP_PATH)
 
 static func sanitize_profile(prof: Dictionary) -> Dictionary:

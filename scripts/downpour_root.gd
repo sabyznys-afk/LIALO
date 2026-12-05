@@ -1176,6 +1176,7 @@ func _ready() -> void:
 	_setup_audio_engine()
 	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
 	game_options = Catalog.load_options()
+	Catalog.apply_keybindings(game_options)
 	woodcut_mode = 3
 	audio_volume_pct = int(game_options.get("sfx_volume", 85))
 	audio_muted = bool(game_options.get("muted", false))
@@ -3551,8 +3552,24 @@ func _build_options_modal() -> void:
 				Catalog.save_options(game_options)
 				_refresh_options_ui(false)
 			"turn_timer_sec":
-				game_options["turn_timer_sec"] = clampi(int(value), 30, 45)
+				game_options["turn_timer_sec"] = Catalog.normalize_turn_timer(int(value))
 				Catalog.save_options(game_options)
+				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
+					battle_3d.apply_options(game_options)
+				_refresh_options_ui(false)
+			"keybindings":
+				if value is Dictionary:
+					game_options["keybindings"] = (value as Dictionary).duplicate()
+					Catalog.apply_keybindings(game_options)
+					Catalog.save_options(game_options)
+					if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
+						battle_3d.apply_options(game_options)
+					_refresh_options_ui(false)
+			"veteran_unlock_all":
+				game_options["veteran_unlock_all"] = bool(value)
+				Catalog.save_options(game_options)
+				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
+					battle_3d.apply_options(game_options)
 				_refresh_options_ui(false)
 			"large_text_mode", "colorblind_suits":
 				game_options[key] = bool(value)
@@ -3572,7 +3589,9 @@ func _build_options_modal() -> void:
 	)
 	options_3d.difficulty_toggled.connect(func():
 		var cur_d := str(run_profile.get("campaign_difficulty", "traveler"))
-		run_profile["campaign_difficulty"] = "classic" if cur_d == "traveler" else "traveler"
+		var d_order := ["traveler", "classic", "master"]
+		var d_idx := (maxi(0, d_order.find(cur_d)) + 1) % d_order.size()
+		run_profile["campaign_difficulty"] = d_order[d_idx]
 		Catalog.save_profile(run_profile)
 		_update_campaign_card(selected_era_idx)
 		_refresh_options_ui(false)
@@ -7850,6 +7869,13 @@ func _maybe_show_alpha_welcome_modal() -> void:
 		return
 	if is_instance_valid(_alpha_welcome_layer):
 		return
+	_rebuild_welcome_setup_modal(false)
+
+
+func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
+	if is_instance_valid(_alpha_welcome_layer):
+		_alpha_welcome_layer.queue_free()
+		_alpha_welcome_layer = null
 	_alpha_welcome_layer = CanvasLayer.new()
 	_alpha_welcome_layer.layer = 115
 	add_child(_alpha_welcome_layer)
@@ -7865,8 +7891,8 @@ func _maybe_show_alpha_welcome_modal() -> void:
 	_alpha_welcome_layer.add_child(cc)
 
 	var pan := PanelContainer.new()
-	pan.custom_minimum_size = Vector2(720, 0)
-	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 24, 22))
+	pan.custom_minimum_size = Vector2(760, 0)
+	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 24, 20))
 	cc.add_child(pan)
 
 	var vb := VBoxContainer.new()
@@ -7875,40 +7901,179 @@ func _maybe_show_alpha_welcome_modal() -> void:
 
 	var cs := _is_cs()
 	var title := Label.new()
-	title.text = ("VÍTEJ V LIALO — %s (TESTERSKÁ VERZE)" if cs else "WELCOME TO LIALO — %s (TESTER BUILD)") % Catalog.ALPHA_VERSION
+	title.text = ("VÍTEJ V LIALO — RYCHLÉ NASTAVENÍ (%s)" if cs else "WELCOME TO LIALO — QUICK SETUP (%s)") % Catalog.ALPHA_VERSION
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", LialoTheme.display_font())
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
 	vb.add_child(title)
 
-	var body := Label.new()
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_override("font", LialoTheme.body_font())
-	body.add_theme_font_size_override("font_size", 15)
-	body.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
-	body.text = (
-		"Děkujeme za testování rané Alpha verze! Zde je rychlý přehled:\n\n"
-		+ "• Obsah Alpha v0.2: 5 historických ér (20 měst), 20 Mocných karet podle tříd, 3hvězdičkové městské odměny, Prokletí Pěti Pečetí, Kovárna & LAN/VPN Multiplayer.\n"
-		+ "• Ovládání v bitvě: [Dvojklik] nebo [W] Zahraje kartu • [Pravý klik] Připraví kombo • [S/D] Lízne kartu • [R] Seřadí ruku • [SPACE] Stůl / Karty • [F1] Nápověda.\n"
-		+ "• Jazyk & Přístupnost: Kdykoli v Nastavení přepneš Čeština / English, Velké písmo HUD i Barvoslepý režim.\n"
-		+ "• Hlášení chyb: Stiskni kdykoli [F12] — hra uloží snímek obrazovky i log a zkopíruje hlášení do schránky!"
-		if cs else
-		"Thanks for playtesting this early Alpha build! Quick overview:\n\n"
-		+ "• Alpha v0.2 Scope: 5 historical eras (20 cities), 20 class-themed Power Cards, 3-Star City Bounties, Five Seals Ascension, Deck Forge & LAN/VPN Multiplayer.\n"
-		+ "• Combat Controls: [Double-click] or [W] Play card • [Right-click] Stage combo • [S/D] Draw • [R] Sort • [SPACE] Table/Cards • [F1] Help.\n"
-		+ "• Language & Accessibility: Toggle Czech / English, Large Text HUD, and Colorblind Suits anytime in Options.\n"
-		+ "• Bug Reporting: Press [F12] anytime — captures screenshot + log automatically and copies details to your clipboard!"
-	)
-	vb.add_child(body)
+	if show_prsi_rules:
+		var rules_hb := HBoxContainer.new()
+		rules_hb.add_theme_constant_override("separation", 12)
+		vb.add_child(rules_hb)
+		var cards_data := [
+			[
+				"1. BARVA & HODNOTA" if cs else "1. SUIT OR RANK",
+				"Polož kartu stejné barvy (♥ ● ♠ ♣) nebo stejné hodnoty jako vrchní karta na stole. Nemůžeš-li hrát, lízneš si 1 kartu." if cs else "Play a card matching the table's Suit or Rank. If you cannot play, draw 1 card."
+			],
+			[
+				"2. SPECIÁLNÍ PRŠÍ KARTY" if cs else "2. PRŠÍ SPECIALS",
+				"• Sedma (7): Soupeř lízne +2 (přebij Sedmou!)\n• Eso (E): Stopka & -1 ♥ HP\n• Svršek (H): Mění barvu kdykoli!" if cs else "• Seven (7): Rival draws +2 (stack 7s!)\n• Ace (E): Skip turn & -1 ♥ HP\n• Queen (H): Wild — choose any suit!"
+			],
+			[
+				"3. KOMBA & VÝHRA" if cs else "3. COMBOS & VICTORY",
+				"Pravým klikem nebo [E] spoj karty stejné hodnoty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO vyprázdněním ruky." if cs else "Right-click or [E] to stage matching ranks for 2×–4× Combos! Win by hitting Target Score OR emptying your hand."
+			],
+		]
+		for cd in cards_data:
+			var cp := PanelContainer.new()
+			cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cp.custom_minimum_size = Vector2(215, 160)
+			cp.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, LialoTheme.BORDER_BRONZE, 2, 8, 12, 10))
+			var cvb := VBoxContainer.new()
+			cvb.add_theme_constant_override("separation", 6)
+			cp.add_child(cvb)
+			var ch := Label.new()
+			ch.text = str(cd[0])
+			ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ch.add_theme_font_override("font", LialoTheme.display_font())
+			ch.add_theme_font_size_override("font_size", 14)
+			ch.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
+			cvb.add_child(ch)
+			var cb := Label.new()
+			cb.text = str(cd[1])
+			cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cb.add_theme_font_override("font", LialoTheme.body_font())
+			cb.add_theme_font_size_override("font_size", 13)
+			cb.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+			cvb.add_child(cb)
+			rules_hb.add_child(cp)
+	else:
+		var body := Label.new()
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_theme_font_override("font", LialoTheme.body_font())
+		body.add_theme_font_size_override("font_size", 14)
+		body.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+		body.text = (
+			"Nastav si pohodlí ještě před první bitvou — všechny volby lze kdykoli změnit v Nastavení ([ESC]). Hlášení chyb a screenshot uložíš kdykoli klávesou [F12]."
+			if cs else
+			"Customize your comfort before Duel 1 — every setting can be changed anytime via Options ([ESC]). Press [F12] anytime to save a bug report + screenshot."
+		)
+		vb.add_child(body)
+
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 12)
+		grid.add_theme_constant_override("v_separation", 8)
+		vb.add_child(grid)
+
+		var lang_b := Button.new()
+		lang_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lang_b.text = ("Jazyk: Čeština" if cs else "Language: English")
+		LialoTheme.apply_button(lang_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
+		lang_b.pressed.connect(func():
+			game_options["language"] = "en" if cs else "cs"
+			Catalog.save_options(game_options)
+			_refresh_options_ui(true)
+			_rebuild_welcome_setup_modal(false)
+		)
+		grid.add_child(lang_b)
+
+		var lt_on := bool(game_options.get("large_text_mode", false))
+		var lt_b := Button.new()
+		lt_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lt_b.text = ("Velké písmo HUD: Zapnuto" if lt_on else "Velké písmo HUD: Vypnuto") if cs else ("Large Text HUD: ON" if lt_on else "Large Text HUD: OFF")
+		LialoTheme.apply_button(lt_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
+		lt_b.pressed.connect(func():
+			var nv := not bool(game_options.get("large_text_mode", false))
+			game_options["large_text_mode"] = nv
+			run_profile["large_text_mode"] = nv
+			Catalog.save_options(game_options)
+			Catalog.save_profile(run_profile)
+			_rebuild_welcome_setup_modal(false)
+		)
+		grid.add_child(lt_b)
+
+		var cb_on := bool(game_options.get("colorblind_suits", false))
+		var cb_b := Button.new()
+		cb_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb_b.text = ("Barvoslepé symboly: Zapnuto" if cb_on else "Barvoslepé symboly: Vypnuto") if cs else ("Colorblind Suits: ON" if cb_on else "Colorblind Suits: OFF")
+		LialoTheme.apply_button(cb_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
+		cb_b.pressed.connect(func():
+			var nv := not bool(game_options.get("colorblind_suits", false))
+			game_options["colorblind_suits"] = nv
+			run_profile["colorblind_suits"] = nv
+			Catalog.save_options(game_options)
+			Catalog.save_profile(run_profile)
+			_rebuild_welcome_setup_modal(false)
+		)
+		grid.add_child(cb_b)
+
+		var cur_t := Catalog.normalize_turn_timer(int(game_options.get("turn_timer_sec", 35)))
+		var tm_b := Button.new()
+		tm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tm_b.text = ("Limit tahu: Bez limitu" if cur_t <= 0 else "Limit tahu: %d s" % cur_t) if cs else ("Turn Timer: No Limit" if cur_t <= 0 else "Turn Timer: %ds" % cur_t)
+		LialoTheme.apply_button(tm_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
+		tm_b.pressed.connect(func():
+			var t_ord: Array[int] = [0, 35, 45, 60]
+			var ti := (maxi(0, t_ord.find(cur_t)) + 1) % t_ord.size()
+			game_options["turn_timer_sec"] = t_ord[ti]
+			Catalog.save_options(game_options)
+			_rebuild_welcome_setup_modal(false)
+		)
+		grid.add_child(tm_b)
+
+		var cur_d := str(run_profile.get("campaign_difficulty", "traveler"))
+		var diff_b := Button.new()
+		diff_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var d_lbl := ("Obtížnost: Poutník (×1.0)" if cs else "Difficulty: Traveler (×1.0)")
+		if cur_d == "classic":
+			d_lbl = ("Obtížnost: Stratég (×1.28)" if cs else "Difficulty: Strategist (×1.28)")
+		elif cur_d == "master":
+			d_lbl = ("Obtížnost: Mistr (×1.59)" if cs else "Difficulty: Master (×1.59)")
+		diff_b.text = d_lbl
+		LialoTheme.apply_button(diff_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
+		diff_b.pressed.connect(func():
+			var d_ord := ["traveler", "classic", "master"]
+			var di := (maxi(0, d_ord.find(cur_d)) + 1) % d_ord.size()
+			run_profile["campaign_difficulty"] = d_ord[di]
+			Catalog.save_profile(run_profile)
+			_update_campaign_card(selected_era_idx)
+			_rebuild_welcome_setup_modal(false)
+		)
+		grid.add_child(diff_b)
+
+		var vet_on := bool(game_options.get("veteran_unlock_all", false))
+		var vet_b := Button.new()
+		vet_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vet_b.text = ("Onboarding: Veterán (Vše hned)" if vet_on else "Onboarding: Postupný") if cs else ("Onboarding: Veteran (All Now)" if vet_on else "Onboarding: Paced")
+		LialoTheme.apply_button(vet_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
+		vet_b.pressed.connect(func():
+			game_options["veteran_unlock_all"] = not vet_on
+			Catalog.save_options(game_options)
+			_rebuild_welcome_setup_modal(false)
+		)
+		grid.add_child(vet_b)
 
 	var btn_hb := HBoxContainer.new()
 	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_hb.add_theme_constant_override("separation", 16)
 	vb.add_child(btn_hb)
 
+	var guide_btn := Button.new()
+	guide_btn.text = ("← Zpět na nastavení" if show_prsi_rules else "Jak se hraje Prší?") if cs else ("← Back to Setup" if show_prsi_rules else "How to Play Prší?")
+	guide_btn.custom_minimum_size = Vector2(220, 42)
+	LialoTheme.apply_button(guide_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
+	guide_btn.pressed.connect(func():
+		_rebuild_welcome_setup_modal(not show_prsi_rules)
+	)
+	btn_hb.add_child(guide_btn)
+
 	var ok_btn := Button.new()
-	ok_btn.text = "Začít testovat [SPACE]" if cs else "Start Playtesting [SPACE]"
-	ok_btn.custom_minimum_size = Vector2(260, 42)
+	ok_btn.text = "Začít hrát [SPACE]" if cs else "Start Playing [SPACE]"
+	ok_btn.custom_minimum_size = Vector2(240, 42)
 	LialoTheme.apply_button(ok_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
 	LialoIcons.apply_button_icon(ok_btn, "check", 16)
 	ok_btn.pressed.connect(_dismiss_alpha_welcome_modal)

@@ -20,6 +20,8 @@ signal report_bug_requested()
 signal reset_progress_requested()
 
 const Toon := preload("res://scripts/toon_style.gd")
+const Catalog := preload("res://scripts/lialo_catalog.gd")
+const KeyRemapModalScript := preload("res://scripts/ui/key_remap_modal.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
@@ -107,6 +109,8 @@ var _left_hdr_lbl: Label
 var _right_hdr_lbl: Label
 var _codex_hdr_lbl: Label
 var _codex_keys_lbl: Label
+var _remap_btn: Button
+var _remap_modal: Control = null
 var _replay_tut_btn: Button
 var _return_btn: Button
 var _done_btn: Button
@@ -775,6 +779,12 @@ func _build_hybrid_codex_overlay() -> void:
 	_codex_keys_lbl.add_theme_color_override("font_color", Color(0.16, 0.10, 0.06))
 	c_vb.add_child(_codex_keys_lbl)
 
+	_remap_btn = Button.new()
+	_remap_btn.custom_minimum_size = Vector2(220, 30)
+	LialoTheme.apply_button(_remap_btn, LialoTheme.BORDER_BRONZE, true, 13, 4)
+	_remap_btn.pressed.connect(_open_key_remap_modal)
+	c_vb.add_child(_remap_btn)
+
 	# --- RIGHT PAGE (SCROLLABLE): Audio Channels & Gameplay ---
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1167,7 +1177,7 @@ func _trigger_station(key: String) -> void:
 			emit_signal("option_changed", "game_pace", pace_order[ni])
 		"turn_timer_sec":
 			_animate_hourglass_flip()
-			var t_order: Array[int] = [30, 35, 45]
+			var t_order: Array[int] = [0, 35, 45, 60]
 			var cur_t := int(_opts.get("turn_timer_sec", 35))
 			var ti := (maxi(0, t_order.find(cur_t)) + 1) % t_order.size()
 			emit_signal("option_changed", "turn_timer_sec", t_order[ti])
@@ -1214,13 +1224,28 @@ func apply_shadow_quality(sq: int) -> void:
 		_key_spot.shadow_opacity = op_v
 
 
+func _open_key_remap_modal() -> void:
+	emit_signal("sfx_requested", "ui_click")
+	if is_instance_valid(_remap_modal):
+		_remap_modal.queue_free()
+	var modal := KeyRemapModalScript.new()
+	modal.configure(str(_opts.get("language", "cs")), _opts.get("keybindings", {}) if (_opts.get("keybindings", {}) is Dictionary) else {})
+	modal.keybindings_updated.connect(func(new_kb: Dictionary):
+		_opts["keybindings"] = new_kb.duplicate()
+		emit_signal("option_changed", "keybindings", new_kb.duplicate())
+		_refresh_all_visuals()
+	)
+	_remap_modal = modal
+	add_child(modal)
+
+
 func _refresh_all_visuals() -> void:
 	var cs := (str(_opts.get("language", "en")) == "cs")
 	var vm := 3
 	apply_shadow_quality(int(_opts.get("shadow_quality", 2)))
 	var hfx := bool(_opts.get("high_fx", true))
 	var fs := bool(_opts.get("fullscreen", true))
-	var is_trav := (str(_profile.get("campaign_difficulty", "traveler")) == "traveler")
+	var diff_id := str(_profile.get("campaign_difficulty", "traveler"))
 	var gp := str(_opts.get("game_pace", "relaxed"))
 	var sens := float(_opts.get("cam_sensitivity", 1.0))
 
@@ -1247,11 +1272,19 @@ func _refresh_all_visuals() -> void:
 	if is_instance_valid(_codex_hdr_lbl):
 		_codex_hdr_lbl.text = "KODEX OVLÁDÁNÍ" if cs else "CONTROLS CODEX"
 	if is_instance_valid(_codex_keys_lbl):
+		var k_view := Catalog.get_action_key_label("lialo_view_toggle")
+		var k_play := Catalog.get_action_key_label("lialo_play")
+		var k_stage := Catalog.get_action_key_label("lialo_stage")
+		var k_draw := Catalog.get_action_key_label("lialo_draw")
+		var k_veto := Catalog.get_action_key_label("lialo_veto")
+		var k_conf := Catalog.get_action_key_label("lialo_confirm")
 		_codex_keys_lbl.text = (
-			"[SPACE] Předměty → Karty  •  [W] Zahrát  •  [M] Výměna\n[Myš] Rozhlížení  •  [Pravé tl.] Kombo  •  [1/2/3] Seřadit"
+			"[%s] Stůl/Karty • [%s] Zahrát • [%s]/PKM Kombo\n[%s] Líznout • [%s] Veto • [%s] Potvrdit" % [k_view, k_play, k_stage, k_draw, k_veto, k_conf]
 			if cs else
-			"[SPACE] Items → Cards  •  [W] Play  •  [M] Redraw\n[Mouse] Free Look  •  [RMB] Stage Combo  •  [1/2/3] Sort"
+			"[%s] Table/Cards • [%s] Play • [%s]/RMB Stage\n[%s] Draw • [%s] Veto • [%s] Confirm" % [k_view, k_play, k_stage, k_draw, k_veto, k_conf]
 		)
+	if is_instance_valid(_remap_btn):
+		_remap_btn.text = "Přemapovat klávesy" if cs else "Remap Controls"
 
 	var vnames := {
 		0: "Dřevoryt Inkoust" if cs else "Woodcut Ink",
@@ -1262,7 +1295,7 @@ func _refresh_all_visuals() -> void:
 		vm = 2
 	var pnames := {
 		"relaxed": "Pohodové (1.0×)" if cs else "Relaxed (1.0×)",
-		"normal":  "Normální (1.4×)" if cs else "Normal (1.4×)",
+		"normal":  "Normální (1.5×)" if cs else "Normal (1.5×)",
 		"fast":    "Rychlé (2.0×)" if cs else "Fast (2.0×)",
 	}
 	var sq_names := {
@@ -1301,7 +1334,12 @@ func _refresh_all_visuals() -> void:
 		"report_bug":      "Hlášení chyb" if cs else "Diagnostics",
 		"reset_alpha":     "Alpha postup" if cs else "Alpha Save",
 	}
-	var t_sec := clampi(int(_opts.get("turn_timer_sec", 35)), 30, 45)
+	var t_sec := Catalog.normalize_turn_timer(int(_opts.get("turn_timer_sec", 35)))
+	var diff_txt := ("Poutník (×1.0)" if cs else "Traveler (×1.0)")
+	if diff_id == "classic":
+		diff_txt = ("Stratég (×1.28)" if cs else "Strategist (×1.28)")
+	elif diff_id == "master":
+		diff_txt = ("Mistr (×1.59)" if cs else "Master (×1.59)")
 	var btn_texts := {
 		"language":        "Čeština" if cs else "English",
 		"fullscreen":      ("Celá obrazovka" if fs else "V okně") if cs else ("Fullscreen" if fs else "Windowed"),
@@ -1312,10 +1350,10 @@ func _refresh_all_visuals() -> void:
 		"fps_cap":         ("Bez limitu" if cs else "Uncapped") if fps_val <= 0 else ("%d FPS" % fps_val),
 		"camera_shake":    ("Zapnuto" if shake_on else "Vypnuto") if cs else ("Enabled" if shake_on else "Disabled"),
 		"screen_vfx":      ("Plné" if svfx_on else "Minimální") if cs else ("Full" if svfx_on else "Minimal"),
-		"turn_timer_sec":  "%d s (Auto-líz)" % t_sec if cs else "%ds (Auto-Draw)" % t_sec,
+		"turn_timer_sec":  ("Bez limitu (Klidný)" if cs else "No Limit (Relaxed)") if t_sec <= 0 else ("%d s (Auto-líz)" % t_sec if cs else "%ds (Auto-Draw)" % t_sec),
 		"large_text_mode": ("Zapnuto" if bool(_opts.get("large_text_mode", false)) else "Vypnuto") if cs else ("ON" if bool(_opts.get("large_text_mode", false)) else "OFF"),
 		"colorblind_suits":("Zapnuto" if bool(_opts.get("colorblind_suits", false)) else "Vypnuto") if cs else ("ON" if bool(_opts.get("colorblind_suits", false)) else "OFF"),
-		"difficulty":      ("Poutník (Lehčí)" if is_trav else "Klasická (Těžší)") if cs else ("Traveler (Easy)" if is_trav else "Classic (Hard)"),
+		"difficulty":      diff_txt,
 		"game_pace":       str(pnames.get(gp, pnames["relaxed"])),
 		"mute":            ("Ztlumeno" if cs else "Muted") if (_muted or _vol_pct <= 0) else ("Zapnuto" if cs else "Audio ON"),
 		"report_bug":      "Nahlásit chybu [F12]" if cs else "Report Bug [F12]",
@@ -1375,9 +1413,13 @@ func _refresh_all_visuals() -> void:
 	if is_instance_valid(_lantern_light):
 		_lantern_light.light_color = m_col
 
-	# Sync 3D Wax Stamp colors for Difficulty (Emerald Traveler vs Crimson Classic)
+	# Sync 3D Wax Stamp colors for Difficulty (Emerald Traveler / Crimson Strategist / Gold Master)
 	if _wax_meshes.has("difficulty") and is_instance_valid(_wax_meshes["difficulty"]):
-		var d_col := Color(0.14, 0.46, 0.24) if is_trav else Color(0.56, 0.10, 0.14)
+		var d_col := Color(0.14, 0.46, 0.24)
+		if diff_id == "classic":
+			d_col = Color(0.56, 0.10, 0.14)
+		elif diff_id == "master":
+			d_col = Color(0.72, 0.52, 0.12)
 		var d_mat := StandardMaterial3D.new()
 		d_mat.albedo_color = d_col
 		d_mat.roughness = 0.34

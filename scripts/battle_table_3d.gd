@@ -331,6 +331,9 @@ var opts_turn_timer_sec: float = 35.0
 var player_turn_timer: float = 35.0
 var _turn_timer_was_active: bool = false
 var _turn_timer_last_tick_sec: int = -1
+var _active_overlay_id: String = ""
+var _win_cond_sub_lbl: Label = null
+var opts_veteran_unlock_all: bool = false
 var turn_banner_accent := Color(0.45, 0.94, 0.62)
 var turn_toast_tween: Tween
 var _last_turn_toast_key: String = ""
@@ -4969,9 +4972,9 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			var cls_raw: Color = Color(0.76, 0.86, 0.98) if (ed_id == "MAGE" and m_chg >= m_max) else ed_info.get("col", LialoTheme.BORDER_GOLD)
 			var cls_bright: Color = LialoTheme.mute_accent(cls_raw, 0.28)
 			ed_lbl.modulate = cls_bright
-			ed_lbl.font_size = 15 if is_power else 18
-			ed_lbl.outline_size = 7
-			ed_lbl.pixel_size = 0.00112 if is_power else 0.00125
+			ed_lbl.font_size = 18 if is_power else 21
+			ed_lbl.outline_size = 9
+			ed_lbl.pixel_size = 0.00118 if is_power else 0.00130
 			ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			ed_lbl.position = Vector3(0.080, 0.118 if is_power else 0.114, 0.0046)
 			card_root.add_child(ed_lbl)
@@ -6017,7 +6020,8 @@ func _award_player_score_immediately(pts: int, note: String, col: Color, best_sl
 	pending_player_best_slam = 0
 	pending_player_best_desc = ""
 	if player_score_lbl and hud_score_revealed:
-		player_score_lbl.text = _tr("SCORE: %s / %s", "BODY: %s / %s") % [_format_pts_ui(player_score), _format_pts_ui(target_score)]
+		var p_pct := clampi(int(round(float(player_score) * 100.0 / float(maxi(1, target_score)))), 0, 100)
+		player_score_lbl.text = _tr("SCORE: %s / %s (%d%%)", "BODY: %s / %s (%d%%)") % [_format_pts_ui(player_score), _format_pts_ui(target_score), p_pct]
 		_punch_hud_label(player_score_lbl, 1.24)
 	_refresh_score_ledger_ui()
 	_sync_charge_chalice_art(false)
@@ -6490,8 +6494,25 @@ func apply_options(opts: Dictionary) -> void:
 		battle_speed_mult = clampf(float(active_run_profile.get("battle_speed_mult", 1.0)), 1.0, 2.0)
 	if active_run_profile.has("hand_sort_mode"):
 		hand_sort_pref = str(active_run_profile.get("hand_sort_mode", "rank"))
-	opts_turn_timer_sec = clampf(float(opts.get("turn_timer_sec", 35)), 30.0, 45.0)
-	player_turn_timer = minf(player_turn_timer, opts_turn_timer_sec)
+	opts_turn_timer_sec = float(Catalog.normalize_turn_timer(int(opts.get("turn_timer_sec", 35))))
+	opts_veteran_unlock_all = bool(opts.get("veteran_unlock_all", false))
+	if opts_turn_timer_sec <= 0.0:
+		player_turn_timer = 0.0
+		if is_instance_valid(turn_timer_pill):
+			turn_timer_pill.visible = false
+	else:
+		player_turn_timer = minf(player_turn_timer if player_turn_timer > 0.0 else opts_turn_timer_sec, opts_turn_timer_sec)
+	if is_instance_valid(_shortcut_hint_pill):
+		var sh_n := _shortcut_hint_pill.find_child("ShortcutHintLbl", true, false) as Label
+		if is_instance_valid(sh_n):
+			var k_p := Catalog.get_action_key_label("lialo_play")
+			var k_s := Catalog.get_action_key_label("lialo_stage")
+			var k_d := Catalog.get_action_key_label("lialo_draw")
+			var k_r := Catalog.get_action_key_label("lialo_sort")
+			var k_i := Catalog.get_action_key_label("lialo_deck_inspect")
+			sh_n.text = _tr("[%s] Play • [%s] Combo • [%s] Draw • [%s] Sort • [%s] Deck • [H] Hide" % [k_p, k_s, k_d, k_r, k_i], "[%s] Hrát • [%s] Kombo • [%s] Líz • [%s] Řadit • [%s] Balík • [H] Skrýt" % [k_p, k_s, k_d, k_r, k_i])
+	if is_instance_valid(_win_cond_sub_lbl):
+		_win_cond_sub_lbl.text = _tr("Win: Target Score OR Empty Hand / 0♥ Rival", "Výhra: Cíl bodů NEBO Prázdná ruka / 0♥ Soupeř")
 	turn_glance_duration = _pace(1.45)
 	set_print_mode(3)
 	apply_shadow_quality(int(opts.get("shadow_quality", 2)))
@@ -7677,7 +7698,7 @@ func _update_prop_hover_and_edge_peek(delta: float, mouse_pos: Vector2, _vp_size
 			if info[0] != "":
 				prop_hover_title.text = info[0]
 				prop_hover_desc.text = info[1]
-				var top_y := 396 if (unlock_tip_panel and unlock_tip_panel.visible) else 252
+				var top_y := 252
 				prop_hover_pill.offset_top = top_y
 				prop_hover_pill.offset_bottom = top_y + 76
 				prop_hover_pill.visible = true
@@ -8213,17 +8234,29 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hud_grp.add_child(score_chalice_pct_lbl)
 
 	player_score_lbl = Label.new()
-	player_score_lbl.text = "SCORE: 0 / 90"
-	player_score_lbl.position = Vector2(164, 6)
-	player_score_lbl.size = Vector2(198, 28)
+	player_score_lbl.text = "SCORE: 0 / 90 (0%)"
+	player_score_lbl.position = Vector2(164, 4)
+	player_score_lbl.size = Vector2(246, 26)
 	player_score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	player_score_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	player_score_lbl.add_theme_font_override("font", _get_font(true))
-	player_score_lbl.add_theme_font_size_override("font_size", 18)
+	player_score_lbl.add_theme_font_size_override("font_size", 17)
 	player_score_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 	player_score_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
 	player_score_lbl.add_theme_constant_override("outline_size", 6)
 	player_hud_grp.add_child(player_score_lbl)
+
+	_win_cond_sub_lbl = Label.new()
+	_win_cond_sub_lbl.text = _tr("Win: Target Score OR Empty Hand / 0♥ Rival", "Výhra: Cíl bodů NEBO Prázdná ruka / 0♥ Soupeř")
+	_win_cond_sub_lbl.position = Vector2(164, 29)
+	_win_cond_sub_lbl.size = Vector2(298, 16)
+	_win_cond_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_win_cond_sub_lbl.add_theme_font_override("font", _get_font(false))
+	_win_cond_sub_lbl.add_theme_font_size_override("font_size", 11)
+	_win_cond_sub_lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.64, 0.88))
+	_win_cond_sub_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02, 0.90))
+	_win_cond_sub_lbl.add_theme_constant_override("outline_size", 4)
+	player_hud_grp.add_child(_win_cond_sub_lbl)
 
 	wheel_lap_lbl = Label.new()
 	wheel_lap_lbl.text = ""
@@ -10010,14 +10043,15 @@ func _setup_minimal_overlay_hud() -> void:
 	_shortcut_hint_pill = PanelContainer.new()
 	_shortcut_hint_pill.anchor_left = 1.0; _shortcut_hint_pill.anchor_right = 1.0
 	_shortcut_hint_pill.anchor_top = 1.0; _shortcut_hint_pill.anchor_bottom = 1.0
-	_shortcut_hint_pill.offset_left = -336; _shortcut_hint_pill.offset_right = -16
+	_shortcut_hint_pill.offset_left = -380; _shortcut_hint_pill.offset_right = -16
 	_shortcut_hint_pill.offset_top = -102; _shortcut_hint_pill.offset_bottom = -74
 	_shortcut_hint_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.06, 0.048, 0.04, 0.84), Color(0.48, 0.38, 0.22, 0.72), 8))
 	var sh_lbl := Label.new()
+	sh_lbl.name = "ShortcutHintLbl"
 	sh_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sh_lbl.text = _tr("[W] Play • [D/S] Draw • [R] Sort • [I] Deck • [H] Hide", "[W] Hrát • [D/S] Líz • [R] Řadit • [I] Balík • [H] Skrýt")
+	sh_lbl.text = _tr("[W] Play • [E] Combo • [D] Draw • [R] Sort • [I] Deck • [H] Hide", "[W] Hrát • [E] Kombo • [D] Líz • [R] Řadit • [I] Balík • [H] Skrýt")
 	sh_lbl.add_theme_font_override("font", _get_font(false))
-	sh_lbl.add_theme_font_size_override("font_size", 10)
+	sh_lbl.add_theme_font_size_override("font_size", 11)
 	sh_lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.64))
 	_shortcut_hint_pill.add_child(sh_lbl)
 	hud_root.add_child(_shortcut_hint_pill)
@@ -12681,7 +12715,8 @@ func _process(delta: float) -> void:
 	var shown_sc := int(round(display_player_score)) if absf(display_player_score - float(player_score)) > 0.25 else player_score
 	if player_score_lbl and (shown_sc != _hud_last_player_sc or target_changed):
 		_hud_last_player_sc = shown_sc
-		player_score_lbl.text = _tr("SCORE: %s / %s", "BODY: %s / %s") % [_format_pts_ui(shown_sc), _format_pts_ui(target_score)]
+		var sh_pct := clampi(int(round(float(shown_sc) * 100.0 / float(maxi(1, target_score)))), 0, 100)
+		player_score_lbl.text = _tr("SCORE: %s / %s (%d%%)", "BODY: %s / %s (%d%%)") % [_format_pts_ui(shown_sc), _format_pts_ui(target_score), sh_pct]
 	if wheel_lap_lbl:
 		var lap_num := int(floor(display_player_score / 100.0)) + 1
 		if lap_num != _hud_last_lap_num:
@@ -14099,6 +14134,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_perform_opening_veto_hand()
 			get_viewport().set_input_as_handled()
 			return
+		elif event.is_action_pressed("lialo_stage") and not tutorial_mode and is_player_turn and not cards_tucked:
+			var stage_target := hovered_card_idx if (hovered_card_idx >= 0 and hovered_card_idx < player_hand.size()) else _joy_focus_idx
+			if stage_target >= 0 and stage_target < player_hand.size():
+				_toggle_stage_card(stage_target)
+			get_viewport().set_input_as_handled()
+			return
 		elif event.keycode == KEY_1 and not tutorial_mode:
 			_sort_player_hand("rank")
 			get_viewport().set_input_as_handled()
@@ -14143,7 +14184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			emit_signal("play_sfx_requested", "card_hover")
 		elif jb == JOY_BUTTON_A and is_player_turn and _joy_focus_idx >= 0 and _joy_focus_idx < player_hand.size():
 			_handle_card_click_or_drop(_joy_focus_idx, false)
-		elif jb == JOY_BUTTON_Y and is_player_turn and _joy_focus_idx >= 0 and _joy_focus_idx < player_hand.size():
+		elif (jb == JOY_BUTTON_Y or event.is_action_pressed("lialo_stage")) and is_player_turn and _joy_focus_idx >= 0 and _joy_focus_idx < player_hand.size():
 			_toggle_stage_card(_joy_focus_idx)
 		elif jb == JOY_BUTTON_X or event.is_action_pressed("lialo_draw"):
 			_try_quick_draw_action()
@@ -16110,6 +16151,11 @@ func _check_and_trigger_bankai(chosen_cards: Array) -> void:
 func _step_player_turn_timer(delta: float, t_sec: float) -> void:
 	if not is_instance_valid(turn_timer_pill):
 		return
+	if opts_turn_timer_sec <= 0.0:
+		_turn_timer_was_active = false
+		_turn_timer_last_tick_sec = -1
+		turn_timer_pill.visible = false
+		return
 	var modal_blocking := (is_instance_valid(suit_modal) and suit_modal.visible) or peddler_open or shop_gate_open
 	var can_tick := is_player_turn and (not busy_animating) and (not intro_animating) and (not tutorial_mode) and (not modal_blocking) and (not _is_cinematic_playing()) and (not player_hand.is_empty())
 	if not is_player_turn or tutorial_mode or player_hand.is_empty():
@@ -16117,14 +16163,14 @@ func _step_player_turn_timer(delta: float, t_sec: float) -> void:
 		_turn_timer_last_tick_sec = -1
 		turn_timer_pill.visible = false
 		return
+	var max_t := clampf(opts_turn_timer_sec, 30.0, 60.0)
 	if not _turn_timer_was_active:
 		_turn_timer_was_active = true
-		player_turn_timer = clampf(opts_turn_timer_sec, 30.0, 45.0)
+		player_turn_timer = max_t
 		_turn_timer_last_tick_sec = -1
 	turn_timer_pill.visible = true
 	if can_tick:
 		player_turn_timer = maxf(0.0, player_turn_timer - delta)
-	var max_t := clampf(opts_turn_timer_sec, 30.0, 45.0)
 	var frac := clampf(player_turn_timer / max_t, 0.0, 1.0)
 	var sec_ceil := int(ceil(player_turn_timer))
 	var bar_col := Color(0.96, 0.78, 0.26, 0.96)
@@ -19157,7 +19203,7 @@ func _refresh_table_labels() -> void:
 
 	# #17 Boss Intent & Counterplay Preview Pill
 	if is_instance_valid(_boss_intent_pill) and is_instance_valid(_boss_intent_lbl):
-		_boss_intent_pill.visible = not tutorial_mode
+		_boss_intent_pill.visible = (not tutorial_mode) and (_active_overlay_id == "") and (not (is_instance_valid(unlock_tip_panel) and unlock_tip_panel.visible))
 		if not tutorial_mode:
 			var intent := RulesEng.get_boss_intent({
 				"is_boss": active_boss_mod != "" or int(active_stage_data.get("stage_idx", 0)) >= 3,
@@ -19481,17 +19527,17 @@ func _draw_tutorial_arrow_overlay() -> void:
 func _setup_unlock_tip_banner() -> void:
 	unlock_tip_panel = PanelContainer.new()
 	unlock_tip_panel.name = "UnlockTipBanner"
-	unlock_tip_panel.anchor_left = 1.0
-	unlock_tip_panel.anchor_top = 0.0
-	unlock_tip_panel.anchor_right = 1.0
-	unlock_tip_panel.anchor_bottom = 0.0
-	unlock_tip_panel.offset_left = -384
-	unlock_tip_panel.offset_top = 252
-	unlock_tip_panel.offset_right = -16
-	unlock_tip_panel.offset_bottom = 384
+	unlock_tip_panel.anchor_left = 0.5
+	unlock_tip_panel.anchor_top = 1.0
+	unlock_tip_panel.anchor_right = 0.5
+	unlock_tip_panel.anchor_bottom = 1.0
+	unlock_tip_panel.offset_left = -280
+	unlock_tip_panel.offset_top = -324
+	unlock_tip_panel.offset_right = 280
+	unlock_tip_panel.offset_bottom = -184
 	unlock_tip_panel.z_index = 28
 	unlock_tip_panel.visible = false
-	unlock_tip_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 12, 14, 10))
+	unlock_tip_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 12, 16, 12))
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -19579,6 +19625,13 @@ func _refresh_active_unlock_tip() -> void:
 	unlock_tip_body_lbl.text = _tr(str(_active_unlock_tip_data.get("body_en", "")), str(_active_unlock_tip_data.get("body_cs", "")))
 
 
+func _sync_hud_overlay_mutex() -> void:
+	var tip_vis := is_instance_valid(unlock_tip_panel) and unlock_tip_panel.visible
+	_active_overlay_id = "unlock_tip" if tip_vis else ""
+	if is_instance_valid(_boss_intent_pill):
+		_boss_intent_pill.visible = (not tip_vis) and (not tutorial_mode) and (active_boss_mod != "" or int(active_stage_data.get("stage_idx", 0)) >= 3)
+
+
 func _present_unlock_tip(tip_data: Dictionary) -> void:
 	if not is_instance_valid(unlock_tip_panel):
 		return
@@ -19590,6 +19643,7 @@ func _present_unlock_tip(tip_data: Dictionary) -> void:
 		sb.border_color = acol
 	unlock_tip_title_lbl.add_theme_color_override("font_color", acol)
 	unlock_tip_panel.visible = true
+	_sync_hud_overlay_mutex()
 	_refresh_active_unlock_tip()
 	unlock_tip_panel.modulate.a = 0.0
 	var tw := unlock_tip_panel.create_tween()
@@ -19602,6 +19656,7 @@ func _dismiss_unlock_tip() -> void:
 	_active_unlock_tip_data.clear()
 	if is_instance_valid(unlock_tip_panel):
 		unlock_tip_panel.visible = false
+	_sync_hud_overlay_mutex()
 	emit_signal("play_sfx_requested", "ui_click")
 	if not _unlock_tip_queue.is_empty():
 		var next_tip: Dictionary = _unlock_tip_queue.pop_front()
@@ -19609,6 +19664,17 @@ func _dismiss_unlock_tip() -> void:
 
 func _check_battle_unlock_tips() -> void:
 	if tutorial_mode:
+		return
+	var era_cur := str(active_era.get("id", "antika"))
+	var st_cur := int(active_stage_data.get("stage_idx", 0))
+	if era_cur == "antika" and st_cur == 0 and not opts_veteran_unlock_all:
+		_try_show_unlock_tip(
+			"unlock_core_prsi",
+			"✦ CORE PRŠÍ & COMBO SLAMS", "✦ ZÁKLADY PRŠÍ & KOMBO ÚDERY",
+			"Match the top suit or rank. Right-click (or [E]) matching ranks to slam 2×–4× Combos! Win by hitting Target Score OR shedding your hand.",
+			"Přilož stejnou barvu nebo hodnotu. Pravým klikem (nebo [E]) spoj stejné karty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO vyprázdněním ruky.",
+			Color(0.96, 0.80, 0.36)
+		)
 		return
 	if current_round_num == 1 and not opening_turn_committed:
 		_try_show_unlock_tip(

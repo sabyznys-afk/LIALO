@@ -953,7 +953,7 @@ func _build_step_1_base_cards(parent: VBoxContainer, _sel_build_id: String) -> v
 			cls_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cls_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cls_lbl.add_theme_font_override("font", _font_disp if is_mod else _font_body)
-			cls_lbl.add_theme_font_size_override("font_size", 10)
+			cls_lbl.add_theme_font_size_override("font_size", 13)
 			cls_lbl.add_theme_color_override("font_color", cls_col if is_mod else (COL_GOLD_TEXT if is_infusable else COL_PARCHMENT_DIM))
 			card_vb.add_child(cls_lbl)
 
@@ -1208,7 +1208,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		cls_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cls_tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cls_tag_lbl.add_theme_font_override("font", _font_disp)
-		cls_tag_lbl.add_theme_font_size_override("font_size", 10)
+		cls_tag_lbl.add_theme_font_size_override("font_size", 13)
 		cls_tag_lbl.add_theme_color_override("font_color", cls_col if is_ul else COL_PARCHMENT_DIM)
 		card_vb.add_child(cls_tag_lbl)
 
@@ -1217,7 +1217,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_lbl.add_theme_font_override("font", _font_disp)
-		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.add_theme_font_size_override("font_size", 14)
 		name_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT if is_eq else COL_PARCHMENT)
 		card_vb.add_child(name_lbl)
 
@@ -1227,7 +1227,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		pwr_lbl.clip_text = true
 		pwr_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pwr_lbl.add_theme_font_override("font", _font_body)
-		pwr_lbl.add_theme_font_size_override("font_size", 11)
+		pwr_lbl.add_theme_font_size_override("font_size", 13)
 		pwr_lbl.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
 		card_vb.add_child(pwr_lbl)
 
@@ -1441,7 +1441,7 @@ func _build_step_3_grand_seal(parent: VBoxContainer, sel_build_id: String, cur_b
 				r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				r_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				r_lbl.add_theme_font_override("font", _font_disp)
-				r_lbl.add_theme_font_size_override("font_size", 10)
+				r_lbl.add_theme_font_size_override("font_size", 13)
 				r_lbl.add_theme_color_override("font_color", Color(0.46, 1.0, 0.62) if already_in else COL_PARCHMENT_DIM)
 				p_vb.add_child(r_lbl)
 
@@ -1639,7 +1639,7 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 		b_lbl.clip_text = true
 		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b_lbl.add_theme_font_override("font", _font_body)
-		b_lbl.add_theme_font_size_override("font_size", 10)
+		b_lbl.add_theme_font_size_override("font_size", 13)
 		b_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT if is_sel else COL_PARCHMENT_DIM)
 		b_vb.add_child(b_lbl)
 
