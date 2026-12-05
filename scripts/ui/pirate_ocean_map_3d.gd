@@ -686,13 +686,13 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 
-	_back_btn.text = "← MAPA SVĚTA" if lang == "cs" else "← WORLD MAP"
-	_title_lbl.text = "VĚK PIRÁTŮ — KARIBSKÉ MOŘE (3D)" if lang == "cs" else "AGE OF PIRACY — CARIBBEAN SEAS (3D)"
+	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
+	_title_lbl.text = LialoI18n.tr_text("AGE OF PIRACY — CARIBBEAN SEAS (3D)", "VĚK PIRÁTŮ — KARIBSKÉ MOŘE (3D)", lang)
 	var cur_gold := int(prof.get("gold", 200))
 	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
-	_deck_btn.text = "BALÍČEK" if lang == "cs" else "DECK"
-	_shop_btn.text = "OBCHOD" if lang == "cs" else "SHOP"
+	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
+	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
@@ -729,7 +729,9 @@ func _refresh_nameplates() -> void:
 		var is_active := (not _era_cleared) and (i == _unlocked_max_idx)
 		var is_boss := (i == _stages.size() - 1)
 		var is_sel := (i == _selected_idx)
-		var c_name := str(st.get("city_name_cs" if _lang == "cs" else "city_name", "Ship"))
+		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
+		if c_name == "":
+			c_name = "Ship"
 		var prefix := "★ " if is_completed else ("♛ " if (is_active and is_boss) else ("⚔ " if is_active else "🔒 "))
 		nb.text = prefix + c_name
 		if is_completed:
@@ -747,29 +749,29 @@ func _update_info_card() -> void:
 		return
 	var st: Dictionary = _stages[_selected_idx]
 	var is_boss := (_selected_idx == _stages.size() - 1)
-	var city := str(st.get("city_name_cs" if _lang == "cs" else "city_name", ""))
-	var opp := str(st.get("stage_name_cs" if _lang == "cs" else "stage_name", ""))
+	var city := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
+	var opp := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
 	var asc := int(_prof.get("ascension", 1))
 	var diff := str(_prof.get("campaign_difficulty", "traveler"))
 	var target := LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
 	var gold := int(st.get("gold", 120))
-	var mod_txt := str(st.get("boss_desc_cs" if _lang == "cs" else "boss_desc", ""))
+	var mod_txt := LialoI18n.tr_field(st, "boss_desc", "boss_desc_cs", _lang)
 
 	_info_city_lbl.text = ("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])
 	_info_opp_lbl.text = opp
-	_info_stats_lbl.text = ("Cíl: %d b.  •  Odměna: +%d zlaťáků" if _lang == "cs" else "Target: %d pts  •  Reward: +%d Florins") % [target, gold]
+	_info_stats_lbl.text = LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]
 	if mod_txt == "":
-		_info_mod_lbl.text = "Námořní přestřelka — žádné kletby moře." if _lang == "cs" else "Naval skirmish — no sea curses active."
+		_info_mod_lbl.text = LialoI18n.tr_text("Naval skirmish — no sea curses active.", "Námořní přestřelka — žádné kletby moře.", _lang)
 	else:
 		_info_mod_lbl.text = mod_txt
 
 	var playable := _is_stage_playable(_selected_idx)
 	_enter_btn.disabled = not playable
 	if playable:
-		_enter_btn.text = "VSTOUPIT DO BITVY" if _lang == "cs" else "ENTER BATTLE"
+		_enter_btn.text = LialoI18n.tr_text("ENTER BATTLE", "VSTOUPIT DO BITVY", _lang)
 	else:
-		_enter_btn.text = "ZAMČENO — PORAŽ PŘEDCHOZÍ" if _lang == "cs" else "LOCKED — CLEAR PREVIOUS"
-	_story_btn.text = "PŘÍBĚH" if _lang == "cs" else "STORY"
+		_enter_btn.text = LialoI18n.tr_text("LOCKED — CLEAR PREVIOUS", "ZAMČENO — PORAŽ PŘEDCHOZÍ", _lang)
+	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
 	_story_btn.visible = playable and (_selected_idx == 0 or _selected_idx == 2 or _selected_idx == 3)
 
 func _process(delta: float) -> void:

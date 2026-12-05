@@ -904,10 +904,8 @@ func _refresh_wager_indicator_ui() -> void:
 	if not can_edit:
 		wager_indicator_pill.modulate = Color.WHITE
 	wager_indicator_pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_edit else Control.CURSOR_ARROW
-	wager_indicator_pill.tooltip_text = _tr(
-		"Active Wager: %s\nBefore Turn 1: click Coins (Gold), Hellfire Phial (Item), Sword (Blood Oath) on the table — or click here to cycle." % short_bet,
-		"Aktivní sázka: %s\nPřed 1. tahem: klikni na Mince (Zlato), Baňku (Item), Meč (Krvavá přísaha) na stole — nebo klikni sem pro přepnutí." % short_bet
-	)
+	wager_indicator_pill.tooltip_text = (_tr(
+		"Active Wager: %s\nBefore Turn 1: click Coins (Gold), Hellfire Phial (Item), Sword (Blood Oath) on the table — or click here to cycle.", "Aktivní sázka: %s\nPřed 1. tahem: klikni na Mince (Zlato), Baňku (Item), Meč (Krvavá přísaha) na stole — nebo klikni sem pro přepnutí.") % short_bet)
 
 func _sync_heartbeat_hp_displays(animate_change: bool = true) -> void:
 	var show_player_hp := ((not tutorial_mode) or tutorial_step >= 5) and (not _is_cinematic_playing())
@@ -1168,15 +1166,15 @@ func _record_table_item_activation(item_id: String, item_node: Variant, target_o
 
 	if overcharged:
 		emit_signal("play_sfx_requested", "overcharge_warn")
-		_show_stagger_callout(_tr("OVERCHARGE (-2 dur): %s" % item_name, "PŘETÍŽENÍ (-2 výdrž): %s" % item_name), Color(1.0, 0.62, 0.18), 1.35)
-		_show_action_caption(_tr("⚡ OVERCHARGE: %s" % item_name, "⚡ PŘETÍŽENÍ: %s" % item_name), _tr("Used 2× in one turn — loses 2 durability! (%d/%d left)" % [rem, MAX_TABLE_ITEM_USES], "Použito 2× v jednom tahu — ztrácí 2 výdrže! (%d/%d zbývá)" % [rem, MAX_TABLE_ITEM_USES]), Color(1.0, 0.62, 0.18), 2.5)
+		_show_stagger_callout((_tr("OVERCHARGE (-2 dur): %s", "PŘETÍŽENÍ (-2 výdrž): %s") % item_name), Color(1.0, 0.62, 0.18), 1.35)
+		_show_action_caption((_tr("⚡ OVERCHARGE: %s", "⚡ PŘETÍŽENÍ: %s") % item_name), (_tr("Used 2× in one turn — loses 2 durability! (%d/%d left)", "Použito 2× v jednom tahu — ztrácí 2 výdrže! (%d/%d zbývá)") % [rem, MAX_TABLE_ITEM_USES]), Color(1.0, 0.62, 0.18), 2.5)
 		if not shattered:
 			Fx.float_number(self, origin + Vector3(0.0, 0.36, 0.0), _tr("OVERCHARGE (-2 dur)", "PŘETÍŽENÍ (-2 výdrž)"), Color(1.0, 0.66, 0.18), 46, 0.18, 0.80, 1.35)
 	elif shattered:
-		_show_action_caption(_tr("✦ %s SHATTERED!" % item_name, "✦ %s ROZBITO!" % item_name), _tr("Final charge spent — repair at the Crossroads Smith.", "Poslední nabití spotřebováno — opravíš u Kováře."), Color(1.0, 0.40, 0.28), 2.4)
+		_show_action_caption((_tr("✦ %s SHATTERED!", "✦ %s ROZBITO!") % item_name), _tr("Final charge spent — repair at the Crossroads Smith.", "Poslední nabití spotřebováno — opravíš u Kováře."), Color(1.0, 0.40, 0.28), 2.4)
 	else:
 		var item_desc := str(t_info.get("desc", "")) if not t_info.is_empty() else (str(n_node.get_meta("hover_desc", "")) if is_instance_valid(n_node) else "")
-		_show_action_caption(_tr("✦ RELIC ACTIVATED: %s (%d/%d)" % [item_name, rem, MAX_TABLE_ITEM_USES], "✦ RELIKVIE: %s (%d/%d)" % [item_name, rem, MAX_TABLE_ITEM_USES]), item_desc, col, 2.3)
+		_show_action_caption((_tr("✦ RELIC ACTIVATED: %s (%d/%d)", "✦ RELIKVIE: %s (%d/%d)") % [item_name, rem, MAX_TABLE_ITEM_USES]), item_desc, col, 2.3)
 
 	if shattered:
 		invoked_table_relics[item_id] = true
@@ -4914,7 +4912,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		var s_obj := _get_suit_obj(card_data["suit"])
 		var r_key: String = str(card_data["rank"])
 		var full_custom_art := has_custom_tex and not is_power
-		var corner_r_disp := r_key if opts_language == "cs" else str({"D": "J", "H": "Q", "K": "K", "E": "A"}.get(r_key, r_key))
+		var corner_r_disp := LialoI18n.tr_key_lang(opts_language, "ui.cards.corner." + r_key, {}, str({"D": "J", "H": "Q", "K": "K", "E": "A"}.get(r_key, r_key)))
 		var cb_tag := ""
 		if opts_colorblind_suits:
 			cb_tag = " [%s]" % str({"CERVEN": "H", "ZELEN": "L", "ZALUD": "A", "GULA": "B"}.get(str(card_data.get("suit", "")), ""))
@@ -4946,10 +4944,10 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			var ed_sym := "✦ " if ed_id == "MAGE" else ("⚔ " if ed_id == "KNIGHT" else ("☽ " if ed_id == "THIEF" else "◈ "))
 			if is_power:
 				if ed_id == "MAGE":
-					ed_lbl.text = _tr("MAGE %d/%d" % [m_chg, m_max], "MÁG %d/%d" % [m_chg, m_max])
+					ed_lbl.text = (_tr("MAGE %d/%d", "MÁG %d/%d") % [m_chg, m_max])
 				elif ed_id == "MERCHANT":
 					var m_g := int(Catalog.CARD_CLASSES.get("MERCHANT", {}).get("gold_bonus", 10))
-					ed_lbl.text = _tr("GUILD +%dg" % m_g, "KUPEC +%dg" % m_g)
+					ed_lbl.text = (_tr("GUILD +%dg", "KUPEC +%dg") % m_g)
 				elif ed_id == "KNIGHT":
 					ed_lbl.text = _tr("KNIGHT", "RYTÍŘ")
 				elif ed_id == "THIEF":
@@ -4958,10 +4956,10 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 					ed_lbl.text = str(ed_loc.get("badge", ed_info.get("badge", "")))
 			else:
 				if ed_id == "MAGE":
-					ed_lbl.text = "✦ " + (_tr("MAGE READY!", "MÁG NABITÝ!") if m_chg >= m_max else _tr("MAGE %d/%d" % [m_chg, m_max], "MÁG %d/%d" % [m_chg, m_max]))
+					ed_lbl.text = "✦ " + (_tr("MAGE READY!", "MÁG NABITÝ!") if m_chg >= m_max else (_tr("MAGE %d/%d", "MÁG %d/%d") % [m_chg, m_max]))
 				elif ed_id == "MERCHANT":
 					var m_g2 := int(Catalog.CARD_CLASSES.get("MERCHANT", {}).get("gold_bonus", 10))
-					ed_lbl.text = "◈ " + _tr("GUILD +%dg" % m_g2, "KUPEC +%dg" % m_g2)
+					ed_lbl.text = "◈ " + (_tr("GUILD +%dg", "KUPEC +%dg") % m_g2)
 				elif ed_id == "KNIGHT":
 					ed_lbl.text = "⚔ " + _tr("KNIGHT", "RYTÍŘ")
 				elif ed_id == "THIEF":
@@ -5033,7 +5031,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		var c_key_chk := str(card_data.get("deck_key", "%s_%s" % [card_data.get("suit", ""), card_data.get("rank", "")]))
 		if not is_mist_hidden and c_key_chk in bankai_combo:
 			var seal_mk := Label3D.new()
-			seal_mk.text = "✦ SEAL" if opts_language != "cs" else "✦ PEČEŤ"
+			seal_mk.text = _tr("✦ SEAL", "✦ PEČEŤ")
 			seal_mk.font = df
 			seal_mk.modulate = Color(1.0, 0.84, 0.28)
 			seal_mk.outline_size = 5
@@ -5540,13 +5538,13 @@ func _rebuild_relic_visuals() -> void:
 					var rl := Catalog.get_relic_loc(r_id_cap, opts_language)
 					hover_inspect_title.text = _tr("✦ RELIC: ", "✦ RELIKVIE: ") + str(rl.get("name", ""))
 					var cat_s := str(rl.get("category", _tr("Passive", "Pasivní")))
-					var sub_txt := _tr("%s Artifact (Active)" % cat_s, "%s • Aktivní relikvie" % cat_s)
+					var sub_txt := (_tr("%s Artifact (Active)", "%s • Aktivní relikvie") % cat_s)
 					if r_id_cap == "REL_SEVEN_GRIMOIRE":
 						var sc7 := 1.0 + float(match_relic_scales.get("REL_SEVEN_GRIMOIRE", 0.0))
-						sub_txt = _tr("Scaling Artifact — Current: ×%.2f X-Mult" % sc7, "Rostoucí relikvie — Aktuálně: ×%.2f násobič" % sc7)
+						sub_txt = (_tr("Scaling Artifact — Current: ×%.2f X-Mult", "Rostoucí relikvie — Aktuálně: ×%.2f násobič") % sc7)
 					elif r_id_cap == "REL_MERCHANT_LEDGER":
 						var scm := maxi(ScoreEng.MERCHANT_LEDGER_CHIP_STEP, int(match_relic_scales.get("REL_MERCHANT_LEDGER", run_shop_rerolls * ScoreEng.MERCHANT_LEDGER_CHIP_STEP)) + ScoreEng.MERCHANT_LEDGER_CHIP_STEP)
-						sub_txt = _tr("Scaling Artifact — Current: +%d Chips (%d rerolls)" % [scm, run_shop_rerolls], "Rostoucí relikvie — Aktuálně: +%d bodů (%d obnovení)" % [scm, run_shop_rerolls])
+						sub_txt = (_tr("Scaling Artifact — Current: +%d Chips (%d rerolls)", "Rostoucí relikvie — Aktuálně: +%d bodů (%d obnovení)") % [scm, run_shop_rerolls])
 					hover_inspect_sub.visible = true
 					hover_inspect_sub.text = sub_txt
 					hover_inspect_desc.text = str(rl.get("desc", ""))
@@ -5895,11 +5893,17 @@ func _sync_charge_chalice_art(force_snap: bool = false) -> void:
 	var shown_sc := int(round(display_player_score)) if hud_score_revealed else 0
 	var tier := _get_charge_tier_index(shown_sc, target_score)
 	var pct_int := clampi(int(round((float(shown_sc) / float(maxi(1, target_score))) * 100.0)), 0, 999)
-	var roman_tiers := ["STAGE I", "STAGE II", "STAGE III", "STAGE IV", "OVERDRIVE"]
+	var stage_tiers := [
+		_tr("STAGE I", "FÁZE I"),
+		_tr("STAGE II", "FÁZE II"),
+		_tr("STAGE III", "FÁZE III"),
+		_tr("STAGE IV", "FÁZE IV"),
+		_tr("OVERDRIVE", "NADBITÍ"),
+	]
 	var raw_p := clampf(float(shown_sc) / float(maxi(1, target_score)), 0.0, 1.45) if hud_score_revealed else 0.0
 	var ui_col := _get_chalice_fire_tint(chalice_flame_progress if not force_snap else raw_p).lightened(0.18)
 	if score_chalice_tier_lbl:
-		score_chalice_tier_lbl.text = roman_tiers[tier] if not _tr("EN", "CS") == "CS" else ["FÁZE I", "FÁZE II", "FÁZE III", "FÁZE IV", "NADBITÍ"][tier]
+		score_chalice_tier_lbl.text = stage_tiers[tier]
 		score_chalice_tier_lbl.add_theme_color_override("font_color", ui_col)
 	if score_chalice_pct_lbl:
 		var pend_str := (" (+%s)" % _format_pts_ui(pending_player_exchange_pts)) if (pending_player_exchange_pts > 0 and hud_score_revealed) else ""
@@ -5962,10 +5966,10 @@ func _refresh_score_ledger_ui() -> void:
 		if hud_score_revealed:
 			var diff := player_score - ai_score
 			if diff > 0:
-				score_delta_lbl.text = _tr("+%d LEAD" % diff, "+%d NÁSKOK" % diff)
+				score_delta_lbl.text = (_tr("+%d LEAD", "+%d NÁSKOK") % diff)
 				score_delta_lbl.add_theme_color_override("font_color", Color(0.46, 0.96, 0.62))
 			elif diff < 0:
-				score_delta_lbl.text = _tr("%d TRAIL" % diff, "%d ZTRÁTA" % diff)
+				score_delta_lbl.text = (_tr("%d TRAIL", "%d ZTRÁTA") % diff)
 				score_delta_lbl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.40))
 			else:
 				score_delta_lbl.text = _tr("EVEN", "VYROVNÁNO")
@@ -6068,7 +6072,7 @@ func _award_ai_score_immediately(pts: int, note: String = "", col: Color = Color
 	if pts > 0:
 		_check_boss_phase_awakening()
 	if pts > 0 and hud_score_revealed:
-		var pop_txt := note if note != "" else _tr("+%d RIVAL" % pts, "+%d SOUPEŘ" % pts)
+		var pop_txt := note if note != "" else (_tr("+%d RIVAL", "+%d SOUPEŘ") % pts)
 		_spawn_score_popup(pop_txt, col, false)
 		if is_instance_valid(opp_hands_anchor):
 			Fx.float_number(self, opp_hands_anchor.global_position + Vector3(0.0, 0.24, 0.0), "+%d" % pts, col.lightened(0.18), 64, 0.22, 0.78, 1.55)
@@ -6468,7 +6472,7 @@ func _refresh_hud_language_labels() -> void:
 			shop_gate_no_btn.text = _tr("NO — CONTINUE", "NE — POKRAČOVAT")
 	if peddler_open:
 		if peddler_title_lbl:
-			peddler_title_lbl.text = _tr("☾ ROUND %d CROSSROADS SHOP ☽" % current_round_num, "☾ OBCHOD PO %d. KOLE ☽" % current_round_num)
+			peddler_title_lbl.text = (_tr("☾ ROUND %d CROSSROADS SHOP ☽", "☾ OBCHOD PO %d. KOLE ☽") % current_round_num)
 		_rebuild_peddler_ui()
 
 func _pace(base_sec: float) -> float:
@@ -6510,7 +6514,7 @@ func apply_options(opts: Dictionary) -> void:
 			var k_d := Catalog.get_action_key_label("lialo_draw")
 			var k_r := Catalog.get_action_key_label("lialo_sort")
 			var k_i := Catalog.get_action_key_label("lialo_deck_inspect")
-			sh_n.text = _tr("[%s] Play • [%s] Combo • [%s] Draw • [%s] Sort • [%s] Deck • [H] Hide" % [k_p, k_s, k_d, k_r, k_i], "[%s] Hrát • [%s] Kombo • [%s] Líz • [%s] Řadit • [%s] Balík • [H] Skrýt" % [k_p, k_s, k_d, k_r, k_i])
+			sh_n.text = (_tr("[%s] Play • [%s] Combo • [%s] Draw • [%s] Sort • [%s] Deck • [H] Hide", "[%s] Hrát • [%s] Kombo • [%s] Líz • [%s] Řadit • [%s] Balík • [H] Skrýt") % [k_p, k_s, k_d, k_r, k_i])
 	if is_instance_valid(_win_cond_sub_lbl):
 		_win_cond_sub_lbl.text = _tr("Win: Target Score OR Empty Hand / 0♥ Rival", "Výhra: Cíl bodů NEBO Prázdná ruka / 0♥ Soupeř")
 	turn_glance_duration = _pace(1.45)
@@ -7526,17 +7530,17 @@ func _get_prop_hover_info(prop_id: String) -> Array[String]:
 			var next_shop_r := ((current_round_num - 1) / 3 + 1) * 3
 			if is_ready:
 				return [
-					_tr("Peddler's Brass Bell — Shop after R%d!" % current_round_num, "Kupcův zvonec — Obchod po %d. kole!" % current_round_num),
-					_tr("Finish Round %d to summon the Cloaked Peddler and buy items & upgrades!" % current_round_num, "Dohraj %d. kolo pro otevření Obchodu se zbožím a vylepšeními!" % current_round_num)
+					(_tr("Peddler's Brass Bell — Shop after R%d!", "Kupcův zvonec — Obchod po %d. kole!") % current_round_num),
+					(_tr("Finish Round %d to summon the Cloaked Peddler and buy items & upgrades!", "Dohraj %d. kolo pro otevření Obchodu se zbožím a vylepšeními!") % current_round_num)
 				]
 			return [
-				_tr("Peddler's Brass Bell (%d rounds to Shop)" % rem, "Kupcův zvonec (obchod po %d. kole)" % next_shop_r),
+				_tr("Peddler's Brass Bell (%d rounds to Shop)", "Kupcův zvonec (obchod za %d kol)") % rem,
 				_tr("Rings open the illustrated Crossroads Shop at the end of Round 3 & Round 6.", "Otevírá ilustrovaný Obchod na konci 3. a 6. kola.")
 			]
 		"coins":
 			var coins_desc := _tr("Spent in the Crossroads Shop. Merchant cards forge bonus Florins on play.", "Platidlo do Obchodu. Kupecké karty při zahrání přidají bonusové zlato.")
 			if _can_change_opening_wager():
-				coins_desc = _tr("CLICK BEFORE TURN 1: Stake %dg Gold Wager! " % wager_gold_amount, "KLIKNI PŘED 1. TAHEM: Vsadit %dg zlata! " % wager_gold_amount) + coins_desc
+				coins_desc = (_tr("CLICK BEFORE TURN 1: Stake %dg Gold Wager! ", "KLIKNI PŘED 1. TAHEM: Vsadit %dg zlata! ") % wager_gold_amount) + coins_desc
 			return [
 				_tr("Florin Purse: %d Gold", "Měšec florinů: %d zlata") % player_available_gold,
 				coins_desc
@@ -7575,7 +7579,7 @@ func _get_prop_hover_info(prop_id: String) -> Array[String]:
 		if relic_mgr.is_broken(tid) or t_rem <= 0:
 			t_body += _tr("  [Shattered (0/3) — passive disabled until Shop repair]", "  [Rozbito (0/3) — pasivní efekt vypnut do opravy v Obchodě]")
 		else:
-			t_body += _tr("  [Click on Table: %d/%d uses]" % [t_rem, MAX_TABLE_ITEM_USES], "  [Klikni na stole: %d/%d použití]" % [t_rem, MAX_TABLE_ITEM_USES])
+			t_body += (_tr("  [Click on Table: %d/%d uses]", "  [Klikni na stole: %d/%d použití]") % [t_rem, MAX_TABLE_ITEM_USES])
 			if relic_mgr.is_overcharge(tid):
 				t_body += _tr("  [Next use this turn: OVERCHARGE (-2 dur)]", "  [Další použití v tahu: PŘETÍŽENÍ (-2 výdrž)]")
 		return [t_title, t_body]
@@ -7586,15 +7590,15 @@ func _get_prop_hover_info(prop_id: String) -> Array[String]:
 		var body_s := str(rl.get("desc", ""))
 		if rel_id == "REL_SEVEN_GRIMOIRE":
 			var sc7 := 1.0 + float(match_relic_scales.get("REL_SEVEN_GRIMOIRE", 0.0))
-			body_s += _tr(" (Current: ×%.2f)" % sc7, " (Aktuálně: ×%.2f)" % sc7)
+			body_s += (_tr(" (Current: ×%.2f)", " (Aktuálně: ×%.2f)") % sc7)
 		elif rel_id == "REL_MERCHANT_LEDGER":
 			var scm := maxi(ScoreEng.MERCHANT_LEDGER_CHIP_STEP, int(match_relic_scales.get("REL_MERCHANT_LEDGER", run_shop_rerolls * ScoreEng.MERCHANT_LEDGER_CHIP_STEP)) + ScoreEng.MERCHANT_LEDGER_CHIP_STEP)
-			body_s += _tr(" (Current: +%d)" % scm, " (Aktuálně: +%d)" % scm)
+			body_s += (_tr(" (Current: +%d)", " (Aktuálně: +%d)") % scm)
 		var r_rem := relic_mgr.get_remaining(rel_id)
 		if relic_mgr.is_broken(rel_id) or r_rem <= 0:
 			body_s += _tr("  [Shattered (0/3) — passive disabled until Shop repair]", "  [Rozbito (0/3) — pasivní efekt vypnut do opravy v Obchodě]")
 		else:
-			body_s += _tr("  [Click on Table: %d/%d uses]" % [r_rem, MAX_TABLE_ITEM_USES], "  [Klikni na stole: %d/%d použití]" % [r_rem, MAX_TABLE_ITEM_USES])
+			body_s += (_tr("  [Click on Table: %d/%d uses]", "  [Klikni na stole: %d/%d použití]") % [r_rem, MAX_TABLE_ITEM_USES])
 			if relic_mgr.is_overcharge(rel_id):
 				body_s += _tr("  [Next use this turn: OVERCHARGE (-2 dur)]", "  [Další použití v tahu: PŘETÍŽENÍ (-2 výdrž)]")
 		return [title_s, body_s]
@@ -7606,7 +7610,7 @@ func _get_prop_hover_info(prop_id: String) -> Array[String]:
 			if relic_mgr.is_broken(prop_id) or p_rem <= 0:
 				item_desc += _tr("  [Shattered (0/3) — passive disabled until Shop repair]", "  [Rozbito (0/3) — pasivní efekt vypnut do opravy v Obchodě]")
 			else:
-				item_desc += _tr("  [Click on Table: %d/%d uses]" % [p_rem, MAX_TABLE_ITEM_USES], "  [Klikni na stole: %d/%d použití]" % [p_rem, MAX_TABLE_ITEM_USES])
+				item_desc += (_tr("  [Click on Table: %d/%d uses]", "  [Klikni na stole: %d/%d použití]") % [p_rem, MAX_TABLE_ITEM_USES])
 				if relic_mgr.is_overcharge(prop_id):
 					item_desc += _tr("  [Next use this turn: OVERCHARGE (-2 dur)]", "  [Další použití v tahu: PŘETÍŽENÍ (-2 výdrž)]")
 			return [
@@ -7979,7 +7983,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 				tutorial_step_badge_lbl.text = _tr("★ COMPLETE", "★ DOKONČENO")
 			else:
 				var disp_step := maxi(1, step - 1)
-				tutorial_step_badge_lbl.text = _tr("✦ STEP %d / 6" % disp_step, "✦ KROK %d / 6" % disp_step)
+				tutorial_step_badge_lbl.text = (_tr("✦ STEP %d / 6", "✦ KROK %d / 6") % disp_step)
 		if tutorial_task_pill and tutorial_task_lbl:
 			tutorial_task_pill.visible = (task_txt != "")
 			tutorial_task_lbl.text = task_txt
@@ -10928,8 +10932,10 @@ func _check_campaign_micro_tutorial() -> void:
 		return
 	Catalog.mark_micro_tutorial_completed(active_run_profile, e_id)
 	Catalog.save_profile(active_run_profile)
-	var title_t := str(tip.get("title_cs" if opts_language == "cs" else "title_en", "THEODORIC'S COUNSEL"))
-	var body_t := str(tip.get("body_cs" if opts_language == "cs" else "body_en", ""))
+	var title_t := LialoI18n.tr_field(tip, "title_en", "title_cs", opts_language)
+	if title_t == "":
+		title_t = _tr("THEODORIC'S COUNSEL", "RADA MISTRA THEODORIKA")
+	var body_t := LialoI18n.tr_field(tip, "body_en", "body_cs", opts_language)
 	_show_spirko_tip_popup(title_t, body_t)
 	if combat_log_drawer != null:
 		combat_log_drawer.add_entry("%s — %s" % [title_t, body_t], Color(0.45, 0.94, 1.0))
@@ -11104,8 +11110,10 @@ func _check_boss_phase_awakening() -> void:
 	var sc_ratio := float(ai_score) / float(maxi(1, target_score))
 	if boss_phase == 1 and (hp_ratio <= float(bp_info.get("phase2_hp_ratio", 0.50)) or sc_ratio >= float(bp_info.get("phase2_score_ratio", 0.60))):
 		boss_phase = 2
-		var p2_title := str(bp_info.get("phase2_title_cs" if opts_language == "cs" else "phase2_title_en", "BOSS PHASE 2!"))
-		var p2_desc := str(bp_info.get("phase2_desc_cs" if opts_language == "cs" else "phase2_desc_en", ""))
+		var p2_title := LialoI18n.tr_field(bp_info, "phase2_title_en", "phase2_title_cs", opts_language)
+		if p2_title == "":
+			p2_title = _tr("BOSS PHASE 2!", "FÁZE BOSSE 2!")
+		var p2_desc := LialoI18n.tr_field(bp_info, "phase2_desc_en", "phase2_desc_cs", opts_language)
 		_flash_turn_toast(p2_title, p2_desc, Color(1.0, 0.42, 0.24), 3.4, true)
 		_trigger_boss_modifier_flare(p2_title)
 		cam_kick_shake = maxf(cam_kick_shake, 0.65)
@@ -11143,8 +11151,10 @@ func _check_boss_phase_awakening() -> void:
 	elif e_id == "prohibicia" and boss_phase == 2 and (ai_hp <= 2 or sc_ratio >= 0.85):
 		boss_phase = 3
 		overdrive_light_target = maxf(overdrive_light_target, 1.55)
-		var p3_title := str(bp_info.get("phase3_title_cs" if opts_language == "cs" else "phase3_title_en", "FINAL CLIMAX!"))
-		var p3_desc := str(bp_info.get("phase3_desc_cs" if opts_language == "cs" else "phase3_desc_en", ""))
+		var p3_title := LialoI18n.tr_field(bp_info, "phase3_title_en", "phase3_title_cs", opts_language)
+		if p3_title == "":
+			p3_title = _tr("FINAL CLIMAX!", "FINÁLNÍ VRCHOL!")
+		var p3_desc := LialoI18n.tr_field(bp_info, "phase3_desc_en", "phase3_desc_cs", opts_language)
 		_flash_turn_toast(p3_title, p3_desc, Color(1.0, 0.88, 0.34), 3.6, true)
 		cam_kick_shake = maxf(cam_kick_shake, 0.80)
 		_trigger_mid_battle_comic(str(bp_info.get("phase3_comic", "")))
@@ -11358,7 +11368,7 @@ func set_duel_wager(w_type: String, silent: bool = false) -> void:
 				elif wager_3d_ring.material_override is StandardMaterial3D:
 					(wager_3d_ring.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.84, 0.24, 0.65)
 			if not silent:
-				table_status_label3d.text = _tr("Coin Wager (%dg) staked!" % wager_gold_amount, "Sázka mincí (%dg)!") if active_wager_type == "GOLD" else _tr("Phial Wager staked!", "Vsazena baňka IGNIS!")
+				table_status_label3d.text = (_tr("Coin Wager (%dg) staked!", "Sázka mincí (%dg)!") % wager_gold_amount) if active_wager_type == "GOLD" else _tr("Phial Wager staked!", "Vsazena baňka IGNIS!")
 	_refresh_wager_indicator_ui()
 	if not silent:
 		_refresh_table_labels()
@@ -12418,8 +12428,8 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("set_shields", player_shields)
 			emit_signal("play_sfx_requested", "shield_block")
-			_spawn_score_popup(_tr("SHIELD BLOCKED -%d ♥ HP!" % blocked, "ŠTÍT VYKRYL -%d ♥ HP!" % blocked), Color(0.45, 0.94, 1.0), true)
-			_show_action_caption(_tr("🛡 SHIELD BLOCKED -%d ♥ HP!" % blocked, "🛡 ŠTÍT VYKRYL -%d ♥ HP!" % blocked), _tr("Your Iron Shield absorbed the incoming blow (%d remaining)." % player_shields, "Tvůj Železný štít vykryl úder (zbývá %d)." % player_shields), Color(0.45, 0.94, 1.0), 2.3)
+			_spawn_score_popup((_tr("SHIELD BLOCKED -%d ♥ HP!", "ŠTÍT VYKRYL -%d ♥ HP!") % blocked), Color(0.45, 0.94, 1.0), true)
+			_show_action_caption((_tr("🛡 SHIELD BLOCKED -%d ♥ HP!", "🛡 ŠTÍT VYKRYL -%d ♥ HP!") % blocked), (_tr("Your Iron Shield absorbed the incoming blow (%d remaining).", "Tvůj Železný štít vykryl úder (zbývá %d).") % player_shields), Color(0.45, 0.94, 1.0), 2.3)
 			SwordCardAnim.play_sword_card_score_anim(self, {"suit": "CERVEN", "rank": "D", "edition": "KNIGHT", "shield_block": true}, null, true, player_hand_anchor.global_position + Vector3(0.0, 0.14, -0.18), blocked, 1.2, false)
 			_refresh_table_labels()
 			if dmg <= 0:
@@ -12444,7 +12454,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			if is_instance_valid(rival_hp_heart):
 				rival_hp_heart.call("set_shields", ai_shields)
 			emit_signal("play_sfx_pitched_requested", "shield_block", 0.88)
-			_spawn_score_popup(_tr("RIVAL SHIELD BLOCKED -%d!" % r_blocked, "SOUPEŘŮV ŠTÍT VYKRYL -%d!" % r_blocked), Color(0.56, 0.88, 1.0), false)
+			_spawn_score_popup((_tr("RIVAL SHIELD BLOCKED -%d!", "SOUPEŘŮV ŠTÍT VYKRYL -%d!") % r_blocked), Color(0.56, 0.88, 1.0), false)
 			if dmg <= 0:
 				return 0
 		elif pierce_shield and ai_shields > 0:
@@ -13546,7 +13556,7 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 				elif hcls_id == "MAGE":
 					var mc := int(hc.get("mage_charge", 0))
 					var mmax := int(hed.get("max_charge", 2))
-					ab_line = _tr("Mage %d/%d (%s)" % [mc, mmax, "+20 & ×2" if mc >= mmax else "charge +5"], "Mág %d/%d (%s)" % [mc, mmax, "+20 & ×2" if mc >= mmax else "nabití +5"])
+					ab_line = _tr("Mage %d/%d (%s)", "Mág %d/%d (%s)") % [mc, mmax, "+20 & ×2" if mc >= mmax else _tr("charge +5", "nabití +5")]
 				elif hcls_id != "NORMAL":
 					ab_line = str(hed.get("desc", ""))
 				elif tutorial_mode:
@@ -13835,7 +13845,7 @@ func _redraw_staged_cards() -> void:
 	for _r in range(repl_cnt):
 		player_hand.append(_draw_from_deck())
 	emit_signal("play_sfx_requested", "card_shuffle")
-	_spawn_score_popup(_tr("REDREW %d CARDS!" % repl_cnt, "VYMĚNĚNO %d KARET!" % repl_cnt), Color(0.45, 0.96, 1.0), true)
+	_spawn_score_popup((_tr("REDREW %d CARDS!", "VYMĚNĚNO %d KARET!") % repl_cnt), Color(0.45, 0.96, 1.0), true)
 	table_status_label3d.text = _tr("Mulligan! Swapped %d card(s) — %d Redraw(s) left.", "Výměna! Vyměněno %d karet — zbývá %d×.") % [repl_cnt, redraws_left]
 	if not tutorial_mode and hand_sort_pref != "":
 		_sort_player_hand(hand_sort_pref)
@@ -14475,7 +14485,7 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 		btw.tween_property(tavern_bell_root, "position:y", base_y, 0.12).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		Fx.ring(self, tavern_bell_root.global_position + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.86, 0.34), 0.34, 0.40, 0.05, 1.6, 4.0)
 		var next_shop_r := ((current_round_num - 1) / 3 + 1) * 3
-		Fx.float_number(self, tavern_bell_root.global_position + Vector3(0.0, 0.18, 0.0), _tr("SHOP AT END OF R%d" % next_shop_r, "OBCHOD PO %d. KOLE" % next_shop_r), Color(1.0, 0.88, 0.42), 36, 0.16, 0.72, 1.25)
+		Fx.float_number(self, tavern_bell_root.global_position + Vector3(0.0, 0.18, 0.0), (_tr("SHOP AT END OF R%d", "OBCHOD PO %d. KOLE") % next_shop_r), Color(1.0, 0.88, 0.42), 36, 0.16, 0.72, 1.25)
 	elif prop_id == "discard" and is_instance_valid(discard_pile_root):
 		emit_signal("play_sfx_requested", "card_hover")
 		var dtw := discard_pile_root.create_tween()
@@ -14581,7 +14591,7 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 					match_bonus_gold += g_yield
 					if player_hand.size() < 9:
 						player_hand.append(_draw_from_deck())
-					tr_msg = _tr("+%dg FLORINS & +1 CARD!" % g_yield, "+%dg ZLATÝCH & +1 KARTA!" % g_yield)
+					tr_msg = (_tr("+%dg FLORINS & +1 CARD!", "+%dg ZLATÝCH & +1 KARTA!") % g_yield)
 				"TRELIC_IRON_CHAIN":
 					for _ic in range(2):
 						ai_hand.append(_draw_from_deck())
@@ -14904,7 +14914,7 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 					upgraded = true
 					break
 			if not quiet_popup:
-				_spawn_score_popup(_tr("ALCHEMIST: +1 IGNIS" + (" & Class!" if upgraded else "!"), "ALCHYMISTA: +1 Baňka" + (" a Třída!" if upgraded else "!")), acc, true)
+				_spawn_score_popup(_tr("ALCHEMIST: +1 IGNIS & Class!", "ALCHYMISTA: +1 Baňka a Třída!") if upgraded else _tr("ALCHEMIST: +1 IGNIS!", "ALCHYMISTA: +1 Baňka!"), acc, true)
 		"SPEC_ORACLE":
 			rival_cards_revealed_turns = 2
 			player_hand.append(_draw_from_deck())
@@ -15086,7 +15096,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			var e8_pts := int(e8_res.get("final_score", 0))
 			if e8_pts > match_optimal_possible_slam:
 				match_optimal_possible_slam = e8_pts
-				match_optimal_move_desc = _tr("∞ %d× Eight Chain (+%d pts)" % [eights_in_hand.size(), e8_pts], "∞ %d× Osmičky (+%d b.)" % [eights_in_hand.size(), e8_pts])
+				match_optimal_move_desc = (_tr("∞ %d× Eight Chain (+%d pts)", "∞ %d× Osmičky (+%d b.)") % [eights_in_hand.size(), e8_pts])
 
 	var sorted_asc := play_indices.duplicate()
 	sorted_asc.sort()
@@ -15171,7 +15181,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				ai_score = maxi(0, ai_score - int(res_eval["steal_pts"]))
 			if int(res_eval.get("peek_rival", 0)) > 0 and not ai_hand.is_empty():
 				var peek_c: Dictionary = ai_hand[0]
-				_show_action_caption(_tr("☽ THIEF PEEK!", "☽ ODHALENÍ ZLODĚJE!"), _tr("Rival holds: %s" % str(peek_c.get("rname", "Card")), "Soupeř drží: %s" % str(peek_c.get("rname", "Karta"))), Color(0.28, 0.94, 0.62), 2.2)
+				_show_action_caption(_tr("☽ THIEF PEEK!", "☽ ODHALENÍ ZLODĚJE!"), _tr("Rival holds: %s", "Soupeř drží: %s") % str(peek_c.get("rname", _tr("Card", "Karta"))), Color(0.28, 0.94, 0.62), 2.2)
 			if int(res_eval.get("bonus_gold", 0)) > 0:
 				match_bonus_gold += int(res_eval["bonus_gold"])
 				duel_gold_delta += int(res_eval["bonus_gold"])
@@ -15241,7 +15251,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	if combat_log_drawer != null and not chosen_cards.is_empty():
 		var p_slam := str(score_res.get("slam_name", chosen_cards[0].get("rname", "Card")))
 		var p_fsum := str(score_res.get("formula_summary", "+%d" % total_pts))
-		combat_log_drawer.add_entry(_tr("▶ YOU: %s (%s)" % [p_slam, p_fsum], "▶ TY: %s (%s)" % [p_slam, p_fsum]), Color(0.56, 0.94, 1.0))
+		combat_log_drawer.add_entry((_tr("▶ YOU: %s (%s)", "▶ TY: %s (%s)") % [p_slam, p_fsum]), Color(0.56, 0.94, 1.0))
 	if chosen_cards.size() >= 2:
 		_trigger_next_score_bg_theme()
 		if "REL_ERA_LAUREL" in relic_mgr.get_effective_passive_relics(run_active_relics):
@@ -15423,8 +15433,8 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				var mid_pts := int(midas_def.get("bonus_chips", 20))
 				var mid_g := int(midas_def.get("bonus_gold", 10))
 				_show_action_caption(
-					_tr("✨ MIDAS TOUCH!", "✨ MIDASŮV DOTEK!"),
-					_tr("Rival turned to solid gold (+%d pts & +%dg)!" % [mid_pts, mid_g], "Soupeř proměněn v ryzí zlato (+%d b. & +%dg)!" % [mid_pts, mid_g]),
+					_tr("✦ MIDAS TOUCH!", "✦ MIDASŮV DOTEK!"),
+					(_tr("Rival turned to solid gold (+%d pts & +%dg)!", "Soupeř proměněn v ryzí zlato (+%d b. & +%dg)!") % [mid_pts, mid_g]),
 					Color(1.0, 0.86, 0.22),
 					2.8
 				)
@@ -15453,7 +15463,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			special_cine_id,
 			card_world,
 			rival_world,
-			opts_language == "cs",
+			opts_language,
 			on_special_impact,
 			on_special_finished
 		)
@@ -15702,8 +15712,8 @@ func _execute_balatro_stagger_timeline(
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("trigger_shield_charge_pulse", ev_chg, false)
 			play_sfx_requested.emit("shield_charge_1" if ev_chg <= 1 else "shield_charge_2")
-			_spawn_score_popup(_tr("KNIGHT SHIELD: %d/3" % ev_chg, "RYTÍŘSKÝ ŠTÍT: %d/3" % ev_chg), Color(0.45, 0.94, 1.0), true)
-			_show_action_caption(_tr("🛡 SHIELD CHARGE %d/3" % ev_chg, "🛡 NABITÍ ŠTÍTU %d/3" % ev_chg), _tr("Knight card filled +1 segment — at 3/3 you forge +1 full Shield.", "Karta Rytíře nabila +1 dílek — při 3/3 získáš celý Štít."), Color(0.45, 0.94, 1.0), 2.0)
+			_spawn_score_popup((_tr("KNIGHT SHIELD: %d/3", "RYTÍŘSKÝ ŠTÍT: %d/3") % ev_chg), Color(0.45, 0.94, 1.0), true)
+			_show_action_caption((_tr("🛡 SHIELD CHARGE %d/3", "🛡 NABITÍ ŠTÍTU %d/3") % ev_chg), _tr("Knight card filled +1 segment — at 3/3 you forge +1 full Shield.", "Karta Rytíře nabila +1 dílek — při 3/3 získáš celý Štít."), Color(0.45, 0.94, 1.0), 2.0)
 			await get_tree().create_timer(_pace(0.48)).timeout
 		if token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return
@@ -15825,7 +15835,7 @@ func _execute_balatro_stagger_timeline(
 	if token != _stagger_seq_token or not is_inside_tree() or not visible:
 		return
 
-	var queued_desc := _tr("∞ %d× Eight Chain (+%d pts)" % [cnt, total_pts], "∞ %d× Osmičky (+%d b.)" % [cnt, total_pts]) if (cnt >= 2 and str(chosen_cards[0].get("rank", "")) == "8") else ("%s %s (+%d %s)" % [s_obj["sym"], _get_rank_name(str(chosen_cards[0].get("rank", "8"))) if str(chosen_cards[0].get("power_id", "")) == "" else str(Catalog.get_power_card_loc(str(chosen_cards[0].get("power_id", "")), opts_language).get("name", chosen_cards[0].get("rname", "Card"))), total_pts, _tr("pts", "b.")] if not chosen_cards.is_empty() else ("+%d %s" % [total_pts, _tr("pts", "b.")]))
+	var queued_desc := (_tr("∞ %d× Eight Chain (+%d pts)", "∞ %d× Osmičky (+%d b.)") % [cnt, total_pts]) if (cnt >= 2 and str(chosen_cards[0].get("rank", "")) == "8") else ("%s %s (+%d %s)" % [s_obj["sym"], _get_rank_name(str(chosen_cards[0].get("rank", "8"))) if str(chosen_cards[0].get("power_id", "")) == "" else str(Catalog.get_power_card_loc(str(chosen_cards[0].get("power_id", "")), opts_language).get("name", chosen_cards[0].get("rname", "Card"))), total_pts, _tr("pts", "b.")] if not chosen_cards.is_empty() else ("+%d %s" % [total_pts, _tr("pts", "b.")]))
 
 	var ace_dmg := int(score_res.get("ace_hp_damage", 0))
 	if ace_dmg > 0 and (not tutorial_mode or tutorial_step >= 5):
@@ -15833,7 +15843,7 @@ func _execute_balatro_stagger_timeline(
 		for cc_a in chosen_cards:
 			if str(cc_a.get("rank", "")) == "E" and Catalog.normalize_card_class(str(cc_a.get("edition", "NORMAL"))) != "MERCHANT":
 				ace_cnt += 1
-		_apply_hp_damage(false, ace_dmg, _tr("%d× ACE STRIKE!" % maxi(1, ace_cnt), "ÚDER %d× ESA!" % maxi(1, ace_cnt)), bankai_active)
+		_apply_hp_damage(false, ace_dmg, (_tr("%d× ACE STRIKE!", "ÚDER %d× ESA!") % maxi(1, ace_cnt)), bankai_active)
 
 	var climax_col: Color = Color(1.0, 0.86, 0.28) if (is_shed or cnt >= 2 or force_lightning or is_on_fire) else s_obj["col"].lightened(0.30)
 	var played_has_knight := false
@@ -15880,12 +15890,12 @@ func _execute_balatro_stagger_timeline(
 		var is_eight_chain := (cnt >= 2 and str(chosen_cards[0].get("rank", "")) == "8")
 		var mult_tag := ""
 		if eff_mult >= 4.0:
-			mult_tag = _tr("%d× CATACLYSM! " % int(round(eff_mult)), "%d× KATAKLYZMA! " % int(round(eff_mult)))
+			mult_tag = (_tr("%d× CATACLYSM! ", "%d× KATAKLYZMA! ") % int(round(eff_mult)))
 		elif eff_mult >= 3.0:
 			mult_tag = _tr("3× FURY! ", "3× ZUŘIVOST! ")
 		elif eff_mult >= 2.0:
 			mult_tag = _tr("2× SLAM! ", "2× ÚDER! ")
-		var final_txt := ("★ %d × %d = +%s!" % [card_val, cnt, _format_pts_ui(total_pts)]) if is_eight_chain else (_tr("★ %s+%s PTS!" % [mult_tag, _format_pts_ui(total_pts)], "★ %s+%s BODŮ!" % [mult_tag, _format_pts_ui(total_pts)]))
+		var final_txt := ("★ %d × %d = +%s!" % [card_val, cnt, _format_pts_ui(total_pts)]) if is_eight_chain else ((_tr("★ %s+%s PTS!", "★ %s+%s BODŮ!") % [mult_tag, _format_pts_ui(total_pts)]))
 		_show_stagger_callout(final_txt, climax_col, clampf(1.28 + eff_mult * 0.08, 1.28, 1.65))
 		_update_stagger_equation_theatre(card_val, float(cnt), 1.0, total_pts, total_steps_count, total_steps_count, "total")
 		var float_sz := 98 if eff_mult >= 4.0 else (88 if eff_mult >= 3.0 else (80 if eff_mult >= 2.0 else 72))
@@ -16097,7 +16107,7 @@ func _refresh_bankai_seal_hud() -> void:
 		bankai_seal_lbl.text = "%s" % str(b.get("bankai_name", _tr("GRAND SEAL ACTIVE", "VELKÁ PEČEŤ AKTIVNÍ")))
 		bankai_seal_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56))
 	else:
-		bankai_seal_lbl.text = _tr("GRAND SEAL: %d / 4" % bankai_charged.size(), "VELKÁ PEČEŤ: %d / 4" % bankai_charged.size())
+		bankai_seal_lbl.text = (_tr("GRAND SEAL: %d / 4", "VELKÁ PEČEŤ: %d / 4") % bankai_charged.size())
 		bankai_seal_lbl.add_theme_color_override("font_color", b_col.lightened(0.22))
 
 
@@ -16183,7 +16193,7 @@ func _step_player_turn_timer(delta: float, t_sec: float) -> void:
 	elif player_turn_timer <= 15.0:
 		bar_col = Color(1.0, 0.56, 0.18, 0.96)
 	if is_instance_valid(turn_timer_lbl):
-		turn_timer_lbl.text = _tr("TURN: %ds" % sec_ceil, "TAH: %d s" % sec_ceil)
+		turn_timer_lbl.text = (_tr("TURN: %ds", "TAH: %d s") % sec_ceil)
 		turn_timer_lbl.add_theme_color_override("font_color", bar_col.lightened(0.22))
 	if is_instance_valid(turn_timer_bar):
 		turn_timer_bar.anchor_right = frac
@@ -16234,7 +16244,7 @@ func _player_draw_from_3d_deck() -> void:
 		emit_signal("play_sfx_requested", "error")
 		_show_stagger_callout(_tr("FROZEN BY ACE — TURN SKIPPED!", "ZMRAZEN ESEM — TAH PŘESKOČEN!"), Color(0.45, 0.90, 1.0), 1.4)
 		_spawn_score_popup(_tr("FROZEN BY ACE!", "ZMRAZEN ESEM!"), Color(0.45, 0.90, 1.0), true)
-		table_status_label3d.text = _tr("Frozen by Rival's Ace! (%d turn(s) lock)" % (pending_skip_turns + 1), "Zmrazen soupeřovým Esem! (%d tah(y) stop)" % (pending_skip_turns + 1))
+		table_status_label3d.text = (_tr("Frozen by Rival's Ace! (%d turn(s) lock)", "Zmrazen soupeřovým Esem! (%d tah(y) stop)") % (pending_skip_turns + 1))
 		_rebuild_all_3d_hands()
 		_refresh_table_labels()
 		if not tutorial_mode:
@@ -16252,7 +16262,7 @@ func _player_draw_from_3d_deck() -> void:
 	var was_penalty := pending_draw > 0
 	pending_draw = 0
 	if was_penalty and pending_ai_seven_trap_bonus > 0:
-		_award_ai_score_immediately(pending_ai_seven_trap_bonus, _tr("7 TRAP! +%d Rival" % pending_ai_seven_trap_bonus, "PAST 7! +%d Soupeř" % pending_ai_seven_trap_bonus), Color(1.0, 0.40, 0.34))
+		_award_ai_score_immediately(pending_ai_seven_trap_bonus, (_tr("7 TRAP! +%d Rival", "PAST 7! +%d Soupeř") % pending_ai_seven_trap_bonus), Color(1.0, 0.40, 0.34))
 		pending_ai_seven_trap_bonus = 0
 
 	if not tutorial_mode and not was_penalty and active_boss_mod == "SCROLL_TAX":
@@ -16273,7 +16283,7 @@ func _player_draw_from_3d_deck() -> void:
 	_animate_magical_card_draw_3d(drawn_cards, true, func():
 		if my_sess != _battle_session_token or not is_inside_tree() or not visible:
 			return
-		table_status_label3d.text = _tr("Drew +%d penalty cards." % cnt, "Lízl jsi +%d trestných karet." % cnt) if was_penalty else _tr("Drew a card from deck.", "Lízl jsi kartu z balíčku.")
+		table_status_label3d.text = (_tr("Drew +%d penalty cards.", "Lízl jsi +%d trestných karet.") % cnt) if was_penalty else _tr("Drew a card from deck.", "Lízl jsi kartu z balíčku.")
 		_rebuild_all_3d_hands()
 		_refresh_table_labels()
 		if not tutorial_mode:
@@ -16557,7 +16567,7 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		ai_score = maxi(0, ai_score - b_dmg)
 		display_ai_score = float(ai_score)
 		Fx.embers(self, opp_hands_anchor.global_position, 22, 1.1)
-		Fx.float_number(self, opp_hands_anchor.global_position + Vector3(0, 0.28, 0), _tr("-%d BURN!" % b_dmg, "-%d POPÁLENÍ!" % b_dmg), Color(1.0, 0.46, 0.14), 60, 0.20, 0.80, 1.5)
+		Fx.float_number(self, opp_hands_anchor.global_position + Vector3(0, 0.28, 0), (_tr("-%d BURN!", "-%d POPÁLENÍ!") % b_dmg), Color(1.0, 0.46, 0.14), 60, 0.20, 0.80, 1.5)
 		if rival_burn_turns <= 0:
 			if is_instance_valid(opp_fire_fx_root):
 				opp_fire_fx_root.visible = false
@@ -16598,7 +16608,7 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			var dc := _draw_from_deck()
 			ai_hand.append(dc)
 			stun_drawn.append(dc)
-		table_status_label3d.text = _tr("Stunned hands fumble and draw %d card(s)!" % cnt, "Omráčený soupeř líže %d karet!" % cnt)
+		table_status_label3d.text = (_tr("Stunned hands fumble and draw %d card(s)!", "Omráčený soupeř líže %d karet!") % cnt)
 		_animate_magical_card_draw_3d(stun_drawn, false, func():
 			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 				return
@@ -16773,7 +16783,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		if not tutorial_mode and active_boss_mod == "CROWN_DECREE" and player_shields <= 0 and str(c["rank"]) in ["D", "H", "K", "E"]:
 			var crown_add := 6 if active_campaign_difficulty == "classic" else 4
 			ai_pts += crown_add
-			_trigger_boss_modifier_flare(_tr("Crown Decree: +%d Rival pts!" % crown_add, "Královský dekret: +%d b. soupeři!" % crown_add))
+			_trigger_boss_modifier_flare((_tr("Crown Decree: +%d Rival pts!", "Královský dekret: +%d b. soupeři!") % crown_add))
 		_award_ai_score_immediately(ai_pts, "+%d %s" % [ai_pts, _tr("RIVAL", "SOUPEŘ")], Color(1.0, 0.44, 0.38))
 		if combat_log_drawer != null:
 			combat_log_drawer.add_entry(_tr("◀ RIVAL: %s (+%d pts)", "◀ SOUPEŘ: %s (+%d b.)") % [str(c.get("rname", "Card")), ai_pts], Color(1.0, 0.54, 0.46))
@@ -16785,8 +16795,8 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		ai_score = maxi(0, ai_score - reflect_dmg)
 		display_ai_score = float(ai_score)
 		emit_signal("play_sfx_requested", "shield_reflect")
-		_spawn_score_popup(_tr("SHIELD REFLECTED -%d!" % reflect_dmg, "ŠTÍT ODRAZIL -%d!" % reflect_dmg), Color(0.45, 0.94, 1.0), true)
-		_show_action_caption(_tr("🛡 SHIELD REFLECTED -%d PTS!" % reflect_dmg, "🛡 ŠTÍT ODRAZIL -%d BODŮ!" % reflect_dmg), _tr("Your Shield blocked the rival's effect and countered back!", "Tvůj Štít zablokoval efekt soupeře a vrátil úder!"), Color(0.45, 0.94, 1.0), 2.3)
+		_spawn_score_popup((_tr("SHIELD REFLECTED -%d!", "ŠTÍT ODRAZIL -%d!") % reflect_dmg), Color(0.45, 0.94, 1.0), true)
+		_show_action_caption((_tr("🛡 SHIELD REFLECTED -%d PTS!", "🛡 ŠTÍT ODRAZIL -%d BODŮ!") % reflect_dmg), _tr("Your Shield blocked the rival's effect and countered back!", "Tvůj Štít zablokoval efekt soupeře a vrátil úder!"), Color(0.45, 0.94, 1.0), 2.3)
 		_refresh_table_labels()
 	else:
 		var ai_s_obj := _get_suit_obj(c["suit"])
@@ -16794,14 +16804,14 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		if c_cls == "KNIGHT":
 			_show_action_caption(_tr("◀ RIVAL PLAYED: ? (MIST)", "◀ SOUPEŘ ZAHRÁL: ? (MLHA)"), _tr("Guess the hidden Knight!", "Uhádni skrytého Rytíře!"), Color(0.58, 0.88, 1.0), 2.1)
 		else:
-			var ai_eff_desc := _tr("+%d pts to Rival" % ai_pts, "+%d b. soupeři" % ai_pts)
+			var ai_eff_desc := (_tr("+%d pts to Rival", "+%d b. soupeři") % ai_pts)
 			if c["rank"] == "7" and not is_merch:
 				ai_eff_desc = _tr("Seven Trap: draw +2 unless stacked!", "Sedma: lížeš +2, pokud nepřebiješ!")
 			elif c["rank"] == "E" and not is_merch:
 				ai_eff_desc = _tr("Ace: -1 ♥ HP & Stun!", "Eso: -1 ♥ HP a přeskok tahu!")
 			elif c["rank"] == "H" and not is_merch:
-				ai_eff_desc = _tr("Suit changed to %s!" % ai_s_obj["name"], "Barva změněna na %s!" % ai_s_obj["name"])
-			_show_action_caption(_tr("◀ RIVAL PLAYED: %s %s" % [ai_s_obj["sym"], ai_r_disp], "◀ SOUPEŘ ZAHRÁL: %s %s" % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.0)
+				ai_eff_desc = (_tr("Suit changed to %s!", "Barva změněna na %s!") % ai_s_obj["name"])
+			_show_action_caption((_tr("◀ RIVAL PLAYED: %s %s", "◀ SOUPEŘ ZAHRÁL: %s %s") % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.0)
 		if not tutorial_mode and randf() < 0.44:
 			_trigger_combat_bark("rival_play", true)
 	if not shielded_hit and not is_merch:
@@ -16813,7 +16823,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 			pending_draw += (don_pen if (not tutorial_mode and active_boss_mod == "DON_RACKETEER") else 2)
 			pending_ai_seven_trap_bonus += 10
 			if not tutorial_mode and active_boss_mod == "DON_RACKETEER":
-				_trigger_boss_modifier_flare(_tr("Don Racketeer: +%d Draw Penalty!" % don_pen, "Vyděrač: +%d karet navíc!" % don_pen))
+				_trigger_boss_modifier_flare((_tr("Don Racketeer: +%d Draw Penalty!", "Vyděrač: +%d karet navíc!") % don_pen))
 		elif c["rank"] == "E":
 			pending_skip = true
 			pending_skip_turns = mini(2, pending_skip_turns + 1)
@@ -16826,9 +16836,9 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		if not tutorial_mode and active_boss_mod == "PLUNDER" and (c["rank"] == "7" or c["rank"] == "E"):
 			var p_amt := 8 if active_campaign_difficulty == "classic" else 4
 			player_score = maxi(0, player_score - p_amt)
-			_award_ai_score_immediately(p_amt, _tr("PLUNDERED +%d" % p_amt, "ULOUPEŽENO +%d" % p_amt), Color(1.0, 0.35, 0.35))
-			_trigger_boss_modifier_flare(_tr("Plunder: -%d pts stolen!" % p_amt, "Loupež: -%d b. ukradeno!" % p_amt))
-			_spawn_score_popup(_tr("PLUNDERED -%d!" % p_amt, "ULOUPEŽENO -%d!" % p_amt), Color(1.0, 0.35, 0.35), false)
+			_award_ai_score_immediately(p_amt, (_tr("PLUNDERED +%d", "ULOUPEŽENO +%d") % p_amt), Color(1.0, 0.35, 0.35))
+			_trigger_boss_modifier_flare((_tr("Plunder: -%d pts stolen!", "Loupež: -%d b. ukradeno!") % p_amt))
+			_spawn_score_popup((_tr("PLUNDERED -%d!", "ULOUPEŽENO -%d!") % p_amt), Color(1.0, 0.35, 0.35), false)
 		if not tutorial_mode and c_cls == "THIEF" and player_hand.size() >= 2:
 			var stealables: Array[int] = []
 			for pi in range(player_hand.size()):
@@ -16852,7 +16862,7 @@ func _apply_ai_draw_or_skip_state() -> Array:
 		pending_skip_turns = maxi(0, pending_skip_turns - 1)
 		pending_skip = (pending_skip_turns > 0)
 		if pending_ace_stun_bonus > 0:
-			_award_player_score_immediately(pending_ace_stun_bonus, _tr("Ace Lockdown (+%d)" % pending_ace_stun_bonus, "Omráčení Esem (+%d)" % pending_ace_stun_bonus), Color(0.42, 0.94, 1.0))
+			_award_player_score_immediately(pending_ace_stun_bonus, (_tr("Ace Lockdown (+%d)", "Omráčení Esem (+%d)") % pending_ace_stun_bonus), Color(0.42, 0.94, 1.0))
 			pending_ace_stun_bonus = 0
 		table_status_label3d.text = _tr("Rival frozen by your Ace!", "Soupeř zmražen tvým Esem!")
 		_show_action_caption(_tr("❄ RIVAL STUNNED BY ACE", "❄ SOUPEŘ STOJÍ PO ESU"), _tr("Rival skipped their turn under Ace lockdown.", "Soupeř přišel o tah díky tvému Esu."), Color(0.45, 0.92, 1.0), 2.0)
@@ -16866,9 +16876,9 @@ func _apply_ai_draw_or_skip_state() -> Array:
 		if pending_seven_trap_bonus > 0:
 			var bonus_7 := pending_seven_trap_bonus
 			pending_seven_trap_bonus = 0
-			_award_player_score_immediately(bonus_7, _tr("Seven Trap (+%d)" % bonus_7, "Past Sedma (+%d)" % bonus_7), Color(1.0, 0.86, 0.24), 7 + bonus_7, _tr("7 Seven Trap (+%d pts)" % (7 + bonus_7), "7 Past Sedma (+%d b.)" % (7 + bonus_7)))
+			_award_player_score_immediately(bonus_7, (_tr("Seven Trap (+%d)", "Past Sedma (+%d)") % bonus_7), Color(1.0, 0.86, 0.24), 7 + bonus_7, (_tr("7 Seven Trap (+%d pts)", "7 Past Sedma (+%d b.)") % (7 + bonus_7)))
 			if pending_seven_banner_pill and pending_seven_banner_lbl:
-				pending_seven_banner_lbl.text = _tr("7 TRAP BONUS: +%d PTS! (Rival Drew +%d!)" % [bonus_7, cnt], "PAST SEDMA: +%d BODŮ! (Soupeř lízal +%d!)" % [bonus_7, cnt])
+				pending_seven_banner_lbl.text = (_tr("7 TRAP BONUS: +%d PTS! (Rival Drew +%d!)", "PAST SEDMA: +%d BODŮ! (Soupeř lízal +%d!)") % [bonus_7, cnt])
 				pending_seven_banner_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
 				pending_seven_banner_pill.visible = true
 				var p7_tw := pending_seven_banner_pill.create_tween()
@@ -16879,10 +16889,10 @@ func _apply_ai_draw_or_skip_state() -> Array:
 				)
 		if not tutorial_mode and "REL_HEX_DOLL" in run_active_relics:
 			var hex_pts := 6 * cnt
-			_award_player_score_immediately(hex_pts, _tr("Hex Doll (+%d)" % hex_pts, "Prokletá panenka (+%d)" % hex_pts), Color(0.86, 0.44, 1.0))
+			_award_player_score_immediately(hex_pts, (_tr("Hex Doll (+%d)", "Prokletá panenka (+%d)") % hex_pts), Color(0.86, 0.44, 1.0))
 			_pulse_relic_trigger("REL_HEX_DOLL", "+%d!" % hex_pts, false)
-		table_status_label3d.text = _tr("Rival forced to draw +%d cards!" % cnt, "Soupeř musel lízat +%d karty!" % cnt)
-		_show_action_caption(_tr("✦ SEVEN TRAP HIT (+%d CARDS)" % cnt, "✦ ZÁSAH SEDMOU (+%d KARET)" % cnt), _tr("Rival drew +%d penalty cards from the deck!" % cnt, "Soupeř musel dobrat +%d trestných karet!" % cnt), Color(1.0, 0.78, 0.28), 2.1)
+		table_status_label3d.text = (_tr("Rival forced to draw +%d cards!", "Soupeř musel lízat +%d karty!") % cnt)
+		_show_action_caption((_tr("✦ SEVEN TRAP HIT (+%d CARDS)", "✦ ZÁSAH SEDMOU (+%d KARET)") % cnt), (_tr("Rival drew +%d penalty cards from the deck!", "Soupeř musel dobrat +%d trestných karet!") % cnt), Color(1.0, 0.78, 0.28), 2.1)
 	else:
 		var dc_one := _draw_from_deck()
 		ai_hand.append(dc_one)
@@ -16897,7 +16907,7 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 	if ai_stun_turns > 0:
 		action_kind = "stun"
 		var stun_cnt := pending_draw if pending_draw > 0 else 1
-		play_label = _tr("STUNNED • DRAWS +%d" % stun_cnt, "OMRÁČEN • LÍŽE +%d" % stun_cnt)
+		play_label = (_tr("STUNNED • DRAWS +%d", "OMRÁČEN • LÍŽE +%d") % stun_cnt)
 	else:
 		play_idx = _choose_ai_play_idx()
 		if play_idx != -1 and play_idx < ai_hand.size():
@@ -16908,7 +16918,7 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 		elif pending_skip:
 			play_label = _tr("FROZEN BY ACE", "ZMRAZEN ESEM")
 		elif pending_draw > 0:
-			play_label = _tr("FORCED DRAW +%d" % pending_draw, "TRESTNÉ LÍZÁNÍ +%d" % pending_draw)
+			play_label = (_tr("FORCED DRAW +%d", "TRESTNÉ LÍZÁNÍ +%d") % pending_draw)
 		else:
 			play_label = _tr("DRAWS FROM DECK", "LÍŽE Z BALÍČKU")
 
@@ -16937,7 +16947,7 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 			for i in range(cnt):
 				ai_hand.append(_draw_from_deck())
 			emit_signal("play_sfx_requested", "card_deal")
-			table_status_label3d.text = _tr("Stunned hands fumble and draw %d card(s)!" % cnt, "Omráčený soupeř líže %d karet!" % cnt)
+			table_status_label3d.text = (_tr("Stunned hands fumble and draw %d card(s)!", "Omráčený soupeř líže %d karet!") % cnt)
 		elif action_kind == "play" and play_idx >= 0 and play_idx < ai_hand.size():
 			var c: Dictionary = ai_hand[play_idx]
 			var c_cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
@@ -16986,7 +16996,7 @@ func _run_rival_turn_with_cinematic(my_ai_seq: int) -> void:
 		play_label,
 		card_world,
 		rival_world,
-		opts_language == "cs",
+		opts_language,
 		on_rival_impact,
 		on_rival_finished
 	)
@@ -17452,7 +17462,7 @@ func _open_peddler_modal() -> void:
 	_save_shop_checkpoint()
 	peddler_offers = Catalog.roll_medieval_peddler_offers(3, run_table_relics)
 	if peddler_title_lbl:
-		peddler_title_lbl.text = _tr("☾ ROUND %d CROSSROADS SHOP ☽" % current_round_num, "☾ OBCHOD PO %d. KOLE ☽" % current_round_num)
+		peddler_title_lbl.text = (_tr("☾ ROUND %d CROSSROADS SHOP ☽", "☾ OBCHOD PO %d. KOLE ☽") % current_round_num)
 	if peddler_ghost_lbl:
 		_start_handwriting_anim(peddler_ghost_lbl, _tr("Magister Theodoric: \"Checkpoint saved (+15g)! Hover items to inspect & buy.\"", "Mistr Theodorik: \"Checkpoint uložen (+15g)! Najeď na předmět a vyber si.\""), 46.0, false)
 	_rebuild_peddler_ui()
@@ -17565,7 +17575,7 @@ func _rebuild_peddler_ui() -> void:
 			buy_btn.disabled = true
 			_style_action_button(buy_btn, Color(0.12, 0.22, 0.14, 0.72), Color(0.36, 0.62, 0.40), 18)
 		else:
-			buy_btn.text = _tr("FREE GIFT (0g)", "DÁREK ZDARMA (0g)") if cost <= 0 else (_tr("BUY (%dg)" % cost, "KOUPIT (%dg)" % cost))
+			buy_btn.text = _tr("FREE GIFT (0g)", "DÁREK ZDARMA (0g)") if cost <= 0 else ((_tr("BUY (%dg)", "KOUPIT (%dg)") % cost))
 			buy_btn.disabled = (player_available_gold < cost)
 			_style_action_button(buy_btn, col.darkened(0.65), col, 18)
 			var cap_i := i
@@ -18152,7 +18162,7 @@ func _build_thief_heist_modal() -> void:
 func _open_thief_heist_modal() -> void:
 	thief_heist_open = true
 	if thief_heist_hint_lbl:
-		thief_heist_hint_lbl.text = _tr("Rival holds %d card(s). Guess 2+ matching non-Mage cards to STEAL 1!", "Soupeř má %d karet. Uhádni 2+ stejné karty (ne Mága) a UKRADNI 1!" % ai_hand.size())
+		thief_heist_hint_lbl.text = _tr("Rival holds %d card(s). Guess 2+ matching non-Mage cards to STEAL 1!", "Soupeř má %d karet. Uhádni 2+ stejné karty (ne Mága) a UKRADNI 1!") % ai_hand.size()
 	if thief_heist_modal:
 		thief_heist_modal.visible = true
 	emit_signal("play_sfx_requested", "ui_hover")
@@ -18188,8 +18198,8 @@ func resolve_thief_heist(guess_kind: String, guess_val: String) -> void:
 			match_bonus_gold += loot_bonus
 			var sobj := _get_suit_obj(str(stolen.get("suit", "CERVEN")))
 			emit_signal("play_sfx_requested", "prop_coins")
-			_spawn_score_popup(_tr("HEIST! Stole %s %s%s!" % [sobj["sym"], _get_rank_name(str(stolen.get("rank", ""))), (" (+20g)" if loot_bonus > 0 else "")], "LOUPEŽ! Ukradeno %s %s%s!" % [sobj["sym"], _get_rank_name(str(stolen.get("rank", ""))), (" (+20g)" if loot_bonus > 0 else "")]), Color(0.32, 0.94, 0.62), true)
-			table_status_label3d.text = _tr("CUTPURSE HIT! Stole %s %s & Rival +2!" % [sobj["sym"], _get_rank_name(str(stolen.get("rank", "")))], "ÚSPĚCH! Ukradena karta %s %s a Soupeř +2!" % [sobj["sym"], _get_rank_name(str(stolen.get("rank", "")))])
+			_spawn_score_popup((_tr("HEIST! Stole %s %s%s!", "LOUPEŽ! Ukradeno %s %s%s!") % [sobj["sym"], _get_rank_name(str(stolen.get("rank", ""))), (" (+20g)" if loot_bonus > 0 else "")]), Color(0.32, 0.94, 0.62), true)
+			table_status_label3d.text = (_tr("CUTPURSE HIT! Stole %s %s & Rival +2!", "ÚSPĚCH! Ukradena karta %s %s a Soupeř +2!") % [sobj["sym"], _get_rank_name(str(stolen.get("rank", "")))])
 		else:
 			emit_signal("play_sfx_requested", "error")
 			_spawn_score_popup(_tr("HEIST WHIFFED!", "LOUPEŽ SELHALA!"), Color(0.76, 0.78, 0.80), true)
@@ -18992,10 +19002,10 @@ func _check_win_or_redeal() -> bool:
 			round_cycled = true
 			if active_campaign_difficulty != "classic":
 				var shed_ko := 16
-				_award_player_score_immediately(shed_ko, _tr("Round %d Clear" % current_round_num, "Výhra %d. kola" % current_round_num), Color(0.45, 1.0, 0.68), shed_ko, _tr("Round %d Clear (+%d pts)" % [current_round_num, shed_ko], "Výhra %d. kola (+%d b.)" % [current_round_num, shed_ko]))
+				_award_player_score_immediately(shed_ko, (_tr("Round %d Clear", "Výhra %d. kola") % current_round_num), Color(0.45, 1.0, 0.68), shed_ko, (_tr("Round %d Clear (+%d pts)", "Výhra %d. kola (+%d b.)") % [current_round_num, shed_ko]))
 				match_bonus_gold += 35
-				_spawn_score_popup(_tr("★ 0 CARDS — ROUND %d WON! (+%s & +35g, next round)" % [current_round_num, _format_pts_ui(shed_ko)], "★ 0 KARET — %d. KOLO VYHRÁNO! (+%s a +35g, nové kolo)" % [current_round_num, _format_pts_ui(shed_ko)]), Color(0.45, 1.0, 0.68), true)
-			table_status_label3d.text = _tr("0 cards — Round %d Won! (+bonus & next round)" % current_round_num, "0 karet — %d. kolo vyhráno! (+bonus a nové kolo)" % current_round_num)
+				_spawn_score_popup((_tr("★ 0 CARDS — ROUND %d WON! (+%s & +35g, next round)", "★ 0 KARET — %d. KOLO VYHRÁNO! (+%s a +35g, nové kolo)") % [current_round_num, _format_pts_ui(shed_ko)]), Color(0.45, 1.0, 0.68), true)
+			table_status_label3d.text = (_tr("0 cards — Round %d Won! (+bonus & next round)", "0 karet — %d. kolo vyhráno! (+bonus a nové kolo)") % current_round_num)
 	elif ai_hand.is_empty():
 		if tutorial_mode and tutorial_step < 8:
 			for _i in range(3):
@@ -19004,7 +19014,7 @@ func _check_win_or_redeal() -> bool:
 			round_cycled = true
 			var ai_empty_b := 12
 			_award_ai_score_immediately(ai_empty_b, "+%s BONUS" % _format_pts_ui(ai_empty_b), Color(1.0, 0.40, 0.40))
-			table_status_label3d.text = _tr("Rival emptied their hand (+%s pts)!" % _format_pts_ui(ai_empty_b), "Soupeř dohrál ruku (+%s b.)!" % _format_pts_ui(ai_empty_b))
+			table_status_label3d.text = (_tr("Rival emptied their hand (+%s pts)!", "Soupeř dohrál ruku (+%s b.)!") % _format_pts_ui(ai_empty_b))
 
 	if tutorial_mode and tutorial_step < 7:
 		player_score = mini(player_score, target_score - 10)
@@ -19030,7 +19040,7 @@ func _check_win_or_redeal() -> bool:
 			_last_win_cinematic_type = "sword"
 			_play_sword_execution_finisher(true)
 			var win_banner_title := _tr("KNOCKOUT! RIVAL SLAIN (0 ♥ HP)", "K.O.! SOUPEŘ PADL (0 ♥ HP)") if ko_win else _tr("RIVAL EXECUTED BY SWORD OATH!", "SOUPEŘ POPRAVEN PŘÍSAHOU MEČE!")
-			var win_banner_sub := _tr("Sword Bet Won! Rival executed (+%dg)!" % wager_payout, "Sázka na Meč vyhrána! (+%dg)" % wager_payout) if active_wager_type == "SWORD" else _tr("Wager Won (+%dg) — Score: %d | %d/%d HP" % [wager_payout, player_score, player_hp, player_max_hp], "Sázka vyhrána (+%dg) — Skóre: %d | %d/%d HP" % [wager_payout, player_score, player_hp, player_max_hp])
+			var win_banner_sub := (_tr("Sword Bet Won! Rival executed (+%dg)!", "Sázka na Meč vyhrána! (+%dg)") % wager_payout) if active_wager_type == "SWORD" else (_tr("Wager Won (+%dg) — Score: %d | %d/%d HP", "Sázka vyhrána (+%dg) — Skóre: %d | %d/%d HP") % [wager_payout, player_score, player_hp, player_max_hp])
 			_flash_turn_toast(win_banner_title, win_banner_sub, Color(1.0, 0.34, 0.26), 2.4, true)
 			_show_victory_summary_overlay(wager_payout, win_gold, 3.65)
 		else:
@@ -19114,7 +19124,7 @@ func _check_win_or_redeal() -> bool:
 			"broken_relics": relic_mgr.export_broken_list(),
 		})
 		var loss_title := _tr("SLAIN IN BATTLE (0 ♥ HP)", "ZABIT V BOJI (0 ♥ HP)") if ko_loss else _tr("DEFEATED — SPOILS GRANTED", "PORÁŽKA — ÚTĚŠNÁ KOŘIST")
-		_flash_turn_toast(loss_title, _tr("Carry-Out: %d pts — Witness the Final Blow!" % player_score, "Odnášíš: %d b — Sleduj závěrečný úder!" % player_score), Color(0.95, 0.38, 0.38), 3.6, true)
+		_flash_turn_toast(loss_title, (_tr("Carry-Out: %d pts — Witness the Final Blow!", "Odnášíš: %d b — Sleduj závěrečný úder!") % player_score), Color(0.95, 0.38, 0.38), 3.6, true)
 		return true
 
 	if player_hand.is_empty() or ai_hand.is_empty():
@@ -19151,9 +19161,9 @@ func _play_round_transition_anim(finished_r: int, next_r: int, player_won_round:
 	var pips := ""
 	for pi in range(1, MAX_MATCH_ROUNDS + 1):
 		pips += ("● " if pi <= next_r else "○ ")
-	round_transition_sub_lbl.text = _tr("✦ ROUND %d COMPLETE (0 cards!) — New round starts! ✦" % finished_r, "✦ %d. KOLO DOKONČENO (0 karet!) — Nové kolo začíná! ✦" % finished_r)
+	round_transition_sub_lbl.text = (_tr("✦ ROUND %d COMPLETE (0 cards!) — New round starts! ✦", "✦ %d. KOLO DOKONČENO (0 karet!) — Nové kolo začíná! ✦") % finished_r)
 	round_transition_sub_lbl.add_theme_color_override("font_color", Color(0.48, 0.96, 0.66) if player_won_round else Color(1.0, 0.58, 0.44))
-	round_transition_main_lbl.text = _tr("ROUND %d / %d" % [next_r, MAX_MATCH_ROUNDS], "%d. / %d KOLO" % [next_r, MAX_MATCH_ROUNDS])
+	round_transition_main_lbl.text = (_tr("ROUND %d / %d", "%d. / %d KOLO") % [next_r, MAX_MATCH_ROUNDS])
 	round_transition_pips_lbl.text = pips.strip_edges()
 	round_transition_overlay.visible = true
 	round_transition_overlay.modulate.a = 0.0
@@ -19621,7 +19631,8 @@ func _refresh_active_unlock_tip() -> void:
 		unlock_tip_btn.text = _tr("Got it [SPACE]", "Rozumím [SPACE]")
 	if _active_unlock_tip_data.is_empty() or not unlock_tip_panel.visible:
 		return
-	unlock_tip_title_lbl.text = _tr(str(_active_unlock_tip_data.get("title_en", "")), str(_active_unlock_tip_data.get("title_cs", ""))) + ((" (%d left)" % _unlock_tip_queue.size()) if (opts_language != "cs" and not _unlock_tip_queue.is_empty()) else ((" (%d další)" % _unlock_tip_queue.size()) if not _unlock_tip_queue.is_empty() else ""))
+	var q_suffix := (_tr(" (%d left)", " (%d další)") % _unlock_tip_queue.size()) if not _unlock_tip_queue.is_empty() else ""
+	unlock_tip_title_lbl.text = _tr(str(_active_unlock_tip_data.get("title_en", "")), str(_active_unlock_tip_data.get("title_cs", ""))) + q_suffix
 	unlock_tip_body_lbl.text = _tr(str(_active_unlock_tip_data.get("body_en", "")), str(_active_unlock_tip_data.get("body_cs", "")))
 
 
@@ -19946,7 +19957,7 @@ func _populate_card_guide_modal() -> void:
 	# 1. WIN CONDITIONS
 	_add_guide_section_header(card_guide_scroll_vb, _tr("1. WIN CONDITIONS (3 WAYS TO WIN)", "1. PODMÍNKY VÝHRY (3 CESTY K VÍTĚZSTVÍ)"), Color(1.0, 0.84, 0.34))
 	_add_guide_row(card_guide_scroll_vb, _tr("0 ♥ HP", "0 ♥ HP"), _tr("Drain Rival's 3D Heart to 0 HP using Kings (1–3 HP), Aces (1/4 HP), or Special Power Cards.", "Sraz soupeřovo 3D Srdce na 0 HP pomocí Králů (1–3 HP), Es (1/4 HP) nebo Mocných karet."), Color(1.0, 0.42, 0.44))
-	_add_guide_row(card_guide_scroll_vb, _tr("Chalice Goal", "Cíl Kalicha"), _tr("Reach the target Chalice Score (currently %d pts) by chaining combos & settling turn points." % target_score, "Dosáhni bodového Cíle Kalicha (aktuálně %d b.) řetězením komb a sčítáním bodů." % target_score), Color(0.42, 0.96, 0.72))
+	_add_guide_row(card_guide_scroll_vb, _tr("Chalice Goal", "Cíl Kalicha"), (_tr("Reach the target Chalice Score (currently %d pts) by chaining combos & settling turn points.", "Dosáhni bodového Cíle Kalicha (aktuálně %d b.) řetězením komb a sčítáním bodů.") % target_score), Color(0.42, 0.96, 0.72))
 	_add_guide_row(card_guide_scroll_vb, _tr("3× Aces KILL", "3× Eso SMRT"), _tr("Play 3 Aces (E) in one combo for an INSTANT KILL! In Multiplayer, kills your chosen target.", "Zahraj 3 Esa (E) v jednom kombu pro OKAMŽITOU SMRT! V Multiplayeru zabije zvolený cíl."), Color(1.0, 0.32, 0.36))
 	_add_guide_row(card_guide_scroll_vb, _tr("New Round", "Nové kolo"), _tr("A new round starts whenever ANY player (you or Rival) runs out of cards (0 cards in hand)!", "Nové kolo začíná, jakmile komukoli (tobě nebo soupeři) dojdou karty (0 karet v ruce)!"), Color(0.96, 0.84, 0.44))
 

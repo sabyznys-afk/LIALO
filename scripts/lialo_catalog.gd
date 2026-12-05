@@ -898,10 +898,9 @@ static func get_table_relic_loc(tid: String, lang: String = "en") -> Dictionary:
 	var tr: Dictionary = get_table_relic(tid).duplicate(true)
 	if tr.is_empty():
 		return tr
-	if lang == "cs":
-		tr["name"] = str(tr.get("name_cs", tr.get("name", "")))
-		tr["short"] = str(tr.get("short_cs", tr.get("short", "")))
-		tr["desc"] = str(tr.get("desc_cs", tr.get("desc", "")))
+	tr["name"] = LialoI18n.tr_field(tr, "name", "name_cs", lang)
+	tr["short"] = LialoI18n.tr_field(tr, "short", "short_cs", lang)
+	tr["desc"] = LialoI18n.tr_field(tr, "desc", "desc_cs", lang)
 	return tr
 
 static func grant_table_relic(prof: Dictionary, tid: String) -> bool:
@@ -1037,7 +1036,7 @@ static func get_medieval_mystic_item(item_id: String) -> Dictionary:
 	return {}
 
 static func tr_loc(lang: String, en_text: String, cs_text: String) -> String:
-	return cs_text if lang == "cs" else en_text
+	return LialoI18n.tr_text(en_text, cs_text, lang)
 
 static func get_shop_item_art(emblem: String) -> String:
 	var p := "res://assets/shop/%s.png" % emblem
@@ -1102,46 +1101,42 @@ static func get_power_card_loc(card_id: String, lang: String = "en") -> Dictiona
 	var pc := get_power_card(card_id).duplicate()
 	if pc.is_empty():
 		return pc
-	if lang == "cs":
-		pc["name"] = str(pc.get("name_cs", pc.get("name", "")))
-		pc["short"] = str(pc.get("short_cs", pc.get("short", "")))
-		pc["rarity"] = str(pc.get("rarity_cs", pc.get("rarity", "")))
-		pc["power_line"] = str(pc.get("power_line_cs", pc.get("power_line", "")))
-		pc["desc"] = str(pc.get("desc_cs", pc.get("desc", "")))
+	pc["name"] = LialoI18n.tr_field(pc, "name", "name_cs", lang)
+	pc["short"] = LialoI18n.tr_field(pc, "short", "short_cs", lang)
+	pc["rarity"] = LialoI18n.tr_field(pc, "rarity", "rarity_cs", lang)
+	pc["power_line"] = LialoI18n.tr_field(pc, "power_line", "power_line_cs", lang)
+	pc["desc"] = LialoI18n.tr_field(pc, "desc", "desc_cs", lang)
 	return pc
 
 static func get_relic_loc(rel_id: String, lang: String = "en") -> Dictionary:
 	var r := get_relic(rel_id).duplicate()
 	if r.is_empty():
 		return r
-	if lang == "cs":
-		r["name"] = str(r.get("name_cs", r.get("name", "")))
-		r["category"] = str(r.get("category_cs", r.get("category", "")))
-		r["desc"] = str(r.get("desc_cs", r.get("desc", "")))
+	r["name"] = LialoI18n.tr_field(r, "name", "name_cs", lang)
+	r["category"] = LialoI18n.tr_field(r, "category", "category_cs", lang)
+	r["desc"] = LialoI18n.tr_field(r, "desc", "desc_cs", lang)
 	return r
 
 static func get_card_class_loc(cls_id: String, lang: String = "en") -> Dictionary:
 	var c := get_card_class(cls_id).duplicate()
-	if lang == "cs":
-		c["name"] = str(c.get("name_cs", c.get("name", "")))
-		c["short_cls"] = str(c.get("short_cls_cs", c.get("short_cls", "")))
-		c["badge"] = str(c.get("badge_cs", c.get("badge", "")))
-		c["desc"] = str(c.get("desc_cs", c.get("desc", "")))
+	c["name"] = LialoI18n.tr_field(c, "name", "name_cs", lang)
+	c["short_cls"] = LialoI18n.tr_field(c, "short_cls", "short_cls_cs", lang)
+	c["badge"] = LialoI18n.tr_field(c, "badge", "badge_cs", lang)
+	c["desc"] = LialoI18n.tr_field(c, "desc", "desc_cs", lang)
 	return c
 
 static func get_sword_skin_loc(skin_id: String, lang: String = "en") -> Dictionary:
 	var s := get_sword_skin(skin_id).duplicate()
-	if lang == "cs":
-		s["name"] = str(s.get("name_cs", s.get("name", "")))
-		s["desc"] = str(s.get("desc_cs", s.get("desc", "")))
+	s["name"] = LialoI18n.tr_field(s, "name", "name_cs", lang)
+	s["desc"] = LialoI18n.tr_field(s, "desc", "desc_cs", lang)
 	return s
 
 static func get_alchemy_item_loc(alc_id: String, lang: String = "en") -> Dictionary:
 	var a := get_alchemy_item(alc_id).duplicate()
-	if not a.is_empty() and lang == "cs":
-		a["name"] = str(a.get("name_cs", a.get("name", "")))
-		a["sub"] = str(a.get("sub_cs", a.get("sub", "")))
-		a["desc"] = str(a.get("desc_cs", a.get("desc", "")))
+	if not a.is_empty():
+		a["name"] = LialoI18n.tr_field(a, "name", "name_cs", lang)
+		a["sub"] = LialoI18n.tr_field(a, "sub", "sub_cs", lang)
+		a["desc"] = LialoI18n.tr_field(a, "desc", "desc_cs", lang)
 	return a
 
 static func get_power_card(card_id: String) -> Dictionary:
@@ -1173,11 +1168,10 @@ static func get_deck_build(build_id: String) -> Dictionary:
 
 static func get_deck_build_loc(build_id: String, lang: String = "en") -> Dictionary:
 	var b := get_deck_build(build_id).duplicate(true)
-	if lang == "cs":
-		b["name"] = str(b.get("name_cs", b.get("name", "")))
-		b["desc"] = str(b.get("desc_cs", b.get("desc", "")))
-		b["bankai_name"] = str(b.get("bankai_name_cs", b.get("bankai_name", "")))
-		b["bankai_desc"] = str(b.get("bankai_desc_cs", b.get("bankai_desc", "")))
+	b["name"] = LialoI18n.tr_field(b, "name", "name_cs", lang)
+	b["desc"] = LialoI18n.tr_field(b, "desc", "desc_cs", lang)
+	b["bankai_name"] = LialoI18n.tr_field(b, "bankai_name", "bankai_name_cs", lang)
+	b["bankai_desc"] = LialoI18n.tr_field(b, "bankai_desc", "bankai_desc_cs", lang)
 	return b
 
 static func get_relics_for_build(build_id: String) -> Array[Dictionary]:
@@ -1283,12 +1277,12 @@ static func get_endless_stage_data(endless_ante: int, ascension: int = 1, lang: 
 	]
 	var b: Dictionary = bosses[(ante - 1) % bosses.size()]
 	var goal := compute_target_score("endless", 0, ascension, ante)
-	var b_name := str(b["name_cs"]) if lang == "cs" else str(b["name"])
-	var b_desc := str(b["desc_cs"]) if lang == "cs" else str(b["desc"])
+	var b_name := LialoI18n.tr_field(b, "name", "name_cs", lang)
+	var b_desc := LialoI18n.tr_field(b, "desc", "desc_cs", lang)
 	return {
 		"stage_idx": ante - 1,
 		"endless_ante": ante,
-		"stage_name": ("Epocha 6 • Ante %d: %s" if lang == "cs" else "Epoch 6 • Ante %d: %s") % [ante, b_name],
+		"stage_name": tr_loc(lang, "Epoch 6 • Ante %d: %s", "Epocha 6 • Ante %d: %s") % [ante, b_name],
 		"boss_mod": str(b["mod"]),
 		"boss_desc": b_desc,
 		"target_score": goal,
@@ -1533,7 +1527,7 @@ static func get_item_era_index(item_id: String) -> int:
 
 static func get_unlock_source_label(item_id: String, lang: String = "en") -> String:
 	if (item_id in STARTER_POWER_CARDS) or (item_id in STARTER_RELICS) or (item_id in STARTER_TABLE_RELICS):
-		return "Startovní výbava" if lang == "cs" else "Starter Vault"
+		return tr_loc(lang, "Starter Vault", "Startovní výbava")
 	var is_mythic_era := bool(get_power_card(item_id).get("is_era_mythic", false))
 	var era_names_en := {"antika": "Antiquity", "rim": "Rome", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
 	var era_names_cs := {"antika": "Antika", "rim": "Řím", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
@@ -1546,16 +1540,16 @@ static func get_unlock_source_label(item_id: String, lang: String = "en") -> Str
 				var boss_name := ""
 				var city_name := ""
 				if st_idx >= 0 and st_idx < era_stages.size():
-					boss_name = str(era_stages[st_idx].get("stage_name_cs" if lang == "cs" else "stage_name", ""))
-					city_name = str(era_stages[st_idx].get("city_name_cs" if lang == "cs" else "city_name", ""))
-				var e_lbl := str((era_names_cs if lang == "cs" else era_names_en).get(eid, eid))
+					boss_name = LialoI18n.tr_field(era_stages[st_idx], "stage_name", "stage_name_cs", lang)
+					city_name = LialoI18n.tr_field(era_stages[st_idx], "city_name", "city_name_cs", lang)
+				var e_lbl := tr_loc(lang, str(era_names_en.get(eid, eid)), str(era_names_cs.get(eid, eid)))
 				var loc_lbl := ("%s (%s)" % [city_name, boss_name]) if (city_name != "" and boss_name != "") else boss_name
 				if loc_lbl != "":
 					if is_mythic_era:
-						return ("%s • %s (Odměna za Bosse éry)" if lang == "cs" else "%s • %s (Era Boss Reward)") % [e_lbl, loc_lbl]
-					return ("%s • %s (nebo Obchod)" if lang == "cs" else "%s • %s (or Shop)") % [e_lbl, loc_lbl]
-				return ("%s • Stádium %d" if lang == "cs" else "%s • Stage %d") % [e_lbl, st_idx + 1]
-	return "Krčmový obchod" if lang == "cs" else "Tavern Shop"
+						return tr_loc(lang, "%s • %s (Era Boss Reward)", "%s • %s (Odměna za Bosse éry)") % [e_lbl, loc_lbl]
+					return tr_loc(lang, "%s • %s (or Shop)", "%s • %s (nebo Obchod)") % [e_lbl, loc_lbl]
+				return tr_loc(lang, "%s • Stage %d", "%s • Stádium %d") % [e_lbl, st_idx + 1]
+	return tr_loc(lang, "Tavern Shop", "Krčmový obchod")
 
 static func claim_stage_unlocks(prof: Dictionary, era_id: String, stage_idx: int, allow_discovery_roll: bool = true) -> Array[Dictionary]:
 	var unlocked_now: Array[Dictionary] = []
@@ -1720,7 +1714,7 @@ static func load_options() -> Dictionary:
 	if cfg == null or cfg.get_sections().is_empty():
 		return opts
 	var l := str(cfg.get_value("general", "language", "cs"))
-	opts["language"] = l if (l == "en" or l == "cs") else "cs"
+	opts["language"] = LialoI18n.normalize_language(l)
 	opts["sfx_volume"] = clampi(int(cfg.get_value("audio", "sfx_volume", 85)), 0, 100)
 	opts["music_volume"] = clampi(int(cfg.get_value("audio", "music_volume", 75)), 0, 100)
 	opts["ambient_volume"] = clampi(int(cfg.get_value("audio", "ambient_volume", 70)), 0, 100)
@@ -1751,7 +1745,7 @@ static func load_options() -> Dictionary:
 
 static func save_options(opts: Dictionary) -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("general", "language", str(opts.get("language", "cs")))
+	cfg.set_value("general", "language", LialoI18n.normalize_language(str(opts.get("language", "cs"))))
 	cfg.set_value("general", "game_pace", str(opts.get("game_pace", "relaxed")))
 	cfg.set_value("general", "turn_timer_sec", normalize_turn_timer(int(opts.get("turn_timer_sec", 35))))
 	cfg.set_value("general", "tutorial_done", bool(opts.get("tutorial_done", false)))
@@ -2367,7 +2361,7 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 	offers.append({
 		"kind": "table_relic",
 		"id": tr0["id"],
-		"title": ("Relikvie na stůl: " if lang == "cs" else "Tabletop Relic: ") + str(tr0["name"]),
+		"title": tr_loc(lang, "Tabletop Relic: ", "Relikvie na stůl: ") + str(tr0["name"]),
 		"sub": tr0["short"],
 		"desc": tr0["desc"],
 		"cost": int(tr0["cost"]),
@@ -2382,9 +2376,9 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 		offers.append({
 			"kind": "repair_relic",
 			"id": "BLACKSMITH_REPAIR",
-			"title": ("Kovář: Opravit relikvie (%d)" if lang == "cs" else "Blacksmith: Repair Relics (%d)") % broken_arr.size(),
-			"sub": "Obnoví rozbité relikvie" if lang == "cs" else "Restores Shattered Relics",
-			"desc": ("Opraví všechny rozbité relikvie (%d) na plnou výdrž 3/3 a obnoví jejich pasivní efekty." if lang == "cs" else "Reforges all %d shattered relic(s) to full 3/3 durability and restores passive effects.") % broken_arr.size(),
+			"title": tr_loc(lang, "Blacksmith: Repair Relics (%d)", "Kovář: Opravit relikvie (%d)") % broken_arr.size(),
+			"sub": tr_loc(lang, "Restores Shattered Relics", "Obnoví rozbité relikvie"),
+			"desc": tr_loc(lang, "Reforges all %d shattered relic(s) to full 3/3 durability and restores passive effects.", "Opraví všechny rozbité relikvie (%d) na plnou výdrž 3/3 a obnoví jejich pasivní efekty.") % broken_arr.size(),
 			"cost": rep_cost,
 			"col": Color(1.0, 0.56, 0.22),
 			"bought": false,
@@ -2402,7 +2396,7 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 			offers.append({
 				"kind": "relic",
 				"id": r0["id"],
-				"title": ("Relikvie: " if lang == "cs" else "Passive Relic: ") + str(r0["name"]),
+				"title": tr_loc(lang, "Passive Relic: ", "Relikvie: ") + str(r0["name"]),
 				"sub": r0["category"],
 				"desc": r0["desc"],
 				"cost": int(r0["cost"]),
@@ -2426,7 +2420,7 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 			"id": alc["id"],
 			"action": alc["action"],
 			"edition": str(alc.get("edition", "")),
-			"title": ("Vylepšení: " if lang == "cs" else "Card Upgrade: ") + str(alc["name"]),
+			"title": tr_loc(lang, "Card Upgrade: ", "Vylepšení: ") + str(alc["name"]),
 			"sub": alc["sub"],
 			"desc": alc["desc"],
 			"cost": int(alc["cost"]),
@@ -2459,9 +2453,8 @@ const ASCENSION_SEALS := [
 static func get_ascension_seal_info(level: int, lang: String = "en") -> Dictionary:
 	var idx := clampi(level - 1, 0, ASCENSION_SEALS.size() - 1)
 	var d: Dictionary = ASCENSION_SEALS[idx].duplicate()
-	if lang == "cs":
-		d["name"] = str(d.get("name_cs", d["name"]))
-		d["desc"] = str(d.get("desc_cs", d["desc"]))
+	d["name"] = LialoI18n.tr_field(d, "name", "name_cs", lang)
+	d["desc"] = LialoI18n.tr_field(d, "desc", "desc_cs", lang)
 	return d
 
 

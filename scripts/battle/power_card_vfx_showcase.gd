@@ -310,6 +310,7 @@ var _with_stinger: bool = true
 var _card_slug: String = ""
 var _use_custom_studio_sfx: bool = false
 var _is_cs: bool = false
+var _lang_code: String = "en"
 
 # Preview Stage Nodes
 var _stage_root: Node3D = null
@@ -428,8 +429,8 @@ var _mirror_shard_surface_mat: ShaderMaterial = null
 func _ready() -> void:
 	_is_headless = DisplayServer.get_name() == "headless"
 	_rng.randomize()
-	_font_disp = load(FONT_DISP_PATH) as Font if ResourceLoader.exists(FONT_DISP_PATH) else ThemeDB.fallback_font
-	_font_body = load(FONT_BODY_PATH) as Font if ResourceLoader.exists(FONT_BODY_PATH) else ThemeDB.fallback_font
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
 
 
 func _exit_tree() -> void:
@@ -447,6 +448,12 @@ func set_reality_shift_controller(ctrl: TavernRealityShiftController) -> void:
 
 func set_language_cs(cs_enabled: bool) -> void:
 	_is_cs = cs_enabled
+	_lang_code = "cs" if cs_enabled else (LialoI18n.get_language() if LialoI18n.get_language() != "cs" else "en")
+
+
+func set_language_code(lang: String) -> void:
+	_lang_code = LialoI18n.normalize_language(lang)
+	_is_cs = (_lang_code == "cs")
 
 
 func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool = true, card_id: String = "SPEC_STORM") -> void:
@@ -2426,8 +2433,8 @@ func _draw_overlay() -> void:
 	var cx := vs.x * 0.5
 	var cy := vs.y * 0.5
 	var meta: Dictionary = CARD_META[_card_id]
-	var title_txt := str(meta.get("title_cs" if _is_cs else "title", meta.get("title", "")))
-	var sub_txt := str(meta.get("sub_cs" if _is_cs else "sub", meta.get("sub", "")))
+	var title_txt := LialoI18n.tr_field(meta, "title", "title_cs", _lang_code)
+	var sub_txt := LialoI18n.tr_field(meta, "sub", "sub_cs", _lang_code)
 
 	# 140ms Stark Hand-Drawn Ink Impact Frame & Radiating Speed-Lines (1.56s - 1.76s)
 	if _t >= 1.56 and _t <= 1.78:

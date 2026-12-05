@@ -65,6 +65,7 @@ var _insp_title_lbl: Label
 var _insp_desc_lbl: Label
 var _insp_cost_lbl: Label
 var _insp_buy_btn: Button
+var _sign_labels: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -352,9 +353,10 @@ func _build_stall_geometry() -> void:
 	stall.add_child(_right_eye)
 
 	# 6. Crooked hanging wooden signs
-	_add_crooked_sign(stall, "PEDDLER'S WAGON", Vector3(0.0, 1.44, 0.58), Vector3(0.98, 0.20, 0.035), -2.2, oak_mat, iron_mat, 0.075)
-	_add_crooked_sign(stall, "CURIOS & RELICS", Vector3(-1.12, 1.28, 0.57), Vector3(0.68, 0.16, 0.03), 5.5, oak_mat, iron_mat, 0.055)
-	_add_crooked_sign(stall, "GUD DEALZ", Vector3(1.16, 1.26, 0.57), Vector3(0.54, 0.16, 0.03), -6.8, oak_mat, iron_mat, 0.062)
+	_sign_labels.clear()
+	_add_crooked_sign(stall, "ui.peddler.sign_main", "PEDDLER'S WAGON", Vector3(0.0, 1.44, 0.58), Vector3(0.98, 0.20, 0.035), -2.2, oak_mat, iron_mat, 0.075)
+	_add_crooked_sign(stall, "ui.peddler.sign_left", "CURIOS & RELICS", Vector3(-1.12, 1.28, 0.57), Vector3(0.68, 0.16, 0.03), 5.5, oak_mat, iron_mat, 0.055)
+	_add_crooked_sign(stall, "ui.peddler.sign_right", "GUD DEALZ", Vector3(1.16, 1.26, 0.57), Vector3(0.54, 0.16, 0.03), -6.8, oak_mat, iron_mat, 0.062)
 
 	# 7. Warm hanging brass lantern on right eave
 	var lantern_root := Node3D.new()
@@ -396,7 +398,8 @@ func _build_stall_geometry() -> void:
 
 func _add_crooked_sign(
 	parent: Node3D,
-	text: String,
+	i18n_key: String,
+	fallback_text: String,
 	pos: Vector3,
 	size: Vector3,
 	tilt_z_deg: float,
@@ -415,7 +418,7 @@ func _add_crooked_sign(
 	_add_cyl(sign_node, 0.008, 0.008, 0.14, Vector3(size.x * 0.36, size.y * 0.65, 0.0), iron_mat)
 
 	var lbl := Label3D.new()
-	lbl.text = text
+	lbl.text = LialoI18n.tr_key(i18n_key, {}, fallback_text)
 	lbl.font = LialoTheme.display_font()
 	lbl.position = Vector3(0.0, 0.0, size.z * 0.55)
 	lbl.pixel_size = font_size_m / 36.0
@@ -424,6 +427,7 @@ func _add_crooked_sign(
 	lbl.outline_modulate = Color(0.05, 0.03, 0.02)
 	lbl.outline_size = 9
 	sign_node.add_child(lbl)
+	_sign_labels.append({"lbl": lbl, "key": i18n_key, "fallback": fallback_text})
 
 
 # ==============================================================================
@@ -588,7 +592,7 @@ func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
 
 	if art_tex == null:
 		var card_lbl := Label3D.new()
-		card_lbl.text = str(off.get("title", off.get("name", "Card"))).left(24)
+		card_lbl.text = str(off.get("title", off.get("name", LialoI18n.tr_key("ui.peddler.card_fallback", {}, "Card")))).left(24)
 		card_lbl.position = Vector3(0.0, 0.03, 0.014)
 		card_lbl.pixel_size = 0.0014
 		card_lbl.font_size = 24
@@ -629,7 +633,8 @@ func _build_sold_wax_seal(pivot: Node3D) -> void:
 	var wax_mat := _make_std_mat(Color(0.58, 0.08, 0.09), 0.45, 0.08)
 	_add_cyl(pivot, 0.11, 0.12, 0.024, Vector3(0.0, 0.012, 0.0), wax_mat, 14)
 	var sold_lbl := Label3D.new()
-	sold_lbl.text = "SOLD"
+	sold_lbl.text = LialoI18n.tr_key("ui.peddler.sold", {}, "SOLD")
+	sold_lbl.font = LialoTheme.display_font()
 	sold_lbl.position = Vector3(0.0, 0.028, 0.0)
 	sold_lbl.rotation_degrees.x = -90.0
 	sold_lbl.pixel_size = 0.0022
@@ -650,7 +655,8 @@ func _build_price_tag(root: Node3D, cost: int, sold: bool, affordable: bool) -> 
 	_add_box(tag_node, Vector3(0.16, 0.055, 0.012), Vector3.ZERO, tag_mat)
 
 	var lbl := Label3D.new()
-	lbl.text = "SOLD" if sold else ("%d Fl" % cost)
+	lbl.text = LialoI18n.tr_key("ui.peddler.sold", {}, "SOLD") if sold else LialoI18n.tr_key("ui.peddler.price_short", {"cost": cost}, "%d Fl" % cost)
+	lbl.font = LialoTheme.body_font()
 	lbl.position = Vector3(0.0, 0.0, 0.008)
 	lbl.pixel_size = 0.0014
 	lbl.font_size = 24
@@ -857,27 +863,27 @@ func _build_hud() -> void:
 	top_bar.add_child(top_hb)
 
 	_title_lbl = Label.new()
-	_title_lbl.text = "★ PEDDLER'S WAGON ★"
+	_title_lbl.text = LialoI18n.tr_key("ui.peddler.title", {}, "★ PEDDLER'S WAGON ★")
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.add_theme_font_size_override("font_size", 22)
 	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
 	top_hb.add_child(_title_lbl)
 
 	_coins_lbl = Label.new()
-	_coins_lbl.text = "0 Florins"
+	_coins_lbl.text = LialoI18n.tr_key("ui.peddler.coins", {"coins": 0}, "0 Florins")
 	_coins_lbl.add_theme_font_size_override("font_size", 19)
 	_coins_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40))
 	top_hb.add_child(_coins_lbl)
 
 	_reroll_btn = Button.new()
-	_reroll_btn.text = "Reroll (25)"
+	_reroll_btn.text = LialoI18n.tr_key("ui.peddler.reroll", {"cost": 25}, "Reroll (25)")
 	_reroll_btn.custom_minimum_size = Vector2(140, 38)
 	LialoTheme.apply_button(_reroll_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	_reroll_btn.pressed.connect(func(): reroll_requested.emit())
 	top_hb.add_child(_reroll_btn)
 
 	_close_btn = Button.new()
-	_close_btn.text = "Leave Stall"
+	_close_btn.text = LialoI18n.tr_key("ui.peddler.leave", {}, "Leave Stall")
 	_close_btn.custom_minimum_size = Vector2(145, 38)
 	LialoTheme.apply_button(_close_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
 	_close_btn.pressed.connect(func(): close_requested.emit())
@@ -959,15 +965,20 @@ func _apply_hud_font() -> void:
 
 
 func _update_hud_header() -> void:
+	for s_info in _sign_labels:
+		var slbl := s_info.get("lbl") as Label3D
+		if is_instance_valid(slbl):
+			slbl.font = LialoTheme.display_font()
+			slbl.text = LialoI18n.tr_key(str(s_info.get("key", "")), {}, str(s_info.get("fallback", "")))
 	if _title_lbl != null:
-		_title_lbl.text = "★ PEDDLER'S WAGON  •  VICTORY SPOILS ★" if _after_win else "★ PEDDLER'S WAGON ★"
+		_title_lbl.text = LialoI18n.tr_key("ui.peddler.title_win", {}, "★ PEDDLER'S WAGON  •  VICTORY SPOILS ★") if _after_win else LialoI18n.tr_key("ui.peddler.title", {}, "★ PEDDLER'S WAGON ★")
 	if _coins_lbl != null:
-		_coins_lbl.text = "%d Florins" % _coins
+		_coins_lbl.text = LialoI18n.tr_key("ui.peddler.coins", {"coins": _coins}, "%d Florins" % _coins)
 	if _reroll_btn != null:
-		_reroll_btn.text = "Reroll (%d)" % _reroll_cost
+		_reroll_btn.text = LialoI18n.tr_key("ui.peddler.reroll", {"cost": _reroll_cost}, "Reroll (%d)" % _reroll_cost)
 		_reroll_btn.disabled = (_coins < _reroll_cost)
 	if _close_btn != null:
-		_close_btn.text = "Return to Map" if _after_win else "Leave Stall"
+		_close_btn.text = LialoI18n.tr_key("ui.peddler.return_map", {}, "Return to Map") if _after_win else LialoI18n.tr_key("ui.peddler.leave", {}, "Leave Stall")
 
 
 func _update_inspector(idx: int) -> void:
@@ -977,24 +988,27 @@ func _update_inspector(idx: int) -> void:
 	var accent: Color = off.get("col", off.get("accent", Color(1.0, 0.84, 0.30)))
 	var sold := bool(off.get("bought", off.get("sold", false)))
 	var cost := int(off.get("cost", 0))
-	var kind := str(off.get("kind", "curio")).to_upper().replace("_", " ")
+	var raw_kind := str(off.get("kind", "curio"))
+	var kind_fb := raw_kind.to_upper().replace("_", " ")
+	var kind := LialoI18n.tr_key("ui.peddler.kind." + raw_kind, {}, kind_fb)
 
 	_inspector_panel.visible = true
 	_inspector_panel.add_theme_stylebox_override("panel", _make_hud_panel_style(Color(0.07, 0.055, 0.05, 0.92), accent))
 	_insp_badge_lbl.text = "[%s]" % kind
 	_insp_badge_lbl.add_theme_color_override("font_color", accent.lightened(0.25))
-	_insp_title_lbl.text = str(off.get("title", off.get("name", "Curio")))
+	_insp_title_lbl.text = str(off.get("title", off.get("name", LialoI18n.tr_key("ui.peddler.curio_fallback", {}, "Curio"))))
 	var sub := str(off.get("sub", ""))
 	var desc := str(off.get("desc", ""))
 	_insp_desc_lbl.text = ("%s — %s" % [sub, desc]) if sub != "" else desc
 
+	var sold_txt := LialoI18n.tr_key("ui.peddler.sold", {}, "SOLD")
 	if sold:
-		_insp_cost_lbl.text = "SOLD"
-		_insp_buy_btn.text = "SOLD"
+		_insp_cost_lbl.text = sold_txt
+		_insp_buy_btn.text = sold_txt
 		_insp_buy_btn.disabled = true
 	else:
-		_insp_cost_lbl.text = "%d Florins" % cost
-		_insp_buy_btn.text = "Buy (%d)" % cost
+		_insp_cost_lbl.text = LialoI18n.tr_key("ui.peddler.cost_florins", {"cost": cost}, "%d Florins" % cost)
+		_insp_buy_btn.text = LialoI18n.tr_key("ui.peddler.buy", {"cost": cost}, "Buy (%d)" % cost)
 		_insp_buy_btn.disabled = (_coins < cost)
 
 

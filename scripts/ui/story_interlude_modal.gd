@@ -94,10 +94,11 @@ func open_for_era(era_id: String, lang: String, run_profile: Dictionary) -> bool
 	_active_choice_id = str(ch.get("id", "choice_" + era_id))
 	_active_profile = run_profile
 	_active_lang = lang
-	var is_cs: bool = (lang == "cs")
 
-	_title_lbl.text = str(ch.get("title_cs" if is_cs else "title_en", era_id.to_upper()))
-	_prompt_lbl.text = str(ch.get("prompt_cs" if is_cs else "prompt_en", ""))
+	_title_lbl.text = LialoI18n.tr_field(ch, "title_en", "title_cs", lang)
+	if _title_lbl.text == "":
+		_title_lbl.text = era_id.to_upper()
+	_prompt_lbl.text = LialoI18n.tr_field(ch, "prompt_en", "prompt_cs", lang)
 
 	for child in _options_box.get_children():
 		child.queue_free()
@@ -110,7 +111,7 @@ func open_for_era(era_id: String, lang: String, run_profile: Dictionary) -> bool
 		var tag_s: String = str(opt.get("tag", "dawn"))
 		var is_throne: bool = (tag_s == "throne")
 		var gold_d: int = int(opt.get("gold_delta", 0))
-		var lbl_s: String = str(opt.get("label_cs" if is_cs else "label_en", ""))
+		var lbl_s: String = LialoI18n.tr_field(opt, "label_en", "label_cs", lang)
 
 		var opt_card := PanelContainer.new()
 		opt_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -129,7 +130,7 @@ func open_for_era(era_id: String, lang: String, run_profile: Dictionary) -> bool
 		path_row.add_theme_constant_override("separation", 8)
 		path_row.add_child(Icons.make_icon_rect("crown" if is_throne else "star", 18, border_col))
 		var path_lbl := Label.new()
-		path_lbl.text = ("CESTA TRŮNU" if is_cs else "PATH OF THRONE") if is_throne else ("CESTA ÚSVITU" if is_cs else "PATH OF DAWN")
+		path_lbl.text = LialoI18n.tr_text("PATH OF THRONE", "CESTA TRŮNU", lang) if is_throne else LialoI18n.tr_text("PATH OF DAWN", "CESTA ÚSVITU", lang)
 		path_lbl.add_theme_font_override("font", _font_disp)
 		path_lbl.add_theme_font_size_override("font_size", 14)
 		path_lbl.add_theme_color_override("font_color", border_col.lightened(0.2))
@@ -148,7 +149,7 @@ func open_for_era(era_id: String, lang: String, run_profile: Dictionary) -> bool
 
 		var btn := Button.new()
 		var gold_tag: String = (" (+%dg)" % gold_d) if gold_d > 0 else ""
-		btn.text = ("ZPEČETIT VOLBU" if is_cs else "SEAL CHOICE") + gold_tag
+		btn.text = LialoI18n.tr_text("SEAL CHOICE", "ZPEČETIT VOLBU", lang) + gold_tag
 		Icons.apply_button_icon(btn, "crown" if is_throne else "check", 15)
 		btn.custom_minimum_size = Vector2(0, 38)
 		btn.add_theme_stylebox_override("normal", _make_sb(Color(0.22, 0.12, 0.08, 0.96) if is_throne else Color(0.13, 0.18, 0.15, 0.96), border_col, 2, 8, 8))

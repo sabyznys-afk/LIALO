@@ -146,21 +146,24 @@ func _ready() -> void:
 	_refresh_labels()
 
 
+func _tr_km(en_txt: String, cs_txt: String) -> String:
+	return LialoI18n.tr_text(en_txt, cs_txt, _lang)
+
+
 func _refresh_labels() -> void:
-	var cs := (_lang == "cs")
 	if is_instance_valid(_title_lbl):
-		_title_lbl.text = "PŘEMAPOVÁNÍ KLÁVES" if cs else "REMAP CONTROLS"
+		_title_lbl.text = _tr_km("REMAP CONTROLS", "PŘEMAPOVÁNÍ KLÁVES")
 	if is_instance_valid(_hint_lbl):
 		if _listening_action != "":
-			_hint_lbl.text = "Stiskni novou klávesu... ([ESC] zruší výběr)" if cs else "Press any key to bind... ([ESC] to cancel)"
+			_hint_lbl.text = _tr_km("Press any key to bind... ([ESC] to cancel)", "Stiskni novou klávesu... ([ESC] zruší výběr)")
 			_hint_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
 		else:
-			_hint_lbl.text = "Klikni na tlačítko a stiskni požadovanou klávesu (kolize se prohodí automaticky)." if cs else "Click a key button then press your desired key (collisions swap automatically)."
+			_hint_lbl.text = _tr_km("Click a key button then press your desired key (collisions swap automatically).", "Klikni na tlačítko a stiskni požadovanou klávesu (kolize se prohodí automaticky).")
 			_hint_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_MUTED)
 	if is_instance_valid(_reset_btn):
-		_reset_btn.text = "Obnovit výchozí" if cs else "Reset Defaults"
+		_reset_btn.text = _tr_km("Reset Defaults", "Obnovit výchozí")
 	if is_instance_valid(_close_btn):
-		_close_btn.text = "Hotovo [ESC]" if cs else "Done [ESC]"
+		_close_btn.text = _tr_km("Done [ESC]", "Hotovo [ESC]")
 
 	for act in _action_btns.keys():
 		var pair: Dictionary = _action_btns[act]
@@ -168,7 +171,7 @@ func _refresh_labels() -> void:
 		var btn: Button = pair["btn"]
 		var names: Array = ACTION_LABELS.get(act, [act, act])
 		if is_instance_valid(lbl):
-			lbl.text = str(names[1] if cs else names[0])
+			lbl.text = _tr_km(str(names[0]), str(names[1]))
 		if is_instance_valid(btn):
 			if _listening_action == act:
 				btn.text = "[ ... ]"

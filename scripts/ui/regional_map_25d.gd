@@ -476,14 +476,15 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	else:
 		_map_tex_rect.texture = null
 
-	_back_btn.text = "← MAPA SVĚTA" if lang == "cs" else "← WORLD MAP"
-	var title_dict: Dictionary = ERA_TITLES_CS if lang == "cs" else ERA_TITLES_EN
-	_era_title_lbl.text = str(title_dict.get(era_id, era_id.to_upper()))
+	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
+	var title_en := str(ERA_TITLES_EN.get(era_id, era_id.to_upper()))
+	var title_cs := str(ERA_TITLES_CS.get(era_id, title_en))
+	_era_title_lbl.text = LialoI18n.tr_text(title_en, title_cs, lang)
 	var cur_gold := int(prof.get("gold", 200))
 	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
-	_deck_btn.text = "BALÍČEK" if lang == "cs" else "DECK"
-	_shop_btn.text = "OBCHOD" if lang == "cs" else "SHOP"
+	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
+	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
 
 	if era_id == "prohibicia":
 		_info_panel.anchor_left = 0.0
@@ -549,7 +550,9 @@ func _rebuild_pins() -> void:
 
 		var disp_fnt := load("res://assets/fonts/LialoDisplay.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
 		var lbl := Label.new()
-		var c_name := str(st.get("city_name_cs" if _lang == "cs" else "city_name", "City"))
+		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
+		if c_name == "":
+			c_name = "City"
 		if is_boss:
 			c_name += " ♛"
 		lbl.set_meta("raw_city", c_name)
@@ -646,40 +649,40 @@ func _update_info_card() -> void:
 		return
 	var st: Dictionary = _stages[_selected_idx]
 	var is_boss := (_selected_idx == _stages.size() - 1)
-	var city := str(st.get("city_name_cs" if _lang == "cs" else "city_name", ""))
-	var opp := str(st.get("stage_name_cs" if _lang == "cs" else "stage_name", ""))
+	var city := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
+	var opp := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
 	var asc := int(_prof.get("ascension", 1))
 	var diff := str(_prof.get("campaign_difficulty", "traveler"))
 	var target := LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
 	var gold := int(st.get("gold", 80))
-	var mod_txt := str(st.get("boss_desc_cs" if _lang == "cs" else "boss_desc", ""))
+	var mod_txt := LialoI18n.tr_field(st, "boss_desc", "boss_desc_cs", _lang)
 
 	var stars_map: Dictionary = _prof.get("city_stars", {})
 	var st_arr: Array = stars_map.get("%s_%d" % [_era_id, _selected_idx], [])
 	var stars_badge := ""
 	if st_arr is Array and st_arr.size() >= 3:
 		stars_badge = "  •  " + ("★" if bool(st_arr[0]) else "☆") + ("★" if bool(st_arr[1]) else "☆") + ("★" if bool(st_arr[2]) else "☆")
-	var seal_tag := ("  |  Pečeť %d" % asc if _lang == "cs" else "  |  Seal %d" % asc) if asc > 1 else ""
+	var seal_tag := (LialoI18n.tr_text("  |  Seal %d", "  |  Pečeť %d", _lang) % asc) if asc > 1 else ""
 
 	_info_city_lbl.text = (("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])) + stars_badge
 	_info_opp_lbl.text = opp
-	_info_stats_lbl.text = (("Cíl: %d b.  •  Odměna: +%d zlaťáků" if _lang == "cs" else "Target: %d pts  •  Reward: +%d Florins") % [target, gold]) + seal_tag
+	_info_stats_lbl.text = (LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]) + seal_tag
 	var bmod := str(st.get("boss_mod", ""))
 	var intel_tip := ""
 	if bmod != "":
-		intel_tip = ("Rada: Hledej komba (2+) a hlídej speciální karty proti %s." % opp) if _lang == "cs" else ("Counter: Build 2+ combos and hold counter cards vs %s." % opp)
+		intel_tip = LialoI18n.tr_text("Counter: Build 2+ combos and hold counter cards vs %s.", "Rada: Hledej komba (2+) a hlídej speciální karty proti %s.", _lang) % opp
 	if mod_txt == "":
-		_info_mod_lbl.text = ("Standardní duel — ideální na nabití balíčku & ★★★ výzev." if _lang == "cs" else "Standard duel — ideal for deck charging & ★★★ bounties.")
+		_info_mod_lbl.text = LialoI18n.tr_text("Standard duel — ideal for deck charging & ★★★ bounties.", "Standardní duel — ideální na nabití balíčku & ★★★ výzev.", _lang)
 	else:
 		_info_mod_lbl.text = (mod_txt + "\n" + intel_tip) if intel_tip != "" else mod_txt
 
 	var playable := _is_stage_playable(_selected_idx)
 	_enter_btn.disabled = not playable
 	if playable:
-		_enter_btn.text = "VSTOUPIT DO BITVY" if _lang == "cs" else "ENTER BATTLE"
+		_enter_btn.text = LialoI18n.tr_text("ENTER BATTLE", "VSTOUPIT DO BITVY", _lang)
 	else:
-		_enter_btn.text = "ZAMČENO — PORAŽ PŘEDCHOZÍ" if _lang == "cs" else "LOCKED — CLEAR PREVIOUS"
-	_story_btn.text = "PŘÍBĚH" if _lang == "cs" else "STORY"
+		_enter_btn.text = LialoI18n.tr_text("LOCKED — CLEAR PREVIOUS", "ZAMČENO — PORAŽ PŘEDCHOZÍ", _lang)
+	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
 	_story_btn.visible = playable and (_selected_idx == 0 or _selected_idx == 3 or (_era_id == "antika" and _selected_idx == 2) or (_era_id == "rim" and _selected_idx == 2) or (_era_id == "stredovek" and _selected_idx == 1) or (_era_id == "prohibicia" and _selected_idx == 2))
 
 func _process(delta: float) -> void:

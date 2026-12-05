@@ -59,6 +59,7 @@ var _active_profile: Dictionary = {}
 var _active_profile_id: String = ""
 var _is_rival_turn: bool = false
 var _is_cs: bool = false
+var _lang_code: String = "en"
 var _elapsed: float = 0.0
 var _duration: float = 3.0
 var _hitstop_at: float = 1.75
@@ -140,12 +141,12 @@ func play_special_card_cinematic(
 	card_id: String,
 	card_pos: Vector3,
 	rival_pos: Vector3,
-	is_cs: bool,
+	lang_or_cs: Variant,
 	on_impact: Callable,
 	on_finished: Callable
 ) -> void:
 	var profile := CineProfiles.get_special_card_profile(card_id)
-	_start_cinematic_from_profile(profile, false, "", card_pos, rival_pos, is_cs, on_impact, on_finished)
+	_start_cinematic_from_profile(profile, false, "", card_pos, rival_pos, lang_or_cs, on_impact, on_finished)
 
 
 func play_rival_turn_cinematic(
@@ -154,12 +155,12 @@ func play_rival_turn_cinematic(
 	play_label: String,
 	card_pos: Vector3,
 	rival_pos: Vector3,
-	is_cs: bool,
+	lang_or_cs: Variant,
 	on_impact: Callable,
 	on_finished: Callable
 ) -> void:
 	var profile := CineProfiles.get_rival_turn_profile(era_id, is_boss)
-	_start_cinematic_from_profile(profile, true, play_label, card_pos, rival_pos, is_cs, on_impact, on_finished)
+	_start_cinematic_from_profile(profile, true, play_label, card_pos, rival_pos, lang_or_cs, on_impact, on_finished)
 
 
 func skip_current() -> void:
@@ -187,7 +188,7 @@ func _start_cinematic_from_profile(
 	play_label: String,
 	card_pos: Vector3,
 	rival_pos: Vector3,
-	is_cs: bool,
+	lang_or_cs: Variant,
 	on_impact: Callable,
 	on_finished: Callable
 ) -> void:
@@ -198,7 +199,14 @@ func _start_cinematic_from_profile(
 	_active_profile = profile
 	_active_profile_id = str(profile.get("id", "cinematic"))
 	_is_rival_turn = is_rival
-	_is_cs = is_cs
+	if lang_or_cs is String:
+		_lang_code = LialoI18n.normalize_language(str(lang_or_cs))
+		_is_cs = (_lang_code == "cs")
+	else:
+		_is_cs = bool(lang_or_cs)
+		_lang_code = "cs" if _is_cs else LialoI18n.get_language()
+		if _lang_code == "cs" and not _is_cs:
+			_lang_code = "en"
 	_duration = clampf(float(profile.get("duration", 5.5)), 2.5, 8.0)
 	_hitstop_at = clampf(float(profile.get("hitstop_at", _duration * 0.60)), 0.8, _duration - 0.35)
 	_tybw_style = str(profile.get("tybw_style", "getsuga"))
@@ -246,8 +254,10 @@ func _start_cinematic_from_profile(
 
 	# Configure banner copy & accent color
 	_banner_accent = profile.get("accent_color", Color(1.0, 0.82, 0.28))
-	var title_txt := str(profile.get("title_cs" if is_cs else "title_en", "DRAMATIC PLAY"))
-	var sub_txt := str(profile.get("subtitle_cs" if is_cs else "subtitle_en", ""))
+	var title_txt := LialoI18n.tr_field(profile, "title_en", "title_cs", _lang_code)
+	if title_txt == "":
+		title_txt = "DRAMATIC PLAY"
+	var sub_txt := LialoI18n.tr_field(profile, "subtitle_en", "subtitle_cs", _lang_code)
 	if play_label.strip_edges() != "":
 		if sub_txt != "":
 			sub_txt = play_label.strip_edges().to_upper() + "  •  " + sub_txt
@@ -268,7 +278,7 @@ func _start_cinematic_from_profile(
 		var sc_host: Node = _host_table if is_instance_valid(_host_table) else self
 		var p_showcase := PowerCardVfxShowcase.new()
 		p_showcase.name = "UnifiedPowerSpectacle"
-		p_showcase.set_language_cs(is_cs)
+		p_showcase.set_language_code(_lang_code)
 		if is_instance_valid(_host_table) and "tavern_reality_shift" in _host_table:
 			var trs: Variant = _host_table.get("tavern_reality_shift")
 			if trs != null:

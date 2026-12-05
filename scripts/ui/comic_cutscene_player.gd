@@ -319,9 +319,13 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 			margin_node.add_theme_constant_override("margin_left", 28)
 			margin_node.add_theme_constant_override("margin_right", 28)
 
-	_act_pill.text = str(data.get("act_tag_cs" if lang == "cs" else "act_tag_en", "STORY"))
-	_title_lbl.text = str(data.get("title_cs" if lang == "cs" else "title_en", scene_id))
-	_skip_btn.text = "Přeskočit [ESC]" if lang == "cs" else "Skip [ESC]"
+	_act_pill.text = LialoI18n.tr_field(data, "act_tag_en", "act_tag_cs", lang)
+	if _act_pill.text == "":
+		_act_pill.text = "STORY"
+	_title_lbl.text = LialoI18n.tr_field(data, "title_en", "title_cs", lang)
+	if _title_lbl.text == "":
+		_title_lbl.text = scene_id
+	_skip_btn.text = LialoI18n.tr_text("Skip [ESC]", "Přeskočit [ESC]", lang)
 	if is_instance_valid(_prev_btn):
 		_prev_btn.visible = _dev_controls
 	if is_instance_valid(_auto_btn):
@@ -363,7 +367,7 @@ func _update_confirm_footer() -> void:
 	if is_instance_valid(_progress_lbl):
 		_progress_lbl.visible = _dev_controls
 		if _dev_controls:
-			var nav_hint := "[KLIK / SPACE] Další  •  [←/→] Listovat  •  [ESC] Zavřít" if _lang == "cs" else "[CLICK / SPACE] Next  •  [←/→] Browse  •  [ESC] Skip"
+			var nav_hint := LialoI18n.tr_text("[CLICK / SPACE] Next  •  [←/→] Browse  •  [ESC] Skip", "[KLIK / SPACE] Další  •  [←/→] Listovat  •  [ESC] Zavřít", _lang)
 			_progress_lbl.text = "Panel %d / %d    •    %s" % [cur, total, nav_hint]
 	if is_instance_valid(_confirm_btn):
 		if not _dev_controls:
@@ -373,10 +377,7 @@ func _update_confirm_footer() -> void:
 		else:
 			_confirm_btn.visible = true
 			_confirm_btn.custom_minimum_size = Vector2(0.0, 0.0)
-			if _lang == "cs":
-				_confirm_btn.text = "Dokončit ⚔ [SPACE]" if is_last else "Pokračovat ▸ [SPACE]"
-			else:
-				_confirm_btn.text = "Finish ⚔ [SPACE]" if is_last else "Continue ▸ [SPACE]"
+			_confirm_btn.text = LialoI18n.tr_text("Finish ⚔ [SPACE]", "Dokončit ⚔ [SPACE]", _lang) if is_last else LialoI18n.tr_text("Continue ▸ [SPACE]", "Pokračovat ▸ [SPACE]", _lang)
 
 
 func toggle_autoplay() -> void:
@@ -438,13 +439,11 @@ func _clear_panels() -> void:
 
 
 static func _localize_speaker(spk: String, lang: String) -> String:
-	if lang != "cs":
-		return spk
 	match spk:
-		"Theodoric": return "Mistr Theodorik"
-		"Ramesses II": return "Ramesse II."
-		"Charles IV": return "Karel IV."
-		"Ashen Dealer": return "Převozník Popela"
+		"Theodoric": return LialoI18n.tr_text("Theodoric", "Mistr Theodorik", lang)
+		"Ramesses II": return LialoI18n.tr_text("Ramesses II", "Ramesse II.", lang)
+		"Charles IV": return LialoI18n.tr_text("Charles IV", "Karel IV.", lang)
+		"Ashen Dealer": return LialoI18n.tr_text("Ashen Dealer", "Převozník Popela", lang)
 		_: return spk
 
 
@@ -599,7 +598,7 @@ func _rebuild_panels() -> void:
 
 		# Hand-Inked Comic Speech Balloon with Pointed Tail
 		var spk := str(p.get("speaker", ""))
-		var b_txt := str(p.get("bubble_cs" if _lang == "cs" else "bubble_en", ""))
+		var b_txt := LialoI18n.tr_field(p, "bubble_en", "bubble_cs", _lang)
 		var b_style := str(p.get("bubble_style", "normal"))
 		var tail_dir := str(p.get("tail_dir", "up_left" if (pi % 2 == 0) else "up_center"))
 		var blbl: Label = null
@@ -644,7 +643,7 @@ func _rebuild_panels() -> void:
 		vb.add_child(cap_pan)
 
 		var cap_lbl := Label.new()
-		cap_lbl.text = str(p.get("caption_cs" if _lang == "cs" else "caption_en", ""))
+		cap_lbl.text = LialoI18n.tr_field(p, "caption_en", "caption_cs", _lang)
 		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cap_lbl.custom_minimum_size = Vector2(180, 38 if is_stacked else 44)
 		cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

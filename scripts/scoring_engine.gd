@@ -62,7 +62,7 @@ const RANK_ABILITY_INFO := {
 	},
 	"9": {
 		"title": "Nine Conduit", "title_cs": "Vysátí Devítky",
-		"badge": "✨ +1 REDRAW", "badge_cs": "✨ +1 VÝMĚNA",
+		"badge": "✦ +1 REDRAW", "badge_cs": "✦ +1 VÝMĚNA",
 		"col": Color(0.92, 0.38, 0.68),
 		"desc": "+1 Mage Charge • +1 Redraw",
 		"desc_cs": "+1 Nabití Mága • +1 Výměna"
@@ -106,10 +106,10 @@ const RANK_ABILITY_INFO := {
 
 static func get_rank_ability_info(rank_id: String, lang: String = "en") -> Dictionary:
 	var d: Dictionary = (RANK_ABILITY_INFO.get(rank_id, {}) as Dictionary).duplicate()
-	if not d.is_empty() and lang == "cs":
-		d["title"] = str(d.get("title_cs", d.get("title", "")))
-		d["badge"] = str(d.get("badge_cs", d.get("badge", "")))
-		d["desc"] = str(d.get("desc_cs", d.get("desc", "")))
+	if not d.is_empty():
+		d["title"] = LialoI18n.tr_field(d, "title", "title_cs", lang)
+		d["badge"] = LialoI18n.tr_field(d, "badge", "badge_cs", lang)
+		d["desc"] = LialoI18n.tr_field(d, "desc", "desc_cs", lang)
 	return d
 
 
@@ -128,29 +128,17 @@ static func get_base_card_chips(rank_id: String, fallback_pts: int = 10) -> int:
 
 
 static func get_slam_name(cnt: int, played_cards: Array, lang: String = "en") -> String:
-	if lang == "cs":
-		if cnt <= 1:
-			if played_cards.size() == 1 and str(played_cards[0].get("power_id", "")) != "":
-				return "Mocná karta"
-			return "Tah kartou (×1)"
-		if cnt == 2:
-			return "Dvojkombo (×2)"
-		if cnt == 3:
-			return "Trojkombo (×3)"
-		if cnt == 4:
-			return "Čtyřkombo (×4)"
-		return "%d× Kombo" % cnt
 	if cnt <= 1:
 		if played_cards.size() == 1 and str(played_cards[0].get("power_id", "")) != "":
-			return "Arcane Play (×1)"
-		return "Single Play (×1)"
+			return LialoI18n.tr_text("Arcane Play (×1)", "Mocná karta", lang)
+		return LialoI18n.tr_text("Single Play (×1)", "Tah kartou (×1)", lang)
 	if cnt == 2:
-		return "Double Combo (×2)"
+		return LialoI18n.tr_text("Double Combo (×2)", "Dvojkombo (×2)", lang)
 	if cnt == 3:
-		return "Triple Combo (×3)"
+		return LialoI18n.tr_text("Triple Combo (×3)", "Trojkombo (×3)", lang)
 	if cnt == 4:
-		return "Quad Combo (×4)"
-	return "%d-Card Combo (×%d)" % [cnt, cnt]
+		return LialoI18n.tr_text("Quad Combo (×4)", "Čtyřkombo (×4)", lang)
+	return LialoI18n.format_params(LialoI18n.tr_text("{count}-Card Combo (×{count})", "{count}× Kombo", lang), {"count": cnt})
 
 
 static func _make_step(
@@ -233,8 +221,7 @@ static func calculate_hand_score(
 
 	var tutorial_mode := bool(context.get("tutorial_mode", false))
 	var tutorial_step := int(context.get("tutorial_step", 0))
-	var lang := str(context.get("lang", "en"))
-	var cs := (lang == "cs")
+	var lang := str(context.get("lang", LialoI18n.get_language()))
 	var is_preview := bool(context.get("is_preview", false))
 	var chosen_suit := str(context.get("chosen_suit", played_cards[cnt - 1].get("suit", "CERVEN")))
 	var slam_name := get_slam_name(cnt, played_cards, lang)
@@ -344,8 +331,8 @@ static func calculate_hand_score(
 		ace_hp_damage = 1 if aces_played == 1 else (4 if aces_played == 2 else 6)
 		steps.append(_make_step(
 			"prsi",
-			("Úder Esa (-%d ♥ HP)" if cs else "Ace Strike (-%d ♥ HP)") % ace_hp_damage,
-			"Stopka" if cs else "Turn Lock",
+			LialoI18n.tr_text("Ace Strike (-%d ♥ HP)", "Úder Esa (-%d ♥ HP)", lang) % ace_hp_damage,
+			LialoI18n.tr_text("Turn Lock", "Stopka", lang),
 			0, 0.0, 1.0, final_score, mult_val, 1.0,
 			Color(1.0, 0.86, 0.36), "", aces_played >= 2
 		))
@@ -353,8 +340,8 @@ static func calculate_hand_score(
 	if sevens_played > 0:
 		steps.append(_make_step(
 			"prsi",
-			("Sedma: Soupeř +%d" if cs else "Seven: Rival +%d Draw") % (sevens_played * 2),
-			"Trestné lízání" if cs else "Draw Barrage",
+			LialoI18n.tr_text("Seven: Rival +%d Draw", "Sedma: Soupeř +%d", lang) % (sevens_played * 2),
+			LialoI18n.tr_text("Draw Barrage", "Trestné lízání", lang),
 			0, 0.0, 1.0, final_score, mult_val, 1.0,
 			Color(1.0, 0.56, 0.30), "", sevens_played >= 2
 		))
@@ -384,28 +371,28 @@ static func calculate_hand_score(
 						x_mult_product *= 2.0
 						rival_drain += 12
 						lightning = true
-						breakdown_chips.append({"tag": "MAGE 2/2" if not cs else "MÁG 2/2", "val": "+20 ×2", "col": Color(0.54, 0.72, 1.0)})
+						breakdown_chips.append({"tag": LialoI18n.tr_text("MAGE 2/2", "MÁG 2/2", lang), "val": "+20 ×2", "col": Color(0.54, 0.72, 1.0)})
 						steps.append(_make_step("edition", "MAGE BURST (+20 & ×2.0)", str(card.get("rname", "")), 20, 0.0, 2.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.64, 0.44, 1.0), "", true))
 					else:
 						bonus_pts += 5
-						breakdown_chips.append({"tag": "MAGE" if not cs else "MÁG", "val": "+5", "col": Color(0.68, 0.52, 1.0)})
+						breakdown_chips.append({"tag": LialoI18n.tr_text("MAGE", "MÁG", lang), "val": "+5", "col": Color(0.68, 0.52, 1.0)})
 						steps.append(_make_step("edition", "ARCANE AURA (+5)", str(card.get("rname", "")), 5, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.64, 0.44, 1.0)))
 				"KNIGHT":
 					knight_mist_triggered = true
 					bonus_pts += 10
 					x_mult_product *= 1.5
 					lightning = true
-					breakdown_chips.append({"tag": "KNIGHT" if not cs else "RYTÍŘ", "val": "+10 ×1.5", "col": Color(0.66, 0.88, 1.0)})
+					breakdown_chips.append({"tag": LialoI18n.tr_text("KNIGHT", "RYTÍŘ", lang), "val": "+10 ×1.5", "col": Color(0.66, 0.88, 1.0)})
 					steps.append(_make_step("edition", "STEEL IMPACT (+10 & ×1.5)", str(card.get("rname", "")), 10, 0.0, 1.5, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.60, 0.88, 0.98), "", true))
 				"MERCHANT":
 					var m_gold := int(cls_info.get("gold_bonus", 10))
 					bonus_pts += 8
-					breakdown_chips.append({"tag": "GUILD" if not cs else "KUPEC", "val": "+8 & +%dg" % m_gold, "col": Color(1.0, 0.84, 0.28)})
+					breakdown_chips.append({"tag": LialoI18n.tr_text("GUILD", "KUPEC", lang), "val": "+8 & +%dg" % m_gold, "col": Color(1.0, 0.84, 0.28)})
 					steps.append(_make_step("edition", "BULLION (+8 & +%dg)" % m_gold, str(card.get("rname", "")), 8, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24)))
 				"THIEF":
 					thief_heist_triggered = true
 					bonus_pts += 10
-					breakdown_chips.append({"tag": "THIEF" if not cs else "ZLODĚJ", "val": "+10", "col": Color(0.28, 0.92, 0.56)})
+					breakdown_chips.append({"tag": LialoI18n.tr_text("THIEF", "ZLODĚJ", lang), "val": "+10", "col": Color(0.28, 0.92, 0.56)})
 					steps.append(_make_step("edition", "SHADOW CUT (+10)", str(card.get("rname", "")), 10, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.28, 0.90, 0.56)))
 
 		for card in played_cards:
@@ -568,7 +555,7 @@ static func calculate_hand_score(
 		# Grand Seal Awakening Persistent Build Buff (4-card combo transformation)
 		if bool(context.get("bankai_active", false)):
 			var b_build := str(context.get("bankai_build_id", "GUILLOTINE_ACES"))
-			var seal_tag := "SEAL" if not cs else "PEČEŤ"
+			var seal_tag := LialoI18n.tr_text("SEAL", "PEČEŤ", lang)
 			match b_build:
 				"GUILLOTINE_ACES":
 					x_mult_product *= 1.4
@@ -611,7 +598,7 @@ static func calculate_hand_score(
 			x_mult_product *= 2.0
 			rival_drain += 10
 			lightning = true
-			breakdown_chips.append({"tag": "SEAL" if not cs else "PEČEŤ", "val": "×2", "col": Color(0.96, 0.14, 0.24)})
+			breakdown_chips.append({"tag": LialoI18n.tr_text("SEAL", "PEČEŤ", lang), "val": "×2", "col": Color(0.96, 0.14, 0.24)})
 			steps.append(_make_step("relic", "Blood-Ink Seal (×2.0)", "Crimson Resonance", 0, 0.0, 2.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.96, 0.14, 0.24), "TRELIC_BLOOD_SEAL", true))
 		if bool(context.get("hollow_mask_active", false)):
 			x_mult_product *= 2.0
@@ -838,7 +825,7 @@ static func _apply_power_scoring(
 		"lightning": false, "surge_kept": false, "new_surge_mult": 0.0, "jester_double": false,
 		"label": "",
 	}
-	var cs := str(context.get("lang", "en")) == "cs"
+	var lang := str(context.get("lang", LialoI18n.get_language()))
 	var pc := Catalog.get_power_card(p_id)
 	match p_id:
 		"SPEC_VAMPIRE":
@@ -849,9 +836,9 @@ static func _apply_power_scoring(
 			res["chips"] = v_chips
 			if chosen_suit == "CERVEN":
 				res["x_mult"] = v_xm
-				res["label"] = ("Upír: +%d a ×%s!" if cs else "Vampire: +%d & ×%s!") % [v_chips, _fmt_num(v_xm)]
+				res["label"] = LialoI18n.tr_text("Vampire: +%d & ×%s!", "Upír: +%d a ×%s!", lang) % [v_chips, _fmt_num(v_xm)]
 			else:
-				res["label"] = ("Upír: -%d Soupeř / +%d" if cs else "Vampire: -%d Rival / +%d") % [v_drain, v_chips]
+				res["label"] = LialoI18n.tr_text("Vampire: -%d Rival / +%d", "Upír: -%d Soupeř / +%d", lang) % [v_drain, v_chips]
 		"SPEC_STORM":
 			var st_draw := int(pc.get("extra_draw", 3))
 			var st_xm := float(pc.get("x_mult", 1.5))
@@ -859,7 +846,7 @@ static func _apply_power_scoring(
 			res["lightning"] = true
 			res["surge_kept"] = true
 			res["new_surge_mult"] = maxf(0.5, (st_xm - 1.0) * 2.0)
-			res["label"] = ("Blesk: +%d lízání a ×%s výboj!" if cs else "Thunder: +%d Draw & ×%s Surge!") % [st_draw, _fmt_num(st_xm)]
+			res["label"] = LialoI18n.tr_text("Thunder: +%d Draw & ×%s Surge!", "Blesk: +%d lízání a ×%s výboj!", lang) % [st_draw, _fmt_num(st_xm)]
 		"SPEC_MIRROR":
 			if allow_echo:
 				var echo_card: Variant = context.get("echo_card", null)
@@ -884,42 +871,42 @@ static func _apply_power_scoring(
 						res["new_surge_mult"] += float(sub["new_surge_mult"])
 						res["jester_double"] = bool(res["jester_double"]) or bool(sub["jester_double"])
 						res["lightning"] = res["lightning"] or bool(sub["lightning"])
-					res["label"] = ("Zrcadlo: +%d (%s)" if cs else "Mirror Echo: +%d (%s)") % [res["chips"], str(dc.get("rname", "Card"))]
+					res["label"] = LialoI18n.tr_text("Mirror Echo: +%d (%s)", "Zrcadlo: +%d (%s)", lang) % [res["chips"], str(dc.get("rname", "Card"))]
 				else:
 					res["chips"] = 18
-					res["label"] = "Zrcadlo: +18 bodů" if cs else "Mirror: +18 Chips"
+					res["label"] = LialoI18n.tr_text("Mirror: +18 Chips", "Zrcadlo: +18 bodů", lang)
 		"SPEC_ALCHEMIST":
 			res["lightning"] = true
-			res["label"] = "⚗ Alchymista: +1 Baňka!" if cs else "⚗ Alchemist: +1 Phial & Promote!"
+			res["label"] = LialoI18n.tr_text("⚗ Alchemist: +1 Phial & Promote!", "⚗ Alchymista: +1 Baňka!", lang)
 		"SPEC_ORACLE":
 			res["extra_draw"] = 0
-			res["label"] = "Věštec: Odhalení & +1!" if cs else "Seer's Eye: Reveal & +1 Card!"
+			res["label"] = LialoI18n.tr_text("Seer's Eye: Reveal & +1 Card!", "Věštec: Odhalení & +1!", lang)
 		"SPEC_PHOENIX":
 			var ph_chips := int(pc.get("bonus_chips", 30))
 			res["chips"] = ph_chips
 			res["lightning"] = true
-			res["label"] = ("Fénix: +%d a Čistka" if cs else "Ash Phoenix: +%d Burn & Clear") % ph_chips
+			res["label"] = LialoI18n.tr_text("Ash Phoenix: +%d Burn & Clear", "Fénix: +%d a Čistka", lang) % ph_chips
 		"SPEC_MIDAS":
 			var m_gold := int(pc.get("bonus_gold", 10))
 			var m_chips := int(pc.get("bonus_chips", 20))
 			res["bonus_gold"] = m_gold
 			res["chips"] = m_chips
-			res["label"] = ("Midas: +%d b. & +%dg!" if cs else "Midas Touch: +%d & +%dg!") % [m_chips, m_gold]
+			res["label"] = LialoI18n.tr_text("Midas Touch: +%d & +%dg!", "Midas: +%d b. & +%dg!", lang) % [m_chips, m_gold]
 		"SPEC_CHRONOS":
 			res["lightning"] = true
-			res["label"] = "Chronos: Tah navíc!" if cs else "Chronos Glass: Extra Turn!"
+			res["label"] = LialoI18n.tr_text("Chronos Glass: Extra Turn!", "Chronos: Tah navíc!", lang)
 		"SPEC_JESTER":
 			res["jester_double"] = true
 			res["lightning"] = true
-			res["label"] = "Šašek: Relikvie 2×!" if cs else "Tavern Jester: Relics 2×!"
+			res["label"] = LialoI18n.tr_text("Tavern Jester: Relics 2×!", "Šašek: Relikvie 2×!", lang)
 		"SPEC_HEX":
 			res["rival_drain"] = 15
 			res["chips"] = 15
-			res["label"] = "Stínový hex: -15 / +15" if cs else "Shadow Hex: -15 Rival / +15"
+			res["label"] = LialoI18n.tr_text("Shadow Hex: -15 Rival / +15", "Stínový hex: -15 / +15", lang)
 		"SPEC_MAGNET":
-			res["label"] = "Magnet: Přitáhni pár!" if cs else "Rune Magnet: Pull Match Duo!"
+			res["label"] = LialoI18n.tr_text("Rune Magnet: Pull Match Duo!", "Magnet: Přitáhni pár!", lang)
 		"SPEC_SHIELD":
-			res["label"] = "Železná bašta: +2 Štíty!" if cs else "Iron Bastion: +2 Shields!"
+			res["label"] = LialoI18n.tr_text("Iron Bastion: +2 Shields!", "Železná bašta: +2 Štíty!", lang)
 		"SPEC_GAMBLER":
 			var d_mult := float(pc.get("x_mult_combo", 2.5)) if cnt >= 2 else float(pc.get("x_mult", 1.75))
 			var roll_override := float(context.get("gambler_roll", 0.0))
@@ -927,11 +914,11 @@ static func _apply_power_scoring(
 				d_mult = roll_override
 			res["x_mult"] = d_mult
 			res["lightning"] = true
-			res["label"] = ("Kostky: ×%s!" if cs else "Loaded Dice: ×%s!") % _fmt_num(d_mult)
+			res["label"] = LialoI18n.tr_text("Loaded Dice: ×%s!", "Kostky: ×%s!", lang) % _fmt_num(d_mult)
 		"SPEC_PLAGUE":
 			var pl_drain := int(pc.get("rival_drain", 15))
 			res["rival_drain"] = pl_drain
-			res["label"] = ("❄ Mráz: Omráčení & -%d" if cs else "❄ Frost Blight: Stun & -%d") % pl_drain
+			res["label"] = LialoI18n.tr_text("❄ Frost Blight: Stun & -%d", "❄ Mráz: Omráčení & -%d", lang) % pl_drain
 		"SPEC_CROWN":
 			var courts := 0
 			for hc in current_hand:
@@ -939,28 +926,28 @@ static func _apply_power_scoring(
 					courts += 1
 			var bonus_c := courts * int(pc.get("per_court_chips", 20))
 			res["chips"] = bonus_c
-			res["label"] = ("Královský dekret: +%d (%d figur)" if cs else "Royal Decree: +%d (%d Courts)") % [bonus_c, courts]
+			res["label"] = LialoI18n.tr_text("Royal Decree: +%d (%d Courts)", "Královský dekret: +%d (%d figur)", lang) % [bonus_c, courts]
 		"SPEC_ERA_RA":
 			var ra_chips := int(pc.get("bonus_chips", 35))
 			var ra_xm := float(pc.get("x_mult", 1.40))
 			res["chips"] = ra_chips
 			res["x_mult"] = ra_xm
 			res["lightning"] = true
-			res["label"] = ("☀ Oko Ra: +%d & ×%s!" if cs else "☀ Eye of Ra: +%d & ×%s!") % [ra_chips, _fmt_num(ra_xm)]
+			res["label"] = LialoI18n.tr_text("☀ Eye of Ra: +%d & ×%s!", "☀ Oko Ra: +%d & ×%s!", lang) % [ra_chips, _fmt_num(ra_xm)]
 		"SPEC_ERA_AQUILA":
 			var aq_chips := int(pc.get("bonus_chips", 28))
 			var aq_xm := float(pc.get("x_mult", 1.35))
 			res["chips"] = aq_chips
 			res["x_mult"] = aq_xm
 			res["lightning"] = true
-			res["label"] = ("🦅 Orel legie: +%d & ×%s!" if cs else "🦅 Aquila: +%d & ×%s!") % [aq_chips, _fmt_num(aq_xm)]
+			res["label"] = LialoI18n.tr_text("⚜ Aquila: +%d & ×%s!", "⚜ Orel legie: +%d & ×%s!", lang) % [aq_chips, _fmt_num(aq_xm)]
 		"SPEC_ERA_GOLEM":
 			var go_chips := int(pc.get("bonus_chips", 24))
 			var go_drain := int(pc.get("rival_drain", 24))
 			res["chips"] = go_chips
 			res["rival_drain"] = go_drain
 			res["lightning"] = true
-			res["label"] = ("🗿 Pražský Golem: +%d / -%d!" if cs else "🗿 Golem: +%d / -%d & Stun!") % [go_chips, go_drain]
+			res["label"] = LialoI18n.tr_text("◆ Golem: +%d / -%d & Stun!", "◆ Pražský Golem: +%d / -%d!", lang) % [go_chips, go_drain]
 		"SPEC_ERA_KRAKEN":
 			var kr_drain := int(pc.get("rival_drain", 15))
 			var kr_xm := float(pc.get("x_mult", 1.50))
@@ -968,12 +955,12 @@ static func _apply_power_scoring(
 			res["rival_drain"] = kr_drain
 			res["x_mult"] = kr_xm
 			res["lightning"] = true
-			res["label"] = ("🐙 Kraken: +%d lízání & ×%s!" if cs else "🐙 Kraken: +%d Draw & ×%s!") % [kr_draw, _fmt_num(kr_xm)]
+			res["label"] = LialoI18n.tr_text("⚓ Kraken: +%d Draw & ×%s!", "⚓ Kraken: +%d lízání & ×%s!", lang) % [kr_draw, _fmt_num(kr_xm)]
 		"SPEC_ERA_TOMMY":
 			var tm_chips := int(pc.get("bonus_chips", 30))
 			var tm_gold := int(pc.get("bonus_gold", 18))
 			res["chips"] = tm_chips
 			res["bonus_gold"] = tm_gold
 			res["lightning"] = true
-			res["label"] = ("👑 Syndikát: +%d, +%dg & Tah!" if cs else "👑 Overdrive: +%d, +%dg & Turn!") % [tm_chips, tm_gold]
+			res["label"] = LialoI18n.tr_text("♛ Overdrive: +%d, +%dg & Turn!", "♛ Syndikát: +%d, +%dg & Tah!", lang) % [tm_chips, tm_gold]
 	return res

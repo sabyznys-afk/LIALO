@@ -167,4 +167,4 @@ func sync_visibility(show_in_cards_view: bool, cine_active: bool) -> void:
 
 
 func _tr(en: String, cs: String) -> String:
-	return cs if _lang == "cs" else en
+	return LialoI18n.tr_text(en, cs, _lang)

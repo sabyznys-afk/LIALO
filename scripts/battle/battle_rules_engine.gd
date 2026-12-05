@@ -104,9 +104,9 @@ const INFUSION_ORDER := ["INF_EMBER", "INF_SWIFT", "INF_GILDED", "INF_ECHO", "IN
 static func get_class_meta(ed_id: String, lang: String = "en") -> Dictionary:
 	var norm := Catalog.normalize_card_class(ed_id)
 	var d: Dictionary = (CLASS_META.get(norm, {}) as Dictionary).duplicate()
-	if not d.is_empty() and lang == "cs":
-		d["name"] = str(d.get("name_cs", d.get("name", "")))
-		d["desc"] = str(d.get("desc_cs", d.get("desc", "")))
+	if not d.is_empty():
+		d["name"] = LialoI18n.tr_field(d, "name", "name_cs", lang)
+		d["desc"] = LialoI18n.tr_field(d, "desc", "desc_cs", lang)
 	return d
 
 
@@ -114,19 +114,18 @@ static func get_infusion(inf_id: String, lang: String = "en") -> Dictionary:
 	if inf_id == "" or not INFUSIONS.has(inf_id):
 		return {}
 	var d: Dictionary = (INFUSIONS[inf_id] as Dictionary).duplicate()
-	if lang == "cs":
-		d["name"] = str(d.get("name_cs", d.get("name", "")))
-		d["short"] = str(d.get("short_cs", d.get("short", "")))
-		d["desc"] = str(d.get("desc_cs", d.get("desc", "")))
+	d["name"] = LialoI18n.tr_field(d, "name", "name_cs", lang)
+	d["short"] = LialoI18n.tr_field(d, "short", "short_cs", lang)
+	d["desc"] = LialoI18n.tr_field(d, "desc", "desc_cs", lang)
 	return d
 
 
 static func _suit_name(suit_id: String, lang: String) -> String:
 	match suit_id:
-		"CERVEN": return "Srdce" if lang == "cs" else "Hearts"
-		"ZELEN": return "Zelené" if lang == "cs" else "Leaves"
-		"ZALUD": return "Žaludy" if lang == "cs" else "Acorns"
-		"GULA": return "Kule" if lang == "cs" else "Bells"
+		"CERVEN": return LialoI18n.tr_text("Hearts", "Srdce", lang)
+		"ZELEN": return LialoI18n.tr_text("Leaves", "Zelené", lang)
+		"ZALUD": return LialoI18n.tr_text("Acorns", "Žaludy", lang)
+		"GULA": return LialoI18n.tr_text("Bells", "Kule", lang)
 	return suit_id
 
 
@@ -147,16 +146,14 @@ static func get_unplayable_reason(card: Dictionary, ctx: Dictionary, lang: Strin
 	var p_id := str(card.get("power_id", ""))
 
 	if sealed_turns > 0 and sealed_id != "" and suit == sealed_id and rank != "H" and not bool(card.get("wild", false)):
-		return ("Barva %s je zapečetěna bossem!" % _suit_name(sealed_id, lang)) if lang == "cs" else ("%s sealed by Boss!" % _suit_name(sealed_id, lang))
+		return LialoI18n.tr_text("%s sealed by Boss!", "Barva %s je zapečetěna bossem!", lang) % _suit_name(sealed_id, lang)
 	if pending_draw > 0 and rank != "7" and p_id != "SPEC_PHOENIX":
-		return ("Aktivní Sedma (+%d)! Přebij 7 nebo Fénixem." % pending_draw) if lang == "cs" else ("Active Seven (+%d)! Counter with 7 or Phoenix." % pending_draw)
+		return LialoI18n.tr_text("Active Seven (+%d)! Counter with 7 or Phoenix.", "Aktivní Sedma (+%d)! Přebij 7 nebo Fénixem.", lang) % pending_draw
 	if pending_skip and rank != "E" and p_id != "SPEC_CHRONOS":
-		return "Aktivní Stopka Esa! Přebij Esem nebo Chronosem." if lang == "cs" else "Active Ace Stun! Counter with Ace or Chronos."
+		return LialoI18n.tr_text("Active Ace Stun! Counter with Ace or Chronos.", "Aktivní Stopka Esa! Přebij Esem nebo Chronosem.", lang)
 	var top: Dictionary = discard_pile.back()
 	var top_rank := str(top.get("rank", ""))
-	if lang == "cs":
-		return "Vyžaduje barvu %s, hodnotu %s nebo Svrška." % [_suit_name(active_suit, lang), top_rank]
-	return "Needs %s suit, rank %s, or Queen." % [_suit_name(active_suit, lang), top_rank]
+	return LialoI18n.tr_text("Needs %s suit, rank %s, or Queen.", "Vyžaduje barvu %s, hodnotu %s nebo Svrška.", lang) % [_suit_name(active_suit, lang), top_rank]
 
 
 # ============================================================================
@@ -241,19 +238,19 @@ static func evaluate_class_resonance(chosen_cards: Array, prev_class: String, la
 		"MAGE":
 			out["bonus_mult"] = 1.25
 			out["mage_double_charge"] = true
-			out["label"] = "✦ REZONANCE MÁGA (+2× nabití, ×1.25)!" if lang == "cs" else "✦ MAGE RESONANCE (+2× Charge, ×1.25)!"
+			out["label"] = LialoI18n.tr_text("✦ MAGE RESONANCE (+2× Charge, ×1.25)!", "✦ REZONANCE MÁGA (+2× nabití, ×1.25)!", lang)
 		"KNIGHT":
 			out["extra_shields"] = 1
 			out["bonus_pts"] = 12
-			out["label"] = "⚔ REZONANCE RYTÍŘE (+1 Štít, +12 b.)!" if lang == "cs" else "⚔ KNIGHT RESONANCE (+1 Shield, +12 pts)!"
+			out["label"] = LialoI18n.tr_text("⚔ KNIGHT RESONANCE (+1 Shield, +12 pts)!", "⚔ REZONANCE RYTÍŘE (+1 Štít, +12 b.)!", lang)
 		"THIEF":
 			out["steal_pts"] = 12
 			out["peek_rival"] = 1
-			out["label"] = "☽ REZONANCE ZLODĚJE (Krádež 12 b. + Odhalení)!" if lang == "cs" else "☽ THIEF RESONANCE (Steal 12 pts + Reveal)!"
+			out["label"] = LialoI18n.tr_text("☽ THIEF RESONANCE (Steal 12 pts + Reveal)!", "☽ REZONANCE ZLODĚJE (Krádež 12 b. + Odhalení)!", lang)
 		"MERCHANT":
 			out["bonus_gold"] = 15
 			out["shop_discount_pct"] = 20
-			out["label"] = "◈ REZONANCE KUPCE (+15g, 20% sleva)!" if lang == "cs" else "◈ MERCHANT RESONANCE (+15g, 20% Shop Off)!"
+			out["label"] = LialoI18n.tr_text("◈ MERCHANT RESONANCE (+15g, 20% Shop Off)!", "◈ REZONANCE KUPCE (+15g, 20% sleva)!", lang)
 	return out
 
 
@@ -279,7 +276,7 @@ static func apply_infusion_play_effects(cards: Array, _lang: String = "en") -> D
 		mult_add += float(inf.get("mult_bonus", 0.0))
 		if is_combo:
 			bonus_shields += int(inf.get("shield_bonus", 0))
-		var nm := str(inf.get("sym", "◆")) + " " + str(inf.get("short_cs" if _lang == "cs" else "short", inf_id))
+		var nm := str(inf.get("sym", "◆")) + " " + LialoI18n.tr_field(inf, "short", "short_cs", _lang)
 		if not (nm in triggered_names):
 			triggered_names.append(nm)
 	return {
@@ -300,37 +297,37 @@ static func get_phase2_table_rule(era_id: String, lang: String = "en") -> Dictio
 		"antika":
 			return {
 				"id": "P2_SANDSTORM",
-				"title": "Sandstorm Veil" if lang != "cs" else "Závoj písečné bouře",
-				"desc": "Veils 1 card in mist each turn until a Heart clears it." if lang != "cs" else "Každý tah zahalí 1 kartu do mlhy, dokud ji nerozeženeš Srdcem.",
-				"counter": "Play Hearts (♥) or Wild Queens." if lang != "cs" else "Zahraj Srdce (♥) nebo Svrška.",
+				"title": LialoI18n.tr_text("Sandstorm Veil", "Závoj písečné bouře", lang),
+				"desc": LialoI18n.tr_text("Veils 1 card in mist each turn until a Heart clears it.", "Každý tah zahalí 1 kartu do mlhy, dokud ji nerozeženeš Srdcem.", lang),
+				"counter": LialoI18n.tr_text("Play Hearts (♥) or Wild Queens.", "Zahraj Srdce (♥) nebo Svrška.", lang),
 			}
 		"rim":
 			return {
 				"id": "P2_SENATE_TAX",
-				"title": "Senate Solo Tax" if lang != "cs" else "Senátní daň samotáře",
-				"desc": "Solo cards lose -25% score; Combos (2+) ignore taxes!" if lang != "cs" else "Samostatná karta dává -25 % bodů; Komba (2+) daň neplatí!",
-				"counter": "Right-click to pair 2+ cards into Combos." if lang != "cs" else "Pravým klikem spoj 2+ karty do komba.",
+				"title": LialoI18n.tr_text("Senate Solo Tax", "Senátní daň samotáře", lang),
+				"desc": LialoI18n.tr_text("Solo cards lose -25% score; Combos (2+) ignore taxes!", "Samostatná karta dává -25 % bodů; Komba (2+) daň neplatí!", lang),
+				"counter": LialoI18n.tr_text("Right-click to pair 2+ cards into Combos.", "Pravým klikem spoj 2+ karty do komba.", lang),
 			}
 		"stredovek":
 			return {
 				"id": "P2_ROYAL_DECREE",
-				"title": "Royal Chivalry Decree" if lang != "cs" else "Královský rytířský řád",
-				"desc": "Boss shields 25% of single strikes; Court/Combos hit +10." if lang != "cs" else "Boss tlumí 25 % sólo ran; Komba a Královské karty dají +10 b.",
-				"counter": "Strike with Court cards (D/H/K/E) or Combos." if lang != "cs" else "Útoč figurami (D/H/K/E) nebo komby.",
+				"title": LialoI18n.tr_text("Royal Chivalry Decree", "Královský rytířský řád", lang),
+				"desc": LialoI18n.tr_text("Boss shields 25% of single strikes; Court/Combos hit +10.", "Boss tlumí 25 % sólo ran; Komba a Královské karty dají +10 b.", lang),
+				"counter": LialoI18n.tr_text("Strike with Court cards (D/H/K/E) or Combos.", "Útoč figurami (D/H/K/E) nebo komby.", lang),
 			}
 		"objavy":
 			return {
 				"id": "P2_SHIFTING_GALE",
-				"title": "Trade Wind Surge" if lang != "cs" else "Pasátový příliv",
-				"desc": "Favorable wind suit rotates each turn (+35% pts!)." if lang != "cs" else "Každý tah se mění příznivý vítr barvy (+35 % bodů!).",
-				"counter": "Match the highlighted wind suit." if lang != "cs" else "Sleduj zvýrazněnou barvu větru.",
+				"title": LialoI18n.tr_text("Trade Wind Surge", "Pasátový příliv", lang),
+				"desc": LialoI18n.tr_text("Favorable wind suit rotates each turn (+35% pts!).", "Každý tah se mění příznivý vítr barvy (+35 % bodů!).", lang),
+				"counter": LialoI18n.tr_text("Match the highlighted wind suit.", "Sleduj zvýrazněnou barvu větru.", lang),
 			}
 		_:
 			return {
 				"id": "P2_SYNDICATE_RAKE",
-				"title": "Syndicate Suit Freeze" if lang != "cs" else "Mafiánský zákaz barvy",
-				"desc": "Playing a non-combo card seals that suit next turn for rival/player tension." if lang != "cs" else "Sólo karta zapečetí svou barvu pro příští výpad.",
-				"counter": "Use Queens, Power Cards, or Combos." if lang != "cs" else "Používej Svršky, Mocné karty nebo komba.",
+				"title": LialoI18n.tr_text("Syndicate Suit Freeze", "Mafiánský zákaz barvy", lang),
+				"desc": LialoI18n.tr_text("Playing a non-combo card seals that suit next turn for rival/player tension.", "Sólo karta zapečetí svou barvu pro příští výpad.", lang),
+				"counter": LialoI18n.tr_text("Use Queens, Power Cards, or Combos.", "Používej Svršky, Mocné karty nebo komba.", lang),
 			}
 
 
@@ -354,27 +351,27 @@ static func get_boss_intent(ctx: Dictionary, lang: String = "en") -> Dictionary:
 
 	var threat_txt := ""
 	if can_counter_7:
-		threat_txt = "V ruce má Sedmu (+2 lízání)!" if lang == "cs" else "Holding Seven (+2 Draw danger)!"
+		threat_txt = LialoI18n.tr_text("Holding Seven (+2 Draw danger)!", "V ruce má Sedmu (+2 lízání)!", lang)
 	elif has_ace:
-		threat_txt = "Chystá Stopku Esa!" if lang == "cs" else "Threatens Ace Stun!"
+		threat_txt = LialoI18n.tr_text("Threatens Ace Stun!", "Chystá Stopku Esa!", lang)
 	elif is_boss:
 		var p2 := get_phase2_table_rule(era_id, lang)
 		if p2_done:
 			threat_txt = str(p2.get("desc", ""))
 		else:
-			threat_txt = ("Fáze 2 za %d HP: %s" % [p2_hp_left, str(p2.get("title", ""))]) if lang == "cs" else ("Phase 2 in %d HP: %s" % [p2_hp_left, str(p2.get("title", ""))])
+			threat_txt = LialoI18n.tr_text("Phase 2 in %d HP: %s", "Fáze 2 za %d HP: %s", lang) % [p2_hp_left, str(p2.get("title", ""))]
 	else:
-		threat_txt = "Standardní taktický tah" if lang == "cs" else "Standard tactical play"
+		threat_txt = LialoI18n.tr_text("Standard tactical play", "Standardní taktický tah", lang)
 
-	var counter := "Sleduj aktivní barvu a šetři si 7/Svrška." if lang == "cs" else "Track active suit and keep 7/Queen ready."
+	var counter := LialoI18n.tr_text("Track active suit and keep 7/Queen ready.", "Sleduj aktivní barvu a šetři si 7/Svrška.", lang)
 	if boss_mod == "CURSE_SUIT_ZALUD":
-		counter = "Nepočítej s čistým Křížem/Žaludem — spojuj komba." if lang == "cs" else "Avoid solo Acorn plays — pair Combos."
+		counter = LialoI18n.tr_text("Avoid solo Acorn plays — pair Combos.", "Nepočítej s čistým Křížem/Žaludem — spojuj komba.", lang)
 	elif is_boss and p2_done:
 		counter = str(get_phase2_table_rule(era_id, lang).get("counter", counter))
 
 	return {
 		"icon": "♛" if is_boss else "⚔",
-		"title": ("ÚMYSL BOSSE" if is_boss else "ÚMYSL SOUPEŘE") if lang == "cs" else ("BOSS INTENT" if is_boss else "RIVAL INTENT"),
+		"title": LialoI18n.tr_text("BOSS INTENT", "ÚMYSL BOSSE", lang) if is_boss else LialoI18n.tr_text("RIVAL INTENT", "ÚMYSL SOUPEŘE", lang),
 		"desc": threat_txt,
 		"counter_tip": counter,
 		"phase2_active": p2_done,

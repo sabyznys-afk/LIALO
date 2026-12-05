@@ -93,9 +93,9 @@ func show_pile_inspector(title: String, cards: Array, is_draw_pile: bool, lang: 
 	_clear_content()
 	_title_lbl.text = title
 	if is_draw_pile:
-		_sub_lbl.text = ("Zůstává %d karet (seřazeno podle barvy — pořadí lízání zůstává tajné)" % cards.size()) if lang == "cs" else ("%d cards remaining (sorted by suit — draw order stays secret)" % cards.size())
+		_sub_lbl.text = LialoI18n.tr_text("%d cards remaining (sorted by suit — draw order stays secret)", "Zůstává %d karet (seřazeno podle barvy — pořadí lízání zůstává tajné)", lang) % cards.size()
 	else:
-		_sub_lbl.text = ("Celkem %d zahraných karet na odhazovacím balíčku" % cards.size()) if lang == "cs" else ("%d cards in the discard pile" % cards.size())
+		_sub_lbl.text = LialoI18n.tr_text("%d cards in the discard pile", "Celkem %d zahraných karet na odhazovacím balíčku", lang) % cards.size()
 
 	var sorted := cards.duplicate(true)
 	if is_draw_pile:
@@ -146,7 +146,7 @@ func show_pile_inspector(title: String, cards: Array, is_draw_pile: bool, lang: 
 		pan.add_child(lbl)
 		grid.add_child(pan)
 
-	_btn_row.add_child(_make_btn("Zavřít [ESC]" if lang == "cs" else "Close [ESC]", Color(0.24, 0.16, 0.08), Color(0.94, 0.74, 0.28), func():
+	_btn_row.add_child(_make_btn(LialoI18n.tr_text("Close [ESC]", "Zavřít [ESC]", lang), Color(0.24, 0.16, 0.08), Color(0.94, 0.74, 0.28), func():
 		visible = false
 		closed.emit()
 	))
@@ -154,8 +154,8 @@ func show_pile_inspector(title: String, cards: Array, is_draw_pile: bool, lang: 
 
 
 func show_both_piles(draw_cards: Array, discard_cards: Array, start_on_draw: bool = true, lang: String = "cs") -> void:
-	var title_d := ("DOBÍRACÍ BALÍČEK (%d)" % draw_cards.size()) if lang == "cs" else ("DRAW DECK (%d)" % draw_cards.size())
-	var title_x := ("ODHAZOVACÍ BALÍČEK (%d)" % discard_cards.size()) if lang == "cs" else ("DISCARD PILE (%d)" % discard_cards.size())
+	var title_d := LialoI18n.tr_text("DRAW DECK (%d)", "DOBÍRACÍ BALÍČEK (%d)", lang) % draw_cards.size()
+	var title_x := LialoI18n.tr_text("DISCARD PILE (%d)", "ODHAZOVACÍ BALÍČEK (%d)", lang) % discard_cards.size()
 	show_pile_inspector(title_d if start_on_draw else title_x, draw_cards if start_on_draw else discard_cards, start_on_draw, lang)
 	var b_draw := _make_btn(title_d, Color(0.16, 0.14, 0.11) if start_on_draw else LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD_BRIGHT if start_on_draw else LialoTheme.BORDER_BRONZE, func():
 		show_both_piles(draw_cards, discard_cards, true, lang)
@@ -171,21 +171,21 @@ func show_both_piles(draw_cards: Array, discard_cards: Array, start_on_draw: boo
 
 func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> void:
 	_clear_content()
-	_title_lbl.text = ("VÍTĚZSTVÍ — ROZPAD ZÁPASU" if won else "PORÁŽKA — PŘEHLED ZÁPASU") if lang == "cs" else ("VICTORY — MATCH SUMMARY" if won else "DEFEAT — MATCH SUMMARY")
+	_title_lbl.text = LialoI18n.tr_text("VICTORY — MATCH SUMMARY", "VÍTĚZSTVÍ — ROZPAD ZÁPASU", lang) if won else LialoI18n.tr_text("DEFEAT — MATCH SUMMARY", "PORÁŽKA — PŘEHLED ZÁPASU", lang)
 	var score_p := int(details.get("player_score", 0))
 	var score_ai := int(details.get("ai_score", 0))
 	var tgt := int(details.get("target_score", 60))
-	_sub_lbl.text = ("Skóre: %d vs %d (Cíl %d b.) • Největší úder: %d b." % [score_p, score_ai, tgt, int(details.get("best_slam", 0))]) if lang == "cs" else ("Score: %d vs %d (Target %d pts) • Best Slam: %d pts" % [score_p, score_ai, tgt, int(details.get("best_slam", 0))])
+	_sub_lbl.text = LialoI18n.tr_text("Score: %d vs %d (Target %d pts) • Best Slam: %d pts", "Skóre: %d vs %d (Cíl %d b.) • Největší úder: %d b.", lang) % [score_p, score_ai, tgt, int(details.get("best_slam", 0))]
 
 	var brk: Dictionary = details.get("breakdown", {})
 	var mvp_raw := str(brk.get("mvp_card", "-"))
 	var mvp_fmt := LialoTheme.format_card_id(mvp_raw, lang)
 	var rows := [
-		["Základní body karet" if lang == "cs" else "Base Card Points", "+%d" % int(brk.get("base_pts", 0)), LialoTheme.TEXT_IVORY],
-		["Třídní synergie & Rezonance" if lang == "cs" else "Class Synergies & Resonance", "+%d" % (int(brk.get("class_pts", 0)) + int(brk.get("resonance_pts", 0))), LialoTheme.CLASS_MAGE.lightened(0.18)],
-		["Relikvie & Stolní předměty" if lang == "cs" else "Relics & Table Items", "+%d" % int(brk.get("relic_pts", 0)), LialoTheme.CLASS_THIEF.lightened(0.22)],
-		["Kovářské Runy (Infusions)" if lang == "cs" else "Blacksmith Infusions", "+%d" % int(brk.get("infusion_pts", 0)), Color(0.92, 0.60, 0.28)],
-		["MVP Karta zápasu" if lang == "cs" else "MVP Card", "%s (%d b.)" % [mvp_fmt, int(brk.get("mvp_pts", 0))], LialoTheme.TEXT_GOLD],
+		[LialoI18n.tr_text("Base Card Points", "Základní body karet", lang), "+%d" % int(brk.get("base_pts", 0)), LialoTheme.TEXT_IVORY],
+		[LialoI18n.tr_text("Class Synergies & Resonance", "Třídní synergie & Rezonance", lang), "+%d" % (int(brk.get("class_pts", 0)) + int(brk.get("resonance_pts", 0))), LialoTheme.CLASS_MAGE.lightened(0.18)],
+		[LialoI18n.tr_text("Relics & Table Items", "Relikvie & Stolní předměty", lang), "+%d" % int(brk.get("relic_pts", 0)), LialoTheme.CLASS_THIEF.lightened(0.22)],
+		[LialoI18n.tr_text("Blacksmith Infusions", "Kovářské Runy (Infusions)", lang), "+%d" % int(brk.get("infusion_pts", 0)), Color(0.92, 0.60, 0.28)],
+		[LialoI18n.tr_text("MVP Card", "MVP Karta zápasu", lang), "%s (%d)" % [mvp_fmt, int(brk.get("mvp_pts", 0))], LialoTheme.TEXT_GOLD],
 	]
 	for rw in rows:
 		var pan := PanelContainer.new()
@@ -202,15 +202,15 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 		_body_vb.add_child(pan)
 
 	if not won:
-		_btn_row.add_child(_make_btn("Zkusit znovu hned" if lang == "cs" else "Quick Retry", Color(0.46, 0.16, 0.12), LialoTheme.BORDER_GOLD, func():
+		_btn_row.add_child(_make_btn(LialoI18n.tr_text("Quick Retry", "Zkusit znovu hned", lang), Color(0.46, 0.16, 0.12), LialoTheme.BORDER_GOLD, func():
 			visible = false
 			retry_requested.emit()
 		))
-		_btn_row.add_child(_make_btn("Upravit balíček" if lang == "cs" else "Edit Deck", Color(0.14, 0.16, 0.20), LialoTheme.CLASS_KNIGHT, func():
+		_btn_row.add_child(_make_btn(LialoI18n.tr_text("Edit Deck", "Upravit balíček", lang), Color(0.14, 0.16, 0.20), LialoTheme.CLASS_KNIGHT, func():
 			visible = false
 			edit_deck_requested.emit()
 		))
-	_btn_row.add_child(_make_btn("Pokračovat ▸" if lang == "cs" else "Continue ▸", Color(0.22, 0.18, 0.08), Color(0.95, 0.78, 0.30), func():
+	_btn_row.add_child(_make_btn(LialoI18n.tr_text("Continue ▸", "Pokračovat ▸", lang), Color(0.22, 0.18, 0.08), Color(0.95, 0.78, 0.30), func():
 		visible = false
 		continue_requested.emit()
 	))

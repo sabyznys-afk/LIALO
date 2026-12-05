@@ -1142,7 +1142,7 @@ func _trigger_station(key: String) -> void:
 	match key:
 		"language":
 			_animate_stamp_press(key)
-			var next_lang := "cs" if str(_opts.get("language", "en")) == "en" else "en"
+			var next_lang := LialoI18n.get_next_language(str(_opts.get("language", "cs")))
 			emit_signal("option_changed", "language", next_lang)
 		"fullscreen":
 			_animate_stamp_press(key)
@@ -1239,8 +1239,12 @@ func _open_key_remap_modal() -> void:
 	add_child(modal)
 
 
+func _tr_opt(en_txt: String, cs_txt: String) -> String:
+	return LialoI18n.tr_text(en_txt, cs_txt, str(_opts.get("language", "cs")))
+
+
 func _refresh_all_visuals() -> void:
-	var cs := (str(_opts.get("language", "en")) == "cs")
+	var lang_code := LialoI18n.normalize_language(str(_opts.get("language", "cs")))
 	var vm := 3
 	apply_shadow_quality(int(_opts.get("shadow_quality", 2)))
 	var hfx := bool(_opts.get("high_fx", true))
@@ -1250,27 +1254,27 @@ func _refresh_all_visuals() -> void:
 	var sens := float(_opts.get("cam_sensitivity", 1.0))
 
 	if is_instance_valid(_title_lbl):
-		_title_lbl.text = "LIALO — NASTAVENÍ HRY" if cs else "LIALO — OPTIONS"
+		_title_lbl.text = _tr_opt("LIALO — OPTIONS", "LIALO — NASTAVENÍ HRY")
 	if is_instance_valid(_close_btn):
-		_close_btn.text = "Zavřít [ESC]" if cs else "Close [ESC]"
+		_close_btn.text = _tr_opt("Close [ESC]", "Zavřít [ESC]")
 	if is_instance_valid(_done_btn):
-		_done_btn.text = "Uložit a zpět" if cs else "Save & Resume"
+		_done_btn.text = _tr_opt("Save & Resume", "Uložit a zpět")
 	if is_instance_valid(_replay_tut_btn):
-		_replay_tut_btn.text = "Zopakovat Tutoriál" if cs else "Replay Tutorial"
+		_replay_tut_btn.text = _tr_opt("Replay Tutorial", "Zopakovat Tutoriál")
 	if is_instance_valid(_return_btn):
 		_return_btn.visible = (_screen_kind == "MATCH_3D" or _screen_kind == "WORLD_3D")
 		if _screen_kind == "MATCH_3D":
-			_return_btn.text = "← Zpět na Mapu" if cs else "← Return to Map"
+			_return_btn.text = _tr_opt("← Return to Map", "← Zpět na Mapu")
 		else:
-			_return_btn.text = "← Zpět do Menu" if cs else "← Return to Lobby"
+			_return_btn.text = _tr_opt("← Return to Lobby", "← Zpět do Menu")
 
 	if is_instance_valid(_left_hdr_lbl):
-		_left_hdr_lbl.text = "OBRAZ A ATMOSFÉRA" if cs else "DISPLAY & ATMOSPHERE"
+		_left_hdr_lbl.text = _tr_opt("DISPLAY & ATMOSPHERE", "OBRAZ A ATMOSFÉRA")
 	if is_instance_valid(_right_hdr_lbl):
-		_right_hdr_lbl.text = "ZVUK A HRATELNOST" if cs else "AUDIO & GAMEPLAY"
+		_right_hdr_lbl.text = _tr_opt("AUDIO & GAMEPLAY", "ZVUK A HRATELNOST")
 
 	if is_instance_valid(_codex_hdr_lbl):
-		_codex_hdr_lbl.text = "KODEX OVLÁDÁNÍ" if cs else "CONTROLS CODEX"
+		_codex_hdr_lbl.text = _tr_opt("CONTROLS CODEX", "KODEX OVLÁDÁNÍ")
 	if is_instance_valid(_codex_keys_lbl):
 		var k_view := Catalog.get_action_key_label("lialo_view_toggle")
 		var k_play := Catalog.get_action_key_label("lialo_play")
@@ -1278,30 +1282,29 @@ func _refresh_all_visuals() -> void:
 		var k_draw := Catalog.get_action_key_label("lialo_draw")
 		var k_veto := Catalog.get_action_key_label("lialo_veto")
 		var k_conf := Catalog.get_action_key_label("lialo_confirm")
-		_codex_keys_lbl.text = (
-			"[%s] Stůl/Karty • [%s] Zahrát • [%s]/PKM Kombo\n[%s] Líznout • [%s] Veto • [%s] Potvrdit" % [k_view, k_play, k_stage, k_draw, k_veto, k_conf]
-			if cs else
-			"[%s] Table/Cards • [%s] Play • [%s]/RMB Stage\n[%s] Draw • [%s] Veto • [%s] Confirm" % [k_view, k_play, k_stage, k_draw, k_veto, k_conf]
-		)
+		_codex_keys_lbl.text = _tr_opt(
+			"[%s] Table/Cards • [%s] Play • [%s]/RMB Stage\n[%s] Draw • [%s] Veto • [%s] Confirm",
+			"[%s] Stůl/Karty • [%s] Zahrát • [%s]/PKM Kombo\n[%s] Líznout • [%s] Veto • [%s] Potvrdit"
+		) % [k_view, k_play, k_stage, k_draw, k_veto, k_conf]
 	if is_instance_valid(_remap_btn):
-		_remap_btn.text = "Přemapovat klávesy" if cs else "Remap Controls"
+		_remap_btn.text = _tr_opt("Remap Controls", "Přemapovat klávesy")
 
 	var vnames := {
-		0: "Dřevoryt Inkoust" if cs else "Woodcut Ink",
+		0: _tr_opt("Woodcut Ink", "Dřevoryt Inkoust"),
 		2: "3D",
-		3: "Ultra Detailní" if cs else "Ultra Detailed",
+		3: _tr_opt("Ultra Detailed", "Ultra Detailní"),
 	}
 	if vm == 1:
 		vm = 2
 	var pnames := {
-		"relaxed": "Pohodové (1.0×)" if cs else "Relaxed (1.0×)",
-		"normal":  "Normální (1.5×)" if cs else "Normal (1.5×)",
-		"fast":    "Rychlé (2.0×)" if cs else "Fast (2.0×)",
+		"relaxed": _tr_opt("Relaxed (1.0×)", "Pohodové (1.0×)"),
+		"normal":  _tr_opt("Normal (1.5×)", "Normální (1.5×)"),
+		"fast":    _tr_opt("Fast (2.0×)", "Rychlé (2.0×)"),
 	}
 	var sq_names := {
-		0: "Vypnuto" if cs else "Off",
-		1: "Měkké" if cs else "Soft",
-		2: "Ostré" if cs else "Sharp",
+		0: _tr_opt("Off", "Vypnuto"),
+		1: _tr_opt("Soft", "Měkké"),
+		2: _tr_opt("Sharp", "Ostré"),
 	}
 	var mus_pct := clampi(int(_opts.get("music_volume", 75)), 0, 100)
 	var amb_pct := clampi(int(_opts.get("ambient_volume", 70)), 0, 100)
@@ -1312,52 +1315,52 @@ func _refresh_all_visuals() -> void:
 	var svfx_on := bool(_opts.get("screen_vfx", true))
 
 	var row_labels := {
-		"language":        "Jazyk / Language" if cs else "Language",
-		"fullscreen":      "Obrazovka" if cs else "Display Mode",
-		"visual_mode":     "Vizuální styl" if cs else "Visual Style",
-		"high_fx":         "Efekty krčmy" if cs else "Tavern FX",
-		"shadow_quality":  "Stíny" if cs else "Shadows",
+		"language":        _tr_opt("Language", "Jazyk / Language"),
+		"fullscreen":      _tr_opt("Display Mode", "Obrazovka"),
+		"visual_mode":     _tr_opt("Visual Style", "Vizuální styl"),
+		"high_fx":         _tr_opt("Tavern FX", "Efekty krčmy"),
+		"shadow_quality":  _tr_opt("Shadows", "Stíny"),
 		"vsync":           "VSync",
-		"fps_cap":         "Limit FPS" if cs else "FPS Cap",
-		"camera_shake":    "Otřesy kamery" if cs else "Camera Shake",
+		"fps_cap":         _tr_opt("FPS Cap", "Limit FPS"),
+		"camera_shake":    _tr_opt("Camera Shake", "Otřesy kamery"),
 		"screen_vfx":      "Screen VFX",
-		"turn_timer_sec":  "Limit tahu" if cs else "Turn Timer",
-		"large_text_mode": "Velké písmo HUD" if cs else "Large Text Mode",
-		"colorblind_suits":"Barvoslepý režim" if cs else "Colorblind Suits",
-		"difficulty":      "Obtížnost" if cs else "Difficulty",
-		"game_pace":       "Tempo hry" if cs else "Game Pace",
-		"mute":            "Zvuk" if cs else "Audio",
-		"volume":          "Hlasitost" if cs else "Master Vol",
-		"music_volume":    "Hudba" if cs else "Music Vol",
-		"ambient_volume":  "Krčma Ambient" if cs else "Ambient Vol",
-		"cam_sensitivity": "Citlivost myši" if cs else "Look Sens",
-		"report_bug":      "Hlášení chyb" if cs else "Diagnostics",
-		"reset_alpha":     "Alpha postup" if cs else "Alpha Save",
+		"turn_timer_sec":  _tr_opt("Turn Timer", "Limit tahu"),
+		"large_text_mode": _tr_opt("Large Text Mode", "Velké písmo HUD"),
+		"colorblind_suits":_tr_opt("Colorblind Suits", "Barvoslepý režim"),
+		"difficulty":      _tr_opt("Difficulty", "Obtížnost"),
+		"game_pace":       _tr_opt("Game Pace", "Tempo hry"),
+		"mute":            _tr_opt("Audio", "Zvuk"),
+		"volume":          _tr_opt("Master Vol", "Hlasitost"),
+		"music_volume":    _tr_opt("Music Vol", "Hudba"),
+		"ambient_volume":  _tr_opt("Ambient Vol", "Krčma Ambient"),
+		"cam_sensitivity": _tr_opt("Look Sens", "Citlivost myši"),
+		"report_bug":      _tr_opt("Diagnostics", "Hlášení chyb"),
+		"reset_alpha":     _tr_opt("Alpha Save", "Alpha postup"),
 	}
 	var t_sec := Catalog.normalize_turn_timer(int(_opts.get("turn_timer_sec", 35)))
-	var diff_txt := ("Poutník (×1.0)" if cs else "Traveler (×1.0)")
+	var diff_txt := _tr_opt("Traveler (×1.0)", "Poutník (×1.0)")
 	if diff_id == "classic":
-		diff_txt = ("Stratég (×1.28)" if cs else "Strategist (×1.28)")
+		diff_txt = _tr_opt("Strategist (×1.28)", "Stratég (×1.28)")
 	elif diff_id == "master":
-		diff_txt = ("Mistr (×1.59)" if cs else "Master (×1.59)")
+		diff_txt = _tr_opt("Master (×1.59)", "Mistr (×1.59)")
 	var btn_texts := {
-		"language":        "Čeština" if cs else "English",
-		"fullscreen":      ("Celá obrazovka" if fs else "V okně") if cs else ("Fullscreen" if fs else "Windowed"),
+		"language":        LialoI18n.get_language_label(lang_code),
+		"fullscreen":      _tr_opt("Fullscreen", "Celá obrazovka") if fs else _tr_opt("Windowed", "V okně"),
 		"visual_mode":     str(vnames.get(vm, vnames[3])),
-		"high_fx":         ("Vysoké" if hfx else "Výkon") if cs else ("High" if hfx else "Performance"),
+		"high_fx":         _tr_opt("High", "Vysoké") if hfx else _tr_opt("Performance", "Výkon"),
 		"shadow_quality":  str(sq_names.get(sq_val, sq_names[2])),
-		"vsync":           ("Zapnuto" if vs_on else "Vypnuto") if cs else ("Enabled" if vs_on else "Disabled"),
-		"fps_cap":         ("Bez limitu" if cs else "Uncapped") if fps_val <= 0 else ("%d FPS" % fps_val),
-		"camera_shake":    ("Zapnuto" if shake_on else "Vypnuto") if cs else ("Enabled" if shake_on else "Disabled"),
-		"screen_vfx":      ("Plné" if svfx_on else "Minimální") if cs else ("Full" if svfx_on else "Minimal"),
-		"turn_timer_sec":  ("Bez limitu (Klidný)" if cs else "No Limit (Relaxed)") if t_sec <= 0 else ("%d s (Auto-líz)" % t_sec if cs else "%ds (Auto-Draw)" % t_sec),
-		"large_text_mode": ("Zapnuto" if bool(_opts.get("large_text_mode", false)) else "Vypnuto") if cs else ("ON" if bool(_opts.get("large_text_mode", false)) else "OFF"),
-		"colorblind_suits":("Zapnuto" if bool(_opts.get("colorblind_suits", false)) else "Vypnuto") if cs else ("ON" if bool(_opts.get("colorblind_suits", false)) else "OFF"),
+		"vsync":           _tr_opt("Enabled", "Zapnuto") if vs_on else _tr_opt("Disabled", "Vypnuto"),
+		"fps_cap":         _tr_opt("Uncapped", "Bez limitu") if fps_val <= 0 else ("%d FPS" % fps_val),
+		"camera_shake":    _tr_opt("Enabled", "Zapnuto") if shake_on else _tr_opt("Disabled", "Vypnuto"),
+		"screen_vfx":      _tr_opt("Full", "Plné") if svfx_on else _tr_opt("Minimal", "Minimální"),
+		"turn_timer_sec":  _tr_opt("No Limit (Relaxed)", "Bez limitu (Klidný)") if t_sec <= 0 else (_tr_opt("%ds (Auto-Draw)", "%d s (Auto-líz)") % t_sec),
+		"large_text_mode": _tr_opt("ON", "Zapnuto") if bool(_opts.get("large_text_mode", false)) else _tr_opt("OFF", "Vypnuto"),
+		"colorblind_suits":_tr_opt("ON", "Zapnuto") if bool(_opts.get("colorblind_suits", false)) else _tr_opt("OFF", "Vypnuto"),
 		"difficulty":      diff_txt,
 		"game_pace":       str(pnames.get(gp, pnames["relaxed"])),
-		"mute":            ("Ztlumeno" if cs else "Muted") if (_muted or _vol_pct <= 0) else ("Zapnuto" if cs else "Audio ON"),
-		"report_bug":      "Nahlásit chybu [F12]" if cs else "Report Bug [F12]",
-		"reset_alpha":     ("Opravdu smazat? Klikni znovu" if _reset_confirm_pending else "Resetovat Alpha postup") if cs else ("Confirm Reset? Click Again" if _reset_confirm_pending else "Reset Alpha Progress"),
+		"mute":            _tr_opt("Muted", "Ztlumeno") if (_muted or _vol_pct <= 0) else _tr_opt("Audio ON", "Zapnuto"),
+		"report_bug":      _tr_opt("Report Bug [F12]", "Nahlásit chybu [F12]"),
+		"reset_alpha":     _tr_opt("Confirm Reset? Click Again", "Opravdu smazat? Klikni znovu") if _reset_confirm_pending else _tr_opt("Reset Alpha Progress", "Resetovat Alpha postup"),
 	}
 
 	for k in _row_widgets.keys():

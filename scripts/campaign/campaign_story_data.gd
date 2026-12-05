@@ -1914,9 +1914,10 @@ static func get_combat_bark(era_id: String, stage_idx: int, trigger_key: String,
 	if not (entry is Dictionary) or (entry as Dictionary).is_empty():
 		return {}
 	var d := entry as Dictionary
-	var spk := str(d.get("speaker_cs" if lang == "cs" else "speaker_en", ""))
-	var line_k := "%s_%s" % [trigger_key, "cs" if lang == "cs" else "en"]
-	var txt := str(d.get(line_k, ""))
+	var spk := LialoI18n.tr_field(d, "speaker_en", "speaker_cs", lang)
+	var en_txt := str(d.get(trigger_key + "_en", ""))
+	var cs_txt := str(d.get(trigger_key + "_cs", ""))
+	var txt := LialoI18n.tr_text(en_txt, cs_txt, lang)
 	if txt == "":
 		return {}
 	return {"speaker": spk, "text": txt}
@@ -2110,15 +2111,19 @@ static func get_random_combat_bark(era_id: String, stage_idx: int, trigger_key: 
 		fixed["tint"] = voice["tint"]
 		return fixed
 	var entry: Dictionary = COMBAT_BARKS.get(k, {})
-	var spk := str(entry.get("speaker_cs" if lang == "cs" else "speaker_en", ""))
+	var spk := LialoI18n.tr_field(entry, "speaker_en", "speaker_cs", lang)
 	if spk == "":
 		return {}
 	var pool_era: Dictionary = RANDOM_COMBAT_BARKS.get(era_id, {})
-	var arr: Variant = pool_era.get("%s_%s" % [trigger_key, "cs" if lang == "cs" else "en"], [])
-	if not (arr is Array) or (arr as Array).is_empty():
+	var en_raw: Variant = pool_era.get(trigger_key + "_en", [])
+	var cs_raw: Variant = pool_era.get(trigger_key + "_cs", [])
+	var en_arr: Array = en_raw as Array if (en_raw is Array) else []
+	var cs_arr: Array = cs_raw as Array if (cs_raw is Array) else []
+	if en_arr.is_empty():
 		return {}
-	var lines := arr as Array
-	var line_txt := str(lines[randi() % lines.size()])
+	var pick_i := randi() % en_arr.size()
+	var cs_line := str(cs_arr[pick_i]) if pick_i < cs_arr.size() else ""
+	var line_txt := LialoI18n.tr_text(str(en_arr[pick_i]), cs_line, lang)
 	return {"speaker": spk, "text": line_txt, "sfx": voice["sfx"], "pitch": voice["pitch"], "tint": voice["tint"]}
 
 

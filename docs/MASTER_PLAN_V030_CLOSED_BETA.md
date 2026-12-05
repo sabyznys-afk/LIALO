@@ -387,7 +387,7 @@ Aby hra nepůsobila jako strojový překlad, vytvoříme závazný **LIALO Woodc
 - [x] **Den 1:** Značka `Fujira Studios`, migrace savů, skrytí `DEV` mimo `--dev`, plný úklid GitHubu (`alpha_showcase/`, PDF, `docs/archive/`, nový `README.md`)
 - [x] **Den 2:** Single-Source-of-Truth čísla, oprava `SPEC_MIDAS` / `TRELIC_GOLD_SCALES` / `REL_ERA_LEDGER` / tříd, 5 nových boss modifikátorů, 250-run simulátor
 - [x] **Den 3:** 2-vrstvý bitevní HUD, mutex overlayů, čitelné siluety tříd, progresivní odhalování + „Jak hrát Prší“, `InputMap` remapping UI + „Bez limitu tahu“
-- [ ] **Den 4:** `LialoI18n` engine, 10-jazykový přepínač, font fallbacky (`ru`/`zh_CN`/`ja`/`ko`), extrakce 1 580+ stringů + `peddler_stall_3d.gd` + `mp_battle_table_3d.gd` (`cs` + `en` 100 %)
+- [x] **Den 4:** `LialoI18n` engine, 10-jazykový přepínač, font fallbacky (`ru`/`zh_CN`/`ja`/`ko`), extrakce 1 580+ stringů + `peddler_stall_3d.gd` + `mp_battle_table_3d.gd` (`cs` + `en` 100 %)
 - [ ] **Den 5:** Překlady zbylých 8 jazyků (`zh_CN`, `es`, `de`, `fr`, `pt_BR`, `ru`, `ja`, `ko`), UI overflow QA, centrování a pacing komiksů
 - [ ] **Den 6:** Poctivý LAN/VPN + Bot multiplayer, plná 4P MP aréna, doladění Pirátského moře & 3D Světové mapy, audio audit & MP3 ukázky
 - [ ] **Den 7:** Reálný GPU FPS benchmark, opravený Press Kit v2 bez `n/a`, 18+ testů 100 % PASS, bezztrátový export `v0.3.0` + `git tag v0.3.0-beta`

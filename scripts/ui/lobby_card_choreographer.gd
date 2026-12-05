@@ -203,7 +203,7 @@ func get_splash_badge_text(lang: String) -> String:
 	if current_choreo.is_empty():
 		return "#1/%d" % total
 	var num: int = int(current_choreo.get("num", 1))
-	var nm: String = str(current_choreo.get("name_cs" if lang == "cs" else "name_en", ""))
+	var nm: String = LialoI18n.tr_field(current_choreo, "name_en", "name_cs", lang)
 	return "#%d/%d • %s" % [num, total, nm]
 
 

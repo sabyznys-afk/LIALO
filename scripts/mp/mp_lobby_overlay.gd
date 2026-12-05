@@ -301,7 +301,7 @@ func _build_ui() -> void:
 	hdr_hb.add_theme_constant_override("separation", 12)
 	root_vb.add_child(hdr_hb)
 
-	var title_row := Icons.make_icon_label_row("sword", "MULTIPLAYER TAVERN" if _lang != "cs" else "HOSPODSKÝ MULTIPLAYER", 24, 24, Color(1.0, 0.86, 0.42))
+	var title_row := Icons.make_icon_label_row("sword", _tr_mp("MULTIPLAYER TAVERN", "HOSPODSKÝ MULTIPLAYER"), 24, 24, Color(1.0, 0.86, 0.42))
 	title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for ch in title_row.get_children():
 		if ch is Label:
@@ -323,7 +323,7 @@ func _build_ui() -> void:
 	conn_hb.add_child(_conn_dot_lbl)
 
 	dev_settings_btn = Button.new()
-	dev_settings_btn.text = "Advanced" if _lang != "cs" else "Pokročilé"
+	dev_settings_btn.text = _tr_mp("Advanced", "Pokročilé")
 	Icons.apply_button_icon(dev_settings_btn, "settings", 15)
 	dev_settings_btn.custom_minimum_size = Vector2(118, 34)
 	_style_tavern_btn(dev_settings_btn, Color(0.14, 0.11, 0.09, 0.94), Color(0.54, 0.42, 0.26, 0.80), false, 8)
@@ -341,7 +341,7 @@ func _build_ui() -> void:
 
 	# Status Footer Line
 	status_lbl = Label.new()
-	status_lbl.text = "Pick an action to start a 2–4 player tavern match." if _lang != "cs" else "Vyber akci a rozjeď partii pro 2–4 hráče."
+	status_lbl.text = _tr_mp("Pick an action to start a 2–4 player tavern match.", "Vyber akci a rozjeď partii pro 2–4 hráče.")
 	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_apply_font(status_lbl, false)
 	status_lbl.add_theme_font_size_override("font_size", 12)
@@ -390,12 +390,12 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	# Card 1: QUICK PLAY
 	var qp_card := _make_entry_action_card(
 		cards_hb, "mp_combo_clash",
-		"QUICK PLAY" if _lang != "cs" else "RYCHLÁ HRA",
-		"Auto-join a public tavern table or host one instantly." if _lang != "cs" else "Okamžitě najdi veřejný stůl nebo založ novou hru.",
+		_tr_mp("QUICK PLAY", "RYCHLÁ HRA"),
+		_tr_mp("Auto-join a public tavern table or host one instantly.", "Okamžitě najdi veřejný stůl nebo založ novou hru."),
 		Color(0.62, 0.68, 0.76)
 	)
 	play_match_btn = Button.new()
-	play_match_btn.text = "PLAY NOW" if _lang != "cs" else "HRÁT TEĎ"
+	play_match_btn.text = _tr_mp("PLAY NOW", "HRÁT TEĎ")
 	Icons.apply_button_icon(play_match_btn, "mp_combo_clash", 18)
 	play_match_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(play_match_btn, Color(0.16, 0.14, 0.12, 0.98), Color(0.72, 0.60, 0.34, 0.92), true, 10)
@@ -408,12 +408,12 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	# Card 2: CREATE ROOM
 	var cr_card := _make_entry_action_card(
 		cards_hb, "mp_round_bell",
-		"CREATE ROOM" if _lang != "cs" else "ZALOŽIT STŮL",
-		"Open a 2–4 player private room with an invite code." if _lang != "cs" else "Vytvoř soukromý stůl pro 2–4 hráče a pozvi přátele kódem.",
+		_tr_mp("CREATE ROOM", "ZALOŽIT STŮL"),
+		_tr_mp("Open a 2–4 player private room with an invite code.", "Vytvoř soukromý stůl pro 2–4 hráče a pozvi přátele kódem."),
 		LialoTheme.BORDER_GOLD_BRIGHT
 	)
 	private_create_btn = Button.new()
-	private_create_btn.text = "CREATE TABLE" if _lang != "cs" else "VYTVOŘIT STŮL"
+	private_create_btn.text = _tr_mp("CREATE TABLE", "VYTVOŘIT STŮL")
 	Icons.apply_button_icon(private_create_btn, "mp_round_bell", 18)
 	private_create_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(private_create_btn, Color(0.26, 0.14, 0.08, 0.98), LialoTheme.BORDER_GOLD_BRIGHT, true, 10)
@@ -426,8 +426,8 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	# Card 3: JOIN BY CODE
 	var jn_card := _make_entry_action_card(
 		cards_hb, "mp_target",
-		"JOIN BY CODE" if _lang != "cs" else "PŘIPOJIT KÓDEM",
-		"Enter or paste a 6-character room code from a friend." if _lang != "cs" else "Zadej nebo vlož 6znakový kód místnosti od kamaráda.",
+		_tr_mp("JOIN BY CODE", "PŘIPOJIT KÓDEM"),
+		_tr_mp("Enter or paste a 6-character room code from a friend.", "Zadej nebo vlož 6znakový kód místnosti od kamaráda."),
 		Color(0.56, 0.68, 0.50)
 	)
 	var code_hb := HBoxContainer.new()
@@ -435,7 +435,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	jn_card.add_child(code_hb)
 
 	room_code_edit = LineEdit.new()
-	room_code_edit.placeholder_text = "CODE..." if _lang != "cs" else "KÓD..."
+	room_code_edit.placeholder_text = _tr_mp("CODE...", "KÓD...")
 	room_code_edit.max_length = 8
 	room_code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	room_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -449,7 +449,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	code_hb.add_child(room_code_edit)
 
 	var paste_btn := Button.new()
-	paste_btn.text = "Paste" if _lang != "cs" else "Vložit"
+	paste_btn.text = _tr_mp("Paste", "Vložit")
 	paste_btn.custom_minimum_size = Vector2(68, 40)
 	_style_tavern_btn(paste_btn, Color(0.16, 0.13, 0.10, 0.96), Color(0.58, 0.46, 0.28, 0.84), false, 8, false)
 	paste_btn.pressed.connect(func():
@@ -462,7 +462,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	code_hb.add_child(paste_btn)
 
 	private_join_btn = Button.new()
-	private_join_btn.text = "JOIN TABLE" if _lang != "cs" else "PŘIPOJIT SE"
+	private_join_btn.text = _tr_mp("JOIN TABLE", "PŘIPOJIT SE")
 	Icons.apply_button_icon(private_join_btn, "check", 18)
 	private_join_btn.custom_minimum_size = Vector2(0, 48)
 	_style_tavern_btn(private_join_btn, Color(0.14, 0.20, 0.14, 0.98), Color(0.56, 0.68, 0.50, 0.92), true, 10)
@@ -494,7 +494,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	foot_hb.add_child(_entry_deck_lbl)
 
 	_entry_deck_btn = Button.new()
-	_entry_deck_btn.text = "EDIT DECK" if _lang != "cs" else "UPRAVIT BALÍČEK"
+	_entry_deck_btn.text = _tr_mp("EDIT DECK", "UPRAVIT BALÍČEK")
 	Icons.apply_button_icon(_entry_deck_btn, "cards", 15)
 	_entry_deck_btn.custom_minimum_size = Vector2(158, 38)
 	_style_tavern_btn(_entry_deck_btn, Color(0.22, 0.16, 0.10, 0.96), Color(0.90, 0.72, 0.28, 0.90), true, 8)
@@ -505,7 +505,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	foot_hb.add_child(_entry_deck_btn)
 
 	_back_menu_btn = Button.new()
-	_back_menu_btn.text = "BACK TO MENU" if _lang != "cs" else "ZPĚT DO MENU"
+	_back_menu_btn.text = _tr_mp("BACK TO MENU", "ZPĚT DO MENU")
 	Icons.apply_button_icon(_back_menu_btn, "cross", 14)
 	_back_menu_btn.custom_minimum_size = Vector2(148, 38)
 	_style_tavern_btn(_back_menu_btn, Color(0.18, 0.10, 0.09, 0.96), Color(0.68, 0.36, 0.30, 0.86), true, 8)
@@ -565,7 +565,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	r_hdr.add_child(r_hb)
 
 	leave_btn = Button.new()
-	leave_btn.text = "LEAVE ROOM" if _lang != "cs" else "OPUSTIT STŮL"
+	leave_btn.text = _tr_mp("LEAVE ROOM", "OPUSTIT STŮL")
 	Icons.apply_button_icon(leave_btn, "cross", 14)
 	leave_btn.custom_minimum_size = Vector2(142, 36)
 	_style_tavern_btn(leave_btn, Color(0.24, 0.11, 0.10, 0.96), Color(0.82, 0.36, 0.30, 0.88), true, 8)
@@ -621,7 +621,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	rules_pan.add_child(rules_vb)
 
 	var rules_hdr := Label.new()
-	rules_hdr.text = "TABLE RULES" if _lang != "cs" else "PRAVIDLA STOLU"
+	rules_hdr.text = _tr_mp("TABLE RULES", "PRAVIDLA STOLU")
 	_apply_font(rules_hdr, true)
 	rules_hdr.add_theme_font_size_override("font_size", 13)
 	rules_hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
@@ -693,14 +693,14 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	chat_vb.add_child(chat_in_hb)
 	chat_input = LineEdit.new()
 	chat_input.max_length = 140
-	chat_input.placeholder_text = "Type a message... [Enter]" if _lang != "cs" else "Napiš zprávu... [Enter]"
+	chat_input.placeholder_text = _tr_mp("Type a message... [Enter]", "Napiš zprávu... [Enter]")
 	chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chat_input.custom_minimum_size = Vector2(0, 30)
 	_style_tavern_input(chat_input)
 	chat_input.text_submitted.connect(func(_t: String): _send_chat_message())
 	chat_in_hb.add_child(chat_input)
 	chat_send_btn = Button.new()
-	chat_send_btn.text = "Send" if _lang != "cs" else "Odeslat"
+	chat_send_btn.text = _tr_mp("Send", "Odeslat")
 	chat_send_btn.custom_minimum_size = Vector2(72, 30)
 	_style_tavern_btn(chat_send_btn, Color(0.18, 0.14, 0.09, 0.95), Color(0.76, 0.58, 0.28, 0.86), false, 6, false)
 	chat_send_btn.pressed.connect(func():
@@ -715,7 +715,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	_room_view.add_child(cta_hb)
 
 	_room_deck_btn = Button.new()
-	_room_deck_btn.text = "EDIT DECK" if _lang != "cs" else "BALÍČEK"
+	_room_deck_btn.text = _tr_mp("EDIT DECK", "BALÍČEK")
 	Icons.apply_button_icon(_room_deck_btn, "cards", 16)
 	_room_deck_btn.custom_minimum_size = Vector2(160, 48)
 	_style_tavern_btn(_room_deck_btn, Color(0.18, 0.13, 0.09, 0.96), Color(0.84, 0.66, 0.28, 0.88), true, 10)
@@ -740,7 +740,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	cta_hb.add_child(ready_btn)
 
 	start_btn = Button.new()
-	start_btn.text = "START MATCH" if _lang != "cs" else "SPUSTIT PARTII"
+	start_btn.text = _tr_mp("START MATCH", "SPUSTIT PARTII")
 	Icons.apply_button_icon(start_btn, "mp_grand_seal", 20)
 	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start_btn.custom_minimum_size = Vector2(240, 48)
@@ -769,7 +769,7 @@ func _build_advanced_popover() -> void:
 	_dev_settings_panel.add_child(vb)
 
 	var hdr := Label.new()
-	hdr.text = "NETWORK & DEV OPTIONS" if _lang != "cs" else "SÍŤOVÁ A DEV NASTAVENÍ"
+	hdr.text = _tr_mp("NETWORK & DEV OPTIONS", "SÍŤOVÁ A DEV NASTAVENÍ")
 	_apply_font(hdr, true)
 	hdr.add_theme_font_size_override("font_size", 13)
 	hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
@@ -1016,12 +1016,18 @@ func _cycle_vista_era() -> void:
 		mp_net.set_vista_era(_selected_vista_era)
 
 
+func _tr_mp(en_txt: String, cs_txt: String) -> String:
+	return LialoI18n.tr_text(en_txt, cs_txt, _lang)
+
+
 func _update_vista_btn_label() -> void:
 	if not is_instance_valid(vista_btn):
 		return
 	for ve in Config.VISTA_ERAS:
 		if str(ve["id"]) == _selected_vista_era:
-			vista_btn.text = str(ve.get("name_cs" if _lang == "cs" else "name", _selected_vista_era))
+			vista_btn.text = LialoI18n.tr_field(ve, "name", "name_cs", _lang)
+			if vista_btn.text == "":
+				vista_btn.text = _selected_vista_era
 			Icons.apply_button_icon(vista_btn, str(ve.get("icon", "tavern")), 15)
 			return
 
@@ -1042,7 +1048,7 @@ func _build_local_deck_cfg(arch_id: String) -> Dictionary:
 
 
 func _load_vault_from_profile() -> void:
-	_lang = str(Catalog.load_options().get("language", "en"))
+	_lang = LialoI18n.normalize_language(str(Catalog.load_options().get("language", "cs")))
 	_profile = Catalog.load_profile()
 	selected_arch_id = str(_profile.get("selected_build_id", selected_arch_id))
 	equipped_sword_id = str(_profile.get("equipped_sword", "SWORD_IRON"))
@@ -1091,7 +1097,7 @@ func _push_deck_update() -> void:
 		var b_name := str(b_loc.get("name", selected_arch_id))
 		var sw_name := str(Catalog.get_sword_skin_loc(equipped_sword_id, _lang).get("name", equipped_sword_id))
 		_entry_deck_lbl.text = "%s: %s  •  Power %d/3  •  Relics %d/2  •  %s" % [
-			"Active Build" if _lang != "cs" else "Balíček",
+			_tr_mp("Active Build", "Balíček"),
 			b_name, selected_power_cards.size(), selected_table_relics.size(), sw_name
 		]
 

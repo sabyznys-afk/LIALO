@@ -172,10 +172,14 @@ func open_draft_rewards(profile: Dictionary, era_id: String, stage_idx: int, lan
 	visible = true
 
 
+func _tr_crm(en_txt: String, cs_txt: String, lang_ov: String = "") -> String:
+	return LialoI18n.tr_text(en_txt, cs_txt, lang_ov if lang_ov != "" else _lang)
+
+
 func _populate_draft_choices() -> void:
 	_clear_cards()
-	_title_lbl.text = "KOŘIST PO VÍTĚZSTVÍ — VYBER 1 ZE 3" if _lang == "cs" else "VICTORY SPOILS — PICK 1 OF 3"
-	_sub_lbl.text = "Posil svůj balíček před dalším městem v kampani." if _lang == "cs" else "Strengthen your deck before marching to the next city."
+	_title_lbl.text = _tr_crm("VICTORY SPOILS — PICK 1 OF 3", "KOŘIST PO VÍTĚZSTVÍ — VYBER 1 ZE 3")
+	_sub_lbl.text = _tr_crm("Strengthen your deck before marching to the next city.", "Posil svůj balíček před dalším městem v kampani.")
 
 	var cands := ["CERVEN_E", "ZALUD_E", "ZELEN_E", "GULA_E", "CERVEN_K", "GULA_K", "ZELEN_7", "CERVEN_D"]
 	var classes := ["MAGE", "KNIGHT", "THIEF", "MERCHANT"]
@@ -187,8 +191,8 @@ func _populate_draft_choices() -> void:
 
 	_add_choice_card(
 		cls_icon,
-		("Povýšení třídy: %s" % str(cls_meta.get("name", pick_cls))) if _lang == "cs" else ("Class Upgrade: %s" % str(cls_meta.get("name", pick_cls))),
-		("Karta %s získá trvale třídu %s!" % [pick_card_loc, str(cls_meta.get("name", pick_cls))]) if _lang == "cs" else ("Permanently forge %s onto %s!" % [str(cls_meta.get("name", pick_cls)), pick_card_loc]),
+		_tr_crm("Class Upgrade: %s", "Povýšení třídy: %s") % str(cls_meta.get("name", pick_cls)),
+		LialoI18n.format_params(_tr_crm("Permanently forge {cls} onto {card}!", "Karta {card} získá trvale třídu {cls}!"), {"cls": str(cls_meta.get("name", pick_cls)), "card": pick_card_loc}),
 		cls_meta.get("col", LialoTheme.CLASS_MAGE),
 		func():
 			var ce: Dictionary = _profile.get("card_editions", {})
@@ -205,7 +209,7 @@ func _populate_draft_choices() -> void:
 	var inf_card_loc := LialoTheme.format_card_id(inf_card, _lang)
 	_add_choice_card(
 		"fire",
-		("Runa: %s" % str(inf.get("name", inf_id))) if _lang == "cs" else ("Rune: %s" % str(inf.get("name", inf_id))),
+		_tr_crm("Rune: %s", "Runa: %s") % str(inf.get("name", inf_id)),
 		("%s → %s\n%s" % [inf_card_loc, str(inf.get("short", "")), str(inf.get("desc", ""))]),
 		inf.get("col", LialoTheme.CLASS_MERCHANT),
 		func():
@@ -220,8 +224,8 @@ func _populate_draft_choices() -> void:
 	var bonus_gold := 55 + _stage_idx * 20
 	_add_choice_card(
 		"coin",
-		("+%d Zlaťáků" % bonus_gold) if _lang == "cs" else ("+%d Florins" % bonus_gold),
-		"Čisté zlato do pokladny pro obchodníka a kováře." if _lang == "cs" else "Straight gold into your treasury for Merchant & Blacksmith.",
+		_tr_crm("+%d Florins", "+%d Zlaťáků") % bonus_gold,
+		_tr_crm("Straight gold into your treasury for Merchant & Blacksmith.", "Čisté zlato do pokladny pro obchodníka a kováře."),
 		LialoTheme.BORDER_GOLD_BRIGHT,
 		func():
 			_profile["gold"] = int(_profile.get("gold", 0)) + bonus_gold
@@ -231,7 +235,7 @@ func _populate_draft_choices() -> void:
 	)
 
 	var g_now := int(_profile.get("gold", 0))
-	var rr_btn := _make_footer_btn(("Přehodit nabídku (25g)" if _lang == "cs" else "Reroll (25g)"), func():
+	var rr_btn := _make_footer_btn(_tr_crm("Reroll (25g)", "Přehodit nabídku (25g)"), func():
 		if int(_profile.get("gold", 0)) >= 25:
 			_profile["gold"] = int(_profile.get("gold", 0)) - 25
 			_populate_draft_choices()
@@ -248,13 +252,13 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 	_era_id = era_id
 	_lang = lang
 	_clear_cards()
-	_title_lbl.text = "POLNÍ KOVÁRNA & TÁBOR" if lang == "cs" else "FIELD CAMP & BLACKSMITH FORGE"
-	_sub_lbl.text = "Vyber si jednu polní přípravu před finálovou částí éry." if lang == "cs" else "Choose one camp preparation before facing the final cities."
+	_title_lbl.text = _tr_crm("FIELD CAMP & BLACKSMITH FORGE", "POLNÍ KOVÁRNA & TÁBOR", lang)
+	_sub_lbl.text = _tr_crm("Choose one camp preparation before facing the final cities.", "Vyber si jednu polní přípravu před finálovou částí éry.", lang)
 
 	_add_choice_card(
 		"relic",
-		"Opravit všechny relikvie" if lang == "cs" else "Repair All Relics",
-		"Zdarma opraví rozbité stolní i pasivní relikvie před bossem." if lang == "cs" else "Free repair for all cracked passive and table relics.",
+		_tr_crm("Repair All Relics", "Opravit všechny relikvie", lang),
+		_tr_crm("Free repair for all cracked passive and table relics.", "Zdarma opraví rozbité stolní i pasivní relikvie před bossem.", lang),
 		LialoTheme.CLASS_KNIGHT,
 		func():
 			_profile["broken_relics"] = []
@@ -269,8 +273,8 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 	var target_loc := LialoTheme.format_card_id(target_card, lang)
 	_add_choice_card(
 		"fire",
-		("Kovářská runa: %s" % str(inf.get("name", inf_id))) if lang == "cs" else ("Blacksmith Rune: %s" % str(inf.get("name", inf_id))),
-		("Vykove %s na kartu %s (%s)." % [str(inf.get("name", "")), target_loc, str(inf.get("desc", ""))]) if lang == "cs" else ("Infuses %s onto %s (%s)." % [str(inf.get("name", "")), target_loc, str(inf.get("desc", ""))]),
+		_tr_crm("Blacksmith Rune: %s", "Kovářská runa: %s", lang) % str(inf.get("name", inf_id)),
+		_tr_crm("Infuses %s onto %s (%s).", "Vykove %s na kartu %s (%s).", lang) % [str(inf.get("name", "")), target_loc, str(inf.get("desc", ""))],
 		inf.get("col", LialoTheme.CLASS_MERCHANT),
 		func():
 			var infs: Dictionary = _profile.get("card_infusions", {})
@@ -283,8 +287,8 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 
 	_add_choice_card(
 		"tavern",
-		"Požehnání táboráku (+65g)" if lang == "cs" else "Campfire Rations (+65g)",
-		"Získej +65 Zlaťáků a +1 Požehnání pro další bitvu." if lang == "cs" else "Gain +65 Florins and +1 Retry Blessing for next duel.",
+		_tr_crm("Campfire Rations (+65g)", "Požehnání táboráku (+65g)", lang),
+		_tr_crm("Gain +65 Florins and +1 Retry Blessing for next duel.", "Získej +65 Zlaťáků a +1 Požehnání pro další bitvu.", lang),
 		LialoTheme.BORDER_GOLD_BRIGHT,
 		func():
 			_profile["gold"] = int(_profile.get("gold", 0)) + 65
@@ -305,8 +309,8 @@ func open_seals_ascension(profile: Dictionary, lang: String = "cs") -> void:
 	_clear_cards()
 	var max_seal := maxi(1, int(profile.get("highest_ascension", 1)))
 	var active_seal := clampi(int(profile.get("ascension", 1)), 1, 5)
-	_title_lbl.text = "PROKLETÍ PĚTI PEČETÍ & ENDLESS" if lang == "cs" else "FIVE SEALS ASCENSION & ENDLESS"
-	_sub_lbl.text = ("Aktivní Pečeť: %d/5  •  Nejvyšší odemčená: %d  •  Endless rekord: Ante %d" % [active_seal, max_seal, int(profile.get("endless_best_ante", 0))]) if lang == "cs" else ("Active Seal: %d/5  •  Highest Unlocked: %d  •  Endless Best: Ante %d" % [active_seal, max_seal, int(profile.get("endless_best_ante", 0))])
+	_title_lbl.text = _tr_crm("FIVE SEALS ASCENSION & ENDLESS", "PROKLETÍ PĚTI PEČETÍ & ENDLESS", lang)
+	_sub_lbl.text = _tr_crm("Active Seal: %d/5  •  Highest Unlocked: %d  •  Endless Best: Ante %d", "Aktivní Pečeť: %d/5  •  Nejvyšší odemčená: %d  •  Endless rekord: Ante %d", lang) % [active_seal, max_seal, int(profile.get("endless_best_ante", 0))]
 
 	for s_lvl in [1, 2, 3]:
 		var lvl: int = int(s_lvl)
@@ -314,8 +318,8 @@ func open_seals_ascension(profile: Dictionary, lang: String = "cs") -> void:
 		var bonus_pct: int = (lvl - 1) * 20
 		_add_choice_card(
 			"seal" if unlocked else "lock",
-			("Pečeť %d (+%d%% Cíl / +%d%% Zlato)" % [lvl, bonus_pct, bonus_pct]) if lang == "cs" else ("Seal %d (+%d%% Target / +%d%% Gold)" % [lvl, bonus_pct, bonus_pct]),
-			"Vyšší výzva i odměny v celé kampani." if unlocked else ("Odemkneš dokončením Pečeti %d." % (lvl - 1)),
+			_tr_crm("Seal %d (+%d%% Target / +%d%% Gold)", "Pečeť %d (+%d%% Cíl / +%d%% Zlato)", lang) % [lvl, bonus_pct, bonus_pct],
+			_tr_crm("Higher challenge and rewards across the entire campaign.", "Vyšší výzva i odměny v celé kampani.", lang) if unlocked else (_tr_crm("Unlock by clearing Seal %d.", "Odemkneš dokončením Pečeti %d.", lang) % (lvl - 1)),
 			LialoTheme.BORDER_GOLD_BRIGHT if lvl == active_seal else LialoTheme.BORDER_BRONZE,
 			func():
 				if unlocked:
@@ -325,12 +329,12 @@ func open_seals_ascension(profile: Dictionary, lang: String = "cs") -> void:
 					seal_selected.emit(lvl)
 		)
 
-	var end_btn := _make_footer_btn("∞ Spustit Ouroboros Endless" if lang == "cs" else "∞ Launch Ouroboros Endless", func():
+	var end_btn := _make_footer_btn(_tr_crm("∞ Launch Ouroboros Endless", "∞ Spustit Ouroboros Endless", lang), func():
 		visible = false
 		endless_requested.emit()
 	, "star")
 	_footer_hb.add_child(end_btn)
-	_footer_hb.add_child(_make_footer_btn("Zavřít" if lang == "cs" else "Close", func():
+	_footer_hb.add_child(_make_footer_btn(_tr_crm("Close", "Zavřít", lang), func():
 		visible = false
 	))
 	visible = true

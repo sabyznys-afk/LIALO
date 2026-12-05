@@ -250,8 +250,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(freelook_badge_panel):
 		freelook_badge_panel.visible = allow_free_look
 		if allow_free_look and is_instance_valid(freelook_badge_lbl):
-			var is_cs := str(Catalog.load_options().get("language", "en")) == "cs" or TranslationServer.get_locale().begins_with("cs")
-			freelook_badge_lbl.text = "Volný rozhled (Myš) [F]" if is_cs else "Free-Look (Mouse) [F]"
+			freelook_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.freelook_badge", {}, "Free-Look (Mouse) [F]")
 	var cam_rot_speed := 8.5 if allow_free_look else 14.0
 	look_yaw = lerpf(look_yaw, tgt_yaw, clampf(delta * cam_rot_speed, 0.0, 1.0))
 	look_pitch = lerpf(look_pitch, tgt_pitch, clampf(delta * cam_rot_speed, 0.0, 1.0))
@@ -321,7 +320,7 @@ func _process(delta: float) -> void:
 	if local_parry_left > 0.0:
 		local_parry_left = maxf(0.0, local_parry_left - delta)
 		if is_instance_valid(parry_timer_lbl):
-			parry_timer_lbl.text = "%.1fs TO REACT!" % local_parry_left
+			parry_timer_lbl.text = LialoI18n.tr_key("ui.mp_battle.parry_timer", {"sec": "%.1f" % local_parry_left}, "%.1fs TO REACT!" % local_parry_left)
 
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
@@ -340,7 +339,7 @@ func _process(delta: float) -> void:
 			var sec_ceil := int(ceil(_mp_turn_timer_left))
 			var is_my_t := (int(public_state.get("turn_seat", -1)) == my_seat)
 			if is_instance_valid(turn_timer_lbl):
-				turn_timer_lbl.text = ("YOUR TURN: %ds" % sec_ceil) if is_my_t else ("TURN: %ds" % sec_ceil)
+				turn_timer_lbl.text = LialoI18n.tr_key("ui.mp_battle.your_turn_timer", {"sec": sec_ceil}, "YOUR TURN: %ds" % sec_ceil) if is_my_t else LialoI18n.tr_key("ui.mp_battle.turn_timer", {"sec": sec_ceil}, "TURN: %ds" % sec_ceil)
 			var bar_col := Color(0.96, 0.78, 0.26, 0.96)
 			if _mp_turn_timer_left <= 10.0:
 				var p := 0.55 + 0.45 * absf(sin(_mp_anim_t * 7.5))
@@ -650,7 +649,7 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 			deck_m.visible = (deck_glb == null)
 			_local_deck_root.add_child(deck_m)
 			_local_deck_lbl = Label3D.new()
-			_local_deck_lbl.text = "DECK"
+			_local_deck_lbl.text = LialoI18n.tr_key("ui.mp_battle.deck", {}, "DECK")
 			_local_deck_lbl.font = _font_display
 			_local_deck_lbl.font_size = 18
 			_local_deck_lbl.outline_size = 5
@@ -752,10 +751,14 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 # ---------------------------------------------------------------------------
 
 func _ensure_fonts() -> void:
-	if _font_display == null and ResourceLoader.exists(FONT_DISPLAY_PATH):
-		_font_display = ResourceLoader.load(FONT_DISPLAY_PATH) as Font
-	if _font_body == null and ResourceLoader.exists(FONT_BODY_PATH):
-		_font_body = ResourceLoader.load(FONT_BODY_PATH) as Font
+	_font_display = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
+
+
+func _mp_suit_label(suit_id: String, fallback_name: String) -> String:
+	var sk := suit_id.strip_edges().to_upper()
+	var k := "hearts" if sk == "CERVEN" else ("leaves" if (sk == "ZELEN" or sk == "LISTY") else ("acorns" if sk == "ZALUD" else "bells"))
+	return LialoI18n.tr_key("ui.cards.suit." + k, {}, fallback_name)
 
 
 func _apply_font(ctrl: Control, is_display: bool = false) -> void:
@@ -842,7 +845,7 @@ func _build_hud() -> void:
 	top_panel.add_child(top_hb)
 
 	status_info_lbl = Label.new()
-	status_info_lbl.text = "Srdce  •  R1"
+	status_info_lbl.text = "%s  •  R1" % _mp_suit_label("CERVEN", "Hearts")
 	_apply_font(status_info_lbl, true)
 	status_info_lbl.add_theme_color_override("font_color", Color(0.98, 0.90, 0.68))
 	status_info_lbl.add_theme_font_size_override("font_size", 15)
@@ -918,7 +921,7 @@ func _build_hud() -> void:
 	hud_root.add_child(turn_banner_grp)
 
 	turn_banner_lbl = Label.new()
-	turn_banner_lbl.text = "YOUR TURN"
+	turn_banner_lbl.text = LialoI18n.tr_key("ui.mp_battle.your_turn", {}, "YOUR TURN")
 	turn_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_apply_font(turn_banner_lbl, true)
@@ -972,7 +975,7 @@ func _build_hud() -> void:
 	hud_root.add_child(bankai_seal_panel)
 
 	bankai_seal_lbl = Label.new()
-	bankai_seal_lbl.text = "GRAND SEAL: 0 / 4"
+	bankai_seal_lbl.text = LialoI18n.tr_key("ui.mp_battle.grand_seal", {"done": 0, "max": 4}, "GRAND SEAL: 0 / 4")
 	bankai_seal_lbl.visible = false
 	bankai_seal_panel.add_child(bankai_seal_lbl)
 
@@ -996,7 +999,7 @@ func _build_hud() -> void:
 	bl_hb.add_child(Icons.make_icon_rect("coin", 14, Color(0.98, 0.84, 0.36)))
 
 	status_cards_coins_lbl = Label.new()
-	status_cards_coins_lbl.text = "Cards: 0  ·  25g"
+	status_cards_coins_lbl.text = LialoI18n.tr_key("ui.mp_battle.cards_coins", {"cards": 0, "gold": 25}, "Cards: 0  ·  25g")
 	status_cards_coins_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_cards_coins_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_apply_font(status_cards_coins_lbl, true)
@@ -1006,7 +1009,7 @@ func _build_hud() -> void:
 
 	var exit_btn := Button.new()
 	exit_btn.name = "MpLeaveBtn"
-	exit_btn.text = "← Leave"
+	exit_btn.text = LialoI18n.tr_key("ui.mp_battle.leave_short", {}, "← Leave")
 	exit_btn.anchor_left = 0.0; exit_btn.anchor_top = 1.0
 	exit_btn.anchor_right = 0.0; exit_btn.anchor_bottom = 1.0
 	exit_btn.offset_left = 18; exit_btn.offset_top = -48
@@ -1017,7 +1020,7 @@ func _build_hud() -> void:
 
 	draw_btn = Button.new()
 	draw_btn.name = "MpDrawBtn"
-	draw_btn.text = "DRAW"
+	draw_btn.text = LialoI18n.tr_key("ui.mp_battle.draw", {}, "DRAW")
 	Icons.apply_button_icon(draw_btn, "cards", 15)
 	draw_btn.anchor_left = 0.0; draw_btn.anchor_top = 1.0
 	draw_btn.anchor_right = 0.0; draw_btn.anchor_bottom = 1.0
@@ -1038,7 +1041,7 @@ func _build_hud() -> void:
 	slam_btn.anchor_top = 1.0; slam_btn.anchor_bottom = 1.0
 	slam_btn.offset_left = -170; slam_btn.offset_right = 50
 	slam_btn.offset_top = -56; slam_btn.offset_bottom = -14
-	slam_btn.text = "SLAM (0)"
+	slam_btn.text = LialoI18n.tr_key("ui.mp_battle.slam_count", {"count": 0}, "SLAM (0)")
 	Icons.apply_button_icon(slam_btn, "sword", 15)
 	slam_btn.visible = false
 	slam_btn.add_theme_font_size_override("font_size", 15)
@@ -1052,7 +1055,7 @@ func _build_hud() -> void:
 	cancel_btn.anchor_top = 1.0; cancel_btn.anchor_bottom = 1.0
 	cancel_btn.offset_left = 60; cancel_btn.offset_right = 170
 	cancel_btn.offset_top = -56; cancel_btn.offset_bottom = -14
-	cancel_btn.text = "Cancel"
+	cancel_btn.text = LialoI18n.tr_key("ui.mp_battle.cancel", {}, "Cancel")
 	Icons.apply_button_icon(cancel_btn, "cross", 14)
 	cancel_btn.visible = false
 	cancel_btn.add_theme_font_size_override("font_size", 14)
@@ -1112,7 +1115,7 @@ func _build_hud() -> void:
 	sp_vb.add_theme_constant_override("separation", 10)
 	suit_pick_modal.add_child(sp_vb)
 	var sp_lbl := Label.new()
-	sp_lbl.text = "CHOOSE ACTIVE SUIT"
+	sp_lbl.text = LialoI18n.tr_key("ui.mp_battle.choose_suit", {}, "CHOOSE ACTIVE SUIT")
 	sp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_apply_font(sp_lbl, true)
 	sp_lbl.add_theme_font_size_override("font_size", 18)
@@ -1126,7 +1129,7 @@ func _build_hud() -> void:
 	for s in Config.SUITS:
 		var sid := str(s["id"])
 		var sb := Button.new()
-		sb.text = str(s["name"])
+		sb.text = _mp_suit_label(sid, str(s["name"]))
 		sb.icon = Toon.tex("res://assets/ui/suits/suit_%s.png" % sid.to_lower())
 		sb.expand_icon = true
 		sb.custom_minimum_size = Vector2(186, 48)
@@ -1142,7 +1145,7 @@ func _build_hud() -> void:
 		)
 		sp_grid.add_child(sb)
 	var sp_cancel := Button.new()
-	sp_cancel.text = "Cancel [ESC]"
+	sp_cancel.text = LialoI18n.tr_key("ui.mp_battle.cancel_esc", {}, "Cancel [ESC]")
 	Icons.apply_button_icon(sp_cancel, "cross", 14)
 	sp_cancel.custom_minimum_size = Vector2(160, 34)
 	sp_cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1200,11 +1203,15 @@ func _build_hud() -> void:
 	ghost_panel.add_child(ghb)
 	ghb.add_child(Icons.make_icon_rect("mp_ghost", 22, Color(0.68, 0.94, 1.0)))
 	ghost_cd_lbl = Label.new()
-	ghost_cd_lbl.text = "TAVERN GHOST — Ready!"
+	ghost_cd_lbl.text = LialoI18n.tr_key("ui.mp_battle.ghost_ready", {}, "TAVERN GHOST — Ready!")
 	_apply_font(ghost_cd_lbl, true)
 	ghost_cd_lbl.add_theme_color_override("font_color", Color(0.68, 0.92, 1.0))
 	ghb.add_child(ghost_cd_lbl)
-	for ga in [["GHOST_HEX", "Curse Target (-8 HP)", "mp_blood_draw"], ["GHOST_BLESS", "Shield Target (+10)", "mp_shield_reflect"], ["GHOST_SUIT", "Shift Suit", "mp_vortex"]]:
+	for ga in [
+		["GHOST_HEX", LialoI18n.tr_key("ui.mp_battle.ghost_hex", {}, "Curse Target (-8 HP)"), "mp_blood_draw"],
+		["GHOST_BLESS", LialoI18n.tr_key("ui.mp_battle.ghost_bless", {}, "Shield Target (+10)"), "mp_shield_reflect"],
+		["GHOST_SUIT", LialoI18n.tr_key("ui.mp_battle.ghost_suit", {}, "Shift Suit"), "mp_vortex"]
+	]:
 		var gb := Button.new()
 		gb.text = ga[1]
 		Icons.apply_button_icon(gb, ga[2], 14)
@@ -1253,7 +1260,7 @@ func _build_hud() -> void:
 	v_btn_hb.add_theme_constant_override("separation", 12)
 	vvb.add_child(v_btn_hb)
 	rematch_btn = Button.new()
-	rematch_btn.text = "SEND REMATCH"
+	rematch_btn.text = LialoI18n.tr_key("ui.mp_battle.send_rematch", {}, "SEND REMATCH")
 	Icons.apply_button_icon(rematch_btn, "sword", 15)
 	rematch_btn.custom_minimum_size = Vector2(180, 46)
 	_style_tavern_btn(rematch_btn, Color(0.16, 0.28, 0.16, 0.98), Color(0.56, 0.92, 0.48, 0.96), true, 10)
@@ -1265,7 +1272,7 @@ func _build_hud() -> void:
 	)
 	v_btn_hb.add_child(rematch_btn)
 	lobby_keep_btn = Button.new()
-	lobby_keep_btn.text = "Return to Lobby"
+	lobby_keep_btn.text = LialoI18n.tr_key("ui.mp_battle.return_lobby", {}, "Return to Lobby")
 	Icons.apply_button_icon(lobby_keep_btn, "tavern", 15)
 	lobby_keep_btn.custom_minimum_size = Vector2(175, 46)
 	_style_tavern_btn(lobby_keep_btn, Color(0.24, 0.16, 0.08, 0.96), Color(0.88, 0.68, 0.26, 0.92), true, 10)
@@ -1276,7 +1283,7 @@ func _build_hud() -> void:
 	)
 	v_btn_hb.add_child(lobby_keep_btn)
 	var vbtn := Button.new()
-	vbtn.text = "Leave Table"
+	vbtn.text = LialoI18n.tr_key("ui.mp_battle.leave_table", {}, "Leave Table")
 	Icons.apply_button_icon(vbtn, "cross", 14)
 	vbtn.custom_minimum_size = Vector2(140, 46)
 	_style_tavern_btn(vbtn, Color(0.24, 0.10, 0.09, 0.95), Color(0.76, 0.36, 0.28, 0.88), false, 10)
@@ -1356,7 +1363,7 @@ func _build_hud() -> void:
 	hud_root.add_child(freelook_badge_panel)
 
 	freelook_badge_lbl = Label.new()
-	freelook_badge_lbl.text = "Free-Look (Mouse) [F]"
+	freelook_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.freelook_badge", {}, "Free-Look (Mouse) [F]")
 	freelook_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	freelook_badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_apply_font(freelook_badge_lbl, false)
@@ -1367,7 +1374,7 @@ func _build_hud() -> void:
 	# Q7: Toggleable MP Combat Log Drawer [L] (safely below 186px tall Heart+Shield plaque)
 	combat_log_toggle_btn = Button.new()
 	combat_log_toggle_btn.name = "MpCombatLogBtn"
-	combat_log_toggle_btn.text = "Log [L]"
+	combat_log_toggle_btn.text = LialoI18n.tr_key("ui.mp_battle.log_btn", {}, "Log [L]")
 	Icons.apply_button_icon(combat_log_toggle_btn, "scroll", 14)
 	combat_log_toggle_btn.anchor_left = 0.0; combat_log_toggle_btn.anchor_right = 0.0
 	combat_log_toggle_btn.offset_left = 18; combat_log_toggle_btn.offset_right = 114
@@ -1388,18 +1395,18 @@ func _build_hud() -> void:
 	emote_hb.offset_top = 210; emote_hb.offset_bottom = 240
 	emote_hb.add_theme_constant_override("separation", 5)
 	for em_raw in [
-		{"ic": "mp_combo_clash", "txt": "DUEL!", "col": Color(0.84, 0.68, 0.34), "sfx": "edition_knight"},
-		{"ic": "mp_shield_reflect", "txt": "GUARD!", "col": Color(0.56, 0.68, 0.76), "sfx": "shield_charge_1"},
-		{"ic": "mp_overdrive", "txt": "NICE SLAM!", "col": Color(0.48, 0.68, 0.50), "sfx": "edition_merchant"},
-		{"ic": "mp_execution", "txt": "BOLD MOVE!", "col": Color(0.76, 0.34, 0.30), "sfx": "edition_thief"},
+		{"ic": "mp_combo_clash", "key": "ui.mp_battle.emote_duel", "txt": "DUEL!", "col": Color(0.84, 0.68, 0.34), "sfx": "edition_knight"},
+		{"ic": "mp_shield_reflect", "key": "ui.mp_battle.emote_guard", "txt": "GUARD!", "col": Color(0.56, 0.68, 0.76), "sfx": "shield_charge_1"},
+		{"ic": "mp_overdrive", "key": "ui.mp_battle.emote_slam", "txt": "NICE SLAM!", "col": Color(0.48, 0.68, 0.50), "sfx": "edition_merchant"},
+		{"ic": "mp_execution", "key": "ui.mp_battle.emote_bold", "txt": "BOLD MOVE!", "col": Color(0.76, 0.34, 0.30), "sfx": "edition_thief"},
 	]:
 		var em: Dictionary = em_raw as Dictionary
 		var eb := Button.new()
 		eb.custom_minimum_size = Vector2(36, 30)
-		eb.tooltip_text = str(em["txt"])
+		var em_txt: String = LialoI18n.tr_key(str(em["key"]), {}, str(em["txt"]))
+		eb.tooltip_text = em_txt
 		Icons.apply_button_icon(eb, str(em["ic"]), 18)
 		_style_tavern_btn(eb, LialoTheme.BG_WALNUT, LialoTheme.mute_accent(em["col"] as Color, 0.25), false, 7)
-		var em_txt: String = str(em["txt"])
 		var em_col: Color = em["col"] as Color
 		var em_sfx: String = str(em["sfx"])
 		eb.pressed.connect(func():
@@ -1426,7 +1433,7 @@ func _build_hud() -> void:
 	combat_log_panel.add_child(cl_vb)
 
 	var cl_hdr := Label.new()
-	cl_hdr.text = "COMBAT LOG  [L]"
+	cl_hdr.text = LialoI18n.tr_key("ui.mp_battle.combat_log_hdr", {}, "COMBAT LOG  [L]")
 	_apply_font(cl_hdr, true)
 	cl_hdr.add_theme_font_size_override("font_size", 13)
 	cl_hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48))
@@ -1459,10 +1466,12 @@ func _on_public_state(state: Dictionary) -> void:
 		suit_beacon_lbl.text = str(s_obj["sym"])
 		suit_beacon_lbl.modulate = s_obj["col"]
 
-	var stack_txt := ("  •  TAX +%d" % int(state.get("pending_draw_stack", 0))) if int(state.get("pending_draw_stack", 0)) > 0 else ""
+	var stack_v := int(state.get("pending_draw_stack", 0))
+	var stack_txt := LialoI18n.tr_key("ui.mp_battle.tax_suffix", {"tax": stack_v}, "  •  TAX +%d" % stack_v) if stack_v > 0 else ""
 	var r_now := int(state.get("round_num", 1))
 	if is_instance_valid(status_info_lbl):
-		status_info_lbl.text = "%s  •  Round %d%s" % [s_obj["name"], r_now, stack_txt]
+		var s_name := _mp_suit_label(str(state.get("active_suit", "CERVEN")), str(s_obj["name"]))
+		status_info_lbl.text = LialoI18n.tr_key("ui.mp_battle.status_line", {"suit": s_name, "round": r_now, "stack": stack_txt}, "%s  •  Round %d%s" % [s_name, r_now, stack_txt])
 	if _last_mp_round_num < 0:
 		_last_mp_round_num = r_now
 	elif r_now > _last_mp_round_num:
@@ -1504,7 +1513,7 @@ func _on_public_state(state: Dictionary) -> void:
 		var is_alive := bool(s["alive"])
 		var is_turn := (si == t_seat and is_alive)
 		if is_instance_valid(turn_strip_box):
-			var mark := "" if is_alive else "[GHOST] "
+			var mark := "" if is_alive else (LialoI18n.tr_key("ui.mp_battle.ghost_tag", {}, "[GHOST]") + " ")
 			var pcol := Color(1.0, 0.86, 0.30) if is_turn else (Color(0.86, 0.90, 0.88) if is_alive else Color(0.55, 0.58, 0.62))
 			if is_turn or not is_alive:
 				var row := Icons.make_icon_label_row("mp_target" if is_turn else "mp_ghost", "%s%s" % [mark, str(s["name"])], 13, 12, pcol)
@@ -1520,17 +1529,13 @@ func _on_public_state(state: Dictionary) -> void:
 		if seat_nodes.has(si):
 			var sn: Dictionary = seat_nodes[si]
 			sn["turn_ring"].visible = is_turn and (si != my_seat)
-			sn["lbl"].text = "%s\nHP %d   SH %d   Cards %s" % [
-				str(s["name"]),
-				int(s["hp"]),
-				int(s["shields"]),
-				"MIST?" if bool(s["mist_cloaked"]) else str(s["hand_count"]),
-			]
+			var cards_str := LialoI18n.tr_key("ui.mp_battle.mist_hidden", {}, "MIST?") if bool(s["mist_cloaked"]) else str(s["hand_count"])
+			sn["lbl"].text = LialoI18n.tr_key("ui.mp_battle.seat_stat_line", {"name": str(s["name"]), "hp": int(s["hp"]), "sh": int(s["shields"]), "cards": cards_str}, "%s\nHP %d   SH %d   Cards %s" % [str(s["name"]), int(s["hp"]), int(s["shields"]), cards_str])
 			sn["lbl"].modulate = Color(1.0, 0.90, 0.40) if is_turn else (Color.WHITE if is_alive else Color(0.55, 0.65, 0.72))
 			var dm: MeshInstance3D = sn["deck_mesh"]
 			dm.scale.y = clampf(float(s["deck_count"]) / 32.0, 0.15, 1.35)
 			if si == my_seat and is_instance_valid(_local_deck_lbl):
-				_local_deck_lbl.text = "DECK (%d)" % int(s["deck_count"])
+				_local_deck_lbl.text = LialoI18n.tr_key("ui.mp_battle.deck_count", {"count": int(s["deck_count"])}, "DECK (%d)" % int(s["deck_count"]))
 			sn["avatar"].visible = (si != my_seat)
 			sn["lbl"].visible = (si != my_seat)
 			if not is_alive:
@@ -1554,12 +1559,12 @@ func _on_public_state(state: Dictionary) -> void:
 			player_hp_heart.call("trigger_damage_pulse", _last_local_hp - my_hp)
 	_last_local_hp = my_hp
 	if is_instance_valid(status_cards_coins_lbl):
-		status_cards_coins_lbl.text = "Cards: %d  ·  %dg" % [my_hand.size(), int(my_pub.get("gold", 25))]
+		status_cards_coins_lbl.text = LialoI18n.tr_key("ui.mp_battle.cards_coins", {"cards": my_hand.size(), "gold": int(my_pub.get("gold", 25))}, "Cards: %d  ·  %dg" % [my_hand.size(), int(my_pub.get("gold", 25))])
 
 	ghost_panel.visible = not i_am_alive and not bool(state.get("match_over", false))
 	if not i_am_alive and is_instance_valid(ghost_cd_lbl):
 		var gcd := float(my_pub.get("ghost_cd", 0.0))
-		ghost_cd_lbl.text = "TAVERN GHOST — Ready!" if gcd <= 0.1 else ("Recharging (%.1fs)..." % gcd)
+		ghost_cd_lbl.text = LialoI18n.tr_key("ui.mp_battle.ghost_ready", {}, "TAVERN GHOST — Ready!") if gcd <= 0.1 else LialoI18n.tr_key("ui.mp_battle.ghost_recharging", {"sec": "%.1f" % gcd}, "Recharging (%.1fs)..." % gcd)
 
 	_update_parry_ui(state.get("pending_parry", {}))
 	_rebuild_local_hand_ui()
@@ -1574,8 +1579,8 @@ func _play_mp_round_transition_anim(finished_r: int, next_r: int) -> void:
 		return
 	if is_instance_valid(_round_transition_tween) and _round_transition_tween.is_valid():
 		_round_transition_tween.kill()
-	round_transition_title_lbl.text = "ROUND %d COMPLETE  ->  ROUND %d" % [finished_r, next_r]
-	round_transition_sub_lbl.text = "New Hand  •  Tavern Arena Resets"
+	round_transition_title_lbl.text = LialoI18n.tr_key("ui.mp_battle.round_transition_title", {"prev": finished_r, "next": next_r}, "ROUND %d COMPLETE  ->  ROUND %d" % [finished_r, next_r])
+	round_transition_sub_lbl.text = LialoI18n.tr_key("ui.mp_battle.round_transition_sub", {}, "New Hand  •  Tavern Arena Resets")
 	round_transition_overlay.visible = true
 	round_transition_overlay.modulate = Color(1, 1, 1, 0)
 	round_transition_ribbon.scale = Vector2(0.84, 0.84)
@@ -1903,25 +1908,34 @@ func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:
 	_rematch_other_waiting = false
 	var wname := str(summary.get("winner_name", "Champion"))
 	var you_won := (winner_seat == my_seat)
-	victory_lbl.text = "%s\nChampion: %s (%d Turns)" % [
+	victory_lbl.text = LialoI18n.tr_key("ui.mp_battle.victory_header", {
+		"outcome": LialoI18n.tr_key("ui.mp_battle.outcome_win", {}, "VICTORY! LAST DUELIST STANDING!") if you_won else LialoI18n.tr_key("ui.mp_battle.outcome_loss", {}, "DEFEATED AT THE TAVERN TABLE"),
+		"name": wname,
+		"rounds": int(summary.get("rounds", 1)),
+	}, "%s\nChampion: %s (%d Turns)" % [
 		"VICTORY! LAST DUELIST STANDING!" if you_won else "DEFEATED AT THE TAVERN TABLE",
 		wname,
 		int(summary.get("rounds", 1)),
-	]
+	])
 	if is_instance_valid(victory_stats_lbl):
 		var stat_lines: PackedStringArray = []
 		for s_raw in summary.get("seats", []):
 			if s_raw is Dictionary:
 				var sd := s_raw as Dictionary
-				var tag := "[WINNER] " if int(sd.get("seat_idx", -1)) == winner_seat else "• "
-				stat_lines.append("%s%s  —  %d HP  |  %d Kills" % [tag, str(sd.get("name", "Player")), int(sd.get("hp", 0)), int(sd.get("kills", 0))])
+				var tag := LialoI18n.tr_key("ui.mp_battle.winner_tag", {}, "[WINNER] ") if int(sd.get("seat_idx", -1)) == winner_seat else "• "
+				stat_lines.append(LialoI18n.tr_key("ui.mp_battle.victory_stat_row", {
+					"tag": tag,
+					"name": str(sd.get("name", "Player")),
+					"hp": int(sd.get("hp", 0)),
+					"kills": int(sd.get("kills", 0)),
+				}, "%s%s  —  %d HP  |  %d Kills" % [tag, str(sd.get("name", "Player")), int(sd.get("hp", 0)), int(sd.get("kills", 0))]))
 		victory_stats_lbl.text = "\n".join(stat_lines)
 	if is_instance_valid(lobby_keep_btn):
 		var is_h := (mp_net != null and bool(mp_net.get("is_host")))
 		lobby_keep_btn.disabled = not is_h
-		lobby_keep_btn.tooltip_text = "Keep everyone connected and return to Tavern Lobby" if is_h else "Only Host can return table to Lobby"
+		lobby_keep_btn.tooltip_text = LialoI18n.tr_key("ui.mp_battle.keep_lobby_host", {}, "Keep everyone connected and return to Tavern Lobby") if is_h else LialoI18n.tr_key("ui.mp_battle.keep_lobby_client", {}, "Only Host can return table to Lobby")
 	if is_instance_valid(rematch_btn):
-		rematch_btn.text = "SEND REMATCH"
+		rematch_btn.text = LialoI18n.tr_key("ui.mp_battle.send_rematch", {}, "SEND REMATCH")
 		rematch_btn.scale = Vector2.ONE
 	if is_instance_valid(rematch_status_lbl):
 		rematch_status_lbl.text = ""
@@ -1957,7 +1971,7 @@ func _on_rematch_state_updated(state: Dictionary) -> void:
 		if is_instance_valid(rematch_status_lbl):
 			rematch_status_lbl.text = ""
 		if is_instance_valid(rematch_btn):
-			rematch_btn.text = "SEND REMATCH"
+			rematch_btn.text = LialoI18n.tr_key("ui.mp_battle.send_rematch", {}, "SEND REMATCH")
 			rematch_btn.scale = Vector2.ONE
 		return
 	var r_cnt := int(state.get("ready_count", 0))
@@ -1968,17 +1982,17 @@ func _on_rematch_state_updated(state: Dictionary) -> void:
 	_rematch_voted = (my_pid in voted_peers)
 	_rematch_other_waiting = (r_cnt > 0 and not _rematch_voted)
 	if is_instance_valid(rematch_btn):
-		rematch_btn.text = "REMATCH READY (%d/%d)" % [r_cnt, tot] if _rematch_voted else ("ACCEPT REMATCH (%d/%d)!" % [r_cnt, tot] if _rematch_other_waiting else "SEND REMATCH")
+		rematch_btn.text = LialoI18n.tr_key("ui.mp_battle.rematch_ready", {"ready": r_cnt, "total": tot}, "REMATCH READY (%d/%d)" % [r_cnt, tot]) if _rematch_voted else (LialoI18n.tr_key("ui.mp_battle.rematch_accept", {"ready": r_cnt, "total": tot}, "ACCEPT REMATCH (%d/%d)!" % [r_cnt, tot]) if _rematch_other_waiting else LialoI18n.tr_key("ui.mp_battle.send_rematch", {}, "SEND REMATCH"))
 		if not _rematch_other_waiting:
 			rematch_btn.scale = Vector2.ONE
 	if is_instance_valid(rematch_status_lbl):
 		if r_cnt <= 0:
 			rematch_status_lbl.text = ""
 		elif _rematch_voted:
-			rematch_status_lbl.text = "Waiting for opponent to accept rematch (%d/%d)..." % [r_cnt, tot]
+			rematch_status_lbl.text = LialoI18n.tr_key("ui.mp_battle.rematch_waiting", {"ready": r_cnt, "total": tot}, "Waiting for opponent to accept rematch (%d/%d)..." % [r_cnt, tot])
 		else:
-			var who := req if not req.is_empty() else "Opponent"
-			rematch_status_lbl.text = "%s wants a REMATCH! (%d/%d ready)" % [who, r_cnt, tot]
+			var who := req if not req.is_empty() else LialoI18n.tr_key("ui.mp_battle.opponent_fallback", {}, "Opponent")
+			rematch_status_lbl.text = LialoI18n.tr_key("ui.mp_battle.rematch_requested", {"name": who, "ready": r_cnt, "total": tot}, "%s wants a REMATCH! (%d/%d ready)" % [who, r_cnt, tot])
 
 
 # ---------------------------------------------------------------------------
@@ -2445,27 +2459,28 @@ func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
 			var hc: Dictionary = my_hand[hovered_card_idx]
 			var s_o := Config.get_suit(str(hc.get("suit", "CERVEN")))
 			var pid_h := str(hc.get("power_id", ""))
-			hover_inspect_title.text = str(hc.get("rname", "Card")) if pid_h != "" else "%s %s" % [s_o["sym"], str(hc.get("rank", "?"))]
-			hover_inspect_sub.text = "%s · +%d pts" % [Catalog.normalize_card_class(str(hc.get("edition", "NORMAL"))), int(hc.get("pts", 10))]
-			hover_inspect_desc.text = str(hc.get("desc", "Left-click: Play now  |  Right-click: Stage for Combo!"))
+			hover_inspect_title.text = LialoI18n.tr_text(str(hc.get("rname", "Card")), str(hc.get("rname_cs", ""))) if pid_h != "" else "%s %s" % [s_o["sym"], str(hc.get("rank", "?"))]
+			var hc_pts := int(hc.get("pts", 10))
+			hover_inspect_sub.text = LialoI18n.tr_key("ui.mp_battle.hover_card_sub", {"cls": Catalog.normalize_card_class(str(hc.get("edition", "NORMAL"))), "pts": hc_pts}, "%s · +%d pts" % [Catalog.normalize_card_class(str(hc.get("edition", "NORMAL"))), hc_pts])
+			hover_inspect_desc.text = LialoI18n.tr_text(str(hc.get("desc", "Left-click: Play now  |  Right-click: Stage for Combo!")), str(hc.get("desc_cs", "")))
 			hover_inspect_panel.visible = true
 		elif hovered_item_id != "":
 			var ii: Dictionary = Config.get_mp_item_info(hovered_item_id)
 			var rem_i := maxi(0, MAX_MP_ITEM_USES - int(mp_item_uses.get(hovered_item_uid, 0)))
-			hover_inspect_title.text = "%s [%d/%d]" % [str(ii.get("name", hovered_item_id)), rem_i, MAX_MP_ITEM_USES]
-			hover_inspect_sub.text = str(ii.get("short", "Table Relic"))
-			hover_inspect_desc.text = str(ii.get("desc", "LMB: Activate on table  |  RMB: Inspect 3D"))
+			hover_inspect_title.text = "%s [%d/%d]" % [LialoI18n.tr_field(ii, "name", "name_cs"), rem_i, MAX_MP_ITEM_USES]
+			hover_inspect_sub.text = LialoI18n.tr_field(ii, "short", "short_cs") if ii.has("short") else LialoI18n.tr_key("ui.mp_battle.table_relic_sub", {}, "Table Relic")
+			hover_inspect_desc.text = LialoI18n.tr_field(ii, "desc", "desc_cs") if ii.has("desc") else LialoI18n.tr_key("ui.mp_battle.hover_relic_desc", {}, "LMB: Activate on table  |  RMB: Inspect 3D")
 			hover_inspect_panel.visible = true
 		elif hovered_draw_deck:
 			var tx := int(public_state.get("pending_draw_stack", 0))
-			hover_inspect_title.text = "Draw Deck"
-			hover_inspect_sub.text = ("Blood Tax +%d cards" % tx) if tx > 0 else "Draw 1 card & end turn"
-			hover_inspect_desc.text = "Click 3D deck on the table to draw."
+			hover_inspect_title.text = LialoI18n.tr_key("ui.mp_battle.draw_deck_title", {}, "Draw Deck")
+			hover_inspect_sub.text = LialoI18n.tr_key("ui.mp_battle.blood_tax_sub", {"tax": tx}, "Blood Tax +%d cards" % tx) if tx > 0 else LialoI18n.tr_key("ui.mp_battle.draw_one_sub", {}, "Draw 1 card & end turn")
+			hover_inspect_desc.text = LialoI18n.tr_key("ui.mp_battle.draw_deck_desc", {}, "Click 3D deck on the table to draw.")
 			hover_inspect_panel.visible = true
 		elif hovered_tavern_prop != "":
-			hover_inspect_title.text = "Tavern Prop"
+			hover_inspect_title.text = LialoI18n.tr_key("ui.mp_battle.tavern_prop_title", {}, "Tavern Prop")
 			hover_inspect_sub.text = hovered_tavern_prop.capitalize()
-			hover_inspect_desc.text = "Click to interact on the table."
+			hover_inspect_desc.text = LialoI18n.tr_key("ui.mp_battle.tavern_prop_desc", {}, "Click to interact on the table.")
 			hover_inspect_panel.visible = true
 		else:
 			hover_inspect_panel.visible = false
@@ -2520,7 +2535,7 @@ func _refresh_target_and_actions() -> void:
 			var is_sel := (si == selected_target)
 			var is_t := (si == active_ts and is_alive)
 			var tb := Button.new()
-			var mark := "[TARGET] " if is_sel else ("> " if is_t else ("" if is_alive else "[GHOST] "))
+			var mark := (LialoI18n.tr_key("ui.mp_battle.target_tag", {}, "[TARGET]") + " ") if is_sel else ("> " if is_t else ("" if is_alive else (LialoI18n.tr_key("ui.mp_battle.ghost_tag", {}, "[GHOST]") + " ")))
 			tb.text = "%s%s  %d HP  %d SH  %dC" % [mark, str(s["name"]), int(s["hp"]), int(s["shields"]), int(s["hand_count"])]
 			Icons.apply_button_icon(tb, "mp_target" if is_sel else ("hourglass" if is_t else ("mp_ghost" if not is_alive else "players")), 15)
 			tb.disabled = not is_alive
@@ -2551,30 +2566,30 @@ func _refresh_target_and_actions() -> void:
 
 	if is_instance_valid(turn_banner_lbl) and is_instance_valid(turn_banner_grp):
 		if my_turn:
-			turn_banner_lbl.text = "YOUR TURN"
+			turn_banner_lbl.text = LialoI18n.tr_key("ui.mp_battle.your_turn", {}, "YOUR TURN")
 			turn_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44))
 			(turn_banner_grp as PanelContainer).add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.10, 0.08, 0.04, 0.95), Color(0.95, 0.78, 0.28, 0.96), 2, 10, 8))
 		else:
 			var t_s := _get_pub_seat(active_turn_s)
 			var t_name := str(t_s.get("name", "Rival"))
-			turn_banner_lbl.text = ("%s's Turn (Free Look)" % t_name) if seats_cnt > 2 else ("%s's Turn" % t_name)
+			turn_banner_lbl.text = LialoI18n.tr_key("ui.mp_battle.other_turn_freelook", {"name": t_name}, "%s's Turn (Free Look)" % t_name) if seats_cnt > 2 else LialoI18n.tr_key("ui.mp_battle.other_turn", {"name": t_name}, "%s's Turn" % t_name)
 			turn_banner_lbl.add_theme_color_override("font_color", Color(0.80, 0.84, 0.90))
 			(turn_banner_grp as PanelContainer).add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.08, 0.07, 0.08, 0.90), Color(0.50, 0.44, 0.36, 0.76), 2, 10, 8))
 
 	if is_instance_valid(status_cards_coins_lbl):
-		status_cards_coins_lbl.text = "Cards: %d  ·  %dg" % [my_hand.size(), int(my_pub.get("gold", 25))]
+		status_cards_coins_lbl.text = LialoI18n.tr_key("ui.mp_battle.cards_coins", {"cards": my_hand.size(), "gold": int(my_pub.get("gold", 25))}, "Cards: %d  ·  %dg" % [my_hand.size(), int(my_pub.get("gold", 25))])
 
 	if is_instance_valid(slam_btn):
 		slam_btn.visible = my_turn and (not selected_indices.is_empty())
 		slam_btn.disabled = (not my_turn) or selected_indices.is_empty()
 		if ace_sel >= 4:
-			slam_btn.text = "4× ACE EXECUTION!"
+			slam_btn.text = LialoI18n.tr_key("ui.mp_battle.ace_exec_4", {}, "4× ACE EXECUTION!")
 			Icons.apply_button_icon(slam_btn, "mp_execution", 16)
 		elif ace_sel == 3:
-			slam_btn.text = "3× ACE EXECUTION!"
+			slam_btn.text = LialoI18n.tr_key("ui.mp_battle.ace_exec_3", {}, "3× ACE EXECUTION!")
 			Icons.apply_button_icon(slam_btn, "mp_execution", 16)
 		else:
-			slam_btn.text = "SLAM (%d)" % selected_indices.size() if not selected_indices.is_empty() else "SLAM CARDS"
+			slam_btn.text = LialoI18n.tr_key("ui.mp_battle.slam_count", {"count": selected_indices.size()}, "SLAM (%d)" % selected_indices.size()) if not selected_indices.is_empty() else LialoI18n.tr_key("ui.mp_battle.slam_cards", {}, "SLAM CARDS")
 			Icons.apply_button_icon(slam_btn, "mp_combo_clash" if selected_indices.size() >= 2 else "sword", 15)
 	if is_instance_valid(cancel_btn):
 		cancel_btn.visible = my_turn and (not selected_indices.is_empty())
@@ -2583,7 +2598,7 @@ func _refresh_target_and_actions() -> void:
 		draw_btn.visible = i_am_alive
 		draw_btn.disabled = not my_turn
 		var tax := int(public_state.get("pending_draw_stack", 0))
-		draw_btn.text = ("TAX +%d" % tax) if tax > 0 else "DRAW"
+		draw_btn.text = LialoI18n.tr_key("ui.mp_battle.tax_btn", {"tax": tax}, "TAX +%d" % tax) if tax > 0 else LialoI18n.tr_key("ui.mp_battle.draw", {}, "DRAW")
 		Icons.apply_button_icon(draw_btn, "blood" if tax > 0 else "cards", 15)
 
 
@@ -2600,7 +2615,10 @@ func _update_parry_ui(parry_pub: Dictionary) -> void:
 	parry_panel.visible = true
 	local_parry_left = float(parry_pub.get("timer", Config.PARRY_WINDOW_SEC))
 	var att_s := _get_pub_seat(int(parry_pub.get("attacker", 0)))
-	parry_title_lbl.text = "INCOMING %s FROM %s!" % [str(parry_pub.get("kind", "EXECUTION")), str(att_s.get("name", "RIVAL"))]
+	parry_title_lbl.text = LialoI18n.tr_key("ui.mp_battle.parry_title", {
+		"kind": str(parry_pub.get("kind", "EXECUTION")),
+		"attacker": str(att_s.get("name", LialoI18n.tr_key("ui.mp_battle.rival_fallback", {}, "RIVAL")))
+	}, "INCOMING %s FROM %s!" % [str(parry_pub.get("kind", "EXECUTION")), str(att_s.get("name", "RIVAL"))])
 
 	for c in parry_btns_box.get_children():
 		c.queue_free()
@@ -2619,7 +2637,7 @@ func _update_parry_ui(parry_pub: Dictionary) -> void:
 
 	if has_mirror:
 		var mb := Button.new()
-		mb.text = "DEFLECT WITH MIRROR! (KILL ATTACKER)"
+		mb.text = LialoI18n.tr_key("ui.mp_battle.parry_mirror", {}, "DEFLECT WITH MIRROR! (KILL ATTACKER)")
 		Icons.apply_button_icon(mb, "shield", 15)
 		mb.custom_minimum_size = Vector2(260, 46)
 		_style_tavern_btn(mb, Color(0.24, 0.14, 0.34, 0.96), Color(0.86, 0.62, 1.0, 0.95), true, 10)
@@ -2629,7 +2647,7 @@ func _update_parry_ui(parry_pub: Dictionary) -> void:
 		parry_btns_box.add_child(mb)
 	if has_chronos:
 		var cb := Button.new()
-		cb.text = "TIME REWIND (CHRONOS +25 HP)"
+		cb.text = LialoI18n.tr_key("ui.mp_battle.parry_chronos", {}, "TIME REWIND (CHRONOS +25 HP)")
 		Icons.apply_button_icon(cb, "hourglass", 15)
 		cb.custom_minimum_size = Vector2(240, 46)
 		_style_tavern_btn(cb, Color(0.12, 0.22, 0.30, 0.96), Color(0.45, 0.88, 1.0, 0.95), true, 10)
@@ -2639,7 +2657,7 @@ func _update_parry_ui(parry_pub: Dictionary) -> void:
 		parry_btns_box.add_child(cb)
 
 	var brace_btn := Button.new()
-	brace_btn.text = "Brace / No Counter"
+	brace_btn.text = LialoI18n.tr_key("ui.mp_battle.parry_brace", {}, "Brace / No Counter")
 	Icons.apply_button_icon(brace_btn, "cross", 14)
 	brace_btn.custom_minimum_size = Vector2(160, 46)
 	_style_tavern_btn(brace_btn, Color(0.24, 0.10, 0.09, 0.95), Color(0.72, 0.34, 0.28, 0.88), false, 10)

@@ -105,7 +105,7 @@ func _exit_tree() -> void:
 
 
 func open_tool(initial_lang: String = "cs") -> void:
-	_lang = "cs" if initial_lang == "cs" else "en"
+	_lang = LialoI18n.normalize_language(initial_lang)
 	visible = true
 	_update_header_controls()
 	_populate_comic_list()
@@ -220,7 +220,7 @@ func _build_ui() -> void:
 	_lang_btn = _make_btn("Jazyk: CZ", "globe", 112.0, false)
 	_lang_btn.pressed.connect(func():
 		sfx_requested.emit("ui_click")
-		_lang = "en" if _lang == "cs" else "cs"
+		_lang = LialoI18n.get_next_language(_lang)
 		_update_header_controls()
 		_populate_comic_list()
 		_populate_campaign_list()
@@ -306,7 +306,7 @@ func _build_ui() -> void:
 
 func _update_header_controls() -> void:
 	if is_instance_valid(_lang_btn):
-		_lang_btn.text = "Jazyk: CZ" if _lang == "cs" else "Lang: EN"
+		_lang_btn.text = LialoI18n.get_language_label(_lang)
 	if is_instance_valid(_auto_btn):
 		_auto_btn.text = "Režim: Auto ▶" if _auto_advance else "Režim: Confirm"
 
@@ -510,7 +510,9 @@ func _populate_comic_list() -> void:
 		var sc: Dictionary = StoryData.get_comic_scene(sid)
 		var has_art := ComicPlayerScript.has_layered_art(sid, 1)
 		var is_city := sid.begins_with("COMIC_CITY_")
-		var title_txt := str(sc.get("title_cs" if _lang == "cs" else "title_en", sid))
+		var title_txt := LialoI18n.tr_field(sc, "title_en", "title_cs", _lang)
+		if title_txt == "":
+			title_txt = sid
 		var tag_txt := "MĚSTO ★" if is_city else ("VRSTVY" if has_art else "KONCEPT")
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -549,7 +551,8 @@ func select_comic(scene_id: String) -> void:
 		))
 
 	if is_instance_valid(_comic_hdr_title):
-		_comic_hdr_title.text = "%s  (%s)" % [str(sc.get("title_cs" if _lang == "cs" else "title_en", scene_id)), scene_id]
+		var ctitle := LialoI18n.tr_field(sc, "title_en", "title_cs", _lang)
+		_comic_hdr_title.text = "%s  (%s)" % [ctitle if ctitle != "" else scene_id, scene_id]
 	if is_instance_valid(_comic_hdr_meta):
 		_comic_hdr_meta.text = ComicPlayerScript.get_scene_layer_summary(scene_id)
 
@@ -558,8 +561,8 @@ func select_comic(scene_id: String) -> void:
 		var panels: Array = sc.get("panels", [])
 		for pi in range(panels.size()):
 			var p: Dictionary = panels[pi]
-			var cap := str(p.get("caption_cs" if _lang == "cs" else "caption_en", ""))
-			var bub := str(p.get("bubble_cs" if _lang == "cs" else "bubble_en", ""))
+			var cap := LialoI18n.tr_field(p, "caption_en", "caption_cs", _lang)
+			var bub := LialoI18n.tr_field(p, "bubble_en", "bubble_cs", _lang)
 			var spk := str(p.get("speaker", ""))
 			var ent := str(p.get("enter_style", "auto"))
 			var shk := str(p.get("shake_style", "auto"))
@@ -659,7 +662,7 @@ func _populate_campaign_list() -> void:
 		var eid := Catalog.ERA_ORDER[ei]
 		var title_pair: Array = ERA_TITLES.get(eid, [eid.to_upper(), eid.to_upper()])
 		var era_lbl := Label.new()
-		era_lbl.text = "AKT %d — %s" % [ei + 1, str(title_pair[1 if _lang == "cs" else 0]).to_upper()]
+		era_lbl.text = "AKT %d — %s" % [ei + 1, LialoI18n.tr_text(str(title_pair[0]), str(title_pair[1]), _lang).to_upper()]
 		era_lbl.add_theme_font_override("font", _font_disp)
 		era_lbl.add_theme_font_size_override("font_size", 13)
 		era_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.38))
@@ -669,7 +672,9 @@ func _populate_campaign_list() -> void:
 		for si in range(stages.size()):
 			var st: Dictionary = stages[si]
 			var key := "%s_%d" % [eid, si]
-			var sname := str(st.get("stage_name_cs" if _lang == "cs" else "stage_name", key))
+			var sname := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
+			if sname == "":
+				sname = key
 			var b := Button.new()
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.clip_text = true
@@ -716,11 +721,12 @@ func _select_campaign_stage(era_id: String, stage_idx: int) -> void:
 	var ei := Catalog.ERA_ORDER.find(era_id) + 1
 
 	if is_instance_valid(_camp_hdr_lbl):
-		_camp_hdr_lbl.text = "Akt %d • %s" % [ei, str(st.get("stage_name_cs" if _lang == "cs" else "stage_name", sel_key))]
+		var st_n := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
+		_camp_hdr_lbl.text = "Akt %d • %s" % [ei, st_n if st_n != "" else sel_key]
 
 	if is_instance_valid(_camp_desc_lbl):
 		var bmod := str(st.get("boss_mod", ""))
-		var bdesc := str(st.get("boss_desc_cs" if _lang == "cs" else "boss_desc", ""))
+		var bdesc := LialoI18n.tr_field(st, "boss_desc", "boss_desc_cs", _lang)
 		var lines := PackedStringArray([
 			"Odměna: %d zlaťáků  |  Násobič cíle: %.2fx  |  Modifikátor: %s" % [
 				int(st.get("gold", 0)), float(st.get("target_mult", 1.0)), (bmod if bmod != "" else "Žádný")
@@ -730,8 +736,8 @@ func _select_campaign_stage(era_id: String, stage_idx: int) -> void:
 			lines.append("Efekt souboje: " + bdesc)
 		if not boss_info.is_empty():
 			lines.append("Boss Fáze 2 (%s): %s" % [
-				str(boss_info.get("phase2_title_cs" if _lang == "cs" else "phase2_title_en", "")),
-				str(boss_info.get("phase2_desc_cs" if _lang == "cs" else "phase2_desc_en", ""))
+				LialoI18n.tr_field(boss_info, "phase2_title_en", "phase2_title_cs", _lang),
+				LialoI18n.tr_field(boss_info, "phase2_desc_en", "phase2_desc_cs", _lang)
 			])
 		_camp_desc_lbl.text = "\n".join(lines)
 
@@ -904,12 +910,14 @@ func _populate_lore_list() -> void:
 	_add_lore_section_header("PĚT PEČETÍ (CODEX)")
 	for s_d in StoryData.SEALS_CODEX:
 		var sid := str(s_d.get("era_id", ""))
-		_add_lore_btn("seal_" + sid, str(s_d.get("name_cs" if _lang == "cs" else "name_en", sid)))
+		var s_nm := LialoI18n.tr_field(s_d, "name_en", "name_cs", _lang)
+		_add_lore_btn("seal_" + sid, s_nm if s_nm != "" else sid)
 
 	_add_lore_section_header("MEZIHRY & 3 KONCE")
 	for eid in Catalog.ERA_ORDER:
 		var ch_d := StoryData.get_interlude_choice(eid)
-		_add_lore_btn("choice_" + eid, str(ch_d.get("title_cs" if _lang == "cs" else "title_en", eid)))
+		var c_nm := LialoI18n.tr_field(ch_d, "title_en", "title_cs", _lang)
+		_add_lore_btn("choice_" + eid, c_nm if c_nm != "" else eid)
 
 
 func _hide_lore_stage_children() -> void:
@@ -1010,8 +1018,9 @@ func _select_lore_item(key: String) -> void:
 			if str(s_d.get("era_id", "")) == eid:
 				found = s_d
 				break
-		_lore_title_lbl.text = str(found.get("name_cs" if _lang == "cs" else "name_en", eid))
-		_lore_meta_lbl.text = "Strážce: %s  |  Barva: %s" % [str(found.get("keeper_cs", "")), str(found.get("suit", ""))]
+		var found_nm := LialoI18n.tr_field(found, "name_en", "name_cs", _lang)
+		_lore_title_lbl.text = found_nm if found_nm != "" else eid
+		_lore_meta_lbl.text = "Strážce: %s  |  Barva: %s" % [LialoI18n.tr_field(found, "keeper_en", "keeper_cs", _lang), str(found.get("suit", ""))]
 		_lore_rich.visible = true
 		_lore_rich.text = (
 			"[color=#ffd966][b]%s[/b][/color]\n\n"
@@ -1028,7 +1037,8 @@ func _select_lore_item(key: String) -> void:
 	elif key.begins_with("choice_"):
 		var eid := key.trim_prefix("choice_")
 		var ch_d := StoryData.get_interlude_choice(eid)
-		_lore_title_lbl.text = str(ch_d.get("title_cs" if _lang == "cs" else "title_en", eid))
+		var ch_nm := LialoI18n.tr_field(ch_d, "title_en", "title_cs", _lang)
+		_lore_title_lbl.text = ch_nm if ch_nm != "" else eid
 		_lore_meta_lbl.text = "ID volby: %s  |  Éra: %s" % [str(ch_d.get("id", "")), eid.to_upper()]
 		_lore_rich.visible = true
 		var lines := PackedStringArray([

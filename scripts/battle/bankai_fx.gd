@@ -29,8 +29,8 @@ var _font_body: Font
 func _ready() -> void:
 	layer = 18
 	_rng.randomize()
-	_font_disp = load("res://assets/fonts/LialoDisplay.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoDisplay.ttf") else ThemeDB.fallback_font
-	_font_body = load("res://assets/fonts/LialoBody.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LialoBody.ttf") else ThemeDB.fallback_font
+	_font_disp = LialoTheme.display_font()
+	_font_body = LialoTheme.body_font()
 
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)

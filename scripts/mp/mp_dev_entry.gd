@@ -116,7 +116,7 @@ func _on_match_started(_init: Dictionary) -> void:
 			_root.call("_play_bgm", "battle", true)
 
 	if is_instance_valid(_root) and _root.has_method("show_ouroboros_loading"):
-		_root.call("show_ouroboros_loading", "LOADING MULTIPLAYER TAVERN", build_arena_cb, 2.7)
+		_root.call("show_ouroboros_loading", LialoI18n.tr_key("ui.mp_battle.loading", {}, "LOADING MULTIPLAYER TAVERN"), build_arena_cb, 2.7)
 	else:
 		build_arena_cb.call()
 

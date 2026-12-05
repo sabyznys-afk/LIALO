@@ -175,7 +175,7 @@ func _skip_interactive_tutorial() -> void:
 
 
 func _tr(en: String, cs: String) -> String:
-	return cs if _lang == "cs" else en
+	return LialoI18n.tr_text(en, cs, _lang)
 
 
 func _count_tut_done() -> int:
@@ -585,7 +585,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 
 	var guide_btn := Button.new()
 	guide_btn.custom_minimum_size = Vector2(168, 36)
-	guide_btn.text = _tr("Theodoric Tutor (%d/5)" % _count_tut_done(), "Rádce Theodorik (%d/5)" % _count_tut_done())
+	guide_btn.text = (_tr("Theodoric Tutor (%d/5)", "Rádce Theodorik (%d/5)") % _count_tut_done())
 	LialoIcons.apply_button_icon(guide_btn, "help", 16)
 	guide_btn.add_theme_font_override("font", _font_disp)
 	guide_btn.add_theme_font_size_override("font_size", 13)
@@ -614,7 +614,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 		it_pan.add_child(it_hb)
 
 		var it_badge := Label.new()
-		it_badge.text = _tr("✦ DECK TUTORIAL %d/4" % (_interactive_tut_step + 1), "✦ TUTORIÁL BALÍČKU %d/4" % (_interactive_tut_step + 1))
+		it_badge.text = (_tr("✦ DECK TUTORIAL %d/4", "✦ TUTORIÁL BALÍČKU %d/4") % (_interactive_tut_step + 1))
 		it_badge.add_theme_font_override("font", _font_disp)
 		it_badge.add_theme_font_size_override("font_size", 15)
 		it_badge.add_theme_color_override("font_color", COL_GOLD_TEXT)
@@ -623,8 +623,8 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 		var it_steps := [
 			{"en": "🃏 32-Card Deck • Click any card to set Knight/Mage/Thief class.", "cs": "🃏 32 karet • Kliknutím nastav Rytíře/Mága/Zloděje nebo +6g."},
 			{"en": "⚡ Equip up to 3 Power Cards (max 1 Mythic) for your duel.", "cs": "⚡ Nasaď až 3 Mocné karty (max 1 Mýtickou) do souboje."},
-			{"en": "⚖️ Check Suit & Class synergies + 4-card Grand Seal.", "cs": "⚖️ Zkontroluj synergie a 4karetní Velkou Pečeť."},
-			{"en": "⚔️ Ready for Pharaoh Ramesses II! Save deck to continue.", "cs": "⚔️ Připraven na Faraona Ramesse II.! Ulož balíček a jdi na Bosse."},
+			{"en": "⚖ Check Suit & Class synergies + 4-card Grand Seal.", "cs": "⚖ Zkontroluj synergie a 4karetní Velkou Pečeť."},
+			{"en": "⚔ Ready for Pharaoh Ramesses II! Save deck to continue.", "cs": "⚔ Připraven na Faraona Ramesse II.! Ulož balíček a jdi na Bosse."},
 		]
 		var it_txt := Label.new()
 		var cur_it: Dictionary = it_steps[clampi(_interactive_tut_step, 0, 3)]
@@ -639,7 +639,7 @@ func _rebuild_ui(animate_step: bool = false, animate_guide: bool = false) -> voi
 		var next_btn := Button.new()
 		next_btn.custom_minimum_size = Vector2(128, 36)
 		var is_last_it := (_interactive_tut_step >= 3)
-		next_btn.text = _tr("Done ✓" if is_last_it else "Next ▸", "Hotovo ✓" if is_last_it else "Další ▸")
+		next_btn.text = _tr("Done ✓", "Hotovo ✓") if is_last_it else _tr("Next ▸", "Další ▸")
 		next_btn.add_theme_font_override("font", _font_disp)
 		next_btn.add_theme_font_size_override("font_size", 13)
 		next_btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
@@ -1280,7 +1280,7 @@ func _build_step_3_grand_seal(parent: VBoxContainer, sel_build_id: String, cur_b
 	var raw_seal_title := _strip_seal_prefix(str(cur_build.get("bankai_name", "Grand Seal")))
 	bk_info.add_child(LialoIcons.make_icon_label_row(
 		"seal",
-		_tr("GRAND SEAL: %s (4 / 4)" % raw_seal_title, "VELKÁ PEČEŤ: %s (4 / 4)" % raw_seal_title),
+		(_tr("GRAND SEAL: %s (4 / 4)", "VELKÁ PEČEŤ: %s (4 / 4)") % raw_seal_title),
 		22, 17, COL_GOLD_TEXT
 	))
 
@@ -1395,7 +1395,7 @@ func _build_step_3_grand_seal(parent: VBoxContainer, sel_build_id: String, cur_b
 
 		pk_vb.add_child(LialoIcons.make_icon_label_row(
 			"cards",
-			_tr("SLOT #%d — PICK CARD" % (_editing_seal_slot + 1), "SLOT #%d — VYBER KARTU" % (_editing_seal_slot + 1)),
+			(_tr("SLOT #%d — PICK CARD", "SLOT #%d — VYBER KARTU") % (_editing_seal_slot + 1)),
 			18, 14, COL_GOLD_TEXT
 		))
 
@@ -1480,7 +1480,7 @@ func _build_step_4_relics_cosmetics(parent: VBoxContainer) -> void:
 
 	tr_vb.add_child(LialoIcons.make_icon_label_row(
 		"trophy",
-		_tr("3D TABLETOP RELICS (%d / 2)" % tbl_rels.size(), "3D STOLNÍ RELIKVIE (%d / 2)" % tbl_rels.size()),
+		(_tr("3D TABLETOP RELICS (%d / 2)", "3D STOLNÍ RELIKVIE (%d / 2)") % tbl_rels.size()),
 		18, 15, COL_GOLD_TEXT
 	))
 
@@ -1878,7 +1878,7 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 		_sync_and_save()
 		_rebuild_ui()
 		if is_instance_valid(_status_toast):
-			_status_toast.text = _tr("Saved: %s" % dname, "Uloženo: %s" % dname)
+			_status_toast.text = (_tr("Saved: %s", "Uloženo: %s") % dname)
 	)
 	name_hb.add_child(save_btn)
 
@@ -1914,7 +1914,7 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 	var saved_decks: Array = _profile.get("saved_decks", [])
 	lvb.add_child(LialoIcons.make_icon_label_row(
 		"cards",
-		_tr("SAVED DECKS (%d / 8)" % saved_decks.size(), "ULOŽENÉ BALÍČKY (%d / 8)" % saved_decks.size()),
+		(_tr("SAVED DECKS (%d / 8)", "ULOŽENÉ BALÍČKY (%d / 8)") % saved_decks.size()),
 		18, 15, COL_GOLD_TEXT
 	))
 

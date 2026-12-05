@@ -33,7 +33,6 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 	for ch in get_children():
 		ch.queue_free()
 
-	var is_cs: bool = (lang == "cs")
 	var font_disp: Font = LialoTheme.display_font()
 	var font_body: Font = LialoTheme.body_font()
 
@@ -84,7 +83,7 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		top_r.add_theme_constant_override("separation", 6)
 		top_r.add_child(Icons.make_icon_rect(_suit_to_icon(str(seal.get("suit", "GULA"))), 16, b_col))
 		var num_l := Label.new()
-		num_l.text = "#%d %s" % [int(seal.get("idx", 1)), ("ZLOMENA" if is_cs else "BROKEN") if broken else ("ZAPEČETĚNA" if is_cs else "SEALED")]
+		num_l.text = "#%d %s" % [int(seal.get("idx", 1)), LialoI18n.tr_text("BROKEN", "ZLOMENA", lang) if broken else LialoI18n.tr_text("SEALED", "ZAPEČETĚNA", lang)]
 		num_l.add_theme_font_override("font", font_disp)
 		num_l.add_theme_font_size_override("font_size", 11)
 		num_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40) if broken else Color(0.62, 0.60, 0.64))
@@ -92,7 +91,7 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		mvb.add_child(top_r)
 
 		var nm_l := Label.new()
-		nm_l.text = str(seal.get("name_cs" if is_cs else "name_en", ""))
+		nm_l.text = LialoI18n.tr_field(seal, "name_en", "name_cs", lang)
 		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nm_l.add_theme_font_override("font", font_body)
@@ -101,7 +100,7 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		mvb.add_child(nm_l)
 
 		var kp_l := Label.new()
-		kp_l.text = str(seal.get("keeper_cs" if is_cs else "keeper_en", ""))
+		kp_l.text = LialoI18n.tr_field(seal, "keeper_en", "keeper_cs", lang)
 		kp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		kp_l.add_theme_font_override("font", font_body)
 		kp_l.add_theme_font_size_override("font_size", 11)
@@ -118,21 +117,21 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 	align_panel.add_child(ahb)
 
 	var dawn_lbl := Label.new()
-	dawn_lbl.text = ("%s: %d" % ["ÚSVIT (Theodorik)" if is_cs else "DAWN (Theodoric)", dawn_cnt])
+	dawn_lbl.text = ("%s: %d" % [LialoI18n.tr_text("DAWN (Theodoric)", "ÚSVIT (Theodorik)", lang), dawn_cnt])
 	dawn_lbl.add_theme_font_override("font", font_disp)
 	dawn_lbl.add_theme_font_size_override("font_size", 13)
 	dawn_lbl.add_theme_color_override("font_color", Color(0.42, 0.94, 0.86))
 	ahb.add_child(dawn_lbl)
 
 	var mid_lbl := Label.new()
-	mid_lbl.text = "•  " + ("VOLBY KAMPANĚ" if is_cs else "CAMPAIGN PATH") + "  •"
+	mid_lbl.text = "•  " + LialoI18n.tr_text("CAMPAIGN PATH", "VOLBY KAMPANĚ", lang) + "  •"
 	mid_lbl.add_theme_font_override("font", font_body)
 	mid_lbl.add_theme_font_size_override("font_size", 12)
 	mid_lbl.add_theme_color_override("font_color", Color(0.86, 0.80, 0.68))
 	ahb.add_child(mid_lbl)
 
 	var thr_lbl := Label.new()
-	thr_lbl.text = ("%s: %d" % ["TRŮN (Krčmář)" if is_cs else "THRONE (Keeper)", throne_cnt])
+	thr_lbl.text = ("%s: %d" % [LialoI18n.tr_text("THRONE (Keeper)", "TRŮN (Krčmář)", lang), throne_cnt])
 	thr_lbl.add_theme_font_override("font", font_disp)
 	thr_lbl.add_theme_font_size_override("font_size", 13)
 	thr_lbl.add_theme_color_override("font_color", Color(1.0, 0.48, 0.36))
@@ -163,11 +162,11 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		evb.add_theme_constant_override("separation", 6)
 		ecard.add_child(evb)
 
-		var ehb := Icons.make_icon_label_row(str(ed["icon"]), str(ed["cs" if is_cs else "en"]), 16, 13, ecol if unlocked else Color(0.58, 0.56, 0.60))
+		var ehb := Icons.make_icon_label_row(str(ed["icon"]), LialoI18n.tr_field(ed, "en", "cs", lang), 16, 13, ecol if unlocked else Color(0.58, 0.56, 0.60))
 		evb.add_child(ehb)
 
 		var btn := Button.new()
-		btn.text = ("PŘEHRÁT EPILOG" if is_cs else "REPLAY EPILOGUE") if unlocked else ("ZAMČENO V KAMPANI" if is_cs else "LOCKED IN CAMPAIGN")
+		btn.text = LialoI18n.tr_text("REPLAY EPILOGUE", "PŘEHRÁT EPILOG", lang) if unlocked else LialoI18n.tr_text("LOCKED IN CAMPAIGN", "ZAMČENO V KAMPANI", lang)
 		btn.disabled = not unlocked
 		btn.custom_minimum_size = Vector2(0, 30)
 		var cap_cid: String = cid

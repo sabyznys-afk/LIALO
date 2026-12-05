@@ -6,6 +6,12 @@ extends RefCounted
 
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
+const FONT_FALLBACK_SERIF_PATH := "res://assets/fonts/fallbacks/NotoSerif-Regular.ttf"
+const FONT_FALLBACK_SC_PATH := "res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf"
+const FONT_FALLBACK_JP_PATH := "res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf"
+const FONT_FALLBACK_KR_PATH := "res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf"
+const FONT_FALLBACK_SYM2_PATH := "res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf"
+const FONT_FALLBACK_SYM_PATH := "res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf"
 
 # Core Walnut & Aged Parchment Surfaces
 const BG_BACKDROP := Color(0.025, 0.020, 0.016, 0.86)
@@ -34,21 +40,68 @@ const CLASS_MERCHANT := Color(0.84, 0.65, 0.26, 1.0)
 const ACCENT_CRIMSON := Color(0.72, 0.24, 0.20, 1.0)
 
 static var _cached_fonts: Dictionary = {}
+static var _active_lang: String = "cs"
 
 
 static func clear_cache() -> void:
 	_cached_fonts.clear()
 
 
-static func _get_font(path: String) -> Font:
+static func _load_raw_font(path: String) -> Font:
 	if _cached_fonts.has(path):
 		return _cached_fonts[path] as Font
 	var f: Font = null
 	if ResourceLoader.exists(path):
 		f = load(path) as Font
+	if f != null:
+		_cached_fonts[path] = f
+	return f
+
+
+static func _build_fallback_array(include_body: bool, lang_code: String) -> Array[Font]:
+	var out: Array[Font] = []
+	if include_body:
+		var bf := _load_raw_font(FONT_BODY_PATH)
+		if bf != null:
+			out.append(bf)
+	var latin_cyr := _load_raw_font(FONT_FALLBACK_SERIF_PATH)
+	if latin_cyr != null:
+		out.append(latin_cyr)
+	var cjk_paths: Array[String] = [FONT_FALLBACK_SC_PATH, FONT_FALLBACK_JP_PATH, FONT_FALLBACK_KR_PATH]
+	if lang_code == "ja":
+		cjk_paths = [FONT_FALLBACK_JP_PATH, FONT_FALLBACK_SC_PATH, FONT_FALLBACK_KR_PATH]
+	elif lang_code == "ko":
+		cjk_paths = [FONT_FALLBACK_KR_PATH, FONT_FALLBACK_SC_PATH, FONT_FALLBACK_JP_PATH]
+	for p in cjk_paths + [FONT_FALLBACK_SYM2_PATH, FONT_FALLBACK_SYM_PATH]:
+		var cf := _load_raw_font(p)
+		if cf != null and not (cf in out):
+			out.append(cf)
+	return out
+
+
+static func _apply_fallbacks_to_font(path: String, f: Font) -> void:
+	if f is FontFile:
+		var is_disp := (path == FONT_DISPLAY_PATH)
+		(f as FontFile).fallbacks = _build_fallback_array(is_disp, _active_lang)
+
+
+static func refresh_font_fallbacks(lang_code: String) -> void:
+	_active_lang = lang_code if lang_code != "" else "cs"
+	for p in [FONT_BODY_PATH, FONT_DISPLAY_PATH]:
+		var f := _load_raw_font(p)
+		if f != null:
+			_apply_fallbacks_to_font(p, f)
+
+
+static func _get_font(path: String) -> Font:
+	var already := _cached_fonts.has(path)
+	var f := _load_raw_font(path)
 	if f == null:
 		f = ThemeDB.fallback_font
-	_cached_fonts[path] = f
+		_cached_fonts[path] = f
+		return f
+	if not already and (path == FONT_DISPLAY_PATH or path == FONT_BODY_PATH):
+		_apply_fallbacks_to_font(path, f)
 	return f
 
 
@@ -239,23 +292,40 @@ static func format_card_id(card_id: String, lang: String = "cs") -> String:
 			"E": rank_cs = "Eso"
 			_: return card_id
 		return "%s %s" % [suit_adj, rank_cs]
-	else:
-		var suit_en := ""
-		match s:
-			"CERVEN": suit_en = "Hearts"
-			"ZELEN", "LISTY": suit_en = "Leaves"
-			"ZALUD": suit_en = "Acorns"
-			"GULA", "KULE": suit_en = "Bells"
-			_: return card_id
-		var rank_en := ""
-		match r:
-			"7": rank_en = "7"
-			"8": rank_en = "8"
-			"9": rank_en = "9"
-			"10": rank_en = "10"
-			"D": rank_en = "Jack"
-			"H": rank_en = "Queen"
-			"K": rank_en = "King"
-			"E": rank_en = "Ace"
-			_: return card_id
-		return "%s of %s" % [rank_en, suit_en]
+	elif lang != "en":
+		var norm := LialoI18n.normalize_language(lang)
+		if norm != "en" and norm != "cs":
+			var suit_k := "hearts"
+			match s:
+				"CERVEN": suit_k = "hearts"
+				"ZELEN", "LISTY": suit_k = "leaves"
+				"ZALUD": suit_k = "acorns"
+				"GULA", "KULE": suit_k = "bells"
+				_: return card_id
+			var valid_ranks := ["7", "8", "9", "10", "D", "H", "K", "E"]
+			if not (r in valid_ranks):
+				return card_id
+			var s_en := "Hearts" if suit_k == "hearts" else ("Leaves" if suit_k == "leaves" else ("Acorns" if suit_k == "acorns" else "Bells"))
+			var r_en_map := {"7": "7", "8": "8", "9": "9", "10": "10", "D": "Jack", "H": "Queen", "K": "King", "E": "Ace"}
+			var s_tr := LialoI18n.tr_key_lang(norm, "ui.cards.suit." + suit_k, {}, s_en)
+			var r_tr := LialoI18n.tr_key_lang(norm, "ui.cards.rank." + r, {}, str(r_en_map[r]))
+			return LialoI18n.tr_key_lang(norm, "ui.cards.format", {"rank": r_tr, "suit": s_tr}, "%s of %s" % [r_tr, s_tr])
+	var suit_en := ""
+	match s:
+		"CERVEN": suit_en = "Hearts"
+		"ZELEN", "LISTY": suit_en = "Leaves"
+		"ZALUD": suit_en = "Acorns"
+		"GULA", "KULE": suit_en = "Bells"
+		_: return card_id
+	var rank_en := ""
+	match r:
+		"7": rank_en = "7"
+		"8": rank_en = "8"
+		"9": rank_en = "9"
+		"10": rank_en = "10"
+		"D": rank_en = "Jack"
+		"H": rank_en = "Queen"
+		"K": rank_en = "King"
+		"E": rank_en = "Ace"
+		_: return card_id
+	return "%s of %s" % [rank_en, suit_en]

@@ -1176,6 +1176,7 @@ func _ready() -> void:
 	_setup_audio_engine()
 	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
 	game_options = Catalog.load_options()
+	LialoI18n.set_language(str(game_options.get("language", "cs")))
 	Catalog.apply_keybindings(game_options)
 	woodcut_mode = 3
 	audio_volume_pct = int(game_options.get("sfx_volume", 85))
@@ -1932,7 +1933,7 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false, override_sta
 	_last_battle_era_idx = idx
 	_last_battle_stage_idx = st_idx
 	var story_cid := _get_pre_battle_story_comic_id(e_id, st_idx, run_tut)
-	var era_title := _tr("ENTERING DUEL — %s" % str(era.get("name", "TAVERN")).to_upper(), "NAČÍTÁNÍ DUELU — %s" % str(era.get("name_cs", "KRČMA")).to_upper())
+	var era_title := _tr("ENTERING DUEL — %s", "NAČÍTÁNÍ DUELU — %s") % (LialoI18n.tr_field(era, "name", "name_cs") if era.has("name") else _tr("TAVERN", "KRČMA")).to_upper()
 	_play_story_comic_once(story_cid, func():
 		show_ouroboros_loading(era_title, func():
 			var ge := get_node_or_null("/root/GameEvents")
@@ -2175,7 +2176,7 @@ func _build_main_menu() -> void:
 	menu_control.add_child(audio_pill)
 
 	lobby_options_btn = Button.new()
-	lobby_options_btn.text = "OPTIONS" if str(game_options.get("language", "en")) != "cs" else "NASTAVENÍ"
+	lobby_options_btn.text = _tr("OPTIONS", "NASTAVENÍ")
 	LialoIcons.apply_button_icon(lobby_options_btn, "gear", 16)
 	lobby_options_btn.anchor_left = 0.0
 	lobby_options_btn.anchor_top = 0.0
@@ -2198,7 +2199,7 @@ func _build_main_menu() -> void:
 		mp_dev.attach(self, menu_control)
 
 	var legal_footer := Label.new()
-	legal_footer.text = "© 2026 Fujira Studios. Všechna práva vyhrazena. • LIALO" if _is_cs() else "© 2026 Fujira Studios. All Rights Reserved.  •  LIALO"
+	legal_footer.text = _tr("© 2026 Fujira Studios. All Rights Reserved.  •  LIALO", "© 2026 Fujira Studios. Všechna práva vyhrazena. • LIALO")
 	legal_footer.anchor_left = 0.0
 	legal_footer.anchor_top = 1.0
 	legal_footer.anchor_bottom = 1.0
@@ -2291,7 +2292,7 @@ func _build_main_menu() -> void:
 	lobby_alpha_lbl.offset_right = 260
 	lobby_alpha_lbl.offset_bottom = -10
 	lobby_alpha_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, "Nahlásit chybu" if _is_cs() else "Report Bug"]
+	lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, _tr("Report Bug", "Nahlásit chybu")]
 	lobby_alpha_lbl.add_theme_font_override("font", LialoTheme.body_font())
 	lobby_alpha_lbl.add_theme_font_size_override("font_size", 12)
 	lobby_alpha_lbl.add_theme_color_override("font_color", Color(0.82, 0.75, 0.60, 0.72))
@@ -2554,9 +2555,6 @@ func _build_deck_selector_modal() -> void:
 		_close_animated_modal(collection_detail_modal)
 	)
 	det_btn_row.add_child(collection_det_close_btn)
-
-func _is_cs() -> bool:
-	return str(game_options.get("language", "en")) == "cs"
 
 func _clear_active_collection_hover() -> void:
 	if _active_collection_hover_reset.is_valid():
@@ -2885,7 +2883,7 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 
 	if is_equipped:
 		var eq_badge := Label.new()
-		eq_badge.text = "EQUIPPED" if not _is_cs() else "VYBAVENO"
+		eq_badge.text = _tr("EQUIPPED", "VYBAVENO")
 		eq_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		eq_badge.anchor_left = 0.0
 		eq_badge.anchor_right = 1.0
@@ -2919,7 +2917,7 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 		mp_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mp_vb.add_theme_constant_override("separation", 1)
 		var mp_lbl := Label.new()
-		mp_lbl.text = _tr("Unlocked (MP Ready)" if unlocked else "Locked", "Odemčeno (MP)" if unlocked else "Zamčeno")
+		mp_lbl.text = _tr("Unlocked (MP Ready)", "Odemčeno (MP)") if unlocked else _tr("Locked", "Zamčeno")
 		mp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mp_lbl.add_theme_font_override("font", _get_font(true))
@@ -3061,8 +3059,8 @@ func _build_48_card_fanned_ribbon(all_entries: Array[Dictionary]) -> Control:
 	holder.add_child(vb)
 
 	var info_lbl := Label.new()
-	var cs := _is_cs()
-	info_lbl.text = "CELÁ SADA KARET (48 KARET V ŘADĚ) — Najeď myší na libovolnou kartu v balíčku pro vytažení a otočení!" if cs else "FULL 48-CARD FANNED SET — Glide your mouse across the deck to pull out & reveal any card!"
+	var full_fan_hint := _tr("FULL 48-CARD FANNED SET — Glide your mouse across the deck to pull out & reveal any card!", "CELÁ SADA KARET (48 KARET V ŘADĚ) — Najeď myší na libovolnou kartu v balíčku pro vytažení a otočení!")
+	info_lbl.text = full_fan_hint
 	info_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_lbl.add_theme_font_override("font", _get_font(true))
 	info_lbl.add_theme_font_size_override("font_size", 15)
@@ -3087,7 +3085,7 @@ func _build_48_card_fanned_ribbon(all_entries: Array[Dictionary]) -> Control:
 				fan_canvas.set_meta("hov_idx", idx)
 				_play_sfx("card_hover", -13.0, 0.92 + float(idx) * 0.008)
 				var he: Dictionary = all_entries[idx]
-				var st_tag := (" [UNLOCKED]" if not cs else " [ODEMČENO]") if bool(he["unlocked"]) else (" [CHAINED]" if not cs else " [V ŘETĚZECH]")
+				var st_tag := _tr(" [UNLOCKED]", " [ODEMČENO]") if bool(he["unlocked"]) else _tr(" [CHAINED]", " [V ŘETĚZECH]")
 				info_lbl.text = "✦ %s  •  %s%s" % [str(he["title"]), str(he["sub"]), st_tag]
 				fan_canvas.queue_redraw()
 		elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -3098,7 +3096,7 @@ func _build_48_card_fanned_ribbon(all_entries: Array[Dictionary]) -> Control:
 	)
 	fan_canvas.mouse_exited.connect(func():
 		fan_canvas.set_meta("hov_idx", -1)
-		info_lbl.text = "CELÁ SADA KARET (48 KARET V ŘADĚ) — Najeď myší na libovolnou kartu v balíčku pro vytažení a otočení!" if cs else "FULL 48-CARD FANNED SET — Glide your mouse across the deck to pull out & reveal any card!"
+		info_lbl.text = full_fan_hint
 		fan_canvas.queue_redraw()
 	)
 	fan_canvas.draw.connect(func():
@@ -3198,7 +3196,7 @@ func _open_card_collection_detail(entry: Dictionary) -> void:
 		var src_suffix := (" • " + src_info) if src_info != "" else ""
 		col_det_badge.text = (_tr("Unlocked (MP Ready)", "Odemčeno (MP)") if unlocked else _tr("Locked", "Zamčeno")) + src_suffix
 	else:
-		col_det_badge.text = ("UNLOCKED IN COLLECTION" if not _is_cs() else "ODEMČENO VE SBÍRCE") if unlocked else ("CHAINED (LOCKED) — Win campaign matches or visit Bazaar to unlock!" if not _is_cs() else "ZAMČENO V ŘETĚZECH — Vyhraj zápasy v kampani nebo navštiv Obchod!")
+		col_det_badge.text = _tr("UNLOCKED IN COLLECTION", "ODEMČENO VE SBÍRCE") if unlocked else _tr("CHAINED (LOCKED) — Win campaign matches or visit Bazaar to unlock!", "ZAMČENO V ŘETĚZECH — Vyhraj zápasy v kampani nebo navštiv Obchod!")
 	col_det_badge.add_theme_color_override("font_color", Color(0.46, 0.96, 0.62) if unlocked else Color(0.86, 0.62, 0.36))
 	if is_instance_valid(_explain_back_btn):
 		_explain_back_btn.text = _tr("← Back to Deck Builder", "← Zpět do Tvorby balíčku")
@@ -3243,10 +3241,9 @@ func _rebuild_collection_view() -> void:
 		arsenal_forge_bg.visible = deck_modal.visible if is_instance_valid(deck_modal) else false
 		if arsenal_forge_bg.visible:
 			arsenal_forge_bg.trigger_magic_pulse(Color(0.38, 0.88, 1.0))
-	var cs := _is_cs()
-	var lang := "cs" if cs else "en"
+	var lang := str(game_options.get("language", "cs"))
 	if collection_title_lbl:
-		collection_title_lbl.text = "SBÍRKA KARET & ARZENÁL" if cs else "ARSENAL & CARD COLLECTION"
+		collection_title_lbl.text = _tr("ARSENAL & CARD COLLECTION", "SBÍRKA KARET & ARZENÁL")
 	if collection_flip_btn:
 		collection_flip_btn.text = _tr("Turn Back", "Otočit zpět") if collection_flip_all else _tr("Flip All", "Otočit vše")
 	if collection_close_btn:
@@ -3260,11 +3257,17 @@ func _rebuild_collection_view() -> void:
 	for k in ul_arr:
 		unlocked_cnt += 1
 	if collection_stats_lbl:
-		collection_stats_lbl.text = "%d / %d %s" % [mini(unlocked_cnt, total_cards), total_cards, "Odemčeno" if cs else "Unlocked"]
+		collection_stats_lbl.text = "%d / %d %s" % [mini(unlocked_cnt, total_cards), total_cards, _tr("Unlocked", "Odemčeno")]
 
 	var vis_rel_cnt := Catalog.TABLE_RELICS.size()
 	var pwr_cnt := Catalog.POWER_CARDS.size()
-	var tab_labels := ["Klasické karty (32)", "Mocné karty (%d)" % pwr_cnt, "Sady balíčků (5)", "Relikvie (%d) & Meče" % vis_rel_cnt, "Tvorba balíčku & Velká Pečeť"] if cs else ["Classic Cards (32)", "Power Cards (%d)" % pwr_cnt, "Choose Deck (5)", "Relics (%d) & Blades" % vis_rel_cnt, "Deck Builder & Grand Seal"]
+	var tab_labels := [
+		_tr("Classic Cards (32)", "Klasické karty (32)"),
+		_tr("Power Cards (%d)", "Mocné karty (%d)") % pwr_cnt,
+		_tr("Choose Deck (5)", "Sady balíčků (5)"),
+		_tr("Relics (%d) & Blades", "Relikvie (%d) & Meče") % vis_rel_cnt,
+		_tr("Deck Builder & Grand Seal", "Tvorba balíčku & Velká Pečeť"),
+	]
 	for ti in range(collection_tab_btns.size()):
 		var tb: Button = collection_tab_btns[ti]
 		if is_instance_valid(tb):
@@ -3290,8 +3293,22 @@ func _rebuild_collection_view() -> void:
 	if collection_flip_btn:
 		collection_flip_btn.visible = (collection_tab_idx != 4)
 
-	var suit_map := ({"CERVEN": "Srdce ♥", "ZELEN": "Listí ♠", "ZALUD": "Žaludy ♣", "GULA": "Koule ●"} if cs else {"CERVEN": "Hearts ♥", "ZELEN": "Leaves ♠", "ZALUD": "Acorns ♣", "GULA": "Bells ●"})
-	var rank_names := ({"7": "Sedma (7)", "8": "Osma (8 ∞)", "9": "Devítka (9)", "10": "Desítka (10)", "D": "Spodek (D)", "H": "Svršek (H)", "K": "Král (K)", "E": "Eso (E)"} if cs else {"7": "Seven (7)", "8": "Eight (8 ∞)", "9": "Nine (9)", "10": "Ten (10)", "D": "Jack (D)", "H": "Queen (H)", "K": "King (K)", "E": "Ace (E)"})
+	var suit_map := {
+		"CERVEN": _tr("Hearts ♥", "Srdce ♥"),
+		"ZELEN": _tr("Leaves ♠", "Listí ♠"),
+		"ZALUD": _tr("Acorns ♣", "Žaludy ♣"),
+		"GULA": _tr("Bells ●", "Koule ●"),
+	}
+	var rank_names := {
+		"7": _tr("Seven (7)", "Sedma (7)"),
+		"8": _tr("Eight (8 ∞)", "Osma (8 ∞)"),
+		"9": _tr("Nine (9)", "Devítka (9)"),
+		"10": _tr("Ten (10)", "Desítka (10)"),
+		"D": _tr("Jack (D)", "Spodek (D)"),
+		"H": _tr("Queen (H)", "Svršek (H)"),
+		"K": _tr("King (K)", "Král (K)"),
+		"E": _tr("Ace (E)", "Eso (E)"),
+	}
 	var pts_map := {"7": 7, "8": 8, "9": 9, "10": 10, "D": 12, "H": 16, "K": 18, "E": 20}
 	var rank_rules_en := {
 		"7": "Seven Attack: Rival draws +2 cards (stackable). If Rival fails to block with a 7 and draws, you score 3× Points (21 pts total per 7)!",
@@ -3325,12 +3342,12 @@ func _rebuild_collection_view() -> void:
 			var cls_id := Catalog.normalize_card_class(str(ce.get(ck, "NORMAL")))
 			var cls_d := Catalog.get_card_class_loc(cls_id, lang)
 			var is_ul := ck in ul_arr
-			var ab_desc := str((rank_rules_cs if cs else rank_rules_en).get(r_id, ""))
+			var ab_desc := _tr(str(rank_rules_en.get(r_id, "")), str(rank_rules_cs.get(r_id, "")))
 			if cls_id == "MERCHANT":
-				ab_desc = ("Kupec: NEMÁ bojovou schopnost, ale vyrazí +16g!") if cs else ("Guildsman Merchant: Skips ability — mints +16g Florins!")
+				ab_desc = _tr("Guildsman Merchant: Skips ability — mints +16g Florins!", "Kupec: NEMÁ bojovou schopnost, ale vyrazí +16g!")
 			var full_desc := "%s\n\n%s: %s\n%s" % [
 				ab_desc,
-				"Třída" if cs else "Class",
+				_tr("Class", "Třída"),
 				str(cls_d["name"]),
 				str(cls_d["desc"]),
 			]
@@ -3341,7 +3358,7 @@ func _rebuild_collection_view() -> void:
 				"col": cls_d["col"] if cls_id != "NORMAL" else s["col"],
 				"cap": "%s [%d]" % [ck.replace("CERVEN_", "♥").replace("ZELEN_", "♠").replace("ZALUD_", "♣").replace("GULA_", "●"), int(pts_map.get(r_id, 8))],
 				"title": "%s — %s" % [str(suit_map.get(s_id, s_id)), str(rank_names.get(r_id, r_id))],
-				"sub": _tr("%d Base Pts • %s" % [int(pts_map.get(r_id, 8)), str(cls_d["name"])], "%d Základ bodů • %s" % [int(pts_map.get(r_id, 8)), str(cls_d["name"])]),
+				"sub": (_tr("%d Base Pts • %s", "%d Základ bodů • %s") % [int(pts_map.get(r_id, 8)), str(cls_d["name"])]),
 				"desc": full_desc,
 			})
 	for pc_raw in Catalog.POWER_CARDS:
@@ -3361,7 +3378,7 @@ func _rebuild_collection_view() -> void:
 			"cap": "%s (+%d)" % [str(pc["short"]), int(pc["pts"])],
 			"title": str(pc["name"]),
 			"sub": _tr("%s • +%d Pts • %s", "%s • +%d b. • %s") % [str(suit_map.get(str(pc["suit"]), "")), int(pc["pts"]), str(pc["rarity"])],
-			"desc": "%s\n\n%s\n%s: %s" % [str(pc["power_line"]), str(pc["desc"]), ("Třída" if cs else "Class"), str(cls_d["name"])],
+			"desc": "%s\n\n%s\n%s: %s" % [str(pc["power_line"]), str(pc["desc"]), _tr("Class", "Třída"), str(cls_d["name"])],
 		})
 
 	_collection_entry_by_key.clear()
@@ -3396,7 +3413,7 @@ func _rebuild_collection_view() -> void:
 				"col": d["border_col"],
 				"cap": d_name,
 				"title": d_name,
-				"sub": _tr("ACTIVE DECK" if is_sel else "CLICK TO EQUIP DECK", "AKTIVNÍ BALÍČEK" if is_sel else "KLIKNUTÍM VYBER BALÍČEK"),
+				"sub": _tr("ACTIVE DECK", "AKTIVNÍ BALÍČEK") if is_sel else _tr("CLICK TO EQUIP DECK", "KLIKNUTÍM VYBER BALÍČEK"),
 				"desc": d_desc,
 				"on_select": func():
 					selected_deck_idx = deck_idx_cap
@@ -3467,7 +3484,7 @@ func _rebuild_collection_view() -> void:
 				"col": sw["trail_col"],
 				"cap": "%dg" % int(sw["cost"]),
 				"title": "" + str(sw["name"]),
-				"sub": _tr("EQUIPPED BLADE" if is_eq else ("UNLOCKED — Click to Equip" if is_own else ("Locked Blade • Bazaar: %d" % int(sw["cost"]))), "VYBAVENÁ ČEPEL" if is_eq else ("ODEMČENO — Klikni pro výběr" if is_own else ("Zamčeno • Obchod: %d" % int(sw["cost"])))),
+				"sub": _tr("EQUIPPED BLADE", "VYBAVENÁ ČEPEL") if is_eq else (_tr("UNLOCKED — Click to Equip", "ODEMČENO — Klikni pro výběr") if is_own else (_tr("Locked Blade • Bazaar: %d", "Zamčeno • Obchod: %d") % int(sw["cost"]))),
 				"desc": str(sw["desc"]),
 				"on_select": func():
 					if is_own:
@@ -3490,7 +3507,9 @@ func _build_options_modal() -> void:
 	options_3d.option_changed.connect(func(key: String, value: Variant):
 		match key:
 			"language":
-				game_options["language"] = str(value)
+				var nl := LialoI18n.normalize_language(str(value))
+				game_options["language"] = nl
+				LialoI18n.set_language(nl)
 				Catalog.save_options(game_options)
 				_refresh_options_ui(true)
 			"fullscreen":
@@ -3656,18 +3675,17 @@ func _open_options_modal() -> void:
 		options_3d.open_3d()
 
 func _refresh_options_ui(full_rebuild: bool = true) -> void:
-	var cs := _is_cs()
 	if is_instance_valid(lobby_dev_btn):
 		lobby_dev_btn.visible = Catalog.is_dev_tools_enabled()
 	if is_instance_valid(lobby_story_dev_btn):
 		lobby_story_dev_btn.visible = Catalog.is_dev_tools_enabled()
 	if is_instance_valid(lobby_alpha_lbl):
-		lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, "Nahlásit chybu" if cs else "Report Bug"]
+		lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, _tr("Report Bug", "Nahlásit chybu")]
 	if is_instance_valid(map_resume_btn):
-		map_resume_btn.text = "▶ Pokračovat v bitvě" if cs else "▶ Resume Battle"
-		map_resume_btn.tooltip_text = "Obnovit rozehraný souboj přesně tam, kde jsi skončil" if cs else "Resume your auto-saved in-progress duel"
+		map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")
+		map_resume_btn.tooltip_text = _tr("Resume your auto-saved in-progress duel", "Obnovit rozehraný souboj přesně tam, kde jsi skončil")
 	if lobby_options_btn:
-		lobby_options_btn.text = "NASTAVENÍ" if cs else "OPTIONS"
+		lobby_options_btn.text = _tr("OPTIONS", "NASTAVENÍ")
 		LialoIcons.apply_button_icon(lobby_options_btn, "gear", 16)
 	if is_instance_valid(options_3d):
 		var sk := "MAIN_MENU"
@@ -3707,7 +3725,6 @@ func _populate_menu_signs() -> void:
 	for c in signs_box.get_children():
 		c.queue_free()
 	menu_sign_visuals.clear()
-	var cs := _is_cs()
 
 	# Hero row: CAMPAIGN + TUTORIAL side by side on top (no subtitle clutter!)
 	var hero_row := HBoxContainer.new()
@@ -3716,7 +3733,7 @@ func _populate_menu_signs() -> void:
 	signs_box.add_child(hero_row)
 
 	hero_row.add_child(_create_wooden_sign(
-		"KAMPAŇ" if cs else "CAMPAIGN",
+		_tr("CAMPAIGN", "KAMPAŇ"),
 		0,
 		false,
 		Vector2(452, 108),
@@ -3731,7 +3748,7 @@ func _populate_menu_signs() -> void:
 	))
 
 	var tut_sign := _create_wooden_sign(
-		"TUTORIÁL" if cs else "TUTORIAL",
+		_tr("TUTORIAL", "TUTORIÁL"),
 		3,
 		false,
 		Vector2(252, 94),
@@ -3751,7 +3768,7 @@ func _populate_menu_signs() -> void:
 	signs_box.add_child(sub_row)
 
 	sub_row.add_child(_create_wooden_sign(
-		"SBÍRKA KARET" if cs else "ARSENAL",
+		_tr("ARSENAL", "SBÍRKA KARET"),
 		1,
 		false,
 		Vector2(268, 82),
@@ -3764,7 +3781,7 @@ func _populate_menu_signs() -> void:
 	))
 	var mp_unlocked := MpConfig.is_test_mp_available()
 	sub_row.add_child(_create_wooden_sign(
-		"VÍCE HRÁČŮ" if cs else "MULTIPLAYER",
+		_tr("MULTIPLAYER", "VÍCE HRÁČŮ"),
 		2,
 		not mp_unlocked,
 		Vector2(268, 82),
@@ -3777,7 +3794,7 @@ func _populate_menu_signs() -> void:
 				entry.call("open_lobby")
 	))
 	sub_row.add_child(_create_wooden_sign(
-		"RYCHLÁ HRA" if cs else "SKIRMISH",
+		_tr("SKIRMISH", "RYCHLÁ HRA"),
 		3,
 		false,
 		Vector2(268, 82),
@@ -3798,7 +3815,7 @@ func _populate_menu_signs() -> void:
 	shop_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	signs_box.add_child(shop_row)
 	shop_row.add_child(_create_wooden_sign(
-		"OBCHODNÍKŮV VŮZ" if cs else "PEDDLER'S SHOP",
+		_tr("PEDDLER'S SHOP", "OBCHODNÍKŮV VŮZ"),
 		1,
 		false,
 		Vector2(340, 74),
@@ -6382,22 +6399,18 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 	if not shop_items_box or not shop_gold_lbl:
 		return
 	var g := int(run_profile.get("gold", 0))
-	shop_gold_lbl.text = _tr("%d Florins" % g, "%d Zlaťáků" % g)
+	shop_gold_lbl.text = (_tr("%d Florins", "%d Zlaťáků") % g)
 	if after_win and not pending_post_loss_spoils.is_empty():
-		shop_title_lbl.text = _tr("CONSOLATION (+%dg • %s Crafted • Blessing ×%d)" % [
+		shop_title_lbl.text = _tr("CONSOLATION (+%dg • %s Crafted • Blessing ×%d)", "ÚTĚCHA (+%dg • %s ukována • Požehnání ×%d)") % [
 			int(pending_post_loss_spoils.get("gold", 35)),
-			str(pending_post_loss_spoils.get("upgraded_card", "Card")),
+			str(pending_post_loss_spoils.get("upgraded_card", _tr("Card", "Karta"))),
 			int(pending_post_loss_spoils.get("blessing", 1)),
-		], "ÚTĚCHA (+%d• %s ukována • Požehnání ×%d)" % [
-			int(pending_post_loss_spoils.get("gold", 35)),
-			str(pending_post_loss_spoils.get("upgraded_card", "Karta")),
-			int(pending_post_loss_spoils.get("blessing", 1)),
-		])
+		]
 		pending_post_loss_spoils.clear()
 	elif after_win and not last_victory_info.is_empty():
-		shop_title_lbl.text = _tr("★ VICTORY (+%d)  •  CHOOSE CARD UPGRADES ★" % int(last_victory_info.get("gold_earned", 40)), "★ VÍTĚZSTVÍ (+%d)  •  VYBER VYLEPŠENÍ KARET ★" % int(last_victory_info.get("gold_earned", 40)))
+		shop_title_lbl.text = (_tr("★ VICTORY (+%d)  •  CHOOSE CARD UPGRADES ★", "★ VÍTĚZSTVÍ (+%d)  •  VYBER VYLEPŠENÍ KARET ★") % int(last_victory_info.get("gold_earned", 40)))
 	else:
-		shop_title_lbl.text = _tr("✦ CARD UPGRADE FORGE (%d OFFERS) ✦" % shop_offers.size(), "✦ KOVÁRNA VYLEPŠENÍ KARET (%d NABÍDEK) ✦" % shop_offers.size())
+		shop_title_lbl.text = (_tr("✦ CARD UPGRADE FORGE (%d OFFERS) ✦", "✦ KOVÁRNA VYLEPŠENÍ KARET (%d NABÍDEK) ✦") % shop_offers.size())
 
 	for c in shop_items_box.get_children():
 		c.queue_free()
@@ -6429,7 +6442,9 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 					continue
 				var ul_e: Dictionary = ul_entry_v
 				var uk := str(ul_e.get("kind", ""))
-				var u_name := str(ul_e.get("name_cs" if _is_cs() else "name", ul_e.get("id", "")))
+				var u_name := LialoI18n.tr_field(ul_e, "name", "name_cs")
+				if u_name == "":
+					u_name = str(ul_e.get("id", ""))
 				var u_col: Color = ul_e.get("col", Color(1.0, 0.86, 0.34))
 				var kind_tag := ""
 				if uk == "power_card":
@@ -6571,7 +6586,7 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 			buy_btn.text = _tr("UPGRADED", "VYLEPŠENO")
 			buy_btn.disabled = true
 		else:
-			buy_btn.text = _tr("Upgrade (%d)" % cost, "Vylepšit (%d)" % cost)
+			buy_btn.text = (_tr("Upgrade (%d)", "Vylepšit (%d)") % cost)
 			buy_btn.disabled = (g < cost)
 			buy_btn.pressed.connect(func():
 				_buy_shop_offer(i)
@@ -6582,7 +6597,16 @@ func _get_current_sculptable_cards(include_powers: bool = false) -> Array[Dictio
 	var out: Array[Dictionary] = []
 	var suits := ["CERVEN", "ZELEN", "ZALUD", "GULA"]
 	var ranks := ["7", "8", "9", "10", "D", "H", "K", "E"]
-	var rnames := ({"7": "Sedma", "8": "Osma (∞)", "9": "Devítka", "10": "Desítka", "D": "Spodek", "H": "Svršek", "K": "Král", "E": "Eso"} if _is_cs() else {"7": "Seven", "8": "Eight (∞)", "9": "Nine", "10": "Ten", "D": "Jack", "H": "Queen", "K": "King", "E": "Ace"})
+	var rnames := {
+		"7": _tr("Seven", "Sedma"),
+		"8": _tr("Eight (∞)", "Osma (∞)"),
+		"9": _tr("Nine", "Devítka"),
+		"10": _tr("Ten", "Desítka"),
+		"D": _tr("Jack", "Spodek"),
+		"H": _tr("Queen", "Svršek"),
+		"K": _tr("King", "Král"),
+		"E": _tr("Ace", "Eso"),
+	}
 	var removed: Array = run_profile.get("removed_cards", [])
 	var overrides: Dictionary = run_profile.get("suit_overrides", {})
 	var editions: Dictionary = run_profile.get("card_editions", {})
@@ -6644,7 +6668,7 @@ func _open_sculpt_picker(offer_idx: int) -> void:
 	if act == "convert_suit":
 		sculpt_selected_suit = "CERVEN"
 	if sculpt_title_lbl:
-		sculpt_title_lbl.text = _tr("%s — Select Target Card" % str(off["title"]).to_upper(), "%s — Vyber kartu" % str(off["title"]).to_upper())
+		sculpt_title_lbl.text = (_tr("%s — Select Target Card", "%s — Vyber kartu") % str(off["title"]).to_upper())
 	if shop_modal:
 		shop_modal.visible = false
 	_rebuild_sculpt_grid()
@@ -6666,11 +6690,12 @@ func _rebuild_sculpt_grid() -> void:
 	if sculpt_suit_bar:
 		sculpt_suit_bar.visible = (act == "convert_suit")
 	if sculpt_desc_lbl:
-		var suit_sym := (
-			{"CERVEN": "♥ Srdce", "ZELEN": "♠ Listy", "ZALUD": "♣ Žaludy", "GULA": "♦ Kule"}
-			if _is_cs() else
-			{"CERVEN": "♥ Hearts", "ZELEN": "♠ Leaves", "ZALUD": "♣ Acorns", "GULA": "♦ Bells"}
-		)
+		var suit_sym := {
+			"CERVEN": _tr("♥ Hearts", "♥ Srdce"),
+			"ZELEN": _tr("♠ Leaves", "♠ Listy"),
+			"ZALUD": _tr("♣ Acorns", "♣ Žaludy"),
+			"GULA": _tr("♦ Bells", "♦ Kule"),
+		}
 		var extra := (_tr(" → Target: %s", " → Nová barva: %s") % str(suit_sym.get(sculpt_selected_suit, ""))) if act == "convert_suit" else ""
 		sculpt_desc_lbl.text = _tr("%s\nClassic Pool: %d cards%s", "%s\nKlasický balíček: %d karet%s") % [str(off["desc"]), classic_cnt, extra]
 
@@ -6690,7 +6715,7 @@ func _rebuild_sculpt_grid() -> void:
 		var ed_id := Catalog.normalize_card_class(str(entry["edition"]))
 		var tag := "*" if bool(entry["is_clone"]) else ("✦" if bool(entry["is_power"]) else "")
 		var ed_loc := Catalog.get_card_class_loc(ed_id, lang_code)
-		var ed_txt := ("\n[%s]" % str(ed_loc.get("name", ed_id))) if ed_id != "NORMAL" else _tr("\n[%dc]" % (22 if bool(entry["is_power"]) else int({"7":7,"8":8,"9":9,"10":10,"D":12,"H":16,"K":18,"E":20}.get(r_id, 10))), "\n[%d b.]" % (22 if bool(entry["is_power"]) else int({"7":7,"8":8,"9":9,"10":10,"D":12,"H":16,"K":18,"E":20}.get(r_id, 10))))
+		var ed_txt := ("\n[%s]" % str(ed_loc.get("name", ed_id))) if ed_id != "NORMAL" else (_tr("\n[%dc]", "\n[%d b.]") % (22 if bool(entry["is_power"]) else int({"7":7,"8":8,"9":9,"10":10,"D":12,"H":16,"K":18,"E":20}.get(r_id, 10))))
 		var title_s := str(entry["rname"]).substr(0, 7) if bool(entry["is_power"]) else r_id
 		btn.text = "%s %s%s%s" % [str(syms.get(s_id, "?")), title_s, tag, ed_txt]
 		btn.custom_minimum_size = Vector2(96, 56)
@@ -6925,7 +6950,7 @@ func _buy_shop_offer(idx: int) -> void:
 			chosen_k = cands[randi() % cands.size()]
 		ce[chosen_k] = Catalog.normalize_card_class(str(off["id"]))
 		run_profile["card_editions"] = ce
-		off["sub"] = _tr("Applied to " + chosen_k, "Aplikováno na " + chosen_k)
+		off["sub"] = _tr("Applied to %s", "Aplikováno na %s") % chosen_k
 	elif kind == "sword_skin":
 		var us: Array = run_profile.get("unlocked_swords", ["SWORD_IRON"])
 		var sid: String = str(off["id"])
@@ -6986,7 +7011,7 @@ func _rebuild_almanac_ui() -> void:
 			var lbl := Label.new()
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var w_tag := _tr(" [WILD]", " [DIVOKÁ]") if bool(pc.get("wild", false)) else ""
-			var o_tag := _tr(" • %d× IN DECK" % cnt, " • %d× V BALÍČKU" % cnt) if cnt > 0 else _tr(" • Shop", " • Obchod")
+			var o_tag := (_tr(" • %d× IN DECK", " • %d× V BALÍČKU") % cnt) if cnt > 0 else _tr(" • Shop", " • Obchod")
 			lbl.text = "✦ %s (%s%s, +%d %s) — %s%s\n%s" % [
 				str(pc["name"]), str(pc["rarity"]), w_tag, int(pc["pts"]), _tr("pts", "b."),
 				str(pc["power_line"]), o_tag, str(pc["desc"])
@@ -7146,7 +7171,7 @@ func _rebuild_almanac_ui() -> void:
 		hdr_row.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.14, 0.10, 0.06, 0.96), Color(0.95, 0.78, 0.34)))
 		var hdr_lbl := Label.new()
 		hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hdr_lbl.text = _tr("✦ CHRONICLE OF THE FIVE SEALS (%d / 5 Broken) — 22 Motion-Comic Chapters ✦" % broken_cnt, "✦ KRONIKA PĚTI PEČETÍ (%d / 5 Zlomeno) — 22 Komiksových kapitol ✦" % broken_cnt)
+		hdr_lbl.text = (_tr("✦ CHRONICLE OF THE FIVE SEALS (%d / 5 Broken) — 22 Motion-Comic Chapters ✦", "✦ KRONIKA PĚTI PEČETÍ (%d / 5 Zlomeno) — 22 Komiksových kapitol ✦") % broken_cnt)
 		hdr_lbl.add_theme_font_size_override("font_size", 15)
 		hdr_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
 		hdr_row.add_child(hdr_lbl)
@@ -7168,7 +7193,9 @@ func _rebuild_almanac_ui() -> void:
 			var seen := Catalog.has_seen_comic(run_profile, cid)
 			var pal: Dictionary = sc.get("palette", {})
 			var ac: Color = pal.get("accent", Color(0.95, 0.78, 0.34))
-			var act_tag := str(sc.get("act_tag_cs" if lang_code == "cs" else "act_tag_en", "STORY"))
+			var act_tag := LialoI18n.tr_field(sc, "act_tag_en", "act_tag_cs")
+			if act_tag == "":
+				act_tag = "STORY"
 			var row := PanelContainer.new()
 			row.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.11, 0.08, 0.06, 0.94) if seen else Color(0.08, 0.07, 0.08, 0.90), ac if seen else Color(0.36, 0.34, 0.36)))
 			var hb := HBoxContainer.new()
@@ -7176,7 +7203,9 @@ func _rebuild_almanac_ui() -> void:
 			row.add_child(hb)
 			var lbl := Label.new()
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var s_title := str(sc.get("title_cs" if lang_code == "cs" else "title_en", cid))
+			var s_title := LialoI18n.tr_field(sc, "title_en", "title_cs")
+			if s_title == "":
+				s_title = cid
 			var tag_s := _tr("[SEEN • REPLAY READY]", "[SHLÉDNUTO • PŘEHRÁT]") if seen else _tr("[LOCKED IN CAMPAIGN]", "[ZAMČENO V KAMPANI]")
 			lbl.text = "[%s]  %s  %s" % [act_tag, s_title, tag_s]
 			lbl.add_theme_font_size_override("font_size", 14)
@@ -7212,7 +7241,7 @@ func _refresh_map_roguelite_hud() -> void:
 	if map_gold_lbl:
 		map_gold_lbl.text = "%d  |  %s %d" % [int(run_profile.get("gold", 0)), _tr("Asc.", "Vzestup"), int(run_profile.get("ascension", 1))]
 	if is_instance_valid(map_seals_btn):
-		map_seals_btn.text = _tr("🜲 Seal %d" % int(run_profile.get("ascension", 1)), "🜲 Pečeť %d" % int(run_profile.get("ascension", 1)))
+		map_seals_btn.text = (_tr("🜲 Seal %d", "🜲 Pečeť %d") % int(run_profile.get("ascension", 1)))
 	if is_instance_valid(map_resume_btn):
 		map_resume_btn.visible = not BattleRulesEngineScript.load_mid_battle().is_empty()
 	if map_relics_row:
@@ -7495,7 +7524,7 @@ func _update_campaign_card(idx: int) -> void:
 		if end_unlk:
 			var ante := maxi(1, int(run_profile.get("endless_ante", 1)))
 			endless_toggle_btn.disabled = false
-			endless_toggle_btn.text = _tr("∞ ENDLESS ANTE %d" % ante, "∞ NEKONEČNÉ KOLO %d" % ante) if endless_mode_selected else _tr("∞ Epoch 6 (Ante %d)" % ante, "∞ Epocha 6 (Kolo %d)" % ante)
+			endless_toggle_btn.text = (_tr("∞ ENDLESS ANTE %d", "∞ NEKONEČNÉ KOLO %d") % ante) if endless_mode_selected else (_tr("∞ Epoch 6 (Ante %d)", "∞ Epocha 6 (Kolo %d)") % ante)
 		else:
 			endless_toggle_btn.disabled = true
 			endless_toggle_btn.text = _tr("Epoch 6 Endless", "Epocha 6 Nekonečná")
@@ -7512,13 +7541,13 @@ func _update_campaign_card(idx: int) -> void:
 	var deck_cnt: int = 32 - int(run_profile.get("removed_cards", []).size()) + int(run_profile.get("added_cards", []).size()) + int(run_profile.get("custom_cards", []).size())
 	var cur_d := str(run_profile.get("campaign_difficulty", "traveler"))
 	var bless_c := int(run_profile.get("retry_blessing", 0))
-	var bless_note := _tr("  •  Blessing ×%d (+%d)" % [bless_c, bless_c * 25], "  •  Požehnání ×%d (+%d)" % [bless_c, bless_c * 25]) if bless_c > 0 else ""
+	var bless_note := (_tr("  •  Blessing ×%d (+%d)", "  •  Požehnání ×%d (+%d)") % [bless_c, bless_c * 25]) if bless_c > 0 else ""
 	var deck_name := _tr(str(PLAYER_DECKS[selected_deck_idx]["name"]), str(PLAYER_DECKS[selected_deck_idx].get("name_cs", PLAYER_DECKS[selected_deck_idx]["name"])))
 	var era_name := _tr(str(era["name"]), str(era.get("name_cs", era["name"])))
 	if endless_mode_selected and end_unlk:
 		var ante := maxi(1, int(run_profile.get("endless_ante", 1)))
 		var es := Catalog.get_endless_stage_data(ante, asc, lang_code)
-		campaign_title_lbl.text = _tr("∞ EPOCH 6: ANTE %d (%s)" % [ante, era_name], "∞ EPOCHA 6: KOLO %d (%s)" % [ante, era_name])
+		campaign_title_lbl.text = (_tr("∞ EPOCH 6: ANTE %d (%s)", "∞ EPOCHA 6: KOLO %d (%s)") % [ante, era_name])
 		campaign_desc_lbl.text = _tr("Rival: %s   |   Goal: %d pts   |   +%dg\n✦ %s\nDeck: %s (%d • Asc. %d)", "Soupeř: %s   |   Cíl: %d b.   |   +%dg\n✦ %s\nBalíček: %s (%d • Vzest. %d)") % [
 			str(es["stage_name"]),
 			int(es["target_score"]),
@@ -7528,7 +7557,7 @@ func _update_campaign_card(idx: int) -> void:
 			deck_cnt,
 			asc,
 		]
-		campaign_play_btn.text = _tr("PLAY ∞ ANTE %d (%d pts)" % [ante, int(es["target_score"])], "HRÁT ∞ KOLO %d (%d b.)" % [ante, int(es["target_score"])])
+		campaign_play_btn.text = (_tr("PLAY ∞ ANTE %d (%d pts)", "HRÁT ∞ KOLO %d (%d b.)") % [ante, int(es["target_score"])])
 	else:
 		var goal_pts := Catalog.compute_target_score(e_id, st_idx, asc, 0, cur_d)
 		var clr_star := " ★" if bool(run_profile.get("era_cleared", {}).get(e_id, false)) else ""
@@ -7536,7 +7565,7 @@ func _update_campaign_card(idx: int) -> void:
 		var twist := _tr(str(st_data.get("boss_desc", "")), str(st_data.get("boss_desc_cs", st_data.get("boss_desc", ""))))
 		var twist_line := ("✦ %s\n" % twist) if twist != "" else ""
 
-		campaign_title_lbl.text = _tr("%s  —  Stage %d/4%s" % [era_name, st_idx + 1, clr_star], "%s  —  Zápas %d/4%s" % [era_name, st_idx + 1, clr_star])
+		campaign_title_lbl.text = (_tr("%s  —  Stage %d/4%s", "%s  —  Zápas %d/4%s") % [era_name, st_idx + 1, clr_star])
 		campaign_desc_lbl.text = _tr("Rival: %s   |   Goal: %d pts   |   +%dg\n%sDeck: %s (%d • Asc. %d)%s", "Soupeř: %s   |   Cíl: %d b.   |   +%dg\n%sBalíček: %s (%d • Vzest. %d)%s") % [
 			rival_name,
 			goal_pts,
@@ -7550,7 +7579,7 @@ func _update_campaign_card(idx: int) -> void:
 		var era_unlocked := Catalog.is_era_unlocked(run_profile, e_id)
 		campaign_play_btn.disabled = not era_unlocked
 		if era_unlocked:
-			campaign_play_btn.text = _tr("OPEN REGION (%d/4)" % [st_idx + 1], "OTEVŘÍT MAPU (%d/4)" % [st_idx + 1])
+			campaign_play_btn.text = (_tr("OPEN REGION (%d/4)", "OTEVŘÍT MAPU (%d/4)") % [st_idx + 1])
 		else:
 			campaign_play_btn.text = _tr("🔒 LOCKED — CLEAR PREVIOUS ERA", "🔒 ZAMČENO — DOKONČI PŘEDCHOZÍ ÉRU")
 
@@ -7643,7 +7672,7 @@ func _apply_woodcut_mode(_mode_idx: int, sync_battle: bool = true) -> void:
 	if map_woodcut_mat:
 		map_woodcut_mat.set_shader_parameter("print_mode", 3)
 	if map_print_btn:
-		map_print_btn.text = "Ultra Detailní" if _is_cs() else "Ultra Detailed"
+		map_print_btn.text = _tr("Ultra Detailed", "Ultra Detailní")
 		map_print_btn.visible = false
 	if sync_battle and battle_3d and battle_3d.has_method("set_print_mode"):
 		battle_3d.set_print_mode(3)
@@ -7845,10 +7874,8 @@ func _trigger_alpha_bug_report() -> void:
 	_play_sfx("ui_click")
 	var res := AlphaDiagnosticsScript.capture_bug_report(self)
 	if bool(res.get("ok", false)):
-		_show_alpha_toast(_tr(
-			"Bug report saved & copied to clipboard!\n%s" % str(res.get("report_path", "")),
-			"Hlášení chyby uloženo a zkopírováno do schránky!\n%s" % str(res.get("report_path", ""))
-		), 4.5)
+		_show_alpha_toast((_tr(
+			"Bug report saved & copied to clipboard!\n%s", "Hlášení chyby uloženo a zkopírováno do schránky!\n%s") % str(res.get("report_path", ""))), 4.5)
 	else:
 		_show_alpha_toast(_tr("Could not write bug report.", "Nepodařilo se uložit hlášení chyby."), 3.0)
 
@@ -7899,9 +7926,8 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 	vb.add_theme_constant_override("separation", 12)
 	pan.add_child(vb)
 
-	var cs := _is_cs()
 	var title := Label.new()
-	title.text = ("VÍTEJ V LIALO — RYCHLÉ NASTAVENÍ (%s)" if cs else "WELCOME TO LIALO — QUICK SETUP (%s)") % Catalog.ALPHA_VERSION
+	title.text = _tr("WELCOME TO LIALO — QUICK SETUP (%s)", "VÍTEJ V LIALO — RYCHLÉ NASTAVENÍ (%s)") % Catalog.ALPHA_VERSION
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", LialoTheme.display_font())
 	title.add_theme_font_size_override("font_size", 22)
@@ -7914,16 +7940,16 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		vb.add_child(rules_hb)
 		var cards_data := [
 			[
-				"1. BARVA & HODNOTA" if cs else "1. SUIT OR RANK",
-				"Polož kartu stejné barvy (♥ ● ♠ ♣) nebo stejné hodnoty jako vrchní karta na stole. Nemůžeš-li hrát, lízneš si 1 kartu." if cs else "Play a card matching the table's Suit or Rank. If you cannot play, draw 1 card."
+				_tr("1. SUIT OR RANK", "1. BARVA & HODNOTA"),
+				_tr("Play a card matching the table's Suit or Rank. If you cannot play, draw 1 card.", "Polož kartu stejné barvy (♥ ● ♠ ♣) nebo stejné hodnoty jako vrchní karta na stole. Nemůžeš-li hrát, lízneš si 1 kartu.")
 			],
 			[
-				"2. SPECIÁLNÍ PRŠÍ KARTY" if cs else "2. PRŠÍ SPECIALS",
-				"• Sedma (7): Soupeř lízne +2 (přebij Sedmou!)\n• Eso (E): Stopka & -1 ♥ HP\n• Svršek (H): Mění barvu kdykoli!" if cs else "• Seven (7): Rival draws +2 (stack 7s!)\n• Ace (E): Skip turn & -1 ♥ HP\n• Queen (H): Wild — choose any suit!"
+				_tr("2. PRŠÍ SPECIALS", "2. SPECIÁLNÍ PRŠÍ KARTY"),
+				_tr("• Seven (7): Rival draws +2 (stack 7s!)\n• Ace (E): Skip turn & -1 ♥ HP\n• Queen (H): Wild — choose any suit!", "• Sedma (7): Soupeř lízne +2 (přebij Sedmou!)\n• Eso (E): Stopka & -1 ♥ HP\n• Svršek (H): Mění barvu kdykoli!")
 			],
 			[
-				"3. KOMBA & VÝHRA" if cs else "3. COMBOS & VICTORY",
-				"Pravým klikem nebo [E] spoj karty stejné hodnoty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO vyprázdněním ruky." if cs else "Right-click or [E] to stage matching ranks for 2×–4× Combos! Win by hitting Target Score OR emptying your hand."
+				_tr("3. COMBOS & VICTORY", "3. KOMBA & VÝHRA"),
+				_tr("Right-click or [E] to stage matching ranks for 2×–4× Combos! Win by hitting Target Score OR emptying your hand.", "Pravým klikem nebo [E] spoj karty stejné hodnoty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO vyprázdněním ruky.")
 			],
 		]
 		for cd in cards_data:
@@ -7956,10 +7982,9 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		body.add_theme_font_override("font", LialoTheme.body_font())
 		body.add_theme_font_size_override("font_size", 14)
 		body.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
-		body.text = (
+		body.text = _tr(
+			"Customize your comfort before Duel 1 — every setting can be changed anytime via Options ([ESC]). Press [F12] anytime to save a bug report + screenshot.",
 			"Nastav si pohodlí ještě před první bitvou — všechny volby lze kdykoli změnit v Nastavení ([ESC]). Hlášení chyb a screenshot uložíš kdykoli klávesou [F12]."
-			if cs else
-			"Customize your comfort before Duel 1 — every setting can be changed anytime via Options ([ESC]). Press [F12] anytime to save a bug report + screenshot."
 		)
 		vb.add_child(body)
 
@@ -7969,12 +7994,15 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		grid.add_theme_constant_override("v_separation", 8)
 		vb.add_child(grid)
 
+		var cur_lang := LialoI18n.normalize_language(str(game_options.get("language", "cs")))
 		var lang_b := Button.new()
 		lang_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lang_b.text = ("Jazyk: Čeština" if cs else "Language: English")
+		lang_b.text = "%s: %s" % [_tr("Language", "Jazyk"), LialoI18n.get_language_label(cur_lang)]
 		LialoTheme.apply_button(lang_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
 		lang_b.pressed.connect(func():
-			game_options["language"] = "en" if cs else "cs"
+			var next_l := LialoI18n.get_next_language(cur_lang)
+			game_options["language"] = next_l
+			LialoI18n.set_language(next_l)
 			Catalog.save_options(game_options)
 			_refresh_options_ui(true)
 			_rebuild_welcome_setup_modal(false)
@@ -7984,7 +8012,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		var lt_on := bool(game_options.get("large_text_mode", false))
 		var lt_b := Button.new()
 		lt_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lt_b.text = ("Velké písmo HUD: Zapnuto" if lt_on else "Velké písmo HUD: Vypnuto") if cs else ("Large Text HUD: ON" if lt_on else "Large Text HUD: OFF")
+		lt_b.text = _tr("Large Text HUD: ON", "Velké písmo HUD: Zapnuto") if lt_on else _tr("Large Text HUD: OFF", "Velké písmo HUD: Vypnuto")
 		LialoTheme.apply_button(lt_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
 		lt_b.pressed.connect(func():
 			var nv := not bool(game_options.get("large_text_mode", false))
@@ -7999,7 +8027,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		var cb_on := bool(game_options.get("colorblind_suits", false))
 		var cb_b := Button.new()
 		cb_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cb_b.text = ("Barvoslepé symboly: Zapnuto" if cb_on else "Barvoslepé symboly: Vypnuto") if cs else ("Colorblind Suits: ON" if cb_on else "Colorblind Suits: OFF")
+		cb_b.text = _tr("Colorblind Suits: ON", "Barvoslepé symboly: Zapnuto") if cb_on else _tr("Colorblind Suits: OFF", "Barvoslepé symboly: Vypnuto")
 		LialoTheme.apply_button(cb_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
 		cb_b.pressed.connect(func():
 			var nv := not bool(game_options.get("colorblind_suits", false))
@@ -8014,7 +8042,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		var cur_t := Catalog.normalize_turn_timer(int(game_options.get("turn_timer_sec", 35)))
 		var tm_b := Button.new()
 		tm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tm_b.text = ("Limit tahu: Bez limitu" if cur_t <= 0 else "Limit tahu: %d s" % cur_t) if cs else ("Turn Timer: No Limit" if cur_t <= 0 else "Turn Timer: %ds" % cur_t)
+		tm_b.text = _tr("Turn Timer: No Limit", "Limit tahu: Bez limitu") if cur_t <= 0 else (_tr("Turn Timer: %ds", "Limit tahu: %d s") % cur_t)
 		LialoTheme.apply_button(tm_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
 		tm_b.pressed.connect(func():
 			var t_ord: Array[int] = [0, 35, 45, 60]
@@ -8028,11 +8056,11 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		var cur_d := str(run_profile.get("campaign_difficulty", "traveler"))
 		var diff_b := Button.new()
 		diff_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var d_lbl := ("Obtížnost: Poutník (×1.0)" if cs else "Difficulty: Traveler (×1.0)")
+		var d_lbl := _tr("Difficulty: Traveler (×1.0)", "Obtížnost: Poutník (×1.0)")
 		if cur_d == "classic":
-			d_lbl = ("Obtížnost: Stratég (×1.28)" if cs else "Difficulty: Strategist (×1.28)")
+			d_lbl = _tr("Difficulty: Strategist (×1.28)", "Obtížnost: Stratég (×1.28)")
 		elif cur_d == "master":
-			d_lbl = ("Obtížnost: Mistr (×1.59)" if cs else "Difficulty: Master (×1.59)")
+			d_lbl = _tr("Difficulty: Master (×1.59)", "Obtížnost: Mistr (×1.59)")
 		diff_b.text = d_lbl
 		LialoTheme.apply_button(diff_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
 		diff_b.pressed.connect(func():
@@ -8048,7 +8076,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		var vet_on := bool(game_options.get("veteran_unlock_all", false))
 		var vet_b := Button.new()
 		vet_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vet_b.text = ("Onboarding: Veterán (Vše hned)" if vet_on else "Onboarding: Postupný") if cs else ("Onboarding: Veteran (All Now)" if vet_on else "Onboarding: Paced")
+		vet_b.text = _tr("Onboarding: Veteran (All Now)", "Onboarding: Veterán (Vše hned)") if vet_on else _tr("Onboarding: Paced", "Onboarding: Postupný")
 		LialoTheme.apply_button(vet_b, LialoTheme.BORDER_BRONZE, true, 14, 6)
 		vet_b.pressed.connect(func():
 			game_options["veteran_unlock_all"] = not vet_on
@@ -8063,7 +8091,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 	vb.add_child(btn_hb)
 
 	var guide_btn := Button.new()
-	guide_btn.text = ("← Zpět na nastavení" if show_prsi_rules else "Jak se hraje Prší?") if cs else ("← Back to Setup" if show_prsi_rules else "How to Play Prší?")
+	guide_btn.text = _tr("← Back to Setup", "← Zpět na nastavení") if show_prsi_rules else _tr("How to Play Prší?", "Jak se hraje Prší?")
 	guide_btn.custom_minimum_size = Vector2(220, 42)
 	LialoTheme.apply_button(guide_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	guide_btn.pressed.connect(func():
@@ -8072,7 +8100,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 	btn_hb.add_child(guide_btn)
 
 	var ok_btn := Button.new()
-	ok_btn.text = "Začít hrát [SPACE]" if cs else "Start Playing [SPACE]"
+	ok_btn.text = _tr("Start Playing [SPACE]", "Začít hrát [SPACE]")
 	ok_btn.custom_minimum_size = Vector2(240, 42)
 	LialoTheme.apply_button(ok_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
 	LialoIcons.apply_button_icon(ok_btn, "check", 16)
