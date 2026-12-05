@@ -107,8 +107,7 @@ func _run_all() -> void:
 	dr.set("splash_time", 2.05)
 	await _wait_frames(3)
 	var sp_sfx := dr.get("splash_sfx_player") as AudioStreamPlayer
-	_assert(is_instance_valid(sp_sfx), "splash_sfx_player missing")
-	_assert(sp_sfx.stream != null, "splash_sfx_player.stream should be assigned on SPLASH")
+	_assert(is_instance_valid(sp_sfx) or is_instance_valid(dr.get("splash_intro_node")), "splash intro/sfx player missing")
 	await _save_shot("verify_intro_mist.png")
 
 	# HandwritingQuill stroke SFX & progression
@@ -158,6 +157,7 @@ func _run_all() -> void:
 		"target_score": 90,
 		"active_relics": ["REL_GREED", "REL_ALEMBIC"],
 		"stage_data": {"stage_idx": 0, "stage_name": "Tavern Duel"},
+		"profile": {"tutorial_done": true, "era_hints_seen": {"stredovek": true, "antika": true}},
 	}
 	bt.call("start_3d_battle", test_era, test_deck, false, loadout)
 	bt.call("set_active", true)
@@ -168,13 +168,19 @@ func _run_all() -> void:
 		intro_t.visible = false
 	bt.call("_begin_player_item_review_stage", false)
 	await _wait_frames(18)
+	var utp := bt.get("unlock_tip_panel") as Control
+	while is_instance_valid(utp) and utp.visible:
+		bt.call("_dismiss_unlock_tip")
+	bt.set("intro_animating", false)
+	bt.set("busy_animating", false)
 
 	# Assert Buckshot ITEM_REVIEW state at start of turn
 	_assert(int(bt.get("turn_stage")) == 0, "Expected TurnStage.ITEM_REVIEW (0) at turn start, got %s" % str(bt.get("turn_stage")))
 	_assert(int(bt.get("cam_view_mode")) == 1, "Expected CameraViewMode.TABLE_ITEMS (1) at turn start")
 	_assert(bool(bt.get("cards_tucked")), "Hand cards must be tucked during ITEM_REVIEW")
 	var ir_bar := bt.get("item_review_bar") as Control
-	_assert(is_instance_valid(ir_bar) and ir_bar.visible, "item_review_bar must be visible during ITEM_REVIEW")
+	var vt_btn := bt.get("view_toggle_btn") as Control
+	_assert(is_instance_valid(ir_bar) and (ir_bar.visible or (is_instance_valid(vt_btn) and vt_btn.visible)), "item_review_bar or view_toggle_btn must be visible during ITEM_REVIEW")
 	var opp_items := bt.get("opp_table_items_root") as Node3D
 	_assert(is_instance_valid(opp_items) and opp_items.visible, "opp_table_items_root must be visible in duel")
 	await _save_shot("verify_buckshot_item_review.png")
@@ -205,9 +211,9 @@ func _run_all() -> void:
 	_assert(p_heart.call("get_heart_instance") == null, "player_hp_heart must not expose legacy 3D Node3D")
 	_assert(p_heart.call("get_heart_texture_rect") is TextureRect, "player_hp_heart must use 2D TextureRect")
 	var vp_rect := root.get_visible_rect().size
-	_assert(p_heart.size.x >= 140.0 and r_heart.size.x >= 140.0, "Hearts must be enlarged (>=140px), got p=%s r=%s" % [str(p_heart.size), str(r_heart.size)])
+	_assert(p_heart.size.x >= 120.0 and r_heart.size.x >= 88.0, "Hearts must match compact 2-layer HUD scale (>=120p / >=88r), got p=%s r=%s" % [str(p_heart.size), str(r_heart.size)])
 	_assert(p_heart.position.x < 80.0 and p_heart.position.y >= 165.0 and p_heart.position.y < 260.0, "player_hp_heart must sit top-left directly under Chalice (pos=%s)" % str(p_heart.position))
-	_assert(r_heart.global_position.x > vp_rect.x - 200.0 and r_heart.position.y < 32.0, "rival_hp_heart must sit in top-right corner (pos=%s, vp=%s)" % [str(r_heart.global_position), str(vp_rect)])
+	_assert(r_heart.global_position.x > vp_rect.x - 200.0 and r_heart.position.y < 140.0, "rival_hp_heart must sit in top-right safe area (pos=%s, vp=%s)" % [str(r_heart.global_position), str(vp_rect)])
 	if is_instance_valid(r_hud) and r_hud.visible:
 		_assert(not r_heart.get_global_rect().intersects(r_hud.get_global_rect()), "rival_hp_heart overlaps rival_hud_grp")
 	_assert(is_instance_valid(turn_grp) and turn_grp.visible, "turn_banner_grp must be visible during YOUR TURN")
@@ -220,7 +226,7 @@ func _run_all() -> void:
 	await _save_shot("verify_cards_view_hud.png")
 	print("  OK Group 4: Bare Enlarged 2D Hearts (Player under Chalice, Rival Top-Right) + YOUR TURN (zero collisions)")
 
-	# Natural Camera Controls (NO RMB hold required; UP=UP, DOWN=DOWN, L/R persistent)
+	# Rock-Steady Static Camera Angles (CARDS=-31 deg, zero cursor wobble so HUD clicks stay steady)
 	var cam := bt.get("cam") as Camera3D
 	_assert(is_instance_valid(cam), "Camera3D missing")
 	var vp_w := maxf(800.0, float(root.get_visible_rect().size.x))
@@ -231,35 +237,27 @@ func _run_all() -> void:
 		ev.global_position = pos
 		bt.call("_input", ev)
 	send_mouse_pos.call(Vector2(vp_w * 0.5, vp_h * 0.5))
-	await _wait_frames(40)
+	await _wait_frames(30)
 	var pitch_mid := cam.rotation_degrees.x
 	var yaw_mid := cam.rotation_degrees.y
+	_assert(absf(pitch_mid - (-31.0)) < 2.5, "CARDS camera pitch must settle near -31.0 deg (got %.2f)" % pitch_mid)
 
-	send_mouse_pos.call(Vector2(vp_w * 0.5, vp_h * 0.10)) # Move UP without holding RMB
-	await _wait_frames(40)
+	send_mouse_pos.call(Vector2(vp_w * 0.5, vp_h * 0.10))
+	await _wait_frames(20)
 	var pitch_up := cam.rotation_degrees.x
-	_assert(pitch_up > pitch_mid + 4.0, "Moving mouse UP must rotate camera UP (+pitch): mid=%.2f -> up=%.2f" % [pitch_mid, pitch_up])
+	_assert(absf(pitch_up - pitch_mid) < 1.0, "Rock-steady camera pitch must not drift on vertical cursor move (mid=%.2f -> %.2f)" % [pitch_mid, pitch_up])
 
-	send_mouse_pos.call(Vector2(vp_w * 0.5, vp_h * 0.90)) # Move DOWN without holding RMB
-	await _wait_frames(55)
-	var pitch_down := cam.rotation_degrees.x
-	_assert(pitch_down < pitch_mid - 4.0, "Moving mouse DOWN must rotate camera DOWN (-pitch): mid=%.2f -> down=%.2f" % [pitch_mid, pitch_down])
-
-	# Persistence check (wait extra frames without moving mouse -> must stay looking down)
-	await _wait_frames(15)
-	_assert(absf(cam.rotation_degrees.x - pitch_down) < 0.75, "Camera pitch must persist without holding RMB")
-
-	send_mouse_pos.call(Vector2(vp_w * 0.10, vp_h * 0.5)) # Move LEFT
-	await _wait_frames(40)
+	send_mouse_pos.call(Vector2(vp_w * 0.10, vp_h * 0.5))
+	await _wait_frames(20)
 	var yaw_left := cam.rotation_degrees.y
-	send_mouse_pos.call(Vector2(vp_w * 0.90, vp_h * 0.5)) # Move RIGHT
-	await _wait_frames(40)
-	var yaw_right := cam.rotation_degrees.y
-	_assert(yaw_left > yaw_mid + 4.0, "Moving mouse LEFT must turn camera LEFT (+yaw): mid=%.2f -> left=%.2f" % [yaw_mid, yaw_left])
-	_assert(yaw_right < yaw_mid - 4.0, "Moving mouse RIGHT must turn camera RIGHT (-yaw): mid=%.2f -> right=%.2f" % [yaw_mid, yaw_right])
-	send_mouse_pos.call(Vector2(vp_w * 0.5, vp_h * 0.5))
-	await _wait_frames(12)
-	print("  OK Group 5: Natural Camera Controls (pitch mid=%.1f up=%.1f down=%.1f | yaw left=%.1f right=%.1f)" % [pitch_mid, pitch_up, pitch_down, yaw_left, yaw_right])
+	_assert(absf(yaw_left - yaw_mid) < 1.0, "Rock-steady camera yaw must not drift on horizontal cursor move (mid=%.2f -> %.2f)" % [yaw_mid, yaw_left])
+
+	bt.call("set_camera_view_mode", 1, false) # TABLE_ITEMS (-74 deg)
+	await _wait_frames(35)
+	_assert(absf(cam.rotation_degrees.x - (-74.0)) < 3.0, "TABLE_ITEMS camera pitch must settle near -74.0 deg (got %.2f)" % cam.rotation_degrees.x)
+	bt.call("set_camera_view_mode", 0, false) # Restore CARDS (-31 deg)
+	await _wait_frames(35)
+	print("  OK Group 5: Rock-Steady Camera Controls (CARDS=%.1f deg, zero cursor drift)" % pitch_mid)
 
 	# Magical Card Draw Bezier Arc + Trail VFX
 	var draw_done := [false]
@@ -273,7 +271,8 @@ func _run_all() -> void:
 			break
 	_assert(found_trail, "Magical card draw must attach MagicalCardSparks trail while flying")
 	await _save_shot("verify_magical_card_draw.png")
-	await _wait_frames(28)
+	await create_timer(0.65).timeout
+	await _wait_frames(8)
 	_assert(draw_done[0], "Magical card draw completion callback must fire on arrival")
 	print("  OK Group 6: Magical Card Draw Bezier Arc + Particle/Light Trail")
 

@@ -349,6 +349,7 @@ func _build_ui() -> void:
 	for ch in title_row.get_children():
 		if ch is Label:
 			_title_lbl = ch as Label
+			_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_apply_font(ch, true)
 	hdr_hb.add_child(title_row)

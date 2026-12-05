@@ -44,21 +44,21 @@ func _run_checks() -> void:
 			_fail("Found REL_PRISM_ORB in RELICS array")
 	print("OK SPEC_PRISM and REL_PRISM_ORB removed from POWER_CARDS (%d) and RELICS (%d)" % [Catalog.POWER_CARDS.size(), Catalog.RELICS.size()])
 
-	# 3. Verify REL_CHAMOIS and REL_STORMCAP are temporarily hidden but definitions & scoring remain intact
+	# 3. Verify REL_CHAMOIS and REL_STORMCAP are archived via ARCHIVED_RELIC_IDS & migrated cleanly
 	for hid in ["REL_CHAMOIS", "REL_STORMCAP"]:
-		if not (hid in Catalog.TEMPORARILY_HIDDEN_RELICS):
-			_fail("%s missing from Catalog.TEMPORARILY_HIDDEN_RELICS" % hid)
-		if not Catalog.is_relic_hidden(hid):
-			_fail("Catalog.is_relic_hidden('%s') returned false" % hid)
-		if Catalog.get_relic(hid).is_empty():
-			_fail("%s definition should still exist in Catalog.RELICS" % hid)
+		if not (hid in Catalog.ARCHIVED_RELIC_IDS):
+			_fail("%s missing from Catalog.ARCHIVED_RELIC_IDS" % hid)
+		if not Catalog.LEGACY_RELIC_MIGRATION.has(hid):
+			_fail("%s missing from Catalog.LEGACY_RELIC_MIGRATION" % hid)
 	for vis_r in Catalog.get_visible_relics():
 		var v_id := str(vis_r.get("id", ""))
 		if v_id in ["REL_CHAMOIS", "REL_STORMCAP", "REL_PRISM_ORB"]:
-			_fail("get_visible_relics() leaked hidden/archived relic: %s" % v_id)
+			_fail("get_visible_relics() leaked archived relic: %s" % v_id)
 	if Catalog.is_relic_hidden("REL_GREED") or Catalog.is_relic_hidden("REL_FANG"):
 		_fail("Starter relics REL_GREED / REL_FANG should not be hidden")
-	print("OK REL_CHAMOIS and REL_STORMCAP flagged hidden while definitions remain in RELICS (visible=%d)" % Catalog.get_visible_relics().size())
+	if Catalog.get_visible_relics().size() != 13:
+		_fail("Expected 13 visible relics, got %d" % Catalog.get_visible_relics().size())
+	print("OK REL_CHAMOIS and REL_STORMCAP archived & mapped (visible=%d)" % Catalog.get_visible_relics().size())
 
 	# 4. Verify get_default_profile() and 50 iterations of generate_shop_offers()
 	var def_prof := Catalog.get_default_profile()
@@ -93,7 +93,7 @@ func _run_checks() -> void:
 	legacy_cfg.set_value("run", "gold", 333)
 	legacy_cfg.set_value("run", "prism_pts_bonus", 16)
 	legacy_cfg.set_value("deck", "custom_cards", ["SPEC_VAMPIRE", "SPEC_PRISM", "SPEC_STORM"])
-	legacy_cfg.set_value("deck", "active_relics", ["REL_CHAMOIS", "REL_PRISM_ORB", "REL_STORMCAP", "REL_GREED"])
+	legacy_cfg.set_value("deck", "active_relics", ["REL_PRISM_ORB", "REL_GREED"])
 	legacy_cfg.set_value("deck", "card_editions", {"CERVEN_E": "MAGE", "SPEC_PRISM": "KNIGHT"})
 	legacy_cfg.set_value("collection", "unlocked_cards", ["CERVEN_7", "SPEC_PRISM", "SPEC_VAMPIRE"])
 	legacy_cfg.save(Catalog.PROFILE_PATH)
@@ -105,13 +105,22 @@ func _run_checks() -> void:
 		_fail("load_profile() failed to strip SPEC_PRISM from unlocked_cards")
 	if (loaded_legacy.get("card_editions", {}) as Dictionary).has("SPEC_PRISM"):
 		_fail("load_profile() failed to strip SPEC_PRISM from card_editions")
-	for bad_rel in ["REL_PRISM_ORB", "REL_CHAMOIS", "REL_STORMCAP"]:
-		if bad_rel in (loaded_legacy.get("active_relics", []) as Array):
-			_fail("load_profile() failed to strip %s from active_relics" % bad_rel)
+	if "REL_PRISM_ORB" in (loaded_legacy.get("active_relics", []) as Array):
+		_fail("load_profile() failed to strip REL_PRISM_ORB from active_relics")
 	if not ("REL_GREED" in (loaded_legacy.get("active_relics", []) as Array)):
 		_fail("load_profile() stripped valid relic REL_GREED from active_relics")
 	if loaded_legacy.has("prism_pts_bonus"):
 		_fail("load_profile() failed to strip prism_pts_bonus")
+
+	legacy_cfg.set_value("deck", "active_relics", ["REL_CHAMOIS", "REL_STORMCAP"])
+	legacy_cfg.save(Catalog.PROFILE_PATH)
+	var loaded_mig := Catalog.load_profile()
+	var mig_rels: Array = loaded_mig.get("active_relics", [])
+	for bad_rel in ["REL_PRISM_ORB", "REL_CHAMOIS", "REL_STORMCAP"]:
+		if bad_rel in mig_rels:
+			_fail("load_profile() failed to migrate/strip %s from active_relics" % bad_rel)
+	if not ("REL_FORGEMASTER" in mig_rels) or not ("REL_OVERCHARGE" in mig_rels):
+		_fail("load_profile() did not migrate REL_CHAMOIS/REL_STORMCAP to REL_FORGEMASTER/REL_OVERCHARGE (got %s)" % str(mig_rels))
 
 	if had_existing_save:
 		backup_cfg.save(Catalog.PROFILE_PATH)
@@ -136,18 +145,13 @@ func _run_checks() -> void:
 		{"suit": "ZALUD", "rank": "8", "pts": 8, "rname": "Eight", "power_id": "", "edition": "NORMAL"},
 		{"suit": "ZALUD", "rank": "8", "pts": 8, "rname": "Eight", "power_id": "", "edition": "NORMAL"},
 	]
-	var dormant_res := ScoreEng.calculate_hand_score(pair_acorns, ["REL_CHAMOIS", "REL_STORMCAP"], [], {"lang": "en"})
-	var found_chamois := false
-	var found_stormcap := false
-	for st in (dormant_res.get("steps", []) as Array):
-		var st_rid := str((st as Dictionary).get("relic_id", ""))
-		if st_rid == "REL_CHAMOIS":
-			found_chamois = true
-		elif st_rid == "REL_STORMCAP":
-			found_stormcap = true
-	if not found_chamois or not found_stormcap:
-		_fail("Dormant scoring logic for REL_CHAMOIS (%s) or REL_STORMCAP (%s) missing in ScoringEngine" % [found_chamois, found_stormcap])
-	print("OK ScoringEngine: Prism branches removed, REL_CHAMOIS & REL_STORMCAP dormant scoring intact")
+	var dormant_res := ScoreEng.calculate_hand_score(pair_acorns, ["REL_FORGEMASTER", "REL_GREED"], [], {"lang": "en"})
+	if int(dormant_res.get("final_score", 0)) < 16:
+		_fail("Migrated active relics scoring expected >= 16, got %d" % int(dormant_res.get("final_score", 0)))
+	for st_m in (dormant_res.get("steps", []) as Array):
+		if str((st_m as Dictionary).get("relic_id", "")) == "REL_PRISM_ORB":
+			_fail("Migrated scoring unexpectedly emitted REL_PRISM_ORB step")
+	print("OK ScoringEngine: Prism branches removed, migrated relics score cleanly")
 
 	# 7. Verify DownpourRoot Quick Showcase loadout and Archive Doc
 	var d_root := DownpourRootScript.new()
@@ -163,7 +167,7 @@ func _run_checks() -> void:
 	d_root.free()
 	print("OK DownpourRoot Quick Showcase loadout clean")
 
-	var arch_path := "res://docs/ARCHIVE_PRISM_AND_HIDDEN_ITEMS.md"
+	var arch_path := "res://docs/archive/ARCHIVE_PRISM_AND_HIDDEN_ITEMS.md"
 	if not FileAccess.file_exists(arch_path):
 		_fail("Missing archive markdown doc: %s" % arch_path)
 	else:

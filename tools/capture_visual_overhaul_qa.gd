@@ -10,7 +10,11 @@ var _pirate_ocean_script = load("res://scripts/ui/pirate_ocean_map_3d.gd")
 var _comic_script = load("res://scripts/ui/comic_cutscene_player.gd")
 var _mp_lobby_script = load("res://scripts/mp/mp_lobby_overlay.gd")
 var _mp_table_script = load("res://scripts/mp/mp_battle_table_3d.gd")
+var _mp_network_script = load("res://scripts/mp/mp_network.gd")
 var _main_ps = load("res://scenes/main.tscn")
+const LialoI18n := preload("res://scripts/core/lialo_i18n.gd")
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 
 
 func _init() -> void:
@@ -41,6 +45,7 @@ func _run_visuals() -> void:
 	var opts: Dictionary = app.get("game_options")
 	opts["language"] = "cs"
 	opts["alpha_welcome_seen_v02"] = true
+	opts["turn_timer_sec"] = 0
 	app.set("game_options", opts)
 
 	if is_instance_valid(app.get("splash_intro_node")):
@@ -63,7 +68,9 @@ func _run_visuals() -> void:
 
 	var prof: Dictionary = _catalog_script.get_default_profile()
 	var full_prof := prof.duplicate(true)
-	full_prof["gold"] = 850
+	full_prof["gold"] = 200
+	full_prof["tutorial_done"] = true
+	full_prof["era_hints_seen"] = {"antika": true}
 	full_prof["custom_cards"] = ["SPEC_STORM", "SPEC_VAMPIRE", "SPEC_SHIELD", "SPEC_MIDAS"]
 	full_prof["unlocked_power_cards"] = [
 		"SPEC_STORM", "SPEC_VAMPIRE", "SPEC_SHIELD", "SPEC_MIDAS", "SPEC_ORACLE", "SPEC_JESTER",
@@ -82,7 +89,7 @@ func _run_visuals() -> void:
 	var loadout0: Dictionary = app.call("_build_roguelite_loadout_for_era", era0, false, 1)
 	loadout0["profile"] = full_prof
 	var bt = app.get("battle_3d")
-	bt.call("apply_options", {"language": "cs", "high_fx": true, "shadow_quality": 2, "game_pace": "fast"})
+	bt.call("apply_options", {"language": "cs", "high_fx": true, "shadow_quality": 2, "game_pace": "fast", "turn_timer_sec": 0})
 	bt.call("start_3d_battle", era0, deck0, false, loadout0)
 	app.call("_switch_to", app.ScreenState.MATCH_3D)
 	await create_timer(0.95).timeout
@@ -215,12 +222,122 @@ func _run_visuals() -> void:
 	ml.queue_free()
 	await process_frame
 
+	# 13b. Populated 4-Player MP Battle Arena (Host + 3 AI Bots)
+	var mp_net = _mp_network_script.new()
+	root.add_child(mp_net)
+	mp_net.call("host_room", 24788, "Theodorik", {})
+	mp_net.call("add_test_bot")
+	mp_net.call("add_test_bot")
+	mp_net.call("add_test_bot")
+	mp_net.call("start_match")
 	var mt: Node = _mp_table_script.new()
-	mt.call("configure", null, true, 0)
+	mt.call("configure", mp_net, true, 0)
 	root.add_child(mt)
-	await create_timer(0.55).timeout
+	await create_timer(0.65).timeout
 	await _snap("13b_mp_arena.png")
+	mp_net.call("leave_room", false)
 	mt.queue_free()
+	mp_net.queue_free()
+	await process_frame
+
+	# 14. 10-Language Localization Showcase (Live LialoI18n + SIL OFL Fallbacks)
+	var i18n_sheet := PanelContainer.new()
+	i18n_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	i18n_sheet.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.065, 0.048, 0.036, 1.0), LialoTheme.BORDER_GOLD, 3, 0, 22, 18))
+	root.add_child(i18n_sheet)
+
+	var sheet_vb := VBoxContainer.new()
+	sheet_vb.add_theme_constant_override("separation", 14)
+	i18n_sheet.add_child(sheet_vb)
+
+	var hdr_lbl := Label.new()
+	hdr_lbl.text = "LIALO v0.3.0 — 10 World Languages (2,103 Keys × 10 Locales • Live SIL OFL Serif & CJK/Cyrillic Fallbacks)"
+	hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr_lbl.add_theme_font_override("font", LialoTheme.display_font())
+	hdr_lbl.add_theme_font_size_override("font_size", 21)
+	hdr_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
+	sheet_vb.add_child(hdr_lbl)
+
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	sheet_vb.add_child(grid)
+
+	var prologue := StoryData.get_comic_scene("COMIC_PROLOGUE_INTRO")
+	var p0: Dictionary = prologue.get("panels", [{}])[0]
+	var locale_meta := [
+		["cs", "Čeština (Default)"],
+		["en", "English"],
+		["zh_CN", "简体中文"],
+		["es", "Español"],
+		["de", "Deutsch"],
+		["fr", "Français"],
+		["pt_BR", "Português (BR)"],
+		["ru", "Русский"],
+		["ja", "日本語"],
+		["ko", "한국어"],
+	]
+	for entry in locale_meta:
+		var lcode: String = entry[0]
+		var lname: String = entry[1]
+		LialoI18n.set_language(lcode)
+		LialoTheme.refresh_font_fallbacks(lcode)
+		var src_d := LialoTheme.display_font() as FontFile
+		var tile_d := src_d.duplicate() as FontFile
+		tile_d.fallbacks = src_d.fallbacks.duplicate()
+		var src_b := LialoTheme.body_font() as FontFile
+		var tile_b := src_b.duplicate() as FontFile
+		tile_b.fallbacks = src_b.fallbacks.duplicate()
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.92, 0.87, 0.77, 1.0), LialoTheme.BORDER_BRONZE, 2, 10, 12, 10))
+		grid.add_child(card)
+
+		var cvb := VBoxContainer.new()
+		cvb.add_theme_constant_override("separation", 6)
+		card.add_child(cvb)
+
+		var badge := Label.new()
+		badge.text = "%s  •  %s" % [lcode.to_upper(), lname]
+		badge.add_theme_font_override("font", tile_d)
+		badge.add_theme_font_size_override("font_size", 15)
+		badge.add_theme_color_override("font_color", Color(0.48, 0.14, 0.08))
+		cvb.add_child(badge)
+
+		var card_lbl := Label.new()
+		card_lbl.text = "%s  (%s)" % [LialoTheme.format_card_id("CERVEN_K", lcode), LialoI18n.tr_plural("ui.plural.cards", 3, {}, lcode)]
+		card_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card_lbl.add_theme_font_override("font", tile_d)
+		card_lbl.add_theme_font_size_override("font_size", 14)
+		card_lbl.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05))
+		cvb.add_child(card_lbl)
+
+		var host_lbl := Label.new()
+		host_lbl.text = LialoI18n.tr_key("ui.mp_lobby.card_host_title", {}, "HOST PRIVATE TABLE")
+		host_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		host_lbl.add_theme_font_override("font", tile_b)
+		host_lbl.add_theme_font_size_override("font_size", 13)
+		host_lbl.add_theme_color_override("font_color", Color(0.28, 0.20, 0.12))
+		cvb.add_child(host_lbl)
+
+		var story_lbl := Label.new()
+		story_lbl.text = "“%s”" % LialoI18n.tr_field(p0, "caption_en", "caption_cs", lcode)
+		story_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		story_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		story_lbl.add_theme_font_override("font", tile_b)
+		story_lbl.add_theme_font_size_override("font_size", 12)
+		story_lbl.add_theme_color_override("font_color", Color(0.20, 0.14, 0.09))
+		cvb.add_child(story_lbl)
+
+	await _snap("14_i18n_10_languages.png")
+	LialoI18n.set_language("cs")
+	LialoTheme.refresh_font_fallbacks("cs")
+	i18n_sheet.queue_free()
 	await process_frame
 
 	print("OVERHAUL_QA_ALL_CAPTURED")

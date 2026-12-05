@@ -1,11 +1,11 @@
-# LIALO — Fujira Studios
+# LIALO — Fujira Studios (`Closed Beta v0.3.0`)
 
-**Historical *Prší* Roguelike Deckbuilder & 3D Tavern Strategy** *(Godot Engine 4.7+, OpenGL 3.3 GL Compatibility)*
+**Historical *Prší* Roguelike Deckbuilder & 3D Tavern Strategy** *(Godot Engine 4.7.2, OpenGL 3.3 GL Compatibility)*
 
 ![LIALO Main Lobby](docs/media/02_lobby.jpg)
 
 > **Quick Navigation:**  
-> [Week-Long Master Plan (`v0.3.0 Closed Beta`)](docs/MASTER_PLAN_V030_CLOSED_BETA.md) · [Active To-Do List](TO-DO-LIST.md) · [Critics & Press Dossier](docs/press_kit/LIALO_CRITICS_REVIEW_DOSSIER.md) · [Tester Guide (CZ / EN)](docs/alpha/README_TESTERS_CZ_EN.txt)
+> [Week-Long Master Plan (`v0.3.0 Closed Beta`)](docs/MASTER_PLAN_V030_CLOSED_BETA.md) · [Active To-Do List](TO-DO-LIST.md) · [Critics & Press Dossier](docs/press_kit/LIALO_CRITICS_REVIEW_DOSSIER.md) · [Real GPU FPS Benchmark](docs/press_kit/BENCHMARK_GPU_REPORT.md) · [250-Run Balance Telemetry](docs/press_kit/BALANCE_SIM_REPORT.md) · [Audio Samples (4 MP3s)](docs/press_kit/audio/README_AUDIO_SAMPLES.md) · [Tester Guide (CZ / EN)](docs/alpha/README_TESTERS_CZ_EN.txt)
 
 ---
 
@@ -16,6 +16,8 @@
 | ![Fujira Intro](docs/media/01_fujira_intro.jpg) | ![Main Lobby](docs/media/02_lobby.jpg) | ![World Map 3D](docs/media/03_world_map_3d.jpg) |
 | **Ancient Egypt & Greece Map** | **Live 3D Battle Table** | **Woodcut Power & Mythic Cards** |
 | ![Antika Map](docs/media/04_region_antika.jpg) | ![Battle Table](docs/media/05_battle_table.jpg) | ![Power Cards](docs/media/06_cards_showcase.jpg) |
+| **4-Player Candlelit Tavern Arena** | **10 World Languages Showcase** | **Closed Beta Tester Quickstart** |
+| ![4P MP Arena](docs/media/07_mp_arena_4p.jpg) | ![10 Languages UI](docs/media/08_i18n_10_languages.jpg) | [See Full 16-Shot Dossier](docs/press_kit/LIALO_CRITICS_REVIEW_DOSSIER.md) |
 
 ---
 
@@ -36,7 +38,20 @@
   - **13 Passive Relics**, **10 Interactive 3D Tabletop Relics**, **5 Forged Swords**, and **7 Elixirs**
   - **27 Layered Woodcut Motion-Comics** (`80` illustrated panels), **21 4-layer 2.5D characters**, **144 GLB 3D assets**, **51 custom shaders**, **13 BGM/ambience tracks** & **134 SFX**
 - **Multiplayer (`2–4` Players):** Direct **LAN / VPN Private Table** (Friends via ENet UDP) plus **Offline Practice vs. AI Bots**.
-- **Localization:** Live hot-switchable **Czech (`cs`)** & **English (`en`)** in Alpha `v0.2.0`; expanding to **10 major world languages (`cs`, `en`, `zh_CN`, `es`, `de`, `fr`, `pt_BR`, `ru`, `ja`, `ko`)** in `v0.3.0`.
+- **Localization:** **10 world languages (`cs`, `en`, `zh_CN`, `es`, `de`, `fr`, `pt_BR`, `ru`, `ja`, `ko`)** powered by `LialoI18n` (`2,103` keys × 10 locales), CLDR pluralization, SIL OFL serif/CJK/Cyrillic font fallbacks & live hot-switching.
+
+---
+
+## Verified Benchmarks & Release Notes (`Closed Beta v0.3.0`)
+
+- **Real OpenGL 3.3 GPU Benchmark (`1920×1080`, VSync OFF — NVIDIA GeForce RTX 4060 / i5-12400F):**
+  - **Main Lobby (3D Table + Menu):** `706.3 FPS` avg (`1% Low 526.3 FPS`, VRAM `608.7 MB`)
+  - **3D World Map / 2.5D Regional Map:** `98.6` / `95.6 FPS` avg (`1% Low 86.6` / `79.3 FPS`)
+  - **Active Battle + Power Card 3D VFX:** `58.7 FPS` avg (`5% Low 50.8 FPS`, `1% Low 38.0 FPS`)
+  - **4-Player MP Tavern Arena (vs. 3 Bots):** `56.6 FPS` avg (`5% Low 49.5 FPS`, `1% Low 46.0 FPS`)
+  - **Ultrawide `3440×1440` UI Anchoring Audit:** `LobbyOptions3D`, `DeckBuilderPanel`, and `MpLobbyOverlay` — **100% PASS** (`0` clipping/NaN, `0` orphan nodes).
+- **250-Run Monte Carlo Balance Telemetry (`sim_balance_telemetry.gd`):** `20/20` stages verified, `15` unique non-opener boss modifiers, clear rates `52.0%` (`Traveler`), `46.4%` (`Classic`), `40.0%` (`Master`), max single-hand combo `1,576 pts`.
+- **Windows SmartScreen Note:** `LIALO.exe` in `Closed Beta v0.3.0` is an unsigned test binary (*More info -> Run anyway* if SmartScreen prompts); digital code-signing is scheduled ahead of the public Steam Next Fest demo.
 
 ---
 

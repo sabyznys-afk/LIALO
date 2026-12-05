@@ -56,7 +56,7 @@ if not defined GODOT_BIN (
     exit /b 1
 )
 
-echo Exportuji LIALO Alpha v0.2 pro Windows (build\windows\LIALO.exe)...
+echo Exportuji LIALO Closed Beta v0.3.0 pro Windows (build\windows\LIALO.exe)...
 if not exist "%PROJ_DIR%\build\windows" mkdir "%PROJ_DIR%\build\windows"
 "%GODOT_BIN%" --headless --import --path "%PROJ_DIR%" --quit
 "%GODOT_BIN%" --headless --export-release "Windows Desktop" "%PROJ_DIR%\build\windows\LIALO.exe" --path "%PROJ_DIR%"
