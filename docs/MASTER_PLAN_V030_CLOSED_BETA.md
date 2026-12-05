@@ -384,8 +384,8 @@ Aby hra nepůsobila jako strojový překlad, vytvoříme závazný **LIALO Woodc
 | Zamrznutí headless testů v Godotu (`frame_post_draw`) | Střední | Striktní dodržení `GEMINI.md`: žádný `frame_post_draw` pod `--headless`, interní `60s` fail-safe timer, `NotificationTimeoutSeconds <= 120`. |
 
 ### Týdenní postupový checklist
-- [ ] **Den 1:** Značka `Fujira Studios`, migrace savů, skrytí `DEV` mimo `--dev`, plný úklid GitHubu (`alpha_showcase/`, PDF, `docs/archive/`, nový `README.md`)
-- [ ] **Den 2:** Single-Source-of-Truth čísla, oprava `SPEC_MIDAS` / `TRELIC_GOLD_SCALES` / `REL_ERA_LEDGER` / tříd, 5 nových boss modifikátorů, 250-run simulátor
+- [x] **Den 1:** Značka `Fujira Studios`, migrace savů, skrytí `DEV` mimo `--dev`, plný úklid GitHubu (`alpha_showcase/`, PDF, `docs/archive/`, nový `README.md`)
+- [x] **Den 2:** Single-Source-of-Truth čísla, oprava `SPEC_MIDAS` / `TRELIC_GOLD_SCALES` / `REL_ERA_LEDGER` / tříd, 5 nových boss modifikátorů, 250-run simulátor
 - [ ] **Den 3:** 2-vrstvý bitevní HUD, mutex overlayů, čitelné siluety tříd, progresivní odhalování + „Jak hrát Prší“, `InputMap` remapping UI + „Bez limitu tahu“
 - [ ] **Den 4:** `LialoI18n` engine, 10-jazykový přepínač, font fallbacky (`ru`/`zh_CN`/`ja`/`ko`), extrakce 1 580+ stringů + `peddler_stall_3d.gd` + `mp_battle_table_3d.gd` (`cs` + `en` 100 %)
 - [ ] **Den 5:** Překlady zbylých 8 jazyků (`zh_CN`, `es`, `de`, `fr`, `pt_BR`, `ru`, `ja`, `ko`), UI overflow QA, centrování a pacing komiksů

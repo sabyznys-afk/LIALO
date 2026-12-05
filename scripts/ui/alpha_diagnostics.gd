@@ -5,6 +5,7 @@ extends RefCounted
 ## under user://alpha_reports/ and copies a concise summary to clipboard.
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
+const SaveStore := preload("res://scripts/core/save_store.gd")
 
 
 static func _sanitize_stamp() -> String:
@@ -66,6 +67,26 @@ static func build_report_text(app: Node, screenshot_abs_path: String = "") -> St
 
 	if screenshot_abs_path != "":
 		lines.append("Screenshot: %s" % screenshot_abs_path)
+	var tel_data: Variant = SaveStore.load_json_safe("user://telemetry_runs.json", "user://telemetry_runs.json.bak")
+	if tel_data is Array and not (tel_data as Array).is_empty():
+		var t_arr: Array = tel_data as Array
+		var wins := 0
+		for td in t_arr:
+			if td is Dictionary and bool((td as Dictionary).get("won", false)):
+				wins += 1
+		lines.append("--- OFFLINE TELEMETRY (%d duels logged, %d wins) ---" % [t_arr.size(), wins])
+		var s_idx := maxi(0, t_arr.size() - 5)
+		for ti in range(s_idx, t_arr.size()):
+			var row: Dictionary = t_arr[ti] if (t_arr[ti] is Dictionary) else {}
+			lines.append("  [%s #%s] %s | %d/%d pts | %d turns | %s" % [
+				str(row.get("era_id", "?")),
+				str(row.get("stage_idx", 0)),
+				"WIN" if bool(row.get("won", false)) else "LOSS",
+				int(row.get("player_score", 0)),
+				int(row.get("target_score", 0)),
+				int(row.get("turns", 0)),
+				str(row.get("boss_mod", "")),
+			])
 	return "\n".join(lines)
 
 

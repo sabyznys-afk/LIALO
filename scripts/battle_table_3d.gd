@@ -21,6 +21,7 @@ signal open_options_requested
 
 const Toon = preload("res://scripts/toon_style.gd")
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const SaveStore = preload("res://scripts/core/save_store.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
 const ScoreEng = preload("res://scripts/scoring_engine.gd")
 const CamSpring = preload("res://scripts/camera_recoil_spring.gd")
@@ -4944,7 +4945,8 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				if ed_id == "MAGE":
 					ed_lbl.text = _tr("MAGE %d/%d" % [m_chg, m_max], "MÁG %d/%d" % [m_chg, m_max])
 				elif ed_id == "MERCHANT":
-					ed_lbl.text = _tr("GUILD +16g", "KUPEC +16g")
+					var m_g := int(Catalog.CARD_CLASSES.get("MERCHANT", {}).get("gold_bonus", 10))
+					ed_lbl.text = _tr("GUILD +%dg" % m_g, "KUPEC +%dg" % m_g)
 				elif ed_id == "KNIGHT":
 					ed_lbl.text = _tr("KNIGHT", "RYTÍŘ")
 				elif ed_id == "THIEF":
@@ -4955,7 +4957,8 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				if ed_id == "MAGE":
 					ed_lbl.text = "✦ " + (_tr("MAGE READY!", "MÁG NABITÝ!") if m_chg >= m_max else _tr("MAGE %d/%d" % [m_chg, m_max], "MÁG %d/%d" % [m_chg, m_max]))
 				elif ed_id == "MERCHANT":
-					ed_lbl.text = "◈ " + _tr("GUILD +16g", "KUPEC +16g")
+					var m_g2 := int(Catalog.CARD_CLASSES.get("MERCHANT", {}).get("gold_bonus", 10))
+					ed_lbl.text = "◈ " + _tr("GUILD +%dg" % m_g2, "KUPEC +%dg" % m_g2)
 				elif ed_id == "KNIGHT":
 					ed_lbl.text = "⚔ " + _tr("KNIGHT", "RYTÍŘ")
 				elif ed_id == "THIEF":
@@ -10488,7 +10491,12 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	target_score = int(run_loadout.get("target_score", era.get("target", 90)))
 	var sb_raw := int(chosen_deck.get("start_bonus_pts", 0))
 	player_score = 0 if is_tutorial else mini(10, int(sb_raw / 3) + (5 if "REL_IRON_BOOT" in run_active_relics else 0) + (active_retry_blessing * 5))
-	var ai_headstart := 8 if (not is_tutorial and active_boss_mod in ["IRON_WALL", "DON_RACKETEER", "ENDLESS_TITAN"]) else 0
+	var ai_headstart := 0
+	if not is_tutorial:
+		if active_boss_mod == "IRON_WALL":
+			ai_headstart = 15
+		elif active_boss_mod in ["DON_RACKETEER", "ENDLESS_TITAN"]:
+			ai_headstart = 20
 	ai_score = ai_headstart
 	display_player_score = float(player_score)
 	display_ai_score = float(ai_score)
@@ -12218,36 +12226,52 @@ func _is_card_debuffed_by_boss(card: Dictionary, in_combo: bool = false) -> bool
 	var pts := int(card.get("pts", 10))
 	match active_boss_mod:
 		"PHARAOH_SEAL":
-			return (not in_combo) and (not is_pwr) and pts < 15
+			return (not in_combo) and (not is_pwr) and pts < 20
 		"IRON_JOUST":
 			return (not in_combo) and (not is_pwr) and rk != "7"
-		"CAESAR_TRIBUTE":
+		"CAESAR_TRIBUTE", "SYNDICATE_CUT":
 			return not in_combo
-		"SYNDICATE_CUT":
-			return not in_combo
+		"TESTUDO_PHALANX":
+			return (not in_combo) and (not is_pwr) and Catalog.normalize_card_class(str(card.get("edition", card.get("card_class", "NORMAL")))) != "KNIGHT"
+		"GUILD_CHARTER":
+			return (not in_combo) and (Catalog.normalize_card_class(str(card.get("edition", card.get("card_class", "NORMAL")))) == "NORMAL") and (last_player_play_suit != "" and str(card.get("suit", "")) == last_player_play_suit)
+		"BROADSIDE_SALVO":
+			return (not in_combo) and (not is_pwr) and (rk in ["8", "9"])
+		"CELLBLOCK_LOCKDOWN":
+			return (not in_combo) and (not is_pwr) and (not bool(card.get("is_wild", false))) and rk != "H"
 		_:
 			return false
 
 func _get_boss_counterplay_tip() -> String:
 	match active_boss_mod:
 		"SCROLL_TAX":
-			return _tr("Counter: Play cards instead of raw Deck draws.", "Rada: Hraj karty místo lízání z balíčku.")
+			return _tr("Counter: Play same suit/rank Flow instead of raw Deck draws.", "Rada: Hraj stejnou barvu/hodnotu místo lízání z balíčku.")
+		"PHAROS_BEACON":
+			return _tr("Counter: Play Hearts/Bells on even turns & keep Flow active.", "Rada: V sudých kolech hraj Srdce/Koule a drž tok karet.")
 		"PHARAOH_SEAL":
-			return _tr("Counter: Play 2×+ Combos or cards ≥15 pts.", "Rada: Hraj komba 2×+ nebo karty za ≥15 b.")
+			return _tr("Counter: Play 2×+ Combos or cards ≥20 pts.", "Rada: Hraj komba 2×+ nebo karty za ≥20 b.")
 		"IRON_WALL":
 			return _tr("Counter: Build early Combos to overtake Rival.", "Rada: Rychle nasázej komba a dožeň náskok.")
+		"TESTUDO_PHALANX":
+			return _tr("Counter: Break the shield wall with 3+ Combos or Knight cards!", "Rada: Proraz želví formaci 3+ kombem či Rytíři!")
 		"CAESAR_TRIBUTE":
 			return _tr("Counter: Play 2×+ Combos so solo plays don't feed Caesar.", "Rada: Hraj 2×+ komba, jinak Caesar dostává body.")
 		"IRON_JOUST":
 			return _tr("Counter: Break armor with Sevens (7), Power Cards, or Combos.", "Rada: Proraz zbroj Sedmami (7), Mocnými kartami či kombem.")
+		"GUILD_CHARTER":
+			return _tr("Counter: Play Class cards/Combos or switch suits on solo turns.", "Rada: Hraj třídní karty či komba, neopakuj stejnou barvu sólo.")
 		"CROWN_DECREE":
 			return _tr("Counter: Keep Shields active to block Court bonuses.", "Rada: Drž si Štít proti figurám soupeře.")
 		"SHIFTING_WINDS":
 			return _tr("Counter: Keep Queen (H) or Wild ready when winds shift.", "Rada: Drž si Svrška nebo Divokou kartu na změnu barvy.")
+		"BROADSIDE_SALVO":
+			return _tr("Counter: Fire Sevens & Power Cards; avoid playing lone 8s/9s!", "Rada: Pál Sedmy a Mocné karty; nehrávej sólo 8/9!")
 		"PLUNDER":
 			return _tr("Counter: Counter Rival 7s/Aces or keep Shields up.", "Rada: Přebíjej 7/Esa nebo drž Štít proti krádeži.")
 		"SYNDICATE_CUT":
 			return _tr("Counter: Play 2×+ Combos to evade Syndicate tax!", "Rada: Komba 2×+ neplatí syndikátní daň!")
+		"CELLBLOCK_LOCKDOWN":
+			return _tr("Counter: Play 3+ Combos, Queens (H), or Wilds to break out ×1.35!", "Rada: Prolom vazbu 3+ kombem, Svrškem či Divokou kartou!")
 		"DON_RACKETEER":
 			return _tr("Counter: Counter 7s with your own 7 or Ash Phoenix.", "Rada: Přebíjej Sedmy vlastní Sedmou nebo Fénixem.")
 		_:
@@ -13435,6 +13459,7 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 				"boss_mod": active_boss_mod,
 				"campaign_difficulty": active_campaign_difficulty,
 				"flow_chain": p_flow,
+				"last_player_suit": last_player_play_suit,
 				"target_score": target_score,
 				"duel_chalice_mult": duel_chalice_mult,
 				"duel_whetstone_stacks": duel_whetstone_stacks,
@@ -14510,11 +14535,12 @@ func _trigger_tavern_prop_click(prop_id: String) -> void:
 							break
 					tr_msg = _tr("MAGE 2/2 & +1 PHIAL!", "MÁG 2/2 & +1 BAŇKA!")
 				"TRELIC_GOLD_SCALES":
-					player_available_gold += 22
-					match_bonus_gold += 22
+					var g_yield := int(t_info.get("gold_yield", 14))
+					player_available_gold += g_yield
+					match_bonus_gold += g_yield
 					if player_hand.size() < 9:
 						player_hand.append(_draw_from_deck())
-					tr_msg = _tr("+22g FLORINS & +1 CARD!", "+22g ZLATÝCH & +1 KARTA!")
+					tr_msg = _tr("+%dg FLORINS & +1 CARD!" % g_yield, "+%dg ZLATÝCH & +1 KARTA!" % g_yield)
 				"TRELIC_IRON_CHAIN":
 					for _ic in range(2):
 						ai_hand.append(_draw_from_deck())
@@ -14984,7 +15010,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				"relic_scales": match_relic_scales, "shop_rerolls": run_shop_rerolls,
 				"match_turn_count": match_turn_count + 1, "rival_hand_size": ai_hand.size(),
 				"boss_mod": active_boss_mod, "campaign_difficulty": active_campaign_difficulty,
-				"flow_chain": false, "target_score": target_score,
+				"flow_chain": false, "last_player_suit": last_player_play_suit, "target_score": target_score,
 				"duel_chalice_mult": duel_chalice_mult, "duel_whetstone_stacks": duel_whetstone_stacks,
 				"duel_next_xmult": duel_next_xmult, "is_preview": true, "lang": opts_language,
 			}
@@ -15011,7 +15037,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				"relic_scales": match_relic_scales, "shop_rerolls": run_shop_rerolls,
 				"match_turn_count": match_turn_count + 1, "rival_hand_size": ai_hand.size(),
 				"boss_mod": active_boss_mod, "campaign_difficulty": active_campaign_difficulty,
-				"flow_chain": false, "target_score": target_score,
+				"flow_chain": false, "last_player_suit": last_player_play_suit, "target_score": target_score,
 				"duel_chalice_mult": duel_chalice_mult, "duel_whetstone_stacks": duel_whetstone_stacks,
 				"duel_next_xmult": duel_next_xmult, "is_preview": true, "lang": opts_language,
 			}
@@ -15067,6 +15093,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		"boss_mod": active_boss_mod,
 		"campaign_difficulty": active_campaign_difficulty,
 		"flow_chain": flow_chain,
+		"last_player_suit": last_player_play_suit,
 		"target_score": target_score,
 		"duel_chalice_mult": duel_chalice_mult,
 		"duel_whetstone_stacks": duel_whetstone_stacks,
@@ -15219,7 +15246,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		if int(score_res["bonus_gold"]) > 0:
 			match_bonus_gold += int(score_res["bonus_gold"])
 			duel_gold_delta += int(score_res["bonus_gold"])
-		# NORMAL class economy buff: +6 Florins per pure base card played
+		# NORMAL class economy visual popup (gold_bonus itself is credited once via ScoreEng score_res["bonus_gold"])
 		var normal_gold_cnt := 0
 		var knight_charge_cnt := 0
 		for cc_cls in chosen_cards:
@@ -15229,9 +15256,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			elif n_cls == "KNIGHT":
 				knight_charge_cnt += 1
 		if normal_gold_cnt > 0:
-			var n_gold_bonus := normal_gold_cnt * int(Catalog.CARD_CLASSES.get("NORMAL", {}).get("gold_bonus", 6))
-			match_bonus_gold += n_gold_bonus
-			duel_gold_delta += n_gold_bonus
+			var n_gold_bonus := normal_gold_cnt * int(Catalog.CARD_CLASSES.get("NORMAL", {}).get("gold_bonus", 3))
 			Fx.float_number(self, discard_pile_root.global_position + Vector3(0.0, 0.24, 0.0), "+%dg NORMAL" % n_gold_bonus, Color(1.0, 0.86, 0.28), 52, 0.24, 0.9, 1.35)
 		if knight_charge_cnt > 0:
 			var shield_evs: Array[Dictionary] = []
@@ -15353,9 +15378,12 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			if special_cine_id == "SPEC_MIDAS":
 				emit_signal("play_sfx_requested", "prop_coins")
 				apply_opponent_midas_gold(4.8)
+				var midas_def := Catalog.get_power_card("SPEC_MIDAS")
+				var mid_pts := int(midas_def.get("bonus_chips", 20))
+				var mid_g := int(midas_def.get("bonus_gold", 10))
 				_show_action_caption(
 					_tr("✨ MIDAS TOUCH!", "✨ MIDASŮV DOTEK!"),
-					_tr("Rival turned to solid gold (+20 pts & +15g)!", "Soupeř proměněn v ryzí zlato (+20 b. & +15g)!"),
+					_tr("Rival turned to solid gold (+%d pts & +%dg)!" % [mid_pts, mid_g], "Soupeř proměněn v ryzí zlato (+%d b. & +%dg)!" % [mid_pts, mid_g]),
 					Color(1.0, 0.86, 0.22),
 					2.8
 				)
@@ -16182,9 +16210,9 @@ func _player_draw_from_3d_deck() -> void:
 		pending_ai_seven_trap_bonus = 0
 
 	if not tutorial_mode and not was_penalty and active_boss_mod == "SCROLL_TAX":
-		player_score = maxi(0, player_score - 4)
-		_trigger_boss_modifier_flare(_tr("Scroll Tax: -4 pts!", "Daň svitků: -4 b.!"))
-		_spawn_score_popup(_tr("-4 SCROLL TAX!", "-4 DAŇ SVITKŮ!"), Color(0.95, 0.45, 0.35), true)
+		player_score = maxi(0, player_score - 2)
+		_trigger_boss_modifier_flare(_tr("Scroll Tax: -2 pts!", "Daň svitků: -2 b.!"))
+		_spawn_score_popup(_tr("-2 SCROLL TAX!", "-2 DAŇ SVITKŮ!"), Color(0.95, 0.45, 0.35), true)
 
 	emit_signal("play_sfx_requested", "card_draw")
 	var drawn_cards: Array = []
@@ -18963,6 +18991,19 @@ func _check_win_or_redeal() -> bool:
 			_last_win_cinematic_type = "chalice"
 			_play_chalice_score_victory_cinematic(wager_payout, win_gold)
 		RulesEng.clear_mid_battle()
+		if not tutorial_mode:
+			SaveStore.append_run_telemetry({
+				"era_id": str(active_era.get("id", "antika")),
+				"stage_idx": int(active_stage_data.get("stage_idx", 0)),
+				"boss_mod": active_boss_mod,
+				"won": true,
+				"turns": match_turn_count,
+				"player_score": player_score,
+				"target_score": target_score,
+				"gold_delta": win_gold + duel_gold_delta,
+				"difficulty": active_campaign_difficulty,
+				"build_id": bankai_build_id,
+			})
 		emit_signal("match_won_details", {
 			"score": player_score,
 			"carry_out_score": player_score,
@@ -18995,6 +19036,19 @@ func _check_win_or_redeal() -> bool:
 		var st_g := int(active_stage_data.get("gold", 90))
 		_show_defeat_summary_overlay(ko_loss, st_g)
 		RulesEng.clear_mid_battle()
+		if not tutorial_mode:
+			SaveStore.append_run_telemetry({
+				"era_id": str(active_era.get("id", "antika")),
+				"stage_idx": int(active_stage_data.get("stage_idx", 0)),
+				"boss_mod": active_boss_mod,
+				"won": false,
+				"turns": match_turn_count,
+				"player_score": player_score,
+				"target_score": target_score,
+				"gold_delta": duel_gold_delta,
+				"difficulty": active_campaign_difficulty,
+				"build_id": bankai_build_id,
+			})
 		emit_signal("match_lost_details", {
 			"score": player_score,
 			"carry_out_score": player_score,
@@ -19208,6 +19262,7 @@ func _refresh_table_labels() -> void:
 				"boss_mod": active_boss_mod,
 				"campaign_difficulty": active_campaign_difficulty,
 				"flow_chain": st_flow,
+				"last_player_suit": last_player_play_suit,
 				"target_score": target_score,
 				"duel_chalice_mult": duel_chalice_mult,
 				"duel_whetstone_stacks": duel_whetstone_stacks,

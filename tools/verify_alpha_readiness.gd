@@ -134,7 +134,8 @@ func _run() -> void:
 	_check(int(recovered.get("gold", 0)) == 777 and int(recovered.get("save_schema_version", 0)) >= 2, "Corrupt primary save auto-recovers from .bak cleanly")
 
 	var reset_p := Catalog.reset_profile()
-	_check(int(reset_p.get("gold", 0)) == 200 and FileAccess.file_exists(Catalog.PROFILE_RESET_BACKUP_PATH), "reset_profile restores starter state & creates reset backup")
+	var exp_start_gold := int(Catalog.get_default_profile().get("gold", 80))
+	_check(int(reset_p.get("gold", 0)) == exp_start_gold and FileAccess.file_exists(Catalog.PROFILE_RESET_BACKUP_PATH), "reset_profile restores starter state & creates reset backup")
 
 	_restore_user_file(Catalog.PROFILE_PATH, orig_prof)
 	_restore_user_file(Catalog.PROFILE_BACKUP_PATH, orig_bak)

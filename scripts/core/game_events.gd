@@ -5,6 +5,8 @@ extends Node
 @warning_ignore("unused_signal")
 signal options_changed(opts: Dictionary)
 @warning_ignore("unused_signal")
+signal language_changed(lang_code: String)
+@warning_ignore("unused_signal")
 signal audio_settings_changed(opts: Dictionary)
 @warning_ignore("unused_signal")
 signal profile_saved(profile: Dictionary)

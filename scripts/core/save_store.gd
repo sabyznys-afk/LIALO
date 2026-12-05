@@ -108,3 +108,64 @@ static func _atomic_replace(tmp_path: String, dest_path: String) -> int:
 static func _remove_if_exists(path: String) -> void:
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+static func migrate_legacy_user_dir(legacy_app_name: String = "LIALO — Fujara Studios") -> Dictionary:
+	var cur_dir := OS.get_user_data_dir()
+	var legacy_dir := cur_dir.get_base_dir().path_join(legacy_app_name)
+	return migrate_legacy_dir_between(legacy_dir, cur_dir)
+
+
+static func migrate_legacy_dir_between(src_dir: String, dst_dir: String) -> Dictionary:
+	if src_dir.is_empty() or dst_dir.is_empty() or src_dir == dst_dir:
+		return {"migrated": false, "copied": [], "reason": "skipped"}
+	var marker := dst_dir.path_join(".migrated_from_fujara")
+	if FileAccess.file_exists(marker) or not DirAccess.dir_exists_absolute(src_dir):
+		return {"migrated": false, "copied": [], "reason": "skipped"}
+
+	DirAccess.make_dir_recursive_absolute(dst_dir)
+	var target_prof := dst_dir.path_join("lialo_profile.cfg")
+	var target_opts := dst_dir.path_join("lialo_options.cfg")
+	if FileAccess.file_exists(target_prof) or FileAccess.file_exists(target_opts):
+		var mf := FileAccess.open(marker, FileAccess.WRITE)
+		if mf != null:
+			mf.store_string("target_has_saves\n")
+			mf.close()
+		return {"migrated": false, "copied": [], "reason": "target_has_saves"}
+
+	var da := DirAccess.open(src_dir)
+	if da == null:
+		return {"migrated": false, "copied": [], "reason": "open_failed"}
+
+	var copied: Array[String] = []
+	da.list_dir_begin()
+	var fname := da.get_next()
+	while fname != "":
+		if not da.current_is_dir() and not fname.ends_with(".tmp"):
+			if fname.ends_with(".cfg") or fname.ends_with(".json") or fname.ends_with(".bak"):
+				var src_p := src_dir.path_join(fname)
+				var dst_p := dst_dir.path_join(fname)
+				if DirAccess.copy_absolute(src_p, dst_p) == OK:
+					copied.append(fname)
+		fname = da.get_next()
+	da.list_dir_end()
+
+	var mk := FileAccess.open(marker, FileAccess.WRITE)
+	if mk != null:
+		mk.store_string("copied=%s\n" % [", ".join(copied)])
+		mk.close()
+	return {"migrated": copied.size() > 0, "copied": copied, "reason": "ok"}
+
+
+static func append_run_telemetry(entry: Dictionary, path: String = "user://telemetry_runs.json", max_entries: int = 100) -> bool:
+	var existing_v: Variant = load_json_safe(path, path + ".bak")
+	var arr: Array = []
+	if existing_v is Array:
+		arr = (existing_v as Array).duplicate(true)
+	var clean_entry := entry.duplicate(true)
+	if not clean_entry.has("ts"):
+		clean_entry["ts"] = Time.get_datetime_string_from_system(false, true)
+	arr.append(clean_entry)
+	while arr.size() > max_entries:
+		arr.pop_front()
+	return save_json_atomic(path, arr, path + ".bak")

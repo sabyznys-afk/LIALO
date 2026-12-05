@@ -69,10 +69,10 @@ const RANK_ABILITY_INFO := {
 	},
 	"10": {
 		"title": "Ten Bullion", "title_cs": "Zlatá Desítka",
-		"badge": "+10 GOLD", "badge_cs": "+10 ZLATO",
+		"badge": "+5 GOLD", "badge_cs": "+5 ZLATO",
 		"col": Color(1.0, 0.82, 0.24),
-		"desc": "+10 Florins on play",
-		"desc_cs": "+10 Zlaťáků při zahrání"
+		"desc": "+5 Florins on play",
+		"desc_cs": "+5 Zlaťáků při zahrání"
 	},
 	"D": {
 		"title": "Jack Guard", "title_cs": "Obrana Spodka",
@@ -365,7 +365,7 @@ static func calculate_hand_score(
 			mage_charge_boost += nines_played
 			redraws_gained += nines_played
 		if tens_played > 0:
-			bonus_gold += 10 * tens_played
+			bonus_gold += 5 * tens_played
 		if lowers_played > 0:
 			shields_gained += lowers_played
 
@@ -398,9 +398,10 @@ static func calculate_hand_score(
 					breakdown_chips.append({"tag": "KNIGHT" if not cs else "RYTÍŘ", "val": "+10 ×1.5", "col": Color(0.66, 0.88, 1.0)})
 					steps.append(_make_step("edition", "STEEL IMPACT (+10 & ×1.5)", str(card.get("rname", "")), 10, 0.0, 1.5, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.60, 0.88, 0.98), "", true))
 				"MERCHANT":
-					bonus_pts += 5
-					breakdown_chips.append({"tag": "GUILD" if not cs else "KUPEC", "val": "+5 & +15g", "col": Color(1.0, 0.84, 0.28)})
-					steps.append(_make_step("edition", "BULLION (+5 & +15g)", str(card.get("rname", "")), 5, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24)))
+					var m_gold := int(cls_info.get("gold_bonus", 10))
+					bonus_pts += 8
+					breakdown_chips.append({"tag": "GUILD" if not cs else "KUPEC", "val": "+8 & +%dg" % m_gold, "col": Color(1.0, 0.84, 0.28)})
+					steps.append(_make_step("edition", "BULLION (+8 & +%dg)" % m_gold, str(card.get("rname", "")), 8, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24)))
 				"THIEF":
 					thief_heist_triggered = true
 					bonus_pts += 10
@@ -494,11 +495,12 @@ static func calculate_hand_score(
 				bonus_pts += 20
 				breakdown_chips.append({"tag": "Anvil Combo", "val": "+20", "col": Color(0.32, 0.88, 1.0)})
 			if "REL_FINAL_TOLL" in active_relics and (cnt >= 2 or current_hand.size() <= 1):
-				var toll_m := 2.0 if current_hand.size() <= 1 else 1.5
+				var ft_def := Catalog.get_relic("REL_FINAL_TOLL")
+				var toll_m := float(ft_def.get("x_mult_finish", 1.85)) if current_hand.size() <= 1 else float(ft_def.get("x_mult_combo", 1.40))
 				x_mult_product *= toll_m
 				lightning = true
-				breakdown_chips.append({"tag": "Oath", "val": "×%.1f" % toll_m, "col": Color(1.0, 0.28, 0.34)})
-				steps.append(_make_step("relic", "Executioner's Oath (×%.1f)" % toll_m, "Lethal Finish", 0, 0.0, toll_m, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.28, 0.34), "REL_FINAL_TOLL", true))
+				breakdown_chips.append({"tag": "Oath", "val": "×%s" % _fmt_num(toll_m), "col": Color(1.0, 0.28, 0.34)})
+				steps.append(_make_step("relic", "Executioner's Oath (×%s)" % _fmt_num(toll_m), "Lethal Finish", 0, 0.0, toll_m, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.28, 0.34), "REL_FINAL_TOLL", true))
 			if "REL_OVERCHARGE" in active_relics and cnt >= 2:
 				mage_charge_boost += 1
 				var has_mage_or_pwr := false
@@ -548,17 +550,20 @@ static func calculate_hand_score(
 					rival_drain += 14 * comp_hits
 					breakdown_chips.append({"tag": "Astrolabe", "val": "-%d Rival" % (14 * comp_hits), "col": Color(0.24, 0.90, 0.82)})
 					steps.append(_make_step("relic", "Corsair's Astrolabe (+%d / -%d)" % [12 * comp_hits, 14 * comp_hits], "Leaves / Wild", 12 * comp_hits, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.24, 0.90, 0.82), "REL_ERA_COMPASS"))
-			if "REL_ERA_LEDGER" in active_relics:
+			if "REL_ERA_LEDGER" in active_relics and cnt >= 2:
 				var pwr_hits := 0
 				for lc in played_cards:
 					if str(lc.get("power_id", "")) != "":
 						pwr_hits += 1
 				if pwr_hits > 0:
-					bonus_pts += 25 * pwr_hits
-					x_mult_product *= 1.25
+					var lg_def := Catalog.get_relic("REL_ERA_LEDGER")
+					var lg_chips := int(lg_def.get("bonus_chips", 15))
+					var lg_mult := float(lg_def.get("x_mult", 1.20))
+					bonus_pts += lg_chips * pwr_hits
+					x_mult_product *= lg_mult
 					lightning = true
-					breakdown_chips.append({"tag": "Ledger", "val": "×1.25", "col": Color(1.0, 0.42, 0.32)})
-					steps.append(_make_step("relic", "Black Ledger (×1.25)", "Power Surge", 25 * pwr_hits, 0.0, 1.25, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.42, 0.32), "REL_ERA_LEDGER", true))
+					breakdown_chips.append({"tag": "Ledger", "val": "+%d ×%s" % [lg_chips * pwr_hits, _fmt_num(lg_mult)], "col": Color(1.0, 0.42, 0.32)})
+					steps.append(_make_step("relic", "Black Ledger (+%d & ×%s)" % [lg_chips * pwr_hits, _fmt_num(lg_mult)], "Combo Power Surge", lg_chips * pwr_hits, 0.0, lg_mult, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.42, 0.32), "REL_ERA_LEDGER", true))
 
 		# Grand Seal Awakening Persistent Build Buff (4-card combo transformation)
 		if bool(context.get("bankai_active", false)):
@@ -653,7 +658,114 @@ static func calculate_hand_score(
 			breakdown_chips.append({"tag": "RESONANCE", "val": "×%.2f" % res_mult, "col": Color(0.76, 0.54, 1.0)})
 			steps.append(_make_step("relic", "Class Resonance", "Class Synergy", res_pts, 0.0, res_mult, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.76, 0.54, 1.0), "", true))
 
-	final_score = int(round(float(base_subtotal + bonus_pts) * x_mult_product))
+	# Era & City Boss Modifier Scoring Rules
+	var active_bm := str(context.get("boss_mod", ""))
+	if not tutorial_mode and active_bm != "":
+		var any_pwr := false
+		var any_wild := false
+		var any_class_card := false
+		for bc in played_cards:
+			if str(bc.get("power_id", "")) != "":
+				any_pwr = true
+			if bool(bc.get("is_wild", false)) or str(bc.get("rank", "")) == "H":
+				any_wild = true
+			if Catalog.normalize_card_class(str(bc.get("edition", bc.get("card_class", "NORMAL")))) != "NORMAL":
+				any_class_card = true
+		var in_flow := bool(context.get("flow_chain", false))
+		var turn_num := int(context.get("match_turn_count", 1))
+		match active_bm:
+			"SCROLL_TAX":
+				if in_flow:
+					bonus_pts += 8
+					breakdown_chips.append({"tag": "FLOW", "val": "+8", "col": Color(0.95, 0.78, 0.32)})
+					steps.append(_make_step("boss", "Suit Flow (+8)", "Scroll Tax", 8, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.78, 0.32)))
+			"PHAROS_BEACON":
+				if turn_num % 2 == 0 and chosen_suit in RED_SUITS:
+					bonus_pts += 12
+					breakdown_chips.append({"tag": "PHAROS", "val": "+12", "col": Color(1.0, 0.84, 0.34)})
+					steps.append(_make_step("boss", "Pharos Beacon (+12)", "Even Red Suit", 12, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.84, 0.34)))
+				elif cnt == 1 and not in_flow:
+					rival_bonus += 4
+					steps.append(_make_step("boss", "Pharos Tax (Rival +4)", "Off-Suit Solo", 0, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.96, 0.42, 0.36)))
+			"PHARAOH_SEAL":
+				if cnt >= 2 or any_pwr:
+					bonus_pts += 15
+					breakdown_chips.append({"tag": "SEAL", "val": "+15", "col": Color(1.0, 0.82, 0.30)})
+					steps.append(_make_step("boss", "Pharaoh Seal (+15)", "Combo / Power", 15, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.30)))
+				elif cnt == 1 and base_subtotal < 20:
+					bonus_pts -= 2
+					steps.append(_make_step("boss", "Pharaoh Tax (-2)", "Weak Solo", -2, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.42, 0.34)))
+			"TESTUDO_PHALANX":
+				var has_knight := false
+				for kc in played_cards:
+					if Catalog.normalize_card_class(str(kc.get("edition", kc.get("card_class", "NORMAL")))) == "KNIGHT":
+						has_knight = true
+						break
+				if cnt >= 3 or has_knight:
+					bonus_pts += 25
+					breakdown_chips.append({"tag": "TESTUDO", "val": "+25", "col": Color(0.74, 0.84, 0.96)})
+					steps.append(_make_step("boss", "Testudo Breach (+25)", "3+ / Knight", 25, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.74, 0.84, 0.96)))
+				elif cnt == 1 and not any_pwr:
+					x_mult_product *= 0.80
+					breakdown_chips.append({"tag": "WALL", "val": "×0.8", "col": Color(0.95, 0.44, 0.36)})
+					steps.append(_make_step("boss", "Shield Wall (×0.8)", "Solo Blocked", 0, 0.0, 0.80, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.44, 0.36)))
+			"CAESAR_TRIBUTE":
+				if cnt >= 2:
+					bonus_pts += 25
+					breakdown_chips.append({"tag": "CAESAR", "val": "+25", "col": Color(1.0, 0.78, 0.30)})
+					steps.append(_make_step("boss", "Caesar Spoils (+25)", "2+ Combo", 25, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.78, 0.30)))
+				else:
+					rival_bonus += 4
+					steps.append(_make_step("boss", "Caesar Tribute (Rival +4)", "Solo Play", 0, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.40, 0.34)))
+			"IRON_JOUST":
+				if cnt >= 2 or sevens_played > 0 or any_pwr:
+					bonus_pts += 20
+					breakdown_chips.append({"tag": "JOUST", "val": "+20", "col": Color(0.72, 0.88, 1.0)})
+					steps.append(_make_step("boss", "Iron Joust (+20)", "Seven / Combo / Power", 20, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.72, 0.88, 1.0)))
+				else:
+					bonus_pts -= 2
+					steps.append(_make_step("boss", "Joust Tax (-2)", "Solo Play", -2, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.44, 0.36)))
+			"GUILD_CHARTER":
+				var last_suit := str(context.get("last_player_suit", ""))
+				if cnt >= 2 or any_class_card:
+					bonus_pts += 14
+					bonus_gold += 4
+					breakdown_chips.append({"tag": "CHARTER", "val": "+14/+4g", "col": Color(1.0, 0.82, 0.30)})
+					steps.append(_make_step("boss", "Guild Charter (+14 & +4g)", "Class / Combo", 14, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.30)))
+				elif cnt == 1 and last_suit != "" and last_suit == chosen_suit:
+					bonus_pts -= 6
+					steps.append(_make_step("boss", "Guild Toll (-6)", "Repeat Suit Solo", -6, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.44, 0.36)))
+			"BROADSIDE_SALVO":
+				if sevens_played > 0 or any_pwr:
+					bonus_pts += 16
+					rival_drain += 8
+					breakdown_chips.append({"tag": "SALVO", "val": "+16/-8", "col": Color(0.28, 0.90, 0.84)})
+					steps.append(_make_step("boss", "Broadside Salvo (+16 / -8 Rival)", "Seven / Power", 16, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.28, 0.90, 0.84)))
+				elif cnt == 1 and str(played_cards[0].get("rank", "")) in ["8", "9"]:
+					bonus_pts -= 4
+					steps.append(_make_step("boss", "Hull Hit (-4)", "Lone 8/9", -4, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.44, 0.36)))
+			"SYNDICATE_CUT":
+				if cnt >= 2:
+					bonus_pts += 28
+					breakdown_chips.append({"tag": "HEIST", "val": "+28", "col": Color(1.0, 0.68, 0.28)})
+					steps.append(_make_step("boss", "Syndicate Heist (+28)", "2+ Combo", 28, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.68, 0.28)))
+				else:
+					x_mult_product *= 0.90
+					steps.append(_make_step("boss", "Syndicate Cut (×0.9)", "Solo Cut", 0, 0.0, 0.90, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.44, 0.36)))
+			"CELLBLOCK_LOCKDOWN":
+				if cnt >= 3 or any_wild:
+					x_mult_product *= 1.35
+					lightning = true
+					breakdown_chips.append({"tag": "BREAKOUT", "val": "×1.35", "col": Color(1.0, 0.46, 0.30)})
+					steps.append(_make_step("boss", "Cellblock Breakout (×1.35)", "3+ / Wild", 0, 0.0, 1.35, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.46, 0.30), "", true))
+				elif cnt == 1 and not any_pwr:
+					bonus_pts -= 5
+					steps.append(_make_step("boss", "Lockdown Tax (-5)", "Solo Non-Power", -5, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.95, 0.44, 0.36)))
+
+	if x_mult_product > 6.0:
+		x_mult_product = 6.0 + (x_mult_product - 6.0) * 0.35
+	var clamped_pts := maxi(1, base_subtotal + bonus_pts)
+	final_score = maxi(1, int(round(float(clamped_pts) * x_mult_product)))
 	var eff_mult := mult_val * x_mult_product
 
 	var did_shed := (not (tutorial_mode and tutorial_step < 6)) and current_hand.is_empty()
@@ -727,21 +839,27 @@ static func _apply_power_scoring(
 		"label": "",
 	}
 	var cs := str(context.get("lang", "en")) == "cs"
+	var pc := Catalog.get_power_card(p_id)
 	match p_id:
 		"SPEC_VAMPIRE":
-			res["rival_drain"] = 15
-			res["chips"] = 15
+			var v_drain := int(pc.get("rival_drain", 15))
+			var v_chips := int(pc.get("bonus_chips", 15))
+			var v_xm := float(pc.get("x_mult", 1.5))
+			res["rival_drain"] = v_drain
+			res["chips"] = v_chips
 			if chosen_suit == "CERVEN":
-				res["x_mult"] = 1.5
-				res["label"] = "Upír: +15 a ×1.5!" if cs else "Vampire: +15 & ×1.5!"
+				res["x_mult"] = v_xm
+				res["label"] = ("Upír: +%d a ×%s!" if cs else "Vampire: +%d & ×%s!") % [v_chips, _fmt_num(v_xm)]
 			else:
-				res["label"] = "Upír: -15 Soupeř / +15" if cs else "Vampire: -15 Rival / +15"
+				res["label"] = ("Upír: -%d Soupeř / +%d" if cs else "Vampire: -%d Rival / +%d") % [v_drain, v_chips]
 		"SPEC_STORM":
-			res["extra_draw"] = 3
+			var st_draw := int(pc.get("extra_draw", 3))
+			var st_xm := float(pc.get("x_mult", 1.5))
+			res["extra_draw"] = st_draw
 			res["lightning"] = true
 			res["surge_kept"] = true
-			res["new_surge_mult"] = 1.0
-			res["label"] = "Blesk: +3 lízání a ×1.5 výboj!" if cs else "Thunder: +3 Draw & ×1.5 Surge!"
+			res["new_surge_mult"] = maxf(0.5, (st_xm - 1.0) * 2.0)
+			res["label"] = ("Blesk: +%d lízání a ×%s výboj!" if cs else "Thunder: +%d Draw & ×%s Surge!") % [st_draw, _fmt_num(st_xm)]
 		"SPEC_MIRROR":
 			if allow_echo:
 				var echo_card: Variant = context.get("echo_card", null)
@@ -777,13 +895,16 @@ static func _apply_power_scoring(
 			res["extra_draw"] = 0
 			res["label"] = "Věštec: Odhalení & +1!" if cs else "Seer's Eye: Reveal & +1 Card!"
 		"SPEC_PHOENIX":
-			res["chips"] = 30
+			var ph_chips := int(pc.get("bonus_chips", 30))
+			res["chips"] = ph_chips
 			res["lightning"] = true
-			res["label"] = "Fénix: +30 a Čistka" if cs else "Ash Phoenix: +30 Burn & Clear"
+			res["label"] = ("Fénix: +%d a Čistka" if cs else "Ash Phoenix: +%d Burn & Clear") % ph_chips
 		"SPEC_MIDAS":
-			res["bonus_gold"] = 15
-			res["chips"] = 20
-			res["label"] = "Midas: +20 b. & +15g!" if cs else "Midas Touch: +20 & +15g!"
+			var m_gold := int(pc.get("bonus_gold", 10))
+			var m_chips := int(pc.get("bonus_chips", 20))
+			res["bonus_gold"] = m_gold
+			res["chips"] = m_chips
+			res["label"] = ("Midas: +%d b. & +%dg!" if cs else "Midas Touch: +%d & +%dg!") % [m_chips, m_gold]
 		"SPEC_CHRONOS":
 			res["lightning"] = true
 			res["label"] = "Chronos: Tah navíc!" if cs else "Chronos Glass: Extra Turn!"
@@ -800,7 +921,7 @@ static func _apply_power_scoring(
 		"SPEC_SHIELD":
 			res["label"] = "Železná bašta: +2 Štíty!" if cs else "Iron Bastion: +2 Shields!"
 		"SPEC_GAMBLER":
-			var d_mult := 3.0 if cnt >= 2 else 2.0
+			var d_mult := float(pc.get("x_mult_combo", 2.5)) if cnt >= 2 else float(pc.get("x_mult", 1.75))
 			var roll_override := float(context.get("gambler_roll", 0.0))
 			if roll_override > 0.0:
 				d_mult = roll_override
@@ -808,39 +929,51 @@ static func _apply_power_scoring(
 			res["lightning"] = true
 			res["label"] = ("Kostky: ×%s!" if cs else "Loaded Dice: ×%s!") % _fmt_num(d_mult)
 		"SPEC_PLAGUE":
-			res["rival_drain"] = 15
-			res["label"] = "❄ Mráz: Omráčení & -15" if cs else "❄ Frost Blight: Stun & -15"
+			var pl_drain := int(pc.get("rival_drain", 15))
+			res["rival_drain"] = pl_drain
+			res["label"] = ("❄ Mráz: Omráčení & -%d" if cs else "❄ Frost Blight: Stun & -%d") % pl_drain
 		"SPEC_CROWN":
 			var courts := 0
 			for hc in current_hand:
 				if str(hc.get("rank", "")) in COURT_RANKS:
 					courts += 1
-			var bonus_c := courts * 20
+			var bonus_c := courts * int(pc.get("per_court_chips", 20))
 			res["chips"] = bonus_c
 			res["label"] = ("Královský dekret: +%d (%d figur)" if cs else "Royal Decree: +%d (%d Courts)") % [bonus_c, courts]
 		"SPEC_ERA_RA":
-			res["chips"] = 35
-			res["x_mult"] = 1.40
+			var ra_chips := int(pc.get("bonus_chips", 35))
+			var ra_xm := float(pc.get("x_mult", 1.40))
+			res["chips"] = ra_chips
+			res["x_mult"] = ra_xm
 			res["lightning"] = true
-			res["label"] = "☀ Oko Ra: +35 & ×1.4!" if cs else "☀ Eye of Ra: +35 & ×1.4!"
+			res["label"] = ("☀ Oko Ra: +%d & ×%s!" if cs else "☀ Eye of Ra: +%d & ×%s!") % [ra_chips, _fmt_num(ra_xm)]
 		"SPEC_ERA_AQUILA":
-			res["chips"] = 28
-			res["x_mult"] = 1.35
+			var aq_chips := int(pc.get("bonus_chips", 28))
+			var aq_xm := float(pc.get("x_mult", 1.35))
+			res["chips"] = aq_chips
+			res["x_mult"] = aq_xm
 			res["lightning"] = true
-			res["label"] = "🦅 Orel legie: +28 & ×1.35!" if cs else "🦅 Aquila: +28 & ×1.35!"
+			res["label"] = ("🦅 Orel legie: +%d & ×%s!" if cs else "🦅 Aquila: +%d & ×%s!") % [aq_chips, _fmt_num(aq_xm)]
 		"SPEC_ERA_GOLEM":
-			res["chips"] = 22
-			res["rival_drain"] = 22
+			var go_chips := int(pc.get("bonus_chips", 24))
+			var go_drain := int(pc.get("rival_drain", 24))
+			res["chips"] = go_chips
+			res["rival_drain"] = go_drain
 			res["lightning"] = true
-			res["label"] = "🗿 Pražský Golem: +22 / -22!" if cs else "🗿 Golem: +22 / -22 & Stun!"
+			res["label"] = ("🗿 Pražský Golem: +%d / -%d!" if cs else "🗿 Golem: +%d / -%d & Stun!") % [go_chips, go_drain]
 		"SPEC_ERA_KRAKEN":
-			res["rival_drain"] = 15
-			res["x_mult"] = 1.50
+			var kr_drain := int(pc.get("rival_drain", 15))
+			var kr_xm := float(pc.get("x_mult", 1.50))
+			var kr_draw := int(pc.get("extra_draw", 4))
+			res["rival_drain"] = kr_drain
+			res["x_mult"] = kr_xm
 			res["lightning"] = true
-			res["label"] = "🐙 Kraken: +4 lízání & ×1.5!" if cs else "🐙 Kraken: +4 Draw & ×1.5!"
+			res["label"] = ("🐙 Kraken: +%d lízání & ×%s!" if cs else "🐙 Kraken: +%d Draw & ×%s!") % [kr_draw, _fmt_num(kr_xm)]
 		"SPEC_ERA_TOMMY":
-			res["chips"] = 30
-			res["gold"] = 25
+			var tm_chips := int(pc.get("bonus_chips", 30))
+			var tm_gold := int(pc.get("bonus_gold", 18))
+			res["chips"] = tm_chips
+			res["bonus_gold"] = tm_gold
 			res["lightning"] = true
-			res["label"] = "👑 Syndikát: +30, +25g & Tah!" if cs else "👑 Overdrive: +30, +25g & Turn!"
+			res["label"] = ("👑 Syndikát: +%d, +%dg & Tah!" if cs else "👑 Overdrive: +%d, +%dg & Turn!") % [tm_chips, tm_gold]
 	return res

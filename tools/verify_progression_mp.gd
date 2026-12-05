@@ -412,7 +412,8 @@ func _run_all() -> void:
 			if tr_node != null:
 				tr_node.free()
 
-	_assert(int(Catalog.CARD_CLASSES.get("NORMAL", {}).get("gold_bonus", 0)) >= 5, "NORMAL card gold bonus buffed to >= 5g")
+	var n_bonus_chk := int(Catalog.CARD_CLASSES.get("NORMAL", {}).get("gold_bonus", 0))
+	_assert(n_bonus_chk >= 2 and n_bonus_chk <= 4, "NORMAL card gold bonus balanced to 2..4g (got %dg)" % n_bonus_chk)
 	var hp_aegis := HeartbeatHpDisplay.new()
 	root.add_child(hp_aegis)
 	hp_aegis.call("set_shield_charge", 2)

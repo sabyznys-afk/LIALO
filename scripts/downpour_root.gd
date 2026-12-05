@@ -6,6 +6,7 @@ extends Node
 ## 4) Skutočný 3D Stôl (BattleTable3D) v živej krčme s výhľadom z okien & close-up hodom kariet
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
+const SaveStore := preload("res://scripts/core/save_store.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
 const LANDMARK_WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdshader")
 const LANDMARK_OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
@@ -1173,6 +1174,7 @@ func _ready() -> void:
 	add_child(ui_layer)
 
 	_setup_audio_engine()
+	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
 	game_options = Catalog.load_options()
 	woodcut_mode = 3
 	audio_volume_pct = int(game_options.get("sfx_volume", 85))

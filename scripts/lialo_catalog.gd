@@ -23,7 +23,7 @@ const MAX_POWER_CARDS := 3
 
 
 static func is_dev_tools_enabled() -> bool:
-	return OS.is_debug_build() or OS.get_cmdline_user_args().has("--dev") or OS.get_cmdline_args().has("--dev")
+	return OS.get_cmdline_user_args().has("--dev") or OS.get_cmdline_args().has("--dev")
 
 const ARCHIVED_CARD_IDS: Array[String] = ["SPEC_PRISM"]
 const ARCHIVED_RELIC_IDS: Array[String] = [
@@ -162,19 +162,19 @@ const DEFAULT_UNLOCKED_CARDS := [
 ]
 
 const ERA_BASE_TARGETS := {
-	"antika": 70,
-	"rim": 90,
-	"stredovek": 115,
-	"objavy": 140,
-	"prohibicia": 170,
+	"antika": 72,
+	"rim": 105,
+	"stredovek": 165,
+	"objavy": 240,
+	"prohibicia": 300,
 }
 
 const CLASSIC_BASE_TARGETS := {
-	"antika": 90,
-	"rim": 115,
-	"stredovek": 145,
-	"objavy": 180,
-	"prohibicia": 215,
+	"antika": 92,
+	"rim": 135,
+	"stredovek": 215,
+	"objavy": 315,
+	"prohibicia": 395,
 }
 
 const CLASSIC_STAGE_MULTS := {
@@ -185,13 +185,19 @@ const CLASSIC_STAGE_MULTS := {
 	"prohibicia": [0.88, 1.05, 1.24, 1.50],
 }
 
+const DIFFICULTY_PRESETS := {
+	"traveler": {"id": "traveler", "target_mult": 1.00, "ai_pace": 0.90, "name": "Traveler (Relaxed)", "name_cs": "Poutník (Lehčí)"},
+	"classic":  {"id": "classic",  "target_mult": 1.28, "ai_pace": 1.00, "name": "Strategist (Normal)", "name_cs": "Stratég (Normální)"},
+	"master":   {"id": "master",   "target_mult": 1.59, "ai_pace": 1.15, "name": "Master (Hard)", "name_cs": "Mistr (Těžší)"},
+}
+
 const CARD_CLASSES := {
 	"NORMAL": {
 		"id": "NORMAL", "name": "Ironborne", "name_cs": "Obyčejná", "short_cls": "Normal", "short_cls_cs": "Klasika", "badge": "", "badge_cs": "", "shader_id": 0,
-		"gold_bonus": 6, "max_charge": 0,
+		"gold_bonus": 2, "max_charge": 0,
 		"col": Color(0.84, 0.76, 0.56), "cost": 0,
-		"desc": "Classic tavern card. Steady points and +6 bonus Florins on every play!",
-		"desc_cs": "Klasická krčmová karta. Základní body a +6 Zlatých navíc při každém zahrání!"
+		"desc": "Classic tavern card. Steady points and +2 bonus Florins on every play!",
+		"desc_cs": "Klasická krčmová karta. Základní body a +2 Zlaté navíc při každém zahrání!"
 	},
 	"MAGE": {
 		"id": "MAGE", "name": "Runecaster", "name_cs": "Mág", "short_cls": "Mage", "short_cls_cs": "Mág", "badge": "MAGE", "badge_cs": "MÁG", "shader_id": 1,
@@ -209,10 +215,10 @@ const CARD_CLASSES := {
 	},
 	"MERCHANT": {
 		"id": "MERCHANT", "name": "Guildsman", "name_cs": "Kupec", "short_cls": "Merchant", "short_cls_cs": "Kupec", "badge": "GUILD", "badge_cs": "KUPEC", "shader_id": 3,
-		"gold_bonus": 15, "max_charge": 0,
-		"col": Color(0.88, 0.70, 0.28), "cost": 22,
-		"desc": "Skips card power, but grants +5 pts & +15 Florins on play! Easy target for Thieves.",
-		"desc_cs": "Nemá bojovou schopnost, ale dá +5 b. a +15 Zlatých! Snadný cíl pro Zloděje."
+		"gold_bonus": 10, "max_charge": 0,
+		"col": Color(0.88, 0.70, 0.28), "cost": 26,
+		"desc": "Skips card power, but grants +8 pts & +10 Florins on play! Easy target for Thieves.",
+		"desc_cs": "Nemá bojovou schopnost, ale dá +8 b. a +10 Zlatých! Snadný cíl pro Zloděje."
 	},
 	"THIEF": {
 		"id": "THIEF", "name": "Cutpurse", "name_cs": "Zloděj", "short_cls": "Thief", "short_cls_cs": "Zloděj", "badge": "THIEF", "badge_cs": "ZLODĚJ", "shader_id": 4,
@@ -231,7 +237,7 @@ const EDITIONS := CARD_CLASSES
 const POWER_CARDS := [
 	{
 		"id": "SPEC_VAMPIRE", "edition": "THIEF", "name": "Vampire Leech", "name_cs": "Upíří pijavice", "short": "LEECH", "short_cs": "UPÍR", "suit": "CERVEN",
-		"pts": 22, "cost": 16, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
+		"pts": 22, "bonus_chips": 15, "rival_drain": 15, "x_mult": 1.5, "cost": 18, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(0.92, 0.16, 0.26), "art_file": "SPEC_VAMPIRE.png",
 		"power_line": "Drain 15 pts from Rival", "power_line_cs": "Vysaje 15 b. soupeři",
 		"desc": "Steals 15 pts from Rival (×1.5 Mult if Hearts active).",
@@ -239,7 +245,7 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_STORM", "edition": "MAGE", "name": "Thunder Strike", "name_cs": "Úder blesku", "short": "STORM", "short_cs": "BOUŘE", "suit": "ZELEN",
-		"pts": 25, "cost": 18, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
+		"pts": 25, "extra_draw": 3, "x_mult": 1.5, "cost": 20, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
 		"accent": Color(0.32, 0.88, 1.0), "art_file": "SPEC_STORM.png",
 		"power_line": "+3 Draw & ×1.5 Surge", "power_line_cs": "+3 lízání a ×1.5 výboj",
 		"desc": "Rival draws +3 cards & next Combo gains ×1.5 Surge!",
@@ -271,7 +277,7 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_PHOENIX", "edition": "MAGE", "name": "Ash Phoenix", "name_cs": "Fénix z popela", "short": "PHOENIX", "short_cs": "FÉNIX", "suit": "CERVEN",
-		"pts": 28, "cost": 20, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
+		"pts": 30, "bonus_chips": 30, "cost": 22, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
 		"accent": Color(1.0, 0.48, 0.16), "art_file": "SPEC_PHOENIX.png",
 		"power_line": "Clear Curse +30 Burn", "power_line_cs": "Zruší útok +30 b.",
 		"desc": "Cancels pending Draw curses, adds +30 pts & returns to Deck!",
@@ -279,11 +285,11 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_MIDAS", "edition": "MERCHANT", "name": "Midas Touch", "name_cs": "Midasův dotek", "short": "MIDAS", "short_cs": "MIDAS", "suit": "GULA",
-		"pts": 20, "cost": 18, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
+		"pts": 20, "bonus_chips": 20, "bonus_gold": 10, "cost": 28, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(1.0, 0.86, 0.22), "art_file": "SPEC_MIDAS.png",
-		"power_line": "+20 pts & +15 Gold", "power_line_cs": "+20 b. & +15 Zlatých",
-		"desc": "Grants +20 bonus pts & +15 Florins!",
-		"desc_cs": "Přidá +20 bonusových bodů a +15 Zlatých!"
+		"power_line": "+20 pts & +10 Gold", "power_line_cs": "+20 b. & +10 Zlatých",
+		"desc": "Grants +20 bonus pts & +10 Florins!",
+		"desc_cs": "Přidá +20 bonusových bodů a +10 Zlatých!"
 	},
 	{
 		"id": "SPEC_CHRONOS", "edition": "MAGE", "name": "Chronos Glass", "name_cs": "Presýpací hodiny", "short": "TIME", "short_cs": "ČAS", "suit": "GULA",
@@ -303,7 +309,7 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_HEX", "edition": "THIEF", "name": "Shadow Hex", "name_cs": "Kletba stínu", "short": "HEX", "short_cs": "KLETBA", "suit": "ZALUD",
-		"pts": 16, "cost": 14, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
+		"pts": 15, "bonus_chips": 15, "rival_drain": 15, "cost": 16, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
 		"accent": Color(0.66, 0.28, 0.94), "art_file": "SPEC_HEX.png",
 		"power_line": "Rival -15 pts / +15 pts", "power_line_cs": "Soupeř -15 b. / +15 b.",
 		"desc": "Curses Rival for -15 pts & adds +15 bonus points.",
@@ -327,15 +333,15 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_GAMBLER", "edition": "MERCHANT", "name": "Loaded Dice", "name_cs": "Cinknuté kostky", "short": "DICE", "short_cs": "KOSTKY", "suit": "ZALUD",
-		"pts": 15, "cost": 17, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": true,
+		"pts": 15, "x_mult": 1.75, "x_mult_combo": 2.50, "cost": 22, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": true,
 		"accent": Color(0.98, 0.62, 0.20), "art_file": "SPEC_GAMBLER.png",
-		"power_line": "×2.0 Solo / ×3.0 Combo", "power_line_cs": "×2.0 Sólo / ×3.0 Kombo",
-		"desc": "WILD: Deterministic ×2.0 Mult solo, or ×3.0 Mult when played in a Combo!",
-		"desc_cs": "DIVOKÁ: Dává ×2.0 násobič sólo, nebo ×3.0 násobič v kombu!"
+		"power_line": "×1.75 Solo / ×2.5 Combo", "power_line_cs": "×1.75 Sólo / ×2.5 Kombo",
+		"desc": "WILD: Deterministic ×1.75 Mult solo, or ×2.5 Mult when played in a Combo!",
+		"desc_cs": "DIVOKÁ: Dává ×1.75 násobič sólo, nebo ×2.5 násobič v kombu!"
 	},
 	{
 		"id": "SPEC_PLAGUE", "edition": "THIEF", "name": "Frost Blight", "name_cs": "Mrazivá zhouba", "short": "FROST", "short_cs": "MRÁZ", "suit": "ZELEN",
-		"pts": 24, "cost": 17, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
+		"pts": 24, "rival_drain": 15, "cost": 20, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(0.42, 0.92, 0.98), "art_file": "SPEC_PLAGUE.png",
 		"power_line": "Stun Rival & -15 pts", "power_line_cs": "Omráčí soupeře a -15 b.",
 		"desc": "Chills Rival (-15 pts) & stuns them for 1 turn!",
@@ -343,7 +349,7 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_CROWN", "edition": "KNIGHT", "name": "Royal Decree", "name_cs": "Královský glejt", "short": "CROWN", "short_cs": "KORUNA", "suit": "GULA",
-		"pts": 26, "cost": 22, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
+		"pts": 26, "per_court_chips": 20, "cost": 24, "rarity": "Rare", "rarity_cs": "Vzácná", "wild": false,
 		"accent": Color(1.0, 0.86, 0.30), "art_file": "SPEC_CROWN.png",
 		"power_line": "+20/Court Card Held", "power_line_cs": "+20 b. za figuru v ruce",
 		"desc": "Adds +20 pts for every Court Card (D/H/K/E) in your hand!",
@@ -353,7 +359,7 @@ const POWER_CARDS := [
 	{
 		"id": "SPEC_ERA_RA", "edition": "MAGE", "era_id": "antika", "is_era_mythic": true,
 		"name": "Solar Eye of Ra", "name_cs": "Sluneční oko Ra", "short": "RA", "short_cs": "RA", "suit": "GULA",
-		"pts": 32, "cost": 30, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"pts": 35, "bonus_chips": 35, "x_mult": 1.40, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
 		"accent": Color(1.0, 0.84, 0.22), "art_file": "SPEC_ERA_RA.png",
 		"power_line": "WILD: +35 Burn, ×1.4 & +1 HP", "power_line_cs": "DIVOKÁ: +35 b., ×1.4 a +1 HP",
 		"desc": "MYTHIC ERA: WILD card. Deals +35 Solar Burn, ×1.4 Combo Mult & heals +1 HP!",
@@ -362,7 +368,7 @@ const POWER_CARDS := [
 	{
 		"id": "SPEC_ERA_AQUILA", "edition": "KNIGHT", "era_id": "rim", "is_era_mythic": true,
 		"name": "Legion's Golden Aquila", "name_cs": "Zlatý orel legie", "short": "AQUILA", "short_cs": "OREL", "suit": "ZALUD",
-		"pts": 34, "cost": 32, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
+		"pts": 28, "bonus_chips": 28, "x_mult": 1.35, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
 		"accent": Color(0.98, 0.28, 0.22), "art_file": "SPEC_ERA_AQUILA.png",
 		"power_line": "+3 Shields, +28 & ×1.35", "power_line_cs": "+3 Štíty, +28 b. a ×1.35",
 		"desc": "MYTHIC ERA: Raises +3 Shields, +28 Score & ×1.35 Legion Mult!",
@@ -371,16 +377,16 @@ const POWER_CARDS := [
 	{
 		"id": "SPEC_ERA_GOLEM", "edition": "KNIGHT", "era_id": "stredovek", "is_era_mythic": true,
 		"name": "Clay Golem of Prague", "name_cs": "Pražský Golem", "short": "GOLEM", "short_cs": "GOLEM", "suit": "CERVEN",
-		"pts": 35, "cost": 33, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
+		"pts": 24, "bonus_chips": 24, "rival_drain": 24, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
 		"accent": Color(0.96, 0.56, 0.18), "art_file": "SPEC_ERA_GOLEM.png",
-		"power_line": "+22, -22 Rival & Stun", "power_line_cs": "+22 b., -22 soupeři a Omráčení",
-		"desc": "MYTHIC ERA: Strikes +22 Score, crushes -22 Rival pts & stuns Rival for 1 turn!",
-		"desc_cs": "MÝTICKÁ ÉRA: Udeří za +22 bodů, srazí soupeři -22 b. a omráčí ho na 1 tah!"
+		"power_line": "+24, -24 Rival & Stun", "power_line_cs": "+24 b., -24 soupeři a Omráčení",
+		"desc": "MYTHIC ERA: Strikes +24 Score, crushes -24 Rival pts & stuns Rival for 1 turn!",
+		"desc_cs": "MÝTICKÁ ÉRA: Udeří za +24 bodů, srazí soupeři -24 b. a omráčí ho na 1 tah!"
 	},
 	{
 		"id": "SPEC_ERA_KRAKEN", "edition": "KNIGHT", "era_id": "objavy", "is_era_mythic": true,
 		"name": "Abyssal Kraken", "name_cs": "Hlubinný Kraken", "short": "KRAKEN", "short_cs": "KRAKEN", "suit": "ZELEN",
-		"pts": 36, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"pts": 26, "bonus_chips": 0, "rival_drain": 15, "x_mult": 1.50, "extra_draw": 4, "cost": 36, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
 		"accent": Color(0.18, 0.88, 0.78), "art_file": "SPEC_ERA_KRAKEN.png",
 		"power_line": "WILD: +4 Draw, -15 & ×1.5", "power_line_cs": "DIVOKÁ: +4 lízání, -15 b. a ×1.5",
 		"desc": "MYTHIC ERA: WILD card. Forces Rival +4 Draw, drains -15 pts & ×1.5 Surge!",
@@ -389,11 +395,11 @@ const POWER_CARDS := [
 	{
 		"id": "SPEC_ERA_TOMMY", "edition": "THIEF", "era_id": "prohibicia", "is_era_mythic": true,
 		"name": "Syndicate Overdrive", "name_cs": "Převrat Syndikátu", "short": "TOMMY", "short_cs": "SYNDIKÁT", "suit": "GULA",
-		"pts": 38, "cost": 36, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"pts": 30, "bonus_chips": 30, "bonus_gold": 18, "cost": 38, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
 		"accent": Color(1.0, 0.34, 0.28), "art_file": "SPEC_ERA_TOMMY.png",
-		"power_line": "WILD: +30, +25g, +1 Phial & Turn", "power_line_cs": "DIVOKÁ: +30 b., +25g, +1 Baňka, Tah",
-		"desc": "MYTHIC ERA: WILD card. +30 Score, +25 Florins, +1 Fire Phial & Extra Turn!",
-		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. +30 bodů, +25 Zlaťáků, +1 Ohnivá baňka a Tah navíc!"
+		"power_line": "WILD: +30, +18g, +1 Phial & Turn", "power_line_cs": "DIVOKÁ: +30 b., +18g, +1 Baňka, Tah",
+		"desc": "MYTHIC ERA: WILD card. +30 Score, +18 Florins, +1 Fire Phial & Extra Turn!",
+		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. +30 bodů, +18 Zlaťáků, +1 Ohnivá baňka a Tah navíc!"
 	},
 ]
 
@@ -413,10 +419,11 @@ const RELICS := [
 	{
 		"id": "REL_FINAL_TOLL", "build_id": "GUILLOTINE_ACES",
 		"name": "Executioner's Oath", "name_cs": "Katova přísaha", "icon": "Blade", "icon_key": "dagger",
-		"glb": "res://assets/models/relics/REL_PHOENIX_F.glb", "cost": 28,
+		"glb": "res://assets/models/relics/REL_PHOENIX_F.glb", "cost": 34,
+		"x_mult_combo": 1.40, "x_mult_finish": 1.85,
 		"category": "Guillotine Build", "category_cs": "Build: Kat (Esa)", "col": Color(1.0, 0.28, 0.34),
-		"desc": "GUILLOTINE RELIC: ×1.5 X-Mult on 2+ card Combos (×2.0 when finishing with ≤1 card left)!",
-		"desc_cs": "RELIKVIE KATA: ×1.5 násobič u 2+ komba (×2.0, když zbývá ≤1 karta v ruce)!"
+		"desc": "GUILLOTINE RELIC: ×1.4 X-Mult on 2+ card Combos (×1.85 when finishing with ≤1 card left)!",
+		"desc_cs": "RELIKVIE KATA: ×1.4 násobič u 2+ komba (×1.85, když zbývá ≤1 karta v ruce)!"
 	},
 	# --- Build 2: MIRROR MONARCH ---
 	{
@@ -464,7 +471,7 @@ const RELICS := [
 	{
 		"id": "REL_OVERCHARGE", "build_id": "MISTBLADE_DUELIST",
 		"name": "Mistborn Conduit", "name_cs": "Mlžný reaktor", "icon": "Tower", "icon_key": "mist",
-		"glb": "res://assets/models/relics/TRELIC_CENSER.glb", "cost": 28,
+		"glb": "res://assets/models/relics/TRELIC_CENSER.glb", "cost": 34,
 		"category": "Mistblade Build", "category_cs": "Build: Rytíř mlhy", "col": Color(0.38, 0.96, 0.78),
 		"desc": "MISTBLADE RELIC: 2+ Combos grant +1 Mage Charge & ×1.45 Mult on Mage/Power bursts!",
 		"desc_cs": "RELIKVIE MLHY: 2+ komba přidají +1 Mage Charge a ×1.45 násobič na Mágy a Mocné karty!"
@@ -473,7 +480,7 @@ const RELICS := [
 	{
 		"id": "REL_ERA_SCARAB", "build_id": "ERA_ANTIKA", "era_id": "antika",
 		"name": "Sun Scarab", "name_cs": "Sluneční skarabeus", "icon": "Scarab", "icon_key": "coin",
-		"glb": "res://assets/models/relics/TRELIC_GOLD_SCALES.glb", "cost": 28,
+		"glb": "res://assets/models/relics/TRELIC_GOLD_SCALES.glb", "cost": 32,
 		"category": "Egypt Era Relic", "category_cs": "Relikvie: Egypt", "col": Color(1.0, 0.82, 0.24),
 		"desc": "ERA RELIC: Bells (●) & Power Cards add +14 Score & +4 Florins!",
 		"desc_cs": "ÉROVÁ RELIKVIE: Koule (●) a Mocné karty přidají +14 bodů a +4 Zlaťáky!"
@@ -481,7 +488,7 @@ const RELICS := [
 	{
 		"id": "REL_ERA_LAUREL", "build_id": "ERA_RIM", "era_id": "rim",
 		"name": "Imperial Laurel", "name_cs": "Císařský vavřín", "icon": "Laurel", "icon_key": "shield",
-		"glb": "res://assets/models/relics/TRELIC_WAR_HORN.glb", "cost": 30,
+		"glb": "res://assets/models/relics/TRELIC_WAR_HORN.glb", "cost": 34,
 		"category": "Rome Era Relic", "category_cs": "Relikvie: Řím", "col": Color(0.96, 0.34, 0.26),
 		"desc": "ERA RELIC: 2+ Card Combos grant +18 Score & +1 Shield!",
 		"desc_cs": "ÉROVÁ RELIKVIE: Komba ze 2+ karet přidají +18 bodů a +1 Štít!"
@@ -489,7 +496,7 @@ const RELICS := [
 	{
 		"id": "REL_ERA_ASTRONOMICAL", "build_id": "ERA_STREDOVEK", "era_id": "stredovek",
 		"name": "Orloj Gear", "name_cs": "Kolo Orloje", "icon": "Orloj", "icon_key": "crown",
-		"glb": "res://assets/models/relics/TRELIC_ASH_GLASS.glb", "cost": 32,
+		"glb": "res://assets/models/relics/TRELIC_ASH_GLASS.glb", "cost": 36,
 		"category": "Europe Era Relic", "category_cs": "Relikvie: Evropa", "col": Color(0.98, 0.78, 0.32),
 		"desc": "ERA RELIC: Tens (10), Kings (K) & Aces (E) gain ×1.30 X-Mult & +10 Score!",
 		"desc_cs": "ÉROVÁ RELIKVIE: Desítky (10), Králové (K) a Esa (E) mají ×1.30 násobič a +10 bodů!"
@@ -497,7 +504,7 @@ const RELICS := [
 	{
 		"id": "REL_ERA_COMPASS", "build_id": "ERA_OBJAVY", "era_id": "objavy",
 		"name": "Corsair's Astrolabe", "name_cs": "Korzárský astroláb", "icon": "Compass", "icon_key": "dagger",
-		"glb": "res://assets/models/relics/TRELIC_STAR_BOW.glb", "cost": 34,
+		"glb": "res://assets/models/relics/TRELIC_STAR_BOW.glb", "cost": 38,
 		"category": "Pirate Era Relic", "category_cs": "Relikvie: Piráti", "col": Color(0.24, 0.90, 0.82),
 		"desc": "ERA RELIC: Leaves (♠) & Wild cards drain -14 Rival pts & add +12 Score!",
 		"desc_cs": "ÉROVÁ RELIKVIE: Listy (♠) a Divoké karty vysají soupeři -14 b. a přidají +12 b.!"
@@ -505,10 +512,11 @@ const RELICS := [
 	{
 		"id": "REL_ERA_LEDGER", "build_id": "ERA_PROHIBICIA", "era_id": "prohibicia",
 		"name": "Black Ledger", "name_cs": "Černá kniha dluhů", "icon": "Ledger", "icon_key": "scroll",
-		"glb": "res://assets/models/relics/TRELIC_SOUL_BELL.glb", "cost": 36,
+		"glb": "res://assets/models/relics/TRELIC_SOUL_BELL.glb", "cost": 48,
+		"bonus_chips": 15, "x_mult": 1.20, "requires_combo": true,
 		"category": "Prohibition Relic", "category_cs": "Relikvie: Prohibice", "col": Color(1.0, 0.42, 0.32),
-		"desc": "ERA RELIC: Every Power Card gains +25 Score & ×1.25 X-Mult!",
-		"desc_cs": "ÉROVÁ RELIKVIE: Každá Mocná karta získá +25 bodů a ×1.25 násobič!"
+		"desc": "ERA RELIC: Power Cards played in a 2+ Combo gain +15 Score & ×1.20 X-Mult!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Mocné karty zahrané v 2+ kombu získají +15 bodů a ×1.20 násobič!"
 	},
 ]
 
@@ -554,10 +562,10 @@ const ALCHEMY_ITEMS := [
 		"desc_cs": "Udělá z karty Rytíře: +10 b., ×1.5 a mlžná past!"
 	},
 	{
-		"id": "ALC_INFUSE_MERCHANT", "name": "Guildsman Charter", "name_cs": "Listina Kupce", "action": "infuse", "edition": "MERCHANT", "cost": 16,
+		"id": "ALC_INFUSE_MERCHANT", "name": "Guildsman Charter", "name_cs": "Listina Kupce", "action": "infuse", "edition": "MERCHANT", "cost": 24,
 		"col": Color(1.0, 0.82, 0.24), "sub": "Class: Merchant", "sub_cs": "Třída: Kupec",
-		"desc": "Make 1 card MERCHANT: skips ability for +5 pts & +15 Florins on play!",
-		"desc_cs": "Udělá z karty Kupce: bez schopnosti, ale dá +5 b. a +15 Zlatých!"
+		"desc": "Make 1 card MERCHANT: skips ability for +8 pts & +10 Florins on play!",
+		"desc_cs": "Udělá z karty Kupce: bez schopnosti, ale dá +8 b. a +10 Zlatých!"
 	},
 	{
 		"id": "ALC_INFUSE_THIEF", "name": "Cutpurse Dagger", "name_cs": "Dýka Zloděje", "action": "infuse", "edition": "THIEF", "cost": 22,
@@ -573,25 +581,25 @@ const ERA_STAGES := {
 			"stage_idx": 0, "city_id": "abu_simbel", "city_name": "Abu Simbel", "city_name_cs": "Abú Simbel",
 			"char_id": "khaemwaset", "stage_name": "Khaemwaset, Sun-Gate Warden", "stage_name_cs": "Khaemwaset, Strážce sluneční brány",
 			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
-			"target_mult": 0.78, "gold": 75, "map_uv": Vector2(0.53, 0.84), "is_ship": false,
+			"target_mult": 0.78, "gold": 18, "map_uv": Vector2(0.53, 0.84), "is_ship": false,
 		},
 		{
 			"stage_idx": 1, "city_id": "luxor", "city_name": "Luxor", "city_name_cs": "Luxor",
 			"char_id": "amenhotep", "stage_name": "Amenhotep, High Scribe of Karnak", "stage_name_cs": "Amenhotep, Vrchní písař z Karnaku",
 			"boss_mod": "SCROLL_TAX", "boss_desc": "Deck draws cost 2 pts; same suit grants Flow bonus!", "boss_desc_cs": "Lízání z balíčku stojí 2 b.; stejná barva dává bonus!",
-			"target_mult": 0.94, "gold": 95, "map_uv": Vector2(0.58, 0.62), "is_ship": false,
+			"target_mult": 0.94, "gold": 22, "map_uv": Vector2(0.58, 0.62), "is_ship": false,
 		},
 		{
 			"stage_idx": 2, "city_id": "alexandria", "city_name": "Alexandria", "city_name_cs": "Alexandrie",
 			"char_id": "ptolemy_scholar", "stage_name": "Hypatia, Oracle of the Lighthouse", "stage_name_cs": "Hypatia, Věštkyně z Majáku",
-			"boss_mod": "SCROLL_TAX", "boss_desc": "Pharos flame taxes lone cards; Suit combos shine!", "boss_desc_cs": "Plamen Majáku zdaňuje sólo tahy; barevná komba září!",
-			"target_mult": 1.12, "gold": 125, "map_uv": Vector2(0.42, 0.22), "is_ship": false,
+			"boss_mod": "PHAROS_BEACON", "boss_desc": "Even turns: Hearts/Bells +12 pts; off-suit solo plays grant Rival +4!", "boss_desc_cs": "Sudá kola: Srdce/Koule +12 b.; sólo jiná barva dá soupeři +4 b.!",
+			"target_mult": 1.12, "gold": 28, "map_uv": Vector2(0.42, 0.22), "is_ship": false,
 		},
 		{
 			"stage_idx": 3, "city_id": "giza", "city_name": "Giza", "city_name_cs": "Gíza",
 			"char_id": "ramesses_ii", "stage_name": "Pharaoh Ramesses II (BOSS)", "stage_name_cs": "Faraon Ramesse II. (BOSS)",
 			"boss_mod": "PHARAOH_SEAL", "boss_desc": "Solo plays <20 pts pay -2 tax; Power Cards & Combos gain +15!", "boss_desc_cs": "Slabé karty (<20 b.) mají daň -2 b.; komba a Mocné karty +15!",
-			"target_mult": 1.35, "gold": 210, "map_uv": Vector2(0.49, 0.34), "is_ship": false,
+			"target_mult": 1.35, "gold": 40, "map_uv": Vector2(0.49, 0.34), "is_ship": false,
 		},
 	],
 	"rim": [
@@ -599,25 +607,25 @@ const ERA_STAGES := {
 			"stage_idx": 0, "city_id": "konstantinople", "city_name": "Constantinople", "city_name_cs": "Konstantinopol",
 			"char_id": "belisarius_guard", "stage_name": "Flavius, Bosporus Prefect", "stage_name_cs": "Flavius, Prefekt Bosporu",
 			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
-			"target_mult": 0.78, "gold": 90, "map_uv": Vector2(0.74, 0.47), "is_ship": false,
+			"target_mult": 0.78, "gold": 22, "map_uv": Vector2(0.74, 0.47), "is_ship": false,
 		},
 		{
 			"stage_idx": 1, "city_id": "carthago", "city_name": "Carthago", "city_name_cs": "Kartágo",
 			"char_id": "crixus", "stage_name": "Crixus, Arena Champion", "stage_name_cs": "Crixus, Šampion arény",
 			"boss_mod": "IRON_WALL", "boss_desc": "Rival opens with +15 Score skirmish lead.", "boss_desc_cs": "Soupeř začíná s lehkým náskokem +15 bodů.",
-			"target_mult": 0.94, "gold": 115, "map_uv": Vector2(0.44, 0.80), "is_ship": false,
+			"target_mult": 0.94, "gold": 28, "map_uv": Vector2(0.44, 0.80), "is_ship": false,
 		},
 		{
 			"stage_idx": 2, "city_id": "londinium", "city_name": "Londinium", "city_name_cs": "Londinium",
 			"char_id": "cassius", "stage_name": "Centurion Cassius, Thames Wall", "stage_name_cs": "Centurion Cassius, Strážce Temže",
-			"boss_mod": "IRON_WALL", "boss_desc": "Imperial shield wall grants Rival early momentum.", "boss_desc_cs": "Železná zeď legie dává soupeři úvodní náskok.",
-			"target_mult": 1.12, "gold": 145, "map_uv": Vector2(0.265, 0.13), "is_ship": false,
+			"boss_mod": "TESTUDO_PHALANX", "boss_desc": "Shield Wall: solo plays -20%; 3+ Combos or Knights strike +25!", "boss_desc_cs": "Želví formace: sólo tahy -20 %; 3+ komba či Rytíři udeří +25 b.!",
+			"target_mult": 1.12, "gold": 34, "map_uv": Vector2(0.265, 0.13), "is_ship": false,
 		},
 		{
 			"stage_idx": 3, "city_id": "roma", "city_name": "Roma", "city_name_cs": "Řím",
 			"char_id": "julius_caesar", "stage_name": "Gaius Julius Caesar (BOSS)", "stage_name_cs": "Gaius Julius Caesar (BOSS)",
 			"boss_mod": "CAESAR_TRIBUTE", "boss_desc": "Solo plays grant Rival +4 pts; Combos strike +25!", "boss_desc_cs": "Samostatná karta dá soupeři +4 b.; komba udeří +25 b.!",
-			"target_mult": 1.35, "gold": 240, "map_uv": Vector2(0.47, 0.52), "is_ship": false,
+			"target_mult": 1.35, "gold": 48, "map_uv": Vector2(0.47, 0.52), "is_ship": false,
 		},
 	],
 	"stredovek": [
@@ -625,25 +633,25 @@ const ERA_STAGES := {
 			"stage_idx": 0, "city_id": "paris", "city_name": "Paris", "city_name_cs": "Paříž",
 			"char_id": "bohus", "stage_name": "Chevalier d'Orléans, Duelist", "stage_name_cs": "Rytíř z Orléansu, Šermíř",
 			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
-			"target_mult": 0.78, "gold": 105, "map_uv": Vector2(0.27, 0.42), "is_ship": false,
+			"target_mult": 0.78, "gold": 26, "map_uv": Vector2(0.27, 0.42), "is_ship": false,
 		},
 		{
 			"stage_idx": 1, "city_id": "venice", "city_name": "Venice", "city_name_cs": "Benátky",
 			"char_id": "venetian_doge", "stage_name": "Enrico, Masked Merchant of Venice", "stage_name_cs": "Enrico, Maskovaný kupec benátský",
 			"boss_mod": "IRON_JOUST", "boss_desc": "Sevens, Combos & Power Cards get +20 Bonus (-1 solo).", "boss_desc_cs": "Sedmy, komba a Mocné karty mají +20 b. (ostatní sólo -1 b.).",
-			"target_mult": 0.94, "gold": 135, "map_uv": Vector2(0.61, 0.78), "is_ship": false,
+			"target_mult": 0.94, "gold": 32, "map_uv": Vector2(0.61, 0.78), "is_ship": false,
 		},
 		{
 			"stage_idx": 2, "city_id": "vienna", "city_name": "Vienna", "city_name_cs": "Vídeň",
 			"char_id": "jindrich", "stage_name": "Sir Henry of Lipá, Imperial Marshal", "stage_name_cs": "Pan Jindřich z Lipé, Maršálek",
-			"boss_mod": "IRON_JOUST", "boss_desc": "Danube tournament favors Combos & Sevens (+20).", "boss_desc_cs": "Dunajský turnaj zvýhodňuje komba a Sedmy (+20 b.).",
-			"target_mult": 1.12, "gold": 170, "map_uv": Vector2(0.84, 0.53), "is_ship": false,
+			"boss_mod": "GUILD_CHARTER", "boss_desc": "Class cards or Combos +14 pts & +4g; repeating same suit solo costs -6!", "boss_desc_cs": "Třídní karty a komba +14 b. & +4g; opakování stejné barvy sólo -6 b.!",
+			"target_mult": 1.12, "gold": 40, "map_uv": Vector2(0.84, 0.53), "is_ship": false,
 		},
 		{
 			"stage_idx": 3, "city_id": "prague", "city_name": "Prague", "city_name_cs": "Praha",
 			"char_id": "charles_iv", "stage_name": "King Charles IV (BOSS)", "stage_name_cs": "Král Karel IV. (BOSS)",
 			"boss_mod": "CROWN_DECREE", "boss_desc": "Rival Court cards gain +4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřovy figury berou +4 b., pokud nemáš Štít!",
-			"target_mult": 1.35, "gold": 275, "map_uv": Vector2(0.73, 0.31), "is_ship": false,
+			"target_mult": 1.35, "gold": 56, "map_uv": Vector2(0.73, 0.31), "is_ship": false,
 		},
 	],
 	"objavy": [
@@ -651,25 +659,25 @@ const ERA_STAGES := {
 			"stage_idx": 0, "city_id": "queen_annes_revenge", "city_name": "Queen Anne's Revenge", "city_name_cs": "Pomsta královny Anny",
 			"char_id": "calico_jack", "stage_name": "Calico Jack, Quartermaster", "stage_name_cs": "Calico Jack, Kormidelník",
 			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
-			"target_mult": 0.78, "gold": 120, "map_uv": Vector2(0.22, 0.56), "is_ship": true,
+			"target_mult": 0.78, "gold": 30, "map_uv": Vector2(0.22, 0.56), "is_ship": true,
 		},
 		{
 			"stage_idx": 1, "city_id": "whydah_gally", "city_name": "Whydah Gally", "city_name_cs": "Whydah Gally",
 			"char_id": "bartholomew", "stage_name": "Captain Black Sam, Gale Navigator", "stage_name_cs": "Kapitán Black Sam, Navigátor bouří",
 			"boss_mod": "SHIFTING_WINDS", "boss_desc": "Winds rotate the Active Suit every 3 turns!", "boss_desc_cs": "Mořský vítr každé 3 tahy změní barvu na stole!",
-			"target_mult": 0.94, "gold": 155, "map_uv": Vector2(0.46, 0.34), "is_ship": true,
+			"target_mult": 0.94, "gold": 38, "map_uv": Vector2(0.46, 0.34), "is_ship": true,
 		},
 		{
 			"stage_idx": 2, "city_id": "hms_pearl", "city_name": "HMS Pearl", "city_name_cs": "HMS Pearl",
 			"char_id": "royal_admiral", "stage_name": "Commodore Norrington, Royal Navy", "stage_name_cs": "Komodor Norrington, Královské loďstvo",
-			"boss_mod": "SHIFTING_WINDS", "boss_desc": "Cannon volleys shift the Active Suit every 3 turns!", "boss_desc_cs": "Salvy děl mění barvu na stole každé 3 tahy!",
-			"target_mult": 1.12, "gold": 195, "map_uv": Vector2(0.58, 0.66), "is_ship": true,
+			"boss_mod": "BROADSIDE_SALVO", "boss_desc": "Sevens & Power Cards fire +16/-8 broadside; lone 8/9 cards take -4!", "boss_desc_cs": "Sedmy a Mocné karty pálí salvu +16/-8 b.; sólo 8/9 utrpí -4 b.!",
+			"target_mult": 1.12, "gold": 46, "map_uv": Vector2(0.58, 0.66), "is_ship": true,
 		},
 		{
 			"stage_idx": 3, "city_id": "port_royal", "city_name": "Port Royal", "city_name_cs": "Port Royal",
 			"char_id": "anne_bonny", "stage_name": "Pirate Queen Anne Bonny (BOSS)", "stage_name_cs": "Anne Bonny, Královna bouří (BOSS)",
 			"boss_mod": "PLUNDER", "boss_desc": "Rival Aces or 7s raid 4 pts unless blocked by Shields!", "boss_desc_cs": "Soupeřova Esa a 7 berou 4 b., pokud nemáš Štít!",
-			"target_mult": 1.35, "gold": 310, "map_uv": Vector2(0.80, 0.42), "is_ship": false,
+			"target_mult": 1.35, "gold": 64, "map_uv": Vector2(0.80, 0.42), "is_ship": false,
 		},
 	],
 	"prohibicia": [
@@ -677,25 +685,25 @@ const ERA_STAGES := {
 			"stage_idx": 0, "city_id": "brooklyn", "city_name": "Brooklyn", "city_name_cs": "Brooklyn",
 			"char_id": "frank_nitti", "stage_name": "Frank Nitti, Five Points Enforcer", "stage_name_cs": "Frank Nitti, Vymahač z Five Points",
 			"boss_mod": "", "boss_desc": "", "boss_desc_cs": "",
-			"target_mult": 0.78, "gold": 140, "map_uv": Vector2(0.84, 0.34), "is_ship": false,
+			"target_mult": 0.78, "gold": 34, "map_uv": Vector2(0.84, 0.34), "is_ship": false,
 		},
 		{
 			"stage_idx": 1, "city_id": "chicago", "city_name": "Chicago", "city_name_cs": "Chicago",
 			"char_id": "jake_guzik", "stage_name": "Jake Guzik, Outfit Accountant", "stage_name_cs": "Jake Guzik, Účetní syndikátu",
 			"boss_mod": "SYNDICATE_CUT", "boss_desc": "Solo plays pay 5% fee; 2×+ Combos earn +30 bonus!", "boss_desc_cs": "Sólo tah platí 5% výpalné; kombo 2+ získá +30 b.!",
-			"target_mult": 0.94, "gold": 180, "map_uv": Vector2(0.62, 0.33), "is_ship": false,
+			"target_mult": 0.94, "gold": 42, "map_uv": Vector2(0.62, 0.33), "is_ship": false,
 		},
 		{
 			"stage_idx": 2, "city_id": "alcatraz", "city_name": "Alcatraz", "city_name_cs": "Alcatraz",
 			"char_id": "warden_rock", "stage_name": "Warden Johnston, The Rock", "stage_name_cs": "Dozorce Johnston, Skála",
-			"boss_mod": "SYNDICATE_CUT", "boss_desc": "Cellblock lock taxes solo plays; Combos break out (+30)!", "boss_desc_cs": "Vězeňský řád zdaňuje sólo tahy; komba prorazí (+30 b.)!",
-			"target_mult": 1.12, "gold": 225, "map_uv": Vector2(0.13, 0.46), "is_ship": false,
+			"boss_mod": "CELLBLOCK_LOCKDOWN", "boss_desc": "Solo non-Power plays lose -5 pts; 3+ Combos or Wilds break out ×1.35!", "boss_desc_cs": "Sólo běžné karty ztrácí -5 b.; 3+ komba či Divoké prorazí ×1.35!",
+			"target_mult": 1.12, "gold": 52, "map_uv": Vector2(0.13, 0.46), "is_ship": false,
 		},
 		{
 			"stage_idx": 3, "city_id": "palm_island", "city_name": "Palm Island", "city_name_cs": "Palm Island",
 			"char_id": "al_capone", "stage_name": "Alfonso Capone (FINAL BOSS)", "stage_name_cs": "Al Capone (HLAVNÍ BOSS)",
 			"boss_mod": "DON_RACKETEER", "boss_desc": "Starts at +20 pts & +3 Seven Threat!", "boss_desc_cs": "Začíná s +20 body a silným útokem Sedmami!",
-			"target_mult": 1.35, "gold": 360, "map_uv": Vector2(0.79, 0.80), "is_ship": false,
+			"target_mult": 1.35, "gold": 75, "map_uv": Vector2(0.79, 0.80), "is_ship": false,
 		},
 	],
 }
@@ -842,14 +850,15 @@ const TABLE_RELICS := [
 		"id": "TRELIC_GOLD_SCALES",
 		"name": "Guild Coin Purse",
 		"name_cs": "Měšec kupce",
-		"short": "+22g & +1 CARD",
-		"short_cs": "+22g & +1 KARTA",
-		"cost": 20,
+		"short": "+14g & +1 CARD",
+		"short_cs": "+14g & +1 KARTA",
+		"cost": 32,
+		"gold_yield": 14,
 		"charges": 1,
 		"col": Color(1.0, 0.84, 0.22),
 		"glb": "res://assets/models/relics/TRELIC_GOLD_SCALES.glb",
-		"desc": "TABLE RELIC (1×/duel): Heavy merchant pouch — mints +22 Florins & draws +1 card immediately!",
-		"desc_cs": "RELIKVIE NA STŮL (1×/duel): Naditý měšec zlaťáků — vyrazí +22 Zlatých a ihned lízne +1 kartu!"
+		"desc": "TABLE RELIC (1×/duel): Heavy merchant pouch — mints +14 Florins & draws +1 card immediately!",
+		"desc_cs": "RELIKVIE NA STŮL (1×/duel): Naditý měšec zlaťáků — vyrazí +14 Zlatých a ihned lízne +1 kartu!"
 	},
 	{
 		"id": "TRELIC_IRON_CHAIN",
@@ -1241,12 +1250,28 @@ static func compute_target_score(era_id: String, stage_idx: int, ascension: int,
 		var c_mults: Array = CLASSIC_STAGE_MULTS.get(era_id, [])
 		var c_st := float(c_mults[stage_idx]) if (stage_idx >= 0 and stage_idx < c_mults.size()) else 1.0
 		return int(round(c_base * c_st * asc_mult))
+	if difficulty == "master":
+		var m_base := float(CLASSIC_BASE_TARGETS.get(era_id, 300))
+		var m_mults: Array = CLASSIC_STAGE_MULTS.get(era_id, [])
+		var m_st := float(m_mults[stage_idx]) if (stage_idx >= 0 and stage_idx < m_mults.size()) else 1.0
+		return int(round(m_base * m_st * 1.24 * asc_mult))
 	var base_target := float(ERA_BASE_TARGETS.get(era_id, 120))
 	var stages: Array = ERA_STAGES.get(era_id, [])
 	var st_mult := 1.0
 	if stage_idx >= 0 and stage_idx < stages.size():
 		st_mult = float(stages[stage_idx].get("target_mult", 1.0))
 	return int(round(base_target * st_mult * asc_mult))
+
+
+static func export_balance_table() -> Dictionary:
+	return {
+		"card_classes": CARD_CLASSES,
+		"power_cards": POWER_CARDS,
+		"relics": RELICS,
+		"table_relics": TABLE_RELICS,
+		"difficulty_presets": DIFFICULTY_PRESETS,
+		"era_stages": ERA_STAGES,
+	}
 
 static func get_endless_stage_data(endless_ante: int, ascension: int = 1, lang: String = "en") -> Dictionary:
 	var ante := maxi(1, endless_ante)
@@ -1272,7 +1297,7 @@ static func get_endless_stage_data(endless_ante: int, ascension: int = 1, lang: 
 
 static func get_default_profile() -> Dictionary:
 	return {
-		"gold": 200,
+		"gold": 80,
 		"campaign_difficulty": "traveler",
 		"retry_blessing": 0,
 		"ascension": 1,
