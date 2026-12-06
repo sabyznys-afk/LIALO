@@ -6,6 +6,8 @@
 - `main`: `v0.4.3` baseline (`efb8922`)
 - `fix/v0.4.3.1-tutorial-recovery`: `v0.4.3.1` playable tutorial recovery + `v0.5.0` / Phase 5b roadmap additions (`a558e72`)
 - `future-update`: parallel friend-contributed MP/Steam work queued for curated `v0.5.0` integration (`5c53667`)
+- `integration/v050-friend-updates`: Phase 5 complete (`3204a25` — Phase 5b Tutorial Polish + `FR-001`..`FR-003` + `PHASE_5_IMPLEMENTATION_REPORT.md`)
+- `release/v0.5.0-visual-renaissance`: active `v0.5.0` branch (Phase 0 Production Audit verified; queued for Phase 1 Vertical Slice)
 
 ---
 
@@ -31,7 +33,7 @@
 | **Tutorial & Deck Builder** | `scripts/tutorial/tutorial_director.gd`, `scripts/ui/tutorial_academy_modal.gd`, `scripts/ui/deck_builder_panel.gd` | 4 interactive lessons + clean `PRACTICE_DUEL` against Theodoric; 3-pillar Deck Builder with presets |
 | **Multiplayer** | `scripts/mp/{mp_authority,mp_network,mp_transport,mp_battle_table_3d,mp_lobby_overlay,mp_config,mp_history}.gd` | FFA, 2v2 Pact, King of the Table, Co-op Seal Raid; `LIALO://` invite URI; LAN/VPN ready |
 | **Art, 2.5D & VFX** | `scripts/battle/{character_rig_3d,era_environment_director,tavern_scene_builder,tavern_reality_shift}.gd`, `toon_style.gd`, `fx_lib.gd`, `cinematic_director.gd` | 29 `2.5D` character rigs (`768×1024` 4-layer), 53 cards (`540×810`), 5 era lighting/prop profiles |
-| **UI, Audio & Perf** | `scripts/ui/{lialo_theme,lialo_icons,ui_motion,regional_map_25d,comic_cutscene_player,peddler_stall_3d}.gd`, `scripts/core/{lialo_i18n,save_store,resource_streamer,game_audio}.gd` | 10 locales (`3,207` keys), `Reduced Motion` / `Large Text` / `Colorblind`, lazy era streaming (`~575 MB` live WS) |
+| **UI, Audio & Perf** | `scripts/ui/{lialo_theme,lialo_icons,ui_motion,regional_map_25d,comic_cutscene_player,peddler_stall_3d}.gd`, `scripts/core/{lialo_i18n,save_store,resource_streamer,game_audio}.gd` | 10 locales (`3,247` keys), `Reduced Motion` / `Large Text` / `Colorblind`, lazy era + 25D battle texture eviction (`FR-001`) |
 
 ---
 
@@ -49,4 +51,4 @@
 1. **Headless Renderer (`--headless`):** Dummy renderer never emits `RenderingServer.frame_post_draw`; GPU capture scripts must run with `--rendering-driver opengl3`.
 2. **Large Coordinator Files:** `scripts/battle_table_3d.gd` (~21.4k lines) and `scripts/downpour_root.gd` (~9.2k lines) have high merge-conflict sensitivity; prefer extracting helper logic into modular scripts under `scripts/battle/` or `scripts/ui/`.
 3. **Interactive Window Focus:** Background automation shells without foreground window focus simulate clicks/keys via SceneTree/signal calls; human desktop feel-testing uses [`LIALO_TUTORIAL_PLAYTEST_GUIDE.md`](../../LIALO_TUTORIAL_PLAYTEST_GUIDE.md).
-4. **Immediate Roadmap (`TO-DO-LIST.md`):** Execute **LIALO `v0.5.0` Visual Renaissance** (Phases 0–10, starting with asset audit & 12-asset Vertical Slice) alongside scoped **Phase 5b Tutorial Polish** (dynamic reading times + strict per-step allowlist validation) and curated `future-update` merges.
+4. **Immediate Roadmap (`TO-DO-LIST.md`):** Execute **LIALO `v0.5.0` Visual Renaissance** on `release/v0.5.0-visual-renaissance` (Phase 0 complete in `V050_ASSET_REGISTER.md` / `V050_MASTER_PRODUCTION_PLAN.md` / `V050_PRODUCTION_TRACKER.md`; next: **Phase 1 — 12-asset Visual Gold Standard Vertical Slice**). Phase 5 (`integration/v050-friend-updates`) is complete and closed (`PHASE_5_IMPLEMENTATION_REPORT.md`); `FR-004`–`FR-006` remain deferred post-`v0.5.0`.
