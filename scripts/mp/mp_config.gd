@@ -9,7 +9,51 @@ const Catalog = preload("res://scripts/lialo_catalog.gd")
 ## exported Release templates automatically hide it even if ENABLE_TEST_MULTIPLAYER is true.
 const ENABLE_TEST_MULTIPLAYER := true
 const REQUIRE_NON_RELEASE_BUILD := false
-const MP_PROTOCOL_VERSION := "0.9.1-mp2"
+const MP_PROTOCOL_VERSION := "0.9.4-chronicles"
+
+const GAME_MODE_FFA := "FFA"
+const GAME_MODE_2V2 := "TEAM_2V2"
+const GAME_MODE_KING := "KING_OF_TABLE"
+const GAME_MODE_RAID := "COOP_RAID"
+
+const GAME_MODES := [
+	{"id": GAME_MODE_FFA, "en": "Free-For-All", "cs": "Všichni proti všem"},
+	{"id": GAME_MODE_2V2, "en": "2v2 Team Pact", "cs": "Týmový pakt 2v2"},
+	{"id": GAME_MODE_KING, "en": "King of the Table", "cs": "Král stolu"},
+	{"id": GAME_MODE_RAID, "en": "Co-op Boss Raid", "cs": "Kooperativní nájezd"},
+]
+
+const CHAOS_EVENTS := [
+	{"id": "CHAOS_SUIT_STORM", "en": "Storm Shift: Suit rotates & +8 Fl to all!", "cs": "Bouřná změna: Barva se otáčí & +8 Fl všem!"},
+	{"id": "CHAOS_SHIELD_RAIN", "en": "Iron Rain: All living seats gain +10 Shields!", "cs": "Železný déšť: Všichni živí hráči +10 štítů!"},
+	{"id": "CHAOS_HAND_ROTATE", "en": "Jester's Swap: 1 Card rotates clockwise!", "cs": "Šaškova výměna: 1 karta putuje po směru!"},
+	{"id": "CHAOS_INVERT_RANKS", "en": "Inverted Tide: +6 Chaos bonus damage (2 turns)!", "cs": "Obrácený příliv: +6 bonusového poškození (2 kola)!"},
+	{"id": "CHAOS_SEVEN_TAX", "en": "Ledger Tariff: +2 added to active Draw Stack!", "cs": "Daň Knihy: +2 k hromadnému lízání!"},
+]
+
+const SECRET_OBJECTIVES := [
+	{"id": "SEC_ACE_HUNTER", "en": "Play 2 Aces (+20 HP & +15 Shields)", "cs": "Zahrajte 2 Esa (+20 HP a +15 štítů)", "target": 2},
+	{"id": "SEC_GOLD_HOARDER", "en": "Hold 55+ Gold (+20 Shields & +20 Fl)", "cs": "Mějte 55+ zlata (+20 štítů a +20 Fl)", "target": 55},
+	{"id": "SEC_SHIELD_BASTION", "en": "Reach 28+ Shields (+25 HP & Instant Awakening)", "cs": "Dosáhněte 28+ štítů (+25 HP a Probuzení)", "target": 28},
+	{"id": "SEC_SWIFT_SHEDDER", "en": "Hold <= 2 Cards in Hand (+30 Fl & +15 Shields)", "cs": "Držte <= 2 karty (+30 Fl a +15 štítů)", "target": 2},
+]
+
+const EMOTES := [
+	{"id": "EMOTE_GG", "icon_txt": "⚔", "en": "Well Played!", "cs": "Skvělý tah!"},
+	{"id": "EMOTE_TAUNT", "icon_txt": "⚡", "en": "Your Seal cracks!", "cs": "Tvá pečeť praská!"},
+	{"id": "EMOTE_LAUGH", "icon_txt": "☼", "en": "Haha! Fate smiles!", "cs": "Haha! Osud se směje!"},
+	{"id": "EMOTE_OOPS", "icon_txt": "!", "en": "Misread my lenses!", "cs": "Špatné brýle!"},
+	{"id": "EMOTE_CHEERS", "icon_txt": "✦", "en": "To the Eternal Table!", "cs": "Na Věčný stůl!"},
+	{"id": "EMOTE_SWEAT", "icon_txt": "~", "en": "Spare my Florins!", "cs": "Šetři mé zlaťáky!"},
+]
+
+const MP_BOUNTIES := [
+	{"id": "BNT_PLAY_3_MP", "en": "Play 3 Multiplayer Duels", "cs": "Odehrajete 3 multiplayer duely", "target": 3, "reward_title": "Arena Regular"},
+	{"id": "BNT_WIN_ANY_MP", "en": "Win a Live ENet Match", "cs": "Vyhrajte živý ENet zápas", "target": 1, "reward_title": "Table Victor"},
+	{"id": "BNT_SEND_EMOTE", "en": "Send 3 Tavern Emotes", "cs": "Pošlete 3 krčmové emoce", "target": 3, "reward_title": "Lively Patron"},
+	{"id": "BNT_CHAOS_MATCH", "en": "Finish a Chaos / Secret Match", "cs": "Dokončete zápas s Chaosem / Tajnými cíli", "target": 1, "reward_title": "Storm Survivor"},
+	{"id": "BNT_SPECIAL_MODE", "en": "Win 2v2, King, or Co-op Raid", "cs": "Vyhrajte 2v2, Krále nebo Nájezd", "target": 1, "reward_title": "Mode Tactician"},
+]
 
 const VISTA_ERAS := [
 	{"id": "stredovek", "name": "Full Moon Tavern", "name_cs": "Krčma za úplňku", "icon": "tavern"},
@@ -318,6 +362,7 @@ static func sanitize_deck_cfg(deck_cfg: Dictionary, rule_mode: String = RULE_CAM
 			"passive_relics": [],
 			"bankai_combo": (bal_build.get("default_bankai", ["CERVEN_E", "ZALUD_E", "ZELEN_E", "GULA_E"]) as Array).duplicate(),
 			"sword_skin": str(arch.get("sword_skin", "SWORD_IRON")),
+			"cosmetic_title": str(deck_cfg.get("cosmetic_title", "Wanderer")).strip_edges().substr(0, 28),
 			"rule_mode": RULE_BALANCED_ARENA,
 		}
 
@@ -399,6 +444,7 @@ static func sanitize_deck_cfg(deck_cfg: Dictionary, rule_mode: String = RULE_CAM
 		"passive_relics": clean_prels,
 		"bankai_combo": clean_bankai,
 		"sword_skin": sw_id,
+		"cosmetic_title": str(deck_cfg.get("cosmetic_title", "Wanderer")).strip_edges().substr(0, 28),
 		"rule_mode": RULE_CAMPAIGN_VAULT,
 	}
 
@@ -458,3 +504,52 @@ static func build_custom_deck(deck_cfg: Dictionary) -> Array:
 		deck.append(make_power_card(str(pid)))
 
 	return deck
+
+static func get_game_mode_info(mode_id: String) -> Dictionary:
+	for gm in GAME_MODES:
+		if str(gm.get("id", "")) == mode_id:
+			return gm
+	return GAME_MODES[0]
+
+static func get_emote_info(emote_id: String) -> Dictionary:
+	for em in EMOTES:
+		if str(em.get("id", "")) == emote_id:
+			return em
+	return {}
+
+static func evaluate_mp_bounties(bounties_state: Dictionary, event_ctx: Dictionary) -> Dictionary:
+	var st := bounties_state.duplicate(true)
+	var newly: Array = []
+	for b in MP_BOUNTIES:
+		var bid := str(b["id"])
+		var rec: Dictionary = st.get(bid, {"progress": 0, "done": false})
+		if bool(rec.get("done", false)):
+			st[bid] = rec
+			continue
+		var prog := int(rec.get("progress", 0))
+		var add := 0
+		match bid:
+			"BNT_PLAY_3_MP":
+				if bool(event_ctx.get("played", false)):
+					add = 1
+			"BNT_WIN_ANY_MP":
+				if bool(event_ctx.get("won", false)):
+					add = 1
+			"BNT_SEND_EMOTE":
+				if bool(event_ctx.get("emote_sent", false)):
+					add = 1
+			"BNT_CHAOS_MATCH":
+				if bool(event_ctx.get("played", false)) and bool(event_ctx.get("chaos", false)):
+					add = 1
+			"BNT_SPECIAL_MODE":
+				if bool(event_ctx.get("won", false)) and str(event_ctx.get("game_mode", GAME_MODE_FFA)) != GAME_MODE_FFA:
+					add = 1
+		if add > 0:
+			prog += add
+			var tgt := int(b.get("target", 1))
+			rec["progress"] = mini(tgt, prog)
+			if prog >= tgt:
+				rec["done"] = true
+				newly.append(bid)
+		st[bid] = rec
+	return {"state": st, "newly_completed": newly}

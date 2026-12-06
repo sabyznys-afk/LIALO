@@ -66,6 +66,17 @@ var _last_seat_count: int = 0
 var rule_btn: Button
 var vista_btn: Button
 var _room_mode_btn: Button
+var _game_mode_btn: Button
+var _chaos_btn: Button
+var _secrets_btn: Button
+var _social_btn: Button
+var _social_panel: PanelContainer
+var _friends_list_vb: VBoxContainer
+var _friend_name_edit: LineEdit
+var _friend_ip_edit: LineEdit
+var _bounties_lbl: Label
+var _title_cycle_btn: Button
+var _selected_cosmetic_title: String = "Wanderer"
 var _selected_match_mode: String = Config.MODE_UNRANKED
 var _selected_vista_era: String = "stredovek"
 var _in_match_room: bool = false
@@ -369,6 +380,21 @@ func _build_ui() -> void:
 	_conn_dot_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.62))
 	conn_hb.add_child(_conn_dot_lbl)
 
+	_social_btn = Button.new()
+	_social_btn.text = _tr_mp("Friends & Bounties", "Přátelé a úkoly")
+	Icons.apply_button_icon(_social_btn, "trophy", 15)
+	_social_btn.custom_minimum_size = Vector2(142, 34)
+	_style_tavern_btn(_social_btn, Color(0.14, 0.11, 0.08, 0.94), Color(0.76, 0.60, 0.28, 0.84), false, 8)
+	_social_btn.pressed.connect(func():
+		play_click_sfx.emit()
+		if is_instance_valid(_dev_settings_panel):
+			_dev_settings_panel.visible = false
+		if is_instance_valid(_social_panel):
+			_refresh_social_popover()
+			_social_panel.visible = not _social_panel.visible
+	)
+	hdr_hb.add_child(_social_btn)
+
 	dev_settings_btn = Button.new()
 	dev_settings_btn.text = _tr_mp("Advanced", "Pokročilé")
 	Icons.apply_button_icon(dev_settings_btn, "settings", 15)
@@ -397,6 +423,7 @@ func _build_ui() -> void:
 
 	# Advanced Network / LAN / VPN / Dev Popover (hidden by default)
 	_build_advanced_popover()
+	_build_social_popover()
 
 	# Floating Toast
 	_toast_panel = PanelContainer.new()
@@ -741,6 +768,57 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	)
 	rules_row2.add_child(_room_mode_btn)
 
+	var rules_row3 := HBoxContainer.new()
+	rules_row3.add_theme_constant_override("separation", 6)
+	rules_vb.add_child(rules_row3)
+
+	_game_mode_btn = Button.new()
+	_game_mode_btn.text = "FFA"
+	_game_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_game_mode_btn.custom_minimum_size = Vector2(0, 32)
+	_style_tavern_btn(_game_mode_btn, Color(0.16, 0.12, 0.09, 0.94), Color(0.84, 0.68, 0.30, 0.86), false, 8)
+	_game_mode_btn.pressed.connect(func():
+		if mp_net == null or not bool(mp_net.get("is_host")):
+			return
+		play_click_sfx.emit()
+		var order := [Config.GAME_MODE_FFA, Config.GAME_MODE_2V2, Config.GAME_MODE_KING, Config.GAME_MODE_RAID]
+		var cur := str(mp_net.room_settings.get("game_mode", Config.GAME_MODE_FFA))
+		var nxt := str(order[(order.find(cur) + 1) % order.size()])
+		if mp_net.has_method("set_game_mode"):
+			mp_net.set_game_mode(nxt)
+	)
+	rules_row3.add_child(_game_mode_btn)
+
+	_chaos_btn = Button.new()
+	_chaos_btn.text = "Chaos: OFF"
+	_chaos_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chaos_btn.custom_minimum_size = Vector2(0, 32)
+	_style_tavern_btn(_chaos_btn, Color(0.15, 0.11, 0.14, 0.94), Color(0.76, 0.44, 0.62, 0.84), false, 8)
+	_chaos_btn.pressed.connect(func():
+		if mp_net == null or not bool(mp_net.get("is_host")):
+			return
+		play_click_sfx.emit()
+		var cur := bool(mp_net.room_settings.get("chaos_events", false))
+		if mp_net.has_method("set_chaos_events"):
+			mp_net.set_chaos_events(not cur)
+	)
+	rules_row3.add_child(_chaos_btn)
+
+	_secrets_btn = Button.new()
+	_secrets_btn.text = "Secrets: OFF"
+	_secrets_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_secrets_btn.custom_minimum_size = Vector2(0, 32)
+	_style_tavern_btn(_secrets_btn, Color(0.12, 0.14, 0.18, 0.94), Color(0.52, 0.72, 0.88, 0.84), false, 8)
+	_secrets_btn.pressed.connect(func():
+		if mp_net == null or not bool(mp_net.get("is_host")):
+			return
+		play_click_sfx.emit()
+		var cur := bool(mp_net.room_settings.get("secret_objectives", false))
+		if mp_net.has_method("set_secret_objectives"):
+			mp_net.set_secret_objectives(not cur)
+	)
+	rules_row3.add_child(_secrets_btn)
+
 	# Compact Slim Table Chat
 	var chat_pan := PanelContainer.new()
 	chat_pan.custom_minimum_size = Vector2(390, 128)
@@ -916,6 +994,142 @@ func _build_advanced_popover() -> void:
 		open_dev_inspector_requested.emit()
 	)
 	vb.add_child(dev_inspector_btn)
+
+func _build_social_popover() -> void:
+	_social_panel = PanelContainer.new()
+	_social_panel.anchor_left = 1.0; _social_panel.anchor_right = 1.0
+	_social_panel.anchor_top = 0.0; _social_panel.anchor_bottom = 0.0
+	_social_panel.offset_left = -460; _social_panel.offset_right = -24
+	_social_panel.offset_top = 74; _social_panel.offset_bottom = 490
+	_social_panel.visible = false
+	_social_panel.z_index = 20
+	_social_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.06, 0.048, 0.040, 0.98), Color(0.76, 0.58, 0.26, 0.92), 2, 12, 14))
+	add_child(_social_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	_social_panel.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = _tr_mp("COSMETIC TITLE, FRIENDS & BOUNTIES", "TITUL, PŘÁTELÉ A ÚKOLY")
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_apply_font(hdr, true)
+	hdr.add_theme_font_size_override("font_size", 13)
+	hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
+	vb.add_child(hdr)
+
+	_title_cycle_btn = Button.new()
+	_title_cycle_btn.text = "Title: Wanderer"
+	_title_cycle_btn.custom_minimum_size = Vector2(0, 32)
+	_style_tavern_btn(_title_cycle_btn, Color(0.16, 0.12, 0.08, 0.94), Color(0.78, 0.60, 0.26, 0.86), false, 7, false)
+	_title_cycle_btn.pressed.connect(func():
+		play_click_sfx.emit()
+		var titles := AchievementManager.get_unlocked_titles(_profile, _lang)
+		if titles.is_empty():
+			return
+		var idx := 0
+		for ti in range(titles.size()):
+			if str(titles[ti].get("label", "")) == _selected_cosmetic_title:
+				idx = (ti + 1) % titles.size()
+				break
+		_selected_cosmetic_title = str(titles[idx].get("label", "Wanderer"))
+		_refresh_social_popover()
+		_push_deck_update()
+	)
+	vb.add_child(_title_cycle_btn)
+
+	var add_hb := HBoxContainer.new()
+	add_hb.add_theme_constant_override("separation", 6)
+	vb.add_child(add_hb)
+	_friend_name_edit = LineEdit.new()
+	_friend_name_edit.placeholder_text = _tr_mp("Friend Name", "Jméno přítele")
+	_friend_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_tavern_input(_friend_name_edit)
+	add_hb.add_child(_friend_name_edit)
+	_friend_ip_edit = LineEdit.new()
+	_friend_ip_edit.placeholder_text = "IP:Port"
+	_friend_ip_edit.custom_minimum_size = Vector2(130, 0)
+	_style_tavern_input(_friend_ip_edit)
+	add_hb.add_child(_friend_ip_edit)
+	var add_b := Button.new()
+	add_b.text = "+"
+	add_b.custom_minimum_size = Vector2(36, 30)
+	_style_tavern_btn(add_b, Color(0.14, 0.20, 0.14, 0.95), Color(0.48, 0.86, 0.56, 0.88), false, 6, false)
+	add_b.pressed.connect(func():
+		var fn := _friend_name_edit.text.strip_edges()
+		var fip := _friend_ip_edit.text.strip_edges()
+		if fip.is_empty():
+			fip = "127.0.0.1"
+		var parts := fip.split(":")
+		var host_ip := parts[0]
+		var host_port := int(parts[1]) if (parts.size() >= 2 and parts[1].is_valid_int()) else Config.DEFAULT_PORT
+		if not fn.is_empty():
+			History.add_friend(fn, host_ip, host_port)
+			_friend_name_edit.text = ""
+			_refresh_social_popover()
+	)
+	add_hb.add_child(add_b)
+
+	var fscroll := ScrollContainer.new()
+	fscroll.custom_minimum_size = Vector2(0, 140)
+	fscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(fscroll)
+	_friends_list_vb = VBoxContainer.new()
+	_friends_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_friends_list_vb.add_theme_constant_override("separation", 4)
+	fscroll.add_child(_friends_list_vb)
+
+	_bounties_lbl = Label.new()
+	_bounties_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bounties_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_apply_font(_bounties_lbl, false)
+	_bounties_lbl.add_theme_font_size_override("font_size", 11)
+	_bounties_lbl.add_theme_color_override("font_color", Color(0.86, 0.82, 0.72))
+	vb.add_child(_bounties_lbl)
+
+func _refresh_social_popover() -> void:
+	if is_instance_valid(_title_cycle_btn):
+		_title_cycle_btn.text = (_tr_mp("Title: %s", "Titul: %s")) % _selected_cosmetic_title
+	if is_instance_valid(_friends_list_vb):
+		for c in _friends_list_vb.get_children():
+			_friends_list_vb.remove_child(c)
+			c.queue_free()
+		for f in History.get_friends():
+			if not (f is Dictionary):
+				continue
+			var fd: Dictionary = f
+			var rhb := HBoxContainer.new()
+			rhb.add_theme_constant_override("separation", 6)
+			_friends_list_vb.add_child(rhb)
+			var fl := Label.new()
+			fl.text = "%s (%s:%d)" % [str(fd.get("name", "")), str(fd.get("ip", "")), int(fd.get("port", Config.DEFAULT_PORT))]
+			fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fl.add_theme_font_size_override("font_size", 11)
+			rhb.add_child(fl)
+			var jb := Button.new()
+			jb.text = _tr_mp("Join", "Připojit")
+			jb.custom_minimum_size = Vector2(64, 26)
+			_style_tavern_btn(jb, Color(0.14, 0.18, 0.24, 0.95), Color(0.46, 0.72, 0.94, 0.86), false, 5, false)
+			var cap_ip := str(fd.get("ip", "127.0.0.1"))
+			var cap_port := int(fd.get("port", Config.DEFAULT_PORT))
+			jb.pressed.connect(func():
+				if is_instance_valid(ip_edit): ip_edit.text = cap_ip
+				if is_instance_valid(port_edit): port_edit.text = str(cap_port)
+				_social_panel.visible = false
+				_on_join_pressed()
+			)
+			rhb.add_child(jb)
+	if is_instance_valid(_bounties_lbl):
+		var bst := History.get_bounties()
+		var lines: Array[String] = [_tr_mp("DAILY BOUNTIES (COSMETIC ONLY):", "DENNÍ ÚKOLY (POUZE KOSMETIKA):")]
+		for b in Config.MP_BOUNTIES:
+			var bid := str(b["id"])
+			var rec: Dictionary = bst.get(bid, {})
+			var mark := "✓" if bool(rec.get("done", false)) else "•"
+			var title := str(b.get("cs" if _lang == "cs" else "en", bid))
+			lines.append("%s %s (%d/%d)" % [mark, title, int(rec.get("progress", 0)), int(b.get("target", 1))])
+		_bounties_lbl.text = "\n".join(lines)
 
 
 func _select_match_mode(mode_id: String) -> void:
@@ -1114,6 +1328,7 @@ func _build_local_deck_cfg(arch_id: String) -> Dictionary:
 		"passive_relics": selected_passive_relics.duplicate(),
 		"bankai_combo": b_combo.duplicate(),
 		"sword_skin": equipped_sword_id,
+		"cosmetic_title": _selected_cosmetic_title,
 	}
 
 
@@ -1289,6 +1504,16 @@ func _on_lobby_updated(seats: Array, settings: Dictionary) -> void:
 	if is_instance_valid(rule_btn):
 		rule_btn.text = ("Rules: Balanced Arena" if rm == Config.RULE_BALANCED_ARENA else "Rules: Campaign Vault")
 		Icons.apply_button_icon(rule_btn, "trophy" if rm == Config.RULE_BALANCED_ARENA else "shield", 15)
+	if is_instance_valid(_game_mode_btn):
+		var gm := str(settings.get("game_mode", Config.GAME_MODE_FFA))
+		var gmeta := Config.get_game_mode_info(gm)
+		_game_mode_btn.text = str(gmeta.get("cs" if _lang == "cs" else "en", gm))
+	if is_instance_valid(_chaos_btn):
+		var ce := bool(settings.get("chaos_events", false))
+		_chaos_btn.text = ("Chaos: ON" if ce else "Chaos: OFF") if _lang != "cs" else ("Chaos: ZAP" if ce else "Chaos: VYP")
+	if is_instance_valid(_secrets_btn):
+		var se := bool(settings.get("secret_objectives", false))
+		_secrets_btn.text = ("Secrets: ON" if se else "Secrets: OFF") if _lang != "cs" else ("Tajné: ZAP" if se else "Tajné: VYP")
 	_refresh_controls()
 
 

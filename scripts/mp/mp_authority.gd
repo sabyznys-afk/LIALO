@@ -36,11 +36,25 @@ var banner_text: String = ""
 var next_uid: int = 100
 var last_played_power_id: String = ""
 var rng := RandomNumberGenerator.new()
+var game_mode: String = Config.GAME_MODE_FFA
+var chaos_events_enabled: bool = false
+var secret_objectives_enabled: bool = false
+var crown_seat: int = -1
+var crown_turns_held: int = 0
+var active_chaos_id: String = ""
+var chaos_invert_turns: int = 0
 
 
 func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 	rng.randomize()
 	rule_mode = str(settings.get("rule_mode", "OP_CHAOS"))
+	game_mode = str(settings.get("game_mode", Config.GAME_MODE_FFA))
+	chaos_events_enabled = bool(settings.get("chaos_events", false))
+	secret_objectives_enabled = bool(settings.get("secret_objectives", false))
+	crown_seat = 0 if (game_mode == Config.GAME_MODE_KING and not lobby_seats.is_empty()) else -1
+	crown_turns_held = 0
+	active_chaos_id = ""
+	chaos_invert_turns = 0
 	turn_timeout_sec = clampf(float(settings.get("turn_timer_sec", Config.TURN_TIMEOUT_SEC)), Config.TURN_TIMEOUT_MIN, Config.TURN_TIMEOUT_MAX)
 	cinematic_pause_timer = 0.0
 	seats.clear()
@@ -75,22 +89,37 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 		var char_id := str(clean_cfg.get("character_id", ""))
 		if char_id == "":
 			char_id = str(Config.get_character_for_archetype(str(arch.get("id", "GUILLOTINE_ACES"))).get("id", "CHAR_GUILLOTINE"))
+		var is_raid_boss := (game_mode == Config.GAME_MODE_RAID and i == lobby_seats.size() - 1)
+		var team_id := (1 if is_raid_boss else 0) if game_mode == Config.GAME_MODE_RAID else ((i % 2) if game_mode == Config.GAME_MODE_2V2 else i)
+		var start_hp := 260 if is_raid_boss else Config.START_HP
+		var start_sh := 30 if is_raid_boss else (Config.START_SHIELDS + (20 if i == crown_seat else 0))
+		var sec_obj := {}
+		if secret_objectives_enabled and not Config.SECRET_OBJECTIVES.is_empty():
+			sec_obj = (Config.SECRET_OBJECTIVES[i % Config.SECRET_OBJECTIVES.size()] as Dictionary).duplicate(true)
+			sec_obj["completed"] = false
+			sec_obj["progress"] = 0
 		var seat := {
 			"seat_idx": i,
 			"peer_id": int(ls.get("peer_id", 0)),
-			"name": str(ls.get("name", "Player %d" % (i + 1))),
-			"is_bot": bool(ls.get("is_bot", false)),
+			"player_uid": str(ls.get("player_uid", "")),
+			"name": "The Keeper [RAID BOSS]" if is_raid_boss else str(ls.get("name", "Player %d" % (i + 1))),
+			"cosmetic_title": str(clean_cfg.get("cosmetic_title", "Wanderer")),
+			"is_bot": true if is_raid_boss else bool(ls.get("is_bot", false)),
+			"is_raid_boss": is_raid_boss,
+			"team_id": team_id,
 			"deck_cfg": clean_cfg,
 			"character_id": char_id,
 			"archetype_name": str(arch.get("name", "Custom")),
 			"sword_skin": str(clean_cfg.get("sword_skin", arch.get("sword_skin", "SWORD_RUNE"))),
 			"color": arch.get("col", Color(0.85, 0.72, 0.36)),
-			"hp": Config.START_HP,
-			"max_hp": Config.START_HP,
-			"shields": Config.START_SHIELDS,
+			"hp": start_hp,
+			"max_hp": start_hp,
+			"shields": start_sh,
 			"knight_shield_charge": 0,
 			"gold": Config.START_GOLD,
 			"kills": 0,
+			"crown_usurps": 0,
+			"aces_played_mp": 0,
 			"total_dmg": 0,
 			"alive": true,
 			"stunned": false,
@@ -114,6 +143,7 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 			"bankai_charged": [],
 			"bankai_active": false,
 			"item_uses": {},
+			"secret_obj": sec_obj,
 		}
 		seats.append(seat)
 
@@ -418,6 +448,11 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 			elif seven_cnt == 0 and queen_cnt < 2 and power_ids.is_empty() and thief_cnt == 0:
 				banner_text = "%s strikes %s for %d DMG!" % [s["name"], tgt_s["name"], base_dmg]
 
+	if ace_cnt > 0:
+		s["aces_played_mp"] = int(s.get("aces_played_mp", 0)) + ace_cnt
+	if secret_objectives_enabled:
+		for _so_s in seats:
+			_evaluate_seat_secret_objective(_so_s)
 	_check_shedding_refill(s)
 	if _check_match_winner():
 		return
@@ -805,10 +840,97 @@ func _finalize_pending_parry_execution() -> void:
 	_queue_bot_if_needed()
 
 
+func are_allies(idx_a: int, idx_b: int) -> bool:
+	if idx_a == idx_b:
+		return true
+	if idx_a < 0 or idx_a >= seats.size() or idx_b < 0 or idx_b >= seats.size():
+		return false
+	if game_mode == Config.GAME_MODE_2V2 or game_mode == Config.GAME_MODE_RAID:
+		return int(seats[idx_a].get("team_id", -1)) == int(seats[idx_b].get("team_id", -2))
+	return false
+
+func _evaluate_seat_secret_objective(s: Dictionary) -> void:
+	if s.is_empty() or not bool(s.get("alive", false)):
+		return
+	var so: Dictionary = s.get("secret_obj", {})
+	if so.is_empty() or bool(so.get("completed", false)):
+		return
+	var sid := str(so.get("id", ""))
+	var met := false
+	match sid:
+		"SEC_ACE_HUNTER":
+			var ac := int(s.get("aces_played_mp", 0))
+			so["progress"] = ac
+			met = ac >= 2
+		"SEC_GOLD_HOARDER":
+			var g := int(s.get("gold", 0))
+			so["progress"] = g
+			met = g >= 55
+		"SEC_SHIELD_BASTION":
+			var sh := int(s.get("shields", 0))
+			so["progress"] = sh
+			met = sh >= 28
+		"SEC_SWIFT_SHEDDER":
+			var hc := (s.get("hand", []) as Array).size()
+			so["progress"] = hc
+			met = hc <= 2
+	if met:
+		so["completed"] = true
+		match sid:
+			"SEC_ACE_HUNTER":
+				s["hp"] = mini(int(s["max_hp"]), int(s["hp"]) + 20)
+				s["shields"] = int(s["shields"]) + 15
+			"SEC_GOLD_HOARDER":
+				s["shields"] = int(s["shields"]) + 20
+				s["gold"] = int(s["gold"]) + 20
+			"SEC_SHIELD_BASTION":
+				s["hp"] = mini(int(s["max_hp"]), int(s["hp"]) + 25)
+				s["bankai_active"] = true
+			"SEC_SWIFT_SHEDDER":
+				s["gold"] = int(s["gold"]) + 30
+				s["shields"] = int(s["shields"]) + 15
+		banner_text = "%s completed a Secret Objective!" % str(s["name"])
+		broadcast_vfx_event.emit({"type": "SECRET_OBJECTIVE_DONE", "seat": int(s["seat_idx"]), "obj_id": sid})
+
+func _trigger_chaos_event() -> void:
+	if Config.CHAOS_EVENTS.is_empty():
+		return
+	var ev: Dictionary = Config.CHAOS_EVENTS[(round_num / 4) % Config.CHAOS_EVENTS.size()]
+	active_chaos_id = str(ev.get("id", ""))
+	match active_chaos_id:
+		"CHAOS_SUIT_STORM":
+			var suits := ["CERVEN", "ZELEN", "ZALUD", "GULA"]
+			active_suit = suits[(suits.find(active_suit) + 1) % suits.size()]
+			for s in seats:
+				if bool(s["alive"]):
+					s["gold"] = int(s["gold"]) + 8
+		"CHAOS_SHIELD_RAIN":
+			for s in seats:
+				if bool(s["alive"]):
+					s["shields"] = int(s["shields"]) + 10
+		"CHAOS_HAND_ROTATE":
+			_rotate_hands_clockwise(1)
+		"CHAOS_INVERT_RANKS":
+			chaos_invert_turns = 2
+		"CHAOS_SEVEN_TAX":
+			pending_draw_stack += 2
+	banner_text = str(ev.get("en", "Chaos Event!"))
+	broadcast_vfx_event.emit({"type": "CHAOS_EVENT", "chaos_id": active_chaos_id, "banner": banner_text})
+
 func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shields: bool = false, allow_rebound: bool = true) -> void:
 	if tgt_s.is_empty() or not bool(tgt_s.get("alive", false)):
 		return
+	if not att_s.is_empty():
+		var att_idx := int(att_s.get("seat_idx", -1))
+		var tgt_idx := int(tgt_s.get("seat_idx", -1))
+		if att_idx != tgt_idx and are_allies(att_idx, tgt_idx):
+			return
 	var left := dmg
+	if not att_s.is_empty():
+		if game_mode == Config.GAME_MODE_KING and int(att_s.get("seat_idx", -1)) == crown_seat:
+			left = int(round(float(left) * 1.25))
+		if chaos_invert_turns > 0:
+			left += 6
 	if not bypass_shields:
 		if "REL_IRON_BOOT" in tgt_s.get("passive_relics", []) and left > 4:
 			left = maxi(1, int(round(float(left) * 0.75)))
@@ -837,6 +959,12 @@ func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shield
 			_grant_bonus_item(att_s)
 		if pending_draw_stack > 0:
 			pending_draw_stack = 0
+	if game_mode == Config.GAME_MODE_KING and int(tgt_s.get("seat_idx", -1)) == crown_seat and not att_s.is_empty() and int(att_s.get("seat_idx", -1)) != crown_seat:
+		if dmg >= 25 or not bool(tgt_s["alive"]):
+			crown_seat = int(att_s["seat_idx"])
+			crown_turns_held = 0
+			att_s["crown_usurps"] = int(att_s.get("crown_usurps", 0)) + 1
+			banner_text = "%s usurped the Crown!" % str(att_s["name"])
 
 
 func _grant_bonus_item(s: Dictionary) -> void:
@@ -1115,6 +1243,14 @@ func _advance_turn(extra_skips: int = 0) -> void:
 			cur["mist_turns"] = int(cur["mist_turns"]) - 1
 		if int(cur["revealed_turns"]) > 0:
 			cur["revealed_turns"] = int(cur["revealed_turns"]) - 1
+	if chaos_invert_turns > 0:
+		chaos_invert_turns -= 1
+	if game_mode == Config.GAME_MODE_KING and crown_seat >= 0 and turn_seat == crown_seat and bool(seats[crown_seat]["alive"]):
+		crown_turns_held += 1
+		if _check_match_winner():
+			return
+	if chaos_events_enabled and round_num > 1 and (round_num % 4) == 0:
+		_trigger_chaos_event()
 
 
 func _next_alive_seat(from_idx: int, offset: int) -> int:
@@ -1131,8 +1267,12 @@ func _next_alive_seat(from_idx: int, offset: int) -> int:
 
 
 func _resolve_target_seat(from_idx: int, desired: int) -> int:
-	if desired >= 0 and desired < seats.size() and desired != from_idx and bool(seats[desired]["alive"]):
+	if desired >= 0 and desired < seats.size() and bool(seats[desired]["alive"]) and not are_allies(from_idx, desired):
 		return desired
+	for off in range(1, seats.size() + 1):
+		var cand := posmod(from_idx + off, seats.size())
+		if bool(seats[cand]["alive"]) and not are_allies(from_idx, cand):
+			return cand
 	return _next_alive_seat(from_idx, 1)
 
 
@@ -1141,12 +1281,55 @@ func _check_match_winner() -> bool:
 	for s in seats:
 		if bool(s["alive"]):
 			alive_seats.append(s)
+
+	if game_mode == Config.GAME_MODE_KING and crown_seat >= 0 and crown_turns_held >= 6 and bool(seats[crown_seat]["alive"]):
+		match_over = true
+		var summary_k := {
+			"winner_seat": crown_seat,
+			"winner_seats": [crown_seat],
+			"winner_name": str(seats[crown_seat]["name"]),
+			"game_mode": game_mode,
+			"rounds": round_num,
+			"seats": _build_public_seats(),
+		}
+		_sync_all()
+		match_finished.emit(crown_seat, summary_k)
+		return true
+
+	if game_mode == Config.GAME_MODE_2V2 or game_mode == Config.GAME_MODE_RAID:
+		var alive_teams: Dictionary = {}
+		for als in alive_seats:
+			alive_teams[int(als.get("team_id", 0))] = true
+		if alive_teams.size() <= 1:
+			match_over = true
+			var win_team := int(alive_teams.keys()[0]) if not alive_teams.is_empty() else 0
+			var win_seats: Array = []
+			for s in seats:
+				if int(s.get("team_id", -1)) == win_team:
+					win_seats.append(int(s["seat_idx"]))
+			var w_lead := int(win_seats[0]) if not win_seats.is_empty() else 0
+			var summary_t := {
+				"winner_seat": w_lead,
+				"winner_seats": win_seats,
+				"winning_team": win_team,
+				"winner_name": ("Raiders Victory" if (game_mode == Config.GAME_MODE_RAID and win_team == 0) else ("Team %d Victory" % (win_team + 1))),
+				"game_mode": game_mode,
+				"rounds": round_num,
+				"seats": _build_public_seats(),
+			}
+			_sync_all()
+			match_finished.emit(w_lead, summary_t)
+			return true
+		return false
+
 	if alive_seats.size() <= 1:
 		match_over = true
 		var w_idx := int(alive_seats[0]["seat_idx"]) if not alive_seats.is_empty() else 0
 		var summary := {
 			"winner_seat": w_idx,
+			"winner_seats": [w_idx],
 			"winner_name": str(alive_seats[0]["name"]) if not alive_seats.is_empty() else "Nobody",
+			"game_mode": game_mode,
 			"rounds": round_num,
 			"seats": _build_public_seats(),
 		}
@@ -1247,12 +1430,13 @@ func _bot_ghost_act(ghost_seat: int) -> void:
 
 
 func _pick_bot_target(my_idx: int) -> int:
-	var best_idx: int = _next_alive_seat(my_idx, 1)
+	var best_idx: int = _resolve_target_seat(my_idx, -1)
 	var best_hp := -1
 	for s in seats:
-		if int(s["seat_idx"]) != my_idx and bool(s["alive"]) and int(s["hp"]) > best_hp:
+		var sidx := int(s["seat_idx"])
+		if not are_allies(my_idx, sidx) and bool(s["alive"]) and int(s["hp"]) > best_hp:
 			best_hp = int(s["hp"])
-			best_idx = int(s["seat_idx"])
+			best_idx = sidx
 	return best_idx
 
 
@@ -1283,6 +1467,11 @@ func _build_public_seats() -> Array:
 			"seat_idx": int(s["seat_idx"]),
 			"peer_id": int(s["peer_id"]),
 			"name": str(s["name"]),
+			"cosmetic_title": str(s.get("cosmetic_title", "Wanderer")),
+			"team_id": int(s.get("team_id", int(s["seat_idx"]))),
+			"is_king": (int(s["seat_idx"]) == crown_seat),
+			"is_raid_boss": bool(s.get("is_raid_boss", false)),
+			"crown_usurps": int(s.get("crown_usurps", 0)),
 			"is_bot": bool(s["is_bot"]),
 			"archetype_name": str(s["archetype_name"]),
 			"character_id": str(s.get("character_id", "CHAR_GUILLOTINE")),
@@ -1336,6 +1525,12 @@ func _sync_all() -> void:
 		"turn_timer": turn_timer,
 		"turn_timeout_sec": turn_timeout_sec,
 		"rule_mode": rule_mode,
+		"game_mode": game_mode,
+		"crown_seat": crown_seat,
+		"crown_turns_held": crown_turns_held,
+		"active_chaos_id": active_chaos_id,
+		"chaos_events": chaos_events_enabled,
+		"secret_objectives": secret_objectives_enabled,
 		"pending_parry": parry_pub,
 		"banner": banner_text,
 		"match_over": match_over,
@@ -1351,4 +1546,5 @@ func _send_private_only(s: Dictionary, meta: Dictionary) -> void:
 	var peer_id := int(s.get("peer_id", 1))
 	var out_meta := meta.duplicate(true)
 	out_meta["item_uses"] = s.get("item_uses", {}).duplicate()
+	out_meta["secret_objective"] = (s.get("secret_obj", {}) as Dictionary).duplicate(true)
 	send_private_hand.emit(peer_id, int(s["seat_idx"]), s["hand"].duplicate(), s["items"].duplicate(), out_meta)

@@ -75,6 +75,12 @@ var _calligraphic_accent: Color = Color(0.96, 0.84, 0.44)
 var _last_banner_text: String = ""
 var turn_strip_box: HBoxContainer
 var status_info_lbl: Label
+var ping_lbl: Label
+var mode_badge_lbl: Label
+var secret_obj_pill: PanelContainer
+var secret_obj_lbl: Label
+var _emote_toggle_btn: Button
+var _emote_wheel_bar: HBoxContainer
 var target_bar: HBoxContainer
 var hand_bar: HBoxContainer
 var items_bar: HBoxContainer
@@ -210,6 +216,10 @@ func _ready() -> void:
 		mp_net.match_ended.connect(_on_match_ended)
 		if mp_net.has_signal("rematch_state_updated"):
 			mp_net.rematch_state_updated.connect(_on_rematch_state_updated)
+		if mp_net.has_signal("emote_received"):
+			mp_net.emote_received.connect(_on_emote_received)
+		if mp_net.has_signal("ping_updated"):
+			mp_net.ping_updated.connect(_on_ping_updated)
 		if not mp_net.last_public_state.is_empty():
 			_on_public_state(mp_net.last_public_state)
 		if not mp_net.last_private_packet.is_empty():
@@ -961,6 +971,74 @@ func _build_hud() -> void:
 	turn_strip_box.add_theme_constant_override("separation", 8)
 	top_hb.add_child(turn_strip_box)
 
+	mode_badge_lbl = Label.new()
+	mode_badge_lbl.text = ""
+	mode_badge_lbl.visible = false
+	_apply_font(mode_badge_lbl, true)
+	mode_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34))
+	mode_badge_lbl.add_theme_font_size_override("font_size", 12)
+	top_hb.add_child(mode_badge_lbl)
+
+	ping_lbl = Label.new()
+	ping_lbl.text = "HOST" if (mp_net != null and bool(mp_net.get("is_host"))) else "-- ms"
+	_apply_font(ping_lbl, false)
+	ping_lbl.add_theme_color_override("font_color", Color(0.68, 0.92, 0.68))
+	ping_lbl.add_theme_font_size_override("font_size", 11)
+	top_hb.add_child(ping_lbl)
+
+	secret_obj_pill = PanelContainer.new()
+	secret_obj_pill.anchor_left = 0.0; secret_obj_pill.anchor_right = 0.0
+	secret_obj_pill.anchor_top = 0.0; secret_obj_pill.anchor_bottom = 0.0
+	secret_obj_pill.offset_left = 18; secret_obj_pill.offset_right = 310
+	secret_obj_pill.offset_top = 128; secret_obj_pill.offset_bottom = 176
+	secret_obj_pill.visible = false
+	secret_obj_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	secret_obj_pill.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.08, 0.06, 0.05, 0.90), Color(0.74, 0.56, 0.28, 0.86), 1, 8, 8))
+	hud_root.add_child(secret_obj_pill)
+	secret_obj_lbl = Label.new()
+	secret_obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	secret_obj_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_apply_font(secret_obj_lbl, false)
+	secret_obj_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+	secret_obj_lbl.add_theme_font_size_override("font_size", 11)
+	secret_obj_pill.add_child(secret_obj_lbl)
+
+	_emote_toggle_btn = Button.new()
+	_emote_toggle_btn.text = "✦ Emote"
+	_emote_toggle_btn.custom_minimum_size = Vector2(78, 28)
+	_emote_toggle_btn.anchor_left = 0.0; _emote_toggle_btn.anchor_right = 0.0
+	_emote_toggle_btn.anchor_top = 1.0; _emote_toggle_btn.anchor_bottom = 1.0
+	_emote_toggle_btn.offset_left = 18; _emote_toggle_btn.offset_right = 98
+	_emote_toggle_btn.offset_top = -152; _emote_toggle_btn.offset_bottom = -120
+	_style_tavern_btn(_emote_toggle_btn, Color(0.14, 0.11, 0.08, 0.94), Color(0.84, 0.66, 0.28, 0.88), false, 8)
+	_emote_toggle_btn.pressed.connect(func():
+		if is_instance_valid(_emote_wheel_bar):
+			_emote_wheel_bar.visible = not _emote_wheel_bar.visible
+	)
+	hud_root.add_child(_emote_toggle_btn)
+
+	_emote_wheel_bar = HBoxContainer.new()
+	_emote_wheel_bar.anchor_left = 0.0; _emote_wheel_bar.anchor_right = 0.0
+	_emote_wheel_bar.anchor_top = 1.0; _emote_wheel_bar.anchor_bottom = 1.0
+	_emote_wheel_bar.offset_left = 104; _emote_wheel_bar.offset_right = 610
+	_emote_wheel_bar.offset_top = -152; _emote_wheel_bar.offset_bottom = -120
+	_emote_wheel_bar.add_theme_constant_override("separation", 4)
+	_emote_wheel_bar.visible = false
+	hud_root.add_child(_emote_wheel_bar)
+	var em_lang := LialoI18n.get_language()
+	for em in Config.EMOTES:
+		var eb := Button.new()
+		var cap_id := str(em["id"])
+		eb.text = "%s %s" % [str(em.get("icon_txt", "")), str(em.get("cs" if em_lang == "cs" else "en", cap_id)).substr(0, 12)]
+		eb.custom_minimum_size = Vector2(76, 28)
+		_style_tavern_btn(eb, Color(0.12, 0.10, 0.08, 0.96), Color(0.76, 0.58, 0.28, 0.84), false, 6)
+		eb.pressed.connect(func():
+			_emote_wheel_bar.visible = false
+			if mp_net != null and mp_net.has_method("send_emote"):
+				mp_net.send_emote(cap_id)
+		)
+		_emote_wheel_bar.add_child(eb)
+
 	# Open Calligraphic / Ink Animated Score & Combo Banner (frameless, no static black box)
 	calligraphic_banner_grp = Control.new()
 	calligraphic_banner_grp.anchor_left = 0.5; calligraphic_banner_grp.anchor_right = 0.5
@@ -1572,6 +1650,18 @@ func _on_public_state(state: Dictionary) -> void:
 		suit_beacon_lbl.text = str(s_obj["sym"])
 		suit_beacon_lbl.modulate = s_obj["col"]
 
+	if is_instance_valid(mode_badge_lbl):
+		var gm := str(state.get("game_mode", Config.GAME_MODE_FFA))
+		if gm == Config.GAME_MODE_FFA:
+			mode_badge_lbl.visible = false
+		else:
+			mode_badge_lbl.visible = true
+			if gm == Config.GAME_MODE_KING:
+				mode_badge_lbl.text = "KING %d/6" % int(state.get("crown_turns_held", 0))
+			elif gm == Config.GAME_MODE_2V2:
+				mode_badge_lbl.text = "2v2"
+			elif gm == Config.GAME_MODE_RAID:
+				mode_badge_lbl.text = "RAID"
 	var stack_v := int(state.get("pending_draw_stack", 0))
 	var stack_txt := LialoI18n.tr_key("ui.mp_battle.tax_suffix", {"tax": stack_v}, "  •  TAX +%d" % stack_v) if stack_v > 0 else ""
 	var r_now := int(state.get("round_num", 1))
@@ -1726,9 +1816,31 @@ func _on_private_hand(s_idx: int, hand: Array, items: Array, meta: Dictionary) -
 		_toast_msg = str(meta["toast_err"])
 		_toast_timer = 2.2
 		_show_calligraphic_banner(_toast_msg, "", 3, 2.2)
+	if is_instance_valid(secret_obj_pill) and is_instance_valid(secret_obj_lbl):
+		var so: Variant = meta.get("secret_objective", {})
+		if so is Dictionary and not (so as Dictionary).is_empty():
+			var sod := so as Dictionary
+			var sol := LialoI18n.get_language()
+			var done_s := "✓ " if bool(sod.get("completed", false)) else "• "
+			secret_obj_lbl.text = done_s + str(sod.get("cs" if sol == "cs" else "en", ""))
+			secret_obj_pill.visible = true
+		else:
+			secret_obj_pill.visible = false
 	_rebuild_local_hand_ui()
 	_rebuild_local_items_ui()
 	_refresh_target_and_actions()
+
+func _on_emote_received(_seat_idx: int, sender_name: String, emote_id: String) -> void:
+	var info := Config.get_emote_info(emote_id)
+	if info.is_empty():
+		return
+	var elang := LialoI18n.get_language()
+	var msg := "%s: %s %s" % [sender_name, str(info.get("icon_txt", "")), str(info.get("cs" if elang == "cs" else "en", emote_id))]
+	_show_calligraphic_banner(msg, "", 1, 2.0)
+
+func _on_ping_updated(rtt_ms: int) -> void:
+	if is_instance_valid(ping_lbl):
+		ping_lbl.text = "HOST" if (mp_net != null and bool(mp_net.get("is_host"))) else ("%d ms" % rtt_ms)
 
 
 func _append_combat_log(bb_line: String) -> void:

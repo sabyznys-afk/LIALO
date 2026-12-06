@@ -20,6 +20,8 @@ signal host_network_ready(info: Dictionary)
 signal rematch_state_updated(state: Dictionary)
 signal returned_to_lobby()
 signal lobby_chat_received(sender_name: String, text: String)
+signal emote_received(seat_idx: int, sender_name: String, emote_id: String)
+signal ping_updated(rtt_ms: int)
 
 const CONNECT_TIMEOUT_SEC := 10.0
 
@@ -36,8 +38,15 @@ var room_settings: Dictionary = {
 	"rule_mode": Config.RULE_CAMPAIGN_VAULT,
 	"vista_era": "stredovek",
 	"match_mode": Config.MODE_UNRANKED,
+	"game_mode": Config.GAME_MODE_FFA,
+	"chaos_events": false,
+	"secret_objectives": false,
 	"room_code": "",
 }
+var local_player_uid: String = ""
+var last_ping_ms: int = 0
+var _ping_accum: float = 0.0
+var _emote_last_msec_by_peer: Dictionary = {}
 var authority: AuthorityScript = null
 var _bot_seq: int = 1
 var last_public_state: Dictionary = {}
@@ -63,6 +72,11 @@ var _upnp_error: String = ""
 
 func _ready() -> void:
 	name = "MpNetwork"
+	if local_player_uid.is_empty() and not bool(get_meta("skip_profile_write", false)):
+		local_player_uid = History.ensure_player_uid()
+
+func set_player_uid(uid: String) -> void:
+	local_player_uid = uid.strip_edges().substr(0, 32)
 
 
 func _exit_tree() -> void:
@@ -72,6 +86,11 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if is_host and in_match and authority != null:
 		authority.tick(delta)
+	if in_session and not is_host and not _is_connecting:
+		_ping_accum += delta
+		if _ping_accum >= 2.5:
+			_ping_accum = 0.0
+			request_ping_now()
 	if _is_connecting and not is_host and in_session:
 		_connect_elapsed += delta
 		if _connect_elapsed >= CONNECT_TIMEOUT_SEC:
@@ -109,6 +128,7 @@ func host_room(port: int, player_name: String, deck_cfg: Dictionary) -> Error:
 	lobby_seats = [{
 		"seat_idx": 0,
 		"peer_id": 1,
+		"player_uid": local_player_uid,
 		"name": local_name,
 		"is_bot": false,
 		"ready": true,
@@ -338,6 +358,40 @@ func set_match_mode(mode_id: String) -> void:
 	if is_host and in_session:
 		_broadcast_lobby()
 
+func set_game_mode(gmode: String) -> void:
+	if not is_host:
+		return
+	room_settings["game_mode"] = gmode
+	_broadcast_lobby()
+
+func set_chaos_events(enabled: bool) -> void:
+	if not is_host:
+		return
+	room_settings["chaos_events"] = enabled
+	_broadcast_lobby()
+
+func set_secret_objectives(enabled: bool) -> void:
+	if not is_host:
+		return
+	room_settings["secret_objectives"] = enabled
+	_broadcast_lobby()
+
+func request_ping_now() -> void:
+	if not in_session:
+		return
+	if is_host:
+		last_ping_ms = 0
+		ping_updated.emit(0)
+	elif not _is_connecting:
+		_rpc_ping_req.rpc_id(1, Time.get_ticks_msec())
+
+func send_emote(emote_id: String) -> void:
+	if not in_session:
+		return
+	if Config.get_emote_info(emote_id).is_empty():
+		return
+	_rpc_send_emote.rpc_id(1, emote_id)
+
 
 static func generate_room_code() -> String:
 	var chars := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -418,7 +472,8 @@ func remove_seat(seat_idx: int) -> void:
 func can_start_match() -> Dictionary:
 	if not is_host:
 		return {"ok": false, "reason": "Only Host starts match."}
-	if lobby_seats.size() < Config.MIN_PLAYERS:
+	var gmode := str(room_settings.get("game_mode", Config.GAME_MODE_FFA))
+	if gmode != Config.GAME_MODE_RAID and gmode != Config.GAME_MODE_2V2 and lobby_seats.size() < Config.MIN_PLAYERS:
 		return {"ok": false, "reason": "Need 2–4 players (or +Add Test Bot)."}
 	for s in lobby_seats:
 		if not bool(s["ready"]):
@@ -431,6 +486,14 @@ func start_match() -> void:
 	if not bool(chk["ok"]):
 		status_changed.emit(str(chk["reason"]), true)
 		return
+
+	var gmode := str(room_settings.get("game_mode", Config.GAME_MODE_FFA))
+	if gmode == Config.GAME_MODE_2V2:
+		while lobby_seats.size() < 4:
+			add_test_bot()
+	elif gmode == Config.GAME_MODE_RAID:
+		if lobby_seats.size() < Config.MAX_PLAYERS and (lobby_seats.size() < 2 or not bool(lobby_seats.back().get("is_bot", false))):
+			add_test_bot()
 
 	authority = AuthorityScript.new()
 	authority.broadcast_public_state.connect(func(st: Dictionary):
@@ -524,7 +587,7 @@ func _on_connected_to_server() -> void:
 	_connect_elapsed = 0.0
 	my_peer_id = multiplayer.get_unique_id()
 	status_changed.emit("Connected! Joining Tavern Table...", false)
-	_rpc_register_player.rpc_id(1, local_name, local_deck_cfg, Config.MP_PROTOCOL_VERSION)
+	_rpc_register_player.rpc_id(1, local_name, local_deck_cfg, Config.MP_PROTOCOL_VERSION, local_player_uid)
 
 
 func _on_connection_failed() -> void:
@@ -558,6 +621,8 @@ func _on_peer_disconnected(id: int) -> void:
 				if orig_name == "":
 					orig_name = str(s.get("name", "Player"))
 					s["orig_name"] = orig_name
+				if str(s.get("orig_uid", "")).is_empty():
+					s["orig_uid"] = str(s.get("player_uid", ""))
 				s["disconnected_human"] = true
 				s["is_bot"] = true
 				s["name"] = "%s [BOT]" % orig_name
@@ -603,7 +668,7 @@ func _broadcast_lobby() -> void:
 # ---------------------------------------------------------------------------
 
 @rpc("any_peer", "call_local", "reliable")
-func _rpc_register_player(p_name: String, dcfg: Dictionary, client_version: String = "") -> void:
+func _rpc_register_player(p_name: String, dcfg: Dictionary, client_version: String = "", p_uid: String = "") -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := _sender_peer()
@@ -618,17 +683,23 @@ func _rpc_register_player(p_name: String, dcfg: Dictionary, client_version: Stri
 		)
 		return
 	var clean_name := p_name.strip_edges().substr(0, 18)
+	var clean_uid := p_uid.strip_edges().substr(0, 32)
 	if in_match and authority != null:
 		for s in authority.seats:
-			if bool(s.get("disconnected_human", false)) and (str(s.get("orig_name", "")) == clean_name or str(s.get("orig_name", "")) == p_name):
+			var s_orig_uid := str(s.get("orig_uid", s.get("player_uid", "")))
+			var uid_match := (not clean_uid.is_empty()) and (s_orig_uid == clean_uid)
+			var name_match := (str(s.get("orig_name", "")) == clean_name or str(s.get("orig_name", "")) == p_name)
+			if bool(s.get("disconnected_human", false)) and (uid_match or name_match):
 				var reclaimed_name := clean_name if not clean_name.is_empty() else str(s.get("orig_name", "Player"))
 				s["peer_id"] = sender
+				s["player_uid"] = clean_uid if not clean_uid.is_empty() else s_orig_uid
 				s["is_bot"] = false
 				s["disconnected_human"] = false
 				s["name"] = reclaimed_name
 				var s_idx := int(s.get("seat_idx", 0))
 				if s_idx >= 0 and s_idx < lobby_seats.size():
 					lobby_seats[s_idx]["peer_id"] = sender
+					lobby_seats[s_idx]["player_uid"] = str(s["player_uid"])
 					lobby_seats[s_idx]["is_bot"] = false
 					lobby_seats[s_idx]["name"] = reclaimed_name
 				_rpc_begin_match.rpc_id(sender)
@@ -653,6 +724,7 @@ func _rpc_register_player(p_name: String, dcfg: Dictionary, client_version: Stri
 	lobby_seats.append({
 		"seat_idx": lobby_seats.size(),
 		"peer_id": sender,
+		"player_uid": clean_uid,
 		"name": clean_name,
 		"is_bot": false,
 		"ready": false,
@@ -759,29 +831,53 @@ func _rpc_version_mismatch(host_ver: String, client_ver: String) -> void:
 func _rpc_end_match(winner_seat: int, summary: Dictionary) -> void:
 	in_match = false
 	var seats_arr: Array = summary.get("seats", [])
-	var local_won := 1 if winner_seat == my_seat_idx else -1
+	var win_seats: Array = summary.get("winner_seats", [winner_seat])
+	var did_win := (my_seat_idx in win_seats)
+	var local_won := 1 if did_win else -1
 	var my_best_slam := int(summary.get("best_slam", 0))
 	for s in seats_arr:
 		if s is Dictionary and int((s as Dictionary).get("seat_idx", -1)) == my_seat_idx:
 			my_best_slam = maxi(my_best_slam, int((s as Dictionary).get("best_slam", 0)))
 			break
-	var is_ranked := str(room_settings.get("match_mode", "")) == Config.MODE_RANKED
-	History.record_match_result(local_won, my_best_slam, is_ranked)
-	for s in seats_arr:
-		if not (s is Dictionary):
-			continue
-		var sd := s as Dictionary
-		if int(sd.get("seat_idx", -1)) == my_seat_idx or bool(sd.get("is_bot", false)):
-			continue
-		var opp_name := str(sd.get("name", ""))
-		var opp_char := str(sd.get("character_id", ""))
-		if is_host:
-			var pid := int(sd.get("peer_id", 0))
-			var rip := str(peer_remote_ips.get(pid, ""))
-			History.record_opponent(opp_name, rip, _host_port, false, opp_char, local_won)
-		else:
-			var host_seat := int(sd.get("seat_idx", -1)) == 0
-			History.record_opponent(opp_name, last_connected_ip if host_seat else "", last_connected_port, host_seat, opp_char, local_won)
+	if not bool(get_meta("skip_profile_write", false)):
+		var is_ranked := str(room_settings.get("match_mode", "")) == Config.MODE_RANKED
+		History.record_match_result(local_won, my_best_slam, is_ranked)
+		var gmode := str(summary.get("game_mode", Config.GAME_MODE_FFA))
+		var b_done := History.record_bounty_event({
+			"played": true,
+			"won": did_win,
+			"game_mode": gmode,
+			"chaos": bool(room_settings.get("chaos_events", false)) or bool(room_settings.get("secret_objectives", false)),
+		})
+		var prof := Config.Catalog.load_profile()
+		if did_win:
+			prof["mp_wins"] = int(prof.get("mp_wins", 0)) + 1
+			AchievementManager.unlock(prof, "ACH_MP_FIRST_WIN")
+			if gmode == Config.GAME_MODE_2V2:
+				AchievementManager.unlock(prof, "ACH_MP_2V2_WIN")
+			elif gmode == Config.GAME_MODE_KING:
+				AchievementManager.unlock(prof, "ACH_MP_KING_SLAYER")
+			elif gmode == Config.GAME_MODE_RAID:
+				AchievementManager.unlock(prof, "ACH_MP_RAID_CLEAR")
+		if not b_done.is_empty():
+			AchievementManager.unlock(prof, "ACH_MP_BOUNTY")
+		AchievementManager.evaluate_profile_milestones(prof)
+		Config.Catalog.save_profile(prof)
+		for s in seats_arr:
+			if not (s is Dictionary):
+				continue
+			var sd := s as Dictionary
+			if int(sd.get("seat_idx", -1)) == my_seat_idx or bool(sd.get("is_bot", false)):
+				continue
+			var opp_name := str(sd.get("name", ""))
+			var opp_char := str(sd.get("character_id", ""))
+			if is_host:
+				var pid := int(sd.get("peer_id", 0))
+				var rip := str(peer_remote_ips.get(pid, ""))
+				History.record_opponent(opp_name, rip, _host_port, false, opp_char, local_won)
+			else:
+				var host_seat := int(sd.get("seat_idx", -1)) == 0
+				History.record_opponent(opp_name, last_connected_ip if host_seat else "", last_connected_port, host_seat, opp_char, local_won)
 	match_ended.emit(winner_seat, summary)
 
 
@@ -857,3 +953,46 @@ func _rpc_lobby_chat(msg: String) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_deliver_lobby_chat(sender_name: String, text: String) -> void:
 	lobby_chat_received.emit(sender_name, text)
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_send_emote(emote_id: String) -> void:
+	if not multiplayer.is_server() or not in_session:
+		return
+	if Config.get_emote_info(emote_id).is_empty():
+		return
+	var sender := _sender_peer()
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - int(_emote_last_msec_by_peer.get(sender, 0)) < 600:
+		return
+	_emote_last_msec_by_peer[sender] = now_ms
+	var s_idx := 0
+	var sname := "Duelist"
+	var seat_src := authority.seats if (in_match and authority != null) else lobby_seats
+	for s in seat_src:
+		if int(s.get("peer_id", 0)) == sender:
+			s_idx = int(s.get("seat_idx", 0))
+			sname = str(s.get("name", "Duelist"))
+			break
+	_rpc_deliver_emote.rpc(s_idx, sname, emote_id)
+	# Optional bot banter reply
+	for s in seat_src:
+		if bool(s.get("is_bot", false)) and int(s.get("seat_idx", -1)) != s_idx:
+			var reply_id := "EMOTE_LAUGH" if emote_id == "EMOTE_TAUNT" else "EMOTE_CHEERS"
+			_rpc_deliver_emote.rpc(int(s.get("seat_idx", 1)), str(s.get("name", "Bot")), reply_id)
+			break
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_deliver_emote(seat_idx: int, sender_name: String, emote_id: String) -> void:
+	if seat_idx == my_seat_idx and not bool(get_meta("skip_profile_write", false)):
+		History.record_bounty_event({"emote_sent": true})
+	emote_received.emit(seat_idx, sender_name, emote_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_ping_req(client_t0: int) -> void:
+	if multiplayer.is_server():
+		_rpc_ping_ack.rpc_id(_sender_peer(), client_t0)
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_ping_ack(client_t0: int) -> void:
+	last_ping_ms = maxi(1, Time.get_ticks_msec() - client_t0)
+	ping_updated.emit(last_ping_ms)

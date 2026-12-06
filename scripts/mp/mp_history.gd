@@ -4,8 +4,10 @@ extends RefCounted
 ## Persistent Multiplayer Preferences, Recent Opponents, W-L Records, and Quick Rematch History.
 
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const Config := preload("res://scripts/mp/mp_config.gd")
 const HISTORY_PATH := "user://lialo_mp_history.json"
 const MAX_RECENT_PLAYERS := 12
+const MAX_FRIENDS := 32
 
 
 static func _resolve_path(path_override: String = "") -> String:
@@ -23,6 +25,9 @@ static func get_default_data() -> Dictionary:
 		"last_vista_era": "stredovek",
 		"last_mode": "UNRANKED",
 		"last_saved_deck_id": "",
+		"player_uid": "",
+		"friends": [],
+		"bounties": {},
 		"stats": {
 			"wins": 0,
 			"losses": 0,
@@ -54,6 +59,18 @@ static func load_data(path_override: String = "") -> Dictionary:
 						if item is Dictionary:
 							arr.append((item as Dictionary).duplicate(true))
 				out["recent_players"] = arr
+			elif k == "friends":
+				var f_arr: Array = []
+				var raw_f: Variant = d.get("friends", [])
+				if raw_f is Array:
+					for fi in raw_f:
+						if fi is Dictionary:
+							f_arr.append((fi as Dictionary).duplicate(true))
+				out["friends"] = f_arr
+			elif k == "bounties":
+				var raw_b: Variant = d.get("bounties", {})
+				if raw_b is Dictionary:
+					out["bounties"] = (raw_b as Dictionary).duplicate(true)
 			elif k == "stats":
 				var st_out: Dictionary = (out["stats"] as Dictionary).duplicate(true)
 				var raw_st: Variant = d.get("stats", {})
@@ -302,3 +319,91 @@ static func get_leaderboard_entries(path_override: String = "") -> Array:
 		return int(a.get("wins", 0)) > int(b.get("wins", 0))
 	)
 	return entries
+
+static func ensure_player_uid(path_override: String = "") -> String:
+	var data := load_data(path_override)
+	var uid := str(data.get("player_uid", "")).strip_edges()
+	if uid.is_empty():
+		var chars := "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+		var suffix := ""
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		for _i in range(12):
+			suffix += chars[rng.randi() % chars.length()]
+		uid = "LIALO_" + suffix
+		data["player_uid"] = uid
+		save_data(data, path_override)
+	return uid
+
+static func get_friends(path_override: String = "") -> Array:
+	var data := load_data(path_override)
+	return data.get("friends", [])
+
+static func is_friend(friend_name: String, ip: String = "", path_override: String = "") -> bool:
+	var lower_n := friend_name.strip_edges().to_lower()
+	var clean_ip := ip.strip_edges()
+	for f in get_friends(path_override):
+		if f is Dictionary:
+			var fn := str((f as Dictionary).get("name", "")).strip_edges().to_lower()
+			var fip := str((f as Dictionary).get("ip", "")).strip_edges()
+			if fn == lower_n and (clean_ip.is_empty() or fip == clean_ip):
+				return true
+	return false
+
+static func add_friend(friend_name: String, ip: String, port: int = 24780, note: String = "", character_id: String = "CHAR_GUILLOTINE", path_override: String = "") -> Dictionary:
+	var clean_name := friend_name.strip_edges().substr(0, 24)
+	if clean_name.is_empty():
+		return {"ok": false}
+	var clean_ip := ip.strip_edges()
+	var clean_port := clampi(port, 1024, 65535)
+	var data := load_data(path_override)
+	var fr: Array = data.get("friends", [])
+	var lower_n := clean_name.to_lower()
+	var kept: Array = []
+	for item in fr:
+		if item is Dictionary:
+			var fn := str((item as Dictionary).get("name", "")).strip_edges().to_lower()
+			var fip := str((item as Dictionary).get("ip", "")).strip_edges()
+			if fn == lower_n and (fip == clean_ip or clean_ip.is_empty() or fip.is_empty()):
+				continue
+			kept.append(item)
+	var rec := {
+		"name": clean_name,
+		"ip": clean_ip,
+		"port": clean_port,
+		"note": note.strip_edges().substr(0, 48),
+		"character_id": character_id,
+		"added_unix": int(Time.get_unix_time_from_system()),
+	}
+	kept.insert(0, rec)
+	if kept.size() > MAX_FRIENDS:
+		kept.resize(MAX_FRIENDS)
+	data["friends"] = kept
+	save_data(data, path_override)
+	return {"ok": true, "friend": rec}
+
+static func remove_friend(friend_name: String, ip: String = "", path_override: String = "") -> void:
+	var lower_n := friend_name.strip_edges().to_lower()
+	var clean_ip := ip.strip_edges()
+	var data := load_data(path_override)
+	var kept: Array = []
+	for item in data.get("friends", []):
+		if item is Dictionary:
+			var fn := str((item as Dictionary).get("name", "")).strip_edges().to_lower()
+			var fip := str((item as Dictionary).get("ip", "")).strip_edges()
+			if fn == lower_n and (clean_ip.is_empty() or fip == clean_ip):
+				continue
+			kept.append(item)
+	data["friends"] = kept
+	save_data(data, path_override)
+
+static func get_bounties(path_override: String = "") -> Dictionary:
+	var data := load_data(path_override)
+	return data.get("bounties", {})
+
+static func record_bounty_event(event_ctx: Dictionary, path_override: String = "") -> Array:
+	var data := load_data(path_override)
+	var res := Config.evaluate_mp_bounties(data.get("bounties", {}), event_ctx)
+	data["bounties"] = res["state"]
+	save_data(data, path_override)
+	return res.get("newly_completed", [])
