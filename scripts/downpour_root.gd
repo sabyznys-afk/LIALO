@@ -25,6 +25,7 @@ const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const LobbyChoreoScript := preload("res://scripts/ui/lobby_card_choreographer.gd")
 const StoryInterludeModalScript := preload("res://scripts/ui/story_interlude_modal.gd")
+const TavernEventModalScript := preload("res://scripts/ui/tavern_event_modal.gd")
 const ChronicleCodexPanelScript := preload("res://scripts/ui/chronicle_codex_panel.gd")
 const CampaignRewardsModalScript := preload("res://scripts/campaign/campaign_rewards_modal.gd")
 const BattleInspectorOverlayScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
@@ -95,6 +96,10 @@ var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
 var _pending_interlude_era_id: String = ""
 var story_interlude_modal: StoryInterludeModalScript = null
+var tavern_event_modal: TavernEventModalScript = null
+var _chapter_nav_overlay: PanelContainer = null
+var map_chapters_btn: Button = null
+var map_quick_deck_btn: Button = null
 var _pending_deck_builder_tutorial: bool = false
 var _comic_music_muted: bool = false
 var _loading_music_muted: bool = false
@@ -1222,6 +1227,10 @@ func _ready() -> void:
 		_play_sfx("ui_click")
 		_open_shop_modal(false)
 	)
+	regional_map_25d.side_contract_requested.connect(launch_side_contract)
+	regional_map_25d.tavern_event_requested.connect(func(e_id: String) -> void:
+		open_tavern_event_for_era(e_id)
+	)
 	region_parent.add_child(regional_map_25d)
 
 	pirate_ocean_map_3d = PirateOceanMap3D.new()
@@ -1241,6 +1250,10 @@ func _ready() -> void:
 	pirate_ocean_map_3d.shop_requested.connect(func() -> void:
 		_play_sfx("ui_click")
 		_open_shop_modal(false)
+	)
+	pirate_ocean_map_3d.side_contract_requested.connect(launch_side_contract)
+	pirate_ocean_map_3d.tavern_event_requested.connect(func(e_id: String) -> void:
+		open_tavern_event_for_era(e_id)
 	)
 	region_parent.add_child(pirate_ocean_map_3d)
 
@@ -1590,7 +1603,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 	var disc_add := int(details.get("shop_discount_delta", 0))
 	if disc_add > 0:
 		run_profile["shop_discount_pct"] = mini(50, int(run_profile.get("shop_discount_pct", 0)) + disc_add)
-	if not is_tut_match and e_id != "endless":
+	if not is_tut_match and e_id != "endless" and str(details.get("contract_id", "")) == "":
 		var new_stars := CampaignRewardsModalScript.evaluate_city_bounties(details)
 		var cs_map: Dictionary = run_profile.get("city_stars", {}) if (run_profile.get("city_stars", {}) is Dictionary) else {}
 		var c_key := "%s_%d" % [e_id, won_stage_idx]
@@ -1616,8 +1629,12 @@ func _on_match_won_details(details: Dictionary) -> void:
 		_pending_victory_draft = true
 		_pending_field_camp = (won_stage_idx == 1)
 
+	var won_contract_id := str(details.get("contract_id", ""))
 	var won_ante := int(details.get("endless_ante", 0))
-	if won_ante >= 1:
+	if won_contract_id != "":
+		CampaignExpansionData.complete_contract(run_profile, won_contract_id, details)
+		_return_to_region_after_match = (won_contract_id != "SIDE_ACT_VI_SCRIBES_DOOR")
+	elif won_ante >= 1:
 		run_profile["endless_ante"] = maxi(1, won_ante) + 1
 	else:
 		var st_map: Dictionary = run_profile.get("era_stage", {})
@@ -1644,6 +1661,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 					all_cleared = false
 					break
 			if all_cleared:
+				run_profile["campaign_act_vi_unlocked"] = true
 				run_profile["endless_unlocked"] = true
 				run_profile["endless_ante"] = maxi(1, int(run_profile.get("endless_ante", 0)))
 				var next_asc := mini(Catalog.MAX_ASCENSION, int(run_profile.get("ascension", 1)) + 1)
@@ -1661,7 +1679,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 
 	last_victory_info = details.duplicate()
 	var new_unlocks: Array[Dictionary] = []
-	if not is_tut_match:
+	if not is_tut_match and str(details.get("contract_id", "")) == "":
 		new_unlocks = Catalog.claim_stage_unlocks(run_profile, e_id, won_stage_idx, true)
 	last_victory_info["new_unlocks"] = new_unlocks
 	# Unlock up to 2 still-locked cards into player's Card Collection after each victory!
@@ -1685,6 +1703,21 @@ func _on_match_won_details(details: Dictionary) -> void:
 
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
+	if bool(details.get("triple_ace_played", false)):
+		AchievementManager.unlock(run_profile, "ACH_TRIPLE_ACE")
+	if bool(details.get("eight_chain_played", false)):
+		AchievementManager.unlock(run_profile, "ACH_EIGHT_CHAIN")
+	if bool(details.get("tommy_jackpot", false)):
+		AchievementManager.unlock(run_profile, "ACH_TWO_HATS_JACKPOT")
+	if int(details.get("bribes_used", 0)) > 0 and str(details.get("npc_personality", "")) == "WEALTHY_BARON":
+		AchievementManager.unlock(run_profile, "ACH_BRIBE_BARNABAS")
+	if str(details.get("encounter_rule", "")) == "RANK_INVERSION_TIDE" and int(details.get("score", 0)) >= 250:
+		AchievementManager.unlock(run_profile, "ACH_INVERSION_MASTER")
+	LoreCodexData.sync_progression_lore(run_profile)
+	AchievementManager.evaluate_profile_milestones(run_profile)
+	var lang_now := str(game_options.get("language", "en"))
+	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
+	last_victory_info["telemetry_summary"] = _last_match_details["telemetry_summary"]
 	Catalog.save_profile(run_profile)
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null:
@@ -1733,6 +1766,20 @@ func _on_match_lost_details(details: Dictionary) -> void:
 			_pending_win_comic_id = "COMIC_EPILOGUE_DEATH"
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
+	if bool(details.get("triple_ace_played", false)):
+		AchievementManager.unlock(run_profile, "ACH_TRIPLE_ACE")
+	if bool(details.get("eight_chain_played", false)):
+		AchievementManager.unlock(run_profile, "ACH_EIGHT_CHAIN")
+	if bool(details.get("tommy_jackpot", false)):
+		AchievementManager.unlock(run_profile, "ACH_TWO_HATS_JACKPOT")
+	if int(details.get("bribes_used", 0)) > 0 and str(details.get("npc_personality", "")) == "WEALTHY_BARON":
+		AchievementManager.unlock(run_profile, "ACH_BRIBE_BARNABAS")
+	if str(details.get("encounter_rule", "")) == "RANK_INVERSION_TIDE" and int(details.get("score", 0)) >= 250:
+		AchievementManager.unlock(run_profile, "ACH_INVERSION_MASTER")
+	LoreCodexData.sync_progression_lore(run_profile)
+	AchievementManager.evaluate_profile_milestones(run_profile)
+	var lang_now := str(game_options.get("language", "en"))
+	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
 	Catalog.save_profile(run_profile)
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null:
@@ -1887,6 +1934,178 @@ func _on_region_battle_requested(era_id: String, stage_idx: int) -> void:
 				_launch_era_battle(i, false, stage_idx)
 			)
 			return
+
+func launch_side_contract(contract_id: String) -> void:
+	var c := CampaignExpansionData.get_contract(contract_id)
+	if c.is_empty():
+		return
+	var vis_era := str(c.get("visual_era_id", c.get("era_id", "antika")))
+	var era_idx := 0
+	for i in range(ERAS_DATA.size()):
+		if str(ERAS_DATA[i].get("id", "")) == vis_era:
+			era_idx = i
+			break
+	var era: Dictionary = ERAS_DATA[era_idx]
+	var lang_code := str(game_options.get("language", "en"))
+	var st_data := CampaignExpansionData.build_contract_stage_data(contract_id, lang_code)
+	var loadout := _build_roguelite_loadout_for_era(era, false, 2)
+	loadout["stage_data"] = st_data
+	loadout["target_score"] = maxi(160, int(round(float(loadout.get("target_score", 240)) * float(st_data.get("target_mult", 1.0)))))
+	loadout["profile"] = run_profile
+	var start_battle := func() -> void:
+		var ge := get_node_or_null("/root/GameEvents")
+		if ge != null:
+			ge.emit_signal("battle_started", str(c.get("era_id", vis_era)), -1)
+		battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], false, loadout)
+		_switch_to(ScreenState.MATCH_3D)
+	if DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+		start_battle.call()
+	else:
+		_play_sfx("ui_click")
+		_play_transition_to(func():
+			var c_title := str(st_data.get("title_cs" if lang_code == "cs" else "title_en", contract_id)).to_upper()
+			show_ouroboros_loading(c_title, start_battle, 2.0)
+		)
+
+func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -> bool:
+	var lang_code := str(game_options.get("language", "en"))
+	if not is_instance_valid(tavern_event_modal):
+		tavern_event_modal = TavernEventModalScript.new()
+		tavern_event_modal.sfx_requested.connect(func(sk: String): _play_sfx(sk))
+		tavern_event_modal.event_resolved.connect(func(_eid: String, _cidx: int, _out: Dictionary) -> void:
+			Catalog.save_profile(run_profile)
+			if is_instance_valid(map_gold_lbl):
+				map_gold_lbl.text = str(int(run_profile.get("gold", 0)))
+			if regional_map_25d and regional_map_25d.visible:
+				regional_map_25d.open_region(active_region_era_id, run_profile, lang_code)
+			elif pirate_ocean_map_3d and pirate_ocean_map_3d.visible:
+				pirate_ocean_map_3d.open_region(active_region_era_id, run_profile, lang_code)
+		)
+		var ev_layer := CanvasLayer.new()
+		ev_layer.layer = 30
+		add_child(ev_layer)
+		ev_layer.add_child(tavern_event_modal)
+	var opened := tavern_event_modal.open_event(specific_event_id, run_profile, lang_code) if specific_event_id != "" else tavern_event_modal.open_for_era(era_id, run_profile, lang_code)
+	return opened
+
+func _cycle_quick_saved_deck() -> void:
+	var decks: Array = run_profile.get("saved_decks", []) if run_profile.get("saved_decks", []) is Array else []
+	if decks.is_empty():
+		_open_collection_modal(4)
+		return
+	var cur_idx := int(get_meta("quick_deck_cycle_idx", -1))
+	cur_idx = (cur_idx + 1) % decks.size()
+	set_meta("quick_deck_cycle_idx", cur_idx)
+	var chosen: Dictionary = decks[cur_idx]
+	var did := str(chosen.get("id", ""))
+	if Catalog.apply_saved_deck(run_profile, did):
+		Catalog.save_profile(run_profile)
+		if is_instance_valid(map_quick_deck_btn):
+			map_quick_deck_btn.text = str(chosen.get("name", "Deck")).substr(0, 14)
+		if is_instance_valid(hud_3d_control):
+			_show_toast(_tr("Loaded Deck: %s", "Načten balíček: %s") % str(chosen.get("name", "Deck")))
+
+func open_chapter_navigator_modal() -> void:
+	if is_instance_valid(_chapter_nav_overlay):
+		var prev_p := _chapter_nav_overlay.get_parent()
+		_chapter_nav_overlay.queue_free()
+		if prev_p is CanvasLayer:
+			prev_p.queue_free()
+	var lang_code := str(game_options.get("language", "en"))
+	var is_cs := (lang_code == "cs")
+	var nav_layer := CanvasLayer.new()
+	nav_layer.layer = 30
+	add_child(nav_layer)
+	var close_nav := func() -> void:
+		if is_instance_valid(nav_layer):
+			nav_layer.queue_free()
+	var panel := PanelContainer.new()
+	panel.name = "ChapterNavigatorOverlay"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(680, 460)
+	panel.z_index = 55
+	LialoTheme.apply_panel(panel, LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 20, 18)
+	nav_layer.add_child(panel)
+	_chapter_nav_overlay = panel
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	vb.add_child(hdr)
+	var title := Label.new()
+	title.text = "CHRONICLE CHAPTER NAVIGATOR" if not is_cs else "NAVIGÁTOR KAPITOL KRONIKY"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(title, 18, LialoTheme.TEXT_GOLD, true, 2)
+	hdr.add_child(title)
+	var close_b := Button.new()
+	close_b.text = "✕"
+	close_b.custom_minimum_size = Vector2(36, 32)
+	close_b.pressed.connect(func(): close_nav.call())
+	hdr.add_child(close_b)
+
+	var cleared_list := LoreCodexData.get_cleared_eras(run_profile)
+	var side_done: Array = run_profile.get("completed_side_missions", []) if run_profile.get("completed_side_missions", []) is Array else []
+	var ev_seen: Array = run_profile.get("campaign_events_seen", []) if run_profile.get("campaign_events_seen", []) is Array else []
+	for ei in range(ERAS_DATA.size()):
+		var ed: Dictionary = ERAS_DATA[ei]
+		var eid := str(ed.get("id", ""))
+		var unlocked := Catalog.is_era_unlocked(run_profile, eid)
+		var seal_ok := eid in cleared_list
+		var c_done := 0
+		for sc in CampaignExpansionData.get_contracts_for_era(eid):
+			if str(sc.get("id", "")) in side_done:
+				c_done += 1
+		var e_done := 0
+		for ev in CampaignExpansionData.get_events_for_era(eid):
+			if str(ev.get("id", "")) in ev_seen:
+				e_done += 1
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		vb.add_child(row)
+		var rl := Label.new()
+		var ename := str(ed.get("name_cs" if is_cs else "name", eid))
+		rl.text = "%d. %s  | Seal: %s | Contracts: %d/2 | Events: %d/2" % [ei + 1, ename, ("✓" if seal_ok else "-"), c_done, e_done]
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_label(rl, 13, LialoTheme.TEXT_IVORY if unlocked else LialoTheme.TEXT_MUTED, false, 2)
+		row.add_child(rl)
+		var go_b := Button.new()
+		go_b.text = "Enter" if not is_cs else "Vstoupit"
+		go_b.disabled = not unlocked
+		go_b.custom_minimum_size = Vector2(96, 32)
+		var cap_ei := ei
+		go_b.pressed.connect(func():
+			close_nav.call()
+			_enter_era_region_with_zoom(cap_ei)
+		)
+		row.add_child(go_b)
+
+	var act_vi := LoreCodexData.is_act_vi_unlocked(run_profile)
+	var a6_row := HBoxContainer.new()
+	a6_row.add_theme_constant_override("separation", 10)
+	vb.add_child(a6_row)
+	var a6_lbl := Label.new()
+	var lcnt := LoreCodexData.get_unlocked_lore_count(run_profile)
+	a6_lbl.text = ("6. The Sixth Locked Door (%s • Lore %d/%d)" if not is_cs else "6. Šesté zamčené dveře (%s • Tradice %d/%d)") % [
+		("UNLOCKED" if (act_vi and not is_cs) else ("ODEMČENO" if act_vi else ("SEALED" if not is_cs else "ZAPEČETĚNO"))),
+		lcnt, LoreCodexData.ACT_VI_LORE_THRESHOLD
+	]
+	a6_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	a6_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_label(a6_lbl, 13, LialoTheme.TEXT_GOLD if act_vi else LialoTheme.TEXT_MUTED, true, 2)
+	a6_row.add_child(a6_lbl)
+	var a6_btn := Button.new()
+	a6_btn.text = "Cellar Duel" if not is_cs else "Sklepní duel"
+	a6_btn.disabled = not act_vi
+	a6_btn.custom_minimum_size = Vector2(110, 32)
+	a6_btn.pressed.connect(func():
+		close_nav.call()
+		launch_side_contract("SIDE_ACT_VI_SCRIBES_DOOR")
+	)
+	a6_row.add_child(a6_btn)
 
 func _open_region_map(era_id: String) -> void:
 	active_region_era_id = era_id
@@ -5810,6 +6029,28 @@ func _build_3d_hud() -> void:
 		open_seals_ascension_modal()
 	)
 	hbox.add_child(map_seals_btn)
+
+	map_chapters_btn = Button.new()
+	map_chapters_btn.text = _tr("Chapters", "Kapitoly")
+	map_chapters_btn.tooltip_text = _tr("Open Chronicle Chapter Navigator & Act VI Door", "Otevřít navigátor kapitol a VI. akt")
+	map_chapters_btn.add_theme_font_size_override("font_size", 13)
+	map_chapters_btn.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
+	map_chapters_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		open_chapter_navigator_modal()
+	)
+	hbox.add_child(map_chapters_btn)
+
+	map_quick_deck_btn = Button.new()
+	map_quick_deck_btn.text = _tr("Deck Switch", "Balíčky")
+	map_quick_deck_btn.tooltip_text = _tr("Cycle saved deck presets (or open Deck Forge)", "Přepnout uložený balíček (nebo otevřít Kovárnu)")
+	map_quick_deck_btn.add_theme_font_size_override("font_size", 13)
+	map_quick_deck_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	map_quick_deck_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		_cycle_quick_saved_deck()
+	)
+	hbox.add_child(map_quick_deck_btn)
 
 	map_resume_btn = Button.new()
 	map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")

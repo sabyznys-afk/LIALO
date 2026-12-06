@@ -17,7 +17,7 @@ const ACHIEVEMENTS := [
 	{"id": "ACH_LORE_15", "category": "lore", "secret": false, "title_en": "Key to the Cellar", "title_cs": "Klíč od sklepení", "desc_en": "Unlock 15 Lore Fragments to expose the Sixth Locked Door.", "desc_cs": "Odemkněte 15 útržků tradice a odhalte Šesté dveře.", "reward_title_en": "Keeper of Secrets", "reward_title_cs": "Strážce tajemství"},
 	{"id": "ACH_LORE_ALL", "category": "lore", "secret": false, "title_en": "Walking Ouroboros Archive", "title_cs": "Chodící archiv Úroboru", "desc_en": "Collect all 25 canonical Lore Fragments.", "desc_cs": "Nasbírejte všech 25 útržků kánonu.", "reward_title_en": "Grand Archivist", "reward_title_cs": "Velký archivář"},
 	{"id": "ACH_FAC_FAVORED", "category": "lore", "secret": false, "title_en": "Signed In Favor", "title_cs": "Podepsán přízní", "desc_en": "Reach Favored (+25) reputation with any historical Faction.", "desc_cs": "Dosáhněte náklonnosti (+25) u libovolné frakce.", "reward_title_en": "Sworn Envoy", "reward_title_cs": "Přísežný vyslanec"},
-	{"id": "ACH_FAC_EXALTED", "category": "lore", "secret": false, "title_en": "Exalted Patron", "title_cs": "Vznešený mecenáš", "desc_en": "Reach Exalted (+65) reputation with any Faction.", "desc_cs": "Dosáhněte vznešené reputace (+65) u libovolné frakce.", "reward_title_en": "Guildluminary", "reward_title_cs": "Ozdoba cechu"},
+	{"id": "ACH_FAC_EXALTED", "category": "lore", "secret": false, "title_en": "Exalted Patron", "title_cs": "Vznešený mecenáš", "desc_en": "Reach Exalted (+65) reputation with any Faction.", "desc_cs": "Dosáhněte vznešené reputace (+65) u libovolné frakce.", "reward_title_en": "Guild Luminary", "reward_title_cs": "Ozdoba cechu"},
 	{"id": "ACH_CONTRACT_HERO", "category": "lore", "secret": false, "title_en": "Moonlighter of the Table", "title_cs": "Brigádník Věčného stolu", "desc_en": "Complete 5 optional Side Contracts across the eras.", "desc_cs": "Dokončete 5 vedlejších zakázek napříč érami.", "reward_title_en": "Errant Contractor", "reward_title_cs": "Potulný smluvník"},
 	# Combat & Tactical (6)
 	{"id": "ACH_TRIPLE_ACE", "category": "combat", "secret": false, "title_en": "Executioner's Verdict", "title_cs": "Rozsudek kata", "desc_en": "Unleash a 3-Ace combo in a single play.", "desc_cs": "Zahrajte kombinaci 3 es v jediném tahu.", "reward_title_en": "Ace Marksman", "reward_title_cs": "Střelec es"},
@@ -80,7 +80,7 @@ static func unlock(profile: Dictionary, ach_id: String) -> bool:
 
 static func evaluate_profile_milestones(profile: Dictionary) -> Array:
 	var newly: Array = []
-	var comp: Array = profile.get("completed_eras", []) if profile.get("completed_eras", []) is Array else []
+	var comp := LoreCodexData.get_cleared_eras(profile)
 	if "antika" in comp and unlock(profile, "ACH_FIRST_SEAL"): newly.append("ACH_FIRST_SEAL")
 	if "rim" in comp and unlock(profile, "ACH_SECOND_SEAL"): newly.append("ACH_SECOND_SEAL")
 	if "stredovek" in comp and unlock(profile, "ACH_THIRD_SEAL"): newly.append("ACH_THIRD_SEAL")
@@ -109,9 +109,6 @@ static func evaluate_profile_milestones(profile: Dictionary) -> Array:
 	var relics = profile.get("unlocked_relics", [])
 	if relics is Array and relics.size() >= 10:
 		if unlock(profile, "ACH_RELIC_COLLECTOR"): newly.append("ACH_RELIC_COLLECTOR")
-
-	if int(profile.get("gold", 0)) >= 200 and LoreCodexData.unlock_lore(profile, "LORE_05", "audit_gold"):
-		pass
 
 	if int(profile.get("mp_wins", 0)) >= 1:
 		if unlock(profile, "ACH_MP_FIRST_WIN"): newly.append("ACH_MP_FIRST_WIN")

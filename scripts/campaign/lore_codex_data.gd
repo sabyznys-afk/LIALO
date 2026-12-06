@@ -423,20 +423,38 @@ static func get_unlocked_lore_count(profile: Dictionary) -> int:
 	var arr = profile.get("unlocked_lore", [])
 	return arr.size() if arr is Array else 0
 
+static func get_cleared_eras(profile: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var ec = profile.get("era_cleared", {})
+	if ec is Dictionary:
+		for e in ALL_ERAS:
+			if bool((ec as Dictionary).get(e, false)) and not (e in out):
+				out.append(e)
+	var codex = profile.get("codex_unlocked", [])
+	if codex is Array:
+		for e in ALL_ERAS:
+			if ("seal_" + e) in (codex as Array) and not (e in out):
+				out.append(e)
+	var comp = profile.get("completed_eras", [])
+	if comp is Array:
+		for e in ALL_ERAS:
+			if (e in (comp as Array)) and not (e in out):
+				out.append(e)
+	return out
+
 static func is_act_vi_unlocked(profile: Dictionary) -> bool:
 	if bool(profile.get("campaign_act_vi_unlocked", false)):
 		return true
 	if get_unlocked_lore_count(profile) >= ACT_VI_LORE_THRESHOLD:
 		return true
-	var comp = profile.get("completed_eras", [])
-	if comp is Array:
-		var all_done := true
-		for e in ALL_ERAS:
-			if not (e in comp):
-				all_done = false
-				break
-		if all_done:
-			return true
+	var cleared := get_cleared_eras(profile)
+	var all_done := true
+	for e in ALL_ERAS:
+		if not (e in cleared):
+			all_done = false
+			break
+	if all_done:
+		return true
 	var seals = profile.get("collected_seals", {})
 	if seals is Dictionary and seals.size() >= ALL_ERAS.size():
 		return true
@@ -444,26 +462,27 @@ static func is_act_vi_unlocked(profile: Dictionary) -> bool:
 
 static func sync_progression_lore(profile: Dictionary) -> Array:
 	var newly: Array = []
-	var comp: Array = profile.get("completed_eras", []) if profile.get("completed_eras", []) is Array else []
+	var comp := get_cleared_eras(profile)
+	var st_map: Dictionary = profile.get("era_stage", {}) if profile.get("era_stage", {}) is Dictionary else {}
 	var cur_era := String(profile.get("current_era", "antika"))
-	if cur_era == "antika" or "antika" in comp:
+	if cur_era == "antika" or "antika" in comp or int(st_map.get("antika", 0)) >= 0:
 		if unlock_lore(profile, "LORE_01", "progression"): newly.append("LORE_01")
 		if unlock_lore(profile, "LORE_02", "progression"): newly.append("LORE_02")
 	if "antika" in comp:
 		if unlock_lore(profile, "LORE_04", "seal"): newly.append("LORE_04")
-	if "rim" in comp or cur_era in ["rim", "stredovek", "objavy", "prohibicia"]:
+	if "rim" in comp or int(st_map.get("rim", 0)) >= 1 or cur_era in ["rim", "stredovek", "objavy", "prohibicia"]:
 		if unlock_lore(profile, "LORE_07", "progression"): newly.append("LORE_07")
 	if "rim" in comp:
 		if unlock_lore(profile, "LORE_08", "seal"): newly.append("LORE_08")
-	if "stredovek" in comp or cur_era in ["stredovek", "objavy", "prohibicia"]:
+	if "stredovek" in comp or int(st_map.get("stredovek", 0)) >= 1 or cur_era in ["stredovek", "objavy", "prohibicia"]:
 		if unlock_lore(profile, "LORE_11", "progression"): newly.append("LORE_11")
 	if "stredovek" in comp:
 		if unlock_lore(profile, "LORE_14", "seal"): newly.append("LORE_14")
-	if "objavy" in comp or cur_era in ["objavy", "prohibicia"]:
+	if "objavy" in comp or int(st_map.get("objavy", 0)) >= 1 or cur_era in ["objavy", "prohibicia"]:
 		if unlock_lore(profile, "LORE_16", "progression"): newly.append("LORE_16")
 	if "objavy" in comp:
 		if unlock_lore(profile, "LORE_18", "seal"): newly.append("LORE_18")
-	if "prohibicia" in comp or cur_era == "prohibicia":
+	if "prohibicia" in comp or int(st_map.get("prohibicia", 0)) >= 1 or cur_era == "prohibicia":
 		if unlock_lore(profile, "LORE_20", "progression"): newly.append("LORE_20")
 	if "prohibicia" in comp:
 		if unlock_lore(profile, "LORE_21", "seal"): newly.append("LORE_21")

@@ -9,6 +9,8 @@ signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
 signal deck_requested()
 signal shop_requested()
+signal side_contract_requested(contract_id: String)
+signal tavern_event_requested(era_id: String)
 
 const NODE_POSITIONS: Array[Vector3] = [
 	Vector3(-9.5, 0.0, 4.0),
@@ -39,6 +41,10 @@ var _title_lbl: Label
 var _gold_prog_lbl: Label
 var _deck_btn: Button
 var _shop_btn: Button
+var _contracts_btn: Button
+var _event_btn: Button
+var _contracts_drawer: PanelContainer
+var _contracts_vbox: VBoxContainer
 var _info_panel: PanelContainer
 var _info_city_lbl: Label
 var _info_opp_lbl: Label
@@ -586,6 +592,44 @@ func _build_hud() -> void:
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	right_box.add_child(_shop_btn)
 
+	_contracts_btn = Button.new()
+	_contracts_btn.text = "CONTRACTS"
+	_contracts_btn.custom_minimum_size = Vector2(94, 42)
+	LialoTheme.apply_button(_contracts_btn, LialoTheme.BORDER_GOLD, true, 13, 8)
+	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
+	right_box.add_child(_contracts_btn)
+
+	_event_btn = Button.new()
+	_event_btn.text = "EVENT"
+	_event_btn.custom_minimum_size = Vector2(82, 42)
+	LialoTheme.apply_button(_event_btn, Color(0.42, 0.78, 0.56), true, 13, 8)
+	_event_btn.pressed.connect(func() -> void: tavern_event_requested.emit(_era_id))
+	right_box.add_child(_event_btn)
+
+	_contracts_drawer = PanelContainer.new()
+	_contracts_drawer.name = "SideContractsDrawer"
+	_contracts_drawer.anchor_left = 0.0
+	_contracts_drawer.anchor_right = 0.0
+	_contracts_drawer.anchor_top = 0.0
+	_contracts_drawer.anchor_bottom = 0.0
+	_contracts_drawer.offset_left = 24.0
+	_contracts_drawer.offset_right = 410.0
+	_contracts_drawer.offset_top = 80.0
+	_contracts_drawer.offset_bottom = 490.0
+	_contracts_drawer.visible = false
+	_contracts_drawer.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 12, 10))
+	_ui_overlay.add_child(_contracts_drawer)
+
+	var drawer_scroll := ScrollContainer.new()
+	drawer_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	drawer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_contracts_drawer.add_child(drawer_scroll)
+
+	_contracts_vbox = VBoxContainer.new()
+	_contracts_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_contracts_vbox.add_theme_constant_override("separation", 8)
+	drawer_scroll.add_child(_contracts_vbox)
+
 	# Floating nameplate buttons projected above ships/island
 	_nameplate_btns.clear()
 	for i in range(4):
@@ -699,6 +743,13 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
 	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
 	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
+	if is_instance_valid(_contracts_btn):
+		_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", lang)
+	if is_instance_valid(_event_btn):
+		_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", lang)
+	if is_instance_valid(_contracts_drawer):
+		_contracts_drawer.visible = false
+	_rebuild_contracts_drawer()
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
@@ -709,8 +760,68 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	show()
 
 func close_region() -> void:
+	if is_instance_valid(_contracts_drawer):
+		_contracts_drawer.visible = false
 	set_process(false)
 	hide()
+
+func _toggle_contracts_drawer() -> void:
+	if is_instance_valid(_contracts_drawer):
+		_rebuild_contracts_drawer()
+		_contracts_drawer.visible = not _contracts_drawer.visible
+
+func _rebuild_contracts_drawer() -> void:
+	if not is_instance_valid(_contracts_vbox):
+		return
+	for ch in _contracts_vbox.get_children():
+		_contracts_vbox.remove_child(ch)
+		ch.queue_free()
+	var is_cs := (_lang == "cs")
+	var hdr := Label.new()
+	hdr.text = "VEDLEJŠÍ ZAKÁZKY" if is_cs else "SIDE CONTRACTS"
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_label(hdr, 14, LialoTheme.TEXT_GOLD, true, 2)
+	_contracts_vbox.add_child(hdr)
+
+	var completed: Array = _prof.get("completed_side_missions", []) if _prof.get("completed_side_missions", []) is Array else []
+	var contracts := CampaignExpansionData.get_contracts_for_era(_era_id).duplicate()
+	if LoreCodexData.is_act_vi_unlocked(_prof):
+		contracts.append(CampaignExpansionData.ACT_VI_CONTRACT)
+
+	for c in contracts:
+		var cid := String(c.get("id", ""))
+		var done := (cid in completed)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_panel(card, LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD if not done else Color(0.40, 0.72, 0.48), 1, 8, 10, 8)
+		var cvb := VBoxContainer.new()
+		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cvb.add_theme_constant_override("separation", 4)
+		card.add_child(cvb)
+
+		var t_lbl := Label.new()
+		t_lbl.text = ("%s " % ("✓" if done else "•")) + String(c.get("title_cs" if is_cs else "title_en", cid))
+		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_label(t_lbl, 13, LialoTheme.TEXT_GOLD, false, 2)
+		cvb.add_child(t_lbl)
+
+		var d_lbl := Label.new()
+		d_lbl.text = String(c.get("desc_cs" if is_cs else "desc_en", ""))
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_label(d_lbl, 11, LialoTheme.TEXT_IVORY, false, 1)
+		cvb.add_child(d_lbl)
+
+		var play_btn := Button.new()
+		play_btn.text = ("HRÁT (+%d Fl)" if is_cs else "CHALLENGE (+%d Fl)") % int(c.get("gold", 80))
+		play_btn.custom_minimum_size = Vector2(0, 32)
+		LialoTheme.apply_button(play_btn, LialoTheme.BORDER_GOLD, true, 12, 6)
+		var cap_cid := cid
+		play_btn.pressed.connect(func() -> void: side_contract_requested.emit(cap_cid))
+		cvb.add_child(play_btn)
+		_contracts_vbox.add_child(card)
 
 func get_selected_stage_idx() -> int:
 	return _selected_idx

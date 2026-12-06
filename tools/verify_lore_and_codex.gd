@@ -69,8 +69,8 @@ func _test_lore_codex_data() -> void:
 	_check(LoreCodexData.is_act_vi_unlocked(prof), "Act VI must unlock at 15 lore fragments")
 
 	var prof_eras := LialoCatalog.get_default_profile()
-	prof_eras["completed_eras"] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
-	_check(LoreCodexData.is_act_vi_unlocked(prof_eras), "Act VI must unlock when all 5 eras completed")
+	prof_eras["era_cleared"] = {"antika": true, "rim": true, "stredovek": true, "objavy": true, "prohibicia": true}
+	_check(LoreCodexData.is_act_vi_unlocked(prof_eras), "Act VI must unlock when all 5 era_cleared entries are true")
 	var synced := LoreCodexData.sync_progression_lore(prof_eras)
 	_check(synced.size() >= 6, "sync_progression_lore should unlock seal & era lore")
 
@@ -78,10 +78,14 @@ func _test_encounter_rules_engine() -> void:
 	_check(EncounterRulesEngine.get_all_rule_ids().size() == 11, "Expected 11 encounter rules")
 	_check(EncounterRulesEngine.PERSONALITIES.size() == 8, "Expected 8 NPC personalities")
 
-	# Rank inversion chip calculation
+	# Rank inversion chip calculation matching ScoringEngine BASE_CARD_CHIPS (H:16, K:18)
 	_check(EncounterRulesEngine.get_effective_chip_value("7", "NORMAL") == 7, "Normal 7 == 7")
+	_check(EncounterRulesEngine.get_effective_chip_value("H", "NORMAL") == 16, "Normal H == 16")
+	_check(EncounterRulesEngine.get_effective_chip_value("K", "NORMAL") == 18, "Normal K == 18")
 	_check(EncounterRulesEngine.get_effective_chip_value("E", "NORMAL") == 20, "Normal Ace == 20")
 	_check(EncounterRulesEngine.get_effective_chip_value("7", "RANK_INVERSION_TIDE") == 20, "Inverted 7 == 20")
+	_check(EncounterRulesEngine.get_effective_chip_value("H", "RANK_INVERSION_TIDE") == 9, "Inverted H == 9")
+	_check(EncounterRulesEngine.get_effective_chip_value("K", "RANK_INVERSION_TIDE") == 8, "Inverted K == 8")
 	_check(EncounterRulesEngine.get_effective_chip_value("E", "RANK_INVERSION_TIDE") == 7, "Inverted Ace == 7")
 
 	# Rule play evaluations

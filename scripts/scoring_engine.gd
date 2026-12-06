@@ -255,6 +255,8 @@ static func calculate_hand_score(
 	var shields_gained := 0
 	var redraws_gained := 0
 
+	var enc_rule := str(context.get("encounter_rule", ""))
+	var enc_round := int(context.get("round_num", 1))
 	for card in played_cards:
 		var r_id := str(card.get("rank", ""))
 		var s_id := str(card.get("suit", ""))
@@ -262,6 +264,8 @@ static func calculate_hand_score(
 		var cls_id := Catalog.normalize_card_class(str(card.get("edition", card.get("card_class", "NORMAL"))))
 		var is_merchant_nolock := (cls_id == "MERCHANT" and p_id == "")
 		var c_val := int(card.get("pts", get_base_card_chips(r_id, 18))) if p_id != "" else get_base_card_chips(r_id, int(card.get("pts", 8)))
+		if p_id == "" and enc_rule != "" and EncounterRulesEngine._resolve_effective_rule(enc_rule, enc_round) == "RANK_INVERSION_TIDE":
+			c_val = EncounterRulesEngine.get_effective_chip_value(r_id, enc_rule, enc_round)
 		card_vals.append(c_val)
 		sum_val += c_val
 		if p_id != "":
