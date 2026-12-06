@@ -1483,6 +1483,8 @@ func _preload_custom_card_faces() -> void:
 func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
 	current_screen = next_state
+	if prev_state != next_state:
+		Toon.trim_texture_cache(96)
 	splash_control.visible = (next_state == ScreenState.SPLASH)
 	if next_state == ScreenState.SPLASH and is_instance_valid(splash_control):
 		splash_control.move_to_front()

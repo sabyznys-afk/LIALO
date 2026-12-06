@@ -763,6 +763,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 func close_region() -> void:
 	if is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
+	Toon.clear_era_textures("")
 	set_process(false)
 	hide()
 
