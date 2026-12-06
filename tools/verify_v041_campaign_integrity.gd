@@ -160,9 +160,9 @@ func _test_boss_ai_personalities_and_portraits() -> void:
 	var p_baron := bt._resolve_opponent_character_25d_id("stredovek", 2, "WEALTHY_BARON")
 	var p_alch := bt._resolve_opponent_character_25d_id("stredovek", 2, "ALCHEMIST_SAVANT")
 	bt.free()
-	_check(p_scribe == "exp_unnamed_scribe", "Unnamed Scribe maps to bespoke exp_unnamed_scribe")
-	_check(p_baron == "exp_barnabas", "Lord Barnabáš maps to bespoke exp_barnabas")
-	_check(p_alch == "antika_hypatia", "Lady Zdislava maps to antika_hypatia")
+	_check(p_scribe == "exp_unnamed_scribe", "Unnamed Scribe uses bespoke exp_unnamed_scribe portrait")
+	_check(p_baron == "exp_barnabas", "Lord Barnabáš uses bespoke exp_barnabas portrait")
+	_check(p_alch == "exp_zdislava", "Lady Zdislava uses bespoke exp_zdislava portrait")
 
 	var hand := [
 		{"suit": "CERVEN", "rank": "7", "pts": 7, "edition": "NORMAL"},

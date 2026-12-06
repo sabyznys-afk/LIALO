@@ -1,8 +1,9 @@
 class_name EncounterRulesEngine
 extends RefCounted
-## Data-driven Encounter Rules Engine & NPC Personality System for LIALO v0.4.0.
-## Powers 11 rule-bending duel modifiers, 8 eccentric/tactical NPC personalities,
-## live mid-duel bribery/offers, 5 victory objectives, and round-by-round rule mutations.
+## Data-driven Encounter Rules Engine & NPC Personality System for LIALO v0.4.2.
+## Powers 17 rule-bending duel modifiers (11 expansion + 6 v0.4.2 location identities),
+## 8 eccentric/tactical NPC personalities, live mid-duel bribery/offers, 5 victory objectives,
+## and round-by-round rule mutations.
 
 const NORMAL_CHIP_VALUES := {
 	"7": 7, "8": 8, "9": 9, "10": 10,
@@ -103,6 +104,54 @@ const RULES_META := {
 		"name_cs": "Kolotoč Nulté strany",
 		"summary_en": "The Unnamed Scribe cycles laws every round: Inverted Ranks -> Tempest Combo -> Ash Countdown.",
 		"summary_cs": "Bezejmenný písař každé kolo střídá zákony: Obrácené hodnoty -> Bouřná salva -> Popelavé hodiny.",
+		"objective_default": "SCORE_RACE",
+	},
+	"NILE_FLOOD_CYCLE": {
+		"id": "NILE_FLOOD_CYCLE",
+		"name_en": "Nile Flood Cycle",
+		"name_cs": "Záplavový cyklus Nilu",
+		"summary_en": "Odd rounds soak Hearts & Leaves (+14 chips each); even rounds mint +5 Fl per Bells card played.",
+		"summary_cs": "Lichá kola sytí Srdce a Zelené (+14 bodů); sudá kola vynáší +5 Fl za každou Kulovou kartu.",
+		"objective_default": "SCORE_RACE",
+	},
+	"BOSPORUS_TOLL": {
+		"id": "BOSPORUS_TOLL",
+		"name_en": "Bosporus Strait Toll",
+		"name_cs": "Bosporské mýtné",
+		"summary_en": "Rotating active suit rebates +6 Fl & +18 chips; repeating the same suit 3 times pays -4 Fl duty.",
+		"summary_cs": "Změna barvy vynáší +6 Fl a +18 bodů; opakování téže barvy 3× v řadě strhává clo -4 Fl.",
+		"objective_default": "SCORE_RACE",
+	},
+	"TOURNEY_CHIVALRY": {
+		"id": "TOURNEY_CHIVALRY",
+		"name_en": "Tournament Chivalry",
+		"name_cs": "Rytířské turnajové právo",
+		"summary_en": "Court cards (D/H/K/E) gain +14 Honor chips and Jacks forge +1 Shield; unchained solo 7s lose -12 chips.",
+		"summary_cs": "Dvorní karty (D/H/K/E) mají +14 b. a Spodci kujou +1 štít; samotná 7 ztrácí -12 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"POWDER_KEG_FUSE": {
+		"id": "POWDER_KEG_FUSE",
+		"name_en": "Black Powder Fuse",
+		"name_cs": "Rozbuška soudku prachu",
+		"summary_en": "Every 5th card slammed detonates the powder keg (+28 Score & shatters 1 rival Shield or deals 1 HP).",
+		"summary_cs": "Každá 5. zahraná karta odpálí soudek prachu (+28 bodů a zničí 1 štít soupeře či ubere 1 HP).",
+		"objective_default": "SCORE_RACE",
+	},
+	"SPEAKEASY_CONTRABAND": {
+		"id": "SPEAKEASY_CONTRABAND",
+		"name_en": "Speakeasy Contraband",
+		"name_cs": "Pašerácký bar",
+		"summary_en": "8s and Thief cards smuggle +8 Fl & +20 chips; starting a round above 120 Fl alerts +1 T-Man Shield.",
+		"summary_cs": "Osmičky a Zloději pašují +8 Fl a +20 b.; začátek kola nad 120 Fl spustí razii (+1 štít soupeře).",
+		"objective_default": "SCORE_RACE",
+	},
+	"SCRIBES_MARGINALIA": {
+		"id": "SCRIBES_MARGINALIA",
+		"name_en": "Illuminated Marginalia",
+		"name_cs": "Zlacená marginalie",
+		"summary_en": "Each round highlights an Illuminated Rank (7/9/10/D/K) that strikes with x1.35 surge & +12 chips.",
+		"summary_cs": "Každé kolo zvýrazní vybranou hodnotu (7/9/10/D/K), která udeří silou x1,35 a +12 bodů.",
 		"objective_default": "SCORE_RACE",
 	},
 }
@@ -333,6 +382,10 @@ static func get_effective_chip_value(rank: String, active_rule: String, round_nu
 		return int(INVERTED_CHIP_VALUES.get(rank, NORMAL_CHIP_VALUES.get(rank, 7)))
 	return int(NORMAL_CHIP_VALUES.get(rank, 7))
 
+static func get_illuminated_rank(round_num: int) -> String:
+	const CYCLE := ["7", "9", "10", "D", "K"]
+	return CYCLE[int(maxi(0, round_num - 1)) % CYCLE.size()]
+
 static func _resolve_effective_rule(active_rule: String, round_num: int) -> String:
 	if active_rule == "ACT_VI_CAROUSEL":
 		var cycle := ["RANK_INVERSION_TIDE", "TEMPEST_COMBO_CONTRACT", "ASH_COUNTDOWN"]
@@ -496,6 +549,10 @@ static func evaluate_play_rules(active_rule: String, played_cards: Array, contex
 		"gold_delta": 0,
 		"score_mult": 1.0,
 		"forced_suit": "",
+		"player_shield_delta": 0,
+		"ai_shield_delta": 0,
+		"ai_hp_delta": 0,
+		"keg_detonated": false,
 		"rule_notes_en": "",
 		"rule_notes_cs": "",
 	}
@@ -561,6 +618,92 @@ static func evaluate_play_rules(active_rule: String, played_cards: Array, contex
 				out["bonus_chips"] = 18
 				out["rule_notes_en"] = "Alchemical Flux (+18 chips)"
 				out["rule_notes_cs"] = "Alchymistický tok (+18 bodů)"
+		"NILE_FLOOD_CYCLE":
+			var flood_chips := 0
+			var flood_gold := 0
+			for c in played_cards:
+				var s_id := String(c.get("suit", ""))
+				if round_num % 2 == 1 and s_id in ["CERVEN", "ZELEN"]:
+					flood_chips += 14
+				elif round_num % 2 == 0 and s_id == "GULA":
+					flood_gold += 5
+			out["bonus_chips"] = flood_chips
+			out["gold_delta"] = flood_gold
+			if flood_chips > 0:
+				out["rule_notes_en"] = "Nile Flood Silt (+%d chips)" % flood_chips
+				out["rule_notes_cs"] = "Záplava Nilu (+%d bodů)" % flood_chips
+			elif flood_gold > 0:
+				out["rule_notes_en"] = "Nile Harvest (+%d Fl)" % flood_gold
+				out["rule_notes_cs"] = "Sklizeň Nilu (+%d Fl)" % flood_gold
+		"BOSPORUS_TOLL":
+			var prev_suit := String(context.get("last_suit", ""))
+			var streak := int(context.get("repeat_suit_streak", 0))
+			var play_suit := String(played_cards[played_cards.size() - 1].get("suit", ""))
+			if prev_suit != "" and play_suit != "" and play_suit != prev_suit:
+				out["gold_delta"] = 6
+				out["bonus_chips"] = 18
+				out["rule_notes_en"] = "Strait Rotation Rebate (+6 Fl, +18 pts)"
+				out["rule_notes_cs"] = "Obrat barvy v úžině (+6 Fl, +18 b.)"
+			elif prev_suit != "" and play_suit == prev_suit and streak >= 2:
+				out["gold_delta"] = -4
+				out["rule_notes_en"] = "Bosporus Customs Duty (-4 Fl)"
+				out["rule_notes_cs"] = "Bosporské clo (-4 Fl)"
+		"TOURNEY_CHIVALRY":
+			var chiv_chips := 0
+			var j_shields := 0
+			for c in played_cards:
+				var rk := String(c.get("rank", ""))
+				if rk in ["D", "H", "K", "E"]:
+					chiv_chips += 14
+				if rk == "D":
+					j_shields += 1
+			if n == 1 and String(played_cards[0].get("rank", "")) == "7":
+				chiv_chips -= 12
+				out["rule_notes_en"] = "Unchained Seven Breaches Lists (-12 Honor)"
+				out["rule_notes_cs"] = "Osamocená 7 porušila rytířské právo (-12 b.)"
+			elif chiv_chips > 0:
+				out["rule_notes_en"] = "Chivalry Honor (+%d pts)" % chiv_chips
+				out["rule_notes_cs"] = "Rytířská čest (+%d b.)" % chiv_chips
+			out["bonus_chips"] = chiv_chips
+			out["player_shield_delta"] = mini(1, j_shields)
+		"POWDER_KEG_FUSE":
+			var total_before := int(context.get("cards_played_total", 0))
+			var detonations := 0
+			for k in range(1, n + 1):
+				if (total_before + k) % 5 == 0:
+					detonations += 1
+			if detonations > 0:
+				out["bonus_chips"] = 28 * detonations
+				out["ai_shield_delta"] = -detonations
+				out["ai_hp_delta"] = -detonations
+				out["keg_detonated"] = true
+				out["rule_notes_en"] = "POWDER KEG BLAST! (+%d pts, -1 Shield/HP)" % out["bonus_chips"]
+				out["rule_notes_cs"] = "VÝBUCH SOUDKU PRACHU! (+%d b., -1 štít/HP)" % out["bonus_chips"]
+		"SPEAKEASY_CONTRABAND":
+			var smuggle_fl := 0
+			var smuggle_pts := 0
+			for c in played_cards:
+				var rk := String(c.get("rank", ""))
+				var cls := String(c.get("edition", "NORMAL")).to_upper()
+				if rk == "8" or cls == "THIEF":
+					smuggle_fl += 8
+					smuggle_pts += 20
+			if smuggle_fl > 0:
+				out["gold_delta"] = smuggle_fl
+				out["bonus_chips"] = smuggle_pts
+				out["rule_notes_en"] = "Speakeasy Contraband (+%d Fl, +%d pts)" % [smuggle_fl, smuggle_pts]
+				out["rule_notes_cs"] = "Pašovaný zisk (+%d Fl, +%d b.)" % [smuggle_fl, smuggle_pts]
+		"SCRIBES_MARGINALIA":
+			var lit_rank := get_illuminated_rank(round_num)
+			var lit_hits := 0
+			for c in played_cards:
+				if String(c.get("rank", "")) == lit_rank:
+					lit_hits += 1
+			if lit_hits > 0:
+				out["score_mult"] = 1.35
+				out["bonus_chips"] = 12 * lit_hits
+				out["rule_notes_en"] = "Illuminated Rank [%s] Surge x1.35!" % lit_rank
+				out["rule_notes_cs"] = "Zlacená hodnota [%s] x1,35!" % lit_rank
 	return out
 
 static func evaluate_draw_rule(active_rule: String, round_num: int, was_penalty: bool, current_gold: int) -> Dictionary:
@@ -634,6 +777,15 @@ static func step_round_rule(active_rule: String, round_num: int, state: Dictiona
 				out["ai_shield_delta"] = 1
 				out["banner_en"] = "Lord Barnabáš hires a velvet shield-bearer (+1 Shield)!"
 				out["banner_cs"] = "Pan Barnabáš si najal štítonoše (+1 štít)!"
+		"SPEAKEASY_CONTRABAND":
+			if int(state.get("gold", 0)) > 120:
+				out["ai_shield_delta"] = 1
+				out["banner_en"] = "T-Man Raid Alert! Rival gains +1 Shield vs heavy satchel!"
+				out["banner_cs"] = "Razie T-Manů! Soupeř získává +1 štít kvůli naditému měšci!"
+		"SCRIBES_MARGINALIA":
+			var lit := get_illuminated_rank(round_num)
+			out["banner_en"] = "Alexandrian Marginalia highlights Rank [%s] this round!" % lit
+			out["banner_cs"] = "Alexandrijská marginalie zvýrazňuje hodnotu [%s]!" % lit
 	return out
 
 static func score_ai_card_for_personality(card: Dictionary, ctx: Dictionary) -> float:
@@ -656,6 +808,12 @@ static func score_ai_card_for_personality(card: Dictionary, ctx: Dictionary) -> 
 		adj += 14.0
 	elif rule == "ASH_COUNTDOWN" and r in ["E", "K", "10"]:
 		adj += 16.0
+	elif rule == "SCRIBES_MARGINALIA" and r == get_illuminated_rank(int(ctx.get("round_num", 1))):
+		adj += 22.0
+	elif rule == "TOURNEY_CHIVALRY" and r in ["D", "H", "K", "E"]:
+		adj += 18.0
+	elif rule == "SPEAKEASY_CONTRABAND" and (r == "8" or cls == "THIEF"):
+		adj += 18.0
 
 	match pers:
 		"WEALTHY_BARON":

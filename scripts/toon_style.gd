@@ -93,15 +93,34 @@ static func tex(path: String) -> Texture2D:
 	_tex_cache[path] = result
 	return result
 
+static func evict_texture(path: String) -> int:
+	if _tex_cache.has(path):
+		_tex_cache.erase(path)
+		return 1
+	return 0
+
+static func evict_textures_by_prefix(prefix: String) -> int:
+	if prefix == "":
+		return 0
+	var to_drop: Array[String] = []
+	for k in _tex_cache.keys():
+		if String(k).begins_with(prefix):
+			to_drop.append(String(k))
+	for k in to_drop:
+		_tex_cache.erase(k)
+	return to_drop.size()
+
+static func get_cached_texture_keys() -> Array:
+	return _tex_cache.keys()
+
+static func get_tex_cache_count() -> int:
+	return _tex_cache.size()
+
 static func clear_caches() -> void:
 	_mat_cache.clear()
 	_pbr_cache.clear()
 	_outline_cache.clear()
 	_tex_cache.clear()
-
-static func evict_texture(path: String) -> void:
-	if _tex_cache.has(path):
-		_tex_cache.erase(path)
 
 static func clear_era_textures(keep_era: String = "") -> int:
 	var keep_low := keep_era.to_lower()

@@ -3,6 +3,7 @@ extends SubViewportContainer
 
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const Toon := preload("res://scripts/toon_style.gd")
+const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
@@ -806,7 +807,7 @@ func _rebuild_contracts_drawer() -> void:
 	_contracts_vbox.add_child(hdr)
 
 	var completed: Array = _prof.get("completed_side_missions", []) if _prof.get("completed_side_missions", []) is Array else []
-	var contracts := CampaignExpansionData.get_contracts_for_era(_era_id).duplicate()
+	var contracts := CampaignExpansionData.get_all_contracts_for_era(_era_id).duplicate()
 	if LoreCodexData.is_act_vi_unlocked(_prof):
 		contracts.append(CampaignExpansionData.ACT_VI_CONTRACT)
 
@@ -889,22 +890,25 @@ func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
 		return
 	var st: Dictionary = _stages[_selected_idx]
+	var enriched := CampaignStopProfiles.enrich_stage_data(_era_id, _selected_idx, st, _lang)
 	var is_boss := (_selected_idx == _stages.size() - 1)
-	var city := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
-	var opp := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
+	var city := LialoI18n.tr_field(enriched, "city_name", "city_name_cs", _lang)
+	var opp := LialoI18n.tr_field(enriched, "stage_name", "stage_name_cs", _lang)
 	var asc := int(_prof.get("ascension", 1))
 	var diff := str(_prof.get("campaign_difficulty", "traveler"))
 	var target := LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
-	var gold := int(st.get("gold", 120))
-	var mod_txt := LialoI18n.tr_field(st, "boss_desc", "boss_desc_cs", _lang)
+	var gold := int(enriched.get("gold", 120))
+	var mod_txt := LialoI18n.tr_field(enriched, "boss_desc", "boss_desc_cs", _lang)
+	var sub_t := LialoI18n.tr_field(enriched, "subtitle_en", "subtitle_cs", _lang)
+	var hint_t := LialoI18n.tr_field(enriched, "stop_hint_en", "stop_hint_cs", _lang)
 
 	_info_city_lbl.text = ("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])
-	_info_opp_lbl.text = opp
+	_info_opp_lbl.text = ("%s — %s" % [opp, sub_t]) if sub_t != "" else opp
 	_info_stats_lbl.text = LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]
 	if mod_txt == "":
 		_info_mod_lbl.text = LialoI18n.tr_text("Naval skirmish — no sea curses active.", "Námořní přestřelka — žádné kletby moře.", _lang)
 	else:
-		_info_mod_lbl.text = mod_txt
+		_info_mod_lbl.text = (mod_txt + "\n" + hint_t) if hint_t != "" else mod_txt
 
 	var playable := _is_stage_playable(_selected_idx)
 	_enter_btn.disabled = not playable

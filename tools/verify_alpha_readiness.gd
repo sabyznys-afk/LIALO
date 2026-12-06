@@ -49,22 +49,22 @@ func _restore_user_file(user_path: String, data: PackedByteArray) -> void:
 func _run() -> void:
 	print("=== VERIFY LIALO CLOSED BETA v0.3.0 READINESS ===")
 
-	# 1. Verify all 21 multi-layer 2.5D character sets (theodoric + 20 opponents)
+	# 1. Verify all 29 multi-layer 2.5D character sets (theodoric + 20 opponents + 8 bespoke v0.4.2 NPCs)
 	var bt := BattleTable3DScript.new()
 	root.add_child(bt)
 	await process_frame
-	var char_ids: Array[String] = ["theodoric"]
+	var char_ids: Array[String] = ["theodoric", "exp_barnabas", "exp_vaelen", "exp_ptolemos", "exp_unnamed_scribe", "exp_vexillus", "exp_zdislava", "exp_barnacle_bob", "exp_tommy_twohats"]
 	for eid in Catalog.ERA_ORDER:
 		for tier in range(4):
 			char_ids.append(str(bt.call("_resolve_opponent_character_25d_id", eid, tier)))
-	var all_21_ok := (char_ids.size() == 21)
+	var all_29_ok := (char_ids.size() == 29)
 	for cid in char_ids:
 		for layer_fn in ["L1_torso.png", "L2_head.png", "L3_prop.png", "glow.png"]:
 			var p := "res://assets/characters/25d_multi/%s/%s" % [cid, layer_fn]
 			if not (ResourceLoader.exists(p) or FileAccess.file_exists(p)):
-				all_21_ok = false
+				all_29_ok = false
 				push_error("Missing 25d_multi asset: " + p)
-	_check(all_21_ok, "All 21 multi-layer 2.5D characters (theodoric + 20 opponents) have 4 layers")
+	_check(all_29_ok, "All 29 multi-layer 2.5D characters (21 core + 8 bespoke v0.4.2 NPCs) have 4 layers")
 	bt.queue_free()
 	await process_frame
 

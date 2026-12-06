@@ -30,6 +30,10 @@ const BattleInspectorOverlayScript := preload("res://scripts/battle/battle_inspe
 const BattleRulesEngineScript := preload("res://scripts/battle/battle_rules_engine.gd")
 const IntegrityResolver := preload("res://scripts/battle/encounter_integrity_resolver.gd")
 const LoreCodexData := preload("res://scripts/campaign/lore_codex_data.gd")
+const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
+const CampaignEventDirector := preload("res://scripts/campaign/campaign_event_director.gd")
+const CharacterRelationshipSystem := preload("res://scripts/campaign/character_relationship_system.gd")
+const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 const ChronicleToastManagerScript := preload("res://scripts/ui/chronicle_toast_manager.gd")
 const ActViEpilogueModalScript := preload("res://scripts/ui/act_vi_epilogue_modal.gd")
 
@@ -49,6 +53,10 @@ var _pending_victory_draft: bool = false
 var _pending_field_camp: bool = false
 var _last_match_won: bool = false
 var _last_match_details: Dictionary = {}
+var _contextual_event_layer: CanvasLayer = null
+var _contextual_event_banner: PanelContainer = null
+var _contextual_event_lbl: Label = null
+var _contextual_event_active_id: String = ""
 var _last_battle_era_idx: int = 0
 var _last_battle_stage_idx: int = 0
 var last_victory_info: Dictionary = {}
@@ -105,6 +113,7 @@ var tavern_event_modal: TavernEventModalScript = null
 var _chapter_nav_overlay: PanelContainer = null
 var map_chapters_btn: Button = null
 var map_quick_deck_btn: Button = null
+var map_synergy_lbl: Label = null
 var _pending_deck_builder_tutorial: bool = false
 var _comic_music_muted: bool = false
 var _loading_music_muted: bool = false
@@ -278,8 +287,14 @@ var campaign_play_btn: Button
 var era_towers: Array[Node3D] = []
 var era_storm_clouds: Array[Node3D] = []
 var era_story_badges: Array[Node3D] = []
-var regional_map_25d: RegionalMap25D = null
-var pirate_ocean_map_3d: PirateOceanMap3D = null
+var _regional_map_25d_inst: RegionalMap25D = null
+var regional_map_25d: RegionalMap25D:
+	get:
+		return _ensure_regional_map_25d()
+var _pirate_ocean_map_3d_inst: PirateOceanMap3D = null
+var pirate_ocean_map_3d: PirateOceanMap3D:
+	get:
+		return _ensure_pirate_ocean_map_3d()
 var active_region_era_id: String = ""
 var _return_to_region_after_match: bool = false
 var _is_zooming_to_region: bool = false
@@ -290,8 +305,12 @@ var map_guide_modal: PanelContainer
 var map_nav_modal: PanelContainer
 var first_map_guide_shown: bool = false
 var first_battle_tutorial_done: bool = false
+var _card_faces_preloaded: bool = false
 
-var battle_3d: Node3D
+var _battle_3d_inst: Node3D = null
+var battle_3d: Node3D:
+	get:
+		return _ensure_battle_3d()
 
 const BattleTable3DScript = preload("res://scripts/battle_table_3d.gd")
 const Toon = preload("res://scripts/toon_style.gd")
@@ -776,8 +795,8 @@ func _apply_audio_state() -> void:
 	for dr in audio_drawers:
 		if is_instance_valid(dr):
 			dr.visible = audio_drawer_open
-	if battle_3d and battle_3d.has_method("set_audio_hud"):
-		battle_3d.set_audio_hud(audio_muted, audio_volume_pct)
+	if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("set_audio_hud"):
+		_battle_3d_inst.set_audio_hud(audio_muted, audio_volume_pct)
 
 func _toggle_audio_drawer() -> void:
 	audio_drawer_open = not audio_drawer_open
@@ -842,14 +861,14 @@ func _update_battle_music_mix(delta: float) -> void:
 	_power_bgm_duck_db = lerpf(_power_bgm_duck_db, target_p_duck, clampf(delta * (8.0 if _power_bgm_active else 2.4), 0.0, 1.0))
 	var target_int := 0.0
 	var is_boss_stage := false
-	if battle_3d and is_instance_valid(battle_3d):
-		is_boss_stage = str(battle_3d.active_boss_mod) != "" or int(battle_3d.active_endless_ante) > 0
-		var t_sc := maxf(1.0, float(battle_3d.target_score))
-		var p_sc := float(battle_3d.player_score)
-		var a_sc := float(battle_3d.ai_score)
+	if is_instance_valid(_battle_3d_inst):
+		is_boss_stage = str(_battle_3d_inst.active_boss_mod) != "" or int(_battle_3d_inst.active_endless_ante) > 0
+		var t_sc := maxf(1.0, float(_battle_3d_inst.target_score))
+		var p_sc := float(_battle_3d_inst.player_score)
+		var a_sc := float(_battle_3d_inst.ai_score)
 		var score_prog := maxf(p_sc, a_sc) / t_sc
-		var p_hp_ratio := clampf(float(battle_3d.player_hp) / maxf(1.0, float(battle_3d.player_max_hp)), 0.0, 1.0)
-		var a_hp_ratio := clampf(float(battle_3d.ai_hp) / maxf(1.0, float(battle_3d.ai_max_hp)), 0.0, 1.0)
+		var p_hp_ratio := clampf(float(_battle_3d_inst.player_hp) / maxf(1.0, float(_battle_3d_inst.player_max_hp)), 0.0, 1.0)
+		var a_hp_ratio := clampf(float(_battle_3d_inst.ai_hp) / maxf(1.0, float(_battle_3d_inst.ai_max_hp)), 0.0, 1.0)
 		var hp_prog := 1.0 - minf(p_hp_ratio, a_hp_ratio)
 		var deficit_pressure := clampf((a_sc - p_sc) / (t_sc * 0.45), 0.0, 0.22)
 		target_int = clampf(maxf(score_prog, hp_prog * 0.95) + deficit_pressure, 0.0, 1.0)
@@ -990,11 +1009,11 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		var era_id := ""
 		var st_idx := 0
 		var is_tut := false
-		if battle_3d and is_instance_valid(battle_3d):
-			is_boss_stage = str(battle_3d.active_boss_mod) != "" or int(battle_3d.active_endless_ante) > 0
-			era_id = str(battle_3d.active_era.get("id", ""))
-			st_idx = int(battle_3d.active_stage_data.get("stage_idx", 0))
-			is_tut = bool(battle_3d.tutorial_mode)
+		if is_instance_valid(_battle_3d_inst):
+			is_boss_stage = str(_battle_3d_inst.active_boss_mod) != "" or int(_battle_3d_inst.active_endless_ante) > 0
+			era_id = str(_battle_3d_inst.active_era.get("id", ""))
+			st_idx = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0))
+			is_tut = bool(_battle_3d_inst.tutorial_mode)
 		var rmx := _get_stage_bgm_remix_profile(era_id, st_idx, is_boss_stage)
 		var era_stream: AudioStream = null if (is_tut or era_id == "") else _get_bgm_stream(str(rmx["calm_key"]))
 		_battle_uses_era_bgm = (era_stream != null)
@@ -1209,65 +1228,107 @@ func _ready() -> void:
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	card_back_tex = Toon.tex(str(PLAYER_DECKS[selected_deck_idx].get("back_tex", "res://assets/table/card_back.png")))
 	menu_icons_tex = Toon.tex("res://assets/lobby/menu_icons.png")
-	_preload_custom_card_faces()
+	_preload_essential_menu_textures()
 
 	_build_splash_screen()
 	_build_main_menu()
 	_build_3d_world()
 	_build_3d_hud()
 
+	# Lazy instantiation in v0.4.2: regional_map_25d, pirate_ocean_map_3d, and battle_3d
+	# are constructed on first demand via _ensure_*() instead of pinning RAM at startup.
+
+	# Lazy builders replace eager regional/ocean/battle construction at t=0.
+	# Access via `regional_map_25d`, `pirate_ocean_map_3d`, or `battle_3d` getters stays transparent.
+	pass
+
+	# Plynulý prechodový závoj medzi obrazovkami (pri prekliknutí tlačidla šípkou)
+	transition_curtain = ColorRect.new()
+	transition_curtain.color = Color(0.03, 0.05, 0.04, 0.0)
+	transition_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	transition_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	transition_curtain.visible = false
+	ui_layer.add_child(transition_curtain)
+
+	comic_layer = CanvasLayer.new()
+	comic_layer.layer = 28
+	add_child(comic_layer)
+	comic_player = ComicCutscenePlayerScript.new()
+	comic_layer.add_child(comic_player)
+	comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
+	comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
+
+	_apply_audio_state()
+	# Startup opens directly with the Fujira Studios intro + Fujira Studios sound
+	_switch_to(ScreenState.SPLASH)
+
+func _ensure_regional_map_25d() -> RegionalMap25D:
+	if is_instance_valid(_regional_map_25d_inst):
+		return _regional_map_25d_inst
 	var region_parent: Node = hud_3d_control.get_parent() if hud_3d_control != null else self
-	regional_map_25d = RegionalMap25D.new()
-	regional_map_25d.hide()
-	regional_map_25d.battle_requested.connect(_on_region_battle_requested)
-	regional_map_25d.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
-	regional_map_25d.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
+	var rm := RegionalMap25D.new()
+	rm.hide()
+	rm.battle_requested.connect(_on_region_battle_requested)
+	rm.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
+	rm.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
 		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
 		if cid != "":
 			_play_story_comic_once(cid, Callable(), true)
 	)
-	regional_map_25d.deck_requested.connect(func() -> void:
+	rm.deck_requested.connect(func() -> void:
 		_play_sfx("ui_click")
 		if map_btn_deck != null:
 			map_btn_deck.emit_signal("pressed")
 	)
-	regional_map_25d.shop_requested.connect(func() -> void:
+	rm.shop_requested.connect(func() -> void:
 		_play_sfx("ui_click")
 		_open_shop_modal(false)
 	)
-	regional_map_25d.side_contract_requested.connect(launch_side_contract)
-	regional_map_25d.tavern_event_requested.connect(func(e_id: String) -> void:
+	rm.side_contract_requested.connect(launch_side_contract)
+	rm.tavern_event_requested.connect(func(e_id: String) -> void:
 		open_tavern_event_for_era(e_id)
 	)
-	region_parent.add_child(regional_map_25d)
+	region_parent.add_child(rm)
+	_regional_map_25d_inst = rm
+	return _regional_map_25d_inst
 
-	pirate_ocean_map_3d = PirateOceanMap3D.new()
-	pirate_ocean_map_3d.hide()
-	pirate_ocean_map_3d.battle_requested.connect(_on_region_battle_requested)
-	pirate_ocean_map_3d.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
-	pirate_ocean_map_3d.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
+func _ensure_pirate_ocean_map_3d() -> PirateOceanMap3D:
+	if is_instance_valid(_pirate_ocean_map_3d_inst):
+		return _pirate_ocean_map_3d_inst
+	var region_parent: Node = hud_3d_control.get_parent() if hud_3d_control != null else self
+	var pm := PirateOceanMap3D.new()
+	pm.hide()
+	pm.battle_requested.connect(_on_region_battle_requested)
+	pm.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
+	pm.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
 		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
 		if cid != "":
 			_play_story_comic_once(cid, Callable(), true)
 	)
-	pirate_ocean_map_3d.deck_requested.connect(func() -> void:
+	pm.deck_requested.connect(func() -> void:
 		_play_sfx("ui_click")
 		if map_btn_deck != null:
 			map_btn_deck.emit_signal("pressed")
 	)
-	pirate_ocean_map_3d.shop_requested.connect(func() -> void:
+	pm.shop_requested.connect(func() -> void:
 		_play_sfx("ui_click")
 		_open_shop_modal(false)
 	)
-	pirate_ocean_map_3d.side_contract_requested.connect(launch_side_contract)
-	pirate_ocean_map_3d.tavern_event_requested.connect(func(e_id: String) -> void:
+	pm.side_contract_requested.connect(launch_side_contract)
+	pm.tavern_event_requested.connect(func(e_id: String) -> void:
 		open_tavern_event_for_era(e_id)
 	)
-	region_parent.add_child(pirate_ocean_map_3d)
+	region_parent.add_child(pm)
+	_pirate_ocean_map_3d_inst = pm
+	return _pirate_ocean_map_3d_inst
 
-	battle_3d = BattleTable3DScript.new()
-	battle_3d.position = Vector3(500.0, 0.0, 500.0)
-	battle_3d.exit_to_map_requested.connect(func():
+func _ensure_battle_3d() -> Node3D:
+	if is_instance_valid(_battle_3d_inst):
+		return _battle_3d_inst
+	_preload_custom_card_faces()
+	var bt: Node3D = BattleTable3DScript.new()
+	bt.position = Vector3(500.0, 0.0, 500.0)
+	bt.exit_to_map_requested.connect(func():
 		_play_sfx("ui_click")
 		if first_battle_tutorial_done and not Catalog.is_deck_builder_tutorial_done(run_profile):
 			_pending_deck_builder_tutorial = true
@@ -1282,15 +1343,15 @@ func _ready() -> void:
 			_last_match_details.clear()
 			call_deferred("open_match_summary_modal", w_snap, d_snap)
 	)
-	battle_3d.battle_won.connect(func(_pts: int):
+	bt.battle_won.connect(func(_pts: int):
 		player_level += 1
 		_populate_menu_signs()
 	)
-	battle_3d.match_won_details.connect(_on_match_won_details)
-	if battle_3d.has_signal("match_lost_details"):
-		battle_3d.match_lost_details.connect(_on_match_lost_details)
-	if battle_3d.has_signal("play_sfx_requested"):
-		battle_3d.play_sfx_requested.connect(func(sname: String):
+	bt.match_won_details.connect(_on_match_won_details)
+	if bt.has_signal("match_lost_details"):
+		bt.match_lost_details.connect(_on_match_lost_details)
+	if bt.has_signal("play_sfx_requested"):
+		bt.play_sfx_requested.connect(func(sname: String):
 			var v := -5.0
 			var p := randf_range(0.96, 1.04)
 			if sname.begins_with("power_"):
@@ -1320,52 +1381,55 @@ func _ready() -> void:
 						v = -4.0
 			_play_sfx(sname, v, p)
 		)
-	if battle_3d.has_signal("play_sfx_pitched_requested"):
-		battle_3d.play_sfx_pitched_requested.connect(func(sname: String, pitch_val: float):
+	if bt.has_signal("play_sfx_pitched_requested"):
+		bt.play_sfx_pitched_requested.connect(func(sname: String, pitch_val: float):
 			var v := -2.0 if sname.begins_with("power_") else -4.5
 			_play_sfx(sname, v, pitch_val)
 		)
-	if battle_3d.has_signal("power_card_bgm_requested"):
-		battle_3d.power_card_bgm_requested.connect(_on_power_card_bgm_requested)
-	if battle_3d.has_signal("toggle_mute_requested"):
-		battle_3d.toggle_mute_requested.connect(_toggle_audio_mute)
-	if battle_3d.has_signal("volume_changed_requested"):
-		battle_3d.volume_changed_requested.connect(_set_audio_volume)
-	if battle_3d.has_signal("print_mode_changed"):
-		battle_3d.print_mode_changed.connect(func(nm: int): _apply_woodcut_mode(nm, false))
-	if battle_3d.has_signal("open_options_requested"):
-		battle_3d.open_options_requested.connect(func():
+	if bt.has_signal("power_card_bgm_requested"):
+		bt.power_card_bgm_requested.connect(_on_power_card_bgm_requested)
+	if bt.has_signal("toggle_mute_requested"):
+		bt.toggle_mute_requested.connect(_toggle_audio_mute)
+	if bt.has_signal("volume_changed_requested"):
+		bt.volume_changed_requested.connect(_set_audio_volume)
+	if bt.has_signal("print_mode_changed"):
+		bt.print_mode_changed.connect(func(nm: int): _apply_woodcut_mode(nm, false))
+	if bt.has_signal("open_options_requested"):
+		bt.open_options_requested.connect(func():
 			_play_sfx("ui_click")
 			_open_options_modal()
 		)
-	battle_3d.set_print_mode(woodcut_mode)
-	if battle_3d.has_method("apply_options"):
-		battle_3d.apply_options(game_options)
-	add_child(battle_3d)
-	if battle_3d.hud_root:
-		battle_3d.hud_root.theme = game_theme
+	bt.set_print_mode(woodcut_mode)
+	if bt.has_method("apply_options"):
+		bt.apply_options(game_options)
+	add_child(bt)
+	if bt.hud_root:
+		bt.hud_root.theme = game_theme
+	_battle_3d_inst = bt
+	return _battle_3d_inst
 
-	# Plynulý prechodový závoj medzi obrazovkami (pri prekliknutí tlačidla šípkou)
-	transition_curtain = ColorRect.new()
-	transition_curtain.color = Color(0.03, 0.05, 0.04, 0.0)
-	transition_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	transition_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	transition_curtain.visible = false
-	ui_layer.add_child(transition_curtain)
-
-	comic_layer = CanvasLayer.new()
-	comic_layer.layer = 28
-	add_child(comic_layer)
-	comic_player = ComicCutscenePlayerScript.new()
-	comic_layer.add_child(comic_player)
-	comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
-	comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
-
-	_apply_audio_state()
-	# Startup opens directly with the Fujira Studios intro + Fujira Studios sound
-	_switch_to(ScreenState.SPLASH)
+func _preload_essential_menu_textures() -> void:
+	intro_handdrawn_tex = Toon.tex("res://assets/ui/intro_krivan_handdrawn.png")
+	lobby_handdrawn_tex = Toon.tex("res://assets/ui/lobby_tavern_handdrawn.png")
+	lobby_king_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_king_sheet.png")
+	lobby_halberdier_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_halberdier_sheet.png")
+	lobby_jester_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_jester_sheet.png")
+	lobby_phoenix_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_phoenix_sheet.png")
+	lobby_slash_fx_tex = Toon.tex("res://assets/vfx/sword_card/slash_cel_sheet.png")
+	lobby_sparks_fx_tex = Toon.tex("res://assets/vfx/sword_card/ink_sparks_sheet.png")
+	for ek in ["CERVEN_K", "ZALUD_H", "SPEC_JESTER", "SPEC_PHOENIX"]:
+		var etex := Toon.tex("res://assets/lobby/duel_sprites/empty_%s.png" % ek)
+		if etex:
+			lobby_empty_cards[ek] = etex
+	for sk in ["CERVEN", "ZALUD", "GULA", "ZELEN"]:
+		var stex := Toon.tex("res://assets/ui/suits/suit_%s.png" % sk.to_lower())
+		if stex:
+			suit_crest_cache[sk] = stex
 
 func _preload_custom_card_faces() -> void:
+	if _card_faces_preloaded:
+		return
+	_card_faces_preloaded = true
 	for s in LOBBY_SUITS:
 		for r in LOBBY_RANKS:
 			var key := "%s_%s" % [s["id"], r]
@@ -1385,22 +1449,7 @@ func _preload_custom_card_faces() -> void:
 			var dtex := Toon.tex(bp)
 			if dtex:
 				card_face_cache["DECK_" + did] = dtex
-	intro_handdrawn_tex = Toon.tex("res://assets/ui/intro_krivan_handdrawn.png")
-	lobby_handdrawn_tex = Toon.tex("res://assets/ui/lobby_tavern_handdrawn.png")
-	lobby_king_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_king_sheet.png")
-	lobby_halberdier_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_halberdier_sheet.png")
-	lobby_jester_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_jester_sheet.png")
-	lobby_phoenix_sheet_tex = Toon.tex("res://assets/lobby/duel_sprites/lobby_phoenix_sheet.png")
-	lobby_slash_fx_tex = Toon.tex("res://assets/vfx/sword_card/slash_cel_sheet.png")
-	lobby_sparks_fx_tex = Toon.tex("res://assets/vfx/sword_card/ink_sparks_sheet.png")
-	for ek in ["CERVEN_K", "ZALUD_H", "SPEC_JESTER", "SPEC_PHOENIX"]:
-		var etex := Toon.tex("res://assets/lobby/duel_sprites/empty_%s.png" % ek)
-		if etex:
-			lobby_empty_cards[ek] = etex
-	for sk in ["CERVEN", "ZALUD", "GULA", "ZELEN"]:
-		var stex := Toon.tex("res://assets/ui/suits/suit_%s.png" % sk.to_lower())
-		if stex:
-			suit_crest_cache[sk] = stex
+	_preload_essential_menu_textures()
 
 func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
@@ -1420,6 +1469,7 @@ func _switch_to(next_state: ScreenState) -> void:
 		else:
 			splash_intro_node.call("stop_intro")
 	menu_control.visible = (next_state == ScreenState.MAIN_MENU)
+	menu_control.process_mode = Node.PROCESS_MODE_INHERIT if (next_state == ScreenState.MAIN_MENU) else Node.PROCESS_MODE_DISABLED
 	if next_state != ScreenState.SPLASH and is_instance_valid(splash_sfx_player):
 		splash_sfx_player.stop()
 	if next_state == ScreenState.SPLASH and not is_instance_valid(splash_intro_node):
@@ -1450,14 +1500,16 @@ func _switch_to(next_state: ScreenState) -> void:
 		map_woodcut_layer.visible = in_map
 	hud_3d_control.visible = in_map
 	cam_3d.current = in_map
-	if regional_map_25d:
+	if is_instance_valid(_regional_map_25d_inst):
 		var reg_vis := in_region and active_region_era_id != "objavy"
-		regional_map_25d.visible = reg_vis
-		regional_map_25d.process_mode = Node.PROCESS_MODE_INHERIT if reg_vis else Node.PROCESS_MODE_DISABLED
-	if pirate_ocean_map_3d:
+		_regional_map_25d_inst.visible = reg_vis
+		_regional_map_25d_inst.process_mode = Node.PROCESS_MODE_INHERIT if reg_vis else Node.PROCESS_MODE_DISABLED
+		if not reg_vis and _regional_map_25d_inst.has_method("close_region"):
+			_regional_map_25d_inst.close_region()
+	if is_instance_valid(_pirate_ocean_map_3d_inst):
 		var oce_vis := in_region and active_region_era_id == "objavy"
-		pirate_ocean_map_3d.visible = oce_vis
-		pirate_ocean_map_3d.process_mode = Node.PROCESS_MODE_INHERIT if oce_vis else Node.PROCESS_MODE_DISABLED
+		_pirate_ocean_map_3d_inst.visible = oce_vis
+		_pirate_ocean_map_3d_inst.process_mode = Node.PROCESS_MODE_INHERIT if oce_vis else Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(world_env_node) and world_map_env != null:
 		world_env_node.environment = world_map_env if in_map else null
 		world_map_env.fog_enabled = false
@@ -1482,9 +1534,14 @@ func _switch_to(next_state: ScreenState) -> void:
 			after_interlude.call()
 
 	var in_match := (next_state == ScreenState.MATCH_3D)
-	battle_3d.set_active(in_match)
+	if in_match:
+		battle_3d.set_active(true)
+	elif is_instance_valid(_battle_3d_inst):
+		_battle_3d_inst.set_active(false)
+		ResourceStreamer.on_battle_exited(active_region_era_id)
 	if in_match:
 		_play_bgm("battle", true)
+	refresh_contextual_event_banner(active_region_era_id if in_region else "")
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null:
 		ge.emit_signal("screen_changed", int(prev_state), int(next_state))
@@ -1551,7 +1608,7 @@ func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool =
 		st_data = Catalog.get_endless_stage_data(e_ante, asc, lang_code)
 		scaled_goal = int(st_data["target_score"])
 	else:
-		st_data = st_data.duplicate()
+		st_data = CampaignStopProfiles.enrich_stage_data(e_id, st_idx, st_data, lang_code)
 		scaled_goal = Catalog.compute_target_score(e_id, st_idx, asc, 0, diff_mode)
 
 	var active_rel_clean: Array = []
@@ -1561,6 +1618,7 @@ func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool =
 			active_rel_clean.append(rid)
 
 	var fac_mods := LoreCodexData.get_faction_gameplay_modifiers(run_profile, e_id)
+	var rel_mods := CharacterRelationshipSystem.get_combat_modifiers(run_profile, str(st_data.get("npc_personality", "")))
 
 	return {
 		"custom_cards": run_profile.get("custom_cards", []).duplicate(),
@@ -1580,11 +1638,14 @@ func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool =
 		"player_gold": int(run_profile.get("gold", 0)),
 		"campaign_difficulty": diff_mode,
 		"retry_blessing": bless_cnt,
-		"bribe_cost_mult": float(fac_mods.get("bribe_cost_mult", 1.0)),
+		"bribe_cost_mult": float(fac_mods.get("bribe_cost_mult", 1.0)) * float(rel_mods.get("bribe_cost_mult", 1.0)),
 		"auditor_tax_waived": bool(fac_mods.get("auditor_tax_waived", false)),
 		"faction_shield_bonus": int(fac_mods.get("player_shield_bonus", 0)),
 		"faction_redraw_bonus": int(fac_mods.get("redraw_bonus", 0)),
 		"faction_rival_shield": int(fac_mods.get("rival_shield_bonus", 0)),
+		"rel_rival_shield": int(rel_mods.get("rival_shield_bonus", 0)),
+		"rel_grudge_bounty": int(rel_mods.get("grudge_gold_bounty", 0)),
+		"rel_tier_id": str(rel_mods.get("tier_id", "neutral")),
 		"faction_gold_mult": float(fac_mods.get("gold_reward_mult", 1.0)),
 		"language": str(game_options.get("language", "en")),
 	}
@@ -1728,6 +1789,13 @@ func _on_match_won_details(details: Dictionary) -> void:
 	pending_post_match_shop = false
 	var cons_res := IntegrityResolver.apply_post_match_consequences(run_profile, true, details, e_id)
 	var lang_now := str(game_options.get("language", "en"))
+	CharacterRelationshipSystem.record_duel_outcome(run_profile, str(details.get("npc_personality", "")), true, int(details.get("bribes_used", 0)))
+	var new_ctx_evts := CampaignEventDirector.evaluate_post_duel_triggers(run_profile, details, true)
+	if not new_ctx_evts.is_empty() and is_instance_valid(_toast_manager):
+		var first_ev := CampaignEventDirector.find_any_event(new_ctx_evts[0])
+		if not first_ev.is_empty():
+			var ev_title := LialoI18n.tr_field(first_ev, "title_en", "title_cs", lang_now)
+			_toast_manager.enqueue_toast(_tr("Tavern Encounter Ready", "Událost v krčmě připravena"), ev_title, Color(0.95, 0.78, 0.36))
 	_last_match_details["net_gold_delta"] = int(cons_res.get("net_gold_delta", 0))
 	_last_match_details["rep_deltas"] = cons_res.get("rep_deltas", {})
 	_last_match_details["lore_unlocked"] = cons_res.get("lore_unlocked", [])
@@ -1787,6 +1855,8 @@ func _on_match_lost_details(details: Dictionary) -> void:
 	pending_post_match_shop = false
 	var cons_loss := IntegrityResolver.apply_post_match_consequences(run_profile, false, loss_payload, e_id)
 	var lang_now := str(game_options.get("language", "en"))
+	CharacterRelationshipSystem.record_duel_outcome(run_profile, str(details.get("npc_personality", "")), false, int(details.get("bribes_used", 0)))
+	CampaignEventDirector.evaluate_post_duel_triggers(run_profile, details, false)
 	_last_match_details["net_gold_delta"] = int(cons_loss.get("net_gold_delta", 0))
 	_last_match_details["rep_deltas"] = cons_loss.get("rep_deltas", {})
 	_last_match_details["lore_unlocked"] = cons_loss.get("lore_unlocked", [])
@@ -1957,11 +2027,21 @@ func launch_side_contract(contract_id: String) -> void:
 		if str(ERAS_DATA[i].get("id", "")) == vis_era:
 			era_idx = i
 			break
-	var era: Dictionary = ERAS_DATA[era_idx]
+	var era: Dictionary = (ERAS_DATA[era_idx] as Dictionary).duplicate(true)
 	var lang_code := str(game_options.get("language", "en"))
 	var st_data := CampaignExpansionData.build_contract_stage_data(contract_id, lang_code)
+	if str(st_data.get("opponent", "")) != "":
+		era["boss"] = str(st_data.get("opponent", ""))
+	if str(st_data.get("opponent_cs", "")) != "":
+		era["boss_cs"] = str(st_data.get("opponent_cs", ""))
 	var loadout := _build_roguelite_loadout_for_era(era, false, 2)
+	var rel_c := CharacterRelationshipSystem.get_combat_modifiers(run_profile, str(st_data.get("npc_personality", "")))
+	var fac_c := LoreCodexData.get_faction_gameplay_modifiers(run_profile, str(c.get("era_id", vis_era)))
 	loadout["stage_data"] = st_data
+	loadout["bribe_cost_mult"] = float(fac_c.get("bribe_cost_mult", 1.0)) * float(rel_c.get("bribe_cost_mult", 1.0))
+	loadout["rel_rival_shield"] = int(rel_c.get("rival_shield_bonus", 0))
+	loadout["rel_grudge_bounty"] = int(rel_c.get("grudge_gold_bounty", 0))
+	loadout["rel_tier_id"] = str(rel_c.get("tier_id", "neutral"))
 	loadout["target_score"] = maxi(160, int(round(float(loadout.get("target_score", 240)) * float(st_data.get("target_mult", 1.0)))))
 	loadout["profile"] = run_profile
 	var start_battle := func() -> void:
@@ -1990,17 +2070,84 @@ func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -
 			Catalog.save_profile(run_profile)
 			if is_instance_valid(map_gold_lbl):
 				map_gold_lbl.text = str(int(run_profile.get("gold", 0)))
-			if regional_map_25d and regional_map_25d.visible:
-				regional_map_25d.open_region(active_region_era_id, run_profile, lang_code)
-			elif pirate_ocean_map_3d and pirate_ocean_map_3d.visible:
-				pirate_ocean_map_3d.open_region(active_region_era_id, run_profile, lang_code)
+			if is_instance_valid(_regional_map_25d_inst) and _regional_map_25d_inst.visible:
+				_regional_map_25d_inst.open_region(active_region_era_id, run_profile, lang_code)
+			elif is_instance_valid(_pirate_ocean_map_3d_inst) and _pirate_ocean_map_3d_inst.visible:
+				_pirate_ocean_map_3d_inst.open_region(active_region_era_id, run_profile, lang_code)
 		)
 		var ev_layer := CanvasLayer.new()
 		ev_layer.layer = 30
 		add_child(ev_layer)
 		ev_layer.add_child(tavern_event_modal)
 	var opened := tavern_event_modal.open_event(specific_event_id, run_profile, lang_code) if specific_event_id != "" else tavern_event_modal.open_for_era(era_id, run_profile, lang_code)
+	if opened and specific_event_id != "":
+		CampaignEventDirector.consume_pending_event(run_profile, specific_event_id)
+		refresh_contextual_event_banner(active_region_era_id)
 	return opened
+
+func refresh_contextual_event_banner(era_filter: String = "") -> void:
+	if current_screen != ScreenState.WORLD_3D and current_screen != ScreenState.REGION_MAP:
+		if is_instance_valid(_contextual_event_banner):
+			_contextual_event_banner.visible = false
+		return
+	var next_ev := CampaignEventDirector.peek_next_pending_event(run_profile, era_filter)
+	if next_ev.is_empty():
+		if is_instance_valid(_contextual_event_banner):
+			_contextual_event_banner.visible = false
+		return
+	if not is_instance_valid(_contextual_event_layer):
+		_contextual_event_layer = CanvasLayer.new()
+		_contextual_event_layer.layer = 26
+		add_child(_contextual_event_layer)
+		_contextual_event_banner = PanelContainer.new()
+		_contextual_event_banner.name = "ContextualEventPromptBanner"
+		_contextual_event_banner.anchor_left = 0.5
+		_contextual_event_banner.anchor_right = 0.5
+		_contextual_event_banner.anchor_top = 0.0
+		_contextual_event_banner.anchor_bottom = 0.0
+		_contextual_event_banner.offset_left = -270.0
+		_contextual_event_banner.offset_right = 270.0
+		_contextual_event_banner.offset_top = 92.0
+		_contextual_event_banner.offset_bottom = 136.0
+		LialoTheme.apply_panel(_contextual_event_banner, Color(0.11, 0.08, 0.05, 0.94), LialoTheme.BORDER_GOLD, 2, 10, 14, 6)
+		_contextual_event_layer.add_child(_contextual_event_banner)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		_contextual_event_banner.add_child(hb)
+		_contextual_event_lbl = Label.new()
+		_contextual_event_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_contextual_event_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_contextual_event_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		LialoTheme.apply_label(_contextual_event_lbl, 13, LialoTheme.TEXT_GOLD, false, 2)
+		hb.add_child(_contextual_event_lbl)
+		var open_b := Button.new()
+		open_b.name = "OpenContextualEventBtn"
+		open_b.text = _tr("Open Encounter", "Otevřít událost")
+		open_b.custom_minimum_size = Vector2(138, 30)
+		LialoTheme.apply_button(open_b, LialoTheme.BORDER_GOLD, true, 12, 6)
+		open_b.pressed.connect(func() -> void:
+			_play_sfx("ui_click")
+			if _contextual_event_active_id != "":
+				open_tavern_event_for_era(active_region_era_id, _contextual_event_active_id)
+		)
+		hb.add_child(open_b)
+		var skip_b := Button.new()
+		skip_b.text = "✕"
+		skip_b.custom_minimum_size = Vector2(30, 30)
+		LialoTheme.apply_button(skip_b, LialoTheme.BORDER_BRONZE, false, 12, 6)
+		skip_b.pressed.connect(func() -> void:
+			_play_sfx("ui_click")
+			if _contextual_event_active_id != "":
+				CampaignEventDirector.consume_pending_event(run_profile, _contextual_event_active_id)
+			_contextual_event_banner.visible = false
+		)
+		hb.add_child(skip_b)
+	_contextual_event_active_id = String(next_ev.get("id", ""))
+	var lang_now := str(game_options.get("language", "en"))
+	var ev_title := LialoI18n.tr_field(next_ev, "title_en", "title_cs", lang_now)
+	var spk := LialoI18n.tr_field(next_ev, "speaker_en", "speaker_cs", lang_now)
+	_contextual_event_lbl.text = "✦ %s — %s" % [spk, ev_title]
+	_contextual_event_banner.visible = true
 
 func _cycle_quick_saved_deck() -> void:
 	var decks: Array = run_profile.get("saved_decks", []) if run_profile.get("saved_decks", []) is Array else []
@@ -2016,6 +2163,7 @@ func _cycle_quick_saved_deck() -> void:
 		Catalog.save_profile(run_profile)
 		if is_instance_valid(map_quick_deck_btn):
 			map_quick_deck_btn.text = str(chosen.get("name", "Deck")).substr(0, 14)
+		_refresh_map_roguelite_hud()
 		if is_instance_valid(hud_3d_control):
 			_show_toast(_tr("Loaded Deck: %s", "Načten balíček: %s") % str(chosen.get("name", "Deck")))
 
@@ -2135,6 +2283,7 @@ func _open_region_map(era_id: String) -> void:
 			regional_map_25d.open_region(era_id, run_profile, lang_code)
 	_update_map_synergy_pill(era_id, lang_code)
 	_maybe_auto_trigger_tavern_event(era_id)
+	refresh_contextual_event_banner(era_id)
 
 
 func _update_map_synergy_pill(era_id: String, lang_code: String) -> void:
@@ -2144,7 +2293,7 @@ func _update_map_synergy_pill(era_id: String, lang_code: String) -> void:
 	var loadout: Dictionary = run_profile.get("mp_loadout", {})
 	var p_cnt := (loadout.get("power_cards", []) as Array).size()
 	var r_cnt := (run_profile.get("equipped_relics", []) as Array).size()
-	var summary := "%s  •  Power %d/3  •  Relics %d/%d" % [b_name, p_cnt, r_cnt, Catalog.MAX_PASSIVE_RELICS]
+	var summary := "%s  •  Power %d/3  •  Relics %d/%d" % [b_name, p_cnt, r_cnt, MpConfig.MP_MAX_PASSIVE_RELICS]
 	if era_id == "objavy" and pirate_ocean_map_3d and pirate_ocean_map_3d.has_method("set_deck_synergy_summary"):
 		pirate_ocean_map_3d.set_deck_synergy_summary(summary)
 	elif regional_map_25d and regional_map_25d.has_method("set_deck_synergy_summary"):
@@ -3505,6 +3654,7 @@ func _rebuild_collection_view() -> void:
 		if arsenal_forge_bg.visible:
 			arsenal_forge_bg.trigger_magic_pulse(Color(0.38, 0.88, 1.0))
 	var lang := str(game_options.get("language", "cs"))
+	_preload_custom_card_faces()
 	if collection_title_lbl:
 		collection_title_lbl.text = _tr("ARSENAL & CARD COLLECTION", "SBÍRKA KARET & ARZENÁL")
 	if collection_flip_btn:
@@ -3836,22 +3986,22 @@ func _build_options_modal() -> void:
 			"turn_timer_sec":
 				game_options["turn_timer_sec"] = Catalog.normalize_turn_timer(int(value))
 				Catalog.save_options(game_options)
-				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
-					battle_3d.apply_options(game_options)
+				if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+					_battle_3d_inst.apply_options(game_options)
 				_refresh_options_ui(false)
 			"keybindings":
 				if value is Dictionary:
 					game_options["keybindings"] = (value as Dictionary).duplicate()
 					Catalog.apply_keybindings(game_options)
 					Catalog.save_options(game_options)
-					if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
-						battle_3d.apply_options(game_options)
+					if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+						_battle_3d_inst.apply_options(game_options)
 					_refresh_options_ui(false)
 			"veteran_unlock_all":
 				game_options["veteran_unlock_all"] = bool(value)
 				Catalog.save_options(game_options)
-				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
-					battle_3d.apply_options(game_options)
+				if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+					_battle_3d_inst.apply_options(game_options)
 				_refresh_options_ui(false)
 			"large_text_mode", "colorblind_suits":
 				game_options[key] = bool(value)
@@ -3860,8 +4010,8 @@ func _build_options_modal() -> void:
 				Catalog.save_profile(run_profile)
 				if key == "large_text_mode" and is_instance_valid(comic_player):
 					comic_player.set_large_text_mode(bool(value))
-				if is_instance_valid(battle_3d) and battle_3d.has_method("apply_options"):
-					battle_3d.apply_options(game_options)
+				if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+					_battle_3d_inst.apply_options(game_options)
 				_refresh_options_ui(false)
 			"cam_sensitivity":
 				game_options["cam_sensitivity"] = float(value)
@@ -3959,8 +4109,8 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		elif current_screen == ScreenState.WORLD_3D:
 			sk = "WORLD_3D"
 		options_3d.sync_state(game_options, run_profile, audio_muted, audio_volume_pct, sk)
-	if battle_3d and battle_3d.has_method("apply_options"):
-		battle_3d.apply_options(game_options)
+	if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+		_battle_3d_inst.apply_options(game_options)
 	_apply_shadow_quality_all(int(game_options.get("shadow_quality", 2)))
 	if full_rebuild:
 		_populate_menu_signs()
@@ -4435,7 +4585,15 @@ func _draw_lobby_card(pos: Vector2, size: Vector2, rot: float, flip_cos: float, 
 		lobby_fx_canvas.draw_rect(rect.grow(3.5), Color(0.95, 0.72, 0.22, 0.38 * alpha), false, 3.0)
 
 	var key := rank if is_power else ("%s_%s" % [suit["id"], rank])
-	var face_tex: Texture2D = override_tex if override_tex != null else (card_face_cache.get(key, null) as Texture2D)
+	var face_tex: Texture2D = override_tex
+	if face_tex == null:
+		face_tex = card_face_cache.get(key, null) as Texture2D
+		if face_tex == null:
+			var lp := "res://assets/cards/%s.png" % key
+			if ResourceLoader.exists(lp):
+				face_tex = Toon.tex(lp)
+				if face_tex != null:
+					card_face_cache[key] = face_tex
 	if flip_cos >= 0.0:
 		if face_tex != null:
 			lobby_fx_canvas.draw_texture_rect(face_tex, rect, false, Color(1, 1, 1, alpha))
@@ -6096,6 +6254,13 @@ func _build_3d_hud() -> void:
 	)
 	hbox.add_child(map_quick_deck_btn)
 
+	map_synergy_lbl = Label.new()
+	map_synergy_lbl.name = "MapDeckSynergyPill"
+	map_synergy_lbl.text = ""
+	map_synergy_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(map_synergy_lbl, 12, Color(0.76, 0.92, 0.84), false, 1)
+	hbox.add_child(map_synergy_lbl)
+
 	map_resume_btn = Button.new()
 	map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")
 	map_resume_btn.tooltip_text = _tr("Resume your auto-saved in-progress duel", "Obnovit rozehraný souboj přesně tam, kde jsi skončil")
@@ -6672,6 +6837,7 @@ func _build_roguelite_modals() -> void:
 	almanac_close_btn = a_close
 
 func _open_shop_modal(after_win: bool = false) -> void:
+	_preload_custom_card_faces()
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en"))) if shop_offers.is_empty() else shop_offers
 	if _has_bgm("shop") and active_bgm_key != "shop":
 		_pre_shop_bgm_key = active_bgm_key
@@ -7580,6 +7746,12 @@ func _refresh_map_roguelite_hud() -> void:
 		map_seals_btn.text = (_tr("🜲 Seal %d", "🜲 Pečeť %d") % int(run_profile.get("ascension", 1)))
 	if is_instance_valid(map_resume_btn):
 		map_resume_btn.visible = not BattleRulesEngineScript.load_mid_battle().is_empty()
+	var syn := CampaignStopProfiles.get_deck_synergy_summary(run_profile, str(game_options.get("language", "en")))
+	if is_instance_valid(map_synergy_lbl):
+		map_synergy_lbl.text = str(syn.get("short_text", ""))
+		map_synergy_lbl.tooltip_text = str(syn.get("tooltip", ""))
+	if is_instance_valid(map_quick_deck_btn):
+		map_quick_deck_btn.tooltip_text = str(syn.get("tooltip", ""))
 	if map_relics_row:
 		for c in map_relics_row.get_children():
 			c.queue_free()
@@ -8010,8 +8182,8 @@ func _apply_woodcut_mode(_mode_idx: int, sync_battle: bool = true) -> void:
 	if map_print_btn:
 		map_print_btn.text = _tr("Ultra Detailed", "Ultra Detailní")
 		map_print_btn.visible = false
-	if sync_battle and battle_3d and battle_3d.has_method("set_print_mode"):
-		battle_3d.set_print_mode(3)
+	if sync_battle and is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("set_print_mode"):
+		_battle_3d_inst.set_print_mode(3)
 
 
 func _next_visual_mode(_cur_mode: int) -> int:
@@ -8026,14 +8198,14 @@ func _apply_shadow_quality_all(sq: int) -> void:
 		world_sun_light.shadow_enabled = sh_on
 		world_sun_light.shadow_blur = 2.1 if soft else 1.2
 		world_sun_light.shadow_opacity = 0.72 if soft else 0.88
-	if battle_3d and battle_3d.has_method("apply_shadow_quality"):
-		battle_3d.apply_shadow_quality(q)
+	if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_shadow_quality"):
+		_battle_3d_inst.apply_shadow_quality(q)
 	if is_instance_valid(options_3d) and options_3d.has_method("apply_shadow_quality"):
 		options_3d.apply_shadow_quality(q)
 	if is_instance_valid(peddler_stall_3d) and peddler_stall_3d.has_method("apply_shadow_quality"):
 		peddler_stall_3d.apply_shadow_quality(q)
-	if is_instance_valid(pirate_ocean_map_3d) and pirate_ocean_map_3d.has_method("apply_shadow_quality"):
-		pirate_ocean_map_3d.apply_shadow_quality(q)
+	if is_instance_valid(_pirate_ocean_map_3d_inst) and _pirate_ocean_map_3d_inst.has_method("apply_shadow_quality"):
+		_pirate_ocean_map_3d_inst.apply_shadow_quality(q)
 	if is_instance_valid(mp_entry) and is_instance_valid(mp_entry.get("_arena")):
 		var arena = mp_entry.get("_arena")
 		if arena.has_method("apply_shadow_quality"):
@@ -8886,8 +9058,9 @@ func try_resume_mid_battle() -> bool:
 		if str(er.get("id", "")) == e_id:
 			found_era = er
 			break
-	if is_instance_valid(battle_3d):
-		battle_3d.resume_mid_battle_snapshot(snap, found_era, PLAYER_DECKS[selected_deck_idx], run_profile)
+	var bt := _ensure_battle_3d()
+	if is_instance_valid(bt):
+		bt.resume_mid_battle_snapshot(snap, found_era, PLAYER_DECKS[selected_deck_idx], run_profile)
 		_switch_to(ScreenState.MATCH_3D)
 		return true
 	return false

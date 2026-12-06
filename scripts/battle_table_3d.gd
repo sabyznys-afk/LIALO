@@ -44,6 +44,7 @@ const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const RulesEng := preload("res://scripts/battle/battle_rules_engine.gd")
+const EraEnvironmentDirector := preload("res://scripts/battle/era_environment_director.gd")
 const InspectorScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
@@ -580,6 +581,11 @@ var _baron_phase2_hire_done: bool = false
 var match_triple_ace_played: bool = false
 var match_eight_chain_played: bool = false
 var match_tommy_jackpot: bool = false
+var last_play_suit_rule: String = ""
+var repeat_suit_streak: int = 0
+var match_cards_played_total: int = 0
+var active_grudge_bounty: int = 0
+var active_rel_tier: String = "neutral"
 var _live_bribe_btn: Button = null
 var _encounter_rule_pill: PanelContainer = null
 var _encounter_rule_lbl: Label = null
@@ -6988,11 +6994,11 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personali
 		"UNNAMED_SCRIBE": return "exp_unnamed_scribe"
 		"UNINVITED_TAXMAN": return "exp_vaelen"
 		"NEARSIGHTED_SCRIBE": return "exp_ptolemos"
-		"BUREAUCRAT_FILIBUSTER": return "rim_flavius"
+		"BUREAUCRAT_FILIBUSTER": return "exp_vexillus"
 		"WEALTHY_BARON": return "exp_barnabas"
-		"SMUGGLER_RACER": return "objavy_bartholomew"
-		"CLUMSY_HIGHROLLER": return "prohibicia_nitti"
-		"ALCHEMIST_SAVANT": return "antika_hypatia"
+		"SMUGGLER_RACER": return "exp_barnacle_bob"
+		"CLUMSY_HIGHROLLER": return "exp_tommy_twohats"
+		"ALCHEMIST_SAVANT": return "exp_zdislava"
 	var e := era_id.to_lower()
 	match e:
 		"antika":
@@ -10441,6 +10447,11 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		active_auditor_tax_waived = false
 		_auditor_waive_used = false
 		_baron_phase2_hire_done = false
+		last_play_suit_rule = ""
+		repeat_suit_streak = 0
+		match_cards_played_total = 0
+		active_grudge_bounty = 0
+		active_rel_tier = "neutral"
 		boss_phase = 1
 		sealed_suit_id = ""
 		sealed_suit_turns = 0
@@ -10501,30 +10512,32 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		match_triple_ace_played = false
 		match_eight_chain_played = false
 		match_tommy_jackpot = false
+		last_play_suit_rule = ""
+		repeat_suit_streak = 0
+		match_cards_played_total = 0
+		active_grudge_bounty = int(run_loadout.get("rel_grudge_bounty", 0))
+		active_rel_tier = str(run_loadout.get("rel_tier_id", "neutral"))
 		active_campaign_difficulty = str(run_loadout.get("campaign_difficulty", "traveler"))
 		active_retry_blessing = clampi(int(run_loadout.get("retry_blessing", 0)), 0, 3)
 		var base_redraw := 3 if active_campaign_difficulty == "traveler" else 2
 		redraws_left = maxi(0, base_redraw + (2 if "REL_CHRONO_P" in run_active_relics else 0) + int(run_loadout.get("faction_redraw_bonus", 0)))
 		player_shields = maxi(0, (1 if active_campaign_difficulty == "traveler" else 0) + (1 if "REL_IRON_BOOT" in run_active_relics else 0) + (1 if active_retry_blessing > 0 else 0) + int(run_loadout.get("faction_shield_bonus", 0)))
 		player_knight_shield_charge = 0
-		ai_shields = maxi(0, int(run_loadout.get("faction_rival_shield", 0)))
+		ai_shields = maxi(0, int(run_loadout.get("faction_rival_shield", 0)) + int(run_loadout.get("rel_rival_shield", 0)))
 		if active_npc_personality != "":
 			var p_meta := EncounterRulesEngine.get_personality_meta(active_npc_personality)
 			ai_shields += int(p_meta.get("starting_shield", 0))
 		if is_instance_valid(_win_cond_sub_lbl):
 			_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
 		var is_act_vi_cellar := (str(active_era.get("id", "")) == "act_vi" or active_contract_id == "SIDE_ACT_VI_SCRIBES_DOOR")
-		if is_instance_valid(gfx_env):
-			if is_act_vi_cellar:
-				gfx_env.background_color = Color(0.012, 0.014, 0.036)
-				gfx_env.ambient_light_color = Color(0.14, 0.13, 0.24)
-				gfx_env.fog_light_color = Color(0.04, 0.035, 0.09)
-			else:
-				gfx_env.background_color = Color(0.016, 0.014, 0.022)
-				gfx_env.ambient_light_color = Color(0.14, 0.11, 0.13)
-				gfx_env.fog_light_color = Color(0.028, 0.022, 0.030)
-		if is_instance_valid(boss_rim_light):
-			boss_rim_light.light_color = Color(1.0, 0.80, 0.26) if is_act_vi_cellar else Color(1.0, 0.66, 0.24)
+		EraEnvironmentDirector.apply_era_atmosphere(
+			gfx_env,
+			boss_rim_light,
+			tavern_reality_shift,
+			self,
+			str(active_era.get("id", "stredovek")),
+			active_stage_data
+		)
 		boss_phase = 1
 		sealed_suit_id = ""
 		sealed_suit_turns = 0
@@ -11148,6 +11161,10 @@ func _refresh_encounter_rule_hud() -> void:
 				"COMBO_CONTRACT": obj_lbl = LialoI18n.tr_text("Combos (%d)", "Smlouva kombinací (%d)", opts_language) % match_combos_played
 				"GOLD_WAGER": obj_lbl = LialoI18n.tr_text("Gold Wager (%d Fl)", "Zlatá sázka (%d Fl)", opts_language) % player_available_gold
 				_: obj_lbl = LialoI18n.tr_text("Score Race", "Závod skóre", opts_language)
+			if eff_r == "POWDER_KEG_FUSE":
+				obj_lbl += " [%s: %d/5]" % [LialoI18n.tr_text("Fuse", "Rozbuška", opts_language), match_cards_played_total % 5]
+			elif eff_r == "SCRIBES_MARGINALIA":
+				obj_lbl += " [%s: %s]" % [LialoI18n.tr_text("Rank", "Hodnota", opts_language), EncounterRulesEngine.get_illuminated_rank(current_round_num)]
 			_encounter_rule_lbl.text = "%s • %s" % [rname, obj_lbl]
 			_encounter_rule_pill.visible = true
 
@@ -11263,6 +11280,11 @@ func _trigger_combat_bark(trigger_key: String, force_random_bark: bool = false) 
 		var mapped_key := "player_combo" if trigger_key == "combo" else trigger_key
 		var p_txt := EncounterRulesEngine.get_reactive_bark(active_npc_personality, mapped_key, {"gold": player_available_gold, "bribes_used": match_bribes_used}, opts_language)
 		if p_txt != "":
+			if mapped_key == "intro":
+				if active_rel_tier == "patron":
+					p_txt = LialoI18n.tr_text("[Trusted Patron -25% Bribes] ", "[Patron -25 % úplatky] ", opts_language) + p_txt
+				elif active_rel_tier == "grudge":
+					p_txt = LialoI18n.tr_text("[Sworn Grudge +1 Shield] ", "[Rivalita +1 štít] ", opts_language) + p_txt
 			var pmeta := EncounterRulesEngine.get_personality_meta(active_npc_personality)
 			bark = {
 				"speaker": LialoI18n.tr_field(pmeta, "name_en", "name_cs", opts_language) if not LialoI18n.tr_field(pmeta, "name_en", "name_cs", opts_language).is_empty() else active_npc_personality,
@@ -15423,7 +15445,13 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		if eight_c >= 3:
 			match_eight_chain_played = true
 		if active_encounter_rule != "":
-			var reval := EncounterRulesEngine.evaluate_play_rules(active_encounter_rule, chosen_cards, {"round_num": current_round_num})
+			var reval := EncounterRulesEngine.evaluate_play_rules(active_encounter_rule, chosen_cards, {
+				"round_num": current_round_num,
+				"last_suit": last_play_suit_rule,
+				"repeat_suit_streak": repeat_suit_streak,
+				"cards_played_total": match_cards_played_total,
+				"gold": player_available_gold,
+			})
 			if str(reval.get("effective_rule", "")) != "RANK_INVERSION_TIDE":
 				var pre_sc := int(score_res["final_score"])
 				var adj_sc := maxi(1, int(round(float(pre_sc + int(reval.get("bonus_chips", 0))) * float(reval.get("score_mult", 1.0)))))
@@ -15434,6 +15462,32 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				player_available_gold = maxi(0, player_available_gold + gd)
 				match_bonus_gold += gd
 				duel_gold_delta += gd
+			var p_shd := int(reval.get("player_shield_delta", 0))
+			if p_shd != 0:
+				player_shields = maxi(0, player_shields + p_shd)
+			var a_shd := int(reval.get("ai_shield_delta", 0))
+			if a_shd < 0:
+				var rem_break := -a_shd
+				if ai_shields > 0:
+					var broken := mini(ai_shields, rem_break)
+					ai_shields -= broken
+					rem_break -= broken
+				if rem_break > 0:
+					ai_hp = maxi(0, ai_hp - rem_break)
+					_sync_heartbeat_hp_displays(true)
+			elif int(reval.get("ai_hp_delta", 0)) < 0 and ai_shields == 0:
+				ai_hp = maxi(0, ai_hp + int(reval["ai_hp_delta"]))
+				_sync_heartbeat_hp_displays(true)
+			if bool(reval.get("keg_detonated", false)):
+				_spawn_score_popup(_tr("✦ POWDER KEG BLAST!", "✦ VÝBUCH SOUDKU!"), Color(1.0, 0.56, 0.22), true)
+		match_cards_played_total += chosen_cards.size()
+		if not chosen_cards.is_empty():
+			var final_suit_played := str(chosen_cards[chosen_cards.size() - 1].get("suit", ""))
+			if final_suit_played != "" and final_suit_played == last_play_suit_rule:
+				repeat_suit_streak += 1
+			else:
+				repeat_suit_streak = 0
+			last_play_suit_rule = final_suit_played
 		if active_npc_personality == "CLUMSY_HIGHROLLER" and ace_c > 0:
 			match_tommy_jackpot = true
 			player_available_gold += 20
@@ -19366,7 +19420,7 @@ func _check_win_or_redeal() -> bool:
 		table_status_label3d.text = ""
 		var wager_payout := (100 + duel_sword_bonus_gold) if active_wager_type == "SWORD" else (wager_gold_amount if active_wager_type == "GOLD" else 45)
 		match_bonus_gold += wager_payout
-		var win_gold := int(active_stage_data.get("gold", 90)) + match_bonus_gold + (15 if (not tutorial_mode and "REL_GREED" in run_active_relics) else 0)
+		var win_gold := int(active_stage_data.get("gold", 90)) + match_bonus_gold + (15 if (not tutorial_mode and "REL_GREED" in run_active_relics) else 0) + (active_grudge_bounty if not tutorial_mode else 0)
 		var use_sword_finisher := ko_win or (active_wager_type == "SWORD")
 		if use_sword_finisher:
 			_last_win_cinematic_type = "sword"

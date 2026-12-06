@@ -1,9 +1,11 @@
 class_name CampaignExpansionData
 extends RefCounted
-## Milestone 3 Creative Campaign Expansion Registry for LIALO v0.4.0.
-## Defines 10 optional Side Contracts (2 per era), Act VI: The Sixth Locked Door,
-## and 10 multi-choice branching Tavern Events with Faction Reputation, Lore, Gold,
+## Milestone 3 Creative Campaign Expansion Registry for LIALO v0.4.0+.
+## Defines 10 core + 2 v0.4.2 optional Side Contracts, Act VI: The Sixth Locked Door,
+## and 10 core + 4 contextual v0.4.2 Tavern Events with Faction Reputation, Lore, Gold,
 ## Infusion, Achievement, and NPC Memory outcomes.
+
+const CharacterRelationshipSystem := preload("res://scripts/campaign/character_relationship_system.gd")
 
 const SIDE_CONTRACTS := [
 	# ERA 1 — ANTIQUITY
@@ -261,6 +263,170 @@ const ACT_VI_CONTRACT := {
 	"rep": 30,
 	"achievement_id": "ACH_SIXTH_DOOR",
 }
+
+const EXTRA_CONTRACTS := [
+	{
+		"id": "SIDE_STREDOVEK_KARLSTEJN_HONOR",
+		"era_id": "stredovek",
+		"visual_era_id": "stredovek",
+		"city_en": "Karlštejn Painted Scaffolding",
+		"city_cs": "Lešení kaple na Karlštejně",
+		"title_en": "Lists Beneath the Gold-Leaf Vault",
+		"title_cs": "Rytířská čest pod zlatou klenbou",
+		"opponent_en": "Lady Zdislava (Lists Patron)",
+		"opponent_cs": "Paní Zdislava (Patronka turnaje)",
+		"desc_en": "Tournament Chivalry: Court cards earn +14 Honor pts and Jacks build Shields; complete 2 Combos & hit Target!",
+		"desc_cs": "Rytířské turnajové právo: Dvorní karty mají +14 b. a Spodci kujou štít; zahraj 2 kombinace!",
+		"npc_personality": "ALCHEMIST_SAVANT",
+		"encounter_rule": "TOURNEY_CHIVALRY",
+		"objective_type": "COMBO_CONTRACT",
+		"target_combos": 2,
+		"target_mult": 1.15,
+		"gold": 115,
+		"lore_id": "LORE_14",
+		"faction_id": "FAC_BOHEMIAN_GUILD",
+		"rep": 22,
+		"achievement_id": "",
+	},
+	{
+		"id": "SIDE_OBJAVY_POWDER_FUSE_WAGER",
+		"era_id": "objavy",
+		"visual_era_id": "objavy",
+		"city_en": "Tortuga Powder Wharf",
+		"city_cs": "Prachové molo v Tortuze",
+		"title_en": "Five-Card Fuse & Cutlass Stake",
+		"title_cs": "Pětikartová rozbuška a sázka",
+		"opponent_en": "First Mate Barnacle Bob",
+		"opponent_cs": "První důstojník Barnacle Bob",
+		"desc_en": "Black Powder Fuse: Every 5th card slammed blasts for +28 pts & shatters shields; finish holding >= 95 Fl!",
+		"desc_cs": "Rozbuška soudku prachu: Každá 5. karta vybuchne za +28 b.; vyhraj s alespoň 95 Fl!",
+		"npc_personality": "SMUGGLER_RACER",
+		"encounter_rule": "POWDER_KEG_FUSE",
+		"objective_type": "GOLD_WAGER",
+		"target_gold": 95,
+		"target_mult": 1.15,
+		"gold": 125,
+		"lore_id": "LORE_17",
+		"faction_id": "FAC_TEMPEST_BRETHREN",
+		"rep": 24,
+		"achievement_id": "",
+	},
+]
+
+const EXTRA_EVENTS := [
+	{
+		"id": "EVT_REP_CURIA_SUBPOENA",
+		"era_id": "rim",
+		"speaker_en": "Iron Curia Bailiff",
+		"speaker_cs": "Soudní vykonavatel Železné kurie",
+		"title_en": "Curia Writ of Distraint",
+		"title_cs": "Předvolání Železné kurie",
+		"body_en": "Word of your defiance toward the Iron Curia reached their bailiffs. One nails a scarlet tax seal to your tavern door before dawn.",
+		"body_cs": "Zprávy o vašem vzdoru proti Železné kurii dolehly až k jejím vykonavatelům. Jeden přibije na dveře krčmy rudou pečeť.",
+		"choices": [
+			{
+				"label_en": "Contest the writ with Guild parchment (+14 Bohemian Rep, +10 Fl, LORE_09)",
+				"label_cs": "Napadnout předvolání cechovním pergamenem (+14 rep Cechu, +10 Fl, LORE_09)",
+				"cost_gold": 0, "gold_delta": 10, "rep_faction": "FAC_BOHEMIAN_GUILD", "rep_delta": 14,
+				"lore_id": "LORE_09", "achievement_id": "", "memory_key": "vexillus_subpoena", "memory_val": "contested",
+				"outcome_en": "The bailiff stalls helplessly on cross-jurisdiction citations while your tavern patrons cheer (+10 Fl).",
+				"outcome_cs": "Vykonavatel se zamotá do vlastních paragrafů a hosté krčmy vám zatleskají (+10 Fl).",
+			},
+			{
+				"label_en": "Pay nominal bail to ease tension (25 Fl -> +20 Iron Curia Rep)",
+				"label_cs": "Zaplatit kauci na usmíření (25 Fl -> +20 rep Železné kurie)",
+				"cost_gold": 25, "gold_delta": 0, "rep_faction": "FAC_IRON_CURIA", "rep_delta": 20,
+				"lore_id": "LORE_09", "achievement_id": "", "memory_key": "vexillus_subpoena", "memory_val": "settled",
+				"outcome_en": "The crimson stamp lifts immediately. Senator Vexillus notes your sudden civic obedience.",
+				"outcome_cs": "Rudé razítko mizí. Senátor Vexillus si pochvalně poznamená vaši občanskou poslušnost.",
+			},
+		],
+	},
+	{
+		"id": "EVT_REP_BRETHREN_SHANTY",
+		"era_id": "objavy",
+		"speaker_en": "Quartermaster Barnacle Bob",
+		"speaker_cs": "Kormidelník Barnacle Bob",
+		"title_en": "Night Watch Rum Shanty",
+		"title_cs": "Noční pirátský zpěv u rumu",
+		"body_en": "Respect across the Tempest Brethren earned you a seat behind the powder keg where Bob's oldest charts never see daylight.",
+		"body_cs": "Úcta Bouřného bratrstva vám vynesla místo za soudkem prachu, kde Bob ukazuje své nejtajnější námořní mapy.",
+		"choices": [
+			{
+				"label_en": "Share a spiced toast & fire-etch King of Acorns (INF_EMBER on ZALUD_K, +15 Fl)",
+				"label_cs": "Připít si a žhnout Žaludového krále (Infuze Žár na ZALUD_K, +15 Fl)",
+				"cost_gold": 0, "gold_delta": 15, "rep_faction": "FAC_TEMPEST_BRETHREN", "rep_delta": 10,
+				"lore_id": "LORE_17", "infusion_card": "ZALUD_K", "infusion_id": "INF_EMBER", "memory_key": "bob_shanty", "memory_val": "toasted",
+				"outcome_en": "Captain's amber rum blisters crimson runes right across your King of Acorns (+15 Fl).",
+				"outcome_cs": "Kapitánův rum vypálí žhavé runy přímo do vašeho Žaludového krále (+15 Fl).",
+			},
+			{
+				"label_en": "Press Bob about Davy's sunken Seal bell (+15 Brethren Rep, LORE_18)",
+				"label_cs": "Vyzpovídat Boba ohledně potopeného zvonu (+15 rep, LORE_18)",
+				"cost_gold": 0, "gold_delta": 0, "rep_faction": "FAC_TEMPEST_BRETHREN", "rep_delta": 15,
+				"lore_id": "LORE_18", "achievement_id": "", "memory_key": "bob_shanty", "memory_val": "questioned",
+				"outcome_en": "Bob lowers his voice to a rasp: 'He rings it twice before wild Queens rot into weeds.'",
+				"outcome_cs": "Bob ztiší hlas na šepot: ‚Zazvoní dvakrát, než se svrchnice rozpadnou v mořskou trávu.‘",
+			},
+		],
+	},
+	{
+		"id": "EVT_STREDOVEK_THEODORIC_SKETCH",
+		"era_id": "stredovek",
+		"speaker_en": "Magister Theodoric (Echo)",
+		"speaker_cs": "Mistr Theodorik (Ozvěna)",
+		"title_en": "Charcoal Blueprint Behind the Altar",
+		"title_cs": "Uhlová skica za oltářem",
+		"body_en": "Behind Prague's chapel wainscot lies an unfinished panel signed 'Th. 1357'—the exact geometry of the Eternal Table painted in gold leaf.",
+		"body_cs": "Za prkny pražské kaple leží nedokončená deska s podpisem ‚Th. 1357‘ — přesný nákres Věčného stolu.",
+		"choices": [
+			{
+				"label_en": "Preserve the sketch into your Chronicle (+18 Bohemian Rep, +10 Fl, LORE_14)",
+				"label_cs": "Uložit skicu do Kroniky (+18 rep Cechu, +10 Fl, LORE_14)",
+				"cost_gold": 0, "gold_delta": 10, "rep_faction": "FAC_BOHEMIAN_GUILD", "rep_delta": 18,
+				"lore_id": "LORE_14", "achievement_id": "", "memory_key": "zdislava_sketch", "memory_val": "preserved",
+				"outcome_en": "Golden dust clings to your sleeves. The guild scribes whisper Theodoric's name with awe.",
+				"outcome_cs": "Zlatý prach ulpí na vašem rukávu. Cechovní písaři šeptají Theodorikovo jméno s úctou.",
+			},
+			{
+				"label_en": "Scrape spare gold leaf foil for road funds (+35 Fl, -8 Bohemian Rep)",
+				"label_cs": "Seškrábat volné zlato na cestu (+35 Fl, -8 rep)",
+				"cost_gold": 0, "gold_delta": 35, "rep_faction": "FAC_BOHEMIAN_GUILD", "rep_delta": -8,
+				"lore_id": "LORE_14", "achievement_id": "", "memory_key": "zdislava_sketch", "memory_val": "scraped",
+				"outcome_en": "Practicality outweighs piety; 35 crisp Florins clink into your coin belt.",
+				"outcome_cs": "Pragmatismus vítězí nad úctou; do měšce cinkne 35 čistých zlaťáků.",
+			},
+		],
+	},
+	{
+		"id": "EVT_VAELEN_MARGIN_CALL",
+		"era_id": "stredovek",
+		"speaker_en": "Auditor Vaelen",
+		"speaker_cs": "Auditor Vaelen",
+		"title_en": "Midnight Pocket Audit",
+		"title_cs": "Půlnoční revize měšce",
+		"body_en": "Rattling coins draw Auditor Vaelen straight from the lantern shadows. 'Over 180 Florins in circulating brass—time for a margin tally!'",
+		"body_cs": "Cinkot mincí přivolá auditora Vaelena ze stínů lucerny. ‚Přes 180 zlaťáků v oběhu — čas na kontrolu!‘",
+		"choices": [
+			{
+				"label_en": "Open your coin purse for stamping (+20 Black Ledger Rep, LORE_22)",
+				"label_cs": "Ukázat měšec k opečetění (+20 rep Černé knihy, LORE_22)",
+				"cost_gold": 0, "gold_delta": 0, "rep_faction": "FAC_BLACK_LEDGER", "rep_delta": 20,
+				"lore_id": "LORE_22", "achievement_id": "", "memory_key": "vaelen_margin", "memory_val": "disclosed",
+				"outcome_en": "Vaelen tips his quill respectfully. 'Exemplary liquidity. No surcharges tonight.'",
+				"outcome_cs": "Vaelen uctivě smekne brkem. ‚Vzorová likvidita. Dnes bez přirážky.‘",
+			},
+			{
+				"label_en": "Slip Vaelen a weighted copper tare (+20 Fl, -15 Black Ledger Rep)",
+				"label_cs": "Podstrčit Vaelenovi cinknuté závaží (+20 Fl, -15 rep)",
+				"cost_gold": 0, "gold_delta": 20, "rep_faction": "FAC_BLACK_LEDGER", "rep_delta": -15,
+				"lore_id": "LORE_22", "achievement_id": "", "memory_key": "vaelen_margin", "memory_val": "cheated",
+				"outcome_en": "His abacus clicks furiously seconds after you step out the door—expect steeper scrutiny next time!",
+				"outcome_cs": "Jeho počítadlo zběsile zaklape těsně poté, co zavřete dveře — příště si na vás posvítí!",
+			},
+		],
+	},
+]
 
 const TAVERN_EVENTS := [
 	# ERA 1
@@ -563,10 +729,17 @@ static func get_contracts_for_era(era_id: String) -> Array:
 			out.append(c)
 	return out
 
+static func get_all_contracts_for_era(era_id: String) -> Array:
+	var out := get_contracts_for_era(era_id)
+	for c in EXTRA_CONTRACTS:
+		if String(c.get("era_id", "")) == era_id:
+			out.append(c)
+	return out
+
 static func get_contract(contract_id: String) -> Dictionary:
 	if contract_id == String(ACT_VI_CONTRACT["id"]):
 		return ACT_VI_CONTRACT
-	for c in SIDE_CONTRACTS:
+	for c in SIDE_CONTRACTS + EXTRA_CONTRACTS:
 		if String(c.get("id", "")) == contract_id:
 			return c
 	return {}
@@ -579,7 +752,7 @@ static func get_events_for_era(era_id: String) -> Array:
 	return out
 
 static func get_event(event_id: String) -> Dictionary:
-	for ev in TAVERN_EVENTS:
+	for ev in TAVERN_EVENTS + EXTRA_EVENTS:
 		if String(ev.get("id", "")) == event_id:
 			return ev
 	return {}
@@ -610,6 +783,8 @@ static func build_contract_stage_data(contract_id: String, lang: String = "en") 
 		"city_cs": String(c.get("city_cs", "")),
 		"opponent": String(c.get("opponent_en", "")),
 		"opponent_cs": String(c.get("opponent_cs", "")),
+		"stage_name": String(c.get("opponent_en", "")),
+		"stage_name_cs": String(c.get("opponent_cs", "")),
 		"title_en": String(c.get("title_en", "")),
 		"title_cs": String(c.get("title_cs", "")),
 		"target_mult": float(c.get("target_mult", 1.0)),
@@ -675,6 +850,7 @@ static func apply_event_choice(profile: Dictionary, event_id: String, choice_idx
 		if not profile.has("npc_memory") or not (profile["npc_memory"] is Dictionary):
 			profile["npc_memory"] = {}
 		profile["npc_memory"][mem_k] = String(ch.get("memory_val", "seen"))
+		CharacterRelationshipSystem.record_event_choice(profile, mem_k, rep_delta, net_gold)
 
 	if not profile.has("campaign_events_seen") or not (profile["campaign_events_seen"] is Array):
 		profile["campaign_events_seen"] = []
