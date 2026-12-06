@@ -791,22 +791,24 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 				portrait_sp.position = Vector3(0.0, 0.0, 0.010)
 				p_holder.add_child(portrait_sp)
 
-		var crown_prop := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.095; cm.bottom_radius = 0.068; cm.height = 0.065
-		crown_prop.mesh = cm
-		crown_prop.material_override = Toon.pbr(Color(1.0, 0.84, 0.22), "", 0.20, 0.90)
-		crown_prop.position = Vector3(0.0, 0.74, 0.0)
-		crown_prop.visible = false
-		avatar.add_child(crown_prop)
+		var crown_prop: MeshInstance3D = null
+		if not is_local:
+			crown_prop = MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.095; cm.bottom_radius = 0.068; cm.height = 0.065
+			crown_prop.mesh = cm
+			crown_prop.material_override = Toon.pbr(Color(1.0, 0.84, 0.22), "", 0.20, 0.90)
+			crown_prop.position = Vector3(0.0, 0.74, 0.0)
+			crown_prop.visible = false
+			avatar.add_child(crown_prop)
 
 		var lbl := Label3D.new()
-		lbl.position = Vector3(0.0, 0.92, 0.26)
+		lbl.position = Vector3(0.0, 0.96, 0.02)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.no_depth_test = true
-		lbl.font_size = 20
+		lbl.font_size = 18
 		lbl.outline_size = 5
-		lbl.pixel_size = 0.0018
+		lbl.pixel_size = 0.0016
 		lbl.visible = not is_local
 		sroot.add_child(lbl)
 
@@ -1019,8 +1021,8 @@ func _build_hud() -> void:
 	_emote_toggle_btn.custom_minimum_size = Vector2(78, 28)
 	_emote_toggle_btn.anchor_left = 0.0; _emote_toggle_btn.anchor_right = 0.0
 	_emote_toggle_btn.anchor_top = 1.0; _emote_toggle_btn.anchor_bottom = 1.0
-	_emote_toggle_btn.offset_left = 18; _emote_toggle_btn.offset_right = 98
-	_emote_toggle_btn.offset_top = -152; _emote_toggle_btn.offset_bottom = -120
+	_emote_toggle_btn.offset_left = 256; _emote_toggle_btn.offset_right = 342
+	_emote_toggle_btn.offset_top = -190; _emote_toggle_btn.offset_bottom = -158
 	_style_tavern_btn(_emote_toggle_btn, Color(0.14, 0.11, 0.08, 0.94), Color(0.84, 0.66, 0.28, 0.88), false, 8)
 	_emote_toggle_btn.pressed.connect(func():
 		if is_instance_valid(_emote_wheel_bar):
@@ -1031,8 +1033,8 @@ func _build_hud() -> void:
 	_emote_wheel_bar = HBoxContainer.new()
 	_emote_wheel_bar.anchor_left = 0.0; _emote_wheel_bar.anchor_right = 0.0
 	_emote_wheel_bar.anchor_top = 1.0; _emote_wheel_bar.anchor_bottom = 1.0
-	_emote_wheel_bar.offset_left = 104; _emote_wheel_bar.offset_right = 610
-	_emote_wheel_bar.offset_top = -152; _emote_wheel_bar.offset_bottom = -120
+	_emote_wheel_bar.offset_left = 348; _emote_wheel_bar.offset_right = 850
+	_emote_wheel_bar.offset_top = -190; _emote_wheel_bar.offset_bottom = -158
 	_emote_wheel_bar.add_theme_constant_override("separation", 4)
 	_emote_wheel_bar.visible = false
 	hud_root.add_child(_emote_wheel_bar)

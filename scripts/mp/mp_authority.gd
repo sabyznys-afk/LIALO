@@ -46,7 +46,7 @@ var chaos_invert_turns: int = 0
 var raid_phase: int = 1
 var raid_telegraph: String = ""
 
-const INVERTED_RANK_PTS := {"7": 20, "8": 16, "9": 12, "10": 10, "D": 9, "H": 8, "K": 8, "E": 7}
+const INVERTED_RANK_PTS := {"7": 26, "8": 20, "9": 15, "10": 10, "D": 9, "H": 8, "K": 8, "E": 7}
 
 
 func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
@@ -309,7 +309,19 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 	var used_blood_seal := bool(s.get("blood_seal_active", false))
 	var used_hollow_mask := bool(s.get("hollow_mask_active", false))
 	var used_surge := float(s.get("surge_mult", 0.0))
-	var score_res := ScoreEng.calculate_hand_score(played, passive_rels, s["hand"], {
+	var eval_played: Array = played
+	if chaos_invert_turns > 0:
+		eval_played = []
+		const INV_SCORE_RANK := {"7": "E", "8": "K", "9": "H", "H": "9", "K": "8", "E": "7"}
+		for pc_inv in played:
+			var cp: Dictionary = (pc_inv as Dictionary).duplicate()
+			var ir := str(cp.get("rank", ""))
+			if INVERTED_RANK_PTS.has(ir):
+				cp["pts"] = int(INVERTED_RANK_PTS[ir])
+			if INV_SCORE_RANK.has(ir):
+				cp["rank"] = str(INV_SCORE_RANK[ir])
+			eval_played.append(cp)
+	var score_res := ScoreEng.calculate_hand_score(eval_played, passive_rels, s["hand"], {
 		"chosen_suit": active_suit,
 		"prev_suit": active_suit,
 		"pending_draw_before": pending_draw_stack,
@@ -337,13 +349,6 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 	s["surge_mult"] = 0.0
 
 	var raw_pts := int(score_res.get("final_score", 20))
-	if chaos_invert_turns > 0:
-		var inv_delta := 0
-		for pc_inv in played:
-			var ir := str(pc_inv.get("rank", ""))
-			if INVERTED_RANK_PTS.has(ir):
-				inv_delta += int(INVERTED_RANK_PTS[ir]) - int(pc_inv.get("pts", 10))
-		raw_pts = maxi(10, raw_pts + inv_delta)
 	var x_prod := float(score_res.get("x_mult_product", 1.0))
 	if not used_blood_seal and not used_hollow_mask and not ("SPEC_GAMBLER" in power_ids) and x_prod > Config.MP_PASSIVE_MULT_CAP:
 		raw_pts = int(round(float(raw_pts) * (Config.MP_PASSIVE_MULT_CAP / x_prod)))

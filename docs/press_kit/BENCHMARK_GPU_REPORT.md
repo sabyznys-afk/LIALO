@@ -17,12 +17,12 @@
 
 | Scene | Load Time | Avg FPS | Avg Frame | 5% Low FPS | 1% Low FPS | VRAM Used | Static RAM |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Main Lobby (3D Table + Lighting + Menu)** | 4088.0 ms | **507.9 FPS** | 1.97 ms | 217.1 FPS | 183.1 FPS | 628.3 MB | 218.6 MB |
-| **2. 3D World Map + 2.5D Regional Map** | 99.0 ms | **108.1 FPS** | 9.25 ms | 97.4 FPS | 94.7 FPS | 647.8 MB | 226.6 MB |
-| **3. Active Battle + Power Card 3D VFX** | 905.7 ms | **61.8 FPS** | 16.17 ms | 50.5 FPS | 37.3 FPS | 775.9 MB | 251.6 MB |
-| **4. 4-Player MP Tavern Arena (3 Bots)** | 684.0 ms | **59.6 FPS** | 16.79 ms | 52.4 FPS | 47.5 FPS | 256.9 MB | 182.7 MB |
+| **1. Main Lobby (3D Table + Lighting + Menu)** | 6035.0 ms | **640.0 FPS** | 1.56 ms | 403.1 FPS | 302.5 FPS | 606.7 MB | 218.1 MB |
+| **2. 3D World Map + 2.5D Regional Map** | 242.8 ms | **98.6 FPS** | 10.16 ms | 75.0 FPS | 74.3 FPS | 626.2 MB | 226.2 MB |
+| **3. Active Battle + Power Card 3D VFX** | 4297.1 ms | **76.4 FPS** | 13.09 ms | 81.7 FPS | 47.0 FPS | 754.3 MB | 251.2 MB |
+| **4. 4-Player MP Tavern Arena (3 Bots)** | 1351.4 ms | **132.0 FPS** | 7.58 ms | 106.9 FPS | 99.0 FPS | 234.5 MB | 183.2 MB |
 
-- *Sub-scene Map Breakdown:* **3D World Map** `109.2 FPS` (`1% Low 94.7 FPS`), **2.5D Regional Map** `107.0 FPS` (`1% Low 96.4 FPS`).
+- *Sub-scene Map Breakdown:* **3D World Map** `102.1 FPS` (`1% Low 80.6 FPS`), **2.5D Regional Map** `95.0 FPS` (`1% Low 74.3 FPS`).
 
 ## 3. Ultrawide `3440×1440` UI Anchoring Audit
 
@@ -30,7 +30,7 @@
 | :--- | ---: | :--- |
 | `LobbyOptions3D` | 4 | PASS (0 clipping/NaN) |
 | `DeckBuilderPanel` | 6 | PASS (0 clipping/NaN) |
-| `MpLobbyOverlay` | 9 | PASS (0 clipping/NaN) |
+| `MpLobbyOverlay` | 10 | PASS (0 clipping/NaN) |
 
 - **Exit Orphan Node Count (`OBJECT_ORPHAN_NODE_COUNT`):** `0`
 
