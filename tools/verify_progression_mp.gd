@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const SaveStore = preload("res://scripts/core/save_store.gd")
 const MpConfig = preload("res://scripts/mp/mp_config.gd")
 const MpAuthority = preload("res://scripts/mp/mp_authority.gd")
 const MpLobbyOverlay = preload("res://scripts/mp/mp_lobby_overlay.gd")
@@ -47,14 +48,15 @@ func _run_all() -> void:
 	print("  OK 1: Fresh profile starter vault verified")
 
 	# 2. Legacy save migration
+	var resolved_prof := SaveStore.resolve_path(Catalog.PROFILE_PATH)
 	var backup_cfg := ConfigFile.new()
-	var had_save := (backup_cfg.load(Catalog.PROFILE_PATH) == OK)
+	var had_save := (backup_cfg.load(resolved_prof) == OK)
 	var leg := ConfigFile.new()
 	leg.set_value("run", "era_cleared", {"antika": true, "rim": false, "stredovek": false, "objavy": false, "prohibicia": false})
 	leg.set_value("deck", "custom_cards", ["SPEC_VAMPIRE"])
 	leg.set_value("deck", "active_relics", ["REL_FANG"])
 	leg.set_value("deck", "table_relics", ["TRELIC_BLOOD_SEAL"])
-	leg.save(Catalog.PROFILE_PATH)
+	leg.save(resolved_prof)
 
 	var migrated := Catalog.load_profile()
 	_assert(Catalog.is_power_card_unlocked(migrated, "SPEC_ORACLE"), "Migration kept starter SPEC_ORACLE")
@@ -64,9 +66,9 @@ func _run_all() -> void:
 	_assert(Catalog.is_table_relic_unlocked(migrated, "TRELIC_SOUL_BELL"), "Migration granted antika boss TRELIC_SOUL_BELL")
 
 	if had_save:
-		backup_cfg.save(Catalog.PROFILE_PATH)
+		backup_cfg.save(resolved_prof)
 	else:
-		var abs_p := ProjectSettings.globalize_path(Catalog.PROFILE_PATH)
+		var abs_p := ProjectSettings.globalize_path(resolved_prof)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)
 	print("  OK 2: Legacy save migration verified")

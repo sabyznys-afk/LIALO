@@ -26,6 +26,7 @@ const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const PATH_LEDGER := "res://assets/models/lobby_options/settings_desk_ledger.glb"
 const PATH_DIAL := "res://assets/models/lobby_options/settings_brass_dial.glb"
@@ -812,6 +813,7 @@ func _build_hybrid_codex_overlay() -> void:
 	right_page.add_child(_create_book_button_row("turn_timer_sec"))
 	right_page.add_child(_create_book_button_row("large_text_mode"))
 	right_page.add_child(_create_book_button_row("colorblind_suits"))
+	right_page.add_child(_create_book_button_row("reduced_motion"))
 	right_page.add_child(_create_book_button_row("mute"))
 	right_page.add_child(_create_book_slider_row("volume", 0.0, 100.0, 5.0))
 	right_page.add_child(_create_book_slider_row("music_volume", 0.0, 100.0, 5.0))
@@ -1185,6 +1187,10 @@ func _trigger_station(key: String) -> void:
 			emit_signal("option_changed", "large_text_mode", not bool(_opts.get("large_text_mode", false)))
 		"colorblind_suits":
 			emit_signal("option_changed", "colorblind_suits", not bool(_opts.get("colorblind_suits", false)))
+		"reduced_motion":
+			var next_rm := not bool(_opts.get("reduced_motion", false))
+			UiMotion.set_reduced_motion(next_rm)
+			emit_signal("option_changed", "reduced_motion", next_rm)
 		"mute":
 			_animate_bell_pulse()
 			emit_signal("mute_toggled")
@@ -1327,6 +1333,7 @@ func _refresh_all_visuals() -> void:
 		"turn_timer_sec":  _tr_opt("Turn Timer", "Limit tahu"),
 		"large_text_mode": _tr_opt("Large Text Mode", "Velké písmo HUD"),
 		"colorblind_suits":_tr_opt("Colorblind Suits", "Barvoslepý režim"),
+		"reduced_motion":  _tr_opt("Reduced Motion", "Omezení animací"),
 		"difficulty":      _tr_opt("Difficulty", "Obtížnost"),
 		"game_pace":       _tr_opt("Game Pace", "Tempo hry"),
 		"mute":            _tr_opt("Audio", "Zvuk"),
@@ -1356,6 +1363,7 @@ func _refresh_all_visuals() -> void:
 		"turn_timer_sec":  _tr_opt("No Limit (Relaxed)", "Bez limitu (Klidný)") if t_sec <= 0 else (_tr_opt("%ds (Auto-Draw)", "%d s (Auto-líz)") % t_sec),
 		"large_text_mode": _tr_opt("ON", "Zapnuto") if bool(_opts.get("large_text_mode", false)) else _tr_opt("OFF", "Vypnuto"),
 		"colorblind_suits":_tr_opt("ON", "Zapnuto") if bool(_opts.get("colorblind_suits", false)) else _tr_opt("OFF", "Vypnuto"),
+		"reduced_motion":  _tr_opt("ON", "Zapnuto") if bool(_opts.get("reduced_motion", false)) else _tr_opt("OFF", "Vypnuto"),
 		"difficulty":      diff_txt,
 		"game_pace":       str(pnames.get(gp, pnames["relaxed"])),
 		"mute":            _tr_opt("Muted", "Ztlumeno") if (_muted or _vol_pct <= 0) else _tr_opt("Audio ON", "Zapnuto"),

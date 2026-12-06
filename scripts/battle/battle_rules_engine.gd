@@ -510,19 +510,31 @@ static func create_seeded_rng(seed_val: int) -> RandomNumberGenerator:
 
 static func serialize_battle_snapshot(state: Dictionary) -> Dictionary:
 	return {
-		"version": 1,
+		"version": 2,
 		"timestamp": int(Time.get_unix_time_from_system()),
 		"seed": int(state.get("seed", 0)),
 		"era_id": str(state.get("era_id", "antika")),
 		"stage_idx": int(state.get("stage_idx", 0)),
 		"endless_ante": int(state.get("endless_ante", 0)),
+		"contract_id": str(state.get("contract_id", "")),
+		"encounter_rule": str(state.get("encounter_rule", "")),
+		"npc_personality": str(state.get("npc_personality", "")),
+		"objective_type": str(state.get("objective_type", "SCORE_RACE")),
 		"player_score": int(state.get("player_score", 0)),
 		"ai_score": int(state.get("ai_score", 0)),
 		"target_score": int(state.get("target_score", 55)),
 		"player_hp": int(state.get("player_hp", 100)),
 		"ai_hp": int(state.get("ai_hp", 100)),
 		"player_shields": int(state.get("player_shields", 0)),
+		"ai_shields": int(state.get("ai_shields", 0)),
+		"player_knight_shield_charge": int(state.get("player_knight_shield_charge", 0)),
 		"turn_count": int(state.get("turn_count", 1)),
+		"current_round_num": int(state.get("current_round_num", 1)),
+		"completed_rounds": int(state.get("completed_rounds", 0)),
+		"combos_played": int(state.get("combos_played", 0)),
+		"cards_played_total": int(state.get("cards_played_total", 0)),
+		"duel_gold_delta": int(state.get("duel_gold_delta", 0)),
+		"bribes_used": int(state.get("bribes_used", 0)),
 		"active_suit_id": str(state.get("active_suit_id", "CERVEN")),
 		"pending_draw": int(state.get("pending_draw", 0)),
 		"pending_skip": bool(state.get("pending_skip", false)),
@@ -551,8 +563,5 @@ static func load_mid_battle() -> Dictionary:
 
 
 static func clear_mid_battle() -> void:
-	if FileAccess.file_exists(MID_BATTLE_SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(MID_BATTLE_SAVE_PATH))
-	var bak_path := MID_BATTLE_SAVE_PATH + ".bak"
-	if FileAccess.file_exists(bak_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(bak_path))
+	SaveStore.remove_file(MID_BATTLE_SAVE_PATH)
+	SaveStore.remove_file(MID_BATTLE_SAVE_PATH + ".bak")

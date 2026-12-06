@@ -2836,7 +2836,9 @@ func _refresh_target_and_actions() -> void:
 			tb.text = "%s%s  %d HP  %d SH  %dC" % [mark, str(s["name"]), int(s["hp"]), int(s["shields"]), int(s["hand_count"])]
 			Icons.apply_button_icon(tb, "mp_target" if is_sel else ("hourglass" if is_t else ("mp_ghost" if not is_alive else "players")), 15)
 			tb.disabled = not is_alive
-			tb.custom_minimum_size = Vector2(296, 38)
+			tb.custom_minimum_size = Vector2(220, 38)
+			tb.clip_text = true
+			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			_style_tavern_btn(
 				tb,
 				Color(0.24, 0.15, 0.08, 0.96) if is_sel else Color(0.09, 0.07, 0.055, 0.92),

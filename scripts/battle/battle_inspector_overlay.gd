@@ -184,31 +184,33 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 	var obj_ok := bool(details.get("objective_completed", won))
 	var obj_badge := "%s (%s)" % [obj_type, LialoI18n.tr_text("COMPLIED", "SPLNĚNO", lang) if obj_ok else LialoI18n.tr_text("FAILED", "NESPLNĚNO", lang)]
 	var net_fl := int(details.get("net_gold_delta", int(details.get("gold_earned", 0)) + int(details.get("duel_gold_delta", 0))))
-	var rows := [
+	var headline_rows := [
 		[LialoI18n.tr_text("Mission Objective", "Cíl mise", lang), obj_badge, LialoTheme.CLASS_THIEF.lightened(0.20) if obj_ok else Color(0.95, 0.44, 0.40)],
+		[LialoI18n.tr_text("Net Florin Balance", "Čistý zisk Florinů", lang), "%+d Fl" % net_fl, LialoTheme.TEXT_GOLD],
+		[LialoI18n.tr_text("MVP Card", "MVP Karta zápasu", lang), "%s (%d)" % [mvp_fmt, int(brk.get("mvp_pts", 0))], LialoTheme.TEXT_GOLD],
+	]
+	var detail_rows := [
 		[LialoI18n.tr_text("Base Card Points", "Základní body karet", lang), "+%d" % int(brk.get("base_pts", 0)), LialoTheme.TEXT_IVORY],
 		[LialoI18n.tr_text("Class Synergies & Resonance", "Třídní synergie & Rezonance", lang), "+%d" % (int(brk.get("class_pts", 0)) + int(brk.get("resonance_pts", 0))), LialoTheme.CLASS_MAGE.lightened(0.18)],
 		[LialoI18n.tr_text("Relics & Table Items", "Relikvie & Stolní předměty", lang), "+%d" % int(brk.get("relic_pts", 0)), LialoTheme.CLASS_THIEF.lightened(0.22)],
 		[LialoI18n.tr_text("Blacksmith Infusions", "Kovářské Runy (Infusions)", lang), "+%d" % int(brk.get("infusion_pts", 0)), Color(0.92, 0.60, 0.28)],
 		[LialoI18n.tr_text("Encounter Rule Modifiers", "Vliv pravidel střetnutí", lang), "%+d" % int(brk.get("rule_pts", 0)), Color(0.56, 0.84, 0.96)],
 		[LialoI18n.tr_text("Duel Tempo (Turns / Combos / Bribes)", "Tempo (Kola / Komba / Úplatky)", lang), "%d / %d / %d" % [int(details.get("turns", 0)), int(details.get("combos_played", 0)), int(details.get("bribes_used", 0))], LialoTheme.TEXT_MUTED],
-		[LialoI18n.tr_text("Net Florin Balance", "Čistý zisk Florinů", lang), "%+d Fl" % net_fl, LialoTheme.TEXT_GOLD],
-		[LialoI18n.tr_text("MVP Card", "MVP Karta zápasu", lang), "%s (%d)" % [mvp_fmt, int(brk.get("mvp_pts", 0))], LialoTheme.TEXT_GOLD],
 	]
 	var rep_map: Variant = details.get("rep_deltas", {})
 	if rep_map is Dictionary and not (rep_map as Dictionary).is_empty():
 		var rep_parts: Array[String] = []
 		for rk in (rep_map as Dictionary).keys():
 			rep_parts.append("%s %+d" % [str(rk).replace("FAC_", ""), int((rep_map as Dictionary)[rk])])
-		rows.append([LialoI18n.tr_text("Faction Standing", "Reputace frakcí", lang), ", ".join(rep_parts), Color(0.58, 0.92, 0.58)])
+		detail_rows.append([LialoI18n.tr_text("Faction Standing", "Reputace frakcí", lang), ", ".join(rep_parts), Color(0.58, 0.92, 0.58)])
 	var lore_arr: Variant = details.get("lore_unlocked", [])
 	var ach_arr: Variant = details.get("achievements_unlocked", [])
 	var lore_cnt: int = (lore_arr as Array).size() if lore_arr is Array else 0
 	var ach_cnt: int = (ach_arr as Array).size() if ach_arr is Array else 0
 	var unlock_cnt: int = lore_cnt + ach_cnt
 	if unlock_cnt > 0:
-		rows.append([LialoI18n.tr_text("Chronicle Unlocks", "Novinky v Kronice", lang), LialoI18n.tr_text("%d page(s)/achievement(s)", "%d str./úspěchů", lang) % unlock_cnt, Color(1.0, 0.86, 0.42)])
-	for rw in rows:
+		headline_rows.append([LialoI18n.tr_text("Chronicle Unlocks", "Novinky v Kronice", lang), LialoI18n.tr_text("%d page(s)/achievement(s)", "%d str./úspěchů", lang) % unlock_cnt, Color(1.0, 0.86, 0.42)])
+	for rw in headline_rows:
 		var pan := PanelContainer.new()
 		pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, LialoTheme.BORDER_BRONZE, 1, 8, 10, 10))
 		var hb := HBoxContainer.new()
@@ -222,6 +224,34 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 		hb.add_child(l1); hb.add_child(l2)
 		_body_vb.add_child(pan)
 
+	var detail_vb := VBoxContainer.new()
+	detail_vb.visible = false
+	detail_vb.add_theme_constant_override("separation", 6)
+	var detail_toggle := Button.new()
+	detail_toggle.text = LialoI18n.tr_text("Show Detailed Score Breakdown ▾", "Zobrazit podrobný rozpad skóre ▾", lang)
+	detail_toggle.custom_minimum_size = Vector2(0, 32)
+	LialoTheme.apply_button(detail_toggle, LialoTheme.BORDER_BRONZE, false, 12, 6)
+	detail_toggle.pressed.connect(func():
+		detail_vb.visible = not detail_vb.visible
+		detail_toggle.text = LialoI18n.tr_text("Hide Detailed Score Breakdown ▴", "Skrýt podrobný rozpad skóre ▴", lang) if detail_vb.visible else LialoI18n.tr_text("Show Detailed Score Breakdown ▾", "Zobrazit podrobný rozpad skóre ▾", lang)
+	)
+	_body_vb.add_child(detail_toggle)
+	_body_vb.add_child(detail_vb)
+
+	for rw2 in detail_rows:
+		var pan2 := PanelContainer.new()
+		pan2.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, LialoTheme.BORDER_BRONZE, 1, 6, 8, 8))
+		var hb2 := HBoxContainer.new()
+		pan2.add_child(hb2)
+		var l1b := Label.new(); l1b.text = str(rw2[0]); l1b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l1b.add_theme_font_override("font", _font_body); l1b.add_theme_font_size_override("font_size", 13)
+		l1b.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+		var l2b := Label.new(); l2b.text = str(rw2[1])
+		l2b.add_theme_font_override("font", _font_disp); l2b.add_theme_font_size_override("font_size", 14)
+		l2b.add_theme_color_override("font_color", rw2[2])
+		hb2.add_child(l1b); hb2.add_child(l2b)
+		detail_vb.add_child(pan2)
+
 	var telem_str := str(details.get("telemetry_summary", ""))
 	if telem_str != "":
 		var t_lbl := Label.new()
@@ -230,7 +260,7 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 		t_lbl.add_theme_font_override("font", _font_body)
 		t_lbl.add_theme_font_size_override("font_size", 12)
 		t_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_MUTED)
-		_body_vb.add_child(t_lbl)
+		detail_vb.add_child(t_lbl)
 
 	if not won:
 		_btn_row.add_child(_make_btn(LialoI18n.tr_text("Quick Retry", "Zkusit znovu hned", lang), Color(0.46, 0.16, 0.12), LialoTheme.BORDER_GOLD, func():

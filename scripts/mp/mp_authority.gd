@@ -167,7 +167,7 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 	active_suit = str(top["suit"])
 	turn_seat = 0
 	turn_timer = turn_timeout_sec
-	banner_text = "Tavern Brawl Begun! 3× Aces = Instant Kill on Chosen Target!"
+	banner_text = LialoI18n.tr_text("Tavern Brawl Begun! 3× Aces = Instant Kill on Chosen Target!", "Krčmová bitka začala! 3× Eso = Okamžitá poprava zvoleného soupeře!")
 
 	_sync_all()
 	_queue_bot_if_needed()

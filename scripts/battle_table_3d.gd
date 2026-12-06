@@ -10,6 +10,7 @@ class_name BattleTable3D
 signal exit_to_map_requested
 signal battle_won(new_points: int)
 signal match_won_details(details: Dictionary)
+signal tutorial_lesson_completed(lesson_id: String, reward_gold: int)
 signal match_lost_details(details: Dictionary)
 signal play_sfx_requested(sfx_name: String)
 signal play_sfx_pitched_requested(sfx_name: String, pitch_val: float)
@@ -43,6 +44,8 @@ const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
+const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const RulesEng := preload("res://scripts/battle/battle_rules_engine.gd")
 const EraEnvironmentDirector := preload("res://scripts/battle/era_environment_director.gd")
 const InspectorScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
@@ -369,6 +372,17 @@ var player_deck_data: Dictionary = {}
 var tutorial_mode: bool = false
 var tutorial_step: int = 0
 var tutorial_turns_left: int = 3
+var active_tutorial_lesson_id: String = ""
+var is_practice_duel: bool = false
+var _tutorial_director: TutorialDirector = null
+var _tut_hint_btn: Button
+var _tut_pause_btn: Button
+var _tut_skip_lesson_btn: Button
+var _tut_nudge_pill: PanelContainer
+var _tut_nudge_lbl: Label
+var _tut_consequence_pending: bool = false
+var _tut_paused: bool = false
+var _match_unlock_tips_shown: int = 0
 var tutorial_step_badge_pill: PanelContainer
 var tutorial_step_badge_lbl: Label
 var tutorial_task_pill: PanelContainer
@@ -6491,7 +6505,7 @@ func _refresh_hud_language_labels() -> void:
 		_rebuild_peddler_ui()
 
 func _pace(base_sec: float) -> float:
-	var mult := 1.60 if opts_game_pace == "relaxed" else (1.30 if opts_game_pace == "normal" else 0.85)
+	var mult := 1.60 if (opts_game_pace == "relaxed" or is_practice_duel or tutorial_mode) else (1.30 if opts_game_pace == "normal" else 0.85)
 	return maxf(0.03, (base_sec * mult) / maxf(1.0, battle_speed_mult))
 
 
@@ -7863,11 +7877,397 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 func _advance_tutorial_substep() -> void:
 	if not tutorial_mode:
 		return
+	if active_tutorial_lesson_id != "" and _tutorial_director != null:
+		if _tut_consequence_pending:
+			_tut_consequence_pending = false
+			if _tutorial_director.current_step_idx >= _tutorial_director.get_step_count():
+				var fin_id := active_tutorial_lesson_id
+				active_tutorial_lesson_id = ""
+				tutorial_mode = false
+				emit_signal("tutorial_lesson_completed", fin_id, TutorialDirector.LESSON_REWARD_GOLD)
+				return
+			_deal_interactive_lesson_step(active_tutorial_lesson_id, _tutorial_director.current_step_idx)
+			_sync_interactive_lesson_hud(true)
+			return
+		var fin_check := _tutorial_director.get_current_step_spec(opts_language)
+		if str(fin_check.get("expected_action", "")) == "complete":
+			var fin_id2 := active_tutorial_lesson_id
+			active_tutorial_lesson_id = ""
+			tutorial_mode = false
+			emit_signal("tutorial_lesson_completed", fin_id2, TutorialDirector.LESSON_REWARD_GOLD)
+			return
+		return
 	if tutorial_step == 0:
 		tutorial_substep = 0
 		_advance_tutorial_to(2)
 	elif tutorial_step >= 8:
 		_skip_tutorial_immediately()
+
+
+func _on_tut_hint_pressed() -> void:
+	if _tutorial_director == null or active_tutorial_lesson_id == "":
+		return
+	_tutorial_director.hint_shown = not _tutorial_director.hint_shown
+	emit_signal("play_sfx_requested", "ui_click")
+	_sync_interactive_lesson_hud(false)
+
+
+func _on_tut_pause_pressed() -> void:
+	if _tutorial_director == null or active_tutorial_lesson_id == "":
+		return
+	_tut_paused = not _tut_paused
+	_tutorial_director.paused = _tut_paused
+	emit_signal("play_sfx_requested", "ui_click")
+	_sync_interactive_lesson_hud(false)
+
+
+func _on_tut_skip_lesson_pressed() -> void:
+	if active_tutorial_lesson_id == "":
+		_skip_tutorial_immediately()
+		return
+	emit_signal("play_sfx_requested", "ui_click")
+	var skipped_id := active_tutorial_lesson_id
+	active_tutorial_lesson_id = ""
+	tutorial_mode = false
+	if is_instance_valid(_tut_nudge_pill):
+		_tut_nudge_pill.visible = false
+	emit_signal("tutorial_lesson_completed", skipped_id, 0)
+
+
+func _show_tut_nudge(title_txt: String, body_txt: String, is_warning: bool = true) -> void:
+	if not is_instance_valid(_tut_nudge_pill) or not is_instance_valid(_tut_nudge_lbl):
+		_whisper_tutorial_nudge(body_txt)
+		return
+	var sb := _tut_nudge_pill.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb:
+		sb.border_color = Color(0.96, 0.72, 0.28) if is_warning else Color(0.38, 0.88, 0.56)
+	_tut_nudge_lbl.text = "%s\n%s" % [title_txt, body_txt] if title_txt != "" else body_txt
+	_tut_nudge_pill.visible = true
+	UiMotion.pop_feedback(_tut_nudge_pill, 1.05)
+	_layout_tutorial_ghost_center_panel(0.0)
+
+
+func _deal_interactive_lesson_step(lesson_id: String, step_idx: int) -> void:
+	staged_card_indices.clear()
+	pending_draw = 0
+	pending_skip = false
+	pending_skip_turns = 0
+	_tut_consequence_pending = false
+	_tut_paused = false
+	if is_instance_valid(_tut_nudge_pill):
+		_tut_nudge_pill.visible = false
+	for c in discard_pile_root.get_children():
+		if not (c is Area3D):
+			c.queue_free()
+	discard_pile.clear()
+	deck.clear()
+	player_hand.clear()
+	ai_hand.clear()
+
+	match lesson_id:
+		"TUT_1_FIRST_HAND":
+			target_score = 40
+			cards_points_revealed = true
+			abilities_revealed = false
+			hud_score_revealed = true
+			hud_combo_revealed = false
+			puf_revealed = false
+			match step_idx:
+				0:
+					player_score = 0
+					ai_score = 0
+					var top0 := _make_card_dict("CERVEN", "9")
+					discard_pile.append(top0)
+					_add_card_mesh_to_discard_pile(top0)
+					active_suit_id = "CERVEN"
+					player_hand = [
+						_make_card_dict("CERVEN", "10"),
+						_make_card_dict("ZELEN", "7"),
+						_make_card_dict("GULA", "D"),
+					]
+					ai_hand = [_make_card_dict("CERVEN", "K"), _make_card_dict("ZALUD", "8"), _make_card_dict("ZELEN", "9")]
+					deck = [_make_card_dict("GULA", "10"), _make_card_dict("ZALUD", "10")]
+				1:
+					player_score = 12
+					ai_score = 8
+					var top1 := _make_card_dict("CERVEN", "K")
+					discard_pile.append(top1)
+					_add_card_mesh_to_discard_pile(top1)
+					active_suit_id = "CERVEN"
+					player_hand = [
+						_make_card_dict("ZALUD", "K"),
+						_make_card_dict("ZELEN", "8"),
+						_make_card_dict("GULA", "10"),
+					]
+					ai_hand = [_make_card_dict("GULA", "9"), _make_card_dict("ZELEN", "D")]
+					deck = [_make_card_dict("GULA", "10"), _make_card_dict("ZALUD", "9")]
+				2:
+					player_score = 26
+					ai_score = 16
+					var top2 := _make_card_dict("GULA", "9")
+					discard_pile.append(top2)
+					_add_card_mesh_to_discard_pile(top2)
+					active_suit_id = "GULA"
+					player_hand = [
+						_make_card_dict("CERVEN", "8"),
+						_make_card_dict("ZELEN", "10"),
+					]
+					ai_hand = [_make_card_dict("ZELEN", "D"), _make_card_dict("ZALUD", "8")]
+					deck = [_make_card_dict("ZALUD", "D"), _make_card_dict("GULA", "10")]
+				_:
+					player_score = 32
+					ai_score = 20
+					var top3 := _make_card_dict("GULA", "9")
+					discard_pile.append(top3)
+					_add_card_mesh_to_discard_pile(top3)
+					active_suit_id = "GULA"
+					player_hand = [
+						_make_card_dict("GULA", "10"),
+						_make_card_dict("CERVEN", "8"),
+					]
+					ai_hand = [_make_card_dict("ZELEN", "D")]
+					deck = [_make_card_dict("ZALUD", "9")]
+		"TUT_2_POWER_SPECIALS":
+			target_score = 80
+			cards_points_revealed = true
+			abilities_revealed = true
+			hud_score_revealed = true
+			hud_combo_revealed = false
+			puf_revealed = false
+			match step_idx:
+				0:
+					player_score = 10
+					ai_score = 10
+					var top_s0 := _make_card_dict("CERVEN", "9")
+					discard_pile.append(top_s0)
+					_add_card_mesh_to_discard_pile(top_s0)
+					active_suit_id = "CERVEN"
+					player_hand = [
+						_make_card_dict("CERVEN", "7"),
+						_make_card_dict("GULA", "9"),
+						_make_card_dict("ZALUD", "10"),
+					]
+					ai_hand = [_make_card_dict("GULA", "8"), _make_card_dict("ZELEN", "10")]
+					deck = [_make_card_dict("ZALUD", "9"), _make_card_dict("ZELEN", "D"), _make_card_dict("GULA", "10")]
+				1:
+					player_score = 28
+					ai_score = 16
+					var top_s1 := _make_card_dict("GULA", "10")
+					discard_pile.append(top_s1)
+					_add_card_mesh_to_discard_pile(top_s1)
+					active_suit_id = "GULA"
+					player_hand = [
+						_make_card_dict("CERVEN", "H"),
+						_make_card_dict("ZALUD", "8", "KNIGHT"),
+						_make_card_dict("ZALUD", "10", "MERCHANT"),
+					]
+					ai_hand = [_make_card_dict("GULA", "9"), _make_card_dict("ZELEN", "9")]
+					deck = [_make_card_dict("CERVEN", "9"), _make_card_dict("ZALUD", "9")]
+				2:
+					player_score = 40
+					ai_score = 24
+					var top_s2 := _make_card_dict("ZALUD", "9")
+					discard_pile.append(top_s2)
+					_add_card_mesh_to_discard_pile(top_s2)
+					active_suit_id = "ZALUD"
+					player_hand = [
+						_make_card_dict("ZALUD", "8", "KNIGHT"),
+						_make_card_dict("ZALUD", "10", "MERCHANT"),
+					]
+					ai_hand = [_make_card_dict("ZALUD", "7"), _make_card_dict("CERVEN", "10")]
+					deck = [_make_card_dict("CERVEN", "9"), _make_card_dict("GULA", "9")]
+				_:
+					player_score = 54
+					ai_score = 30
+					var top_s3 := _make_card_dict("ZELEN", "10")
+					discard_pile.append(top_s3)
+					_add_card_mesh_to_discard_pile(top_s3)
+					active_suit_id = "ZELEN"
+					var oracle_c: Dictionary = {}
+					var opc: Dictionary = Catalog.get_power_card_loc("SPEC_ORACLE", opts_language)
+					if not opc.is_empty():
+						oracle_c = {
+							"suit": opc["suit"],
+							"rank": "PWR",
+							"pts": int(opc["pts"]),
+							"rname": opc["name"],
+							"short": opc["short"],
+							"power_id": opc["id"],
+							"wild": bool(opc.get("wild", false)),
+							"accent": opc["accent"],
+							"power_line": opc["power_line"],
+							"desc": opc["desc"],
+							"edition": "NORMAL",
+							"mage_charge": 0,
+						}
+					else:
+						oracle_c = _make_card_dict("ZELEN", "E", "MAGE")
+					player_hand = [oracle_c, _make_card_dict("CERVEN", "9")]
+					ai_hand = [_make_card_dict("ZELEN", "9"), _make_card_dict("GULA", "D")]
+					deck = [_make_card_dict("ZALUD", "10"), _make_card_dict("CERVEN", "10")]
+		"TUT_3_COMBOS_SCORING":
+			target_score = 120
+			cards_points_revealed = true
+			abilities_revealed = true
+			hud_score_revealed = true
+			hud_combo_revealed = true
+			puf_revealed = false
+			match step_idx:
+				0:
+					player_score = 20
+					ai_score = 20
+					ai_hp = 6
+					var top_c0 := _make_card_dict("CERVEN", "9")
+					discard_pile.append(top_c0)
+					_add_card_mesh_to_discard_pile(top_c0)
+					active_suit_id = "CERVEN"
+					player_hand = [
+						_make_card_dict("CERVEN", "8"),
+						_make_card_dict("ZELEN", "8"),
+						_make_card_dict("CERVEN", "E"),
+						_make_card_dict("ZALUD", "E"),
+					]
+					ai_hand = [_make_card_dict("CERVEN", "10"), _make_card_dict("GULA", "9")]
+					deck = [_make_card_dict("GULA", "10"), _make_card_dict("ZALUD", "9")]
+				1:
+					player_score = 56
+					ai_score = 28
+					ai_hp = 2
+					var top_c1 := _make_card_dict("CERVEN", "9")
+					discard_pile.append(top_c1)
+					_add_card_mesh_to_discard_pile(top_c1)
+					active_suit_id = "CERVEN"
+					player_hand = [
+						_make_card_dict("CERVEN", "E"),
+						_make_card_dict("ZALUD", "E"),
+						_make_card_dict("GULA", "10"),
+					]
+					ai_hand = [_make_card_dict("CERVEN", "10")]
+					deck = [_make_card_dict("ZALUD", "9")]
+				_:
+					player_score = 120
+					ai_score = 28
+					ai_hp = 0
+					var top_c2 := _make_card_dict("ZALUD", "E")
+					discard_pile.append(top_c2)
+					_add_card_mesh_to_discard_pile(top_c2)
+					active_suit_id = "ZALUD"
+					player_hand = [_make_card_dict("GULA", "10")]
+					ai_hand = [_make_card_dict("CERVEN", "10")]
+					deck = [_make_card_dict("ZALUD", "9")]
+	display_player_score = float(player_score)
+	display_ai_score = float(ai_score)
+	is_player_turn = true
+	busy_animating = false
+	turn_stage = TurnStage.CARD_PLAY
+	set_camera_view_mode(CameraViewMode.CARDS, false)
+	_sync_heartbeat_hp_displays(false)
+	_rebuild_all_3d_hands()
+	_refresh_table_labels()
+	_animate_deal_pop_in()
+
+
+func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
+	if _tutorial_director == null or active_tutorial_lesson_id == "":
+		return
+	var spec := _tutorial_director.get_current_step_spec(opts_language)
+	var lnum := 1 if active_tutorial_lesson_id == "TUT_1_FIRST_HAND" else (2 if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" else 3)
+	var show_hearts := lnum >= 2
+	var show_combo := lnum >= 3
+
+	if is_instance_valid(draw_deck_root): draw_deck_root.visible = true
+	if is_instance_valid(discard_pile_root): discard_pile_root.visible = true
+	if is_instance_valid(player_hand_anchor): player_hand_anchor.visible = true
+	if is_instance_valid(player_body_root): player_body_root.visible = true
+	if is_instance_valid(opp_silhouette_root): opp_silhouette_root.visible = true
+	if is_instance_valid(opp_hands_anchor): opp_hands_anchor.visible = true
+	if is_instance_valid(boss_plaque_root): boss_plaque_root.visible = false
+	if is_instance_valid(magic_puf_bottle): magic_puf_bottle.visible = false
+	if is_instance_valid(tavern_bell_root): tavern_bell_root.visible = false
+	if is_instance_valid(opp_table_items_root): opp_table_items_root.visible = false
+	if veto_standalone_panel: veto_standalone_panel.visible = false
+	if player_hud_grp: player_hud_grp.visible = true
+	if rival_hud_grp: rival_hud_grp.visible = true
+	if combo_hud_grp: combo_hud_grp.visible = show_combo
+	if is_instance_valid(player_hp_heart): player_hp_heart.visible = show_hearts and not _is_cinematic_playing()
+	if is_instance_valid(rival_hp_heart): rival_hp_heart.visible = show_hearts and not _is_cinematic_playing()
+	if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = false
+	if sort_hand_bar: sort_hand_bar.visible = false
+	if _boss_intent_pill: _boss_intent_pill.visible = false
+	if bottom_left_status_pill: bottom_left_status_pill.visible = true
+	if tutorial_skip_btn: tutorial_skip_btn.visible = false
+	if tutorial_arrow_overlay:
+		tutorial_arrow_overlay.visible = not _tut_consequence_pending
+		tutorial_arrow_overlay.queue_redraw()
+
+	if tutorial_ghost_center_panel and tutorial_ghost_center_lbl:
+		tutorial_ghost_center_panel.visible = true
+		var gw := 370.0
+		tutorial_ghost_center_panel.custom_minimum_size = Vector2(gw, 0)
+		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 56.0, 0)
+		if tutorial_step_badge_lbl:
+			tutorial_step_badge_lbl.text = str(spec.get("badge", "LESSON"))
+		var disp_body := ""
+		if _tut_consequence_pending:
+			if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 3:
+				var tac := _tutorial_director.get_tactical_choice_summary(opts_language)
+				disp_body = "%s\n%s" % [str(tac.get("title", "")), str(tac.get("body", ""))]
+			else:
+				disp_body = "%s\n%s" % [str(spec.get("consequence_title", "")), str(spec.get("consequence_body", ""))]
+		elif _tut_paused:
+			disp_body = _tr("Lesson paused. Read the table state, inspect your hand, or press Resume when ready.", "Lekce pozastavena. Prohlédni si stůl i karty v ruce a pokračuj stisknutím Obnovit.")
+		else:
+			disp_body = str(spec.get("prompt", ""))
+			if _tutorial_director.hint_shown and str(spec.get("hint", "")) != "":
+				disp_body += "\n\n" + _tr("✦ HINT: ", "✦ TIP: ") + str(spec.get("hint", ""))
+		if tutorial_task_pill and tutorial_task_lbl:
+			tutorial_task_pill.visible = not _tut_consequence_pending
+			tutorial_task_lbl.text = "▶ " + str(spec.get("title", ""))
+			tutorial_task_lbl.custom_minimum_size = Vector2(gw - 72.0, 0)
+		if is_instance_valid(tutorial_ghost_quill) and tutorial_ghost_quill.has_method("set_wrap_width"):
+			tutorial_ghost_quill.call("set_wrap_width", gw - 48.0)
+		if animate_magic or tutorial_ghost_center_lbl.text != disp_body:
+			_start_handwriting_anim(tutorial_ghost_center_lbl, disp_body, 52.0, animate_magic)
+		var is_complete_step := str(spec.get("expected_action", "")) == "complete"
+		if tutorial_continue_btn:
+			tutorial_continue_btn.visible = _tut_consequence_pending or is_complete_step
+			tutorial_continue_btn.text = _tr("Finish Lesson (+25g) ▸", "Dokončit lekci (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Next Step ▸", "Další krok ▸")
+		if is_instance_valid(_tut_hint_btn):
+			_tut_hint_btn.visible = not _tut_consequence_pending and not is_complete_step and str(spec.get("hint", "")) != ""
+			_tut_hint_btn.text = _tr("Hide Hint", "Skrýt tip") if _tutorial_director.hint_shown else _tr("Show Hint", "Nápověda")
+		if is_instance_valid(_tut_pause_btn):
+			_tut_pause_btn.visible = not _tut_consequence_pending and not is_complete_step
+			_tut_pause_btn.text = _tr("Resume", "Obnovit") if _tut_paused else _tr("Pause", "Pauza")
+		if is_instance_valid(_tut_skip_lesson_btn):
+			_tut_skip_lesson_btn.visible = not is_complete_step
+			_tut_skip_lesson_btn.text = _tr("Skip Lesson", "Přeskočit lekci")
+		_layout_tutorial_ghost_center_panel(0.0)
+
+
+func _advance_interactive_lesson_after_play() -> void:
+	if _tutorial_director == null or active_tutorial_lesson_id == "":
+		return
+	var spec := _tutorial_director.get_current_step_spec(opts_language)
+	_tut_consequence_pending = true
+	if is_instance_valid(_tut_nudge_pill):
+		_tut_nudge_pill.visible = false
+	_tutorial_director.hint_shown = false
+	_tutorial_director.mistake_count = 0
+	var c_title := str(spec.get("consequence_title", ""))
+	var c_body := str(spec.get("consequence_body", ""))
+	if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 2:
+		var tac := _tutorial_director.get_tactical_choice_summary(opts_language)
+		c_title = str(tac.get("title", c_title))
+		c_body = str(tac.get("body", c_body))
+	_tutorial_director.current_step_idx += 1
+	_trigger_ghost_ok_flash()
+	if is_instance_valid(_tut_nudge_pill) and is_instance_valid(_tut_nudge_lbl):
+		var sb := _tut_nudge_pill.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb:
+			sb.border_color = Color(0.38, 0.88, 0.56)
+		_tut_nudge_lbl.text = "%s\n%s" % [c_title, c_body]
+		_tut_nudge_pill.visible = true
+	_sync_interactive_lesson_hud(true)
 
 func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 	if not is_instance_valid(tutorial_ghost_center_panel) or not tutorial_ghost_center_panel.visible:
@@ -7918,6 +8318,9 @@ func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 		tutorial_ghost_center_panel.offset_bottom = top_y + gh
 
 func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void:
+	if active_tutorial_lesson_id != "" and _tutorial_director != null and tutorial_mode:
+		_sync_interactive_lesson_hud(animate_magic)
+		return
 	if hud_shop_btn:
 		hud_shop_btn.visible = false
 	if dock_backdrop_panel:
@@ -9318,16 +9721,56 @@ func _setup_minimal_overlay_hud() -> void:
 
 	var gc_btn_row := HBoxContainer.new()
 	gc_btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	gc_btn_row.add_theme_constant_override("separation", 8)
 	gc_vb.add_child(gc_btn_row)
 	tutorial_continue_btn = Button.new()
 	tutorial_continue_btn.text = _tr("Start Learning [SPACE] ▸", "Jdeme na to [SPACE] ▸")
-	tutorial_continue_btn.custom_minimum_size = Vector2(236, 38)
+	tutorial_continue_btn.custom_minimum_size = Vector2(210, 38)
 	LialoTheme.apply_button(tutorial_continue_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 17, 18)
 	tutorial_continue_btn.pressed.connect(func():
 		_finish_handwriting_anim(tutorial_ghost_center_lbl)
 		_advance_tutorial_substep()
 	)
 	gc_btn_row.add_child(tutorial_continue_btn)
+
+	_tut_hint_btn = Button.new()
+	_tut_hint_btn.name = "TutHintBtn"
+	_tut_hint_btn.text = _tr("Show Hint", "Nápověda")
+	_tut_hint_btn.custom_minimum_size = Vector2(110, 34)
+	_tut_hint_btn.visible = false
+	LialoTheme.apply_button(_tut_hint_btn, LialoTheme.BORDER_GOLD, false, 13, 12)
+	_tut_hint_btn.pressed.connect(_on_tut_hint_pressed)
+	gc_btn_row.add_child(_tut_hint_btn)
+
+	_tut_pause_btn = Button.new()
+	_tut_pause_btn.name = "TutPauseBtn"
+	_tut_pause_btn.text = _tr("Pause", "Pauza")
+	_tut_pause_btn.custom_minimum_size = Vector2(92, 34)
+	_tut_pause_btn.visible = false
+	LialoTheme.apply_button(_tut_pause_btn, LialoTheme.BORDER_BRONZE, false, 13, 12)
+	_tut_pause_btn.pressed.connect(_on_tut_pause_pressed)
+	gc_btn_row.add_child(_tut_pause_btn)
+
+	_tut_skip_lesson_btn = Button.new()
+	_tut_skip_lesson_btn.name = "TutSkipLessonBtn"
+	_tut_skip_lesson_btn.text = _tr("Skip Lesson", "Přeskočit lekci")
+	_tut_skip_lesson_btn.custom_minimum_size = Vector2(118, 34)
+	_tut_skip_lesson_btn.visible = false
+	LialoTheme.apply_button(_tut_skip_lesson_btn, LialoTheme.ACCENT_CRIMSON, false, 13, 12)
+	_tut_skip_lesson_btn.pressed.connect(_on_tut_skip_lesson_pressed)
+	gc_btn_row.add_child(_tut_skip_lesson_btn)
+
+	_tut_nudge_pill = PanelContainer.new()
+	_tut_nudge_pill.name = "TutNudgePill"
+	_tut_nudge_pill.visible = false
+	_tut_nudge_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.24, 0.14, 0.08, 0.96), Color(0.96, 0.72, 0.28), 10, 12, 6))
+	_tut_nudge_lbl = Label.new()
+	_tut_nudge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tut_nudge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(_tut_nudge_lbl, 13, LialoTheme.TEXT_GOLD, false, 0)
+	_tut_nudge_pill.add_child(_tut_nudge_lbl)
+	gc_vb.add_child(_tut_nudge_pill)
+
 	tutorial_ghost_center_panel.visible = false
 	hud_root.add_child(tutorial_ghost_center_panel)
 	hud_root.add_child(boss_rule_lbl)
@@ -10298,6 +10741,12 @@ func _setup_minimal_overlay_hud() -> void:
 		suit_modal_btn_lbls[sid_str] = b_lbl
 
 		b.pressed.connect(func():
+			if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
+				var s_check := _tutorial_director.validate_attempt({"action": "choose_suit", "suit": sid_str}, opts_language)
+				if not bool(s_check.get("accepted", true)):
+					emit_signal("play_sfx_requested", "error")
+					_show_tut_nudge(str(s_check.get("nudge_title", "")), str(s_check.get("nudge_body", "")), true)
+					return
 			emit_signal("play_sfx_requested", "btn_card_tick")
 			suit_modal.visible = false
 			if not pending_play_indices.is_empty():
@@ -10402,9 +10851,30 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	active_era = era
 	player_deck_data = chosen_deck
 	_refresh_draw_deck_theme(chosen_deck)
-	tutorial_mode = is_tutorial
+	var req_lesson := str(run_loadout.get("tutorial_lesson_id", ""))
+	is_practice_duel = (req_lesson == "PRACTICE_DUEL")
+	if req_lesson in ["TUT_1_FIRST_HAND", "TUT_2_POWER_SPECIALS", "TUT_3_COMBOS_SCORING"]:
+		active_tutorial_lesson_id = req_lesson
+		tutorial_mode = true
+		if _tutorial_director == null:
+			_tutorial_director = TutorialDirector.new()
+		_tutorial_director.start_lesson(req_lesson)
+	else:
+		active_tutorial_lesson_id = ""
+		tutorial_mode = is_tutorial and not is_practice_duel
 	tutorial_step = 0
 	tutorial_substep = 0
+	_tut_consequence_pending = false
+	_tut_paused = false
+	_match_unlock_tips_shown = 0
+	if is_instance_valid(_tut_nudge_pill):
+		_tut_nudge_pill.visible = false
+	if is_instance_valid(_tut_hint_btn):
+		_tut_hint_btn.visible = false
+	if is_instance_valid(_tut_pause_btn):
+		_tut_pause_btn.visible = false
+	if is_instance_valid(_tut_skip_lesson_btn):
+		_tut_skip_lesson_btn.visible = false
 	_tutorial_action_done = ""
 	_active_unlock_tip_id = ""
 	_unlock_tip_queue.clear()
@@ -10412,12 +10882,12 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		unlock_tip_panel.visible = false
 	_focus_zoom_timer = 0.0
 	_hide_spirko_tip_popup()
-	if is_tutorial:
+	if tutorial_mode:
 		active_run_profile = {}
 	else:
 		var prof_in = run_loadout.get("profile", null)
 		active_run_profile = prof_in if (prof_in is Dictionary and not prof_in.is_empty()) else Catalog.load_profile()
-	if is_tutorial:
+	if tutorial_mode:
 		run_custom_cards = []
 		run_active_relics = []
 		run_table_relics = []
@@ -10643,11 +11113,11 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	_set_score_breakdown_chips([])
 	_refresh_suit_modal_labels()
 
-	target_score = int(run_loadout.get("target_score", era.get("target", 90)))
+	target_score = 45 if is_practice_duel else int(run_loadout.get("target_score", era.get("target", 90)))
 	var sb_raw := int(chosen_deck.get("start_bonus_pts", 0))
-	player_score = 0 if is_tutorial else mini(10, int(sb_raw / 3) + (5 if "REL_IRON_BOOT" in run_active_relics else 0) + (active_retry_blessing * 5))
+	player_score = 0 if (tutorial_mode or is_practice_duel) else mini(10, int(sb_raw / 3) + (5 if "REL_IRON_BOOT" in run_active_relics else 0) + (active_retry_blessing * 5))
 	var ai_headstart := 0
-	if not is_tutorial:
+	if not tutorial_mode and not is_practice_duel:
 		if active_boss_mod == "IRON_WALL":
 			ai_headstart = 15
 		elif active_boss_mod in ["DON_RACKETEER", "ENDLESS_TITAN"]:
@@ -10845,13 +11315,21 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	_apply_hand_materials(player_glove_right_mesh, p_mat, p_slv, p_met)
 
 	var deck_lbl: String = _tr(str(chosen_deck.get("name", "Traveler's Tavern Deck")), str(chosen_deck.get("name_cs", chosen_deck.get("name", "Poutníkův balíček"))))
-	if tutorial_mode:
+	if tutorial_mode and active_tutorial_lesson_id != "":
+		_deal_interactive_lesson_step(active_tutorial_lesson_id, 0)
+		_sync_interactive_lesson_hud(true)
+		table_status_label3d.text = ""
+	elif tutorial_mode:
 		_deal_tutorial_round()
 		_update_tutorial_callout_ui(0, true)
 		table_status_label3d.text = ""
 	else:
 		_deal_new_3d_round()
 		table_status_label3d.text = _get_stage_name_loc()
+		if is_practice_duel:
+			ai_max_hp = 8
+			ai_hp = 8
+			_sync_heartbeat_hp_displays(false)
 	_update_combo_hud(_tr("SCORE = CARD × COUNT", "SKÓRE = KARTA × POČET"), 0, 1.0, 0, false)
 
 	# Apply tutorial vs real duel node/HUD visibility right away so ghost/panels never leak into a fresh battle
@@ -11063,15 +11541,15 @@ func _setup_combat_bark_pill() -> void:
 		return
 	_combat_bark_panel = PanelContainer.new()
 	_combat_bark_panel.name = "CombatBarkPanel"
-	_combat_bark_panel.anchor_left = 0.0
-	_combat_bark_panel.anchor_right = 0.0
+	_combat_bark_panel.anchor_left = 0.5
+	_combat_bark_panel.anchor_right = 0.5
 	_combat_bark_panel.anchor_top = 0.0
 	_combat_bark_panel.anchor_bottom = 0.0
-	_combat_bark_panel.custom_minimum_size = Vector2(240.0, 0.0)
-	_combat_bark_panel.offset_left = 540.0
-	_combat_bark_panel.offset_top = 112.0
-	_combat_bark_panel.offset_right = 860.0
-	_combat_bark_panel.offset_bottom = 178.0
+	_combat_bark_panel.custom_minimum_size = Vector2(280.0, 0.0)
+	_combat_bark_panel.offset_left = -165.0
+	_combat_bark_panel.offset_top = 84.0
+	_combat_bark_panel.offset_right = 165.0
+	_combat_bark_panel.offset_bottom = 150.0
 	_combat_bark_panel.z_index = 42
 	_combat_bark_panel.visible = false
 	_combat_bark_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -11498,11 +11976,11 @@ func _perform_opening_veto_duel() -> void:
 	_spawn_score_popup(_tr("DUEL VETOED!", "HRA VETOVÁNA!"), Color(1.0, 0.72, 0.42), true)
 	emit_signal("exit_to_map_requested")
 
-func _make_card_dict(s_id: String, r_id: String) -> Dictionary:
+func _make_card_dict(s_id: String, r_id: String, ed_id: String = "NORMAL") -> Dictionary:
 	for r in RANKS:
 		if r["id"] == r_id:
-			return {"suit": s_id, "rank": r_id, "pts": r["pts"], "rname": _get_rank_name(r_id)}
-	return {"suit": s_id, "rank": "8", "pts": 8, "rname": _get_rank_name("8")}
+			return {"suit": s_id, "rank": r_id, "pts": r["pts"], "rname": _get_rank_name(r_id), "edition": ed_id}
+	return {"suit": s_id, "rank": "8", "pts": 8, "rname": _get_rank_name("8"), "edition": ed_id}
 
 func _deal_tutorial_pre_veto_hand() -> void:
 	player_hand = [
@@ -12243,6 +12721,19 @@ func _prewarm_battle_shaders_and_fx() -> void:
 		CARD_FX_SHADER,
 		CharacterRig3D.WOODCUT_SHADER,
 		CHALICE_FIRE_SHADER,
+		PowerCardShowcase.OUTLINE_SHADER,
+		PowerCardShowcase.SHADER_CEL,
+		PowerCardShowcase.SHADER_BLADE,
+		PowerCardShowcase.SHADER_LIVING_25D,
+		PowerCardShowcase.SHADER_HANDDRAWN,
+		PowerCardShowcase.SHADER_HANDDRAWN_OUTLINE,
+		PowerCardShowcase.SHADER_GLASS_3D,
+		PowerCardShowcase.SHADER_FLUID_3D,
+		PowerCardShowcase.SHADER_WIND_PLUME,
+		PowerCardShowcase.SHADER_WALL_SHIFT,
+		PowerCardShowcase.SHADER_FLAME_3D,
+		PowerCardShowcase.SHADER_WISP,
+		PowerCardShowcase.SHADER_ANTIQUE_MIRROR,
 	]
 	for si in range(sh_list.size()):
 		var sh := sh_list[si]
@@ -12898,7 +13389,8 @@ func _process(delta: float) -> void:
 		var base_pitch := cam.rotation_degrees.x - cam_prev_pitch_kick
 		var base_fov := cam.fov - cam_prev_fov_kick
 		if cam_kick_shake > 0.001:
-			cam_spring.pos_vel += Vector3(sin(t * 42.0), cos(t * 37.0), 0.0) * (cam_kick_shake * 0.35)
+			if not UiMotion.is_reduced_motion():
+				cam_spring.pos_vel += Vector3(sin(t * 42.0), cos(t * 37.0), 0.0) * (cam_kick_shake * 0.35)
 			cam_kick_shake = maxf(0.0, cam_kick_shake - delta * 8.0)
 		cam_spring.step(delta)
 		cam_spring.apply_to_camera(cam)
@@ -13495,19 +13987,26 @@ func _open_pile_inspector_modal(show_draw: bool = true) -> void:
 
 
 func _auto_save_mid_battle_snapshot() -> void:
-	if tutorial_mode or not visible or player_hp <= 0 or ai_hp <= 0 or player_score >= target_score or ai_score >= target_score:
+	if tutorial_mode or is_practice_duel or not visible or player_hp <= 0 or ai_hp <= 0 or player_score >= target_score or ai_score >= target_score:
 		return
 	var snap := RulesEng.serialize_battle_snapshot({
 		"seed": match_seed,
 		"era_id": str(active_era.get("id", "antika")),
 		"stage_idx": int(active_stage_data.get("stage_idx", 0)),
 		"endless_ante": active_endless_ante,
+		"contract_id": active_contract_id,
+		"encounter_rule": active_encounter_rule,
+		"objective_type": active_objective_type,
+		"wager_gold": int(active_stage_data.get("target_gold", 60)),
 		"player_score": player_score,
 		"ai_score": ai_score,
 		"target_score": target_score,
 		"player_hp": player_hp,
 		"ai_hp": ai_hp,
 		"player_shields": player_shields,
+		"ai_shields": ai_shields,
+		"current_round_num": current_round_num,
+		"duel_gold_delta": duel_gold_delta,
 		"turn_count": match_turn_count,
 		"active_suit_id": active_suit_id,
 		"pending_draw": pending_draw,
@@ -13525,7 +14024,10 @@ func resume_mid_battle_snapshot(snap: Dictionary, era: Dictionary, chosen_deck: 
 	var r_era_id := str(era.get("id", "antika"))
 	var st_list: Array = Catalog.ERA_STAGES.get(r_era_id, [])
 	var r_sidx := clampi(int(snap.get("stage_idx", 0)), 0, maxi(0, st_list.size() - 1))
-	var r_st_data: Dictionary = st_list[r_sidx] if not st_list.is_empty() else {}
+	var r_st_data: Dictionary = st_list[r_sidx].duplicate(true) if not st_list.is_empty() else {}
+	var r_cid := str(snap.get("contract_id", ""))
+	if r_cid != "":
+		r_st_data["contract_id"] = r_cid
 	var loadout := {
 		"profile": prof,
 		"custom_cards": prof.get("custom_cards", []),
@@ -13542,6 +14044,11 @@ func resume_mid_battle_snapshot(snap: Dictionary, era: Dictionary, chosen_deck: 
 		"seed": int(snap.get("seed", 0)),
 	}
 	start_3d_battle(era, chosen_deck, false, loadout)
+	active_contract_id = r_cid
+	if str(snap.get("encounter_rule", "")) != "":
+		active_encounter_rule = str(snap.get("encounter_rule", ""))
+	if str(snap.get("objective_type", "")) != "":
+		active_objective_type = str(snap.get("objective_type", "SCORE_RACE"))
 	player_score = int(snap.get("player_score", 0))
 	ai_score = int(snap.get("ai_score", 0))
 	display_player_score = float(player_score)
@@ -13549,6 +14056,9 @@ func resume_mid_battle_snapshot(snap: Dictionary, era: Dictionary, chosen_deck: 
 	player_hp = int(snap.get("player_hp", player_max_hp))
 	ai_hp = int(snap.get("ai_hp", ai_max_hp))
 	player_shields = int(snap.get("player_shields", 0))
+	ai_shields = int(snap.get("ai_shields", 0))
+	current_round_num = maxi(1, int(snap.get("current_round_num", 1)))
+	duel_gold_delta = int(snap.get("duel_gold_delta", 0))
 	match_turn_count = int(snap.get("turn_count", 1))
 	active_suit_id = str(snap.get("active_suit_id", "CERVEN"))
 	pending_draw = int(snap.get("pending_draw", 0))
@@ -13565,6 +14075,7 @@ func resume_mid_battle_snapshot(snap: Dictionary, era: Dictionary, chosen_deck: 
 	_sync_heartbeat_hp_displays(false)
 	_rebuild_all_3d_hands()
 	_refresh_table_labels()
+	_refresh_encounter_rule_hud()
 
 
 func _recompute_hand_fan_bases() -> void:
@@ -14028,7 +14539,20 @@ func _toggle_stage_card(idx: int) -> void:
 func _launch_staged_stack() -> void:
 	if not is_player_turn or busy_animating or staged_card_indices.is_empty():
 		return
-	if tutorial_mode and tutorial_step == 4 and staged_card_indices.size() < 2:
+	if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
+		if _tut_paused or _tut_consequence_pending:
+			return
+		var sranks: Array = []
+		for si_r in staged_card_indices:
+			if si_r >= 0 and si_r < player_hand.size():
+				sranks.append(str(player_hand[si_r].get("rank", "")))
+		var v_combo := _tutorial_director.validate_attempt({"action": "slam_combo", "ranks": sranks}, opts_language)
+		if not bool(v_combo.get("accepted", true)):
+			emit_signal("play_sfx_requested", "error")
+			_show_tut_nudge(str(v_combo.get("nudge_title", "")), str(v_combo.get("nudge_body", "")), true)
+			_sync_interactive_lesson_hud(false)
+			return
+	elif tutorial_mode and tutorial_step == 4 and staged_card_indices.size() < 2:
 		_whisper_tutorial_nudge(_tr("Stage both EIGHTS (8) before playing the Combo!", "Označ obě OSMIČKY (8) před zahráním komba!"))
 		return
 	if tutorial_mode and tutorial_step == 5 and staged_card_indices.size() < 2:
@@ -14605,7 +15129,36 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> void:
 	if c_idx < 0 or c_idx >= player_hand.size() or busy_animating or not is_player_turn:
 		return
-	if tutorial_mode and tutorial_step == 1:
+	if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
+		if _tut_paused or _tut_consequence_pending:
+			return
+		var l_spec := _tutorial_director.get_current_step_spec(opts_language)
+		var exp_a := str(l_spec.get("expected_action", ""))
+		var lcard: Dictionary = player_hand[c_idx]
+		if exp_a in ["slam_eight_combo", "slam_ace_combo"]:
+			var req_r := "8" if exp_a == "slam_eight_combo" else "E"
+			if c_idx in staged_card_indices:
+				if staged_card_indices.size() >= 2:
+					_launch_staged_stack()
+				else:
+					_show_tut_nudge(_tr("One staged!", "Jedna karta označena!"), _tr("Now right-click or click the OTHER matching card, then Slam Combo!", "Teď klikni nebo pravým tlačítkem označ i DRUHOU stejnou kartu!"), false)
+				return
+			if str(lcard.get("rank", "")) == req_r:
+				_toggle_stage_card(c_idx)
+				return
+		var v_res := _tutorial_director.validate_attempt({
+			"action": "play_card",
+			"playable": _can_play(lcard),
+			"rank": str(lcard.get("rank", "")),
+			"suit": str(lcard.get("suit", "")),
+			"power_id": str(lcard.get("power_id", "")),
+		}, opts_language)
+		if not bool(v_res.get("accepted", true)):
+			emit_signal("play_sfx_requested", "error")
+			_show_tut_nudge(str(v_res.get("nudge_title", "")), str(v_res.get("nudge_body", "")), true)
+			_sync_interactive_lesson_hud(false)
+			return
+	elif tutorial_mode and tutorial_step == 1:
 		if tutorial_substep == 0:
 			_whisper_tutorial_nudge(_tr("Try vetoing your opening hand first: press [V] or click Veto Hand!", "Nejdřív si vyzkoušej výměnu úvodní ruky: stiskni [V] nebo klikni na Vetovat karty!"))
 		elif tutorial_substep == 1:
@@ -16545,10 +17098,20 @@ func _try_quick_draw_action() -> bool:
 		emit_signal("play_sfx_requested", "ui_click")
 		return true
 	if tutorial_mode:
-		var allow_draw_tut := (tutorial_step == 2 and tutorial_substep == 1) or tutorial_step >= 8
-		if not allow_draw_tut:
-			_whisper_tutorial_nudge(_tr("Follow the current tutorial task first!", "Splň nejdřív aktuální krok tutoriálu!"))
-			return true
+		if active_tutorial_lesson_id != "" and _tutorial_director != null:
+			if _tut_paused or _tut_consequence_pending:
+				return true
+			var vd := _tutorial_director.validate_attempt({"action": "draw_card"}, opts_language)
+			if not bool(vd.get("accepted", true)):
+				emit_signal("play_sfx_requested", "error")
+				_show_tut_nudge(str(vd.get("nudge_title", "")), str(vd.get("nudge_body", "")), true)
+				_sync_interactive_lesson_hud(false)
+				return true
+		else:
+			var allow_draw_tut := (tutorial_step == 2 and tutorial_substep == 1) or tutorial_step >= 8
+			if not allow_draw_tut:
+				_whisper_tutorial_nudge(_tr("Follow the current tutorial task first!", "Splň nejdřív aktuální krok tutoriálu!"))
+				return true
 	emit_signal("play_sfx_requested", "ui_click")
 	_player_draw_from_3d_deck()
 	return true
@@ -16966,6 +17529,13 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		if is_cinematic_play:
 			_run_rival_turn_with_cinematic(my_ai_seq)
 			return
+		if opts_game_pace == "relaxed" or is_practice_duel or int(active_stage_data.get("stage_idx", 0)) == 0:
+			var p_obj := _get_suit_obj(str(peek_c.get("suit", "CERVEN")))
+			var p_rdisp := _get_rank_name(str(peek_c.get("rank", "")))
+			table_status_label3d.text = _tr("Rival plays %s %s...", "Soupeř hraje %s %s...") % [p_obj["sym"], p_rdisp]
+			await get_tree().create_timer(_pace(0.28)).timeout
+			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible or play_idx >= ai_hand.size():
+				return
 		var c: Dictionary = ai_hand[play_idx]
 		var c_cls := peek_cls
 		var ai_pts := _apply_ai_card_play_state(play_idx)
@@ -17065,7 +17635,16 @@ func _choose_ai_play_idx() -> int:
 			pending_king_challenge.clear()
 
 	if play_idx == -1:
-		if tutorial_mode and tutorial_step == 3:
+		if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
+			if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 0:
+				play_idx = -1
+			else:
+				for i in range(ai_hand.size()):
+					var lac: Dictionary = ai_hand[i]
+					if _can_play(lac) and not (str(lac.get("rank", "")) in ["7", "E", "H"]):
+						play_idx = i
+						break
+		elif tutorial_mode and tutorial_step == 3:
 			play_idx = -1
 		elif tutorial_mode and tutorial_step <= 6:
 			for i in range(ai_hand.size()):
@@ -17384,6 +17963,9 @@ func _finish_ai_3d_turn() -> void:
 	is_player_turn = true
 	relic_mgr.reset_turn()
 	if tutorial_mode:
+		if active_tutorial_lesson_id != "" and _tutorial_director != null:
+			_advance_interactive_lesson_after_play()
+			return
 		if tutorial_step <= 6:
 			pending_draw = 0
 			pending_skip = false
@@ -19341,7 +19923,11 @@ func _check_win_or_redeal() -> bool:
 		completed_rounds += 1
 		round_cycled = true
 	if player_hand.is_empty():
-		if tutorial_mode and tutorial_step == 7:
+		if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
+			_advance_interactive_lesson_after_play()
+			_refresh_table_labels()
+			return true
+		elif tutorial_mode and tutorial_step == 7:
 			_spawn_score_popup(_tr("★ 0 CARDS — ROUND WON! (+120 & ×2.44)", "★ 0 KARET — KOLO VYHRÁNO! (+120 & ×2.44)"), Color(1.0, 0.88, 0.34), true)
 			_advance_tutorial_to(8)
 			_refresh_table_labels()
@@ -19464,6 +20050,7 @@ func _check_win_or_redeal() -> bool:
 			"stage_idx": int(active_stage_data.get("stage_idx", 0)),
 			"era_id": str(active_era.get("id", "stredovek")),
 			"endless_ante": active_endless_ante,
+			"is_practice_duel": is_practice_duel,
 			"contract_id": active_contract_id,
 			"encounter_rule": active_encounter_rule,
 			"npc_personality": active_npc_personality,
@@ -19506,6 +20093,7 @@ func _check_win_or_redeal() -> bool:
 			})
 		emit_signal("match_lost_details", {
 			"score": player_score,
+			"is_practice_duel": is_practice_duel,
 			"carry_out_score": player_score,
 			"player_hp": player_hp,
 			"player_max_hp": player_max_hp,
@@ -19891,6 +20479,53 @@ func _draw_tutorial_arrow_overlay() -> void:
 	var emerald := LialoTheme.CLASS_THIEF.lightened(0.20)
 	var crimson := LialoTheme.ACCENT_CRIMSON.lightened(0.18)
 
+	if active_tutorial_lesson_id != "" and _tutorial_director != null:
+		var spec := _tutorial_director.get_current_step_spec(opts_language)
+		var tk := str(spec.get("target_kind", ""))
+		var trk := str(spec.get("target_rank", ""))
+		if tk == "draw_deck" and is_instance_valid(draw_deck_root):
+			var pdk = _project_world_to_hud(draw_deck_root.global_position + Vector3(0.0, 0.08, 0.0))
+			if pdk is Vector2:
+				_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pdk, Vector2(48.0, -68.0), _tr("Draw [S]", "Lízni [S]"), cyan)
+		elif tk == "card_rank":
+			for i in range(mini(player_hand.size(), player_card_nodes.size())):
+				if str(player_hand[i].get("rank", "")) == trk and is_instance_valid(player_card_nodes[i]):
+					var pcr = _project_world_to_hud(player_card_nodes[i].global_position + Vector3(0.0, 0.075, 0.0))
+					if pcr is Vector2:
+						_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pcr, Vector2(0.0, -76.0), _tr("Play This", "Zahraj"), emerald)
+					break
+		elif tk == "power_card":
+			for i in range(mini(player_hand.size(), player_card_nodes.size())):
+				if str(player_hand[i].get("power_id", "")) != "" and is_instance_valid(player_card_nodes[i]):
+					var ppw = _project_world_to_hud(player_card_nodes[i].global_position + Vector3(0.0, 0.075, 0.0))
+					if ppw is Vector2:
+						_draw_tutorial_callout_arrow(tutorial_arrow_overlay, ppw, Vector2(0.0, -78.0), _tr("Power Card", "Mocná karta"), gold)
+					break
+		elif tk == "tactical_pair":
+			var t_n := 0
+			for i in range(mini(player_hand.size(), player_card_nodes.size())):
+				if str(player_hand[i].get("rank", "")) in ["8", "10"] and is_instance_valid(player_card_nodes[i]):
+					var ptc = _project_world_to_hud(player_card_nodes[i].global_position + Vector3(0.0, 0.075, 0.0))
+					if ptc is Vector2:
+						_draw_tutorial_callout_arrow(tutorial_arrow_overlay, ptc, Vector2(-36.0 if t_n == 0 else 36.0, -74.0), _tr("Shield", "Štít") if t_n == 0 else _tr("Gold", "Zlato"), cyan if t_n == 0 else gold)
+					t_n += 1
+		elif tk == "combo_rank":
+			var c_n := 0
+			for i in range(mini(player_hand.size(), player_card_nodes.size())):
+				if str(player_hand[i].get("rank", "")) == trk and is_instance_valid(player_card_nodes[i]):
+					var pcb = _project_world_to_hud(player_card_nodes[i].global_position + Vector3(0.0, 0.075, 0.0))
+					if pcb is Vector2:
+						_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pcb, Vector2(-38.0 if c_n == 0 else 38.0, -74.0), _tr("RMB Stage", "Pravý klik"), gold)
+					c_n += 1
+		elif tk == "any_playable":
+			for i in range(mini(player_hand.size(), player_card_nodes.size())):
+				if _can_play(player_hand[i]) and is_instance_valid(player_card_nodes[i]):
+					var pan = _project_world_to_hud(player_card_nodes[i].global_position + Vector3(0.0, 0.075, 0.0))
+					if pan is Vector2:
+						_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pan, Vector2(0.0, -76.0), _tr("Win Here!", "Vyhraj!"), emerald)
+					break
+		return
+
 	match tutorial_step:
 		1:
 			if tutorial_substep == 0 and veto_standalone_panel and veto_standalone_panel.visible:
@@ -20105,6 +20740,8 @@ func _present_unlock_tip(tip_data: Dictionary) -> void:
 func _dismiss_unlock_tip() -> void:
 	if _active_unlock_tip_id != "":
 		Catalog.mark_unlock_tip_seen(active_run_profile, _active_unlock_tip_id)
+		if not tutorial_mode and not is_practice_duel and not active_run_profile.is_empty():
+			Catalog.save_profile(active_run_profile)
 		_active_unlock_tip_id = ""
 	_active_unlock_tip_data.clear()
 	if is_instance_valid(unlock_tip_panel):
@@ -20116,88 +20753,85 @@ func _dismiss_unlock_tip() -> void:
 		_present_unlock_tip(next_tip)
 
 func _check_battle_unlock_tips() -> void:
-	if tutorial_mode:
+	if tutorial_mode or is_practice_duel or _match_unlock_tips_shown >= 1:
 		return
 	var era_cur := str(active_era.get("id", "antika"))
 	var st_cur := int(active_stage_data.get("stage_idx", 0))
-	if era_cur == "antika" and st_cur == 0 and not opts_veteran_unlock_all:
+	var tip_shown := false
+	if era_cur == "antika" and st_cur == 0 and not opts_veteran_unlock_all and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_core_prsi"):
 		_try_show_unlock_tip(
 			"unlock_core_prsi",
-			"✦ CORE PRŠÍ & COMBO SLAMS", "✦ ZÁKLADY PRŠÍ & KOMBO ÚDERY",
-			"Match the top suit or rank. Right-click (or [E]) matching ranks to slam 2×–4× Combos! Win by hitting Target Score OR shedding your hand.",
-			"Přilož stejnou barvu nebo hodnotu. Pravým klikem (nebo [E]) spoj stejné karty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO vyprázdněním ruky.",
+			_tr("✦ CORE PRŠÍ & COMBO SLAMS", "✦ ZÁKLADY PRŠÍ & KOMBO ÚDERY"), _tr("✦ CORE PRŠÍ & COMBO SLAMS", "✦ ZÁKLADY PRŠÍ & KOMBO ÚDERY"),
+			_tr("Match the top suit or rank. Right-click (or [E]) matching ranks to slam 2×–4× Combos! Win by hitting Target Score OR knocking rival HP to 0.", "Přilož stejnou barvu nebo hodnotu. Pravým klikem (nebo [E]) spoj stejné karty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO sražením HP soupeře na 0."),
+			_tr("Match the top suit or rank. Right-click (or [E]) matching ranks to slam 2×–4× Combos! Win by hitting Target Score OR knocking rival HP to 0.", "Přilož stejnou barvu nebo hodnotu. Pravým klikem (nebo [E]) spoj stejné karty do 2×–4× komba! Vyhraješ dosažením Cíle bodů NEBO sražením HP soupeře na 0."),
 			Color(0.96, 0.80, 0.36)
 		)
+		_match_unlock_tips_shown += 1
 		return
-	if current_round_num == 1 and not opening_turn_committed:
-		_try_show_unlock_tip(
-			"unlock_veto_and_bet",
-			"✦ VETO & SWORD WAGER", "✦ VETO A SÁZKA MEČEM",
-			"Before Turn 1, you can Veto your hand once [V], decline the duel, or switch to the Table [TAB] and click your 3D Sword to stake it!",
-			"Před 1. tahem můžeš 1× vetovat ruku [V], odmítnout duel, nebo přepnout na Stůl [TAB] a klikem na 3D Meč ho vsadit!",
-			Color(0.96, 0.80, 0.36)
-		)
-	if active_boss_mod != "":
+	if active_boss_mod != "" and st_cur >= 3 and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_boss_stage"):
 		_try_show_unlock_tip(
 			"unlock_boss_stage",
-			"✦ BOSS ENCOUNTER", "✦ SOUBOJ S BOSSEM",
-			"Bosses have special rules & an armored Boss Heart! Hover the Boss Plaque on the table for counterplay tips.",
-			"Bossové mají speciální pravidla a obrněné Boss Srdce! Najeď myší na plaketu Bosse na stole pro radu.",
+			_tr("✦ BOSS ENCOUNTER", "✦ SOUBOJ S BOSSEM"), _tr("✦ BOSS ENCOUNTER", "✦ SOUBOJ S BOSSEM"),
+			_tr("Bosses have special rules & an armored Boss Heart! Hover the Boss Plaque on the table for counterplay tips.", "Bossové mají speciální pravidla a obrněné Boss Srdce! Najeď myší na plaketu Bosse na stole pro radu."),
+			_tr("Bosses have special rules & an armored Boss Heart! Hover the Boss Plaque on the table for counterplay tips.", "Bossové mají speciální pravidla a obrněné Boss Srdce! Najeď myší na plaketu Bosse na stole pro radu."),
 			Color(1.0, 0.56, 0.26)
 		)
-	if not run_table_relics.is_empty():
-		_try_show_unlock_tip(
-			"unlock_table_relic",
-			"✦ TABLETOP RELICS", "✦ STOLNÍ RELIKVIE",
-			"3D Relics sit on the table! Press [TAB] to inspect them or click active ones for bonuses (max 3 uses!).",
-			"3D Relikvie leží na stole! Klávesou [TAB] si je prohlédni a aktivuj bonusy (max 3 použití!).",
-			Color(0.46, 0.88, 1.0)
-		)
+		_match_unlock_tips_shown += 1
+		return
 	for hc in player_hand:
 		var pid := str(hc.get("power_id", ""))
-		if pid != "":
-			var pc_en := Catalog.get_power_card_loc(pid, "en")
-			var pc_cs := Catalog.get_power_card_loc(pid, "cs")
-			var nm_en := str(pc_en.get("name", pid))
-			var nm_cs := str(pc_cs.get("name", pid))
-			var d_en := str(pc_en.get("desc", pc_en.get("power_line", "Special Power Card!")))
-			var d_cs := str(pc_cs.get("desc", pc_cs.get("power_line", "Speciální Mocná karta!")))
-			var pcol: Color = hc.get("accent", pc_en.get("accent", Color(1.0, 0.38, 0.52)))
+		if pid != "" and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_spec_" + pid):
+			var pc_loc := Catalog.get_power_card_loc(pid, opts_language)
+			var nm_loc := str(pc_loc.get("name", pid))
+			var d_loc := str(pc_loc.get("desc", pc_loc.get("power_line", _tr("Special Power Card!", "Speciální Mocná karta!"))))
+			var pcol: Color = hc.get("accent", pc_loc.get("accent", Color(1.0, 0.38, 0.52)))
 			_try_show_unlock_tip(
 				"unlock_spec_" + pid,
-				"✦ " + nm_en.to_upper(), "✦ " + nm_cs.to_upper(),
-				d_en,
-				d_cs,
-				pcol
+				"✦ " + nm_loc.to_upper(), "✦ " + nm_loc.to_upper(),
+				d_loc, d_loc, pcol
 			)
+			_match_unlock_tips_shown += 1
+			tip_shown = true
+			break
 		var ed := Catalog.normalize_card_class(str(hc.get("edition", "NORMAL")))
-		match ed:
-			"MAGE":
-				_try_show_unlock_tip("unlock_edition_mage", "✦ MAGE EDITION CARD", "✦ EDICE MÁG", "Mage cards charge up while held in your hand — hold them to amplify their power!", "Karty Mága se nabíjí, dokud je držíš v ruce — podrž je pro silnější efekt!", Color(0.42, 0.84, 1.0))
-			"KNIGHT":
-				_try_show_unlock_tip("unlock_edition_knight", "✦ KNIGHT EDITION CARD", "✦ EDICE RYTÍŘ", "Knight cards grant protective Shields and armored synergy against Rival attacks!", "Karty Rytíře dávají ochranné Štíty a brání tě proti útokům soupeře!", Color(0.74, 0.86, 1.0))
-			"MERCHANT":
-				_try_show_unlock_tip("unlock_edition_merchant", "✦ MERCHANT EDITION CARD", "✦ EDICE KUPEC", "Merchant cards mine bonus Florins (Gold) when played so you can afford Forge upgrades!", "Karty Kupce těží bonusové Zlaťáky při zahrání pro nákupy v Kovárně!", Color(1.0, 0.84, 0.30))
-			"THIEF":
-				_try_show_unlock_tip("unlock_edition_thief", "✦ THIEF EDITION CARD", "✦ EDICE ZLODĚJ", "Thief cards siphon points or steal tempo directly from your Rival!", "Karty Zloděje kradou body nebo tempo přímo od soupeře!", Color(0.86, 0.48, 1.0))
-		var r := str(hc.get("rank", ""))
-		match r:
-			"7":
-				_try_show_unlock_tip("unlock_rank_7", "✦ SEVEN (7) — BLOOD TAX +2", "✦ SEDMA (7) — KRVAVÁ DAŇ +2", "Forces the Rival to draw +2 cards (stacks +2/+4/+6 if countered with another 7)!", "Přinutí soupeře líznout +2 karty (řetězí se +2/+4/+6, pokud ji přebije další 7)!", Color(1.0, 0.34, 0.28))
-			"8":
-				_try_show_unlock_tip("unlock_rank_8", "✦ EIGHT (8) — COMBO CHAIN", "✦ OSMA (8) — ŘETĚZOVÉ KOMBO", "Right-click multiple 8s in your hand to stage & slam a massive multi-card combo!", "Pravým tlačítkem naklikni více Osmiček v ruce a zahraj drtivé kombo!", Color(0.36, 0.88, 1.0))
-			"9":
-				_try_show_unlock_tip("unlock_rank_9", "✦ NINE (9) — ARCANE CHARGE", "✦ DEVÍTKA (9) — MAGICKÉ NABITÍ", "Playing a 9 charges all Mage cards in your hand and grants +1 Redraw!", "Zahrání Devítky (9) nabije všechny karty Mága v ruce a přidá +1 Výměnu (Redraw)!", Color(0.44, 0.86, 1.0))
-			"10":
-				_try_show_unlock_tip("unlock_rank_10", "✦ TEN (10) — FLORIN MINT", "✦ DESÍTKA (10) — ZLAŤÁKOVÁ RAŽBA", "Playing a 10 mints +10 Gold (Florins) into your pouch for the Shop!", "Zahrání Desítky (10) ti přidá +10 Zlaťáků do měšce na nákupy v Obchodě!", Color(1.0, 0.84, 0.30))
-			"D":
-				_try_show_unlock_tip("unlock_rank_D", "✦ JACK (D) — GUARD SHIELD", "✦ SPODEK (D) — OCHRANNÝ ŠTÍT", "Playing a Jack (D) grants +1 Guard Shield that blocks incoming ♥ HP damage!", "Zahrání Spodka (D) přidá +1 Ochranný štít, který vykryje příchozí zranění ♥ HP!", Color(0.72, 0.88, 1.0))
-			"H":
-				_try_show_unlock_tip("unlock_rank_H", "✦ QUEEN (H) — WILD SUIT", "✦ SVRŠEK (H) — ZMĚNA BARVY", "Queen (H) is Wild! Play it on any card (except an unblocked 7) to choose the new active Suit.", "Svršek (H) je žolík! Zahraj ho na cokoliv (mimo neblokované 7) a zvol novou barvu.", Color(0.96, 0.56, 0.92))
-			"K":
-				_try_show_unlock_tip("unlock_rank_K", "✦ KING (K) — KING CHALLENGE", "✦ KRÁL (K) — KRÁLOVSKÁ VÝZVA", "Playing a King (K) launches a King Challenge dealing 1–3 ♥ HP damage to your Rival!", "Zahrání Krále (K) spustí Královskou výzvu za 1–3 ♥ HP poškození soupeři!", Color(1.0, 0.44, 0.36))
-			"E":
-				_try_show_unlock_tip("unlock_rank_E_triple", "✦ TRIPLE ACE — INSTANT KILL!", "✦ 3× ESO — OKAMŽITÁ SMRT!", "Stack 3 Aces (E) in one combo for an Instant Kill! In Multiplayer, it kills your chosen target!", "Spoj 3 Esa (E) do jednoho komba pro Okamžitou smrt! V Multiplayeru zabije zvoleného soupeře!", Color(1.0, 0.32, 0.36))
+		if ed == "MAGE" and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_edition_mage"):
+			_try_show_unlock_tip("unlock_edition_mage", _tr("✦ MAGE EDITION CARD", "✦ EDICE MÁG"), _tr("✦ MAGE EDITION CARD", "✦ EDICE MÁG"), _tr("Mage cards charge up while held in your hand — hold them to amplify their power!", "Karty Mága se nabíjí, dokud je držíš v ruce — podrž je pro silnější efekt!"), _tr("Mage cards charge up while held in your hand — hold them to amplify their power!", "Karty Mága se nabíjí, dokud je držíš v ruce — podrž je pro silnější efekt!"), Color(0.42, 0.84, 1.0))
+			_match_unlock_tips_shown += 1
+			return
+		elif ed == "KNIGHT" and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_edition_knight"):
+			_try_show_unlock_tip("unlock_edition_knight", _tr("✦ KNIGHT EDITION CARD", "✦ EDICE RYTÍŘ"), _tr("✦ KNIGHT EDITION CARD", "✦ EDICE RYTÍŘ"), _tr("Knight cards build protective Shield charges (at 3/3 you gain +1 full Shield) against Rival attacks!", "Karty Rytíře nabíjejí ochranný Štít (při 3/3 získáš +1 celý Štít) proti útokům soupeře!"), _tr("Knight cards build protective Shield charges (at 3/3 you gain +1 full Shield) against Rival attacks!", "Karty Rytíře nabíjejí ochranný Štít (při 3/3 získáš +1 celý Štít) proti útokům soupeře!"), Color(0.74, 0.86, 1.0))
+			_match_unlock_tips_shown += 1
+			return
+		elif ed == "MERCHANT" and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_edition_merchant"):
+			_try_show_unlock_tip("unlock_edition_merchant", _tr("✦ MERCHANT EDITION CARD", "✦ EDICE KUPEC"), _tr("✦ MERCHANT EDITION CARD", "✦ EDICE KUPEC"), _tr("Merchant cards mint bonus Florins (Gold) when played so you can afford Forge & Shop upgrades!", "Karty Kupce těží bonusové Zlaťáky při zahrání pro nákupy v Obchodě!"), _tr("Merchant cards mint bonus Florins (Gold) when played so you can afford Forge & Shop upgrades!", "Karty Kupce těží bonusové Zlaťáky při zahrání pro nákupy v Obchodě!"), Color(1.0, 0.84, 0.30))
+			_match_unlock_tips_shown += 1
+			return
+		elif ed == "THIEF" and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_edition_thief"):
+			_try_show_unlock_tip("unlock_edition_thief", _tr("✦ THIEF EDITION CARD", "✦ EDICE ZLODĚJ"), _tr("✦ THIEF EDITION CARD", "✦ EDICE ZLODĚJ"), _tr("Thief cards siphon points or steal tempo directly from your Rival!", "Karty Zloděje kradou body nebo tempo přímo od soupeře!"), _tr("Thief cards siphon points or steal tempo directly from your Rival!", "Karty Zloděje kradou body nebo tempo přímo od soupeře!"), Color(0.86, 0.48, 1.0))
+			_match_unlock_tips_shown += 1
+			return
+	if tip_shown:
+		return
+	if not run_table_relics.is_empty() and current_round_num >= 1 and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_table_relic"):
+		_try_show_unlock_tip(
+			"unlock_table_relic",
+			_tr("✦ TABLETOP RELICS", "✦ STOLNÍ RELIKVIE"), _tr("✦ TABLETOP RELICS", "✦ STOLNÍ RELIKVIE"),
+			_tr("3D Relics sit on the table! Press [TAB] to inspect them or click active ones for bonuses.", "3D Relikvie leží na stole! Klávesou [TAB] si je prohlédni a aktivuj bonusy."),
+			_tr("3D Relics sit on the table! Press [TAB] to inspect them or click active ones for bonuses.", "3D Relikvie leží na stole! Klávesou [TAB] si je prohlédni a aktivuj bonusy."),
+			Color(0.46, 0.88, 1.0)
+		)
+		_match_unlock_tips_shown += 1
+		return
+	if current_round_num == 1 and not opening_turn_committed and st_cur >= 1 and not Catalog.has_seen_unlock_tip(active_run_profile, "unlock_veto_and_bet"):
+		_try_show_unlock_tip(
+			"unlock_veto_and_bet",
+			_tr("✦ VETO & SWORD WAGER", "✦ VETO A SÁZKA MEČEM"), _tr("✦ VETO & SWORD WAGER", "✦ VETO A SÁZKA MEČEM"),
+			_tr("Before Turn 1, you can Veto your hand once [V], decline the duel, or switch to the Table [TAB] and click your 3D Sword to stake it!", "Před 1. tahem můžeš 1× vetovat ruku [V], odmítnout duel, nebo přepnout na Stůl [TAB] a klikem na 3D Meč ho vsadit!"),
+			_tr("Before Turn 1, you can Veto your hand once [V], decline the duel, or switch to the Table [TAB] and click your 3D Sword to stake it!", "Před 1. tahem můžeš 1× vetovat ruku [V], odmítnout duel, nebo přepnout na Stůl [TAB] a klikem na 3D Meč ho vsadit!"),
+			Color(0.96, 0.80, 0.36)
+		)
+		_match_unlock_tips_shown += 1
+		return
 
 func _on_battle_viewport_resized() -> void:
 	_layout_tutorial_ghost_center_panel(0.0)

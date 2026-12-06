@@ -4,8 +4,40 @@ extends RefCounted
 ## Prevents truncated/corrupt files on mid-write crashes and preserves valid backups.
 
 
+static func resolve_path(path: String) -> String:
+	var test_dir := OS.get_environment("LIALO_TEST_PROFILE_DIR").strip_edges()
+	if test_dir != "" and path.begins_with("user://"):
+		var rel := path.substr("user://".length())
+		var abs_dir := test_dir.replace("\\", "/")
+		if not abs_dir.ends_with("/"):
+			abs_dir += "/"
+		if not DirAccess.dir_exists_absolute(abs_dir):
+			DirAccess.make_dir_recursive_absolute(abs_dir)
+		return abs_dir + rel
+	return path
+
+
+static func file_exists(path: String) -> bool:
+	return FileAccess.file_exists(resolve_path(path))
+
+
+static func remove_file(path: String) -> void:
+	_remove_if_exists(path)
+
+
+static func copy_file(src_path: String, dst_path: String) -> int:
+	var abs_src := ProjectSettings.globalize_path(resolve_path(src_path))
+	var abs_dst := ProjectSettings.globalize_path(resolve_path(dst_path))
+	var parent_dir := abs_dst.get_base_dir()
+	if not parent_dir.is_empty() and not DirAccess.dir_exists_absolute(parent_dir):
+		DirAccess.make_dir_recursive_absolute(parent_dir)
+	return DirAccess.copy_absolute(abs_src, abs_dst)
+
+
 static func save_config_atomic(path: String, cfg: ConfigFile, backup_path: String = "") -> int:
-	var tmp_path := path + ".tmp"
+	var rp := resolve_path(path)
+	var rbak := resolve_path(backup_path) if backup_path != "" else ""
+	var tmp_path := rp + ".tmp"
 	var err := cfg.save(tmp_path)
 	if err != OK:
 		push_error("SaveStore: failed writing temp config %s (err=%d)" % [tmp_path, err])
@@ -19,38 +51,42 @@ static func save_config_atomic(path: String, cfg: ConfigFile, backup_path: Strin
 		_remove_if_exists(tmp_path)
 		return verr
 
-	if backup_path != "" and FileAccess.file_exists(path):
+	if rbak != "" and FileAccess.file_exists(rp):
 		var cur_cfg := ConfigFile.new()
-		if cur_cfg.load(path) == OK:
-			DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(backup_path))
+		if cur_cfg.load(rp) == OK:
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(rp), ProjectSettings.globalize_path(rbak))
 
-	return _atomic_replace(tmp_path, path)
+	return _atomic_replace(tmp_path, rp)
 
 
 static func load_config_safe(path: String, backup_path: String = "", required_section: String = "") -> ConfigFile:
+	var rp := resolve_path(path)
+	var rbak := resolve_path(backup_path) if backup_path != "" else ""
 	var cfg := ConfigFile.new()
-	var err := cfg.load(path)
+	var err := cfg.load(rp)
 	var valid := (err == OK) and (required_section == "" or cfg.has_section(required_section))
 	if valid:
 		return cfg
 
-	if backup_path != "" and FileAccess.file_exists(backup_path):
+	if rbak != "" and FileAccess.file_exists(rbak):
 		var bcfg := ConfigFile.new()
-		if bcfg.load(backup_path) == OK and (required_section == "" or bcfg.has_section(required_section)):
-			push_warning("Primary save failed to load; recovered cleanly from backup: " + backup_path)
+		if bcfg.load(rbak) == OK and (required_section == "" or bcfg.has_section(required_section)):
+			push_warning("Primary save failed to load; recovered cleanly from backup: " + rbak)
 			return bcfg
 
 	return ConfigFile.new()
 
 
 static func save_json_atomic(path: String, data: Variant, backup_path: String = "") -> bool:
+	var rp := resolve_path(path)
+	var rbak := resolve_path(backup_path) if backup_path != "" else ""
 	var payload := JSON.stringify(data, "\t")
 	var parsed_check: Variant = JSON.parse_string(payload)
 	if parsed_check == null:
-		push_error("SaveStore: refusing to write unparseable JSON payload for %s" % path)
+		push_error("SaveStore: refusing to write unparseable JSON payload for %s" % rp)
 		return false
 
-	var tmp_path := path + ".tmp"
+	var tmp_path := rp + ".tmp"
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
 		push_error("SaveStore: failed opening temp JSON %s" % tmp_path)
@@ -65,38 +101,40 @@ static func save_json_atomic(path: String, data: Variant, backup_path: String = 
 		_remove_if_exists(tmp_path)
 		return false
 
-	if backup_path != "" and FileAccess.file_exists(path):
-		var cur_txt := FileAccess.get_file_as_string(path)
+	if rbak != "" and FileAccess.file_exists(rp):
+		var cur_txt := FileAccess.get_file_as_string(rp)
 		if not cur_txt.strip_edges().is_empty() and JSON.parse_string(cur_txt) != null:
-			DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(backup_path))
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(rp), ProjectSettings.globalize_path(rbak))
 
-	return _atomic_replace(tmp_path, path) == OK
+	return _atomic_replace(tmp_path, rp) == OK
 
 
 static func load_json_safe(path: String, backup_path: String = "") -> Variant:
-	if FileAccess.file_exists(path):
-		var txt := FileAccess.get_file_as_string(path)
+	var rp := resolve_path(path)
+	var rbak := resolve_path(backup_path) if backup_path != "" else ""
+	if FileAccess.file_exists(rp):
+		var txt := FileAccess.get_file_as_string(rp)
 		if not txt.strip_edges().is_empty():
 			var parsed: Variant = JSON.parse_string(txt)
 			if parsed != null:
 				return parsed
 
-	if backup_path != "" and FileAccess.file_exists(backup_path):
-		var btxt := FileAccess.get_file_as_string(backup_path)
+	if rbak != "" and FileAccess.file_exists(rbak):
+		var btxt := FileAccess.get_file_as_string(rbak)
 		if not btxt.strip_edges().is_empty():
 			var bparsed: Variant = JSON.parse_string(btxt)
 			if bparsed != null:
-				push_warning("Primary JSON save failed to load; recovered cleanly from backup: " + backup_path)
+				push_warning("Primary JSON save failed to load; recovered cleanly from backup: " + rbak)
 				return bparsed
 
 	return null
 
 
 static func _atomic_replace(tmp_path: String, dest_path: String) -> int:
-	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
-	var abs_dest := ProjectSettings.globalize_path(dest_path)
+	var abs_tmp := ProjectSettings.globalize_path(resolve_path(tmp_path))
+	var abs_dest := ProjectSettings.globalize_path(resolve_path(dest_path))
 	var rerr := DirAccess.rename_absolute(abs_tmp, abs_dest)
-	if rerr != OK and FileAccess.file_exists(dest_path):
+	if rerr != OK and FileAccess.file_exists(resolve_path(dest_path)):
 		DirAccess.remove_absolute(abs_dest)
 		rerr = DirAccess.rename_absolute(abs_tmp, abs_dest)
 	if rerr != OK:
@@ -106,8 +144,9 @@ static func _atomic_replace(tmp_path: String, dest_path: String) -> int:
 
 
 static func _remove_if_exists(path: String) -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var rp := resolve_path(path)
+	if FileAccess.file_exists(rp):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(rp))
 
 
 static func migrate_legacy_user_dir(legacy_app_name: String = "LIALO — Fujara Studios") -> Dictionary:

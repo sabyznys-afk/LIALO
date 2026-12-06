@@ -793,7 +793,7 @@ func _start_dynamic_bgm_mix() -> void:
 	_bgm_mix_active = true
 	var calm := _load_audio_stream("res://assets/audio/bgm_battle_calm.mp3")
 	var epic := _load_audio_stream("res://assets/audio/bgm_battle_epic.mp3")
-	var climax := _load_audio_stream("res://assets/audio/bgm_battle_intense.mp3")
+	var climax := _load_audio_stream("res://assets/audio/bgm_boss_final.mp3")
 	var amb := _load_audio_stream("res://assets/audio/amb_tavern.wav")
 	if calm:
 		_bgm_calm_player.stream = calm

@@ -765,7 +765,7 @@ static func get_next_unseen_event_for_era(era_id: String, profile: Dictionary) -
 	for ev in pool:
 		if not (String(ev.get("id", "")) in seen):
 			return ev
-	return pool[0]
+	return {}
 
 static func build_contract_stage_data(contract_id: String, lang: String = "en") -> Dictionary:
 	var c := get_contract(contract_id)
@@ -805,6 +805,10 @@ static func apply_event_choice(profile: Dictionary, event_id: String, choice_idx
 	var ev := get_event(event_id)
 	if ev.is_empty():
 		return {"ok": false, "reason": "unknown_event"}
+	if not profile.has("campaign_events_seen") or not (profile["campaign_events_seen"] is Array):
+		profile["campaign_events_seen"] = []
+	if event_id in (profile["campaign_events_seen"] as Array):
+		return {"ok": false, "reason": "already_seen"}
 	var choices: Array = ev.get("choices", [])
 	if choice_idx < 0 or choice_idx >= choices.size():
 		return {"ok": false, "reason": "invalid_choice"}

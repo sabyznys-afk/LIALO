@@ -36,6 +36,9 @@ const CharacterRelationshipSystem := preload("res://scripts/campaign/character_r
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 const ChronicleToastManagerScript := preload("res://scripts/ui/chronicle_toast_manager.gd")
 const ActViEpilogueModalScript := preload("res://scripts/ui/act_vi_epilogue_modal.gd")
+const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
+const TutorialAcademyModalScript := preload("res://scripts/ui/tutorial_academy_modal.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
@@ -185,6 +188,9 @@ var audio_pct_labels: Array[Label] = []
 var active_bgm_key: String = ""
 var _pre_shop_bgm_key: String = ""
 var _battle_uses_era_bgm: bool = false
+var _tutorial_academy_modal: TutorialAcademyModalScript = null
+var _return_to_deck_builder_after_practice: bool = false
+var _pending_campaign_after_academy: bool = false
 var music_enabled: bool = true # Active across Lialo Lobby, Map & In-Game Battle (paused automatically when unfocused).
 var window_focused: bool = true
 var _splash_audio_pending: bool = false
@@ -574,17 +580,18 @@ func _setup_audio_engine() -> void:
 		"map": "res://assets/audio/bgm_campaign_map",
 		"battle_calm": "res://assets/audio/bgm_battle_calm",
 		"battle_epic": "res://assets/audio/bgm_battle_epic",
-		"battle_climax": "res://assets/audio/bgm_battle_intense",
+		"battle_climax": "res://assets/audio/bgm_boss_final",
 		"battle_boss": "res://assets/audio/bgm_boss_final",
 		"era_antika": "res://assets/audio/bgm_era1_egypt",
 		"era_rim": "res://assets/audio/bgm_era2_rome",
 		"era_stredovek": "res://assets/audio/bgm_era3_bohemia",
 		"era_objavy": "res://assets/audio/bgm_era4_pirates",
 		"era_prohibicia": "res://assets/audio/bgm_era5_chicago",
+		"era_act_vi": "res://assets/audio/bgm_boss_final",
 		"defeat": "res://assets/audio/bgm_defeat_gallows",
-		"shop": "res://assets/audio/bgm_peddler_shop",
-		"comic": "res://assets/audio/bgm_comic_lore",
-		"victory": "res://assets/audio/bgm_victory_chalice",
+		"shop": "res://assets/audio/bgm_battle_calm",
+		"comic": "res://assets/audio/bgm_campaign_map",
+		"victory": "res://assets/audio/bgm_lobby_znelka",
 		"amb_tavern": "res://assets/audio/amb_tavern",
 	}
 
@@ -862,7 +869,7 @@ func _update_battle_music_mix(delta: float) -> void:
 	var target_int := 0.0
 	var is_boss_stage := false
 	if is_instance_valid(_battle_3d_inst):
-		is_boss_stage = str(_battle_3d_inst.active_boss_mod) != "" or int(_battle_3d_inst.active_endless_ante) > 0
+		is_boss_stage = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)) >= 3 or str(_battle_3d_inst.active_stage_data.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR" or int(_battle_3d_inst.active_endless_ante) > 0
 		var t_sc := maxf(1.0, float(_battle_3d_inst.target_score))
 		var p_sc := float(_battle_3d_inst.player_score)
 		var a_sc := float(_battle_3d_inst.ai_score)
@@ -1010,7 +1017,7 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		var st_idx := 0
 		var is_tut := false
 		if is_instance_valid(_battle_3d_inst):
-			is_boss_stage = str(_battle_3d_inst.active_boss_mod) != "" or int(_battle_3d_inst.active_endless_ante) > 0
+			is_boss_stage = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)) >= 3 or str(_battle_3d_inst.active_stage_data.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR" or int(_battle_3d_inst.active_endless_ante) > 0
 			era_id = str(_battle_3d_inst.active_era.get("id", ""))
 			st_idx = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0))
 			is_tut = bool(_battle_3d_inst.tutorial_mode)
@@ -1330,8 +1337,14 @@ func _ensure_battle_3d() -> Node3D:
 	bt.position = Vector3(500.0, 0.0, 500.0)
 	bt.exit_to_map_requested.connect(func():
 		_play_sfx("ui_click")
+		var was_practice := _return_to_deck_builder_after_practice
+		_return_to_deck_builder_after_practice = false
 		if first_battle_tutorial_done and not Catalog.is_deck_builder_tutorial_done(run_profile):
 			_pending_deck_builder_tutorial = true
+		if was_practice:
+			_switch_to(ScreenState.MAIN_MENU)
+			call_deferred("_open_collection_modal", 4)
+			return
 		if _return_to_region_after_match and active_region_era_id != "" and not endless_mode_selected:
 			_open_region_map(active_region_era_id)
 		else:
@@ -1343,6 +1356,22 @@ func _ensure_battle_3d() -> Node3D:
 			_last_match_details.clear()
 			call_deferred("open_match_summary_modal", w_snap, d_snap)
 	)
+	if bt.has_signal("tutorial_lesson_completed"):
+		bt.tutorial_lesson_completed.connect(func(lesson_id: String, reward_gold: int):
+			var gained := 0
+			if reward_gold > 0:
+				gained = TutorialDirector.mark_lesson_completed(run_profile, lesson_id)
+				if gained == 0 and not TutorialDirector.is_lesson_completed(run_profile, lesson_id):
+					TutorialDirector.mark_lesson_completed(run_profile, lesson_id)
+				if lesson_id in TutorialDirector.LESSON_ORDER:
+					first_battle_tutorial_done = true
+				Catalog.save_profile(run_profile)
+				_populate_menu_signs()
+			_switch_to(ScreenState.MAIN_MENU)
+			if gained > 0:
+				_show_alpha_toast((_tr("Lesson Complete! +%dg Florins earned.", "Lekce dokončena! Získáno +%dg zlaťáků.") % gained))
+			call_deferred("_open_tutorial_academy", false)
+		)
 	bt.battle_won.connect(func(_pts: int):
 		player_level += 1
 		_populate_menu_signs()
@@ -1658,6 +1687,16 @@ func _sync_broken_relics_from_details(details: Dictionary) -> void:
 		run_profile["broken_relics"] = br_clean
 
 func _on_match_won_details(details: Dictionary) -> void:
+	if bool(details.get("is_practice_duel", false)):
+		_last_match_won = true
+		_last_match_details = details.duplicate(true)
+		var p_rew := 0
+		if _return_to_deck_builder_after_practice and not TutorialDirector.is_lesson_completed(run_profile, "TUT_4_FIRST_DECK"):
+			p_rew = TutorialDirector.mark_lesson_completed(run_profile, "TUT_4_FIRST_DECK")
+			Catalog.save_profile(run_profile)
+		if p_rew > 0:
+			_show_alpha_toast((_tr("Practice Victory & Lesson 4 Mastery! +%dg", "Cvičná výhra & Lekce 4 splněna! +%dg") % p_rew))
+		return
 	var e_id: String = str(details.get("era_id", "stredovek"))
 	for tid_v in details.get("table_relics", []):
 		Catalog.grant_table_relic(run_profile, str(tid_v))
@@ -1809,6 +1848,10 @@ func _on_match_won_details(details: Dictionary) -> void:
 		_play_bgm("victory", false)
 
 func _on_match_lost_details(details: Dictionary) -> void:
+	if bool(details.get("is_practice_duel", false)):
+		_last_match_won = false
+		_last_match_details = details.duplicate(true)
+		return
 	var st_gold := maxi(50, int(details.get("stage_gold", 90)))
 	var consolation_gold := maxi(35, int(round(float(st_gold) * 0.60)))
 	var loss_payload := details.duplicate(true)
@@ -2836,8 +2879,17 @@ func _build_deck_selector_modal() -> void:
 	)
 	collection_deck_builder.tutorial_completed.connect(func():
 		Catalog.mark_deck_builder_tutorial_done(run_profile)
+		var rw4 := TutorialDirector.mark_lesson_completed(run_profile, "TUT_4_FIRST_DECK")
 		Catalog.save_profile(run_profile)
+		if rw4 > 0:
+			_show_alpha_toast((_tr("Deck Mastery Complete! +%dg Florins", "Mistrovství balíčku! +%dg zlaťáků") % rw4))
 	)
+	if collection_deck_builder.has_signal("practice_duel_requested"):
+		collection_deck_builder.connect("practice_duel_requested", func():
+			_play_sfx("ui_click")
+			_close_animated_modal(deck_modal)
+			_launch_tutorial_lesson("PRACTICE_DUEL", true)
+		)
 	scroll_inner.add_child(collection_deck_builder)
 
 	# Dedicated Card Inspection Detail Modal (opens over full-screen Arsenal)
@@ -2953,6 +3005,62 @@ func _maybe_launch_pending_deck_builder_tutorial() -> void:
 	_open_collection_modal(4)
 	if is_instance_valid(collection_deck_builder):
 		collection_deck_builder.start_interactive_tutorial(str(game_options.get("language", "en")))
+
+
+func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
+	if not is_instance_valid(_tutorial_academy_modal):
+		_tutorial_academy_modal = TutorialAcademyModalScript.new()
+		_tutorial_academy_modal.lesson_selected.connect(func(lesson_id: String):
+			_play_sfx("ui_click")
+			_pending_campaign_after_academy = false
+			_launch_tutorial_lesson(lesson_id, false)
+		)
+		_tutorial_academy_modal.skip_tutorials_requested.connect(func():
+			_play_sfx("ui_click")
+			run_profile["tutorial_skipped_by_user"] = true
+			first_battle_tutorial_done = true
+			Catalog.save_profile(run_profile)
+			if _pending_campaign_after_academy:
+				_pending_campaign_after_academy = false
+				_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
+					show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
+				)
+		)
+		_tutorial_academy_modal.closed.connect(func():
+			_pending_campaign_after_academy = false
+		)
+		ui_layer.add_child(_tutorial_academy_modal)
+	return _tutorial_academy_modal
+
+
+func _open_tutorial_academy(from_campaign_prompt: bool = false) -> void:
+	_pending_campaign_after_academy = from_campaign_prompt
+	var am := _ensure_tutorial_academy_modal()
+	am.open_academy(run_profile, str(game_options.get("language", "en")), from_campaign_prompt)
+
+
+func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false) -> void:
+	_return_to_deck_builder_after_practice = from_deck_builder and (lesson_id == "PRACTICE_DUEL")
+	if lesson_id == "TUT_4_FIRST_DECK":
+		_open_collection_modal(4)
+		if is_instance_valid(collection_deck_builder):
+			if collection_deck_builder.has_method("start_guided_lesson_4"):
+				collection_deck_builder.start_guided_lesson_4(str(game_options.get("language", "en")))
+			else:
+				collection_deck_builder.start_interactive_tutorial(str(game_options.get("language", "en")))
+		return
+	var era: Dictionary = ERAS_DATA[0]
+	var is_tut := (lesson_id != "PRACTICE_DUEL")
+	var loadout := _build_roguelite_loadout_for_era(era, false, 0) if not is_tut else {}
+	if not is_tut:
+		loadout["profile"] = run_profile
+	loadout["tutorial_lesson_id"] = lesson_id
+	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
+	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()
+	show_ouroboros_loading(title, func():
+		battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
+		_switch_to(ScreenState.MATCH_3D)
+	, 1.8)
 
 
 func _open_collection_modal(tab: int = 0) -> void:
@@ -4081,6 +4189,7 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 	if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
 		_battle_3d_inst.apply_options(game_options)
 	_apply_shadow_quality_all(int(game_options.get("shadow_quality", 2)))
+	UiMotion.set_reduced_motion(bool(game_options.get("reduced_motion", false)))
 	if full_rebuild:
 		_populate_menu_signs()
 		_rebuild_collection_view()
@@ -4125,6 +4234,10 @@ func _populate_menu_signs() -> void:
 		38,
 		true,
 		func():
+			if TutorialDirector.count_completed_lessons(run_profile) == 0 and not bool(run_profile.get("tutorial_skipped_by_user", false)):
+				_play_sfx("ui_click")
+				_open_tutorial_academy(true)
+				return
 			_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
 				show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
 			),
@@ -4140,7 +4253,8 @@ func _populate_menu_signs() -> void:
 		25,
 		true,
 		func():
-			_launch_era_battle(0, true)
+			_play_sfx("ui_click")
+			_open_tutorial_academy(false)
 	)
 	tut_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hero_row.add_child(tut_sign)
@@ -7658,6 +7772,12 @@ func _rebuild_almanac_ui() -> void:
 		)
 		almanac_list_box.add_child(codex_panel)
 
+		var comic_archive_box := VBoxContainer.new()
+		comic_archive_box.name = "CodexComicArchiveBox"
+		comic_archive_box.add_theme_constant_override("separation", 8)
+		almanac_list_box.add_child(comic_archive_box)
+		var comic_rows: Array[PanelContainer] = []
+
 		for cid_v in StoryData.COMIC_ORDER:
 			var cid: String = str(cid_v)
 			var sc: Dictionary = StoryData.get_comic_scene(cid)
@@ -7693,7 +7813,28 @@ func _rebuild_almanac_ui() -> void:
 					comic_player.play_scene(cid_cap, lang_code, true, false, false)
 				)
 				hb.add_child(rbtn)
-			almanac_list_box.add_child(row)
+			row.set_meta("search_blob", ("%s %s %s" % [cid, act_tag, s_title]).to_lower())
+			row.set_meta("era_id", str(sc.get("era_id", "")).to_lower())
+			row.set_meta("is_seen", seen)
+			comic_rows.append(row)
+			comic_archive_box.add_child(row)
+
+		codex_panel.filter_changed.connect(func(act_tab: int, sq: String, ef: String):
+			if not is_instance_valid(comic_archive_box):
+				return
+			comic_archive_box.visible = (act_tab == 0)
+			if not comic_archive_box.visible:
+				return
+			for cr in comic_rows:
+				if not is_instance_valid(cr):
+					continue
+				var b_s := str(cr.get_meta("search_blob", ""))
+				var e_s := str(cr.get_meta("era_id", ""))
+				var sn := bool(cr.get_meta("is_seen", false))
+				var q_ok := sq.is_empty() or (sq in b_s)
+				var f_ok := (ef == "all" or ef == "") or (ef == "unlocked" and sn) or (ef == "locked" and not sn) or (ef == e_s) or (ef in b_s)
+				cr.visible = q_ok and f_ok
+		)
 
 func _refresh_map_story_badges() -> void:
 	var st_map: Dictionary = run_profile.get("era_stage", {})
@@ -7744,8 +7885,19 @@ func _open_animated_modal(m: Control) -> void:
 		if old_tw is Tween and old_tw.is_valid():
 			old_tw.kill()
 	var is_fullrect := (m.anchor_left == 0.0 and m.anchor_right == 1.0 and m.anchor_top == 0.0 and m.anchor_bottom == 1.0)
+	if UiMotion.is_reduced_motion():
+		m.visible = false
+		m.scale = Vector2.ONE
+		m.modulate.a = 1.0
+		return
 	m.pivot_offset = m.size * 0.5
 	m.visible = true
+	if UiMotion.is_reduced_motion():
+		m.scale = Vector2.ONE
+		m.modulate.a = 1.0
+		if is_fullrect and m.get_child_count() > 0 and m.get_child(0) is Control:
+			(m.get_child(0) as Control).modulate.a = 1.0
+		return
 	m.scale = Vector2.ONE if is_fullrect else Vector2(0.84, 0.84)
 	if is_fullrect:
 		# Keep full-rect modal backdrop strictly opaque so lobby/HUD layers never bleed through during fade-in.
@@ -7771,6 +7923,11 @@ func _close_animated_modal(m: Control) -> void:
 		if old_tw is Tween and old_tw.is_valid():
 			old_tw.kill()
 	var is_fullrect := (m.anchor_left == 0.0 and m.anchor_right == 1.0 and m.anchor_top == 0.0 and m.anchor_bottom == 1.0)
+	if UiMotion.is_reduced_motion():
+		m.visible = false
+		m.scale = Vector2.ONE
+		m.modulate.a = 1.0
+		return
 	m.pivot_offset = m.size * 0.5
 	if is_fullrect:
 		if m.get_child_count() > 0 and m.get_child(0) is Control:

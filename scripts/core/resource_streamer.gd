@@ -17,7 +17,7 @@ static func on_battle_exited(active_era_id: String = "") -> int:
 	var era_pfx := "res://assets/characters/25d_multi/" + active_era_id
 	for k_v in Toon.get_cached_texture_keys():
 		var k := String(k_v)
-		if k.begins_with("res://assets/characters/25d_multi/") and not k.begins_with("res://assets/characters/25d_multi/theodoric") and not k.begins_with("res://assets/characters/25d_multi/exp_"):
+		if k.begins_with("res://assets/characters/25d_multi/") and not k.begins_with("res://assets/characters/25d_multi/theodoric"):
 			if active_era_id == "" or not k.begins_with(era_pfx):
 				freed += Toon.evict_texture(k)
 	return freed

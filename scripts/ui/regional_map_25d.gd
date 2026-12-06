@@ -4,6 +4,7 @@ extends Control
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
@@ -572,6 +573,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_layout_pins()
 	_update_info_card()
 	show()
+	UiMotion.open_panel(self, _info_panel)
 
 func close_region() -> void:
 	if is_instance_valid(_contracts_drawer):

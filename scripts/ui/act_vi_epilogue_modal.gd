@@ -10,6 +10,7 @@ const Catalog := preload("res://scripts/lialo_catalog.gd")
 const LoreCodexData := preload("res://scripts/campaign/lore_codex_data.gd")
 const AchievementManager := preload("res://scripts/core/achievement_manager.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 var _backdrop: PanelContainer
 var _title_lbl: Label
@@ -195,3 +196,4 @@ func open_epilogue(profile: Dictionary, lang: String = "cs") -> void:
 		_choices_box.add_child(opt_panel)
 
 	visible = true
+	UiMotion.open_panel(_backdrop)

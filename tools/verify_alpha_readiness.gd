@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
+const SaveStore := preload("res://scripts/core/save_store.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const BattleTable3DScript := preload("res://scripts/battle_table_3d.gd")
@@ -29,18 +30,20 @@ func _init() -> void:
 
 
 func _backup_user_file(user_path: String) -> PackedByteArray:
-	if FileAccess.file_exists(user_path):
-		return FileAccess.get_file_as_bytes(user_path)
+	var rp := SaveStore.resolve_path(user_path)
+	if FileAccess.file_exists(rp):
+		return FileAccess.get_file_as_bytes(rp)
 	return PackedByteArray()
 
 
 func _restore_user_file(user_path: String, data: PackedByteArray) -> void:
-	var abs_p := ProjectSettings.globalize_path(user_path)
+	var rp := SaveStore.resolve_path(user_path)
+	var abs_p := ProjectSettings.globalize_path(rp)
 	if data.is_empty():
-		if FileAccess.file_exists(user_path):
+		if FileAccess.file_exists(rp):
 			DirAccess.remove_absolute(abs_p)
 	else:
-		var f := FileAccess.open(user_path, FileAccess.WRITE)
+		var f := FileAccess.open(rp, FileAccess.WRITE)
 		if f != null:
 			f.store_buffer(data)
 			f.close()
@@ -109,11 +112,11 @@ func _run() -> void:
 	var orig_opts := _backup_user_file(Catalog.OPTIONS_PATH)
 	var ocfg := ConfigFile.new()
 	ocfg.set_value("video", "visual_mode", 0)
-	ocfg.save(Catalog.OPTIONS_PATH)
+	ocfg.save(SaveStore.resolve_path(Catalog.OPTIONS_PATH))
 	var loaded_opts := Catalog.load_options()
 	_check(int(loaded_opts.get("visual_mode", -1)) == 3, "Legacy visual_mode=0 migrates/locks to Ultra Detailed (3)")
 	_restore_user_file(Catalog.OPTIONS_PATH, orig_opts)
-	_check(Catalog.ALPHA_VERSION.find("0.4.2") >= 0 and Catalog.SAVE_SCHEMA_VERSION >= 2, "Chronicles Expansion version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
+	_check(Catalog.ALPHA_VERSION.find("0.4.3") >= 0 and Catalog.SAVE_SCHEMA_VERSION >= 2, "Chronicles Expansion version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
 
 	# 6. Verify save .bak recovery & reset_profile cleanly (while preserving developer's real user:// saves!)
 	var orig_prof := _backup_user_file(Catalog.PROFILE_PATH)
@@ -127,7 +130,7 @@ func _run() -> void:
 	test_prof["gold"] = 888
 	Catalog.save_profile(test_prof) # Now .bak has 777, primary has 888
 	# Corrupt primary save to test automatic .bak recovery
-	var cf := FileAccess.open(Catalog.PROFILE_PATH, FileAccess.WRITE)
+	var cf := FileAccess.open(SaveStore.resolve_path(Catalog.PROFILE_PATH), FileAccess.WRITE)
 	cf.store_string("CORRUPT_INVALID_INI_[")
 	cf.close()
 	var recovered := Catalog.load_profile()
@@ -135,7 +138,7 @@ func _run() -> void:
 
 	var reset_p := Catalog.reset_profile()
 	var exp_start_gold := int(Catalog.get_default_profile().get("gold", 80))
-	_check(int(reset_p.get("gold", 0)) == exp_start_gold and FileAccess.file_exists(Catalog.PROFILE_RESET_BACKUP_PATH), "reset_profile restores starter state & creates reset backup")
+	_check(int(reset_p.get("gold", 0)) == exp_start_gold and SaveStore.file_exists(Catalog.PROFILE_RESET_BACKUP_PATH), "reset_profile restores starter state & creates reset backup")
 
 	_restore_user_file(Catalog.PROFILE_PATH, orig_prof)
 	_restore_user_file(Catalog.PROFILE_BACKUP_PATH, orig_bak)
@@ -153,14 +156,14 @@ func _run() -> void:
 	dummy_app.queue_free()
 	await process_frame
 
-	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.2.0
+	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.3.0
 	var ep_txt := FileAccess.get_file_as_string("res://export_presets.cfg")
 	var ex_ok := true
-	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.2.0", "icon.png"]:
+	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.3.0", "icon.png"]:
 		if ep_txt.find(req) < 0:
 			ex_ok = false
 			push_error("export_presets.cfg missing: " + req)
-	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.2.0 + icon")
+	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.3.0 + icon")
 
 	# 9. Verify FujiraStudioIntro is isolated (own_world_3d), uses mountain_toon, and contains zero animals
 	var fi_src := FileAccess.get_file_as_string("res://scripts/ui/fujira_studio_intro.gd")

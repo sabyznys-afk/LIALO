@@ -8,6 +8,8 @@ signal event_resolved(event_id: String, choice_idx: int, outcome: Dictionary)
 signal closed()
 signal sfx_requested(sfx_key: String)
 
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+
 var _event_id: String = ""
 var _profile: Dictionary = {}
 var _lang: String = "en"
@@ -142,6 +144,7 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 	_outcome_lbl.visible = false
 	_rewards_lbl.visible = false
 	_choices_box.visible = true
+	UiMotion.open_panel(self, _card)
 	for ch in _choices_box.get_children():
 		_choices_box.remove_child(ch)
 		ch.queue_free()

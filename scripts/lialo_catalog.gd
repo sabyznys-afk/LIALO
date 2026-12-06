@@ -15,7 +15,7 @@ const PROFILE_BACKUP_PATH := "user://lialo_profile.cfg.bak"
 const PROFILE_RESET_BACKUP_PATH := "user://lialo_profile_before_reset.cfg"
 const OPTIONS_PATH := "user://lialo_options.cfg"
 const OPTIONS_BACKUP_PATH := "user://lialo_options.cfg.bak"
-const ALPHA_VERSION := "Chronicles Expansion v0.4.2"
+const ALPHA_VERSION := "Chronicles Expansion v0.4.3"
 const ALPHA_BUILD_DATE := "2026-12-06"
 const SAVE_SCHEMA_VERSION := 3
 const MAX_ASCENSION := 10
@@ -1349,8 +1349,14 @@ static func get_default_profile() -> Dictionary:
 		"story_comic_version": 216,
 		"campaign_overhaul_version": 220,
 		"deck_builder_tutorial_done": false,
+		"completed_tutorial_lessons": [],
+		"tutorial_skipped_by_user": false,
 		"completed_micro_tutorials": [],
 		"story_choices": {},
+		"story_dawn_pts": 0,
+		"story_throne_pts": 0,
+		"act_vi_epilogue_done": false,
+		"act_vi_epilogue_choice": "",
 		"codex_unlocked": [],
 		"ending_unlocked": [],
 		"secret_pages_found": [],
@@ -1368,6 +1374,8 @@ static func get_default_profile() -> Dictionary:
 		"campaign_events_seen": [],
 		"completed_side_missions": [],
 		"campaign_act_vi_unlocked": false,
+		"npc_relations": {},
+		"pending_contextual_events": [],
 		"mp_friends": [],
 		"mp_bounties": {},
 		"mp_wins": 0,
@@ -1642,6 +1650,8 @@ static func get_default_options() -> Dictionary:
 		"game_pace": "relaxed", # "relaxed" (default), "normal", "fast"
 		"turn_timer_sec": 35, # 0 = No Limit, or 30..60s per turn
 		"fullscreen": true,
+		"reduced_motion": false,
+		"tutorial_auto_advance": false,
 		"tutorial_done": false,
 		"alpha_welcome_seen_v02": false,
 		"veteran_unlock_all": false,
@@ -1753,6 +1763,10 @@ static func load_options() -> Dictionary:
 	opts["game_pace"] = gp if (gp in ["relaxed", "normal", "fast"]) else "relaxed"
 	opts["turn_timer_sec"] = normalize_turn_timer(int(cfg.get_value("general", "turn_timer_sec", 35)))
 	opts["fullscreen"] = bool(cfg.get_value("video", "fullscreen", true))
+	opts["reduced_motion"] = bool(cfg.get_value("general", "reduced_motion", false))
+	opts["tutorial_auto_advance"] = bool(cfg.get_value("general", "tutorial_auto_advance", false))
+	opts["large_text_mode"] = bool(cfg.get_value("general", "large_text_mode", false))
+	opts["colorblind_suits"] = bool(cfg.get_value("general", "colorblind_suits", false))
 	opts["tutorial_done"] = bool(cfg.get_value("general", "tutorial_done", false))
 	opts["alpha_welcome_seen_v02"] = bool(cfg.get_value("general", "alpha_welcome_seen_v02", false))
 	opts["veteran_unlock_all"] = bool(cfg.get_value("general", "veteran_unlock_all", false))
@@ -1768,6 +1782,8 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("general", "language", LialoI18n.normalize_language(str(opts.get("language", "cs"))))
 	cfg.set_value("general", "game_pace", str(opts.get("game_pace", "relaxed")))
 	cfg.set_value("general", "turn_timer_sec", normalize_turn_timer(int(opts.get("turn_timer_sec", 35))))
+	cfg.set_value("general", "reduced_motion", bool(opts.get("reduced_motion", false)))
+	cfg.set_value("general", "tutorial_auto_advance", bool(opts.get("tutorial_auto_advance", false)))
 	cfg.set_value("general", "tutorial_done", bool(opts.get("tutorial_done", false)))
 	cfg.set_value("general", "alpha_welcome_seen_v02", bool(opts.get("alpha_welcome_seen_v02", false)))
 	cfg.set_value("general", "veteran_unlock_all", bool(opts.get("veteran_unlock_all", false)))
@@ -2062,6 +2078,23 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 			clean_rep[fk] = clampi(int(raw_rep.get(fk, 0)), -100, 100)
 	prof["faction_reputation"] = clean_rep
 	prof["campaign_act_vi_unlocked"] = bool(prof.get("campaign_act_vi_unlocked", false))
+	prof["act_vi_epilogue_done"] = bool(prof.get("act_vi_epilogue_done", false))
+	prof["act_vi_epilogue_choice"] = str(prof.get("act_vi_epilogue_choice", "")).strip_edges()
+	prof["story_dawn_pts"] = maxi(0, int(prof.get("story_dawn_pts", 0)))
+	prof["story_throne_pts"] = maxi(0, int(prof.get("story_throne_pts", 0)))
+	prof["tutorial_skipped_by_user"] = bool(prof.get("tutorial_skipped_by_user", false))
+	var clean_tl: Array = []
+	var raw_tl = prof.get("completed_tutorial_lessons", [])
+	if raw_tl is Array:
+		for tlv in raw_tl:
+			var tls := str(tlv).strip_edges()
+			if tls != "" and not (tls in clean_tl):
+				clean_tl.append(tls)
+	prof["completed_tutorial_lessons"] = clean_tl
+	if not (prof.get("npc_relations", {}) is Dictionary):
+		prof["npc_relations"] = {}
+	if not (prof.get("pending_contextual_events", []) is Array):
+		prof["pending_contextual_events"] = []
 	prof["mp_wins"] = maxi(0, int(prof.get("mp_wins", 0)))
 	if not (prof.get("mp_friends", []) is Array):
 		prof["mp_friends"] = []
@@ -2152,7 +2185,7 @@ static func load_profile() -> Dictionary:
 	prof["save_schema_version"] = int(cfg.get_value("run", "save_schema_version", 1))
 	prof["gold"] = int(cfg.get_value("run", "gold", prof["gold"]))
 	var diff_v := str(cfg.get_value("run", "campaign_difficulty", prof["campaign_difficulty"]))
-	prof["campaign_difficulty"] = diff_v if (diff_v == "traveler" or diff_v == "classic") else "traveler"
+	prof["campaign_difficulty"] = diff_v if (diff_v in ["traveler", "classic", "master"]) else "traveler"
 	prof["retry_blessing"] = clampi(int(cfg.get_value("run", "retry_blessing", 0)), 0, 3)
 	prof["ascension"] = clampi(int(cfg.get_value("run", "ascension", 1)), 1, MAX_ASCENSION)
 	prof["highest_ascension"] = clampi(int(cfg.get_value("run", "highest_ascension", prof["ascension"])), 1, MAX_ASCENSION)
@@ -2277,10 +2310,24 @@ static func load_profile() -> Dictionary:
 			prof["era_stage"] = es_clamp
 		prof["campaign_overhaul_version"] = 220
 		prof["deck_builder_tutorial_done"] = bool(cfg.get_value("story", "deck_builder_tutorial_done", false))
+		var tl_saved = cfg.get_value("story", "completed_tutorial_lessons", prof["completed_tutorial_lessons"])
+		if tl_saved is Array:
+			prof["completed_tutorial_lessons"] = tl_saved
+		prof["tutorial_skipped_by_user"] = bool(cfg.get_value("story", "tutorial_skipped_by_user", false))
+		prof["story_dawn_pts"] = int(cfg.get_value("story", "story_dawn_pts", 0))
+		prof["story_throne_pts"] = int(cfg.get_value("story", "story_throne_pts", 0))
+		prof["act_vi_epilogue_done"] = bool(cfg.get_value("story", "act_vi_epilogue_done", false))
+		prof["act_vi_epilogue_choice"] = str(cfg.get_value("story", "act_vi_epilogue_choice", ""))
 	else:
 		prof["story_comic_version"] = 216
 		prof["campaign_overhaul_version"] = 220
 		prof["deck_builder_tutorial_done"] = false
+		prof["completed_tutorial_lessons"] = []
+		prof["tutorial_skipped_by_user"] = false
+		prof["story_dawn_pts"] = 0
+		prof["story_throne_pts"] = 0
+		prof["act_vi_epilogue_done"] = false
+		prof["act_vi_epilogue_choice"] = ""
 
 	# Legacy save migration: preserve existing owned cards/relics & grant ladder unlocks for already-cleared eras
 	if not has_meta_pc or not has_meta_rel or not has_meta_trel:
@@ -2315,6 +2362,12 @@ static func load_profile() -> Dictionary:
 		var mem_val = cfg.get_value("expansion", "npc_memory", prof["npc_memory"])
 		if mem_val is Dictionary:
 			prof["npc_memory"] = mem_val
+		var rels_val = cfg.get_value("expansion", "npc_relations", prof["npc_relations"])
+		if rels_val is Dictionary:
+			prof["npc_relations"] = rels_val
+		var pend_ev_val = cfg.get_value("expansion", "pending_contextual_events", prof["pending_contextual_events"])
+		if pend_ev_val is Array:
+			prof["pending_contextual_events"] = pend_ev_val
 		prof["equipped_title"] = str(cfg.get_value("expansion", "equipped_title", "TITLE_WANDERER"))
 		prof["campaign_act_vi_unlocked"] = bool(cfg.get_value("expansion", "campaign_act_vi_unlocked", false))
 		prof["mp_wins"] = int(cfg.get_value("expansion", "mp_wins", 0))
@@ -2323,16 +2376,13 @@ static func load_profile() -> Dictionary:
 	return sanitize_profile(prof)
 
 static func reset_profile() -> Dictionary:
-	if FileAccess.file_exists(PROFILE_PATH):
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(PROFILE_PATH), ProjectSettings.globalize_path(PROFILE_RESET_BACKUP_PATH))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
-	if FileAccess.file_exists(PROFILE_BACKUP_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_BACKUP_PATH))
+	if SaveStore.file_exists(PROFILE_PATH):
+		SaveStore.copy_file(PROFILE_PATH, PROFILE_RESET_BACKUP_PATH)
+		SaveStore.remove_file(PROFILE_PATH)
+	SaveStore.remove_file(PROFILE_BACKUP_PATH)
 	var mid_p := "user://lialo_mid_battle.json"
-	if FileAccess.file_exists(mid_p):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(mid_p))
-	if FileAccess.file_exists(mid_p + ".bak"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(mid_p + ".bak"))
+	SaveStore.remove_file(mid_p)
+	SaveStore.remove_file(mid_p + ".bak")
 	var fresh := get_default_profile()
 	save_profile(fresh)
 	return fresh
@@ -2387,6 +2437,12 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("story", "story_comic_version", int(prof.get("story_comic_version", 216)))
 	cfg.set_value("story", "campaign_overhaul_version", int(prof.get("campaign_overhaul_version", 220)))
 	cfg.set_value("story", "deck_builder_tutorial_done", bool(prof.get("deck_builder_tutorial_done", false)))
+	cfg.set_value("story", "completed_tutorial_lessons", prof.get("completed_tutorial_lessons", []))
+	cfg.set_value("story", "tutorial_skipped_by_user", bool(prof.get("tutorial_skipped_by_user", false)))
+	cfg.set_value("story", "story_dawn_pts", int(prof.get("story_dawn_pts", 0)))
+	cfg.set_value("story", "story_throne_pts", int(prof.get("story_throne_pts", 0)))
+	cfg.set_value("story", "act_vi_epilogue_done", bool(prof.get("act_vi_epilogue_done", false)))
+	cfg.set_value("story", "act_vi_epilogue_choice", str(prof.get("act_vi_epilogue_choice", "")))
 	cfg.set_value("story", "completed_micro_tutorials", prof.get("completed_micro_tutorials", []))
 	cfg.set_value("story", "story_choices", prof.get("story_choices", {}))
 	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))
@@ -2404,6 +2460,8 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("expansion", "mp_bounties", prof.get("mp_bounties", {}))
 	cfg.set_value("expansion", "mp_wins", int(prof.get("mp_wins", 0)))
 	cfg.set_value("expansion", "npc_memory", prof.get("npc_memory", {}))
+	cfg.set_value("expansion", "npc_relations", prof.get("npc_relations", {}))
+	cfg.set_value("expansion", "pending_contextual_events", prof.get("pending_contextual_events", []))
 	cfg.set_value("expansion", "player_uid", str(prof.get("player_uid", "")))
 	SaveStore.save_config_atomic(PROFILE_PATH, cfg, PROFILE_BACKUP_PATH)
 

@@ -6,8 +6,10 @@ extends VBoxContainer
 
 signal replay_comic_requested(comic_id: String)
 signal title_equipped(title_id: String)
+signal filter_changed(active_tab: int, search_query: String, era_filter: String)
 
 const CharacterRelationshipSystem := preload("res://scripts/campaign/character_relationship_system.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 var _active_tab: int = 0
 var _tab_buttons: Array[Button] = []
@@ -29,6 +31,9 @@ func set_active_tab(idx: int) -> void:
 	for i in range(_tab_containers.size()):
 		if is_instance_valid(_tab_containers[i]):
 			_tab_containers[i].visible = (i == _active_tab)
+			if i == _active_tab:
+				UiMotion.transition_tab(_tab_containers[i], 1)
+	filter_changed.emit(_active_tab, _search_query, _era_filter)
 	for i in range(_tab_buttons.size()):
 		var btn := _tab_buttons[i]
 		if is_instance_valid(btn):
@@ -261,6 +266,7 @@ func _apply_codex_filters() -> void:
 			_:
 				f_ok = (era_s == _era_filter) or (_era_filter in blob)
 		card.visible = q_ok and f_ok
+	filter_changed.emit(_active_tab, _search_query, _era_filter)
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
