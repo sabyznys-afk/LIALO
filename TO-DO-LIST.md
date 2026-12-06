@@ -599,6 +599,1479 @@ Find the root cause, repair it, simplify the experience, and verify it through a
 
 ---
 
+## 🎨 Priorita #2 — `v0.5.0`: Visual Renaissance (Master Production Directive)
+
+> **Cílová větev:** `release/v0.5.0-visual-renaissance` *(integrační větev pro parciální úpravy kamaráda: `integration/v050-friend-updates`; zachovat `v0.4.3` a `v0.4.3.1` buildy)*  
+> **Umělecký směr:** **Central European Woodcut Renaissance** *(dřevorytové rytiny, ručně kolorované akvarelové/kvašové lazury, iluminované rukopisy, pergamen, ořechové dřevo, tlumené starožitné zlato, svíčky 2700–3200K; nulové generické AI defekty a nulový pseudotext)*
+
+- [ ] **Phase 0 — Kompletní produkční audit & autonomní plán (`V050_MASTER_PRODUCTION_PLAN.md`, `V050_ASSET_REGISTER.md`, `V050_PRODUCTION_TRACKER.md`):** Inventura všech existujících assetů (postavy, portréty, karty, mapy, pozadí, komiksy, UI, animace, audio) s prioritami P0–P3, závislostmi a paralelními streamy.
+- [ ] **Phase 1 — Visual Gold Standard Vertical Slice (`V050_VISUAL_GOLD_STANDARD.md`):** Schválení 12 referenčních assetů (4 postavy, 2 prostředí, 2 karty, 2 UI prvky, 1 lobby taverna, 1 story scéna) v kontaktních arších i živě v Godotu před zahájením hromadné produkce.
+- [ ] **Phase 2 — Character Renaissance:** Kanonické identity sheety a konzistentní 2.5D dřevorytové rigy (768×1024, čistá RGBA alfa, bez přečnívajících horizontálních artefaktů) + osobité idle/blink/reakční profily pro Theodorika, Peddlera, 5 Strážců Pečetí, 8 expansion postav a hlavní NPC.
+- [ ] **Phase 3 — Environment & World Renaissance:** Jednotná vizuální proměna Éry I (Egypt), Éry II (Řím), Éry III (Čechy), Éry IV (Zámořské objevy), Éry V (Prohibice 1929) a unikátního Act VI (The Eternal Night), včetně lobby, map světa/regionů a bitevních pozadí se zachováním čitelnosti karet a HUD.
+- [ ] **Phase 4 — Card & Graphical Interface Renaissance:** Sjednocené standardní karty (barvy, typografie, rytiny, okraje), konzistentní Power Karty, high-DPI/vektorová ikonografie (`LialoIcons`) a jednotný UI design systém napříč celým LIALO.
+- [ ] **Phase 5 — Paralelní integrace kamarádových mini-updatů (`FRIEND_INTEGRATION_PLAN.md`):** Inventura větví/commitů na `integration/v050-friend-updates`, sémantické sloučení vhodných funkcí bez přepsání novějších v0.5.0 změn, klasifikace (Include / Defer / Exclude) a regrese po každém mergi.
+- [ ] **Phase 6 — Complete Animation Renaissance:** Sjednocený animační jazyk (křivky, načasování, zpětná vazba) pro postavy, karty, prostředí, UI, kampaň a multiplayer při zachování `UiMotion` a **Reduced Motion**.
+- [ ] **Phase 7 — Soundtrack & Audio Renaissance (`V050_AUDIO_MASTER_GUIDE.md`):** 4 nové historicky laděné skladby (`bgm_peddler_shop`, `bgm_comic_lore`, `bgm_victory_chalice`, `bgm_act_vi_scribe`), audit všech 5 ér, kontrola smyček, loudness/clipping a licencí na 5-busové architektuře `GameAudio`.
+- [ ] **Phase 8 — Kontrola hráčských blokátorů:** Ověření, že opravený tutoriál (`v0.4.3.1`), Deck Builder a zjednodušené první minuty zůstávají plně hratelné a nepřekryté.
+- [ ] **Phase 9 & 10 — Optimalizace, QA & Release (`V050_FINAL_QA_REPORT.md`, `V050_RELEASE_NOTES.md`):** Měření FPS/VRAM/RAM, streamování textur po érách, kontaktní archy, plná regrese (všech 17 encounter pravidel, kampaň, MP, 10 jazyků, kompatibilita savů), export `build/windows/v0.5.0/LIALO.exe` a tag `v0.5.0-visual-renaissance`.
+
+<details>
+<summary>📄 Celé zadání promptu LIALO v0.5.0 – VISUAL RENAISSANCE (verbatim)</summary>
+
+```markdown
+# LIALO v0.5.0 – VISUAL RENAISSANCE
+# MASTER PRODUCTION DIRECTIVE
+## Complete Art Direction Transformation, Anti-AI Authenticity, Character Renaissance, Environment Overhaul, Animation, Audio & Parallel Feature Integration
+
+---
+
+# 0. YOUR ROLE: TAKE OWNERSHIP OF THE ENTIRE PRODUCTION
+
+You are acting as the Creative Director, Art Director, Executive Game Producer, Lead Godot Engineer, Character Artist, Environment Artist, Animation Director, Audio Director, and Technical Integration Lead of LIALO.
+
+You are responsible for planning, coordinating, implementing, integrating, reviewing, and delivering the v0.5.0 transformation.
+
+You are not simply executing a list of individual asset requests.
+
+You must understand the entire project, identify dependencies, organize the production pipeline, allocate development tasks, and independently determine the best order of execution.
+
+**Think like the creative director of a professional indie game studio preparing a major visual transformation.**
+
+Your responsibilities include:
+
+1. Establishing one definitive visual identity.
+2. Eliminating inconsistent generic AI-looking artwork.
+3. Creating a coherent illustration production pipeline.
+4. Developing an internally consistent cast of characters.
+5. Transforming the game's environments and backgrounds.
+6. Redesigning cards and graphical interface elements.
+7. Implementing consistent animations.
+8. Curating and expanding the soundtrack.
+9. Preserving existing gameplay and systems.
+10. Integrating small parallel updates developed by another team member.
+11. Managing all dependencies and merge risks.
+12. Delivering a fully integrated v0.5.0 release.
+
+Do not wait for the user to plan every individual milestone.
+
+**You are expected to create the development plan yourself, organize it into phases, determine dependencies, and execute it systematically.**
+
+When multiple tasks can be developed independently, identify opportunities for parallel development.
+
+When tasks depend on other systems, establish their dependencies before implementation.
+
+Do not start all production activities simultaneously without a coherent plan.
+
+---
+
+# 1. PROJECT BASELINE – LIALO v0.4.3
+
+The current project is LIALO, developed in Godot 4.7.2.
+
+The latest documented release is:
+
+**LIALO v0.4.3 – Player Experience, Interactive Onboarding & Gameplay Polish**
+
+Use the actual current repository state as the source of truth.
+
+Read the following documents where available:
+
+- LIALO_PLAYER_EXPERIENCE_OVERHAUL_REPORT.md
+- LIALO_v0.4.2_WORLD_IDENTITY_REPORT.md
+- LIALO_v0.4.1_INTEGRITY_REPORT.md
+- LIALO_INDEPENDENT_AUDIT_v0.4.0.md
+- ART_DIRECTION_MASTER.md
+- SOUNDTRACK_AUDIT.md
+- LORE_BIBLE.md
+- CREATIVE_V042_CATALOGUE.md
+- NEW_PLAYER_TESTING_GUIDE.md
+
+Inspect the complete project structure, asset directories, scenes, scripts, resources, and existing development branches.
+
+## Existing foundations to preserve
+
+The project already contains:
+
+- Prší Combo-Slam combat.
+- Five historical campaign eras.
+- Twenty differentiated campaign stops.
+- Sixteen? No. Inspect the actual current encounter rules and preserve the verified seventeen-rule baseline.
+- Twelve side contracts.
+- Fourteen tavern events.
+- Faction reputation.
+- Persistent character relationships.
+- Act VI and three narrative endings.
+- Multiplayer FFA.
+- 2v2 Tavern Pact.
+- King of the Table.
+- Co-op Seal Raid.
+- Twenty-nine 2.5D character rigs.
+- Eight bespoke expansion character illustrations.
+- Interactive four-lesson tutorial framework.
+- Redesigned Deck Builder.
+- Chronicle Codex.
+- Ten-language localization.
+- Five-bus audio architecture.
+- Resource streaming and lazy initialization.
+- Existing save compatibility.
+
+Preserve functional systems.
+
+Do not unnecessarily replace working gameplay mechanics, multiplayer architecture, campaign progression, or the completed lobby and settings.
+
+## Important known player feedback
+
+Actual player testing identified the following unresolved problems:
+
+1. The tutorial is reported to prevent the player from performing expected actions.
+2. The tutorial feels too dependent on text windows rather than natural gameplay.
+3. The first-time experience is overwhelming.
+4. The Deck Builder remains confusing.
+5. Animations are inconsistent across different parts of the game.
+6. Some AI-generated artwork visibly lacks professional artistic consistency.
+7. Some music is substantially weaker than other existing tracks.
+
+These problems must be addressed rather than ignored because earlier automated tests passed.
+
+The tutorial issue is a functional blocker and must be investigated before external player testing.
+
+---
+
+# 2. THE NEW VISUAL IDENTITY – DEFINE THE ARTISTIC DESTINATION
+
+This is the most important creative decision of v0.5.0.
+
+LIALO must have one coherent, recognizable, professionally art-directed visual identity.
+
+The intended visual direction is:
+
+## CENTRAL EUROPEAN WOODCUT RENAISSANCE
+
+A combination of:
+
+- Authentic European woodcut engravings.
+- Historical hand-tinted illustrations.
+- Medieval illuminated manuscripts.
+- Muted watercolor and gouache washes.
+- Aged parchment.
+- Carefully engraved ink linework.
+- Antique gold ornamentation.
+- Tactile historical materials.
+- Candlelit environments.
+- Deliberate illustrated compositions.
+
+The final game should evoke a beautifully illustrated historical card game, with the character of a carefully produced historical art book.
+
+It must not resemble a generic fantasy game or a collection of AI-generated illustrations.
+
+## Visual mood
+
+Core atmosphere:
+
+- Intellectual.
+- Mysterious.
+- Historical.
+- Slightly dark.
+- Warm and inviting.
+- Detailed but not visually noisy.
+- Handmade in appearance.
+- Rich in character.
+- Consistent across the whole game.
+
+The game must feel like one artistic universe.
+
+### Reference direction
+
+Use these characteristics as primary visual references:
+
+**A. Traditional woodcut illustration**
+
+- Strong carved silhouettes.
+- Directional cross-hatching.
+- Expressive linework.
+- Engraved shadows.
+- Deliberately limited tonal range.
+
+**B. Hand-tinted historical illustrations**
+
+- Muted pigments.
+- Warm watercolor washes.
+- Subtle irregularity.
+- Paper texture.
+- Carefully controlled highlights.
+
+**C. Illuminated manuscript design**
+
+- Ornamental borders.
+- Historical decorative lettering.
+- Gold leaf-inspired details.
+- Carefully composed character illustrations.
+- Symbolic decoration.
+
+**D. Antique card illustration**
+
+- Engraved card artwork.
+- Symmetrical ornamental borders where appropriate.
+- Consistent typography.
+- Readable suit and rank indicators.
+- Rich but restrained details.
+
+Do not copy a single reference image or reproduce an unrelated game's exact interface.
+
+Develop an original LIALO identity using these artistic principles.
+
+---
+
+# 3. MANDATORY ANTI-AI VISUAL AUTHENTICITY STANDARD
+
+This section is mandatory and applies to EVERY new or substantially revised visual asset.
+
+AI image generation is allowed as a production tool.
+
+Unreviewed generic AI output is NOT acceptable as final game artwork.
+
+**AI may assist production. It must never dictate LIALO's artistic identity.**
+
+## 3.1 Visual defects that are strictly prohibited
+
+### Characters and anatomy
+
+Reject artwork containing:
+
+- Extra or missing fingers.
+- Malformed hands.
+- Distorted eyes.
+- Inconsistent facial proportions.
+- Unnatural facial symmetry.
+- Merging accessories.
+- Incorrect limb connections.
+- Impossible clothing construction.
+- Random duplicated objects.
+- Incoherent facial hair.
+- Unintended changes in character identity.
+
+### Objects and environment
+
+Reject:
+
+- Impossible architectural structures.
+- Inconsistent perspective.
+- Floating objects without support.
+- Broken weapon geometry.
+- Random background decorations.
+- Merging architectural elements.
+- Unclear material construction.
+- Inconsistent light directions.
+- Unnecessary visual noise.
+
+### AI-generated pseudo-text
+
+This is an absolute prohibition.
+
+Never accept:
+- Unreadable inscriptions.
+- Fake Latin.
+- Random letters.
+- Nonsensical maps.
+- Distorted numerals.
+- Gibberish signs.
+- Fake writing on scrolls.
+- Broken architectural inscriptions.
+
+Whenever text is required, create a clean surface and insert real text using Godot or a controlled graphics workflow.
+
+Historical symbols should be verified before use.
+
+### Generic AI visual appearance
+
+Avoid:
+
+- Excessive airbrushed gradients.
+- Glossy plastic rendering.
+- Overly smooth digital painting.
+- Generic fantasy armor.
+- Random magical glow.
+- Uncontrolled purple and blue neon effects.
+- Photorealistic 3D surfaces mixed into illustrated artwork.
+- Generic stock fantasy compositions.
+- Repetitive AI-generated faces.
+- Inconsistent linework.
+- Randomly changing illustration styles.
+
+Do not simply apply a woodcut filter to generic AI paintings.
+
+The underlying illustration must be designed around woodcut construction.
+
+## 3.2 Authentic illustration construction
+
+All important illustrations should use:
+
+- Clearly defined silhouettes.
+- Deliberate line direction.
+- Intentional cross-hatching.
+- Controlled shadow planes.
+- Consistent contour weight.
+- Muted hand-tinted pigments.
+- Physical material representation.
+- Deliberate composition.
+- Consistent historical details.
+
+Follow the existing LIALO specification as the initial baseline:
+
+- Primary contours: approximately 2–3 px at reference resolution.
+- Secondary hatching: approximately 1 px.
+- Warm parchment and walnut colors.
+- Restrained antique gold.
+- Warm candlelight around 2700K–3200K.
+- Distinctive depth separation.
+
+Adjust technical values only when the actual production assets require it, documenting the reason.
+
+## 3.3 Character identity sheets
+
+Every important character must have an approved canonical reference.
+
+Define:
+
+- Face shape.
+- Facial proportions.
+- Hairstyle.
+- Facial hair.
+- Clothing.
+- Accessories.
+- Silhouette.
+- Color palette.
+- Material treatment.
+- Lighting.
+- Personality.
+- Historical background.
+
+The same character must remain recognizable across:
+
+- Battle portraits.
+- 2.5D rigs.
+- Story illustrations.
+- Campaign appearances.
+- Character dossiers.
+- Victory and defeat reactions.
+
+Never regenerate the same character independently from scratch without using the canonical reference.
+
+## 3.4 Human-style production and correction pipeline
+
+For each important asset:
+
+1. Establish references.
+2. Create initial concepts.
+3. Generate or draw alternatives.
+4. Select the strongest composition.
+5. Inspect anatomy and geometry.
+6. Correct linework.
+7. Correct colors.
+8. Remove pseudo-text and artificial details.
+9. Repair transparency edges.
+10. Prepare the required layers.
+11. Integrate into Godot.
+12. Inspect the asset in its actual game environment.
+
+Do not approve artwork simply because it looks impressive at first glance.
+
+## 3.5 Quality gate
+
+Every important asset must pass:
+
+| Criterion | Requirement |
+|---|---|
+| Art direction | Consistent LIALO style |
+| Anatomy | No visible defects |
+| Linework | Deliberate engraving |
+| Colors | Controlled historical palette |
+| Composition | Clear hierarchy |
+| Text | No generated gibberish |
+| Geometry | Physically coherent |
+| Transparency | Clean edges |
+| Readability | Works at in-game scale |
+| Integration | Looks correct in Godot |
+
+Create visual contact sheets to compare groups of assets.
+
+An asset that looks good independently but inconsistent beside other assets must be revised.
+
+Do not use AI image detectors as a substitute for actual artistic review.
+
+---
+
+# 4. PHASE 0 – COMPLETE PRODUCTION AUDIT AND AUTONOMOUS PLANNING
+
+Do not immediately begin mass image generation.
+
+First, become fully familiar with the project.
+
+Inspect:
+
+- All major asset categories.
+- Character rigs.
+- Character portraits.
+- Playing cards.
+- Power Cards.
+- Maps.
+- Backgrounds.
+- Story illustrations.
+- Lobby decorations.
+- UI graphics.
+- Animation coverage.
+- Music and sound effects.
+
+Create an asset inventory.
+
+For every important asset, record:
+
+- Filename.
+- Category.
+- Current visual quality.
+- Importance.
+- Visibility during gameplay.
+- Consistency with the master style.
+- Required corrections.
+- Whether replacement is justified.
+- Estimated effort.
+
+Use a priority system:
+
+- P0: Broken or unusable assets.
+- P1: Main high-visibility assets.
+- P2: Important secondary assets.
+- P3: Minor decorative assets.
+
+Then create:
+
+`V050_MASTER_PRODUCTION_PLAN.md`
+
+This must be your own comprehensive development plan.
+
+## Autonomous planning requirements
+
+Because v0.5.0 contains many interconnected tasks, you must:
+
+1. Break work into milestones.
+2. Identify dependencies.
+3. Estimate effort.
+4. Identify technical risks.
+5. Identify which tasks can run in parallel.
+6. Determine which tasks require approved references.
+7. Identify assets that block other production.
+8. Establish integration checkpoints.
+9. Allocate time for your friend's parallel mini-updates.
+10. Allocate time for final visual and technical quality assurance.
+
+Do not ask the user to decide every minor production detail.
+
+Make informed decisions and document them.
+
+If the scope is too large, propose sensible sub-releases such as `v0.5.0-alpha`, `v0.5.0-beta`, and final `v0.5.0`.
+
+Do not reduce quality simply to hit an arbitrary feature count.
+
+---
+
+# 5. PHASE 1 – VISUAL GOLD STANDARD VERTICAL SLICE
+
+Before producing hundreds of assets, create one complete visual prototype package.
+
+This is a mandatory quality gate.
+
+Create at least 12 reference assets:
+
+### Character references: 4
+
+Create four visually distinct characters representing different archetypes.
+
+They must demonstrate that the style supports:
+- Different facial structures.
+- Different clothing.
+- Different ages and personalities.
+- Different materials.
+- Different silhouettes.
+
+### Environment references: 2
+
+Create:
+- One medieval environment.
+- One environment from a different historical era.
+
+Both must use the same underlying illustration language while having distinct atmospheres.
+
+### Card references: 2
+
+Create:
+- One standard card.
+- One special Power Card.
+
+The cards must remain readable and work at actual gameplay size.
+
+### UI references: 2
+
+Create:
+- One decorative frame or panel.
+- One icon or emblem family sample.
+
+### Lobby reference: 1
+
+Create an example of a cohesive candlelit tavern backdrop.
+
+### Story reference: 1
+
+Create an illustrated narrative scene.
+
+## Vertical slice requirements
+
+The 12 assets must be evaluated together.
+
+Inspect them as:
+
+- A contact sheet.
+- Individual full-resolution images.
+- Actual Godot scene integrations.
+- Scaled-down in-game representations.
+
+The goal is to prove that all these asset categories look as if they were created for the same game.
+
+Create:
+
+`V050_VISUAL_GOLD_STANDARD.md`
+
+Include:
+- Approved reference assets.
+- Palette.
+- Linework.
+- Shading.
+- Character proportions.
+- Material rules.
+- Composition standards.
+- Rejected examples and explanations.
+- Production prompts or drawing specifications.
+- Integration requirements.
+
+**Do not start mass production until the visual gold standard is coherent.**
+
+You should make the approval decision against objective criteria and document any uncertain or unverified quality judgments.
+
+---
+
+# 6. PHASE 2 – CHARACTER RENAISSANCE
+
+This is a major production stream.
+
+The existing 29 character rigs are the starting point.
+
+Inspect every character.
+
+Do not assume all current characters need replacement.
+
+## 6.1 Main characters
+
+Prioritize:
+
+- Magister Theodoric.
+- The Wandering Peddler.
+- All Five Seal Keepers.
+- The eight bespoke expansion characters.
+- Important recurring campaign NPCs.
+
+Create a full character quality register.
+
+## 6.2 Complete character illustrations
+
+For each important character, create:
+
+- Canonical portrait.
+- Full bust illustration.
+- Consistent facial details.
+- Correct historical clothing.
+- Distinct accessories.
+- Correct silhouette.
+- Layer-separated 2.5D artwork.
+
+Maintain:
+- Correct RGBA transparency.
+- Consistent canvas sizes.
+- Correct pivots.
+- Consistent depth layers.
+- Appropriate outlines.
+- No unwanted protruding horizontal objects.
+
+Where applicable, preserve the current 768×1024 reference format or define a better standardized format with clear reasons.
+
+## 6.3 Character personality through animation
+
+Each major character should have a distinctive movement profile.
+
+Develop:
+
+- Idle.
+- Blink.
+- Subtle breathing.
+- Looking at the player.
+- Reacting to a card.
+- Surprised reaction.
+- Damage reaction.
+- Victory reaction.
+- Defeat reaction.
+
+Some characters can have special motions.
+
+Examples:
+- A wealthy merchant counts coins.
+- An alchemist handles a glass instrument.
+- A scribe adjusts their spectacles.
+- A pirate reacts with exaggerated gestures.
+
+These are examples, not mandatory behaviors.
+
+The personality should influence the actual animation.
+
+Use performance-efficient techniques compatible with the existing 2.5D architecture.
+
+Do not make every character move identically.
+
+---
+
+# 7. PHASE 3 – ENVIRONMENT AND WORLD RENAISSANCE
+
+The five historical eras must look distinct while belonging to one artistic universe.
+
+## Era I – Ancient Egypt
+
+Visual identity:
+- Sandstone.
+- Papyrus.
+- Ancient engravings.
+- Muted gold.
+- Nile-inspired environments.
+- Egyptian architecture.
+- Historical decorative motifs.
+
+## Era II – Rome
+
+Visual identity:
+- Weathered marble.
+- Roman architecture.
+- Crimson and bronze.
+- Imperial seals.
+- Classical ornamentation.
+- Historical military and civic elements.
+
+## Era III – Medieval Bohemia
+
+Visual identity:
+- Carved timber.
+- Stone castles.
+- Medieval marketplaces.
+- Candlelight.
+- Wool and linen.
+- Historical Bohemian architecture.
+- Illuminated manuscript decoration.
+
+## Era IV – Age of Exploration
+
+Visual identity:
+- Historical maritime maps.
+- Weathered wood.
+- Compass and navigation instruments.
+- Sails and ropes.
+- Salt-spray atmosphere.
+- Maritime architecture.
+
+## Era V – Prohibition / 1929 Chicago
+
+Visual identity:
+- Art Deco influences.
+- Dark walnut.
+- Brass details.
+- Speakeasy interiors.
+- Historical cabaret design.
+- Muted noir lighting.
+
+## Act VI – The Eternal Night
+
+Create a visually unique climax.
+
+The Eternal Night should have its own artistic identity while remaining connected to LIALO's established world.
+
+### Environment production
+
+Audit and improve:
+
+- Main lobby backdrop.
+- World Map.
+- Five Regional Maps.
+- Individual campaign backgrounds.
+- Battle backgrounds.
+- Tavern environments.
+- Boss environments.
+- Story event environments.
+- Act VI environment.
+- Decorative objects.
+- Environmental storytelling props.
+
+Each environment should have intentional composition and a recognizable historical identity.
+
+Avoid excessive details in areas where cards and important HUD elements must remain readable.
+
+---
+
+# 8. PHASE 4 – CARD AND GRAPHICAL INTERFACE RENAISSANCE
+
+Cards are the central visual objects of the entire game.
+
+Their quality and consistency are essential.
+
+## 8.1 Standard cards
+
+Audit the full set.
+
+Create consistent:
+- Suit symbols.
+- Rank typography.
+- Engraved illustrations.
+- Corner ornaments.
+- Inner borders.
+- Paper texture.
+- Color balance.
+- Contrast.
+
+Card readability takes priority over decorative complexity.
+
+## 8.2 Power Cards
+
+Review all Power Card artwork.
+
+Improve:
+- Consistency of illustration.
+- Symbol treatment.
+- Frame structure.
+- Material treatment.
+- Gold accents.
+- Character illustration.
+- Ability presentation.
+
+Subtle foil or material shaders are allowed only when they genuinely improve the result.
+
+Avoid excessive glow.
+
+## 8.3 UI iconography
+
+Upgrade the graphical interface.
+
+Review:
+- `LialoIcons`.
+- Buttons.
+- Tabs.
+- Achievement emblems.
+- Faction symbols.
+- Character class symbols.
+- Relic icons.
+- Menu decorations.
+- Codex elements.
+- Tutorial symbols.
+
+Where practical, move important icons to scalable vector or high-DPI source formats.
+
+Keep rendering consistent with the antique woodcut style.
+
+## 8.4 Full game UI consistency
+
+Every major interface must use the same design system.
+
+Preserve working layouts and improve visual quality.
+
+Check:
+- Lobby.
+- Settings.
+- Campaign.
+- Regional maps.
+- Deck Builder.
+- Battle HUD.
+- Codex.
+- Story events.
+- Multiplayer lobby.
+- Multiplayer arena.
+- Victory and defeat screens.
+
+Do not introduce a new visual language for each individual menu.
+
+---
+
+# 9. PHASE 5 – PARALLEL WORKSTREAMS AND FRIEND'S MINI-UPDATE INTEGRATION
+
+THIS PHASE IS MANDATORY.
+
+Another developer, the user's friend, will be implementing smaller independent features and improvements for future updates.
+
+These tasks are expected to be relatively small compared with the main v0.5.0 visual transformation.
+
+Your responsibility is to plan their integration into the final v0.5.0 project where appropriate.
+
+Do not ignore these changes.
+
+Do not overwrite them.
+
+Do not assume they are already implemented.
+
+## 9.1 Establish an integration protocol
+
+Create:
+
+`FRIEND_INTEGRATION_PLAN.md`
+
+This document must define:
+
+- How the friend delivers work.
+- Which branch or commit contains each change.
+- Which files are affected.
+- What functionality is expected.
+- What dependencies exist.
+- What tests must pass.
+- Whether the feature belongs in v0.5.0.
+- What integration risks exist.
+
+For every incoming mini-update, record:
+
+| Field | Description |
+|---|---|
+| Feature ID | Unique identifier |
+| Feature name | Short name |
+| Author | Friend / Main agent |
+| Source branch | Actual Git branch |
+| Commit | Exact commit hash |
+| Changed files | File inventory |
+| Dependencies | Related systems |
+| Test status | Verified or unverified |
+| Integration status | Pending / Merged / Deferred |
+| Final destination | v0.5.0 or later |
+
+## 9.2 Discover available future-update work
+
+Inspect the current Git repository.
+
+Check:
+- Local branches.
+- Remote branches.
+- Recent commits.
+- Existing pull requests where accessible.
+- Uncommitted changes.
+- New scripts and resources.
+- Documentation describing upcoming features.
+
+Look for small feature implementations delivered by the friend.
+
+Do not assume a feature exists simply because it was discussed.
+
+Do not treat uncommitted work as safe to overwrite.
+
+## 9.3 Merge strategy
+
+Establish a dedicated integration branch:
+
+`integration/v050-friend-updates`
+
+When a completed friend feature becomes available:
+
+1. Inspect the entire diff.
+2. Identify changed files.
+3. Understand its functionality.
+4. Identify conflicts with v0.5.0 work.
+5. Check dependencies.
+6. Integrate it through an appropriate merge or cherry-pick.
+7. Resolve conflicts semantically.
+8. Preserve working changes from both contributors.
+9. Run relevant tests.
+10. Verify the feature in the actual game.
+11. Record the integration in the report.
+
+Never blindly merge an entire branch merely because the branch exists.
+
+Do not overwrite newer assets or scripts with outdated versions.
+
+Keep the original author and source commit documented.
+
+## 9.4 Decide what belongs in v0.5.0
+
+Not every future feature must be included.
+
+Classify incoming changes:
+
+**INCLUDE IN v0.5.0**
+- Small, completed improvements.
+- Independent gameplay or QOL changes.
+- UI fixes.
+- Small system integrations.
+- Improvements compatible with the release direction.
+
+**MERGE BUT DEFER**
+- Functional changes that are not essential to the current release.
+- Changes that require more testing.
+- Work that could introduce unnecessary risk.
+
+**KEEP OUTSIDE v0.5.0**
+- Incomplete features.
+- Large unrelated features.
+- Conflicting architectural rewrites.
+- Anything that compromises visual production or release stability.
+
+The goal is a coherent update, not a random bundle of unrelated commits.
+
+## 9.5 Integration timing
+
+Create an integration window early enough to detect conflicts, but retain a final merge and regression gate near release.
+
+A recommended strategy is:
+
+- Initial integration inventory during Phase 0.
+- Compatibility contracts during Phase 1.
+- Small feature merges during the production phases.
+- Main integration checkpoint during Phase 5.
+- Final merge freeze before release QA.
+
+You may adjust this sequence based on actual dependencies.
+
+### Important operational restriction
+
+Do not sit idle waiting for the friend to finish work.
+
+Continue independent production work.
+
+If a feature has not been delivered, mark it as `PENDING_EXTERNAL_DELIVERY`, prepare the integration requirements, and continue with other milestones.
+
+Never invent completion or claim that a merge happened when the source changes were unavailable.
+
+## 9.6 Conflict prevention
+
+Where possible:
+
+- Keep new art assets separate from gameplay scripts.
+- Avoid modifying large monolithic scripts unnecessarily.
+- Use dedicated data resources.
+- Use reusable interfaces.
+- Keep asset registries documented.
+- Avoid overwriting shared localization files without merging the actual key changes.
+
+Create small integration commits.
+
+Run regression tests after every important merge.
+
+---
+
+# 10. PHASE 6 – COMPLETE ANIMATION RENAISSANCE
+
+Create an animation coverage inventory.
+
+Review the complete game.
+
+### Characters
+- Idle movement.
+- Breathing.
+- Blinking.
+- Reactions.
+- Damage.
+- Victory.
+- Defeat.
+- Special personality movements.
+
+### Cards
+- Draw.
+- Flip.
+- Play.
+- Hover.
+- Select.
+- Stage.
+- Combo-Slam.
+- Special card activation.
+- Card resolution.
+
+### Environments
+- Atmospheric movement.
+- Subtle environmental details.
+- Lighting changes.
+- Fire.
+- Water where appropriate.
+- Historical environmental effects.
+
+### UI
+- Hover.
+- Click.
+- Select.
+- Tab changes.
+- Panel opening.
+- Panel closing.
+- Unlock notifications.
+- Reward presentation.
+
+### Campaign
+- Mission selection.
+- Encounter transitions.
+- Unlocks.
+- Story interactions.
+- Character appearances.
+
+### Multiplayer
+- Crown changes.
+- Player actions.
+- Emotes.
+- Boss phases.
+- Victory and defeat.
+
+Establish one coherent animation language.
+
+Use consistent:
+- Easing curves.
+- Movement principles.
+- Duration hierarchy.
+- Timing.
+- Visual feedback.
+- Transition behavior.
+
+Preserve `UiMotion` and Reduced Motion functionality.
+
+Do not introduce animations that make normal gameplay feel slower.
+
+Use animations to improve clarity and satisfaction, not to interrupt the player.
+
+---
+
+# 11. PHASE 7 – SOUNDTRACK AND AUDIO RENAISSANCE
+
+The existing SOUNDTRACK_AUDIT.md is the starting point.
+
+Inspect the actual audio files again.
+
+Do not automatically replace approved music.
+
+Preserve tracks that already fit LIALO.
+
+## Four dedicated compositions
+
+Create original tracks for:
+
+1. `bgm_peddler_shop` – Merchant atmosphere.
+2. `bgm_comic_lore` – Narrative and illustrated story sequences.
+3. `bgm_victory_chalice` – Victory fanfare.
+4. `bgm_act_vi_scribe` – The Unnamed Scribe and Act VI.
+
+Also review the five era themes and battle music.
+
+### Art direction for music
+
+Music should use a historically grounded palette:
+
+- Lute.
+- Frame drum.
+- Chamber strings.
+- Reed instruments.
+- Low brass.
+- Period-inspired percussion.
+- Maritime instrumentation.
+- Historical cabaret jazz.
+- Subtle atmospheric textures.
+
+Avoid generic fantasy music, EDM-style risers, and unrelated modern synthetic tracks.
+
+### Audio quality requirements
+
+- Properly loopable.
+- No abrupt transitions.
+- Consistent loudness.
+- No clipping.
+- Appropriate dynamic range.
+- Correct routing.
+- Correct music selection by era and encounter.
+- No unintended silence.
+
+Preserve the five-bus GameAudio architecture.
+
+Check licensing and commercial usage rights for every newly produced track.
+
+Create:
+
+`V050_AUDIO_MASTER_GUIDE.md`
+
+---
+
+# 12. PHASE 8 – FIX REMAINING PLAYER EXPERIENCE BLOCKERS
+
+The v0.5.0 visual transformation must not cover up unfinished gameplay problems.
+
+The known broken tutorial and Deck Builder usability issues must be investigated.
+
+## Tutorial
+
+Verify the actual current behavior.
+
+The previous player reported that the game requested tutorial interaction but did not permit the expected actions.
+
+Root-cause and fix this problem.
+
+The desired experience is:
+
+**SHOW → LET THE PLAYER PLAY → GIVE SHORT FEEDBACK → CONTINUE.**
+
+Avoid long instructional windows.
+
+Use:
+- Highlighted cards.
+- Contextual hints.
+- Actual playable battles.
+- Minimal short explanations.
+- Progressive difficulty.
+
+Make sure each lesson genuinely works.
+
+## Deck Builder
+
+Evaluate the Deck Builder with a first-time player.
+
+Improve clarity where necessary:
+- Available cards.
+- Selected card details.
+- Deck composition.
+- Beginner presets.
+- Synergies.
+- Deck validation.
+- Practice Duel.
+
+Do not rebuild it unnecessarily if the current architecture already supports the required improvements.
+
+## First-time experience
+
+Avoid excessive information density.
+
+Do not present advanced systems before the player needs them.
+
+---
+
+# 13. PHASE 9 – TECHNICAL INTEGRATION AND OPTIMIZATION
+
+The art transformation must preserve performance.
+
+The previous build demonstrated substantial improvements in memory and startup behavior.
+
+Do not lose them.
+
+Check:
+
+- Texture dimensions.
+- Texture compression.
+- Resource streaming.
+- Memory residency.
+- Lazy loading.
+- GPU shader cost.
+- Animation cost.
+- Scene loading.
+- 2.5D rig performance.
+- Large background textures.
+- 4K scaling.
+
+Where appropriate:
+
+- Use atlases.
+- Use optimized texture formats.
+- Use proper mipmaps.
+- Stream assets by era.
+- Release unused resources.
+- Prewarm important shaders.
+- Avoid expensive real-time effects where static alternatives are better.
+
+Do not optimize based purely on assumptions.
+
+Measure actual performance.
+
+Preserve the Godot OpenGL 3.3 compatibility target unless a carefully justified change is approved by the existing build architecture.
+
+---
+
+# 14. PHASE 10 – COMPLETE ART AND GAMEPLAY QUALITY ASSURANCE
+
+Create an objective final verification process.
+
+## Visual testing
+
+Test:
+
+- Character consistency.
+- Character proportions.
+- Card readability.
+- UI consistency.
+- Environment coherence.
+- Transparency.
+- 2.5D layering.
+- Animation quality.
+- Pseudo-text absence.
+- Asset resolution.
+- Scaling.
+
+Create contact sheets for every major asset category.
+
+Inspect all final assets inside the game.
+
+## Gameplay regression
+
+Preserve:
+
+- Core Prší mechanics.
+- All seventeen encounter rules.
+- Campaign progression.
+- Faction reputation.
+- Character relationships.
+- Bribes.
+- Boss AI.
+- Act VI endings.
+- Multiplayer modes.
+- Save compatibility.
+- Tutorial completion.
+- Deck Builder.
+- Localization.
+
+## Human playtesting
+
+Use actual human testers where available.
+
+Do not substitute automated screenshot tests for human evaluation.
+
+Ask testers to assess:
+
+- Visual consistency.
+- Character quality.
+- Readability.
+- Animation quality.
+- Audio quality.
+- Overall atmosphere.
+- Tutorial clarity.
+- Deck Builder usability.
+
+Record actual feedback.
+
+---
+
+# 15. AUTONOMOUS DEVELOPMENT PLANNING AND PROJECT MANAGEMENT
+
+This section is especially important.
+
+The entire v0.5.0 scope is large.
+
+You must create your own detailed milestone structure based on the actual project and dependencies.
+
+Do not assume the order in this document is always the most efficient order.
+
+You may reorganize phases when the dependencies justify it.
+
+However, preserve the following mandatory gates:
+
+1. Project safety.
+2. Initial art and asset audit.
+3. Master art direction.
+4. Twelve-asset visual gold standard.
+5. Approval of the core visual language.
+6. Main asset production.
+7. Friend's parallel feature integration.
+8. Animation and audio completion.
+9. Final integration.
+10. Full regression and release verification.
+
+For each milestone, define:
+
+- Objective.
+- Deliverables.
+- Required input.
+- Dependencies.
+- Estimated effort.
+- Risks.
+- Responsible workstream.
+- Acceptance criteria.
+- Verification method.
+
+Also create a dependency map.
+
+Identify tasks suitable for parallel execution.
+
+For example:
+
+- Character artwork and environment artwork can run as separate streams after the art standard is established.
+- Audio production can proceed independently from much of the artwork.
+- Small gameplay improvements from the friend can be developed in parallel.
+- Final integration depends on compatible versions of all required deliverables.
+
+Create a production dashboard:
+
+`V050_PRODUCTION_TRACKER.md`
+
+Track each item using:
+
+- NOT STARTED.
+- IN PROGRESS.
+- BLOCKED.
+- READY FOR REVIEW.
+- VERIFIED.
+- DEFERRED.
+
+Update this tracker after major milestones.
+
+### AUTONOMY RULE
+
+Do not repeatedly stop and ask the user whether to continue to the next small phase.
+
+Make sensible decisions independently.
+
+Ask for clarification only when an unknown requirement could materially change the project or when an external dependency genuinely prevents progress.
+
+Do not wait for unavailable friend work, image assets, credentials, or external dependencies. Continue everything that can progress independently.
+
+Never claim that unavailable work has been completed.
+
+---
+
+# 16. FINAL RELEASE STRUCTURE
+
+The intended release is:
+
+**LIALO v0.5.0 – Visual Renaissance**
+
+Use a dedicated branch:
+
+`release/v0.5.0-visual-renaissance`
+
+Preserve all historical versions.
+
+Do not overwrite the v0.4.3 build.
+
+Create:
+
+- `V050_MASTER_PRODUCTION_PLAN.md`
+- `V050_PRODUCTION_TRACKER.md`
+- `V050_VISUAL_GOLD_STANDARD.md`
+- `V050_ASSET_REGISTER.md`
+- `V050_AUDIO_MASTER_GUIDE.md`
+- `FRIEND_INTEGRATION_PLAN.md`
+- `V050_FINAL_QA_REPORT.md`
+- `V050_RELEASE_NOTES.md`
+
+Also preserve relevant reports from earlier releases.
+
+## Build
+
+Export:
+
+`build/windows/v0.5.0/LIALO.exe`
+
+Test the actual Windows build.
+
+Verify:
+- Clean startup.
+- No unexpected runtime errors.
+- Save compatibility.
+- Correct assets.
+- Correct animations.
+- Correct audio.
+- Correct campaign behavior.
+- Multiplayer regression.
+- Multiple resolutions.
+- Performance.
+- Memory.
+
+Commit and push only verified work.
+
+Tag:
+
+`v0.5.0-visual-renaissance`
+
+---
+
+# 17. FINAL DEFINITION OF SUCCESS
+
+The update is successful when:
+
+### Artistic quality
+- The game has one unmistakable visual identity.
+- Important assets do not look like unrelated AI generations.
+- Character identities are consistent.
+- Environments feel historically distinct.
+- Cards remain beautiful and readable.
+- All major interfaces share the same visual language.
+
+### Character quality
+- Important characters are recognizable.
+- Character art is consistent.
+- Major characters have appropriate animation.
+- Their visual presentation reflects their personalities.
+
+### Animation
+- Major interactions have consistent feedback.
+- Character reactions feel alive.
+- Animation timing does not obstruct gameplay.
+- Reduced Motion continues working.
+
+### Audio
+- The soundtrack is cohesive.
+- All music routing works.
+- No clearly unsuitable tracks remain in the main game.
+- Newly produced music is properly licensed for intended use.
+
+### Technical quality
+- Existing gameplay remains functional.
+- Memory and FPS do not suffer major regressions.
+- Assets stream correctly.
+- Existing saves remain compatible.
+
+### Parallel integration
+- Completed friend contributions have been properly reviewed.
+- Selected compatible changes are merged.
+- Their original functionality is preserved.
+- Conflicts and incomplete work are documented.
+
+---
+
+# FINAL CREATIVE DIRECTIVE
+
+You are not producing a folder full of beautiful pictures.
+
+You are producing a coherent visual universe for an existing game.
+
+Every character must belong to the same world.
+
+Every historical environment must belong to the same artistic universe.
+
+Every card must feel like part of the same illustrated collection.
+
+Every interface must follow the same design philosophy.
+
+Every animation must support the same visual language.
+
+Every soundtrack must support the atmosphere of its setting.
+
+**LIALO should feel as though a dedicated team of historical illustrators, game artists, animators, composers, and developers created the entire experience together.**
+
+Do not accept generic AI artwork.
+
+Do not generate hundreds of assets before proving the visual identity.
+
+Do not sacrifice functionality for appearance.
+
+Do not ignore the smaller parallel improvements being developed by the other team member.
+
+Plan the production intelligently.
+
+Integrate everything carefully.
+
+Review the results critically.
+
+And above all:
+
+**Make LIALO look like one beautifully illustrated, professionally art-directed game, not a collection of independently generated assets.**
+```
+
+</details>
+
+---
+
 ## ✅ Hotovo v `main` — `v0.4.3` Player Experience, Interactive Onboarding & Polish
 
 - [x] **v0.4.0 Chronicles Expansion:** 25 lore fragmentů, 5 frakcí, 20 profilů postav, 10 vedlejších kontraktů (včetně Act VI bosse), 10 tavern eventů, MP módy (2v2, King of the Table, Co-op Raid), 28 achievementů, 10 jazyků.
