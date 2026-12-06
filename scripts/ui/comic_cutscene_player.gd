@@ -16,6 +16,7 @@ signal comic_music_mute_requested(muted: bool)
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
+const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
@@ -483,6 +484,7 @@ func stop_scene() -> void:
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
 	_clear_panels()
+	ResourceStreamer.on_comic_finished()
 	scene_finished.emit(finished_id)
 
 

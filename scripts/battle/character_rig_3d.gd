@@ -351,6 +351,47 @@ const CHARACTER_3D_PROFILES := {
 		"scale": 1.26,
 		"y_off": 0.05,
 	},
+	# --- v0.4.2 BESPOKE EXPANSION CHARACTERS ---
+	"exp_barnabas": {
+		"skin": Color(0.88, 0.70, 0.56), "cloth": Color(0.68, 0.18, 0.18), "secondary": Color(0.88, 0.64, 0.22),
+		"metal": Color(0.84, 0.68, 0.28), "gold": Color(0.98, 0.82, 0.26), "hair": Color(0.28, 0.20, 0.14),
+		"eye": Color(1.0, 0.82, 0.32), "rim": Color(0.98, 0.76, 0.30), "scale": 1.22, "y_off": 0.04,
+	},
+	"exp_vaelen": {
+		"skin": Color(0.82, 0.74, 0.66), "cloth": Color(0.22, 0.26, 0.30), "secondary": Color(0.16, 0.16, 0.18),
+		"metal": Color(0.76, 0.64, 0.34), "gold": Color(0.92, 0.74, 0.28), "hair": Color(0.22, 0.22, 0.24),
+		"eye": Color(1.0, 0.78, 0.28), "rim": Color(0.94, 0.74, 0.34), "scale": 1.19, "y_off": 0.04,
+	},
+	"exp_ptolemos": {
+		"skin": Color(0.84, 0.64, 0.46), "cloth": Color(0.90, 0.84, 0.68), "secondary": Color(0.18, 0.34, 0.64),
+		"metal": Color(0.82, 0.68, 0.32), "gold": Color(0.96, 0.78, 0.28), "hair": Color(0.14, 0.12, 0.10),
+		"eye": Color(1.0, 0.82, 0.38), "rim": Color(0.96, 0.74, 0.30), "scale": 1.16, "y_off": 0.03,
+	},
+	"exp_unnamed_scribe": {
+		"skin": Color(0.76, 0.70, 0.62), "cloth": Color(0.16, 0.18, 0.24), "secondary": Color(0.80, 0.72, 0.54),
+		"metal": Color(0.86, 0.70, 0.28), "gold": Color(1.0, 0.84, 0.30), "hair": Color(0.12, 0.12, 0.14),
+		"eye": Color(1.0, 0.80, 0.28), "rim": Color(1.0, 0.80, 0.28), "scale": 1.24, "y_off": 0.04,
+	},
+	"exp_vexillus": {
+		"skin": Color(0.86, 0.70, 0.56), "cloth": Color(0.46, 0.14, 0.42), "secondary": Color(0.92, 0.88, 0.76),
+		"metal": Color(0.78, 0.68, 0.38), "gold": Color(0.96, 0.78, 0.28), "hair": Color(0.42, 0.40, 0.38),
+		"eye": Color(1.0, 0.76, 0.34), "rim": Color(0.88, 0.50, 0.94), "scale": 1.20, "y_off": 0.04,
+	},
+	"exp_zdislava": {
+		"skin": Color(0.90, 0.76, 0.66), "cloth": Color(0.14, 0.42, 0.28), "secondary": Color(0.92, 0.90, 0.84),
+		"metal": Color(0.78, 0.80, 0.84), "gold": Color(0.96, 0.82, 0.34), "hair": Color(0.24, 0.18, 0.14),
+		"eye": Color(0.48, 0.94, 0.76), "rim": Color(0.46, 0.90, 0.72), "scale": 1.18, "y_off": 0.04,
+	},
+	"exp_barnacle_bob": {
+		"skin": Color(0.82, 0.64, 0.50), "cloth": Color(0.16, 0.26, 0.44), "secondary": Color(0.76, 0.58, 0.28),
+		"metal": Color(0.74, 0.62, 0.30), "gold": Color(0.92, 0.74, 0.28), "hair": Color(0.58, 0.58, 0.56),
+		"eye": Color(0.96, 0.80, 0.38), "rim": Color(0.44, 0.86, 0.84), "scale": 1.19, "y_off": 0.04,
+	},
+	"exp_tommy_twohats": {
+		"skin": Color(0.88, 0.74, 0.62), "cloth": Color(0.22, 0.24, 0.28), "secondary": Color(0.64, 0.16, 0.18),
+		"metal": Color(0.72, 0.74, 0.78), "gold": Color(0.96, 0.78, 0.30), "hair": Color(0.18, 0.15, 0.13),
+		"eye": Color(1.0, 0.82, 0.36), "rim": Color(0.98, 0.74, 0.32), "scale": 1.18, "y_off": 0.04,
+	},
 }
 
 const ERA_DEFAULT_PROFILE := {

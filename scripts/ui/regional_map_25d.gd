@@ -2,6 +2,8 @@ class_name RegionalMap25D
 extends Control
 
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
+const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
@@ -509,7 +511,11 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_era_id = era_id
 	_prof = prof
 	_lang = lang
-	_stages = LialoCatalog.ERA_STAGES.get(era_id, [])
+	var raw_stages: Array = LialoCatalog.ERA_STAGES.get(era_id, [])
+	_stages = []
+	for si_raw in range(raw_stages.size()):
+		var sd: Dictionary = raw_stages[si_raw]
+		_stages.append(CampaignStopProfiles.enrich_stage_data(era_id, si_raw, sd, lang))
 	var es_map: Dictionary = prof.get("era_stage", {})
 	var ec_map: Dictionary = prof.get("era_cleared", {})
 	_era_cleared = bool(ec_map.get(era_id, false))
@@ -529,7 +535,9 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	var cur_gold := int(prof.get("gold", 200))
 	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
-	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
+	var syn_reg := CampaignStopProfiles.get_deck_synergy_summary(prof, lang)
+	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang) + " (%s)" % str(syn_reg.get("top_class", "")).substr(0, 3)
+	_deck_btn.tooltip_text = str(syn_reg.get("short_text", "")) + "\n" + str(syn_reg.get("tooltip", ""))
 	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
 	if is_instance_valid(_contracts_btn):
 		_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", lang)
@@ -568,6 +576,9 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 func close_region() -> void:
 	if is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
+	if is_instance_valid(_map_tex_rect):
+		_map_tex_rect.texture = null
+	ResourceStreamer.on_region_closed()
 	hide()
 
 func _toggle_contracts_drawer() -> void:
@@ -589,7 +600,7 @@ func _rebuild_contracts_drawer() -> void:
 	_contracts_vbox.add_child(hdr)
 
 	var completed: Array = _prof.get("completed_side_missions", []) if _prof.get("completed_side_missions", []) is Array else []
-	var contracts := CampaignExpansionData.get_contracts_for_era(_era_id).duplicate()
+	var contracts := CampaignExpansionData.get_all_contracts_for_era(_era_id).duplicate()
 	if LoreCodexData.is_act_vi_unlocked(_prof):
 		contracts.append(CampaignExpansionData.ACT_VI_CONTRACT)
 
@@ -793,11 +804,12 @@ func _update_info_card() -> void:
 	var seal_tag := (LialoI18n.tr_text("  |  Seal %d", "  |  Pečeť %d", _lang) % asc) if asc > 1 else ""
 
 	_info_city_lbl.text = (("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])) + stars_badge
-	_info_opp_lbl.text = opp
+	var sub_t := LialoI18n.tr_field(st, "subtitle_en", "subtitle_cs", _lang)
+	_info_opp_lbl.text = ("%s — %s" % [opp, sub_t]) if sub_t != "" else opp
 	_info_stats_lbl.text = (LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]) + seal_tag
 	var bmod := str(st.get("boss_mod", ""))
-	var intel_tip := ""
-	if bmod != "":
+	var intel_tip := LialoI18n.tr_field(st, "stop_hint_en", "stop_hint_cs", _lang)
+	if intel_tip == "" and bmod != "":
 		intel_tip = LialoI18n.tr_text("Counter: Build 2+ combos and hold counter cards vs %s.", "Rada: Hledej komba (2+) a hlídej speciální karty proti %s.", _lang) % opp
 	if mod_txt == "":
 		_info_mod_lbl.text = LialoI18n.tr_text("Standard duel — ideal for deck charging & ★★★ bounties.", "Standardní duel — ideální na nabití balíčku & ★★★ výzev.", _lang)
@@ -824,12 +836,14 @@ func _process(delta: float) -> void:
 		norm.x = clampf(norm.x, -1.0, 1.0)
 		norm.y = clampf(norm.y, -1.0, 1.0)
 		var target_off := Vector2(-norm.x * 8.0, -norm.y * 6.0)
+		var prev_off := _parallax_offset
 		_parallax_offset = _parallax_offset.lerp(target_off, clampf(delta * 5.0, 0.0, 1.0))
-		_map_tex_rect.offset_left = -14.0 + _parallax_offset.x
-		_map_tex_rect.offset_right = 14.0 + _parallax_offset.x
-		_map_tex_rect.offset_top = -14.0 + _parallax_offset.y
-		_map_tex_rect.offset_bottom = 14.0 + _parallax_offset.y
-		_layout_pins()
+		if _parallax_offset.distance_squared_to(prev_off) > 0.02:
+			_map_tex_rect.offset_left = -14.0 + _parallax_offset.x
+			_map_tex_rect.offset_right = 14.0 + _parallax_offset.x
+			_map_tex_rect.offset_top = -14.0 + _parallax_offset.y
+			_map_tex_rect.offset_bottom = 14.0 + _parallax_offset.y
+			_layout_pins()
 
 	for i in range(_pin_rings.size()):
 		if _pin_rings[i].visible:

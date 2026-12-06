@@ -9,6 +9,7 @@ extends Control
 const Config = preload("res://scripts/mp/mp_config.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const Transport = preload("res://scripts/mp/mp_transport.gd")
 const Toon = preload("res://scripts/toon_style.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
@@ -488,7 +489,9 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	_style_tavern_btn(_entry_copy_btn, Color(0.16, 0.13, 0.10, 0.96), Color(0.68, 0.54, 0.28, 0.86), false, 8, false)
 	_entry_copy_btn.pressed.connect(func():
 		play_click_sfx.emit()
-		_copy_and_toast(_get_best_lan_invite_addr(), "LAN/VPN IP")
+		var base_ip := _get_best_lan_invite_addr().get_slice(":", 0)
+		var uri := Transport.encode_invite_uri(base_ip, Config.DEFAULT_PORT, _room_code_str)
+		_copy_and_toast(uri, _tr_mp("Invite Link", "Odkaz pozvánky"))
 	)
 	cr_card.add_child(_entry_copy_btn)
 
@@ -516,8 +519,8 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	jn_card.add_child(code_hb)
 
 	room_code_edit = LineEdit.new()
-	room_code_edit.placeholder_text = LialoI18n.tr_key("ui.mp_lobby.input_ip_code", {"port": Config.DEFAULT_PORT}, "IP:%d or Code..." % Config.DEFAULT_PORT)
-	room_code_edit.max_length = 32
+	room_code_edit.placeholder_text = LialoI18n.tr_key("ui.mp_lobby.input_ip_code", {"port": Config.DEFAULT_PORT}, "IP:%d, LIALO:// or Code..." % Config.DEFAULT_PORT)
+	room_code_edit.max_length = 72
 	room_code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	room_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room_code_edit.custom_minimum_size = Vector2(0, 40)
@@ -539,7 +542,7 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 		if DisplayServer.get_name() != "headless":
 			var clip := DisplayServer.clipboard_get().strip_edges()
 			if not clip.is_empty():
-				room_code_edit.text = clip.substr(0, 32)
+				room_code_edit.text = clip.substr(0, 72)
 	)
 	code_hb.add_child(paste_btn)
 
@@ -986,6 +989,15 @@ func _build_advanced_popover() -> void:
 	_style_tavern_btn(copy_pub_btn, Color(0.16, 0.13, 0.10, 0.9), Color(0.6, 0.5, 0.3), false, 5, false)
 	copy_pub_btn.pressed.connect(func(): _copy_and_toast(_pub_copy_str, "Public Address"))
 	pub_hb.add_child(copy_pub_btn)
+
+	var st_diag := Transport.get_steam_status()
+	var tr_lbl := Label.new()
+	tr_lbl.name = "TransportStatusLabel"
+	tr_lbl.text = _tr_mp("Transport: ENet Active | Steam SDR: %s", "Síť: ENet aktivní | Steam SDR: %s") % ("Active" if bool(st_diag.get("available", false)) else "No GodotSteam Ext")
+	tr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tr_lbl.add_theme_font_size_override("font_size", 11)
+	tr_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.72) if bool(st_diag.get("available", false)) else Color(0.78, 0.74, 0.64))
+	vb.add_child(tr_lbl)
 
 	dev_inspector_btn = Button.new()
 	dev_inspector_btn.text = "Open 2D/3D Dev Asset Inspector"
@@ -1453,6 +1465,24 @@ func _on_private_join_pressed() -> void:
 		return
 	var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
 	var port := maxi(1024, int(port_edit.text.to_int())) if is_instance_valid(port_edit) else Config.DEFAULT_PORT
+	var uri_dec := Transport.decode_invite_uri(raw_in)
+	if bool(uri_dec.get("valid", false)):
+		var parsed_ip := str(uri_dec.get("ip", ""))
+		var parsed_port := int(uri_dec.get("port", port))
+		var parsed_code := str(uri_dec.get("room_code", ""))
+		if parsed_code != "":
+			mp_net.room_settings["room_code"] = parsed_code
+			_room_code_str = parsed_code
+		if parsed_ip != "":
+			if is_instance_valid(ip_edit):
+				ip_edit.text = parsed_ip
+			if is_instance_valid(port_edit):
+				port_edit.text = str(parsed_port)
+			mp_net.join_room(parsed_ip, parsed_port, pname, mp_net.local_deck_cfg)
+			_local_ready = false
+			_on_status_changed(_tr_mp("Connecting via invite %s:%d...", "Připojuji se přes pozvánku %s:%d...") % [parsed_ip, parsed_port], false)
+			_refresh_controls()
+			return
 	if "." in raw_in or ":" in raw_in or raw_in.to_lower() == "localhost":
 		var parts := raw_in.split(":")
 		var target_ip := parts[0].strip_edges()

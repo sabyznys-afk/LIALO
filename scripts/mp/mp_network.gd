@@ -7,6 +7,7 @@ extends Node
 const Config = preload("res://scripts/mp/mp_config.gd")
 const AuthorityScript = preload("res://scripts/mp/mp_authority.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
+const Transport = preload("res://scripts/mp/mp_transport.gd")
 
 signal lobby_updated(seats: Array, settings: Dictionary)
 signal status_changed(msg: String, is_err: bool)
@@ -60,6 +61,8 @@ var rematch_state: Dictionary = {}
 var _is_connecting: bool = false
 var _connect_elapsed: float = 0.0
 var _host_port: int = Config.DEFAULT_PORT
+var active_transport_mode: String = Transport.TRANSPORT_ENET
+var active_steam_lobby_id: int = 0
 var _upnp_thread: Thread = null
 var _upnp_instance: UPNP = null
 var _upnp_mapped_port: int = 0
@@ -102,11 +105,13 @@ func _process(delta: float) -> void:
 
 func host_room(port: int, player_name: String, deck_cfg: Dictionary) -> Error:
 	leave_room(false)
-	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, Config.MAX_PLAYERS)
-	if err != OK:
+	active_transport_mode = Transport.TRANSPORT_ENET
+	var tres := Transport.create_enet_server(port, Config.MAX_PLAYERS)
+	if not bool(tres.get("ok", false)):
+		var err: int = int(tres.get("error", FAILED))
 		status_changed.emit("Failed to bind port %d (err %d)" % [port, err], true)
-		return err
+		return err as Error
+	var peer: MultiplayerPeer = tres["peer"]
 
 	multiplayer.multiplayer_peer = peer
 	_connect_mp_signals()
@@ -143,12 +148,14 @@ func host_room(port: int, player_name: String, deck_cfg: Dictionary) -> Error:
 
 func join_room(ip: String, port: int, player_name: String, deck_cfg: Dictionary) -> Error:
 	leave_room(false)
+	active_transport_mode = Transport.TRANSPORT_ENET
 	var clean_ip := ip.strip_edges()
-	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_client(clean_ip, port)
-	if err != OK:
+	var tres := Transport.create_enet_client(clean_ip, port)
+	if not bool(tres.get("ok", false)):
+		var err: int = int(tres.get("error", FAILED))
 		status_changed.emit("Could not connect to %s:%d (err %d)" % [clean_ip, port, err], true)
-		return err
+		return err as Error
+	var peer: MultiplayerPeer = tres["peer"]
 
 	multiplayer.multiplayer_peer = peer
 	_connect_mp_signals()

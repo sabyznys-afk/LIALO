@@ -75,6 +75,8 @@ var _calligraphic_tier: int = 1
 var _calligraphic_accent: Color = Color(0.96, 0.84, 0.44)
 var _last_banner_text: String = ""
 var turn_strip_box: HBoxContainer
+var _mp_top_panel: PanelContainer = null
+var _seat_nameplates: Dictionary = {}
 var status_info_lbl: Label
 var ping_lbl: Label
 var mode_badge_lbl: Label
@@ -352,6 +354,8 @@ func _process(delta: float) -> void:
 			player_glove_right_mesh.position = player_glove_right_mesh.position.lerp(Vector3(p_rx, p_gy + cos(_mp_anim_t * 2.1) * 0.005, 0.018), clampf(10.0 * delta, 0.0, 1.0))
 			player_glove_left_mesh.visible = not player_card_nodes.is_empty()
 			player_glove_right_mesh.visible = not player_card_nodes.is_empty()
+
+	_update_seat_nameplates()
 
 	# Raycast 3D hand cards, 3D OP items & local 3D deck + hover animations
 	_update_mp_hover_and_cursor(delta, modal_open or match_over or (not i_am_alive))
@@ -962,6 +966,8 @@ func _build_hud() -> void:
 
 	# Top-Center Compact Status Strip + Banner (Matches Campaign top strip cleanly)
 	var top_panel := PanelContainer.new()
+	top_panel.name = "MpTopStatusPanel"
+	_mp_top_panel = top_panel
 	top_panel.anchor_left = 0.5; top_panel.anchor_right = 0.5
 	top_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	top_panel.offset_left = -250; top_panel.offset_right = 250; top_panel.offset_top = 12; top_panel.offset_bottom = 54
@@ -1771,7 +1777,8 @@ func _on_public_state(state: Dictionary) -> void:
 			if si == my_seat and is_instance_valid(_local_deck_lbl):
 				_local_deck_lbl.text = LialoI18n.tr_key("ui.mp_battle.deck_count", {"count": int(s["deck_count"])}, "DECK (%d)" % int(s["deck_count"]))
 			sn["avatar"].visible = (si != my_seat)
-			sn["lbl"].visible = (si != my_seat)
+			sn["lbl"].visible = false
+			_sync_seat_nameplate(si, sn["lbl"].text, is_turn, is_alive, si != my_seat)
 			if not is_alive:
 				sn["avatar"].scale = Vector3(0.72, 0.72, 0.72)
 			_rebuild_seat_hand_3d(si, s)
@@ -3286,4 +3293,110 @@ func _show_calligraphic_banner(title_txt: String, sub_txt: String = "", tier: in
 		if is_instance_valid(calligraphic_banner_grp):
 			calligraphic_banner_grp.visible = false
 	)
+
+
+func _sync_seat_nameplate(seat_idx: int, raw_text: String, is_turn: bool, is_alive: bool, show_plate: bool) -> void:
+	if not is_instance_valid(hud_root):
+		return
+	var entry: Dictionary = _seat_nameplates.get(seat_idx, {})
+	if entry.is_empty() or not is_instance_valid(entry.get("panel")):
+		var panel := PanelContainer.new()
+		panel.name = "MpSeatNameplate_%d" % seat_idx
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.z_index = 4
+		panel.custom_minimum_size = Vector2(142, 28)
+		var lbl := Label.new()
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		lbl.custom_minimum_size = Vector2(132, 0)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_apply_font(lbl, true)
+		lbl.add_theme_font_size_override("font_size", 11)
+		panel.add_child(lbl)
+		hud_root.add_child(panel)
+		entry = {"panel": panel, "lbl": lbl}
+		_seat_nameplates[seat_idx] = entry
+	var p_node: PanelContainer = entry["panel"]
+	var l_node: Label = entry["lbl"]
+	p_node.visible = show_plate
+	if not show_plate:
+		return
+	var single_line := raw_text.replace("\n", " • ")
+	l_node.text = single_line
+	var bcol := Color(0.98, 0.80, 0.28, 0.96) if is_turn else (Color(0.68, 0.52, 0.24, 0.84) if is_alive else Color(0.36, 0.38, 0.44, 0.72))
+	var fcol := Color(1.0, 0.93, 0.54) if is_turn else (Color(0.95, 0.90, 0.78) if is_alive else Color(0.60, 0.66, 0.72))
+	p_node.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.08, 0.06, 0.045, 0.90), bcol, 2 if is_turn else 1, 7, 6))
+	l_node.add_theme_color_override("font_color", fcol)
+	var min_w := clampf(float(single_line.length()) * 6.8 + 20.0, 142.0, 212.0)
+	p_node.custom_minimum_size = Vector2(min_w, 28.0)
+	p_node.size = Vector2(min_w, 32.0)
+
+
+func _update_seat_nameplates() -> void:
+	if not is_instance_valid(cam) or not is_instance_valid(hud_root):
+		return
+	var vp_size := hud_root.size
+	if vp_size.x < 64.0 or vp_size.y < 64.0:
+		vp_size = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1920.0, 1080.0)
+	var top_rect := get_top_hud_rect()
+	var reserved_rects: Array[Rect2] = []
+	if top_rect.size.x > 4.0:
+		reserved_rects.append(top_rect.grow(8.0))
+	if is_instance_valid(player_hp_heart) and player_hp_heart.visible:
+		reserved_rects.append(player_hp_heart.get_global_rect().grow(6.0))
+	if is_instance_valid(secret_obj_pill) and secret_obj_pill.visible:
+		reserved_rects.append(secret_obj_pill.get_global_rect().grow(6.0))
+
+	for si_k in _seat_nameplates.keys():
+		var si := int(si_k)
+		var entry: Dictionary = _seat_nameplates[si_k]
+		var p_node: PanelContainer = entry.get("panel")
+		var sn: Dictionary = seat_nodes.get(si, {})
+		if not is_instance_valid(p_node) or sn.is_empty():
+			continue
+		if si == my_seat or not bool(sn["avatar"].visible):
+			p_node.visible = false
+			continue
+		var sroot: Node3D = sn["root"]
+		if not is_instance_valid(sroot):
+			p_node.visible = false
+			continue
+		# Project torso/table-rim anchor cleanly below the 3D crown & head
+		var anchor_3d := sroot.global_position + Vector3(0.0, 0.36, 0.24)
+		if cam.is_position_behind(anchor_3d):
+			p_node.visible = false
+			continue
+		p_node.visible = true
+		var sp := cam.unproject_position(anchor_3d)
+		var pw := maxf(142.0, p_node.size.x)
+		var ph := maxf(28.0, p_node.size.y)
+		var cand := Vector2(
+			clampf(sp.x - pw * 0.5, 16.0, maxf(16.0, vp_size.x - pw - 16.0)),
+			clampf(sp.y - ph * 0.5, 16.0, maxf(16.0, vp_size.y - ph - 210.0))
+		)
+		var plate_rect := Rect2(cand, Vector2(pw, ph))
+		for r_box in reserved_rects:
+			if plate_rect.intersects(r_box):
+				# If directly overlapping the top status strip (Seat 2 at 1366x768), push cleanly below top HUD bar
+				cand.y = maxf(cand.y, r_box.end.y + 6.0)
+				cand.y = minf(cand.y, maxf(16.0, vp_size.y - ph - 210.0))
+				plate_rect.position = cand
+		p_node.position = cand
+
+
+func get_seat_nameplate_rect(seat_idx: int) -> Rect2:
+	var entry: Dictionary = _seat_nameplates.get(seat_idx, {})
+	var p_node: Variant = entry.get("panel")
+	if is_instance_valid(p_node):
+		return (p_node as PanelContainer).get_global_rect()
+	return Rect2()
+
+
+func get_top_hud_rect() -> Rect2:
+	if is_instance_valid(_mp_top_panel):
+		return _mp_top_panel.get_global_rect()
+	return Rect2()
+
 

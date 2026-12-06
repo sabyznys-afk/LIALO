@@ -75,7 +75,7 @@ func _test_lore_codex_data() -> void:
 	_check(synced.size() >= 6, "sync_progression_lore should unlock seal & era lore")
 
 func _test_encounter_rules_engine() -> void:
-	_check(EncounterRulesEngine.get_all_rule_ids().size() == 11, "Expected 11 encounter rules")
+	_check(EncounterRulesEngine.get_all_rule_ids().size() == 17, "Expected 17 encounter rules")
 	_check(EncounterRulesEngine.PERSONALITIES.size() == 8, "Expected 8 NPC personalities")
 
 	# Rank inversion chip calculation matching ScoringEngine BASE_CARD_CHIPS (H:16, K:18)

@@ -49,22 +49,22 @@ func _restore_user_file(user_path: String, data: PackedByteArray) -> void:
 func _run() -> void:
 	print("=== VERIFY LIALO CLOSED BETA v0.3.0 READINESS ===")
 
-	# 1. Verify all 21 multi-layer 2.5D character sets (theodoric + 20 opponents)
+	# 1. Verify all 29 multi-layer 2.5D character sets (theodoric + 20 opponents + 8 bespoke v0.4.2 NPCs)
 	var bt := BattleTable3DScript.new()
 	root.add_child(bt)
 	await process_frame
-	var char_ids: Array[String] = ["theodoric"]
+	var char_ids: Array[String] = ["theodoric", "exp_barnabas", "exp_vaelen", "exp_ptolemos", "exp_unnamed_scribe", "exp_vexillus", "exp_zdislava", "exp_barnacle_bob", "exp_tommy_twohats"]
 	for eid in Catalog.ERA_ORDER:
 		for tier in range(4):
 			char_ids.append(str(bt.call("_resolve_opponent_character_25d_id", eid, tier)))
-	var all_21_ok := (char_ids.size() == 21)
+	var all_29_ok := (char_ids.size() == 29)
 	for cid in char_ids:
 		for layer_fn in ["L1_torso.png", "L2_head.png", "L3_prop.png", "glow.png"]:
 			var p := "res://assets/characters/25d_multi/%s/%s" % [cid, layer_fn]
 			if not (ResourceLoader.exists(p) or FileAccess.file_exists(p)):
-				all_21_ok = false
+				all_29_ok = false
 				push_error("Missing 25d_multi asset: " + p)
-	_check(all_21_ok, "All 21 multi-layer 2.5D characters (theodoric + 20 opponents) have 4 layers")
+	_check(all_29_ok, "All 29 multi-layer 2.5D characters (21 core + 8 bespoke v0.4.2 NPCs) have 4 layers")
 	bt.queue_free()
 	await process_frame
 
@@ -113,7 +113,7 @@ func _run() -> void:
 	var loaded_opts := Catalog.load_options()
 	_check(int(loaded_opts.get("visual_mode", -1)) == 3, "Legacy visual_mode=0 migrates/locks to Ultra Detailed (3)")
 	_restore_user_file(Catalog.OPTIONS_PATH, orig_opts)
-	_check(Catalog.ALPHA_VERSION.find("0.4.1") >= 0 and Catalog.SAVE_SCHEMA_VERSION >= 2, "Chronicles Expansion version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
+	_check(Catalog.ALPHA_VERSION.find("0.4.2") >= 0 and Catalog.SAVE_SCHEMA_VERSION >= 2, "Chronicles Expansion version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
 
 	# 6. Verify save .bak recovery & reset_profile cleanly (while preserving developer's real user:// saves!)
 	var orig_prof := _backup_user_file(Catalog.PROFILE_PATH)
@@ -153,14 +153,14 @@ func _run() -> void:
 	dummy_app.queue_free()
 	await process_frame
 
-	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.1.0
+	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.2.0
 	var ep_txt := FileAccess.get_file_as_string("res://export_presets.cfg")
 	var ex_ok := true
-	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.1.0", "icon.png"]:
+	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.2.0", "icon.png"]:
 		if ep_txt.find(req) < 0:
 			ex_ok = false
 			push_error("export_presets.cfg missing: " + req)
-	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.1.0 + icon")
+	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.2.0 + icon")
 
 	# 9. Verify FujiraStudioIntro is isolated (own_world_3d), uses mountain_toon, and contains zero animals
 	var fi_src := FileAccess.get_file_as_string("res://scripts/ui/fujira_studio_intro.gd")
