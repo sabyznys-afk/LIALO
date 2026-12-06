@@ -15,8 +15,6 @@ const MpDevEntry := preload("res://scripts/mp/mp_dev_entry.gd")
 const LobbyOptions3DScript := preload("res://scripts/lobby_options_3d.gd")
 const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen.gd")
 const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd")
-const DevAssetInspectorScript := preload("res://scripts/ui/dev_asset_inspector.gd")
-const StoryLoreDevToolScript := preload("res://scripts/ui/story_lore_dev_tool.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const AlphaDiagnosticsScript := preload("res://scripts/ui/alpha_diagnostics.gd")
@@ -95,9 +93,9 @@ var lobby_alpha_lbl: Label
 var _alpha_toast_layer: CanvasLayer = null
 var _alpha_welcome_layer: CanvasLayer = null
 var dev_inspector_layer: CanvasLayer
-var dev_inspector: DevAssetInspectorScript
+var dev_inspector: Control
 var story_dev_layer: CanvasLayer
-var story_dev_tool: StoryLoreDevToolScript
+var story_dev_tool: Control
 var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
 var _pending_win_comic_id: String = ""
@@ -1445,14 +1443,19 @@ func _switch_to(next_state: ScreenState) -> void:
 	var in_map := (next_state == ScreenState.WORLD_3D)
 	var in_region := (next_state == ScreenState.REGION_MAP)
 	world_3d_root.visible = in_map
+	world_3d_root.process_mode = Node.PROCESS_MODE_INHERIT if in_map else Node.PROCESS_MODE_DISABLED
 	if map_woodcut_layer:
 		map_woodcut_layer.visible = in_map
 	hud_3d_control.visible = in_map
 	cam_3d.current = in_map
 	if regional_map_25d:
-		regional_map_25d.visible = in_region and active_region_era_id != "objavy"
+		var reg_vis := in_region and active_region_era_id != "objavy"
+		regional_map_25d.visible = reg_vis
+		regional_map_25d.process_mode = Node.PROCESS_MODE_INHERIT if reg_vis else Node.PROCESS_MODE_DISABLED
 	if pirate_ocean_map_3d:
-		pirate_ocean_map_3d.visible = in_region and active_region_era_id == "objavy"
+		var oce_vis := in_region and active_region_era_id == "objavy"
+		pirate_ocean_map_3d.visible = oce_vis
+		pirate_ocean_map_3d.process_mode = Node.PROCESS_MODE_INHERIT if oce_vis else Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(world_env_node) and world_map_env != null:
 		world_env_node.environment = world_map_env if in_map else null
 		world_map_env.fog_enabled = false
@@ -8081,56 +8084,60 @@ func _refresh_map_ui_texts() -> void:
 
 func _open_dev_inspector() -> void:
 	if is_instance_valid(story_dev_tool) and story_dev_tool.visible:
-		story_dev_tool.close_tool()
+		story_dev_tool.call("close_tool")
 	if not is_instance_valid(dev_inspector_layer):
 		dev_inspector_layer = CanvasLayer.new()
 		dev_inspector_layer.name = "DevInspectorLayer"
 		dev_inspector_layer.layer = 98
 		add_child(dev_inspector_layer)
 	if not is_instance_valid(dev_inspector):
-		dev_inspector = DevAssetInspectorScript.new()
-		dev_inspector_layer.add_child(dev_inspector)
+		var dev_scr := load("res://scripts/ui/dev_asset_inspector.gd") as Script
+		if dev_scr != null:
+			dev_inspector = dev_scr.new()
+			dev_inspector_layer.add_child(dev_inspector)
 	if is_instance_valid(dev_inspector):
 		if dev_inspector.visible:
-			dev_inspector.close_inspector()
+			dev_inspector.call("close_inspector")
 		else:
-			dev_inspector.open_inspector()
+			dev_inspector.call("open_inspector")
 
 
 func _open_story_dev_tool() -> void:
 	if is_instance_valid(dev_inspector) and dev_inspector.visible:
-		dev_inspector.close_inspector()
+		dev_inspector.call("close_inspector")
 	if not is_instance_valid(story_dev_layer):
 		story_dev_layer = CanvasLayer.new()
 		story_dev_layer.name = "StoryLoreDevToolLayer"
 		story_dev_layer.layer = 99
 		add_child(story_dev_layer)
 	if not is_instance_valid(story_dev_tool):
-		story_dev_tool = StoryLoreDevToolScript.new()
-		story_dev_tool.sfx_requested.connect(func(sk: String): _play_sfx(sk))
-		story_dev_tool.comic_music_mute_requested.connect(_set_comic_music_muted)
-		story_dev_tool.reset_seen_comics_requested.connect(func():
-			Catalog.reset_seen_comics(run_profile)
-		)
-		story_dev_tool.fullscreen_comic_requested.connect(func(scene_id: String, lang: String, auto_adv: bool):
-			if is_instance_valid(comic_layer) and is_instance_valid(comic_player):
-				comic_layer.layer = 105
-				var restore_arr: Array[Callable] = []
-				var restore_fn := func(_sid: String):
-					if is_instance_valid(comic_layer):
-						comic_layer.layer = 28
-					if not restore_arr.is_empty() and comic_player.scene_finished.is_connected(restore_arr[0]):
-						comic_player.scene_finished.disconnect(restore_arr[0])
-				restore_arr.append(restore_fn)
-				comic_player.scene_finished.connect(restore_fn)
-				comic_player.play_scene(scene_id, lang, auto_adv, false, true)
-		)
-		story_dev_layer.add_child(story_dev_tool)
+		var story_scr := load("res://scripts/ui/story_lore_dev_tool.gd") as Script
+		if story_scr != null:
+			story_dev_tool = story_scr.new()
+			story_dev_tool.connect("sfx_requested", func(sk: String): _play_sfx(sk))
+			story_dev_tool.connect("comic_music_mute_requested", _set_comic_music_muted)
+			story_dev_tool.connect("reset_seen_comics_requested", func():
+				Catalog.reset_seen_comics(run_profile)
+			)
+			story_dev_tool.connect("fullscreen_comic_requested", func(scene_id: String, lang: String, auto_adv: bool):
+				if is_instance_valid(comic_layer) and is_instance_valid(comic_player):
+					comic_layer.layer = 105
+					var restore_arr: Array[Callable] = []
+					var restore_fn := func(_sid: String):
+						if is_instance_valid(comic_layer):
+							comic_layer.layer = 28
+						if not restore_arr.is_empty() and comic_player.scene_finished.is_connected(restore_arr[0]):
+							comic_player.scene_finished.disconnect(restore_arr[0])
+					restore_arr.append(restore_fn)
+					comic_player.scene_finished.connect(restore_fn)
+					comic_player.play_scene(scene_id, lang, auto_adv, false, true)
+			)
+			story_dev_layer.add_child(story_dev_tool)
 	if is_instance_valid(story_dev_tool):
 		if story_dev_tool.visible:
-			story_dev_tool.close_tool()
+			story_dev_tool.call("close_tool")
 		else:
-			story_dev_tool.open_tool(str(game_options.get("language", "cs")))
+			story_dev_tool.call("open_tool", str(game_options.get("language", "cs")))
 
 
 func _show_alpha_toast(msg: String, dur_sec: float = 3.2) -> void:
@@ -8457,7 +8464,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if is_instance_valid(story_dev_tool) and story_dev_tool.visible:
-			story_dev_tool.close_tool()
+			story_dev_tool.call("close_tool")
 			get_viewport().set_input_as_handled()
 			return
 		if collection_detail_modal and collection_detail_modal.visible:

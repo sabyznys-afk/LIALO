@@ -243,14 +243,10 @@ func apply_shadow_quality(sq: int) -> void:
 		table_spot_light.shadow_blur = 2.2 if soft else 1.15
 		table_spot_light.shadow_opacity = 0.78 if soft else 0.92
 	if is_instance_valid(hearth_fire_light):
-		hearth_fire_light.shadow_enabled = sh_on
-		hearth_fire_light.shadow_blur = 2.4 if soft else 1.55
-		hearth_fire_light.shadow_opacity = 0.72 if soft else 0.88
+		hearth_fire_light.shadow_enabled = false
 	for wl in storm_window_lights:
 		if is_instance_valid(wl):
-			wl.shadow_enabled = sh_on
-			wl.shadow_blur = 2.3 if soft else 1.50
-			wl.shadow_opacity = 0.70 if soft else 0.84
+			wl.shadow_enabled = false
 
 
 func _load_glb_model(res_path: String, cast_shadows: bool = true) -> Node3D:
@@ -1131,9 +1127,8 @@ func _spawn_tavern_hearth(parent: Node3D, pos: Vector3, stone_mat: Material, woo
 		log_m.position = Vector3(0.44, row_y, row_z); log_m.rotation_degrees.z = 90.0; log_m.material_override = wood_mat; hearth.add_child(log_m)
 	hearth_fire_light = OmniLight3D.new()
 	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0); hearth_fire_light.light_color = Color(1.0, 0.48, 0.14)
-	hearth_fire_light.light_energy = 1.85; hearth_fire_light.omni_range = 6.0; hearth_fire_light.omni_attenuation = 1.45
-	hearth_fire_light.shadow_enabled = true; hearth_fire_light.shadow_bias = 0.025; hearth_fire_light.shadow_normal_bias = 0.12
-	hearth_fire_light.shadow_blur = 1.55; hearth_fire_light.shadow_opacity = 0.88; hearth.add_child(hearth_fire_light)
+	hearth_fire_light.light_energy = 1.85; hearth_fire_light.omni_range = 4.8; hearth_fire_light.omni_attenuation = 1.45
+	hearth_fire_light.shadow_enabled = false; hearth.add_child(hearth_fire_light)
 
 
 func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_mat: Material) -> void:
@@ -1165,8 +1160,7 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 	moon_light.position = Vector3(0.0, 0.25, -0.35); moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
 	moon_light.spot_range = 7.5; moon_light.spot_angle = 36.0; moon_light.spot_angle_attenuation = 1.8; moon_light.spot_attenuation = 1.4
 	moon_light.light_color = Color(0.46, 0.72, 1.0); moon_light.light_energy = 1.10
-	moon_light.shadow_enabled = true; moon_light.shadow_bias = 0.02; moon_light.shadow_normal_bias = 0.10
-	moon_light.shadow_blur = 1.5; moon_light.shadow_opacity = 0.84
+	moon_light.shadow_enabled = false
 	root.add_child(moon_light); storm_window_lights.append(moon_light)
 	var ray_mat := ShaderMaterial.new()
 	ray_mat.shader = load("res://shaders/window_godray.gdshader")

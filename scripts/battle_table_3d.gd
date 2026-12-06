@@ -1440,6 +1440,7 @@ func _clear_blender_vfx() -> void:
 
 func set_active(active: bool) -> void:
 	visible = active
+	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	if not active:
 		_cancel_active_cinematic()
 		rmb_down = false
@@ -3774,11 +3775,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	moon_light.spot_attenuation = 1.4
 	moon_light.light_color = Color(0.46, 0.72, 1.0)
 	moon_light.light_energy = 1.10
-	moon_light.shadow_enabled = true
-	moon_light.shadow_bias = 0.02
-	moon_light.shadow_normal_bias = 0.10
-	moon_light.shadow_blur = 1.5
-	moon_light.shadow_opacity = 0.84
+	moon_light.shadow_enabled = false
 	root.add_child(moon_light)
 	storm_window_lights.append(moon_light)
 
@@ -4275,13 +4272,9 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0)
 	hearth_fire_light.light_color = Color(1.0, 0.48, 0.14)
 	hearth_fire_light.light_energy = 1.85
-	hearth_fire_light.omni_range = 6.0
+	hearth_fire_light.omni_range = 4.8
 	hearth_fire_light.omni_attenuation = 1.45
-	hearth_fire_light.shadow_enabled = true
-	hearth_fire_light.shadow_bias = 0.025
-	hearth_fire_light.shadow_normal_bias = 0.12
-	hearth_fire_light.shadow_blur = 1.55
-	hearth_fire_light.shadow_opacity = 0.88
+	hearth_fire_light.shadow_enabled = false
 	hearth.add_child(hearth_fire_light)
 
 func _spawn_crate(pos: Vector3, s: float, wood_mat: Material) -> void:
@@ -6304,14 +6297,10 @@ func apply_shadow_quality(sq: int) -> void:
 		table_spot_light.shadow_blur = 2.2 if soft else 1.15
 		table_spot_light.shadow_opacity = 0.78 if soft else 0.92
 	if is_instance_valid(hearth_fire_light):
-		hearth_fire_light.shadow_enabled = sh_on
-		hearth_fire_light.shadow_blur = 2.4 if soft else 1.55
-		hearth_fire_light.shadow_opacity = 0.72 if soft else 0.88
+		hearth_fire_light.shadow_enabled = false
 	for wl in storm_window_lights:
 		if is_instance_valid(wl):
-			wl.shadow_enabled = sh_on
-			wl.shadow_blur = 2.3 if soft else 1.50
-			wl.shadow_opacity = 0.70 if soft else 0.84
+			wl.shadow_enabled = false
 
 func _tr(en_txt: String, cs_txt: String) -> String:
 	return Catalog.tr_loc(opts_language, en_txt, cs_txt)
