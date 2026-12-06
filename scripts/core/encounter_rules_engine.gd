@@ -1,0 +1,567 @@
+class_name EncounterRulesEngine
+extends RefCounted
+## Data-driven Encounter Rules Engine & NPC Personality System for LIALO v0.4.0.
+## Powers 11 rule-bending duel modifiers, 8 eccentric/tactical NPC personalities,
+## live mid-duel bribery/offers, 5 victory objectives, and round-by-round rule mutations.
+
+const NORMAL_CHIP_VALUES := {
+	"7": 7, "8": 8, "9": 9, "10": 10,
+	"D": 12, "H": 14, "K": 16, "E": 20,
+}
+
+const INVERTED_CHIP_VALUES := {
+	"7": 20, "8": 16, "9": 14, "10": 12,
+	"D": 10, "H": 9, "K": 8, "E": 7,
+}
+
+const SUIT_CYCLE := ["CERVEN", "ZELEN", "GULA", "ZALUD"]
+
+const RULES_META := {
+	"PAPYRUS_AUCTION": {
+		"id": "PAPYRUS_AUCTION",
+		"name_en": "Papyrus Auction",
+		"name_cs": "Dražba papyrů",
+		"summary_en": "Gula (Bells) plays mint +12 Fl and +20 Score; draw piles charge a 4 Fl scroll tax.",
+		"summary_cs": "Kulové karty nesou +12 Fl a +20 bodů; lízání stojí daň 4 Fl.",
+		"objective_default": "SCORE_RACE",
+	},
+	"RANK_INVERSION_TIDE": {
+		"id": "RANK_INVERSION_TIDE",
+		"name_en": "Topsy-Turvy Tide",
+		"name_cs": "Obrácená hodnota",
+		"summary_en": "Ranks invert! 7s score 20 base chips while Aces score only 7.",
+		"summary_cs": "Hodnoty karet se obracejí! Sedmička dává 20 bodů, Eso jen 7.",
+		"objective_default": "SCORE_RACE",
+	},
+	"SENATE_FILIBUSTER": {
+		"id": "SENATE_FILIBUSTER",
+		"name_en": "Senate Filibuster",
+		"name_cs": "Senátní obstrukce",
+		"summary_en": "Solo numbered cards suffer a -35% filing tariff; 2+ card combos gain +30 bonus chips.",
+		"summary_cs": "Samostatné číselné karty platí -35 % daň; kombinace 2+ karet získají +30 bodů.",
+		"objective_default": "COMBO_CONTRACT",
+	},
+	"ASH_COUNTDOWN": {
+		"id": "ASH_COUNTDOWN",
+		"name_en": "Ash Hourglass",
+		"name_cs": "Popelavé přesýpací hodiny",
+		"summary_en": "Each round amplifies all score by +15%, but the Ash Hearth burns 2 HP from both tables past Round 5.",
+		"summary_cs": "Každé kolo zvyšuje skóre o +15 %, od 5. kola však ohniště pálí oba hráče za 2 HP.",
+		"objective_default": "SURVIVE_ROUNDS",
+	},
+	"FLORIN_BUYOUT": {
+		"id": "FLORIN_BUYOUT",
+		"name_en": "Golden Goose Buyout",
+		"name_cs": "Výkup Zlaté husy",
+		"summary_en": "Florins buy direct Score and break rival shields via the Live Bribe button.",
+		"summary_cs": "Zlaťáky kupují přímé skóre a rozbíjejí štíty soupeře přes tlačítko Úplatek.",
+		"objective_default": "GOLD_WAGER",
+	},
+	"ALCHEMIST_TRANSMUTE": {
+		"id": "ALCHEMIST_TRANSMUTE",
+		"name_en": "Shifting Flask Ink",
+		"name_cs": "Proměnlivý inkoust",
+		"summary_en": "Every 2 rounds the ruling suit transmutes clockwise along Hearts -> Leaves -> Bells -> Acorns.",
+		"summary_cs": "Každá 2 kola se vládnoucí barva promění po směru Srdce -> Zelené -> Kule -> Žaludy.",
+		"objective_default": "SCORE_RACE",
+	},
+	"SHED_FIRST": {
+		"id": "SHED_FIRST",
+		"name_en": "True Prší Dash",
+		"name_cs": "Závod o prázdnou ruku",
+		"summary_en": "Empty your hand cleanly before your rival escapes to claim instant victory.",
+		"summary_cs": "Zbavte se všech karet z ruky dřív než soupeř a okamžitě zvítězte.",
+		"objective_default": "EMPTY_HAND_FIRST",
+	},
+	"TEMPEST_COMBO_CONTRACT": {
+		"id": "TEMPEST_COMBO_CONTRACT",
+		"name_en": "Tempest Volley Pact",
+		"name_cs": "Bouřná smlouva salvy",
+		"summary_en": "Playing 2+ matching cards in one volley strikes with x1.35 gale multiplier.",
+		"summary_cs": "Zahrání 2+ karet najednou udeří násobitelem bouře x1,35.",
+		"objective_default": "COMBO_CONTRACT",
+	},
+	"DOUBLE_WAGER_STAKES": {
+		"id": "DOUBLE_WAGER_STAKES",
+		"name_en": "Two-Hats Double Pot",
+		"name_cs": "Dvojitý bank Dvou klobouků",
+		"summary_en": "High stakes! Aces and Eights grant +15 Fl windfalls; stunning Tommy drops bonus gold.",
+		"summary_cs": "Vysoké sázky! Esa a osmičky nesou +15 Fl; omráčení Tommyho sype bonusové zlaťáky.",
+		"objective_default": "GOLD_WAGER",
+	},
+	"AUDITOR_INTEREST_TAX": {
+		"id": "AUDITOR_INTEREST_TAX",
+		"name_en": "Auditor's Compounding Tax",
+		"name_cs": "Složená daň auditora",
+		"summary_en": "Holding more than 5 cards into a new round triggers Vaelen's -6 Fl interest fee.",
+		"summary_cs": "Držení více než 5 karet na začátku kola spouští Vaelenův úrok -6 Fl.",
+		"objective_default": "SCORE_RACE",
+	},
+	"ACT_VI_CAROUSEL": {
+		"id": "ACT_VI_CAROUSEL",
+		"name_en": "Carousel of Page Zero",
+		"name_cs": "Kolotoč Nulté strany",
+		"summary_en": "The Unnamed Scribe cycles laws every round: Inverted Ranks -> Tempest Combo -> Ash Countdown.",
+		"summary_cs": "Bezejmenný písař každé kolo střídá zákony: Obrácené hodnoty -> Bouřná salva -> Popelavé hodiny.",
+		"objective_default": "SCORE_RACE",
+	},
+}
+
+const PERSONALITIES := {
+	"WEALTHY_BARON": {
+		"id": "WEALTHY_BARON",
+		"name_en": "Lord Barnabáš of the Golden Goose",
+		"name_cs": "Pan Barnabáš ze Zlaté husy",
+		"ai_style": "GOLD_BRIBABLE",
+		"starting_shield": 2,
+		"bribe_cost": 35,
+		"barks": {
+			"intro": {
+				"en": "Seven velvet cloaks! Do try not to bleed ink on the Kutná Hora trim.",
+				"cs": "Sedm sametových plášťů! Prosím, nekapejte mi inkoust na kutnohorské lemování.",
+			},
+			"player_combo": {
+				"en": "Charming riffraff arithmetic! I shall purchase two fresh shields at once!",
+				"cs": "Roztomilá počtářská drzost! Okamžitě si přikoupím dva čerstvé štíty!",
+			},
+			"bribe_accepted": {
+				"en": "Ah, crisp silver! My shield bearers suddenly feel terribly sleepy.",
+				"cs": "Á, cinkající stříbro! Moji štítonoši náhle dostali hroznou chuť si zdřímnout.",
+			},
+			"low_hp": {
+				"en": "Wait—my swan barge wasn't insured against Aces!",
+				"cs": "Počkat — moje labutí bárka není pojištěná proti esům!",
+			},
+		},
+	},
+	"UNINVITED_TAXMAN": {
+		"id": "UNINVITED_TAXMAN",
+		"name_en": "Auditor Vaelen",
+		"name_cs": "Auditor Vaelen",
+		"ai_style": "TAX_PRESSURE",
+		"starting_shield": 1,
+		"bribe_cost": 25,
+		"barks": {
+			"intro": {
+				"en": "Your Florins carry the Ouroboros watermark. Let us tally the arrears.",
+				"cs": "Vaše zlaťáky nesou vodoznak Úroboru. Pojďme sečíst nedoplatky.",
+			},
+			"player_combo": {
+				"en": "Impressive throughput. Noted under taxable extravagance.",
+				"cs": "Působivý obrat. Zapsáno do kolonky zdanitelného přepychu.",
+			},
+			"bribe_accepted": {
+				"en": "Settlement stamped and notarized. Carry on, creditor.",
+				"cs": "Vyrovnání opečetěno a ověřeno. Pokračujte, věřiteli.",
+			},
+			"low_hp": {
+				"en": "Margin call... approaching insolvency...",
+				"cs": "Výzva k doplacení... blížící se úpadek...",
+			},
+		},
+	},
+	"NEARSIGHTED_SCRIBE": {
+		"id": "NEARSIGHTED_SCRIBE",
+		"name_en": "Scribe Ptolemos",
+		"name_cs": "Písař Ptolemos",
+		"ai_style": "CHAOS_MISREAD",
+		"starting_shield": 0,
+		"bribe_cost": 20,
+		"barks": {
+			"intro": {
+				"en": "Hold still! Are you playing Bells or holding three shiny radishes?",
+				"cs": "Nehýbejte se! Hrajete kule, nebo držíte tři lesklé ředkvičky?",
+			},
+			"player_combo": {
+				"en": "By Thoth's spectacles—was that four Kings or a smudge on Jar IV?!",
+				"cs": "Při Thovtových brýlích — to byli čtyři králové, nebo kaňka na džbánu?!",
+			},
+			"bribe_accepted": {
+				"en": "Oh bless your bright torch! Wait—I just dropped my own Queen face-up!",
+				"cs": "Sláva za tu jasnou pochodeň! Počkat — upadla mi vlastní svrchnice!",
+			},
+			"low_hp": {
+				"en": "Someone please check which column the score is written in!",
+				"cs": "Ať prosím někdo zkontroluje, ve kterém sloupci je zapsané skóre!",
+			},
+		},
+	},
+	"BUREAUCRAT_FILIBUSTER": {
+		"id": "BUREAUCRAT_FILIBUSTER",
+		"name_en": "Senator Marcus Vexillus",
+		"name_cs": "Senátor Marcus Vexillus",
+		"ai_style": "LEGAL_DEFENSE",
+		"starting_shield": 2,
+		"bribe_cost": 30,
+		"barks": {
+			"intro": {
+				"en": "Pursuant to Clause 19-B, no duel commences without stamped parchment!",
+				"cs": "Podle paragrafu 19-B nesmí začít žádný souboj bez kolkovaného pergamenu!",
+			},
+			"player_combo": {
+				"en": "Order! Multiple cards constitute an unauthorized assembly!",
+				"cs": "Klid v sále! Více karet najednou je nepovolené shromáždění!",
+			},
+			"bribe_accepted": {
+				"en": "Expedited municipal stamp approved. You may strike once.",
+				"cs": "Zrychlené městské razítko schváleno. Smíte udeřit.",
+			},
+			"low_hp": {
+				"en": "I motion to adjourn—motion tabled—ow!",
+				"cs": "Navrhuji přerušení schůze — návrh zamítnut — au!",
+			},
+		},
+	},
+	"SMUGGLER_RACER": {
+		"id": "SMUGGLER_RACER",
+		"name_en": "First Mate Barnacle Bob",
+		"name_cs": "První důstojník Barnacle Bob",
+		"ai_style": "AGGRO_SHEDDER",
+		"starting_shield": 0,
+		"bribe_cost": 22,
+		"barks": {
+			"intro": {
+				"en": "Keep yer voice down! That seagull outside is wearing a Roman toga!",
+				"cs": "Mluv tišeji! Tamten racek za oknem má na sobě římskou tógu!",
+			},
+			"player_combo": {
+				"en": "Blimey, faster than tossing salted herring overboard!",
+				"cs": "Hrom do toho, rychlejší než vyhodit sud slanečků přes palubu!",
+			},
+			"bribe_accepted": {
+				"en": "Fresh pickled brine?! Aye, I'll look the other way till next tide.",
+				"cs": "Čerstvý lák ze sleďů?! Dobrá, do přílivu přimhouřím oko.",
+			},
+			"low_hp": {
+				"en": "Man the bilge pumps! The herring barrel's sprung a leak!",
+				"cs": "K pumpám! Sud se sledi začal téct!",
+			},
+		},
+	},
+	"CLUMSY_HIGHROLLER": {
+		"id": "CLUMSY_HIGHROLLER",
+		"name_en": "Tommy 'Two-Hats' McGinty",
+		"name_cs": "Tommy ‚Dva klobouky‘ McGinty",
+		"ai_style": "HIGH_VARIANCE",
+		"starting_shield": 1,
+		"bribe_cost": 15,
+		"barks": {
+			"intro": {
+				"en": "Good thing I wore my Tuesday hat under my Sunday hat—watch this deal!",
+				"cs": "Ještě že mám úterní klobouk pod nedělním — sleduj tohle rozdání!",
+			},
+			"player_combo": {
+				"en": "Whoa! Did my pocket just spill twenty Florins onto the felt?!",
+				"cs": "Páni! To se mi právě vysypalo dvacet zlaťáků na plátno?!",
+			},
+			"bribe_accepted": {
+				"en": "Double or nothing?! Wait, which hat did I put my Aces under?",
+				"cs": "Dvojnásobek nebo nic?! Počkat, pod který klobouk jsem dal esa?",
+			},
+			"low_hp": {
+				"en": "Hey, you knocked off hat number one! Good luck with hat number two!",
+				"cs": "Hej, shodil jsi první klobouk! Hodně štěstí s tím druhým!",
+			},
+		},
+	},
+	"ALCHEMIST_SAVANT": {
+		"id": "ALCHEMIST_SAVANT",
+		"name_en": "Lady Zdislava of Kutná Hora",
+		"name_cs": "Paní Zdislava z Kutné Hory",
+		"ai_style": "SUIT_SHIFTER",
+		"starting_shield": 1,
+		"bribe_cost": 28,
+		"barks": {
+			"intro": {
+				"en": "Watch the alembic: Hearts boil into Leaves before your wrist settles.",
+				"cs": "Sleduj křivuli: Srdce se v zelené změní dřív, než položíš kartu.",
+			},
+			"player_combo": {
+				"en": "Clean catalysis! That reaction hums like purified mercury.",
+				"cs": "Čistá katalýza! Ta reakce zní jako přečištěná rtuť.",
+			},
+			"bribe_accepted": {
+				"en": "Rare argentum reagent accepted. Stabilizing your suit reaction.",
+				"cs": "Vzácné stříbrné činidlo přijato. Stabilizuji ti barvu tahu.",
+			},
+			"low_hp": {
+				"en": "Flask cracked—volatility exceeding threshold!",
+				"cs": "Baňka praskla — těkavost překročila mez!",
+			},
+		},
+	},
+	"UNNAMED_SCRIBE": {
+		"id": "UNNAMED_SCRIBE",
+		"name_en": "The Unnamed Scribe",
+		"name_cs": "Bezejmenný písař",
+		"ai_style": "ADAPTIVE_BOSS",
+		"starting_shield": 3,
+		"bribe_cost": 999,
+		"barks": {
+			"intro": {
+				"en": "You unlocked the Sixth Door. Only one name belongs on Page Zero.",
+				"cs": "Odemkl jsi Šesté dveře. Na Nultou stranu patří jediné jméno.",
+			},
+			"player_combo": {
+				"en": "A bold stroke—yet the ink already remembers every duel before yours.",
+				"cs": "Smělý tah — ale inkoust si už pamatuje všechny duely před tebou.",
+			},
+			"bribe_accepted": {
+				"en": "Coin cannot erase an oath etched outside time.",
+				"cs": "Mince nesmaže přísahu vyrytou mimo čas.",
+			},
+			"low_hp": {
+				"en": "The brass nib splinters... Theodoric's lamp is finally brightening!",
+				"cs": "Mosazný hrot puká... Theodorikova lucerna konečně září!",
+			},
+		},
+	},
+}
+
+static func get_rule_meta(rule_id: String) -> Dictionary:
+	return RULES_META.get(rule_id, {})
+
+static func get_all_rule_ids() -> Array:
+	return RULES_META.keys()
+
+static func get_personality_meta(personality_id: String) -> Dictionary:
+	return PERSONALITIES.get(personality_id, {})
+
+static func get_effective_chip_value(rank: String, active_rule: String, round_num: int = 1) -> int:
+	var r := _resolve_effective_rule(active_rule, round_num)
+	if r == "RANK_INVERSION_TIDE":
+		return int(INVERTED_CHIP_VALUES.get(rank, NORMAL_CHIP_VALUES.get(rank, 7)))
+	return int(NORMAL_CHIP_VALUES.get(rank, 7))
+
+static func _resolve_effective_rule(active_rule: String, round_num: int) -> String:
+	if active_rule == "ACT_VI_CAROUSEL":
+		var cycle := ["RANK_INVERSION_TIDE", "TEMPEST_COMBO_CONTRACT", "ASH_COUNTDOWN"]
+		var idx := int(maxi(0, round_num - 1)) % cycle.size()
+		return cycle[idx]
+	return active_rule
+
+static func get_reactive_bark(personality_id: String, trigger: String, state: Dictionary = {}, lang: String = "en") -> String:
+	var p: Dictionary = PERSONALITIES.get(personality_id, {})
+	if p.is_empty():
+		return ""
+	var barks: Dictionary = p.get("barks", {})
+	var entry: Dictionary = barks.get(trigger, barks.get("intro", {}))
+	var key := "cs" if lang == "cs" else "en"
+	var text := String(entry.get(key, entry.get("en", "")))
+	if personality_id == "UNINVITED_TAXMAN" and int(state.get("gold", 0)) >= 120 and trigger == "intro":
+		text += " (%d Fl audited!)" % int(state.get("gold", 0)) if key == "en" else " (%d Fl pod auditem!)" % int(state.get("gold", 0))
+	return text
+
+static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, lang: String = "en") -> Dictionary:
+	var p: Dictionary = PERSONALITIES.get(personality_id, {})
+	if p.is_empty():
+		return {"available": false}
+	var is_cs := (lang == "cs")
+	var cost := int(p.get("bribe_cost", 30))
+	var gold := int(state.get("gold", 0))
+	var used := int(state.get("bribes_used", 0))
+	if personality_id == "UNNAMED_SCRIBE":
+		return {"available": false, "cost": cost, "label": "Oath Unbribable" if not is_cs else "Přísahu nelze uplatit"}
+	var max_bribes := 2
+	var can_afford := gold >= cost and used < max_bribes
+	match personality_id:
+		"WEALTHY_BARON":
+			return {
+				"available": can_afford,
+				"effect_id": "BARON_BUY_SCORE",
+				"cost": cost,
+				"score_gain": 140,
+				"shield_strip": 1,
+				"label": ("Bribe Baron (%d Fl -> +140 Score & -1 Shield)" % cost) if not is_cs else ("Uplatit Barnabáše (%d Fl -> +140 bodů & -1 štít)" % cost),
+			}
+		"UNINVITED_TAXMAN":
+			return {
+				"available": can_afford,
+				"effect_id": "AUDIT_SETTLEMENT",
+				"cost": cost,
+				"score_gain": 75,
+				"rep_gain": 10,
+				"label": ("Settle Audit (%d Fl -> +75 Score & +10 Rep)" % cost) if not is_cs else ("Urovnat audit (%d Fl -> +75 bodů & +10 rep)" % cost),
+			}
+		"NEARSIGHTED_SCRIBE":
+			return {
+				"available": can_afford,
+				"effect_id": "TORCH_PEEK",
+				"cost": cost,
+				"score_gain": 80,
+				"reveal_cards": 2,
+				"label": ("Hold Torch (%d Fl -> Reveal 2 AI Cards & +80)" % cost) if not is_cs else ("Posvítit loučí (%d Fl -> Odhalit 2 karty & +80)" % cost),
+			}
+		"CLUMSY_HIGHROLLER":
+			return {
+				"available": can_afford,
+				"effect_id": "TOMMY_CONFUSION_WAGER",
+				"cost": cost,
+				"score_gain": 90,
+				"bonus_gold_on_stun": 30,
+				"label": ("Double-Hat Bet (%d Fl -> +90 Score & Stun Jackpot)" % cost) if not is_cs else ("Sázka na klobouk (%d Fl -> +90 bodů & Jackpot)" % cost),
+			}
+		_:
+			return {
+				"available": can_afford,
+				"effect_id": "GENERIC_FAVOR",
+				"cost": cost,
+				"score_gain": 70,
+				"shield_strip": 1,
+				"label": ("Tavern Favor (%d Fl -> +70 Score & -1 Shield)" % cost) if not is_cs else ("Laskavost krčmy (%d Fl -> +70 bodů & -1 štít)" % cost),
+			}
+
+static func evaluate_objective_status(objective_type: String, state: Dictionary) -> Dictionary:
+	var p_score := int(state.get("player_score", 0))
+	var target_score := int(state.get("target_score", 300))
+	var p_hp := int(state.get("player_hp", 20))
+	var ai_hp := int(state.get("ai_hp", 20))
+	var round_num := int(state.get("round_num", 1))
+	var p_hand := int(state.get("player_hand_size", 4))
+	var ai_hand := int(state.get("ai_hand_size", 4))
+	var combos_done := int(state.get("combos_played", 0))
+	var gold := int(state.get("gold", 0))
+
+	if p_hp <= 0:
+		return {"completed": false, "failed": true, "reason": "player_ko", "progress": 0.0}
+
+	match objective_type:
+		"EMPTY_HAND_FIRST":
+			if p_hand <= 0:
+				return {"completed": true, "failed": false, "reason": "shed_first_win", "progress": 1.0}
+			if ai_hand <= 0 and bool(state.get("ai_shed_fatal", false)):
+				return {"completed": false, "failed": true, "reason": "ai_shed_first", "progress": 0.0}
+			return {"completed": false, "failed": false, "reason": "racing_hand", "progress": clampf(1.0 - float(p_hand) / 6.0, 0.0, 0.95)}
+		"SURVIVE_ROUNDS":
+			var req_rounds := int(state.get("target_rounds", 6))
+			var won := round_num >= req_rounds and p_hp > 0
+			return {"completed": won, "failed": false, "reason": "survived" if won else "surviving", "progress": clampf(float(round_num) / float(maxi(1, req_rounds)), 0.0, 1.0)}
+		"COMBO_CONTRACT":
+			var req_combos := int(state.get("target_combos", 3))
+			var met := combos_done >= req_combos and (ai_hp <= 0 or p_score >= target_score)
+			return {"completed": met, "failed": false, "reason": "combo_contract_met" if met else "need_combos", "progress": clampf(float(combos_done) / float(maxi(1, req_combos)), 0.0, 1.0)}
+		"GOLD_WAGER":
+			var req_gold := int(state.get("target_gold", 60))
+			var won_wager := (ai_hp <= 0 or p_score >= target_score) and gold >= req_gold
+			return {"completed": won_wager, "failed": false, "reason": "wager_claimed" if won_wager else "need_gold_and_win", "progress": clampf(float(gold) / float(maxi(1, req_gold)), 0.0, 1.0)}
+		_:
+			# SCORE_RACE (default classic dual HP/score)
+			var won_std := ai_hp <= 0 or p_score >= target_score
+			return {"completed": won_std, "failed": false, "reason": "score_or_ko" if won_std else "in_progress", "progress": clampf(float(p_score) / float(maxi(1, target_score)), 0.0, 1.0)}
+
+static func evaluate_play_rules(active_rule: String, played_cards: Array, context: Dictionary = {}) -> Dictionary:
+	var round_num := int(context.get("round_num", 1))
+	var eff := _resolve_effective_rule(active_rule, round_num)
+	var out := {
+		"allowed": true,
+		"effective_rule": eff,
+		"reason_en": "",
+		"reason_cs": "",
+		"bonus_chips": 0,
+		"gold_delta": 0,
+		"score_mult": 1.0,
+		"forced_suit": "",
+		"rule_notes_en": "",
+		"rule_notes_cs": "",
+	}
+	if played_cards.is_empty():
+		return out
+
+	var n := played_cards.size()
+	match eff:
+		"PAPYRUS_AUCTION":
+			var gula_cnt := 0
+			for c in played_cards:
+				if String(c.get("suit", "")) == "GULA":
+					gula_cnt += 1
+			if gula_cnt > 0:
+				out["gold_delta"] = 12 * gula_cnt
+				out["bonus_chips"] = 20 * gula_cnt
+				out["rule_notes_en"] = "Papyrus Auction: +%d Fl & +%d Score from Gula!" % [out["gold_delta"], out["bonus_chips"]]
+				out["rule_notes_cs"] = "Dražba papyrů: +%d Fl & +%d bodů za kule!" % [out["gold_delta"], out["bonus_chips"]]
+		"RANK_INVERSION_TIDE":
+			var inv_delta := 0
+			for c in played_cards:
+				var rk := String(c.get("rank", "7"))
+				inv_delta += int(INVERTED_CHIP_VALUES.get(rk, 7)) - int(NORMAL_CHIP_VALUES.get(rk, 7))
+			out["bonus_chips"] = inv_delta
+			out["rule_notes_en"] = "Rank Inversion shift (%+d base chips)" % inv_delta
+			out["rule_notes_cs"] = "Obrácená hodnota (%+d zákl. bodů)" % inv_delta
+		"SENATE_FILIBUSTER":
+			var first_rk := String(played_cards[0].get("rank", "7"))
+			if n == 1 and first_rk in ["7", "8", "9", "10"]:
+				out["score_mult"] = 0.65
+				out["rule_notes_en"] = "Curia Filibuster: Solo number card taxed (x0.65)."
+				out["rule_notes_cs"] = "Obstrukce kurie: Samostatná číselná karta zdaněna (x0,65)."
+			elif n >= 2:
+				out["bonus_chips"] = 30
+				out["score_mult"] = 1.2
+				out["rule_notes_en"] = "Filibuster Shattered! (+30 chips, x1.2)"
+				out["rule_notes_cs"] = "Obstrukce prolomena! (+30 bodů, x1,2)"
+		"ASH_COUNTDOWN":
+			out["score_mult"] = 1.0 + 0.15 * float(maxi(0, round_num - 1))
+			out["rule_notes_en"] = "Ash Hourglass Surge (x%.2f)" % out["score_mult"]
+			out["rule_notes_cs"] = "Popelavé hodiny (x%.2f)" % out["score_mult"]
+		"FLORIN_BUYOUT":
+			out["gold_delta"] = n * 4
+			out["rule_notes_en"] = "Golden Goose Dividend (+%d Fl)" % (n * 4)
+			out["rule_notes_cs"] = "Dividenda Zlaté husy (+%d Fl)" % (n * 4)
+		"TEMPEST_COMBO_CONTRACT":
+			if n >= 2:
+				out["score_mult"] = 1.35
+				out["bonus_chips"] = 15 * n
+				out["rule_notes_en"] = "Tempest Volley x1.35!"
+				out["rule_notes_cs"] = "Bouřná salva x1,35!"
+		"DOUBLE_WAGER_STAKES":
+			var jackpot_cards := 0
+			for c in played_cards:
+				if String(c.get("rank", "")) in ["E", "8"]:
+					jackpot_cards += 1
+			if jackpot_cards > 0:
+				out["gold_delta"] = 15 * jackpot_cards
+				out["rule_notes_en"] = "Two-Hats Windfall (+%d Fl!)" % out["gold_delta"]
+				out["rule_notes_cs"] = "Dvojitá výhra Dvou klobouků (+%d Fl!)" % out["gold_delta"]
+		"ALCHEMIST_TRANSMUTE":
+			if round_num % 2 == 0:
+				out["bonus_chips"] = 18
+				out["rule_notes_en"] = "Alchemical Flux (+18 chips)"
+				out["rule_notes_cs"] = "Alchymistický tok (+18 bodů)"
+	return out
+
+static func step_round_rule(active_rule: String, round_num: int, state: Dictionary = {}) -> Dictionary:
+	var eff := _resolve_effective_rule(active_rule, round_num)
+	var out := {
+		"effective_rule": eff,
+		"rotated_suit": "",
+		"player_gold_delta": 0,
+		"ai_shield_delta": 0,
+		"fatigue_damage": 0,
+		"banner_en": "",
+		"banner_cs": "",
+	}
+	match eff:
+		"ALCHEMIST_TRANSMUTE":
+			if round_num > 1 and round_num % 2 == 0:
+				var cur_suit := String(state.get("active_suit", "CERVEN"))
+				var idx := SUIT_CYCLE.find(cur_suit)
+				var next_suit: String = String(SUIT_CYCLE[(idx + 1) % SUIT_CYCLE.size()]) if idx >= 0 else "CERVEN"
+				out["rotated_suit"] = next_suit
+				out["banner_en"] = "Flask Transmutation -> Suit shifts to %s!" % next_suit
+				out["banner_cs"] = "Proměna baňky -> Barva se mění na %s!" % next_suit
+		"ASH_COUNTDOWN":
+			if round_num >= 5:
+				out["fatigue_damage"] = 2
+				out["banner_en"] = "Ash Hourglass burns both sides for 2 HP!"
+				out["banner_cs"] = "Popelavé hodiny pálí oba hráče za 2 HP!"
+		"AUDITOR_INTEREST_TAX":
+			var hand_sz := int(state.get("player_hand_size", 0))
+			if hand_sz > 5:
+				out["player_gold_delta"] = -6
+				out["banner_en"] = "Auditor Vaelen levies -6 Fl excess hand tariff!"
+				out["banner_cs"] = "Auditor Vaelen účtuje -6 Fl daň za přeplněnou ruku!"
+		"FLORIN_BUYOUT":
+			if round_num % 3 == 0:
+				out["ai_shield_delta"] = 1
+				out["banner_en"] = "Lord Barnabáš hires a velvet shield-bearer (+1 Shield)!"
+				out["banner_cs"] = "Pan Barnabáš si najal štítonoše (+1 štít)!"
+	return out

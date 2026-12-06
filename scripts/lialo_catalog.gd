@@ -16,7 +16,7 @@ const OPTIONS_PATH := "user://lialo_options.cfg"
 const OPTIONS_BACKUP_PATH := "user://lialo_options.cfg.bak"
 const ALPHA_VERSION := "Closed Beta v0.3.0"
 const ALPHA_BUILD_DATE := "2026-12-06"
-const SAVE_SCHEMA_VERSION := 2
+const SAVE_SCHEMA_VERSION := 3
 const MAX_ASCENSION := 10
 const MAX_ACTIVE_RELICS := 2
 const MAX_POWER_CARDS := 3
@@ -1353,6 +1353,25 @@ static func get_default_profile() -> Dictionary:
 		"codex_unlocked": [],
 		"ending_unlocked": [],
 		"secret_pages_found": [],
+		"unlocked_lore": [],
+		"faction_reputation": {
+			"FAC_SOLAR_SCRIBES": 0,
+			"FAC_IRON_CURIA": 0,
+			"FAC_BOHEMIAN_GUILD": 0,
+			"FAC_TEMPEST_BRETHREN": 0,
+			"FAC_BLACK_LEDGER": 0,
+		},
+		"achievements": [],
+		"unlocked_titles": ["TITLE_WANDERER"],
+		"equipped_title": "TITLE_WANDERER",
+		"campaign_events_seen": [],
+		"completed_side_missions": [],
+		"campaign_act_vi_unlocked": false,
+		"mp_friends": [],
+		"mp_bounties": {},
+		"mp_wins": 0,
+		"npc_memory": {},
+		"player_uid": "",
 	}
 
 static func has_seen_comic(prof: Dictionary, comic_id: String) -> bool:
@@ -2006,6 +2025,51 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 				clean_sd.append(d)
 	prof["saved_decks"] = clean_sd
 
+	for exp_arr_k in ["unlocked_lore", "achievements", "campaign_events_seen", "completed_side_missions"]:
+		var clean_earr: Array = []
+		var raw_earr = prof.get(exp_arr_k, [])
+		if raw_earr is Array:
+			for ev_item in raw_earr:
+				var es := str(ev_item).strip_edges()
+				if es != "" and not (es in clean_earr):
+					clean_earr.append(es)
+		prof[exp_arr_k] = clean_earr
+
+	var clean_titles: Array = ["TITLE_WANDERER"]
+	var raw_titles = prof.get("unlocked_titles", [])
+	if raw_titles is Array:
+		for tv in raw_titles:
+			var ts := str(tv).strip_edges()
+			if ts != "" and not (ts in clean_titles):
+				clean_titles.append(ts)
+	prof["unlocked_titles"] = clean_titles
+	var eq_title := str(prof.get("equipped_title", "TITLE_WANDERER")).strip_edges()
+	if not (eq_title in clean_titles):
+		eq_title = "TITLE_WANDERER"
+	prof["equipped_title"] = eq_title
+
+	var clean_rep := {
+		"FAC_SOLAR_SCRIBES": 0,
+		"FAC_IRON_CURIA": 0,
+		"FAC_BOHEMIAN_GUILD": 0,
+		"FAC_TEMPEST_BRETHREN": 0,
+		"FAC_BLACK_LEDGER": 0,
+	}
+	var raw_rep = prof.get("faction_reputation", {})
+	if raw_rep is Dictionary:
+		for fk in clean_rep.keys():
+			clean_rep[fk] = clampi(int(raw_rep.get(fk, 0)), -100, 100)
+	prof["faction_reputation"] = clean_rep
+	prof["campaign_act_vi_unlocked"] = bool(prof.get("campaign_act_vi_unlocked", false))
+	prof["mp_wins"] = maxi(0, int(prof.get("mp_wins", 0)))
+	if not (prof.get("mp_friends", []) is Array):
+		prof["mp_friends"] = []
+	if not (prof.get("mp_bounties", {}) is Dictionary):
+		prof["mp_bounties"] = {}
+	if not (prof.get("npc_memory", {}) is Dictionary):
+		prof["npc_memory"] = {}
+	prof["player_uid"] = str(prof.get("player_uid", "")).strip_edges()
+
 	prof.erase("prism_pts_bonus")
 	return prof
 
@@ -2236,6 +2300,25 @@ static func load_profile() -> Dictionary:
 			for st_i in range(cleared_cnt):
 				claim_stage_unlocks(prof, eid, st_i, false)
 
+	if cfg.has_section("expansion"):
+		for exp_k in ["unlocked_lore", "achievements", "unlocked_titles", "campaign_events_seen", "completed_side_missions", "mp_friends"]:
+			var ev_val = cfg.get_value("expansion", exp_k, prof[exp_k])
+			if ev_val is Array:
+				prof[exp_k] = ev_val
+		var rep_val = cfg.get_value("expansion", "faction_reputation", prof["faction_reputation"])
+		if rep_val is Dictionary:
+			prof["faction_reputation"] = rep_val
+		var bnt_val = cfg.get_value("expansion", "mp_bounties", prof["mp_bounties"])
+		if bnt_val is Dictionary:
+			prof["mp_bounties"] = bnt_val
+		var mem_val = cfg.get_value("expansion", "npc_memory", prof["npc_memory"])
+		if mem_val is Dictionary:
+			prof["npc_memory"] = mem_val
+		prof["equipped_title"] = str(cfg.get_value("expansion", "equipped_title", "TITLE_WANDERER"))
+		prof["campaign_act_vi_unlocked"] = bool(cfg.get_value("expansion", "campaign_act_vi_unlocked", false))
+		prof["mp_wins"] = int(cfg.get_value("expansion", "mp_wins", 0))
+		prof["player_uid"] = str(cfg.get_value("expansion", "player_uid", ""))
+
 	return sanitize_profile(prof)
 
 static func reset_profile() -> Dictionary:
@@ -2308,6 +2391,19 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))
 	cfg.set_value("story", "ending_unlocked", prof.get("ending_unlocked", []))
 	cfg.set_value("story", "secret_pages_found", prof.get("secret_pages_found", []))
+	cfg.set_value("expansion", "unlocked_lore", prof.get("unlocked_lore", []))
+	cfg.set_value("expansion", "faction_reputation", prof.get("faction_reputation", {}))
+	cfg.set_value("expansion", "achievements", prof.get("achievements", []))
+	cfg.set_value("expansion", "unlocked_titles", prof.get("unlocked_titles", ["TITLE_WANDERER"]))
+	cfg.set_value("expansion", "equipped_title", str(prof.get("equipped_title", "TITLE_WANDERER")))
+	cfg.set_value("expansion", "campaign_events_seen", prof.get("campaign_events_seen", []))
+	cfg.set_value("expansion", "completed_side_missions", prof.get("completed_side_missions", []))
+	cfg.set_value("expansion", "campaign_act_vi_unlocked", bool(prof.get("campaign_act_vi_unlocked", false)))
+	cfg.set_value("expansion", "mp_friends", prof.get("mp_friends", []))
+	cfg.set_value("expansion", "mp_bounties", prof.get("mp_bounties", {}))
+	cfg.set_value("expansion", "mp_wins", int(prof.get("mp_wins", 0)))
+	cfg.set_value("expansion", "npc_memory", prof.get("npc_memory", {}))
+	cfg.set_value("expansion", "player_uid", str(prof.get("player_uid", "")))
 	SaveStore.save_config_atomic(PROFILE_PATH, cfg, PROFILE_BACKUP_PATH)
 
 static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Array[Dictionary]:
