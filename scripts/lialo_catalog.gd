@@ -9,6 +9,7 @@ class_name LialoCatalog
 ## - 5 historických ér × 3 eskalované štádiá (Ascension 1–10 + Endless Mode Epoch 6+)
 
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const CodexData := preload("res://scripts/campaign/lore_codex_data.gd")
 const PROFILE_PATH := "user://lialo_profile.cfg"
 const PROFILE_BACKUP_PATH := "user://lialo_profile.cfg.bak"
 const PROFILE_RESET_BACKUP_PATH := "user://lialo_profile_before_reset.cfg"
@@ -2524,15 +2525,22 @@ static func generate_shop_offers(_prof: Dictionary, lang: String = "en") -> Arra
 			"bought": false,
 		})
 	var disc_pct := clampi(int(_prof.get("shop_discount_pct", 0)), 0, 50)
+	var fac_mods := CodexData.get_faction_gameplay_modifiers(_prof, str(_prof.get("current_era", "stredovek")))
+	var fac_mult := float(fac_mods.get("shop_cost_mult", 1.0))
 	var visible_offers: Array[Dictionary] = []
 	for off in offers:
 		var oid := str(off.get("id", ""))
 		if (oid in ARCHIVED_CARD_IDS) or (oid in ARCHIVED_RELIC_IDS) or is_relic_hidden(oid):
 			continue
-		if disc_pct > 0 and off.has("cost"):
-			var raw_cost := int(off["cost"])
-			off["cost"] = maxi(5, int(round(float(raw_cost) * (1.0 - float(disc_pct) / 100.0))))
-			off["discount_pct"] = disc_pct
+		if off.has("cost"):
+			var raw_cost := float(off["cost"])
+			var adj_cost := raw_cost * (1.0 - float(disc_pct) / 100.0) * fac_mult
+			if disc_pct > 0 or not is_equal_approx(fac_mult, 1.0):
+				off["cost"] = maxi(5, int(round(adj_cost)))
+			if disc_pct > 0:
+				off["discount_pct"] = disc_pct
+			if not is_equal_approx(fac_mult, 1.0):
+				off["faction_price_mult"] = fac_mult
 		visible_offers.append(off)
 	return visible_offers
 

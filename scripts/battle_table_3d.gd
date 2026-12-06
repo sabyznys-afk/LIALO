@@ -6994,7 +6994,16 @@ func _hide_non_boss_headgear_meshes(head_piv: Node3D) -> void:
 		if not keep_face:
 			(ch as Node3D).visible = false
 
-func _resolve_opponent_character_25d_id(era_id: String, tier: int) -> String:
+func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personality: String = "") -> String:
+	match npc_personality:
+		"UNNAMED_SCRIBE": return "theodoric"
+		"UNINVITED_TAXMAN": return "prohibicia_guzik"
+		"NEARSIGHTED_SCRIBE": return "antika_khaemwaset"
+		"BUREAUCRAT_FILIBUSTER": return "rim_flavius"
+		"WEALTHY_BARON": return "stredovek_enrico"
+		"SMUGGLER_RACER": return "objavy_bartholomew"
+		"CLUMSY_HIGHROLLER": return "prohibicia_nitti"
+		"ALCHEMIST_SAVANT": return "antika_hypatia"
 	var e := era_id.to_lower()
 	match e:
 		"antika":
@@ -7017,6 +7026,8 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int) -> String:
 			if tier >= 3: return "prohibicia_capone"
 			if tier == 2: return "prohibicia_warden"
 			return "prohibicia_guzik" if tier == 1 else "prohibicia_nitti"
+		"act_vi":
+			return "theodoric"
 	return "stredovek_bohus"
 
 
@@ -7322,9 +7333,13 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_eye_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.45 if is_boss else 0.28)
 
-	var char_id := "theodoric" if tutorial_mode else _resolve_opponent_character_25d_id(e, tier)
+	var char_id := "theodoric" if tutorial_mode else _resolve_opponent_character_25d_id(e, tier, active_npc_personality)
 	var prof := CharacterRig3D.get_profile(char_id)
-	if char_id == "theodoric":
+	if active_npc_personality == "UNNAMED_SCRIBE" or e == "act_vi":
+		rim_col = Color(1.0, 0.78, 0.24)
+	elif active_npc_personality == "ALCHEMIST_SAVANT":
+		rim_col = Color(0.46, 0.90, 0.82)
+	elif char_id == "theodoric":
 		rim_col = Color(0.28, 0.88, 0.96)
 	else:
 		rim_col = prof.get("rim", rim_col)
@@ -10509,6 +10524,18 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			ai_shields += int(p_meta.get("starting_shield", 0))
 		if is_instance_valid(_win_cond_sub_lbl):
 			_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
+		var is_act_vi_cellar := (str(active_era.get("id", "")) == "act_vi" or active_contract_id == "SIDE_ACT_VI_SCRIBES_DOOR")
+		if is_instance_valid(gfx_env):
+			if is_act_vi_cellar:
+				gfx_env.background_color = Color(0.012, 0.014, 0.036)
+				gfx_env.ambient_light_color = Color(0.14, 0.13, 0.24)
+				gfx_env.fog_light_color = Color(0.04, 0.035, 0.09)
+			else:
+				gfx_env.background_color = Color(0.016, 0.014, 0.022)
+				gfx_env.ambient_light_color = Color(0.14, 0.11, 0.13)
+				gfx_env.fog_light_color = Color(0.028, 0.022, 0.030)
+		if is_instance_valid(boss_rim_light):
+			boss_rim_light.light_color = Color(1.0, 0.80, 0.26) if is_act_vi_cellar else Color(1.0, 0.66, 0.24)
 		boss_phase = 1
 		sealed_suit_id = ""
 		sealed_suit_turns = 0
@@ -11319,6 +11346,15 @@ func _check_boss_phase_awakening() -> void:
 		return
 	var hp_ratio := float(ai_hp) / float(maxi(1, ai_max_hp))
 	var sc_ratio := float(ai_score) / float(maxi(1, target_score))
+	if active_npc_personality == "WEALTHY_BARON" and not _baron_phase2_hire_done and (hp_ratio <= 0.50 or sc_ratio >= 0.55):
+		_baron_phase2_hire_done = true
+		ai_shields += 2
+		_sync_heartbeat_hp_displays(true)
+		var b_title := _tr("VELVET RETINUE SUMMONED!", "SAMETOVÁ DRUŽINA POVOLÁNA!")
+		var b_desc := _tr("Lord Barnabáš tosses sovereigns across the felt for +2 Shields!", "Pan Barnabáš hází zlaťáky na plátno a najímá +2 Štíty!")
+		_flash_turn_toast(b_title, b_desc, Color(1.0, 0.82, 0.26), 2.8, true)
+		if combat_log_drawer != null:
+			combat_log_drawer.add_entry("%s — %s" % [b_title, b_desc], Color(1.0, 0.82, 0.26))
 	if boss_phase == 1 and (hp_ratio <= float(bp_info.get("phase2_hp_ratio", 0.50)) or sc_ratio >= float(bp_info.get("phase2_score_ratio", 0.60))):
 		boss_phase = 2
 		var p2_title := LialoI18n.tr_field(bp_info, "phase2_title_en", "phase2_title_cs", opts_language)
@@ -17009,9 +17045,14 @@ func _choose_ai_play_idx() -> int:
 				play_idx = RulesEng.choose_ai_play_idx_tactical(ai_hand, {
 					"era_id": str(active_era.get("id", "stredovek")),
 					"player_hand_size": player_hand.size(),
+					"ai_hand_size": ai_hand.size(),
 					"ai_score": ai_score,
 					"target_score": target_score,
 					"mercy": mercy,
+					"npc_personality": active_npc_personality,
+					"encounter_rule": active_encounter_rule,
+					"round_num": completed_rounds + 1,
+					"active_suit": active_suit_id,
 				}, Callable(self, "_can_play"))
 	return play_idx
 
@@ -18769,7 +18810,12 @@ func _build_victory_summary_overlay() -> void:
 		_victory_stat_vals.append(v_lbl)
 
 	victory_stats_lbl = Label.new()
-	victory_stats_lbl.visible = false
+	victory_stats_lbl.visible = true
+	victory_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	victory_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	victory_stats_lbl.add_theme_font_override("font", _get_font(false))
+	victory_stats_lbl.add_theme_font_size_override("font_size", 14)
+	victory_stats_lbl.add_theme_color_override("font_color", Color(0.92, 0.86, 0.72))
 	vb.add_child(victory_stats_lbl)
 
 	victory_continue_btn = Button.new()
@@ -18807,9 +18853,9 @@ func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: 
 		_victory_stat_vals[3].text = your_desc
 	if victory_stats_lbl:
 		victory_stats_lbl.text = _tr(
-			"Carry-Out Score: %d / %d pts   •   ♥ Survived: %d/%d HP   •   Spoils: +%d (+%dg Wager)\n★ Your Best Move: %s",
-			"Odnášené skóre: %d / %d b   •   ♥ Přežil s: %d/%d HP   •   Kořist: +%d (+%dg Sázka)\n★ Tvůj nejlepší tah: %s"
-		) % [player_score, target_score, player_hp, player_max_hp, win_gold, wager_payout, your_desc]
+			"Turns: %d  •  Combos: %d  •  Rule Bonus: %+d pts  •  Duel Florins: %+d Fl",
+			"Kola: %d  •  Komba: %d  •  Vliv pravidel: %+d b.  •  Zlaťáky v duelu: %+d Fl"
+		) % [match_turn_count, match_combos_played, int(match_breakdown.get("rule_pts", 0)), duel_gold_delta]
 	if victory_continue_btn:
 		victory_continue_btn.text = _tr("CLAIM SPOILS & CONTINUE ›", "SEBRAT KOŘIST A POKRAČOVAT ›")
 	victory_summary_overlay.visible = false
@@ -19076,9 +19122,9 @@ func _show_defeat_summary_overlay(ko_loss: bool, stage_gold: int) -> void:
 		defeat_title_lbl.text = _tr("SLAIN IN BATTLE", "PADL JSI V BOJI") if ko_loss else _tr("DEFEATED AT THE TABLE", "PORÁŽKA U STOLU")
 	if defeat_stats_lbl:
 		defeat_stats_lbl.text = _tr(
-			"Your Crown Shattered! Carry-Out Score: %d / %d pts\n✦ Consolation Spoils: +%d Florins (+60%%)\n✦ Fail-Forward Blessing: +1 Free Card Class Forge & Tavern Retry Boost!",
-			"Tvá koruna se roztříštila! Odnášené skóre: %d / %d b\n✦ Útěšná kořist: +%d Florinů (+60%%)\n✦ Požehnání dalšího pokusu: +1 Kovářská třída zdarma a bonus na start!"
-		) % [player_score, target_score, cons_g]
+			"Your Crown Shattered! Carry-Out Score: %d / %d pts (Turns: %d • Combos: %d • Duel Fl: %+d)\n✦ Consolation Spoils: +%d Florins (+60%%)\n✦ Fail-Forward Blessing: +1 Free Card Class Forge & Tavern Retry Boost!",
+			"Tvá koruna se roztříštila! Odnášené skóre: %d / %d b (Kola: %d • Komba: %d • Duel Fl: %+d)\n✦ Útěšná kořist: +%d Florinů (+60%%)\n✦ Požehnání dalšího pokusu: +1 Kovářská třída zdarma a bonus na start!"
+		) % [player_score, target_score, match_turn_count, match_combos_played, duel_gold_delta, cons_g]
 	if defeat_continue_btn:
 		defeat_continue_btn.text = _tr("RETURN & FORGE STRONGER ›", "NÁVRAT A POSÍLIT BALÍČEK ›")
 	defeat_summary_overlay.visible = false

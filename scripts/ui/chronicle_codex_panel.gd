@@ -5,6 +5,7 @@ extends VBoxContainer
 ## Displays all 5 Seals medallions, Dawn vs Throne story alignment meter, and the 3 Endings tracker.
 
 signal replay_comic_requested(comic_id: String)
+signal title_equipped(title_id: String)
 
 var _active_tab: int = 0
 var _tab_buttons: Array[Button] = []
@@ -104,6 +105,10 @@ func _populate_factions_tab(container: VBoxContainer, run_profile: Dictionary, l
 		fvb.add_child(_make_wrap_label("%s  [%s: %+d]" % [fname, tier, rep], 14, accent, true))
 		fvb.add_child(_make_wrap_label("\"%s\"" % LialoI18n.tr_field(fac, "motto_en", "motto_cs", lang), 12, LialoTheme.TEXT_GOLD))
 		fvb.add_child(_make_wrap_label(LialoI18n.tr_field(fac, "summary_en", "summary_cs", lang), 12, LialoTheme.TEXT_IVORY))
+		var perk_txt := LoreCodexData.get_faction_perk_summary(fid, rep, lang)
+		if perk_txt != "":
+			var pcol := Color(0.55, 0.92, 0.56) if rep >= 25 else (Color(0.96, 0.48, 0.42) if rep <= -25 else LialoTheme.TEXT_MUTED)
+			fvb.add_child(_make_wrap_label(perk_txt, 11, pcol))
 		container.add_child(fc[0])
 
 	container.add_child(_make_wrap_label(LialoI18n.tr_text("CHARACTER DOSSIERS (20)", "SPISY POSTAV (20)", lang), 14, LialoTheme.TEXT_GOLD, true))
@@ -132,16 +137,36 @@ func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionar
 		LialoI18n.tr_text("Achievements: %d / %d (%d%%)", "Úspěchy: %d / %d (%d%%)", lang) % [summary["unlocked"], summary["total"], summary["pct"]],
 		15, LialoTheme.TEXT_GOLD, true
 	))
-	var title_names: Array[String] = []
-	for t in titles:
-		var t_lbl := String(t.get("label", ""))
-		if String(t.get("id", "")) == eq_title:
-			t_lbl = "* " + t_lbl
-		title_names.append(t_lbl)
 	sum_vb.add_child(_make_wrap_label(
-		LialoI18n.tr_text("Unlocked Cosmetic Titles: ", "Odemčené tituly: ", lang) + ", ".join(title_names),
+		LialoI18n.tr_text("Equip Cosmetic Title:", "Nasadit kosmetický titul:", lang),
 		12, LialoTheme.TEXT_IVORY
 	))
+	var titles_flow := HFlowContainer.new()
+	titles_flow.add_theme_constant_override("h_separation", 8)
+	titles_flow.add_theme_constant_override("v_separation", 6)
+	var title_btns: Array[Button] = []
+	for t in titles:
+		var tid := String(t.get("id", ""))
+		var t_lbl := String(t.get("label", ""))
+		var tb := Button.new()
+		tb.text = ("* " + t_lbl) if tid == eq_title else t_lbl
+		tb.set_meta("title_id", tid)
+		tb.set_meta("raw_label", t_lbl)
+		LialoTheme.apply_button(tb, LialoTheme.BORDER_GOLD_BRIGHT if tid == eq_title else LialoTheme.BORDER_BRONZE, true, 12, 6)
+		title_btns.append(tb)
+		tb.pressed.connect(func():
+			run_profile["equipped_title"] = tid
+			for b in title_btns:
+				if is_instance_valid(b):
+					var btid := String(b.get_meta("title_id", ""))
+					var blbl := String(b.get_meta("raw_label", ""))
+					var act := (btid == tid)
+					b.text = ("* " + blbl) if act else blbl
+					LialoTheme.apply_button(b, LialoTheme.BORDER_GOLD_BRIGHT if act else LialoTheme.BORDER_BRONZE, true, 12, 6)
+			title_equipped.emit(tid)
+		)
+		titles_flow.add_child(tb)
+	sum_vb.add_child(titles_flow)
 	container.add_child(sum_c[0])
 
 	for ach in AchievementManager.ACHIEVEMENTS:

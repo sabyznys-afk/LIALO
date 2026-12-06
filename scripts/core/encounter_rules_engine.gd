@@ -635,3 +635,54 @@ static func step_round_rule(active_rule: String, round_num: int, state: Dictiona
 				out["banner_en"] = "Lord Barnabáš hires a velvet shield-bearer (+1 Shield)!"
 				out["banner_cs"] = "Pan Barnabáš si najal štítonoše (+1 štít)!"
 	return out
+
+static func score_ai_card_for_personality(card: Dictionary, ctx: Dictionary) -> float:
+	var pers := String(ctx.get("npc_personality", ""))
+	var rule := _resolve_effective_rule(String(ctx.get("encounter_rule", "")), int(ctx.get("round_num", 1)))
+	var r := String(card.get("rank", ""))
+	var cls := String(card.get("edition", "NORMAL")).to_upper()
+	var pts := float(card.get("pts", 10))
+	var ai_hand_sz := int(ctx.get("ai_hand_size", 4))
+	var player_hand_sz := int(ctx.get("player_hand_size", 4))
+	var adj := 0.0
+
+	# Rule-aware adjustment (ensures AI adapts to Rank Inversion / Tempest / Act VI rotation)
+	if rule == "RANK_INVERSION_TIDE":
+		if r in ["7", "8", "9"]:
+			adj += 28.0
+		elif r in ["K", "E"]:
+			adj -= 10.0
+	elif rule == "TEMPEST_COMBO_CONTRACT" and cls in ["THIEF", "MAGE"]:
+		adj += 14.0
+	elif rule == "ASH_COUNTDOWN" and r in ["E", "K", "10"]:
+		adj += 16.0
+
+	match pers:
+		"WEALTHY_BARON":
+			if r in ["K", "10", "E"] or cls == "MERCHANT":
+				adj += 24.0
+		"NEARSIGHTED_SCRIBE":
+			# Misreads pip marks under torchlight: overvalues mid-low pips, occasional glare error on Aces
+			if r in ["7", "8", "9"]:
+				adj += 15.0
+			elif r == "E":
+				adj -= 6.0
+		"BUREAUCRAT_FILIBUSTER":
+			if r in ["8", "H"] or cls == "KNIGHT":
+				adj += 26.0
+		"SMUGGLER_RACER":
+			# Races to empty hand fast; prefers shedding low-point clutter once under 5 cards
+			adj += maxf(0.0, 20.0 - pts) + (18.0 if ai_hand_sz <= 3 else 0.0)
+		"CLUMSY_HIGHROLLER":
+			if r in ["7", "D", "E", "8"]:
+				adj += 20.0
+		"ALCHEMIST_SAVANT":
+			if cls in ["MAGE", "THIEF"] or r in ["H", "D", "10"]:
+				adj += 22.0
+		"UNINVITED_TAXMAN":
+			if r in ["7", "8", "K"] or (player_hand_sz >= 5 and r == "E"):
+				adj += 22.0
+		"UNNAMED_SCRIBE":
+			if r in ["D", "H", "E"] or cls == "MAGE":
+				adj += 18.0
+	return adj

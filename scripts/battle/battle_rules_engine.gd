@@ -491,6 +491,7 @@ static func choose_ai_play_idx_tactical(ai_hand: Array, ctx: Dictionary, can_pla
 			"prohibicia": # Capone targets Merchants, Kings & high-roll Aces
 				if cls == "MERCHANT" or r in ["10", "K", "E"]:
 					sc += 22.0
+		sc += EncounterRulesEngine.score_ai_card_for_personality(c, ctx)
 
 		if sc > best_score:
 			best_score = sc

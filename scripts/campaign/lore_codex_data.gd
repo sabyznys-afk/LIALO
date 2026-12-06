@@ -497,3 +497,104 @@ static func get_character_dossier(char_id: String) -> Dictionary:
 		if String(c.get("id", "")) == char_id:
 			return c
 	return {}
+
+const ERA_TO_FACTION := {
+	"antika": "FAC_SOLAR_SCRIBES",
+	"rim": "FAC_IRON_CURIA",
+	"stredovek": "FAC_BOHEMIAN_GUILD",
+	"objavy": "FAC_TEMPEST_BRETHREN",
+	"prohibicia": "FAC_BLACK_LEDGER",
+	"act_vi": "FAC_SOLAR_SCRIBES",
+}
+
+static func get_era_faction_id(era_id: String) -> String:
+	return String(ERA_TO_FACTION.get(era_id.to_lower(), "FAC_BOHEMIAN_GUILD"))
+
+static func get_faction_gameplay_modifiers(profile: Dictionary, era_id: String = "") -> Dictionary:
+	var r_scribes := get_faction_rep(profile, "FAC_SOLAR_SCRIBES")
+	var r_curia := get_faction_rep(profile, "FAC_IRON_CURIA")
+	var r_guild := get_faction_rep(profile, "FAC_BOHEMIAN_GUILD")
+	var r_brethren := get_faction_rep(profile, "FAC_TEMPEST_BRETHREN")
+	var r_ledger := get_faction_rep(profile, "FAC_BLACK_LEDGER")
+
+	var shop_mult := 1.0
+	if r_guild >= 65:
+		shop_mult -= 0.18
+	elif r_guild >= 25:
+		shop_mult -= 0.10
+	elif r_guild <= -25:
+		shop_mult += 0.15
+
+	var local_fid := get_era_faction_id(era_id) if era_id != "" else ""
+	var local_rep := get_faction_rep(profile, local_fid) if local_fid != "" else 0
+	if local_fid != "" and local_fid != "FAC_BOHEMIAN_GUILD":
+		if local_rep >= 65:
+			shop_mult -= 0.08
+		elif local_rep >= 25:
+			shop_mult -= 0.05
+		elif local_rep <= -25:
+			shop_mult += 0.10
+	shop_mult = clampf(shop_mult, 0.72, 1.35)
+
+	var shield_bonus := 2 if r_curia >= 65 else (1 if r_curia >= 25 else 0)
+	var redraw_bonus := 2 if r_brethren >= 65 else (1 if r_brethren >= 25 else 0)
+	var bribe_mult := 0.50 if r_ledger >= 65 else (0.75 if r_ledger >= 25 else (1.35 if r_ledger <= -25 else 1.0))
+	var auditor_waived := (r_ledger >= 25)
+	var gold_mult := 1.25 if r_scribes >= 65 else (1.12 if r_scribes >= 25 else (0.88 if r_scribes <= -25 else 1.0))
+	var rival_shield := 1 if (local_fid != "" and local_rep <= -25) else 0
+
+	return {
+		"shop_cost_mult": shop_mult,
+		"player_shield_bonus": shield_bonus,
+		"redraw_bonus": redraw_bonus,
+		"bribe_cost_mult": bribe_mult,
+		"auditor_tax_waived": auditor_waived,
+		"gold_reward_mult": gold_mult,
+		"rival_shield_bonus": rival_shield,
+		"local_faction_id": local_fid,
+		"local_rep": local_rep,
+	}
+
+static func get_faction_perk_summary(fid: String, rep: int, lang: String = "en") -> String:
+	match fid:
+		"FAC_SOLAR_SCRIBES":
+			if rep >= 65:
+				return LialoI18n.tr_text("Active Perk (Exalted): +25% Florin duel spoils.", "Aktivní bonus (Vznešený): +25 % zlaťáků z výher.", lang)
+			if rep >= 25:
+				return LialoI18n.tr_text("Active Perk (Favored): +12% Florin duel spoils.", "Aktivní bonus (Nakloněný): +12 % zlaťáků z výher.", lang)
+			if rep <= -25:
+				return LialoI18n.tr_text("Penalty (Hostile): -12% duel spoils & rivals gain +1 Shield in Egypt.", "Postih (Nepřátelský): -12 % zlaťáků z výher a soupeři mají +1 Štít v Egyptě.", lang)
+			return LialoI18n.tr_text("At +25 Rep: +12% Florin spoils (+25% at +65).", "Od +25 Rep: +12 % zlaťáků z výher (+25 % od +65).", lang)
+		"FAC_IRON_CURIA":
+			if rep >= 65:
+				return LialoI18n.tr_text("Active Perk (Exalted): Start every campaign duel with +2 Shields.", "Aktivní bonus (Vznešený): Začínáte každý duel s +2 Štíty.", lang)
+			if rep >= 25:
+				return LialoI18n.tr_text("Active Perk (Favored): Start every campaign duel with +1 Shield.", "Aktivní bonus (Nakloněný): Začínáte každý duel s +1 Štítem.", lang)
+			if rep <= -25:
+				return LialoI18n.tr_text("Penalty (Hostile): Roman rivals start with +1 Shield.", "Postih (Nepřátelský): Římští soupeři začínají s +1 Štítem.", lang)
+			return LialoI18n.tr_text("At +25 Rep: +1 starting Shield (+2 at +65).", "Od +25 Rep: +1 úvodní Štít (+2 od +65).", lang)
+		"FAC_BOHEMIAN_GUILD":
+			if rep >= 65:
+				return LialoI18n.tr_text("Active Perk (Exalted): -18% Merchant Shop prices across all eras.", "Aktivní bonus (Vznešený): -18 % sleva v obchodě napříč érami.", lang)
+			if rep >= 25:
+				return LialoI18n.tr_text("Active Perk (Favored): -10% Merchant Shop prices across all eras.", "Aktivní bonus (Nakloněný): -10 % sleva v obchodě napříč érami.", lang)
+			if rep <= -25:
+				return LialoI18n.tr_text("Penalty (Hostile): +15% Guild surcharge in Merchant Shop.", "Postih (Nepřátelský): +15 % cechovní přirážka v obchodě.", lang)
+			return LialoI18n.tr_text("At +25 Rep: -10% Shop prices (-18% at +65).", "Od +25 Rep: -10 % ceny v obchodě (-18 % od +65).", lang)
+		"FAC_TEMPEST_BRETHREN":
+			if rep >= 65:
+				return LialoI18n.tr_text("Active Perk (Exalted): +2 extra Redraws in every duel.", "Aktivní bonus (Vznešený): +2 výměny karet navíc v každém duelu.", lang)
+			if rep >= 25:
+				return LialoI18n.tr_text("Active Perk (Favored): +1 extra Redraw in every duel.", "Aktivní bonus (Nakloněný): +1 výměna karet navíc v každém duelu.", lang)
+			if rep <= -25:
+				return LialoI18n.tr_text("Penalty (Hostile): Sea rivals gain +1 Shield.", "Postih (Nepřátelský): Námořní soupeři mají +1 Štít.", lang)
+			return LialoI18n.tr_text("At +25 Rep: +1 duel Redraw (+2 at +65).", "Od +25 Rep: +1 výměna karet (+2 od +65).", lang)
+		"FAC_BLACK_LEDGER":
+			if rep >= 65:
+				return LialoI18n.tr_text("Active Perk (Exalted): -50% Bribe costs & Auditor Tax waived!", "Aktivní bonus (Vznešený): -50 % cena úplatků a prominutí daně Auditora!", lang)
+			if rep >= 25:
+				return LialoI18n.tr_text("Active Perk (Favored): -25% Bribe costs & Auditor Tax waived!", "Aktivní bonus (Nakloněný): -25 % cena úplatků a prominutí daně Auditora!", lang)
+			if rep <= -25:
+				return LialoI18n.tr_text("Penalty (Hostile): +35% Bribe costs & Syndicate rivals gain +1 Shield.", "Postih (Nepřátelský): +35 % cena úplatků a +1 Štít pro Syndikát.", lang)
+			return LialoI18n.tr_text("At +25 Rep: -25% Bribe costs & Auditor Tax waived.", "Od +25 Rep: -25 % cena úplatků a odpuštění daně Auditora.", lang)
+	return ""

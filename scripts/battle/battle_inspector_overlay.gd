@@ -172,7 +172,7 @@ func show_both_piles(draw_cards: Array, discard_cards: Array, start_on_draw: boo
 func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> void:
 	_clear_content()
 	_title_lbl.text = LialoI18n.tr_text("VICTORY — MATCH SUMMARY", "VÍTĚZSTVÍ — ROZPAD ZÁPASU", lang) if won else LialoI18n.tr_text("DEFEAT — MATCH SUMMARY", "PORÁŽKA — PŘEHLED ZÁPASU", lang)
-	var score_p := int(details.get("player_score", 0))
+	var score_p := int(details.get("player_score", details.get("score", 0)))
 	var score_ai := int(details.get("ai_score", 0))
 	var tgt := int(details.get("target_score", 60))
 	_sub_lbl.text = LialoI18n.tr_text("Score: %d vs %d (Target %d pts) • Best Slam: %d pts", "Skóre: %d vs %d (Cíl %d b.) • Největší úder: %d b.", lang) % [score_p, score_ai, tgt, int(details.get("best_slam", 0))]
@@ -180,13 +180,34 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 	var brk: Dictionary = details.get("breakdown", {})
 	var mvp_raw := str(brk.get("mvp_card", "-"))
 	var mvp_fmt := LialoTheme.format_card_id(mvp_raw, lang)
+	var obj_type := str(details.get("objective_type", "SCORE_RACE"))
+	var obj_ok := bool(details.get("objective_completed", won))
+	var obj_badge := "%s (%s)" % [obj_type, LialoI18n.tr_text("COMPLIED", "SPLNĚNO", lang) if obj_ok else LialoI18n.tr_text("FAILED", "NESPLNĚNO", lang)]
+	var net_fl := int(details.get("net_gold_delta", int(details.get("gold_earned", 0)) + int(details.get("duel_gold_delta", 0))))
 	var rows := [
+		[LialoI18n.tr_text("Mission Objective", "Cíl mise", lang), obj_badge, LialoTheme.CLASS_THIEF.lightened(0.20) if obj_ok else Color(0.95, 0.44, 0.40)],
 		[LialoI18n.tr_text("Base Card Points", "Základní body karet", lang), "+%d" % int(brk.get("base_pts", 0)), LialoTheme.TEXT_IVORY],
 		[LialoI18n.tr_text("Class Synergies & Resonance", "Třídní synergie & Rezonance", lang), "+%d" % (int(brk.get("class_pts", 0)) + int(brk.get("resonance_pts", 0))), LialoTheme.CLASS_MAGE.lightened(0.18)],
 		[LialoI18n.tr_text("Relics & Table Items", "Relikvie & Stolní předměty", lang), "+%d" % int(brk.get("relic_pts", 0)), LialoTheme.CLASS_THIEF.lightened(0.22)],
 		[LialoI18n.tr_text("Blacksmith Infusions", "Kovářské Runy (Infusions)", lang), "+%d" % int(brk.get("infusion_pts", 0)), Color(0.92, 0.60, 0.28)],
+		[LialoI18n.tr_text("Encounter Rule Modifiers", "Vliv pravidel střetnutí", lang), "%+d" % int(brk.get("rule_pts", 0)), Color(0.56, 0.84, 0.96)],
+		[LialoI18n.tr_text("Duel Tempo (Turns / Combos / Bribes)", "Tempo (Kola / Komba / Úplatky)", lang), "%d / %d / %d" % [int(details.get("turns", 0)), int(details.get("combos_played", 0)), int(details.get("bribes_used", 0))], LialoTheme.TEXT_MUTED],
+		[LialoI18n.tr_text("Net Florin Balance", "Čistý zisk Florinů", lang), "%+d Fl" % net_fl, LialoTheme.TEXT_GOLD],
 		[LialoI18n.tr_text("MVP Card", "MVP Karta zápasu", lang), "%s (%d)" % [mvp_fmt, int(brk.get("mvp_pts", 0))], LialoTheme.TEXT_GOLD],
 	]
+	var rep_map: Variant = details.get("rep_deltas", {})
+	if rep_map is Dictionary and not (rep_map as Dictionary).is_empty():
+		var rep_parts: Array[String] = []
+		for rk in (rep_map as Dictionary).keys():
+			rep_parts.append("%s %+d" % [str(rk).replace("FAC_", ""), int((rep_map as Dictionary)[rk])])
+		rows.append([LialoI18n.tr_text("Faction Standing", "Reputace frakcí", lang), ", ".join(rep_parts), Color(0.58, 0.92, 0.58)])
+	var lore_arr: Variant = details.get("lore_unlocked", [])
+	var ach_arr: Variant = details.get("achievements_unlocked", [])
+	var lore_cnt: int = (lore_arr as Array).size() if lore_arr is Array else 0
+	var ach_cnt: int = (ach_arr as Array).size() if ach_arr is Array else 0
+	var unlock_cnt: int = lore_cnt + ach_cnt
+	if unlock_cnt > 0:
+		rows.append([LialoI18n.tr_text("Chronicle Unlocks", "Novinky v Kronice", lang), LialoI18n.tr_text("%d page(s)/achievement(s)", "%d str./úspěchů", lang) % unlock_cnt, Color(1.0, 0.86, 0.42)])
 	for rw in rows:
 		var pan := PanelContainer.new()
 		pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_CARD_SLOT, LialoTheme.BORDER_BRONZE, 1, 8, 10, 10))
@@ -200,6 +221,16 @@ func show_match_summary(won: bool, details: Dictionary, lang: String = "cs") -> 
 		l2.add_theme_color_override("font_color", rw[2])
 		hb.add_child(l1); hb.add_child(l2)
 		_body_vb.add_child(pan)
+
+	var telem_str := str(details.get("telemetry_summary", ""))
+	if telem_str != "":
+		var t_lbl := Label.new()
+		t_lbl.text = telem_str
+		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t_lbl.add_theme_font_override("font", _font_body)
+		t_lbl.add_theme_font_size_override("font_size", 12)
+		t_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_MUTED)
+		_body_vb.add_child(t_lbl)
 
 	if not won:
 		_btn_row.add_child(_make_btn(LialoI18n.tr_text("Quick Retry", "Zkusit znovu hned", lang), Color(0.46, 0.16, 0.12), LialoTheme.BORDER_GOLD, func():

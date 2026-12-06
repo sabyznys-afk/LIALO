@@ -31,6 +31,9 @@ const CampaignRewardsModalScript := preload("res://scripts/campaign/campaign_rew
 const BattleInspectorOverlayScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
 const BattleRulesEngineScript := preload("res://scripts/battle/battle_rules_engine.gd")
 const IntegrityResolver := preload("res://scripts/battle/encounter_integrity_resolver.gd")
+const LoreCodexData := preload("res://scripts/campaign/lore_codex_data.gd")
+const ChronicleToastManagerScript := preload("res://scripts/ui/chronicle_toast_manager.gd")
+const ActViEpilogueModalScript := preload("res://scripts/ui/act_vi_epilogue_modal.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
@@ -41,6 +44,9 @@ var run_profile: Dictionary = {}
 var pending_post_match_shop: bool = false
 var _rewards_modal: CampaignRewardsModal
 var _match_summary_overlay: BattleInspectorOverlay
+var _toast_manager: ChronicleToastManagerScript
+var _act_vi_epilogue_modal: ActViEpilogueModalScript
+var _pending_act_vi_epilogue: bool = false
 var _pending_victory_draft: bool = false
 var _pending_field_camp: bool = false
 var _last_match_won: bool = false
@@ -1179,6 +1185,9 @@ func _ready() -> void:
 	ui_layer.layer = 1
 	add_child(ui_layer)
 
+	_toast_manager = ChronicleToastManagerScript.new()
+	add_child(_toast_manager)
+
 	_setup_audio_engine()
 	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
 	game_options = Catalog.load_options()
@@ -1546,6 +1555,8 @@ func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool =
 		if not (rid in Catalog.ARCHIVED_RELIC_IDS) and not Catalog.is_relic_hidden(rid) and not Catalog.get_relic(rid).is_empty():
 			active_rel_clean.append(rid)
 
+	var fac_mods := LoreCodexData.get_faction_gameplay_modifiers(run_profile, e_id)
+
 	return {
 		"custom_cards": run_profile.get("custom_cards", []).duplicate(),
 		"active_relics": active_rel_clean,
@@ -1564,6 +1575,12 @@ func _build_roguelite_loadout_for_era(era: Dictionary, is_quick_showcase: bool =
 		"player_gold": int(run_profile.get("gold", 0)),
 		"campaign_difficulty": diff_mode,
 		"retry_blessing": bless_cnt,
+		"bribe_cost_mult": float(fac_mods.get("bribe_cost_mult", 1.0)),
+		"auditor_tax_waived": bool(fac_mods.get("auditor_tax_waived", false)),
+		"faction_shield_bonus": int(fac_mods.get("player_shield_bonus", 0)),
+		"faction_redraw_bonus": int(fac_mods.get("redraw_bonus", 0)),
+		"faction_rival_shield": int(fac_mods.get("rival_shield_bonus", 0)),
+		"faction_gold_mult": float(fac_mods.get("gold_reward_mult", 1.0)),
 		"language": str(game_options.get("language", "en")),
 	}
 
@@ -1633,6 +1650,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	if won_contract_id != "":
 		CampaignExpansionData.complete_contract(run_profile, won_contract_id, details)
 		_return_to_region_after_match = (won_contract_id != "SIDE_ACT_VI_SCRIBES_DOOR")
+		if won_contract_id == "SIDE_ACT_VI_SCRIBES_DOOR" and not bool(run_profile.get("act_vi_epilogue_done", false)):
+			_pending_act_vi_epilogue = true
 	elif won_ante >= 1:
 		run_profile["endless_ante"] = maxi(1, won_ante) + 1
 	else:
@@ -7458,6 +7477,10 @@ func _rebuild_almanac_ui() -> void:
 
 		var codex_panel := ChronicleCodexPanelScript.new()
 		codex_panel.populate(run_profile, lang_code)
+		codex_panel.title_equipped.connect(func(_tid: String):
+			_play_sfx("ui_click")
+			Catalog.save_profile(run_profile)
+		)
 		codex_panel.replay_comic_requested.connect(func(cid_replay: String):
 			_play_sfx("ui_click")
 			_close_animated_modal(almanac_modal)
@@ -8779,6 +8802,10 @@ func open_match_summary_modal(won: bool, details: Dictionary) -> void:
 		)
 		_match_summary_overlay.continue_requested.connect(func():
 			_play_sfx("ui_click")
+			if _pending_act_vi_epilogue:
+				_pending_act_vi_epilogue = false
+				_open_act_vi_epilogue_modal(lang)
+				return
 			if _pending_victory_draft:
 				_pending_victory_draft = false
 				var rm := _ensure_rewards_modal()
@@ -8790,6 +8817,20 @@ func open_match_summary_modal(won: bool, details: Dictionary) -> void:
 		)
 		add_child(_match_summary_overlay)
 	_match_summary_overlay.show_match_summary(won, details, lang)
+
+
+func _open_act_vi_epilogue_modal(lang: String) -> void:
+	if not is_instance_valid(_act_vi_epilogue_modal):
+		_act_vi_epilogue_modal = ActViEpilogueModalScript.new()
+		_act_vi_epilogue_modal.epilogue_resolved.connect(func(_cid: String, ending_id: String):
+			_play_sfx("ui_click")
+			var comic_id := "COMIC_EPILOGUE_THRONE" if ending_id == "ending_throne" else "COMIC_EPILOGUE_FINALE"
+			if is_instance_valid(comic_player):
+				comic_player.play_scene(comic_id, str(game_options.get("language", "cs")), true, false, false)
+			_populate_menu_signs()
+		)
+		add_child(_act_vi_epilogue_modal)
+	_act_vi_epilogue_modal.open_epilogue(run_profile, lang)
 
 
 func open_seals_ascension_modal() -> void:

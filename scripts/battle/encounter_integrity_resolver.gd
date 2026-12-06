@@ -135,8 +135,11 @@ static func apply_post_match_consequences(profile: Dictionary, won: bool, detail
 		"achievements_unlocked": [],
 	}
 	var duel_delta := int(details.get("duel_gold_delta", 0))
+	var fac_mods := LoreCodexData.get_faction_gameplay_modifiers(profile, era_id)
+	var gold_mult := float(details.get("faction_gold_mult", fac_mods.get("gold_reward_mult", 1.0)))
 	if won:
-		var earned := int(details.get("gold_earned", 40)) + duel_delta
+		var raw_earned := maxi(5, int(round(float(details.get("gold_earned", 40)) * gold_mult)))
+		var earned := raw_earned + duel_delta
 		profile["gold"] = maxi(0, int(profile.get("gold", 0)) + earned)
 		summary["net_gold_delta"] = earned
 	else:
@@ -185,6 +188,12 @@ static func apply_post_match_consequences(profile: Dictionary, won: bool, detail
 	if won and str(details.get("objective_type", "")) == "EMPTY_HAND_FIRST":
 		if AchievementManager.unlock(profile, "ACH_SURVIVE_SHED"):
 			summary["achievements_unlocked"].append("ACH_SURVIVE_SHED")
+	if won and str(details.get("npc_personality", "")) == "WEALTHY_BARON" and int(details.get("bribes_used", 0)) == 0:
+		if AchievementManager.unlock(profile, "ACH_NO_BRIBE_BARON"):
+			summary["achievements_unlocked"].append("ACH_NO_BRIBE_BARON")
+	if won and str(details.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR":
+		if AchievementManager.unlock(profile, "ACH_SIXTH_DOOR"):
+			summary["achievements_unlocked"].append("ACH_SIXTH_DOOR")
 
 	var new_lore := LoreCodexData.sync_progression_lore(profile)
 	for lid in new_lore:
