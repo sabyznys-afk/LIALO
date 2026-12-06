@@ -1,12 +1,35 @@
-# LIALO — Aktivní To-Do List (`v0.3.0 Closed Beta Roadmap`)
+# LIALO — Aktivní To-Do List (`v0.4.3` Main → `future-update` / `v0.5.0`)
 
-Aktivní pracovní plán v repozitáři `d:\downpour-godot`.  
-> **Kompletní 7denní produkční plán:** [docs/MASTER_PLAN_V030_CLOSED_BETA.md](docs/MASTER_PLAN_V030_CLOSED_BETA.md)  
-> **Archiv dokončených historických plánů (Wave D–H, V0.198–V0.200):** [docs/archive/](docs/archive/)
+Aktivní pracovní plán v repozitáři `d:\downpour-godot` (hlavní větev `main` = `v0.4.3` Player Experience build; kamarádovy nezačleněné MP/Steam novinky jsou bezpečně uloženy na větvi `future-update`).  
+> **Kompletní `v0.4.3` report:** [LIALO_PLAYER_EXPERIENCE_OVERHAUL_REPORT.md](LIALO_PLAYER_EXPERIENCE_OVERHAUL_REPORT.md)  
+> **Testovací návod pro nováčky:** [NEW_PLAYER_TESTING_GUIDE.md](NEW_PLAYER_TESTING_GUIDE.md)  
+> **Audio & Art standardy:** [SOUNDTRACK_AUDIT.md](SOUNDTRACK_AUDIT.md) • [ART_DIRECTION_MASTER.md](ART_DIRECTION_MASTER.md)  
+> **Archiv dokončených historických plánů:** [docs/archive/](docs/archive/)
 
 ---
 
-## 🚀 Týdenní plán `v0.3.0 Closed Beta` (podle recenzí 3 kritiků + 10 jazyků)
+## ✅ Hotovo v `main` — `v0.4.3` Player Experience, Interactive Onboarding & Polish
+
+- [x] **v0.4.0 Chronicles Expansion:** 25 lore fragmentů, 5 frakcí, 20 profilů postav, 10 vedlejších kontraktů (včetně Act VI bosse), 10 tavern eventů, MP módy (2v2, King of the Table, Co-op Raid), 28 achievementů, 10 jazyků.
+- [x] **v0.4.1 Integrity Overhaul:** Opravy alternativních cílů, daní a úplatků, frakční perky, toasty, rozpis skóre, 3 konce Act VI, chování bossů, 3 fáze Raid bosse a optimalizace FPS.
+- [x] **v0.4.2 World Identity:** 20 rozlišených zastávek kampaně, 17 pravidel střetnutí, 12 vedlejších kontraktů, 14 tavern eventů, paměť NPC, 8 bespoke 4vrstvých 2.5D portrétů, osvětlení/rekvizity ér a `ResourceStreamer`.
+- [x] **v0.4.3 Interaktivní onboarding (`TutorialDirector` + `TutorialAcademyModal`):** 4 samostatné progresivní lekce (`TUT_1_FIRST_HAND`, `TUT_2_POWER_SPECIALS`, `TUT_3_COMBOS_SCORING`, `TUT_4_FIRST_DECK`) + cvičný souboj `PRACTICE_DUEL` s aktivní validací tahů, nápovědou, pauzou a progresivním odhalováním HUD.
+- [x] **v0.4.3 Redesign Deck Builderu (`DeckBuilderPanel`):** Přehledné 3-sloupcové rozhraní (Dostupné karty + vyhledávání/filtry, Průvodce vybranou kartou bez žargonu, Aktuální balíček & Strategie bez falešného skóre síly), 3 začátečnické šablony a tlačítko **Vyzkoušet deck v cvičném duelu**.
+- [x] **v0.4.3 Animace, Audio & Art čistka:** Jednotný `UiMotion` + přepínač **Reduced Motion**, audit 147 audio souborů + oprava `BUG-006` (obnovení hudby Ér 1–5) + odstranění slabých Nov-24 Suno stop, `ART_DIRECTION_MASTER.md` + vyčištění 7 prioritních vizuálních defektů, 3 087 klíčů v 10 jazycích (`verify_i18n.py` 0 chyb) a export `build/windows/v0.4.3/LIALO.exe`.
+
+---
+
+## 📦 Přesunuto do budoucího updatu — větev `future-update` / `v0.5.0`
+
+Všechny kamarádovy dřívější změny z původního `origin/main` (`5c53667` / `ee40882`) zůstávají čistě uchované na samostatné větvi **`future-update`** pro další vývojovou vlnu, aby byl `main` čistě náš ověřený `v0.4.3` build:
+
+- [ ] **Integrace větve `future-update` (`ee40882` / `5c53667`):** Sloučit a doladit MP Triple/Mega Draft (`MpDraftEngine`, `MpDraftModal`), 4 pasivní schopnosti postav, Ranked žebříček & sdílené Floriny, `MpSteamBridge` + ostré napojení GodotSteam GDExtension / Steam AppID.
+- [ ] **Skutečný externí playtest (`NEW_PLAYER_TESTING_GUIDE.md`):** Projít hru s čistým profilem reálnými novými hráči (zapsat nálezy podle 10 otázek v průvodci).
+- [ ] **v0.5.0 Plný grafický & hudební overhaul:** Repaint plovoucích fantasy karet v `menu_bg.png`, 4 nové dedikované hudební motivy (`bgm_peddler_shop`, `bgm_comic_lore`, `bgm_victory_chalice`, `bgm_act_vi_scribe`) a 4K vektorové UI ikony podle [ART_DIRECTION_MASTER.md](ART_DIRECTION_MASTER.md).
+
+---
+
+## 🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo)
 
 - [x] **GitHub Repository Refresh (Příprava):** Smazání zastaralých médií (`alpha_showcase/`, `LIALO_Alpha_Review_Pack.pdf`), archivace 11 historických dokumentů do `docs/archive/`, přidání čistých screenshotů do `docs/media/` a kompletní přepis `README.md`.
 - [x] **Den 1 — Značka & Save Migrace:** Sjednocení `Fujara` → `Fujira Studios` (`project.godot`), `SaveStore.migrate_legacy_user_dir()`, `--dev` gating pro DEV tlačítka, oprava `Rádce Theodorit → Theodorik`, úklid `tools/`.
