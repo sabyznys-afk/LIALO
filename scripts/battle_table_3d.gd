@@ -11098,22 +11098,16 @@ func _refresh_encounter_rule_hud() -> void:
 		else:
 			var eff_r := EncounterRulesEngine._resolve_effective_rule(active_encounter_rule, current_round_num)
 			var rmeta := EncounterRulesEngine.get_rule_meta(eff_r)
-			var rname := str(rmeta.get("name_cs" if opts_language == "cs" else "name_en", eff_r))
+			var rname := LialoI18n.tr_field(rmeta, "name_en", "name_cs", opts_language)
+			if rname.is_empty():
+				rname = eff_r
 			var obj_lbl := active_objective_type
-			if opts_language == "cs":
-				match active_objective_type:
-					"EMPTY_HAND_FIRST": obj_lbl = "Vyprázdni ruku"
-					"SURVIVE_ROUNDS": obj_lbl = "Přežij kola"
-					"COMBO_CONTRACT": obj_lbl = "Smlouva kombinací (%d)" % match_combos_played
-					"GOLD_WAGER": obj_lbl = "Zlatá sázka (%d Fl)" % player_available_gold
-					_: obj_lbl = "Závod skóre"
-			else:
-				match active_objective_type:
-					"EMPTY_HAND_FIRST": obj_lbl = "Empty Hand"
-					"SURVIVE_ROUNDS": obj_lbl = "Survive Rounds"
-					"COMBO_CONTRACT": obj_lbl = "Combos (%d)" % match_combos_played
-					"GOLD_WAGER": obj_lbl = "Gold Wager (%d Fl)" % player_available_gold
-					_: obj_lbl = "Score Race"
+			match active_objective_type:
+				"EMPTY_HAND_FIRST": obj_lbl = LialoI18n.tr_text("Empty Hand", "Vyprázdni ruku", opts_language)
+				"SURVIVE_ROUNDS": obj_lbl = LialoI18n.tr_text("Survive Rounds", "Přežij kola", opts_language)
+				"COMBO_CONTRACT": obj_lbl = LialoI18n.tr_text("Combos (%d)", "Smlouva kombinací (%d)", opts_language) % match_combos_played
+				"GOLD_WAGER": obj_lbl = LialoI18n.tr_text("Gold Wager (%d Fl)", "Zlatá sázka (%d Fl)", opts_language) % player_available_gold
+				_: obj_lbl = LialoI18n.tr_text("Score Race", "Závod skóre", opts_language)
 			_encounter_rule_lbl.text = "%s • %s" % [rname, obj_lbl]
 			_encounter_rule_pill.visible = true
 
@@ -11127,7 +11121,7 @@ func _refresh_encounter_rule_hud() -> void:
 			_live_bribe_btn.disabled = not bool(offer.get("available", false))
 			var btxt := str(offer.get("label", "Bribe"))
 			_live_bribe_btn.tooltip_text = btxt
-			_live_bribe_btn.text = ("Úplatek (%dg)" if opts_language == "cs" else "Bribe (%dg)") % int(offer.get("cost", 30))
+			_live_bribe_btn.text = LialoI18n.tr_text("Bribe (%dg)", "Úplatek (%dg)", opts_language) % int(offer.get("cost", 30))
 
 func execute_mid_duel_bribe() -> Dictionary:
 	if tutorial_mode or active_npc_personality == "":
@@ -11166,9 +11160,7 @@ static func format_telemetry_breakdown(details: Dictionary, lang: String = "en")
 	var turns := int(details.get("turns", 0))
 	var bribes := int(details.get("bribes_used", 0))
 	var mvp := str(bd.get("mvp_card", "-"))
-	if lang == "cs":
-		return "Základ: %d • Rezonance: %d • Infuze: %d • Relikvie: %d • Pravidlo: %d | Tahy: %d • Úplatky: %d • MVP: %s" % [b_pts, res_pts, inf_pts, rel_pts, rule_pts, turns, bribes, mvp]
-	return "Base: %d • Resonance: %d • Infusion: %d • Relics: %d • Rule: %d | Turns: %d • Bribes: %d • MVP: %s" % [b_pts, res_pts, inf_pts, rel_pts, rule_pts, turns, bribes, mvp]
+	return LialoI18n.tr_text("Base: %d • Resonance: %d • Infusion: %d • Relics: %d • Rule: %d | Turns: %d • Bribes: %d • MVP: %s", "Základ: %d • Rezonance: %d • Infuze: %d • Relikvie: %d • Pravidlo: %d | Tahy: %d • Úplatky: %d • MVP: %s", lang) % [b_pts, res_pts, inf_pts, rel_pts, rule_pts, turns, bribes, mvp]
 
 func _trigger_combat_bark(trigger_key: String, force_random_bark: bool = false) -> void:
 	if tutorial_mode or not is_inside_tree():
@@ -11195,7 +11187,7 @@ func _trigger_combat_bark(trigger_key: String, force_random_bark: bool = false) 
 		if p_txt != "":
 			var pmeta := EncounterRulesEngine.get_personality_meta(active_npc_personality)
 			bark = {
-				"speaker": String(pmeta.get("name_cs" if opts_language == "cs" else "name_en", active_npc_personality)),
+				"speaker": LialoI18n.tr_field(pmeta, "name_en", "name_cs", opts_language) if not LialoI18n.tr_field(pmeta, "name_en", "name_cs", opts_language).is_empty() else active_npc_personality,
 				"text": p_txt,
 				"tint": Color(0.84, 0.56, 0.22),
 				"pitch": 0.96,
@@ -19383,7 +19375,7 @@ func _check_win_or_redeal() -> bool:
 				ai_hp = maxi(1, ai_hp - fdmg)
 			_sync_heartbeat_hp_displays(true)
 			_refresh_encounter_rule_hud()
-			var rb := str(rstep.get("banner_cs" if opts_language == "cs" else "banner_en", ""))
+			var rb := LialoI18n.tr_field(rstep, "banner_en", "banner_cs", opts_language)
 			if rb != "":
 				_spawn_score_popup(rb, Color(1.0, 0.80, 0.34), true)
 		busy_animating = false

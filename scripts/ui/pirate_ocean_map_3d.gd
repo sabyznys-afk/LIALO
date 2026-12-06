@@ -776,9 +776,8 @@ func _rebuild_contracts_drawer() -> void:
 	for ch in _contracts_vbox.get_children():
 		_contracts_vbox.remove_child(ch)
 		ch.queue_free()
-	var is_cs := (_lang == "cs")
 	var hdr := Label.new()
-	hdr.text = "VEDLEJŠÍ ZAKÁZKY" if is_cs else "SIDE CONTRACTS"
+	hdr.text = LialoI18n.tr_text("SIDE CONTRACTS", "VEDLEJŠÍ ZAKÁZKY", _lang)
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LialoTheme.apply_label(hdr, 14, LialoTheme.TEXT_GOLD, true, 2)
@@ -801,21 +800,24 @@ func _rebuild_contracts_drawer() -> void:
 		card.add_child(cvb)
 
 		var t_lbl := Label.new()
-		t_lbl.text = ("%s " % ("✓" if done else "•")) + String(c.get("title_cs" if is_cs else "title_en", cid))
+		var ctitle := LialoI18n.tr_field(c, "title_en", "title_cs", _lang)
+		if ctitle.is_empty():
+			ctitle = cid
+		t_lbl.text = ("%s " % ("✓" if done else "•")) + ctitle
 		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		LialoTheme.apply_label(t_lbl, 13, LialoTheme.TEXT_GOLD, false, 2)
 		cvb.add_child(t_lbl)
 
 		var d_lbl := Label.new()
-		d_lbl.text = String(c.get("desc_cs" if is_cs else "desc_en", ""))
+		d_lbl.text = LialoI18n.tr_field(c, "desc_en", "desc_cs", _lang)
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		LialoTheme.apply_label(d_lbl, 11, LialoTheme.TEXT_IVORY, false, 1)
 		cvb.add_child(d_lbl)
 
 		var play_btn := Button.new()
-		play_btn.text = ("HRÁT (+%d Fl)" if is_cs else "CHALLENGE (+%d Fl)") % int(c.get("gold", 80))
+		play_btn.text = LialoI18n.tr_text("CHALLENGE (+%d Fl)", "HRÁT (+%d Fl)", _lang) % int(c.get("gold", 80))
 		play_btn.custom_minimum_size = Vector2(0, 32)
 		LialoTheme.apply_button(play_btn, LialoTheme.BORDER_GOLD, true, 12, 6)
 		var cap_cid := cid

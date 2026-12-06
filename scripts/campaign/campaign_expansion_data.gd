@@ -598,10 +598,9 @@ static func build_contract_stage_data(contract_id: String, lang: String = "en") 
 	var c := get_contract(contract_id)
 	if c.is_empty():
 		return {}
-	var is_cs := (lang == "cs")
 	var rule_id := String(c.get("encounter_rule", ""))
 	var rule_meta := EncounterRulesEngine.get_rule_meta(rule_id)
-	var rule_desc := String(rule_meta.get("summary_cs" if is_cs else "summary_en", ""))
+	var rule_desc := LialoI18n.tr_field(rule_meta, "summary_en", "summary_cs", lang)
 	return {
 		"stage_idx": -1,
 		"contract_id": contract_id,

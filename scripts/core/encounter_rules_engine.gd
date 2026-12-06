@@ -346,22 +346,20 @@ static func get_reactive_bark(personality_id: String, trigger: String, state: Di
 		return ""
 	var barks: Dictionary = p.get("barks", {})
 	var entry: Dictionary = barks.get(trigger, barks.get("intro", {}))
-	var key := "cs" if lang == "cs" else "en"
-	var text := String(entry.get(key, entry.get("en", "")))
+	var text := LialoI18n.tr_field(entry, "en", "cs", lang)
 	if personality_id == "UNINVITED_TAXMAN" and int(state.get("gold", 0)) >= 120 and trigger == "intro":
-		text += " (%d Fl audited!)" % int(state.get("gold", 0)) if key == "en" else " (%d Fl pod auditem!)" % int(state.get("gold", 0))
+		text += LialoI18n.tr_text(" (%d Fl audited!)", " (%d Fl pod auditem!)", lang) % int(state.get("gold", 0))
 	return text
 
 static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, lang: String = "en") -> Dictionary:
 	var p: Dictionary = PERSONALITIES.get(personality_id, {})
 	if p.is_empty():
 		return {"available": false}
-	var is_cs := (lang == "cs")
 	var cost := int(p.get("bribe_cost", 30))
 	var gold := int(state.get("gold", 0))
 	var used := int(state.get("bribes_used", 0))
 	if personality_id == "UNNAMED_SCRIBE":
-		return {"available": false, "cost": cost, "label": "Oath Unbribable" if not is_cs else "Přísahu nelze uplatit"}
+		return {"available": false, "cost": cost, "label": LialoI18n.tr_text("Oath Unbribable", "Přísahu nelze uplatit", lang)}
 	var max_bribes := 2
 	var can_afford := gold >= cost and used < max_bribes
 	match personality_id:
@@ -372,7 +370,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"cost": cost,
 				"score_gain": 140,
 				"shield_strip": 1,
-				"label": ("Bribe Baron (%d Fl -> +140 Score & -1 Shield)" % cost) if not is_cs else ("Uplatit Barnabáše (%d Fl -> +140 bodů & -1 štít)" % cost),
+				"label": LialoI18n.tr_text("Bribe Baron (%d Fl -> +140 Score & -1 Shield)", "Uplatit Barnabáše (%d Fl -> +140 bodů & -1 štít)", lang) % cost,
 			}
 		"UNINVITED_TAXMAN":
 			return {
@@ -381,7 +379,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"cost": cost,
 				"score_gain": 75,
 				"rep_gain": 10,
-				"label": ("Settle Audit (%d Fl -> +75 Score & +10 Rep)" % cost) if not is_cs else ("Urovnat audit (%d Fl -> +75 bodů & +10 rep)" % cost),
+				"label": LialoI18n.tr_text("Settle Audit (%d Fl -> +75 Score & +10 Rep)", "Urovnat audit (%d Fl -> +75 bodů & +10 rep)", lang) % cost,
 			}
 		"NEARSIGHTED_SCRIBE":
 			return {
@@ -390,7 +388,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"cost": cost,
 				"score_gain": 80,
 				"reveal_cards": 2,
-				"label": ("Hold Torch (%d Fl -> Reveal 2 AI Cards & +80)" % cost) if not is_cs else ("Posvítit loučí (%d Fl -> Odhalit 2 karty & +80)" % cost),
+				"label": LialoI18n.tr_text("Hold Torch (%d Fl -> Reveal 2 AI Cards & +80)", "Posvítit loučí (%d Fl -> Odhalit 2 karty & +80)", lang) % cost,
 			}
 		"CLUMSY_HIGHROLLER":
 			return {
@@ -399,7 +397,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"cost": cost,
 				"score_gain": 90,
 				"bonus_gold_on_stun": 30,
-				"label": ("Double-Hat Bet (%d Fl -> +90 Score & Stun Jackpot)" % cost) if not is_cs else ("Sázka na klobouk (%d Fl -> +90 bodů & Jackpot)" % cost),
+				"label": LialoI18n.tr_text("Double-Hat Bet (%d Fl -> +90 Score & Stun Jackpot)", "Sázka na klobouk (%d Fl -> +90 bodů & Jackpot)", lang) % cost,
 			}
 		_:
 			return {
@@ -408,7 +406,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"cost": cost,
 				"score_gain": 70,
 				"shield_strip": 1,
-				"label": ("Tavern Favor (%d Fl -> +70 Score & -1 Shield)" % cost) if not is_cs else ("Laskavost krčmy (%d Fl -> +70 bodů & -1 štít)" % cost),
+				"label": LialoI18n.tr_text("Tavern Favor (%d Fl -> +70 Score & -1 Shield)", "Laskavost krčmy (%d Fl -> +70 bodů & -1 štít)", lang) % cost,
 			}
 
 static func evaluate_objective_status(objective_type: String, state: Dictionary) -> Dictionary:

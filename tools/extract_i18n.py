@@ -40,6 +40,8 @@ CATALOG_FILES = {
     "regional_map_25d.gd",
     "pirate_ocean_map_3d.gd",
     "mp_lobby_overlay.gd",
+    "achievement_manager.gd",
+    "encounter_rules_engine.gd",
 }
 
 STORY_FILES = {
@@ -49,6 +51,9 @@ STORY_FILES = {
     "story_interlude_modal.gd",
     "comic_cutscene_player.gd",
     "story_lore_dev_tool.gd",
+    "lore_codex_data.gd",
+    "campaign_expansion_data.gd",
+    "tavern_event_modal.gd",
 }
 
 HELPER_CALL_TWO_ARG = {
@@ -213,6 +218,9 @@ CURATED_UI_EN: Dict[str, str] = {
     "ui.mp_lobby.room_bots": "PRACTICE VS BOTS  •  4-Player Tavern",
     "ui.mp_lobby.room_balanced": "BALANCED ARENA  •  LAN / VPN",
     "ui.mp_lobby.lan_tip": "Tip: On different networks, use ZeroTier or Radmin VPN and share your IP:{port}.",
+    "ui.mp_battle.emote_btn": "✦ Emote",
+    "ui.mp_battle.king_badge": "KING {turns}/6",
+    "ui.mp_battle.raid_badge": "RAID",
 }
 
 CURATED_UI_CS: Dict[str, str] = {
@@ -367,6 +375,9 @@ CURATED_UI_CS: Dict[str, str] = {
     "ui.mp_lobby.room_bots": "TRÉNINK PROTI BOTŮM  •  4-hráčová krčma",
     "ui.mp_lobby.room_balanced": "VYVÁŽENÁ ARÉNA  •  LAN / VPN",
     "ui.mp_lobby.lan_tip": "Tip: Přes internet použijte ZeroTier nebo Radmin VPN a sdílejte IP:{port}.",
+    "ui.mp_battle.emote_btn": "✦ Emoce",
+    "ui.mp_battle.king_badge": "KRÁL {turns}/6",
+    "ui.mp_battle.raid_badge": "NÁJEZD",
 }
 
 

@@ -119,11 +119,10 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 	_profile = profile
 	_lang = lang
 	_resolved = false
-	var is_cs := (lang == "cs")
 
-	_speaker_lbl.text = String(ev.get("speaker_cs" if is_cs else "speaker_en", "")).to_upper()
-	_title_lbl.text = String(ev.get("title_cs" if is_cs else "title_en", ""))
-	_body_lbl.text = String(ev.get("body_cs" if is_cs else "body_en", ""))
+	_speaker_lbl.text = LialoI18n.tr_field(ev, "speaker_en", "speaker_cs", lang).to_upper()
+	_title_lbl.text = LialoI18n.tr_field(ev, "title_en", "title_cs", lang)
+	_body_lbl.text = LialoI18n.tr_field(ev, "body_en", "body_cs", lang)
 
 	# Dynamic NPC memory callback hint
 	var mem: Dictionary = profile.get("npc_memory", {}) if profile.get("npc_memory", {}) is Dictionary else {}
@@ -131,11 +130,11 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 	if event_id.find("VAELEN") >= 0:
 		var gold_now := int(profile.get("gold", 0))
 		if mem.has("vaelen_met"):
-			mem_line = ("Vaelen remembers Karnak (%s) • Satchel: %d Fl" % [String(mem["vaelen_met"]), gold_now]) if not is_cs else ("Vaelen si pamatuje Karnak (%s) • Měšec: %d Fl" % [String(mem["vaelen_met"]), gold_now])
+			mem_line = LialoI18n.tr_text("Vaelen remembers Karnak (%s) • Satchel: %d Fl", "Vaelen si pamatuje Karnak (%s) • Měšec: %d Fl", lang) % [String(mem["vaelen_met"]), gold_now]
 		elif gold_now >= 200:
-			mem_line = ("Vaelen eyes your heavy %d Fl satchel closely." % gold_now) if not is_cs else ("Vaelen si bedlivě prohlíží váš těžký měšec (%d Fl)." % gold_now)
+			mem_line = LialoI18n.tr_text("Vaelen eyes your heavy %d Fl satchel closely.", "Vaelen si bedlivě prohlíží váš těžký měšec (%d Fl).", lang) % gold_now
 	elif event_id == "EVT_STREDOVEK_SWAN_BARGE" and mem.has("barnabas_deal"):
-		mem_line = ("Barnabáš recalls your earlier deal (%s)." % String(mem["barnabas_deal"])) if not is_cs else ("Barnabáš vzpomíná na předchozí dohodu (%s)." % String(mem["barnabas_deal"]))
+		mem_line = LialoI18n.tr_text("Barnabáš recalls your earlier deal (%s).", "Barnabáš vzpomíná na předchozí dohodu (%s).", lang) % String(mem["barnabas_deal"])
 
 	_memory_lbl.visible = (mem_line != "")
 	_memory_lbl.text = mem_line
@@ -153,7 +152,8 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 		var c: Dictionary = choices[ci]
 		var cost := int(c.get("cost_gold", 0))
 		var btn := Button.new()
-		btn.text = String(c.get("label_cs" if is_cs else "label_en", "Choice"))
+		var clbl := LialoI18n.tr_field(c, "label_en", "label_cs", lang)
+		btn.text = clbl if not clbl.is_empty() else LialoI18n.tr_text("Choice", "Volba", lang)
 		btn.custom_minimum_size = Vector2(0, 42)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -168,7 +168,7 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 		btn.pressed.connect(func() -> void: choose_option(cap_ci))
 		_choices_box.add_child(btn)
 
-	_close_btn.text = "Leave Quietly" if not is_cs else "Tiše odejít"
+	_close_btn.text = LialoI18n.tr_text("Leave Quietly", "Tiše odejít", lang)
 	visible = true
 	return true
 
@@ -179,12 +179,11 @@ func choose_option(choice_idx: int) -> Dictionary:
 	if not bool(res.get("ok", false)):
 		return res
 	_resolved = true
-	var is_cs := (_lang == "cs")
 	sfx_requested.emit("ui_click")
 
 	_choices_box.visible = false
 	_outcome_lbl.visible = true
-	_outcome_lbl.text = String(res.get("outcome_cs" if is_cs else "outcome_en", ""))
+	_outcome_lbl.text = LialoI18n.tr_field(res, "outcome_en", "outcome_cs", _lang)
 
 	var tags: Array[String] = []
 	var net_g := int(res.get("net_gold", 0))
@@ -194,17 +193,19 @@ func choose_option(choice_idx: int) -> Dictionary:
 	var rep_f := String(res.get("rep_faction", ""))
 	if rep_f != "" and rep_d != 0:
 		var fmeta := LoreCodexData.get_faction(rep_f)
-		var fname := String(fmeta.get("name_cs" if is_cs else "name_en", rep_f))
+		var fname := LialoI18n.tr_field(fmeta, "name_en", "name_cs", _lang)
+		if fname.is_empty():
+			fname = rep_f
 		tags.append("%+d %s" % [rep_d, fname])
 	if String(res.get("lore_id", "")) != "":
-		tags.append(("Lore: " if not is_cs else "Tradice: ") + String(res["lore_id"]))
+		tags.append(LialoI18n.tr_text("Lore: ", "Tradice: ", _lang) + String(res["lore_id"]))
 	if String(res.get("infusion_id", "")) != "":
-		tags.append(("Infusion: " if not is_cs else "Infuze: ") + String(res["infusion_card"]))
+		tags.append(LialoI18n.tr_text("Infusion: ", "Infuze: ", _lang) + String(res["infusion_card"]))
 	if String(res.get("achievement_id", "")) != "":
-		tags.append(("Achievement: " if not is_cs else "Úspěch: ") + String(res["achievement_id"]))
+		tags.append(LialoI18n.tr_text("Achievement: ", "Úspěch: ", _lang) + String(res["achievement_id"]))
 
 	_rewards_lbl.visible = not tags.is_empty()
 	_rewards_lbl.text = " • ".join(tags)
-	_close_btn.text = "Continue" if not is_cs else "Pokračovat"
+	_close_btn.text = LialoI18n.tr_text("Continue", "Pokračovat", _lang)
 	event_resolved.emit(_event_id, choice_idx, res)
 	return res

@@ -1963,7 +1963,9 @@ func launch_side_contract(contract_id: String) -> void:
 	else:
 		_play_sfx("ui_click")
 		_play_transition_to(func():
-			var c_title := str(st_data.get("title_cs" if lang_code == "cs" else "title_en", contract_id)).to_upper()
+			var c_title := LialoI18n.tr_field(st_data, "title_en", "title_cs", lang_code).to_upper()
+			if c_title.is_empty():
+				c_title = contract_id.to_upper()
 			show_ouroboros_loading(c_title, start_battle, 2.0)
 		)
 
@@ -2012,7 +2014,6 @@ func open_chapter_navigator_modal() -> void:
 		if prev_p is CanvasLayer:
 			prev_p.queue_free()
 	var lang_code := str(game_options.get("language", "en"))
-	var is_cs := (lang_code == "cs")
 	var nav_layer := CanvasLayer.new()
 	nav_layer.layer = 30
 	add_child(nav_layer)
@@ -2035,7 +2036,7 @@ func open_chapter_navigator_modal() -> void:
 	var hdr := HBoxContainer.new()
 	vb.add_child(hdr)
 	var title := Label.new()
-	title.text = "CHRONICLE CHAPTER NAVIGATOR" if not is_cs else "NAVIGÁTOR KAPITOL KRONIKY"
+	title.text = LialoI18n.tr_text("CHRONICLE CHAPTER NAVIGATOR", "NAVIGÁTOR KAPITOL KRONIKY", lang_code)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	LialoTheme.apply_label(title, 18, LialoTheme.TEXT_GOLD, true, 2)
@@ -2066,14 +2067,16 @@ func open_chapter_navigator_modal() -> void:
 		row.add_theme_constant_override("separation", 10)
 		vb.add_child(row)
 		var rl := Label.new()
-		var ename := str(ed.get("name_cs" if is_cs else "name", eid))
-		rl.text = "%d. %s  | Seal: %s | Contracts: %d/2 | Events: %d/2" % [ei + 1, ename, ("✓" if seal_ok else "-"), c_done, e_done]
+		var ename := LialoI18n.tr_field(ed, "name", "name_cs", lang_code)
+		if ename.is_empty():
+			ename = eid
+		rl.text = LialoI18n.tr_text("%d. %s  | Seal: %s | Contracts: %d/2 | Events: %d/2", "%d. %s  | Pečeť: %s | Zakázky: %d/2 | Události: %d/2", lang_code) % [ei + 1, ename, ("✓" if seal_ok else "-"), c_done, e_done]
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		LialoTheme.apply_label(rl, 13, LialoTheme.TEXT_IVORY if unlocked else LialoTheme.TEXT_MUTED, false, 2)
 		row.add_child(rl)
 		var go_b := Button.new()
-		go_b.text = "Enter" if not is_cs else "Vstoupit"
+		go_b.text = LialoI18n.tr_text("Enter", "Vstoupit", lang_code)
 		go_b.disabled = not unlocked
 		go_b.custom_minimum_size = Vector2(96, 32)
 		var cap_ei := ei
@@ -2089,8 +2092,9 @@ func open_chapter_navigator_modal() -> void:
 	vb.add_child(a6_row)
 	var a6_lbl := Label.new()
 	var lcnt := LoreCodexData.get_unlocked_lore_count(run_profile)
-	a6_lbl.text = ("6. The Sixth Locked Door (%s • Lore %d/%d)" if not is_cs else "6. Šesté zamčené dveře (%s • Tradice %d/%d)") % [
-		("UNLOCKED" if (act_vi and not is_cs) else ("ODEMČENO" if act_vi else ("SEALED" if not is_cs else "ZAPEČETĚNO"))),
+	var act_vi_state := LialoI18n.tr_text("UNLOCKED", "ODEMČENO", lang_code) if act_vi else LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", lang_code)
+	a6_lbl.text = LialoI18n.tr_text("6. The Sixth Locked Door (%s • Lore %d/%d)", "6. Šesté zamčené dveře (%s • Tradice %d/%d)", lang_code) % [
+		act_vi_state,
 		lcnt, LoreCodexData.ACT_VI_LORE_THRESHOLD
 	]
 	a6_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2098,7 +2102,7 @@ func open_chapter_navigator_modal() -> void:
 	LialoTheme.apply_label(a6_lbl, 13, LialoTheme.TEXT_GOLD if act_vi else LialoTheme.TEXT_MUTED, true, 2)
 	a6_row.add_child(a6_lbl)
 	var a6_btn := Button.new()
-	a6_btn.text = "Cellar Duel" if not is_cs else "Sklepní duel"
+	a6_btn.text = LialoI18n.tr_text("Cellar Duel", "Sklepní duel", lang_code)
 	a6_btn.disabled = not act_vi
 	a6_btn.custom_minimum_size = Vector2(110, 32)
 	a6_btn.pressed.connect(func():

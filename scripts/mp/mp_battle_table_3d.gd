@@ -1004,7 +1004,7 @@ func _build_hud() -> void:
 	secret_obj_pill.add_child(secret_obj_lbl)
 
 	_emote_toggle_btn = Button.new()
-	_emote_toggle_btn.text = "✦ Emote"
+	_emote_toggle_btn.text = LialoI18n.tr_key("ui.mp_battle.emote_btn", {}, "✦ Emote")
 	_emote_toggle_btn.custom_minimum_size = Vector2(78, 28)
 	_emote_toggle_btn.anchor_left = 0.0; _emote_toggle_btn.anchor_right = 0.0
 	_emote_toggle_btn.anchor_top = 1.0; _emote_toggle_btn.anchor_bottom = 1.0
@@ -1029,7 +1029,10 @@ func _build_hud() -> void:
 	for em in Config.EMOTES:
 		var eb := Button.new()
 		var cap_id := str(em["id"])
-		eb.text = "%s %s" % [str(em.get("icon_txt", "")), str(em.get("cs" if em_lang == "cs" else "en", cap_id)).substr(0, 12)]
+		var em_txt := LialoI18n.tr_field(em, "en", "cs", em_lang)
+		if em_txt.is_empty():
+			em_txt = cap_id
+		eb.text = "%s %s" % [str(em.get("icon_txt", "")), em_txt.substr(0, 12)]
 		eb.custom_minimum_size = Vector2(76, 28)
 		_style_tavern_btn(eb, Color(0.12, 0.10, 0.08, 0.96), Color(0.76, 0.58, 0.28, 0.84), false, 6)
 		eb.pressed.connect(func():
@@ -1657,11 +1660,11 @@ func _on_public_state(state: Dictionary) -> void:
 		else:
 			mode_badge_lbl.visible = true
 			if gm == Config.GAME_MODE_KING:
-				mode_badge_lbl.text = "KING %d/6" % int(state.get("crown_turns_held", 0))
+				mode_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.king_badge", {"turns": int(state.get("crown_turns_held", 0))}, "KING %d/6" % int(state.get("crown_turns_held", 0)))
 			elif gm == Config.GAME_MODE_2V2:
 				mode_badge_lbl.text = "2v2"
 			elif gm == Config.GAME_MODE_RAID:
-				mode_badge_lbl.text = "RAID"
+				mode_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.raid_badge", {}, "RAID")
 	var stack_v := int(state.get("pending_draw_stack", 0))
 	var stack_txt := LialoI18n.tr_key("ui.mp_battle.tax_suffix", {"tax": stack_v}, "  •  TAX +%d" % stack_v) if stack_v > 0 else ""
 	var r_now := int(state.get("round_num", 1))
@@ -1822,7 +1825,8 @@ func _on_private_hand(s_idx: int, hand: Array, items: Array, meta: Dictionary) -
 			var sod := so as Dictionary
 			var sol := LialoI18n.get_language()
 			var done_s := "✓ " if bool(sod.get("completed", false)) else "• "
-			secret_obj_lbl.text = done_s + str(sod.get("cs" if sol == "cs" else "en", ""))
+			var sot := LialoI18n.tr_field(sod, "en", "cs", sol)
+			secret_obj_lbl.text = done_s + sot
 			secret_obj_pill.visible = true
 		else:
 			secret_obj_pill.visible = false
@@ -1835,7 +1839,10 @@ func _on_emote_received(_seat_idx: int, sender_name: String, emote_id: String) -
 	if info.is_empty():
 		return
 	var elang := LialoI18n.get_language()
-	var msg := "%s: %s %s" % [sender_name, str(info.get("icon_txt", "")), str(info.get("cs" if elang == "cs" else "en", emote_id))]
+	var elbl := LialoI18n.tr_field(info, "en", "cs", elang)
+	if elbl.is_empty():
+		elbl = emote_id
+	var msg := "%s: %s %s" % [sender_name, str(info.get("icon_txt", "")), elbl]
 	_show_calligraphic_banner(msg, "", 1, 2.0)
 
 func _on_ping_updated(rtt_ms: int) -> void:

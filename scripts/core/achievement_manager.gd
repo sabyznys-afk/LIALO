@@ -116,19 +116,21 @@ static func evaluate_profile_milestones(profile: Dictionary) -> Array:
 	return newly
 
 static func get_unlocked_titles(profile: Dictionary, lang: String = "en") -> Array:
-	var is_cs := (lang == "cs")
 	var out: Array = [{
 		"id": "TITLE_WANDERER",
-		"label": "Poutník" if is_cs else "Wanderer",
+		"label": LialoI18n.tr_text("Wanderer", "Poutník", lang),
 	}]
 	var saved_titles: Array = profile.get("unlocked_titles", []) if profile.get("unlocked_titles", []) is Array else []
 	for a in ACHIEVEMENTS:
 		var aid := String(a.get("id", ""))
 		var tid := "TITLE_%s" % aid
 		if is_unlocked(profile, aid) or (tid in saved_titles):
+			var lbl := LialoI18n.tr_field(a, "reward_title_en", "reward_title_cs", lang)
+			if lbl.is_empty():
+				lbl = aid
 			out.append({
 				"id": tid,
-				"label": String(a.get("reward_title_cs" if is_cs else "reward_title_en", aid)),
+				"label": lbl,
 			})
 	return out
 

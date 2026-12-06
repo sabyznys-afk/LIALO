@@ -366,14 +366,13 @@ static func get_faction_rep(profile: Dictionary, fid: String) -> int:
 	return clampi(int(reps.get(fid, 0)), -100, 100)
 
 static func get_rep_tier(rep: int, lang: String = "en") -> String:
-	var is_cs := (lang == "cs")
 	if rep <= -25:
-		return "Nepřátelský" if is_cs else "Hostile"
+		return LialoI18n.tr_text("Hostile", "Nepřátelský", lang)
 	if rep < 25:
-		return "Neutrální" if is_cs else "Neutral"
+		return LialoI18n.tr_text("Neutral", "Neutrální", lang)
 	if rep < 65:
-		return "Nakloněný" if is_cs else "Favored"
-	return "Vznešený" if is_cs else "Exalted"
+		return LialoI18n.tr_text("Favored", "Nakloněný", lang)
+	return LialoI18n.tr_text("Exalted", "Vznešený", lang)
 
 static func adjust_faction_rep(profile: Dictionary, fid: String, delta: int) -> Dictionary:
 	if not FACTIONS.has(fid):

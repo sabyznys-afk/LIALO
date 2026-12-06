@@ -48,7 +48,6 @@ func _make_codex_card(border_col: Color = LialoTheme.BORDER_BRONZE) -> Array:
 	return [card, vb]
 
 func _populate_world_lore_tab(container: VBoxContainer, run_profile: Dictionary, lang: String) -> void:
-	var is_cs := (lang == "cs")
 	var unlocked: Array = run_profile.get("unlocked_lore", []) if run_profile.get("unlocked_lore", []) is Array else []
 	var lore_cnt := LoreCodexData.get_unlocked_lore_count(run_profile)
 	var total_cnt := LoreCodexData.LORE_FRAGMENTS.size()
@@ -57,40 +56,41 @@ func _populate_world_lore_tab(container: VBoxContainer, run_profile: Dictionary,
 	var hdr_vb: VBoxContainer = hdr_c[1]
 	hdr_vb.add_theme_constant_override("separation", 4)
 	hdr_vb.add_child(_make_wrap_label(
-		("Ouroboros Archive: %d / %d Fragments Discovered" % [lore_cnt, total_cnt]) if not is_cs else ("Archiv Úroboru: %d / %d útržků objeveno" % [lore_cnt, total_cnt]),
+		LialoI18n.tr_text("Ouroboros Archive: %d / %d Fragments Discovered", "Archiv Úroboru: %d / %d útržků objeveno", lang) % [lore_cnt, total_cnt],
 		15, LialoTheme.TEXT_GOLD, true
 	))
 	hdr_vb.add_child(_make_wrap_label(
-		("Collect %d fragments or break all 5 Seals to unbolt The Sixth Locked Door." % LoreCodexData.ACT_VI_LORE_THRESHOLD) if not is_cs else ("Nasbírejte %d útržků nebo prolomte všech 5 pečetí k odemčení Šestých dveří." % LoreCodexData.ACT_VI_LORE_THRESHOLD),
+		LialoI18n.tr_text("Collect %d fragments or break all 5 Seals to unbolt The Sixth Locked Door.", "Nasbírejte %d útržků nebo prolomte všech 5 pečetí k odemčení Šestých dveří.", lang) % LoreCodexData.ACT_VI_LORE_THRESHOLD,
 		12, LialoTheme.TEXT_MUTED
 	))
 	container.add_child(hdr_c[0])
 
-	container.add_child(_make_wrap_label("CANONICAL TIMELINE" if not is_cs else "KANONICKÁ ČASOVÁ OSA", 14, LialoTheme.TEXT_GOLD, true))
+	container.add_child(_make_wrap_label(LialoI18n.tr_text("CANONICAL TIMELINE", "KANONICKÁ ČASOVÁ OSA", lang), 14, LialoTheme.TEXT_GOLD, true))
 	for tl in LoreCodexData.TIMELINE_ANCHORS:
 		var tc := _make_codex_card(LialoTheme.BORDER_BRONZE)
 		var tvb: VBoxContainer = tc[1]
-		var date_s := String(tl.get("date_cs" if is_cs else "date_en", ""))
-		var title_s := String(tl.get("title_cs" if is_cs else "title_en", ""))
+		var date_s := LialoI18n.tr_field(tl, "date_en", "date_cs", lang)
+		var title_s := LialoI18n.tr_field(tl, "title_en", "title_cs", lang)
 		tvb.add_child(_make_wrap_label("%s — %s" % [date_s, title_s], 13, LialoTheme.TEXT_GOLD, false))
-		tvb.add_child(_make_wrap_label(String(tl.get("summary_cs" if is_cs else "summary_en", "")), 12, LialoTheme.TEXT_IVORY))
+		tvb.add_child(_make_wrap_label(LialoI18n.tr_field(tl, "summary_en", "summary_cs", lang), 12, LialoTheme.TEXT_IVORY))
 		container.add_child(tc[0])
 
-	container.add_child(_make_wrap_label("LORE FRAGMENTS" if not is_cs else "ÚTRŽKY TRADICE", 14, LialoTheme.TEXT_GOLD, true))
+	container.add_child(_make_wrap_label(LialoI18n.tr_text("LORE FRAGMENTS", "ÚTRŽKY TRADICE", lang), 14, LialoTheme.TEXT_GOLD, true))
 	for frag in LoreCodexData.LORE_FRAGMENTS:
 		var fid := String(frag.get("id", ""))
 		var is_open := (fid in unlocked)
 		var fc := _make_codex_card(LialoTheme.BORDER_GOLD if is_open else Color(0.28, 0.23, 0.18, 0.7))
 		var fvb: VBoxContainer = fc[1]
-		var title_t := String(frag.get("title_cs" if is_cs else "title_en", fid)) if is_open else ("[%s] Sealed Page" % fid if not is_cs else "[%s] Zapečetěná strana" % fid)
+		var title_t := LialoI18n.tr_field(frag, "title_en", "title_cs", lang) if is_open else (LialoI18n.tr_text("[%s] Sealed Page", "[%s] Zapečetěná strana", lang) % fid)
+		if title_t.is_empty():
+			title_t = fid
 		fvb.add_child(_make_wrap_label(title_t, 13, LialoTheme.TEXT_GOLD if is_open else LialoTheme.TEXT_MUTED))
-		var body_t := String(frag.get("body_cs" if is_cs else "body_en", "")) if is_open else String(frag.get("source_hint_cs" if is_cs else "source_hint_en", ""))
+		var body_t := LialoI18n.tr_field(frag, "body_en", "body_cs", lang) if is_open else LialoI18n.tr_field(frag, "source_hint_en", "source_hint_cs", lang)
 		fvb.add_child(_make_wrap_label(body_t, 12, LialoTheme.TEXT_IVORY if is_open else LialoTheme.TEXT_MUTED))
 		container.add_child(fc[0])
 
 func _populate_factions_tab(container: VBoxContainer, run_profile: Dictionary, lang: String) -> void:
-	var is_cs := (lang == "cs")
-	container.add_child(_make_wrap_label("HISTORICAL FACTIONS & REPUTATION" if not is_cs else "HISTORICKÉ FRAKCE A REPUTACE", 14, LialoTheme.TEXT_GOLD, true))
+	container.add_child(_make_wrap_label(LialoI18n.tr_text("HISTORICAL FACTIONS & REPUTATION", "HISTORICKÉ FRAKCE A REPUTACE", lang), 14, LialoTheme.TEXT_GOLD, true))
 	for fac in LoreCodexData.get_all_factions():
 		var fid := String(fac.get("id", ""))
 		var rep := LoreCodexData.get_faction_rep(run_profile, fid)
@@ -98,29 +98,30 @@ func _populate_factions_tab(container: VBoxContainer, run_profile: Dictionary, l
 		var accent: Color = fac.get("accent", LialoTheme.BORDER_GOLD)
 		var fc := _make_codex_card(accent)
 		var fvb: VBoxContainer = fc[1]
-		var fname := String(fac.get("name_cs" if is_cs else "name_en", fid))
+		var fname := LialoI18n.tr_field(fac, "name_en", "name_cs", lang)
+		if fname.is_empty():
+			fname = fid
 		fvb.add_child(_make_wrap_label("%s  [%s: %+d]" % [fname, tier, rep], 14, accent, true))
-		fvb.add_child(_make_wrap_label("\"%s\"" % String(fac.get("motto_cs" if is_cs else "motto_en", "")), 12, LialoTheme.TEXT_GOLD))
-		fvb.add_child(_make_wrap_label(String(fac.get("summary_cs" if is_cs else "summary_en", "")), 12, LialoTheme.TEXT_IVORY))
+		fvb.add_child(_make_wrap_label("\"%s\"" % LialoI18n.tr_field(fac, "motto_en", "motto_cs", lang), 12, LialoTheme.TEXT_GOLD))
+		fvb.add_child(_make_wrap_label(LialoI18n.tr_field(fac, "summary_en", "summary_cs", lang), 12, LialoTheme.TEXT_IVORY))
 		container.add_child(fc[0])
 
-	container.add_child(_make_wrap_label("CHARACTER DOSSIERS (20)" if not is_cs else "SPISY POSTAV (20)", 14, LialoTheme.TEXT_GOLD, true))
+	container.add_child(_make_wrap_label(LialoI18n.tr_text("CHARACTER DOSSIERS (20)", "SPISY POSTAV (20)", lang), 14, LialoTheme.TEXT_GOLD, true))
 	var act_vi := LoreCodexData.is_act_vi_unlocked(run_profile)
 	var unlocked_lore: Array = run_profile.get("unlocked_lore", []) if run_profile.get("unlocked_lore", []) is Array else []
 	for ch_d in LoreCodexData.CHARACTER_DOSSIERS:
 		var cc := _make_codex_card(LialoTheme.BORDER_BRONZE)
 		var cvb: VBoxContainer = cc[1]
-		var cname := String(ch_d.get("name_cs" if is_cs else "name_en", ""))
-		var crole := String(ch_d.get("role_cs" if is_cs else "role_en", ""))
+		var cname := LialoI18n.tr_field(ch_d, "name_en", "name_cs", lang)
+		var crole := LialoI18n.tr_field(ch_d, "role_en", "role_cs", lang)
 		cvb.add_child(_make_wrap_label("%s — %s" % [cname, crole], 13, LialoTheme.TEXT_GOLD))
-		cvb.add_child(_make_wrap_label(String(ch_d.get("bio_cs" if is_cs else "bio_en", "")), 12, LialoTheme.TEXT_IVORY))
+		cvb.add_child(_make_wrap_label(LialoI18n.tr_field(ch_d, "bio_en", "bio_cs", lang), 12, LialoTheme.TEXT_IVORY))
 		if act_vi or unlocked_lore.size() >= 6:
-			var sec_prefix := "Tajemství: " if is_cs else "Secret: "
-			cvb.add_child(_make_wrap_label(sec_prefix + String(ch_d.get("secret_cs" if is_cs else "secret_en", "")), 11, LialoTheme.TEXT_MUTED))
+			var sec_prefix := LialoI18n.tr_text("Secret: ", "Tajemství: ", lang)
+			cvb.add_child(_make_wrap_label(sec_prefix + LialoI18n.tr_field(ch_d, "secret_en", "secret_cs", lang), 11, LialoTheme.TEXT_MUTED))
 		container.add_child(cc[0])
 
 func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionary, lang: String) -> void:
-	var is_cs := (lang == "cs")
 	var summary := AchievementManager.get_completion_summary(run_profile)
 	var titles := AchievementManager.get_unlocked_titles(run_profile, lang)
 	var eq_title := String(run_profile.get("equipped_title", "TITLE_WANDERER"))
@@ -128,7 +129,7 @@ func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionar
 	var sum_c := _make_codex_card(LialoTheme.BORDER_GOLD)
 	var sum_vb: VBoxContainer = sum_c[1]
 	sum_vb.add_child(_make_wrap_label(
-		("Achievements: %d / %d (%d%%)" % [summary["unlocked"], summary["total"], summary["pct"]]) if not is_cs else ("Úspěchy: %d / %d (%d %%)" % [summary["unlocked"], summary["total"], summary["pct"]]),
+		LialoI18n.tr_text("Achievements: %d / %d (%d%%)", "Úspěchy: %d / %d (%d%%)", lang) % [summary["unlocked"], summary["total"], summary["pct"]],
 		15, LialoTheme.TEXT_GOLD, true
 	))
 	var title_names: Array[String] = []
@@ -138,7 +139,7 @@ func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionar
 			t_lbl = "* " + t_lbl
 		title_names.append(t_lbl)
 	sum_vb.add_child(_make_wrap_label(
-		(("Unlocked Cosmetic Titles: " if not is_cs else "Odemčené tituly: ") + ", ".join(title_names)),
+		LialoI18n.tr_text("Unlocked Cosmetic Titles: ", "Odemčené tituly: ", lang) + ", ".join(title_names),
 		12, LialoTheme.TEXT_IVORY
 	))
 	container.add_child(sum_c[0])
@@ -150,16 +151,18 @@ func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionar
 		var ac := _make_codex_card(LialoTheme.BORDER_GOLD if done else Color(0.28, 0.23, 0.18, 0.7))
 		var avb: VBoxContainer = ac[1]
 		var prefix := "[✓] " if done else "[ ] "
-		var atitle := String(ach.get("title_cs" if is_cs else "title_en", aid))
+		var atitle := LialoI18n.tr_field(ach, "title_en", "title_cs", lang)
+		if atitle.is_empty():
+			atitle = aid
 		if is_secret and not done:
-			atitle = "Tajný úspěch" if is_cs else "Secret Achievement"
+			atitle = LialoI18n.tr_text("Secret Achievement", "Tajný úspěch", lang)
 		avb.add_child(_make_wrap_label(prefix + atitle, 13, LialoTheme.TEXT_GOLD if done else LialoTheme.TEXT_MUTED))
-		var adesc := String(ach.get("desc_cs" if is_cs else "desc_en", ""))
+		var adesc := LialoI18n.tr_field(ach, "desc_en", "desc_cs", lang)
 		if is_secret and not done:
-			adesc = "Podmínka zůstává skryta v Kronice." if is_cs else "Condition remains hidden in the Chronicle."
+			adesc = LialoI18n.tr_text("Condition remains hidden in the Chronicle.", "Podmínka zůstává skryta v Kronice.", lang)
 		avb.add_child(_make_wrap_label(adesc, 12, LialoTheme.TEXT_IVORY if done else LialoTheme.TEXT_MUTED))
-		var treward := String(ach.get("reward_title_cs" if is_cs else "reward_title_en", ""))
-		avb.add_child(_make_wrap_label(("Titul: " if is_cs else "Title: ") + treward, 11, LialoTheme.CLASS_MERCHANT if done else LialoTheme.TEXT_MUTED))
+		var treward := LialoI18n.tr_field(ach, "reward_title_en", "reward_title_cs", lang)
+		avb.add_child(_make_wrap_label(LialoI18n.tr_text("Title: ", "Titul: ", lang) + treward, 11, LialoTheme.CLASS_MERCHANT if done else LialoTheme.TEXT_MUTED))
 		container.add_child(ac[0])
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
@@ -197,7 +200,6 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 	for sn in seal_nodes:
 		remove_child(sn)
 
-	var is_cs := (lang == "cs")
 	var tab_bar := HFlowContainer.new()
 	tab_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_bar.add_theme_constant_override("h_separation", 8)
@@ -205,10 +207,10 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 	add_child(tab_bar)
 
 	var tab_labels := [
-		"Pečeti a VI. akt" if is_cs else "Seals & Act VI",
-		"Svět a časová osa" if is_cs else "World Lore & Timeline",
-		"Frakce a postavy" if is_cs else "Factions & Characters",
-		"Úspěchy a tituly" if is_cs else "Achievements & Titles",
+		LialoI18n.tr_text("Seals & Act VI", "Pečeti a VI. akt", lang),
+		LialoI18n.tr_text("World Lore & Timeline", "Svět a časová osa", lang),
+		LialoI18n.tr_text("Factions & Characters", "Frakce a postavy", lang),
+		LialoI18n.tr_text("Achievements & Titles", "Úspěchy a tituly", lang),
 	]
 	for ti in range(tab_labels.size()):
 		var tb := Button.new()
@@ -231,13 +233,14 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 	var act_vi := LoreCodexData.is_act_vi_unlocked(run_profile)
 	var act_c := _make_codex_card(LialoTheme.BORDER_GOLD_BRIGHT if act_vi else LialoTheme.BORDER_BRONZE)
 	var act_vb: VBoxContainer = act_c[1]
+	var act_vi_banner := LialoI18n.tr_text("THE SIXTH LOCKED DOOR — UNLOCKED", "ŠESTÉ ZAMČENÉ DVEŘE — ODEMČENO", lang) if act_vi else LialoI18n.tr_text("THE SIXTH LOCKED DOOR — SEALED", "ŠESTÉ ZAMČENÉ DVEŘE — ZAPEČETĚNO", lang)
 	act_vb.add_child(_make_wrap_label(
-		("THE SIXTH LOCKED DOOR — " + ("UNLOCKED" if act_vi else "SEALED")) if not is_cs else ("ŠESTÉ ZAMČENÉ DVEŘE — " + ("ODEMČENO" if act_vi else "ZAPEČETĚNO")),
+		act_vi_banner,
 		14, LialoTheme.TEXT_GOLD if act_vi else LialoTheme.TEXT_MUTED, true
 	))
 	var lore_cnt := LoreCodexData.get_unlocked_lore_count(run_profile)
 	act_vb.add_child(_make_wrap_label(
-		("Break all 5 Seals OR collect %d/%d Lore Fragments to face The Unnamed Scribe." % [lore_cnt, LoreCodexData.ACT_VI_LORE_THRESHOLD]) if not is_cs else ("Prolomte všech 5 pečetí NEBO nasbírejte %d/%d útržků tradice pro střet s Bezejmenným písařem." % [lore_cnt, LoreCodexData.ACT_VI_LORE_THRESHOLD]),
+		LialoI18n.tr_text("Break all 5 Seals OR collect %d/%d Lore Fragments to face The Unnamed Scribe.", "Prolomte všech 5 pečetí NEBO nasbírejte %d/%d útržků tradice pro střet s Bezejmenným písařem.", lang) % [lore_cnt, LoreCodexData.ACT_VI_LORE_THRESHOLD],
 		12, LialoTheme.TEXT_IVORY
 	))
 	_tab_containers[0].add_child(act_c[0])

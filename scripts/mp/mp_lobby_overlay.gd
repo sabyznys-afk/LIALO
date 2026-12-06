@@ -1127,7 +1127,9 @@ func _refresh_social_popover() -> void:
 			var bid := str(b["id"])
 			var rec: Dictionary = bst.get(bid, {})
 			var mark := "✓" if bool(rec.get("done", false)) else "•"
-			var title := str(b.get("cs" if _lang == "cs" else "en", bid))
+			var title := LialoI18n.tr_field(b, "en", "cs", _lang)
+			if title.is_empty():
+				title = bid
 			lines.append("%s %s (%d/%d)" % [mark, title, int(rec.get("progress", 0)), int(b.get("target", 1))])
 		_bounties_lbl.text = "\n".join(lines)
 
@@ -1507,13 +1509,15 @@ func _on_lobby_updated(seats: Array, settings: Dictionary) -> void:
 	if is_instance_valid(_game_mode_btn):
 		var gm := str(settings.get("game_mode", Config.GAME_MODE_FFA))
 		var gmeta := Config.get_game_mode_info(gm)
-		_game_mode_btn.text = str(gmeta.get("cs" if _lang == "cs" else "en", gm))
+		_game_mode_btn.text = LialoI18n.tr_field(gmeta, "en", "cs", _lang)
+		if _game_mode_btn.text.is_empty():
+			_game_mode_btn.text = gm
 	if is_instance_valid(_chaos_btn):
 		var ce := bool(settings.get("chaos_events", false))
-		_chaos_btn.text = ("Chaos: ON" if ce else "Chaos: OFF") if _lang != "cs" else ("Chaos: ZAP" if ce else "Chaos: VYP")
+		_chaos_btn.text = _tr_mp("Chaos: ON", "Chaos: ZAP") if ce else _tr_mp("Chaos: OFF", "Chaos: VYP")
 	if is_instance_valid(_secrets_btn):
 		var se := bool(settings.get("secret_objectives", false))
-		_secrets_btn.text = ("Secrets: ON" if se else "Secrets: OFF") if _lang != "cs" else ("Tajné: ZAP" if se else "Tajné: VYP")
+		_secrets_btn.text = _tr_mp("Secrets: ON", "Tajné: ZAP") if se else _tr_mp("Secrets: OFF", "Tajné: VYP")
 	_refresh_controls()
 
 
