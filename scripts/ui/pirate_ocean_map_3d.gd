@@ -46,6 +46,9 @@ var _contracts_btn: Button
 var _event_btn: Button
 var _contracts_drawer: PanelContainer
 var _contracts_vbox: VBoxContainer
+var _synergy_pill_pan: PanelContainer
+var _synergy_pill_lbl: Label
+var _synergy_summary_cache: String = ""
 var _info_panel: PanelContainer
 var _info_city_lbl: Label
 var _info_opp_lbl: Label
@@ -61,6 +64,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_3d_scene()
 	_build_hud()
+	if not _synergy_summary_cache.is_empty():
+		set_deck_synergy_summary(_synergy_summary_cache)
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -750,6 +755,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 		_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", lang)
 	if is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
+	_sync_synergy_pill_visibility()
 	_rebuild_contracts_drawer()
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
@@ -767,10 +773,42 @@ func close_region() -> void:
 	set_process(false)
 	hide()
 
+func set_deck_synergy_summary(summary_text: String) -> void:
+	_synergy_summary_cache = summary_text
+	if is_instance_valid(_synergy_pill_pan) and is_instance_valid(_ui_overlay) and _synergy_pill_pan.get_parent() != _ui_overlay:
+		_synergy_pill_pan.reparent(_ui_overlay)
+	if not is_instance_valid(_synergy_pill_lbl):
+		var parent_node: Node = _ui_overlay if is_instance_valid(_ui_overlay) else self
+		var syn_pan := PanelContainer.new()
+		syn_pan.name = "DeckSynergyPill"
+		syn_pan.anchor_left = 0.0
+		syn_pan.anchor_top = 0.0
+		syn_pan.offset_left = 22.0
+		syn_pan.offset_top = 72.0
+		syn_pan.offset_right = 396.0
+		syn_pan.offset_bottom = 102.0
+		syn_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		syn_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 12, 4))
+		parent_node.add_child(syn_pan)
+		_synergy_pill_pan = syn_pan
+		_synergy_pill_lbl = Label.new()
+		LialoTheme.apply_label(_synergy_pill_lbl, 12, LialoTheme.TEXT_IVORY, false)
+		_synergy_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_synergy_pill_lbl.clip_text = true
+		_synergy_pill_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		syn_pan.add_child(_synergy_pill_lbl)
+	_synergy_pill_lbl.text = summary_text
+	_sync_synergy_pill_visibility()
+
+func _sync_synergy_pill_visibility() -> void:
+	if is_instance_valid(_synergy_pill_pan):
+		_synergy_pill_pan.visible = (not _synergy_summary_cache.is_empty()) and not (is_instance_valid(_contracts_drawer) and _contracts_drawer.visible)
+
 func _toggle_contracts_drawer() -> void:
 	if is_instance_valid(_contracts_drawer):
 		_rebuild_contracts_drawer()
 		_contracts_drawer.visible = not _contracts_drawer.visible
+		_sync_synergy_pill_visibility()
 
 func _rebuild_contracts_drawer() -> void:
 	if not is_instance_valid(_contracts_vbox):

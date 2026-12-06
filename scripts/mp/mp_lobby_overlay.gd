@@ -53,6 +53,7 @@ var private_create_btn: Button
 var private_join_btn: Button
 var room_code_edit: LineEdit
 var _entry_deck_lbl: Label
+var _entry_champ_btn: Button
 var _entry_deck_btn: Button
 var _back_menu_btn: Button
 
@@ -90,6 +91,7 @@ var _chat_lines: Array[String] = []
 
 var ready_btn: Button
 var start_btn: Button
+var _room_champ_btn: Button
 var _room_deck_btn: Button
 var _local_ready: bool = true
 
@@ -169,6 +171,13 @@ func _ready() -> void:
 func _on_language_changed_mp(new_lang: String) -> void:
 	_lang = LialoI18n.normalize_language(new_lang)
 	_refresh_entry_ip_readout()
+	if is_instance_valid(_back_menu_btn):
+		_back_menu_btn.text = _tr_mp("BACK TO MENU", "ZPĚT DO MENU")
+	if is_instance_valid(_entry_deck_btn):
+		_entry_deck_btn.text = _tr_mp("EDIT DECK", "UPRAVIT BALÍČEK")
+	if is_instance_valid(_room_deck_btn):
+		_room_deck_btn.text = _tr_mp("EDIT DECK", "BALÍČEK")
+	_push_deck_update()
 	_refresh_controls()
 
 
@@ -591,10 +600,20 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	_entry_deck_lbl = Label.new()
 	_entry_deck_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entry_deck_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_entry_deck_lbl.clip_text = true
+	_entry_deck_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_apply_font(_entry_deck_lbl, false)
 	_entry_deck_lbl.add_theme_font_size_override("font_size", 14)
 	_entry_deck_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
 	foot_hb.add_child(_entry_deck_lbl)
+
+	_entry_champ_btn = Button.new()
+	_entry_champ_btn.text = _tr_mp("CHAMPION", "ŠAMPION")
+	Icons.apply_button_icon(_entry_champ_btn, "crown", 15)
+	_entry_champ_btn.custom_minimum_size = Vector2(186, 38)
+	_style_tavern_btn(_entry_champ_btn, Color(0.16, 0.14, 0.22, 0.96), Color(0.68, 0.78, 0.96, 0.88), true, 8)
+	_entry_champ_btn.pressed.connect(_cycle_selected_character)
+	foot_hb.add_child(_entry_champ_btn)
 
 	_entry_deck_btn = Button.new()
 	_entry_deck_btn.text = _tr_mp("EDIT DECK", "UPRAVIT BALÍČEK")
@@ -867,6 +886,14 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	var cta_hb := HBoxContainer.new()
 	cta_hb.add_theme_constant_override("separation", 12)
 	_room_view.add_child(cta_hb)
+
+	_room_champ_btn = Button.new()
+	_room_champ_btn.text = _tr_mp("CHAMPION", "ŠAMPION")
+	Icons.apply_button_icon(_room_champ_btn, "crown", 16)
+	_room_champ_btn.custom_minimum_size = Vector2(210, 48)
+	_style_tavern_btn(_room_champ_btn, Color(0.16, 0.14, 0.22, 0.96), Color(0.68, 0.78, 0.96, 0.88), true, 10)
+	_room_champ_btn.pressed.connect(_cycle_selected_character)
+	cta_hb.add_child(_room_champ_btn)
 
 	_room_deck_btn = Button.new()
 	_room_deck_btn.text = _tr_mp("EDIT DECK", "BALÍČEK")
@@ -1410,18 +1437,52 @@ func _load_vault_from_profile() -> void:
 			break
 
 
+func _cycle_selected_character() -> void:
+	play_click_sfx.emit()
+	var idx := 0
+	for i in range(Config.CHARACTERS.size()):
+		if str(Config.CHARACTERS[i].get("id", "")) == selected_char_id:
+			idx = i
+			break
+	idx = (idx + 1) % Config.CHARACTERS.size()
+	selected_char_id = str(Config.CHARACTERS[idx].get("id", "CHAR_GUILLOTINE"))
+	_persist_ui_prefs()
+	_push_deck_update()
+
+
+func _refresh_champion_buttons() -> void:
+	var pass_info := Config.get_character_passive(selected_char_id, _lang)
+	var cname := str(pass_info.get("char_name", selected_char_id))
+	var pname := str(pass_info.get("name", ""))
+	var pdesc := str(pass_info.get("desc", ""))
+	var tip := "%s — ★ %s\n%s" % [cname, pname, pdesc]
+	if is_instance_valid(_entry_champ_btn):
+		_entry_champ_btn.text = cname
+		_entry_champ_btn.tooltip_text = tip
+		Icons.apply_button_icon(_entry_champ_btn, str(Config.get_character(selected_char_id).get("icon", "crown")), 15)
+	if is_instance_valid(_room_champ_btn):
+		_room_champ_btn.text = "%s (%s)" % [cname, pname]
+		_room_champ_btn.tooltip_text = tip
+		Icons.apply_button_icon(_room_champ_btn, str(Config.get_character(selected_char_id).get("icon", "crown")), 16)
+
+
 func _push_deck_update() -> void:
 	if mp_net != null:
 		mp_net.local_deck_cfg = _build_local_deck_cfg(selected_arch_id)
 		mp_net.update_local_deck(mp_net.local_deck_cfg)
+	_refresh_champion_buttons()
 	if is_instance_valid(_entry_deck_lbl):
 		var b_loc := Catalog.get_deck_build_loc(selected_arch_id, _lang)
 		var b_name := str(b_loc.get("name", selected_arch_id))
 		var sw_name := str(Catalog.get_sword_skin_loc(equipped_sword_id, _lang).get("name", equipped_sword_id))
-		_entry_deck_lbl.text = "%s: %s  •  Power %d/3  •  Relics %d/2  •  %s" % [
-			_tr_mp("Active Build", "Balíček"),
-			b_name, selected_power_cards.size(), selected_table_relics.size(), sw_name
+		var pass_info := Config.get_character_passive(selected_char_id, _lang)
+		var cname := str(pass_info.get("char_name", selected_char_id))
+		var pname := str(pass_info.get("name", ""))
+		_entry_deck_lbl.text = "%s: %s  •  %s (★ %s)  •  Pwr %d/3  •  %s" % [
+			_tr_mp("Build", "Balíček"),
+			b_name, cname, pname, selected_power_cards.size(), sw_name
 		]
+		_entry_deck_lbl.tooltip_text = "%s — ★ %s\n%s" % [cname, pname, str(pass_info.get("desc", ""))]
 
 
 func _on_practice_bots_pressed() -> void:
@@ -1630,12 +1691,19 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			var raw_dcfg: Dictionary = s.get("deck_cfg", {})
 			var eff_dcfg := Config.sanitize_deck_cfg(raw_dcfg, rm)
 			var arch := Config.get_archetype(str(eff_dcfg.get("archetype_id", "GUILLOTINE_ACES")))
+			var seat_cid := str(eff_dcfg.get("character_id", "CHAR_GUILLOTINE"))
+			var pass_info := Config.get_character_passive(seat_cid, _lang)
+			var pass_desc := str(pass_info.get("desc", ""))
+			card.tooltip_text = "%s — ★ %s\n%s" % [str(pass_info.get("char_name", seat_cid)), str(pass_info.get("name", "")), pass_desc]
 			var info_lbl := Label.new()
-			info_lbl.text = _tr_mp("%s • %d Power • %d Relics", "%s • %d Spec. • %d Relikvií") % [
-				str(arch["name"]),
+			info_lbl.text = _tr_mp("%s  •  ★ %s\n%d Power • %d Relics", "%s  •  ★ %s\n%d Spec. • %d Relikvií") % [
+				str(pass_info.get("char_name", arch["name"])),
+				str(pass_info.get("name", "")),
 				(eff_dcfg.get("power_cards", []) as Array).size(),
 				(eff_dcfg.get("table_relics", []) as Array).size()
 			]
+			info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_lbl.tooltip_text = card.tooltip_text
 			info_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			_apply_font(info_lbl, false)
 			info_lbl.add_theme_font_size_override("font_size", 13)

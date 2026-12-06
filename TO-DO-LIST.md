@@ -1,4 +1,4 @@
-# LIALO — Aktivní To-Do List (`v0.4.3.1` Tutorial Recovery → `future-update` / `v0.5.0`)
+﻿# LIALO — Aktivní To-Do List (`v0.4.3.1` Tutorial Recovery → `future-update` / `v0.5.0`)
 
 Aktivní pracovní plán v repozitáři `d:\downpour-godot` (hlavní větev `main` = `v0.4.3` Player Experience build; kamarádovy nezačleněné MP/Steam novinky jsou bezpečně uloženy na větvi `future-update`).  
 > **Zadání `v0.4.3.1` Tutorial Recovery:** [docs/MASTER_PLAN_V0431_TUTORIAL_RECOVERY.md](docs/MASTER_PLAN_V0431_TUTORIAL_RECOVERY.md)  
@@ -609,7 +609,7 @@ Find the root cause, repair it, simplify the experience, and verify it through a
 - [ ] **Phase 2 — Character Renaissance:** Kanonické identity sheety a konzistentní 2.5D dřevorytové rigy (768×1024, čistá RGBA alfa, bez přečnívajících horizontálních artefaktů) + osobité idle/blink/reakční profily pro Theodorika, Peddlera, 5 Strážců Pečetí, 8 expansion postav a hlavní NPC.
 - [ ] **Phase 3 — Environment & World Renaissance:** Jednotná vizuální proměna Éry I (Egypt), Éry II (Řím), Éry III (Čechy), Éry IV (Zámořské objevy), Éry V (Prohibice 1929) a unikátního Act VI (The Eternal Night), včetně lobby, map světa/regionů a bitevních pozadí se zachováním čitelnosti karet a HUD.
 - [ ] **Phase 4 — Card & Graphical Interface Renaissance:** Sjednocené standardní karty (barvy, typografie, rytiny, okraje), konzistentní Power Karty, high-DPI/vektorová ikonografie (`LialoIcons`) a jednotný UI design systém napříč celým LIALO.
-- [ ] **Phase 5 — Paralelní integrace kamarádových mini-updatů (`FRIEND_INTEGRATION_PLAN.md`):** Inventura větví/commitů na `integration/v050-friend-updates` + `FRIEND_INTEGRATION_PLAN.md` hotovy (`FR-001` RAM eviction sloučeno & ověřeno; zbývá selektivně sloučit `FR-002` a `FR-003`).
+- [x] **Phase 5 — Paralelní integrace kamarádových mini-updatů (`FRIEND_INTEGRATION_PLAN.md`):** Inventura větví/commitů na `integration/v050-friend-updates` + `FRIEND_INTEGRATION_PLAN.md` hotovy (`FR-001` RAM eviction sloučeno & ověřeno; FR-002 a FR-003 sloučeny a ověřeny; FR-004–FR-006 odloženy).
   - [x] **Phase 5b — Tutorial Polish & Guided Input Control *(samostatný malý scope nad funkčním `v0.4.3.1`, NE nový overhaul — ověřeno v `verify_phase5b_tutorial_polish.gd` 37/37 + OpenGL `1920x1080` & `1366x768` + `LIALO_TUTORIAL_POLISH_REPORT.md`)*:**
     - *Reading Time & Instruction Persistence:* nahrazen příliš krátký `1.45s` auto-advance dynamickou dobou čtení (`3.0–3.7s` u krátkých potvrzení) + explicitní `Continue ▸` pro delší/důležitá vysvětlení; zachován stav při Pause/Resume i Reduced Motion.
     - *Guided Input Control (per-step allowlist):* centralizovaná kroková validace před potvrzením tahu v `tutorial_director.gd` / `battle_table_3d.gd` / `deck_builder_panel.gd` (povoleny cílené akce i schválené alternativy jako Knight vs. Merchant; blokovány nesouvisející akce bez úniku do kampaně/MP/Practice Duelu).
@@ -2411,3 +2411,4 @@ Všechny kamarádovy dřívější změny z původního `origin/main` (`5c53667`
 - [ ] **1. Odsouhlasení stylu Pilotní dávky #1:** Potvrdit jazyk videí (`EN` vs. `CZ + EN` verze), typ komentáře/titulků (SFX + rytmické titulky vs. hlas) a přesné koncové CTA (`Steam Wishlist` / `Discord` / název hry).
 - [x] **2. Lokální Capture + FFmpeg Human-Edited Pipeline (`tools/capture_social_clips.gd`, `tools/build_social_videos.py`):** Vytvořena automatická záznamová cesta (`9:16` i `16:9`) + dávkový Python/FFmpeg export do MP4 (`libx264`) a GIF.
 - [ ] **3. Pilotní dávka #1 (5× `9:16` Video + 2× `4:5` Karusel):** Vygenerovat finální `.mp4` a karuselové PNG balíky připravené pro ruční publikaci na TikTok a Instagram.
+

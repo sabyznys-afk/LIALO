@@ -1841,6 +1841,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	_last_match_details["achievements_unlocked"] = cons_res.get("achievements_unlocked", [])
 	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
 	last_victory_info["telemetry_summary"] = _last_match_details["telemetry_summary"]
+	if not is_tut_match and e_id != "endless":
+		run_profile["battles_since_tavern_event"] = int(run_profile.get("battles_since_tavern_event", 0)) + 1
 	Catalog.save_profile(run_profile)
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null:
@@ -2116,15 +2118,19 @@ func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -
 				_regional_map_25d_inst.open_region(active_region_era_id, run_profile, lang_code)
 			elif is_instance_valid(_pirate_ocean_map_3d_inst) and _pirate_ocean_map_3d_inst.visible:
 				_pirate_ocean_map_3d_inst.open_region(active_region_era_id, run_profile, lang_code)
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 		)
 		var ev_layer := CanvasLayer.new()
 		ev_layer.layer = 30
 		add_child(ev_layer)
 		ev_layer.add_child(tavern_event_modal)
 	var opened := tavern_event_modal.open_event(specific_event_id, run_profile, lang_code) if specific_event_id != "" else tavern_event_modal.open_for_era(era_id, run_profile, lang_code)
-	if opened and specific_event_id != "":
-		CampaignEventDirector.consume_pending_event(run_profile, specific_event_id)
-		refresh_contextual_event_banner(active_region_era_id)
+	if opened:
+		run_profile["battles_since_tavern_event"] = 0
+		if specific_event_id != "":
+			CampaignEventDirector.consume_pending_event(run_profile, specific_event_id)
+			refresh_contextual_event_banner(active_region_era_id)
+		Catalog.save_profile(run_profile)
 	return opened
 
 func refresh_contextual_event_banner(era_filter: String = "") -> void:
@@ -2206,6 +2212,8 @@ func _cycle_quick_saved_deck() -> void:
 		if is_instance_valid(map_quick_deck_btn):
 			map_quick_deck_btn.text = str(chosen.get("name", "Deck")).substr(0, 14)
 		_refresh_map_roguelite_hud()
+		if current_screen == ScreenState.REGION_MAP:
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 		if is_instance_valid(hud_3d_control):
 			_show_toast(_tr("Loaded Deck: %s", "Načten balíček: %s") % str(chosen.get("name", "Deck")))
 
@@ -2323,7 +2331,56 @@ func _open_region_map(era_id: String) -> void:
 	else:
 		if regional_map_25d:
 			regional_map_25d.open_region(era_id, run_profile, lang_code)
-	refresh_contextual_event_banner(era_id)
+	_update_map_synergy_pill(era_id, lang_code)
+	var auto_triggered := _maybe_auto_trigger_tavern_event(era_id)
+	if not auto_triggered:
+		refresh_contextual_event_banner(era_id)
+
+
+func _update_map_synergy_pill(era_id: String, lang_code: String) -> void:
+	if era_id.is_empty():
+		return
+	var build_id := str(run_profile.get("selected_build_id", "GUILLOTINE_ACES"))
+	var b_loc := Catalog.get_deck_build_loc(build_id, lang_code)
+	var b_name := str(b_loc.get("name", build_id))
+	var raw_pc: Variant = run_profile.get("custom_cards", null)
+	if not (raw_pc is Array):
+		var loadout: Dictionary = run_profile.get("mp_loadout", {}) if run_profile.get("mp_loadout", {}) is Dictionary else {}
+		raw_pc = loadout.get("power_cards", [])
+	var p_cnt := mini(Catalog.MAX_POWER_CARDS, (raw_pc as Array).size() if raw_pc is Array else 0)
+	var raw_rel: Variant = run_profile.get("active_relics", null)
+	if not (raw_rel is Array) or ((raw_rel as Array).is_empty() and run_profile.has("equipped_relics")):
+		if run_profile.get("equipped_relics", null) is Array and not (run_profile.get("equipped_relics", []) as Array).is_empty():
+			raw_rel = run_profile.get("equipped_relics", [])
+	var r_cnt := mini(Catalog.MAX_ACTIVE_RELICS, (raw_rel as Array).size() if raw_rel is Array else 0)
+	var summary := LialoI18n.tr_text(
+		"%s  •  Power %d/%d  •  Relics %d/%d",
+		"%s  •  Mocné %d/%d  •  Relikvie %d/%d",
+		lang_code
+	) % [b_name, p_cnt, Catalog.MAX_POWER_CARDS, r_cnt, Catalog.MAX_ACTIVE_RELICS]
+	if era_id == "objavy" and is_instance_valid(pirate_ocean_map_3d) and pirate_ocean_map_3d.has_method("set_deck_synergy_summary"):
+		pirate_ocean_map_3d.set_deck_synergy_summary(summary)
+	elif is_instance_valid(regional_map_25d) and regional_map_25d.has_method("set_deck_synergy_summary"):
+		regional_map_25d.set_deck_synergy_summary(summary)
+
+
+func _maybe_auto_trigger_tavern_event(era_id: String, allow_in_headless_test: bool = false) -> bool:
+	var force_test := allow_in_headless_test or bool(get_meta("allow_auto_tavern_in_test", false))
+	if not force_test and (DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args())):
+		return false
+	if int(run_profile.get("battles_since_tavern_event", 0)) < 2:
+		return false
+	if is_instance_valid(comic_player) and comic_player.visible:
+		return false
+	if is_instance_valid(tavern_event_modal) and tavern_event_modal.visible:
+		return false
+	var pending_ev := CampaignEventDirector.peek_next_pending_event(run_profile, era_id)
+	var specific_id := String(pending_ev.get("id", "")) if not pending_ev.is_empty() else ""
+	if open_tavern_event_for_era(era_id, specific_id):
+		if is_instance_valid(_contextual_event_banner):
+			_contextual_event_banner.visible = false
+		return true
+	return false
 
 func _enter_era_region_with_zoom(era_idx: int) -> void:
 	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
@@ -2799,6 +2856,8 @@ func _build_deck_selector_modal() -> void:
 	collection_close_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_close_animated_modal(deck_modal)
+		if current_screen == ScreenState.REGION_MAP and not active_region_era_id.is_empty():
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 	)
 	top_hb.add_child(collection_close_btn)
 
@@ -4231,6 +4290,8 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		_refresh_map_ui_texts()
 		_update_campaign_card(selected_era_idx)
 		_refresh_map_roguelite_hud()
+		if current_screen == ScreenState.REGION_MAP and not active_region_era_id.is_empty():
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 
 func _play_transition_to(on_mid: Callable) -> void:
 	if not is_instance_valid(transition_curtain):
