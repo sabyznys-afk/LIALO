@@ -29,6 +29,7 @@ const Fx = preload("res://scripts/fx_lib.gd")
 const SwordCardAnim = preload("res://scripts/sword_card_animator.gd")
 const BlenderVfx = preload("res://scripts/blender_vfx_animator.gd")
 const RelicMesh = preload("res://scripts/relic_mesh_factory.gd")
+const IntegrityResolver := preload("res://scripts/battle/encounter_integrity_resolver.gd")
 const HeartbeatHpScript := preload("res://scripts/heartbeat_hp_display.gd")
 const CinematicDirectorScript := preload("res://scripts/cinematic_director.gd")
 const HandwritingQuillScript := preload("res://scripts/handwriting_quill.gd")
@@ -569,6 +570,13 @@ var active_npc_personality: String = ""
 var active_objective_type: String = "SCORE_RACE"
 var match_combos_played: int = 0
 var match_bribes_used: int = 0
+var completed_rounds: int = 0
+var match_rep_deltas: Dictionary = {}
+var match_unlocked_achievements: Array[String] = []
+var active_bribe_cost_mult: float = 1.0
+var active_auditor_tax_waived: bool = false
+var _auditor_waive_used: bool = false
+var _baron_phase2_hire_done: bool = false
 var match_triple_ace_played: bool = false
 var match_eight_chain_played: bool = false
 var match_tommy_jackpot: bool = false
@@ -6528,7 +6536,7 @@ func apply_options(opts: Dictionary) -> void:
 			var k_i := Catalog.get_action_key_label("lialo_deck_inspect")
 			sh_n.text = (_tr("[%s] Play • [%s] Combo • [%s] Draw • [%s] Sort • [%s] Deck • [H] Hide", "[%s] Hrát • [%s] Kombo • [%s] Líz • [%s] Řadit • [%s] Balík • [H] Skrýt") % [k_p, k_s, k_d, k_r, k_i])
 	if is_instance_valid(_win_cond_sub_lbl):
-		_win_cond_sub_lbl.text = _tr("Win: Target Score OR Empty Hand / 0♥ Rival", "Výhra: Cíl bodů NEBO Prázdná ruka / 0♥ Soupeř")
+		_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
 	turn_glance_duration = _pace(1.45)
 	set_print_mode(3)
 	apply_shadow_quality(int(opts.get("shadow_quality", 2)))
@@ -8263,9 +8271,9 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hud_grp.add_child(player_score_lbl)
 
 	_win_cond_sub_lbl = Label.new()
-	_win_cond_sub_lbl.text = _tr("Win: Target Score OR Empty Hand / 0♥ Rival", "Výhra: Cíl bodů NEBO Prázdná ruka / 0♥ Soupeř")
-	_win_cond_sub_lbl.position = Vector2(164, 29)
-	_win_cond_sub_lbl.size = Vector2(298, 16)
+	_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
+	_win_cond_sub_lbl.position = Vector2(164, 36)
+	_win_cond_sub_lbl.size = Vector2(314, 18)
 	_win_cond_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_win_cond_sub_lbl.add_theme_font_override("font", _get_font(false))
 	_win_cond_sub_lbl.add_theme_font_size_override("font_size", 11)
@@ -8293,8 +8301,8 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hud_grp.add_child(mult_lbl)
 
 	score_goal_bar_ctrl = Control.new()
-	score_goal_bar_ctrl.position = Vector2(164, 34)
-	score_goal_bar_ctrl.size = Vector2(298, 12)
+	score_goal_bar_ctrl.position = Vector2(164, 27)
+	score_goal_bar_ctrl.size = Vector2(298, 8)
 	score_goal_bar_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_goal_bar_ctrl.draw.connect(func():
 		var w := score_goal_bar_ctrl.size.x
@@ -10422,6 +10430,13 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		active_encounter_rule = ""
 		active_npc_personality = ""
 		active_objective_type = "SCORE_RACE"
+		completed_rounds = 0
+		match_rep_deltas.clear()
+		match_unlocked_achievements.clear()
+		active_bribe_cost_mult = 1.0
+		active_auditor_tax_waived = false
+		_auditor_waive_used = false
+		_baron_phase2_hire_done = false
 		boss_phase = 1
 		sealed_suit_id = ""
 		sealed_suit_turns = 0
@@ -10472,19 +10487,28 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		active_objective_type = str(active_stage_data.get("objective_type", "SCORE_RACE"))
 		match_combos_played = 0
 		match_bribes_used = 0
+		completed_rounds = 0
+		match_rep_deltas.clear()
+		match_unlocked_achievements.clear()
+		active_bribe_cost_mult = float(run_loadout.get("bribe_cost_mult", 1.0))
+		active_auditor_tax_waived = bool(run_loadout.get("auditor_tax_waived", false))
+		_auditor_waive_used = false
+		_baron_phase2_hire_done = false
 		match_triple_ace_played = false
 		match_eight_chain_played = false
 		match_tommy_jackpot = false
 		active_campaign_difficulty = str(run_loadout.get("campaign_difficulty", "traveler"))
 		active_retry_blessing = clampi(int(run_loadout.get("retry_blessing", 0)), 0, 3)
 		var base_redraw := 3 if active_campaign_difficulty == "traveler" else 2
-		redraws_left = base_redraw + (2 if "REL_CHRONO_P" in run_active_relics else 0)
-		player_shields = (1 if active_campaign_difficulty == "traveler" else 0) + (1 if "REL_IRON_BOOT" in run_active_relics else 0) + (1 if active_retry_blessing > 0 else 0)
+		redraws_left = maxi(0, base_redraw + (2 if "REL_CHRONO_P" in run_active_relics else 0) + int(run_loadout.get("faction_redraw_bonus", 0)))
+		player_shields = maxi(0, (1 if active_campaign_difficulty == "traveler" else 0) + (1 if "REL_IRON_BOOT" in run_active_relics else 0) + (1 if active_retry_blessing > 0 else 0) + int(run_loadout.get("faction_shield_bonus", 0)))
 		player_knight_shield_charge = 0
-		ai_shields = 0
+		ai_shields = maxi(0, int(run_loadout.get("faction_rival_shield", 0)))
 		if active_npc_personality != "":
 			var p_meta := EncounterRulesEngine.get_personality_meta(active_npc_personality)
 			ai_shields += int(p_meta.get("starting_shield", 0))
+		if is_instance_valid(_win_cond_sub_lbl):
+			_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
 		boss_phase = 1
 		sealed_suit_id = ""
 		sealed_suit_turns = 0
@@ -11115,7 +11139,7 @@ func _refresh_encounter_rule_hud() -> void:
 		if tutorial_mode or active_npc_personality == "":
 			_live_bribe_btn.visible = false
 		else:
-			var offer := EncounterRulesEngine.get_mid_duel_offer(active_npc_personality, {"gold": player_available_gold, "bribes_used": match_bribes_used}, opts_language)
+			var offer := EncounterRulesEngine.get_mid_duel_offer(active_npc_personality, {"gold": player_available_gold, "bribes_used": match_bribes_used, "bribe_cost_mult": active_bribe_cost_mult}, opts_language)
 			var has_cost := int(offer.get("cost", 999)) < 500
 			_live_bribe_btn.visible = has_cost and (match_bribes_used < 2)
 			_live_bribe_btn.disabled = not bool(offer.get("available", false))
@@ -11126,7 +11150,7 @@ func _refresh_encounter_rule_hud() -> void:
 func execute_mid_duel_bribe() -> Dictionary:
 	if tutorial_mode or active_npc_personality == "":
 		return {"ok": false}
-	var offer := EncounterRulesEngine.get_mid_duel_offer(active_npc_personality, {"gold": player_available_gold, "bribes_used": match_bribes_used}, opts_language)
+	var offer := EncounterRulesEngine.get_mid_duel_offer(active_npc_personality, {"gold": player_available_gold, "bribes_used": match_bribes_used, "bribe_cost_mult": active_bribe_cost_mult}, opts_language)
 	if not bool(offer.get("available", false)):
 		return {"ok": false, "reason": "unavailable"}
 	var cost := int(offer.get("cost", 0))
@@ -11143,12 +11167,50 @@ func execute_mid_duel_bribe() -> Dictionary:
 	var rev := int(offer.get("reveal_cards", 0))
 	if rev > 0:
 		rival_cards_revealed_turns = maxi(rival_cards_revealed_turns, rev)
+	var rep_fac := str(offer.get("rep_faction", ""))
+	var rep_gain := int(offer.get("rep_gain", 0))
+	if rep_fac != "" and rep_gain != 0:
+		match_rep_deltas[rep_fac] = int(match_rep_deltas.get(rep_fac, 0)) + rep_gain
+	var force_draw := int(offer.get("force_ai_draw", 0))
+	if force_draw > 0:
+		for _fi in range(force_draw):
+			var dc := _draw_from_deck()
+			if not dc.is_empty():
+				ai_hand.append(dc)
+	if bool(offer.get("stun_ai", false)):
+		deferred_ai_skip = true
+	if bool(offer.get("jackpot_trigger", false)):
+		match_tommy_jackpot = true
+		var b_rebate := int(offer.get("bonus_gold_on_stun", 10))
+		if b_rebate > 0:
+			player_available_gold += b_rebate
+			duel_gold_delta += b_rebate
+			match_bonus_gold += b_rebate
+	if bool(offer.get("shift_suit_to_best", false)) and not player_hand.is_empty():
+		var s_cnt := {}
+		for pc in player_hand:
+			var ps := str(pc.get("suit", ""))
+			if ps in ["CERVEN", "ZELEN", "ZALUD", "GULA"]:
+				s_cnt[ps] = int(s_cnt.get(ps, 0)) + 1
+		var best_s := ""
+		var best_n := -1
+		for sk in s_cnt.keys():
+			if int(s_cnt[sk]) > best_n:
+				best_n = int(s_cnt[sk])
+				best_s = str(sk)
+		if best_s != "":
+			active_suit_id = best_s
+	var ach_id := str(offer.get("achievement_id", ""))
+	if ach_id != "" and not (ach_id in match_unlocked_achievements):
+		match_unlocked_achievements.append(ach_id)
 	_sync_heartbeat_hp_displays(true)
+	_rebuild_all_3d_hands()
 	_refresh_table_labels()
 	_refresh_encounter_rule_hud()
 	_trigger_combat_bark("bribe_accepted")
 	emit_signal("play_sfx_requested", "coin")
-	return {"ok": true, "cost": cost, "score_gain": sg, "bribes_used": match_bribes_used}
+	var ended := _check_win_or_redeal()
+	return {"ok": true, "cost": cost, "score_gain": sg, "rep_gain": rep_gain, "ended": ended, "bribes_used": match_bribes_used}
 
 static func format_telemetry_breakdown(details: Dictionary, lang: String = "en") -> String:
 	var bd: Dictionary = details.get("breakdown", {}) if details.get("breakdown", {}) is Dictionary else {}
@@ -16455,6 +16517,19 @@ func _player_draw_from_3d_deck() -> void:
 		player_score = maxi(0, player_score - 2)
 		_trigger_boss_modifier_flare(_tr("Scroll Tax: -2 pts!", "Daň svitků: -2 b.!"))
 		_spawn_score_popup(_tr("-2 SCROLL TAX!", "-2 DAŇ SVITKŮ!"), Color(0.95, 0.45, 0.35), true)
+	if not tutorial_mode and active_encounter_rule != "":
+		var draw_eval := EncounterRulesEngine.evaluate_draw_rule(active_encounter_rule, current_round_num, was_penalty, player_available_gold)
+		var d_gd := int(draw_eval.get("gold_delta", 0))
+		var d_sd := int(draw_eval.get("score_delta", 0))
+		if d_gd != 0:
+			player_available_gold = maxi(0, player_available_gold + d_gd)
+			duel_gold_delta += d_gd
+		if d_sd != 0:
+			player_score = maxi(0, player_score + d_sd)
+		var db := LialoI18n.tr_field(draw_eval, "banner_en", "banner_cs", opts_language)
+		if db != "":
+			_spawn_score_popup(db, Color(0.96, 0.56, 0.32), true)
+		_refresh_encounter_rule_hud()
 
 	emit_signal("play_sfx_requested", "card_draw")
 	var drawn_cards: Array = []
@@ -19171,7 +19246,11 @@ func _play_sword_execution_finisher(player_won: bool) -> void:
 func _check_win_or_redeal() -> bool:
 	if (not tutorial_mode) and ((ai_hp <= 0) or (player_hp <= 0) or player_hand.is_empty() or ai_hand.is_empty()):
 		_flush_pending_exchange_scores_immediately()
+	var leftover_player_cards := player_hand.size()
 	var round_cycled := false
+	if (not tutorial_mode) and (player_hand.is_empty() or ai_hand.is_empty()):
+		completed_rounds += 1
+		round_cycled = true
 	if player_hand.is_empty():
 		if tutorial_mode and tutorial_step == 7:
 			_spawn_score_popup(_tr("★ 0 CARDS — ROUND WON! (+120 & ×2.44)", "★ 0 KARET — KOLO VYHRÁNO! (+120 & ×2.44)"), Color(1.0, 0.88, 0.34), true)
@@ -19185,21 +19264,20 @@ func _check_win_or_redeal() -> bool:
 			for _i in range(3):
 				player_hand.append(_draw_from_deck())
 		else:
-			round_cycled = true
-			if active_campaign_difficulty != "classic":
+			if active_campaign_difficulty != "classic" and active_objective_type != "EMPTY_HAND_FIRST":
 				var shed_ko := 16
 				_award_player_score_immediately(shed_ko, (_tr("Round %d Clear", "Výhra %d. kola") % current_round_num), Color(0.45, 1.0, 0.68), shed_ko, (_tr("Round %d Clear (+%d pts)", "Výhra %d. kola (+%d b.)") % [current_round_num, shed_ko]))
 				match_bonus_gold += 35
 				_spawn_score_popup((_tr("★ 0 CARDS — ROUND %d WON! (+%s & +35g, next round)", "★ 0 KARET — %d. KOLO VYHRÁNO! (+%s a +35g, nové kolo)") % [current_round_num, _format_pts_ui(shed_ko)]), Color(0.45, 1.0, 0.68), true)
-			table_status_label3d.text = (_tr("0 cards — Round %d Won! (+bonus & next round)", "0 karet — %d. kolo vyhráno! (+bonus a nové kolo)") % current_round_num)
+			table_status_label3d.text = (_tr("0 cards — Round %d Won!", "0 karet — %d. kolo vyhráno!") % current_round_num)
 	elif ai_hand.is_empty():
 		if tutorial_mode and tutorial_step < 8:
 			for _i in range(3):
 				ai_hand.append(_make_card_dict("ZALUD", "9") if _i == 0 else _make_card_dict("GULA", "D"))
 		else:
-			round_cycled = true
 			var ai_empty_b := 12
-			_award_ai_score_immediately(ai_empty_b, "+%s BONUS" % _format_pts_ui(ai_empty_b), Color(1.0, 0.40, 0.40))
+			if active_objective_type != "EMPTY_HAND_FIRST":
+				_award_ai_score_immediately(ai_empty_b, "+%s BONUS" % _format_pts_ui(ai_empty_b), Color(1.0, 0.40, 0.40))
 			table_status_label3d.text = (_tr("Rival emptied their hand (+%s pts)!", "Soupeř dohrál ruku (+%s b.)!") % _format_pts_ui(ai_empty_b))
 
 	if tutorial_mode and tutorial_step < 7:
@@ -19208,33 +19286,46 @@ func _check_win_or_redeal() -> bool:
 
 	_refresh_table_labels()
 
-	var rounds_done := round_cycled and (current_round_num >= MAX_MATCH_ROUNDS)
-	var ko_win := (not tutorial_mode) and (ai_hp <= 0)
-	var ko_loss := (not tutorial_mode) and (player_hp <= 0)
-	var time_up_win := (not tutorial_mode) and rounds_done and (player_score >= ai_score)
-	var time_up_loss := (not tutorial_mode) and rounds_done and (ai_score > player_score)
-	var obj_win := false
-	var obj_loss := false
-	if not tutorial_mode and active_objective_type != "SCORE_RACE":
-		var obj_res := EncounterRulesEngine.evaluate_objective_status(active_objective_type, {
-			"player_score": player_score,
-			"target_score": target_score,
-			"player_hp": player_hp,
-			"ai_hp": ai_hp,
-			"round_num": current_round_num,
-			"player_hand_size": player_hand.size(),
-			"ai_hand_size": ai_hand.size(),
-			"ai_shed_fatal": active_objective_type == "EMPTY_HAND_FIRST",
-			"combos_played": match_combos_played,
-			"gold": player_available_gold,
-			"target_rounds": int(active_stage_data.get("target_rounds", 4)),
-			"target_combos": int(active_stage_data.get("target_combos", 2)),
-			"target_gold": int(active_stage_data.get("target_gold", 60)),
-		})
-		obj_win = bool(obj_res.get("completed", false))
-		obj_loss = bool(obj_res.get("failed", false))
+	if not tutorial_mode and active_objective_type == "EMPTY_HAND_FIRST" and ai_hp <= 0:
+		ai_hp = 1
 
-	if ko_win or player_score >= target_score or time_up_win or obj_win:
+	var out_res := IntegrityResolver.resolve_match_outcome(active_objective_type, {
+		"tutorial_mode": tutorial_mode,
+		"player_score": player_score,
+		"ai_score": ai_score,
+		"target_score": target_score,
+		"player_hp": player_hp,
+		"ai_hp": ai_hp,
+		"player_hand_size": player_hand.size(),
+		"ai_hand_size": ai_hand.size(),
+		"completed_rounds": completed_rounds,
+		"round_cycled": round_cycled,
+		"round_num": current_round_num,
+		"max_rounds": MAX_MATCH_ROUNDS,
+		"combos_played": match_combos_played,
+		"gold": player_available_gold,
+		"target_rounds": int(active_stage_data.get("target_rounds", 4)),
+		"target_combos": int(active_stage_data.get("target_combos", 2)),
+		"target_gold": int(active_stage_data.get("target_gold", 60)),
+	})
+	if bool(out_res.get("survival_surge", false)):
+		ai_hp = maxi(4, int(ceil(float(ai_max_hp) * 0.5)))
+		ai_score = mini(ai_score, maxi(0, target_score - 25))
+		target_score += 80
+		player_available_gold += 20
+		duel_gold_delta += 20
+		match_bonus_gold += 20
+		_sync_heartbeat_hp_displays(true)
+	var b_hint := LialoI18n.tr_field(out_res, "blocked_hint_en", "blocked_hint_cs", opts_language)
+	if b_hint != "":
+		if active_objective_type in ["COMBO_CONTRACT", "GOLD_WAGER"]:
+			ai_hp = maxi(1, ai_hp)
+		_spawn_score_popup(b_hint, Color(1.0, 0.78, 0.28), true)
+
+	var ko_win := bool(out_res.get("ko_win", false))
+	var ko_loss := bool(out_res.get("ko_loss", false))
+
+	if bool(out_res.get("won", false)):
 		busy_animating = true
 		emit_signal("play_sfx_requested", "win")
 		table_status_label3d.text = ""
@@ -19288,19 +19379,22 @@ func _check_win_or_redeal() -> bool:
 			"encounter_rule": active_encounter_rule,
 			"npc_personality": active_npc_personality,
 			"objective_type": active_objective_type,
+			"objective_completed": true,
 			"bribes_used": match_bribes_used,
 			"combos_played": match_combos_played,
 			"turns": match_turn_count,
 			"triple_ace_played": match_triple_ace_played,
 			"eight_chain_played": match_eight_chain_played,
 			"tommy_jackpot": match_tommy_jackpot,
+			"rep_deltas": match_rep_deltas.duplicate(true),
+			"mid_duel_achievements": match_unlocked_achievements.duplicate(),
 			"relic_scales": match_relic_scales.duplicate(),
 			"table_relics": run_table_relics.duplicate(),
 			"broken_relics": relic_mgr.export_broken_list(),
 		})
 		emit_signal("battle_won", player_score)
 		return true
-	if ko_loss or ai_score >= target_score or time_up_loss or obj_loss:
+	if bool(out_res.get("lost", false)):
 		busy_animating = true
 		emit_signal("play_sfx_requested", "lose")
 		_play_sword_execution_finisher(false)
@@ -19328,6 +19422,7 @@ func _check_win_or_redeal() -> bool:
 			"player_max_hp": player_max_hp,
 			"ai_score": ai_score,
 			"target_score": target_score,
+			"duel_gold_delta": duel_gold_delta,
 			"best_slam": match_best_slam,
 			"max_combo": match_max_combo,
 			"bankai_triggered": match_bankai_triggered,
@@ -19340,9 +19435,12 @@ func _check_win_or_redeal() -> bool:
 			"encounter_rule": active_encounter_rule,
 			"npc_personality": active_npc_personality,
 			"objective_type": active_objective_type,
+			"objective_completed": false,
 			"bribes_used": match_bribes_used,
 			"combos_played": match_combos_played,
 			"turns": match_turn_count,
+			"rep_deltas": match_rep_deltas.duplicate(true),
+			"mid_duel_achievements": match_unlocked_achievements.duplicate(),
 			"table_relics": run_table_relics.duplicate(),
 			"broken_relics": relic_mgr.export_broken_list(),
 		})
@@ -19357,27 +19455,37 @@ func _check_win_or_redeal() -> bool:
 		emit_signal("play_sfx_requested", "card_shuffle")
 		_deal_new_3d_round()
 		if not tutorial_mode and active_encounter_rule != "":
+			var waive_now := active_auditor_tax_waived and not _auditor_waive_used
 			var rstep := EncounterRulesEngine.step_round_rule(active_encounter_rule, current_round_num, {
 				"active_suit": active_suit_id,
-				"player_hand_size": player_hand.size(),
+				"player_hand_size": leftover_player_cards,
+				"gold": player_available_gold,
+				"auditor_tax_waived": waive_now,
 			})
+			if waive_now and leftover_player_cards > 5 and EncounterRulesEngine._resolve_effective_rule(active_encounter_rule, current_round_num) == "AUDITOR_INTEREST_TAX":
+				_auditor_waive_used = true
 			if str(rstep.get("rotated_suit", "")) != "":
 				active_suit_id = str(rstep["rotated_suit"])
 			var rgd := int(rstep.get("player_gold_delta", 0))
 			if rgd != 0:
 				player_available_gold = maxi(0, player_available_gold + rgd)
 				duel_gold_delta += rgd
+			var rsd := int(rstep.get("score_delta", 0))
+			if rsd != 0:
+				player_score = maxi(0, player_score + rsd)
 			if int(rstep.get("ai_shield_delta", 0)) != 0:
 				ai_shields = maxi(0, ai_shields + int(rstep["ai_shield_delta"]))
 			var fdmg := int(rstep.get("fatigue_damage", 0))
 			if fdmg > 0:
-				player_hp = maxi(1, player_hp - fdmg)
+				player_hp = maxi(0, player_hp - fdmg)
 				ai_hp = maxi(1, ai_hp - fdmg)
 			_sync_heartbeat_hp_displays(true)
 			_refresh_encounter_rule_hud()
 			var rb := LialoI18n.tr_field(rstep, "banner_en", "banner_cs", opts_language)
 			if rb != "":
 				_spawn_score_popup(rb, Color(1.0, 0.80, 0.34), true)
+			if player_hp <= 0:
+				return _check_win_or_redeal()
 		busy_animating = false
 		is_player_turn = true
 		_rebuild_all_3d_hands()

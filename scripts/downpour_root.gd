@@ -30,6 +30,7 @@ const ChronicleCodexPanelScript := preload("res://scripts/ui/chronicle_codex_pan
 const CampaignRewardsModalScript := preload("res://scripts/campaign/campaign_rewards_modal.gd")
 const BattleInspectorOverlayScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
 const BattleRulesEngineScript := preload("res://scripts/battle/battle_rules_engine.gd")
+const IntegrityResolver := preload("res://scripts/battle/encounter_integrity_resolver.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
@@ -1576,9 +1577,7 @@ func _sync_broken_relics_from_details(details: Dictionary) -> void:
 		run_profile["broken_relics"] = br_clean
 
 func _on_match_won_details(details: Dictionary) -> void:
-	var earned := int(details.get("gold_earned", 40)) + int(details.get("duel_gold_delta", 0))
 	var e_id: String = str(details.get("era_id", "stredovek"))
-	run_profile["gold"] = maxi(0, int(run_profile.get("gold", 0)) + earned)
 	for tid_v in details.get("table_relics", []):
 		Catalog.grant_table_relic(run_profile, str(tid_v))
 	_sync_broken_relics_from_details(details)
@@ -1703,19 +1702,12 @@ func _on_match_won_details(details: Dictionary) -> void:
 
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
-	if bool(details.get("triple_ace_played", false)):
-		AchievementManager.unlock(run_profile, "ACH_TRIPLE_ACE")
-	if bool(details.get("eight_chain_played", false)):
-		AchievementManager.unlock(run_profile, "ACH_EIGHT_CHAIN")
-	if bool(details.get("tommy_jackpot", false)):
-		AchievementManager.unlock(run_profile, "ACH_TWO_HATS_JACKPOT")
-	if int(details.get("bribes_used", 0)) > 0 and str(details.get("npc_personality", "")) == "WEALTHY_BARON":
-		AchievementManager.unlock(run_profile, "ACH_BRIBE_BARNABAS")
-	if str(details.get("encounter_rule", "")) == "RANK_INVERSION_TIDE" and int(details.get("score", 0)) >= 250:
-		AchievementManager.unlock(run_profile, "ACH_INVERSION_MASTER")
-	LoreCodexData.sync_progression_lore(run_profile)
-	AchievementManager.evaluate_profile_milestones(run_profile)
+	var cons_res := IntegrityResolver.apply_post_match_consequences(run_profile, true, details, e_id)
 	var lang_now := str(game_options.get("language", "en"))
+	_last_match_details["net_gold_delta"] = int(cons_res.get("net_gold_delta", 0))
+	_last_match_details["rep_deltas"] = cons_res.get("rep_deltas", {})
+	_last_match_details["lore_unlocked"] = cons_res.get("lore_unlocked", [])
+	_last_match_details["achievements_unlocked"] = cons_res.get("achievements_unlocked", [])
 	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
 	last_victory_info["telemetry_summary"] = _last_match_details["telemetry_summary"]
 	Catalog.save_profile(run_profile)
@@ -1729,7 +1721,9 @@ func _on_match_won_details(details: Dictionary) -> void:
 func _on_match_lost_details(details: Dictionary) -> void:
 	var st_gold := maxi(50, int(details.get("stage_gold", 90)))
 	var consolation_gold := maxi(35, int(round(float(st_gold) * 0.60)))
-	run_profile["gold"] = maxi(0, int(run_profile.get("gold", 0)) + consolation_gold)
+	var loss_payload := details.duplicate(true)
+	loss_payload["consolation_gold"] = consolation_gold
+	var e_id: String = str(details.get("era_id", "antika"))
 	for tid_v in details.get("table_relics", []):
 		Catalog.grant_table_relic(run_profile, str(tid_v))
 	_sync_broken_relics_from_details(details)
@@ -1766,19 +1760,12 @@ func _on_match_lost_details(details: Dictionary) -> void:
 			_pending_win_comic_id = "COMIC_EPILOGUE_DEATH"
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
 	pending_post_match_shop = false
-	if bool(details.get("triple_ace_played", false)):
-		AchievementManager.unlock(run_profile, "ACH_TRIPLE_ACE")
-	if bool(details.get("eight_chain_played", false)):
-		AchievementManager.unlock(run_profile, "ACH_EIGHT_CHAIN")
-	if bool(details.get("tommy_jackpot", false)):
-		AchievementManager.unlock(run_profile, "ACH_TWO_HATS_JACKPOT")
-	if int(details.get("bribes_used", 0)) > 0 and str(details.get("npc_personality", "")) == "WEALTHY_BARON":
-		AchievementManager.unlock(run_profile, "ACH_BRIBE_BARNABAS")
-	if str(details.get("encounter_rule", "")) == "RANK_INVERSION_TIDE" and int(details.get("score", 0)) >= 250:
-		AchievementManager.unlock(run_profile, "ACH_INVERSION_MASTER")
-	LoreCodexData.sync_progression_lore(run_profile)
-	AchievementManager.evaluate_profile_milestones(run_profile)
+	var cons_loss := IntegrityResolver.apply_post_match_consequences(run_profile, false, loss_payload, e_id)
 	var lang_now := str(game_options.get("language", "en"))
+	_last_match_details["net_gold_delta"] = int(cons_loss.get("net_gold_delta", 0))
+	_last_match_details["rep_deltas"] = cons_loss.get("rep_deltas", {})
+	_last_match_details["lore_unlocked"] = cons_loss.get("lore_unlocked", [])
+	_last_match_details["achievements_unlocked"] = cons_loss.get("achievements_unlocked", [])
 	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
 	Catalog.save_profile(run_profile)
 	var ge := get_node_or_null("/root/GameEvents")

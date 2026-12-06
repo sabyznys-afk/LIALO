@@ -355,7 +355,9 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 	var p: Dictionary = PERSONALITIES.get(personality_id, {})
 	if p.is_empty():
 		return {"available": false}
-	var cost := int(p.get("bribe_cost", 30))
+	var base_cost := int(p.get("bribe_cost", 30))
+	var cost_mult := float(state.get("bribe_cost_mult", 1.0))
+	var cost := maxi(5, int(round(float(base_cost) * cost_mult))) if base_cost < 500 else base_cost
 	var gold := int(state.get("gold", 0))
 	var used := int(state.get("bribes_used", 0))
 	if personality_id == "UNNAMED_SCRIBE":
@@ -370,6 +372,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"cost": cost,
 				"score_gain": 140,
 				"shield_strip": 1,
+				"achievement_id": "ACH_BRIBE_BARNABAS",
 				"label": LialoI18n.tr_text("Bribe Baron (%d Fl -> +140 Score & -1 Shield)", "Uplatit Barnabáše (%d Fl -> +140 bodů & -1 štít)", lang) % cost,
 			}
 		"UNINVITED_TAXMAN":
@@ -378,6 +381,7 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"effect_id": "AUDIT_SETTLEMENT",
 				"cost": cost,
 				"score_gain": 75,
+				"rep_faction": "FAC_BLACK_LEDGER",
 				"rep_gain": 10,
 				"label": LialoI18n.tr_text("Settle Audit (%d Fl -> +75 Score & +10 Rep)", "Urovnat audit (%d Fl -> +75 bodů & +10 rep)", lang) % cost,
 			}
@@ -390,14 +394,47 @@ static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, l
 				"reveal_cards": 2,
 				"label": LialoI18n.tr_text("Hold Torch (%d Fl -> Reveal 2 AI Cards & +80)", "Posvítit loučí (%d Fl -> Odhalit 2 karty & +80)", lang) % cost,
 			}
+		"BUREAUCRAT_FILIBUSTER":
+			return {
+				"available": can_afford,
+				"effect_id": "CLERICAL_EXPEDITE",
+				"cost": cost,
+				"score_gain": 70,
+				"shield_strip": 1,
+				"rep_faction": "FAC_IRON_CURIA",
+				"rep_gain": 8,
+				"label": LialoI18n.tr_text("File Expedite Stamp (%d Fl -> +70 Score, -1 Shd & +8 Curia Rep)", "Razítko přednosti (%d Fl -> +70 bodů, -1 štít & +8 rep Kurie)", lang) % cost,
+			}
+		"SMUGGLER_RACER":
+			return {
+				"available": can_afford,
+				"effect_id": "HERRING_DIVERSION",
+				"cost": cost,
+				"score_gain": 70,
+				"shield_strip": 1,
+				"force_ai_draw": 1,
+				"label": LialoI18n.tr_text("Bribe Seagulls (%d Fl -> +70 Score, -1 Shd & Rival Draws 1)", "Uplatit racky (%d Fl -> +70 bodů, -1 štít & soupeř lízne 1)", lang) % cost,
+			}
 		"CLUMSY_HIGHROLLER":
 			return {
 				"available": can_afford,
 				"effect_id": "TOMMY_CONFUSION_WAGER",
 				"cost": cost,
 				"score_gain": 90,
-				"bonus_gold_on_stun": 30,
+				"stun_ai": true,
+				"jackpot_trigger": true,
+				"bonus_gold_on_stun": 10,
 				"label": LialoI18n.tr_text("Double-Hat Bet (%d Fl -> +90 Score & Stun Jackpot)", "Sázka na klobouk (%d Fl -> +90 bodů & Jackpot)", lang) % cost,
+			}
+		"ALCHEMIST_SAVANT":
+			return {
+				"available": can_afford,
+				"effect_id": "ALCHEMIC_STABILIZER",
+				"cost": cost,
+				"score_gain": 85,
+				"shield_strip": 1,
+				"shift_suit_to_best": true,
+				"label": LialoI18n.tr_text("Buy Catalyst (%d Fl -> +85 Score, -1 Shd & Match Best Suit)", "Koupit katalyzátor (%d Fl -> +85 bodů, -1 štít & nejlepší barva)", lang) % cost,
 			}
 		_:
 			return {
@@ -526,12 +563,36 @@ static func evaluate_play_rules(active_rule: String, played_cards: Array, contex
 				out["rule_notes_cs"] = "Alchymistický tok (+18 bodů)"
 	return out
 
+static func evaluate_draw_rule(active_rule: String, round_num: int, was_penalty: bool, current_gold: int) -> Dictionary:
+	var eff := _resolve_effective_rule(active_rule, round_num)
+	var out := {
+		"effective_rule": eff,
+		"gold_delta": 0,
+		"score_delta": 0,
+		"banner_en": "",
+		"banner_cs": "",
+	}
+	if was_penalty:
+		return out
+	if eff == "PAPYRUS_AUCTION":
+		if current_gold >= 4:
+			out["gold_delta"] = -4
+			out["banner_en"] = "-4 Fl Papyrus Scroll Tax!"
+			out["banner_cs"] = "-4 Fl Daň z papyrového svitku!"
+		else:
+			out["gold_delta"] = -current_gold
+			out["score_delta"] = -8
+			out["banner_en"] = "Scroll Arrears (-8 pts)!"
+			out["banner_cs"] = "Nedoplatky svitku (-8 b.)!"
+	return out
+
 static func step_round_rule(active_rule: String, round_num: int, state: Dictionary = {}) -> Dictionary:
 	var eff := _resolve_effective_rule(active_rule, round_num)
 	var out := {
 		"effective_rule": eff,
 		"rotated_suit": "",
 		"player_gold_delta": 0,
+		"score_delta": 0,
 		"ai_shield_delta": 0,
 		"fatigue_damage": 0,
 		"banner_en": "",
@@ -554,9 +615,20 @@ static func step_round_rule(active_rule: String, round_num: int, state: Dictiona
 		"AUDITOR_INTEREST_TAX":
 			var hand_sz := int(state.get("player_hand_size", 0))
 			if hand_sz > 5:
-				out["player_gold_delta"] = -6
-				out["banner_en"] = "Auditor Vaelen levies -6 Fl excess hand tariff!"
-				out["banner_cs"] = "Auditor Vaelen účtuje -6 Fl daň za přeplněnou ruku!"
+				if bool(state.get("auditor_tax_waived", false)):
+					out["banner_en"] = "Black Ledger Exalted: Excess hand tariff waived!"
+					out["banner_cs"] = "Vznešená Černá kniha: Daň za přebytek karet prominuta!"
+				else:
+					var cur_gold := int(state.get("gold", 6))
+					if cur_gold >= 6:
+						out["player_gold_delta"] = -6
+						out["banner_en"] = "Auditor Vaelen levies -6 Fl excess hand tariff!"
+						out["banner_cs"] = "Auditor Vaelen účtuje -6 Fl daň za přeplněnou ruku!"
+					else:
+						out["player_gold_delta"] = -cur_gold
+						out["score_delta"] = -15
+						out["banner_en"] = "Auditor Vaelen garnishes -15 pts for unpaid interest!"
+						out["banner_cs"] = "Auditor Vaelen strhává -15 b. za nesplacený úrok!"
 		"FLORIN_BUYOUT":
 			if round_num % 3 == 0:
 				out["ai_shield_delta"] = 1
