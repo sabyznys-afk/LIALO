@@ -306,6 +306,7 @@ var player_hand_light: OmniLight3D
 var boss_rim_light: SpotLight3D
 var opp_silhouette_root: Node3D
 var opp_ambient_fx_root: Node3D
+var _opp_char_id: String = "theodoric"
 var opp_25d_mat: ShaderMaterial = null
 var opp_25d_mats: Array[ShaderMaterial] = []
 var _opp_midas_tween: Tween = null
@@ -377,10 +378,13 @@ var is_practice_duel: bool = false
 var _tutorial_director: TutorialDirector = null
 var _tut_hint_btn: Button
 var _tut_pause_btn: Button
+var _tut_demo_btn: Button
 var _tut_skip_lesson_btn: Button
 var _tut_nudge_pill: PanelContainer
 var _tut_nudge_lbl: Label
 var _tut_consequence_pending: bool = false
+var _tut_pending_consequence_text: String = ""
+var _tut_feedback_timer: float = 0.0
 var _tut_paused: bool = false
 var _match_unlock_tips_shown: int = 0
 var tutorial_step_badge_pill: PanelContainer
@@ -890,9 +894,18 @@ func _setup_cinematic_director() -> void:
 func _is_cinematic_playing() -> bool:
 	return is_instance_valid(cinematic_director) and bool(cinematic_director.call("is_playing"))
 
+
+func _is_interactive_lesson() -> bool:
+	return tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null
+
+
+func _is_legacy_tutorial_intro_lock() -> bool:
+	return tutorial_mode and (not _is_interactive_lesson()) and tutorial_step == 0
+
+
 func _can_change_opening_wager() -> bool:
 	if tutorial_mode:
-		return tutorial_step == 1 and tutorial_substep >= 1 and (not busy_animating) and (not intro_animating)
+		return (not _is_interactive_lesson()) and tutorial_step == 1 and tutorial_substep >= 1 and (not busy_animating) and (not intro_animating)
 	return (not opening_turn_committed) and current_round_num == 1 and (not busy_animating) and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not _is_cinematic_playing())
 
 func _cycle_opening_wager() -> void:
@@ -948,11 +961,12 @@ func _refresh_wager_indicator_ui() -> void:
 		"Active Wager: %s\nBefore Turn 1: click Coins (Gold), Hellfire Phial (Item), Sword (Blood Oath) on the table — or click here to cycle.", "Aktivní sázka: %s\nPřed 1. tahem: klikni na Mince (Zlato), Baňku (Item), Meč (Krvavá přísaha) na stole — nebo klikni sem pro přepnutí.") % short_bet)
 
 func _sync_heartbeat_hp_displays(animate_change: bool = true) -> void:
-	var show_player_hp := ((not tutorial_mode) or tutorial_step >= 5) and (not _is_cinematic_playing())
+	var show_tut_hearts := _is_interactive_lesson() and active_tutorial_lesson_id != "TUT_1_FIRST_HAND"
+	var show_player_hp := ((not tutorial_mode) or show_tut_hearts or tutorial_step >= 5) and (not _is_cinematic_playing())
 	if is_instance_valid(player_hp_heart):
 		player_hp_heart.visible = show_player_hp
 		player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", animate_change, player_knight_shield_charge)
-	var show_rival_hp := ((not tutorial_mode) or tutorial_step >= 5) and (not _is_cinematic_playing())
+	var show_rival_hp := ((not tutorial_mode) or show_tut_hearts or tutorial_step >= 5) and (not _is_cinematic_playing())
 	if is_instance_valid(rival_hp_heart):
 		rival_hp_heart.visible = show_rival_hp
 		rival_hp_heart.call("set_hp_with_status", ai_hp, ai_max_hp, ai_shields, "", animate_change)
@@ -1003,7 +1017,7 @@ func toggle_camera_view_mode(play_fx: bool = true) -> void:
 		return
 	if intro_animating or peddler_open or shop_gate_open or mist_guess_open or thief_heist_open or (suit_modal and suit_modal.visible):
 		return
-	if tutorial_mode and tutorial_step == 0:
+	if tutorial_mode and _is_legacy_tutorial_intro_lock():
 		return
 	if is_player_turn and turn_stage == TurnStage.ITEM_REVIEW and not tutorial_mode:
 		_confirm_item_review_to_cards(play_fx)
@@ -1011,7 +1025,7 @@ func toggle_camera_view_mode(play_fx: bool = true) -> void:
 	turn_glance_timer = 0.0
 	var next_mode := CameraViewMode.CARDS if cam_view_mode == CameraViewMode.TABLE_ITEMS else CameraViewMode.TABLE_ITEMS
 	set_camera_view_mode(next_mode, play_fx)
-	if tutorial_mode and tutorial_step == 1:
+	if tutorial_mode and not _is_interactive_lesson() and tutorial_step == 1:
 		if tutorial_substep == 1 and next_mode == CameraViewMode.TABLE_ITEMS:
 			_update_tutorial_callout_ui(1, false)
 		elif tutorial_substep == 2 and next_mode == CameraViewMode.CARDS:
@@ -5885,7 +5899,9 @@ func _update_combo_hud(title_txt: String, chips_val: int, flat_mult_val: float, 
 			var tpos := total_calc_lbl.global_position + total_calc_lbl.size * 0.5
 			_score_fx_rings.append({"pos": tpos, "r": 6.0, "max_r": 76.0, "life": 0.34, "max_life": 0.34, "col": Color(1.0, 0.86, 0.28), "w": 3.0})
 			if card_cnt_mult >= 2.0:
-				_score_fx_bolts.append({"from": combo_hud_grp.global_position + Vector2(36, 48), "to": tpos, "life": 0.24, "max_life": 0.24, "col": Color(1.0, 0.72, 0.24), "w": 2.4})
+				var f_b := combo_hud_grp.global_position + Vector2(36, 48)
+				var mid_b := f_b.lerp(tpos, 0.5) + Vector2(randf_range(-16.0, 16.0), randf_range(-16.0, 16.0))
+				_score_fx_bolts.append({"pts": PackedVector2Array([f_b, mid_b, tpos]), "life": 0.24, "max_life": 0.24, "col": Color(1.0, 0.72, 0.24), "w": 2.4})
 		if combo_embers.size() < 40:
 			for _ei in range(14 if is_active else 6):
 				combo_embers.append({
@@ -6166,7 +6182,7 @@ func _draw_score_fx_overlay() -> void:
 	for bt in _score_fx_bolts:
 		var lf := clampf(float(bt["life"]) / maxf(0.01, float(bt["max_life"])), 0.0, 1.0)
 		var bc: Color = bt["col"]
-		var pts: PackedVector2Array = bt["pts"]
+		var pts: PackedVector2Array = bt.get("pts", PackedVector2Array([bt.get("from", Vector2.ZERO), bt.get("to", Vector2.ZERO)]))
 		if pts.size() >= 2:
 			score_fx_overlay.draw_polyline(pts, Color(bc.r, bc.g, bc.b, lf * 0.55), float(bt["w"]) * 2.6, true)
 			score_fx_overlay.draw_polyline(pts, Color(1.0, 0.98, 0.90, lf * 0.95), maxf(1.2, float(bt["w"]) * 0.85), true)
@@ -6556,13 +6572,15 @@ func apply_options(opts: Dictionary) -> void:
 	if hud_shop_btn:
 		hud_shop_btn.text = _tr("✦ SHOP", "✦ OBCHOD")
 	_sync_contextual_cancel_btn()
-	if tutorial_continue_btn and tutorial_step == 0:
+	if tutorial_continue_btn and _is_legacy_tutorial_intro_lock():
 		tutorial_continue_btn.text = _tr("Continue [SPACE] ▸", "Pokračovat [SPACE] ▸")
 	_refresh_suit_modal_labels()
 	_refresh_hud_language_labels()
 	_refresh_boss_stone_plaque_3d()
 	set_duel_wager(active_wager_type, true)
-	if tutorial_mode:
+	if _is_interactive_lesson():
+		_sync_interactive_lesson_hud(false)
+	elif tutorial_mode:
 		_update_tutorial_callout_ui(tutorial_step, false)
 	_refresh_active_unlock_tip()
 	if is_inside_tree() and player_hand.size() > 0:
@@ -7342,7 +7360,8 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_eye_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	boss_eye_mat.albedo_color = Color(rim_col.r, rim_col.g, rim_col.b, 0.45 if is_boss else 0.28)
 
-	var char_id := "theodoric" if tutorial_mode else _resolve_opponent_character_25d_id(e, tier, active_npc_personality)
+	var char_id := "theodoric" if (tutorial_mode or is_practice_duel) else _resolve_opponent_character_25d_id(e, tier, active_npc_personality)
+	_opp_char_id = char_id
 	var prof := CharacterRig3D.get_profile(char_id)
 	if active_npc_personality == "UNNAMED_SCRIBE" or e == "act_vi":
 		rim_col = Color(1.0, 0.78, 0.24)
@@ -7877,7 +7896,8 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 func _advance_tutorial_substep() -> void:
 	if not tutorial_mode:
 		return
-	if active_tutorial_lesson_id != "" and _tutorial_director != null:
+	if _is_interactive_lesson():
+		_tut_feedback_timer = 0.0
 		if _tut_consequence_pending:
 			_tut_consequence_pending = false
 			if _tutorial_director.current_step_idx >= _tutorial_director.get_step_count():
@@ -7887,7 +7907,7 @@ func _advance_tutorial_substep() -> void:
 				emit_signal("tutorial_lesson_completed", fin_id, TutorialDirector.LESSON_REWARD_GOLD)
 				return
 			_deal_interactive_lesson_step(active_tutorial_lesson_id, _tutorial_director.current_step_idx)
-			_sync_interactive_lesson_hud(true)
+			_sync_interactive_lesson_hud(false)
 			return
 		var fin_check := _tutorial_director.get_current_step_spec(opts_language)
 		if str(fin_check.get("expected_action", "")) == "complete":
@@ -7921,11 +7941,65 @@ func _on_tut_pause_pressed() -> void:
 	_sync_interactive_lesson_hud(false)
 
 
+func _on_tut_demo_pressed() -> void:
+	if not _is_interactive_lesson() or _tut_consequence_pending or busy_animating or not is_player_turn:
+		return
+	_tut_paused = false
+	_tutorial_director.paused = false
+	var spec := _tutorial_director.get_current_step_spec(opts_language)
+	var exp_a := str(spec.get("expected_action", ""))
+	if exp_a == "draw_card":
+		_try_quick_draw_action()
+		return
+	if exp_a in ["slam_eight_combo", "slam_ace_combo"]:
+		var req_r := "8" if exp_a == "slam_eight_combo" else "E"
+		staged_card_indices.clear()
+		for i in range(player_hand.size()):
+			if str(player_hand[i].get("rank", "")) == req_r:
+				staged_card_indices.append(i)
+		if staged_card_indices.size() >= 2:
+			_trigger_glove_play_lunge()
+			_launch_staged_stack()
+		return
+	var target_idx := -1
+	for i in range(player_hand.size()):
+		var c: Dictionary = player_hand[i]
+		var rk := str(c.get("rank", ""))
+		var pid := str(c.get("power_id", ""))
+		if not _can_play(c):
+			continue
+		if exp_a == "play_suit_match" and rk == "10":
+			target_idx = i; break
+		elif exp_a == "play_rank_match" and rk == "K":
+			target_idx = i; break
+		elif exp_a == "play_seven" and rk == "7":
+			target_idx = i; break
+		elif exp_a == "play_queen_suit" and rk == "H":
+			target_idx = i; break
+		elif exp_a == "choose_tactical_card" and rk == "8":
+			target_idx = i; break
+		elif exp_a == "play_power_card" and pid != "":
+			target_idx = i; break
+		elif exp_a == "play_finish_hand":
+			target_idx = i; break
+	if target_idx >= 0:
+		if exp_a == "play_queen_suit":
+			_tutorial_director.validate_attempt({"action": "choose_suit", "suit": "ZALUD"}, opts_language)
+			_play_player_cards_3d([target_idx], "ZALUD")
+		elif exp_a == "play_power_card":
+			_play_player_cards_3d([target_idx], "ZELEN")
+		else:
+			_handle_card_click_or_drop(target_idx, true)
+
+
 func _on_tut_skip_lesson_pressed() -> void:
 	if active_tutorial_lesson_id == "":
 		_skip_tutorial_immediately()
 		return
 	emit_signal("play_sfx_requested", "ui_click")
+	_tut_feedback_timer = 0.0
+	_tut_consequence_pending = false
+	_tut_paused = false
 	var skipped_id := active_tutorial_lesson_id
 	active_tutorial_lesson_id = ""
 	tutorial_mode = false
@@ -8197,58 +8271,62 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 	if bottom_left_status_pill: bottom_left_status_pill.visible = true
 	if tutorial_skip_btn: tutorial_skip_btn.visible = false
 	if tutorial_arrow_overlay:
-		tutorial_arrow_overlay.visible = not _tut_consequence_pending
+		tutorial_arrow_overlay.visible = (not _tut_consequence_pending) and (not _tut_paused)
 		tutorial_arrow_overlay.queue_redraw()
 
 	if tutorial_ghost_center_panel and tutorial_ghost_center_lbl:
 		tutorial_ghost_center_panel.visible = true
-		var gw := 370.0
+		tutorial_ghost_center_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+		var gw := 470.0
 		tutorial_ghost_center_panel.custom_minimum_size = Vector2(gw, 0)
-		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 56.0, 0)
+		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 40.0, 0)
+		LialoTheme.apply_label(tutorial_ghost_center_lbl, 15, LialoTheme.TEXT_IVORY, false, 0)
 		if tutorial_step_badge_lbl:
-			tutorial_step_badge_lbl.text = str(spec.get("badge", "LESSON"))
+			tutorial_step_badge_lbl.text = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
+		if is_instance_valid(tutorial_ghost_quill):
+			tutorial_ghost_quill.visible = false
+		if tutorial_task_pill:
+			tutorial_task_pill.visible = false
 		var disp_body := ""
 		if _tut_consequence_pending:
-			if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 3:
-				var tac := _tutorial_director.get_tactical_choice_summary(opts_language)
-				disp_body = "%s\n%s" % [str(tac.get("title", "")), str(tac.get("body", ""))]
-			else:
-				disp_body = "%s\n%s" % [str(spec.get("consequence_title", "")), str(spec.get("consequence_body", ""))]
+			disp_body = _tut_pending_consequence_text if _tut_pending_consequence_text != "" else ("%s — %s" % [str(spec.get("consequence_title", "")), str(spec.get("consequence_body", ""))])
 		elif _tut_paused:
-			disp_body = _tr("Lesson paused. Read the table state, inspect your hand, or press Resume when ready.", "Lekce pozastavena. Prohlédni si stůl i karty v ruce a pokračuj stisknutím Obnovit.")
+			disp_body = _tr("Paused. Inspect the cards or click Resume.", "Pozastaveno. Prohlédni karty a klikni na Obnovit.")
 		else:
 			disp_body = str(spec.get("prompt", ""))
 			if _tutorial_director.hint_shown and str(spec.get("hint", "")) != "":
-				disp_body += "\n\n" + _tr("✦ HINT: ", "✦ TIP: ") + str(spec.get("hint", ""))
-		if tutorial_task_pill and tutorial_task_lbl:
-			tutorial_task_pill.visible = not _tut_consequence_pending
-			tutorial_task_lbl.text = "▶ " + str(spec.get("title", ""))
-			tutorial_task_lbl.custom_minimum_size = Vector2(gw - 72.0, 0)
-		if is_instance_valid(tutorial_ghost_quill) and tutorial_ghost_quill.has_method("set_wrap_width"):
-			tutorial_ghost_quill.call("set_wrap_width", gw - 48.0)
-		if animate_magic or tutorial_ghost_center_lbl.text != disp_body:
-			_start_handwriting_anim(tutorial_ghost_center_lbl, disp_body, 52.0, animate_magic)
+				disp_body += "\n✦ " + str(spec.get("hint", ""))
+		# Instant text presentation — zero waiting for slow typewriter walls
+		_hw_targets.erase(tutorial_ghost_center_lbl.get_instance_id())
+		tutorial_ghost_center_lbl.text = disp_body
+		tutorial_ghost_center_lbl.visible_characters = -1
 		var is_complete_step := str(spec.get("expected_action", "")) == "complete"
 		if tutorial_continue_btn:
 			tutorial_continue_btn.visible = _tut_consequence_pending or is_complete_step
-			tutorial_continue_btn.text = _tr("Finish Lesson (+25g) ▸", "Dokončit lekci (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Next Step ▸", "Další krok ▸")
+			tutorial_continue_btn.custom_minimum_size = Vector2(138, 30)
+			tutorial_continue_btn.text = _tr("Finish (+25g) ▸", "Dokončit (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Next ▸", "Dál ▸")
 		if is_instance_valid(_tut_hint_btn):
 			_tut_hint_btn.visible = not _tut_consequence_pending and not is_complete_step and str(spec.get("hint", "")) != ""
-			_tut_hint_btn.text = _tr("Hide Hint", "Skrýt tip") if _tutorial_director.hint_shown else _tr("Show Hint", "Nápověda")
+			_tut_hint_btn.text = _tr("Hide Hint", "Skrýt tip") if _tutorial_director.hint_shown else _tr("Hint", "Tip")
 		if is_instance_valid(_tut_pause_btn):
 			_tut_pause_btn.visible = not _tut_consequence_pending and not is_complete_step
 			_tut_pause_btn.text = _tr("Resume", "Obnovit") if _tut_paused else _tr("Pause", "Pauza")
+		if is_instance_valid(_tut_demo_btn):
+			_tut_demo_btn.visible = (not _tut_consequence_pending) and (not is_complete_step) and (_tutorial_director.mistake_count >= 3)
+			_tut_demo_btn.text = _tr("Show Me", "Ukaž mi")
 		if is_instance_valid(_tut_skip_lesson_btn):
 			_tut_skip_lesson_btn.visible = not is_complete_step
-			_tut_skip_lesson_btn.text = _tr("Skip Lesson", "Přeskočit lekci")
+			_tut_skip_lesson_btn.text = _tr("Skip", "Přeskočit")
 		_layout_tutorial_ghost_center_panel(0.0)
 
 
 func _advance_interactive_lesson_after_play() -> void:
 	if _tutorial_director == null or active_tutorial_lesson_id == "":
 		return
+	busy_animating = false
 	var spec := _tutorial_director.get_current_step_spec(opts_language)
 	_tut_consequence_pending = true
+	_tut_feedback_timer = 1.45
 	if is_instance_valid(_tut_nudge_pill):
 		_tut_nudge_pill.visible = false
 	_tutorial_director.hint_shown = false
@@ -8259,18 +8337,36 @@ func _advance_interactive_lesson_after_play() -> void:
 		var tac := _tutorial_director.get_tactical_choice_summary(opts_language)
 		c_title = str(tac.get("title", c_title))
 		c_body = str(tac.get("body", c_body))
+	_tut_pending_consequence_text = "%s — %s" % [c_title, c_body]
 	_tutorial_director.current_step_idx += 1
 	_trigger_ghost_ok_flash()
 	if is_instance_valid(_tut_nudge_pill) and is_instance_valid(_tut_nudge_lbl):
 		var sb := _tut_nudge_pill.get_theme_stylebox("panel") as StyleBoxFlat
 		if sb:
 			sb.border_color = Color(0.38, 0.88, 0.56)
-		_tut_nudge_lbl.text = "%s\n%s" % [c_title, c_body]
+		_tut_nudge_lbl.text = _tut_pending_consequence_text
 		_tut_nudge_pill.visible = true
-	_sync_interactive_lesson_hud(true)
+	_sync_interactive_lesson_hud(false)
 
 func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 	if not is_instance_valid(tutorial_ghost_center_panel) or not tutorial_ghost_center_panel.visible:
+		return
+	if _is_interactive_lesson():
+		var igw := 470.0
+		tutorial_ghost_center_panel.custom_minimum_size = Vector2(igw, 0)
+		tutorial_ghost_center_panel.anchor_left = 0.5
+		tutorial_ghost_center_panel.anchor_right = 0.5
+		tutorial_ghost_center_panel.anchor_top = 0.0
+		tutorial_ghost_center_panel.anchor_bottom = 0.0
+		tutorial_ghost_center_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		tutorial_ghost_center_panel.grow_vertical = Control.GROW_DIRECTION_END
+		tutorial_ghost_center_panel.size = Vector2(igw, 0)
+		tutorial_ghost_center_panel.reset_size()
+		var igh := maxf(54.0, tutorial_ghost_center_panel.get_combined_minimum_size().y)
+		tutorial_ghost_center_panel.offset_left = -igw * 0.5
+		tutorial_ghost_center_panel.offset_right = igw * 0.5
+		tutorial_ghost_center_panel.offset_top = 56.0
+		tutorial_ghost_center_panel.offset_bottom = 56.0 + igh
 		return
 	var is_centered_card := (tutorial_step == 0 or tutorial_step >= 8)
 	var vp_rect := get_viewport().get_visible_rect() if get_viewport() else Rect2(0.0, 0.0, 1366.0, 768.0)
@@ -9664,16 +9760,19 @@ func _setup_minimal_overlay_hud() -> void:
 	)
 	tutorial_ghost_center_panel.add_child(ghost_wave)
 	var gc_pad := MarginContainer.new()
-	gc_pad.add_theme_constant_override("margin_left", 20)
-	gc_pad.add_theme_constant_override("margin_right", 20)
-	gc_pad.add_theme_constant_override("margin_top", 10)
-	gc_pad.add_theme_constant_override("margin_bottom", 12)
+	gc_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+	gc_pad.add_theme_constant_override("margin_left", 16)
+	gc_pad.add_theme_constant_override("margin_right", 16)
+	gc_pad.add_theme_constant_override("margin_top", 8)
+	gc_pad.add_theme_constant_override("margin_bottom", 10)
 	tutorial_ghost_center_panel.add_child(gc_pad)
 	var gc_vb := VBoxContainer.new()
-	gc_vb.add_theme_constant_override("separation", 7)
+	gc_vb.mouse_filter = Control.MOUSE_FILTER_PASS
+	gc_vb.add_theme_constant_override("separation", 5)
 	gc_pad.add_child(gc_vb)
 
 	var gc_hdr := HBoxContainer.new()
+	gc_hdr.mouse_filter = Control.MOUSE_FILTER_PASS
 	gc_hdr.add_theme_constant_override("separation", 8)
 	gc_vb.add_child(gc_hdr)
 
@@ -9745,18 +9844,27 @@ func _setup_minimal_overlay_hud() -> void:
 	_tut_pause_btn = Button.new()
 	_tut_pause_btn.name = "TutPauseBtn"
 	_tut_pause_btn.text = _tr("Pause", "Pauza")
-	_tut_pause_btn.custom_minimum_size = Vector2(92, 34)
+	_tut_pause_btn.custom_minimum_size = Vector2(78, 28)
 	_tut_pause_btn.visible = false
-	LialoTheme.apply_button(_tut_pause_btn, LialoTheme.BORDER_BRONZE, false, 13, 12)
+	LialoTheme.apply_button(_tut_pause_btn, LialoTheme.BORDER_BRONZE, false, 12, 10)
 	_tut_pause_btn.pressed.connect(_on_tut_pause_pressed)
 	gc_btn_row.add_child(_tut_pause_btn)
 
+	_tut_demo_btn = Button.new()
+	_tut_demo_btn.name = "TutDemoBtn"
+	_tut_demo_btn.text = _tr("Show Me", "Ukaž mi")
+	_tut_demo_btn.custom_minimum_size = Vector2(90, 28)
+	_tut_demo_btn.visible = false
+	LialoTheme.apply_button(_tut_demo_btn, Color(0.45, 0.85, 0.96), false, 12, 10)
+	_tut_demo_btn.pressed.connect(_on_tut_demo_pressed)
+	gc_btn_row.add_child(_tut_demo_btn)
+
 	_tut_skip_lesson_btn = Button.new()
 	_tut_skip_lesson_btn.name = "TutSkipLessonBtn"
-	_tut_skip_lesson_btn.text = _tr("Skip Lesson", "Přeskočit lekci")
-	_tut_skip_lesson_btn.custom_minimum_size = Vector2(118, 34)
+	_tut_skip_lesson_btn.text = _tr("Skip", "Přeskočit")
+	_tut_skip_lesson_btn.custom_minimum_size = Vector2(78, 28)
 	_tut_skip_lesson_btn.visible = false
-	LialoTheme.apply_button(_tut_skip_lesson_btn, LialoTheme.ACCENT_CRIMSON, false, 13, 12)
+	LialoTheme.apply_button(_tut_skip_lesson_btn, LialoTheme.ACCENT_CRIMSON, false, 12, 10)
 	_tut_skip_lesson_btn.pressed.connect(_on_tut_skip_lesson_pressed)
 	gc_btn_row.add_child(_tut_skip_lesson_btn)
 
@@ -10746,6 +10854,7 @@ func _setup_minimal_overlay_hud() -> void:
 				if not bool(s_check.get("accepted", true)):
 					emit_signal("play_sfx_requested", "error")
 					_show_tut_nudge(str(s_check.get("nudge_title", "")), str(s_check.get("nudge_body", "")), true)
+					_sync_interactive_lesson_hud(false)
 					return
 			emit_signal("play_sfx_requested", "btn_card_tick")
 			suit_modal.visible = false
@@ -10859,12 +10968,15 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		if _tutorial_director == null:
 			_tutorial_director = TutorialDirector.new()
 		_tutorial_director.start_lesson(req_lesson)
+		tutorial_step = 2
 	else:
 		active_tutorial_lesson_id = ""
 		tutorial_mode = is_tutorial and not is_practice_duel
-	tutorial_step = 0
+		tutorial_step = 0
 	tutorial_substep = 0
 	_tut_consequence_pending = false
+	_tut_pending_consequence_text = ""
+	_tut_feedback_timer = 0.0
 	_tut_paused = false
 	_match_unlock_tips_shown = 0
 	if is_instance_valid(_tut_nudge_pill):
@@ -10873,6 +10985,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		_tut_hint_btn.visible = false
 	if is_instance_valid(_tut_pause_btn):
 		_tut_pause_btn.visible = false
+	if is_instance_valid(_tut_demo_btn):
+		_tut_demo_btn.visible = false
 	if is_instance_valid(_tut_skip_lesson_btn):
 		_tut_skip_lesson_btn.visible = false
 	_tutorial_action_done = ""
@@ -11366,11 +11480,12 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	var intro_tw := intro_seq_tween
 	intro_tw.set_parallel(true)
 	table_status_label3d.visible = false
-	var target_intro_cam := Vector3(0.0, 1.44, 0.46) if tutorial_mode else Vector3(0.0, 1.72, 1.48)
-	var target_intro_rot := Vector3(-4.5, 0.0, 0.0) if tutorial_mode else Vector3(base_cam_rot.x - 2.0, 0.0, 0.0)
+	var is_legacy_intro := _is_legacy_tutorial_intro_lock()
+	var target_intro_cam := Vector3(0.0, 1.44, 0.46) if is_legacy_intro else Vector3(0.0, 1.72, 1.48)
+	var target_intro_rot := Vector3(-4.5, 0.0, 0.0) if is_legacy_intro else Vector3(base_cam_rot.x - 2.0, 0.0, 0.0)
 	intro_tw.tween_property(cam, "position", target_intro_cam, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	intro_tw.tween_property(cam, "rotation_degrees", target_intro_rot, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var end_hand_pos := HAND_POS_TUCKED if (cards_tucked or tutorial_mode) else HAND_POS_UP
+	var end_hand_pos := HAND_POS_TUCKED if (cards_tucked or is_legacy_intro) else HAND_POS_UP
 	intro_tw.tween_property(player_hand_anchor, "position", end_hand_pos, 0.95).set_delay(0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	intro_tw.chain().tween_callback(func():
 		var was_natural_intro := intro_animating
@@ -12903,20 +13018,35 @@ func _rebuild_all_3d_hands() -> void:
 		if tutorial_mode and is_player_turn and not busy_animating:
 			var cr: String = str(c_data["rank"])
 			var cpid: String = str(c_data.get("power_id", ""))
-			if tutorial_step == 2 and playable and cr == "10":
-				border = Color(0.32, 0.96, 0.62)
-			elif tutorial_step == 3 and playable and cr == "7":
-				border = Color(0.28, 0.92, 1.0)
-			elif tutorial_step == 4 and staged_card_indices.is_empty():
-				if cr == "8" and int(rank_counts.get("8", 0)) >= 2 and bool(rank_has_playable.get("8", false)):
-					border = Color(0.32, 0.92, 1.0)
-			elif tutorial_step == 5 and staged_card_indices.is_empty():
-				if cr == "E":
-					border = Color(1.0, 0.36, 0.42)
-			elif tutorial_step == 6 and tutorial_substep == 0 and cpid == "SPEC_VAMPIRE":
-				border = Color(1.0, 0.30, 0.48)
-			elif tutorial_step == 7 and playable:
-				border = Color(0.98, 0.78, 0.28)
+			if _is_interactive_lesson():
+				var l_spec := _tutorial_director.get_current_step_spec(opts_language)
+				var tk := str(l_spec.get("target_kind", ""))
+				var trk := str(l_spec.get("target_rank", ""))
+				if tk == "card_rank" and playable and cr == trk:
+					border = Color(0.32, 0.96, 0.62)
+				elif tk == "power_card" and playable and cpid != "":
+					border = Color(0.98, 0.84, 0.30)
+				elif tk == "tactical_pair" and playable and cr in ["8", "10"]:
+					border = Color(0.36, 0.90, 1.0)
+				elif tk == "combo_rank" and staged_card_indices.is_empty() and cr == trk:
+					border = Color(1.0, 0.72, 0.24)
+				elif tk == "any_playable" and playable:
+					border = Color(0.32, 0.96, 0.62)
+			else:
+				if tutorial_step == 2 and playable and cr == "10":
+					border = Color(0.32, 0.96, 0.62)
+				elif tutorial_step == 3 and playable and cr == "7":
+					border = Color(0.28, 0.92, 1.0)
+				elif tutorial_step == 4 and staged_card_indices.is_empty():
+					if cr == "8" and int(rank_counts.get("8", 0)) >= 2 and bool(rank_has_playable.get("8", false)):
+						border = Color(0.32, 0.92, 1.0)
+				elif tutorial_step == 5 and staged_card_indices.is_empty():
+					if cr == "E":
+						border = Color(1.0, 0.36, 0.42)
+				elif tutorial_step == 6 and tutorial_substep == 0 and cpid == "SPEC_VAMPIRE":
+					border = Color(1.0, 0.30, 0.48)
+				elif tutorial_step == 7 and playable:
+					border = Color(0.98, 0.78, 0.28)
 		if can_chain:
 			border = Color(1.0, 0.64, 0.18)
 		if is_staged or reorder_src_idx == i:
@@ -13183,7 +13313,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			_refresh_table_labels()
 			if dmg <= 0:
 				return 0
-		var min_hp := 1 if (tutorial_mode and tutorial_step < 8) else 0
+		var min_hp := 1 if (tutorial_mode and not _is_interactive_lesson() and tutorial_step < 8) else 0
 		player_hp = maxi(min_hp, player_hp - dmg)
 		_trigger_screen_juice(Color(0.96, 0.16, 0.20), 0.72, 0.44)
 		cam_kick_shake = maxf(cam_kick_shake, 0.75)
@@ -13208,7 +13338,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 				return 0
 		elif pierce_shield and ai_shields > 0:
 			_spawn_score_popup(_tr("CRITICAL • SHIELD PIERCE!", "KRITICKÝ PRŮRAZ ŠTÍTEM!"), Color(1.0, 0.86, 0.24), true)
-		var min_hp := 1 if (tutorial_mode and tutorial_step < 8) else 0
+		var min_hp := 1 if (tutorial_mode and not _is_interactive_lesson() and tutorial_step < 8) else 0
 		ai_hp = maxi(min_hp, ai_hp - dmg)
 		_trigger_boss_recoil_stagger(dmg >= 4 or pierce_shield)
 		cam_kick_shake = maxf(cam_kick_shake, 0.82 if pierce_shield else (0.65 if dmg >= 4 else 0.42))
@@ -13303,6 +13433,14 @@ func _process(delta: float) -> void:
 	tutorial_ghost_ok_flash = maxf(0.0, tutorial_ghost_ok_flash - delta * 1.4)
 	if tutorial_mode and (tutorial_ghost_ok_flash > 0.001 or opp_recoil_time <= 0.01):
 		_set_opp_25d_shader_param(&"ok_flash", tutorial_ghost_ok_flash)
+	if _is_interactive_lesson():
+		if _tut_consequence_pending and not _tut_paused and not busy_animating and _tut_feedback_timer > 0.0:
+			_tut_feedback_timer -= delta
+			if _tut_feedback_timer <= 0.0:
+				_tut_feedback_timer = 0.0
+				_advance_tutorial_substep()
+		if is_instance_valid(tutorial_arrow_overlay) and tutorial_arrow_overlay.visible:
+			tutorial_arrow_overlay.queue_redraw()
 
 	# Safety watchdog: recover cleanly if Rival turn ever stalls without an active modal or cutscene
 	var modal_active := mist_guess_open or thief_heist_open or shop_gate_open or peddler_open or (suit_modal != null and suit_modal.visible)
@@ -13400,10 +13538,11 @@ func _process(delta: float) -> void:
 		if not intro_animating and not cam_impact_active:
 			cam_prev_pitch_kick = next_pitch_kick
 			cam_prev_fov_kick = next_fov_kick
-			var is_player_items_view := (cam_view_mode == CameraViewMode.TABLE_ITEMS) and not (tutorial_mode and tutorial_step == 0)
-			var is_rival_items_view := (cam_view_mode == CameraViewMode.RIVAL_ITEMS) and not (tutorial_mode and tutorial_step == 0)
-			var is_items_view := is_player_items_view or is_rival_items_view or (cards_tucked and not (tutorial_mode and tutorial_step == 0))
-			var is_ghost_closeup := tutorial_mode and tutorial_step == 0
+			var legacy_intro_cam := _is_legacy_tutorial_intro_lock()
+			var is_player_items_view := (cam_view_mode == CameraViewMode.TABLE_ITEMS) and not legacy_intro_cam
+			var is_rival_items_view := (cam_view_mode == CameraViewMode.RIVAL_ITEMS) and not legacy_intro_cam
+			var is_items_view := is_player_items_view or is_rival_items_view or (cards_tucked and not legacy_intro_cam)
+			var is_ghost_closeup := legacy_intro_cam
 			var is_top_down_view := (is_player_items_view or (turn_glance_timer > 0.0 and not is_rival_items_view)) and not is_ghost_closeup
 
 			# Static camera (no cursor-driven camera sway so HUD/Settings clicks stay rock-steady)
@@ -13444,7 +13583,7 @@ func _process(delta: float) -> void:
 		cam_prev_fov_kick = 0.0
 
 	if not intro_animating:
-		var use_tucked_hand := cine_owns_cam or (cam_view_mode == CameraViewMode.TABLE_ITEMS) or (cam_view_mode == CameraViewMode.RIVAL_ITEMS) or cards_tucked or (tutorial_mode and tutorial_step == 0)
+		var use_tucked_hand := cine_owns_cam or (cam_view_mode == CameraViewMode.TABLE_ITEMS) or (cam_view_mode == CameraViewMode.RIVAL_ITEMS) or cards_tucked or _is_legacy_tutorial_intro_lock()
 		var tucked_pos := HAND_POS_TUCKED + Vector3(0.0, -0.26, 0.14) if (cam_view_mode == CameraViewMode.TABLE_ITEMS or cam_view_mode == CameraViewMode.RIVAL_ITEMS or cine_owns_cam) else HAND_POS_TUCKED
 		var target_hand_pos := tucked_pos if use_tucked_hand else (HAND_POS_UP + Vector3(0.0, 0.02 * glove_lunge_boost, -0.06 * glove_lunge_boost))
 		var target_hand_rot := HAND_ROT_TUCKED if use_tucked_hand else HAND_ROT_UP
@@ -13949,7 +14088,8 @@ func _process(delta: float) -> void:
 	table_arcane_spin_boost = maxf(0.0, table_arcane_spin_boost - delta * 1.9)
 
 	if is_instance_valid(draw_deck_beacon):
-		var need_draw_beacon := is_player_turn and not busy_animating and (turn_stage == TurnStage.CARD_PLAY or cards_points_revealed) and not _is_hand_tucked() and not _player_has_any_playable_card() and (not tutorial_mode or tutorial_step == 4)
+		var need_tut_draw := _is_interactive_lesson() and str(_tutorial_director.get_current_step_spec(opts_language).get("target_kind", "")) == "draw_deck" and (not _tut_consequence_pending) and (not _tut_paused)
+		var need_draw_beacon := is_player_turn and not busy_animating and (turn_stage == TurnStage.CARD_PLAY or cards_points_revealed) and not _is_hand_tucked() and ((not _player_has_any_playable_card() and (not tutorial_mode or (not _is_interactive_lesson() and tutorial_step == 4))) or need_tut_draw)
 		draw_deck_beacon.visible = need_draw_beacon
 		if need_draw_beacon:
 			draw_deck_beacon.rotation_degrees.y = fmod(t * 96.0, 360.0)
@@ -14552,13 +14692,13 @@ func _launch_staged_stack() -> void:
 			_show_tut_nudge(str(v_combo.get("nudge_title", "")), str(v_combo.get("nudge_body", "")), true)
 			_sync_interactive_lesson_hud(false)
 			return
-	elif tutorial_mode and tutorial_step == 4 and staged_card_indices.size() < 2:
+	elif tutorial_mode and not _is_interactive_lesson() and tutorial_step == 4 and staged_card_indices.size() < 2:
 		_whisper_tutorial_nudge(_tr("Stage both EIGHTS (8) before playing the Combo!", "Označ obě OSMIČKY (8) před zahráním komba!"))
 		return
-	if tutorial_mode and tutorial_step == 5 and staged_card_indices.size() < 2:
+	if tutorial_mode and not _is_interactive_lesson() and tutorial_step == 5 and staged_card_indices.size() < 2:
 		_whisper_tutorial_nudge(_tr("Stage both ACES (E) to deal -4 ♥ HP!", "Označ obě ESA (E) pro úder -4 ♥ HP!"))
 		return
-	if tutorial_mode and tutorial_step == 0:
+	if _is_legacy_tutorial_intro_lock():
 		_whisper_tutorial_nudge(_tr("Press [SPACE] to begin!", "Stiskni [SPACE] pro začátek!"))
 		return
 	if not _is_staged_slam_valid():
@@ -14700,6 +14840,33 @@ func _trigger_turn_table_bet_glance(quiet_sfx: bool = false) -> void:
 	_begin_player_item_review_stage(not quiet_sfx)
 
 func _find_best_playable_idx_for_w() -> int:
+	if _is_interactive_lesson():
+		var spec := _tutorial_director.get_current_step_spec(opts_language)
+		var exp_a := str(spec.get("expected_action", ""))
+		for i in range(player_hand.size()):
+			var c: Dictionary = player_hand[i]
+			var rk := str(c.get("rank", ""))
+			var pid := str(c.get("power_id", ""))
+			if not _can_play(c):
+				continue
+			if exp_a == "play_suit_match" and rk == "10":
+				return i
+			elif exp_a == "play_rank_match" and rk == "K":
+				return i
+			elif exp_a == "play_seven" and rk == "7":
+				return i
+			elif exp_a == "play_queen_suit" and rk == "H":
+				return i
+			elif exp_a == "choose_tactical_card" and rk in ["8", "10"]:
+				return i
+			elif exp_a == "play_power_card" and pid != "":
+				return i
+			elif exp_a == "play_finish_hand":
+				return i
+		for i in range(player_hand.size()):
+			if _can_play(player_hand[i]):
+				return i
+		return -1
 	if tutorial_mode and tutorial_step == 2:
 		for i in range(player_hand.size()):
 			if str(player_hand[i].get("rank", "")) == "10" and _can_play(player_hand[i]):
@@ -14814,6 +14981,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_dismiss_unlock_tip()
 				get_viewport().set_input_as_handled()
 				return
+			if _is_interactive_lesson():
+				if _tut_consequence_pending:
+					_advance_tutorial_substep()
+				elif _tut_paused:
+					_on_tut_pause_pressed()
+				get_viewport().set_input_as_handled()
+				return
 			if tutorial_mode and (tutorial_step == 0 or tutorial_step >= 8):
 				var hw := _get_handwriting_progress(tutorial_ghost_center_lbl)
 				if bool(hw.get("active", false)):
@@ -14839,6 +15013,39 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if cards_tucked:
+				get_viewport().set_input_as_handled()
+				return
+			if _is_interactive_lesson():
+				if _tut_paused or _tut_consequence_pending:
+					get_viewport().set_input_as_handled()
+					return
+				var l_spec_w := _tutorial_director.get_current_step_spec(opts_language)
+				var exp_w := str(l_spec_w.get("expected_action", ""))
+				if exp_w == "draw_card":
+					_try_quick_draw_action()
+					get_viewport().set_input_as_handled()
+					return
+				if exp_w in ["slam_eight_combo", "slam_ace_combo"]:
+					var req_rw := "8" if exp_w == "slam_eight_combo" else "E"
+					for iw in range(player_hand.size()):
+						if str(player_hand[iw].get("rank", "")) == req_rw and not (iw in staged_card_indices):
+							staged_card_indices.append(iw)
+					if staged_card_indices.size() >= 2 and _is_staged_slam_valid():
+						_trigger_glove_play_lunge()
+						_launch_staged_stack()
+					get_viewport().set_input_as_handled()
+					return
+				if not staged_card_indices.is_empty():
+					_trigger_glove_play_lunge()
+					_launch_staged_stack()
+					get_viewport().set_input_as_handled()
+					return
+				var idx_w := hovered_card_idx if (hovered_card_idx >= 0 and hovered_card_idx < player_hand.size() and _can_play(player_hand[hovered_card_idx])) else _find_best_playable_idx_for_w()
+				if idx_w >= 0:
+					_trigger_glove_play_lunge()
+					_handle_card_click_or_drop(idx_w, true)
+				else:
+					_try_quick_draw_action()
 				get_viewport().set_input_as_handled()
 				return
 			if tutorial_mode and tutorial_step == 0:
@@ -14926,7 +15133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_perform_opening_veto_hand()
 			get_viewport().set_input_as_handled()
 			return
-		elif event.is_action_pressed("lialo_stage") and not tutorial_mode and is_player_turn and not cards_tucked:
+		elif event.is_action_pressed("lialo_stage") and (not tutorial_mode or _is_interactive_lesson()) and is_player_turn and not cards_tucked:
 			var stage_target := hovered_card_idx if (hovered_card_idx >= 0 and hovered_card_idx < player_hand.size()) else _joy_focus_idx
 			if stage_target >= 0 and stage_target < player_hand.size():
 				_toggle_stage_card(stage_target)
@@ -15092,7 +15299,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if not is_player_turn:
 			return
-		if tutorial_mode:
+		if tutorial_mode and not _is_interactive_lesson():
 			if tutorial_step == 0:
 				return
 			var allow_deck_click := (tutorial_step == 2 and tutorial_substep == 1)
@@ -15110,6 +15317,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			drag_active = false
 			return
 		elif hovered_draw_deck:
+			if _is_interactive_lesson():
+				staged_card_indices.clear()
+				_try_quick_draw_action()
+				return
 			if turn_stage == TurnStage.ITEM_REVIEW and not tutorial_mode:
 				_show_stagger_callout(_tr("Press [SPACE] to leave Items and inspect your hand first!", "Stiskni [SPACE] pro přechod z předmětů ke kartám!"), Color(0.98, 0.84, 0.42), 1.05)
 				emit_signal("play_sfx_requested", "ui_click")
@@ -15166,48 +15377,49 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 		else:
 			_whisper_tutorial_nudge(_tr("Wager staked! Press [TAB] or [SPACE] to return to your cards.", "Sázka je uzavřena! Stiskni [TAB] nebo [SPACE] pro návrat ke kartám."))
 		return
-	if tutorial_mode and tutorial_step == 2:
-		var scard2: Dictionary = player_hand[c_idx]
-		if not _can_play(scard2) or str(scard2["rank"]) != "10":
-			_whisper_tutorial_nudge(_tr("That card isn't the task! Play your glowing ♥ Ten from hand.", "Zahraj svítící ♥ Desítku ze své ruky!"))
-			return
-	if tutorial_mode and tutorial_step == 3:
-		var scard: Dictionary = player_hand[c_idx]
-		if str(scard["rank"]) != "7":
-			_whisper_tutorial_nudge(_tr("Task: Play your glowing Seven (7)!", "Úkol: Zahraj svou svítící Sedmičku (7)!"))
-			return
-	if tutorial_mode and tutorial_step == 4:
-		if c_idx in staged_card_indices:
-			if staged_card_indices.size() >= 2:
-				_launch_staged_stack()
-			else:
-				_whisper_tutorial_nudge(_tr("First 8 staged! Now click the OTHER Eight (8)!", "První Osma označena! Teď klikni na DRUHOU Osmičku (8)!"))
-			return
-		if str(player_hand[c_idx]["rank"]) == "8":
-			_toggle_stage_card(c_idx)
-			return
-		_whisper_tutorial_nudge(_tr("Task: Stack both Eights (8) together!", "Úkol: Spoj obě Osmičky (8) do komba!"))
-		return
-	if tutorial_mode and tutorial_step == 5:
-		if c_idx in staged_card_indices:
-			if staged_card_indices.size() >= 2:
-				_launch_staged_stack()
-			else:
-				_whisper_tutorial_nudge(_tr("First Ace staged! Now click the OTHER Ace (E)!", "První Eso označeno! Teď klikni na DRUHÉ Eso (E)!"))
-			return
-		if str(player_hand[c_idx]["rank"]) == "E":
-			_toggle_stage_card(c_idx)
-			return
-		_whisper_tutorial_nudge(_tr("Task: Stack both Aces (E) to deal -4 ♥ HP!", "Úkol: Spoj obě Esa (E) do komba pro -4 ♥ HP!"))
-		return
-	if tutorial_mode and tutorial_step == 6:
-		if tutorial_substep == 0:
-			if str(player_hand[c_idx].get("power_id", "")) != "SPEC_VAMPIRE":
-				_whisper_tutorial_nudge(_tr("Play Vampire Leech from your hand!", "Zahraj z ruky Upíří pijavici!"))
+	elif tutorial_mode:
+		if tutorial_step == 2:
+			var scard2: Dictionary = player_hand[c_idx]
+			if not _can_play(scard2) or str(scard2["rank"]) != "10":
+				_whisper_tutorial_nudge(_tr("That card isn't the task! Play your glowing ♥ Ten from hand.", "Zahraj svítící ♥ Desítku ze své ruky!"))
 				return
-		else:
-			_whisper_tutorial_nudge(_tr("First toss the 3D Hellfire Phial IGNIS on the right side of the table!", "Nejdřív vyzkoušej 3D Baňku pekelného ohně IGNIS vpravo na stole!"))
+		if tutorial_step == 3:
+			var scard: Dictionary = player_hand[c_idx]
+			if str(scard["rank"]) != "7":
+				_whisper_tutorial_nudge(_tr("Task: Play your glowing Seven (7)!", "Úkol: Zahraj svou svítící Sedmičku (7)!"))
+				return
+		if tutorial_step == 4:
+			if c_idx in staged_card_indices:
+				if staged_card_indices.size() >= 2:
+					_launch_staged_stack()
+				else:
+					_whisper_tutorial_nudge(_tr("First 8 staged! Now click the OTHER Eight (8)!", "První Osma označena! Teď klikni na DRUHOU Osmičku (8)!"))
+				return
+			if str(player_hand[c_idx]["rank"]) == "8":
+				_toggle_stage_card(c_idx)
+				return
+			_whisper_tutorial_nudge(_tr("Task: Stack both Eights (8) together!", "Úkol: Spoj obě Osmičky (8) do komba!"))
 			return
+		if tutorial_step == 5:
+			if c_idx in staged_card_indices:
+				if staged_card_indices.size() >= 2:
+					_launch_staged_stack()
+				else:
+					_whisper_tutorial_nudge(_tr("First Ace staged! Now click the OTHER Ace (E)!", "První Eso označeno! Teď klikni na DRUHÉ Eso (E)!"))
+				return
+			if str(player_hand[c_idx]["rank"]) == "E":
+				_toggle_stage_card(c_idx)
+				return
+			_whisper_tutorial_nudge(_tr("Task: Stack both Aces (E) to deal -4 ♥ HP!", "Úkol: Spoj obě Esa (E) do komba pro -4 ♥ HP!"))
+			return
+		if tutorial_step == 6:
+			if tutorial_substep == 0:
+				if str(player_hand[c_idx].get("power_id", "")) != "SPEC_VAMPIRE":
+					_whisper_tutorial_nudge(_tr("Play Vampire Leech from your hand!", "Zahraj z ruky Upíří pijavici!"))
+					return
+			else:
+				_whisper_tutorial_nudge(_tr("First toss the 3D Hellfire Phial IGNIS on the right side of the table!", "Nejdřív vyzkoušej 3D Baňku pekelného ohně IGNIS vpravo na stole!"))
+				return
 
 	var now_ms := Time.get_ticks_msec()
 	var is_double_click := (c_idx == _last_click_card_idx) and ((now_ms - _last_click_ms) <= 340)
@@ -15650,7 +15862,7 @@ func _sync_peek_ui_visibility() -> void:
 				wager_veto_duel_btn.text = _tr("Veto Game", "Vetovat hru")
 	_refresh_wager_indicator_ui()
 	if is_instance_valid(view_toggle_btn):
-		view_toggle_btn.visible = (not cine_active) and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not (tutorial_mode and tutorial_step == 0)) and (not (victory_summary_overlay and victory_summary_overlay.visible)) and (not (defeat_summary_overlay and defeat_summary_overlay.visible))
+		view_toggle_btn.visible = (not cine_active) and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not _is_legacy_tutorial_intro_lock()) and (not _is_interactive_lesson()) and (not (victory_summary_overlay and victory_summary_overlay.visible)) and (not (defeat_summary_overlay and defeat_summary_overlay.visible))
 		view_toggle_btn.text = _tr("Cards [TAB]", "Karty [TAB]") if cam_view_mode == CameraViewMode.TABLE_ITEMS else _tr("Items [TAB]", "Itemy [TAB]")
 		LialoIcons.apply_button_icon(view_toggle_btn, "cards" if cam_view_mode == CameraViewMode.TABLE_ITEMS else "sword", 16)
 	if peek_hud_bar:
@@ -15672,7 +15884,8 @@ func _sync_peek_ui_visibility() -> void:
 		if item_review_continue_btn:
 			item_review_continue_btn.text = _tr("CARDS [SPACE] ▸", "KE KARTÁM [SPACE] ▸")
 	if is_instance_valid(draw_deck_beacon):
-		draw_deck_beacon.visible = (not cine_active) and (not intro_animating) and is_player_turn and (not busy_animating) and (turn_stage == TurnStage.CARD_PLAY) and (not tutorial_mode) and (not _player_has_any_playable_card())
+		var need_tut_draw_vis := _is_interactive_lesson() and str(_tutorial_director.get_current_step_spec(opts_language).get("target_kind", "")) == "draw_deck" and (not _tut_consequence_pending) and (not _tut_paused)
+		draw_deck_beacon.visible = (not cine_active) and (not intro_animating) and is_player_turn and (not busy_animating) and (turn_stage == TurnStage.CARD_PLAY or cards_points_revealed) and (((not tutorial_mode or (not _is_interactive_lesson() and tutorial_step == 4)) and (not _player_has_any_playable_card())) or need_tut_draw_vis)
 	if table_status_label3d:
 		table_status_label3d.visible = (not cards_tucked) and (not tutorial_mode) and (not busy_animating) and (not cine_active)
 	var p_lbl := magic_puf_bottle.get_node_or_null("PufLabel") as Label3D if magic_puf_bottle else null
@@ -15700,7 +15913,9 @@ func _sync_peek_ui_visibility() -> void:
 		if stack_action_bar:
 			stack_action_bar.visible = (not staged_card_indices.is_empty()) and is_player_turn and not busy_animating
 		if quick_action_bar:
-			quick_action_bar.visible = staged_card_indices.is_empty() and is_player_turn and not busy_animating and not (tutorial_mode and (tutorial_step == 0 or tutorial_step >= 8))
+			quick_action_bar.visible = staged_card_indices.is_empty() and is_player_turn and not busy_animating and not _is_legacy_tutorial_intro_lock() and not (tutorial_mode and not _is_interactive_lesson() and tutorial_step >= 8)
+		if is_instance_valid(quick_peek_btn):
+			quick_peek_btn.visible = not _is_interactive_lesson()
 	_fit_bottom_right_drawer_height()
 
 func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = {}, allow_echo: bool = true, quiet_popup: bool = false) -> void:
@@ -16165,7 +16380,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				_sync_heartbeat_hp_displays(true)
 				_spawn_score_popup(_tr("3× ACE EXECUTION!", "POPRAVA 3× ESEM!"), Color(1.0, 0.28, 0.24), true)
 
-	if not tutorial_mode or tutorial_step >= 3:
+	if not tutorial_mode or _is_interactive_lesson() or tutorial_step >= 3:
 		if bool(score_res["surge_kept"]):
 			storm_surge_mult += float(score_res["new_surge_mult"])
 		else:
@@ -16232,7 +16447,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 				special_cine_id = chk_pid
 				break
 
-	if (not tutorial_mode or tutorial_step >= 3) and (not run_special_cine):
+	if (not tutorial_mode or _is_interactive_lesson() or tutorial_step >= 3) and (not run_special_cine):
 		for card in chosen_cards:
 			if str(card.get("power_id", "")) != "":
 				_execute_power_card_side_effects(card, echo_card, true, true)
@@ -16287,7 +16502,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			if impact_done or my_cine_tok != _cinematic_seq_token or my_token != _stagger_seq_token or not is_inside_tree() or not visible:
 				return
 			impact_done = true
-			if not tutorial_mode or tutorial_step >= 3:
+			if not tutorial_mode or _is_interactive_lesson() or tutorial_step >= 3:
 				for card in chosen_cards:
 					if str(card.get("power_id", "")) != "":
 						_execute_power_card_side_effects(card, echo_card, true, true)
@@ -16718,7 +16933,7 @@ func _execute_balatro_stagger_timeline(
 	var queued_desc := (_tr("∞ %d× Eight Chain (+%d pts)", "∞ %d× Osmičky (+%d b.)") % [cnt, total_pts]) if (cnt >= 2 and str(chosen_cards[0].get("rank", "")) == "8") else ("%s %s (+%d %s)" % [s_obj["sym"], _get_rank_name(str(chosen_cards[0].get("rank", "8"))) if str(chosen_cards[0].get("power_id", "")) == "" else str(Catalog.get_power_card_loc(str(chosen_cards[0].get("power_id", "")), opts_language).get("name", chosen_cards[0].get("rname", "Card"))), total_pts, _tr("pts", "b.")] if not chosen_cards.is_empty() else ("+%d %s" % [total_pts, _tr("pts", "b.")]))
 
 	var ace_dmg := int(score_res.get("ace_hp_damage", 0))
-	if ace_dmg > 0 and (not tutorial_mode or tutorial_step >= 5):
+	if ace_dmg > 0 and (not tutorial_mode or _is_interactive_lesson() or tutorial_step >= 5):
 		var ace_cnt := 0
 		for cc_a in chosen_cards:
 			if str(cc_a.get("rank", "")) == "E" and Catalog.normalize_card_class(str(cc_a.get("edition", "NORMAL"))) != "MERCHANT":
@@ -19955,7 +20170,7 @@ func _check_win_or_redeal() -> bool:
 				_award_ai_score_immediately(ai_empty_b, "+%s BONUS" % _format_pts_ui(ai_empty_b), Color(1.0, 0.40, 0.40))
 			table_status_label3d.text = (_tr("Rival emptied their hand (+%s pts)!", "Soupeř dohrál ruku (+%s b.)!") % _format_pts_ui(ai_empty_b))
 
-	if tutorial_mode and tutorial_step < 7:
+	if tutorial_mode and not _is_interactive_lesson() and tutorial_step < 7:
 		player_score = mini(player_score, target_score - 10)
 		ai_score = mini(ai_score, target_score - 20)
 
@@ -20001,6 +20216,12 @@ func _check_win_or_redeal() -> bool:
 	var ko_loss := bool(out_res.get("ko_loss", false))
 
 	if bool(out_res.get("won", false)):
+		if _is_interactive_lesson():
+			emit_signal("play_sfx_requested", "win")
+			if ko_win:
+				_trigger_boss_recoil_stagger(true)
+			_advance_interactive_lesson_after_play()
+			return true
 		busy_animating = true
 		emit_signal("play_sfx_requested", "win")
 		table_status_label3d.text = ""
@@ -20380,14 +20601,17 @@ func _refresh_table_labels() -> void:
 		else:
 			stack_action_bar.visible = false
 			if quick_action_bar:
-				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked() and not (tutorial_mode and (tutorial_step == 0 or tutorial_step >= 8))
+				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked() and not _is_legacy_tutorial_intro_lock() and not (tutorial_mode and not _is_interactive_lesson() and tutorial_step >= 8)
+			if is_instance_valid(quick_peek_btn):
+				quick_peek_btn.visible = not _is_interactive_lesson()
 			if is_instance_valid(quick_draw_btn) and quick_action_bar and quick_action_bar.visible:
 				var has_play := false
 				for pc_chk in player_hand:
 					if _can_play(pc_chk):
 						has_play = true
 						break
-				var pulse_draw := (not has_play) or (tutorial_mode and tutorial_step == 2 and tutorial_substep == 1)
+				var tut_draw_pulse := _is_interactive_lesson() and str(_tutorial_director.get_current_step_spec(opts_language).get("target_kind", "")) == "draw_deck"
+				var pulse_draw := (not has_play) or (tutorial_mode and not _is_interactive_lesson() and tutorial_step == 2 and tutorial_substep == 1) or tut_draw_pulse
 				if pulse_draw:
 					var sp := 1.0 + 0.055 * (0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.0068))
 					quick_draw_btn.scale = Vector2(sp, sp)

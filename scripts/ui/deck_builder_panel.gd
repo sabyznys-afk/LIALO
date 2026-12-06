@@ -187,7 +187,7 @@ func setup_builder(prof: Dictionary, lang: String = "en", card_face_cache: Dicti
 	_editing_seal_slot = -1
 	_sanitize_local_loadout()
 	if _selected_guide.is_empty():
-		_select_card_for_guide("CERVEN_10", false)
+		_select_card_for_guide("CERVEN_10", false, "card", false)
 	_rebuild_ui()
 
 
@@ -221,8 +221,10 @@ func _notify_lesson4_action(act: String) -> void:
 		_lesson4_hint_on = false
 		_spirko_celebrate_t = 1.0
 		if _lesson4_dir.current_step_idx == 1:
+			_current_step = 1
+		elif _lesson4_dir.current_step_idx == 2:
 			_current_step = 2
-		elif _lesson4_dir.current_step_idx >= 3:
+		elif _lesson4_dir.current_step_idx >= _lesson4_dir.get_step_count():
 			_lesson4_active = false
 			TutorialDirector.mark_lesson_completed(_profile, "TUT_4_FIRST_DECK")
 			_sync_and_save()
@@ -233,7 +235,6 @@ func _skip_interactive_tutorial() -> void:
 	_interactive_tut_active = false
 	_lesson4_active = false
 	_tut_done_flags = [true, true, true, true, true]
-	tutorial_completed.emit()
 	_rebuild_ui()
 
 
@@ -443,10 +444,13 @@ func _animate_save_flare(ctrl: Control) -> void:
 	UiMotion.pop_feedback(ctrl, 1.05)
 
 
-func _select_card_for_guide(key: String, is_power: bool, custom_kind: String = "card") -> void:
+func _select_card_for_guide(key: String, is_power: bool, custom_kind: String = "card", from_user: bool = false) -> void:
 	_selected_guide = {"key": key, "is_power": is_power, "kind": custom_kind}
 	if is_instance_valid(_guide_box):
 		_populate_selected_card_guide(_guide_box)
+	if from_user and _lesson4_active and _lesson4_dir != null and _lesson4_dir.current_step_idx == 0:
+		_notify_lesson4_action("card_inspected")
+		call_deferred("_rebuild_ui", false)
 
 
 func _apply_beginner_preset(preset: Dictionary) -> void:
@@ -511,7 +515,7 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		var spec := _lesson4_dir.get_current_step_spec(_lang)
 		var tut_pan := PanelContainer.new()
 		tut_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tut_pan.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.14, 0.18, 0.96), Color(0.45, 0.85, 0.96), 10, 10))
+		tut_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, COL_GOLD_BORDER, 10, 10))
 		_content_vb.add_child(tut_pan)
 
 		var tvb := VBoxContainer.new()
@@ -524,7 +528,7 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		t_badge.text = str(spec.get("badge", "LESSON 4"))
 		t_badge.add_theme_font_override("font", _font_disp)
 		t_badge.add_theme_font_size_override("font_size", 12)
-		t_badge.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
+		t_badge.add_theme_color_override("font_color", COL_GOLD_TEXT)
 		thb.add_child(t_badge)
 		var t_title := Label.new()
 		t_title.text = str(spec.get("title", ""))
@@ -1134,7 +1138,7 @@ func _build_step_1_base_cards(parent: VBoxContainer, _sel_build_id: String) -> v
 			cyc_btn.mouse_entered.connect(func(): _select_card_for_guide(ck_cap, false))
 			cyc_btn.pressed.connect(func():
 				sfx_requested.emit("ui_click")
-				_select_card_for_guide(ck_cap, false)
+				_select_card_for_guide(ck_cap, false, "card", true)
 				var cur_i: int = CLASS_CYCLE.find(ed_cap)
 				var next_ed: String = CLASS_CYCLE[(cur_i + 1) % CLASS_CYCLE.size()]
 				var cdict: Dictionary = (_profile.get("card_editions", {}) as Dictionary).duplicate()
@@ -1209,7 +1213,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		var ul_cap: bool = unlocked
 		row_btn.mouse_entered.connect(func(): _select_card_for_guide(pid_cap, true))
 		row_btn.pressed.connect(func():
-			_select_card_for_guide(pid_cap, true)
+			_select_card_for_guide(pid_cap, true, "card", true)
 			if not ul_cap:
 				sfx_requested.emit("error")
 				if is_instance_valid(_status_toast):
@@ -1349,7 +1353,7 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 		var ul_cap := ul
 		rb.mouse_entered.connect(func(): _select_card_for_guide(rid_cap, false, "relic"))
 		rb.pressed.connect(func():
-			_select_card_for_guide(rid_cap, false, "relic")
+			_select_card_for_guide(rid_cap, false, "relic", true)
 			if not ul_cap:
 				sfx_requested.emit("error")
 				return

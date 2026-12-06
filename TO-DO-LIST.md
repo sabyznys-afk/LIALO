@@ -14,17 +14,17 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot` (hlavní větev `mai
 > **Cílová větev:** `fix/v0.4.3.1-tutorial-recovery` *(zachovat `v0.4.3` release & historické reporty)*  
 > **Design princip:** **SHOW → LET THE PLAYER TRY → GIVE SHORT FEEDBACK → CONTINUE PLAYING** *(učení hraním místo textových oken)*
 
-- [ ] **1. Diagnostika & oprava blokátoru vstupu v tutoriálu *(P0)*:** Zreprodukovat a opravit příčinu, proč hráč v `v0.4.3` po vstupu do tutoriálu nemůže provádět herní akce (`scripts/tutorial/tutorial_director.gd`, `scripts/ui/tutorial_academy_modal.gd`, `scripts/battle_table_3d.gd`, `scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`, modaly/input/turn state/move validation).
-- [ ] **2. Zrušení textových oken & zavedení nové filozofie:** Odstranit velká textová okna, opakované modaly a dlouhé odstavce; hráč musí téměř všechen čas aktivně hrát s krátkým kontextovým pokynem a okamžitou odezvou.
-- [ ] **3. Redesign všech 4 progresivních lekcí:**
+- [x] **1. Diagnostika & oprava blokátoru vstupu v tutoriálu *(P0)*:** Zreprodukovat a opravit příčinu, proč hráč v `v0.4.3` po vstupu do tutoriálu nemůže provádět herní akce (`scripts/tutorial/tutorial_director.gd`, `scripts/ui/tutorial_academy_modal.gd`, `scripts/battle_table_3d.gd`, `scripts/downpour_root.gd`, `scripts/ui/deck_builder_panel.gd`, modaly/input/turn state/move validation).
+- [x] **2. Zrušení textových oken & zavedení nové filozofie:** Odstranit velká textová okna, opakované modaly a dlouhé odstavce; hráč musí téměř všechen čas aktivně hrát s krátkým kontextovým pokynem a okamžitou odezvou.
+- [x] **3. Redesign všech 4 progresivních lekcí:**
   - *Lesson 1 – Learn to Play:* shoda barvy, shoda hodnoty, lízání při blokaci, dokončení ruky + zjednodušený HUD.
   - *Lesson 2 – Special Cards:* postupně při setkání představit Sedmu (+2), Divokou Dámu (změna barvy), rozdíl Knight vs. Merchant a Power Karty.
   - *Lesson 3 – Combos and Slams:* příprava karet (`staging`), více-karetní kombinace, Combo-Slam, skórování a zásah srdcí s krátkou jasnou zpětnou vazbou.
   - *Lesson 4 – Build Your First Deck:* přímo v reálném Deck Builderu (dostupné karty → inspekce → presety → přehled složení → úprava 1–2 karet → validita → reálný **Practice Duel** s právě sestaveným balíčkem).
-- [ ] **4. Minimální kontextové UI & adaptivní nápověda:** Kompaktní panel ve stylu LIALO (tmavý ořech, teplý pergamen, tlumená zlatá, `UiMotion`), zvýraznění jediné relevantní akce, adaptivní nápověda podle chyb (1. chyba nudge → 2. chyba jasnější zvýraznění → volitelná ukázka) + skip/replay pro pokročilé.
-- [ ] **5. Přirozené představení mechanik v kampani:** První Relikvie, Frakce, Kampaně Modifikátor, Side Contract, Boss i Combo vysvětlit kontextově při prvním reálném výskytu bez zbytečných modalů.
-- [ ] **6. Lokalizace, verifikace & live playtest:** Lokalizovat nový obsah do všech **10 jazyků** (`cs, de, en, es, fr, ja, ko, pt_BR, ru, zh_CN`), napsat `verify_v0431_tutorial_recovery.gd`, otestovat na čistém profilu v reálném Windows buildu.
-- [ ] **7. Finální výstupy `v0.4.3.1`:** Napsat `LIALO_TUTORIAL_RECOVERY_REPORT.md` a `LIALO_TUTORIAL_PLAYTEST_GUIDE.md` a po plném ověření všech lekcí exportovat nový Windows release.
+- [x] **4. Minimální kontextové UI & adaptivní nápověda:** Kompaktní panel ve stylu LIALO (tmavý ořech, teplý pergamen, tlumená zlatá, `UiMotion`), zvýraznění jediné relevantní akce, adaptivní nápověda podle chyb (1. chyba nudge → 2. chyba jasnější zvýraznění → volitelná ukázka) + skip/replay pro pokročilé.
+- [x] **5. Přirozené představení mechanik v kampani:** První Relikvie, Frakce, Kampaně Modifikátor, Side Contract, Boss i Combo vysvětlit kontextově při prvním reálném výskytu bez zbytečných modalů.
+- [x] **6. Lokalizace, verifikace & live playtest:** Lokalizovat nový obsah do všech **10 jazyků** (`cs, de, en, es, fr, ja, ko, pt_BR, ru, zh_CN`), napsat `verify_v0431_tutorial_recovery.gd`, otestovat na čistém profilu v reálném Windows buildu.
+- [x] **7. Finální výstupy `v0.4.3.1`:** Napsat `LIALO_TUTORIAL_RECOVERY_REPORT.md` a `LIALO_TUTORIAL_PLAYTEST_GUIDE.md` a po plném ověření všech lekcí exportovat nový Windows release.
 
 <details>
 <summary>📄 Celé zadání promptu LIALO v0.4.3.1 (verbatim)</summary>

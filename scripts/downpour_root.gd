@@ -3051,9 +3051,42 @@ func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false)
 		return
 	var era: Dictionary = ERAS_DATA[0]
 	var is_tut := (lesson_id != "PRACTICE_DUEL")
-	var loadout := _build_roguelite_loadout_for_era(era, false, 0) if not is_tut else {}
+	var loadout: Dictionary = {}
 	if not is_tut:
-		loadout["profile"] = run_profile
+		var lang_p := str(game_options.get("language", "en"))
+		var prac_rel_clean: Array = []
+		for ar_raw in run_profile.get("active_relics", []):
+			var rid := str(ar_raw)
+			if not (rid in Catalog.ARCHIVED_RELIC_IDS) and not Catalog.is_relic_hidden(rid) and not Catalog.get_relic(rid).is_empty():
+				prac_rel_clean.append(rid)
+		loadout = {
+			"custom_cards": run_profile.get("custom_cards", []).duplicate(),
+			"active_relics": prac_rel_clean,
+			"broken_relics": [],
+			"table_relics": [],
+			"card_editions": run_profile.get("card_editions", {}).duplicate(),
+			"card_infusions": run_profile.get("card_infusions", {}).duplicate(),
+			"removed_cards": run_profile.get("removed_cards", []).duplicate(),
+			"added_cards": run_profile.get("added_cards", []).duplicate(),
+			"suit_overrides": run_profile.get("suit_overrides", {}).duplicate(),
+			"relic_scales": run_profile.get("relic_scales", {}).duplicate(),
+			"equipped_sword": str(run_profile.get("equipped_sword", "SWORD_IRON")),
+			"player_gold": int(run_profile.get("gold", 0)),
+			"target_score": 45,
+			"language": lang_p,
+			"profile": run_profile,
+			"stage_data": {
+				"stage_idx": 0,
+				"stage_name": "Practice Duel — Theodoric",
+				"stage_name_cs": "Cvičný duel — Theodorik",
+				"boss_mod": "",
+				"boss_desc": "",
+				"encounter_rule": "",
+				"npc_personality": "",
+				"objective_type": "SCORE_RACE",
+				"gold": 0,
+			},
+		}
 	loadout["tutorial_lesson_id"] = lesson_id
 	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
 	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()

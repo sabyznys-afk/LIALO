@@ -156,14 +156,14 @@ func _run() -> void:
 	dummy_app.queue_free()
 	await process_frame
 
-	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.3.0
+	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.3.1
 	var ep_txt := FileAccess.get_file_as_string("res://export_presets.cfg")
 	var ex_ok := true
-	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.3.0", "icon.png"]:
+	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.3.1", "icon.png"]:
 		if ep_txt.find(req) < 0:
 			ex_ok = false
 			push_error("export_presets.cfg missing: " + req)
-	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.3.0 + icon")
+	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.3.1 + icon")
 
 	# 9. Verify FujiraStudioIntro is isolated (own_world_3d), uses mountain_toon, and contains zero animals
 	var fi_src := FileAccess.get_file_as_string("res://scripts/ui/fujira_studio_intro.gd")
