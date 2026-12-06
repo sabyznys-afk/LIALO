@@ -610,6 +610,10 @@ Find the root cause, repair it, simplify the experience, and verify it through a
 - [ ] **Phase 3 — Environment & World Renaissance:** Jednotná vizuální proměna Éry I (Egypt), Éry II (Řím), Éry III (Čechy), Éry IV (Zámořské objevy), Éry V (Prohibice 1929) a unikátního Act VI (The Eternal Night), včetně lobby, map světa/regionů a bitevních pozadí se zachováním čitelnosti karet a HUD.
 - [ ] **Phase 4 — Card & Graphical Interface Renaissance:** Sjednocené standardní karty (barvy, typografie, rytiny, okraje), konzistentní Power Karty, high-DPI/vektorová ikonografie (`LialoIcons`) a jednotný UI design systém napříč celým LIALO.
 - [ ] **Phase 5 — Paralelní integrace kamarádových mini-updatů (`FRIEND_INTEGRATION_PLAN.md`):** Inventura větví/commitů na `integration/v050-friend-updates`, sémantické sloučení vhodných funkcí bez přepsání novějších v0.5.0 změn, klasifikace (Include / Defer / Exclude) a regrese po každém mergi.
+  - [ ] **Phase 5b — Tutorial Polish & Guided Input Control *(samostatný malý scope nad funkčním `v0.4.3.1`, NE nový overhaul)*:**
+    - *Reading Time & Instruction Persistence:* nahradit příliš krátký `1.45s` auto-advance dynamickou dobou čtení dle délky/důležitosti zprávy + explicitní `Continue` pro delší vysvětlení; zachovat stav při Pause/Resume i Reduced Motion.
+    - *Guided Input Control (per-step allowlist):* centralizovaná kroková validace před potvrzením tahu v `tutorial_director.gd` / `battle_table_3d.gd` / `deck_builder_panel.gd` (povolit cílenou akci i schválené alternativy jako Knight vs. Merchant, blokovat nesouvisející akce bez úniku do kampaně/MP/Practice Duelu).
+    - *Blocked Action Feedback & Parity:* krátká lokalizovaná odezva bez UI spamu a bez změny stavu ruky/stolu; zachovat `Pause`, `Resume`, `Hint`, `Show Me`, `Skip`; 10 jazyků, OpenGL `1920x1080` & `1366x768`, regrese + `LIALO_TUTORIAL_POLISH_REPORT.md`.
 - [ ] **Phase 6 — Complete Animation Renaissance:** Sjednocený animační jazyk (křivky, načasování, zpětná vazba) pro postavy, karty, prostředí, UI, kampaň a multiplayer při zachování `UiMotion` a **Reduced Motion**.
 - [ ] **Phase 7 — Soundtrack & Audio Renaissance (`V050_AUDIO_MASTER_GUIDE.md`):** 4 nové historicky laděné skladby (`bgm_peddler_shop`, `bgm_comic_lore`, `bgm_victory_chalice`, `bgm_act_vi_scribe`), audit všech 5 ér, kontrola smyček, loudness/clipping a licencí na 5-busové architektuře `GameAudio`.
 - [ ] **Phase 8 — Kontrola hráčských blokátorů:** Ověření, že opravený tutoriál (`v0.4.3.1`), Deck Builder a zjednodušené první minuty zůstávají plně hratelné a nepřekryté.
@@ -2066,6 +2070,269 @@ Review the results critically.
 And above all:
 
 **Make LIALO look like one beautifully illustrated, professionally art-directed game, not a collection of independently generated assets.**
+```
+
+</details>
+
+<details>
+<summary>📄 Zadání podúkolu Phase 5b: Tutorial Polish – Reading Time, Instruction Persistence & Guided Input Control (verbatim)</summary>
+
+```markdown
+# LIALO – Tutorial Polish: Reading Time, Instruction Persistence & Guided Input Control
+
+## THE JOB
+
+Polish the existing LIALO v0.4.3.1 tutorial based on a real human playtest.
+
+The tutorial now works and explains the gameplay substantially better. Do not redesign or rebuild it. Address the remaining usability problems: instructional messages sometimes disappear before the player can read them, and players can perform unrelated gameplay actions that bypass the action currently being taught.
+
+Integrate this work as a focused tutorial-polish workstream into the existing Phase 5 development plan. Preserve the current tutorial structure, visual identity, gameplay systems, and working behavior.
+
+## THE WHY
+
+A new player should be able to follow the tutorial without rushing, guessing, or accidentally breaking the intended learning sequence.
+
+The tutorial should guide the player through one concept at a time. It should provide enough freedom to explore when exploration is intended, but prevent unrelated actions from bypassing the current instructional objective.
+
+The goal is not to make the tutorial restrictive or frustrating. The goal is to make it predictable, readable, and pedagogically effective.
+
+## THE GUARDRAILS
+
+- Do not rewrite the entire tutorial.
+- Do not remove any of the four existing lessons or the Practice Duel.
+- Do not change the underlying card-game rules outside guided tutorial sessions.
+- Do not introduce global input restrictions that affect normal gameplay, campaign, multiplayer, or Practice Duel.
+- Do not hardcode temporary workarounds into unrelated gameplay systems.
+- Reuse the current `tutorial_director.gd` architecture and existing tutorial state wherever possible.
+- Keep all instructional text localized across the existing 10 supported languages.
+- Preserve Pause, Resume, Hint, Show Me, and Skip functionality.
+- Never silently discard a player's action. When an action is blocked, clearly explain what the player should do instead.
+- Do not prevent legitimate alternative choices explicitly permitted by the current lesson.
+- Inspect the existing Phase 5 plan and integrate these tasks into its current structure instead of creating a disconnected development roadmap.
+- Do not commit or push without explicit authorization.
+
+## OBJECTIVE 1 – FIX INSTRUCTIONAL MESSAGES DISAPPEARING TOO QUICKLY
+
+Audit every tutorial message, including:
+- Main instructional hints.
+- Short feedback messages after successful actions.
+- Mistake explanations.
+- Tactical-choice explanations.
+- Special-card descriptions.
+- Deck Builder instructions.
+- Practice Duel instructions.
+- Any automatic transitions between tutorial steps.
+
+### Required changes
+
+1. Remove excessively short automatic dismissal timers.
+2. Ensure every instructional message remains visible long enough to be comfortably read.
+3. Calculate a reasonable minimum display duration based on text length and estimated reading time.
+4. Use a sensible minimum reading duration even for short messages.
+5. Longer explanations must receive proportionally more time.
+6. Do not automatically dismiss important instructional messages while the player is still expected to read them.
+7. Prefer an explicit, clearly visible Continue action for longer explanations and important transitions.
+8. Keep automatic transitions only where they genuinely improve the experience and cannot cut off instructional content.
+9. Never transition to the next step while the player is still expected to read an important explanation.
+10. Ensure text is readable at both 1920x1080 and 1366x768.
+
+### UX requirements
+
+- The player must have enough time to read the entire message.
+- The Continue control must be visible and easy to understand.
+- The message must not disappear immediately after the player makes an unrelated click.
+- The UI must not cover critical gameplay information or the highlighted card.
+- Pause and Resume must preserve the current message and its remaining state.
+- Reduced Motion must continue working correctly.
+
+Review the existing `1.45s` feedback auto-advance behavior and replace it wherever it causes premature dismissal.
+
+Do not simply increase every timer by the same amount. Use message importance and length to determine appropriate behavior.
+
+## OBJECTIVE 2 – GUIDED INPUT CONTROL DURING TUTORIAL LESSONS
+
+Currently, the player can sometimes perform actions other than the one the tutorial is trying to teach.
+
+Introduce a centralized, step-aware guided input validation mechanism.
+
+The tutorial should define which player actions are permitted during each active instructional step.
+
+### Expected behavior
+
+When a lesson instructs the player to perform a specific action:
+
+- Allow the intended action.
+- Allow explicitly approved alternative actions where the lesson supports them.
+- Block unrelated actions that would bypass the current learning objective.
+- Prevent blocked actions from changing the game state.
+- Keep the player on the current tutorial step.
+- Provide brief, localized feedback explaining what action is currently expected.
+- Preserve the ability to Pause, Resume, request a Hint, use Show Me, or Skip the tutorial.
+
+The blocking mechanism must operate before the gameplay action is committed, not after the state has already changed.
+
+### Important: Use an explicit allowlist per tutorial step
+
+Do not rely on vague global rules such as "only allow the highlighted card."
+
+Each tutorial step should define its permitted actions explicitly.
+
+For example:
+
+**Lesson 1 – First Hand**
+- Match Suit: allow the intended matching-suit action.
+- Match Rank: allow the intended matching-rank action.
+- Draw When Blocked: allow drawing from the Draw Deck.
+- Finish Hand: allow the instructed finishing action.
+
+**Lesson 2 – Power Specials**
+- Seven: allow the intended Seven action.
+- Wild Queen: allow playing the Queen and selecting its suit.
+- Tactical Choice: allow both Knight Shield and Merchant Gold because both are intentional teaching options.
+- Power Card: allow the intended Oracle action.
+
+**Lesson 3 – Combos & Scoring**
+- Eights Combo-Slam: allow the required combo sequence.
+- Paired Aces KO: allow the intended paired-Aces sequence.
+
+**Lesson 4 – First Deck**
+- Inspect Card: allow the required inspection interaction.
+- Pick Beginner Build: allow selecting a beginner preset.
+- Customize Class/Power: allow the intended customization controls.
+- Test Deck: allow launching the Practice Duel.
+
+These are behavioral requirements, not instructions to hardcode card IDs or bypass the actual gameplay architecture. Inspect the existing lesson definitions and resolve permitted actions through the real card and gameplay data.
+
+### Important edge cases
+
+- If the current step intentionally allows two or more choices, all of them must work.
+- If the player selects a valid alternative that the lesson explicitly supports, the tutorial must recognize it as successful.
+- Do not accidentally block suit selection, combo staging, drawing, confirmation, or other supporting interactions required to complete an approved action.
+- Do not block normal controls unrelated to gameplay, such as Pause or Resume.
+- Do not apply lesson restrictions after the guided lesson has ended.
+- Do not apply tutorial restrictions to ordinary campaign battles or multiplayer.
+- Practice Duel should use normal gameplay rules unless it has its own explicitly defined guided objective.
+- If a step has no restrictions, it must retain normal input behavior.
+
+## OBJECTIVE 3 – CLEAR FEEDBACK WHEN AN ACTION IS BLOCKED
+
+A blocked action must never feel like a broken game.
+
+When the player attempts an action that is not permitted during the current step:
+
+- Do not execute the action.
+- Do not advance the lesson.
+- Keep the player's current hand and game state unchanged.
+- Briefly explain what the player should do.
+- Preserve the current instructional message.
+- Do not spam repeated feedback if the player clicks multiple times.
+- Avoid disruptive modal dialogs.
+
+Examples of feedback:
+- "First, play the highlighted card."
+- "Try drawing from the Draw Deck."
+- "Choose one of the highlighted tactical options."
+- "Select a beginner deck before continuing."
+
+Use localized strings rather than hardcoded English text.
+
+## OBJECTIVE 4 – MAKE THE GUIDANCE FEEL CONSISTENT
+
+Review all four lessons to ensure consistent behavior:
+
+- The highlighted action matches the actual permitted input.
+- The highlighted card or control remains identifiable.
+- The instructional message stays visible while the player is deciding.
+- Correct actions produce immediate, understandable feedback.
+- Incorrect actions do not unexpectedly advance the tutorial.
+- The player can always understand what to do next.
+
+Keep the current visual language: walnut, gold, parchment, and the existing compact instructional strip.
+
+Do not introduce a new visual design system for this task.
+
+## DONE MEANS
+
+The task is complete only when all checks below pass.
+
+### Check 1 – Reading time
+- No important instructional message disappears before it can reasonably be read.
+- Message duration responds to text length and importance.
+- Continue controls work correctly.
+- Pause and Resume preserve tutorial state.
+- No message is unintentionally hidden by an automatic transition.
+
+### Check 2 – Guided input
+- Each tutorial step has a clearly defined set of permitted actions.
+- Unapproved actions cannot mutate gameplay state or bypass the step.
+- All intended alternative actions remain available.
+- Multiple valid choices in Tactical Choice and other relevant steps are correctly recognized.
+- No restrictions leak into normal gameplay, campaign, multiplayer, or unrelated Practice Duel interactions.
+
+### Check 3 – Feedback
+- Blocked inputs produce understandable localized feedback.
+- Repeated invalid clicks do not create UI spam.
+- The player remains on the correct step.
+- No gameplay state is partially mutated by a rejected action.
+
+### Check 4 – Full lesson regression
+Test all four lessons from a fresh profile and verify:
+- Correct action.
+- Incorrect action.
+- Alternative valid action where applicable.
+- Multiple rapid clicks.
+- Pause and Resume.
+- Hint.
+- Show Me.
+- Skip.
+- Lesson completion.
+
+### Check 5 – Visual verification
+Capture and inspect live OpenGL 3.3 screenshots at:
+- 1920x1080.
+- 1366x768.
+
+Inspect instructional text, card highlighting, controls, feedback, and layout clipping.
+
+### Check 6 – Regression safety
+Run:
+- `verify_v0431_tutorial_recovery.gd`
+- `verify_v043_player_experience.gd`
+- Relevant gameplay and input regression suites.
+- Localization parity checks.
+- Any newly created tutorial-specific verification tests.
+
+All relevant tests must pass without regressions.
+
+## DELIVERABLES
+
+Update the existing Phase 5 plan with this tutorial-polish workstream.
+
+Produce:
+- Updated tutorial implementation.
+- Updated automated tests.
+- Updated localization strings across all supported languages.
+- Screenshots at both target resolutions.
+- `LIALO_TUTORIAL_POLISH_REPORT.md`.
+
+The report must include:
+1. Root causes identified.
+2. Files changed.
+3. Reading-time and dismissal behavior before and after.
+4. Step-by-step permitted-action definitions.
+5. Tests executed and actual results.
+6. Any remaining limitations.
+7. Confirmation that normal gameplay remains unaffected.
+
+## FINAL PRINCIPLE
+
+Do not make the tutorial more complicated.
+
+Make it calmer, clearer, and more reliable.
+
+The player should never feel rushed while reading, and should never accidentally escape the lesson by performing an unrelated action.
+
+Preserve what already works. Improve only what the real playtest has demonstrated needs improvement.
 ```
 
 </details>
