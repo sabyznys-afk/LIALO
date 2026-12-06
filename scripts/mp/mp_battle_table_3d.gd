@@ -24,6 +24,7 @@ const MpAnim = preload("res://scripts/mp/mp_anim_fx.gd")
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
+const CHAR_WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdshader")
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 
@@ -790,8 +791,17 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 				portrait_sp.position = Vector3(0.0, 0.0, 0.010)
 				p_holder.add_child(portrait_sp)
 
+		var crown_prop := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.095; cm.bottom_radius = 0.068; cm.height = 0.065
+		crown_prop.mesh = cm
+		crown_prop.material_override = Toon.pbr(Color(1.0, 0.84, 0.22), "", 0.20, 0.90)
+		crown_prop.position = Vector3(0.0, 0.74, 0.0)
+		crown_prop.visible = false
+		avatar.add_child(crown_prop)
+
 		var lbl := Label3D.new()
-		lbl.position = Vector3(0.0, 0.08, 0.34)
+		lbl.position = Vector3(0.0, 0.92, 0.26)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.no_depth_test = true
 		lbl.font_size = 20
@@ -803,6 +813,7 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 		seat_nodes[si] = {
 			"root": sroot,
 			"avatar": avatar,
+			"crown_prop": crown_prop,
 			"char_id": char_id,
 			"torso_pivot": torso_piv,
 			"torso_base_pos": torso_piv.position if is_instance_valid(torso_piv) else Vector3.ZERO,
@@ -1660,11 +1671,18 @@ func _on_public_state(state: Dictionary) -> void:
 		else:
 			mode_badge_lbl.visible = true
 			if gm == Config.GAME_MODE_KING:
-				mode_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.king_badge", {"turns": int(state.get("crown_turns_held", 0))}, "KING %d/6" % int(state.get("crown_turns_held", 0)))
+				var c_seat := int(state.get("crown_seat", -1))
+				if c_seat >= 0:
+					var c_name := str(_get_pub_seat(c_seat).get("name", "P%d" % (c_seat + 1)))
+					mode_badge_lbl.text = LialoI18n.tr_text("KING: %s (%d/6)", "KRÁL: %s (%d/6)") % [c_name, int(state.get("crown_turns_held", 0))]
+				else:
+					mode_badge_lbl.text = LialoI18n.tr_text("CROWN UNCLAIMED (18+ DMG)", "KORUNA VOLNÁ (18+ POŠK.)")
 			elif gm == Config.GAME_MODE_2V2:
-				mode_badge_lbl.text = "2v2"
+				mode_badge_lbl.text = LialoI18n.tr_text("2v2 TEAM PACT", "TÝMOVÝ PAKT 2v2")
 			elif gm == Config.GAME_MODE_RAID:
-				mode_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.raid_badge", {}, "RAID")
+				var r_ph := int(state.get("raid_phase", 1))
+				var r_tg := str(state.get("raid_telegraph", ""))
+				mode_badge_lbl.text = LialoI18n.tr_text("RAID P%d [%s]", "NÁJEZD F%d [%s]") % [r_ph, r_tg]
 	var stack_v := int(state.get("pending_draw_stack", 0))
 	var stack_txt := LialoI18n.tr_key("ui.mp_battle.tax_suffix", {"tax": stack_v}, "  •  TAX +%d" % stack_v) if stack_v > 0 else ""
 	var r_now := int(state.get("round_num", 1))
@@ -1713,13 +1731,20 @@ func _on_public_state(state: Dictionary) -> void:
 		var is_turn := (si == t_seat and is_alive)
 		if is_instance_valid(turn_strip_box):
 			var mark := "" if is_alive else (LialoI18n.tr_key("ui.mp_battle.ghost_tag", {}, "[GHOST]") + " ")
+			var gm_now := str(state.get("game_mode", Config.GAME_MODE_FFA))
+			var pact_prefix := ""
+			if gm_now == Config.GAME_MODE_2V2:
+				pact_prefix = "[P%d] " % (int(s.get("team_id", 0)) + 1)
+			elif bool(s.get("is_king", false)):
+				pact_prefix = "♔ "
+			var disp_nm := "%s%s" % [pact_prefix, str(s["name"])]
 			var pcol := Color(1.0, 0.86, 0.30) if is_turn else (Color(0.86, 0.90, 0.88) if is_alive else Color(0.55, 0.58, 0.62))
 			if is_turn or not is_alive:
-				var row := Icons.make_icon_label_row("mp_target" if is_turn else "mp_ghost", "%s%s" % [mark, str(s["name"])], 13, 12, pcol)
+				var row := Icons.make_icon_label_row("mp_target" if is_turn else "mp_ghost", "%s%s" % [mark, disp_nm], 13, 12, pcol)
 				turn_strip_box.add_child(row)
 			else:
 				var pill := Label.new()
-				pill.text = str(s["name"])
+				pill.text = disp_nm
 				_apply_font(pill, false)
 				pill.add_theme_font_size_override("font_size", 12)
 				pill.add_theme_color_override("font_color", pcol)
@@ -1728,11 +1753,16 @@ func _on_public_state(state: Dictionary) -> void:
 		if seat_nodes.has(si):
 			var sn: Dictionary = seat_nodes[si]
 			sn["turn_ring"].visible = is_turn and (si != my_seat)
+			var c_prop := sn.get("crown_prop") as Node3D
+			if is_instance_valid(c_prop):
+				c_prop.visible = bool(s.get("is_king", false)) and is_alive
 			var tl := sn.get("turn_light") as OmniLight3D
 			if is_instance_valid(tl):
 				tl.visible = is_turn and is_alive and (si != my_seat)
 			var cards_str := LialoI18n.tr_key("ui.mp_battle.mist_hidden", {}, "MIST?") if bool(s["mist_cloaked"]) else str(s["hand_count"])
-			sn["lbl"].text = LialoI18n.tr_key("ui.mp_battle.seat_stat_line", {"name": str(s["name"]), "hp": int(s["hp"]), "sh": int(s["shields"]), "cards": cards_str}, "%s\nHP %d   SH %d   Cards %s" % [str(s["name"]), int(s["hp"]), int(s["shields"]), cards_str])
+			var c_title := str(s.get("cosmetic_title", ""))
+			var title_line := ("\n«%s»" % c_title) if (c_title != "" and c_title != "Wanderer") else ""
+			sn["lbl"].text = LialoI18n.tr_key("ui.mp_battle.seat_stat_line", {"name": str(s["name"]), "hp": int(s["hp"]), "sh": int(s["shields"]), "cards": cards_str}, "%s\nHP %d   SH %d   Cards %s" % [str(s["name"]), int(s["hp"]), int(s["shields"]), cards_str]) + title_line
 			sn["lbl"].modulate = Color(1.0, 0.90, 0.40) if is_turn else (Color.WHITE if is_alive else Color(0.55, 0.65, 0.72))
 			var dm: MeshInstance3D = sn["deck_mesh"]
 			dm.scale.y = clampf(float(s["deck_count"]) / 32.0, 0.15, 1.35)
@@ -2125,8 +2155,38 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var ch_seat := int(evt.get("seat", 0))
 			var fn_ch := str(_get_pub_seat(ch_seat).get("name", "Duelist"))
 			_append_combat_log("[color=#ffd966]%s[/color] triggered CHRONOS REWIND SAVE!" % fn_ch)
-			_show_calligraphic_banner("CHRONOS REWIND!", "%s escaped lethal fate!" % fn_ch, 3, 2.2)
+			_show_calligraphic_banner(LialoI18n.tr_text("CHRONOS REWIND!", "NÁVRAT CHRONU!"), LialoI18n.tr_text("%s escaped lethal fate!", "%s unikl jisté záhubě!") % fn_ch, 3, 2.2)
 			MpAnim.play_chronos_rewind_save(self, _seat_world_pos(ch_seat, 0.92))
+		"CHAOS_EVENT":
+			var cid := str(evt.get("chaos_id", ""))
+			var b_txt := str(evt.get("banner", "Chaos!"))
+			for ce in Config.CHAOS_EVENTS:
+				if str(ce.get("id", "")) == cid:
+					b_txt = LialoI18n.tr_field(ce, "en", "cs")
+					break
+			_append_combat_log("[color=#ff9cf7]%s[/color]" % b_txt)
+			_show_calligraphic_banner(LialoI18n.tr_text("CHAOS TIDE!", "PŘÍLIV CHAOSU!"), b_txt, 3, 2.6)
+			Fx.gold_flakes(self, center + Vector3(0.0, 0.25, 0.0), 30, 1.4)
+		"SECRET_OBJECTIVE_DONE":
+			var s_nm := str(_get_pub_seat(int(evt.get("seat", 0))).get("name", "Duelist"))
+			var sec_msg := LialoI18n.tr_text("%s completed a Secret Objective!", "%s splnil tajný úkol!") % s_nm
+			_append_combat_log("[color=#ffd966]%s[/color]" % sec_msg)
+			_show_calligraphic_banner(LialoI18n.tr_text("SECRET CONTRACT FULFILLED!", "TAJNÁ SMLOUVA SPLNĚNA!"), sec_msg, 3, 2.5)
+		"RAID_PHASE_SHIFT":
+			var ph := int(evt.get("phase", 2))
+			var tg := str(evt.get("telegraph", ""))
+			var rp_title := LialoI18n.tr_text("KEEPER PHASE %d!", "STRÁŽCE FÁZE %d!") % ph
+			var rp_sub := LialoI18n.tr_text("Telegraph: %s", "Předzvěst: %s") % tg
+			_append_combat_log("[color=#ff6452]%s (%s)[/color]" % [rp_title, tg])
+			_show_calligraphic_banner(rp_title, rp_sub, 4, 2.8)
+			cam_kick_shake = maxf(cam_kick_shake, 0.85)
+		"CROWN_USURPED":
+			var cn := str(evt.get("name", "Champion"))
+			var was_claim := bool(evt.get("claimed", false))
+			var c_title := LialoI18n.tr_text("CROWN CLAIMED!", "KORUNA ZÍSKÁNA!") if was_claim else LialoI18n.tr_text("CROWN USURPED!", "KORUNA UCHVÁCENA!")
+			var c_sub := (LialoI18n.tr_text("%s seizes the Eternal Crown!", "%s bere Věčnou korunu!") if was_claim else LialoI18n.tr_text("%s dethrones the King (+30 Fl, +10 Shd)!", "%s sesadil Krále (+30 Fl, +10 Štít)!")) % cn
+			_append_combat_log("[color=#ffe066]%s[/color]" % c_sub)
+			_show_calligraphic_banner(c_title, c_sub, 3, 2.6)
 
 
 func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:
@@ -2406,9 +2466,9 @@ func _build_mp_3d_card_node(card_data: Dictionary, border_col: Color) -> Node3D:
 		ed_lbl.modulate = acc_col
 		ed_lbl.font_size = 13
 		ed_lbl.outline_size = 5
-		ed_lbl.pixel_size = 0.00105
-		ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ed_lbl.position = Vector3(0.076, 0.106, 0.0042)
+		ed_lbl.pixel_size = 0.00090
+		ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ed_lbl.position = Vector3(0.0, 0.108, 0.0044)
 		card_root.add_child(ed_lbl)
 
 	var pts_lbl := Label3D.new()
@@ -2998,6 +3058,27 @@ func _spawn_center_discard_mesh(card: Dictionary) -> void:
 		discard_suit_ring_mat.emission_energy_multiplier = 2.0
 
 
+func _apply_woodcut_to_mp_node(node: Node, accent: Color) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		var orig_mat: Material = mi.get_active_material(0)
+		var wm := ShaderMaterial.new()
+		wm.shader = CHAR_WOODCUT_SHADER
+		var tint := accent.lightened(0.18)
+		if orig_mat is StandardMaterial3D:
+			var sm := orig_mat as StandardMaterial3D
+			tint = sm.albedo_color
+			if sm.albedo_texture != null:
+				wm.set_shader_parameter("use_texture", true)
+				wm.set_shader_parameter("albedo_tex", sm.albedo_texture)
+		wm.set_shader_parameter("albedo_tint", tint)
+		wm.set_shader_parameter("hatch_strength", 0.48)
+		wm.set_shader_parameter("contour_ink_strength", 0.62)
+		mi.material_override = wm
+	for ch in node.get_children():
+		_apply_woodcut_to_mp_node(ch, accent)
+
+
 func _load_mp_character_glb(char_id: String, fallback_col: Color) -> Node3D:
 	var c_info := Config.get_character(char_id)
 	var path := str(c_info.get("glb", "res://assets/models/mp/mp_char_guillotine.glb"))
@@ -3006,6 +3087,7 @@ func _load_mp_character_glb(char_id: String, fallback_col: Color) -> Node3D:
 		if ps != null:
 			var inst := ps.instantiate()
 			if inst is Node3D:
+				_apply_woodcut_to_mp_node(inst, fallback_col)
 				return inst as Node3D
 	var abs_p := ProjectSettings.globalize_path(path)
 	if FileAccess.file_exists(abs_p):
@@ -3014,6 +3096,7 @@ func _load_mp_character_glb(char_id: String, fallback_col: Color) -> Node3D:
 		if doc.append_from_file(abs_p, state) == OK:
 			var gen := doc.generate_scene(state)
 			if gen is Node3D:
+				_apply_woodcut_to_mp_node(gen, fallback_col)
 				return gen as Node3D
 	# Fallback procedural bust if Blender GLB not yet imported
 	var fb := Node3D.new()
@@ -3027,6 +3110,7 @@ func _load_mp_character_glb(char_id: String, fallback_col: Color) -> Node3D:
 	head.mesh = hm; head.position = Vector3(0.0, 0.50, 0.0)
 	head.material_override = Toon.mat(Color(0.20, 0.16, 0.17))
 	fb.add_child(head)
+	_apply_woodcut_to_mp_node(fb, fallback_col)
 	return fb
 
 

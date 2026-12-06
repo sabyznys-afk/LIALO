@@ -438,7 +438,7 @@ func add_test_bot() -> void:
 	var chosen_arch: Dictionary = archs[lobby_seats.size() % archs.size()]
 	var chosen_char: Dictionary = Config.CHARACTERS[lobby_seats.size() % Config.CHARACTERS.size()]
 	var bot_names := ["Baron Černý", "Sestra Mlh", "Šašek Jáchym", "Rytíř Křiván"]
-	var bname := "%s [BOT]" % bot_names[(_bot_seq - 1) % bot_names.size()]
+	var bname := str(bot_names[(_bot_seq - 1) % bot_names.size()])
 	_bot_seq += 1
 	lobby_seats.append({
 		"seat_idx": lobby_seats.size(),

@@ -27,7 +27,7 @@ const CHAOS_EVENTS := [
 	{"id": "CHAOS_SUIT_STORM", "en": "Storm Shift: Suit rotates & +8 Fl to all!", "cs": "Bouřná změna: Barva se otáčí & +8 Fl všem!"},
 	{"id": "CHAOS_SHIELD_RAIN", "en": "Iron Rain: All living seats gain +10 Shields!", "cs": "Železný déšť: Všichni živí hráči +10 štítů!"},
 	{"id": "CHAOS_HAND_ROTATE", "en": "Jester's Swap: 1 Card rotates clockwise!", "cs": "Šaškova výměna: 1 karta putuje po směru!"},
-	{"id": "CHAOS_INVERT_RANKS", "en": "Inverted Tide: +6 Chaos bonus damage (2 turns)!", "cs": "Obrácený příliv: +6 bonusového poškození (2 kola)!"},
+	{"id": "CHAOS_INVERT_RANKS", "en": "Inverted Tide: Low ranks 7/8/9 score highest (2 turns)!", "cs": "Obrácený příliv: Nízké karty 7/8/9 berou nejvíc (2 kola)!"},
 	{"id": "CHAOS_SEVEN_TAX", "en": "Ledger Tariff: +2 added to active Draw Stack!", "cs": "Daň Knihy: +2 k hromadnému lízání!"},
 ]
 

@@ -130,12 +130,15 @@ func _test_mp_authority_modes_and_secrets() -> void:
 	_check(a2._check_match_winner(), "2v2 detects team elimination")
 	_check(win_res[0].get("winner_seats", []) == [0, 2], "Both teammates share winner_seats [0, 2]")
 
-	# 2. KING_OF_TABLE Crown usurp & hold-6-turns win
+	# 2. KING_OF_TABLE neutral start, Crown claim/usurp & hold-6-turns win
 	var ak := MpAuthority.new()
 	ak.setup_match(s4.slice(0, 2), {"game_mode": MpConfig.GAME_MODE_KING})
-	_check(ak.crown_seat == 0, "King mode starts with seat 0 crowned")
-	ak._apply_damage(ak.seats[1], ak.seats[0], 30)
-	_check(ak.crown_seat == 1 and int(ak.seats[1]["crown_usurps"]) == 1, ">= 25 dmg usurps Crown")
+	_check(ak.crown_seat == -1, "King mode starts neutral with crown_seat == -1")
+	_check(int(ak.seats[0]["shields"]) == MpConfig.START_SHIELDS and int(ak.seats[1]["shields"]) == MpConfig.START_SHIELDS, "King mode starts all seats with equal shields")
+	ak._apply_damage(ak.seats[0], ak.seats[1], 20)
+	_check(ak.crown_seat == 0, "18+ dmg claims the neutral Crown")
+	ak._apply_damage(ak.seats[1], ak.seats[0], 25)
+	_check(ak.crown_seat == 1 and int(ak.seats[1]["crown_usurps"]) == 1, ">= 22 dmg usurps Crown")
 	var king_win := [-1]
 	ak.match_finished.connect(func(w: int, _su: Dictionary): king_win[0] = w)
 	ak.crown_turns_held = 5

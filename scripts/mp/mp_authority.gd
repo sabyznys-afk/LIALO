@@ -43,6 +43,10 @@ var crown_seat: int = -1
 var crown_turns_held: int = 0
 var active_chaos_id: String = ""
 var chaos_invert_turns: int = 0
+var raid_phase: int = 1
+var raid_telegraph: String = ""
+
+const INVERTED_RANK_PTS := {"7": 20, "8": 16, "9": 12, "10": 10, "D": 9, "H": 8, "K": 8, "E": 7}
 
 
 func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
@@ -51,10 +55,12 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 	game_mode = str(settings.get("game_mode", Config.GAME_MODE_FFA))
 	chaos_events_enabled = bool(settings.get("chaos_events", false))
 	secret_objectives_enabled = bool(settings.get("secret_objectives", false))
-	crown_seat = 0 if (game_mode == Config.GAME_MODE_KING and not lobby_seats.is_empty()) else -1
+	crown_seat = -1
 	crown_turns_held = 0
 	active_chaos_id = ""
 	chaos_invert_turns = 0
+	raid_phase = 1
+	raid_telegraph = "TEMPEST_SWEEP" if game_mode == Config.GAME_MODE_RAID else ""
 	turn_timeout_sec = clampf(float(settings.get("turn_timer_sec", Config.TURN_TIMEOUT_SEC)), Config.TURN_TIMEOUT_MIN, Config.TURN_TIMEOUT_MAX)
 	cinematic_pause_timer = 0.0
 	seats.clear()
@@ -91,8 +97,9 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 			char_id = str(Config.get_character_for_archetype(str(arch.get("id", "GUILLOTINE_ACES"))).get("id", "CHAR_GUILLOTINE"))
 		var is_raid_boss := (game_mode == Config.GAME_MODE_RAID and i == lobby_seats.size() - 1)
 		var team_id := (1 if is_raid_boss else 0) if game_mode == Config.GAME_MODE_RAID else ((i % 2) if game_mode == Config.GAME_MODE_2V2 else i)
-		var start_hp := 260 if is_raid_boss else Config.START_HP
-		var start_sh := 30 if is_raid_boss else (Config.START_SHIELDS + (20 if i == crown_seat else 0))
+		var raiders_cnt := maxi(1, lobby_seats.size() - 1)
+		var start_hp := (140 + 60 * raiders_cnt) if is_raid_boss else Config.START_HP
+		var start_sh := 30 if is_raid_boss else Config.START_SHIELDS
 		var sec_obj := {}
 		if secret_objectives_enabled and not Config.SECRET_OBJECTIVES.is_empty():
 			sec_obj = (Config.SECRET_OBJECTIVES[i % Config.SECRET_OBJECTIVES.size()] as Dictionary).duplicate(true)
@@ -330,6 +337,13 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 	s["surge_mult"] = 0.0
 
 	var raw_pts := int(score_res.get("final_score", 20))
+	if chaos_invert_turns > 0:
+		var inv_delta := 0
+		for pc_inv in played:
+			var ir := str(pc_inv.get("rank", ""))
+			if INVERTED_RANK_PTS.has(ir):
+				inv_delta += int(INVERTED_RANK_PTS[ir]) - int(pc_inv.get("pts", 10))
+		raw_pts = maxi(10, raw_pts + inv_delta)
 	var x_prod := float(score_res.get("x_mult_product", 1.0))
 	if not used_blood_seal and not used_hollow_mask and not ("SPEC_GAMBLER" in power_ids) and x_prod > Config.MP_PASSIVE_MULT_CAP:
 		raw_pts = int(round(float(raw_pts) * (Config.MP_PASSIVE_MULT_CAP / x_prod)))
@@ -927,10 +941,8 @@ func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shield
 			return
 	var left := dmg
 	if not att_s.is_empty():
-		if game_mode == Config.GAME_MODE_KING and int(att_s.get("seat_idx", -1)) == crown_seat:
-			left = int(round(float(left) * 1.25))
-		if chaos_invert_turns > 0:
-			left += 6
+		if game_mode == Config.GAME_MODE_KING and crown_seat >= 0 and int(att_s.get("seat_idx", -1)) == crown_seat:
+			left = int(round(float(left) * 1.15))
 	if not bypass_shields:
 		if "REL_IRON_BOOT" in tgt_s.get("passive_relics", []) and left > 4:
 			left = maxi(1, int(round(float(left) * 0.75)))
@@ -959,12 +971,41 @@ func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shield
 			_grant_bonus_item(att_s)
 		if pending_draw_stack > 0:
 			pending_draw_stack = 0
-	if game_mode == Config.GAME_MODE_KING and int(tgt_s.get("seat_idx", -1)) == crown_seat and not att_s.is_empty() and int(att_s.get("seat_idx", -1)) != crown_seat:
-		if dmg >= 25 or not bool(tgt_s["alive"]):
-			crown_seat = int(att_s["seat_idx"])
+	if game_mode == Config.GAME_MODE_KING and not att_s.is_empty():
+		var att_idx_k := int(att_s.get("seat_idx", -1))
+		var tgt_idx_k := int(tgt_s.get("seat_idx", -1))
+		if crown_seat == -1 and att_idx_k >= 0 and att_idx_k != tgt_idx_k and dmg >= 18:
+			crown_seat = att_idx_k
 			crown_turns_held = 0
 			att_s["crown_usurps"] = int(att_s.get("crown_usurps", 0)) + 1
-			banner_text = "%s usurped the Crown!" % str(att_s["name"])
+			banner_text = "%s claimed the Unclaimed Crown!" % str(att_s["name"])
+			broadcast_vfx_event.emit({"type": "CROWN_USURPED", "seat": crown_seat, "name": str(att_s["name"]), "claimed": true})
+		elif crown_seat >= 0 and tgt_idx_k == crown_seat and att_idx_k != crown_seat:
+			if dmg >= 22 or not bool(tgt_s["alive"]):
+				crown_seat = att_idx_k
+				crown_turns_held = 0
+				att_s["crown_usurps"] = int(att_s.get("crown_usurps", 0)) + 1
+				att_s["gold"] = int(att_s.get("gold", 0)) + 30
+				att_s["shields"] = int(att_s.get("shields", 0)) + 10
+				banner_text = "%s usurped the Crown (+30 Fl, +10 Shd)!" % str(att_s["name"])
+				broadcast_vfx_event.emit({"type": "CROWN_USURPED", "seat": crown_seat, "name": str(att_s["name"]), "claimed": false})
+	if bool(tgt_s.get("is_raid_boss", false)) and bool(tgt_s.get("alive", false)):
+		_evaluate_raid_boss_phase(tgt_s)
+
+func _evaluate_raid_boss_phase(boss_s: Dictionary) -> void:
+	var hp_r := float(int(boss_s.get("hp", 1))) / float(maxi(1, int(boss_s.get("max_hp", 1))))
+	if raid_phase < 2 and hp_r <= 0.65:
+		raid_phase = 2
+		raid_telegraph = "INVERT_PULSE"
+		boss_s["shields"] = int(boss_s.get("shields", 0)) + 15
+		banner_text = "The Keeper Phase 2: Ink Overload (+15 Shd)!"
+		broadcast_vfx_event.emit({"type": "RAID_PHASE_SHIFT", "phase": 2, "telegraph": raid_telegraph, "seat": int(boss_s["seat_idx"])})
+	elif raid_phase < 3 and hp_r <= 0.30:
+		raid_phase = 3
+		raid_telegraph = "EXECUTION_GAZE"
+		boss_s["whetstone_stacks"] = int(boss_s.get("whetstone_stacks", 0)) + 1
+		banner_text = "The Keeper Phase 3: Final Ledger Fury!"
+		broadcast_vfx_event.emit({"type": "RAID_PHASE_SHIFT", "phase": 3, "telegraph": raid_telegraph, "seat": int(boss_s["seat_idx"])})
 
 
 func _grant_bonus_item(s: Dictionary) -> void:
@@ -1345,9 +1386,45 @@ func _queue_bot_if_needed() -> void:
 		bot_think_timer = 1.15
 
 
+func _pick_raid_highest_threat(boss_idx: int) -> int:
+	var best_idx := -1
+	var best_threat := -999
+	for s in seats:
+		var si := int(s.get("seat_idx", -1))
+		if si != boss_idx and bool(s.get("alive", false)) and not are_allies(boss_idx, si):
+			var score := int(s.get("total_dmg", 0)) * 2 + int(s.get("hp", 0))
+			if score > best_threat:
+				best_threat = score
+				best_idx = si
+	return best_idx
+
+
 func _perform_bot_turn(s: Dictionary) -> void:
 	var my_idx := int(s["seat_idx"])
 	var tgt := _pick_bot_target(my_idx)
+	if bool(s.get("is_raid_boss", false)):
+		match raid_telegraph:
+			"TEMPEST_SWEEP":
+				for rs in seats:
+					if int(rs["seat_idx"]) != my_idx and bool(rs["alive"]):
+						_apply_damage(s, rs, 8 + raid_phase * 2, false, false)
+				banner_text = "Keeper unleashed Tempest Sweep!"
+			"INVERT_PULSE":
+				chaos_invert_turns = 2
+				for rs2 in seats:
+					if int(rs2["seat_idx"]) != my_idx and bool(rs2["alive"]):
+						rs2["shields"] = maxi(0, int(rs2["shields"]) - 6)
+				banner_text = "Keeper triggered Invert Pulse!"
+			"EXECUTION_GAZE":
+				var threat_seat := _pick_raid_highest_threat(my_idx)
+				if threat_seat >= 0:
+					tgt = threat_seat
+					_apply_damage(s, seats[threat_seat], 14, false, false)
+					banner_text = "Execution Gaze marks %s!" % str(seats[threat_seat]["name"])
+		raid_telegraph = "EXECUTION_GAZE" if raid_phase >= 3 else ("INVERT_PULSE" if raid_phase == 2 else "TEMPEST_SWEEP")
+		if _check_match_winner():
+			return
+
 	# Occasionally fire an OP item first
 	if not s["items"].is_empty() and not bool(s.get("item_used_this_turn", false)) and rng.randf() < 0.45:
 		var it := Config.get_item_uid(s["items"][0], 0)
@@ -1369,6 +1446,12 @@ func _perform_bot_turn(s: Dictionary) -> void:
 			return
 		handle_draw_card(int(s["peer_id"]), my_idx)
 		return
+
+	if chaos_invert_turns > 0:
+		for inv_r in ["7", "8", "9"]:
+			if by_rank.has(inv_r) and _validate_play(s, by_rank[inv_r])["ok"]:
+				handle_play_cards(int(s["peer_id"]), my_idx, by_rank[inv_r], tgt, _pick_bot_suit(s))
+				return
 
 	# Priority 1: Play 3x/4x Ace Guillotine!
 	if by_rank.has("E") and by_rank["E"].size() >= 3:
@@ -1528,6 +1611,9 @@ func _sync_all() -> void:
 		"game_mode": game_mode,
 		"crown_seat": crown_seat,
 		"crown_turns_held": crown_turns_held,
+		"raid_phase": raid_phase,
+		"raid_telegraph": raid_telegraph,
+		"chaos_invert_turns": chaos_invert_turns,
 		"active_chaos_id": active_chaos_id,
 		"chaos_events": chaos_events_enabled,
 		"secret_objectives": secret_objectives_enabled,

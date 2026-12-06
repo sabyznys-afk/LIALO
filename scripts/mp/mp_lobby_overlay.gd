@@ -70,6 +70,7 @@ var _game_mode_btn: Button
 var _chaos_btn: Button
 var _secrets_btn: Button
 var _social_btn: Button
+var _social_backdrop: PanelContainer
 var _social_panel: PanelContainer
 var _friends_list_vb: VBoxContainer
 var _friend_name_edit: LineEdit
@@ -389,9 +390,11 @@ func _build_ui() -> void:
 		play_click_sfx.emit()
 		if is_instance_valid(_dev_settings_panel):
 			_dev_settings_panel.visible = false
-		if is_instance_valid(_social_panel):
+		if is_instance_valid(_social_backdrop):
 			_refresh_social_popover()
-			_social_panel.visible = not _social_panel.visible
+			_social_backdrop.visible = not _social_backdrop.visible
+			if is_instance_valid(_social_panel):
+				_social_panel.visible = _social_backdrop.visible
 	)
 	hdr_hb.add_child(_social_btn)
 
@@ -996,27 +999,47 @@ func _build_advanced_popover() -> void:
 	vb.add_child(dev_inspector_btn)
 
 func _build_social_popover() -> void:
+	_social_backdrop = PanelContainer.new()
+	_social_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_social_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_social_backdrop.visible = false
+	_social_backdrop.z_index = 20
+	_social_backdrop.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.01, 0.01, 0.015, 0.74), Color(0, 0, 0, 0), 0, 0, 0))
+	add_child(_social_backdrop)
+
+	var cen := CenterContainer.new()
+	cen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_social_backdrop.add_child(cen)
+
 	_social_panel = PanelContainer.new()
-	_social_panel.anchor_left = 1.0; _social_panel.anchor_right = 1.0
-	_social_panel.anchor_top = 0.0; _social_panel.anchor_bottom = 0.0
-	_social_panel.offset_left = -460; _social_panel.offset_right = -24
-	_social_panel.offset_top = 74; _social_panel.offset_bottom = 490
-	_social_panel.visible = false
-	_social_panel.z_index = 20
-	_social_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.06, 0.048, 0.040, 0.98), Color(0.76, 0.58, 0.26, 0.92), 2, 12, 14))
-	add_child(_social_panel)
+	_social_panel.custom_minimum_size = Vector2(480, 420)
+	_social_panel.visible = true
+	_social_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.06, 0.048, 0.040, 0.98), Color(0.76, 0.58, 0.26, 0.92), 2, 12, 16))
+	cen.add_child(_social_panel)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	_social_panel.add_child(vb)
 
+	var hdr_hb := HBoxContainer.new()
+	vb.add_child(hdr_hb)
 	var hdr := Label.new()
 	hdr.text = _tr_mp("COSMETIC TITLE, FRIENDS & BOUNTIES", "TITUL, PŘÁTELÉ A ÚKOLY")
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_apply_font(hdr, true)
 	hdr.add_theme_font_size_override("font_size", 13)
 	hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
-	vb.add_child(hdr)
+	hdr_hb.add_child(hdr)
+	var close_soc := Button.new()
+	close_soc.text = "✕"
+	close_soc.custom_minimum_size = Vector2(28, 28)
+	_style_tavern_btn(close_soc, Color(0.28, 0.11, 0.10, 0.95), Color(0.84, 0.36, 0.30, 0.86), false, 6, false)
+	close_soc.pressed.connect(func():
+		play_click_sfx.emit()
+		_social_backdrop.visible = false
+	)
+	hdr_hb.add_child(close_soc)
 
 	_title_cycle_btn = Button.new()
 	_title_cycle_btn.text = "Title: Wanderer"
@@ -1116,7 +1139,7 @@ func _refresh_social_popover() -> void:
 			jb.pressed.connect(func():
 				if is_instance_valid(ip_edit): ip_edit.text = cap_ip
 				if is_instance_valid(port_edit): port_edit.text = str(cap_port)
-				_social_panel.visible = false
+				if is_instance_valid(_social_backdrop): _social_backdrop.visible = false
 				_on_join_pressed()
 			)
 			rhb.add_child(jb)
@@ -1504,7 +1527,7 @@ func _on_lobby_updated(seats: Array, settings: Dictionary) -> void:
 		_room_code_str = str(settings["room_code"])
 	var rm := str(settings.get("rule_mode", Config.RULE_CAMPAIGN_VAULT))
 	if is_instance_valid(rule_btn):
-		rule_btn.text = ("Rules: Balanced Arena" if rm == Config.RULE_BALANCED_ARENA else "Rules: Campaign Vault")
+		rule_btn.text = _tr_mp("Rules: Balanced Arena", "Pravidla: Vyvážená aréna") if rm == Config.RULE_BALANCED_ARENA else _tr_mp("Rules: Campaign Vault", "Pravidla: Trezor kampaně")
 		Icons.apply_button_icon(rule_btn, "trophy" if rm == Config.RULE_BALANCED_ARENA else "shield", 15)
 	if is_instance_valid(_game_mode_btn):
 		var gm := str(settings.get("game_mode", Config.GAME_MODE_FFA))
@@ -1557,8 +1580,9 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			top_hb.add_child(Icons.make_icon_rect(seat_icon, 22, seat_col))
 
 			var name_lbl := Label.new()
-			var role_tag := "HOST" if si == 0 else ("BOT" if is_bot else "PLAYER")
-			name_lbl.text = "%s  [%s]" % [str(s["name"]), role_tag]
+			var raw_sname := str(s["name"]).replace(" [BOT]", "")
+			var role_tag := _tr_mp("HOST", "HOST") if si == 0 else (_tr_mp("BOT", "BOT") if is_bot else _tr_mp("PLAYER", "HRÁČ"))
+			name_lbl.text = "%s  [%s]" % [raw_sname, role_tag]
 			name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_apply_font(name_lbl, true)
 			name_lbl.add_theme_font_size_override("font_size", 16)
@@ -1577,7 +1601,7 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			var eff_dcfg := Config.sanitize_deck_cfg(raw_dcfg, rm)
 			var arch := Config.get_archetype(str(eff_dcfg.get("archetype_id", "GUILLOTINE_ACES")))
 			var info_lbl := Label.new()
-			info_lbl.text = "%s • %d Power • %d Relics" % [
+			info_lbl.text = _tr_mp("%s • %d Power • %d Relics", "%s • %d Spec. • %d Relikvií") % [
 				str(arch["name"]),
 				(eff_dcfg.get("power_cards", []) as Array).size(),
 				(eff_dcfg.get("table_relics", []) as Array).size()
@@ -1594,7 +1618,7 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			stamp.add_theme_stylebox_override("panel", _make_tavern_panel_sb(s_bg, s_bd, 1, 7, 5))
 			vb.add_child(stamp)
 			var r_lbl := Label.new()
-			r_lbl.text = "READY" if is_rdy else "WAITING..."
+			r_lbl.text = _tr_mp("READY", "PŘIPRAVEN") if is_rdy else _tr_mp("WAITING...", "ČEKÁNÍ...")
 			r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_apply_font(r_lbl, true)
 			r_lbl.add_theme_font_size_override("font_size", 12)
