@@ -6985,11 +6985,11 @@ func _hide_non_boss_headgear_meshes(head_piv: Node3D) -> void:
 
 func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personality: String = "") -> String:
 	match npc_personality:
-		"UNNAMED_SCRIBE": return "theodoric"
-		"UNINVITED_TAXMAN": return "prohibicia_guzik"
-		"NEARSIGHTED_SCRIBE": return "antika_khaemwaset"
+		"UNNAMED_SCRIBE": return "exp_unnamed_scribe"
+		"UNINVITED_TAXMAN": return "exp_vaelen"
+		"NEARSIGHTED_SCRIBE": return "exp_ptolemos"
 		"BUREAUCRAT_FILIBUSTER": return "rim_flavius"
-		"WEALTHY_BARON": return "stredovek_enrico"
+		"WEALTHY_BARON": return "exp_barnabas"
 		"SMUGGLER_RACER": return "objavy_bartholomew"
 		"CLUMSY_HIGHROLLER": return "prohibicia_nitti"
 		"ALCHEMIST_SAVANT": return "antika_hypatia"
@@ -7016,7 +7016,7 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personali
 			if tier == 2: return "prohibicia_warden"
 			return "prohibicia_guzik" if tier == 1 else "prohibicia_nitti"
 		"act_vi":
-			return "theodoric"
+			return "exp_unnamed_scribe"
 	return "stredovek_bohus"
 
 

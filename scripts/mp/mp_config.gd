@@ -71,9 +71,14 @@ const START_SHIELDS := 15
 const START_GOLD := 25
 const START_HAND_SIZE := 6
 const TURN_TIMEOUT_SEC := 35.0
-const TURN_TIMEOUT_MIN := 30.0
+const TURN_TIMEOUT_1V1_SEC := 22.0
+const TURN_TIMEOUT_MIN := 20.0
 const TURN_TIMEOUT_MAX := 45.0
 const PARRY_WINDOW_SEC := 2.6
+
+const DRAFT_NONE := "NONE"
+const DRAFT_TRIPLE := "TRIPLE_DRAFT"
+const DRAFT_MEGA := "MEGA_DRAFT"
 
 const MP_MAX_POWER_CARDS := 3
 const MP_MAX_MYTHIC_POWER_CARDS := 1
@@ -114,6 +119,11 @@ const CHARACTERS := [
 		"desc": "Hooded iron duelist with cyan visor & heavy steel pauldrons.",
 		"glb": "res://assets/models/mp/mp_char_guillotine.glb",
 		"default_arch": "GUILLOTINE_ACES",
+		"passive_id": "PASSIVE_EXECUTIONER",
+		"passive_name_key": "ui.mp.passive.executioner.name",
+		"passive_desc_key": "ui.mp.passive.executioner.desc",
+		"passive_name": "Headsman's Momentum",
+		"passive_desc": "2+ Ace/Knight slams or Executions deal +8 DMG (+12 Exec) & grant +6 Shield.",
 		"col": Color(0.32, 0.88, 1.0),
 	},
 	{
@@ -124,6 +134,11 @@ const CHARACTERS := [
 		"desc": "Crowned gilded noble wearing a Venetian porcelain half-mask.",
 		"glb": "res://assets/models/mp/mp_char_monarch.glb",
 		"default_arch": "MIRROR_MONARCH",
+		"passive_id": "PASSIVE_MONARCH",
+		"passive_name_key": "ui.mp.passive.monarch.name",
+		"passive_desc_key": "ui.mp.passive.monarch.desc",
+		"passive_name": "Royal Counter",
+		"passive_desc": "Starts with +10 Shield. Successful Parry deals +10 DMG & draws +1 card.",
 		"col": Color(1.0, 0.78, 0.28),
 	},
 	{
@@ -134,6 +149,11 @@ const CHARACTERS := [
 		"desc": "Horned harlequin trickster with brass bells & grinning mask.",
 		"glb": "res://assets/models/mp/mp_char_jester.glb",
 		"default_arch": "CHAOS_JESTER",
+		"passive_id": "PASSIVE_JESTER",
+		"passive_name_key": "ui.mp.passive.jester.name",
+		"passive_desc_key": "ui.mp.passive.jester.desc",
+		"passive_name": "Fool's Gambit",
+		"passive_desc": "Once/turn on Wild/Power/Thief play: +6 Chaos DMG to target & +5 Gold.",
 		"col": Color(0.95, 0.42, 0.78),
 	},
 	{
@@ -144,6 +164,11 @@ const CHARACTERS := [
 		"desc": "High-collared dark shadow-forged war-cloak & cracked silver visor.",
 		"glb": "res://assets/models/mp/mp_char_mistblade.glb",
 		"default_arch": "MISTBLADE_DUELIST",
+		"passive_id": "PASSIVE_MISTBLADE",
+		"passive_name_key": "ui.mp.passive.mistblade.name",
+		"passive_desc_key": "ui.mp.passive.mistblade.desc",
+		"passive_name": "Shroud Strike",
+		"passive_desc": "Playing any KNIGHT card grants +6 Shield & +5 piercing HP DMG.",
 		"col": Color(0.45, 0.94, 0.80),
 	},
 ]
@@ -553,3 +578,78 @@ static func evaluate_mp_bounties(bounties_state: Dictionary, event_ctx: Dictiona
 				newly.append(bid)
 		st[bid] = rec
 	return {"state": st, "newly_completed": newly}
+
+
+static func get_character_passive(char_id: String) -> Dictionary:
+	var c := get_character(char_id)
+	return {
+		"character_id": str(c.get("id", "CHAR_GUILLOTINE")),
+		"passive_id": str(c.get("passive_id", "PASSIVE_EXECUTIONER")),
+		"name_key": str(c.get("passive_name_key", "")),
+		"desc_key": str(c.get("passive_desc_key", "")),
+		"name": str(c.get("passive_name", "")),
+		"desc": str(c.get("passive_desc", "")),
+		"col": c.get("col", Color(0.96, 0.84, 0.44)),
+	}
+
+
+static func get_draft_power_pool() -> Array:
+	var out: Array = []
+	for p in Catalog.POWER_CARDS:
+		var pid := str(p.get("id", ""))
+		if pid == "" or (pid in Catalog.ARCHIVED_CARD_IDS):
+			continue
+		out.append({
+			"id": pid,
+			"category": "POWER",
+			"name": str(p.get("name", pid)),
+			"desc": str(p.get("desc", p.get("short", ""))),
+			"rarity": str(p.get("rarity", "Rare")),
+			"is_mythic": (str(p.get("rarity", "")) == "Mythic"),
+			"col": p.get("accent", Color(0.96, 0.80, 0.34)),
+		})
+	return out
+
+
+static func get_draft_item_pool() -> Array:
+	var out: Array = []
+	for k in MP_ITEMS.keys():
+		var it: Dictionary = MP_ITEMS[k]
+		out.append({
+			"id": str(k),
+			"category": "ITEM",
+			"name": str(it.get("name", k)),
+			"desc": str(it.get("short", "")),
+			"is_mythic": false,
+			"col": it.get("col", Color(0.86, 0.72, 0.36)),
+		})
+	for tr in Catalog.TABLE_RELICS:
+		var tid := str(tr.get("id", ""))
+		if tid == "":
+			continue
+		out.append({
+			"id": tid,
+			"category": "ITEM",
+			"name": str(tr.get("name", tid)),
+			"desc": str(tr.get("short", tr.get("desc", ""))),
+			"is_mythic": false,
+			"col": tr.get("col", Color(0.96, 0.78, 0.34)),
+		})
+	return out
+
+
+static func get_draft_passive_relic_pool() -> Array:
+	var out: Array = []
+	for rel in Catalog.RELICS:
+		var rid := str(rel.get("id", ""))
+		if rid == "" or (rid in Catalog.ARCHIVED_RELIC_IDS) or Catalog.is_relic_hidden(rid):
+			continue
+		out.append({
+			"id": rid,
+			"category": "RELIC",
+			"name": str(rel.get("name", rid)),
+			"desc": str(rel.get("desc", rel.get("short", ""))),
+			"is_mythic": false,
+			"col": Color(0.76, 0.64, 0.96),
+		})
+	return out

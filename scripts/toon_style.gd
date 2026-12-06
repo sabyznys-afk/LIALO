@@ -99,6 +99,37 @@ static func clear_caches() -> void:
 	_outline_cache.clear()
 	_tex_cache.clear()
 
+static func evict_texture(path: String) -> void:
+	if _tex_cache.has(path):
+		_tex_cache.erase(path)
+
+static func clear_era_textures(keep_era: String = "") -> int:
+	var keep_low := keep_era.to_lower()
+	var removed := 0
+	var keys := _tex_cache.keys()
+	for k_v in keys:
+		var k := str(k_v)
+		var kl := k.to_lower()
+		var is_heavy := ("assets/story/comics/" in kl) or ("assets/maps/" in kl) or ("assets/characters/25d" in kl)
+		if is_heavy and (keep_low == "" or not (keep_low in kl)):
+			_tex_cache.erase(k_v)
+			removed += 1
+	return removed
+
+static func trim_texture_cache(max_entries: int = 96) -> int:
+	if _tex_cache.size() <= max_entries:
+		return 0
+	var removed := 0
+	var keys := _tex_cache.keys()
+	for k_v in keys:
+		if _tex_cache.size() <= max_entries:
+			break
+		var kl := str(k_v).to_lower()
+		if ("assets/story/comics/" in kl) or ("assets/maps/" in kl) or ("assets/characters/25d" in kl):
+			_tex_cache.erase(k_v)
+			removed += 1
+	return removed
+
 static func get_cache_stats() -> Dictionary:
 	return {
 		"mat": _mat_cache.size(),

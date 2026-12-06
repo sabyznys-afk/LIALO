@@ -28,6 +28,8 @@ static func get_default_data() -> Dictionary:
 		"player_uid": "",
 		"friends": [],
 		"bounties": {},
+		"unlocked_mp_milestones": [],
+		"last_daily_win_date": "",
 		"stats": {
 			"wins": 0,
 			"losses": 0,
@@ -37,6 +39,8 @@ static func get_default_data() -> Dictionary:
 			"best_streak": 0,
 			"ranked_wins": 0,
 			"ranked_losses": 0,
+			"draft_wins": 0,
+			"draft_losses": 0,
 		},
 		"recent_players": [],
 	}
@@ -67,6 +71,13 @@ static func load_data(path_override: String = "") -> Dictionary:
 						if fi is Dictionary:
 							f_arr.append((fi as Dictionary).duplicate(true))
 				out["friends"] = f_arr
+			elif k == "unlocked_mp_milestones":
+				var m_arr: Array = []
+				var raw_m: Variant = d.get("unlocked_mp_milestones", [])
+				if raw_m is Array:
+					for mv in raw_m:
+						m_arr.append(str(mv))
+				out["unlocked_mp_milestones"] = m_arr
 			elif k == "bounties":
 				var raw_b: Variant = d.get("bounties", {})
 				if raw_b is Dictionary:
@@ -407,3 +418,103 @@ static func record_bounty_event(event_ctx: Dictionary, path_override: String = "
 	data["bounties"] = res["state"]
 	save_data(data, path_override)
 	return res.get("newly_completed", [])
+
+
+static func compute_elo_delta(my_elo: int, opp_elo: int, won: bool, k_factor: int = 28) -> int:
+	var expected := 1.0 / (1.0 + pow(10.0, float(opp_elo - my_elo) / 400.0))
+	var score := 1.0 if won else 0.0
+	return int(round(float(k_factor) * (score - expected)))
+
+
+static func get_rank_division(elo: int) -> Dictionary:
+	if elo >= 1600:
+		return {"id": "SOVEREIGN", "name": "Sovereign", "key": "ui.mp.rank.sovereign", "next_elo": 0, "icon": "crown", "col": Color(1.0, 0.84, 0.28)}
+	if elo >= 1400:
+		return {"id": "OBSIDIAN", "name": "Obsidian", "key": "ui.mp.rank.obsidian", "next_elo": 1600, "icon": "sword", "col": Color(0.55, 0.90, 1.0)}
+	if elo >= 1250:
+		return {"id": "GOLD", "name": "Gold", "key": "ui.mp.rank.gold", "next_elo": 1400, "icon": "trophy", "col": Color(0.96, 0.78, 0.32)}
+	if elo >= 1100:
+		return {"id": "SILVER", "name": "Silver", "key": "ui.mp.rank.silver", "next_elo": 1250, "icon": "shield", "col": Color(0.80, 0.86, 0.94)}
+	if elo >= 950:
+		return {"id": "BRONZE", "name": "Bronze", "key": "ui.mp.rank.bronze", "next_elo": 1100, "icon": "tavern", "col": Color(0.82, 0.56, 0.36)}
+	return {"id": "IRON", "name": "Iron", "key": "ui.mp.rank.iron", "next_elo": 950, "icon": "shield", "col": Color(0.62, 0.65, 0.70)}
+
+
+static func evaluate_mp_rewards(
+	won: bool,
+	is_ranked: bool,
+	is_draft: bool,
+	opp_elo: int = 1000,
+	is_bot_only: bool = false,
+	path_override: String = ""
+) -> Dictionary:
+	var data := load_data(path_override)
+	var st: Dictionary = data.get("stats", get_default_data()["stats"]).duplicate(true)
+	var cur_elo := int(st.get("elo", 1000))
+	var elo_delta := 0
+	if not is_bot_only:
+		elo_delta = compute_elo_delta(cur_elo, opp_elo, won, 28 if is_ranked else 14)
+	var new_elo := maxi(100, cur_elo + elo_delta)
+	st["elo"] = new_elo
+	if won:
+		st["wins"] = int(st.get("wins", 0)) + 1
+		if is_ranked and not is_bot_only:
+			st["ranked_wins"] = int(st.get("ranked_wins", 0)) + 1
+		if is_draft:
+			st["draft_wins"] = int(st.get("draft_wins", 0)) + 1
+	else:
+		st["losses"] = int(st.get("losses", 0)) + 1
+		if is_ranked and not is_bot_only:
+			st["ranked_losses"] = int(st.get("ranked_losses", 0)) + 1
+		if is_draft:
+			st["draft_losses"] = int(st.get("draft_losses", 0)) + 1
+
+	var florins := 35 if won else 15
+	if is_draft and won:
+		florins += 15
+	var today_str := Time.get_date_string_from_system()
+	var first_win_bonus := false
+	if won and str(data.get("last_daily_win_date", "")) != today_str:
+		first_win_bonus = true
+		florins += 25
+		data["last_daily_win_date"] = today_str
+	if is_bot_only:
+		florins = maxi(8, int(round(float(florins) * 0.5)))
+
+	var unlocked: Array = data.get("unlocked_mp_milestones", []).duplicate()
+	var newly: Array = []
+	var sword_unlocks: Array = []
+	var title_unlocks: Array = []
+	var tot_wins := int(st.get("wins", 0))
+	var dr_wins := int(st.get("draft_wins", 0))
+
+	var checks := [
+		{"id": "MP_WIN_5", "cond": tot_wins >= 5, "sword": "SWORD_CRIMSON", "title": "Tavern Challenger"},
+		{"id": "MP_WIN_15", "cond": tot_wins >= 15, "sword": "SWORD_GILDED", "title": "Duelist of Gold"},
+		{"id": "MP_WIN_30", "cond": tot_wins >= 30, "sword": "SWORD_DRAGON", "title": "Sovereign Blade"},
+		{"id": "MP_DRAFT_WIN_3", "cond": dr_wins >= 3, "sword": "", "title": "Draft Tactician"},
+	]
+	for chk in checks:
+		var mid := str(chk["id"])
+		if bool(chk["cond"]) and not (mid in unlocked):
+			unlocked.append(mid)
+			newly.append(mid)
+			if str(chk["sword"]) != "":
+				sword_unlocks.append(str(chk["sword"]))
+			if str(chk["title"]) != "":
+				title_unlocks.append(str(chk["title"]))
+
+	data["stats"] = st
+	data["unlocked_mp_milestones"] = unlocked
+	save_data(data, path_override)
+	return {
+		"elo_delta": elo_delta,
+		"new_elo": new_elo,
+		"division": get_rank_division(new_elo),
+		"florins_earned": florins,
+		"first_win_bonus": first_win_bonus,
+		"newly_unlocked_milestones": newly,
+		"sword_unlocks": sword_unlocks,
+		"title_unlocks": title_unlocks,
+		"total_wins": tot_wins,
+	}

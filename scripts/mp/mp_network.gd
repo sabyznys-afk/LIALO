@@ -7,6 +7,8 @@ extends Node
 const Config = preload("res://scripts/mp/mp_config.gd")
 const AuthorityScript = preload("res://scripts/mp/mp_authority.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
+const DraftEngineScript = preload("res://scripts/mp/mp_draft_engine.gd")
+const SteamBridgeScript = preload("res://scripts/mp/steam_mp_bridge.gd")
 
 signal lobby_updated(seats: Array, settings: Dictionary)
 signal status_changed(msg: String, is_err: bool)
@@ -22,12 +24,17 @@ signal returned_to_lobby()
 signal lobby_chat_received(sender_name: String, text: String)
 signal emote_received(seat_idx: int, sender_name: String, emote_id: String)
 signal ping_updated(rtt_ms: int)
+signal draft_started(pub_state: Dictionary)
+signal draft_updated(pub_state: Dictionary, priv_offers: Array)
+signal draft_finished()
 
 const CONNECT_TIMEOUT_SEC := 10.0
 
 var is_host: bool = false
 var in_session: bool = false
 var in_match: bool = false
+var in_draft: bool = false
+var transport_mode: String = "ENET"
 var my_peer_id: int = 1
 var my_seat_idx: int = 0
 var local_name: String = "Duelist"
@@ -39,10 +46,13 @@ var room_settings: Dictionary = {
 	"vista_era": "stredovek",
 	"match_mode": Config.MODE_UNRANKED,
 	"game_mode": Config.GAME_MODE_FFA,
+	"draft_mode": Config.DRAFT_NONE,
 	"chaos_events": false,
 	"secret_objectives": false,
 	"room_code": "",
 }
+var draft_engine: DraftEngineScript = null
+var steam_bridge: SteamBridgeScript = null
 var local_player_uid: String = ""
 var last_ping_ms: int = 0
 var _ping_accum: float = 0.0
@@ -74,6 +84,7 @@ func _ready() -> void:
 	name = "MpNetwork"
 	if local_player_uid.is_empty() and not bool(get_meta("skip_profile_write", false)):
 		local_player_uid = History.ensure_player_uid()
+	steam_bridge = SteamBridgeScript.new()
 
 func set_player_uid(uid: String) -> void:
 	local_player_uid = uid.strip_edges().substr(0, 32)
@@ -84,6 +95,10 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if steam_bridge != null:
+		steam_bridge.tick(delta)
+	if is_host and in_draft and draft_engine != null:
+		draft_engine.tick(delta)
 	if is_host and in_match and authority != null:
 		authority.tick(delta)
 	if in_session and not is_host and not _is_connecting:
@@ -364,6 +379,94 @@ func set_game_mode(gmode: String) -> void:
 	room_settings["game_mode"] = gmode
 	_broadcast_lobby()
 
+func set_draft_mode(dmode: String) -> void:
+	if not is_host:
+		return
+	if dmode in [Config.DRAFT_NONE, Config.DRAFT_TRIPLE, Config.DRAFT_MEGA]:
+		room_settings["draft_mode"] = dmode
+		_broadcast_lobby()
+
+func submit_draft_pick(choice_id: String) -> void:
+	if not in_session or not in_draft:
+		return
+	_rpc_client_draft_pick.rpc_id(1, my_seat_idx, choice_id)
+
+func submit_draft_ban(card_id: String) -> void:
+	if not in_session or not in_draft:
+		return
+	_rpc_client_draft_ban.rpc_id(1, my_seat_idx, card_id)
+
+func cancel_draft() -> void:
+	if is_host and in_draft:
+		in_draft = false
+		draft_engine = null
+		_rpc_return_to_lobby.rpc()
+		_broadcast_lobby()
+
+func host_steam_lobby(peer: MultiplayerPeer, player_name: String, deck_cfg: Dictionary, room_meta: Dictionary = {}) -> Error:
+	if peer == null:
+		return ERR_CANT_CREATE
+	leave_room(false)
+	transport_mode = "STEAM_P2P"
+	_connect_mp_signals()
+	multiplayer.multiplayer_peer = peer
+	is_host = true
+	in_session = true
+	in_match = false
+	in_draft = false
+	my_peer_id = 1
+	my_seat_idx = 0
+	local_name = player_name.strip_edges() if player_name.strip_edges() != "" else SteamBridgeScript.get_persona_name("Host")
+	local_deck_cfg = deck_cfg.duplicate(true)
+	if room_meta.has("draft_mode"):
+		room_settings["draft_mode"] = str(room_meta["draft_mode"])
+	if room_meta.has("match_mode"):
+		room_settings["match_mode"] = str(room_meta["match_mode"])
+	if room_meta.has("vista_era"):
+		room_settings["vista_era"] = str(room_meta["vista_era"])
+	room_settings["game_mode"] = Config.GAME_MODE_FFA
+	lobby_seats = [{
+		"seat_idx": 0,
+		"peer_id": 1,
+		"player_uid": local_player_uid,
+		"name": local_name,
+		"is_bot": false,
+		"ready": true,
+		"deck_cfg": Config.sanitize_deck_cfg(local_deck_cfg, str(room_settings.get("rule_mode", Config.RULE_CAMPAIGN_VAULT))),
+	}]
+	_broadcast_lobby()
+	status_changed.emit("Steam 1v1 Lobby Ready (Valve SDR Relay).", false)
+	return OK
+
+func join_steam_lobby(peer: MultiplayerPeer, player_name: String, deck_cfg: Dictionary) -> Error:
+	if peer == null:
+		return ERR_CANT_CONNECT
+	leave_room(false)
+	transport_mode = "STEAM_P2P"
+	_connect_mp_signals()
+	multiplayer.multiplayer_peer = peer
+	is_host = false
+	in_session = true
+	in_match = false
+	in_draft = false
+	_is_connecting = true
+	_connect_elapsed = 0.0
+	local_name = player_name.strip_edges() if player_name.strip_edges() != "" else SteamBridgeScript.get_persona_name("Duelist")
+	local_deck_cfg = deck_cfg.duplicate(true)
+	status_changed.emit("Connecting via Steam P2P...", false)
+	return OK
+
+func launch_1v1_bot_match(player_name: String, deck_cfg: Dictionary, draft_mode: String = Config.DRAFT_NONE, vista_era: String = "stredovek") -> Error:
+	var err := host_room(Config.DEFAULT_PORT, player_name, deck_cfg)
+	if err != OK:
+		return err
+	room_settings["game_mode"] = Config.GAME_MODE_FFA
+	room_settings["draft_mode"] = draft_mode
+	room_settings["vista_era"] = vista_era
+	add_test_bot()
+	start_match()
+	return OK
+
 func set_chaos_events(enabled: bool) -> void:
 	if not is_host:
 		return
@@ -495,6 +598,47 @@ func start_match() -> void:
 		if lobby_seats.size() < Config.MAX_PLAYERS and (lobby_seats.size() < 2 or not bool(lobby_seats.back().get("is_bot", false))):
 			add_test_bot()
 
+	var dmode := str(room_settings.get("draft_mode", Config.DRAFT_NONE))
+	if dmode in [Config.DRAFT_TRIPLE, Config.DRAFT_MEGA]:
+		_begin_draft_phase(dmode)
+		return
+
+	_launch_authority_match()
+
+
+func _begin_draft_phase(dmode: String) -> void:
+	in_draft = true
+	in_match = false
+	draft_engine = DraftEngineScript.new()
+	draft_engine.draft_updated.connect(_on_draft_engine_updated)
+	draft_engine.draft_completed.connect(_on_draft_engine_completed)
+	draft_engine.start_draft(dmode, lobby_seats, int(Time.get_unix_time_from_system()) + randi())
+
+
+func _on_draft_engine_updated(pub_state: Dictionary) -> void:
+	if not is_host:
+		return
+	for s in lobby_seats:
+		if bool(s.get("is_bot", false)):
+			continue
+		var pid := int(s.get("peer_id", 1))
+		var sidx := int(s.get("seat_idx", 0))
+		var priv := draft_engine.get_private_choices(sidx) if draft_engine != null else []
+		_rpc_sync_draft_state.rpc_id(pid, pub_state, priv)
+
+
+func _on_draft_engine_completed(final_cfgs: Dictionary) -> void:
+	in_draft = false
+	for s in lobby_seats:
+		var sidx := int(s.get("seat_idx", 0))
+		if final_cfgs.has(sidx):
+			s["deck_cfg"] = final_cfgs[sidx]
+	draft_engine = null
+	_rpc_finish_draft.rpc()
+	_launch_authority_match()
+
+
+func _launch_authority_match() -> void:
 	authority = AuthorityScript.new()
 	authority.broadcast_public_state.connect(func(st: Dictionary):
 		_rpc_sync_public_state.rpc(st)
@@ -996,3 +1140,44 @@ func _rpc_ping_req(client_t0: int) -> void:
 func _rpc_ping_ack(client_t0: int) -> void:
 	last_ping_ms = maxi(1, Time.get_ticks_msec() - client_t0)
 	ping_updated.emit(last_ping_ms)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sync_draft_state(pub_state: Dictionary, priv_offers: Array) -> void:
+	var was_in_draft := in_draft
+	in_draft = bool(pub_state.get("active", false))
+	if in_draft and not was_in_draft:
+		draft_started.emit(pub_state)
+	draft_updated.emit(pub_state, priv_offers)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_finish_draft() -> void:
+	in_draft = false
+	draft_finished.emit()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_client_draft_pick(seat_hint: int, choice_id: String) -> void:
+	if not multiplayer.is_server() or not in_draft or draft_engine == null:
+		return
+	var sender := _sender_peer()
+	var sidx := seat_hint
+	for s in lobby_seats:
+		if int(s.get("peer_id", 0)) == sender:
+			sidx = int(s.get("seat_idx", seat_hint))
+			break
+	draft_engine.submit_pick(sidx, choice_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_client_draft_ban(seat_hint: int, card_id: String) -> void:
+	if not multiplayer.is_server() or not in_draft or draft_engine == null:
+		return
+	var sender := _sender_peer()
+	var sidx := seat_hint
+	for s in lobby_seats:
+		if int(s.get("peer_id", 0)) == sender:
+			sidx = int(s.get("seat_idx", seat_hint))
+			break
+	draft_engine.submit_ban(sidx, card_id)

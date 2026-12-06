@@ -798,17 +798,17 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 			cm.top_radius = 0.095; cm.bottom_radius = 0.068; cm.height = 0.065
 			crown_prop.mesh = cm
 			crown_prop.material_override = Toon.pbr(Color(1.0, 0.84, 0.22), "", 0.20, 0.90)
-			crown_prop.position = Vector3(0.0, 0.74, 0.0)
+			crown_prop.position = Vector3(0.0, 0.67, 0.0)
 			crown_prop.visible = false
 			avatar.add_child(crown_prop)
 
 		var lbl := Label3D.new()
-		lbl.position = Vector3(0.0, 0.96, 0.02)
+		lbl.position = Vector3(0.0, 0.80, 0.14)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.no_depth_test = true
 		lbl.font_size = 18
 		lbl.outline_size = 5
-		lbl.pixel_size = 0.0016
+		lbl.pixel_size = 0.00142
 		lbl.visible = not is_local
 		sroot.add_child(lbl)
 
@@ -2189,6 +2189,13 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var c_sub := (LialoI18n.tr_text("%s seizes the Eternal Crown!", "%s bere Věčnou korunu!") if was_claim else LialoI18n.tr_text("%s dethrones the King (+30 Fl, +10 Shd)!", "%s sesadil Krále (+30 Fl, +10 Štít)!")) % cn
 			_append_combat_log("[color=#ffe066]%s[/color]" % c_sub)
 			_show_calligraphic_banner(c_title, c_sub, 3, 2.6)
+		"PASSIVE_TRIGGER":
+			var p_s := _get_pub_seat(int(evt.get("seat", -1)))
+			var p_cid := str(evt.get("char_id", "CHAR_GUILLOTINE"))
+			var p_info := Config.get_character_passive(p_cid)
+			var p_name := LialoI18n.tr_key(str(p_info.get("name_key", "")), {}, str(p_info.get("name", "Passive")))
+			var p_line := "%s: %s (+%d)" % [str(p_s.get("name", "Duelist")), p_name, int(evt.get("bonus", 0))]
+			_append_combat_log("[color=#99e6ff]★ %s[/color]" % p_line)
 
 
 func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:

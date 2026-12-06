@@ -1405,6 +1405,8 @@ func _preload_custom_card_faces() -> void:
 func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
 	current_screen = next_state
+	if prev_state != next_state:
+		Toon.trim_texture_cache(96)
 	splash_control.visible = (next_state == ScreenState.SPLASH)
 	if next_state == ScreenState.SPLASH and is_instance_valid(splash_control):
 		splash_control.move_to_front()
@@ -1732,6 +1734,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 	_last_match_details["achievements_unlocked"] = cons_res.get("achievements_unlocked", [])
 	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
 	last_victory_info["telemetry_summary"] = _last_match_details["telemetry_summary"]
+	run_profile["battles_since_tavern_event"] = int(run_profile.get("battles_since_tavern_event", 0)) + 1
 	Catalog.save_profile(run_profile)
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null:
@@ -2130,6 +2133,34 @@ func _open_region_map(era_id: String) -> void:
 	else:
 		if regional_map_25d:
 			regional_map_25d.open_region(era_id, run_profile, lang_code)
+	_update_map_synergy_pill(era_id, lang_code)
+	_maybe_auto_trigger_tavern_event(era_id)
+
+
+func _update_map_synergy_pill(era_id: String, lang_code: String) -> void:
+	var build_id := str(run_profile.get("selected_build_id", "GUILLOTINE_ACES"))
+	var b_loc := Catalog.get_deck_build_loc(build_id, lang_code)
+	var b_name := str(b_loc.get("name", build_id))
+	var loadout: Dictionary = run_profile.get("mp_loadout", {})
+	var p_cnt := (loadout.get("power_cards", []) as Array).size()
+	var r_cnt := (run_profile.get("equipped_relics", []) as Array).size()
+	var summary := "%s  •  Power %d/3  •  Relics %d/%d" % [b_name, p_cnt, r_cnt, Catalog.MAX_PASSIVE_RELICS]
+	if era_id == "objavy" and pirate_ocean_map_3d and pirate_ocean_map_3d.has_method("set_deck_synergy_summary"):
+		pirate_ocean_map_3d.set_deck_synergy_summary(summary)
+	elif regional_map_25d and regional_map_25d.has_method("set_deck_synergy_summary"):
+		regional_map_25d.set_deck_synergy_summary(summary)
+
+
+func _maybe_auto_trigger_tavern_event(era_id: String) -> void:
+	if DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+		return
+	if int(run_profile.get("battles_since_tavern_event", 0)) < 2:
+		return
+	if is_instance_valid(comic_player) and comic_player.visible:
+		return
+	if open_tavern_event_for_era(era_id):
+		run_profile["battles_since_tavern_event"] = 0
+		Catalog.save_profile(run_profile)
 
 func _enter_era_region_with_zoom(era_idx: int) -> void:
 	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)

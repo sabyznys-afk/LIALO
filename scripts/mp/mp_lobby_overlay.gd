@@ -67,8 +67,15 @@ var rule_btn: Button
 var vista_btn: Button
 var _room_mode_btn: Button
 var _game_mode_btn: Button
+var _draft_mode_btn: Button
 var _chaos_btn: Button
 var _secrets_btn: Button
+var _rank_badge_lbl: Label
+var _mm_find_btn: Button
+var _mm_steam_btn: Button
+var _mm_draft_btn: Button
+var _mm_bot_offer_btn: Button
+var _selected_draft_mode: String = Config.DRAFT_NONE
 var _social_btn: Button
 var _social_backdrop: PanelContainer
 var _social_panel: PanelContainer
@@ -151,6 +158,7 @@ func _ready() -> void:
 			mp_net.host_network_ready.connect(_on_host_network_ready)
 		if mp_net.has_signal("lobby_chat_received"):
 			mp_net.lobby_chat_received.connect(_on_lobby_chat_received)
+		_connect_steam_bridge_signals()
 		mp_net.session_closed.connect(func(_r: String):
 			_in_match_room = false
 			_refresh_controls()
@@ -455,8 +463,67 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 
 	var top_sp := Control.new()
 	top_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top_sp.size_flags_stretch_ratio = 0.35
+	top_sp.size_flags_stretch_ratio = 0.20
 	_entry_view.add_child(top_sp)
+
+	# 1v1 Quick Actions & Rank Division Bar
+	var qa_pan := PanelContainer.new()
+	qa_pan.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.095, 0.072, 0.052, 0.95), LialoTheme.BORDER_GOLD, 2, 10, 10))
+	_entry_view.add_child(qa_pan)
+	var qa_hb := HBoxContainer.new()
+	qa_hb.add_theme_constant_override("separation", 10)
+	qa_pan.add_child(qa_hb)
+
+	var st_now := History.get_player_stats()
+	var elo_now := int(st_now.get("elo", 1000))
+	var div_now := History.get_rank_division(elo_now)
+	_rank_badge_lbl = Label.new()
+	_rank_badge_lbl.text = "%s • %d ELO (%dW-%dL)" % [str(div_now.get("name", "Bronze")), elo_now, int(st_now.get("wins", 0)), int(st_now.get("losses", 0))]
+	_rank_badge_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_apply_font(_rank_badge_lbl, true)
+	_rank_badge_lbl.add_theme_font_size_override("font_size", 14)
+	_rank_badge_lbl.add_theme_color_override("font_color", div_now.get("col", LialoTheme.TEXT_GOLD))
+	qa_hb.add_child(_rank_badge_lbl)
+
+	_mm_find_btn = Button.new()
+	_mm_find_btn.text = LialoI18n.tr_key("ui.mp_lobby.find_1v1", {}, "FIND 1v1 ONLINE")
+	Icons.apply_button_icon(_mm_find_btn, "mp_target", 15)
+	_mm_find_btn.custom_minimum_size = Vector2(170, 36)
+	_style_tavern_btn(_mm_find_btn, Color(0.14, 0.24, 0.28, 0.96), Color(0.45, 0.88, 1.0, 0.92), true, 8)
+	_mm_find_btn.pressed.connect(_on_find_1v1_pressed)
+	qa_hb.add_child(_mm_find_btn)
+
+	_mm_steam_btn = Button.new()
+	_mm_steam_btn.text = LialoI18n.tr_key("ui.mp_lobby.invite_steam_1v1", {}, "INVITE FRIEND (STEAM)")
+	Icons.apply_button_icon(_mm_steam_btn, "crown", 15)
+	_mm_steam_btn.custom_minimum_size = Vector2(190, 36)
+	_style_tavern_btn(_mm_steam_btn, Color(0.22, 0.16, 0.08, 0.96), LialoTheme.BORDER_GOLD_BRIGHT, true, 8)
+	_mm_steam_btn.pressed.connect(_on_invite_steam_1v1_pressed)
+	qa_hb.add_child(_mm_steam_btn)
+
+	_mm_draft_btn = Button.new()
+	_mm_draft_btn.text = LialoI18n.tr_key("ui.mp_lobby.draft_1v1_triple", {}, "1v1 TRIPLE DRAFT")
+	Icons.apply_button_icon(_mm_draft_btn, "cards", 15)
+	_mm_draft_btn.custom_minimum_size = Vector2(165, 36)
+	_style_tavern_btn(_mm_draft_btn, Color(0.24, 0.14, 0.28, 0.96), Color(0.84, 0.56, 0.96, 0.90), true, 8)
+	_mm_draft_btn.pressed.connect(_on_quick_draft_1v1_pressed)
+	qa_hb.add_child(_mm_draft_btn)
+
+	_mm_bot_offer_btn = Button.new()
+	_mm_bot_offer_btn.text = LialoI18n.tr_key("ui.mp_lobby.smart_bot_1v1", {}, "PLAY SMART BOT 1v1")
+	_mm_bot_offer_btn.custom_minimum_size = Vector2(165, 36)
+	_mm_bot_offer_btn.visible = false
+	_style_tavern_btn(_mm_bot_offer_btn, Color(0.18, 0.24, 0.14, 0.96), Color(0.56, 0.92, 0.52, 0.90), true, 8)
+	_mm_bot_offer_btn.pressed.connect(func():
+		play_click_sfx.emit()
+		if mp_net != null and mp_net.steam_bridge != null:
+			mp_net.steam_bridge.cancel_matchmaking()
+		_mm_bot_offer_btn.visible = false
+		if mp_net != null and mp_net.has_method("launch_1v1_bot_match"):
+			var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
+			mp_net.launch_1v1_bot_match(pname, mp_net.local_deck_cfg, _selected_draft_mode, _selected_vista_era)
+	)
+	qa_hb.add_child(_mm_bot_offer_btn)
 
 	var cards_hb := HBoxContainer.new()
 	cards_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -821,6 +888,24 @@ func _build_room_view(parent: VBoxContainer) -> void:
 			mp_net.set_secret_objectives(not cur)
 	)
 	rules_row3.add_child(_secrets_btn)
+
+	_draft_mode_btn = Button.new()
+	_draft_mode_btn.text = "Draft: OFF"
+	_draft_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_draft_mode_btn.custom_minimum_size = Vector2(0, 32)
+	_style_tavern_btn(_draft_mode_btn, Color(0.18, 0.12, 0.22, 0.94), Color(0.84, 0.56, 0.96, 0.86), false, 8)
+	_draft_mode_btn.pressed.connect(func():
+		if mp_net == null or not bool(mp_net.get("is_host")):
+			return
+		play_click_sfx.emit()
+		var order := [Config.DRAFT_NONE, Config.DRAFT_TRIPLE, Config.DRAFT_MEGA]
+		var cur := str(mp_net.room_settings.get("draft_mode", Config.DRAFT_NONE))
+		var nxt := str(order[(order.find(cur) + 1) % order.size()])
+		_selected_draft_mode = nxt
+		if mp_net.has_method("set_draft_mode"):
+			mp_net.set_draft_mode(nxt)
+	)
+	rules_row3.add_child(_draft_mode_btn)
 
 	# Compact Slim Table Chat
 	var chat_pan := PanelContainer.new()
@@ -1406,9 +1491,11 @@ func _push_deck_update() -> void:
 		var b_loc := Catalog.get_deck_build_loc(selected_arch_id, _lang)
 		var b_name := str(b_loc.get("name", selected_arch_id))
 		var sw_name := str(Catalog.get_sword_skin_loc(equipped_sword_id, _lang).get("name", equipped_sword_id))
-		_entry_deck_lbl.text = "%s: %s  •  Power %d/3  •  Relics %d/2  •  %s" % [
+		var pass_info := Config.get_character_passive(selected_char_id)
+		var pass_name := LialoI18n.tr_key(str(pass_info.get("name_key", "")), {}, str(pass_info.get("name", "")))
+		_entry_deck_lbl.text = "%s: %s (%s)  •  Power %d/3  •  Relics %d/2  •  %s" % [
 			_tr_mp("Active Build", "Balíček"),
-			b_name, selected_power_cards.size(), selected_table_relics.size(), sw_name
+			b_name, pass_name, selected_power_cards.size(), selected_table_relics.size(), sw_name
 		]
 
 
@@ -1541,6 +1628,15 @@ func _on_lobby_updated(seats: Array, settings: Dictionary) -> void:
 	if is_instance_valid(_secrets_btn):
 		var se := bool(settings.get("secret_objectives", false))
 		_secrets_btn.text = _tr_mp("Secrets: ON", "Tajné: ZAP") if se else _tr_mp("Secrets: OFF", "Tajné: VYP")
+	if is_instance_valid(_draft_mode_btn):
+		var dm := str(settings.get("draft_mode", Config.DRAFT_NONE))
+		_selected_draft_mode = dm
+		if dm == Config.DRAFT_TRIPLE:
+			_draft_mode_btn.text = LialoI18n.tr_key("ui.mp_lobby.draft_triple_lbl", {}, "Draft: Triple")
+		elif dm == Config.DRAFT_MEGA:
+			_draft_mode_btn.text = LialoI18n.tr_key("ui.mp_lobby.draft_mega_lbl", {}, "Draft: Mega")
+		else:
+			_draft_mode_btn.text = LialoI18n.tr_key("ui.mp_lobby.draft_off_lbl", {}, "Draft: OFF")
 	_refresh_controls()
 
 
@@ -1782,3 +1878,82 @@ func _refresh_controls() -> void:
 
 	if is_instance_valid(host_btn): host_btn.disabled = in_s
 	if is_instance_valid(join_btn): join_btn.disabled = in_s
+
+
+func _connect_steam_bridge_signals() -> void:
+	if mp_net == null or mp_net.get("steam_bridge") == null:
+		return
+	var sb: Object = mp_net.get("steam_bridge")
+	if sb.has_signal("matchmaking_tick") and not sb.is_connected("matchmaking_tick", Callable(self, "_on_steam_mm_tick")):
+		sb.connect("matchmaking_tick", Callable(self, "_on_steam_mm_tick"))
+	if sb.has_signal("matchmaking_found_lobby") and not sb.is_connected("matchmaking_found_lobby", Callable(self, "_on_steam_mm_found")):
+		sb.connect("matchmaking_found_lobby", Callable(self, "_on_steam_mm_found"))
+	if sb.has_signal("private_lobby_created") and not sb.is_connected("private_lobby_created", Callable(self, "_on_steam_priv_created")):
+		sb.connect("private_lobby_created", Callable(self, "_on_steam_priv_created"))
+	if sb.has_signal("steam_error") and not sb.is_connected("steam_error", Callable(self, "_on_steam_err")):
+		sb.connect("steam_error", Callable(self, "_on_steam_err"))
+
+
+func _on_find_1v1_pressed() -> void:
+	play_click_sfx.emit()
+	_persist_ui_prefs()
+	if mp_net == null or mp_net.get("steam_bridge") == null:
+		return
+	var sb: Object = mp_net.get("steam_bridge")
+	var st := History.get_player_stats()
+	sb.call("start_random_1v1_matchmaking", int(st.get("elo", 1000)), _selected_draft_mode, true)
+
+
+func _on_invite_steam_1v1_pressed() -> void:
+	play_click_sfx.emit()
+	_persist_ui_prefs()
+	if mp_net != null and mp_net.get("steam_bridge") != null and bool(mp_net.get("steam_bridge").call("is_steam_p2p_available")):
+		mp_net.get("steam_bridge").call("create_private_1v1_lobby", _selected_draft_mode, _selected_vista_era)
+		return
+	_is_bot_practice = false
+	_select_match_mode(Config.MODE_PRIVATE)
+	_on_host_pressed()
+	_copy_and_toast(_get_best_lan_invite_addr(), "LAN/VPN Invite")
+
+
+func _on_quick_draft_1v1_pressed() -> void:
+	play_click_sfx.emit()
+	_selected_draft_mode = Config.DRAFT_MEGA if _selected_draft_mode == Config.DRAFT_TRIPLE else Config.DRAFT_TRIPLE
+	if is_instance_valid(_mm_draft_btn):
+		_mm_draft_btn.text = LialoI18n.tr_key("ui.mp_lobby.draft_1v1_mega", {}, "1v1 MEGA DRAFT") if _selected_draft_mode == Config.DRAFT_MEGA else LialoI18n.tr_key("ui.mp_lobby.draft_1v1_triple", {}, "1v1 TRIPLE DRAFT")
+	if mp_net != null and mp_net.has_method("launch_1v1_bot_match"):
+		var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
+		mp_net.launch_1v1_bot_match(pname, mp_net.local_deck_cfg, _selected_draft_mode, _selected_vista_era)
+
+
+func _on_steam_mm_tick(_elapsed: float, status_txt: String, bot_ready: bool) -> void:
+	_on_status_changed(status_txt, false)
+	if is_instance_valid(_mm_bot_offer_btn):
+		_mm_bot_offer_btn.visible = bot_ready
+
+
+func _on_steam_mm_found(_lobby_id: int, host_steam_id: int, draft_mode: String, as_host: bool) -> void:
+	if mp_net == null:
+		return
+	var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
+	if as_host:
+		var peer := SteamMpBridge.create_steam_peer_host()
+		if peer != null:
+			mp_net.host_steam_lobby(peer, pname, mp_net.local_deck_cfg, {"draft_mode": draft_mode, "match_mode": Config.MODE_RANKED, "vista_era": _selected_vista_era})
+	else:
+		var peer := SteamMpBridge.create_steam_peer_client(host_steam_id)
+		if peer != null:
+			mp_net.join_steam_lobby(peer, pname, mp_net.local_deck_cfg)
+
+
+func _on_steam_priv_created(_lobby_id: int, _invite_sent: bool) -> void:
+	if mp_net == null:
+		return
+	var peer := SteamMpBridge.create_steam_peer_host()
+	if peer != null:
+		var pname := name_edit.text if is_instance_valid(name_edit) else _resolve_default_player_name()
+		mp_net.host_steam_lobby(peer, pname, mp_net.local_deck_cfg, {"draft_mode": _selected_draft_mode, "match_mode": Config.MODE_PRIVATE, "vista_era": _selected_vista_era})
+
+
+func _on_steam_err(msg: String) -> void:
+	_on_status_changed(msg, true)

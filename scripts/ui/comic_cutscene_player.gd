@@ -540,6 +540,7 @@ func _clear_panels() -> void:
 		for ch in _stage_area.get_children():
 			if ch != _folio_ornament:
 				ch.queue_free()
+	Toon.trim_texture_cache(80)
 
 
 static func _localize_speaker(spk: String, lang: String) -> String:

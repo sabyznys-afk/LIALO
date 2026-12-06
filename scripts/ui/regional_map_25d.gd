@@ -2,6 +2,7 @@ class_name RegionalMap25D
 extends Control
 
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const Toon := preload("res://scripts/toon_style.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal back_to_world_requested()
@@ -63,6 +64,7 @@ var _contracts_btn: Button
 var _event_btn: Button
 var _contracts_drawer: PanelContainer
 var _contracts_vbox: VBoxContainer
+var _synergy_pill_lbl: Label
 var _info_panel: PanelContainer
 var _info_city_lbl: Label
 var _info_opp_lbl: Label
@@ -568,7 +570,31 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 func close_region() -> void:
 	if is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
+	if is_instance_valid(_map_tex_rect):
+		_map_tex_rect.texture = null
+	Toon.clear_era_textures("")
 	hide()
+
+
+func set_deck_synergy_summary(summary_text: String) -> void:
+	if not is_instance_valid(_synergy_pill_lbl):
+		var syn_pan := PanelContainer.new()
+		syn_pan.name = "DeckSynergyPill"
+		syn_pan.anchor_left = 0.0
+		syn_pan.anchor_top = 0.0
+		syn_pan.offset_left = 22.0
+		syn_pan.offset_top = 74.0
+		syn_pan.offset_right = 460.0
+		syn_pan.offset_bottom = 104.0
+		syn_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		syn_pan.add_theme_stylebox_override("panel", _make_panel_style(Color(0.09, 0.068, 0.048, 0.88), Color(0.76, 0.58, 0.24, 0.78), 1, 8))
+		add_child(syn_pan)
+		_synergy_pill_lbl = Label.new()
+		_synergy_pill_lbl.add_theme_font_size_override("font_size", 12)
+		_synergy_pill_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+		_synergy_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		syn_pan.add_child(_synergy_pill_lbl)
+	_synergy_pill_lbl.text = summary_text
 
 func _toggle_contracts_drawer() -> void:
 	if is_instance_valid(_contracts_drawer):

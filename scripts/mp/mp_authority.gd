@@ -61,7 +61,8 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 	chaos_invert_turns = 0
 	raid_phase = 1
 	raid_telegraph = "TEMPEST_SWEEP" if game_mode == Config.GAME_MODE_RAID else ""
-	turn_timeout_sec = clampf(float(settings.get("turn_timer_sec", Config.TURN_TIMEOUT_SEC)), Config.TURN_TIMEOUT_MIN, Config.TURN_TIMEOUT_MAX)
+	var default_timeout := Config.TURN_TIMEOUT_1V1_SEC if lobby_seats.size() == 2 else Config.TURN_TIMEOUT_SEC
+	turn_timeout_sec = clampf(float(settings.get("turn_timer_sec", default_timeout)), Config.TURN_TIMEOUT_MIN, Config.TURN_TIMEOUT_MAX)
 	cinematic_pause_timer = 0.0
 	seats.clear()
 	discard_pile.clear()
@@ -99,7 +100,7 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 		var team_id := (1 if is_raid_boss else 0) if game_mode == Config.GAME_MODE_RAID else ((i % 2) if game_mode == Config.GAME_MODE_2V2 else i)
 		var raiders_cnt := maxi(1, lobby_seats.size() - 1)
 		var start_hp := (140 + 60 * raiders_cnt) if is_raid_boss else Config.START_HP
-		var start_sh := 30 if is_raid_boss else Config.START_SHIELDS
+		var start_sh := 30 if is_raid_boss else (Config.START_SHIELDS + (10 if char_id == "CHAR_MONARCH" else 0))
 		var sec_obj := {}
 		if secret_objectives_enabled and not Config.SECRET_OBJECTIVES.is_empty():
 			sec_obj = (Config.SECRET_OBJECTIVES[i % Config.SECRET_OBJECTIVES.size()] as Dictionary).duplicate(true)
@@ -138,6 +139,8 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 			"surge_mult": 0.0,
 			"shield_reflect_charges": 0,
 			"item_used_this_turn": false,
+			"jester_passive_used_turn": false,
+			"passive_id": str(Config.get_character_passive(char_id).get("passive_id", "")),
 			"revealed_turns": 0,
 			"ghost_cd": 0.0,
 			"draw_pile": raw_deck,
@@ -357,6 +360,25 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 		op_mult *= 1.85
 	var base_dmg := maxi(10, int(round(float(raw_pts) * 0.42 * op_mult)))
 
+	var tgt_s := _get_seat(tgt)
+	# Character Passive Triggers on Card Play
+	var p_char_id := str(s.get("character_id", "CHAR_GUILLOTINE"))
+	if p_char_id == "CHAR_GUILLOTINE" and ((ace_cnt + knight_cnt) >= 2 or ace_cnt >= 3):
+		var exec_bonus := 12 if ace_cnt >= 3 else 8
+		base_dmg += exec_bonus
+		s["shields"] = int(s["shields"]) + 6
+		broadcast_vfx_event.emit({"type": "PASSIVE_TRIGGER", "seat": turn_seat, "char_id": p_char_id, "bonus": exec_bonus})
+	elif p_char_id == "CHAR_MISTBLADE" and knight_cnt > 0 and not tgt_s.is_empty():
+		s["shields"] = int(s["shields"]) + 6
+		_apply_damage(s, tgt_s, 5, true)
+		broadcast_vfx_event.emit({"type": "PASSIVE_TRIGGER", "seat": turn_seat, "char_id": p_char_id, "bonus": 5})
+	elif p_char_id == "CHAR_JESTER" and not bool(s.get("jester_passive_used_turn", false)) and (thief_cnt > 0 or not power_ids.is_empty() or queen_cnt > 0):
+		s["jester_passive_used_turn"] = true
+		s["gold"] = int(s["gold"]) + 5
+		if not tgt_s.is_empty():
+			_apply_damage(s, tgt_s, 6)
+		broadcast_vfx_event.emit({"type": "PASSIVE_TRIGGER", "seat": turn_seat, "char_id": p_char_id, "bonus": 6})
+
 	# Only fire weapon sword/shield VFX for combos, Knight/classed plays, Power cards, or special ranks (7, K, E)
 	var has_sword := (cnt >= 2 or non_normal_cnt > 0 or seven_cnt > 0 or king_cnt > 0 or ace_cnt > 0 or not power_ids.is_empty())
 	var is_knight_vfx := (knight_cnt > 0)
@@ -389,7 +411,6 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 		s["knight_shield_charge"] = k_chg
 
 	# REL_FANG: Hearts Drain passive
-	var tgt_s := _get_seat(tgt)
 	if "REL_FANG" in passive_rels and not tgt_s.is_empty():
 		var drain_amt := int(score_res.get("rival_drain", 0))
 		if drain_amt > 0:
@@ -748,6 +769,10 @@ func handle_parry_response(peer_id: int, seat_idx_hint: int, choice: String) -> 
 				"dmg": dmg,
 			})
 			_apply_damage(tgt_s, att_s, dmg, true)
+			if str(tgt_s.get("character_id", "")) == "CHAR_MONARCH":
+				_apply_damage(tgt_s, att_s, 10, true)
+				_draw_one_for_seat(tgt_s)
+				broadcast_vfx_event.emit({"type": "PASSIVE_TRIGGER", "seat": tgt_idx, "char_id": "CHAR_MONARCH", "bonus": 10})
 			if _check_match_winner():
 				return
 			_advance_turn()
@@ -766,6 +791,10 @@ func handle_parry_response(peer_id: int, seat_idx_hint: int, choice: String) -> 
 				tgt_s["shields"] = int(tgt_s["shields"]) + 15
 				tgt_s["item_used_this_turn"] = false
 				extra_turn_seat = tgt_idx
+				if str(tgt_s.get("character_id", "")) == "CHAR_MONARCH":
+					_apply_damage(tgt_s, att_s, 10, true)
+					_draw_one_for_seat(tgt_s)
+					broadcast_vfx_event.emit({"type": "PASSIVE_TRIGGER", "seat": tgt_idx, "char_id": "CHAR_MONARCH", "bonus": 10})
 				banner_text = "TIME REWIND! %s negated the execution & took the turn!" % tgt_s["name"]
 				broadcast_vfx_event.emit({"type": "CHRONOS_SAVE", "seat": tgt_idx})
 				turn_seat = tgt_idx
@@ -1285,6 +1314,7 @@ func _advance_turn(extra_skips: int = 0) -> void:
 	var cur := _get_seat(turn_seat)
 	if not cur.is_empty():
 		cur["item_used_this_turn"] = false
+		cur["jester_passive_used_turn"] = false
 		if int(cur["mist_turns"]) > 0:
 			cur["mist_turns"] = int(cur["mist_turns"]) - 1
 		if int(cur["revealed_turns"]) > 0:
@@ -1563,6 +1593,7 @@ func _build_public_seats() -> Array:
 			"is_bot": bool(s["is_bot"]),
 			"archetype_name": str(s["archetype_name"]),
 			"character_id": str(s.get("character_id", "CHAR_GUILLOTINE")),
+			"passive_id": str(s.get("passive_id", "")),
 			"sword_skin": str(s["sword_skin"]),
 			"color": s["color"],
 			"hp": int(s["hp"]),

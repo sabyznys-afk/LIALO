@@ -45,6 +45,7 @@ var _contracts_btn: Button
 var _event_btn: Button
 var _contracts_drawer: PanelContainer
 var _contracts_vbox: VBoxContainer
+var _synergy_pill_lbl: Label
 var _info_panel: PanelContainer
 var _info_city_lbl: Label
 var _info_opp_lbl: Label
@@ -762,8 +763,29 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 func close_region() -> void:
 	if is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
+	Toon.clear_era_textures("")
 	set_process(false)
 	hide()
+
+
+func set_deck_synergy_summary(summary_text: String) -> void:
+	if not is_instance_valid(_synergy_pill_lbl) and is_instance_valid(_ui_overlay):
+		var syn_pan := PanelContainer.new()
+		syn_pan.name = "DeckSynergyPill"
+		syn_pan.anchor_left = 0.0
+		syn_pan.anchor_top = 0.0
+		syn_pan.offset_left = 22.0
+		syn_pan.offset_top = 74.0
+		syn_pan.offset_right = 460.0
+		syn_pan.offset_bottom = 104.0
+		syn_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		syn_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 10, 4))
+		_ui_overlay.add_child(syn_pan)
+		_synergy_pill_lbl = Label.new()
+		LialoTheme.apply_label(_synergy_pill_lbl, 12, LialoTheme.TEXT_IVORY, false)
+		syn_pan.add_child(_synergy_pill_lbl)
+	if is_instance_valid(_synergy_pill_lbl):
+		_synergy_pill_lbl.text = summary_text
 
 func _toggle_contracts_drawer() -> void:
 	if is_instance_valid(_contracts_drawer):

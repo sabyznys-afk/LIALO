@@ -10,6 +10,10 @@ signal title_equipped(title_id: String)
 var _active_tab: int = 0
 var _tab_buttons: Array[Button] = []
 var _tab_containers: Array[VBoxContainer] = []
+var _search_query: String = ""
+var _era_filter: String = "ALL"
+var _filterable_cards: Array[Control] = []
+var _era_filter_btns: Dictionary = {}
 
 func get_tab_count() -> int:
 	return 4
@@ -29,6 +33,25 @@ func set_active_tab(idx: int) -> void:
 			var accent := LialoTheme.BORDER_GOLD_BRIGHT if active else LialoTheme.BORDER_BRONZE
 			btn.add_theme_stylebox_override("normal", LialoTheme.make_button_style("hover" if active else "normal", accent, 6))
 			btn.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD if active else LialoTheme.TEXT_IVORY)
+
+
+func apply_filter(query: String, era_filter: String = "ALL") -> void:
+	_search_query = query.strip_edges().to_lower()
+	_era_filter = era_filter if era_filter != "" else "ALL"
+	var era_low := _era_filter.to_lower()
+	for k in _era_filter_btns.keys():
+		var eb: Button = _era_filter_btns[k]
+		if is_instance_valid(eb):
+			var act := (str(k) == _era_filter)
+			LialoTheme.apply_button(eb, LialoTheme.BORDER_GOLD_BRIGHT if act else LialoTheme.BORDER_BRONZE, true, 11, 5)
+	for c in _filterable_cards:
+		if not is_instance_valid(c):
+			continue
+		var stxt := str(c.get_meta("search_text", ""))
+		var cera := str(c.get_meta("era_id", "all")).to_lower()
+		var ok_q := _search_query.is_empty() or (_search_query in stxt)
+		var ok_e := (_era_filter == "ALL") or (cera == "all") or (cera == era_low) or (era_low in stxt)
+		c.visible = ok_q and ok_e
 
 func _make_wrap_label(txt: String, font_size: int = 13, col: Color = LialoTheme.TEXT_IVORY, is_display: bool = false) -> Label:
 	var lbl := Label.new()
@@ -82,13 +105,17 @@ func _populate_world_lore_tab(container: VBoxContainer, run_profile: Dictionary,
 		var is_open := (fid in unlocked)
 		var fc := _make_codex_card(LialoTheme.BORDER_GOLD if is_open else Color(0.28, 0.23, 0.18, 0.7))
 		var fvb: VBoxContainer = fc[1]
+		var card_ctrl: Control = fc[0]
 		var title_t := LialoI18n.tr_field(frag, "title_en", "title_cs", lang) if is_open else (LialoI18n.tr_text("[%s] Sealed Page", "[%s] Zapečetěná strana", lang) % fid)
 		if title_t.is_empty():
 			title_t = fid
 		fvb.add_child(_make_wrap_label(title_t, 13, LialoTheme.TEXT_GOLD if is_open else LialoTheme.TEXT_MUTED))
 		var body_t := LialoI18n.tr_field(frag, "body_en", "body_cs", lang) if is_open else LialoI18n.tr_field(frag, "source_hint_en", "source_hint_cs", lang)
 		fvb.add_child(_make_wrap_label(body_t, 12, LialoTheme.TEXT_IVORY if is_open else LialoTheme.TEXT_MUTED))
-		container.add_child(fc[0])
+		card_ctrl.set_meta("search_text", (fid + " " + title_t + " " + body_t).to_lower())
+		card_ctrl.set_meta("era_id", str(frag.get("era_id", "ALL")).to_lower())
+		_filterable_cards.append(card_ctrl)
+		container.add_child(card_ctrl)
 
 func _populate_factions_tab(container: VBoxContainer, run_profile: Dictionary, lang: String) -> void:
 	container.add_child(_make_wrap_label(LialoI18n.tr_text("HISTORICAL FACTIONS & REPUTATION", "HISTORICKÉ FRAKCE A REPUTACE", lang), 14, LialoTheme.TEXT_GOLD, true))
@@ -117,14 +144,19 @@ func _populate_factions_tab(container: VBoxContainer, run_profile: Dictionary, l
 	for ch_d in LoreCodexData.CHARACTER_DOSSIERS:
 		var cc := _make_codex_card(LialoTheme.BORDER_BRONZE)
 		var cvb: VBoxContainer = cc[1]
+		var c_ctrl: Control = cc[0]
 		var cname := LialoI18n.tr_field(ch_d, "name_en", "name_cs", lang)
 		var crole := LialoI18n.tr_field(ch_d, "role_en", "role_cs", lang)
+		var cbio := LialoI18n.tr_field(ch_d, "bio_en", "bio_cs", lang)
 		cvb.add_child(_make_wrap_label("%s — %s" % [cname, crole], 13, LialoTheme.TEXT_GOLD))
-		cvb.add_child(_make_wrap_label(LialoI18n.tr_field(ch_d, "bio_en", "bio_cs", lang), 12, LialoTheme.TEXT_IVORY))
+		cvb.add_child(_make_wrap_label(cbio, 12, LialoTheme.TEXT_IVORY))
 		if act_vi or unlocked_lore.size() >= 6:
 			var sec_prefix := LialoI18n.tr_text("Secret: ", "Tajemství: ", lang)
 			cvb.add_child(_make_wrap_label(sec_prefix + LialoI18n.tr_field(ch_d, "secret_en", "secret_cs", lang), 11, LialoTheme.TEXT_MUTED))
-		container.add_child(cc[0])
+		c_ctrl.set_meta("search_text", (cname + " " + crole + " " + cbio).to_lower())
+		c_ctrl.set_meta("era_id", str(ch_d.get("era_id", "ALL")).to_lower())
+		_filterable_cards.append(c_ctrl)
+		container.add_child(c_ctrl)
 
 func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionary, lang: String) -> void:
 	var summary := AchievementManager.get_completion_summary(run_profile)
@@ -188,7 +220,11 @@ func _populate_achievements_tab(container: VBoxContainer, run_profile: Dictionar
 		avb.add_child(_make_wrap_label(adesc, 12, LialoTheme.TEXT_IVORY if done else LialoTheme.TEXT_MUTED))
 		var treward := LialoI18n.tr_field(ach, "reward_title_en", "reward_title_cs", lang)
 		avb.add_child(_make_wrap_label(LialoI18n.tr_text("Title: ", "Titul: ", lang) + treward, 11, LialoTheme.CLASS_MERCHANT if done else LialoTheme.TEXT_MUTED))
-		container.add_child(ac[0])
+		var a_ctrl: Control = ac[0]
+		a_ctrl.set_meta("search_text", (aid + " " + atitle + " " + adesc + " " + treward).to_lower())
+		a_ctrl.set_meta("era_id", "ALL")
+		_filterable_cards.append(a_ctrl)
+		container.add_child(a_ctrl)
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
@@ -219,6 +255,8 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		ch.queue_free()
 	_tab_buttons.clear()
 	_tab_containers.clear()
+	_filterable_cards.clear()
+	_era_filter_btns.clear()
 
 	_populate_seals_legacy_body(run_profile, lang)
 	var seal_nodes := get_children().duplicate()
@@ -253,6 +291,46 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		tc.add_theme_constant_override("separation", 8)
 		add_child(tc)
 		_tab_containers.append(tc)
+
+	# Search & Era Filter Bar
+	var filt_hb := HFlowContainer.new()
+	filt_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filt_hb.add_theme_constant_override("h_separation", 6)
+	filt_hb.add_theme_constant_override("v_separation", 4)
+	add_child(filt_hb)
+	move_child(filt_hb, tab_bar.get_index() + 1)
+
+	var search_le := LineEdit.new()
+	search_le.placeholder_text = LialoI18n.tr_key("ui.codex.search_placeholder", {}, "Search Lore, Characters, Achievements...")
+	search_le.custom_minimum_size = Vector2(240, 30)
+	search_le.add_theme_font_override("font", LialoTheme.body_font())
+	search_le.add_theme_font_size_override("font_size", 12)
+	search_le.text = _search_query
+	search_le.text_changed.connect(func(new_q: String):
+		apply_filter(new_q, _era_filter)
+	)
+	filt_hb.add_child(search_le)
+
+	var era_chips := [
+		["ALL", LialoI18n.tr_key("ui.codex.era_all", {}, "All")],
+		["antika", "Antika"],
+		["rim", "Řím"],
+		["stredovek", "Středověk"],
+		["objavy", "Piráti"],
+		["prohibicia", "Prohibice"],
+		["act_vi", "Act VI"],
+	]
+	for ec in era_chips:
+		var eid := str(ec[0])
+		var eb := Button.new()
+		eb.text = str(ec[1])
+		eb.custom_minimum_size = Vector2(0, 28)
+		LialoTheme.apply_button(eb, LialoTheme.BORDER_GOLD_BRIGHT if eid == _era_filter else LialoTheme.BORDER_BRONZE, true, 11, 5)
+		eb.pressed.connect(func():
+			apply_filter(_search_query, eid)
+		)
+		filt_hb.add_child(eb)
+		_era_filter_btns[eid] = eb
 
 	# Tab 0: Act VI Banner + preserved Seals & Story Replay nodes
 	var act_vi := LoreCodexData.is_act_vi_unlocked(run_profile)
