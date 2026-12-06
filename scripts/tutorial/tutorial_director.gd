@@ -15,6 +15,10 @@ const LESSON_ORDER: Array[String] = [
 ]
 
 const LESSON_REWARD_GOLD := 25
+const MIN_SHORT_READ_SEC := 3.0
+const MAX_AUTO_ADVANCE_SEC := 3.7
+const CONTINUE_REQUIRED_CHAR_THRESHOLD := 88
+const BLOCKED_SPAM_COOLDOWN_MSEC := 650
 
 var active_lesson_id: String = ""
 var current_step_idx: int = 0
@@ -22,6 +26,8 @@ var paused: bool = false
 var hint_shown: bool = false
 var mistake_count: int = 0
 var last_tactical_choice_card: Dictionary = {}
+var _last_blocked_sig: String = ""
+var _last_blocked_msec: int = -10000
 
 
 static func get_lesson_catalog(lang: String = "en") -> Array[Dictionary]:
@@ -123,6 +129,40 @@ func start_lesson(lesson_id: String) -> void:
 	hint_shown = false
 	mistake_count = 0
 	last_tactical_choice_card.clear()
+	reset_step_feedback_state()
+
+
+func reset_step_feedback_state() -> void:
+	_last_blocked_sig = ""
+	_last_blocked_msec = -10000
+
+
+static func compute_reading_policy(title_txt: String, body_txt: String, importance: String = "normal", force_continue: bool = false) -> Dictionary:
+	var combined := ("%s %s" % [title_txt.strip_edges(), body_txt.strip_edges()]).strip_edges()
+	var char_len: int = combined.length()
+	var est_read: float = clampf(2.4 + float(char_len) * 0.018, MIN_SHORT_READ_SEC, 6.5)
+	var needs_continue: bool = force_continue or (importance == "high") or (char_len >= CONTINUE_REQUIRED_CHAR_THRESHOLD)
+	var auto_sec: float = 0.0 if needs_continue else clampf(est_read, MIN_SHORT_READ_SEC, MAX_AUTO_ADVANCE_SEC)
+	return {
+		"require_continue": needs_continue,
+		"auto_advance_sec": auto_sec,
+		"min_read_sec": est_read,
+		"char_length": char_len,
+	}
+
+
+static func compute_nudge_duration(body_txt: String) -> float:
+	return clampf(3.2 + float(body_txt.strip_edges().length()) * 0.028, 3.5, 6.5)
+
+
+func get_step_allowlist(lang: String = "en") -> Array[String]:
+	var spec := get_current_step_spec(lang)
+	var raw: Variant = spec.get("allowed_actions", [])
+	var out: Array[String] = []
+	if raw is Array:
+		for item in (raw as Array):
+			out.append(str(item))
+	return out
 
 
 func get_step_count() -> int:
@@ -147,6 +187,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				0:
 					return {
 						"expected_action": "play_suit_match",
+						"allowed_actions": ["play_card"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "card_rank",
 						"target_rank": "10",
 						"badge": LialoI18n.tr_text("LESSON 1 • 1/4", "LEKCE 1 • 1/4", lang),
@@ -159,6 +202,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				1:
 					return {
 						"expected_action": "play_rank_match",
+						"allowed_actions": ["play_card"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "card_rank",
 						"target_rank": "K",
 						"badge": LialoI18n.tr_text("LESSON 1 • 2/4", "LEKCE 1 • 2/4", lang),
@@ -171,6 +217,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				2:
 					return {
 						"expected_action": "draw_card",
+						"allowed_actions": ["draw_card"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "draw_deck",
 						"target_rank": "",
 						"badge": LialoI18n.tr_text("LESSON 1 • 3/4", "LEKCE 1 • 3/4", lang),
@@ -183,6 +232,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				3:
 					return {
 						"expected_action": "play_finish_hand",
+						"allowed_actions": ["play_card"],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "any_playable",
 						"target_rank": "10",
 						"badge": LialoI18n.tr_text("LESSON 1 • 4/4", "LEKCE 1 • 4/4", lang),
@@ -195,6 +247,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				_:
 					return {
 						"expected_action": "complete",
+						"allowed_actions": [],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "none",
 						"target_rank": "",
 						"badge": LialoI18n.tr_text("LESSON 1 • DONE", "LEKCE 1 • HOTOVO", lang),
@@ -209,6 +264,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				0:
 					return {
 						"expected_action": "play_seven",
+						"allowed_actions": ["play_card"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "card_rank",
 						"target_rank": "7",
 						"badge": LialoI18n.tr_text("LESSON 2 • 1/4", "LEKCE 2 • 1/4", lang),
@@ -221,6 +279,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				1:
 					return {
 						"expected_action": "play_queen_suit",
+						"allowed_actions": ["play_card", "choose_suit"],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "card_rank",
 						"target_rank": "H",
 						"badge": LialoI18n.tr_text("LESSON 2 • 2/4", "LEKCE 2 • 2/4", lang),
@@ -233,6 +294,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				2:
 					return {
 						"expected_action": "choose_tactical_card",
+						"allowed_actions": ["play_card"],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "tactical_pair",
 						"target_rank": "",
 						"badge": LialoI18n.tr_text("LESSON 2 • 3/4", "LEKCE 2 • 3/4", lang),
@@ -245,6 +309,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				3:
 					return {
 						"expected_action": "play_power_card",
+						"allowed_actions": ["play_card", "choose_suit"],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "power_card",
 						"target_rank": "PWR",
 						"badge": LialoI18n.tr_text("LESSON 2 • 4/4", "LEKCE 2 • 4/4", lang),
@@ -257,6 +324,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				_:
 					return {
 						"expected_action": "complete",
+						"allowed_actions": [],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "none",
 						"target_rank": "",
 						"badge": LialoI18n.tr_text("LESSON 2 • DONE", "LEKCE 2 • HOTOVO", lang),
@@ -271,6 +341,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				0:
 					return {
 						"expected_action": "slam_eight_combo",
+						"allowed_actions": ["stage_card", "slam_combo"],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "combo_rank",
 						"target_rank": "8",
 						"badge": LialoI18n.tr_text("LESSON 3 • 1/2", "LEKCE 3 • 1/2", lang),
@@ -283,6 +356,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				1:
 					return {
 						"expected_action": "slam_ace_combo",
+						"allowed_actions": ["stage_card", "slam_combo"],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "combo_rank",
 						"target_rank": "E",
 						"badge": LialoI18n.tr_text("LESSON 3 • 2/2", "LEKCE 3 • 2/2", lang),
@@ -295,6 +371,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				_:
 					return {
 						"expected_action": "complete",
+						"allowed_actions": [],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "none",
 						"target_rank": "",
 						"badge": LialoI18n.tr_text("LESSON 3 • DONE", "LEKCE 3 • HOTOVO", lang),
@@ -309,6 +388,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				0:
 					return {
 						"expected_action": "deck_inspect_card",
+						"allowed_actions": ["card_inspected"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "deck_cards",
 						"badge": LialoI18n.tr_text("LESSON 4 • 1/4", "LEKCE 4 • 1/4", lang),
 						"title": LialoI18n.tr_text("Inspect Any Card", "Prohlédni si kartu", lang),
@@ -320,6 +402,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				1:
 					return {
 						"expected_action": "deck_select_preset",
+						"allowed_actions": ["preset_applied", "card_inspected"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "deck_presets",
 						"badge": LialoI18n.tr_text("LESSON 4 • 2/4", "LEKCE 4 • 2/4", lang),
 						"title": LialoI18n.tr_text("Pick a Beginner Build", "Zvol šablonu balíčku", lang),
@@ -331,6 +416,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				2:
 					return {
 						"expected_action": "deck_customize_one",
+						"allowed_actions": ["class_changed", "power_equipped", "card_inspected", "preset_applied"],
+						"importance": "normal",
+						"require_continue": false,
 						"target_kind": "deck_customize",
 						"badge": LialoI18n.tr_text("LESSON 4 • 3/4", "LEKCE 4 • 3/4", lang),
 						"title": LialoI18n.tr_text("Tweak One Card", "Uprav jednu kartu", lang),
@@ -342,6 +430,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				3:
 					return {
 						"expected_action": "deck_launch_practice",
+						"allowed_actions": ["practice_duel", "deck_saved", "card_inspected", "class_changed", "power_equipped", "preset_applied"],
+						"importance": "high",
+						"require_continue": false,
 						"target_kind": "deck_practice",
 						"badge": LialoI18n.tr_text("LESSON 4 • 4/4", "LEKCE 4 • 4/4", lang),
 						"title": LialoI18n.tr_text("Play Your Build", "Vyzkoušej svůj balíček", lang),
@@ -353,6 +444,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 				_:
 					return {
 						"expected_action": "complete",
+						"allowed_actions": [],
+						"importance": "high",
+						"require_continue": true,
 						"target_kind": "none",
 						"badge": LialoI18n.tr_text("LESSON 4 • DONE", "LEKCE 4 • HOTOVO", lang),
 						"title": LialoI18n.tr_text("Deck Ready", "Balíček připraven", lang),
@@ -364,6 +458,9 @@ func get_current_step_spec(lang: String = "en") -> Dictionary:
 		"PRACTICE_DUEL":
 			return {
 				"expected_action": "practice_freeplay",
+				"allowed_actions": [],
+				"importance": "normal",
+				"require_continue": false,
 				"target_kind": "none",
 				"badge": LialoI18n.tr_text("PRACTICE DUEL", "CVIČNÝ DUEL", lang),
 				"title": LialoI18n.tr_text("Your Custom Deck Live", "Tvůj balíček v akci", lang),
@@ -381,9 +478,10 @@ func validate_attempt(attempt: Dictionary, lang: String = "en") -> Dictionary:
 	var exp_act := str(spec.get("expected_action", ""))
 	var act_type := str(attempt.get("action", ""))
 	if exp_act == "" or exp_act == "complete" or exp_act == "practice_freeplay":
-		return {"accepted": true, "spec": spec}
+		return {"accepted": true, "advances_step": false, "suppressed_spam": false, "spec": spec}
 
 	var ok := false
+	var advances_step := true
 	var nudge := ""
 	match exp_act:
 		"play_suit_match":
@@ -391,12 +489,17 @@ func validate_attempt(attempt: Dictionary, lang: String = "en") -> Dictionary:
 			if not ok:
 				if act_type == "draw_card":
 					nudge = LialoI18n.tr_text("No need to draw — ♥ 10 matches Hearts!", "Nemusíš lízat — ♥ 10 sedí na Srdce!", lang)
+				elif act_type == "stage_card":
+					nudge = LialoI18n.tr_text("Combos come in Lesson 3 — play the highlighted ♥ 10 directly.", "Komba přijdou v Lekci 3 — zahraj přímo zvýrazněnou ♥ 10.", lang)
 				else:
 					nudge = LialoI18n.tr_text("Play the highlighted ♥ 10 to match Hearts.", "Zahraj zvýrazněnou ♥ 10 na srdcovou barvu.", lang)
 		"play_rank_match":
 			ok = (act_type == "play_card") and bool(attempt.get("playable", false)) and str(attempt.get("rank", "")) == "K"
 			if not ok:
-				nudge = LialoI18n.tr_text("Match the King on top — click ♣ King.", "Přebij hodnotou — klikni na ♣ Krále.", lang)
+				if act_type == "draw_card":
+					nudge = LialoI18n.tr_text("You have a matching King — click ♣ King instead of drawing.", "Máš shodného Krále — klikni na ♣ Krále místo lízání.", lang)
+				else:
+					nudge = LialoI18n.tr_text("Match the King on top — click ♣ King.", "Přebij hodnotou — klikni na ♣ Krále.", lang)
 		"draw_card":
 			ok = (act_type == "draw_card")
 			if not ok:
@@ -412,6 +515,7 @@ func validate_attempt(attempt: Dictionary, lang: String = "en") -> Dictionary:
 		"play_queen_suit":
 			if act_type == "play_card":
 				ok = str(attempt.get("rank", "")) == "H"
+				advances_step = false
 				if not ok:
 					nudge = LialoI18n.tr_text("Click your Wild Queen (H) first.", "Klikni na Svrška (H).", lang)
 			elif act_type == "choose_suit":
@@ -419,6 +523,8 @@ func validate_attempt(attempt: Dictionary, lang: String = "en") -> Dictionary:
 				ok = (str(attempt.get("suit", "")) == "ZALUD") or (mistake_count >= 1)
 				if not ok:
 					nudge = LialoI18n.tr_text("Pick ♣ Acorns to match the cards in your hand (or click again to explore).", "Zvol ♣ Žaludy podle své ruky (nebo klikni znovu).", lang)
+			else:
+				nudge = LialoI18n.tr_text("Play your Wild Queen (H) first, then pick ♣ Acorns.", "Zahraj nejprve Svrška (H) a pak zvol ♣ Žaludy.", lang)
 		"choose_tactical_card":
 			var rk := str(attempt.get("rank", ""))
 			ok = (act_type == "play_card") and bool(attempt.get("playable", false)) and (rk in ["8", "10"])
@@ -429,46 +535,101 @@ func validate_attempt(attempt: Dictionary, lang: String = "en") -> Dictionary:
 		"play_power_card":
 			if act_type == "choose_suit":
 				ok = true
-			else:
-				ok = (act_type == "play_card") and str(attempt.get("power_id", "")) != ""
+			elif act_type == "play_card":
+				ok = str(attempt.get("power_id", "")) != ""
+				advances_step = false
 				if not ok:
 					nudge = LialoI18n.tr_text("Play the gold-framed Power Card in your hand.", "Zahraj zlatou Mocnou kartu z ruky.", lang)
+			else:
+				nudge = LialoI18n.tr_text("Play the gold-framed Power Card in your hand.", "Zahraj zlatou Mocnou kartu z ruky.", lang)
 		"slam_eight_combo":
-			var srks: Array = attempt.get("ranks", [])
-			ok = (act_type == "slam_combo") and srks.size() >= 2 and str(srks[0]) == "8"
-			if not ok:
-				nudge = LialoI18n.tr_text("Select BOTH 8s first, then Slam Combo (or press [W]).", "Označ OBĚ Osmičky a pak odpal Kombo (nebo [W]).", lang)
+			if act_type == "stage_card":
+				ok = str(attempt.get("rank", "")) == "8"
+				advances_step = false
+				if not ok:
+					nudge = LialoI18n.tr_text("Stage both matching Eights (8) for this combo.", "Označ pro toto kombo obě Osmičky (8).", lang)
+			else:
+				var srks: Array = attempt.get("ranks", [])
+				ok = (act_type == "slam_combo") and srks.size() >= 2 and str(srks[0]) == "8"
+				if not ok:
+					nudge = LialoI18n.tr_text("Select BOTH 8s first, then Slam Combo (or press [W]).", "Označ OBĚ Osmičky a pak odpal Kombo (nebo [W]).", lang)
 		"slam_ace_combo":
-			var arks: Array = attempt.get("ranks", [])
-			ok = (act_type == "slam_combo") and arks.size() >= 2 and str(arks[0]) == "E"
-			if not ok:
-				nudge = LialoI18n.tr_text("Select BOTH Aces (E) first, then Slam!", "Označ OBĚ Esa (E) a pak odpal Kombo!", lang)
+			if act_type == "stage_card":
+				ok = str(attempt.get("rank", "")) == "E"
+				advances_step = false
+				if not ok:
+					nudge = LialoI18n.tr_text("Stage both Aces (E) for the Knockout slam.", "Označ pro vyřazovací úder obě Esa (E).", lang)
+			else:
+				var arks: Array = attempt.get("ranks", [])
+				ok = (act_type == "slam_combo") and arks.size() >= 2 and str(arks[0]) == "E"
+				if not ok:
+					nudge = LialoI18n.tr_text("Select BOTH Aces (E) first, then Slam!", "Označ OBĚ Esa (E) a pak odpal Kombo!", lang)
 		"deck_inspect_card":
-			ok = (act_type in ["card_inspected", "preset_applied", "class_changed", "power_equipped"])
+			ok = (act_type == "card_inspected")
+			if not ok:
+				nudge = LialoI18n.tr_text("First, click any card on the left to inspect its guide.", "Nejdřív klikni na libovolnou kartu vlevo pro její popis.", lang)
 		"deck_select_preset", "deck_select_preset_or_class":
-			ok = (act_type in ["preset_applied", "class_changed"])
+			if act_type == "card_inspected":
+				ok = true
+				advances_step = false
+			else:
+				ok = (act_type == "preset_applied")
+				if not ok:
+					nudge = LialoI18n.tr_text("Select a beginner deck before continuing.", "Nejdřív vyber jednu ze začátečnických sestav nahoře.", lang)
 		"deck_customize_one", "deck_equip_power":
-			ok = (act_type in ["class_changed", "power_equipped"])
+			if act_type in ["card_inspected", "preset_applied"]:
+				ok = true
+				advances_step = false
+			else:
+				ok = (act_type in ["class_changed", "power_equipped"])
+				if not ok:
+					nudge = LialoI18n.tr_text("Change a card's Class or toggle a Power Card before testing.", "Změň třídu jedné karty nebo přepni Mocnou kartu před testem.", lang)
 		"deck_launch_practice", "deck_check_relic_or_seal":
-			ok = (act_type in ["practice_duel", "deck_saved"])
+			if act_type in ["card_inspected", "preset_applied", "class_changed", "power_equipped"]:
+				ok = true
+				advances_step = false
+			else:
+				ok = (act_type in ["practice_duel", "deck_saved"])
+				if not ok:
+					nudge = LialoI18n.tr_text("Click '⚔ Test Deck in Practice Duel' to play with your build.", "Klikni na '⚔ Vyzkoušet v cvičném duelu' a otestuj balíček.", lang)
 
 	if not ok:
-		mistake_count += 1
-		if mistake_count >= 2:
-			hint_shown = true
+		var now_msec: int = int(attempt.get("now_msec", Time.get_ticks_msec()))
+		var sig := "%s|%d|%s|%s|%s|%s" % [
+			active_lesson_id,
+			current_step_idx,
+			act_type,
+			str(attempt.get("rank", "")),
+			str(attempt.get("suit", "")),
+			str(attempt.get("card_idx", "")),
+		]
+		var suppressed_spam: bool = (sig == _last_blocked_sig) and ((now_msec - _last_blocked_msec) < BLOCKED_SPAM_COOLDOWN_MSEC)
+		_last_blocked_sig = sig
+		_last_blocked_msec = now_msec
+		if not suppressed_spam:
+			mistake_count += 1
+			if mistake_count >= 2:
+				hint_shown = true
 		var title_txt := LialoI18n.tr_text("Try this move instead", "Zkus tenhle tah", lang)
 		var final_body := str(spec.get("hint", "")) if (mistake_count >= 2 and str(spec.get("hint", "")) != "") else nudge
 		return {
 			"accepted": false,
+			"advances_step": false,
+			"suppressed_spam": suppressed_spam,
 			"nudge_level": mini(mistake_count, 3),
 			"offer_demo": mistake_count >= 3,
 			"nudge_title": title_txt,
 			"nudge_body": final_body,
+			"nudge_duration": compute_nudge_duration(final_body),
 			"spec": spec,
 		}
 
+	if advances_step:
+		reset_step_feedback_state()
 	return {
 		"accepted": true,
+		"advances_step": advances_step,
+		"suppressed_spam": false,
 		"spec": spec,
 	}
 

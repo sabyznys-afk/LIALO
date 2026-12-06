@@ -384,7 +384,11 @@ var _tut_nudge_pill: PanelContainer
 var _tut_nudge_lbl: Label
 var _tut_consequence_pending: bool = false
 var _tut_pending_consequence_text: String = ""
+var _tut_consequence_badge: String = ""
 var _tut_feedback_timer: float = 0.0
+var _tut_require_continue: bool = false
+var _tut_consequence_elapsed: float = 0.0
+var _tut_nudge_timer: float = 0.0
 var _tut_paused: bool = false
 var _match_unlock_tips_shown: int = 0
 var tutorial_step_badge_pill: PanelContainer
@@ -5668,9 +5672,10 @@ func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hol
 		action_caption_panel.visible = false
 		action_caption_ttl = 0.0
 		return
-	if _is_cinematic_playing():
-		# CinematicDirector owns its own full letterbox title/subtitle banner; avoid double-stacking.
+	if _is_cinematic_playing() or _is_interactive_lesson():
+		# CinematicDirector and Interactive Tutorial top strip own top-center; avoid double-stacking.
 		action_caption_panel.visible = false
+		action_caption_ttl = 0.0
 		return
 	if action_caption_tween and action_caption_tween.is_valid():
 		action_caption_tween.kill()
@@ -7898,6 +7903,9 @@ func _advance_tutorial_substep() -> void:
 		return
 	if _is_interactive_lesson():
 		_tut_feedback_timer = 0.0
+		_tut_require_continue = false
+		_tut_consequence_elapsed = 0.0
+		_tut_nudge_timer = 0.0
 		if _tut_consequence_pending:
 			_tut_consequence_pending = false
 			if _tutorial_director.current_step_idx >= _tutorial_director.get_step_count():
@@ -7998,6 +8006,9 @@ func _on_tut_skip_lesson_pressed() -> void:
 		return
 	emit_signal("play_sfx_requested", "ui_click")
 	_tut_feedback_timer = 0.0
+	_tut_require_continue = false
+	_tut_consequence_elapsed = 0.0
+	_tut_nudge_timer = 0.0
 	_tut_consequence_pending = false
 	_tut_paused = false
 	var skipped_id := active_tutorial_lesson_id
@@ -8008,16 +8019,18 @@ func _on_tut_skip_lesson_pressed() -> void:
 	emit_signal("tutorial_lesson_completed", skipped_id, 0)
 
 
-func _show_tut_nudge(title_txt: String, body_txt: String, is_warning: bool = true) -> void:
+func _show_tut_nudge(title_txt: String, body_txt: String, is_warning: bool = true, suppressed_spam: bool = false, custom_duration: float = -1.0) -> void:
 	if not is_instance_valid(_tut_nudge_pill) or not is_instance_valid(_tut_nudge_lbl):
-		_whisper_tutorial_nudge(body_txt)
+		if not suppressed_spam:
+			_whisper_tutorial_nudge(body_txt)
 		return
 	var sb := _tut_nudge_pill.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb:
 		sb.border_color = Color(0.96, 0.72, 0.28) if is_warning else Color(0.38, 0.88, 0.56)
 	_tut_nudge_lbl.text = "%s\n%s" % [title_txt, body_txt] if title_txt != "" else body_txt
+	_tut_nudge_lbl.custom_minimum_size = Vector2(410.0, 0.0)
 	_tut_nudge_pill.visible = true
-	UiMotion.pop_feedback(_tut_nudge_pill, 1.05)
+	_tut_nudge_timer = custom_duration if custom_duration > 0.0 else TutorialDirector.compute_nudge_duration(body_txt)
 	_layout_tutorial_ghost_center_panel(0.0)
 
 
@@ -8027,7 +8040,13 @@ func _deal_interactive_lesson_step(lesson_id: String, step_idx: int) -> void:
 	pending_skip = false
 	pending_skip_turns = 0
 	_tut_consequence_pending = false
+	_tut_require_continue = false
+	_tut_consequence_elapsed = 0.0
+	_tut_nudge_timer = 0.0
 	_tut_paused = false
+	if _tutorial_director != null:
+		_tutorial_director.paused = false
+		_tutorial_director.reset_step_feedback_state()
 	if is_instance_valid(_tut_nudge_pill):
 		_tut_nudge_pill.visible = false
 	for c in discard_pile_root.get_children():
@@ -8270,6 +8289,9 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 	if _boss_intent_pill: _boss_intent_pill.visible = false
 	if bottom_left_status_pill: bottom_left_status_pill.visible = true
 	if tutorial_skip_btn: tutorial_skip_btn.visible = false
+	if is_instance_valid(action_caption_panel):
+		action_caption_panel.visible = false
+		action_caption_ttl = 0.0
 	if tutorial_arrow_overlay:
 		tutorial_arrow_overlay.visible = (not _tut_consequence_pending) and (not _tut_paused)
 		tutorial_arrow_overlay.queue_redraw()
@@ -8280,9 +8302,14 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 		var gw := 470.0
 		tutorial_ghost_center_panel.custom_minimum_size = Vector2(gw, 0)
 		tutorial_ghost_center_lbl.custom_minimum_size = Vector2(gw - 40.0, 0)
+		if is_instance_valid(_tut_nudge_lbl):
+			_tut_nudge_lbl.custom_minimum_size = Vector2(gw - 60.0, 0)
 		LialoTheme.apply_label(tutorial_ghost_center_lbl, 15, LialoTheme.TEXT_IVORY, false, 0)
 		if tutorial_step_badge_lbl:
-			tutorial_step_badge_lbl.text = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
+			if _tut_consequence_pending and _tut_consequence_badge != "":
+				tutorial_step_badge_lbl.text = _tut_consequence_badge
+			else:
+				tutorial_step_badge_lbl.text = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
 		if is_instance_valid(tutorial_ghost_quill):
 			tutorial_ghost_quill.visible = false
 		if tutorial_task_pill:
@@ -8290,12 +8317,12 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 		var disp_body := ""
 		if _tut_consequence_pending:
 			disp_body = _tut_pending_consequence_text if _tut_pending_consequence_text != "" else ("%s — %s" % [str(spec.get("consequence_title", "")), str(spec.get("consequence_body", ""))])
-		elif _tut_paused:
-			disp_body = _tr("Paused. Inspect the cards or click Resume.", "Pozastaveno. Prohlédni karty a klikni na Obnovit.")
 		else:
 			disp_body = str(spec.get("prompt", ""))
 			if _tutorial_director.hint_shown and str(spec.get("hint", "")) != "":
 				disp_body += "\n✦ " + str(spec.get("hint", ""))
+		if _tut_paused:
+			disp_body = _tr("[Paused] ", "[Pozastaveno] ") + disp_body
 		# Instant text presentation — zero waiting for slow typewriter walls
 		_hw_targets.erase(tutorial_ghost_center_lbl.get_instance_id())
 		tutorial_ghost_center_lbl.text = disp_body
@@ -8303,13 +8330,13 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 		var is_complete_step := str(spec.get("expected_action", "")) == "complete"
 		if tutorial_continue_btn:
 			tutorial_continue_btn.visible = _tut_consequence_pending or is_complete_step
-			tutorial_continue_btn.custom_minimum_size = Vector2(138, 30)
-			tutorial_continue_btn.text = _tr("Finish (+25g) ▸", "Dokončit (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Next ▸", "Dál ▸")
+			tutorial_continue_btn.custom_minimum_size = Vector2(146, 30)
+			tutorial_continue_btn.text = _tr("Finish (+25g) ▸", "Dokončit (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Continue ▸", "Pokračovat ▸")
 		if is_instance_valid(_tut_hint_btn):
 			_tut_hint_btn.visible = not _tut_consequence_pending and not is_complete_step and str(spec.get("hint", "")) != ""
 			_tut_hint_btn.text = _tr("Hide Hint", "Skrýt tip") if _tutorial_director.hint_shown else _tr("Hint", "Tip")
 		if is_instance_valid(_tut_pause_btn):
-			_tut_pause_btn.visible = not _tut_consequence_pending and not is_complete_step
+			_tut_pause_btn.visible = not is_complete_step
 			_tut_pause_btn.text = _tr("Resume", "Obnovit") if _tut_paused else _tr("Pause", "Pauza")
 		if is_instance_valid(_tut_demo_btn):
 			_tut_demo_btn.visible = (not _tut_consequence_pending) and (not is_complete_step) and (_tutorial_director.mistake_count >= 3)
@@ -8326,11 +8353,13 @@ func _advance_interactive_lesson_after_play() -> void:
 	busy_animating = false
 	var spec := _tutorial_director.get_current_step_spec(opts_language)
 	_tut_consequence_pending = true
-	_tut_feedback_timer = 1.45
+	_tut_consequence_elapsed = 0.0
+	_tut_nudge_timer = 0.0
 	if is_instance_valid(_tut_nudge_pill):
 		_tut_nudge_pill.visible = false
 	_tutorial_director.hint_shown = false
 	_tutorial_director.mistake_count = 0
+	_tutorial_director.reset_step_feedback_state()
 	var c_title := str(spec.get("consequence_title", ""))
 	var c_body := str(spec.get("consequence_body", ""))
 	if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 2:
@@ -8338,14 +8367,17 @@ func _advance_interactive_lesson_after_play() -> void:
 		c_title = str(tac.get("title", c_title))
 		c_body = str(tac.get("body", c_body))
 	_tut_pending_consequence_text = "%s — %s" % [c_title, c_body]
+	_tut_consequence_badge = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
+	var r_policy := TutorialDirector.compute_reading_policy(
+		c_title,
+		c_body,
+		str(spec.get("importance", "normal")),
+		bool(spec.get("require_continue", false))
+	)
+	_tut_require_continue = bool(r_policy.get("require_continue", false))
+	_tut_feedback_timer = float(r_policy.get("auto_advance_sec", 0.0))
 	_tutorial_director.current_step_idx += 1
 	_trigger_ghost_ok_flash()
-	if is_instance_valid(_tut_nudge_pill) and is_instance_valid(_tut_nudge_lbl):
-		var sb := _tut_nudge_pill.get_theme_stylebox("panel") as StyleBoxFlat
-		if sb:
-			sb.border_color = Color(0.38, 0.88, 0.56)
-		_tut_nudge_lbl.text = _tut_pending_consequence_text
-		_tut_nudge_pill.visible = true
 	_sync_interactive_lesson_hud(false)
 
 func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
@@ -8362,7 +8394,7 @@ func _layout_tutorial_ghost_center_panel(float_y: float = 0.0) -> void:
 		tutorial_ghost_center_panel.grow_vertical = Control.GROW_DIRECTION_END
 		tutorial_ghost_center_panel.size = Vector2(igw, 0)
 		tutorial_ghost_center_panel.reset_size()
-		var igh := maxf(54.0, tutorial_ghost_center_panel.get_combined_minimum_size().y)
+		var igh := clampf(tutorial_ghost_center_panel.get_combined_minimum_size().y, 54.0, 235.0)
 		tutorial_ghost_center_panel.offset_left = -igw * 0.5
 		tutorial_ghost_center_panel.offset_right = igw * 0.5
 		tutorial_ghost_center_panel.offset_top = 56.0
@@ -9871,8 +9903,12 @@ func _setup_minimal_overlay_hud() -> void:
 	_tut_nudge_pill = PanelContainer.new()
 	_tut_nudge_pill.name = "TutNudgePill"
 	_tut_nudge_pill.visible = false
+	_tut_nudge_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tut_nudge_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_tut_nudge_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.24, 0.14, 0.08, 0.96), Color(0.96, 0.72, 0.28), 10, 12, 6))
 	_tut_nudge_lbl = Label.new()
+	_tut_nudge_lbl.custom_minimum_size = Vector2(410.0, 0.0)
+	_tut_nudge_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tut_nudge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tut_nudge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	LialoTheme.apply_label(_tut_nudge_lbl, 13, LialoTheme.TEXT_GOLD, false, 0)
@@ -10852,8 +10888,10 @@ func _setup_minimal_overlay_hud() -> void:
 			if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
 				var s_check := _tutorial_director.validate_attempt({"action": "choose_suit", "suit": sid_str}, opts_language)
 				if not bool(s_check.get("accepted", true)):
-					emit_signal("play_sfx_requested", "error")
-					_show_tut_nudge(str(s_check.get("nudge_title", "")), str(s_check.get("nudge_body", "")), true)
+					var s_spam := bool(s_check.get("suppressed_spam", false))
+					if not s_spam:
+						emit_signal("play_sfx_requested", "error")
+					_show_tut_nudge(str(s_check.get("nudge_title", "")), str(s_check.get("nudge_body", "")), true, s_spam, float(s_check.get("nudge_duration", -1.0)))
 					_sync_interactive_lesson_hud(false)
 					return
 			emit_signal("play_sfx_requested", "btn_card_tick")
@@ -13434,11 +13472,19 @@ func _process(delta: float) -> void:
 	if tutorial_mode and (tutorial_ghost_ok_flash > 0.001 or opp_recoil_time <= 0.01):
 		_set_opp_25d_shader_param(&"ok_flash", tutorial_ghost_ok_flash)
 	if _is_interactive_lesson():
-		if _tut_consequence_pending and not _tut_paused and not busy_animating and _tut_feedback_timer > 0.0:
-			_tut_feedback_timer -= delta
-			if _tut_feedback_timer <= 0.0:
-				_tut_feedback_timer = 0.0
-				_advance_tutorial_substep()
+		if _tut_consequence_pending and not _tut_paused and not busy_animating:
+			_tut_consequence_elapsed += delta
+			if not _tut_require_continue and _tut_feedback_timer > 0.0:
+				_tut_feedback_timer -= delta
+				if _tut_feedback_timer <= 0.0:
+					_tut_feedback_timer = 0.0
+					_advance_tutorial_substep()
+		elif not _tut_paused and _tut_nudge_timer > 0.0:
+			_tut_nudge_timer -= delta
+			if _tut_nudge_timer <= 0.0:
+				_tut_nudge_timer = 0.0
+				if is_instance_valid(_tut_nudge_pill):
+					_tut_nudge_pill.visible = false
 		if is_instance_valid(tutorial_arrow_overlay) and tutorial_arrow_overlay.visible:
 			tutorial_arrow_overlay.queue_redraw()
 
@@ -14639,6 +14685,24 @@ func _toggle_stage_card(idx: int) -> void:
 		return
 
 	var card: Dictionary = player_hand[idx]
+	if _is_interactive_lesson():
+		if _tut_paused or _tut_consequence_pending:
+			return
+		var v_stage := _tutorial_director.validate_attempt({
+			"action": "stage_card",
+			"playable": _can_play(card),
+			"rank": str(card.get("rank", "")),
+			"suit": str(card.get("suit", "")),
+			"power_id": str(card.get("power_id", "")),
+			"card_idx": idx,
+		}, opts_language)
+		if not bool(v_stage.get("accepted", true)):
+			var st_spam := bool(v_stage.get("suppressed_spam", false))
+			if not st_spam:
+				emit_signal("play_sfx_requested", "error")
+			_show_tut_nudge(str(v_stage.get("nudge_title", "")), str(v_stage.get("nudge_body", "")), true, st_spam, float(v_stage.get("nudge_duration", -1.0)))
+			_sync_interactive_lesson_hud(false)
+			return
 	if str(card["rank"]) == "E":
 		var ace_cnt := 0
 		for si in staged_card_indices:
@@ -14688,8 +14752,10 @@ func _launch_staged_stack() -> void:
 				sranks.append(str(player_hand[si_r].get("rank", "")))
 		var v_combo := _tutorial_director.validate_attempt({"action": "slam_combo", "ranks": sranks}, opts_language)
 		if not bool(v_combo.get("accepted", true)):
-			emit_signal("play_sfx_requested", "error")
-			_show_tut_nudge(str(v_combo.get("nudge_title", "")), str(v_combo.get("nudge_body", "")), true)
+			var c_spam := bool(v_combo.get("suppressed_spam", false))
+			if not c_spam:
+				emit_signal("play_sfx_requested", "error")
+			_show_tut_nudge(str(v_combo.get("nudge_title", "")), str(v_combo.get("nudge_body", "")), true, c_spam, float(v_combo.get("nudge_duration", -1.0)))
 			_sync_interactive_lesson_hud(false)
 			return
 	elif tutorial_mode and not _is_interactive_lesson() and tutorial_step == 4 and staged_card_indices.size() < 2:
@@ -14968,7 +15034,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_TAB or event.is_action_pressed("lialo_view_toggle"):
-			toggle_camera_view_mode(true)
+			if not _is_interactive_lesson():
+				toggle_camera_view_mode(true)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_L or event.is_action_pressed("lialo_combat_log"):
@@ -14982,7 +15049,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if _is_interactive_lesson():
-				if _tut_consequence_pending:
+				if _tut_consequence_pending and _tut_consequence_elapsed >= 0.35:
 					_advance_tutorial_substep()
 				elif _tut_paused:
 					_on_tut_pause_pressed()
@@ -15022,17 +15089,31 @@ func _unhandled_input(event: InputEvent) -> void:
 				var l_spec_w := _tutorial_director.get_current_step_spec(opts_language)
 				var exp_w := str(l_spec_w.get("expected_action", ""))
 				if exp_w == "draw_card":
-					_try_quick_draw_action()
+					var vw_draw := _tutorial_director.validate_attempt({"action": "play_card", "playable": false}, opts_language)
+					if not bool(vw_draw.get("accepted", true)):
+						var wd_spam := bool(vw_draw.get("suppressed_spam", false))
+						if not wd_spam:
+							emit_signal("play_sfx_requested", "error")
+						_show_tut_nudge(str(vw_draw.get("nudge_title", "")), str(vw_draw.get("nudge_body", "")), true, wd_spam, float(vw_draw.get("nudge_duration", -1.0)))
+						_sync_interactive_lesson_hud(false)
 					get_viewport().set_input_as_handled()
 					return
 				if exp_w in ["slam_eight_combo", "slam_ace_combo"]:
-					var req_rw := "8" if exp_w == "slam_eight_combo" else "E"
-					for iw in range(player_hand.size()):
-						if str(player_hand[iw].get("rank", "")) == req_rw and not (iw in staged_card_indices):
-							staged_card_indices.append(iw)
 					if staged_card_indices.size() >= 2 and _is_staged_slam_valid():
 						_trigger_glove_play_lunge()
 						_launch_staged_stack()
+					else:
+						var sr_w: Array = []
+						for si_w in staged_card_indices:
+							if si_w >= 0 and si_w < player_hand.size():
+								sr_w.append(str(player_hand[si_w].get("rank", "")))
+						var vw_combo := _tutorial_director.validate_attempt({"action": "slam_combo", "ranks": sr_w}, opts_language)
+						if not bool(vw_combo.get("accepted", true)):
+							var wc_spam := bool(vw_combo.get("suppressed_spam", false))
+							if not wc_spam:
+								emit_signal("play_sfx_requested", "error")
+							_show_tut_nudge(str(vw_combo.get("nudge_title", "")), str(vw_combo.get("nudge_body", "")), true, wc_spam, float(vw_combo.get("nudge_duration", -1.0)))
+							_sync_interactive_lesson_hud(false)
 					get_viewport().set_input_as_handled()
 					return
 				if not staged_card_indices.is_empty():
@@ -15363,10 +15444,13 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 			"rank": str(lcard.get("rank", "")),
 			"suit": str(lcard.get("suit", "")),
 			"power_id": str(lcard.get("power_id", "")),
+			"card_idx": c_idx,
 		}, opts_language)
 		if not bool(v_res.get("accepted", true)):
-			emit_signal("play_sfx_requested", "error")
-			_show_tut_nudge(str(v_res.get("nudge_title", "")), str(v_res.get("nudge_body", "")), true)
+			var p_spam := bool(v_res.get("suppressed_spam", false))
+			if not p_spam:
+				emit_signal("play_sfx_requested", "error")
+			_show_tut_nudge(str(v_res.get("nudge_title", "")), str(v_res.get("nudge_body", "")), true, p_spam, float(v_res.get("nudge_duration", -1.0)))
 			_sync_interactive_lesson_hud(false)
 			return
 	elif tutorial_mode and tutorial_step == 1:
@@ -17318,8 +17402,10 @@ func _try_quick_draw_action() -> bool:
 				return true
 			var vd := _tutorial_director.validate_attempt({"action": "draw_card"}, opts_language)
 			if not bool(vd.get("accepted", true)):
-				emit_signal("play_sfx_requested", "error")
-				_show_tut_nudge(str(vd.get("nudge_title", "")), str(vd.get("nudge_body", "")), true)
+				var d_spam := bool(vd.get("suppressed_spam", false))
+				if not d_spam:
+					emit_signal("play_sfx_requested", "error")
+				_show_tut_nudge(str(vd.get("nudge_title", "")), str(vd.get("nudge_body", "")), true, d_spam, float(vd.get("nudge_duration", -1.0)))
 				_sync_interactive_lesson_hud(false)
 				return true
 		else:
