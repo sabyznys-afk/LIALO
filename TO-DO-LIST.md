@@ -1,12 +1,78 @@
-# LIALO — Aktivní To-Do List (`v0.3.0 Closed Beta Roadmap`)
+# LIALO — Aktivní To-Do List (`v0.4.2 Interní Build → v0.4.3 Player Experience Roadmap`)
 
-Aktivní pracovní plán v repozitáři `d:\downpour-godot`.  
-> **Kompletní 7denní produkční plán:** [docs/MASTER_PLAN_V030_CLOSED_BETA.md](docs/MASTER_PLAN_V030_CLOSED_BETA.md)  
+Aktivní pracovní plán v repozitáři `c:\kody-testing\lialo` (sloučený `main` commit `73d162f`, tag `v0.4.2`).  
+> **Kompletní 7denní produkční plán (`v0.3.0`):** [docs/MASTER_PLAN_V030_CLOSED_BETA.md](docs/MASTER_PLAN_V030_CLOSED_BETA.md)  
 > **Archiv dokončených historických plánů (Wave D–H, V0.198–V0.200):** [docs/archive/](docs/archive/)
 
 ---
 
-## 🚀 Týdenní plán `v0.3.0 Closed Beta` (podle recenzí 3 kritiků + 10 jazyků)
+## 🎯 Fáze 1 — Dokončení `v0.4.2` (Interní build pro nás)
+
+> **Co už je hotové a sloučené v `main` (`73d162f`, tag `v0.4.2`):**  
+> - **v0.4.0 Chronicles:** 25 lore fragmentů, 5 frakcí, 20 profilů postav, 10 vedlejších kontraktů (včetně Act VI bosse), 10 tavern eventů, MP módy (2v2, King of the Table, Co-op Raid), 28 achievementů, 10 jazyků.  
+> - **v0.4.1 Integrity:** opravy alternativních cílů, daní a úplatků, perky za reputaci frakcí, toasty, post-match rozpis, volba konce Act VI, odlišné chování bossů, 3 fáze Raid bosse, optimalizace FPS.  
+> - **v0.4.2 World Identity (kamarádova část):** 6 nových pravidel soubojů, unikátní identita všech 20 zastávek, další kontrakty/eventy + auto-trigger po výhře, paměť NPC (patron sleva 25 % / zášť rivalů), 8 bespoke 4vrstvých 2.5D portrétů, osvětlení a rekvizity podle ér, oprava překrývání MP jmenovek, `LIALO://` invite linky, `ResourceStreamer` a rychlejší loading / nižší RAM.  
+> - **Naše sloučené Vlny 1–3 (`ee40882`):** MP Triple/Mega Draft (`MpDraftEngine`), 4 pasivky postav, Ranked žebříček & sdílené Floriny, `MpSteamBridge`, Map Synergy Pill a vyhledávání/filtry v Codexu.
+
+### Co zbývá dodělat jako `v0.4.2` (před začátkem `v0.4.3`):
+- [ ] **Sjednocený Windows export (`v0.4.2\LIALO.exe`):** Exportovat aktuální sloučený `main` (`73d162f`+, obsahuje jak *World Identity*, tak *MP Draft, pasivky a Ranked*) jako interní build pro nás a testery.
+- [ ] **Skutečný lidský playthrough Era 1 → Act VI:** Projít kampaň od 1. éry až po VI. akt lidským hráčem (dosavadní `v0.4.2` route v `tools/run_v042_playtest_route_gpu.gd` byl jen automatizovaný skript) a sepsat reálné poznatky a bugy (P0–P3).
+- [ ] **Reálný funkční Steam multiplayer:** Napojit skutečný GodotSteam GDExtension + Steam AppID pro ostré online 1v1 / lobby přes Steam (zatím je v kódu jen capability check + `MpSteamBridge` + `LIALO://` invite linky; reálně běží LAN/VPN/ENet + boti).
+
+---
+
+## 🛠️ Fáze 2 — `v0.4.3`: Player Experience, Interactive Onboarding & Gameplay Polish
+
+> *Spustit až po dokončení Fáze 1 (`v0.4.2`). Cílem není přidávat další velké herní systémy, ale udělat hru srozumitelnou, klidnější, konzistentně animovanou a příjemnou pro úplně nového hráče na základě reálného playthrough feedbacku.*
+
+### M0 — Baseline
+- [ ] Vytvořit vývojovou větev pro `v0.4.3`, zachovat `v0.4.2` release a naměřený výkon (`ResourceStreamer`, FPS z `v0.4.1/v0.4.2`), projít všechny hlavní obrazovky.
+
+### M1 — Interaktivní Tutorial & Onboarding *(Priorita #1)*
+- *Stav v `v0.4.2`:* V `scripts/battle_table_3d.gd` existuje **1 skriptovaný tutoriálový zápas** (Era 1 s duchem, šipkou `tutorial_arrow_overlay`, majákem a calloutem), základní mikro-tutoriály (`_check_campaign_micro_tutorial`), tlačítko *Replay Tutorial* v `scripts/lobby_options_3d.gd` a jednoduchý průvodce Špirko v `scripts/ui/deck_builder_panel.gd`.
+- [ ] **4 samostatné progresivní interaktivní tutoriálové bitvy:**
+  1. *Tutorial 1: The First Hand* (základy rozhraní, ruka, tahy, barva/hodnota, lízání, cíl duelu — s highlightingem a čekáním na reálnou akci hráče).
+  2. *Tutorial 2: Power Cards & Special Actions* (speciální karty, power karty, změna barvy, útok/obrana, skip, interaktivní volba mezi kartami s vysvětlením následku).
+  3. *Tutorial 3: Combos, Slams & Scoring* (Combo-Slam, více-karetní interakce, skórování, damage, tempo, sekvencování).
+  4. *Tutorial 4: Build Your First Deck* (kategorie karet, složení, synergie, relikvie, postavení prvního decku a okamžitý cvičný zápas).
+- [ ] **Znovupoužitelný Interactive Tutorial Framework:** zvýraznění UI prvků, šipky, validace správné vs. chybné akce (retry bez trestu), volitelné nápovědy, ukládání postupu po lekcích, výběr konkrétní lekce, odměny za dokončení, pause/resume a skip.
+- [ ] **Kontextové učení v kampani & MP:** krátké vysvětlení až ve chvíli prvního setkání (první relikvie, speciální pravidlo kampaně, reputace frakce, vedlejší kontrakt, MP mechaniky).
+
+### M2 — Redesign Deck Builderu *(Priorita #2)*
+- *Stav v `v0.4.2`:* `scripts/ui/deck_builder_panel.gd` funguje jako 5krokový wizard (Base karty → Power karty → Grand Seal → Relikvie/kosmetika → Uložení) s mini vysvětlivkami a základními hover animacemi; na mapě je náš *Map Synergy Pill*.
+- [ ] **Přehledná hierarchie rozhraní:** jasně oddělené sekce **Dostupné karty** (kolekce, kategorie, hledání, filtry, jasné popisy bez žargonu), **Aktuální deck** (vybrané karty, počty, validita, chybějící požadavky) a **Strategie decku** (synergie, specializace, interakce s relikviemi — bez vymyšleného numerického power skóre).
+- [ ] **Lepší informace o kartách & vedení nováčka:** doporučené začátečnické presety / šablony, porovnání karet, okamžitá validace a tlačítko **Vyzkoušet deck v cvičném zápase**.
+- [ ] **Zpětná kompatibilita:** 100% zachovat stávající uložené decky a kompetitivní balanc.
+
+### M3 — Tempo hry & Hustota informací *(Priorita #3)*
+- *Stav v `v0.4.2`:* V `scripts/lobby_options_3d.gd` už je volba *Turn Timer: No Limit (Relaxed)* a od `v0.3.0` dvouvrstvý Battle HUD.
+- [ ] **Pacing & ovládání tempa:** přidat nastavení rychlosti animací (`animation_speed`), oddělit klidnější začátečnické tempo od svižného tempa pro zkušené hráče, hold-to-continue / volitelný auto-advance v tutoriálech, srozumitelnější vizuální vysvětlení tahů soupeře.
+- [ ] **Odlehčení informační hustoty:** audit a vyčištění vizuální hierarchie/rozestupů/tooltipů na hlavních obrazovkách (Battle HUD, Deck Builder, mapy kampaně, Codex, profily postav, výběr misí, post-match souhrn, MP rozhraní) bez odstranění strategicky důležitých dat.
+
+### M4 — Konzistentní animace napříč celou hrou *(Priorita #4)*
+- *Stav v `v0.4.2`:* Animace jsou jen místy a rozházeně (lokální tweeny v `deck_builder_panel.gd`, razítka/přesýpací hodiny v `lobby_options_3d.gd`, `lobby_card_choreographer.gd`, `sword_card_animator.gd`).
+- [ ] **Inventura pokrytí animacemi:** projít všech 6 oblastí (Main Lobby, Kampaň, Bitva, Deck Builder, Codex, Multiplayer).
+- [ ] **Centrální znovupoužitelný animační helper:** jednotný easing, délky, přechody panelů a feedback tlačítek/karet bez blokování vstupu a bez regresí FPS.
+- [ ] **Přístupnost:** přidat přepínač **Reduced Motion**.
+
+### M5 — Audit audia & kvality soundtracku *(Priorita #5)*
+- *Stav v `v0.4.2`:* Funkční 5-bus architektura `GameAudio` (`Master, Music, SFX, Ambience, UI`) a v `assets/audio/` je 12 BGM skladeb + `amb_tavern.wav`.
+- [ ] **Kompletní inventura a poslechový audit (`SOUNDTRACK_AUDIT.md`):** tabulka všech skladeb a klasifikace `KEEP` / `REWORK` / `REPLACE` / `REMOVE` (zachovat kvalitní ElevenLabs tracky, odstranit či nahradit slabé z Antigravity).
+- [ ] **Hudební směr & kvalita:** definovat identitu pro všechny éry a chybějící situace (Act VI, MP, Victory, Standard/Boss battle), zkontrolovat loop pointy, hlasitostní konzistenci a clipping.
+
+### M6 — Art Direction & Úklid nejhorších AI artefaktů *(Priorita #6)*
+- *Stav v `v0.4.2`:* Existuje jen `docs/ART_DIRECTION_V042.md` (zaměřený hlavně na 8 nových bossů z `v0.4.2`) a 29 4vrstvých 2.5D postav.
+- [ ] **Celkový Art Audit & Master Guide (`ART_DIRECTION_MASTER.md`):** projít portréty, 2.5D rigy, rekvizity, pozadí, komiksy i UI a sjednotit palety, tloušťku linek, stínování, proporce a materiály.
+- [ ] **Oprava jen nejhorších assetů:** seřadit podle dopadu na hráče a opravit nejviditelnější AI nekonzistence (plný grafický overhaul ponechat na samostatný budoucí milník).
+
+### M7 — Bug Registr, New-Player Test, Reporty & Release
+- [ ] **Bug Register (P0–P3):** sepsat a okamžitě vyřešit všechny P0/P1 chyby při zachování `v0.4.2` výkonu.
+- [ ] **Real New-Player Testing (`NEW_PLAYER_TESTING_GUIDE.md`):** otestovat hru na čistě novém profilu očima nováčka + připravit testovací list pro reálné lidské testery.
+- [ ] **Finální dokumentace & Windows Release:** sepsat `LIALO_PLAYER_EXPERIENCE_OVERHAUL_REPORT.md`, spustit kompletní regresní testy a exportovat `v0.4.3` Windows build.
+
+---
+
+## 🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo)
 
 - [x] **GitHub Repository Refresh (Příprava):** Smazání zastaralých médií (`alpha_showcase/`, `LIALO_Alpha_Review_Pack.pdf`), archivace 11 historických dokumentů do `docs/archive/`, přidání čistých screenshotů do `docs/media/` a kompletní přepis `README.md`.
 - [x] **Den 1 — Značka & Save Migrace:** Sjednocení `Fujara` → `Fujira Studios` (`project.godot`), `SaveStore.migrate_legacy_user_dir()`, `--dev` gating pro DEV tlačítka, oprava `Rádce Theodorit → Theodorik`, úklid `tools/`.
