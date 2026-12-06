@@ -148,7 +148,9 @@ func _test_fr002_toasts_maps_codex_and_cadence() -> void:
 	_check(not app._maybe_auto_trigger_tavern_event("stredovek", true), "Auto-tavern does not trigger after only 1 win")
 	# Campaign win #2 + pending contextual event -> consumes pending event cleanly with no duplicate banner & resets counter
 	app.run_profile["battles_since_tavern_event"] = 2
-	app.run_profile["pending_contextual_events"] = ["EVT_BOHEMIA_GUILD_AUDIT"]
+	app.run_profile["pending_contextual_events"] = ["EVT_STREDOVEK_THEODORIC_SKETCH"]
+	var had_pending := CampaignEventDirector.peek_next_pending_event(app.run_profile, "stredovek")
+	_check(str(had_pending.get("id", "")) == "EVT_STREDOVEK_THEODORIC_SKETCH", "CampaignEventDirector finds pending Bohemia contextual event before auto-trigger")
 	var triggered: bool = app._maybe_auto_trigger_tavern_event("stredovek", true)
 	_check(triggered, "Auto-tavern triggers once battles_since_tavern_event >= 2")
 	_check(int(app.run_profile.get("battles_since_tavern_event", -1)) == 0, "Auto-tavern resets battles_since_tavern_event to 0")
@@ -357,9 +359,21 @@ func _test_fr003_passives_timeout_and_edge_cases() -> void:
 
 	var tbl := MpTable.new()
 	root.add_child(tbl)
-	tbl._on_vfx_event({"type": "PASSIVE_TRIGGER", "seat": 0, "char_id": "CHAR_MONARCH", "bonus": 10})
+	tbl._on_public_state({
+		"seats": [
+			{"seat_idx": 0, "peer_id": 1, "name": "H", "alive": true, "hp": 120, "max_hp": 120, "shields": 15, "gold": 25, "hand_count": 4, "deck_count": 20, "mist_cloaked": false, "revealed_cards": [], "ghost_cd": 0.0, "character_id": "CHAR_GUILLOTINE"},
+			{"seat_idx": 1, "peer_id": 2, "name": "M", "alive": true, "hp": 120, "max_hp": 120, "shields": 25, "gold": 25, "hand_count": 4, "deck_count": 20, "mist_cloaked": false, "revealed_cards": [], "ghost_cd": 0.0, "character_id": "CHAR_MONARCH"},
+			{"seat_idx": 2, "peer_id": 3, "name": "J", "alive": true, "hp": 120, "max_hp": 120, "shields": 15, "gold": 25, "hand_count": 4, "deck_count": 20, "mist_cloaked": false, "revealed_cards": [], "ghost_cd": 0.0, "character_id": "CHAR_JESTER"},
+		],
+		"turn_seat": 1, "active_suit": "CERVEN", "round_num": 1, "discard_count": 1,
+		"top_card": MpConfig.make_card("CERVEN", "8", "NORMAL"), "pending_draw_stack": 0,
+		"pending_parry": {}, "banner": "", "match_over": false,
+	})
+	tbl._on_vfx_event({"type": "PASSIVE_TRIGGER", "seat": 1, "char_id": "CHAR_MONARCH", "bonus": 10})
 	tbl._on_vfx_event({"type": "TURN_TIMEOUT", "seat": 0})
+	tbl._process(0.016)
 	_check(tbl.combat_log_rtl.text.contains("10"), "MpBattleTable3D logs PASSIVE_TRIGGER bonus cleanly")
+	_check(tbl.calligraphic_banner_grp.visible and not tbl.freelook_badge_panel.visible, "MpBattleTable3D hides freelook badge while calligraphic passive banner is visible")
 	tbl.queue_free()
 	await process_frame
 

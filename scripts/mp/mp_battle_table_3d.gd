@@ -281,7 +281,8 @@ func _process(delta: float) -> void:
 			tgt_yaw = clampf(-nx * 62.0 * _freelook_sensitivity, -78.0, 78.0)
 			tgt_pitch = clampf(-ny * 24.0 * _freelook_sensitivity, -30.0, 30.0)
 	if is_instance_valid(freelook_badge_panel):
-		freelook_badge_panel.visible = allow_free_look
+		var banner_busy := is_instance_valid(calligraphic_banner_grp) and calligraphic_banner_grp.visible
+		freelook_badge_panel.visible = allow_free_look and not banner_busy
 		if allow_free_look and is_instance_valid(freelook_badge_lbl):
 			freelook_badge_lbl.text = LialoI18n.tr_key("ui.mp_battle.freelook_badge", {}, "Free-Look (Mouse) [F]")
 	var cam_rot_speed := 8.5 if allow_free_look else 14.0
