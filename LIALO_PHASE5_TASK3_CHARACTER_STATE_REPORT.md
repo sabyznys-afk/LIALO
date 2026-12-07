@@ -216,4 +216,5 @@ No motion was judged in real time; timing and feel are **Unverified** until some
 
 ## 9. Commit
 
-TASK3_COMMIT_PLACEHOLDER
+Implementation, tests and tracker: `114e60f6614e76aab093445de347ccb3cb2a80f5`.
+(This line was added in the documentation commit that follows it.)
