@@ -21,3 +21,11 @@ tools/blender_ui/*.blend1
 # Generated social media captures & rendered videos
 social_output/
 screenshots/
+
+# AI art pipeline credentials and spend ledger
+.env
+.env.*
+!.env.example
+tools/art_generation/ledger.jsonl
+art_src/krita/*.ora
+art_src/krita/*.kra
