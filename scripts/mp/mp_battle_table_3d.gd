@@ -20,6 +20,7 @@ const History = preload("res://scripts/mp/mp_history.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
 const MpAnim = preload("res://scripts/mp/mp_anim_fx.gd")
+const CombatPresentationDirector = preload("res://scripts/presentation/combat_presentation_director.gd")
 
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
@@ -194,6 +195,7 @@ var _rm_listener: Callable = Callable()
 var _hitstop_token: int = 0
 var _active_prop_tweens: Array[Dictionary] = []
 var _active_lightweight_slams: Array[Dictionary] = []
+var _presentation_director: CombatPresentationDirector = null
 
 
 func configure(network_node: Node, muted: bool = false, vol_pct: int = 85) -> void:
@@ -215,6 +217,7 @@ func _ready() -> void:
 	_build_hud()
 	_rm_listener = Callable(self, "_on_reduced_motion_changed")
 	UiMotion.register_reduced_motion_listener(_rm_listener)
+	_ensure_presentation_director()
 	if UiMotion.is_reduced_motion():
 		_apply_reduced_motion_canonical_state()
 	var ge := get_node_or_null("/root/GameEvents")
@@ -254,7 +257,22 @@ func _refresh_localized_hud(_new_lang: String = "") -> void:
 		_refresh_target_and_actions()
 
 
+func _ensure_presentation_director() -> CombatPresentationDirector:
+	if not is_instance_valid(_presentation_director):
+		_presentation_director = CombatPresentationDirector.new()
+		_presentation_director.name = "MpPresentationDirector"
+		_presentation_director.configure("mp_battle", 1)
+		add_child(_presentation_director)
+	return _presentation_director
+
+
+func get_presentation_director() -> CombatPresentationDirector:
+	return _ensure_presentation_director()
+
+
 func _exit_tree() -> void:
+	if is_instance_valid(_presentation_director):
+		_presentation_director.cancel_all("mp_scene_exit")
 	if _rm_listener.is_valid():
 		UiMotion.unregister_reduced_motion_listener(_rm_listener)
 	_hitstop_token += 1
@@ -1791,6 +1809,11 @@ func _build_hud() -> void:
 # ---------------------------------------------------------------------------
 
 func _on_public_state(state: Dictionary) -> void:
+	if state.has("match_generation"):
+		var mg := int(state.get("match_generation", 1))
+		var dir := _ensure_presentation_director()
+		if mg > dir.get_scene_generation():
+			dir.advance_scene_generation(mg)
 	public_state = state
 	var seats_arr: Array = state.get("seats", [])
 	_rebuild_seats_if_needed(seats_arr)
@@ -2030,7 +2053,55 @@ func _append_combat_log(bb_line: String) -> void:
 		combat_log_rtl.text = "\n".join(_combat_log_lines)
 
 
+func _adapt_mp_vfx_to_semantic_event(evt: Dictionary) -> Dictionary:
+	var dir := _ensure_presentation_director()
+	var raw_type := str(evt.get("type", ""))
+	var type_map := {
+		"CARD_PLAY": "combo_slam" if (evt.get("cards", []) as Array).size() >= 2 else "card_play",
+		"BANKAI_AWAKENING": "bankai_awakening",
+		"ITEM_CAST": "item_cast",
+		"PARRY_WINDUP": "parry_windup",
+		"PARRY_DEFLECT": "parry_deflect",
+		"EXECUTION_KILL": "execution_kill",
+		"SHED_OVERDRIVE": "shed_overdrive",
+		"BLOOD_DRAW": "blood_draw",
+		"GHOST_ACT": "ghost_act",
+		"CARD_DRAW": "card_draw",
+		"CHRONOS_SAVE": "chronos_save",
+		"CHAOS_EVENT": "chaos_event",
+		"SECRET_OBJECTIVE_DONE": "secret_objective_done",
+		"RAID_PHASE_SHIFT": "raid_phase_shift",
+		"CROWN_USURPED": "crown_usurped",
+		"PASSIVE_TRIGGER": "passive_trigger",
+		"TURN_TIMEOUT": "turn_timeout",
+	}
+	var sem_type := str(type_map.get(raw_type, "card_play"))
+	var eid := str(evt.get("event_id", ""))
+	var gen := int(evt.get("scene_generation", evt.get("match_generation", dir.get_scene_generation())))
+	var actor := "seat_%d" % int(evt.get("from_seat", evt.get("seat", 0)))
+	var target := "seat_%d" % int(evt.get("to_seat", evt.get("seat", 0)))
+	return dir.make_event(
+		sem_type,
+		actor,
+		target,
+		{"raw_type": raw_type, "dmg": int(evt.get("dmg", 0)), "combo_label": str(evt.get("combo_label", ""))},
+		{"reduced_motion": UiMotion.is_reduced_motion()},
+		eid,
+		gen
+	)
+
+
 func _on_vfx_event(evt: Dictionary) -> void:
+	var dir := _ensure_presentation_director()
+	var sem_evt := _adapt_mp_vfx_to_semantic_event(evt)
+	var res := dir.submit_event(sem_evt)
+	if not bool(res.get("accepted", false)):
+		return
+	_present_mp_vfx_event(evt)
+	dir.complete_event(str(res.get("event_id", "")))
+
+
+func _present_mp_vfx_event(evt: Dictionary) -> void:
 	var etype := str(evt.get("type", ""))
 	var center := global_position + Vector3(0.0, 0.85, 0.0)
 	var rm := UiMotion.is_reduced_motion()
@@ -2364,6 +2435,19 @@ func _on_vfx_event(evt: Dictionary) -> void:
 
 
 func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:
+	var dir := _ensure_presentation_director()
+	var you_won_evt := (winner_seat == my_seat)
+	var term_evt := dir.make_event(
+		"victory" if you_won_evt else "defeat",
+		"seat_%d" % winner_seat,
+		"seat_%d" % my_seat,
+		{"winner_seat": winner_seat, "rounds": int(summary.get("rounds", 1))},
+		{"reduced_motion": UiMotion.is_reduced_motion()},
+		"",
+		-1,
+		"terminal_outcome"
+	)
+	dir.submit_event(term_evt)
 	parry_panel.visible = false
 	ghost_panel.visible = false
 	_rematch_voted = false

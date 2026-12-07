@@ -47,6 +47,7 @@ const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const CombatPresentationDirector := preload("res://scripts/presentation/combat_presentation_director.gd")
 const RulesEng := preload("res://scripts/battle/battle_rules_engine.gd")
 const EraEnvironmentDirector := preload("res://scripts/battle/era_environment_director.gd")
 const InspectorScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
@@ -367,6 +368,7 @@ var _ai_turn_seq: int = 0
 var _ai_turn_watchdog_t: float = 0.0
 var _score_bg_anim_time: float = 0.0
 var _battle_session_token: int = 0
+var _presentation_director: CombatPresentationDirector = null
 var _active_popup_lbl: Control = null
 var _last_peek_state: bool = false
 
@@ -2421,7 +2423,27 @@ func _refresh_boss_stone_plaque_3d() -> void:
 		if boss_plaque_desc_3d:
 			boss_plaque_desc_3d.text = _get_boss_desc_loc()
 
+func _ensure_presentation_director() -> CombatPresentationDirector:
+	if not is_instance_valid(_presentation_director):
+		_presentation_director = CombatPresentationDirector.new()
+		_presentation_director.name = "SingleplayerPresentationDirector"
+		_presentation_director.configure("sp_battle", 1)
+		add_child(_presentation_director)
+	return _presentation_director
+
+
+func get_presentation_director() -> CombatPresentationDirector:
+	return _ensure_presentation_director()
+
+
+func _submit_sp_presentation_event(event_type: String, actor_id: String, target_id: String, resolved_result: Dictionary = {}, visual_metadata: Dictionary = {}, cancellation_group: String = "") -> Dictionary:
+	var dir := _ensure_presentation_director()
+	var evt := dir.make_event(event_type, actor_id, target_id, resolved_result, visual_metadata, "", -1, cancellation_group)
+	return dir.submit_event(evt)
+
+
 func _trigger_boss_recoil_stagger(intense: bool = false) -> void:
+	_submit_sp_presentation_event("hit", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"intense": intense}, {"source": "boss_recoil_stagger"}, "combat_action")
 	var reduced := UiMotion.is_reduced_motion()
 	opp_recoil_time = maxf(opp_recoil_time, (0.36 if reduced else (0.82 if intense else 0.48)))
 	if not reduced:
@@ -11016,6 +11038,7 @@ func _save_shop_checkpoint() -> void:
 	_sync_contextual_cancel_btn()
 
 func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial: bool = false, run_loadout: Dictionary = {}) -> void:
+	_ensure_presentation_director().advance_scene_generation()
 	_prewarm_battle_shaders_and_fx()
 	set_active(true)
 	_cursor_look_pos = Vector2(-1.0, -1.0)
@@ -14741,6 +14764,7 @@ func _toggle_stage_card(idx: int) -> void:
 		return
 	if idx in staged_card_indices:
 		staged_card_indices.erase(idx)
+		_submit_sp_presentation_event("unstage_card", "player", "hand", {"card_idx": idx, "staged_count": staged_card_indices.size()}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
 		emit_signal("play_sfx_requested", "card_hover")
 		_rebuild_all_3d_hands()
 		if idx >= 0 and idx < player_card_nodes.size():
@@ -14800,6 +14824,7 @@ func _toggle_stage_card(idx: int) -> void:
 			return
 
 	staged_card_indices.append(idx)
+	_submit_sp_presentation_event("stage_card", "player", "hand", {"card_idx": idx, "staged_count": staged_card_indices.size(), "rank": str(card.get("rank", "")), "suit": str(card.get("suit", ""))}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
 	emit_signal("play_sfx_pitched_requested", "card_deal", 1.0 + float(staged_card_indices.size() - 1) * 0.16)
 	_rebuild_all_3d_hands()
 	if idx >= 0 and idx < player_card_nodes.size():
@@ -14848,6 +14873,7 @@ func _launch_staged_stack() -> void:
 		return
 	var idxs := staged_card_indices.duplicate()
 	idxs.sort()
+	_submit_sp_presentation_event("launch_stack", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"count": idxs.size()}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
 	var needs_suit_pick := false
 	var echo_c := _get_last_echo_card()
 	for si in idxs:
@@ -16282,6 +16308,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	sorted_asc.sort()
 	var cnt := sorted_asc.size()
 	var is_combo_slam := (cnt >= 2)
+	_submit_sp_presentation_event("combo_slam" if is_combo_slam else "card_play", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"count": cnt, "chosen_suit": chosen_suit}, {"reduced_motion": UiMotion.is_reduced_motion()}, "combat_action")
 	var chosen_cards: Array[Dictionary] = []
 	var flying_nodes: Array[Node3D] = []
 	for idx in sorted_asc:
@@ -16815,6 +16842,7 @@ func _execute_balatro_stagger_timeline(
 	var slam_title := ("%s (%d×)" % [slam_name.to_upper(), cnt]) if cnt > 1 else ("%s" % slam_name.to_upper() if force_lightning else slam_name.to_upper())
 	var card_val := int(score_res.get("card_value", score_res.get("base_chips", 0)))
 	var total_pts := int(score_res.get("final_score", card_val * cnt))
+	_submit_sp_presentation_event("combo_slam" if cnt >= 2 else "card_play", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"count": cnt, "final_score": total_pts, "slam_name": slam_name}, {"stage": "score_stagger", "reduced_motion": UiMotion.is_reduced_motion()}, "combat_score")
 	var musical_step := 0
 
 	var steps: Array = score_res.get("steps", [])
@@ -19823,6 +19851,7 @@ func _build_victory_summary_overlay() -> void:
 	vb.add_child(victory_continue_btn)
 
 func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: float = 3.65) -> void:
+	_submit_sp_presentation_event("victory", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"win_gold": win_gold, "wager_payout": wager_payout, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
 	if not victory_summary_overlay:
 		return
 	var best_played := maxi(10, match_best_slam)
@@ -20098,6 +20127,7 @@ func _build_defeat_summary_overlay() -> void:
 	vb.add_child(defeat_continue_btn)
 
 func _show_defeat_summary_overlay(ko_loss: bool, stage_gold: int) -> void:
+	_submit_sp_presentation_event("defeat", _opp_char_id if _opp_char_id != "" else "opponent", "player", {"ko_loss": ko_loss, "stage_gold": stage_gold, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
 	if not defeat_summary_overlay:
 		return
 	var cons_g := maxi(35, int(round(float(maxi(50, stage_gold)) * 0.60)))
@@ -21571,5 +21601,7 @@ func trigger_hud_signature_glints_preview() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_presentation_director):
+		_presentation_director.cancel_all("battle_scene_exit")
 	Fx.clear_static_caches()
 	SwordCardAnim.clear_static_caches()
