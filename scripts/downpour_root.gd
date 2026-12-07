@@ -187,6 +187,9 @@ var audio_sliders: Array[HSlider] = []
 var audio_pct_labels: Array[Label] = []
 var active_bgm_key: String = ""
 var _pre_shop_bgm_key: String = ""
+var _battle_tier_switch_cooldown: float = 0.0
+var _active_battle_bgm_sig: String = ""
+var _bgm_switch_log: Array[Dictionary] = []
 var _battle_uses_era_bgm: bool = false
 var _tutorial_academy_modal: TutorialAcademyModalScript = null
 var _return_to_deck_builder_after_practice: bool = false
@@ -861,6 +864,8 @@ func _on_power_card_bgm_requested(slug: String, active: bool) -> void:
 func _update_battle_music_mix(delta: float) -> void:
 	if active_bgm_key != "battle" or not _has_layered_battle_bgm():
 		return
+	_battle_tier_switch_cooldown = maxf(0.0, _battle_tier_switch_cooldown - delta)
+	var _tier_before := battle_active_tier
 	bgm_duck_timer = maxf(0.0, bgm_duck_timer - delta)
 	var target_duck := -5.5 if bgm_duck_timer > 0.0 else 0.0
 	bgm_duck_db = lerpf(bgm_duck_db, target_duck, clampf(delta * (5.5 if bgm_duck_timer > 0.0 else 2.6), 0.0, 1.0))
@@ -937,6 +942,12 @@ func _update_battle_music_mix(delta: float) -> void:
 			battle_active_tier = "calm"
 
 	var fade_step := clampf(delta * 1.5, 0.0, 1.0)
+	if battle_active_tier != _tier_before:
+		if _battle_tier_switch_cooldown > 0.0:
+			battle_active_tier = _tier_before
+		else:
+			_battle_tier_switch_cooldown = 10.0
+
 	for k in battle_bgm_players.keys():
 		var target_w := 1.0 if k == battle_active_tier else 0.0
 		var new_w := lerpf(float(battle_layer_gains.get(k, 0.0)), target_w, fade_step)
@@ -974,8 +985,37 @@ func _fade_in_bgm_player(target_db: float, duration_sec: float = 0.35) -> void:
 	_bgm_fade_tw = create_tween()
 	_bgm_fade_tw.tween_property(bgm_player, "volume_db", target_db, duration_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
+func _current_battle_bgm_sig() -> String:
+	if is_instance_valid(_battle_3d_inst):
+		return "%s|%d|%s" % [
+			str(_battle_3d_inst.active_era.get("id", "")),
+			int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)),
+			str(_battle_3d_inst.tutorial_mode),
+		]
+	return "default"
+
+
 func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
+	var ga := get_node_or_null("/root/GameAudio")
+	if ga != null and ga.has_method("stop_bgm"):
+		ga.call("stop_bgm")
+	if key != "" and key == active_bgm_key:
+		if key == "battle" and _has_layered_battle_bgm():
+			var b_sig := _current_battle_bgm_sig()
+			var cur_bp := battle_bgm_players.get(battle_active_tier, null) as AudioStreamPlayer
+			if b_sig == _active_battle_bgm_sig and is_instance_valid(cur_bp) and cur_bp.playing:
+				return
+		elif key != "region" and is_instance_valid(bgm_player) and bgm_player.playing and bgm_player.stream != null:
+			return
 	active_bgm_key = key
+	if key == "battle":
+		_active_battle_bgm_sig = _current_battle_bgm_sig()
+		_battle_tier_switch_cooldown = 0.0
+	else:
+		_active_battle_bgm_sig = ""
+	_bgm_switch_log.append({"key": key, "t_ms": Time.get_ticks_msec()})
+	if _bgm_switch_log.size() > 24:
+		_bgm_switch_log.remove_at(0)
 	bgm_duck_timer = 0.0
 	bgm_duck_db = 0.0
 	if not music_enabled:
@@ -5059,8 +5099,10 @@ func _draw_lobby_card_jump_duel(
 ) -> void:
 	## Draws authentic 2D woodcut cutout fighters leaping out of left_key card into right_key card at ~4.8 stepped FPS.
 	const STEP_FPS := 4.8
+	var reduced_lobby := UiMotion.is_reduced_motion()
+	var osc_lobby := 0.0 if reduced_lobby else 1.0
 	var step_t := floorf(phase_t * STEP_FPS) / STEP_FPS
-	var enter := ease(clampf(phase_t / 0.55, 0.0, 1.0), 0.38)
+	var enter := 1.0 if reduced_lobby else ease(clampf(phase_t / 0.55, 0.0, 1.0), 0.38)
 	var hero_sz := card_sz * 1.46
 	var sprite_sz := Vector2(hero_sz.x * 0.80, hero_sz.x * 0.80)
 
@@ -5068,14 +5110,14 @@ func _draw_lobby_card_jump_duel(
 	for bg_i in range(10):
 		var u_bg := float(bg_i) / 9.0
 		var ang_bg := lerpf(-2.45, -0.69, u_bg)
-		var bg_pos := Vector2(w * 0.5 + cos(ang_bg) * w * 0.43, h * 0.48 + sin(ang_bg) * h * 0.28 + sin(phase_t * 2.2 + float(bg_i)) * 7.0)
+		var bg_pos := Vector2(w * 0.5 + cos(ang_bg) * w * 0.43, h * 0.48 + sin(ang_bg) * h * 0.28 + sin(phase_t * 2.2 + float(bg_i)) * 7.0 * osc_lobby)
 		var bg_rot := (u_bg - 0.5) * 0.55
-		var bg_fc := cos(phase_t * 1.4 + float(bg_i))
+		var bg_fc := 1.0 if reduced_lobby else cos(phase_t * 1.4 + float(bg_i))
 		var bg_edge_fade := clampf((absf(bg_fc) - 0.16) / 0.30, 0.0, 1.0)
 		_draw_lobby_card(bg_pos, card_sz * 0.78, bg_rot, bg_fc, LOBBY_SUITS[bg_i % 4], _pick_lobby_card_rank(bg_i + 2), 0.32 * fade * bg_edge_fade)
 
-	var left_base := Vector2(lerpf(-180.0, w * 0.25, enter), h * 0.56 + sin(phase_t * 2.8) * 4.0)
-	var right_base := Vector2(lerpf(w + 180.0, w * 0.75, enter), h * 0.56 + cos(phase_t * 2.8) * 4.0)
+	var left_base := Vector2(lerpf(-180.0, w * 0.25, enter), h * 0.56 + sin(phase_t * 2.8) * 4.0 * osc_lobby)
+	var right_base := Vector2(lerpf(w + 180.0, w * 0.75, enter), h * 0.56 + cos(phase_t * 2.8) * 4.0 * osc_lobby)
 
 	var left_recoil := Vector2.ZERO
 	var right_recoil := Vector2.ZERO
@@ -5087,7 +5129,7 @@ func _draw_lobby_card_jump_duel(
 	var strike_phase := 0.0
 
 	if phase_t >= 0.68 and phase_t < 1.05:
-		var push := sin(((phase_t - 0.68) / 0.37) * PI)
+		var push := sin(((phase_t - 0.68) / 0.37) * PI) * osc_lobby
 		left_recoil = Vector2(-12.0 * push, 14.0 * push)
 		left_rot -= 0.11 * push
 	elif phase_t >= 1.55 and phase_t < 5.65:
@@ -5095,10 +5137,10 @@ func _draw_lobby_card_jump_duel(
 		var duel_t := phase_t - 1.55
 		duel_step = int(floorf((step_t - 1.55) * 2.4))
 		strike_phase = fmod(maxf(0.0, step_t - 1.55) * 2.4, 1.0)
-		clash_intensity = pow(maxf(0.0, sin(strike_phase * PI)), 2.2)
+		clash_intensity = pow(maxf(0.0, sin(strike_phase * PI)), 2.2) * (0.25 if reduced_lobby else 1.0)
 		var hit_dir := 1.0 if (duel_step % 2 == 0) else -1.0
-		right_recoil = Vector2(clash_intensity * 16.0 * hit_dir, clash_intensity * 9.0)
-		right_rot += clash_intensity * 0.12 * hit_dir
+		right_recoil = Vector2(clash_intensity * 16.0 * hit_dir, clash_intensity * 9.0) * osc_lobby
+		right_rot += clash_intensity * 0.12 * hit_dir * osc_lobby
 
 	var l_pos := left_base + left_recoil
 	var r_pos := right_base + right_recoil

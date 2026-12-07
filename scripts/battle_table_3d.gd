@@ -41,6 +41,7 @@ const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
+const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
@@ -374,6 +375,7 @@ var tutorial_mode: bool = false
 var tutorial_step: int = 0
 var tutorial_turns_left: int = 3
 var active_tutorial_lesson_id: String = ""
+var _tut_welcome_active: bool = false
 var is_practice_duel: bool = false
 var _tutorial_director: TutorialDirector = null
 var _tut_hint_btn: Button
@@ -2420,9 +2422,11 @@ func _refresh_boss_stone_plaque_3d() -> void:
 			boss_plaque_desc_3d.text = _get_boss_desc_loc()
 
 func _trigger_boss_recoil_stagger(intense: bool = false) -> void:
-	opp_recoil_time = maxf(opp_recoil_time, 0.82 if intense else 0.48)
-	opp_shake_time = maxf(opp_shake_time, 0.65 if intense else 0.42)
-	chandelier_sway_boost = minf(2.5, chandelier_sway_boost + (1.4 if intense else 0.75))
+	var reduced := UiMotion.is_reduced_motion()
+	opp_recoil_time = maxf(opp_recoil_time, (0.36 if reduced else (0.82 if intense else 0.48)))
+	if not reduced:
+		opp_shake_time = maxf(opp_shake_time, 0.65 if intense else 0.42)
+		chandelier_sway_boost = minf(2.5, chandelier_sway_boost + (1.4 if intense else 0.75))
 	if is_instance_valid(opp_25d_mat) or not opp_25d_mats.is_empty():
 		var flash_v := 1.0 if intense else 0.72
 		_set_opp_25d_shader_param(&"hit_flash", flash_v)
@@ -2445,7 +2449,7 @@ func _trigger_boss_modifier_flare(reason_txt: String = "") -> void:
 		var flare_pos := opp_silhouette_root.global_position + Vector3(0.0, 0.68, 0.14)
 		Fx.ring(self, flare_pos, Color(1.0, 0.28, 0.24), 0.52, 0.40, 0.11, 1.85, 8.0)
 		Fx.burst(self, flare_pos, Color(1.0, 0.34, 0.24), 18, 1.25, 0.50, 0.032, 1.2, true, 160.0, Vector3.UP, true)
-	if is_instance_valid(boss_plaque_root) and boss_plaque_root.visible:
+	if is_instance_valid(boss_plaque_root) and boss_plaque_root.visible and not UiMotion.is_reduced_motion():
 		var ptw := boss_plaque_root.create_tween()
 		ptw.tween_property(boss_plaque_root, "scale", Vector3(1.18, 1.18, 1.18), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		ptw.tween_property(boss_plaque_root, "scale", Vector3.ONE, 0.22)
@@ -7779,16 +7783,27 @@ func _update_prop_hover_and_edge_peek(delta: float, mouse_pos: Vector2, _vp_size
 		else:
 			prop_hover_pill.visible = false
 
-	# 5. Live Articulated Opponent Animation (breathing, blinks, arm slam) — paused while CinematicDirector owns the rig!
+	# 5. Live Articulated Opponent Animation (archetype idle personality, thinking, blinks, attack, hit, outcome) — paused while CinematicDirector owns the rig!
 	if not _is_cinematic_playing():
 		if opp_play_anim_t > 0.0:
 			opp_play_anim_t = maxf(0.0, opp_play_anim_t - delta * 2.2)
 		var t_sec := float(Time.get_ticks_msec()) * 0.001
 		var is_nerv := (float(player_score) / maxf(1.0, float(target_score))) >= 0.50
-		CharacterRig3D.animate_character_rig(
+		var p_won_overlay := victory_summary_overlay != null and victory_summary_overlay.visible
+		var r_won_overlay := defeat_summary_overlay != null and defeat_summary_overlay.visible
+		var opp_outcome := "rival_defeat" if p_won_overlay else ("rival_victory" if r_won_overlay else "")
+		var opp_thinking := (not is_player_turn) and opp_outcome == "" and opp_play_anim_t <= 0.05 and not intro_animating
+		var rig_pose := CharacterRig3D.animate_character_rig(
 			opp_torso_node, opp_head_node, opp_arm_left_node, opp_arm_right_node,
-			boss_eye_left, boss_eye_right, t_sec, delta, is_nerv, opp_play_anim_t, opp_recoil_time
+			boss_eye_left, boss_eye_right, t_sec, delta, is_nerv, opp_play_anim_t, opp_recoil_time,
+			_opp_char_id, {"is_thinking": opp_thinking, "outcome": opp_outcome}
 		)
+		var sh_mult := float(rig_pose.get("shader_sway_mult", 1.0))
+		for m25d in opp_25d_mats:
+			if is_instance_valid(m25d):
+				var role_i := int(m25d.get_shader_parameter("layer_role"))
+				var base_sw := 0.011 if role_i == 0 else (0.008 if role_i == 1 else 0.014)
+				m25d.set_shader_parameter("sway_amp", base_sw * sh_mult)
 
 func _trigger_ghost_ok_flash() -> void:
 	tutorial_ghost_ok_flash = 1.0
@@ -7902,6 +7917,10 @@ func _advance_tutorial_substep() -> void:
 	if not tutorial_mode:
 		return
 	if _is_interactive_lesson():
+		if _tut_welcome_active:
+			_tut_welcome_active = false
+			_sync_interactive_lesson_hud(false)
+			return
 		_tut_feedback_timer = 0.0
 		_tut_require_continue = false
 		_tut_consequence_elapsed = 0.0
@@ -8010,6 +8029,7 @@ func _on_tut_skip_lesson_pressed() -> void:
 	_tut_consequence_elapsed = 0.0
 	_tut_nudge_timer = 0.0
 	_tut_consequence_pending = false
+	_tut_welcome_active = false
 	_tut_paused = false
 	var skipped_id := active_tutorial_lesson_id
 	active_tutorial_lesson_id = ""
@@ -8040,6 +8060,7 @@ func _deal_interactive_lesson_step(lesson_id: String, step_idx: int) -> void:
 	pending_skip = false
 	pending_skip_turns = 0
 	_tut_consequence_pending = false
+	_tut_welcome_active = (lesson_id == "TUT_1_FIRST_HAND" and step_idx == 0)
 	_tut_require_continue = false
 	_tut_consequence_elapsed = 0.0
 	_tut_nudge_timer = 0.0
@@ -8308,6 +8329,8 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 		if tutorial_step_badge_lbl:
 			if _tut_consequence_pending and _tut_consequence_badge != "":
 				tutorial_step_badge_lbl.text = _tut_consequence_badge
+			elif _tut_welcome_active:
+				tutorial_step_badge_lbl.text = _tr("LESSON 1 — THE TAVERN TABLE", "LEKCE 1 — U KRČMOVÉHO STOLU")
 			else:
 				tutorial_step_badge_lbl.text = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
 		if is_instance_valid(tutorial_ghost_quill):
@@ -8317,6 +8340,10 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 		var disp_body := ""
 		if _tut_consequence_pending:
 			disp_body = _tut_pending_consequence_text if _tut_pending_consequence_text != "" else ("%s — %s" % [str(spec.get("consequence_title", "")), str(spec.get("consequence_body", ""))])
+		elif _tut_welcome_active:
+			disp_body = _tr("Candlelight flickers over worn parchment and carved linden cards. Welcome to the table—your first hand awaits below.", "Světlo svící se chvěje nad zašlým pergamenem a vyřezávanými lipovými kartami. Vítej u stolu — tvá první ruka čeká níže.") + "\n\n" + str(spec.get("prompt", ""))
+			if _tutorial_director.hint_shown and str(spec.get("hint", "")) != "":
+				disp_body += "\n✦ " + str(spec.get("hint", ""))
 		else:
 			disp_body = str(spec.get("prompt", ""))
 			if _tutorial_director.hint_shown and str(spec.get("hint", "")) != "":
@@ -8329,9 +8356,12 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 		tutorial_ghost_center_lbl.visible_characters = -1
 		var is_complete_step := str(spec.get("expected_action", "")) == "complete"
 		if tutorial_continue_btn:
-			tutorial_continue_btn.visible = _tut_consequence_pending or is_complete_step
+			tutorial_continue_btn.visible = _tut_consequence_pending or is_complete_step or _tut_welcome_active
 			tutorial_continue_btn.custom_minimum_size = Vector2(146, 30)
-			tutorial_continue_btn.text = _tr("Finish (+25g) ▸", "Dokončit (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Continue ▸", "Pokračovat ▸")
+			if _tut_welcome_active and not _tut_consequence_pending:
+				tutorial_continue_btn.text = _tr("Begin Lesson ▸", "Začít lekci ▸")
+			else:
+				tutorial_continue_btn.text = _tr("Finish (+25g) ▸", "Dokončit (+25g) ▸") if (is_complete_step or _tutorial_director.current_step_idx >= _tutorial_director.get_step_count()) else _tr("Continue ▸", "Pokračovat ▸")
 		if is_instance_valid(_tut_hint_btn):
 			_tut_hint_btn.visible = not _tut_consequence_pending and not is_complete_step and str(spec.get("hint", "")) != ""
 			_tut_hint_btn.text = _tr("Hide Hint", "Skrýt tip") if _tutorial_director.hint_shown else _tr("Hint", "Tip")
@@ -8351,6 +8381,7 @@ func _advance_interactive_lesson_after_play() -> void:
 	if _tutorial_director == null or active_tutorial_lesson_id == "":
 		return
 	busy_animating = false
+	_tut_welcome_active = false
 	var spec := _tutorial_director.get_current_step_spec(opts_language)
 	_tut_consequence_pending = true
 	_tut_consequence_elapsed = 0.0
@@ -11013,6 +11044,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		tutorial_step = 0
 	tutorial_substep = 0
 	_tut_consequence_pending = false
+	_tut_welcome_active = false
 	_tut_pending_consequence_text = ""
 	_tut_feedback_timer = 0.0
 	_tut_paused = false
@@ -12862,12 +12894,13 @@ func _prewarm_battle_shaders_and_fx() -> void:
 	if _prewarmed_shaders_once:
 		return
 	_prewarmed_shaders_once = true
-	if DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+	if DisplayServer.get_name() == "headless":
 		return
 	var rig := Node3D.new()
 	rig.name = "ShaderPrewarmRig"
-	rig.position = Vector3(0.0, -24.0, 0.0)
-	rig.scale = Vector3.ONE * 0.01
+	# Place sub-pixel prewarm rig inside camera frustum so OpenGL 3.3 compiles shaders during init instead of culling y=-24.
+	rig.position = Vector3(0.0, 0.35, 0.0)
+	rig.scale = Vector3.ONE * 0.002
 	var sh_list: Array[Shader] = [
 		Fx.RING_SHADER,
 		Fx.PILLAR_SHADER,
@@ -12901,9 +12934,26 @@ func _prewarm_battle_shaders_and_fx() -> void:
 		sm.shader = sh
 		mi.material_override = sm
 		rig.add_child(mi)
+	var pre_light := OmniLight3D.new()
+	pre_light.light_energy = 0.01
+	pre_light.omni_range = 0.25
+	rig.add_child(pre_light)
+	var pre_fx := CPUParticles3D.new()
+	pre_fx.amount = 1
+	pre_fx.lifetime = 0.08
+	pre_fx.one_shot = true
+	pre_fx.emitting = true
+	var pre_pq := QuadMesh.new()
+	pre_pq.size = Vector2(0.01, 0.01)
+	var pre_pm := StandardMaterial3D.new()
+	pre_pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pre_pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pre_pq.material = pre_pm
+	pre_fx.mesh = pre_pq
+	rig.add_child(pre_fx)
 	add_child(rig)
 	var wr: WeakRef = weakref(rig)
-	get_tree().create_timer(0.15).timeout.connect(func():
+	get_tree().create_timer(0.20).timeout.connect(func():
 		var r := wr.get_ref() as Node
 		if is_instance_valid(r):
 			r.queue_free()
@@ -13893,18 +13943,29 @@ func _process(delta: float) -> void:
 		var base_rim_str := 1.65 + (0.45 if is_nervous else 0.0) + (boss_flare_time * 1.35)
 		dark_silhouette_mat.set_shader_parameter("rim_strength", base_rim_str)
 	if is_instance_valid(opp_silhouette_root) and not finisher_anim_active:
-		var lean_z := -1.36 if is_nervous else -1.52
+		var p_won_now := victory_summary_overlay != null and victory_summary_overlay.visible
+		var r_won_now := defeat_summary_overlay != null and defeat_summary_overlay.visible
+		var root_outcome := "rival_defeat" if p_won_now else ("rival_victory" if r_won_now else "")
+		var root_thinking := (not is_player_turn) and root_outcome == "" and opp_play_anim_t <= 0.05 and not intro_animating
+		var root_pose := MotionProfiles.evaluate_pose(
+			_opp_char_id,
+			t,
+			true,
+			{
+				"is_nervous": is_nervous,
+				"is_thinking": root_thinking,
+				"play_anim_t": opp_play_anim_t,
+				"recoil_t": opp_recoil_time,
+				"outcome": root_outcome,
+			},
+			UiMotion.is_reduced_motion()
+		)
+		var lean_z := -1.52 + float(root_pose.get("root_lean_z_off", 0.0))
 		var lean_y := 0.85 if is_nervous else 0.86
-		var lean_pitch := 11.5 if is_nervous else 0.0
-		if opp_recoil_time > 0.0:
-			var rec_u := opp_recoil_time / 0.82
-			lean_z -= 0.19 * rec_u
-			lean_pitch = -18.0 * rec_u
+		var lean_pitch := float(root_pose.get("root_pitch_off", 0.0))
 		opp_silhouette_root.position = opp_silhouette_root.position.lerp(Vector3(0.0, lean_y, lean_z), 7.5 * delta)
 		opp_silhouette_root.rotation_degrees.x = lerpf(opp_silhouette_root.rotation_degrees.x, lean_pitch, 8.5 * delta)
-		var sway_amp := 1.9 if is_nervous else 1.1
-		var sway_freq := 2.5 if is_nervous else 1.1
-		opp_silhouette_root.rotation_degrees.z = sin(t * sway_freq) * sway_amp + (sin(t * 36.0) * 5.0 * opp_recoil_time)
+		opp_silhouette_root.rotation_degrees.z = float(root_pose.get("root_sway_z", 0.0))
 	if boss_eye_mat:
 		var eye_a := 0.48 + (0.28 if is_nervous else 0.0) + clampf(boss_flare_time * 0.65, 0.0, 0.52)
 		var base_ec: Color = active_era.get("border_col", Color(1.0, 0.55, 0.22))
@@ -13983,7 +14044,7 @@ func _process(delta: float) -> void:
 	else:
 		_hud_last_ghost_float_y = -9999.0
 	if pending_seven_banner_pill and pending_seven_banner_pill.visible:
-		var p_sc := 1.0 + sin(t * 6.5) * 0.045
+		var p_sc := 1.0 if UiMotion.is_reduced_motion() else (1.0 + sin(t * 6.5) * 0.045)
 		pending_seven_banner_pill.scale = Vector2(p_sc, p_sc)
 	if peddler_ghost_ctrl and peddler_open:
 		peddler_ghost_ctrl.queue_redraw()
@@ -13998,7 +14059,8 @@ func _process(delta: float) -> void:
 	var shake_x := 0.0
 	if opp_shake_time > 0.0:
 		opp_shake_time = maxf(0.0, opp_shake_time - delta)
-		shake_x = sin(t * 48.0) * 0.06 * (opp_shake_time / 0.5)
+		if not UiMotion.is_reduced_motion():
+			shake_x = sin(t * 48.0) * 0.06 * (opp_shake_time / 0.5)
 	opp_hands_anchor.position.x = shake_x
 	opp_hands_anchor.position.y = 1.10 + sin(t * (3.2 if is_nervous else 2.2)) * 0.014
 	opp_hands_anchor.position.z = lerpf(opp_hands_anchor.position.z, -0.86 if is_nervous else -0.90, 6.0 * delta)
@@ -14681,6 +14743,8 @@ func _toggle_stage_card(idx: int) -> void:
 		staged_card_indices.erase(idx)
 		emit_signal("play_sfx_requested", "card_hover")
 		_rebuild_all_3d_hands()
+		if idx >= 0 and idx < player_card_nodes.size():
+			UiMotion.stage_card_3d_feedback(player_card_nodes[idx], false)
 		_refresh_table_labels()
 		return
 
@@ -14738,7 +14802,11 @@ func _toggle_stage_card(idx: int) -> void:
 	staged_card_indices.append(idx)
 	emit_signal("play_sfx_pitched_requested", "card_deal", 1.0 + float(staged_card_indices.size() - 1) * 0.16)
 	_rebuild_all_3d_hands()
+	if idx >= 0 and idx < player_card_nodes.size():
+		UiMotion.stage_card_3d_feedback(player_card_nodes[idx], true)
 	_refresh_table_labels()
+	if is_instance_valid(stack_action_bar) and stack_action_bar.visible:
+		UiMotion.pulse_callout(stack_action_bar)
 
 func _launch_staged_stack() -> void:
 	if not is_player_turn or busy_animating or staged_card_indices.is_empty():
@@ -15050,6 +15118,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			if _is_interactive_lesson():
 				if _tut_consequence_pending and _tut_consequence_elapsed >= 0.35:
+					_advance_tutorial_substep()
+				elif _tut_welcome_active:
 					_advance_tutorial_substep()
 				elif _tut_paused:
 					_on_tut_pause_pressed()
@@ -16723,20 +16793,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	)
 
 func _hop_scored_card(card_node: Node3D, wiggle_sign: float = 1.0, big: bool = false) -> void:
-	if not is_instance_valid(card_node):
-		return
-	var orig_y := card_node.position.y
-	var orig_rz := card_node.rotation_degrees.z
-	var peak_s := Vector3(1.26, 1.26, 1.26) if big else Vector3(1.18, 1.18, 1.18)
-	var tw := card_node.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(card_node, "position:y", orig_y + (0.095 if big else 0.055), 0.075).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card_node, "scale", peak_s, 0.075).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card_node, "rotation_degrees:z", orig_rz + wiggle_sign * (11.0 if big else 7.0), 0.075)
-	tw.chain().set_parallel(true)
-	tw.tween_property(card_node, "position:y", orig_y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(card_node, "scale", Vector3(1.06, 1.06, 1.06), 0.14)
-	tw.tween_property(card_node, "rotation_degrees:z", orig_rz, 0.14)
+	UiMotion.hop_card_3d(card_node, wiggle_sign, big)
 
 func _execute_balatro_stagger_timeline(
 	token: int,
@@ -17122,8 +17179,8 @@ func _execute_balatro_stagger_timeline(
 	cam_spring.trigger_score_recoil(total_pts, eff_mult * (1.35 if eff_mult >= 3.0 else 1.12), clampf(0.85 + eff_mult * 0.22, 0.85, 1.95))
 	emit_signal("play_sfx_pitched_requested", "card_slam", clampf(0.95 + float(cnt) * 0.08, 0.95, 1.42))
 
-	# Brief micro hit-stop on 2×+ combos or big slams
-	if eff_mult >= 2.0 or is_shed or total_pts >= 30:
+	# Brief micro hit-stop on 2×+ combos or big slams (bypassed when Reduced Motion is active)
+	if (eff_mult >= 2.0 or is_shed or total_pts >= 30) and not UiMotion.is_reduced_motion():
 		Engine.time_scale = 0.25
 		await get_tree().create_timer(0.045, true, false, true).timeout
 		Engine.time_scale = 1.0

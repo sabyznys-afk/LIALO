@@ -94,7 +94,7 @@ func _draw_woodcut_compass_rose(c: Control, center: Vector2, radius: float, t: f
 		var a := float(tick_i) * TAU / 16.0
 		var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
 		c.draw_line(center + Vector2.from_angle(a) * r0, center + Vector2.from_angle(a) * radius, ink, 1.4, true)
-	var rot := t * 0.08 + sin(t * 0.55) * 0.06
+	var rot := 0.0 if UiMotion.is_reduced_motion() else (t * 0.08 + sin(t * 0.55) * 0.06)
 	for pt_i in range(8):
 		var a := rot + float(pt_i) * TAU / 8.0
 		var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
@@ -110,14 +110,15 @@ func _draw_woodcut_compass_rose(c: Control, center: Vector2, radius: float, t: f
 
 func _draw_woodcut_cloud_bank(c: Control, center: Vector2, stage_idx: int, t: float) -> void:
 	# Textured hand-engraved copperplate woodcut storm cloud cluster covering locked locations
-	var drift_x := sin(t * 0.72 + float(stage_idx) * 1.9) * 4.5
-	var drift_y := cos(t * 0.58 + float(stage_idx) * 1.3) * 2.4
+	var osc_map := UiMotion.motion_scale()
+	var drift_x := sin(t * 0.72 + float(stage_idx) * 1.9) * 4.5 * osc_map
+	var drift_y := cos(t * 0.58 + float(stage_idx) * 1.3) * 2.4 * osc_map
 	var o := center + Vector2(drift_x, -6.0 + drift_y)
 
 	if WOODCUT_CLOUD_TEX != null:
 		var cw := 162.0
 		var ch := 118.0
-		var bob2 := sin(t * 0.95 + float(stage_idx)) * 2.5
+		var bob2 := sin(t * 0.95 + float(stage_idx)) * 2.5 * osc_map
 		# Soft sepia drop shadow on parchment beneath storm cloud
 		c.draw_texture_rect(WOODCUT_CLOUD_TEX, Rect2(o - Vector2(cw * 0.50, ch * 0.54) + Vector2(4.0, 7.0), Vector2(cw, ch)), false, Color(0.06, 0.04, 0.02, 0.42))
 		# Trailing flanking wisp cloud shifted gently
@@ -178,7 +179,8 @@ func _draw_woodcut_cloud_bank(c: Control, center: Vector2, stage_idx: int, t: fl
 
 func _draw_unlocked_city_accent(c: Control, base: Vector2, stage_idx: int, is_active: bool, is_completed: bool, t: float) -> void:
 	# Radiant compass ring + gentle fluttering heraldic banner beside unlocked cities (no clunky grey blocks)
-	var pulse := 0.85 + 0.15 * sin(t * 3.4 + float(stage_idx))
+	var osc_city := UiMotion.motion_scale()
+	var pulse := 0.85 + 0.15 * sin(t * 3.4 + float(stage_idx)) * osc_city
 	if is_active:
 		c.draw_arc(base, 36.0 * pulse, 0.0, TAU, 36, Color(1.0, 0.80, 0.24, 0.55), 2.0, true)
 		c.draw_arc(base, 44.0, 0.0, TAU, 36, Color(0.92, 0.24, 0.16, 0.36), 1.4, true)
@@ -189,7 +191,7 @@ func _draw_unlocked_city_accent(c: Control, base: Vector2, stage_idx: int, is_ac
 	var pole_top := pole_base + Vector2(0.0, -26.0)
 	var ink := Color(0.07, 0.05, 0.03, 0.92)
 	c.draw_line(pole_base, pole_top, ink, 2.0, true)
-	var wave := sin(t * 4.8 + float(stage_idx)) * 3.0
+	var wave := sin(t * 4.8 + float(stage_idx)) * 3.0 * osc_city
 	var b_col := Color(0.88, 0.20, 0.14, 0.95) if is_active else Color(0.94, 0.74, 0.22, 0.94)
 	var banner := PackedVector2Array([
 		pole_top,
@@ -344,6 +346,7 @@ func _build_ui() -> void:
 	_back_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.24, 0.17, 0.10, 0.96), Color(0.98, 0.82, 0.36), 2, 8))
 	_back_btn.pressed.connect(func() -> void: back_to_world_requested.emit())
 	top_bar.add_child(_back_btn)
+	UiMotion.attach_hover_lift(_back_btn)
 
 	var title_box := PanelContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -383,6 +386,7 @@ func _build_ui() -> void:
 	_deck_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.24, 0.17, 0.10, 0.96), Color(0.98, 0.82, 0.36), 2, 8))
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
 	right_box.add_child(_deck_btn)
+	UiMotion.attach_hover_lift(_deck_btn)
 
 	_shop_btn = Button.new()
 	_shop_btn.text = "SHOP"
@@ -393,6 +397,7 @@ func _build_ui() -> void:
 	_shop_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.28, 0.18, 0.09, 0.96), Color(1.0, 0.86, 0.40), 2, 8))
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	right_box.add_child(_shop_btn)
+	UiMotion.attach_hover_lift(_shop_btn)
 
 	_contracts_btn = Button.new()
 	_contracts_btn.text = "CONTRACTS"
@@ -403,6 +408,7 @@ func _build_ui() -> void:
 	_contracts_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.24, 0.17, 0.10, 0.96), Color(1.0, 0.86, 0.40), 2, 8))
 	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
 	right_box.add_child(_contracts_btn)
+	UiMotion.attach_hover_lift(_contracts_btn)
 
 	_event_btn = Button.new()
 	_event_btn.text = "EVENT"
@@ -865,14 +871,18 @@ func _update_info_card() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_pulse_time += delta
+	var reduced := UiMotion.is_reduced_motion()
+	if not reduced:
+		_pulse_time += delta
 	var sz := get_viewport_rect().size
 	if sz.x > 1.0 and sz.y > 1.0:
-		var m := get_viewport().get_mouse_position()
-		var norm := ((m / sz) - Vector2(0.5, 0.5)) * 2.0
-		norm.x = clampf(norm.x, -1.0, 1.0)
-		norm.y = clampf(norm.y, -1.0, 1.0)
-		var target_off := Vector2(-norm.x * 8.0, -norm.y * 6.0)
+		var target_off := Vector2.ZERO
+		if not reduced:
+			var m := get_viewport().get_mouse_position()
+			var norm := ((m / sz) - Vector2(0.5, 0.5)) * 2.0
+			norm.x = clampf(norm.x, -1.0, 1.0)
+			norm.y = clampf(norm.y, -1.0, 1.0)
+			target_off = Vector2(-norm.x * 8.0, -norm.y * 6.0)
 		var prev_off := _parallax_offset
 		_parallax_offset = _parallax_offset.lerp(target_off, clampf(delta * 5.0, 0.0, 1.0))
 		if _parallax_offset.distance_squared_to(prev_off) > 0.02:
@@ -884,9 +894,9 @@ func _process(delta: float) -> void:
 
 	for i in range(_pin_rings.size()):
 		if _pin_rings[i].visible:
-			var sc := 1.0 + 0.10 * sin(_pulse_time * 3.6 + float(i))
+			var sc := 1.0 if reduced else (1.0 + 0.10 * sin(_pulse_time * 3.6 + float(i)))
 			_pin_rings[i].scale = Vector2(sc, sc)
-	_trail_canvas.set_pulse(_pulse_time)
+	_trail_canvas.set_pulse(0.0 if reduced else _pulse_time)
 
 func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: int) -> StyleBoxFlat:
 	return LialoTheme.make_panel_style(bg_col, border_col, border_w, radius, 10, 6)

@@ -10,6 +10,8 @@ const WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdsh
 const OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
 const WISP_SHADER := preload("res://shaders/relic_ribbon_wisp.gdshader")
 const Toon := preload("res://scripts/toon_style.gd")
+const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const TEX_SKIN := "res://assets/textures/characters_3d/char_skin_gouache_ink.png"
 const TEX_CLOTH := "res://assets/textures/characters_3d/char_cloth_woodcut_ink.png"
@@ -1043,45 +1045,55 @@ static func animate_character_rig(
 	is_nervous: bool,
 	play_anim_t: float,
 	recoil_t: float,
-) -> void:
-	var spd := 2.4 if is_nervous else 1.35
-	var amp := 0.015 if is_nervous else 0.010
+	char_id: String = "theodoric",
+	reaction_state: Dictionary = {},
+) -> Dictionary:
+	var is_25d := false
+	if is_instance_valid(torso) and torso.get_node_or_null("CharacterWoodcut25D") != null:
+		is_25d = true
+	elif is_instance_valid(arm_r) and arm_r.get_node_or_null("PropLayer25D") != null:
+		is_25d = true
+
+	var holds_lantern := is_instance_valid(arm_r) and arm_r.has_meta("holds_lantern")
+	var merged_state := {
+		"is_nervous": is_nervous,
+		"play_anim_t": play_anim_t,
+		"recoil_t": recoil_t,
+		"holds_lantern": holds_lantern,
+		"is_thinking": bool(reaction_state.get("is_thinking", false)),
+		"outcome": str(reaction_state.get("outcome", "")),
+	}
+	var pose := MotionProfiles.evaluate_pose(char_id, t, is_25d, merged_state, UiMotion.is_reduced_motion())
+	var k_fast := clampf(10.0 * delta, 0.0, 1.0)
+	var k_med := clampf(8.0 * delta, 0.0, 1.0)
 
 	if is_instance_valid(torso):
-		torso.scale.y = 1.0 + sin(t * spd) * amp
+		torso.scale.y = float(pose["torso_scale_y"])
 
 	if is_instance_valid(head):
-		var target_rx := 5.5 + sin(t * 1.15) * 2.2 - recoil_t * 18.0 + (4.0 if is_nervous else 0.0)
-		var target_ry := sin(t * 0.78) * 5.2
-		head.rotation_degrees.x = lerpf(head.rotation_degrees.x, target_rx, 8.0 * delta)
-		head.rotation_degrees.y = lerpf(head.rotation_degrees.y, target_ry, 6.0 * delta)
+		if not head.has_meta("_base_pos"):
+			head.set_meta("_base_pos", head.position)
+		var base_hp: Vector3 = head.get_meta("_base_pos")
+		head.rotation_degrees = head.rotation_degrees.lerp(pose["head_rot_deg"] as Vector3, k_med)
+		head.position = head.position.lerp(base_hp + (pose["head_pos_off"] as Vector3), k_med)
 
-	# Left arm gentle idle / quill gesture
 	if is_instance_valid(arm_l):
-		var base_l_x := 4.0 if arm_l.get_node_or_null("GhostHandLGLB") != null else 14.0
-		var tgt_l := Vector3(base_l_x + sin(t * 1.6) * 2.6, 8.0, -5.0)
-		arm_l.rotation_degrees = arm_l.rotation_degrees.lerp(tgt_l, 8.0 * delta)
+		var tgt_l: Vector3 = pose["arm_l_rot_deg"]
+		if not is_25d and arm_l.get_node_or_null("GhostHandLGLB") != null:
+			tgt_l.x -= 6.0
+		arm_l.rotation_degrees = arm_l.rotation_degrees.lerp(tgt_l, k_med)
 
-	# Right arm: lantern-carrier gentle sway vs card-play lunge
 	if is_instance_valid(arm_r):
-		var reach := clampf(play_anim_t, 0.0, 1.0)
-		if arm_r.has_meta("holds_lantern"):
-			var tgt_lan := Vector3(cos(t * 1.4) * 2.4 - reach * 12.0, sin(t * 0.9) * 3.0, 2.5)
-			arm_r.rotation_degrees = arm_r.rotation_degrees.lerp(tgt_lan, 8.0 * delta)
-		else:
-			var tgt_r := Vector3(16.0 - reach * 34.0 + cos(t * 1.5) * 2.2, -10.0, 8.0)
-			arm_r.rotation_degrees = arm_r.rotation_degrees.lerp(tgt_r, 10.0 * delta)
-			arm_r.position.z = lerpf(arm_r.position.z, 0.02 + reach * 0.18, 12.0 * delta)
+		if not arm_r.has_meta("_base_pos"):
+			arm_r.set_meta("_base_pos", arm_r.position)
+		var base_rp: Vector3 = arm_r.get_meta("_base_pos")
+		arm_r.rotation_degrees = arm_r.rotation_degrees.lerp(pose["arm_r_rot_deg"] as Vector3, k_fast)
+		arm_r.position = arm_r.position.lerp(base_rp + (pose["arm_r_pos_off"] as Vector3), k_fast)
 
-	# Expressive natural periodic eye blinking (every ~4.2s)
-	var blink_phase := fmod(t, 4.2)
-	var eye_sy := 1.0
-	if blink_phase > 4.04:
-		var u := (blink_phase - 4.04) / 0.16
-		eye_sy = maxf(0.14, absf(1.0 - u * 2.0))
-	elif recoil_t > 0.15:
-		eye_sy = 0.35
+	var eye_sy := float(pose["eye_scale_y"])
 	if is_instance_valid(eye_l):
 		eye_l.scale.y = eye_sy
 	if is_instance_valid(eye_r):
 		eye_r.scale.y = eye_sy
+
+	return pose

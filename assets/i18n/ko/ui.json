@@ -1674,5 +1674,8 @@
   "ui.tutorial_director.fbb79b84": "♦ 방울과 맞는 카드(방금 뽑은 ♦ 10 등)를 내서 결투에서 승리하세요!",
   "ui.tutorial_director.fbcd9b6b": "손패에 ♦ 9나 방울과 맞는 카드가 없습니다. 빛나는 뽑기 더미를 클릭(또는 [S])해 새 카드를 뽑으세요.",
   "ui.tutorial_director.fca00def": "카드 클래스를 변경(2단계)하거나 파워 카드를 장착/해제(3단계)하세요.",
-  "ui.tutorial_director.ffb57704": "성배 점수에서 밀리더라도 에이스로 상대 하트를 부수고 턴을 얼려 역전 승리할 수 있습니다!"
+  "ui.tutorial_director.ffb57704": "성배 점수에서 밀리더라도 에이스로 상대 하트를 부수고 턴을 얼려 역전 승리할 수 있습니다!",
+  "ui.battle_table_3d.15f039aa": "레슨 1 — 선술집 테이블",
+  "ui.battle_table_3d.a3f0a23f": "레슨 시작 ▸",
+  "ui.battle_table_3d.afd59b21": "낡은 양피지와 피나무 패 위로 촛불이 일렁입니다. 테이블에 오신 것을 환영합니다 — 첫 손패가 아래에서 기다립니다."
 }

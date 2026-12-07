@@ -1674,5 +1674,8 @@
   "ui.tutorial_director.fbb79b84": "打出一张匹配 ♦ 铃铛的牌（比如你刚摸到的 ♦ 10）来赢下决斗！",
   "ui.tutorial_director.fbcd9b6b": "手牌中没有牌能匹配 ♦ 9 或铃铛。点击高亮的摸牌堆（或按 [S]）摸一张新牌。",
   "ui.tutorial_director.fca00def": "切换一张牌的职业（第2步）或更换一张强力卡（第3步）。",
-  "ui.tutorial_director.ffb57704": "即使圣杯得分落后，王牌也能通过击碎对手红心并冻结其回合来赢得决斗！"
+  "ui.tutorial_director.ffb57704": "即使圣杯得分落后，王牌也能通过击碎对手红心并冻结其回合来赢得决斗！",
+  "ui.battle_table_3d.15f039aa": "第 1 课 — 酒馆牌桌",
+  "ui.battle_table_3d.a3f0a23f": "开始课程 ▸",
+  "ui.battle_table_3d.afd59b21": "烛火在泛旧的羊皮纸与菩提木雕牌上摇曳。欢迎来到牌桌——你的第一手牌已在下方就绪。"
 }

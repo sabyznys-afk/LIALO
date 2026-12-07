@@ -15,6 +15,7 @@ extends Node
 const CineProfiles = preload("res://scripts/cinematic_profiles.gd")
 const Fx = preload("res://scripts/fx_lib.gd")
 const SwordCardAnim = preload("res://scripts/sword_card_animator.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const TYBW_IMPACT_SHADER := preload("res://shaders/tybw_impact.gdshader")
 const POWER_POST_SHADER := preload("res://shaders/power_cutscene_post.gdshader")
 
@@ -486,43 +487,47 @@ func _update_camera_choreography(_dt: float) -> void:
 	var target_roll: float = float(cur_shot.get("roll", 0.0))
 	var trans_mode := str(cur_shot.get("trans", "cut")).to_lower()
 
-	if (trans_mode == "cubic" or trans_mode == "orbit") and active_idx > 0:
-		var prev_shot: Dictionary = shots[active_idx - 1]
-		var prev_pos: Vector3 = prev_shot.get("pos", target_local_pos)
-		var prev_look: Vector3 = prev_shot.get("look_at", target_local_look)
-		var prev_fov: float = float(prev_shot.get("fov", target_fov))
-		var prev_roll: float = float(prev_shot.get("roll", 0.0))
-		var s_u := shot_u * shot_u * (3.0 - 2.0 * shot_u)
-		if trans_mode == "orbit":
-			# Dramatic curved crane arc sweeping around the arena centerpiece
-			var mid_arc := prev_pos.lerp(target_local_pos, 0.5) + Vector3(0.0, 0.24, 0.34)
-			var p0 := prev_pos.lerp(mid_arc, s_u)
-			var p1 := mid_arc.lerp(target_local_pos, s_u)
-			target_local_pos = p0.lerp(p1, s_u)
+	var reduced := UiMotion.is_reduced_motion()
+	if not reduced:
+		if (trans_mode == "cubic" or trans_mode == "orbit") and active_idx > 0:
+			var prev_shot: Dictionary = shots[active_idx - 1]
+			var prev_pos: Vector3 = prev_shot.get("pos", target_local_pos)
+			var prev_look: Vector3 = prev_shot.get("look_at", target_local_look)
+			var prev_fov: float = float(prev_shot.get("fov", target_fov))
+			var prev_roll: float = float(prev_shot.get("roll", 0.0))
+			var s_u := shot_u * shot_u * (3.0 - 2.0 * shot_u)
+			if trans_mode == "orbit":
+				# Dramatic curved crane arc sweeping around the arena centerpiece
+				var mid_arc := prev_pos.lerp(target_local_pos, 0.5) + Vector3(0.0, 0.24, 0.34)
+				var p0 := prev_pos.lerp(mid_arc, s_u)
+				var p1 := mid_arc.lerp(target_local_pos, s_u)
+				target_local_pos = p0.lerp(p1, s_u)
+			else:
+				target_local_pos = prev_pos.lerp(target_local_pos, s_u)
+			target_local_look = prev_look.lerp(target_local_look, s_u)
+			target_fov = lerpf(prev_fov, target_fov, s_u)
+			target_roll = lerpf(prev_roll, target_roll, s_u)
 		else:
-			target_local_pos = prev_pos.lerp(target_local_pos, s_u)
-		target_local_look = prev_look.lerp(target_local_look, s_u)
-		target_fov = lerpf(prev_fov, target_fov, s_u)
-		target_roll = lerpf(prev_roll, target_roll, s_u)
+			# Dramatic slow push-in during hard-cut shots so every camera angle breathes
+			var push_dir := (target_local_look - target_local_pos)
+			target_local_pos = target_local_pos - push_dir * (shot_u * 0.08)
+			target_fov = target_fov + shot_u * 1.4
 	else:
-		# Dramatic slow push-in during hard-cut shots so every camera angle breathes
-		var push_dir := (target_local_look - target_local_pos)
-		target_local_pos = target_local_pos - push_dir * (shot_u * 0.08)
-		target_fov = target_fov + shot_u * 1.4
+		target_roll = 0.0
 
 	var world_pos := _host_table.to_global(target_local_pos) if is_instance_valid(_host_table) else target_local_pos
 	var world_look := _host_table.to_global(target_local_look) if is_instance_valid(_host_table) else target_local_look
 
-	if _shake_amp > 0.0005:
+	if not reduced and _shake_amp > 0.0005:
 		var shk := _compute_shake_offset_and_roll(_elapsed, _shake_amp)
 		world_pos += shk["pos"] as Vector3
 		target_roll += float(shk["roll"])
 
 	if world_pos.distance_squared_to(world_look) > 0.0004:
 		_cam.look_at_from_position(world_pos, world_look, Vector3.UP)
-		if absf(target_roll) > 0.01:
+		if not reduced and absf(target_roll) > 0.01:
 			_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(target_roll))
-	_cam.fov = clampf(target_fov + _fov_punch, 52.0, 76.0)
+	_cam.fov = clampf(target_fov + (0.0 if reduced else _fov_punch), 52.0, 76.0)
 	_cam.h_offset = 0.0
 	_cam.v_offset = 0.0
 
@@ -731,7 +736,7 @@ func _update_opponent_pose_choreography(_dt: float) -> void:
 				arm_r_rot = Vector3(-64.0 * windup, -24.0 * windup, 28.0 * windup)
 				eye_scale = Vector3.ONE * (1.0 + 0.45 * windup)
 			else:
-				var tremor := sin(_elapsed * 42.0) * 3.5 * strike
+				var tremor := (0.0 if UiMotion.is_reduced_motion() else sin(_elapsed * 42.0) * 3.5 * strike)
 				torso_pos = Vector3(0.0, -0.025 * strike, 0.11 * strike)
 				torso_rot = Vector3(24.0 * strike, tremor * 0.5, 0.0)
 				head_rot = Vector3(16.0 * strike, -tremor, 0.0)
@@ -746,7 +751,7 @@ func _update_opponent_pose_choreography(_dt: float) -> void:
 				arm_l_rot = Vector3(-14.0 * windup, 8.0 * windup, -8.0 * windup)
 				arm_r_rot = Vector3(-14.0 * windup, -8.0 * windup, 8.0 * windup)
 			else:
-				var stagger_vib := sin(_elapsed * 48.0) * 5.0 * strike
+				var stagger_vib := (0.0 if UiMotion.is_reduced_motion() else sin(_elapsed * 48.0) * 5.0 * strike)
 				torso_pos = Vector3(stagger_vib * 0.004, 0.0, -0.09 * strike)
 				torso_rot = Vector3(-22.0 * strike, 8.0 * strike + stagger_vib, -6.0 * strike)
 				head_rot = Vector3(-25.0 * strike, -14.0 * strike - stagger_vib, 10.0 * strike)

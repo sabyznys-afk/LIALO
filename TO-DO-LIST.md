@@ -2356,7 +2356,11 @@ Všechny kamarádovy dřívější změny z původního `origin/main` (`5c53667`
 
 - [ ] **Integrace větve `future-update` (`ee40882` / `5c53667`):** Sloučit a doladit MP Triple/Mega Draft (`MpDraftEngine`, `MpDraftModal`), 4 pasivní schopnosti postav, Ranked žebříček & sdílené Floriny, `MpSteamBridge` + ostré napojení GodotSteam GDExtension / Steam AppID.
 - [ ] **Skutečný externí playtest (`NEW_PLAYER_TESTING_GUIDE.md`):** Projít hru s čistým profilem reálnými novými hráči (zapsat nálezy podle 10 otázek v průvodci).
-- [ ] **v0.5.0 Plný grafický & hudební overhaul:** Repaint plovoucích fantasy karet v `menu_bg.png`, 4 nové dedikované hudební motivy (`bgm_peddler_shop`, `bgm_comic_lore`, `bgm_victory_chalice`, `bgm_act_vi_scribe`) a 4K vektorové UI ikony podle [ART_DIRECTION_MASTER.md](ART_DIRECTION_MASTER.md).
+- [ ] **v0.5.0 Plný grafický & hudební overhaul (`release/v0.5.0-visual-renaissance`):**
+  - [x] **Phase 0 — Complete Production Audit & Asset Register (`VERIFIED`):** `tools/v050_asset_audit.py`, `V050_ASSET_REGISTER.md`, `V050_MASTER_PRODUCTION_PLAN.md`, `V050_PRODUCTION_TRACKER.md`.
+  - [ ] **Phases 1–4 — Art Vertical Slice & Asset Production (`NOT STARTED`):** 12-asset Gold Standard Vertical Slice (`Phase 1`), 29 `2.5D` Rigs rebuild/polish (`Phase 2`), 5 Eras + Act VI environments & archivace starého `menu_bg.png` (`Phase 3`), `SPEC_*` + `H/K` karty & 27 woodcut relikvií/shop ikon (`Phase 4`).
+  - [x] **Official Phase 5 — Animation, Idle Personality & Card Combat Feel (`READY FOR REVIEW` — [`V050_IMPLEMENTATION_REPORT.md`](V050_IMPLEMENTATION_REPORT.md)):** Modulární `CharacterMotionProfiles` pro všech 29 postav (6 archetypů: `spectral_sage`, `scholar_mystic`, `imperial_sovereign`, `martial_vanguard`, `corsair_trickster`, `syndicate_fixer`), oprava planární registrace 2.5D vrstev (`PropLayer25D`/`HeadLayer25D`), reakce `idle`/`thinking`/`attack`/`hit`/`victory`/`defeat`, sjednocený `UiMotion` timing & 3D card staging/hop feedback a 100% **Reduced Motion** parita napříč Lobby, Kampaní (`RegionalMap25D`), `CameraRecoilSpring`, `CinematicDirector` a `BattleTable3D` (`61/61` `verify_v050_phase5_motion.gd` + OpenGL QA; čeká na lidský playtest a uzamčení artu z Fází 1–4 pro `v0.5.0-alpha` gate).
+  - [ ] **Phases 6–10 — VFX/Comics, 4 BGM Stems (`bgm_peddler_shop`, `bgm_comic_lore`, `bgm_victory_chalice`, `bgm_act_vi_scribe`), Full QA, Windows Export & RC (`NOT STARTED`).**
 
 ---
 
