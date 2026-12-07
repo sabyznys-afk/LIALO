@@ -17,10 +17,39 @@ const DUR_REACTION := 0.28
 const DUR_VICTORY := 0.36
 
 static var _reduced_motion_enabled: bool = false
+static var _reduced_motion_listeners: Array[Callable] = []
+
+
+static func register_reduced_motion_listener(cb: Callable) -> void:
+	if not cb.is_valid():
+		return
+	for existing in _reduced_motion_listeners:
+		if existing == cb:
+			return
+	_reduced_motion_listeners.append(cb)
+
+
+static func unregister_reduced_motion_listener(cb: Callable) -> void:
+	for i in range(_reduced_motion_listeners.size() - 1, -1, -1):
+		if _reduced_motion_listeners[i] == cb or not _reduced_motion_listeners[i].is_valid():
+			_reduced_motion_listeners.remove_at(i)
+
+
+static func clear_reduced_motion_listeners() -> void:
+	_reduced_motion_listeners.clear()
 
 
 static func set_reduced_motion(enabled: bool) -> void:
+	var changed := (_reduced_motion_enabled != enabled)
 	_reduced_motion_enabled = enabled
+	for i in range(_reduced_motion_listeners.size() - 1, -1, -1):
+		if not _reduced_motion_listeners[i].is_valid():
+			_reduced_motion_listeners.remove_at(i)
+	if changed:
+		var snapshot := _reduced_motion_listeners.duplicate()
+		for cb in snapshot:
+			if cb.is_valid():
+				cb.call(enabled)
 
 
 static func is_reduced_motion() -> bool:

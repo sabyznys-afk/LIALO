@@ -190,6 +190,10 @@ var _built_seat_count: int = -1
 var _discard_visual_count: int = 0
 var _toast_msg: String = ""
 var _toast_timer: float = 0.0
+var _rm_listener: Callable = Callable()
+var _hitstop_token: int = 0
+var _active_prop_tweens: Array[Dictionary] = []
+var _active_lightweight_slams: Array[Dictionary] = []
 
 
 func configure(network_node: Node, muted: bool = false, vol_pct: int = 85) -> void:
@@ -209,6 +213,10 @@ func _ready() -> void:
 	_build_3d_tavern()
 	_setup_mp_fpp_hand()
 	_build_hud()
+	_rm_listener = Callable(self, "_on_reduced_motion_changed")
+	UiMotion.register_reduced_motion_listener(_rm_listener)
+	if UiMotion.is_reduced_motion():
+		_apply_reduced_motion_canonical_state()
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null and ge.has_signal("language_changed"):
 		ge.connect("language_changed", Callable(self, "_refresh_localized_hud"))
@@ -247,18 +255,107 @@ func _refresh_localized_hud(_new_lang: String = "") -> void:
 
 
 func _exit_tree() -> void:
+	if _rm_listener.is_valid():
+		UiMotion.unregister_reduced_motion_listener(_rm_listener)
+	_hitstop_token += 1
+	Engine.time_scale = 1.0
 	if is_instance_valid(woodcut_layer):
 		woodcut_layer.queue_free()
 	if is_instance_valid(hud_layer):
 		hud_layer.queue_free()
 
 
+func _on_reduced_motion_changed(enabled: bool) -> void:
+	if enabled:
+		_apply_reduced_motion_canonical_state()
+
+
+func _apply_reduced_motion_canonical_state() -> void:
+	cam_kick_shake = 0.0
+	if cam_spring != null:
+		cam_spring.reset()
+	_hitstop_token += 1
+	Engine.time_scale = 1.0
+	if is_instance_valid(cam):
+		var use_top_down := top_down_manual or (_top_down_auto_timer > 0.0)
+		var blend := 1.0 if use_top_down else _cam_blend
+		var base_pos := Vector3(0.0, 1.78, 1.48).lerp(Vector3(0.0, 2.68, 0.48), blend)
+		var base_pitch := lerpf(-31.0, -74.0, blend)
+		var base_fov := lerpf(70.0, 72.0, blend)
+		cam.position = base_pos
+		cam.rotation_degrees = Vector3(clampf(base_pitch + look_pitch, -84.0, -6.0), look_yaw, 0.0)
+		cam.fov = base_fov
+		cam.h_offset = 0.0
+		cam.v_offset = 0.0
+	for si_k in seat_nodes.keys():
+		var sn: Dictionary = seat_nodes[si_k]
+		var av := sn.get("avatar") as Node3D
+		if is_instance_valid(av):
+			MpAnim.cancel_seat_recoil(av)
+		var tp := sn.get("torso_pivot") as Node3D
+		if is_instance_valid(tp):
+			tp.position = sn.get("torso_base_pos", tp.position) as Vector3
+			tp.rotation_degrees = sn.get("torso_base_rot", Vector3.ZERO) as Vector3
+		var hp := sn.get("head_pivot") as Node3D
+		if is_instance_valid(hp):
+			hp.rotation_degrees = sn.get("head_base_rot", Vector3.ZERO) as Vector3
+		var tl := sn.get("turn_light") as OmniLight3D
+		if is_instance_valid(tl) and tl.visible:
+			tl.light_energy = 0.78
+	for cl in _mp_candle_lights:
+		if is_instance_valid(cl):
+			cl.light_energy = 0.54
+	if tavern_env != null:
+		tavern_env.chandelier_sway_boost = 0.0
+		tavern_env.table_arcane_spin_boost = 0.0
+		if is_instance_valid(tavern_env.tavern_chandelier):
+			tavern_env.tavern_chandelier.rotation_degrees = Vector3.ZERO
+		for wl_node in tavern_env.wall_lantern_roots:
+			if is_instance_valid(wl_node):
+				wl_node.rotation_degrees.z = 0.0
+	if is_instance_valid(rematch_btn):
+		rematch_btn.scale = Vector2.ONE
+	if is_instance_valid(calligraphic_banner_grp):
+		calligraphic_banner_grp.scale = Vector2.ONE
+		if calligraphic_banner_grp.visible:
+			calligraphic_banner_grp.modulate.a = 1.0
+	if is_instance_valid(round_transition_ribbon):
+		round_transition_ribbon.scale = Vector2.ONE
+	for pe in _active_prop_tweens:
+		var tw := pe.get("tween") as Tween
+		if tw != null and tw.is_valid():
+			tw.kill()
+		var n := pe.get("node") as Node3D
+		if is_instance_valid(n):
+			n.position = pe.get("base_pos", n.position) as Vector3
+			n.rotation_degrees = pe.get("base_rot", n.rotation_degrees) as Vector3
+			n.scale = pe.get("base_scale", n.scale) as Vector3
+	_active_prop_tweens.clear()
+	for se in _active_lightweight_slams:
+		var stw := se.get("tween") as Tween
+		if stw != null and stw.is_valid():
+			stw.kill()
+		var cm := se.get("node") as Node3D
+		if is_instance_valid(cm):
+			cm.position = se.get("end_p", cm.position) as Vector3
+			cm.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			cm.scale = Vector3.ONE
+			cm.queue_free()
+	_active_lightweight_slams.clear()
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	if cam_kick_shake > 0.0:
-		cam_kick_shake = maxf(0.0, cam_kick_shake - delta * 2.2)
-	cam_spring.step(delta)
+	var rm := UiMotion.is_reduced_motion()
+	if rm:
+		cam_kick_shake = 0.0
+		if cam_spring != null:
+			cam_spring.reset()
+	else:
+		if cam_kick_shake > 0.0:
+			cam_kick_shake = maxf(0.0, cam_kick_shake - delta * 2.2)
+		cam_spring.step(delta)
 	_mp_anim_t += delta
 
 	var active_turn_seat := int(public_state.get("turn_seat", 0))
@@ -298,18 +395,25 @@ func _process(delta: float) -> void:
 		var ph := float(int(si_k)) * 1.45
 		if is_instance_valid(tp):
 			var base_p: Vector3 = sn.get("torso_base_pos", tp.position)
-			tp.position.y = base_p.y + sin(_mp_anim_t * (2.4 if is_t else 1.5) + ph) * 0.008
-			tp.rotation_degrees.x = lerpf(tp.rotation_degrees.x, 4.5 if is_t else 0.0, clampf(delta * 5.0, 0.0, 1.0))
+			if rm:
+				tp.position.y = base_p.y
+				tp.rotation_degrees = sn.get("torso_base_rot", Vector3.ZERO) as Vector3
+			else:
+				tp.position.y = base_p.y + sin(_mp_anim_t * (2.4 if is_t else 1.5) + ph) * 0.008
+				tp.rotation_degrees.x = lerpf(tp.rotation_degrees.x, 4.5 if is_t else 0.0, clampf(delta * 5.0, 0.0, 1.0))
 		if is_instance_valid(hp):
-			hp.rotation_degrees.y = sin(_mp_anim_t * 0.85 + ph) * (6.0 if is_t else 3.5)
+			if rm:
+				hp.rotation_degrees = sn.get("head_base_rot", Vector3.ZERO) as Vector3
+			else:
+				hp.rotation_degrees.y = sin(_mp_anim_t * 0.85 + ph) * (6.0 if is_t else 3.5)
 		var tl := sn.get("turn_light") as OmniLight3D
 		if is_instance_valid(tl) and tl.visible:
-			tl.light_energy = 0.78 + sin(_mp_anim_t * 4.5 + ph) * 0.16
+			tl.light_energy = 0.78 if rm else (0.78 + sin(_mp_anim_t * 4.5 + ph) * 0.16)
 
 	for ci in range(_mp_candle_lights.size()):
 		var cl := _mp_candle_lights[ci]
 		if is_instance_valid(cl):
-			cl.light_energy = 0.54 + sin(_mp_anim_t * 7.2 + float(ci) * 2.1) * 0.08 + cos(_mp_anim_t * 11.3 + float(ci)) * 0.05
+			cl.light_energy = 0.54 if rm else (0.54 + sin(_mp_anim_t * 7.2 + float(ci) * 2.1) * 0.08 + cos(_mp_anim_t * 11.3 + float(ci)) * 0.05)
 
 	if _top_down_auto_timer > 0.0:
 		_top_down_auto_timer = maxf(0.0, _top_down_auto_timer - delta)
@@ -318,23 +422,43 @@ func _process(delta: float) -> void:
 
 	if tavern_env != null:
 		var act_s := str(public_state.get("active_suit", "CERVEN"))
-		tavern_env.animate_ambient(delta, _mp_anim_t, act_s, (active_turn_seat == my_seat) and i_am_alive and not match_over, use_top_down)
+		if rm:
+			tavern_env.chandelier_sway_boost = 0.0
+			tavern_env.table_arcane_spin_boost = 0.0
+			tavern_env.animate_ambient(delta, 0.0, act_s, (active_turn_seat == my_seat) and i_am_alive and not match_over, use_top_down)
+			if is_instance_valid(tavern_env.tavern_chandelier):
+				tavern_env.tavern_chandelier.rotation_degrees = Vector3.ZERO
+			for wl_node in tavern_env.wall_lantern_roots:
+				if is_instance_valid(wl_node):
+					wl_node.rotation_degrees.z = 0.0
+		else:
+			tavern_env.animate_ambient(delta, _mp_anim_t, act_s, (active_turn_seat == my_seat) and i_am_alive and not match_over, use_top_down)
 
 	if _rematch_other_waiting and is_instance_valid(rematch_btn) and is_instance_valid(victory_panel) and victory_panel.visible:
-		_rematch_pulse_t += delta
-		var sc := 1.0 + sin(_rematch_pulse_t * 5.0) * 0.04
-		rematch_btn.pivot_offset = rematch_btn.size * 0.5
-		rematch_btn.scale = Vector2(sc, sc)
+		if rm:
+			rematch_btn.scale = Vector2.ONE
+		else:
+			_rematch_pulse_t += delta
+			var sc := 1.0 + sin(_rematch_pulse_t * 5.0) * 0.04
+			rematch_btn.pivot_offset = rematch_btn.size * 0.5
+			rematch_btn.scale = Vector2(sc, sc)
 
 	if is_instance_valid(cam):
 		var base_pos := Vector3(0.0, 1.78, 1.48).lerp(Vector3(0.0, 2.68, 0.48), _cam_blend)
 		var base_pitch := lerpf(-31.0, -74.0, _cam_blend)
 		var base_fov := lerpf(70.0, 72.0, _cam_blend)
-		var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * cam_kick_shake * 0.025
-		cam.position = base_pos + cam_spring.pos_offset + sh
-		cam.rotation_degrees = Vector3(clampf(base_pitch + look_pitch + cam_spring.get_pitch_kick(), -84.0, -6.0), look_yaw, cam_spring.rot_offset_deg.z)
-		cam.fov = base_fov + cam_spring.get_fov_kick()
-		cam_spring.apply_to_camera(cam)
+		if rm:
+			cam.position = base_pos
+			cam.rotation_degrees = Vector3(clampf(base_pitch + look_pitch, -84.0, -6.0), look_yaw, 0.0)
+			cam.fov = base_fov
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
+		else:
+			var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * cam_kick_shake * 0.025
+			cam.position = base_pos + cam_spring.pos_offset + sh
+			cam.rotation_degrees = Vector3(clampf(base_pitch + look_pitch + cam_spring.get_pitch_kick(), -84.0, -6.0), look_yaw, cam_spring.rot_offset_deg.z)
+			cam.fov = base_fov + cam_spring.get_fov_kick()
+			cam_spring.apply_to_camera(cam)
 
 	# First-person 3D hand anchor & gloves matched cleanly to Campaign!
 	if is_instance_valid(player_hand_anchor):
@@ -351,8 +475,10 @@ func _process(delta: float) -> void:
 				p_lx = clampf((player_card_nodes[0].get_meta("base_pos", Vector3(-0.16, 0.0, 0.0)) as Vector3).x - 0.095, -0.46, -0.18)
 				p_rx = clampf((player_card_nodes[player_card_nodes.size() - 1].get_meta("base_pos", Vector3(0.16, 0.0, 0.0)) as Vector3).x + 0.095, 0.18, 0.46)
 			var p_gy := -0.114 if not player_card_nodes.is_empty() else -0.24
-			player_glove_left_mesh.position = player_glove_left_mesh.position.lerp(Vector3(p_lx, p_gy + sin(_mp_anim_t * 2.1) * 0.005, 0.014), clampf(10.0 * delta, 0.0, 1.0))
-			player_glove_right_mesh.position = player_glove_right_mesh.position.lerp(Vector3(p_rx, p_gy + cos(_mp_anim_t * 2.1) * 0.005, 0.018), clampf(10.0 * delta, 0.0, 1.0))
+			var bob_l := 0.0 if rm else sin(_mp_anim_t * 2.1) * 0.005
+			var bob_r := 0.0 if rm else cos(_mp_anim_t * 2.1) * 0.005
+			player_glove_left_mesh.position = player_glove_left_mesh.position.lerp(Vector3(p_lx, p_gy + bob_l, 0.014), clampf(10.0 * delta, 0.0, 1.0))
+			player_glove_right_mesh.position = player_glove_right_mesh.position.lerp(Vector3(p_rx, p_gy + bob_r, 0.018), clampf(10.0 * delta, 0.0, 1.0))
 			player_glove_left_mesh.visible = not player_card_nodes.is_empty()
 			player_glove_right_mesh.visible = not player_card_nodes.is_empty()
 
@@ -824,7 +950,9 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 			"char_id": char_id,
 			"torso_pivot": torso_piv,
 			"torso_base_pos": torso_piv.position if is_instance_valid(torso_piv) else Vector3.ZERO,
+			"torso_base_rot": torso_piv.rotation_degrees if is_instance_valid(torso_piv) else Vector3.ZERO,
 			"head_pivot": head_piv,
+			"head_base_rot": head_piv.rotation_degrees if is_instance_valid(head_piv) else Vector3.ZERO,
 			"arm_l_pivot": arm_l_piv,
 			"arm_r_pivot": arm_r_piv,
 			"hand_l_hold": hand_l_hold,
@@ -1823,22 +1951,26 @@ func _play_mp_round_transition_anim(finished_r: int, next_r: int) -> void:
 		_round_transition_tween.kill()
 	round_transition_title_lbl.text = LialoI18n.tr_key("ui.mp_battle.round_transition_title", {"prev": finished_r, "next": next_r}, "ROUND %d COMPLETE  ->  ROUND %d" % [finished_r, next_r])
 	round_transition_sub_lbl.text = LialoI18n.tr_key("ui.mp_battle.round_transition_sub", {}, "New Hand  •  Tavern Arena Resets")
+	var rm := UiMotion.is_reduced_motion()
 	round_transition_overlay.visible = true
 	round_transition_overlay.modulate = Color(1, 1, 1, 0)
-	round_transition_ribbon.scale = Vector2(0.84, 0.84)
+	round_transition_ribbon.scale = Vector2.ONE if rm else Vector2(0.84, 0.84)
 	if is_inside_tree():
 		var center := global_position + Vector3(0.0, 0.90, 0.0)
 		Fx.ring(self, center, Color(0.98, 0.78, 0.28), 0.72, 0.65, 0.08, 2.8, 8.0)
-		Fx.gold_flakes(self, center + Vector3(0.0, 0.14, 0.0), 34, 1.3)
 		play_sfx_requested.emit("anim_combo_slam")
-		cam_kick_shake = maxf(cam_kick_shake, 0.35)
+		if not rm:
+			Fx.gold_flakes(self, center + Vector3(0.0, 0.14, 0.0), 34, 1.3)
+			cam_kick_shake = maxf(cam_kick_shake, 0.35)
 		_round_transition_tween = create_tween()
-		_round_transition_tween.tween_property(round_transition_overlay, "modulate:a", 1.0, 0.24).set_ease(Tween.EASE_OUT)
-		_round_transition_tween.parallel().tween_property(round_transition_ribbon, "scale", Vector2(1.03, 1.03), 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_round_transition_tween.tween_property(round_transition_ribbon, "scale", Vector2(1.0, 1.0), 0.16)
-		_round_transition_tween.tween_interval(1.25)
-		_round_transition_tween.tween_property(round_transition_overlay, "modulate:a", 0.0, 0.42).set_ease(Tween.EASE_IN)
-		_round_transition_tween.parallel().tween_property(round_transition_ribbon, "scale", Vector2(0.95, 0.95), 0.42)
+		_round_transition_tween.tween_property(round_transition_overlay, "modulate:a", 1.0, 0.14 if rm else 0.24).set_ease(Tween.EASE_OUT)
+		if not rm:
+			_round_transition_tween.parallel().tween_property(round_transition_ribbon, "scale", Vector2(1.03, 1.03), 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_round_transition_tween.tween_property(round_transition_ribbon, "scale", Vector2(1.0, 1.0), 0.16)
+		_round_transition_tween.tween_interval(1.10 if rm else 1.25)
+		_round_transition_tween.tween_property(round_transition_overlay, "modulate:a", 0.0, 0.20 if rm else 0.42).set_ease(Tween.EASE_IN)
+		if not rm:
+			_round_transition_tween.parallel().tween_property(round_transition_ribbon, "scale", Vector2(0.95, 0.95), 0.42)
 		_round_transition_tween.tween_callback(func():
 			if is_instance_valid(round_transition_overlay):
 				round_transition_overlay.visible = false
@@ -1901,6 +2033,7 @@ func _append_combat_log(bb_line: String) -> void:
 func _on_vfx_event(evt: Dictionary) -> void:
 	var etype := str(evt.get("type", ""))
 	var center := global_position + Vector3(0.0, 0.85, 0.0)
+	var rm := UiMotion.is_reduced_motion()
 	match etype:
 		"BANKAI_AWAKENING":
 			var b_seat := int(evt.get("seat", 0))
@@ -1911,9 +2044,10 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var gs_name := str(b_def.get("bankai_name", "GRAND SEAL"))
 			_append_combat_log("[color=#55f0ff]%s UNLEASHED %s![/color]" % [b_caster, gs_name])
 			_show_calligraphic_banner(gs_name, "%s — 4-CARD GRAND SEAL" % b_caster.to_upper(), 4, 3.2)
-			cam_kick_shake = maxf(cam_kick_shake, 0.72)
+			if not rm:
+				cam_kick_shake = maxf(cam_kick_shake, 0.72)
 			MpAnim.play_bankai_arena_pillar(self, _seat_world_pos(b_seat, 0.85), b_def.get("col", Color(0.32, 0.88, 1.0)))
-			if is_instance_valid(bankai_fx):
+			if not rm and is_instance_valid(bankai_fx):
 				bankai_fx.trigger_bankai(b_id, b_caster, b_combo, "en", b_seat == my_seat)
 		"CARD_PLAY":
 			var fs := int(evt.get("from_seat", 0))
@@ -1985,7 +2119,8 @@ func _on_vfx_event(evt: Dictionary) -> void:
 				if led_cls != "NORMAL":
 					play_sfx_requested.emit("edition_%s" % led_cls.to_lower())
 			_top_down_auto_timer = maxf(_top_down_auto_timer, 1.35)
-			cam_kick_shake = maxf(cam_kick_shake, clampf(0.28 + (mult_f - 1.0) * 0.24, 0.28, 1.10))
+			if not rm:
+				cam_kick_shake = maxf(cam_kick_shake, clampf(0.28 + (mult_f - 1.0) * 0.24, 0.28, 1.10))
 			var lead_c: Dictionary = cards_arr[0] if not cards_arr.is_empty() and typeof(cards_arr[0]) == TYPE_DICTIONARY else {}
 			var play_suit_id := str(lead_c.get("suit", public_state.get("active_suit", "CERVEN")))
 			var play_suit_col: Color = Config.get_suit(play_suit_id).get("col", Color(0.92, 0.24, 0.26))
@@ -2014,12 +2149,14 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var mp_float_sz := 86 if c_tier >= 4 else (76 if c_tier == 3 else (66 if c_tier == 2 else 54))
 			var mp_float_sc := clampf(1.35 + (mult_f - 1.0) * 0.22, 1.35, 2.05)
 			Fx.float_number(self, center + Vector3(0.0, 0.30, 0.0), ("%d× +%d" % [c_tier, dmg_v]) if c_tier >= 2 else ("+%d" % dmg_v), play_suit_col.lightened(0.28), mp_float_sz, 0.30, 1.05, mp_float_sc)
-			if bool(evt.get("has_sword", false)):
+			if not rm and bool(evt.get("has_sword", false)):
 				SwordCardAnim.play_ancient_circle_sigil(self, lead_c, center)
-			if tavern_env != null:
+			if not rm and tavern_env != null:
 				tavern_env.trigger_suit_pulse(1.3)
 				tavern_env.boost_impact(0.7, 1.2)
-			if bool(evt.get("has_sword", false)):
+			elif tavern_env != null:
+				tavern_env.trigger_suit_pulse(1.1)
+			if not rm and bool(evt.get("has_sword", false)):
 				SwordCardAnim.play_sword_card_mp_strike(
 					self,
 					lead_c,
@@ -2032,10 +2169,15 @@ func _on_vfx_event(evt: Dictionary) -> void:
 				)
 			if bool(evt.get("pierce_shield", false)):
 				Fx.float_number(self, to_p + Vector3(0.0, 0.38, 0.0), "CRITICAL • SHIELD PIERCE!", Color(1.0, 0.86, 0.28), 64, 0.26, 1.0, 1.7)
-			cam_spring.trigger_score_recoil(int(evt.get("dmg", 32)) * 3, mult_f * 1.25, clampf(0.58 + (mult_f - 1.0) * 0.24, 0.58, 1.45))
-			if c_tier >= 2 and is_inside_tree():
-				Engine.time_scale = 0.25
-				get_tree().create_timer(0.045, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+			if not rm:
+				cam_spring.trigger_score_recoil(int(evt.get("dmg", 32)) * 3, mult_f * 1.25, clampf(0.58 + (mult_f - 1.0) * 0.24, 0.58, 1.45))
+				if c_tier >= 2 and is_inside_tree():
+					var my_tok := _hitstop_token
+					Engine.time_scale = 0.25
+					get_tree().create_timer(0.045, true, false, true).timeout.connect(func():
+						if my_tok == _hitstop_token:
+							Engine.time_scale = 1.0
+					)
 		"ITEM_CAST":
 			var fs_i := int(evt.get("from_seat", 0))
 			var ts_i := int(evt.get("to_seat", 1))
@@ -2074,7 +2216,8 @@ func _on_vfx_event(evt: Dictionary) -> void:
 					rtag.text = "%s [%d/%d]\n(%s)" % [str(item_info.get("name", it_id)), u_left, MAX_MP_ITEM_USES, str(item_info.get("short", "Use"))]
 		"PARRY_WINDUP":
 			play_sfx_requested.emit("anim_sword_unsheathe")
-			cam_kick_shake = 0.55
+			if not rm:
+				cam_kick_shake = 0.55
 			var pw_seat := int(evt.get("to_seat", my_seat))
 			MpAnim.play_parry_windup_arena(self, _seat_world_pos(pw_seat, 0.90), center)
 		"PARRY_DEFLECT":
@@ -2091,17 +2234,18 @@ func _on_vfx_event(evt: Dictionary) -> void:
 				var v_av2: Node3D = seat_nodes[ts2].get("avatar") as Node3D
 				if is_instance_valid(v_av2):
 					MpAnim.play_seat_hit_recoil(v_av2, df_pos2, at_pos2, 1.3)
-			SwordCardAnim.play_sword_card_mp_strike(
-				self,
-				{"suit": "CERVEN", "rank": "K", "edition": "KNIGHT"},
-				df_pos2,
-				at_pos2,
-				center,
-				120,
-				3.0,
-				false
-			)
-			cam_kick_shake = 0.95
+			if not rm:
+				SwordCardAnim.play_sword_card_mp_strike(
+					self,
+					{"suit": "CERVEN", "rank": "K", "edition": "KNIGHT"},
+					df_pos2,
+					at_pos2,
+					center,
+					120,
+					3.0,
+					false
+				)
+				cam_kick_shake = 0.95
 			Fx.float_number(self, center + Vector3(0.0, 0.38, 0.0), "MIRROR PARRY!", Color(1.0, 0.84, 0.28), 64, 0.26, 1.1, 1.7)
 		"EXECUTION_KILL":
 			var fn3 := str(_get_pub_seat(int(evt.get("from_seat", 0))).get("name", "Attacker"))
@@ -2117,21 +2261,22 @@ func _on_vfx_event(evt: Dictionary) -> void:
 				var v_av3: Node3D = seat_nodes[ts3].get("avatar") as Node3D
 				if is_instance_valid(v_av3):
 					MpAnim.play_seat_hit_recoil(v_av3, at_pos3, vpos, 1.5)
-			BlenderVfx.play_defeat_execution_anim(self, ts3 == my_seat, center, vpos)
-			SwordCardAnim.play_sword_card_mp_strike(
-				self,
-				{"suit": "CERVEN", "rank": "E", "edition": "KNIGHT"},
-				at_pos3,
-				vpos,
-				center.lerp(vpos, 0.5),
-				150,
-				3.5,
-				true
-			)
-			Fx.ink_splat(self, vpos + Vector3(0.0, 0.25, 0.0), 42, 1.8)
-			Fx.gold_flakes(self, vpos + Vector3(0.0, 0.28, 0.0), 38, 1.5)
-			cam_kick_shake = 1.15
-			cam_spring.trigger_score_recoil(300, 4.0, 1.1)
+			if not rm:
+				BlenderVfx.play_defeat_execution_anim(self, ts3 == my_seat, center, vpos)
+				SwordCardAnim.play_sword_card_mp_strike(
+					self,
+					{"suit": "CERVEN", "rank": "E", "edition": "KNIGHT"},
+					at_pos3,
+					vpos,
+					center.lerp(vpos, 0.5),
+					150,
+					3.5,
+					true
+				)
+				Fx.ink_splat(self, vpos + Vector3(0.0, 0.25, 0.0), 42, 1.8)
+				Fx.gold_flakes(self, vpos + Vector3(0.0, 0.28, 0.0), 38, 1.5)
+				cam_kick_shake = 1.15
+				cam_spring.trigger_score_recoil(300, 4.0, 1.1)
 		"SHED_OVERDRIVE":
 			var s_seat := int(evt.get("seat", 0))
 			var fn_s := str(_get_pub_seat(s_seat).get("name", "Player"))
@@ -2176,7 +2321,8 @@ func _on_vfx_event(evt: Dictionary) -> void:
 					break
 			_append_combat_log("[color=#ff9cf7]%s[/color]" % b_txt)
 			_show_calligraphic_banner(LialoI18n.tr_text("CHAOS TIDE!", "PŘÍLIV CHAOSU!"), b_txt, 3, 2.6)
-			Fx.gold_flakes(self, center + Vector3(0.0, 0.25, 0.0), 30, 1.4)
+			if not rm:
+				Fx.gold_flakes(self, center + Vector3(0.0, 0.25, 0.0), 30, 1.4)
 		"SECRET_OBJECTIVE_DONE":
 			var s_nm := str(_get_pub_seat(int(evt.get("seat", 0))).get("name", "Duelist"))
 			var sec_msg := LialoI18n.tr_text("%s completed a Secret Objective!", "%s splnil tajný úkol!") % s_nm
@@ -2189,7 +2335,8 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			var rp_sub := LialoI18n.tr_text("Telegraph: %s", "Předzvěst: %s") % tg
 			_append_combat_log("[color=#ff6452]%s (%s)[/color]" % [rp_title, tg])
 			_show_calligraphic_banner(rp_title, rp_sub, 4, 2.8)
-			cam_kick_shake = maxf(cam_kick_shake, 0.85)
+			if not rm:
+				cam_kick_shake = maxf(cam_kick_shake, 0.85)
 		"CROWN_USURPED":
 			var cn := str(evt.get("name", "Champion"))
 			var was_claim := bool(evt.get("claimed", false))
@@ -2207,7 +2354,7 @@ func _on_vfx_event(evt: Dictionary) -> void:
 			_append_combat_log("[color=#99e6ff]★ %s[/color]" % p_line)
 			if not (is_instance_valid(calligraphic_banner_grp) and calligraphic_banner_grp.visible and _calligraphic_tier >= 2):
 				_show_calligraphic_banner(p_name, p_line, 1, 2.0)
-			if p_seat >= 0:
+			if not rm and p_seat >= 0:
 				Fx.gold_flakes(self, _seat_world_pos(p_seat, 0.92), 18, 0.85)
 		"TURN_TIMEOUT":
 			var t_seat := int(evt.get("seat", -1))
@@ -2261,22 +2408,29 @@ func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:
 			if int(s) != my_seat:
 				focus_seat = int(s)
 				break
-	BlenderVfx.play_defeat_execution_anim(
-		self,
-		not you_won,
-		global_position + Vector3(0.0, 0.85, 0.0),
-		_seat_world_pos(focus_seat, 1.0)
-	)
-	if is_instance_valid(victory_panel):
-		victory_panel.visible = false
-		victory_panel.modulate.a = 0.0
-		var tw := victory_panel.create_tween()
-		tw.tween_interval(3.60)
-		tw.tween_callback(func():
-			if is_instance_valid(victory_panel):
-				victory_panel.visible = true
+	if not UiMotion.is_reduced_motion():
+		BlenderVfx.play_defeat_execution_anim(
+			self,
+			not you_won,
+			global_position + Vector3(0.0, 0.85, 0.0),
+			_seat_world_pos(focus_seat, 1.0)
 		)
-		tw.tween_property(victory_panel, "modulate:a", 1.0, 0.40)
+	if is_instance_valid(victory_panel):
+		if UiMotion.is_reduced_motion():
+			victory_panel.visible = true
+			victory_panel.modulate.a = 0.0
+			var tw_rm := victory_panel.create_tween()
+			tw_rm.tween_property(victory_panel, "modulate:a", 1.0, 0.18)
+		else:
+			victory_panel.visible = false
+			victory_panel.modulate.a = 0.0
+			var tw := victory_panel.create_tween()
+			tw.tween_interval(3.60)
+			tw.tween_callback(func():
+				if is_instance_valid(victory_panel):
+					victory_panel.visible = true
+			)
+			tw.tween_property(victory_panel, "modulate:a", 1.0, 0.40)
 
 
 func _on_rematch_state_updated(state: Dictionary) -> void:
@@ -2650,12 +2804,21 @@ func _play_mp_table_items_intro_showcase() -> void:
 		var sw := seat_nodes[my_seat].get("sword") as Node3D
 		if is_instance_valid(sw):
 			list_n.append(sw)
+	var rm := UiMotion.is_reduced_motion()
 	for si in range(list_n.size()):
 		var sn: Node3D = list_n[si]
 		var bp: Vector3 = sn.get_meta("base_pos", sn.position)
 		var bs: Vector3 = sn.get_meta("base_scale", sn.scale)
 		var br: Vector3 = sn.get_meta("base_rot", sn.rotation_degrees)
 		sn.set_meta("base_pos", bp); sn.set_meta("base_scale", bs); sn.set_meta("base_rot", br)
+		if rm:
+			sn.position = bp
+			sn.scale = bs
+			sn.rotation_degrees = br
+			Fx.ring(self, sn.global_position + Vector3(0, 0.05, 0), Color(1.0, 0.82, 0.36), 0.24, 0.35, 0.04, 1.8, 6.0)
+			if si == 0:
+				play_sfx_requested.emit("card_hover")
+			continue
 		var tw := sn.create_tween()
 		if si > 0:
 			tw.tween_interval(0.09 * float(si))
@@ -2669,6 +2832,7 @@ func _play_mp_table_items_intro_showcase() -> void:
 		tw.parallel().tween_property(sn, "rotation_degrees:y", br.y + 360.0, 0.34).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_property(sn, "position:y", bp.y, 0.16).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(sn, "scale", bs, 0.16)
+		_active_prop_tweens.append({"node": sn, "tween": tw, "base_pos": bp, "base_rot": br, "base_scale": bs})
 
 
 func _trigger_mp_tavern_prop(prop_id: String) -> void:
@@ -2697,10 +2861,19 @@ func _trigger_mp_tavern_prop(prop_id: String) -> void:
 		_show_calligraphic_banner(_toast_msg, "", 1, 2.0)
 	if is_instance_valid(node) and is_inside_tree():
 		var bp: Vector3 = node.get_meta("base_pos", node.position)
+		var br: Vector3 = node.get_meta("base_rot", node.rotation_degrees)
+		var bs: Vector3 = node.get_meta("base_scale", node.scale)
+		if UiMotion.is_reduced_motion():
+			node.position = bp
+			node.rotation_degrees = br
+			node.scale = bs
+			Fx.ring(self, node.global_position + Vector3(0.0, 0.05, 0.0), Color(0.98, 0.80, 0.34), 0.24, 0.30, 0.03, 1.5, 4.0)
+			return
 		var tw := node.create_tween()
 		tw.tween_property(node, "position:y", bp.y + 0.09, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(node, "rotation_degrees:y", node.rotation_degrees.y + (180.0 if prop_id == "dice" else 28.0), 0.18)
 		tw.tween_property(node, "position:y", bp.y, 0.16).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_active_prop_tweens.append({"node": node, "tween": tw, "base_pos": bp, "base_rot": br, "base_scale": bs})
 
 
 func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
@@ -2738,6 +2911,7 @@ func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
 							hovered_tavern_prop = str(ca.get_meta("mp_tavern_prop", ""))
 
 	# Animate 3D hand card hover lift + shader glow
+	var rm_hov := UiMotion.is_reduced_motion()
 	for i in range(player_card_nodes.size()):
 		var cn := player_card_nodes[i]
 		if not is_instance_valid(cn):
@@ -2745,10 +2919,14 @@ func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
 		var bp: Vector3 = cn.get_meta("base_pos", cn.position)
 		var is_hov := (i == hovered_card_idx)
 		var is_stg := (i in selected_indices)
-		var tgt_p := bp + (Vector3(0.0, 0.085, 0.045) if is_hov else (Vector3(0.0, 0.035, 0.015) if is_stg else Vector3.ZERO))
-		var tgt_s := Vector3(1.14, 1.14, 1.14) if is_hov else (Vector3(1.06, 1.06, 1.06) if is_stg else Vector3.ONE)
-		cn.position = cn.position.lerp(tgt_p, clampf(delta * 14.0, 0.0, 1.0))
-		cn.scale = cn.scale.lerp(tgt_s, clampf(delta * 14.0, 0.0, 1.0))
+		if rm_hov:
+			cn.position = bp + (Vector3(0.0, 0.025, 0.012) if is_stg else Vector3.ZERO)
+			cn.scale = Vector3.ONE
+		else:
+			var tgt_p := bp + (Vector3(0.0, 0.085, 0.045) if is_hov else (Vector3(0.0, 0.035, 0.015) if is_stg else Vector3.ZERO))
+			var tgt_s := Vector3(1.14, 1.14, 1.14) if is_hov else (Vector3(1.06, 1.06, 1.06) if is_stg else Vector3.ONE)
+			cn.position = cn.position.lerp(tgt_p, clampf(delta * 14.0, 0.0, 1.0))
+			cn.scale = cn.scale.lerp(tgt_s, clampf(delta * 14.0, 0.0, 1.0))
 		var fm := cn.get_node_or_null("CardFaceMesh") as MeshInstance3D
 		if fm and fm.material_override is ShaderMaterial:
 			(fm.material_override as ShaderMaterial).set_shader_parameter("hover_glow", 1.0 if is_hov else (0.55 if is_stg else 0.0))
@@ -2760,8 +2938,12 @@ func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
 			continue
 		var bp_i: Vector3 = in_node.get_meta("base_pos", in_node.position)
 		var is_ih := (str(k_it) == hovered_item_uid)
-		in_node.position = in_node.position.lerp(bp_i + (Vector3(0.0, 0.06, 0.0) if is_ih else Vector3.ZERO), clampf(delta * 12.0, 0.0, 1.0))
-		in_node.scale = in_node.scale.lerp(Vector3(1.24, 1.24, 1.24) if is_ih else Vector3.ONE, clampf(delta * 12.0, 0.0, 1.0))
+		if rm_hov:
+			in_node.position = bp_i
+			in_node.scale = Vector3.ONE
+		else:
+			in_node.position = in_node.position.lerp(bp_i + (Vector3(0.0, 0.06, 0.0) if is_ih else Vector3.ZERO), clampf(delta * 12.0, 0.0, 1.0))
+			in_node.scale = in_node.scale.lerp(Vector3(1.24, 1.24, 1.24) if is_ih else Vector3.ONE, clampf(delta * 12.0, 0.0, 1.0))
 		var tag := in_node.get_node_or_null("RelicHoverTag") as Label3D
 		if tag:
 			tag.visible = is_ih
@@ -3035,6 +3217,16 @@ func _play_lightweight_card_slam(cards_arr: Array, from_p: Vector3, to_p: Vector
 		var start_p := to_local(from_p) + Vector3(0.0, 0.08 + float(i) * 0.012, 0.0)
 		var end_p := to_local(center) + Vector3(randf_range(-0.04, 0.04), 0.016 + float(i) * 0.004, randf_range(-0.04, 0.04))
 		var mid_p := start_p.lerp(end_p, 0.5) + Vector3(0.0, 0.24, 0.0)
+		if UiMotion.is_reduced_motion():
+			cm.position = to_local(center) + Vector3(0.0, 0.016 + float(i) * 0.004, 0.0)
+			cm.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			var tw_rm := cm.create_tween()
+			tw_rm.tween_interval(0.20)
+			tw_rm.tween_callback(func():
+				if is_instance_valid(cm):
+					cm.queue_free()
+			)
+			continue
 		cm.position = start_p
 		cm.rotation_degrees = Vector3(-90.0, randf_range(-20.0, 20.0), 0.0)
 
@@ -3046,6 +3238,7 @@ func _play_lightweight_card_slam(cards_arr: Array, from_p: Vector3, to_p: Vector
 			if is_instance_valid(cm):
 				cm.queue_free()
 		)
+		_active_lightweight_slams.append({"node": cm, "tween": tw, "end_p": end_p})
 
 	Fx.ring(self, center + Vector3(0.0, 0.025, 0.0), suit_col, 0.55, 0.38, 0.04, 1.4, 3.5)
 	if dmg > 0:
@@ -3062,7 +3255,7 @@ func _spawn_center_discard_mesh(card: Dictionary) -> void:
 	var card_m := MeshInstance3D.new()
 	var qm := QuadMesh.new(); qm.size = Vector2(0.22, 0.32)
 	card_m.mesh = qm
-	card_m.rotation_degrees = Vector3(-90.0, randf_range(-14.0, 14.0), 0.0)
+	card_m.rotation_degrees = Vector3(-90.0, 0.0 if UiMotion.is_reduced_motion() else randf_range(-14.0, 14.0), 0.0)
 	card_m.position = Vector3(0.0, 0.008, 0.0)
 	var pid := str(card.get("power_id", ""))
 	var tpath := "res://assets/cards/%s.png" % pid if pid != "" else "res://assets/cards/%s_%s.png" % [card["suit"], card["rank"]]
@@ -3296,8 +3489,9 @@ func _show_calligraphic_banner(title_txt: String, sub_txt: String = "", tier: in
 		calligraphic_ornament_ctrl.queue_redraw()
 	if is_instance_valid(_calligraphic_banner_tween) and _calligraphic_banner_tween.is_valid():
 		_calligraphic_banner_tween.kill()
+	var rm := UiMotion.is_reduced_motion()
 	calligraphic_banner_grp.visible = true
-	calligraphic_banner_grp.scale = Vector2(0.82, 0.82)
+	calligraphic_banner_grp.scale = Vector2.ONE if rm else Vector2(0.82, 0.82)
 	calligraphic_banner_grp.modulate.a = 0.0
 	if not is_inside_tree():
 		calligraphic_banner_grp.scale = Vector2.ONE
@@ -3305,10 +3499,11 @@ func _show_calligraphic_banner(title_txt: String, sub_txt: String = "", tier: in
 		return
 	var clamped_hold := clampf(hold_sec, 2.0, 3.2)
 	_calligraphic_banner_tween = create_tween()
-	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 1.0, 0.16)
-	_calligraphic_banner_tween.parallel().tween_property(calligraphic_banner_grp, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 1.0, 0.12 if rm else 0.16)
+	if not rm:
+		_calligraphic_banner_tween.parallel().tween_property(calligraphic_banner_grp, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_calligraphic_banner_tween.tween_interval(clamped_hold)
-	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 0.0, 0.35)
+	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 0.0, 0.20 if rm else 0.35)
 	_calligraphic_banner_tween.tween_callback(func():
 		if is_instance_valid(calligraphic_banner_grp):
 			calligraphic_banner_grp.visible = false

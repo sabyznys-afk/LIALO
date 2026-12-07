@@ -105,12 +105,21 @@ var _subtitle_lbl: Label = null
 var _bar_anim_t: float = 0.0
 var _banner_accent: Color = Color(1.0, 0.82, 0.28)
 var _saved_hud_vis: Dictionary = {}
+var _rm_listener: Callable = Callable()
+var _rm_outline_root: Node3D = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100
 	set_process(true)
+	_rm_listener = Callable(self, "_on_reduced_motion_changed")
+	UiMotion.register_reduced_motion_listener(_rm_listener)
+
+
+func _exit_tree() -> void:
+	if _rm_listener.is_valid():
+		UiMotion.unregister_reduced_motion_listener(_rm_listener)
 
 
 func setup(host_table: Node3D, cam: Camera3D, hud_layer: Control, display_font: Font) -> void:
@@ -219,8 +228,9 @@ func _start_cinematic_from_profile(
 	_tail_fired = false
 	_impact_flash_t = 0.0
 	_slash_t = 0.0
+	var rm := UiMotion.is_reduced_motion()
 	_hitstop_freeze_t = 0.0
-	_act0_shatter_t = 0.075 if (not is_rival and _active_profile_id.begins_with("SPEC_")) else 0.0
+	_act0_shatter_t = 0.0 if rm else (0.075 if (not is_rival and _active_profile_id.begins_with("SPEC_")) else 0.0)
 	_shake_amp = 0.0
 	_fov_punch = 0.0
 	_shake_style = str(profile.get("shake_style", "heavy_thud"))
@@ -273,7 +283,9 @@ func _start_cinematic_from_profile(
 	_spawn_cutscene_lights(profile)
 	var use_unified_power := (not is_rival) and (_active_profile_id in CineProfiles.ACTIVE_SPECIAL_CARD_IDS)
 	_using_unified_power = use_unified_power
-	if not use_unified_power:
+	if rm:
+		_spawn_rm_impact_outline(_card_world_pos, _banner_accent)
+	elif not use_unified_power:
 		_spawn_cutscene_vfx_glb(profile)
 	else:
 		var sc_host: Node = _host_table if is_instance_valid(_host_table) else self
@@ -289,6 +301,11 @@ func _start_cinematic_from_profile(
 		set_meta("_active_power_showcase", p_showcase)
 
 	_playing = true
+	if rm:
+		_bar_anim_t = 1.0
+		_update_letterbox_visuals()
+		_update_tybw_overlay_uniforms()
+		_update_power_post_fx(0.0)
 	_update_camera_choreography(0.0)
 	_update_opponent_pose_choreography(0.0)
 	if not _is_rival_turn:
@@ -312,42 +329,69 @@ func _process(delta: float) -> void:
 	if not _playing:
 		return
 	var dt := clampf(delta, 0.001, 0.1)
-	if _act0_shatter_t > 0.0:
-		_act0_shatter_t = maxf(0.0, _act0_shatter_t - dt)
-	if _hitstop_freeze_t > 0.0:
-		_hitstop_freeze_t = maxf(0.0, _hitstop_freeze_t - dt)
-		_update_power_post_fx(dt)
-		return
+	var rm := UiMotion.is_reduced_motion()
+	if rm:
+		_act0_shatter_t = 0.0
+		_hitstop_freeze_t = 0.0
+		_shake_amp = 0.0
+		_fov_punch = 0.0
+		_impact_flash_t = 0.0
+		_slash_t = 0.0
+	else:
+		if _act0_shatter_t > 0.0:
+			_act0_shatter_t = maxf(0.0, _act0_shatter_t - dt)
+		if _hitstop_freeze_t > 0.0:
+			_hitstop_freeze_t = maxf(0.0, _hitstop_freeze_t - dt)
+			_update_power_post_fx(dt)
+			return
 	_elapsed += dt
 
 	# Animate letterbox bar reveal &退場
-	var enter_u := clampf(_elapsed / 0.22, 0.0, 1.0)
-	var exit_u := clampf((_duration - _elapsed) / 0.26, 0.0, 1.0)
-	_bar_anim_t = minf(enter_u, exit_u)
+	if rm:
+		_bar_anim_t = 1.0
+	else:
+		var enter_u := clampf(_elapsed / 0.22, 0.0, 1.0)
+		var exit_u := clampf((_duration - _elapsed) / 0.26, 0.0, 1.0)
+		_bar_anim_t = minf(enter_u, exit_u)
 	_update_letterbox_visuals()
 
 	# Act II Manifestation burst (~34% through cutscene: soaring Aura Pillar / Astral Volley)
 	if not _manifest_fired and _elapsed >= _duration * 0.34:
 		_manifest_fired = true
-		_shake_amp = maxf(_shake_amp, _profile_shake_amp * 0.42)
-		_fov_punch = _profile_fov_punch * 0.35
-		if not _using_unified_power:
-			_trigger_tybw_manifest_fx()
+		if not rm:
+			_shake_amp = maxf(_shake_amp, _profile_shake_amp * 0.42)
+			_fov_punch = _profile_fov_punch * 0.35
+			if not _using_unified_power:
+				_trigger_tybw_manifest_fx()
 		if not _is_rival_turn:
 			_emit_power_stem_sfx("shift", -2.5)
 
 	# Check climax impact timestamp (Act III: Impact Frame + Diagonal Slash + Climax Strike!)
 	if not _impact_fired and _elapsed >= _hitstop_at:
 		_impact_fired = true
-		_shake_amp = _profile_shake_amp
-		_fov_punch = _profile_fov_punch
-		_impact_flash_t = 1.0
-		_slash_t = 1.0
-		if not _is_rival_turn and _active_profile_id.begins_with("SPEC_"):
-			_hitstop_freeze_t = 0.080
-		_pulse_lights_on_impact()
-		if not _using_unified_power:
-			_trigger_tybw_climax_fx()
+		if rm:
+			_hitstop_freeze_t = 0.0
+			_shake_amp = 0.0
+			_fov_punch = 0.0
+			_impact_flash_t = 0.0
+			_slash_t = 0.0
+			var tgt_pos := _card_world_pos if _is_rival_turn else _rival_world_pos
+			_spawn_rm_impact_outline(tgt_pos, _banner_accent.lightened(0.2))
+			var base_e := float(_active_profile.get("light_energy", 6.2))
+			if is_instance_valid(_active_key_spot):
+				_active_key_spot.light_energy = base_e * 0.95
+			if is_instance_valid(_active_rim_omni):
+				_active_rim_omni.light_energy = base_e * 0.55
+		else:
+			_shake_amp = _profile_shake_amp
+			_fov_punch = _profile_fov_punch
+			_impact_flash_t = 1.0
+			_slash_t = 1.0
+			if not _is_rival_turn and _active_profile_id.begins_with("SPEC_"):
+				_hitstop_freeze_t = 0.080
+			_pulse_lights_on_impact()
+			if not _using_unified_power:
+				_trigger_tybw_climax_fx()
 		if not _is_rival_turn:
 			_emit_power_stem_sfx("impact", -1.5)
 		emit_signal("cinematic_impact", _active_profile_id)
@@ -361,12 +405,18 @@ func _process(delta: float) -> void:
 			_emit_power_stem_sfx("tail", -3.0)
 
 	# Decay impact frame, slash line, camera shake & FOV punch
-	_impact_flash_t = maxf(0.0, _impact_flash_t - dt * 4.6)
-	_slash_t = maxf(0.0, _slash_t - dt * 2.1)
+	if rm:
+		_impact_flash_t = 0.0
+		_slash_t = 0.0
+		_shake_amp = 0.0
+		_fov_punch = 0.0
+	else:
+		_impact_flash_t = maxf(0.0, _impact_flash_t - dt * 4.6)
+		_slash_t = maxf(0.0, _slash_t - dt * 2.1)
+		_shake_amp = move_toward(_shake_amp, 0.0, dt * 0.088)
+		_fov_punch = lerpf(_fov_punch, 0.0, clampf(dt * 7.5, 0.0, 1.0))
 	_update_tybw_overlay_uniforms()
 	_update_power_post_fx(dt)
-	_shake_amp = move_toward(_shake_amp, 0.0, dt * 0.088)
-	_fov_punch = lerpf(_fov_punch, 0.0, clampf(dt * 7.5, 0.0, 1.0))
 
 	_update_camera_choreography(dt)
 	_update_opponent_pose_choreography(dt)
@@ -411,6 +461,9 @@ func _cleanup_active_cutscene(restore_cam: bool) -> void:
 	if is_instance_valid(_active_rim_omni):
 		_active_rim_omni.queue_free()
 	_active_rim_omni = null
+	if is_instance_valid(_rm_outline_root):
+		_rm_outline_root.queue_free()
+	_rm_outline_root = null
 
 	_restore_pivot_transforms()
 	_set_host_dramatic_lighting(0.0, Color(0.85, 0.16, 0.18))
@@ -432,6 +485,108 @@ func _cleanup_active_cutscene(restore_cam: bool) -> void:
 	if is_instance_valid(_overlay_root):
 		_overlay_root.visible = false
 	_set_sibling_hud_hidden(false)
+
+
+func _on_reduced_motion_changed(enabled: bool) -> void:
+	if not enabled or not _playing:
+		return
+	_hitstop_freeze_t = 0.0
+	_act0_shatter_t = 0.0
+	_shake_amp = 0.0
+	_fov_punch = 0.0
+	_impact_flash_t = 0.0
+	_slash_t = 0.0
+	_restore_camera_to_saved()
+	_reset_pivots_to_saved()
+	_clear_high_freq_shader_uniforms()
+	_bar_anim_t = 1.0
+	_update_letterbox_visuals()
+	_update_tybw_overlay_uniforms()
+	_update_power_post_fx(0.0)
+	if is_instance_valid(_active_vfx_node):
+		var ap := _find_animation_player(_active_vfx_node)
+		if ap != null:
+			ap.pause()
+		_active_vfx_node.visible = false
+	if has_meta("_active_power_showcase"):
+		var sc := get_meta("_active_power_showcase") as Node
+		if is_instance_valid(sc):
+			if sc.has_method("set_playing"):
+				sc.call("set_playing", false)
+			if sc is Node3D:
+				(sc as Node3D).visible = false
+	if is_instance_valid(_host_table) and "tavern_reality_shift" in _host_table:
+		var trs_reset: Variant = _host_table.get("tavern_reality_shift")
+		if trs_reset != null:
+			trs_reset.reset()
+	var base_e := float(_active_profile.get("light_energy", 6.2))
+	if is_instance_valid(_active_key_spot):
+		_active_key_spot.light_energy = base_e * 0.90
+	if is_instance_valid(_active_rim_omni):
+		_active_rim_omni.light_energy = base_e * 0.45
+	_spawn_rm_impact_outline(_card_world_pos if not _impact_fired else (_card_world_pos if _is_rival_turn else _rival_world_pos), _banner_accent)
+
+
+func _restore_camera_to_saved() -> void:
+	if _has_saved_cam and is_instance_valid(_cam):
+		_cam.transform = _saved_cam_transform
+		_cam.fov = _saved_cam_fov
+		_cam.h_offset = _saved_cam_h_offset
+		_cam.v_offset = _saved_cam_v_offset
+
+
+func _reset_pivots_to_saved() -> void:
+	for k in _saved_pivot_transforms.keys():
+		var entry: Dictionary = _saved_pivot_transforms[k]
+		var n := entry.get("node") as Node3D
+		if is_instance_valid(n):
+			n.position = entry["pos"]
+			n.rotation_degrees = entry["rot"]
+			n.scale = entry["scale"]
+
+
+func _clear_high_freq_shader_uniforms() -> void:
+	if is_instance_valid(_tybw_mat):
+		_tybw_mat.set_shader_parameter("impact_amount", 0.0)
+		_tybw_mat.set_shader_parameter("invert_flash", 0.0)
+		_tybw_mat.set_shader_parameter("speedline_strength", 0.0)
+		_tybw_mat.set_shader_parameter("slash_strength", 0.0)
+	if is_instance_valid(_post_fx_mat):
+		_post_fx_mat.set_shader_parameter("u_impact_invert", 0.0)
+		_post_fx_mat.set_shader_parameter("u_chromatic", 0.0)
+		_post_fx_mat.set_shader_parameter("u_radial_blur", 0.0)
+		_post_fx_mat.set_shader_parameter("u_speed_lines", 0.0)
+
+
+func _spawn_rm_impact_outline(world_pos: Vector3, col: Color) -> void:
+	if is_instance_valid(_rm_outline_root):
+		_rm_outline_root.queue_free()
+		_rm_outline_root = null
+	var parent_3d: Node3D = _host_table if is_instance_valid(_host_table) else (get_parent() as Node3D)
+	if not is_instance_valid(parent_3d):
+		return
+	var r_root := Node3D.new()
+	r_root.name = "CinematicReducedMotionOutline"
+	r_root.set_meta("reduced_motion", true)
+	parent_3d.add_child(r_root)
+	r_root.global_position = world_pos + Vector3(0.0, 0.06, 0.0)
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.28
+	torus.outer_radius = 0.36
+	torus.rings = 24
+	torus.ring_segments = 12
+	var mi := MeshInstance3D.new()
+	mi.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.88)
+	mat.emission_enabled = true
+	mat.emission = col.lightened(0.2)
+	mat.emission_energy_multiplier = 2.0
+	mi.material_override = mat
+	r_root.add_child(mi)
+	_rm_outline_root = r_root
 
 
 func _set_sibling_hud_hidden(hide_siblings: bool) -> void:
@@ -459,6 +614,9 @@ func _set_sibling_hud_hidden(hide_siblings: bool) -> void:
 # CAMERA 3D MULTI-SHOT CHOREOGRAPHY
 # =============================================================================
 func _update_camera_choreography(_dt: float) -> void:
+	if UiMotion.is_reduced_motion():
+		_restore_camera_to_saved()
+		return
 	if not is_instance_valid(_cam):
 		return
 	var shots: Array = _active_profile.get("camera_shots", [])
@@ -487,47 +645,43 @@ func _update_camera_choreography(_dt: float) -> void:
 	var target_roll: float = float(cur_shot.get("roll", 0.0))
 	var trans_mode := str(cur_shot.get("trans", "cut")).to_lower()
 
-	var reduced := UiMotion.is_reduced_motion()
-	if not reduced:
-		if (trans_mode == "cubic" or trans_mode == "orbit") and active_idx > 0:
-			var prev_shot: Dictionary = shots[active_idx - 1]
-			var prev_pos: Vector3 = prev_shot.get("pos", target_local_pos)
-			var prev_look: Vector3 = prev_shot.get("look_at", target_local_look)
-			var prev_fov: float = float(prev_shot.get("fov", target_fov))
-			var prev_roll: float = float(prev_shot.get("roll", 0.0))
-			var s_u := shot_u * shot_u * (3.0 - 2.0 * shot_u)
-			if trans_mode == "orbit":
-				# Dramatic curved crane arc sweeping around the arena centerpiece
-				var mid_arc := prev_pos.lerp(target_local_pos, 0.5) + Vector3(0.0, 0.24, 0.34)
-				var p0 := prev_pos.lerp(mid_arc, s_u)
-				var p1 := mid_arc.lerp(target_local_pos, s_u)
-				target_local_pos = p0.lerp(p1, s_u)
-			else:
-				target_local_pos = prev_pos.lerp(target_local_pos, s_u)
-			target_local_look = prev_look.lerp(target_local_look, s_u)
-			target_fov = lerpf(prev_fov, target_fov, s_u)
-			target_roll = lerpf(prev_roll, target_roll, s_u)
+	if (trans_mode == "cubic" or trans_mode == "orbit") and active_idx > 0:
+		var prev_shot: Dictionary = shots[active_idx - 1]
+		var prev_pos: Vector3 = prev_shot.get("pos", target_local_pos)
+		var prev_look: Vector3 = prev_shot.get("look_at", target_local_look)
+		var prev_fov: float = float(prev_shot.get("fov", target_fov))
+		var prev_roll: float = float(prev_shot.get("roll", 0.0))
+		var s_u := shot_u * shot_u * (3.0 - 2.0 * shot_u)
+		if trans_mode == "orbit":
+			# Dramatic curved crane arc sweeping around the arena centerpiece
+			var mid_arc := prev_pos.lerp(target_local_pos, 0.5) + Vector3(0.0, 0.24, 0.34)
+			var p0 := prev_pos.lerp(mid_arc, s_u)
+			var p1 := mid_arc.lerp(target_local_pos, s_u)
+			target_local_pos = p0.lerp(p1, s_u)
 		else:
-			# Dramatic slow push-in during hard-cut shots so every camera angle breathes
-			var push_dir := (target_local_look - target_local_pos)
-			target_local_pos = target_local_pos - push_dir * (shot_u * 0.08)
-			target_fov = target_fov + shot_u * 1.4
+			target_local_pos = prev_pos.lerp(target_local_pos, s_u)
+		target_local_look = prev_look.lerp(target_local_look, s_u)
+		target_fov = lerpf(prev_fov, target_fov, s_u)
+		target_roll = lerpf(prev_roll, target_roll, s_u)
 	else:
-		target_roll = 0.0
+		# Dramatic slow push-in during hard-cut shots so every camera angle breathes
+		var push_dir := (target_local_look - target_local_pos)
+		target_local_pos = target_local_pos - push_dir * (shot_u * 0.08)
+		target_fov = target_fov + shot_u * 1.4
 
 	var world_pos := _host_table.to_global(target_local_pos) if is_instance_valid(_host_table) else target_local_pos
 	var world_look := _host_table.to_global(target_local_look) if is_instance_valid(_host_table) else target_local_look
 
-	if not reduced and _shake_amp > 0.0005:
+	if _shake_amp > 0.0005:
 		var shk := _compute_shake_offset_and_roll(_elapsed, _shake_amp)
 		world_pos += shk["pos"] as Vector3
 		target_roll += float(shk["roll"])
 
 	if world_pos.distance_squared_to(world_look) > 0.0004:
 		_cam.look_at_from_position(world_pos, world_look, Vector3.UP)
-		if not reduced and absf(target_roll) > 0.01:
+		if absf(target_roll) > 0.01:
 			_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(target_roll))
-	_cam.fov = clampf(target_fov + (0.0 if reduced else _fov_punch), 52.0, 76.0)
+	_cam.fov = clampf(target_fov + _fov_punch, 52.0, 76.0)
 	_cam.h_offset = 0.0
 	_cam.v_offset = 0.0
 
@@ -668,6 +822,9 @@ func _apply_pivot_offset(piv: Node3D, pos_off: Vector3, rot_off: Vector3, scale_
 
 
 func _update_opponent_pose_choreography(_dt: float) -> void:
+	if UiMotion.is_reduced_motion():
+		_reset_pivots_to_saved()
+		return
 	var pre_u := clampf(_elapsed / maxf(0.25, _hitstop_at), 0.0, 1.0)
 	var post_u := clampf((_elapsed - _hitstop_at) / maxf(0.25, _duration - _hitstop_at), 0.0, 1.0)
 	var windup := sin(pre_u * PI * 0.5)
@@ -736,7 +893,7 @@ func _update_opponent_pose_choreography(_dt: float) -> void:
 				arm_r_rot = Vector3(-64.0 * windup, -24.0 * windup, 28.0 * windup)
 				eye_scale = Vector3.ONE * (1.0 + 0.45 * windup)
 			else:
-				var tremor := (0.0 if UiMotion.is_reduced_motion() else sin(_elapsed * 42.0) * 3.5 * strike)
+				var tremor := sin(_elapsed * 42.0) * 3.5 * strike
 				torso_pos = Vector3(0.0, -0.025 * strike, 0.11 * strike)
 				torso_rot = Vector3(24.0 * strike, tremor * 0.5, 0.0)
 				head_rot = Vector3(16.0 * strike, -tremor, 0.0)
@@ -751,7 +908,7 @@ func _update_opponent_pose_choreography(_dt: float) -> void:
 				arm_l_rot = Vector3(-14.0 * windup, 8.0 * windup, -8.0 * windup)
 				arm_r_rot = Vector3(-14.0 * windup, -8.0 * windup, 8.0 * windup)
 			else:
-				var stagger_vib := (0.0 if UiMotion.is_reduced_motion() else sin(_elapsed * 48.0) * 5.0 * strike)
+				var stagger_vib := sin(_elapsed * 48.0) * 5.0 * strike
 				torso_pos = Vector3(stagger_vib * 0.004, 0.0, -0.09 * strike)
 				torso_rot = Vector3(-22.0 * strike, 8.0 * strike + stagger_vib, -6.0 * strike)
 				head_rot = Vector3(-25.0 * strike, -14.0 * strike - stagger_vib, 10.0 * strike)
@@ -1101,6 +1258,15 @@ func _update_power_post_fx(_dt: float) -> void:
 		_post_fx_rect.visible = false
 		return
 	_post_fx_rect.visible = true
+	if UiMotion.is_reduced_motion():
+		_post_fx_mat.set_shader_parameter("u_impact_invert", 0.0)
+		_post_fx_mat.set_shader_parameter("u_chromatic", 0.0)
+		_post_fx_mat.set_shader_parameter("u_radial_blur", 0.0)
+		_post_fx_mat.set_shader_parameter("u_speed_lines", 0.0)
+		_post_fx_mat.set_shader_parameter("u_vignette", 0.24)
+		_post_fx_mat.set_shader_parameter("u_accent_color", _banner_accent)
+		_post_fx_mat.set_shader_parameter("u_time", 0.0)
+		return
 	var act0_u := clampf(_act0_shatter_t / 0.075, 0.0, 1.0)
 	var hit_u := 1.0 if _hitstop_freeze_t > 0.0 else clampf(_impact_flash_t, 0.0, 1.0)
 	var env := minf(clampf(_elapsed / 0.25, 0.0, 1.0), clampf((_duration - _elapsed) / 0.35, 0.0, 1.0))
@@ -1192,6 +1358,14 @@ func _trigger_tybw_climax_fx() -> void:
 
 func _update_tybw_overlay_uniforms() -> void:
 	if not is_instance_valid(_tybw_mat):
+		return
+	if UiMotion.is_reduced_motion():
+		_tybw_mat.set_shader_parameter("accent_col", _banner_accent)
+		_tybw_mat.set_shader_parameter("pressure_darkness", 0.22)
+		_tybw_mat.set_shader_parameter("speedline_strength", 0.0)
+		_tybw_mat.set_shader_parameter("impact_amount", 0.0)
+		_tybw_mat.set_shader_parameter("invert_flash", 0.0)
+		_tybw_mat.set_shader_parameter("slash_strength", 0.0)
 		return
 	var pre_u := clampf(_elapsed / maxf(0.25, _hitstop_at), 0.0, 1.0)
 	var exit_u := clampf((_duration - _elapsed) / 0.55, 0.0, 1.0)

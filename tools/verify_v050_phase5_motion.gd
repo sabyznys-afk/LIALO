@@ -11,6 +11,11 @@ const CamSpring := preload("res://scripts/camera_recoil_spring.gd")
 const RegionalMap25D := preload("res://scripts/ui/regional_map_25d.gd")
 const CinematicDirector := preload("res://scripts/cinematic_director.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
+const MpAnim := preload("res://scripts/mp/mp_anim_fx.gd")
+const MpTable := preload("res://scripts/mp/mp_battle_table_3d.gd")
+const MpAuthority := preload("res://scripts/mp/mp_authority.gd")
+const MpConfig := preload("res://scripts/mp/mp_config.gd")
+const CineDirector := CinematicDirector
 
 var _passed: int = 0
 var _failed: int = 0
@@ -43,7 +48,19 @@ func _run_all() -> void:
 	_test_ui_motion_hierarchy_and_card_3d_helpers()
 	_test_reduced_motion_parity_across_systems()
 
+	# Official Phase 5 Task 1: MP & Cinematic Reduced Motion Parity + Live Cancellation
 	UiMotion.set_reduced_motion(false)
+	Engine.time_scale = 1.0
+	await _test_uimotion_policy_hook()
+	await _test_mp_anim_fx_parity_and_cancel()
+	await _test_mp_battle_table_parity_and_cancel()
+	await _test_mp_authority_gameplay_parity()
+	await _test_cinematic_director_parity_and_cancel()
+
+	UiMotion.set_reduced_motion(false)
+	Engine.time_scale = 1.0
+	MpAnim.clear_static_caches()
+	CinematicDirector.clear_static_caches()
 	print("VERIFY_V050_PHASE5_SUMMARY: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
 		for f in _failures:
@@ -226,3 +243,316 @@ func _test_reduced_motion_parity_across_systems() -> void:
 	root.add_child(cine)
 	_check(not cine.is_playing(), "CinematicDirector instantiates cleanly with UiMotion Reduced Motion integration")
 	cine.queue_free()
+
+
+func _test_uimotion_policy_hook() -> void:
+	var events: Array[bool] = []
+	var cb := func(en: bool): events.append(en)
+	UiMotion.register_reduced_motion_listener(cb)
+	UiMotion.register_reduced_motion_listener(cb)
+	UiMotion.set_reduced_motion(true)
+	UiMotion.set_reduced_motion(true)
+	UiMotion.set_reduced_motion(false)
+	_check(events.size() == 2 and events[0] == true and events[1] == false, "UiMotion listener fires once per state change")
+	UiMotion.unregister_reduced_motion_listener(cb)
+	UiMotion.set_reduced_motion(true)
+	_check(events.size() == 2, "Unregistered listener stops receiving events")
+	UiMotion.set_reduced_motion(false)
+	print("  OK 1: UiMotion shared policy hook verified")
+
+
+func _test_mp_anim_fx_parity_and_cancel() -> void:
+	var stage := Node3D.new()
+	stage.name = "MpAnimTestStage"
+	root.add_child(stage)
+	await process_frame
+
+	UiMotion.set_reduced_motion(false)
+	var from_p := Vector3(0.0, 0.9, 1.1)
+	var center := Vector3(0.0, 0.85, 0.0)
+	var to_p := Vector3(0.0, 0.9, -1.1)
+	MpAnim.play_card_flight_arc(stage, from_p, center, Color(0.92, 0.24, 0.26), 2)
+	var flight_node := stage.get_node_or_null("MpCardFlightFx") as Node3D
+	_check(flight_node != null, "MpCardFlightFx spawned when RM=false")
+	for _f in range(6):
+		await create_timer(0.025).timeout
+	var rotated_mid := false
+	if flight_node != null:
+		for ch in flight_node.get_children():
+			if ch is MeshInstance3D and (ch as MeshInstance3D).rotation_degrees.length() > 1.0:
+				rotated_mid = true
+	_check(rotated_mid, "RM=false card flight spins during arc")
+
+	UiMotion.set_reduced_motion(true)
+	var snapped_ok := true
+	if flight_node != null:
+		for ch in flight_node.get_children():
+			if ch is MeshInstance3D and ch.has_meta("target_pos"):
+				var tp := ch.get_meta("target_pos") as Vector3
+				if ch.global_position.distance_to(tp) > 0.01 or ch.rotation_degrees.length() > 0.01:
+					snapped_ok = false
+	_check(snapped_ok, "Mid-flight RM=true snaps card slabs to canonical end_p with zero rotation")
+
+	UiMotion.set_reduced_motion(false)
+	var av := Node3D.new()
+	av.position = Vector3(0.0, 0.0, 0.28)
+	av.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	stage.add_child(av)
+	MpAnim.play_seat_hit_recoil(av, from_p, to_p, 1.3)
+	for _f2 in range(3):
+		await create_timer(0.02).timeout
+	_check(av.position.distance_to(Vector3(0.0, 0.0, 0.28)) > 0.01, "RM=false seat recoil displaces avatar")
+	UiMotion.set_reduced_motion(true)
+	_check(av.position.distance_to(Vector3(0.0, 0.0, 0.28)) < 0.001, "Mid-recoil RM=true restores canonical avatar position")
+	_check(av.rotation_degrees.distance_to(Vector3(0.0, 180.0, 0.0)) < 0.01, "Mid-recoil RM=true restores canonical avatar rotation")
+
+	MpAnim.clear_static_caches()
+	for ch in stage.get_children():
+		if ch != av:
+			ch.queue_free()
+	await process_frame
+
+	MpAnim.play_card_flight_arc(stage, from_p, center, Color(0.24, 0.56, 0.92), 3)
+	var rm_flight := stage.get_node_or_null("MpCardFlightFx") as Node3D
+	_check(rm_flight != null and bool(rm_flight.get_meta("reduced_motion", false)), "RM=true card flight tagged reduced_motion")
+	var rm_flat := true
+	if rm_flight != null:
+		for ch in rm_flight.get_children():
+			if ch is MeshInstance3D and ch.has_meta("target_pos"):
+				var tp2 := ch.get_meta("target_pos") as Vector3
+				if ch.global_position.distance_to(tp2) > 0.005 or ch.rotation_degrees.length() > 0.005:
+					rm_flat = false
+	_check(rm_flat, "RM=true card flight places slabs directly at end_p with zero rotation")
+
+	MpAnim.play_seat_hit_recoil(av, from_p, to_p, 1.4)
+	_check(av.position.distance_to(Vector3(0.0, 0.0, 0.28)) < 0.001, "RM=true seat hit recoil causes zero avatar displacement")
+
+	MpAnim.play_combo_clash_volley(stage, from_p, center, to_p, Color.GOLD, 3)
+	MpAnim.play_suit_shift_vortex(stage, center, Color.GREEN)
+	MpAnim.play_parry_windup_arena(stage, to_p, center)
+	MpAnim.play_shed_overdrive_nova(stage, from_p, center, [to_p])
+	MpAnim.play_chronos_rewind_save(stage, from_p)
+	MpAnim.play_bankai_arena_pillar(stage, from_p, Color.CYAN)
+	var outline_count := 0
+	for ch in stage.get_children():
+		if bool(ch.get_meta("reduced_motion", false)) and ch != rm_flight:
+			outline_count += 1
+	_check(outline_count >= 7, "RM=true spawns static outline cues across MP FX (got %d)" % outline_count)
+
+	stage.queue_free()
+	await process_frame
+	print("  OK 2: MpAnimFx Reduced Motion parity & mid-effect cancellation verified")
+
+
+func _make_mock_public_state() -> Dictionary:
+	return {
+		"turn_seat": 0,
+		"active_suit": "CERVEN",
+		"pending_draw_stack": 0,
+		"deck_count": 24,
+		"match_over": false,
+		"top_card": {"suit": "CERVEN", "rank": "9", "edition": "NORMAL"},
+		"seats": [
+			{"seat_idx": 0, "name": "Host", "hp": 120, "max_hp": 120, "shields": 3, "hand_count": 4, "deck_count": 24, "alive": true, "char_id": "CHAR_GUILLOTINE", "sword_skin": "SWORD_RUNE", "mist_cloaked": false},
+			{"seat_idx": 1, "name": "Rival", "hp": 120, "max_hp": 120, "shields": 3, "hand_count": 4, "deck_count": 24, "alive": true, "char_id": "CHAR_MONARCH", "sword_skin": "SWORD_RUNE", "mist_cloaked": false},
+		],
+	}
+
+
+func _test_mp_battle_table_parity_and_cancel() -> void:
+	var tbl := MpTable.new()
+	root.add_child(tbl)
+	await process_frame
+	tbl._on_public_state(_make_mock_public_state())
+	await process_frame
+
+	var sfx_heard: Array[String] = []
+	tbl.play_sfx_requested.connect(func(s: String): sfx_heard.append(s))
+
+	UiMotion.set_reduced_motion(false)
+	Engine.time_scale = 1.0
+	var play_evt := {
+		"type": "CARD_PLAY",
+		"from_seat": 0,
+		"to_seat": 1,
+		"cards": [
+			{"suit": "CERVEN", "rank": "E", "edition": "KNIGHT"},
+			{"suit": "ZALUD", "rank": "E", "edition": "NORMAL"},
+			{"suit": "ZELEN", "rank": "E", "edition": "NORMAL"},
+		],
+		"dmg": 48,
+		"combo_label": "Ace Trio",
+		"has_sword": false,
+		"is_knight": true,
+		"pierce_shield": false,
+	}
+	tbl._on_vfx_event(play_evt)
+	_check(tbl.cam_kick_shake > 0.1, "RM=false 3x CARD_PLAY triggers cam_kick_shake")
+	_check(tbl.cam_spring.fov_vel < -1.0, "RM=false 3x CARD_PLAY triggers cam_spring recoil")
+	_check(Engine.time_scale < 0.9, "RM=false 3x CARD_PLAY triggers hitstop time_scale")
+
+	UiMotion.set_reduced_motion(true)
+	_check(tbl.cam_kick_shake == 0.0, "Mid-effect RM=true clears cam_kick_shake")
+	_check(tbl.cam_spring.pos_offset.length() == 0.0 and tbl.cam_spring.fov_offset == 0.0, "Mid-effect RM=true resets cam_spring")
+	_check(is_equal_approx(Engine.time_scale, 1.0), "Mid-effect RM=true restores Engine.time_scale to 1.0")
+	_check(absf(tbl.cam.rotation_degrees.z) < 0.01 and tbl.cam.h_offset == 0.0 and tbl.cam.v_offset == 0.0, "Mid-effect RM=true restores canonical camera roll/offsets")
+
+	sfx_heard.clear()
+	var log_before: int = tbl._combat_log_lines.size()
+	tbl._on_vfx_event(play_evt)
+	tbl._on_vfx_event({"type": "PARRY_DEFLECT", "from_seat": 1, "to_seat": 0, "dmg": 48})
+	tbl._on_vfx_event({"type": "RAID_PHASE_SHIFT", "phase": 2, "telegraph": "INVERT_PULSE"})
+	tbl._on_vfx_event({"type": "BANKAI_AWAKENING", "seat": 0, "build_id": "GUILLOTINE_ACES", "caster": "Host", "combo": []})
+	tbl._play_mp_round_transition_anim(1, 2)
+	tbl._process(0.016)
+
+	_check(tbl.cam_kick_shake == 0.0, "RM=true combat events never set cam_kick_shake")
+	_check(tbl.cam_spring.fov_vel == 0.0 and tbl.cam_spring.pos_vel.length() == 0.0, "RM=true combat events never trigger cam_spring recoil")
+	_check(is_equal_approx(Engine.time_scale, 1.0), "RM=true combo slam never alters Engine.time_scale")
+	_check("card_slam" in sfx_heard and "shield_reflect" in sfx_heard and "anim_combo_slam" in sfx_heard, "RM=true preserves MP combat audio cues")
+	_check(tbl._combat_log_lines.size() >= log_before + 4, "RM=true preserves combat log entries")
+	_check(is_instance_valid(tbl.calligraphic_banner_grp) and tbl.calligraphic_banner_grp.visible and tbl.calligraphic_banner_grp.scale.is_equal_approx(Vector2.ONE), "RM=true preserves readable banner at canonical scale (1,1)")
+	_check(is_instance_valid(tbl.round_transition_ribbon) and tbl.round_transition_ribbon.scale.is_equal_approx(Vector2.ONE), "RM=true round transition ribbon avoids elastic scale")
+
+	var has_dmg_label := false
+	for ch in tbl.get_children():
+		if ch is Label3D and ("+48" in (ch as Label3D).text or "MIRROR PARRY" in (ch as Label3D).text):
+			has_dmg_label = true
+			break
+	_check(has_dmg_label, "RM=true preserves floating damage/callout Label3D text")
+
+	tbl.queue_free()
+	await process_frame
+	print("  OK 3: MpBattleTable3D Reduced Motion parity & live cancellation verified")
+
+
+func _run_deterministic_mp_duel(rm_enabled: bool) -> Dictionary:
+	UiMotion.set_reduced_motion(rm_enabled)
+	var auth := MpAuthority.new()
+	var seats := [
+		{"peer_id": 1, "name": "P1", "is_bot": false, "deck_cfg": {"char_id": "CHAR_GUILLOTINE"}},
+		{"peer_id": -1, "name": "P2", "is_bot": true, "deck_cfg": {"char_id": "CHAR_MONARCH"}},
+	]
+	auth.setup_match(seats, {"game_mode": MpConfig.GAME_MODE_FFA})
+	auth.active_suit = "CERVEN"
+	auth.discard_pile = [{"suit": "CERVEN", "rank": "9", "pts": 9, "edition": "NORMAL"}]
+	auth.seats[0]["hand"] = [
+		{"suit": "CERVEN", "rank": "10", "pts": 10, "edition": "KNIGHT", "uid": 7001},
+		{"suit": "GULA", "rank": "10", "pts": 10, "edition": "NORMAL", "uid": 7002},
+	]
+	auth.seats[1]["hand"] = [
+		{"suit": "CERVEN", "rank": "8", "pts": 8, "edition": "NORMAL", "uid": 7003},
+	]
+	auth.turn_seat = 0
+	auth.handle_play_cards(1, 0, [0, 1], 1, "")
+	return {
+		"p0_hp": int(auth.seats[0]["hp"]),
+		"p1_hp": int(auth.seats[1]["hp"]),
+		"p0_sh": int(auth.seats[0]["shields"]),
+		"p1_sh": int(auth.seats[1]["shields"]),
+		"p0_cards": (auth.seats[0]["hand"] as Array).size(),
+		"turn_seat": int(auth.turn_seat),
+		"discard_cnt": auth.discard_pile.size(),
+	}
+
+
+func _test_mp_authority_gameplay_parity() -> void:
+	var res_off := _run_deterministic_mp_duel(false)
+	var res_on := _run_deterministic_mp_duel(true)
+	_check(res_off == res_on, "MpAuthority combat/scoring/turn progression identical with RM=false vs RM=true")
+	print("  OK 4: MpAuthority gameplay parity verified")
+
+
+func _test_cinematic_director_parity_and_cancel() -> void:
+	var host := Node3D.new()
+	host.name = "CineTestHost"
+	root.add_child(host)
+
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 1.66, 1.52)
+	cam.rotation_degrees = Vector3(-25.0, 0.0, 0.0)
+	cam.fov = 60.0
+	host.add_child(cam)
+	var orig_tx := cam.transform
+	var orig_fov := cam.fov
+
+	var hud := Control.new()
+	hud.size = Vector2(1280, 720)
+	host.add_child(hud)
+
+	var opp_root := Node3D.new()
+	host.add_child(opp_root)
+	var pivots := {}
+	for pname in ["TorsoPivot", "HeadPivot", "ArmLPivot", "ArmRPivot", "EyeL", "EyeR"]:
+		var pnode := Node3D.new()
+		pnode.name = pname
+		opp_root.add_child(pnode)
+		pivots[pname] = pnode
+
+	var director := CineDirector.new()
+	host.add_child(director)
+	director.setup(host, cam, hud, ThemeDB.fallback_font)
+	director.set_opponent_rig(opp_root)
+
+	var card_w := host.to_global(Vector3(0.14, 0.82, -0.02))
+	var rival_w := host.to_global(Vector3(0.0, 0.95, -1.35))
+
+	UiMotion.set_reduced_motion(true)
+	var rm_state := {"impact": 0, "finished": 0, "sfx": []}
+	director.sfx_requested.connect(func(k: String, _v: float, _p: float): rm_state["sfx"].append(k))
+	director.play_special_card_cinematic("SPEC_PHOENIX", card_w, rival_w, false, func(): rm_state["impact"] += 1, func(): rm_state["finished"] += 1)
+
+	var max_hitstop := 0.0
+	var cam_moved := false
+	var pivot_moved := false
+	var steps := 0
+	while director.is_playing() and steps < 90:
+		director._process(0.10)
+		max_hitstop = maxf(max_hitstop, director._hitstop_freeze_t)
+		if not cam.transform.is_equal_approx(orig_tx) or absf(cam.fov - orig_fov) > 0.01:
+			cam_moved = true
+		if (pivots["TorsoPivot"] as Node3D).rotation_degrees.length() > 0.01:
+			pivot_moved = true
+		steps += 1
+
+	_check(max_hitstop == 0.0, "RM=true SPEC_PHOENIX has zero hitstop freeze")
+	_check(not cam_moved, "RM=true SPEC_PHOENIX keeps canonical Camera3D transform & FOV")
+	_check(not pivot_moved, "RM=true SPEC_PHOENIX keeps opponent pivots at canonical transforms")
+	_check(rm_state["impact"] == 1 and rm_state["finished"] == 1, "RM=true SPEC_PHOENIX fires impact & finished callbacks once")
+	_check((rm_state["sfx"] as Array).size() >= 3, "RM=true SPEC_PHOENIX preserves cast/shift/impact/tail SFX stems")
+
+	UiMotion.set_reduced_motion(false)
+	var mid_state := {"impact": 0, "finished": 0}
+	director.play_special_card_cinematic("SPEC_STORM", card_w, rival_w, false, func(): mid_state["impact"] += 1, func(): mid_state["finished"] += 1)
+	var hit_seen := false
+	for _i in range(60):
+		if not director.is_playing():
+			break
+		director._process(0.10)
+		if director._impact_fired:
+			hit_seen = true
+			_check(director._hitstop_freeze_t > 0.0, "RM=false SPEC_STORM sets _hitstop_freeze_t on impact")
+			UiMotion.set_reduced_motion(true)
+			break
+	_check(hit_seen, "Mid-cutscene test reached impact timestamp")
+	_check(director._hitstop_freeze_t == 0.0 and director._shake_amp == 0.0, "Mid-cutscene RM=true clears hitstop and shake immediately")
+	_check(cam.transform.is_equal_approx(orig_tx) and absf(cam.fov - orig_fov) <= 0.01, "Mid-cutscene RM=true restores Camera3D immediately")
+	_check((pivots["TorsoPivot"] as Node3D).rotation_degrees.length() < 0.01, "Mid-cutscene RM=true restores opponent TorsoPivot immediately")
+
+	var rem_steps := 0
+	while director.is_playing() and rem_steps < 60:
+		director._process(0.10)
+		rem_steps += 1
+	_check(not director.is_playing() and mid_state["impact"] == 1 and mid_state["finished"] == 1, "Mid-cutscene toggled SPEC_STORM finishes cleanly with callbacks")
+
+	var boss_state := {"impact": 0, "finished": 0}
+	director.play_rival_turn_cinematic("stredovek", true, "KING'S DECREE", card_w, rival_w, false, func(): boss_state["impact"] += 1, func(): boss_state["finished"] += 1)
+	var boss_steps := 0
+	while director.is_playing() and boss_steps < 90:
+		director._process(0.10)
+		_check(cam.transform.is_equal_approx(orig_tx), "RM=true rival boss turn keeps canonical Camera3D")
+		boss_steps += 1
+	_check(boss_state["impact"] == 1 and boss_state["finished"] == 1, "RM=true rival boss turn completes callbacks cleanly")
+
+	host.free()
+	print("  OK 5: CinematicDirector Reduced Motion parity & mid-cutscene cancellation verified")
