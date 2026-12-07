@@ -52,11 +52,11 @@ static func cancel_active_motion_effects() -> void:
 	var rec_keys := _active_recoil_avatars.keys()
 	for aid in rec_keys:
 		var entry: Dictionary = _active_recoil_avatars[aid]
-		var av := entry.get("node") as Node3D
+		var av := _live_node3d(entry.get("node"))
 		var tw := entry.get("tween") as Tween
 		if tw != null and tw.is_valid():
 			tw.kill()
-		if is_instance_valid(av):
+		if av != null:
 			if av.has_meta("_mp_base_pos"):
 				av.position = av.get_meta("_mp_base_pos") as Vector3
 			if av.has_meta("_mp_base_rot"):
@@ -70,10 +70,10 @@ static func cancel_active_motion_effects() -> void:
 			if tw != null and tw.is_valid():
 				tw.kill()
 		var kind := str(fx_entry.get("kind", ""))
-		var fx_root := fx_entry.get("root") as Node3D
+		var fx_root := _live_node3d(fx_entry.get("root"))
 		if kind == "card_flight":
 			for slab_info in fx_entry.get("slabs", []):
-				var sl := (slab_info as Dictionary).get("node") as Node3D
+				var sl := _live_node3d((slab_info as Dictionary).get("node"))
 				var end_p: Vector3 = (slab_info as Dictionary).get("end_p", Vector3.ZERO)
 				if is_instance_valid(sl):
 					sl.global_position = end_p
@@ -101,10 +101,14 @@ static func cancel_active_motion_effects() -> void:
 	_active_motion_fx.clear()
 
 
+## The tracking lists outlive their tables; casting a freed reference is a script error.
+static func _live_node3d(ref: Variant) -> Node3D:
+	return (ref as Node3D) if is_instance_valid(ref) else null
+
+
 static func _track_motion_fx(entry: Dictionary) -> void:
 	for i in range(_active_motion_fx.size() - 1, -1, -1):
-		var r := _active_motion_fx[i].get("root") as Node
-		if not is_instance_valid(r):
+		if not is_instance_valid(_active_motion_fx[i].get("root")):
 			_active_motion_fx.remove_at(i)
 	_active_motion_fx.append(entry)
 

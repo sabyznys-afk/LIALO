@@ -48,6 +48,11 @@ const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const CombatPresentationDirector := preload("res://scripts/presentation/combat_presentation_director.gd")
+const CharacterPresenter := preload("res://scripts/presentation/character_presenter.gd")
+const CharacterState := preload("res://scripts/presentation/character_presentation_state.gd")
+## Rival seat placement; the live scene rests it 2 cm further back (idle offset).
+const OPP_ROOT_HOME := Vector3(0.0, 0.86, -1.50)
+const OPP_ROOT_IDLE_OFFSET := Vector3(0.0, 0.0, -0.02)
 const RulesEng := preload("res://scripts/battle/battle_rules_engine.gd")
 const EraEnvironmentDirector := preload("res://scripts/battle/era_environment_director.gd")
 const InspectorScript := preload("res://scripts/battle/battle_inspector_overlay.gd")
@@ -255,7 +260,25 @@ var match_best_move_desc: String = "Single Play"
 var match_optimal_possible_slam: int = 20
 var match_optimal_move_desc: String = "Optimal Play"
 var score_popup_side_toggle: bool = false
-var opp_play_anim_t: float = 0.0
+## 1 → 0 view of the rival's ATTACK state (the state machine owns the timer).
+var opp_play_anim_t: float = 0.0:
+	get:
+		var presenter := _opp_presenter()
+		return presenter.fsm.attack_t() if presenter != null else 0.0
+	set(value):
+		var presenter := _opp_presenter()
+		if presenter == null:
+			return
+		if value <= 0.0:
+			if presenter.fsm.state == CharacterState.State.ATTACK:
+				presenter.cancel_reaction()
+		elif presenter.request(CharacterState.State.ATTACK):
+			presenter.fsm.remaining = clampf(value, 0.0, 1.0) * presenter.fsm.duration
+var _opp_actor_id: String = ""
+var _opp_hands_rest := Vector3(0.0, 1.10, -0.90)
+var _opp_hit_flash_tween: Tween = null
+var _cutscene_cam_tween: Tween = null
+var _sp_rm_listener: Callable = Callable()
 var opp_torso_node: Node3D
 var opp_head_node: Node3D
 var opp_arm_right_node: Node3D
@@ -817,7 +840,11 @@ var hovered_puf_bottle: bool = false
 var reorder_src_idx: int = -1
 
 # Reactive Boss States, Stone Plaque, Clickable Tavern Props & Spring-Drag State
-var opp_recoil_time: float = 0.0
+## Read-only view: seconds left of the rival's HIT state.
+var opp_recoil_time: float:
+	get:
+		var presenter := _opp_presenter()
+		return presenter.fsm.recoil_t() if presenter != null else 0.0
 var boss_flare_time: float = 0.0
 var boss_eye_left: MeshInstance3D
 var boss_eye_right: MeshInstance3D
@@ -878,6 +905,8 @@ func _ready() -> void:
 	_setup_tutorial_beacon_3d()
 	_setup_minimal_overlay_hud()
 	_setup_cinematic_director()
+	_sp_rm_listener = Callable(self, "_on_sp_reduced_motion_changed")
+	UiMotion.register_reduced_motion_listener(_sp_rm_listener)
 	bankai_fx = BankaiFxScript.new()
 	add_child(bankai_fx)
 
@@ -1485,6 +1514,7 @@ func set_active(active: bool) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	if not active:
 		_cancel_active_cinematic()
+		_release_battle_presentation()
 		rmb_down = false
 		intro_animating = false
 		busy_animating = false
@@ -2439,24 +2469,124 @@ func get_presentation_director() -> CombatPresentationDirector:
 func _submit_sp_presentation_event(event_type: String, actor_id: String, target_id: String, resolved_result: Dictionary = {}, visual_metadata: Dictionary = {}, cancellation_group: String = "") -> Dictionary:
 	var dir := _ensure_presentation_director()
 	var evt := dir.make_event(event_type, actor_id, target_id, resolved_result, visual_metadata, "", -1, cancellation_group)
-	return dir.submit_event(evt)
+	var res := dir.submit_event(evt)
+	# These events own no tweens or nodes, so close them at once. Left open, one "hit"
+	# would out-prioritise every later "card_play" in its group for the whole battle.
+	# Animation priority is arbitrated per character by its timed state machine.
+	if bool(res.get("accepted", false)) and int(res.get("priority", 0)) < CombatPresentationDirector.PRIORITY_OUTCOME:
+		dir.complete_event(str(res.get("event_id", "")))
+	return res
+
+
+func _sp_opp_actor_id() -> String:
+	return _opp_char_id if _opp_char_id != "" else "opponent"
+
+
+func _opp_presenter() -> CharacterPresenter:
+	if not is_instance_valid(_presentation_director):
+		return null
+	return _presentation_director.get_character(_opp_actor_id)
+
+
+## Binds the freshly built rival rig as the one presented character of this scene.
+func _bind_opponent_presenter() -> void:
+	var dir := _ensure_presentation_director()
+	_opp_actor_id = _sp_opp_actor_id()
+	var presenter := CharacterPresenter.new(_opp_actor_id, _opp_char_id)
+	presenter.bind_pivots(opp_torso_node, opp_head_node, opp_arm_left_node, opp_arm_right_node, boss_eye_left, boss_eye_right)
+	presenter.bind_root(opp_silhouette_root, OPP_ROOT_IDLE_OFFSET)
+	presenter.set_root_home(OPP_ROOT_HOME, Vector3.ZERO, opp_silhouette_root.scale)
+	presenter.on_state_changed = Callable(self, "_on_opp_state_changed")
+	dir.register_character(_opp_actor_id, presenter)
+
+
+## Cancels effects that belong to a reaction the rival is no longer in.
+func _on_opp_state_changed(_presenter: CharacterPresenter, previous: int, current: int) -> void:
+	if previous != CharacterState.State.HIT:
+		return
+	if current in [CharacterState.State.ATTACK, CharacterState.State.PARRY, CharacterState.State.VICTORY]:
+		opp_shake_time = 0.0
+		_stop_opp_hit_flash()
+
+
+func _step_opponent_presentation(delta: float, t: float, is_nervous: bool) -> void:
+	var presenter := _opp_presenter()
+	if presenter == null:
+		return
+	var cine := _is_cinematic_playing()
+	if cine:
+		presenter.claim_pivots(&"cinematic")
+	else:
+		presenter.release_pivots(&"cinematic")
+	presenter.nervous = is_nervous
+	_presentation_director.set_character_conditions(_opp_actor_id, (not is_player_turn) and not intro_animating)
+	_presentation_director.tick_characters(delta, t)
+	if not cine:
+		var sway_mult := presenter.get_shader_sway_mult()
+		for m25d in opp_25d_mats:
+			if is_instance_valid(m25d):
+				var role_i := int(m25d.get_shader_parameter("layer_role"))
+				var base_sw := 0.011 if role_i == 0 else (0.008 if role_i == 1 else 0.014)
+				m25d.set_shader_parameter("sway_amp", base_sw * sway_mult)
+
+
+func _flash_opp_hit(peak: float) -> void:
+	_stop_opp_hit_flash()
+	_set_opp_25d_shader_param(&"hit_flash", peak)
+	_opp_hit_flash_tween = create_tween()
+	_opp_hit_flash_tween.tween_method(func(v: float):
+		_set_opp_25d_shader_param(&"hit_flash", v),
+		peak, 0.0, 0.38
+	)
+
+
+func _stop_opp_hit_flash() -> void:
+	if _opp_hit_flash_tween != null and _opp_hit_flash_tween.is_valid():
+		_opp_hit_flash_tween.kill()
+	_opp_hit_flash_tween = null
+	_set_opp_25d_shader_param(&"hit_flash", 0.0)
+
+
+func _stop_opp_finisher_tween() -> void:
+	if _opp_finisher_tween != null and _opp_finisher_tween.is_valid():
+		_opp_finisher_tween.kill()
+	_opp_finisher_tween = null
+
+
+## Leaving the battle: stop owned effects and return every character to its authored pose.
+func _release_battle_presentation() -> void:
+	opp_shake_time = 0.0
+	if _cutscene_cam_tween != null and _cutscene_cam_tween.is_valid():
+		_cutscene_cam_tween.kill()
+	if _finisher_sword_tween != null and _finisher_sword_tween.is_valid():
+		_finisher_sword_tween.kill()
+	_stop_opp_finisher_tween()
+	_stop_opp_hit_flash()
+	if is_instance_valid(_presentation_director):
+		_presentation_director.advance_scene_generation()
+
+
+## Scene-level effects only; character poses are settled by the director.
+func _on_sp_reduced_motion_changed(enabled: bool) -> void:
+	if not enabled:
+		return
+	opp_shake_time = 0.0
+	cam_kick_shake = 0.0
+	chandelier_sway_boost = 0.0
+	cam_spring.reset()
+	if _cutscene_cam_tween != null and _cutscene_cam_tween.is_valid():
+		_cutscene_cam_tween.kill()
 
 
 func _trigger_boss_recoil_stagger(intense: bool = false) -> void:
-	_submit_sp_presentation_event("hit", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"intense": intense}, {"source": "boss_recoil_stagger"}, "combat_action")
-	var reduced := UiMotion.is_reduced_motion()
-	opp_recoil_time = maxf(opp_recoil_time, (0.36 if reduced else (0.82 if intense else 0.48)))
-	if not reduced:
+	var res := _submit_sp_presentation_event("hit", "player", _sp_opp_actor_id(), {"intense": intense}, {"source": "boss_recoil_stagger"}, "combat_action")
+	if not bool(res.get("accepted", false)):
+		return # Outcome already decided: a late hit must not disturb it.
+	if not UiMotion.is_reduced_motion():
 		opp_shake_time = maxf(opp_shake_time, 0.65 if intense else 0.42)
 		chandelier_sway_boost = minf(2.5, chandelier_sway_boost + (1.4 if intense else 0.75))
 	if is_instance_valid(opp_25d_mat) or not opp_25d_mats.is_empty():
-		var flash_v := 1.0 if intense else 0.72
-		_set_opp_25d_shader_param(&"hit_flash", flash_v)
-		var ftw := create_tween()
-		ftw.tween_method(func(v: float):
-			_set_opp_25d_shader_param(&"hit_flash", v),
-			flash_v, 0.0, 0.38
-		)
+		_flash_opp_hit(1.0 if intense else 0.72)
 	if is_instance_valid(opp_silhouette_root):
 		var plume_pos := opp_silhouette_root.global_position + Vector3(0.0, 0.56, 0.18)
 		Fx.ink_splat(self, plume_pos, 24 if intense else 14, 1.35 if intense else 0.95)
@@ -7357,6 +7487,9 @@ func spawn_persistent_golden_die(duration_sec: float = 12.0) -> void:
 func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1.0, 0.66, 0.22)) -> void:
 	if not is_instance_valid(opp_silhouette_root):
 		return
+	# Release the old rig first: its reset writes the root, which is rebuilt below.
+	if is_instance_valid(_presentation_director):
+		_presentation_director.unregister_character(_opp_actor_id)
 	opp_silhouette_root.visible = true
 	opp_silhouette_root.scale = Vector3.ONE
 	opp_25d_mat = null
@@ -7575,6 +7708,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	boss_sigil_halo.visible = false
 	opp_silhouette_root.add_child(boss_sigil_halo)
 
+	_bind_opponent_presenter()
 	if is_instance_valid(cinematic_director):
 		cinematic_director.call("set_opponent_rig", opp_silhouette_root)
 
@@ -7804,28 +7938,6 @@ func _update_prop_hover_and_edge_peek(delta: float, mouse_pos: Vector2, _vp_size
 				prop_hover_pill.visible = false
 		else:
 			prop_hover_pill.visible = false
-
-	# 5. Live Articulated Opponent Animation (archetype idle personality, thinking, blinks, attack, hit, outcome) — paused while CinematicDirector owns the rig!
-	if not _is_cinematic_playing():
-		if opp_play_anim_t > 0.0:
-			opp_play_anim_t = maxf(0.0, opp_play_anim_t - delta * 2.2)
-		var t_sec := float(Time.get_ticks_msec()) * 0.001
-		var is_nerv := (float(player_score) / maxf(1.0, float(target_score))) >= 0.50
-		var p_won_overlay := victory_summary_overlay != null and victory_summary_overlay.visible
-		var r_won_overlay := defeat_summary_overlay != null and defeat_summary_overlay.visible
-		var opp_outcome := "rival_defeat" if p_won_overlay else ("rival_victory" if r_won_overlay else "")
-		var opp_thinking := (not is_player_turn) and opp_outcome == "" and opp_play_anim_t <= 0.05 and not intro_animating
-		var rig_pose := CharacterRig3D.animate_character_rig(
-			opp_torso_node, opp_head_node, opp_arm_left_node, opp_arm_right_node,
-			boss_eye_left, boss_eye_right, t_sec, delta, is_nerv, opp_play_anim_t, opp_recoil_time,
-			_opp_char_id, {"is_thinking": opp_thinking, "outcome": opp_outcome}
-		)
-		var sh_mult := float(rig_pose.get("shader_sway_mult", 1.0))
-		for m25d in opp_25d_mats:
-			if is_instance_valid(m25d):
-				var role_i := int(m25d.get_shader_parameter("layer_role"))
-				var base_sw := 0.011 if role_i == 0 else (0.008 if role_i == 1 else 0.014)
-				m25d.set_shader_parameter("sway_amp", base_sw * sh_mult)
 
 func _trigger_ghost_ok_flash() -> void:
 	tutorial_ghost_ok_flash = 1.0
@@ -11371,7 +11483,6 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	drag_card_idx = -1
 	drag_active = false
 	preview_hud_active = false
-	opp_recoil_time = 0.0
 	boss_flare_time = 0.0
 	chandelier_sway_boost = 0.0
 	staged_card_indices.clear()
@@ -11465,8 +11576,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		tutorial_ghost_speech_lbl.visible = false
 	_last_turn_toast_key = ""
 	finisher_anim_active = false
-	opp_recoil_time = 0.0
 	opp_shake_time = 0.0
+	_stop_opp_hit_flash()
 	boss_flare_time = 0.0
 	if _finisher_sword_tween and _finisher_sword_tween.is_valid():
 		_finisher_sword_tween.kill()
@@ -11483,6 +11594,9 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	var is_boss_battle := (boss_tier_val >= 2)
 	var boss_sc := 1.07 if is_boss_battle else (1.03 if boss_tier_val == 1 else 1.0)
 	opp_silhouette_root.scale = Vector3(boss_sc, boss_sc, boss_sc)
+	var opp_pres := _opp_presenter()
+	if opp_pres != null:
+		opp_pres.set_root_home(OPP_ROOT_HOME, Vector3.ZERO, opp_silhouette_root.scale)
 	var era_heart_accent: Color = era.get("border_col", era.get("accent", Color(1.0, 0.72, 0.24)))
 	if is_instance_valid(rival_hp_heart):
 		rival_hp_heart.call("set_boss_mode", is_boss_battle, era_heart_accent)
@@ -13441,6 +13555,7 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			var r_blocked := mini(ai_shields, dmg)
 			ai_shields -= r_blocked
 			dmg -= r_blocked
+			_submit_sp_presentation_event("parry_deflect", _sp_opp_actor_id(), "player", {"blocked": r_blocked}, {}, "combat_action")
 			if is_instance_valid(rival_hp_heart):
 				rival_hp_heart.call("set_shields", ai_shields)
 			emit_signal("play_sfx_pitched_requested", "shield_block", 0.88)
@@ -13950,7 +14065,6 @@ func _process(delta: float) -> void:
 	# 1) Nervous lean-in when player > 50% of target_score
 	# 2) Recoil stagger + ink-smoke plume when hit by Overdrive / Slams
 	# 3) Menacing Eye & Sigil Halo flare when Boss Modifier triggers
-	opp_recoil_time = maxf(0.0, opp_recoil_time - delta)
 	boss_flare_time = maxf(0.0, boss_flare_time - delta)
 	chandelier_sway_boost = maxf(0.0, chandelier_sway_boost - delta * 1.4)
 	overdrive_hum_cd = maxf(0.0, overdrive_hum_cd - delta)
@@ -13965,30 +14079,8 @@ func _process(delta: float) -> void:
 		dark_silhouette_mat.set_shader_parameter("breathe_pulse", 0.5 + 0.5 * sin(t * pulse_spd))
 		var base_rim_str := 1.65 + (0.45 if is_nervous else 0.0) + (boss_flare_time * 1.35)
 		dark_silhouette_mat.set_shader_parameter("rim_strength", base_rim_str)
-	if is_instance_valid(opp_silhouette_root) and not finisher_anim_active:
-		var p_won_now := victory_summary_overlay != null and victory_summary_overlay.visible
-		var r_won_now := defeat_summary_overlay != null and defeat_summary_overlay.visible
-		var root_outcome := "rival_defeat" if p_won_now else ("rival_victory" if r_won_now else "")
-		var root_thinking := (not is_player_turn) and root_outcome == "" and opp_play_anim_t <= 0.05 and not intro_animating
-		var root_pose := MotionProfiles.evaluate_pose(
-			_opp_char_id,
-			t,
-			true,
-			{
-				"is_nervous": is_nervous,
-				"is_thinking": root_thinking,
-				"play_anim_t": opp_play_anim_t,
-				"recoil_t": opp_recoil_time,
-				"outcome": root_outcome,
-			},
-			UiMotion.is_reduced_motion()
-		)
-		var lean_z := -1.52 + float(root_pose.get("root_lean_z_off", 0.0))
-		var lean_y := 0.85 if is_nervous else 0.86
-		var lean_pitch := float(root_pose.get("root_pitch_off", 0.0))
-		opp_silhouette_root.position = opp_silhouette_root.position.lerp(Vector3(0.0, lean_y, lean_z), 7.5 * delta)
-		opp_silhouette_root.rotation_degrees.x = lerpf(opp_silhouette_root.rotation_degrees.x, lean_pitch, 8.5 * delta)
-		opp_silhouette_root.rotation_degrees.z = float(root_pose.get("root_sway_z", 0.0))
+	# Rival pose, root lean and state timers: single writer (see CharacterPresenter).
+	_step_opponent_presentation(delta, t, is_nervous)
 	if boss_eye_mat:
 		var eye_a := 0.48 + (0.28 if is_nervous else 0.0) + clampf(boss_flare_time * 0.65, 0.0, 0.52)
 		var base_ec: Color = active_era.get("border_col", Color(1.0, 0.55, 0.22))
@@ -14084,12 +14176,7 @@ func _process(delta: float) -> void:
 		opp_shake_time = maxf(0.0, opp_shake_time - delta)
 		if not UiMotion.is_reduced_motion():
 			shake_x = sin(t * 48.0) * 0.06 * (opp_shake_time / 0.5)
-	opp_hands_anchor.position.x = shake_x
-	opp_hands_anchor.position.y = 1.10 + sin(t * (3.2 if is_nervous else 2.2)) * 0.014
-	opp_hands_anchor.position.z = lerpf(opp_hands_anchor.position.z, -0.86 if is_nervous else -0.90, 6.0 * delta)
-
 	player_glove_action_offset = player_glove_action_offset.lerp(Vector3.ZERO, 8.0 * delta)
-	opp_play_anim_t = maxf(0.0, opp_play_anim_t - delta * 2.2)
 	var p_left_x := -0.24
 	var p_right_x := 0.24
 	if not player_card_nodes.is_empty():
@@ -14111,14 +14198,18 @@ func _process(delta: float) -> void:
 	_animate_3d_hand_rig(player_glove_left_mesh, t, p_grip, p_flick, p_pinch_l, 2.4, delta)
 	_animate_3d_hand_rig(player_glove_right_mesh, t, p_grip, p_flick, p_pinch_r, 2.4, delta)
 
-	# Opponent hands snugly grip the lower-outer edges of opp_card_nodes in front of chest above the table
-	if is_instance_valid(opp_hands_anchor) and _has_sculpted_opp_glb:
-		opp_hands_anchor.visible = true
-		var target_local := Vector3(0.0, 1.06, -0.84)
-		if is_instance_valid(opp_arm_left_node) and is_instance_valid(opp_arm_right_node):
-			var arm_mid_local := to_local((opp_arm_left_node.global_position + opp_arm_right_node.global_position) * 0.5)
-			target_local = Vector3(clampf(arm_mid_local.x, -0.22, 0.22), clampf(arm_mid_local.y - 0.10, 0.98, 1.12), clampf(arm_mid_local.z + 0.48, -0.92, -0.78))
-		opp_hands_anchor.position = opp_hands_anchor.position.lerp(target_local, 10.0 * delta)
+	# Opponent hands snugly grip the lower-outer edges of opp_card_nodes in front of chest above the table.
+	# Single write: smoothed rest position plus the temporary hit shake on top.
+	if is_instance_valid(opp_hands_anchor):
+		var target_local := Vector3(0.0, 1.10 + sin(t * (3.2 if is_nervous else 2.2)) * 0.014, -0.86 if is_nervous else -0.90)
+		if _has_sculpted_opp_glb:
+			opp_hands_anchor.visible = true
+			target_local = Vector3(0.0, 1.06, -0.84)
+			if is_instance_valid(opp_arm_left_node) and is_instance_valid(opp_arm_right_node):
+				var arm_mid_local := to_local((opp_arm_left_node.global_position + opp_arm_right_node.global_position) * 0.5)
+				target_local = Vector3(clampf(arm_mid_local.x, -0.22, 0.22), clampf(arm_mid_local.y - 0.10, 0.98, 1.12), clampf(arm_mid_local.z + 0.48, -0.92, -0.78))
+		_opp_hands_rest = _opp_hands_rest.lerp(target_local, 1.0 - exp(-10.0 * delta))
+		opp_hands_anchor.position = _opp_hands_rest + Vector3(shake_x, 0.0, 0.0)
 	var o_left_x := -0.18
 	var o_right_x := 0.18
 	if not opp_card_nodes.is_empty():
@@ -17622,31 +17713,36 @@ func _activate_magic_puf_3d() -> void:
 
 	var pm := _pace(1.0)
 	# Smooth 3-phase heroic camera choreography matching 4.1s Blender throw + shatter detonation
-	var cam_tw := create_tween()
-	cam_tw.set_parallel(true)
-	cam_tw.tween_property(cam, "position", Vector3(1.18, 1.24, 0.86), 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	cam_tw.tween_property(cam, "rotation_degrees:x", -19.0, 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	cam_tw.tween_property(cam, "rotation_degrees:y", 37.5, 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	cam_tw.tween_property(cam, "fov", 50.0, 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	cam_tw.chain().set_parallel(true)
-	cam_tw.tween_property(cam, "position", Vector3(0.74, 1.46, 0.62), 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	cam_tw.tween_property(cam, "rotation_degrees:x", -9.0, 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	cam_tw.tween_property(cam, "rotation_degrees:y", 26.5, 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	cam_tw.tween_property(cam, "fov", 52.0, 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Reduced Motion: the camera holds its current view for the whole throw.
+	if not UiMotion.is_reduced_motion():
+		var cam_tw := create_tween()
+		_cutscene_cam_tween = cam_tw
+		cam_tw.set_parallel(true)
+		cam_tw.tween_property(cam, "position", Vector3(1.18, 1.24, 0.86), 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(cam, "rotation_degrees:x", -19.0, 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(cam, "rotation_degrees:y", 37.5, 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(cam, "fov", 50.0, 0.95 * pm).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		cam_tw.chain().set_parallel(true)
+		cam_tw.tween_property(cam, "position", Vector3(0.74, 1.46, 0.62), 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		cam_tw.tween_property(cam, "rotation_degrees:x", -9.0, 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		cam_tw.tween_property(cam, "rotation_degrees:y", 26.5, 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		cam_tw.tween_property(cam, "fov", 52.0, 1.10 * pm).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	var on_phial_impact := func() -> void:
 		if my_sess != _battle_session_token or not is_inside_tree() or not visible:
 			return
 		dramatic_lighting_tint = Color(1.0, 0.40, 0.12)
 		dramatic_lighting_dim = 0.48
-		opp_shake_time = 2.10
+		var phial_res := _submit_sp_presentation_event("hit", "player", _sp_opp_actor_id(), {"intense": true, "item": "IGNIS"}, {"source": "ignis_phial"}, "combat_action")
+		if bool(phial_res.get("accepted", false)) and not UiMotion.is_reduced_motion():
+			opp_shake_time = 2.10
 		cam_kick_shake = 1.15
 		cam_spring.trigger_score_recoil(380, 4.5, 1.25)
 		if is_instance_valid(opp_fire_fx_root):
 			opp_fire_fx_root.visible = true
 		if is_instance_valid(opp_fire_light):
 			opp_fire_light.light_energy = 2.6
-		_set_opp_25d_shader_param(&"hit_flash", 0.85)
+		_flash_opp_hit(0.85)
 		if not has_ignis_cutscene:
 			emit_signal("play_sfx_requested", "power_phoenix_impact")
 			emit_signal("play_sfx_pitched_requested", "anim_sword_cleave", 0.82)
@@ -17662,9 +17758,10 @@ func _activate_magic_puf_3d() -> void:
 		_trigger_combat_bark("ignis_burn", true)
 		table_status_label3d.text = _tr("RIVAL IS ON FIRE! (-14 pts/turn & -25%% power for 3 rounds!)", "SOUPEŘ HOŘÍ! (-14 b./tah a -25%% síly na 3 kola!)")
 		_refresh_table_labels()
-		var react_tw := create_tween()
-		react_tw.tween_property(cam, "fov", 43.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		react_tw.tween_property(cam, "fov", 49.0, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		if not UiMotion.is_reduced_motion():
+			var react_tw := create_tween()
+			react_tw.tween_property(cam, "fov", 43.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			react_tw.tween_property(cam, "fov", 49.0, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 	var on_phial_finish := func() -> void:
 		if my_sess != _battle_session_token or not is_inside_tree() or not visible:
@@ -17792,7 +17889,6 @@ func _start_ai_3d_turn() -> void:
 	_ai_turn_watchdog_t = 0.0
 	var my_ai_seq := _ai_turn_seq
 	turn_stage = TurnStage.RESOLVING
-	opp_play_anim_t = 1.0
 	if deferred_ai_draw > 0:
 		pending_draw += deferred_ai_draw
 		deferred_ai_draw = 0
@@ -17822,6 +17918,7 @@ func _run_ai_item_review_stage(my_ai_seq: int) -> void:
 	var want_item := opp_item_charges > 0 and (ai_hp <= 5 or (match_turn_count % 3 == 1 and ai_score < target_score))
 	if want_item and is_instance_valid(opp_phial_node):
 		opp_item_charges -= 1
+		_submit_sp_presentation_event("item_cast", _sp_opp_actor_id(), "player", {"item": "IGNIS"}, {}, "combat_action")
 		var op_tag := opp_phial_node.get_node_or_null("OppPhialTag") as Label3D
 		if op_tag:
 			op_tag.text = "IGNIS (%d×)" % opp_item_charges
@@ -18070,6 +18167,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 	var is_merch := (c_cls == "MERCHANT")
 	ai_hand.remove_at(play_idx)
 	discard_pile.append(c)
+	_submit_sp_presentation_event("card_play", _sp_opp_actor_id(), "player", {"rank": str(c.get("rank", "")), "suit": str(c.get("suit", ""))}, {}, "combat_action")
 	active_suit_id = c["suit"] if (c["rank"] != "H" or is_merch or ai_hand.is_empty()) else ai_hand[0]["suit"]
 	var ai_ctx := {
 		"tutorial_mode": tutorial_mode,
@@ -20177,9 +20275,17 @@ func _play_sword_execution_finisher(player_won: bool) -> void:
 	emit_signal("play_sfx_requested", "boss_omen")
 	emit_signal("play_sfx_pitched_requested", "anim_sword_unsheathe", 0.78 if not player_won else 1.02)
 
-	# Smooth 4.3s dramatic camera sweep
-	var cam_tw := create_tween()
-	if not player_won:
+	# Smooth 4.3s dramatic camera sweep (Reduced Motion keeps the camera still)
+	var rm_finisher := UiMotion.is_reduced_motion()
+	if _cutscene_cam_tween != null and _cutscene_cam_tween.is_valid():
+		_cutscene_cam_tween.kill()
+	var cam_tw: Tween = null
+	if not rm_finisher:
+		cam_tw = create_tween()
+		_cutscene_cam_tween = cam_tw
+	if rm_finisher:
+		pass
+	elif not player_won:
 		# Player loses: camera tilts up toward darkness, pulls back to frame full execution & shattering crown
 		cam_tw.set_parallel(true)
 		cam_tw.tween_property(cam, "position", Vector3(0.0, 1.58, 1.68), 1.90).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -20223,11 +20329,12 @@ func _play_sword_execution_finisher(player_won: bool) -> void:
 		_trigger_screen_juice(Color(0.98, 0.14, 0.18) if not player_won else trail_col, 1.0, 1.05, 0.65)
 		Fx.ink_splat(self, imp, 42, 1.8)
 		if not player_won:
-			cam_spring.rot_vel_deg.z -= 28.0
+			if not UiMotion.is_reduced_motion():
+				cam_spring.rot_vel_deg.z -= 28.0
 			Fx.embers(self, imp, 44, 1.5)
 			Fx.float_number(self, to_global(Vector3(0.0, 1.36, 0.40)), _tr("CROWN SHATTERED!", "KORUNA ROZTŘÍŠTĚNA!"), Color(1.0, 0.26, 0.28), 80, 0.30, 1.55, 1.95)
 			for hc_n in player_card_nodes:
-				if is_instance_valid(hc_n):
+				if is_instance_valid(hc_n) and not UiMotion.is_reduced_motion():
 					var ctw := hc_n.create_tween().set_parallel(true)
 					ctw.tween_property(hc_n, "position:y", hc_n.position.y - 0.38, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 					ctw.tween_property(hc_n, "rotation_degrees:z", randf_range(-42.0, 42.0), 0.45)
@@ -20239,42 +20346,55 @@ func _play_sword_execution_finisher(player_won: bool) -> void:
 				Fx.light_pillar(self, to_global(Vector3(0.0, 0.82, -1.60)), Color(1.0, 0.22, 0.18), 2.1, 1.1)
 				Fx.float_number(self, to_global(Vector3(0.0, 1.56, -1.48)), _tr("RIVAL EXECUTED! +100g", "SOUPEŘ POPRAVEN! +100g"), Color(1.0, 0.28, 0.22), 74, 0.30, 1.35, 1.85)
 			for oc_n in opp_card_nodes:
-				if is_instance_valid(oc_n):
+				if is_instance_valid(oc_n) and not UiMotion.is_reduced_motion():
 					var octw := oc_n.create_tween().set_parallel(true)
 					octw.tween_property(oc_n, "position", oc_n.position + Vector3(randf_range(-0.45, 0.45), randf_range(0.22, 0.55), randf_range(-0.45, 0.15)), 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 					octw.tween_property(oc_n, "rotation_degrees", Vector3(randf_range(-85, 85), randf_range(-120, 120), randf_range(-90, 90)), 0.52)
 					octw.tween_property(oc_n, "scale", Vector3(0.02, 0.02, 0.02), 0.52)
 			if is_instance_valid(opp_silhouette_root):
-				_set_opp_25d_shader_param(&"hit_flash", 1.0)
+				if UiMotion.is_reduced_motion():
+					_flash_opp_hit(1.0)
+				else:
+					_set_opp_25d_shader_param(&"hit_flash", 1.0)
 				var diss_p := opp_silhouette_root.global_position + Vector3(0.0, 0.56, 0.08)
 				Fx.ink_splat(self, diss_p, 38, 1.75)
 				Fx.burst(self, diss_p, trail_col, 42, 1.55, 0.85, 0.045, -0.5, true, 160.0, Vector3.UP, false)
 				Fx.embers(self, diss_p, 38, 1.45)
 				Fx.light_pillar(self, opp_silhouette_root.global_position + Vector3(0.0, 0.1, 0.0), trail_col, 2.2, 1.0)
-				var base_p := opp_silhouette_root.position
-				var otw := opp_silhouette_root.create_tween()
-				_opp_finisher_tween = otw
-				# Hit shiver -> dramatic shatter/crumble dissolve into ash & gold!
-				otw.tween_property(opp_silhouette_root, "position", base_p + Vector3(-0.08, 0.06, -0.06), 0.06)
-				otw.tween_property(opp_silhouette_root, "position", base_p + Vector3(0.08, 0.04, -0.10), 0.06)
-				otw.tween_property(opp_silhouette_root, "scale", Vector3(1.24, 0.02, 1.24), 0.52).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-				otw.parallel().tween_property(opp_silhouette_root, "position", base_p + Vector3(0.0, -0.42, -0.35), 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-				otw.parallel().tween_property(opp_silhouette_root, "rotation_degrees", Vector3(-28.0, 18.0, -14.0), 0.52)
-				otw.tween_callback(func():
-					if is_instance_valid(opp_silhouette_root):
-						opp_silhouette_root.visible = false
-				)
+				# Reduced Motion: no collapse; the rival holds the static DEFEAT pose.
+				if not UiMotion.is_reduced_motion():
+					_stop_opp_finisher_tween()
+					var finisher_pres := _opp_presenter()
+					if finisher_pres != null:
+						finisher_pres.claim_root(&"finisher", Callable(self, "_stop_opp_finisher_tween"), true)
+					var base_p := opp_silhouette_root.position
+					var otw := opp_silhouette_root.create_tween()
+					_opp_finisher_tween = otw
+					# Hit shiver -> dramatic shatter/crumble dissolve into ash & gold!
+					otw.tween_property(opp_silhouette_root, "position", base_p + Vector3(-0.08, 0.06, -0.06), 0.06)
+					otw.tween_property(opp_silhouette_root, "position", base_p + Vector3(0.08, 0.04, -0.10), 0.06)
+					otw.tween_property(opp_silhouette_root, "scale", Vector3(1.24, 0.02, 1.24), 0.52).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+					otw.parallel().tween_property(opp_silhouette_root, "position", base_p + Vector3(0.0, -0.42, -0.35), 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					otw.parallel().tween_property(opp_silhouette_root, "rotation_degrees", Vector3(-28.0, 18.0, -14.0), 0.52)
+					otw.tween_callback(func():
+						if is_instance_valid(opp_silhouette_root):
+							opp_silhouette_root.visible = false
+					)
 		if hud_root:
 			_spawn_hud_sparkles(hud_root.size * 0.5, trail_col, 44)
 
-	var exec_rig := BlenderVfx.play_defeat_execution_anim(
-		self,
-		not player_won,
-		exec_center_g,
-		exec_loser_g,
-		on_exec_impact
-	)
-	_register_blender_vfx(exec_rig)
+	if rm_finisher:
+		# Same policy as multiplayer: no flying execution blade, just the impact beat.
+		get_tree().create_timer(0.35).timeout.connect(on_exec_impact)
+	else:
+		var exec_rig := BlenderVfx.play_defeat_execution_anim(
+			self,
+			not player_won,
+			exec_center_g,
+			exec_loser_g,
+			on_exec_impact
+		)
+		_register_blender_vfx(exec_rig)
 
 	if not is_instance_valid(sword):
 		return
@@ -20287,8 +20407,8 @@ func _play_sword_execution_finisher(player_won: bool) -> void:
 
 	if _finisher_sword_tween and _finisher_sword_tween.is_valid():
 		_finisher_sword_tween.kill()
-	if _opp_finisher_tween and _opp_finisher_tween.is_valid():
-		_opp_finisher_tween.kill()
+	if rm_finisher:
+		return # The resting sword stays put under Reduced Motion.
 	var base_sw_pos := sword.position
 	var base_sw_rot := sword.rotation_degrees
 	var tw := sword.create_tween()
@@ -21601,6 +21721,8 @@ func trigger_hud_signature_glints_preview() -> void:
 
 
 func _exit_tree() -> void:
+	if _sp_rm_listener.is_valid():
+		UiMotion.unregister_reduced_motion_listener(_sp_rm_listener)
 	if is_instance_valid(_presentation_director):
 		_presentation_director.cancel_all("battle_scene_exit")
 	Fx.clear_static_caches()

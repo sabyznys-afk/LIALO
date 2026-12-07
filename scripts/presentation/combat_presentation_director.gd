@@ -5,9 +5,15 @@ extends Node
 ## Accepts validated semantic combat events, deduplicates by event_id, rejects stale
 ## scene generations, arbitrates visual priority, manages cancellation groups and
 ## explicit tween/node/target ownership, and integrates with UiMotion Reduced Motion.
+## Phase 5 Task 3: also the registry of CharacterPresenter instances. Accepted events are
+## routed to their state machines here, so both modes share one set of reaction rules.
+## Event records arbitrate event-owned effects; each character's own state machine
+## arbitrates its animation, because only it knows how long a reaction lasts.
 ## Never owns combat rules, scoring, damage, turn progression, or network authority.
 
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const CharacterPresenter := preload("res://scripts/presentation/character_presenter.gd")
+const CharacterState := preload("res://scripts/presentation/character_presentation_state.gd")
 
 const PRIORITY_IDLE: int = 1
 const PRIORITY_ANTICIPATION: int = 2
@@ -111,6 +117,7 @@ var _fallback_handler: Callable = Callable()
 var _terminal_outcome_active: bool = false
 var _terminal_event_id: String = ""
 var _rm_listener: Callable = Callable()
+var _characters: Dictionary = {} # actor_id -> CharacterPresenter
 
 var _metrics: Dictionary = {
 	"accepted": 0,
@@ -133,6 +140,7 @@ func _exit_tree() -> void:
 	if _rm_listener.is_valid():
 		UiMotion.unregister_reduced_motion_listener(_rm_listener)
 	cancel_all("scene_exit")
+	clear_characters()
 	_handlers.clear()
 	_fallback_handler = Callable()
 	_seen_event_ids.clear()
@@ -146,6 +154,7 @@ func configure(scene_label: String = "combat", initial_generation: int = 1) -> v
 	_terminal_outcome_active = false
 	_terminal_event_id = ""
 	cancel_all("reconfigured")
+	reset_characters()
 
 
 func get_scene_generation() -> int:
@@ -155,6 +164,7 @@ func get_scene_generation() -> int:
 func advance_scene_generation(new_generation: int = -1) -> int:
 	var target_gen := new_generation if new_generation > _scene_generation else (_scene_generation + 1)
 	cancel_all("generation_advanced")
+	reset_characters()
 	_scene_generation = target_gen
 	_local_seq = 0
 	_seen_event_ids.clear()
@@ -318,6 +328,9 @@ func submit_event(evt: Dictionary) -> Dictionary:
 	_metrics["accepted"] += 1
 	presentation_event_accepted.emit(evt)
 
+	# Only validated, current-generation, first-seen events reach the characters.
+	var character_states := _route_to_characters(etype, evt)
+
 	# Dispatch locally and non-blockingly; gameplay never awaits presentation completion.
 	var handler: Callable = _handlers.get(etype, _fallback_handler)
 	if handler.is_valid():
@@ -329,8 +342,115 @@ func submit_event(evt: Dictionary) -> Dictionary:
 		"priority": prio,
 		"group": grp,
 		"reduced_motion": UiMotion.is_reduced_motion(),
+		"character_states": character_states,
 	}
 
+
+# --- Character registry ------------------------------------------------------
+
+func register_character(actor_id: String, presenter: CharacterPresenter) -> void:
+	if actor_id == "" or presenter == null:
+		return
+	if _characters.get(actor_id) != presenter:
+		unregister_character(actor_id)
+	_characters[actor_id] = presenter
+
+
+func unregister_character(actor_id: String) -> void:
+	var old: CharacterPresenter = _characters.get(actor_id)
+	if old == null:
+		return
+	old.reset()
+	old.on_state_changed = Callable()
+	_characters.erase(actor_id)
+
+
+func clear_characters() -> void:
+	for actor_id in _characters.keys():
+		unregister_character(str(actor_id))
+
+
+func reset_characters() -> void:
+	for actor_id in _characters:
+		(_characters[actor_id] as CharacterPresenter).reset()
+
+
+func get_character(actor_id: String) -> CharacterPresenter:
+	return _characters.get(actor_id)
+
+
+## -1 when no character is registered under actor_id.
+func get_character_state(actor_id: String) -> int:
+	var presenter: CharacterPresenter = _characters.get(actor_id)
+	return presenter.fsm.state if presenter != null else -1
+
+
+## Level-triggered facts the scene derives from authoritative state (whose turn, who is out).
+func set_character_conditions(actor_id: String, thinking: bool, eliminated: bool = false) -> void:
+	var presenter: CharacterPresenter = _characters.get(actor_id)
+	if presenter != null:
+		presenter.set_conditions(thinking, eliminated)
+
+
+## Called from the owning scene's existing _process; the director has no loop of its own.
+func tick_characters(delta: float, t: float) -> void:
+	for actor_id in _characters:
+		(_characters[actor_id] as CharacterPresenter).tick(delta, t)
+
+
+## Returns {actor_id: new_state} for every character whose request was accepted.
+func _route_to_characters(etype: String, evt: Dictionary) -> Dictionary:
+	var out := {}
+	if _characters.is_empty():
+		return out
+	var actor := str(evt.get("actor_id", ""))
+	var target := str(evt.get("target_id", ""))
+	var result: Dictionary = evt.get("resolved_result", {})
+	match etype:
+		"victory", "defeat", "match_ended":
+			# actor_id is always the winning side; winner_ids widens it for teams.
+			var winners: Array = result.get("winner_ids", [actor])
+			for id in _characters:
+				var next := CharacterState.State.VICTORY if winners.has(id) else CharacterState.State.DEFEAT
+				_request_character(str(id), next, out)
+		"card_play", "combo_slam", "execution_kill", "bankai_awakening", "item_cast", "shed_overdrive", "ghost_act":
+			_request_character(actor, CharacterState.State.ATTACK, out)
+			var hit_ids: Array = result.get("hit_ids", [])
+			if etype == "execution_kill" or bool(result.get("target_hit", false)):
+				hit_ids = [target]
+			for id in hit_ids:
+				if str(id) != actor:
+					_request_character(str(id), CharacterState.State.HIT, out, _hit_hold(result))
+		"hit", "blood_draw":
+			_request_character(target, CharacterState.State.HIT, out, _hit_hold(result))
+		"parry_windup":
+			_request_character(actor, CharacterState.State.ATTACK, out)
+			_request_character(target, CharacterState.State.PARRY, out, float(result.get("hold_sec", -1.0)))
+		"parry_deflect":
+			_request_character(actor, CharacterState.State.PARRY, out)
+			_request_character(target, CharacterState.State.HIT, out, CharacterState.HIT_INTENSE_SEC)
+		"chronos_save":
+			_request_character(target, CharacterState.State.PARRY, out)
+		"thinking":
+			_request_character(actor, CharacterState.State.THINKING, out)
+		"interruption":
+			var presenter: CharacterPresenter = _characters.get(target)
+			if presenter != null:
+				presenter.cancel_reaction()
+	return out
+
+
+func _request_character(actor_id: String, next_state: int, out: Dictionary, hold_sec: float = -1.0) -> void:
+	var presenter: CharacterPresenter = _characters.get(actor_id)
+	if presenter != null and presenter.request(next_state, hold_sec):
+		out[actor_id] = next_state
+
+
+static func _hit_hold(result: Dictionary) -> float:
+	return CharacterState.HIT_INTENSE_SEC if bool(result.get("intense", false)) else CharacterState.HIT_SEC
+
+
+# --- Event ownership ---------------------------------------------------------
 
 func track_tween(event_id: String, tw: Tween) -> void:
 	if tw == null or not _active_events.has(event_id):
@@ -448,6 +568,8 @@ func _settle_record_visuals(rec: Dictionary) -> void:
 
 
 func _on_reduced_motion_changed(enabled: bool) -> void:
+	for actor_id in _characters:
+		(_characters[actor_id] as CharacterPresenter).on_reduced_motion_changed(enabled)
 	if not enabled:
 		return
 	# Settle in-flight tweens/targets immediately when Reduced Motion is enabled mid-event,

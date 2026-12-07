@@ -10,8 +10,7 @@ const WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdsh
 const OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
 const WISP_SHADER := preload("res://shaders/relic_ribbon_wisp.gdshader")
 const Toon := preload("res://scripts/toon_style.gd")
-const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
-const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const Presenter := preload("res://scripts/presentation/character_presenter.gd")
 
 const TEX_SKIN := "res://assets/textures/characters_3d/char_skin_gouache_ink.png"
 const TEX_CLOTH := "res://assets/textures/characters_3d/char_cloth_woodcut_ink.png"
@@ -1033,6 +1032,8 @@ static func build_theodoric_3d_rig(
 	}
 
 
+## Stateless one-shot form for tools and previews. Live scenes use a persistent
+## CharacterPresenter registered with CombatPresentationDirector; both write through it.
 static func animate_character_rig(
 	torso: Node3D,
 	head: Node3D,
@@ -1048,52 +1049,20 @@ static func animate_character_rig(
 	char_id: String = "theodoric",
 	reaction_state: Dictionary = {},
 ) -> Dictionary:
-	var is_25d := false
-	if is_instance_valid(torso) and torso.get_node_or_null("CharacterWoodcut25D") != null:
-		is_25d = true
-	elif is_instance_valid(arm_r) and arm_r.get_node_or_null("PropLayer25D") != null:
-		is_25d = true
-
-	var holds_lantern := is_instance_valid(arm_r) and arm_r.has_meta("holds_lantern")
-	var merged_state := {
-		"is_nervous": is_nervous,
-		"play_anim_t": play_anim_t,
-		"recoil_t": recoil_t,
-		"holds_lantern": holds_lantern,
-		"is_thinking": bool(reaction_state.get("is_thinking", false)),
-		"outcome": str(reaction_state.get("outcome", "")),
-	}
-	var pose := MotionProfiles.evaluate_pose(char_id, t, is_25d, merged_state, UiMotion.is_reduced_motion())
-	var k_fast := clampf(10.0 * delta, 0.0, 1.0)
-	var k_med := clampf(8.0 * delta, 0.0, 1.0)
-
-	if is_instance_valid(torso):
-		torso.scale.y = float(pose["torso_scale_y"])
-
-	if is_instance_valid(head):
-		if not head.has_meta("_base_pos"):
-			head.set_meta("_base_pos", head.position)
-		var base_hp: Vector3 = head.get_meta("_base_pos")
-		head.rotation_degrees = head.rotation_degrees.lerp(pose["head_rot_deg"] as Vector3, k_med)
-		head.position = head.position.lerp(base_hp + (pose["head_pos_off"] as Vector3), k_med)
-
-	if is_instance_valid(arm_l):
-		var tgt_l: Vector3 = pose["arm_l_rot_deg"]
-		if not is_25d and arm_l.get_node_or_null("GhostHandLGLB") != null:
-			tgt_l.x -= 6.0
-		arm_l.rotation_degrees = arm_l.rotation_degrees.lerp(tgt_l, k_med)
-
-	if is_instance_valid(arm_r):
-		if not arm_r.has_meta("_base_pos"):
-			arm_r.set_meta("_base_pos", arm_r.position)
-		var base_rp: Vector3 = arm_r.get_meta("_base_pos")
-		arm_r.rotation_degrees = arm_r.rotation_degrees.lerp(pose["arm_r_rot_deg"] as Vector3, k_fast)
-		arm_r.position = arm_r.position.lerp(base_rp + (pose["arm_r_pos_off"] as Vector3), k_fast)
-
-	var eye_sy := float(pose["eye_scale_y"])
-	if is_instance_valid(eye_l):
-		eye_l.scale.y = eye_sy
-	if is_instance_valid(eye_r):
-		eye_r.scale.y = eye_sy
-
-	return pose
+	var presenter := Presenter.new("preview", char_id)
+	presenter.bind_pivots(torso, head, arm_l, arm_r, eye_l, eye_r)
+	presenter.nervous = is_nervous
+	var states := Presenter.State.State
+	var outcome := str(reaction_state.get("outcome", ""))
+	if outcome != "":
+		presenter.fsm.request(states.VICTORY if outcome == "rival_victory" else states.DEFEAT)
+	elif recoil_t > 0.0:
+		presenter.fsm.request(states.HIT, recoil_t)
+	elif play_anim_t > 0.0:
+		presenter.fsm.request(states.ATTACK, 1.0)
+		presenter.fsm.remaining = clampf(play_anim_t, 0.0, 1.0)
+	elif bool(reaction_state.get("is_thinking", false)):
+		presenter.fsm.set_base(states.THINKING)
+	# tick() advances time, so evaluate at the requested instant and ease by delta.
+	presenter.preview_pose(delta, t)
+	return presenter.get_pose().duplicate()

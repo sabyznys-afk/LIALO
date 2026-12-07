@@ -64,6 +64,14 @@ const CHARACTER_ARCHETYPES := {
 	"exp_tommy_twohats": ARCHETYPE_SYNDICATE_FIXER,
 }
 
+## Multiplayer champions (separate table: the 29-entry cast above stays authoritative).
+const MP_CHARACTER_ARCHETYPES := {
+	"char_guillotine": ARCHETYPE_MARTIAL_VANGUARD,
+	"char_monarch": ARCHETYPE_IMPERIAL_SOVEREIGN,
+	"char_jester": ARCHETYPE_CORSAIR_TRICKSTER,
+	"char_mistblade": ARCHETYPE_SCHOLAR_MYSTIC,
+}
+
 const ARCHETYPE_PARAMS := {
 	ARCHETYPE_SPECTRAL_SAGE: {
 		"breath_hz": 1.06,
@@ -240,6 +248,8 @@ static func get_archetype(char_id: String) -> String:
 	var key := char_id.strip_edges().to_lower()
 	if CHARACTER_ARCHETYPES.has(key):
 		return str(CHARACTER_ARCHETYPES[key])
+	if MP_CHARACTER_ARCHETYPES.has(key):
+		return str(MP_CHARACTER_ARCHETYPES[key])
 	if key.begins_with("antika_"):
 		return ARCHETYPE_SCHOLAR_MYSTIC
 	if key.begins_with("rim_"):
@@ -264,7 +274,7 @@ static func get_phase_offset(char_id: String) -> float:
 
 
 ## Evaluates deterministic frame-independent target transforms for both 2.5D multi-layer cutouts
-## and True-3D sculpted rigs across idle, nervous, thinking, attack, hit, victory, and defeat states.
+## and True-3D sculpted rigs across idle, nervous, thinking, attack, hit, parry, victory and defeat.
 static func evaluate_pose(
 	char_id: String,
 	t: float,
@@ -272,17 +282,47 @@ static func evaluate_pose(
 	state: Dictionary = {},
 	reduced_motion: bool = false
 ) -> Dictionary:
-	var arch := get_archetype(char_id)
-	var p := get_profile(char_id)
-	var ph := get_phase_offset(char_id)
-	var tp := t + ph
+	var out := {}
+	evaluate_pose_into(
+		out,
+		get_archetype(char_id),
+		get_profile(char_id),
+		get_phase_offset(char_id),
+		t,
+		is_25d,
+		bool(state.get("is_nervous", false)),
+		bool(state.get("is_thinking", false)),
+		float(state.get("play_anim_t", 0.0)),
+		float(state.get("recoil_t", 0.0)),
+		str(state.get("outcome", "")),
+		bool(state.get("holds_lantern", false)),
+		float(state.get("parry_t", 0.0)),
+		reduced_motion
+	)
+	return out
 
-	var is_nervous := bool(state.get("is_nervous", false))
-	var is_thinking := bool(state.get("is_thinking", false))
-	var play_t := clampf(float(state.get("play_anim_t", 0.0)), 0.0, 1.0)
-	var recoil_t := clampf(float(state.get("recoil_t", 0.0)), 0.0, 1.2)
-	var outcome := str(state.get("outcome", "")) # "", "rival_victory", "rival_defeat"
-	var holds_lantern := bool(state.get("holds_lantern", false))
+
+## Allocation-free form for per-frame callers: fills a reused dictionary from values the
+## caller resolved once (archetype, params, phase). `outcome`: "", "rival_victory", "rival_defeat".
+static func evaluate_pose_into(
+	out: Dictionary,
+	arch: String,
+	p: Dictionary,
+	ph: float,
+	t: float,
+	is_25d: bool,
+	is_nervous: bool,
+	is_thinking: bool,
+	play_anim_t: float,
+	recoil_time: float,
+	outcome: String,
+	holds_lantern: bool,
+	parry_t: float,
+	reduced_motion: bool
+) -> void:
+	var tp := t + ph
+	var play_t := clampf(play_anim_t, 0.0, 1.0)
+	var recoil_t := clampf(recoil_time, 0.0, 1.2)
 
 	var osc_scale := 0.0 if reduced_motion else 1.0
 	var react_scale := 0.28 if reduced_motion else 1.0
@@ -295,7 +335,7 @@ static func evaluate_pose(
 	var q_period := maxf(2.5, float(p["quirk_period"]))
 	var q_phase := fmod(maxf(0.0, tp), q_period)
 	var quirk_env := 0.0
-	if not reduced_motion and recoil_t <= 0.05 and play_t <= 0.05 and outcome == "":
+	if not reduced_motion and recoil_t <= 0.05 and play_t <= 0.05 and parry_t <= 0.05 and outcome == "":
 		if q_phase < 1.1:
 			quirk_env = sin((q_phase / 1.1) * PI)
 
@@ -303,6 +343,8 @@ static func evaluate_pose(
 	var attack_arc := sin(play_t * PI) * react_scale
 	var hit_u := clampf(recoil_t / 0.82, 0.0, 1.0) * react_scale
 	var hit_tremor := (sin(tp * 36.0) * 3.8 * hit_u) if not reduced_motion else 0.0
+	# Parry guard: weapon/prop raised across the body, chin tucked, weight back
+	var guard := clampf(parry_t, 0.0, 1.0) * react_scale
 
 	# Outcome poses (rival triumph vs rival defeat)
 	var outcome_pitch := 0.0
@@ -353,6 +395,7 @@ static func evaluate_pose(
 			+ think_roll * 0.65
 			+ hit_u * float(p["hit_roll"])
 			+ outcome_roll
+			- guard * 3.0
 		)
 		head_rot = Vector3(
 			clampf((think_pitch * 0.18 + hit_u * float(p["hit_pitch"]) * 0.20 + outcome_pitch * 0.22), -5.0, 5.0),
@@ -370,12 +413,13 @@ static func evaluate_pose(
 			+ quirk_env * float(p["quirk_prop_roll"])
 			+ attack_arc * float(p["attack_prop_roll_25d"])
 			+ hit_u * float(p["hit_roll"]) * 0.7
+			+ guard * 10.0
 		)
 		arm_r_rot = Vector3(0.0, 0.0, clampf(prop_roll_25d, -14.0, 14.0))
 		arm_r_pos_off = Vector3(
-			attack_arc * -0.018,
-			quirk_env * float(p["quirk_prop_lift"]) + attack_arc * 0.020 + outcome_lift * 0.5,
-			attack_arc * float(p["attack_prop_z_25d"])
+			attack_arc * -0.018 - guard * 0.030,
+			quirk_env * float(p["quirk_prop_lift"]) + attack_arc * 0.020 + outcome_lift * 0.5 + guard * 0.045,
+			attack_arc * float(p["attack_prop_z_25d"]) + guard * 0.030
 		)
 		arm_l_rot = Vector3(0.0, 0.0, sin(tp * b_hz) * -1.4 * osc_scale)
 	else:
@@ -387,6 +431,7 @@ static func evaluate_pose(
 			+ (3.5 if is_nervous else 0.0) * react_scale
 			+ hit_u * float(p["hit_pitch"])
 			+ outcome_pitch
+			+ guard * 7.0
 		)
 		var target_ry := sin(tp * float(p["gaze_yaw_hz"])) * float(p["gaze_yaw_amp"]) * osc_scale
 		var target_rz := (
@@ -399,7 +444,7 @@ static func evaluate_pose(
 		head_rot = Vector3(target_rx, target_ry, target_rz)
 
 		arm_l_rot = Vector3(
-			10.0 + sin(tp * 1.5) * 2.6 * osc_scale + (6.0 if is_thinking else 0.0) * react_scale,
+			10.0 + sin(tp * 1.5) * 2.6 * osc_scale + (6.0 if is_thinking else 0.0) * react_scale - guard * 18.0,
 			8.0,
 			-5.0 - quirk_env * 4.0
 		)
@@ -416,6 +461,8 @@ static func evaluate_pose(
 				8.0 + quirk_env * float(p["quirk_prop_roll"])
 			)
 			arm_r_pos_off = Vector3(0.0, quirk_env * float(p["quirk_prop_lift"]) + outcome_lift, attack_arc * 0.17)
+		arm_r_rot += Vector3(-24.0, -8.0, 16.0) * guard
+		arm_r_pos_off.y += guard * 0.05
 
 	# Root silhouette sway & lean offsets for BattleTable3D
 	var root_sway_amp := float(p["root_sway_amp"]) * (1.55 if is_nervous else 1.0) * osc_scale
@@ -426,28 +473,28 @@ static func evaluate_pose(
 		+ (0.05 if is_thinking else 0.0)
 		+ attack_arc * 0.07
 		- hit_u * 0.19
+		- guard * 0.05
 	) * (0.35 if reduced_motion else 1.0)
 	var root_pitch_off := (
 		(10.5 if is_nervous else 0.0)
 		+ (3.2 if is_thinking else 0.0)
 		+ attack_arc * 5.5
 		- hit_u * 18.0
+		- guard * 5.0
 		+ outcome_pitch * 0.65
 	) * (0.35 if reduced_motion else 1.0)
 
-	return {
-		"archetype": arch,
-		"is_25d": is_25d,
-		"torso_scale_y": torso_sy,
-		"head_rot_deg": head_rot,
-		"head_pos_off": head_pos_off,
-		"arm_l_rot_deg": arm_l_rot,
-		"arm_r_rot_deg": arm_r_rot,
-		"arm_r_pos_off": arm_r_pos_off,
-		"eye_scale_y": eye_sy,
-		"quirk_active": quirk_env > 0.15,
-		"root_sway_z": root_sway_z,
-		"root_lean_z_off": root_lean_z_off,
-		"root_pitch_off": root_pitch_off,
-		"shader_sway_mult": 0.0 if reduced_motion else float(p["shader_sway_mult"]),
-	}
+	out["archetype"] = arch
+	out["is_25d"] = is_25d
+	out["torso_scale_y"] = torso_sy
+	out["head_rot_deg"] = head_rot
+	out["head_pos_off"] = head_pos_off
+	out["arm_l_rot_deg"] = arm_l_rot
+	out["arm_r_rot_deg"] = arm_r_rot
+	out["arm_r_pos_off"] = arm_r_pos_off
+	out["eye_scale_y"] = eye_sy
+	out["quirk_active"] = quirk_env > 0.15
+	out["root_sway_z"] = root_sway_z
+	out["root_lean_z_off"] = root_lean_z_off
+	out["root_pitch_off"] = root_pitch_off
+	out["shader_sway_mult"] = 0.0 if reduced_motion else float(p["shader_sway_mult"])

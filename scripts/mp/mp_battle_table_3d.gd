@@ -21,6 +21,11 @@ const Icons = preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
 const MpAnim = preload("res://scripts/mp/mp_anim_fx.gd")
 const CombatPresentationDirector = preload("res://scripts/presentation/combat_presentation_director.gd")
+const CharacterPresenter = preload("res://scripts/presentation/character_presenter.gd")
+const CharacterState = preload("res://scripts/presentation/character_presentation_state.gd")
+## Seat pivots are posed relative to their authored transforms; arms stay close to the held cards.
+const MP_RIG_OPTIONS := {"relative": true, "arm_weight": 0.6}
+const MP_ELIMINATED_SCALE: float = 0.72
 
 const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
@@ -310,13 +315,9 @@ func _apply_reduced_motion_canonical_state() -> void:
 		var av := sn.get("avatar") as Node3D
 		if is_instance_valid(av):
 			MpAnim.cancel_seat_recoil(av)
-		var tp := sn.get("torso_pivot") as Node3D
-		if is_instance_valid(tp):
-			tp.position = sn.get("torso_base_pos", tp.position) as Vector3
-			tp.rotation_degrees = sn.get("torso_base_rot", Vector3.ZERO) as Vector3
-		var hp := sn.get("head_pivot") as Node3D
-		if is_instance_valid(hp):
-			hp.rotation_degrees = sn.get("head_base_rot", Vector3.ZERO) as Vector3
+		var presenter := _seat_presenter(int(si_k))
+		if presenter != null:
+			presenter.settle()
 		var tl := sn.get("turn_light") as OmniLight3D
 		if is_instance_valid(tl) and tl.visible:
 			tl.light_energy = 0.78
@@ -404,26 +405,12 @@ func _process(delta: float) -> void:
 	look_yaw = lerpf(look_yaw, tgt_yaw, clampf(delta * cam_rot_speed, 0.0, 1.0))
 	look_pitch = lerpf(look_pitch, tgt_pitch, clampf(delta * cam_rot_speed, 0.0, 1.0))
 
-	# Subtle idle breathing & turn highlight animation on sculpted MP characters
+	# Character poses (idle, turn, reactions, outcomes): one writer per seat, see CharacterPresenter.
+	if is_instance_valid(_presentation_director):
+		_presentation_director.tick_characters(delta, _mp_anim_t)
 	for si_k in seat_nodes.keys():
 		var sn: Dictionary = seat_nodes[si_k]
-		var tp: Node3D = sn.get("torso_pivot")
-		var hp: Node3D = sn.get("head_pivot")
-		var is_t := (int(si_k) == active_turn_seat)
 		var ph := float(int(si_k)) * 1.45
-		if is_instance_valid(tp):
-			var base_p: Vector3 = sn.get("torso_base_pos", tp.position)
-			if rm:
-				tp.position.y = base_p.y
-				tp.rotation_degrees = sn.get("torso_base_rot", Vector3.ZERO) as Vector3
-			else:
-				tp.position.y = base_p.y + sin(_mp_anim_t * (2.4 if is_t else 1.5) + ph) * 0.008
-				tp.rotation_degrees.x = lerpf(tp.rotation_degrees.x, 4.5 if is_t else 0.0, clampf(delta * 5.0, 0.0, 1.0))
-		if is_instance_valid(hp):
-			if rm:
-				hp.rotation_degrees = sn.get("head_base_rot", Vector3.ZERO) as Vector3
-			else:
-				hp.rotation_degrees.y = sin(_mp_anim_t * 0.85 + ph) * (6.0 if is_t else 3.5)
 		var tl := sn.get("turn_light") as OmniLight3D
 		if is_instance_valid(tl) and tl.visible:
 			tl.light_energy = 0.78 if rm else (0.78 + sin(_mp_anim_t * 4.5 + ph) * 0.16)
@@ -774,6 +761,8 @@ func _seat_world_pos(abs_seat: int, radius: float = 1.05) -> Vector3:
 func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 	if _built_seat_count == seats_arr.size() and _built_my_seat == my_seat:
 		return
+	if is_instance_valid(_presentation_director):
+		_presentation_director.clear_characters()
 	for k in seat_nodes.keys():
 		var rn: Node3D = seat_nodes[k].get("root")
 		if is_instance_valid(rn):
@@ -983,6 +972,48 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 			"portrait": portrait_sp,
 			"lbl": lbl,
 		}
+		_register_seat_character(si, char_id)
+
+
+func _seat_actor_id(seat_idx: int) -> String:
+	return "seat_%d" % seat_idx
+
+
+func _seat_presenter(seat_idx: int) -> CharacterPresenter:
+	if not is_instance_valid(_presentation_director):
+		return null
+	return _presentation_director.get_character(_seat_actor_id(seat_idx))
+
+
+func _register_seat_character(seat_idx: int, char_id: String) -> void:
+	var sn: Dictionary = seat_nodes[seat_idx]
+	var presenter := CharacterPresenter.new(_seat_actor_id(seat_idx), char_id)
+	presenter.bind_pivots(sn["torso_pivot"], sn["head_pivot"], sn["arm_l_pivot"], sn["arm_r_pivot"], null, null, MP_RIG_OPTIONS)
+	# The avatar's position/rotation belong to MpAnimFx knockback; only its scale is presented here.
+	presenter.bind_elimination_scale(sn["avatar"], MP_ELIMINATED_SCALE)
+	presenter.on_state_changed = _on_seat_state_changed.bind(seat_idx)
+	_ensure_presentation_director().register_character(presenter.actor_id, presenter)
+
+
+## A newer state supersedes the knockback of the previous hit.
+func _on_seat_state_changed(_presenter: CharacterPresenter, _previous: int, current: int, seat_idx: int) -> void:
+	if current == CharacterState.State.HIT or current == CharacterState.State.DEFEAT:
+		return
+	if seat_nodes.has(seat_idx):
+		var av := seat_nodes[seat_idx].get("avatar") as Node3D
+		if is_instance_valid(av):
+			MpAnim.cancel_seat_recoil(av)
+
+
+func _play_seat_recoil(seat_idx: int, from_pos: Vector3, to_pos: Vector3, intensity: float) -> void:
+	if not seat_nodes.has(seat_idx):
+		return
+	var presenter := _seat_presenter(seat_idx)
+	if presenter != null and presenter.fsm.state == CharacterState.State.VICTORY:
+		return
+	var av := seat_nodes[seat_idx].get("avatar") as Node3D
+	if is_instance_valid(av):
+		MpAnim.play_seat_hit_recoil(av, from_pos, to_pos, intensity)
 
 
 func _spawn_mp_table_candles() -> void:
@@ -1931,8 +1962,8 @@ func _on_public_state(state: Dictionary) -> void:
 			sn["avatar"].visible = (si != my_seat)
 			sn["lbl"].visible = false
 			_sync_seat_nameplate(si, sn["lbl"].text, is_turn, is_alive, si != my_seat)
-			if not is_alive:
-				sn["avatar"].scale = Vector3(0.72, 0.72, 0.72)
+			_ensure_presentation_director().set_character_conditions(
+				_seat_actor_id(si), is_turn and not bool(state.get("match_over", false)), not is_alive)
 			_rebuild_seat_hand_3d(si, s)
 
 	# Ensure selected target points to a valid alive opponent
@@ -2080,11 +2111,27 @@ func _adapt_mp_vfx_to_semantic_event(evt: Dictionary) -> Dictionary:
 	var gen := int(evt.get("scene_generation", evt.get("match_generation", dir.get_scene_generation())))
 	var actor := "seat_%d" % int(evt.get("from_seat", evt.get("seat", 0)))
 	var target := "seat_%d" % int(evt.get("to_seat", evt.get("seat", 0)))
+	var resolved := {"raw_type": raw_type, "dmg": int(evt.get("dmg", 0)), "combo_label": str(evt.get("combo_label", ""))}
+	# Presentation hints only: what the host already decided, for the character states.
+	match raw_type:
+		"CARD_PLAY":
+			resolved["target_hit"] = actor != target
+			resolved["intense"] = (evt.get("cards", []) as Array).size() >= 3
+		"PARRY_WINDUP":
+			resolved["hold_sec"] = Config.PARRY_WINDOW_SEC
+		"EXECUTION_KILL":
+			resolved["intense"] = true
+		"SHED_OVERDRIVE":
+			var hit_ids: Array = []
+			for s in public_state.get("seats", []):
+				if bool(s.get("alive", true)) and _seat_actor_id(int(s["seat_idx"])) != actor:
+					hit_ids.append(_seat_actor_id(int(s["seat_idx"])))
+			resolved["hit_ids"] = hit_ids
 	return dir.make_event(
 		sem_type,
 		actor,
 		target,
-		{"raw_type": raw_type, "dmg": int(evt.get("dmg", 0)), "combo_label": str(evt.get("combo_label", ""))},
+		resolved,
 		{"reduced_motion": UiMotion.is_reduced_motion()},
 		eid,
 		gen
@@ -2213,10 +2260,7 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 				MpAnim.play_suit_shift_vortex(self, center, play_suit_col)
 			if lead_r_mp == "D" or lead_cls_mp == "KNIGHT":
 				MpAnim.play_shield_dome_pulse(self, from_p, c_tier >= 3)
-			if seat_nodes.has(ts):
-				var v_av: Node3D = seat_nodes[ts].get("avatar") as Node3D
-				if is_instance_valid(v_av):
-					MpAnim.play_seat_hit_recoil(v_av, from_p, to_p, clampf(0.65 + float(c_tier - 1) * 0.25, 0.65, 1.45))
+			_play_seat_recoil(ts, from_p, to_p, clampf(0.65 + float(c_tier - 1) * 0.25, 0.65, 1.45))
 			var mp_float_sz := 86 if c_tier >= 4 else (76 if c_tier == 3 else (66 if c_tier == 2 else 54))
 			var mp_float_sc := clampf(1.35 + (mult_f - 1.0) * 0.22, 1.35, 2.05)
 			Fx.float_number(self, center + Vector3(0.0, 0.30, 0.0), ("%d× +%d" % [c_tier, dmg_v]) if c_tier >= 2 else ("+%d" % dmg_v), play_suit_col.lightened(0.28), mp_float_sz, 0.30, 1.05, mp_float_sc)
@@ -2301,10 +2345,7 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 			var df_pos2 := _seat_world_pos(fs2, 1.04)
 			var at_pos2 := _seat_world_pos(ts2, 1.04)
 			MpAnim.play_shield_reflect_ricochet(self, df_pos2, at_pos2)
-			if seat_nodes.has(ts2):
-				var v_av2: Node3D = seat_nodes[ts2].get("avatar") as Node3D
-				if is_instance_valid(v_av2):
-					MpAnim.play_seat_hit_recoil(v_av2, df_pos2, at_pos2, 1.3)
+			_play_seat_recoil(ts2, df_pos2, at_pos2, 1.3)
 			if not rm:
 				SwordCardAnim.play_sword_card_mp_strike(
 					self,
@@ -2328,10 +2369,7 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 			var at_pos3 := _seat_world_pos(fs3, 1.05)
 			var vpos := _seat_world_pos(ts3, 1.15)
 			MpAnim.play_ace_execution_lance(self, at_pos3, vpos, Color(1.0, 0.28, 0.22))
-			if seat_nodes.has(ts3):
-				var v_av3: Node3D = seat_nodes[ts3].get("avatar") as Node3D
-				if is_instance_valid(v_av3):
-					MpAnim.play_seat_hit_recoil(v_av3, at_pos3, vpos, 1.5)
+			_play_seat_recoil(ts3, at_pos3, vpos, 1.5)
 			if not rm:
 				BlenderVfx.play_defeat_execution_anim(self, ts3 == my_seat, center, vpos)
 				SwordCardAnim.play_sword_card_mp_strike(
@@ -2364,10 +2402,7 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 			_append_combat_log("[color=#ff7575]%s[/color] drew %d Blood-Tax cards (-%d DMG)!" % [fn_b, b_cnt, int(evt.get("dmg", 0))])
 			var v_bpos := _seat_world_pos(b_seat_i, 0.95)
 			MpAnim.play_blood_draw_siphon(self, center, v_bpos, b_cnt)
-			if seat_nodes.has(b_seat_i):
-				var v_avb: Node3D = seat_nodes[b_seat_i].get("avatar") as Node3D
-				if is_instance_valid(v_avb):
-					MpAnim.play_seat_hit_recoil(v_avb, center, v_bpos, 0.85)
+			_play_seat_recoil(b_seat_i, center, v_bpos, 0.85)
 		"GHOST_ACT":
 			var g_fs := int(evt.get("from_seat", 0))
 			var g_ts := int(evt.get("to_seat", 1))
@@ -2437,11 +2472,14 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 func _on_match_ended(winner_seat: int, summary: Dictionary) -> void:
 	var dir := _ensure_presentation_director()
 	var you_won_evt := (winner_seat == my_seat)
+	var winner_ids: Array = []
+	for ws in summary.get("winner_seats", [winner_seat]):
+		winner_ids.append(_seat_actor_id(int(ws)))
 	var term_evt := dir.make_event(
 		"victory" if you_won_evt else "defeat",
 		"seat_%d" % winner_seat,
 		"seat_%d" % my_seat,
-		{"winner_seat": winner_seat, "rounds": int(summary.get("rounds", 1))},
+		{"winner_seat": winner_seat, "winner_ids": winner_ids, "rounds": int(summary.get("rounds", 1))},
 		{"reduced_motion": UiMotion.is_reduced_motion()},
 		"",
 		-1,
