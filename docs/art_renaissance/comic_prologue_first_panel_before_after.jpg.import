@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bob5a75bp7bb"
-path="res://.godot/imported/menu_bg_stredovek.png-a23b763c62ef0aed929dc3f7a9eb9d75.ctex"
+uid="uid://yq84oee27061"
+path="res://.godot/imported/comic_prologue_first_panel_before_after.jpg-f8d52331c121d860f00c2a9dd6ad947a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/lobby/menu_bg_stredovek.png"
-dest_files=["res://.godot/imported/menu_bg_stredovek.png-a23b763c62ef0aed929dc3f7a9eb9d75.ctex"]
+source_file="res://docs/art_renaissance/comic_prologue_first_panel_before_after.jpg"
+dest_files=["res://.godot/imported/comic_prologue_first_panel_before_after.jpg-f8d52331c121d860f00c2a9dd6ad947a.ctex"]
 
 [params]
 

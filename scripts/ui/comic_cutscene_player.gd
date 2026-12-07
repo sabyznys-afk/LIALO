@@ -25,6 +25,16 @@ const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 const SHADER_INK_REVEAL := "res://shaders/comic_ink_reveal.gdshader"
 const SHADER_WOODCUT_POST := "res://shaders/comic_woodcut_post.gdshader"
 const SHADER_PUPPET_SWAY := "res://shaders/comic_puppet_sway.gdshader"
+const SHADER_PANEL_GRADE := "res://shaders/comic_panel_grade.gdshader"
+
+# v0.5.0 Art Renaissance comic typography (sizes at the 1366x768 base canvas; canvas_items stretch scales them).
+const BUBBLE_FONT := 15
+const BUBBLE_FONT_LARGE := 18
+const CAPTION_FONT := 14
+const CAPTION_FONT_LARGE := 17
+const SPEAKER_FONT := 12
+const PANEL_GUTTER := 14.0
+const INK := Color(0.071, 0.051, 0.031)
 
 const DEFAULT_ENTERS := ["slide_left", "drop_top", "slash_right", "rise_bottom", "zoom_punch"]
 const DEFAULT_SHAKES := ["horizontal_jolt", "vertical_slam", "diagonal_slash_kick", "subtle_tremor"]
@@ -35,6 +45,10 @@ var _font_body: Font
 var _sh_ink_reveal: Shader
 var _sh_woodcut_post: Shader
 var _sh_puppet_sway: Shader
+var _sh_panel_grade: Shader
+var _grade_mats: Array[ShaderMaterial] = []
+var _slots_ctrl: Control
+var _grade_impact_on: bool = false
 
 var _scene_id: String = ""
 var _scene: Dictionary = {}
@@ -97,6 +111,8 @@ func _ready() -> void:
 		_sh_woodcut_post = load(SHADER_WOODCUT_POST) as Shader
 	if ResourceLoader.exists(SHADER_PUPPET_SWAY):
 		_sh_puppet_sway = load(SHADER_PUPPET_SWAY) as Shader
+	if ResourceLoader.exists(SHADER_PANEL_GRADE):
+		_sh_panel_grade = load(SHADER_PANEL_GRADE) as Shader
 
 	_build_shell()
 
@@ -168,6 +184,13 @@ func _build_shell() -> void:
 	_stage_area.clip_contents = false
 	_stage_area.resized.connect(_layout_panels)
 	vb.add_child(_stage_area)
+
+	# Outlines of panels still to come, so the page reads as one composed spread.
+	_slots_ctrl = Control.new()
+	_slots_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_slots_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slots_ctrl.draw.connect(_draw_upcoming_slots)
+	_stage_area.add_child(_slots_ctrl)
 
 	_folio_ornament = Control.new()
 	_folio_ornament.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -265,25 +288,74 @@ func set_large_text_mode(enabled: bool) -> void:
 
 
 func _apply_text_scale() -> void:
-	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
-	var is_stacked := (tpl in ["STACKED_SPLIT_4", "FLASHBACK_TORN", "SPLASH_HERO"])
 	if is_instance_valid(_title_lbl):
 		_title_lbl.add_theme_font_size_override("font_size", 26 if _large_text else 22)
-	var b_sz := (15 if is_stacked else 16) if _large_text else (11 if is_stacked else 12)
-	var c_sz := (15 if is_stacked else 16) if _large_text else (11 if is_stacked else 12)
-	var b_top := (-98.0 if is_stacked else -106.0) if _large_text else (-72.0 if is_stacked else -78.0)
-	var c_min_h := (56.0 if is_stacked else 62.0) if _large_text else (38.0 if is_stacked else 44.0)
+	var b_sz := BUBBLE_FONT_LARGE if _large_text else BUBBLE_FONT
+	var c_sz := CAPTION_FONT_LARGE if _large_text else CAPTION_FONT
 	for entry in _panel_nodes:
 		var blbl := entry.get("bubble_lbl", null) as Label
 		if is_instance_valid(blbl):
 			blbl.add_theme_font_size_override("font_size", b_sz)
-		var bpan := entry.get("bubble_panel", null) as Control
-		if is_instance_valid(bpan):
-			bpan.offset_top = b_top
 		var cap_lbl := entry.get("caption_lbl", null) as Label
 		if is_instance_valid(cap_lbl):
 			cap_lbl.add_theme_font_size_override("font_size", c_sz)
-			cap_lbl.custom_minimum_size = Vector2(180.0, c_min_h)
+	_fit_bubbles()
+
+
+## Sizes each balloon to its wrapped text so long lines (DE/RU) never clip and short ones stay compact.
+func _fit_bubbles() -> void:
+	for entry in _panel_nodes:
+		var bpan := entry.get("bubble_panel", null) as Control
+		var blbl := entry.get("bubble_lbl", null) as Label
+		if not is_instance_valid(bpan) or not is_instance_valid(blbl):
+			continue
+		var parent_w := (bpan.get_parent() as Control).size.x if bpan.get_parent() is Control else 0.0
+		var card := entry.get("card", null) as Control
+		if parent_w < 40.0 and is_instance_valid(card):
+			var r: Rect2 = entry.get("base_rect", Rect2())
+			parent_w = maxf(r.size.x - 8.0, card.size.x - 8.0)
+		if parent_w < 40.0:
+			continue
+		var text_w := maxf(60.0, parent_w * 0.93 - 36.0)
+		var fsz := blbl.get_theme_font_size("font_size")
+		var fnt := blbl.get_theme_font("font")
+		var text_h := fnt.get_multiline_string_size(blbl.text, HORIZONTAL_ALIGNMENT_LEFT, text_w, fsz).y if fnt != null else float(fsz) * 2.6
+		var plate_h := float(SPEAKER_FONT) + 5.0 if bpan.find_child("SpeakerPlate", true, false) != null else 0.0
+		var h := clampf(text_h + plate_h + 32.0, 54.0, 210.0)
+		bpan.offset_top = -h - 8.0
+		bpan.queue_redraw()
+
+
+func _fit_bubble(bpan: Control, bvb: Control) -> void:
+	if not is_instance_valid(bpan) or not is_instance_valid(bvb):
+		return
+	var need := bvb.get_combined_minimum_size().y + 19.0 + 9.0 + 6.0
+	var cur := -bpan.offset_top - 8.0
+	if need > cur + 0.5:
+		bpan.offset_top = -minf(need, 230.0) - 8.0
+		bpan.queue_redraw()
+
+
+func _draw_upcoming_slots() -> void:
+	if not is_instance_valid(_slots_ctrl) or _panel_nodes.is_empty() or _should_center_solo_panel():
+		return
+	if str(_scene.get("template", "")) == "MID_BATTLE_CUTIN":
+		return
+	for i in range(_panel_idx + 1, _panel_nodes.size()):
+		var r: Rect2 = _panel_nodes[i].get("base_rect", Rect2())
+		if r.size.x < 20.0:
+			continue
+		_slots_ctrl.draw_rect(r, Color(0.36, 0.25, 0.14, 0.10), true)
+		_slots_ctrl.draw_rect(r.grow(-2.0), Color(0.12, 0.08, 0.05, 0.30), false, 2.0)
+		var step := 14.0
+		var x := r.position.x - r.size.y
+		while x < r.end.x:
+			var a := Vector2(maxf(x, r.position.x), r.end.y - maxf(0.0, r.position.x - x))
+			var t_end := minf(x + r.size.y, r.end.x)
+			var b := Vector2(t_end, r.end.y - (t_end - x))
+			if a.x < b.x:
+				_slots_ctrl.draw_line(a, b, Color(0.30, 0.20, 0.11, 0.07), 1.0)
+			x += step
 
 
 func _should_center_solo_panel() -> bool:
@@ -426,7 +498,8 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_update_auto_btn_label()
 
 	if is_instance_valid(_post_rect):
-		_post_rect.visible = (not embedded) and (not _is_headless)
+		# The screen-wide filter also hatched captions and balloons; panel art is graded per layer now.
+		_post_rect.visible = _sh_panel_grade == null and (not embedded) and (not _is_headless)
 	if is_instance_valid(_post_mat):
 		var sep_val := float(data.get("sepia", 0.0))
 		_post_mat.set_shader_parameter("u_sepia", sep_val)
@@ -538,9 +611,10 @@ func prev_panel() -> void:
 func _clear_panels() -> void:
 	_panel_nodes.clear()
 	_sway_mats.clear()
+	_grade_mats.clear()
 	if is_instance_valid(_stage_area):
 		for ch in _stage_area.get_children():
-			if ch != _folio_ornament:
+			if ch != _folio_ornament and ch != _slots_ctrl:
 				ch.queue_free()
 	Toon.trim_texture_cache(80)
 
@@ -562,8 +636,9 @@ func _draw_comic_speech_balloon(b_ctrl: Control, b_style: String, tail_dir: Stri
 	var fill := Color(0.98, 0.95, 0.87, 0.98)
 	var border := Color(0.05, 0.03, 0.02, 1.0)
 	if b_style == "ghost":
-		fill = Color(0.06, 0.12, 0.16, 0.96)
-		border = Color(0.45, 0.92, 1.0, 0.98)
+		# Theodoric's lantern voice: smoked-glass teal from his rig, not a neon cyan.
+		fill = Color(0.065, 0.105, 0.11, 0.97)
+		border = Color(0.50, 0.80, 0.78, 1.0)
 	elif b_style == "shout":
 		fill = Color(0.24, 0.05, 0.05, 0.98)
 		border = Color(1.0, 0.78, 0.24, 1.0)
@@ -636,14 +711,42 @@ func _rebuild_panels() -> void:
 		var card := PanelContainer.new()
 		card.modulate.a = 0.0
 		card.z_index = pi
-		var card_bg := Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.16, 0.12, 0.085, 1.0)
-		var card_brd := Color(0.32, 0.21, 0.11, 0.96) if tpl == "FLASHBACK_TORN" else Color(0.04, 0.028, 0.02, 1.0)
-		card.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(card_bg, card_brd, 4, 4 if tpl != "TRIPTYCH_TALL" else 12, 5, 5))
+		var card_bg := Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.13, 0.095, 0.065, 1.0)
+		var card_brd := Color(0.30, 0.19, 0.10, 1.0) if tpl == "FLASHBACK_TORN" else INK
+		var card_sb := LialoTheme.make_panel_style(card_bg, card_brd, 4, 2, 4, 4)
+		card_sb.shadow_color = Color(0.05, 0.03, 0.02, 0.35)
+		card_sb.shadow_size = 4
+		card_sb.shadow_offset = Vector2(3, 4)
+		card.add_theme_stylebox_override("panel", card_sb)
 		_stage_area.add_child(card)
 
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 5)
+		vb.add_theme_constant_override("separation", 4)
 		card.add_child(vb)
+
+		# Narration box leads the panel (read first), dialogue sits at the foot of the art.
+		var is_cutin_tpl := (tpl == "MID_BATTLE_CUTIN")
+		var cap_pan := PanelContainer.new()
+		var cap_bg := Color(0.13, 0.095, 0.06, 0.97) if is_cutin_tpl else Color(0.95, 0.90, 0.77, 1.0)
+		var cap_brd := Color(accent.r, accent.g, accent.b, 0.85) if is_cutin_tpl else INK
+		var cap_sb := LialoTheme.make_panel_style(cap_bg, cap_brd, 2, 1, 9, 5)
+		cap_sb.shadow_size = 0
+		cap_sb.border_width_bottom = 3
+		cap_pan.add_theme_stylebox_override("panel", cap_sb)
+		vb.add_child(cap_pan)
+
+		var cap_lbl := Label.new()
+		cap_lbl.text = LialoI18n.tr_field(p, "caption_en", "caption_cs", _lang)
+		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cap_lbl.custom_minimum_size = Vector2(120, 0)
+		cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cap_lbl.add_theme_font_override("font", _font_body)
+		cap_lbl.add_theme_font_size_override("font_size", CAPTION_FONT)
+		cap_lbl.add_theme_constant_override("line_spacing", 1)
+		cap_lbl.add_theme_color_override("font_color", Color(0.96, 0.91, 0.79) if is_cutin_tpl else Color(0.10, 0.065, 0.035))
+		cap_pan.add_child(cap_lbl)
+		cap_pan.visible = cap_lbl.text.strip_edges() != ""
 
 		var art_holder := Control.new()
 		art_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -712,10 +815,10 @@ func _rebuild_panels() -> void:
 		var blbl: Label = null
 		if b_txt != "":
 			bpan = Control.new()
-			bpan.anchor_left = 0.04; bpan.anchor_right = 0.96
+			bpan.anchor_left = 0.035; bpan.anchor_right = 0.965
 			bpan.anchor_top = 1.0; bpan.anchor_bottom = 1.0
-			bpan.offset_top = -78 if not is_stacked else -72
-			bpan.offset_bottom = -4
+			bpan.offset_top = -96
+			bpan.offset_bottom = -8
 			bpan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var bs_cap := b_style
 			var td_cap := tail_dir
@@ -723,43 +826,42 @@ func _rebuild_panels() -> void:
 
 			var bmargin := MarginContainer.new()
 			bmargin.set_anchors_preset(Control.PRESET_FULL_RECT)
-			bmargin.add_theme_constant_override("margin_left", 10)
-			bmargin.add_theme_constant_override("margin_right", 10)
-			bmargin.add_theme_constant_override("margin_top", 16)
-			bmargin.add_theme_constant_override("margin_bottom", 8)
+			bmargin.add_theme_constant_override("margin_left", 18)
+			bmargin.add_theme_constant_override("margin_right", 18)
+			bmargin.add_theme_constant_override("margin_top", 19)
+			bmargin.add_theme_constant_override("margin_bottom", 9)
 			bpan.add_child(bmargin)
+			var bvb := VBoxContainer.new()
+			bvb.add_theme_constant_override("separation", 1)
+			bvb.alignment = BoxContainer.ALIGNMENT_CENTER
+			bmargin.add_child(bvb)
+
+			var spk_loc := _localize_speaker(spk, _lang)
+			var b_text_col := Color(0.88, 0.97, 1.0) if b_style == "ghost" else (Color(1.0, 0.93, 0.82) if b_style == "shout" else Color(0.08, 0.055, 0.035))
+			if spk_loc != "":
+				var spk_lbl := Label.new()
+				spk_lbl.name = "SpeakerPlate"
+				spk_lbl.text = spk_loc.to_upper()
+				spk_lbl.add_theme_font_override("font", _font_disp)
+				spk_lbl.add_theme_font_size_override("font_size", SPEAKER_FONT)
+				var spk_col := Color(0.55, 0.86, 0.96) if b_style == "ghost" else (Color(1.0, 0.80, 0.34) if b_style == "shout" else Color(0.47, 0.20, 0.09))
+				spk_lbl.add_theme_color_override("font_color", spk_col)
+				bvb.add_child(spk_lbl)
 
 			blbl = Label.new()
-			var spk_loc := _localize_speaker(spk, _lang)
-			blbl.text = ("%s: \"%s\"" % [spk_loc, b_txt]) if spk_loc != "" else b_txt
+			blbl.text = "“%s”" % b_txt if spk_loc != "" else b_txt
 			blbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			blbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			blbl.visible_characters = 0
+			# Shape the whole line up front so words never jump lines while the text types on.
+			blbl.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 			blbl.add_theme_font_override("font", _font_body)
-			blbl.add_theme_font_size_override("font_size", 11 if is_stacked else 12)
-			var b_text_col := Color(0.86, 0.97, 1.0) if b_style == "ghost" else (Color(1.0, 0.92, 0.80) if b_style == "shout" else Color(0.09, 0.06, 0.04))
+			blbl.add_theme_font_size_override("font_size", BUBBLE_FONT)
+			blbl.add_theme_constant_override("line_spacing", 0)
 			blbl.add_theme_color_override("font_color", b_text_col)
-			bmargin.add_child(blbl)
+			bvb.add_child(blbl)
 			art_clip.add_child(bpan)
-
-		# Narrator Caption Strip (Antique printed graphic-novel caption plaque)
-		var is_cutin_tpl := (tpl == "MID_BATTLE_CUTIN")
-		var cap_pan := PanelContainer.new()
-		var cap_bg := Color(0.13, 0.095, 0.06, 0.96) if is_cutin_tpl else Color(0.95, 0.89, 0.74, 0.98)
-		var cap_brd := Color(accent.r, accent.g, accent.b, 0.75) if is_cutin_tpl else Color(0.06, 0.04, 0.025, 0.96)
-		cap_pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(cap_bg, cap_brd, 1 if is_cutin_tpl else 2, 3, 6, 6))
-		vb.add_child(cap_pan)
-
-		var cap_lbl := Label.new()
-		cap_lbl.text = LialoI18n.tr_field(p, "caption_en", "caption_cs", _lang)
-		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cap_lbl.custom_minimum_size = Vector2(180, 38 if is_stacked else 44)
-		cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cap_lbl.add_theme_font_override("font", _font_body)
-		cap_lbl.add_theme_font_size_override("font_size", 11 if is_stacked else 12)
-		cap_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78) if is_cutin_tpl else Color(0.10, 0.065, 0.04))
-		cap_pan.add_child(cap_lbl)
+			bvb.resized.connect(func(): _fit_bubble(bpan, bvb))
 
 		var ink_cover: ColorRect = null
 		var ink_mat: ShaderMaterial = null
@@ -792,13 +894,12 @@ func _rebuild_panels() -> void:
 	_apply_text_scale()
 
 
-func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionary, accent: Color, pi: int) -> Array[Dictionary]:
+func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictionary, accent: Color, pi: int) -> Array[Dictionary]:
 	var stack: Array[Dictionary] = []
 	var pnum := pi + 1
 	var dir_p := "res://assets/story/comics/%s" % _scene_id
 	var l0_tex := _load_comic_tex("%s/p%d_L0_bg.png" % [dir_p, pnum])
 	var l1_tex := _load_comic_tex("%s/p%d_L1_mid.png" % [dir_p, pnum])
-	var l2_tex := _load_comic_tex("%s/p%d_L2_fx.png" % [dir_p, pnum])
 	var em_tex := _load_comic_tex("%s/p%d_emissive.png" % [dir_p, pnum])
 	var l3_tex := _load_comic_tex("%s/p%d_L3_fg.png" % [dir_p, pnum])
 
@@ -809,12 +910,15 @@ func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionar
 
 	if l0_tex != null:
 		var tr0 := _make_layer_tex_rect(l0_tex, false)
+		_apply_panel_grade(tr0, 0.0, 0.0)
 		art_clip.add_child(tr0)
 		stack.append({"node": tr0, "depth": 0.35, "base_pos": Vector2.ZERO, "kb_zoom": 1.045, "kind": "L0"})
 
 		if l1_tex != null:
 			var tr1 := _make_layer_tex_rect(l1_tex, false)
-			if _sh_puppet_sway != null and not _is_headless:
+			if _sh_panel_grade != null and not _is_headless:
+				_apply_panel_grade(tr1, 0.0042, 1.7 + float(pi) * 0.2)
+			elif _sh_puppet_sway != null and not _is_headless:
 				var sm := ShaderMaterial.new()
 				sm.shader = _sh_puppet_sway
 				sm.set_shader_parameter("u_amp", 0.0042)
@@ -824,7 +928,9 @@ func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionar
 			art_clip.add_child(tr1)
 			stack.append({"node": tr1, "depth": 0.72, "base_pos": Vector2.ZERO, "kb_zoom": 1.08, "kind": "L1"})
 
-		for fx_tex in [l2_tex, em_tex]:
+		# p*_L2_fx (random straight "speed lines") read as scratches across the art and are no
+		# longer drawn; the emissive pass keeps candle and lantern bloom.
+		for fx_tex in [em_tex]:
 			if fx_tex != null:
 				var tr2 := _make_layer_tex_rect(fx_tex, true)
 				tr2.modulate = Color(1.0, 1.0, 1.0, 0.74)
@@ -835,7 +941,8 @@ func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionar
 			var tr3 := _make_layer_tex_rect(l3_tex, false)
 			tr3.offset_left = -10.0; tr3.offset_right = 10.0
 			tr3.offset_top = -10.0; tr3.offset_bottom = 10.0
-			art_holder.add_child(tr3)
+			# Clipped with the art: the foreground pass used to poke corner marks past the ink frame.
+			art_clip.add_child(tr3)
 			stack.append({"node": tr3, "depth": 1.25, "base_pos": Vector2(-10.0, -10.0), "kb_zoom": 1.03, "kind": "L3"})
 	else:
 		var cv := Control.new()
@@ -847,6 +954,32 @@ func _build_panel_art_stack(art_clip: Control, art_holder: Control, p: Dictionar
 		stack.append({"node": cv, "depth": 0.45, "base_pos": Vector2.ZERO, "kb_zoom": 1.06, "kind": "PROC"})
 
 	return stack
+
+
+func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float) -> void:
+	if _sh_panel_grade == null or _is_headless:
+		return
+	var gm := ShaderMaterial.new()
+	gm.shader = _sh_panel_grade
+	var sep := float(_scene.get("sepia", 0.0))
+	var tpl := str(_scene.get("template", ""))
+	gm.set_shader_parameter("u_amp", sway_amp)
+	gm.set_shader_parameter("u_speed", sway_speed)
+	gm.set_shader_parameter("u_sepia", clampf(sep, 0.0, 1.0) * 0.85)
+	gm.set_shader_parameter("u_tint", Color(1.03, 0.98, 0.88) if sep > 0.1 else Color(1.04, 1.02, 0.97))
+	gm.set_shader_parameter("u_contrast", 1.06 if tpl == "MID_BATTLE_CUTIN" else 1.0)
+	gm.set_shader_parameter("u_desat", 0.0 if tpl == "MID_BATTLE_CUTIN" else 0.06)
+	tr.material = gm
+	tr.set_meta("grade_mat", gm)
+	_grade_mats.append(gm)
+
+
+func _set_panel_grade(entry: Dictionary, param: String, value: float) -> void:
+	for ld_v in entry.get("layers", []):
+		var ld: Dictionary = ld_v
+		var n := ld.get("node", null) as Node
+		if is_instance_valid(n) and n.has_meta("grade_mat"):
+			(n.get_meta("grade_mat") as ShaderMaterial).set_shader_parameter(param, value)
 
 
 func _make_layer_tex_rect(tex: Texture2D, additive: bool) -> TextureRect:
@@ -867,7 +1000,7 @@ func _compute_panel_rects(tpl: String, count: int, area: Vector2) -> Array[Rect2
 	var rects: Array[Rect2] = []
 	if count <= 0 or area.x < 40.0 or area.y < 40.0:
 		return rects
-	var gap := 10.0
+	var gap := PANEL_GUTTER
 
 	match tpl:
 		"STACKED_SPLIT_4":
@@ -972,8 +1105,13 @@ func _layout_panels() -> void:
 			if i <= _panel_idx:
 				card.scale = Vector2.ONE
 				card.modulate.a = 1.0
+				if str(_scene.get("template", "")) != "MID_BATTLE_CUTIN":
+					card.rotation_degrees = 0.0
 	if is_instance_valid(_page_pan):
 		_page_base_pos = _page_pan.position
+	_fit_bubbles.call_deferred()
+	if is_instance_valid(_slots_ctrl):
+		_slots_ctrl.queue_redraw()
 
 
 func _reveal_next_panel() -> void:
@@ -1025,14 +1163,15 @@ func _reveal_next_panel() -> void:
 
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
+	if is_instance_valid(_slots_ctrl):
+		_slots_ctrl.queue_redraw()
 
 	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
 	var enter_style := str(pdata.get("enter_style", DEFAULT_ENTERS[_panel_idx % DEFAULT_ENTERS.size()]))
-	var end_tilt := -0.8 if (_panel_idx % 2 == 0) else 0.8
-	if tpl == "DIAGONAL_SLASH" or tpl == "MID_BATTLE_CUTIN":
-		end_tilt *= 2.0
-	elif tpl in ["STACKED_SPLIT_4", "SPLASH_HERO", "FLASHBACK_TORN"]:
-		end_tilt *= 0.6
+	# Panels settle square on the page so gutters stay even; only the battle cut-in keeps a kick.
+	var end_tilt := 0.0
+	if tpl == "MID_BATTLE_CUTIN":
+		end_tilt = -1.2 if (_panel_idx % 2 == 0) else 1.2
 
 	var start_off := Vector2.ZERO
 	var start_sc := Vector2(0.94, 0.94)
@@ -1119,7 +1258,9 @@ func _reveal_next_panel() -> void:
 		_shake_amp = 10.5 if bool(pdata.get("impact_frame", false)) else 6.0
 		if bool(pdata.get("impact_frame", false)) and not _embedded:
 			_impact_timer = 0.075
-			if is_instance_valid(_post_mat):
+			_set_panel_grade(entry, "u_impact_invert", 1.0)
+			_grade_impact_on = true
+			if is_instance_valid(_post_mat) and is_instance_valid(_post_rect) and _post_rect.visible:
 				_post_mat.set_shader_parameter("u_impact_invert", 1.0)
 		_spawn_impact_sparks()
 
@@ -1135,9 +1276,15 @@ func _focus_panel_visuals(active_idx: int) -> void:
 		var c := _panel_nodes[i]["card"] as PanelContainer
 		if not is_instance_valid(c):
 			continue
+		var graded := not _grade_mats.is_empty()
 		if i < active_idx:
-			c.modulate = Color(0.80, 0.78, 0.76, 1.0)
+			if graded:
+				_set_panel_grade(_panel_nodes[i], "u_dim", 0.40)
+				c.modulate = Color(0.94, 0.92, 0.90, 1.0)
+			else:
+				c.modulate = Color(0.80, 0.78, 0.76, 1.0)
 		elif i == active_idx:
+			_set_panel_grade(_panel_nodes[i], "u_dim", 0.0)
 			c.modulate = Color(1.0, 1.0, 1.0, c.modulate.a)
 
 
@@ -1197,6 +1344,16 @@ func _process(delta: float) -> void:
 	for sm in _sway_mats:
 		if is_instance_valid(sm):
 			sm.set_shader_parameter("u_time", _fx_time)
+	for gm in _grade_mats:
+		if is_instance_valid(gm):
+			gm.set_shader_parameter("u_time", _fx_time)
+	if _impact_timer > 0.0 and not is_instance_valid(_post_mat):
+		_impact_timer = maxf(0.0, _impact_timer - dt)
+	if _impact_timer <= 0.0 and _grade_impact_on:
+		_grade_impact_on = false
+		for gm in _grade_mats:
+			if is_instance_valid(gm):
+				gm.set_shader_parameter("u_impact_invert", 0.0)
 	if is_instance_valid(_post_mat):
 		_post_mat.set_shader_parameter("u_time", _fx_time)
 		if _impact_timer > 0.0:
@@ -1303,8 +1460,20 @@ func _draw_weather() -> void:
 	var sz := size
 	if sz.x < 10.0 or sz.y < 10.0:
 		return
+	var art_rects: Array[Rect2] = []
+	for pi in range(mini(_panel_idx + 1, _panel_nodes.size())):
+		var c := _panel_nodes[pi].get("card", null) as Control
+		if is_instance_valid(c):
+			art_rects.append(Rect2(c.global_position - global_position, c.size).grow(-6.0))
 	for p in _weather_pts:
 		var pos := Vector2(float(p["x"]) * sz.x, float(p["y"]) * sz.y)
+		var inside := false
+		for ar in art_rects:
+			if ar.has_point(pos):
+				inside = true
+				break
+		if not inside:
+			continue
 		var kind := str(p["kind"])
 		var s := float(p["sz"])
 		if kind == "rain" or kind == "lightning":
@@ -1338,23 +1507,8 @@ func _draw_panel_ornament_and_glint(cv: Control, accent: Color, idx: int) -> voi
 	var s := cv.size
 	if s.x < 24.0 or s.y < 24.0:
 		return
-	var ink_dark := Color(0.03, 0.02, 0.015, 0.85)
-	var rim := Color(accent.r, accent.g, accent.b, 0.48)
-	var rim_soft := Color(accent.r, accent.g, accent.b, 0.24)
-	cv.draw_rect(Rect2(Vector2(3, 3), s - Vector2(6, 6)), ink_dark, false, 2.2)
-	cv.draw_rect(Rect2(Vector2(6, 6), s - Vector2(12, 12)), rim, false, 1.3)
-	cv.draw_rect(Rect2(Vector2(10, 10), s - Vector2(20, 20)), rim_soft, false, 0.9)
-
-	# Hand-engraved woodcut corner filigree & corner burin hatch ticks
-	for corner in [Vector2(9, 9), Vector2(s.x - 9, 9), Vector2(9, s.y - 9), Vector2(s.x - 9, s.y - 9)]:
-		cv.draw_circle(corner, 3.2, ink_dark)
-		cv.draw_circle(corner, 2.1, Color(accent.r, accent.g, accent.b, 0.82))
-	var tick_step := 18.0
-	var tx := 22.0
-	while tx < s.x - 22.0:
-		cv.draw_line(Vector2(tx, 6.0), Vector2(tx, 9.0), rim_soft, 1.0)
-		cv.draw_line(Vector2(tx, s.y - 6.0), Vector2(tx, s.y - 9.0), rim_soft, 1.0)
-		tx += tick_step
+	# Single printed keyline inside the ink border: era accent, no rivets or tick marks.
+	cv.draw_rect(Rect2(Vector2(4, 4), s - Vector2(8, 8)), Color(accent.r, accent.g, accent.b, 0.42), false, 1.0)
 
 	var period := 5.6
 	var phase := fmod(_fx_time + float(idx) * 1.45, period)
@@ -1366,7 +1520,7 @@ func _draw_panel_ornament_and_glint(cv: Control, accent: Color, idx: int) -> voi
 			Vector2(cx - sw, 0.0), Vector2(cx + sw * 0.4, 0.0),
 			Vector2(cx - sw * 0.4 + s.y * 0.35, s.y), Vector2(cx - sw * 1.4 + s.y * 0.35, s.y),
 		])
-		var a := sin(t * PI) * 0.14
+		var a := sin(t * PI) * 0.05
 		cv.draw_colored_polygon(poly, Color(accent.r, accent.g, accent.b, a))
 
 
