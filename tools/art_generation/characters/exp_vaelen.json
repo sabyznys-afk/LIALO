@@ -1,0 +1,10 @@
+{
+  "id": "exp_vaelen",
+  "display_name": "Vaelen",
+  "role": "alchemist savant",
+  "identity": "Vaelen, the alchemist savant: gaunt clean-shaven man with round amber-tinted spectacles, dark skullcap, long slate-blue high-collared coat, alchemical instruments.",
+  "sd_prompt": "gaunt clean-shaven man with round amber-tinted spectacles, dark skullcap, long slate-blue high-collared coat, alchemical instruments",
+  "refs": [
+    "art_src/refs/exp_vaelen.png"
+  ]
+}

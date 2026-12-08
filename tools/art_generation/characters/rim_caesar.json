@@ -1,6 +1,10 @@
 {
   "id": "rim_caesar",
   "display_name": "Caesar",
-  "identity": "Gaius Julius Caesar as an ageing Roman general and dictator: lean face, receding short grey hair under a gold laurel wreath, deep-set stern eyes, clean-shaven, white toga with a broad imperial-purple border over a bronze cuirass, a dark garnet signet ring on his right hand. Era wash: Roman oxblood and imperial purple.",
-  "refs": ["assets/characters/25d_multi/rim_caesar/L2_head.png", "assets/characters/25d_multi/rim_caesar/L1_torso.png"]
+  "role": "Roman dictator",
+  "identity": "Caesar, the Roman dictator: lean ageing Roman general, short grey hair, gold laurel wreath, stern face, crimson cloak over dark muscled cuirass, dark garnet signet ring.",
+  "sd_prompt": "lean ageing Roman general, short grey hair, gold laurel wreath, stern face, crimson cloak over dark muscled cuirass, dark garnet signet ring",
+  "refs": [
+    "art_src/refs/rim_caesar.png"
+  ]
 }

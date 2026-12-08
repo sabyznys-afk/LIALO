@@ -1,0 +1,10 @@
+{
+  "id": "stredovek_jindrich",
+  "display_name": "Jindrich",
+  "role": "Bohemian merchant",
+  "identity": "Jindrich, the Bohemian merchant: sly bearded man in a burgundy beret with a long black feather, dark fur-trimmed coat, gold chain with glowing pendant, coin purse.",
+  "sd_prompt": "sly bearded man in a burgundy beret with a long black feather, dark fur-trimmed coat, gold chain with glowing pendant, coin purse",
+  "refs": [
+    "art_src/refs/stredovek_jindrich.png"
+  ]
+}

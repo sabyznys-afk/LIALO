@@ -1,0 +1,10 @@
+{
+  "id": "antika_khaemwaset",
+  "display_name": "Khaemwaset",
+  "role": "Egyptian warrior prince",
+  "identity": "Khaemwaset, the Egyptian warrior prince: muscular bronze-skinned Egyptian warrior, striped gold and black nemes headdress, scale-armour shoulder guard, scarab amulet on chest, curved khopesh sword.",
+  "sd_prompt": "muscular bronze-skinned Egyptian warrior, striped gold and black nemes headdress, scale-armour shoulder guard, scarab amulet on chest, curved khopesh sword",
+  "refs": [
+    "art_src/refs/antika_khaemwaset.png"
+  ]
+}

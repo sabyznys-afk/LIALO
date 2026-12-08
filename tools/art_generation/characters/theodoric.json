@@ -1,6 +1,10 @@
 {
   "id": "theodoric",
   "display_name": "Theodoric",
-  "identity": "Theodoric, the ghostly narrator and guide: see reference images for face, hair, costume and props; his ghost scenes use smoked teal (#111B1C) shadows with pale teal (#80CCC8) light.",
-  "refs": ["assets/characters/25d_multi/theodoric/L2_head.png", "assets/characters/25d_multi/theodoric/L1_torso.png"]
+  "role": "ghost narrator",
+  "identity": "Theodoric, the ghost narrator: hooded spectral figure in tattered dark robes, face lost in shadow, holding a teal-glowing lantern, smoky dissolving edges.",
+  "sd_prompt": "hooded spectral figure in tattered dark robes, face lost in shadow, holding a teal-glowing lantern, smoky dissolving edges",
+  "refs": [
+    "art_src/refs/theodoric.png"
+  ]
 }

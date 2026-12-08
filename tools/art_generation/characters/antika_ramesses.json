@@ -1,0 +1,10 @@
+{
+  "id": "antika_ramesses",
+  "display_name": "Ramesses",
+  "role": "pharaoh",
+  "identity": "Ramesses, the pharaoh: pharaoh with striped gold and blue nemes headdress, kohl-lined eyes, braided false beard, glowing golden scarab pectoral, crook and flail, bronze bracers.",
+  "sd_prompt": "pharaoh with striped gold and blue nemes headdress, kohl-lined eyes, braided false beard, glowing golden scarab pectoral, crook and flail, bronze bracers",
+  "refs": [
+    "art_src/refs/antika_ramesses.png"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "prohibicia_nitti",
+  "display_name": "Nitti",
+  "role": "enforcer",
+  "identity": "Nitti, the enforcer: hard-faced 1920s enforcer, grey fedora pulled low, grey trench coat, tie, lit cigar.",
+  "sd_prompt": "hard-faced 1920s enforcer, grey fedora pulled low, grey trench coat, tie, lit cigar",
+  "refs": [
+    "art_src/refs/prohibicia_nitti.png"
+  ]
+}

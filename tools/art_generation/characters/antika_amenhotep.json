@@ -1,0 +1,10 @@
+{
+  "id": "antika_amenhotep",
+  "display_name": "Amenhotep",
+  "role": "Egyptian high priest",
+  "identity": "Amenhotep, the Egyptian high priest: elderly bald gaunt Egyptian priest, stern heavy-lidded eyes, hollow cheeks, cream linen robe with gold and verdigris collar, arms crossed holding a golden ankh and a papyrus scroll.",
+  "sd_prompt": "elderly bald gaunt Egyptian priest, stern heavy-lidded eyes, hollow cheeks, cream linen robe with gold and verdigris collar, arms crossed holding a golden ankh and a papyrus scroll",
+  "refs": [
+    "art_src/refs/antika_amenhotep.png"
+  ]
+}

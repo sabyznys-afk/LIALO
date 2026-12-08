@@ -1,0 +1,46 @@
+{
+  "asset_id": "theodoric_tavern_door_v001",
+  "file": "assets/_generated/comic_panel/theodoric_tavern_door_v001.png",
+  "time": "2026-12-08T13:31:47+00:00",
+  "provider": "local ComfyUI http://127.0.0.1:8188",
+  "model": "DreamShaperXL_Lightning.safetensors",
+  "ip_adapter": "ip-adapter_sdxl_vit-h.safetensors",
+  "kind": "comic_panel",
+  "character": "theodoric",
+  "user_prompt": "standing in the doorway of a rain-soaked medieval tavern at night, warm candlelight spilling out behind, wet cobblestones",
+  "full_prompt": "comic book panel illustration, cinematic composition, foreground midground background, dramatic lighting, hooded spectral figure in tattered dark robes, face lost in shadow, holding a teal-glowing lantern, smoky dissolving edges. standing in the doorway of a rain-soaked medieval tavern at night, warm candlelight spilling out behind, wet cobblestones, hand-coloured woodcut print, bold carved ink contours, cross-hatching in shadows, muted earthy washes, aged parchment paper texture, warm candlelight, antique gold accents, central european engraving, masterpiece illustration",
+  "negative_prompt": "photo, photorealistic, 3d render, cgi, plastic, glossy, neon, oversaturated, anime, manga, chibi, text, letters, words, watermark, signature, logo, speech bubble, frame, border, blurry, lowres, deformed hands, extra fingers, extra limbs, bad anatomy, duplicate face",
+  "settings": {
+    "seed": 202,
+    "size": [
+      896,
+      1120
+    ],
+    "steps": 7,
+    "cfg": 2.0,
+    "sampler": "dpmpp_sde",
+    "scheduler": "karras",
+    "ref_weight": 0.45,
+    "init": null,
+    "denoise": 1.0,
+    "background_removal": null
+  },
+  "references": [
+    {
+      "path": "D:/downpour-godot-art/art_src/refs/theodoric.png",
+      "sha256": "0770b55d423e4941"
+    }
+  ],
+  "prompt_id": "273eec14-a041-42f9-8654-b193f53c44cc",
+  "seconds": 58.4,
+  "cost_usd": 0.0,
+  "transparent": false,
+  "validation": {
+    "width": 1024,
+    "height": 1280,
+    "mode": "RGB",
+    "ok": true,
+    "problems": []
+  },
+  "review": "UNREVIEWED"
+}

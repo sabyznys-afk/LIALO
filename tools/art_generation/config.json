@@ -12,18 +12,94 @@
   },
   "style": {
     "base": "LIALO art direction: a candlelit Central European woodcut printed on aged rag paper. Carved walnut-ink contours (#120D08, never pure black), hand-tinted muted washes, visible paper tooth, antique gold leaf accents, warm parchment highlights (#F0E4CB, never pure white). Hand-coloured print look, 2-3 px ink outer contour, fine hatching only on shadow planes and fabric folds.",
-    "negative": "photorealism, 3D render, plastic gloss, airbrushed gradients, neon colours, pure white or pure black, anime style, text, letters, captions, speech balloons, watermark, signature, UI elements, frame borders"
+    "negative": "photorealism, 3D render, plastic gloss, airbrushed gradients, neon colours, pure white or pure black, anime style, text, letters, captions, speech balloons, watermark, signature, UI elements, frame borders",
+    "sd_base": "hand-coloured woodcut print, bold carved ink contours, cross-hatching in shadows, muted earthy washes, aged parchment paper texture, warm candlelight, antique gold accents, central european engraving, masterpiece illustration",
+    "sd_negative": "photo, photorealistic, 3d render, cgi, plastic, glossy, neon, oversaturated, anime, manga, chibi, text, letters, words, watermark, signature, logo, speech bubble, frame, border, blurry, lowres, deformed hands, extra fingers, extra limbs, bad anatomy, duplicate face"
   },
   "presets": {
-    "portrait":     {"aspect": "3:4",  "resolution": "2K", "min_side": 1024, "prompt": "Bust portrait of a single character, head and shoulders, three-quarter view, plain warm parchment background, centered."},
-    "fullbody":     {"aspect": "3:4",  "resolution": "2K", "min_side": 1024, "prompt": "Full-body illustration of a single character standing, whole figure visible head to feet, plain flat neutral background."},
-    "variation":    {"aspect": "3:4",  "resolution": "2K", "min_side": 1024, "prompt": "Same character as the references in a new pose or expression; identity, costume and palette unchanged."},
-    "comic_panel":  {"aspect": "4:5",  "resolution": "2K", "min_side": 1024, "prompt": "One fully illustrated comic book panel, cinematic composition, clear foreground, midground and background, dramatic candle or moon light. No balloons or lettering; leave calm space near the top for a caption."},
-    "comic_bg":     {"aspect": "4:5",  "resolution": "2K", "min_side": 1024, "prompt": "Comic panel background plate with no people, establishing the location, depth and light."},
-    "environment":  {"aspect": "16:9", "resolution": "2K", "min_side": 1024, "prompt": "Wide environment painting for a game backdrop, readable depth, no characters, quiet centre area for gameplay UI."},
-    "prop":         {"aspect": "1:1",  "resolution": "2K", "min_side": 1024, "transparent": true, "prompt": "A single isolated object, centered, whole object visible with margin, on a plain flat light-grey background with no floor, no shadow and no other objects."},
-    "ui":           {"aspect": "1:1",  "resolution": "1K", "min_side": 768,  "transparent": true, "prompt": "A single game UI ornament or icon, centered, isolated on a plain flat light-grey background, crisp silhouette, readable at small size."},
-    "card_art":     {"aspect": "2:3",  "resolution": "2K", "min_side": 1024, "prompt": "Playing-card illustration filling the frame, strong central motif, symmetric balance, no card border and no numerals."},
-    "card_texture": {"aspect": "2:3",  "resolution": "2K", "min_side": 1024, "prompt": "Seamless-feeling card back or paper texture, engraved ornament pattern, low contrast, no text."}
+    "portrait": {
+      "aspect": "3:4",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Bust portrait of a single character, head and shoulders, three-quarter view, plain warm parchment background, centered.",
+      "sd_prompt": "bust portrait of one character, head and shoulders, three-quarter view, plain parchment background"
+    },
+    "fullbody": {
+      "aspect": "3:4",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Full-body illustration of a single character standing, whole figure visible head to feet, plain flat neutral background.",
+      "sd_prompt": "full body illustration of one character standing, entire figure head to feet, plain parchment background"
+    },
+    "variation": {
+      "aspect": "3:4",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Same character as the references in a new pose or expression; identity, costume and palette unchanged.",
+      "sd_prompt": "same character, new pose and expression"
+    },
+    "comic_panel": {
+      "aspect": "4:5",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "One fully illustrated comic book panel, cinematic composition, clear foreground, midground and background, dramatic candle or moon light. No balloons or lettering; leave calm space near the top for a caption.",
+      "sd_prompt": "comic book panel illustration, cinematic composition, foreground midground background, dramatic lighting"
+    },
+    "comic_bg": {
+      "aspect": "4:5",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Comic panel background plate with no people, establishing the location, depth and light.",
+      "sd_prompt": "comic panel background, empty location, no people, deep perspective"
+    },
+    "environment": {
+      "aspect": "16:9",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Wide environment painting for a game backdrop, readable depth, no characters, quiet centre area for gameplay UI.",
+      "sd_prompt": "wide environment illustration, game backdrop, no people, readable depth"
+    },
+    "prop": {
+      "aspect": "1:1",
+      "resolution": "2K",
+      "min_side": 1024,
+      "transparent": true,
+      "prompt": "A single isolated object, centered, whole object visible with margin, on a plain flat light-grey background with no floor, no shadow and no other objects.",
+      "sd_prompt": "single isolated object, centered, whole object visible, plain flat light grey background, no floor",
+      "sd_negative": "scenery, table, floor, shadow, multiple objects"
+    },
+    "ui": {
+      "aspect": "1:1",
+      "resolution": "1K",
+      "min_side": 768,
+      "transparent": true,
+      "prompt": "A single game UI ornament or icon, centered, isolated on a plain flat light-grey background, crisp silhouette, readable at small size.",
+      "sd_prompt": "single ornamental game icon, centered, plain flat light grey background, crisp silhouette",
+      "sd_negative": "scenery, table, floor, shadow, multiple objects"
+    },
+    "card_art": {
+      "aspect": "2:3",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Playing-card illustration filling the frame, strong central motif, symmetric balance, no card border and no numerals.",
+      "sd_prompt": "playing card illustration, strong central motif, symmetrical, fills frame"
+    },
+    "card_texture": {
+      "aspect": "2:3",
+      "resolution": "2K",
+      "min_side": 1024,
+      "prompt": "Seamless-feeling card back or paper texture, engraved ornament pattern, low contrast, no text.",
+      "sd_prompt": "ornamental engraved card back pattern, low contrast, symmetrical"
+    }
+  },
+  "local": {
+    "checkpoint": "DreamShaperXL_Lightning.safetensors",
+    "ipadapter": "ip-adapter_sdxl_vit-h.safetensors",
+    "clip_vision": "clip-vision_vit-h.safetensors",
+    "steps": 7,
+    "cfg": 2.0,
+    "sampler": "dpmpp_sde",
+    "scheduler": "karras",
+    "rembg_model": "isnet-general-use"
   }
 }

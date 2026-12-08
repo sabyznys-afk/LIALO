@@ -1,0 +1,10 @@
+{
+  "id": "exp_vexillus",
+  "display_name": "Vexillus",
+  "role": "bureaucrat filibuster",
+  "identity": "Vexillus, the bureaucrat filibuster: stern Roman magistrate with short grey hair and laurel, cream tunic with purple-bordered toga, gavel and stacked wax tablets.",
+  "sd_prompt": "stern Roman magistrate with short grey hair and laurel, cream tunic with purple-bordered toga, gavel and stacked wax tablets",
+  "refs": [
+    "art_src/refs/exp_vexillus.png"
+  ]
+}
