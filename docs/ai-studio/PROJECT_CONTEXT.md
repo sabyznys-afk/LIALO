@@ -1,13 +1,10 @@
 # LIALO — Project Context Snapshot
 
 **Last Updated:** 2026-12-08  
-**Active Version:** `Chronicles Expansion v0.4.3.1` (`export_presets.cfg`: `0.4.3.1`, Windows Desktop -> `build/windows/v0.4.3.1/LIALO.exe`)  
+**Active Version:** `Visual Renaissance v0.5.0` (`export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
 **Branches:**
-- `main`: `v0.4.3` baseline (`efb8922`)
-- `fix/v0.4.3.1-tutorial-recovery`: `v0.4.3.1` playable tutorial recovery + `v0.5.0` / Phase 5b roadmap additions (`a558e72`)
-- `future-update`: parallel friend-contributed MP/Steam work queued for curated `v0.5.0` integration (`5c53667`)
-- `integration/v050-friend-updates`: closed Historical Pre-Phase 5 (Legacy Phase 5a/5b) friend + tutorial integration complete (`3204a25` — `PHASE_5_IMPLEMENTATION_REPORT.md`)
-- `release/v0.5.0-visual-renaissance`: active `v0.5.0` branch (Phase 0 `VERIFIED`; **Official `v0.5.0` Phase 5 — Animation, Idle Personality & Card Combat Feel**, Tasks 0–5 implemented & `READY FOR REVIEW` in [`V050_IMPLEMENTATION_REPORT.md`](../../V050_IMPLEMENTATION_REPORT.md); Phases 1–4 art passes remain `NOT STARTED` on this branch)
+- `main`: unified `v0.5.0` release (Phase 5 Tasks 0–5 + Art Renaissance + Tutorial Polish + `FR-001`..`003`)
+- `future-update`: parallel friend-contributed MP/Steam work queued for post-`v0.5.0` (`FR-004`–`FR-006`)
 
 ---
 

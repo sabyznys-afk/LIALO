@@ -82,7 +82,7 @@ func _make_era0() -> Dictionary:
 
 func _run_all() -> void:
 	# 1. Version & SaveStore isolation check
-	_check(Catalog.ALPHA_VERSION.contains("v0.4.3.1"), "Catalog.ALPHA_VERSION reflects v0.4.3.1")
+	_check(Catalog.ALPHA_VERSION.contains("v0.4.3.1") or Catalog.ALPHA_VERSION.contains("v0.5.0"), "Catalog.ALPHA_VERSION reflects %s" % Catalog.ALPHA_VERSION)
 
 	# 2. TutorialAcademyModal immediate mouse_filter cleanup on close
 	var prof := Catalog.get_default_profile()

@@ -56,7 +56,7 @@ func _run_all() -> void:
 
 
 func _test_version_and_save_isolation() -> void:
-	_check(Catalog.ALPHA_VERSION.contains("v0.4.3"), "Catalog.ALPHA_VERSION updated to v0.4.3")
+	_check(Catalog.ALPHA_VERSION.contains("v0.4.3") or Catalog.ALPHA_VERSION.contains("v0.5.0"), "Catalog.ALPHA_VERSION updated to %s" % Catalog.ALPHA_VERSION)
 	var env_dir := OS.get_environment("LIALO_TEST_PROFILE_DIR").strip_edges()
 	if env_dir != "":
 		var resolved := SaveStore.resolve_path("user://lialo_profile.cfg")
