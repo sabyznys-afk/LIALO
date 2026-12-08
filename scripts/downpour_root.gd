@@ -4192,7 +4192,10 @@ func _build_options_modal() -> void:
 				_refresh_options_ui(false)
 			"game_pace":
 				game_options["game_pace"] = str(value)
+				UiMotion.set_game_pace(str(value))
 				Catalog.save_options(game_options)
+				if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+					_battle_3d_inst.apply_options(game_options)
 				_refresh_options_ui(false)
 			"turn_timer_sec":
 				game_options["turn_timer_sec"] = Catalog.normalize_turn_timer(int(value))
@@ -4324,6 +4327,7 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		_battle_3d_inst.apply_options(game_options)
 	_apply_shadow_quality_all(int(game_options.get("shadow_quality", 2)))
 	UiMotion.set_reduced_motion(bool(game_options.get("reduced_motion", false)))
+	UiMotion.set_game_pace(str(game_options.get("game_pace", "normal")))
 	if full_rebuild:
 		_populate_menu_signs()
 		_rebuild_collection_view()
@@ -4337,12 +4341,22 @@ func _play_transition_to(on_mid: Callable) -> void:
 	if not is_instance_valid(transition_curtain):
 		on_mid.call()
 		return
+	if UiMotion.is_reduced_motion():
+		UiMotion.kill_tween(transition_curtain, "transition")
+		transition_curtain.visible = false
+		transition_curtain.color = Color(0.03, 0.05, 0.04, 0.0)
+		on_mid.call()
+		return
 	transition_curtain.visible = true
 	transition_curtain.color = Color(0.03, 0.05, 0.04, 0.0)
-	var tw := transition_curtain.create_tween()
+	var tw := UiMotion.replace_tween(transition_curtain, "transition")
 	tw.tween_property(transition_curtain, "color:a", 0.94, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(on_mid)
 	tw.tween_property(transition_curtain, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(transition_curtain):
+			transition_curtain.visible = false
+	)
 	tw.tween_callback(func():
 		if is_instance_valid(transition_curtain):
 			transition_curtain.visible = false
@@ -4718,17 +4732,23 @@ func _refresh_lobby_splash_btn() -> void:
 
 func _update_lobby_card_animations(delta: float) -> void:
 	if lobby_intro_active:
-		lobby_intro_time += delta
-		if lobby_intro_cards.is_empty() and lobby_fx_canvas:
-			_spawn_lobby_intro_cards(lobby_fx_canvas.get_viewport_rect().size)
-		if is_instance_valid(lobby_dark_veil):
-			var veil_a := clampf(1.0 - (lobby_intro_time - 0.04) / 0.55, 0.0, 0.96)
-			lobby_dark_veil.color.a = veil_a
-			lobby_dark_veil.visible = (veil_a > 0.01)
-		if lobby_intro_time >= 3.45:
+		if UiMotion.is_reduced_motion():
 			lobby_intro_active = false
+			lobby_intro_time = 3.5
 			if is_instance_valid(lobby_dark_veil):
 				lobby_dark_veil.visible = false
+		else:
+			lobby_intro_time += delta
+			if lobby_intro_cards.is_empty() and lobby_fx_canvas:
+				_spawn_lobby_intro_cards(lobby_fx_canvas.get_viewport_rect().size)
+			if is_instance_valid(lobby_dark_veil):
+				var veil_a := clampf(1.0 - (lobby_intro_time - 0.04) / 0.55, 0.0, 0.96)
+				lobby_dark_veil.color.a = veil_a
+				lobby_dark_veil.visible = (veil_a > 0.01)
+			if lobby_intro_time >= 3.45:
+				lobby_intro_active = false
+				if is_instance_valid(lobby_dark_veil):
+					lobby_dark_veil.visible = false
 
 	if is_instance_valid(lobby_sun_canvas):
 		lobby_sun_canvas.queue_redraw()
@@ -4754,7 +4774,7 @@ func _draw_lobby_card_showcase() -> void:
 	var card_sz := Vector2(124.0, 178.0)
 
 	# Úvodné prsknutie a poskočenie kariet z tmy (v prvých ~2.8s lobby intra!)
-	if lobby_intro_active and lobby_intro_time < 3.05:
+	if lobby_intro_active and lobby_intro_time < 3.05 and not UiMotion.is_reduced_motion():
 		var burst_fade := clampf((3.05 - lobby_intro_time) / 0.75, 0.0, 1.0)
 		for ic in lobby_intro_cards:
 			var t_c := lobby_intro_time - float(ic["delay"])

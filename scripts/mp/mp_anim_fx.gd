@@ -175,7 +175,7 @@ static func _make_quad_ring(parent: Node3D, col: Color, size_m: float, rot_y: fl
 
 
 ## 1. Parabolic spinning 3D card flight arcs from player hand to table center
-static func play_card_flight_arc(parent: Node3D, from_pos: Vector3, center: Vector3, suit_col: Color, card_count: int) -> void:
+static func play_card_flight_arc(parent: Node3D, from_pos: Vector3, center: Vector3, suit_col: Color, card_count: int, game_pace: String = "") -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	_ensure_reduced_motion_hook()
@@ -183,14 +183,19 @@ static func play_card_flight_arc(parent: Node3D, from_pos: Vector3, center: Vect
 	fx_root.name = "MpCardFlightFx"
 	parent.add_child(fx_root)
 	var cnt: int = clampi(card_count, 1, 4)
+	var flight_dur: float = UiMotion.card_travel_duration(0.28, game_pace)
+	var beat_step: float = UiMotion.card_beat_delay(0.06, game_pace)
+	fx_root.set_meta("flight_dur", flight_dur)
 	if UiMotion.is_reduced_motion():
 		fx_root.set_meta("reduced_motion", true)
+		var rm_hold := UiMotion.pace_duration(0.18, game_pace)
+		var rm_fade := UiMotion.pace_duration(0.18, game_pace)
 		var ring_p := _make_quad_ring(fx_root, suit_col.lightened(0.2), 0.72, 0.0)
 		ring_p.global_position = center + Vector3(0.0, 0.03, 0.0)
 		if ring_p.material_override is BaseMaterial3D:
 			var rtw := fx_root.create_tween()
-			rtw.tween_interval(0.16)
-			rtw.tween_property(ring_p.material_override, "albedo_color:a", 0.0, 0.20)
+			rtw.tween_interval(rm_hold)
+			rtw.tween_property(ring_p.material_override, "albedo_color:a", 0.0, rm_fade)
 		for i in range(cnt):
 			var slab := MeshInstance3D.new()
 			var bm := BoxMesh.new()
@@ -205,9 +210,9 @@ static func play_card_flight_arc(parent: Node3D, from_pos: Vector3, center: Vect
 			slab.scale = Vector3.ONE
 			slab.set_meta("target_pos", end_p)
 			var stw := slab.create_tween()
-			stw.tween_interval(0.18)
-			stw.tween_property(slab.material_override, "albedo_color:a", 0.0, 0.16)
-		_schedule_cleanup(fx_root, 0.38)
+			stw.tween_interval(rm_hold)
+			stw.tween_property(slab.material_override, "albedo_color:a", 0.0, rm_fade)
+		_schedule_cleanup(fx_root, rm_hold + rm_fade + 0.06)
 		return
 
 	var tracked_tweens: Array = []
@@ -224,7 +229,7 @@ static func play_card_flight_arc(parent: Node3D, from_pos: Vector3, center: Vect
 		fx_root.add_child(slab)
 		slab.global_position = start_p
 		slab.set_meta("target_pos", end_p)
-		var delay_i: float = float(i) * 0.06
+		var delay_i: float = float(i) * beat_step
 		var tw: Tween = slab.create_tween()
 		tw.tween_interval(delay_i)
 		tw.tween_method(func(u: float):
@@ -234,13 +239,13 @@ static func play_card_flight_arc(parent: Node3D, from_pos: Vector3, center: Vect
 			p.y += sin(u * PI) * (0.34 + float(i) * 0.05)
 			slab.global_position = p
 			slab.rotation_degrees = Vector3(sin(u * PI) * 28.0, u * 540.0, cos(u * PI) * 16.0)
-		, 0.0, 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(slab, "scale", Vector3(1.18, 1.0, 1.18), 0.07)
-		tw.tween_property(slab, "scale", Vector3(0.01, 0.01, 0.01), 0.14)
+		, 0.0, 1.0, flight_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(slab, "scale", Vector3(1.18, 1.0, 1.18), UiMotion.pace_duration(0.07, game_pace))
+		tw.tween_property(slab, "scale", Vector3(0.01, 0.01, 0.01), UiMotion.pace_duration(0.14, game_pace))
 		tracked_tweens.append(tw)
 		tracked_slabs.append({"node": slab, "end_p": end_p})
 	_track_motion_fx({"kind": "card_flight", "root": fx_root, "tweens": tracked_tweens, "slabs": tracked_slabs})
-	_schedule_cleanup(fx_root, 0.72)
+	_schedule_cleanup(fx_root, float(cnt) * beat_step + flight_dur + UiMotion.pace_duration(0.28, game_pace))
 
 
 ## 2. Twin counter-rotating engraved runic rings + kinetic shock beams for 2x-4x slams
@@ -249,25 +254,27 @@ static func play_combo_clash_volley(parent: Node3D, _from_pos: Vector3, center: 
 		return
 	_ensure_reduced_motion_hook()
 	if UiMotion.is_reduced_motion():
-		_spawn_static_outline(parent, center + Vector3(0.0, 0.04, 0.0), suit_col.lightened(0.25), 0.85 + float(tier) * 0.14, 0.36)
-		_spawn_static_outline(parent, to_pos + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.86, 0.34), 0.68 + float(tier) * 0.10, 0.36)
+		_spawn_static_outline(parent, center + Vector3(0.0, 0.04, 0.0), suit_col.lightened(0.25), 0.85 + float(tier) * 0.14, UiMotion.pace_duration(0.36))
+		_spawn_static_outline(parent, to_pos + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.86, 0.34), 0.68 + float(tier) * 0.10, UiMotion.pace_duration(0.36))
 		return
 	var fx_root := Node3D.new()
 	parent.add_child(fx_root)
 	fx_root.global_position = center + Vector3(0.0, 0.04, 0.0)
+	var d1 := UiMotion.pace_duration(0.48)
+	var d2 := UiMotion.pace_duration(0.42)
 	var r1: MeshInstance3D = _make_quad_ring(fx_root, suit_col.lightened(0.25), 0.65 + float(tier) * 0.16, 0.0)
 	var r2: MeshInstance3D = _make_quad_ring(fx_root, Color(1.0, 0.86, 0.34), 0.48 + float(tier) * 0.12, 45.0)
 	var tw: Tween = fx_root.create_tween().set_parallel(true)
-	tw.tween_property(r1, "scale", Vector3.ONE * (1.8 + float(tier) * 0.25), 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(r1, "rotation_degrees:y", 180.0, 0.48)
-	tw.tween_property(r1.material_override, "albedo_color:a", 0.0, 0.48)
-	tw.tween_property(r2, "scale", Vector3.ONE * (1.5 + float(tier) * 0.20), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(r2, "rotation_degrees:y", -180.0, 0.42)
-	tw.tween_property(r2.material_override, "albedo_color:a", 0.0, 0.42)
-	Fx.beam(parent, center + Vector3(0.0, 0.12, 0.0), to_pos + Vector3(0.0, 0.18, 0.0), suit_col.lightened(0.3), 0.28)
-	Fx.burst(parent, to_pos + Vector3(0.0, 0.18, 0.0), suit_col.lightened(0.25), 14 + tier * 5, 1.4, 0.48, 0.030, 1.5, true, 160.0)
+	tw.tween_property(r1, "scale", Vector3.ONE * (1.8 + float(tier) * 0.25), d1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(r1, "rotation_degrees:y", 180.0, d1)
+	tw.tween_property(r1.material_override, "albedo_color:a", 0.0, d1)
+	tw.tween_property(r2, "scale", Vector3.ONE * (1.5 + float(tier) * 0.20), d2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(r2, "rotation_degrees:y", -180.0, d2)
+	tw.tween_property(r2.material_override, "albedo_color:a", 0.0, d2)
+	Fx.beam(parent, center + Vector3(0.0, 0.12, 0.0), to_pos + Vector3(0.0, 0.18, 0.0), suit_col.lightened(0.3), UiMotion.pace_duration(0.28))
+	Fx.burst(parent, to_pos + Vector3(0.0, 0.18, 0.0), suit_col.lightened(0.25), 14 + tier * 5, 1.4, d1, 0.030, 1.5, true, 160.0)
 	_track_motion_fx({"kind": "ring_vfx", "root": fx_root, "tweens": [tw]})
-	_schedule_cleanup(fx_root, 0.65)
+	_schedule_cleanup(fx_root, maxf(d1, d2) + 0.18)
 
 
 ## 3. Procedural jagged crimson-amber curse bolt for Rank 7 +2 Draw trap
@@ -328,16 +335,17 @@ static func play_ace_execution_lance(parent: Node3D, from_pos: Vector3, to_pos: 
 	spear.global_position = start_p
 	spear.look_at_from_position(start_p, end_p, Vector3.UP)
 	spear.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
+	var lance_dur := UiMotion.pace_duration(0.22)
 	var tw: Tween = spear.create_tween()
-	tw.tween_property(spear, "global_position", end_p, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(spear, "global_position", end_p, lance_dur).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		if is_instance_valid(parent) and not UiMotion.is_reduced_motion():
 			Fx.burst(parent, end_p, Color(1.0, 0.38, 0.22), 26, 1.7, 0.52, 0.036, 1.5, true, 165.0)
 			Fx.ring(parent, to_pos + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.78, 0.28), 0.95, 0.55, 0.06, 2.2, 8.0)
 	)
-	tw.tween_property(spear, "scale", Vector3(0.01, 0.01, 0.01), 0.16)
+	tw.tween_property(spear, "scale", Vector3(0.01, 0.01, 0.01), UiMotion.pace_duration(0.16))
 	_track_motion_fx({"kind": "lance_vfx", "root": fx_root, "tweens": [tw]})
-	_schedule_cleanup(fx_root, 0.55)
+	_schedule_cleanup(fx_root, lance_dur + UiMotion.pace_duration(0.32))
 
 
 ## 5. Swirling 4-pillar compass vortex for Hornik / Queen (H) suit shift
@@ -626,7 +634,7 @@ static func play_bankai_arena_pillar(parent: Node3D, caster_pos: Vector3, aura_c
 
 
 ## 14. Crisp directional 3D knockback & spring recovery on victim seat avatar
-static func play_seat_hit_recoil(avatar_node: Node3D, from_pos: Vector3, to_pos: Vector3, intensity: float = 1.0) -> void:
+static func play_seat_hit_recoil(avatar_node: Node3D, from_pos: Vector3, to_pos: Vector3, intensity: float = 1.0, game_pace: String = "") -> void:
 	if avatar_node == null or not is_instance_valid(avatar_node) or not avatar_node.is_inside_tree():
 		return
 	_ensure_reduced_motion_hook()
@@ -637,12 +645,15 @@ static func play_seat_hit_recoil(avatar_node: Node3D, from_pos: Vector3, to_pos:
 	cancel_seat_recoil(avatar_node)
 	var base_pos: Vector3 = avatar_node.get_meta("_mp_base_pos") as Vector3
 	var base_rot: Vector3 = avatar_node.get_meta("_mp_base_rot") as Vector3
+	var hit_in_dur := UiMotion.pace_duration(0.09, game_pace)
+	var recoil_dur := UiMotion.pace_duration(0.28, game_pace)
+	avatar_node.set_meta("_mp_recoil_dur", hit_in_dur + recoil_dur)
 	if UiMotion.is_reduced_motion():
 		avatar_node.position = base_pos
 		avatar_node.rotation_degrees = base_rot
 		var parent_3d := avatar_node.get_parent() as Node3D
 		if parent_3d != null and parent_3d.is_inside_tree():
-			_spawn_static_outline(parent_3d, to_pos + Vector3(0.0, 0.05, 0.0), Color(1.0, 0.42, 0.28), 0.78, 0.34)
+			_spawn_static_outline(parent_3d, to_pos + Vector3(0.0, 0.05, 0.0), Color(1.0, 0.42, 0.28), 0.78, UiMotion.pace_duration(0.34, game_pace))
 		return
 	var push_dir: Vector3 = to_pos - from_pos
 	push_dir.y = 0.0
@@ -652,10 +663,10 @@ static func play_seat_hit_recoil(avatar_node: Node3D, from_pos: Vector3, to_pos:
 	var amt: float = clampf(intensity, 0.5, 1.6)
 	var aid := avatar_node.get_instance_id()
 	var tw: Tween = avatar_node.create_tween()
-	tw.tween_property(avatar_node, "position", base_pos + push_dir * (0.14 * amt) + Vector3(0.0, 0.06, 0.0), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(avatar_node, "rotation_degrees", base_rot + Vector3(-12.0 * amt, 8.0 * amt, 0.0), 0.09)
-	tw.tween_property(avatar_node, "position", base_pos, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(avatar_node, "rotation_degrees", base_rot, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(avatar_node, "position", base_pos + push_dir * (0.14 * amt) + Vector3(0.0, 0.06, 0.0), hit_in_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(avatar_node, "rotation_degrees", base_rot + Vector3(-12.0 * amt, 8.0 * amt, 0.0), hit_in_dur)
+	tw.tween_property(avatar_node, "position", base_pos, recoil_dur).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(avatar_node, "rotation_degrees", base_rot, recoil_dur).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
 		if _active_recoil_avatars.has(aid):
 			_active_recoil_avatars.erase(aid)

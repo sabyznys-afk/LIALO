@@ -6682,8 +6682,8 @@ func _refresh_hud_language_labels() -> void:
 		_rebuild_peddler_ui()
 
 func _pace(base_sec: float) -> float:
-	var mult := 1.60 if (opts_game_pace == "relaxed" or is_practice_duel or tutorial_mode) else (1.30 if opts_game_pace == "normal" else 0.85)
-	return maxf(0.03, (base_sec * mult) / maxf(1.0, battle_speed_mult))
+	var eff_pace := "relaxed" if (is_practice_duel or tutorial_mode) else opts_game_pace
+	return maxf(0.03, UiMotion.pace_duration(base_sec, eff_pace) / maxf(1.0, battle_speed_mult))
 
 
 func _trigger_focus_zoom(fov_delta: float = -7.5, hold_sec: float = 0.75, yaw_delta: float = 0.0, pitch_delta: float = 0.0) -> void:
@@ -6698,6 +6698,7 @@ func apply_options(opts: Dictionary) -> void:
 	opts_cam_sens = clampf(float(opts.get("cam_sensitivity", opts.get("cam_sens", 1.0))), 0.4, 2.2)
 	var gp := str(opts.get("game_pace", "relaxed"))
 	opts_game_pace = gp if (gp in ["relaxed", "normal", "fast"]) else "relaxed"
+	UiMotion.set_game_pace(opts_game_pace)
 	opts_large_text = bool(opts.get("large_text_mode", active_run_profile.get("large_text_mode", false)))
 	opts_colorblind_suits = bool(opts.get("colorblind_suits", active_run_profile.get("colorblind_suits", false)))
 	if active_run_profile.has("battle_speed_mult"):
@@ -14859,7 +14860,7 @@ func _toggle_stage_card(idx: int) -> void:
 		emit_signal("play_sfx_requested", "card_hover")
 		_rebuild_all_3d_hands()
 		if idx >= 0 and idx < player_card_nodes.size():
-			UiMotion.stage_card_3d_feedback(player_card_nodes[idx], false)
+			UiMotion.stage_card_3d_feedback(player_card_nodes[idx], false, Vector3.ONE, opts_game_pace)
 		_refresh_table_labels()
 		return
 
@@ -14919,10 +14920,10 @@ func _toggle_stage_card(idx: int) -> void:
 	emit_signal("play_sfx_pitched_requested", "card_deal", 1.0 + float(staged_card_indices.size() - 1) * 0.16)
 	_rebuild_all_3d_hands()
 	if idx >= 0 and idx < player_card_nodes.size():
-		UiMotion.stage_card_3d_feedback(player_card_nodes[idx], true)
+		UiMotion.stage_card_3d_feedback(player_card_nodes[idx], true, Vector3.ONE, opts_game_pace)
 	_refresh_table_labels()
 	if is_instance_valid(stack_action_bar) and stack_action_bar.visible:
-		UiMotion.pulse_callout(stack_action_bar)
+		UiMotion.pulse_callout(stack_action_bar, Color(1.10, 1.06, 0.96, 1.0), 1.06, opts_game_pace)
 
 func _launch_staged_stack() -> void:
 	if not is_player_turn or busy_animating or staged_card_indices.is_empty():
@@ -16837,7 +16838,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		return
 
 	var inspect_dur := _pace(0.50 if force_lightning else 0.42)
-	var inspect_tw := create_tween().set_parallel(true)
+	var inspect_tw := UiMotion.replace_tween(self, "card_inspect").set_parallel(true)
 	for k in range(cnt):
 		var fn := flying_nodes[k]
 		var offset_x := (float(k) - (cnt - 1) * 0.5) * (0.18 if is_combo_slam else 0.14)
@@ -16860,20 +16861,21 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			if is_instance_valid(dn):
 				dn.queue_free()
 		_scored_display_nodes.clear()
+		var rm_fly := UiMotion.is_reduced_motion()
 		for k in range(cnt):
 			var fn := flying_nodes[k]
 			_scored_display_nodes.append(fn)
 			var c_data: Dictionary = chosen_cards[k]
 			var delay_k := float(k) * _pace(0.24 if force_lightning else 0.18)
 			var fly_dur := _pace(0.44 if force_lightning else 0.38)
-			var arc_h := 0.28 if force_lightning else 0.16
+			var arc_h := 0.0 if rm_fly else (0.28 if force_lightning else 0.16)
 			var start_p := fn.global_position
 			var start_r_deg := fn.rotation_degrees
 			# Fan scored cards face-up angled toward the player's seated first-person view
 			var off_k := (float(k) - float(cnt - 1) * 0.5) * 0.21
 			var showcase_pos := target_pos + Vector3(off_k + 0.02, 0.13 + float(k) * 0.008, 0.14 + absf(off_k) * 0.08)
 			var showcase_rot := Vector3(-34.0, -off_k * 16.0, -off_k * 10.0)
-			var c_tw := create_tween()
+			var c_tw := UiMotion.replace_tween(fn, "card_travel")
 			if delay_k > 0.0:
 				c_tw.tween_interval(delay_k)
 			var fn_wr: WeakRef = weakref(fn)
@@ -16911,7 +16913,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	)
 
 func _hop_scored_card(card_node: Node3D, wiggle_sign: float = 1.0, big: bool = false) -> void:
-	UiMotion.hop_card_3d(card_node, wiggle_sign, big)
+	UiMotion.hop_card_3d(card_node, wiggle_sign, big, opts_game_pace)
 
 func _execute_balatro_stagger_timeline(
 	token: int,

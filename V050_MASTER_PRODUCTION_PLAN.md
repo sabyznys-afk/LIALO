@@ -82,9 +82,10 @@ All `v0.5.0` commits MUST preserve intact:
   - UI Cohesion: Polish `lobby/title_lialo.png`, reconcile unused `ui/blender/ui_*_3d.png`, enforce uniform 2px gold borders & walnut surfaces across Deck Forge, Chronicle Codex, Shop, Pause, and MP Room.
 - **Verification:** `v050_asset_audit.py` contact sheets (`02`, `03`, `05`), `verify_power_25d_p2b.gd`, `verify_deck_builder.gd`, and multi-res HUD layout captures.
 
-### Phase 5 — Animation, Idle Personality & Card Combat Feel (`v0.5.0-alpha` Milestone)
-- **Scope:** Upgrade `character_rig_3d.gd` (`animate_character_rig`) & `battle_table_3d.gd` with differentiated per-archetype idle/thinking/hit/victory/nervous motion profiles, crisp `UiMotion` (`ui_motion.gd`) card draw/play/slap feedback, and zero gameplay delay regression (`Reduced Motion` respected strictly).
-- **Gate (`v0.5.0-alpha`):** All assets locked; 14+ automated headless suites green; interactive UI checks pass.
+### Official Phase 5 — Animation, Idle Personality & Card Combat Feel (`v0.5.0-alpha` Milestone)
+> **Naming Note:** This is the sole active **Official `v0.5.0` Phase 5** (Tasks 0–5). The earlier friend-update & tutorial integration work (`integration/v050-friend-updates` @ `3204a25`, documented in `PHASE_5_IMPLEMENTATION_REPORT.md`) is closed **Historical Pre-Phase 5 (Legacy Phase 5a/5b)** and is not an active `v0.5.0` Phase 5 workstream.
+- **Scope:** Upgrade `character_rig_3d.gd` (`animate_character_rig`) & `battle_table_3d.gd` with differentiated per-archetype idle/thinking/hit/victory/nervous motion profiles, crisp `UiMotion` (`ui_motion.gd`) card draw/play/slap feedback, scene-local `CombatPresentationDirector` / `CharacterPresenter` orchestration, and zero gameplay delay regression (`Reduced Motion` respected strictly).
+- **Gate (`v0.5.0-alpha`):** Phases 1–4 art locked; 14+ automated headless suites green; interactive UI checks and foreground human playtest pass.
 
 ### Phase 6 — VFX, Shaders, Candlelight & Story Comic Polish
 - **Scope:** Recalibrate 40 `vfx/` sprites & battle ink-splatter/ember shaders for woodcut cohesion; audit `story/` (`342` panels across `27` `COMIC_*` folders) to fix the 8 off-ratio panels (`896×1200` / `768×1024` -> uniform framing/gutter parity) and inspect cutscenes sequentially (`verify_story_comics.gd`, `verify_story_cutscenes.gd`).

@@ -2,8 +2,9 @@
 
 **Branch:** `release/v0.5.0-visual-renaissance` (branched from `integration/v050-friend-updates` @ `3204a25`, Phase 0 @ `b19e2c9`)  
 **Engine & Renderer:** Godot `4.7.2.stable` (`GL Compatibility` / OpenGL 3.3, NVIDIA GeForce RTX 4060)  
-**Date:** 2026-12-07  
-**Milestone Delivered:** **Official `v0.5.0` Phase 5 — Animation, Idle Personality & Card Combat Feel (`READY FOR REVIEW`)**
+**Date:** 2026-12-08  
+**Milestone Delivered:** **Official `v0.5.0` Phase 5 — Animation, Idle Personality & Card Combat Feel (Tasks 0–5, `READY FOR REVIEW`)**  
+**Follow-Up Reports:** [`V050_PHASE5_TASK1_IMPLEMENTATION_REPORT.md`](V050_PHASE5_TASK1_IMPLEMENTATION_REPORT.md) · [`V050_PHASE5_TASK2_IMPLEMENTATION_REPORT.md`](V050_PHASE5_TASK2_IMPLEMENTATION_REPORT.md) · [`LIALO_PHASE5_TASK3_CHARACTER_STATE_REPORT.md`](LIALO_PHASE5_TASK3_CHARACTER_STATE_REPORT.md) · [`V050_PHASE5_TASK4_TASK5_IMPLEMENTATION_REPORT.md`](V050_PHASE5_TASK4_TASK5_IMPLEMENTATION_REPORT.md)
 
 ---
 

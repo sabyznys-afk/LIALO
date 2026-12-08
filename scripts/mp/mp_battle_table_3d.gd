@@ -2991,7 +2991,7 @@ func _trigger_mp_tavern_prop(prop_id: String) -> void:
 			node.scale = bs
 			Fx.ring(self, node.global_position + Vector3(0.0, 0.05, 0.0), Color(0.98, 0.80, 0.34), 0.24, 0.30, 0.03, 1.5, 4.0)
 			return
-		var tw := node.create_tween()
+		var tw := UiMotion.replace_tween(node, "mp_prop")
 		tw.tween_property(node, "position:y", bp.y + 0.09, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(node, "rotation_degrees:y", node.rotation_degrees.y + (180.0 if prop_id == "dice" else 28.0), 0.18)
 		tw.tween_property(node, "position:y", bp.y, 0.16).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
@@ -3043,12 +3043,15 @@ func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
 		var is_stg := (i in selected_indices)
 		if rm_hov:
 			cn.position = bp + (Vector3(0.0, 0.025, 0.012) if is_stg else Vector3.ZERO)
-			cn.scale = Vector3.ONE
+			if not UiMotion.has_active_tween(cn, "card_stage"):
+				cn.scale = Vector3.ONE
 		else:
+			var sm_t := 1.0 - exp(-14.0 * delta)
 			var tgt_p := bp + (Vector3(0.0, 0.085, 0.045) if is_hov else (Vector3(0.0, 0.035, 0.015) if is_stg else Vector3.ZERO))
-			var tgt_s := Vector3(1.14, 1.14, 1.14) if is_hov else (Vector3(1.06, 1.06, 1.06) if is_stg else Vector3.ONE)
-			cn.position = cn.position.lerp(tgt_p, clampf(delta * 14.0, 0.0, 1.0))
-			cn.scale = cn.scale.lerp(tgt_s, clampf(delta * 14.0, 0.0, 1.0))
+			var tgt_s := Vector3(1.14, 1.14, 1.14) if is_hov else (Vector3(1.065, 1.065, 1.065) if is_stg else Vector3.ONE)
+			cn.position = cn.position.lerp(tgt_p, sm_t)
+			if not UiMotion.has_active_tween(cn, "card_stage"):
+				cn.scale = cn.scale.lerp(tgt_s, sm_t)
 		var fm := cn.get_node_or_null("CardFaceMesh") as MeshInstance3D
 		if fm and fm.material_override is ShaderMaterial:
 			(fm.material_override as ShaderMaterial).set_shader_parameter("hover_glow", 1.0 if is_hov else (0.55 if is_stg else 0.0))
@@ -3108,15 +3111,40 @@ func _update_mp_hover_and_cursor(delta: float, blocked: bool) -> void:
 func _toggle_mp_stage_card(idx: int) -> void:
 	if idx < 0 or idx >= my_hand.size():
 		return
-	if idx in selected_indices:
+	var dir := _ensure_presentation_director()
+	var was_staged := (idx in selected_indices)
+	if was_staged:
 		selected_indices.erase(idx)
 	elif _can_stage_with_selection(my_hand[idx]):
 		selected_indices.append(idx)
 	else:
 		selected_indices = [idx]
+	var sem_t := "unstage_card" if was_staged else "stage_card"
+	var sem_evt := dir.make_event(sem_t, _seat_actor_id(my_seat), "hand", {"card_idx": idx, "staged_count": selected_indices.size()}, {"reduced_motion": UiMotion.is_reduced_motion()}, "", -1, "hand_stage")
+	var res := dir.submit_event(sem_evt)
+	if bool(res.get("accepted", false)):
+		dir.complete_event(str(res.get("event_id", "")))
 	play_sfx_requested.emit("btn_card_tick")
 	_rebuild_local_hand_ui()
+	if idx < player_card_nodes.size() and is_instance_valid(player_card_nodes[idx]):
+		UiMotion.stage_card_3d_feedback(player_card_nodes[idx], idx in selected_indices, Vector3.ONE)
 	_refresh_target_and_actions()
+
+
+func select_mp_target(si: int) -> void:
+	selected_target = si
+	var dir := _ensure_presentation_director()
+	var sem_evt := dir.make_event("target_select", _seat_actor_id(my_seat), _seat_actor_id(si), {"target_seat": si}, {"reduced_motion": UiMotion.is_reduced_motion()}, "", -1, "target_select")
+	var res := dir.submit_event(sem_evt)
+	if bool(res.get("accepted", false)):
+		dir.complete_event(str(res.get("event_id", "")))
+	play_sfx_requested.emit("card_hover")
+	_refresh_target_and_actions()
+	if is_instance_valid(target_plaques_box):
+		for ch in target_plaques_box.get_children():
+			if ch is Button and int(ch.get_meta("seat_idx", -1)) == si:
+				UiMotion.pulse_callout(ch as Control)
+				break
 
 
 func _handle_mp_card_left_click(idx: int) -> void:
@@ -3167,10 +3195,9 @@ func _refresh_target_and_actions() -> void:
 				Color(0.98, 0.80, 0.28, 0.98) if is_sel else (Color(0.56, 0.44, 0.26, 0.82) if is_alive else Color(0.32, 0.34, 0.38, 0.6)),
 				false, 8
 			)
+			tb.set_meta("seat_idx", si)
 			tb.pressed.connect(func():
-				selected_target = si
-				play_sfx_requested.emit("card_hover")
-				_refresh_target_and_actions()
+				select_mp_target(si)
 			)
 			target_plaques_box.add_child(tb)
 
@@ -3619,13 +3646,13 @@ func _show_calligraphic_banner(title_txt: String, sub_txt: String = "", tier: in
 		calligraphic_banner_grp.scale = Vector2.ONE
 		calligraphic_banner_grp.modulate.a = 1.0
 		return
-	var clamped_hold := clampf(hold_sec, 2.0, 3.2)
-	_calligraphic_banner_tween = create_tween()
-	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 1.0, 0.12 if rm else 0.16)
+	var clamped_hold := UiMotion.pace_duration(clampf(hold_sec, 2.0, 3.2))
+	_calligraphic_banner_tween = UiMotion.replace_tween(calligraphic_banner_grp, "mp_banner")
+	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 1.0, 0.12 if rm else UiMotion.pace_duration(0.16))
 	if not rm:
-		_calligraphic_banner_tween.parallel().tween_property(calligraphic_banner_grp, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_calligraphic_banner_tween.parallel().tween_property(calligraphic_banner_grp, "scale", Vector2.ONE, UiMotion.pace_duration(0.22)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_calligraphic_banner_tween.tween_interval(clamped_hold)
-	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 0.0, 0.20 if rm else 0.35)
+	_calligraphic_banner_tween.tween_property(calligraphic_banner_grp, "modulate:a", 0.0, 0.20 if rm else UiMotion.pace_duration(0.35))
 	_calligraphic_banner_tween.tween_callback(func():
 		if is_instance_valid(calligraphic_banner_grp):
 			calligraphic_banner_grp.visible = false

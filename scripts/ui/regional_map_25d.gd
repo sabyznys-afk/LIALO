@@ -621,12 +621,23 @@ func set_deck_synergy_summary(summary_text: String) -> void:
 
 func _sync_synergy_pill_visibility() -> void:
 	if is_instance_valid(_synergy_pill_pan):
-		_synergy_pill_pan.visible = (not _synergy_summary_cache.is_empty()) and not (is_instance_valid(_contracts_drawer) and _contracts_drawer.visible)
+		var drawer_open := is_instance_valid(_contracts_drawer) and _contracts_drawer.visible and not bool(_contracts_drawer.get_meta("_closing", false))
+		_synergy_pill_pan.visible = (not _synergy_summary_cache.is_empty()) and not drawer_open
 
 func _toggle_contracts_drawer() -> void:
 	if is_instance_valid(_contracts_drawer):
-		_rebuild_contracts_drawer()
-		_contracts_drawer.visible = not _contracts_drawer.visible
+		var is_open := _contracts_drawer.visible and not bool(_contracts_drawer.get_meta("_closing", false))
+		if not is_open:
+			_contracts_drawer.set_meta("_closing", false)
+			_rebuild_contracts_drawer()
+			UiMotion.open_panel(_contracts_drawer)
+		else:
+			_contracts_drawer.set_meta("_closing", true)
+			UiMotion.close_panel(_contracts_drawer, null, func() -> void:
+				if is_instance_valid(_contracts_drawer):
+					_contracts_drawer.set_meta("_closing", false)
+				_sync_synergy_pill_visibility()
+			)
 		_sync_synergy_pill_visibility()
 
 func _rebuild_contracts_drawer() -> void:
@@ -696,6 +707,10 @@ func select_stage(st_idx: int) -> void:
 	_selected_idx = st_idx
 	_refresh_pin_states()
 	_update_info_card()
+	if is_instance_valid(_info_panel):
+		UiMotion.pulse_callout(_info_panel, Color(1.06, 1.03, 0.96, 1.0), 1.02)
+	if _selected_idx >= 0 and _selected_idx < _pin_buttons.size() and is_instance_valid(_pin_buttons[_selected_idx]):
+		UiMotion.pop_feedback(_pin_buttons[_selected_idx], 1.12)
 
 func _is_stage_playable(st_idx: int) -> bool:
 	return _era_cleared or st_idx <= _unlocked_max_idx
@@ -884,7 +899,7 @@ func _process(delta: float) -> void:
 			norm.y = clampf(norm.y, -1.0, 1.0)
 			target_off = Vector2(-norm.x * 8.0, -norm.y * 6.0)
 		var prev_off := _parallax_offset
-		_parallax_offset = _parallax_offset.lerp(target_off, clampf(delta * 5.0, 0.0, 1.0))
+		_parallax_offset = _parallax_offset.lerp(target_off, 1.0 - exp(-5.0 * delta))
 		if _parallax_offset.distance_squared_to(prev_off) > 0.02:
 			_map_tex_rect.offset_left = -14.0 + _parallax_offset.x
 			_map_tex_rect.offset_right = 14.0 + _parallax_offset.x

@@ -46,6 +46,7 @@ func _run_all() -> void:
 	await _test_reduced_motion_and_rapid_events()
 	await _test_singleplayer_nonblocking_integration()
 	await _test_multiplayer_authority_dedup_and_reconnect()
+	await _test_task4_sp_mp_card_timing_and_target_flow()
 
 	UiMotion.set_reduced_motion(false)
 	Engine.time_scale = 1.0
@@ -325,6 +326,84 @@ func _test_multiplayer_authority_dedup_and_reconnect() -> void:
 	tbl._on_vfx_event(stale_ev)
 	_check(tbl._combat_log_lines.size() == log_before_stale, "16c. Stale gen-1 MP event rejected after gen-2 match replacement")
 	_check(int(mp_dir.get_metrics().get("rejected_stale", 0)) >= 1, "16d. Stale MP event recorded in director metrics")
+
+	tbl.queue_free()
+	await process_frame
+
+
+func _test_task4_sp_mp_card_timing_and_target_flow() -> void:
+	# 17. Task 4: SP BattleTable3D _pace, staging/unstaging reversibility, and MP target_select/stage flow
+	var BtScript := preload("res://scripts/battle_table_3d.gd")
+	var bt := BtScript.new()
+	root.add_child(bt)
+	bt.start_3d_battle(
+		{"id": "stredovek", "name": "Bohemia", "suit": "CERVEN", "target": 180},
+		{"id": "CERVEN", "name": "Hearts", "back_tex": "res://assets/table/card_back.png"},
+		false,
+		{"stage_data": {"stage_idx": 0, "city_name": "Prague"}, "target_score": 180, "language": "en"}
+	)
+	await process_frame
+	bt.tutorial_mode = false
+	bt.is_practice_duel = false
+	bt.intro_animating = false
+	bt.busy_animating = false
+	bt.is_player_turn = true
+	bt.cards_tucked = false
+	bt.cam_view_mode = bt.CameraViewMode.CARDS
+
+	bt.apply_options({"game_pace": "fast", "language": "en"})
+	var sp_fast: float = bt._pace(0.40)
+	bt.apply_options({"game_pace": "normal", "language": "en"})
+	var sp_norm: float = bt._pace(0.40)
+	bt.apply_options({"game_pace": "relaxed", "language": "en"})
+	var sp_rel: float = bt._pace(0.40)
+	_check(sp_fast < sp_norm and sp_norm < sp_rel, "17a. BattleTable3D._pace observes fast < normal < relaxed")
+
+	if bt.player_hand.size() >= 2:
+		bt.player_hand[0]["suit"] = bt.active_suit_id
+		bt.player_hand[0]["rank"] = "8"
+		bt.player_hand[1]["suit"] = bt.active_suit_id
+		bt.player_hand[1]["rank"] = "8"
+		bt._toggle_stage_card(0)
+		_check(0 in bt.staged_card_indices, "17b. SP _toggle_stage_card stages card 0")
+		bt._toggle_stage_card(0)
+		_check(not (0 in bt.staged_card_indices), "17c. SP _toggle_stage_card unstages card 0 cleanly (reversible)")
+
+	bt.queue_free()
+	await process_frame
+
+	# MP stage + target_select through MpPresentationDirector
+	var tbl := MpTable.new()
+	root.add_child(tbl)
+	await process_frame
+	tbl._on_public_state({
+		"match_generation": 1,
+		"turn_seat": 0,
+		"active_suit": "CERVEN",
+		"pending_draw_stack": 0,
+		"deck_count": 24,
+		"match_over": false,
+		"top_card": {"suit": "CERVEN", "rank": "9", "edition": "NORMAL"},
+		"seats": [
+			{"seat_idx": 0, "name": "Host", "hp": 120, "max_hp": 120, "shields": 3, "hand_count": 2, "deck_count": 24, "alive": true, "char_id": "CHAR_GUILLOTINE", "sword_skin": "SWORD_RUNE", "mist_cloaked": false},
+			{"seat_idx": 1, "name": "Bot1", "hp": 120, "max_hp": 120, "shields": 3, "hand_count": 2, "deck_count": 24, "alive": true, "char_id": "CHAR_MONARCH", "sword_skin": "SWORD_RUNE", "mist_cloaked": false},
+			{"seat_idx": 2, "name": "Bot2", "hp": 120, "max_hp": 120, "shields": 3, "hand_count": 2, "deck_count": 24, "alive": true, "char_id": "CHAR_JESTER", "sword_skin": "SWORD_RUNE", "mist_cloaked": false},
+		],
+	})
+	tbl.my_seat = 0
+	tbl.my_hand = [
+		{"suit": "CERVEN", "rank": "8", "pts": 8, "edition": "NORMAL", "uid": 9101},
+		{"suit": "GULA", "rank": "8", "pts": 8, "edition": "NORMAL", "uid": 9102},
+	]
+	tbl._rebuild_local_hand_ui()
+	tbl._toggle_mp_stage_card(0)
+	_check(0 in tbl.selected_indices, "17d. MP _toggle_mp_stage_card stages card 0")
+	tbl._toggle_mp_stage_card(0)
+	_check(tbl.selected_indices.is_empty(), "17e. MP _toggle_mp_stage_card unstages card 0 cleanly")
+	tbl.select_mp_target(2)
+	_check(tbl.selected_target == 2, "17f. MP select_mp_target updates selected_target to 2")
+	var mp_dir := tbl.get_presentation_director()
+	_check(int(mp_dir.get_metrics().get("accepted", 0)) >= 3 and mp_dir.get_active_event_ids().is_empty(), "17g. MP stage & target_select events accepted and completed non-blockingly")
 
 	tbl.queue_free()
 	await process_frame

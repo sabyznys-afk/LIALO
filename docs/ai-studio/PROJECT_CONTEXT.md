@@ -1,13 +1,13 @@
 # LIALO — Project Context Snapshot
 
-**Last Updated:** 2026-12-07  
+**Last Updated:** 2026-12-08  
 **Active Version:** `Chronicles Expansion v0.4.3.1` (`export_presets.cfg`: `0.4.3.1`, Windows Desktop -> `build/windows/v0.4.3.1/LIALO.exe`)  
 **Branches:**
 - `main`: `v0.4.3` baseline (`efb8922`)
 - `fix/v0.4.3.1-tutorial-recovery`: `v0.4.3.1` playable tutorial recovery + `v0.5.0` / Phase 5b roadmap additions (`a558e72`)
 - `future-update`: parallel friend-contributed MP/Steam work queued for curated `v0.5.0` integration (`5c53667`)
-- `integration/v050-friend-updates`: historical Phase 5a/5b friend + tutorial integration complete (`3204a25` — `PHASE_5_IMPLEMENTATION_REPORT.md`)
-- `release/v0.5.0-visual-renaissance`: active `v0.5.0` branch (Phase 0 `VERIFIED`; Official **Phase 5 — Animation, Idle Personality & Card Combat Feel** implemented & `READY FOR REVIEW` in [`V050_IMPLEMENTATION_REPORT.md`](../../V050_IMPLEMENTATION_REPORT.md); Phases 1–4 art passes remain `NOT STARTED`)
+- `integration/v050-friend-updates`: closed Historical Pre-Phase 5 (Legacy Phase 5a/5b) friend + tutorial integration complete (`3204a25` — `PHASE_5_IMPLEMENTATION_REPORT.md`)
+- `release/v0.5.0-visual-renaissance`: active `v0.5.0` branch (Phase 0 `VERIFIED`; **Official `v0.5.0` Phase 5 — Animation, Idle Personality & Card Combat Feel**, Tasks 0–5 implemented & `READY FOR REVIEW` in [`V050_IMPLEMENTATION_REPORT.md`](../../V050_IMPLEMENTATION_REPORT.md); Phases 1–4 art passes remain `NOT STARTED` on this branch)
 
 ---
 
@@ -51,4 +51,4 @@
 1. **Headless Renderer (`--headless`):** Dummy renderer never emits `RenderingServer.frame_post_draw`; GPU capture scripts must run with `--rendering-driver opengl3`.
 2. **Large Coordinator Files:** `scripts/battle_table_3d.gd` (~21.4k lines) and `scripts/downpour_root.gd` (~9.2k lines) have high merge-conflict sensitivity; prefer extracting helper logic into modular scripts under `scripts/battle/` or `scripts/ui/`.
 3. **Interactive Window Focus:** Background automation shells without foreground window focus simulate clicks/keys via SceneTree/signal calls; human desktop feel-testing uses [`LIALO_TUTORIAL_PLAYTEST_GUIDE.md`](../../LIALO_TUTORIAL_PLAYTEST_GUIDE.md).
-4. **Immediate Roadmap (`TO-DO-LIST.md`):** Execute **LIALO `v0.5.0` Visual Renaissance** on `release/v0.5.0-visual-renaissance`: Phase 0 is `VERIFIED`, Official **Phase 5 (Animation, Idle Personality & Card Combat Feel)** is implemented & `READY FOR REVIEW` (`61/61` `verify_v050_phase5_motion.gd` + OpenGL QA, documented in [`V050_IMPLEMENTATION_REPORT.md`](../../V050_IMPLEMENTATION_REPORT.md)), while **Phases 1–4** (12-asset Vertical Slice, 29-rig art polish/rebuild, Environments, Cards/Relics/UI art) remain `NOT STARTED` and are required before locking the `v0.5.0-alpha` gate. Historical Phase 5a/5b (`integration/v050-friend-updates`) is closed (`PHASE_5_IMPLEMENTATION_REPORT.md`); `FR-004`–`FR-006` remain deferred post-`v0.5.0`.
+4. **Immediate Roadmap (`TO-DO-LIST.md`):** Execute **LIALO `v0.5.0` Visual Renaissance** on `release/v0.5.0-visual-renaissance`: Phase 0 is `VERIFIED`, **Official `v0.5.0` Phase 5 (Animation, Idle Personality & Card Combat Feel)** Tasks 0–5 are implemented & `READY FOR REVIEW` (pending human playtest + Phases 1–4 art lock), while **Phases 1–4** (12-asset Vertical Slice, 29-rig art polish/rebuild, Environments, Cards/Relics/UI art) remain `NOT STARTED` on this branch (friend's parallel `art/v0.5.0-art-renaissance` branch holds the art overhaul for post-Task-4 integration). Closed Historical Pre-Phase 5 (`integration/v050-friend-updates`) is archived in `PHASE_5_IMPLEMENTATION_REPORT.md`; `FR-004`–`FR-006` remain deferred post-`v0.5.0`.

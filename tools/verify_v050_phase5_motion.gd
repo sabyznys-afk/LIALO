@@ -56,8 +56,10 @@ func _run_all() -> void:
 	await _test_mp_battle_table_parity_and_cancel()
 	await _test_mp_authority_gameplay_parity()
 	await _test_cinematic_director_parity_and_cancel()
+	await _test_task4_shared_card_timing_and_dedup()
 
 	UiMotion.set_reduced_motion(false)
+	UiMotion.set_game_pace("normal")
 	Engine.time_scale = 1.0
 	MpAnim.clear_static_caches()
 	CinematicDirector.clear_static_caches()
@@ -556,3 +558,80 @@ func _test_cinematic_director_parity_and_cancel() -> void:
 
 	host.free()
 	print("  OK 5: CinematicDirector Reduced Motion parity & mid-cutscene cancellation verified")
+
+
+func _test_task4_shared_card_timing_and_dedup() -> void:
+	# 6a. UiMotion global game pace + fast < normal < relaxed ordering
+	UiMotion.set_game_pace("fast")
+	var d_fast := UiMotion.card_travel_duration(0.40)
+	var b_fast := UiMotion.card_beat_delay(0.20)
+	UiMotion.set_game_pace("normal")
+	var d_norm := UiMotion.card_travel_duration(0.40)
+	var b_norm := UiMotion.card_beat_delay(0.20)
+	UiMotion.set_game_pace("relaxed")
+	var d_rel := UiMotion.card_travel_duration(0.40)
+	var b_rel := UiMotion.card_beat_delay(0.20)
+	_check(d_fast < d_norm and d_norm < d_rel, "UiMotion.card_travel_duration obeys fast < normal < relaxed")
+	_check(b_fast < b_norm and b_norm < b_rel, "UiMotion.card_beat_delay obeys fast < normal < relaxed")
+	UiMotion.set_game_pace("normal")
+
+	# 6b. Production call sites observe fast < normal < relaxed: MpAnimFx & BattleTable3D
+	var host := Node3D.new()
+	root.add_child(host)
+	UiMotion.set_reduced_motion(false)
+	MpAnim.play_card_flight_arc(host, Vector3(-0.3, 0.2, 0.4), Vector3.ZERO, Color.RED, 2, "fast")
+	var fx_fast := host.get_node("MpCardFlightFx")
+	var mf_fast := float(fx_fast.get_meta("flight_dur", 0.0))
+	fx_fast.name = "MpCardFlightFxFast"
+	MpAnim.play_card_flight_arc(host, Vector3(-0.3, 0.2, 0.4), Vector3.ZERO, Color.RED, 2, "normal")
+	var fx_norm := host.get_node("MpCardFlightFx")
+	var mf_norm := float(fx_norm.get_meta("flight_dur", 0.0))
+	fx_norm.name = "MpCardFlightFxNorm"
+	MpAnim.play_card_flight_arc(host, Vector3(-0.3, 0.2, 0.4), Vector3.ZERO, Color.RED, 2, "relaxed")
+	var fx_rel := host.get_node("MpCardFlightFx")
+	var mf_rel := float(fx_rel.get_meta("flight_dur", 0.0))
+	_check(mf_fast < mf_norm and mf_norm < mf_rel, "MpAnimFx.play_card_flight_arc observes fast < normal < relaxed")
+
+	var av := Node3D.new()
+	host.add_child(av)
+	MpAnim.play_seat_hit_recoil(av, Vector3.ZERO, Vector3(0, 0, -1), 1.0, "fast")
+	var mr_fast := float(av.get_meta("_mp_recoil_dur", 0.0))
+	MpAnim.play_seat_hit_recoil(av, Vector3.ZERO, Vector3(0, 0, -1), 1.0, "normal")
+	var mr_norm := float(av.get_meta("_mp_recoil_dur", 0.0))
+	MpAnim.play_seat_hit_recoil(av, Vector3.ZERO, Vector3(0, 0, -1), 1.0, "relaxed")
+	var mr_rel := float(av.get_meta("_mp_recoil_dur", 0.0))
+	_check(mr_fast < mr_norm and mr_norm < mr_rel, "MpAnimFx.play_seat_hit_recoil observes fast < normal < relaxed")
+
+	# 6c. Rapid tween replacement & zero Y-drift on card stage/hop
+	var card_n := Node3D.new()
+	card_n.position = Vector3(0.0, 0.25, 0.0)
+	host.add_child(card_n)
+	var t1 := UiMotion.stage_card_3d_feedback(card_n, true, Vector3.ONE, "fast")
+	var t2 := UiMotion.stage_card_3d_feedback(card_n, false, Vector3.ONE, "fast")
+	var t3 := UiMotion.stage_card_3d_feedback(card_n, true, Vector3.ONE, "fast")
+	_check(t1 != null and not t1.is_valid(), "Rapid stage_card_3d_feedback kills prior tween #1")
+	_check(t2 != null and not t2.is_valid(), "Rapid stage_card_3d_feedback kills prior tween #2")
+	_check(t3 != null and t3.is_valid(), "Rapid stage_card_3d_feedback keeps only latest active tween #3")
+
+	var h1 := UiMotion.hop_card_3d(card_n, 1.0, false, "fast")
+	card_n.position.y = 0.99 # simulate mid-hop displacement before rapid second hop
+	var h2 := UiMotion.hop_card_3d(card_n, -1.0, true, "fast")
+	_check(h1 != null and not h1.is_valid(), "Rapid hop_card_3d kills prior hop tween")
+	_check(h2 != null and h2.is_valid(), "Rapid hop_card_3d keeps latest hop tween")
+	UiMotion.set_reduced_motion(true)
+	UiMotion.hop_card_3d(card_n, 1.0, false, "fast")
+	_check(absf(card_n.position.y - 0.25) < 0.001, "hop_card_3d preserves canonical base Y without upward drift")
+
+	# 6d. LobbyCardChoreographer Reduced Motion calm tableau
+	var choreo_script := preload("res://scripts/ui/lobby_card_choreographer.gd")
+	var choreo := choreo_script.new()
+	var ctrl_host := Control.new()
+	host.add_child(ctrl_host)
+	var changed_rm := choreo.advance(10.0, Vector2(1280, 720), ctrl_host)
+	_check(not changed_rm, "LobbyCardChoreographer does not auto-cycle or churn physics under Reduced Motion")
+
+	UiMotion.set_reduced_motion(false)
+	MpAnim.clear_static_caches()
+	host.queue_free()
+	await process_frame
+	print("  OK 6: Task 4 shared semantic timing, tween dedup, and Lobby calm mode verified")

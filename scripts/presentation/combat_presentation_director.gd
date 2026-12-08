@@ -60,6 +60,7 @@ const EVENT_TYPE_PRIORITIES: Dictionary = {
 	"stage_card": PRIORITY_ANTICIPATION,
 	"unstage_card": PRIORITY_ANTICIPATION,
 	"launch_stack": PRIORITY_ANTICIPATION,
+	"target_select": PRIORITY_ANTICIPATION,
 	"thinking": PRIORITY_ANTICIPATION,
 	"anticipation": PRIORITY_ANTICIPATION,
 	# Priority 1 — Idle Personality / Ambient Cue
@@ -95,6 +96,7 @@ const DEFAULT_CANCELLATION_GROUPS: Dictionary = {
 	"stage_card": "hand_stage",
 	"unstage_card": "hand_stage",
 	"launch_stack": "hand_stage",
+	"target_select": "target_select",
 	"thinking": "combat_action",
 	"anticipation": "combat_action",
 	"idle_personality": "idle_layer",
