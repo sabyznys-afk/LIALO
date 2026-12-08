@@ -924,7 +924,7 @@ def main() -> None:
     key_art_sources = [
         (ROOT / "icon.png", "icon.png"),
         (ROOT / "assets" / "lobby" / "title_lialo.png", "title_lialo.png"),
-        (ROOT / "assets" / "lobby" / "menu_bg.png", "menu_bg.png"),
+        (ROOT / "assets" / "ui" / "lobby_tavern_handdrawn.png", "lobby_tavern_handdrawn.png"),
         (ROOT / "assets" / "lobby" / "sign_wood.png", "sign_wood.png"),
     ]
     for src, dst_name in key_art_sources:

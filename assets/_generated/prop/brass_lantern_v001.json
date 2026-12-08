@@ -1,0 +1,41 @@
+{
+  "asset_id": "brass_lantern_v001",
+  "file": "assets/_generated/prop/brass_lantern_v001.png",
+  "time": "2026-12-08T13:32:49+00:00",
+  "provider": "local ComfyUI http://127.0.0.1:8188",
+  "model": "DreamShaperXL_Lightning.safetensors",
+  "ip_adapter": null,
+  "kind": "prop",
+  "character": null,
+  "user_prompt": "ornate brass candle lantern with horn windows and a ring handle",
+  "full_prompt": "single isolated object, centered, whole object visible, plain flat light grey background, no floor, ornate brass candle lantern with horn windows and a ring handle, hand-coloured woodcut print, bold carved ink contours, cross-hatching in shadows, muted earthy washes, aged parchment paper texture, warm candlelight, antique gold accents, central european engraving, masterpiece illustration",
+  "negative_prompt": "photo, photorealistic, 3d render, cgi, plastic, glossy, neon, oversaturated, anime, manga, chibi, text, letters, words, watermark, signature, logo, speech bubble, frame, border, blurry, lowres, deformed hands, extra fingers, extra limbs, bad anatomy, duplicate face, scenery, table, floor, shadow, multiple objects",
+  "settings": {
+    "seed": 303,
+    "size": [
+      1024,
+      1024
+    ],
+    "steps": 7,
+    "cfg": 2.0,
+    "sampler": "dpmpp_sde",
+    "scheduler": "karras",
+    "ref_weight": 0.6,
+    "init": null,
+    "denoise": 1.0,
+    "background_removal": "isnet-general-use"
+  },
+  "references": [],
+  "prompt_id": "4c2c7511-450c-49a5-9025-62a4bedd6b5b",
+  "seconds": 34.5,
+  "cost_usd": 0.0,
+  "transparent": true,
+  "validation": {
+    "width": 1024,
+    "height": 1024,
+    "mode": "RGBA",
+    "ok": true,
+    "problems": []
+  },
+  "review": "UNREVIEWED"
+}

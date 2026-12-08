@@ -1,0 +1,10 @@
+{
+  "id": "exp_unnamed_scribe",
+  "display_name": "The Unnamed Scribe",
+  "role": "mysterious scribe",
+  "identity": "The Unnamed Scribe, the mysterious scribe: faceless hooded figure, black hood with only two faint glowing eyes, dark layered robes with leather straps, writing with a quill on a parchment scroll.",
+  "sd_prompt": "faceless hooded figure, black hood with only two faint glowing eyes, dark layered robes with leather straps, writing with a quill on a parchment scroll",
+  "refs": [
+    "art_src/refs/exp_unnamed_scribe.png"
+  ]
+}

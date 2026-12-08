@@ -1,0 +1,10 @@
+{
+  "id": "rim_caesar",
+  "display_name": "Caesar",
+  "role": "Roman dictator",
+  "identity": "Caesar, the Roman dictator: lean ageing Roman general, short grey hair, gold laurel wreath, stern face, crimson cloak over dark muscled cuirass, dark garnet signet ring.",
+  "sd_prompt": "lean ageing Roman general, short grey hair, gold laurel wreath, stern face, crimson cloak over dark muscled cuirass, dark garnet signet ring",
+  "refs": [
+    "art_src/refs/rim_caesar.png"
+  ]
+}

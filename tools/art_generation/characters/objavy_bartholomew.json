@@ -1,0 +1,10 @@
+{
+  "id": "objavy_bartholomew",
+  "display_name": "Bartholomew",
+  "role": "pirate navigator",
+  "identity": "Bartholomew, the pirate navigator: gaunt older pirate with weathered face, battered brown tricorn, dark leather coat, glowing teal compass.",
+  "sd_prompt": "gaunt older pirate with weathered face, battered brown tricorn, dark leather coat, glowing teal compass",
+  "refs": [
+    "art_src/refs/objavy_bartholomew.png"
+  ]
+}

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ds5inx6yagqsl"
-path="res://.godot/imported/title_downpour.png-c46bdef4a4dfd9d16930ce2d74fd2bc4.ctex"
+uid="uid://ba61ewfimp4u3"
+path="res://.godot/imported/caesar_portrait_v001.png-baedafd26f70051f338f8cf92a2d72e3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/lobby/title_downpour.png"
-dest_files=["res://.godot/imported/title_downpour.png-c46bdef4a4dfd9d16930ce2d74fd2bc4.ctex"]
+source_file="res://assets/_generated/portrait/caesar_portrait_v001.png"
+dest_files=["res://.godot/imported/caesar_portrait_v001.png-baedafd26f70051f338f8cf92a2d72e3.ctex"]
 
 [params]
 

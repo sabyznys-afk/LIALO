@@ -1,0 +1,10 @@
+{
+  "id": "stredovek_bohus",
+  "display_name": "Bohus",
+  "role": "Bohemian man-at-arms",
+  "identity": "Bohus, the Bohemian man-at-arms: grizzled bearded medieval soldier in chainmail coif, steel pauldrons, brown surcoat, battle axe, glowing amber amulet.",
+  "sd_prompt": "grizzled bearded medieval soldier in chainmail coif, steel pauldrons, brown surcoat, battle axe, glowing amber amulet",
+  "refs": [
+    "art_src/refs/stredovek_bohus.png"
+  ]
+}

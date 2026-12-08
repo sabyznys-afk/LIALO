@@ -1,0 +1,10 @@
+{
+  "id": "prohibicia_capone",
+  "display_name": "Capone",
+  "role": "crime boss",
+  "identity": "Capone, the crime boss: heavy-set 1920s gangster, white fedora, charcoal pinstripe suit, red rose boutonniere, Thompson submachine gun.",
+  "sd_prompt": "heavy-set 1920s gangster, white fedora, charcoal pinstripe suit, red rose boutonniere, Thompson submachine gun",
+  "refs": [
+    "art_src/refs/prohibicia_capone.png"
+  ]
+}

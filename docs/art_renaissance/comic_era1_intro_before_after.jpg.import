@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d30nblrxssgtf"
-path="res://.godot/imported/menu_bg.png-c0ee0b4968deef6ef7e904877deac426.ctex"
+uid="uid://dv26i8v34umxq"
+path="res://.godot/imported/comic_era1_intro_before_after.jpg-b3acfe54011dee3fc7d3c40c233b3ec1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/lobby/menu_bg.png"
-dest_files=["res://.godot/imported/menu_bg.png-c0ee0b4968deef6ef7e904877deac426.ctex"]
+source_file="res://docs/art_renaissance/comic_era1_intro_before_after.jpg"
+dest_files=["res://.godot/imported/comic_era1_intro_before_after.jpg-b3acfe54011dee3fc7d3c40c233b3ec1.ctex"]
 
 [params]
 

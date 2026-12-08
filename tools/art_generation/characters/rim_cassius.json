@@ -1,0 +1,10 @@
+{
+  "id": "rim_cassius",
+  "display_name": "Cassius",
+  "role": "Roman legionary conspirator",
+  "identity": "Cassius, the Roman legionary conspirator: battle-hardened Roman soldier, short grey hair, lorica segmentata steel armour, crimson cloak, crested helmet held at hip, dark garnet ring.",
+  "sd_prompt": "battle-hardened Roman soldier, short grey hair, lorica segmentata steel armour, crimson cloak, crested helmet held at hip, dark garnet ring",
+  "refs": [
+    "art_src/refs/rim_cassius.png"
+  ]
+}

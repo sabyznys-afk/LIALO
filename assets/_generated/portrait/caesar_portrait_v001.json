@@ -1,0 +1,46 @@
+{
+  "asset_id": "caesar_portrait_v001",
+  "file": "assets/_generated/portrait/caesar_portrait_v001.png",
+  "time": "2026-12-08T13:30:39+00:00",
+  "provider": "local ComfyUI http://127.0.0.1:8188",
+  "model": "DreamShaperXL_Lightning.safetensors",
+  "ip_adapter": "ip-adapter_sdxl_vit-h.safetensors",
+  "kind": "portrait",
+  "character": "rim_caesar",
+  "user_prompt": "",
+  "full_prompt": "bust portrait of one character, head and shoulders, three-quarter view, plain parchment background, lean ageing Roman general, short grey hair, gold laurel wreath, stern face, crimson cloak over dark muscled cuirass, dark garnet signet ring. , hand-coloured woodcut print, bold carved ink contours, cross-hatching in shadows, muted earthy washes, aged parchment paper texture, warm candlelight, antique gold accents, central european engraving, masterpiece illustration",
+  "negative_prompt": "photo, photorealistic, 3d render, cgi, plastic, glossy, neon, oversaturated, anime, manga, chibi, text, letters, words, watermark, signature, logo, speech bubble, frame, border, blurry, lowres, deformed hands, extra fingers, extra limbs, bad anatomy, duplicate face",
+  "settings": {
+    "seed": 101,
+    "size": [
+      896,
+      1152
+    ],
+    "steps": 7,
+    "cfg": 2.0,
+    "sampler": "dpmpp_sde",
+    "scheduler": "karras",
+    "ref_weight": 0.6,
+    "init": null,
+    "denoise": 1.0,
+    "background_removal": null
+  },
+  "references": [
+    {
+      "path": "D:/downpour-godot-art/art_src/refs/rim_caesar.png",
+      "sha256": "cb1eeaacf754cd0a"
+    }
+  ],
+  "prompt_id": "0ea14d15-da35-49b2-adcd-8014d65d5672",
+  "seconds": 131.0,
+  "cost_usd": 0.0,
+  "transparent": false,
+  "validation": {
+    "width": 1024,
+    "height": 1317,
+    "mode": "RGB",
+    "ok": true,
+    "problems": []
+  },
+  "review": "UNREVIEWED"
+}

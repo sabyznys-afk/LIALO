@@ -1,0 +1,10 @@
+{
+  "id": "stredovek_enrico",
+  "display_name": "Enrico",
+  "role": "Venetian masked agent",
+  "identity": "Enrico, the Venetian masked agent: figure in a black hood and gilded Venetian plague-doctor style mask, dark red and gold brocade doublet, letters and a sealed book.",
+  "sd_prompt": "figure in a black hood and gilded Venetian plague-doctor style mask, dark red and gold brocade doublet, letters and a sealed book",
+  "refs": [
+    "art_src/refs/stredovek_enrico.png"
+  ]
+}

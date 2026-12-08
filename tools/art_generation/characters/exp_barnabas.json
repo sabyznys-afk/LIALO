@@ -1,0 +1,10 @@
+{
+  "id": "exp_barnabas",
+  "display_name": "Barnabas",
+  "role": "wealthy baron",
+  "identity": "Barnabas, the wealthy baron: plump smiling middle-aged nobleman, burgundy velvet cap, crimson and gold brocade robe, heavy gold chain medallion, coins and a goblet.",
+  "sd_prompt": "plump smiling middle-aged nobleman, burgundy velvet cap, crimson and gold brocade robe, heavy gold chain medallion, coins and a goblet",
+  "refs": [
+    "art_src/refs/exp_barnabas.png"
+  ]
+}

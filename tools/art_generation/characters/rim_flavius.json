@@ -1,0 +1,10 @@
+{
+  "id": "rim_flavius",
+  "display_name": "Flavius",
+  "role": "Roman officer",
+  "identity": "Flavius, the Roman officer: grim grey-haired Roman officer, crimson cloak, scale armour, holding a scroll case.",
+  "sd_prompt": "grim grey-haired Roman officer, crimson cloak, scale armour, holding a scroll case",
+  "refs": [
+    "art_src/refs/rim_flavius.png"
+  ]
+}

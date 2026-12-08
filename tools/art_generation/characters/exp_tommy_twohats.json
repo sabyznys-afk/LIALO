@@ -1,0 +1,10 @@
+{
+  "id": "exp_tommy_twohats",
+  "display_name": "Tommy Two-Hats",
+  "role": "clumsy high roller",
+  "identity": "Tommy Two-Hats, the clumsy high roller: grinning 1920s gambler, two stacked hats (grey fedora on a burgundy bowler) with a playing card in the band, navy pinstripe three-piece suit, red tie, poker chips and cards.",
+  "sd_prompt": "grinning 1920s gambler, two stacked hats (grey fedora on a burgundy bowler) with a playing card in the band, navy pinstripe three-piece suit, red tie, poker chips and cards",
+  "refs": [
+    "art_src/refs/exp_tommy_twohats.png"
+  ]
+}
