@@ -71,7 +71,8 @@ const START_SHIELDS := 15
 const START_GOLD := 25
 const START_HAND_SIZE := 6
 const TURN_TIMEOUT_SEC := 35.0
-const TURN_TIMEOUT_MIN := 30.0
+const TURN_TIMEOUT_1V1_SEC := 22.0
+const TURN_TIMEOUT_MIN := 20.0
 const TURN_TIMEOUT_MAX := 45.0
 const PARRY_WINDOW_SEC := 2.6
 
@@ -114,6 +115,11 @@ const CHARACTERS := [
 		"desc": "Hooded iron duelist with cyan visor & heavy steel pauldrons.",
 		"glb": "res://assets/models/mp/mp_char_guillotine.glb",
 		"default_arch": "GUILLOTINE_ACES",
+		"passive_id": "PASSIVE_EXECUTIONER",
+		"passive_name": "Headsman's Momentum",
+		"passive_name_cs": "Katův rozmach",
+		"passive_desc": "2+ Ace/Knight slams or Executions deal +8 DMG (+12 Exec) & grant +6 Shield.",
+		"passive_desc_cs": "Komba 2+ Es/Rytířů či Popravy dají +8 zranění (+12 u Popravy) a +6 štítu.",
 		"col": Color(0.32, 0.88, 1.0),
 	},
 	{
@@ -124,6 +130,11 @@ const CHARACTERS := [
 		"desc": "Crowned gilded noble wearing a Venetian porcelain half-mask.",
 		"glb": "res://assets/models/mp/mp_char_monarch.glb",
 		"default_arch": "MIRROR_MONARCH",
+		"passive_id": "PASSIVE_MONARCH",
+		"passive_name": "Royal Counter",
+		"passive_name_cs": "Královský odvetný kryt",
+		"passive_desc": "Starts with +10 Shield. Successful Parry deals +10 DMG & draws +1 card.",
+		"passive_desc_cs": "Začíná s +10 štíty. Úspěšné odražení způsobí +10 zranění a lízne +1 kartu.",
 		"col": Color(1.0, 0.78, 0.28),
 	},
 	{
@@ -134,6 +145,11 @@ const CHARACTERS := [
 		"desc": "Horned harlequin trickster with brass bells & grinning mask.",
 		"glb": "res://assets/models/mp/mp_char_jester.glb",
 		"default_arch": "CHAOS_JESTER",
+		"passive_id": "PASSIVE_JESTER",
+		"passive_name": "Fool's Gambit",
+		"passive_name_cs": "Šaškův gambit",
+		"passive_desc": "Once/turn on Wild/Power/Thief play: +6 Chaos DMG to target & +5 Gold.",
+		"passive_desc_cs": "1× za tah při Svršku/Mocné/Zloději: +6 zranění cíli a +5 zlata.",
 		"col": Color(0.95, 0.42, 0.78),
 	},
 	{
@@ -144,6 +160,11 @@ const CHARACTERS := [
 		"desc": "High-collared dark shadow-forged war-cloak & cracked silver visor.",
 		"glb": "res://assets/models/mp/mp_char_mistblade.glb",
 		"default_arch": "MISTBLADE_DUELIST",
+		"passive_id": "PASSIVE_MISTBLADE",
+		"passive_name": "Shroud Strike",
+		"passive_name_cs": "Úder z mlhy",
+		"passive_desc": "Playing any KNIGHT card grants +6 Shield & +5 piercing HP DMG.",
+		"passive_desc_cs": "Zahrání libovolné karty RYTÍŘE přidá +6 štítu a +5 průrazného zranění do HP.",
 		"col": Color(0.45, 0.94, 0.80),
 	},
 ]
@@ -553,3 +574,36 @@ static func evaluate_mp_bounties(bounties_state: Dictionary, event_ctx: Dictiona
 				newly.append(bid)
 		st[bid] = rec
 	return {"state": st, "newly_completed": newly}
+
+
+static func get_character_passive(char_id: String, lang: String = "") -> Dictionary:
+	var c := get_character(char_id)
+	var cid := str(c.get("id", "CHAR_GUILLOTINE"))
+	var cname := ""
+	var pname := ""
+	var pdesc := ""
+	match cid:
+		"CHAR_MONARCH":
+			cname = LialoI18n.tr_text("Parry Monarch", "Panovník", lang)
+			pname = LialoI18n.tr_text("Royal Counter", "Královský odvetný kryt", lang)
+			pdesc = LialoI18n.tr_text("Starts with +10 Shield. Successful Parry deals +10 DMG & draws +1 card.", "Začíná s +10 štíty. Úspěšné odražení způsobí +10 zranění a lízne +1 kartu.", lang)
+		"CHAR_JESTER":
+			cname = LialoI18n.tr_text("Chaos Jester", "Šašek chaosu", lang)
+			pname = LialoI18n.tr_text("Fool's Gambit", "Šaškův gambit", lang)
+			pdesc = LialoI18n.tr_text("Once/turn on Wild/Power/Thief play: +6 Chaos DMG to target & +5 Gold.", "1× za tah při Svršku/Mocné/Zloději: +6 zranění cíli a +5 zlata.", lang)
+		"CHAR_MISTBLADE":
+			cname = LialoI18n.tr_text("Mistblade Shadow", "Rytíř mlhy", lang)
+			pname = LialoI18n.tr_text("Shroud Strike", "Úder z mlhy", lang)
+			pdesc = LialoI18n.tr_text("Playing any KNIGHT card grants +6 Shield & +5 piercing HP DMG.", "Zahrání libovolné karty RYTÍŘE přidá +6 štítu a +5 průrazného zranění do HP.", lang)
+		_:
+			cname = LialoI18n.tr_text("Executioner", "Kat", lang)
+			pname = LialoI18n.tr_text("Headsman's Momentum", "Katův rozmach", lang)
+			pdesc = LialoI18n.tr_text("2+ Ace/Knight slams or Executions deal +8 DMG (+12 Exec) & grant +6 Shield.", "Komba 2+ Es/Rytířů či Popravy dají +8 zranění (+12 u Popravy) a +6 štítu.", lang)
+	return {
+		"character_id": cid,
+		"char_name": cname,
+		"passive_id": str(c.get("passive_id", "PASSIVE_EXECUTIONER")),
+		"name": pname,
+		"desc": pdesc,
+		"col": c.get("col", Color(0.96, 0.84, 0.44)),
+	}

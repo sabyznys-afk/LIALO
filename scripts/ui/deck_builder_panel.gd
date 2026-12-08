@@ -125,6 +125,8 @@ var _interactive_tut_step: int = 0
 var _lesson4_active: bool = false
 var _lesson4_dir: TutorialDirector = null
 var _lesson4_hint_on: bool = false
+var _lesson4_paused: bool = false
+var _lesson4_feedback_text: String = ""
 var _spirko_celebrate_t: float = 0.0
 var _spirko_avatar: Control
 var _motes: Array[Dictionary] = []
@@ -187,7 +189,7 @@ func setup_builder(prof: Dictionary, lang: String = "en", card_face_cache: Dicti
 	_editing_seal_slot = -1
 	_sanitize_local_loadout()
 	if _selected_guide.is_empty():
-		_select_card_for_guide("CERVEN_10", false)
+		_select_card_for_guide("CERVEN_10", false, "card", false)
 	_rebuild_ui()
 
 
@@ -205,6 +207,8 @@ func start_guided_lesson_4(lang: String = "en") -> void:
 	_lesson4_active = true
 	_interactive_tut_active = false
 	_lesson4_hint_on = false
+	_lesson4_paused = false
+	_lesson4_feedback_text = ""
 	if _lesson4_dir == null:
 		_lesson4_dir = TutorialDirector.new()
 	_lesson4_dir.start_lesson("TUT_4_FIRST_DECK")
@@ -212,17 +216,41 @@ func start_guided_lesson_4(lang: String = "en") -> void:
 	_rebuild_ui()
 
 
-func _notify_lesson4_action(act: String) -> void:
+func _can_perform_lesson4_action(act: String) -> bool:
 	if not _lesson4_active or _lesson4_dir == null:
-		return
+		return true
+	if _lesson4_paused:
+		_lesson4_feedback_text = _tr("Lesson 4 is paused — click Resume to continue.", "Lekce 4 je pozastavena — klikni na Obnovit.")
+		_rebuild_ui(false)
+		return false
 	var chk := _lesson4_dir.validate_attempt({"action": act}, _lang)
 	if bool(chk.get("accepted", false)):
+		return true
+	var spam := bool(chk.get("suppressed_spam", false))
+	if not spam:
+		sfx_requested.emit("error")
+	_lesson4_feedback_text = str(chk.get("nudge_body", ""))
+	if _lesson4_dir.hint_shown:
+		_lesson4_hint_on = true
+	if not spam:
+		_rebuild_ui(false)
+	return false
+
+
+func _notify_lesson4_action(act: String) -> void:
+	if not _lesson4_active or _lesson4_dir == null or _lesson4_paused:
+		return
+	var chk := _lesson4_dir.validate_attempt({"action": act}, _lang)
+	if bool(chk.get("accepted", false)) and bool(chk.get("advances_step", true)):
 		_lesson4_dir.current_step_idx += 1
 		_lesson4_hint_on = false
+		_lesson4_feedback_text = ""
 		_spirko_celebrate_t = 1.0
 		if _lesson4_dir.current_step_idx == 1:
+			_current_step = 1
+		elif _lesson4_dir.current_step_idx == 2:
 			_current_step = 2
-		elif _lesson4_dir.current_step_idx >= 3:
+		elif _lesson4_dir.current_step_idx >= _lesson4_dir.get_step_count():
 			_lesson4_active = false
 			TutorialDirector.mark_lesson_completed(_profile, "TUT_4_FIRST_DECK")
 			_sync_and_save()
@@ -232,8 +260,9 @@ func _notify_lesson4_action(act: String) -> void:
 func _skip_interactive_tutorial() -> void:
 	_interactive_tut_active = false
 	_lesson4_active = false
+	_lesson4_paused = false
+	_lesson4_feedback_text = ""
 	_tut_done_flags = [true, true, true, true, true]
-	tutorial_completed.emit()
 	_rebuild_ui()
 
 
@@ -443,13 +472,18 @@ func _animate_save_flare(ctrl: Control) -> void:
 	UiMotion.pop_feedback(ctrl, 1.05)
 
 
-func _select_card_for_guide(key: String, is_power: bool, custom_kind: String = "card") -> void:
+func _select_card_for_guide(key: String, is_power: bool, custom_kind: String = "card", from_user: bool = false) -> void:
 	_selected_guide = {"key": key, "is_power": is_power, "kind": custom_kind}
 	if is_instance_valid(_guide_box):
 		_populate_selected_card_guide(_guide_box)
+	if from_user and _lesson4_active and _lesson4_dir != null and _lesson4_dir.current_step_idx == 0:
+		_notify_lesson4_action("card_inspected")
+		call_deferred("_rebuild_ui", false)
 
 
 func _apply_beginner_preset(preset: Dictionary) -> void:
+	if not _can_perform_lesson4_action("preset_applied"):
+		return
 	sfx_requested.emit("ui_click")
 	_profile["selected_build_id"] = str(preset.get("build_id", "GUILLOTINE_ACES"))
 	var ce: Dictionary = (_profile.get("card_editions", {}) as Dictionary).duplicate()
@@ -511,7 +545,7 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		var spec := _lesson4_dir.get_current_step_spec(_lang)
 		var tut_pan := PanelContainer.new()
 		tut_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tut_pan.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.14, 0.18, 0.96), Color(0.45, 0.85, 0.96), 10, 10))
+		tut_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, COL_GOLD_BORDER, 10, 10))
 		_content_vb.add_child(tut_pan)
 
 		var tvb := VBoxContainer.new()
@@ -524,7 +558,7 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		t_badge.text = str(spec.get("badge", "LESSON 4"))
 		t_badge.add_theme_font_override("font", _font_disp)
 		t_badge.add_theme_font_size_override("font_size", 12)
-		t_badge.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
+		t_badge.add_theme_color_override("font_color", COL_GOLD_TEXT)
 		thb.add_child(t_badge)
 		var t_title := Label.new()
 		t_title.text = str(spec.get("title", ""))
@@ -546,6 +580,22 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		)
 		thb.add_child(th_btn)
 
+		var t_pause := Button.new()
+		t_pause.name = "Lesson4PauseBtn"
+		t_pause.text = _tr("Resume", "Obnovit") if _lesson4_paused else _tr("Pause", "Pauza")
+		t_pause.custom_minimum_size = Vector2(78, 26)
+		LialoTheme.apply_button(t_pause, LialoTheme.BORDER_BRONZE, false, 11, 4)
+		t_pause.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_lesson4_paused = not _lesson4_paused
+			if _lesson4_dir != null:
+				_lesson4_dir.paused = _lesson4_paused
+			if not _lesson4_paused:
+				_lesson4_feedback_text = ""
+			_rebuild_ui()
+		)
+		thb.add_child(t_pause)
+
 		var t_skip := Button.new()
 		t_skip.text = _tr("Skip", "Přeskočit")
 		t_skip.custom_minimum_size = Vector2(82, 26)
@@ -557,13 +607,27 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		thb.add_child(t_skip)
 
 		var t_body := Label.new()
-		t_body.text = str(spec.get("prompt", "")) + (("\n✦ " + str(spec.get("hint", ""))) if _lesson4_hint_on else "")
+		var body_str := str(spec.get("prompt", "")) + (("\n✦ " + str(spec.get("hint", ""))) if _lesson4_hint_on else "")
+		if _lesson4_paused:
+			body_str = _tr("[Paused] ", "[Pozastaveno] ") + body_str
+		t_body.text = body_str
 		t_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t_body.add_theme_font_override("font", _font_body)
 		t_body.add_theme_font_size_override("font_size", 12)
 		t_body.add_theme_color_override("font_color", COL_PARCHMENT)
 		tvb.add_child(t_body)
+
+		if _lesson4_feedback_text != "":
+			var t_fb := Label.new()
+			t_fb.name = "Lesson4FeedbackLbl"
+			t_fb.text = "▸ " + _lesson4_feedback_text
+			t_fb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			t_fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			t_fb.add_theme_font_override("font", _font_body)
+			t_fb.add_theme_font_size_override("font_size", 12)
+			t_fb.add_theme_color_override("font_color", Color(0.98, 0.78, 0.34))
+			tvb.add_child(t_fb)
 
 	# 2. Top Navigation + Beginner Presets + Practice Duel Strip
 	var nav_pan := PanelContainer.new()
@@ -606,6 +670,8 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		_attach_button_hover(btn, 1.02)
 		var sid_cap := sid
 		btn.pressed.connect(func():
+			if not _can_perform_lesson4_action("preset_applied"):
+				return
 			sfx_requested.emit("ui_click")
 			_go_to_step(sid_cap)
 		)
@@ -645,6 +711,8 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 	LialoTheme.apply_button(test_btn, Color(0.38, 0.88, 0.56), true, 12, 8)
 	_attach_button_hover(test_btn, 1.03)
 	test_btn.pressed.connect(func():
+		if not _can_perform_lesson4_action("practice_duel"):
+			return
 		sfx_requested.emit("ui_click")
 		_sync_and_save()
 		_notify_lesson4_action("practice_duel")
@@ -1059,6 +1127,8 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 		_attach_button_hover(btn, 1.02)
 		var bid_cap: String = bid
 		btn.pressed.connect(func():
+			if not _can_perform_lesson4_action("preset_applied"):
+				return
 			sfx_requested.emit("ui_click")
 			_profile["selected_build_id"] = bid_cap
 			var bdata := Catalog.get_deck_build(bid_cap)
@@ -1133,8 +1203,14 @@ func _build_step_1_base_cards(parent: VBoxContainer, _sel_build_id: String) -> v
 			var ed_cap: String = ed
 			cyc_btn.mouse_entered.connect(func(): _select_card_for_guide(ck_cap, false))
 			cyc_btn.pressed.connect(func():
+				if _lesson4_active and _lesson4_dir != null and _lesson4_dir.current_step_idx == 0:
+					sfx_requested.emit("ui_click")
+					_select_card_for_guide(ck_cap, false, "card", true)
+					return
+				if not _can_perform_lesson4_action("class_changed"):
+					return
 				sfx_requested.emit("ui_click")
-				_select_card_for_guide(ck_cap, false)
+				_select_card_for_guide(ck_cap, false, "card", true)
 				var cur_i: int = CLASS_CYCLE.find(ed_cap)
 				var next_ed: String = CLASS_CYCLE[(cur_i + 1) % CLASS_CYCLE.size()]
 				var cdict: Dictionary = (_profile.get("card_editions", {}) as Dictionary).duplicate()
@@ -1209,7 +1285,13 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		var ul_cap: bool = unlocked
 		row_btn.mouse_entered.connect(func(): _select_card_for_guide(pid_cap, true))
 		row_btn.pressed.connect(func():
-			_select_card_for_guide(pid_cap, true)
+			if _lesson4_active and _lesson4_dir != null and _lesson4_dir.current_step_idx == 0:
+				sfx_requested.emit("ui_click")
+				_select_card_for_guide(pid_cap, true, "card", true)
+				return
+			if not _can_perform_lesson4_action("power_equipped"):
+				return
+			_select_card_for_guide(pid_cap, true, "card", true)
 			if not ul_cap:
 				sfx_requested.emit("error")
 				if is_instance_valid(_status_toast):
@@ -1349,7 +1431,7 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 		var ul_cap := ul
 		rb.mouse_entered.connect(func(): _select_card_for_guide(rid_cap, false, "relic"))
 		rb.pressed.connect(func():
-			_select_card_for_guide(rid_cap, false, "relic")
+			_select_card_for_guide(rid_cap, false, "relic", true)
 			if not ul_cap:
 				sfx_requested.emit("error")
 				return
@@ -1385,6 +1467,8 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 	save_btn.custom_minimum_size = Vector2(128, 36)
 	LialoTheme.apply_button(save_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 12, 8)
 	save_btn.pressed.connect(func():
+		if not _can_perform_lesson4_action("deck_saved"):
+			return
 		sfx_requested.emit("ui_click")
 		var dname := _deck_name_edit.text.strip_edges() if is_instance_valid(_deck_name_edit) else ""
 		if dname.is_empty():

@@ -53,6 +53,7 @@ var private_create_btn: Button
 var private_join_btn: Button
 var room_code_edit: LineEdit
 var _entry_deck_lbl: Label
+var _entry_champ_btn: Button
 var _entry_deck_btn: Button
 var _back_menu_btn: Button
 
@@ -90,6 +91,7 @@ var _chat_lines: Array[String] = []
 
 var ready_btn: Button
 var start_btn: Button
+var _room_champ_btn: Button
 var _room_deck_btn: Button
 var _local_ready: bool = true
 
@@ -169,6 +171,13 @@ func _ready() -> void:
 func _on_language_changed_mp(new_lang: String) -> void:
 	_lang = LialoI18n.normalize_language(new_lang)
 	_refresh_entry_ip_readout()
+	if is_instance_valid(_back_menu_btn):
+		_back_menu_btn.text = _tr_mp("BACK TO MENU", "ZPĚT DO MENU")
+	if is_instance_valid(_entry_deck_btn):
+		_entry_deck_btn.text = _tr_mp("EDIT DECK", "UPRAVIT BALÍČEK")
+	if is_instance_valid(_room_deck_btn):
+		_room_deck_btn.text = _tr_mp("EDIT DECK", "BALÍČEK")
+	_push_deck_update()
 	_refresh_controls()
 
 
@@ -344,12 +353,12 @@ func _build_ui() -> void:
 	_main_panel = PanelContainer.new()
 	_main_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_main_panel.anchor_left = 0.08; _main_panel.anchor_right = 0.92
-	_main_panel.anchor_top = 0.06; _main_panel.anchor_bottom = 0.94
-	_main_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.065, 0.048, 0.038, 0.96), Color(0.76, 0.58, 0.26, 0.90), 2, 14, 18))
+	_main_panel.anchor_top = 0.035; _main_panel.anchor_bottom = 0.965
+	_main_panel.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.065, 0.048, 0.038, 0.96), Color(0.76, 0.58, 0.26, 0.90), 2, 14, 14))
 	add_child(_main_panel)
 
 	var root_vb := VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 14)
+	root_vb.add_theme_constant_override("separation", 10)
 	_main_panel.add_child(root_vb)
 
 	# 1. SLIM TOP HEADER (Title + Connection Pill + [⚙ Advanced])
@@ -591,10 +600,20 @@ func _build_entry_view(parent: VBoxContainer) -> void:
 	_entry_deck_lbl = Label.new()
 	_entry_deck_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entry_deck_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_entry_deck_lbl.clip_text = true
+	_entry_deck_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_apply_font(_entry_deck_lbl, false)
 	_entry_deck_lbl.add_theme_font_size_override("font_size", 14)
 	_entry_deck_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
 	foot_hb.add_child(_entry_deck_lbl)
+
+	_entry_champ_btn = Button.new()
+	_entry_champ_btn.text = _tr_mp("CHAMPION", "ŠAMPION")
+	Icons.apply_button_icon(_entry_champ_btn, "crown", 15)
+	_entry_champ_btn.custom_minimum_size = Vector2(186, 38)
+	_style_tavern_btn(_entry_champ_btn, Color(0.16, 0.14, 0.22, 0.96), Color(0.68, 0.78, 0.96, 0.88), true, 8)
+	_entry_champ_btn.pressed.connect(_cycle_selected_character)
+	foot_hb.add_child(_entry_champ_btn)
 
 	_entry_deck_btn = Button.new()
 	_entry_deck_btn.text = _tr_mp("EDIT DECK", "UPRAVIT BALÍČEK")
@@ -656,7 +675,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	_room_view = VBoxContainer.new()
 	_room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_room_view.visible = false
-	(_room_view as VBoxContainer).add_theme_constant_override("separation", 12)
+	(_room_view as VBoxContainer).add_theme_constant_override("separation", 8)
 	parent.add_child(_room_view)
 
 	# Row 1: Room Header Strip (LEAVE + Room Title + Copyable ROOM CODE)
@@ -707,7 +726,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	_seats_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_seats_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_seats_grid.add_theme_constant_override("h_separation", 12)
-	_seats_grid.add_theme_constant_override("v_separation", 12)
+	_seats_grid.add_theme_constant_override("v_separation", 8)
 	_room_view.add_child(_seats_grid)
 
 	# Row 3: 3 Inline Rule Toggles (left) + Compact Table Chat (right)
@@ -827,7 +846,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 
 	# Compact Slim Table Chat
 	var chat_pan := PanelContainer.new()
-	chat_pan.custom_minimum_size = Vector2(390, 128)
+	chat_pan.custom_minimum_size = Vector2(390, 108)
 	chat_pan.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.06, 0.048, 0.036, 0.92), Color(0.54, 0.42, 0.24, 0.72), 1, 10, 8))
 	mid_hb.add_child(chat_pan)
 	var chat_vb := VBoxContainer.new()
@@ -868,10 +887,18 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	cta_hb.add_theme_constant_override("separation", 12)
 	_room_view.add_child(cta_hb)
 
+	_room_champ_btn = Button.new()
+	_room_champ_btn.text = _tr_mp("CHAMPION", "ŠAMPION")
+	Icons.apply_button_icon(_room_champ_btn, "crown", 16)
+	_room_champ_btn.custom_minimum_size = Vector2(210, 42)
+	_style_tavern_btn(_room_champ_btn, Color(0.16, 0.14, 0.22, 0.96), Color(0.68, 0.78, 0.96, 0.88), true, 10)
+	_room_champ_btn.pressed.connect(_cycle_selected_character)
+	cta_hb.add_child(_room_champ_btn)
+
 	_room_deck_btn = Button.new()
 	_room_deck_btn.text = _tr_mp("EDIT DECK", "BALÍČEK")
 	Icons.apply_button_icon(_room_deck_btn, "cards", 16)
-	_room_deck_btn.custom_minimum_size = Vector2(160, 48)
+	_room_deck_btn.custom_minimum_size = Vector2(160, 42)
 	_style_tavern_btn(_room_deck_btn, Color(0.18, 0.13, 0.09, 0.96), Color(0.84, 0.66, 0.28, 0.88), true, 10)
 	_room_deck_btn.pressed.connect(func():
 		play_click_sfx.emit()
@@ -883,7 +910,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	ready_btn.text = "READY UP"
 	Icons.apply_button_icon(ready_btn, "mp_parry", 18)
 	ready_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ready_btn.custom_minimum_size = Vector2(200, 48)
+	ready_btn.custom_minimum_size = Vector2(200, 42)
 	_style_tavern_btn(ready_btn, Color(0.14, 0.26, 0.15, 0.98), Color(0.54, 0.92, 0.50, 0.94), true, 10)
 	ready_btn.pressed.connect(func():
 		play_click_sfx.emit()
@@ -897,7 +924,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	start_btn.text = _tr_mp("START MATCH", "SPUSTIT PARTII")
 	Icons.apply_button_icon(start_btn, "mp_grand_seal", 20)
 	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_btn.custom_minimum_size = Vector2(240, 48)
+	start_btn.custom_minimum_size = Vector2(240, 42)
 	_style_tavern_btn(start_btn, Color(0.36, 0.16, 0.08, 0.98), Color(0.98, 0.78, 0.28, 0.98), true, 10)
 	start_btn.pressed.connect(func():
 		play_click_sfx.emit()
@@ -1410,18 +1437,52 @@ func _load_vault_from_profile() -> void:
 			break
 
 
+func _cycle_selected_character() -> void:
+	play_click_sfx.emit()
+	var idx := 0
+	for i in range(Config.CHARACTERS.size()):
+		if str(Config.CHARACTERS[i].get("id", "")) == selected_char_id:
+			idx = i
+			break
+	idx = (idx + 1) % Config.CHARACTERS.size()
+	selected_char_id = str(Config.CHARACTERS[idx].get("id", "CHAR_GUILLOTINE"))
+	_persist_ui_prefs()
+	_push_deck_update()
+
+
+func _refresh_champion_buttons() -> void:
+	var pass_info := Config.get_character_passive(selected_char_id, _lang)
+	var cname := str(pass_info.get("char_name", selected_char_id))
+	var pname := str(pass_info.get("name", ""))
+	var pdesc := str(pass_info.get("desc", ""))
+	var tip := "%s — ★ %s\n%s" % [cname, pname, pdesc]
+	if is_instance_valid(_entry_champ_btn):
+		_entry_champ_btn.text = cname
+		_entry_champ_btn.tooltip_text = tip
+		Icons.apply_button_icon(_entry_champ_btn, str(Config.get_character(selected_char_id).get("icon", "crown")), 15)
+	if is_instance_valid(_room_champ_btn):
+		_room_champ_btn.text = "%s (%s)" % [cname, pname]
+		_room_champ_btn.tooltip_text = tip
+		Icons.apply_button_icon(_room_champ_btn, str(Config.get_character(selected_char_id).get("icon", "crown")), 16)
+
+
 func _push_deck_update() -> void:
 	if mp_net != null:
 		mp_net.local_deck_cfg = _build_local_deck_cfg(selected_arch_id)
 		mp_net.update_local_deck(mp_net.local_deck_cfg)
+	_refresh_champion_buttons()
 	if is_instance_valid(_entry_deck_lbl):
 		var b_loc := Catalog.get_deck_build_loc(selected_arch_id, _lang)
 		var b_name := str(b_loc.get("name", selected_arch_id))
 		var sw_name := str(Catalog.get_sword_skin_loc(equipped_sword_id, _lang).get("name", equipped_sword_id))
-		_entry_deck_lbl.text = "%s: %s  •  Power %d/3  •  Relics %d/2  •  %s" % [
-			_tr_mp("Active Build", "Balíček"),
-			b_name, selected_power_cards.size(), selected_table_relics.size(), sw_name
+		var pass_info := Config.get_character_passive(selected_char_id, _lang)
+		var cname := str(pass_info.get("char_name", selected_char_id))
+		var pname := str(pass_info.get("name", ""))
+		_entry_deck_lbl.text = "%s: %s  •  %s (★ %s)  •  Pwr %d/3  •  %s" % [
+			_tr_mp("Build", "Balíček"),
+			b_name, cname, pname, selected_power_cards.size(), sw_name
 		]
+		_entry_deck_lbl.tooltip_text = "%s — ★ %s\n%s" % [cname, pname, str(pass_info.get("desc", ""))]
 
 
 func _on_practice_bots_pressed() -> void:
@@ -1595,10 +1656,10 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			var border_col := Color(0.42, 0.92, 0.52, 0.92) if is_rdy else Color(0.62, 0.46, 0.26, 0.78)
-			card.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.115, 0.085, 0.062, 0.96), border_col, 2, 12, 12))
+			card.add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.115, 0.085, 0.062, 0.96), border_col, 2, 12, 9))
 
 			var vb := VBoxContainer.new()
-			vb.add_theme_constant_override("separation", 6)
+			vb.add_theme_constant_override("separation", 4)
 			card.add_child(vb)
 
 			var top_hb := HBoxContainer.new()
@@ -1630,12 +1691,19 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			var raw_dcfg: Dictionary = s.get("deck_cfg", {})
 			var eff_dcfg := Config.sanitize_deck_cfg(raw_dcfg, rm)
 			var arch := Config.get_archetype(str(eff_dcfg.get("archetype_id", "GUILLOTINE_ACES")))
+			var seat_cid := str(eff_dcfg.get("character_id", "CHAR_GUILLOTINE"))
+			var pass_info := Config.get_character_passive(seat_cid, _lang)
+			var pass_desc := str(pass_info.get("desc", ""))
+			card.tooltip_text = "%s — ★ %s\n%s" % [str(pass_info.get("char_name", seat_cid)), str(pass_info.get("name", "")), pass_desc]
 			var info_lbl := Label.new()
-			info_lbl.text = _tr_mp("%s • %d Power • %d Relics", "%s • %d Spec. • %d Relikvií") % [
-				str(arch["name"]),
+			info_lbl.text = _tr_mp("%s  •  ★ %s\n%d Power • %d Relics", "%s  •  ★ %s\n%d Spec. • %d Relikvií") % [
+				str(pass_info.get("char_name", arch["name"])),
+				str(pass_info.get("name", "")),
 				(eff_dcfg.get("power_cards", []) as Array).size(),
 				(eff_dcfg.get("table_relics", []) as Array).size()
 			]
+			info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_lbl.tooltip_text = card.tooltip_text
 			info_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			_apply_font(info_lbl, false)
 			info_lbl.add_theme_font_size_override("font_size", 13)

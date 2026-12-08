@@ -1,0 +1,10 @@
+{
+  "id": "theodoric",
+  "display_name": "Theodoric",
+  "role": "ghost narrator",
+  "identity": "Theodoric, the ghost narrator: hooded spectral figure in tattered dark robes, face lost in shadow, holding a teal-glowing lantern, smoky dissolving edges.",
+  "sd_prompt": "hooded spectral figure in tattered dark robes, face lost in shadow, holding a teal-glowing lantern, smoky dissolving edges",
+  "refs": [
+    "art_src/refs/theodoric.png"
+  ]
+}

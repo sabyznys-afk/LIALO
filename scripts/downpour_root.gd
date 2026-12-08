@@ -187,6 +187,9 @@ var audio_sliders: Array[HSlider] = []
 var audio_pct_labels: Array[Label] = []
 var active_bgm_key: String = ""
 var _pre_shop_bgm_key: String = ""
+var _battle_tier_switch_cooldown: float = 0.0
+var _active_battle_bgm_sig: String = ""
+var _bgm_switch_log: Array[Dictionary] = []
 var _battle_uses_era_bgm: bool = false
 var _tutorial_academy_modal: TutorialAcademyModalScript = null
 var _return_to_deck_builder_after_practice: bool = false
@@ -861,6 +864,8 @@ func _on_power_card_bgm_requested(slug: String, active: bool) -> void:
 func _update_battle_music_mix(delta: float) -> void:
 	if active_bgm_key != "battle" or not _has_layered_battle_bgm():
 		return
+	_battle_tier_switch_cooldown = maxf(0.0, _battle_tier_switch_cooldown - delta)
+	var _tier_before := battle_active_tier
 	bgm_duck_timer = maxf(0.0, bgm_duck_timer - delta)
 	var target_duck := -5.5 if bgm_duck_timer > 0.0 else 0.0
 	bgm_duck_db = lerpf(bgm_duck_db, target_duck, clampf(delta * (5.5 if bgm_duck_timer > 0.0 else 2.6), 0.0, 1.0))
@@ -937,6 +942,12 @@ func _update_battle_music_mix(delta: float) -> void:
 			battle_active_tier = "calm"
 
 	var fade_step := clampf(delta * 1.5, 0.0, 1.0)
+	if battle_active_tier != _tier_before:
+		if _battle_tier_switch_cooldown > 0.0:
+			battle_active_tier = _tier_before
+		else:
+			_battle_tier_switch_cooldown = 10.0
+
 	for k in battle_bgm_players.keys():
 		var target_w := 1.0 if k == battle_active_tier else 0.0
 		var new_w := lerpf(float(battle_layer_gains.get(k, 0.0)), target_w, fade_step)
@@ -974,8 +985,37 @@ func _fade_in_bgm_player(target_db: float, duration_sec: float = 0.35) -> void:
 	_bgm_fade_tw = create_tween()
 	_bgm_fade_tw.tween_property(bgm_player, "volume_db", target_db, duration_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
+func _current_battle_bgm_sig() -> String:
+	if is_instance_valid(_battle_3d_inst):
+		return "%s|%d|%s" % [
+			str(_battle_3d_inst.active_era.get("id", "")),
+			int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)),
+			str(_battle_3d_inst.tutorial_mode),
+		]
+	return "default"
+
+
 func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
+	var ga := get_node_or_null("/root/GameAudio")
+	if ga != null and ga.has_method("stop_bgm"):
+		ga.call("stop_bgm")
+	if key != "" and key == active_bgm_key:
+		if key == "battle" and _has_layered_battle_bgm():
+			var b_sig := _current_battle_bgm_sig()
+			var cur_bp := battle_bgm_players.get(battle_active_tier, null) as AudioStreamPlayer
+			if b_sig == _active_battle_bgm_sig and is_instance_valid(cur_bp) and cur_bp.playing:
+				return
+		elif key != "region" and is_instance_valid(bgm_player) and bgm_player.playing and bgm_player.stream != null:
+			return
 	active_bgm_key = key
+	if key == "battle":
+		_active_battle_bgm_sig = _current_battle_bgm_sig()
+		_battle_tier_switch_cooldown = 0.0
+	else:
+		_active_battle_bgm_sig = ""
+	_bgm_switch_log.append({"key": key, "t_ms": Time.get_ticks_msec()})
+	if _bgm_switch_log.size() > 24:
+		_bgm_switch_log.remove_at(0)
 	bgm_duck_timer = 0.0
 	bgm_duck_db = 0.0
 	if not music_enabled:
@@ -1483,6 +1523,8 @@ func _preload_custom_card_faces() -> void:
 func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
 	current_screen = next_state
+	if prev_state != next_state:
+		Toon.trim_texture_cache(96)
 	splash_control.visible = (next_state == ScreenState.SPLASH)
 	if next_state == ScreenState.SPLASH and is_instance_valid(splash_control):
 		splash_control.move_to_front()
@@ -1839,6 +1881,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	_last_match_details["achievements_unlocked"] = cons_res.get("achievements_unlocked", [])
 	_last_match_details["telemetry_summary"] = BattleTable3DScript.format_telemetry_breakdown(details, lang_now)
 	last_victory_info["telemetry_summary"] = _last_match_details["telemetry_summary"]
+	if not is_tut_match and e_id != "endless":
+		run_profile["battles_since_tavern_event"] = int(run_profile.get("battles_since_tavern_event", 0)) + 1
 	Catalog.save_profile(run_profile)
 	var ge := get_node_or_null("/root/GameEvents")
 	if ge != null:
@@ -2114,15 +2158,19 @@ func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -
 				_regional_map_25d_inst.open_region(active_region_era_id, run_profile, lang_code)
 			elif is_instance_valid(_pirate_ocean_map_3d_inst) and _pirate_ocean_map_3d_inst.visible:
 				_pirate_ocean_map_3d_inst.open_region(active_region_era_id, run_profile, lang_code)
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 		)
 		var ev_layer := CanvasLayer.new()
 		ev_layer.layer = 30
 		add_child(ev_layer)
 		ev_layer.add_child(tavern_event_modal)
 	var opened := tavern_event_modal.open_event(specific_event_id, run_profile, lang_code) if specific_event_id != "" else tavern_event_modal.open_for_era(era_id, run_profile, lang_code)
-	if opened and specific_event_id != "":
-		CampaignEventDirector.consume_pending_event(run_profile, specific_event_id)
-		refresh_contextual_event_banner(active_region_era_id)
+	if opened:
+		run_profile["battles_since_tavern_event"] = 0
+		if specific_event_id != "":
+			CampaignEventDirector.consume_pending_event(run_profile, specific_event_id)
+			refresh_contextual_event_banner(active_region_era_id)
+		Catalog.save_profile(run_profile)
 	return opened
 
 func refresh_contextual_event_banner(era_filter: String = "") -> void:
@@ -2204,6 +2252,8 @@ func _cycle_quick_saved_deck() -> void:
 		if is_instance_valid(map_quick_deck_btn):
 			map_quick_deck_btn.text = str(chosen.get("name", "Deck")).substr(0, 14)
 		_refresh_map_roguelite_hud()
+		if current_screen == ScreenState.REGION_MAP:
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 		if is_instance_valid(hud_3d_control):
 			_show_toast(_tr("Loaded Deck: %s", "Načten balíček: %s") % str(chosen.get("name", "Deck")))
 
@@ -2321,7 +2371,56 @@ func _open_region_map(era_id: String) -> void:
 	else:
 		if regional_map_25d:
 			regional_map_25d.open_region(era_id, run_profile, lang_code)
-	refresh_contextual_event_banner(era_id)
+	_update_map_synergy_pill(era_id, lang_code)
+	var auto_triggered := _maybe_auto_trigger_tavern_event(era_id)
+	if not auto_triggered:
+		refresh_contextual_event_banner(era_id)
+
+
+func _update_map_synergy_pill(era_id: String, lang_code: String) -> void:
+	if era_id.is_empty():
+		return
+	var build_id := str(run_profile.get("selected_build_id", "GUILLOTINE_ACES"))
+	var b_loc := Catalog.get_deck_build_loc(build_id, lang_code)
+	var b_name := str(b_loc.get("name", build_id))
+	var raw_pc: Variant = run_profile.get("custom_cards", null)
+	if not (raw_pc is Array):
+		var loadout: Dictionary = run_profile.get("mp_loadout", {}) if run_profile.get("mp_loadout", {}) is Dictionary else {}
+		raw_pc = loadout.get("power_cards", [])
+	var p_cnt := mini(Catalog.MAX_POWER_CARDS, (raw_pc as Array).size() if raw_pc is Array else 0)
+	var raw_rel: Variant = run_profile.get("active_relics", null)
+	if not (raw_rel is Array) or ((raw_rel as Array).is_empty() and run_profile.has("equipped_relics")):
+		if run_profile.get("equipped_relics", null) is Array and not (run_profile.get("equipped_relics", []) as Array).is_empty():
+			raw_rel = run_profile.get("equipped_relics", [])
+	var r_cnt := mini(Catalog.MAX_ACTIVE_RELICS, (raw_rel as Array).size() if raw_rel is Array else 0)
+	var summary := LialoI18n.tr_text(
+		"%s  •  Power %d/%d  •  Relics %d/%d",
+		"%s  •  Mocné %d/%d  •  Relikvie %d/%d",
+		lang_code
+	) % [b_name, p_cnt, Catalog.MAX_POWER_CARDS, r_cnt, Catalog.MAX_ACTIVE_RELICS]
+	if era_id == "objavy" and is_instance_valid(pirate_ocean_map_3d) and pirate_ocean_map_3d.has_method("set_deck_synergy_summary"):
+		pirate_ocean_map_3d.set_deck_synergy_summary(summary)
+	elif is_instance_valid(regional_map_25d) and regional_map_25d.has_method("set_deck_synergy_summary"):
+		regional_map_25d.set_deck_synergy_summary(summary)
+
+
+func _maybe_auto_trigger_tavern_event(era_id: String, allow_in_headless_test: bool = false) -> bool:
+	var force_test := allow_in_headless_test or bool(get_meta("allow_auto_tavern_in_test", false))
+	if not force_test and (DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args())):
+		return false
+	if int(run_profile.get("battles_since_tavern_event", 0)) < 2:
+		return false
+	if is_instance_valid(comic_player) and comic_player.visible:
+		return false
+	if is_instance_valid(tavern_event_modal) and tavern_event_modal.visible:
+		return false
+	var pending_ev := CampaignEventDirector.peek_next_pending_event(run_profile, era_id)
+	var specific_id := String(pending_ev.get("id", "")) if not pending_ev.is_empty() else ""
+	if open_tavern_event_for_era(era_id, specific_id):
+		if is_instance_valid(_contextual_event_banner):
+			_contextual_event_banner.visible = false
+		return true
+	return false
 
 func _enter_era_region_with_zoom(era_idx: int) -> void:
 	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
@@ -2797,6 +2896,8 @@ func _build_deck_selector_modal() -> void:
 	collection_close_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_close_animated_modal(deck_modal)
+		if current_screen == ScreenState.REGION_MAP and not active_region_era_id.is_empty():
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 	)
 	top_hb.add_child(collection_close_btn)
 
@@ -3051,9 +3152,42 @@ func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false)
 		return
 	var era: Dictionary = ERAS_DATA[0]
 	var is_tut := (lesson_id != "PRACTICE_DUEL")
-	var loadout := _build_roguelite_loadout_for_era(era, false, 0) if not is_tut else {}
+	var loadout: Dictionary = {}
 	if not is_tut:
-		loadout["profile"] = run_profile
+		var lang_p := str(game_options.get("language", "en"))
+		var prac_rel_clean: Array = []
+		for ar_raw in run_profile.get("active_relics", []):
+			var rid := str(ar_raw)
+			if not (rid in Catalog.ARCHIVED_RELIC_IDS) and not Catalog.is_relic_hidden(rid) and not Catalog.get_relic(rid).is_empty():
+				prac_rel_clean.append(rid)
+		loadout = {
+			"custom_cards": run_profile.get("custom_cards", []).duplicate(),
+			"active_relics": prac_rel_clean,
+			"broken_relics": [],
+			"table_relics": [],
+			"card_editions": run_profile.get("card_editions", {}).duplicate(),
+			"card_infusions": run_profile.get("card_infusions", {}).duplicate(),
+			"removed_cards": run_profile.get("removed_cards", []).duplicate(),
+			"added_cards": run_profile.get("added_cards", []).duplicate(),
+			"suit_overrides": run_profile.get("suit_overrides", {}).duplicate(),
+			"relic_scales": run_profile.get("relic_scales", {}).duplicate(),
+			"equipped_sword": str(run_profile.get("equipped_sword", "SWORD_IRON")),
+			"player_gold": int(run_profile.get("gold", 0)),
+			"target_score": 45,
+			"language": lang_p,
+			"profile": run_profile,
+			"stage_data": {
+				"stage_idx": 0,
+				"stage_name": "Practice Duel — Theodoric",
+				"stage_name_cs": "Cvičný duel — Theodorik",
+				"boss_mod": "",
+				"boss_desc": "",
+				"encounter_rule": "",
+				"npc_personality": "",
+				"objective_type": "SCORE_RACE",
+				"gold": 0,
+			},
+		}
 	loadout["tutorial_lesson_id"] = lesson_id
 	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
 	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()
@@ -4058,7 +4192,10 @@ func _build_options_modal() -> void:
 				_refresh_options_ui(false)
 			"game_pace":
 				game_options["game_pace"] = str(value)
+				UiMotion.set_game_pace(str(value))
 				Catalog.save_options(game_options)
+				if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
+					_battle_3d_inst.apply_options(game_options)
 				_refresh_options_ui(false)
 			"turn_timer_sec":
 				game_options["turn_timer_sec"] = Catalog.normalize_turn_timer(int(value))
@@ -4190,23 +4327,36 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		_battle_3d_inst.apply_options(game_options)
 	_apply_shadow_quality_all(int(game_options.get("shadow_quality", 2)))
 	UiMotion.set_reduced_motion(bool(game_options.get("reduced_motion", false)))
+	UiMotion.set_game_pace(str(game_options.get("game_pace", "normal")))
 	if full_rebuild:
 		_populate_menu_signs()
 		_rebuild_collection_view()
 		_refresh_map_ui_texts()
 		_update_campaign_card(selected_era_idx)
 		_refresh_map_roguelite_hud()
+		if current_screen == ScreenState.REGION_MAP and not active_region_era_id.is_empty():
+			_update_map_synergy_pill(active_region_era_id, str(game_options.get("language", "en")))
 
 func _play_transition_to(on_mid: Callable) -> void:
 	if not is_instance_valid(transition_curtain):
 		on_mid.call()
 		return
+	if UiMotion.is_reduced_motion():
+		UiMotion.kill_tween(transition_curtain, "transition")
+		transition_curtain.visible = false
+		transition_curtain.color = Color(0.03, 0.05, 0.04, 0.0)
+		on_mid.call()
+		return
 	transition_curtain.visible = true
 	transition_curtain.color = Color(0.03, 0.05, 0.04, 0.0)
-	var tw := transition_curtain.create_tween()
+	var tw := UiMotion.replace_tween(transition_curtain, "transition")
 	tw.tween_property(transition_curtain, "color:a", 0.94, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(on_mid)
 	tw.tween_property(transition_curtain, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(transition_curtain):
+			transition_curtain.visible = false
+	)
 	tw.tween_callback(func():
 		if is_instance_valid(transition_curtain):
 			transition_curtain.visible = false
@@ -4582,17 +4732,23 @@ func _refresh_lobby_splash_btn() -> void:
 
 func _update_lobby_card_animations(delta: float) -> void:
 	if lobby_intro_active:
-		lobby_intro_time += delta
-		if lobby_intro_cards.is_empty() and lobby_fx_canvas:
-			_spawn_lobby_intro_cards(lobby_fx_canvas.get_viewport_rect().size)
-		if is_instance_valid(lobby_dark_veil):
-			var veil_a := clampf(1.0 - (lobby_intro_time - 0.04) / 0.55, 0.0, 0.96)
-			lobby_dark_veil.color.a = veil_a
-			lobby_dark_veil.visible = (veil_a > 0.01)
-		if lobby_intro_time >= 3.45:
+		if UiMotion.is_reduced_motion():
 			lobby_intro_active = false
+			lobby_intro_time = 3.5
 			if is_instance_valid(lobby_dark_veil):
 				lobby_dark_veil.visible = false
+		else:
+			lobby_intro_time += delta
+			if lobby_intro_cards.is_empty() and lobby_fx_canvas:
+				_spawn_lobby_intro_cards(lobby_fx_canvas.get_viewport_rect().size)
+			if is_instance_valid(lobby_dark_veil):
+				var veil_a := clampf(1.0 - (lobby_intro_time - 0.04) / 0.55, 0.0, 0.96)
+				lobby_dark_veil.color.a = veil_a
+				lobby_dark_veil.visible = (veil_a > 0.01)
+			if lobby_intro_time >= 3.45:
+				lobby_intro_active = false
+				if is_instance_valid(lobby_dark_veil):
+					lobby_dark_veil.visible = false
 
 	if is_instance_valid(lobby_sun_canvas):
 		lobby_sun_canvas.queue_redraw()
@@ -4618,7 +4774,7 @@ func _draw_lobby_card_showcase() -> void:
 	var card_sz := Vector2(124.0, 178.0)
 
 	# Úvodné prsknutie a poskočenie kariet z tmy (v prvých ~2.8s lobby intra!)
-	if lobby_intro_active and lobby_intro_time < 3.05:
+	if lobby_intro_active and lobby_intro_time < 3.05 and not UiMotion.is_reduced_motion():
 		var burst_fade := clampf((3.05 - lobby_intro_time) / 0.75, 0.0, 1.0)
 		for ic in lobby_intro_cards:
 			var t_c := lobby_intro_time - float(ic["delay"])
@@ -4963,8 +5119,10 @@ func _draw_lobby_card_jump_duel(
 ) -> void:
 	## Draws authentic 2D woodcut cutout fighters leaping out of left_key card into right_key card at ~4.8 stepped FPS.
 	const STEP_FPS := 4.8
+	var reduced_lobby := UiMotion.is_reduced_motion()
+	var osc_lobby := 0.0 if reduced_lobby else 1.0
 	var step_t := floorf(phase_t * STEP_FPS) / STEP_FPS
-	var enter := ease(clampf(phase_t / 0.55, 0.0, 1.0), 0.38)
+	var enter := 1.0 if reduced_lobby else ease(clampf(phase_t / 0.55, 0.0, 1.0), 0.38)
 	var hero_sz := card_sz * 1.46
 	var sprite_sz := Vector2(hero_sz.x * 0.80, hero_sz.x * 0.80)
 
@@ -4972,14 +5130,14 @@ func _draw_lobby_card_jump_duel(
 	for bg_i in range(10):
 		var u_bg := float(bg_i) / 9.0
 		var ang_bg := lerpf(-2.45, -0.69, u_bg)
-		var bg_pos := Vector2(w * 0.5 + cos(ang_bg) * w * 0.43, h * 0.48 + sin(ang_bg) * h * 0.28 + sin(phase_t * 2.2 + float(bg_i)) * 7.0)
+		var bg_pos := Vector2(w * 0.5 + cos(ang_bg) * w * 0.43, h * 0.48 + sin(ang_bg) * h * 0.28 + sin(phase_t * 2.2 + float(bg_i)) * 7.0 * osc_lobby)
 		var bg_rot := (u_bg - 0.5) * 0.55
-		var bg_fc := cos(phase_t * 1.4 + float(bg_i))
+		var bg_fc := 1.0 if reduced_lobby else cos(phase_t * 1.4 + float(bg_i))
 		var bg_edge_fade := clampf((absf(bg_fc) - 0.16) / 0.30, 0.0, 1.0)
 		_draw_lobby_card(bg_pos, card_sz * 0.78, bg_rot, bg_fc, LOBBY_SUITS[bg_i % 4], _pick_lobby_card_rank(bg_i + 2), 0.32 * fade * bg_edge_fade)
 
-	var left_base := Vector2(lerpf(-180.0, w * 0.25, enter), h * 0.56 + sin(phase_t * 2.8) * 4.0)
-	var right_base := Vector2(lerpf(w + 180.0, w * 0.75, enter), h * 0.56 + cos(phase_t * 2.8) * 4.0)
+	var left_base := Vector2(lerpf(-180.0, w * 0.25, enter), h * 0.56 + sin(phase_t * 2.8) * 4.0 * osc_lobby)
+	var right_base := Vector2(lerpf(w + 180.0, w * 0.75, enter), h * 0.56 + cos(phase_t * 2.8) * 4.0 * osc_lobby)
 
 	var left_recoil := Vector2.ZERO
 	var right_recoil := Vector2.ZERO
@@ -4991,7 +5149,7 @@ func _draw_lobby_card_jump_duel(
 	var strike_phase := 0.0
 
 	if phase_t >= 0.68 and phase_t < 1.05:
-		var push := sin(((phase_t - 0.68) / 0.37) * PI)
+		var push := sin(((phase_t - 0.68) / 0.37) * PI) * osc_lobby
 		left_recoil = Vector2(-12.0 * push, 14.0 * push)
 		left_rot -= 0.11 * push
 	elif phase_t >= 1.55 and phase_t < 5.65:
@@ -4999,10 +5157,10 @@ func _draw_lobby_card_jump_duel(
 		var duel_t := phase_t - 1.55
 		duel_step = int(floorf((step_t - 1.55) * 2.4))
 		strike_phase = fmod(maxf(0.0, step_t - 1.55) * 2.4, 1.0)
-		clash_intensity = pow(maxf(0.0, sin(strike_phase * PI)), 2.2)
+		clash_intensity = pow(maxf(0.0, sin(strike_phase * PI)), 2.2) * (0.25 if reduced_lobby else 1.0)
 		var hit_dir := 1.0 if (duel_step % 2 == 0) else -1.0
-		right_recoil = Vector2(clash_intensity * 16.0 * hit_dir, clash_intensity * 9.0)
-		right_rot += clash_intensity * 0.12 * hit_dir
+		right_recoil = Vector2(clash_intensity * 16.0 * hit_dir, clash_intensity * 9.0) * osc_lobby
+		right_rot += clash_intensity * 0.12 * hit_dir * osc_lobby
 
 	var l_pos := left_base + left_recoil
 	var r_pos := right_base + right_recoil

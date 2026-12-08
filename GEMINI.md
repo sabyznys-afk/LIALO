@@ -13,6 +13,8 @@
 - Every headless verification script (`tools/verify_*.gd`) should include an internal fail-safe timer (`create_timer(60.0).timeout.connect(func(): quit(124))`) and skip viewport pixel capture when `DisplayServer.get_name() == "headless"`.
 - After `git pull` adds new `class_name` scripts, if headless runs fail with `Could not find type "..."`, run `Godot_v4.7.2-stable_win64_console.exe --headless --import` to refresh `.godot/global_script_class_cache.cfg` (do not commit unrelated `*.import` diffs created by `--import`).
 
-## Git Auto-Push Workflow
+## Git Push Workflow
 
-- **Auto-Push by Default**: After completing and verifying a task, automatically stage only the task's intended files (never blindly `git add -A` or commit stray `*.import` churn), commit on `main`, and run `git push origin main` — unless the user explicitly specifies to keep changes local.
+- **Push at the end of a phase**: when a phase is finished, its checks pass with no errors and there are no open questions, commit and push the current branch. If a check fails or could not run, or a question is open, do not push: report it and ask.
+- Fetch first. Stage only the task's files (never `git add -A` or stray `*.import` churn).
+- Push only the current branch. Never commit or push v0.5.0 work to `main`, never force-push, never merge art into release automatically. If the push is rejected, stop and ask.

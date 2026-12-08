@@ -1,0 +1,10 @@
+{
+  "id": "prohibicia_guzik",
+  "display_name": "Guzik",
+  "role": "mob accountant",
+  "identity": "Guzik, the mob accountant: stout bald-ish man with round wire spectacles, black bowler hat, white shirt with grey waistcoat, clutching a ledger with a gold clasp.",
+  "sd_prompt": "stout bald-ish man with round wire spectacles, black bowler hat, white shirt with grey waistcoat, clutching a ledger with a gold clasp",
+  "refs": [
+    "art_src/refs/prohibicia_guzik.png"
+  ]
+}

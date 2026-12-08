@@ -1,0 +1,10 @@
+{
+  "id": "rim_crixus",
+  "display_name": "Crixus",
+  "role": "gladiator",
+  "identity": "Crixus, the gladiator: rugged gladiator with messy black hair and stubble, bare scarred torso, bronze shoulder armour, leather straps, gladius sword, glowing ember charm.",
+  "sd_prompt": "rugged gladiator with messy black hair and stubble, bare scarred torso, bronze shoulder armour, leather straps, gladius sword, glowing ember charm",
+  "refs": [
+    "art_src/refs/rim_crixus.png"
+  ]
+}

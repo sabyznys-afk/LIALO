@@ -6,6 +6,7 @@ extends RefCounted
 ## timer tick, or manual splash-pill click.
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const PHASE_DUR: float = 7.0
 
@@ -208,6 +209,17 @@ func get_splash_badge_text(lang: String) -> String:
 
 
 func advance(delta: float, vp: Vector2, host: Node) -> bool:
+	if UiMotion.is_reduced_motion():
+		phase_time = PHASE_DUR * 0.5
+		if not _solitaire_cards.is_empty():
+			_solitaire_cards.clear()
+		if not _riffle_cards.is_empty():
+			_riffle_cards.clear()
+		if not _meteors.is_empty():
+			_meteors.clear()
+		if not _fireworks.is_empty():
+			_fireworks.clear()
+		return false
 	phase_time += delta
 	var changed: bool = false
 	if phase_time >= PHASE_DUR:
@@ -416,6 +428,18 @@ func draw(canvas: Control, host: Node, w: float, h: float, fade: float, card_sz:
 	var deck_mode: String = str(current_choreo.get("deck_mode", "mixed"))
 	var t: float = phase_time * spd
 	var cen := Vector2(w * 0.5, h * 0.50)
+
+	if UiMotion.is_reduced_motion():
+		# Calm symmetric static woodcut tableau when Reduced Motion is active (zero spin/streak/bounce).
+		var static_cnt := mini(10, maxi(6, int(cnt / 2)))
+		var spread_w := w * 0.68
+		for i in range(static_cnt):
+			var u := float(i) / float(maxi(1, static_cnt - 1))
+			var ang := (u - 0.5) * 0.42
+			var px := cen.x + (u - 0.5) * spread_w
+			var py := h * 0.52 + absf(u - 0.5) * h * 0.14
+			_draw_card(host, Vector2(px, py), card_sz * 0.92, ang, 1.0, _pick_suit_and_rank(deck_mode, i, host), 0.90 * fade)
+		return
 
 	match eng:
 		"solitaire":

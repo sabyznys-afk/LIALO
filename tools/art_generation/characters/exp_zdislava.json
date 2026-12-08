@@ -1,0 +1,10 @@
+{
+  "id": "exp_zdislava",
+  "display_name": "Zdislava",
+  "role": "herbalist noblewoman",
+  "identity": "Zdislava, the herbalist noblewoman: young medieval Bohemian woman in white wimple and veil, dark green gown with gold embroidery, green potion flask and open herbal book.",
+  "sd_prompt": "young medieval Bohemian woman in white wimple and veil, dark green gown with gold embroidery, green potion flask and open herbal book",
+  "refs": [
+    "art_src/refs/exp_zdislava.png"
+  ]
+}

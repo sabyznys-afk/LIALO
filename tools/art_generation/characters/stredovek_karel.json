@@ -1,0 +1,10 @@
+{
+  "id": "stredovek_karel",
+  "display_name": "Karel",
+  "role": "Bohemian king",
+  "identity": "Karel, the Bohemian king: bearded king with gold crown topped by a cross, red and gold royal robe with ermine, golden orb in hand.",
+  "sd_prompt": "bearded king with gold crown topped by a cross, red and gold royal robe with ermine, golden orb in hand",
+  "refs": [
+    "art_src/refs/stredovek_karel.png"
+  ]
+}

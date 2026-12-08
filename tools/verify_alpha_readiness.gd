@@ -116,7 +116,7 @@ func _run() -> void:
 	var loaded_opts := Catalog.load_options()
 	_check(int(loaded_opts.get("visual_mode", -1)) == 3, "Legacy visual_mode=0 migrates/locks to Ultra Detailed (3)")
 	_restore_user_file(Catalog.OPTIONS_PATH, orig_opts)
-	_check(Catalog.ALPHA_VERSION.find("0.4.3") >= 0 and Catalog.SAVE_SCHEMA_VERSION >= 2, "Chronicles Expansion version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
+	_check((Catalog.ALPHA_VERSION.find("0.4.3") >= 0 or Catalog.ALPHA_VERSION.find("0.5.0") >= 0) and Catalog.SAVE_SCHEMA_VERSION >= 2, "Release version (%s) and SAVE_SCHEMA_VERSION (%d) configured" % [Catalog.ALPHA_VERSION, Catalog.SAVE_SCHEMA_VERSION])
 
 	# 6. Verify save .bak recovery & reset_profile cleanly (while preserving developer's real user:// saves!)
 	var orig_prof := _backup_user_file(Catalog.PROFILE_PATH)
@@ -156,14 +156,14 @@ func _run() -> void:
 	dummy_app.queue_free()
 	await process_frame
 
-	# 8. Verify export_presets.cfg excludes bloat & sets version 0.4.3.0
+	# 8. Verify export_presets.cfg excludes bloat & sets version 0.5.0
 	var ep_txt := FileAccess.get_file_as_string("res://export_presets.cfg")
 	var ex_ok := true
-	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "0.4.3.0", "icon.png"]:
+	for req in ["social_output/*", "screenshots/*", "tools/*", "alpha_showcase/*", "docs/*", "html/*", ".agents/*", "assets/characters/25d/*", "assets/_generated/*", "assets/_archive/*", "art_src/*", "0.5.0", "icon.png"]:
 		if ep_txt.find(req) < 0:
 			ex_ok = false
 			push_error("export_presets.cfg missing: " + req)
-	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.4.3.0 + icon")
+	_check(ex_ok, "export_presets.cfg excludes all unshipped heavy dirs & sets 0.5.0 + icon")
 
 	# 9. Verify FujiraStudioIntro is isolated (own_world_3d), uses mountain_toon, and contains zero animals
 	var fi_src := FileAccess.get_file_as_string("res://scripts/ui/fujira_studio_intro.gd")

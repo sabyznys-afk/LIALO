@@ -1,0 +1,10 @@
+{
+  "id": "objavy_calico",
+  "display_name": "Calico",
+  "role": "pirate gunner",
+  "identity": "Calico, the pirate gunner: wiry scarred pirate with red bandana, ragged patched olive coat, flintlock pistol, glowing amber charm.",
+  "sd_prompt": "wiry scarred pirate with red bandana, ragged patched olive coat, flintlock pistol, glowing amber charm",
+  "refs": [
+    "art_src/refs/objavy_calico.png"
+  ]
+}

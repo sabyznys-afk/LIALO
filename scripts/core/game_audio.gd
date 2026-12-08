@@ -109,6 +109,12 @@ func stop_all() -> void:
 		_amb_player.stream = null
 
 
+func stop_bgm() -> void:
+	for bp in _bgm_decks:
+		if is_instance_valid(bp):
+			bp.stop()
+
+
 func clear_caches() -> void:
 	_stream_cache.clear()
 	_last_play_msec.clear()

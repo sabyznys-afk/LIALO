@@ -1,0 +1,407 @@
+class_name CharacterPresenter
+extends RefCounted
+
+## v0.5.0 Phase 5 Task 3 — the single writer of one character's persistent transforms.
+##
+## Ownership layers:
+##   pivots  Torso/Head/ArmL/ArmR/Eye nodes   this class (CinematicDirector may claim them)
+##   root    the character's placement node    this class (a finisher tween may claim it)
+##   scale   elimination shrink                this class
+##   other   combat knockback on a parent node, particles, shaders, camera: not touched here
+##
+## Every write is "canonical transform + state offset", never accumulative, so any
+## interruption can be undone with restore_canonical(). Owned and ticked by the scene
+## through CombatPresentationDirector; it has no _process of its own and creates no tweens.
+
+const State := preload("res://scripts/presentation/character_presentation_state.gd")
+const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+
+const CANON_META := &"_presentation_canonical"
+
+const HEAD_RATE: float = 8.0
+const PROP_RATE: float = 10.0
+const ROOT_POS_RATE: float = 7.5
+const ROOT_ROT_RATE: float = 8.5
+## Poses held while Reduced Motion is on: one static frame per state, no sliding.
+const RM_ATTACK_T: float = 0.5
+
+var actor_id: String = ""
+var char_id: String = ""
+var fsm := State.new()
+var nervous: bool = false
+## Called as (presenter, previous_state, new_state) after a visible state change.
+var on_state_changed: Callable = Callable()
+
+var _torso: Node3D = null
+var _head: Node3D = null
+var _arm_l: Node3D = null
+var _arm_r: Node3D = null
+var _eye_l: Node3D = null
+var _eye_r: Node3D = null
+var _canon_torso: Array = []
+var _canon_head: Array = []
+var _canon_arm_l: Array = []
+var _canon_arm_r: Array = []
+var _canon_eye_l: Array = []
+var _canon_eye_r: Array = []
+
+var _root: Node3D = null
+var _root_home_pos := Vector3.ZERO
+var _root_home_rot := Vector3.ZERO
+var _root_home_scale := Vector3.ONE
+var _root_idle_offset := Vector3.ZERO
+
+var _scale_node: Node3D = null
+var _scale_home := Vector3.ONE
+var _eliminated_scale: float = 1.0
+
+var _root_claim: StringName = &""
+var _root_revoke: Callable = Callable()
+var _root_revoke_on_rm: bool = false
+var _pivot_claim: StringName = &""
+
+var _is_25d: bool = false
+var _holds_lantern: bool = false
+var _ghost_hand: bool = false
+## Relative rigs add (pose - neutral pose) to their authored transforms.
+var _relative: bool = false
+var _arm_weight: float = 1.0
+
+var _archetype: String = ""
+var _params: Dictionary = {}
+var _phase: float = 0.0
+var _pose: Dictionary = {}
+var _neutral: Dictionary = {}
+var _last_t: float = 0.0
+var _seen_epoch: int = 0
+var _seen_state: int = State.State.IDLE
+
+
+func _init(p_actor_id: String = "", p_char_id: String = "theodoric") -> void:
+	actor_id = p_actor_id
+	set_character(p_char_id)
+
+
+func set_character(p_char_id: String) -> void:
+	char_id = p_char_id
+	_archetype = MotionProfiles.get_archetype(char_id)
+	_params = MotionProfiles.get_profile(char_id)
+	_phase = MotionProfiles.get_phase_offset(char_id)
+
+
+## options: relative (bool), arm_weight (float)
+func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_l: Node3D = null, eye_r: Node3D = null, options: Dictionary = {}) -> void:
+	_torso = torso
+	_head = head
+	_arm_l = arm_l
+	_arm_r = arm_r
+	_eye_l = eye_l
+	_eye_r = eye_r
+	_canon_torso = _capture(torso)
+	_canon_head = _capture(head)
+	_canon_arm_l = _capture(arm_l)
+	_canon_arm_r = _capture(arm_r)
+	_canon_eye_l = _capture(eye_l)
+	_canon_eye_r = _capture(eye_r)
+	_is_25d = (is_instance_valid(torso) and torso.get_node_or_null("CharacterWoodcut25D") != null) \
+		or (is_instance_valid(arm_r) and arm_r.get_node_or_null("PropLayer25D") != null)
+	_holds_lantern = is_instance_valid(arm_r) and arm_r.has_meta("holds_lantern")
+	_ghost_hand = not _is_25d and is_instance_valid(arm_l) and arm_l.get_node_or_null("GhostHandLGLB") != null
+	_relative = bool(options.get("relative", false))
+	_arm_weight = float(options.get("arm_weight", 1.0))
+	MotionProfiles.evaluate_pose_into(_neutral, _archetype, _params, _phase, 0.0, _is_25d,
+		false, false, 0.0, 0.0, "", _holds_lantern, 0.0, true)
+
+
+## idle_offset is the resting displacement from home that the live scene applies.
+func bind_root(root: Node3D, idle_offset: Vector3 = Vector3.ZERO) -> void:
+	_root = root
+	_root_idle_offset = idle_offset
+	if is_instance_valid(root):
+		_root_home_pos = root.position
+		_root_home_rot = root.rotation_degrees
+		_root_home_scale = root.scale
+
+
+func set_root_home(pos: Vector3, rot_deg: Vector3, scale: Vector3) -> void:
+	_root_home_pos = pos
+	_root_home_rot = rot_deg
+	_root_home_scale = scale
+	_write_root_home()
+
+
+func bind_elimination_scale(node: Node3D, eliminated_scale: float) -> void:
+	_scale_node = node
+	_eliminated_scale = eliminated_scale
+	var canon := _capture(node)
+	if not canon.is_empty():
+		_scale_home = canon[2]
+
+
+func has_rig() -> bool:
+	return is_instance_valid(_torso) or is_instance_valid(_head) or is_instance_valid(_root)
+
+
+# --- Ownership claims -------------------------------------------------------
+
+## Hands the root to a temporary effect. on_revoke must stop that effect; it runs when
+## the presenter takes the root back (scene reset, or Reduced Motion if requested).
+func claim_root(owner: StringName, on_revoke: Callable = Callable(), revoke_on_reduced_motion: bool = false) -> void:
+	_root_claim = owner
+	_root_revoke = on_revoke
+	_root_revoke_on_rm = revoke_on_reduced_motion
+
+
+func release_root(owner: StringName) -> void:
+	if _root_claim == owner:
+		_root_claim = &""
+		_root_revoke = Callable()
+
+
+func claim_pivots(owner: StringName) -> void:
+	_pivot_claim = owner
+
+
+func release_pivots(owner: StringName) -> void:
+	if _pivot_claim == owner:
+		_pivot_claim = &""
+
+
+func get_root_owner() -> StringName:
+	return _root_claim
+
+
+func get_pivot_owner() -> StringName:
+	return _pivot_claim
+
+
+# --- State ------------------------------------------------------------------
+
+func request(next_state: int, hold_sec: float = -1.0) -> bool:
+	var hold := hold_sec
+	if UiMotion.is_reduced_motion() and next_state == State.State.HIT:
+		hold = State.HIT_REDUCED_SEC
+	var ok: bool = fsm.request(next_state, hold)
+	_notify_if_changed()
+	return ok
+
+
+func set_conditions(thinking: bool, eliminated: bool) -> void:
+	fsm.set_eliminated(eliminated)
+	fsm.set_base(State.State.THINKING if thinking else State.State.IDLE)
+	_apply_elimination_scale()
+	_notify_if_changed()
+
+
+func cancel_reaction() -> void:
+	fsm.cancel_reaction()
+	_notify_if_changed()
+
+
+## Full lifecycle reset: IDLE, no claims, authored transforms.
+func reset() -> void:
+	_revoke_root()
+	_pivot_claim = &""
+	nervous = false
+	fsm.reset()
+	restore_canonical()
+	_notify_if_changed()
+
+
+func on_reduced_motion_changed(enabled: bool) -> void:
+	if not enabled:
+		return # Next tick eases away from the current stable pose.
+	if _root_revoke_on_rm:
+		_revoke_root()
+		_write_root_home()
+	if fsm.state == State.State.HIT:
+		fsm.limit_remaining(State.HIT_REDUCED_SEC)
+	_apply(0.0, true)
+
+
+# --- Per frame --------------------------------------------------------------
+
+## Advances state time and writes the pose. `t` is the ambient animation clock.
+func tick(delta: float, t: float) -> void:
+	fsm.advance(delta)
+	_notify_if_changed()
+	_last_t = t
+	_apply(delta, false)
+
+
+## Eases toward the current state's pose at ambient time `t` without advancing the state.
+func preview_pose(delta: float, t: float) -> void:
+	_last_t = t
+	_apply(delta, false)
+
+
+## Writes the current state's pose without easing (used for stable settling).
+func settle() -> void:
+	_apply(0.0, true)
+
+
+func get_shader_sway_mult() -> float:
+	return float(_pose.get("shader_sway_mult", 1.0))
+
+
+func get_pose() -> Dictionary:
+	return _pose
+
+
+func restore_canonical() -> void:
+	_restore(_torso, _canon_torso)
+	_restore(_head, _canon_head)
+	_restore(_arm_l, _canon_arm_l)
+	_restore(_arm_r, _canon_arm_r)
+	_restore(_eye_l, _canon_eye_l)
+	_restore(_eye_r, _canon_eye_r)
+	_write_root_home()
+	if is_instance_valid(_scale_node):
+		_scale_node.scale = _scale_home
+
+
+# --- Internals --------------------------------------------------------------
+
+func _apply(delta: float, snap: bool) -> void:
+	var rm := UiMotion.is_reduced_motion()
+	var s: int = fsm.state
+	var play_t: float = fsm.attack_t()
+	var recoil_t: float = fsm.recoil_t()
+	var guard_t: float = fsm.guard_t()
+	if rm:
+		play_t = RM_ATTACK_T if s == State.State.ATTACK else 0.0
+		recoil_t = State.HIT_REDUCED_SEC if s == State.State.HIT else 0.0
+		guard_t = 1.0 if s == State.State.PARRY else 0.0
+	var outcome := ""
+	if s == State.State.VICTORY:
+		outcome = "rival_victory"
+	elif s == State.State.DEFEAT:
+		outcome = "rival_defeat"
+	MotionProfiles.evaluate_pose_into(_pose, _archetype, _params, _phase, _last_t, _is_25d,
+		nervous and outcome == "", s == State.State.THINKING, play_t, recoil_t, outcome,
+		_holds_lantern, guard_t, rm)
+
+	var instant := snap or rm
+	var k_head := 1.0 if instant else _ease_weight(HEAD_RATE, delta)
+	var k_prop := 1.0 if instant else _ease_weight(PROP_RATE, delta)
+	if _pivot_claim == &"":
+		_apply_pivots(k_head, k_prop)
+	if _root_claim == &"" and is_instance_valid(_root):
+		_apply_root(delta, instant)
+	_apply_elimination_scale()
+
+
+func _apply_pivots(k_head: float, k_prop: float) -> void:
+	var torso_sy: float = _pose["torso_scale_y"]
+	if is_instance_valid(_torso) and not _canon_torso.is_empty():
+		var sc: Vector3 = _canon_torso[2]
+		_torso.scale = Vector3(sc.x, sc.y * torso_sy, sc.z)
+		if _relative:
+			var pos: Vector3 = _canon_torso[0]
+			var rot: Vector3 = _canon_torso[1]
+			var lean: float = _pose["root_lean_z_off"]
+			var pitch: float = _pose["root_pitch_off"]
+			var sway: float = _pose["root_sway_z"]
+			_torso.position = _torso.position.lerp(pos + Vector3(0.0, 0.0, lean * 0.5), k_head)
+			_torso.rotation_degrees = _torso.rotation_degrees.lerp(rot + Vector3(pitch, 0.0, sway), k_head)
+
+	if is_instance_valid(_head) and not _canon_head.is_empty():
+		var head_rot: Vector3 = _pose["head_rot_deg"]
+		if _relative:
+			head_rot = (_canon_head[1] as Vector3) + head_rot - (_neutral["head_rot_deg"] as Vector3)
+		_head.rotation_degrees = _head.rotation_degrees.lerp(head_rot, k_head)
+		_head.position = _head.position.lerp((_canon_head[0] as Vector3) + (_pose["head_pos_off"] as Vector3), k_head)
+
+	if is_instance_valid(_arm_l) and not _canon_arm_l.is_empty():
+		var rot_l: Vector3 = _pose["arm_l_rot_deg"]
+		if _ghost_hand:
+			rot_l.x -= 6.0
+		if _relative:
+			rot_l = (_canon_arm_l[1] as Vector3) + (rot_l - (_neutral["arm_l_rot_deg"] as Vector3)) * _arm_weight
+		_arm_l.rotation_degrees = _arm_l.rotation_degrees.lerp(rot_l, k_head)
+
+	if is_instance_valid(_arm_r) and not _canon_arm_r.is_empty():
+		var rot_r: Vector3 = _pose["arm_r_rot_deg"]
+		var off_r: Vector3 = _pose["arm_r_pos_off"]
+		if _relative:
+			rot_r = (_canon_arm_r[1] as Vector3) + (rot_r - (_neutral["arm_r_rot_deg"] as Vector3)) * _arm_weight
+			off_r *= _arm_weight
+		_arm_r.rotation_degrees = _arm_r.rotation_degrees.lerp(rot_r, k_prop)
+		_arm_r.position = _arm_r.position.lerp((_canon_arm_r[0] as Vector3) + off_r, k_prop)
+
+	var eye_sy: float = _pose["eye_scale_y"]
+	if is_instance_valid(_eye_l) and not _canon_eye_l.is_empty():
+		_eye_l.scale.y = (_canon_eye_l[2] as Vector3).y * eye_sy
+	if is_instance_valid(_eye_r) and not _canon_eye_r.is_empty():
+		_eye_r.scale.y = (_canon_eye_r[2] as Vector3).y * eye_sy
+
+
+func _apply_root(delta: float, instant: bool) -> void:
+	var lean: float = _pose["root_lean_z_off"]
+	var pitch: float = _pose["root_pitch_off"]
+	var sway: float = _pose["root_sway_z"]
+	var target := _root_home_pos + _root_idle_offset + Vector3(0.0, -0.01 if nervous else 0.0, lean)
+	var k_pos := 1.0 if instant else _ease_weight(ROOT_POS_RATE, delta)
+	var k_rot := 1.0 if instant else _ease_weight(ROOT_ROT_RATE, delta)
+	_root.position = _root.position.lerp(target, k_pos)
+	var rot := _root.rotation_degrees
+	rot.x = lerpf(rot.x, _root_home_rot.x + pitch, k_rot)
+	rot.y = _root_home_rot.y
+	rot.z = _root_home_rot.z + sway
+	_root.rotation_degrees = rot
+
+
+func _apply_elimination_scale() -> void:
+	if is_instance_valid(_scale_node):
+		_scale_node.scale = _scale_home * (_eliminated_scale if fsm.eliminated else 1.0)
+
+
+func _write_root_home() -> void:
+	if _root_claim != &"" or not is_instance_valid(_root):
+		return
+	_root.position = _root_home_pos
+	_root.rotation_degrees = _root_home_rot
+	_root.scale = _root_home_scale
+
+
+func _revoke_root() -> void:
+	if _root_claim == &"":
+		return
+	var cb := _root_revoke
+	_root_claim = &""
+	_root_revoke = Callable()
+	_root_revoke_on_rm = false
+	if cb.is_valid():
+		cb.call()
+
+
+func _notify_if_changed() -> void:
+	if fsm.epoch == _seen_epoch:
+		return
+	var previous := _seen_state
+	_seen_epoch = fsm.epoch
+	_seen_state = fsm.state
+	if on_state_changed.is_valid():
+		on_state_changed.call(self, previous, fsm.state)
+
+
+## Exponential smoothing weight: the same curve whatever the frame rate.
+static func _ease_weight(rate: float, delta: float) -> float:
+	return 1.0 - exp(-rate * maxf(0.0, delta))
+
+
+## Authored transform, remembered on the node so a later re-bind cannot capture a mid-animation pose.
+static func _capture(node: Node3D) -> Array:
+	if not is_instance_valid(node):
+		return []
+	if not node.has_meta(CANON_META):
+		node.set_meta(CANON_META, [node.position, node.rotation_degrees, node.scale])
+	return node.get_meta(CANON_META)
+
+
+static func _restore(node: Node3D, canon: Array) -> void:
+	if is_instance_valid(node) and not canon.is_empty():
+		node.position = canon[0]
+		node.rotation_degrees = canon[1]
+		node.scale = canon[2]

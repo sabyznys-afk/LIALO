@@ -48,6 +48,8 @@ func _ready() -> void:
 			ge.lore_unlocked.connect(_on_lore_unlocked)
 		if ge.has_signal("faction_rep_changed"):
 			ge.faction_rep_changed.connect(_on_faction_rep_changed)
+		if ge.has_signal("custom_toast_requested"):
+			ge.custom_toast_requested.connect(enqueue_toast)
 
 
 func _current_lang() -> String:

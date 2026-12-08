@@ -129,12 +129,15 @@ func open_academy(profile: Dictionary, lang: String, first_time_campaign: bool =
 	_profile = profile
 	_lang = lang
 	_first_time_campaign_prompt = first_time_campaign
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rebuild_contents()
 	UiMotion.open_panel(_root, _panel)
 	visible = true
 
 
 func close_modal() -> void:
+	if is_instance_valid(_root):
+		_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiMotion.close_panel(_root, _panel, func() -> void:
 		visible = false
 	)

@@ -15,11 +15,12 @@ const PROFILE_BACKUP_PATH := "user://lialo_profile.cfg.bak"
 const PROFILE_RESET_BACKUP_PATH := "user://lialo_profile_before_reset.cfg"
 const OPTIONS_PATH := "user://lialo_options.cfg"
 const OPTIONS_BACKUP_PATH := "user://lialo_options.cfg.bak"
-const ALPHA_VERSION := "Chronicles Expansion v0.4.3"
-const ALPHA_BUILD_DATE := "2026-12-06"
+const ALPHA_VERSION := "Visual Renaissance v0.5.0"
+const ALPHA_BUILD_DATE := "2026-12-08"
 const SAVE_SCHEMA_VERSION := 3
 const MAX_ASCENSION := 10
 const MAX_ACTIVE_RELICS := 2
+const MAX_PASSIVE_RELICS := MAX_ACTIVE_RELICS
 const MAX_POWER_CARDS := 3
 
 
@@ -1376,6 +1377,7 @@ static func get_default_profile() -> Dictionary:
 		"campaign_act_vi_unlocked": false,
 		"npc_relations": {},
 		"pending_contextual_events": [],
+		"battles_since_tavern_event": 0,
 		"mp_friends": [],
 		"mp_bounties": {},
 		"mp_wins": 0,
@@ -1960,6 +1962,7 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 				if ss != "" and not (ss in clean_sarr):
 					clean_sarr.append(ss)
 		prof[arr_k] = clean_sarr
+	prof["battles_since_tavern_event"] = maxi(0, int(prof.get("battles_since_tavern_event", 0)))
 
 	# Sanitize mp_loadout against unlocked meta-collection & slot caps
 	var raw_mp = prof.get("mp_loadout", {})
@@ -2371,6 +2374,7 @@ static func load_profile() -> Dictionary:
 		prof["equipped_title"] = str(cfg.get_value("expansion", "equipped_title", "TITLE_WANDERER"))
 		prof["campaign_act_vi_unlocked"] = bool(cfg.get_value("expansion", "campaign_act_vi_unlocked", false))
 		prof["mp_wins"] = int(cfg.get_value("expansion", "mp_wins", 0))
+		prof["battles_since_tavern_event"] = maxi(0, int(cfg.get_value("expansion", "battles_since_tavern_event", 0)))
 		prof["player_uid"] = str(cfg.get_value("expansion", "player_uid", ""))
 
 	return sanitize_profile(prof)
@@ -2459,6 +2463,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("expansion", "mp_friends", prof.get("mp_friends", []))
 	cfg.set_value("expansion", "mp_bounties", prof.get("mp_bounties", {}))
 	cfg.set_value("expansion", "mp_wins", int(prof.get("mp_wins", 0)))
+	cfg.set_value("expansion", "battles_since_tavern_event", maxi(0, int(prof.get("battles_since_tavern_event", 0))))
 	cfg.set_value("expansion", "npc_memory", prof.get("npc_memory", {}))
 	cfg.set_value("expansion", "npc_relations", prof.get("npc_relations", {}))
 	cfg.set_value("expansion", "pending_contextual_events", prof.get("pending_contextual_events", []))

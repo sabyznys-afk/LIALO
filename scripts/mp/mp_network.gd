@@ -52,6 +52,7 @@ var authority: AuthorityScript = null
 var _bot_seq: int = 1
 var last_public_state: Dictionary = {}
 var last_private_packet: Dictionary = {}
+var active_match_generation: int = 0
 var last_connected_ip: String = "127.0.0.1"
 var last_connected_port: int = Config.DEFAULT_PORT
 var peer_remote_ips: Dictionary = {}
@@ -804,6 +805,7 @@ func _rpc_sync_lobby(seats_data: Array, settings_data: Dictionary) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_begin_match() -> void:
 	in_match = true
+	active_match_generation += 1
 	last_public_state.clear()
 	last_private_packet.clear()
 	match_started.emit({})
@@ -811,6 +813,8 @@ func _rpc_begin_match() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_sync_public_state(state: Dictionary) -> void:
+	if state.has("match_generation"):
+		active_match_generation = maxi(active_match_generation, int(state["match_generation"]))
 	last_public_state = state
 	public_state_received.emit(state)
 

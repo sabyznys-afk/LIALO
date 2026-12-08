@@ -1,0 +1,10 @@
+{
+  "id": "prohibicia_warden",
+  "display_name": "The Warden",
+  "role": "prison warden",
+  "identity": "The Warden, the prison warden: stern older police warden, peaked cap with gold badge, navy double-breasted coat, ring of iron keys and a brass flashlight.",
+  "sd_prompt": "stern older police warden, peaked cap with gold badge, navy double-breasted coat, ring of iron keys and a brass flashlight",
+  "refs": [
+    "art_src/refs/prohibicia_warden.png"
+  ]
+}

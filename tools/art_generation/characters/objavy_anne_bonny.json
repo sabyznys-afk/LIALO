@@ -1,0 +1,10 @@
+{
+  "id": "objavy_anne_bonny",
+  "display_name": "Anne Bonny",
+  "role": "pirate captain",
+  "identity": "Anne Bonny, the pirate captain: fierce young woman with wild curly red hair and braids, black leather long coat, red sash, glowing red gem pendant, cutlass and hooked blade.",
+  "sd_prompt": "fierce young woman with wild curly red hair and braids, black leather long coat, red sash, glowing red gem pendant, cutlass and hooked blade",
+  "refs": [
+    "art_src/refs/objavy_anne_bonny.png"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "exp_barnacle_bob",
+  "display_name": "Barnacle Bob",
+  "role": "smuggler racer",
+  "identity": "Barnacle Bob, the smuggler racer: weathered grey-bearded sailor, black tricorn hat, navy coat with brass buttons, small rum barrel and brass spyglass.",
+  "sd_prompt": "weathered grey-bearded sailor, black tricorn hat, navy coat with brass buttons, small rum barrel and brass spyglass",
+  "refs": [
+    "art_src/refs/exp_barnacle_bob.png"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "exp_ptolemos",
+  "display_name": "Ptolemos",
+  "role": "nearsighted scribe",
+  "identity": "Ptolemos, the nearsighted scribe: young Egyptian scribe with black bowl-cut hair, squinting through a round magnifying lens, cream linen tunic with blue beaded collar, reed pen and papyrus sheet.",
+  "sd_prompt": "young Egyptian scribe with black bowl-cut hair, squinting through a round magnifying lens, cream linen tunic with blue beaded collar, reed pen and papyrus sheet",
+  "refs": [
+    "art_src/refs/exp_ptolemos.png"
+  ]
+}

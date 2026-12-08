@@ -1,0 +1,10 @@
+{
+  "id": "objavy_norrington",
+  "display_name": "Norrington",
+  "role": "naval commodore",
+  "identity": "Norrington, the naval commodore: stern officer with white powdered wig, black bicorne with gold trim, navy blue coat with gold epaulettes, brass spyglass and sabre.",
+  "sd_prompt": "stern officer with white powdered wig, black bicorne with gold trim, navy blue coat with gold epaulettes, brass spyglass and sabre",
+  "refs": [
+    "art_src/refs/objavy_norrington.png"
+  ]
+}

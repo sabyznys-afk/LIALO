@@ -1,0 +1,10 @@
+{
+  "id": "antika_hypatia",
+  "display_name": "Hypatia",
+  "role": "Alexandrian scholar",
+  "identity": "Hypatia, the Alexandrian scholar: young woman with long dark hair under a dark grey hooded shawl, calm serious face, white pleated Greek chiton, holding a bronze astrolabe and a scroll.",
+  "sd_prompt": "young woman with long dark hair under a dark grey hooded shawl, calm serious face, white pleated Greek chiton, holding a bronze astrolabe and a scroll",
+  "refs": [
+    "art_src/refs/antika_hypatia.png"
+  ]
+}

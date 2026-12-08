@@ -239,6 +239,15 @@ func set_era_filter(f: String) -> void:
 			LialoTheme.apply_button(fb, LialoTheme.BORDER_GOLD_BRIGHT if act else LialoTheme.BORDER_BRONZE, false, 11, 6)
 	_apply_codex_filters()
 
+func apply_filter(query: String, era_filter: String = "all") -> void:
+	_search_query = query.strip_edges().to_lower()
+	if is_instance_valid(_search_edit) and _search_edit.text != query:
+		_search_edit.text = query
+	var norm_era := era_filter.strip_edges().to_lower()
+	if norm_era.is_empty() or norm_era == "all":
+		norm_era = "all"
+	set_era_filter(norm_era)
+
 func get_visible_card_count(tab_idx: int = -1) -> int:
 	var target_tab := _active_tab if tab_idx < 0 else tab_idx
 	var cnt := 0
@@ -334,6 +343,7 @@ func populate(run_profile: Dictionary, lang: String) -> void:
 		{"id": "stredovek", "en": "Bohemia", "cs": "Čechy"},
 		{"id": "objavy", "en": "Piracy", "cs": "Piráti"},
 		{"id": "prohibicia", "en": "1929", "cs": "1929"},
+		{"id": "act_vi", "en": "Act VI", "cs": "VI. akt"},
 		{"id": "unlocked", "en": "Unlocked", "cs": "Odemčeno"},
 		{"id": "locked", "en": "Locked", "cs": "Zamčeno"},
 	]

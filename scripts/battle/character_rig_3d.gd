@@ -10,6 +10,7 @@ const WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdsh
 const OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
 const WISP_SHADER := preload("res://shaders/relic_ribbon_wisp.gdshader")
 const Toon := preload("res://scripts/toon_style.gd")
+const Presenter := preload("res://scripts/presentation/character_presenter.gd")
 
 const TEX_SKIN := "res://assets/textures/characters_3d/char_skin_gouache_ink.png"
 const TEX_CLOTH := "res://assets/textures/characters_3d/char_cloth_woodcut_ink.png"
@@ -1031,6 +1032,8 @@ static func build_theodoric_3d_rig(
 	}
 
 
+## Stateless one-shot form for tools and previews. Live scenes use a persistent
+## CharacterPresenter registered with CombatPresentationDirector; both write through it.
 static func animate_character_rig(
 	torso: Node3D,
 	head: Node3D,
@@ -1043,45 +1046,23 @@ static func animate_character_rig(
 	is_nervous: bool,
 	play_anim_t: float,
 	recoil_t: float,
-) -> void:
-	var spd := 2.4 if is_nervous else 1.35
-	var amp := 0.015 if is_nervous else 0.010
-
-	if is_instance_valid(torso):
-		torso.scale.y = 1.0 + sin(t * spd) * amp
-
-	if is_instance_valid(head):
-		var target_rx := 5.5 + sin(t * 1.15) * 2.2 - recoil_t * 18.0 + (4.0 if is_nervous else 0.0)
-		var target_ry := sin(t * 0.78) * 5.2
-		head.rotation_degrees.x = lerpf(head.rotation_degrees.x, target_rx, 8.0 * delta)
-		head.rotation_degrees.y = lerpf(head.rotation_degrees.y, target_ry, 6.0 * delta)
-
-	# Left arm gentle idle / quill gesture
-	if is_instance_valid(arm_l):
-		var base_l_x := 4.0 if arm_l.get_node_or_null("GhostHandLGLB") != null else 14.0
-		var tgt_l := Vector3(base_l_x + sin(t * 1.6) * 2.6, 8.0, -5.0)
-		arm_l.rotation_degrees = arm_l.rotation_degrees.lerp(tgt_l, 8.0 * delta)
-
-	# Right arm: lantern-carrier gentle sway vs card-play lunge
-	if is_instance_valid(arm_r):
-		var reach := clampf(play_anim_t, 0.0, 1.0)
-		if arm_r.has_meta("holds_lantern"):
-			var tgt_lan := Vector3(cos(t * 1.4) * 2.4 - reach * 12.0, sin(t * 0.9) * 3.0, 2.5)
-			arm_r.rotation_degrees = arm_r.rotation_degrees.lerp(tgt_lan, 8.0 * delta)
-		else:
-			var tgt_r := Vector3(16.0 - reach * 34.0 + cos(t * 1.5) * 2.2, -10.0, 8.0)
-			arm_r.rotation_degrees = arm_r.rotation_degrees.lerp(tgt_r, 10.0 * delta)
-			arm_r.position.z = lerpf(arm_r.position.z, 0.02 + reach * 0.18, 12.0 * delta)
-
-	# Expressive natural periodic eye blinking (every ~4.2s)
-	var blink_phase := fmod(t, 4.2)
-	var eye_sy := 1.0
-	if blink_phase > 4.04:
-		var u := (blink_phase - 4.04) / 0.16
-		eye_sy = maxf(0.14, absf(1.0 - u * 2.0))
-	elif recoil_t > 0.15:
-		eye_sy = 0.35
-	if is_instance_valid(eye_l):
-		eye_l.scale.y = eye_sy
-	if is_instance_valid(eye_r):
-		eye_r.scale.y = eye_sy
+	char_id: String = "theodoric",
+	reaction_state: Dictionary = {},
+) -> Dictionary:
+	var presenter := Presenter.new("preview", char_id)
+	presenter.bind_pivots(torso, head, arm_l, arm_r, eye_l, eye_r)
+	presenter.nervous = is_nervous
+	var states := Presenter.State.State
+	var outcome := str(reaction_state.get("outcome", ""))
+	if outcome != "":
+		presenter.fsm.request(states.VICTORY if outcome == "rival_victory" else states.DEFEAT)
+	elif recoil_t > 0.0:
+		presenter.fsm.request(states.HIT, recoil_t)
+	elif play_anim_t > 0.0:
+		presenter.fsm.request(states.ATTACK, 1.0)
+		presenter.fsm.remaining = clampf(play_anim_t, 0.0, 1.0)
+	elif bool(reaction_state.get("is_thinking", false)):
+		presenter.fsm.set_base(states.THINKING)
+	# tick() advances time, so evaluate at the requested instant and ease by delta.
+	presenter.preview_pose(delta, t)
+	return presenter.get_pose().duplicate()

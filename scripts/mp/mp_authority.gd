@@ -45,12 +45,16 @@ var active_chaos_id: String = ""
 var chaos_invert_turns: int = 0
 var raid_phase: int = 1
 var raid_telegraph: String = ""
+var match_generation: int = 0
+var _next_vfx_event_seq: int = 0
 
 const INVERTED_RANK_PTS := {"7": 26, "8": 20, "9": 15, "10": 10, "D": 9, "H": 8, "K": 8, "E": 7}
 
 
 func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 	rng.randomize()
+	match_generation += 1
+	_next_vfx_event_seq = 0
 	rule_mode = str(settings.get("rule_mode", "OP_CHAOS"))
 	game_mode = str(settings.get("game_mode", Config.GAME_MODE_FFA))
 	chaos_events_enabled = bool(settings.get("chaos_events", false))
@@ -61,7 +65,8 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 	chaos_invert_turns = 0
 	raid_phase = 1
 	raid_telegraph = "TEMPEST_SWEEP" if game_mode == Config.GAME_MODE_RAID else ""
-	turn_timeout_sec = clampf(float(settings.get("turn_timer_sec", Config.TURN_TIMEOUT_SEC)), Config.TURN_TIMEOUT_MIN, Config.TURN_TIMEOUT_MAX)
+	var default_timeout := Config.TURN_TIMEOUT_1V1_SEC if lobby_seats.size() == 2 else Config.TURN_TIMEOUT_SEC
+	turn_timeout_sec = clampf(float(settings.get("turn_timer_sec", default_timeout)), Config.TURN_TIMEOUT_MIN, Config.TURN_TIMEOUT_MAX)
 	cinematic_pause_timer = 0.0
 	seats.clear()
 	discard_pile.clear()
@@ -99,7 +104,7 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 		var team_id := (1 if is_raid_boss else 0) if game_mode == Config.GAME_MODE_RAID else ((i % 2) if game_mode == Config.GAME_MODE_2V2 else i)
 		var raiders_cnt := maxi(1, lobby_seats.size() - 1)
 		var start_hp := (140 + 60 * raiders_cnt) if is_raid_boss else Config.START_HP
-		var start_sh := 30 if is_raid_boss else Config.START_SHIELDS
+		var start_sh := 30 if is_raid_boss else (Config.START_SHIELDS + (10 if char_id == "CHAR_MONARCH" else 0))
 		var sec_obj := {}
 		if secret_objectives_enabled and not Config.SECRET_OBJECTIVES.is_empty():
 			sec_obj = (Config.SECRET_OBJECTIVES[i % Config.SECRET_OBJECTIVES.size()] as Dictionary).duplicate(true)
@@ -138,6 +143,8 @@ func setup_match(lobby_seats: Array, settings: Dictionary) -> void:
 			"surge_mult": 0.0,
 			"shield_reflect_charges": 0,
 			"item_used_this_turn": false,
+			"jester_passive_used_turn": false,
+			"passive_id": str(Config.get_character_passive(char_id).get("passive_id", "")),
 			"revealed_turns": 0,
 			"ghost_cd": 0.0,
 			"draw_pile": raw_deck,
@@ -192,6 +199,10 @@ func tick(delta: float) -> void:
 	# Priority 1: Active Parry / Interrupt Window before Sword Execution lands!
 	if not pending_parry.is_empty():
 		pending_parry["timer"] = maxf(0.0, float(pending_parry["timer"]) - delta)
+		var p_tgt_s := _get_seat(int(pending_parry.get("target", -1)))
+		if not p_tgt_s.is_empty() and bool(p_tgt_s.get("is_bot", false)) and float(pending_parry.get("bot_react_at", -1.0)) < 0.0:
+			pending_parry["bot_react_at"] = 0.35
+			bot_parry_timer = 0.35
 		if float(pending_parry.get("bot_react_at", -1.0)) > 0.0:
 			bot_parry_timer -= delta
 			if bot_parry_timer <= 0.0:
@@ -214,11 +225,13 @@ func tick(delta: float) -> void:
 			_perform_bot_turn(cur)
 		return
 
-	# Priority 3: Human Turn Timeout Safeguard (30-45s -> auto-draw card)
+	# Priority 3: Human Turn Timeout Safeguard (22s 1v1 / 35s 3-4P -> clear banked extra turn & auto-draw)
 	turn_timer -= delta
 	if turn_timer <= 0.0:
-		banner_text = "%s ran out of time — auto-drew a card!" % str(cur["name"])
-		handle_draw_card(int(cur["peer_id"]), turn_seat)
+		if extra_turn_seat == turn_seat:
+			extra_turn_seat = -1
+		cur["extra_turn"] = false
+		handle_draw_card(int(cur["peer_id"]), turn_seat, true)
 
 
 func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, target_seat: int, chosen_suit: String) -> void:
@@ -296,7 +309,7 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 			var b_id := str(s.get("bankai_build_id", "GUILLOTINE_ACES"))
 			var b_loc := Catalog.get_deck_build(b_id)
 			banner_text = "%s UNLEASHED %s!" % [str(s["name"]), str(b_loc.get("bankai_name", "GRAND SEAL"))]
-			broadcast_vfx_event.emit({
+			_emit_vfx_event({
 				"type": "BANKAI_AWAKENING",
 				"seat": turn_seat,
 				"build_id": b_id,
@@ -357,11 +370,33 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 		op_mult *= 1.85
 	var base_dmg := maxi(10, int(round(float(raw_pts) * 0.42 * op_mult)))
 
+	var tgt_s := _get_seat(tgt)
+	var valid_enemy_tgt := (not tgt_s.is_empty()) and bool(tgt_s.get("alive", false)) and not are_allies(turn_seat, tgt)
+	# Character Passive Triggers on Card Play (excluded for Raid Boss)
+	if not bool(s.get("is_raid_boss", false)):
+		var p_char_id := str(s.get("character_id", "CHAR_GUILLOTINE"))
+		if p_char_id == "CHAR_GUILLOTINE" and ((ace_cnt + knight_cnt) >= 2 or ace_cnt >= 3):
+			var exec_bonus := 12 if ace_cnt >= 3 else 8
+			base_dmg += exec_bonus
+			s["shields"] = int(s["shields"]) + 6
+			_emit_vfx_event({"type": "PASSIVE_TRIGGER", "seat": turn_seat, "char_id": p_char_id, "bonus": exec_bonus})
+		elif p_char_id == "CHAR_MISTBLADE" and knight_cnt > 0:
+			s["shields"] = int(s["shields"]) + 6
+			if valid_enemy_tgt:
+				_apply_damage(s, tgt_s, 5, true)
+			_emit_vfx_event({"type": "PASSIVE_TRIGGER", "seat": turn_seat, "char_id": p_char_id, "bonus": 5})
+		elif p_char_id == "CHAR_JESTER" and not bool(s.get("jester_passive_used_turn", false)) and (thief_cnt > 0 or not power_ids.is_empty() or queen_cnt > 0):
+			s["jester_passive_used_turn"] = true
+			s["gold"] = int(s["gold"]) + 5
+			if valid_enemy_tgt:
+				_apply_damage(s, tgt_s, 6)
+			_emit_vfx_event({"type": "PASSIVE_TRIGGER", "seat": turn_seat, "char_id": p_char_id, "bonus": 6})
+
 	# Only fire weapon sword/shield VFX for combos, Knight/classed plays, Power cards, or special ranks (7, K, E)
 	var has_sword := (cnt >= 2 or non_normal_cnt > 0 or seven_cnt > 0 or king_cnt > 0 or ace_cnt > 0 or not power_ids.is_empty())
 	var is_knight_vfx := (knight_cnt > 0)
 	var mp_pierce_shield := bankai_just_triggered or bool(s.get("bankai_active", false))
-	broadcast_vfx_event.emit({
+	_emit_vfx_event({
 		"type": "CARD_PLAY",
 		"from_seat": turn_seat,
 		"to_seat": tgt,
@@ -389,7 +424,6 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 		s["knight_shield_charge"] = k_chg
 
 	# REL_FANG: Hearts Drain passive
-	var tgt_s := _get_seat(tgt)
 	if "REL_FANG" in passive_rels and not tgt_s.is_empty():
 		var drain_amt := int(score_res.get("rival_drain", 0))
 		if drain_amt > 0:
@@ -442,23 +476,25 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 		var kind_lbl := "4× ESO ROYAL GUILLOTINE" if trigger_four_ace_kill else ("3× ESO INSTANT KILL" if ace_cnt >= 3 else "%d× ESO EXECUTION STRIKE" % ace_cnt)
 
 		# Check if victim enters 2.6s PARRY INTERRUPT WINDOW (instant kill on ONLY the chosen target seat)!
-		if auto_execute_if_unparried and not tgt_s.is_empty():
+		if auto_execute_if_unparried and not tgt_s.is_empty() and bool(tgt_s.get("alive", false)):
 			_open_parry_window(turn_seat, tgt, kind_lbl, exec_dmg, played, true)
 			_check_shedding_refill(s)
 			if _check_match_winner():
 				return
 			_sync_all()
 			return
-		else:
+		elif not tgt_s.is_empty() and bool(tgt_s.get("alive", false)):
 			_apply_damage(s, tgt_s, exec_dmg)
 			banner_text = "%s hits %s for %d DMG & shatters all Shields!" % [kind_lbl, str(tgt_s.get("name", "")), exec_dmg]
 	else:
 		# Normal HP / Shield damage check — lethal hits also give Parry window if victim holds Mirror/Chronos!
-		if not tgt_s.is_empty():
+		if not tgt_s.is_empty() and bool(tgt_s.get("alive", false)):
 			var eff_hp := int(tgt_s["hp"]) + int(tgt_s["shields"])
 			if base_dmg >= eff_hp and _seat_has_any_parry(tgt_s):
 				_open_parry_window(turn_seat, tgt, "LETHAL %s" % str(score_res.get("slam_name", "STRIKE")), base_dmg, played, true)
 				_check_shedding_refill(s)
+				if _check_match_winner():
+					return
 				_sync_all()
 				return
 			_apply_damage(s, tgt_s, base_dmg, mp_pierce_shield)
@@ -480,6 +516,7 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 	if extra_turn_seat == turn_seat:
 		extra_turn_seat = -1
 		s["item_used_this_turn"] = false
+		s["jester_passive_used_turn"] = false
 		turn_timer = turn_timeout_sec
 	else:
 		var skip_n := 1 if (ace_cnt > 0 and pending_draw_stack == 0) else 0
@@ -489,7 +526,7 @@ func handle_play_cards(peer_id: int, seat_idx_hint: int, card_indices: Array, ta
 	_queue_bot_if_needed()
 
 
-func handle_draw_card(peer_id: int, seat_idx_hint: int) -> void:
+func handle_draw_card(peer_id: int, seat_idx_hint: int, is_timeout: bool = false) -> void:
 	if match_over or not pending_parry.is_empty():
 		return
 	if seat_idx_hint != turn_seat:
@@ -505,12 +542,20 @@ func handle_draw_card(peer_id: int, seat_idx_hint: int) -> void:
 		for _i in range(n_draw):
 			_draw_one_for_seat(s)
 		_apply_damage({}, s, blood_dmg)
-		banner_text = "%s drew %d cards & took %d Blood-Tax DMG!" % [s["name"], n_draw, blood_dmg]
-		broadcast_vfx_event.emit({"type": "BLOOD_DRAW", "seat": turn_seat, "count": n_draw, "dmg": blood_dmg})
+		if is_timeout:
+			banner_text = LialoI18n.tr_text("%s ran out of time — auto-drew %d cards (-%d HP)!", "%s vypršel čas — automaticky lízl %d karet (-%d HP)!") % [s["name"], n_draw, blood_dmg]
+		else:
+			banner_text = "%s drew %d cards & took %d Blood-Tax DMG!" % [s["name"], n_draw, blood_dmg]
+		_emit_vfx_event({"type": "BLOOD_DRAW", "seat": turn_seat, "count": n_draw, "dmg": blood_dmg})
 	else:
 		_draw_one_for_seat(s)
-		banner_text = "%s drew from their personal deck." % s["name"]
-		broadcast_vfx_event.emit({"type": "CARD_DRAW", "seat": turn_seat})
+		if is_timeout:
+			banner_text = LialoI18n.tr_text("%s ran out of time — auto-drew a card!", "%s vypršel čas — automaticky lízl kartu!") % s["name"]
+		else:
+			banner_text = "%s drew from their personal deck." % s["name"]
+		_emit_vfx_event({"type": "CARD_DRAW", "seat": turn_seat})
+	if is_timeout:
+		_emit_vfx_event({"type": "TURN_TIMEOUT", "seat": turn_seat})
 
 	if _check_match_winner():
 		return
@@ -675,7 +720,7 @@ func handle_use_item(peer_id: int, seat_idx_hint: int, item_key: String, target_
 			pending_draw_stack = 0
 			banner_text = "%s opened Phoenix Reliquary! (+24 HP, +10 Shield & Purged!)" % s["name"]
 
-	broadcast_vfx_event.emit({
+	_emit_vfx_event({
 		"type": "ITEM_CAST",
 		"from_seat": turn_seat,
 		"to_seat": tgt,
@@ -741,13 +786,18 @@ func handle_parry_response(peer_id: int, seat_idx_hint: int, choice: String) -> 
 			var dmg := int(pending_parry.get("dmg", 999))
 			pending_parry.clear()
 			banner_text = "PARRY DEFLECT! %s bounced the Execution back at %s!" % [tgt_s["name"], str(att_s.get("name", ""))]
-			broadcast_vfx_event.emit({
+			_emit_vfx_event({
 				"type": "PARRY_DEFLECT",
 				"from_seat": tgt_idx,
 				"to_seat": att_idx,
 				"dmg": dmg,
 			})
 			_apply_damage(tgt_s, att_s, dmg, true)
+			if str(tgt_s.get("character_id", "")) == "CHAR_MONARCH":
+				if not att_s.is_empty() and bool(att_s.get("alive", false)):
+					_apply_damage(tgt_s, att_s, 10, true)
+				_draw_one_for_seat(tgt_s)
+				_emit_vfx_event({"type": "PASSIVE_TRIGGER", "seat": tgt_idx, "char_id": "CHAR_MONARCH", "bonus": 10})
 			if _check_match_winner():
 				return
 			_advance_turn()
@@ -766,8 +816,15 @@ func handle_parry_response(peer_id: int, seat_idx_hint: int, choice: String) -> 
 				tgt_s["shields"] = int(tgt_s["shields"]) + 15
 				tgt_s["item_used_this_turn"] = false
 				extra_turn_seat = tgt_idx
+				if str(tgt_s.get("character_id", "")) == "CHAR_MONARCH":
+					if not att_s.is_empty() and bool(att_s.get("alive", false)):
+						_apply_damage(tgt_s, att_s, 10, true)
+					_draw_one_for_seat(tgt_s)
+					_emit_vfx_event({"type": "PASSIVE_TRIGGER", "seat": tgt_idx, "char_id": "CHAR_MONARCH", "bonus": 10})
+					if _check_match_winner():
+						return
 				banner_text = "TIME REWIND! %s negated the execution & took the turn!" % tgt_s["name"]
-				broadcast_vfx_event.emit({"type": "CHRONOS_SAVE", "seat": tgt_idx})
+				_emit_vfx_event({"type": "CHRONOS_SAVE", "seat": tgt_idx})
 				turn_seat = tgt_idx
 				turn_timer = turn_timeout_sec
 				_sync_all()
@@ -802,7 +859,7 @@ func handle_ghost_action(peer_id: int, seat_idx_hint: int, action_id: String, ta
 		active_suit = suits[rng.randi() % 4]
 		banner_text = "%s (Ghost) shifted winds to %s!" % [gs["name"], Config.get_suit(active_suit)["name"]]
 
-	broadcast_vfx_event.emit({"type": "GHOST_ACT", "from_seat": seat_idx_hint, "to_seat": tgt, "action": action_id})
+	_emit_vfx_event({"type": "GHOST_ACT", "from_seat": seat_idx_hint, "to_seat": tgt, "action": action_id})
 	_check_match_winner()
 	_sync_all()
 
@@ -826,7 +883,7 @@ func _open_parry_window(att_idx: int, tgt_idx: int, kind: String, dmg: int, card
 	if bool(tgt_s.get("is_bot", false)):
 		bot_parry_timer = 0.85
 	banner_text = "%s! %s has %.1fs to PARRY!" % [kind, str(tgt_s.get("name", "")), Config.PARRY_WINDOW_SEC]
-	broadcast_vfx_event.emit({
+	_emit_vfx_event({
 		"type": "PARRY_WINDUP",
 		"from_seat": att_idx,
 		"to_seat": tgt_idx,
@@ -848,7 +905,7 @@ func _finalize_pending_parry_execution() -> void:
 	_apply_damage(att_s, tgt_s, dmg, true)
 	if not bool(tgt_s.get("alive", true)):
 		banner_text = "%s EXECUTED %s with %s!" % [str(att_s.get("name", "")), str(tgt_s.get("name", "")), kind]
-		broadcast_vfx_event.emit({"type": "EXECUTION_KILL", "from_seat": att_idx, "to_seat": tgt_idx, "kind": kind})
+		_emit_vfx_event({"type": "EXECUTION_KILL", "from_seat": att_idx, "to_seat": tgt_idx, "kind": kind})
 	else:
 		banner_text = "%s landed %s for %d DMG!" % [str(att_s.get("name", "")), kind, dmg]
 
@@ -909,7 +966,7 @@ func _evaluate_seat_secret_objective(s: Dictionary) -> void:
 				s["gold"] = int(s["gold"]) + 30
 				s["shields"] = int(s["shields"]) + 15
 		banner_text = "%s completed a Secret Objective!" % str(s["name"])
-		broadcast_vfx_event.emit({"type": "SECRET_OBJECTIVE_DONE", "seat": int(s["seat_idx"]), "obj_id": sid})
+		_emit_vfx_event({"type": "SECRET_OBJECTIVE_DONE", "seat": int(s["seat_idx"]), "obj_id": sid})
 
 func _trigger_chaos_event() -> void:
 	if Config.CHAOS_EVENTS.is_empty():
@@ -934,7 +991,7 @@ func _trigger_chaos_event() -> void:
 		"CHAOS_SEVEN_TAX":
 			pending_draw_stack += 2
 	banner_text = str(ev.get("en", "Chaos Event!"))
-	broadcast_vfx_event.emit({"type": "CHAOS_EVENT", "chaos_id": active_chaos_id, "banner": banner_text})
+	_emit_vfx_event({"type": "CHAOS_EVENT", "chaos_id": active_chaos_id, "banner": banner_text})
 
 func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shields: bool = false, allow_rebound: bool = true) -> void:
 	if tgt_s.is_empty() or not bool(tgt_s.get("alive", false)):
@@ -984,7 +1041,7 @@ func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shield
 			crown_turns_held = 0
 			att_s["crown_usurps"] = int(att_s.get("crown_usurps", 0)) + 1
 			banner_text = "%s claimed the Unclaimed Crown!" % str(att_s["name"])
-			broadcast_vfx_event.emit({"type": "CROWN_USURPED", "seat": crown_seat, "name": str(att_s["name"]), "claimed": true})
+			_emit_vfx_event({"type": "CROWN_USURPED", "seat": crown_seat, "name": str(att_s["name"]), "claimed": true})
 		elif crown_seat >= 0 and tgt_idx_k == crown_seat and att_idx_k != crown_seat:
 			if dmg >= 22 or not bool(tgt_s["alive"]):
 				crown_seat = att_idx_k
@@ -993,7 +1050,7 @@ func _apply_damage(att_s: Dictionary, tgt_s: Dictionary, dmg: int, bypass_shield
 				att_s["gold"] = int(att_s.get("gold", 0)) + 30
 				att_s["shields"] = int(att_s.get("shields", 0)) + 10
 				banner_text = "%s usurped the Crown (+30 Fl, +10 Shd)!" % str(att_s["name"])
-				broadcast_vfx_event.emit({"type": "CROWN_USURPED", "seat": crown_seat, "name": str(att_s["name"]), "claimed": false})
+				_emit_vfx_event({"type": "CROWN_USURPED", "seat": crown_seat, "name": str(att_s["name"]), "claimed": false})
 	if bool(tgt_s.get("is_raid_boss", false)) and bool(tgt_s.get("alive", false)):
 		_evaluate_raid_boss_phase(tgt_s)
 
@@ -1004,13 +1061,13 @@ func _evaluate_raid_boss_phase(boss_s: Dictionary) -> void:
 		raid_telegraph = "INVERT_PULSE"
 		boss_s["shields"] = int(boss_s.get("shields", 0)) + 15
 		banner_text = "The Keeper Phase 2: Ink Overload (+15 Shd)!"
-		broadcast_vfx_event.emit({"type": "RAID_PHASE_SHIFT", "phase": 2, "telegraph": raid_telegraph, "seat": int(boss_s["seat_idx"])})
+		_emit_vfx_event({"type": "RAID_PHASE_SHIFT", "phase": 2, "telegraph": raid_telegraph, "seat": int(boss_s["seat_idx"])})
 	elif raid_phase < 3 and hp_r <= 0.30:
 		raid_phase = 3
 		raid_telegraph = "EXECUTION_GAZE"
 		boss_s["whetstone_stacks"] = int(boss_s.get("whetstone_stacks", 0)) + 1
 		banner_text = "The Keeper Phase 3: Final Ledger Fury!"
-		broadcast_vfx_event.emit({"type": "RAID_PHASE_SHIFT", "phase": 3, "telegraph": raid_telegraph, "seat": int(boss_s["seat_idx"])})
+		_emit_vfx_event({"type": "RAID_PHASE_SHIFT", "phase": 3, "telegraph": raid_telegraph, "seat": int(boss_s["seat_idx"])})
 
 
 func _grant_bonus_item(s: Dictionary) -> void:
@@ -1045,7 +1102,7 @@ func _check_shedding_refill(s: Dictionary) -> void:
 	for _i in range(5):
 		_draw_one_for_seat(s)
 	banner_text = "PRŠÍ OVERDRIVE! %s emptied hand (-42 AoE DMG to table & +Item)!" % s["name"]
-	broadcast_vfx_event.emit({"type": "SHED_OVERDRIVE", "seat": int(s["seat_idx"])})
+	_emit_vfx_event({"type": "SHED_OVERDRIVE", "seat": int(s["seat_idx"])})
 
 
 func _apply_power_card_effect(s: Dictionary, tgt_s: Dictionary, pid: String) -> void:
@@ -1285,6 +1342,7 @@ func _advance_turn(extra_skips: int = 0) -> void:
 	var cur := _get_seat(turn_seat)
 	if not cur.is_empty():
 		cur["item_used_this_turn"] = false
+		cur["jester_passive_used_turn"] = false
 		if int(cur["mist_turns"]) > 0:
 			cur["mist_turns"] = int(cur["mist_turns"]) - 1
 		if int(cur["revealed_turns"]) > 0:
@@ -1563,6 +1621,7 @@ func _build_public_seats() -> Array:
 			"is_bot": bool(s["is_bot"]),
 			"archetype_name": str(s["archetype_name"]),
 			"character_id": str(s.get("character_id", "CHAR_GUILLOTINE")),
+			"passive_id": str(s.get("passive_id", "")),
 			"sword_skin": str(s["sword_skin"]),
 			"color": s["color"],
 			"hp": int(s["hp"]),
@@ -1590,6 +1649,18 @@ func _build_public_seats() -> Array:
 	return out
 
 
+func _emit_vfx_event(evt: Dictionary) -> void:
+	_next_vfx_event_seq += 1
+	var payload := evt.duplicate(true)
+	if not payload.has("event_id") or str(payload["event_id"]).strip_edges() == "":
+		payload["event_id"] = "mp_%d_%d" % [match_generation, _next_vfx_event_seq]
+	if not payload.has("scene_generation"):
+		payload["scene_generation"] = match_generation
+	payload["match_generation"] = match_generation
+	payload["seq"] = _next_vfx_event_seq
+	broadcast_vfx_event.emit(payload)
+
+
 func _sync_all() -> void:
 	var top_card: Dictionary = discard_pile.back() if not discard_pile.is_empty() else {}
 	var parry_pub := {}
@@ -1602,6 +1673,7 @@ func _sync_all() -> void:
 			"timer": float(pending_parry["timer"]),
 		}
 	broadcast_public_state.emit({
+		"match_generation": match_generation,
 		"seats": _build_public_seats(),
 		"top_card": top_card,
 		"discard_count": discard_pile.size(),
