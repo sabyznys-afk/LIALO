@@ -6,8 +6,10 @@
 #
 # Trigger policy: quick checks on pull_request/push; the aggregate runner's EXTENDED
 # registry runs only on manual dispatch or weekly schedule.
-# NOT operational yet: run #1 failed workflow validation (runner context in job env);
-# fixed in this revision, awaiting a real run.
+# Run history: run #1 failed workflow validation (runner context in job env, fixed 4be848c).
+# Run #2 session: HTTP 404 from the tuxfamily mirror — downloads moved to the official
+# godot-builds GitHub release asset with SHA-256 integrity assertion (this revision).
+# NOT operational yet: awaiting the first genuinely green run.
 name: LIALO Validation
 
 on:
@@ -32,6 +34,11 @@ env:
   GODOT_VERSION: "4.7.2"
   GODOT_CHANNEL: "stable"
   GODOT_ZIP: "Godot_v4.7.2-stable_win64.exe.zip"
+  # Official release on github.com/godotengine/godot-builds (36 assets, tagged latest, 399a20b).
+  GODOT_URL: "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip"
+  # Published SHA-256 of the artifact, corroborated by multiple independent records
+  # (GitHub release metadata mirrors, SourceForge official mirror, VirusTotal object page).
+  GODOT_SHA256: "731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953"
 
 jobs:
   i18n-static:
@@ -68,17 +75,30 @@ jobs:
           path: .godot-ci\godot
           key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64
 
-      - name: Download Godot 4.7.2 (official tuxfamily mirror)
+      - name: Download Godot 4.7.2 (official godot-builds release) + integrity check
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .godot-ci\godot | Out-Null
           $zip = ".godot-ci\godot\${{ env.GODOT_ZIP }}"
           if (-not (Test-Path $zip)) {
-            $url = "https://downloads.tuxfamily.org/godotengine/${{ env.GODOT_VERSION }}/${{ env.GODOT_ZIP }}"
-            Invoke-WebRequest -Uri $url -OutFile $zip
+            Invoke-WebRequest -Uri "${{ env.GODOT_URL }}" -OutFile $zip
           }
+          if (-not (Test-Path $zip)) { Write-Error "Download artifact missing"; exit 1 }
+          $size = (Get-Item $zip).Length
+          if ($size -lt 40MB) { Write-Error "Artifact suspiciously small: $size bytes"; exit 1 }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne "${{ env.GODOT_SHA256 }}") { Write-Error "SHA-256 mismatch: $hash"; exit 1 }
           Expand-Archive -Path $zip -DestinationPath .godot-ci\godot -Force
-          Copy-Item ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe" ".godot-ci\godot\Godot.exe" -Force
+          $console = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64_console.exe"
+          $gui = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe"
+          if (Test-Path $console) {
+            Copy-Item $console ".godot-ci\godot\Godot.exe" -Force
+          } elseif (Test-Path $gui) {
+            Write-Warning "Console binary not in archive; falling back to GUI editor binary"
+            Copy-Item $gui ".godot-ci\godot\Godot.exe" -Force
+          } else {
+            Write-Error "No Godot executable found in archive"; exit 1
+          }
           echo "GODOT_BIN=$PWD\.godot-ci\godot\Godot.exe" >> $env:GITHUB_ENV
 
       - name: Verify Godot version == 4.7.2.stable
@@ -86,7 +106,7 @@ jobs:
         run: |
           $v = & $env:GODOT_BIN --version
           Write-Host "Godot: $v"
-          if ($v -notmatch "^4\.7\.2\.stable") { Write-Error "Unexpected Godot version"; exit 1 }
+          if ($v -notmatch "^4\.7\.2\.stable") { Write-Error "Unexpected Godot version: $v"; exit 1 }
 
       - name: Import project assets (twice per Godot CI convention)
         shell: pwsh
@@ -145,16 +165,30 @@ jobs:
         with:
           path: .godot-ci\godot
           key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64
-      - name: Download Godot 4.7.2 (official tuxfamily mirror)
+      - name: Download Godot 4.7.2 (official godot-builds release) + integrity check
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .godot-ci\godot | Out-Null
           $zip = ".godot-ci\godot\${{ env.GODOT_ZIP }}"
           if (-not (Test-Path $zip)) {
-            Invoke-WebRequest -Uri "https://downloads.tuxfamily.org/godotengine/${{ env.GODOT_VERSION }}/${{ env.GODOT_ZIP }}" -OutFile $zip
+            Invoke-WebRequest -Uri "${{ env.GODOT_URL }}" -OutFile $zip
           }
+          if (-not (Test-Path $zip)) { Write-Error "Download artifact missing"; exit 1 }
+          $size = (Get-Item $zip).Length
+          if ($size -lt 40MB) { Write-Error "Artifact suspiciously small: $size bytes"; exit 1 }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne "${{ env.GODOT_SHA256 }}") { Write-Error "SHA-256 mismatch: $hash"; exit 1 }
           Expand-Archive -Path $zip -DestinationPath .godot-ci\godot -Force
-          Copy-Item ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe" ".godot-ci\godot\Godot.exe" -Force
+          $console = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64_console.exe"
+          $gui = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe"
+          if (Test-Path $console) {
+            Copy-Item $console ".godot-ci\godot\Godot.exe" -Force
+          } elseif (Test-Path $gui) {
+            Write-Warning "Console binary not in archive; falling back to GUI editor binary"
+            Copy-Item $gui ".godot-ci\godot\Godot.exe" -Force
+          } else {
+            Write-Error "No Godot executable found in archive"; exit 1
+          }
           echo "GODOT_BIN=$PWD\.godot-ci\godot\Godot.exe" >> $env:GITHUB_ENV
       - name: Import project assets
         shell: pwsh
