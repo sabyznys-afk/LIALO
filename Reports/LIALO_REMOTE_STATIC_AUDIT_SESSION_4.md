@@ -4,6 +4,8 @@
 > Inspected = fully read source; Partially = truncated/unreachable portions exist;
 > Unverified = no runtime execution performed anywhere this session.
 > **No Godot execution occurred in this session. No test result is a runtime result.**
+>
+> *Session 9 note: this report is a historical Session 4 record and its body is unchanged. Later CI runs and corrections are in §10 and in `LIALO_CI_IMPLEMENTATION_REPORT.md`.*
 
 ## 1. Repository & Branch Verification
 
@@ -72,3 +74,14 @@ No runtime, no scenes, no monoliths, no full-score/encounter tails, code search 
 2. Add a full-suite headless aggregate runner and a GitHub Actions workflow for `verify_ci_headless.gd` on every push (C-01/C-02) — **implemented in Session 5 CI work** on the audit branch.
 3. Harden reconnect reclaim per F-MP1 during the next approved MP change window.
 4. Fix documentation drift G-01/G-02/G-03 when CLAUDE.md/GEMINI.md are next touched.
+
+## 10. Session 9 Addendum (CI evidence and corrections; added 2026-12-09)
+
+The sections above are the original Session 4 record. Later evidence changes their status as follows.
+
+- **CI findings (C-01 / C-02 in this report; C-10 / C-11 in the findings register):** the workflow `.github/workflows/lialo-validation.yml` was added in Session 5 and its push-validation gates succeeded on run #10 (run ID `48385831774`, commit `7bf2f51`). The aggregate runner was added but has never executed. See `LIALO_CI_IMPLEMENTATION_REPORT.md` §3 for the full failure history.
+- **§7, texture test weakness:** confirmed by run #10. The test passes 7 assertions, and its output reports that the fixture path is absent. A failed-then-successful reload of the same path remains unproven (finding C-12).
+- **§7, WAV test weaknesses:** resolved in `e8fec1f` and `7bf2f51`. The fixture is the real `res://assets/audio/sfx_ui_click.wav`, a missing fixture now fails, and the test passed 14/14 in run #10.
+- **§7, severity correction:** the static call `GameAudio.get_stream(...)` described above as "dead weight" was in fact a GDScript parse error, which failed the whole WAV test script at load (run #6, ID `48376291272`). The Session 4 static read understated it. A second defect, `AudioStreamWAV.is_valid()` (nonexistent), failed run #8 (ID `48384254648`) after 13 assertions.
+- **§1, branch state:** `main` is no longer `0b67f89`. It is `85d39ed`, the merge of PR #2 (2026-12-09T16:31:32Z), which added the same four files as `725b8e7`. The workflow, aggregate runner, corrected WAV test and later reports are on the audit branch only (finding B-01).
+- **Still unverified:** every runtime claim for F-01, C-02, F-MP1, F-MP2 and every suite outside the four CI-executed checks.

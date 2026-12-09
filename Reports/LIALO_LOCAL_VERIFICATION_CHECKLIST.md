@@ -2,21 +2,23 @@
 
 > Everything here is built from committed docs/scripts, not invented output.
 > Fill in actual exit codes and logs; label claims per `.agents/rules/testing-and-evidence.md`.
+>
+> **Session 9 note:** four headless checks already passed in GitHub Actions run #10 (ID `48385831774`, commit `7bf2f51`): `verify_i18n.py --require-all-10`, `verify_ci_headless.gd`, `verify_texture_cache_recovery.gd`, `verify_audio_wav_isolation.gd`. A local baseline is still required because CI is Windows-hosted, headless-only and does not exercise the local profile, GPU or gameplay paths.
 
 ## 0. Environment Probe
 
 - [ ] Repo worktree: `D:\downpour-godot` (per CLAUDE.md) → `git status`, `git branch --show-current`.
-- [ ] `git fetch --all` then checkout `audit/lialo-independent-review-20261209` (head must be ≥ `725b8e7` + docs/CI commits).
+- [ ] `git fetch --all` then checkout `audit/lialo-independent-review-20261209` (head must be ≥ `7bf2f51` + the Session 9 documentation commit). Note `main` is `85d39ed` (PR #2 merge, finding B-01); do not assume the audit branch contains it.
 - [ ] Preserve uncommitted work (treat as someone else's WIP — CLAUDE.md).
-- [ ] Godot: probe `C:\Users\arnos\Godot\Godot.exe` and `Godot_v4.7.2-stable_win64_console.exe`; require `--version` = 4.7.2.stable (CLAUDE.md path vs GEMINI.md name — G-02).
+- [ ] Godot: probe `C:\Users\arnos\Godot\Godot.exe` and `Godot_v4.7.2-stable_win64_console.exe`; require `--version` = 4.7.2.stable (CLAUDE.md path vs GEMINI.md name — G-02). Never rename the console wrapper.
 - [ ] Every Godot invocation: `$env:LIALO_TEST_PROFILE_DIR = <scratch>`; timeout ≤ 120 s; never touch real saves.
 
 ## 1. Baseline (BEFORE any new edits)
 
 - [ ] `Godot --headless --path . --import` (refresh class cache; do NOT commit `*.import` churn).
-- [ ] `Godot --headless --path . --script tools/verify_ci_headless.gd` → record PASS/FAIL + log.
-- [ ] `Godot --headless --path . --script tools/verify_texture_cache_recovery.gd` (new regression, FX-1).
-- [ ] `Godot --headless --path . --script tools/verify_audio_wav_isolation.gd` (new regression, FX-2). If it prints SKIP, find a real `assets/audio/*.wav` fixture and update the candidate list first.
+- [ ] `Godot --headless --path . --script tools/verify_ci_headless.gd` → record PASS/FAIL + log. (CI: PASS, 18 scripts.)
+- [ ] `Godot --headless --path . --script tools/verify_texture_cache_recovery.gd` (FX-1). (CI: PASS, 7 assertions; recovery-after-failed-load not proven, C-12.)
+- [ ] `Godot --headless --path . --script tools/verify_audio_wav_isolation.gd` (FX-2). (CI: 14 passed, 0 failed. The fixture is now `res://assets/audio/sfx_ui_click.wav`; a missing fixture fails the test instead of skipping.)
 
 ## 2. Outstanding Investigations (ordered)
 
@@ -39,6 +41,11 @@
 ### 2.5 F-02 — memory measurement (optional)
 - [ ] Confirm Theodoric carve-out cost via `ResourceStreamer.capture_memory_snapshot()` across an era switch; only re-tune if profiling shows real retention cost. A short explanatory comment remains PROPOSED (deferred).
 
+### 2.6 CI follow-ups (Session 9)
+- [ ] Dispatch `LIALO Validation` with `extended=true` once and record the real result of `run_all_verifiers_headless.gd` (never executed so far).
+- [ ] C-12: design a deterministic failed-then-succeeded texture fixture for `verify_texture_cache_recovery.gd` (separate focused change).
+- [ ] B-01: decide how the audit branch reaches `main` (PR review); do not merge without a green run on the PR.
+
 ## 3. Regression & Suite Order (after investigations, log every exit code)
 
 1. [ ] `tools/verify_ci_headless.gd`
@@ -46,7 +53,7 @@
 3. [ ] Gameplay: `verify_gameplay_overhaul.gd`, `verify_engine_30.gd`, `verify_master_overhaul.gd`, `verify_save_migration.gd`, `verify_battle_redesign.gd`.
 4. [ ] MP (mandatory per multiplayer-safety §5 if any `scripts/mp/` changed): `verify_progression_mp.gd`, `verify_v041_mp_integrity.gd`, `verify_mp_expansion.gd`.
 5. [ ] v0.5.0 presentation: `verify_v050_character_state.gd`, `verify_v050_phase5_motion.gd`, `verify_v050_presentation_integration.gd`, `verify_phase5a_fr002_fr003.gd`, `verify_phase5b_tutorial_polish.gd`, `verify_v0431_tutorial_recovery.gd`.
-6. [ ] Locale: `python tools/verify_i18n.py --require-all-10`, `verify_i18n_runtime.gd`, `verify_i18n_ui.gd`.
+6. [ ] Locale: `python tools/verify_i18n.py --require-all-10` (CI: PASS), `verify_i18n_runtime.gd`, `verify_i18n_ui.gd`.
 7. [ ] Audio: `tools/verify_audio_mix.gd` (5 buses, limiter ceiling ≤ -0.49 dB, throttle, duck reset).
 8. [ ] GPU (NOT --headless, `--rendering-driver opengl3`, 1920×1080 + 1366×768): relevant `capture_v050_*.gd` + inspect captures.
 
@@ -57,8 +64,10 @@
 - [ ] Report with the 5 headers of `docs/ai-studio/OUTPUT_AND_REVIEW_STANDARD.md`.
 - [ ] Human-tagged gameplay smoke: tutorial lesson 1 (suit/rank/draw/finish), one campaign duel with an infused card (C-02), one local 2-seat MP match incl. a disconnect/reconnect (F-MP1/F-MP2), joypad stage+sort (F-01).
 
-## 5. Current Verification State (as of this checklist's creation)
+## 5. Current Verification State (updated Session 9)
 
-All fixes on the audit branch (`725b8e7`) are code-committed and read-back verified,
-but **runtime verification is OUTSTANDING for all of them** — no Godot execution has
-yet run anywhere in Sessions 1–4. This checklist is the exact plan to close that gap.
+The fixes on the audit branch (`725b8e7`) are code-committed and read-back verified. Two have
+headless CI evidence from run #10 (ID `48385831774`, commit `7bf2f51`): FX-1 (7 assertions,
+limited coverage) and FX-2 (14/14). **No local Godot execution, no GPU run, no multiplayer run
+and no human playtest has occurred.** The P1/P1-risk items (F-01, C-02, F-MP2) have no
+runtime evidence. This checklist is the exact plan to close those gaps.

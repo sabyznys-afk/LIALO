@@ -1,9 +1,6 @@
-# LIALO — CI Architecture (Session 5, 2026-12-09)
+# LIALO — CI Architecture (Session 5 design; reconciled Session 9, 2026-12-09)
 
-> Status: designed and statically constructed on `audit/lialo-independent-review-20261209`.
-> **No workflow run has ever executed — the pipeline is NOT operational until a real
-> GitHub Actions run succeeds.** Every command below is sourced from committed repo
-> docs/scripts or official Godot documentation, as noted.
+> Status: implemented on `audit/lialo-independent-review-20261209`. The push-validation tier (`i18n-static`, `headless-core`) completed successfully on run #10 (run ID `48385831774`, commit `7bf2f51`). The extended tier (`aggregate-extended`) has never run. The Session 5 statement that no workflow run had ever executed is superseded. The real run history, including the failed runs that shaped the final design, is in `LIALO_CI_IMPLEMENTATION_REPORT.md` §3. The workflow exists on the audit branch only, not on `main`.
 
 ## 1. Goals
 
@@ -22,18 +19,18 @@ pull-request time without running expensive or unvalidated suites on every commi
   `verify_progression_mp.gd` writes and restores the live profile — isolation is not optional.
 - Import-first requirement: `--headless --import` creates `.godot/global_script_class_cache.cfg`;
   documented as needed after new `class_name` scripts (GEMINI.md); two-pass import per Godot CI practice.
-- No `.github/` existed before Session 5 (finding C-01). No aggregate runner existed (C-02).
+- No `.github/` existed before Session 5 (finding C-01 in the Session 4 report; C-10 in the findings register). No aggregate runner existed (C-02 there; C-11 in the register).
 - Python gate exists: `tools/verify_i18n.py --require-all-10` (read in full) — the only
   repository check that needs no Godot: locale presence, JSON validity, 1580+ EN keys,
   100% key/placeholder parity, hardcoded-string guards, 8-font glyph coverage; single pip dep `fontTools`.
 
 ## 3. Two-Tier Design
 
-| Stage | Runs on | Contents | Why |
-|---|---|---|---|
-| `i18n-static` | every PR and push | `python tools/verify_i18n.py --require-all-10` | Zero-Godot, seconds-fast, catches text regressions early |
-| `headless-core` | every PR and push | download Godot (official tuxfamily mirror), version assert, 2× import, `verify_ci_headless.gd` + 2 audit regression tests | The reliable compile smoke + the audit's own new checks |
-| `aggregate-extended` | manual dispatch / weekly | `tools/run_all_verifiers_headless.gd --extended` | Deeper suites, longer runtime — unsuitable per-PR initially |
+| Stage | Runs on | Contents | Why | Run #10 |
+|---|---|---|---|---|
+| `i18n-static` | every PR and push | `python tools/verify_i18n.py --require-all-10` | Zero-Godot, seconds-fast, catches text regressions early | PASS |
+| `headless-core` | every PR and push | download Godot from the official `godotengine/godot-builds` release (SHA-256 asserted), version assert, 2x import, `verify_ci_headless.gd` + 2 audit regression tests | The reliable compile smoke + the audit's own new checks | PASS |
+| `aggregate-extended` | manual dispatch / weekly | `tools/run_all_verifiers_headless.gd --extended` | Deeper suites, longer runtime — unsuitable per-PR initially | SKIPPED by design; never executed |
 
 GPU/capture suites are deliberately OUT of CI: they require `--rendering-driver opengl3`
 non-headless runs and human image inspection (`testing-and-evidence.md` §2) — they stay
@@ -52,19 +49,19 @@ a local/release-stage responsibility.
   final summary + exit 1 on any FAIL/TIMEOUT, SKIP tolerated as not-passed.
 - EXTENDED registry ships disabled (`confirmed_headless=false`) — entries must be
   locally read and confirmed before enabling. No fake passing tests.
+- **Status:** never executed in CI or locally (extended job skipped in run #10). Its child-process working-directory behavior remains unverified.
 
-## 5. Environment & Operations
+## 5. Environment & Operations (as implemented at `7bf2f51`)
 
 - Runner: `windows-latest` (project is Windows-first; batch launchers assume it).
-- Godot acquisition: direct zip from the official `downloads.tuxfamily.org/godotengine`
-  mirror, exact filename `Godot_v4.7.2-stable_win64.exe.zip` (official naming), cached
-  by `actions/cache` keyed on version+channel. Version string asserted (`--version` must
-  match `4.7.2.stable`) so a mirror/format drift fails visibly, not silently.
-  No third-party "setup" actions introduced.
+- Godot acquisition: direct zip from the official `godotengine/godot-builds` GitHub release, exact filename `Godot_v4.7.2-stable_win64.exe.zip`, URL `https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip`. Integrity: file exists, size above 40 MB, SHA-256 equals `731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953`, `Expand-Archive` must succeed. No third-party setup actions.
+- Executable selection: `GODOT_BIN` is the absolute path of the original `Godot_v4.7.2-stable_win64_console.exe`. Its sibling `Godot_v4.7.2-stable_win64.exe` must exist. The GUI binary (original name) is a loud fallback. The wrapper is never renamed.
+- Version gate: `--version` output must match `4.7.2.stable`, so drift or a wrong archive fails visibly.
+- Cache: `actions/cache` on `.godot-ci/godot`, key `godot-4.7.2-stable-win64-v2`. The archive hash is verified on every run, including cache hits.
+- Profile isolation: a step creates `$env:RUNNER_TEMP/lialo_test_profile` and writes `LIALO_TEST_PROFILE_DIR` to `$env:GITHUB_ENV`, in each Godot job. Job-level `env` does not use the `runner` context.
 - Timeouts: job-level `timeout-minutes` (10/40/60) + per-verifier internal timers.
 - Logs: `Tee-Object` per suite, uploaded via `actions/upload-artifact` on `always()`.
-- Exit-code propagation: native `$LASTEXITCODE` checked/returned from every step;
-  aggregate exits 1 on any failure.
+- Exit-code propagation: native `$LASTEXITCODE` checked/returned from every step; failing tests failed the job in runs #4, #6 and #8.
 
 ## 6. Deliberate Non-Goals
 
@@ -72,3 +69,15 @@ No gameplay code changes, no version changes, no release export in CI (export pr
 and windows builds are a separate release process per repo docs), no weakening of
 existing checks, no flaky GPU steps, no third-party action dependencies beyond
 checkout/setup-python/cache/upload-artifact.
+
+## 7. Design Corrections Learned From Real Runs
+
+1. **Expression contexts:** `runner.*` is unavailable in job-level `env`; set per-job values inside steps. A YAML parse is not workflow validation (run #1).
+2. **Do not guess download hosts:** the original TuxFamily path returned HTTP 404. Use the official release asset and pin its digest.
+3. **Never rename the Windows console wrapper:** it derives its editor sibling from its own filename, and a rename produced "Invalid wrapper executable name" (run #4). Version the cache key when a cached layout changes.
+4. **Test code needs its own CI scrutiny:** a static call to an instance method (run #6) and a nonexistent `AudioStreamWAV.is_valid()` (run #8) were test defects, not production defects. Use `is_instance_valid()` for object validity.
+5. **No silent skips in gating tests:** a missing fixture must fail the test. The WAV test now hard-fails if `sfx_ui_click.wav` is absent.
+
+## 8. Coverage Boundary
+
+CI currently proves: localization packs are consistent, 18 core scripts compile under Godot 4.7.2, the texture cache does not poison null results (limited, see implementation report §5.2), and WAV loop configuration is isolated between consumers (14 assertions). It does not prove gameplay correctness, multiplayer safety, rendering, or the behavior of any EXTENDED-registry suite.
