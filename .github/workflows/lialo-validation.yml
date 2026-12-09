@@ -6,9 +6,12 @@
 #
 # Trigger policy: quick checks on pull_request/push; the aggregate runner's EXTENDED
 # registry runs only on manual dispatch or weekly schedule.
-# Run history: run #1 failed workflow validation (runner context in job env, fixed 4be848c).
-# Run #2 session: HTTP 404 from the tuxfamily mirror — downloads moved to the official
-# godot-builds GitHub release asset with SHA-256 integrity assertion (this revision).
+# Run history: #1 validation failure (runner context in job env, fixed 4be848c).
+# #2 HTTP 404 tuxfamily mirror → official godot-builds release + SHA-256 assert (31a1acb).
+# #3 run 48373989693 / run #4: i18n PASS, download+integrity+extract PASS, version FAIL
+#    "Invalid wrapper executable name" — the workflow renamed the console wrapper to
+#    Godot.exe; the Windows console wrapper locates the main editor by stripping its own
+#    _console.exe suffix, so renaming destroys that (this revision: never rename).
 # NOT operational yet: awaiting the first genuinely green run.
 name: LIALO Validation
 
@@ -73,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot-ci\godot
-          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64-v2
 
       - name: Download Godot 4.7.2 (official godot-builds release) + integrity check
         shell: pwsh
@@ -89,17 +92,23 @@ jobs:
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($hash -ne "${{ env.GODOT_SHA256 }}") { Write-Error "SHA-256 mismatch: $hash"; exit 1 }
           Expand-Archive -Path $zip -DestinationPath .godot-ci\godot -Force
-          $console = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64_console.exe"
-          $gui = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe"
+          # The Windows console wrapper (platform/windows/console_wrapper_windows.cpp)
+          # locates the main editor by stripping its own _console.exe suffix, so the
+          # original archive filenames must be preserved — never rename the wrapper.
+          $base = "Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64"
+          $console = ".godot-ci\godot\${base}_console.exe"
+          $gui = ".godot-ci\godot\${base}.exe"
           if (Test-Path $console) {
-            Copy-Item $console ".godot-ci\godot\Godot.exe" -Force
+            if (-not (Test-Path $gui)) { Write-Error "Console wrapper sibling $base.exe missing"; exit 1 }
+            $godot = $console
           } elseif (Test-Path $gui) {
             Write-Warning "Console binary not in archive; falling back to GUI editor binary"
-            Copy-Item $gui ".godot-ci\godot\Godot.exe" -Force
+            $godot = $gui
           } else {
             Write-Error "No Godot executable found in archive"; exit 1
           }
-          echo "GODOT_BIN=$PWD\.godot-ci\godot\Godot.exe" >> $env:GITHUB_ENV
+          $abs = (Resolve-Path $godot).Path
+          echo "GODOT_BIN=$abs" >> $env:GITHUB_ENV
 
       - name: Verify Godot version == 4.7.2.stable
         shell: pwsh
@@ -164,7 +173,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot-ci\godot
-          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64-v2
       - name: Download Godot 4.7.2 (official godot-builds release) + integrity check
         shell: pwsh
         run: |
@@ -179,17 +188,20 @@ jobs:
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($hash -ne "${{ env.GODOT_SHA256 }}") { Write-Error "SHA-256 mismatch: $hash"; exit 1 }
           Expand-Archive -Path $zip -DestinationPath .godot-ci\godot -Force
-          $console = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64_console.exe"
-          $gui = ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe"
+          $base = "Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64"
+          $console = ".godot-ci\godot\${base}_console.exe"
+          $gui = ".godot-ci\godot\${base}.exe"
           if (Test-Path $console) {
-            Copy-Item $console ".godot-ci\godot\Godot.exe" -Force
+            if (-not (Test-Path $gui)) { Write-Error "Console wrapper sibling $base.exe missing"; exit 1 }
+            $godot = $console
           } elseif (Test-Path $gui) {
             Write-Warning "Console binary not in archive; falling back to GUI editor binary"
-            Copy-Item $gui ".godot-ci\godot\Godot.exe" -Force
+            $godot = $gui
           } else {
             Write-Error "No Godot executable found in archive"; exit 1
           }
-          echo "GODOT_BIN=$PWD\.godot-ci\godot\Godot.exe" >> $env:GITHUB_ENV
+          $abs = (Resolve-Path $godot).Path
+          echo "GODOT_BIN=$abs" >> $env:GITHUB_ENV
       - name: Import project assets
         shell: pwsh
         run: |
