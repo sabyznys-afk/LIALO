@@ -155,5 +155,15 @@ func _run() -> void:
 	dir.queue_free()
 	await process_frame
 
+	# 7. F-T1: Non-numeric or out-of-range ports in LIALO:// invite URI must be rejected (valid=false)
+	var MpTransportScript := preload("res://scripts/mp/mp_transport.gd")
+	var uri_bad_alpha: Dictionary = MpTransportScript.decode_invite_uri("LIALO://192.168.1.5:abc/ROOM1")
+	var uri_bad_range: Dictionary = MpTransportScript.decode_invite_uri("LIALO://192.168.1.5:80/ROOM1")
+	var uri_good: Dictionary = MpTransportScript.decode_invite_uri("LIALO://192.168.1.5:24780/ROOM1")
+	_check(not bool(uri_bad_alpha.get("valid", true)), "F-T1a: Non-numeric invite port rejected (valid=false)")
+	_check(not bool(uri_bad_range.get("valid", true)), "F-T1b: Out-of-range invite port rejected (valid=false)")
+	_check(bool(uri_good.get("valid", false)) and int(uri_good.get("port", 0)) == 24780,
+		"F-T1c: Valid invite URI & port 24780 accepted")
+
 	print("=== VERIFY AUDIT CLOSURE SUMMARY: %d passed, %d failed ===" % [_passed, _fails.size()])
 	quit(0 if _fails.is_empty() else 1)

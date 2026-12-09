@@ -12,8 +12,8 @@
 | Suite | Result | Exit Code |
 | :--- | :--- | :---: |
 | `tools/verify_ci_headless.gd` | 18 core scripts compiled — ALL PASSED | `0` |
-| `tools/verify_audit_closure.gd` | 9 passed, 0 failed (`F-01`, `F-MP1`, `F-MP2`, `C-02`, `C-04`, `C-06`) | `0` |
-| `tools/verify_texture_cache_recovery.gd` | 7 passed, 0 failed | `0` |
+| `tools/verify_audit_closure.gd` | 12 passed, 0 failed (`F-01`, `F-MP1`, `F-MP2`, `C-02`, `C-04`, `C-06`, `F-T1`) | `0` |
+| `tools/verify_texture_cache_recovery.gd` | 12 passed, 0 failed (incl. `C-12` failed->create->reload recovery) | `0` |
 | `tools/verify_audio_wav_isolation.gd` | 7 passed, 0 failed | `0` |
 | `tools/verify_alpha_readiness.gd` | 15 passed, 0 failed | `0` |
 | `tools/verify_story_comics.gd` | ALL CHECKS PASSED (27 comics, 80 panels) | `0` |

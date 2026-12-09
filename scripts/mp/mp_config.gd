@@ -3,10 +3,9 @@ extends RefCounted
 
 const Catalog = preload("res://scripts/lialo_catalog.gd")
 
-## EXPERIMENTAL / DEV-ONLY MULTIPLAYER FEATURE GATE
-## Flip ENABLE_TEST_MULTIPLAYER = false before shipping any public launch build
-## to completely remove the test entry from menus. When REQUIRE_NON_RELEASE_BUILD is true,
-## exported Release templates automatically hide it even if ENABLE_TEST_MULTIPLAYER is true.
+## LAN / VPN MULTIPLAYER FEATURE GATE
+## Set REQUIRE_NON_RELEASE_BUILD = false intentionally for v0.5.0 LAN/VPN playtest builds;
+## flip ENABLE_TEST_MULTIPLAYER = false (or REQUIRE_NON_RELEASE_BUILD = true) only if exporting a SP-only demo.
 const ENABLE_TEST_MULTIPLAYER := true
 const REQUIRE_NON_RELEASE_BUILD := false
 const MP_PROTOCOL_VERSION := "0.9.4-chronicles"

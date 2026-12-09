@@ -57,7 +57,13 @@ static func decode_invite_uri(raw: String) -> Dictionary:
 		var colon_i := host_part.rfind(":")
 		if colon_i > 0:
 			res["ip"] = host_part.substr(0, colon_i).strip_edges()
-			res["port"] = clampi(int(host_part.substr(colon_i + 1)), 1024, 65535)
+			var port_str := host_part.substr(colon_i + 1).strip_edges()
+			if not port_str.is_valid_int():
+				return res
+			var parsed_port := int(port_str)
+			if parsed_port < 1024 or parsed_port > 65535:
+				return res
+			res["port"] = parsed_port
 		else:
 			res["ip"] = host_part.strip_edges()
 		res["room_code"] = code_part.strip_edges().to_upper()

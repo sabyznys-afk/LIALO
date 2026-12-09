@@ -11,14 +11,11 @@ Shared project brain, also used by Antigravity:
 2. Read `docs/ai-studio/AI_AGENT_START_HERE.md`, then `V050_PRODUCTION_TRACKER.md`. The tracker owns status; reports and older snapshots can be stale. `/lialo-context` does this.
 3. Treat uncommitted and untracked files as someone else's work in progress. Antigravity may be running at the same time.
 
-## Two worktrees of one repository
+## Repository & Branch Model
 
-| Folder | Branch | Use it for |
-| :--- | :--- | :--- |
-| `D:\downpour-godot` | `release/v0.5.0-visual-renaissance` | Code, gameplay, combat, SP/MP, animation, UI, localization, tests, releases |
-| `D:\downpour-godot-art` | `art/v0.5.0-art-renaissance` | Character and comic art, image generation, Krita, Blender, visual QA |
-
-`D:\LialoAI` holds ComfyUI and `C:\LialoAI\models` holds the models. Neither is part of git.
+- **Active release branch:** `main` (`Visual Renaissance v0.5.0`, unified release + CI).
+- **Deferred backlog branch:** `future-update` (`FR-004`–`FR-006`, post-`v0.5.0`).
+- **Assets & art:** Tracked in `assets/` on `main`; local AI tooling / models outside the repo are not part of git.
 
 If the request is about producing or repainting art, work in the art folder with `/lialo-art-production` or `/lialo-comic-production`. If it is about game behaviour, work in the main folder. If you are in the wrong one, say so and ask the user to open the other folder. Never merge the art branch into the release branch unless asked.
 
@@ -71,7 +68,7 @@ Specialists (UX, narrative, localization, performance, animation, design review 
 ## Testing
 
 - **Every** Godot run, including captures and EXE launches, sets `LIALO_TEST_PROFILE_DIR` to a scratch folder. Never touch real saves in `%APPDATA%`.
-- Godot: `C:\Users\arnos\Godot\Godot.exe` (confirm `--version` reports 4.7.2).
+- Godot: `Godot_v4.7.2-stable_win64_console.exe` on `PATH` (confirm `--version` reports `4.7.2`).
 - Never `await RenderingServer.frame_post_draw` under `--headless`; it hangs. Visual checks use `--rendering-driver opengl3`.
 - Commands and suite selection: `/lialo-qa`.
 - Label every claim: Tested, Visually Inspected, Interactively Tested, Human Tested, or Unverified. Report with the 5 headers in `docs/ai-studio/OUTPUT_AND_REVIEW_STANDARD.md`.

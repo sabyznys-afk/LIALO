@@ -2,12 +2,13 @@
 
 ## `v0.5.0` — Visual Renaissance & Integrity Release (2026-12-09)
 
-### Audit Closure & Stability
+### Audit Closure, CI Pipeline & Stability
+- Integrated GitHub Actions validation workflow ([`.github/workflows/lialo-validation.yml`](.github/workflows/lialo-validation.yml)) and aggregate headless runner ([`tools/run_all_verifiers_headless.gd`](tools/run_all_verifiers_headless.gd)) onto `main` (`C-10`, `C-11`, `B-01`, `G-04`).
 - Resolved `lialo_sort` / `lialo_stage` joypad button collision (`button_index` `3` -> `8` / R3 in [`project.godot`](project.godot)).
-- Hardened multiplayer reconnect UID matching (`MpNetwork._rpc_register_player` requires `orig_uid` match when non-empty).
+- Hardened multiplayer reconnect UID matching (`MpNetwork._rpc_register_player` requires `orig_uid` match when non-empty) and rejected non-numeric/out-of-range invite URI ports in [`MpTransport.decode_invite_uri`](scripts/mp/mp_transport.gd) (`F-T1`).
 - Clamped `target_rounds` against `max_rounds` in `EncounterIntegrityResolver.resolve_match_outcome` so stages stay winnable.
 - Fixed re-entrant unregister crash and safe key iteration in `CombatPresentationDirector`.
-- Added shared WAV fixture & `GameAudio.new()` fallback in `tools/verify_audio_wav_isolation.gd`.
+- Extended [`tools/verify_texture_cache_recovery.gd`](tools/verify_texture_cache_recovery.gd) with `C-12` mid-run file-creation recovery coverage, added shared WAV fixture & `GameAudio.new()` fallback in `tools/verify_audio_wav_isolation.gd`, clarified `MpConfig` release gate (`G-03`), and synced `CLAUDE.md` (`G-01`/`G-02`).
 
 ### Visual Renaissance (Phases 1–4 & 6)
 - **Characters (`29` 2.5D Rigs):** Removed horizontal desk slabs & severed table props from all 8 `exp_*` rigs (`exp_barnabas`, `exp_barnacle_bob`, `exp_ptolemos`, `exp_tommy_twohats`, `exp_unnamed_scribe`, `exp_vaelen`, `exp_vexillus`, `exp_zdislava`), tapered lower edge wings on `antika_amenhotep`, `antika_hypatia`, and `stredovek_karel`, and warmed `objavy_bartholomew/glow.png` to antique amber (`tools/v050_phase2_character_polish.py`).
