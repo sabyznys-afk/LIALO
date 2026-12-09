@@ -20,10 +20,14 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import struct
 import sys
 from typing import Dict, List, Set
 
-from fontTools.ttLib import TTFont
+try:
+    from fontTools.ttLib import TTFont  # type: ignore
+except ImportError:
+    TTFont = None
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 I18N_DIR = REPO_ROOT / "assets" / "i18n"
@@ -76,17 +80,81 @@ def load_locale_pack(lang_dir: pathlib.Path, errors: List[str]) -> Dict[str, Dic
     return pack
 
 
+def _parse_ttf_cmap_stdlib(fp: pathlib.Path) -> Set[int]:
+    """Pure-stdlib OpenType/TrueType cmap parser (Formats 4 and 12) when fontTools is absent."""
+    data = fp.read_bytes()
+    if len(data) < 12:
+        return set()
+    offset = 0
+    if data[:4] == b"ttcf":
+        offset = struct.unpack_from(">I", data, 12)[0]
+    num_tables = struct.unpack_from(">H", data, offset + 4)[0]
+    cmap_off = None
+    for i in range(num_tables):
+        rec_off = offset + 12 + i * 16
+        tag, _, tbl_off, _ = struct.unpack_from(">4sIII", data, rec_off)
+        if tag == b"cmap":
+            cmap_off = tbl_off
+            break
+    if cmap_off is None:
+        return set()
+
+    sub_count = struct.unpack_from(">H", data, cmap_off + 2)[0]
+    cps: Set[int] = set()
+    for i in range(sub_count):
+        plat_id, enc_id, sub_rel = struct.unpack_from(">HHI", data, cmap_off + 4 + i * 8)
+        sub_off = cmap_off + sub_rel
+        if plat_id not in (0, 3):
+            continue
+        fmt = struct.unpack_from(">H", data, sub_off)[0]
+        if fmt == 4:
+            seg_count = struct.unpack_from(">H", data, sub_off + 6)[0] // 2
+            end_off = sub_off + 14
+            start_off = end_off + seg_count * 2 + 2
+            delta_off = start_off + seg_count * 2
+            range_off_base = delta_off + seg_count * 2
+            for s in range(seg_count):
+                end_c = struct.unpack_from(">H", data, end_off + s * 2)[0]
+                start_c = struct.unpack_from(">H", data, start_off + s * 2)[0]
+                delta = struct.unpack_from(">h", data, delta_off + s * 2)[0]
+                r_off = struct.unpack_from(">H", data, range_off_base + s * 2)[0]
+                if start_c == 0xFFFF and end_c == 0xFFFF:
+                    continue
+                if r_off == 0:
+                    for c in range(start_c, end_c + 1):
+                        if ((c + delta) & 0xFFFF) != 0:
+                            cps.add(c)
+                else:
+                    for c in range(start_c, end_c + 1):
+                        g_pos = range_off_base + s * 2 + r_off + (c - start_c) * 2
+                        if g_pos + 2 <= len(data):
+                            gid = struct.unpack_from(">H", data, g_pos)[0]
+                            if gid != 0:
+                                cps.add(c)
+        elif fmt == 12:
+            num_groups = struct.unpack_from(">I", data, sub_off + 12)[0]
+            grp_off = sub_off + 16
+            for g in range(num_groups):
+                start_c, end_c, _ = struct.unpack_from(">III", data, grp_off + g * 12)
+                for c in range(start_c, end_c + 1):
+                    cps.add(c)
+    return cps
+
+
 def build_font_cmap(errors: List[str]) -> Set[int]:
     cmap: Set[int] = set()
     for fp in FONT_STACK:
         if not fp.is_file():
             errors.append(f"Missing font file in 8-font stack: {fp.relative_to(REPO_ROOT)}")
             continue
-        tt = TTFont(str(fp))
-        best = tt.getBestCmap()
-        if best:
-            cmap.update(best.keys())
-        tt.close()
+        if TTFont is not None:
+            tt = TTFont(str(fp))
+            best = tt.getBestCmap()
+            if best:
+                cmap.update(best.keys())
+            tt.close()
+        else:
+            cmap.update(_parse_ttf_cmap_stdlib(fp))
     return cmap
 
 
