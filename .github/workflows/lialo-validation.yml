@@ -6,7 +6,8 @@
 #
 # Trigger policy: quick checks on pull_request/push; the aggregate runner's EXTENDED
 # registry runs only on manual dispatch or weekly schedule.
-# NOT operational yet: this workflow has never been executed. First real run is pending.
+# NOT operational yet: run #1 failed workflow validation (runner context in job env);
+# fixed in this revision, awaiting a real run.
 name: LIALO Validation
 
 on:
@@ -51,10 +52,15 @@ jobs:
     name: Godot import + core headless suites
     runs-on: windows-latest
     timeout-minutes: 40
-    env:
-      LIALO_TEST_PROFILE_DIR: ${{ runner.temp }}\lialo_test_profile
     steps:
       - uses: actions/checkout@v4
+
+      - name: Isolated test profile directory
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP "lialo_test_profile"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          echo "LIALO_TEST_PROFILE_DIR=$p" >> $env:GITHUB_ENV
 
       - name: Cache Godot editor archive
         uses: actions/cache@v4
@@ -126,10 +132,14 @@ jobs:
     if: >-
       github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && inputs.extended)
-    env:
-      LIALO_TEST_PROFILE_DIR: ${{ runner.temp }}\lialo_test_profile
     steps:
       - uses: actions/checkout@v4
+      - name: Isolated test profile directory
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP "lialo_test_profile"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          echo "LIALO_TEST_PROFILE_DIR=$p" >> $env:GITHUB_ENV
       - name: Cache Godot editor archive
         uses: actions/cache@v4
         with:
