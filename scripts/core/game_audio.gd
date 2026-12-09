@@ -204,7 +204,13 @@ func _load_wav(path: String, loop: bool) -> AudioStream:
 		return null
 	var st := load(path)
 	if st is AudioStreamWAV:
-		var wav := st as AudioStreamWAV
+		# load() returns the shared ResourceLoader-cached instance. Mutating loop
+		# settings on it would leak to every other consumer of the same WAV and let
+		# two get_stream() callers (loop=true / loop=false) fight over one object.
+		# Duplicate (like the MP3 path) so each cached copy is independently configured.
+		var wav := (st as AudioStreamWAV).duplicate() as AudioStreamWAV
+		if wav == null:
+			wav = st as AudioStreamWAV
 		if loop:
 			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			wav.loop_begin = 0
@@ -214,6 +220,7 @@ func _load_wav(path: String, loop: bool) -> AudioStream:
 				wav.loop_end = int(wav.data.size() / (bytes_per_sample * chans))
 		else:
 			wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+		return wav
 	return st
 
 
