@@ -1,6 +1,6 @@
-﻿# LIALO — Aktivní To-Do List (`v0.4.3.1` Tutorial Recovery → `future-update` / `v0.5.0`)
+﻿# LIALO — Aktivní To-Do List (`v0.5.0` Visual Renaissance Release Candidate)
 
-Aktivní pracovní plán v repozitáři `d:\downpour-godot` (hlavní větev `main` = `v0.4.3` Player Experience build; kamarádovy nezačleněné MP/Steam novinky jsou bezpečně uloženy na větvi `future-update`).  
+Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 1–4, 5, 6, 8, 9, 10 připraveno k lidskému playtestu a pushi; viz [`V050_PRODUCTION_TRACKER.md`](V050_PRODUCTION_TRACKER.md) a [`V050_FINAL_QA_REPORT.md`](V050_FINAL_QA_REPORT.md); `FR-004`–`FR-006` zůstávají na `future-update`).  
 > **Zadání `v0.4.3.1` Tutorial Recovery:** [docs/MASTER_PLAN_V0431_TUTORIAL_RECOVERY.md](docs/MASTER_PLAN_V0431_TUTORIAL_RECOVERY.md)  
 > **Kompletní `v0.4.3` report:** [LIALO_PLAYER_EXPERIENCE_OVERHAUL_REPORT.md](LIALO_PLAYER_EXPERIENCE_OVERHAUL_REPORT.md)  
 > **Testovací návod pro nováčky:** [NEW_PLAYER_TESTING_GUIDE.md](NEW_PLAYER_TESTING_GUIDE.md)  

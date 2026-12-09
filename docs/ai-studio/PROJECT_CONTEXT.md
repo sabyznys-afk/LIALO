@@ -1,6 +1,6 @@
 # LIALO — Project Context Snapshot
 
-**Last Updated:** 2026-12-08  
+**Last Updated:** 2026-12-09  
 **Active Version:** `Visual Renaissance v0.5.0` (`export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
 **Branches:**
 - `main`: unified `v0.5.0` release (Phase 5 Tasks 0–5 + Art Renaissance + Tutorial Polish + `FR-001`..`003`)
@@ -48,4 +48,4 @@
 1. **Headless Renderer (`--headless`):** Dummy renderer never emits `RenderingServer.frame_post_draw`; GPU capture scripts must run with `--rendering-driver opengl3`.
 2. **Large Coordinator Files:** `scripts/battle_table_3d.gd` (~21.4k lines) and `scripts/downpour_root.gd` (~9.2k lines) have high merge-conflict sensitivity; prefer extracting helper logic into modular scripts under `scripts/battle/` or `scripts/ui/`.
 3. **Interactive Window Focus:** Background automation shells without foreground window focus simulate clicks/keys via SceneTree/signal calls; human desktop feel-testing uses [`LIALO_TUTORIAL_PLAYTEST_GUIDE.md`](../../LIALO_TUTORIAL_PLAYTEST_GUIDE.md).
-4. **Immediate Roadmap (`TO-DO-LIST.md`):** Execute **LIALO `v0.5.0` Visual Renaissance** on `release/v0.5.0-visual-renaissance`: Phase 0 is `VERIFIED`, **Official `v0.5.0` Phase 5 (Animation, Idle Personality & Card Combat Feel)** Tasks 0–5 are implemented & `READY FOR REVIEW` (pending human playtest + Phases 1–4 art lock), while **Phases 1–4** (12-asset Vertical Slice, 29-rig art polish/rebuild, Environments, Cards/Relics/UI art) remain `NOT STARTED` on this branch (friend's parallel `art/v0.5.0-art-renaissance` branch holds the art overhaul for post-Task-4 integration). Closed Historical Pre-Phase 5 (`integration/v050-friend-updates`) is archived in `PHASE_5_IMPLEMENTATION_REPORT.md`; `FR-004`–`FR-006` remain deferred post-`v0.5.0`.
+4. **Immediate Roadmap (`V050_PRODUCTION_TRACKER.md`):** **LIALO `v0.5.0` Visual Renaissance** on `main` has completed Audit Closure, Phases 1–4 & 6 art polish (`READY FOR REVIEW`), Phase 5 Tasks 0–5 (`READY FOR REVIEW`), Phase 8 (all 22 automated headless suites `EXIT=0` + OpenGL 3.3 GPU QA), Phase 9 (`build/windows/v0.5.0/LIALO.exe` exported & 10s OpenGL smoke-tested), and Phase 10 docs ([`V050_FINAL_QA_REPORT.md`](../../V050_FINAL_QA_REPORT.md), [`CHANGELOG.md`](../../CHANGELOG.md), [`V050_VISUAL_GOLD_STANDARD.md`](../../V050_VISUAL_GOLD_STANDARD.md)). Remaining gates: 4 bespoke composer BGM tracks (`Phase 7`), human foreground playtest, and `FR-004`–`FR-006` post-`v0.5.0` on `future-update`.

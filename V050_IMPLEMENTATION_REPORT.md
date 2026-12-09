@@ -15,10 +15,10 @@ Before writing code, all upstream `v0.5.0` milestones in [`V050_MASTER_PRODUCTIO
 | Phase | Milestone | Current Status | Impact on Phase 5 |
 | :--- | :--- | :---: | :--- |
 | **Phase 0** | Complete Production Audit & Asset Register | **VERIFIED** | Baseline inventory, contact sheets, and `tools/v050_asset_audit.py` verified. |
-| **Phase 1** | Visual Gold Standard Vertical Slice (12 Assets) | **NOT STARTED** | **Not falsely marked complete.** Required before batch art regeneration. |
-| **Phase 2** | Character Renaissance (29 `2.5D` Rigs) | **NOT STARTED** | **Not falsely marked complete.** 15 rigs are approved `KEEP`; 6 rigs await `P1 POLISH`; 8 `exp_*` rigs await `P0 REPAINT`. All 29 `25d_multi` 4-layer directories exist and load cleanly. |
-| **Phase 3** | Environment & World Renaissance (5 Eras + Act VI) | **NOT STARTED** | **Not falsely marked complete.** Existing era scenes and regional maps load cleanly. |
-| **Phase 4** | Card, Relic & UI Renaissance | **NOT STARTED** | **Not falsely marked complete.** 24 suit cards are `KEEP`; 8 `H/K` court poses, 21 `SPEC_*` cards, and ~27 relics/shop icons await Phase 4 polish/repaint. |
+| **Phase 1** | Visual Gold Standard Vertical Slice (12 Assets) | **READY FOR REVIEW** | [`V050_VISUAL_GOLD_STANDARD.md`](V050_VISUAL_GOLD_STANDARD.md) locked & verified in sheets + OpenGL. |
+| **Phase 2** | Character Renaissance (29 `2.5D` Rigs) | **READY FOR REVIEW** | All 8 `exp_*` desk slabs removed, 3 bottom wings tapered, Bartholomew glow warmed (`tools/v050_phase2_character_polish.py`). |
+| **Phase 3** | Environment & World Renaissance (5 Eras + Act VI) | **READY FOR REVIEW** | `region_antika.png` parchment balanced; unused `era_icons.png` archived to `assets/_archive/misc_legacy/`. |
+| **Phase 4** | Card, Relic & UI Renaissance | **READY FOR REVIEW** | `SPEC_ORACLE` & `SPEC_ERA_RA` fixed, `XVII..XXI` engraved, clay/neon `shop/*`, `REL_*`, `TRELIC_*` harmonized (`tools/v050_phase4_card_relic_polish.py`). |
 | **Phase 5** | **Animation, Idle Personality & Card Combat Feel** | **READY FOR REVIEW** | Implemented as texture-agnostic modular systems running immediately across all 29 existing character rigs, 53 cards, Lobby duel sprites, and Campaign maps. Final `v0.5.0-alpha` Asset Lock gate remains contingent on Phases 1–4 art lock and foreground human playtest. |
 
 ---
