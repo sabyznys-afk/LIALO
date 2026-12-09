@@ -85,9 +85,10 @@ func _run_checks() -> void:
 				_fail("generate_shop_offers() leaked forbidden ID '%s' on iteration %d" % [oid, i])
 	print("OK 50 iterations of generate_shop_offers() free of archived/hidden items")
 
-	# 5. Verify load_profile() sanitization on a synthetic legacy profile
+	# 5. Verify load_profile() sanitization on a synthetic legacy profile (using SaveStore.resolve_path for ADR-004 isolation)
+	var prof_path: String = SaveStore.resolve_path(Catalog.PROFILE_PATH)
 	var backup_cfg := ConfigFile.new()
-	var had_existing_save := (backup_cfg.load(Catalog.PROFILE_PATH) == OK)
+	var had_existing_save := (backup_cfg.load(prof_path) == OK)
 
 	var legacy_cfg := ConfigFile.new()
 	legacy_cfg.set_value("run", "gold", 333)
@@ -96,7 +97,7 @@ func _run_checks() -> void:
 	legacy_cfg.set_value("deck", "active_relics", ["REL_PRISM_ORB", "REL_GREED"])
 	legacy_cfg.set_value("deck", "card_editions", {"CERVEN_E": "MAGE", "SPEC_PRISM": "KNIGHT"})
 	legacy_cfg.set_value("collection", "unlocked_cards", ["CERVEN_7", "SPEC_PRISM", "SPEC_VAMPIRE"])
-	legacy_cfg.save(Catalog.PROFILE_PATH)
+	legacy_cfg.save(prof_path)
 
 	var loaded_legacy := Catalog.load_profile()
 	if "SPEC_PRISM" in (loaded_legacy.get("custom_cards", []) as Array):
@@ -113,7 +114,7 @@ func _run_checks() -> void:
 		_fail("load_profile() failed to strip prism_pts_bonus")
 
 	legacy_cfg.set_value("deck", "active_relics", ["REL_CHAMOIS", "REL_STORMCAP"])
-	legacy_cfg.save(Catalog.PROFILE_PATH)
+	legacy_cfg.save(prof_path)
 	var loaded_mig := Catalog.load_profile()
 	var mig_rels: Array = loaded_mig.get("active_relics", [])
 	for bad_rel in ["REL_PRISM_ORB", "REL_CHAMOIS", "REL_STORMCAP"]:
@@ -123,9 +124,9 @@ func _run_checks() -> void:
 		_fail("load_profile() did not migrate REL_CHAMOIS/REL_STORMCAP to REL_FORGEMASTER/REL_OVERCHARGE (got %s)" % str(mig_rels))
 
 	if had_existing_save:
-		backup_cfg.save(Catalog.PROFILE_PATH)
+		backup_cfg.save(prof_path)
 	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(Catalog.PROFILE_PATH))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(prof_path))
 	print("OK load_profile() sanitization stripped archived & hidden IDs cleanly")
 
 	# 6. Verify ScoringEngine: Prism items inactive, hidden relics (REL_CHAMOIS, REL_STORMCAP) dormant logic intact

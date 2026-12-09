@@ -68,6 +68,14 @@ Searchable record of permanent creative, technical, and workflow decisions affec
 - **Affected Systems:** `AGENTS.md`, `.agents/rules/`, `.agents/skills/`, `docs/ai-studio/`, `tools/validate_ai_studio.py`.
 - **Status:** Accepted / Active.
 
+### ADR-009 — `v0.5.0` Visual Renaissance Polish, WebP `q=0.88` Import Optimization & Stdlib i18n Glyph Verification
+- **Date:** 2026-12-09 (`v0.5.0`)
+- **Decision:** Keep source PNGs lossless on disk while setting Godot `.import` compression to Lossy WebP (`compress/mode=1`, `compress/lossy_quality=0.88`) specifically on large backdrop/comic/map textures (`assets/story/comics/`, `assets/maps/`, `assets/textures/`, `assets/ui/mp_arena_bg.png`) and retaining lossless `compress/mode=0` on cards, 2.5D characters, relics, and HUD icons. Add a pure-stdlib OpenType/TrueType `cmap` parser fallback (Formats 4 and 12 + TTC) in `tools/verify_i18n.py` so `--require-all-10` glyph verification runs cleanly without third-party `fontTools`.
+- **Alternatives Considered:** Compressing cards/characters with lossy WebP (risks sharp woodcut contour ringing) or requiring manual `pip install fonttools` in CI/dev environments.
+- **Trade-offs & Implications:** Reduces Windows EXE footprint by ~133 MB (`518.23 MB` -> `384.98 MB`) with zero visible artifacts on maps/comics in OpenGL 3.3, and guarantees offline 10-locale font glyph coverage verification on clean Python installations.
+- **Affected Systems:** `tools/v050_optimize_import_compression.py`, `tools/verify_i18n.py`, `assets/{story/comics,maps,textures}/*.import`, `build/windows/v0.5.0/LIALO.exe`.
+- **Status:** Accepted / Verified.
+
 ---
 
 ## Template for New Decisions
