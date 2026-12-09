@@ -37,7 +37,10 @@ static func resolve_match_outcome(objective_type: String, ctx: Dictionary) -> Di
 	var max_rounds := maxi(1, int(ctx.get("max_rounds", 6)))
 	var combos_played := int(ctx.get("combos_played", 0))
 	var gold := int(ctx.get("gold", 0))
-	var req_rounds := maxi(1, int(ctx.get("target_rounds", 4)))
+	var raw_req_rounds := maxi(1, int(ctx.get("target_rounds", 4)))
+	if raw_req_rounds > max_rounds:
+		push_warning("[EncounterIntegrityResolver] target_rounds (%d) > max_rounds (%d); clamping to max_rounds" % [raw_req_rounds, max_rounds])
+	var req_rounds := mini(max_rounds, raw_req_rounds)
 	var req_combos := maxi(1, int(ctx.get("target_combos", 2)))
 	var req_gold := maxi(1, int(ctx.get("target_gold", 60)))
 

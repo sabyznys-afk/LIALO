@@ -29,7 +29,7 @@ func _run() -> void:
 	print("=== VERIFY AUDIO WAV SHARED-RESOURCE ISOLATION ===")
 	# Pick any real WAV in the project; fall back to a soft pass if none ship.
 	var wav_path := ""
-	for cand in ["res://assets/audio/sfx_card_slam.wav", "res://assets/audio/sfx_ui_click.wav"]:
+	for cand in ["res://assets/audio/amb_tavern.wav", "res://assets/audio/sfx_card_slam.wav", "res://assets/audio/sfx_ui_click.wav"]:
 		if ResourceLoader.exists(cand):
 			wav_path = cand
 			break
@@ -40,7 +40,9 @@ func _run() -> void:
 
 	var ga: Node = root.get_node_or_null("GameAudio")
 	var use_autoload := ga != null
-	_check(true, "GameAudio access via %s" % ("autoload" if use_autoload else "script"))
+	if ga == null:
+		ga = GameAudio.new()
+	_check(true, "GameAudio access via %s" % ("autoload" if use_autoload else "script instance"))
 
 	# Shared source instance from the ResourceLoader cache.
 	var shared := load(wav_path) as AudioStreamWAV
@@ -48,8 +50,8 @@ func _run() -> void:
 	var shared_loop_before := shared.loop_mode
 
 	# Two consumers with different loop requirements.
-	var a_looped: AudioStream = ga.get_stream(wav_path, true) if use_autoload else GameAudio.get_stream(wav_path, true)
-	var a_oneshot: AudioStream = ga.get_stream(wav_path, false) if use_autoload else GameAudio.get_stream(wav_path, false)
+	var a_looped: AudioStream = ga.call("get_stream", wav_path, true)
+	var a_oneshot: AudioStream = ga.call("get_stream", wav_path, false)
 	_check(a_looped != null and a_oneshot != null, "both loop variants returned")
 
 	if a_looped is AudioStreamWAV and a_oneshot is AudioStreamWAV:
@@ -60,5 +62,7 @@ func _run() -> void:
 	else:
 		_check(a_looped is AudioStreamWAV, "loop variant is a WAV stream")
 
+	if not use_autoload and is_instance_valid(ga):
+		ga.free()
 	print("=== VERIFY AUDIO WAV SUMMARY: %d passed, %d failed ===" % [_passed, _fails.size()])
 	quit(0 if _fails.is_empty() else 1)

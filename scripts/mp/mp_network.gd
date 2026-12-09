@@ -697,7 +697,8 @@ func _rpc_register_player(p_name: String, dcfg: Dictionary, client_version: Stri
 			var s_orig_uid := str(s.get("orig_uid", s.get("player_uid", "")))
 			var uid_match := (not clean_uid.is_empty()) and (s_orig_uid == clean_uid)
 			var name_match := (str(s.get("orig_name", "")) == clean_name or str(s.get("orig_name", "")) == p_name)
-			if bool(s.get("disconnected_human", false)) and (uid_match or name_match):
+			var can_reclaim := uid_match if not s_orig_uid.is_empty() else name_match
+			if bool(s.get("disconnected_human", false)) and can_reclaim:
 				var reclaimed_name := clean_name if not clean_name.is_empty() else str(s.get("orig_name", "Player"))
 				s["peer_id"] = sender
 				s["player_uid"] = clean_uid if not clean_uid.is_empty() else s_orig_uid

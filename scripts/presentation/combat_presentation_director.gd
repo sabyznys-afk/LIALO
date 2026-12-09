@@ -362,9 +362,9 @@ func unregister_character(actor_id: String) -> void:
 	var old: CharacterPresenter = _characters.get(actor_id)
 	if old == null:
 		return
-	old.reset()
-	old.on_state_changed = Callable()
 	_characters.erase(actor_id)
+	old.on_state_changed = Callable()
+	old.reset()
 
 
 func clear_characters() -> void:
@@ -396,8 +396,10 @@ func set_character_conditions(actor_id: String, thinking: bool, eliminated: bool
 
 ## Called from the owning scene's existing _process; the director has no loop of its own.
 func tick_characters(delta: float, t: float) -> void:
-	for actor_id in _characters:
-		(_characters[actor_id] as CharacterPresenter).tick(delta, t)
+	for actor_id in _characters.keys():
+		var presenter: CharacterPresenter = _characters.get(actor_id)
+		if presenter != null:
+			presenter.tick(delta, t)
 
 
 ## Returns {actor_id: new_state} for every character whose request was accepted.
