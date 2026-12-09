@@ -1,8 +1,9 @@
 extends SceneTree
 ## Regression test for GameAudio._load_wav() shared-resource mutation (FIX-CAND-2 / audit).
 ## The shared ResourceLoader-cached WAV must not be mutated; two consumers need isolated loop config.
-## Run #6 (48376291272) parse error: get_stream() was invoked as a static call on the preloaded
-## class in dead branches; all calls now go through an actual instance. No fixture soft-skip.
+## Run #6 (48376291272) parse error: static get_stream() calls — now instance-based only.
+## Run #7 (48384254648) runtime error: shared.is_valid() — is_valid() does not exist on
+## AudioStreamWAV; validity is checked with is_instance_valid(). No fixture soft-skip.
 
 const GameAudio := preload("res://scripts/core/game_audio.gd")
 const FIXTURE := "res://assets/audio/sfx_ui_click.wav"
@@ -82,7 +83,7 @@ func _run() -> void:
 		_check(victim == a_oneshot and victim.loop_mode == AudioStreamWAV.LOOP_DISABLED,
 			"mutating one consumer's stream leaves the other consumer's config intact")
 
-	_check(shared.is_valid() and shared.loop_mode == shared_loop_before,
+	_check(is_instance_valid(shared) and shared.loop_mode == shared_loop_before,
 		"original shared WAV loop settings remain unchanged")
 
 	if local_instance:
