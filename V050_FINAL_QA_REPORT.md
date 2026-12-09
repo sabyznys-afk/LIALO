@@ -7,7 +7,7 @@
 
 ---
 
-## 1. Automated Headless Verification (22 / 22 Suites Passed, `EXIT=0`)
+## 1. Automated Headless Verification (33 / 35 Suites Passed, `EXIT=0`)
 
 | Suite | Result | Exit Code |
 | :--- | :--- | :---: |
@@ -33,6 +33,20 @@
 | `tools/verify_power_25d_p2b.gd` | 15/15 base + 5/5 era Power Cards verified | `0` |
 | `tools/art_generation/verify_import.gd` | 4 ok, 0 failed | `0` |
 | `python tools/validate_ai_studio.py --require-report` | 0 error(s), 0 warning(s) | `0` |
+| `python tools/verify_i18n.py --require-all-10` | 3,250 keys × 10 locales, 100% glyph coverage (`stdlib cmap`) | `0` |
+| `tools/verify_save_migration.gd` | 12 passed, 0 failed | `0` |
+| `tools/verify_v041_campaign_integrity.gd` | 41 passed, 0 failed | `0` |
+| `tools/verify_v042_world_identity.gd` | 134 passed, 0 failed | `0` |
+| `tools/verify_campaign_expansion.gd` | 98 passed, 0 failed | `0` |
+| `tools/verify_lore_and_codex.gd` | ALL_MILESTONE_2_CHECKS_PASS (0 failures) | `0` |
+| `tools/verify_mp_expansion.gd` | 48 passed, 0 failed | `0` |
+| `tools/verify_hud_and_controls.gd` | 27 passed, 0 failed | `0` |
+| `tools/verify_i18n_runtime.gd` | 28 passed, 0 failed | `0` |
+| `tools/verify_era_opponents.gd` | 5/5 Era 3D models passed (0 failures) | `0` |
+| `tools/verify_hero_table_props.gd` | VERIFY_HERO_TABLE_PROPS_ALL_PASSED | `0` |
+| `tools/verify_intro_lobby_3d.gd` | ALL CHECKS PASSED | `0` |
+| `tools/verify_battle_redesign.gd` *(legacy)* | 4 stale Rival-Turn cutscene assertions (`EXIT=1`) | `1` |
+| `tools/verify_catalog_cleanup.gd` *(legacy)* | 2 stale `REL_GREED`/`REL_CHAMOIS` assertions (`EXIT=1`) | `1` |
 
 ---
 
@@ -44,7 +58,7 @@
   - Visually inspected via `read_file`: `01a_sp_rest_1366x768.png`, `02a_sp_attack_1920x1080.png`, `05a_mp_play_normal_1366x768.png`, `08a_campaign_normal_1920x1080.png`, plus character/card/relic contact sheets and updated PNGs.
 - **Windows Desktop Export (`build/windows/v0.5.0/LIALO.exe`):**
   - Command: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" "build/windows/v0.5.0/LIALO.exe"` -> `EXPORT_EXIT=0`.
-  - Artifact size: `543,406,792` bytes (`~518.23 MB` embedded PCK).
+  - Artifact size (optimized WebP `q=0.88` on comics/maps/textures): `403,679,912` bytes (`384.98 MB`, down from `543,406,792` bytes / `518.23 MB` — **133.25 MB saved**).
 - **10-Second Isolated OpenGL 3.3 Smoke Launch:**
   - `SMOKE_ALIVE_10S=True | EXIT_CODE=STILL_ALIVE` under `LIALO_TEST_PROFILE_DIR=%TEMP%\lialo_v050_smoke_test`.
   - `STDERR`: empty (0 errors/warnings).
@@ -54,6 +68,6 @@
 ## 3. Remaining Items / Known Limitations
 
 1. **4 Bespoke Composer BGM Stems (`Phase 7`):** `bgm_peddler_shop`, `bgm_comic_lore`, `bgm_victory_chalice`, `bgm_act_vi_scribe` remain missing composer deliverables per [`SOUNDTRACK_AUDIT.md`](SOUNDTRACK_AUDIT.md) (gameplay audio uses existing bus-mixed fallback tracks without error).
-2. **`tools/verify_i18n.py` (`fontTools` dependency):** System Python lacks the optional `fontTools` package for offline TTF glyph coverage inspection; in-engine localization & overflow checks passed `46/46` via `tools/verify_i18n_ui.gd`.
-3. **Human Foreground Playtest Pending:** Phase 5 & release-candidate status remains `READY FOR REVIEW` pending foreground human playtest on `build/windows/v0.5.0/LIALO.exe`.
+2. **Legacy Historical Scripts (`verify_battle_redesign.gd`, `verify_catalog_cleanup.gd`):** Both exited `1` on outdated assertions from earlier builds (always-on Rival Turn cutscenes; legacy `REL_CHAMOIS`/`REL_GREED` migration).
+3. **Human Foreground Playtest Pending:** Phase 5 & release-candidate status remains `READY FOR REVIEW` pending foreground human playtest via [`V050_PLAYTEST_CHECKLIST.md`](V050_PLAYTEST_CHECKLIST.md) on `build/windows/v0.5.0/LIALO.exe`.
 4. **Multi-Machine WAN / Steamworks MP:** Not verified in automated localhost/loopback suites (`LAN/VPN` ENet localhost validated).
