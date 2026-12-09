@@ -1,0 +1,167 @@
+# LIALO Validation (Session 5 CI infrastructure)
+#
+# Two-tier verification pipeline:
+#   1. i18n-static  — fast Python localization pack + glyph coverage gate (no Godot).
+#   2. headless-core — Godot 4.7.2 import + compile smoke + audit regression tests + anchor suites.
+#
+# Trigger policy: quick checks on pull_request/push; the aggregate runner's EXTENDED
+# registry runs only on manual dispatch or weekly schedule.
+# NOT operational yet: this workflow has never been executed. First real run is pending.
+name: LIALO Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, audit/lialo-independent-review-20261209]
+  workflow_dispatch:
+    inputs:
+      extended:
+        description: "Run EXTENDED verifier registry too (aggregate)"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 3 * * 0"
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CHANNEL: "stable"
+  GODOT_ZIP: "Godot_v4.7.2-stable_win64.exe.zip"
+
+jobs:
+  i18n-static:
+    name: Localization packs + glyph coverage
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: i18n pack validation (10 locales, placeholder parity, glyph coverage)
+        run: |
+          python -m pip install --quiet fonttools
+          python tools/verify_i18n.py --require-all-10
+
+  headless-core:
+    name: Godot import + core headless suites
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      LIALO_TEST_PROFILE_DIR: ${{ runner.temp }}\lialo_test_profile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot editor archive
+        uses: actions/cache@v4
+        with:
+          path: .godot-ci\godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64
+
+      - name: Download Godot 4.7.2 (official tuxfamily mirror)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .godot-ci\godot | Out-Null
+          $zip = ".godot-ci\godot\${{ env.GODOT_ZIP }}"
+          if (-not (Test-Path $zip)) {
+            $url = "https://downloads.tuxfamily.org/godotengine/${{ env.GODOT_VERSION }}/${{ env.GODOT_ZIP }}"
+            Invoke-WebRequest -Uri $url -OutFile $zip
+          }
+          Expand-Archive -Path $zip -DestinationPath .godot-ci\godot -Force
+          Copy-Item ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe" ".godot-ci\godot\Godot.exe" -Force
+          echo "GODOT_BIN=$PWD\.godot-ci\godot\Godot.exe" >> $env:GITHUB_ENV
+
+      - name: Verify Godot version == 4.7.2.stable
+        shell: pwsh
+        run: |
+          $v = & $env:GODOT_BIN --version
+          Write-Host "Godot: $v"
+          if ($v -notmatch "^4\.7\.2\.stable") { Write-Error "Unexpected Godot version"; exit 1 }
+
+      - name: Import project assets (twice per Godot CI convention)
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_BIN --headless --path . --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Compile smoke — verify_ci_headless.gd
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_ci_headless.gd 2>&1 | Tee-Object -FilePath ci_headless.log
+          exit $LASTEXITCODE
+
+      - name: Audit regression — texture cache recovery
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_texture_cache_recovery.gd 2>&1 | Tee-Object -FilePath tex_cache.log
+          exit $LASTEXITCODE
+
+      - name: Audit regression — WAV isolation
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_audio_wav_isolation.gd 2>&1 | Tee-Object -FilePath wav_iso.log
+          exit $LASTEXITCODE
+
+      - name: Upload verifier logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lialo-headless-logs
+          if-no-files-found: ignore
+          path: |
+            ci_headless.log
+            tex_cache.log
+            wav_iso.log
+
+  aggregate-extended:
+    name: Extended suite (manual/weekly only)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.extended)
+    env:
+      LIALO_TEST_PROFILE_DIR: ${{ runner.temp }}\lialo_test_profile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot editor archive
+        uses: actions/cache@v4
+        with:
+          path: .godot-ci\godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}-win64
+      - name: Download Godot 4.7.2 (official tuxfamily mirror)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .godot-ci\godot | Out-Null
+          $zip = ".godot-ci\godot\${{ env.GODOT_ZIP }}"
+          if (-not (Test-Path $zip)) {
+            Invoke-WebRequest -Uri "https://downloads.tuxfamily.org/godotengine/${{ env.GODOT_VERSION }}/${{ env.GODOT_ZIP }}" -OutFile $zip
+          }
+          Expand-Archive -Path $zip -DestinationPath .godot-ci\godot -Force
+          Copy-Item ".godot-ci\godot\Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_CHANNEL }}_win64.exe" ".godot-ci\godot\Godot.exe" -Force
+          echo "GODOT_BIN=$PWD\.godot-ci\godot\Godot.exe" >> $env:GITHUB_ENV
+      - name: Import project assets
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_BIN --headless --path . --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Aggregate EXTENDED run
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/run_all_verifiers_headless.gd -- --extended 2>&1 | Tee-Object -FilePath aggregate.log
+          exit $LASTEXITCODE
+      - name: Upload aggregate logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lialo-aggregate-logs
+          if-no-files-found: ignore
+          path: aggregate.log
