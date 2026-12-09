@@ -90,7 +90,11 @@ static func tex(path: String) -> Texture2D:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if img and not img.is_empty():
 			result = ImageTexture.create_from_image(img)
-	_tex_cache[path] = result
+	# Never cache a failed load as null: a texture can miss once (transient IO or
+	# not-yet-imported asset) yet exist on a later request. Caching only successes
+	# lets a recovered file load on retry instead of being permanently poisoned.
+	if result != null:
+		_tex_cache[path] = result
 	return result
 
 static func evict_texture(path: String) -> int:
