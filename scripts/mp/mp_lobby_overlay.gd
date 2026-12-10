@@ -1238,13 +1238,12 @@ func _open_deck_builder_modal() -> void:
 	)
 	m_hdr.add_child(done_btn)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	modal_vb.add_child(sc)
-
 	var db_panel := DeckBuilderScript.new()
+	db_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	db_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	db_panel.sfx_requested.connect(func(_sn: String): play_click_sfx.emit())
+	if db_panel.has_signal("close_requested"):
+		db_panel.close_requested.connect(_close_deck_builder_modal)
 	db_panel.deck_changed.connect(func(updated_prof: Dictionary):
 		_profile = updated_prof
 		Catalog.save_profile(_profile)
@@ -1252,8 +1251,8 @@ func _open_deck_builder_modal() -> void:
 		selected_arch_id = str(_profile.get("selected_build_id", selected_arch_id))
 		_push_deck_update()
 	)
-	sc.add_child(db_panel)
-	db_panel.setup_builder(_profile, _lang)
+	modal_vb.add_child(db_panel)
+	db_panel.setup_builder(_profile, _lang, {}, true)
 
 
 func _close_deck_builder_modal() -> void:

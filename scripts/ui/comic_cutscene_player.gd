@@ -302,26 +302,69 @@ func _apply_text_scale() -> void:
 	_fit_bubbles()
 
 
+func _get_bubble_safe_insets(b_style: String, bubble_w: float) -> Dictionary:
+	var w := maxf(180.0, bubble_w)
+	if b_style == "shout":
+		return {
+			"left": int(ceil(maxf(34.0, w * 0.125))),
+			"right": int(ceil(maxf(36.0, w * 0.13))),
+			"top": 30,
+			"bottom": 22,
+		}
+	if b_style == "ghost":
+		return {
+			"left": int(ceil(maxf(28.0, w * 0.105))),
+			"right": int(ceil(maxf(30.0, w * 0.11))),
+			"top": 26,
+			"bottom": 18,
+		}
+	return {
+		"left": int(ceil(maxf(24.0, w * 0.085))),
+		"right": int(ceil(maxf(26.0, w * 0.09))),
+		"top": 24,
+		"bottom": 16,
+	}
+
+
 ## Sizes each balloon to its wrapped text so long lines (DE/RU) never clip and short ones stay compact.
 func _fit_bubbles() -> void:
 	for entry in _panel_nodes:
 		var bpan := entry.get("bubble_panel", null) as Control
 		var blbl := entry.get("bubble_lbl", null) as Label
+		var bmargin := entry.get("bubble_margin", null) as MarginContainer
+		var b_style: String = str(entry.get("bubble_style", "normal"))
 		if not is_instance_valid(bpan) or not is_instance_valid(blbl):
 			continue
-		var parent_w := (bpan.get_parent() as Control).size.x if bpan.get_parent() is Control else 0.0
+		var parent_ctrl := bpan.get_parent() as Control
+		var parent_w := parent_ctrl.size.x if parent_ctrl != null else 0.0
+		var parent_h := parent_ctrl.size.y if parent_ctrl != null else 0.0
 		var card := entry.get("card", null) as Control
 		if parent_w < 40.0 and is_instance_valid(card):
 			var r: Rect2 = entry.get("base_rect", Rect2())
 			parent_w = maxf(r.size.x - 8.0, card.size.x - 8.0)
+			if parent_h < 40.0:
+				parent_h = maxf(r.size.y - 8.0, card.size.y - 8.0)
 		if parent_w < 40.0:
 			continue
-		var text_w := maxf(60.0, parent_w * 0.93 - 36.0)
-		var fsz := blbl.get_theme_font_size("font_size")
-		var fnt := blbl.get_theme_font("font")
-		var text_h := fnt.get_multiline_string_size(blbl.text, HORIZONTAL_ALIGNMENT_LEFT, text_w, fsz).y if fnt != null else float(fsz) * 2.6
+		var bubble_w := parent_w * 0.93
+		var insets := _get_bubble_safe_insets(b_style, bubble_w)
+		if is_instance_valid(bmargin):
+			bmargin.add_theme_constant_override("margin_left", int(insets["left"]))
+			bmargin.add_theme_constant_override("margin_right", int(insets["right"]))
+			bmargin.add_theme_constant_override("margin_top", int(insets["top"]))
+			bmargin.add_theme_constant_override("margin_bottom", int(insets["bottom"]))
+		var text_w := maxf(60.0, bubble_w - float(int(insets["left"]) + int(insets["right"])))
 		var plate_h := float(SPEAKER_FONT) + 5.0 if bpan.find_child("SpeakerPlate", true, false) != null else 0.0
-		var h := clampf(text_h + plate_h + 32.0, 54.0, 210.0)
+		var v_pad := float(int(insets["top"]) + int(insets["bottom"])) + 8.0
+		var max_h := clampf(parent_h * 0.46, 120.0, 225.0) if parent_h >= 120.0 else 220.0
+		var fnt := blbl.get_theme_font("font")
+		var fsz := BUBBLE_FONT_LARGE if _large_text else BUBBLE_FONT
+		var text_h := fnt.get_multiline_string_size(blbl.text, HORIZONTAL_ALIGNMENT_LEFT, text_w, fsz).y if fnt != null else float(fsz) * 2.6
+		while fnt != null and fsz > 12 and (text_h + plate_h + v_pad) > max_h:
+			fsz -= 1
+			text_h = fnt.get_multiline_string_size(blbl.text, HORIZONTAL_ALIGNMENT_LEFT, text_w, fsz).y
+		blbl.add_theme_font_size_override("font_size", fsz)
+		var h := clampf(text_h + plate_h + v_pad, 68.0, max_h)
 		bpan.offset_top = -h - 8.0
 		bpan.queue_redraw()
 
@@ -329,7 +372,9 @@ func _fit_bubbles() -> void:
 func _fit_bubble(bpan: Control, bvb: Control) -> void:
 	if not is_instance_valid(bpan) or not is_instance_valid(bvb):
 		return
-	var need := bvb.get_combined_minimum_size().y + 19.0 + 9.0 + 6.0
+	var b_style := str(bpan.get_meta("bubble_style", "normal"))
+	var insets := _get_bubble_safe_insets(b_style, maxf(180.0, bpan.size.x))
+	var need := bvb.get_combined_minimum_size().y + float(int(insets["top"]) + int(insets["bottom"])) + 8.0
 	var cur := -bpan.offset_top - 8.0
 	if need > cur + 0.5:
 		bpan.offset_top = -minf(need, 230.0) - 8.0
@@ -658,9 +703,9 @@ func _draw_comic_speech_balloon(b_ctrl: Control, b_style: String, tail_dir: Stri
 		var sy := signf(sa) * pow(absf(sa), 0.58)
 		var r_mul := 1.0
 		if b_style == "shout":
-			r_mul = 1.08 if (i % 2 == 0) else 0.90
+			r_mul = 1.05 if (i % 2 == 0) else 0.94
 		elif b_style == "ghost":
-			r_mul = 1.0 + 0.05 * sin(a * 8.0)
+			r_mul = 1.0 + 0.03 * sin(a * 8.0)
 		pts.append(center + Vector2(sx * rx * r_mul, sy * ry * r_mul))
 
 	# Drop ink shadow offset
@@ -812,6 +857,7 @@ func _rebuild_panels() -> void:
 		var b_style := str(p.get("bubble_style", "normal"))
 		var tail_dir := str(p.get("tail_dir", "up_left" if (pi % 2 == 0) else "up_center"))
 		var bpan: Control = null
+		var bmargin: MarginContainer = null
 		var blbl: Label = null
 		if b_txt != "":
 			bpan = Control.new()
@@ -820,16 +866,19 @@ func _rebuild_panels() -> void:
 			bpan.offset_top = -96
 			bpan.offset_bottom = -8
 			bpan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bpan.set_meta("bubble_style", b_style)
 			var bs_cap := b_style
 			var td_cap := tail_dir
 			bpan.draw.connect(func(): _draw_comic_speech_balloon(bpan, bs_cap, td_cap))
 
-			var bmargin := MarginContainer.new()
+			var init_insets := _get_bubble_safe_insets(b_style, 340.0)
+			bmargin = MarginContainer.new()
 			bmargin.set_anchors_preset(Control.PRESET_FULL_RECT)
-			bmargin.add_theme_constant_override("margin_left", 18)
-			bmargin.add_theme_constant_override("margin_right", 18)
-			bmargin.add_theme_constant_override("margin_top", 19)
-			bmargin.add_theme_constant_override("margin_bottom", 9)
+			bmargin.clip_contents = true
+			bmargin.add_theme_constant_override("margin_left", int(init_insets["left"]))
+			bmargin.add_theme_constant_override("margin_right", int(init_insets["right"]))
+			bmargin.add_theme_constant_override("margin_top", int(init_insets["top"]))
+			bmargin.add_theme_constant_override("margin_bottom", int(init_insets["bottom"]))
 			bpan.add_child(bmargin)
 			var bvb := VBoxContainer.new()
 			bvb.add_theme_constant_override("separation", 1)
@@ -883,6 +932,8 @@ func _rebuild_panels() -> void:
 			"glint": glint_ctrl,
 			"stamp": stamp_lbl,
 			"bubble_panel": bpan,
+			"bubble_margin": bmargin,
+			"bubble_style": b_style,
 			"bubble_lbl": blbl,
 			"caption_lbl": cap_lbl,
 			"ink_cover": ink_cover,

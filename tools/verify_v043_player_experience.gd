@@ -138,8 +138,8 @@ func _test_deck_builder_redesign() -> void:
 		var labels := _collect_label_texts(db)
 		var joined := "\n".join(labels)
 		if lang == "en":
-			_check(joined.contains("AVAILABLE CARDS") and joined.contains("CURRENT DECK") and joined.contains("SELECTED CARD GUIDE"), "DeckBuilder 3-pillar headers visible in EN")
-			_check(joined.contains("DECK STRATEGY & SYNERGY"), "DeckBuilder strategy & synergy summary visible in EN")
+			_check(joined.contains("1. Archetype") and joined.contains("2. Class") and joined.contains("3. Power Cards") and joined.contains("4. Relics") and joined.contains("5. Seal & Done"), "DeckBuilder 5-Step Wizard tabs visible in EN")
+			_check(joined.contains("Step 1 / 5") or joined.contains("Step 1 of 5") or joined.contains("Archetype:"), "DeckBuilder wizard progress & summary visible in EN")
 		_check(not joined.contains("Power Score"), "DeckBuilder removes confusing fake numeric Power Score")
 
 	db.start_guided_lesson_4("en")

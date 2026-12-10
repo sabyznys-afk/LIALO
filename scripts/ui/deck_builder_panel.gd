@@ -10,6 +10,8 @@ signal sfx_requested(sfx_name: String)
 signal explain_card_requested(card_key: String, is_power: bool)
 signal tutorial_completed()
 signal practice_duel_requested()
+signal close_requested()
+signal open_collection_requested()
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
@@ -44,6 +46,20 @@ const BUILD_ICONS := {
 	"CHAOS_JESTER": "dice",
 	"MISTBLADE_DUELIST": "mist",
 }
+
+const DECK_CLASSES := [
+	{"id": "KNIGHT",   "icon": "shield", "en": "Knight",   "cs": "Rytíř",  "desc_en": "Builds protective Shields on play & blocks rival damage.", "desc_cs": "Nabíjí ochranné Štíty a blokuje poškození od soupeře."},
+	{"id": "MAGE",     "icon": "bolt",   "en": "Mage",     "cs": "Mág",    "desc_en": "Charges arcane Multiplier for explosive combo finishes.", "desc_cs": "Nabíjí magický násobič pro silná komba."},
+	{"id": "THIEF",    "icon": "dagger", "en": "Thief",    "cs": "Zloděj", "desc_en": "Drains rival tempo & steals resources on hit.", "desc_cs": "Vysává soupeřovo tempo a krade zdroje při zásahu."},
+	{"id": "MERCHANT", "icon": "coin",   "en": "Merchant", "cs": "Kupec",  "desc_en": "Generates bonus Florins for Shop relics & upgrades.", "desc_cs": "Vydělává bonusové zlaťáky do Obchodu a na relikvie."},
+	{"id": "BALANCED", "icon": "cards",  "en": "Balanced", "cs": "Vyvážený","desc_en": "Even mix of all 4 Classes across your Royal cards.", "desc_cs": "Vyvážený mix všech 4 tříd napříč klíčovými kartami."},
+]
+
+const SEAL_PRESETS := [
+	{"id": "ROYAL_ACES",    "en": "Four Aces",     "cs": "Čtyři Esa",      "cards": ["CERVEN_E", "ZALUD_E", "ZELEN_E", "GULA_E"]},
+	{"id": "CROWN_COURT",   "en": "Four Kings",    "cs": "Čtyři Králové",  "cards": ["CERVEN_K", "GULA_K", "ZELEN_K", "ZALUD_K"]},
+	{"id": "LUCKY_SEVENS",  "en": "Four Sevens",   "cs": "Čtyři Sedmy",    "cards": ["CERVEN_7", "GULA_7", "ZELEN_7", "ZALUD_7"]},
+]
 
 const BEGINNER_PRESETS := [
 	{
@@ -88,6 +104,7 @@ const COL_PARCHMENT_DIM := Color(0.76, 0.70, 0.58)
 
 var _profile: Dictionary = {}
 var _lang: String = "en"
+var _mp_mode: bool = false
 var _font_disp: Font
 var _font_body: Font
 var _card_cache: Dictionary = {}
@@ -181,10 +198,11 @@ func _ensure_chrome_built() -> void:
 	margin.add_child(_content_vb)
 
 
-func setup_builder(prof: Dictionary, lang: String = "en", card_face_cache: Dictionary = {}) -> void:
+func setup_builder(prof: Dictionary, lang: String = "en", card_face_cache: Dictionary = {}, mp_mode: bool = false) -> void:
 	_ensure_chrome_built()
 	_profile = prof
 	_lang = lang
+	_mp_mode = mp_mode
 	_card_cache = card_face_cache
 	_editing_seal_slot = -1
 	_sanitize_local_loadout()
@@ -629,39 +647,91 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 			t_fb.add_theme_color_override("font_color", Color(0.98, 0.78, 0.34))
 			tvb.add_child(t_fb)
 
-	# 2. Top Navigation + Beginner Presets + Practice Duel Strip
+	# 2. Clean 5-Step Wizard Header + Stepper
 	var nav_pan := PanelContainer.new()
 	nav_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nav_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, COL_GOLD_BORDER, 10, 8))
+	nav_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, COL_GOLD_BORDER, 10, 10))
 	_content_vb.add_child(nav_pan)
 
 	var nav_vb := VBoxContainer.new()
-	nav_vb.add_theme_constant_override("separation", 6)
+	nav_vb.add_theme_constant_override("separation", 8)
 	nav_pan.add_child(nav_vb)
+
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	nav_vb.add_child(top_bar)
+
+	var wiz_title := Label.new()
+	wiz_title.text = _tr("DECK WIZARD", "PRŮVODCE BALÍČKEM")
+	wiz_title.add_theme_font_override("font", _font_disp)
+	wiz_title.add_theme_font_size_override("font_size", 18)
+	wiz_title.add_theme_color_override("font_color", COL_GOLD_TEXT)
+	top_bar.add_child(wiz_title)
+
+	var cls_id := str(_profile.get("selected_class_id", "BALANCED"))
+	var pw_cnt: int = (_profile.get("custom_cards", []) as Array).size()
+	var rel_cnt: int = (_profile.get("active_relics", []) as Array).size()
+	var sum_lbl := Label.new()
+	sum_lbl.text = "  •  %s  •  %s  •  %d/%d ⚡  •  %d/%d ✦" % [
+		_strip_seal_prefix(str(cur_build.get("name", ""))),
+		cls_id,
+		pw_cnt, Catalog.MAX_POWER_CARDS,
+		rel_cnt, Catalog.MAX_ACTIVE_RELICS,
+	]
+	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_lbl.clip_text = true
+	sum_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sum_lbl.add_theme_font_override("font", _font_body)
+	sum_lbl.add_theme_font_size_override("font_size", 13)
+	sum_lbl.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
+	top_bar.add_child(sum_lbl)
+
+	if not _mp_mode:
+		var col_btn := Button.new()
+		col_btn.text = _tr("Collection", "Kolekce")
+		LialoIcons.apply_button_icon(col_btn, "scroll", 14)
+		col_btn.custom_minimum_size = Vector2(104, 30)
+		LialoTheme.apply_button(col_btn, LialoTheme.BORDER_BRONZE, false, 12, 4)
+		col_btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			open_collection_requested.emit()
+		)
+		top_bar.add_child(col_btn)
+
+	var x_btn := Button.new()
+	x_btn.text = "✕"
+	x_btn.custom_minimum_size = Vector2(36, 30)
+	LialoTheme.apply_button(x_btn, Color(0.84, 0.38, 0.34), false, 13, 4)
+	x_btn.pressed.connect(func():
+		sfx_requested.emit("ui_click")
+		_sync_and_save()
+		close_requested.emit()
+	)
+	top_bar.add_child(x_btn)
 
 	var step_row := HBoxContainer.new()
 	step_row.add_theme_constant_override("separation", 6)
 	nav_vb.add_child(step_row)
 
 	var step_defs := [
-		{"id": 0, "icon": "crown",  "en": "1. Archetype",    "cs": "1. Archetyp"},
-		{"id": 1, "icon": "cards",  "en": "2. Card Classes", "cs": "2. Třídy karet"},
-		{"id": 2, "icon": "bolt",   "en": "3. Power Cards",  "cs": "3. Mocné karty"},
-		{"id": 3, "icon": "seal",   "en": "4. Seal Combo",   "cs": "4. Kombo Pečeť"},
-		{"id": 4, "icon": "relic",  "en": "5. Relics & Save","cs": "5. Relikvie & Uložit"},
+		{"id": 0, "icon": "crown",  "en": "1. Archetype",   "cs": "1. Archetyp"},
+		{"id": 1, "icon": "shield", "en": "2. Class",       "cs": "2. Třída"},
+		{"id": 2, "icon": "bolt",   "en": "3. Power Cards", "cs": "3. Power karty"},
+		{"id": 3, "icon": "relic",  "en": "4. Relics",      "cs": "4. Relikvie"},
+		{"id": 4, "icon": "seal",   "en": "5. Seal & Done", "cs": "5. Pečeť & Hotovo"},
 	]
 	for sd in step_defs:
 		var sid: int = int(sd["id"])
 		var active := (sid == _current_step)
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 34)
+		btn.custom_minimum_size = Vector2(0, 36)
 		btn.clip_text = true
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.text = LialoI18n.tr_field(sd, "en", "cs", _lang)
 		LialoIcons.apply_button_icon(btn, str(sd["icon"]), 14)
 		btn.add_theme_font_override("font", _font_disp)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.add_theme_font_size_override("font_size", 13)
 		btn.add_theme_color_override("font_color", COL_GOLD_TEXT if active else COL_PARCHMENT)
 		btn.add_theme_stylebox_override("normal", _make_box_style(
 			Color(0.24, 0.16, 0.08, 0.98) if active else COL_WALNUT_DEEP,
@@ -670,187 +740,96 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		_attach_button_hover(btn, 1.02)
 		var sid_cap := sid
 		btn.pressed.connect(func():
-			if not _can_perform_lesson4_action("preset_applied"):
-				return
 			sfx_requested.emit("ui_click")
 			_go_to_step(sid_cap)
 		)
 		step_row.add_child(btn)
 
-	var util_row := HBoxContainer.new()
-	util_row.add_theme_constant_override("separation", 6)
-	nav_vb.add_child(util_row)
-
-	var pre_lbl := Label.new()
-	pre_lbl.text = _tr("Beginner Builds:", "Doporučené sestavy:")
-	pre_lbl.add_theme_font_override("font", _font_disp)
-	pre_lbl.add_theme_font_size_override("font_size", 12)
-	pre_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT)
-	util_row.add_child(pre_lbl)
-
-	for pr in BEGINNER_PRESETS:
-		var pr_btn := Button.new()
-		pr_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pr_btn.custom_minimum_size = Vector2(0, 30)
-		pr_btn.clip_text = true
-		pr_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		pr_btn.text = LialoI18n.tr_field(pr, "name_en", "name_cs", _lang)
-		pr_btn.tooltip_text = LialoI18n.tr_field(pr, "why_en", "why_cs", _lang)
-		LialoTheme.apply_button(pr_btn, LialoTheme.BORDER_BRONZE, false, 11, 5)
-		_attach_button_hover(pr_btn, 1.02)
-		var pr_cap: Dictionary = pr
-		pr_btn.pressed.connect(func(): _apply_beginner_preset(pr_cap))
-		util_row.add_child(pr_btn)
-
-	var test_btn := Button.new()
-	test_btn.name = "TestPracticeDuelBtn"
-	test_btn.text = _tr("⚔ Test Deck in Practice Duel", "⚔ Vyzkoušet v cvičném duelu")
-	test_btn.custom_minimum_size = Vector2(216, 32)
-	test_btn.clip_text = true
-	test_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	LialoTheme.apply_button(test_btn, Color(0.38, 0.88, 0.56), true, 12, 8)
-	_attach_button_hover(test_btn, 1.03)
-	test_btn.pressed.connect(func():
-		if not _can_perform_lesson4_action("practice_duel"):
-			return
-		sfx_requested.emit("ui_click")
-		_sync_and_save()
-		_notify_lesson4_action("practice_duel")
-		practice_duel_requested.emit()
-	)
-	util_row.add_child(test_btn)
-
-	# 3. Two-Column Main Workspace (Left = Available Cards, Right = Guide + Current Deck + Strategy)
-	var split_hb := HBoxContainer.new()
-	split_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split_hb.add_theme_constant_override("separation", 10)
-	_content_vb.add_child(split_hb)
-
-	var left_pan := PanelContainer.new()
-	left_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_pan.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_pan.size_flags_stretch_ratio = 1.48
-	left_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, Color(0.56, 0.43, 0.25, 0.85), 10, 10))
-	split_hb.add_child(left_pan)
-
-	var left_vb := VBoxContainer.new()
-	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vb.add_theme_constant_override("separation", 8)
-	left_pan.add_child(left_vb)
-
-	# Search + Filter row inside Left Workspace
-	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 6)
-	left_vb.add_child(filter_row)
-
-	var left_hdr := Label.new()
-	left_hdr.text = _tr("AVAILABLE CARDS", "DOSTUPNÉ KARTY")
-	left_hdr.add_theme_font_override("font", _font_disp)
-	left_hdr.add_theme_font_size_override("font_size", 13)
-	left_hdr.add_theme_color_override("font_color", COL_GOLD_TEXT)
-	filter_row.add_child(left_hdr)
-
-	_search_edit = LineEdit.new()
-	_search_edit.placeholder_text = _tr("Filter by name, rank, or suit...", "Hledat název, hodnotu nebo barvu...")
-	_search_edit.text = _search_query
-	_search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search_edit.custom_minimum_size = Vector2(140, 28)
-	_search_edit.add_theme_font_override("font", _font_body)
-	_search_edit.add_theme_font_size_override("font_size", 12)
-	_search_edit.text_changed.connect(func(nt: String):
-		_search_query = nt.strip_edges().to_lower()
-		_rebuild_step_content_only()
-	)
-	filter_row.add_child(_search_edit)
-
-	for u_pair in [
-		["ALL", _tr("All", "Vše")],
-		["UNLOCKED", _tr("Unlocked", "Odemčené")],
-		["EQUIPPED", _tr("In Deck", "V balíčku")],
-	]:
-		var uid: String = str(u_pair[0])
-		var ub := Button.new()
-		ub.text = str(u_pair[1])
-		ub.custom_minimum_size = Vector2(68, 28)
-		var u_act := (_unlock_filter == uid)
-		LialoTheme.apply_button(ub, LialoTheme.BORDER_GOLD_BRIGHT if u_act else LialoTheme.BORDER_BRONZE, false, 11, 4)
-		ub.pressed.connect(func():
-			sfx_requested.emit("ui_click")
-			_unlock_filter = uid
-			_rebuild_ui()
-		)
-		filter_row.add_child(ub)
+	# 3. Single-Column Active Wizard Step Workspace (clean ScrollContainer)
+	var body_pan := PanelContainer.new()
+	body_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_pan.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, Color(0.56, 0.43, 0.25, 0.85), 10, 14))
+	_content_vb.add_child(body_pan)
 
 	_step_body_wrap = VBoxContainer.new()
 	_step_body_wrap.name = "StepBodyWrap"
 	_step_body_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_step_body_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	(_step_body_wrap as VBoxContainer).add_theme_constant_override("separation", 8)
-	left_vb.add_child(_step_body_wrap)
+	(_step_body_wrap as VBoxContainer).add_theme_constant_override("separation", 10)
+	body_pan.add_child(_step_body_wrap)
 
 	_populate_active_step(_step_body_wrap as VBoxContainer, sel_build_id, cur_build)
 
 	if animate_step and not UiMotion.is_reduced_motion():
 		UiMotion.transition_tab(_step_body_wrap, _step_dir)
 
-	# Right Inspector Column: Selected Card Guide + Current Deck + Deck Strategy
-	var right_pan := PanelContainer.new()
-	right_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_pan.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_pan.size_flags_stretch_ratio = 1.0
-	right_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_DEEP, COL_GOLD_BORDER, 10, 10))
-	split_hb.add_child(right_pan)
+	# 4. Bottom Wizard Navigation Bar
+	var btm_pan := PanelContainer.new()
+	btm_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btm_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_DEEP, COL_GOLD_BORDER, 10, 8))
+	_content_vb.add_child(btm_pan)
 
-	var right_vb := VBoxContainer.new()
-	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_vb.add_theme_constant_override("separation", 8)
-	right_pan.add_child(right_vb)
+	var btm_hb := HBoxContainer.new()
+	btm_hb.add_theme_constant_override("separation", 12)
+	btm_pan.add_child(btm_hb)
 
-	# Pillar B: Selected Card Guide
-	var g_pan := PanelContainer.new()
-	g_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	g_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_CARD, Color(0.55, 0.72, 0.88, 0.75), 8, 9))
-	right_vb.add_child(g_pan)
-	_guide_box = VBoxContainer.new()
-	_guide_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_guide_box.add_theme_constant_override("separation", 4)
-	g_pan.add_child(_guide_box)
-	_populate_selected_card_guide(_guide_box)
+	var prev_btn := Button.new()
+	prev_btn.text = _tr("← Back", "← Zpět")
+	prev_btn.custom_minimum_size = Vector2(130, 38)
+	prev_btn.disabled = (_current_step <= 0)
+	LialoTheme.apply_button(prev_btn, LialoTheme.BORDER_BRONZE, false, 14, 6)
+	prev_btn.pressed.connect(func():
+		sfx_requested.emit("ui_click")
+		_go_to_step(_current_step - 1)
+	)
+	btm_hb.add_child(prev_btn)
 
-	# Pillar C: Current Deck Validity & Composition (NO misleading single numeric power score)
-	var cur_pan := PanelContainer.new()
-	cur_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cur_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_CARD, Color(0.42, 0.84, 0.54, 0.85), 8, 9))
-	right_vb.add_child(cur_pan)
-	var cur_vb := VBoxContainer.new()
-	cur_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cur_vb.add_theme_constant_override("separation", 4)
-	cur_pan.add_child(cur_vb)
-	_populate_current_deck_panel(cur_vb, cur_build)
-
-	# Pillar D: Live Deck Strategy & Synergy Readout
-	var syn_pan := PanelContainer.new()
-	syn_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	syn_pan.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	syn_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_CARD, COL_GOLD_BORDER, 8, 9))
-	right_vb.add_child(syn_pan)
-	var syn_vb := VBoxContainer.new()
-	syn_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	syn_vb.add_theme_constant_override("separation", 4)
-	syn_pan.add_child(syn_vb)
-	_populate_deck_strategy_panel(syn_vb, cur_build)
-
-	# Footer status
 	_status_toast = Label.new()
+	_status_toast.text = _tr("Step %d of 5", "Krok %d z 5") % (_current_step + 1)
 	_status_toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_status_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_toast.add_theme_font_override("font", _font_body)
-	_status_toast.add_theme_font_size_override("font_size", 12)
-	_status_toast.add_theme_color_override("font_color", Color(0.62, 0.94, 0.72))
-	_content_vb.add_child(_status_toast)
+	_status_toast.add_theme_font_size_override("font_size", 13)
+	_status_toast.add_theme_color_override("font_color", COL_PARCHMENT)
+	btm_hb.add_child(_status_toast)
+
+	if not _mp_mode:
+		var prac_btn := Button.new()
+		prac_btn.name = "TestPracticeDuelBtn"
+		prac_btn.text = _tr("⚔ Practice Duel", "⚔ Cvičný duel")
+		prac_btn.custom_minimum_size = Vector2(170, 38)
+		LialoTheme.apply_button(prac_btn, Color(0.38, 0.88, 0.56), true, 13, 6)
+		prac_btn.pressed.connect(func():
+			if not _can_perform_lesson4_action("practice_duel"):
+				return
+			sfx_requested.emit("ui_click")
+			_sync_and_save()
+			_notify_lesson4_action("practice_duel")
+			practice_duel_requested.emit()
+		)
+		btm_hb.add_child(prac_btn)
+
+	var next_btn := Button.new()
+	if _current_step < 4:
+		next_btn.text = _tr("Next →", "Další →")
+		LialoTheme.apply_button(next_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 6)
+		next_btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_go_to_step(_current_step + 1)
+		)
+	else:
+		next_btn.text = _tr("✓ Save & Play", "✓ Uložit & Hrát")
+		LialoTheme.apply_button(next_btn, Color(0.45, 0.94, 0.65), true, 14, 6)
+		next_btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_sync_and_save()
+			close_requested.emit()
+		)
+	next_btn.custom_minimum_size = Vector2(160, 38)
+	btm_hb.add_child(next_btn)
 
 
 func _rebuild_step_content_only() -> void:
@@ -868,13 +847,13 @@ func _populate_active_step(step_box: VBoxContainer, sel_build_id: String, cur_bu
 		0:
 			_build_step_0_archetype(step_box, sel_build_id)
 		1:
-			_build_step_1_base_cards(step_box, sel_build_id)
+			_build_step_1_deck_class(step_box, sel_build_id)
 		2:
 			_build_step_2_power_cards(step_box)
 		3:
-			_build_step_3_grand_seal(step_box, sel_build_id, cur_build)
+			_build_step_3_relics(step_box)
 		_:
-			_build_step_5_name_save(step_box, sel_build_id, cur_build)
+			_build_step_4_seal_and_finish(step_box, sel_build_id, cur_build)
 
 
 func _populate_selected_card_guide(box: VBoxContainer) -> void:
@@ -1077,12 +1056,34 @@ func _populate_deck_strategy_panel(box: VBoxContainer, cur_build: Dictionary) ->
 
 func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> void:
 	var info := Label.new()
-	info.text = _tr("Pick your Grand Seal Archetype — it defines your Deck's signature 4-card finisher and playstyle bonus.", "Vyber Archetyp Velké Pečetě — určuje tvoji strategii a závěrečný efekt 4 karet.")
+	info.text = _tr("Step 1/5 — Pick your Deck Archetype (defines your finisher & core bonus).", "Krok 1/5 — Vyber si Archetyp balíčku (určuje hlavní styl hry a finišer).")
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_font_override("font", _font_body)
-	info.add_theme_font_size_override("font_size", 12)
-	info.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
+	info.add_theme_font_size_override("font_size", 14)
+	info.add_theme_color_override("font_color", COL_PARCHMENT)
 	parent.add_child(info)
+
+	# Quick 1-click beginner presets strip
+	var pre_hb := HBoxContainer.new()
+	pre_hb.add_theme_constant_override("separation", 8)
+	parent.add_child(pre_hb)
+	var pre_lbl := Label.new()
+	pre_lbl.text = _tr("Quick Presets:", "Rychlé šablony:")
+	pre_lbl.add_theme_font_override("font", _font_disp)
+	pre_lbl.add_theme_font_size_override("font_size", 12)
+	pre_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT)
+	pre_hb.add_child(pre_lbl)
+	for pr in BEGINNER_PRESETS:
+		var pr_btn := Button.new()
+		pr_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pr_btn.custom_minimum_size = Vector2(0, 32)
+		pr_btn.clip_text = true
+		pr_btn.text = LialoI18n.tr_field(pr, "name_en", "name_cs", _lang)
+		pr_btn.tooltip_text = LialoI18n.tr_field(pr, "why_en", "why_cs", _lang)
+		LialoTheme.apply_button(pr_btn, LialoTheme.BORDER_BRONZE, false, 12, 5)
+		var pr_cap: Dictionary = pr
+		pr_btn.pressed.connect(func(): _apply_beginner_preset(pr_cap))
+		pre_hb.add_child(pr_btn)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1092,8 +1093,8 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
 	sc.add_child(grid)
 
 	for bd_raw in Catalog.DECK_BUILDS:
@@ -1102,37 +1103,30 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 		var b_raw: Dictionary = Catalog.get_deck_build_loc(bid, _lang)
 		var bname: String = _strip_seal_prefix(str(b_raw.get("name", bid)))
 		var bdesc: String = str(b_raw.get("desc", ""))
-		if _search_query != "" and not (_search_query in bname.to_lower() or _search_query in bdesc.to_lower()):
-			continue
 		var is_sel: bool = (bid == sel_build_id)
 		var bcol: Color = b_raw.get("accent", COL_GOLD_BORDER)
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 76)
+		btn.custom_minimum_size = Vector2(0, 128)
 		btn.clip_text = true
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		btn.text = "%s%s\n%s" % [
-			("★ " if is_sel else ""),
-			bname,
-			bdesc
-		]
-		LialoIcons.apply_button_icon(btn, str(BUILD_ICONS.get(bid, "crown")), 20)
+		btn.text = "%s%s\n\n%s" % [("✓ " if is_sel else ""), bname, bdesc]
+		LialoIcons.apply_button_icon(btn, str(BUILD_ICONS.get(bid, "crown")), 26)
 		btn.add_theme_font_override("font", _font_body)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.add_theme_font_size_override("font_size", 14)
 		btn.add_theme_color_override("font_color", COL_GOLD_TEXT if is_sel else COL_PARCHMENT)
 		btn.add_theme_stylebox_override("normal", _make_box_style(
-			Color(0.20, 0.14, 0.08, 0.96) if is_sel else COL_WALNUT_DEEP,
-			bcol if is_sel else Color(0.45, 0.35, 0.22, 0.8), 8, 8
+			Color(0.22, 0.15, 0.08, 0.98) if is_sel else COL_WALNUT_DEEP,
+			bcol if is_sel else Color(0.45, 0.35, 0.22, 0.8), 10, 12
 		))
 		_attach_button_hover(btn, 1.02)
 		var bid_cap: String = bid
 		btn.pressed.connect(func():
-			if not _can_perform_lesson4_action("preset_applied"):
-				return
 			sfx_requested.emit("ui_click")
 			_profile["selected_build_id"] = bid_cap
 			var bdata := Catalog.get_deck_build(bid_cap)
 			_profile["bankai_combo"] = (bdata.get("default_bankai", ["CERVEN_E", "ZALUD_E", "ZELEN_E", "GULA_E"]) as Array).duplicate()
+			_notify_lesson4_action("card_inspected")
 			_notify_lesson4_action("preset_applied")
 			_mark_tut_action(0)
 			_sync_and_save()
@@ -1141,100 +1135,31 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 		grid.add_child(btn)
 
 
-func _build_step_1_base_cards(parent: VBoxContainer, _sel_build_id: String) -> void:
+func _apply_deck_class(class_id: String) -> void:
+	_profile["selected_class_id"] = class_id
+	var cdict: Dictionary = {}
+	var key_ranks := ["D", "H", "K", "E"]
+	if class_id == "BALANCED":
+		var cycle := ["KNIGHT", "MAGE", "THIEF", "MERCHANT"]
+		for si in range(SUITS.size()):
+			var sid := str(SUITS[si]["id"])
+			for rk in key_ranks:
+				cdict["%s_%s" % [sid, rk]] = cycle[si % cycle.size()]
+	else:
+		for su in SUITS:
+			var sid := str(su["id"])
+			for rk in key_ranks:
+				cdict["%s_%s" % [sid, rk]] = class_id
+	_profile["card_editions"] = cdict
+
+
+func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> void:
 	var note := Label.new()
-	note.text = _tr("Click any Royal/Face card (or number card) below to cycle its Class: Normal → Knight (Shield) → Mage (Charge) → Thief (Drain) → Merchant (Gold).", "Kliknutím na kartu níže přepneš její Třídu: Normální → Rytíř (Štít) → Mág (Nabíjení) → Zloděj (Odběr) → Kupec (Zlato).")
+	note.text = _tr("Step 2/5 — Choose one Class for your deck. It automatically empowers your Royal & Ace cards.", "Krok 2/5 — Vyber si jednu Třídu balíčku. Automaticky posílí tvoje figury a Esa.")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_override("font", _font_body)
-	note.add_theme_font_size_override("font_size", 12)
-	note.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
-	parent.add_child(note)
-
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(sc)
-
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	sc.add_child(grid)
-
-	var ce: Dictionary = _profile.get("card_editions", {})
-	for r_id in RANKS:
-		for s in SUITS:
-			var sid := str(s["id"])
-			var ck := "%s_%s" % [sid, r_id]
-			var ed := Catalog.normalize_card_class(str(ce.get(ck, "NORMAL")))
-			if _unlock_filter == "EQUIPPED" and ed == "NORMAL":
-				continue
-			var nice := LialoTheme.format_card_id(ck, _lang)
-			if _search_query != "" and not (_search_query in nice.to_lower() or _search_query in ed.to_lower() or _search_query in r_id.to_lower()):
-				continue
-			var slot_pan := PanelContainer.new()
-			slot_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var ed_col: Color = _class_col(ed)
-			slot_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_CARD if ed != "NORMAL" else COL_WALNUT_DEEP, ed_col, 8, 6))
-			var vb := VBoxContainer.new()
-			vb.add_theme_constant_override("separation", 3)
-			slot_pan.add_child(vb)
-
-			var top_hb := HBoxContainer.new()
-			vb.add_child(top_hb)
-			var card_lbl := Label.new()
-			card_lbl.text = nice
-			card_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card_lbl.clip_text = true
-			card_lbl.add_theme_font_override("font", _font_disp)
-			card_lbl.add_theme_font_size_override("font_size", 11)
-			card_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT if ed != "NORMAL" else COL_PARCHMENT)
-			top_hb.add_child(card_lbl)
-			top_hb.add_child(_make_explain_mini_btn(ck, false))
-
-			var cyc_btn := Button.new()
-			cyc_btn.text = ed
-			cyc_btn.custom_minimum_size = Vector2(0, 26)
-			cyc_btn.clip_text = true
-			LialoTheme.apply_button(cyc_btn, ed_col, ed != "NORMAL", 11, 4)
-			_attach_card_hover(slot_pan, 0.02, 3.0, 1.03)
-			var ck_cap: String = ck
-			var ed_cap: String = ed
-			cyc_btn.mouse_entered.connect(func(): _select_card_for_guide(ck_cap, false))
-			cyc_btn.pressed.connect(func():
-				if _lesson4_active and _lesson4_dir != null and _lesson4_dir.current_step_idx == 0:
-					sfx_requested.emit("ui_click")
-					_select_card_for_guide(ck_cap, false, "card", true)
-					return
-				if not _can_perform_lesson4_action("class_changed"):
-					return
-				sfx_requested.emit("ui_click")
-				_select_card_for_guide(ck_cap, false, "card", true)
-				var cur_i: int = CLASS_CYCLE.find(ed_cap)
-				var next_ed: String = CLASS_CYCLE[(cur_i + 1) % CLASS_CYCLE.size()]
-				var cdict: Dictionary = (_profile.get("card_editions", {}) as Dictionary).duplicate()
-				if next_ed == "NORMAL":
-					cdict.erase(ck_cap)
-				else:
-					cdict[ck_cap] = next_ed
-				_profile["card_editions"] = cdict
-				_notify_lesson4_action("class_changed")
-				_mark_tut_action(1)
-				_sync_and_save()
-				_rebuild_ui()
-			)
-			vb.add_child(cyc_btn)
-			grid.add_child(slot_pan)
-
-
-func _build_step_2_power_cards(parent: VBoxContainer) -> void:
-	var note := Label.new()
-	note.text = _tr("Equip up to 3 Power Cards (max 1 Mythic). Hover any card to read its full tactical guide on the right.", "Nasaď až 3 Mocné karty (max 1 Mýtická). Přejetím či kliknutím zobrazíš podrobný popis vpravo.")
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_override("font", _font_body)
-	note.add_theme_font_size_override("font_size", 12)
-	note.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", COL_PARCHMENT)
 	parent.add_child(note)
 
 	var sc := ScrollContainer.new()
@@ -1245,53 +1170,112 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
 	sc.add_child(grid)
 
+	var cur_cls := str(_profile.get("selected_class_id", "BALANCED"))
+	for dc in DECK_CLASSES:
+		var cid := str(dc["id"])
+		var is_sel := (cid == cur_cls)
+		var ccol := _class_col(cid) if cid != "BALANCED" else COL_GOLD_BORDER
+		var btn := Button.new()
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 108)
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		btn.text = "%s%s\n\n%s" % [
+			("✓ " if is_sel else ""),
+			LialoI18n.tr_field(dc, "en", "cs", _lang),
+			LialoI18n.tr_field(dc, "desc_en", "desc_cs", _lang),
+		]
+		LialoIcons.apply_button_icon(btn, str(dc["icon"]), 24)
+		btn.add_theme_font_override("font", _font_body)
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_color_override("font_color", COL_GOLD_TEXT if is_sel else COL_PARCHMENT)
+		btn.add_theme_stylebox_override("normal", _make_box_style(
+			Color(0.20, 0.15, 0.09, 0.98) if is_sel else COL_WALNUT_DEEP,
+			ccol if is_sel else Color(0.45, 0.35, 0.22, 0.8), 10, 10
+		))
+		_attach_button_hover(btn, 1.02)
+		var cid_cap := cid
+		btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_apply_deck_class(cid_cap)
+			_notify_lesson4_action("card_inspected")
+			_notify_lesson4_action("class_changed")
+			_mark_tut_action(1)
+			_sync_and_save()
+			_rebuild_ui()
+		)
+		grid.add_child(btn)
+
+
+func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 	var eq_pc: Array = _profile.get("custom_cards", [])
+	var note := Label.new()
+	note.text = _tr("Step 3/5 — Equip up to %d Power Cards (%d/%d selected).", "Krok 3/5 — Vyber až %d Power karty (vybráno %d/%d).") % [
+		Catalog.MAX_POWER_CARDS, eq_pc.size(), Catalog.MAX_POWER_CARDS
+	]
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_override("font", _font_body)
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", COL_GOLD_TEXT if not eq_pc.is_empty() else COL_PARCHMENT)
+	parent.add_child(note)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(sc)
+
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	sc.add_child(grid)
+
+	# Show unlocked Power Cards first, then locked ones dimly
+	var ordered: Array = []
 	for pc_raw in Catalog.POWER_CARDS:
+		if Catalog.is_power_card_unlocked(_profile, str((pc_raw as Dictionary)["id"])):
+			ordered.append(pc_raw)
+	for pc_raw in Catalog.POWER_CARDS:
+		if not Catalog.is_power_card_unlocked(_profile, str((pc_raw as Dictionary)["id"])):
+			ordered.append(pc_raw)
+
+	for pc_raw in ordered:
 		var pc_d: Dictionary = pc_raw
 		var pid: String = str(pc_d["id"])
 		var pc: Dictionary = Catalog.get_power_card_loc(pid, _lang)
 		var unlocked: bool = Catalog.is_power_card_unlocked(_profile, pid)
 		var equipped: bool = (pid in eq_pc)
-		if _unlock_filter == "UNLOCKED" and not unlocked:
-			continue
-		if _unlock_filter == "EQUIPPED" and not equipped:
-			continue
 		var nm: String = str(pc.get("name", pid))
 		var pline: String = str(pc.get("power_line", ""))
-		if _search_query != "" and not (_search_query in nm.to_lower() or _search_query in pline.to_lower() or _search_query in pid.to_lower()):
-			continue
-
 		var pcol: Color = pc.get("accent", COL_GOLD_BORDER)
+
 		var row_btn := Button.new()
 		row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_btn.custom_minimum_size = Vector2(0, 62)
+		row_btn.custom_minimum_size = Vector2(0, 78)
 		row_btn.clip_text = true
 		row_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var state_tag: String = _tr("LOCKED", "ZAMČENO") if not unlocked else (_tr("EQUIPPED ✓", "NASAZENO ✓") if equipped else _tr("CLICK TO EQUIP", "KLIKEM NASADÍŠ"))
-		row_btn.text = "%s  (%d pts)\n%s  •  [%s]" % [nm, int(pc.get("pts", 15)), pline, state_tag]
+		var state_tag: String = _tr("LOCKED", "ZAMČENO") if not unlocked else (_tr("✓ SELECTED", "✓ VYBRÁNO") if equipped else _tr("Select", "Vybrat"))
+		row_btn.text = "%s (%d)\n%s\n[%s]" % [nm, int(pc.get("pts", 15)), pline, state_tag]
+		var ctex := _get_card_tex(pid)
+		if ctex != null:
+			row_btn.icon = ctex
+			row_btn.expand_icon = true
 		row_btn.add_theme_font_override("font", _font_body)
-		row_btn.add_theme_font_size_override("font_size", 11)
+		row_btn.add_theme_font_size_override("font_size", 12)
 		row_btn.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68) if equipped else (COL_PARCHMENT if unlocked else COL_PARCHMENT_DIM))
 		row_btn.add_theme_stylebox_override("normal", _make_box_style(
 			Color(0.14, 0.22, 0.16, 0.96) if equipped else (COL_WALNUT_CARD if unlocked else COL_WALNUT_DEEP),
-			Color(0.45, 0.94, 0.65) if equipped else (pcol if unlocked else Color(0.32, 0.26, 0.22)), 8, 6
+			Color(0.45, 0.94, 0.65) if equipped else (pcol if unlocked else Color(0.32, 0.26, 0.22)), 8, 8
 		))
 		_attach_button_hover(row_btn, 1.02)
 		var pid_cap: String = pid
 		var ul_cap: bool = unlocked
-		row_btn.mouse_entered.connect(func(): _select_card_for_guide(pid_cap, true))
 		row_btn.pressed.connect(func():
-			if _lesson4_active and _lesson4_dir != null and _lesson4_dir.current_step_idx == 0:
-				sfx_requested.emit("ui_click")
-				_select_card_for_guide(pid_cap, true, "card", true)
-				return
-			if not _can_perform_lesson4_action("power_equipped"):
-				return
-			_select_card_for_guide(pid_cap, true, "card", true)
 			if not ul_cap:
 				sfx_requested.emit("error")
 				if is_instance_valid(_status_toast):
@@ -1314,124 +1298,54 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		grid.add_child(row_btn)
 
 
-func _build_step_3_grand_seal(parent: VBoxContainer, _sel_build_id: String, cur_build: Dictionary) -> void:
+func _build_step_3_relics(parent: VBoxContainer) -> void:
+	var eq_rel: Array = _profile.get("active_relics", [])
 	var note := Label.new()
-	note.text = _tr("Grand Seal Combo (4/4): Playing all 4 listed cards across a duel unleashes your %s finisher!", "Kombo Velké Pečetě (4/4): Zahrání všech 4 uvedených karet spustí mocný finišer %s!") % _strip_seal_prefix(str(cur_build.get("name", "")))
+	note.text = _tr("Step 4/5 — Choose up to %d Passive Relics (%d/%d selected).", "Krok 4/5 — Vyber až %d pasivní relikvie (vybráno %d/%d).") % [
+		Catalog.MAX_ACTIVE_RELICS, eq_rel.size(), Catalog.MAX_ACTIVE_RELICS
+	]
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_override("font", _font_body)
-	note.add_theme_font_size_override("font_size", 12)
-	note.add_theme_color_override("font_color", COL_PARCHMENT)
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", COL_GOLD_TEXT if not eq_rel.is_empty() else COL_PARCHMENT)
 	parent.add_child(note)
 
-	var slots_hb := HBoxContainer.new()
-	slots_hb.add_theme_constant_override("separation", 8)
-	parent.add_child(slots_hb)
-
-	var seal_arr: Array = _profile.get("bankai_combo", [])
-	for i in range(4):
-		var ck := str(seal_arr[i]) if i < seal_arr.size() else "CERVEN_E"
-		var b := Button.new()
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 52)
-		b.clip_text = true
-		b.text = "#%d  %s" % [i + 1, LialoTheme.format_card_id(ck, _lang)]
-		LialoTheme.apply_button(b, LialoTheme.BORDER_GOLD_BRIGHT if i == _editing_seal_slot else LialoTheme.BORDER_GOLD, i == _editing_seal_slot, 12, 6)
-		var idx_cap := i
-		b.pressed.connect(func():
-			sfx_requested.emit("ui_click")
-			_editing_seal_slot = idx_cap
-			_rebuild_ui()
-		)
-		slots_hb.add_child(b)
-
-	if _editing_seal_slot >= 0 and _editing_seal_slot < 4:
-		var pick_lbl := Label.new()
-		pick_lbl.text = _tr("Choose card for Slot #%d:", "Vyber kartu pro slot #%d:") % (_editing_seal_slot + 1)
-		pick_lbl.add_theme_font_override("font", _font_disp)
-		pick_lbl.add_theme_font_size_override("font_size", 12)
-		pick_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT)
-		parent.add_child(pick_lbl)
-
-		var sc := ScrollContainer.new()
-		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		parent.add_child(sc)
-		var pgrid := GridContainer.new()
-		pgrid.columns = 4
-		pgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pgrid.add_theme_constant_override("h_separation", 6)
-		pgrid.add_theme_constant_override("v_separation", 6)
-		sc.add_child(pgrid)
-		for rk in RANKS:
-			for su in SUITS:
-				var k2 := "%s_%s" % [str(su["id"]), rk]
-				var pb := Button.new()
-				pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				pb.custom_minimum_size = Vector2(0, 30)
-				pb.clip_text = true
-				pb.text = LialoTheme.format_card_id(k2, _lang)
-				LialoTheme.apply_button(pb, LialoTheme.BORDER_BRONZE, false, 11, 4)
-				var k2_cap := k2
-				pb.pressed.connect(func():
-					sfx_requested.emit("ui_click")
-					var sarr: Array = (_profile.get("bankai_combo", []) as Array).duplicate()
-					while sarr.size() < 4:
-						sarr.append("CERVEN_E")
-					sarr[_editing_seal_slot] = k2_cap
-					_profile["bankai_combo"] = sarr
-					_editing_seal_slot = -1
-					_mark_tut_action(3)
-					_sync_and_save()
-					_rebuild_ui()
-				)
-				pgrid.add_child(pb)
-
-
-func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_build: Dictionary) -> void:
 	var sc := ScrollContainer.new()
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(sc)
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 8)
-	sc.add_child(vb)
 
-	# Relics & Tabletop Items quick toggle
-	var rel_hdr := Label.new()
-	rel_hdr.text = _tr("RELICS & TABLETOP ITEMS (Max 2 Each)", "RELIKVIE & STOLNÍ PŘEDMĚTY (Max 2)")
-	rel_hdr.add_theme_font_override("font", _font_disp)
-	rel_hdr.add_theme_font_size_override("font_size", 12)
-	rel_hdr.add_theme_color_override("font_color", COL_GOLD_TEXT)
-	vb.add_child(rel_hdr)
+	var wrap := VBoxContainer.new()
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_theme_constant_override("separation", 12)
+	sc.add_child(wrap)
 
 	var rel_grid := GridContainer.new()
 	rel_grid.columns = 2
 	rel_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rel_grid.add_theme_constant_override("h_separation", 6)
-	rel_grid.add_theme_constant_override("v_separation", 6)
-	vb.add_child(rel_grid)
+	rel_grid.add_theme_constant_override("h_separation", 10)
+	rel_grid.add_theme_constant_override("v_separation", 10)
+	wrap.add_child(rel_grid)
 
-	var eq_rel: Array = _profile.get("active_relics", [])
 	for r_raw in Catalog.RELICS:
-		var rid := str(r_raw["id"])
+		var rid := str((r_raw as Dictionary)["id"])
 		var ul := Catalog.is_relic_unlocked(_profile, rid)
-		if not ul and _unlock_filter == "UNLOCKED":
-			continue
 		var r_eq := rid in eq_rel
 		var rl := Catalog.get_relic_loc(rid, _lang)
 		var rb := Button.new()
 		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rb.custom_minimum_size = Vector2(0, 44)
+		rb.custom_minimum_size = Vector2(0, 62)
 		rb.clip_text = true
 		rb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		rb.text = "%s%s — %s" % [("✓ " if r_eq else ("🔒 " if not ul else "")), str(rl.get("name", rid)), str(rl.get("desc", ""))]
-		LialoTheme.apply_button(rb, Color(0.45, 0.94, 0.65) if r_eq else (LialoTheme.BORDER_GOLD if ul else LialoTheme.BORDER_BRONZE), r_eq, 11, 5)
+		rb.text = "%s%s\n%s" % [("✓ " if r_eq else ("🔒 " if not ul else "")), str(rl.get("name", rid)), str(rl.get("desc", ""))]
+		var rtex_p := "res://assets/relics/%s.png" % rid
+		if ResourceLoader.exists(rtex_p):
+			rb.icon = Toon.tex(rtex_p)
+			rb.expand_icon = true
+		LialoTheme.apply_button(rb, Color(0.45, 0.94, 0.65) if r_eq else (LialoTheme.BORDER_GOLD if ul else LialoTheme.BORDER_BRONZE), r_eq, 12, 6)
 		var rid_cap := rid
 		var ul_cap := ul
-		rb.mouse_entered.connect(func(): _select_card_for_guide(rid_cap, false, "relic"))
 		rb.pressed.connect(func():
-			_select_card_for_guide(rid_cap, false, "relic", true)
 			if not ul_cap:
 				sfx_requested.emit("error")
 				return
@@ -1449,67 +1363,163 @@ func _build_step_5_name_save(parent: VBoxContainer, _sel_build_id: String, cur_b
 		)
 		rel_grid.add_child(rb)
 
-	# Save Named Deck bar
-	var save_hb := HBoxContainer.new()
-	save_hb.add_theme_constant_override("separation", 8)
-	vb.add_child(save_hb)
-	_deck_name_edit = LineEdit.new()
-	_deck_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck_name_edit.custom_minimum_size = Vector2(0, 36)
-	_deck_name_edit.max_length = 28
-	_deck_name_edit.placeholder_text = _tr("Name this deck build...", "Pojmenuj tento balíček...")
-	_deck_name_edit.add_theme_font_override("font", _font_body)
-	_deck_name_edit.add_theme_font_size_override("font_size", 13)
-	save_hb.add_child(_deck_name_edit)
+	if _mp_mode:
+		var tr_arr: Array = _profile.get("mp_table_relics", [])
+		var tr_hdr := Label.new()
+		tr_hdr.text = _tr("Multiplayer Table Relics (%d/2):", "Stolní relikvie pro Multiplayer (%d/2):") % tr_arr.size()
+		tr_hdr.add_theme_font_override("font", _font_disp)
+		tr_hdr.add_theme_font_size_override("font_size", 14)
+		tr_hdr.add_theme_color_override("font_color", COL_GOLD_TEXT)
+		wrap.add_child(tr_hdr)
 
-	var save_btn := Button.new()
-	save_btn.text = _tr("Save Deck", "Uložit balíček")
-	save_btn.custom_minimum_size = Vector2(128, 36)
-	LialoTheme.apply_button(save_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 12, 8)
-	save_btn.pressed.connect(func():
-		if not _can_perform_lesson4_action("deck_saved"):
-			return
-		sfx_requested.emit("ui_click")
-		var dname := _deck_name_edit.text.strip_edges() if is_instance_valid(_deck_name_edit) else ""
-		if dname.is_empty():
-			dname = _strip_seal_prefix(str(cur_build.get("name", "Custom Deck")))
-		Catalog.save_named_deck(_profile, dname)
-		_save_flare_pending = true
-		_mark_tut_action(4)
-		_notify_lesson4_action("deck_saved")
-		_sync_and_save()
-		_rebuild_ui()
-		if is_instance_valid(_status_toast):
-			_status_toast.text = (_tr("Saved: %s", "Uloženo: %s") % dname)
-	)
-	save_hb.add_child(save_btn)
+		var tr_grid := GridContainer.new()
+		tr_grid.columns = 2
+		tr_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tr_grid.add_theme_constant_override("h_separation", 10)
+		tr_grid.add_theme_constant_override("v_separation", 8)
+		wrap.add_child(tr_grid)
+		for tr_raw in Catalog.TABLE_RELICS:
+			var tid := str((tr_raw as Dictionary).get("id", ""))
+			var tl := Catalog.get_table_relic_loc(tid, _lang)
+			var t_eq := tid in tr_arr
+			var tb := Button.new()
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.custom_minimum_size = Vector2(0, 52)
+			tb.clip_text = true
+			tb.text = "%s%s\n%s" % [("✓ " if t_eq else ""), str(tl.get("name", tid)), str(tl.get("desc", ""))]
+			LialoTheme.apply_button(tb, Color(0.45, 0.94, 0.65) if t_eq else LialoTheme.BORDER_GOLD, t_eq, 12, 5)
+			var tid_cap := tid
+			tb.pressed.connect(func():
+				sfx_requested.emit("ui_click")
+				var cur_tr: Array = (_profile.get("mp_table_relics", []) as Array).duplicate()
+				if tid_cap in cur_tr:
+					cur_tr.erase(tid_cap)
+				else:
+					if cur_tr.size() >= 2:
+						cur_tr.pop_front()
+					cur_tr.append(tid_cap)
+				_profile["mp_table_relics"] = cur_tr
+				_sync_and_save()
+				_rebuild_ui()
+			)
+			tr_grid.add_child(tb)
 
-	var saved_list: Array = _profile.get("saved_decks", [])
-	for sd in saved_list:
-		if not (sd is Dictionary):
-			continue
-		var sname := str((sd as Dictionary).get("name", "Deck"))
-		var row_hb := HBoxContainer.new()
-		row_hb.add_theme_constant_override("separation", 6)
-		vb.add_child(row_hb)
-		var s_lbl := Label.new()
-		s_lbl.text = "📜 %s" % sname
-		s_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s_lbl.add_theme_font_override("font", _font_body)
-		s_lbl.add_theme_font_size_override("font_size", 12)
-		row_hb.add_child(s_lbl)
-		var load_b := Button.new()
-		load_b.text = _tr("Load", "Načíst")
-		load_b.custom_minimum_size = Vector2(78, 28)
-		LialoTheme.apply_button(load_b, LialoTheme.BORDER_GOLD, false, 11, 4)
-		var sn_cap := sname
-		load_b.pressed.connect(func():
+
+func _build_step_4_seal_and_finish(parent: VBoxContainer, _sel_build_id: String, cur_build: Dictionary) -> void:
+	var note := Label.new()
+	note.text = _tr("Step 5/5 — Pick your 4-card Seal Combo & confirm your Deck.", "Krok 5/5 — Zvol své 4-karetní Seal Kombo a potvrď balíček.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_override("font", _font_body)
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", COL_PARCHMENT)
+	parent.add_child(note)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(sc)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 12)
+	sc.add_child(vb)
+
+	# 1-click Grand Seal presets
+	var sp_hb := HBoxContainer.new()
+	sp_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(sp_hb)
+	var seal_arr: Array = _profile.get("bankai_combo", [])
+	for sp in SEAL_PRESETS:
+		var sp_cards: Array = sp["cards"]
+		var is_sp := (seal_arr == sp_cards)
+		var spb := Button.new()
+		spb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spb.custom_minimum_size = Vector2(0, 44)
+		spb.text = "%s%s" % [("✓ " if is_sp else ""), LialoI18n.tr_field(sp, "en", "cs", _lang)]
+		LialoTheme.apply_button(spb, LialoTheme.BORDER_GOLD_BRIGHT if is_sp else LialoTheme.BORDER_GOLD, is_sp, 13, 6)
+		var cards_cap := sp_cards.duplicate()
+		spb.pressed.connect(func():
 			sfx_requested.emit("ui_click")
-			Catalog.apply_saved_deck(_profile, sn_cap)
+			_profile["bankai_combo"] = cards_cap
 			_sync_and_save()
 			_rebuild_ui()
 		)
-		row_hb.add_child(load_b)
+		sp_hb.add_child(spb)
+
+	# Active 4 Seal Combo Cards display
+	var slots_hb := HBoxContainer.new()
+	slots_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(slots_hb)
+	for i in range(4):
+		var ck := str(seal_arr[i]) if i < seal_arr.size() else "CERVEN_E"
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 48)
+		b.clip_text = true
+		b.text = "#%d  %s" % [i + 1, LialoTheme.format_card_id(ck, _lang)]
+		LialoTheme.apply_button(b, LialoTheme.BORDER_GOLD_BRIGHT if i == _editing_seal_slot else LialoTheme.BORDER_BRONZE, i == _editing_seal_slot, 12, 6)
+		var idx_cap := i
+		b.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_editing_seal_slot = -1 if _editing_seal_slot == idx_cap else idx_cap
+			_rebuild_ui()
+		)
+		slots_hb.add_child(b)
+
+	if _editing_seal_slot >= 0 and _editing_seal_slot < 4:
+		var pgrid := GridContainer.new()
+		pgrid.columns = 4
+		pgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pgrid.add_theme_constant_override("h_separation", 6)
+		pgrid.add_theme_constant_override("v_separation", 6)
+		vb.add_child(pgrid)
+		for rk in ["7", "10", "K", "E"]:
+			for su in SUITS:
+				var k2 := "%s_%s" % [str(su["id"]), rk]
+				var pb := Button.new()
+				pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				pb.custom_minimum_size = Vector2(0, 32)
+				pb.text = LialoTheme.format_card_id(k2, _lang)
+				LialoTheme.apply_button(pb, LialoTheme.BORDER_BRONZE, false, 11, 4)
+				var k2_cap := k2
+				pb.pressed.connect(func():
+					sfx_requested.emit("ui_click")
+					var sarr: Array = (_profile.get("bankai_combo", []) as Array).duplicate()
+					while sarr.size() < 4:
+						sarr.append("CERVEN_E")
+					sarr[_editing_seal_slot] = k2_cap
+					_profile["bankai_combo"] = sarr
+					_editing_seal_slot = -1
+					_sync_and_save()
+					_rebuild_ui()
+				)
+				pgrid.add_child(pb)
+
+	# Complete Deck Summary Card
+	var sum_pan := PanelContainer.new()
+	sum_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_CARD, Color(0.45, 0.94, 0.65, 0.85), 10, 12))
+	vb.add_child(sum_pan)
+	var sum_lbl := Label.new()
+	var pw_names: Array[String] = []
+	for pid in (_profile.get("custom_cards", []) as Array):
+		pw_names.append(str(Catalog.get_power_card_loc(str(pid), _lang).get("name", pid)))
+	var rel_names: Array[String] = []
+	for rid in (_profile.get("active_relics", []) as Array):
+		rel_names.append(str(Catalog.get_relic_loc(str(rid), _lang).get("name", rid)))
+	sum_lbl.text = _tr(
+		"DECK SUMMARY\n• Archetype: %s\n• Class: %s\n• Power Cards (%d/3): %s\n• Relics (%d/2): %s",
+		"SOUHRN BALÍČKU\n• Archetyp: %s\n• Třída: %s\n• Power karty (%d/3): %s\n• Relikvie (%d/2): %s"
+	) % [
+		_strip_seal_prefix(str(cur_build.get("name", ""))),
+		str(_profile.get("selected_class_id", "BALANCED")),
+		pw_names.size(), ", ".join(pw_names) if not pw_names.is_empty() else "-",
+		rel_names.size(), ", ".join(rel_names) if not rel_names.is_empty() else "-",
+	]
+	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sum_lbl.add_theme_font_override("font", _font_body)
+	sum_lbl.add_theme_font_size_override("font_size", 14)
+	sum_lbl.add_theme_color_override("font_color", COL_PARCHMENT)
+	sum_pan.add_child(sum_lbl)
 
 
 func _class_col(ed: String) -> Color:

@@ -71,3 +71,20 @@
 2. **Legacy Historical Script (`verify_battle_redesign.gd`):** Exited `1` with 4 assertions expecting always-on Rival Turn cutscenes (later intentionally narrowed for battle pacing).
 3. **Human Foreground Playtest Pending:** Phase 5 & release-candidate status remains `READY FOR REVIEW` pending foreground human playtest via [`V050_PLAYTEST_CHECKLIST.md`](V050_PLAYTEST_CHECKLIST.md) on `build/windows/v0.5.0/LIALO.exe`.
 4. **Multi-Machine WAN / Steamworks MP:** Not verified in automated localhost/loopback suites (`LAN/VPN` ENet localhost validated).
+
+---
+
+## Post-Playtest UX Overhaul Verification (2026-12-10)
+
+### Automated Headless & Python Suites (Isolated `LIALO_TEST_PROFILE_DIR`)
+- `tools/run_all_verifiers_headless.gd -- --extended`: **16 PASS, 0 FAIL, 0 SKIP, 0 TIMEOUT** (`2 DISABLED` pre-existing: `gameplay-overhaul`, `master-overhaul`), `EXIT=0`.
+- `tools/verify_v043_player_experience.gd`: **97 passed, 0 failed**, `EXIT=0` (updated 2 DeckBuilder pillar assertions to match the 5-Step Wizard tabs/summary).
+- `tools/verify_v0431_tutorial_recovery.gd`: **49 passed, 0 failed**, `EXIT=0`.
+- `tools/verify_story_comics.gd`: **ALL CHECKS PASSED**, `EXIT=0`.
+- `tools/verify_i18n_ui.gd`: **46 passed, 0 failed**, `EXIT=0`.
+- `python tools/verify_i18n.py --require-all-10`: **ALL CHECKS PASSED** (`3,250` keys × 10 locales, 0 errors), `EXIT=0`.
+- `python tools/validate_ai_studio.py --require-report`: **0 error(s), 0 warning(s)**, `EXIT=0`.
+
+### OpenGL 3.3 Visual QA & Windows Desktop Export
+- Captured and inspected **10** OpenGL 3.3 screenshots at `1366×768` (`01_map_with_card.png` .. `10_comic_hms_pearl.png`): confirmed clean World Map top bar, absence of the floating `PEDDLER'S SHOP` plaque, 3.0s auto-hide of `campaign_card_panel`, all 5 Wizard steps fitting cleanly without overlap, speech bubble text contained inside stylized balloons, and brightened dark comic layers (`98` `L0_bg` / `L1_mid` PNGs via `tools/v051_comic_brightness_polish.py`).
+- Exported `build/windows/v0.5.0/LIALO.exe` (`EXIT=0`) and verified a clean **10-second** isolated OpenGL 3.3 smoke launch (`ALIVE_AFTER_10S=True`, zero errors).

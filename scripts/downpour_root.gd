@@ -253,6 +253,10 @@ var lobby_splash_btn: Button = null
 var peddler_stall_3d: PeddlerStall3D = null
 var peddler_stall_viewport: SubViewport = null
 var peddler_stall_container: SubViewportContainer = null
+var _deck_wizard_modal: PanelContainer = null
+var _deck_wizard_panel: DeckBuilderPanel = null
+var _era_card_hide_timer: Timer = null
+var _era_card_hovered: bool = false
 var showcase_cards: Array[Dictionary] = []
 var showcase_spawn_accum: float = 0.0
 var shuffle_cards: Array[Dictionary] = []
@@ -3143,12 +3147,7 @@ func _open_tutorial_academy(from_campaign_prompt: bool = false) -> void:
 func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false) -> void:
 	_return_to_deck_builder_after_practice = from_deck_builder and (lesson_id == "PRACTICE_DUEL")
 	if lesson_id == "TUT_4_FIRST_DECK":
-		_open_collection_modal(4)
-		if is_instance_valid(collection_deck_builder):
-			if collection_deck_builder.has_method("start_guided_lesson_4"):
-				collection_deck_builder.start_guided_lesson_4(str(game_options.get("language", "en")))
-			else:
-				collection_deck_builder.start_interactive_tutorial(str(game_options.get("language", "en")))
+		_open_deck_wizard_modal(true)
 		return
 	var era: Dictionary = ERAS_DATA[0]
 	var is_tut := (lesson_id != "PRACTICE_DUEL")
@@ -3202,6 +3201,59 @@ func _open_collection_modal(tab: int = 0) -> void:
 	collection_tab_idx = tab
 	_rebuild_collection_view()
 	_open_animated_modal(deck_modal)
+
+
+func _open_deck_wizard_modal(start_lesson4: bool = false) -> void:
+	var lang := str(game_options.get("language", "en"))
+	if not is_instance_valid(_deck_wizard_modal):
+		var parent_layer: Node = deck_modal.get_parent() if is_instance_valid(deck_modal) else self
+		_deck_wizard_modal = PanelContainer.new()
+		_deck_wizard_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_deck_wizard_modal.anchor_left = 0.03
+		_deck_wizard_modal.anchor_right = 0.97
+		_deck_wizard_modal.anchor_top = 0.03
+		_deck_wizard_modal.anchor_bottom = 0.97
+		_deck_wizard_modal.visible = false
+		_deck_wizard_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+		_deck_wizard_modal.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.055, 0.042, 0.030, 0.98), LialoTheme.BORDER_GOLD, 3, 14, 14, 14))
+		parent_layer.add_child(_deck_wizard_modal)
+
+		_deck_wizard_panel = DeckBuilderPanel.new()
+		_deck_wizard_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_deck_wizard_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_deck_wizard_panel.sfx_requested.connect(func(sn: String): _play_sfx(sn))
+		_deck_wizard_panel.deck_changed.connect(func(updated_prof: Dictionary):
+			run_profile = updated_prof
+			Catalog.save_profile(run_profile)
+			_refresh_map_roguelite_hud()
+		)
+		_deck_wizard_panel.close_requested.connect(func():
+			_play_sfx("ui_click")
+			_close_animated_modal(_deck_wizard_modal)
+		)
+		_deck_wizard_panel.open_collection_requested.connect(func():
+			_play_sfx("ui_click")
+			_close_animated_modal(_deck_wizard_modal)
+			_open_collection_modal(0)
+		)
+		_deck_wizard_panel.practice_duel_requested.connect(func():
+			_play_sfx("ui_click")
+			_close_animated_modal(_deck_wizard_modal)
+			_launch_tutorial_lesson("PRACTICE_DUEL", true)
+		)
+		_deck_wizard_panel.tutorial_completed.connect(func():
+			var rw4 := TutorialDirector.mark_lesson_completed(run_profile, "TUT_4_FIRST_DECK")
+			if rw4 > 0:
+				Catalog.save_profile(run_profile)
+		)
+		_deck_wizard_modal.add_child(_deck_wizard_panel)
+
+	if is_instance_valid(_deck_wizard_panel):
+		_deck_wizard_panel.setup_builder(run_profile, lang, card_face_cache, false)
+		if start_lesson4:
+			_deck_wizard_panel.start_guided_lesson_4(lang)
+	_open_animated_modal(_deck_wizard_modal)
+	_deck_wizard_modal.move_to_front()
 
 func _draw_locked_chains_overlay(ctrl: Control, caption: String) -> void:
 	var sz := ctrl.size
@@ -6404,6 +6456,7 @@ func _build_3d_hud() -> void:
 
 	var btn_guide := Button.new()
 	btn_guide.text = _tr("Duel Laws", "Pravidla")
+	btn_guide.visible = false
 	LialoIcons.apply_button_icon(btn_guide, "scroll", 16)
 	btn_guide.add_theme_font_size_override("font_size", 17)
 	btn_guide.pressed.connect(func():
@@ -6418,6 +6471,7 @@ func _build_3d_hud() -> void:
 
 	var btn_nav := Button.new()
 	btn_nav.text = _tr("Wayfinder", "Ovládání")
+	btn_nav.visible = false
 	LialoIcons.apply_button_icon(btn_nav, "help", 16)
 	btn_nav.add_theme_font_size_override("font_size", 17)
 	btn_nav.pressed.connect(func():
@@ -6435,14 +6489,15 @@ func _build_3d_hud() -> void:
 	btn_deck.add_theme_font_size_override("font_size", 17)
 	btn_deck.pressed.connect(func():
 		_play_sfx("ui_click")
-		_open_collection_modal(4)
+		_open_deck_wizard_modal(false)
 	)
 	hbox.add_child(btn_deck)
 	map_btn_deck = btn_deck
 
 	var btn_shop := Button.new()
-	btn_shop.text = _tr("✦ Bazaar", "✦ Obchod")
-	btn_shop.visible = false
+	btn_shop.text = _tr("Shop", "Obchod")
+	LialoIcons.apply_button_icon(btn_shop, "coin", 16)
+	btn_shop.visible = true
 	btn_shop.add_theme_font_size_override("font_size", 17)
 	btn_shop.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -6459,10 +6514,12 @@ func _build_3d_hud() -> void:
 	hbox.add_child(map_gold_lbl)
 
 	map_relics_row = HBoxContainer.new()
+	map_relics_row.visible = false
 	map_relics_row.add_theme_constant_override("separation", 5)
 	hbox.add_child(map_relics_row)
 
 	map_seals_btn = Button.new()
+	map_seals_btn.visible = false
 	map_seals_btn.text = _tr("🜲 Seals", "🜲 Pečeti")
 	map_seals_btn.tooltip_text = _tr("Five Seals Ascension (I-V) & Ouroboros Endless", "Prokletí 5 Pečetí (I–V) & Ouroboros Endless")
 	map_seals_btn.add_theme_font_size_override("font_size", 14)
@@ -6474,6 +6531,7 @@ func _build_3d_hud() -> void:
 	hbox.add_child(map_seals_btn)
 
 	map_chapters_btn = Button.new()
+	map_chapters_btn.visible = false
 	map_chapters_btn.text = _tr("Chapters", "Kapitoly")
 	map_chapters_btn.tooltip_text = _tr("Open Chronicle Chapter Navigator & Act VI Door", "Otevřít navigátor kapitol a VI. akt")
 	map_chapters_btn.add_theme_font_size_override("font_size", 13)
@@ -6485,6 +6543,7 @@ func _build_3d_hud() -> void:
 	hbox.add_child(map_chapters_btn)
 
 	map_quick_deck_btn = Button.new()
+	map_quick_deck_btn.visible = false
 	map_quick_deck_btn.text = _tr("Deck Switch", "Balíčky")
 	map_quick_deck_btn.tooltip_text = _tr("Cycle saved deck presets (or open Deck Forge)", "Přepnout uložený balíček (nebo otevřít Kovárnu)")
 	map_quick_deck_btn.add_theme_font_size_override("font_size", 13)
@@ -6496,6 +6555,7 @@ func _build_3d_hud() -> void:
 	hbox.add_child(map_quick_deck_btn)
 
 	map_synergy_lbl = Label.new()
+	map_synergy_lbl.visible = false
 	map_synergy_lbl.name = "MapDeckSynergyPill"
 	map_synergy_lbl.text = ""
 	map_synergy_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -6551,38 +6611,71 @@ func _build_3d_hud() -> void:
 	map_wooden_shop_sign.offset_top = 24.0
 	map_wooden_shop_sign.offset_right = -36.0
 	map_wooden_shop_sign.offset_bottom = 96.0
+	map_wooden_shop_sign.visible = false
 	hud_3d_control.add_child(map_wooden_shop_sign)
 
-	# Bottom panel of selected campaign + Difficulty Toggle + Ascension 1-10 & Endless Mode Epoch 6+ selector
+	# Compact bottom-left Era Card (auto-hides after 3s of inactivity unless hovered)
 	campaign_card_panel = PanelContainer.new()
 	campaign_card_panel.anchor_left = 0.0
 	campaign_card_panel.anchor_top = 1.0
 	campaign_card_panel.anchor_right = 0.0
 	campaign_card_panel.anchor_bottom = 1.0
-	campaign_card_panel.offset_left = 42
-	campaign_card_panel.offset_top = -316
-	campaign_card_panel.offset_right = 576
-	campaign_card_panel.offset_bottom = -32
+	campaign_card_panel.offset_left = 28
+	campaign_card_panel.offset_top = -168
+	campaign_card_panel.offset_right = 418
+	campaign_card_panel.offset_bottom = -24
 	campaign_card_panel.add_theme_stylebox_override("panel", _make_book_panel_style())
 	hud_3d_control.add_child(campaign_card_panel)
 
+	_era_card_hide_timer = Timer.new()
+	_era_card_hide_timer.wait_time = 3.0
+	_era_card_hide_timer.one_shot = true
+	_era_card_hide_timer.timeout.connect(func():
+		if _era_card_hovered or not is_instance_valid(campaign_card_panel) or not campaign_card_panel.visible:
+			return
+		var g_rect := campaign_card_panel.get_global_rect()
+		if g_rect.has_point(campaign_card_panel.get_global_mouse_position()):
+			_era_card_hide_timer.start(1.5)
+			return
+		var htw := campaign_card_panel.create_tween()
+		htw.tween_property(campaign_card_panel, "modulate:a", 0.0, 0.28)
+		htw.tween_callback(func():
+			if is_instance_valid(campaign_card_panel) and not _era_card_hovered:
+				campaign_card_panel.visible = false
+		)
+	)
+	campaign_card_panel.add_child(_era_card_hide_timer)
+	campaign_card_panel.mouse_entered.connect(func():
+		_era_card_hovered = true
+		if is_instance_valid(_era_card_hide_timer):
+			_era_card_hide_timer.stop()
+		if is_instance_valid(campaign_card_panel):
+			campaign_card_panel.modulate.a = 1.0
+	)
+	campaign_card_panel.mouse_exited.connect(func():
+		_era_card_hovered = false
+		if is_instance_valid(_era_card_hide_timer) and is_instance_valid(campaign_card_panel) and campaign_card_panel.visible:
+			_era_card_hide_timer.start(3.0)
+	)
+
 	var cvbox := VBoxContainer.new()
-	cvbox.add_theme_constant_override("separation", 8)
+	cvbox.add_theme_constant_override("separation", 6)
 	campaign_card_panel.add_child(cvbox)
 
 	campaign_title_lbl = Label.new()
 	campaign_title_lbl.add_theme_font_override("font", _get_font(true))
-	campaign_title_lbl.add_theme_font_size_override("font_size", 24)
+	campaign_title_lbl.add_theme_font_size_override("font_size", 19)
 	campaign_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
 	cvbox.add_child(campaign_title_lbl)
 
 	campaign_desc_lbl = Label.new()
-	campaign_desc_lbl.add_theme_font_size_override("font_size", 16)
+	campaign_desc_lbl.add_theme_font_size_override("font_size", 13)
 	campaign_desc_lbl.add_theme_color_override("font_color", Color(0.92, 0.88, 0.80))
 	campaign_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cvbox.add_child(campaign_desc_lbl)
 
 	campaign_tier_row = HBoxContainer.new()
+	campaign_tier_row.visible = false
 	campaign_tier_row.add_theme_constant_override("separation", 8)
 	cvbox.add_child(campaign_tier_row)
 
@@ -6638,6 +6731,7 @@ func _build_3d_hud() -> void:
 	campaign_tier_row.add_child(endless_toggle_btn)
 
 	campaign_diff_btn = Button.new()
+	campaign_diff_btn.visible = false
 	campaign_diff_btn.text = _tr("Mode: Traveler  [Switch]", "Režim: Poutník  [Přepnout]")
 	campaign_diff_btn.custom_minimum_size = Vector2(0, 32)
 	campaign_diff_btn.add_theme_font_override("font", _get_font(true))
@@ -6657,9 +6751,9 @@ func _build_3d_hud() -> void:
 	cvbox.add_child(c_act_row)
 
 	campaign_play_btn = Button.new()
-	campaign_play_btn.custom_minimum_size = Vector2(0, 44)
+	campaign_play_btn.custom_minimum_size = Vector2(0, 38)
 	campaign_play_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	campaign_play_btn.add_theme_font_size_override("font_size", 19)
+	campaign_play_btn.add_theme_font_size_override("font_size", 16)
 	campaign_play_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		var sel_i := clampi(selected_era_idx, 0, ERAS_DATA.size() - 1)
@@ -6674,9 +6768,9 @@ func _build_3d_hud() -> void:
 
 	campaign_replay_story_btn = Button.new()
 	campaign_replay_story_btn.text = _tr("Story", "Příběh")
-	LialoIcons.apply_button_icon(campaign_replay_story_btn, "scroll", 15)
-	campaign_replay_story_btn.custom_minimum_size = Vector2(114, 44)
-	campaign_replay_story_btn.add_theme_font_size_override("font_size", 15)
+	LialoIcons.apply_button_icon(campaign_replay_story_btn, "scroll", 14)
+	campaign_replay_story_btn.custom_minimum_size = Vector2(96, 38)
+	campaign_replay_story_btn.add_theme_font_size_override("font_size", 13)
 	campaign_replay_story_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		var e_sel: Dictionary = ERAS_DATA[clampi(selected_era_idx, 0, ERAS_DATA.size() - 1)]
@@ -6745,15 +6839,18 @@ func _play_map_opening_animations() -> void:
 		ttw.tween_property(map_top_panel, "position:y", 28.0, 0.46).set_delay(0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		ttw.tween_property(map_top_panel, "modulate:a", 1.0, 0.34).set_delay(0.08)
 
-	# 4) Bottom Era Chronicle Plaque Rise
+	# 4) Bottom Era Chronicle Plaque Rise (compact 3s auto-hide)
 	if is_instance_valid(campaign_card_panel):
-		campaign_card_panel.offset_top = -196
-		campaign_card_panel.offset_bottom = 50
+		campaign_card_panel.visible = true
+		campaign_card_panel.offset_top = -120
+		campaign_card_panel.offset_bottom = 24
 		campaign_card_panel.modulate.a = 0.0
 		var ctw := campaign_card_panel.create_tween().set_parallel(true)
-		ctw.tween_property(campaign_card_panel, "offset_top", -316.0, 0.50).set_delay(0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		ctw.tween_property(campaign_card_panel, "offset_bottom", -32.0, 0.50).set_delay(0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		ctw.tween_property(campaign_card_panel, "modulate:a", 1.0, 0.36).set_delay(0.14)
+		ctw.tween_property(campaign_card_panel, "offset_top", -168.0, 0.42).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ctw.tween_property(campaign_card_panel, "offset_bottom", -24.0, 0.42).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ctw.tween_property(campaign_card_panel, "modulate:a", 1.0, 0.30).set_delay(0.12)
+		if is_instance_valid(_era_card_hide_timer):
+			_era_card_hide_timer.start(3.5)
 
 	# 5) 5 Era Monuments Staggered Pop-Up
 	for i in range(era_towers.size()):
@@ -8009,7 +8106,7 @@ func _refresh_map_story_badges() -> void:
 func _refresh_map_roguelite_hud() -> void:
 	_refresh_map_story_badges()
 	if map_gold_lbl:
-		map_gold_lbl.text = "%d  |  %s %d" % [int(run_profile.get("gold", 0)), _tr("Asc.", "Vzestup"), int(run_profile.get("ascension", 1))]
+		map_gold_lbl.text = "%d g" % int(run_profile.get("gold", 0))
 	if is_instance_valid(map_seals_btn):
 		map_seals_btn.text = (_tr("🜲 Seal %d", "🜲 Pečeť %d") % int(run_profile.get("ascension", 1)))
 	if is_instance_valid(map_resume_btn):
@@ -8293,6 +8390,15 @@ func _trigger_era_click_anim(idx: int) -> void:
 		else:
 			ring.visible = false
 
+func _show_campaign_card_briefly() -> void:
+	if not is_instance_valid(campaign_card_panel):
+		return
+	campaign_card_panel.visible = true
+	campaign_card_panel.modulate.a = 1.0
+	if is_instance_valid(_era_card_hide_timer) and not _era_card_hovered:
+		_era_card_hide_timer.start(3.0)
+
+
 func _update_campaign_card(idx: int) -> void:
 	_refresh_map_story_badges()
 	if idx < 0 or idx >= ERAS_DATA.size() or campaign_title_lbl == null:
@@ -8357,16 +8463,11 @@ func _update_campaign_card(idx: int) -> void:
 		var twist := _tr(str(st_data.get("boss_desc", "")), str(st_data.get("boss_desc_cs", st_data.get("boss_desc", ""))))
 		var twist_line := ("✦ %s\n" % twist) if twist != "" else ""
 
-		campaign_title_lbl.text = (_tr("%s  —  Stage %d/4%s", "%s  —  Zápas %d/4%s") % [era_name, st_idx + 1, clr_star])
-		campaign_desc_lbl.text = _tr("Rival: %s   |   Goal: %d pts   |   +%dg\n%sDeck: %s (%d • Asc. %d)%s", "Soupeř: %s   |   Cíl: %d b.   |   +%dg\n%sBalíček: %s (%d • Vzest. %d)%s") % [
+		campaign_title_lbl.text = (_tr("%s — Stage %d/4%s", "%s — Zápas %d/4%s") % [era_name, st_idx + 1, clr_star])
+		campaign_desc_lbl.text = _tr("%s  •  Goal: %d pts  •  +%dg", "%s  •  Cíl: %d b.  •  +%dg") % [
 			rival_name,
 			goal_pts,
 			int(st_data.get("gold", 90)),
-			twist_line,
-			deck_name,
-			deck_cnt,
-			asc,
-			bless_note,
 		]
 		var era_unlocked := Catalog.is_era_unlocked(run_profile, e_id)
 		campaign_play_btn.disabled = not era_unlocked
@@ -8996,6 +9097,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					else:
 						selected_era_idx = hit_idx
 						_update_campaign_card(hit_idx)
+						_show_campaign_card_briefly()
 						var epos: Vector3 = ERAS_DATA[hit_idx]["pos"]
 						cam_target_pos = Vector3(clampf(epos.x, -14.0, 14.0), 0.0, clampf(epos.z + 2.0, -12.0, 14.0))
 		elif event is InputEventMouseMotion:
@@ -9006,6 +9108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				hovered_era_idx = _find_era_at_screen_pos(event.position)
 				if hovered_era_idx >= 0:
 					_update_campaign_card(hovered_era_idx)
+					_show_campaign_card_briefly()
 				else:
 					_update_campaign_card(selected_era_idx)
 
@@ -9292,7 +9395,7 @@ func open_match_summary_modal(won: bool, details: Dictionary) -> void:
 		)
 		_match_summary_overlay.edit_deck_requested.connect(func():
 			_play_sfx("ui_click")
-			_open_collection_modal(4)
+			_open_deck_wizard_modal(false)
 		)
 		_match_summary_overlay.continue_requested.connect(func():
 			_play_sfx("ui_click")
