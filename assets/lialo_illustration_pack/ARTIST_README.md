@@ -25,6 +25,20 @@ Place your finished artwork in the corresponding folder under `assets/lialo_illu
 
 ---
 
+## Existing Art Locations in This Repo
+
+Before creating new assets, check these existing folders in `assets/` to match the style and avoid duplicates:
+
+- **Cards & Card Art:** `assets/cards/`, `assets/textures/power_c4/`, `assets/textures/power_heroes/`
+- **Characters & Portraits:** `assets/characters/25d/`, `assets/characters/25d_multi/`, `assets/textures/characters_3d/`
+- **Story & Comics:** `assets/story/comics/`, `assets/story/sheets/`
+- **Relics & Shop:** `assets/relics/`, `assets/textures/relics/`, `assets/shop/`
+- **UI, Suits & Icons:** `assets/ui/icons/`, `assets/ui/suits/`, `assets/ui/blender/`
+- **Maps & Backgrounds:** `assets/map/`, `assets/maps/`, `assets/textures/map_landmarks/`, `assets/textures/tavern/`, `assets/lobby/`, `assets/lobby/duel_sprites/`, `assets/table/`
+- **Gloves & VFX:** `assets/gloves/`, `assets/vfx/power_25d/`, `assets/vfx/sword_card/`
+
+---
+
 ## Art Style Summary
 
 LIALO uses a **Central European Woodcut Renaissance** style:
