@@ -10,6 +10,62 @@ Aktivní pracovní plán v repozitáři `d:\downpour-godot` (hlavní větev `mai
 ---
 
 ## 🔥 Priorita #1 — `v0.4.3.1`: Tutorial Recovery & Complete Learning Experience Redesign
+# LIALO – Playtester Feedback & Development To-Do
+
+## 1. UI, Readability & Navigation
+
+- [ ] **Improve font readability:** Current typography is difficult to read in certain UI elements. Improve font clarity, sizing, contrast and overall legibility.
+- [ ] **Add a Quit button:** The main menu currently lacks a visible Quit/Exit button. Add a clearly accessible exit option.
+- [ ] **Improve UI explanations:** Some interface elements and gameplay indicators are not sufficiently explained. Add clearer labels, tooltips or contextual explanations so players understand their purpose without guessing.
+
+## 2. Card Visuals & Table Presentation
+
+- [ ] **Reduce card size during placement:** Cards appear excessively large when being placed on the table. Adjust their scale and positioning to maintain a balanced presentation.
+- [ ] **Increase card symbol size:** Card symbols and suit indicators should be larger and easier to recognize at a glance.
+- [ ] **Improve color contrast:** Card colors currently lack visual intensity and distinction. Make them more vibrant and improve contrast between different card types.
+- [ ] **Fix reversed check symbols:** Check/confirmation symbols on cards appear reversed or incorrectly oriented. Investigate and correct their orientation.
+- [ ] **Improve placed-card indicators:** Make the symbols and numerical values on cards currently placed on the table larger and more visible.
+
+## 3. Power Cards & Animations
+
+- [ ] **Improve Power Card presentation:** Give Power Cards more visual emphasis and allocate more animation time to their effects so players can recognize and understand what happened.
+- [ ] **Enhance card animation clarity:** Increase the visibility and impact of important card symbols and values during relevant animations.
+- [ ] **Prioritize meaningful gameplay animations:** Focus animation time and visual emphasis on Power Cards and important gameplay events rather than unnecessary decorative motion.
+
+## 4. Performance & Stability
+
+- [ ] **Investigate snake animation performance:** The game generally runs smoothly, but the rotating snake animation causes noticeable lag, stuttering and occasional freezes.
+- [ ] **Optimize the rotating snake animation:** Profile the animation, identify the performance bottleneck and optimize it without unnecessarily reducing visual quality.
+- [ ] **Verify overall animation performance:** Ensure that card animations, UI transitions and gameplay effects do not introduce frame drops or freezes.
+
+## 5. Gameplay Communication & Player Experience
+
+- [ ] **Improve gameplay feedback:** Make important actions, card effects and state changes easier to understand visually.
+- [ ] **Give players more time to understand Power Cards:** Important effects should remain visible long enough for players to understand what happened and how it affects the game.
+- [ ] **Clarify table state:** Players should be able to immediately identify the currently played cards, their symbols, values and relevant effects.
+
+---
+
+# Instructions for Development Team
+
+Convert every item above into a trackable development task in the existing project To-Do / production tracker.
+
+For each task:
+
+1. Assign a unique task ID.
+2. Specify the affected system or component.
+3. Describe the problem and expected result.
+4. Define clear acceptance criteria.
+5. Assign a priority (Critical / High / Medium / Low).
+6. Identify dependencies where applicable.
+7. Define how the fix will be tested.
+
+Inspect the existing implementation before making changes. Avoid superficial fixes that hide underlying problems.
+
+Preserve the existing visual identity of LIALO. Do not remove features or simplify gameplay to solve presentation or performance issues.
+
+**Important:** These are real playtester findings. Record them as outstanding tasks first. Do not mark anything as completed until the fix has been implemented and verified.
+
 
 > **Cílová větev:** `fix/v0.4.3.1-tutorial-recovery` *(zachovat `v0.4.3` release & historické reporty)*  
 > **Design princip:** **SHOW → LET THE PLAYER TRY → GIVE SHORT FEEDBACK → CONTINUE PLAYING** *(učení hraním místo textových oken)*
