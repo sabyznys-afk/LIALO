@@ -141,7 +141,7 @@ func host_room(port: int, player_name: String, deck_cfg: Dictionary) -> Error:
 		"deck_cfg": local_deck_cfg.duplicate(true),
 	}]
 	_broadcast_lobby()
-	status_changed.emit("Hosting Table on port %d — Ready for 2–4 Players!" % port, false)
+	status_changed.emit(LialoI18n.tr_text("Hosting Table on port %d — Ready for 2–4 Players!", "Hostuji stůl na portu %d — připraveno pro 2–4 hráče!", LialoI18n.get_language()) % port, false)
 	_start_upnp_async(port)
 	host_network_ready.emit(get_host_network_addresses())
 	return OK

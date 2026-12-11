@@ -225,7 +225,7 @@ var arsenal_forge_bg: ArsenalForgeBg
 var deck_modal: PanelContainer
 var selected_deck_idx: int = 0
 var collection_tab_idx: int = 0
-var collection_flip_all: bool = false
+var collection_flip_all: bool = true
 var collection_grid: GridContainer
 var collection_decks_box: VBoxContainer
 var collection_blades_box: VBoxContainer
@@ -797,6 +797,7 @@ func _apply_audio_state() -> void:
 	for tb in audio_toggle_btns:
 		if is_instance_valid(tb):
 			tb.text = ("OFF %s" % arrow_sym) if is_off else ("%d%% %s" % [audio_volume_pct, arrow_sym])
+			LialoIcons.apply_button_icon(tb, "sound_off" if is_off else "sound_on", 16)
 	for mb in mute_buttons:
 		if is_instance_valid(mb):
 			mb.text = "Muted" if is_off else "Mute"
@@ -1221,7 +1222,8 @@ func _create_audio_control_pill() -> PanelContainer:
 	var is_off := (audio_muted or audio_volume_pct <= 0)
 	var arr := "▴" if audio_drawer_open else "▾"
 	toggle_btn.text = ("OFF %s" % arr) if is_off else ("%d%% %s" % [audio_volume_pct, arr])
-	toggle_btn.custom_minimum_size = Vector2(102, 30)
+	LialoIcons.apply_button_icon(toggle_btn, "sound_off" if is_off else "sound_on", 16)
+	toggle_btn.custom_minimum_size = Vector2(116, 30)
 	toggle_btn.add_theme_font_size_override("font_size", 14)
 	toggle_btn.pressed.connect(_toggle_audio_drawer)
 	audio_toggle_btns.append(toggle_btn)
@@ -2718,6 +2720,25 @@ func _build_main_menu() -> void:
 	)
 	menu_control.add_child(lobby_options_btn)
 
+	var lobby_quit_btn := Button.new()
+	lobby_quit_btn.name = "LobbyQuitBtn"
+	lobby_quit_btn.text = _tr("QUIT GAME", "UKONČIT HRU")
+	LialoIcons.apply_button_icon(lobby_quit_btn, "cross", 14)
+	lobby_quit_btn.anchor_left = 1.0
+	lobby_quit_btn.anchor_right = 1.0
+	lobby_quit_btn.anchor_top = 1.0
+	lobby_quit_btn.anchor_bottom = 1.0
+	lobby_quit_btn.offset_left = -188
+	lobby_quit_btn.offset_top = -54
+	lobby_quit_btn.offset_right = -18
+	lobby_quit_btn.offset_bottom = -14
+	LialoTheme.apply_button(lobby_quit_btn, Color(0.68, 0.34, 0.28), false, 14, 8)
+	lobby_quit_btn.pressed.connect(func():
+		_play_sfx("ui_click")
+		get_tree().quit()
+	)
+	menu_control.add_child(lobby_quit_btn)
+
 	if MpConfig.is_test_mp_available():
 		var mp_dev := MpDevEntry.new()
 		mp_dev.name = "MpDevEntry"
@@ -2881,7 +2902,7 @@ func _build_deck_selector_modal() -> void:
 	top_hb.add_child(collection_stats_lbl)
 
 	collection_flip_btn = Button.new()
-	collection_flip_btn.text = _tr("Flip All", "Otočit vše")
+	collection_flip_btn.text = _tr("Turn Back", "Otočit zpět") if collection_flip_all else _tr("Flip All", "Otočit vše")
 	collection_flip_btn.custom_minimum_size = Vector2(146, 40)
 	LialoTheme.apply_button(collection_flip_btn, LialoTheme.BORDER_GOLD, false, 14, 8)
 	collection_flip_btn.pressed.connect(func():
@@ -3564,8 +3585,8 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 		eq_badge.anchor_right = 1.0
 		eq_badge.anchor_top = 0.0
 		eq_badge.anchor_bottom = 0.0
-		eq_badge.offset_top = 2
-		eq_badge.offset_bottom = 24
+		eq_badge.offset_top = 34
+		eq_badge.offset_bottom = 54
 		eq_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eq_badge.add_theme_font_override("font", _get_font(true))
 		eq_badge.add_theme_font_size_override("font_size", 12)
@@ -4602,7 +4623,7 @@ func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sig
 		arrow_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# Lowered, wood-carved chisel groove arrow aligned with the LialoDisplay baseline
 		arrow_bevel = Label.new()
-		arrow_bevel.text = "âžś"
+		arrow_bevel.text = "➜"
 		arrow_bevel.set_anchors_preset(Control.PRESET_FULL_RECT)
 		arrow_bevel.offset_left = 3.0
 		arrow_bevel.offset_top = 7.0

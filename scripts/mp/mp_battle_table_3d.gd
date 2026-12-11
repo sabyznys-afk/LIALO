@@ -1244,7 +1244,7 @@ func _build_hud() -> void:
 	calligraphic_banner_grp.anchor_left = 0.5; calligraphic_banner_grp.anchor_right = 0.5
 	calligraphic_banner_grp.anchor_top = 0.0; calligraphic_banner_grp.anchor_bottom = 0.0
 	calligraphic_banner_grp.offset_left = -340; calligraphic_banner_grp.offset_right = 340
-	calligraphic_banner_grp.offset_top = 58; calligraphic_banner_grp.offset_bottom = 132
+	calligraphic_banner_grp.offset_top = 148; calligraphic_banner_grp.offset_bottom = 222
 	calligraphic_banner_grp.pivot_offset = Vector2(340, 37)
 	calligraphic_banner_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	calligraphic_banner_grp.visible = false
@@ -3183,7 +3183,7 @@ func _refresh_target_and_actions() -> void:
 			var is_t := (si == active_ts and is_alive)
 			var tb := Button.new()
 			var mark := (LialoI18n.tr_key("ui.mp_battle.target_tag", {}, "[TARGET]") + " ") if is_sel else ("> " if is_t else ("" if is_alive else (LialoI18n.tr_key("ui.mp_battle.ghost_tag", {}, "[GHOST]") + " ")))
-			tb.text = "%s%s  %d HP  %d SH  %dC" % [mark, str(s["name"]), int(s["hp"]), int(s["shields"]), int(s["hand_count"])]
+			tb.text = LialoI18n.tr_text("%s%s  %d HP  %d SH  %dC", "%s%s  %d HP  %d ŠT  %d K", LialoI18n.get_language()) % [mark, str(s["name"]), int(s["hp"]), int(s["shields"]), int(s["hand_count"])]
 			Icons.apply_button_icon(tb, "mp_target" if is_sel else ("hourglass" if is_t else ("mp_ghost" if not is_alive else "players")), 15)
 			tb.disabled = not is_alive
 			tb.custom_minimum_size = Vector2(220, 38)
@@ -3213,11 +3213,14 @@ func _refresh_target_and_actions() -> void:
 	var my_turn: bool = (active_turn_s == my_seat) and public_state.get("pending_parry", {}).is_empty() and i_am_alive
 
 	if is_instance_valid(turn_banner_lbl) and is_instance_valid(turn_banner_grp):
+		var timer_shown := is_instance_valid(turn_timer_panel) and turn_timer_panel.visible
 		if my_turn:
+			turn_banner_grp.visible = not timer_shown
 			turn_banner_lbl.text = LialoI18n.tr_key("ui.mp_battle.your_turn", {}, "YOUR TURN")
 			turn_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44))
 			(turn_banner_grp as PanelContainer).add_theme_stylebox_override("panel", _make_tavern_panel_sb(Color(0.10, 0.08, 0.04, 0.95), Color(0.95, 0.78, 0.28, 0.96), 2, 10, 8))
 		else:
+			turn_banner_grp.visible = true
 			var t_s := _get_pub_seat(active_turn_s)
 			var t_name := str(t_s.get("name", "Rival"))
 			turn_banner_lbl.text = LialoI18n.tr_key("ui.mp_battle.other_turn_freelook", {"name": t_name}, "%s's Turn (Free Look)" % t_name) if seats_cnt > 2 else LialoI18n.tr_key("ui.mp_battle.other_turn", {"name": t_name}, "%s's Turn" % t_name)

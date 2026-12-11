@@ -156,7 +156,7 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 		var cost := int(c.get("cost_gold", 0))
 		var btn := Button.new()
 		var clbl := LialoI18n.tr_field(c, "label_en", "label_cs", lang)
-		btn.text = clbl if not clbl.is_empty() else LialoI18n.tr_text("Choice", "Volba", lang)
+		btn.text = _format_choice_label(clbl, lang) if not clbl.is_empty() else LialoI18n.tr_text("Choice", "Volba", lang)
 		btn.custom_minimum_size = Vector2(0, 42)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -174,6 +174,30 @@ func open_event(event_id: String, profile: Dictionary, lang: String = "en") -> b
 	_close_btn.text = LialoI18n.tr_text("Leave Quietly", "Tiše odejít", lang)
 	visible = true
 	return true
+
+func _resolve_lore_title(lore_id: String, lang: String) -> String:
+	var frag := LoreCodexData.get_lore_fragment(lore_id)
+	var title := LialoI18n.tr_field(frag, "title_en", "title_cs", lang)
+	if not title.is_empty():
+		return title
+	return LialoI18n.tr_text("New Chronicle Entry", "Nový záznam Kroniky", lang)
+
+
+func _format_choice_label(raw: String, lang: String) -> String:
+	var out := raw.replace("->", "→")
+	var rep_word := LialoI18n.tr_text("Rep", "reputace", lang)
+	if rep_word != "Rep":
+		out = out.replace(" rep)", " %s)" % rep_word).replace(" rep,", " %s," % rep_word)
+	var rx := RegEx.new()
+	rx.compile("LORE_\\d+")
+	var matches := rx.search_all(out)
+	for i in range(matches.size() - 1, -1, -1):
+		var m := matches[i]
+		var lid := m.get_string()
+		var ltitle := _resolve_lore_title(lid, lang)
+		out = out.substr(0, m.get_start()) + ltitle + out.substr(m.get_end())
+	return out
+
 
 func choose_option(choice_idx: int) -> Dictionary:
 	if _resolved or _event_id == "":
@@ -201,7 +225,9 @@ func choose_option(choice_idx: int) -> Dictionary:
 			fname = rep_f
 		tags.append("%+d %s" % [rep_d, fname])
 	if String(res.get("lore_id", "")) != "":
-		tags.append(LialoI18n.tr_text("Lore: ", "Tradice: ", _lang) + String(res["lore_id"]))
+		var lid := String(res["lore_id"])
+		var ltitle := _resolve_lore_title(lid, _lang)
+		tags.append(LialoI18n.tr_text("Lore: ", "Kronika: ", _lang) + ltitle)
 	if String(res.get("infusion_id", "")) != "":
 		tags.append(LialoI18n.tr_text("Infusion: ", "Infuze: ", _lang) + String(res["infusion_card"]))
 	if String(res.get("achievement_id", "")) != "":

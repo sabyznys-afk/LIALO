@@ -689,9 +689,9 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	book_wrap.offset_left = -530
 	book_wrap.offset_right = 530
-	book_wrap.offset_top = -486
+	book_wrap.offset_top = -516
 	book_wrap.offset_bottom = -82
-	book_wrap.custom_minimum_size = Vector2(1060, 404)
+	book_wrap.custom_minimum_size = Vector2(1060, 434)
 	book_wrap.mouse_filter = Control.MOUSE_FILTER_STOP
 	var leather_sb := LialoTheme.make_panel_style(Color(0.18, 0.11, 0.065, 0.97), LialoTheme.BORDER_GOLD, 3, 16, 0, 0)
 	leather_sb.border_width_bottom = 6
@@ -726,11 +726,12 @@ func _build_hybrid_codex_overlay() -> void:
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	pages_hb.add_child(left_scroll)
 
 	var left_page := VBoxContainer.new()
 	left_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_page.add_theme_constant_override("separation", 7)
+	left_page.add_theme_constant_override("separation", 6)
 	left_scroll.add_child(left_page)
 
 	_left_hdr_lbl = Label.new()
@@ -791,11 +792,12 @@ func _build_hybrid_codex_overlay() -> void:
 	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	pages_hb.add_child(right_scroll)
 
 	var right_page := VBoxContainer.new()
 	right_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_page.add_theme_constant_override("separation", 7)
+	right_page.add_theme_constant_override("separation", 6)
 	right_scroll.add_child(right_page)
 
 	_right_hdr_lbl = Label.new()

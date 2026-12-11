@@ -102,12 +102,22 @@ func _add_choice_card(icon_id: String, title_txt: String, desc_txt: String, col:
 	var hsb := LialoTheme.make_panel_style(Color(0.18, 0.14, 0.095, 1.0), LialoTheme.BORDER_GOLD_BRIGHT, 2, 12, 14, 14)
 	btn.add_theme_stylebox_override("hover", hsb)
 
+	var pad_m := MarginContainer.new()
+	pad_m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pad_m.add_theme_constant_override("margin_left", 14)
+	pad_m.add_theme_constant_override("margin_right", 14)
+	pad_m.add_theme_constant_override("margin_top", 12)
+	pad_m.add_theme_constant_override("margin_bottom", 12)
+	pad_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(pad_m)
+
 	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(vb)
+	pad_m.add_child(vb)
 
 	var ic_tex := LialoIcons.get_icon(icon_id)
 	if ic_tex != null:

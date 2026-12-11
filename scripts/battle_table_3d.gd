@@ -5177,11 +5177,11 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			var cls_raw: Color = Color(0.76, 0.86, 0.98) if (ed_id == "MAGE" and m_chg >= m_max) else ed_info.get("col", LialoTheme.BORDER_GOLD)
 			var cls_bright: Color = LialoTheme.mute_accent(cls_raw, 0.28)
 			ed_lbl.modulate = cls_bright
-			ed_lbl.font_size = 18 if is_power else 21
+			ed_lbl.font_size = 16 if is_power else 19
 			ed_lbl.outline_size = 9
-			ed_lbl.pixel_size = 0.00118 if is_power else 0.00130
+			ed_lbl.pixel_size = 0.00112 if is_power else 0.00124
 			ed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			ed_lbl.position = Vector3(0.080, 0.118 if is_power else 0.114, 0.0046)
+			ed_lbl.position = Vector3(0.072, 0.116 if is_power else 0.112, 0.0046)
 			card_root.add_child(ed_lbl)
 			if is_power:
 				# #1 Prominent Sculpted 3D Class Medallion Crest (framed cleanly inside top-left corner)
@@ -9304,8 +9304,8 @@ func _setup_minimal_overlay_hud() -> void:
 
 	score_delta_lbl = Label.new()
 	score_delta_lbl.text = "EVEN"
-	score_delta_lbl.position = Vector2(190, 4)
-	score_delta_lbl.size = Vector2(96, 16)
+	score_delta_lbl.position = Vector2(158, 4)
+	score_delta_lbl.size = Vector2(118, 16)
 	score_delta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_delta_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	score_delta_lbl.clip_text = true
@@ -9568,9 +9568,9 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_grp.anchor_right = 0.0
 	turn_banner_grp.anchor_bottom = 1.0
 	turn_banner_grp.offset_left = 18
-	turn_banner_grp.offset_top = -106
+	turn_banner_grp.offset_top = -124
 	turn_banner_grp.offset_right = 388
-	turn_banner_grp.offset_bottom = -50
+	turn_banner_grp.offset_bottom = -70
 	turn_banner_grp.pivot_offset = Vector2(100, 28)
 	turn_banner_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_banner_grp.visible = false
@@ -9597,7 +9597,7 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	turn_banner_lbl.clip_text = false
 	turn_banner_lbl.add_theme_font_override("font", _get_font(true))
-	turn_banner_lbl.add_theme_font_size_override("font_size", 44)
+	turn_banner_lbl.add_theme_font_size_override("font_size", 36)
 	turn_banner_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.02, 0.98))
 	turn_banner_lbl.add_theme_constant_override("outline_size", 11)
 	turn_banner_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
@@ -9621,8 +9621,8 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_timer_pill = PanelContainer.new()
 	turn_timer_pill.anchor_left = 0.0; turn_timer_pill.anchor_top = 1.0
 	turn_timer_pill.anchor_right = 0.0; turn_timer_pill.anchor_bottom = 1.0
-	turn_timer_pill.offset_left = 18; turn_timer_pill.offset_top = -148
-	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -110
+	turn_timer_pill.offset_left = 18; turn_timer_pill.offset_top = -168
+	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -130
 	turn_timer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_timer_pill.visible = false
 	turn_timer_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 5, 5))
@@ -10785,8 +10785,8 @@ func _setup_minimal_overlay_hud() -> void:
 		_encounter_rule_pill.anchor_left = 0.5
 		_encounter_rule_pill.anchor_right = 0.5
 		_encounter_rule_pill.anchor_top = 0.0
-		_encounter_rule_pill.offset_left = -220.0
-		_encounter_rule_pill.offset_right = 220.0
+		_encounter_rule_pill.offset_left = -185.0
+		_encounter_rule_pill.offset_right = 185.0
 		_encounter_rule_pill.offset_top = 56.0
 		_encounter_rule_pill.offset_bottom = 94.0
 		_encounter_rule_pill.z_index = 26
@@ -21422,9 +21422,9 @@ func _setup_card_guide_modal() -> void:
 	hdr.add_child(card_guide_title_lbl)
 
 	var close_btn := Button.new()
-	close_btn.text = ""
+	close_btn.text = "✕"
 	close_btn.custom_minimum_size = Vector2(36, 36)
-	close_btn.add_theme_font_override("font", _get_font(true))
+	close_btn.add_theme_font_override("font", _get_font(false))
 	close_btn.add_theme_font_size_override("font_size", 18)
 	close_btn.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50))
 	_style_action_button(close_btn, Color(0.14, 0.09, 0.07, 0.96), Color(0.88, 0.68, 0.28), 10)

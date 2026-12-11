@@ -225,84 +225,167 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 	_world_root.add_child(root)
 
 	var hull_mat := Toon.mat(hull_col.lightened(0.40).lerp(Color(0.86, 0.68, 0.50), 0.45), "res://assets/table/wood.png", 0.014, Vector2(2.0, 2.0))
+	var deck_mat := Toon.mat(Color(0.56, 0.40, 0.24), "res://assets/table/wood.png", 0.010, Vector2(3.0, 3.0))
+	var dark_wood_mat := Toon.mat(Color(0.24, 0.16, 0.10), "res://assets/table/wood.png", 0.012, Vector2(2.0, 2.0))
 	var trim_mat := Toon.pbr(Color(0.84, 0.66, 0.28), "", 0.28, 0.78)
+	var iron_mat := Toon.pbr(Color(0.22, 0.22, 0.24), "", 0.48, 0.72)
 	var sail_mat := Toon.mat(sail_col, "", 0.012)
+	var stripe_col := Color(0.82, 0.22, 0.16) if sail_col.r < 0.85 or sail_col.g > 0.5 else Color(0.92, 0.74, 0.24)
+	var stripe_mat := Toon.mat(stripe_col, "", 0.010)
+	var foam_mat := StandardMaterial3D.new()
+	foam_mat.albedo_color = Color(0.92, 0.90, 0.84, 0.42)
+	foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var lantern_glow := StandardMaterial3D.new()
+	lantern_glow.albedo_color = Color(1.0, 0.88, 0.46)
+	lantern_glow.emission_enabled = true
+	lantern_glow.emission = Color(1.0, 0.72, 0.22)
+	lantern_glow.emission_energy_multiplier = 2.0
 
-	# Main hull
+	# Waterline painted foam wake ring
+	var wake := MeshInstance3D.new()
+	var wt := TorusMesh.new()
+	wt.inner_radius = 1.15; wt.outer_radius = 1.38; wt.rings = 24; wt.ring_segments = 8
+	wake.mesh = wt; wake.scale = Vector3(0.72, 0.25, 1.85); wake.position = Vector3(0.0, 0.03, 0.2)
+	wake.material_override = foam_mat
+	root.add_child(wake)
+
+	# Lower dark keel + main planked hull + flared bulwarks
+	var keel := MeshInstance3D.new()
+	var km := BoxMesh.new(); km.size = Vector3(1.02, 0.34, 3.15)
+	keel.mesh = km; keel.material_override = dark_wood_mat; keel.position = Vector3(0.0, 0.14, 0.0)
+	root.add_child(keel)
+
 	var hull := MeshInstance3D.new()
-	var hbox := BoxMesh.new()
-	hbox.size = Vector3(1.25, 0.72, 3.30)
-	hull.mesh = hbox
-	hull.material_override = hull_mat
-	hull.position = Vector3(0.0, 0.32, 0.0)
+	var hbox := BoxMesh.new(); hbox.size = Vector3(1.36, 0.52, 3.34)
+	hull.mesh = hbox; hull.material_override = hull_mat; hull.position = Vector3(0.0, 0.42, 0.0)
 	root.add_child(hull)
 
-	# Tapered prow beak + brass gunwale rails
+	var deck := MeshInstance3D.new()
+	var dm := BoxMesh.new(); dm.size = Vector3(1.22, 0.06, 3.18)
+	deck.mesh = dm; deck.material_override = deck_mat; deck.position = Vector3(0.0, 0.69, 0.0)
+	root.add_child(deck)
+
+	# Tapered prow beak + carved golden figurehead
 	var prow := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 0.06; pm.bottom_radius = 0.58; pm.height = 1.05; pm.radial_segments = 6
-	prow.mesh = pm
-	prow.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	prow.position = Vector3(0.0, 0.34, 2.10)
-	prow.material_override = hull_mat
+	pm.top_radius = 0.06; pm.bottom_radius = 0.62; pm.height = 1.18; pm.radial_segments = 6
+	prow.mesh = pm; prow.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	prow.position = Vector3(0.0, 0.44, 2.22); prow.material_override = hull_mat
 	root.add_child(prow)
 
-	for sx in [-0.63, 0.63]:
-		var rail := MeshInstance3D.new()
-		var rm := BoxMesh.new(); rm.size = Vector3(0.06, 0.09, 3.32)
-		rail.mesh = rm; rail.position = Vector3(sx, 0.70, 0.0); rail.material_override = trim_mat
-		root.add_child(rail)
+	var fig := MeshInstance3D.new()
+	var fm := SphereMesh.new(); fm.radius = 0.14; fm.height = 0.28
+	fig.mesh = fm; fig.material_override = trim_mat; fig.position = Vector3(0.0, 0.62, 2.74)
+	root.add_child(fig)
 
-	# Stern quarterdeck
+	# Raised forecastle & stern poop deck with balustrade posts & glowing cabin windows
+	var fore := MeshInstance3D.new()
+	var fbm := BoxMesh.new(); fbm.size = Vector3(1.18, 0.28, 0.78)
+	fore.mesh = fbm; fore.material_override = hull_mat; fore.position = Vector3(0.0, 0.80, 1.24)
+	root.add_child(fore)
+
 	var stern := MeshInstance3D.new()
-	var sbox := BoxMesh.new()
-	sbox.size = Vector3(1.18, 0.55, 1.05)
-	stern.mesh = sbox
-	stern.material_override = hull_mat
-	stern.position = Vector3(0.0, 0.82, -1.05)
+	var sbox := BoxMesh.new(); sbox.size = Vector3(1.24, 0.62, 1.12)
+	stern.mesh = sbox; stern.material_override = hull_mat; stern.position = Vector3(0.0, 0.92, -1.08)
 	root.add_child(stern)
 
-	# Bowsprit
+	var stern_trim := MeshInstance3D.new()
+	var stm := BoxMesh.new(); stm.size = Vector3(1.30, 0.10, 1.16)
+	stern_trim.mesh = stm; stern_trim.material_override = trim_mat; stern_trim.position = Vector3(0.0, 1.24, -1.08)
+	root.add_child(stern_trim)
+
+	# Glowing stern cabin windows + twin stern brass lanterns
+	for wx in [-0.32, 0.0, 0.32]:
+		var win := MeshInstance3D.new()
+		var wm := BoxMesh.new(); wm.size = Vector3(0.18, 0.20, 0.06)
+		win.mesh = wm; win.material_override = lantern_glow; win.position = Vector3(wx, 0.95, -1.64)
+		root.add_child(win)
+	for lx in [-0.46, 0.46]:
+		var slan := MeshInstance3D.new()
+		var slm := SphereMesh.new(); slm.radius = 0.08
+		slan.mesh = slm; slan.material_override = lantern_glow; slan.position = Vector3(lx, 1.36, -1.60)
+		root.add_child(slan)
+
+	# Broadside cannons (3 per side) + gunwale rails
+	for sx in [-0.67, 0.67]:
+		var rail := MeshInstance3D.new()
+		var rm := BoxMesh.new(); rm.size = Vector3(0.07, 0.11, 3.36)
+		rail.mesh = rm; rail.position = Vector3(sx, 0.74, 0.0); rail.material_override = trim_mat
+		root.add_child(rail)
+		for cz in [-0.35, 0.15, 0.65]:
+			var can := MeshInstance3D.new()
+			var cm := CylinderMesh.new(); cm.top_radius = 0.045; cm.bottom_radius = 0.06; cm.height = 0.34; cm.radial_segments = 8
+			can.mesh = cm; can.material_override = iron_mat
+			can.rotation_degrees.z = 90.0
+			can.position = Vector3(sx * 1.12, 0.56, cz)
+			root.add_child(can)
+
+	# Bowsprit + triangular jib sail
 	var bow := MeshInstance3D.new()
-	var bcyl := CylinderMesh.new()
-	bcyl.top_radius = 0.04
-	bcyl.bottom_radius = 0.08
-	bcyl.height = 1.55
-	bow.mesh = bcyl
-	bow.material_override = trim_mat
-	bow.rotation_degrees = Vector3(68.0, 0.0, 0.0)
-	bow.position = Vector3(0.0, 0.85, 2.05)
+	var bcyl := CylinderMesh.new(); bcyl.top_radius = 0.04; bcyl.bottom_radius = 0.09; bcyl.height = 1.75
+	bow.mesh = bcyl; bow.material_override = dark_wood_mat
+	bow.rotation_degrees = Vector3(66.0, 0.0, 0.0); bow.position = Vector3(0.0, 0.94, 2.22)
 	root.add_child(bow)
 
-	# 2 Masts + Yardarms + Sails
+	var jib := MeshInstance3D.new()
+	var jm := PrismMesh.new(); jm.size = Vector3(0.05, 1.15, 1.05)
+	jib.mesh = jm; jib.material_override = sail_mat
+	jib.rotation_degrees = Vector3(-16.0, 0.0, 0.0); jib.position = Vector3(0.0, 1.48, 1.88)
+	root.add_child(jib)
+
+	# 2 Detailed Masts + Crow's Nests + Rigging Shrouds + Billowing Curved Multi-Panel Sails
 	for m_info in [
-		{"z": 0.35, "h": 2.9, "sw": 1.65, "sh": 1.35},
-		{"z": -0.75, "h": 2.35, "sw": 1.30, "sh": 1.05},
+		{"z": 0.35, "h": 3.15, "sw": 1.75, "sh": 1.45},
+		{"z": -0.78, "h": 2.55, "sw": 1.38, "sh": 1.12},
 	]:
+		var mz := float(m_info["z"])
+		var mh := float(m_info["h"])
+		var sw := float(m_info["sw"])
+		var sh := float(m_info["sh"])
+
 		var mast := MeshInstance3D.new()
-		var mcyl := CylinderMesh.new()
-		mcyl.top_radius = 0.05
-		mcyl.bottom_radius = 0.08
-		mcyl.height = float(m_info["h"])
-		mast.mesh = mcyl
-		mast.material_override = trim_mat
-		mast.position = Vector3(0.0, 0.55 + float(m_info["h"]) * 0.5, float(m_info["z"]))
+		var mcyl := CylinderMesh.new(); mcyl.top_radius = 0.045; mcyl.bottom_radius = 0.09; mcyl.height = mh
+		mast.mesh = mcyl; mast.material_override = dark_wood_mat
+		mast.position = Vector3(0.0, 0.62 + mh * 0.5, mz)
 		root.add_child(mast)
 
+		# Crow's nest platform
+		var nest := MeshInstance3D.new()
+		var nm := CylinderMesh.new(); nm.top_radius = 0.24; nm.bottom_radius = 0.16; nm.height = 0.14; nm.radial_segments = 10
+		nest.mesh = nm; nest.material_override = trim_mat
+		nest.position = Vector3(0.0, 0.62 + mh * 0.78, mz)
+		root.add_child(nest)
+
+		# Yardarm
 		var yard := MeshInstance3D.new()
-		var yc := CylinderMesh.new(); yc.top_radius = 0.03; yc.bottom_radius = 0.03; yc.height = float(m_info["sw"]) + 0.32
+		var yc := CylinderMesh.new(); yc.top_radius = 0.032; yc.bottom_radius = 0.032; yc.height = sw + 0.36
 		yard.mesh = yc; yard.rotation_degrees.z = 90.0
-		yard.position = Vector3(0.0, 1.15 + float(m_info["sh"]) + 0.04, float(m_info["z"]) + 0.08)
-		yard.material_override = trim_mat
+		yard.position = Vector3(0.0, 1.24 + sh + 0.04, mz + 0.08)
+		yard.material_override = dark_wood_mat
 		root.add_child(yard)
 
-		var sail := MeshInstance3D.new()
-		var s_mesh := BoxMesh.new()
-		s_mesh.size = Vector3(float(m_info["sw"]), float(m_info["sh"]), 0.08)
-		sail.mesh = s_mesh
-		sail.material_override = sail_mat
-		sail.position = Vector3(0.0, 1.15 + float(m_info["sh"]) * 0.5, float(m_info["z"]) + 0.10)
-		root.add_child(sail)
+		# Billowing 3-segment curved sail with painted heraldic center stripe
+		var seg_h := sh / 3.0
+		for si in range(3):
+			var bulge := 0.20 if si == 1 else 0.09
+			var tilt := -14.0 if si == 0 else (14.0 if si == 2 else 0.0)
+			var s_seg := MeshInstance3D.new()
+			var sm := BoxMesh.new(); sm.size = Vector3(sw * (1.0 - float(si) * 0.04), seg_h + 0.04, 0.06)
+			s_seg.mesh = sm
+			s_seg.material_override = stripe_mat if si == 1 else sail_mat
+			s_seg.position = Vector3(0.0, 1.24 + sh - (float(si) + 0.5) * seg_h, mz + 0.12 + bulge)
+			s_seg.rotation_degrees.x = tilt
+			root.add_child(s_seg)
+
+		# Port & Starboard rigging shrouds
+		for rx in [-1.0, 1.0]:
+			var shroud := MeshInstance3D.new()
+			var shm := CylinderMesh.new(); shm.top_radius = 0.012; shm.bottom_radius = 0.012; shm.height = mh * 0.78
+			shroud.mesh = shm; shroud.material_override = dark_wood_mat
+			shroud.position = Vector3(rx * 0.34, 0.72 + mh * 0.38, mz)
+			shroud.rotation_degrees.z = rx * 14.0
+			root.add_child(shroud)
 
 	return root
 
@@ -311,64 +394,100 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	root.position = pos
 	_world_root.add_child(root)
 
-	var sand_mat := Toon.mat(Color(0.80, 0.68, 0.46), "", 0.012)
-	var rock_mat := Toon.mat(Color(0.56, 0.50, 0.44), "", 0.015)
-	var fort_mat := Toon.mat(Color(0.68, 0.60, 0.50), "", 0.014)
-	var roof_mat := Toon.mat(Color(0.68, 0.24, 0.18), "", 0.012)
+	var sand_mat := Toon.mat(Color(0.84, 0.72, 0.50), "", 0.012)
+	var moss_mat := Toon.mat(Color(0.36, 0.48, 0.24), "res://assets/map/tree_foliage.png", 0.012, Vector2(2.0, 2.0))
+	var rock_mat := Toon.mat(Color(0.54, 0.48, 0.42), "", 0.015)
+	var fort_mat := Toon.mat(Color(0.72, 0.64, 0.54), "", 0.014)
+	var roof_mat := Toon.mat(Color(0.72, 0.24, 0.18), "", 0.012)
+	var wood_mat := Toon.mat(Color(0.42, 0.28, 0.16), "res://assets/table/wood.png", 0.010, Vector2(2.0, 2.0))
+	var surf_mat := StandardMaterial3D.new()
+	surf_mat.albedo_color = Color(0.92, 0.90, 0.84, 0.38)
+	surf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	surf_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	# Island base
-	var base := MeshInstance3D.new()
-	var bcyl := CylinderMesh.new()
-	bcyl.top_radius = 2.65
-	bcyl.bottom_radius = 3.45
-	bcyl.height = 0.95
-	base.mesh = bcyl
-	base.material_override = sand_mat
-	base.position = Vector3(0.0, 0.22, 0.0)
-	root.add_child(base)
+	# Coastal surf foam ring
+	var surf := MeshInstance3D.new()
+	var sm := TorusMesh.new(); sm.inner_radius = 3.35; sm.outer_radius = 3.72; sm.rings = 32; sm.ring_segments = 8
+	surf.mesh = sm; surf.scale.y = 0.25; surf.position = Vector3(0.0, 0.04, 0.0); surf.material_override = surf_mat
+	root.add_child(surf)
 
-	# Central rocky bluff
+	# Multi-lobe sandy beach shoals + lush mossy plateau
+	for lobe in [
+		[Vector3(0.0, 0.18, 0.0), 2.75, 3.48, 0.72],
+		[Vector3(-1.35, 0.12, 1.10), 1.35, 1.85, 0.55],
+		[Vector3(1.55, 0.14, -0.85), 1.45, 1.95, 0.58],
+	]:
+		var b_mi := MeshInstance3D.new()
+		var bm := CylinderMesh.new(); bm.top_radius = float(lobe[1]); bm.bottom_radius = float(lobe[2]); bm.height = float(lobe[3]); bm.radial_segments = 14
+		b_mi.mesh = bm; b_mi.material_override = sand_mat; b_mi.position = lobe[0]
+		root.add_child(b_mi)
+
+	var plateau := MeshInstance3D.new()
+	var plm := CylinderMesh.new(); plm.top_radius = 2.05; plm.bottom_radius = 2.45; plm.height = 0.45; plm.radial_segments = 14
+	plateau.mesh = plm; plateau.material_override = moss_mat; plateau.position = Vector3(0.1, 0.68, -0.1)
+	root.add_child(plateau)
+
+	# Central rocky bluff + flanking coastal cliff stacks
 	var hill := MeshInstance3D.new()
-	var hcyl := CylinderMesh.new()
-	hcyl.top_radius = 1.45
-	hcyl.bottom_radius = 2.15
-	hcyl.height = 1.10
-	hill.mesh = hcyl
-	hill.material_override = rock_mat
-	hill.position = Vector3(0.2, 0.95, -0.2)
+	var hcyl := CylinderMesh.new(); hcyl.top_radius = 1.50; hcyl.bottom_radius = 2.15; hcyl.height = 1.10; hcyl.radial_segments = 10
+	hill.mesh = hcyl; hill.material_override = rock_mat; hill.position = Vector3(0.2, 1.10, -0.2)
 	root.add_child(hill)
 
-	# Stone fortress keep + battlements
+	for cl_p in [Vector3(-1.55, 0.75, -0.85), Vector3(1.65, 0.65, 0.75)]:
+		var cl := MeshInstance3D.new()
+		var clm := CylinderMesh.new(); clm.top_radius = 0.42; clm.bottom_radius = 0.85; clm.height = 0.95; clm.radial_segments = 7
+		cl.mesh = clm; cl.material_override = rock_mat; cl.position = cl_p
+		root.add_child(cl)
+
+	# Wooden harbor pier jutting out + barrels + glowing harbor lantern
+	var pier := MeshInstance3D.new()
+	var pm := BoxMesh.new(); pm.size = Vector3(0.68, 0.10, 1.85)
+	pier.mesh = pm; pier.material_override = wood_mat; pier.position = Vector3(-1.35, 0.48, 2.35)
+	pier.rotation_degrees.y = -24.0
+	root.add_child(pier)
+	for pz in [1.75, 2.85]:
+		var pile := MeshInstance3D.new()
+		var pilm := CylinderMesh.new(); pilm.top_radius = 0.08; pilm.bottom_radius = 0.09; pilm.height = 0.85
+		pile.mesh = pilm; pile.material_override = wood_mat; pile.position = Vector3(-1.35 + (pz - 2.35) * 0.4, 0.15, pz)
+		root.add_child(pile)
+
+	# Stone fortress keep + sloped red-tile roof + corner bastions & crenellations
 	var keep := MeshInstance3D.new()
-	var kbox := BoxMesh.new()
-	kbox.size = Vector3(1.45, 1.05, 1.35)
-	keep.mesh = kbox
-	keep.material_override = fort_mat
-	keep.position = Vector3(0.2, 1.95, -0.2)
+	var kbox := BoxMesh.new(); kbox.size = Vector3(1.52, 1.08, 1.42)
+	keep.mesh = kbox; keep.material_override = fort_mat; keep.position = Vector3(0.2, 2.02, -0.2)
 	root.add_child(keep)
-	for cx_k in [-0.52, 0.0, 0.52]:
-		for cz_k in [-0.52, 0.52]:
-			var mer := MeshInstance3D.new()
-			var mm := BoxMesh.new(); mm.size = Vector3(0.24, 0.20, 0.20)
-			mer.mesh = mm; mer.material_override = fort_mat
-			mer.position = Vector3(0.2 + cx_k, 2.55, -0.2 + cz_k)
-			root.add_child(mer)
+
+	var keep_roof := MeshInstance3D.new()
+	var krm := PrismMesh.new(); krm.size = Vector3(1.68, 0.56, 1.56)
+	keep_roof.mesh = krm; keep_roof.material_override = roof_mat; keep_roof.position = Vector3(0.2, 2.82, -0.2)
+	root.add_child(keep_roof)
+
+	for cx_k in [-0.72, 0.72]:
+		for cz_k in [-0.68, 0.68]:
+			var bast := MeshInstance3D.new()
+			var bcm := CylinderMesh.new(); bcm.top_radius = 0.26; bcm.bottom_radius = 0.30; bcm.height = 1.28; bcm.radial_segments = 8
+			bast.mesh = bcm; bast.material_override = fort_mat
+			bast.position = Vector3(0.2 + cx_k, 2.08, -0.2 + cz_k)
+			root.add_child(bast)
+
+	# Harbor tavern cottage with warm glowing window
+	var cot := MeshInstance3D.new()
+	var cm := BoxMesh.new(); cm.size = Vector3(0.75, 0.55, 0.65)
+	cot.mesh = cm; cot.material_override = fort_mat; cot.position = Vector3(-0.88, 1.05, 1.05)
+	root.add_child(cot)
+	var cot_r := MeshInstance3D.new()
+	var crm := PrismMesh.new(); crm.size = Vector3(0.86, 0.36, 0.76)
+	cot_r.mesh = crm; cot_r.material_override = roof_mat; cot_r.position = Vector3(-0.88, 1.50, 1.05)
+	root.add_child(cot_r)
 
 	# Lighthouse tower + glowing beacon
 	var tower := MeshInstance3D.new()
-	var tcyl := CylinderMesh.new()
-	tcyl.top_radius = 0.24
-	tcyl.bottom_radius = 0.34
-	tcyl.height = 1.75
-	tower.mesh = tcyl
-	tower.material_override = fort_mat
-	tower.position = Vector3(-0.75, 2.05, 0.45)
+	var tcyl := CylinderMesh.new(); tcyl.top_radius = 0.24; tcyl.bottom_radius = 0.34; tcyl.height = 1.75
+	tower.mesh = tcyl; tower.material_override = fort_mat; tower.position = Vector3(-0.75, 2.05, 0.45)
 	root.add_child(tower)
 
 	var lantern := MeshInstance3D.new()
-	var lsph := SphereMesh.new()
-	lsph.radius = 0.24
-	lsph.height = 0.48
+	var lsph := SphereMesh.new(); lsph.radius = 0.24; lsph.height = 0.48
 	lantern.mesh = lsph
 	var lmat := StandardMaterial3D.new()
 	lmat.albedo_color = Color(1.0, 0.88, 0.46)
@@ -379,52 +498,76 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	lantern.position = Vector3(-0.75, 3.05, 0.45)
 	root.add_child(lantern)
 
-	# Red fort cap
 	var cap := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.05
-	cone.bottom_radius = 0.36
-	cone.height = 0.42
-	cap.mesh = cone
-	cap.material_override = roof_mat
-	cap.position = Vector3(-0.75, 3.40, 0.45)
+	var cone := CylinderMesh.new(); cone.top_radius = 0.05; cone.bottom_radius = 0.36; cone.height = 0.42
+	cap.mesh = cone; cap.material_override = roof_mat; cap.position = Vector3(-0.75, 3.40, 0.45)
 	root.add_child(cap)
 
-	# Woodcut coastal palms using engraved pine/palm foliage texture
-	var trunk_mat := Toon.mat(Color(0.54, 0.36, 0.20), "", 0.012)
-	var leaf_mat := Toon.mat(Color(0.88, 0.90, 0.72), "res://assets/map/tree_foliage.png", 0.014, Vector2(2.0, 2.0))
-	for p_off in [Vector3(1.55, 0.7, 0.85), Vector3(-1.45, 0.7, -0.95)]:
-		var tr := MeshInstance3D.new()
-		var t_mesh := CylinderMesh.new()
-		t_mesh.top_radius = 0.08
-		t_mesh.bottom_radius = 0.13
-		t_mesh.height = 1.35
-		tr.mesh = t_mesh
-		tr.material_override = trunk_mat
-		tr.position = p_off + Vector3(0.0, 0.65, 0.0)
-		root.add_child(tr)
-
-		var crown := MeshInstance3D.new()
-		var c_mesh := CylinderMesh.new()
-		c_mesh.top_radius = 0.04; c_mesh.bottom_radius = 0.68; c_mesh.height = 0.62; c_mesh.radial_segments = 8
-		crown.mesh = c_mesh
-		crown.material_override = leaf_mat
-		crown.position = p_off + Vector3(0.0, 1.35, 0.0)
-		root.add_child(crown)
+	# Sculpted curved tropical palm trees with radiating fronds
+	var trunk_mat := Toon.mat(Color(0.56, 0.38, 0.22), "", 0.012)
+	var leaf_mat := Toon.mat(Color(0.86, 0.90, 0.68), "res://assets/map/tree_foliage.png", 0.014, Vector2(2.0, 2.0))
+	for p_info in [
+		{"pos": Vector3(1.55, 0.72, 0.85), "lean": Vector2(0.18, 0.10)},
+		{"pos": Vector3(-1.45, 0.72, -0.95), "lean": Vector2(-0.15, -0.12)},
+		{"pos": Vector3(0.45, 0.85, 1.55), "lean": Vector2(0.08, 0.16)},
+	]:
+		var p_off: Vector3 = p_info["pos"]
+		var lean: Vector2 = p_info["lean"]
+		var top_p := p_off
+		for seg_i in range(3):
+			var tr := MeshInstance3D.new()
+			var t_mesh := CylinderMesh.new()
+			t_mesh.top_radius = 0.075 - float(seg_i) * 0.012
+			t_mesh.bottom_radius = 0.115 - float(seg_i) * 0.012
+			t_mesh.height = 0.50
+			tr.mesh = t_mesh; tr.material_override = trunk_mat
+			tr.position = p_off + Vector3(lean.x * float(seg_i), 0.24 + float(seg_i) * 0.44, lean.y * float(seg_i))
+			tr.rotation_degrees = Vector3(lean.y * 55.0, 0.0, -lean.x * 55.0)
+			root.add_child(tr)
+			top_p = tr.position + Vector3(lean.x * 0.4, 0.24, lean.y * 0.4)
+		for fi in range(6):
+			var ang := float(fi) * TAU / 6.0
+			var frond := MeshInstance3D.new()
+			var fm := BoxMesh.new(); fm.size = Vector3(0.24, 0.05, 0.85)
+			frond.mesh = fm; frond.material_override = leaf_mat
+			frond.position = top_p + Vector3(sin(ang) * 0.36, 0.02, cos(ang) * 0.36)
+			frond.rotation_degrees = Vector3(22.0, rad_to_deg(ang), 0.0)
+			root.add_child(frond)
 
 	return root
 
 func _spawn_sea_rock(pos: Vector3) -> void:
-	var r := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.38
-	mesh.bottom_radius = 1.08
-	mesh.height = 1.35
-	mesh.radial_segments = 7
-	r.mesh = mesh
-	r.material_override = Toon.mat(Color(0.46, 0.42, 0.38), "", 0.016)
-	r.position = pos
-	_world_root.add_child(r)
+	var islet := Node3D.new()
+	islet.position = pos
+	_world_root.add_child(islet)
+
+	var rock_mat := Toon.mat(Color(0.48, 0.43, 0.38), "", 0.015)
+	var moss_mat := Toon.mat(Color(0.40, 0.52, 0.28), "res://assets/map/tree_foliage.png", 0.012)
+	var surf_mat := StandardMaterial3D.new()
+	surf_mat.albedo_color = Color(0.92, 0.90, 0.84, 0.36)
+	surf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	surf_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	var surf := MeshInstance3D.new()
+	var sm := TorusMesh.new(); sm.inner_radius = 1.02; sm.outer_radius = 1.24; sm.rings = 18; sm.ring_segments = 6
+	surf.mesh = sm; surf.scale.y = 0.25; surf.position.y = 0.25; surf.material_override = surf_mat
+	islet.add_child(surf)
+
+	for rk in [
+		[Vector3(0.0, 0.20, 0.0), 0.40, 1.05, 1.45, 7],
+		[Vector3(0.55, 0.05, 0.32), 0.24, 0.62, 0.85, 6],
+		[Vector3(-0.48, 0.0, -0.25), 0.20, 0.55, 0.72, 6],
+	]:
+		var r := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = float(rk[1]); mesh.bottom_radius = float(rk[2]); mesh.height = float(rk[3]); mesh.radial_segments = int(rk[4])
+		r.mesh = mesh; r.material_override = rock_mat; r.position = rk[0]
+		islet.add_child(r)
+
+	var cap := MeshInstance3D.new()
+	var cm := CylinderMesh.new(); cm.top_radius = 0.32; cm.bottom_radius = 0.48; cm.height = 0.22; cm.radial_segments = 7
+	cap.mesh = cm; cap.material_override = moss_mat; cap.position = Vector3(0.0, 0.96, 0.0)
+	islet.add_child(cap)
 
 func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 	var ship_flags: Array[MeshInstance3D] = []
@@ -648,16 +791,54 @@ func _build_hud() -> void:
 		_ui_overlay.add_child(nb)
 		_nameplate_btns.append(nb)
 
+	# Bottom-Left Small Woodcut Compass Rose (unified across all Campaign maps)
+	var compass_ctrl := Control.new()
+	compass_ctrl.name = "OceanCompassRose"
+	compass_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	compass_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	compass_ctrl.draw.connect(func() -> void:
+		var s := compass_ctrl.size
+		if s.x < 64.0 or s.y < 64.0:
+			return
+		var center := Vector2(84.0, s.y - 84.0)
+		var radius := 42.0
+		var ink := Color(0.08, 0.05, 0.03, 0.86)
+		var parchment := Color(0.92, 0.83, 0.62, 0.78)
+		var gold := Color(0.88, 0.68, 0.24, 0.90)
+		compass_ctrl.draw_circle(center, radius + 3.0, Color(0.06, 0.04, 0.02, 0.38))
+		compass_ctrl.draw_arc(center, radius, 0.0, TAU, 48, ink, 2.2, true)
+		compass_ctrl.draw_arc(center, radius * 0.80, 0.0, TAU, 36, gold, 1.3, true)
+		for tick_i in range(16):
+			var a := float(tick_i) * TAU / 16.0
+			var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
+			compass_ctrl.draw_line(center + Vector2.from_angle(a) * r0, center + Vector2.from_angle(a) * radius, ink, 1.4, true)
+		var rot := _time * 0.08 + sin(_time * 0.55) * 0.06
+		for pt_i in range(8):
+			var a := rot + float(pt_i) * TAU / 8.0
+			var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
+			var left := center + Vector2.from_angle(a - 0.28) * (radius * 0.20)
+			var right := center + Vector2.from_angle(a + 0.28) * (radius * 0.20)
+			compass_ctrl.draw_colored_polygon(PackedVector2Array([center, tip, left]), gold if pt_i == 0 else ink)
+			compass_ctrl.draw_colored_polygon(PackedVector2Array([center, tip, right]), parchment)
+			compass_ctrl.draw_line(left, tip, ink, 1.1, true)
+			compass_ctrl.draw_line(tip, right, ink, 1.1, true)
+		compass_ctrl.draw_circle(center, radius * 0.13, gold)
+		compass_ctrl.draw_arc(center, radius * 0.13, 0.0, TAU, 16, ink, 1.4, true)
+	)
+	_ui_overlay.add_child(compass_ctrl)
+
 	# Bottom-Right Info Card
 	_info_panel = PanelContainer.new()
 	_info_panel.anchor_left = 1.0
 	_info_panel.anchor_right = 1.0
 	_info_panel.anchor_top = 1.0
 	_info_panel.anchor_bottom = 1.0
+	_info_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_info_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_info_panel.offset_left = -396.0
-	_info_panel.offset_top = -256.0
+	_info_panel.offset_top = -268.0
 	_info_panel.offset_right = -24.0
-	_info_panel.offset_bottom = -22.0
+	_info_panel.offset_bottom = -24.0
 	_info_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 12, 16, 14))
 	_ui_overlay.add_child(_info_panel)
 
@@ -743,7 +924,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_selected_idx = _unlocked_max_idx
 
 	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
-	_title_lbl.text = LialoI18n.tr_text("AGE OF PIRACY — CARIBBEAN SEAS (3D)", "VĚK PIRÁTŮ — KARIBSKÉ MOŘE (3D)", lang)
+	_title_lbl.text = LialoI18n.tr_text("AGE OF PIRACY — CARIBBEAN SEAS", "VĚK PIRÁTŮ — KARIBSKÉ MOŘE", lang)
 	var cur_gold := int(prof.get("gold", 200))
 	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]

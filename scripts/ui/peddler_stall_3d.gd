@@ -19,10 +19,10 @@ const SLOT_X := [-1.12, -0.56, 0.0, 0.56, 1.12]
 const SLOT_Z := 0.14
 const SLOT_PICK_RADIUS := 0.27
 
-const CAM_START_POS := Vector3(0.0, 1.05, 3.35)
+const CAM_START_POS := Vector3(0.0, 1.15, 3.35)
 const CAM_START_LOOK := Vector3(0.0, 0.52, -0.15)
-const CAM_COUNTER_POS := Vector3(0.0, 2.35, 1.45)
-const CAM_COUNTER_LOOK := Vector3(0.0, 0.05, 0.05)
+const CAM_COUNTER_POS := Vector3(0.0, 1.96, 2.04)
+const CAM_COUNTER_LOOK := Vector3(0.0, 0.26, -0.10)
 
 var _camera: Camera3D
 var _cam_tween: Tween
@@ -216,10 +216,10 @@ func _kill_tweens() -> void:
 func _build_environment_and_lights() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.025, 0.022, 0.032)
+	env.background_color = Color(0.11, 0.075, 0.05)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.18, 0.16, 0.22)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.42, 0.31, 0.21)
+	env.ambient_light_energy = 0.88
 	env.glow_enabled = true
 	env.glow_intensity = 0.45
 	env.glow_bloom = 0.2
@@ -276,13 +276,15 @@ func apply_shadow_quality(sq: int) -> void:
 
 
 func _build_stall_geometry() -> void:
-	var oak_mat := Toon.mat(Color(0.32, 0.20, 0.12), "res://assets/table/wood.png", 0.008, Vector2(2.0, 2.0))
-	var dark_oak_mat := Toon.mat(Color(0.18, 0.11, 0.07), "res://assets/table/wood.png", 0.008, Vector2(2.0, 2.0))
-	var roof_mat := Toon.mat(Color(0.24, 0.18, 0.15), "res://assets/table/stone_floor.png", 0.008, Vector2(3.0, 2.0))
+	var oak_mat := Toon.mat(Color(0.38, 0.25, 0.15), "res://assets/table/wood.png", 0.008, Vector2(2.0, 2.0))
+	var dark_oak_mat := Toon.mat(Color(0.24, 0.15, 0.09), "res://assets/table/wood.png", 0.008, Vector2(2.0, 2.0))
+	var roof_mat := Toon.mat(Color(0.30, 0.22, 0.17), "res://assets/table/stone_floor.png", 0.008, Vector2(3.0, 2.0))
 	var brass_mat := Toon.pbr(Color(0.74, 0.56, 0.22), "", 0.30, 0.80, Vector2.ONE, Color(0.88, 0.68, 0.26), 0.05)
 	var iron_mat := Toon.pbr(Color(0.20, 0.20, 0.22), "", 0.48, 0.72)
-	var recess_mat := Toon.mat(Color(0.06, 0.045, 0.035), "res://assets/table/wood.png", 0.0, Vector2(3.0, 2.0))
-	var velvet_mat := Toon.mat(Color(0.28, 0.08, 0.09), "res://assets/table/felt.png", 0.004, Vector2(3.0, 1.0))
+	var recess_mat := Toon.mat(Color(0.42, 0.31, 0.22), "res://assets/table/wood.png", 0.006, Vector2(3.0, 2.0))
+	var wall_plaster_mat := Toon.mat(Color(0.52, 0.42, 0.31), "res://assets/table/stone_floor.png", 0.006, Vector2(4.0, 3.0))
+	var floor_mat := Toon.mat(Color(0.28, 0.18, 0.11), "res://assets/table/wood.png", 0.005, Vector2(6.0, 6.0))
+	var velvet_mat := Toon.mat(Color(0.32, 0.09, 0.10), "res://assets/table/felt.png", 0.004, Vector2(3.0, 1.0))
 
 	var stall := Node3D.new()
 	stall.name = "StallArchitecture"
@@ -313,11 +315,20 @@ func _build_stall_geometry() -> void:
 	_add_box(stall, Vector3(0.11, 0.11, 1.46), Vector3(-1.52, 1.64, -0.15), oak_mat)
 	_add_box(stall, Vector3(0.11, 0.11, 1.46), Vector3(1.52, 1.64, -0.15), oak_mat)
 
-	# 3. Dark shadowed interior recess
-	_add_box(stall, Vector3(2.94, 1.66, 0.06), Vector3(0.0, 0.80, -0.80), recess_mat)
+	# 3. Warm candlelit tavern & wagon interior walls + plank floor (no dark void!)
+	_add_box(stall, Vector3(9.6, 0.08, 7.6), Vector3(0.0, -0.84, 0.0), floor_mat)
+	_add_box(stall, Vector3(5.4, 0.014, 3.8), Vector3(0.0, -0.79, 0.15), velvet_mat)
+	_add_box(stall, Vector3(6.8, 3.4, 0.12), Vector3(0.0, 0.85, -1.15), wall_plaster_mat)
+	_add_box(stall, Vector3(3.10, 0.85, 0.08), Vector3(0.0, 0.40, -0.80), recess_mat)
+	_add_box(stall, Vector3(3.10, 1.05, 0.08), Vector3(0.0, 1.32, -0.80), wall_plaster_mat)
+	_add_box(stall, Vector3(0.10, 2.6, 2.8), Vector3(-2.45, 0.55, 0.15), wall_plaster_mat)
+	_add_box(stall, Vector3(0.10, 2.6, 2.8), Vector3(2.45, 0.55, 0.15), wall_plaster_mat)
 	_add_box(stall, Vector3(0.06, 1.66, 1.32), Vector3(-1.46, 0.80, -0.15), recess_mat)
 	_add_box(stall, Vector3(0.06, 1.66, 1.32), Vector3(1.46, 0.80, -0.15), recess_mat)
 	_add_box(stall, Vector3(2.94, 0.06, 1.32), Vector3(0.0, 1.58, -0.15), recess_mat)
+
+	# Thematic tavern/shop background props (maps, archery target, shelves, potions, books, barrels)
+	_build_thematic_shop_backdrop(stall, oak_mat, dark_oak_mat, brass_mat, iron_mat)
 
 	# 4. Plank / corrugated pitched roof
 	for ri in range(7):
@@ -352,11 +363,11 @@ func _build_stall_geometry() -> void:
 	_right_eye.position = Vector3(0.085, 0.92, -0.62)
 	stall.add_child(_right_eye)
 
-	# 6. Crooked hanging wooden signs
+	# 6. Crooked hanging wooden signs (framed cleanly inside 1366x768)
 	_sign_labels.clear()
-	_add_crooked_sign(stall, "ui.peddler.sign_main", "PEDDLER'S WAGON", Vector3(0.0, 1.44, 0.58), Vector3(0.98, 0.20, 0.035), -2.2, oak_mat, iron_mat, 0.075)
-	_add_crooked_sign(stall, "ui.peddler.sign_left", "CURIOS & RELICS", Vector3(-1.12, 1.28, 0.57), Vector3(0.68, 0.16, 0.03), 5.5, oak_mat, iron_mat, 0.055)
-	_add_crooked_sign(stall, "ui.peddler.sign_right", "GUD DEALZ", Vector3(1.16, 1.26, 0.57), Vector3(0.54, 0.16, 0.03), -6.8, oak_mat, iron_mat, 0.062)
+	_add_crooked_sign(stall, "ui.peddler.sign_main", "PEDDLER'S WAGON", Vector3(0.0, 1.38, 0.56), Vector3(0.92, 0.18, 0.035), -1.8, oak_mat, iron_mat, 0.068)
+	_add_crooked_sign(stall, "ui.peddler.sign_left", "CURIOS & RELICS", Vector3(-0.78, 1.16, 0.55), Vector3(0.46, 0.12, 0.03), 4.0, oak_mat, iron_mat, 0.036)
+	_add_crooked_sign(stall, "ui.peddler.sign_right", "GUD DEALZ", Vector3(0.78, 1.15, 0.55), Vector3(0.40, 0.12, 0.03), -4.5, oak_mat, iron_mat, 0.038)
 
 	# 7. Warm hanging brass lantern on right eave
 	var lantern_root := Node3D.new()
@@ -428,6 +439,102 @@ func _add_crooked_sign(
 	lbl.outline_size = 9
 	sign_node.add_child(lbl)
 	_sign_labels.append({"lbl": lbl, "key": i18n_key, "fallback": fallback_text})
+
+
+func _build_thematic_shop_backdrop(stall: Node3D, oak_mat: Material, dark_oak_mat: Material, brass_mat: Material, iron_mat: Material) -> void:
+	# Warm wall sconces illuminating the painted interior behind the counter
+	for sx in [-0.95, 0.95]:
+		var sconce := OmniLight3D.new()
+		sconce.position = Vector3(sx, 1.05, -0.52)
+		sconce.light_color = Color(1.0, 0.78, 0.44)
+		sconce.light_energy = 1.45
+		sconce.omni_range = 4.5
+		sconce.omni_attenuation = 1.15
+		stall.add_child(sconce)
+
+	# Rear wooden curio shelf behind the counter (framed in camera view)
+	_add_box(stall, Vector3(2.76, 0.05, 0.24), Vector3(0.0, 0.26, -0.62), oak_mat)
+	for bx in [-1.15, 0.0, 1.15]:
+		_add_box(stall, Vector3(0.06, 0.14, 0.18), Vector3(bx, 0.18, -0.64), dark_oak_mat)
+
+	# Hanging & propped hand-painted antique maps (Stredovek + Antika + Rim + Prohibicia)
+	var map_configs := [
+		{"tex": "res://assets/maps/region_stredovek.png", "pos": Vector3(-0.48, 0.58, -0.72), "rot": Vector3(0.0, 0.0, -2.5), "sz": Vector3(0.66, 0.42, 0.025)},
+		{"tex": "res://assets/maps/region_antika.png", "pos": Vector3(0.48, 0.58, -0.72), "rot": Vector3(0.0, 0.0, 2.0), "sz": Vector3(0.66, 0.42, 0.025)},
+		{"tex": "res://assets/maps/region_rim.png", "pos": Vector3(-1.42, 0.14, -0.05), "rot": Vector3(-34.0, 28.0, 0.0), "sz": Vector3(0.54, 0.36, 0.025)},
+		{"tex": "res://assets/maps/region_prohibicia.png", "pos": Vector3(1.42, 0.14, -0.05), "rot": Vector3(-34.0, -28.0, 0.0), "sz": Vector3(0.54, 0.36, 0.025)},
+	]
+	for mc in map_configs:
+		var m_holder := Node3D.new()
+		m_holder.position = mc["pos"]
+		m_holder.rotation_degrees = mc["rot"]
+		stall.add_child(m_holder)
+		var m_sz: Vector3 = mc["sz"]
+		_add_box(m_holder, m_sz + Vector3(0.05, 0.05, 0.0), Vector3(0.0, 0.0, -0.008), dark_oak_mat)
+		var m_mat := Toon.mat(Color(0.95, 0.90, 0.80), str(mc["tex"]), 0.004, Vector2.ONE)
+		_add_box(m_holder, m_sz, Vector3(0.0, 0.0, 0.008), m_mat)
+
+	# Painted Archery Target (Terc) with feathered arrows on right-rear wall (clear of signs)
+	var target_root := Node3D.new()
+	target_root.position = Vector3(1.06, 0.48, -0.64)
+	target_root.rotation_degrees = Vector3(14.0, -18.0, 0.0)
+	stall.add_child(target_root)
+	var ring_specs := [
+		[0.22, 0.028, Color(0.84, 0.75, 0.56), 0.0],
+		[0.17, 0.032, Color(0.14, 0.10, 0.08), 0.003],
+		[0.125, 0.036, Color(0.76, 0.18, 0.14), 0.006],
+		[0.075, 0.040, Color(0.94, 0.86, 0.68), 0.009],
+		[0.034, 0.044, Color(0.88, 0.66, 0.18), 0.012],
+	]
+	for rs in ring_specs:
+		var rmi := _add_cyl(target_root, float(rs[0]), float(rs[0]), float(rs[1]), Vector3(0.0, 0.0, float(rs[3])), Toon.mat(rs[2], "", 0.006), 20)
+		rmi.rotation_degrees.x = 90.0
+	var fletch_mat := Toon.mat(Color(0.82, 0.20, 0.16), "", 0.004)
+	for arr_off in [Vector3(0.03, 0.02, 0.09), Vector3(-0.05, -0.04, 0.09)]:
+		var arrow_n := Node3D.new()
+		arrow_n.position = arr_off
+		arrow_n.rotation_degrees = Vector3(12.0, -14.0, 0.0)
+		target_root.add_child(arrow_n)
+		var shaft := _add_cyl(arrow_n, 0.007, 0.007, 0.26, Vector3(0.0, 0.0, 0.06), oak_mat, 6)
+		shaft.rotation_degrees.x = 90.0
+		_add_box(arrow_n, Vector3(0.032, 0.008, 0.05), Vector3(0.0, 0.0, 0.17), fletch_mat)
+
+	# Rolled parchment scroll map on rear-right shelf
+	var scroll_mat := Toon.mat(Color(0.92, 0.84, 0.66), "", 0.006)
+	var sc_cyl := _add_cyl(stall, 0.042, 0.042, 0.36, Vector3(0.58, 0.32, -0.60), scroll_mat, 12)
+	sc_cyl.rotation_degrees = Vector3(0.0, 12.0, 90.0)
+	_add_cyl(stall, 0.046, 0.046, 0.025, Vector3(0.47, 0.32, -0.60), brass_mat, 12).rotation_degrees.z = 90.0
+	_add_cyl(stall, 0.046, 0.046, 0.025, Vector3(0.69, 0.32, -0.60), brass_mat, 12).rotation_degrees.z = 90.0
+
+	# Colored apothecary flasks & leather books on rear shelf (woodcut matte palette)
+	var potion_specs := [
+		[Vector3(-0.74, 0.36, -0.61), Color(0.64, 0.16, 0.16)],
+		[Vector3(-0.62, 0.34, -0.59), Color(0.22, 0.46, 0.28)],
+		[Vector3(0.28, 0.35, -0.60), Color(0.76, 0.54, 0.18)],
+	]
+	for ps in potion_specs:
+		var p_col: Color = ps[1]
+		var p_mat := Toon.mat(p_col, "", 0.006)
+		_add_cyl(stall, 0.048, 0.056, 0.12, ps[0], p_mat, 10)
+		_add_cyl(stall, 0.024, 0.024, 0.04, ps[0] + Vector3(0.0, 0.075, 0.0), oak_mat, 8)
+
+	var book_cols := [Color(0.46, 0.14, 0.12), Color(0.18, 0.30, 0.20), Color(0.22, 0.20, 0.38)]
+	for bi in range(3):
+		_add_box(stall, Vector3(0.22, 0.045, 0.15), Vector3(-0.18 + float(bi) * 0.015, 0.308 + float(bi) * 0.046, -0.61), Toon.mat(book_cols[bi], "", 0.005))
+
+	# Flanking oak tavern barrels & candles visible beside the counter
+	for side_x in [-1.72, 1.72]:
+		_add_cyl(stall, 0.24, 0.26, 0.66, Vector3(side_x, -0.49, 0.28), oak_mat, 14)
+		_add_cyl(stall, 0.255, 0.255, 0.04, Vector3(side_x, -0.34, 0.28), iron_mat, 14)
+		_add_cyl(stall, 0.255, 0.255, 0.04, Vector3(side_x, -0.62, 0.28), iron_mat, 14)
+		_add_cyl(stall, 0.03, 0.07, 0.06, Vector3(side_x, -0.13, 0.28), brass_mat, 10)
+		_add_cyl(stall, 0.022, 0.022, 0.12, Vector3(side_x, -0.05, 0.28), scroll_mat, 8)
+		var flame_mat := StandardMaterial3D.new()
+		flame_mat.albedo_color = Color(1.0, 0.86, 0.38)
+		flame_mat.emission_enabled = true
+		flame_mat.emission = Color(1.0, 0.70, 0.20)
+		flame_mat.emission_energy_multiplier = 2.6
+		_add_cyl(stall, 0.004, 0.018, 0.045, Vector3(side_x, 0.03, 0.28), flame_mat, 6)
 
 
 # ==============================================================================
@@ -1006,10 +1113,13 @@ func _update_inspector(idx: int) -> void:
 		_insp_cost_lbl.text = sold_txt
 		_insp_buy_btn.text = sold_txt
 		_insp_buy_btn.disabled = true
+		LialoTheme.apply_button(_insp_buy_btn, LialoTheme.BORDER_BRONZE, true, 15, 8)
 	else:
 		_insp_cost_lbl.text = LialoI18n.tr_key("ui.peddler.cost_florins", {"cost": cost}, "%d Florins" % cost)
 		_insp_buy_btn.text = LialoI18n.tr_key("ui.peddler.buy", {"cost": cost}, "Buy (%d)" % cost)
-		_insp_buy_btn.disabled = (_coins < cost)
+		var can_afford := (_coins >= cost)
+		_insp_buy_btn.disabled = not can_afford
+		LialoTheme.apply_button(_insp_buy_btn, Color(0.98, 0.80, 0.28) if can_afford else LialoTheme.BORDER_BRONZE, true, 16, 8)
 
 
 # ==============================================================================

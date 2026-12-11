@@ -280,7 +280,7 @@ func _style_tavern_btn(btn: Button, bg: Color, border: Color, is_display: bool =
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	btn.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.90))
-	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.52, 0.46, 0.65))
+	btn.add_theme_color_override("font_disabled_color", Color(0.74, 0.68, 0.56, 0.88))
 	if with_hover:
 		btn.mouse_entered.connect(func():
 			if btn.disabled or not btn.is_inside_tree():
@@ -710,7 +710,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	r_hb.add_child(_room_title_lbl)
 
 	copy_code_btn = Button.new()
-	copy_code_btn.text = "CODE: TAVERN  (COPY)"
+	copy_code_btn.text = _tr_mp("CODE: TAVERN  (COPY)", "KÓD: TAVERN  (KOPÍROVAT)")
 	Icons.apply_button_icon(copy_code_btn, "cards", 14)
 	copy_code_btn.custom_minimum_size = Vector2(210, 36)
 	_style_tavern_btn(copy_code_btn, Color(0.22, 0.17, 0.08, 0.98), Color(1.0, 0.82, 0.30, 0.95), true, 8)
@@ -778,7 +778,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	rules_row2.add_child(vista_btn)
 
 	_room_mode_btn = Button.new()
-	_room_mode_btn.text = "Mode: Private"
+	_room_mode_btn.text = _tr_mp("Mode: Private", "Režim: Soukromý")
 	Icons.apply_button_icon(_room_mode_btn, "crown", 15)
 	_room_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_room_mode_btn.custom_minimum_size = Vector2(0, 34)
@@ -1223,12 +1223,12 @@ func _open_deck_builder_modal() -> void:
 
 	var m_hdr := HBoxContainer.new()
 	modal_vb.add_child(m_hdr)
-	var m_title := Icons.make_icon_label_row("cards", "DECK BUILDER", 18, 16, Color(1.0, 0.88, 0.46))
+	var m_title := Icons.make_icon_label_row("cards", _tr_mp("DECK BUILDER", "PRŮVODCE BALÍČKEM"), 18, 16, Color(1.0, 0.88, 0.46))
 	m_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m_hdr.add_child(m_title)
 
 	var done_btn := Button.new()
-	done_btn.text = "Save & Close"
+	done_btn.text = _tr_mp("Save & Close", "Uložit a zavřít")
 	Icons.apply_button_icon(done_btn, "check", 15)
 	done_btn.custom_minimum_size = Vector2(138, 34)
 	_style_tavern_btn(done_btn, Color(0.16, 0.26, 0.14, 0.96), Color(0.56, 0.90, 0.46, 0.94), true, 8)
@@ -1695,11 +1695,13 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			var pass_desc := str(pass_info.get("desc", ""))
 			card.tooltip_text = "%s — ★ %s\n%s" % [str(pass_info.get("char_name", seat_cid)), str(pass_info.get("name", "")), pass_desc]
 			var info_lbl := Label.new()
-			info_lbl.text = _tr_mp("%s  •  ★ %s\n%d Power • %d Relics", "%s  •  ★ %s\n%d Spec. • %d Relikvií") % [
+			var rel_cnt_mp := (eff_dcfg.get("table_relics", []) as Array).size()
+			var rel_cs_word := "Relikvie" if (rel_cnt_mp >= 1 and rel_cnt_mp <= 4) else "Relikvií"
+			info_lbl.text = _tr_mp("%s  •  ★ %s\n%d Power • %d Relics", "%s  •  ★ %s\n%d Spec. • %d " + rel_cs_word) % [
 				str(pass_info.get("char_name", arch["name"])),
 				str(pass_info.get("name", "")),
 				(eff_dcfg.get("power_cards", []) as Array).size(),
-				(eff_dcfg.get("table_relics", []) as Array).size()
+				rel_cnt_mp
 			]
 			info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_lbl.tooltip_text = card.tooltip_text
@@ -1738,7 +1740,7 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 			emp.add_child(evb)
 
 			var elbl := Label.new()
-			elbl.text = "SEAT %d — OPEN CHAIR" % (slot_i + 1)
+			elbl.text = _tr_mp("SEAT %d — OPEN CHAIR", "MÍSTO %d — VOLNÁ ŽIDLE") % (slot_i + 1)
 			elbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_apply_font(elbl, true)
 			elbl.add_theme_font_size_override("font_size", 14)
@@ -1747,7 +1749,7 @@ func _render_4_seats(seats: Array, settings: Dictionary) -> void:
 
 			if in_s and is_h:
 				var bot_btn := Button.new()
-				bot_btn.text = "+ Add Bot"
+				bot_btn.text = _tr_mp("+ Add Bot", "+ Přidat bota")
 				Icons.apply_button_icon(bot_btn, "players", 14)
 				bot_btn.custom_minimum_size = Vector2(130, 32)
 				bot_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1856,9 +1858,16 @@ func _refresh_controls() -> void:
 				_room_title_lbl.text = LialoI18n.tr_key("ui.mp_lobby.room_private", {}, "PRIVATE LAN / VPN TABLE  •  2–4 Players")
 		if is_instance_valid(copy_code_btn):
 			var rc_disp := _room_code_str if not _room_code_str.is_empty() else "LOCAL"
-			copy_code_btn.text = "CODE: %s  (COPY)" % rc_disp
+			copy_code_btn.text = _tr_mp("CODE: %s  (COPY)", "KÓD: %s  (KOPÍROVAT)") % rc_disp
 		if is_instance_valid(_room_mode_btn):
-			_room_mode_btn.text = "Mode: %s" % _selected_match_mode.capitalize()
+			var m_disp := _selected_match_mode.capitalize()
+			if _selected_match_mode == Config.MODE_PRIVATE:
+				m_disp = _tr_mp("Private", "Soukromý")
+			elif _selected_match_mode == Config.MODE_UNRANKED:
+				m_disp = _tr_mp("Unranked", "Nežebříčkový")
+			elif _selected_match_mode == Config.MODE_RANKED:
+				m_disp = _tr_mp("Ranked", "Hodnocený")
+			_room_mode_btn.text = _tr_mp("Mode: %s", "Režim: %s") % m_disp
 			_room_mode_btn.disabled = in_s and not is_h
 		if is_instance_valid(rule_btn):
 			rule_btn.disabled = not (in_s and is_h)

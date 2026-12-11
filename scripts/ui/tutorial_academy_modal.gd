@@ -203,7 +203,9 @@ func _rebuild_contents() -> void:
 			tag_lbl.text = LialoI18n.tr_text("★ Recommended • +%d Fl", "★ Doporučeno • +%d Fl", _lang) % int(item["reward_gold"])
 			LialoTheme.apply_label(tag_lbl, 12, Color(1.0, 0.88, 0.42), true, 1)
 		else:
-			tag_lbl.text = LialoI18n.tr_text("+%d Fl • %s", "+%d Fl • %s", _lang) % [int(item["reward_gold"]), str(item["duration"])]
+			var raw_dur := str(item["duration"])
+			var dur_str := raw_dur.replace("~", LialoI18n.tr_text("~", "cca ", _lang))
+			tag_lbl.text = LialoI18n.tr_text("+%d Fl • %s", "+%d Fl • %s", _lang) % [int(item["reward_gold"]), dur_str]
 			LialoTheme.apply_label(tag_lbl, 12, LialoTheme.TEXT_MUTED, false, 1)
 		t_hb.add_child(tag_lbl)
 

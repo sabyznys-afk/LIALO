@@ -230,7 +230,7 @@ func start_guided_lesson_4(lang: String = "en") -> void:
 	if _lesson4_dir == null:
 		_lesson4_dir = TutorialDirector.new()
 	_lesson4_dir.start_lesson("TUT_4_FIRST_DECK")
-	_current_step = 1
+	_current_step = 0
 	_rebuild_ui()
 
 
@@ -674,7 +674,7 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 	var sum_lbl := Label.new()
 	sum_lbl.text = "  •  %s  •  %s  •  %d/%d ⚡  •  %d/%d ✦" % [
 		_strip_seal_prefix(str(cur_build.get("name", ""))),
-		cls_id,
+		_localize_class_name(cls_id),
 		pw_cnt, Catalog.MAX_POWER_CARDS,
 		rel_cnt, Catalog.MAX_ACTIVE_RELICS,
 	]
@@ -698,16 +698,17 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 		)
 		top_bar.add_child(col_btn)
 
-	var x_btn := Button.new()
-	x_btn.text = "✕"
-	x_btn.custom_minimum_size = Vector2(36, 30)
-	LialoTheme.apply_button(x_btn, Color(0.84, 0.38, 0.34), false, 13, 4)
-	x_btn.pressed.connect(func():
-		sfx_requested.emit("ui_click")
-		_sync_and_save()
-		close_requested.emit()
-	)
-	top_bar.add_child(x_btn)
+	if not _mp_mode:
+		var x_btn := Button.new()
+		x_btn.text = "✕"
+		x_btn.custom_minimum_size = Vector2(36, 30)
+		LialoTheme.apply_button(x_btn, Color(0.84, 0.38, 0.34), false, 13, 4)
+		x_btn.pressed.connect(func():
+			sfx_requested.emit("ui_click")
+			_sync_and_save()
+			close_requested.emit()
+		)
+		top_bar.add_child(x_btn)
 
 	var step_row := HBoxContainer.new()
 	step_row.add_theme_constant_override("separation", 6)
@@ -1153,6 +1154,13 @@ func _apply_deck_class(class_id: String) -> void:
 	_profile["card_editions"] = cdict
 
 
+func _localize_class_name(cls_id: String) -> String:
+	for c in DECK_CLASSES:
+		if str(c.get("id", "")) == cls_id:
+			return _tr(str(c.get("en", cls_id)), str(c.get("cs", cls_id)))
+	return cls_id
+
+
 func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> void:
 	var note := Label.new()
 	note.text = _tr("Step 2/5 — Choose one Class for your deck. It automatically empowers your Royal & Ace cards.", "Krok 2/5 — Vyber si jednu Třídu balíčku. Automaticky posílí tvoje figury a Esa.")
@@ -1181,7 +1189,7 @@ func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> v
 		var ccol := _class_col(cid) if cid != "BALANCED" else COL_GOLD_BORDER
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 108)
+		btn.custom_minimum_size = Vector2(0, 92)
 		btn.clip_text = true
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.text = "%s%s\n\n%s" % [
@@ -1511,7 +1519,7 @@ func _build_step_4_seal_and_finish(parent: VBoxContainer, _sel_build_id: String,
 		"SOUHRN BALÍČKU\n• Archetyp: %s\n• Třída: %s\n• Power karty (%d/3): %s\n• Relikvie (%d/2): %s"
 	) % [
 		_strip_seal_prefix(str(cur_build.get("name", ""))),
-		str(_profile.get("selected_class_id", "BALANCED")),
+		_localize_class_name(str(_profile.get("selected_class_id", "BALANCED"))),
 		pw_names.size(), ", ".join(pw_names) if not pw_names.is_empty() else "-",
 		rel_names.size(), ", ".join(rel_names) if not rel_names.is_empty() else "-",
 	]

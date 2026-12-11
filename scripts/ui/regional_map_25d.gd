@@ -218,7 +218,7 @@ func _draw_living_atlas_cities(canvas: Control) -> void:
 	var era_cleared := bool(get("_era_cleared"))
 
 	# Ornate rotating engraved compass rose in lower-left atlas margin
-	_draw_woodcut_compass_rose(canvas, Vector2(92.0, s.y - 102.0), 46.0, t)
+	_draw_woodcut_compass_rose(canvas, Vector2(84.0, s.y - 84.0), 42.0, t)
 
 	# Double-ruled antique map border hairline
 	var frame_ink := Color(0.10, 0.07, 0.04, 0.65)
@@ -446,10 +446,12 @@ func _build_ui() -> void:
 	_info_panel.anchor_right = 1.0
 	_info_panel.anchor_top = 1.0
 	_info_panel.anchor_bottom = 1.0
+	_info_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_info_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_info_panel.offset_left = -396.0
-	_info_panel.offset_top = -256.0
+	_info_panel.offset_top = -268.0
 	_info_panel.offset_right = -24.0
-	_info_panel.offset_bottom = -22.0
+	_info_panel.offset_bottom = -24.0
 	_info_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.10, 0.07, 0.05, 0.94), Color(0.84, 0.65, 0.28), 2, 12))
 	add_child(_info_panel)
 
@@ -555,26 +557,18 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	if is_instance_valid(_event_btn):
 		_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", lang)
 
-	if era_id == "prohibicia":
-		_info_panel.anchor_left = 0.0
-		_info_panel.anchor_right = 0.0
-		_info_panel.offset_left = 24.0
-		_info_panel.offset_right = 396.0
-		if is_instance_valid(_contracts_drawer):
-			_contracts_drawer.anchor_left = 1.0
-			_contracts_drawer.anchor_right = 1.0
-			_contracts_drawer.offset_left = -410.0
-			_contracts_drawer.offset_right = -24.0
-	else:
-		_info_panel.anchor_left = 1.0
-		_info_panel.anchor_right = 1.0
-		_info_panel.offset_left = -396.0
-		_info_panel.offset_right = -24.0
-		if is_instance_valid(_contracts_drawer):
-			_contracts_drawer.anchor_left = 0.0
-			_contracts_drawer.anchor_right = 0.0
-			_contracts_drawer.offset_left = 24.0
-			_contracts_drawer.offset_right = 410.0
+	_info_panel.anchor_left = 1.0
+	_info_panel.anchor_right = 1.0
+	_info_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_info_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_info_panel.offset_left = -396.0
+	_info_panel.offset_right = -24.0
+	_info_panel.offset_bottom = -24.0
+	if is_instance_valid(_contracts_drawer):
+		_contracts_drawer.anchor_left = 0.0
+		_contracts_drawer.anchor_right = 0.0
+		_contracts_drawer.offset_left = 24.0
+		_contracts_drawer.offset_right = 410.0
 
 	if is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
