@@ -6,15 +6,16 @@
 
 ## 1. Hand-Drawn Card Suits (`Zaluď`, `Zeleň`, `Červeň`, `Guľa`)
 
-Upgraded [`tools/human_art_ingest.py`](../../tools/human_art_ingest.py) with:
+Upgraded [`tools/human_art_ingest.py`](../../tools/human_art_ingest.py) across `3bce8aa` and `88e902f`:
 - Portable `REPO_ROOT = Path(__file__).resolve().parent.parent` path resolution.
 - Outer-margin faint camera-phone shadow inflection hairline suppression while preserving delicate graphite filigree tendrils and dots.
 - `AssetManifest` non-destructive update (preserving existing expanded `29`-character and comic metadata keys).
+- Smooth enclosed interior wash algorithm (`MaxFilter(15)` barrier + isotropic circular `GaussianBlur(4.2) > 68.0` + `< 80px` exterior island cleanup), removing both upper outline wash leaks in `cerven`/`gula` and square-filter corner artifacts.
 - Deterministic **`32px`-stabilized corner sprites** (`docs/art_review/assets/suits/<suit>_candidate_32px.png`) and **`128px` / `64px` / `32px` + Simulated `VII` Card-Corner Comparison Sheets** (`docs/art_review/assets/suits/<suit>_scale_card_check.png`).
 
-**Visual Inspection Findings (All 4 Sheets Read via `read_file`):**
-- **`Zaluď` (Acorn) & `Zeleň` (Leaves):** Clean enclosed washes (`wash_rgb`) give strong contrast at `128px`, `64px`, and `32px` native card corners while keeping the authentic human pencil contour. See [`zalud_scale_card_check.png`](../../docs/art_review/assets/suits/zalud_scale_card_check.png) & [`zelen_scale_card_check.png`](../../docs/art_review/assets/suits/zelen_scale_card_check.png).
-- **`Červeň` (Hearts) & `Guľa` (Bells):** Phone shadow gradients are cleanly removed and scrollwork shines at `128px`/`64px`, **but open outline gaps in the upper heart lobes (`cerven`) and bell crown (`gula`) restrict deterministic flood-fill wash to smaller inner shapes**, making the `32px` corner silhouette lighter than `zalud`/`zelen`. Closing those 2 subtle gaps cleanly before production export is logged for owner approval (`docs/art_review/suits/index.md`).
+**Visual Inspection Findings (All 4 Updated Sheets Read via `read_file` after `88e902f`):**
+- **`Zaluď` (Acorn) & `Zeleň` (Leaves):** Crisp olive/gold washes cleanly bounded inside authentic graphite strokes at `128px`, `64px`, and `32px` native card corners ([`zalud_scale_card_check.png`](../../docs/art_review/assets/suits/zalud_scale_card_check.png), [`zelen_scale_card_check.png`](../../docs/art_review/assets/suits/zelen_scale_card_check.png)).
+- **`Červeň` (Hearts) & `Guľa` (Bells):** Upper outline gaps closed deterministically; full crimson heart and full antique gold bell washes now hold clean visual weight alongside `zalud`/`zelen` at `32px` card-corner scale ([`cerven_scale_card_check.png`](../../docs/art_review/assets/suits/cerven_scale_card_check.png), [`gula_scale_card_check.png`](../../docs/art_review/assets/suits/gula_scale_card_check.png), [`docs/art_review/suits/index.md`](../../docs/art_review/suits/index.md)). Ready for owner visual approval prior to copying into `assets/ui/suits/`.
 
 ---
 
@@ -39,6 +40,6 @@ Core roster parity (`21` rigs including `antika_hypatia` `0.612` face sym, `stre
 
 ## 3. Regional Maps Lighting & Tabletop Relics Baseline
 
-- **Maps (`antika`, `rim`, `stredovek`, `prohibicia`):** Lighting energy balanced (`1.02–1.12`) and terrain vertex colors deepened in [`scripts/ui/regional_env_diorama_25d.gd`](../../scripts/ui/regional_env_diorama_25d.gd). Visually inspected updated OpenGL 3.3 captures at `1366×768` and `1920×1080`: Medieval meadow/Vltava depth, Egypt warm ochre contrast against white obelisks/pyramids, Roman olive hills against marble temples/Colosseum, and Chicago lifted slate-indigo waterfront are crisp at `151–186` draw calls.
-- **Tabletop Relics (`10 TRELIC_*`):** Updated [`docs/art_review/relics/index.md`](../../docs/art_review/relics/index.md) to match `docs/art_review/README.md`, explicitly locking all 10 tabletop relics as **`Approved` (Frozen Baseline — Do Not Redesign)**.
+- **Maps (`antika`, `rim`, `stredovek`, `prohibicia`):** Lighting energy balanced (`1.02–1.12`) and terrain vertex colors deepened in [`scripts/ui/regional_env_diorama_25d.gd`](../../scripts/ui/regional_env_diorama_25d.gd). Visually inspected updated OpenGL 3.3 captures at `1366×768` and `1920×1080`: Medieval meadow/Vltava depth, Egypt warm ochre contrast against white obelisks/pyramids, Roman olive hills against marble temples/Colosseum, and Chicago lifted slate-indigo waterfront render cleanly at `151–186` draw calls.
+- **Tabletop Relics (`10 TRELIC_*`):** [`docs/art_review/relics/index.md`](../../docs/art_review/relics/index.md) locks all 10 tabletop relics as **`Approved` (Frozen Baseline — Do Not Redesign)**.
 - **Comics (`Shader-Free` Production Path):** Retained `ComicCutscenePlayer.shader_free_mode = true` (`0` active shaders, clean dialogue/typography contrast in `COMIC_ERA2_WIN`) while leaving the `7` `HIGH`-severity underexposed source plates queued in [`docs/art_review/comics/shader_free_comparison.md`](../../docs/art_review/comics/shader_free_comparison.md).
