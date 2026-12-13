@@ -1,0 +1,353 @@
+{
+  "gallery_version": "1.0.0",
+  "branch": "art/human-artist-review-gallery",
+  "pipeline_policy": "Deterministic Pillow+NumPy only; zero AI redraws; untouched raws in private gitignored assets_raw_human/",
+  "suits": [
+    {
+      "id": "zalud",
+      "name_en": "Acorn (Zalu\u010f)",
+      "private_raw_path": "assets_raw_human/suits/zalud_raw.jpg",
+      "private_raw_sha256": "ca9e8b4de94007c2f659e7e4fd01e37aa736cac171b65056acfbc9479692fe1a",
+      "processing_stats": {
+        "source_w": 475,
+        "source_h": 572,
+        "work_w": 638,
+        "work_h": 768,
+        "crop_box": [
+          0,
+          0,
+          638,
+          768
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_zalud.png",
+      "gallery_files": {
+        "current": "assets/suits/zalud_current.png",
+        "original_review": "assets/suits/zalud_original_review.jpg",
+        "cleaned_ink": "assets/suits/zalud_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/zalud_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/zalud_candidate_wash.png",
+        "candidate_transparent": "assets/suits/zalud_candidate_transparent.png",
+        "alt_gilt": "assets/suits/zalud_alt_gilt.png",
+        "scale_strip": "assets/suits/zalud_scale_strip.png"
+      },
+      "status": "AWAITING_OWNER_REVIEW"
+    },
+    {
+      "id": "zelen",
+      "name_en": "Leaves (Zele\u0148)",
+      "private_raw_path": "assets_raw_human/suits/zelen_raw.jpg",
+      "private_raw_sha256": "b3fd2633cce82e3b8429be17f26214be0d457e98d1bf625bb126d45ab5073d75",
+      "processing_stats": {
+        "source_w": 528,
+        "source_h": 735,
+        "work_w": 552,
+        "work_h": 768,
+        "crop_box": [
+          8,
+          0,
+          552,
+          746
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_zelen.png",
+      "gallery_files": {
+        "current": "assets/suits/zelen_current.png",
+        "original_review": "assets/suits/zelen_original_review.jpg",
+        "cleaned_ink": "assets/suits/zelen_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/zelen_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/zelen_candidate_wash.png",
+        "candidate_transparent": "assets/suits/zelen_candidate_transparent.png",
+        "alt_gilt": "assets/suits/zelen_alt_gilt.png",
+        "scale_strip": "assets/suits/zelen_scale_strip.png"
+      },
+      "status": "AWAITING_OWNER_REVIEW"
+    },
+    {
+      "id": "cerven",
+      "name_en": "Hearts (\u010cerve\u0148)",
+      "private_raw_path": "assets_raw_human/suits/cerven_raw.jpg",
+      "private_raw_sha256": "2ce108f4cc154c4f893329c2763c8a0209cdb7d2fbd37bd9a25ae5ebeaf028e0",
+      "processing_stats": {
+        "source_w": 510,
+        "source_h": 740,
+        "work_w": 529,
+        "work_h": 768,
+        "crop_box": [
+          0,
+          0,
+          529,
+          768
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_cerven.png",
+      "gallery_files": {
+        "current": "assets/suits/cerven_current.png",
+        "original_review": "assets/suits/cerven_original_review.jpg",
+        "cleaned_ink": "assets/suits/cerven_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/cerven_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/cerven_candidate_wash.png",
+        "candidate_transparent": "assets/suits/cerven_candidate_transparent.png",
+        "alt_gilt": "assets/suits/cerven_alt_gilt.png",
+        "scale_strip": "assets/suits/cerven_scale_strip.png"
+      },
+      "status": "AWAITING_OWNER_REVIEW"
+    },
+    {
+      "id": "gula",
+      "name_en": "Bells (Gu\u013ea)",
+      "private_raw_path": "assets_raw_human/suits/gula_raw.jpg",
+      "private_raw_sha256": "57e79fce5e7c630ef2355f861e958535c701bbd8e7aa5326c25ce9eeef244faf",
+      "processing_stats": {
+        "source_w": 518,
+        "source_h": 554,
+        "work_w": 718,
+        "work_h": 768,
+        "crop_box": [
+          0,
+          0,
+          718,
+          768
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_gula.png",
+      "gallery_files": {
+        "current": "assets/suits/gula_current.png",
+        "original_review": "assets/suits/gula_original_review.jpg",
+        "cleaned_ink": "assets/suits/gula_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/gula_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/gula_candidate_wash.png",
+        "candidate_transparent": "assets/suits/gula_candidate_transparent.png",
+        "alt_gilt": "assets/suits/gula_alt_gilt.png",
+        "scale_strip": "assets/suits/gula_scale_strip.png"
+      },
+      "status": "AWAITING_OWNER_REVIEW"
+    }
+  ],
+  "characters_exp": [
+    {
+      "id": "exp_zdislava",
+      "source_body": "assets/characters/25d/exp_zdislava_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "High",
+      "recommended_action": "Artist Paint-Over / Redraw",
+      "gallery_sheet": "assets/characters/exp_zdislava_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_tommy_twohats",
+      "source_body": "assets/characters/25d/exp_tommy_twohats_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "High",
+      "recommended_action": "Artist Paint-Over",
+      "gallery_sheet": "assets/characters/exp_tommy_twohats_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_vexillus",
+      "source_body": "assets/characters/25d/exp_vexillus_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "High",
+      "recommended_action": "Artist Paint-Over",
+      "gallery_sheet": "assets/characters/exp_vexillus_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_ptolemos",
+      "source_body": "assets/characters/25d/exp_ptolemos_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_ptolemos_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_vaelen",
+      "source_body": "assets/characters/25d/exp_vaelen_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_vaelen_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_barnabas",
+      "source_body": "assets/characters/25d/exp_barnabas_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_barnabas_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_barnacle_bob",
+      "source_body": "assets/characters/25d/exp_barnacle_bob_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Low-Medium",
+      "recommended_action": "Minor Cleanup / Review",
+      "gallery_sheet": "assets/characters/exp_barnacle_bob_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_unnamed_scribe",
+      "source_body": "assets/characters/25d/exp_unnamed_scribe_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_unnamed_scribe_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    }
+  ],
+  "maps": [
+    {
+      "id": "region_stredovek",
+      "title": "Medieval Europe (Stredovek)",
+      "source_asset": "assets/maps/region_stredovek.png",
+      "dimensions": [
+        1376,
+        768
+      ],
+      "current_review": "assets/maps/region_stredovek_current.jpg",
+      "audit_overlay": "assets/maps/region_stredovek_audit_overlay.jpg",
+      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
+    },
+    {
+      "id": "region_rim",
+      "title": "Imperial Rome (\u0158\u00edm)",
+      "source_asset": "assets/maps/region_rim.png",
+      "dimensions": [
+        1376,
+        768
+      ],
+      "current_review": "assets/maps/region_rim_current.jpg",
+      "audit_overlay": "assets/maps/region_rim_audit_overlay.jpg",
+      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
+    },
+    {
+      "id": "region_antika",
+      "title": "Ancient Egypt & Mediterranean (Antika)",
+      "source_asset": "assets/maps/region_antika.png",
+      "dimensions": [
+        1376,
+        768
+      ],
+      "current_review": "assets/maps/region_antika_current.jpg",
+      "audit_overlay": "assets/maps/region_antika_audit_overlay.jpg",
+      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
+    }
+  ],
+  "relics": {
+    "count": 10,
+    "contact_sheet": "assets/relics/relics_contact_sheet.png",
+    "items": [
+      {
+        "id": "TRELIC_ASH_GLASS",
+        "source_asset": "assets/relics/TRELIC_ASH_GLASS.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_BLOOD_SEAL",
+        "source_asset": "assets/relics/TRELIC_BLOOD_SEAL.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_CENSER",
+        "source_asset": "assets/relics/TRELIC_CENSER.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_GOLD_SCALES",
+        "source_asset": "assets/relics/TRELIC_GOLD_SCALES.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_HOLLOW_MASK",
+        "source_asset": "assets/relics/TRELIC_HOLLOW_MASK.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_IRON_CHAIN",
+        "source_asset": "assets/relics/TRELIC_IRON_CHAIN.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_PHOENIX_BOX",
+        "source_asset": "assets/relics/TRELIC_PHOENIX_BOX.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_SOUL_BELL",
+        "source_asset": "assets/relics/TRELIC_SOUL_BELL.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_STAR_BOW",
+        "source_asset": "assets/relics/TRELIC_STAR_BOW.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_WAR_HORN",
+        "source_asset": "assets/relics/TRELIC_WAR_HORN.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      }
+    ]
+  }
+}
