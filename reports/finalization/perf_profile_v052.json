@@ -1,0 +1,102 @@
+[
+	{
+		"avg_ms": 5.55,
+		"draw_calls": 54,
+		"fps": 34.0,
+		"load_ms": 33.7,
+		"p50_ms": 5.56,
+		"p95_ms": 5.65,
+		"scene": "MainMenu",
+		"vram_mb": 343.9
+	},
+	{
+		"avg_ms": 5.45,
+		"draw_calls": 1471,
+		"fps": 34.0,
+		"load_ms": 198.0,
+		"p50_ms": 5.55,
+		"p95_ms": 6.57,
+		"scene": "OptionsModal",
+		"vram_mb": 383.0
+	},
+	{
+		"avg_ms": 5.69,
+		"draw_calls": 246,
+		"fps": 83.0,
+		"load_ms": 355.0,
+		"p50_ms": 5.56,
+		"p95_ms": 5.71,
+		"scene": "GlobalAtlas",
+		"vram_mb": 446.5
+	},
+	{
+		"avg_ms": 5.55,
+		"draw_calls": 390,
+		"fps": 83.0,
+		"load_ms": 317.7,
+		"p50_ms": 5.56,
+		"p95_ms": 5.67,
+		"scene": "Region_antika",
+		"vram_mb": 516.9
+	},
+	{
+		"avg_ms": 5.55,
+		"draw_calls": 472,
+		"fps": 83.0,
+		"load_ms": 216.9,
+		"p50_ms": 5.55,
+		"p95_ms": 5.66,
+		"scene": "Region_rim",
+		"vram_mb": 533.1
+	},
+	{
+		"avg_ms": 5.55,
+		"draw_calls": 352,
+		"fps": 85.0,
+		"load_ms": 233.7,
+		"p50_ms": 5.54,
+		"p95_ms": 5.66,
+		"scene": "Region_stredovek",
+		"vram_mb": 551.8
+	},
+	{
+		"avg_ms": 5.55,
+		"draw_calls": 198,
+		"fps": 85.0,
+		"load_ms": 122.4,
+		"p50_ms": 5.57,
+		"p95_ms": 5.66,
+		"scene": "Region_objavy",
+		"vram_mb": 554.8
+	},
+	{
+		"avg_ms": 5.55,
+		"draw_calls": 287,
+		"fps": 89.0,
+		"load_ms": 166.9,
+		"p50_ms": 5.56,
+		"p95_ms": 5.63,
+		"scene": "Region_prohibicia",
+		"vram_mb": 569.8
+	},
+	{
+		"avg_ms": 6.06,
+		"draw_calls": 791,
+		"fps": 31.0,
+		"load_ms": 857.2,
+		"p50_ms": 5.97,
+		"p95_ms": 7.29,
+		"scene": "BattleActive",
+		"vram_mb": 848.2
+	},
+	{
+		"avg_ms": 5.52,
+		"draw_calls": 772,
+		"fps": 63.0,
+		"load_ms": 73.6,
+		"p50_ms": 5.53,
+		"p95_ms": 5.96,
+		"scene": "TutorialColdEntry",
+		"vram_mb": 838.5
+	}
+]

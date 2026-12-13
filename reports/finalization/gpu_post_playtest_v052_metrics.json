@@ -1,0 +1,86 @@
+[
+	{
+		"draw_calls": 66,
+		"fps": 4.0,
+		"res": "1920x1080",
+		"scene": "lobby_main_menu",
+		"vram_mb": 366.9
+	},
+	{
+		"draw_calls": 246,
+		"fps": 66.0,
+		"res": "1920x1080",
+		"scene": "global_atlas",
+		"vram_mb": 430.7
+	},
+	{
+		"draw_calls": 425,
+		"fps": 44.0,
+		"res": "1920x1080",
+		"scene": "region_antika",
+		"vram_mb": 501.1
+	},
+	{
+		"draw_calls": 762,
+		"fps": 44.0,
+		"res": "1920x1080",
+		"scene": "region_rim",
+		"vram_mb": 517.3
+	},
+	{
+		"draw_calls": 376,
+		"fps": 44.0,
+		"res": "1920x1080",
+		"scene": "region_stredovek",
+		"vram_mb": 536.0
+	},
+	{
+		"draw_calls": 184,
+		"fps": 58.0,
+		"res": "1920x1080",
+		"scene": "region_objavy",
+		"vram_mb": 539.2
+	},
+	{
+		"draw_calls": 292,
+		"fps": 58.0,
+		"res": "1920x1080",
+		"scene": "region_prohibicia",
+		"vram_mb": 554.1
+	},
+	{
+		"draw_calls": 827,
+		"fps": 1.0,
+		"res": "1920x1080",
+		"scene": "battle_active",
+		"vram_mb": 813.6
+	},
+	{
+		"draw_calls": 821,
+		"fps": 1.0,
+		"res": "1920x1080",
+		"scene": "battle_victory",
+		"vram_mb": 813.6
+	},
+	{
+		"draw_calls": 948,
+		"fps": 137.0,
+		"res": "1920x1080",
+		"scene": "battle_tutorial",
+		"vram_mb": 803.9
+	},
+	{
+		"draw_calls": 418,
+		"fps": 137.0,
+		"res": "1920x1080",
+		"scene": "deck_builder",
+		"vram_mb": 805.4
+	},
+	{
+		"draw_calls": 662,
+		"fps": 137.0,
+		"res": "1920x1080",
+		"scene": "peddler_shop",
+		"vram_mb": 837.5
+	}
+]

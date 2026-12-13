@@ -113,8 +113,9 @@ func _run() -> void:
 	var samples: Array[Dictionary] = []
 
 	# 1. Main Menu / Tavern Lobby
+	app.set("splash_skipped", true)
 	app.call("_switch_to", app.ScreenState.MAIN_MENU)
-	await _wait_frames(24)
+	await _wait_frames(52)
 	samples.append(_sample("lobby_main_menu"))
 	await _capture("%s_01_lobby_menu.jpg" % tag)
 
