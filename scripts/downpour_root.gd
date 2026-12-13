@@ -7,6 +7,7 @@ extends Node
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
 const LANDMARK_WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdshader")
 const LANDMARK_OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
@@ -267,6 +268,7 @@ var menu_icons_tex: Texture2D
 
 # 3D Top-Down Mapa Kampane
 var world_3d_root: Node3D
+var _world_3d_built: bool = false
 var world_env_node: WorldEnvironment
 var world_map_env: Environment
 var world_sun_light: DirectionalLight3D
@@ -1285,11 +1287,10 @@ func _ready() -> void:
 
 	_build_splash_screen()
 	_build_main_menu()
-	_build_3d_world()
 	_build_3d_hud()
 
-	# Lazy instantiation in v0.4.2: regional_map_25d, pirate_ocean_map_3d, and battle_3d
-	# are constructed on first demand via _ensure_*() instead of pinning RAM at startup.
+	# Lazy instantiation in v0.4.2 + v0.5.0 perf recovery:
+	# world_3d_root, regional_map_25d, pirate_ocean_map_3d, and battle_3d are constructed on first demand.
 
 	# Lazy builders replace eager regional/ocean/battle construction at t=0.
 	# Access via `regional_map_25d`, `pirate_ocean_map_3d`, or `battle_3d` getters stays transparent.
@@ -1310,10 +1311,22 @@ func _ready() -> void:
 	comic_layer.add_child(comic_player)
 	comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
 	comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
+	comic_player.scene_finished.connect(func(_sid: String):
+		if is_instance_valid(world_3d_root):
+			world_3d_root.visible = (current_screen == ScreenState.WORLD_3D)
+	)
 
 	_apply_audio_state()
 	# Startup opens directly with the Fujira Studios intro + Fujira Studios sound
 	_switch_to(ScreenState.SPLASH)
+
+func _ensure_world_3d() -> void:
+	if _world_3d_built and is_instance_valid(world_3d_root):
+		return
+	_world_3d_built = true
+	_build_3d_world()
+	_refresh_era_storm_clouds()
+
 
 func _ensure_regional_map_25d() -> RegionalMap25D:
 	if is_instance_valid(_regional_map_25d_inst):
@@ -1569,12 +1582,16 @@ func _switch_to(next_state: ScreenState) -> void:
 
 	var in_map := (next_state == ScreenState.WORLD_3D)
 	var in_region := (next_state == ScreenState.REGION_MAP)
-	world_3d_root.visible = in_map
-	world_3d_root.process_mode = Node.PROCESS_MODE_INHERIT if in_map else Node.PROCESS_MODE_DISABLED
+	if in_map:
+		_ensure_world_3d()
+	if is_instance_valid(world_3d_root):
+		world_3d_root.visible = in_map
+		world_3d_root.process_mode = Node.PROCESS_MODE_INHERIT if in_map else Node.PROCESS_MODE_DISABLED
 	if map_woodcut_layer:
 		map_woodcut_layer.visible = in_map
 	hud_3d_control.visible = in_map
-	cam_3d.current = in_map
+	if is_instance_valid(cam_3d):
+		cam_3d.current = in_map
 	if is_instance_valid(_regional_map_25d_inst):
 		var reg_vis := in_region and active_region_era_id != "objavy"
 		_regional_map_25d_inst.visible = reg_vis
@@ -2029,6 +2046,8 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 			fn.call()
 	conn_arr.append(handler)
 	comic_player.scene_finished.connect(handler)
+	if is_instance_valid(world_3d_root):
+		world_3d_root.visible = false
 	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
 
 
@@ -5458,6 +5477,7 @@ func _build_3d_world() -> void:
 	g_mat.set_shader_parameter("hatch_strength", 0.46)
 	g_mat.set_shader_parameter("grid_strength", 0.26)
 	ground.material_override = g_mat
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_3d_root.add_child(ground)
 
 	var outer := MeshInstance3D.new()
@@ -5476,12 +5496,15 @@ func _build_3d_world() -> void:
 	o_mat.set_shader_parameter("hatch_strength", 0.54)
 	o_mat.set_shader_parameter("grid_strength", 0.0)
 	outer.material_override = o_mat
+	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_3d_root.add_child(outer)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	var half := MAP_SIZE * 0.5
-	# Husto zoskupené vonkajšie štíty & hustý les na okrajoch (nikde žiadne prázdne miesto!)
+	# Batched MultiMesh mountains, trees, and rocks (replaces ~2,050 individual shadow-casting nodes)
+	var mountain_transforms: Array[Array] = [[], [], []]
+	var mountain_colors: Array[Array] = [[], [], []]
 	for i in range(68):
 		var side_m := i % 4
 		var mx := 0.0
@@ -5495,8 +5518,60 @@ func _build_3d_world() -> void:
 			mx = -half - rng.randf_range(0.5, 13.5); mz = rng.randf_range(-span_m, span_m)
 		else:
 			mx = half + rng.randf_range(0.5, 13.5); mz = rng.randf_range(-span_m, span_m)
-		_spawn_3d_mountain(Vector3(mx, 0, mz), rng.randf_range(3.6, 7.6), i)
-	# Hranicný tmavozelený les mimo hracej plochy
+		var mh := rng.randf_range(3.6, 7.6)
+		var mpos := Vector3(mx, 0.0, mz)
+		var m_rot_y := rng.randf() * TAU
+		var m_basis := Basis(Vector3.UP, m_rot_y)
+		var peak_offsets := [
+			{"off": Vector3.ZERO, "scale": mh / 5.2},
+			{"off": Vector3(mh * 0.36, 0.0, mh * 0.14), "scale": (mh * 0.72) / 4.0},
+			{"off": Vector3(-mh * 0.30, 0.0, -mh * 0.22), "scale": (mh * 0.58) / 3.2},
+		]
+		var tint_c := Color(0.75, 0.70, 0.65).lerp(Color(1.0, 0.94, 0.88), rng.randf())
+		for pk_i in range(3):
+			var po: Dictionary = peak_offsets[pk_i]
+			var s_f := float(po["scale"])
+			var wpos := mpos + m_basis * (po["off"] as Vector3)
+			var xf := Transform3D(m_basis.scaled(Vector3(s_f, s_f, s_f)), wpos)
+			mountain_transforms[pk_i].append(xf)
+			mountain_colors[pk_i].append(tint_c)
+
+	var rock_tex := Toon.tex("res://assets/map/mountain_rock.png")
+	var m_shared_mat := ShaderMaterial.new()
+	m_shared_mat.shader = MOUNTAIN_SHADER
+	m_shared_mat.set_shader_parameter("rock_tint", Color(0.31, 0.26, 0.22))
+	if rock_tex:
+		m_shared_mat.set_shader_parameter("rock_tex", rock_tex)
+	m_shared_mat.set_shader_parameter("peak_height", 5.2)
+	m_shared_mat.set_shader_parameter("snow_line_ratio", 0.64)
+	m_shared_mat.set_shader_parameter("snow_col", Color(0.76, 0.70, 0.58))
+	m_shared_mat.set_shader_parameter("shadow_tint", Color(0.08, 0.06, 0.07))
+	var proto_specs := [
+		_build_jagged_peak_mesh(5.2 * 0.65 * 0.12, 5.2 * 0.65, 5.2, 11, 7),
+		_build_jagged_peak_mesh(4.0 * 0.48 * 0.12, 4.0 * 0.48, 4.0, 11, 15),
+		_build_jagged_peak_mesh(3.2 * 0.44 * 0.12, 3.2 * 0.44, 3.2, 11, 23),
+	]
+	for pk_i in range(3):
+		var tlist: Array = mountain_transforms[pk_i]
+		if tlist.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = proto_specs[pk_i]
+		mm.instance_count = tlist.size()
+		for mi_idx in range(tlist.size()):
+			mm.set_instance_transform(mi_idx, tlist[mi_idx])
+			mm.set_instance_color(mi_idx, mountain_colors[pk_i][mi_idx])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "WorldMountainsMM_%d" % pk_i
+		mmi.multimesh = mm
+		mmi.material_override = m_shared_mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_3d_root.add_child(mmi)
+
+	var tree_transforms: Array[Transform3D] = []
+	var tree_colors: Array[Color] = []
 	for i in range(150):
 		var side_pick := i % 4
 		var bx := 0.0
@@ -5509,24 +5584,90 @@ func _build_3d_world() -> void:
 			bx = rng.randf_range(-half - 14, -half - 0.5); bz = rng.randf_range(-half, half)
 		else:
 			bx = rng.randf_range(half + 0.5, half + 14); bz = rng.randf_range(-half, half)
-		_spawn_3d_tree(Vector3(bx, 0, bz), rng.randf_range(1.1, 1.95))
+		var sf := rng.randf_range(1.1, 1.95)
+		tree_transforms.append(Transform3D(Basis().scaled(Vector3.ONE * sf), Vector3(bx, 0.0, bz)))
+		tree_colors.append(Color(0.88, 0.85, 0.74).lerp(Color(1.02, 0.98, 0.86), rng.randf()))
 
 	for i in range(260):
 		var t_pos := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
 		if _dist_to_any_era(t_pos) < 4.3 or _on_path_or_river(t_pos) or _near_sheep_pasture(t_pos, 2.8):
 			continue
-		_spawn_3d_tree(t_pos, rng.randf_range(0.85, 1.45))
+		var sf2 := rng.randf_range(0.85, 1.45)
+		tree_transforms.append(Transform3D(Basis().scaled(Vector3.ONE * sf2), t_pos))
+		tree_colors.append(Color(0.88, 0.85, 0.74).lerp(Color(1.02, 0.98, 0.86), rng.randf()))
 		if i % 6 == 0:
 			for sub_t in range(2):
 				var off := Vector3(rng.randf_range(-1.45, 1.45), 0.0, rng.randf_range(-1.45, 1.45))
 				var g_pos := t_pos + off
 				if absf(g_pos.x) <= half and absf(g_pos.z) <= half and _dist_to_any_era(g_pos) >= 4.2 and not _on_path_or_river(g_pos) and not _near_sheep_pasture(g_pos, 2.6):
-					_spawn_3d_tree(g_pos, rng.randf_range(0.68, 1.18))
+					var sf3 := rng.randf_range(0.68, 1.18)
+					tree_transforms.append(Transform3D(Basis().scaled(Vector3.ONE * sf3), g_pos))
+					tree_colors.append(Color(0.88, 0.85, 0.74).lerp(Color(1.02, 0.98, 0.86), rng.randf()))
+
+	if not tree_transforms.is_empty():
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.060; trunk_mesh.bottom_radius = 0.105; trunk_mesh.height = 0.56; trunk_mesh.radial_segments = 6
+		var trunk_mm := MultiMesh.new()
+		trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
+		trunk_mm.mesh = trunk_mesh
+		trunk_mm.instance_count = tree_transforms.size()
+		for ti in range(tree_transforms.size()):
+			var b_xf := tree_transforms[ti]
+			trunk_mm.set_instance_transform(ti, Transform3D(b_xf.basis, b_xf.origin + b_xf.basis * Vector3(0.0, 0.28, 0.0)))
+		var trunk_mmi := MultiMeshInstance3D.new()
+		trunk_mmi.name = "WorldTreeTrunksMM"
+		trunk_mmi.multimesh = trunk_mm
+		trunk_mmi.material_override = Toon.mat(Color(0.22, 0.15, 0.10), "res://assets/table/wood.png", 0.015)
+		trunk_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_3d_root.add_child(trunk_mmi)
+
+		var leaf_shared_mat := Toon.mat(Color.WHITE, "res://assets/map/tree_foliage.png", 0.015, Vector2(2.0, 2.0))
+		for k in range(3):
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.025
+			cm.bottom_radius = 0.58 - float(k) * 0.14
+			cm.height = 0.86 - float(k) * 0.10
+			cm.radial_segments = 9
+			var cone_mm := MultiMesh.new()
+			cone_mm.transform_format = MultiMesh.TRANSFORM_3D
+			cone_mm.use_colors = true
+			cone_mm.mesh = cm
+			cone_mm.instance_count = tree_transforms.size()
+			var rot_k := Basis(Vector3.UP, deg_to_rad(float(k) * 24.0))
+			var y_off := 0.80 + float(k) * 0.42
+			for ti in range(tree_transforms.size()):
+				var b_xf := tree_transforms[ti]
+				cone_mm.set_instance_transform(ti, Transform3D(b_xf.basis * rot_k, b_xf.origin + b_xf.basis * Vector3(0.0, y_off, 0.0)))
+				cone_mm.set_instance_color(ti, tree_colors[ti])
+			var cone_mmi := MultiMeshInstance3D.new()
+			cone_mmi.name = "WorldTreeConesMM_%d" % k
+			cone_mmi.multimesh = cone_mm
+			cone_mmi.material_override = leaf_shared_mat
+			cone_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			world_3d_root.add_child(cone_mmi)
+
+	var rock_transforms: Array[Transform3D] = []
 	for i in range(45):
 		var r_pos := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
 		if _dist_to_any_era(r_pos) < 3.6 or _on_path_or_river(r_pos) or _near_sheep_pasture(r_pos, 2.2):
 			continue
-		_spawn_3d_rock(r_pos, rng.randf_range(0.35, 0.75))
+		var r_sf := rng.randf_range(0.35, 0.75)
+		rock_transforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * r_sf), r_pos + Vector3(0, 0.16 * r_sf, 0)))
+	if not rock_transforms.is_empty():
+		var sph := SphereMesh.new()
+		sph.radius = 0.65; sph.height = 0.72; sph.radial_segments = 6; sph.rings = 3
+		var rock_mm := MultiMesh.new()
+		rock_mm.transform_format = MultiMesh.TRANSFORM_3D
+		rock_mm.mesh = sph
+		rock_mm.instance_count = rock_transforms.size()
+		for ri in range(rock_transforms.size()):
+			rock_mm.set_instance_transform(ri, rock_transforms[ri])
+		var rock_mmi := MultiMeshInstance3D.new()
+		rock_mmi.name = "WorldRocksMM"
+		rock_mmi.multimesh = rock_mm
+		rock_mmi.material_override = Toon.mat(Color(0.30, 0.26, 0.22), "res://assets/map/mountain_rock.png", 0.03, Vector2(1.2, 1.2))
+		rock_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_3d_root.add_child(rock_mmi)
 	_spawn_border_clouds(rng, half)
 	_spawn_map_mist(rng, half)
 	_spawn_river_flow()
@@ -5588,22 +5729,39 @@ func _spawn_river_flow() -> void:
 	drop_mesh.radial_segments = 8
 	drop_mesh.rings = 4
 
+	var aqua_xforms: Array[Transform3D] = []
+	var glint_xforms: Array[Transform3D] = []
+	var aqua_indices: Array[int] = []
+	var glint_indices: Array[int] = []
 	for i in range(44):
-		var rip := MeshInstance3D.new()
 		var is_glint := (i % 3 == 0)
-		rip.mesh = drop_mesh
-		rip.material_override = glint_mat if is_glint else aqua_mat
 		var base_scale := Vector3(0.48, 0.10, 2.2) if is_glint else Vector3(0.75, 0.10, 3.1)
-		rip.scale = base_scale
-		world_3d_root.add_child(rip)
+		var mm_slot := glint_xforms.size() if is_glint else aqua_xforms.size()
+		if is_glint:
+			glint_xforms.append(Transform3D.IDENTITY)
+		else:
+			aqua_xforms.append(Transform3D.IDENTITY)
 		map_river_ripples.append({
-			"node": rip,
+			"is_glint": is_glint,
+			"slot": mm_slot,
 			"base_scale": base_scale,
 			"v": fmod(float(i) / 44.0 + fmod(float(i) * 0.11, 0.04), 1.0),
 			"lane": lerpf(-0.92, 0.92, fmod(float(i) * 0.41, 1.0)),
 			"spd": lerpf(0.032, 0.052, fmod(float(i) * 0.23, 1.0)),
 			"phase": float(i) * 0.9,
 		})
+	var aqua_mmi := MultiMeshInstance3D.new()
+	aqua_mmi.name = "RiverAquaMM"
+	var aqua_mm := MultiMesh.new(); aqua_mm.transform_format = MultiMesh.TRANSFORM_3D; aqua_mm.mesh = drop_mesh; aqua_mm.instance_count = aqua_xforms.size()
+	aqua_mmi.multimesh = aqua_mm; aqua_mmi.material_override = aqua_mat; aqua_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_3d_root.add_child(aqua_mmi)
+	var glint_mmi := MultiMeshInstance3D.new()
+	glint_mmi.name = "RiverGlintMM"
+	var glint_mm := MultiMesh.new(); glint_mm.transform_format = MultiMesh.TRANSFORM_3D; glint_mm.mesh = drop_mesh; glint_mm.instance_count = glint_xforms.size()
+	glint_mmi.multimesh = glint_mm; glint_mmi.material_override = glint_mat; glint_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_3d_root.add_child(glint_mmi)
+	world_3d_root.set_meta("river_aqua_mm", aqua_mm)
+	world_3d_root.set_meta("river_glint_mm", glint_mm)
 
 func _spawn_map_wildlife() -> void:
 	map_sheep_actors.clear()
@@ -5618,12 +5776,16 @@ func _spawn_map_wildlife() -> void:
 		sheep.scale = Vector3.ONE * 0.58
 		world_3d_root.add_child(sheep)
 
-		# Nadýchané telo zo 3 vlnených gúľ
+		# Nadýchané telo zo 3 vlnených gúľ (merged, no shadow pass)
+		var wool_root := Node3D.new()
+		sheep.add_child(wool_root)
 		for boff in [Vector3(0.0, 0.34, 0.0), Vector3(-0.12, 0.32, 0.08), Vector3(0.11, 0.33, -0.07)]:
 			var w := MeshInstance3D.new()
 			var ws := SphereMesh.new(); ws.radius = 0.28; ws.height = 0.48
 			w.mesh = ws; w.position = boff; w.material_override = wool_mat
-			sheep.add_child(w)
+			w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			wool_root.add_child(w)
+		MeshBatchHelper.merge_static_meshes(wool_root, false)
 
 		var head_piv := Node3D.new()
 		head_piv.position = Vector3(0.0, 0.38, 0.28)
@@ -5632,12 +5794,14 @@ func _spawn_map_wildlife() -> void:
 		var hd := MeshInstance3D.new()
 		var hs := SphereMesh.new(); hs.radius = 0.14; hs.height = 0.28
 		hd.mesh = hs; hd.position = Vector3(0.0, 0.02, 0.08); hd.material_override = face_mat
+		hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		head_piv.add_child(hd)
 
 		for e_s in [-1.0, 1.0]:
 			var ear := MeshInstance3D.new()
 			var eb := BoxMesh.new(); eb.size = Vector3(0.12, 0.05, 0.06)
 			ear.mesh = eb; ear.position = Vector3(e_s * 0.14, 0.05, 0.04); ear.rotation_degrees.z = -e_s * 22.0; ear.material_override = face_mat
+			ear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			head_piv.add_child(ear)
 
 		var legs: Array[MeshInstance3D] = []
@@ -5646,6 +5810,7 @@ func _spawn_map_wildlife() -> void:
 				var leg := MeshInstance3D.new()
 				var lc := CylinderMesh.new(); lc.top_radius = 0.04; lc.bottom_radius = 0.035; lc.height = 0.26
 				leg.mesh = lc; leg.position = Vector3(lx, 0.13, lz); leg.material_override = face_mat
+				leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				sheep.add_child(leg)
 				legs.append(leg)
 
@@ -5663,6 +5828,8 @@ func _spawn_border_clouds(rng: RandomNumberGenerator, half: float) -> void:
 	map_cloud_nodes.clear()
 	var cloud_top_mat := Toon.mat(Color(0.26, 0.23, 0.20), "", 0.012, Vector2.ONE, Color(0.06, 0.05, 0.05))
 	var cloud_under_mat := Toon.mat(Color(0.13, 0.11, 0.11), "", 0.012, Vector2.ONE, Color(0.03, 0.025, 0.03))
+	var top_xforms: Array[Transform3D] = []
+	var under_xforms: Array[Transform3D] = []
 	# Toned-down perimeter clouds pushed strictly outside the map border so the map is 100% clear!
 	for i in range(36):
 		var side := i % 4
@@ -5682,32 +5849,52 @@ func _spawn_border_clouds(rng: RandomNumberGenerator, half: float) -> void:
 		else:
 			px = half + d_off; pz = rng.randf_range(-span, span)
 
-		var c_root := Node3D.new()
 		var py := rng.randf_range(2.2, 4.2) + float(tier) * 0.45
-		c_root.position = Vector3(px, py, pz)
-		c_root.scale = Vector3.ONE * (0.65 + float(tier) * 0.25)
-		c_root.set_meta("base_pos", Vector3(px, py, pz))
-		c_root.set_meta("phase", rng.randf_range(0.0, TAU))
-		c_root.set_meta("drift_spd", rng.randf_range(0.22, 0.48))
-		world_3d_root.add_child(c_root)
-
+		var c_base := Vector3(px, py, pz)
+		var c_scale := 0.65 + float(tier) * 0.25
+		# Consume RNG in exact original sequence for deterministic map look
+		var _ph := rng.randf_range(0.0, TAU)
+		var _ds := rng.randf_range(0.22, 0.48)
 		var puffs := rng.randi_range(3, 5)
 		for k in range(puffs):
-			var puff := MeshInstance3D.new()
-			var sp := SphereMesh.new()
 			var r := rng.randf_range(1.0, 1.8) if k < 2 else rng.randf_range(0.75, 1.25)
-			sp.radius = r
-			sp.height = r * 1.15
-			sp.radial_segments = 10
-			sp.rings = 6
-			puff.mesh = sp
-			puff.material_override = cloud_top_mat if k < 2 else cloud_under_mat
 			var off_x := (float(k) - float(puffs - 1) * 0.5) * 1.05 + rng.randf_range(-0.25, 0.25)
 			var off_y := (0.35 if k < 2 else rng.randf_range(-0.12, 0.22))
 			var off_z := rng.randf_range(-0.55, 0.55)
-			puff.position = Vector3(off_x, off_y, off_z)
-			c_root.add_child(puff)
-		map_cloud_nodes.append(c_root)
+			var xf := Transform3D(Basis.from_scale(Vector3.ONE * (r * c_scale)), c_base + Vector3(off_x, off_y, off_z) * c_scale)
+			if k < 2:
+				top_xforms.append(xf)
+			else:
+				under_xforms.append(xf)
+
+	var cloud_sp := SphereMesh.new()
+	cloud_sp.radius = 1.0
+	cloud_sp.height = 1.15
+	cloud_sp.radial_segments = 10
+	cloud_sp.rings = 6
+	for band in [
+		{"name": "BorderCloudTopMM", "mat": cloud_top_mat, "xforms": top_xforms, "phase": 0.0, "spd": 0.34},
+		{"name": "BorderCloudUnderMM", "mat": cloud_under_mat, "xforms": under_xforms, "phase": 1.9, "spd": 0.26},
+	]:
+		var xfs: Array = band["xforms"]
+		if xfs.is_empty():
+			continue
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = str(band["name"])
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.material_override = band["mat"]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = cloud_sp
+		mm.instance_count = xfs.size()
+		for idx in range(xfs.size()):
+			mm.set_instance_transform(idx, xfs[idx])
+		mmi.multimesh = mm
+		mmi.set_meta("base_pos", Vector3.ZERO)
+		mmi.set_meta("phase", float(band["phase"]))
+		mmi.set_meta("drift_spd", float(band["spd"]))
+		world_3d_root.add_child(mmi)
+		map_cloud_nodes.append(mmi)
 
 func _spawn_map_mist(rng: RandomNumberGenerator, half: float) -> void:
 	map_mist_sheets.clear()
@@ -5734,6 +5921,7 @@ func _spawn_map_mist(rng: RandomNumberGenerator, half: float) -> void:
 		qm.size = Vector2(w_sz, w_sz * rng.randf_range(0.65, 1.15))
 		sheet.mesh = qm
 		sheet.material_override = mist_mat
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var bx := rng.randf_range(-half * 0.88, half * 0.88)
 		var bz := rng.randf_range(-half * 0.88, half * 0.88)
 		var by := rng.randf_range(0.32, 0.92)
@@ -5764,6 +5952,8 @@ func _spawn_era_trail_markers() -> void:
 	var ring_m := CylinderMesh.new()
 	ring_m.top_radius = 0.185; ring_m.bottom_radius = 0.205; ring_m.height = 0.018; ring_m.radial_segments = 10
 
+	var ring_pts_mm: Array[Vector3] = []
+	var wax_pts_mm: Array[Vector3] = []
 	for seg in segments:
 		var p0: Vector3 = seg["a"]
 		var p1: Vector3 = seg["ctrl"]
@@ -5773,16 +5963,24 @@ func _spawn_era_trail_markers() -> void:
 			var t := float(k) / float(steps - 1)
 			var omt := 1.0 - t
 			var pt := p0 * (omt * omt) + p1 * (2.0 * omt * t) + p2 * (t * t)
-			var base_ring := MeshInstance3D.new()
-			base_ring.mesh = ring_m; base_ring.material_override = rim_mat
-			base_ring.position = Vector3(pt.x, 0.022, pt.z)
-			world_3d_root.add_child(base_ring)
-			var wax := MeshInstance3D.new()
-			wax.mesh = dot_m; wax.material_override = wax_mat
-			wax.position = Vector3(pt.x, 0.032, pt.z)
-			world_3d_root.add_child(wax)
-			map_trail_beads.append(base_ring)
-			map_trail_beads.append(wax)
+			ring_pts_mm.append(Vector3(pt.x, 0.022, pt.z))
+			wax_pts_mm.append(Vector3(pt.x, 0.032, pt.z))
+	var rings_mmi := MultiMeshInstance3D.new()
+	rings_mmi.name = "TrailBaseRingsMM"
+	var rings_mm := MultiMesh.new(); rings_mm.transform_format = MultiMesh.TRANSFORM_3D; rings_mm.mesh = ring_m; rings_mm.instance_count = ring_pts_mm.size()
+	for bi in range(ring_pts_mm.size()):
+		rings_mm.set_instance_transform(bi, Transform3D(Basis.IDENTITY, ring_pts_mm[bi]))
+	rings_mmi.multimesh = rings_mm; rings_mmi.material_override = rim_mat; rings_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_3d_root.add_child(rings_mmi)
+	var wax_mmi := MultiMeshInstance3D.new()
+	wax_mmi.name = "TrailWaxDotsMM"
+	var wax_mm := MultiMesh.new(); wax_mm.transform_format = MultiMesh.TRANSFORM_3D; wax_mm.mesh = dot_m; wax_mm.instance_count = wax_pts_mm.size()
+	for bi in range(wax_pts_mm.size()):
+		wax_mm.set_instance_transform(bi, Transform3D(Basis.IDENTITY, wax_pts_mm[bi]))
+	wax_mmi.multimesh = wax_mm; wax_mmi.material_override = wax_mat; wax_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_3d_root.add_child(wax_mmi)
+	map_trail_beads.append(rings_mmi)
+	map_trail_beads.append(wax_mmi)
 
 
 func _spawn_roadside_waystones(rng: RandomNumberGenerator) -> void:
@@ -5814,12 +6012,15 @@ func _spawn_roadside_waystones(rng: RandomNumberGenerator) -> void:
 		pillar.mesh = stone_mesh
 		pillar.position.y = 0.26
 		pillar.material_override = stone_mat
+		pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		post.add_child(pillar)
 		var lamp := MeshInstance3D.new()
 		lamp.mesh = cap_mesh
 		lamp.position.y = 0.58
 		lamp.material_override = lantern_mat
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		post.add_child(lamp)
+		MeshBatchHelper.merge_static_meshes(post, false)
 		world_3d_root.add_child(post)
 
 const MAP_SIZE := 40.0
@@ -5986,6 +6187,8 @@ func _apply_landmark_woodcut_style(root: Node3D, accent_col: Color) -> void:
 	var tex_wood := Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
 	var tex_deco := Toon.tex("res://assets/textures/map_landmarks/map_deco_facade_ink.png")
 
+	var style_cache: Dictionary = {}
+	var glow_mat_shared: StandardMaterial3D = null
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back() as Node
@@ -5997,16 +6200,18 @@ func _apply_landmark_woodcut_style(root: Node3D, accent_col: Color) -> void:
 		var low := str(mi.name).to_lower()
 
 		if "windowglow" in low:
-			var glow_m := StandardMaterial3D.new()
-			glow_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			glow_m.albedo_color = Color(1.0, 0.85, 0.42)
-			mi.material_override = glow_m
+			if glow_mat_shared == null:
+				glow_mat_shared = StandardMaterial3D.new()
+				glow_mat_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				glow_mat_shared.albedo_color = Color(1.0, 0.85, 0.42)
+			mi.material_override = glow_mat_shared
 			continue
 
 		var src_mat := mi.get_active_material(0)
 		var orig_col := Color(0.76, 0.70, 0.58)
 		if src_mat is BaseMaterial3D:
-			orig_col = (src_mat as BaseMaterial3D).albedo_color
+			var raw_c := (src_mat as BaseMaterial3D).albedo_color
+			orig_col = Color(snappedf(raw_c.r, 0.16), snappedf(raw_c.g, 0.16), snappedf(raw_c.b, 0.16))
 
 		var tex_res: Texture2D = tex_stone
 		var tint := orig_col
@@ -6091,6 +6296,14 @@ func _apply_landmark_woodcut_style(root: Node3D, accent_col: Color) -> void:
 			tint = Color(0.62, 0.58, 0.52)
 			sh_tint = Color(0.15, 0.13, 0.12)
 
+		var cache_key := "%s|%s|%s|%.3f|%.3f|%s" % [
+			tint.to_html(false), sh_tint.to_html(false), accent_col.to_html(false),
+			metal_sh, ol_thick, tex_res.resource_path if tex_res != null else ""
+		]
+		if style_cache.has(cache_key):
+			mi.material_override = style_cache[cache_key]
+			continue
+
 		var smat := ShaderMaterial.new()
 		smat.shader = LANDMARK_WOODCUT_SHADER
 		smat.set_shader_parameter("albedo_tex", tex_res)
@@ -6116,6 +6329,7 @@ func _apply_landmark_woodcut_style(root: Node3D, accent_col: Color) -> void:
 			ol.set_shader_parameter("thickness", ol_thick)
 			ol.set_shader_parameter("dist_scale", 0.0011)
 			smat.next_pass = ol
+		style_cache[cache_key] = smat
 		mi.material_override = smat
 
 
@@ -6135,6 +6349,7 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	ring.position = Vector3(0, 0.06, 0)
 	var ring_col := LialoTheme.mute_accent(era["border_col"], 0.45)
 	ring.material_override = Toon.mat(ring_col, "", 0.0, Vector2.ONE, ring_col * 0.14)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.visible = (ERAS_DATA.find(era) == selected_era_idx)
 	m_root.add_child(ring)
 	era_ring_meshes.append(ring)
@@ -6161,6 +6376,7 @@ func _spawn_era_monument(era: Dictionary) -> void:
 	disc.mesh = dm
 	disc.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	disc.material_override = Toon.mat(Color(0.86, 0.22, 0.22), "", 0.0, Vector2.ONE, Color(0.95, 0.64, 0.18) * 0.45)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	badge.add_child(disc)
 	var b_lbl := Label3D.new()
 	b_lbl.text = "✦"
@@ -6194,18 +6410,20 @@ func _spawn_era_monument(era: Dictionary) -> void:
 		{"pos": Vector3(0.58, 0.98, 0.18),  "sc": Vector3(0.86, 0.68, 0.84)},
 		{"pos": Vector3(0.0, 1.18, -0.10),  "sc": Vector3(0.90, 0.72, 0.88)},
 	]
+	var shared_puff_mesh := SphereMesh.new()
+	shared_puff_mesh.radius = 1.48
+	shared_puff_mesh.height = 2.05
+	shared_puff_mesh.radial_segments = 16
+	shared_puff_mesh.rings = 8
 	for cp in cloud_puffs:
 		var puff := MeshInstance3D.new()
-		var psph := SphereMesh.new()
-		psph.radius = 1.48
-		psph.height = 2.05
-		psph.radial_segments = 18
-		psph.rings = 10
-		puff.mesh = psph
+		puff.mesh = shared_puff_mesh
 		puff.position = cp["pos"]
 		puff.scale = cp["sc"]
 		puff.material_override = smat
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		storm.add_child(puff)
+	MeshBatchHelper.merge_static_meshes(storm, false)
 	var lock_lbl := Label3D.new()
 	lock_lbl.text = "🔒"
 	lock_lbl.font_size = 76
@@ -6244,6 +6462,7 @@ func _spawn_era_monument(era: Dictionary) -> void:
 				lm.name = "LandmarkGLB_" + era_id
 				lm.position = Vector3(0.0, 0.26, 0.0)
 				_apply_landmark_woodcut_style(lm, era["border_col"])
+				MeshBatchHelper.merge_static_meshes(lm, true, "landmark_" + era_id)
 				m_root.add_child(lm)
 				loaded = true
 	if not loaded:
@@ -7022,7 +7241,8 @@ func _build_roguelite_modals() -> void:
 	peddler_stall_viewport = SubViewport.new()
 	peddler_stall_viewport.own_world_3d = true
 	peddler_stall_viewport.transparent_bg = false
-	peddler_stall_viewport.msaa_3d = Viewport.MSAA_4X
+	peddler_stall_viewport.msaa_3d = Viewport.MSAA_2X
+	peddler_stall_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	peddler_stall_container.add_child(peddler_stall_viewport)
 
 	peddler_stall_3d = PeddlerStall3DScript.new()
@@ -7196,7 +7416,6 @@ func _build_roguelite_modals() -> void:
 	almanac_close_btn = a_close
 
 func _open_shop_modal(after_win: bool = false) -> void:
-	_preload_custom_card_faces()
 	shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en"))) if shop_offers.is_empty() else shop_offers
 	if _has_bgm("shop") and active_bgm_key != "shop":
 		_pre_shop_bgm_key = active_bgm_key
@@ -7208,6 +7427,12 @@ func _open_shop_modal(after_win: bool = false) -> void:
 	if shop_modal:
 		shop_modal.visible = false
 	if is_instance_valid(peddler_stall_container) and is_instance_valid(peddler_stall_3d):
+		if is_instance_valid(peddler_stall_viewport):
+			peddler_stall_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if is_instance_valid(world_3d_root):
+			world_3d_root.visible = false
+		if is_instance_valid(_battle_3d_inst):
+			_battle_3d_inst.visible = false
 		peddler_stall_container.visible = true
 		peddler_stall_container.move_to_front()
 		peddler_stall_3d.open_shop(shop_offers, int(run_profile.get("gold", 0)), 15, after_win, _get_font(false))
@@ -7242,8 +7467,14 @@ func _close_peddler_stall() -> void:
 	_play_sfx("ui_click")
 	if is_instance_valid(peddler_stall_3d):
 		peddler_stall_3d.close_shop()
+	if is_instance_valid(peddler_stall_viewport):
+		peddler_stall_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if is_instance_valid(peddler_stall_container):
 		peddler_stall_container.visible = false
+	if is_instance_valid(world_3d_root):
+		world_3d_root.visible = (current_screen == ScreenState.WORLD_3D)
+	if is_instance_valid(_battle_3d_inst):
+		_battle_3d_inst.visible = (current_screen == ScreenState.MATCH_3D)
 	_refresh_map_roguelite_hud()
 	_update_campaign_card(selected_era_idx)
 	if active_bgm_key == "shop":
@@ -9329,29 +9560,34 @@ func _process(delta: float) -> void:
 				var cspd: float = cld.get_meta("drift_spd", 0.4)
 				cld.position = bp + Vector3(sin(t * 0.22 * cspd + cph) * 1.6, cos(t * 0.45 + cph) * 0.22, sin(t * 0.18 + cph) * 1.1)
 
-		# Animácia prúdiacej vody v rieke (pod mostami mizne, v prúde sa trbliece!)
+		# Animácia prúdiacej vody v rieke cez batched MultiMeshInstance3D (pod mostami mizne, v prúde sa trbliece!)
+		var aqua_mm := world_3d_root.get_meta("river_aqua_mm", null) as MultiMesh
+		var glint_mm := world_3d_root.get_meta("river_glint_mm", null) as MultiMesh
 		for rp in map_river_ripples:
-			var r_node: MeshInstance3D = rp.get("node")
-			if not is_instance_valid(r_node):
-				continue
 			var v := fmod(float(rp["v"]) + float(rp["spd"]) * delta, 0.98)
 			if v < 0.02:
 				v = 0.02
 			rp["v"] = v
+			var slot_idx := int(rp.get("slot", -1))
+			var mm_target := glint_mm if bool(rp.get("is_glint", false)) else aqua_mm
+			if mm_target == null or slot_idx < 0:
+				continue
 			var under_bridge := (v > 0.23 and v < 0.305) or (v > 0.65 and v < 0.725)
-			r_node.visible = not under_bridge
 			if under_bridge:
+				mm_target.set_instance_transform(slot_idx, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -50.0, 0.0)))
 				continue
 			var p0 := _river_point(v)
 			var p1 := _river_point(minf(0.99, v + 0.02))
 			var tangent := (p1 - p0).normalized()
 			var normal := Vector3(-tangent.z, 0.0, tangent.x)
 			var sway := sin(t * 2.2 + float(rp["phase"])) * 0.12
-			r_node.position = p0 + normal * (float(rp["lane"]) * 0.44 + sway)
-			r_node.rotation.y = atan2(tangent.x, tangent.z)
+			var pos := p0 + normal * (float(rp["lane"]) * 0.44 + sway)
+			var yaw := atan2(tangent.x, tangent.z)
 			var bs: Vector3 = rp.get("base_scale", Vector3.ONE)
 			var pulse := 0.82 + 0.26 * sin(t * 3.4 + float(rp["phase"]))
-			r_node.scale = Vector3(bs.x * pulse, bs.y, bs.z * (0.9 + 0.2 * pulse))
+			var sc := Vector3(bs.x * pulse, bs.y, bs.z * (0.9 + 0.2 * pulse))
+			var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(sc)
+			mm_target.set_instance_transform(slot_idx, Transform3D(basis, pos))
 
 		# Pasúce a pobehujúce ovečky na lúkach mapy
 		for sh in map_sheep_actors:

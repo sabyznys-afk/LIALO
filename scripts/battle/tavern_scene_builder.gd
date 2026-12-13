@@ -9,6 +9,7 @@ extends RefCounted
 const Toon = preload("res://scripts/toon_style.gd")
 const Fx = preload("res://scripts/fx_lib.gd")
 const RelicMesh = preload("res://scripts/relic_mesh_factory.gd")
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
 
 const SUIT_ASTRO_ANGLES := {"CERVEN": 0.0, "ZALUD": PI * 0.5, "ZELEN": PI, "GULA": PI * 1.5}
@@ -217,21 +218,7 @@ func _setup_dark_atmosphere_and_lighting(parent: Node3D) -> void:
 	player_hand_light.omni_attenuation = 1.8
 	parent.add_child(player_hand_light)
 
-	# Warm rim backlights across the far semicircle so 2-4P opponent avatars read cleanly like Campaign bosses
-	for rspec in [
-		{"pos": Vector3(0.0, 1.88, -2.36), "rot": Vector3(-28.0, 0.0, 0.0), "e": 1.6},
-		{"pos": Vector3(-2.15, 1.85, -1.25), "rot": Vector3(-28.0, -56.0, 0.0), "e": 1.2},
-		{"pos": Vector3(2.15, 1.85, -1.25), "rot": Vector3(-28.0, 56.0, 0.0), "e": 1.2},
-	]:
-		var rim := SpotLight3D.new()
-		rim.position = rspec["pos"]
-		rim.rotation_degrees = rspec["rot"]
-		rim.light_color = Color(1.0, 0.66, 0.24)
-		rim.light_energy = float(rspec["e"])
-		rim.spot_range = 3.5
-		rim.spot_angle = 42.0
-		parent.add_child(rim)
-		boss_rim_lights.append(rim)
+	# Rim lighting handled by table_spot + 3 table candles so MP tavern stays <= 8 total lights for 1-pass GL Compatibility.
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -376,6 +363,7 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 			"tablepedestal": tbl_wood,
 			"tablefoot": tbl_wood,
 		})
+		MeshBatchHelper.merge_static_meshes(table_glb, true, "battle_table_glb")
 		parent.add_child(table_glb)
 	else:
 		var table_mesh := MeshInstance3D.new()
@@ -388,6 +376,7 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	fplane.size = Vector2(18.0, 18.0)
 	floor_mesh.mesh = fplane
 	floor_mesh.material_override = _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.32, 0.30, 0.30), 0.42, 0.90, 0.02)
+	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(floor_mesh)
 
 	var rug_mesh := MeshInstance3D.new()
@@ -399,6 +388,7 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	rug_mesh.mesh = rcyl
 	rug_mesh.position = Vector3(0.0, 0.008, 0.0)
 	rug_mesh.material_override = Toon.pbr(Color(0.40, 0.14, 0.13), "res://assets/table/felt.png", 0.92, 0.0, Vector2(2.6, 2.6))
+	rug_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(rug_mesh)
 
 	var felt := MeshInstance3D.new()
@@ -415,6 +405,7 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	table_felt_mat.set_shader_parameter("disc_center", disc_center_xz)
 	felt.material_override = table_felt_mat
 	felt.position = Vector3(0.0, 0.805, 0.0)
+	felt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(felt)
 
 	_build_suit_astrolabe_and_rim(parent, disc_center_xz)
@@ -472,7 +463,9 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 			var cc := CylinderMesh.new(); cc.top_radius = 0.026; cc.bottom_radius = 0.026; cc.height = 0.009; cc.radial_segments = 14
 			cm.mesh = cc; cm.material_override = cmat
 			cm.position = Vector3(sx, 0.006 + float(ch_j) * 0.010, sz)
+			cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			table_pot_chips_root.add_child(cm)
+	MeshBatchHelper.merge_static_meshes(table_pot_chips_root, false)
 
 
 func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> void:
@@ -512,6 +505,8 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 	astrolabe_ring_outer.add_child(rot_ring)
 
 	var suit_ids := ["CERVEN", "ZALUD", "ZELEN", "GULA"]
+	var ticks_root := Node3D.new()
+	astrolabe_ring_outer.add_child(ticks_root)
 	for i in range(4):
 		var a: float = SUIT_ASTRO_ANGLES[suit_ids[i]]
 		var gem := MeshInstance3D.new()
@@ -524,6 +519,7 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 		gmat.emission = sc
 		gmat.emission_energy_multiplier = 0.9
 		gem.material_override = gmat
+		gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gem.position = Vector3(sin(a) * 0.36, 0.006, cos(a) * 0.36)
 		astrolabe_ring_outer.add_child(gem)
 		for t_i in range(6):
@@ -533,7 +529,8 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 			var ta := a + (float(t_i) - 2.5) * 0.12
 			tk.position = Vector3(sin(ta) * 0.376, 0.002, cos(ta) * 0.376)
 			tk.rotation.y = ta
-			astrolabe_ring_outer.add_child(tk)
+			ticks_root.add_child(tk)
+	MeshBatchHelper.merge_static_meshes(ticks_root, false)
 
 	astrolabe_ring_inner = Node3D.new()
 	astrolabe_root.add_child(astrolabe_ring_inner)
@@ -542,6 +539,8 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 	in_ring.mesh = itm; in_ring.scale = Vector3(1.0, 0.2, 1.0); in_ring.material_override = astrolabe_glow_mat
 	in_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	astrolabe_ring_inner.add_child(in_ring)
+	var spokes_root := Node3D.new()
+	astrolabe_ring_inner.add_child(spokes_root)
 	for k in range(8):
 		var sp := MeshInstance3D.new()
 		var sb := BoxMesh.new(); sb.size = Vector3(0.006, 0.002, 0.05)
@@ -549,16 +548,21 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 		var ka := float(k) * TAU / 8.0
 		sp.position = Vector3(sin(ka) * 0.30, 0.0, cos(ka) * 0.30)
 		sp.rotation.y = ka
-		astrolabe_ring_inner.add_child(sp)
+		spokes_root.add_child(sp)
+	MeshBatchHelper.merge_static_meshes(spokes_root, false)
 
 	var ptr := MeshInstance3D.new()
 	var pm := PrismMesh.new(); pm.size = Vector3(0.04, 0.035, 0.008)
 	ptr.mesh = pm; ptr.material_override = brass
+	ptr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ptr.rotation_degrees = Vector3(-90.0, 0.0, 180.0)
 	ptr.position = Vector3(0.0, 0.004, 0.425)
 	astrolabe_root.add_child(ptr)
 
-	# Carved brass rim studs & corner brackets
+	# Carved brass rim studs & corner brackets (merged into 1 static batch, no shadow pass)
+	var rim_batch := Node3D.new()
+	rim_batch.name = "BrassRimBatch"
+	parent.add_child(rim_batch)
 	var rim_r := 1.395
 	var rim_y := 0.818
 	for s_i in range(-9, 10):
@@ -567,7 +571,7 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 		var stm := SphereMesh.new(); stm.radius = 0.011; stm.height = 0.012; stm.radial_segments = 8; stm.rings = 4
 		stud.mesh = stm; stud.material_override = brass
 		stud.position = Vector3(sin(ang) * rim_r, rim_y, cos(ang) * rim_r)
-		parent.add_child(stud)
+		rim_batch.add_child(stud)
 	for s_i in range(-8, 9):
 		var a0 := deg_to_rad(float(s_i) * 6.0 + 3.0)
 		var seg := MeshInstance3D.new()
@@ -575,13 +579,13 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 		seg.mesh = sbm; seg.material_override = brass
 		seg.position = Vector3(sin(a0) * 1.36, 0.8165, cos(a0) * 1.36)
 		seg.rotation.y = a0 + PI * 0.5
-		parent.add_child(seg)
+		rim_batch.add_child(seg)
 	for side in [-1.0, 1.0]:
 		var ba := deg_to_rad(side * 58.0)
 		var bracket := Node3D.new()
 		bracket.position = Vector3(sin(ba) * 1.38, rim_y, cos(ba) * 1.38)
 		bracket.rotation.y = ba
-		parent.add_child(bracket)
+		rim_batch.add_child(bracket)
 		var plate := MeshInstance3D.new()
 		var plm := BoxMesh.new(); plm.size = Vector3(0.16, 0.012, 0.09)
 		plate.mesh = plm; plate.material_override = brass
@@ -590,6 +594,7 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 		var bkm := SphereMesh.new(); bkm.radius = 0.022; bkm.height = 0.02
 		boss_knob.mesh = bkm; boss_knob.position = Vector3(0, 0.008, 0); boss_knob.material_override = dark_brass
 		bracket.add_child(boss_knob)
+	MeshBatchHelper.merge_static_meshes(rim_batch, false)
 
 	var relic_tray := Node3D.new()
 	relic_tray.name = "RelicAltarTray"
@@ -605,6 +610,7 @@ func _build_suit_astrolabe_and_rim(parent: Node3D, disc_center_xz: Vector2) -> v
 	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.016, 0.70)
 	tray_rim.mesh = trm; tray_rim.position.y = -0.006; tray_rim.material_override = dark_brass
 	relic_tray.add_child(tray_rim)
+	MeshBatchHelper.merge_static_meshes(relic_tray, false)
 
 
 func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> void:
@@ -613,75 +619,81 @@ func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> voi
 	var iron_mat := Toon.pbr(Color(0.18, 0.20, 0.24), "", 0.42, 0.84)
 	var stone_wall_mat := _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.20, 0.18, 0.19), 0.44, 0.90, 0.02, "res://assets/textures/tavern/tavern_stone_normal.png", "res://assets/textures/tavern/tavern_stone_ao.png")
 
-	# Tavern chairs around far & side arcs
-	_spawn_tavern_chair(parent, Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15)
-	_spawn_tavern_chair(parent, Vector3(-2.05, 0.0, -0.35), 78.0, beam_mat, 0.95)
-	_spawn_tavern_chair(parent, Vector3(2.05, 0.0, -0.35), -78.0, beam_mat, 0.95)
+	var arch_root := Node3D.new()
+	arch_root.name = "StaticRoomArch"
+	parent.add_child(arch_root)
+
+	# Tavern chairs around far & side arcs (batched into StaticRoomArch, non-shadow-casting)
+	var shared_ch_brass := Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.30, 0.88)
+	var shared_ch_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.24, 0.09, 0.08), 1.4, 0.72, 0.04)
+	_spawn_tavern_chair(arch_root, Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15, shared_ch_brass, shared_ch_leather)
+	_spawn_tavern_chair(arch_root, Vector3(-2.05, 0.0, -0.35), 78.0, beam_mat, 0.95, shared_ch_brass, shared_ch_leather)
+	_spawn_tavern_chair(arch_root, Vector3(2.05, 0.0, -0.35), -78.0, beam_mat, 0.95, shared_ch_brass, shared_ch_leather)
 
 	# Front wall with gothic storm window openings
-	_add_wall_block(parent, Vector3(0.0, 0.80, -5.2), Vector3(13.0, 1.60, 0.4), stone_wall_mat)
-	_add_wall_block(parent, Vector3(0.0, 4.25, -5.2), Vector3(13.0, 1.90, 0.4), stone_wall_mat)
-	_add_wall_block(parent, Vector3(0.0, 2.45, -5.2), Vector3(2.86, 1.70, 0.4), stone_wall_mat)
-	_add_wall_block(parent, Vector3(-4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat)
-	_add_wall_block(parent, Vector3(4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 0.80, -5.2), Vector3(13.0, 1.60, 0.4), stone_wall_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 4.25, -5.2), Vector3(13.0, 1.90, 0.4), stone_wall_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 2.45, -5.2), Vector3(2.86, 1.70, 0.4), stone_wall_mat)
+	_add_wall_block(arch_root, Vector3(-4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat)
+	_add_wall_block(arch_root, Vector3(4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat)
 
 	# Rear stone wall + wainscoting (so 3-4P free look behind never reveals void!)
-	_add_wall_block(parent, Vector3(0.0, 2.6, 5.4), Vector3(13.0, 5.2, 0.4), stone_wall_mat)
-	_add_wall_block(parent, Vector3(0.0, 0.56, 5.16), Vector3(11.4, 1.12, 0.12), wainscot_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 2.6, 5.4), Vector3(13.0, 5.2, 0.4), stone_wall_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 0.56, 5.16), Vector3(11.4, 1.12, 0.12), wainscot_mat)
 
-	_add_wall_block(parent, Vector3(0.0, 0.56, -4.96), Vector3(11.4, 1.12, 0.12), wainscot_mat)
-	_add_wall_block(parent, Vector3(0.0, 1.16, -4.92), Vector3(11.5, 0.10, 0.18), beam_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 0.56, -4.96), Vector3(11.4, 1.12, 0.12), wainscot_mat)
+	_add_wall_block(arch_root, Vector3(0.0, 1.16, -4.92), Vector3(11.5, 0.10, 0.18), beam_mat)
 	for px_w in range(-5, 6):
-		_add_wall_block(parent, Vector3(float(px_w) * 1.05, 0.56, -4.89), Vector3(0.14, 1.06, 0.06), beam_mat)
+		_add_wall_block(arch_root, Vector3(float(px_w) * 1.05, 0.56, -4.89), Vector3(0.14, 1.06, 0.06), beam_mat)
 
 	for side_x in [-5.6, 5.6]:
-		_add_wall_block(parent, Vector3(side_x, 2.6, -0.2), Vector3(0.4, 5.2, 11.5), stone_wall_mat)
-		_add_wall_block(parent, Vector3(side_x - signf(side_x) * 0.22, 0.56, -0.2), Vector3(0.12, 1.12, 11.2), wainscot_mat)
-		_add_wall_block(parent, Vector3(side_x - signf(side_x) * 0.25, 1.16, -0.2), Vector3(0.18, 0.10, 11.2), beam_mat)
+		_add_wall_block(arch_root, Vector3(side_x, 2.6, -0.2), Vector3(0.4, 5.2, 11.5), stone_wall_mat)
+		_add_wall_block(arch_root, Vector3(side_x - signf(side_x) * 0.22, 0.56, -0.2), Vector3(0.12, 1.12, 11.2), wainscot_mat)
+		_add_wall_block(arch_root, Vector3(side_x - signf(side_x) * 0.25, 1.16, -0.2), Vector3(0.18, 0.10, 11.2), beam_mat)
 
 	for px in [-3.4, 3.4, -5.1, 5.1]:
 		var pz := -4.8 if absf(px) < 4.0 else -1.6
 		var pillar := MeshInstance3D.new()
 		var pb := BoxMesh.new(); pb.size = Vector3(0.38, 4.8, 0.38)
 		pillar.mesh = pb; pillar.position = Vector3(px, 2.4, pz); pillar.material_override = beam_mat
-		parent.add_child(pillar)
+		arch_root.add_child(pillar)
 
 	for bz in [-4.5, -2.2, 0.0, 2.2]:
 		var cbeam := MeshInstance3D.new()
 		var cb := BoxMesh.new(); cb.size = Vector3(11.6, 0.32, 0.34)
 		cbeam.mesh = cb; cbeam.position = Vector3(0.0, 4.3, bz); cbeam.material_override = beam_mat
-		parent.add_child(cbeam)
+		arch_root.add_child(cbeam)
 
 	var ceiling := MeshInstance3D.new()
 	var cplane := BoxMesh.new(); cplane.size = Vector3(13.0, 0.2, 12.5)
 	ceiling.mesh = cplane; ceiling.position = Vector3(0.0, 4.65, -0.2); ceiling.material_override = beam_mat
-	parent.add_child(ceiling)
+	arch_root.add_child(ceiling)
 
 	for lx in [-3.4, 0.0, 3.4]:
 		var rbeam := MeshInstance3D.new()
 		var rb := BoxMesh.new(); rb.size = Vector3(0.28, 0.28, 11.5)
 		rbeam.mesh = rb; rbeam.position = Vector3(lx, 4.42, -0.2); rbeam.material_override = beam_mat
-		parent.add_child(rbeam)
+		arch_root.add_child(rbeam)
 
 	for wx in [-2.05, 2.05]:
-		_spawn_storm_window(parent, Vector3(wx, 2.45, -5.08), beam_mat, iron_mat)
+		_spawn_storm_window(parent, Vector3(wx, 2.45, -5.08), beam_mat, iron_mat, wx < 0.0)
 	exterior_vista_root = Node3D.new()
 	parent.add_child(exterior_vista_root)
 	apply_vista_era(vista_era)
 
 	_spawn_tavern_hearth(parent, Vector3(-5.05, 0.0, -0.35), stone_wall_mat, beam_mat)
 
-	_spawn_tavern_barrel(parent, Vector3(-3.35, 0.0, -3.55), 0.95, beam_mat, iron_mat)
-	_spawn_tavern_barrel(parent, Vector3(-4.15, 0.0, -2.85), 0.85, beam_mat, iron_mat)
-	_spawn_tavern_barrel(parent, Vector3(-3.65, 0.98, -3.35), 0.72, beam_mat, iron_mat, 90.0)
-	_spawn_tavern_barrel(parent, Vector3(3.65, 0.0, -3.55), 0.95, beam_mat, iron_mat)
-	_spawn_crate(parent, Vector3(-4.35, 0.0, -4.05), 0.75, beam_mat)
-	_spawn_crate(parent, Vector3(4.35, 0.0, -0.20), 0.68, beam_mat)
-	_spawn_crate(parent, Vector3(4.45, 0.68, -0.25), 0.50, beam_mat)
-	_spawn_wall_trophy(parent, Vector3(-3.16, 2.55, -4.75), iron_mat, beam_mat)
-	_spawn_wall_trophy(parent, Vector3(3.16, 2.55, -4.75), iron_mat, beam_mat)
+	_spawn_tavern_barrel(arch_root, Vector3(-3.35, 0.0, -3.55), 0.95, beam_mat, iron_mat)
+	_spawn_tavern_barrel(arch_root, Vector3(-4.15, 0.0, -2.85), 0.85, beam_mat, iron_mat)
+	_spawn_tavern_barrel(arch_root, Vector3(-3.65, 0.98, -3.35), 0.72, beam_mat, iron_mat, 90.0)
+	_spawn_tavern_barrel(arch_root, Vector3(3.65, 0.0, -3.55), 0.95, beam_mat, iron_mat)
+	_spawn_crate(arch_root, Vector3(-4.35, 0.0, -4.05), 0.75, beam_mat)
+	_spawn_crate(arch_root, Vector3(4.35, 0.0, -0.20), 0.68, beam_mat)
+	_spawn_crate(arch_root, Vector3(4.45, 0.68, -0.25), 0.50, beam_mat)
+	_spawn_wall_trophy(arch_root, Vector3(-3.16, 2.55, -4.75), iron_mat, beam_mat)
+	_spawn_wall_trophy(arch_root, Vector3(3.16, 2.55, -4.75), iron_mat, beam_mat)
 
-	var bar_glb := _load_glb_model("res://assets/models/tavern_bar.glb", true)
+	var bar_glb := _load_glb_model("res://assets/models/tavern_bar.glb", false)
 	if bar_glb:
 		bar_glb.position = Vector3(4.2, 0.0, -2.2)
 		var bar_brass := Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.28, 0.88)
@@ -694,37 +706,40 @@ func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> voi
 			"barpanel": beam_mat,
 			"barpilaster": beam_mat,
 		})
-		parent.add_child(bar_glb)
+		arch_root.add_child(bar_glb)
 
 	var shelf := MeshInstance3D.new()
 	var sm := BoxMesh.new(); sm.size = Vector3(0.45, 0.08, 2.4)
 	shelf.mesh = sm; shelf.position = Vector3(5.2, 2.15, -2.2); shelf.material_override = beam_mat
-	parent.add_child(shelf)
+	arch_root.add_child(shelf)
 	var bottle_colors := [Color(0.15, 0.26, 0.17), Color(0.30, 0.12, 0.10), Color(0.24, 0.18, 0.11), Color(0.16, 0.18, 0.26)]
+	var bottle_mats: Array[Material] = []
+	for bc_c in bottle_colors:
+		bottle_mats.append(Toon.pbr(bc_c, "", 0.18, 0.05))
 	for si in range(6):
-		var sc: Color = bottle_colors[(si + 1) % bottle_colors.size()]
-		var smat := Toon.pbr(sc, "", 0.18, 0.05)
+		var smat: Material = bottle_mats[(si + 1) % bottle_mats.size()]
 		var sz := -3.15 + float(si) * 0.36
 		var sb := MeshInstance3D.new()
 		var sbc := CylinderMesh.new(); sbc.top_radius = 0.036; sbc.bottom_radius = 0.048; sbc.height = 0.15
 		sb.mesh = sbc; sb.material_override = smat; sb.position = Vector3(5.16, 2.26, sz)
-		parent.add_child(sb)
+		arch_root.add_child(sb)
 		var sneck := MeshInstance3D.new()
 		var snc := CylinderMesh.new(); snc.top_radius = 0.016; snc.bottom_radius = 0.022; snc.height = 0.07
 		sneck.mesh = snc; sneck.material_override = smat; sneck.position = Vector3(5.16, 2.36, sz)
-		parent.add_child(sneck)
+		arch_root.add_child(sneck)
 
-	_spawn_wall_banner(parent, Vector3(-3.82, 3.72, -4.90), Color(0.56, 0.12, 0.14), Color(0.90, 0.70, 0.24))
-	_spawn_wall_banner(parent, Vector3(3.82, 3.72, -4.90), Color(0.14, 0.32, 0.48), Color(0.90, 0.70, 0.24))
-	_spawn_wall_banner(parent, Vector3(0.0, 4.02, -4.94), Color(0.16, 0.34, 0.22), Color(0.94, 0.74, 0.28))
+	_spawn_wall_banner(arch_root, Vector3(-3.82, 3.72, -4.90), Color(0.56, 0.12, 0.14), Color(0.90, 0.70, 0.24))
+	_spawn_wall_banner(arch_root, Vector3(3.82, 3.72, -4.90), Color(0.14, 0.32, 0.48), Color(0.90, 0.70, 0.24))
+	_spawn_wall_banner(arch_root, Vector3(0.0, 4.02, -4.94), Color(0.16, 0.34, 0.22), Color(0.94, 0.74, 0.28))
 
-	_spawn_gothic_room_architecture(parent, beam_mat, stone_wall_mat)
+	_spawn_gothic_room_architecture(arch_root, arch_root, beam_mat, stone_wall_mat)
+	MeshBatchHelper.merge_static_meshes(arch_root, false)
 
-	_spawn_wall_lantern(parent, Vector3(-3.12, 2.25, -4.85), iron_mat)
-	_spawn_wall_lantern(parent, Vector3(3.12, 2.25, -4.85), iron_mat)
-	_spawn_wall_lantern(parent, Vector3(-1.12, 2.38, -4.86), iron_mat)
-	_spawn_wall_lantern(parent, Vector3(1.12, 2.38, -4.86), iron_mat)
-	_spawn_wall_lantern(parent, Vector3(5.32, 2.35, -1.6), iron_mat, -90.0)
+	_spawn_wall_lantern(parent, Vector3(-3.12, 2.25, -4.85), iron_mat, 0.0, false)
+	_spawn_wall_lantern(parent, Vector3(3.12, 2.25, -4.85), iron_mat, 0.0, false)
+	_spawn_wall_lantern(parent, Vector3(-1.12, 2.38, -4.86), iron_mat, 0.0, false)
+	_spawn_wall_lantern(parent, Vector3(1.12, 2.38, -4.86), iron_mat, 0.0, false)
+	_spawn_wall_lantern(parent, Vector3(5.32, 2.35, -1.6), iron_mat, -90.0, false)
 
 	tavern_chandelier = Node3D.new()
 	tavern_chandelier.position = Vector3(0.0, 4.2, 0.05)
@@ -759,6 +774,7 @@ func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> voi
 			cf.material_override = chand_flame_mat
 			cf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			tavern_chandelier.add_child(cf)
+	MeshBatchHelper.merge_static_meshes(tavern_chandelier, false, "tavern_chandelier_full")
 
 	dust_motes_root = Node3D.new()
 	parent.add_child(dust_motes_root)
@@ -794,13 +810,13 @@ func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> voi
 	dust_motes_root.add_child(dust_gp)
 
 
-func _spawn_gothic_room_architecture(parent: Node3D, beam_mat: Material, stone_mat: Material) -> void:
+func _spawn_gothic_room_architecture(arch_root: Node3D, glb_parent: Node3D, beam_mat: Material, stone_mat: Material) -> void:
 	var brass_mat := Toon.pbr(Color(0.88, 0.68, 0.24), "", 0.26, 0.88)
 	for wx in [-2.05, 2.05]:
 		var sill := MeshInstance3D.new()
 		var sb := BoxMesh.new(); sb.size = Vector3(1.52, 0.14, 0.36)
 		sill.mesh = sb; sill.position = Vector3(wx, 1.56, -4.96); sill.material_override = stone_mat
-		parent.add_child(sill)
+		arch_root.add_child(sill)
 		for side in [-1.0, 1.0]:
 			var arch_arm := MeshInstance3D.new()
 			var aab := BoxMesh.new(); aab.size = Vector3(0.86, 0.18, 0.34)
@@ -808,28 +824,28 @@ func _spawn_gothic_room_architecture(parent: Node3D, beam_mat: Material, stone_m
 			arch_arm.position = Vector3(wx + side * 0.34, 3.36, -4.96)
 			arch_arm.rotation_degrees.z = -side * 26.0
 			arch_arm.material_override = stone_mat
-			parent.add_child(arch_arm)
+			arch_root.add_child(arch_arm)
 		var keystone := MeshInstance3D.new()
 		var ksb := BoxMesh.new(); ksb.size = Vector3(0.24, 0.30, 0.38)
 		keystone.mesh = ksb; keystone.position = Vector3(wx, 3.52, -4.94); keystone.material_override = brass_mat
-		parent.add_child(keystone)
+		arch_root.add_child(keystone)
 
 	for bz in [-4.45, -2.20, 0.0]:
 		for side in [-1.0, 1.0]:
 			var strut := MeshInstance3D.new()
 			var stb := BoxMesh.new(); stb.size = Vector3(1.65, 0.22, 0.26)
 			strut.mesh = stb; strut.position = Vector3(side * 2.68, 3.68, bz); strut.rotation_degrees.z = -side * 34.0; strut.material_override = beam_mat
-			parent.add_child(strut)
+			arch_root.add_child(strut)
 		var boss_key := MeshInstance3D.new()
 		var bkb := CylinderMesh.new(); bkb.top_radius = 0.18; bkb.bottom_radius = 0.18; bkb.height = 0.12
 		boss_key.mesh = bkb; boss_key.position = Vector3(0.0, 4.18, bz); boss_key.rotation_degrees.x = 90.0; boss_key.material_override = brass_mat
-		parent.add_child(boss_key)
+		arch_root.add_child(boss_key)
 
 	var crest_root := Node3D.new()
 	crest_root.name = "WallCrestShieldRoot"
 	crest_root.position = Vector3(0.0, 2.55, -4.82)
-	parent.add_child(crest_root)
-	var crest_glb := _load_glb_model("res://assets/models/wall_crest_shield.glb", true)
+	arch_root.add_child(crest_root)
+	var crest_glb := _load_glb_model("res://assets/models/wall_crest_shield.glb", false)
 	if crest_glb:
 		crest_glb.name = "WallCrestShieldGLB"
 		crest_root.add_child(crest_glb)
@@ -837,7 +853,7 @@ func _spawn_gothic_room_architecture(parent: Node3D, beam_mat: Material, stone_m
 	var alc_shelf := MeshInstance3D.new()
 	var asm := BoxMesh.new(); asm.size = Vector3(1.15, 0.08, 0.36)
 	alc_shelf.mesh = asm; alc_shelf.position = Vector3(3.25, 1.72, -4.82); alc_shelf.material_override = beam_mat
-	parent.add_child(alc_shelf)
+	arch_root.add_child(alc_shelf)
 	var apothecary_cols := [Color(0.11, 0.20, 0.13), Color(0.24, 0.08, 0.08), Color(0.28, 0.16, 0.07), Color(0.13, 0.15, 0.22)]
 	var cork_mat := Toon.pbr(Color(0.34, 0.22, 0.13), "", 0.85, 0.02)
 	for p_i in range(4):
@@ -847,15 +863,15 @@ func _spawn_gothic_room_architecture(parent: Node3D, beam_mat: Material, stone_m
 		var body := MeshInstance3D.new()
 		var bm := CylinderMesh.new(); bm.top_radius = 0.036; bm.bottom_radius = 0.052; bm.height = 0.13; bm.radial_segments = 12
 		body.mesh = bm; body.position = Vector3(px, 1.825, -4.80); body.material_override = bmat
-		parent.add_child(body)
+		arch_root.add_child(body)
 		var neck := MeshInstance3D.new()
 		var nm := CylinderMesh.new(); nm.top_radius = 0.014; nm.bottom_radius = 0.022; nm.height = 0.055; nm.radial_segments = 10
 		neck.mesh = nm; neck.position = Vector3(px, 1.915, -4.80); neck.material_override = bmat
-		parent.add_child(neck)
+		arch_root.add_child(neck)
 		var cork := MeshInstance3D.new()
 		var cm := CylinderMesh.new(); cm.top_radius = 0.013; cm.bottom_radius = 0.011; cm.height = 0.024; cm.radial_segments = 8
 		cork.mesh = cm; cork.position = Vector3(px, 1.950, -4.80); cork.material_override = cork_mat
-		parent.add_child(cork)
+		arch_root.add_child(cork)
 
 
 func apply_vista_era(era_id: String) -> void:
@@ -931,12 +947,19 @@ func apply_vista_era(era_id: String) -> void:
 	elif exterior_vista_theme == "full_moon" or exterior_vista_theme == "starry_night":
 		var full_mat := StandardMaterial3D.new(); full_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; full_mat.disable_fog = true; full_mat.albedo_color = Color(1.0, 0.97, 0.88)
 		var full_m := MeshInstance3D.new(); var fmm := SphereMesh.new(); fmm.radius = 1.05 if exterior_vista_theme == "full_moon" else 0.68; fmm.height = fmm.radius * 2.0
-		full_m.mesh = fmm; full_m.position = Vector3(5.35 if exterior_vista_theme == "full_moon" else -5.35, 3.65, -16.9); full_m.material_override = full_mat; ext.add_child(full_m)
+		full_m.mesh = fmm; full_m.position = Vector3(5.35 if exterior_vista_theme == "full_moon" else -5.35, 3.65, -16.9); full_m.material_override = full_mat; full_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ext.add_child(full_m)
 		var star_mat := StandardMaterial3D.new(); star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; star_mat.disable_fog = true; star_mat.albedo_color = Color(0.95, 0.97, 1.0)
+		var static_stars := Node3D.new()
+		ext.add_child(static_stars)
 		for si in range(44):
 			var st := MeshInstance3D.new(); var sbm := BoxMesh.new(); var sz := rng.randf_range(0.06, 0.13); sbm.size = Vector3(sz, sz, 0.02)
 			st.mesh = sbm; st.material_override = star_mat; st.position = Vector3(rng.randf_range(-9.5, 9.5), rng.randf_range(2.6, 4.9), -16.8)
-			st.set_meta("phase", float(si) * 0.8); ext.add_child(st); exterior_twinkle_nodes.append(st)
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if si % 5 == 0:
+				st.set_meta("phase", float(si) * 0.8); ext.add_child(st); exterior_twinkle_nodes.append(st)
+			else:
+				static_stars.add_child(st)
+		MeshBatchHelper.merge_static_meshes(static_stars, false)
 	else:
 		var bolt_mat := StandardMaterial3D.new(); bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bolt_mat.disable_fog = true; bolt_mat.albedo_color = Color(0.75, 0.92, 1.0)
 		for bx in [-5.35, 5.35]:
@@ -978,6 +1001,7 @@ func apply_vista_era(era_id: String) -> void:
 		var cone := MeshInstance3D.new(); var cc := CylinderMesh.new(); cc.top_radius = 0.04; cc.bottom_radius = 0.55; cc.height = rng.randf_range(1.6, 2.5); cc.radial_segments = 7
 		cone.mesh = cc; cone.position.y = 1.0; cone.material_override = pine_mat; pine.add_child(cone)
 		ext.add_child(pine); exterior_pine_nodes.append(pine)
+	_set_shadow_mode_recursive(ext, false)
 
 
 func _spawn_bolt_segment_mesh(a: Vector3, b: Vector3, thickness: float, mat: Material) -> MeshInstance3D:
@@ -1032,19 +1056,19 @@ func _add_wall_block(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -
 	b.mesh = bm; b.position = pos; b.material_override = mat; parent.add_child(b)
 
 
-func _spawn_tavern_chair(parent: Node3D, pos: Vector3, rot_y: float, wood_mat: Material, tall_scale: float) -> void:
+func _spawn_tavern_chair(parent: Node3D, pos: Vector3, rot_y: float, wood_mat: Material, tall_scale: float, shared_brass: Material = null, shared_leather: Material = null) -> void:
 	var root := Node3D.new(); root.position = pos; root.rotation_degrees.y = rot_y; root.scale = Vector3(1.0, tall_scale, 1.0); parent.add_child(root)
-	var chair_glb := _load_glb_model("res://assets/models/tavern_chair.glb", true)
+	var chair_glb := _load_glb_model("res://assets/models/tavern_chair.glb", false)
 	if chair_glb:
-		var ch_brass := Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.30, 0.88)
-		var ch_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.24, 0.09, 0.08), 1.4, 0.72, 0.04)
+		var ch_brass := shared_brass if shared_brass != null else Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.30, 0.88)
+		var ch_leather := shared_leather if shared_leather != null else _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.24, 0.09, 0.08), 1.4, 0.72, 0.04)
 		_apply_mat_by_mesh_name(chair_glb, {"chairfinial": ch_brass, "chairmedallion": ch_brass, "chaircushion": ch_leather, "chair": wood_mat})
 		root.add_child(chair_glb)
 
 
 func _spawn_tavern_barrel(parent: Node3D, pos: Vector3, s: float, wood_mat: Material, iron_mat: Material, tilt_z: float = 0.0) -> void:
 	var root := Node3D.new(); root.position = pos; root.scale = Vector3.ONE * s; root.rotation_degrees.z = tilt_z; parent.add_child(root)
-	var barrel_glb := _load_glb_model("res://assets/models/tavern_barrel.glb", true)
+	var barrel_glb := _load_glb_model("res://assets/models/tavern_barrel.glb", false)
 	if barrel_glb:
 		_apply_mat_by_mesh_name(barrel_glb, {"barrelhoop": iron_mat, "hooprivet": iron_mat, "barrelstave": wood_mat, "barrellid": wood_mat})
 		root.add_child(barrel_glb)
@@ -1057,7 +1081,7 @@ func _spawn_crate(parent: Node3D, pos: Vector3, s: float, wood_mat: Material) ->
 
 func _spawn_wall_trophy(parent: Node3D, pos: Vector3, iron_mat: Material, wood_mat: Material) -> void:
 	var t_root := Node3D.new(); t_root.position = pos; parent.add_child(t_root)
-	var trophy_glb := _load_glb_model("res://assets/models/wall_trophy.glb", true)
+	var trophy_glb := _load_glb_model("res://assets/models/wall_trophy.glb", false)
 	if trophy_glb:
 		t_root.add_child(trophy_glb)
 		return
@@ -1069,7 +1093,7 @@ func _spawn_wall_trophy(parent: Node3D, pos: Vector3, iron_mat: Material, wood_m
 
 func _spawn_wall_banner(parent: Node3D, pos: Vector3, fabric_col: Color, trim_col: Color) -> void:
 	var root := Node3D.new(); root.position = pos; parent.add_child(root)
-	var banner_glb := _load_glb_model("res://assets/models/tavern_banner.glb", true)
+	var banner_glb := _load_glb_model("res://assets/models/tavern_banner.glb", false)
 	if banner_glb:
 		var cloth_mat := Toon.pbr(fabric_col, "", 0.84, 0.04, Vector2.ONE, fabric_col * 0.06)
 		cloth_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1080,7 +1104,7 @@ func _spawn_wall_banner(parent: Node3D, pos: Vector3, fabric_col: Color, trim_co
 
 func _spawn_tavern_hearth(parent: Node3D, pos: Vector3, stone_mat: Material, wood_mat: Material) -> void:
 	var hearth := Node3D.new(); hearth.position = pos; parent.add_child(hearth)
-	var hearth_glb := _load_glb_model("res://assets/models/tavern_hearth.glb", true)
+	var hearth_glb := _load_glb_model("res://assets/models/tavern_hearth.glb", false)
 	var h_iron := Toon.pbr(Color(0.14, 0.14, 0.16), "", 0.46, 0.84)
 	if hearth_glb:
 		var h_ember := ShaderMaterial.new()
@@ -1091,6 +1115,7 @@ func _spawn_tavern_hearth(parent: Node3D, pos: Vector3, stone_mat: Material, woo
 			"hearthmantel": wood_mat, "firelog": wood_mat, "hearthslab": stone_mat,
 			"hearthjamb": stone_mat, "hearthcorbel": stone_mat, "hearthhood": stone_mat, "archstone": stone_mat,
 		})
+		MeshBatchHelper.merge_static_meshes(hearth_glb, false, "tavern_hearth_glb")
 		hearth.add_child(hearth_glb)
 	var hearth_flame_mat := ShaderMaterial.new()
 	hearth_flame_mat.shader = load("res://shaders/tavern_hearth_fire.gdshader")
@@ -1131,7 +1156,7 @@ func _spawn_tavern_hearth(parent: Node3D, pos: Vector3, stone_mat: Material, woo
 	hearth_fire_light.shadow_enabled = false; hearth.add_child(hearth_fire_light)
 
 
-func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_mat: Material) -> void:
+func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_mat: Material, spawn_moon_light: bool = true) -> void:
 	var root := Node3D.new(); root.position = pos; parent.add_child(root)
 	var glass := MeshInstance3D.new(); var gp := BoxMesh.new(); gp.size = Vector3(1.18, 1.62, 0.03)
 	glass.mesh = gp
@@ -1156,12 +1181,13 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 		drop.position = Vector3(bx, -0.4 + fmod(float(ri) * 0.37, 0.9), -0.06); drop.rotation_degrees.z = -16.0
 		drop.set_meta("base_x", bx); drop.set_meta("phase", float(ri) * 0.6)
 		root.add_child(drop); storm_rain_meshes.append(drop)
-	var moon_light := SpotLight3D.new()
-	moon_light.position = Vector3(0.0, 0.25, -0.35); moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
-	moon_light.spot_range = 7.5; moon_light.spot_angle = 36.0; moon_light.spot_angle_attenuation = 1.8; moon_light.spot_attenuation = 1.4
-	moon_light.light_color = Color(0.46, 0.72, 1.0); moon_light.light_energy = 1.10
-	moon_light.shadow_enabled = false
-	root.add_child(moon_light); storm_window_lights.append(moon_light)
+	if spawn_moon_light:
+		var moon_light := SpotLight3D.new()
+		moon_light.position = Vector3(2.05, 0.25, -0.35); moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
+		moon_light.spot_range = 4.2; moon_light.spot_angle = 52.0; moon_light.spot_angle_attenuation = 1.6; moon_light.spot_attenuation = 1.4
+		moon_light.light_color = Color(0.46, 0.72, 1.0); moon_light.light_energy = 1.15
+		moon_light.shadow_enabled = false
+		root.add_child(moon_light); storm_window_lights.append(moon_light)
 	var ray_mat := ShaderMaterial.new()
 	ray_mat.shader = load("res://shaders/window_godray.gdshader")
 	ray_mat.set_shader_parameter("ray_color", Color(0.46, 0.70, 0.98, 0.18))
@@ -1177,10 +1203,11 @@ func _spawn_storm_window(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 		root.add_child(shaft)
 
 
-func _spawn_wall_lantern(parent: Node3D, pos: Vector3, iron_mat: Material, rot_y: float = 0.0) -> void:
+func _spawn_wall_lantern(parent: Node3D, pos: Vector3, iron_mat: Material, rot_y: float = 0.0, spawn_light: bool = true) -> void:
 	var root := Node3D.new(); root.position = pos; root.rotation_degrees.y = rot_y; parent.add_child(root); wall_lantern_roots.append(root)
-	var lan_glb := _load_glb_model("res://assets/models/tavern_lantern.glb", true)
+	var lan_glb := _load_glb_model("res://assets/models/tavern_lantern.glb", false)
 	if lan_glb:
+		MeshBatchHelper.merge_static_meshes(lan_glb, false, "tavern_lantern_glb")
 		root.add_child(lan_glb)
 	else:
 		var body := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.14, 0.24, 0.14)
@@ -1194,15 +1221,18 @@ func _spawn_wall_lantern(parent: Node3D, pos: Vector3, iron_mat: Material, rot_y
 		var l_flame := MeshInstance3D.new(); var lqm := QuadMesh.new(); lqm.size = Vector2(0.045, 0.075); lqm.subdivide_depth = 4
 		l_flame.mesh = lqm; l_flame.position = Vector3(0, -0.01, 0.16); l_flame.rotation_degrees.y = cross_y
 		l_flame.material_override = lan_flame_mat; l_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(l_flame)
-	var l_light := OmniLight3D.new(); l_light.position = Vector3(0, 0, 0.28); l_light.light_color = Color(1.0, 0.64, 0.26); l_light.light_energy = 0.68; l_light.omni_range = 2.35; l_light.omni_attenuation = 1.85
-	root.add_child(l_light); lantern_lights.append(l_light)
+	if spawn_light:
+		var l_light := OmniLight3D.new(); l_light.position = Vector3(0, 0, 0.28); l_light.light_color = Color(1.0, 0.64, 0.26); l_light.light_energy = 0.78; l_light.omni_range = 3.0; l_light.omni_attenuation = 1.7
+		root.add_child(l_light); lantern_lights.append(l_light)
 
 
 func _spawn_candle(parent: Node3D, pos: Vector3) -> void:
 	var root := Node3D.new(); root.position = pos; parent.add_child(root)
 	var cand_glb := _load_glb_model("res://assets/models/candelabra.glb", true)
 	if cand_glb:
-		cand_glb.name = "CandelabraGLB"; root.add_child(cand_glb)
+		cand_glb.name = "CandelabraGLB"
+		MeshBatchHelper.merge_static_meshes(cand_glb, true, "candelabra_glb")
+		root.add_child(cand_glb)
 	var candle_flame_mat := ShaderMaterial.new()
 	candle_flame_mat.shader = load("res://shaders/tavern_hearth_fire.gdshader")
 	candle_flame_mat.set_shader_parameter("speed", 3.2); candle_flame_mat.set_shader_parameter("intensity", 2.8)
@@ -1213,7 +1243,6 @@ func _spawn_candle(parent: Node3D, pos: Vector3) -> void:
 			var flame := MeshInstance3D.new(); var fqm := QuadMesh.new(); fqm.size = Vector2(0.028, 0.052); fqm.subdivide_depth = 4
 			flame.mesh = fqm; flame.position = Vector3(cx, top_y + 0.016, 0.0); flame.rotation_degrees.y = cross_y
 			flame.material_override = candle_flame_mat; flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(flame)
-	var glow := OmniLight3D.new(); glow.position.y = 0.27; glow.light_color = Color(1.0, 0.60, 0.22); glow.light_energy = 0.68; glow.omni_range = 1.30; glow.omni_attenuation = 1.85; root.add_child(glow)
 
 
 func _spawn_mug(parent: Node3D, pos: Vector3) -> void:
