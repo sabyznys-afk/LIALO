@@ -40,7 +40,7 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	# Requirements NOT confirmed by read; internal quit-timer per project convention
 	# (verify_*.gd pattern). enabled=false until a local read confirms headless safety.
 	{"id": "gameplay-overhaul", "script": "res://tools/verify_gameplay_overhaul.gd", "timeout_sec": 120,
-	 "purpose": "Gameplay rules overhaul DoD", "confirmed_headless": false},
+	 "purpose": "Gameplay rules overhaul DoD", "confirmed_headless": true},
 	{"id": "engine-30", "script": "res://tools/verify_engine_30.gd", "timeout_sec": 120,
 	 "purpose": "Rules engine 30-check sweep", "confirmed_headless": true},
 	{"id": "master-overhaul", "script": "res://tools/verify_master_overhaul.gd", "timeout_sec": 120,
@@ -63,6 +63,8 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	 "purpose": "10-locale UI sweep", "confirmed_headless": true},
 	{"id": "tutorial-recovery", "script": "res://tools/verify_v0431_tutorial_recovery.gd", "timeout_sec": 120,
 	 "purpose": "Tutorial path recovery", "confirmed_headless": true},
+	{"id": "campaign-encounters", "script": "res://tools/verify_campaign_encounters.gd", "timeout_sec": 120,
+	 "purpose": "Deterministic 50-encounter integrity & reachability CI validator", "confirmed_headless": true},
 	{"id": "campaign-g1", "script": "res://tools/verify_campaign_g1.gd", "timeout_sec": 120,
 	 "purpose": "Campaign lazy-boot storm clouds & map transitions", "confirmed_headless": true},
 	{"id": "campaign-overhaul", "script": "res://tools/verify_campaign_overhaul.gd", "timeout_sec": 120,

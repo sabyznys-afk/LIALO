@@ -11,6 +11,7 @@ const Catalog := preload("res://scripts/lialo_catalog.gd")
 const TutorialDir := preload("res://scripts/tutorial/tutorial_director.gd")
 const CampaignAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const MpCfg := preload("res://scripts/mp/mp_config.gd")
+const UiMotionScript := preload("res://scripts/ui/ui_motion.gd")
 
 var _passes := 0
 var _fails := 0
@@ -60,11 +61,25 @@ func _run() -> void:
 		db.visible = false
 		_check(not db.visible, "Deck Builder closes cleanly")
 
-	# 4. Global Atlas -> Regional Maps (antika, stredovek, objavy)
+	# 4. Global Atlas -> 5 Eras, keyboard KEY_RIGHT, locked/unlocked state & Regional Maps (antika, stredovek, objavy)
 	app.call("_switch_to", app.ScreenState.WORLD_3D)
 	await process_frame
 	await process_frame
 	_check(app.current_screen == app.ScreenState.WORLD_3D and bool(app.get("_world_3d_built")), "WORLD_3D transition initializes lazy atlas")
+	var atlas_ctrl := app.get("global_atlas_2d") as Control
+	_check(is_instance_valid(atlas_ctrl), "GlobalCampaignAtlas2D instantiated on DownpourRoot")
+	if is_instance_valid(atlas_ctrl):
+		var fresh_atlas := Catalog.get_default_profile()
+		atlas_ctrl.call("open_atlas", fresh_atlas, "en", 0)
+		await process_frame
+		var era_btns: Variant = atlas_ctrl.get("_era_btns")
+		var enter_btn := atlas_ctrl.get("_enter_era_btn") as Button
+		_check(era_btns is Array and (era_btns as Array).size() == 5 and is_instance_valid(enter_btn) and not enter_btn.disabled, "GlobalCampaignAtlas2D displays 5 eras with Antika initially unlocked")
+		var kev_r := InputEventKey.new()
+		kev_r.keycode = KEY_RIGHT; kev_r.pressed = true
+		atlas_ctrl.call("_unhandled_input", kev_r)
+		await process_frame
+		_check(str(atlas_ctrl.call("get_selected_era_id")) == "rim" and is_instance_valid(enter_btn) and enter_btn.disabled, "GlobalCampaignAtlas2D KEY_RIGHT focuses Rim and disables Enter while locked")
 
 	for era_id in ["antika", "stredovek", "objavy"]:
 		app.call("_open_region_map", era_id)
@@ -194,7 +209,7 @@ func _run() -> void:
 	})
 	_check(bool(app.get("_pending_act_vi_epilogue")), "Completing SIDE_ACT_VI_SCRIBES_DOOR queues Act VI epilogue modal")
 
-	# 12. Peddler Shop, Comic Shader-Free, and 4 MP Modes
+	# 12. Peddler Shop, Live Encounter Launch, Comic Playback/Reduced Motion, & 4 MP Modes
 	app.call("_open_shop_modal", false)
 	await process_frame
 	var shop_open: bool = (is_instance_valid(app.peddler_stall_container) and app.peddler_stall_container.visible) or (app.shop_modal != null and app.shop_modal.visible)
@@ -203,8 +218,42 @@ func _run() -> void:
 		app.peddler_stall_container.visible = false
 	if app.shop_modal != null:
 		app.shop_modal.visible = false
+
+	# Live encounter launch check (bypass intro comic + Ouroboros auto-skipped under --script)
+	app.set("first_battle_tutorial_done", true)
+	app.run_profile["seen_comics"] = ["COMIC_ERA1_INTRO", "COMIC_ERA2_INTRO", "COMIC_ERA3_INTRO", "COMIC_ERA4_INTRO", "COMIC_ERA5_INTRO"]
+	var prof_snap_eei: Dictionary = (app.run_profile.get("era_encounter_idx", {}) as Dictionary).duplicate(true)
+	var prof_snap_comp: Dictionary = (app.run_profile.get("completed_encounters", {}) as Dictionary).duplicate(true)
+	app.call("_launch_era_encounter", 0, 0)
+	await process_frame
+	await process_frame
+	var bt_live := app.get("_battle_3d_inst") as Node
+	var st_live: Variant = bt_live.get("active_stage_data") if is_instance_valid(bt_live) else {}
+	var live_id := str((st_live as Dictionary).get("id", "")) if st_live is Dictionary else ""
+	var live_rule := str(bt_live.get("active_encounter_rule")) if is_instance_valid(bt_live) else ""
+	_check(is_instance_valid(bt_live) and live_id == "ANT_01_ABU_SIMBEL" and live_rule == "NILE_FLOOD_CYCLE", "Live launch seats ANT_01_ABU_SIMBEL with NILE_FLOOD_CYCLE")
+	if is_instance_valid(bt_live) and bt_live.has_method("set_active"):
+		bt_live.call("set_active", false)
+
+	# Comic live playback + Shader-Free + Reduced Motion toggle
 	_check(is_instance_valid(app.comic_player) and bool(app.comic_player.get("shader_free_mode")) and int(app.comic_player.call("get_active_shader_count")) == 0, "ComicCutscenePlayer runs in shader_free_mode with 0 active shaders")
+	if is_instance_valid(app.comic_player):
+		app.comic_player.call("play_scene", "COMIC_ERA2_WIN", "en", false, false, false)
+		await process_frame
+		_check(app.comic_player.visible and int(app.comic_player.call("get_active_shader_count")) == 0, "ComicCutscenePlayer plays COMIC_ERA2_WIN live with 0 active shaders")
+		app.comic_player.call("advance_or_finish")
+		await process_frame
+		app.comic_player.call("stop_scene")
+		await process_frame
+		_check(not app.comic_player.visible, "ComicCutscenePlayer advance_or_finish + stop_scene transitions cleanly")
+	UiMotionScript.set_reduced_motion(true)
+	_check(UiMotionScript.is_reduced_motion(), "UiMotion Reduced Motion toggles ON cleanly")
+	UiMotionScript.set_reduced_motion(false)
+	_check(not UiMotionScript.is_reduced_motion(), "UiMotion Reduced Motion restores OFF cleanly")
+
 	_check(MpCfg.GAME_MODES.size() == 4, "MpConfig preserves all 4 multiplayer modes (FFA, TEAM_2V2, KING_OF_TABLE, COOP_RAID)")
+	# Cross-mode isolation: inspecting MP + Comic + Battle launch did not corrupt Campaign Atlas progression
+	_check((app.run_profile.get("era_encounter_idx", {}) as Dictionary) == prof_snap_eei and (app.run_profile.get("completed_encounters", {}) as Dictionary) == prof_snap_comp, "Cross-mode checks preserve Campaign Atlas progression state uncorrupted")
 
 	app.queue_free()
 	await process_frame
