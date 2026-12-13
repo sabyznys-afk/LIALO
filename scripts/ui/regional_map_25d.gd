@@ -990,11 +990,11 @@ func _refresh_pin_states() -> void:
 		# Keep circular rings disabled so landmark itself communicates selection/hover cleanly
 		ring.visible = false
 
-		# Keep all 10 landmarks discoverable: full banner on hovered/selected/boss, compact state pill on others
+		# Keep all 10 landmarks discoverable: full banner on hovered/selected, compact wax seal badge on others
 		lbl.visible = true
-		var show_full := is_hov or is_sel or is_boss
+		var show_full := is_hov or is_sel
 		if is_locked:
-			lbl.text = (" %d. %s [%s] " % [i + 1, raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]) if show_full else (" %d " % (i + 1))
+			lbl.text = (" %d. %s [%s] " % [i + 1, raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]) if show_full else ((" ♛ %d " % (i + 1)) if is_boss else (" %d " % (i + 1)))
 			lbl.add_theme_font_size_override("font_size", 11)
 			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
 			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.86), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
@@ -1003,7 +1003,7 @@ func _refresh_pin_states() -> void:
 		else:
 			var tag := LialoI18n.tr_text("OPT", "VOL", _lang) + " • " if is_optional else ""
 			var done_tag := " [DONE]" if is_completed else ""
-			var short_badge := (" ✓ %d " % (i + 1)) if is_completed else (" ★ %d " % (i + 1))
+			var short_badge := (" ♛ %d " % (i + 1)) if is_boss else ((" ✓ %d " % (i + 1)) if is_completed else (" ★ %d " % (i + 1)))
 			lbl.text = (" %s%d. %s%s " % [tag, i + 1, raw_c, done_tag]) if show_full else short_badge
 			lbl.add_theme_font_size_override("font_size", 13 if show_full else 11)
 			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))

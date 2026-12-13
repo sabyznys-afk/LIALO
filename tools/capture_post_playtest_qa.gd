@@ -199,7 +199,7 @@ func _run() -> void:
 	# 12. Peddler Shop
 	app.call("_switch_to", app.ScreenState.WORLD_3D)
 	await _wait_frames(8)
-	app.call("_open_peddler_shop", false)
+	app.call("_open_shop_modal", false)
 	await _wait_frames(22)
 	samples.append(_sample("peddler_shop"))
 	await _capture("%s_12_peddler_shop.jpg" % tag)

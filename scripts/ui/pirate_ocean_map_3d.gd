@@ -12,9 +12,9 @@ const WORLD_W := 46.0
 const WORLD_D := 30.0
 const MIN_ZOOM := 0.68
 const MAX_ZOOM := 1.75
-const DEFAULT_ZOOM := 1.16
-const BASE_CAM_HEIGHT := 14.2
-const BASE_CAM_Z_BACK := 12.0
+const DEFAULT_ZOOM := 1.00
+const BASE_CAM_HEIGHT := 11.6
+const BASE_CAM_Z_BACK := 13.8
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal encounter_requested(era_id: String, encounter_idx: int)
@@ -168,31 +168,11 @@ func _build_3d_scene() -> void:
 	_world_root.add_child(_cam)
 	_apply_camera_transform()
 
-	# Painted archipelago sea-chart terrain floor beneath translucent animated waves
-	var chart_mesh := PlaneMesh.new()
-	chart_mesh.size = Vector2(WORLD_W, WORLD_D)
-	var chart_mi := MeshInstance3D.new()
-	chart_mi.name = "CaribbeanPaintedArchipelago"
-	chart_mi.mesh = chart_mesh
-	chart_mi.position = Vector3(0.0, -0.22, 0.0)
-	var chart_mat := StandardMaterial3D.new()
-	var chart_tex := Toon.tex("res://assets/maps/terrain_objavy.png")
-	if chart_tex != null:
-		chart_mat.albedo_texture = chart_tex
-		chart_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		chart_mat.albedo_color = Color(0.96, 0.96, 0.94)
-	else:
-		chart_mat.albedo_color = Color(0.08, 0.28, 0.42)
-	chart_mat.roughness = 0.88
-	chart_mi.material_override = chart_mat
-	chart_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_world_root.add_child(chart_mi)
-
-	# Stylized Translucent Ocean
+	# Opaque Stylized Animated Caribbean Ocean spanning cleanly to horizon
 	var ocean_mesh := PlaneMesh.new()
-	ocean_mesh.size = Vector2(96.0, 96.0)
-	ocean_mesh.subdivide_width = 56
-	ocean_mesh.subdivide_depth = 56
+	ocean_mesh.size = Vector2(160.0, 160.0)
+	ocean_mesh.subdivide_width = 80
+	ocean_mesh.subdivide_depth = 80
 	var ocean := MeshInstance3D.new()
 	ocean.mesh = ocean_mesh
 	if ResourceLoader.exists("res://shaders/pirate_ocean_water.gdshader"):
@@ -208,6 +188,16 @@ func _build_3d_scene() -> void:
 	_static_ocean_props = Node3D.new()
 	_static_ocean_props.name = "StaticOceanProps"
 	_world_root.add_child(_static_ocean_props)
+
+	# Distant Horizon Caribbean Archipelago Islands (sculpted Blender island + palm groves)
+	var horizon_rng := RandomNumberGenerator.new()
+	horizon_rng.seed = 1718
+	for hi in range(14):
+		var ha := float(hi) * TAU / 14.0 + horizon_rng.randf_range(-0.12, 0.12)
+		var hpos := Vector3(cos(ha) * horizon_rng.randf_range(24.0, 35.0), -0.08, sin(ha) * horizon_rng.randf_range(16.0, 24.0))
+		var h_isle := _spawn_kit("res://assets/models/env_kits/env_pirate_island.glb", hpos, horizon_rng.randf() * TAU, Vector3.ONE * horizon_rng.randf_range(1.65, 2.65), _static_ocean_props)
+		if h_isle != null:
+			_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", hpos + Vector3(0.4, 0.9, 0.3), horizon_rng.randf() * TAU, Vector3.ONE * 0.72, _static_ocean_props)
 
 	# Decorative rocky sea stacks
 	var rock_spots := [
@@ -278,16 +268,18 @@ func _build_3d_scene() -> void:
 	# Active Selection Ring on Water
 	_selection_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 2.15
-	torus.outer_radius = 2.45
+	torus.inner_radius = 2.24
+	torus.outer_radius = 2.38
 	_selection_ring.mesh = torus
+	_selection_ring.scale.y = 0.25
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(1.0, 0.82, 0.24)
+	rmat.albedo_color = Color(0.95, 0.78, 0.28, 0.72)
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rmat.emission_enabled = true
-	rmat.emission = Color(1.0, 0.78, 0.20)
-	rmat.emission_energy_multiplier = 1.4
+	rmat.emission = Color(0.96, 0.72, 0.22)
+	rmat.emission_energy_multiplier = 0.75
 	_selection_ring.material_override = rmat
-	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.15, 0.0)
+	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.14, 0.0)
 	_world_root.add_child(_selection_ring)
 
 func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> Node3D:
@@ -481,13 +473,13 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	var roof_mat := Toon.mat(Color(0.72, 0.24, 0.18), "", 0.012)
 	var wood_mat := Toon.mat(Color(0.42, 0.28, 0.16), "res://assets/table/wood.png", 0.010, Vector2(2.0, 2.0))
 	var surf_mat := StandardMaterial3D.new()
-	surf_mat.albedo_color = Color(0.92, 0.90, 0.84, 0.38)
+	surf_mat.albedo_color = Color(0.86, 0.90, 0.88, 0.22)
 	surf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	surf_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	# Coastal surf foam ring
 	var surf := MeshInstance3D.new()
-	var sm := TorusMesh.new(); sm.inner_radius = 3.35; sm.outer_radius = 3.72; sm.rings = 32; sm.ring_segments = 8
+	var sm := TorusMesh.new(); sm.inner_radius = 3.55; sm.outer_radius = 3.72; sm.rings = 32; sm.ring_segments = 8
 	surf.mesh = sm; surf.scale.y = 0.25; surf.position = Vector3(0.0, 0.04, 0.0); surf.material_override = surf_mat
 	root.add_child(surf)
 
@@ -650,48 +642,93 @@ func _spawn_sea_rock(pos: Vector3, parent_node: Node3D = null) -> void:
 	cap.mesh = cm; cap.material_override = moss_mat; cap.position = Vector3(0.0, 0.96, 0.0)
 	islet.add_child(cap)
 
+func _load_glb_kit(res_path: String) -> Node3D:
+	if res_path.is_empty():
+		return null
+	if ResourceLoader.exists(res_path):
+		var p := ResourceLoader.load(res_path) as PackedScene
+		if p != null:
+			return p.instantiate() as Node3D
+	var abs_p := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_p):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(abs_p, st) == OK:
+			return doc.generate_scene(st) as Node3D
+	return null
+
+
+func _apply_woodcut_kit(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for si in range(mi.mesh.get_surface_count()):
+				var am := mi.get_active_material(si)
+				var raw_sn := String(am.resource_name) if am != null else String(mi.name)
+				var sn := raw_sn.to_lower()
+				var m := StandardMaterial3D.new()
+				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				m.roughness = 0.85
+				if "glow" in sn or "lantern" in sn:
+					m.albedo_color = Color(1.0, 0.86, 0.42)
+					m.emission_enabled = true; m.emission = Color(1.0, 0.74, 0.24); m.emission_energy_multiplier = 1.75
+				elif "steel" in sn or "cannon" in sn:
+					m.albedo_color = Color(0.28, 0.30, 0.34); m.metallic = 0.72; m.roughness = 0.42
+				elif "foliage" in sn or "jungle" in sn or "palm" in sn:
+					m.albedo_texture = Toon.tex("res://assets/map/tree_foliage.png")
+					m.albedo_color = Color(0.32, 0.56, 0.26)
+					m.uv1_scale = Vector3(3.2, 3.2, 3.2)
+				elif "roof" in sn:
+					m.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
+					m.albedo_color = Color(0.82, 0.32, 0.22)
+					m.uv1_scale = Vector3(3.4, 3.4, 3.4)
+				elif "wood" in sn or "timber" in sn or "harbor" in sn:
+					m.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
+					m.albedo_color = Color(0.58, 0.42, 0.26)
+					m.uv1_scale = Vector3(3.2, 3.2, 3.2)
+				elif "sand" in sn or "beach" in sn:
+					m.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
+					m.albedo_color = Color(0.86, 0.76, 0.54)
+					m.uv1_scale = Vector3(3.4, 3.4, 3.4)
+				elif "rock" in sn or "crag" in sn:
+					m.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
+					m.albedo_color = Color(0.58, 0.52, 0.44)
+					m.uv1_scale = Vector3(3.0, 3.0, 3.0)
+				else:
+					m.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
+					m.albedo_color = Color(0.84, 0.75, 0.60)
+					m.uv1_scale = Vector3(3.4, 3.4, 3.4)
+				mi.set_surface_override_material(si, m)
+	for ch in node.get_children():
+		_apply_woodcut_kit(ch)
+
+
+func _spawn_kit(res_path: String, pos: Vector3, rot_y: float, sc: Vector3, parent_n: Node3D) -> Node3D:
+	var inst := _load_glb_kit(res_path)
+	if inst == null:
+		return null
+	inst.position = pos
+	inst.rotation.y = rot_y
+	inst.scale = sc
+	_apply_woodcut_kit(inst)
+	parent_n.add_child(inst)
+	return inst
+
+
 func _spawn_maritime_landmark(pos: Vector3, enc_idx: int) -> void:
-	_spawn_sea_rock(pos, _static_ocean_props)
 	var mark := Node3D.new()
 	mark.position = pos
 	_static_ocean_props.add_child(mark)
-	var timber := Toon.mat(Color(0.44, 0.28, 0.16), "", 0.0)
-	var stone := Toon.mat(Color(0.68, 0.62, 0.52), "", 0.0)
-	var roof := Toon.mat(Color(0.70, 0.24, 0.18), "", 0.0)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(1.0, 0.84, 0.36); glow.emission_enabled = true; glow.emission = Color(1.0, 0.70, 0.22)
-
-	if enc_idx in [2, 4]: # Herring Hold Cove / Tortuga Wharf -> wooden harbor pier + warehouse
-		var pier := MeshInstance3D.new()
-		var pm := BoxMesh.new(); pm.size = Vector3(0.65, 0.10, 1.45)
-		pier.mesh = pm; pier.material_override = timber; pier.position = Vector3(0.55, 0.38, 0.65); pier.rotation_degrees.y = -28.0
-		mark.add_child(pier)
-		var sh := MeshInstance3D.new()
-		var sm := BoxMesh.new(); sm.size = Vector3(0.76, 0.56, 0.68)
-		sh.mesh = sm; sh.material_override = timber; sh.position = Vector3(-0.15, 1.25, -0.1)
-		mark.add_child(sh)
-		var rf := MeshInstance3D.new()
-		var rm := CylinderMesh.new(); rm.top_radius = 0.04; rm.bottom_radius = 0.58; rm.height = 0.42; rm.radial_segments = 4
-		rf.mesh = rm; rf.material_override = roof; rf.position = Vector3(-0.15, 1.72, -0.1); rf.rotation_degrees.y = 45.0
-		mark.add_child(rf)
-	elif enc_idx == 8: # Fort Charles -> masonry bastion tower & flag
-		var keep := MeshInstance3D.new()
-		var km := BoxMesh.new(); km.size = Vector3(1.10, 0.88, 1.05)
-		keep.mesh = km; keep.material_override = stone; keep.position = Vector3(0.0, 1.35, 0.0)
-		mark.add_child(keep)
-		var bcn := MeshInstance3D.new()
-		var bm := SphereMesh.new(); bm.radius = 0.18
-		bcn.mesh = bm; bcn.material_override = glow; bcn.position = Vector3(0.0, 1.95, 0.0)
-		mark.add_child(bcn)
-	else: # Nassau Shoal / Hurricane Atoll / Sargasso Reef -> stone lighthouse beacon
-		var tw := MeshInstance3D.new()
-		var tm := CylinderMesh.new(); tm.top_radius = 0.18; tm.bottom_radius = 0.28; tm.height = 1.15; tm.radial_segments = 8
-		tw.mesh = tm; tw.material_override = stone; tw.position = Vector3(0.0, 1.48, 0.0)
-		mark.add_child(tw)
-		var lb := MeshInstance3D.new()
-		var lbm := SphereMesh.new(); lbm.radius = 0.18
-		lb.mesh = lbm; lb.material_override = glow; lb.position = Vector3(0.0, 2.15, 0.0)
-		mark.add_child(lb)
+	# Sculpted Blender coral/sand island base + lush surrounding palms
+	_spawn_kit("res://assets/models/env_kits/env_pirate_island.glb", Vector3.ZERO, float(enc_idx) * 0.9, Vector3(1.18, 1.0, 1.18), mark)
+	_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", Vector3(-0.78, 0.22, 0.55), 0.4 + float(enc_idx), Vector3.ONE * 0.48, mark)
+	_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", Vector3(0.84, 0.18, -0.45), -0.9 + float(enc_idx), Vector3.ONE * 0.42, mark)
+	if enc_idx in [2, 4]: # Herring Hold Cove / Tortuga Wharf -> sculpted harbor pier + cottages
+		_spawn_kit("res://assets/models/env_kits/env_pirate_harbor.glb", Vector3(0.10, 0.12, 0.42), -0.35 if enc_idx == 2 else 0.52, Vector3.ONE * 0.85, mark)
+	elif enc_idx == 8: # Fort Charles -> star stone bastion fortress
+		_spawn_kit("res://assets/models/env_kits/env_pirate_fort.glb", Vector3(-0.08, 0.72, -0.06), 0.35, Vector3.ONE * 0.88, mark)
+	else: # Nassau Shoal / Hurricane Atoll / Sargasso Reef -> Pharos coastal beacon tower + fort watch
+		_spawn_kit("res://assets/models/env_kits/env_egypt_lighthouse.glb", Vector3(-0.08, 0.70, -0.08), 0.2, Vector3.ONE * 0.76, mark)
 
 func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 	var ship_flags: Array[MeshInstance3D] = []
@@ -1469,9 +1506,11 @@ func _refresh_nameplates() -> void:
 		if c_name == "":
 			c_name = "Ship"
 		var status_str := LialoI18n.tr_text("[DONE]", "[HOTOVO]", _lang) if is_completed else ("" if is_unlocked else (" [%s]" % LialoI18n.tr_text("Locked", "Zamčeno", _lang)))
-		var show_full := is_hov or is_sel or is_boss
-		var compact_badge := (" ✓ %d " % (i + 1)) if is_completed else ((" ★ %d " % (i + 1)) if is_unlocked else (" %d " % (i + 1)))
+		var show_full := is_hov or is_sel
+		var compact_badge := (" ♛ %d " % (i + 1)) if is_boss else ((" ✓ %d " % (i + 1)) if is_completed else ((" ★ %d " % (i + 1)) if is_unlocked else (" %d " % (i + 1))))
 		nb.text = ("%d. %s%s" % [i + 1, c_name, status_str]) if show_full else compact_badge
+		nb.custom_minimum_size = Vector2(204, 30) if show_full else Vector2(54, 28)
+		nb.size = nb.custom_minimum_size
 		nb.visible = true
 		if i < _landmark_btns.size():
 			var opp_n := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
