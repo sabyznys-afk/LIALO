@@ -21,11 +21,11 @@ signal tavern_event_requested(era_id: String)
 const WOODCUT_CLOUD_TEX := preload("res://assets/map/woodcut_storm_cloud.png")
 
 const MAP_TEXTURES := {
-	"antika": "res://assets/maps/region_antika.png",
-	"rim": "res://assets/maps/region_rim.png",
-	"stredovek": "res://assets/maps/region_stredovek.png",
-	"objavy": "res://assets/maps/region_objavy.png",
-	"prohibicia": "res://assets/maps/region_prohibicia.png",
+	"antika": "res://assets/maps/terrain_antika.png",
+	"rim": "res://assets/maps/terrain_rim.png",
+	"stredovek": "res://assets/maps/terrain_stredovek.png",
+	"objavy": "res://assets/maps/terrain_objavy.png",
+	"prohibicia": "res://assets/maps/terrain_prohibicia.png",
 }
 
 const ERA_TITLES_EN := {
@@ -54,6 +54,12 @@ var _selected_idx: int = 0
 var _hovered_idx: int = -1
 var _parallax_offset: Vector2 = Vector2.ZERO
 var _pulse_time: float = 0.0
+var _drag_pending: bool = false
+var _dragging: bool = false
+var _drag_button: int = 0
+var _drag_start: Vector2 = Vector2.ZERO
+var _drag_last: Vector2 = Vector2.ZERO
+var _suppress_next_click: bool = false
 
 var _map_tex_rect: TextureRect
 var _env_diorama: SubViewportContainer
@@ -62,6 +68,12 @@ var _pins_layer: Control
 var _pin_buttons: Array[Button] = []
 var _pin_rings: Array[Panel] = []
 var _pin_labels: Array[Label] = []
+var _top_bar: HBoxContainer
+var _nav_dock: PanelContainer
+var _zoom_lbl: Label
+var _nav_zoom_in_btn: Button
+var _nav_zoom_out_btn: Button
+var _nav_reset_btn: Button
 
 var _era_title_lbl: Label
 var _back_btn: Button
@@ -269,10 +281,10 @@ func _build_ui() -> void:
 	if woodcut_shader:
 		var mat := ShaderMaterial.new()
 		mat.shader = woodcut_shader
-		mat.set_shader_parameter("edge_strength", 0.68)
-		mat.set_shader_parameter("hatch_strength", 0.28)
-		mat.set_shader_parameter("sepia_warmth", 0.20)
-		mat.set_shader_parameter("vignette_strength", 0.26)
+		mat.set_shader_parameter("edge_strength", 0.14)
+		mat.set_shader_parameter("hatch_strength", 0.0)
+		mat.set_shader_parameter("sepia_warmth", 0.08)
+		mat.set_shader_parameter("vignette_strength", 0.18)
 		woodcut_post.material = mat
 	add_child(woodcut_post)
 
@@ -297,7 +309,7 @@ func _build_ui() -> void:
 	_trail_canvas = _RegionalTrailCanvas.new()
 	_trail_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_trail_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_trail_canvas.visible = (DisplayServer.get_name() == "headless")
+	_trail_canvas.visible = true
 	add_child(_trail_canvas)
 
 	_pins_layer = Control.new()
@@ -307,6 +319,7 @@ func _build_ui() -> void:
 
 	# Top Bar
 	var top_bar := HBoxContainer.new()
+	_top_bar = top_bar
 	top_bar.anchor_left = 0.0
 	top_bar.anchor_right = 1.0
 	top_bar.anchor_top = 0.0
@@ -503,6 +516,52 @@ func _build_ui() -> void:
 	)
 	btn_row.add_child(_story_btn)
 
+	# Bottom-Left Map Exploration Dock (+ / - / Center)
+	_nav_dock = PanelContainer.new()
+	_nav_dock.name = "MapNavDock"
+	_nav_dock.anchor_left = 0.0
+	_nav_dock.anchor_top = 1.0
+	_nav_dock.anchor_bottom = 1.0
+	_nav_dock.offset_left = 142.0
+	_nav_dock.offset_top = -58.0
+	_nav_dock.offset_right = 342.0
+	_nav_dock.offset_bottom = -18.0
+	_nav_dock.add_theme_stylebox_override("panel", _make_panel_style(Color(0.10, 0.07, 0.05, 0.90), Color(0.76, 0.58, 0.24), 2, 10))
+	add_child(_nav_dock)
+
+	var nav_hb := HBoxContainer.new()
+	nav_hb.add_theme_constant_override("separation", 6)
+	_nav_dock.add_child(nav_hb)
+
+	_nav_zoom_out_btn = Button.new()
+	_nav_zoom_out_btn.text = "−"
+	_nav_zoom_out_btn.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(_nav_zoom_out_btn, LialoTheme.BORDER_BRONZE, true, 15, 6)
+	_nav_zoom_out_btn.pressed.connect(func() -> void: zoom_by_step(-1.0))
+	nav_hb.add_child(_nav_zoom_out_btn)
+
+	_zoom_lbl = Label.new()
+	_zoom_lbl.text = "116%"
+	_zoom_lbl.custom_minimum_size = Vector2(48, 28)
+	_zoom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zoom_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(_zoom_lbl, 12, LialoTheme.TEXT_GOLD, true, 1)
+	nav_hb.add_child(_zoom_lbl)
+
+	_nav_zoom_in_btn = Button.new()
+	_nav_zoom_in_btn.text = "+"
+	_nav_zoom_in_btn.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(_nav_zoom_in_btn, LialoTheme.BORDER_BRONZE, true, 15, 6)
+	_nav_zoom_in_btn.pressed.connect(func() -> void: zoom_by_step(1.0))
+	nav_hb.add_child(_nav_zoom_in_btn)
+
+	_nav_reset_btn = Button.new()
+	_nav_reset_btn.text = "⌖"
+	_nav_reset_btn.custom_minimum_size = Vector2(32, 28)
+	LialoTheme.apply_button(_nav_reset_btn, LialoTheme.BORDER_GOLD, true, 14, 6)
+	_nav_reset_btn.pressed.connect(func() -> void: reset_camera(false))
+	nav_hb.add_child(_nav_reset_btn)
+
 	resized.connect(_layout_pins)
 
 func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
@@ -528,13 +587,11 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_selected_idx = _unlocked_max_idx
 	_hovered_idx = -1
 
-	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/region_antika.png"))
-	if ResourceLoader.exists(tex_path):
-		_map_tex_rect.texture = load(tex_path)
-	else:
-		_map_tex_rect.texture = null
+	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/terrain_antika.png"))
+	_map_tex_rect.texture = Toon.tex(tex_path)
 	if is_instance_valid(_env_diorama):
 		_env_diorama.call("set_era", era_id, _stages)
+		_env_diorama.call("focus_landmark", _selected_idx, true)
 
 	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
 	var title_en := str(ERA_TITLES_EN.get(era_id, era_id.to_upper()))
@@ -690,23 +747,123 @@ func _rebuild_contracts_drawer() -> void:
 		cvb.add_child(play_btn)
 		_contracts_vbox.add_child(card)
 
+func pan_by_screen_delta(delta_px: Vector2) -> void:
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("pan_by_screen_delta", delta_px)
+
+
+func zoom_by_step(steps: float) -> void:
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("zoom_by_step", steps)
+		_update_zoom_label()
+
+
+func set_camera_zoom(z: float, instant: bool = false) -> void:
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("set_camera_zoom", z, instant)
+		_update_zoom_label()
+
+
+func set_camera_pan(pan: Vector2, instant: bool = false) -> void:
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("set_camera_pan", pan, instant)
+
+
+func focus_landmark(st_idx: int, instant: bool = false) -> void:
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("focus_landmark", st_idx, instant)
+
+
+func reset_camera(instant: bool = false) -> void:
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("reset_camera", instant)
+		_update_zoom_label()
+
+
+func get_camera_state() -> Dictionary:
+	if is_instance_valid(_env_diorama):
+		return _env_diorama.call("get_camera_state") as Dictionary
+	return {}
+
+
+func _update_zoom_label() -> void:
+	if is_instance_valid(_zoom_lbl) and is_instance_valid(_env_diorama):
+		var st := _env_diorama.call("get_camera_state") as Dictionary
+		_zoom_lbl.text = "%d%%" % int(round(float(st.get("zoom_target", 1.0)) * 100.0))
+
+
+func _point_over_hud(gpos: Vector2) -> bool:
+	for c in [_top_bar, _info_panel, _contracts_drawer, _nav_dock, _synergy_pill_pan]:
+		if is_instance_valid(c) and (c as Control).visible and (c as Control).get_global_rect().has_point(gpos):
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _stages.is_empty():
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			if not _point_over_hud(mb.global_position):
+				zoom_by_step(1.0)
+				get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			if not _point_over_hud(mb.global_position):
+				zoom_by_step(-1.0)
+				get_viewport().set_input_as_handled()
+		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if mb.pressed:
+				if not _point_over_hud(mb.global_position):
+					_drag_pending = true
+					_dragging = (mb.button_index != MOUSE_BUTTON_LEFT)
+					_drag_button = mb.button_index
+					_drag_start = mb.position
+					_drag_last = mb.position
+					_suppress_next_click = false
+			else:
+				var was_dragging := _dragging
+				_drag_pending = false
+				_dragging = false
+				_drag_button = 0
+				if was_dragging:
+					_suppress_next_click = true
+					get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _drag_pending or _dragging:
+			if not _dragging and mm.position.distance_to(_drag_start) >= 6.0:
+				_dragging = true
+				_suppress_next_click = true
+			if _dragging:
+				var delta_px := mm.position - _drag_last
+				_drag_last = mm.position
+				pan_by_screen_delta(delta_px)
+				get_viewport().set_input_as_handled()
+
+
 func get_selected_stage_idx() -> int:
 	return _selected_idx
 
-func select_stage(st_idx: int) -> void:
+func select_stage(st_idx: int, focus_cam: bool = true) -> void:
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
 	_selected_idx = st_idx
 	_refresh_pin_states()
 	_update_info_card()
+	if focus_cam and is_instance_valid(_env_diorama):
+		_env_diorama.call("focus_landmark", st_idx, false)
 	if is_instance_valid(_info_panel):
 		UiMotion.pulse_callout(_info_panel, Color(1.06, 1.03, 0.96, 1.0), 1.02)
 
 
 func activate_landmark(st_idx: int) -> void:
+	if _suppress_next_click:
+		_suppress_next_click = false
+		return
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
-	select_stage(st_idx)
+	select_stage(st_idx, true)
 	if _is_stage_playable(st_idx):
 		if encounter_requested.get_connections().size() > 0:
 			encounter_requested.emit(_era_id, st_idx)
@@ -764,8 +921,10 @@ func _rebuild_pins() -> void:
 		var idx := i
 		btn.pressed.connect(func() -> void: activate_landmark(idx))
 		btn.mouse_entered.connect(func() -> void:
+			if _dragging:
+				return
 			_hovered_idx = idx
-			select_stage(idx)
+			select_stage(idx, false)
 		)
 		btn.mouse_exited.connect(func() -> void:
 			if _hovered_idx == idx:
@@ -886,7 +1045,7 @@ func _layout_pins() -> void:
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
 
-	_trail_canvas.configure(pts, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.45)
+	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.20)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
@@ -941,24 +1100,8 @@ func _process(delta: float) -> void:
 	var reduced := UiMotion.is_reduced_motion()
 	if not reduced:
 		_pulse_time += delta
-	var sz := get_viewport_rect().size
-	if sz.x > 1.0 and sz.y > 1.0:
-		var target_off := Vector2.ZERO
-		if not reduced:
-			var m := get_viewport().get_mouse_position()
-			var norm := ((m / sz) - Vector2(0.5, 0.5)) * 2.0
-			norm.x = clampf(norm.x, -1.0, 1.0)
-			norm.y = clampf(norm.y, -1.0, 1.0)
-			target_off = Vector2(-norm.x * 8.0, -norm.y * 6.0)
-		var prev_off := _parallax_offset
-		_parallax_offset = _parallax_offset.lerp(target_off, 1.0 - exp(-5.0 * delta))
-		if _parallax_offset.distance_squared_to(prev_off) > 0.02:
-			_map_tex_rect.offset_left = -14.0 + _parallax_offset.x
-			_map_tex_rect.offset_right = 14.0 + _parallax_offset.x
-			_map_tex_rect.offset_top = -14.0 + _parallax_offset.y
-			_map_tex_rect.offset_bottom = 14.0 + _parallax_offset.y
-			_layout_pins()
-
+	_layout_pins()
+	_update_zoom_label()
 	for i in range(_pin_rings.size()):
 		if _pin_rings[i].visible:
 			var sc := 1.0 if reduced else (1.0 + 0.10 * sin(_pulse_time * 3.6 + float(i)))
@@ -970,13 +1113,19 @@ func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: 
 
 class _RegionalTrailCanvas extends Control:
 	var _pts: Array[Vector2] = []
+	var _stages_ref: Array = []
+	var _prof_ref: Dictionary = {}
+	var _era_ref: String = ""
 	var _unlocked_max: int = 0
 	var _era_cleared: bool = false
 	var _offset: Vector2 = Vector2.ZERO
 	var _pulse: float = 0.0
 
-	func configure(pts: Array[Vector2], unlocked_max: int, era_cleared: bool, offset: Vector2) -> void:
+	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2) -> void:
 		_pts = pts
+		_stages_ref = stages
+		_prof_ref = prof
+		_era_ref = era_id
 		_unlocked_max = unlocked_max
 		_era_cleared = era_cleared
 		_offset = offset
@@ -989,14 +1138,19 @@ class _RegionalTrailCanvas extends Control:
 	func _draw() -> void:
 		if _pts.size() < 2:
 			return
-		# Dashed antique caravan route trail between stages 0->1->2->3 (clouds are drawn by LivingAtlasCities)
 		for i in range(_pts.size() - 1):
 			var a := _pts[i] + _offset
 			var b := _pts[i + 1] + _offset
+			if (a.x < -200.0 and b.x < -200.0):
+				continue
+			var st_next: Dictionary = _stages_ref[i + 1] if i + 1 < _stages_ref.size() and _stages_ref[i + 1] is Dictionary else {}
+			var is_opt := bool(st_next.get("is_optional", false))
 			var seg_unlocked := _era_cleared or (i < _unlocked_max)
-			var col := Color(0.95, 0.78, 0.30, 0.88) if seg_unlocked else Color(0.24, 0.18, 0.12, 0.55)
-			var width := 3.5 if seg_unlocked else 2.2
+			var col := Color(0.36, 0.88, 0.62, 0.85) if (is_opt and seg_unlocked) else (Color(0.96, 0.78, 0.30, 0.88) if seg_unlocked else Color(0.22, 0.16, 0.10, 0.42))
+			var width := 3.2 if seg_unlocked else 2.0
 			var dist := a.distance_to(b)
+			if dist < 1.0:
+				continue
 			var dir := (b - a).normalized()
 			var step := 18.0
 			var dash := 10.0
@@ -1005,5 +1159,6 @@ class _RegionalTrailCanvas extends Control:
 			while d < dist:
 				var p0 := a + dir * d
 				var p1 := a + dir * minf(d + dash, dist)
+				draw_line(p0, p1, Color(0.06, 0.04, 0.02, 0.55 if seg_unlocked else 0.25), width + 1.8, true)
 				draw_line(p0, p1, col, width, true)
 				d += step

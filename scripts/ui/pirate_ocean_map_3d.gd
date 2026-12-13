@@ -6,6 +6,15 @@ const Toon := preload("res://scripts/toon_style.gd")
 const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+
+const WORLD_W := 46.0
+const WORLD_D := 30.0
+const MIN_ZOOM := 0.68
+const MAX_ZOOM := 1.75
+const DEFAULT_ZOOM := 1.16
+const BASE_CAM_HEIGHT := 14.2
+const BASE_CAM_Z_BACK := 12.0
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal encounter_requested(era_id: String, encounter_idx: int)
@@ -17,16 +26,16 @@ signal side_contract_requested(contract_id: String)
 signal tavern_event_requested(era_id: String)
 
 const NODE_POSITIONS: Array[Vector3] = [
-	Vector3(-10.2, 0.0, 4.2),   # 0: Queen Anne's Revenge
-	Vector3(-7.5, 0.0, -4.6),   # 1: Nassau Shoal
-	Vector3(-6.2, 0.0, 7.6),    # 2: Herring Hold Cove (Optional)
-	Vector3(-2.6, 0.0, -3.8),   # 3: Whydah Gally
-	Vector3(-2.2, 0.0, 4.8),    # 4: Tortuga Wharf
-	Vector3(1.2, 0.0, -6.4),    # 5: Hurricane Atoll (Optional)
-	Vector3(3.4, 0.0, 4.2),     # 6: HMS Pearl
-	Vector3(6.8, 0.0, 7.2),     # 7: Sargasso Reef
-	Vector3(7.4, 0.0, -4.4),    # 8: Fort Charles
-	Vector3(10.6, 0.0, -1.8),   # 9: Port Royal Citadel (Boss)
+	Vector3(-16.2, 0.0, 6.2),   # 0: Queen Anne's Revenge
+	Vector3(-12.4, 0.0, -7.0),  # 1: Nassau Shoal
+	Vector3(-9.6, 0.0, 9.6),    # 2: Herring Hold Cove (Optional)
+	Vector3(-4.8, 0.0, -5.8),   # 3: Whydah Gally
+	Vector3(-3.6, 0.0, 5.4),    # 4: Tortuga Wharf
+	Vector3(1.8, 0.0, -8.8),    # 5: Hurricane Atoll (Optional)
+	Vector3(4.6, 0.0, 5.8),     # 6: HMS Pearl
+	Vector3(10.8, 0.0, 9.2),    # 7: Sargasso Reef
+	Vector3(11.6, 0.0, -6.2),   # 8: Fort Charles
+	Vector3(16.6, 0.0, -1.8),   # 9: Port Royal Citadel (Boss)
 ]
 
 var _era_id: String = "objavy"
@@ -38,6 +47,15 @@ var _era_cleared: bool = false
 var _selected_idx: int = 0
 var _hovered_idx: int = -1
 var _time: float = 0.0
+var _cam_pan: Vector2 = Vector2.ZERO
+var _cam_pan_target: Vector2 = Vector2.ZERO
+var _cam_zoom: float = DEFAULT_ZOOM
+var _cam_zoom_target: float = DEFAULT_ZOOM
+var _drag_pending: bool = false
+var _dragging: bool = false
+var _drag_start: Vector2 = Vector2.ZERO
+var _drag_last: Vector2 = Vector2.ZERO
+var _suppress_next_click: bool = false
 
 var _viewport: SubViewport
 var _world_root: Node3D
@@ -46,6 +64,10 @@ var _cam: Camera3D
 var _vessel_roots: Array[Node3D] = []
 var _selection_ring: MeshInstance3D
 var _ui_overlay: Control
+var _trail_canvas: Control
+var _top_bar: HBoxContainer
+var _nav_dock: PanelContainer
+var _zoom_lbl: Label
 var _nameplate_btns: Array[Button] = []
 var _landmark_btns: Array[Button] = []
 
@@ -76,8 +98,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_3d_scene()
 	_build_hud()
+	resized.connect(_sync_viewport_resolution)
+	_sync_viewport_resolution()
 	if not _synergy_summary_cache.is_empty():
 		set_deck_synergy_summary(_synergy_summary_cache)
+
+
+func _sync_viewport_resolution() -> void:
+	if not is_instance_valid(_viewport):
+		return
+	stretch_shrink = 1
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -92,7 +122,7 @@ func _build_3d_scene() -> void:
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.physics_object_picking = false
 	add_child(_viewport)
 
@@ -134,16 +164,35 @@ func _build_3d_scene() -> void:
 	_world_root.add_child(_sun_light)
 
 	_cam = Camera3D.new()
-	_cam.position = Vector3(0.5, 11.8, 17.2)
-	_cam.fov = 44.0
+	_cam.fov = 42.0
 	_world_root.add_child(_cam)
-	_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
+	_apply_camera_transform()
 
-	# Stylized Sea of Thieves Ocean
+	# Painted archipelago sea-chart terrain floor beneath translucent animated waves
+	var chart_mesh := PlaneMesh.new()
+	chart_mesh.size = Vector2(WORLD_W, WORLD_D)
+	var chart_mi := MeshInstance3D.new()
+	chart_mi.name = "CaribbeanPaintedArchipelago"
+	chart_mi.mesh = chart_mesh
+	chart_mi.position = Vector3(0.0, -0.22, 0.0)
+	var chart_mat := StandardMaterial3D.new()
+	var chart_tex := Toon.tex("res://assets/maps/terrain_objavy.png")
+	if chart_tex != null:
+		chart_mat.albedo_texture = chart_tex
+		chart_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		chart_mat.albedo_color = Color(0.96, 0.96, 0.94)
+	else:
+		chart_mat.albedo_color = Color(0.08, 0.28, 0.42)
+	chart_mat.roughness = 0.88
+	chart_mi.material_override = chart_mat
+	chart_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world_root.add_child(chart_mi)
+
+	# Stylized Translucent Ocean
 	var ocean_mesh := PlaneMesh.new()
 	ocean_mesh.size = Vector2(96.0, 96.0)
-	ocean_mesh.subdivide_width = 48
-	ocean_mesh.subdivide_depth = 48
+	ocean_mesh.subdivide_width = 56
+	ocean_mesh.subdivide_depth = 56
 	var ocean := MeshInstance3D.new()
 	ocean.mesh = ocean_mesh
 	if ResourceLoader.exists("res://shaders/pirate_ocean_water.gdshader"):
@@ -162,11 +211,12 @@ func _build_3d_scene() -> void:
 
 	# Decorative rocky sea stacks
 	var rock_spots := [
-		Vector3(-14.0, -0.3, -5.0),
-		Vector3(-6.2, -0.4, 7.2),
-		Vector3(0.8, -0.3, -7.8),
-		Vector3(6.5, -0.4, -7.5),
-		Vector3(-12.5, -0.2, 8.5),
+		Vector3(-19.5, -0.3, -8.0),
+		Vector3(-14.2, -0.4, 2.2),
+		Vector3(0.8, -0.3, -11.4),
+		Vector3(8.5, -0.4, -10.5),
+		Vector3(-17.5, -0.2, 11.2),
+		Vector3(14.8, -0.3, 10.6),
 	]
 	for rp in rock_spots:
 		_spawn_sea_rock(rp, _static_ocean_props)
@@ -223,7 +273,7 @@ func _build_3d_scene() -> void:
 		_spawn_maritime_landmark(NODE_POSITIONS[extra_idx], extra_idx)
 
 	# Batch all static ocean props (sea rocks, route buoys, island bluffs, piers, palms) into cached draw-call batches
-	MeshBatchHelper.merge_static_meshes(_static_ocean_props, false, "pirate_ocean_static_v2")
+	MeshBatchHelper.merge_static_meshes(_static_ocean_props, false, "pirate_ocean_static_v3")
 
 	# Active Selection Ring on Water
 	_selection_ring = MeshInstance3D.new()
@@ -749,15 +799,23 @@ func _build_hud() -> void:
 	if woodcut_shader:
 		var mat := ShaderMaterial.new()
 		mat.shader = woodcut_shader
-		mat.set_shader_parameter("edge_strength", 1.05)
-		mat.set_shader_parameter("hatch_strength", 0.62)
-		mat.set_shader_parameter("sepia_warmth", 0.38)
-		mat.set_shader_parameter("vignette_strength", 0.44)
+		mat.set_shader_parameter("edge_strength", 0.14)
+		mat.set_shader_parameter("hatch_strength", 0.0)
+		mat.set_shader_parameter("sepia_warmth", 0.08)
+		mat.set_shader_parameter("vignette_strength", 0.18)
 		woodcut_post.material = mat
 	_ui_overlay.add_child(woodcut_post)
 
+	_trail_canvas = Control.new()
+	_trail_canvas.name = "OceanRouteTrails"
+	_trail_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_trail_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trail_canvas.draw.connect(_draw_ocean_route_trails)
+	_ui_overlay.add_child(_trail_canvas)
+
 	# Top bar
 	var top_bar := HBoxContainer.new()
+	_top_bar = top_bar
 	top_bar.anchor_left = 0.0
 	top_bar.anchor_right = 1.0
 	top_bar.anchor_top = 0.0
@@ -871,8 +929,10 @@ func _build_hud() -> void:
 		var l_idx := i
 		lb.pressed.connect(func() -> void: activate_landmark(l_idx))
 		lb.mouse_entered.connect(func() -> void:
+			if _dragging:
+				return
 			_hovered_idx = l_idx
-			select_stage(l_idx)
+			select_stage(l_idx, false)
 		)
 		lb.mouse_exited.connect(func() -> void:
 			if _hovered_idx == l_idx:
@@ -1012,6 +1072,53 @@ func _build_hud() -> void:
 		story_replay_requested.emit(_era_id, _selected_idx)
 	)
 	btn_row.add_child(_story_btn)
+
+	# Bottom-Left Archipelago Exploration Dock (+ / - / Center)
+	_nav_dock = PanelContainer.new()
+	_nav_dock.name = "OceanNavDock"
+	_nav_dock.anchor_left = 0.0
+	_nav_dock.anchor_top = 1.0
+	_nav_dock.anchor_bottom = 1.0
+	_nav_dock.offset_left = 142.0
+	_nav_dock.offset_top = -58.0
+	_nav_dock.offset_right = 342.0
+	_nav_dock.offset_bottom = -18.0
+	_nav_dock.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.08, 0.10, 0.13, 0.90), LialoTheme.BORDER_GOLD, 2, 10, 10, 6))
+	_ui_overlay.add_child(_nav_dock)
+
+	var nav_hb := HBoxContainer.new()
+	nav_hb.add_theme_constant_override("separation", 6)
+	_nav_dock.add_child(nav_hb)
+
+	var zoom_out_b := Button.new()
+	zoom_out_b.text = "−"
+	zoom_out_b.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(zoom_out_b, LialoTheme.BORDER_BRONZE, true, 15, 6)
+	zoom_out_b.pressed.connect(func() -> void: zoom_by_step(-1.0))
+	nav_hb.add_child(zoom_out_b)
+
+	_zoom_lbl = Label.new()
+	_zoom_lbl.text = "116%"
+	_zoom_lbl.custom_minimum_size = Vector2(48, 28)
+	_zoom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zoom_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(_zoom_lbl, 12, LialoTheme.TEXT_GOLD, true, 1)
+	nav_hb.add_child(_zoom_lbl)
+
+	var zoom_in_b := Button.new()
+	zoom_in_b.text = "+"
+	zoom_in_b.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(zoom_in_b, LialoTheme.BORDER_BRONZE, true, 15, 6)
+	zoom_in_b.pressed.connect(func() -> void: zoom_by_step(1.0))
+	nav_hb.add_child(zoom_in_b)
+
+	var reset_b := Button.new()
+	reset_b.text = "⌖"
+	reset_b.custom_minimum_size = Vector2(32, 28)
+	LialoTheme.apply_button(reset_b, LialoTheme.BORDER_GOLD, true, 14, 6)
+	reset_b.pressed.connect(func() -> void: reset_camera(false))
+	nav_hb.add_child(reset_b)
+
 	set_process(false)
 
 func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
@@ -1054,6 +1161,8 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
 
+	reset_camera(true)
+	focus_landmark(_selected_idx, true)
 	_refresh_nameplates()
 	_update_info_card()
 	set_process(true)
@@ -1158,10 +1267,147 @@ func _rebuild_contracts_drawer() -> void:
 		cvb.add_child(play_btn)
 		_contracts_vbox.add_child(card)
 
+func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
+	var z := _cam_zoom_target if zoom_val < 0.0 else zoom_val
+	var half_vis_x := clampf(12.0 / maxf(0.55, z), 5.0, 18.0)
+	var half_vis_z := clampf(7.2 / maxf(0.55, z), 3.0, 11.5)
+	var max_x := maxf(2.5, WORLD_W * 0.48 - half_vis_x)
+	var max_z := maxf(2.0, WORLD_D * 0.46 - half_vis_z)
+	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
+
+
+func _clamp_pan(p: Vector2, zoom_val: float) -> Vector2:
+	var b := get_pan_bounds(zoom_val)
+	return Vector2(clampf(p.x, b.position.x, b.end.x), clampf(p.y, b.position.y, b.end.y))
+
+
+func pan_by_screen_delta(delta_px: Vector2) -> void:
+	var sz := size
+	var vw := maxf(640.0, sz.x if sz.x > 64.0 else 1366.0)
+	var world_per_px := (24.0 / maxf(0.55, _cam_zoom)) / vw
+	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 1.15
+	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
+	if UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func zoom_by_step(steps: float) -> void:
+	set_camera_zoom(_cam_zoom_target + steps * 0.14, UiMotion.is_reduced_motion())
+
+
+func set_camera_zoom(z: float, instant: bool = false) -> void:
+	_cam_zoom_target = clampf(z, MIN_ZOOM, MAX_ZOOM)
+	_cam_pan_target = _clamp_pan(_cam_pan_target, _cam_zoom_target)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_zoom = _cam_zoom_target
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+	_update_zoom_label()
+
+
+func set_camera_pan(pan: Vector2, instant: bool = false) -> void:
+	_cam_pan_target = _clamp_pan(pan, _cam_zoom_target)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func focus_landmark(st_idx: int, instant: bool = false) -> void:
+	if st_idx < 0 or st_idx >= NODE_POSITIONS.size():
+		return
+	var wp := NODE_POSITIONS[st_idx]
+	set_camera_pan(Vector2(wp.x, wp.z), instant)
+
+
+func reset_camera(instant: bool = false) -> void:
+	_cam_zoom_target = DEFAULT_ZOOM
+	_cam_pan_target = Vector2.ZERO
+	if instant or UiMotion.is_reduced_motion():
+		_cam_zoom = _cam_zoom_target
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+	_update_zoom_label()
+
+
+func get_camera_state() -> Dictionary:
+	return {
+		"pan": _cam_pan,
+		"pan_target": _cam_pan_target,
+		"zoom": _cam_zoom,
+		"zoom_target": _cam_zoom_target,
+		"min_zoom": MIN_ZOOM,
+		"max_zoom": MAX_ZOOM,
+		"bounds": get_pan_bounds(_cam_zoom_target),
+	}
+
+
+func _update_zoom_label() -> void:
+	if is_instance_valid(_zoom_lbl):
+		_zoom_lbl.text = "%d%%" % int(round(_cam_zoom_target * 100.0))
+
+
+func _apply_camera_transform() -> void:
+	if not is_instance_valid(_cam):
+		return
+	var z := maxf(0.45, _cam_zoom)
+	var look_pt := Vector3(_cam_pan.x, 0.35, _cam_pan.y)
+	_cam.position = look_pt + Vector3(0.0, BASE_CAM_HEIGHT / z, BASE_CAM_Z_BACK / z)
+	_cam.look_at(look_pt, Vector3.UP)
+
+
+func _point_over_hud(gpos: Vector2) -> bool:
+	for c in [_top_bar, _info_panel, _contracts_drawer, _nav_dock, _synergy_pill_pan]:
+		if is_instance_valid(c) and (c as Control).visible and (c as Control).get_global_rect().has_point(gpos):
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _stages.is_empty():
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			if not _point_over_hud(mb.global_position):
+				zoom_by_step(1.0)
+				get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			if not _point_over_hud(mb.global_position):
+				zoom_by_step(-1.0)
+				get_viewport().set_input_as_handled()
+		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if mb.pressed:
+				if not _point_over_hud(mb.global_position):
+					_drag_pending = true
+					_dragging = (mb.button_index != MOUSE_BUTTON_LEFT)
+					_drag_start = mb.position
+					_drag_last = mb.position
+					_suppress_next_click = false
+			else:
+				var was_dragging := _dragging
+				_drag_pending = false
+				_dragging = false
+				if was_dragging:
+					_suppress_next_click = true
+					get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _drag_pending or _dragging:
+			if not _dragging and mm.position.distance_to(_drag_start) >= 6.0:
+				_dragging = true
+				_suppress_next_click = true
+			if _dragging:
+				var delta_px := mm.position - _drag_last
+				_drag_last = mm.position
+				pan_by_screen_delta(delta_px)
+				get_viewport().set_input_as_handled()
+
+
 func get_selected_stage_idx() -> int:
 	return _selected_idx
 
-func select_stage(st_idx: int) -> void:
+func select_stage(st_idx: int, focus_cam: bool = true) -> void:
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
 	_selected_idx = st_idx
@@ -1169,12 +1415,17 @@ func select_stage(st_idx: int) -> void:
 	_update_info_card()
 	if st_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.15, 0.0)
+	if focus_cam:
+		focus_landmark(st_idx, false)
 
 
 func activate_landmark(st_idx: int) -> void:
+	if _suppress_next_click:
+		_suppress_next_click = false
+		return
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
-	select_stage(st_idx)
+	select_stage(st_idx, true)
 	if _is_stage_playable(st_idx):
 		if encounter_requested.get_connections().size() > 0:
 			encounter_requested.emit(_era_id, st_idx)
@@ -1275,42 +1526,86 @@ func _update_info_card() -> void:
 	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
 	_story_btn.visible = playable and (_selected_idx == 0 or _selected_idx == 2 or _selected_idx == 3)
 
+func _draw_ocean_route_trails() -> void:
+	if not is_instance_valid(_cam) or not is_instance_valid(_viewport):
+		return
+	var sz := size
+	var vp_sz := Vector2(_viewport.size)
+	if sz.x < 10.0 or vp_sz.x < 10.0:
+		return
+	var scale_v := Vector2(sz.x / vp_sz.x, sz.y / vp_sz.y)
+	var pts: Array[Vector2] = []
+	for i in range(NODE_POSITIONS.size()):
+		var w := NODE_POSITIONS[i] + Vector3(0.0, 0.45, 0.0)
+		if _cam.is_position_behind(w):
+			pts.append(Vector2(-1000.0, -1000.0))
+		else:
+			pts.append(_cam.unproject_position(w) * scale_v)
+	for i in range(pts.size() - 1):
+		var a := pts[i]
+		var b := pts[i + 1]
+		if a.x < -200.0 or b.x < -200.0:
+			continue
+		var st_next: Dictionary = _stages[i + 1] if i + 1 < _stages.size() and _stages[i + 1] is Dictionary else {}
+		var is_opt := bool(st_next.get("is_optional", false))
+		var seg_unl := _era_cleared or (i < _unlocked_max_idx)
+		var col := Color(0.36, 0.88, 0.72, 0.86) if (is_opt and seg_unl) else (Color(0.98, 0.80, 0.32, 0.88) if seg_unl else Color(0.28, 0.34, 0.40, 0.46))
+		var dist := a.distance_to(b)
+		if dist < 1.0:
+			continue
+		var dir := (b - a).normalized()
+		var step := 18.0
+		var dash := 10.0
+		var phase := 0.0 if (not seg_unl or UiMotion.is_reduced_motion()) else fmod(_time * 22.0, step)
+		var d := phase
+		while d < dist:
+			var p0 := a + dir * d
+			var p1 := a + dir * minf(d + dash, dist)
+			_trail_canvas.draw_line(p0, p1, Color(0.04, 0.06, 0.09, 0.55 if seg_unl else 0.25), 4.6, true)
+			_trail_canvas.draw_line(p0, p1, col, 2.8 if seg_unl else 1.8, true)
+			d += step
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_time += delta
-	# Gentle wave bobbing on the 3 pirate/navy ships
-	for i in range(mini(3, _vessel_roots.size())):
-		var ship := _vessel_roots[i]
-		ship.position.y = sin(_time * 1.8 + float(i) * 1.7) * 0.14
-		ship.rotation.z = sin(_time * 1.4 + float(i) * 2.1) * 0.055
-		ship.rotation.x = cos(_time * 1.1 + float(i) * 1.3) * 0.03
+	var rm := UiMotion.is_reduced_motion()
+	if not rm:
+		_time += delta
+		for i in range(mini(3, _vessel_roots.size())):
+			var ship := _vessel_roots[i]
+			ship.position.y = sin(_time * 1.8 + float(i) * 1.7) * 0.14
+			ship.rotation.z = sin(_time * 1.4 + float(i) * 2.1) * 0.055
+			ship.rotation.x = cos(_time * 1.1 + float(i) * 1.3) * 0.03
+		_selection_ring.rotation.y += delta * 0.9
 
-	_selection_ring.rotation.y += delta * 0.9
-
-	# Subtle mouse camera sway
-	var sz := size
-	if sz.x > 10.0 and sz.y > 10.0:
-		var m := get_viewport().get_mouse_position()
-		var norm := ((m / sz) - Vector2(0.5, 0.5)) * 2.0
-		norm.x = clampf(norm.x, -1.0, 1.0)
-		norm.y = clampf(norm.y, -1.0, 1.0)
-		var target_cam := Vector3(0.5 + norm.x * 0.8, 11.8 - norm.y * 0.4, 17.2)
-		_cam.position = _cam.position.lerp(target_cam, clampf(delta * 4.0, 0.0, 1.0))
-		_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
+	if rm:
+		_cam_pan = _cam_pan_target
+		_cam_zoom = _cam_zoom_target
+	else:
+		var k := 1.0 - exp(-9.0 * delta)
+		_cam_pan = _cam_pan.lerp(_cam_pan_target, k)
+		_cam_zoom = lerpf(_cam_zoom, _cam_zoom_target, k)
+	_apply_camera_transform()
+	_update_zoom_label()
+	if is_instance_valid(_trail_canvas):
+		_trail_canvas.queue_redraw()
 
 	# Project 3D landmark coordinates to transparent hitboxes + restrained nameplates
+	var sz := size
+	var vp_sz := Vector2(_viewport.size) if is_instance_valid(_viewport) else sz
+	var scale_v := Vector2(sz.x / maxf(1.0, vp_sz.x), sz.y / maxf(1.0, vp_sz.y)) if (sz.x > 10.0 and vp_sz.x > 10.0) else Vector2.ONE
 	for i in range(mini(NODE_POSITIONS.size(), _nameplate_btns.size())):
 		var y_h := 2.4 if i == 9 else (1.8 if i in [0, 3, 6] else 1.0)
 		var center_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h * 0.55, 0.0)
 		var label_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h + 0.9, 0.0)
 		if i < _stages.size() and not _cam.is_position_behind(center_3d):
-			var sp_c := _cam.unproject_position(center_3d)
+			var sp_c := _cam.unproject_position(center_3d) * scale_v
 			if i < _landmark_btns.size():
 				var lb := _landmark_btns[i]
 				lb.position = Vector2(clampf(sp_c.x - lb.size.x * 0.5, 12.0, maxf(12.0, sz.x - lb.size.x - 12.0)), clampf(sp_c.y - lb.size.y * 0.5, 70.0, maxf(70.0, sz.y - lb.size.y - 12.0)))
 				lb.visible = true
-			var sp_l := _cam.unproject_position(label_3d)
+			var sp_l := _cam.unproject_position(label_3d) * scale_v
 			var nb := _nameplate_btns[i]
 			nb.position = Vector2(clampf(sp_l.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp_l.y - 14.0, 74.0, maxf(74.0, sz.y - 60.0)))
 		else:

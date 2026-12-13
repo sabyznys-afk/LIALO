@@ -42,17 +42,12 @@ void fragment() {
 	float n2 = noise(p * 0.48 - vec2(t * 0.65, t * 0.4));
 	float crest = smoothstep(0.66, 0.92, n1 * 0.65 + n2 * 0.35 + v_world_pos.y * 0.70);
 
-	// Soft woodcut nautical chart grid etched gently onto the parchment-turquoise ocean
-	float gx = smoothstep(0.975, 1.0, abs(cos(p.x * 0.28)));
-	float gz = smoothstep(0.975, 1.0, abs(cos(p.y * 0.28)));
-	float grid = max(gx, gz) * 0.085;
-
-	float dist_fade = smoothstep(10.0, 30.0, length(p));
-	vec3 col = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.22, 0.86, n1) * 0.68 + dist_fade * 0.32);
-	col = mix(col, foam_col.rgb, crest * 0.26);
-	col += vec3(0.46, 0.58, 0.52) * grid * (1.0 - dist_fade);
+	float dist_fade = smoothstep(12.0, 34.0, length(p));
+	vec3 col = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.22, 0.86, n1) * 0.62 + dist_fade * 0.38);
+	col = mix(col, foam_col.rgb, crest * 0.42);
 
 	ALBEDO = col;
-	ROUGHNESS = 0.62;
-	METALLIC = 0.03;
+	ALPHA = mix(0.46, 0.68, crest * 0.5 + dist_fade * 0.5);
+	ROUGHNESS = 0.28;
+	METALLIC = 0.08;
 }
