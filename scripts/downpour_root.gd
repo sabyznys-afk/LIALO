@@ -329,6 +329,10 @@ var map_nav_modal: PanelContainer
 var first_map_guide_shown: bool = false
 var first_battle_tutorial_done: bool = false
 var _card_faces_preloaded: bool = false
+var _idle_prewarm_step: int = 0
+var _idle_prewarm_timer: float = 0.0
+var _idle_prewarm_done: bool = false
+var _idle_prewarm_armed: bool = false
 
 var _battle_3d_inst: Node3D = null
 var battle_3d: Node3D:
@@ -1564,6 +1568,8 @@ func _ensure_battle_3d() -> Node3D:
 	add_child(bt)
 	if bt.hud_root:
 		bt.hud_root.theme = game_theme
+	if current_screen != ScreenState.MATCH_3D:
+		bt.set_active(false)
 	_battle_3d_inst = bt
 	return _battle_3d_inst
 
@@ -2102,6 +2108,50 @@ func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), durati
 	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
 	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
 	add_child(loader)
+
+
+## Spreads heavy first-load work across multiple curtain frames so entering battle/tutorial never freezes a frame.
+func show_ouroboros_staged_loading(title: String, stages: Array[Callable], duration_sec: float = 1.8) -> void:
+	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if is_headless_run:
+		for st in stages:
+			if st.is_valid():
+				st.call()
+		return
+	_set_loading_music_muted(true)
+	var loader := SnakeLoadingScreenScript.new()
+	var vdb := -80.0 if (audio_muted or audio_volume_pct <= 0) else (-6.5 + linear_to_db(clampf(float(audio_volume_pct) / 100.0, 0.05, 1.0)))
+	loader.configure_staged_transition(title, stages, duration_sec, vdb)
+	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
+	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
+	add_child(loader)
+
+
+func trigger_idle_prewarm_now() -> void:
+	_idle_prewarm_armed = true
+	_idle_prewarm_timer = 1.0
+
+
+func _tick_idle_prewarm(delta: float) -> void:
+	if _idle_prewarm_done:
+		return
+	if not _idle_prewarm_armed:
+		_idle_prewarm_timer += delta
+		if _idle_prewarm_timer < 0.70:
+			return
+		_idle_prewarm_armed = true
+	match _idle_prewarm_step:
+		0:
+			_preload_custom_card_faces()
+			_idle_prewarm_step = 1
+		1:
+			_ensure_battle_3d()
+			_idle_prewarm_step = 2
+		2:
+			if is_instance_valid(_battle_3d_inst):
+				_battle_3d_inst._prewarm_battle_shaders_and_fx()
+			_idle_prewarm_step = 3
+			_idle_prewarm_done = true
 
 
 func _is_music_muted_or_paused() -> bool:
@@ -3314,6 +3364,7 @@ func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
 
 
 func _open_tutorial_academy(from_campaign_prompt: bool = false) -> void:
+	trigger_idle_prewarm_now()
 	_pending_campaign_after_academy = from_campaign_prompt
 	var am := _ensure_tutorial_academy_modal()
 	am.open_academy(run_profile, str(game_options.get("language", "en")), from_campaign_prompt)
@@ -3365,10 +3416,17 @@ func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false)
 	loadout["tutorial_lesson_id"] = lesson_id
 	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
 	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()
-	show_ouroboros_loading(title, func():
-		battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
-		_switch_to(ScreenState.MATCH_3D)
-	, 1.8)
+	var stages: Array[Callable] = [
+		func(): _preload_custom_card_faces(),
+		func(): _ensure_battle_3d(),
+		func():
+			if is_instance_valid(_battle_3d_inst):
+				_battle_3d_inst._prewarm_battle_shaders_and_fx(),
+		func():
+			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
+			_switch_to(ScreenState.MATCH_3D),
+	]
+	show_ouroboros_staged_loading(title, stages, 1.8)
 
 
 func _open_collection_modal(tab: int = 0) -> void:
@@ -9589,6 +9647,8 @@ func _process(delta: float) -> void:
 				_switch_to(ScreenState.MAIN_MENU)
 
 	elif current_screen == ScreenState.MAIN_MENU:
+		if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+			_tick_idle_prewarm(delta)
 		if is_instance_valid(mp_entry):
 			var mpl: Variant = mp_entry.get("_lobby")
 			if is_instance_valid(mpl) and (mpl as Object).has_signal("open_dev_inspector_requested") and not (mpl as Node).has_meta("_dev_sig_bound"):

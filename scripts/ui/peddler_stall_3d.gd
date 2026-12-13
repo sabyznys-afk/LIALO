@@ -13,6 +13,7 @@ const RelicMeshFactoryScript := preload("res://scripts/relic_mesh_factory.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const SLOT_COUNT := 5
 const SLOT_X := [-1.12, -0.56, 0.0, 0.56, 1.12]
@@ -192,6 +193,10 @@ func play_buy_fx(slot_idx: int, is_repair: bool = false) -> void:
 	p.gravity = Vector3(0.0, -2.4, 0.0)
 	slot_root.add_child(p)
 	p.emitting = true
+	if is_instance_valid(_coins_lbl):
+		UiMotion.pulse_callout(_coins_lbl, Color(1.16, 1.05, 0.72), 1.08)
+	if is_instance_valid(_inspector_panel):
+		UiMotion.pulse_callout(_inspector_panel, Color(1.10, 1.04, 0.88), 1.02)
 	var wr: WeakRef = weakref(p)
 	if get_tree():
 		get_tree().create_timer(0.85).timeout.connect(func():
@@ -933,8 +938,11 @@ func _set_hovered_slot(idx: int) -> void:
 
 
 func _select_slot(idx: int) -> void:
+	var changed := (_selected_idx != idx)
 	_selected_idx = idx
 	_update_inspector(idx)
+	if changed and is_instance_valid(_inspector_panel) and _inspector_panel.visible:
+		UiMotion.slide_banner_in(_inspector_panel, 8.0)
 
 
 func _select_first_available_slot() -> void:
@@ -1014,6 +1022,7 @@ func _build_hud() -> void:
 	_reroll_btn.custom_minimum_size = Vector2(140, 38)
 	LialoTheme.apply_button(_reroll_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	_reroll_btn.pressed.connect(func(): reroll_requested.emit())
+	UiMotion.attach_hover_lift(_reroll_btn, 1.04)
 	top_hb.add_child(_reroll_btn)
 
 	_close_btn = Button.new()
@@ -1021,6 +1030,7 @@ func _build_hud() -> void:
 	_close_btn.custom_minimum_size = Vector2(145, 38)
 	LialoTheme.apply_button(_close_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
 	_close_btn.pressed.connect(func(): close_requested.emit())
+	UiMotion.attach_hover_lift(_close_btn, 1.04)
 	top_hb.add_child(_close_btn)
 
 	# Middle spacer so 3D counter remains unobstructed
@@ -1077,6 +1087,7 @@ func _build_hud() -> void:
 
 	_insp_buy_btn = Button.new()
 	_insp_buy_btn.custom_minimum_size = Vector2(165, 42)
+	UiMotion.attach_hover_lift(_insp_buy_btn, 1.04)
 	_insp_buy_btn.pressed.connect(func():
 		var target_idx := _selected_idx if _selected_idx >= 0 else _hovered_idx
 		if _can_buy_slot(target_idx):

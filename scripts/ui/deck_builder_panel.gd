@@ -1304,6 +1304,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 			_rebuild_ui()
 		)
 		grid.add_child(row_btn)
+	UiMotion.stagger_children_in(grid, 0.025, 8.0)
 
 
 func _build_step_3_relics(parent: VBoxContainer) -> void:
@@ -1370,6 +1371,7 @@ func _build_step_3_relics(parent: VBoxContainer) -> void:
 			_rebuild_ui()
 		)
 		rel_grid.add_child(rb)
+	UiMotion.stagger_children_in(rel_grid, 0.025, 8.0)
 
 	if _mp_mode:
 		var tr_arr: Array = _profile.get("mp_table_relics", [])

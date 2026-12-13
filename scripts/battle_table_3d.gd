@@ -8357,6 +8357,7 @@ func _show_tut_nudge(title_txt: String, body_txt: String, is_warning: bool = tru
 	_tut_nudge_pill.visible = true
 	_tut_nudge_timer = custom_duration if custom_duration > 0.0 else TutorialDirector.compute_nudge_duration(body_txt)
 	_layout_tutorial_ghost_center_panel(0.0)
+	UiMotion.pulse_callout(_tut_nudge_pill, Color(1.12, 1.06, 0.90) if is_warning else Color(0.86, 1.15, 0.92), 1.04)
 
 
 func _deal_interactive_lesson_step(lesson_id: String, step_idx: int) -> void:
@@ -8632,12 +8633,25 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 			_tut_nudge_lbl.custom_minimum_size = Vector2(gw - 60.0, 0)
 		LialoTheme.apply_label(tutorial_ghost_center_lbl, 15, LialoTheme.TEXT_IVORY, false, 0)
 		if tutorial_step_badge_lbl:
+			var new_badge := ""
 			if _tut_consequence_pending and _tut_consequence_badge != "":
-				tutorial_step_badge_lbl.text = _tut_consequence_badge
+				new_badge = _tut_consequence_badge
 			elif _tut_welcome_active:
-				tutorial_step_badge_lbl.text = _tr("LESSON 1 — THE TAVERN TABLE", "LEKCE 1 — U KRČMOVÉHO STOLU")
+				new_badge = _tr("LESSON 1 — THE TAVERN TABLE", "LEKCE 1 — U KRČMOVÉHO STOLU")
 			else:
-				tutorial_step_badge_lbl.text = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
+				new_badge = "%s — %s" % [str(spec.get("badge", "LESSON")), str(spec.get("title", ""))]
+			var step_changed := (tutorial_step_badge_lbl.text != new_badge)
+			tutorial_step_badge_lbl.text = new_badge
+			if step_changed:
+				UiMotion.slide_banner_in(tutorial_ghost_center_panel, -8.0)
+		var prog_lbl := tutorial_ghost_center_panel.get_node_or_null("TutStepProgressLbl") as Label
+		if is_instance_valid(prog_lbl) and _tutorial_director != null:
+			var tot_steps := maxi(1, _tutorial_director.get_step_count())
+			var cur_s := clampi(_tutorial_director.current_step_idx + 1, 1, tot_steps)
+			var dots := ""
+			for di in range(1, tot_steps + 1):
+				dots += ("● " if di <= cur_s else "○ ")
+			prog_lbl.text = dots.strip_edges()
 		if is_instance_valid(tutorial_ghost_quill):
 			tutorial_ghost_quill.visible = false
 		if tutorial_task_pill:
@@ -10154,6 +10168,19 @@ func _setup_minimal_overlay_hud() -> void:
 	gc_hdr.add_theme_constant_override("separation", 8)
 	gc_vb.add_child(gc_hdr)
 
+	var theo_badge := PanelContainer.new()
+	theo_badge.custom_minimum_size = Vector2(36, 36)
+	theo_badge.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.11, 0.08, 0.05, 0.96), LialoTheme.BORDER_GOLD, 2, 18, 2, 2))
+	var theo_tex := Toon.tex("res://assets/characters/25d_multi/theodoric/L2_head.png")
+	if theo_tex != null:
+		var theo_tr := TextureRect.new()
+		theo_tr.texture = theo_tex
+		theo_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		theo_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		theo_tr.custom_minimum_size = Vector2(30, 30)
+		theo_badge.add_child(theo_tr)
+	gc_hdr.add_child(theo_badge)
+
 	tutorial_step_badge_pill = PanelContainer.new()
 	tutorial_step_badge_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.18, 0.13, 0.06, 0.96), LialoTheme.BORDER_GOLD, 9, 10, 2))
 	tutorial_step_badge_lbl = Label.new()
@@ -10165,6 +10192,11 @@ func _setup_minimal_overlay_hud() -> void:
 	var gc_spacer := Control.new()
 	gc_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gc_hdr.add_child(gc_spacer)
+
+	var tut_prog_lbl := Label.new()
+	tut_prog_lbl.name = "TutStepProgressLbl"
+	LialoTheme.apply_label(tut_prog_lbl, 12, LialoTheme.TEXT_GOLD, true, 0)
+	gc_hdr.add_child(tut_prog_lbl)
 
 	var spirko_tag := Label.new()
 	spirko_tag.text = "THEODORIC"
@@ -21237,15 +21269,27 @@ func _project_world_to_hud(world_pos: Vector3) -> Variant:
 	return cam.unproject_position(world_pos)
 
 func _draw_tutorial_callout_arrow(ctrl: Control, target_pt: Vector2, tail_offset: Vector2, label_txt: String, accent: Color) -> void:
+	var rm := UiMotion.is_reduced_motion()
 	var t := float(Time.get_ticks_msec()) * 0.001
-	var bob := sin(t * 4.2) * 5.0
+	var bob := 0.0 if rm else sin(t * 4.2) * 5.0
+	var pulse := 0.5 if rm else (0.5 + 0.5 * sin(t * 5.0))
 	var dir_v := (target_pt - (target_pt + tail_offset)).normalized()
 	var tip := target_pt - dir_v * (6.0 + bob)
 	var tail := target_pt + tail_offset - dir_v * bob
 
-	# Outer dark ink shadow + golden-ink shaft
+	# Pulsing focus halo around the interactive target
+	var halo_r := 22.0 + pulse * 6.0
+	ctrl.draw_arc(target_pt, halo_r + 3.0, 0.0, TAU, 32, Color(0.05, 0.04, 0.03, 0.55), 4.0, true)
+	ctrl.draw_arc(target_pt, halo_r, 0.0, TAU, 32, Color(accent.r, accent.g, accent.b, 0.55 + 0.35 * pulse), 2.4, true)
+	ctrl.draw_arc(target_pt, halo_r * 0.62, 0.0, TAU, 24, Color(1.0, 0.94, 0.70, 0.38), 1.5, true)
+
+	# Outer dark ink shadow + golden-ink shaft + traveling guidance bead
 	ctrl.draw_line(tail, tip, Color(0.05, 0.04, 0.03, 0.88), 6.0, true)
 	ctrl.draw_line(tail, tip, accent, 3.0, true)
+	if not rm:
+		var bead_frac := fmod(t * 1.35, 1.0)
+		var bead_p := tail.lerp(tip, bead_frac)
+		ctrl.draw_circle(bead_p, 4.2, Color(1.0, 0.96, 0.78, 0.92))
 
 	# Arrowhead
 	var perp := Vector2(-dir_v.y, dir_v.x)
@@ -21289,10 +21333,14 @@ func _draw_tutorial_arrow_overlay() -> void:
 			if pdk is Vector2:
 				_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pdk, Vector2(48.0, -68.0), _tr("Draw [S]", "Lízni [S]"), cyan)
 		elif tk == "card_rank":
+			var dp_pt = _project_world_to_hud(discard_pile_root.global_position + Vector3(0.0, 0.04, 0.0)) if is_instance_valid(discard_pile_root) else null
 			for i in range(mini(player_hand.size(), player_card_nodes.size())):
 				if str(player_hand[i].get("rank", "")) == trk and is_instance_valid(player_card_nodes[i]):
 					var pcr = _project_world_to_hud(player_card_nodes[i].global_position + Vector3(0.0, 0.075, 0.0))
 					if pcr is Vector2:
+						if dp_pt is Vector2:
+							tutorial_arrow_overlay.draw_dashed_line(pcr, dp_pt, Color(emerald.r, emerald.g, emerald.b, 0.45), 2.5, 8.0, true)
+							tutorial_arrow_overlay.draw_arc(dp_pt, 24.0, 0.0, TAU, 28, Color(emerald.r, emerald.g, emerald.b, 0.48), 2.0, true)
 						_draw_tutorial_callout_arrow(tutorial_arrow_overlay, pcr, Vector2(0.0, -76.0), _tr("Play This", "Zahraj"), emerald)
 					break
 		elif tk == "power_card":
