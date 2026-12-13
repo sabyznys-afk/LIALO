@@ -5,6 +5,8 @@ extends Control
 ## Replaces verbose gameplay prose with crisp Central European woodcut pictograms
 ## drawn procedurally (no missing Unicode emoji glyphs across OpenGL 3.3 fonts).
 
+const Toon := preload("res://scripts/toon_style.gd")
+const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const INK := Color(0.071, 0.051, 0.031, 1.0)       # #120D08 carved ink outline
 const PARCHMENT := Color(0.941, 0.894, 0.796, 1.0) # #F0E4CB warm rag parchment
 const GOLD := Color(0.95, 0.79, 0.34, 1.0)
@@ -256,6 +258,11 @@ func _draw_power_starburst(center: Vector2, rad: float, col: Color) -> void:
 	draw_arc(center, rad * 0.68, 0.0, TAU, 24, col, 2.0, true)
 
 func _draw_suit_pip(center: Vector2, rad: float, suit_id: String, a: float) -> void:
+	var tex := LialoIcons.get_suit_texture(suit_id, false)
+	if tex != null:
+		var sz := rad * 2.15
+		draw_texture_rect(tex, Rect2(center - Vector2(sz * 0.5, sz * 0.5), Vector2(sz, sz)), false, Color(1.0, 1.0, 1.0, a))
+		return
 	var s := suit_id.to_upper()
 	if "HEART" in s or "SRDCE" in s or "CERVEN" in s:
 		var c := Color(CRIMSON.r, CRIMSON.g, CRIMSON.b, a)
@@ -280,7 +287,6 @@ func _draw_suit_pip(center: Vector2, rad: float, suit_id: String, a: float) -> v
 		draw_arc(center, rad * 0.58, 0.0, TAU, 20, Color(INK.r, INK.g, INK.b, a), 1.4)
 		draw_line(center - Vector2(rad * 0.55, 0.0), center + Vector2(rad * 0.55, 0.0), Color(INK.r, INK.g, INK.b, a), 1.5)
 	else:
-		# Acorn / Zalud
 		var c := Color(ACORN_BRONZE.r, ACORN_BRONZE.g, ACORN_BRONZE.b, a)
 		draw_circle(center + Vector2(0, rad * 0.15), rad * 0.45, c)
 		draw_rect(Rect2(center + Vector2(-rad * 0.55, -rad * 0.48), Vector2(rad * 1.1, rad * 0.42)), Color(0.32, 0.21, 0.11, a), true)

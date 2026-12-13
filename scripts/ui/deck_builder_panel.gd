@@ -1488,6 +1488,7 @@ func _build_step_4_seal_and_finish(parent: VBoxContainer, _sel_build_id: String,
 				pb.custom_minimum_size = Vector2(0, 32)
 				pb.text = LialoTheme.format_card_id(k2, _lang)
 				LialoTheme.apply_button(pb, LialoTheme.BORDER_BRONZE, false, 11, 4)
+				LialoIcons.apply_button_icon(pb, str(su["icon"]), 16)
 				var k2_cap := k2
 				pb.pressed.connect(func():
 					sfx_requested.emit("ui_click")
