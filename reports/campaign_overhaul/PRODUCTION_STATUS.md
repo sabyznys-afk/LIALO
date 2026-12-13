@@ -13,33 +13,35 @@
 |---|---|---|---|---|
 | **Phase 0** | Full Production Audit & Baseline Reports + PR #6 Import | **Complete** | `f99d048` | `tools/audit_campaign_overhaul_baseline.py` -> `reports/campaign_overhaul/baseline_audit.json` (`exit 0`) |
 | **Phases 1–2** | Two-Level Map (`GlobalCampaignAtlas2D` + `RegionalEnvDiorama25D` + `RegionalMap25D` + `PirateOceanMap3D`) & 50-Encounter Campaign (`CampaignEncounterAtlas` + lossless `v250` save migration) | **Complete** | `79ede16` + final polish | `tools/verify_campaign_overhaul.gd` (**190/190 PASS**), `tools/verify_v042_world_identity.gd` (**134/134 PASS**), OpenGL 3.3 GPU captures inspected |
-| **Phase 3** | Gameplay UX Overhaul (`GameplayVisualGrammar` procedural woodcut pictograms replacing 14/19–15/19 = 73.7–78.9% active HUD prose channels) | **Complete** | `a63373c` | `tools/verify_v0431_tutorial_recovery.gd` (**49/49 PASS**), `tools/verify_v050_phase5_motion.gd` (**175/175 PASS**) |
-| **Phases 4–6** | `MusicDirector` (all 11 owner `bgm_*.mp3` + `amb_tavern.wav`), non-destructive `u_shadow_lift` comic grade, expanded GitHub Art Review Gallery (`29` chars, `6` maps, top `8` comic comparisons, Frozen Tabletop Relics lock) | **Complete** | `0f2fd9b` | `tools/verify_audio_mix.gd` (**26/26 PASS**), `tools/verify_v043_player_experience.gd` (**97/97 PASS**), `tools/build_art_review_expansion.py` (`exit 0`) |
-| **Phase 7** | Mandatory Shared AI Development Toolchain (`AI_TOOLCHAIN.md`, `AI_TOOLCHAIN_REQUIRED.md`, `manifest.yaml`, `.env.example`, `setup_windows.ps1`, `verify_toolchain.py --secret-scan`) | **Complete** | `862df9e` | `python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan` (`0` leaked secrets, `exit 0`) |
-| **Phase 8** | Final Regression QA, Fast OpenGL 3.3 Capture/Perf Probe, `graphify update .`, & Push to `origin` | **Complete** | Final Step 6 commit | `gpu_capture_metrics.json` (`RTX 4060`, `OpenGL 3.3`), `01`–`08` PNGs visually inspected via `read_file` |
+| **Phase 3** | Gameplay UX Overhaul (`GameplayVisualGrammar` procedural woodcut pictograms: **10/15 = 66.7%** visually replaced/transformed, **9/15 = 60.0%** prose-replaced; canonical `15`-channel methodology) | **Complete** | `a63373c` + `db65080` | `tools/verify_v0431_tutorial_recovery.gd` (**49/49 PASS**), `tools/verify_v050_phase5_motion.gd` (**175/175 PASS**), canonical metric check `[213..215]` |
+| **Phases 4–6** | `MusicDirector` (all 11 owner `bgm_*.mp3` + `amb_tavern.wav`), `shader_free_mode = true` comic mode (`0` shaders) + `12`-panel brightness audit, expanded GitHub Art Review Gallery (`29/29` chars asymmetry-audited, `6` maps, Frozen Tabletop Relics lock) | **Complete** | `0f2fd9b` + `db65080` | `tools/verify_audio_mix.gd` (**26/26 PASS**), `tools/verify_v043_player_experience.gd` (**97/97 PASS**), `tools/audit_character_asymmetry.py` (`29/29`), `tools/audit_comic_shader_free_and_correct.py` (`12` panels) |
+| **Phase 7** | Portable Mandatory Shared AI Toolchain (`LIALO_INFRA_DIR` optional, `-InstallPythonDeps` vs `[VERIFY-ONLY MODE]`, `--secret-scan --fresh-env`) & clean `graphify-out/` diff (`0` files vs `5b1be28`) | **Complete** | `862df9e` + `db65080` | `python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan --fresh-env` (`0` leaked secrets, `exit 0`) |
+| **Phase 8 + Pre-Merge Sprint** | Sculpted 2.5D regional worlds (`151–186` dc `< 450`), direct interactive landmarks (no generic circular pins), ship/island & GLB Monument batching, dual-res (`1366×768` & `1920×1080`) OpenGL 3.3 verification, and `6` Pre-Merge Reports | **Complete** | Pre-Merge final commit | `tools/verify_campaign_overhaul.gd` (**215/215 PASS**), `tools/verify_v042_world_identity.gd` (**134/134 PASS**), `reports/pre_merge/gpu_dual_res_metrics.json` & all `1366×768`/`1920×1080` PNGs inspected |
 
 ---
 
-## Consolidated OpenGL 3.3 GPU Metrics (`3440x1440`, NVIDIA GeForce RTX 4060)
+## Consolidated OpenGL 3.3 GPU Metrics (`1366×768` & `1920×1080`, NVIDIA GeForce RTX 4060)
 
-Recorded in `reports/campaign_overhaul/gpu_capture_metrics.json` (`boot_ms = 1416 ms`):
+Recorded in [`reports/pre_merge/gpu_dual_res_metrics.json`](../pre_merge/gpu_dual_res_metrics.json) (`boot_ms = 2,189 ms` @ `1366×768`, `1,964 ms` @ `1920×1080`):
 
-| Scene | Draw Calls | Load Time (ms) | Nodes | VRAM (MB) | Notes |
+| Scene | Draw Calls (`1366` / `1920`) | Load Time (`1366` / `1920` ms) | Nodes | VRAM (`1366` / `1920` MB) | Notes |
 |---|---:|---:|---:|---:|---|
-| `01_global_atlas_2d` | `142` | `313` | `1,333` | `468.3` | Under `450` dc target; visually inspected (`0` footer clip) |
-| `region_antika` (`2.5D`) | `203` | `341` | `1,423` | `531.5` | `<= 8` active lights (`1` directional); subtle `0.34` parallax diorama |
-| `region_rim` (`2.5D`) | `151` | `103` | `1,422` | `531.2` | Under `450` dc target |
-| `region_stredovek` (`2.5D`) | `147` | `148` | `1,429` | `531.2` | Under `450` dc target |
-| `region_objavy` (`3D Ocean`) | `1,074` | `166` | `1,888` | `568.3` | Pre-existing `PirateOceanMap3D` expanded to 10 positions; exceeds `450` dc 2D/2.5D map target (logged as remaining optimization candidate) |
-| `region_prohibicia` (`2.5D`) | `145` | `99` | `1,881` | `568.3` | Under `450` dc target |
-| `07_battle_ux_grammar` | `351` | `330` | `1,887` | `569.7` | Captured during Ouroboros progressive duel loader (`process_ms = 20.27 ms`) well below `900` battle dc target |
-| `08_comic_clarity_sample` | `43` | — | `103` | `252.4` | `COMIC_ERA5_INTRO` live `u_shadow_lift` verified visually |
+| `global_atlas` (`2D`) | `147` / `147` | `2,189` / `1,964` boot | `1,332` | `404.1` / `407.9` | Under `450` dc target & `< 5s` boot target |
+| `region_stredovek` (`2.5D`) | `186` / `186` | `624` / `1,956` | `1,531` | `436.8` / `451.8` | Lead sculpted 2.5D benchmark + 3-tier `MultiMesh` forest + 10 unique landmarks |
+| `region_antika` (`2.5D`) | `185` / `185` | `333` / `275` | `1,522` | `437.0` / `452.1` | `<= 2` active lights; under `450` dc target |
+| `region_rim` (`2.5D`) | `186` / `186` | `299` / `455` | `1,521` | `437.2` / `452.2` | Batched `MonumentStatic` + `landmark_rim.glb` (`-74.6%` vs `731` pre-batch) |
+| `region_objavy` (`3D Ocean`) | `166` / `166` | `437` / `552` | `1,670` | `466.0` / `481.0` | Batched ocean props, ships & Port Royal (`-84.5%` vs `1,074` baseline); rotating lighthouse preserved |
+| `region_prohibicia` (`2.5D`) | `151` / `151` | `405` / `293` | `1,669` | `466.2` / `481.1` | Boss badge anti-overlap verified cleanly at `1366×768` |
+| `battle_live_ux` (`3D + HUD`) | `809` | Live post-loader | `3,087` | `714.7` | Live `BattleTable3D` + `GameplayVisualGrammar` HUD (`74.0 FPS` at capture; `< 900` dc target) |
+| `comic_shader_on` (`ERA5` / `ERA2_WIN`) | `44` / `68` | — | `103` / `86` | `248.7` / `311.9` | `11` / `8` active shaders |
+| `comic_shader_free` (`ERA5` / `ERA2_WIN`) | `43` / `50` | — | `98` / `82` | `248.7` / `311.9` | **`0` active shaders** (recommended default; dark `ERA5` source plate flagged for human art redo) |
+
+**Pre-Merge Suite Index (`reports/pre_merge/`):** [EXECUTIVE_REPAIR_REPORT.md](../pre_merge/EXECUTIVE_REPAIR_REPORT.md) · [MAP_INTERACTION_REVIEW.md](../pre_merge/MAP_INTERACTION_REVIEW.md) · [COMIC_SHADER_FREE_COMPARISON.md](../pre_merge/COMIC_SHADER_FREE_COMPARISON.md) · [CHARACTER_ASYMMETRY_AUDIT.md](../pre_merge/CHARACTER_ASYMMETRY_AUDIT.md) · [TOOLCHAIN_PORTABILITY_REPORT.md](../pre_merge/TOOLCHAIN_PORTABILITY_REPORT.md) · [FINAL_MERGE_READINESS.md](../pre_merge/FINAL_MERGE_READINESS.md)
 
 ---
 
 ## Remaining Open Items (Honest Accounting)
 
-1. **`tools/verify_campaign_g1.gd:95` Legacy Boot Check:** Fails only at line 95 (`Expected 5 era_storm_clouds, got 0`) because PR #5 deferred `_build_3d_world()` lazily out of `_ready()` to keep `MainLobby` boot under 5 seconds (33+ runtime checks in G1 still pass). Left intentionally unchanged so `< 5s` cold boot is preserved (`1.42s` observed).
-2. **`region_objavy` (`PirateOceanMap3D`) Draw Calls (`1,074` dc):** Pre-existing full-3D ocean/ships map exceeds `450` dc; functional and visually clean (`05_region_objavy_3d.png`), queued for future static island/wave batching if needed.
-3. **Human Art Paintovers:** Character/map/comic candidates in `docs/art_review/` remain staged for owner & human artist sign-off (`Ready for Owner Review` / `Needs Human Artist`); Tabletop Relics remain locked (`Approved`).
-4. **Live Foreground Human Playtest:** Not yet performed across all 50 encounters end-to-end by a human player in foreground desktop execution.
+1. **`tools/verify_campaign_g1.gd:95` Legacy Boot Check:** Fails only at line 95 (`Expected 5 era_storm_clouds, got 0`) because PR #5 deferred `_build_3d_world()` lazily out of `_ready()` to keep `MainLobby` boot under 5 seconds (`1.96s–2.19s` observed).
+2. **Human Art Paintovers (Staged, Non-Destructive):** `7` `HIGH`-severity comic plates and flagged character rigs (`exp_vaelen`, `exp_unnamed_scribe`, `exp_zdislava`, `exp_tommy_twohats`, `antika_hypatia`, `stredovek_enrico`, etc.) remain staged in `docs/art_review/` for owner & artist sign-off; production PNGs untouched and Tabletop Relics remain locked (`Approved`).
+3. **Live Foreground Human Playtest:** Not yet executed end-to-end by a human player across all 50 encounters in foreground desktop execution.

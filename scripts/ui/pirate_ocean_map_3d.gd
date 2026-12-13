@@ -409,6 +409,7 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 			shroud.rotation_degrees.z = rx * 14.0
 			root.add_child(shroud)
 
+	MeshBatchHelper.merge_static_meshes(root, false, "pirate_ship_%s_%s" % [hull_col.to_html(false), sail_col.to_html(false)])
 	return root
 
 func _build_port_royal_island(pos: Vector3) -> Node3D:
@@ -563,6 +564,7 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 			frond.rotation_degrees = Vector3(22.0, rad_to_deg(ang), 0.0)
 			root.add_child(frond)
 
+	MeshBatchHelper.merge_static_meshes(root, false, "port_royal_island_v2")
 	return root
 
 func _spawn_sea_rock(pos: Vector3, parent_node: Node3D = null) -> void:
@@ -694,6 +696,7 @@ func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 
 		beacon_pivot = Node3D.new()
 		beacon_pivot.name = "PortRoyalLighthousePivot"
+		beacon_pivot.set_meta("no_batch", true)
 		lantern.add_child(beacon_pivot)
 
 		var cone := MeshInstance3D.new()

@@ -696,18 +696,22 @@ func _build_era_landmark(era_id: String, idx: int, _enc_id: String, wpos: Vector
 
 	# Build unique architectural monument per encounter idx 0..9 + era
 	var model_height := 1.45
+	var mon := Node3D.new()
+	mon.name = "MonumentStatic"
+	root.add_child(mon)
 	if idx == 9 and ResourceLoader.exists(str(BOSS_GLB_PATHS.get(era_id, ""))):
 		var packed := load(str(BOSS_GLB_PATHS[era_id])) as PackedScene
 		if packed:
 			var glb := packed.instantiate()
 			glb.scale = Vector3.ONE * 0.48
 			glb.position = Vector3(0.0, 0.16, 0.0)
-			root.add_child(glb)
+			mon.add_child(glb)
 			model_height = 2.05
 		else:
-			model_height = _build_compound_monument(root, era_id, idx)
+			model_height = _build_compound_monument(mon, era_id, idx)
 	else:
-		model_height = _build_compound_monument(root, era_id, idx)
+		model_height = _build_compound_monument(mon, era_id, idx)
+	MeshBatchHelper.merge_static_meshes(mon, false, "landmark_mon_%s_%d" % [era_id, idx])
 
 	# Integrated world-language banner pole + emissive beacon crystal
 	var pole := MeshInstance3D.new()

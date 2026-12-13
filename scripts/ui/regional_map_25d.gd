@@ -878,6 +878,10 @@ func _layout_pins() -> void:
 			var lw := 204.0
 			var lx := clampf(pos.x - lw * 0.5, 22.0, maxf(22.0, sz.x - lw - 22.0))
 			var ly := clampf(pos.y + 34.0, 78.0, maxf(78.0, sz.y - 44.0))
+			if is_instance_valid(_info_panel) and _info_panel.visible:
+				var info_r := _info_panel.get_rect().grow(6.0)
+				if Rect2(Vector2(lx, ly), Vector2(lw, 28.0)).intersects(info_r):
+					ly = maxf(78.0, info_r.position.y - 34.0)
 			_pin_labels[i].custom_minimum_size = Vector2(lw, 28.0)
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
