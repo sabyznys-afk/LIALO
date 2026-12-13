@@ -51,6 +51,7 @@ var _stages: Array = []
 var _unlocked_max_idx: int = 0
 var _era_cleared: bool = false
 var _selected_idx: int = 0
+var _hovered_idx: int = -1
 var _parallax_offset: Vector2 = Vector2.ZERO
 var _pulse_time: float = 0.0
 
@@ -230,36 +231,6 @@ func _draw_living_atlas_cities(canvas: Control) -> void:
 	canvas.draw_rect(Rect2(14.0, 14.0, s.x - 28.0, s.y - 28.0), frame_ink, false, 2.0)
 	canvas.draw_rect(Rect2(20.0, 20.0, s.x - 40.0, s.y - 40.0), frame_gold, false, 1.2)
 
-	if stages.is_empty():
-		return
-
-	var pts: Array[Vector2] = []
-	for i in range(stages.size()):
-		var st: Dictionary = stages[i]
-		var uv: Vector2 = st.get("map_uv", Vector2(0.2 + float(i) * 0.18, 0.5))
-		var px := Vector2(clampf(uv.x, 0.06, 0.94) * s.x, clampf(uv.y, 0.14, 0.86) * s.y) + _parallax_offset * 0.45
-		pts.append(px)
-		var is_done := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if not _prof.is_empty() else (era_cleared or (i < unlocked_idx))
-		var is_unl := CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, i) if not _prof.is_empty() else (era_cleared or (i <= unlocked_idx))
-		var is_act := (not is_done) and (i == unlocked_idx)
-		if is_unl:
-			_draw_unlocked_city_accent(canvas, px, i, is_act, is_done, t)
-		else:
-			_draw_woodcut_cloud_bank(canvas, px, i, t)
-
-	# Traveling glowing golden courier seal gliding along unlocked caravan route
-	var seal_limit := (stages.size() - 1) if era_cleared else unlocked_idx
-	if seal_limit > 0 and pts.size() > 1:
-		var seg_count := mini(seal_limit, pts.size() - 1)
-		if seg_count > 0:
-			var travel := fmod(t * 0.24, float(seg_count))
-			var si := clampi(int(floor(travel)), 0, seg_count - 1)
-			var frac := travel - float(si)
-			var seal_pos := pts[si].lerp(pts[si + 1], frac)
-			canvas.draw_circle(seal_pos, 8.0, Color(1.0, 0.78, 0.24, 0.32))
-			canvas.draw_circle(seal_pos, 4.2, Color(0.98, 0.86, 0.38, 0.96))
-			canvas.draw_arc(seal_pos, 6.2, 0.0, TAU, 16, Color(0.08, 0.05, 0.03, 0.88), 1.4, true)
-
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
@@ -276,16 +247,17 @@ func _build_ui() -> void:
 	_map_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_map_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_map_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_tex_rect.visible = (DisplayServer.get_name() == "headless")
 	add_child(_map_tex_rect)
 
 	_env_diorama = RegionalEnvDiorama25D.new()
 	_env_diorama.name = "TopDownEnvDiorama25D"
-	_env_diorama.modulate = Color(1.0, 0.96, 0.88, 0.72)
+	_env_diorama.modulate = Color.WHITE
 	add_child(_env_diorama)
 
 	var vignette := ColorRect.new()
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.color = Color(0.05, 0.03, 0.02, 0.16)
+	vignette.color = Color(0.05, 0.03, 0.02, 0.08)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vignette)
 
@@ -297,10 +269,10 @@ func _build_ui() -> void:
 	if woodcut_shader:
 		var mat := ShaderMaterial.new()
 		mat.shader = woodcut_shader
-		mat.set_shader_parameter("edge_strength", 0.90)
-		mat.set_shader_parameter("hatch_strength", 0.56)
-		mat.set_shader_parameter("sepia_warmth", 0.34)
-		mat.set_shader_parameter("vignette_strength", 0.42)
+		mat.set_shader_parameter("edge_strength", 0.68)
+		mat.set_shader_parameter("hatch_strength", 0.28)
+		mat.set_shader_parameter("sepia_warmth", 0.20)
+		mat.set_shader_parameter("vignette_strength", 0.26)
 		woodcut_post.material = mat
 	add_child(woodcut_post)
 
@@ -325,6 +297,7 @@ func _build_ui() -> void:
 	_trail_canvas = _RegionalTrailCanvas.new()
 	_trail_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_trail_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trail_canvas.visible = (DisplayServer.get_name() == "headless")
 	add_child(_trail_canvas)
 
 	_pins_layer = Control.new()
@@ -553,6 +526,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 		_era_cleared = bool(ec_map.get(era_id, false))
 		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
+	_hovered_idx = -1
 
 	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/region_antika.png"))
 	if ResourceLoader.exists(tex_path):
@@ -560,7 +534,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	else:
 		_map_tex_rect.texture = null
 	if is_instance_valid(_env_diorama):
-		_env_diorama.call("set_era", era_id)
+		_env_diorama.call("set_era", era_id, _stages)
 
 	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
 	var title_en := str(ERA_TITLES_EN.get(era_id, era_id.to_upper()))
@@ -602,6 +576,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_update_info_card()
 	show()
 	UiMotion.open_panel(self, _info_panel)
+	call_deferred("_layout_pins")
 
 func close_region() -> void:
 	if is_instance_valid(_contracts_drawer):
@@ -726,8 +701,34 @@ func select_stage(st_idx: int) -> void:
 	_update_info_card()
 	if is_instance_valid(_info_panel):
 		UiMotion.pulse_callout(_info_panel, Color(1.06, 1.03, 0.96, 1.0), 1.02)
-	if _selected_idx >= 0 and _selected_idx < _pin_buttons.size() and is_instance_valid(_pin_buttons[_selected_idx]):
-		UiMotion.pop_feedback(_pin_buttons[_selected_idx], 1.12)
+
+
+func activate_landmark(st_idx: int) -> void:
+	if st_idx < 0 or st_idx >= _stages.size():
+		return
+	select_stage(st_idx)
+	if _is_stage_playable(st_idx):
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(_era_id, st_idx)
+		else:
+			battle_requested.emit(_era_id, st_idx)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _stages.is_empty():
+		return
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
+		select_stage((_selected_idx + 1) % _stages.size())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
+		select_stage((_selected_idx - 1 + _stages.size()) % _stages.size())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		activate_landmark(_selected_idx)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		back_to_world_requested.emit()
+		get_viewport().set_input_as_handled()
 
 func _is_stage_playable(st_idx: int) -> bool:
 	if _stages.size() == 10 and not _prof.is_empty():
@@ -746,21 +747,31 @@ func _rebuild_pins() -> void:
 		var is_boss := (i == _stages.size() - 1)
 
 		var ring := Panel.new()
-		ring.custom_minimum_size = Vector2(58, 58)
-		ring.size = Vector2(58, 58)
-		ring.pivot_offset = Vector2(29, 29)
+		ring.custom_minimum_size = Vector2(96, 78)
+		ring.size = Vector2(96, 78)
+		ring.visible = false
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.add_theme_stylebox_override("panel", _make_panel_style(Color(0.0, 0.0, 0.0, 0.0), Color(0.98, 0.78, 0.25, 0.85), 3, 29))
 		_pins_layer.add_child(ring)
 		_pin_rings.append(ring)
 
+		# Direct frameless 3D landmark hitbox (NO generic circle button!)
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(44, 44)
-		btn.size = Vector2(44, 44)
-		btn.pivot_offset = Vector2(22, 22)
-		btn.add_theme_font_size_override("font_size", 18 if is_boss else 16)
+		btn.custom_minimum_size = Vector2(96, 78)
+		btn.size = Vector2(96, 78)
+		btn.pivot_offset = Vector2(48, 39)
+		btn.text = ""
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var idx := i
-		btn.pressed.connect(func() -> void: select_stage(idx))
+		btn.pressed.connect(func() -> void: activate_landmark(idx))
+		btn.mouse_entered.connect(func() -> void:
+			_hovered_idx = idx
+			select_stage(idx)
+		)
+		btn.mouse_exited.connect(func() -> void:
+			if _hovered_idx == idx:
+				_hovered_idx = -1
+				_refresh_pin_states()
+		)
 		_pins_layer.add_child(btn)
 		_pin_buttons.append(btn)
 
@@ -768,18 +779,18 @@ func _rebuild_pins() -> void:
 		var lbl := Label.new()
 		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
 		if c_name == "":
-			c_name = "City"
+			c_name = "Location"
 		if is_boss:
-			c_name += " ♛"
+			c_name += " [BOSS]"
 		lbl.set_meta("raw_city", c_name)
 		lbl.text = c_name
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_override("font", disp_fnt)
-		lbl.add_theme_font_size_override("font_size", 19)
+		lbl.add_theme_font_size_override("font_size", 13)
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54))
 		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.98))
-		lbl.add_theme_constant_override("outline_size", 5)
+		lbl.add_theme_constant_override("outline_size", 4)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pins_layer.add_child(lbl)
 		_pin_labels.append(lbl)
@@ -787,6 +798,7 @@ func _rebuild_pins() -> void:
 	_refresh_pin_states()
 
 func _refresh_pin_states() -> void:
+	var diorama_states: Array = []
 	for i in range(_stages.size()):
 		var st_e: Dictionary = _stages[i]
 		var btn: Button = _pin_buttons[i]
@@ -799,46 +811,40 @@ func _refresh_pin_states() -> void:
 		var is_locked := not is_unlocked
 		var is_boss := bool(st_e.get("is_boss", i == _stages.size() - 1))
 		var is_sel := (i == _selected_idx)
+		var is_hov := (i == _hovered_idx)
 
-		if is_completed:
-			btn.text = "★"
-			btn.add_theme_color_override("font_color", Color(0.16, 0.10, 0.03))
-			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.94, 0.76, 0.24), Color(1.0, 0.95, 0.65), 3 if is_sel else 2, 22))
-			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(1.0, 0.84, 0.34), Color(1.0, 0.98, 0.78), 3, 22))
-		elif is_optional and is_unlocked:
-			btn.text = "◈"
-			btn.add_theme_color_override("font_color", Color(0.92, 0.98, 0.96))
-			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.14, 0.42, 0.36), Color(0.54, 0.92, 0.78), 3 if is_sel else 2, 22))
-			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.20, 0.56, 0.46), Color(0.76, 1.0, 0.88), 3, 22))
-		elif is_active:
-			btn.text = "♛" if is_boss else "⚔"
-			btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
-			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.68, 0.24, 0.14), Color(1.0, 0.82, 0.32), 3 if is_sel else 2, 22))
-			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.82, 0.32, 0.18), Color(1.0, 0.92, 0.48), 3, 22))
-		else:
-			btn.text = "🔒"
-			btn.add_theme_color_override("font_color", Color(0.86, 0.74, 0.46))
-			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.16, 0.12, 0.09, 0.94), Color(0.74, 0.56, 0.24), 2, 22))
-			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.24, 0.18, 0.12, 0.96), Color(0.92, 0.74, 0.34), 2, 22))
+		diorama_states.append({"completed": is_completed, "unlocked": is_unlocked, "optional": is_optional, "boss": is_boss})
 
-		ring.visible = is_active or is_sel
+		var empty_sb := StyleBoxEmpty.new()
+		var hover_sb := _make_panel_style(Color(0.10, 0.07, 0.04, 0.10), Color(0.98, 0.84, 0.34, 0.72), 2, 10)
+		var focus_sb := _make_panel_style(Color(0.10, 0.07, 0.04, 0.14), Color(1.0, 0.90, 0.48, 0.85), 2, 10)
+		btn.text = ""
+		btn.add_theme_stylebox_override("normal", focus_sb if (is_sel and _hovered_idx == i) else empty_sb)
+		btn.add_theme_stylebox_override("hover", hover_sb)
+		btn.add_theme_stylebox_override("focus", focus_sb)
+		btn.add_theme_stylebox_override("pressed", hover_sb)
+		var opp_name := LialoI18n.tr_field(st_e, "stage_name", "stage_name_cs", _lang)
 		var raw_c := str(lbl.get_meta("raw_city", lbl.text))
-		var stars_map: Dictionary = _prof.get("city_stars", {})
-		var st_arr: Array = stars_map.get("%s_%d" % [_era_id, i], [])
-		var stars_str := ""
-		if st_arr is Array and st_arr.size() >= 3:
-			stars_str = " " + ("★" if bool(st_arr[0]) else "☆") + ("★" if bool(st_arr[1]) else "☆") + ("★" if bool(st_arr[2]) else "☆")
+		var status_tip := LialoI18n.tr_text("Completed", "Dokončeno", _lang) if is_completed else (LialoI18n.tr_text("Click to Battle", "Klikni pro souboj", _lang) if is_unlocked else LialoI18n.tr_text("Locked", "Zamčeno", _lang))
+		btn.tooltip_text = "%d. %s — %s (%s)" % [i + 1, raw_c, opp_name, status_tip]
+
+		# Keep circular rings disabled so landmark itself communicates selection/hover cleanly
+		ring.visible = false
+
+		# Restrained diegetic nameplate: visible ONLY on hovered, selected, or final boss landmark!
+		lbl.visible = is_hov or is_sel or is_boss
 		if is_locked:
-			lbl.text = " 🔒 " + raw_c + " "
+			lbl.text = " %d. %s [%s] " % [i + 1, raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]
 			lbl.add_theme_font_size_override("font_size", 11)
 			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
-			var lock_sb := _make_panel_style(Color(0.14, 0.12, 0.10, 0.86), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
-			lock_sb.set_content_margin_all(2)
+			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.88), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
+			lock_sb.set_content_margin_all(3)
 			lbl.add_theme_stylebox_override("normal", lock_sb)
-			lbl.modulate = Color(0.90, 0.86, 0.80, 0.92)
 		else:
-			lbl.text = (" ◈ %d. " % (i + 1) if is_optional else " %d. " % (i + 1)) + raw_c.to_upper() + stars_str + " "
-			lbl.add_theme_font_size_override("font_size", 14 if _stages.size() >= 8 else 20)
+			var tag := LialoI18n.tr_text("OPT", "VOL", _lang) + " • " if is_optional else ""
+			var done_tag := " [DONE]" if is_completed else ""
+			lbl.text = " %s%d. %s%s " % [tag, i + 1, raw_c, done_tag]
+			lbl.add_theme_font_size_override("font_size", 13)
 			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
 			var pill_sb := _make_panel_style(
 				Color(0.11, 0.075, 0.045, 0.92),
@@ -847,7 +853,10 @@ func _refresh_pin_states() -> void:
 			)
 			pill_sb.set_content_margin_all(3)
 			lbl.add_theme_stylebox_override("normal", pill_sb)
-			lbl.modulate = Color.WHITE
+		lbl.modulate = Color.WHITE
+
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("update_landmark_visuals", _hovered_idx, _selected_idx, diorama_states)
 
 func _layout_pins() -> void:
 	var sz := size
@@ -858,13 +867,20 @@ func _layout_pins() -> void:
 		var st: Dictionary = _stages[i]
 		var uv: Vector2 = st.get("map_uv", Vector2(0.5, 0.5))
 		var pos := Vector2(uv.x * sz.x, uv.y * sz.y)
+		if is_instance_valid(_env_diorama) and DisplayServer.get_name() != "headless":
+			var d_pos: Variant = _env_diorama.call("get_landmark_screen_pos", i)
+			if d_pos is Vector2 and (d_pos as Vector2).x > -100.0:
+				pos = (d_pos as Vector2)
 		pts.append(pos)
 		if i < _pin_buttons.size():
-			_pin_buttons[i].position = pos - Vector2(22.0, 22.0) + _parallax_offset * 0.45
-			_pin_rings[i].position = pos - Vector2(29.0, 29.0) + _parallax_offset * 0.45
-			_pin_labels[i].custom_minimum_size = Vector2(216.0, 32.0)
-			_pin_labels[i].size = Vector2(216.0, 32.0)
-			_pin_labels[i].position = pos + Vector2(-108.0, 28.0) + _parallax_offset * 0.45
+			_pin_buttons[i].position = pos - Vector2(48.0, 39.0)
+			_pin_rings[i].position = pos - Vector2(48.0, 39.0)
+			var lw := 204.0
+			var lx := clampf(pos.x - lw * 0.5, 22.0, maxf(22.0, sz.x - lw - 22.0))
+			var ly := clampf(pos.y + 34.0, 78.0, maxf(78.0, sz.y - 44.0))
+			_pin_labels[i].custom_minimum_size = Vector2(lw, 28.0)
+			_pin_labels[i].size = Vector2(lw, 28.0)
+			_pin_labels[i].position = Vector2(lx, ly)
 
 	_trail_canvas.configure(pts, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.45)
 

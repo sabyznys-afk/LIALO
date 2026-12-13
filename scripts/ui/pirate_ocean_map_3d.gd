@@ -5,6 +5,7 @@ const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal encounter_requested(era_id: String, encounter_idx: int)
@@ -35,15 +36,18 @@ var _stages: Array = []
 var _unlocked_max_idx: int = 0
 var _era_cleared: bool = false
 var _selected_idx: int = 0
+var _hovered_idx: int = -1
 var _time: float = 0.0
 
 var _viewport: SubViewport
 var _world_root: Node3D
+var _static_ocean_props: Node3D
 var _cam: Camera3D
 var _vessel_roots: Array[Node3D] = []
 var _selection_ring: MeshInstance3D
 var _ui_overlay: Control
 var _nameplate_btns: Array[Button] = []
+var _landmark_btns: Array[Button] = []
 
 var _back_btn: Button
 var _title_lbl: Label
@@ -152,6 +156,10 @@ func _build_3d_scene() -> void:
 		ocean.material_override = mat
 	_world_root.add_child(ocean)
 
+	_static_ocean_props = Node3D.new()
+	_static_ocean_props.name = "StaticOceanProps"
+	_world_root.add_child(_static_ocean_props)
+
 	# Decorative rocky sea stacks
 	var rock_spots := [
 		Vector3(-14.0, -0.3, -5.0),
@@ -161,7 +169,7 @@ func _build_3d_scene() -> void:
 		Vector3(-12.5, -0.2, 8.5),
 	]
 	for rp in rock_spots:
-		_spawn_sea_rock(rp)
+		_spawn_sea_rock(rp, _static_ocean_props)
 
 	# Dashed 3D oak cask & brass lantern route buoys between 0 -> 1 -> 2 -> 3
 	var cask_mat := StandardMaterial3D.new()
@@ -200,7 +208,7 @@ func _build_3d_scene() -> void:
 			tm.top_radius = 0.02; tm.bottom_radius = 0.09; tm.height = 0.06; tm.radial_segments = 8
 			top_b.mesh = tm; top_b.position.y = 0.22; top_b.material_override = brass_cap_mat
 			buoy.add_child(top_b)
-			_world_root.add_child(buoy)
+			_static_ocean_props.add_child(buoy)
 
 	# Main Ships & Islands across the 10-encounter Caribbean route + Living Maritime Pennants & Lighthouse
 	_vessel_roots.clear()
@@ -210,9 +218,12 @@ func _build_3d_scene() -> void:
 	var port_royal := _build_port_royal_island(NODE_POSITIONS[9])
 	_vessel_roots.append(port_royal)
 	_attach_living_pirate_atlas_details(port_royal)
-	# Lightweight anchor markers for the remaining islands/coves (kept simple to preserve draw-call budget)
+	# Differentiated maritime coves, wharfs, bastion forts, and reefs for remaining stops (merged cleanly)
 	for extra_idx in [1, 2, 4, 5, 7, 8]:
-		_spawn_sea_rock(NODE_POSITIONS[extra_idx])
+		_spawn_maritime_landmark(NODE_POSITIONS[extra_idx], extra_idx)
+
+	# Batch all static ocean props (sea rocks, route buoys, island bluffs, piers, palms) into cached draw-call batches
+	MeshBatchHelper.merge_static_meshes(_static_ocean_props, false, "pirate_ocean_static_v2")
 
 	# Active Selection Ring on Water
 	_selection_ring = MeshInstance3D.new()
@@ -403,7 +414,14 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 func _build_port_royal_island(pos: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.position = pos
-	_world_root.add_child(root)
+	_static_ocean_props.add_child(root)
+	if ResourceLoader.exists("res://assets/models/map/landmark_objavy.glb"):
+		var packed := load("res://assets/models/map/landmark_objavy.glb") as PackedScene
+		if packed:
+			var glb := packed.instantiate()
+			glb.scale = Vector3.ONE * 0.85
+			glb.position = Vector3(0.0, 1.45, 0.0)
+			root.add_child(glb)
 
 	var sand_mat := Toon.mat(Color(0.84, 0.72, 0.50), "", 0.012)
 	var moss_mat := Toon.mat(Color(0.36, 0.48, 0.24), "res://assets/map/tree_foliage.png", 0.012, Vector2(2.0, 2.0))
@@ -547,10 +565,10 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 
 	return root
 
-func _spawn_sea_rock(pos: Vector3) -> void:
+func _spawn_sea_rock(pos: Vector3, parent_node: Node3D = null) -> void:
 	var islet := Node3D.new()
 	islet.position = pos
-	_world_root.add_child(islet)
+	(parent_node if is_instance_valid(parent_node) else _world_root).add_child(islet)
 
 	var rock_mat := Toon.mat(Color(0.48, 0.43, 0.38), "", 0.015)
 	var moss_mat := Toon.mat(Color(0.40, 0.52, 0.28), "res://assets/map/tree_foliage.png", 0.012)
@@ -579,6 +597,49 @@ func _spawn_sea_rock(pos: Vector3) -> void:
 	var cm := CylinderMesh.new(); cm.top_radius = 0.32; cm.bottom_radius = 0.48; cm.height = 0.22; cm.radial_segments = 7
 	cap.mesh = cm; cap.material_override = moss_mat; cap.position = Vector3(0.0, 0.96, 0.0)
 	islet.add_child(cap)
+
+func _spawn_maritime_landmark(pos: Vector3, enc_idx: int) -> void:
+	_spawn_sea_rock(pos, _static_ocean_props)
+	var mark := Node3D.new()
+	mark.position = pos
+	_static_ocean_props.add_child(mark)
+	var timber := Toon.mat(Color(0.44, 0.28, 0.16), "", 0.0)
+	var stone := Toon.mat(Color(0.68, 0.62, 0.52), "", 0.0)
+	var roof := Toon.mat(Color(0.70, 0.24, 0.18), "", 0.0)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.84, 0.36); glow.emission_enabled = true; glow.emission = Color(1.0, 0.70, 0.22)
+
+	if enc_idx in [2, 4]: # Herring Hold Cove / Tortuga Wharf -> wooden harbor pier + warehouse
+		var pier := MeshInstance3D.new()
+		var pm := BoxMesh.new(); pm.size = Vector3(0.65, 0.10, 1.45)
+		pier.mesh = pm; pier.material_override = timber; pier.position = Vector3(0.55, 0.38, 0.65); pier.rotation_degrees.y = -28.0
+		mark.add_child(pier)
+		var sh := MeshInstance3D.new()
+		var sm := BoxMesh.new(); sm.size = Vector3(0.76, 0.56, 0.68)
+		sh.mesh = sm; sh.material_override = timber; sh.position = Vector3(-0.15, 1.25, -0.1)
+		mark.add_child(sh)
+		var rf := MeshInstance3D.new()
+		var rm := CylinderMesh.new(); rm.top_radius = 0.04; rm.bottom_radius = 0.58; rm.height = 0.42; rm.radial_segments = 4
+		rf.mesh = rm; rf.material_override = roof; rf.position = Vector3(-0.15, 1.72, -0.1); rf.rotation_degrees.y = 45.0
+		mark.add_child(rf)
+	elif enc_idx == 8: # Fort Charles -> masonry bastion tower & flag
+		var keep := MeshInstance3D.new()
+		var km := BoxMesh.new(); km.size = Vector3(1.10, 0.88, 1.05)
+		keep.mesh = km; keep.material_override = stone; keep.position = Vector3(0.0, 1.35, 0.0)
+		mark.add_child(keep)
+		var bcn := MeshInstance3D.new()
+		var bm := SphereMesh.new(); bm.radius = 0.18
+		bcn.mesh = bm; bcn.material_override = glow; bcn.position = Vector3(0.0, 1.95, 0.0)
+		mark.add_child(bcn)
+	else: # Nassau Shoal / Hurricane Atoll / Sargasso Reef -> stone lighthouse beacon
+		var tw := MeshInstance3D.new()
+		var tm := CylinderMesh.new(); tm.top_radius = 0.18; tm.bottom_radius = 0.28; tm.height = 1.15; tm.radial_segments = 8
+		tw.mesh = tm; tw.material_override = stone; tw.position = Vector3(0.0, 1.48, 0.0)
+		mark.add_child(tw)
+		var lb := MeshInstance3D.new()
+		var lbm := SphereMesh.new(); lbm.radius = 0.18
+		lb.mesh = lbm; lb.material_override = glow; lb.position = Vector3(0.0, 2.15, 0.0)
+		mark.add_child(lb)
 
 func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 	var ship_flags: Array[MeshInstance3D] = []
@@ -790,15 +851,39 @@ func _build_hud() -> void:
 	_contracts_vbox.add_theme_constant_override("separation", 8)
 	drawer_scroll.add_child(_contracts_vbox)
 
-	# Floating nameplate buttons projected above ships/coves/islands (10 encounters)
+	# Direct 3D landmark transparent hitboxes + restrained hover/selection nameplates (10 encounters)
 	_nameplate_btns.clear()
+	_landmark_btns.clear()
+	var empty_sb := StyleBoxEmpty.new()
+	var hover_box_sb := LialoTheme.make_panel_style(Color(0.10, 0.07, 0.04, 0.08), Color(0.98, 0.84, 0.34, 0.72), 2, 10, 4, 4)
 	for i in range(NODE_POSITIONS.size()):
+		var lb := Button.new()
+		lb.custom_minimum_size = Vector2(106, 86)
+		lb.size = Vector2(106, 86)
+		lb.text = ""
+		lb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		lb.add_theme_stylebox_override("normal", empty_sb)
+		lb.add_theme_stylebox_override("hover", hover_box_sb)
+		lb.add_theme_stylebox_override("focus", hover_box_sb)
+		var l_idx := i
+		lb.pressed.connect(func() -> void: activate_landmark(l_idx))
+		lb.mouse_entered.connect(func() -> void:
+			_hovered_idx = l_idx
+			select_stage(l_idx)
+		)
+		lb.mouse_exited.connect(func() -> void:
+			if _hovered_idx == l_idx:
+				_hovered_idx = -1
+				_refresh_nameplates()
+		)
+		_ui_overlay.add_child(lb)
+		_landmark_btns.append(lb)
+
 		var nb := Button.new()
-		nb.custom_minimum_size = Vector2(158, 30)
+		nb.custom_minimum_size = Vector2(158, 28)
+		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nb.add_theme_font_override("font", LialoTheme.display_font())
 		nb.add_theme_font_size_override("font_size", 11)
-		var idx := i
-		nb.pressed.connect(func() -> void: select_stage(idx))
 		_ui_overlay.add_child(nb)
 		_nameplate_btns.append(nb)
 
@@ -1082,6 +1167,34 @@ func select_stage(st_idx: int) -> void:
 	if st_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.15, 0.0)
 
+
+func activate_landmark(st_idx: int) -> void:
+	if st_idx < 0 or st_idx >= _stages.size():
+		return
+	select_stage(st_idx)
+	if _is_stage_playable(st_idx):
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(_era_id, st_idx)
+		else:
+			battle_requested.emit(_era_id, st_idx)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _stages.is_empty():
+		return
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
+		select_stage((_selected_idx + 1) % _stages.size())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
+		select_stage((_selected_idx - 1 + _stages.size()) % _stages.size())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		activate_landmark(_selected_idx)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		back_to_world_requested.emit()
+		get_viewport().set_input_as_handled()
+
 func _is_stage_playable(st_idx: int) -> bool:
 	if _stages.size() == 10 and not _prof.is_empty():
 		return CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, st_idx)
@@ -1097,11 +1210,17 @@ func _refresh_nameplates() -> void:
 		var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max_idx) or is_optional)
 		var is_boss := bool(st.get("is_boss", i == _stages.size() - 1))
 		var is_sel := (i == _selected_idx)
+		var is_hov := (i == _hovered_idx)
 		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
 		if c_name == "":
 			c_name = "Ship"
-		var prefix := "★ " if is_completed else ("◈ " if (is_optional and is_unlocked) else ("♛ " if (is_active and is_boss) else ("⚔ " if is_active else "🔒 ")))
-		nb.text = "%s%d. %s" % [prefix, i + 1, c_name]
+		var status_str := LialoI18n.tr_text("[DONE]", "[HOTOVO]", _lang) if is_completed else ("" if is_unlocked else (" [%s]" % LialoI18n.tr_text("Locked", "Zamčeno", _lang)))
+		nb.text = "%d. %s%s" % [i + 1, c_name, status_str]
+		nb.visible = is_hov or is_sel or is_boss
+		if i < _landmark_btns.size():
+			var opp_n := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
+			var tip_state := LialoI18n.tr_text("Completed", "Dokončeno", _lang) if is_completed else (LialoI18n.tr_text("Click to Battle", "Klikni pro souboj", _lang) if is_unlocked else LialoI18n.tr_text("Locked", "Zamčeno", _lang))
+			_landmark_btns[i].tooltip_text = "%d. %s — %s (%s)" % [i + 1, c_name, opp_n, tip_state]
 		if is_completed:
 			nb.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
 			nb.add_theme_stylebox_override("normal", _make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD_BRIGHT if is_sel else LialoTheme.BORDER_GOLD, 3 if is_sel else 2, 8))
@@ -1177,16 +1296,23 @@ func _process(delta: float) -> void:
 		_cam.position = _cam.position.lerp(target_cam, clampf(delta * 4.0, 0.0, 1.0))
 		_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
 
-	# Project 3D anchor points to 2D floating nameplates
+	# Project 3D landmark coordinates to transparent hitboxes + restrained nameplates
 	for i in range(mini(NODE_POSITIONS.size(), _nameplate_btns.size())):
-		var y_h := 3.6 if i == 9 else (2.9 if i in [0, 3, 6] else 1.55)
-		var anchor_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h, 0.0)
-		if i < _stages.size() and not _cam.is_position_behind(anchor_3d):
-			var sp := _cam.unproject_position(anchor_3d)
+		var y_h := 2.4 if i == 9 else (1.8 if i in [0, 3, 6] else 1.0)
+		var center_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h * 0.55, 0.0)
+		var label_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h + 0.9, 0.0)
+		if i < _stages.size() and not _cam.is_position_behind(center_3d):
+			var sp_c := _cam.unproject_position(center_3d)
+			if i < _landmark_btns.size():
+				var lb := _landmark_btns[i]
+				lb.position = Vector2(clampf(sp_c.x - lb.size.x * 0.5, 12.0, maxf(12.0, sz.x - lb.size.x - 12.0)), clampf(sp_c.y - lb.size.y * 0.5, 70.0, maxf(70.0, sz.y - lb.size.y - 12.0)))
+				lb.visible = true
+			var sp_l := _cam.unproject_position(label_3d)
 			var nb := _nameplate_btns[i]
-			nb.position = Vector2(clampf(sp.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp.y - 18.0, 74.0, maxf(74.0, sz.y - 60.0)))
-			nb.visible = true
+			nb.position = Vector2(clampf(sp_l.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp_l.y - 14.0, 74.0, maxf(74.0, sz.y - 60.0)))
 		else:
+			if i < _landmark_btns.size():
+				_landmark_btns[i].visible = false
 			_nameplate_btns[i].visible = false
 
 func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: int) -> StyleBoxFlat:
