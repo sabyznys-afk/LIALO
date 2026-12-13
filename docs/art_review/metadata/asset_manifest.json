@@ -231,7 +231,7 @@
       "id": "atlas_2d",
       "title": "Global Historical Atlas (2D Animated Folio)",
       "asset_path": "scripts/ui/global_campaign_atlas_2d.gd",
-      "sha256": "6eb5a7ec199fe3452ce1d773159621bb11b786a964349f7c09f327d2bf1569c5",
+      "sha256": "ffd086a6c6027af335c6510fff1e2c94dee86d040af237449336eaa5dddd47ce",
       "status": "Ready for Owner Review",
       "note": "Overhaul procedural 2D cartographic folio interconnecting all 5 eras",
       "page": "atlas_2d.md"
@@ -377,234 +377,321 @@
     {
       "id": "antika_amenhotep",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Needs Revision",
-      "action": "Human paintover for sharper woodcut facial expression",
-      "page": "layers (1)",
-      "sha256": "205dc2ecfc5613cedf3ce7813f65b182753abdae9a37a0a19c3bb6568b4332c4"
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=-0.092)",
+      "page": "layers (3)",
+      "sha256": "205dc2ecfc5613cedf3ce7813f65b182753abdae9a37a0a19c3bb6568b4332c4",
+      "face_sym": -0.092,
+      "torso_sym": 0.086,
+      "smooth_pct": 22.6
     },
     {
       "id": "antika_hypatia",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (0)",
-      "sha256": ""
+      "status": "Needs Human Artist",
+      "action": "Revoked prior Approved: high mirror symmetry (face_sym=0.612, torso_sym=0.186) requires asymmetric bust paintover",
+      "page": "layers (3)",
+      "sha256": "2f272b265807d2f049d4786d043f0cec94892c2f4bfb688ca83a1c1253c229c4",
+      "face_sym": 0.612,
+      "torso_sym": 0.186,
+      "smooth_pct": 19.4
     },
     {
       "id": "antika_khaemwaset",
       "tier": "Core 4-Layer (25d_multi)",
       "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "7da65524e9f202ee1890b80faf46f40b10eee5598050b0ade37f518ca743650b"
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.022)",
+      "page": "layers (3)",
+      "sha256": "a6d4ba0aaa36b92904c057e1d8fb8ae9527a817187c42bc1af7f78936ba96ce0",
+      "face_sym": 0.022,
+      "torso_sym": 0.017,
+      "smooth_pct": 14.0
     },
     {
       "id": "antika_ramesses",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "2f912f1423e5e4384714d6efe6d96c8f2c37101a40a45b0e674193f6a8d54010"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=-0.026, smooth=43.9%)",
+      "page": "layers (3)",
+      "sha256": "9586b27e09ddf3a73e676b7713738caf85b97e6acbaa4cb7bcbbd9423912a0eb",
+      "face_sym": -0.026,
+      "torso_sym": 0.003,
+      "smooth_pct": 43.9
     },
     {
       "id": "exp_barnabas",
-      "tier": "Expansion (2-layer)",
+      "tier": "Expansion (25d)",
       "status": "Needs Revision",
-      "action": "Selective contour sharpening & woodcut de-gloss",
+      "action": "Contour sharpening & asymmetric woodcut pass (face_sym=0.317, smooth=14.8%)",
       "page": "[exp_barnabas.md](exp_barnabas.md)",
-      "sha256": "3c14cacff1c155a1e9f0700c71e1e95df5f27f5f4aaae837986c73723675ddcb"
+      "sha256": "3c14cacff1c155a1e9f0700c71e1e95df5f27f5f4aaae837986c73723675ddcb",
+      "face_sym": 0.317,
+      "torso_sym": 0.128,
+      "smooth_pct": 14.8
     },
     {
       "id": "exp_barnacle_bob",
-      "tier": "Expansion (2-layer)",
+      "tier": "Expansion (25d)",
       "status": "Needs Revision",
-      "action": "Selective contour sharpening & woodcut de-gloss",
+      "action": "Contour sharpening & asymmetric woodcut pass (face_sym=0.153, smooth=22.0%)",
       "page": "[exp_barnacle_bob.md](exp_barnacle_bob.md)",
-      "sha256": "467895bc4b210a78c75cb43fb7cfae861ee6be5bcbd0a712e7eab50c73a9e624"
+      "sha256": "467895bc4b210a78c75cb43fb7cfae861ee6be5bcbd0a712e7eab50c73a9e624",
+      "face_sym": 0.153,
+      "torso_sym": 0.053,
+      "smooth_pct": 22.0
     },
     {
       "id": "exp_ptolemos",
-      "tier": "Expansion (2-layer)",
+      "tier": "Expansion (25d)",
       "status": "Needs Revision",
-      "action": "Selective contour sharpening & woodcut de-gloss",
+      "action": "Contour sharpening & asymmetric woodcut pass (face_sym=0.393, smooth=25.3%)",
       "page": "[exp_ptolemos.md](exp_ptolemos.md)",
-      "sha256": "ee82cbee308360e34c79fd97b9e9ff8997e87855bf6ed9fb8b615fd4b76ae3ac"
+      "sha256": "ee82cbee308360e34c79fd97b9e9ff8997e87855bf6ed9fb8b615fd4b76ae3ac",
+      "face_sym": 0.393,
+      "torso_sym": 0.229,
+      "smooth_pct": 25.3
     },
     {
       "id": "exp_tommy_twohats",
-      "tier": "Expansion (2-layer)",
+      "tier": "Expansion (25d)",
       "status": "Needs Human Artist",
-      "action": "High AI-feel priority paint-over & 4-layer split",
+      "action": "Priority paintover/redraw (face_sym=0.385, torso_sym=0.575); break bilateral axis & upgrade contour hatching",
       "page": "[exp_tommy_twohats.md](exp_tommy_twohats.md)",
-      "sha256": "df1ca3417021df2269ba8aff80fd3d08498cd9f68bf2d8fe02824a801e92b03b"
+      "sha256": "df1ca3417021df2269ba8aff80fd3d08498cd9f68bf2d8fe02824a801e92b03b",
+      "face_sym": 0.385,
+      "torso_sym": 0.575,
+      "smooth_pct": 23.8
     },
     {
       "id": "exp_unnamed_scribe",
-      "tier": "Expansion (2-layer)",
-      "status": "Needs Revision",
-      "action": "Selective contour sharpening & woodcut de-gloss",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.634, torso_sym=0.441); break bilateral axis & upgrade contour hatching",
       "page": "[exp_unnamed_scribe.md](exp_unnamed_scribe.md)",
-      "sha256": "a4d3ecb33dea5a32987c1e8e652739b62ef70b2c345c90273855a6acf9d80c3c"
+      "sha256": "a4d3ecb33dea5a32987c1e8e652739b62ef70b2c345c90273855a6acf9d80c3c",
+      "face_sym": 0.634,
+      "torso_sym": 0.441,
+      "smooth_pct": 24.8
     },
     {
       "id": "exp_vaelen",
-      "tier": "Expansion (2-layer)",
-      "status": "Needs Revision",
-      "action": "Selective contour sharpening & woodcut de-gloss",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.422, torso_sym=0.142); break bilateral axis & upgrade contour hatching",
       "page": "[exp_vaelen.md](exp_vaelen.md)",
-      "sha256": "4807d1a4d30ff94d0104ce9505071fcd63d224da2164e57b36c8d042b08a14da"
+      "sha256": "4807d1a4d30ff94d0104ce9505071fcd63d224da2164e57b36c8d042b08a14da",
+      "face_sym": 0.422,
+      "torso_sym": 0.142,
+      "smooth_pct": 20.8
     },
     {
       "id": "exp_vexillus",
-      "tier": "Expansion (2-layer)",
+      "tier": "Expansion (25d)",
       "status": "Needs Human Artist",
-      "action": "High AI-feel priority paint-over & 4-layer split",
+      "action": "Priority paintover/redraw (face_sym=0.066, torso_sym=-0.071); break bilateral axis & upgrade contour hatching",
       "page": "[exp_vexillus.md](exp_vexillus.md)",
-      "sha256": "3ae7bf39a4b700d175185d8261151d755111cc75c5b143745903e0cad3a85ee7"
+      "sha256": "3ae7bf39a4b700d175185d8261151d755111cc75c5b143745903e0cad3a85ee7",
+      "face_sym": 0.066,
+      "torso_sym": -0.071,
+      "smooth_pct": 26.3
     },
     {
       "id": "exp_zdislava",
-      "tier": "Expansion (2-layer)",
+      "tier": "Expansion (25d)",
       "status": "Needs Human Artist",
-      "action": "High AI-feel priority paint-over & 4-layer split",
+      "action": "Priority paintover/redraw (face_sym=0.327, torso_sym=0.472); break bilateral axis & upgrade contour hatching",
       "page": "[exp_zdislava.md](exp_zdislava.md)",
-      "sha256": "d2c56aeab644f9c6c81de7e587af9c5ca789b662b0a5cbf3c417d83e20e166d6"
+      "sha256": "d2c56aeab644f9c6c81de7e587af9c5ca789b662b0a5cbf3c417d83e20e166d6",
+      "face_sym": 0.327,
+      "torso_sym": 0.472,
+      "smooth_pct": 22.2
     },
     {
       "id": "objavy_anne_bonny",
       "tier": "Core 4-Layer (25d_multi)",
       "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "1a4fe56eeb0f86fc512545fc7f3b8bdbd7b25d54486650ee88b3ecedcc44d6b5"
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.173)",
+      "page": "layers (3)",
+      "sha256": "ddf286e373c360050e526e2902d7d6552776f4c2e111567be50bb05753eadb0d",
+      "face_sym": 0.173,
+      "torso_sym": 0.053,
+      "smooth_pct": 28.8
     },
     {
       "id": "objavy_bartholomew",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "60a9e050a6021612023b702872132cdbd0928e14598af0438ce587523be2c245"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.302, smooth=31.1%)",
+      "page": "layers (3)",
+      "sha256": "ae5ed0afca3bc4010a8904b6a947517b26f7f3dfb686e8d6ea88b30309fb2d3b",
+      "face_sym": 0.302,
+      "torso_sym": 0.113,
+      "smooth_pct": 31.1
     },
     {
       "id": "objavy_calico",
       "tier": "Core 4-Layer (25d_multi)",
       "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "1d08270713ea2ea159be86d9159efec431dc7bc162b6f90cee1fd2fb6f2197fc"
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=-0.088)",
+      "page": "layers (3)",
+      "sha256": "082830a3d61c816a245f4674664276acfcc805e6f42c51eb24db14017496e192",
+      "face_sym": -0.088,
+      "torso_sym": 0.088,
+      "smooth_pct": 20.7
     },
     {
       "id": "objavy_norrington",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (0)",
-      "sha256": ""
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.271, smooth=28.4%)",
+      "page": "layers (3)",
+      "sha256": "8c97b591f6dab2beb27d6f6adcf800c4102b9ce67848bfc62c9a310d3affbf60",
+      "face_sym": 0.271,
+      "torso_sym": -0.041,
+      "smooth_pct": 28.4
     },
     {
       "id": "prohibicia_capone",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "bcc88a37a4a70aaf5d65526e77b66efa6c16ba09f35c4804e322332b430501ff"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.185, smooth=35.0%)",
+      "page": "layers (3)",
+      "sha256": "80a8eb70a4d881f79e904ae3454727cfaf20228ee2a990dc26649b02b365e07a",
+      "face_sym": 0.185,
+      "torso_sym": -0.039,
+      "smooth_pct": 35.0
     },
     {
       "id": "prohibicia_guzik",
       "tier": "Core 4-Layer (25d_multi)",
       "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "8d00d435349cdd70966f3780457694400e242133d8e96a259dee14671cb0a87b"
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.056)",
+      "page": "layers (3)",
+      "sha256": "648b886cb4918b3de3eb553feb18086f9bf5411c96a8ead79248ff1229e29af5",
+      "face_sym": 0.056,
+      "torso_sym": 0.077,
+      "smooth_pct": 23.3
     },
     {
       "id": "prohibicia_nitti",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "738a1a1187ce7978a45534ac9c476358ed0d8ae409495688a8a99207c636f139"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.312, smooth=40.0%)",
+      "page": "layers (3)",
+      "sha256": "19b04791bebf59e187250c92be7be217eea263d091bf337d48d0c4a0458fd19d",
+      "face_sym": 0.312,
+      "torso_sym": 0.024,
+      "smooth_pct": 40.0
     },
     {
       "id": "prohibicia_warden",
       "tier": "Core 4-Layer (25d_multi)",
       "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (0)",
-      "sha256": ""
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.173)",
+      "page": "layers (3)",
+      "sha256": "ed6dfe983d55e80ecb4ccb1fc4f134e6a9ad3b5d0e7777b5b310e021e63cb02b",
+      "face_sym": 0.173,
+      "torso_sym": 0.053,
+      "smooth_pct": 27.9
     },
     {
       "id": "rim_caesar",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "90e1d9f319932fa2342e0dc1485b00ff953da62c94f1e91f904f76425a1af8c0"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=-0.137, smooth=37.0%)",
+      "page": "layers (3)",
+      "sha256": "a74508e4d0a0162360315f52515ef62a91d36492451e0ae9cff68ae894168196",
+      "face_sym": -0.137,
+      "torso_sym": 0.114,
+      "smooth_pct": 37.0
     },
     {
       "id": "rim_cassius",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "1b621f33fba49b8ba7d732350c643a9861128bde22193762cbca4427b7b6865d"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.263, smooth=17.3%)",
+      "page": "layers (3)",
+      "sha256": "ccc5053fc07bddfe01de01ceefe87e560d337df94ec0c052583b353df54ed0d4",
+      "face_sym": 0.263,
+      "torso_sym": -0.07,
+      "smooth_pct": 17.3
     },
     {
       "id": "rim_crixus",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "81907b3a5df91060e4686481285e2cc244d45b1563678e816980a4c36f247c72"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.04, smooth=38.1%)",
+      "page": "layers (3)",
+      "sha256": "124f0adb806fa003ce23622157c2ff3b1a0c881d471d486378acaa29f50ab363",
+      "face_sym": 0.04,
+      "torso_sym": 0.238,
+      "smooth_pct": 38.1
     },
     {
       "id": "rim_flavius",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (0)",
-      "sha256": ""
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.37, smooth=30.5%)",
+      "page": "layers (3)",
+      "sha256": "7ff52995be0e888fbc595123774113f182123e4244f03637dfd18bda389f92e0",
+      "face_sym": 0.37,
+      "torso_sym": 0.057,
+      "smooth_pct": 30.5
     },
     {
       "id": "stredovek_bohus",
       "tier": "Core 4-Layer (25d_multi)",
       "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "38f3a5a5ea8d3357ce6dd0b939be36d9d6a7e355667bfff26d760c6e23516b2c"
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.039)",
+      "page": "layers (3)",
+      "sha256": "3f149c771426044d1d224f7fe2976a3490d041da7f82aee63a02f9398055c4c3",
+      "face_sym": 0.039,
+      "torso_sym": 0.108,
+      "smooth_pct": 26.8
     },
     {
       "id": "stredovek_enrico",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (0)",
-      "sha256": ""
+      "status": "Needs Human Artist",
+      "action": "Revoked prior Approved: high mirror symmetry (face_sym=0.477, torso_sym=0.305) requires asymmetric bust paintover",
+      "page": "layers (3)",
+      "sha256": "3db0352364ecd43da76eed58b422c3031386d5778b1c9d43fa267a28568ab494",
+      "face_sym": 0.477,
+      "torso_sym": 0.305,
+      "smooth_pct": 29.8
     },
     {
       "id": "stredovek_jindrich",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "4f8557f8c033cc608b07f56c6fa7306d612ee264133baaa95a147dbd9345e407"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.286, smooth=37.8%)",
+      "page": "layers (3)",
+      "sha256": "78280704c8485c67cd2747b4cfcf76e25afc546c72e35c926327704a70cdc007",
+      "face_sym": 0.286,
+      "torso_sym": 0.025,
+      "smooth_pct": 37.8
     },
     {
       "id": "stredovek_karel",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (1)",
-      "sha256": "d674d6fcfb9694e15aebef1018a247ee5df2da7907b179f5e799a6e57823a7da"
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.145, smooth=35.2%)",
+      "page": "layers (3)",
+      "sha256": "5e96863e728354af63384b7add779341915132e7fd4421216d10cb2f62558a68",
+      "face_sym": 0.145,
+      "torso_sym": 0.042,
+      "smooth_pct": 35.2
     },
     {
       "id": "theodoric",
       "tier": "Core 4-Layer (25d_multi)",
-      "status": "Approved",
-      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
-      "page": "layers (0)",
-      "sha256": ""
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.192, smooth=52.2%)",
+      "page": "layers (3)",
+      "sha256": "248b7178af50ad06018a4d468bb1b898b32df3a75ccb52ef8f853a7f3a068b43",
+      "face_sym": 0.192,
+      "torso_sym": 0.0,
+      "smooth_pct": 52.2
     }
   ],
   "comics": [

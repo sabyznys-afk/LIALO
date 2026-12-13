@@ -1,51 +1,41 @@
-# LIALO — Shared AI & Graphics Development Toolchain
+# LIALO — Portable Shared AI & Creative Development Toolchain
 
-This document defines the portable development stack linking **LIALO (`D:\downpour-godot`)** with the shared studio toolchain (`D:\GameDevelopmentInfrastructure\`) so any team member on Windows x64 can clone the repo, run the verification gate, and work with identical AI agents, MCP servers, Godot rules, and deterministic art pipelines.
+This guide defines the **portable, non-exclusive** setup for **LIALO** (`sabyznys-afk/LIALO`) on any fresh Windows x64 machine—without requiring any developer-specific directory paths or private local infrastructure.
 
 ---
 
-## 1. Core Stack Overview
+## 1. Mandatory Project Baseline vs. Optional Tools
 
-| Component | Version / Standard | Role in LIALO |
+### Mandatory Baseline (Required for Every Contributor & PR)
+| Component | Version / Standard | Role |
 |---|---|---|
-| **Godot Engine** | `4.7.2.stable` (`GL Compatibility`, OpenGL 3.3, `1366x768`) | Game runtime, headless regression suites (`tools/verify_*.gd`), GPU profiling |
-| **Python** | `3.10+` (`Pillow`, `numpy`, `httpx`) | Deterministic human-art normalization (`tools/human_art_ingest.py`), gallery expansion, audit & secret-scan tooling |
-| **Antigravity / Gemini CLI** | Active Workspace (`GEMINI.md`, `.agents/rules/*.md`, `.agents/skills/*/SKILL.md`) | Multi-step planning/execution, OpenGL GPU inspection, headless QA |
-| **Claude Code** | `model: sonnet`, `advisorModel: opus`, Stop hook `colab_session_guard.py` | Paired architectural coding, Stop-hook Colab safety |
-| **MCP Servers** | `blender`, `colab-remote` (`https://colaboratory.googleapis.com/mcp` via `colab_remote_mcp_proxy.py`), `colab-mcp` (v2.14.5 browser fallback) | Optional 3D inspection, zero-click Colab ADC GPU offloads (never auto-billed) |
-| **Knowledge Graph** | `graphify` (`graphify-out/`) | Fast structural lookup (`graphify query/path/explain`), updated via `graphify update .` after code changes |
-| **Release & Steam Bridge** | `D:\GameDevelopmentInfrastructure\` + Steamworks SDK docs | Read-only packaging reference; publisher credentials stay strictly outside Git |
+| **Godot Engine** | `4.7.2.stable` (`GL Compatibility`, OpenGL 3.3, `1366x768`) | Game runtime, headless suites (`tools/verify_*.gd`), dual-res captures |
+| **Git** | `2.40+` | Version control on dedicated feature branches (never push broken code or merge directly to `main`) |
+| **Python** | `3.10+` (`Pillow`, `numpy`) | Deterministic art pipeline (`tools/human_art_ingest.py`, audit scripts) & pre-commit secret scan |
+| **Project Standards** | `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/rules/*.md` | `LIALO_TEST_PROFILE_DIR` save isolation, `LialoI18n` localization, zero `frame_post_draw` in headless |
+| **Security Gate** | `python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan` | Zero tolerance for leaked tokens, OAuth secrets, or `.env` commits |
+
+### Optional AI & Creative Software (Non-Exclusive)
+Contributors and agents are **explicitly encouraged** to choose whichever properly licensed free/open-source creative or coding tool produces the strongest craftsmanship for maps, 2.5D worlds, characters, and comics:
+- **2D / Illustration / Paintover:** Krita, GIMP, Inkscape, OpenRaster, paper scans, or hand drawing.
+- **3D / Environment Modeling:** Blender (`>= 4.x`, optional `blender` MCP).
+- **AI Coding Assistants (Optional):** Antigravity / Gemini CLI, Claude Code (`sonnet` + `opus` advisor, `colab_session_guard.py`), or standard IDE workflows.
+- **Optional External Infrastructure (`LIALO_INFRA_DIR`):** If a teammate also clones the separate studio GPU/Steam repo and sets `LIALO_INFRA_DIR`, `colab-remote` (`https://colaboratory.googleapis.com/mcp`) / `colab-mcp` work optionally via per-user OAuth/ADC. **Nothing in LIALO fails if `LIALO_INFRA_DIR` is unset.**
+- **Knowledge Graph (`graphify`):** Optional AST-based structural index (`graphify update .`); generated output belongs locally and must not pollute game feature PR diffs unless requested.
+
+> **Paid Billing Rule:** Paid APIs, paid cloud GPUs, or third-party paid subscriptions remain disabled by default and require explicit studio-owner authorization before activation.
 
 ---
 
-## 2. Quick Windows Setup
+## 2. Fresh-Machine Windows x64 Setup
 
-1. Clone `https://github.com/sabyznys-afk/LIALO` cleanly on Windows x64.
-2. Copy `tools/ai_toolchain/setup/.env.example` to `.env` (already gitignored) and fill local non-committed paths (`GODOT_BIN`, optional `GOOGLE_CLOUD_PROJECT`, `STEAMCMD_PATH`). Never commit `.env` or raw tokens.
-3. Run the idempotent setup/check script from repository root:
+1. **Install Godot 4.7.2-stable (Windows x64)** and set `GODOT_BIN` (or add the Godot console binary directory to `PATH`).
+2. **Install Python 3.10+ and Git.**
+3. Clone `https://github.com/sabyznys-afk/LIALO` into any local folder.
+4. Copy `tools/ai_toolchain/setup/.env.example` to `.env` (gitignored) only if you need local overrides (`GODOT_BIN`, optional `LIALO_TEST_PROFILE_DIR`).
+5. **Install Python dependencies & verify:**
    ```powershell
-   powershell -ExecutionPolicy Bypass -File tools\ai_toolchain\setup\setup_windows.ps1
+   powershell -ExecutionPolicy Bypass -File tools\ai_toolchain\setup\setup_windows.ps1 -InstallPythonDeps
    ```
-4. Always run headless Godot checks with an isolated profile directory:
-   ```powershell
-   $env:LIALO_TEST_PROFILE_DIR = "$PWD\.tmp_test_prof"
-   ```
-
----
-
-## 3. MCP & Colab Zero-Click Policy
-
-- **Primary Remote Colab:** Uses Google Application Default Credentials (`gcloud auth application-default login`) via `D:\GameDevelopmentInfrastructure\Gemini\autoconnect\colab_remote_mcp_proxy.py`. Tokens are refreshed automatically at runtime and are **never stored** inside project configs or `mcp_config.json`.
-- **Browser Fallback:** `colab-mcp` v2.14.5 stays configured as fallback.
-- **Blender MCP:** Used when inspecting or regenerating approved 3D meshes.
-- **Cost & Billing Guardrail:** Never activate paid Google Cloud billing or purchase compute units without explicit studio owner sign-off.
-
----
-
-## 4. Security & Pre-Push Verification Gate
-
-Run before every commit/push:
-```powershell
-python tools\ai_toolchain\verification\verify_toolchain.py --secret-scan
-```
-The script checks local tool availability and scans all Git-tracked text files for accidental API keys, private keys, OAuth client secrets, or raw bearer tokens.
+   *(Running `setup_windows.ps1` without flags operates in safe **[VERIFY-ONLY MODE]** and prints actionable remediation commands if anything is missing.)*
+6. **Per-User Authentication (Optional Cloud Tools Only):** Run `gcloud auth application-default login` on your own workstation if using `colab-remote`; never copy credentials into repository files.

@@ -17,7 +17,7 @@
    - **Tabletop Relics (`TRELIC_*`) are FROZEN & APPROVED — zero redesign.**
    - Audit all **29** characters (`21` core + `8` `exp_*`) and expand `docs/art_review/` with clear statuses (`Approved`, `Ready for Owner Review`, `Needs Human Artist`, `Needs Revision`, `Rejected`, `Production Integrated`) and provenance.
 3. **Gameplay UX Overhaul (`>= 50%` Text-to-Visual Replacement):**
-   - Record quantitative baseline of battle instructional/explanatory text (`24` recurring UI text channels / prompt surfaces in `battle_table_3d.gd` + `tutorial_director.gd`).
+   - Record quantitative baseline of battle instructional/explanatory text (`15` eligible text-bearing HUD channels out of `16` recurring combat HUD surfaces in `battle_table_3d.gd` + `tutorial_director.gd`).
    - Replace `>= 50%` (target `>= 60%`) of repetitive gameplay text banners/captions/instructions with a reusable woodcut **Visual Grammar** (`GameplayVisualGrammar`), preserving Reduced Motion and 10-locale hover tooltips / Inspector Drawer fallback.
 4. **Motion Comic Clarity & Audio Identity:**
    - Panel-by-panel audit of all **27** comics (`80` panels) (`7` `HIGH`, `35` `MEDIUM` shadow-crushed panels; `3` duplicate BG groups, `2` duplicate MID groups) and non-destructive shader + review candidate polish.
@@ -36,7 +36,7 @@
 | **Campaign Scope** | `5` eras × `4` main stops (`ERA_STAGES` = 20) + `12` detached `SIDE_CONTRACTS` + `14` `TAVERN_EVENTS` + `ACT_VI_CONTRACT` | Fragmented menus; only 4 nodes on regional maps; target is cohesive **50** encounters |
 | **Maps** | `WORLD_3D` uses `433 dc`; `RegionalMap25D` renders static 2D texture + cloud sprite (`133 dc`); `PirateOceanMap3D` uses live 3D ocean (`803 dc`) | `WORLD_3D` lacks a cohesive 2D historical atlas; 4 of 5 regions lack top-down 2.5D environmental identity |
 | **Characters** | `29` rigs in `assets/characters/25d_multi/` (`768×1024`, 4 layers each); `18` Keep, `3` Minor Cleanup, `8` `exp_*` flagged AI/smooth | Need complete matrix, priority human paint-over/redraw briefs, and expanded gallery tracking |
-| **Gameplay UX** | `24` distinct instructional/explanatory HUD text channels in `battle_table_3d.gd` + verbose tutorial paragraphs (`21,929` lines) | Players read verbose banners/subtitles instead of immediate pictograms, chains & gestures |
+| **Gameplay UX** | `15` eligible text-bearing HUD channels (`16` total recurring HUD surfaces, `1` numeric equation excluded) | Players read verbose banners/subtitles instead of immediate pictograms, chains & gestures |
 | **Motion Comics** | `27` comics, `80` panels (`7` `HIGH`, `35` `MEDIUM` dark-crushed panels; `3` dup BG sets, `2` dup MID sets) | Excess walnut/ink crush hides facial features & silhouettes; need non-destructive lift + review candidates |
 | **Audio** | `11` `bgm_*.mp3` + `amb_tavern.wav` cleanly mastered (`-14.9` to `-17.2 LUFS`); stage 0–2 uses only `era_*`/`battle_calm`/`battle_epic` | Single-track repetition within long eras; need non-repeating era/trial/elite/boss pools |
 | **Shared Toolchain** | `D:\GameDevelopmentInfrastructure\` contains `Gemini/` (76 files), `Claude/` (145 files), `KnowledgeBase/` (15 files) | Lives outside `LIALO` repo; onboarding teammates lacks in-repo portable setup & secret-scan guard |

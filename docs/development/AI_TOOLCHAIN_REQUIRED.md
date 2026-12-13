@@ -1,14 +1,14 @@
-# LIALO — Mandatory AI Toolchain Requirements (`AI_TOOLCHAIN_REQUIRED.md`)
+# LIALO — Mandatory Pre-Commit & Pre-PR Requirements (`AI_TOOLCHAIN_REQUIRED.md`)
 
-All contributors and coding agents working on `sabyznys-afk/LIALO` MUST satisfy these baseline requirements before merging any pull request into `main`:
+All contributors and agents must satisfy the mandatory baseline below without depending on any single developer's machine layout:
 
-1. **Engine Baseline:** Godot `4.7.2.stable` Windows x64 (`GL Compatibility` / OpenGL 3.3). Never commit scenes/shaders broken under OpenGL 3.3 or `1366x768`.
-2. **Project Rules Preserved:** Obey `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, and `.agents/rules/*.md` (no `frame_post_draw` in `--headless`, mandatory `LIALO_TEST_PROFILE_DIR` isolation during tests, mandatory localization through `LialoI18n`).
-3. **Python Tooling (`3.10+`):** `Pillow` and `numpy` installed for deterministic art pipeline scripts (`tools/human_art_ingest.py`, `tools/build_art_review_expansion.py`). Zero generative replacement of human-artist originals.
-4. **Graphify Currency:** Run `graphify update .` after substantive `.gd` / `.py` code edits so `graphify-out/` stays synchronized.
-5. **Pre-Push Secret Scan (Zero Tolerance):** Execute:
+1. **Engine & Render Parity:** Godot `4.7.2.stable` (`GL Compatibility` / OpenGL 3.3). Verify changes at `1366×768` and `1920×1080` when touching maps or UI.
+2. **Isolated Test Saves:** Always set `LIALO_TEST_PROFILE_DIR` to a disposable temp folder before running `tools/verify_*.gd` so real user saves remain untouched.
+3. **Python Baseline:** Python `3.10+` with `Pillow` and `numpy` (`setup_windows.ps1 -InstallPythonDeps`).
+4. **Creative Tool Freedom:** Krita, Blender, GIMP, Inkscape, manual illustration, and deterministic Python image scripts are all approved creative tools. Verify license compatibility for any third-party asset; never replace human artwork with generative AI redraws.
+5. **Clean PR Diffs:** Keep generated knowledge-graph churn (`graphify-out/`) out of unrelated feature PRs.
+6. **Mandatory Secret Scan Gate (Blocks PR on Failure):**
    ```powershell
    python tools\ai_toolchain\verification\verify_toolchain.py --secret-scan
    ```
-   A pull request is **blocked** if `--secret-scan` exits non-zero.
-6. **Manifest:** Exact dependency pins live in [`tools/ai_toolchain/manifest.yaml`](../../tools/ai_toolchain/manifest.yaml) and setup template in [`tools/ai_toolchain/setup/.env.example`](../../tools/ai_toolchain/setup/.env.example).
+   Must exit `0` (`0` leaked credentials found).

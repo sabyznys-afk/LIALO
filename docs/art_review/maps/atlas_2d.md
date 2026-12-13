@@ -2,5 +2,5 @@
 
 - **Review Status:** `Ready for Owner Review`
 - **Source Path:** `scripts/ui/global_campaign_atlas_2d.gd`
-- **SHA-256:** `6eb5a7ec199fe3452ce1d773159621bb11b786a964349f7c09f327d2bf1569c5`
+- **SHA-256:** `ffd086a6c6027af335c6510fff1e2c94dee86d040af237449336eaa5dddd47ce`
 - **Technical Notes:** Overhaul procedural 2D cartographic folio interconnecting all 5 eras

@@ -70,5 +70,5 @@ Inspect source files directly rather than trusting historical summaries; always 
 
 ## 7. Mandatory Shared AI Toolchain
 
-- All contributors and agents MUST adhere to [`docs/development/AI_TOOLCHAIN_REQUIRED.md`](docs/development/AI_TOOLCHAIN_REQUIRED.md) and [`docs/development/AI_TOOLCHAIN.md`](docs/development/AI_TOOLCHAIN.md).
+- All contributors and agents MUST adhere to [`docs/development/AI_TOOLCHAIN_REQUIRED.md`](docs/development/AI_TOOLCHAIN_REQUIRED.md) and [`docs/development/AI_TOOLCHAIN.md`](docs/development/AI_TOOLCHAIN.md) (portable baseline; optional external studio infrastructure never blocks fresh-machine builds).
 - Verify environment and credential hygiene before commits via `python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan`.

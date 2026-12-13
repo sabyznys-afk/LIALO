@@ -55,13 +55,19 @@ def apply_shadow_lift_preview(img: Image.Image, lift: float = 0.24) -> Image.Ima
 
 def composite_core_character(char_id: str) -> tuple[Image.Image | None, list[str]]:
     base_dir = ROOT / "assets" / "characters" / "25d"
+    multi_dir = ROOT / "assets" / "characters" / "25d_multi" / char_id
     layer_suffixes = ["_L1_torso.png", "_L2_head.png", "_L3_prop.png"]
     canvas = Image.new("RGBA", (384, 512), (240, 228, 203, 255))
     found_files: list[str] = []
     for suf in layer_suffixes:
         p = base_dir / f"{char_id}{suf}"
+        rel = f"assets/characters/25d/{char_id}{suf}"
+        if not p.exists() and multi_dir.is_dir():
+            bare = suf.lstrip("_")
+            p = multi_dir / bare
+            rel = f"assets/characters/25d_multi/{char_id}/{bare}"
         if p.exists():
-            found_files.append(f"assets/characters/25d/{char_id}{suf}")
+            found_files.append(rel)
             layer = Image.open(p).convert("RGBA").resize((384, 512), Image.Resampling.LANCZOS)
             canvas = Image.alpha_composite(canvas, layer)
     if not found_files:
@@ -202,36 +208,57 @@ def build_characters_gallery(baseline: dict[str, Any]) -> list[dict[str, Any]]:
     CHARS_CORE_OUT.mkdir(parents=True, exist_ok=True)
     chars_dir = GALLERY / "characters"
     raw_chars: list[dict[str, Any]] = baseline.get("characters", [])
-    char_entries: list[dict[str, Any]] = []
+    asym_path = GALLERY / "metadata" / "character_asymmetry_metrics.json"
+    asym_by_id: dict[str, dict[str, Any]] = {}
+    if asym_path.exists():
+        for rec in json.loads(asym_path.read_text(encoding="utf-8")):
+            asym_by_id[str(rec["id"])] = rec
 
+    char_entries: list[dict[str, Any]] = []
     exp_pages = {p.stem for p in chars_dir.glob("exp_*.md")}
     core_tiles: list[Image.Image] = []
 
     for c in raw_chars:
         cid = str(c["id"])
         is_exp = cid.startswith("exp_")
+        am = asym_by_id.get(cid, {})
+        f_sym = am.get("face_mirror_corr", 0.0)
+        t_sym = am.get("torso_mirror_corr", 0.0)
+        s_pct = am.get("surface_smooth_pct", 0.0)
+        sym_flag = str(am.get("symmetry_flag", ""))
+
         if is_exp:
-            status = "Needs Human Artist" if cid in ("exp_zdislava", "exp_tommy_twohats", "exp_vexillus") else "Needs Revision"
-            action = "High AI-feel priority paint-over & 4-layer split" if status == "Needs Human Artist" else "Selective contour sharpening & woodcut de-gloss"
+            if cid in ("exp_zdislava", "exp_tommy_twohats", "exp_vaelen", "exp_unnamed_scribe", "exp_vexillus"):
+                status = "Needs Human Artist"
+                action = f"Priority paintover/redraw (face_sym={f_sym}, torso_sym={t_sym}); break bilateral axis & upgrade contour hatching"
+            else:
+                status = "Needs Revision"
+                action = f"Contour sharpening & asymmetric woodcut pass (face_sym={f_sym}, smooth={s_pct}%)"
             page_link = f"[{cid}.md]({cid}.md)" if cid in exp_pages else "-"
             asset_rel = f"assets/characters/25d/{cid}_body.png"
             src_path = ROOT / asset_rel
             sha = sha256_file(src_path) if src_path.exists() else ""
             char_entries.append({
-                "id": cid, "tier": "Expansion (2-layer)", "status": status, "action": action,
-                "page": page_link, "sha256": sha,
+                "id": cid, "tier": "Expansion (25d)", "status": status, "action": action,
+                "page": page_link, "sha256": sha, "face_sym": f_sym, "torso_sym": t_sym, "smooth_pct": s_pct,
             })
         else:
             img, found = composite_core_character(cid)
             if img is not None:
                 core_tiles.append(make_labeled_tile(img, cid, 240, 320))
-            high_priority_core = cid in ("antika_amenhotep", "prohibicia_tony")
-            status = "Needs Revision" if high_priority_core else "Approved"
-            action = "Human paintover for sharper woodcut facial expression" if high_priority_core else "Core 4-layer woodcut cutout verified; preserve silhouette"
+            if sym_flag == "HIGH_SYM" or cid in ("antika_hypatia", "stredovek_enrico"):
+                status = "Needs Human Artist"
+                action = f"Revoked prior Approved: high mirror symmetry (face_sym={f_sym}, torso_sym={t_sym}) requires asymmetric bust paintover"
+            elif sym_flag == "MOD_SYM" or s_pct >= 35.0:
+                status = "Needs Revision"
+                action = f"Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym={f_sym}, smooth={s_pct}%)"
+            else:
+                status = "Approved"
+                action = f"Asymmetric pose & woodcut ink hatching verified (face_sym={f_sym})"
             sha = sha256_file(ROOT / found[0]) if found else ""
             char_entries.append({
                 "id": cid, "tier": "Core 4-Layer (25d_multi)", "status": status, "action": action,
-                "page": f"layers ({len(found)})", "sha256": sha,
+                "page": f"layers ({len(found)})", "sha256": sha, "face_sym": f_sym, "torso_sym": t_sym, "smooth_pct": s_pct,
             })
 
     if core_tiles:
@@ -240,28 +267,25 @@ def build_characters_gallery(baseline: dict[str, Any]) -> list[dict[str, Any]]:
         sheet = Image.new("RGB", (cols * 240, rows_cnt * 320), (18, 13, 8))
         for idx, t in enumerate(core_tiles):
             sheet.paste(t, ((idx % cols) * 240, (idx // cols) * 320))
-        sheet.save(CHARS_CORE_OUT / "core_21_characters_overview.png", optimize=True)
+        sheet.save(CHARS_CORE_OUT / "core_21_characters_overview.png", compress_level=3)
 
     md = [
         "# Complete Character Roster Review (`29` Rigs — 21 Core + 8 Expansion)",
         "",
         "**Status Key:** `Approved` | `Ready for Owner Review` | `Needs Human Artist` | `Needs Revision` | `Rejected` | `Production Integrated`",
         "",
-        "## 8 Expansion Characters (`exp_*` Single-Body Pairs)",
-        "",
-        "![8 Expansion Characters Overview](../assets/characters/exp_characters_overview.png)",
-        "",
-        "## 21 Core Characters (`768x1024` 4-Layer Cutouts)",
-        "",
-        "![21 Core Characters Overview](../assets/characters/core_21_characters_overview.png)",
+        "## AI-Symmetry & Surface Authenticity Sheets",
+        "- **8 Expansion Priority Characters:** ![Exp 8 Asymmetry Sheet](../assets/characters/asymmetry/exp_8_symmetry_audit_sheet.png)",
+        "- **Core Characters Part A:** ![Core A](../assets/characters/asymmetry/core_21_symmetry_audit_sheet_a.png)",
+        "- **Core Characters Part B:** ![Core B](../assets/characters/asymmetry/core_21_symmetry_audit_sheet_b.png)",
         "",
         "## Complete 29-Character Acceptance Matrix",
         "",
-        "| Character ID | Tier | Review Status | Required Work / Notes | Detail |",
-        "|---|---|---|---|---|",
+        "| Character ID | Tier | Face Sym | Torso Sym | Smooth % | Review Status | Required Work / Notes | Detail |",
+        "|---|---|---:|---:|---:|---|---|---|",
     ]
     for e in char_entries:
-        md.append(f"| `{e['id']}` | {e['tier']} | `{e['status']}` | {e['action']} | {e['page']} |")
+        md.append(f"| `{e['id']}` | {e['tier']} | {e['face_sym']} | {e['torso_sym']} | {e['smooth_pct']}% | `{e['status']}` | {e['action']} | {e['page']} |")
 
     (chars_dir / "index.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return char_entries

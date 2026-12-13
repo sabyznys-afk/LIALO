@@ -1,0 +1,134 @@
+[
+  {
+    "comic": "COMIC_ERA5_INTRO",
+    "panel": "p2",
+    "severity": "HIGH",
+    "orig_mean": 39.0,
+    "orig_dark_pct": 73.8,
+    "corrected_mean": 53.5,
+    "corrected_dark_pct": 68.7,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA5_INTRO_p2_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_EPILOGUE_THRONE",
+    "panel": "p1",
+    "severity": "HIGH",
+    "orig_mean": 33.2,
+    "orig_dark_pct": 81.0,
+    "corrected_mean": 42.5,
+    "corrected_dark_pct": 77.0,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_EPILOGUE_THRONE_p1_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_ERA5_INTRO",
+    "panel": "p1",
+    "severity": "HIGH",
+    "orig_mean": 33.2,
+    "orig_dark_pct": 81.0,
+    "corrected_mean": 42.5,
+    "corrected_dark_pct": 77.0,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA5_INTRO_p1_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_CITY_VENICE",
+    "panel": "p2",
+    "severity": "HIGH",
+    "orig_mean": 35.6,
+    "orig_dark_pct": 71.3,
+    "corrected_mean": 47.6,
+    "corrected_dark_pct": 68.2,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_CITY_VENICE_p2_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_CITY_ALCATRAZ",
+    "panel": "p2",
+    "severity": "HIGH",
+    "orig_mean": 35.8,
+    "orig_dark_pct": 74.7,
+    "corrected_mean": 45.4,
+    "corrected_dark_pct": 71.9,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_CITY_ALCATRAZ_p2_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_EPILOGUE_DEATH",
+    "panel": "p3",
+    "severity": "HIGH",
+    "orig_mean": 38.6,
+    "orig_dark_pct": 80.4,
+    "corrected_mean": 56.5,
+    "corrected_dark_pct": 45.6,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_EPILOGUE_DEATH_p3_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_ERA2_WIN",
+    "panel": "p3",
+    "severity": "HIGH",
+    "orig_mean": 40.2,
+    "orig_dark_pct": 79.4,
+    "corrected_mean": 68.9,
+    "corrected_dark_pct": 17.1,
+    "recommendation": "Shader-Free + Corrected Source + Artist Paintover",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA2_WIN_p3_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_FLASHBACK_DEBT_LEDGER",
+    "panel": "p3",
+    "severity": "MEDIUM",
+    "orig_mean": 50.5,
+    "orig_dark_pct": 59.6,
+    "corrected_mean": 82.5,
+    "corrected_dark_pct": 11.1,
+    "recommendation": "Shader-Free Candidate",
+    "compare_img": "../assets/comics_corrected/COMIC_FLASHBACK_DEBT_LEDGER_p3_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_ERA1_INTRO",
+    "panel": "p1",
+    "severity": "OK",
+    "orig_mean": 59.8,
+    "orig_dark_pct": 42.7,
+    "corrected_mean": 84.7,
+    "corrected_dark_pct": 39.5,
+    "recommendation": "Shader-Free Candidate",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA1_INTRO_p1_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_ERA2_INTRO",
+    "panel": "p1",
+    "severity": "LOW",
+    "orig_mean": 53.6,
+    "orig_dark_pct": 59.6,
+    "corrected_mean": 71.7,
+    "corrected_dark_pct": 55.6,
+    "recommendation": "Shader-Free Candidate",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA2_INTRO_p1_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_ERA3_INTRO",
+    "panel": "p1",
+    "severity": "LOW",
+    "orig_mean": 53.9,
+    "orig_dark_pct": 57.5,
+    "corrected_mean": 72.1,
+    "corrected_dark_pct": 54.8,
+    "recommendation": "Shader-Free Candidate",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA3_INTRO_p1_3col_compare.png"
+  },
+  {
+    "comic": "COMIC_ERA4_INTRO",
+    "panel": "p1",
+    "severity": "LOW",
+    "orig_mean": 53.9,
+    "orig_dark_pct": 53.9,
+    "corrected_mean": 74.5,
+    "corrected_dark_pct": 50.3,
+    "recommendation": "Shader-Free Candidate",
+    "compare_img": "../assets/comics_corrected/COMIC_ERA4_INTRO_p1_3col_compare.png"
+  }
+]

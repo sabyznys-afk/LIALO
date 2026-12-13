@@ -18,6 +18,7 @@ const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
@@ -87,6 +88,7 @@ var _folio_ornament: Control
 var _weather_ctrl: Control
 var _post_rect: ColorRect
 var _post_mat: ShaderMaterial
+var shader_free_mode: bool = true
 
 var _panel_nodes: Array[Dictionary] = []
 var _weather_pts: Array[Dictionary] = []
@@ -226,7 +228,7 @@ func _build_shell() -> void:
 	_weather_ctrl.draw.connect(_draw_weather)
 	add_child(_weather_ctrl)
 
-	if _sh_woodcut_post != null and not _is_headless:
+	if _sh_woodcut_post != null and not _is_headless and not shader_free_mode:
 		_post_rect = ColorRect.new()
 		_post_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_post_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -235,6 +237,40 @@ func _build_shell() -> void:
 		_post_mat.set_shader_parameter("u_comic_ink", 0.72)
 		_post_rect.material = _post_mat
 		add_child(_post_rect)
+
+
+func set_shader_free_mode(enabled: bool) -> void:
+	shader_free_mode = enabled
+	if is_instance_valid(_post_rect):
+		_post_rect.visible = (not shader_free_mode) and (_sh_panel_grade == null) and (not _embedded) and (not _is_headless)
+		if shader_free_mode:
+			_post_rect.material = null
+	if not shader_free_mode and not is_instance_valid(_post_rect) and _sh_woodcut_post != null and not _is_headless:
+		_post_rect = ColorRect.new()
+		_post_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_post_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_post_mat = ShaderMaterial.new()
+		_post_mat.shader = _sh_woodcut_post
+		_post_mat.set_shader_parameter("u_comic_ink", 0.72)
+		_post_rect.material = _post_mat
+		add_child(_post_rect)
+
+
+func get_active_shader_count() -> int:
+	var cnt := 0
+	if is_instance_valid(_post_rect) and _post_rect.visible and _post_rect.material != null:
+		cnt += 1
+	for entry in _panel_nodes:
+		if is_instance_valid(entry.get("ink_cover", null)):
+			var ic := entry["ink_cover"] as ColorRect
+			if ic.material != null:
+				cnt += 1
+		for ld_v in entry.get("layers", []):
+			var ld: Dictionary = ld_v
+			var ln := ld.get("node", null) as CanvasItem
+			if is_instance_valid(ln) and ln.material is ShaderMaterial:
+				cnt += 1
+	return cnt
 
 
 func _make_hdr_btn(txt: String, min_sz: Vector2, on_press: Callable) -> Button:
@@ -544,8 +580,10 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 
 	if is_instance_valid(_post_rect):
 		# The screen-wide filter also hatched captions and balloons; panel art is graded per layer now.
-		_post_rect.visible = _sh_panel_grade == null and (not embedded) and (not _is_headless)
-	if is_instance_valid(_post_mat):
+		_post_rect.visible = (not shader_free_mode) and (_sh_panel_grade == null) and (not embedded) and (not _is_headless)
+		if shader_free_mode:
+			_post_rect.material = null
+	if is_instance_valid(_post_mat) and not shader_free_mode:
 		var sep_val := float(data.get("sepia", 0.0))
 		_post_mat.set_shader_parameter("u_sepia", sep_val)
 		_post_mat.set_shader_parameter("u_impact_invert", 0.0)
@@ -914,7 +952,7 @@ func _rebuild_panels() -> void:
 
 		var ink_cover: ColorRect = null
 		var ink_mat: ShaderMaterial = null
-		if _sh_ink_reveal != null and not _is_headless:
+		if _sh_ink_reveal != null and not _is_headless and not shader_free_mode:
 			ink_cover = ColorRect.new()
 			ink_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 			ink_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -967,9 +1005,9 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 
 		if l1_tex != null:
 			var tr1 := _make_layer_tex_rect(l1_tex, false)
-			if _sh_panel_grade != null and not _is_headless:
+			if not shader_free_mode and _sh_panel_grade != null and not _is_headless:
 				_apply_panel_grade(tr1, 0.0042, 1.7 + float(pi) * 0.2, 0.24)
-			elif _sh_puppet_sway != null and not _is_headless:
+			elif not shader_free_mode and _sh_puppet_sway != null and not _is_headless:
 				var sm := ShaderMaterial.new()
 				sm.shader = _sh_puppet_sway
 				sm.set_shader_parameter("u_amp", 0.0042)
@@ -1008,7 +1046,8 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 
 
 func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float, shadow_lift: float = 0.14) -> void:
-	if _sh_panel_grade == null or _is_headless:
+	if shader_free_mode or _sh_panel_grade == null or _is_headless:
+		tr.material = null
 		return
 	var gm := ShaderMaterial.new()
 	gm.shader = _sh_panel_grade
@@ -1419,9 +1458,10 @@ func _process(delta: float) -> void:
 	if not _is_headless:
 		var vp_sz := get_viewport_rect().size
 		if vp_sz.x > 10.0 and vp_sz.y > 10.0:
+			var rm := UiMotion.is_reduced_motion()
 			var m_pos := get_viewport().get_mouse_position()
 			var m_valid := is_finite(m_pos.x) and is_finite(m_pos.y) and m_pos.x >= 0.0 and m_pos.x <= vp_sz.x and m_pos.y >= 0.0 and m_pos.y <= vp_sz.y
-			var m_norm := ((m_pos / vp_sz) - Vector2(0.5, 0.5)) if m_valid else Vector2.ZERO
+			var m_norm := ((m_pos / vp_sz) - Vector2(0.5, 0.5)) if (m_valid and not rm) else Vector2.ZERO
 			m_norm = Vector2(clampf(m_norm.x, -0.5, 0.5), clampf(m_norm.y, -0.5, 0.5))
 			for i in range(_panel_nodes.size()):
 				var entry: Dictionary = _panel_nodes[i]
@@ -1431,9 +1471,12 @@ func _process(delta: float) -> void:
 					if is_instance_valid(lnode):
 						var base_p: Vector2 = ld.get("base_pos", Vector2.ZERO)
 						var depth := float(ld.get("depth", 0.5))
-						var idle_sway := Vector2(sin(_fx_time * 1.15 + float(i)) * 2.2, cos(_fx_time * 0.88 + depth * 2.0) * 1.5) * depth
+						var idle_sway := Vector2.ZERO if rm else Vector2(sin(_fx_time * 1.15 + float(i)) * 2.2, cos(_fx_time * 0.88 + depth * 2.0) * 1.5) * depth
 						var target := base_p - m_norm * (12.0 * depth) + idle_sway
 						lnode.position = lnode.position.lerp(target, minf(1.0, dt * 8.0))
+						if shader_free_mode and str(ld.get("kind", "")) == "L1" and not rm:
+							lnode.pivot_offset = lnode.size * 0.5
+							lnode.rotation_degrees = sin(_fx_time * 1.45 + float(i)) * 0.42
 
 	# 4 Distinct Directional Shake Curves
 	if is_instance_valid(_page_pan):

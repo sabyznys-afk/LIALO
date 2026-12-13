@@ -840,9 +840,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1797126236.1583676,
-    "seen": 1797126563.655777,
-    "ast_hash": "fffc508416cab6483f9463414f2aaf50",
+    "mtime": 1796852317.7655115,
+    "seen": 1797123711.0284503,
+    "ast_hash": "35cb441466088c06dc4f15a700116555",
     "semantic_hash": ""
   },
   "ART_DIRECTION_MASTER.md": {
@@ -7704,20 +7704,20 @@
     "semantic_hash": ""
   },
   "reports/feature_review/feature_audit_results.json": {
-    "mtime": 1797126384.4827273,
-    "seen": 1797126563.6555848,
+    "mtime": 1797123621.1749842,
+    "seen": 1797123711.0282435,
     "ast_hash": "6ec7c1ec602091dbfb92047e1ba79024",
     "semantic_hash": ""
   },
   "reports/performance_implementation/profile_5x_summary.json": {
-    "mtime": 1797125195.7968597,
-    "seen": 1797126563.655586,
-    "ast_hash": "0ae26e62e9bbe4b257ea5ab417cec61c",
+    "mtime": 1797122952.3852744,
+    "seen": 1797123711.028245,
+    "ast_hash": "db828347fed1bece8537ee4604fe96e9",
     "semantic_hash": ""
   },
   "reports/performance_implementation/profile_release_results.json": {
-    "mtime": 1797125195.8084216,
-    "seen": 1797126563.6555874,
+    "mtime": 1797123480.468426,
+    "seen": 1797123711.028246,
     "ast_hash": "e9c9f2c11adeb01bab6da4bceb5c5b90",
     "semantic_hash": ""
   },
@@ -7938,8 +7938,8 @@
     "semantic_hash": ""
   },
   "tools/run_profile_5x.py": {
-    "mtime": 1797125196.2293973,
-    "seen": 1797126563.6557107,
+    "mtime": 1797122768.2057464,
+    "seen": 1797123711.02838,
     "ast_hash": "40d86f32a986624817b3db73d612f240",
     "semantic_hash": ""
   },
@@ -7992,9 +7992,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797126236.224057,
-    "seen": 1797126563.6557806,
-    "ast_hash": "c315cec8b496a1d6a30a490ae75ea265",
+    "mtime": 1796930655.5821502,
+    "seen": 1797123711.0284543,
+    "ast_hash": "d87d4b2a7fa6dc6a60102e6264445a23",
     "semantic_hash": ""
   },
   "LIALO_AI_ART_PIPELINE_GUIDE.md": {
@@ -8142,56 +8142,56 @@
     "semantic_hash": ""
   },
   "docs/feature_review/CAMPAIGN_AND_PROGRESSION.md": {
-    "mtime": 1797125195.468779,
-    "seen": 1797126563.6559389,
+    "mtime": 1797123646.9175055,
+    "seen": 1797123711.028576,
     "ast_hash": "f7429e6500f2636de0d6fe6cc6e8c1f1",
     "semantic_hash": ""
   },
   "docs/feature_review/FEATURE_VERIFICATION_MATRIX.md": {
-    "mtime": 1797125195.4859698,
-    "seen": 1797126563.65594,
+    "mtime": 1797123646.9925902,
+    "seen": 1797123711.0285776,
     "ast_hash": "1a9849ba94f3138ceffd1a14d90f253b",
     "semantic_hash": ""
   },
   "docs/feature_review/GAMEPLAY_SYSTEMS.md": {
-    "mtime": 1797125195.5082889,
-    "seen": 1797126563.6559415,
+    "mtime": 1797123646.8469393,
+    "seen": 1797123711.0285788,
     "ast_hash": "6bf7656a7d3d1436024224eac7b6ae1d",
     "semantic_hash": ""
   },
   "docs/feature_review/MULTIPLAYER_AND_STEAM.md": {
-    "mtime": 1797125195.5119913,
-    "seen": 1797126563.6559427,
+    "mtime": 1797123646.950161,
+    "seen": 1797123711.0285802,
     "ast_hash": "f7708ba56b367217249e1cdb268d9912",
     "semantic_hash": ""
   },
   "docs/feature_review/README.md": {
-    "mtime": 1797125195.5140202,
-    "seen": 1797126563.655944,
+    "mtime": 1797123646.8097396,
+    "seen": 1797123711.0285814,
     "ast_hash": "e68974f2be4c400d096b56dddf0782f0",
     "semantic_hash": ""
   },
   "docs/feature_review/UI_AND_UX_SYSTEMS.md": {
-    "mtime": 1797125195.5169547,
-    "seen": 1797126563.6559455,
+    "mtime": 1797123646.8859167,
+    "seen": 1797123711.0285823,
     "ast_hash": "dbf2f6e65e73707579098305a829db32",
     "semantic_hash": ""
   },
   "reports/feature_review/FEATURE_USAGE_AUDIT.md": {
-    "mtime": 1797125195.782082,
-    "seen": 1797126563.655967,
+    "mtime": 1797123647.0272772,
+    "seen": 1797123711.02859,
     "ast_hash": "31479d9fad21c998bf9b2b7d1812c6e7",
     "semantic_hash": ""
   },
   "reports/performance_implementation/FINAL_PERFORMANCE_REPORT.md": {
-    "mtime": 1797125195.7887135,
-    "seen": 1797126563.6559684,
+    "mtime": 1797123682.6672776,
+    "seen": 1797123711.0285916,
     "ast_hash": "704aba968e5efcf8ae88a59fb6a5f26c",
     "semantic_hash": ""
   },
   "reports/performance_implementation/FINAL_RELEASE_IMPACT_REPORT.md": {
-    "mtime": 1797125195.792054,
-    "seen": 1797126563.6559699,
+    "mtime": 1797123682.7106636,
+    "seen": 1797123711.0285928,
     "ast_hash": "c432399c0f507e881e387ec380c29190",
     "semantic_hash": ""
   },
@@ -8577,702 +8577,6 @@
     "mtime": 1796852713.852795,
     "seen": 1797123711.0300171,
     "ast_hash": "3bcde332439c9e7a3cbcb13ed1542fe5",
-    "semantic_hash": ""
-  },
-  ".tmp_test_prof_check/lialo_mp_history.json": {
-    "mtime": 1797125687.779317,
-    "seen": 1797126563.6555376,
-    "ast_hash": "8b5bb7d06190a5beaec27acce18146cd",
-    "semantic_hash": ""
-  },
-  "docs/art_review/metadata/asset_manifest.json": {
-    "mtime": 1797126171.0861967,
-    "seen": 1797126563.655581,
-    "ast_hash": "2c93106c93da1fcc5c19466e1454a72b",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/baseline_audit.json": {
-    "mtime": 1797125261.073903,
-    "seen": 1797126563.6555822,
-    "ast_hash": "2b66ecc2e5eab7e3f1db7adf2b49f9a6",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/gpu_capture_metrics.json": {
-    "mtime": 1797126511.7397947,
-    "seen": 1797126563.6555834,
-    "ast_hash": "b84a0619d2d99a6a5cc4241a23f8e1f1",
-    "semantic_hash": ""
-  },
-  "tools/ai_toolchain/manifest.yaml": {
-    "mtime": 1797126235.6010964,
-    "seen": 1797126563.6555912,
-    "ast_hash": "d94ab50833a452a6338457141cd44113",
-    "semantic_hash": ""
-  },
-  "tools/ai_toolchain/setup/setup_windows.ps1": {
-    "mtime": 1797126236.0782948,
-    "seen": 1797126563.6555927,
-    "ast_hash": "f030d8097a340fb7a6775896e6955836",
-    "semantic_hash": ""
-  },
-  "tools/ai_toolchain/verification/verify_toolchain.py": {
-    "mtime": 1797126236.1243317,
-    "seen": 1797126563.6555939,
-    "ast_hash": "d8c71aa783d34ec4adca3631a5038d81",
-    "semantic_hash": ""
-  },
-  "tools/audit_campaign_overhaul_baseline.py": {
-    "mtime": 1797125251.9175632,
-    "seen": 1797126563.6556385,
-    "ast_hash": "1ee6dc9ac7049447682fd874a6e45cce",
-    "semantic_hash": ""
-  },
-  "tools/build_art_review_expansion.py": {
-    "mtime": 1797126163.0422926,
-    "seen": 1797126563.6556673,
-    "ast_hash": "257e7664a4409a501b3a44139186cd92",
-    "semantic_hash": ""
-  },
-  "tools/human_art_ingest.py": {
-    "mtime": 1797125199.8118198,
-    "seen": 1797126563.6557026,
-    "ast_hash": "3664c49b218f064a611e4ecc84a9ff48",
-    "semantic_hash": ""
-  },
-  "docs/art_review/GALLERY_GUIDE.md": {
-    "mtime": 1797125196.8087497,
-    "seen": 1797126563.6559107,
-    "ast_hash": "a3dc6a393f7bd860821804fd2f76129f",
-    "semantic_hash": ""
-  },
-  "docs/art_review/README.md": {
-    "mtime": 1797126171.0891943,
-    "seen": 1797126563.655912,
-    "ast_hash": "5f78304618a18236b71d40cc0dab18b0",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_barnabas.md": {
-    "mtime": 1797125199.5191214,
-    "seen": 1797126563.655913,
-    "ast_hash": "9f3aa4ff9bb3217e622a4059272b89d0",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_barnacle_bob.md": {
-    "mtime": 1797125199.5966914,
-    "seen": 1797126563.6559145,
-    "ast_hash": "979041fb1800e22cf13196f0715aef6c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_ptolemos.md": {
-    "mtime": 1797125199.635864,
-    "seen": 1797126563.6559157,
-    "ast_hash": "cc6c323edb174fbdc5dba5246288a845",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_tommy_twohats.md": {
-    "mtime": 1797125199.6746612,
-    "seen": 1797126563.6559165,
-    "ast_hash": "91954658a26b74d70104b7b141509913",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_unnamed_scribe.md": {
-    "mtime": 1797125199.6771953,
-    "seen": 1797126563.6559176,
-    "ast_hash": "1680acbcf88817f5bfbbe45024bd390f",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_vaelen.md": {
-    "mtime": 1797125199.7145731,
-    "seen": 1797126563.6559186,
-    "ast_hash": "5ac767eaf207f3987f48dad9242ae115",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_vexillus.md": {
-    "mtime": 1797125199.752014,
-    "seen": 1797126563.6559196,
-    "ast_hash": "823b7d439b4c173c385713bf0c463b8c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/exp_zdislava.md": {
-    "mtime": 1797125199.7564652,
-    "seen": 1797126563.6559203,
-    "ast_hash": "889aab0f05163633b636494d73297f43",
-    "semantic_hash": ""
-  },
-  "docs/art_review/characters/index.md": {
-    "mtime": 1797126170.937524,
-    "seen": 1797126563.6559217,
-    "ast_hash": "4fbe3e409629f6c6608301f55b31dcbb",
-    "semantic_hash": ""
-  },
-  "docs/art_review/comics/index.md": {
-    "mtime": 1797126170.186156,
-    "seen": 1797126563.6559227,
-    "ast_hash": "c37c841b388306de29cf8370050ad4dd",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/atlas_2d.md": {
-    "mtime": 1797126170.9415238,
-    "seen": 1797126563.6559236,
-    "ast_hash": "52537787e918222658924747bda209c4",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/index.md": {
-    "mtime": 1797126171.082194,
-    "seen": 1797126563.6559248,
-    "ast_hash": "79010aaabf92bfbbedfc5a7040e77b92",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/region_antika.md": {
-    "mtime": 1797125199.766556,
-    "seen": 1797126563.6559258,
-    "ast_hash": "f43cea9b618b1219fb9d48dc69825604",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/region_objavy.md": {
-    "mtime": 1797126170.9938464,
-    "seen": 1797126563.6559265,
-    "ast_hash": "ded5117860948cfa4481e7f8a7bef7dc",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/region_prohibicia.md": {
-    "mtime": 1797126171.0327804,
-    "seen": 1797126563.6559277,
-    "ast_hash": "d994af5cac540a19f5cc150defac23bd",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/region_rim.md": {
-    "mtime": 1797125199.769577,
-    "seen": 1797126563.6559286,
-    "ast_hash": "1c701f4444da29e22c170f3727dfebe2",
-    "semantic_hash": ""
-  },
-  "docs/art_review/maps/region_stredovek.md": {
-    "mtime": 1797125199.7715821,
-    "seen": 1797126563.6559293,
-    "ast_hash": "9bf2570aa86964563a6bfee385c0df1a",
-    "semantic_hash": ""
-  },
-  "docs/art_review/relics/index.md": {
-    "mtime": 1797125199.7801292,
-    "seen": 1797126563.6559303,
-    "ast_hash": "b8ce34c483cc764bee6de6d96e0b9bb8",
-    "semantic_hash": ""
-  },
-  "docs/art_review/suits/cerven.md": {
-    "mtime": 1797125199.7841458,
-    "seen": 1797126563.6559315,
-    "ast_hash": "0cace7e685e9b245c446f6594d15e742",
-    "semantic_hash": ""
-  },
-  "docs/art_review/suits/gula.md": {
-    "mtime": 1797125199.787796,
-    "seen": 1797126563.6559322,
-    "ast_hash": "14bfaf579c2dede90349dd2750a1e683",
-    "semantic_hash": ""
-  },
-  "docs/art_review/suits/index.md": {
-    "mtime": 1797125199.790808,
-    "seen": 1797126563.6559336,
-    "ast_hash": "021f3dbdcb41f06710382677d5ccb4d9",
-    "semantic_hash": ""
-  },
-  "docs/art_review/suits/zalud.md": {
-    "mtime": 1797125199.79382,
-    "seen": 1797126563.6559348,
-    "ast_hash": "e17785717f42a5bfceca0ea27b274c8c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/suits/zelen.md": {
-    "mtime": 1797125199.796872,
-    "seen": 1797126563.6559358,
-    "ast_hash": "575193b745ea775aa9d23e2949f4dc14",
-    "semantic_hash": ""
-  },
-  "docs/development/AI_TOOLCHAIN.md": {
-    "mtime": 1797126235.4289322,
-    "seen": 1797126563.6559367,
-    "ast_hash": "5f92546f559c137056d142ab7313b02f",
-    "semantic_hash": ""
-  },
-  "docs/development/AI_TOOLCHAIN_REQUIRED.md": {
-    "mtime": 1797126235.522082,
-    "seen": 1797126563.6559374,
-    "ast_hash": "11a71013899f638c06e347b4908b14e5",
-    "semantic_hash": ""
-  },
-  "reports/ai_tool_usage/phase_0_audit.md": {
-    "mtime": 1797125360.1667504,
-    "seen": 1797126563.655953,
-    "ast_hash": "f9168949294ceb854e2e2a4b8bf21bcc",
-    "semantic_hash": ""
-  },
-  "reports/ai_tool_usage/phase_1_2_campaign_maps.md": {
-    "mtime": 1797125863.8841355,
-    "seen": 1797126563.6559541,
-    "ast_hash": "51071ba9bb469567e4b603c9ff5c22d3",
-    "semantic_hash": ""
-  },
-  "reports/ai_tool_usage/phase_3_gameplay_ux.md": {
-    "mtime": 1797126070.9496236,
-    "seen": 1797126563.6559553,
-    "ast_hash": "d999ef63fa944299bd670ec02bbc2c2c",
-    "semantic_hash": ""
-  },
-  "reports/ai_tool_usage/phase_4_6_art_comics_audio.md": {
-    "mtime": 1797126177.5325706,
-    "seen": 1797126563.6559565,
-    "ast_hash": "e99593c602aca7275e126e622e861ad5",
-    "semantic_hash": ""
-  },
-  "reports/ai_tool_usage/phase_7_toolchain.md": {
-    "mtime": 1797126281.1636903,
-    "seen": 1797126563.6559575,
-    "ast_hash": "6d493e955d85ee4f9e2129a836588796",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/ART_ASSET_ROADMAP.md": {
-    "mtime": 1797125319.6854115,
-    "seen": 1797126563.6559584,
-    "ast_hash": "acaf4635255ccb06a8cc9cae92363e2c",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/CAMPAIGN_CONTENT_MATRIX.md": {
-    "mtime": 1797125319.6298215,
-    "seen": 1797126563.6559596,
-    "ast_hash": "e956a04a6fae186677f0559b2453b16d",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/COMIC_REVIEW.md": {
-    "mtime": 1797125360.099929,
-    "seen": 1797126563.6559606,
-    "ast_hash": "2e31aa2341946ef3a838d2b61fa2aee1",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/EXECUTIVE_PLAN.md": {
-    "mtime": 1797125319.5999002,
-    "seen": 1797126563.6559615,
-    "ast_hash": "0df051a01e8cff5de9fc0e1021b0135d",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/GAMEPLAY_UX_AUDIT.md": {
-    "mtime": 1797126009.3456912,
-    "seen": 1797126563.6559627,
-    "ast_hash": "51f7213153ca31539cb745aa5131f285",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/MAP_ARCHITECTURE.md": {
-    "mtime": 1797125319.6604102,
-    "seen": 1797126563.6559637,
-    "ast_hash": "2f28d1d3275ded4a570617a3fcc3b7c6",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/MUSIC_ASSIGNMENT.md": {
-    "mtime": 1797126101.648682,
-    "seen": 1797126563.6559646,
-    "ast_hash": "fb84bed716754a44f3192e2fb04d6982",
-    "semantic_hash": ""
-  },
-  "reports/campaign_overhaul/PRODUCTION_STATUS.md": {
-    "mtime": 1797125360.147017,
-    "seen": 1797126563.6559658,
-    "ast_hash": "602f16e88ae0eb0fb820310d40770d33",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/core_21_characters_overview.png": {
-    "mtime": 1797126170.9355273,
-    "seen": 1797126563.6570504,
-    "ast_hash": "01bd9a85ec5d4450d68b2670c139e124",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_barnabas_review_sheet.png": {
-    "mtime": 1797125196.9369645,
-    "seen": 1797126563.6570518,
-    "ast_hash": "e63563d9adc0a0e0f201578ba45290e7",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_barnacle_bob_review_sheet.png": {
-    "mtime": 1797125196.968579,
-    "seen": 1797126563.657053,
-    "ast_hash": "c7eff66fc18645a8eeca4d4d5dcb4fed",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_characters_overview.png": {
-    "mtime": 1797125197.1113207,
-    "seen": 1797126563.657054,
-    "ast_hash": "d9f7218720faa997b7840cfadf929fae",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_ptolemos_review_sheet.png": {
-    "mtime": 1797125197.254572,
-    "seen": 1797126563.657055,
-    "ast_hash": "6b4dcfe05cd8983391230ba773980b7e",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_tommy_twohats_review_sheet.png": {
-    "mtime": 1797125197.2971766,
-    "seen": 1797126563.657056,
-    "ast_hash": "61604c7d96890e2852c0df4dda4a1eef",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_unnamed_scribe_review_sheet.png": {
-    "mtime": 1797125197.408266,
-    "seen": 1797126563.657057,
-    "ast_hash": "58c7cc9d5dbaddb632eec76e65de158b",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_vaelen_review_sheet.png": {
-    "mtime": 1797125197.4959047,
-    "seen": 1797126563.657058,
-    "ast_hash": "96221af42f1c83be3f112c4bb18ab927",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_vexillus_review_sheet.png": {
-    "mtime": 1797125197.6444845,
-    "seen": 1797126563.657059,
-    "ast_hash": "5e1b5320f242ea14e12c0ff6ef4c4a8e",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/characters/exp_zdislava_review_sheet.png": {
-    "mtime": 1797125197.6896477,
-    "seen": 1797126563.6570601,
-    "ast_hash": "77bb7b1f7bd8ae3fec7a6a6bff35bd4b",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_CITY_ALCATRAZ_p2_compare.png": {
-    "mtime": 1797126168.664103,
-    "seen": 1797126563.657061,
-    "ast_hash": "56aa25f68da7e46939cd201644065d17",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_CITY_VENICE_p2_compare.png": {
-    "mtime": 1797126168.4692435,
-    "seen": 1797126563.657062,
-    "ast_hash": "9222f5451ca90d2d4efa4148d04b560d",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_EPILOGUE_DEATH_p3_compare.png": {
-    "mtime": 1797126168.8699863,
-    "seen": 1797126563.6570632,
-    "ast_hash": "29d6bbea4b50513c52cd031d1c566bfa",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_EPILOGUE_THRONE_p1_compare.png": {
-    "mtime": 1797126168.0249722,
-    "seen": 1797126563.6570642,
-    "ast_hash": "8f4fd8f86d9289bf918fb850b8800f68",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_ERA2_WIN_p3_compare.png": {
-    "mtime": 1797126169.2646282,
-    "seen": 1797126563.6570652,
-    "ast_hash": "d42c22b83a84fa6ff57f4b2e60dc2168",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_ERA5_INTRO_p1_compare.png": {
-    "mtime": 1797126168.26073,
-    "seen": 1797126563.6570663,
-    "ast_hash": "76e2ef30cca943fef3fbaa50c076758f",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_ERA5_INTRO_p2_compare.png": {
-    "mtime": 1797126167.7698717,
-    "seen": 1797126563.6570673,
-    "ast_hash": "7d254c9bed5818af99d5f04527a93128",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/COMIC_FLASHBACK_DEBT_LEDGER_p3_compare.png": {
-    "mtime": 1797126169.6637437,
-    "seen": 1797126563.6570683,
-    "ast_hash": "6f521709f0e506947bc4d0bd1ff323e8",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/comics/top_8_darkest_before_after.png": {
-    "mtime": 1797126170.1811624,
-    "seen": 1797126563.6570692,
-    "ast_hash": "45e64a9bedf95fa6f010d3ba86cb09a7",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/maps/region_antika_audit_overlay.jpg": {
-    "mtime": 1797125197.8013399,
-    "seen": 1797126563.6570704,
-    "ast_hash": "f5b21c2a8d5230cd98e0bcc39798cd86",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/maps/region_antika_current.jpg": {
-    "mtime": 1797125197.9045677,
-    "seen": 1797126563.6570714,
-    "ast_hash": "5a899fcf5a6968217a28cc6fd822f094",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/maps/region_rim_audit_overlay.jpg": {
-    "mtime": 1797125198.0085244,
-    "seen": 1797126563.6570723,
-    "ast_hash": "a66c8d3ea54a3490a2f3a77156f65bb8",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/maps/region_rim_current.jpg": {
-    "mtime": 1797125198.107464,
-    "seen": 1797126563.6570735,
-    "ast_hash": "b2f293fb222f5139d4d3a7f9d79d8ee0",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/maps/region_stredovek_audit_overlay.jpg": {
-    "mtime": 1797125198.1237,
-    "seen": 1797126563.6570745,
-    "ast_hash": "09da57a81394cf5f567f4e1276f33d00",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/maps/region_stredovek_current.jpg": {
-    "mtime": 1797125198.2149642,
-    "seen": 1797126563.6570754,
-    "ast_hash": "f58460c940be9c0917c96b7589b950b4",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/01_global_atlas_2d.png": {
-    "mtime": 1797126498.8962042,
-    "seen": 1797126563.6570766,
-    "ast_hash": "1da0ffd9b7549ebc3d0e2fe38382a057",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/02_region_antika_25d.png": {
-    "mtime": 1797126501.33124,
-    "seen": 1797126563.6570776,
-    "ast_hash": "2055dfc3248d6864cf82bcc831a33214",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/03_region_rim_25d.png": {
-    "mtime": 1797126503.375657,
-    "seen": 1797126563.6570787,
-    "ast_hash": "bd7f12600433138173922c0438c948f7",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/04_region_stredovek_25d.png": {
-    "mtime": 1797126505.5226707,
-    "seen": 1797126563.6570797,
-    "ast_hash": "e35575f319c4a8ebd433865996c41612",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/05_region_objavy_3d.png": {
-    "mtime": 1797126507.4237175,
-    "seen": 1797126563.657081,
-    "ast_hash": "401a2560c4360e2b502ba8b55dc1b198",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/06_region_prohibicia_25d.png": {
-    "mtime": 1797126509.5333383,
-    "seen": 1797126563.6570818,
-    "ast_hash": "694d42a3451b4d80ef671836d96ca571",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/07_battle_ux_grammar.png": {
-    "mtime": 1797126510.8775487,
-    "seen": 1797126563.6570828,
-    "ast_hash": "c2f14e49c13372207dc273be56c83a9f",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/overhaul/08_comic_clarity_sample.png": {
-    "mtime": 1797126511.7378054,
-    "seen": 1797126563.6570842,
-    "ast_hash": "e9ab7d338ca74949860386e8c0e13bb8",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/relics/relics_contact_sheet.png": {
-    "mtime": 1797125198.2634475,
-    "seen": 1797126563.6570852,
-    "ast_hash": "0a2bae328910450c883233a93329505a",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_alt_gilt.png": {
-    "mtime": 1797125198.3125217,
-    "seen": 1797126563.6570864,
-    "ast_hash": "f743d6aa5a0fdd1c457bf522bd534e41",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_candidate_transparent.png": {
-    "mtime": 1797125198.3558772,
-    "seen": 1797126563.6570873,
-    "ast_hash": "324a72c2acdacc2aa453c55768f69d04",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_candidate_wash.png": {
-    "mtime": 1797125198.40588,
-    "seen": 1797126563.6570885,
-    "ast_hash": "1d2c0c4748b97d466b78c70fea5c9fa3",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_cleaned_ink.png": {
-    "mtime": 1797125198.499196,
-    "seen": 1797126563.6570895,
-    "ast_hash": "c69d62ccf135a40930822118e3d96449",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_cleaned_transparent.png": {
-    "mtime": 1797125198.5206392,
-    "seen": 1797126563.6570907,
-    "ast_hash": "3d69f063c14f11b54b7ec5fac188c8cd",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_current.png": {
-    "mtime": 1797125198.5559306,
-    "seen": 1797126563.6570916,
-    "ast_hash": "845a005ba4a313dfb42f1f8eaf37536e",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_original_review.jpg": {
-    "mtime": 1797125198.5928845,
-    "seen": 1797126563.6570926,
-    "ast_hash": "d4f05470cb64b7359b0dbc5bef56177b",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/cerven_scale_strip.png": {
-    "mtime": 1797125198.65692,
-    "seen": 1797126563.657094,
-    "ast_hash": "d3e23ccee0fcaf7cac2ed2e68bdf86e5",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_alt_gilt.png": {
-    "mtime": 1797125198.6659558,
-    "seen": 1797126563.6570952,
-    "ast_hash": "88d36e93d37ec80631bdcec7273a154f",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_candidate_transparent.png": {
-    "mtime": 1797125198.7728407,
-    "seen": 1797126563.6570961,
-    "ast_hash": "da380d7e2201a2f8e994540864e88d4c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_candidate_wash.png": {
-    "mtime": 1797125198.820996,
-    "seen": 1797126563.657097,
-    "ast_hash": "dd02cf4a8e2f079e36c3481febe45b7b",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_cleaned_ink.png": {
-    "mtime": 1797125198.8975825,
-    "seen": 1797126563.657098,
-    "ast_hash": "c49b0ed48e0c5975ab245a67069e635c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_cleaned_transparent.png": {
-    "mtime": 1797125198.9501636,
-    "seen": 1797126563.6570992,
-    "ast_hash": "a259e3e65c181eb28ecc74ab4c96aacf",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_current.png": {
-    "mtime": 1797125199.0095656,
-    "seen": 1797126563.6571002,
-    "ast_hash": "17346278008709853cf0de95b223b82e",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_original_review.jpg": {
-    "mtime": 1797125199.051663,
-    "seen": 1797126563.6571014,
-    "ast_hash": "d4779000e2fa3bbf60f23171fbf91e44",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/gula_scale_strip.png": {
-    "mtime": 1797125199.0776417,
-    "seen": 1797126563.6571023,
-    "ast_hash": "3f436848bdc6aa72b28092a05b2fe2e6",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_alt_gilt.png": {
-    "mtime": 1797125199.086797,
-    "seen": 1797126563.6571033,
-    "ast_hash": "60ecbdeb40a1b3b25e335ea1d7ed5203",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_candidate_transparent.png": {
-    "mtime": 1797125199.1134324,
-    "seen": 1797126563.6571045,
-    "ast_hash": "30c3599a8b2afc4349ae5e05258a13ae",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_candidate_wash.png": {
-    "mtime": 1797125199.1432545,
-    "seen": 1797126563.6571054,
-    "ast_hash": "2bc9a0e60f86089a8c0b968c8db6202c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_cleaned_ink.png": {
-    "mtime": 1797125199.1625004,
-    "seen": 1797126563.6571064,
-    "ast_hash": "d85d8f13ed9ca04e8b99ee2e630ee1a2",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_cleaned_transparent.png": {
-    "mtime": 1797125199.172267,
-    "seen": 1797126563.6571074,
-    "ast_hash": "cd9bd9a26ab443c10d435a2f3a0e700f",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_current.png": {
-    "mtime": 1797125199.1816218,
-    "seen": 1797126563.6571085,
-    "ast_hash": "71fb5b6b971c0977329bb8352a4007db",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_original_review.jpg": {
-    "mtime": 1797125199.1901572,
-    "seen": 1797126563.6571095,
-    "ast_hash": "893ec045ed14475a2ded56b5564fca39",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zalud_scale_strip.png": {
-    "mtime": 1797125199.2171164,
-    "seen": 1797126563.6571105,
-    "ast_hash": "c6c1102e7e04cad708a65cf2cfedad5d",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_alt_gilt.png": {
-    "mtime": 1797125199.2443452,
-    "seen": 1797126563.6571116,
-    "ast_hash": "ff6cb80543c72af9ecb9b0de6862cd99",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_candidate_transparent.png": {
-    "mtime": 1797125199.2640488,
-    "seen": 1797126563.6571126,
-    "ast_hash": "733007eb32f5577c29ef882e3a87b643",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_candidate_wash.png": {
-    "mtime": 1797125199.287439,
-    "seen": 1797126563.6571133,
-    "ast_hash": "b98f7e8297137fdadb8feb5f1976407c",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_cleaned_ink.png": {
-    "mtime": 1797125199.300571,
-    "seen": 1797126563.6571143,
-    "ast_hash": "dcf439bfe94d3f2fb7a30c3aba345b53",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_cleaned_transparent.png": {
-    "mtime": 1797125199.3089435,
-    "seen": 1797126563.6571155,
-    "ast_hash": "681f8789c993846cab6f2b91953c5898",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_current.png": {
-    "mtime": 1797125199.3649802,
-    "seen": 1797126563.6571164,
-    "ast_hash": "709585cf589bc5a6633ad6faf67e1962",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_original_review.jpg": {
-    "mtime": 1797125199.506545,
-    "seen": 1797126563.6571174,
-    "ast_hash": "a2cde64fae5df42c0abe2a75947025fe",
-    "semantic_hash": ""
-  },
-  "docs/art_review/assets/suits/zelen_scale_strip.png": {
-    "mtime": 1797125199.5136006,
-    "seen": 1797126563.6571183,
-    "ast_hash": "08ab946dbf5709ebf797f3e6b6e812ce",
     "semantic_hash": ""
   }
 }
