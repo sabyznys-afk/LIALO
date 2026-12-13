@@ -21,6 +21,7 @@ signal deck_requested()
 signal shop_requested()
 signal codex_requested()
 
+const TEX_WORLD_MAP_2D := "res://assets/maps/world_chronicle_map_2d.png"
 const TEX_PAPYRUS_PATH := "res://assets/maps/chronicle_atlas_papyrus.png"
 const TEX_PAPYRUS_FALLBACK := "res://assets/map/map_ground.png"
 
@@ -31,7 +32,7 @@ const ERA_SPECS := [
 		"sub_en": "Nile Sanctums • Alexandria", "sub_cs": "Nilské svatyně • Alexandrie",
 		"desc_en": "Cross Nubian temples, Karnak ledgers, and the Lighthouse of Pharos to shatter Pharaoh Ramesses's Scarab Seal.",
 		"desc_cs": "Projdi núbijské chrámy, karnacké síně a alexandrijský Maják ke Zlaté pečeti Ramesse II.",
-		"uv": Vector2(0.14, 0.56), "accent": Color(0.96, 0.76, 0.28),
+		"uv": Vector2(0.155, 0.700), "accent": Color(0.96, 0.76, 0.28),
 		"medallion_path": "res://assets/maps/era_medallion_antika.png",
 		"tex_path": "res://assets/maps/region_antika.png",
 	},
@@ -41,7 +42,7 @@ const ERA_SPECS := [
 		"sub_en": "Bosporus • Londinium • Roma", "sub_cs": "Bospor • Londinium • Řím",
 		"desc_en": "Outmaneuver Bosporus customs, arena champions, and the Testudo shield wall before confronting Caesar.",
 		"desc_cs": "Překonej celnice Bosporu, gladiátorskou arénu a římskou hradbu před samotným Caesarem.",
-		"uv": Vector2(0.32, 0.36), "accent": Color(0.88, 0.34, 0.28),
+		"uv": Vector2(0.265, 0.435), "accent": Color(0.88, 0.34, 0.28),
 		"medallion_path": "res://assets/maps/era_medallion_rim.png",
 		"tex_path": "res://assets/maps/region_rim.png",
 	},
@@ -51,7 +52,7 @@ const ERA_SPECS := [
 		"sub_en": "Paris • Venice • Kutná Hora • Prague", "sub_cs": "Paříž • Benátky • Kutná Hora • Praha",
 		"desc_en": "Ride the Crown Road past tourney pavilions and Karlštejn scaffolding into King Charles IV's silver vault.",
 		"desc_cs": "Vydej se po Královské cestě přes Benátky a Karlštejn až do mincovní komory Karla IV.",
-		"uv": Vector2(0.50, 0.58), "accent": Color(0.92, 0.72, 0.30),
+		"uv": Vector2(0.490, 0.310), "accent": Color(0.92, 0.72, 0.30),
 		"medallion_path": "res://assets/maps/era_medallion_stredovek.png",
 		"tex_path": "res://assets/maps/region_stredovek.png",
 	},
@@ -61,7 +62,7 @@ const ERA_SPECS := [
 		"sub_en": "Nassau • Tortuga • Port Royal", "sub_cs": "Nassau • Tortuga • Port Royal",
 		"desc_en": "Sail hurricane reefs, smugglers' coves, and Royal Navy broadsides to challenge Pirate Queen Anne Bonny.",
 		"desc_cs": "Propluj korálovými útesy, pirátskými zátokami a salvami flotily až k Anne Bonny.",
-		"uv": Vector2(0.68, 0.36), "accent": Color(0.32, 0.74, 0.82),
+		"uv": Vector2(0.795, 0.735), "accent": Color(0.32, 0.74, 0.82),
 		"medallion_path": "res://assets/maps/era_medallion_objavy.png",
 		"tex_path": "res://assets/maps/region_objavy.png",
 	},
@@ -71,10 +72,17 @@ const ERA_SPECS := [
 		"sub_en": "Brooklyn • Chicago • Alcatraz • Palm Island", "sub_cs": "Brooklyn • Chicago • Alcatraz • Palm Island",
 		"desc_en": "Run midnight speakeasies, Outfit ledgers, and The Rock's lockdown to break Al Capone's Fifth Seal.",
 		"desc_cs": "Proklouzni nočními bary, chicagským syndikátem a Alcatrazem k Páté pečeti Al Capona.",
-		"uv": Vector2(0.86, 0.56), "accent": Color(0.76, 0.56, 0.86),
+		"uv": Vector2(0.905, 0.440), "accent": Color(0.76, 0.56, 0.86),
 		"medallion_path": "res://assets/maps/era_medallion_prohibicia.png",
 		"tex_path": "res://assets/maps/region_prohibicia.png",
 	},
+]
+
+const ROUTE_ARC_OFFSETS := [
+	Vector2(34.0, -16.0),
+	Vector2(-16.0, -24.0),
+	Vector2(-38.0, 58.0),
+	Vector2(48.0, 10.0),
 ]
 
 var _lang: String = "en"
@@ -139,7 +147,9 @@ func _init_dust_motes() -> void:
 
 
 func _preload_era_thumbs() -> void:
-	_parchment_tex = Toon.tex(TEX_PAPYRUS_PATH)
+	_parchment_tex = Toon.tex(TEX_WORLD_MAP_2D)
+	if _parchment_tex == null:
+		_parchment_tex = Toon.tex(TEX_PAPYRUS_PATH)
 	if _parchment_tex == null:
 		_parchment_tex = Toon.tex(TEX_PAPYRUS_FALLBACK)
 	_lock_icon_tex = LialoIcons.get_icon("lock")
@@ -169,13 +179,14 @@ func _build_ui() -> void:
 	_parchment_tex_rect.texture = _parchment_tex
 	_parchment_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_parchment_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_parchment_tex_rect.modulate = Color(0.98, 0.94, 0.86, 1.0)
+	_parchment_tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_parchment_tex_rect.modulate = Color(0.99, 0.96, 0.90, 1.0)
 	_parchment_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_parchment_tex_rect)
 
 	var warm_wash := ColorRect.new()
 	warm_wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	warm_wash.color = Color(0.14, 0.09, 0.04, 0.14)
+	warm_wash.color = Color(0.14, 0.09, 0.04, 0.06)
 	warm_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(warm_wash)
 
@@ -277,23 +288,25 @@ func _build_ui() -> void:
 	top_bar.add_child(_codex_btn)
 	UiMotion.attach_hover_lift(_codex_btn)
 
-	# Bottom-Center Era Chronicle Dossier Card
+	# [v0.5.3 Phase D] Compact elevated Era Dossier (~90% prose removed, bottom clearance >= 40px)
 	_dossier_panel = PanelContainer.new()
 	_dossier_panel.name = "AtlasEraDossier"
 	_dossier_panel.anchor_left = 0.5; _dossier_panel.anchor_right = 0.5
 	_dossier_panel.anchor_top = 1.0; _dossier_panel.anchor_bottom = 1.0
-	_dossier_panel.offset_left = -380.0; _dossier_panel.offset_right = 380.0
-	_dossier_panel.offset_top = -176.0; _dossier_panel.offset_bottom = -12.0
-	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 3, 14, 20, 12))
+	_dossier_panel.offset_left = -270.0; _dossier_panel.offset_right = 270.0
+	_dossier_panel.offset_top = -126.0; _dossier_panel.offset_bottom = -40.0
+	_dossier_panel.custom_minimum_size = Vector2(540, 86)
+	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 12, 16, 10))
 	add_child(_dossier_panel)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 18)
+	hb.add_theme_constant_override("separation", 14)
 	_dossier_panel.add_child(hb)
 
 	var info_vb := VBoxContainer.new()
 	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_vb.add_theme_constant_override("separation", 4)
+	info_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	info_vb.add_theme_constant_override("separation", 2)
 	hb.add_child(info_vb)
 
 	var hdr_hb := HBoxContainer.new()
@@ -301,24 +314,23 @@ func _build_ui() -> void:
 	info_vb.add_child(hdr_hb)
 
 	_dossier_act_lbl = Label.new()
-	LialoTheme.apply_label(_dossier_act_lbl, 13, Color(0.95, 0.78, 0.34), true, 2)
+	LialoTheme.apply_label(_dossier_act_lbl, 12, Color(0.95, 0.78, 0.34), true, 2)
 	hdr_hb.add_child(_dossier_act_lbl)
 
 	_dossier_progress_lbl = Label.new()
-	LialoTheme.apply_label(_dossier_progress_lbl, 13, Color(0.56, 0.92, 0.68), true, 2)
+	LialoTheme.apply_label(_dossier_progress_lbl, 12, Color(0.56, 0.92, 0.68), true, 2)
 	hdr_hb.add_child(_dossier_progress_lbl)
 
 	_dossier_title_lbl = Label.new()
-	LialoTheme.apply_label(_dossier_title_lbl, 22, LialoTheme.TEXT_IVORY, true, 2)
+	LialoTheme.apply_label(_dossier_title_lbl, 19, LialoTheme.TEXT_IVORY, true, 2)
 	info_vb.add_child(_dossier_title_lbl)
 
 	_dossier_desc_lbl = Label.new()
-	_dossier_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	LialoTheme.apply_label(_dossier_desc_lbl, 13, Color(0.88, 0.83, 0.72), false, 1)
+	_dossier_desc_lbl.visible = false
 	info_vb.add_child(_dossier_desc_lbl)
 
 	_hint_footer_lbl = Label.new()
-	LialoTheme.apply_label(_hint_footer_lbl, 11, Color(0.76, 0.68, 0.54), false, 1)
+	_hint_footer_lbl.visible = false
 	info_vb.add_child(_hint_footer_lbl)
 
 	var cta_vb := VBoxContainer.new()
@@ -326,8 +338,8 @@ func _build_ui() -> void:
 	hb.add_child(cta_vb)
 
 	_enter_era_btn = Button.new()
-	_enter_era_btn.custom_minimum_size = Vector2(204, 58)
-	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 16, 10)
+	_enter_era_btn.custom_minimum_size = Vector2(162, 46)
+	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
 	_enter_era_btn.pressed.connect(_try_enter_selected_era)
 	cta_vb.add_child(_enter_era_btn)
 	UiMotion.attach_hover_lift(_enter_era_btn)
@@ -396,8 +408,8 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 	var sp: Dictionary = ERA_SPECS[_selected_idx]
 	var eid := str(sp["id"])
 	var uv: Vector2 = sp["uv"]
-	_cam_pan_target = Vector2(0.5 - uv.x, 0.48 - uv.y) * Vector2(44.0, 24.0)
-	_cam_zoom_target = 1.03
+	_cam_pan_target = Vector2(0.5 - uv.x, 0.5 - uv.y) * Vector2(26.0, 14.0)
+	_cam_zoom_target = 1.0
 
 	var unlocked := LialoCatalog.is_era_unlocked(_prof, eid)
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
@@ -406,15 +418,14 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 
 	_dossier_act_lbl.text = LialoI18n.tr_text("ACT %s • %s", "AKT %s • %s", _lang) % [str(sp["act"]), str(sp["year"])]
 	_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
-	_dossier_desc_lbl.text = LialoI18n.tr_field(sp, "desc_en", "desc_cs", _lang)
 	if cleared:
-		_dossier_progress_lbl.text = LialoI18n.tr_text("★ SEAL BROKEN (10/10)", "★ PEČEŤ ZLOMENA (10/10)", _lang)
+		_dossier_progress_lbl.text = "★ 10/10"
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
 	elif unlocked:
-		_dossier_progress_lbl.text = LialoI18n.tr_text("● UNLOCKED (%d/10 Encounters)", "● ODEMČENO (%d/10 Střetnutí)", _lang) % done_cnt
+		_dossier_progress_lbl.text = "● %d/10" % done_cnt
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.68))
 	else:
-		_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED — Clear prior Era Boss", "ZAPEČETĚNO — Poraž bosse předchozí éry", _lang)
+		_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", _lang)
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.90, 0.56, 0.44))
 
 	_enter_era_btn.disabled = not unlocked
@@ -453,7 +464,7 @@ func _try_enter_selected_era() -> void:
 		var target_eid := _entering_era_id
 		_entering_era_id = ""
 		_entry_bloom_alpha = 0.0
-		_cam_zoom_target = 1.03
+		_cam_zoom_target = 1.0
 		if is_instance_valid(_bloom_rect):
 			_bloom_rect.visible = false
 		era_enter_requested.emit(target_eid)
@@ -495,6 +506,8 @@ func _process(delta: float) -> void:
 		_parchment_tex_rect.offset_right = 36.0 + _cam_pan.x * 0.42
 		_parchment_tex_rect.offset_top = -24.0 + _cam_pan.y * 0.42
 		_parchment_tex_rect.offset_bottom = 24.0 + _cam_pan.y * 0.42
+		_parchment_tex_rect.pivot_offset = _parchment_tex_rect.size * 0.5
+		_parchment_tex_rect.scale = Vector2.ONE * _cam_zoom
 	_sync_button_rects()
 	if is_instance_valid(_map_canvas):
 		_map_canvas.queue_redraw()
@@ -507,15 +520,28 @@ func _sync_button_rects() -> void:
 	for i in range(_era_btns.size()):
 		var pt := _era_screen_pt(i, sz)
 		var btn := _era_btns[i]
-		btn.position = pt - Vector2(76.0, 76.0)
-		btn.size = Vector2(152.0, 152.0)
+		btn.position = pt - Vector2(58.0, 38.0)
+		btn.size = Vector2(116.0, 76.0)
+
+
+func _get_map_draw_rect(sz: Vector2) -> Rect2:
+	# [v0.5.3 Phase D] Exact STRETCH_KEEP_ASPECT_COVERED projection matching _parchment_tex_rect so pins lock onto landmarks across resolutions
+	var r_sz := sz + Vector2(72.0, 48.0)
+	var tex_sz := _parchment_tex.get_size() if _parchment_tex != null else Vector2(1920.0, 1080.0)
+	if tex_sz.x <= 0.0 or tex_sz.y <= 0.0:
+		tex_sz = Vector2(1920.0, 1080.0)
+	var cover_scale := maxf(r_sz.x / tex_sz.x, r_sz.y / tex_sz.y)
+	var base_drawn := tex_sz * cover_scale
+	var base_origin := Vector2(-36.0, -24.0) + _cam_pan * 0.42 + (r_sz - base_drawn) * 0.5
+	var pivot := Vector2(-36.0, -24.0) + _cam_pan * 0.42 + r_sz * 0.5
+	var zoomed_origin := pivot + (base_origin - pivot) * _cam_zoom
+	return Rect2(zoomed_origin, base_drawn * _cam_zoom)
 
 
 func _era_screen_pt(idx: int, sz: Vector2) -> Vector2:
 	var uv: Vector2 = ERA_SPECS[idx]["uv"]
-	var center := sz * Vector2(0.5, 0.46)
-	var raw := Vector2(lerpf(sz.x * 0.14, sz.x * 0.86, (uv.x - 0.14) / 0.72), (0.14 + uv.y * 0.56) * sz.y)
-	return center + (raw - center) * _cam_zoom + _cam_pan * 0.55
+	var mr := _get_map_draw_rect(sz)
+	return mr.position + Vector2(mr.size.x * uv.x, mr.size.y * uv.y)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -547,12 +573,9 @@ func _draw_atlas_canvas() -> void:
 	var font_disp := LialoTheme.display_font()
 	var font_body := LialoTheme.body_font()
 
-	# Illuminated manuscript double border & subtle astronomical meridian arcs (not terrain grid)
-	_map_canvas.draw_rect(Rect2(14.0, 70.0, sz.x - 28.0, sz.y - 84.0), ink, false, 2.2)
-	_map_canvas.draw_rect(Rect2(20.0, 76.0, sz.x - 40.0, sz.y - 96.0), gold, false, 1.3)
-	var center_celestial := sz * Vector2(0.5, 0.44) + _cam_pan * 0.28
-	_map_canvas.draw_arc(center_celestial, minf(sz.x, sz.y) * 0.34, 0.0, TAU, 72, Color(0.78, 0.58, 0.22, 0.16), 1.4, true)
-	_map_canvas.draw_arc(center_celestial, minf(sz.x, sz.y) * 0.43, 0.0, TAU, 84, Color(0.18, 0.12, 0.06, 0.12), 1.0, true)
+	# Subtle outer parchment framing lines (keeps full geographic coastline completely visible)
+	_map_canvas.draw_rect(Rect2(12.0, 66.0, sz.x - 24.0, sz.y - 78.0), Color(0.14, 0.09, 0.05, 0.45), false, 1.8)
+	_map_canvas.draw_rect(Rect2(17.0, 71.0, sz.x - 34.0, sz.y - 88.0), Color(0.84, 0.66, 0.28, 0.42), false, 1.1)
 
 	# Ambient drifting golden chronos parchment dust motes
 	if not UiMotion.is_reduced_motion():
@@ -560,11 +583,11 @@ func _draw_atlas_canvas() -> void:
 			var mu := fmod(float(ds["u"]) + _anim_t * float(ds["spd"]), 1.0)
 			var mv := float(ds["v"]) + sin(_anim_t * 0.7 + float(ds["phase"])) * 0.018
 			var mpos := Vector2(mu * sz.x, mv * sz.y)
-			var ma := 0.22 + 0.18 * sin(_anim_t * 1.6 + float(ds["phase"]))
-			_map_canvas.draw_circle(mpos, float(ds["rad"]) * 1.8, Color(0.96, 0.78, 0.34, ma * 0.35))
-			_map_canvas.draw_circle(mpos, float(ds["rad"]), Color(1.0, 0.90, 0.56, ma))
+			var ma := 0.18 + 0.14 * sin(_anim_t * 1.6 + float(ds["phase"]))
+			_map_canvas.draw_circle(mpos, float(ds["rad"]) * 1.6, Color(0.96, 0.78, 0.34, ma * 0.30))
+			_map_canvas.draw_circle(mpos, float(ds["rad"]) * 0.85, Color(1.0, 0.90, 0.56, ma))
 
-	# Compute 5 Era Medallion screen points
+	# Compute 5 Connected Geographic Era Landmark Screen Points
 	var pts: Array[Vector2] = []
 	for i in range(ERA_SPECS.size()):
 		pts.append(_era_screen_pt(i, sz))
@@ -575,14 +598,14 @@ func _draw_atlas_canvas() -> void:
 		if LialoCatalog.is_era_unlocked(_prof, str(ERA_SPECS[i]["id"])):
 			highest_unlocked = i
 
-	# Illuminated Golden Chronology Ribbon connecting Era I -> II -> III -> IV -> V through time
+	# Illuminated Hand-Inked Chronological Expedition Route across Egypt -> Rome -> Bohemia -> Caribbean -> America
 	for seg in range(pts.size() - 1):
 		var a := pts[seg]
 		var b := pts[seg + 1]
-		var arc_off := Vector2(0.0, -48.0 if seg % 2 == 0 else 48.0)
+		var arc_off: Vector2 = ROUTE_ARC_OFFSETS[seg] if seg < ROUTE_ARC_OFFSETS.size() else Vector2(0.0, -32.0)
 		var mid := (a + b) * 0.5 + arc_off
 		var seg_unl := (seg < highest_unlocked)
-		var steps := 26
+		var steps := 28
 		for st in range(steps):
 			var t0 := float(st) / float(steps)
 			var t1 := float(st + 1) / float(steps)
@@ -591,22 +614,20 @@ func _draw_atlas_canvas() -> void:
 			var tan_v := (p1 - p0).normalized()
 			var perp := Vector2(-tan_v.y, tan_v.x)
 			if seg_unl:
-				# Outer ink contour + golden illuminated ribbon + inner filigree ticks
-				_map_canvas.draw_line(p0, p1, ink, 7.6, true)
-				_map_canvas.draw_line(p0, p1, Color(0.68, 0.48, 0.16, 0.94), 4.8, true)
-				_map_canvas.draw_line(p0 + perp * 1.1, p1 + perp * 1.1, gold_bright, 1.8, true)
-				if st % 3 == 1:
-					_map_canvas.draw_line(p0 - perp * 5.0, p0 + perp * 5.0, Color(0.14, 0.09, 0.05, 0.65), 1.2, true)
+				_map_canvas.draw_line(p0, p1, ink, 5.2, true)
+				_map_canvas.draw_line(p0, p1, Color(0.76, 0.24, 0.14, 0.92), 3.0, true)
+				_map_canvas.draw_line(p0 + perp * 0.7, p1 + perp * 0.7, gold_bright, 1.3, true)
+				if st % 4 == 1:
+					_map_canvas.draw_line(p0 - perp * 4.0, p0 + perp * 4.0, Color(0.14, 0.09, 0.05, 0.55), 1.0, true)
 			else:
 				if st % 2 == 0:
-					_map_canvas.draw_line(p0, p1, ink_soft, 2.6, true)
-					_map_canvas.draw_line(p0 + perp * 2.5, p1 + perp * 2.5, Color(0.62, 0.48, 0.24, 0.26), 1.0, true)
+					_map_canvas.draw_line(p0, p1, Color(0.22, 0.14, 0.08, 0.44), 2.2, true)
+					_map_canvas.draw_line(p0 + perp * 1.8, p1 + perp * 1.8, Color(0.72, 0.56, 0.26, 0.34), 1.0, true)
 
-		# Midpoint Chronos Hourglass / Temporal Portal emblem between historical centuries
 		var portal_pt := _quad_bezier(a, mid, b, 0.5)
 		_draw_chronos_portal(portal_pt, seg_unl, seg)
 
-	# Traveling illuminated golden chronos sparks gliding forward through unlocked centuries
+	# Traveling illuminated golden expedition spark gliding along unlocked centuries
 	if highest_unlocked > 0 and not UiMotion.is_reduced_motion():
 		for k in range(3):
 			var seg_f := fmod(_anim_t * 0.34 + float(k) * (float(highest_unlocked) / 3.0), float(highest_unlocked))
@@ -614,13 +635,14 @@ func _draw_atlas_canvas() -> void:
 			var frac := seg_f - float(si)
 			var sa := pts[si]
 			var sb := pts[si + 1]
-			var smid := (sa + sb) * 0.5 + Vector2(0.0, -48.0 if si % 2 == 0 else 48.0)
+			var s_off: Vector2 = ROUTE_ARC_OFFSETS[si] if si < ROUTE_ARC_OFFSETS.size() else Vector2(0.0, -32.0)
+			var smid := (sa + sb) * 0.5 + s_off
 			var cpos := _quad_bezier(sa, smid, sb, frac)
-			_map_canvas.draw_circle(cpos, 10.0, Color(1.0, 0.82, 0.32, 0.26))
-			_map_canvas.draw_circle(cpos, 4.6, Color(1.0, 0.92, 0.56, 0.96))
-			_map_canvas.draw_arc(cpos, 6.8, 0.0, TAU, 18, ink, 1.4, true)
+			_map_canvas.draw_circle(cpos, 8.0, Color(1.0, 0.82, 0.32, 0.30))
+			_map_canvas.draw_circle(cpos, 3.8, Color(1.0, 0.92, 0.56, 0.96))
+			_map_canvas.draw_arc(cpos, 5.4, 0.0, TAU, 16, ink, 1.3, true)
 
-	# Draw the 5 Bespoke Illustrated Era Medallions
+	# Draw the 5 Flat 2D Cartographic Region Pins (never covering landforms with circular photos)
 	for i in range(ERA_SPECS.size()):
 		var sp: Dictionary = ERA_SPECS[i]
 		var eid := str(sp["id"])
@@ -631,75 +653,55 @@ func _draw_atlas_canvas() -> void:
 		var is_sel := (i == _selected_idx)
 		var focus_b := _era_focus_blend[i]
 		var col: Color = sp["accent"]
-		var rad := lerpf(54.0, 65.0, focus_b)
+		var rad := lerpf(16.0, 21.0, focus_b)
 
-		# Rotating astronomical astrolabe halo behind selected / active era
+		# Subtle rotating compass focus ring around selected / hovered region pin
 		if focus_b > 0.05 or cleared:
-			var rot := 0.0 if UiMotion.is_reduced_motion() else _anim_t * (0.28 if is_sel else 0.12)
-			var halo_r := rad + 13.0 + (2.5 * sin(_anim_t * 3.0) if (is_sel and not UiMotion.is_reduced_motion()) else 0.0)
-			var h_col := Color(1.0, 0.84, 0.34, 0.68 * maxf(focus_b, 0.45))
-			_map_canvas.draw_arc(pt, halo_r, 0.0, TAU, 56, h_col, 2.2, true)
-			_map_canvas.draw_arc(pt, halo_r + 7.0, 0.0, TAU, 56, Color(col.r, col.g, col.b, 0.32 * focus_b), 1.4, true)
-			for tk in range(12):
-				var ta := rot + float(tk) * TAU / 12.0
-				var p_in := pt + Vector2.from_angle(ta) * (halo_r - 3.0)
-				var p_out := pt + Vector2.from_angle(ta) * (halo_r + (7.0 if tk % 3 == 0 else 4.0))
-				_map_canvas.draw_line(p_in, p_out, h_col, 1.8 if tk % 3 == 0 else 1.1, true)
+			var rot := 0.0 if UiMotion.is_reduced_motion() else _anim_t * (0.34 if is_sel else 0.14)
+			var halo_r := rad + 7.5 + (2.0 * sin(_anim_t * 3.0) if (is_sel and not UiMotion.is_reduced_motion()) else 0.0)
+			var h_col := Color(1.0, 0.84, 0.34, 0.78 * maxf(focus_b, 0.45))
+			_map_canvas.draw_arc(pt, halo_r, 0.0, TAU, 40, h_col, 2.0, true)
+			_map_canvas.draw_arc(pt, halo_r + 4.5, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.38 * focus_b), 1.2, true)
+			for tk in range(8):
+				var ta := rot + float(tk) * TAU / 8.0
+				_map_canvas.draw_line(pt + Vector2.from_angle(ta) * (halo_r - 2.5), pt + Vector2.from_angle(ta) * (halo_r + (5.0 if tk % 2 == 0 else 3.0)), h_col, 1.5, true)
 
-		# Drop shadow + carved walnut bezel backing
-		_map_canvas.draw_circle(pt + Vector2(4.0, 7.0), rad + 4.0, Color(0.05, 0.03, 0.02, 0.42))
-		_map_canvas.draw_circle(pt, rad + 3.5, ink)
-		_map_canvas.draw_circle(pt, rad + 1.0, Color(0.14, 0.10, 0.07, 0.98))
-
-		# Circular bespoke 512x512 illustration texture
-		var tex: Texture2D = _era_thumb_cache.get(eid, null)
-		if tex != null:
-			var img_sz := rad * 1.98
-			var rect := Rect2(pt - Vector2(img_sz * 0.5, img_sz * 0.5), Vector2(img_sz, img_sz))
-			var tint := Color.WHITE if unlocked else Color(0.58, 0.52, 0.44, 0.72)
-			_map_canvas.draw_texture_rect(tex, rect, false, tint)
-
-		# Illuminated gold/bronze outer bezel ring
-		var rim_col := gold_bright if (is_sel or cleared) else (col.lerp(gold, 0.45) if unlocked else Color(0.46, 0.38, 0.28))
-		_map_canvas.draw_arc(pt, rad + 1.5, 0.0, TAU, 56, rim_col, 3.2 if is_sel else 2.2, true)
-
-		# Dignified antique wax-seal lock clasp on locked eras (never flat cloud blocks!)
-		if not unlocked:
-			_map_canvas.draw_circle(pt, rad * 0.96, Color(0.12, 0.09, 0.06, 0.34))
-			var seal_pos := pt + Vector2(0.0, rad * 0.04)
-			_map_canvas.draw_circle(seal_pos + Vector2(2.0, 3.0), 21.0, Color(0.04, 0.02, 0.01, 0.55))
-			_map_canvas.draw_circle(seal_pos, 20.0, Color(0.50, 0.15, 0.12, 0.94))
-			_map_canvas.draw_arc(seal_pos, 20.0, 0.0, TAU, 24, ink, 2.0, true)
-			_map_canvas.draw_arc(seal_pos, 15.5, 0.0, TAU, 24, gold, 1.3, true)
-			if _lock_icon_tex != null:
-				_map_canvas.draw_texture_rect(_lock_icon_tex, Rect2(seal_pos - Vector2(10.0, 10.0), Vector2(20.0, 20.0)), false, Color(0.98, 0.88, 0.58))
-
-		# Completed Era golden laurel crown accent
+		# Flat illuminated wax/brass cartographer seal pin
+		_map_canvas.draw_circle(pt + Vector2(2.0, 4.0), rad + 2.0, Color(0.04, 0.02, 0.01, 0.38))
+		_map_canvas.draw_circle(pt, rad + 2.2, ink)
+		var pin_fill := Color(0.18, 0.12, 0.07, 0.96) if unlocked else Color(0.32, 0.12, 0.10, 0.92)
 		if cleared:
-			var star_pt := pt + Vector2(0.0, -rad - 26.0)
-			_map_canvas.draw_circle(star_pt, 11.0, Color(0.12, 0.09, 0.05, 0.92))
-			_map_canvas.draw_arc(star_pt, 11.0, 0.0, TAU, 20, gold_bright, 1.8, true)
-			if font_body:
-				_map_canvas.draw_string(font_body, star_pt + Vector2(-8.0, 5.0), "★", HORIZONTAL_ALIGNMENT_CENTER, 16.0, 14, gold_bright)
+			pin_fill = Color(0.24, 0.16, 0.06, 0.98)
+		_map_canvas.draw_circle(pt, rad, pin_fill)
 
-		# Epoch Date & Progress Pill above Medallion
+		var rim_col := gold_bright if (is_sel or cleared) else (col.lerp(gold, 0.48) if unlocked else Color(0.56, 0.44, 0.32))
+		_map_canvas.draw_arc(pt, rad, 0.0, TAU, 32, rim_col, 2.6 if is_sel else 1.8, true)
+		_map_canvas.draw_arc(pt, rad - 3.5, 0.0, TAU, 28, Color(rim_col.r, rim_col.g, rim_col.b, 0.45), 1.0, true)
+
+		if not unlocked and _lock_icon_tex != null:
+			_map_canvas.draw_texture_rect(_lock_icon_tex, Rect2(pt - Vector2(8.0, 8.0), Vector2(16.0, 16.0)), false, Color(0.96, 0.84, 0.56))
+		elif font_disp:
+			var glyph := "★" if cleared else str(sp["act"])
+			_map_canvas.draw_string(font_disp, pt + Vector2(-12.0, 5.5), glyph, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 15, gold_bright if (cleared or is_sel) else Color(0.96, 0.90, 0.72))
+
+		# Compact date & progress pill above pin
 		var st_txt := "%s • 10/10" % str(sp["year"]) if cleared else ("%s • %d/10" % [str(sp["year"]), done_cnt] if unlocked else str(sp["year"]))
-		var b_w := 124.0
-		var b_rect := Rect2(pt + Vector2(-b_w * 0.5, -rad - 24.0), Vector2(b_w, 21.0))
-		_map_canvas.draw_rect(b_rect, Color(0.11, 0.08, 0.05, 0.94), true)
-		_map_canvas.draw_rect(b_rect, rim_col, false, 1.5)
+		var b_w := 106.0
+		var b_rect := Rect2(pt + Vector2(-b_w * 0.5, -rad - 23.0), Vector2(b_w, 18.0))
+		_map_canvas.draw_rect(b_rect, Color(0.11, 0.08, 0.05, 0.90), true)
+		_map_canvas.draw_rect(b_rect, rim_col, false, 1.3)
 		if font_body:
-			_map_canvas.draw_string(font_body, Vector2(b_rect.position.x + 4.0, b_rect.position.y + 15.0), st_txt, HORIZONTAL_ALIGNMENT_CENTER, b_w - 8.0, 11, gold_bright if cleared else Color(0.95, 0.90, 0.78))
+			_map_canvas.draw_string(font_body, Vector2(b_rect.position.x + 3.0, b_rect.position.y + 13.0), st_txt, HORIZONTAL_ALIGNMENT_CENTER, b_w - 6.0, 10, gold_bright if cleared else Color(0.95, 0.90, 0.78))
 
-		# Illuminated Scroll Nameplate Ribbon beneath Medallion
+		# Compact parchment banner nameplate below pin
 		var label_txt := "%s. %s" % [str(sp["act"]), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
-		var r_w := 214.0
-		var ribbon_rect := Rect2(pt + Vector2(-r_w * 0.5, rad + 10.0), Vector2(r_w, 28.0))
-		_map_canvas.draw_rect(Rect2(ribbon_rect.position + Vector2(2.0, 3.0), ribbon_rect.size), Color(0.04, 0.03, 0.02, 0.45), true)
-		_map_canvas.draw_rect(ribbon_rect, Color(0.10, 0.07, 0.05, 0.95), true)
-		_map_canvas.draw_rect(ribbon_rect, rim_col, false, 1.8)
+		var r_w := 178.0
+		var ribbon_rect := Rect2(pt + Vector2(-r_w * 0.5, rad + 7.0), Vector2(r_w, 22.0))
+		_map_canvas.draw_rect(Rect2(ribbon_rect.position + Vector2(1.5, 2.5), ribbon_rect.size), Color(0.04, 0.03, 0.02, 0.36), true)
+		_map_canvas.draw_rect(ribbon_rect, Color(0.10, 0.07, 0.05, 0.92), true)
+		_map_canvas.draw_rect(ribbon_rect, rim_col, false, 1.5)
 		if font_disp:
-			_map_canvas.draw_string(font_disp, Vector2(ribbon_rect.position.x + 6.0, ribbon_rect.position.y + 19.0), label_txt, HORIZONTAL_ALIGNMENT_CENTER, r_w - 12.0, 12, Color(0.99, 0.91, 0.66) if unlocked else Color(0.72, 0.65, 0.54))
+			_map_canvas.draw_string(font_disp, Vector2(ribbon_rect.position.x + 4.0, ribbon_rect.position.y + 15.0), label_txt, HORIZONTAL_ALIGNMENT_CENTER, r_w - 8.0, 11, Color(0.99, 0.91, 0.66) if unlocked else Color(0.76, 0.68, 0.56))
 
 
 func _draw_chronos_portal(center: Vector2, unlocked: bool, seg_idx: int) -> void:
