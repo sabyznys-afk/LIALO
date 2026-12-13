@@ -41,6 +41,7 @@ const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.g
 const BATTLE_MIST_BG_SHADER := preload("res://shaders/battle_mist_bg.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const GameplayVisualGrammarScript := preload("res://scripts/ui/gameplay_visual_grammar.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
 const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
@@ -239,6 +240,9 @@ var shop_gate_open: bool = false
 var current_round_num: int = 1
 var bottom_left_status_pill: PanelContainer
 var bottom_left_status_lbl: Label
+var _hand_fan_icon: Control = null
+var _visual_grammar: Control = null
+var _turn_emblem_icon: Control = null
 var pending_seven_banner_pill: PanelContainer
 var pending_seven_banner_lbl: Label
 var victory_summary_overlay: Control
@@ -2600,6 +2604,8 @@ func _release_battle_presentation() -> void:
 
 ## Scene-level effects only; character poses are settled by the director.
 func _on_sp_reduced_motion_changed(enabled: bool) -> void:
+	if is_instance_valid(_visual_grammar):
+		_visual_grammar.call("set_reduced_motion", enabled)
 	if not enabled:
 		return
 	opp_shake_time = 0.0
@@ -5952,7 +5958,11 @@ func _pulse_relic_trigger(rel_id: String, bonus_txt: String, show_center_popup: 
 	else:
 		_show_stagger_callout(step_line, col.lightened(0.25))
 	var r_desc := str(r_info.get("desc", ""))
-	_show_action_caption(step_line, r_desc, col, 2.1)
+	if is_instance_valid(action_caption_panel):
+		action_caption_panel.tooltip_text = r_desc
+	if is_instance_valid(_visual_grammar):
+		_visual_grammar.call("show_action_cue", "PLAY", 1, 0, "", col, 1.4)
+	_show_action_caption(step_line, "", col, 2.1)
 
 func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hold_sec: float = 2.2) -> void:
 	if not is_instance_valid(action_caption_panel) or not is_instance_valid(action_caption_title_lbl):
@@ -5976,9 +5986,36 @@ func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hol
 	action_caption_panel.add_theme_stylebox_override("panel", sb)
 	action_caption_title_lbl.text = title_txt
 	action_caption_title_lbl.add_theme_color_override("font_color", col.lightened(0.32))
+	var d_clean := detail_txt.strip_edges()
+	action_caption_panel.tooltip_text = d_clean if d_clean != "" else title_txt
+	var show_compact_desc := d_clean != "" and d_clean.length() <= 24 and (not " " in d_clean.replace("×", "").replace("+", "").strip_edges() or d_clean.begins_with("+"))
 	if is_instance_valid(action_caption_desc_lbl):
-		action_caption_desc_lbl.text = detail_txt
-		action_caption_desc_lbl.visible = detail_txt.strip_edges() != ""
+		action_caption_desc_lbl.text = d_clean if show_compact_desc else ""
+		action_caption_desc_lbl.visible = show_compact_desc
+	if is_instance_valid(_visual_grammar):
+		var up_all := (title_txt + " " + d_clean).to_upper()
+		var cue_kind := "PLAY"
+		if "DRAW" in up_all or "LÍZ" in up_all or "DOBR" in up_all:
+			cue_kind = "DRAW"
+		elif "PENALT" in up_all or "TREST" in up_all or "CURSE" in up_all or "PROKL" in up_all:
+			cue_kind = "PENALTY"
+		elif "SEVEN" in up_all or "SEDMA" in up_all or "SEDM" in up_all:
+			cue_kind = "SEVEN"
+		var cue_suit := ""
+		if "HEART" in up_all or "SRDC" in up_all or "ČERV" in up_all:
+			cue_suit = "HEARTS"
+		elif "LEAF" in up_all or "LEAVES" in up_all or "ZELEN" in up_all or "LIST" in up_all:
+			cue_suit = "LEAVES"
+		elif "BELL" in up_all or "KUL" in up_all:
+			cue_suit = "BELLS"
+		elif "ACORN" in up_all or "ŽALUD" in up_all:
+			cue_suit = "ACORNS"
+		_visual_grammar.call("show_action_cue", cue_kind, 1, 0, cue_suit, col, hold_sec)
+		if "QUEEN" in up_all or "SVRŠEK" in up_all or "SUIT" in up_all or "BARV" in up_all:
+			if cue_suit != "":
+				_visual_grammar.call("show_suit_shift_cue", cue_suit, col)
+		if "POWER" in up_all or "KNIGHT" in up_all or "MAGE" in up_all or "THIEF" in up_all or "MERCHANT" in up_all or "MOCN" in up_all or "RYTÍŘ" in up_all or "MÁG" in up_all or "ZLODĚJ" in up_all or "KUPEC" in up_all:
+			_visual_grammar.call("show_power_crest", up_all, col)
 	action_caption_panel.offset_left = -220.0
 	action_caption_panel.offset_right = 220.0
 	action_caption_panel.offset_top = 18.0
@@ -6526,6 +6563,8 @@ func _spawn_score_popup(txt: String, col: Color, is_player: bool) -> void:
 		tier_col = Color(1.0, 0.72, 0.24)
 	elif tier == 2:
 		tier_col = Color(1.0, 0.88, 0.38)
+	if tier >= 2 and is_instance_valid(_visual_grammar):
+		_visual_grammar.call("show_combo_chain", tier, maxf(1.5, combo_mult_val), tier_col)
 
 	var vp_w: float = get_viewport().get_visible_rect().size.x
 	var banner := Control.new()
@@ -8899,6 +8938,10 @@ func _setup_minimal_overlay_hud() -> void:
 	hud_root.visible = false
 	hud_layer.add_child(hud_root)
 
+	_visual_grammar = GameplayVisualGrammarScript.new()
+	_visual_grammar.call("set_reduced_motion", UiMotion.is_reduced_motion())
+	hud_root.add_child(_visual_grammar)
+
 	screen_juice_rect = ColorRect.new()
 	screen_juice_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen_juice_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -9204,15 +9247,18 @@ func _setup_minimal_overlay_hud() -> void:
 	bottom_left_status_pill.offset_right = 224
 	bottom_left_status_pill.offset_bottom = -12
 	bottom_left_status_pill.custom_minimum_size = Vector2(206, 36)
-	bottom_left_status_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_left_status_pill.mouse_filter = Control.MOUSE_FILTER_PASS
+	bottom_left_status_pill.tooltip_text = _tr("Cards in hand", "Karty v ruce")
 	bottom_left_status_pill.add_theme_stylebox_override("panel", _make_tex_panel_style("ui_status_pill_3d.png", 12, 4))
 	var bl_hb := HBoxContainer.new()
 	bl_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	bl_hb.add_theme_constant_override("separation", 6)
 	bl_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_left_status_pill.add_child(bl_hb)
+	_hand_fan_icon = GameplayVisualGrammarScript.create_card_fan_icon(Color(1.0, 0.92, 0.62))
+	bl_hb.add_child(_hand_fan_icon)
 	bottom_left_status_lbl = Label.new()
-	bottom_left_status_lbl.text = _tr("Cards: 5", "Karty: 5")
+	bottom_left_status_lbl.text = "5"
 	bottom_left_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bottom_left_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom_left_status_lbl.add_theme_font_override("font", _get_font(true))
@@ -9722,8 +9768,11 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_grp.add_child(turn_ornament_ctrl)
 
 	turn_banner_lbl = Label.new()
-	turn_banner_lbl.position = Vector2(0, 0)
-	turn_banner_lbl.size = Vector2(370, 52)
+	turn_banner_lbl.position = Vector2(32, 0)
+	turn_banner_lbl.size = Vector2(338, 52)
+	_turn_emblem_icon = GameplayVisualGrammarScript.create_turn_emblem_icon()
+	_turn_emblem_icon.position = Vector2(2, 13)
+	turn_banner_grp.add_child(_turn_emblem_icon)
 	turn_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	turn_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	turn_banner_lbl.clip_text = false
@@ -10922,7 +10971,7 @@ func _setup_minimal_overlay_hud() -> void:
 		_encounter_rule_pill.offset_bottom = 94.0
 		_encounter_rule_pill.z_index = 26
 		_encounter_rule_pill.visible = false
-		_encounter_rule_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_encounter_rule_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 		_encounter_rule_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 10, 12, 5))
 		_encounter_rule_lbl = Label.new()
 		_encounter_rule_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -11950,8 +11999,12 @@ func _show_spirko_tip_popup(title_txt: String, body_txt: String) -> void:
 		spirko_tip_tween.kill()
 	if is_instance_valid(spirko_tip_title_lbl):
 		spirko_tip_title_lbl.text = title_txt
+	spirko_tip_popup.tooltip_text = body_txt
 	if is_instance_valid(spirko_tip_body_lbl):
-		spirko_tip_body_lbl.text = body_txt
+		var short_body := body_txt.strip_edges()
+		if short_body.length() > 88:
+			short_body = short_body.substr(0, 85).strip_edges() + "..."
+		spirko_tip_body_lbl.text = short_body
 	spirko_tip_popup.offset_left = 14.0
 	spirko_tip_popup.offset_right = 344.0
 	spirko_tip_popup.offset_top = 372.0
@@ -12108,7 +12161,8 @@ func _refresh_encounter_rule_hud() -> void:
 				obj_lbl += " [%s: %d/5]" % [LialoI18n.tr_text("Fuse", "Rozbuška", opts_language), match_cards_played_total % 5]
 			elif eff_r == "SCRIBES_MARGINALIA":
 				obj_lbl += " [%s: %s]" % [LialoI18n.tr_text("Rank", "Hodnota", opts_language), EncounterRulesEngine.get_illuminated_rank(current_round_num)]
-			_encounter_rule_lbl.text = "%s • %s" % [rname, obj_lbl]
+			_encounter_rule_lbl.text = GameplayVisualGrammarScript.compact_rule_tag(eff_r, active_objective_type, match_combos_played, player_available_gold, current_round_num, match_cards_played_total, EncounterRulesEngine.get_illuminated_rank(current_round_num))
+			_encounter_rule_pill.tooltip_text = "%s • %s" % [rname, obj_lbl]
 			_encounter_rule_pill.visible = true
 
 	if is_instance_valid(_live_bribe_btn):
@@ -12637,6 +12691,11 @@ func _update_tutorial_callout_ui(step: int, animate_magic: bool = true) -> void:
 			accent = Color(1.0, 0.90, 0.42)
 
 	tutorial_ghost_accent = accent
+	if is_instance_valid(_visual_grammar):
+		if tutorial_mode:
+			_visual_grammar.call("show_tutorial_gesture", step, accent)
+		else:
+			_visual_grammar.call("clear_tutorial_gesture")
 	if tutorial_ghost_mat:
 		tutorial_ghost_mat.albedo_color = Color(accent.r, accent.g, accent.b, 0.80)
 		tutorial_ghost_mat.emission = accent
@@ -16948,9 +17007,12 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		set_camera_view_mode(CameraViewMode.CARDS, false)
 	_trigger_focus_zoom(-6.2, _pace(1.45), 0.0, -4.2)
 	if pending_seven_trap_bonus > 0 and pending_seven_banner_pill and pending_seven_banner_lbl:
-		pending_seven_banner_lbl.text = _tr("SEVEN ON TABLE: +7 PTS (Waiting for Rival...)", "SEDMA NA STOLE: +7 BODŮ (Čeká na soupeře...)")
+		pending_seven_banner_pill.tooltip_text = _tr("SEVEN ON TABLE: +7 PTS (Waiting for Rival...)", "SEDMA NA STOLE: +7 BODŮ (Čeká na soupeře...)")
+		pending_seven_banner_lbl.text = "7  +%d" % pending_seven_trap_bonus
 		pending_seven_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.38))
 		pending_seven_banner_pill.visible = true
+		if is_instance_valid(_visual_grammar):
+			_visual_grammar.call("show_action_cue", "SEVEN", pending_seven_trap_bonus, pending_seven_trap_bonus, "", Color(1.0, 0.88, 0.36), 1.4)
 
 	# TASK #9: Full Dramatic 2.5-3.8s Special Card Cutscene via CinematicDirector!
 	if run_special_cine:
@@ -18491,9 +18553,12 @@ func _apply_ai_draw_or_skip_state() -> Array:
 			pending_seven_trap_bonus = 0
 			_award_player_score_immediately(bonus_7, (_tr("Seven Trap (+%d)", "Past Sedma (+%d)") % bonus_7), Color(1.0, 0.86, 0.24), 7 + bonus_7, (_tr("7 Seven Trap (+%d pts)", "7 Past Sedma (+%d b.)") % (7 + bonus_7)))
 			if pending_seven_banner_pill and pending_seven_banner_lbl:
-				pending_seven_banner_lbl.text = (_tr("7 TRAP BONUS: +%d PTS! (Rival Drew +%d!)", "PAST SEDMA: +%d BODŮ! (Soupeř lízal +%d!)") % [bonus_7, cnt])
+				pending_seven_banner_pill.tooltip_text = (_tr("7 TRAP BONUS: +%d PTS! (Rival Drew +%d!)", "PAST SEDMA: +%d BODŮ! (Soupeř lízal +%d!)") % [bonus_7, cnt])
+				pending_seven_banner_lbl.text = "7  +%d  (+%d)" % [bonus_7, cnt]
 				pending_seven_banner_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
 				pending_seven_banner_pill.visible = true
+				if is_instance_valid(_visual_grammar):
+					_visual_grammar.call("show_action_cue", "SEVEN", cnt, bonus_7, "", Color(0.45, 1.0, 0.62), 1.6)
 				var p7_tw := pending_seven_banner_pill.create_tween()
 				p7_tw.tween_interval(1.45)
 				p7_tw.tween_callback(func():
@@ -19842,6 +19907,7 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 	if stay_visible:
 		# Victory / Defeat Finale Banner scales cleanly into upper-center stage!
 		if turn_ornament_ctrl: turn_ornament_ctrl.visible = false
+		if is_instance_valid(_turn_emblem_icon): _turn_emblem_icon.visible = false
 		if turn_banner_sub_lbl: turn_banner_sub_lbl.visible = true
 		turn_banner_grp.anchor_left = 0.5
 		turn_banner_grp.anchor_right = 0.5
@@ -19865,6 +19931,10 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 	else:
 		# Normal Play: Prominent Bottom-Left Calligraphy Directly Underneath the 2D Heart Indicator!
 		if turn_ornament_ctrl: turn_ornament_ctrl.visible = true
+		if is_instance_valid(_turn_emblem_icon):
+			_turn_emblem_icon.set_meta("is_player", is_player_turn)
+			_turn_emblem_icon.visible = true
+			_turn_emblem_icon.queue_redraw()
 		if turn_banner_sub_lbl: turn_banner_sub_lbl.visible = false
 		turn_banner_grp.anchor_left = 0.0
 		turn_banner_grp.anchor_top = 1.0
@@ -19875,8 +19945,8 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 		turn_banner_grp.offset_right = 388
 		turn_banner_grp.offset_bottom = -50
 		turn_banner_grp.pivot_offset = Vector2(100, 28)
-		turn_banner_lbl.position = Vector2(0, 0)
-		turn_banner_lbl.size = Vector2(370, 52)
+		turn_banner_lbl.position = Vector2(32, 0)
+		turn_banner_lbl.size = Vector2(338, 52)
 		turn_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		turn_banner_lbl.add_theme_font_size_override("font_size", 44 if is_player_turn else 36)
 
@@ -21020,7 +21090,9 @@ func _refresh_table_labels() -> void:
 	if round_counter_lbl:
 		round_counter_lbl.text = _tr("ROUND %d / %d", "%d. / %d KOLO") % [clampi(current_round_num, 1, MAX_MATCH_ROUNDS), MAX_MATCH_ROUNDS]
 	if bottom_left_status_lbl:
-		bottom_left_status_lbl.text = _tr("Cards: %d", "Karty: %d") % player_hand.size()
+		bottom_left_status_lbl.text = "%d" % player_hand.size()
+	if bottom_left_status_pill:
+		bottom_left_status_pill.tooltip_text = _tr("Cards: %d", "Karty: %d") % player_hand.size()
 	if status_coins_lbl:
 		status_coins_lbl.text = str(player_available_gold + match_bonus_gold)
 	if redraw_action_btn:

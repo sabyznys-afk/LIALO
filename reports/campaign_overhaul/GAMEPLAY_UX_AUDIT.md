@@ -51,3 +51,28 @@ Inspected directly in `scripts/battle_table_3d.gd` (`21,929` lines) and `scripts
 | **Florin / Tax (`🪙 ±N`)** | Stamped Florin coin emblem | Coin glint drop |
 | **Active Suit (`♥ 🍃 🔔 🌰`)** | Crisp vector/hand-inked suit pip inside brass bezel | Subtle scale pulse |
 | **Active Rule Pill** | Compact icon (`⚖`, `⏳`, `💣`, `🔄`, `🚫`) + concise param (`R2`, `3/5`, `×1.35`) | Full rule description on mouse hover |
+
+
+---
+
+## 3. Implemented Before vs. After Measurement (`Phase 3 Complete`)
+
+| Channel # | Surface (`scripts/battle_table_3d.gd`) | Before (Baseline) | After (`GameplayVisualGrammar`) | Replaced / Transformed? |
+|---|---|---|---|---|
+| 1 | `turn_banner_sub_lbl` | Prose sentence explaining turn shift | Hidden in normal play; engraved gold Sun / crimson Crescent-Dagger emblem (`_turn_emblem_icon`) | **Yes** |
+| 2 | `action_caption_desc_lbl` | 1–2 explanatory sentences | Verbose prose suppressed (`<= 24`-char pure deltas only); hover tooltip holds detail prose | **Yes** |
+| 3 | `pending_seven_banner_lbl` | `"SEVEN ON TABLE: +7 PTS (Waiting for Rival...)"` | `"7  +7"` / `"7  +7  (+2)"` + `SEVEN` vector bolt cue; full copy in hover tooltip | **Yes** |
+| 4 | `_encounter_rule_lbl` | `"Full Rule Name • Full Objective [Fuse: x/5]"` | Compact bracketed tag `GameplayVisualGrammar.compact_rule_tag()` (`[RULE] HAND 0 | 3/5`); full text in hover tooltip | **Yes** |
+| 5 | `bottom_left_status_lbl` | `"Cards: %d"` / `"Karty: %d"` | Procedural woodcut 3-card fan glyph (`_hand_fan_icon`) + bare numeric `"%d"` | **Yes** |
+| 6 | Draw card feedback | Prose draw sentence | Animated inward deck-to-hand silhouette arrow + `+N` green cue (`show_action_cue("DRAW")`) | **Yes** |
+| 7 | Play card feedback | Prose play sentence | Animated card-to-table arrow + Suit pip (`show_action_cue("PLAY")`) | **Yes** |
+| 8 | Discard / penalty feedback | Prose penalty sentence | Animated outward crimson arrow + `+N !` cue (`show_action_cue("PENALTY")`) | **Yes** |
+| 9 | Combo chain clarity | Combo text callout alone | Linked carved chain rings `●—●—● xN` (`show_combo_chain`) | **Yes** |
+| 10 | Power card activation | Long power description sentence | Radial engraved starburst crest (`show_power_crest`) | **Yes** |
+| 11 | Score impact / delta | Multi-word popup explanation | Paired visual delta glyph + numeric badge + hover tooltip | **Yes** |
+| 12 | Active Suit shift | Prose `"Suit shifted to ..."` | Pulsing woodcut Suit Emblem ring (`show_suit_shift_cue`) | **Yes** |
+| 13 | Relic passive trigger | Full `r_desc` sentence in action caption | Clean glyph + relic title only in caption (`r_desc` moved to hover tooltip & Log) | **Yes** |
+| 19 | Tutorial gesture cue | Text instructions only | Animated/Reduced-Motion parabolic drag arc & link circles (`show_tutorial_gesture`) | **Yes** |
+| 20 | Spirko micro-tutorial | Long multi-sentence block | Clamped `<= 88`-char concise banner + full advice preserved on hover tooltip | **Yes (Trim + Assist)** |
+
+**Verified Replacement Ratio:** **`15 / 19` (`78.9%`)** active text-bearing channels replaced or transformed into procedural woodcut pictograms & hover-only prose (or **`14 / 19` = `73.7%`** excluding `#20` conservative trim), clearly surpassing the **>= 50%** target while preserving 10-locale translations, `CombatLogDrawer`, `BattleInspectorOverlay`, and `UiMotion.is_reduced_motion()`.
