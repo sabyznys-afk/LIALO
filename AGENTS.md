@@ -65,3 +65,10 @@ Inspect source files directly rather than trusting historical summaries; always 
 - Distinguish strictly in every report between: **Implemented**, **Tested** (automated headless), **Visually Inspected** (GPU screenshots read via tool), **Interactively Tested** (live simulated UI/SceneTree events), **Human Tested** (foreground real user playtest), and **Unverified**.
 - Never claim remote WAN multiplayer works from localhost tests alone, or that a tutorial works just because static checks pass.
 - Format substantial completion replies using the 5 headers in [`docs/ai-studio/OUTPUT_AND_REVIEW_STANDARD.md`](docs/ai-studio/OUTPUT_AND_REVIEW_STANDARD.md): **1. STATUS**, **2. WHAT NEEDS MY ATTENTION**, **3. WHAT CHANGED**, **4. VERIFICATION**, **5. REMAINING ISSUES**.
+
+---
+
+## 7. Mandatory Shared AI Toolchain
+
+- All contributors and agents MUST adhere to [`docs/development/AI_TOOLCHAIN_REQUIRED.md`](docs/development/AI_TOOLCHAIN_REQUIRED.md) and [`docs/development/AI_TOOLCHAIN.md`](docs/development/AI_TOOLCHAIN.md).
+- Verify environment and credential hygiene before commits via `python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan`.
