@@ -6243,6 +6243,9 @@ func _update_combo_hud(title_txt: String, chips_val: int, flat_mult_val: float, 
 					"col": Color(1.0, randf_range(0.42, 0.92), randf_range(0.14, 0.45)),
 					"sz": randf_range(2.0, 3.8),
 				})
+	if not tutorial_mode and is_instance_valid(combo_hud_grp):
+		var show_dynamic_combo := hud_combo_revealed and ((staged_card_indices.size() >= 1) or is_active or (combo_tot_val > 0 and score_ledger_glow > 0.05))
+		_set_combo_hud_visible(show_dynamic_combo)
 	_refresh_score_ledger_ui()
 
 func _get_chalice_fire_tint(prog: float) -> Color:
@@ -6358,15 +6361,7 @@ func _refresh_score_ledger_ui() -> void:
 		else:
 			score_delta_lbl.visible = false
 	if is_instance_valid(score_history_lbl):
-		if hud_score_revealed and not turn_score_history.is_empty():
-			var start_hi := maxi(0, turn_score_history.size() - 5)
-			var h_parts: Array[String] = []
-			for hi in range(start_hi, turn_score_history.size()):
-				h_parts.append("+%d" % int(turn_score_history[hi]))
-			score_history_lbl.text = _tr("Turns: ", "Tahy: ") + " • ".join(h_parts)
-			score_history_lbl.visible = true
-		else:
-			score_history_lbl.visible = false
+		score_history_lbl.visible = false
 	if not hud_score_revealed:
 		score_ledger_state_lbl.text = _tr("✦ SCORE LEDGER (HIDDEN)", "✦ ZÁPIS BODŮ (SKRYTO)")
 		score_ledger_eq_lbl.text = "---"
@@ -8608,7 +8603,7 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 	if veto_standalone_panel: veto_standalone_panel.visible = false
 	if player_hud_grp: player_hud_grp.visible = true
 	if rival_hud_grp: rival_hud_grp.visible = true
-	if combo_hud_grp: combo_hud_grp.visible = show_combo
+	if combo_hud_grp: _set_combo_hud_visible(show_combo)
 	if is_instance_valid(player_hp_heart): player_hp_heart.visible = show_hearts and not _is_cinematic_playing()
 	if is_instance_valid(rival_hp_heart): rival_hp_heart.visible = show_hearts and not _is_cinematic_playing()
 	if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = false
@@ -8824,7 +8819,8 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 		if player_hp_pill: player_hp_pill.visible = false
 		if is_instance_valid(player_hp_heart): player_hp_heart.visible = not _is_cinematic_playing()
 		if carry_out_pill: carry_out_pill.visible = false
-		if combo_hud_grp: combo_hud_grp.visible = true
+		var show_combo_now := (staged_card_indices.size() >= 1) or (combo_tot_val > 0 and score_ledger_glow > 0.05)
+		_set_combo_hud_visible(show_combo_now)
 		if rival_hud_grp: rival_hud_grp.visible = true
 		if is_instance_valid(rival_hp_heart): rival_hp_heart.visible = not _is_cinematic_playing()
 		if round_counter_lbl: round_counter_lbl.visible = true
@@ -8860,7 +8856,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 	if player_hp_pill: player_hp_pill.visible = false
 	if is_instance_valid(player_hp_heart): player_hp_heart.visible = show_hearts and (not _is_cinematic_playing())
 	if carry_out_pill: carry_out_pill.visible = false
-	if combo_hud_grp: combo_hud_grp.visible = show_combo
+	if combo_hud_grp: _set_combo_hud_visible(show_combo)
 	if rival_hud_grp: rival_hud_grp.visible = show_scores
 	if is_instance_valid(rival_hp_heart): rival_hp_heart.visible = show_hearts and (not _is_cinematic_playing())
 	if settings_icon_btn: settings_icon_btn.visible = show_hand
@@ -8989,7 +8985,25 @@ func _setup_minimal_overlay_hud() -> void:
 	sb_bg_3d.stretch_mode = TextureRect.STRETCH_SCALE
 	sb_bg_3d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sb_bg_3d.texture = _load_blender_ui_tex("ui_score_board_3d.png")
+	sb_bg_3d.visible = false
 	player_hud_grp.add_child(sb_bg_3d)
+
+	var chalice_medallion_bg := Panel.new()
+	chalice_medallion_bg.name = "ChaliceMedallionBg"
+	chalice_medallion_bg.position = Vector2(18, 20)
+	chalice_medallion_bg.size = Vector2(124, 124)
+	chalice_medallion_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cm_sb := LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 2, 62, 0, 0)
+	chalice_medallion_bg.add_theme_stylebox_override("panel", cm_sb)
+	player_hud_grp.add_child(chalice_medallion_bg)
+
+	var score_header_bg := Panel.new()
+	score_header_bg.name = "ScoreHeaderBg"
+	score_header_bg.position = Vector2(150, 2)
+	score_header_bg.size = Vector2(322, 42)
+	score_header_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	score_header_bg.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 8, 8, 4))
+	player_hud_grp.add_child(score_header_bg)
 
 	# 12 Rotating Animated Shader Worlds behind Chalice Medallion & Score Calculation Area
 	chalice_bg_anim_mat = ShaderMaterial.new()
@@ -9018,6 +9032,7 @@ func _setup_minimal_overlay_hud() -> void:
 	score_calc_bg_anim_rect.name = "ScoreCalcBgAnimRect"
 	score_calc_bg_anim_rect.position = Vector2(167, 54)
 	score_calc_bg_anim_rect.size = Vector2(292, 92)
+	score_calc_bg_anim_rect.visible = false
 	score_calc_bg_anim_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_calc_bg_anim_rect.material = score_calc_bg_anim_mat
 	player_hud_grp.add_child(score_calc_bg_anim_rect)
@@ -9166,15 +9181,13 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hud_grp.add_child(player_score_lbl)
 
 	_win_cond_sub_lbl = Label.new()
-	_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
+	var obj_sub_str := IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
+	_win_cond_sub_lbl.text = obj_sub_str
 	_win_cond_sub_lbl.position = Vector2(164, 36)
 	_win_cond_sub_lbl.size = Vector2(314, 18)
-	_win_cond_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_win_cond_sub_lbl.add_theme_font_override("font", _get_font(false))
-	_win_cond_sub_lbl.add_theme_font_size_override("font_size", 11)
-	_win_cond_sub_lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.64, 0.88))
-	_win_cond_sub_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02, 0.90))
-	_win_cond_sub_lbl.add_theme_constant_override("outline_size", 4)
+	_win_cond_sub_lbl.visible = false
+	player_hud_grp.mouse_filter = Control.MOUSE_FILTER_PASS
+	player_hud_grp.tooltip_text = obj_sub_str
 	player_hud_grp.add_child(_win_cond_sub_lbl)
 
 	wheel_lap_lbl = Label.new()
@@ -11051,10 +11064,10 @@ func _setup_minimal_overlay_hud() -> void:
 	_table_state_token_pill = PanelContainer.new()
 	_table_state_token_pill.anchor_left = 0.5; _table_state_token_pill.anchor_right = 0.5
 	_table_state_token_pill.anchor_top = 0.0; _table_state_token_pill.anchor_bottom = 0.0
-	_table_state_token_pill.offset_left = -165; _table_state_token_pill.offset_right = 165
-	_table_state_token_pill.offset_top = 14; _table_state_token_pill.offset_bottom = 50
-	_table_state_token_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_table_state_token_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.06, 0.05, 0.94), Color(0.84, 0.66, 0.28), 10))
+	_table_state_token_pill.offset_left = -135; _table_state_token_pill.offset_right = 135
+	_table_state_token_pill.offset_top = 12; _table_state_token_pill.offset_bottom = 44
+	_table_state_token_pill.mouse_filter = Control.MOUSE_FILTER_PASS
+	_table_state_token_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.06, 0.05, 0.90), Color(0.84, 0.66, 0.28), 10))
 	_table_state_token_lbl = Label.new()
 	_table_state_token_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_table_state_token_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -11063,28 +11076,32 @@ func _setup_minimal_overlay_hud() -> void:
 	_table_state_token_pill.add_child(_table_state_token_lbl)
 	hud_root.add_child(_table_state_token_pill)
 
-	# #17 Boss Intent & Counterplay Preview Pill (Right HUD below Rival HP Heart)
+	# #17 Compact Rule & Threat Seal Pill (Docked cleanly left of Rival HP Heart, full detail on hover tooltip)
 	_boss_intent_pill = PanelContainer.new()
 	_boss_intent_pill.anchor_left = 1.0; _boss_intent_pill.anchor_right = 1.0
 	_boss_intent_pill.anchor_top = 0.0; _boss_intent_pill.anchor_bottom = 0.0
-	_boss_intent_pill.offset_left = -316; _boss_intent_pill.offset_right = -16
-	_boss_intent_pill.offset_top = 216; _boss_intent_pill.offset_bottom = 266
-	_boss_intent_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.055, 0.05, 0.92), Color(0.86, 0.56, 0.24), 10))
+	_boss_intent_pill.offset_left = -362; _boss_intent_pill.offset_right = -144
+	_boss_intent_pill.offset_top = 92; _boss_intent_pill.offset_bottom = 122
+	_boss_intent_pill.mouse_filter = Control.MOUSE_FILTER_PASS
+	_boss_intent_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.055, 0.05, 0.88), Color(0.84, 0.58, 0.26), 8))
 	_boss_intent_lbl = Label.new()
-	_boss_intent_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_boss_intent_lbl.add_theme_font_override("font", _get_font(false))
+	_boss_intent_lbl.clip_text = true
+	_boss_intent_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_intent_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boss_intent_lbl.add_theme_font_override("font", _get_font(true))
 	_boss_intent_lbl.add_theme_font_size_override("font_size", 11)
 	_boss_intent_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.66))
 	_boss_intent_pill.add_child(_boss_intent_lbl)
 	_boss_intent_pill.visible = false
 	hud_root.add_child(_boss_intent_pill)
 
-	# #5 Toggleable Compact Keyboard Shortcut Legend [H] (Bottom-Right above Help/Settings buttons)
+	# #5 Toggleable Compact Keyboard Shortcut Legend [H] (Hidden by default; press [H] to inspect controls)
 	_shortcut_hint_pill = PanelContainer.new()
 	_shortcut_hint_pill.anchor_left = 1.0; _shortcut_hint_pill.anchor_right = 1.0
 	_shortcut_hint_pill.anchor_top = 1.0; _shortcut_hint_pill.anchor_bottom = 1.0
 	_shortcut_hint_pill.offset_left = -380; _shortcut_hint_pill.offset_right = -16
 	_shortcut_hint_pill.offset_top = -102; _shortcut_hint_pill.offset_bottom = -74
+	_shortcut_hint_pill.visible = false
 	_shortcut_hint_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.06, 0.048, 0.04, 0.84), Color(0.48, 0.38, 0.22, 0.72), 8))
 	var sh_lbl := Label.new()
 	sh_lbl.name = "ShortcutHintLbl"
@@ -11480,6 +11497,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		hud_score_revealed = false
 		hud_combo_revealed = false
 		puf_revealed = false
+		if tavern_reality_shift != null:
+			tavern_reality_shift.reset()
 	else:
 		run_custom_cards = run_loadout.get("custom_cards", []).duplicate()
 		run_active_relics = run_loadout.get("active_relics", []).duplicate()
@@ -11546,8 +11565,14 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			var p_meta := EncounterRulesEngine.get_personality_meta(active_npc_personality)
 			ai_shields += int(p_meta.get("starting_shield", 0))
 		if is_instance_valid(_win_cond_sub_lbl):
-			_win_cond_sub_lbl.text = IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
+			var obj_sub := IntegrityResolver.get_objective_subtitle(active_objective_type, active_stage_data, opts_language)
+			_win_cond_sub_lbl.text = obj_sub
+			_win_cond_sub_lbl.visible = false
+			if is_instance_valid(player_hud_grp):
+				player_hud_grp.tooltip_text = obj_sub
 		var is_act_vi_cellar := (str(active_era.get("id", "")) == "act_vi" or active_contract_id == "SIDE_ACT_VI_SCRIBES_DOOR")
+		if tavern_reality_shift != null:
+			tavern_reality_shift.reset()
 		EraEnvironmentDirector.apply_era_atmosphere(
 			gfx_env,
 			boss_rim_light,
@@ -11758,12 +11783,10 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		sort_hand_bar.visible = not is_tutorial
 	if boss_rule_lbl:
 		var loc_boss_desc := _get_boss_desc_loc()
+		boss_rule_lbl.visible = false
 		if not is_tutorial and loc_boss_desc != "":
 			boss_rule_lbl.text = "%s: %s" % [_get_stage_name_loc(), loc_boss_desc]
 			boss_rule_lbl.tooltip_text = "%s\n%s" % [loc_boss_desc, _get_boss_counterplay_tip()]
-			boss_rule_lbl.visible = true
-		else:
-			boss_rule_lbl.visible = false
 	if redraw_action_btn:
 		redraw_action_btn.visible = not is_tutorial
 	if hover_inspect_panel:
@@ -11782,7 +11805,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		ai_score_lbl.scale = Vector2.ONE
 		ai_score_lbl.modulate.a = 1.0
 	if combo_hud_grp:
-		combo_hud_grp.visible = hud_combo_revealed
+		_set_combo_hud_visible(is_tutorial and hud_combo_revealed)
 		combo_hud_grp.position = SCORE_LEDGER_RECT.position
 		combo_hud_grp.scale = Vector2.ONE
 		combo_hud_grp.modulate.a = 1.0
@@ -12087,7 +12110,6 @@ func _check_campaign_micro_tutorial() -> void:
 	if title_t == "":
 		title_t = _tr("THEODORIC'S COUNSEL", "RADA MISTRA THEODORIKA")
 	var body_t := LialoI18n.tr_field(tip, "body_en", "body_cs", opts_language)
-	_show_spirko_tip_popup(title_t, body_t)
 	if combat_log_drawer != null:
 		combat_log_drawer.add_entry("%s — %s" % [title_t, body_t], Color(0.45, 0.94, 1.0))
 
@@ -12179,9 +12201,8 @@ func _position_combat_bark_bubble() -> void:
 
 func _refresh_encounter_rule_hud() -> void:
 	if is_instance_valid(_encounter_rule_pill) and is_instance_valid(_encounter_rule_lbl):
-		if tutorial_mode or active_encounter_rule == "":
-			_encounter_rule_pill.visible = false
-		else:
+		_encounter_rule_pill.visible = false
+		if not tutorial_mode and active_encounter_rule != "":
 			var eff_r := EncounterRulesEngine._resolve_effective_rule(active_encounter_rule, current_round_num)
 			var rmeta := EncounterRulesEngine.get_rule_meta(eff_r)
 			var rname := LialoI18n.tr_field(rmeta, "name_en", "name_cs", opts_language)
@@ -12200,7 +12221,8 @@ func _refresh_encounter_rule_hud() -> void:
 				obj_lbl += " [%s: %s]" % [LialoI18n.tr_text("Rank", "Hodnota", opts_language), EncounterRulesEngine.get_illuminated_rank(current_round_num)]
 			_encounter_rule_lbl.text = GameplayVisualGrammarScript.compact_rule_tag(eff_r, active_objective_type, match_combos_played, player_available_gold, current_round_num, match_cards_played_total, EncounterRulesEngine.get_illuminated_rank(current_round_num))
 			_encounter_rule_pill.tooltip_text = "%s • %s" % [rname, obj_lbl]
-			_encounter_rule_pill.visible = true
+			if is_instance_valid(_table_state_token_pill):
+				_table_state_token_pill.tooltip_text = "%s\n%s" % [rname, obj_lbl]
 
 	if is_instance_valid(_live_bribe_btn):
 		if tutorial_mode or active_npc_personality == "":
@@ -12883,7 +12905,7 @@ func _reveal_combo_hud_magic() -> void:
 	_ensure_tutorial_combo_pair()
 	_rebuild_all_3d_hands()
 	if combo_hud_grp:
-		combo_hud_grp.visible = true
+		_set_combo_hud_visible(true)
 		combo_hud_grp.pivot_offset = combo_hud_grp.size * 0.5
 		combo_hud_grp.scale = Vector2(0.35, 0.35)
 		combo_hud_grp.modulate.a = 0.0
@@ -13091,7 +13113,7 @@ func _skip_tutorial_immediately() -> void:
 	if ai_score_lbl:
 		ai_score_lbl.visible = true
 	if combo_hud_grp:
-		combo_hud_grp.visible = true
+		_set_combo_hud_visible(false)
 		combo_hud_grp.position = SCORE_LEDGER_RECT.position
 	if magic_puf_bottle:
 		magic_puf_bottle.visible = true
@@ -13369,26 +13391,28 @@ func _prewarm_power_vfx_for_pids(pids: Array) -> void:
 			continue
 		var card_vfx := PowerCardShowcase.new()
 		card_vfx.pooled_mode = true
-		if tavern_reality_shift != null:
-			card_vfx.set_reality_shift_controller(tavern_reality_shift)
 		add_child(card_vfx)
 		card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
 			emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
 		)
 		card_vfx.setup_battle_fx(imp, riv, pid, false)
-		# Drive peak climax frame briefly at sub-pixel scale so OpenGL 3.3 compiles all stage shaders/particles before first cast
+		# Drive peak climax frame briefly at sub-pixel scale so OpenGL 3.3 compiles all stage shaders/particles
+		# WITHOUT triggering TavernRealityShiftController wall fissures/environment dimming during prewarm.
 		card_vfx._apply_animation_state(1.62)
 		card_vfx.position = Vector3(0.0, 0.92, -0.35)
 		card_vfx.scale = Vector3.ONE * 0.001
 		card_vfx.visible = true
 		card_vfx.set_process(false)
 		var v_wr: WeakRef = weakref(card_vfx)
+		var rs_ref := tavern_reality_shift
 		get_tree().create_timer(0.08).timeout.connect(func():
 			var cv := v_wr.get_ref() as Node3D
 			if is_instance_valid(cv) and not cv.is_processing():
 				cv.visible = false
 				cv.scale = Vector3.ONE
 				cv.position = Vector3.ZERO
+				if rs_ref != null and cv.has_method("set_reality_shift_controller"):
+					cv.call("set_reality_shift_controller", rs_ref)
 		)
 		arr.append(card_vfx)
 		_power_vfx_pool[pid] = arr
@@ -17835,7 +17859,7 @@ func _step_player_turn_timer(delta: float, t_sec: float) -> void:
 		_turn_timer_was_active = true
 		player_turn_timer = max_t
 		_turn_timer_last_tick_sec = -1
-	turn_timer_pill.visible = true
+	turn_timer_pill.visible = (player_turn_timer <= 15.0)
 	if can_tick:
 		player_turn_timer = maxf(0.0, player_turn_timer - delta)
 	var frac := clampf(player_turn_timer / max_t, 0.0, 1.0)
@@ -21074,12 +21098,13 @@ func _refresh_table_labels() -> void:
 		if opts_large_text:
 			_table_state_token_lbl.add_theme_font_size_override("font_size", 16)
 
-	# #17 Boss Intent & Counterplay Preview Pill
+	# #17 Compact Boss / Threat Seal Badge (full counterplay & encounter modifier in hover tooltip)
 	if is_instance_valid(_boss_intent_pill) and is_instance_valid(_boss_intent_lbl):
-		_boss_intent_pill.visible = (not tutorial_mode) and (_active_overlay_id == "") and (not (is_instance_valid(unlock_tip_panel) and unlock_tip_panel.visible))
+		var is_boss_enc := (active_boss_mod != "" or int(active_stage_data.get("stage_idx", 0)) >= 3)
+		_boss_intent_pill.visible = is_boss_enc and (not tutorial_mode) and (_active_overlay_id == "") and (not (is_instance_valid(unlock_tip_panel) and unlock_tip_panel.visible))
 		if not tutorial_mode:
 			var intent := RulesEng.get_boss_intent({
-				"is_boss": active_boss_mod != "" or int(active_stage_data.get("stage_idx", 0)) >= 3,
+				"is_boss": is_boss_enc,
 				"era_id": str(active_era.get("id", "stredovek")),
 				"boss_mod": active_boss_mod,
 				"boss_phase2_triggered": (boss_phase >= 2),
@@ -21087,10 +21112,15 @@ func _refresh_table_labels() -> void:
 				"ai_max_hp": ai_max_hp,
 				"ai_hand": ai_hand,
 			}, opts_language)
-			_boss_intent_lbl.text = "%s %s\n%s" % [str(intent["icon"]), str(intent["desc"]), str(intent["counter_tip"])]
+			_boss_intent_lbl.text = "%s %s" % [str(intent["icon"]), str(intent["desc"])]
 			if opts_large_text:
 				_boss_intent_lbl.add_theme_font_size_override("font_size", 13)
-			_boss_intent_pill.tooltip_text = str(intent["counter_tip"])
+			var loc_rule_tip := _get_boss_desc_loc()
+			var tip_parts: Array[String] = []
+			if loc_rule_tip != "":
+				tip_parts.append("%s: %s" % [_get_stage_name_loc(), loc_rule_tip])
+			tip_parts.append("%s %s\n%s" % [str(intent["icon"]), str(intent["desc"]), str(intent["counter_tip"])])
+			_boss_intent_pill.tooltip_text = "\n".join(tip_parts)
 
 	if is_instance_valid(_inspector_open_btn):
 		_inspector_open_btn.text = "📚 %d" % deck.size()
@@ -21536,21 +21566,19 @@ func _try_show_unlock_tip(tip_id: String, title_en: String, title_cs: String, bo
 		active_run_profile = Catalog.load_profile()
 	if Catalog.has_seen_unlock_tip(active_run_profile, tip_id):
 		return
-	if _active_unlock_tip_id == tip_id:
-		return
-	for q_item in _unlock_tip_queue:
-		if str(q_item.get("id", "")) == tip_id:
-			return
-	var tip_data := {
-		"id": tip_id,
-		"title_en": title_en, "title_cs": title_cs,
-		"body_en": body_en, "body_cs": body_cs,
-		"col": accent_col,
-	}
-	if unlock_tip_panel and unlock_tip_panel.visible:
-		_unlock_tip_queue.append(tip_data)
-		return
-	_present_unlock_tip(tip_data)
+	Catalog.mark_unlock_tip_seen(active_run_profile, tip_id)
+	if not is_practice_duel and not active_run_profile.is_empty():
+		Catalog.save_profile(active_run_profile)
+	if combat_log_drawer != null:
+		combat_log_drawer.add_entry("%s — %s" % [_tr(title_en, title_cs), _tr(body_en, body_cs)], accent_col)
+	return
+
+
+func _set_combo_hud_visible(vis: bool) -> void:
+	if is_instance_valid(combo_hud_grp):
+		combo_hud_grp.visible = vis
+	if is_instance_valid(score_calc_bg_anim_rect):
+		score_calc_bg_anim_rect.visible = vis
 
 func _refresh_active_unlock_tip() -> void:
 	if not is_instance_valid(unlock_tip_panel):
