@@ -1919,7 +1919,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 			var eei_map: Dictionary = run_profile.get("era_encounter_idx", {}) if run_profile.get("era_encounter_idx", {}) is Dictionary else {}
 			var cur_enc := int(eei_map.get(e_id, 0))
 			if not is_enc_optional and not bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false)) and enc_idx >= cur_enc:
-				eei_map[e_id] = mini(9, enc_idx + 1)
+				eei_map[e_id] = CampaignEncounterAtlas.next_main_encounter_idx(e_id, enc_idx)
 				run_profile["era_encounter_idx"] = eei_map
 		var was_era_already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
 		if is_boss_won:

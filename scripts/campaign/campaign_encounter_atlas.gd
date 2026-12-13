@@ -45,7 +45,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "PAPYRUS_AUCTION", "boss_mod": "PAPYRUS_AUCTION",
 			"boss_desc": "Bells mint +12 Fl & +20 Score; unnecessary draws pay 4 Fl ferry toll.",
 			"boss_desc_cs": "Kule nesou +12 Fl a +20 b.; lízání stojí daň 4 Fl.",
-			"objective_type": "SCORE_RACE", "target_mult": 0.85, "gold": 26,
+			"objective_type": "GOLD_WAGER", "target_gold": 55, "target_mult": 0.85, "gold": 26,
 			"reward_en": "26 Fl + Caravan Favor", "reward_cs": "26 Fl + Přízeň karavany",
 			"narrative_en": "Conserve draws against river barge tariffs along the rocky Nile rapids.",
 			"narrative_cs": "Šetři lízáním proti říčnímu clu na peřejích prvního kataraktu.",
@@ -97,7 +97,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "ALCHEMIST_TRANSMUTE", "boss_mod": "ALCHEMIST_TRANSMUTE",
 			"boss_desc": "Desert gusts rotate the Active Suit clockwise every 2 rounds.",
 			"boss_desc_cs": "Pouštní vítr otočí každá 2 kola aktivní barvu.",
-			"objective_type": "SCORE_RACE", "target_mult": 1.00, "gold": 48,
+			"objective_type": "EMPTY_HAND_FIRST", "target_mult": 1.00, "gold": 48,
 			"reward_en": "48 Fl + Solar Rep +12", "reward_cs": "48 Fl + Reputace +12",
 			"narrative_en": "An oracle pact among salt springs where shifting winds rewrite the suit.",
 			"narrative_cs": "Dohoda u solných pramenů oázy, kde vítr přepisuje barvy na stole.",
@@ -220,7 +220,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "AUDITOR_INTEREST_TAX", "boss_mod": "AUDITOR_INTEREST_TAX",
 			"boss_desc": "Holding >5 cards at round end incurs a -6 Fl port storage fee.",
 			"boss_desc_cs": "Více než 5 karet na konci kola stojí přístavní daň -6 Fl.",
-			"objective_type": "SCORE_RACE", "target_mult": 0.86, "gold": 34,
+			"objective_type": "GOLD_WAGER", "target_gold": 65, "target_mult": 0.86, "gold": 34,
 			"reward_en": "34 Fl + Port Rebate", "reward_cs": "34 Fl + Přístavní sleva",
 			"narrative_en": "Keep your hand lean inside Ostia's bustling Mediterranean grain warehouses.",
 			"narrative_cs": "Udrž štíhlou ruku mezi sýpkami římského přístavu Ostia.",
@@ -395,7 +395,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "BOSPORUS_TOLL", "boss_mod": "BOSPORUS_TOLL",
 			"boss_desc": "Rotate suits each turn along the Free City road for +6 Fl & +18 pts rebates.",
 			"boss_desc_cs": "Střídej barvy na říšské cestě pro bonus +6 Fl a +18 bodů.",
-			"objective_type": "SCORE_RACE", "target_mult": 0.88, "gold": 40,
+			"objective_type": "EMPTY_HAND_FIRST", "target_mult": 0.88, "gold": 40,
 			"reward_en": "40 Fl + Bohemian Rep +10", "reward_cs": "40 Fl + Reputace +10",
 			"narrative_en": "Escort Bohemian silver wagons past imperial knights demanding tribute.",
 			"narrative_cs": "Proveď české kupecké vozy přes říšské celní brány k východu.",
@@ -517,7 +517,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "IRON_WALL", "boss_mod": "IRON_WALL",
 			"boss_desc": "Marshal starts +15 ahead behind royal shields—shatter his lead with multi-card chains.",
 			"boss_desc_cs": "Maršálek má náskok +15 b. a královské štíty — proraz je komby.",
-			"objective_type": "SCORE_RACE", "target_mult": 1.24, "gold": 78,
+			"objective_type": "SURVIVE_ROUNDS", "target_rounds": 4, "target_mult": 1.24, "gold": 78,
 			"reward_en": "78 Fl + Royal Assay Seal", "reward_cs": "78 Fl + Královská pečeť",
 			"narrative_en": "Clear the final bridgehead guarding Prague Castle and the Bohemian Crown.",
 			"narrative_cs": "Prolom poslední hlídku na cestě ke Královskému hradu v Praze.",
@@ -693,7 +693,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "TESTUDO_PHALANX", "boss_mod": "TESTUDO_PHALANX",
 			"boss_desc": "Sea-wall guns cut solo cards by -20%; smash through with 3+ Combos or Knights!",
 			"boss_desc_cs": "Děla pevnosti sráží sólo tahy o -20 %; proraz je Rytíři nebo 3+ komby!",
-			"objective_type": "SCORE_RACE", "target_mult": 1.26, "gold": 88,
+			"objective_type": "SURVIVE_ROUNDS", "target_rounds": 4, "target_mult": 1.26, "gold": 88,
 			"reward_en": "88 Fl + Harbor Key", "reward_cs": "88 Fl + Klíč k přístavu",
 			"narrative_en": "Breach Port Royal's coastal cannon bastion guarding the Fourth Seal.",
 			"narrative_cs": "Proraz pobřežní baterii chránící vjezd do prokletého Port Royal.",
@@ -955,6 +955,13 @@ static func is_encounter_completed(prof: Dictionary, era_id: String, enc_idx: in
 	return enc_idx < cur
 
 
+static func next_main_encounter_idx(era_id: String, cur_enc_idx: int) -> int:
+	var nx := clampi(cur_enc_idx + 1, 0, 9)
+	while nx < 9 and bool(get_encounter(era_id, nx).get("is_optional", false)):
+		nx += 1
+	return nx
+
+
 static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int) -> bool:
 	if enc_idx < 0 or enc_idx > 9:
 		return false
@@ -964,6 +971,9 @@ static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int
 	if bool(ec_map.get(era_id, false)):
 		return true
 	var cur := clampi(int((prof.get("era_encounter_idx", {}) as Dictionary).get(era_id, 0)), 0, 9)
+	# If saved progress sits on an optional stop index (e.g. idx 2 or 5), unlock through the next main road stop
+	while cur < 9 and bool(get_encounter(era_id, cur).get("is_optional", false)):
+		cur += 1
 	# Optional side contracts at indices 2 & 5 unlock alongside the chapter segment (one step ahead of main road)
 	var enc := get_encounter(era_id, enc_idx)
 	if bool(enc.get("is_optional", false)):
