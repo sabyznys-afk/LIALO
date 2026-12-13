@@ -586,8 +586,7 @@ func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 	_env.background_color = Color(0.14, 0.12, 0.09)
 	_env.fog_light_color = Color(0.72, 0.68, 0.58)
 
-	_build_river_band("stredovek", Color(0.18, 0.38, 0.48))
-	_build_smooth_catmull_roads("stredovek", pts, Color(0.68, 0.60, 0.45), true)
+	_build_smooth_catmull_roads("stredovek", pts, Color(0.66, 0.58, 0.44), false)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1348
@@ -653,14 +652,13 @@ func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 
 
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
-	_sun.light_color = Color(1.0, 0.88, 0.64)
-	_sun.light_energy = 1.0
-	_env.ambient_light_color = Color(0.76, 0.66, 0.50)
+	_sun.light_color = Color(1.0, 0.88, 0.66)
+	_sun.light_energy = 0.76
+	_env.ambient_light_color = Color(0.58, 0.48, 0.36)
 	_env.background_color = Color(0.20, 0.16, 0.09)
-	_env.fog_light_color = Color(0.84, 0.72, 0.50)
+	_env.fog_light_color = Color(0.78, 0.66, 0.48)
 
-	_build_river_band("antika", Color(0.14, 0.46, 0.52))
-	_build_smooth_catmull_roads("antika", pts, Color(0.78, 0.65, 0.42), true)
+	_build_smooth_catmull_roads("antika", pts, Color(0.72, 0.58, 0.38), false)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2050
@@ -713,17 +711,17 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 
 	_build_smooth_catmull_roads("rim", pts, Color(0.68, 0.62, 0.54), false)
 
-	var marble := Toon.mat(Color(0.88, 0.84, 0.76), "", 0.0)
-	var terracotta := Toon.mat(Color(0.74, 0.32, 0.22), "", 0.0)
+	var marble := Toon.mat(Color(0.84, 0.79, 0.70), "", 0.0)
+	var terracotta := Toon.mat(Color(0.58, 0.28, 0.20), "", 0.0)
 	for ai in range(10):
 		var pier := MeshInstance3D.new()
-		var pm := BoxMesh.new(); pm.size = Vector3(0.30, 1.05, 0.32)
+		var pm := BoxMesh.new(); pm.size = Vector3(0.26, 0.72, 0.28)
 		pier.mesh = pm; pier.material_override = marble
-		pier.position = Vector3(-8.5 + float(ai) * 0.95, 0.56, -8.2)
+		pier.position = Vector3(-8.2 + float(ai) * 0.90, 0.42, -7.0)
 		_static_env.add_child(pier)
 	var aq_top := MeshInstance3D.new()
-	var atm := BoxMesh.new(); atm.size = Vector3(9.4, 0.22, 0.38)
-	aq_top.mesh = atm; aq_top.material_override = terracotta; aq_top.position = Vector3(-4.2, 1.14, -8.2)
+	var atm := BoxMesh.new(); atm.size = Vector3(8.8, 0.18, 0.32)
+	aq_top.mesh = atm; aq_top.material_override = terracotta; aq_top.position = Vector3(-4.15, 0.82, -7.0)
 	_static_env.add_child(aq_top)
 
 	var rng := RandomNumberGenerator.new()
@@ -754,9 +752,9 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 
 
 func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
-	_sun.light_color = Color(0.78, 0.82, 0.96)
-	_sun.light_energy = 1.04
-	_env.ambient_light_color = Color(0.56, 0.58, 0.66)
+	_sun.light_color = Color(0.84, 0.86, 0.94)
+	_sun.light_energy = 0.90
+	_env.ambient_light_color = Color(0.68, 0.66, 0.72)
 	_env.background_color = Color(0.07, 0.08, 0.11)
 	_env.fog_light_color = Color(0.24, 0.26, 0.34)
 
@@ -765,35 +763,30 @@ func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
 	var lm := PlaneMesh.new(); lm.size = Vector2(WORLD_W, WORLD_D)
 	lake.mesh = lm
 	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(0.09, 0.15, 0.24, 0.48)
+	lmat.albedo_color = Color(0.09, 0.15, 0.24, 0.42)
 	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lmat.roughness = 0.14
-	lmat.metallic = 0.26
+	lmat.roughness = 0.16
+	lmat.metallic = 0.22
 	lake.material_override = lmat
 	lake.position = Vector3(0.0, -0.02, 0.0)
 	_era_root.add_child(lake)
 	_anim_water.append(lake)
 
-	_build_smooth_catmull_roads("prohibicia", pts, Color(0.28, 0.27, 0.30), false)
+	_build_smooth_catmull_roads("prohibicia", pts, Color(0.32, 0.30, 0.33), false)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1929
-	var towers: Array[Transform3D] = []
 	var lamps: Array[Transform3D] = []
-	for _i in range(118):
+	for _i in range(64):
 		var bx := rng.randf_range(-17.8, 9.6)
 		var bz := rng.randf_range(-10.2, 7.2)
-		if not _is_clear_of_landmarks(bx, bz, pts, 2.0):
+		if not _is_clear_of_landmarks(bx, bz, pts, 1.6):
 			continue
 		var by := _sample_terrain_h("prohibicia", bx, bz)
 		if by < 0.06:
 			continue
-		var h := rng.randf_range(0.45, 1.38)
-		towers.append(Transform3D(Basis().scaled(Vector3(rng.randf_range(0.38, 0.68), h, rng.randf_range(0.38, 0.68))), Vector3(bx, by + h * 0.5, bz)))
-		if rng.randf() < 0.45:
-			lamps.append(Transform3D(Basis().scaled(Vector3(0.09, 0.09, 0.09)), Vector3(bx + 0.30, by + 0.22, bz)))
+		lamps.append(Transform3D(Basis().scaled(Vector3(0.075, 0.075, 0.075)), Vector3(bx, by + 0.14, bz)))
 
-	_spawn_multimesh(towers, _box_mesh(Vector3(1.0, 1.0, 1.0), Color(0.24, 0.23, 0.28)))
 	var lamp_m := _sphere_mesh(0.55, Color(1.0, 0.80, 0.34))
 	var lamp_mat := StandardMaterial3D.new()
 	lamp_mat.albedo_color = Color(1.0, 0.82, 0.38); lamp_mat.emission_enabled = true; lamp_mat.emission = Color(1.0, 0.72, 0.22)

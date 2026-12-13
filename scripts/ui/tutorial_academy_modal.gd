@@ -73,11 +73,16 @@ func _build_ui() -> void:
 	portrait_frame.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.11, 0.08, 0.05, 0.96), LialoTheme.BORDER_GOLD, 2, 10, 4, 4))
 	var head_tex := Toon.tex(THEODORIC_HEAD_PATH)
 	if head_tex != null:
+		var head_atlas := AtlasTexture.new()
+		head_atlas.atlas = head_tex
+		var tw_h := float(head_tex.get_width())
+		var th_h := float(head_tex.get_height())
+		head_atlas.region = Rect2(tw_h * 0.19, th_h * 0.05, tw_h * 0.62, th_h * 0.48)
 		var tr := TextureRect.new()
-		tr.texture = head_tex
+		tr.texture = head_atlas
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(52, 52)
+		tr.custom_minimum_size = Vector2(54, 54)
 		portrait_frame.add_child(tr)
 	else:
 		portrait_frame.add_child(LialoIcons.make_icon_rect("help", 28, LialoTheme.TEXT_GOLD))

@@ -10173,11 +10173,16 @@ func _setup_minimal_overlay_hud() -> void:
 	theo_badge.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.11, 0.08, 0.05, 0.96), LialoTheme.BORDER_GOLD, 2, 18, 2, 2))
 	var theo_tex := Toon.tex("res://assets/characters/25d_multi/theodoric/L2_head.png")
 	if theo_tex != null:
+		var theo_atlas := AtlasTexture.new()
+		theo_atlas.atlas = theo_tex
+		var tw_t := float(theo_tex.get_width())
+		var th_t := float(theo_tex.get_height())
+		theo_atlas.region = Rect2(tw_t * 0.19, th_t * 0.05, tw_t * 0.62, th_t * 0.48)
 		var theo_tr := TextureRect.new()
-		theo_tr.texture = theo_tex
+		theo_tr.texture = theo_atlas
 		theo_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		theo_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		theo_tr.custom_minimum_size = Vector2(30, 30)
+		theo_tr.custom_minimum_size = Vector2(32, 32)
 		theo_badge.add_child(theo_tr)
 	gc_hdr.add_child(theo_badge)
 

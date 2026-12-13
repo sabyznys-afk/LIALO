@@ -990,25 +990,27 @@ func _refresh_pin_states() -> void:
 		# Keep circular rings disabled so landmark itself communicates selection/hover cleanly
 		ring.visible = false
 
-		# Restrained diegetic nameplate: visible ONLY on hovered, selected, or final boss landmark!
-		lbl.visible = is_hov or is_sel or is_boss
+		# Keep all 10 landmarks discoverable: full banner on hovered/selected/boss, compact state pill on others
+		lbl.visible = true
+		var show_full := is_hov or is_sel or is_boss
 		if is_locked:
-			lbl.text = " %d. %s [%s] " % [i + 1, raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]
+			lbl.text = (" %d. %s [%s] " % [i + 1, raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]) if show_full else (" %d " % (i + 1))
 			lbl.add_theme_font_size_override("font_size", 11)
 			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
-			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.88), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
+			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.86), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
 			lock_sb.set_content_margin_all(3)
 			lbl.add_theme_stylebox_override("normal", lock_sb)
 		else:
 			var tag := LialoI18n.tr_text("OPT", "VOL", _lang) + " • " if is_optional else ""
 			var done_tag := " [DONE]" if is_completed else ""
-			lbl.text = " %s%d. %s%s " % [tag, i + 1, raw_c, done_tag]
-			lbl.add_theme_font_size_override("font_size", 13)
+			var short_badge := (" ✓ %d " % (i + 1)) if is_completed else (" ★ %d " % (i + 1))
+			lbl.text = (" %s%d. %s%s " % [tag, i + 1, raw_c, done_tag]) if show_full else short_badge
+			lbl.add_theme_font_size_override("font_size", 13 if show_full else 11)
 			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
 			var pill_sb := _make_panel_style(
 				Color(0.11, 0.075, 0.045, 0.92),
 				Color(0.96, 0.76, 0.28, 0.94) if is_active else (Color(0.46, 0.88, 0.62, 0.90) if is_optional else Color(0.74, 0.56, 0.24, 0.84)),
-				2, 8
+				2 if show_full else 1, 8
 			)
 			pill_sb.set_content_margin_all(3)
 			lbl.add_theme_stylebox_override("normal", pill_sb)
@@ -1034,7 +1036,8 @@ func _layout_pins() -> void:
 		if i < _pin_buttons.size():
 			_pin_buttons[i].position = pos - Vector2(48.0, 39.0)
 			_pin_rings[i].position = pos - Vector2(48.0, 39.0)
-			var lw := 204.0
+			var is_compact := _pin_labels[i].text.length() <= 7
+			var lw := 52.0 if is_compact else 204.0
 			var lx := clampf(pos.x - lw * 0.5, 22.0, maxf(22.0, sz.x - lw - 22.0))
 			var ly := clampf(pos.y + 34.0, 78.0, maxf(78.0, sz.y - 44.0))
 			if is_instance_valid(_info_panel) and _info_panel.visible:

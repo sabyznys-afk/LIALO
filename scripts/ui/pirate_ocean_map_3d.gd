@@ -1469,8 +1469,10 @@ func _refresh_nameplates() -> void:
 		if c_name == "":
 			c_name = "Ship"
 		var status_str := LialoI18n.tr_text("[DONE]", "[HOTOVO]", _lang) if is_completed else ("" if is_unlocked else (" [%s]" % LialoI18n.tr_text("Locked", "Zamčeno", _lang)))
-		nb.text = "%d. %s%s" % [i + 1, c_name, status_str]
-		nb.visible = is_hov or is_sel or is_boss
+		var show_full := is_hov or is_sel or is_boss
+		var compact_badge := (" ✓ %d " % (i + 1)) if is_completed else ((" ★ %d " % (i + 1)) if is_unlocked else (" %d " % (i + 1)))
+		nb.text = ("%d. %s%s" % [i + 1, c_name, status_str]) if show_full else compact_badge
+		nb.visible = true
 		if i < _landmark_btns.size():
 			var opp_n := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
 			var tip_state := LialoI18n.tr_text("Completed", "Dokončeno", _lang) if is_completed else (LialoI18n.tr_text("Click to Battle", "Klikni pro souboj", _lang) if is_unlocked else LialoI18n.tr_text("Locked", "Zamčeno", _lang))
