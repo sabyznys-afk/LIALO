@@ -71,6 +71,8 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	 "purpose": "50 encounters, 2.5D maps, UX metric & audio overhaul", "confirmed_headless": true},
 	{"id": "player-journey-ux", "script": "res://tools/verify_player_journey_ux.gd", "timeout_sec": 120,
 	 "purpose": "End-to-end player journey & progression regressions", "confirmed_headless": true},
+	{"id": "visual-renaissance-v051", "script": "res://tools/verify_visual_renaissance_v051.gd", "timeout_sec": 120,
+	 "purpose": "v0.5.1 Papyrus Atlas, 5 Regional Maps, Anti-pixelation, Options dropdowns, Suits, Galleries", "confirmed_headless": true},
 ]
 
 const SKIP_TOKEN := "SKIP:"

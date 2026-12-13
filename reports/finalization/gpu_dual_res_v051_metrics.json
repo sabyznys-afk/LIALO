@@ -1,0 +1,65 @@
+[
+	{
+		"draw_calls": 246,
+		"fps": 14.0,
+		"res": "1920x1080",
+		"scene": "global_atlas",
+		"vram_mb": 394.3
+	},
+	{
+		"draw_calls": 266,
+		"fps": 14.0,
+		"res": "1920x1080",
+		"scene": "region_antika",
+		"vram_mb": 463.5
+	},
+	{
+		"draw_calls": 251,
+		"fps": 44.0,
+		"res": "1920x1080",
+		"scene": "region_rim",
+		"vram_mb": 479.8
+	},
+	{
+		"draw_calls": 225,
+		"fps": 44.0,
+		"res": "1920x1080",
+		"scene": "region_stredovek",
+		"vram_mb": 494.1
+	},
+	{
+		"draw_calls": 179,
+		"fps": 52.0,
+		"res": "1920x1080",
+		"scene": "region_objavy",
+		"vram_mb": 524.9
+	},
+	{
+		"draw_calls": 195,
+		"fps": 26.0,
+		"res": "1920x1080",
+		"scene": "region_prohibicia",
+		"vram_mb": 525.1
+	},
+	{
+		"draw_calls": 1552,
+		"fps": 26.0,
+		"res": "1920x1080",
+		"scene": "options_language",
+		"vram_mb": 572.1
+	},
+	{
+		"draw_calls": 298,
+		"fps": 68.0,
+		"res": "1920x1080",
+		"scene": "tutorial_academy",
+		"vram_mb": 576.4
+	},
+	{
+		"draw_calls": 946,
+		"fps": 24.0,
+		"res": "1920x1080",
+		"scene": "tutorial_guided",
+		"vram_mb": 779.1
+	}
+]
