@@ -29,3 +29,6 @@ screenshots/
 tools/art_generation/ledger.jsonl
 art_src/krita/*.ora
 art_src/krita/*.kra
+
+# Private raw human artist scans/drawings (excluded from public GitHub repo)
+assets_raw_human/
