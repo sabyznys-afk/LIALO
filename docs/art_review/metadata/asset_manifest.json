@@ -1,5 +1,5 @@
 {
-  "gallery_version": "2.0.0",
+  "gallery_version": "1.1.0",
   "branch": "feat/campaign-overhaul-renaissance",
   "pipeline_policy": "Deterministic Pillow+NumPy only; zero AI redraws; untouched raws in private gitignored assets_raw_human/",
   "suits": [
@@ -29,10 +29,12 @@
         "cleaned_transparent": "assets/suits/zalud_cleaned_transparent.png",
         "candidate_wash": "assets/suits/zalud_candidate_wash.png",
         "candidate_transparent": "assets/suits/zalud_candidate_transparent.png",
+        "candidate_32px": "assets/suits/zalud_candidate_32px.png",
         "alt_gilt": "assets/suits/zalud_alt_gilt.png",
-        "scale_strip": "assets/suits/zalud_scale_strip.png"
+        "scale_strip": "assets/suits/zalud_scale_strip.png",
+        "scale_card_check": "assets/suits/zalud_scale_card_check.png"
       },
-      "status": "Ready for Owner Review"
+      "status": "AWAITING_OWNER_REVIEW"
     },
     {
       "id": "zelen",
@@ -60,10 +62,12 @@
         "cleaned_transparent": "assets/suits/zelen_cleaned_transparent.png",
         "candidate_wash": "assets/suits/zelen_candidate_wash.png",
         "candidate_transparent": "assets/suits/zelen_candidate_transparent.png",
+        "candidate_32px": "assets/suits/zelen_candidate_32px.png",
         "alt_gilt": "assets/suits/zelen_alt_gilt.png",
-        "scale_strip": "assets/suits/zelen_scale_strip.png"
+        "scale_strip": "assets/suits/zelen_scale_strip.png",
+        "scale_card_check": "assets/suits/zelen_scale_card_check.png"
       },
-      "status": "Ready for Owner Review"
+      "status": "AWAITING_OWNER_REVIEW"
     },
     {
       "id": "cerven",
@@ -79,7 +83,7 @@
           0,
           0,
           529,
-          768
+          736
         ],
         "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
       },
@@ -91,10 +95,12 @@
         "cleaned_transparent": "assets/suits/cerven_cleaned_transparent.png",
         "candidate_wash": "assets/suits/cerven_candidate_wash.png",
         "candidate_transparent": "assets/suits/cerven_candidate_transparent.png",
+        "candidate_32px": "assets/suits/cerven_candidate_32px.png",
         "alt_gilt": "assets/suits/cerven_alt_gilt.png",
-        "scale_strip": "assets/suits/cerven_scale_strip.png"
+        "scale_strip": "assets/suits/cerven_scale_strip.png",
+        "scale_card_check": "assets/suits/cerven_scale_card_check.png"
       },
-      "status": "Ready for Owner Review"
+      "status": "AWAITING_OWNER_REVIEW"
     },
     {
       "id": "gula",
@@ -110,7 +116,7 @@
           0,
           0,
           718,
-          768
+          758
         ],
         "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
       },
@@ -122,10 +128,12 @@
         "cleaned_transparent": "assets/suits/gula_cleaned_transparent.png",
         "candidate_wash": "assets/suits/gula_candidate_wash.png",
         "candidate_transparent": "assets/suits/gula_candidate_transparent.png",
+        "candidate_32px": "assets/suits/gula_candidate_32px.png",
         "alt_gilt": "assets/suits/gula_alt_gilt.png",
-        "scale_strip": "assets/suits/gula_scale_strip.png"
+        "scale_strip": "assets/suits/gula_scale_strip.png",
+        "scale_card_check": "assets/suits/gula_scale_card_check.png"
       },
-      "status": "Ready for Owner Review"
+      "status": "AWAITING_OWNER_REVIEW"
     }
   ],
   "characters_exp": [
@@ -228,58 +236,40 @@
   ],
   "maps": [
     {
-      "id": "atlas_2d",
-      "title": "Global Historical Atlas (2D Animated Folio)",
-      "asset_path": "scripts/ui/global_campaign_atlas_2d.gd",
-      "sha256": "ffd086a6c6027af335c6510fff1e2c94dee86d040af237449336eaa5dddd47ce",
-      "status": "Ready for Owner Review",
-      "note": "Overhaul procedural 2D cartographic folio interconnecting all 5 eras",
-      "page": "atlas_2d.md"
-    },
-    {
-      "id": "region_antika",
-      "title": "Era I \u2014 Ancient Egypt & Greece",
-      "asset_path": "assets/ui/region_antika.png",
-      "sha256": "",
-      "status": "Needs Revision",
-      "note": "Sparse western Saharan border + paired live 2.5D Nile diorama",
-      "page": "region_antika.md"
+      "id": "region_stredovek",
+      "title": "Medieval Europe (Stredovek)",
+      "source_asset": "assets/maps/region_stredovek.png",
+      "dimensions": [
+        1376,
+        768
+      ],
+      "current_review": "assets/maps/region_stredovek_current.jpg",
+      "audit_overlay": "assets/maps/region_stredovek_audit_overlay.jpg",
+      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
     },
     {
       "id": "region_rim",
-      "title": "Era II \u2014 Imperial Rome",
-      "asset_path": "assets/ui/region_rim.png",
-      "sha256": "",
-      "status": "Needs Revision",
-      "note": "Replace eastern anachronistic dome + paired live 2.5D Roman diorama",
-      "page": "region_rim.md"
+      "title": "Imperial Rome (\u0158\u00edm)",
+      "source_asset": "assets/maps/region_rim.png",
+      "dimensions": [
+        1376,
+        768
+      ],
+      "current_review": "assets/maps/region_rim_current.jpg",
+      "audit_overlay": "assets/maps/region_rim_audit_overlay.jpg",
+      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
     },
     {
-      "id": "region_stredovek",
-      "title": "Era III \u2014 Medieval Bohemia & Europe",
-      "asset_path": "assets/ui/region_stredovek.png",
-      "sha256": "",
-      "status": "Needs Revision",
-      "note": "Add NW/SE Bohemian forest engraving + 2.5D castle diorama",
-      "page": "region_stredovek.md"
-    },
-    {
-      "id": "region_objavy",
-      "title": "Era IV \u2014 Age of Piracy & Caribbean",
-      "asset_path": "assets/ui/region_objavy.png",
-      "sha256": "",
-      "status": "Approved",
-      "note": "3D interactive Pirate Ocean Map expanded cleanly to 10 stops",
-      "page": "region_objavy.md"
-    },
-    {
-      "id": "region_prohibicia",
-      "title": "Era V \u2014 1920s Prohibition America",
-      "asset_path": "assets/ui/region_prohibicia.png",
-      "sha256": "",
-      "status": "Approved",
-      "note": "Woodcut 1929 noir folio + live Art Deco dock diorama",
-      "page": "region_prohibicia.md"
+      "id": "region_antika",
+      "title": "Ancient Egypt & Mediterranean (Antika)",
+      "source_asset": "assets/maps/region_antika.png",
+      "dimensions": [
+        1376,
+        768
+      ],
+      "current_review": "assets/maps/region_antika_current.jpg",
+      "audit_overlay": "assets/maps/region_antika_audit_overlay.jpg",
+      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
     }
   ],
   "relics": {

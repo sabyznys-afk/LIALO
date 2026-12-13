@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
-REPO_ROOT = Path(r"D:\downpour-godot")
+REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_SUITS_DIR = REPO_ROOT / "assets_raw_human" / "suits"
 GALLERY_ROOT = REPO_ROOT / "docs" / "art_review"
 ASSETS_OUT = GALLERY_ROOT / "assets"
@@ -160,6 +160,14 @@ def normalize_pencil_sketch(img_path: Path, out_size: int = 512) -> tuple[Image.
     ink_strength[by_top : wh - by_bot, bx : ww - bx] = raw_ink[by_top : wh - by_bot, bx : ww - bx]
     ink_strength = np.where(ink_strength < 0.16, 0.0, np.clip((ink_strength - 0.16) / 0.72, 0.0, 1.0))
     ink_strength = np.power(ink_strength, 0.78)
+    # Suppress faint (~15-35%) camera-phone shadow boundary inflection hairlines in outer margins while preserving ink strokes
+    edge_zone = np.zeros_like(ink_strength, dtype=bool)
+    edge_zone[int(wh * 0.84) :, :] = True
+    edge_zone[: int(wh * 0.08), :] = True
+    edge_zone[:, : int(ww * 0.08)] = True
+    edge_zone[:, int(ww * 0.92) :] = True
+    faint_shadow_edge = edge_zone & (ratio > 0.84) & (ink_strength < 0.36)
+    ink_strength = np.where(faint_shadow_edge, 0.0, ink_strength)
 
     # Crop tightly around actual ink bounding box
     mask_core = ink_strength > 0.28
@@ -283,7 +291,16 @@ def process_suits() -> list[dict]:
         sid = spec["id"]
         raw_path = RAW_SUITS_DIR / spec["raw"]
         cur_path = spec["current"]
-        ink_rgba, orig_rev, stats = normalize_pencil_sketch(raw_path, 512)
+        if raw_path.exists():
+            ink_rgba, orig_rev, stats = normalize_pencil_sketch(raw_path, 512)
+            raw_sha = sha256_file(raw_path)
+        else:
+            clean_fb = out_dir / f"{sid}_cleaned_transparent.png"
+            ink_rgba = Image.open(clean_fb).convert("RGBA").resize((512, 512), Image.Resampling.LANCZOS)
+            orig_fb = out_dir / f"{sid}_original_review.jpg"
+            orig_rev = Image.open(orig_fb).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS) if orig_fb.exists() else Image.new("RGB", (512, 512), PARCHMENT_RGB)
+            stats = {"source_w": 512, "source_h": 512, "method": "fallback from existing cleaned_transparent (raw missing)"}
+            raw_sha = "RAW_NOT_PRESENT_LOCAL"
 
         # A. Current production asset (resized fairly to 512x512 on walnut+parchment-neutral frame)
         cur_src = Image.open(cur_path).convert("RGBA")
@@ -385,11 +402,70 @@ def process_suits() -> list[dict]:
         strip_out = out_dir / f"{sid}_scale_strip.png"
         strip2.save(strip_out)
 
+        # F. 32px-Stabilized Candidate (subtle 1px contour reinforcement + high-contrast fill before LANCZOS 32x32)
+        ink_a_512 = ink_rgba.getchannel("A")
+        bold_a = ink_a_512.filter(ImageFilter.MaxFilter(3))
+        bold_ink = np.zeros((512, 512, 4), dtype=np.uint8)
+        bold_ink[..., 0] = INK_RGB[0]
+        bold_ink[..., 1] = INK_RGB[1]
+        bold_ink[..., 2] = INK_RGB[2]
+        bold_ink[..., 3] = np.asarray(bold_a, dtype=np.uint8)
+        bold_wash = np.zeros((512, 512, 4), dtype=np.uint8)
+        bold_wash[..., 0] = wr
+        bold_wash[..., 1] = wg
+        bold_wash[..., 2] = wb
+        bold_wash[..., 3] = np.clip(wash_mask * 235.0, 0, 235).astype(np.uint8)
+        cand32_full = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        cand32_full.alpha_composite(Image.fromarray(bold_wash, mode="RGBA"))
+        cand32_full.alpha_composite(Image.fromarray(bold_ink, mode="RGBA"))
+        cand32_sprite = cand32_full.resize((32, 32), Image.Resampling.LANCZOS)
+        cand32_out = out_dir / f"{sid}_candidate_32px.png"
+        cand32_sprite.save(cand32_out)
+
+        # G. Comprehensive 128px / 64px / 32px + Simulated LIALO Card Corner Comparison Sheet
+        chk = Image.new("RGB", (820, 410), (24, 18, 13))
+        cd = ImageDraw.Draw(chk)
+        cd.rectangle([2, 2, 817, 407], outline=GOLD_RGB, width=2)
+        cd.text((18, 12), f"{spec['name_en']} - 128px / 64px / 32px & Simulated Card Corner Check", fill=PARCHMENT_RGB, font=font_sm)
+        cd.text((22, 46), "Row 1: Current Production | Row 2: Human Wash | Row 3: 32px-Reinforced Corner Candidate", fill=GOLD_RGB, font=font_xs)
+        cand32_parch = render_parchment_card_badge(512)
+        cand32_parch.alpha_composite(cand32_full)
+        cand32_thumb = cand32_parch.convert("RGB")
+        for col_i, (sz, lbl) in enumerate([(128, "128px HUD"), (64, "64px Card"), (32, "32px Corner")]):
+            bx = 24 + col_i * 155
+            chk.paste(cur_p_thumb.resize((sz, sz), Image.Resampling.LANCZOS), (bx, 74))
+            chk.paste(cand_p_thumb.resize((sz, sz), Image.Resampling.LANCZOS), (bx, 224))
+            cd.text((bx, 224 + sz + 3), lbl, fill=(215, 205, 188), font=font_xs)
+        # Highlighted 32px native vs upscaled 64px inspect boxes
+        cd.rectangle([330, 315, 495, 392], fill=(34, 25, 19), outline=GOLD_RGB)
+        cd.text((338, 320), "32px Native (1:1)", fill=PARCHMENT_RGB, font=font_xs)
+        chk.paste(cand32_parch.resize((32, 32), Image.Resampling.LANCZOS).convert("RGB"), (348, 344))
+        cd.text((390, 352), "Crisp Corner", fill=GOLD_RGB, font=font_xs)
+
+        # Simulated parchment card top-left corner mockups (132x196 cards)
+        for card_i, (title_c, sprite_im, cx_off) in enumerate([
+            ("Current Corner", cur_sq.resize((32, 32), Image.Resampling.LANCZOS), 500),
+            ("Human 32px", cand32_sprite, 660),
+        ]):
+            card_bg = Image.new("RGBA", (140, 204), PARCHMENT_RGB + (255,))
+            cb = ImageDraw.Draw(card_bg)
+            cb.rectangle([3, 3, 136, 200], outline=INK_RGB + (255,), width=3)
+            cb.rectangle([8, 8, 131, 195], outline=GOLD_RGB + (220,), width=1)
+            cb.text((14, 12), "VII", fill=INK_RGB, font=font_sm)
+            card_bg.alpha_composite(sprite_im, (14, 34))
+            center_pip = cand32_full.resize((68, 68), Image.Resampling.LANCZOS) if card_i == 1 else cur_src.resize((68, 68), Image.Resampling.LANCZOS)
+            card_bg.alpha_composite(center_pip, (36, 76))
+            chk.paste(card_bg.convert("RGB"), (cx_off, 80))
+            cd.text((cx_off + 14, 290), title_c, fill=GOLD_RGB if card_i == 1 else (210, 200, 185), font=font_xs)
+
+        scale_card_out = out_dir / f"{sid}_scale_card_check.png"
+        chk.save(scale_card_out)
+
         manifest_suits.append({
             "id": sid,
             "name_en": spec["name_en"],
             "private_raw_path": f"assets_raw_human/suits/{spec['raw']}",
-            "private_raw_sha256": sha256_file(raw_path),
+            "private_raw_sha256": raw_sha,
             "processing_stats": stats,
             "current_asset": str(cur_path.relative_to(REPO_ROOT)).replace("\\", "/"),
             "gallery_files": {
@@ -399,8 +475,10 @@ def process_suits() -> list[dict]:
                 "cleaned_transparent": str(clean_trans_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
                 "candidate_wash": str(cand_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
                 "candidate_transparent": str(cand_sprite_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
+                "candidate_32px": str(cand32_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
                 "alt_gilt": str(alt_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
                 "scale_strip": str(strip_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
+                "scale_card_check": str(scale_card_out.relative_to(GALLERY_ROOT)).replace("\\", "/"),
             },
             "status": "AWAITING_OWNER_REVIEW",
         })
@@ -571,15 +649,20 @@ def main() -> int:
     maps = process_maps()
     relics = process_relics()
 
-    manifest = {
-        "gallery_version": "1.0.0",
-        "branch": "art/human-artist-review-gallery",
+    manifest = {}
+    if META_OUT.exists():
+        try:
+            manifest = json.loads(META_OUT.read_text(encoding="utf-8"))
+        except Exception:
+            manifest = {}
+    manifest.update({
+        "gallery_version": "1.1.0",
         "pipeline_policy": "Deterministic Pillow+NumPy only; zero AI redraws; untouched raws in private gitignored assets_raw_human/",
         "suits": suits,
         "characters_exp": chars,
         "maps": maps,
         "relics": relics,
-    }
+    })
     META_OUT.parent.mkdir(parents=True, exist_ok=True)
     with META_OUT.open("w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
