@@ -42,6 +42,7 @@ const TutorialAcademyModalScript := preload("res://scripts/ui/tutorial_academy_m
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const GlobalCampaignAtlas2DScript := preload("res://scripts/ui/global_campaign_atlas_2d.gd")
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
+const MusicDirectorScript := preload("res://scripts/core/music_director.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
@@ -176,6 +177,7 @@ var sfx_pool_idx: int = 0
 var sfx_cache: Dictionary = {}
 var bgm_cache: Dictionary = {}
 var _bgm_paths: Dictionary = {}
+var _music_director: RefCounted = null
 var _sfx_paths: Dictionary = {}
 var _sfx_aliases: Dictionary = {}
 var _sfx_missing: Dictionary = {}
@@ -887,7 +889,9 @@ func _update_battle_music_mix(delta: float) -> void:
 	var target_int := 0.0
 	var is_boss_stage := false
 	if is_instance_valid(_battle_3d_inst):
-		is_boss_stage = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)) >= 3 or str(_battle_3d_inst.active_stage_data.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR" or int(_battle_3d_inst.active_endless_ante) > 0
+		var sd_mix: Dictionary = _battle_3d_inst.active_stage_data
+		var boss_flag := bool(sd_mix.get("is_boss", false)) if sd_mix.has("is_boss") else (int(sd_mix.get("stage_idx", 0)) >= 3)
+		is_boss_stage = boss_flag or str(sd_mix.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR" or int(_battle_3d_inst.active_endless_ante) > 0
 		var t_sc := maxf(1.0, float(_battle_3d_inst.target_score))
 		var p_sc := float(_battle_3d_inst.player_score)
 		var a_sc := float(_battle_3d_inst.ai_score)
@@ -976,17 +980,24 @@ func _update_battle_music_mix(delta: float) -> void:
 				bp.volume_db = -80.0
 	_apply_battle_layer_volumes()
 
-func _get_stage_bgm_remix_profile(era_id: String, stage_idx: int, is_boss: bool) -> Dictionary:
+func _ensure_music_director() -> RefCounted:
+	if _music_director == null:
+		_music_director = MusicDirectorScript.new()
+	return _music_director
+
+func _get_stage_bgm_remix_profile(era_id: String, stage_idx: int, is_boss: bool, encounter_type: String = "DUEL", encounter_idx: int = -1) -> Dictionary:
+	var md := _ensure_music_director()
 	var era_key := ("era_" + era_id) if _has_bgm("era_" + era_id) else "battle_calm"
-	if is_boss or stage_idx >= 3:
+	if is_boss:
+		md.call("select_battle_opening_key", era_id, "BOSS", true, maxi(0, encounter_idx))
 		return {"pitch": 1.0, "vol_offset_db": 0.0, "calm_key": era_key, "epic_key": "battle_epic", "climax_key": "battle_boss"}
-	match stage_idx:
-		0:
-			return {"pitch": 0.96, "vol_offset_db": -1.0, "calm_key": era_key, "epic_key": "battle_calm", "climax_key": "battle_epic"}
-		1:
-			return {"pitch": 1.02, "vol_offset_db": 0.0, "calm_key": era_key, "epic_key": "battle_epic", "climax_key": "battle_climax"}
-		_:
-			return {"pitch": 1.05, "vol_offset_db": 0.5, "calm_key": "battle_epic" if _has_bgm("battle_epic") else era_key, "epic_key": era_key, "climax_key": "battle_climax"}
+	var eff_idx := encounter_idx if encounter_idx >= 0 else stage_idx
+	var calm_pick := str(md.call("select_battle_opening_key", era_id, encounter_type, false, eff_idx))
+	if not _has_bgm(calm_pick):
+		calm_pick = era_key
+	var pitch := 0.96 + float(eff_idx % 4) * 0.025
+	var epic_pick := "battle_epic" if (calm_pick != "battle_epic" and _has_bgm("battle_epic")) else era_key
+	return {"pitch": pitch, "vol_offset_db": -0.5 if (eff_idx % 2 == 0) else 0.0, "calm_key": calm_pick, "epic_key": epic_pick, "climax_key": "battle_climax"}
 
 func _fade_in_bgm_player(target_db: float, duration_sec: float = 0.35) -> void:
 	if is_instance_valid(_bgm_fade_tw) and _bgm_fade_tw.is_valid():
@@ -1000,9 +1011,10 @@ func _fade_in_bgm_player(target_db: float, duration_sec: float = 0.35) -> void:
 
 func _current_battle_bgm_sig() -> String:
 	if is_instance_valid(_battle_3d_inst):
-		return "%s|%d|%s" % [
+		return "%s|%d|%d|%s" % [
 			str(_battle_3d_inst.active_era.get("id", "")),
 			int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)),
+			int(_battle_3d_inst.active_stage_data.get("encounter_idx", -1)),
 			str(_battle_3d_inst.tutorial_mode),
 		]
 	return "default"
@@ -1046,7 +1058,9 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		_stop_battle_bgm_layers()
 	elif key == "region":
 		_stop_battle_bgm_layers()
-		var reg_key := ("era_" + active_region_era_id) if _has_bgm("era_" + active_region_era_id) else "map"
+		var reg_key := str(_ensure_music_director().call("select_region_map_key", active_region_era_id, true))
+		if not _has_bgm(reg_key):
+			reg_key = ("era_" + active_region_era_id) if _has_bgm("era_" + active_region_era_id) else "map"
 		var reg_stream: AudioStream = _get_bgm_stream(reg_key)
 		if reg_stream == null:
 			reg_stream = _get_bgm_stream("map")
@@ -1068,13 +1082,19 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		var is_boss_stage := false
 		var era_id := ""
 		var st_idx := 0
+		var enc_idx := -1
+		var enc_type := "DUEL"
 		var is_tut := false
 		if is_instance_valid(_battle_3d_inst):
-			is_boss_stage = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0)) >= 3 or str(_battle_3d_inst.active_stage_data.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR" or int(_battle_3d_inst.active_endless_ante) > 0
+			var sd_b: Dictionary = _battle_3d_inst.active_stage_data
+			var boss_b := bool(sd_b.get("is_boss", false)) if sd_b.has("is_boss") else (int(sd_b.get("stage_idx", 0)) >= 3)
+			is_boss_stage = boss_b or str(sd_b.get("contract_id", "")) == "SIDE_ACT_VI_SCRIBES_DOOR" or int(_battle_3d_inst.active_endless_ante) > 0
 			era_id = str(_battle_3d_inst.active_era.get("id", ""))
-			st_idx = int(_battle_3d_inst.active_stage_data.get("stage_idx", 0))
+			st_idx = int(sd_b.get("stage_idx", 0))
+			enc_idx = int(sd_b.get("encounter_idx", -1))
+			enc_type = str(sd_b.get("encounter_type", "BOSS" if is_boss_stage else "DUEL"))
 			is_tut = bool(_battle_3d_inst.tutorial_mode)
-		var rmx := _get_stage_bgm_remix_profile(era_id, st_idx, is_boss_stage)
+		var rmx := _get_stage_bgm_remix_profile(era_id, st_idx, is_boss_stage, enc_type, enc_idx)
 		var era_stream: AudioStream = null if (is_tut or era_id == "") else _get_bgm_stream(str(rmx["calm_key"]))
 		_battle_uses_era_bgm = (era_stream != null)
 		var calm_stream: AudioStream = era_stream if era_stream != null else _get_bgm_stream("battle_calm")
@@ -1118,7 +1138,10 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		if is_instance_valid(active_bp) and active_bp.stream != null:
 			active_bp.play(0.0)
 	else:
-		var target_stream: AudioStream = _get_bgm_stream(key)
+		var resolved_key := key
+		if key == "map":
+			resolved_key = str(_ensure_music_director().call("select_global_atlas_key"))
+		var target_stream: AudioStream = _get_bgm_stream(resolved_key)
 		if target_stream != null:
 			_stop_battle_bgm_layers()
 			bgm_player.pitch_scale = 1.0

@@ -1,6 +1,6 @@
 {
-  "gallery_version": "1.0.0",
-  "branch": "art/human-artist-review-gallery",
+  "gallery_version": "2.0.0",
+  "branch": "feat/campaign-overhaul-renaissance",
   "pipeline_policy": "Deterministic Pillow+NumPy only; zero AI redraws; untouched raws in private gitignored assets_raw_human/",
   "suits": [
     {
@@ -32,7 +32,7 @@
         "alt_gilt": "assets/suits/zalud_alt_gilt.png",
         "scale_strip": "assets/suits/zalud_scale_strip.png"
       },
-      "status": "AWAITING_OWNER_REVIEW"
+      "status": "Ready for Owner Review"
     },
     {
       "id": "zelen",
@@ -63,7 +63,7 @@
         "alt_gilt": "assets/suits/zelen_alt_gilt.png",
         "scale_strip": "assets/suits/zelen_scale_strip.png"
       },
-      "status": "AWAITING_OWNER_REVIEW"
+      "status": "Ready for Owner Review"
     },
     {
       "id": "cerven",
@@ -94,7 +94,7 @@
         "alt_gilt": "assets/suits/cerven_alt_gilt.png",
         "scale_strip": "assets/suits/cerven_scale_strip.png"
       },
-      "status": "AWAITING_OWNER_REVIEW"
+      "status": "Ready for Owner Review"
     },
     {
       "id": "gula",
@@ -125,7 +125,7 @@
         "alt_gilt": "assets/suits/gula_alt_gilt.png",
         "scale_strip": "assets/suits/gula_scale_strip.png"
       },
-      "status": "AWAITING_OWNER_REVIEW"
+      "status": "Ready for Owner Review"
     }
   ],
   "characters_exp": [
@@ -228,40 +228,58 @@
   ],
   "maps": [
     {
-      "id": "region_stredovek",
-      "title": "Medieval Europe (Stredovek)",
-      "source_asset": "assets/maps/region_stredovek.png",
-      "dimensions": [
-        1376,
-        768
-      ],
-      "current_review": "assets/maps/region_stredovek_current.jpg",
-      "audit_overlay": "assets/maps/region_stredovek_audit_overlay.jpg",
-      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
-    },
-    {
-      "id": "region_rim",
-      "title": "Imperial Rome (\u0158\u00edm)",
-      "source_asset": "assets/maps/region_rim.png",
-      "dimensions": [
-        1376,
-        768
-      ],
-      "current_review": "assets/maps/region_rim_current.jpg",
-      "audit_overlay": "assets/maps/region_rim_audit_overlay.jpg",
-      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
+      "id": "atlas_2d",
+      "title": "Global Historical Atlas (2D Animated Folio)",
+      "asset_path": "scripts/ui/global_campaign_atlas_2d.gd",
+      "sha256": "6eb5a7ec199fe3452ce1d773159621bb11b786a964349f7c09f327d2bf1569c5",
+      "status": "Ready for Owner Review",
+      "note": "Overhaul procedural 2D cartographic folio interconnecting all 5 eras",
+      "page": "atlas_2d.md"
     },
     {
       "id": "region_antika",
-      "title": "Ancient Egypt & Mediterranean (Antika)",
-      "source_asset": "assets/maps/region_antika.png",
-      "dimensions": [
-        1376,
-        768
-      ],
-      "current_review": "assets/maps/region_antika_current.jpg",
-      "audit_overlay": "assets/maps/region_antika_audit_overlay.jpg",
-      "status": "POLISH_CANDIDATE_PIN_ALIGNED"
+      "title": "Era I \u2014 Ancient Egypt & Greece",
+      "asset_path": "assets/ui/region_antika.png",
+      "sha256": "",
+      "status": "Needs Revision",
+      "note": "Sparse western Saharan border + paired live 2.5D Nile diorama",
+      "page": "region_antika.md"
+    },
+    {
+      "id": "region_rim",
+      "title": "Era II \u2014 Imperial Rome",
+      "asset_path": "assets/ui/region_rim.png",
+      "sha256": "",
+      "status": "Needs Revision",
+      "note": "Replace eastern anachronistic dome + paired live 2.5D Roman diorama",
+      "page": "region_rim.md"
+    },
+    {
+      "id": "region_stredovek",
+      "title": "Era III \u2014 Medieval Bohemia & Europe",
+      "asset_path": "assets/ui/region_stredovek.png",
+      "sha256": "",
+      "status": "Needs Revision",
+      "note": "Add NW/SE Bohemian forest engraving + 2.5D castle diorama",
+      "page": "region_stredovek.md"
+    },
+    {
+      "id": "region_objavy",
+      "title": "Era IV \u2014 Age of Piracy & Caribbean",
+      "asset_path": "assets/ui/region_objavy.png",
+      "sha256": "",
+      "status": "Approved",
+      "note": "3D interactive Pirate Ocean Map expanded cleanly to 10 stops",
+      "page": "region_objavy.md"
+    },
+    {
+      "id": "region_prohibicia",
+      "title": "Era V \u2014 1920s Prohibition America",
+      "asset_path": "assets/ui/region_prohibicia.png",
+      "sha256": "",
+      "status": "Approved",
+      "note": "Woodcut 1929 noir folio + live Art Deco dock diorama",
+      "page": "region_prohibicia.md"
     }
   ],
   "relics": {
@@ -349,5 +367,326 @@
         ]
       }
     ]
-  }
+  },
+  "relics_policy": {
+    "status": "Approved",
+    "locked": true,
+    "note": "Tabletop relics (TRELIC_*) are approved & frozen; zero visual redesign permitted."
+  },
+  "characters": [
+    {
+      "id": "antika_amenhotep",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Human paintover for sharper woodcut facial expression",
+      "page": "layers (1)",
+      "sha256": "205dc2ecfc5613cedf3ce7813f65b182753abdae9a37a0a19c3bb6568b4332c4"
+    },
+    {
+      "id": "antika_hypatia",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (0)",
+      "sha256": ""
+    },
+    {
+      "id": "antika_khaemwaset",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "7da65524e9f202ee1890b80faf46f40b10eee5598050b0ade37f518ca743650b"
+    },
+    {
+      "id": "antika_ramesses",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "2f912f1423e5e4384714d6efe6d96c8f2c37101a40a45b0e674193f6a8d54010"
+    },
+    {
+      "id": "exp_barnabas",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Revision",
+      "action": "Selective contour sharpening & woodcut de-gloss",
+      "page": "[exp_barnabas.md](exp_barnabas.md)",
+      "sha256": "3c14cacff1c155a1e9f0700c71e1e95df5f27f5f4aaae837986c73723675ddcb"
+    },
+    {
+      "id": "exp_barnacle_bob",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Revision",
+      "action": "Selective contour sharpening & woodcut de-gloss",
+      "page": "[exp_barnacle_bob.md](exp_barnacle_bob.md)",
+      "sha256": "467895bc4b210a78c75cb43fb7cfae861ee6be5bcbd0a712e7eab50c73a9e624"
+    },
+    {
+      "id": "exp_ptolemos",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Revision",
+      "action": "Selective contour sharpening & woodcut de-gloss",
+      "page": "[exp_ptolemos.md](exp_ptolemos.md)",
+      "sha256": "ee82cbee308360e34c79fd97b9e9ff8997e87855bf6ed9fb8b615fd4b76ae3ac"
+    },
+    {
+      "id": "exp_tommy_twohats",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Human Artist",
+      "action": "High AI-feel priority paint-over & 4-layer split",
+      "page": "[exp_tommy_twohats.md](exp_tommy_twohats.md)",
+      "sha256": "df1ca3417021df2269ba8aff80fd3d08498cd9f68bf2d8fe02824a801e92b03b"
+    },
+    {
+      "id": "exp_unnamed_scribe",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Revision",
+      "action": "Selective contour sharpening & woodcut de-gloss",
+      "page": "[exp_unnamed_scribe.md](exp_unnamed_scribe.md)",
+      "sha256": "a4d3ecb33dea5a32987c1e8e652739b62ef70b2c345c90273855a6acf9d80c3c"
+    },
+    {
+      "id": "exp_vaelen",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Revision",
+      "action": "Selective contour sharpening & woodcut de-gloss",
+      "page": "[exp_vaelen.md](exp_vaelen.md)",
+      "sha256": "4807d1a4d30ff94d0104ce9505071fcd63d224da2164e57b36c8d042b08a14da"
+    },
+    {
+      "id": "exp_vexillus",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Human Artist",
+      "action": "High AI-feel priority paint-over & 4-layer split",
+      "page": "[exp_vexillus.md](exp_vexillus.md)",
+      "sha256": "3ae7bf39a4b700d175185d8261151d755111cc75c5b143745903e0cad3a85ee7"
+    },
+    {
+      "id": "exp_zdislava",
+      "tier": "Expansion (2-layer)",
+      "status": "Needs Human Artist",
+      "action": "High AI-feel priority paint-over & 4-layer split",
+      "page": "[exp_zdislava.md](exp_zdislava.md)",
+      "sha256": "d2c56aeab644f9c6c81de7e587af9c5ca789b662b0a5cbf3c417d83e20e166d6"
+    },
+    {
+      "id": "objavy_anne_bonny",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "1a4fe56eeb0f86fc512545fc7f3b8bdbd7b25d54486650ee88b3ecedcc44d6b5"
+    },
+    {
+      "id": "objavy_bartholomew",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "60a9e050a6021612023b702872132cdbd0928e14598af0438ce587523be2c245"
+    },
+    {
+      "id": "objavy_calico",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "1d08270713ea2ea159be86d9159efec431dc7bc162b6f90cee1fd2fb6f2197fc"
+    },
+    {
+      "id": "objavy_norrington",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (0)",
+      "sha256": ""
+    },
+    {
+      "id": "prohibicia_capone",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "bcc88a37a4a70aaf5d65526e77b66efa6c16ba09f35c4804e322332b430501ff"
+    },
+    {
+      "id": "prohibicia_guzik",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "8d00d435349cdd70966f3780457694400e242133d8e96a259dee14671cb0a87b"
+    },
+    {
+      "id": "prohibicia_nitti",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "738a1a1187ce7978a45534ac9c476358ed0d8ae409495688a8a99207c636f139"
+    },
+    {
+      "id": "prohibicia_warden",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (0)",
+      "sha256": ""
+    },
+    {
+      "id": "rim_caesar",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "90e1d9f319932fa2342e0dc1485b00ff953da62c94f1e91f904f76425a1af8c0"
+    },
+    {
+      "id": "rim_cassius",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "1b621f33fba49b8ba7d732350c643a9861128bde22193762cbca4427b7b6865d"
+    },
+    {
+      "id": "rim_crixus",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "81907b3a5df91060e4686481285e2cc244d45b1563678e816980a4c36f247c72"
+    },
+    {
+      "id": "rim_flavius",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (0)",
+      "sha256": ""
+    },
+    {
+      "id": "stredovek_bohus",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "38f3a5a5ea8d3357ce6dd0b939be36d9d6a7e355667bfff26d760c6e23516b2c"
+    },
+    {
+      "id": "stredovek_enrico",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (0)",
+      "sha256": ""
+    },
+    {
+      "id": "stredovek_jindrich",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "4f8557f8c033cc608b07f56c6fa7306d612ee264133baaa95a147dbd9345e407"
+    },
+    {
+      "id": "stredovek_karel",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (1)",
+      "sha256": "d674d6fcfb9694e15aebef1018a247ee5df2da7907b179f5e799a6e57823a7da"
+    },
+    {
+      "id": "theodoric",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Core 4-layer woodcut cutout verified; preserve silhouette",
+      "page": "layers (0)",
+      "sha256": ""
+    }
+  ],
+  "comics": [
+    {
+      "comic_id": "COMIC_ERA5_INTRO",
+      "panel_num": 2,
+      "priority": "HIGH",
+      "bg_mean_luminance": 27.6,
+      "mid_mean_luminance": 53.5,
+      "compare_img": "../assets/comics/COMIC_ERA5_INTRO_p2_compare.png",
+      "bg_sha256": "f9c7f2def0f56379039f9260084063c662fb57b448497ba88d705bd61fa77ab8",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_EPILOGUE_THRONE",
+      "panel_num": 1,
+      "priority": "HIGH",
+      "bg_mean_luminance": 33.7,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_EPILOGUE_THRONE_p1_compare.png",
+      "bg_sha256": "9d47b23c8b323356a2b01d3520d09be73ea1090de353c108efb4412e9a7adbe9",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_ERA5_INTRO",
+      "panel_num": 1,
+      "priority": "HIGH",
+      "bg_mean_luminance": 33.7,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_ERA5_INTRO_p1_compare.png",
+      "bg_sha256": "9d47b23c8b323356a2b01d3520d09be73ea1090de353c108efb4412e9a7adbe9",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_CITY_VENICE",
+      "panel_num": 2,
+      "priority": "HIGH",
+      "bg_mean_luminance": 35.1,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_CITY_VENICE_p2_compare.png",
+      "bg_sha256": "7c7e924b92140c74beb268ac9e8c210aa2666fc2390a21c1107e9e1f0337cc06",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_CITY_ALCATRAZ",
+      "panel_num": 2,
+      "priority": "HIGH",
+      "bg_mean_luminance": 35.6,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_CITY_ALCATRAZ_p2_compare.png",
+      "bg_sha256": "69e619a950018cd2e162b3b2123f15a773a984fab0f91284b8f1c8af8389e279",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_EPILOGUE_DEATH",
+      "panel_num": 3,
+      "priority": "HIGH",
+      "bg_mean_luminance": 38.7,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_EPILOGUE_DEATH_p3_compare.png",
+      "bg_sha256": "54ebc32fb227daf3aeeb3e38d7642cc467a476e01da2ff0f531e10a03fc52800",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_ERA2_WIN",
+      "panel_num": 3,
+      "priority": "HIGH",
+      "bg_mean_luminance": 40.4,
+      "mid_mean_luminance": 39.4,
+      "compare_img": "../assets/comics/COMIC_ERA2_WIN_p3_compare.png",
+      "bg_sha256": "522f82d00813e9b0b57a622778bd1cdf4e29d596b7eea5d61b4256991ca219c5",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_FLASHBACK_DEBT_LEDGER",
+      "panel_num": 3,
+      "priority": "MEDIUM",
+      "bg_mean_luminance": 45.7,
+      "mid_mean_luminance": 53.3,
+      "compare_img": "../assets/comics/COMIC_FLASHBACK_DEBT_LEDGER_p3_compare.png",
+      "bg_sha256": "2e9c68c1456df85023d63a7c9c8f8537ef359a4eac13dcecd557aa3729b9fbfe",
+      "status": "Ready for Owner Review"
+    }
+  ]
 }

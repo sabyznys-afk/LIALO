@@ -961,14 +961,14 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 
 	if l0_tex != null:
 		var tr0 := _make_layer_tex_rect(l0_tex, false)
-		_apply_panel_grade(tr0, 0.0, 0.0)
+		_apply_panel_grade(tr0, 0.0, 0.0, 0.14)
 		art_clip.add_child(tr0)
 		stack.append({"node": tr0, "depth": 0.35, "base_pos": Vector2.ZERO, "kb_zoom": 1.045, "kind": "L0"})
 
 		if l1_tex != null:
 			var tr1 := _make_layer_tex_rect(l1_tex, false)
 			if _sh_panel_grade != null and not _is_headless:
-				_apply_panel_grade(tr1, 0.0042, 1.7 + float(pi) * 0.2)
+				_apply_panel_grade(tr1, 0.0042, 1.7 + float(pi) * 0.2, 0.24)
 			elif _sh_puppet_sway != null and not _is_headless:
 				var sm := ShaderMaterial.new()
 				sm.shader = _sh_puppet_sway
@@ -1007,7 +1007,7 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 	return stack
 
 
-func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float) -> void:
+func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float, shadow_lift: float = 0.14) -> void:
 	if _sh_panel_grade == null or _is_headless:
 		return
 	var gm := ShaderMaterial.new()
@@ -1020,6 +1020,7 @@ func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float) -> 
 	gm.set_shader_parameter("u_tint", Color(1.03, 0.98, 0.88) if sep > 0.1 else Color(1.04, 1.02, 0.97))
 	gm.set_shader_parameter("u_contrast", 1.06 if tpl == "MID_BATTLE_CUTIN" else 1.0)
 	gm.set_shader_parameter("u_desat", 0.0 if tpl == "MID_BATTLE_CUTIN" else 0.06)
+	gm.set_shader_parameter("u_shadow_lift", shadow_lift)
 	tr.material = gm
 	tr.set_meta("grade_mat", gm)
 	_grade_mats.append(gm)

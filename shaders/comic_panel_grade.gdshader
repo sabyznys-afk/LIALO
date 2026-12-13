@@ -12,6 +12,7 @@ uniform vec4 u_tint : source_color = vec4(1.0, 0.97, 0.92, 1.0);
 uniform float u_sepia : hint_range(0.0, 1.0) = 0.0;
 uniform float u_contrast : hint_range(0.5, 1.6) = 1.04;
 uniform float u_ink_crush : hint_range(0.0, 0.3) = 0.03;   // deepens shadows toward walnut ink
+uniform float u_shadow_lift : hint_range(0.0, 0.45) = 0.0; // lifts crushed darks while protecting #120D08 ink strokes
 uniform float u_desat : hint_range(0.0, 1.0) = 0.10;
 uniform float u_grain : hint_range(0.0, 0.1) = 0.022;
 uniform float u_impact_invert : hint_range(0.0, 1.0) = 0.0;
@@ -42,6 +43,13 @@ void fragment() {
 	}
 	vec3 c = tex.rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
+
+	// Gentle shadow-lift clarity band: preserves deepest ink strokes (<0.04) while separating dark foliage & costumes.
+	if (u_shadow_lift > 0.001) {
+		float dark_band = smoothstep(0.035, 0.12, l) * (1.0 - smoothstep(0.24, 0.48, l));
+		c = mix(c, min(vec3(1.0), c + vec3(u_shadow_lift * 0.42, u_shadow_lift * 0.38, u_shadow_lift * 0.31)), dark_band);
+		l = dot(c, vec3(0.299, 0.587, 0.114));
+	}
 
 	// Shared LIALO grade: gentle desaturation, print contrast, walnut-ink shadows.
 	c = mix(c, vec3(l), u_desat);

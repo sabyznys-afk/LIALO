@@ -1,9 +1,12 @@
-# Campaign Maps Review (`region_stredovek`, `region_rim`, `region_antika`)
+# Global Atlas & All 5 Regional Campaign Maps
 
-Baseline inspection policy: Strong regional maps (`region_objavy.png`, `region_prohibicia.png`) are kept untouched. These three maps have concrete visual/historical defects identified in `CAMPAIGN_MAP_QUALITY_AUDIT.md` while requiring strict preservation of existing campaign pin pixel coordinates in `regional_map_25d.gd`.
+**Status Key:** `Approved` | `Ready for Owner Review` | `Needs Human Artist` | `Needs Revision` | `Rejected` | `Production Integrated`
 
-| Map | Era | Primary Issue | Recommendation | Page |
+| Map | Historical Era | Status | Technical / Artistic Notes | Page |
 |---|---|---|---|---|
-| `region_stredovek.png` | Medieval Europe | Large empty NW/SE parchment voids, weak trade routes | Add woodcut tree clusters, trade trails & borders | [region_stredovek.md](region_stredovek.md) |
-| `region_rim.png` | Imperial Rome | Anachronistic domed Byzantine/Ottoman minaret silhouette on eastern border + inconsistent road hierarchy | Replace east landmark with Classical Roman aqueduct/basilica | [region_rim.md](region_rim.md) |
-| `region_antika.png` | Ancient Egypt | Sparse Western Desert quadrant | Add Saharan stippling, oasis caravan motifs & cartographic border | [region_antika.md](region_antika.md) |
+| `atlas_2d` | Global Historical Atlas (2D Animated Folio) | `Ready for Owner Review` | Overhaul procedural 2D cartographic folio interconnecting all 5 eras | [atlas_2d.md](atlas_2d.md) |
+| `region_antika` | Era I — Ancient Egypt & Greece | `Needs Revision` | Sparse western Saharan border + paired live 2.5D Nile diorama | [region_antika.md](region_antika.md) |
+| `region_rim` | Era II — Imperial Rome | `Needs Revision` | Replace eastern anachronistic dome + paired live 2.5D Roman diorama | [region_rim.md](region_rim.md) |
+| `region_stredovek` | Era III — Medieval Bohemia & Europe | `Needs Revision` | Add NW/SE Bohemian forest engraving + 2.5D castle diorama | [region_stredovek.md](region_stredovek.md) |
+| `region_objavy` | Era IV — Age of Piracy & Caribbean | `Approved` | 3D interactive Pirate Ocean Map expanded cleanly to 10 stops | [region_objavy.md](region_objavy.md) |
+| `region_prohibicia` | Era V — 1920s Prohibition America | `Approved` | Woodcut 1929 noir folio + live Art Deco dock diorama | [region_prohibicia.md](region_prohibicia.md) |

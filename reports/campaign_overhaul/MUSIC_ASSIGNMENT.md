@@ -39,3 +39,14 @@
 4. **Audio Bus & Performance Integrity:**
    - All streams load lazily through `GameAudio` / cached `bgm_cache` on demand (zero upfront bulk decode spike).
    - Preserves `Master` (`AudioEffectLimiter` `<= -0.49 dB`), `Music`, `SFX`, `Ambience`, `UI`, window-focus pause, and `GameAudio.duck_bgm()`.
+
+
+---
+
+## 3. Implemented Architecture (`scripts/core/music_director.gd` + `scripts/downpour_root.gd`)
+
+- Created `scripts/core/music_director.gd` (`class_name MusicDirector`) encoding all 11 verified `bgm_*.mp3` files plus `amb_tavern.wav` into `VERIFIED_BGM_PATHS` and `ERA_POOL_CONFIG`.
+- Wired `_ensure_music_director()` into `scripts/downpour_root.gd`:
+  - Global Atlas (`"map"`): delegates to `select_global_atlas_key()` (`bgm_campaign_map.mp3` alternating periodically with `bgm_battle_calm.mp3`).
+  - Regional Maps (`"region"`): delegates to `select_region_map_key(active_region_era_id, true)` playing the era's signature motif and recording history so subsequent duels rotate cleanly.
+  - Battles (`"battle"`): `_get_stage_bgm_remix_profile()` delegates to `select_battle_opening_key(era_id, encounter_type, is_boss, eff_idx)` with `HISTORY_LIMIT = 2` anti-repeat protection and `_current_battle_bgm_sig()` keyed on `encounter_idx`, preventing stage `3..8` encounters in the 10-encounter campaign from triggering boss music unless `is_boss == true` (preserving `verify_v043_player_experience.gd`'s legacy `stage_idx >= 3` invariant for backward compatibility).
