@@ -2878,16 +2878,7 @@ func _build_main_menu() -> void:
 	signs_box.add_theme_constant_override("separation", 18)
 	main_vbox.add_child(signs_box)
 
-	# Skryté zosúvateľné ovládanie zvuku v pravom hornom rohu lobby (rozbalí sa po kliknutí)
-	var audio_pill := _create_audio_control_pill()
-	audio_pill.anchor_left = 1.0
-	audio_pill.anchor_right = 1.0
-	audio_pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	audio_pill.offset_left = -126
-	audio_pill.offset_top = 14
-	audio_pill.offset_right = -18
-	audio_pill.offset_bottom = 56
-	menu_control.add_child(audio_pill)
+	# Top-right HUD audio pill removed in v0.5.1 (detailed audio controls live in Options menu)
 
 	lobby_options_btn = Button.new()
 	lobby_options_btn.text = _tr("OPTIONS", "NASTAVENÍ")
@@ -2949,29 +2940,7 @@ func _build_main_menu() -> void:
 	menu_control.add_child(legal_footer)
 
 	lobby_choreographer = LobbyChoreoScript.new()
-	lobby_splash_btn = Button.new()
-	lobby_splash_btn.anchor_left = 0.0
-	lobby_splash_btn.anchor_top = 1.0
-	lobby_splash_btn.anchor_bottom = 1.0
-	lobby_splash_btn.offset_left = 18
-	lobby_splash_btn.offset_top = -74
-	lobby_splash_btn.offset_right = 376
-	lobby_splash_btn.offset_bottom = -42
-	lobby_splash_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	LialoIcons.apply_button_icon(lobby_splash_btn, "cards", 14)
-	lobby_splash_btn.add_theme_font_size_override("font_size", 12)
-	lobby_splash_btn.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
-	lobby_splash_btn.add_theme_stylebox_override("normal", _make_pill_style(Color(0.09, 0.07, 0.05, 0.84), Color(0.76, 0.58, 0.24, 0.72), 1))
-	lobby_splash_btn.pressed.connect(func():
-		_play_sfx("card_hover", -9.0, 1.08)
-		if lobby_choreographer != null:
-			lobby_choreographer.pick_random_next()
-			_refresh_lobby_splash_btn()
-			if is_instance_valid(lobby_fx_canvas):
-				lobby_fx_canvas.queue_redraw()
-	)
-	menu_control.add_child(lobby_splash_btn)
-	_refresh_lobby_splash_btn()
+	# Bottom-left manual background button removed in v0.5.1 — LobbyCardChoreographer auto-rotates automatically
 
 	lobby_story_dev_btn = Button.new()
 	lobby_story_dev_btn.text = "DEV 2: LORE [F10]"
@@ -4394,6 +4363,13 @@ func _build_options_modal() -> void:
 				LialoI18n.set_language(nl)
 				Catalog.save_options(game_options)
 				_refresh_options_ui(true)
+			"difficulty":
+				var nd := str(value)
+				if nd in ["traveler", "classic", "master"]:
+					run_profile["campaign_difficulty"] = nd
+					Catalog.save_profile(run_profile)
+					_update_campaign_card(selected_era_idx)
+					_refresh_options_ui(false)
 			"fullscreen":
 				var fs := bool(value)
 				game_options["fullscreen"] = fs
@@ -4982,11 +4958,7 @@ func _pick_lobby_card_rank(seed_idx: int = -1) -> String:
 	return str(LOBBY_RANKS[randi() % LOBBY_RANKS.size()])
 
 func _refresh_lobby_splash_btn() -> void:
-	if not is_instance_valid(lobby_splash_btn) or lobby_choreographer == null:
-		return
-	var lang: String = str(game_options.get("language", "en"))
-	lobby_splash_btn.text = "%s  ▸" % lobby_choreographer.get_splash_badge_text(lang)
-	lobby_splash_btn.tooltip_text = _tr("Click to cycle 109 Lobby card choreographies", "Kliknutím přepneš na další ze 109 karetních animací v lobby")
+	pass
 
 func _update_lobby_card_animations(delta: float) -> void:
 	if lobby_intro_active:
@@ -6991,8 +6963,7 @@ func _build_3d_hud() -> void:
 	)
 	hbox.add_child(map_print_btn)
 
-	var map_audio := _create_audio_control_pill()
-	hbox.add_child(map_audio)
+	# World map top-right audio pill removed in v0.5.1 (managed via Options menu)
 
 	# Dedicated ornate wooden Shop plaque on Campaign Map (top-right, clear of top_panel & compass)
 	map_wooden_shop_sign = _create_wooden_sign(

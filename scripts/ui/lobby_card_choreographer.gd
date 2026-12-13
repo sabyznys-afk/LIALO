@@ -8,7 +8,7 @@ extends RefCounted
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
-const PHASE_DUR: float = 7.0
+const PHASE_DUR: float = 12.0
 
 const ENGINES: Array[String] = [
 	"solitaire",
