@@ -1812,11 +1812,11 @@ func _setup_3d_table_and_props() -> void:
 	_setup_epic_3d_tavern_environment()
 	_spawn_chandelier_volumetric_cone()
 
-	# Rekvizity na stole: zlatý svietnik, mešec florinov s mincami, zvonček kupca a dva duelistické meče!
-	_spawn_candle(Vector3(-1.02, 0.80, -0.52))
-	_spawn_mug(Vector3(0.96, 0.80, -0.46))
+	# [v0.5.3 B1] Zone 6 Outer Perimeter & Zone 3 Wager Bank props cleanly separated
+	_spawn_candle(Vector3(-1.14, 0.80, -0.54))
+	_spawn_mug(Vector3(1.10, 0.80, -0.44))
 	_spawn_table_dice_and_coins()
-	_spawn_tavern_shop_bell(Vector3(-0.92, 0.806, -0.14))
+	_spawn_tavern_shop_bell(Vector3(-0.92, 0.806, 0.14))
 
 	# Zdobená tmavá vkladaná hracia plocha (shader inlay: karmínovo-indigo súkno, mosadzné kruhy, bez nudnej zelenej!)
 	var felt := MeshInstance3D.new()
@@ -1836,10 +1836,10 @@ func _setup_3d_table_and_props() -> void:
 	add_child(felt)
 	_build_suit_astrolabe_and_rim()
 
-	# 3D Odpočívajúce duelové meče po bokoch stola (hráčov meč vpravo so skinom + súperov vľavo!)
+	# [v0.5.3 B1] Zone 5 Right Arsenal & Zone 2 Rival Weapons separated from OppEmberPhial & candle
 	player_sword_root = _build_3d_sword_mesh(active_sword_skin_id)
-	player_sword_root.position = Vector3(1.02, 0.822, 0.22)
-	player_sword_root.rotation_degrees = Vector3(0.0, 16.0, 0.0)
+	player_sword_root.position = Vector3(0.96, 0.822, 0.12)
+	player_sword_root.rotation_degrees = Vector3(0.0, 8.0, 0.0)
 	player_sword_root.set_meta("base_pos", player_sword_root.position)
 	player_sword_root.set_meta("base_scale", Vector3.ONE)
 	player_sword_root.set_meta("prop_id", "sword")
@@ -1848,12 +1848,12 @@ func _setup_3d_table_and_props() -> void:
 	add_child(player_sword_root)
 
 	opp_sword_root = _build_3d_sword_mesh("SWORD_CRIMSON")
-	opp_sword_root.position = Vector3(-0.38, 0.822, -0.74)
-	opp_sword_root.rotation_degrees = Vector3(0.0, 96.0, 0.0)
+	opp_sword_root.position = Vector3(0.0, 0.822, -0.72)
+	opp_sword_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 	_attach_prop_contact_shadow(opp_sword_root, Vector2(0.16, 0.62), 0.42, -0.004, Vector2(0.014, -0.010))
 	add_child(opp_sword_root)
 
-	# Jemný zlatý okruh na stole pre Peek (SPACE) okolo odhodenej kopy
+	# [v0.5.3 B1] Zone 1 Center Arena rings centered cleanly at (0, 0)
 	table_peek_mat = StandardMaterial3D.new()
 	table_peek_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	table_peek_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1861,7 +1861,7 @@ func _setup_3d_table_and_props() -> void:
 	table_peek_ring = MeshInstance3D.new()
 	var pt := TorusMesh.new(); pt.inner_radius = 0.34; pt.outer_radius = 0.365; pt.rings = 40; pt.ring_segments = 8
 	table_peek_ring.mesh = pt
-	table_peek_ring.position = Vector3(0.14, 0.822, 0.02)
+	table_peek_ring.position = Vector3(0.0, 0.822, 0.0)
 	table_peek_ring.scale = Vector3(1.0, 0.22, 1.0)
 	table_peek_ring.material_override = table_peek_mat
 	table_peek_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1876,7 +1876,7 @@ func _setup_3d_table_and_props() -> void:
 	var a_plane1 := PlaneMesh.new()
 	a_plane1.size = Vector2(1.48, 1.48)
 	table_arcane_outer.mesh = a_plane1
-	table_arcane_outer.position = Vector3(0.0, 0.815, 0.02)
+	table_arcane_outer.position = Vector3(0.0, 0.815, 0.0)
 	table_arcane_outer.material_override = _make_arrow_compass_ring_mat(Color(0.95, 0.74, 0.28, 0.78), 12.0, 0.65)
 	table_arcane_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	table_arcane_outer.visible = false
@@ -1886,7 +1886,7 @@ func _setup_3d_table_and_props() -> void:
 	var a_plane2 := PlaneMesh.new()
 	a_plane2.size = Vector2(0.86, 0.86)
 	table_arcane_inner.mesh = a_plane2
-	table_arcane_inner.position = Vector3(0.14, 0.8165, 0.02)
+	table_arcane_inner.position = Vector3(0.0, 0.8165, 0.0)
 	table_arcane_inner.material_override = _make_arrow_compass_ring_mat(Color(1.0, 0.84, 0.36, 0.92), 8.0, 1.25)
 	table_arcane_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	table_arcane_inner.visible = false
@@ -1912,9 +1912,9 @@ func _setup_3d_table_and_props() -> void:
 	purchased_table_items_root.position = Vector3.ZERO
 	add_child(purchased_table_items_root)
 
-	# 3D Komíniky zlatých a rubínových žetónov pri banku
+	# [v0.5.3 B1] Zone 5 Pot Chips & Zone 3 Draw Deck cleanly outside Astrolabe & Tray
 	table_pot_chips_root = Node3D.new()
-	table_pot_chips_root.position = Vector3(0.56, 0.816, -0.06)
+	table_pot_chips_root.position = Vector3(0.56, 0.816, -0.22)
 	add_child(table_pot_chips_root)
 	for st_i in range(3):
 		var col_chip := Color(0.64, 0.50, 0.22) if st_i % 2 == 0 else Color(0.48, 0.15, 0.13)
@@ -1930,9 +1930,8 @@ func _setup_3d_table_and_props() -> void:
 			table_pot_chips_root.add_child(cm)
 	MeshBatchHelper.merge_static_meshes(table_pot_chips_root, false)
 
-	# 3D Ťahací balíček (vľavo na stole) s Blender kartovým stojanom a Area3D kolíziou pre kliknutie myšou
 	draw_deck_root = Node3D.new()
-	draw_deck_root.position = Vector3(-0.46, 0.815, 0.04)
+	draw_deck_root.position = Vector3(-0.58, 0.815, 0.04)
 	draw_deck_root.set_meta("base_pos", draw_deck_root.position)
 	draw_deck_root.set_meta("base_scale", Vector3.ONE)
 	draw_deck_root.set_meta("prop_id", "deck")
@@ -2010,7 +2009,7 @@ func _setup_3d_table_and_props() -> void:
 
 	opp_phial_node = Node3D.new()
 	opp_phial_node.name = "OppEmberPhial"
-	opp_phial_node.position = Vector3(-0.62, 0.0, -0.68)
+	opp_phial_node.position = Vector3(-0.58, 0.0, -0.60)
 	opp_phial_node.scale = Vector3(0.92, 0.92, 0.92)
 	opp_phial_node.set_meta("base_pos", opp_phial_node.position)
 	opp_phial_node.set_meta("base_scale", opp_phial_node.scale)
@@ -2041,7 +2040,7 @@ func _setup_3d_table_and_props() -> void:
 
 	opp_relic_node = Node3D.new()
 	opp_relic_node.name = "OppRelicTotem"
-	opp_relic_node.position = Vector3(0.56, 0.0, -0.66)
+	opp_relic_node.position = Vector3(0.58, 0.0, -0.60)
 	opp_relic_node.scale = Vector3(1.12, 1.12, 1.12)
 	opp_relic_node.set_meta("base_pos", opp_relic_node.position)
 	opp_relic_node.set_meta("base_scale", opp_relic_node.scale)
@@ -2074,9 +2073,9 @@ func _setup_3d_table_and_props() -> void:
 	opp_relic_node.add_child(or_lbl)
 	opp_table_items_root.add_child(opp_relic_node)
 
-	# 3D Odhadzovací balíček (zväčšený uprostred stola, kam lietajú zahrané 3D karty)
+	# [v0.5.3 B1] Zone 1 Discard Pile centered at (0, 0) inside Astrolabe
 	discard_pile_root = Node3D.new()
-	discard_pile_root.position = Vector3(0.14, 0.816, -0.02)
+	discard_pile_root.position = Vector3(0.0, 0.816, 0.0)
 	discard_pile_root.scale = Vector3(1.38, 1.38, 1.38)
 	discard_pile_root.set_meta("base_pos", discard_pile_root.position)
 	discard_pile_root.set_meta("base_scale", discard_pile_root.scale)
@@ -2094,7 +2093,7 @@ func _setup_3d_table_and_props() -> void:
 	discard_pile_root.add_child(disc_area)
 
 	discard_mist_fx_root = Node3D.new()
-	discard_mist_fx_root.position = Vector3(0.14, 0.90, 0.02)
+	discard_mist_fx_root.position = Vector3(0.0, 0.90, 0.0)
 	discard_mist_fx_root.visible = false
 	add_child(discard_mist_fx_root)
 	var mp := CPUParticles3D.new()
@@ -2131,7 +2130,7 @@ func _setup_3d_table_and_props() -> void:
 	table_suit_label3d.outline_size = 6
 	table_suit_label3d.pixel_size = 0.0020
 	table_suit_label3d.rotation_degrees = Vector3(-78, 0, 0)
-	table_suit_label3d.position = Vector3(0.14, 0.84, -0.44)
+	table_suit_label3d.position = Vector3(0.0, 0.84, -0.45)
 	add_child(table_suit_label3d)
 
 	table_status_label3d = Label3D.new()
@@ -2143,9 +2142,9 @@ func _setup_3d_table_and_props() -> void:
 	table_status_label3d.position = Vector3(0.0, 0.96, -0.62)
 	add_child(table_status_label3d)
 
-	# 3D Alchymistická banka na stole pre "Magický Puf"
+	# [v0.5.3 B1] Zone 5 Ignition Phial clear of Astrolabe & Pot Chips
 	magic_puf_bottle = Node3D.new()
-	magic_puf_bottle.position = Vector3(0.76, 0.815, 0.34)
+	magic_puf_bottle.position = Vector3(0.66, 0.815, 0.16)
 	magic_puf_bottle.set_meta("base_pos", magic_puf_bottle.position)
 	magic_puf_bottle.set_meta("base_scale", Vector3.ONE)
 	magic_puf_bottle.set_meta("prop_id", "phial")
@@ -3225,7 +3224,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 
 	astrolabe_root = Node3D.new()
 	astrolabe_root.name = "SuitAstrolabe"
-	astrolabe_root.position = Vector3(0.14, 0.817, 0.02)
+	astrolabe_root.position = Vector3(0.0, 0.817, 0.0)
 	add_child(astrolabe_root)
 
 	# Outer fixed brass ring + engraved tick studs
@@ -3343,28 +3342,43 @@ func _build_suit_astrolabe_and_rim() -> void:
 			bracket.add_child(nail)
 	MeshBatchHelper.merge_static_meshes(rim_batch, false)
 
-	# --- Carved Oak & Brass Relic Altar Tray on the Table Left ---
+	# --- [v0.5.3 B1] Carved Oak & Brass Wager Bank Tray (cleanly separated from Deck Shoe!) ---
 	var relic_tray := Node3D.new()
 	relic_tray.name = "RelicAltarTray"
-	relic_tray.position = Vector3(-0.62, 0.816, -0.10)
-	relic_tray.rotation_degrees.y = 14.0
+	relic_tray.position = Vector3(-0.84, 0.816, -0.26)
+	relic_tray.rotation_degrees.y = 8.0
 	add_child(relic_tray)
 	var tray_wood := Toon.mat(Color(0.22, 0.14, 0.09), "res://assets/table/wood.png", 0.008)
 	var tray_base := MeshInstance3D.new()
-	var tbm := BoxMesh.new(); tbm.size = Vector3(0.32, 0.014, 0.68)
+	var tbm := BoxMesh.new(); tbm.size = Vector3(0.28, 0.014, 0.34)
 	tray_base.mesh = tbm; tray_base.material_override = tray_wood
 	relic_tray.add_child(tray_base)
 	var tray_rim := MeshInstance3D.new()
-	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.016, 0.70)
+	var trm := BoxMesh.new(); trm.size = Vector3(0.30, 0.016, 0.36)
 	tray_rim.mesh = trm; tray_rim.position.y = -0.006; tray_rim.material_override = dark_brass
 	relic_tray.add_child(tray_rim)
-	for cz in [-0.32, 0.32]:
-		for cx_t in [-0.14, 0.14]:
+	for cz in [-0.15, 0.15]:
+		for cx_t in [-0.12, 0.12]:
 			var r_stud := MeshInstance3D.new()
-			var rsm := SphereMesh.new(); rsm.radius = 0.012; rsm.height = 0.014
+			var rsm := SphereMesh.new(); rsm.radius = 0.010; rsm.height = 0.012
 			r_stud.mesh = rsm; r_stud.position = Vector3(cx_t, 0.012, cz); r_stud.material_override = brass
 			relic_tray.add_child(r_stud)
 	MeshBatchHelper.merge_static_meshes(relic_tray, false)
+
+	# --- [v0.5.3 B1] Zone 4 Brass & Oak Front Relic Rail Dock ---
+	var relic_rail := Node3D.new()
+	relic_rail.name = "Zone4RelicRail"
+	relic_rail.position = Vector3(0.0, 0.814, 0.0)
+	add_child(relic_rail)
+	for side_s in [-1.0, 1.0]:
+		var rail_seg := MeshInstance3D.new()
+		var rbm := BoxMesh.new(); rbm.size = Vector3(0.42, 0.010, 0.12)
+		rail_seg.mesh = rbm
+		rail_seg.material_override = tray_wood
+		rail_seg.position = Vector3(side_s * 0.68, 0.004, 0.42)
+		rail_seg.rotation_degrees.y = -side_s * 18.0
+		relic_rail.add_child(rail_seg)
+	MeshBatchHelper.merge_static_meshes(relic_rail, false)
 
 func _trigger_suit_pulse(power: float = 1.0) -> void:
 	suit_pulse_age = 0.0
@@ -3568,6 +3582,11 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			cam_spring.rot_vel_deg.z += dir * (14.0 + 6.0 * float(mini(cnt, 4)))
 
 	if PowerCardShowcase.CARD_META.has(pid) and not skip_power_showcase:
+		# [v0.5.3 B2] Accelerate any active overlapping PowerCardShowcase on chain plays & apply battle_speed_mult
+		for p_arr in _power_vfx_pool.values():
+			for p_cand in p_arr:
+				if is_instance_valid(p_cand) and (p_cand as PowerCardShowcase).visible:
+					(p_cand as PowerCardShowcase).set_speed(clampf(battle_speed_mult * 2.5, 2.0, 4.0))
 		var meta_p: Dictionary = PowerCardShowcase.CARD_META[pid]
 		var accent_c: Color = meta_p.get("accent", lead.get("accent", Color(1.0, 0.84, 0.32)))
 		Fx.shard_burst(self, impact_pos, accent_c, 12, 0.52)
@@ -3587,6 +3606,7 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 		if card_vfx != null:
 			if tavern_reality_shift != null:
 				card_vfx.set_reality_shift_controller(tavern_reality_shift)
+			card_vfx.set_speed(battle_speed_mult)
 			card_vfx.recycle_for_battle_fx(to_local(impact_pos), to_local(rival_pos), false)
 		else:
 			card_vfx = PowerCardShowcase.new()
@@ -3597,6 +3617,7 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
 				emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
 			)
+			card_vfx.set_speed(battle_speed_mult)
 			card_vfx.setup_battle_fx(to_local(impact_pos), to_local(rival_pos), pid, false)
 			pooled_arr.append(card_vfx)
 			_power_vfx_pool[pid] = pooled_arr
@@ -4683,13 +4704,13 @@ func _spawn_tavern_shop_bell(pos: Vector3) -> void:
 	tavern_bell_root.add_child(b_area)
 
 func _spawn_table_dice_and_coins() -> void:
-	# Kožený mešec florinov, komíniky razených mincí & klikateľné kostené kocky (interaktívne krčmové rekvizity!)
+	# [v0.5.3 B1] Zone 3 Wager Bank: coins & bone dice seated cleanly atop RelicAltarTray
 	tavern_coins_root = Node3D.new()
-	tavern_coins_root.position = Vector3(-0.72, 0.816, -0.32)
+	tavern_coins_root.position = Vector3(-0.88, 0.824, -0.30)
 	tavern_coins_root.set_meta("base_pos", tavern_coins_root.position)
 	tavern_coins_root.set_meta("base_scale", Vector3.ONE)
 	tavern_coins_root.set_meta("prop_id", "coins")
-	_attach_prop_contact_shadow(tavern_coins_root, Vector2(0.34, 0.26), 0.44, 0.004, Vector2(0.014, -0.010))
+	_attach_prop_contact_shadow(tavern_coins_root, Vector2(0.26, 0.22), 0.40, 0.004, Vector2(0.012, -0.008))
 	add_child(tavern_coins_root)
 
 	RelicMesh.build_coins_pouch_meshes(tavern_coins_root)
@@ -4698,15 +4719,14 @@ func _spawn_table_dice_and_coins() -> void:
 	c_area.name = "TavernCoinsArea"
 	var c_col := CollisionShape3D.new()
 	var c_box := BoxShape3D.new()
-	c_box.size = Vector3(0.28, 0.16, 0.20)
+	c_box.size = Vector3(0.24, 0.16, 0.18)
 	c_col.shape = c_box
-	c_col.position = Vector3(0.02, 0.05, 0.0)
+	c_col.position = Vector3(0.01, 0.05, 0.0)
 	c_area.add_child(c_col)
 	tavern_coins_root.add_child(c_area)
 
-	# Dve vyrezávané kostené kocky vedľa mešca (klikateľné pre hod kockami!)
 	tavern_dice_root = Node3D.new()
-	tavern_dice_root.position = Vector3(-0.52, 0.832, -0.26)
+	tavern_dice_root.position = Vector3(-0.78, 0.836, -0.20)
 	tavern_dice_root.set_meta("base_pos", tavern_dice_root.position)
 	tavern_dice_root.set_meta("base_scale", Vector3.ONE)
 	tavern_dice_root.set_meta("prop_id", "dice")
@@ -5192,7 +5212,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	card_root.set_meta("card_class_id", ed_id)
 	card_root.set_meta("is_power_card", is_power)
 
-	# Rámik a telo karty (Knight = hrubší kovový plát + rohy se nýty, Mage = arkánové halo, Thief = stínove halo)
+	# [v0.5.3 WS6-B] Refined beveled brass/walnut card rim & soft woodcut ink border (preserves PowerClassMedallion & BigClassEmblem3D names)
 	var rim := MeshInstance3D.new()
 	rim.name = "CardRimMesh"
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -5202,12 +5222,13 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	var rim_key := "knight" if is_knight_plate else ("mage" if is_mage_aura else "std")
 	if not _shared_card_rim_meshes.has(rim_key):
 		var rbox := BoxMesh.new()
-		rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.194), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.284), 0.0086 if is_knight_plate else (0.0055 if is_mage_aura else 0.004))
+		rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.197), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.287), 0.0086 if is_knight_plate else (0.0058 if is_mage_aura else 0.0050))
 		_shared_card_rim_meshes[rim_key] = rbox
 	rim.mesh = _shared_card_rim_meshes[rim_key] as BoxMesh
-	rim.position = Vector3(0.0, 0.0, -0.0024 if is_knight_plate else (-0.0022 if is_mage_aura else 0.0))
-	var rim_col := Color(0.56, 0.60, 0.66) if is_knight_plate else (Color(0.36, 0.48, 0.68) if is_mage_aura else (Color(0.24, 0.46, 0.36) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col)))
-	var rim_emit := acc_col * (0.16 if is_mage_aura else 0.12) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
+	rim.position = Vector3(0.0, 0.0, -0.0024 if is_knight_plate else (-0.0022 if is_mage_aura else -0.0014))
+	var std_front_brass := Color(0.58, 0.45, 0.24)
+	var rim_col := Color(0.56, 0.60, 0.66) if is_knight_plate else (Color(0.36, 0.48, 0.68) if is_mage_aura else (Color(0.24, 0.46, 0.36) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else (std_front_brass if face_up else back_border_col))))
+	var rim_emit := acc_col * (0.14 if is_mage_aura else 0.10) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
 	if is_knight_plate:
 		var k_rim_mat := Toon.pbr(rim_col, "", 0.16, 0.92, Vector2.ONE, Color(0.46, 0.54, 0.64), 0.08)
 		rim.material_override = k_rim_mat
@@ -5251,19 +5272,20 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	if face_up and shader_ed_id > 0 and not is_mist_hidden:
 		Fx.attach_card_class_aura(card_root, shader_ed_id, acc_col)
 
-	# Jemný kontaktný tieň pod kartou (dynamicky sa zväčšuje a zjemňuje pri nadvihnutí)
+	# [v0.5.3 WS6-B] Soft feathered table contact shadow instead of harsh black box
 	var c_shadow := MeshInstance3D.new()
 	c_shadow.name = "ContactShadow"
 	if _shared_card_shadow_quad == null:
 		_shared_card_shadow_quad = QuadMesh.new()
-		_shared_card_shadow_quad.size = Vector2(0.205, 0.295)
+		_shared_card_shadow_quad.size = Vector2(0.232, 0.324)
 	c_shadow.mesh = _shared_card_shadow_quad
-	c_shadow.position = Vector3(0.010, -0.012, -0.004)
+	c_shadow.position = Vector3(0.008, -0.010, -0.0045)
 	if _shared_card_shadow_mat == null:
 		_shared_card_shadow_mat = StandardMaterial3D.new()
 		_shared_card_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_shared_card_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_shared_card_shadow_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.42)
+		_shared_card_shadow_mat.albedo_texture = Fx.soft_tex()
+		_shared_card_shadow_mat.albedo_color = Color(0.02, 0.015, 0.01, 0.34)
 		_shared_card_shadow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	c_shadow.material_override = _shared_card_shadow_mat
 	c_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -5338,30 +5360,32 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			ed_lbl.position = Vector3(0.072, 0.116 if is_power else 0.112, 0.0046)
 			card_root.add_child(ed_lbl)
 			if is_power:
-				# #1 Prominent Sculpted 3D Class Medallion Crest (framed cleanly inside top-left corner)
+				# [v0.5.3 WS6-B] Sculpted Antique Brass Class Medallion Crest (preserves PowerClassMedallion & BigClassEmblem3D node names)
 				var med_disc := MeshInstance3D.new()
 				med_disc.name = "PowerClassMedallion"
 				var cyl := CylinderMesh.new()
-				cyl.top_radius = 0.023; cyl.bottom_radius = 0.025; cyl.height = 0.005
+				cyl.top_radius = 0.020; cyl.bottom_radius = 0.022; cyl.height = 0.004
 				med_disc.mesh = cyl
 				med_disc.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-				med_disc.position = Vector3(-0.058, 0.102, 0.0044)
+				med_disc.position = Vector3(-0.060, 0.104, 0.0042)
 				var m_mat := StandardMaterial3D.new()
-				m_mat.albedo_color = Color(0.06, 0.045, 0.04)
+				m_mat.albedo_color = Color(0.11, 0.08, 0.055)
 				m_mat.emission_enabled = true
-				m_mat.emission = cls_bright * 0.36
-				m_mat.roughness = 0.25; m_mat.metallic = 0.82
+				m_mat.emission = cls_bright * 0.24
+				m_mat.roughness = 0.22; m_mat.metallic = 0.86
 				med_disc.material_override = m_mat
 				card_root.add_child(med_disc)
 
 				var med_ring := MeshInstance3D.new()
 				var tring := TorusMesh.new()
-				tring.inner_radius = 0.020; tring.outer_radius = 0.025
+				tring.inner_radius = 0.0175; tring.outer_radius = 0.0215
 				med_ring.mesh = tring
 				med_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-				med_ring.position = Vector3(-0.058, 0.102, 0.0056)
+				med_ring.position = Vector3(-0.060, 0.104, 0.0052)
 				var r_mat := StandardMaterial3D.new()
-				r_mat.albedo_color = cls_bright; r_mat.emission_enabled = true; r_mat.emission = cls_bright * 0.65
+				r_mat.albedo_color = Color(0.84, 0.66, 0.30).lerp(cls_bright, 0.35)
+				r_mat.metallic = 0.85; r_mat.roughness = 0.24
+				r_mat.emission_enabled = true; r_mat.emission = cls_bright * 0.32
 				med_ring.material_override = r_mat
 				card_root.add_child(med_ring)
 
@@ -5369,23 +5393,23 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 				big_emblem.name = "BigClassEmblem3D"
 				big_emblem.text = ed_sym.strip_edges()
 				big_emblem.font = df
-				big_emblem.modulate = cls_bright.lightened(0.24)
-				big_emblem.outline_modulate = Color(0.03, 0.02, 0.02)
-				big_emblem.outline_size = 9
-				big_emblem.font_size = 34 if ed_id == "KNIGHT" else 40
-				big_emblem.pixel_size = 0.00145
-				big_emblem.position = Vector3(-0.058, 0.100, 0.0085)
+				big_emblem.modulate = Color(0.96, 0.88, 0.68).lerp(cls_bright.lightened(0.18), 0.45)
+				big_emblem.outline_modulate = Color(0.05, 0.03, 0.02)
+				big_emblem.outline_size = 7
+				big_emblem.font_size = 28 if ed_id == "KNIGHT" else 32
+				big_emblem.pixel_size = 0.00138
+				big_emblem.position = Vector3(-0.060, 0.103, 0.0076)
 				card_root.add_child(big_emblem)
 
 				var pw_sub := Label3D.new()
-				pw_sub.text = _tr("★ WILD", "★ DIVOKÁ") if card_data.get("wild", false) else _tr("⚡ POWER", "⚡ MOCNÁ")
+				pw_sub.text = _tr("WILD", "DIVOKÁ") if card_data.get("wild", false) else _tr("POWER", "MOCNÁ")
 				pw_sub.font = df
-				pw_sub.modulate = LialoTheme.TEXT_GOLD
+				pw_sub.modulate = Color(0.86, 0.72, 0.40)
 				pw_sub.font_size = 11
 				pw_sub.outline_size = 5
 				pw_sub.pixel_size = 0.00102
 				pw_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				pw_sub.position = Vector3(0.080, 0.095, 0.0046)
+				pw_sub.position = Vector3(0.074, 0.095, 0.0046)
 				card_root.add_child(pw_sub)
 
 		# #15 Grand Seal (Bankai) & #28 Infusion Rune badges cleanly above bottom nameplate (zero overlap with +pts)
@@ -5714,19 +5738,19 @@ func _rebuild_relic_visuals() -> void:
 	if tutorial_mode:
 		return
 
-	# Spawn Owned Active Tabletop Relics (10 Buyable/Usable TRELIC_* 3D Models on Front-Right Table Arc!)
+	# [v0.5.3 B1] Zone 4 Relic Rail Slots cleanly along front-right & front-left arc
 	var df_tr := _get_font(true)
 	var trelic_arc_slots: Array[Vector3] = [
-		Vector3(0.28, 0.0, 0.56),
-		Vector3(0.47, 0.0, 0.48),
-		Vector3(0.66, 0.0, 0.38),
-		Vector3(0.84, 0.0, 0.26),
-		Vector3(0.36, 0.0, 0.72),
-		Vector3(0.56, 0.0, 0.66),
+		Vector3(0.46, 0.0, 0.48),
+		Vector3(0.64, 0.0, 0.44),
+		Vector3(0.82, 0.0, 0.36),
+		Vector3(0.96, 0.0, 0.34),
+		Vector3(0.38, 0.0, 0.64),
+		Vector3(0.58, 0.0, 0.62),
 		Vector3(0.76, 0.0, 0.54),
-		Vector3(0.94, 0.0, 0.40),
-		Vector3(0.14, 0.0, 0.64),
-		Vector3(-0.14, 0.0, 0.64),
+		Vector3(0.94, 0.0, 0.48),
+		Vector3(0.24, 0.0, 0.62),
+		Vector3(0.10, 0.0, 0.66),
 	]
 	for ti in range(mini(run_table_relics.size(), Catalog.MAX_ACTIVE_RELICS)):
 		var tid: String = str(run_table_relics[ti])
@@ -5801,14 +5825,14 @@ func _rebuild_relic_visuals() -> void:
 		if table_relic_rack_root:
 			var ped := Node3D.new()
 			var relic_arc_slots: Array[Vector3] = [
-				Vector3(-0.34, 0.0, 0.56),
-				Vector3(-0.50, 0.0, 0.44),
-				Vector3(-0.73, 0.0, 0.42),
-				Vector3(-0.87, 0.0, 0.27),
-				Vector3(-0.96, 0.0, 0.09),
-				Vector3(-0.46, 0.0, 0.72),
-				Vector3(-0.67, 0.0, 0.67),
-				Vector3(-0.91, 0.0, 0.50),
+				Vector3(-0.46, 0.0, 0.48),
+				Vector3(-0.64, 0.0, 0.44),
+				Vector3(-0.82, 0.0, 0.36),
+				Vector3(-0.96, 0.0, 0.30),
+				Vector3(-0.36, 0.0, 0.64),
+				Vector3(-0.56, 0.0, 0.62),
+				Vector3(-0.74, 0.0, 0.54),
+				Vector3(-0.92, 0.0, 0.46),
 			]
 			var slot_base: Vector3 = relic_arc_slots[i % relic_arc_slots.size()]
 			var row_idx: int = int(i / relic_arc_slots.size())
@@ -11831,7 +11855,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		hover_inspect_panel.visible = false
 	if magic_puf_bottle:
 		magic_puf_bottle.visible = puf_revealed
-		magic_puf_bottle.position = Vector3(0.56, 0.815, 0.14)
+		magic_puf_bottle.position = Vector3(0.66, 0.815, 0.16)
+		magic_puf_bottle.set_meta("base_pos", magic_puf_bottle.position)
 		magic_puf_bottle.rotation_degrees = Vector3.ZERO
 		magic_puf_bottle.scale = Vector3.ONE
 	if player_score_lbl:
@@ -12695,30 +12720,36 @@ func set_duel_wager(w_type: String, silent: bool = false) -> void:
 
 	if is_instance_valid(player_sword_root):
 		if active_wager_type == "SWORD":
-			player_sword_root.position = Vector3(-0.56, 0.824, 0.44)
-			player_sword_root.rotation_degrees = Vector3(0.0, 82.0, 0.0)
+			player_sword_root.position = Vector3(0.0, 0.824, 0.50)
+			player_sword_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 			player_sword_root.set_meta("base_pos", player_sword_root.position)
 			if is_instance_valid(wager_3d_ring):
 				wager_3d_ring.visible = true
-				wager_3d_ring.position = Vector3(-0.56, 0.822, 0.44)
+				wager_3d_ring.position = Vector3(0.0, 0.822, 0.50)
 				if wager_3d_ring.material_override is ShaderMaterial:
 					(wager_3d_ring.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(1.0, 0.24, 0.20, 0.86))
 				elif wager_3d_ring.material_override is StandardMaterial3D:
 					(wager_3d_ring.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.24, 0.20, 0.82)
 			if not silent:
-				Fx.ring(self, to_global(Vector3(-0.56, 0.822, 0.44)), Color(1.0, 0.24, 0.18), 0.38, 0.45, 0.09, 2.2, 8.0)
+				Fx.ring(self, to_global(Vector3(0.0, 0.822, 0.50)), Color(1.0, 0.24, 0.18), 0.38, 0.45, 0.09, 2.2, 8.0)
 				table_status_label3d.text = _tr("BLOOD OATH: Sword staked!", "KRVAVÁ PŘÍSAHA: Vsazen meč!")
 		else:
-			player_sword_root.position = Vector3(1.02, 0.822, 0.22)
-			player_sword_root.rotation_degrees = Vector3(0.0, 16.0, 0.0)
+			player_sword_root.position = Vector3(0.96, 0.822, 0.12)
+			player_sword_root.rotation_degrees = Vector3(0.0, 8.0, 0.0)
 			player_sword_root.set_meta("base_pos", player_sword_root.position)
 			if is_instance_valid(wager_3d_ring):
-				wager_3d_ring.visible = (active_wager_type == "GOLD")
-				wager_3d_ring.position = Vector3(-0.24, 0.822, -0.34)
+				wager_3d_ring.visible = (active_wager_type == "GOLD" or active_wager_type == "ITEM")
+				var anchor_pos := Vector3(0.66, 0.821, 0.16) if active_wager_type == "ITEM" else Vector3(-0.88, 0.830, -0.30)
+				if active_wager_type == "GOLD" and is_instance_valid(tavern_coins_root):
+					anchor_pos = tavern_coins_root.position + Vector3(0.0, 0.006, 0.0)
+				elif active_wager_type == "ITEM" and is_instance_valid(magic_puf_bottle):
+					anchor_pos = magic_puf_bottle.position + Vector3(0.0, 0.006, 0.0)
+				wager_3d_ring.position = anchor_pos
+				var ring_col := Color(0.84, 0.52, 1.0, 0.78) if active_wager_type == "ITEM" else Color(1.0, 0.84, 0.24, 0.72)
 				if wager_3d_ring.material_override is ShaderMaterial:
-					(wager_3d_ring.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(1.0, 0.84, 0.24, 0.72))
+					(wager_3d_ring.material_override as ShaderMaterial).set_shader_parameter("ring_color", ring_col)
 				elif wager_3d_ring.material_override is StandardMaterial3D:
-					(wager_3d_ring.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.84, 0.24, 0.65)
+					(wager_3d_ring.material_override as StandardMaterial3D).albedo_color = ring_col
 			if not silent:
 				table_status_label3d.text = (_tr("Coin Wager (%dg) staked!", "Sázka mincí (%dg)!") % wager_gold_amount) if active_wager_type == "GOLD" else _tr("Phial Wager staked!", "Vsazena baňka IGNIS!")
 	_refresh_wager_indicator_ui()
@@ -19538,18 +19569,18 @@ func _build_mist_guess_modal() -> void:
 	mist_guess_modal.anchor_bottom = 0.5
 	mist_guess_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mist_guess_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
-	mist_guess_modal.custom_minimum_size = Vector2(720, 310)
-	mist_guess_modal.offset_left = -360
-	mist_guess_modal.offset_top = -155
-	mist_guess_modal.offset_right = 360
-	mist_guess_modal.offset_bottom = 155
+	mist_guess_modal.custom_minimum_size = Vector2(760, 368)
+	mist_guess_modal.offset_left = -380
+	mist_guess_modal.offset_top = -184
+	mist_guess_modal.offset_right = 380
+	mist_guess_modal.offset_bottom = 184
 	mist_guess_modal.z_index = 46
 	mist_guess_modal.visible = false
 	mist_guess_modal.clip_contents = true
-	mist_modal_sb = _make_plaque_style(Color(0.04, 0.06, 0.10, 0.96), Color(0.54, 0.88, 0.98), 16)
+	mist_modal_sb = _make_plaque_style(Color(0.055, 0.050, 0.045, 0.96), Color(0.84, 0.66, 0.30), 16)
 	mist_modal_sb.set_border_width_all(3)
 	mist_modal_sb.content_margin_left = 20; mist_modal_sb.content_margin_right = 20
-	mist_modal_sb.content_margin_top = 16; mist_modal_sb.content_margin_bottom = 18
+	mist_modal_sb.content_margin_top = 14; mist_modal_sb.content_margin_bottom = 16
 	mist_guess_modal.add_theme_stylebox_override("panel", mist_modal_sb)
 	hud_root.add_child(mist_guess_modal)
 
@@ -19648,32 +19679,72 @@ func _build_mist_guess_modal() -> void:
 	for bi in range(4):
 		var btn := Button.new()
 		btn.text = ""
-		btn.custom_minimum_size = Vector2(150, 182)
-		btn.pivot_offset = Vector2(75, 91)
+		btn.custom_minimum_size = Vector2(158, 228)
+		btn.pivot_offset = Vector2(79, 114)
 		btn.focus_mode = Control.FOCUS_NONE
+		btn.clip_contents = true
 
-		var card_vb := VBoxContainer.new()
-		card_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		card_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		card_vb.add_theme_constant_override("separation", 8)
-		card_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(card_vb)
+		# [v0.5.3 WS6-A] Full illustrated LIALO playing card texture instead of blank walnut rectangle
+		var art_tex_rect := TextureRect.new()
+		art_tex_rect.name = "MistCardArtRect"
+		art_tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art_tex_rect.offset_left = 5; art_tex_rect.offset_top = 5
+		art_tex_rect.offset_right = -5; art_tex_rect.offset_bottom = -28
+		art_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art_tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(art_tex_rect)
+
+		var badge_band := PanelContainer.new()
+		badge_band.name = "MistCardLabelBand"
+		badge_band.anchor_left = 0.0; badge_band.anchor_right = 1.0
+		badge_band.anchor_top = 1.0; badge_band.anchor_bottom = 1.0
+		badge_band.offset_left = 4; badge_band.offset_right = -4
+		badge_band.offset_top = -32; badge_band.offset_bottom = -4
+		badge_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var band_sb := StyleBoxFlat.new()
+		band_sb.bg_color = Color(0.08, 0.055, 0.04, 0.94)
+		band_sb.corner_radius_bottom_left = 6; band_sb.corner_radius_bottom_right = 6
+		band_sb.content_margin_left = 6; band_sb.content_margin_right = 6
+		band_sb.content_margin_top = 2; band_sb.content_margin_bottom = 2
+		badge_band.add_theme_stylebox_override("panel", band_sb)
+		btn.add_child(badge_band)
+
+		var band_hb := HBoxContainer.new()
+		band_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		band_hb.add_theme_constant_override("separation", 5)
+		band_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_band.add_child(band_hb)
+
+		var suit_icon_tex := TextureRect.new()
+		suit_icon_tex.name = "MistSuitIcon"
+		suit_icon_tex.custom_minimum_size = Vector2(18, 18)
+		suit_icon_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		suit_icon_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		suit_icon_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		suit_icon_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		band_hb.add_child(suit_icon_tex)
 
 		var emblem := Control.new()
-		emblem.custom_minimum_size = Vector2(62, 62)
-		emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		emblem.custom_minimum_size = Vector2(54, 54)
+		emblem.anchor_left = 0.5; emblem.anchor_top = 0.42
+		emblem.anchor_right = 0.5; emblem.anchor_bottom = 0.42
+		emblem.offset_left = -27; emblem.offset_top = -27
+		emblem.offset_right = 27; emblem.offset_bottom = 27
 		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		emblem.set_meta("suit_id", "CERVEN")
+		emblem.visible = false
 		emblem.draw.connect(func(): _draw_mist_suit_emblem(emblem))
-		card_vb.add_child(emblem)
+		btn.add_child(emblem)
 
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_override("font", _get_font(true))
-		lbl.add_theme_font_size_override("font_size", 16)
-		card_vb.add_child(lbl)
+		lbl.add_theme_font_size_override("font_size", 13)
+		band_hb.add_child(lbl)
 
 		var ci := bi
 		btn.pressed.connect(func(): submit_mist_guess(ci))
@@ -19681,17 +19752,23 @@ func _build_mist_guess_modal() -> void:
 			if not mist_guess_open:
 				return
 			emit_signal("play_sfx_requested", "ui_hover")
+			if UiMotion.is_reduced_motion():
+				btn.scale = Vector2(1.03, 1.03)
+				return
 			var htw := btn.create_tween().set_parallel(true)
 			htw.tween_property(btn, "scale", Vector2(1.055, 1.055), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			htw.tween_property(btn, "position:y", -7.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		)
 		btn.mouse_exited.connect(func():
+			if UiMotion.is_reduced_motion():
+				btn.scale = Vector2.ONE
+				return
 			var htw := btn.create_tween().set_parallel(true)
 			htw.tween_property(btn, "scale", Vector2.ONE, 0.12)
 			htw.tween_property(btn, "position:y", 0.0, 0.12)
 		)
 		mist_guess_options_box.add_child(btn)
-		mist_guess_btn_rows.append({"btn": btn, "emblem": emblem, "lbl": lbl})
+		mist_guess_btn_rows.append({"btn": btn, "emblem": emblem, "lbl": lbl, "art": art_tex_rect, "suit_tex": suit_icon_tex})
 
 func _open_mist_guess_modal(true_card: Dictionary) -> void:
 	knight_mist_active = true
@@ -19736,19 +19813,33 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 
 	for i in range(mini(mist_guess_options.size(), mist_guess_btn_rows.size())):
 		var opt: Dictionary = mist_guess_options[i]
-		var sobj := _get_suit_obj(str(opt["suit"]))
+		var s_id := str(opt["suit"])
+		var r_id := str(opt["rank"])
+		var sobj := _get_suit_obj(s_id)
 		var row := mist_guess_btn_rows[i]
 		var btn: Button = row["btn"]
 		var emblem: Control = row["emblem"]
 		var lbl: Label = row["lbl"]
+		var art_rect := row.get("art") as TextureRect
+		var suit_tex_rect := row.get("suit_tex") as TextureRect
 		var bcol: Color = sobj["col"]
-		lbl.text = "%s\n%s" % [str(opt["rname"]), str(sobj["name"])]
-		lbl.add_theme_color_override("font_color", bcol.lightened(0.55))
-		emblem.set_meta("suit_id", str(opt["suit"]))
+		lbl.text = "%s · %s" % [str(opt["rname"]), str(sobj["name"])]
+		lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78).lerp(bcol.lightened(0.45), 0.35))
+		var card_art_path := "res://assets/cards/%s_%s.png" % [s_id, r_id]
+		var card_tex: Texture2D = load(card_art_path) if ResourceLoader.exists(card_art_path) else null
+		if art_rect != null:
+			art_rect.texture = card_tex
+			art_rect.visible = (card_tex != null)
+		if suit_tex_rect != null:
+			var s_icon := LialoIcons.get_suit_texture(s_id, false)
+			suit_tex_rect.texture = s_icon
+			suit_tex_rect.visible = (s_icon != null)
+		emblem.visible = (card_tex == null)
+		emblem.set_meta("suit_id", s_id)
 		emblem.queue_redraw()
-		var btn_norm := LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, bcol, 2, 12, 8, 8)
+		var btn_norm := LialoTheme.make_panel_style(Color(0.11, 0.08, 0.055, 0.98), bcol.lerp(LialoTheme.BORDER_GOLD, 0.45), 2, 10, 4, 4)
 		var btn_hov := btn_norm.duplicate() as StyleBoxFlat
-		btn_hov.bg_color = Color(0.20, 0.16, 0.12, 0.98)
+		btn_hov.bg_color = Color(0.18, 0.13, 0.09, 0.99)
 		btn_hov.border_color = LialoTheme.BORDER_GOLD_BRIGHT
 		btn.add_theme_stylebox_override("normal", btn_norm)
 		btn.add_theme_stylebox_override("hover", btn_hov)
@@ -19756,27 +19847,35 @@ func _open_mist_guess_modal(true_card: Dictionary) -> void:
 		btn.pivot_offset = btn.custom_minimum_size * 0.5
 		btn.position.y = 0.0
 		btn.set_meta("base_x", btn.position.x)
-		btn.scale = Vector2(0.06, 0.94)
-		btn.modulate.a = 0.0
-		var btw := btn.create_tween().set_parallel(true)
-		btw.tween_interval(0.06 * float(i))
-		btw.chain().set_parallel(true)
-		btw.tween_property(btn, "modulate:a", 1.0, 0.18)
-		btw.tween_property(btn, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if UiMotion.is_reduced_motion():
+			btn.scale = Vector2.ONE
+			btn.modulate.a = 1.0
+		else:
+			btn.scale = Vector2(0.06, 0.94)
+			btn.modulate.a = 0.0
+			var btw := btn.create_tween().set_parallel(true)
+			btw.tween_interval(0.05 * float(i))
+			btw.chain().set_parallel(true)
+			btw.tween_property(btn, "modulate:a", 1.0, 0.16)
+			btw.tween_property(btn, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	mist_guess_open = true
 	if mist_guess_modal:
 		mist_guess_modal.visible = true
-		mist_guess_modal.offset_left = -360
-		mist_guess_modal.offset_top = -155
-		mist_guess_modal.offset_right = 360
-		mist_guess_modal.offset_bottom = 155
-		mist_guess_modal.pivot_offset = Vector2(360, 155)
-		mist_guess_modal.scale = Vector2(0.80, 0.80)
-		mist_guess_modal.modulate.a = 0.0
-		var mtw := mist_guess_modal.create_tween().set_parallel(true)
-		mtw.tween_property(mist_guess_modal, "modulate:a", 1.0, 0.18)
-		mtw.tween_property(mist_guess_modal, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		mist_guess_modal.offset_left = -380
+		mist_guess_modal.offset_top = -184
+		mist_guess_modal.offset_right = 380
+		mist_guess_modal.offset_bottom = 184
+		mist_guess_modal.pivot_offset = Vector2(380, 184)
+		if UiMotion.is_reduced_motion():
+			mist_guess_modal.scale = Vector2.ONE
+			mist_guess_modal.modulate.a = 1.0
+		else:
+			mist_guess_modal.scale = Vector2(0.84, 0.84)
+			mist_guess_modal.modulate.a = 0.0
+			var mtw := mist_guess_modal.create_tween().set_parallel(true)
+			mtw.tween_property(mist_guess_modal, "modulate:a", 1.0, 0.16)
+			mtw.tween_property(mist_guess_modal, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	emit_signal("play_sfx_requested", "ui_hover")
 
 func _timeout_mist_guess() -> void:

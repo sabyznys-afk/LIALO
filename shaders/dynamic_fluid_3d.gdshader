@@ -15,6 +15,8 @@ uniform vec4 rim_glow : source_color = vec4(1.0, 0.24, 0.28, 1.0);
 uniform vec4 ink_color : source_color = vec4(0.05, 0.02, 0.03, 1.0);
 uniform float meniscus_radius : hint_range(0.01, 1.0) = 0.029;
 uniform float viscosity : hint_range(0.2, 3.0) = 1.0;
+uniform float fill_amount : hint_range(0.0, 1.0) = 1.0;
+uniform vec4 tint_override : source_color = vec4(0.0, 0.0, 0.0, 0.0);
 
 varying vec2 v_local_xz;
 varying float v_crest;
@@ -36,13 +38,17 @@ void vertex() {
 	float hx = fluid_h(xz + vec2(eps, 0.0), time_sec);
 	float hz = fluid_h(xz + vec2(0.0, eps), time_sec);
 
-	VERTEX.y += h0;
+	VERTEX.xz *= mix(0.32, 1.0, sqrt(clamp(fill_amount, 0.0, 1.0)));
+	VERTEX.y += h0 - (1.0 - clamp(fill_amount, 0.0, 1.0)) * 0.14;
 	NORMAL = normalize(vec3(-(hx - h0) / eps, 1.0, -(hz - h0) / eps));
 	v_local_xz = xz;
 	v_crest = clamp(h0 / max(slosh_amp, 0.002), -1.0, 1.5);
 }
 
 void fragment() {
+	if (fill_amount <= 0.02) {
+		discard;
+	}
 	float r = clamp(length(v_local_xz) / max(meniscus_radius, 0.004), 0.0, 1.0);
 	float ang = atan(v_local_xz.y, v_local_xz.x);
 
@@ -52,6 +58,7 @@ void fragment() {
 
 	vec3 col = mix(deep_color.rgb, base_color.rgb, smoothstep(0.08, 0.78, r) * 0.65 + vein * 0.45);
 	col = mix(col, rim_glow.rgb, clamp(v_crest * 0.42 + vein * 0.25, 0.0, 0.72));
+	col = mix(col, tint_override.rgb, clamp(tint_override.a, 0.0, 1.0));
 
 	// Dark calligraphic meniscus outline near vessel rim
 	float ink_rim = smoothstep(0.86, 0.99, r);

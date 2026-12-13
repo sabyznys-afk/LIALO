@@ -444,6 +444,8 @@ func _exit_tree() -> void:
 		if _overlay.draw.is_connected(_draw_overlay):
 			_overlay.draw.disconnect(_draw_overlay)
 		_overlay.queue_redraw()
+	if is_instance_valid(_vampire_eclipse_ring):
+		_vampire_eclipse_ring = null
 
 
 func set_reality_shift_controller(ctrl: TavernRealityShiftController) -> void:
@@ -483,12 +485,28 @@ func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool 
 	restart()
 
 
-func _get_duration() -> float:
+func _get_base_duration() -> float:
 	if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN", "SPEC_MIRROR"]:
 		return 6.30
 	if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_HEX", "SPEC_JESTER", "SPEC_PLAGUE"]:
 		return 6.10
 	return 5.90
+
+
+func _get_duration() -> float:
+	if UiMotion.is_reduced_motion():
+		return 0.55
+	if _mode == "battle_fx":
+		if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN", "SPEC_MIRROR"]:
+			return 2.05
+		if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_HEX", "SPEC_JESTER", "SPEC_PLAGUE"] or _card_id.begins_with("SPEC_ERA_"):
+			return 1.92
+		return 1.75
+	return _get_base_duration()
+
+
+func get_active_duration() -> float:
+	return _get_duration()
 
 
 func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = "SPEC_STORM", with_stinger: bool = false, cam_override: Camera3D = null, overlay_override: Control = null) -> void:
@@ -1764,14 +1782,24 @@ func _has_power_stem_sfx(slug: String, stage_suffix: String) -> bool:
 	return ResourceLoader.exists(p_mp3) or ResourceLoader.exists(p_wav) or FileAccess.file_exists(p_mp3)
 
 
-func _apply_animation_state(t: float) -> void:
+func _apply_animation_state(raw_t: float) -> void:
+	# [v0.5.3 B2/B3] Map real-time duration cleanly across base choreography window (1.75-2.05s active duel, 0.55s Reduced Motion)
+	var real_dur := maxf(_get_duration(), 0.01)
+	var base_dur := _get_base_duration()
+	var t := raw_t
+	if UiMotion.is_reduced_motion():
+		var u_rm := clampf(raw_t / real_dur, 0.0, 1.0)
+		t = lerpf(1.52, 2.25, u_rm)
+	elif _mode == "battle_fx":
+		var u_bfx := clampf(raw_t / real_dur, 0.0, 1.0)
+		t = u_bfx * base_dur
 	if _use_custom_studio_sfx:
 		_fire_beat("studio_cast", 0.05, "power_%s_cast" % _card_slug, -2.5, 1.0)
 		_fire_beat("studio_shift", 0.85, "power_%s_shift" % _card_slug, -2.5, 1.0)
 		_fire_beat("studio_impact", 1.56, "power_%s_impact" % _card_slug, -1.5, 1.0)
 		_fire_beat("studio_tail", 2.45, "power_%s_tail" % _card_slug, -3.0, 1.0)
 
-	# Common 5-act beats tuned to 4.20s (fallback when card doesn't use bespoke multi-stem studio cues)
+	# Common 5-act beats (synced across timeline t)
 	if not _use_custom_studio_sfx:
 		_fire_beat("rise", 0.05, "card_throw_whoosh", -5.0, 1.04)
 		_fire_beat("charge", 0.22, "anim_sword_unsheathe", -6.0, 1.18)
@@ -1824,7 +1852,7 @@ func _apply_animation_state(t: float) -> void:
 			_seal_cel_mist_mat.set_shader_parameter("opacity", seal_a * 0.72)
 
 	# 1B. Tavern Reality Shift across surrounding walls, dusk lighting & windows (v0.198)
-	var dur_s := _get_duration()
+	var dur_s := _get_base_duration()
 	if _reality_shift != null:
 		var s_in := clampf((t - 0.30) / 0.75, 0.0, 1.0)
 		var s_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
@@ -1842,17 +1870,34 @@ func _apply_animation_state(t: float) -> void:
 		_hero_3d_root.visible = h_op > 0.01
 		var ease_pop := ease(h_in, 0.32)
 		if _card_id == "SPEC_VAMPIRE":
-			var tilt_x := sin(t * 2.8) * 10.5
-			var tilt_z := cos(t * 2.2) * 9.5
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.14, 0.42, ease_pop) + sin(t * 3.2) * 0.025, -0.14)
-			_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 0.80, ease_pop)
-			_hero_3d_root.rotation_degrees = Vector3(tilt_x, sin(t * 1.6) * 24.0, tilt_z)
+			# [v0.5.3 B3] 4-stage physical Chalice Fill -> 68 deg Pour Tilt -> Crimson Stream -> Drained Return
+			var pour_tilt := 0.0
+			var fill_v := 1.0
+			if t < 1.65:
+				fill_v = ease(clampf((t - 0.55) / 1.05, 0.0, 1.0), 0.55)
+				pour_tilt = lerpf(0.0, 8.0, fill_v)
+			elif t < 2.35:
+				var tip_u := ease(clampf((t - 1.65) / 0.70, 0.0, 1.0), 0.45)
+				pour_tilt = lerpf(8.0, 68.0, tip_u)
+				fill_v = lerpf(1.0, 0.58, tip_u)
+			elif t < 3.95:
+				var drain_u := clampf((t - 2.35) / 1.60, 0.0, 1.0)
+				pour_tilt = 68.0 - sin(drain_u * PI) * 4.0
+				fill_v = lerpf(0.58, 0.04, drain_u)
+			else:
+				var rec_u := ease(clampf((t - 3.95) / 0.90, 0.0, 1.0), 0.5)
+				pour_tilt = lerpf(64.0, 0.0, rec_u)
+				fill_v = lerpf(0.04, 0.0, rec_u)
+			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.16, 0.46, ease_pop) + sin(t * 2.4) * 0.014, -0.14)
+			_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 0.80, ease_pop) * clampf(h_out * 1.15, 0.05, 1.0)
+			_hero_3d_root.rotation_degrees = Vector3(pour_tilt, 14.0 * sin(clampf(t / dur_s, 0.0, 1.0) * PI), -12.0 * clampf(pour_tilt / 68.0, 0.0, 1.0))
 			if is_instance_valid(_vampire_eclipse_ring):
 				_vampire_eclipse_ring.rotation_degrees.z = t * 52.0
 			if _fluid_mat != null:
 				_fluid_mat.set_shader_parameter("time_sec", t)
-				_fluid_mat.set_shader_parameter("tilt_vec", Vector2(sin(t * 2.2) * 0.14, cos(t * 2.8) * 0.14))
-				_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.62) * 2.2, 0.0, 1.8))
+				_fluid_mat.set_shader_parameter("fill_amount", clampf(fill_v, 0.0, 1.0))
+				_fluid_mat.set_shader_parameter("tilt_vec", Vector2(clampf(pour_tilt / 68.0, 0.0, 1.0) * 0.42, sin(t * 2.8) * 0.14))
+				_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 2.35) * 1.6, 0.0, 1.8))
 		elif _card_id == "SPEC_STORM":
 			var plunge := ease(clampf((t - 1.18) / 0.34, 0.0, 1.0), 2.2)
 			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(1.08, 0.46, plunge), -0.06)
@@ -2093,6 +2138,7 @@ func _apply_animation_state(t: float) -> void:
 
 
 func _animate_storm(t: float) -> void:
+	var dur_s := _get_base_duration()
 	if _with_stinger:
 		_fire_beat("storm_shift", 0.85, "power_storm_shift", -2.5, 1.0)
 		_fire_beat("storm_impact", 1.56, "power_storm_impact", -1.5, 1.0)
@@ -2104,7 +2150,6 @@ func _animate_storm(t: float) -> void:
 		_fire_beat("curse_1", 2.80, "card_deal", -4.5, 1.22)
 		_fire_beat("curse_2", 2.98, "card_deal", -4.5, 1.35)
 
-	var dur_s := _get_duration()
 	if is_instance_valid(_vortex_root):
 		var v_alpha := 0.0
 		var v_fade := dur_s - 1.20
@@ -2183,7 +2228,7 @@ func _animate_storm(t: float) -> void:
 
 
 func _animate_vampire(t: float) -> void:
-	var dur_s := _get_duration()
+	var dur_s := _get_base_duration()
 	if _with_stinger:
 		_fire_beat("vamp_shift", 0.85, "power_vampire_shift", -2.5, 1.0)
 		_fire_beat("vamp_impact", 1.56, "power_vampire_impact", -1.5, 1.0)
@@ -2201,18 +2246,20 @@ func _animate_vampire(t: float) -> void:
 		if mm != null:
 			mm.albedo_color.a = m_u * out_u * 0.90
 
+	# [v0.5.3 B3] Coherent pouring crimson stream from tilted chalice lip into table impact zone (during pour stage 1.70s .. 4.15s)
 	for dd in _vamp_drops:
 		var dn := dd["node"] as Node3D
 		if not is_instance_valid(dn):
 			continue
-		if t >= 1.22 and t <= (dur_s - 0.55):
-			var life := fmod((t - 1.22) * float(dd["spd"]) + float(dd["phase"]), 1.0)
-			var a := float(dd["angle"]) + life * 0.45
-			var rim_r := 0.25 + life * float(dd["out_vel"]) * 1.25
-			var h_arc := 0.70 + 0.22 * life - 0.82 * (life * life)
-			dn.visible = h_arc >= 0.02
-			dn.position = _impact_pos + Vector3(cos(a) * rim_r, h_arc, -0.14 + sin(a) * rim_r)
-			dn.scale = Vector3(0.95, 1.55 if life > 0.35 else 1.08, 0.95) * clampf(sin(life * PI) * 1.4, 0.28, 1.22)
+		if t >= 1.70 and t <= 4.15:
+			var life := fmod((t - 1.70) * float(dd["spd"]) * 1.15 + float(dd["phase"]), 1.0)
+			var stream_ox := sin(float(dd["angle"])) * 0.055 * (0.4 + life * 0.8)
+			var lip_p := _impact_pos + Vector3(stream_ox, 0.42, -0.02 + life * 0.14)
+			var dst_p := _impact_pos + Vector3(stream_ox * 1.8, 0.02, 0.08 + cos(float(dd["angle"])) * 0.08 * life)
+			var fall_u := ease(life, 1.75)
+			dn.visible = true
+			dn.position = lip_p.lerp(dst_p, fall_u) + Vector3(0.0, sin(life * PI) * 0.04, 0.0)
+			dn.scale = Vector3(0.78, 1.65 + life * 0.55, 0.78) * clampf(sin(life * PI) * 1.4, 0.35, 1.18)
 		else:
 			dn.visible = false
 
@@ -2266,7 +2313,7 @@ func _animate_vampire(t: float) -> void:
 
 
 func _animate_phoenix(t: float) -> void:
-	var dur_s := _get_duration()
+	var dur_s := _get_base_duration()
 	if not _with_stinger:
 		_fire_beat("burn", 1.56, "card_ace_strike", -2.5, 1.06)
 		_fire_beat("soar", 2.10, "anim_sword_cleave", -4.0, 1.28)
@@ -2333,7 +2380,7 @@ func _animate_phoenix(t: float) -> void:
 
 
 func _animate_chronos(t: float) -> void:
-	var dur_s := _get_duration()
+	var dur_s := _get_base_duration()
 	if not _with_stinger:
 		_fire_beat("freeze", 1.56, "card_suit_shift", -2.5, 0.78)
 		_fire_beat("rewind", 2.30, "anim_parry_clang", -4.0, 1.18)
@@ -3252,7 +3299,7 @@ func _spawn_hybrid_motes(count: int, mesh: Mesh, mesh_scale: Vector3, mat: Mater
 
 
 func _animate_hybrid_power(t: float) -> void:
-	var dur_s := _get_duration()
+	var dur_s := _get_base_duration()
 	var hitstop_t := dur_s * 0.56
 	_fire_beat("impact_main", 1.56, "card_ace_strike", -2.5, 1.05)
 	_fire_beat("echo_climax", 2.24, "anim_sword_cleave", -4.0, 1.15)
@@ -3358,10 +3405,17 @@ func _animate_hybrid_power(t: float) -> void:
 		_fluid_mat.set_shader_parameter("time_sec", t)
 		_fluid_mat.set_shader_parameter("tilt_vec", Vector2(sin(t * 3.1) * 0.14, cos(t * 2.5) * 0.14))
 		_fluid_mat.set_shader_parameter("splash_burst", clampf(1.0 - absf(t - 1.65) * 2.0, 0.0, 1.6))
+		if _card_id == "SPEC_ALCHEMIST":
+			var gold_transmute := ease(clampf((t - 1.45) / 1.15, 0.0, 1.0), 0.5)
+			_fluid_mat.set_shader_parameter("fill_amount", lerpf(0.65, 1.0, sin(clampf(t / maxf(dur_s, 0.01), 0.0, 1.0) * PI)))
+			_fluid_mat.set_shader_parameter("tint_override", Color(1.0, 0.86, 0.24, gold_transmute * 0.92))
 
-	# Per-card True-3D sub-part animation & dynamic magnet flux
+	# [v0.5.3 B3/WS6-C] Distinct physical hero actions across all 16 hybrid & Mythic Era Power Cards
 	if is_instance_valid(_hero_3d_root):
 		match _card_id:
+			"SPEC_ALCHEMIST":
+				var boil_u := clampf((t - 0.85) / 1.85, 0.0, 1.0)
+				_hero_3d_root.rotation_degrees = Vector3(sin(boil_u * PI * 2.0) * 14.0, t * 22.0, cos(boil_u * PI) * 8.0)
 			"SPEC_MIRROR":
 				var g_r := _hero_3d_parts.get("MirrorGlassR", null) as Node3D
 				if is_instance_valid(g_r):
@@ -3376,19 +3430,23 @@ func _animate_hybrid_power(t: float) -> void:
 					if is_instance_valid(f_nd):
 						f_nd.rotation_degrees.x = float(f_nd.get_meta("base_rx", 12.0)) + grip * 32.0
 			"SPEC_ORACLE":
-				var lid_open := clampf(env * 1.35, 0.0, 1.0)
+				# [WS6-C] Blink tease -> pierce-open snapping eyelids -> horizontal scan lock across Rival hand
+				var blink := 1.0 - exp(-pow((t - 1.05) * 6.0, 2.0)) * 0.85
+				var lid_open := clampf(env * 1.45, 0.0, 1.0) * blink
+				var scan_pan := sin(clampf((t - 1.35) / 1.85, 0.0, 1.0) * PI * 1.5)
 				var top_lid := _hero_3d_parts.get("EyelidTop", null) as Node3D
 				var bot_lid := _hero_3d_parts.get("EyelidBot", null) as Node3D
 				var sun_ring := _hero_3d_parts.get("SunburstRing", null) as Node3D
 				var pupil := _hero_3d_parts.get("CrystalPupil", null) as Node3D
 				if is_instance_valid(top_lid):
-					top_lid.rotation_degrees.x = -lid_open * 30.0
+					top_lid.rotation_degrees.x = -lid_open * 34.0
 				if is_instance_valid(bot_lid):
-					bot_lid.rotation_degrees.x = lid_open * 26.0
+					bot_lid.rotation_degrees.x = lid_open * 28.0
 				if is_instance_valid(sun_ring):
-					sun_ring.rotation_degrees.z = t * 26.0
+					sun_ring.rotation_degrees.z = t * (48.0 if t > 1.55 else 18.0)
 				if is_instance_valid(pupil):
-					pupil.rotation_degrees = Vector3(sin(t * 2.4) * 8.0, cos(t * 1.8) * 14.0, 0.0)
+					pupil.rotation_degrees = Vector3(-12.0 + sin(t * 4.5) * 5.0, scan_pan * 26.0, 0.0)
+				_hero_3d_root.rotation_degrees.y = scan_pan * 14.0
 			"SPEC_JESTER":
 				var mface := _hero_3d_parts.get("MaskFace", null) as Node3D
 				var jcap := _hero_3d_parts.get("JesterCap", null) as Node3D
@@ -3469,8 +3527,28 @@ func _animate_hybrid_power(t: float) -> void:
 					fc.scale = Vector3.ONE * (1.0 + sin(t * 4.5) * 0.06)
 			"SPEC_CROWN":
 				var sc_nd := _hero_3d_parts.get("Scepters", null) as Node3D
+				var stamp_u := ease(clampf((t - 1.25) / 0.42, 0.0, 1.0), 2.1)
+				_hero_3d_root.position.y = lerpf(0.56, 0.28, stamp_u) + sin(t * 2.4) * 0.015
 				if is_instance_valid(sc_nd):
-					sc_nd.rotation_degrees.z = sin(t * 2.8) * 8.0
+					sc_nd.rotation_degrees.z = sin(t * 2.8) * 10.0
+			"SPEC_ERA_RA":
+				var sun_drop := ease(clampf((t - 1.35) / 0.45, 0.0, 1.0), 1.9)
+				_hero_3d_root.position.y = lerpf(0.72, 0.36, sun_drop)
+				_hero_3d_root.rotation_degrees = Vector3(-18.0 * sun_drop, t * 42.0, 0.0)
+			"SPEC_ERA_AQUILA":
+				var aq_slam := ease(clampf((t - 1.15) / 0.38, 0.0, 1.0), 2.2)
+				_hero_3d_root.position.y = lerpf(0.52, 0.08, aq_slam)
+				_hero_3d_root.rotation_degrees.y = lerpf(-22.0, 0.0, aq_slam)
+			"SPEC_ERA_GOLEM":
+				var punch_u := ease(clampf((t - 1.28) / 0.35, 0.0, 1.0), 2.4)
+				_hero_3d_root.position = Vector3(0.0, lerpf(0.62, 0.14, punch_u), lerpf(-0.18, 0.04, punch_u))
+				_hero_3d_root.rotation_degrees = Vector3(lerpf(-25.0, 38.0, punch_u), 0.0, 0.0)
+			"SPEC_ERA_KRAKEN":
+				var surge_u := sin(clampf((t - 0.90) / 1.80, 0.0, 1.0) * PI)
+				_hero_3d_root.position.y = 0.24 + surge_u * 0.30
+				_hero_3d_root.rotation_degrees = Vector3(surge_u * -18.0, t * 34.0, sin(t * 4.5) * 14.0)
+			"SPEC_ERA_TOMMY":
+				_hero_3d_root.rotation_degrees = Vector3(-8.0, t * 92.0, sin(t * 14.0) * 9.0)
 
 	_animate_glb_motes(t, env)
 
@@ -3534,7 +3612,7 @@ func _animate_hybrid_power(t: float) -> void:
 
 
 func _animate_glb_motes(t: float, env: float) -> void:
-	var dur_s := _get_duration()
+	var dur_s := _get_base_duration()
 	for mp in _mote_3d_pools:
 		var nd: Node3D = mp.get("node", null) as Node3D
 		if not is_instance_valid(nd):
@@ -4095,7 +4173,7 @@ func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
 						pos = _impact_pos + Vector3(cos(ang) * rad, lerpf(0.02, 1.48, ph), sin(ang) * rad)
 						sc *= 1.10
 					"phoenix_embers":
-						var fly_lift := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.35
+						var fly_lift := ease(clampf((t - maxf(2.85, _get_base_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.35
 						pos = _impact_pos + Vector3(cos(ang) * (rad * (0.4 + ph * 0.9)), 0.08 + ph * 1.38 + fly_lift, sin(ang) * rad - fly_lift * 0.8)
 					"blizzard_lotus":
 						var tgt := _impact_pos + rival_off * 0.55
@@ -4112,7 +4190,7 @@ func _animate_d3_spectacle_swarm(t: float, env: float) -> void:
 		_d3_wing_right.visible = show_w
 		if show_w:
 			var flap := sin(t * 7.5) * 18.0
-			var soar := ease(clampf((t - maxf(2.85, _get_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.65 if _card_id == "SPEC_PHOENIX" else 0.0
+			var soar := ease(clampf((t - maxf(2.85, _get_base_duration() - 2.05)) / 1.55, 0.0, 1.0), 1.8) * 1.65 if _card_id == "SPEC_PHOENIX" else 0.0
 			_d3_wing_left.position = _impact_pos + Vector3(-0.48 - wing_env * 0.10, 0.50 + soar, -0.22 - soar * 0.6)
 			_d3_wing_right.position = _impact_pos + Vector3(0.48 + wing_env * 0.10, 0.50 + soar, -0.22 - soar * 0.6)
 			_d3_wing_left.rotation_degrees = Vector3(-8.0, 22.0 + flap, 10.0)
