@@ -34,6 +34,7 @@ const PATH_STAMP := "res://assets/models/lobby_options/settings_wax_stamp.glb"
 const PATH_LANTERN := "res://assets/models/lobby_options/settings_lantern_prism.glb"
 const PATH_HOURGLASS := "res://assets/models/lobby_options/settings_hourglass.glb"
 const PATH_BELL := "res://assets/models/lobby_options/settings_gramophone_bell.glb"
+const TEX_CODEX_SPREAD := "res://assets/ui/options/codex_open_spread.png"
 
 const CAM_BASE_POS := Vector3(0.0, 0.96, 1.72)
 const CAM_OPEN_START_POS := Vector3(0.0, 1.48, 2.15)
@@ -54,6 +55,7 @@ var _rim_light: DirectionalLight3D
 var _dust_particles: GPUParticles3D
 var _post_rect: ColorRect
 var _post_mat: ShaderMaterial
+var _codex_spread_tex: Texture2D = null
 
 # Animated prop sub-nodes
 var _lantern_core_node: Node3D
@@ -679,6 +681,10 @@ func _build_hybrid_codex_overlay() -> void:
 	hdr.add_child(_close_btn)
 
 	# 2. Fixed Open Medieval Parchment Codex (bottom-center, zero movement under cursor!)
+	if _codex_spread_tex == null and ResourceLoader.exists(TEX_CODEX_SPREAD):
+		_codex_spread_tex = load(TEX_CODEX_SPREAD) as Texture2D
+	var has_codex_art := (_codex_spread_tex != null)
+
 	var book_wrap := PanelContainer.new()
 	book_wrap.name = "MedievalCodexBook"
 	book_wrap.anchor_left = 0.5
@@ -687,23 +693,28 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.anchor_bottom = 1.0
 	book_wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	book_wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	book_wrap.offset_left = -530
-	book_wrap.offset_right = 530
-	book_wrap.offset_top = -516
-	book_wrap.offset_bottom = -82
-	book_wrap.custom_minimum_size = Vector2(1060, 434)
+	book_wrap.offset_left = -520
+	book_wrap.offset_right = 520
+	book_wrap.offset_top = -594
+	book_wrap.offset_bottom = -78
+	book_wrap.custom_minimum_size = Vector2(1040, 516)
 	book_wrap.mouse_filter = Control.MOUSE_FILTER_STOP
-	var leather_sb := LialoTheme.make_panel_style(Color(0.18, 0.11, 0.065, 0.97), LialoTheme.BORDER_GOLD, 3, 16, 0, 0)
-	leather_sb.border_width_bottom = 6
-	leather_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
-	leather_sb.shadow_size = 18
-	leather_sb.shadow_offset = Vector2(0, 6)
-	book_wrap.add_theme_stylebox_override("panel", leather_sb)
+	if has_codex_art:
+		var empty_sb := StyleBoxEmpty.new()
+		book_wrap.add_theme_stylebox_override("panel", empty_sb)
+	else:
+		var leather_sb := LialoTheme.make_panel_style(Color(0.18, 0.11, 0.065, 0.97), LialoTheme.BORDER_GOLD, 3, 16, 0, 0)
+		leather_sb.border_width_bottom = 6
+		leather_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
+		leather_sb.shadow_size = 18
+		leather_sb.shadow_offset = Vector2(0, 6)
+		book_wrap.add_theme_stylebox_override("panel", leather_sb)
 	_ui_overlay.add_child(book_wrap)
 	_book_panel = book_wrap
 
 	var book_art := Control.new()
 	book_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	book_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	book_art.draw.connect(func():
 		_draw_open_parchment_book(book_art)
@@ -711,14 +722,14 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.add_child(book_art)
 
 	var book_margin := MarginContainer.new()
-	book_margin.add_theme_constant_override("margin_left", 28)
-	book_margin.add_theme_constant_override("margin_right", 28)
-	book_margin.add_theme_constant_override("margin_top", 20)
-	book_margin.add_theme_constant_override("margin_bottom", 18)
+	book_margin.add_theme_constant_override("margin_left", 58 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_right", 58 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_top", 38 if has_codex_art else 20)
+	book_margin.add_theme_constant_override("margin_bottom", 40 if has_codex_art else 18)
 	book_wrap.add_child(book_margin)
 
 	var pages_hb := HBoxContainer.new()
-	pages_hb.add_theme_constant_override("separation", 38)
+	pages_hb.add_theme_constant_override("separation", 46 if has_codex_art else 38)
 	book_margin.add_child(pages_hb)
 
 	# --- LEFT PAGE (SCROLLABLE): Display, Graphics & Controls Legend ---
@@ -897,7 +908,7 @@ func _create_book_button_row(key: String) -> Control:
 	row.add_theme_constant_override("separation", 10)
 
 	var name_lbl := Label.new()
-	name_lbl.custom_minimum_size = Vector2(182, 0)
+	name_lbl.custom_minimum_size = Vector2(158, 0)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", _body_font)
@@ -906,7 +917,7 @@ func _create_book_button_row(key: String) -> Control:
 	row.add_child(name_lbl)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(236, 36)
+	btn.custom_minimum_size = Vector2(220, 36)
 	btn.add_theme_font_override("font", _body_font)
 	btn.add_theme_font_size_override("font_size", 15)
 	btn.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
@@ -1068,6 +1079,15 @@ func _draw_open_parchment_book(canvas: Control) -> void:
 	if sz.x < 80.0 or sz.y < 80.0:
 		return
 	var cx := sz.x * 0.5
+	if _codex_spread_tex != null:
+		# [v0.5.3 Phase C] Illustrated illuminated manuscript codex spread (leather cover, brass corners, deckled pages, wax seal)
+		canvas.draw_rect(Rect2(6.0, 8.0, sz.x - 12.0, sz.y - 10.0), Color(0.02, 0.015, 0.01, 0.55), true)
+		canvas.draw_texture_rect(_codex_spread_tex, Rect2(Vector2.ZERO, sz), false)
+		for gi in range(5):
+			var u := float(gi) / 4.0
+			var gw := 4.0 + u * 16.0
+			canvas.draw_rect(Rect2(cx - gw, 26.0, gw * 2.0, sz.y - 54.0), Color(0.16, 0.10, 0.05, (1.0 - u) * 0.11))
+		return
 	var page_rect := Rect2(10, 8, sz.x - 20, sz.y - 16)
 	# Warm illuminated parchment sheet
 	canvas.draw_rect(page_rect, Color(0.92, 0.86, 0.72))
