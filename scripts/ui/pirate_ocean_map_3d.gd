@@ -4,8 +4,10 @@ extends SubViewportContainer
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
+const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
+signal encounter_requested(era_id: String, encounter_idx: int)
 signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
 signal deck_requested()
@@ -14,10 +16,16 @@ signal side_contract_requested(contract_id: String)
 signal tavern_event_requested(era_id: String)
 
 const NODE_POSITIONS: Array[Vector3] = [
-	Vector3(-9.5, 0.0, 4.0),
-	Vector3(-2.5, 0.0, -4.5),
-	Vector3(3.5, 0.0, 4.5),
-	Vector3(10.5, 0.0, -2.5),
+	Vector3(-10.2, 0.0, 4.2),   # 0: Queen Anne's Revenge
+	Vector3(-7.5, 0.0, -4.6),   # 1: Nassau Shoal
+	Vector3(-6.2, 0.0, 7.6),    # 2: Herring Hold Cove (Optional)
+	Vector3(-2.6, 0.0, -3.8),   # 3: Whydah Gally
+	Vector3(-2.2, 0.0, 4.8),    # 4: Tortuga Wharf
+	Vector3(1.2, 0.0, -6.4),    # 5: Hurricane Atoll (Optional)
+	Vector3(3.4, 0.0, 4.2),     # 6: HMS Pearl
+	Vector3(6.8, 0.0, 7.2),     # 7: Sargasso Reef
+	Vector3(7.4, 0.0, -4.4),    # 8: Fort Charles
+	Vector3(10.6, 0.0, -1.8),   # 9: Port Royal Citadel (Boss)
 ]
 
 var _era_id: String = "objavy"
@@ -194,14 +202,17 @@ func _build_3d_scene() -> void:
 			buoy.add_child(top_b)
 			_world_root.add_child(buoy)
 
-	# 3 Ships + 1 Boss Island (Port Royal) + Living Maritime Pennants & Rotating Lighthouse
+	# Main Ships & Islands across the 10-encounter Caribbean route + Living Maritime Pennants & Lighthouse
 	_vessel_roots.clear()
 	_vessel_roots.append(_build_ship(NODE_POSITIONS[0], Color(0.14, 0.10, 0.10), Color(0.76, 0.16, 0.16), 0.32))
-	_vessel_roots.append(_build_ship(NODE_POSITIONS[1], Color(0.24, 0.18, 0.12), Color(0.86, 0.68, 0.34), -0.40))
-	_vessel_roots.append(_build_ship(NODE_POSITIONS[2], Color(0.12, 0.18, 0.34), Color(0.94, 0.92, 0.86), 0.55))
-	var port_royal := _build_port_royal_island(NODE_POSITIONS[3])
+	_vessel_roots.append(_build_ship(NODE_POSITIONS[3], Color(0.24, 0.18, 0.12), Color(0.86, 0.68, 0.34), -0.40))
+	_vessel_roots.append(_build_ship(NODE_POSITIONS[6], Color(0.12, 0.18, 0.34), Color(0.94, 0.92, 0.86), 0.55))
+	var port_royal := _build_port_royal_island(NODE_POSITIONS[9])
 	_vessel_roots.append(port_royal)
 	_attach_living_pirate_atlas_details(port_royal)
+	# Lightweight anchor markers for the remaining islands/coves (kept simple to preserve draw-call budget)
+	for extra_idx in [1, 2, 4, 5, 7, 8]:
+		_spawn_sea_rock(NODE_POSITIONS[extra_idx])
 
 	# Active Selection Ring on Water
 	_selection_ring = MeshInstance3D.new()
@@ -779,13 +790,13 @@ func _build_hud() -> void:
 	_contracts_vbox.add_theme_constant_override("separation", 8)
 	drawer_scroll.add_child(_contracts_vbox)
 
-	# Floating nameplate buttons projected above ships/island
+	# Floating nameplate buttons projected above ships/coves/islands (10 encounters)
 	_nameplate_btns.clear()
-	for i in range(4):
+	for i in range(NODE_POSITIONS.size()):
 		var nb := Button.new()
-		nb.custom_minimum_size = Vector2(180, 34)
+		nb.custom_minimum_size = Vector2(158, 30)
 		nb.add_theme_font_override("font", LialoTheme.display_font())
-		nb.add_theme_font_size_override("font_size", 13)
+		nb.add_theme_font_size_override("font_size", 11)
 		var idx := i
 		nb.pressed.connect(func() -> void: select_stage(idx))
 		_ui_overlay.add_child(nb)
@@ -895,7 +906,10 @@ func _build_hud() -> void:
 	_enter_btn.add_theme_stylebox_override("disabled", _make_panel_style(Color(0.28, 0.24, 0.20, 0.8), Color(0.45, 0.38, 0.30), 1, 8))
 	_enter_btn.pressed.connect(func() -> void:
 		if _is_stage_playable(_selected_idx):
-			battle_requested.emit(_era_id, _selected_idx)
+			if encounter_requested.get_connections().size() > 0:
+				encounter_requested.emit(_era_id, _selected_idx)
+			else:
+				battle_requested.emit(_era_id, _selected_idx)
 	)
 	btn_row.add_child(_enter_btn)
 
@@ -916,17 +930,27 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_era_id = era_id
 	_prof = prof
 	_lang = lang
-	_stages = LialoCatalog.ERA_STAGES.get(era_id, [])
-	var es_map: Dictionary = prof.get("era_stage", {})
-	var ec_map: Dictionary = prof.get("era_cleared", {})
-	_era_cleared = bool(ec_map.get(era_id, false))
-	_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
+	var atlas_list := CampaignEncounterAtlas.get_era_encounters(era_id)
+	if not atlas_list.is_empty():
+		_stages = []
+		for enc_raw in atlas_list:
+			_stages.append((enc_raw as Dictionary).duplicate(true))
+		_era_cleared = bool((prof.get("era_cleared", {}) as Dictionary).get(era_id, false))
+		_unlocked_max_idx = CampaignEncounterAtlas.get_active_encounter_idx(prof, era_id)
+	else:
+		_stages = LialoCatalog.ERA_STAGES.get(era_id, [])
+		var es_map: Dictionary = prof.get("era_stage", {})
+		var ec_map: Dictionary = prof.get("era_cleared", {})
+		_era_cleared = bool(ec_map.get(era_id, false))
+		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 
 	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
 	_title_lbl.text = LialoI18n.tr_text("AGE OF PIRACY — CARIBBEAN SEAS", "VĚK PIRÁTŮ — KARIBSKÉ MOŘE", lang)
 	var cur_gold := int(prof.get("gold", 200))
-	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
+	var total_n := maxi(1, _stages.size())
+	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, era_id) if _stages.size() == 10 else (_stages.size() if _era_cleared else _unlocked_max_idx)
+	var prog_str := ("%d/%d ★" % [total_n, total_n]) if _era_cleared else ("%d/%d" % [done_cnt, total_n])
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
 	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
 	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
@@ -1059,24 +1083,31 @@ func select_stage(st_idx: int) -> void:
 		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.15, 0.0)
 
 func _is_stage_playable(st_idx: int) -> bool:
+	if _stages.size() == 10 and not _prof.is_empty():
+		return CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, st_idx)
 	return _era_cleared or st_idx <= _unlocked_max_idx
 
 func _refresh_nameplates() -> void:
 	for i in range(mini(_stages.size(), _nameplate_btns.size())):
 		var st: Dictionary = _stages[i]
 		var nb: Button = _nameplate_btns[i]
-		var is_completed := _era_cleared or (i < _unlocked_max_idx)
-		var is_active := (not _era_cleared) and (i == _unlocked_max_idx)
-		var is_boss := (i == _stages.size() - 1)
+		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (i < _unlocked_max_idx))
+		var is_unlocked := _is_stage_playable(i)
+		var is_optional := bool(st.get("is_optional", false))
+		var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max_idx) or is_optional)
+		var is_boss := bool(st.get("is_boss", i == _stages.size() - 1))
 		var is_sel := (i == _selected_idx)
 		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
 		if c_name == "":
 			c_name = "Ship"
-		var prefix := "★ " if is_completed else ("♛ " if (is_active and is_boss) else ("⚔ " if is_active else "🔒 "))
-		nb.text = prefix + c_name
+		var prefix := "★ " if is_completed else ("◈ " if (is_optional and is_unlocked) else ("♛ " if (is_active and is_boss) else ("⚔ " if is_active else "🔒 ")))
+		nb.text = "%s%d. %s" % [prefix, i + 1, c_name]
 		if is_completed:
 			nb.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
 			nb.add_theme_stylebox_override("normal", _make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD_BRIGHT if is_sel else LialoTheme.BORDER_GOLD, 3 if is_sel else 2, 8))
+		elif is_optional and is_unlocked:
+			nb.add_theme_color_override("font_color", Color(0.76, 0.96, 0.88))
+			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.24, 0.20, 0.94), Color(0.56, 0.94, 0.78) if is_sel else Color(0.36, 0.72, 0.56), 3 if is_sel else 2, 8))
 		elif is_active:
 			nb.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
 			nb.add_theme_stylebox_override("normal", _make_panel_style(Color(0.22, 0.12, 0.08, 0.96), LialoTheme.BORDER_GOLD_BRIGHT if is_sel else LialoTheme.BORDER_GOLD, 3 if is_sel else 2, 8))
@@ -1088,19 +1119,24 @@ func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
 		return
 	var st: Dictionary = _stages[_selected_idx]
-	var enriched := CampaignStopProfiles.enrich_stage_data(_era_id, _selected_idx, st, _lang)
-	var is_boss := (_selected_idx == _stages.size() - 1)
+	var enriched := st.duplicate(true) if _stages.size() == 10 else CampaignStopProfiles.enrich_stage_data(_era_id, _selected_idx, st, _lang)
+	var is_boss := bool(enriched.get("is_boss", _selected_idx == _stages.size() - 1))
 	var city := LialoI18n.tr_field(enriched, "city_name", "city_name_cs", _lang)
 	var opp := LialoI18n.tr_field(enriched, "stage_name", "stage_name_cs", _lang)
 	var asc := int(_prof.get("ascension", 1))
 	var diff := str(_prof.get("campaign_difficulty", "traveler"))
-	var target := LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
+	var target := CampaignEncounterAtlas.compute_encounter_target_score(_era_id, _selected_idx, asc, diff) if _stages.size() == 10 else LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
 	var gold := int(enriched.get("gold", 120))
 	var mod_txt := LialoI18n.tr_field(enriched, "boss_desc", "boss_desc_cs", _lang)
 	var sub_t := LialoI18n.tr_field(enriched, "subtitle_en", "subtitle_cs", _lang)
-	var hint_t := LialoI18n.tr_field(enriched, "stop_hint_en", "stop_hint_cs", _lang)
+	var hint_t := LialoI18n.tr_field(enriched, "narrative_en", "narrative_cs", _lang)
+	if hint_t == "":
+		hint_t = LialoI18n.tr_field(enriched, "stop_hint_en", "stop_hint_cs", _lang)
+	var etype := str(enriched.get("encounter_type", "DUEL"))
+	var emeta: Dictionary = CampaignEncounterAtlas.ENCOUNTER_TYPE_META.get(etype, {})
+	var etype_badge := LialoI18n.tr_field(emeta, "badge_en", "badge_cs", _lang)
 
-	_info_city_lbl.text = ("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])
+	_info_city_lbl.text = ("%s  [%s]" if is_boss else "%s  (%d/%d • %s)") % ([city, etype_badge if etype_badge != "" else "BOSS"] if is_boss else [city, _selected_idx + 1, _stages.size(), etype_badge])
 	_info_opp_lbl.text = ("%s — %s" % [opp, sub_t]) if sub_t != "" else opp
 	_info_stats_lbl.text = LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]
 	if mod_txt == "":
@@ -1143,8 +1179,9 @@ func _process(delta: float) -> void:
 
 	# Project 3D anchor points to 2D floating nameplates
 	for i in range(mini(NODE_POSITIONS.size(), _nameplate_btns.size())):
-		var anchor_3d := NODE_POSITIONS[i] + Vector3(0.0, 3.6 if i == 3 else 3.2, 0.0)
-		if not _cam.is_position_behind(anchor_3d):
+		var y_h := 3.6 if i == 9 else (2.9 if i in [0, 3, 6] else 1.55)
+		var anchor_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h, 0.0)
+		if i < _stages.size() and not _cam.is_position_behind(anchor_3d):
 			var sp := _cam.unproject_position(anchor_3d)
 			var nb := _nameplate_btns[i]
 			nb.position = Vector2(clampf(sp.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp.y - 18.0, 74.0, maxf(74.0, sz.y - 60.0)))

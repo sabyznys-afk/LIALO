@@ -1349,6 +1349,10 @@ static func get_default_profile() -> Dictionary:
 		"seen_comics": [],
 		"story_comic_version": 216,
 		"campaign_overhaul_version": 220,
+		"campaign_atlas_version": 250,
+		"era_encounter_idx": {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
+		"completed_encounters": {"antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []},
+		"encounter_stars": {},
 		"deck_builder_tutorial_done": false,
 		"completed_tutorial_lessons": [],
 		"tutorial_skipped_by_user": false,
@@ -1964,6 +1968,32 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 		prof[arr_k] = clean_sarr
 	prof["battles_since_tavern_event"] = maxi(0, int(prof.get("battles_since_tavern_event", 0)))
 
+	# Sanitize 50-encounter campaign atlas fields without breaking legacy era_stage / era_cleared
+	prof["campaign_atlas_version"] = maxi(250, int(prof.get("campaign_atlas_version", 250)))
+	var clean_eei := {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0}
+	var raw_eei = prof.get("era_encounter_idx", {})
+	if raw_eei is Dictionary:
+		for eid in ERA_ORDER:
+			clean_eei[eid] = clampi(int((raw_eei as Dictionary).get(eid, 0)), 0, 9)
+	prof["era_encounter_idx"] = clean_eei
+
+	var clean_comp := {"antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []}
+	var raw_comp = prof.get("completed_encounters", {})
+	if raw_comp is Dictionary:
+		for eid in ERA_ORDER:
+			var arr: Array = []
+			var rlist = (raw_comp as Dictionary).get(eid, [])
+			if rlist is Array:
+				for v in rlist:
+					var vi := clampi(int(v), 0, 9)
+					if not (vi in arr):
+						arr.append(vi)
+				arr.sort()
+			clean_comp[eid] = arr
+	prof["completed_encounters"] = clean_comp
+	if not (prof.get("encounter_stars", {}) is Dictionary):
+		prof["encounter_stars"] = {}
+
 	# Sanitize mp_loadout against unlocked meta-collection & slot caps
 	var raw_mp = prof.get("mp_loadout", {})
 	var mp_in: Dictionary = raw_mp if raw_mp is Dictionary else {}
@@ -2312,6 +2342,39 @@ static func load_profile() -> Dictionary:
 				es_clamp[eid] = clampi(int(es_clamp.get(eid, 0)), 0, 3)
 			prof["era_stage"] = es_clamp
 		prof["campaign_overhaul_version"] = 220
+		var ca_ver := int(cfg.get_value("story", "campaign_atlas_version", 0))
+		if cfg.has_section("campaign_atlas"):
+			ca_ver = maxi(ca_ver, int(cfg.get_value("campaign_atlas", "version", 0)))
+			var raw_eei_cfg = cfg.get_value("campaign_atlas", "era_encounter_idx", prof["era_encounter_idx"])
+			if raw_eei_cfg is Dictionary:
+				prof["era_encounter_idx"] = raw_eei_cfg
+			var raw_comp_cfg = cfg.get_value("campaign_atlas", "completed_encounters", prof["completed_encounters"])
+			if raw_comp_cfg is Dictionary:
+				prof["completed_encounters"] = raw_comp_cfg
+			var raw_estars_cfg = cfg.get_value("campaign_atlas", "encounter_stars", prof["encounter_stars"])
+			if raw_estars_cfg is Dictionary:
+				prof["encounter_stars"] = raw_estars_cfg
+		if ca_ver < 250:
+			# Lossless migration from legacy 4-stop era_stage / era_cleared into 50-encounter atlas
+			var leg_ec: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
+			var leg_es: Dictionary = prof.get("era_stage", {}) if prof.get("era_stage", {}) is Dictionary else {}
+			var mig_eei := {}
+			var mig_comp := {}
+			for eid in ERA_ORDER:
+				if bool(leg_ec.get(eid, false)):
+					mig_eei[eid] = 9
+					mig_comp[eid] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+				else:
+					var st_v := clampi(int(leg_es.get(eid, 0)), 0, 3)
+					var enc_cur := st_v * 3
+					mig_eei[eid] = enc_cur
+					var comp_arr: Array = []
+					for ci in range(enc_cur):
+						comp_arr.append(ci)
+					mig_comp[eid] = comp_arr
+			prof["era_encounter_idx"] = mig_eei
+			prof["completed_encounters"] = mig_comp
+		prof["campaign_atlas_version"] = 250
 		prof["deck_builder_tutorial_done"] = bool(cfg.get_value("story", "deck_builder_tutorial_done", false))
 		var tl_saved = cfg.get_value("story", "completed_tutorial_lessons", prof["completed_tutorial_lessons"])
 		if tl_saved is Array:
@@ -2440,6 +2503,11 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("story", "seen_comics", prof.get("seen_comics", []))
 	cfg.set_value("story", "story_comic_version", int(prof.get("story_comic_version", 216)))
 	cfg.set_value("story", "campaign_overhaul_version", int(prof.get("campaign_overhaul_version", 220)))
+	cfg.set_value("story", "campaign_atlas_version", int(prof.get("campaign_atlas_version", 250)))
+	cfg.set_value("campaign_atlas", "version", 250)
+	cfg.set_value("campaign_atlas", "era_encounter_idx", prof.get("era_encounter_idx", {}))
+	cfg.set_value("campaign_atlas", "completed_encounters", prof.get("completed_encounters", {}))
+	cfg.set_value("campaign_atlas", "encounter_stars", prof.get("encounter_stars", {}))
 	cfg.set_value("story", "deck_builder_tutorial_done", bool(prof.get("deck_builder_tutorial_done", false)))
 	cfg.set_value("story", "completed_tutorial_lessons", prof.get("completed_tutorial_lessons", []))
 	cfg.set_value("story", "tutorial_skipped_by_user", bool(prof.get("tutorial_skipped_by_user", false)))

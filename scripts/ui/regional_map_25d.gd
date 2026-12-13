@@ -3,11 +3,14 @@ extends Control
 
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
+const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
+const RegionalEnvDiorama25D := preload("res://scripts/ui/regional_env_diorama_25d.gd")
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
+signal encounter_requested(era_id: String, encounter_idx: int)
 signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
 signal deck_requested()
@@ -52,6 +55,7 @@ var _parallax_offset: Vector2 = Vector2.ZERO
 var _pulse_time: float = 0.0
 
 var _map_tex_rect: TextureRect
+var _env_diorama: SubViewportContainer
 var _trail_canvas: _RegionalTrailCanvas
 var _pins_layer: Control
 var _pin_buttons: Array[Button] = []
@@ -235,11 +239,11 @@ func _draw_living_atlas_cities(canvas: Control) -> void:
 		var uv: Vector2 = st.get("map_uv", Vector2(0.2 + float(i) * 0.18, 0.5))
 		var px := Vector2(clampf(uv.x, 0.06, 0.94) * s.x, clampf(uv.y, 0.14, 0.86) * s.y) + _parallax_offset * 0.45
 		pts.append(px)
-		var is_unl := era_cleared or (i <= unlocked_idx)
-		var is_act := (i == stages.size() - 1) if era_cleared else (i == unlocked_idx)
-		var is_comp := era_cleared or (i < unlocked_idx)
+		var is_done := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if not _prof.is_empty() else (era_cleared or (i < unlocked_idx))
+		var is_unl := CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, i) if not _prof.is_empty() else (era_cleared or (i <= unlocked_idx))
+		var is_act := (not is_done) and (i == unlocked_idx)
 		if is_unl:
-			_draw_unlocked_city_accent(canvas, px, i, is_act, is_comp, t)
+			_draw_unlocked_city_accent(canvas, px, i, is_act, is_done, t)
 		else:
 			_draw_woodcut_cloud_bank(canvas, px, i, t)
 
@@ -273,6 +277,11 @@ func _build_ui() -> void:
 	_map_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_map_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_map_tex_rect)
+
+	_env_diorama = RegionalEnvDiorama25D.new()
+	_env_diorama.name = "TopDownEnvDiorama25D"
+	_env_diorama.modulate = Color(1.0, 0.96, 0.88, 0.72)
+	add_child(_env_diorama)
 
 	var vignette := ColorRect.new()
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -503,7 +512,10 @@ func _build_ui() -> void:
 	_enter_btn.add_theme_stylebox_override("disabled", _make_panel_style(Color(0.28, 0.24, 0.20, 0.8), Color(0.45, 0.38, 0.30), 1, 8))
 	_enter_btn.pressed.connect(func() -> void:
 		if _is_stage_playable(_selected_idx):
-			battle_requested.emit(_era_id, _selected_idx)
+			if encounter_requested.get_connections().size() > 0:
+				encounter_requested.emit(_era_id, _selected_idx)
+			else:
+				battle_requested.emit(_era_id, _selected_idx)
 	)
 	btn_row.add_child(_enter_btn)
 
@@ -524,15 +536,22 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_era_id = era_id
 	_prof = prof
 	_lang = lang
-	var raw_stages: Array = LialoCatalog.ERA_STAGES.get(era_id, [])
+	var atlas_list := CampaignEncounterAtlas.get_era_encounters(era_id)
 	_stages = []
-	for si_raw in range(raw_stages.size()):
-		var sd: Dictionary = raw_stages[si_raw]
-		_stages.append(CampaignStopProfiles.enrich_stage_data(era_id, si_raw, sd, lang))
-	var es_map: Dictionary = prof.get("era_stage", {})
-	var ec_map: Dictionary = prof.get("era_cleared", {})
-	_era_cleared = bool(ec_map.get(era_id, false))
-	_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
+	if not atlas_list.is_empty():
+		for enc_raw in atlas_list:
+			_stages.append((enc_raw as Dictionary).duplicate(true))
+		_era_cleared = bool((prof.get("era_cleared", {}) as Dictionary).get(era_id, false))
+		_unlocked_max_idx = CampaignEncounterAtlas.get_active_encounter_idx(prof, era_id)
+	else:
+		var raw_stages: Array = LialoCatalog.ERA_STAGES.get(era_id, [])
+		for si_raw in range(raw_stages.size()):
+			var sd: Dictionary = raw_stages[si_raw]
+			_stages.append(CampaignStopProfiles.enrich_stage_data(era_id, si_raw, sd, lang))
+		var es_map: Dictionary = prof.get("era_stage", {})
+		var ec_map: Dictionary = prof.get("era_cleared", {})
+		_era_cleared = bool(ec_map.get(era_id, false))
+		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 
 	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/region_antika.png"))
@@ -540,13 +559,17 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 		_map_tex_rect.texture = load(tex_path)
 	else:
 		_map_tex_rect.texture = null
+	if is_instance_valid(_env_diorama):
+		_env_diorama.call("set_era", era_id)
 
 	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
 	var title_en := str(ERA_TITLES_EN.get(era_id, era_id.to_upper()))
 	var title_cs := str(ERA_TITLES_CS.get(era_id, title_en))
 	_era_title_lbl.text = LialoI18n.tr_text(title_en, title_cs, lang)
 	var cur_gold := int(prof.get("gold", 200))
-	var prog_str := "4/4 ★" if _era_cleared else ("%d/4" % (_unlocked_max_idx + 1))
+	var total_n := maxi(1, _stages.size())
+	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, era_id) if _stages.size() == 10 else ((_stages.size()) if _era_cleared else _unlocked_max_idx)
+	var prog_str := ("%d/%d ★" % [total_n, total_n]) if _era_cleared else ("%d/%d" % [done_cnt, total_n])
 	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
 	var syn_reg := CampaignStopProfiles.get_deck_synergy_summary(prof, lang)
 	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang) + " (%s)" % str(syn_reg.get("top_class", "")).substr(0, 3)
@@ -707,6 +730,8 @@ func select_stage(st_idx: int) -> void:
 		UiMotion.pop_feedback(_pin_buttons[_selected_idx], 1.12)
 
 func _is_stage_playable(st_idx: int) -> bool:
+	if _stages.size() == 10 and not _prof.is_empty():
+		return CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, st_idx)
 	return _era_cleared or st_idx <= _unlocked_max_idx
 
 func _rebuild_pins() -> void:
@@ -763,13 +788,16 @@ func _rebuild_pins() -> void:
 
 func _refresh_pin_states() -> void:
 	for i in range(_stages.size()):
+		var st_e: Dictionary = _stages[i]
 		var btn: Button = _pin_buttons[i]
 		var ring: Panel = _pin_rings[i]
 		var lbl: Label = _pin_labels[i]
-		var is_completed := _era_cleared or (i < _unlocked_max_idx)
-		var is_active := (not _era_cleared) and (i == _unlocked_max_idx)
-		var is_locked := (not _era_cleared) and (i > _unlocked_max_idx)
-		var is_boss := (i == _stages.size() - 1)
+		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (i < _unlocked_max_idx))
+		var is_unlocked := _is_stage_playable(i)
+		var is_optional := bool(st_e.get("is_optional", false))
+		var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max_idx) or is_optional)
+		var is_locked := not is_unlocked
+		var is_boss := bool(st_e.get("is_boss", i == _stages.size() - 1))
 		var is_sel := (i == _selected_idx)
 
 		if is_completed:
@@ -777,6 +805,11 @@ func _refresh_pin_states() -> void:
 			btn.add_theme_color_override("font_color", Color(0.16, 0.10, 0.03))
 			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.94, 0.76, 0.24), Color(1.0, 0.95, 0.65), 3 if is_sel else 2, 22))
 			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(1.0, 0.84, 0.34), Color(1.0, 0.98, 0.78), 3, 22))
+		elif is_optional and is_unlocked:
+			btn.text = "◈"
+			btn.add_theme_color_override("font_color", Color(0.92, 0.98, 0.96))
+			btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.14, 0.42, 0.36), Color(0.54, 0.92, 0.78), 3 if is_sel else 2, 22))
+			btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.20, 0.56, 0.46), Color(0.76, 1.0, 0.88), 3, 22))
 		elif is_active:
 			btn.text = "♛" if is_boss else "⚔"
 			btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
@@ -797,22 +830,22 @@ func _refresh_pin_states() -> void:
 			stars_str = " " + ("★" if bool(st_arr[0]) else "☆") + ("★" if bool(st_arr[1]) else "☆") + ("★" if bool(st_arr[2]) else "☆")
 		if is_locked:
 			lbl.text = " 🔒 " + raw_c + " "
-			lbl.add_theme_font_size_override("font_size", 13)
+			lbl.add_theme_font_size_override("font_size", 11)
 			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
 			var lock_sb := _make_panel_style(Color(0.14, 0.12, 0.10, 0.86), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
 			lock_sb.set_content_margin_all(2)
 			lbl.add_theme_stylebox_override("normal", lock_sb)
 			lbl.modulate = Color(0.90, 0.86, 0.80, 0.92)
 		else:
-			lbl.text = " " + raw_c.to_upper() + stars_str + " "
-			lbl.add_theme_font_size_override("font_size", 20)
+			lbl.text = (" ◈ %d. " % (i + 1) if is_optional else " %d. " % (i + 1)) + raw_c.to_upper() + stars_str + " "
+			lbl.add_theme_font_size_override("font_size", 14 if _stages.size() >= 8 else 20)
 			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
 			var pill_sb := _make_panel_style(
 				Color(0.11, 0.075, 0.045, 0.92),
-				Color(0.96, 0.76, 0.28, 0.94) if is_active else Color(0.74, 0.56, 0.24, 0.84),
+				Color(0.96, 0.76, 0.28, 0.94) if is_active else (Color(0.46, 0.88, 0.62, 0.90) if is_optional else Color(0.74, 0.56, 0.24, 0.84)),
 				2, 8
 			)
-			pill_sb.set_content_margin_all(4)
+			pill_sb.set_content_margin_all(3)
 			lbl.add_theme_stylebox_override("normal", pill_sb)
 			lbl.modulate = Color.WHITE
 
@@ -839,14 +872,17 @@ func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
 		return
 	var st: Dictionary = _stages[_selected_idx]
-	var is_boss := (_selected_idx == _stages.size() - 1)
+	var is_boss := bool(st.get("is_boss", _selected_idx == _stages.size() - 1))
 	var city := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
 	var opp := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
 	var asc := int(_prof.get("ascension", 1))
 	var diff := str(_prof.get("campaign_difficulty", "traveler"))
-	var target := LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
+	var target := CampaignEncounterAtlas.compute_encounter_target_score(_era_id, _selected_idx, asc, diff) if _stages.size() == 10 else LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
 	var gold := int(st.get("gold", 80))
 	var mod_txt := LialoI18n.tr_field(st, "boss_desc", "boss_desc_cs", _lang)
+	var etype := str(st.get("encounter_type", "DUEL"))
+	var emeta: Dictionary = CampaignEncounterAtlas.ENCOUNTER_TYPE_META.get(etype, {})
+	var etype_badge := LialoI18n.tr_field(emeta, "badge_en", "badge_cs", _lang)
 
 	var stars_map: Dictionary = _prof.get("city_stars", {})
 	var st_arr: Array = stars_map.get("%s_%d" % [_era_id, _selected_idx], [])
@@ -855,12 +891,14 @@ func _update_info_card() -> void:
 		stars_badge = "  •  " + ("★" if bool(st_arr[0]) else "☆") + ("★" if bool(st_arr[1]) else "☆") + ("★" if bool(st_arr[2]) else "☆")
 	var seal_tag := (LialoI18n.tr_text("  |  Seal %d", "  |  Pečeť %d", _lang) % asc) if asc > 1 else ""
 
-	_info_city_lbl.text = (("%s  [BOSS]" if is_boss else "%s  (%d/4)") % ([city] if is_boss else [city, _selected_idx + 1])) + stars_badge
+	_info_city_lbl.text = (("%s  [%s]" if is_boss else "%s  (%d/%d • %s)") % ([city, etype_badge if etype_badge != "" else "BOSS"] if is_boss else [city, _selected_idx + 1, _stages.size(), etype_badge])) + stars_badge
 	var sub_t := LialoI18n.tr_field(st, "subtitle_en", "subtitle_cs", _lang)
 	_info_opp_lbl.text = ("%s — %s" % [opp, sub_t]) if sub_t != "" else opp
 	_info_stats_lbl.text = (LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]) + seal_tag
 	var bmod := str(st.get("boss_mod", ""))
-	var intel_tip := LialoI18n.tr_field(st, "stop_hint_en", "stop_hint_cs", _lang)
+	var intel_tip := LialoI18n.tr_field(st, "narrative_en", "narrative_cs", _lang)
+	if intel_tip == "":
+		intel_tip = LialoI18n.tr_field(st, "stop_hint_en", "stop_hint_cs", _lang)
 	if intel_tip == "" and bmod != "":
 		intel_tip = LialoI18n.tr_text("Counter: Build 2+ combos and hold counter cards vs %s.", "Rada: Hledej komba (2+) a hlídej speciální karty proti %s.", _lang) % opp
 	if mod_txt == "":

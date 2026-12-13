@@ -2297,6 +2297,10 @@ func _spawn_boss_epoch_particles(era_id: String, accent_col: Color) -> void:
 func _get_opponent_visual_tier() -> int:
 	if tutorial_mode:
 		return 0
+	if active_stage_data.has("is_boss"):
+		if bool(active_stage_data["is_boss"]):
+			return 3
+		return mini(2, int(active_stage_data.get("stage_idx", 0)))
 	var s_idx := int(active_stage_data.get("stage_idx", 0))
 	var s_name := str(active_stage_data.get("stage_name", "")).to_upper()
 	if s_idx >= 3 or active_endless_ante > 0 or "(BOSS)" in s_name or "FINAL BOSS" in s_name:
@@ -7313,6 +7317,9 @@ func _hide_non_boss_headgear_meshes(head_piv: Node3D) -> void:
 			(ch as Node3D).visible = false
 
 func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personality: String = "") -> String:
+	var explicit_25d := str(active_stage_data.get("char_25d_id", "")).strip_edges()
+	if explicit_25d != "" and ResourceLoader.exists("res://assets/characters/25d_multi/%s/L1_torso.png" % explicit_25d):
+		return explicit_25d
 	match npc_personality:
 		"UNNAMED_SCRIBE": return "exp_unnamed_scribe"
 		"UNINVITED_TAXMAN": return "exp_vaelen"
@@ -20760,6 +20767,10 @@ func _check_win_or_redeal() -> bool:
 			"seed": match_seed,
 			"breakdown": match_breakdown.duplicate(true),
 			"stage_idx": int(active_stage_data.get("stage_idx", 0)),
+			"encounter_idx": int(active_stage_data.get("encounter_idx", -1)),
+			"is_boss": bool(active_stage_data.get("is_boss", false)),
+			"encounter_id": str(active_stage_data.get("id", "")),
+			"is_optional": bool(active_stage_data.get("is_optional", false)),
 			"era_id": str(active_era.get("id", "stredovek")),
 			"endless_ante": active_endless_ante,
 			"is_practice_duel": is_practice_duel,
@@ -20820,6 +20831,9 @@ func _check_win_or_redeal() -> bool:
 			"stage_gold": st_g,
 			"era_id": str(active_era.get("id", "stredovek")),
 			"stage_idx": int(active_stage_data.get("stage_idx", 0)),
+			"encounter_idx": int(active_stage_data.get("encounter_idx", -1)),
+			"is_boss": bool(active_stage_data.get("is_boss", false)),
+			"encounter_id": str(active_stage_data.get("id", "")),
 			"contract_id": active_contract_id,
 			"encounter_rule": active_encounter_rule,
 			"npc_personality": active_npc_personality,

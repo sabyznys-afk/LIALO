@@ -40,6 +40,8 @@ const ActViEpilogueModalScript := preload("res://scripts/ui/act_vi_epilogue_moda
 const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
 const TutorialAcademyModalScript := preload("res://scripts/ui/tutorial_academy_modal.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const GlobalCampaignAtlas2DScript := preload("res://scripts/ui/global_campaign_atlas_2d.gd")
+const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 
 enum ScreenState { SPLASH, MAIN_MENU, WORLD_3D, REGION_MAP, MATCH_3D }
 
@@ -306,6 +308,10 @@ var _regional_map_25d_inst: RegionalMap25D = null
 var regional_map_25d: RegionalMap25D:
 	get:
 		return _ensure_regional_map_25d()
+var _global_atlas_2d_inst: Control = null
+var global_atlas_2d: Control:
+	get:
+		return _ensure_global_atlas_2d()
 var _pirate_ocean_map_3d_inst: PirateOceanMap3D = null
 var pirate_ocean_map_3d: PirateOceanMap3D:
 	get:
@@ -1328,6 +1334,46 @@ func _ensure_world_3d() -> void:
 	_refresh_era_storm_clouds()
 
 
+func _ensure_global_atlas_2d() -> Control:
+	if is_instance_valid(_global_atlas_2d_inst):
+		return _global_atlas_2d_inst
+	var region_parent: Node = hud_3d_control.get_parent() if hud_3d_control != null else self
+	var ga: Control = GlobalCampaignAtlas2DScript.new()
+	ga.hide()
+	ga.era_selected.connect(func(e_id: String) -> void:
+		for i in range(ERAS_DATA.size()):
+			if str(ERAS_DATA[i].get("id", "")) == e_id:
+				selected_era_idx = i
+				break
+	)
+	ga.era_enter_requested.connect(func(e_id: String) -> void:
+		_play_sfx("ui_click")
+		_open_region_map(e_id)
+	)
+	ga.back_to_lobby_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		_switch_to(ScreenState.MAIN_MENU)
+	)
+	ga.deck_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		if map_btn_deck != null:
+			map_btn_deck.emit_signal("pressed")
+		else:
+			_open_collection_modal(0)
+	)
+	ga.shop_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		_open_shop_modal(false)
+	)
+	ga.codex_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		open_chapter_navigator_modal()
+	)
+	region_parent.add_child(ga)
+	_global_atlas_2d_inst = ga
+	return _global_atlas_2d_inst
+
+
 func _ensure_regional_map_25d() -> RegionalMap25D:
 	if is_instance_valid(_regional_map_25d_inst):
 		return _regional_map_25d_inst
@@ -1335,6 +1381,7 @@ func _ensure_regional_map_25d() -> RegionalMap25D:
 	var rm := RegionalMap25D.new()
 	rm.hide()
 	rm.battle_requested.connect(_on_region_battle_requested)
+	rm.encounter_requested.connect(_on_region_encounter_requested)
 	rm.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
 	rm.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
 		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
@@ -1365,6 +1412,7 @@ func _ensure_pirate_ocean_map_3d() -> PirateOceanMap3D:
 	var pm := PirateOceanMap3D.new()
 	pm.hide()
 	pm.battle_requested.connect(_on_region_battle_requested)
+	pm.encounter_requested.connect(_on_region_encounter_requested)
 	pm.back_to_world_requested.connect(func() -> void: _switch_to(ScreenState.WORLD_3D))
 	pm.story_replay_requested.connect(func(e_id: String, st_idx: int) -> void:
 		var cid := _get_pre_battle_story_comic_id(e_id, st_idx, false)
@@ -1585,13 +1633,21 @@ func _switch_to(next_state: ScreenState) -> void:
 	if in_map:
 		_ensure_world_3d()
 	if is_instance_valid(world_3d_root):
-		world_3d_root.visible = in_map
-		world_3d_root.process_mode = Node.PROCESS_MODE_INHERIT if in_map else Node.PROCESS_MODE_DISABLED
+		# Two-level map architecture: GlobalCampaignAtlas2D fronts WORLD_3D so 3D diorama doesn't burn draw calls offscreen
+		world_3d_root.visible = false
+		world_3d_root.process_mode = Node.PROCESS_MODE_DISABLED
 	if map_woodcut_layer:
-		map_woodcut_layer.visible = in_map
-	hud_3d_control.visible = in_map
+		map_woodcut_layer.visible = false
+	hud_3d_control.visible = false
 	if is_instance_valid(cam_3d):
-		cam_3d.current = in_map
+		cam_3d.current = false
+	if in_map:
+		var ga: Control = _ensure_global_atlas_2d()
+		ga.call("open_atlas", run_profile, str(game_options.get("language", "en")), selected_era_idx)
+		ga.process_mode = Node.PROCESS_MODE_INHERIT
+	elif is_instance_valid(_global_atlas_2d_inst):
+		_global_atlas_2d_inst.visible = false
+		_global_atlas_2d_inst.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(_regional_map_25d_inst):
 		var reg_vis := in_region and active_region_era_id != "objavy"
 		_regional_map_25d_inst.visible = reg_vis
@@ -1603,7 +1659,7 @@ func _switch_to(next_state: ScreenState) -> void:
 		_pirate_ocean_map_3d_inst.visible = oce_vis
 		_pirate_ocean_map_3d_inst.process_mode = Node.PROCESS_MODE_INHERIT if oce_vis else Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(world_env_node) and world_map_env != null:
-		world_env_node.environment = world_map_env if in_map else null
+		world_env_node.environment = null
 		world_map_env.fog_enabled = false
 	if in_region:
 		_play_bgm("region", false)
@@ -1825,7 +1881,23 @@ func _on_match_won_details(details: Dictionary) -> void:
 	else:
 		var st_map: Dictionary = run_profile.get("era_stage", {})
 		var cur_st := int(st_map.get(e_id, 0))
-		if won_stage_idx >= 3:
+		var enc_idx := int(details.get("encounter_idx", -1))
+		var is_enc_optional := bool(details.get("is_optional", false))
+		var is_boss_won := bool(details.get("is_boss", false)) if enc_idx >= 0 else (won_stage_idx >= 3)
+		if enc_idx >= 0:
+			var comp_map: Dictionary = run_profile.get("completed_encounters", {}) if run_profile.get("completed_encounters", {}) is Dictionary else {}
+			var comp_arr: Array = comp_map.get(e_id, []).duplicate() if comp_map.get(e_id, []) is Array else []
+			if not (enc_idx in comp_arr):
+				comp_arr.append(enc_idx)
+				comp_arr.sort()
+			comp_map[e_id] = comp_arr
+			run_profile["completed_encounters"] = comp_map
+			var eei_map: Dictionary = run_profile.get("era_encounter_idx", {}) if run_profile.get("era_encounter_idx", {}) is Dictionary else {}
+			var cur_enc := int(eei_map.get(e_id, 0))
+			if not is_enc_optional and not bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false)) and enc_idx >= cur_enc:
+				eei_map[e_id] = mini(9, enc_idx + 1)
+				run_profile["era_encounter_idx"] = eei_map
+		if is_boss_won:
 			_return_to_region_after_match = false
 			const ERA_WIN_COMICS := {
 				"antika": "COMIC_ERA1_WIN",
@@ -1859,7 +1931,12 @@ func _on_match_won_details(details: Dictionary) -> void:
 		else:
 			_return_to_region_after_match = true
 			var already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
-			if not already_cleared and won_stage_idx >= cur_st:
+			if enc_idx >= 0:
+				var next_enc_cur := int((run_profile.get("era_encounter_idx", {}) as Dictionary).get(e_id, 0))
+				var proj_st := CampaignEncounterAtlas.encounter_idx_to_legacy_stage(next_enc_cur)
+				if not already_cleared and proj_st > cur_st:
+					st_map[e_id] = mini(3, proj_st)
+			elif not already_cleared and won_stage_idx >= cur_st:
 				st_map[e_id] = mini(3, won_stage_idx + 1)
 		run_profile["era_stage"] = st_map
 
@@ -2125,6 +2202,60 @@ func _on_region_battle_requested(era_id: String, stage_idx: int) -> void:
 				_launch_era_battle(i, false, stage_idx)
 			)
 			return
+
+
+func _on_region_encounter_requested(era_id: String, enc_idx: int) -> void:
+	var enc := CampaignEncounterAtlas.get_encounter(era_id, enc_idx)
+	if enc.is_empty():
+		_on_region_battle_requested(era_id, enc_idx)
+		return
+	var era_idx := 0
+	for i in range(ERAS_DATA.size()):
+		if str(ERAS_DATA[i].get("id", "")) == era_id:
+			era_idx = i
+			break
+	_play_sfx("ui_click")
+	_play_transition_to(func():
+		_launch_era_encounter(era_idx, enc_idx)
+	)
+
+
+func _launch_era_encounter(era_idx: int, enc_idx: int) -> void:
+	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
+	var era: Dictionary = (ERAS_DATA[idx] as Dictionary).duplicate(true)
+	var e_id: String = str(era.get("id", "antika"))
+	var enc := CampaignEncounterAtlas.get_encounter(e_id, enc_idx)
+	if enc.is_empty():
+		_launch_era_battle(idx, false, 0)
+		return
+	var run_tut := not first_battle_tutorial_done
+	first_battle_tutorial_done = true
+	var leg_st := int(enc.get("legacy_stage_idx", CampaignEncounterAtlas.encounter_idx_to_legacy_stage(enc_idx)))
+	var loadout := {} if run_tut else _build_roguelite_loadout_for_era(era, false, leg_st)
+	if not run_tut:
+		var asc := clampi(int(run_profile.get("ascension", 1)), 1, Catalog.MAX_ASCENSION)
+		var diff_mode := str(run_profile.get("campaign_difficulty", "traveler"))
+		var st_merged: Dictionary = (loadout.get("stage_data", {}) as Dictionary).duplicate(true)
+		for k in enc.keys():
+			st_merged[k] = enc[k]
+		st_merged["stage_idx"] = leg_st
+		loadout["stage_data"] = st_merged
+		loadout["target_score"] = CampaignEncounterAtlas.compute_encounter_target_score(e_id, enc_idx, asc, diff_mode)
+		loadout["profile"] = run_profile
+	_last_battle_era_idx = idx
+	_last_battle_stage_idx = leg_st
+	var story_cid := _get_pre_battle_story_comic_id(e_id, leg_st, run_tut) if (enc_idx == 0 or bool(enc.get("is_boss", false))) else ""
+	var city_lbl := LialoI18n.tr_field(enc, "city_name", "city_name_cs", str(game_options.get("language", "en")))
+	var era_title := _tr("ENTERING DUEL — %s", "NAČÍTÁNÍ DUELU — %s") % city_lbl.to_upper()
+	_play_story_comic_once(story_cid, func():
+		show_ouroboros_loading(era_title, func():
+			var ge := get_node_or_null("/root/GameEvents")
+			if ge != null:
+				ge.emit_signal("battle_started", e_id, enc_idx)
+			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
+			_switch_to(ScreenState.MATCH_3D)
+		, 2.2)
+	, false)
 
 func launch_side_contract(contract_id: String) -> void:
 	var c := CampaignExpansionData.get_contract(contract_id)
