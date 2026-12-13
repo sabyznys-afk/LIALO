@@ -1,0 +1,267 @@
+extends SceneTree
+## Read-only OpenGL 3.3 GPU Profiler for LIALO Pre-Release Audit (Phase B).
+## Must be launched WITHOUT --headless using --rendering-driver opengl3 and isolated LIALO_TEST_PROFILE_DIR.
+
+const Catalog := preload("res://scripts/lialo_catalog.gd")
+const DeckBuilderScript := preload("res://scripts/ui/deck_builder_panel.gd")
+const RegionalMapScript := preload("res://scripts/ui/regional_map_25d.gd")
+const ComicPlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
+const MpNetworkScript := preload("res://scripts/mp/mp_network.gd")
+const MpTableScript := preload("res://scripts/mp/mp_battle_table_3d.gd")
+
+const OUT_JSON := "res://reports/pre_release_audit/gpu_profile_results.json"
+
+
+func _init() -> void:
+	create_timer(110.0).timeout.connect(func():
+		push_error("TIMEOUT: profile_gpu_audit.gd exceeded 110s")
+		quit(124)
+	)
+	call_deferred("_run")
+
+
+func _pct(sorted_vals: Array[float], q: float) -> float:
+	if sorted_vals.is_empty():
+		return 0.0
+	var idx := clampi(int(floor(float(sorted_vals.size() - 1) * q)), 0, sorted_vals.size() - 1)
+	return sorted_vals[idx]
+
+
+func _measure_window(label: String, load_ms: float, warmup: int = 12, samples: int = 60) -> Dictionary:
+	for _w in range(warmup):
+		await RenderingServer.frame_post_draw
+
+	var frame_ms: Array[float] = []
+	frame_ms.resize(samples)
+	var max_draw_calls := 0
+	var max_objects := 0
+	var max_nodes := 0
+
+	var prev_us := Time.get_ticks_usec()
+	for i in range(samples):
+		await RenderingServer.frame_post_draw
+		var now_us := Time.get_ticks_usec()
+		frame_ms[i] = maxf(0.1, float(now_us - prev_us) / 1000.0)
+		prev_us = now_us
+		max_draw_calls = maxi(max_draw_calls, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+		max_objects = maxi(max_objects, int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))
+		max_nodes = maxi(max_nodes, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+
+	var sum := 0.0
+	for v in frame_ms:
+		sum += v
+	var avg_ms := sum / float(samples)
+	var sorted := frame_ms.duplicate()
+	sorted.sort()
+	var med_ms := _pct(sorted, 0.50)
+	var p95_ms := _pct(sorted, 0.95)
+	var p99_ms := _pct(sorted, 0.99)
+	var max_ms := float(sorted[sorted.size() - 1])
+	var avg_fps := 1000.0 / maxf(0.1, avg_ms)
+	var vram_mb := float(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / (1024.0 * 1024.0)
+	var ram_mb := float(OS.get_static_memory_usage()) / (1024.0 * 1024.0)
+
+	print("GPU_PROF [%s]: load=%.1fms | avg=%.1f FPS (%.2fms) | med=%.2fms | p95=%.2fms | p99=%.2fms | max=%.2fms | dc=%d | objs=%d | nodes=%d | VRAM=%.1fMB | RAM=%.1fMB" % [
+		label, load_ms, avg_fps, avg_ms, med_ms, p95_ms, p99_ms, max_ms, max_draw_calls, max_objects, max_nodes, vram_mb, ram_mb
+	])
+	return {
+		"label": label,
+		"load_ms": snappedf(load_ms, 0.1),
+		"avg_fps": snappedf(avg_fps, 0.1),
+		"avg_ms": snappedf(avg_ms, 0.01),
+		"median_ms": snappedf(med_ms, 0.01),
+		"p95_ms": snappedf(p95_ms, 0.01),
+		"p99_ms": snappedf(p99_ms, 0.01),
+		"max_ms": snappedf(max_ms, 0.01),
+		"draw_calls": max_draw_calls,
+		"rendered_objects": max_objects,
+		"active_nodes": max_nodes,
+		"vram_mb": snappedf(vram_mb, 0.1),
+		"ram_mb": snappedf(ram_mb, 0.1),
+	}
+
+
+func _measure_action(label: String, action_cb: Callable) -> Dictionary:
+	await RenderingServer.frame_post_draw
+	var t0 := Time.get_ticks_usec()
+	action_cb.call()
+	var sync_ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	var t1 := Time.get_ticks_usec()
+	await RenderingServer.frame_post_draw
+	var frame_ms := float(Time.get_ticks_usec() - t1) / 1000.0
+	print("GPU_ACTION [%s]: sync=%.2fms | next_frame=%.2fms | total=%.2fms" % [label, sync_ms, frame_ms, sync_ms + frame_ms])
+	return {
+		"label": label,
+		"sync_ms": snappedf(sync_ms, 0.01),
+		"next_frame_ms": snappedf(frame_ms, 0.01),
+		"total_ms": snappedf(sync_ms + frame_ms, 0.01),
+	}
+
+
+func _set_res(res: Vector2i) -> void:
+	DisplayServer.window_set_size(res)
+	root.size = res
+	root.content_scale_size = res
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		push_error("profile_gpu_audit.gd must run with OpenGL 3.3 GPU window (omit --headless)")
+		quit(2)
+		return
+
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+
+	var hw := {
+		"os": "%s %s" % [OS.get_name(), OS.get_version()],
+		"cpu": OS.get_processor_name(),
+		"threads": OS.get_processor_count(),
+		"gpu": RenderingServer.get_video_adapter_name(),
+		"vendor": RenderingServer.get_video_adapter_vendor(),
+		"opengl": RenderingServer.get_video_adapter_api_version(),
+		"godot": str(Engine.get_version_info().get("string", "4.7.2")),
+	}
+	var all_scenes: Array[Dictionary] = []
+	var all_actions: Array[Dictionary] = []
+
+	for res in [Vector2i(1366, 768), Vector2i(1920, 1080)]:
+		var tag := "%dx%d" % [res.x, res.y]
+		await _set_res(res)
+
+		# 1. Main Lobby (Cold on 1366x768, Warm on 1920x1080)
+		var t0 := Time.get_ticks_usec()
+		var main_ps := load("res://scenes/main.tscn") as PackedScene
+		var app := main_ps.instantiate()
+		root.add_child(app)
+		await process_frame
+		await process_frame
+		var opts: Dictionary = app.get("game_options")
+		opts["alpha_welcome_seen_v02"] = true
+		opts["language"] = "cs"
+		app.set("game_options", opts)
+		if is_instance_valid(app.get("splash_intro_node")):
+			app.get("splash_intro_node").call("skip_intro")
+		app.call("_switch_to", app.ScreenState.MAIN_MENU)
+		app.call("_refresh_options_ui", true)
+		await RenderingServer.frame_post_draw
+		var lobby_load := float(Time.get_ticks_usec() - t0) / 1000.0
+		all_scenes.append(await _measure_window("MainLobby_" + tag, lobby_load, 15, 60))
+
+		# 2. 3D World Map
+		var t1 := Time.get_ticks_usec()
+		app.call("_switch_to", app.ScreenState.WORLD_3D)
+		await RenderingServer.frame_post_draw
+		all_scenes.append(await _measure_window("WorldMap3D_" + tag, float(Time.get_ticks_usec() - t1) / 1000.0, 10, 45))
+
+		# 3. Campaign Regions (all 5 on 1366x768, Antika+Objavy on 1920x1080)
+		var prof: Dictionary = Catalog.get_default_profile()
+		prof["gold"] = 300
+		prof["tutorial_done"] = true
+		prof["era_stage"] = {"antika": 3, "rim": 3, "stredovek": 3, "objavy": 3, "prohibicia": 3}
+		var regions := ["antika", "rim", "stredovek", "objavy", "prohibicia"] if res.x == 1366 else ["antika", "objavy"]
+		for reg_id in regions:
+			var tr := Time.get_ticks_usec()
+			var reg_map := RegionalMapScript.new() as Control
+			root.add_child(reg_map)
+			reg_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			reg_map.call("open_region", reg_id, prof, "cs")
+			await RenderingServer.frame_post_draw
+			all_scenes.append(await _measure_window("Region_%s_%s" % [reg_id, tag], float(Time.get_ticks_usec() - tr) / 1000.0, 8, 35))
+			reg_map.call("close_region")
+			reg_map.queue_free()
+			await process_frame
+
+		# 4. Deck Builder
+		var td := Time.get_ticks_usec()
+		var db := DeckBuilderScript.new() as Control
+		root.add_child(db)
+		db.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		db.call("setup_builder", prof, "cs")
+		await RenderingServer.frame_post_draw
+		all_scenes.append(await _measure_window("DeckBuilder_" + tag, float(Time.get_ticks_usec() - td) / 1000.0, 10, 45))
+		db.queue_free()
+		await process_frame
+
+		# 5. Comic Cutscene
+		var tc := Time.get_ticks_usec()
+		var comic := ComicPlayerScript.new() as Control
+		root.add_child(comic)
+		comic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		comic.call("play_scene", "COMIC_PROLOGUE_INTRO", "cs", false, false, false)
+		await RenderingServer.frame_post_draw
+		all_scenes.append(await _measure_window("Comic_Prologue_" + tag, float(Time.get_ticks_usec() - tc) / 1000.0, 10, 45))
+		comic.queue_free()
+		await process_frame
+
+		# 6. Battle Table (Cold/Warm + Hand Rebuild + Draw + Sort + Power VFX + Peddler Shop)
+		var tb := Time.get_ticks_usec()
+		var era0: Dictionary = app.get("ERAS_DATA")[0]
+		var deck0: Dictionary = app.get("PLAYER_DECKS")[0]
+		var loadout0: Dictionary = app.call("_build_roguelite_loadout_for_era", era0, false, 1)
+		loadout0["profile"] = prof.duplicate(true)
+		var bt = app.get("battle_3d")
+		bt.call("apply_options", {"language": "cs", "high_fx": true, "shadow_quality": 2, "game_pace": "fast", "turn_timer_sec": 0})
+		bt.call("start_3d_battle", era0, deck0, false, loadout0)
+		app.call("_switch_to", app.ScreenState.MATCH_3D)
+		await RenderingServer.frame_post_draw
+		all_scenes.append(await _measure_window("Battle_Idle_" + tag, float(Time.get_ticks_usec() - tb) / 1000.0, 15, 60))
+
+		# Action microbenchmarks inside live Battle Table
+		all_actions.append(await _measure_action("Battle_RefreshHand_FastPath_" + tag, func(): bt.call("_rebuild_all_3d_hands")))
+		all_actions.append(await _measure_action("Battle_StructuralRebuildHands_" + tag, func():
+			bt.set("_last_hand_struct_sig", "__force_rebuild__")
+			bt.call("_rebuild_all_3d_hands")
+		))
+		all_actions.append(await _measure_action("Battle_SortHand_" + tag, func(): bt.call("_sort_player_hand", "suit")))
+		all_actions.append(await _measure_action("Battle_PowerVFX_Storm_" + tag, func():
+			var vfx_cards: Array[Dictionary] = [{"deck_key": "SPEC_STORM", "rank": "★", "suit": "GULA", "power_id": "SPEC_STORM", "edition": "MAGE"}]
+			bt.call("_spawn_signature_play_vfx", vfx_cards, Vector3(0.0, 0.85, 0.0), 2, false)
+		))
+		all_scenes.append(await _measure_window("Battle_DuringVFX_" + tag, 0.0, 2, 45))
+
+		# Peddler Shop modal
+		var ts := Time.get_ticks_usec()
+		app.call("_open_shop_modal", false)
+		await RenderingServer.frame_post_draw
+		all_scenes.append(await _measure_window("PeddlerShop_" + tag, float(Time.get_ticks_usec() - ts) / 1000.0, 8, 35))
+
+		app.queue_free()
+		await process_frame
+		await process_frame
+
+		# 7. Multiplayer Arena (3 bots)
+		var tm := Time.get_ticks_usec()
+		var mp_net := MpNetworkScript.new()
+		root.add_child(mp_net)
+		mp_net.call("host_room", 24793, "AuditHost", {})
+		mp_net.call("add_test_bot")
+		mp_net.call("add_test_bot")
+		mp_net.call("add_test_bot")
+		mp_net.call("start_match")
+		var mp_table := MpTableScript.new()
+		mp_table.call("configure", mp_net, true, 0)
+		root.add_child(mp_table)
+		await RenderingServer.frame_post_draw
+		all_scenes.append(await _measure_window("MP_Arena_4P_" + tag, float(Time.get_ticks_usec() - tm) / 1000.0, 12, 45))
+		mp_net.call("leave_room", false)
+		mp_table.queue_free()
+		mp_net.queue_free()
+		await process_frame
+		await process_frame
+
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var out := {
+		"hardware": hw,
+		"scenes": all_scenes,
+		"actions": all_actions,
+		"exit_orphan_nodes": orphans,
+	}
+	var abs_out := ProjectSettings.globalize_path(OUT_JSON)
+	var f := FileAccess.open(abs_out, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out, "  "))
+	f.close()
+	print("PROFILE_GPU_AUDIT_DONE orphans=%d out=%s" % [orphans, abs_out])
+	quit(0)
