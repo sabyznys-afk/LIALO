@@ -16,15 +16,12 @@
 
 ## Realistic In-Game Scale Preview (`128px HUD` / `64px Card` / `32px Corner`)
 
-![Scale Strip](../assets/suits/cerven_scale_strip.png)
+![Scale Strip & Card Check](../assets/suits/cerven_scale_card_check.png)
 
 ## Technical & Artistic Evaluation
 
-- **Shadow Recovery:** Removing the heavy smartphone shadow exposed clean twin-heart curls and outer tendrils on the lower half.
-- **Transparency / Manual Polish Notes:**
-  1. Faint ~15% opacity shadow-inflection edge outside the lower-left curl remains from the abrupt camera shadow boundary (10-second manual erase before final export).
-  2. Light pencil stroke gaps in the upper heart lobes prevented automatic flood-fill from tinting the top halves; closing two hairlines gives a full crimson heart fill with warm parchment inner highlights.
-- **Recommendation:** Spot-clean outer border inflection + close upper heart outline for crimson wash (`D`), or keep **E (`cerven_alt_gilt`)** for dark HUD medallions.
+- **Shadow Recovery & Gap Closure:** Deterministic reflectance normalization removed the heavy smartphone shadow, outer margin inflection suppression removed faint boundary hairlines, and the `MaxFilter(15)` flood barrier + isotropic circular interior expansion closed the upper heart lobe gaps cleanly — producing full crimson wash inside the pencil contours across `128px`, `64px`, and `32px` corners.
+- **Recommendation:** Candidate **D (`cerven_candidate_wash` / `cerven_candidate_32px`)** is visually balanced and ready for owner sign-off; **E (`cerven_alt_gilt`)** remains available for dark HUD medallions.
 
 ## Owner Decision
 

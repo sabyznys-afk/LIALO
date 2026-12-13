@@ -226,9 +226,9 @@ def build_enclosed_interior_mask(ink_rgba: Image.Image) -> np.ndarray:
     """Detect closed interior regions of the hand-drawn outline for restrained LIALO watercolor washes."""
     alpha = np.asarray(ink_rgba.getchannel("A"), dtype=np.uint8)
     h, w = alpha.shape
-    # Slightly close 1-2px gaps safely via 3x3 max filter ONLY for flood-fill boundary (ink itself stays untouched!)
-    closed_img = Image.fromarray(alpha, mode="L").filter(ImageFilter.MaxFilter(5))
-    barrier = np.asarray(closed_img, dtype=np.uint8) > 72
+    # Close up to ~14px pencil hairline gaps (e.g. cerven upper lobes & gula bell crown) ONLY for exterior flood-fill barrier
+    closed_img = Image.fromarray(alpha, mode="L").filter(ImageFilter.MaxFilter(15))
+    barrier = np.asarray(closed_img, dtype=np.uint8) > 56
 
     visited = np.zeros((h, w), dtype=bool)
     q: deque[tuple[int, int]] = deque()
@@ -254,10 +254,33 @@ def build_enclosed_interior_mask(ink_rgba: Image.Image) -> np.ndarray:
                 visited[ny, nx] = True
                 q.append((ny, nx))
 
-    interior = (~visited) & (~barrier)
-    # Feather interior wash slightly for natural watercolor bleed against carved ink
-    interior_u8 = (interior.astype(np.uint8)) * 255
-    feathered = Image.fromarray(interior_u8, mode="L").filter(ImageFilter.GaussianBlur(radius=2.0))
+    raw_interior = ((~visited).astype(np.uint8)) * 255
+    # Isotropic circular expansion toward inner edge of ink contour (zero square MaxFilter corners!)
+    smooth_grow = np.asarray(Image.fromarray(raw_interior, mode="L").filter(ImageFilter.GaussianBlur(radius=4.2)), dtype=np.float32)
+    interior = (smooth_grow > 68.0) & (alpha < 96)
+    # Remove tiny isolated exterior curl pockets (< 80 px) so only main enclosed body chambers carry wash
+    ih, iw = interior.shape
+    comp_vis = np.zeros((ih, iw), dtype=bool)
+    clean_interior = np.zeros((ih, iw), dtype=bool)
+    ys_i, xs_i = np.where(interior)
+    for sy, sx in zip(ys_i, xs_i):
+        if comp_vis[sy, sx]:
+            continue
+        comp_vis[sy, sx] = True
+        cq: deque[tuple[int, int]] = deque([(sy, sx)])
+        comp: list[tuple[int, int]] = []
+        while cq:
+            cy, cx = cq.popleft()
+            comp.append((cy, cx))
+            for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                if 0 <= ny < ih and 0 <= nx < iw and interior[ny, nx] and not comp_vis[ny, nx]:
+                    comp_vis[ny, nx] = True
+                    cq.append((ny, nx))
+        if len(comp) >= 80:
+            for py, px in comp:
+                clean_interior[py, px] = True
+    interior_u8 = (clean_interior.astype(np.uint8)) * 255
+    feathered = Image.fromarray(interior_u8, mode="L").filter(ImageFilter.GaussianBlur(radius=1.6))
     return np.asarray(feathered, dtype=np.float32) / 255.0
 
 

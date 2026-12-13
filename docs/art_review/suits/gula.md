@@ -16,15 +16,12 @@
 
 ## Realistic In-Game Scale Preview (`128px HUD` / `64px Card` / `32px Corner`)
 
-![Scale Strip](../assets/suits/gula_scale_strip.png)
+![Scale Strip & Card Check](../assets/suits/gula_scale_card_check.png)
 
 ## Technical & Artistic Evaluation
 
-- **Shadow Recovery & Authenticity:** Successfully extracted top ring loop, upper filigree swirls, waist band, three bell resonators, and base scrolls cleanly out of the cast phone shadow.
-- **Manual Polish Notes:**
-  1. Like `cerven`, a faint ~15% opacity shadow-inflection hairline to the left of the lower scroll needs a 10-second eraser sweep on the transparent master (`gula_cleaned_transparent.png`).
-  2. Closing the faint top bell arc allows full antique-brass watercolor fill across the upper dome for strong contrast at `32px` scale.
-- **Recommendation:** Spot-clean outer inflection + fill upper dome brass wash (`D`).
+- **Shadow Recovery & Upper Dome Closure:** Extracted top ring loop, upper filigree swirls, waist band, three bell resonators, and base scrolls cleanly out of the cast phone shadow; margin inflection suppression + `MaxFilter(15)` barrier + isotropic circular expansion closed the upper bell dome gap for full antique-brass watercolor fill across `128px`, `64px`, and `32px` card corners.
+- **Recommendation:** Candidate **D (`gula_candidate_wash` / `gula_candidate_32px`)** matches `Zaluď`, `Zeleň`, and `Červeň` visual weight for owner review.
 
 ## Owner Decision
 
