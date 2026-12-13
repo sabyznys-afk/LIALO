@@ -1608,13 +1608,13 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.016, 0.014, 0.022)
+	env.background_color = Color(0.055, 0.042, 0.038)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.14, 0.11, 0.13)
-	env.ambient_light_energy = 0.28
+	env.ambient_light_color = Color(0.32, 0.25, 0.22)
+	env.ambient_light_energy = 0.62
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.028, 0.022, 0.030)
-	env.fog_density = 0.022
+	env.fog_light_color = Color(0.085, 0.065, 0.055)
+	env.fog_density = 0.011
 	gfx_env = env
 	gfx_env_node = env_node
 	env_node.environment = gfx_env if visible else null
@@ -3755,12 +3755,24 @@ func _setup_epic_3d_tavern_environment() -> void:
 	_spawn_gothic_room_architecture(beam_mat, stone_wall_mat, iron_mat, arch_root)
 	MeshBatchHelper.merge_static_meshes(arch_root, false)
 
-	# 7. Kované nástenné lucerny (glam shader flames + additive halos; <= 8 scene light budget kept for GL Compatibility 1-pass shading)
+	# 7. Kované nástenné lucerny (s pravou barovou lucernou rozsvietenou + jemný zadný architektonický fill do limitu <= 7 svetiel!)
 	_spawn_wall_lantern(Vector3(-3.12, 2.25, -4.85), iron_mat, 0.0, false)
 	_spawn_wall_lantern(Vector3(3.12, 2.25, -4.85), iron_mat, 0.0, false)
 	_spawn_wall_lantern(Vector3(-1.12, 2.38, -4.86), iron_mat, 0.0, false)
 	_spawn_wall_lantern(Vector3(1.12, 2.38, -4.86), iron_mat, 0.0, false)
-	_spawn_wall_lantern(Vector3(5.32, 2.35, -1.6), iron_mat, -90.0, false)
+	_spawn_wall_lantern(Vector3(5.32, 2.35, -1.6), iron_mat, -90.0, true)
+
+	var arch_fill := OmniLight3D.new()
+	arch_fill.name = "TavernRightArchFillLight"
+	arch_fill.position = Vector3(2.45, 3.05, -2.95)
+	arch_fill.light_color = Color(0.96, 0.78, 0.54)
+	arch_fill.light_energy = 0.85
+	arch_fill.omni_range = 6.2
+	arch_fill.omni_attenuation = 1.15
+	arch_fill.shadow_enabled = false
+	add_child(arch_fill)
+	if tavern_reality_shift != null:
+		tavern_reality_shift.register_tavern_light(arch_fill)
 
 	# 8. Visiaci kovaný kolesový luster z Blenderu s kovaným stropným hákom, reťazou a shaderovými plameňmi (jemne sa hojdá!)
 	tavern_chandelier = Node3D.new()
@@ -4746,13 +4758,16 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0, s
 
 	if spawn_light:
 		var l_light := OmniLight3D.new()
-		l_light.position = Vector3(0, 0, 0.28)
-		l_light.light_color = Color(1.0, 0.64, 0.26)
-		l_light.light_energy = 0.78
-		l_light.omni_range = 3.0
-		l_light.omni_attenuation = 1.7
+		l_light.position = Vector3(0, -0.04, 0.36)
+		l_light.light_color = Color(1.0, 0.70, 0.34)
+		l_light.light_energy = 1.65
+		l_light.omni_range = 6.8
+		l_light.omni_attenuation = 1.18
+		l_light.shadow_enabled = false
 		root.add_child(l_light)
 		lantern_lights.append(l_light)
+		if tavern_reality_shift != null:
+			tavern_reality_shift.register_tavern_light(l_light)
 
 	var l_halo := Sprite3D.new()
 	l_halo.texture = Fx.soft_tex()
@@ -6780,15 +6795,36 @@ func _get_rank_name(r_id: String) -> String:
 			return _tr(str(r["name"]), str(r.get("name_cs", r["name"])))
 	return r_id
 
+func _apply_quick_action_bar_labels() -> void:
+	var tut_l1 := _is_interactive_lesson() and active_tutorial_lesson_id == "TUT_1_FIRST_HAND"
+	if is_instance_valid(quick_play_btn):
+		quick_play_btn.text = _tr("PLAY CARD [W]", "HRÁT KARTU [W]") if tut_l1 else "[W]"
+		quick_play_btn.custom_minimum_size = Vector2(186, 38) if tut_l1 else Vector2(72, 36)
+		quick_play_btn.tooltip_text = _tr("Play Selected Card [W]", "Zahraj vybranou kartu [W]")
+		LialoIcons.apply_button_icon(quick_play_btn, "" if tut_l1 else "cards", 16)
+		if tut_l1:
+			quick_play_btn.icon = null
+	if is_instance_valid(quick_draw_btn):
+		quick_draw_btn.text = _tr("DRAW CARD [S]", "LÍZNOUT [S]") if tut_l1 else "[S]"
+		quick_draw_btn.custom_minimum_size = Vector2(196, 38) if tut_l1 else Vector2(72, 36)
+		quick_draw_btn.pivot_offset = quick_draw_btn.custom_minimum_size * 0.5
+		quick_draw_btn.tooltip_text = _tr("Draw Card from Deck [S]", "Líznout kartu z balíčku [S]")
+		LialoIcons.apply_button_icon(quick_draw_btn, "" if tut_l1 else "redraw", 16)
+		if tut_l1:
+			quick_draw_btn.icon = null
+	if is_instance_valid(quick_peek_btn):
+		quick_peek_btn.text = ""
+		quick_peek_btn.custom_minimum_size = Vector2(46, 36)
+		quick_peek_btn.tooltip_text = _tr("View Table [SPACE]", "Pohled na stůl [SPACE]")
+	if is_instance_valid(quick_action_bar):
+		var bar_w := 300 if tut_l1 else 240
+		quick_action_bar.offset_left = -bar_w
+		quick_action_bar.offset_right = bar_w
+
 func _refresh_hud_language_labels() -> void:
 	if tutorial_skip_btn:
 		tutorial_skip_btn.text = _tr("Skip ›", "Přeskočit ›")
-	if quick_play_btn:
-		quick_play_btn.text = _tr("PLAY CARD [W]", "HRÁT KARTU [W]")
-	if quick_draw_btn:
-		quick_draw_btn.text = _tr("DRAW CARD [S]", "LÍZNOUT [S]")
-	if quick_peek_btn:
-		quick_peek_btn.text = _tr("VIEW TABLE [SPACE]", "POHLED STŮL [SPACE]")
+	_apply_quick_action_bar_labels()
 	if is_instance_valid(view_toggle_btn):
 		view_toggle_btn.text = _tr("Cards [TAB]", "Karty [TAB]") if cam_view_mode == CameraViewMode.TABLE_ITEMS else _tr("Items [TAB]", "Itemy [TAB]")
 		LialoIcons.apply_button_icon(view_toggle_btn, "cards" if cam_view_mode == CameraViewMode.TABLE_ITEMS else "sword", 16)
@@ -9263,17 +9299,18 @@ func _setup_minimal_overlay_hud() -> void:
 	)
 	player_hud_grp.add_child(hud_sheen_overlay)
 
-	# Disjoint Bottom-Left Row: Cards/Coins + Carry-Out + Cancel (shifted lower to bottom edge)
+	# Quiet Top-Left Status Telemetry Pill (relocated away from bottom-left YOUR TURN headline)
 	bottom_left_status_pill = PanelContainer.new()
 	bottom_left_status_pill.anchor_left = 0.0
-	bottom_left_status_pill.anchor_top = 1.0
+	bottom_left_status_pill.anchor_top = 0.0
 	bottom_left_status_pill.anchor_right = 0.0
-	bottom_left_status_pill.anchor_bottom = 1.0
-	bottom_left_status_pill.offset_left = 18
-	bottom_left_status_pill.offset_top = -48
-	bottom_left_status_pill.offset_right = 224
-	bottom_left_status_pill.offset_bottom = -12
-	bottom_left_status_pill.custom_minimum_size = Vector2(206, 36)
+	bottom_left_status_pill.anchor_bottom = 0.0
+	bottom_left_status_pill.offset_left = 178
+	bottom_left_status_pill.offset_top = 166
+	bottom_left_status_pill.offset_right = 358
+	bottom_left_status_pill.offset_bottom = 198
+	bottom_left_status_pill.custom_minimum_size = Vector2(180, 32)
+	bottom_left_status_pill.modulate.a = 0.90
 	bottom_left_status_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	bottom_left_status_pill.tooltip_text = _tr("Cards in hand", "Karty v ruce")
 	bottom_left_status_pill.add_theme_stylebox_override("panel", _make_tex_panel_style("ui_status_pill_3d.png", 12, 4))
@@ -9765,17 +9802,17 @@ func _setup_minimal_overlay_hud() -> void:
 
 	ai_hp_lbl = null
 
-	# ZONE 1 BOTTOM-LEFT BELOW HEART: Prominent Calligraphic Turn Headline ("YOUR TURN" directly under 2D Heart!)
+	# ZONE 1 BOTTOM-LEFT: Clean Typographic YOUR TURN Headline Only (zero sun icon, zero bisecting line, zero embedded counters)
 	turn_banner_grp = Control.new()
 	turn_banner_grp.anchor_left = 0.0
 	turn_banner_grp.anchor_top = 1.0
 	turn_banner_grp.anchor_right = 0.0
 	turn_banner_grp.anchor_bottom = 1.0
-	turn_banner_grp.offset_left = 18
-	turn_banner_grp.offset_top = -124
-	turn_banner_grp.offset_right = 388
-	turn_banner_grp.offset_bottom = -70
-	turn_banner_grp.pivot_offset = Vector2(100, 28)
+	turn_banner_grp.offset_left = 22
+	turn_banner_grp.offset_top = -76
+	turn_banner_grp.offset_right = 340
+	turn_banner_grp.offset_bottom = -22
+	turn_banner_grp.pivot_offset = Vector2(90, 27)
 	turn_banner_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_banner_grp.visible = false
 	turn_banner_grp.modulate.a = 0.0
@@ -9784,21 +9821,14 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_ornament_ctrl = Control.new()
 	turn_ornament_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	turn_ornament_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	turn_ornament_ctrl.draw.connect(func():
-		var t_ms := float(Time.get_ticks_msec()) * 0.001
-		var w_line := 260.0
-		var pulse_a := 0.55 + 0.25 * sin(t_ms * 3.4)
-		var col := turn_banner_accent.lightened(0.28)
-		turn_ornament_ctrl.draw_line(Vector2(2.0, 48.0), Vector2(w_line, 48.0), Color(col.r, col.g, col.b, pulse_a * 0.72), 2.2, true)
-		turn_ornament_ctrl.draw_circle(Vector2(6.0, 48.0), 3.2, Color(col.r, col.g, col.b, pulse_a))
-	)
+	turn_ornament_ctrl.visible = false
 	turn_banner_grp.add_child(turn_ornament_ctrl)
 
 	turn_banner_lbl = Label.new()
-	turn_banner_lbl.position = Vector2(32, 0)
-	turn_banner_lbl.size = Vector2(338, 52)
-	_turn_emblem_icon = GameplayVisualGrammarScript.create_turn_emblem_icon()
-	_turn_emblem_icon.position = Vector2(2, 13)
+	turn_banner_lbl.position = Vector2(0, 0)
+	turn_banner_lbl.size = Vector2(318, 54)
+	_turn_emblem_icon = Control.new()
+	_turn_emblem_icon.visible = false
 	turn_banner_grp.add_child(_turn_emblem_icon)
 	turn_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	turn_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -10927,27 +10957,29 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# (Sort hand bar & ViewToggleBtn are now housed inside bottom_right_drawer)
 
-	# CENTER DOCK DEFAULT OVAL PILLS: [W] Quick Play + [S] Draw Card + [SPACE] View Table + [⚡ 1×] + [📚]
+	# CENTER DOCK COMPACT ICON-FIRST RAIL (~90% instructional copy removed outside Tutorial Lesson 1)
 	quick_action_bar = HBoxContainer.new()
 	quick_action_bar.anchor_left = 0.5
 	quick_action_bar.anchor_top = 1.0
 	quick_action_bar.anchor_right = 0.5
 	quick_action_bar.anchor_bottom = 1.0
-	quick_action_bar.offset_left = -384
-	quick_action_bar.offset_top = -55
-	quick_action_bar.offset_right = 384
+	quick_action_bar.offset_left = -240
+	quick_action_bar.offset_top = -54
+	quick_action_bar.offset_right = 240
 	quick_action_bar.offset_bottom = -16
 	quick_action_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	quick_action_bar.add_theme_constant_override("separation", 8)
+	quick_action_bar.add_theme_constant_override("separation", 6)
 	hud_root.add_child(quick_action_bar)
 
 	quick_play_btn = Button.new()
-	quick_play_btn.text = _tr("PLAY CARD [W]", "HRÁT KARTU [W]")
-	quick_play_btn.custom_minimum_size = Vector2(186, 38)
+	quick_play_btn.text = "[W]"
+	LialoIcons.apply_button_icon(quick_play_btn, "cards", 16)
+	quick_play_btn.custom_minimum_size = Vector2(72, 36)
+	quick_play_btn.tooltip_text = _tr("Play Selected Card [W]", "Zahraj vybranou kartu [W]")
 	quick_play_btn.add_theme_font_override("font", _get_font(true))
-	quick_play_btn.add_theme_font_size_override("font_size", 15)
+	quick_play_btn.add_theme_font_size_override("font_size", 14)
 	quick_play_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
-	_style_action_button(quick_play_btn, Color(0.28, 0.18, 0.08, 0.96), Color(0.96, 0.76, 0.30), 19)
+	_style_action_button(quick_play_btn, Color(0.28, 0.18, 0.08, 0.96), Color(0.96, 0.76, 0.30), 18)
 	quick_play_btn.pressed.connect(func():
 		emit_signal("play_sfx_requested", "btn_wooden_slam")
 		var ev := InputEventKey.new()
@@ -10959,25 +10991,29 @@ func _setup_minimal_overlay_hud() -> void:
 
 	quick_draw_btn = Button.new()
 	quick_draw_btn.name = "QuickDrawBtn"
-	quick_draw_btn.text = _tr("DRAW CARD [S]", "LÍZNOUT [S]")
-	quick_draw_btn.custom_minimum_size = Vector2(196, 38)
-	quick_draw_btn.pivot_offset = Vector2(98, 19)
+	quick_draw_btn.text = "[S]"
+	LialoIcons.apply_button_icon(quick_draw_btn, "redraw", 16)
+	quick_draw_btn.custom_minimum_size = Vector2(72, 36)
+	quick_draw_btn.pivot_offset = Vector2(36, 18)
+	quick_draw_btn.tooltip_text = _tr("Draw Card from Deck [S]", "Líznout kartu z balíčku [S]")
 	quick_draw_btn.add_theme_font_override("font", _get_font(true))
-	quick_draw_btn.add_theme_font_size_override("font_size", 15)
+	quick_draw_btn.add_theme_font_size_override("font_size", 14)
 	quick_draw_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
-	_style_action_button(quick_draw_btn, LialoTheme.BG_WALNUT, LialoTheme.CLASS_KNIGHT, 19)
+	_style_action_button(quick_draw_btn, LialoTheme.BG_WALNUT, LialoTheme.CLASS_KNIGHT, 18)
 	quick_draw_btn.pressed.connect(func():
 		_try_quick_draw_action()
 	)
 	quick_action_bar.add_child(quick_draw_btn)
 
 	quick_peek_btn = Button.new()
-	quick_peek_btn.text = _tr("VIEW TABLE [SPACE]", "POHLED STŮL [SPACE]")
-	quick_peek_btn.custom_minimum_size = Vector2(198, 38)
+	quick_peek_btn.text = ""
+	LialoIcons.apply_button_icon(quick_peek_btn, "tavern", 18)
+	quick_peek_btn.custom_minimum_size = Vector2(46, 36)
+	quick_peek_btn.tooltip_text = _tr("View Table [SPACE]", "Pohled na stůl [SPACE]")
 	quick_peek_btn.add_theme_font_override("font", _get_font(true))
-	quick_peek_btn.add_theme_font_size_override("font_size", 14)
+	quick_peek_btn.add_theme_font_size_override("font_size", 13)
 	quick_peek_btn.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
-	_style_action_button(quick_peek_btn, Color(0.12, 0.10, 0.09, 0.94), Color(0.74, 0.60, 0.34), 19)
+	_style_action_button(quick_peek_btn, Color(0.12, 0.10, 0.09, 0.94), Color(0.74, 0.60, 0.34), 18)
 	quick_peek_btn.pressed.connect(func():
 		toggle_camera_view_mode(true)
 	)
@@ -10985,27 +11021,28 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# #6 Game Speed Toggle (1x / 1.5x / 2x Turbo)
 	_speed_toggle_btn = Button.new()
-	_speed_toggle_btn.text = "⚡ 1×"
-	_speed_toggle_btn.custom_minimum_size = Vector2(72, 38)
+	_speed_toggle_btn.text = "1×"
+	LialoIcons.apply_button_icon(_speed_toggle_btn, "bolt", 14)
+	_speed_toggle_btn.custom_minimum_size = Vector2(62, 36)
 	_speed_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_speed_toggle_btn.tooltip_text = _tr("Cycle battle animation speed (1× / 1.5× / 2×)", "Přepnout rychlost animací (1× / 1.5× / 2×)")
 	_speed_toggle_btn.add_theme_font_override("font", _get_font(true))
 	_speed_toggle_btn.add_theme_font_size_override("font_size", 13)
 	_speed_toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
-	_style_action_button(_speed_toggle_btn, Color(0.14, 0.11, 0.08, 0.94), Color(0.84, 0.66, 0.28), 19)
+	_style_action_button(_speed_toggle_btn, Color(0.14, 0.11, 0.08, 0.94), Color(0.84, 0.66, 0.28), 18)
 	_speed_toggle_btn.pressed.connect(_cycle_battle_speed)
 	quick_action_bar.add_child(_speed_toggle_btn)
 
 	_live_bribe_btn = Button.new()
 	_live_bribe_btn.name = "LiveBribeButton"
 	_live_bribe_btn.text = "Bribe"
-	_live_bribe_btn.custom_minimum_size = Vector2(96, 38)
+	_live_bribe_btn.custom_minimum_size = Vector2(88, 36)
 	_live_bribe_btn.focus_mode = Control.FOCUS_NONE
 	_live_bribe_btn.visible = false
 	_live_bribe_btn.add_theme_font_override("font", _get_font(true))
 	_live_bribe_btn.add_theme_font_size_override("font_size", 12)
 	_live_bribe_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))
-	_style_action_button(_live_bribe_btn, Color(0.18, 0.12, 0.06, 0.96), Color(0.92, 0.72, 0.24), 19)
+	_style_action_button(_live_bribe_btn, Color(0.18, 0.12, 0.06, 0.96), Color(0.92, 0.72, 0.24), 18)
 	_live_bribe_btn.pressed.connect(func(): execute_mid_duel_bribe())
 	quick_action_bar.add_child(_live_bribe_btn)
 
@@ -11032,16 +11069,17 @@ func _setup_minimal_overlay_hud() -> void:
 		_encounter_rule_pill.add_child(_encounter_rule_lbl)
 		hud_root.add_child(_encounter_rule_pill)
 
-	# #14 Deck Inspector Button
+	# #14 Deck Inspector Button (engraved scroll icon + count, no colorful emoji!)
 	_inspector_open_btn = Button.new()
-	_inspector_open_btn.text = "📚"
-	_inspector_open_btn.custom_minimum_size = Vector2(52, 38)
+	_inspector_open_btn.text = "27"
+	LialoIcons.apply_button_icon(_inspector_open_btn, "scroll", 15)
+	_inspector_open_btn.custom_minimum_size = Vector2(62, 36)
 	_inspector_open_btn.focus_mode = Control.FOCUS_NONE
 	_inspector_open_btn.tooltip_text = _tr("Inspect Draw Deck & Discard Pile [I]", "Prohlédnout dobírací a odhazovací balíček [I]")
 	_inspector_open_btn.add_theme_font_override("font", _get_font(true))
-	_inspector_open_btn.add_theme_font_size_override("font_size", 15)
+	_inspector_open_btn.add_theme_font_size_override("font_size", 14)
 	_inspector_open_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
-	_style_action_button(_inspector_open_btn, LialoTheme.BG_WALNUT, LialoTheme.BORDER_BRONZE, 19)
+	_style_action_button(_inspector_open_btn, LialoTheme.BG_WALNUT, LialoTheme.BORDER_BRONZE, 18)
 	_inspector_open_btn.pressed.connect(func(): _open_pile_inspector_modal(true))
 	quick_action_bar.add_child(_inspector_open_btn)
 
@@ -14659,7 +14697,7 @@ func _cycle_battle_speed() -> void:
 	else:
 		battle_speed_mult = 1.0
 	if is_instance_valid(_speed_toggle_btn):
-		_speed_toggle_btn.text = "⚡ 1.5×" if absf(battle_speed_mult - 1.5) < 0.1 else ("⚡ 2×" if battle_speed_mult >= 1.9 else "⚡ 1×")
+		_speed_toggle_btn.text = "1.5×" if absf(battle_speed_mult - 1.5) < 0.1 else ("2×" if battle_speed_mult >= 1.9 else "1×")
 	if not active_run_profile.is_empty():
 		active_run_profile["battle_speed_mult"] = battle_speed_mult
 	emit_signal("play_sfx_requested", "ui_click")
@@ -19990,37 +20028,36 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 			turn_banner_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			turn_banner_sub_lbl.add_theme_font_size_override("font_size", 14)
 	else:
-		# Normal Play: Prominent Bottom-Left Calligraphy Directly Underneath the 2D Heart Indicator!
-		if turn_ornament_ctrl: turn_ornament_ctrl.visible = true
-		if is_instance_valid(_turn_emblem_icon):
-			_turn_emblem_icon.set_meta("is_player", is_player_turn)
-			_turn_emblem_icon.visible = true
-			_turn_emblem_icon.queue_redraw()
+		# Normal Play: Clean Bottom-Left YOUR TURN Title Only (zero sun icon, zero bisecting line, zero counters)
+		if turn_ornament_ctrl: turn_ornament_ctrl.visible = false
+		if is_instance_valid(_turn_emblem_icon): _turn_emblem_icon.visible = false
 		if turn_banner_sub_lbl: turn_banner_sub_lbl.visible = false
 		turn_banner_grp.anchor_left = 0.0
 		turn_banner_grp.anchor_top = 1.0
 		turn_banner_grp.anchor_right = 0.0
 		turn_banner_grp.anchor_bottom = 1.0
-		turn_banner_grp.offset_left = 18
-		turn_banner_grp.offset_top = -106
-		turn_banner_grp.offset_right = 388
-		turn_banner_grp.offset_bottom = -50
-		turn_banner_grp.pivot_offset = Vector2(100, 28)
-		turn_banner_lbl.position = Vector2(32, 0)
-		turn_banner_lbl.size = Vector2(338, 52)
+		turn_banner_grp.offset_left = 22
+		turn_banner_grp.offset_top = -76
+		turn_banner_grp.offset_right = 340
+		turn_banner_grp.offset_bottom = -22
+		turn_banner_grp.pivot_offset = Vector2(90, 27)
+		turn_banner_lbl.position = Vector2(0, 0)
+		turn_banner_lbl.size = Vector2(318, 54)
 		turn_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		turn_banner_lbl.add_theme_font_size_override("font_size", 44 if is_player_turn else 36)
+		turn_banner_lbl.add_theme_font_size_override("font_size", 40 if is_player_turn else 34)
 
-	if turn_ornament_ctrl:
-		turn_ornament_ctrl.queue_redraw()
 	turn_banner_grp.visible = true
-	turn_banner_grp.scale = Vector2(0.76, 0.76) if not stay_visible else Vector2(0.70, 0.70)
-	turn_banner_grp.modulate.a = 0.0
-	turn_toast_tween = create_tween()
-	turn_toast_tween.set_parallel(true)
-	turn_toast_tween.tween_property(turn_banner_grp, "modulate:a", 1.0, 0.14)
-	turn_toast_tween.tween_property(turn_banner_grp, "scale", Vector2(1.06, 1.06), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	turn_toast_tween.chain().tween_property(turn_banner_grp, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if UiMotion.is_reduced_motion():
+		turn_banner_grp.scale = Vector2.ONE
+		turn_banner_grp.modulate.a = 1.0
+	else:
+		turn_banner_grp.scale = Vector2(0.84, 0.84) if not stay_visible else Vector2(0.76, 0.76)
+		turn_banner_grp.modulate.a = 0.0
+		turn_toast_tween = create_tween()
+		turn_toast_tween.set_parallel(true)
+		turn_toast_tween.tween_property(turn_banner_grp, "modulate:a", 1.0, 0.14)
+		turn_toast_tween.tween_property(turn_banner_grp, "scale", Vector2(1.04, 1.04), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		turn_toast_tween.chain().tween_property(turn_banner_grp, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _build_victory_summary_overlay() -> void:
 	victory_summary_overlay = Control.new()
@@ -21122,8 +21159,9 @@ func _refresh_table_labels() -> void:
 			tip_parts.append("%s %s\n%s" % [str(intent["icon"]), str(intent["desc"]), str(intent["counter_tip"])])
 			_boss_intent_pill.tooltip_text = "\n".join(tip_parts)
 
+	_apply_quick_action_bar_labels()
 	if is_instance_valid(_inspector_open_btn):
-		_inspector_open_btn.text = "📚 %d" % deck.size()
+		_inspector_open_btn.text = "%d" % deck.size()
 
 	# #30 Auto-save Mid-Battle Snapshot when waiting on Player Turn
 	if is_player_turn and not busy_animating and not tutorial_mode:
@@ -21248,7 +21286,9 @@ func _refresh_table_labels() -> void:
 				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked() and not _is_legacy_tutorial_intro_lock() and not (tutorial_mode and not _is_interactive_lesson() and tutorial_step >= 8)
 			if is_instance_valid(quick_peek_btn):
 				quick_peek_btn.visible = not _is_interactive_lesson()
-			if is_instance_valid(quick_draw_btn) and quick_action_bar and quick_action_bar.visible:
+	if is_instance_valid(quick_action_bar):
+		_apply_quick_action_bar_labels()
+	if is_instance_valid(quick_draw_btn) and quick_action_bar and quick_action_bar.visible:
 				var has_play := false
 				for pc_chk in player_hand:
 					if _can_play(pc_chk):
