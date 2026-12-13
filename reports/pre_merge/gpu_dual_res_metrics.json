@@ -1,180 +1,180 @@
 {
 	"1366x768": {
-		"boot_ms": 2189.0,
+		"boot_ms": 1661.0,
 		"samples": [
 			{
-				"boot_ms": 2189.0,
+				"boot_ms": 1661.0,
 				"draw_calls": 147.0,
 				"fps": 12.0,
 				"nodes": 1332.0,
 				"primitives": 9630.0,
 				"res": "1366x768",
 				"scene": "global_atlas",
-				"vram_mb": 404.1
+				"vram_mb": 373.7
 			},
 			{
 				"draw_calls": 186.0,
-				"fps": 10.0,
-				"load_ms": 624.0,
+				"fps": 12.0,
+				"load_ms": 322.0,
 				"nodes": 1531.0,
 				"primitives": 375146.0,
 				"res": "1366x768",
 				"scene": "region_stredovek",
-				"vram_mb": 436.8
+				"vram_mb": 406.3
 			},
 			{
 				"draw_calls": 185.0,
-				"fps": 18.0,
-				"load_ms": 333.0,
+				"fps": 28.0,
+				"load_ms": 148.0,
 				"nodes": 1522.0,
 				"primitives": 138304.0,
 				"res": "1366x768",
 				"scene": "region_antika",
-				"vram_mb": 437.0
+				"vram_mb": 406.6
 			},
 			{
 				"draw_calls": 186.0,
-				"fps": 18.0,
-				"load_ms": 299.0,
+				"fps": 28.0,
+				"load_ms": 165.0,
 				"nodes": 1521.0,
 				"primitives": 124558.0,
 				"res": "1366x768",
 				"scene": "region_rim",
-				"vram_mb": 437.2
+				"vram_mb": 406.7
 			},
 			{
 				"draw_calls": 166.0,
 				"fps": 36.0,
-				"load_ms": 437.0,
+				"load_ms": 186.0,
 				"nodes": 1670.0,
 				"primitives": 189320.0,
 				"res": "1366x768",
 				"scene": "region_objavy",
-				"vram_mb": 466.0
+				"vram_mb": 439.6
 			},
 			{
 				"draw_calls": 151.0,
-				"fps": 18.0,
-				"load_ms": 405.0,
+				"fps": 36.0,
+				"load_ms": 155.0,
 				"nodes": 1669.0,
 				"primitives": 118454.0,
 				"res": "1366x768",
 				"scene": "region_prohibicia",
-				"vram_mb": 466.2
+				"vram_mb": 439.8
 			},
 			{
-				"draw_calls": 809.0,
-				"fps": 74.0,
-				"nodes": 3087.0,
-				"primitives": 1199040.0,
+				"draw_calls": 797.0,
+				"fps": 152.0,
+				"nodes": 3082.0,
+				"primitives": 1198466.0,
 				"res": "1366x768",
 				"scene": "battle_live_ux",
-				"vram_mb": 714.7
+				"vram_mb": 682.6
 			},
 			{
 				"draw_calls": 44.0,
-				"fps": 45.0,
+				"fps": 47.0,
 				"nodes": 103.0,
 				"primitives": 3582.0,
 				"res": "1366x768",
 				"scene": "comic_shader_on_COMIC_ERA5_INTRO",
 				"shaders": 11.0,
-				"vram_mb": 248.7
+				"vram_mb": 218.2
 			},
 			{
 				"draw_calls": 43.0,
-				"fps": 45.0,
+				"fps": 47.0,
 				"nodes": 98.0,
 				"primitives": 3580.0,
 				"res": "1366x768",
 				"scene": "comic_shader_free_COMIC_ERA5_INTRO",
 				"shaders": 0.0,
-				"vram_mb": 248.7
+				"vram_mb": 218.2
 			},
 			{
-				"draw_calls": 68.0,
-				"fps": 44.0,
+				"draw_calls": 52.0,
+				"fps": 158.0,
 				"nodes": 86.0,
-				"primitives": 5082.0,
+				"primitives": 4058.0,
 				"res": "1366x768",
 				"scene": "comic_shader_on_COMIC_ERA2_WIN",
 				"shaders": 8.0,
-				"vram_mb": 311.9
+				"vram_mb": 281.4
 			},
 			{
 				"draw_calls": 50.0,
-				"fps": 56.0,
+				"fps": 98.0,
 				"nodes": 82.0,
 				"primitives": 3992.0,
 				"res": "1366x768",
 				"scene": "comic_shader_free_COMIC_ERA2_WIN",
 				"shaders": 0.0,
-				"vram_mb": 311.9
+				"vram_mb": 281.4
 			}
 		]
 	},
 	"1920x1080": {
-		"boot_ms": 1964,
+		"boot_ms": 2467,
 		"samples": [
 			{
-				"boot_ms": 1964,
+				"boot_ms": 2467,
 				"draw_calls": 147,
-				"fps": 12.0,
+				"fps": 4.0,
 				"nodes": 1332,
 				"primitives": 9630,
 				"res": "1920x1080",
 				"scene": "global_atlas",
-				"vram_mb": 407.9
+				"vram_mb": 387.5
 			},
 			{
 				"draw_calls": 186,
-				"fps": 2.0,
-				"load_ms": 1956,
+				"fps": 22.0,
+				"load_ms": 317,
 				"nodes": 1531,
 				"primitives": 375146,
 				"res": "1920x1080",
 				"scene": "region_stredovek",
-				"vram_mb": 451.8
+				"vram_mb": 425.4
 			},
 			{
 				"draw_calls": 185,
-				"fps": 16.0,
-				"load_ms": 275,
+				"fps": 18.0,
+				"load_ms": 142,
 				"nodes": 1522,
 				"primitives": 138304,
 				"res": "1920x1080",
 				"scene": "region_antika",
-				"vram_mb": 452.1
+				"vram_mb": 425.6
 			},
 			{
 				"draw_calls": 186,
 				"fps": 18.0,
-				"load_ms": 455,
+				"load_ms": 156,
 				"nodes": 1521,
 				"primitives": 124558,
 				"res": "1920x1080",
 				"scene": "region_rim",
-				"vram_mb": 452.2
+				"vram_mb": 425.8
 			},
 			{
 				"draw_calls": 166,
 				"fps": 18.0,
-				"load_ms": 552,
+				"load_ms": 192,
 				"nodes": 1670,
 				"primitives": 189320,
 				"res": "1920x1080",
 				"scene": "region_objavy",
-				"vram_mb": 481.0
+				"vram_mb": 454.6
 			},
 			{
 				"draw_calls": 151,
 				"fps": 18.0,
-				"load_ms": 293,
+				"load_ms": 150,
 				"nodes": 1669,
 				"primitives": 118454,
 				"res": "1920x1080",
 				"scene": "region_prohibicia",
-				"vram_mb": 481.1
+				"vram_mb": 454.7
 			}
 		]
 	},

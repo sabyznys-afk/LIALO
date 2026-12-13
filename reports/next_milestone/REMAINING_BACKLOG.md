@@ -1,0 +1,13 @@
+# LIALO Remaining Backlog & Release Gate Action Items
+
+Items below are ordered by commercial release impact ahead of `main` merge approval and `v0.5.0+` packaging.
+
+| Priority | Item | Category | Owner / Dependency | Notes |
+|---|---|---|---|---|
+| **P0** | **Live Foreground Human Desktop Playtest** | Human QA | Owner / Playtesters | Exercise `Main Menu -> Tutorial 1–4 -> Practice Duel -> Deck Builder -> Global Atlas -> Regional Maps -> Battle -> Shop -> Act VI` with mouse/controller in foreground desktop Windows build (`build/`). |
+| **P0** | **Human Artist Paint-Over Wave 1 & Dark Comic Replacements** | Art Integration | Human Artist + Owner | Redraw/paint-over `7` `HIGH`-severity underexposed comic plates (`COMIC_ERA5_INTRO p1/p2`, `COMIC_EPILOGUE_THRONE p1`, `COMIC_CITY_VENICE p2`, `COMIC_CITY_ALCATRAZ p2`, `COMIC_EPILOGUE_DEATH p3`, `COMIC_ERA2_WIN p3`) + Wave 1 symmetrical/smooth characters (`exp_zdislava`, `exp_tommy_twohats`, `exp_vexillus`, `exp_vaelen`, `exp_unnamed_scribe`, `antika_hypatia`, `stredovek_enrico`), preserving `768×1024` 4-layer cuts. |
+| **P1** | **Card Suit Outline Closure (`Červeň`, `Guľa`) & Final Production Swap** | Art Approval | Owner + Technical Artist | Close 2 small pencil stroke gaps in upper heart lobes (`cerven`) and bell dome (`gula`) so flood-fill wash covers full silhouettes at `32px` card-corner size (`docs/art_review/suits/index.md`), then swap approved human suits into `assets/ui/suits/`. |
+| **P1** | **Cross-Machine WAN Multiplayer Test** | Network QA | Owner + 2nd Machine / Peer | Validate `LIALO://` host/client sessions over real NAT/internet across `FFA`, `TEAM_2V2`, `KING_OF_TABLE`, and `COOP_RAID` (currently verified headless/localhost only). |
+| **P1** | **Steamworks Partner Onboarding & Native GodotSteam** | Publishing | Owner / Steamworks | Complete Steamworks AppID assignment, tax verification, and native GodotSteam GDExtension packaging before integrating untracked `scripts/core/steam_service.gd` / `tools/verify_steam_service.gd`. |
+| **P2** | **Wave 2 Core Character Polish** | Art Polish | Human Artist | Reduce smooth gradient plastic areas (`35%–52%`) and add uneven `#120D08` woodcut cross-hatching on `theodoric`, `antika_ramesses`, `rim_crixus`, `rim_caesar`, `rim_flavius`, `stredovek_karel`, `prohibicia_capone`, `prohibicia_nitti`. |
+| **P2** | **Update Legacy `verify_master_overhaul.gd` & `verify_gameplay_overhaul.gd`** | Test Debt | Engineering | Update obsolete `GhostShroudGLB` expectations in `verify_master_overhaul.gd` to `25d_multi/theodoric/` and verify `TABLE_ITEMS` pitch tolerance (`-70.48` vs `-74.0`) in `verify_gameplay_overhaul.gd` before enabling them in `EXTENDED_REGISTRY`. |
