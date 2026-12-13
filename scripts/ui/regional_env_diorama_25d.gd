@@ -292,29 +292,29 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 func _vertex_color_for_terrain(era_id: String, x: float, y: float, z: float) -> Color:
 	if era_id == "stredovek":
 		if y < 0.02:
-			return Color(0.28, 0.34, 0.26)
+			return Color(0.24, 0.30, 0.22)
 		if y > 0.72:
-			return Color(0.48, 0.44, 0.39)
+			return Color(0.44, 0.41, 0.36)
 		var n := 0.5 + 0.5 * sin(x * 0.72 + z * 0.58)
-		return Color(0.42, 0.48, 0.28).lerp(Color(0.56, 0.52, 0.34), n * 0.65)
+		return Color(0.32, 0.41, 0.22).lerp(Color(0.46, 0.43, 0.27), n * 0.65)
 	elif era_id == "antika":
 		if y < 0.02:
-			return Color(0.36, 0.44, 0.26)
+			return Color(0.26, 0.40, 0.22)
 		if y > 0.75:
-			return Color(0.70, 0.54, 0.32)
+			return Color(0.62, 0.46, 0.27)
 		var d := 0.5 + 0.5 * sin(x * 0.6 + z * 0.4)
-		return Color(0.84, 0.71, 0.45).lerp(Color(0.76, 0.62, 0.38), d)
+		return Color(0.72, 0.58, 0.36).lerp(Color(0.60, 0.47, 0.28), d)
 	elif era_id == "rim":
 		if y < 0.02:
-			return Color(0.32, 0.40, 0.34)
+			return Color(0.24, 0.34, 0.28)
 		if y > 0.74:
-			return Color(0.62, 0.58, 0.52)
+			return Color(0.56, 0.51, 0.45)
 		var r := 0.5 + 0.5 * cos(x * 0.55 - z * 0.45)
-		return Color(0.54, 0.56, 0.34).lerp(Color(0.76, 0.68, 0.48), r * 0.7)
+		return Color(0.44, 0.48, 0.28).lerp(Color(0.64, 0.55, 0.39), r * 0.7)
 	else:
 		if y < 0.02:
-			return Color(0.18, 0.22, 0.26)
-		return Color(0.26, 0.25, 0.24).lerp(Color(0.36, 0.33, 0.29), 0.5 + 0.5 * sin(x * 0.8 + z * 0.8))
+			return Color(0.16, 0.20, 0.26)
+		return Color(0.30, 0.30, 0.32).lerp(Color(0.40, 0.38, 0.36), 0.5 + 0.5 * sin(x * 0.8 + z * 0.8))
 
 
 func _build_relief_terrain(era_id: String, _pts: Array[Vector3]) -> void:
@@ -457,8 +457,8 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 
 func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 	_sun.light_color = Color(1.0, 0.90, 0.72)
-	_sun.light_energy = 1.28
-	_env.ambient_light_color = Color(0.84, 0.79, 0.66)
+	_sun.light_energy = 1.06
+	_env.ambient_light_color = Color(0.68, 0.65, 0.56)
 	_env.background_color = Color(0.16, 0.14, 0.10)
 	_env.fog_light_color = Color(0.68, 0.64, 0.54)
 
@@ -529,8 +529,8 @@ func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 	_sun.light_color = Color(1.0, 0.86, 0.58)
-	_sun.light_energy = 1.35
-	_env.ambient_light_color = Color(0.95, 0.80, 0.52)
+	_sun.light_energy = 1.02
+	_env.ambient_light_color = Color(0.72, 0.61, 0.44)
 	_env.background_color = Color(0.24, 0.18, 0.10)
 	_env.fog_light_color = Color(0.84, 0.70, 0.46)
 
@@ -568,8 +568,8 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 
 func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 	_sun.light_color = Color(1.0, 0.88, 0.68)
-	_sun.light_energy = 1.28
-	_env.ambient_light_color = Color(0.90, 0.80, 0.64)
+	_sun.light_energy = 1.04
+	_env.ambient_light_color = Color(0.70, 0.64, 0.52)
 	_env.background_color = Color(0.18, 0.14, 0.10)
 	_env.fog_light_color = Color(0.78, 0.68, 0.54)
 
@@ -624,8 +624,8 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 
 func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
 	_sun.light_color = Color(0.64, 0.74, 0.96)
-	_sun.light_energy = 1.05
-	_env.ambient_light_color = Color(0.30, 0.34, 0.44)
+	_sun.light_energy = 1.12
+	_env.ambient_light_color = Color(0.42, 0.46, 0.56)
 	_env.background_color = Color(0.08, 0.09, 0.12)
 	_env.fog_light_color = Color(0.22, 0.25, 0.34)
 
