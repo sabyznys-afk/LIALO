@@ -1869,7 +1869,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	if not is_tut_match and e_id != "endless" and str(details.get("contract_id", "")) == "":
 		var new_stars := CampaignRewardsModalScript.evaluate_city_bounties(details)
 		var cs_map: Dictionary = run_profile.get("city_stars", {}) if (run_profile.get("city_stars", {}) is Dictionary) else {}
-		var c_key := "%s_%d" % [e_id, won_stage_idx]
+		var enc_idx_star := int(details.get("encounter_idx", -1))
+		var c_key := "%s_%d" % [e_id, enc_idx_star if enc_idx_star >= 0 else won_stage_idx]
 		var prev_stars: Array = cs_map.get(c_key, [false, false, false])
 		var merged: Array = [false, false, false]
 		var gained_stars := 0
@@ -1901,7 +1902,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 			_pending_act_vi_epilogue = true
 	elif won_ante >= 1:
 		run_profile["endless_ante"] = maxi(1, won_ante) + 1
-	else:
+	elif not is_tut_match:
 		var st_map: Dictionary = run_profile.get("era_stage", {})
 		var cur_st := int(st_map.get(e_id, 0))
 		var enc_idx := int(details.get("encounter_idx", -1))
@@ -1920,37 +1921,48 @@ func _on_match_won_details(details: Dictionary) -> void:
 			if not is_enc_optional and not bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false)) and enc_idx >= cur_enc:
 				eei_map[e_id] = mini(9, enc_idx + 1)
 				run_profile["era_encounter_idx"] = eei_map
+		var was_era_already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
 		if is_boss_won:
-			_return_to_region_after_match = false
-			const ERA_WIN_COMICS := {
-				"antika": "COMIC_ERA1_WIN",
-				"rim": "COMIC_ERA2_WIN",
-				"stredovek": "COMIC_ERA3_WIN",
-				"objavy": "COMIC_ERA4_WIN",
-			}
-			Catalog.unlock_codex_entry(run_profile, "seal_" + e_id)
-			_pending_interlude_era_id = e_id
-			_pending_win_comic_id = str(ERA_WIN_COMICS.get(e_id, ""))
-			var clr: Dictionary = run_profile.get("era_cleared", {})
-			clr[e_id] = true
-			run_profile["era_cleared"] = clr
-			st_map[e_id] = 0
-			# Check if all 5 Eras cleared -> Unlock Endless Mode Epoch 6+ & Ascension Tier Up (1..10)!
-			var all_cleared := true
-			for er in ERAS_DATA:
-				if not bool(clr.get(er["id"], false)):
-					all_cleared = false
-					break
-			if all_cleared:
-				run_profile["campaign_act_vi_unlocked"] = true
-				run_profile["endless_unlocked"] = true
-				run_profile["endless_ante"] = maxi(1, int(run_profile.get("endless_ante", 0)))
-				var next_asc := mini(Catalog.MAX_ASCENSION, int(run_profile.get("ascension", 1)) + 1)
-				run_profile["ascension"] = next_asc
-				run_profile["highest_ascension"] = mini(Catalog.MAX_ASCENSION, maxi(int(run_profile.get("highest_ascension", 1)), next_asc))
-				for er in ERAS_DATA:
-					clr[er["id"]] = false
+			if was_era_already_cleared:
+				_return_to_region_after_match = true
+			else:
+				_return_to_region_after_match = false
+				const ERA_WIN_COMICS := {
+					"antika": "COMIC_ERA1_WIN",
+					"rim": "COMIC_ERA2_WIN",
+					"stredovek": "COMIC_ERA3_WIN",
+					"objavy": "COMIC_ERA4_WIN",
+				}
+				Catalog.unlock_codex_entry(run_profile, "seal_" + e_id)
+				_pending_interlude_era_id = e_id
+				_pending_win_comic_id = str(ERA_WIN_COMICS.get(e_id, ""))
+				var clr: Dictionary = run_profile.get("era_cleared", {})
+				clr[e_id] = true
 				run_profile["era_cleared"] = clr
+				st_map[e_id] = 0
+				# Check if all 5 Eras cleared -> Unlock Endless Mode Epoch 6+ & Ascension Tier Up (1..10)!
+				var all_cleared := true
+				for er in ERAS_DATA:
+					if not bool(clr.get(er["id"], false)):
+						all_cleared = false
+						break
+				if all_cleared:
+					run_profile["campaign_act_vi_unlocked"] = true
+					run_profile["endless_unlocked"] = true
+					run_profile["endless_ante"] = maxi(1, int(run_profile.get("endless_ante", 0)))
+					var next_asc := mini(Catalog.MAX_ASCENSION, int(run_profile.get("ascension", 1)) + 1)
+					run_profile["ascension"] = next_asc
+					run_profile["highest_ascension"] = mini(Catalog.MAX_ASCENSION, maxi(int(run_profile.get("highest_ascension", 1)), next_asc))
+					var eei_reset: Dictionary = run_profile.get("era_encounter_idx", {}) if run_profile.get("era_encounter_idx", {}) is Dictionary else {}
+					var comp_reset: Dictionary = run_profile.get("completed_encounters", {}) if run_profile.get("completed_encounters", {}) is Dictionary else {}
+					for er in ERAS_DATA:
+						var er_id := str(er["id"])
+						clr[er_id] = false
+						eei_reset[er_id] = 0
+						comp_reset[er_id] = []
+					run_profile["era_cleared"] = clr
+					run_profile["era_encounter_idx"] = eei_reset
+					run_profile["completed_encounters"] = comp_reset
 		else:
 			_return_to_region_after_match = true
 			var already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
