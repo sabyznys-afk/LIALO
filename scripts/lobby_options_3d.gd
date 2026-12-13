@@ -681,8 +681,8 @@ func _build_hybrid_codex_overlay() -> void:
 	hdr.add_child(_close_btn)
 
 	# 2. Fixed Open Medieval Parchment Codex (bottom-center, zero movement under cursor!)
-	if _codex_spread_tex == null and ResourceLoader.exists(TEX_CODEX_SPREAD):
-		_codex_spread_tex = load(TEX_CODEX_SPREAD) as Texture2D
+	if _codex_spread_tex == null:
+		_codex_spread_tex = Toon.tex(TEX_CODEX_SPREAD)
 	var has_codex_art := (_codex_spread_tex != null)
 
 	var book_wrap := PanelContainer.new()
@@ -722,14 +722,14 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.add_child(book_art)
 
 	var book_margin := MarginContainer.new()
-	book_margin.add_theme_constant_override("margin_left", 58 if has_codex_art else 28)
-	book_margin.add_theme_constant_override("margin_right", 58 if has_codex_art else 28)
-	book_margin.add_theme_constant_override("margin_top", 38 if has_codex_art else 20)
-	book_margin.add_theme_constant_override("margin_bottom", 40 if has_codex_art else 18)
+	book_margin.add_theme_constant_override("margin_left", 78 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_right", 78 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_top", 56 if has_codex_art else 20)
+	book_margin.add_theme_constant_override("margin_bottom", 54 if has_codex_art else 18)
 	book_wrap.add_child(book_margin)
 
 	var pages_hb := HBoxContainer.new()
-	pages_hb.add_theme_constant_override("separation", 46 if has_codex_art else 38)
+	pages_hb.add_theme_constant_override("separation", 56 if has_codex_art else 38)
 	book_margin.add_child(pages_hb)
 
 	# --- LEFT PAGE (SCROLLABLE): Display, Graphics & Controls Legend ---
@@ -1080,8 +1080,7 @@ func _draw_open_parchment_book(canvas: Control) -> void:
 		return
 	var cx := sz.x * 0.5
 	if _codex_spread_tex != null:
-		# [v0.5.3 Phase C] Illustrated illuminated manuscript codex spread (leather cover, brass corners, deckled pages, wax seal)
-		canvas.draw_rect(Rect2(6.0, 8.0, sz.x - 12.0, sz.y - 10.0), Color(0.02, 0.015, 0.01, 0.55), true)
+		# [v0.5.3 Phase C] Illustrated illuminated manuscript codex spread (transparent outer desk mask, brass corners, wax seal)
 		canvas.draw_texture_rect(_codex_spread_tex, Rect2(Vector2.ZERO, sz), false)
 		for gi in range(5):
 			var u := float(gi) / 4.0

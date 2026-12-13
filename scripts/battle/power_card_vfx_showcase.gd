@@ -1888,9 +1888,10 @@ func _apply_animation_state(raw_t: float) -> void:
 				var rec_u := ease(clampf((t - 3.95) / 0.90, 0.0, 1.0), 0.5)
 				pour_tilt = lerpf(64.0, 0.0, rec_u)
 				fill_v = lerpf(0.04, 0.0, rec_u)
-			_hero_3d_root.position = _impact_pos + Vector3(0.0, lerpf(0.16, 0.46, ease_pop) + sin(t * 2.4) * 0.014, -0.14)
+			_hero_3d_root.position = _impact_pos + Vector3(0.14 * clampf(pour_tilt / 68.0, 0.0, 1.0), lerpf(0.16, 0.48, ease_pop) + sin(t * 2.4) * 0.014, -0.14)
 			_hero_3d_root.scale = Vector3.ONE * lerpf(0.45, 0.80, ease_pop) * clampf(h_out * 1.15, 0.05, 1.0)
-			_hero_3d_root.rotation_degrees = Vector3(pour_tilt, 14.0 * sin(clampf(t / dur_s, 0.0, 1.0) * PI), -12.0 * clampf(pour_tilt / 68.0, 0.0, 1.0))
+			var pour_ratio := clampf(pour_tilt / 68.0, 0.0, 1.0)
+			_hero_3d_root.rotation_degrees = Vector3(lerpf(6.0, 48.0, pour_ratio), lerpf(8.0, -30.0, pour_ratio), lerpf(0.0, 44.0, pour_ratio))
 			if is_instance_valid(_vampire_eclipse_ring):
 				_vampire_eclipse_ring.rotation_degrees.z = t * 52.0
 			if _fluid_mat != null:
@@ -2253,12 +2254,12 @@ func _animate_vampire(t: float) -> void:
 			continue
 		if t >= 1.70 and t <= 4.15:
 			var life := fmod((t - 1.70) * float(dd["spd"]) * 1.15 + float(dd["phase"]), 1.0)
-			var stream_ox := sin(float(dd["angle"])) * 0.055 * (0.4 + life * 0.8)
-			var lip_p := _impact_pos + Vector3(stream_ox, 0.42, -0.02 + life * 0.14)
-			var dst_p := _impact_pos + Vector3(stream_ox * 1.8, 0.02, 0.08 + cos(float(dd["angle"])) * 0.08 * life)
+			var stream_ox := sin(float(dd["angle"])) * 0.045 * (0.4 + life * 0.8)
+			var lip_p := _impact_pos + Vector3(-0.08 + stream_ox, 0.44, -0.06 + life * 0.06)
+			var dst_p := _impact_pos + Vector3(-0.18 + stream_ox * 1.5, 0.02, 0.04 + cos(float(dd["angle"])) * 0.06 * life)
 			var fall_u := ease(life, 1.75)
 			dn.visible = true
-			dn.position = lip_p.lerp(dst_p, fall_u) + Vector3(0.0, sin(life * PI) * 0.04, 0.0)
+			dn.position = lip_p.lerp(dst_p, fall_u) + Vector3(-sin(life * PI) * 0.05, 0.0, 0.0)
 			dn.scale = Vector3(0.78, 1.65 + life * 0.55, 0.78) * clampf(sin(life * PI) * 1.4, 0.35, 1.18)
 		else:
 			dn.visible = false

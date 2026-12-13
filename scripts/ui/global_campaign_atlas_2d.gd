@@ -148,8 +148,12 @@ func _init_dust_motes() -> void:
 
 func _preload_era_thumbs() -> void:
 	_parchment_tex = Toon.tex(TEX_WORLD_MAP_2D)
+	if _parchment_tex != null:
+		set_meta("parchment_source_path", TEX_WORLD_MAP_2D)
 	if _parchment_tex == null:
 		_parchment_tex = Toon.tex(TEX_PAPYRUS_PATH)
+		if _parchment_tex != null:
+			set_meta("parchment_source_path", TEX_PAPYRUS_PATH)
 	if _parchment_tex == null:
 		_parchment_tex = Toon.tex(TEX_PAPYRUS_FALLBACK)
 	_lock_icon_tex = LialoIcons.get_icon("lock")

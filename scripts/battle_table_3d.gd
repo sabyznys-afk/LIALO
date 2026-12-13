@@ -1814,7 +1814,7 @@ func _setup_3d_table_and_props() -> void:
 
 	# [v0.5.3 B1] Zone 6 Outer Perimeter & Zone 3 Wager Bank props cleanly separated
 	_spawn_candle(Vector3(-1.14, 0.80, -0.54))
-	_spawn_mug(Vector3(1.10, 0.80, -0.44))
+	_spawn_mug(Vector3(1.02, 0.80, -0.60))
 	_spawn_table_dice_and_coins()
 	_spawn_tavern_shop_bell(Vector3(-0.92, 0.806, 0.14))
 
@@ -1836,9 +1836,9 @@ func _setup_3d_table_and_props() -> void:
 	add_child(felt)
 	_build_suit_astrolabe_and_rim()
 
-	# [v0.5.3 B1] Zone 5 Right Arsenal & Zone 2 Rival Weapons separated from OppEmberPhial & candle
+	# [v0.5.3 B1] Zone 5 Right Arsenal & Zone 2 Rival Weapons separated from OppEmberPhial, Mug & Candle
 	player_sword_root = _build_3d_sword_mesh(active_sword_skin_id)
-	player_sword_root.position = Vector3(0.96, 0.822, 0.12)
+	player_sword_root.position = Vector3(0.92, 0.822, 0.24)
 	player_sword_root.rotation_degrees = Vector3(0.0, 8.0, 0.0)
 	player_sword_root.set_meta("base_pos", player_sword_root.position)
 	player_sword_root.set_meta("base_scale", Vector3.ONE)
@@ -1848,7 +1848,7 @@ func _setup_3d_table_and_props() -> void:
 	add_child(player_sword_root)
 
 	opp_sword_root = _build_3d_sword_mesh("SWORD_CRIMSON")
-	opp_sword_root.position = Vector3(0.0, 0.822, -0.72)
+	opp_sword_root.position = Vector3(0.54, 0.822, -0.78)
 	opp_sword_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 	_attach_prop_contact_shadow(opp_sword_root, Vector2(0.16, 0.62), 0.42, -0.004, Vector2(0.014, -0.010))
 	add_child(opp_sword_root)
@@ -1931,7 +1931,7 @@ func _setup_3d_table_and_props() -> void:
 	MeshBatchHelper.merge_static_meshes(table_pot_chips_root, false)
 
 	draw_deck_root = Node3D.new()
-	draw_deck_root.position = Vector3(-0.58, 0.815, 0.04)
+	draw_deck_root.position = Vector3(-0.54, 0.815, 0.10)
 	draw_deck_root.set_meta("base_pos", draw_deck_root.position)
 	draw_deck_root.set_meta("base_scale", Vector3.ONE)
 	draw_deck_root.set_meta("prop_id", "deck")
@@ -2009,7 +2009,7 @@ func _setup_3d_table_and_props() -> void:
 
 	opp_phial_node = Node3D.new()
 	opp_phial_node.name = "OppEmberPhial"
-	opp_phial_node.position = Vector3(-0.58, 0.0, -0.60)
+	opp_phial_node.position = Vector3(-0.62, 0.0, -0.52)
 	opp_phial_node.scale = Vector3(0.92, 0.92, 0.92)
 	opp_phial_node.set_meta("base_pos", opp_phial_node.position)
 	opp_phial_node.set_meta("base_scale", opp_phial_node.scale)
@@ -2040,7 +2040,7 @@ func _setup_3d_table_and_props() -> void:
 
 	opp_relic_node = Node3D.new()
 	opp_relic_node.name = "OppRelicTotem"
-	opp_relic_node.position = Vector3(0.58, 0.0, -0.60)
+	opp_relic_node.position = Vector3(0.60, 0.0, -0.52)
 	opp_relic_node.scale = Vector3(1.12, 1.12, 1.12)
 	opp_relic_node.set_meta("base_pos", opp_relic_node.position)
 	opp_relic_node.set_meta("base_scale", opp_relic_node.scale)
@@ -2142,9 +2142,9 @@ func _setup_3d_table_and_props() -> void:
 	table_status_label3d.position = Vector3(0.0, 0.96, -0.62)
 	add_child(table_status_label3d)
 
-	# [v0.5.3 B1] Zone 5 Ignition Phial clear of Astrolabe & Pot Chips
+	# [v0.5.3 B1] Zone 5 Ignition Phial clear of Astrolabe, Sword & Pot Chips
 	magic_puf_bottle = Node3D.new()
-	magic_puf_bottle.position = Vector3(0.66, 0.815, 0.16)
+	magic_puf_bottle.position = Vector3(0.56, 0.815, 0.16)
 	magic_puf_bottle.set_meta("base_pos", magic_puf_bottle.position)
 	magic_puf_bottle.set_meta("base_scale", Vector3.ONE)
 	magic_puf_bottle.set_meta("prop_id", "phial")
@@ -3345,20 +3345,20 @@ func _build_suit_astrolabe_and_rim() -> void:
 	# --- [v0.5.3 B1] Carved Oak & Brass Wager Bank Tray (cleanly separated from Deck Shoe!) ---
 	var relic_tray := Node3D.new()
 	relic_tray.name = "RelicAltarTray"
-	relic_tray.position = Vector3(-0.84, 0.816, -0.26)
-	relic_tray.rotation_degrees.y = 8.0
+	relic_tray.position = Vector3(-0.88, 0.816, -0.34)
+	relic_tray.rotation_degrees.y = 6.0
 	add_child(relic_tray)
 	var tray_wood := Toon.mat(Color(0.22, 0.14, 0.09), "res://assets/table/wood.png", 0.008)
 	var tray_base := MeshInstance3D.new()
-	var tbm := BoxMesh.new(); tbm.size = Vector3(0.28, 0.014, 0.34)
+	var tbm := BoxMesh.new(); tbm.size = Vector3(0.32, 0.014, 0.36)
 	tray_base.mesh = tbm; tray_base.material_override = tray_wood
 	relic_tray.add_child(tray_base)
 	var tray_rim := MeshInstance3D.new()
-	var trm := BoxMesh.new(); trm.size = Vector3(0.30, 0.016, 0.36)
+	var trm := BoxMesh.new(); trm.size = Vector3(0.34, 0.016, 0.38)
 	tray_rim.mesh = trm; tray_rim.position.y = -0.006; tray_rim.material_override = dark_brass
 	relic_tray.add_child(tray_rim)
-	for cz in [-0.15, 0.15]:
-		for cx_t in [-0.12, 0.12]:
+	for cz in [-0.16, 0.16]:
+		for cx_t in [-0.14, 0.14]:
 			var r_stud := MeshInstance3D.new()
 			var rsm := SphereMesh.new(); rsm.radius = 0.010; rsm.height = 0.012
 			r_stud.mesh = rsm; r_stud.position = Vector3(cx_t, 0.012, cz); r_stud.material_override = brass
@@ -4704,9 +4704,9 @@ func _spawn_tavern_shop_bell(pos: Vector3) -> void:
 	tavern_bell_root.add_child(b_area)
 
 func _spawn_table_dice_and_coins() -> void:
-	# [v0.5.3 B1] Zone 3 Wager Bank: coins & bone dice seated cleanly atop RelicAltarTray
+	# [v0.5.3 B1] Zone 3 Wager Bank: coins & bone dice seated cleanly atop RelicAltarTray with 7cm clearance
 	tavern_coins_root = Node3D.new()
-	tavern_coins_root.position = Vector3(-0.88, 0.824, -0.30)
+	tavern_coins_root.position = Vector3(-0.92, 0.824, -0.39)
 	tavern_coins_root.set_meta("base_pos", tavern_coins_root.position)
 	tavern_coins_root.set_meta("base_scale", Vector3.ONE)
 	tavern_coins_root.set_meta("prop_id", "coins")
@@ -4726,7 +4726,7 @@ func _spawn_table_dice_and_coins() -> void:
 	tavern_coins_root.add_child(c_area)
 
 	tavern_dice_root = Node3D.new()
-	tavern_dice_root.position = Vector3(-0.78, 0.836, -0.20)
+	tavern_dice_root.position = Vector3(-0.78, 0.836, -0.21)
 	tavern_dice_root.set_meta("base_pos", tavern_dice_root.position)
 	tavern_dice_root.set_meta("base_scale", Vector3.ONE)
 	tavern_dice_root.set_meta("prop_id", "dice")
@@ -11855,7 +11855,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		hover_inspect_panel.visible = false
 	if magic_puf_bottle:
 		magic_puf_bottle.visible = puf_revealed
-		magic_puf_bottle.position = Vector3(0.66, 0.815, 0.16)
+		magic_puf_bottle.position = Vector3(0.56, 0.815, 0.16)
 		magic_puf_bottle.set_meta("base_pos", magic_puf_bottle.position)
 		magic_puf_bottle.rotation_degrees = Vector3.ZERO
 		magic_puf_bottle.scale = Vector3.ONE
@@ -11920,11 +11920,11 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	active_sword_skin_id = str(run_loadout.get("equipped_sword", "SWORD_IRON"))
 	_refresh_player_sword_visual(active_sword_skin_id)
 	if is_instance_valid(player_sword_root):
-		player_sword_root.position = Vector3(1.02, 0.822, 0.22)
-		player_sword_root.rotation_degrees = Vector3(0.0, 16.0, 0.0)
+		player_sword_root.position = Vector3(0.92, 0.822, 0.24)
+		player_sword_root.rotation_degrees = Vector3(0.0, 8.0, 0.0)
 	if is_instance_valid(opp_sword_root):
-		opp_sword_root.position = Vector3(-0.38, 0.822, -0.74)
-		opp_sword_root.rotation_degrees = Vector3(0.0, 96.0, 0.0)
+		opp_sword_root.position = Vector3(0.54, 0.822, -0.78)
+		opp_sword_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 
 	player_available_gold = int(run_loadout.get("player_gold", 100))
 	var init_wager := str(run_loadout.get("wager_type", "SWORD" if (not is_tutorial and player_available_gold < 25) else "GOLD"))
@@ -12720,26 +12720,26 @@ func set_duel_wager(w_type: String, silent: bool = false) -> void:
 
 	if is_instance_valid(player_sword_root):
 		if active_wager_type == "SWORD":
-			player_sword_root.position = Vector3(0.0, 0.824, 0.50)
+			player_sword_root.position = Vector3(0.50, 0.824, 0.48)
 			player_sword_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 			player_sword_root.set_meta("base_pos", player_sword_root.position)
 			if is_instance_valid(wager_3d_ring):
 				wager_3d_ring.visible = true
-				wager_3d_ring.position = Vector3(0.0, 0.822, 0.50)
+				wager_3d_ring.position = Vector3(0.50, 0.822, 0.48)
 				if wager_3d_ring.material_override is ShaderMaterial:
 					(wager_3d_ring.material_override as ShaderMaterial).set_shader_parameter("ring_color", Color(1.0, 0.24, 0.20, 0.86))
 				elif wager_3d_ring.material_override is StandardMaterial3D:
 					(wager_3d_ring.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.24, 0.20, 0.82)
 			if not silent:
-				Fx.ring(self, to_global(Vector3(0.0, 0.822, 0.50)), Color(1.0, 0.24, 0.18), 0.38, 0.45, 0.09, 2.2, 8.0)
+				Fx.ring(self, to_global(Vector3(0.0, 0.822, 0.48)), Color(1.0, 0.24, 0.18), 0.38, 0.45, 0.09, 2.2, 8.0)
 				table_status_label3d.text = _tr("BLOOD OATH: Sword staked!", "KRVAVÁ PŘÍSAHA: Vsazen meč!")
 		else:
-			player_sword_root.position = Vector3(0.96, 0.822, 0.12)
+			player_sword_root.position = Vector3(0.92, 0.822, 0.24)
 			player_sword_root.rotation_degrees = Vector3(0.0, 8.0, 0.0)
 			player_sword_root.set_meta("base_pos", player_sword_root.position)
 			if is_instance_valid(wager_3d_ring):
 				wager_3d_ring.visible = (active_wager_type == "GOLD" or active_wager_type == "ITEM")
-				var anchor_pos := Vector3(0.66, 0.821, 0.16) if active_wager_type == "ITEM" else Vector3(-0.88, 0.830, -0.30)
+				var anchor_pos := Vector3(0.56, 0.821, 0.16) if active_wager_type == "ITEM" else Vector3(-0.92, 0.830, -0.39)
 				if active_wager_type == "GOLD" and is_instance_valid(tavern_coins_root):
 					anchor_pos = tavern_coins_root.position + Vector3(0.0, 0.006, 0.0)
 				elif active_wager_type == "ITEM" and is_instance_valid(magic_puf_bottle):
