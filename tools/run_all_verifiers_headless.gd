@@ -63,6 +63,12 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	 "purpose": "10-locale UI sweep", "confirmed_headless": true},
 	{"id": "tutorial-recovery", "script": "res://tools/verify_v0431_tutorial_recovery.gd", "timeout_sec": 120,
 	 "purpose": "Tutorial path recovery", "confirmed_headless": true},
+	{"id": "campaign-g1", "script": "res://tools/verify_campaign_g1.gd", "timeout_sec": 120,
+	 "purpose": "Campaign lazy-boot storm clouds & map transitions", "confirmed_headless": true},
+	{"id": "campaign-overhaul", "script": "res://tools/verify_campaign_overhaul.gd", "timeout_sec": 120,
+	 "purpose": "50 encounters, 2.5D maps, UX metric & audio overhaul", "confirmed_headless": true},
+	{"id": "player-journey-ux", "script": "res://tools/verify_player_journey_ux.gd", "timeout_sec": 120,
+	 "purpose": "End-to-end player journey & progression regressions", "confirmed_headless": true},
 ]
 
 const SKIP_TOKEN := "SKIP:"
