@@ -1969,6 +1969,25 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 	prof["battles_since_tavern_event"] = maxi(0, int(prof.get("battles_since_tavern_event", 0)))
 
 	# Sanitize 50-encounter campaign atlas fields without breaking legacy era_stage / era_cleared
+	if int(prof.get("campaign_atlas_version", 250)) < 250:
+		var s_ec: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
+		var s_es: Dictionary = prof.get("era_stage", {}) if prof.get("era_stage", {}) is Dictionary else {}
+		var s_eei := {}
+		var s_comp := {}
+		for eid in ERA_ORDER:
+			if bool(s_ec.get(eid, false)):
+				s_eei[eid] = 9
+				s_comp[eid] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+			else:
+				var st_v := clampi(int(s_es.get(eid, 0)), 0, 3)
+				var enc_cur := st_v * 3
+				s_eei[eid] = enc_cur
+				var c_arr: Array = []
+				for ci in range(enc_cur):
+					c_arr.append(ci)
+				s_comp[eid] = c_arr
+		prof["era_encounter_idx"] = s_eei
+		prof["completed_encounters"] = s_comp
 	prof["campaign_atlas_version"] = maxi(250, int(prof.get("campaign_atlas_version", 250)))
 	var clean_eei := {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0}
 	var raw_eei = prof.get("era_encounter_idx", {})

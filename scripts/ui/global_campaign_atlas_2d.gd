@@ -239,7 +239,7 @@ func _build_ui() -> void:
 	_dossier_panel.anchor_left = 0.5; _dossier_panel.anchor_right = 0.5
 	_dossier_panel.anchor_top = 1.0; _dossier_panel.anchor_bottom = 1.0
 	_dossier_panel.offset_left = -360.0; _dossier_panel.offset_right = 360.0
-	_dossier_panel.offset_top = -170.0; _dossier_panel.offset_bottom = -18.0
+	_dossier_panel.offset_top = -188.0; _dossier_panel.offset_bottom = -12.0
 	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD, 3, 14, 20, 14))
 	add_child(_dossier_panel)
 

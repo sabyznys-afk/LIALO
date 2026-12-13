@@ -24,6 +24,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	modulate = Color(1.0, 0.96, 0.88, 0.34)
 	_build_viewport()
 
 
