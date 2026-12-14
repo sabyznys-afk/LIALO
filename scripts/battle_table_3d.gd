@@ -44,6 +44,7 @@ const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const GameplayVisualGrammarScript := preload("res://scripts/ui/gameplay_visual_grammar.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
+const CharacterRenaissanceRig := preload("res://scripts/battle/character_renaissance_rig.gd")
 const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
@@ -78,6 +79,8 @@ var gfx_env: Environment
 var gfx_env_node: WorldEnvironment
 var gfx_base_ambient_energy: float = 0.28
 var gfx_base_spot_energy: float = 2.65
+@export var use_character_renaissance_prototypes: bool = false
+var _opp_renaissance_bridge: Variant = null
 var _spot_focus_mult: float = 1.0
 var candelabra_glow_light: OmniLight3D
 var suit_pulse_age: float = 10.0
@@ -2537,7 +2540,9 @@ func _bind_opponent_presenter() -> void:
 
 
 ## Cancels effects that belong to a reaction the rival is no longer in.
-func _on_opp_state_changed(_presenter: CharacterPresenter, previous: int, current: int) -> void:
+func _on_opp_state_changed(presenter: CharacterPresenter, previous: int, current: int) -> void:
+	if is_instance_valid(_opp_renaissance_bridge) and _opp_renaissance_bridge.has_method("on_presenter_state_changed"):
+		_opp_renaissance_bridge.on_presenter_state_changed(presenter, previous, current)
 	if previous != CharacterState.State.HIT:
 		return
 	if current in [CharacterState.State.ATTACK, CharacterState.State.PARRY, CharacterState.State.VICTORY]:
@@ -2560,7 +2565,7 @@ func _step_opponent_presentation(delta: float, t: float, is_nervous: bool) -> vo
 	if not cine:
 		var sway_mult := presenter.get_shader_sway_mult()
 		for m25d in opp_25d_mats:
-			if is_instance_valid(m25d):
+			if is_instance_valid(m25d) and m25d.shader != CharacterRenaissanceRig.RENAISSANCE_SHADER:
 				var role_i := int(m25d.get_shader_parameter("layer_role"))
 				var base_sw := 0.011 if role_i == 0 else (0.008 if role_i == 1 else 0.014)
 				m25d.set_shader_parameter("sway_amp", base_sw * sway_mult)
@@ -7718,9 +7723,38 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	if is_instance_valid(boss_rim_light):
 		boss_rim_light.light_color = rim_col
 
+	_opp_renaissance_bridge = null
+	var renaissance_loaded := false
+	if (use_character_renaissance_prototypes or CharacterRenaissanceRig.is_enabled()) and CharacterRenaissanceRig.has_prototype(char_id):
+		var ren := CharacterRenaissanceRig.spawn_prototype(opp_silhouette_root, char_id, Callable(self, "_load_glb_model"), rim_col, opp_25d_mats)
+		if not ren.is_empty():
+			renaissance_loaded = true
+			_opp_renaissance_bridge = ren.get("bridge", null)
+			_has_sculpted_opp_glb = true
+			if is_instance_valid(opp_glove_left_mesh):
+				opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
+			if is_instance_valid(opp_glove_right_mesh):
+				opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
+			opp_torso_node = ren.get("torso", null) as Node3D
+			opp_head_node = null
+			opp_arm_left_node = null
+			opp_arm_right_node = null
+			boss_eye_left = null
+			boss_eye_right = null
+			if not opp_25d_mats.is_empty():
+				opp_25d_mat = opp_25d_mats[0]
+			if char_id == "theodoric":
+				for m in opp_25d_mats:
+					if not theodoric_25d_mats.has(m):
+						theodoric_25d_mats.append(m)
+				if not opp_25d_mats.is_empty():
+					theodoric_25d_mat = opp_25d_mats[0]
+
 	# Unified 4-layer Hand-Inked 2.5D Puppet for Theodoric & all 20 Campaign Opponents
-	var p25d := _spawn_25d_multi_puppet(opp_silhouette_root, char_id, rim_col, is_boss, opp_25d_mats, 1.75 if is_boss else 1.45)
-	if not p25d.is_empty():
+	var p25d: Dictionary = {} if renaissance_loaded else _spawn_25d_multi_puppet(opp_silhouette_root, char_id, rim_col, is_boss, opp_25d_mats, 1.75 if is_boss else 1.45)
+	if renaissance_loaded:
+		pass
+	elif not p25d.is_empty():
 		_has_sculpted_opp_glb = true
 		if is_instance_valid(opp_glove_left_mesh):
 			opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()

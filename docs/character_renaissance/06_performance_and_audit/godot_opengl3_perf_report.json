@@ -1,0 +1,38 @@
+{
+	"driver": "Windows",
+	"measurements": {
+		"capone_new_3d_lod0_1920": {
+			"avg_fps": 176.0,
+			"avg_frame_ms": 5.68,
+			"avg_process_ms": 2785.93,
+			"draw_calls": 1091,
+			"primitives": 1972078,
+			"vram_mb": 540.0
+		},
+		"capone_orig_25d_1920": {
+			"avg_fps": 177.7,
+			"avg_frame_ms": 5.63,
+			"avg_process_ms": 7.48,
+			"draw_calls": 1073,
+			"primitives": 1921083,
+			"vram_mb": 509.6
+		},
+		"theodoric_new_3d_lod0_1920": {
+			"avg_fps": 175.6,
+			"avg_frame_ms": 5.69,
+			"avg_process_ms": 8.21,
+			"draw_calls": 1089,
+			"primitives": 1940620,
+			"vram_mb": 427.0
+		},
+		"theodoric_orig_25d_1920": {
+			"avg_fps": 157.4,
+			"avg_frame_ms": 6.35,
+			"avg_process_ms": 14.79,
+			"draw_calls": 1014,
+			"primitives": 1798225,
+			"vram_mb": 363.0
+		}
+	},
+	"renderer": "NVIDIA GeForce RTX 4060"
+}
