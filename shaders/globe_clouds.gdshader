@@ -2,13 +2,22 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never;
 
 uniform float time_sec = 0.0;
-uniform float cloud_opacity = 0.22;
-uniform vec3 cloud_tint = vec3(0.94, 0.89, 0.77);
+uniform float cloud_opacity = 0.28;
+uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
+uniform vec3 cloud_tint = vec3(0.96, 0.91, 0.81);
+uniform vec3 cloud_shadow_tint = vec3(0.34, 0.36, 0.44);
 uniform vec3 dest_dir_0 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_1 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_2 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_3 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_4 = vec3(0.0, 0.0, 1.0);
+
+// 1.0 = destination unlocked (clouds parted gently), 0.0 = locked (storm shroud covers region)
+uniform float dest_unlock_0 = 1.0;
+uniform float dest_unlock_1 = 0.0;
+uniform float dest_unlock_2 = 0.0;
+uniform float dest_unlock_3 = 0.0;
+uniform float dest_unlock_4 = 0.0;
 
 varying vec3 v_local_pos;
 
@@ -59,21 +68,36 @@ void fragment() {
 	float s = sin(drift);
 	vec3 rot_n = vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c);
 
-	// Soft atmospheric trade-wind cloud ribbons
 	float bands = fbm3(vec3(rot_n.x * 3.1, rot_n.y * 5.2, rot_n.z * 3.1));
 	float detail = fbm3(rot_n * 7.5 + vec3(1.7, 0.4, 2.9));
-	float wisp = smoothstep(0.50, 0.78, bands * 0.78 + detail * 0.22);
+	float wisp = smoothstep(0.46, 0.78, bands * 0.74 + detail * 0.26);
 
-	// Part clouds cleanly over all 5 campaign destination markers (within ~6-15 deg)
-	float max_dot = max(
-		max(dot(n, normalize(dest_dir_0)), dot(n, normalize(dest_dir_1))),
-		max(dot(n, normalize(dest_dir_2)), max(dot(n, normalize(dest_dir_3)), dot(n, normalize(dest_dir_4))))
-	);
-	float dest_clear = smoothstep(0.992, 0.962, max_dot);
+	// Unlocked destinations gently clear clouds (~10 deg); locked destinations retain atmospheric cloud shroud
+	float c0 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_0)));
+	float c1 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_1)));
+	float c2 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_2)));
+	float c3 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_3)));
+	float c4 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_4)));
 
-	// Fade near polar horizon so Arctic/Antarctic coastlines remain crisp
+	float clear_mul = mix(1.0, c0, dest_unlock_0)
+		* mix(1.0, c1, dest_unlock_1)
+		* mix(1.0, c2, dest_unlock_2)
+		* mix(1.0, c3, dest_unlock_3)
+		* mix(1.0, c4, dest_unlock_4);
+
+	float lock_boost = (1.0 - c0) * (1.0 - dest_unlock_0)
+		+ (1.0 - c1) * (1.0 - dest_unlock_1)
+		+ (1.0 - c2) * (1.0 - dest_unlock_2)
+		+ (1.0 - c3) * (1.0 - dest_unlock_3)
+		+ (1.0 - c4) * (1.0 - dest_unlock_4);
+	lock_boost = clamp(lock_boost, 0.0, 1.0);
+
 	float polar_fade = 1.0 - smoothstep(0.75, 0.95, abs(n.y)) * 0.55;
+	float day_lit = smoothstep(-0.30, 0.55, dot(n, normalize(sun_dir)));
+	vec3 col = mix(cloud_shadow_tint, cloud_tint, 0.28 + 0.72 * day_lit);
+	col = mix(col, vec3(0.48, 0.44, 0.39), lock_boost * 0.38);
 
-	ALBEDO = cloud_tint;
-	ALPHA = wisp * cloud_opacity * dest_clear * polar_fade;
+	float alpha_base = max(wisp * cloud_opacity, lock_boost * (0.42 + 0.24 * bands));
+	ALBEDO = col;
+	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.85);
 }

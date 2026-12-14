@@ -76,6 +76,14 @@ Searchable record of permanent creative, technical, and workflow decisions affec
 - **Affected Systems:** `tools/v050_optimize_import_compression.py`, `tools/verify_i18n.py`, `assets/{story/comics,maps,textures}/*.import`, `build/windows/v0.5.0/LIALO.exe`.
 - **Status:** Accepted / Verified.
 
+### ADR-010 — Non-Blocking `SceneLoadingCoordinator`, Frame-Budgeted `WorldResourceManager`, `CampaignRouteNetwork` & Opt-In 3D Character Prototypes
+- **Date:** 2026-12-14 (`integration/world-globe-char-perf-overhaul`)
+- **Decision:** Replace synchronous timer callbacks (`SnakeLoadingScreen._mid_cb`) and `ResourceLoader.load()` pending fallbacks with a persistent `SceneLoadingCoordinator` driving a dual-mode `SnakeLoadingScreen` (Live Ouroboros + preloaded Woodcut Fallback), `WorldResourceManager` (`use_sub_threads=true`, external `.glb` texture dependency pre-streaming, `max_finalize_per_frame=2` / `2.5ms` cap, `rc <= 0` LRU eviction), geographic `CampaignRouteNetwork` (`revealed_routes`/`visited_eras` inside Save v3), and opt-in Option C 3D rigs (`use_character_renaissance_prototypes = false` default) for Magister Theodoric and Al Capone while leaving lobby/tavern bar backgrounds untouched.
+- **Alternatives Considered:** Merging `feat/world-globe-overhaul` blindly onto `main`, keeping blocking fallbacks hidden behind a timed animation, or forcing experimental 3D characters enabled by default prior to human playtesting.
+- **Trade-offs & Implications:** Eliminates visible loading stalls (`103.6 FPS` / `19.43 ms` max during active async batches on RTX 4060 OpenGL 3.3) and preserves production safety (`50/50` encounters, zero Save v3 breakage) while allowing instant human A/B inspection and one-boolean promotion once approved.
+- **Affected Systems:** `scripts/core/scene_loading_coordinator.gd`, `scripts/world/{world_resource_manager,campaign_route_network,campaign_world_system,globe_travel_transition}.gd`, `scripts/ui/{snake_loading_screen,global_world_globe_3d,pirate_ocean_map_3d,regional_env_diorama_25d,regional_map_25d}.gd`, `scripts/battle/character_renaissance_rig.gd`, `scripts/battle_table_3d.gd`, `scripts/downpour_root.gd`, `scripts/lialo_catalog.gd`, `shaders/globe_*.gdshader`.
+- **Status:** Accepted / Active on `integration/world-globe-char-perf-overhaul`.
+
 ---
 
 ## Template for New Decisions

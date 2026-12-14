@@ -1,0 +1,35 @@
+{
+  "meshes": 15,
+  "triangles": 12490,
+  "vertices": 11187,
+  "materials": [
+    "Mat_Capone_CigarEmber",
+    "Mat_Capone_Cloth",
+    "Mat_Capone_Eye",
+    "Mat_Capone_Props",
+    "Mat_Capone_Skin"
+  ],
+  "non_manifold_edges": 0,
+  "loose_vertices": 0,
+  "objects_without_uvs": [],
+  "objects_with_unapplied_scale": [],
+  "missing_images": [],
+  "size_xyz": [
+    0.614,
+    0.5599,
+    0.8846
+  ],
+  "armatures": 1,
+  "actions": [
+    "attack_dramatic",
+    "defeat",
+    "hit_reaction",
+    "idle",
+    "thinking",
+    "victory"
+  ],
+  "input": "prohibicia_capone_renaissance_lod1.glb",
+  "blender": "5.3.0",
+  "failures": [],
+  "passed": true
+}

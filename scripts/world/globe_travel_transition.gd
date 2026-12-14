@@ -2,9 +2,9 @@ class_name GlobeTravelTransition
 extends Control
 ## LIALO World Overhaul — Cinematic Orbital-to-Ground Travel & Weather Transition.
 ## Orchestrates smooth camera alignment from current globe pose, orbital dive,
-## feathered woodcut storm-cloud pass, threaded Tier 2 loading progress,
+## feathered woodcut storm-cloud pass, threaded Tier 2 batch completion gating,
 ## and atmospheric reveal between GlobalWorldGlobe3D and regional 3D maps
-## while respecting Reduced Motion accessibility and clean cancellation recovery.
+## while respecting Reduced Motion accessibility and clean failure/cancel recovery.
 
 enum TravelState {
 	IDLE,
@@ -20,6 +20,7 @@ signal state_changed(new_state: int)
 signal cloud_peak_reached(era_id: String)
 signal transition_completed(era_id: String)
 signal transition_cancelled(era_id: String)
+signal transition_failed(era_id: String, reason: String)
 
 const CLOUD_TEX_PATH := "res://assets/map/woodcut_storm_cloud.png"
 const CLOUD_PASS_SHADER_PATH := "res://shaders/travel_cloud_pass.gdshader"
@@ -43,25 +44,24 @@ const ERA_TITLES := {
 const NORMAL_DURATIONS := {
 	TravelState.ALIGN: 0.34,
 	TravelState.DIVE: 0.44,
-	TravelState.CLOUD_PASS: 0.26,
-	TravelState.REVEAL: 0.36,
+	TravelState.CLOUD_PASS: 0.24,
+	TravelState.REVEAL: 0.34,
 }
 
-## Reduced Motion fast path: total <= 0.35s (0.06 + 0.08 + 0.10 + 0.08 = 0.32s)
+## Reduced Motion fast path: total <= 0.35s when resources are already cached
 const REDUCED_DURATIONS := {
 	TravelState.ALIGN: 0.06,
 	TravelState.DIVE: 0.08,
-	TravelState.CLOUD_PASS: 0.10,
+	TravelState.CLOUD_PASS: 0.08,
 	TravelState.REVEAL: 0.08,
 }
-
-const MAX_CLOUD_HOLD_SEC := 4.0
 
 var _state: int = TravelState.IDLE
 var _era_id: String = ""
 var _lang: String = ""
 var _globe_ref: Node = null
 var _resource_mgr: WorldResourceManager = null
+var _batch_id: String = ""
 
 var _phase_elapsed: float = 0.0
 var _total_elapsed: float = 0.0
@@ -69,14 +69,14 @@ var _reduced_motion_active: bool = false
 var _cloud_peak_emitted: bool = false
 var _camera_override_active: bool = false
 var _load_progress: float = 1.0
+var _critical_failed: bool = false
+var _timed_out: bool = false
+var _last_fail_reason: String = ""
 var _start_cam_pos: Vector3 = Vector3(0.0, 1.5, 5.6)
 var _start_look_target: Vector3 = Vector3.ZERO
 
 var _wash_rect: ColorRect = null
 var _cloud_shader_mat: ShaderMaterial = null
-var _cloud_left: TextureRect = null
-var _cloud_right: TextureRect = null
-var _cloud_center: TextureRect = null
 var _hud_panel: PanelContainer = null
 var _title_label: Label = null
 var _status_label: Label = null
@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _state == TravelState.ALIGN or _state == TravelState.DIVE:
+	if _state == TravelState.ALIGN or _state == TravelState.DIVE or _state == TravelState.CLOUD_PASS:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode == KEY_ESCAPE or event.is_action_pressed("ui_cancel"):
 				cancel_transition()
@@ -121,7 +121,7 @@ func get_total_elapsed() -> float:
 	return _total_elapsed
 
 
-func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", resource_mgr: WorldResourceManager = null) -> void:
+func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", resource_mgr: WorldResourceManager = null, batch_id: String = "") -> void:
 	_ensure_ui()
 	if is_active():
 		cancel_transition()
@@ -130,11 +130,15 @@ func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", res
 	_globe_ref = globe_ref
 	_lang = lang
 	_resource_mgr = resource_mgr if resource_mgr != null else WorldResourceManager.shared()
+	_batch_id = batch_id
 	_reduced_motion_active = UiMotion.is_reduced_motion()
 	_phase_elapsed = 0.0
 	_total_elapsed = 0.0
 	_cloud_peak_emitted = false
 	_load_progress = 0.0
+	_critical_failed = false
+	_timed_out = false
+	_last_fail_reason = ""
 
 	# Capture exact current globe camera pose so ALIGN begins with zero discontinuity
 	_start_cam_pos = Vector3(0.0, 1.5, 5.6)
@@ -180,6 +184,9 @@ func step_transition(delta: float) -> void:
 	match _state:
 		TravelState.ALIGN:
 			_poll_loading_progress()
+			if _critical_failed or _timed_out:
+				_abort_failed()
+				return
 			_drive_globe_camera_align(t)
 			_update_visuals(t * 0.12)
 			if _phase_elapsed >= dur:
@@ -188,23 +195,34 @@ func step_transition(delta: float) -> void:
 
 		TravelState.DIVE:
 			_poll_loading_progress()
+			if _critical_failed or _timed_out:
+				_abort_failed()
+				return
 			if not _reduced_motion_active:
 				_drive_globe_camera_dive(t)
 			_update_visuals(0.12 + t * 0.78)
 			if _phase_elapsed >= dur:
 				_phase_elapsed = 0.0
 				_set_state(TravelState.CLOUD_PASS)
-				if not _cloud_peak_emitted:
-					_cloud_peak_emitted = true
-					cloud_peak_reached.emit(_era_id)
+				if is_instance_valid(_status_label):
+					_status_label.text = LialoI18n.tr_text("Loading regional environment...", "Načítám regionální prostředí...", _lang)
 
 		TravelState.CLOUD_PASS:
 			_update_visuals(0.95)
 			var pending := _poll_loading_progress()
-			var ready_to_reveal := (_phase_elapsed >= dur) and (pending == 0 or _phase_elapsed >= MAX_CLOUD_HOLD_SEC or _reduced_motion_active)
+			if _critical_failed or _timed_out:
+				_abort_failed()
+				return
+			# Never enter region while critical assets are still pending (even under Reduced Motion)
+			var ready_to_reveal := (_phase_elapsed >= dur) and (pending == 0)
 			if ready_to_reveal:
+				if not _cloud_peak_emitted:
+					_cloud_peak_emitted = true
+					cloud_peak_reached.emit(_era_id)
 				_release_globe_camera_override()
 				_phase_elapsed = 0.0
+				if is_instance_valid(_status_label):
+					_status_label.text = LialoI18n.tr_text("Finalizing scene...", "Dokončuji scénu...", _lang)
 				_set_state(TravelState.REVEAL)
 
 		TravelState.REVEAL:
@@ -217,9 +235,20 @@ func step_transition(delta: float) -> void:
 func _poll_loading_progress() -> int:
 	var pending := 0
 	if _resource_mgr != null:
-		var poll := _resource_mgr.poll_threaded_loads()
-		_load_progress = float(poll.get("progress", 1.0))
-		pending = int(poll.get("pending", 0))
+		if _batch_id != "":
+			var st := _resource_mgr.get_batch_status(_batch_id)
+			_load_progress = float(st.get("progress", 1.0))
+			pending = int(st.get("pending", 0))
+			_critical_failed = bool(st.get("critical_failed", false))
+			_timed_out = bool(st.get("timed_out", false))
+			if _critical_failed:
+				_last_fail_reason = "critical_resource_failed"
+			elif _timed_out:
+				_last_fail_reason = "load_timeout"
+		else:
+			var poll := _resource_mgr.poll_threaded_loads()
+			_load_progress = float(poll.get("progress", 1.0))
+			pending = int(poll.get("pending", 0))
 	else:
 		_load_progress = 1.0
 	if is_instance_valid(_progress_bar):
@@ -227,14 +256,24 @@ func _poll_loading_progress() -> int:
 	return pending
 
 
+func _abort_failed() -> void:
+	var failed_era := _era_id
+	var reason := _last_fail_reason if _last_fail_reason != "" else "load_failed"
+	cancel_transition()
+	transition_failed.emit(failed_era, reason)
+
+
 func cancel_transition() -> void:
 	var was_active := is_active()
 	var prev_era := _era_id
+	if _resource_mgr != null and _batch_id != "":
+		_resource_mgr.cancel_batch(_batch_id)
 	_release_globe_camera_override()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phase_elapsed = 0.0
 	_cloud_peak_emitted = false
+	_batch_id = ""
 
 	if was_active:
 		_set_state(TravelState.CANCELLED)
@@ -249,6 +288,7 @@ func _finish_settled() -> void:
 	_release_globe_camera_override()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_batch_id = ""
 	_set_state(TravelState.SETTLED)
 	transition_completed.emit(_era_id)
 
@@ -283,7 +323,6 @@ func _drive_globe_camera_align(t: float) -> void:
 	var aligned_pos := dir * 4.85 + Vector3(0.0, 0.24, 0.0)
 	var aligned_look := dest_pos * 0.28
 
-	# Spherical direction blend prevents camera passing through the globe when orbiting far
 	var start_dir := _start_cam_pos.normalized()
 	var end_dir := aligned_pos.normalized()
 	var cur_dir := start_dir.slerp(end_dir, s) if start_dir.dot(end_dir) > -0.99 else start_dir.lerp(end_dir, s).normalized()
@@ -385,18 +424,6 @@ func _ensure_ui() -> void:
 	vbox.add_child(_progress_bar)
 
 
-func _create_cloud_rect(node_name: String, tex: Texture2D) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.name = node_name
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.texture = tex
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tr.modulate = Color(0.94, 0.89, 0.79, 0.0)
-	return tr
-
-
 func _apply_era_styling(era_id: String) -> void:
 	var wash: Color = ERA_WASH_COLORS.get(era_id, Color(0.20, 0.16, 0.12, 0.94))
 	if is_instance_valid(_wash_rect):
@@ -413,7 +440,7 @@ func _update_localized_labels() -> void:
 	if is_instance_valid(_title_label):
 		_title_label.text = LialoI18n.tr_text(String(pair[0]), String(pair[1]), _lang)
 	if is_instance_valid(_status_label):
-		_status_label.text = LialoI18n.tr_text("Charting chronicle passage...", "Mapuji cestu kronikou...", _lang)
+		_status_label.text = LialoI18n.tr_text("Preparing destination...", "Připravuji destinaci...", _lang)
 
 
 func _update_visuals(density: float) -> void:

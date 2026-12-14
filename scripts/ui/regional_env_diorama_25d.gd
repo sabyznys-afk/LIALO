@@ -11,6 +11,7 @@ const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const EncounterLocation3D := preload("res://scripts/world/encounter_location_3d.gd")
 const RegionWeatherController := preload("res://scripts/world/region_weather_controller.gd")
+const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 
 const WORLD_W := 44.0
 const WORLD_D := 28.0
@@ -265,8 +266,11 @@ func _load_glb_kit(res_path: String) -> Node3D:
 		if is_instance_valid(cached):
 			return cached.duplicate()
 	var inst: Node3D = null
-	if ResourceLoader.exists(res_path):
-		var packed := ResourceLoader.load(res_path) as PackedScene
+	var wrm_res := WorldResourceManager.shared().get_cached(res_path)
+	if wrm_res is PackedScene:
+		inst = (wrm_res as PackedScene).instantiate() as Node3D
+	elif ResourceLoader.exists(res_path):
+		var packed := WorldResourceManager.shared().acquire(res_path, WorldResourceManager.TIER_2_ACTIVE_REGION) as PackedScene
 		if packed != null:
 			inst = packed.instantiate() as Node3D
 	if inst == null:

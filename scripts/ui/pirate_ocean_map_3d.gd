@@ -9,6 +9,7 @@ const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const CampaignHudCommon := preload("res://scripts/ui/campaign_hud_common.gd")
 const CampaignNarrativeDirector := preload("res://scripts/campaign/campaign_narrative_director.gd")
+const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 
 const WORLD_W := 46.0
 const WORLD_D := 30.0
@@ -78,6 +79,7 @@ var _hud: CampaignHudCommon
 var _synergy_summary_cache: String = ""
 var _sun_light: DirectionalLight3D
 var _kit_mat_cache: Dictionary = {}
+var _glb_template_cache: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -647,16 +649,28 @@ func _spawn_sea_rock(pos: Vector3, parent_node: Node3D = null) -> void:
 func _load_glb_kit(res_path: String) -> Node3D:
 	if res_path.is_empty():
 		return null
-	if ResourceLoader.exists(res_path):
-		var p := ResourceLoader.load(res_path) as PackedScene
+	if _glb_template_cache.has(res_path):
+		var cached: Node3D = _glb_template_cache[res_path]
+		if is_instance_valid(cached):
+			return cached.duplicate()
+	var inst: Node3D = null
+	var wrm_res := WorldResourceManager.shared().get_cached(res_path)
+	if wrm_res is PackedScene:
+		inst = (wrm_res as PackedScene).instantiate() as Node3D
+	elif ResourceLoader.exists(res_path):
+		var p := WorldResourceManager.shared().acquire(res_path, WorldResourceManager.TIER_2_ACTIVE_REGION) as PackedScene
 		if p != null:
-			return p.instantiate() as Node3D
-	var abs_p := ProjectSettings.globalize_path(res_path)
-	if FileAccess.file_exists(abs_p):
-		var doc := GLTFDocument.new()
-		var st := GLTFState.new()
-		if doc.append_from_file(abs_p, st) == OK:
-			return doc.generate_scene(st) as Node3D
+			inst = p.instantiate() as Node3D
+	if inst == null:
+		var abs_p := ProjectSettings.globalize_path(res_path)
+		if FileAccess.file_exists(abs_p):
+			var doc := GLTFDocument.new()
+			var st := GLTFState.new()
+			if doc.append_from_file(abs_p, st) == OK:
+				inst = doc.generate_scene(st) as Node3D
+	if inst != null:
+		_glb_template_cache[res_path] = inst
+		return inst.duplicate()
 	return null
 
 
@@ -1163,6 +1177,7 @@ func select_stage(st_idx: int, focus_cam: bool = true) -> void:
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
 	_selected_idx = st_idx
+	WorldResourceManager.shared().preload_encounter(_era_id, st_idx)
 	_refresh_nameplates()
 	_update_info_card()
 	if st_idx < NODE_POSITIONS.size():

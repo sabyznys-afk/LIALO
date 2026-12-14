@@ -1,9 +1,10 @@
 # LIALO — Project Context Snapshot
 
 **Last Updated:** 2026-12-14  
-**Active Version:** `Campaign Overhaul & Visual Renaissance v0.5.1` (`main` @ `bbfb7f9`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
+**Active Version:** `World, Globe, Character & Extreme Performance Overhaul` (`integration/world-globe-char-perf-overhaul`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
 **Branches:**
-- `main`: unified `v0.5.1` campaign overhaul + PR #5 performance + PR #6 art gallery (`bbfb7f9`)
+- `main` (`186cbc0`): production `v0.5.1` baseline
+- `integration/world-globe-char-perf-overhaul`: unified integration combining latest `main`, upgraded 3D Globe + `CampaignRouteNetwork`, non-blocking `SceneLoadingCoordinator` + `WorldResourceManager`, and opt-in Option C 3D characters (Theodoric & Capone)
 - `future-update`: parallel friend-contributed MP/Steam work queued for post-`v0.5.0` (`FR-004`–`FR-006`)
 
 ---
@@ -26,11 +27,11 @@
 | Domain | Key Scripts | Verified Scale |
 | :--- | :--- | :--- |
 | **Combat & Scoring** | `battle_table_3d.gd`, `scoring_engine.gd`, `scripts/battle/battle_rules_engine.gd`, `encounter_integrity_resolver.gd`, `encounter_rules_engine.gd` | *Prší* suits/ranks, multi-card combos/slams, Knight/Mage/Thief/Merchant classes, Heart HP, 17 encounter rules |
-| **Campaign & Lore** | `lialo_catalog.gd`, `scripts/campaign/{campaign_stop_profiles,campaign_expansion_data,campaign_event_director,campaign_story_data,character_relationship_system,lore_codex_data}.gd` | 5 Eras, 20 stops, 12 side contracts, 14 tavern events, 5 factions, NPC relationships, Act VI + 3 endings, 27 comics |
+| **Campaign, Globe & Routes** | `lialo_catalog.gd`, `scripts/ui/global_world_globe_3d.gd`, `scripts/world/{campaign_world_system,campaign_route_network,globe_travel_transition,geographic_locator}.gd`, `scripts/campaign/*.gd` | 5 Eras, 20 stops, 12 side contracts, 14 tavern events, 5 factions, `CampaignRouteNetwork` (`revealed_routes` & `visited_eras` in v3 save), Natural Earth relief + space sky + storm parting, Act VI + 3 endings, 27 comics |
 | **Tutorial & Deck Builder** | `scripts/tutorial/tutorial_director.gd`, `scripts/ui/tutorial_academy_modal.gd`, `scripts/ui/deck_builder_panel.gd` | 4 interactive lessons + clean `PRACTICE_DUEL` against Theodoric; 3-pillar Deck Builder with presets |
 | **Multiplayer** | `scripts/mp/{mp_authority,mp_network,mp_transport,mp_battle_table_3d,mp_lobby_overlay,mp_config,mp_history}.gd` | FFA, 2v2 Pact, King of the Table, Co-op Seal Raid; `LIALO://` invite URI; LAN/VPN ready |
-| **Art, 2.5D & VFX** | `scripts/battle/{character_rig_3d,character_motion_profiles,era_environment_director,tavern_scene_builder,tavern_reality_shift}.gd`, `toon_style.gd`, `fx_lib.gd`, `cinematic_director.gd`, `camera_recoil_spring.gd` | 29 `2.5D` character rigs (`768×1024` 4-layer, 6 personality archetypes, planar 2.5D registration), 53 cards (`540×810`), 5 era lighting/prop profiles |
-| **UI, Audio & Perf** | `scripts/ui/{lialo_theme,lialo_icons,ui_motion,regional_map_25d,comic_cutscene_player,peddler_stall_3d}.gd`, `scripts/core/{lialo_i18n,save_store,resource_streamer,game_audio}.gd` | 10 locales (`3,247` keys), `Reduced Motion` / `Large Text` / `Colorblind`, lazy era + 25D battle texture eviction (`FR-001`) |
+| **Art, 2.5D/3D & VFX** | `scripts/battle/{character_rig_3d,character_renaissance_rig,character_motion_profiles,era_environment_director,tavern_scene_builder,tavern_reality_shift}.gd`, `toon_style.gd`, `fx_lib.gd`, `cinematic_director.gd`, `camera_recoil_spring.gd` | 29 `2.5D` character rigs (`768×1024` 4-layer) + opt-in Option C 3D rigs (`theodoric`, `prohibicia_capone` via `WorldResourceManager`), 53 cards (`540×810`), 5 era lighting/prop profiles |
+| **UI, Loading & Perf** | `scripts/core/{scene_loading_coordinator,lialo_i18n,save_store,resource_streamer,game_audio}.gd`, `scripts/world/world_resource_manager.gd`, `scripts/ui/{snake_loading_screen,lialo_theme,lialo_icons,ui_motion,regional_map_25d,comic_cutscene_player,peddler_stall_3d}.gd` | 10 locales (`3,765` EN keys), dual-mode `SnakeLoadingScreen` + pre-streamed GLB deps & 2-per-frame finalize budget (`103.6 FPS` live loading, `19.43ms` max), 4-tier `256 MB` LRU cache |
 
 ---
 

@@ -1,9 +1,9 @@
 class_name GlobalWorldGlobe3D
 extends Control
-## LIALO 3D Global World Globe (Phase 1).
-## Renders an OpenGL 3.3 stylized Woodcut Renaissance 3D Earth inside a SubViewport,
-## with interactive orbital camera, chronological golden arc routes, 3D surface beacons,
-## unprojected 2D HUD era pins, and full compatibility with GlobalCampaignAtlas2D.
+## LIALO 3D Global World Globe — Unified Geographic Relief, Space & Route Network.
+## Renders an OpenGL 3.3 Woodcut Renaissance 3D Earth with topographic mountain relief,
+## bathymetric oceans, celestial space backdrop, cloud-parting unlock reveals,
+## surface-hugging geographic campaign routes, 3D travel marker, and projected HUD pins.
 
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const LialoCatalog := preload("res://scripts/lialo_catalog.gd")
@@ -13,19 +13,23 @@ const LialoI18n := preload("res://scripts/core/lialo_i18n.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const GeographicLocator := preload("res://scripts/world/geographic_locator.gd")
+const CampaignRouteNetwork := preload("res://scripts/world/campaign_route_network.gd")
+const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 
 const SHADER_EARTH_PATH := "res://shaders/globe_earth.gdshader"
 const SHADER_ATMOS_PATH := "res://shaders/globe_atmosphere.gdshader"
 const SHADER_CLOUDS_PATH := "res://shaders/globe_clouds.gdshader"
+const SHADER_SPACE_PATH := "res://shaders/globe_space_sky.gdshader"
 const GLOBE_ALBEDO_TEX_PATH := "res://assets/maps/globe_woodcut_albedo.png"
 const GLOBE_MASK_TEX_PATH := "res://assets/maps/globe_woodcut_mask.png"
+const GLOBE_NORMAL_TEX_PATH := "res://assets/maps/globe_woodcut_normal.png"
 
 const GLOBE_RADIUS: float = 2.2
-const CLOUDS_RADIUS: float = 2.26
-const ATMOS_RADIUS: float = 2.34
-const CAM_DIST_MIN: float = 3.6
-const CAM_DIST_MAX: float = 8.2
-const CAM_DIST_DEFAULT: float = 5.6
+const CLOUDS_RADIUS: float = 2.28
+const ATMOS_RADIUS: float = 2.38
+const CAM_DIST_MIN: float = 3.85
+const CAM_DIST_MAX: float = 8.8
+const CAM_DIST_DEFAULT: float = 6.15
 
 signal era_selected(era_id: String)
 signal era_enter_requested(era_id: String)
@@ -33,6 +37,7 @@ signal back_to_lobby_requested()
 signal deck_requested()
 signal shop_requested()
 signal codex_requested()
+signal route_unlock_animation_completed(route_id: String)
 
 var _lang: String = "en"
 var _prof: Dictionary = {}
@@ -44,6 +49,16 @@ var _era_focus_blend: Array[float] = []
 var _entering_era_id: String = ""
 var _entry_bloom_alpha: float = 0.0
 var _entry_tween: Tween = null
+var _network_state: Dictionary = {}
+
+# Animated Route Unlock & Cloud Reveal State
+var _unlock_anim_queue: Array[String] = []
+var _active_unlock_route_id: String = ""
+var _unlock_anim_t: float = 1.0
+var _unlock_anim_duration: float = 1.85
+var _pin_reveal_pulse: Dictionary = {}  ## era_id -> float (0..1)
+var _capture_route_override: String = ""
+var _capture_route_t: float = 1.0
 
 # 3D Scene & Orbital Camera
 var _viewport_container: SubViewportContainer
@@ -52,6 +67,8 @@ var _world_root: Node3D
 var _camera: Camera3D
 var _sun_light: DirectionalLight3D
 var _rim_light: OmniLight3D
+var _space_dome_inst: MeshInstance3D
+var _space_mat: ShaderMaterial
 var _earth_mesh_inst: MeshInstance3D
 var _earth_mat: ShaderMaterial
 var _clouds_mesh_inst: MeshInstance3D
@@ -60,6 +77,7 @@ var _atmos_mesh_inst: MeshInstance3D
 var _atmos_mat: ShaderMaterial
 var _route_mesh_inst: MeshInstance3D
 var _route_imm: ImmediateMesh
+var _travel_marker_inst: MeshInstance3D
 var _beacons_mm: MultiMeshInstance3D
 var _beacon_tips_mm: MultiMeshInstance3D
 var _armillary_root: Node3D
@@ -118,15 +136,22 @@ func _ready() -> void:
 	_build_hud()
 
 
+func _acquire_tex(path: String) -> Texture2D:
+	var cached := WorldResourceManager.shared().get_cached(path, false, WorldResourceManager.TIER_1_ESSENTIAL)
+	if cached is Texture2D:
+		return cached as Texture2D
+	return Toon.tex(path)
+
+
 func _preload_era_thumbs() -> void:
 	_lock_icon_tex = LialoIcons.get_icon("lock")
 	for eid in _era_ids:
 		var sp := GeographicLocator.get_region_spec(eid)
 		var mp := str(sp.get("medallion_path", ""))
 		var tp := str(sp.get("tex_path", ""))
-		var tex := Toon.tex(mp)
+		var tex := _acquire_tex(mp)
 		if tex == null:
-			tex = Toon.tex(tp)
+			tex = _acquire_tex(tp)
 		if tex != null:
 			_era_thumb_cache[eid] = tex
 
@@ -152,13 +177,13 @@ func _build_3d_globe() -> void:
 	_world_root.name = "GlobeWorldRoot"
 	_viewport.add_child(_world_root)
 
-	# Cosmic dark-walnut WorldEnvironment (GL Compatibility safe)
+	# Deep cosmic WorldEnvironment (GL Compatibility safe)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.055, 0.042, 0.032, 1.0)
+	env.background_color = Color(0.016, 0.020, 0.036, 1.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.27, 0.21, 1.0)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color(0.28, 0.25, 0.22, 1.0)
+	env.ambient_light_energy = 0.58
 	var we := WorldEnvironment.new()
 	we.name = "GlobeEnvironment"
 	we.environment = env
@@ -169,43 +194,47 @@ func _build_3d_globe() -> void:
 	_camera.name = "GlobeCamera3D"
 	_camera.fov = 38.0
 	_camera.near = 0.1
-	_camera.far = 80.0
+	_camera.far = 96.0
 	_world_root.add_child(_camera)
 
-	# Lights (<= 2 lights total, well within OpenGL 3.3 <= 7 limit)
+	# Lights (2 lights total, strictly within OpenGL 3.3 <= 7 limit)
 	_sun_light = DirectionalLight3D.new()
 	_sun_light.name = "GlobeSunLight"
-	_sun_light.light_color = Color(1.0, 0.91, 0.74)
-	_sun_light.light_energy = 1.45
+	_sun_light.light_color = Color(1.0, 0.92, 0.76)
+	_sun_light.light_energy = 1.50
 	_sun_light.shadow_enabled = false
 	_sun_light.look_at_from_position(Vector3(5.5, 4.5, 7.0), Vector3.ZERO, Vector3.UP)
 	_world_root.add_child(_sun_light)
 
 	_rim_light = OmniLight3D.new()
 	_rim_light.name = "GlobeRimLight"
-	_rim_light.light_color = Color(0.45, 0.68, 0.88)
-	_rim_light.light_energy = 0.75
-	_rim_light.omni_range = 18.0
-	_rim_light.position = Vector3(-5.5, -2.5, -4.5)
+	_rim_light.light_color = Color(0.38, 0.62, 0.88)
+	_rim_light.light_energy = 0.82
+	_rim_light.omni_range = 20.0
+	_rim_light.position = Vector3(-5.8, -2.2, -4.8)
 	_world_root.add_child(_rim_light)
 
-	# Starfield backdrop (batched MultiMeshInstance3D)
+	# Deep-Space Celestial Backdrop Sphere + Multi-magnitude Starfield
+	_build_space_backdrop()
 	_build_starfield()
 
-	# Earth Sphere (72x36 segments, radius 2.2)
+	# Earth Sphere (128x64 segments for crisp topographic mountain silhouette displacement)
 	var earth_sphere := SphereMesh.new()
 	earth_sphere.radius = GLOBE_RADIUS
 	earth_sphere.height = GLOBE_RADIUS * 2.0
-	earth_sphere.radial_segments = 72
-	earth_sphere.rings = 36
+	earth_sphere.radial_segments = 128
+	earth_sphere.rings = 64
 	_earth_mat = ShaderMaterial.new()
 	_earth_mat.shader = load(SHADER_EARTH_PATH)
-	var albedo_tex := Toon.tex(GLOBE_ALBEDO_TEX_PATH)
+	var albedo_tex := _acquire_tex(GLOBE_ALBEDO_TEX_PATH)
 	if albedo_tex != null:
 		_earth_mat.set_shader_parameter("albedo_tex", albedo_tex)
-	var mask_tex := Toon.tex(GLOBE_MASK_TEX_PATH)
+	var mask_tex := _acquire_tex(GLOBE_MASK_TEX_PATH)
 	if mask_tex != null:
 		_earth_mat.set_shader_parameter("mask_tex", mask_tex)
+	var normal_tex := _acquire_tex(GLOBE_NORMAL_TEX_PATH)
+	if normal_tex != null:
+		_earth_mat.set_shader_parameter("normal_tex", normal_tex)
 	_earth_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
 	_earth_mesh_inst = MeshInstance3D.new()
 	_earth_mesh_inst.name = "EarthSphere"
@@ -213,30 +242,31 @@ func _build_3d_globe() -> void:
 	_earth_mesh_inst.material_override = _earth_mat
 	_world_root.add_child(_earth_mesh_inst)
 
-	# Cloud Shell (radius 2.26) — clears gently around the 5 destination markers
+	# Dynamic Cloud Shell (radius 2.28) — clears smoothly as destinations unlock
 	var cloud_sphere := SphereMesh.new()
 	cloud_sphere.radius = CLOUDS_RADIUS
 	cloud_sphere.height = CLOUDS_RADIUS * 2.0
-	cloud_sphere.radial_segments = 48
-	cloud_sphere.rings = 24
+	cloud_sphere.radial_segments = 64
+	cloud_sphere.rings = 32
 	_clouds_mat = ShaderMaterial.new()
 	_clouds_mat.shader = load(SHADER_CLOUDS_PATH)
-	_clouds_mat.set_shader_parameter("cloud_opacity", 0.22)
+	_clouds_mat.set_shader_parameter("cloud_opacity", 0.28)
 	for di in range(mini(5, _era_ids.size())):
 		var d_dir := GeographicLocator.get_region_vec3(_era_ids[di], 1.0).normalized()
 		_clouds_mat.set_shader_parameter("dest_dir_%d" % di, d_dir)
+		_clouds_mat.set_shader_parameter("dest_unlock_%d" % di, 1.0 if di == 0 else 0.0)
 	_clouds_mesh_inst = MeshInstance3D.new()
 	_clouds_mesh_inst.name = "CloudsShell"
 	_clouds_mesh_inst.mesh = cloud_sphere
 	_clouds_mesh_inst.material_override = _clouds_mat
 	_world_root.add_child(_clouds_mesh_inst)
 
-	# Atmosphere Fresnel Rim Shell (radius 2.34)
+	# Sun-aware Atmosphere Fresnel Rim Shell (radius 2.38)
 	var atmos_sphere := SphereMesh.new()
 	atmos_sphere.radius = ATMOS_RADIUS
 	atmos_sphere.height = ATMOS_RADIUS * 2.0
-	atmos_sphere.radial_segments = 48
-	atmos_sphere.rings = 24
+	atmos_sphere.radial_segments = 64
+	atmos_sphere.rings = 32
 	_atmos_mat = ShaderMaterial.new()
 	_atmos_mat.shader = load(SHADER_ATMOS_PATH)
 	_atmos_mesh_inst = MeshInstance3D.new()
@@ -248,7 +278,7 @@ func _build_3d_globe() -> void:
 	# Renaissance Brass Armillary Meridian Cradle
 	_build_armillary_cradle()
 
-	# Chronological Golden Arc Routes (Tapered Ribbon ImmediateMesh)
+	# Geographically Routed Cartographic Ribbons (ImmediateMesh)
 	_route_imm = ImmediateMesh.new()
 	var route_mat := StandardMaterial3D.new()
 	route_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -262,9 +292,47 @@ func _build_3d_globe() -> void:
 	_route_mesh_inst.material_override = route_mat
 	_world_root.add_child(_route_mesh_inst)
 
+	# Animated 3D Brass Cartographic Nib Marker gliding along newly unlocked routes
+	var tm_mesh := SphereMesh.new()
+	tm_mesh.radius = 0.024
+	tm_mesh.height = 0.056
+	tm_mesh.radial_segments = 4
+	tm_mesh.rings = 2
+	var tm_mat := StandardMaterial3D.new()
+	tm_mat.albedo_color = Color(0.98, 0.80, 0.34)
+	tm_mat.metallic = 0.82
+	tm_mat.roughness = 0.24
+	tm_mat.emission_enabled = true
+	tm_mat.emission = Color(1.0, 0.82, 0.32)
+	tm_mat.emission_energy_multiplier = 0.65
+	_travel_marker_inst = MeshInstance3D.new()
+	_travel_marker_inst.name = "RouteTravelMarker"
+	_travel_marker_inst.mesh = tm_mesh
+	_travel_marker_inst.material_override = tm_mat
+	_travel_marker_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_travel_marker_inst.visible = false
+	_world_root.add_child(_travel_marker_inst)
+
 	# 3D Surface Beacon Markers (batched MultiMeshInstance3D)
 	_build_surface_beacons()
 	_update_camera_transform()
+
+
+func _build_space_backdrop() -> void:
+	var dome := SphereMesh.new()
+	dome.radius = 44.0
+	dome.height = 88.0
+	dome.radial_segments = 36
+	dome.rings = 20
+	_space_mat = ShaderMaterial.new()
+	if ResourceLoader.exists(SHADER_SPACE_PATH):
+		_space_mat.shader = load(SHADER_SPACE_PATH)
+	_space_dome_inst = MeshInstance3D.new()
+	_space_dome_inst.name = "SpaceSkyDome"
+	_space_dome_inst.mesh = dome
+	_space_dome_inst.material_override = _space_mat
+	_space_dome_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world_root.add_child(_space_dome_inst)
 
 
 func _build_armillary_cradle() -> void:
@@ -282,10 +350,9 @@ func _build_armillary_cradle() -> void:
 	bronze_mat.metallic = 0.70
 	bronze_mat.roughness = 0.42
 
-	# Outer Meridian Ring (vertical around North-South poles)
 	var meridian := TorusMesh.new()
-	meridian.inner_radius = GLOBE_RADIUS + 0.28
-	meridian.outer_radius = GLOBE_RADIUS + 0.34
+	meridian.inner_radius = GLOBE_RADIUS + 0.32
+	meridian.outer_radius = GLOBE_RADIUS + 0.37
 	meridian.rings = 64
 	meridian.ring_segments = 12
 	var mer_inst := MeshInstance3D.new()
@@ -296,10 +363,9 @@ func _build_armillary_cradle() -> void:
 	mer_inst.rotation_degrees = Vector3(90.0, -28.0, 0.0)
 	_armillary_root.add_child(mer_inst)
 
-	# Horizon Brass Ring (equatorial oblique astrolabe ring)
 	var horizon := TorusMesh.new()
-	horizon.inner_radius = GLOBE_RADIUS + 0.37
-	horizon.outer_radius = GLOBE_RADIUS + 0.42
+	horizon.inner_radius = GLOBE_RADIUS + 0.40
+	horizon.outer_radius = GLOBE_RADIUS + 0.45
 	horizon.rings = 64
 	horizon.ring_segments = 12
 	var hor_inst := MeshInstance3D.new()
@@ -312,10 +378,10 @@ func _build_armillary_cradle() -> void:
 
 
 func _build_starfield() -> void:
-	var star_count := 160
+	var star_count := 960
 	var star_mesh := SphereMesh.new()
-	star_mesh.radius = 0.035
-	star_mesh.height = 0.07
+	star_mesh.radius = 0.052
+	star_mesh.height = 0.104
 	star_mesh.radial_segments = 6
 	star_mesh.rings = 4
 	var star_mat := StandardMaterial3D.new()
@@ -331,14 +397,22 @@ func _build_starfield() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 13579
 	for i in range(star_count):
-		var lat := rng.randf_range(-85.0, 85.0)
+		var lat := rad_to_deg(asin(rng.randf_range(-0.985, 0.985)))
 		var lon := rng.randf_range(-180.0, 180.0)
-		var dist := rng.randf_range(16.0, 28.0)
+		var dist := rng.randf_range(20.0, 38.0)
 		var pos := GeographicLocator.lat_lon_to_vec3(lat, lon, dist)
-		var sc := rng.randf_range(0.55, 1.35)
+		var mag := rng.randf()
+		var sc := rng.randf_range(0.32, 0.72) if mag < 0.80 else rng.randf_range(0.75, 1.45)
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sc), pos))
-		var warm := rng.randf_range(0.75, 1.0)
-		mm.set_instance_color(i, Color(1.0, 0.90 * warm, 0.68 * warm, 0.85))
+		var temp := rng.randf()
+		var col: Color
+		if temp < 0.25:
+			col = Color(0.82, 0.90, 1.0, 0.85)  # Cool starlight
+		elif temp < 0.75:
+			col = Color(1.0, 0.95, 0.84, 0.88)  # Ivory starlight
+		else:
+			col = Color(1.0, 0.84, 0.56, 0.90)  # Warm antique gold star
+		mm.set_instance_color(i, col)
 
 	_stars_mm = MultiMeshInstance3D.new()
 	_stars_mm.name = "CosmicStarfield"
@@ -348,7 +422,6 @@ func _build_starfield() -> void:
 
 
 func _build_surface_beacons() -> void:
-	# Tapered brass compass finial bases
 	var finial := CylinderMesh.new()
 	finial.top_radius = 0.012
 	finial.bottom_radius = 0.048
@@ -364,7 +437,6 @@ func _build_surface_beacons() -> void:
 	mm.mesh = finial
 	mm.instance_count = _era_ids.size()
 
-	# Radiant gold pearl tips above each finial
 	var tip_sphere := SphereMesh.new()
 	tip_sphere.radius = 0.024
 	tip_sphere.height = 0.048
@@ -382,11 +454,11 @@ func _build_surface_beacons() -> void:
 
 	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
-		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.028)
+		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.046)
 		var normal := pos.normalized()
 		var basis := GeographicLocator.get_tangent_basis(normal)
 		mm.set_instance_transform(i, Transform3D(basis, pos))
-		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.088)))
+		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.105)))
 		var sp := GeographicLocator.get_region_spec(eid)
 		var col: Color = sp.get("accent", LialoTheme.TEXT_GOLD)
 		mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
@@ -407,48 +479,127 @@ func _build_surface_beacons() -> void:
 	_world_root.add_child(_beacon_tips_mm)
 
 
+func _sync_cloud_unlock_uniforms() -> void:
+	if _clouds_mat == null:
+		return
+	var dests: Dictionary = _network_state.get("destinations", {})
+	for i in range(mini(5, _era_ids.size())):
+		var eid := _era_ids[i]
+		var dinfo: Dictionary = dests.get(eid, {})
+		var unlocked := bool(dinfo.get("unlocked", LialoCatalog.is_era_unlocked(_prof, eid)))
+		var val := 1.0 if unlocked else 0.0
+		if _active_unlock_route_id != "":
+			var sp := CampaignRouteNetwork.get_route_spec(_active_unlock_route_id)
+			if String(sp.get("to", "")) == eid:
+				val = smoothstep(0.05, 0.55, _unlock_anim_t)
+		elif _capture_route_override != "":
+			var sp_c := CampaignRouteNetwork.get_route_spec(_capture_route_override)
+			if String(sp_c.get("to", "")) == eid:
+				val = smoothstep(0.05, 0.55, _capture_route_t)
+		_clouds_mat.set_shader_parameter("dest_unlock_%d" % i, val)
+
+
 func _rebuild_chronology_arcs() -> void:
 	if _route_imm == null:
 		return
 	_route_imm.clear_surfaces()
-	if _era_ids.size() < 2:
+	var selected_eid := get_selected_era_id()
+	_network_state = CampaignRouteNetwork.evaluate_network(_prof, selected_eid)
+	_sync_cloud_unlock_uniforms()
+
+	var routes: Array = _network_state.get("routes", [])
+	if routes.is_empty():
 		return
 
-	var highest_unlocked := 0
-	for i in range(_era_ids.size()):
-		if LialoCatalog.is_era_unlocked(_prof, _era_ids[i]):
-			highest_unlocked = i
+	var marker_pos := Vector3.ZERO
+	var marker_visible := false
 
 	_route_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for seg in range(_era_ids.size() - 1):
-		var a := GeographicLocator.get_region_vec3(_era_ids[seg], 1.0)
-		var b := GeographicLocator.get_region_vec3(_era_ids[seg + 1], 1.0)
-		var seg_unl := (seg < highest_unlocked)
-		var col := Color(0.96, 0.78, 0.32, 0.90) if seg_unl else Color(0.62, 0.48, 0.30, 0.42)
-		var half_w := 0.015 if seg_unl else 0.010
-		var steps := 28
-		for st in range(steps):
-			if not seg_unl and st % 2 == 1:
+	for r_v in routes:
+		var rinfo: Dictionary = r_v as Dictionary
+		var rid := String(rinfo.get("id", ""))
+		var r_state := int(rinfo.get("state", CampaignRouteNetwork.RouteState.LOCKED))
+
+		var draw_t := 1.0
+		var is_animating_this := false
+		if _capture_route_override == rid:
+			draw_t = clampf(_capture_route_t, 0.02, 1.0)
+			is_animating_this = true
+		elif _active_unlock_route_id == rid:
+			draw_t = clampf(smoothstep(0.12, 0.94, _unlock_anim_t), 0.0, 1.0)
+			is_animating_this = true
+		elif rid in _unlock_anim_queue:
+			draw_t = 0.0
+
+		if draw_t <= 0.01:
+			continue
+
+		var pts := CampaignRouteNetwork.sample_route_points(rid, draw_t, GLOBE_RADIUS + 0.044, 0.024, 48)
+		if pts.size() < 2:
+			continue
+
+		var col: Color
+		var edge_col := Color(0.08, 0.05, 0.03, 0.85)
+		var half_w := 0.013
+		var dashed := false
+		match r_state:
+			CampaignRouteNetwork.RouteState.LOCKED:
+				col = Color(0.55, 0.44, 0.30, 0.38)
+				edge_col = Color(0.10, 0.07, 0.04, 0.30)
+				half_w = 0.0085
+				dashed = true
+			CampaignRouteNetwork.RouteState.COMPLETED:
+				col = Color(0.98, 0.80, 0.34, 0.94)
+				half_w = 0.016
+			_:
+				col = Color(0.92, 0.72, 0.30, 0.86)
+				half_w = 0.014
+
+		for st in range(pts.size() - 1):
+			if dashed and st % 2 == 1:
 				continue
-			var t0 := float(st) / float(steps)
-			var t1 := float(st + 1) / float(steps)
-			var lift0 := sin(t0 * PI) * 0.28
-			var lift1 := sin(t1 * PI) * 0.28
-			var p0 := GeographicLocator.slerp_surface(a, b, t0, GLOBE_RADIUS + 0.042 + lift0)
-			var p1 := GeographicLocator.slerp_surface(a, b, t1, GLOBE_RADIUS + 0.042 + lift1)
-			var dir := (p1 - p0)
-			if dir.length_squared() < 1e-8:
+			var p0 := pts[st]
+			var p1 := pts[st + 1]
+			var seg_dir := p1 - p0
+			if seg_dir.length_squared() < 1e-8:
 				continue
-			var side0 := p0.normalized().cross(dir.normalized()).normalized() * half_w
-			var side1 := p1.normalized().cross(dir.normalized()).normalized() * half_w
-			var v0a := p0 - side0
-			var v0b := p0 + side0
-			var v1a := p1 - side1
-			var v1b := p1 + side1
+			var n0 := p0.normalized()
+			var n1 := p1.normalized()
+			var side0 := n0.cross(seg_dir.normalized()).normalized()
+			var side1 := n1.cross(seg_dir.normalized()).normalized()
+
+			# Dark cartographic ink backing + warm antique gold core
+			if not dashed:
+				var ew := half_w * 1.38
+				var e0a := p0 - side0 * ew - n0 * 0.002
+				var e0b := p0 + side0 * ew - n0 * 0.002
+				var e1a := p1 - side1 * ew - n1 * 0.002
+				var e1b := p1 + side1 * ew - n1 * 0.002
+				for v in [e0a, e0b, e1b, e0a, e1b, e1a]:
+					_route_imm.surface_set_color(edge_col)
+					_route_imm.surface_add_vertex(v)
+
+			var seg_col := col
+			if is_animating_this and st >= pts.size() - 5:
+				seg_col = Color(1.0, 0.92, 0.56, 0.98)
+
+			var v0a := p0 - side0 * half_w
+			var v0b := p0 + side0 * half_w
+			var v1a := p1 - side1 * half_w
+			var v1b := p1 + side1 * half_w
 			for v in [v0a, v0b, v1b, v0a, v1b, v1a]:
-				_route_imm.surface_set_color(col)
+				_route_imm.surface_set_color(seg_col)
 				_route_imm.surface_add_vertex(v)
+
+		if is_animating_this and not pts.is_empty():
+			marker_pos = pts[pts.size() - 1] + pts[pts.size() - 1].normalized() * 0.02
+			marker_visible = true
+
 	_route_imm.surface_end()
+	if is_instance_valid(_travel_marker_inst):
+		_travel_marker_inst.visible = marker_visible
+		if marker_visible:
+			_travel_marker_inst.position = marker_pos
 
 
 func _build_hud() -> void:
@@ -459,7 +610,6 @@ func _build_hud() -> void:
 	_pins_canvas.draw.connect(_draw_pins_canvas)
 	add_child(_pins_canvas)
 
-	# 5 Clickable 2D Projected HUD Pins
 	for i in range(_era_ids.size()):
 		var cap_i := i
 		var eid := _era_ids[i]
@@ -555,7 +705,7 @@ func _build_hud() -> void:
 	top_bar.add_child(_codex_btn)
 	UiMotion.attach_hover_lift(_codex_btn)
 
-	# Compact Elevated Era Dossier (custom_minimum_size.y <= 92, offset_bottom <= -36)
+	# Compact Elevated Era Dossier
 	_dossier_panel = PanelContainer.new()
 	_dossier_panel.name = "AtlasEraDossier"
 	_dossier_panel.anchor_left = 0.5
@@ -624,6 +774,24 @@ func is_prewarmed() -> bool:
 	return _gpu_prewarmed
 
 
+func get_route_network_state() -> Dictionary:
+	return _network_state.duplicate(true)
+
+
+func is_unlock_animation_playing() -> bool:
+	return _active_unlock_route_id != "" or not _unlock_anim_queue.is_empty()
+
+
+func get_unlock_anim_progress() -> float:
+	return _unlock_anim_t
+
+
+func set_unlock_anim_override_for_capture(route_id: String, t: float) -> void:
+	_capture_route_override = route_id
+	_capture_route_t = clampf(t, 0.0, 1.0)
+	_rebuild_chronology_arcs()
+
+
 func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int = -1) -> void:
 	_prof = prof
 	_lang = lang
@@ -660,6 +828,12 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 	_entering_era_id = ""
 	_entry_bloom_alpha = 0.0
 	_travel_cam_override = false
+	_capture_route_override = ""
+	_unlock_anim_queue.clear()
+	_active_unlock_route_id = ""
+	_unlock_anim_t = 1.0
+	_pin_reveal_pulse.clear()
+
 	if _entry_tween != null and _entry_tween.is_valid():
 		_entry_tween.kill()
 	if is_instance_valid(_bloom_rect):
@@ -679,6 +853,22 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 	for i in range(_era_focus_blend.size()):
 		_era_focus_blend[i] = 1.0 if i == _selected_idx else 0.0
 
+	_network_state = CampaignRouteNetwork.evaluate_network(_prof, get_selected_era_id())
+	var newly: Array = _network_state.get("newly_unlocked_routes", [])
+	if not newly.is_empty():
+		if UiMotion.is_reduced_motion() or DisplayServer.get_name() == "headless":
+			# Snap cleanly and persist immediately so revealed routes never replay
+			var changed := false
+			for rid_v in newly:
+				if CampaignRouteNetwork.mark_route_revealed(_prof, String(rid_v)):
+					changed = true
+			if changed:
+				LialoCatalog.save_profile(_prof)
+		else:
+			for rid_v in newly:
+				_unlock_anim_queue.append(String(rid_v))
+			_begin_next_route_unlock_anim()
+
 	_rebuild_chronology_arcs()
 	_refresh_labels()
 	_focus_era(_selected_idx, false)
@@ -695,10 +885,29 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 		_pins_canvas.queue_redraw()
 
 
+func _begin_next_route_unlock_anim() -> void:
+	if _unlock_anim_queue.is_empty():
+		_active_unlock_route_id = ""
+		_unlock_anim_t = 1.0
+		if is_instance_valid(_travel_marker_inst):
+			_travel_marker_inst.visible = false
+		return
+	_active_unlock_route_id = String(_unlock_anim_queue.pop_front())
+	_unlock_anim_t = 0.0
+	var sp := CampaignRouteNetwork.get_route_spec(_active_unlock_route_id)
+	var to_eid := String(sp.get("to", ""))
+	if to_eid != "":
+		var idx := _era_ids.find(to_eid)
+		if idx >= 0:
+			_focus_era(idx, false)
+
+
 func close_atlas() -> void:
 	visible = false
 	_dragging = false
 	_travel_cam_override = false
+	_active_unlock_route_id = ""
+	_unlock_anim_queue.clear()
 	if is_instance_valid(_viewport):
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if is_instance_valid(_viewport_container):
@@ -773,7 +982,6 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 	var eid := _era_ids[_selected_idx]
 	var sp := GeographicLocator.get_region_spec(eid)
 
-	# Align orbital camera to face the selected era's lat/lon
 	var lat := float(sp.get("lat", 26.8))
 	var lon := float(sp.get("lon", 30.8))
 	_cam_yaw_target = deg_to_rad(lon)
@@ -795,14 +1003,17 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 	var cleared := bool(ec.get(eid, false))
 	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
+	var visited_arr: Array = _prof.get("visited_eras", ["antika"]) if _prof.get("visited_eras", []) is Array else ["antika"]
+	var visited := (eid in visited_arr)
 
 	_dossier_act_lbl.text = LialoI18n.tr_text("ACT %s • %s", "AKT %s • %s", _lang) % [str(sp.get("act", "I")), str(sp.get("year", ""))]
 	_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
 	if cleared:
-		_dossier_progress_lbl.text = "★ 10/10"
+		_dossier_progress_lbl.text = "★ 10/10 • " + LialoI18n.tr_text("COMPLETED", "DOKONČENO", _lang)
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
 	elif unlocked:
-		_dossier_progress_lbl.text = "● %d/10" % done_cnt
+		var tag := LialoI18n.tr_text("VISITED", "NAVŠTÍVENO", _lang) if visited else LialoI18n.tr_text("AVAILABLE", "DOSTUPNÉ", _lang)
+		_dossier_progress_lbl.text = "● %d/10 • %s" % [done_cnt, tag]
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.68))
 	else:
 		_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", _lang)
@@ -835,6 +1046,27 @@ func _process(delta: float) -> void:
 	var mscale := UiMotion.motion_scale()
 	_anim_t += delta * mscale
 
+	# Step route construction & cloud-parting unlock animation
+	if _active_unlock_route_id != "":
+		_unlock_anim_t = clampf(_unlock_anim_t + (delta / maxf(0.1, _unlock_anim_duration)), 0.0, 1.0)
+		var sp := CampaignRouteNetwork.get_route_spec(_active_unlock_route_id)
+		var to_eid := String(sp.get("to", ""))
+		if to_eid != "" and _unlock_anim_t >= 0.72:
+			_pin_reveal_pulse[to_eid] = clampf((_unlock_anim_t - 0.72) / 0.28, 0.0, 1.0)
+		_rebuild_chronology_arcs()
+		if _unlock_anim_t >= 1.0:
+			var finished_rid := _active_unlock_route_id
+			if CampaignRouteNetwork.mark_route_revealed(_prof, finished_rid):
+				LialoCatalog.save_profile(_prof)
+			route_unlock_animation_completed.emit(finished_rid)
+			_begin_next_route_unlock_anim()
+			_rebuild_chronology_arcs()
+
+	for k_v in _pin_reveal_pulse.keys():
+		var pv := float(_pin_reveal_pulse[k_v])
+		if _active_unlock_route_id == "" and pv > 0.0:
+			_pin_reveal_pulse[k_v] = maxf(0.0, pv - delta * 1.4)
+
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
 		_cam_pitch = _cam_pitch_target
@@ -842,7 +1074,6 @@ func _process(delta: float) -> void:
 		for i in range(_era_focus_blend.size()):
 			_era_focus_blend[i] = 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 	else:
-		# Shortest-angle interpolation for yaw
 		var yaw_diff := wrapf(_cam_yaw_target - _cam_yaw, -PI, PI)
 		_cam_yaw += yaw_diff * clampf(delta * 5.2, 0.0, 1.0)
 		_cam_pitch = lerpf(_cam_pitch, _cam_pitch_target, clampf(delta * 5.2, 0.0, 1.0))
@@ -857,10 +1088,11 @@ func _process(delta: float) -> void:
 		_clouds_mat.set_shader_parameter("time_sec", _anim_t)
 	if _atmos_mat != null:
 		_atmos_mat.set_shader_parameter("time_sec", _anim_t)
+	if _space_mat != null:
+		_space_mat.set_shader_parameter("time_sec", _anim_t)
 	if is_instance_valid(_bloom_rect) and _bloom_rect.visible:
 		_bloom_rect.color.a = _entry_bloom_alpha
 
-	# Continuous gamepad right-stick orbit & trigger zoom when active
 	if not _travel_cam_override and Input.get_connected_joypads().size() > 0:
 		var jx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 		var jy := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
@@ -891,13 +1123,15 @@ func _update_camera_transform() -> void:
 		else:
 			cam_right = cam_right.normalized()
 		var cam_up := cam_dir.cross(cam_right).normalized()
-		var key_dir := (cam_dir * 0.72 + cam_right * 0.42 + cam_up * 0.55).normalized()
+		var key_dir := (cam_dir * 0.62 + cam_right * 0.56 + cam_up * 0.55).normalized()
 		if is_instance_valid(_sun_light):
 			_sun_light.look_at_from_position(key_dir * 10.0, Vector3.ZERO, Vector3.UP)
 		if _earth_mat != null:
 			_earth_mat.set_shader_parameter("sun_dir", key_dir)
 		if _atmos_mat != null:
 			_atmos_mat.set_shader_parameter("sun_dir", key_dir)
+		if _clouds_mat != null:
+			_clouds_mat.set_shader_parameter("sun_dir", key_dir)
 
 
 func _sync_pin_positions() -> void:
@@ -913,7 +1147,7 @@ func _sync_pin_positions() -> void:
 	var cam_pos := _camera.global_position
 
 	for i in range(_era_ids.size()):
-		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.04)
+		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.055)
 		var pin_normal := world_p.normalized()
 		var cam_to_pin := (world_p - cam_pos).normalized()
 		var horizon_dot := cam_to_pin.dot(pin_normal)
@@ -935,7 +1169,6 @@ func _sync_pin_positions() -> void:
 		btn.size = Vector2(92.0, 64.0)
 		btn.modulate.a = alpha
 
-	# Separate nearby pin nameplates (e.g. Rome & Bohemia) so labels never collide
 	_resolve_pin_label_overlaps(ctrl_sz)
 
 
@@ -947,7 +1180,6 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 	if vis_indices.size() < 2:
 		return
 
-	# Sort top-to-bottom so northern pins (e.g., Bohemia) stay above southern ones (Rome)
 	vis_indices.sort_custom(func(a: int, b: int) -> bool:
 		return _era_pin_screen[a].y < _era_pin_screen[b].y
 	)
@@ -959,7 +1191,6 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 	for idx_pos in range(vis_indices.size()):
 		var i := vis_indices[idx_pos]
 		var pt := _era_pin_screen[i]
-		# Candidate offsets: default (0,0), north-east, north-west, south-west, south-east, high-north
 		var candidates: Array[Vector2] = [
 			Vector2.ZERO,
 			Vector2(118.0, -56.0),
@@ -971,7 +1202,6 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 		]
 		var best_off := Vector2.ZERO
 		for cand in candidates:
-			var label_y := pt.y + cand.y
 			var r_rect: Rect2
 			if cand == Vector2.ZERO:
 				r_rect = Rect2(pt + Vector2(-95.0, -44.0), Vector2(190.0, 96.0))
@@ -986,7 +1216,6 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 				if r_rect.intersects(pr):
 					hits = true
 					break
-			# Also avoid covering another pin's medallion circle
 			if not hits and cand != Vector2.ZERO:
 				for j in vis_indices:
 					if j == i:
@@ -999,8 +1228,7 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 				placed_rects.append(r_rect)
 				break
 		if best_off == Vector2.ZERO and placed_rects.size() <= idx_pos:
-			var fallback_rect := Rect2(pt + Vector2(-95.0, -44.0), Vector2(190.0, 96.0))
-			placed_rects.append(fallback_rect)
+			placed_rects.append(Rect2(pt + Vector2(-95.0, -44.0), Vector2(190.0, 96.0)))
 		_era_pin_label_offset[i] = best_off
 
 
@@ -1059,6 +1287,7 @@ func _draw_pins_canvas() -> void:
 	var font_disp := LialoTheme.display_font()
 	var font_body := LialoTheme.body_font()
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
+	var dests: Dictionary = _network_state.get("destinations", {})
 
 	for i in range(_era_ids.size()):
 		if not _era_pin_visible[i]:
@@ -1068,20 +1297,22 @@ func _draw_pins_canvas() -> void:
 			continue
 		var eid := _era_ids[i]
 		var sp := GeographicLocator.get_region_spec(eid)
+		var dinfo: Dictionary = dests.get(eid, {})
 		var pt := _era_pin_screen[i]
-		var unlocked := LialoCatalog.is_era_unlocked(_prof, eid)
+		var unlocked := bool(dinfo.get("unlocked", LialoCatalog.is_era_unlocked(_prof, eid)))
 		var cleared := bool(ec.get(eid, false))
+		var visited := bool(dinfo.get("visited", false))
 		var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
 		var is_sel := (i == _selected_idx)
 		var focus_b := _era_focus_blend[i]
 		var col: Color = sp.get("accent", gold)
-		var rad := lerpf(18.0, 23.0, focus_b)
+		var reveal_p := float(_pin_reveal_pulse.get(eid, 0.0))
+		var rad := lerpf(18.0, 23.0, focus_b) + sin(reveal_p * PI) * 5.0
 
-		# Rotating compass halo around selected/hovered/cleared pin
-		if focus_b > 0.05 or cleared:
+		if focus_b > 0.05 or cleared or reveal_p > 0.05:
 			var rot := 0.0 if UiMotion.is_reduced_motion() else _anim_t * (0.34 if is_sel else 0.14)
-			var halo_r := rad + 7.5 + (2.0 * sin(_anim_t * 3.0) if (is_sel and not UiMotion.is_reduced_motion()) else 0.0)
-			var h_col := Color(1.0, 0.84, 0.34, 0.78 * maxf(focus_b, 0.45) * a)
+			var halo_r := rad + 7.5 + (2.0 * sin(_anim_t * 3.0) if (is_sel and not UiMotion.is_reduced_motion()) else 0.0) + reveal_p * 8.0
+			var h_col := Color(1.0, 0.84, 0.34, 0.78 * maxf(maxf(focus_b, 0.45), reveal_p) * a)
 			_pins_canvas.draw_arc(pt, halo_r, 0.0, TAU, 36, h_col, 2.0, true)
 			for tk in range(8):
 				var ta := rot + float(tk) * TAU / 8.0
@@ -1091,12 +1322,13 @@ func _draw_pins_canvas() -> void:
 					h_col, 1.5, true
 				)
 
-		# Wax/brass seal base
 		_pins_canvas.draw_circle(pt + Vector2(2.0, 4.0), rad + 2.0, Color(0.04, 0.02, 0.01, 0.38 * a))
 		_pins_canvas.draw_circle(pt, rad + 2.2, Color(ink.r, ink.g, ink.b, ink.a * a))
-		var pin_fill := Color(0.18, 0.12, 0.07, 0.96 * a) if unlocked else Color(0.32, 0.12, 0.10, 0.92 * a)
+		var pin_fill := Color(0.18, 0.12, 0.07, 0.96 * a) if unlocked else Color(0.24, 0.11, 0.09, 0.92 * a)
 		if cleared:
 			pin_fill = Color(0.24, 0.16, 0.06, 0.98 * a)
+		elif unlocked and visited:
+			pin_fill = Color(0.16, 0.18, 0.10, 0.96 * a)
 		_pins_canvas.draw_circle(pt, rad, pin_fill)
 
 		var rim_col := gold_bright if (is_sel or cleared) else (col.lerp(gold, 0.48) if unlocked else Color(0.56, 0.44, 0.32))
@@ -1134,7 +1366,6 @@ func _draw_pins_canvas() -> void:
 			ribbon_rect = Rect2(pt + Vector2(-r_w * 0.5, rad + 7.0), Vector2(r_w, 22.0))
 
 		if a >= 0.30:
-			# Year & Progress Pill
 			_pins_canvas.draw_rect(b_rect, Color(0.11, 0.08, 0.05, 0.90 * a), true)
 			_pins_canvas.draw_rect(b_rect, rim_col, false, 1.3)
 			if font_body:
@@ -1142,7 +1373,6 @@ func _draw_pins_canvas() -> void:
 				s_col.a *= a
 				_pins_canvas.draw_string(font_body, Vector2(b_rect.position.x + 3.0, b_rect.position.y + 13.0), st_txt, HORIZONTAL_ALIGNMENT_CENTER, b_w - 6.0, 10, s_col)
 
-			# Nameplate Ribbon
 			_pins_canvas.draw_rect(ribbon_rect, Color(0.10, 0.07, 0.05, 0.92 * a), true)
 			_pins_canvas.draw_rect(ribbon_rect, rim_col, false, 1.5)
 			if font_disp:

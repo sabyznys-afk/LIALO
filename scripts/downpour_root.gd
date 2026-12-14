@@ -15,6 +15,9 @@ const MpConfig := preload("res://scripts/mp/mp_config.gd")
 const MpDevEntry := preload("res://scripts/mp/mp_dev_entry.gd")
 const LobbyOptions3DScript := preload("res://scripts/lobby_options_3d.gd")
 const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen.gd")
+const SceneLoadingCoordinatorScript := preload("res://scripts/core/scene_loading_coordinator.gd")
+const WorldResourceManagerScript := preload("res://scripts/world/world_resource_manager.gd")
+const CharacterRenaissanceRigScript := preload("res://scripts/battle/character_renaissance_rig.gd")
 const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
@@ -340,6 +343,10 @@ var _idle_prewarm_done: bool = false
 var _idle_prewarm_armed: bool = false
 var _campaign_prewarmed: bool = false
 var _shop_prewarmed: bool = false
+var _loading_coordinator: SceneLoadingCoordinator = null
+var _card_faces_batch_id: String = ""
+var _card_face_entries: Array[Dictionary] = []
+var _card_face_reg_idx: int = 0
 
 var _battle_3d_inst: Node3D = null
 var battle_3d: Node3D:
@@ -1297,6 +1304,8 @@ func _ready() -> void:
 	ui_layer.layer = 1
 	add_child(ui_layer)
 
+	_ensure_loading_coordinator()
+
 	_toast_manager = ChronicleToastManagerScript.new()
 	add_child(_toast_manager)
 
@@ -1388,6 +1397,10 @@ func _ensure_campaign_world_system() -> CampaignWorldSystem:
 		cws.begin_travel_to_region(e_id, lang_code, func(target_era_id: String) -> void:
 			_open_region_map(target_era_id)
 		)
+	)
+	cws.travel_failed.connect(func(_e_id: String, reason: String) -> void:
+		_show_toast(_tr("Destination could not finish loading (%s).", "Cíl se nepodařilo načíst (%s).") % reason)
+		_switch_to(ScreenState.WORLD_3D)
 	)
 	g.back_to_lobby_requested.connect(func() -> void:
 		_play_sfx("ui_click")
@@ -1656,27 +1669,80 @@ func _preload_essential_menu_textures() -> void:
 func _preload_custom_card_faces() -> void:
 	if _card_faces_preloaded:
 		return
-	_card_faces_preloaded = true
+	_build_card_face_manifest()
+	if DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args()):
+		_card_faces_preloaded = true
+		for entry in _card_face_entries:
+			var k := String(entry["key"])
+			var p := String(entry["path"])
+			if not card_face_cache.has(k):
+				var tex := Toon.tex(p)
+				if tex:
+					card_face_cache[k] = tex
+		_preload_essential_menu_textures()
+		return
+	_begin_card_faces_async_preload()
+	_step_card_faces_async_batch(512)
+	_preload_essential_menu_textures()
+
+
+func _build_card_face_manifest() -> void:
+	if not _card_face_entries.is_empty():
+		return
 	for s in LOBBY_SUITS:
 		for r in LOBBY_RANKS:
 			var key := "%s_%s" % [s["id"], r]
-			var tex := Toon.tex("res://assets/cards/%s.png" % key)
-			if tex:
-				card_face_cache[key] = tex
+			_card_face_entries.append({"key": key, "path": "res://assets/cards/%s.png" % key})
 	for pc in Catalog.POWER_CARDS:
 		var pc_id := str(pc.get("id", ""))
 		if pc_id != "":
-			var ptex := Toon.tex("res://assets/cards/%s.png" % pc_id)
-			if ptex:
-				card_face_cache[pc_id] = ptex
+			_card_face_entries.append({"key": pc_id, "path": "res://assets/cards/%s.png" % pc_id})
 	for d_raw in PLAYER_DECKS:
 		var did := str(d_raw.get("id", ""))
 		var bp := str(d_raw.get("back_tex", ""))
 		if did != "" and bp != "":
-			var dtex := Toon.tex(bp)
-			if dtex:
-				card_face_cache["DECK_" + did] = dtex
-	_preload_essential_menu_textures()
+			_card_face_entries.append({"key": "DECK_" + did, "path": bp})
+
+
+func _begin_card_faces_async_preload() -> void:
+	if _card_faces_batch_id != "":
+		return
+	_build_card_face_manifest()
+	var paths: Array[String] = []
+	for entry in _card_face_entries:
+		paths.append(String(entry["path"]))
+	_card_faces_batch_id = WorldResourceManagerScript.shared().preload_card_faces_async(paths, "card_faces_tier1")
+	_card_face_reg_idx = 0
+
+
+func _step_card_faces_async_batch(max_per_frame: int = 8) -> bool:
+	if _card_faces_preloaded:
+		return true
+	_begin_card_faces_async_preload()
+	WorldResourceManagerScript.shared().poll_threaded_loads()
+	var processed := 0
+	var mgr := WorldResourceManagerScript.shared()
+	while _card_face_reg_idx < _card_face_entries.size() and processed < max_per_frame:
+		var entry: Dictionary = _card_face_entries[_card_face_reg_idx]
+		var p := String(entry["path"])
+		var k := String(entry["key"])
+		var cached_res := mgr.get_cached(p, false, WorldResourceManagerScript.TIER_1_ESSENTIAL)
+		if cached_res is Texture2D:
+			card_face_cache[k] = cached_res as Texture2D
+		elif not mgr.is_pending(p):
+			if ResourceLoader.exists(p):
+				var tex := Toon.tex(p)
+				if tex != null:
+					card_face_cache[k] = tex
+		else:
+			# Stop advancing past still-pending async request so we never block
+			return false
+		_card_face_reg_idx += 1
+		processed += 1
+	if _card_face_reg_idx >= _card_face_entries.size():
+		_card_faces_preloaded = true
+		return true
+	return false
 
 func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
@@ -2163,19 +2229,35 @@ func _on_match_lost_details(details: Dictionary) -> void:
 	if _has_bgm("defeat"):
 		_play_bgm("defeat", false)
 
+func _ensure_loading_coordinator() -> SceneLoadingCoordinator:
+	if is_instance_valid(_loading_coordinator):
+		return _loading_coordinator
+	var lc := SceneLoadingCoordinatorScript.new()
+	lc.name = "SceneLoadingCoordinator"
+	lc.set_resource_manager(WorldResourceManagerScript.shared())
+	add_child(lc)
+	_loading_coordinator = lc
+	return _loading_coordinator
+
+
 func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), duration_sec: float = 2.9) -> void:
 	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
 	if is_headless_run:
 		if on_mid.is_valid():
 			on_mid.call()
 		return
+	var lc := _ensure_loading_coordinator()
+	var steps: Array[Dictionary] = []
+	if on_mid.is_valid():
+		steps.append({"phase": _tr("Finalizing scene...", "Dokončuji scénu..."), "callable": on_mid})
 	_set_loading_music_muted(true)
-	var loader := SnakeLoadingScreenScript.new()
-	var vdb := -80.0 if (audio_muted or audio_volume_pct <= 0) else (-6.5 + linear_to_db(clampf(float(audio_volume_pct) / 100.0, 0.05, 1.0)))
-	loader.configure_transition(title, on_mid, duration_sec, vdb)
-	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
-	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
-	add_child(loader)
+	lc.start_load_job({
+		"title": title,
+		"phase_loading": _tr("Preparing LIALO...", "Připravuji LIALO..."),
+		"activation_steps": steps,
+		"on_complete": func() -> void: _set_loading_music_muted(false),
+		"on_rollback": func() -> void: _set_loading_music_muted(false),
+	})
 
 
 ## Spreads heavy first-load work across multiple curtain frames so entering battle/tutorial never freezes a frame.
@@ -2186,13 +2268,98 @@ func show_ouroboros_staged_loading(title: String, stages: Array[Callable], durat
 			if st.is_valid():
 				st.call()
 		return
+	var lc := _ensure_loading_coordinator()
+	var steps: Array[Dictionary] = []
+	for i in range(stages.size()):
+		var st := stages[i]
+		if st.is_valid():
+			steps.append({"phase": _tr("Preparing LIALO...", "Připravuji LIALO..."), "callable": st})
 	_set_loading_music_muted(true)
-	var loader := SnakeLoadingScreenScript.new()
-	var vdb := -80.0 if (audio_muted or audio_volume_pct <= 0) else (-6.5 + linear_to_db(clampf(float(audio_volume_pct) / 100.0, 0.05, 1.0)))
-	loader.configure_staged_transition(title, stages, duration_sec, vdb)
-	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
-	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
-	add_child(loader)
+	lc.start_load_job({
+		"title": title,
+		"phase_loading": _tr("Initializing scene...", "Inicializuji scénu..."),
+		"activation_steps": steps,
+		"on_complete": func() -> void: _set_loading_music_muted(false),
+		"on_rollback": func() -> void: _set_loading_music_muted(false),
+	})
+
+
+func _collect_battle_preload_paths(era_id: String, enc_idx: int, char_id: String = "") -> Array[String]:
+	var paths: Array[String] = []
+	var clean_era := era_id.strip_edges().to_lower()
+	var resolved_char := char_id.strip_edges().to_lower()
+	if resolved_char == "" and clean_era != "" and enc_idx >= 0:
+		var enc := CampaignEncounterAtlas.get_encounter(clean_era, enc_idx)
+		resolved_char = String(enc.get("char_25d_id", enc.get("char_id", ""))).to_lower()
+	if resolved_char != "":
+		var base_dir := "res://assets/characters/25d_multi/%s/" % resolved_char
+		for fname_v in ["L1_torso.png", "L2_head.png", "L3_prop.png", "glow.png"]:
+			var fp: String = base_dir + String(fname_v)
+			if ResourceLoader.exists(fp):
+				paths.append(fp)
+		if CharacterRenaissanceRigScript.has_prototype(resolved_char):
+			for rp in CharacterRenaissanceRigScript.get_preload_paths(resolved_char, true):
+				if ResourceLoader.exists(rp) and not (rp in paths):
+					paths.append(rp)
+	if clean_era != "":
+		var opp_glb := "res://assets/models/opponents/opp_%s.glb" % clean_era
+		if ResourceLoader.exists(opp_glb) and not (opp_glb in paths):
+			paths.append(opp_glb)
+	return paths
+
+
+func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: String, start_battle_cb: Callable, rollback_screen: ScreenState) -> void:
+	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if is_headless_run:
+		_preload_custom_card_faces()
+		_ensure_battle_3d()
+		if is_instance_valid(_battle_3d_inst):
+			_battle_3d_inst._prewarm_battle_shaders_and_fx()
+		start_battle_cb.call()
+		_switch_to(ScreenState.MATCH_3D)
+		return
+
+	var lc := _ensure_loading_coordinator()
+	var paths := _collect_battle_preload_paths(era_id, enc_idx, char_id)
+	_begin_card_faces_async_preload()
+	var steps: Array[Dictionary] = [
+		{
+			"phase": _tr("Preparing opponent...", "Připravuji soupeře..."),
+			"callable": func() -> void: _step_card_faces_async_batch(64),
+		},
+		{
+			"phase": _tr("Initializing battle...", "Inicializuji souboj..."),
+			"callable": func() -> void: _ensure_battle_3d(),
+		},
+		{
+			"phase": _tr("Warming battle shaders...", "Zahřívám shadery souboje..."),
+			"callable": func() -> void:
+				if is_instance_valid(_battle_3d_inst):
+					_battle_3d_inst._prewarm_battle_shaders_and_fx(),
+		},
+		{
+			"phase": _tr("Finalizing scene...", "Dokončuji scénu..."),
+			"callable": func() -> void:
+				start_battle_cb.call()
+				_switch_to(ScreenState.MATCH_3D),
+		},
+	]
+	_set_loading_music_muted(true)
+	lc.start_load_job({
+		"dedupe_key": "battle:%s:%d" % [era_id, enc_idx],
+		"title": title,
+		"phase_loading": _tr("Preparing opponent...", "Připravuji soupeře..."),
+		"phase_activating": _tr("Initializing battle...", "Inicializuji souboj..."),
+		"paths": paths,
+		"critical_paths": [],
+		"tier": WorldResourceManagerScript.TIER_3_ENCOUNTER,
+		"era_id": era_id,
+		"activation_steps": steps,
+		"on_complete": func() -> void: _set_loading_music_muted(false),
+		"on_rollback": func() -> void:
+			_set_loading_music_muted(false)
+			_switch_to(rollback_screen),
+	})
 
 
 func trigger_idle_prewarm_now() -> void:
@@ -2227,10 +2394,33 @@ func run_startup_prewarm_now() -> void:
 
 
 func _enter_campaign_world_map() -> void:
-	if not _campaign_prewarmed or not is_instance_valid(_campaign_world_system_inst):
-		_ensure_campaign_world_system()
-		_prewarm_campaign_world_step()
-	_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
+	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if is_headless_run or (_campaign_prewarmed and is_instance_valid(_campaign_world_system_inst)):
+		if not _campaign_prewarmed or not is_instance_valid(_campaign_world_system_inst):
+			_ensure_campaign_world_system()
+			_prewarm_campaign_world_step()
+		_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
+		return
+	var lc := _ensure_loading_coordinator()
+	var globe_paths: Array[String] = []
+	for tp in WorldResourceManagerScript.TIER1_ESSENTIAL_PATHS:
+		if ResourceLoader.exists(tp):
+			globe_paths.append(tp)
+	lc.start_load_job({
+		"dedupe_key": "campaign_globe",
+		"title": _tr("CHRONICLE OF THE FIVE SEALS", "KRONIKA PĚTI PEČETÍ"),
+		"phase_loading": _tr("Preparing campaign world...", "Připravuji svět kampaně..."),
+		"paths": globe_paths,
+		"critical_paths": ["res://assets/maps/globe_woodcut_albedo.png"],
+		"tier": WorldResourceManagerScript.TIER_1_ESSENTIAL,
+		"activation_steps": [
+			{"phase": _tr("Loading globe...", "Načítám glóbus..."), "callable": func() -> void: _ensure_campaign_world_system()},
+			{"phase": _tr("Finalizing scene...", "Dokončuji scénu..."), "callable": func() -> void:
+				_prewarm_campaign_world_step()
+				_switch_to(ScreenState.WORLD_3D)},
+		],
+		"on_rollback": func() -> void: _switch_to(ScreenState.MAIN_MENU),
+	})
 
 
 func _tick_idle_prewarm(delta: float) -> void:
@@ -2243,6 +2433,7 @@ func _tick_idle_prewarm(delta: float) -> void:
 		_idle_prewarm_armed = true
 	match _idle_prewarm_step:
 		0:
+			WorldResourceManagerScript.shared().preload_tier1_globe()
 			_ensure_campaign_world_system()
 			_idle_prewarm_step = 1
 		1:
@@ -2250,10 +2441,12 @@ func _tick_idle_prewarm(delta: float) -> void:
 			_idle_prewarm_step = 2
 		2:
 			_prewarm_shop_step()
+			_begin_card_faces_async_preload()
 			_idle_prewarm_step = 3
 		3:
-			_preload_custom_card_faces()
-			_idle_prewarm_step = 4
+			if _step_card_faces_async_batch(8):
+				_preload_essential_menu_textures()
+				_idle_prewarm_step = 4
 		4:
 			_ensure_battle_3d()
 			_idle_prewarm_step = 5
@@ -2443,13 +2636,15 @@ func _launch_era_encounter(era_idx: int, enc_idx: int) -> void:
 	var city_lbl := LialoI18n.tr_field(enc, "city_name", "city_name_cs", str(game_options.get("language", "en")))
 	var era_title := _tr("ENTERING DUEL — %s", "NAČÍTÁNÍ DUELU — %s") % city_lbl.to_upper()
 	_play_story_comic_once(story_cid, func():
-		show_ouroboros_loading(era_title, func():
+		var char_id := String(enc.get("char_25d_id", enc.get("char_id", "")))
+		_launch_battle_async(era_title, e_id, enc_idx, char_id, func() -> void:
 			var ge := get_node_or_null("/root/GameEvents")
 			if ge != null:
 				ge.emit_signal("battle_started", e_id, enc_idx)
 			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
-			_switch_to(ScreenState.MATCH_3D)
-		, 2.2)
+			if enc_idx + 1 < 10:
+				WorldResourceManagerScript.shared().preload_encounter(e_id, enc_idx + 1)
+		, ScreenState.REGION_MAP)
 	, false)
 
 func launch_side_contract(contract_id: String) -> void:
@@ -2489,12 +2684,15 @@ func launch_side_contract(contract_id: String) -> void:
 		start_battle.call()
 	else:
 		_play_sfx("ui_click")
-		_play_transition_to(func():
-			var c_title := LialoI18n.tr_field(st_data, "title_en", "title_cs", lang_code).to_upper()
-			if c_title.is_empty():
-				c_title = contract_id.to_upper()
-			show_ouroboros_loading(c_title, start_battle, 2.0)
-		)
+		var c_title := LialoI18n.tr_field(st_data, "title_en", "title_cs", lang_code).to_upper()
+		if c_title.is_empty():
+			c_title = contract_id.to_upper()
+		_launch_battle_async(c_title, vis_era, -1, String(st_data.get("char_25d_id", "")), func() -> void:
+			var ge := get_node_or_null("/root/GameEvents")
+			if ge != null:
+				ge.emit_signal("battle_started", str(c.get("era_id", vis_era)), -1)
+			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], false, loadout)
+		, ScreenState.REGION_MAP)
 
 func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -> bool:
 	var lang_code := str(game_options.get("language", "en"))
@@ -2714,6 +2912,13 @@ func open_chapter_navigator_modal() -> void:
 
 func _open_region_map(era_id: String) -> void:
 	active_region_era_id = era_id
+	var visited: Array = run_profile.get("visited_eras", ["antika"]) if run_profile.get("visited_eras", []) is Array else ["antika"]
+	if not (era_id in visited):
+		visited.append(era_id)
+		run_profile["visited_eras"] = visited
+		Catalog.save_profile(run_profile)
+	var cur_enc := int((run_profile.get("era_encounter_idx", {}) as Dictionary).get(era_id, 0))
+	WorldResourceManagerScript.shared().preload_encounter(era_id, cur_enc)
 	var lang_code := str(game_options.get("language", "en"))
 	_switch_to(ScreenState.REGION_MAP)
 	if era_id == "objavy":
@@ -2809,13 +3014,12 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false, override_sta
 	var story_cid := _get_pre_battle_story_comic_id(e_id, st_idx, run_tut)
 	var era_title := _tr("ENTERING DUEL — %s", "NAČÍTÁNÍ DUELU — %s") % (LialoI18n.tr_field(era, "name", "name_cs") if era.has("name") else _tr("TAVERN", "KRČMA")).to_upper()
 	_play_story_comic_once(story_cid, func():
-		show_ouroboros_loading(era_title, func():
+		_launch_battle_async(era_title, e_id, st_idx, "theodoric" if run_tut else "", func() -> void:
 			var ge := get_node_or_null("/root/GameEvents")
 			if ge != null:
 				ge.emit_signal("battle_started", e_id, st_idx)
 			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
-			_switch_to(ScreenState.MATCH_3D)
-		, 2.8)
+		, ScreenState.REGION_MAP if not endless_mode_selected else ScreenState.WORLD_3D)
 	, force_tutorial)
 
 # ============================================================================
@@ -3526,17 +3730,9 @@ func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false)
 	loadout["tutorial_lesson_id"] = lesson_id
 	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
 	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()
-	var stages: Array[Callable] = [
-		func(): _preload_custom_card_faces(),
-		func(): _ensure_battle_3d(),
-		func():
-			if is_instance_valid(_battle_3d_inst):
-				_battle_3d_inst._prewarm_battle_shaders_and_fx(),
-		func():
-			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
-			_switch_to(ScreenState.MATCH_3D),
-	]
-	show_ouroboros_staged_loading(title, stages, 1.8)
+	_launch_battle_async(title, "antika", 0, "theodoric", func() -> void:
+		battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
+	, ScreenState.MAIN_MENU)
 
 
 func _open_collection_modal(tab: int = 0) -> void:

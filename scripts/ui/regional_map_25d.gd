@@ -6,6 +6,7 @@ const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_prof
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const RegionalEnvDiorama25D := preload("res://scripts/ui/regional_env_diorama_25d.gd")
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
+const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const CampaignHudCommon := preload("res://scripts/ui/campaign_hud_common.gd")
@@ -312,6 +313,7 @@ func select_stage(st_idx: int, focus_cam: bool = true) -> void:
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
 	_selected_idx = st_idx
+	WorldResourceManager.shared().preload_encounter(_era_id, st_idx)
 	_refresh_pin_states()
 	_update_info_card()
 	if focus_cam and is_instance_valid(_env_diorama):

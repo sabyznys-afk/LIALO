@@ -1,0 +1,35 @@
+{
+  "meshes": 19,
+  "triangles": 12879,
+  "vertices": 13149,
+  "materials": [
+    "Mat_Theodoric_Cloth",
+    "Mat_Theodoric_Eye",
+    "Mat_Theodoric_LanternGlow",
+    "Mat_Theodoric_Props",
+    "Mat_Theodoric_Skin"
+  ],
+  "non_manifold_edges": 0,
+  "loose_vertices": 0,
+  "objects_without_uvs": [],
+  "objects_with_unapplied_scale": [],
+  "missing_images": [],
+  "size_xyz": [
+    0.6457,
+    0.5657,
+    0.9105
+  ],
+  "armatures": 1,
+  "actions": [
+    "attack_dramatic",
+    "defeat",
+    "hit_reaction",
+    "idle",
+    "thinking",
+    "victory"
+  ],
+  "input": "theodoric_renaissance_lod1.glb",
+  "blender": "5.3.0",
+  "failures": [],
+  "passed": true
+}

@@ -1353,6 +1353,8 @@ static func get_default_profile() -> Dictionary:
 		"era_encounter_idx": {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
 		"completed_encounters": {"antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []},
 		"encounter_stars": {},
+		"revealed_routes": [],
+		"visited_eras": ["antika"],
 		"deck_builder_tutorial_done": false,
 		"completed_tutorial_lessons": [],
 		"tutorial_skipped_by_user": false,
@@ -2012,6 +2014,22 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 	prof["completed_encounters"] = clean_comp
 	if not (prof.get("encounter_stars", {}) is Dictionary):
 		prof["encounter_stars"] = {}
+	var clean_rr: Array = []
+	var raw_rr = prof.get("revealed_routes", [])
+	if raw_rr is Array:
+		for rv in raw_rr:
+			var rs := str(rv).strip_edges()
+			if rs != "" and not (rs in clean_rr):
+				clean_rr.append(rs)
+	prof["revealed_routes"] = clean_rr
+	var clean_ve: Array = ["antika"]
+	var raw_ve = prof.get("visited_eras", ["antika"])
+	if raw_ve is Array:
+		for vv in raw_ve:
+			var vs := str(vv).strip_edges()
+			if vs in ERA_ORDER and not (vs in clean_ve):
+				clean_ve.append(vs)
+	prof["visited_eras"] = clean_ve
 
 	# Sanitize mp_loadout against unlocked meta-collection & slot caps
 	var raw_mp = prof.get("mp_loadout", {})
@@ -2373,6 +2391,12 @@ static func load_profile() -> Dictionary:
 			var raw_estars_cfg = cfg.get_value("campaign_atlas", "encounter_stars", prof["encounter_stars"])
 			if raw_estars_cfg is Dictionary:
 				prof["encounter_stars"] = raw_estars_cfg
+			var raw_rr_cfg = cfg.get_value("campaign_atlas", "revealed_routes", prof["revealed_routes"])
+			if raw_rr_cfg is Array:
+				prof["revealed_routes"] = raw_rr_cfg
+			var raw_ve_cfg = cfg.get_value("campaign_atlas", "visited_eras", prof["visited_eras"])
+			if raw_ve_cfg is Array:
+				prof["visited_eras"] = raw_ve_cfg
 		if ca_ver < 250:
 			# Lossless migration from legacy 4-stop era_stage / era_cleared into 50-encounter atlas
 			var leg_ec: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
@@ -2527,6 +2551,8 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("campaign_atlas", "era_encounter_idx", prof.get("era_encounter_idx", {}))
 	cfg.set_value("campaign_atlas", "completed_encounters", prof.get("completed_encounters", {}))
 	cfg.set_value("campaign_atlas", "encounter_stars", prof.get("encounter_stars", {}))
+	cfg.set_value("campaign_atlas", "revealed_routes", prof.get("revealed_routes", []))
+	cfg.set_value("campaign_atlas", "visited_eras", prof.get("visited_eras", ["antika"]))
 	cfg.set_value("story", "deck_builder_tutorial_done", bool(prof.get("deck_builder_tutorial_done", false)))
 	cfg.set_value("story", "completed_tutorial_lessons", prof.get("completed_tutorial_lessons", []))
 	cfg.set_value("story", "tutorial_skipped_by_user", bool(prof.get("tutorial_skipped_by_user", false)))

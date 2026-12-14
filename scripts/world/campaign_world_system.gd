@@ -11,6 +11,7 @@ const CampaignNarrativeDirectorScript := preload("res://scripts/campaign/campaig
 signal era_selected(era_id: String)
 signal region_entered(era_id: String)
 signal travel_cancelled(era_id: String)
+signal travel_failed(era_id: String, reason: String)
 
 var globe: Control = null
 var travel_transition: Control = null
@@ -47,6 +48,11 @@ func mount_travel_transition(parent_ctrl: Node) -> Control:
 		_clear_peak_connection()
 		travel_cancelled.emit(e_id)
 	)
+	if tt.has_signal("transition_failed"):
+		tt.transition_failed.connect(func(e_id: String, reason: String) -> void:
+			_clear_peak_connection()
+			travel_failed.emit(e_id, reason)
+		)
 	parent_ctrl.add_child(tt)
 	travel_transition = tt
 	return travel_transition
@@ -93,19 +99,31 @@ func begin_travel_to_region(era_id: String, lang: String, on_reveal: Callable) -
 	if is_traveling():
 		return
 	active_era_id = era_id
-	WorldResourceManagerScript.shared().switch_active_region(era_id)
-	WorldResourceManagerScript.shared().preload_era_predictive(era_id)
+	var mgr := WorldResourceManagerScript.shared()
+	var sw := mgr.switch_active_region_async(era_id)
+	var batch_id := String(sw.get("batch_id", ""))
+	mgr.preload_encounter(era_id, 0)
+
 	if not is_instance_valid(travel_transition) or DisplayServer.get_name() == "headless":
+		# Drain headless batch safely before reveal callback
+		if batch_id != "":
+			var guard := 0
+			var st := mgr.get_batch_status(batch_id)
+			while int(st.get("pending", 0)) > 0 and not bool(st.get("critical_failed", false)) and not bool(st.get("timed_out", false)) and guard < 200:
+				OS.delay_msec(2)
+				st = mgr.get_batch_status(batch_id)
+				guard += 1
 		on_reveal.call(era_id)
 		region_entered.emit(era_id)
 		return
+
 	_clear_peak_connection()
 	_active_peak_conn = func(pe_id: String) -> void:
 		_clear_peak_connection()
 		on_reveal.call(pe_id)
 		region_entered.emit(pe_id)
 	travel_transition.cloud_peak_reached.connect(_active_peak_conn)
-	travel_transition.call("start_travel", era_id, globe, lang)
+	travel_transition.call("start_travel", era_id, globe, lang, mgr, batch_id)
 
 
 func cancel_active_travel() -> void:
