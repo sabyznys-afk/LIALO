@@ -16,6 +16,7 @@ const HeartbeatHpScript = preload("res://scripts/heartbeat_hp_display.gd")
 const Config = preload("res://scripts/mp/mp_config.gd")
 const TavernBuilder = preload("res://scripts/battle/tavern_scene_builder.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const History = preload("res://scripts/mp/mp_history.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
@@ -833,6 +834,10 @@ func _rebuild_seats_if_needed(seats_arr: Array) -> void:
 				deck_glb.name = "DeckShoeGLB"
 				var top_mat := Toon.pbr(Color(0.96, 0.94, 0.90), seat_back_p, 0.56, 0.04)
 				tavern_env._apply_mat_by_mesh_name(deck_glb, {"decktopcard": top_mat})
+				for d_ch in deck_glb.get_children():
+					if d_ch is Node3D and "decktopcard" in str(d_ch.name).to_lower():
+						d_ch.set_meta("no_batch", true)
+				MeshBatchHelper.merge_static_meshes(deck_glb, true, "mp_deck_shoe_glb")
 				_local_deck_root.add_child(deck_glb)
 			var dbox := BoxMesh.new(); dbox.size = Vector3(0.18, 0.055, 0.26)
 			deck_m.mesh = dbox
@@ -1021,6 +1026,12 @@ func _spawn_mp_table_candles() -> void:
 		if is_instance_valid(old_c):
 			old_c.queue_free()
 	_mp_candle_lights.clear()
+	var old_batch := get_node_or_null("MpTableCandlesBatch")
+	if is_instance_valid(old_batch):
+		old_batch.queue_free()
+	var batch := Node3D.new()
+	batch.name = "MpTableCandlesBatch"
+	add_child(batch)
 	var wax_mat := Toon.mat(Color(0.92, 0.84, 0.66), "", 0.010)
 	var wick_mat := StandardMaterial3D.new()
 	wick_mat.albedo_color = Color(1.0, 0.78, 0.32)
@@ -1035,7 +1046,7 @@ func _spawn_mp_table_candles() -> void:
 	]:
 		var holder := Node3D.new()
 		holder.position = pos
-		add_child(holder)
+		batch.add_child(holder)
 		var dish := MeshInstance3D.new()
 		var dm := CylinderMesh.new(); dm.top_radius = 0.048; dm.bottom_radius = 0.056; dm.height = 0.016
 		dish.mesh = dm; dish.material_override = brass_mat; dish.position.y = 0.008
@@ -1048,13 +1059,20 @@ func _spawn_mp_table_candles() -> void:
 		var fm := SphereMesh.new(); fm.radius = 0.015; fm.height = 0.034
 		flame.mesh = fm; flame.material_override = wick_mat; flame.position.y = 0.136
 		holder.add_child(flame)
-		var om := OmniLight3D.new()
-		om.position = Vector3(0.0, 0.18, 0.0)
-		om.light_color = Color(1.0, 0.72, 0.34)
-		om.omni_range = 2.6
-		om.light_energy = 0.55
-		holder.add_child(om)
-		_mp_candle_lights.append(om)
+	MeshBatchHelper.merge_static_meshes(batch, false)
+	for pos in [
+		Vector3(-0.92, 0.825, -0.68),
+		Vector3(0.92, 0.825, -0.68),
+		Vector3(-0.88, 0.825, 0.56),
+	]:
+		var c_light := OmniLight3D.new()
+		c_light.position = pos + Vector3(0.0, 0.16, 0.0)
+		c_light.light_color = Color(1.0, 0.72, 0.28)
+		c_light.light_energy = 0.26
+		c_light.omni_range = 1.05
+		c_light.shadow_enabled = false
+		batch.add_child(c_light)
+		_mp_candle_lights.append(c_light)
 
 
 # ---------------------------------------------------------------------------
@@ -3432,25 +3450,32 @@ func _spawn_center_discard_mesh(card: Dictionary) -> void:
 		discard_suit_ring_mat.emission_energy_multiplier = 2.0
 
 
-func _apply_woodcut_to_mp_node(node: Node, accent: Color) -> void:
+func _apply_woodcut_to_mp_node(node: Node, accent: Color, mat_cache: Dictionary = {}) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		var orig_mat: Material = mi.get_active_material(0)
-		var wm := ShaderMaterial.new()
-		wm.shader = CHAR_WOODCUT_SHADER
 		var tint := accent.lightened(0.18)
+		var tex: Texture2D = null
 		if orig_mat is StandardMaterial3D:
 			var sm := orig_mat as StandardMaterial3D
 			tint = sm.albedo_color
-			if sm.albedo_texture != null:
+			tex = sm.albedo_texture
+		var ckey := "%s|%s" % [tint.to_html(false), tex.resource_path if tex != null else ""]
+		if mat_cache.has(ckey):
+			mi.material_override = mat_cache[ckey]
+		else:
+			var wm := ShaderMaterial.new()
+			wm.shader = CHAR_WOODCUT_SHADER
+			if tex != null:
 				wm.set_shader_parameter("use_texture", true)
-				wm.set_shader_parameter("albedo_tex", sm.albedo_texture)
-		wm.set_shader_parameter("albedo_tint", tint)
-		wm.set_shader_parameter("hatch_strength", 0.48)
-		wm.set_shader_parameter("contour_ink_strength", 0.62)
-		mi.material_override = wm
+				wm.set_shader_parameter("albedo_tex", tex)
+			wm.set_shader_parameter("albedo_tint", tint)
+			wm.set_shader_parameter("hatch_strength", 0.48)
+			wm.set_shader_parameter("contour_ink_strength", 0.62)
+			mat_cache[ckey] = wm
+			mi.material_override = wm
 	for ch in node.get_children():
-		_apply_woodcut_to_mp_node(ch, accent)
+		_apply_woodcut_to_mp_node(ch, accent, mat_cache)
 
 
 func _load_mp_character_glb(char_id: String, fallback_col: Color) -> Node3D:

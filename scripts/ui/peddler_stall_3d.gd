@@ -67,6 +67,17 @@ var _insp_cost_lbl: Label
 var _insp_buy_btn: Button
 var _sign_labels: Array[Dictionary] = []
 
+var _coaster_wood_mat: StandardMaterial3D
+var _coaster_velvet_mat: StandardMaterial3D
+var _coaster_brass_mat: StandardMaterial3D
+var _coaster_base_mesh: CylinderMesh
+var _coaster_velvet_mesh: CylinderMesh
+var _coaster_brass_mesh: TorusMesh
+var _highlight_ring_mesh: TorusMesh
+var _card_easel_mesh: BoxMesh
+var _card_rim_mesh: BoxMesh
+var _card_face_mesh: QuadMesh
+
 
 func _ready() -> void:
 	_build_environment_and_lights()
@@ -609,13 +620,19 @@ func _create_slot_node(idx: int, off: Dictionary, pos: Vector3) -> Dictionary:
 	var cost := int(off.get("cost", 0))
 	var kind := str(off.get("kind", ""))
 
-	# Velvet & brass display coaster
-	var coaster_wood := _make_std_mat(Color(0.15, 0.08, 0.05), 0.75, 0.1)
-	var coaster_velvet := _make_std_mat(Color(0.24, 0.05, 0.08), 0.94, 0.02)
-	var coaster_brass := _make_std_mat(Color(0.78, 0.60, 0.24), 0.28, 0.82)
-	_add_cyl(root, 0.19, 0.21, 0.022, Vector3(0.0, 0.011, 0.0), coaster_wood, 16)
-	_add_cyl(root, 0.17, 0.17, 0.008, Vector3(0.0, 0.024, 0.0), coaster_velvet, 16)
-	_add_torus(root, 0.178, 0.194, Vector3(0.0, 0.025, 0.0), coaster_brass)
+	# Velvet & brass display coaster (cached across slot rebuilds)
+	if _coaster_wood_mat == null:
+		_coaster_wood_mat = _make_std_mat(Color(0.15, 0.08, 0.05), 0.75, 0.1)
+		_coaster_velvet_mat = _make_std_mat(Color(0.24, 0.05, 0.08), 0.94, 0.02)
+		_coaster_brass_mat = _make_std_mat(Color(0.78, 0.60, 0.24), 0.28, 0.82)
+		_coaster_base_mesh = CylinderMesh.new(); _coaster_base_mesh.top_radius = 0.19; _coaster_base_mesh.bottom_radius = 0.21; _coaster_base_mesh.height = 0.022; _coaster_base_mesh.radial_segments = 16
+		_coaster_velvet_mesh = CylinderMesh.new(); _coaster_velvet_mesh.top_radius = 0.17; _coaster_velvet_mesh.bottom_radius = 0.17; _coaster_velvet_mesh.height = 0.008; _coaster_velvet_mesh.radial_segments = 16
+		_coaster_brass_mesh = TorusMesh.new(); _coaster_brass_mesh.inner_radius = 0.178; _coaster_brass_mesh.outer_radius = 0.194; _coaster_brass_mesh.rings = 20; _coaster_brass_mesh.ring_segments = 10
+		_highlight_ring_mesh = TorusMesh.new(); _highlight_ring_mesh.inner_radius = 0.205; _highlight_ring_mesh.outer_radius = 0.228; _highlight_ring_mesh.rings = 20; _highlight_ring_mesh.ring_segments = 10
+	for pair in [[_coaster_base_mesh, _coaster_wood_mat, Vector3(0.0, 0.011, 0.0)], [_coaster_velvet_mesh, _coaster_velvet_mat, Vector3(0.0, 0.024, 0.0)], [_coaster_brass_mesh, _coaster_brass_mat, Vector3(0.0, 0.025, 0.0)]]:
+		var c_mi := MeshInstance3D.new()
+		c_mi.mesh = pair[0]; c_mi.material_override = pair[1]; c_mi.position = pair[2]
+		root.add_child(c_mi)
 
 	# Hover / selection highlight ring
 	var ring_mat := StandardMaterial3D.new()
@@ -625,8 +642,12 @@ func _create_slot_node(idx: int, off: Dictionary, pos: Vector3) -> Dictionary:
 	ring_mat.emission_energy_multiplier = 0.0
 	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring_mat.albedo_color.a = 0.0
-	var ring_mi := _add_torus(root, 0.205, 0.228, Vector3(0.0, 0.016, 0.0), ring_mat)
+	var ring_mi := MeshInstance3D.new()
+	ring_mi.mesh = _highlight_ring_mesh
+	ring_mi.material_override = ring_mat
+	ring_mi.position = Vector3(0.0, 0.016, 0.0)
 	ring_mi.name = "HighlightRing"
+	root.add_child(ring_mi)
 
 	var item_pivot := Node3D.new()
 	item_pivot.name = "ItemPivot"
@@ -663,9 +684,15 @@ func _is_card_offer(kind: String) -> bool:
 
 
 func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
-	# Small brass easel stand
-	var brass_mat := _make_std_mat(Color(0.76, 0.58, 0.24), 0.30, 0.80)
-	_add_box(pivot, Vector3(0.18, 0.016, 0.09), Vector3(0.0, 0.008, 0.01), brass_mat)
+	if _coaster_brass_mat == null:
+		_coaster_brass_mat = _make_std_mat(Color(0.76, 0.58, 0.24), 0.30, 0.80)
+	if _card_easel_mesh == null:
+		_card_easel_mesh = BoxMesh.new(); _card_easel_mesh.size = Vector3(0.18, 0.016, 0.09)
+		_card_rim_mesh = BoxMesh.new(); _card_rim_mesh.size = Vector3(0.24, 0.32, 0.014)
+		_card_face_mesh = QuadMesh.new(); _card_face_mesh.size = Vector2(0.215, 0.295)
+	var easel_mi := MeshInstance3D.new()
+	easel_mi.mesh = _card_easel_mesh; easel_mi.material_override = _coaster_brass_mat; easel_mi.position = Vector3(0.0, 0.008, 0.01)
+	pivot.add_child(easel_mi)
 
 	var card_holder := Node3D.new()
 	card_holder.position = Vector3(0.0, 0.165, 0.0)
@@ -677,7 +704,9 @@ func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
 	var rim_mat := _make_std_mat(muted_acc, 0.42, 0.48)
 	rim_mat.emission_enabled = true
 	rim_mat.emission = muted_acc * 0.14
-	_add_box(card_holder, Vector3(0.24, 0.32, 0.014), Vector3.ZERO, rim_mat)
+	var rim_mi := MeshInstance3D.new()
+	rim_mi.mesh = _card_rim_mesh; rim_mi.material_override = rim_mat
+	card_holder.add_child(rim_mi)
 
 	var art_tex := _resolve_offer_texture(off)
 	var face_mat := StandardMaterial3D.new()
@@ -690,9 +719,7 @@ func _build_card_plaque(pivot: Node3D, off: Dictionary, accent: Color) -> void:
 		face_mat.roughness = 0.85
 
 	var face_mi := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.215, 0.295)
-	face_mi.mesh = quad
+	face_mi.mesh = _card_face_mesh
 	face_mi.material_override = face_mat
 	face_mi.position = Vector3(0.0, 0.0, 0.0085)
 	card_holder.add_child(face_mi)

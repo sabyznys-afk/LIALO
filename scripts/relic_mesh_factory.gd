@@ -5,6 +5,7 @@ extends RefCounted
 
 const Toon = preload("res://scripts/toon_style.gd")
 const BlenderVfx = preload("res://scripts/blender_vfx_animator.gd")
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 const HANDDRAWN_RELIC_SHADER := preload("res://shaders/handdrawn_relic_3d.gdshader")
 const HANDDRAWN_OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
@@ -518,6 +519,13 @@ static func build_relic_3d_mesh(rel_id: String, accent_col: Color) -> Node3D:
 			halo_mi.mesh = _tor(0.0435, 0.0462, 32)
 			halo_mat.emission_energy_multiplier = 0.52
 			_apply_handdrawn_coaster(root)
+			var sh_stack: Array[Node] = [root]
+			while not sh_stack.is_empty():
+				var sn := sh_stack.pop_back() as Node
+				if sn is GeometryInstance3D:
+					(sn as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				for sch in sn.get_children():
+					sh_stack.append(sch)
 			return root
 
 	var handled_hand_drawn := true
@@ -1037,6 +1045,7 @@ static func build_sword_3d_mesh(skin_id: String, sk: Dictionary = {}) -> Node3D:
 		root.add_child(glb_sw)
 		root.set_meta("blender_glb", true)
 		_apply_woodcut_ink_outline(root, 0.005)
+		MeshBatchHelper.merge_static_meshes(glb_sw, true, "sword_" + skin_id)
 		return root
 
 	var hd_sw := _load_glb("res://assets/models/swords/handdrawn_oathblade.glb")
@@ -1078,6 +1087,8 @@ static func build_sword_3d_mesh(skin_id: String, sk: Dictionary = {}) -> Node3D:
 					mi.material_override = gem_mat
 			for ch in cur.get_children():
 				stack.append(ch)
+		var col_sig := "%s_%s_%s" % [blade_col.to_html(false), guard_col.to_html(false), trail_col.to_html(false)]
+		MeshBatchHelper.merge_static_meshes(hd_sw, true, "hd_oathblade_" + col_sig)
 		root.add_child(hd_sw)
 		root.set_meta("handdrawn_3d", true)
 		return root
@@ -1088,6 +1099,7 @@ static func build_sword_3d_mesh(skin_id: String, sk: Dictionary = {}) -> Node3D:
 		root.add_child(glb_sw)
 		root.set_meta("blender_glb", true)
 		_apply_woodcut_ink_outline(root, 0.006)
+		MeshBatchHelper.merge_static_meshes(glb_sw, true, "sword_oath_default")
 		return root
 
 	# Detailed sculpted woodcut Oathblade fallback (NEVER returns an empty node!)
@@ -1131,6 +1143,10 @@ static func _load_glb(res_path: String) -> Node3D:
 static func build_hellfire_phial_meshes(parent: Node3D) -> void:
 	var blender_phial := BlenderVfx.build_hero_hellfire_phial(parent)
 	if blender_phial != null:
+		var b_plume := blender_phial.find_child("IgnitedPlume", true, false) as Node3D
+		if b_plume != null:
+			b_plume.set_meta("no_batch", true)
+		MeshBatchHelper.merge_static_meshes(blender_phial, false, "blender_hellfire_phial_hero")
 		parent.set_meta("blender_glb", true)
 		return
 	var glb := _load_glb("res://assets/models/phial_ignis.glb")
@@ -1139,6 +1155,7 @@ static func build_hellfire_phial_meshes(parent: Node3D) -> void:
 		var plume := glb.find_child("IgnitedPlume", true, false) as Node3D
 		if plume != null:
 			plume.visible = false
+		MeshBatchHelper.merge_static_meshes(glb, true, "phial_ignis")
 		parent.add_child(glb)
 		parent.set_meta("blender_glb", true)
 		return
@@ -1162,6 +1179,7 @@ static func build_hellfire_phial_meshes(parent: Node3D) -> void:
 static func build_shop_bell_meshes(parent: Node3D) -> void:
 	var glb := _load_glb("res://assets/models/shop_bell.glb")
 	if glb:
+		MeshBatchHelper.merge_static_meshes(glb, true, "shop_bell")
 		parent.add_child(glb)
 		return
 	var brass_mat := Toon.pbr(Color(0.92, 0.72, 0.26), "", 0.22, 0.88, Vector2.ONE, Color(0.28, 0.18, 0.04), 0.35)
@@ -1180,6 +1198,7 @@ static func build_shop_bell_meshes(parent: Node3D) -> void:
 static func build_coins_pouch_meshes(parent: Node3D) -> void:
 	var glb := _load_glb("res://assets/models/coins_pouch.glb")
 	if glb:
+		MeshBatchHelper.merge_static_meshes(glb, true, "coins_pouch")
 		parent.add_child(glb)
 		return
 	var leather_mat := Toon.pbr(Color(0.32, 0.18, 0.11), "res://assets/gloves/glove_leather.png", 0.68, 0.05)
@@ -1202,6 +1221,7 @@ static func build_bone_dice_meshes(parent: Node3D) -> void:
 	var glb := _load_glb("res://assets/models/bone_dice.glb")
 	if glb:
 		glb.position = Vector3(0.0, -0.017, 0.0)
+		MeshBatchHelper.merge_static_meshes(glb, true, "bone_dice")
 		parent.add_child(glb)
 		return
 	var bone_mat := Toon.pbr(Color(0.92, 0.86, 0.72), "", 0.42, 0.04)
@@ -1223,6 +1243,7 @@ static func build_tavern_mug_meshes(parent: Node3D) -> void:
 	var glb := _load_glb("res://assets/models/tavern_mug.glb")
 	if glb:
 		glb.name = "HeroTavernMugGLB"
+		MeshBatchHelper.merge_static_meshes(glb, true, "tavern_mug")
 		parent.add_child(glb)
 		parent.set_meta("blender_glb", true)
 		return

@@ -16,6 +16,8 @@ signal play_sfx_requested(sfx_name: String)
 signal play_sfx_pitched_requested(sfx_name: String, pitch_val: float)
 signal power_card_bgm_requested(slug: String, active: bool)
 signal toggle_mute_requested
+
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 signal volume_changed_requested(new_pct: int)
 signal print_mode_changed(new_mode: int)
 signal open_options_requested
@@ -531,6 +533,16 @@ var _score_bg_theme_a: int = 0
 var _score_bg_theme_b: int = 1
 var _score_bg_blend: float = 0.0
 var _score_bg_hold_timer: float = 11.0
+var _shared_card_face_quad: QuadMesh
+var _shared_card_rim_meshes: Dictionary = {}
+var _shared_card_stud_mesh: SphereMesh
+var _shared_card_halo_quad: QuadMesh
+var _shared_card_shadow_quad: QuadMesh
+var _shared_card_shadow_mat: StandardMaterial3D
+var _shared_card_tex_cache: Dictionary = {}
+var _shared_card_area_box: BoxShape3D
+var _shared_card_back_mats: Dictionary = {}
+var _shared_card_rim_mats: Dictionary = {}
 var _score_bg_transitioning: bool = false
 
 var pending_player_exchange_pts: int = 0
@@ -677,6 +689,7 @@ var _hands_rebuild_count: int = 0
 var _hands_in_place_updates: int = 0
 var _last_hand_struct_sig: String = ""
 var _prewarmed_shaders_once: bool = false
+var _power_vfx_pool: Dictionary = {}
 var peddler_offers: Array[Dictionary] = []
 var peddler_open: bool = false
 var peddler_modal: PanelContainer
@@ -1648,6 +1661,7 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	item_review_light.position = Vector3(0.0, 1.48, 0.42)
 	item_review_light.light_color = Color(1.0, 0.86, 0.56)
 	item_review_light.light_energy = 0.0
+	item_review_light.visible = false
 	item_review_light.omni_range = 2.8
 	item_review_light.omni_attenuation = 1.25
 	add_child(item_review_light)
@@ -1762,6 +1776,7 @@ func _setup_3d_table_and_props() -> void:
 			"tablepedestal": tbl_wood,
 			"tablefoot": tbl_wood,
 		})
+		MeshBatchHelper.merge_static_meshes(table_glb, true, "battle_table_glb")
 		add_child(table_glb)
 	else:
 		var table_mesh := MeshInstance3D.new()
@@ -1775,6 +1790,7 @@ func _setup_3d_table_and_props() -> void:
 	fplane.size = Vector2(18.0, 18.0)
 	floor_mesh.mesh = fplane
 	floor_mesh.material_override = _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.32, 0.30, 0.30), 0.42, 0.90, 0.02)
+	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_mesh)
 
 	var rug_mesh := MeshInstance3D.new()
@@ -1786,6 +1802,7 @@ func _setup_3d_table_and_props() -> void:
 	rug_mesh.mesh = rcyl
 	rug_mesh.position = Vector3(0.0, 0.008, 0.0)
 	rug_mesh.material_override = Toon.pbr(Color(0.40, 0.14, 0.13), "res://assets/table/felt.png", 0.92, 0.0, Vector2(2.6, 2.6))
+	rug_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rug_mesh)
 
 	_setup_epic_3d_tavern_environment()
@@ -1811,6 +1828,7 @@ func _setup_3d_table_and_props() -> void:
 	table_felt_mat.set_shader_parameter("mat_radius", 1.38)
 	felt.material_override = table_felt_mat
 	felt.position = Vector3(0.0, 0.805, 0.0)
+	felt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(felt)
 	_build_suit_astrolabe_and_rim()
 
@@ -1842,6 +1860,7 @@ func _setup_3d_table_and_props() -> void:
 	table_peek_ring.position = Vector3(0.14, 0.822, 0.02)
 	table_peek_ring.scale = Vector3(1.0, 0.22, 1.0)
 	table_peek_ring.material_override = table_peek_mat
+	table_peek_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(table_peek_ring)
 
 	table_arcane_mat = StandardMaterial3D.new()
@@ -1855,6 +1874,7 @@ func _setup_3d_table_and_props() -> void:
 	table_arcane_outer.mesh = a_plane1
 	table_arcane_outer.position = Vector3(0.0, 0.815, 0.02)
 	table_arcane_outer.material_override = _make_arrow_compass_ring_mat(Color(0.95, 0.74, 0.28, 0.78), 12.0, 0.65)
+	table_arcane_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	table_arcane_outer.visible = false
 	add_child(table_arcane_outer)
 
@@ -1864,6 +1884,7 @@ func _setup_3d_table_and_props() -> void:
 	table_arcane_inner.mesh = a_plane2
 	table_arcane_inner.position = Vector3(0.14, 0.8165, 0.02)
 	table_arcane_inner.material_override = _make_arrow_compass_ring_mat(Color(1.0, 0.84, 0.36, 0.92), 8.0, 1.25)
+	table_arcane_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	table_arcane_inner.visible = false
 	add_child(table_arcane_inner)
 	var chev_brass := Toon.pbr(Color(0.92, 0.72, 0.26), "", 0.26, 0.86, Vector2.ONE, Color(0.28, 0.18, 0.04), 0.35)
@@ -1875,6 +1896,7 @@ func _setup_3d_table_and_props() -> void:
 		chev.position = Vector3(cos(aang) * 0.365, 0.004, sin(aang) * 0.365)
 		chev.rotation_degrees = Vector3(-90.0, -rad_to_deg(aang) - 90.0, 0.0)
 		chev.material_override = chev_brass
+		chev.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		table_arcane_inner.add_child(chev)
 
 	# 3D Stojan pre aktívne Relikvie po ľavom okraji stola + Kúpené 3D predmety z obchodu vpravo
@@ -1902,6 +1924,7 @@ func _setup_3d_table_and_props() -> void:
 			cm.mesh = cc; cm.material_override = cmat
 			cm.position = Vector3(sx, 0.006 + float(ch_j) * 0.010, sz)
 			table_pot_chips_root.add_child(cm)
+	MeshBatchHelper.merge_static_meshes(table_pot_chips_root, false)
 
 	# 3D Ťahací balíček (vľavo na stole) s Blender kartovým stojanom a Area3D kolíziou pre kliknutie myšou
 	draw_deck_root = Node3D.new()
@@ -1918,6 +1941,10 @@ func _setup_3d_table_and_props() -> void:
 		var card_top_mat := Toon.pbr(Color.WHITE, "res://assets/table/card_back.png", 0.56, 0.04)
 		card_top_mat.albedo_color = Color.WHITE
 		_apply_mat_by_mesh_name(deck_glb, {"decktopcard": card_top_mat})
+		for d_ch in deck_glb.get_children():
+			if d_ch is Node3D and "decktopcard" in str(d_ch.name).to_lower():
+				d_ch.set_meta("no_batch", true)
+		MeshBatchHelper.merge_static_meshes(deck_glb, true, "deck_shoe_glb")
 		draw_deck_root.add_child(deck_glb)
 	else:
 		var stack_mesh := MeshInstance3D.new()
@@ -2192,6 +2219,7 @@ func _setup_opponent_shadow_and_hands() -> void:
 	opp_fire_light = OmniLight3D.new()
 	opp_fire_light.light_color = Color(1.0, 0.42, 0.10)
 	opp_fire_light.light_energy = 0.0
+	opp_fire_light.visible = false
 	opp_fire_light.omni_range = 2.6
 	opp_fire_fx_root.add_child(opp_fire_light)
 	BlenderVfx.build_burn_crown_aura(opp_fire_fx_root)
@@ -3021,6 +3049,7 @@ func _create_3d_glove_mesh(is_right: bool = false) -> Node3D:
 	root.set_meta("mcp_pivots", mcp_pivots)
 	root.set_meta("pip_pivots", pip_pivots)
 	root.set_meta("dip_pivots", dip_pivots)
+	_set_shadow_mode_recursive(root, false)
 	return root
 
 func _animate_3d_hand_rig(hand_root: Node3D, t: float, grip_curl: float, flick_open: float, pinch_amt: float, drum_speed: float, delta: float) -> void:
@@ -3136,6 +3165,7 @@ func _build_3d_sword_mesh(skin_id: String) -> Node3D:
 			"pommel": guard_mat,
 			"gem": gem_mat,
 		})
+		MeshBatchHelper.merge_static_meshes(sword_glb, true)
 		root.add_child(sword_glb)
 		return root
 
@@ -3204,6 +3234,8 @@ func _build_suit_astrolabe_and_rim() -> void:
 	rot_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	astrolabe_ring_outer.add_child(rot_ring)
 	var suit_ids := ["CERVEN", "ZALUD", "ZELEN", "GULA"]
+	var ticks_root := Node3D.new()
+	astrolabe_ring_outer.add_child(ticks_root)
 	for i in range(4):
 		var s_obj := _get_suit_obj(suit_ids[i])
 		var a: float = SUIT_ASTRO_ANGLES[suit_ids[i]]
@@ -3217,6 +3249,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 		gmat.emission = sc
 		gmat.emission_energy_multiplier = 0.9
 		gem.material_override = gmat
+		gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gem.position = Vector3(sin(a) * 0.36, 0.006, cos(a) * 0.36)
 		astrolabe_ring_outer.add_child(gem)
 		for t_i in range(6):
@@ -3226,7 +3259,8 @@ func _build_suit_astrolabe_and_rim() -> void:
 			var ta := a + (float(t_i) - 2.5) * 0.12
 			tk.position = Vector3(sin(ta) * 0.376, 0.002, cos(ta) * 0.376)
 			tk.rotation.y = ta
-			astrolabe_ring_outer.add_child(tk)
+			ticks_root.add_child(tk)
+	MeshBatchHelper.merge_static_meshes(ticks_root, false)
 
 	# Inner glowing suit ring counter-rotates slowly
 	astrolabe_ring_inner = Node3D.new()
@@ -3236,6 +3270,8 @@ func _build_suit_astrolabe_and_rim() -> void:
 	in_ring.mesh = itm; in_ring.scale = Vector3(1.0, 0.2, 1.0); in_ring.material_override = astrolabe_glow_mat
 	in_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	astrolabe_ring_inner.add_child(in_ring)
+	var spokes_root := Node3D.new()
+	astrolabe_ring_inner.add_child(spokes_root)
 	for k in range(8):
 		var sp := MeshInstance3D.new()
 		var sb := BoxMesh.new(); sb.size = Vector3(0.006, 0.002, 0.05)
@@ -3243,17 +3279,22 @@ func _build_suit_astrolabe_and_rim() -> void:
 		var ka := float(k) * TAU / 8.0
 		sp.position = Vector3(sin(ka) * 0.30, 0.0, cos(ka) * 0.30)
 		sp.rotation.y = ka
-		astrolabe_ring_inner.add_child(sp)
+		spokes_root.add_child(sp)
+	MeshBatchHelper.merge_static_meshes(spokes_root, false)
 
 	# Pointer arrow on fixed ring facing the player (+Z)
 	var ptr := MeshInstance3D.new()
 	var pm := PrismMesh.new(); pm.size = Vector3(0.04, 0.035, 0.008)
 	ptr.mesh = pm; ptr.material_override = brass
+	ptr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ptr.rotation_degrees = Vector3(-90.0, 0.0, 180.0)
 	ptr.position = Vector3(0.0, 0.004, 0.425)
 	astrolabe_root.add_child(ptr)
 
-	# --- Carved brass rim on the player-side edge: corner brackets, nail studs, inlay arc ---
+	# --- Carved brass rim on the player-side edge: batched into 1 non-shadow MeshInstance3D ---
+	var rim_batch := Node3D.new()
+	rim_batch.name = "BrassRimBatch"
+	add_child(rim_batch)
 	var rim_r := 1.395
 	var rim_y := 0.818
 	for s_i in range(-9, 10):
@@ -3262,7 +3303,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 		var stm := SphereMesh.new(); stm.radius = 0.011; stm.height = 0.012; stm.radial_segments = 8; stm.rings = 4
 		stud.mesh = stm; stud.material_override = brass
 		stud.position = Vector3(sin(ang) * rim_r, rim_y, cos(ang) * rim_r)
-		add_child(stud)
+		rim_batch.add_child(stud)
 	for s_i in range(-8, 9):
 		var a0 := deg_to_rad(float(s_i) * 6.0 + 3.0)
 		var seg := MeshInstance3D.new()
@@ -3270,13 +3311,13 @@ func _build_suit_astrolabe_and_rim() -> void:
 		seg.mesh = sbm; seg.material_override = brass
 		seg.position = Vector3(sin(a0) * 1.36, 0.8165, cos(a0) * 1.36)
 		seg.rotation.y = a0 + PI * 0.5
-		add_child(seg)
+		rim_batch.add_child(seg)
 	for side in [-1.0, 1.0]:
 		var ba := deg_to_rad(side * 58.0)
 		var bracket := Node3D.new()
 		bracket.position = Vector3(sin(ba) * 1.38, rim_y, cos(ba) * 1.38)
 		bracket.rotation.y = ba
-		add_child(bracket)
+		rim_batch.add_child(bracket)
 		var plate := MeshInstance3D.new()
 		var plm := BoxMesh.new(); plm.size = Vector3(0.16, 0.012, 0.09)
 		plate.mesh = plm; plate.material_override = brass
@@ -3290,6 +3331,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 			var nm := SphereMesh.new(); nm.radius = 0.007; nm.height = 0.008
 			nail.mesh = nm; nail.position = corner; nail.material_override = dark_brass
 			bracket.add_child(nail)
+	MeshBatchHelper.merge_static_meshes(rim_batch, false)
 
 	# --- Carved Oak & Brass Relic Altar Tray on the Table Left ---
 	var relic_tray := Node3D.new()
@@ -3312,6 +3354,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 			var rsm := SphereMesh.new(); rsm.radius = 0.012; rsm.height = 0.014
 			r_stud.mesh = rsm; r_stud.position = Vector3(cx_t, 0.012, cz); r_stud.material_override = brass
 			relic_tray.add_child(r_stud)
+	MeshBatchHelper.merge_static_meshes(relic_tray, false)
 
 func _trigger_suit_pulse(power: float = 1.0) -> void:
 	suit_pulse_age = 0.0
@@ -3525,14 +3568,28 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 		elif pid == "SPEC_CROWN":
 			Fx.light_pillar(self, impact_pos, accent_c, 1.6, 0.8)
 		emit_signal("play_sfx_pitched_requested", "card_ace_strike", 1.12 if pid == "SPEC_STORM" else 1.02)
-		var card_vfx := PowerCardShowcase.new()
-		if tavern_reality_shift != null:
-			card_vfx.set_reality_shift_controller(tavern_reality_shift)
-		add_child(card_vfx)
-		card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
-			emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
-		)
-		card_vfx.setup_battle_fx(to_local(impact_pos), to_local(rival_pos), pid, false)
+		var card_vfx: PowerCardShowcase = null
+		var pooled_arr: Array = _power_vfx_pool.get(pid, [])
+		for cand in pooled_arr:
+			if is_instance_valid(cand) and not (cand as PowerCardShowcase).visible:
+				card_vfx = cand as PowerCardShowcase
+				break
+		if card_vfx != null:
+			if tavern_reality_shift != null:
+				card_vfx.set_reality_shift_controller(tavern_reality_shift)
+			card_vfx.recycle_for_battle_fx(to_local(impact_pos), to_local(rival_pos), false)
+		else:
+			card_vfx = PowerCardShowcase.new()
+			card_vfx.pooled_mode = true
+			if tavern_reality_shift != null:
+				card_vfx.set_reality_shift_controller(tavern_reality_shift)
+			add_child(card_vfx)
+			card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
+				emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
+			)
+			card_vfx.setup_battle_fx(to_local(impact_pos), to_local(rival_pos), pid, false)
+			pooled_arr.append(card_vfx)
+			_power_vfx_pool[pid] = pooled_arr
 	elif pid != "" and not skip_power_showcase:
 		Fx.shard_burst(self, impact_pos, lead.get("accent", Color(1.0, 0.84, 0.32)), 8, 0.42)
 
@@ -3567,75 +3624,79 @@ func _setup_epic_3d_tavern_environment() -> void:
 	if is_instance_valid(table_spot_light):
 		tavern_reality_shift.register_tavern_light(table_spot_light)
 
+	var arch_root := Node3D.new()
+	arch_root.name = "StaticRoomArch"
+	add_child(arch_root)
+
 	# 1. Krčmové stoličky okolo stola (vzadu vysoká za súperom + bočné)
-	_spawn_tavern_chair(Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15)
-	_spawn_tavern_chair(Vector3(-2.05, 0.0, -0.35), 78.0, beam_mat, 0.95)
-	_spawn_tavern_chair(Vector3(2.05, 0.0, -0.35), -78.0, beam_mat, 0.95)
+	_spawn_tavern_chair(Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15, arch_root)
+	_spawn_tavern_chair(Vector3(-2.05, 0.0, -0.35), 78.0, beam_mat, 0.95, arch_root)
+	_spawn_tavern_chair(Vector3(2.05, 0.0, -0.35), -78.0, beam_mat, 0.95, arch_root)
 
 	# 2. Kamenné múry s reálnymi gotickými okennými otvormi + dubové obloženie (wainscoting)
-	_add_wall_block(Vector3(0.0, 0.80, -5.2), Vector3(13.0, 1.60, 0.4), stone_wall_mat)
-	_add_wall_block(Vector3(0.0, 4.25, -5.2), Vector3(13.0, 1.90, 0.4), stone_wall_mat)
-	_add_wall_block(Vector3(0.0, 2.45, -5.2), Vector3(2.86, 1.70, 0.4), stone_wall_mat)
-	_add_wall_block(Vector3(-4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat)
-	_add_wall_block(Vector3(4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat)
+	_add_wall_block(Vector3(0.0, 0.80, -5.2), Vector3(13.0, 1.60, 0.4), stone_wall_mat, arch_root)
+	_add_wall_block(Vector3(0.0, 4.25, -5.2), Vector3(13.0, 1.90, 0.4), stone_wall_mat, arch_root)
+	_add_wall_block(Vector3(0.0, 2.45, -5.2), Vector3(2.86, 1.70, 0.4), stone_wall_mat, arch_root)
+	_add_wall_block(Vector3(-4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat, arch_root)
+	_add_wall_block(Vector3(4.60, 2.45, -5.2), Vector3(3.84, 1.70, 0.4), stone_wall_mat, arch_root)
 
 	# Spodné dubové táflovanie + rímsa pozdĺž zadnej a bočných stien (žiadne holé natiahnuté plochy)
-	_add_wall_block(Vector3(0.0, 0.56, -4.96), Vector3(11.4, 1.12, 0.12), wainscot_mat)
-	_add_wall_block(Vector3(0.0, 1.16, -4.92), Vector3(11.5, 0.10, 0.18), beam_mat)
+	_add_wall_block(Vector3(0.0, 0.56, -4.96), Vector3(11.4, 1.12, 0.12), wainscot_mat, arch_root)
+	_add_wall_block(Vector3(0.0, 1.16, -4.92), Vector3(11.5, 0.10, 0.18), beam_mat, arch_root)
 	for px_w in range(-5, 6):
-		_add_wall_block(Vector3(float(px_w) * 1.05, 0.56, -4.89), Vector3(0.14, 1.06, 0.06), beam_mat)
+		_add_wall_block(Vector3(float(px_w) * 1.05, 0.56, -4.89), Vector3(0.14, 1.06, 0.06), beam_mat, arch_root)
 
 	for side_x in [-5.6, 5.6]:
-		_add_wall_block(Vector3(side_x, 2.6, -0.2), Vector3(0.4, 5.2, 11.5), stone_wall_mat)
-		_add_wall_block(Vector3(side_x - signf(side_x) * 0.22, 0.56, -0.2), Vector3(0.12, 1.12, 11.2), wainscot_mat)
-		_add_wall_block(Vector3(side_x - signf(side_x) * 0.25, 1.16, -0.2), Vector3(0.18, 0.10, 11.2), beam_mat)
+		_add_wall_block(Vector3(side_x, 2.6, -0.2), Vector3(0.4, 5.2, 11.5), stone_wall_mat, arch_root)
+		_add_wall_block(Vector3(side_x - signf(side_x) * 0.22, 0.56, -0.2), Vector3(0.12, 1.12, 11.2), wainscot_mat, arch_root)
+		_add_wall_block(Vector3(side_x - signf(side_x) * 0.25, 1.16, -0.2), Vector3(0.18, 0.10, 11.2), beam_mat, arch_root)
 
 	for px in [-3.4, 3.4, -5.1, 5.1]:
 		var pz := -4.8 if absf(px) < 4.0 else -1.6
 		var pillar := MeshInstance3D.new()
 		var pb := BoxMesh.new(); pb.size = Vector3(0.38, 4.8, 0.38)
 		pillar.mesh = pb; pillar.position = Vector3(px, 2.4, pz); pillar.material_override = beam_mat
-		add_child(pillar)
+		arch_root.add_child(pillar)
 
 	for bz in [-4.5, -2.2, 0.0, 2.2]:
 		var cbeam := MeshInstance3D.new()
 		var cb := BoxMesh.new(); cb.size = Vector3(11.6, 0.32, 0.34)
 		cbeam.mesh = cb; cbeam.position = Vector3(0.0, 4.3, bz); cbeam.material_override = beam_mat
-		add_child(cbeam)
+		arch_root.add_child(cbeam)
 
 	# Drevený strop a pozdĺžne krokvy (s World-Space Triplanar drevenou textúrou)
 	var ceiling := MeshInstance3D.new()
 	var cplane := BoxMesh.new(); cplane.size = Vector3(13.0, 0.2, 12.5)
 	ceiling.mesh = cplane; ceiling.position = Vector3(0.0, 4.65, -0.2); ceiling.material_override = beam_mat
-	add_child(ceiling)
+	arch_root.add_child(ceiling)
 
 	for lx in [-3.4, 0.0, 3.4]:
 		var rbeam := MeshInstance3D.new()
 		var rb := BoxMesh.new(); rb.size = Vector3(0.28, 0.28, 11.5)
 		rbeam.mesh = rb; rbeam.position = Vector3(lx, 4.42, -0.2); rbeam.material_override = beam_mat
-		add_child(rbeam)
+		arch_root.add_child(rbeam)
 
 	# 3. Gotické okná s výhľadom na malebný nočný svet vonku + dážď za sklom!
 	for wx in [-2.05, 2.05]:
-		_spawn_storm_window(Vector3(wx, 2.45, -5.08), beam_mat, iron_mat)
+		_spawn_storm_window(Vector3(wx, 2.45, -5.08), beam_mat, iron_mat, wx > 0.0)
 	_spawn_exterior_vista()
 
 	# 4. Kamenný kozub s ohňom na ľavej stene + drevo
 	_spawn_tavern_hearth(Vector3(-5.05, 0.0, -0.35), stone_wall_mat, beam_mat)
 
 	# 5. Sudy, debny, heroldické štíty
-	_spawn_tavern_barrel(Vector3(-3.35, 0.0, -3.55), 0.95, beam_mat, iron_mat)
-	_spawn_tavern_barrel(Vector3(-4.15, 0.0, -2.85), 0.85, beam_mat, iron_mat)
-	_spawn_tavern_barrel(Vector3(-3.65, 0.98, -3.35), 0.72, beam_mat, iron_mat, 90.0)
-	_spawn_tavern_barrel(Vector3(3.65, 0.0, -3.55), 0.95, beam_mat, iron_mat)
-	_spawn_crate(Vector3(-4.35, 0.0, -4.05), 0.75, beam_mat)
-	_spawn_crate(Vector3(4.35, 0.0, -0.20), 0.68, beam_mat)
-	_spawn_crate(Vector3(4.45, 0.68, -0.25), 0.50, beam_mat)
-	_spawn_wall_trophy(Vector3(-3.16, 2.55, -4.75), iron_mat, beam_mat)
-	_spawn_wall_trophy(Vector3(3.16, 2.55, -4.75), iron_mat, beam_mat)
+	_spawn_tavern_barrel(Vector3(-3.35, 0.0, -3.55), 0.95, beam_mat, iron_mat, 0.0, arch_root)
+	_spawn_tavern_barrel(Vector3(-4.15, 0.0, -2.85), 0.85, beam_mat, iron_mat, 0.0, arch_root)
+	_spawn_tavern_barrel(Vector3(-3.65, 0.98, -3.35), 0.72, beam_mat, iron_mat, 90.0, arch_root)
+	_spawn_tavern_barrel(Vector3(3.65, 0.0, -3.55), 0.95, beam_mat, iron_mat, 0.0, arch_root)
+	_spawn_crate(Vector3(-4.35, 0.0, -4.05), 0.75, beam_mat, arch_root)
+	_spawn_crate(Vector3(4.35, 0.0, -0.20), 0.68, beam_mat, arch_root)
+	_spawn_crate(Vector3(4.45, 0.68, -0.25), 0.50, beam_mat, arch_root)
+	_spawn_wall_trophy(Vector3(-3.16, 2.55, -4.75), iron_mat, beam_mat, arch_root)
+	_spawn_wall_trophy(Vector3(3.16, 2.55, -4.75), iron_mat, beam_mat, arch_root)
 
 	# 6. Krčmový barový pult z Blenderu (tavern_bar.glb) + nástenná polica + zdobené zástavy (tavern_banner.glb)
-	var bar_glb := _load_glb_model("res://assets/models/tavern_bar.glb", true)
+	var bar_glb := _load_glb_model("res://assets/models/tavern_bar.glb", false)
 	if bar_glb:
 		bar_glb.position = Vector3(4.2, 0.0, -2.2)
 		var bar_brass := Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.28, 0.88)
@@ -3648,45 +3709,48 @@ func _setup_epic_3d_tavern_environment() -> void:
 			"barpanel": beam_mat,
 			"barpilaster": beam_mat,
 		})
-		add_child(bar_glb)
+		arch_root.add_child(bar_glb)
 	else:
 		var bar_counter := MeshInstance3D.new()
 		var bcm := BoxMesh.new(); bcm.size = Vector3(1.1, 1.1, 2.8)
 		bar_counter.mesh = bcm; bar_counter.position = Vector3(4.2, 0.55, -2.2); bar_counter.material_override = beam_mat
-		add_child(bar_counter)
+		arch_root.add_child(bar_counter)
 
 	var shelf := MeshInstance3D.new()
 	var sm := BoxMesh.new(); sm.size = Vector3(0.45, 0.08, 2.4)
 	shelf.mesh = sm; shelf.position = Vector3(5.2, 2.15, -2.2); shelf.material_override = beam_mat
-	add_child(shelf)
+	arch_root.add_child(shelf)
 	var bottle_colors := [Color(0.15, 0.26, 0.17), Color(0.30, 0.12, 0.10), Color(0.24, 0.18, 0.11), Color(0.16, 0.18, 0.26)]
+	var bottle_mats: Array[Material] = []
+	for bc_c in bottle_colors:
+		bottle_mats.append(Toon.pbr(bc_c, "", 0.18, 0.05))
 	for si in range(6):
-		var sc: Color = bottle_colors[(si + 1) % bottle_colors.size()]
-		var smat := Toon.pbr(sc, "", 0.18, 0.05)
+		var smat: Material = bottle_mats[(si + 1) % bottle_mats.size()]
 		var sz := -3.15 + float(si) * 0.36
 		var sb := MeshInstance3D.new()
 		var sbc := CylinderMesh.new(); sbc.top_radius = 0.036; sbc.bottom_radius = 0.048; sbc.height = 0.15
 		sb.mesh = sbc; sb.material_override = smat; sb.position = Vector3(5.16, 2.26, sz)
-		add_child(sb)
+		arch_root.add_child(sb)
 		var sneck := MeshInstance3D.new()
 		var snc := CylinderMesh.new(); snc.top_radius = 0.016; snc.bottom_radius = 0.022; snc.height = 0.07
 		sneck.mesh = snc; sneck.material_override = smat; sneck.position = Vector3(5.16, 2.36, sz)
-		add_child(sneck)
+		arch_root.add_child(sneck)
 
 	# Heraldické vlajúce zástavy na stenách (top-rod kotvenie, žiadne natiahnuté pláty!)
-	_spawn_wall_banner(Vector3(-3.82, 3.72, -4.90), Color(0.56, 0.12, 0.14), Color(0.90, 0.70, 0.24))
-	_spawn_wall_banner(Vector3(3.82, 3.72, -4.90), Color(0.14, 0.32, 0.48), Color(0.90, 0.70, 0.24))
-	_spawn_wall_banner(Vector3(0.0, 4.02, -4.94), Color(0.16, 0.34, 0.22), Color(0.94, 0.74, 0.28))
+	_spawn_wall_banner(Vector3(-3.82, 3.72, -4.90), Color(0.56, 0.12, 0.14), Color(0.90, 0.70, 0.24), arch_root)
+	_spawn_wall_banner(Vector3(3.82, 3.72, -4.90), Color(0.14, 0.32, 0.48), Color(0.90, 0.70, 0.24), arch_root)
+	_spawn_wall_banner(Vector3(0.0, 4.02, -4.94), Color(0.16, 0.34, 0.22), Color(0.94, 0.74, 0.28), arch_root)
 
 	# 6B. Gotické kamenné okenné klenby, parapety a originálny LIALO Erb (bez dvojkríža!)
-	_spawn_gothic_room_architecture(beam_mat, stone_wall_mat, iron_mat)
+	_spawn_gothic_room_architecture(beam_mat, stone_wall_mat, iron_mat, arch_root)
+	MeshBatchHelper.merge_static_meshes(arch_root, false)
 
-	# 7. Kované nástenné lucerny s teplým mihotavým svetlom
-	_spawn_wall_lantern(Vector3(-3.12, 2.25, -4.85), iron_mat)
-	_spawn_wall_lantern(Vector3(3.12, 2.25, -4.85), iron_mat)
-	_spawn_wall_lantern(Vector3(-1.12, 2.38, -4.86), iron_mat)
-	_spawn_wall_lantern(Vector3(1.12, 2.38, -4.86), iron_mat)
-	_spawn_wall_lantern(Vector3(5.32, 2.35, -1.6), iron_mat, -90.0)
+	# 7. Kované nástenné lucerny (glam shader flames + additive halos; <= 8 scene light budget kept for GL Compatibility 1-pass shading)
+	_spawn_wall_lantern(Vector3(-3.12, 2.25, -4.85), iron_mat, 0.0, false)
+	_spawn_wall_lantern(Vector3(3.12, 2.25, -4.85), iron_mat, 0.0, false)
+	_spawn_wall_lantern(Vector3(-1.12, 2.38, -4.86), iron_mat, 0.0, false)
+	_spawn_wall_lantern(Vector3(1.12, 2.38, -4.86), iron_mat, 0.0, false)
+	_spawn_wall_lantern(Vector3(5.32, 2.35, -1.6), iron_mat, -90.0, false)
 
 	# 8. Visiaci kovaný kolesový luster z Blenderu s kovaným stropným hákom, reťazou a shaderovými plameňmi (jemne sa hojdá!)
 	tavern_chandelier = Node3D.new()
@@ -3730,6 +3794,7 @@ func _setup_epic_3d_tavern_environment() -> void:
 			cf.material_override = chand_flame_mat
 			cf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			tavern_chandelier.add_child(cf)
+	MeshBatchHelper.merge_static_meshes(tavern_chandelier, false, "tavern_chandelier_full")
 
 	# 9. Podsvietené billboard GPUParticles3D prachové častice v kuželi okien a lustru
 	dust_motes_root = Node3D.new()
@@ -3766,7 +3831,8 @@ func _setup_epic_3d_tavern_environment() -> void:
 	dust_motes_root.add_child(dust_gp)
 	apply_shadow_quality(opts_shadow_quality)
 
-func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, iron_mat: Material) -> void:
+func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, iron_mat: Material, arch_root: Node3D = null) -> void:
+	var target: Node3D = arch_root if arch_root != null else self
 	var brass_mat := Toon.pbr(Color(0.88, 0.68, 0.24), "", 0.26, 0.88)
 
 	# 1. Gotické lomené oblúky a kamenné parapety okolo oboch búrkových okien
@@ -3774,7 +3840,7 @@ func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, ir
 		var sill := MeshInstance3D.new()
 		var sb := BoxMesh.new(); sb.size = Vector3(1.52, 0.14, 0.36)
 		sill.mesh = sb; sill.position = Vector3(wx, 1.56, -4.96); sill.material_override = stone_mat
-		add_child(sill)
+		target.add_child(sill)
 
 		for side in [-1.0, 1.0]:
 			var arch_arm := MeshInstance3D.new()
@@ -3783,12 +3849,12 @@ func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, ir
 			arch_arm.position = Vector3(wx + side * 0.34, 3.36, -4.96)
 			arch_arm.rotation_degrees.z = -side * 26.0
 			arch_arm.material_override = stone_mat
-			add_child(arch_arm)
+			target.add_child(arch_arm)
 
 		var keystone := MeshInstance3D.new()
 		var ksb := BoxMesh.new(); ksb.size = Vector3(0.24, 0.30, 0.38)
 		keystone.mesh = ksb; keystone.position = Vector3(wx, 3.52, -4.94); keystone.material_override = brass_mat
-		add_child(keystone)
+		target.add_child(keystone)
 
 	# 2. Drevené gotické klenbové vzpery pod stropom
 	for bz in [-4.45, -2.20, 0.0]:
@@ -3796,18 +3862,18 @@ func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, ir
 			var strut := MeshInstance3D.new()
 			var stb := BoxMesh.new(); stb.size = Vector3(1.65, 0.22, 0.26)
 			strut.mesh = stb; strut.position = Vector3(side * 2.68, 3.68, bz); strut.rotation_degrees.z = -side * 34.0; strut.material_override = beam_mat
-			add_child(strut)
+			target.add_child(strut)
 		var boss_key := MeshInstance3D.new()
 		var bkb := CylinderMesh.new(); bkb.top_radius = 0.18; bkb.bottom_radius = 0.18; bkb.height = 0.12
 		boss_key.mesh = bkb; boss_key.position = Vector3(0.0, 4.18, bz); boss_key.rotation_degrees.x = 90.0; boss_key.material_override = brass_mat
-		add_child(boss_key)
+		target.add_child(boss_key)
 
 	# 3. Originálny LIALO Erb Krčmy (Blender skulptovaný štít s Korunovaným Kalichom, Krídlami, Astrolábom a Halapartňami — bez slovenského dvojkríža!)
 	var crest_root := Node3D.new()
 	crest_root.name = "WallCrestShieldRoot"
 	crest_root.position = Vector3(0.0, 2.55, -4.82)
-	add_child(crest_root)
-	var crest_glb := _load_glb_model("res://assets/models/wall_crest_shield.glb", true)
+	target.add_child(crest_root)
+	var crest_glb := _load_glb_model("res://assets/models/wall_crest_shield.glb", false)
 	if crest_glb:
 		crest_glb.name = "WallCrestShieldGLB"
 		crest_root.add_child(crest_glb)
@@ -3816,7 +3882,7 @@ func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, ir
 	var alc_shelf := MeshInstance3D.new()
 	var asm := BoxMesh.new(); asm.size = Vector3(1.15, 0.08, 0.36)
 	alc_shelf.mesh = asm; alc_shelf.position = Vector3(3.25, 1.72, -4.82); alc_shelf.material_override = beam_mat
-	add_child(alc_shelf)
+	target.add_child(alc_shelf)
 	var apothecary_cols := [Color(0.11, 0.20, 0.13), Color(0.24, 0.08, 0.08), Color(0.28, 0.16, 0.07), Color(0.13, 0.15, 0.22)]
 	var cork_mat := Toon.pbr(Color(0.34, 0.22, 0.13), "", 0.85, 0.02)
 	for p_i in range(4):
@@ -3826,23 +3892,23 @@ func _spawn_gothic_room_architecture(beam_mat: Material, stone_mat: Material, ir
 		var body := MeshInstance3D.new()
 		var bm := CylinderMesh.new(); bm.top_radius = 0.036; bm.bottom_radius = 0.052; bm.height = 0.13; bm.radial_segments = 12
 		body.mesh = bm; body.position = Vector3(px, 1.825, -4.80); body.material_override = bmat
-		add_child(body)
+		target.add_child(body)
 		var neck := MeshInstance3D.new()
 		var nm := CylinderMesh.new(); nm.top_radius = 0.014; nm.bottom_radius = 0.022; nm.height = 0.055; nm.radial_segments = 10
 		neck.mesh = nm; neck.position = Vector3(px, 1.915, -4.80); neck.material_override = bmat
-		add_child(neck)
+		target.add_child(neck)
 		var cork := MeshInstance3D.new()
 		var cm := CylinderMesh.new(); cm.top_radius = 0.013; cm.bottom_radius = 0.011; cm.height = 0.024; cm.radial_segments = 8
 		cork.mesh = cm; cork.position = Vector3(px, 1.950, -4.80); cork.material_override = cork_mat
-		add_child(cork)
+		target.add_child(cork)
 
-func _spawn_tavern_chair(pos: Vector3, rot_y: float, wood_mat: Material, tall_scale: float) -> void:
+func _spawn_tavern_chair(pos: Vector3, rot_y: float, wood_mat: Material, tall_scale: float, target: Node3D = null) -> void:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation_degrees.y = rot_y
 	root.scale = Vector3(1.0, tall_scale, 1.0)
-	add_child(root)
-	var chair_glb := _load_glb_model("res://assets/models/tavern_chair.glb", true)
+	(target if target != null else self).add_child(root)
+	var chair_glb := _load_glb_model("res://assets/models/tavern_chair.glb", false)
 	if chair_glb:
 		var ch_brass := Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.30, 0.88)
 		var ch_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.24, 0.09, 0.08), 1.4, 0.72, 0.04)
@@ -3852,6 +3918,8 @@ func _spawn_tavern_chair(pos: Vector3, rot_y: float, wood_mat: Material, tall_sc
 			"chaircushion": ch_leather,
 			"chair": wood_mat,
 		})
+		if target == null:
+			MeshBatchHelper.merge_static_meshes(chair_glb, false, "tavern_chair_glb")
 		root.add_child(chair_glb)
 		return
 	var seat := MeshInstance3D.new()
@@ -3859,13 +3927,13 @@ func _spawn_tavern_chair(pos: Vector3, rot_y: float, wood_mat: Material, tall_sc
 	seat.mesh = sb; seat.position = Vector3(0, 0.50, 0); seat.material_override = wood_mat
 	root.add_child(seat)
 
-func _spawn_tavern_barrel(pos: Vector3, s: float, wood_mat: Material, iron_mat: Material, tilt_z: float = 0.0) -> void:
+func _spawn_tavern_barrel(pos: Vector3, s: float, wood_mat: Material, iron_mat: Material, tilt_z: float = 0.0, target: Node3D = null) -> void:
 	var root := Node3D.new()
 	root.position = pos
 	root.scale = Vector3.ONE * s
 	root.rotation_degrees.z = tilt_z
-	add_child(root)
-	var barrel_glb := _load_glb_model("res://assets/models/tavern_barrel.glb", true)
+	(target if target != null else self).add_child(root)
+	var barrel_glb := _load_glb_model("res://assets/models/tavern_barrel.glb", false)
 	if barrel_glb:
 		_apply_mat_by_mesh_name(barrel_glb, {
 			"barrelhoop": iron_mat,
@@ -3873,6 +3941,8 @@ func _spawn_tavern_barrel(pos: Vector3, s: float, wood_mat: Material, iron_mat: 
 			"barrelstave": wood_mat,
 			"barrellid": wood_mat,
 		})
+		if target == null:
+			MeshBatchHelper.merge_static_meshes(barrel_glb, false, "tavern_barrel_glb")
 		root.add_child(barrel_glb)
 		return
 	var body := MeshInstance3D.new()
@@ -3884,16 +3954,16 @@ func _spawn_tavern_barrel(pos: Vector3, s: float, wood_mat: Material, iron_mat: 
 	hoop.mesh = hc; hoop.position = Vector3(0, 0.5, 0); hoop.material_override = iron_mat
 	root.add_child(hoop)
 
-func _add_wall_block(pos: Vector3, sz: Vector3, mat: Material) -> void:
+func _add_wall_block(pos: Vector3, sz: Vector3, mat: Material, target: Node3D = null) -> void:
 	var b := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = sz
 	b.mesh = bm
 	b.position = pos
 	b.material_override = mat
-	add_child(b)
+	(target if target != null else self).add_child(b)
 
-func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -> void:
+func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material, spawn_moon_light: bool = true) -> void:
 	var root := Node3D.new()
 	root.position = pos
 	add_child(root)
@@ -3911,6 +3981,9 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(glass)
 
+	var win_frame := Node3D.new()
+	win_frame.name = "WindowFrameBatch"
+	root.add_child(win_frame)
 	for bar_x in [-0.60, 0.0, 0.60]:
 		var bar := MeshInstance3D.new()
 		var bb := BoxMesh.new()
@@ -3918,7 +3991,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 		bar.mesh = bb
 		bar.position = Vector3(bar_x, 0, 0.02)
 		bar.material_override = iron_mat if bar_x == 0.0 else wood_mat
-		root.add_child(bar)
+		win_frame.add_child(bar)
 	for bar_y in [-0.82, 0.0, 0.82]:
 		var hbar := MeshInstance3D.new()
 		var hbb := BoxMesh.new()
@@ -3926,7 +3999,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 		hbar.mesh = hbb
 		hbar.position = Vector3(0, bar_y, 0.02)
 		hbar.material_override = iron_mat if bar_y == 0.0 else wood_mat
-		root.add_child(hbar)
+		win_frame.add_child(hbar)
 	# Fine gothic leaded glass cross-mullions inside window panes for dramatic woodcut silhouette contrast
 	for lx in [-0.30, 0.30]:
 		for ly in [-0.41, 0.41]:
@@ -3938,7 +4011,8 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 				lead.position = Vector3(lx, ly, 0.005)
 				lead.rotation_degrees.z = ang
 				lead.material_override = iron_mat
-				root.add_child(lead)
+				win_frame.add_child(lead)
+	MeshBatchHelper.merge_static_meshes(win_frame, false)
 
 	# Dažďové kvapky šikmo za sklom okna
 	var drop_mat := StandardMaterial3D.new()
@@ -3960,18 +4034,19 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 		root.add_child(drop)
 		storm_rain_meshes.append(drop)
 
-	var moon_light := SpotLight3D.new()
-	moon_light.position = Vector3(0.0, 0.25, -0.35)
-	moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
-	moon_light.spot_range = 7.5
-	moon_light.spot_angle = 36.0
-	moon_light.spot_angle_attenuation = 1.8
-	moon_light.spot_attenuation = 1.4
-	moon_light.light_color = Color(0.46, 0.72, 1.0)
-	moon_light.light_energy = 1.10
-	moon_light.shadow_enabled = false
-	root.add_child(moon_light)
-	storm_window_lights.append(moon_light)
+	if spawn_moon_light:
+		var moon_light := SpotLight3D.new()
+		moon_light.position = Vector3(-1.4, 0.25, -0.35)
+		moon_light.rotation_degrees = Vector3(-28.0, 180.0, 0.0)
+		moon_light.spot_range = 4.2
+		moon_light.spot_angle = 48.0
+		moon_light.spot_angle_attenuation = 1.6
+		moon_light.spot_attenuation = 1.4
+		moon_light.light_color = Color(0.46, 0.72, 1.0)
+		moon_light.light_energy = 1.15
+		moon_light.shadow_enabled = false
+		root.add_child(moon_light)
+		storm_window_lights.append(moon_light)
 
 	# Objemové svetelné paprsky (god-rays) prenikajúce skrz gotické okná do priestoru krčmy
 	var ray_mat := ShaderMaterial.new()
@@ -3988,6 +4063,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material) -
 		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shaft.material_override = ray_mat
 		root.add_child(shaft)
+	_set_shadow_mode_recursive(root, false)
 
 func _spawn_exterior_vista() -> void:
 	exterior_vista_root = Node3D.new()
@@ -4014,6 +4090,9 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		exterior_vista_theme = "storm_rain"
 
 	var ext := exterior_vista_root
+	var static_vista := Node3D.new()
+	static_vista.name = "ExteriorStaticVistaBatch"
+	ext.add_child(static_vista)
 	var sky_col := Color(0.05, 0.09, 0.20)
 	var hor_col := Color(0.14, 0.24, 0.42)
 	var far_base := Color(0.08, 0.14, 0.26)
@@ -4070,7 +4149,7 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 	var sky := MeshInstance3D.new()
 	var sm := BoxMesh.new(); sm.size = Vector3(38.0, 18.0, 0.2)
 	sky.mesh = sm; sky.position = Vector3(0.0, 4.5, -19.5); sky.material_override = sky_mat
-	ext.add_child(sky)
+	static_vista.add_child(sky)
 
 	var hor_mat := StandardMaterial3D.new()
 	hor_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -4079,7 +4158,7 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 	var hor := MeshInstance3D.new()
 	var hm := BoxMesh.new(); hm.size = Vector3(36.0, 4.0, 0.2)
 	hor.mesh = hm; hor.position = Vector3(0.0, 1.8, -18.8); hor.material_override = hor_mat
-	ext.add_child(hor)
+	static_vista.add_child(hor)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7711
@@ -4115,22 +4194,28 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 			var cm2 := MeshInstance3D.new()
 			var spc := SphereMesh.new(); spc.radius = 0.62; spc.height = 0.82
 			cm2.mesh = spc; cm2.position = cp; cm2.material_override = wcloud_mat
-			ext.add_child(cm2)
+			static_vista.add_child(cm2)
 
 	elif exterior_vista_theme == "starry_night":
 		var star_mat := StandardMaterial3D.new()
 		star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		star_mat.disable_fog = true
 		star_mat.albedo_color = Color(0.95, 0.97, 1.0)
+		var static_stars := Node3D.new()
+		ext.add_child(static_stars)
 		for si in range(62):
 			var st := MeshInstance3D.new()
 			var sz := rng.randf_range(0.06, 0.14)
 			var sbm := BoxMesh.new(); sbm.size = Vector3(sz, sz, 0.02)
 			st.mesh = sbm; st.material_override = star_mat
 			st.position = Vector3(rng.randf_range(-9.5, 9.5), rng.randf_range(2.6, 4.9), -16.8)
-			st.set_meta("phase", float(si) * 0.7)
-			ext.add_child(st)
-			exterior_twinkle_nodes.append(st)
+			if si % 6 == 0:
+				st.set_meta("phase", float(si) * 0.7)
+				ext.add_child(st)
+				exterior_twinkle_nodes.append(st)
+			else:
+				static_stars.add_child(st)
+		MeshBatchHelper.merge_static_meshes(static_stars, false)
 		# Jemný polmesiac vľavo priamo v ráme ľavého okna
 		var moon_mat := StandardMaterial3D.new()
 		moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -4166,14 +4251,20 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		star_mat2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		star_mat2.disable_fog = true
 		star_mat2.albedo_color = Color(0.92, 0.95, 1.0)
+		var static_stars2 := Node3D.new()
+		ext.add_child(static_stars2)
 		for si in range(36):
 			var st := MeshInstance3D.new()
 			var sbm := BoxMesh.new(); var sz := rng.randf_range(0.06, 0.12); sbm.size = Vector3(sz, sz, 0.02)
 			st.mesh = sbm; st.material_override = star_mat2
 			st.position = Vector3(rng.randf_range(-9.5, 9.5), rng.randf_range(2.6, 4.9), -16.8)
-			st.set_meta("phase", float(si) * 0.9)
-			ext.add_child(st)
-			exterior_twinkle_nodes.append(st)
+			if si % 5 == 0:
+				st.set_meta("phase", float(si) * 0.9)
+				ext.add_child(st)
+				exterior_twinkle_nodes.append(st)
+			else:
+				static_stars2.add_child(st)
+		MeshBatchHelper.merge_static_meshes(static_stars2, false)
 
 	else:
 		# Búrka & blesky + ťažké mračná v hornej línii oboch okien
@@ -4185,7 +4276,7 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 			var sc := MeshInstance3D.new()
 			var scm := SphereMesh.new(); scm.radius = 1.10; scm.height = 1.20
 			sc.mesh = scm; sc.position = Vector3(cx_o, 4.10, -16.2); sc.material_override = scloud_mat
-			ext.add_child(sc)
+			static_vista.add_child(sc)
 		# Blesky viditeľné priamo cez okná pred vrcholkami hôr
 		var bolt_mat := StandardMaterial3D.new()
 		bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -4221,7 +4312,7 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		m_mesh.mesh = _build_exterior_mountain_mesh(float(fp["r"]), float(fp["h"]), float(fp["snow"]), int(fp["seed"]), far_base, far_snow)
 		m_mesh.position = fp["pos"]
 		m_mesh.material_override = mtn_mat
-		ext.add_child(m_mesh)
+		static_vista.add_child(m_mesh)
 
 	var mid_peaks := [
 		{"pos": Vector3(-7.0, 0.7, -14.2), "r": 3.0, "h": 2.65, "snow": 0.56, "seed": 2201},
@@ -4235,7 +4326,7 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		mid_mtn.mesh = _build_exterior_mountain_mesh(float(mp2["r"]), float(mp2["h"]), float(mp2["snow"]), int(mp2["seed"]), mid_base, mid_snow)
 		mid_mtn.position = mp2["pos"]
 		mid_mtn.material_override = mtn_mat
-		ext.add_child(mid_mtn)
+		static_vista.add_child(mid_mtn)
 
 	# Útulná dedinka s teplými okienkami v údolí
 	var house_mat := StandardMaterial3D.new()
@@ -4250,16 +4341,17 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		var hbox := MeshInstance3D.new()
 		var hbm := BoxMesh.new(); hbm.size = Vector3(1.15, 0.95, 0.95)
 		hbox.mesh = hbm; hbox.position = hp; hbox.material_override = house_mat
-		ext.add_child(hbox)
+		static_vista.add_child(hbox)
 		var roof := MeshInstance3D.new()
 		var rc := CylinderMesh.new(); rc.top_radius = 0.04; rc.bottom_radius = 0.85; rc.height = 0.68; rc.radial_segments = 4
 		roof.mesh = rc; roof.rotation_degrees.y = 45.0; roof.position = hp + Vector3(0, 0.80, 0); roof.material_override = house_mat
-		ext.add_child(roof)
+		static_vista.add_child(roof)
 		for wx_o in [-0.24, 0.24]:
 			var hw := MeshInstance3D.new()
 			var hwm := BoxMesh.new(); hwm.size = Vector3(0.18, 0.24, 0.04)
 			hw.mesh = hwm; hw.position = hp + Vector3(wx_o, 0.06, 0.49); hw.material_override = win_glow_mat
-			ext.add_child(hw)
+			static_vista.add_child(hw)
+	MeshBatchHelper.merge_static_meshes(static_vista, false)
 
 	var pine_mat := StandardMaterial3D.new()
 	pine_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -4277,6 +4369,7 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		pine.add_child(cone)
 		ext.add_child(pine)
 		exterior_pine_nodes.append(pine)
+	_set_shadow_mode_recursive(ext, false)
 
 func _spawn_bolt_segment_mesh(a: Vector3, b: Vector3, thickness: float, mat: Material) -> MeshInstance3D:
 	var seg := MeshInstance3D.new()
@@ -4344,12 +4437,14 @@ func _build_exterior_mountain_mesh(radius: float, height: float, snow_line: floa
 	st.generate_normals()
 	return st.commit()
 
-func _spawn_wall_trophy(pos: Vector3, iron_mat: Material, wood_mat: Material) -> void:
+func _spawn_wall_trophy(pos: Vector3, iron_mat: Material, wood_mat: Material, target: Node3D = null) -> void:
 	var t_root := Node3D.new()
 	t_root.position = pos
-	add_child(t_root)
-	var trophy_glb := _load_glb_model("res://assets/models/wall_trophy.glb", true)
+	(target if target != null else self).add_child(t_root)
+	var trophy_glb := _load_glb_model("res://assets/models/wall_trophy.glb", false)
 	if trophy_glb:
+		if target == null:
+			MeshBatchHelper.merge_static_meshes(trophy_glb, false, "wall_trophy_glb")
 		t_root.add_child(trophy_glb)
 		return
 	var shield := MeshInstance3D.new()
@@ -4367,7 +4462,7 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 	add_child(hearth)
 
 	var h_iron := Toon.pbr(Color(0.14, 0.14, 0.16), "", 0.46, 0.84)
-	var hearth_glb := _load_glb_model("res://assets/models/tavern_hearth.glb", true)
+	var hearth_glb := _load_glb_model("res://assets/models/tavern_hearth.glb", false)
 	if hearth_glb:
 		var h_ember := ShaderMaterial.new()
 		h_ember.shader = load("res://shaders/ember_bed.gdshader")
@@ -4384,6 +4479,7 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 			"hearthhood": stone_mat,
 			"archstone": stone_mat,
 		})
+		MeshBatchHelper.merge_static_meshes(hearth_glb, false, "tavern_hearth_glb")
 		hearth.add_child(hearth_glb)
 	else:
 		var back_stone := MeshInstance3D.new()
@@ -4446,11 +4542,14 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 	hearth.add_child(spark_gp)
 
 	# Kovaný pohrabáč a stojan na polena vedle krbu
+	var hearth_props := Node3D.new()
+	hearth_props.name = "HearthPropsBatch"
+	hearth.add_child(hearth_props)
 	var poker := MeshInstance3D.new()
 	var pm := CylinderMesh.new(); pm.top_radius = 0.011; pm.bottom_radius = 0.014; pm.height = 0.88
 	poker.mesh = pm; poker.position = Vector3(0.56, 0.44, 0.96); poker.rotation_degrees.x = -10.0
 	poker.material_override = h_iron
-	hearth.add_child(poker)
+	hearth_props.add_child(poker)
 	for li_log in range(3):
 		var log_m := MeshInstance3D.new()
 		var lm := CylinderMesh.new(); lm.top_radius = 0.075; lm.bottom_radius = 0.082; lm.height = 0.48
@@ -4460,7 +4559,8 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 		log_m.position = Vector3(0.44, row_y, row_z)
 		log_m.rotation_degrees.z = 90.0
 		log_m.material_override = wood_mat
-		hearth.add_child(log_m)
+		hearth_props.add_child(log_m)
+	MeshBatchHelper.merge_static_meshes(hearth_props, false)
 
 	hearth_fire_light = OmniLight3D.new()
 	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0)
@@ -4471,19 +4571,20 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 	hearth_fire_light.shadow_enabled = false
 	hearth.add_child(hearth_fire_light)
 
-func _spawn_crate(pos: Vector3, s: float, wood_mat: Material) -> void:
+func _spawn_crate(pos: Vector3, s: float, wood_mat: Material, target: Node3D = null) -> void:
 	var c := MeshInstance3D.new()
 	var cb := BoxMesh.new(); cb.size = Vector3(s, s, s)
 	c.mesh = cb; c.position = pos + Vector3(0, s * 0.5, 0); c.rotation_degrees.y = randf() * 35.0
 	c.material_override = wood_mat
-	add_child(c)
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(target if target != null else self).add_child(c)
 
-func _spawn_wall_banner(pos: Vector3, fabric_col: Color, trim_col: Color) -> void:
+func _spawn_wall_banner(pos: Vector3, fabric_col: Color, trim_col: Color, target: Node3D = null) -> void:
 	var root := Node3D.new()
 	root.name = "WallBannerRoot"
 	root.position = pos
-	add_child(root)
-	var banner_glb := _load_glb_model("res://assets/models/tavern_banner.glb", true)
+	(target if target != null else self).add_child(root)
+	var banner_glb := _load_glb_model("res://assets/models/tavern_banner.glb", false)
 	if banner_glb:
 		banner_glb.name = "TavernBannerGLB"
 		var cloth_mat := Toon.pbr(fabric_col, "", 0.84, 0.04, Vector2.ONE, fabric_col * 0.06)
@@ -4493,6 +4594,8 @@ func _spawn_wall_banner(pos: Vector3, fabric_col: Color, trim_col: Color) -> voi
 			"bannercloth": cloth_mat,
 			"bannertrim": trim_mat,
 		})
+		if target == null:
+			MeshBatchHelper.merge_static_meshes(banner_glb, false, "tavern_banner_%s_%s" % [fabric_col.to_html(false), trim_col.to_html(false)])
 		root.add_child(banner_glb)
 		return
 	var rod := MeshInstance3D.new()
@@ -4598,15 +4701,16 @@ func _spawn_table_dice_and_coins() -> void:
 	d_area.add_child(d_col)
 	tavern_dice_root.add_child(d_area)
 
-func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0) -> void:
+func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0, spawn_light: bool = true) -> void:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation_degrees.y = rot_y
 	add_child(root)
 	wall_lantern_roots.append(root)
 
-	var lan_glb := _load_glb_model("res://assets/models/tavern_lantern.glb", true)
+	var lan_glb := _load_glb_model("res://assets/models/tavern_lantern.glb", false)
 	if lan_glb:
+		MeshBatchHelper.merge_static_meshes(lan_glb, false, "tavern_lantern_glb")
 		root.add_child(lan_glb)
 	else:
 		var body := MeshInstance3D.new()
@@ -4630,14 +4734,15 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0) -
 		l_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(l_flame)
 
-	var l_light := OmniLight3D.new()
-	l_light.position = Vector3(0, 0, 0.28)
-	l_light.light_color = Color(1.0, 0.64, 0.26)
-	l_light.light_energy = 0.68
-	l_light.omni_range = 2.35
-	l_light.omni_attenuation = 1.85
-	root.add_child(l_light)
-	lantern_lights.append(l_light)
+	if spawn_light:
+		var l_light := OmniLight3D.new()
+		l_light.position = Vector3(0, 0, 0.28)
+		l_light.light_color = Color(1.0, 0.64, 0.26)
+		l_light.light_energy = 0.78
+		l_light.omni_range = 3.0
+		l_light.omni_attenuation = 1.7
+		root.add_child(l_light)
+		lantern_lights.append(l_light)
 
 	var l_halo := Sprite3D.new()
 	l_halo.texture = Fx.soft_tex()
@@ -4664,6 +4769,7 @@ func _spawn_candle(pos: Vector3) -> void:
 	var cand_glb := _load_glb_model("res://assets/models/candelabra.glb", true)
 	if cand_glb:
 		cand_glb.name = "CandelabraGLB"
+		MeshBatchHelper.merge_static_meshes(cand_glb, true, "candelabra_glb")
 		root.add_child(cand_glb)
 	else:
 		var brass := Toon.mat(Color(0.76, 0.56, 0.22), "", 0.005)
@@ -4829,6 +4935,7 @@ func _setup_player_camera_and_3d_hands() -> void:
 	player_glove_right_mesh.rotation_degrees = Vector3(26, 24, -18)
 	player_hand_anchor.add_child(player_glove_right_mesh)
 	CharacterRig3D.apply_handdrawn_character_style(player_body_root, "stredovek", Color(0.88, 0.72, 0.34))
+	_set_shadow_mode_recursive(player_body_root, false)
 
 func _get_deck_back_tex_path(deck_id: String = "") -> String:
 	var did: String = deck_id if deck_id != "" else str(player_deck_data.get("id", ""))
@@ -5004,9 +5111,10 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.name = "CardFaceMesh"
-	var qquad := QuadMesh.new()
-	qquad.size = Vector2(0.185, 0.275)
-	mesh_inst.mesh = qquad
+	if _shared_card_face_quad == null:
+		_shared_card_face_quad = QuadMesh.new()
+		_shared_card_face_quad.size = Vector2(0.185, 0.275)
+	mesh_inst.mesh = _shared_card_face_quad
 	mesh_inst.position = Vector3(0.0, 0.0, 0.0026)
 
 	var mat: Material
@@ -5014,12 +5122,15 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	if face_up:
 		# Vlastná grafika: Power karty hľadajú `res://assets/cards/SPEC_<ID>.png`, klasické `<SUIT>_<RANK>.png`
 		var tex_path: String = "res://assets/cards/%s.png" % p_id if is_power else "res://assets/cards/%s_%s.png" % [card_data["suit"], card_data["rank"]]
-		has_custom_tex = ResourceLoader.exists(tex_path)
+		if not _shared_card_tex_cache.has(tex_path):
+			_shared_card_tex_cache[tex_path] = load(tex_path) if ResourceLoader.exists(tex_path) else null
+		var face_tex: Texture2D = _shared_card_tex_cache.get(tex_path, null)
+		has_custom_tex = (face_tex != null)
 		var smat := ShaderMaterial.new()
 		smat.shader = CARD_FX_SHADER
 		smat.set_shader_parameter("use_texture", has_custom_tex)
 		if has_custom_tex:
-			smat.set_shader_parameter("albedo_tex", load(tex_path))
+			smat.set_shader_parameter("albedo_tex", face_tex)
 		smat.set_shader_parameter("albedo", Color(0.95, 0.92, 0.85) if has_custom_tex else (Color(0.24, 0.18, 0.30) if is_power else Color(0.95, 0.92, 0.85)))
 		smat.set_shader_parameter("edition_id", shader_ed_id)
 		smat.set_shader_parameter("is_power_card", 1.0 if is_power else 0.0)
@@ -5033,18 +5144,25 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		mat = smat
 	else:
 		var back_p := back_tex_override if back_tex_override != "" else _get_deck_back_tex_path()
-		var back_tex := Toon.tex(back_p)
-		var bmat := ShaderMaterial.new()
-		bmat.shader = CARD_FX_SHADER
-		bmat.set_shader_parameter("use_texture", back_tex != null)
-		if back_tex != null:
-			bmat.set_shader_parameter("albedo_tex", back_tex)
-		bmat.set_shader_parameter("albedo", Color(0.96, 0.94, 0.90))
-		bmat.set_shader_parameter("is_back", 1.0)
-		bmat.set_shader_parameter("edition_id", 0)
-		bmat.set_shader_parameter("accent_color", back_border_col)
-		mat = bmat
+		var back_k := back_p + "|" + back_border_col.to_html(true)
+		if not _shared_card_back_mats.has(back_k):
+			if not _shared_card_tex_cache.has(back_p):
+				_shared_card_tex_cache[back_p] = Toon.tex(back_p)
+			var back_tex: Texture2D = _shared_card_tex_cache.get(back_p, null)
+			var bmat := ShaderMaterial.new()
+			bmat.shader = CARD_FX_SHADER
+			bmat.set_shader_parameter("use_texture", back_tex != null)
+			if back_tex != null:
+				bmat.set_shader_parameter("albedo_tex", back_tex)
+			bmat.set_shader_parameter("albedo", Color(0.96, 0.94, 0.90))
+			bmat.set_shader_parameter("is_back", 1.0)
+			bmat.set_shader_parameter("edition_id", 0)
+			bmat.set_shader_parameter("accent_color", back_border_col)
+			_shared_card_back_mats[back_k] = bmat
+		mat = _shared_card_back_mats[back_k] as ShaderMaterial
 	mesh_inst.material_override = mat
+	if not face_up:
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card_root.add_child(mesh_inst)
 	card_root.set_meta("card_class_id", ed_id)
 	card_root.set_meta("is_power_card", is_power)
@@ -5052,39 +5170,48 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	# Rámik a telo karty (Knight = hrubší kovový plát + rohy se nýty, Mage = arkánové halo, Thief = stínove halo)
 	var rim := MeshInstance3D.new()
 	rim.name = "CardRimMesh"
-	var rbox := BoxMesh.new()
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var is_knight_plate := (face_up and ed_id == "KNIGHT")
 	var is_mage_aura := (face_up and ed_id == "MAGE")
 	var is_thief_veil := (face_up and ed_id == "THIEF")
-	rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.194), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.284), 0.0086 if is_knight_plate else (0.0055 if is_mage_aura else 0.004))
-	rim.mesh = rbox
+	var rim_key := "knight" if is_knight_plate else ("mage" if is_mage_aura else "std")
+	if not _shared_card_rim_meshes.has(rim_key):
+		var rbox := BoxMesh.new()
+		rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.194), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.284), 0.0086 if is_knight_plate else (0.0055 if is_mage_aura else 0.004))
+		_shared_card_rim_meshes[rim_key] = rbox
+	rim.mesh = _shared_card_rim_meshes[rim_key] as BoxMesh
 	rim.position = Vector3(0.0, 0.0, -0.0024 if is_knight_plate else (-0.0022 if is_mage_aura else 0.0))
 	var rim_col := Color(0.56, 0.60, 0.66) if is_knight_plate else (Color(0.36, 0.48, 0.68) if is_mage_aura else (Color(0.24, 0.46, 0.36) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else back_border_col)))
 	var rim_emit := acc_col * (0.16 if is_mage_aura else 0.12) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
 	if is_knight_plate:
 		var k_rim_mat := Toon.pbr(rim_col, "", 0.16, 0.92, Vector2.ONE, Color(0.46, 0.54, 0.64), 0.08)
 		rim.material_override = k_rim_mat
-		var stud_mesh := SphereMesh.new()
-		stud_mesh.radius = 0.0062
-		stud_mesh.height = 0.0048
+		if _shared_card_stud_mesh == null:
+			_shared_card_stud_mesh = SphereMesh.new()
+			_shared_card_stud_mesh.radius = 0.0062
+			_shared_card_stud_mesh.height = 0.0048
 		for sx in [-0.089, 0.089]:
 			for sy in [-0.134, 0.134]:
 				var stud := MeshInstance3D.new()
-				stud.mesh = stud_mesh
+				stud.mesh = _shared_card_stud_mesh
 				stud.position = Vector3(sx, sy, 0.0038)
 				stud.material_override = k_rim_mat
 				stud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				card_root.add_child(stud)
 	else:
-		rim.material_override = Toon.mat(rim_col, "", 0.0, Vector2.ONE, rim_emit)
+		var rim_k := rim_col.to_html(true) + "|" + rim_emit.to_html(true)
+		if not _shared_card_rim_mats.has(rim_k):
+			_shared_card_rim_mats[rim_k] = Toon.mat(rim_col, "", 0.0, Vector2.ONE, rim_emit)
+		rim.material_override = _shared_card_rim_mats[rim_k] as Material
 	card_root.add_child(rim)
 
 	if (is_mage_aura or is_thief_veil) and not is_mist_hidden:
 		var halo_q := MeshInstance3D.new()
 		halo_q.name = "CardClassHalo"
-		var hquad := QuadMesh.new()
-		hquad.size = Vector2(0.258, 0.348)
-		halo_q.mesh = hquad
+		if _shared_card_halo_quad == null:
+			_shared_card_halo_quad = QuadMesh.new()
+			_shared_card_halo_quad.size = Vector2(0.258, 0.348)
+		halo_q.mesh = _shared_card_halo_quad
 		halo_q.position = Vector3(0.0, 0.0, -0.0048)
 		var hmat := ShaderMaterial.new()
 		hmat.shader = CARD_CLASS_HALO_SHADER
@@ -5102,16 +5229,18 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	# Jemný kontaktný tieň pod kartou (dynamicky sa zväčšuje a zjemňuje pri nadvihnutí)
 	var c_shadow := MeshInstance3D.new()
 	c_shadow.name = "ContactShadow"
-	var sh_quad := QuadMesh.new()
-	sh_quad.size = Vector2(0.205, 0.295)
-	c_shadow.mesh = sh_quad
+	if _shared_card_shadow_quad == null:
+		_shared_card_shadow_quad = QuadMesh.new()
+		_shared_card_shadow_quad.size = Vector2(0.205, 0.295)
+	c_shadow.mesh = _shared_card_shadow_quad
 	c_shadow.position = Vector3(0.010, -0.012, -0.004)
-	var sh_mat := StandardMaterial3D.new()
-	sh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sh_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.38)
-	sh_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	c_shadow.material_override = sh_mat
+	if _shared_card_shadow_mat == null:
+		_shared_card_shadow_mat = StandardMaterial3D.new()
+		_shared_card_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shared_card_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shared_card_shadow_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.42)
+		_shared_card_shadow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	c_shadow.material_override = _shared_card_shadow_mat
 	c_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card_root.add_child(c_shadow)
 
@@ -7539,14 +7668,9 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 
 	opp_key_light.light_color = Color(0.84, 0.95, 0.98) if char_id == "theodoric" else Color(1.0, 0.92, 0.82)
 	opp_key_light.light_energy = 0.22 if char_id == "theodoric" else (0.30 if is_boss else 0.26)
-
-	# Subtle warm/era rim light behind shoulders for crisp True-3D woodcut contour pop against dark tavern wall
-	var opp_rim_light := OmniLight3D.new()
-	opp_rim_light.position = Vector3(-0.34, 0.92, -0.34)
-	opp_rim_light.light_color = rim_col
-	opp_rim_light.light_energy = 0.30 if char_id == "theodoric" else (0.48 if is_boss else 0.38)
-	opp_rim_light.omni_range = 1.80
-	opp_silhouette_root.add_child(opp_rim_light)
+	# Silhouette rim illumination is handled by boss_rim_light behind the opponent to stay <= 8 GL Compatibility single-pass lights.
+	if is_instance_valid(boss_rim_light):
+		boss_rim_light.light_color = rim_col
 
 	# Unified 4-layer Hand-Inked 2.5D Puppet for Theodoric & all 20 Campaign Opponents
 	var p25d := _spawn_25d_multi_puppet(opp_silhouette_root, char_id, rim_col, is_boss, opp_25d_mats, 1.75 if is_boss else 1.45)
@@ -11104,6 +11228,7 @@ func _setup_minimal_overlay_hud() -> void:
 		score_resolve_light.position = Vector3(0.0, 1.55, 0.15)
 		score_resolve_light.light_color = Color(1.0, 0.86, 0.36)
 		score_resolve_light.light_energy = 0.0
+		score_resolve_light.visible = false
 		score_resolve_light.omni_range = 6.5
 		add_child(score_resolve_light)
 
@@ -11165,6 +11290,16 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	active_era = era
 	player_deck_data = chosen_deck
 	_refresh_draw_deck_theme(chosen_deck)
+	var deck_pids: Array = []
+	for c in chosen_deck.get("cards", []):
+		if c is Dictionary:
+			var pid := str((c as Dictionary).get("power_id", ""))
+			if pid != "" and not pid in deck_pids:
+				deck_pids.append(pid)
+				if deck_pids.size() >= 2:
+					break
+	if not deck_pids.is_empty():
+		_prewarm_power_vfx_for_pids(deck_pids)
 	var req_lesson := str(run_loadout.get("tutorial_lesson_id", ""))
 	is_practice_duel = (req_lesson == "PRACTICE_DUEL")
 	if req_lesson in ["TUT_1_FIRST_HAND", "TUT_2_POWER_SPECIALS", "TUT_3_COMBOS_SCORING"]:
@@ -13029,6 +13164,7 @@ func _add_card_mesh_to_discard_pile(card_data: Dictionary) -> Node3D:
 
 func _prewarm_battle_shaders_and_fx() -> void:
 	Fx.warm_up_caches()
+	SwordCardAnim._ensure_assets()
 	if _prewarmed_shaders_once:
 		return
 	_prewarmed_shaders_once = true
@@ -13036,8 +13172,8 @@ func _prewarm_battle_shaders_and_fx() -> void:
 		return
 	var rig := Node3D.new()
 	rig.name = "ShaderPrewarmRig"
-	# Place sub-pixel prewarm rig inside camera frustum so OpenGL 3.3 compiles shaders during init instead of culling y=-24.
-	rig.position = Vector3(0.0, 0.35, 0.0)
+	# Place sub-pixel prewarm rig visible above tabletop inside camera frustum so OpenGL 3.3 compiles shaders during init.
+	rig.position = Vector3(0.0, 0.92, -0.25)
 	rig.scale = Vector3.ONE * 0.002
 	var sh_list: Array[Shader] = [
 		Fx.RING_SHADER,
@@ -13089,6 +13225,23 @@ func _prewarm_battle_shaders_and_fx() -> void:
 	pre_pq.material = pre_pm
 	pre_fx.mesh = pre_pq
 	rig.add_child(pre_fx)
+	# Warm ImmediateMesh vertex-color unshaded shader used by lightning bolts & siphon ribbons
+	var pre_imm := ImmediateMesh.new()
+	var pre_imm_mat := StandardMaterial3D.new()
+	pre_imm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pre_imm_mat.vertex_color_use_as_albedo = true
+	pre_imm_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pre_imm_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pre_imm_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pre_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES, pre_imm_mat)
+	pre_imm.surface_set_color(Color.WHITE)
+	pre_imm.surface_add_vertex(Vector3(0, 0, 0))
+	pre_imm.surface_add_vertex(Vector3(0.01, 0, 0))
+	pre_imm.surface_add_vertex(Vector3(0, 0.01, 0))
+	pre_imm.surface_end()
+	var pre_imm_mi := MeshInstance3D.new()
+	pre_imm_mi.mesh = pre_imm
+	rig.add_child(pre_imm_mi)
 	add_child(rig)
 	var wr: WeakRef = weakref(rig)
 	get_tree().create_timer(0.20).timeout.connect(func():
@@ -13096,6 +13249,46 @@ func _prewarm_battle_shaders_and_fx() -> void:
 		if is_instance_valid(r):
 			r.queue_free()
 	)
+	_prewarm_power_vfx_for_pids(["SPEC_STORM"])
+
+
+func _prewarm_power_vfx_for_pids(pids: Array) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var imp := Vector3(0.0, 0.85, 0.0)
+	var riv := Vector3(0.0, 0.95, -1.05)
+	for raw_pid in pids:
+		var pid := str(raw_pid)
+		if pid == "" or not PowerCardShowcase.CARD_META.has(pid):
+			continue
+		var arr: Array = _power_vfx_pool.get(pid, [])
+		if not arr.is_empty() and is_instance_valid(arr[0]):
+			continue
+		var card_vfx := PowerCardShowcase.new()
+		card_vfx.pooled_mode = true
+		if tavern_reality_shift != null:
+			card_vfx.set_reality_shift_controller(tavern_reality_shift)
+		add_child(card_vfx)
+		card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
+			emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
+		)
+		card_vfx.setup_battle_fx(imp, riv, pid, false)
+		# Drive peak climax frame briefly at sub-pixel scale so OpenGL 3.3 compiles all stage shaders/particles before first cast
+		card_vfx._apply_animation_state(1.62)
+		card_vfx.position = Vector3(0.0, 0.92, -0.35)
+		card_vfx.scale = Vector3.ONE * 0.001
+		card_vfx.visible = true
+		card_vfx.set_process(false)
+		var v_wr: WeakRef = weakref(card_vfx)
+		get_tree().create_timer(0.08).timeout.connect(func():
+			var cv := v_wr.get_ref() as Node3D
+			if is_instance_valid(cv) and not cv.is_processing():
+				cv.visible = false
+				cv.scale = Vector3.ONE
+				cv.position = Vector3.ZERO
+		)
+		arr.append(card_vfx)
+		_power_vfx_pool[pid] = arr
 
 
 func _compute_hand_struct_sig() -> String:
@@ -13324,9 +13517,10 @@ func _rebuild_all_3d_hands() -> void:
 		var area := Area3D.new()
 		area.set_meta("card_index", i)
 		var col := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(0.18, 0.27, 0.025)
-		col.shape = box
+		if _shared_card_area_box == null:
+			_shared_card_area_box = BoxShape3D.new()
+			_shared_card_area_box.size = Vector3(0.18, 0.27, 0.025)
+		col.shape = _shared_card_area_box
 		area.add_child(col)
 		c_node.add_child(area)
 
@@ -13349,6 +13543,7 @@ func _rebuild_all_3d_hands() -> void:
 		var back_node := _build_3d_card_node(c_ai, show_rival, Color(0.45, 0.96, 0.85) if show_rival else opp_border, "" if show_rival else opp_back_p)
 		back_node.position = Vector3((i - o_mid) * (0.095 if show_rival else 0.066), -absf(i - o_mid) * 0.008, -i * 0.002 + 0.04)
 		back_node.rotation_degrees = Vector3(16.0 if show_rival else 14.0, 0.0, -(i - o_mid) * 5.0)
+		_set_shadow_mode_recursive(back_node, false)
 		opp_hands_anchor.add_child(back_node)
 		opp_card_nodes.append(back_node)
 
@@ -14323,6 +14518,7 @@ func _process(delta: float) -> void:
 		var target_irl_pos := Vector3(0.30, 1.38, -0.44) if cam_view_mode == CameraViewMode.RIVAL_ITEMS else Vector3(0.16, 1.38, 0.30)
 		item_review_light.light_energy = lerpf(item_review_light.light_energy, target_irl_energy, 7.5 * delta)
 		item_review_light.position = item_review_light.position.lerp(target_irl_pos, 8.0 * delta)
+		item_review_light.visible = (item_review_light.light_energy > 0.01)
 	# opp_relic_node sits calm on rival side of the table
 
 func audio_muted_flag() -> bool:
@@ -14808,9 +15004,7 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 			var lift := clampf((c_node.scale.x - 1.0) / 0.24, 0.0, 1.0)
 			c_shadow.position = Vector3(0.010 + lift * 0.018, -0.012 - lift * 0.022, -0.004 - lift * 0.02)
 			c_shadow.scale = Vector3.ONE * (1.0 + lift * 0.18)
-			var shm := c_shadow.material_override as StandardMaterial3D
-			if shm:
-				shm.albedo_color.a = lerpf(0.42, 0.20, lift)
+			c_shadow.transparency = clampf(1.0 - lerpf(1.0, 0.48, lift), 0.0, 0.9)
 
 func _get_staged_base_rank() -> String:
 	for si in staged_card_indices:
@@ -17744,6 +17938,7 @@ func _activate_magic_puf_3d() -> void:
 			opp_fire_fx_root.visible = true
 		if is_instance_valid(opp_fire_light):
 			opp_fire_light.light_energy = 2.6
+			opp_fire_light.visible = true
 		_flash_opp_hit(0.85)
 		if not has_ignis_cutscene:
 			emit_signal("play_sfx_requested", "power_phoenix_impact")
@@ -17961,6 +18156,7 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 				opp_fire_fx_root.visible = false
 			if is_instance_valid(opp_fire_light):
 				opp_fire_light.light_energy = 0.0
+				opp_fire_light.visible = false
 	if rival_poison_turns > 0:
 		rival_poison_turns -= 1
 		ai_score = maxi(0, ai_score - 8)
@@ -21729,3 +21925,5 @@ func _exit_tree() -> void:
 		_presentation_director.cancel_all("battle_scene_exit")
 	Fx.clear_static_caches()
 	SwordCardAnim.clear_static_caches()
+	PowerCardShowcase.clear_static_caches()
+	_power_vfx_pool.clear()
