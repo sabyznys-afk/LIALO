@@ -15,6 +15,7 @@ signal travel_cancelled(era_id: String)
 var globe: Control = null
 var travel_transition: Control = null
 var active_era_id: String = ""
+var _globe_prewarmed: bool = false
 
 
 func _ready() -> void:
@@ -47,6 +48,21 @@ func mount_travel_transition(parent_ctrl: Node) -> Control:
 	parent_ctrl.add_child(tt)
 	travel_transition = tt
 	return travel_transition
+
+
+func is_campaign_prewarmed() -> bool:
+	return _globe_prewarmed
+
+
+func prewarm_campaign(prof: Dictionary, lang: String, preferred_era_idx: int = -1) -> void:
+	WorldResourceManagerScript.shared().preload_tier1_globe()
+	if is_instance_valid(globe) and globe.has_method("prewarm_globe"):
+		globe.call("prewarm_globe", prof, lang, preferred_era_idx)
+	var target_era_id := "antika"
+	if is_instance_valid(globe) and globe.has_method("get_selected_era_id"):
+		target_era_id = str(globe.call("get_selected_era_id"))
+	WorldResourceManagerScript.shared().preload_era_predictive(target_era_id)
+	_globe_prewarmed = true
 
 
 func open_globe(prof: Dictionary, lang: String, selected_era_idx: int) -> void:

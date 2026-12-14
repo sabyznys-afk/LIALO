@@ -71,6 +71,7 @@ var _dragging: bool = false
 var _travel_cam_override: bool = false
 var _travel_cam_pos: Vector3 = Vector3.ZERO
 var _travel_look_target: Vector3 = Vector3.ZERO
+var _gpu_prewarmed: bool = false
 
 # 2D Projected Pins & HUD
 var _pins_canvas: Control
@@ -517,6 +518,40 @@ func _build_hud() -> void:
 	add_child(_bloom_rect)
 
 
+func is_prewarmed() -> bool:
+	return _gpu_prewarmed
+
+
+func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int = -1) -> void:
+	_prof = prof
+	_lang = lang
+	if preferred_era_idx >= 0:
+		_selected_idx = clampi(preferred_era_idx, 0, _era_ids.size() - 1)
+	else:
+		_selected_idx = 0
+		var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
+		for i in range(_era_ids.size()):
+			var eid := _era_ids[i]
+			if LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
+				_selected_idx = i
+				break
+	for i in range(_era_focus_blend.size()):
+		_era_focus_blend[i] = 1.0 if i == _selected_idx else 0.0
+	_rebuild_chronology_arcs()
+	_refresh_labels()
+	_focus_era(_selected_idx, false)
+	_cam_yaw = _cam_yaw_target
+	_cam_pitch = _cam_pitch_target
+	_cam_dist = _cam_dist_target
+	_update_camera_transform()
+	visible = false
+	if DisplayServer.get_name() != "headless" and is_instance_valid(_viewport):
+		if _viewport.size.x < 64 or _viewport.size.y < 64:
+			_viewport.size = Vector2i(640, 360)
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_gpu_prewarmed = true
+
+
 func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = -1) -> void:
 	_prof = prof
 	_lang = lang
@@ -545,6 +580,8 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 	_rebuild_chronology_arcs()
 	_refresh_labels()
 	_focus_era(_selected_idx, false)
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	visible = true
 	if is_instance_valid(_dossier_panel):
 		UiMotion.open_panel(self, _dossier_panel)
@@ -557,6 +594,8 @@ func close_atlas() -> void:
 	visible = false
 	_dragging = false
 	_travel_cam_override = false
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 func select_era(era_id: String) -> void:

@@ -53,6 +53,8 @@ var _hovered_idx: int = -1
 var _selected_idx: int = -1
 var _elapsed: float = 0.0
 var _is_open: bool = false
+var _prewarmed_offer_sig: String = ""
+var _is_prewarmed: bool = false
 
 # HUD nodes
 var _hud_layer: CanvasLayer
@@ -121,22 +123,69 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 
+func _compute_offers_signature(offers: Array, coins: int, reroll_cost: int) -> String:
+	var parts := PackedStringArray([str(coins), str(reroll_cost), str(offers.size())])
+	for o_v in offers:
+		if o_v is Dictionary:
+			var o: Dictionary = o_v
+			parts.append("%s:%s:%s:%s" % [
+				str(o.get("id", "")),
+				str(o.get("kind", "")),
+				str(o.get("cost", 0)),
+				"1" if bool(o.get("bought", o.get("sold", false))) else "0",
+			])
+	return "|".join(parts)
+
+
+## Returns true once startup prewarming has built the 5 counter slots.
+func is_prewarmed() -> bool:
+	return _is_prewarmed
+
+
+## Prebuilds counter slots, relic meshes, and card textures silently at startup.
+func prewarm_shop(offers: Array, coins: int, reroll_cost: int, ui_font: Font = null) -> void:
+	var next_font := ui_font if ui_font != null else LialoTheme.body_font()
+	var font_changed := (_ui_font != next_font)
+	_offers = offers.duplicate(true)
+	_coins = coins
+	_reroll_cost = reroll_cost
+	_ui_font = next_font
+	_is_open = false
+	if _hud_layer != null:
+		_hud_layer.visible = false
+	if font_changed:
+		_apply_hud_font()
+	_update_hud_header()
+	_rebuild_counter_slots()
+	_prewarmed_offer_sig = _compute_offers_signature(_offers, _coins, _reroll_cost)
+	_is_prewarmed = true
+
+
 ## Opens the 3D Peddler Stall with the given offers, currency, and optional font.
 func open_shop(offers: Array, coins: int, reroll_cost: int, after_win: bool, ui_font: Font = null) -> void:
+	var next_font := ui_font if ui_font != null else LialoTheme.body_font()
+	var font_changed := (_ui_font != next_font)
+	var incoming_sig := _compute_offers_signature(offers, coins, reroll_cost)
+	var reuse_prewarmed := _is_prewarmed and incoming_sig == _prewarmed_offer_sig and _slot_nodes.size() == mini(offers.size(), SLOT_COUNT)
+
 	_offers = offers.duplicate(true)
 	_coins = coins
 	_reroll_cost = reroll_cost
 	_after_win = after_win
-	_ui_font = ui_font if ui_font != null else LialoTheme.body_font()
+	_ui_font = next_font
 	_is_open = true
 	_hovered_idx = -1
 	_selected_idx = -1
 	visible = true
 	if _hud_layer != null:
 		_hud_layer.visible = true
-	_apply_hud_font()
+	if font_changed or not reuse_prewarmed:
+		_apply_hud_font()
 	_update_hud_header()
-	_rebuild_counter_slots()
+	if not reuse_prewarmed:
+		_rebuild_counter_slots()
+		_prewarmed_offer_sig = incoming_sig
+		_is_prewarmed = true
 	_select_first_available_slot()
 	_play_camera_intro()
 
@@ -148,6 +197,8 @@ func refresh_offers(offers: Array, coins: int, reroll_cost: int) -> void:
 	_reroll_cost = reroll_cost
 	_update_hud_header()
 	_rebuild_counter_slots()
+	_prewarmed_offer_sig = _compute_offers_signature(_offers, _coins, _reroll_cost)
+	_is_prewarmed = true
 	for si in range(_slot_nodes.size()):
 		var sd: Dictionary = _slot_nodes[si]
 		var slot_root := sd.get("root") as Node3D
@@ -571,14 +622,14 @@ func _build_camera() -> void:
 func _play_camera_intro() -> void:
 	if _cam_tween != null and _cam_tween.is_valid():
 		_cam_tween.kill()
-	_apply_camera_blend(0.0)
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or UiMotion.is_reduced_motion():
 		_apply_camera_blend(1.0)
 		return
+	_apply_camera_blend(0.0)
 	_cam_tween = create_tween()
 	_cam_tween.set_trans(Tween.TRANS_CUBIC)
 	_cam_tween.set_ease(Tween.EASE_OUT)
-	_cam_tween.tween_method(_apply_camera_blend, 0.0, 1.0, 0.55)
+	_cam_tween.tween_method(_apply_camera_blend, 0.0, 1.0, 0.36)
 
 
 func _apply_camera_blend(t: float) -> void:

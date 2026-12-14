@@ -338,6 +338,8 @@ var _idle_prewarm_step: int = 0
 var _idle_prewarm_timer: float = 0.0
 var _idle_prewarm_done: bool = false
 var _idle_prewarm_armed: bool = false
+var _campaign_prewarmed: bool = false
+var _shop_prewarmed: bool = false
 
 var _battle_3d_inst: Node3D = null
 var battle_3d: Node3D:
@@ -1719,7 +1721,8 @@ func _switch_to(next_state: ScreenState) -> void:
 
 	var in_map := (next_state == ScreenState.WORLD_3D)
 	var in_region := (next_state == ScreenState.REGION_MAP)
-	if in_map:
+	var is_headless_or_script := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if in_map and is_headless_or_script:
 		_ensure_world_3d()
 	if is_instance_valid(world_3d_root):
 		# Two-level map architecture: GlobalCampaignAtlas2D fronts WORLD_3D so 3D diorama doesn't burn draw calls offscreen
@@ -2197,25 +2200,67 @@ func trigger_idle_prewarm_now() -> void:
 	_idle_prewarm_timer = 1.0
 
 
+func _prewarm_campaign_world_step() -> void:
+	var cws := _ensure_campaign_world_system()
+	cws.prewarm_campaign(run_profile, str(game_options.get("language", "en")), selected_era_idx)
+	_campaign_prewarmed = true
+
+
+func _prewarm_shop_step() -> void:
+	if shop_offers.is_empty():
+		shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
+	if is_instance_valid(peddler_stall_3d):
+		peddler_stall_3d.prewarm_shop(shop_offers, int(run_profile.get("gold", 0)), 15, _get_font(false))
+		if is_instance_valid(peddler_stall_viewport) and DisplayServer.get_name() != "headless":
+			if peddler_stall_viewport.size.x < 64 or peddler_stall_viewport.size.y < 64:
+				peddler_stall_viewport.size = Vector2i(640, 360)
+			peddler_stall_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_shop_prewarmed = true
+
+
+func run_startup_prewarm_now() -> void:
+	_ensure_campaign_world_system()
+	_prewarm_campaign_world_step()
+	_prewarm_shop_step()
+	_idle_prewarm_armed = true
+	_idle_prewarm_step = maxi(_idle_prewarm_step, 3)
+
+
+func _enter_campaign_world_map() -> void:
+	if not _campaign_prewarmed or not is_instance_valid(_campaign_world_system_inst):
+		_ensure_campaign_world_system()
+		_prewarm_campaign_world_step()
+	_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
+
+
 func _tick_idle_prewarm(delta: float) -> void:
 	if _idle_prewarm_done:
 		return
 	if not _idle_prewarm_armed:
 		_idle_prewarm_timer += delta
-		if _idle_prewarm_timer < 0.70:
+		if _idle_prewarm_timer < 0.35:
 			return
 		_idle_prewarm_armed = true
 	match _idle_prewarm_step:
 		0:
-			_preload_custom_card_faces()
+			_ensure_campaign_world_system()
 			_idle_prewarm_step = 1
 		1:
-			_ensure_battle_3d()
+			_prewarm_campaign_world_step()
 			_idle_prewarm_step = 2
 		2:
+			_prewarm_shop_step()
+			_idle_prewarm_step = 3
+		3:
+			_preload_custom_card_faces()
+			_idle_prewarm_step = 4
+		4:
+			_ensure_battle_3d()
+			_idle_prewarm_step = 5
+		5:
 			if is_instance_valid(_battle_3d_inst):
 				_battle_3d_inst._prewarm_battle_shaders_and_fx()
-			_idle_prewarm_step = 3
+			_idle_prewarm_step = 6
 			_idle_prewarm_done = true
 
 
@@ -3418,7 +3463,7 @@ func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
 			if _pending_campaign_after_academy:
 				_pending_campaign_after_academy = false
 				_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-					show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
+					_enter_campaign_world_map()
 				)
 		)
 		_tutorial_academy_modal.closed.connect(func():
@@ -4746,7 +4791,7 @@ func _populate_menu_signs() -> void:
 				_open_tutorial_academy(true)
 				return
 			_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-				show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
+				_enter_campaign_world_map()
 			),
 		true
 	))
@@ -9707,6 +9752,8 @@ func _process(delta: float) -> void:
 			_update_battle_music_mix(delta)
 
 	if current_screen == ScreenState.SPLASH:
+		if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+			_tick_idle_prewarm(delta)
 		if not is_instance_valid(splash_intro_node):
 			splash_time += delta
 			if splash_time >= 5.3 and not splash_skipped:
@@ -9825,33 +9872,34 @@ func _process(delta: float) -> void:
 				cld.position = bp + Vector3(sin(t * 0.22 * cspd + cph) * 1.6, cos(t * 0.45 + cph) * 0.22, sin(t * 0.18 + cph) * 1.1)
 
 		# Animácia prúdiacej vody v rieke cez batched MultiMeshInstance3D (pod mostami mizne, v prúde sa trbliece!)
-		var aqua_mm := world_3d_root.get_meta("river_aqua_mm", null) as MultiMesh
-		var glint_mm := world_3d_root.get_meta("river_glint_mm", null) as MultiMesh
-		for rp in map_river_ripples:
-			var v := fmod(float(rp["v"]) + float(rp["spd"]) * delta, 0.98)
-			if v < 0.02:
-				v = 0.02
-			rp["v"] = v
-			var slot_idx := int(rp.get("slot", -1))
-			var mm_target := glint_mm if bool(rp.get("is_glint", false)) else aqua_mm
-			if mm_target == null or slot_idx < 0:
-				continue
-			var under_bridge := (v > 0.23 and v < 0.305) or (v > 0.65 and v < 0.725)
-			if under_bridge:
-				mm_target.set_instance_transform(slot_idx, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -50.0, 0.0)))
-				continue
-			var p0 := _river_point(v)
-			var p1 := _river_point(minf(0.99, v + 0.02))
-			var tangent := (p1 - p0).normalized()
-			var normal := Vector3(-tangent.z, 0.0, tangent.x)
-			var sway := sin(t * 2.2 + float(rp["phase"])) * 0.12
-			var pos := p0 + normal * (float(rp["lane"]) * 0.44 + sway)
-			var yaw := atan2(tangent.x, tangent.z)
-			var bs: Vector3 = rp.get("base_scale", Vector3.ONE)
-			var pulse := 0.82 + 0.26 * sin(t * 3.4 + float(rp["phase"]))
-			var sc := Vector3(bs.x * pulse, bs.y, bs.z * (0.9 + 0.2 * pulse))
-			var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(sc)
-			mm_target.set_instance_transform(slot_idx, Transform3D(basis, pos))
+		if is_instance_valid(world_3d_root) and world_3d_root.visible:
+			var aqua_mm := world_3d_root.get_meta("river_aqua_mm", null) as MultiMesh
+			var glint_mm := world_3d_root.get_meta("river_glint_mm", null) as MultiMesh
+			for rp in map_river_ripples:
+				var v := fmod(float(rp["v"]) + float(rp["spd"]) * delta, 0.98)
+				if v < 0.02:
+					v = 0.02
+				rp["v"] = v
+				var slot_idx := int(rp.get("slot", -1))
+				var mm_target := glint_mm if bool(rp.get("is_glint", false)) else aqua_mm
+				if mm_target == null or slot_idx < 0:
+					continue
+				var under_bridge := (v > 0.23 and v < 0.305) or (v > 0.65 and v < 0.725)
+				if under_bridge:
+					mm_target.set_instance_transform(slot_idx, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -50.0, 0.0)))
+					continue
+				var p0 := _river_point(v)
+				var p1 := _river_point(minf(0.99, v + 0.02))
+				var tangent := (p1 - p0).normalized()
+				var normal := Vector3(-tangent.z, 0.0, tangent.x)
+				var sway := sin(t * 2.2 + float(rp["phase"])) * 0.12
+				var pos := p0 + normal * (float(rp["lane"]) * 0.44 + sway)
+				var yaw := atan2(tangent.x, tangent.z)
+				var bs: Vector3 = rp.get("base_scale", Vector3.ONE)
+				var pulse := 0.82 + 0.26 * sin(t * 3.4 + float(rp["phase"]))
+				var sc := Vector3(bs.x * pulse, bs.y, bs.z * (0.9 + 0.2 * pulse))
+				var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(sc)
+				mm_target.set_instance_transform(slot_idx, Transform3D(basis, pos))
 
 		# Pasúce a pobehujúce ovečky na lúkach mapy
 		for sh in map_sheep_actors:
