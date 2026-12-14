@@ -1,0 +1,48 @@
+{
+	"closeup_terrain_1080p": {
+		"avg_fps": 180.2,
+		"avg_frame_ms": 5.55,
+		"low_1pct_fps": 109.3,
+		"max_frame_ms": 9.15,
+		"p95_frame_ms": 5.69,
+		"p99_frame_ms": 9.15,
+		"shadow_draw_calls": 0,
+		"static_mb": 43.4,
+		"total_draw_calls": 20,
+		"visible_draw_calls": 20,
+		"vram_mb": 132.8
+	},
+	"cold_load_ms": 50.8,
+	"failures": [],
+	"gpu_adapter": "NVIDIA GeForce RTX 4060",
+	"gpu_vendor": "NVIDIA",
+	"hero_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.56,
+		"low_1pct_fps": 175.4,
+		"max_frame_ms": 5.7,
+		"p95_frame_ms": 5.66,
+		"p99_frame_ms": 5.7,
+		"shadow_draw_calls": 0,
+		"static_mb": 43.4,
+		"total_draw_calls": 48,
+		"visible_draw_calls": 48,
+		"vram_mb": 132.8
+	},
+	"overview_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.56,
+		"low_1pct_fps": 175.9,
+		"max_frame_ms": 5.68,
+		"p95_frame_ms": 5.66,
+		"p99_frame_ms": 5.68,
+		"shadow_draw_calls": 0,
+		"static_mb": 43.4,
+		"total_draw_calls": 49,
+		"visible_draw_calls": 49,
+		"vram_mb": 132.8
+	},
+	"prewarm_ms": 337.8,
+	"scene_total_boot_ms": 1817.7,
+	"vram_baseline_mb": 14.1
+}

@@ -1,0 +1,151 @@
+{
+  "assets": [
+    {
+      "file": "egypt_terrain_lod0.glb",
+      "tris": 73728,
+      "materials": [
+        "mat_terrain"
+      ],
+      "uvs_ok": true,
+      "size_kb": 2033
+    },
+    {
+      "file": "egypt_terrain_lod1.glb",
+      "tris": 14112,
+      "materials": [
+        "mat_terrain"
+      ],
+      "uvs_ok": true,
+      "size_kb": 394
+    },
+    {
+      "file": "egypt_nile_water.glb",
+      "tris": 8960,
+      "materials": [
+        "mat_water"
+      ],
+      "uvs_ok": true,
+      "size_kb": 254
+    },
+    {
+      "file": "egypt_landmarks_hero_lod0.glb",
+      "tris": 3546,
+      "materials": [
+        "mat_bronze",
+        "mat_dark_void",
+        "mat_ember_glow",
+        "mat_gold",
+        "mat_granite_red",
+        "mat_lapis_gold",
+        "mat_limestone",
+        "mat_limestone_smooth",
+        "mat_mudbrick",
+        "mat_sail",
+        "mat_sandstone",
+        "mat_terracotta",
+        "mat_wood"
+      ],
+      "uvs_ok": true,
+      "size_kb": 210
+    },
+    {
+      "file": "egypt_landmarks_hero_lod1.glb",
+      "tris": 3146,
+      "materials": [
+        "mat_bronze",
+        "mat_dark_void",
+        "mat_ember_glow",
+        "mat_gold",
+        "mat_granite_red",
+        "mat_lapis_gold",
+        "mat_limestone",
+        "mat_limestone_smooth",
+        "mat_mudbrick",
+        "mat_sail",
+        "mat_sandstone",
+        "mat_terracotta",
+        "mat_wood"
+      ],
+      "uvs_ok": true,
+      "size_kb": 190
+    },
+    {
+      "file": "egypt_palm_a_lod0.glb",
+      "tris": 720,
+      "materials": [
+        "mat_date_fruit",
+        "mat_palm_frond",
+        "mat_palm_trunk"
+      ],
+      "uvs_ok": true,
+      "size_kb": 30
+    },
+    {
+      "file": "egypt_palm_a_lod1.glb",
+      "tris": 184,
+      "materials": [
+        "mat_palm_frond",
+        "mat_palm_trunk"
+      ],
+      "uvs_ok": true,
+      "size_kb": 9
+    },
+    {
+      "file": "egypt_palm_b_lod0.glb",
+      "tris": 720,
+      "materials": [
+        "mat_date_fruit",
+        "mat_palm_frond",
+        "mat_palm_trunk"
+      ],
+      "uvs_ok": true,
+      "size_kb": 30
+    },
+    {
+      "file": "egypt_palm_b_lod1.glb",
+      "tris": 184,
+      "materials": [
+        "mat_palm_frond",
+        "mat_palm_trunk"
+      ],
+      "uvs_ok": true,
+      "size_kb": 9
+    },
+    {
+      "file": "egypt_reeds.glb",
+      "tris": 504,
+      "materials": [
+        "mat_reed"
+      ],
+      "uvs_ok": true,
+      "size_kb": 28
+    },
+    {
+      "file": "egypt_acacia_scrub.glb",
+      "tris": 276,
+      "materials": [
+        "mat_acacia",
+        "mat_palm_trunk",
+        "mat_sandstone"
+      ],
+      "uvs_ok": true,
+      "size_kb": 15
+    },
+    {
+      "file": "egypt_cloud_bank.glb",
+      "tris": 320,
+      "materials": [
+        "mat_cloud"
+      ],
+      "uvs_ok": true,
+      "size_kb": 12
+    }
+  ],
+  "scatter_counts": {
+    "palm_a": 115,
+    "palm_b": 115,
+    "reeds": 420,
+    "acacia_scrub": 95,
+    "clouds": 18
+  }
+}
