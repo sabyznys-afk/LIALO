@@ -1,14 +1,16 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mask_tex : filter_linear_mipmap, repeat_enable;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float time_sec = 0.0;
-uniform float relief_height = 0.048;
-uniform float normal_depth = 0.88;
-uniform float cloud_shadow_strength = 0.16;
+uniform float relief_height = 0.088;
+uniform float normal_depth = 1.05;
+uniform float cloud_shadow_strength = 0.22;
+uniform float cam_altitude = 3.0;
+uniform float solar_pulse = 1.0;
 uniform vec2 highlight_uv = vec2(0.585, 0.351);
 uniform float highlight_strength = 0.0;
 
@@ -49,9 +51,28 @@ void vertex() {
 	float v_lat = degrees(asin(clamp(vn.y, -1.0, 1.0)));
 	float v_lon = degrees(atan(vn.x, vn.z));
 	vec2 v_uv = vec2(fract((v_lon + 180.0) / 360.0), clamp((90.0 - v_lat) / 180.0, 0.002, 0.998));
-	vec3 vm = textureLod(mask_tex, v_uv, 0.0).rgb;
-	float disp = vm.r * vm.g * relief_height;
+	vec4 vm = textureLod(mask_tex, v_uv, 0.0);
+	float v_land = smoothstep(0.47, 0.54, vm.r);
+	float disp = v_land * vm.g * relief_height;
 	VERTEX += vn * disp;
+}
+
+float sample_sdf_bicubic(vec2 uv) {
+	vec2 tex_sz = vec2(textureSize(mask_tex, 0));
+	vec2 p = uv * tex_sz - 0.5;
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	// Smooth cubic Hermite weights eliminate linear/square grid interpolation artifacts on diagonal coasts
+	vec2 w = f * f * (3.0 - 2.0 * f);
+	vec2 uv00 = (i + vec2(0.5, 0.5)) / tex_sz;
+	vec2 uv10 = (i + vec2(1.5, 0.5)) / tex_sz;
+	vec2 uv01 = (i + vec2(0.5, 1.5)) / tex_sz;
+	vec2 uv11 = (i + vec2(1.5, 1.5)) / tex_sz;
+	float s00 = textureLod(mask_tex, vec2(fract(uv00.x), clamp(uv00.y, 0.001, 0.999)), 0.0).r;
+	float s10 = textureLod(mask_tex, vec2(fract(uv10.x), clamp(uv10.y, 0.001, 0.999)), 0.0).r;
+	float s01 = textureLod(mask_tex, vec2(fract(uv01.x), clamp(uv01.y, 0.001, 0.999)), 0.0).r;
+	float s11 = textureLod(mask_tex, vec2(fract(uv11.x), clamp(uv11.y, 0.001, 0.999)), 0.0).r;
+	return mix(mix(s00, s10, w.x), mix(s01, s11, w.x), w.y);
 }
 
 void fragment() {
@@ -67,73 +88,96 @@ void fragment() {
 	uv_dy.x -= round(uv_dy.x);
 
 	vec3 tex_albedo = textureGrad(albedo_tex, frag_uv, uv_dx, uv_dy).rgb;
-	vec3 tex_mask = textureGrad(mask_tex, frag_uv, uv_dx, uv_dy).rgb;
+	vec4 tex_mask = textureGrad(mask_tex, frag_uv, uv_dx, uv_dy);
 	vec3 tex_norm = textureGrad(normal_tex, frag_uv, uv_dx, uv_dy).rgb;
 
-	float land_mask = tex_mask.r;
+	// Zoom-invariant smooth cubic Signed Distance Field (SDF) coastline reconstruction
+	float sdf = sample_sdf_bicubic(frag_uv) - 0.5;
+	float fw = max(fwidth(sdf), 0.0065);
+	float land_mask = smoothstep(-fw * 0.70, fw * 0.70, sdf);
+	float coast_ink = (1.0 - smoothstep(fw * 0.45, fw * 1.85, abs(sdf))) * 0.86;
+	float shore_foam = smoothstep(-fw * 5.0, -fw * 0.35, sdf) * (1.0 - land_mask) * 0.22;
+
 	float elev = tex_mask.g;
 	float shelf = tex_mask.b;
+	float moisture = tex_mask.a;
 
-	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * 1.1, 0.0, 1.0));
-	NORMAL_MAP_DEPTH = mix(0.08, normal_depth, land_mask);
+	float zoom_detail = clamp(1.0 - (cam_altitude - 1.2) / 5.5, 0.0, 1.0);
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * (1.0 + zoom_detail * 0.25), 0.0, 1.0));
+	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.28, land_mask);
 
-	// Raking hillshade contrast directly from tangent normal X/Y so mountain chains pop in relief
+	// Raking hillshade contrast from tangent normal X/Y so mountain chains pop cleanly in relief
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
-	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.5, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.35, 1.25);
+	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.65, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.34, 1.28);
 
-	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.28 + 0.52 * smoothstep(0.18, 0.85, elev)));
+	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.28 + 0.54 * smoothstep(0.16, 0.82, elev)));
+
+	// Zoom-revealed micro-topography & subtle parchment grain at low orbit
+	float grain = noise3_s(n * 85.0);
+	base_col *= mix(1.0, 0.94 + 0.12 * grain, land_mask * (0.25 + 0.55 * zoom_detail));
 
 	// Subtle animated ocean swell shimmer in coastal & deep waters
-	float wave_shimmer = sin(lat_deg * 4.5 + lon_deg * 1.8 + time_sec * 0.45) * 0.5 + 0.5;
-	base_col *= mix(1.0, mix(0.94, 1.06, wave_shimmer), (1.0 - land_mask) * (0.40 + 0.38 * shelf));
+	float wave_shimmer = sin(lat_deg * 5.2 + lon_deg * 2.1 + time_sec * 0.50) * 0.5 + 0.5;
+	base_col *= mix(1.0, mix(0.94, 1.07, wave_shimmer), (1.0 - land_mask) * (0.42 + 0.38 * shelf));
+	base_col = mix(base_col, vec3(0.56, 0.86, 0.86), shore_foam);
 
-	// Subtle cloud shadow projection synchronized with globe_clouds.gdshader drift
-	float drift = time_sec * 0.022;
-	float dc = cos(drift);
-	float ds = sin(drift);
-	vec3 rot_n = vec3(n.x * dc - n.z * ds, n.y, n.x * ds + n.z * dc);
-	float cl_n = noise3_s(vec3(rot_n.x * 3.1, rot_n.y * 5.2, rot_n.z * 3.1) + normalize(sun_dir) * 0.06);
-	float cl_shadow = smoothstep(0.52, 0.78, cl_n) * cloud_shadow_strength;
+	// Synchronized dual-layer cloud shadow projection from globe_clouds.gdshader
+	float drift1 = time_sec * 0.022;
+	float dc1 = cos(drift1);
+	float ds1 = sin(drift1);
+	vec3 rot1 = vec3(n.x * dc1 - n.z * ds1, n.y, n.x * ds1 + n.z * dc1);
+	float cl1 = noise3_s(vec3(rot1.x * 3.4, rot1.y * 5.6, rot1.z * 3.4) + normalize(sun_dir) * 0.07);
+	float drift2 = time_sec * 0.036;
+	float dc2 = cos(drift2);
+	float ds2 = sin(drift2);
+	vec3 rot2 = vec3(n.x * dc2 - n.z * ds2, n.y, n.x * ds2 + n.z * dc2);
+	float cl2 = noise3_s(rot2 * 6.8 + vec3(2.1, 0.7, 3.4) + normalize(sun_dir) * 0.09);
+	float cl_shadow = smoothstep(0.48, 0.76, mix(cl1, cl2, 0.38)) * cloud_shadow_strength;
 	base_col *= (1.0 - cl_shadow);
 
-	// Renaissance woodcut cross-hatching on shaded elevated mountain flanks
-	float hatch_a = abs(sin((lat_deg + lon_deg) * 5.4));
-	float hatch_b = abs(sin((lat_deg - lon_deg) * 5.4));
+	// Crisp Renaissance woodcut cross-hatching on shaded elevated mountain flanks (sharper on zoom-in)
+	float hatch_freq = mix(5.8, 9.6, zoom_detail);
+	float hatch_a = abs(sin((lat_deg + lon_deg) * hatch_freq));
+	float hatch_b = abs(sin((lat_deg - lon_deg) * hatch_freq));
 	float hatch = smoothstep(0.86, 0.985, max(hatch_a, hatch_b));
-	float shade_w = clamp(1.15 - hill_shade, 0.0, 1.0);
-	base_col = mix(base_col, vec3(0.09, 0.065, 0.040), hatch * land_mask * smoothstep(0.24, 0.85, elev) * (0.14 + 0.22 * shade_w));
+	float shade_w = clamp(1.16 - hill_shade, 0.0, 1.0);
+	base_col = mix(base_col, vec3(0.08, 0.055, 0.035), hatch * land_mask * smoothstep(0.22, 0.82, elev) * (0.14 + 0.22 * shade_w));
 
-	// Fine antique-gold cartographic graticule lines (15 deg lat, 30 deg lon, Equator, Tropics)
+	// Razor-sharp SDF carved #120D08 ink coastline border (consistent screen width at every zoom)
+	base_col = mix(base_col, vec3(0.071, 0.051, 0.031), coast_ink);
+
+	// Fine antique-gold cartographic graticule lines (primary + zoom sub-divisions)
 	float cos_lat = max(0.2, cos(radians(lat_deg)));
-	float lat_grid = 1.0 - smoothstep(0.0, 0.30, abs(mod(lat_deg + 7.5, 15.0) - 7.5));
-	float lon_grid = 1.0 - smoothstep(0.0, 0.34 / cos_lat, abs(mod(lon_deg + 15.0, 30.0) - 15.0));
-	float eq_line = 1.0 - smoothstep(0.0, 0.45, abs(lat_deg));
-	float tropic_n = 1.0 - smoothstep(0.0, 0.30, abs(lat_deg - 23.44));
-	float tropic_s = 1.0 - smoothstep(0.0, 0.30, abs(lat_deg + 23.44));
-	float grid_alpha = max(lat_grid, lon_grid) * 0.13 + eq_line * 0.22 + max(tropic_n, tropic_s) * 0.11;
-	base_col = mix(base_col, vec3(0.84, 0.66, 0.28), grid_alpha * (1.0 - land_mask * 0.62));
+	float lat_grid = 1.0 - smoothstep(0.0, 0.24, abs(mod(lat_deg + 7.5, 15.0) - 7.5));
+	float lon_grid = 1.0 - smoothstep(0.0, 0.28 / cos_lat, abs(mod(lon_deg + 15.0, 30.0) - 15.0));
+	float sub_lat = 1.0 - smoothstep(0.0, 0.14, abs(mod(lat_deg + 2.5, 5.0) - 2.5));
+	float eq_line = 1.0 - smoothstep(0.0, 0.36, abs(lat_deg));
+	float tropic_n = 1.0 - smoothstep(0.0, 0.24, abs(lat_deg - 23.44));
+	float tropic_s = 1.0 - smoothstep(0.0, 0.24, abs(lat_deg + 23.44));
+	float grid_alpha = max(lat_grid, lon_grid) * 0.14 + eq_line * 0.24 + max(tropic_n, tropic_s) * 0.11 + sub_lat * 0.055 * zoom_detail;
+	base_col = mix(base_col, vec3(0.84, 0.66, 0.28), grid_alpha * (1.0 - land_mask * 0.65));
 
 	// Astrolabe brass/gold highlight pulse around selected era
 	if (highlight_strength > 0.001) {
 		float d_lon = wrap_lon_diff(lon_deg, highlight_uv.x * 360.0 - 180.0);
 		float d_lat = lat_deg - (90.0 - highlight_uv.y * 180.0);
 		float dist_deg = sqrt(d_lon * d_lon * cos(radians(lat_deg)) * cos(radians(lat_deg)) + d_lat * d_lat);
-		float pulse_r = 5.2 + 0.85 * sin(time_sec * 2.6);
-		float ring = 1.0 - smoothstep(0.0, 1.1, abs(dist_deg - pulse_r));
-		float outer_ring = 1.0 - smoothstep(0.0, 0.85, abs(dist_deg - 8.4));
-		float glow = exp(-dist_deg * 0.24);
-		base_col += vec3(0.96, 0.78, 0.32) * (ring * 0.58 + outer_ring * 0.25 + glow * 0.16) * highlight_strength;
+		float pulse_r = 4.6 + 0.75 * sin(time_sec * 2.6);
+		float ring = 1.0 - smoothstep(0.0, 0.95, abs(dist_deg - pulse_r));
+		float outer_ring = 1.0 - smoothstep(0.0, 0.75, abs(dist_deg - 7.6));
+		float glow = exp(-dist_deg * 0.26);
+		base_col += vec3(0.96, 0.78, 0.32) * (ring * 0.56 + outer_ring * 0.24 + glow * 0.16) * highlight_strength;
 	}
 
-	// Natural sunlit day vs candlelit cosmic twilight separation while keeping geography readable
+	// Sunlit day vs cosmic twilight separation modulated by subtle solar activity
 	float sun_ndotl = clamp(dot(n, normalize(sun_dir)), -1.0, 1.0);
-	float day_factor = smoothstep(-0.22, 0.48, sun_ndotl);
-	vec3 twilight_tint = mix(vec3(0.58, 0.66, 0.82), vec3(1.0, 0.96, 0.88), day_factor);
-	base_col *= mix(0.64, 1.04, day_factor) * twilight_tint;
+	float day_factor = smoothstep(-0.24, 0.48, sun_ndotl);
+	vec3 twilight_tint = mix(vec3(0.56, 0.65, 0.84), vec3(1.0, 0.96, 0.89) * solar_pulse, day_factor);
+	base_col *= mix(0.62, 1.06, day_factor) * twilight_tint;
 
 	ALBEDO = base_col;
-	ROUGHNESS = mix(0.46, 0.92, land_mask);
+	ROUGHNESS = mix(0.44, 0.90, land_mask * (1.0 - moisture * 0.12));
 	METALLIC = 0.02;
-	SPECULAR = mix(0.28, 0.09, land_mask);
-	EMISSION = base_col * mix(0.11, 0.22, day_factor);
+	SPECULAR = mix(0.32, 0.09, land_mask);
+	EMISSION = base_col * mix(0.11, 0.21, day_factor);
 }

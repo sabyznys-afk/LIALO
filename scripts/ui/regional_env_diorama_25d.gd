@@ -297,6 +297,7 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 	mat.roughness = 0.84
 	mat.metallic = 0.02
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.normal_scale = 0.75
 
 	if "window_glow" in low_n or "beacon" in low_n or "glow" in low_n:
 		mat.albedo_color = Color(1.0, 0.84, 0.42)
@@ -304,6 +305,24 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.emission = Color(1.0, 0.72, 0.24)
 		mat.emission_energy_multiplier = 1.75
 		mat.roughness = 0.35
+	elif "dark_arch" in low_n:
+		mat.albedo_color = Color(0.06, 0.045, 0.038)
+		mat.roughness = 0.96
+	elif "banner" in low_n:
+		mat.albedo_color = Color(0.66, 0.14, 0.12)
+		mat.roughness = 0.84
+	elif "turquoise" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_sandstone_frieze_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_sandstone_frieze_normal.png")
+		mat.albedo_color = Color(0.18, 0.64, 0.66)
+		mat.uv1_scale = Vector3(2.4, 2.4, 2.4)
+		mat.roughness = 0.50
+		mat.metallic = 0.08
+	elif "bronze" in low_n:
+		mat.albedo_color = Color(0.56, 0.38, 0.18)
+		mat.metallic = 0.74
+		mat.roughness = 0.38
 	elif "gold" in low_n:
 		mat.albedo_color = Color(0.92, 0.74, 0.28)
 		mat.metallic = 0.76
@@ -312,36 +331,131 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_color = Color(0.32, 0.35, 0.40)
 		mat.metallic = 0.68
 		mat.roughness = 0.44
+	elif "sandstone_frieze" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_sandstone_frieze_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_sandstone_frieze_normal.png")
+		mat.albedo_color = Color(0.98, 0.94, 0.88)
+		mat.uv1_scale = Vector3(2.6, 2.6, 2.6)
+		mat.roughness = 0.80
+	elif "limestone" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_normal.png")
+		mat.albedo_color = Color(0.86, 0.81, 0.71)
+		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
+		mat.roughness = 0.82
+	elif "mudbrick" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_mudbrick_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_mudbrick_normal.png")
+		mat.albedo_color = Color(0.88, 0.82, 0.74)
+		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
+		mat.roughness = 0.90
+	elif "travertine" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png")
+		mat.albedo_color = Color(0.86, 0.82, 0.76)
+		mat.uv1_scale = Vector3(3.0, 3.0, 3.0)
+		mat.roughness = 0.78
+	elif "terracotta" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_normal.png")
+		mat.albedo_color = Color(0.96, 0.90, 0.86)
+		mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
+		mat.roughness = 0.78
+	elif "slate" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/bohemia_slate_roof_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/bohemia_slate_roof_normal.png")
+		mat.albedo_color = Color(0.94, 0.94, 0.96)
+		mat.uv1_scale = Vector3(2.6, 2.6, 2.6)
+		mat.roughness = 0.72
 	elif "foliage" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/map/tree_foliage.png")
 		mat.albedo_color = (pal.get("foliage_tint", Color(0.24, 0.44, 0.20)) as Color).lightened(0.45)
 		mat.uv1_scale = Vector3(2.2, 2.2, 2.2)
 		mat.roughness = 0.88
 	elif "roof" in low_n:
-		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
-		mat.albedo_color = (pal.get("roof_tint", Color(0.68, 0.24, 0.18)) as Color).lightened(0.38)
-		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+		if era_id == "rim":
+			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_normal.png")
+			mat.albedo_color = Color(0.96, 0.90, 0.86)
+			mat.uv1_scale = Vector3(2.6, 2.6, 2.6)
+		else:
+			mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
+			mat.albedo_color = (pal.get("roof_tint", Color(0.68, 0.24, 0.18)) as Color).lightened(0.38)
+			mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
 	elif "wood" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
 		mat.albedo_color = Color(0.64, 0.46, 0.30)
 		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
 	elif "rock" in low_n or "crag" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png")
 		mat.albedo_color = (pal.get("slope", Color(0.44, 0.40, 0.36)) as Color).lightened(0.48)
 		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
 		mat.roughness = 0.92
 	elif "sand" in low_n and not ("sandstone" in low_n):
-		mat.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
-		mat.albedo_color = Color(0.84, 0.72, 0.48)
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_normal.png")
+		mat.albedo_color = Color(0.94, 0.86, 0.68)
 		mat.uv1_scale = Vector3(3.4, 3.4, 3.4)
 	elif "brick" in low_n:
-		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
-		mat.albedo_color = Color(0.68, 0.38, 0.30)
-		mat.uv1_scale = Vector3(3.8, 3.8, 3.8)
-	elif "sandstone" in low_n or "marble" in low_n or "stone" in low_n:
-		mat.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
-		mat.albedo_color = (pal.get("stone_tint", Color(0.76, 0.68, 0.56)) as Color).lerp(accent_col, 0.08)
-		mat.uv1_scale = Vector3(3.6, 3.6, 3.6)
+		if era_id == "rim":
+			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_brick_opus_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_brick_opus_normal.png")
+			mat.albedo_color = Color(0.96, 0.90, 0.86)
+			mat.uv1_scale = Vector3(3.6, 3.6, 3.6)
+		elif era_id == "prohibicia":
+			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/chicago_brick_facade_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/chicago_brick_facade_normal.png")
+			mat.albedo_color = Color(0.92, 0.84, 0.80)
+			mat.uv1_scale = Vector3(3.6, 3.6, 3.6)
+		else:
+			mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+			mat.albedo_color = Color(0.68, 0.38, 0.30)
+			mat.uv1_scale = Vector3(3.8, 3.8, 3.8)
+	elif "sandstone" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_normal.png")
+		mat.albedo_color = (pal.get("stone_tint", Color(0.84, 0.72, 0.50)) as Color).lerp(accent_col, 0.06)
+		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
+	elif "marble" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_marble_fluted_albedo.png")
+		mat.normal_enabled = true
+		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_marble_fluted_normal.png")
+		mat.albedo_color = Color(0.86, 0.83, 0.78)
+		mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
+		mat.roughness = 0.68
+	elif "stone" in low_n:
+		if era_id == "prohibicia":
+			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/chicago_artdeco_stone_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/chicago_artdeco_stone_normal.png")
+			mat.albedo_color = Color(0.84, 0.82, 0.78)
+		elif era_id == "rim":
+			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png")
+			mat.albedo_color = Color(0.82, 0.77, 0.70)
+		elif era_id == "stredovek":
+			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png")
+			mat.albedo_color = Color(0.84, 0.80, 0.75)
+		else:
+			mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+			mat.albedo_color = (pal.get("stone_tint", Color(0.70, 0.62, 0.50)) as Color).lerp(accent_col, 0.08)
+		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
 	else:
 		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_deco_woodcut_ink.png")
 		mat.albedo_color = accent_col.lightened(0.28)
@@ -650,6 +764,25 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 	return h
 
 
+func _sample_biome_color(era_id: String, x: float, z: float, y: float) -> Color:
+	var fertile := 0.0
+	var highland := clampf((y - 0.55) / 1.4, 0.0, 1.0)
+	var ao := clampf(0.88 + y * 0.14, 0.72, 1.08)
+	if era_id == "antika":
+		var rdist := absf(x - _river_center_x("antika", z))
+		fertile = clampf(1.0 - smoothstep(1.3, 4.4, rdist), 0.0, 1.0)
+		if z < -9.0:
+			fertile = maxf(fertile, 0.65)
+		highland = maxf(highland, smoothstep(7.2, 16.5, rdist) * 0.85)
+	elif era_id == "rim":
+		fertile = clampf(1.0 - smoothstep(2.0, 11.5, x), 0.0, 1.0) * 0.68
+		highland = maxf(highland, smoothstep(4.5, 16.0, x))
+	elif era_id == "stredovek":
+		var rdist := absf(x - _river_center_x("stredovek", z))
+		fertile = clampf(1.0 - smoothstep(1.2, 7.5, rdist), 0.0, 1.0) * 0.82
+	return Color(fertile, highland, ao, 1.0)
+
+
 func _build_relief_terrain(era_id: String) -> void:
 	var cols := 116
 	var rows := 78
@@ -672,13 +805,18 @@ func _build_relief_terrain(era_id: String) -> void:
 			var y01 := _sample_terrain_h(era_id, x0, z1)
 			var y11 := _sample_terrain_h(era_id, x1, z1)
 
-			st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
-			st.set_uv(Vector2(u1, v0)); st.add_vertex(Vector3(x1, y10, z0))
-			st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
+			var c00 := _sample_biome_color(era_id, x0, z0, y00)
+			var c10 := _sample_biome_color(era_id, x1, z0, y10)
+			var c01 := _sample_biome_color(era_id, x0, z1, y01)
+			var c11 := _sample_biome_color(era_id, x1, z1, y11)
 
-			st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
-			st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
-			st.set_uv(Vector2(u0, v1)); st.add_vertex(Vector3(x0, y01, z1))
+			st.set_color(c00); st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
+			st.set_color(c10); st.set_uv(Vector2(u1, v0)); st.add_vertex(Vector3(x1, y10, z0))
+			st.set_color(c11); st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
+
+			st.set_color(c00); st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
+			st.set_color(c11); st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
+			st.set_color(c01); st.set_uv(Vector2(u0, v1)); st.add_vertex(Vector3(x0, y01, z1))
 
 	st.generate_normals()
 	var terrain := MeshInstance3D.new()
@@ -689,9 +827,27 @@ func _build_relief_terrain(era_id: String) -> void:
 	var pal: Dictionary = ERA_TERRAIN_PALETTES.get(era_id, ERA_TERRAIN_PALETTES["stredovek"])
 	var tmat := ShaderMaterial.new()
 	tmat.shader = CAMPAIGN_TERRAIN_SHADER
-	tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/map/map_ground.png"))
-	tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
-	tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+	if era_id == "antika":
+		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/textures/regional_env/egypt_nile_fertile_albedo.png"))
+		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/egypt_nile_fertile_normal.png"))
+		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+	elif era_id == "rim":
+		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
+		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
+		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+	else:
+		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/map/map_ground.png"))
+		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
+		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/chicago_artdeco_stone_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
 	tmat.set_shader_parameter("col_water_bed", pal["water_bed"])
 	tmat.set_shader_parameter("col_low", pal["low"])
 	tmat.set_shader_parameter("col_mid", pal["mid"])
@@ -700,7 +856,8 @@ func _build_relief_terrain(era_id: String) -> void:
 	tmat.set_shader_parameter("tex_scale", 0.14)
 	tmat.set_shader_parameter("water_level", 0.02)
 	tmat.set_shader_parameter("ridge_height", 1.55)
-	tmat.set_shader_parameter("ink_strength", 0.14 if era_id != "prohibicia" else 0.08)
+	tmat.set_shader_parameter("ink_strength", 0.16 if era_id != "prohibicia" else 0.08)
+	tmat.set_shader_parameter("normal_strength", 0.85)
 	terrain.material_override = tmat
 	_era_root.add_child(terrain)
 
@@ -890,9 +1047,10 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 		_spawn_kit("egypt_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.46), _static_env, "antika")
 
 	var horizon_monuments := [
-		{"kit": "egypt_pyramid", "pos": Vector2(-14.5, -11.2), "sc": 0.95},
-		{"kit": "egypt_pyramid", "pos": Vector2(-12.2, -12.0), "sc": 0.68},
-		{"kit": "egypt_temple", "pos": Vector2(13.8, -10.6), "sc": 0.72},
+		{"kit": "egypt_pyramid", "pos": Vector2(-14.5, -11.2), "sc": 0.96},
+		{"kit": "egypt_pyramid", "pos": Vector2(-12.2, -12.0), "sc": 0.70},
+		{"kit": "egypt_lighthouse", "pos": Vector2(2.2, -10.8), "sc": 0.68},
+		{"kit": "egypt_temple", "pos": Vector2(13.8, -10.6), "sc": 0.76},
 	]
 	for hm in horizon_monuments:
 		var hp: Vector2 = hm["pos"]
@@ -930,12 +1088,22 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 
 	_build_smooth_catmull_roads("rim", pts, Color(0.68, 0.62, 0.54), false)
 
-	# Monumental Aqueduct spanning northern valley
+	# Monumental Aqueduct spanning northern valley + hill-crest temples & villas
 	for ai in range(3):
 		var ax := -6.2 + float(ai) * 2.55
 		var az := -6.8
 		var ay := _sample_terrain_h("rim", ax, az) - 0.08
-		_spawn_kit("rome_aqueduct", Vector3(ax, ay, az), 0.08, Vector3.ONE * 0.78, _static_env, "rim")
+		_spawn_kit("rome_aqueduct", Vector3(ax, ay, az), 0.08, Vector3.ONE * 0.80, _static_env, "rim")
+
+	var rome_landmarks := [
+		{"kit": "rome_temple", "pos": Vector2(12.8, -10.2), "rot": -0.35, "sc": 0.76},
+		{"kit": "rome_villa", "pos": Vector2(-6.4, 9.2), "rot": 0.25, "sc": 0.66},
+	]
+	for rl in rome_landmarks:
+		var rp: Vector2 = rl["pos"]
+		if _is_clear_of_landmarks(rp.x, rp.y, pts, 2.4):
+			var ry := _sample_terrain_h("rim", rp.x, rp.y)
+			_spawn_kit(str(rl["kit"]), Vector3(rp.x, ry - 0.05, rp.y), float(rl["rot"]), Vector3.ONE * float(rl["sc"]), _static_env, "rim")
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 44

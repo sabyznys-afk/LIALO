@@ -311,7 +311,7 @@ func _get_dest_world_pos() -> Vector3:
 		var p: Variant = _globe_ref.call("get_destination_world_pos", _era_id)
 		if p is Vector3 and (p as Vector3).length_squared() > 0.01:
 			return p
-	return Vector3(0.0, 0.0, 2.2)
+	return Vector3(0.0, 0.0, 5.4)
 
 
 func _drive_globe_camera_align(t: float) -> void:
@@ -319,8 +319,9 @@ func _drive_globe_camera_align(t: float) -> void:
 		return
 	var s := smoothstep(0.0, 1.0, clampf(t, 0.0, 1.0))
 	var dest_pos := _get_dest_world_pos()
+	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * 4.85 + Vector3(0.0, 0.24, 0.0)
+	var aligned_pos := dir * (globe_r + 3.05) + Vector3(0.0, 0.28, 0.0)
 	var aligned_look := dest_pos * 0.28
 
 	var start_dir := _start_cam_pos.normalized()
@@ -339,9 +340,10 @@ func _drive_globe_camera_dive(t: float) -> void:
 	var u := clampf(t, 0.0, 1.0)
 	var ease_in := u * u * (2.0 - u)
 	var dest_pos := _get_dest_world_pos()
+	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * 4.85 + Vector3(0.0, 0.24, 0.0)
-	var dive_end_pos := dir * 2.48 + Vector3(0.0, 0.04, 0.0)
+	var aligned_pos := dir * (globe_r + 3.05) + Vector3(0.0, 0.28, 0.0)
+	var dive_end_pos := dir * (globe_r + 0.55) + Vector3(0.0, 0.05, 0.0)
 	var cam_pos := aligned_pos.lerp(dive_end_pos, ease_in)
 	var look_target := (dest_pos * 0.28).lerp(dest_pos * 0.78, ease_in)
 	_globe_ref.call("set_travel_camera_override", true, cam_pos, look_target)

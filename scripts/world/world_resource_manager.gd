@@ -899,6 +899,46 @@ func _build_era_asset_paths(era_id: String) -> Array[String]:
 	var kits: Array = ERA_ENV_KITS.get(era_id, [])
 	for kit_p in kits:
 		paths.append(String(kit_p))
+	var reg_textures: Dictionary = {
+		"antika": [
+			"res://assets/textures/regional_env/egypt_sandstone_frieze_albedo.png",
+			"res://assets/textures/regional_env/egypt_sandstone_frieze_normal.png",
+			"res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png",
+			"res://assets/textures/regional_env/egypt_limestone_blocks_normal.png",
+			"res://assets/textures/regional_env/egypt_mudbrick_albedo.png",
+			"res://assets/textures/regional_env/egypt_mudbrick_normal.png",
+			"res://assets/textures/regional_env/egypt_nile_fertile_albedo.png",
+			"res://assets/textures/regional_env/egypt_nile_fertile_normal.png",
+			"res://assets/textures/regional_env/egypt_desert_sand_albedo.png",
+			"res://assets/textures/regional_env/egypt_desert_sand_normal.png",
+		],
+		"rim": [
+			"res://assets/textures/regional_env/rome_travertine_albedo.png",
+			"res://assets/textures/regional_env/rome_travertine_normal.png",
+			"res://assets/textures/regional_env/rome_marble_fluted_albedo.png",
+			"res://assets/textures/regional_env/rome_marble_fluted_normal.png",
+			"res://assets/textures/regional_env/rome_terracotta_roof_albedo.png",
+			"res://assets/textures/regional_env/rome_terracotta_roof_normal.png",
+			"res://assets/textures/regional_env/rome_brick_opus_albedo.png",
+			"res://assets/textures/regional_env/rome_brick_opus_normal.png",
+			"res://assets/textures/regional_env/rome_tuscan_grass_albedo.png",
+			"res://assets/textures/regional_env/rome_tuscan_grass_normal.png",
+		],
+		"stredovek": [
+			"res://assets/textures/regional_env/bohemia_masonry_albedo.png",
+			"res://assets/textures/regional_env/bohemia_masonry_normal.png",
+			"res://assets/textures/regional_env/bohemia_slate_roof_albedo.png",
+			"res://assets/textures/regional_env/bohemia_slate_roof_normal.png",
+		],
+		"prohibicia": [
+			"res://assets/textures/regional_env/chicago_artdeco_stone_albedo.png",
+			"res://assets/textures/regional_env/chicago_artdeco_stone_normal.png",
+			"res://assets/textures/regional_env/chicago_brick_facade_albedo.png",
+			"res://assets/textures/regional_env/chicago_brick_facade_normal.png",
+		],
+	}
+	for rt_path in reg_textures.get(era_id, []):
+		paths.append(String(rt_path))
 	return paths
 
 

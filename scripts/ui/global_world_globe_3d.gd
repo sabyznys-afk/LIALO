@@ -15,6 +15,7 @@ const Toon := preload("res://scripts/toon_style.gd")
 const GeographicLocator := preload("res://scripts/world/geographic_locator.gd")
 const CampaignRouteNetwork := preload("res://scripts/world/campaign_route_network.gd")
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
+const GlobeSpaceEnvironment := preload("res://scripts/world/globe_space_environment.gd")
 
 const SHADER_EARTH_PATH := "res://shaders/globe_earth.gdshader"
 const SHADER_ATMOS_PATH := "res://shaders/globe_atmosphere.gdshader"
@@ -24,12 +25,13 @@ const GLOBE_ALBEDO_TEX_PATH := "res://assets/maps/globe_woodcut_albedo.png"
 const GLOBE_MASK_TEX_PATH := "res://assets/maps/globe_woodcut_mask.png"
 const GLOBE_NORMAL_TEX_PATH := "res://assets/maps/globe_woodcut_normal.png"
 
-const GLOBE_RADIUS: float = 2.2
-const CLOUDS_RADIUS: float = 2.28
-const ATMOS_RADIUS: float = 2.38
-const CAM_DIST_MIN: float = 3.85
-const CAM_DIST_MAX: float = 8.8
-const CAM_DIST_DEFAULT: float = 6.15
+const GLOBE_RADIUS: float = 5.4
+const CLOUDS_RADIUS: float = 5.50
+const ATMOS_RADIUS: float = 5.66
+const CAM_DIST_MIN: float = 6.55
+const CAM_DIST_MAX: float = 14.5
+const CAM_DIST_DEFAULT: float = 10.15
+const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
 
 signal era_selected(era_id: String)
 signal era_enter_requested(era_id: String)
@@ -81,7 +83,7 @@ var _travel_marker_inst: MeshInstance3D
 var _beacons_mm: MultiMeshInstance3D
 var _beacon_tips_mm: MultiMeshInstance3D
 var _armillary_root: Node3D
-var _stars_mm: MultiMeshInstance3D
+var _space_env: GlobeSpaceEnvironment
 
 var _cam_yaw: float = 0.45
 var _cam_pitch: float = 0.55
@@ -192,38 +194,37 @@ func _build_3d_globe() -> void:
 	# Camera
 	_camera = Camera3D.new()
 	_camera.name = "GlobeCamera3D"
-	_camera.fov = 38.0
+	_camera.fov = 46.0
 	_camera.near = 0.1
-	_camera.far = 96.0
+	_camera.far = 140.0
 	_world_root.add_child(_camera)
 
 	# Lights (2 lights total, strictly within OpenGL 3.3 <= 7 limit)
 	_sun_light = DirectionalLight3D.new()
 	_sun_light.name = "GlobeSunLight"
-	_sun_light.light_color = Color(1.0, 0.92, 0.76)
-	_sun_light.light_energy = 1.50
+	_sun_light.light_color = Color(1.0, 0.92, 0.78)
+	_sun_light.light_energy = 1.54
 	_sun_light.shadow_enabled = false
-	_sun_light.look_at_from_position(Vector3(5.5, 4.5, 7.0), Vector3.ZERO, Vector3.UP)
+	_sun_light.look_at_from_position(Vector3(10.0, 8.0, 12.0), Vector3.ZERO, Vector3.UP)
 	_world_root.add_child(_sun_light)
 
 	_rim_light = OmniLight3D.new()
 	_rim_light.name = "GlobeRimLight"
 	_rim_light.light_color = Color(0.38, 0.62, 0.88)
-	_rim_light.light_energy = 0.82
-	_rim_light.omni_range = 20.0
-	_rim_light.position = Vector3(-5.8, -2.2, -4.8)
+	_rim_light.light_energy = 0.88
+	_rim_light.omni_range = 36.0
+	_rim_light.position = Vector3(-12.0, -5.0, -10.0)
 	_world_root.add_child(_rim_light)
 
-	# Deep-Space Celestial Backdrop Sphere + Multi-magnitude Starfield
+	# Deep-Space Celestial Backdrop Sphere + 10 Ambient Space Animation Systems
 	_build_space_backdrop()
-	_build_starfield()
 
-	# Earth Sphere (128x64 segments for crisp topographic mountain silhouette displacement)
+	# Earth Sphere (192x96 segments for massive curved limb & mountain relief)
 	var earth_sphere := SphereMesh.new()
 	earth_sphere.radius = GLOBE_RADIUS
 	earth_sphere.height = GLOBE_RADIUS * 2.0
-	earth_sphere.radial_segments = 128
-	earth_sphere.rings = 64
+	earth_sphere.radial_segments = 192
+	earth_sphere.rings = 96
 	_earth_mat = ShaderMaterial.new()
 	_earth_mat.shader = load(SHADER_EARTH_PATH)
 	var albedo_tex := _acquire_tex(GLOBE_ALBEDO_TEX_PATH)
@@ -242,15 +243,15 @@ func _build_3d_globe() -> void:
 	_earth_mesh_inst.material_override = _earth_mat
 	_world_root.add_child(_earth_mesh_inst)
 
-	# Dynamic Cloud Shell (radius 2.28) — clears smoothly as destinations unlock
+	# Dynamic Cloud Shell (radius 5.50) — dual-layer drift & unlock cloud parting
 	var cloud_sphere := SphereMesh.new()
 	cloud_sphere.radius = CLOUDS_RADIUS
 	cloud_sphere.height = CLOUDS_RADIUS * 2.0
-	cloud_sphere.radial_segments = 64
-	cloud_sphere.rings = 32
+	cloud_sphere.radial_segments = 96
+	cloud_sphere.rings = 48
 	_clouds_mat = ShaderMaterial.new()
 	_clouds_mat.shader = load(SHADER_CLOUDS_PATH)
-	_clouds_mat.set_shader_parameter("cloud_opacity", 0.28)
+	_clouds_mat.set_shader_parameter("cloud_opacity", 0.30)
 	for di in range(mini(5, _era_ids.size())):
 		var d_dir := GeographicLocator.get_region_vec3(_era_ids[di], 1.0).normalized()
 		_clouds_mat.set_shader_parameter("dest_dir_%d" % di, d_dir)
@@ -261,12 +262,12 @@ func _build_3d_globe() -> void:
 	_clouds_mesh_inst.material_override = _clouds_mat
 	_world_root.add_child(_clouds_mesh_inst)
 
-	# Sun-aware Atmosphere Fresnel Rim Shell (radius 2.38)
+	# Sun-aware Atmosphere Fresnel Rim Shell (radius 5.66)
 	var atmos_sphere := SphereMesh.new()
 	atmos_sphere.radius = ATMOS_RADIUS
 	atmos_sphere.height = ATMOS_RADIUS * 2.0
-	atmos_sphere.radial_segments = 64
-	atmos_sphere.rings = 32
+	atmos_sphere.radial_segments = 96
+	atmos_sphere.rings = 48
 	_atmos_mat = ShaderMaterial.new()
 	_atmos_mat.shader = load(SHADER_ATMOS_PATH)
 	_atmos_mesh_inst = MeshInstance3D.new()
@@ -275,7 +276,13 @@ func _build_3d_globe() -> void:
 	_atmos_mesh_inst.material_override = _atmos_mat
 	_world_root.add_child(_atmos_mesh_inst)
 
-	# Renaissance Brass Armillary Meridian Cradle
+	# Mount 10-System Layered Space Environment (aurora, shooting stars, showers, dust, celestials, solar pulse)
+	_space_env = GlobeSpaceEnvironment.new()
+	_space_env.name = "GlobeSpaceEnvironment"
+	_world_root.add_child(_space_env)
+	_space_env.setup(GLOBE_RADIUS, _space_mat, _earth_mat, _clouds_mat, _atmos_mat, _sun_light)
+
+	# Distant slender brass armillary arcs (do not dwarf massive planet)
 	_build_armillary_cradle()
 
 	# Geographically Routed Cartographic Ribbons (ImmediateMesh)
@@ -294,8 +301,8 @@ func _build_3d_globe() -> void:
 
 	# Animated 3D Brass Cartographic Nib Marker gliding along newly unlocked routes
 	var tm_mesh := SphereMesh.new()
-	tm_mesh.radius = 0.024
-	tm_mesh.height = 0.056
+	tm_mesh.radius = 0.048
+	tm_mesh.height = 0.112
 	tm_mesh.radial_segments = 4
 	tm_mesh.rings = 2
 	var tm_mat := StandardMaterial3D.new()
@@ -320,10 +327,10 @@ func _build_3d_globe() -> void:
 
 func _build_space_backdrop() -> void:
 	var dome := SphereMesh.new()
-	dome.radius = 44.0
-	dome.height = 88.0
-	dome.radial_segments = 36
-	dome.rings = 20
+	dome.radius = 74.0
+	dome.height = 148.0
+	dome.radial_segments = 48
+	dome.rings = 24
 	_space_mat = ShaderMaterial.new()
 	if ResourceLoader.exists(SHADER_SPACE_PATH):
 		_space_mat.shader = load(SHADER_SPACE_PATH)
@@ -341,20 +348,22 @@ func _build_armillary_cradle() -> void:
 	_world_root.add_child(_armillary_root)
 
 	var brass_mat := StandardMaterial3D.new()
-	brass_mat.albedo_color = Color(0.68, 0.50, 0.22)
+	brass_mat.albedo_color = Color(0.68, 0.50, 0.22, 0.72)
 	brass_mat.metallic = 0.78
 	brass_mat.roughness = 0.34
+	brass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	var bronze_mat := StandardMaterial3D.new()
-	bronze_mat.albedo_color = Color(0.46, 0.34, 0.16)
+	bronze_mat.albedo_color = Color(0.46, 0.34, 0.16, 0.62)
 	bronze_mat.metallic = 0.70
 	bronze_mat.roughness = 0.42
+	bronze_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	var meridian := TorusMesh.new()
-	meridian.inner_radius = GLOBE_RADIUS + 0.32
-	meridian.outer_radius = GLOBE_RADIUS + 0.37
-	meridian.rings = 64
-	meridian.ring_segments = 12
+	meridian.inner_radius = GLOBE_RADIUS + 0.88
+	meridian.outer_radius = GLOBE_RADIUS + 0.92
+	meridian.rings = 72
+	meridian.ring_segments = 10
 	var mer_inst := MeshInstance3D.new()
 	mer_inst.name = "ArmillaryMeridianRing"
 	mer_inst.mesh = meridian
@@ -364,10 +373,10 @@ func _build_armillary_cradle() -> void:
 	_armillary_root.add_child(mer_inst)
 
 	var horizon := TorusMesh.new()
-	horizon.inner_radius = GLOBE_RADIUS + 0.40
-	horizon.outer_radius = GLOBE_RADIUS + 0.45
-	horizon.rings = 64
-	horizon.ring_segments = 12
+	horizon.inner_radius = GLOBE_RADIUS + 1.04
+	horizon.outer_radius = GLOBE_RADIUS + 1.08
+	horizon.rings = 72
+	horizon.ring_segments = 10
 	var hor_inst := MeshInstance3D.new()
 	hor_inst.name = "ArmillaryHorizonRing"
 	hor_inst.mesh = horizon
@@ -377,55 +386,11 @@ func _build_armillary_cradle() -> void:
 	_armillary_root.add_child(hor_inst)
 
 
-func _build_starfield() -> void:
-	var star_count := 960
-	var star_mesh := SphereMesh.new()
-	star_mesh.radius = 0.052
-	star_mesh.height = 0.104
-	star_mesh.radial_segments = 6
-	star_mesh.rings = 4
-	var star_mat := StandardMaterial3D.new()
-	star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star_mat.vertex_color_use_as_albedo = true
-
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = star_mesh
-	mm.instance_count = star_count
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 13579
-	for i in range(star_count):
-		var lat := rad_to_deg(asin(rng.randf_range(-0.985, 0.985)))
-		var lon := rng.randf_range(-180.0, 180.0)
-		var dist := rng.randf_range(20.0, 38.0)
-		var pos := GeographicLocator.lat_lon_to_vec3(lat, lon, dist)
-		var mag := rng.randf()
-		var sc := rng.randf_range(0.32, 0.72) if mag < 0.80 else rng.randf_range(0.75, 1.45)
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sc), pos))
-		var temp := rng.randf()
-		var col: Color
-		if temp < 0.25:
-			col = Color(0.82, 0.90, 1.0, 0.85)  # Cool starlight
-		elif temp < 0.75:
-			col = Color(1.0, 0.95, 0.84, 0.88)  # Ivory starlight
-		else:
-			col = Color(1.0, 0.84, 0.56, 0.90)  # Warm antique gold star
-		mm.set_instance_color(i, col)
-
-	_stars_mm = MultiMeshInstance3D.new()
-	_stars_mm.name = "CosmicStarfield"
-	_stars_mm.multimesh = mm
-	_stars_mm.material_override = star_mat
-	_world_root.add_child(_stars_mm)
-
-
 func _build_surface_beacons() -> void:
 	var finial := CylinderMesh.new()
-	finial.top_radius = 0.012
-	finial.bottom_radius = 0.048
-	finial.height = 0.095
+	finial.top_radius = 0.022
+	finial.bottom_radius = 0.078
+	finial.height = 0.15
 	finial.radial_segments = 12
 	var b_mat := StandardMaterial3D.new()
 	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -438,8 +403,8 @@ func _build_surface_beacons() -> void:
 	mm.instance_count = _era_ids.size()
 
 	var tip_sphere := SphereMesh.new()
-	tip_sphere.radius = 0.024
-	tip_sphere.height = 0.048
+	tip_sphere.radius = 0.040
+	tip_sphere.height = 0.080
 	tip_sphere.radial_segments = 10
 	tip_sphere.rings = 6
 	var tip_mat := StandardMaterial3D.new()
@@ -454,11 +419,11 @@ func _build_surface_beacons() -> void:
 
 	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
-		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.046)
+		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.095)
 		var normal := pos.normalized()
 		var basis := GeographicLocator.get_tangent_basis(normal)
 		mm.set_instance_transform(i, Transform3D(basis, pos))
-		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.105)))
+		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.185)))
 		var sp := GeographicLocator.get_region_spec(eid)
 		var col: Color = sp.get("accent", LialoTheme.TEXT_GOLD)
 		mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
@@ -534,26 +499,26 @@ func _rebuild_chronology_arcs() -> void:
 		if draw_t <= 0.01:
 			continue
 
-		var pts := CampaignRouteNetwork.sample_route_points(rid, draw_t, GLOBE_RADIUS + 0.044, 0.024, 48)
+		var pts := CampaignRouteNetwork.sample_route_points(rid, draw_t, GLOBE_RADIUS + 0.095, 0.055, 56)
 		if pts.size() < 2:
 			continue
 
 		var col: Color
-		var edge_col := Color(0.08, 0.05, 0.03, 0.85)
-		var half_w := 0.013
+		var edge_col := Color(0.08, 0.05, 0.03, 0.88)
+		var half_w := 0.026
 		var dashed := false
 		match r_state:
 			CampaignRouteNetwork.RouteState.LOCKED:
-				col = Color(0.55, 0.44, 0.30, 0.38)
-				edge_col = Color(0.10, 0.07, 0.04, 0.30)
-				half_w = 0.0085
+				col = Color(0.55, 0.44, 0.30, 0.42)
+				edge_col = Color(0.10, 0.07, 0.04, 0.32)
+				half_w = 0.018
 				dashed = true
 			CampaignRouteNetwork.RouteState.COMPLETED:
-				col = Color(0.98, 0.80, 0.34, 0.94)
-				half_w = 0.016
+				col = Color(0.98, 0.80, 0.34, 0.96)
+				half_w = 0.032
 			_:
-				col = Color(0.92, 0.72, 0.30, 0.86)
-				half_w = 0.014
+				col = Color(0.92, 0.72, 0.30, 0.88)
+				half_w = 0.028
 
 		for st in range(pts.size() - 1):
 			if dashed and st % 2 == 1:
@@ -592,7 +557,7 @@ func _rebuild_chronology_arcs() -> void:
 				_route_imm.surface_add_vertex(v)
 
 		if is_animating_this and not pts.is_empty():
-			marker_pos = pts[pts.size() - 1] + pts[pts.size() - 1].normalized() * 0.02
+			marker_pos = pts[pts.size() - 1] + pts[pts.size() - 1].normalized() * 0.042
 			marker_visible = true
 
 	_route_imm.surface_end()
@@ -927,6 +892,34 @@ func get_selected_era_id() -> String:
 	return "antika"
 
 
+func get_globe_radius() -> float:
+	return GLOBE_RADIUS
+
+
+func get_space_environment() -> GlobeSpaceEnvironment:
+	return _space_env
+
+
+func orbit_scroll_step(steps: float) -> void:
+	_cam_yaw_target += deg_to_rad(steps * ORBIT_SCROLL_STEP_DEG)
+	if UiMotion.is_reduced_motion():
+		_cam_yaw = _cam_yaw_target
+		_update_camera_transform()
+
+
+func zoom_scroll_step(steps: float) -> void:
+	var alt_span := maxf(0.5, _cam_dist_target - GLOBE_RADIUS)
+	var step_dist := clampf(alt_span * 0.24, 0.32, 0.95)
+	_cam_dist_target = clampf(_cam_dist_target + steps * step_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	if UiMotion.is_reduced_motion():
+		_cam_dist = _cam_dist_target
+		_update_camera_transform()
+
+
+func get_camera_lon_deg() -> float:
+	return rad_to_deg(_cam_yaw_target)
+
+
 func get_destination_world_pos(era_id: String) -> Vector3:
 	return GeographicLocator.get_region_vec3(era_id, GLOBE_RADIUS)
 
@@ -1083,13 +1076,7 @@ func _process(delta: float) -> void:
 			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, clampf(delta * 8.0, 0.0, 1.0))
 
 	if _earth_mat != null:
-		_earth_mat.set_shader_parameter("time_sec", _anim_t)
-	if _clouds_mat != null:
-		_clouds_mat.set_shader_parameter("time_sec", _anim_t)
-	if _atmos_mat != null:
-		_atmos_mat.set_shader_parameter("time_sec", _anim_t)
-	if _space_mat != null:
-		_space_mat.set_shader_parameter("time_sec", _anim_t)
+		_earth_mat.set_shader_parameter("cam_altitude", maxf(0.3, _cam_dist - GLOBE_RADIUS))
 	if is_instance_valid(_bloom_rect) and _bloom_rect.visible:
 		_bloom_rect.color.a = _entry_bloom_alpha
 
@@ -1102,6 +1089,9 @@ func _process(delta: float) -> void:
 			_cam_pitch_target = clampf(_cam_pitch_target - jy * delta * 1.1, -1.15, 1.15)
 
 	_update_camera_transform()
+	if is_instance_valid(_space_env) and is_instance_valid(_sun_light):
+		var sun_dir := (_sun_light.global_position.normalized() if _sun_light.global_position.length_squared() > 0.01 else Vector3(0.55, 0.45, 0.70).normalized())
+		_space_env.step(delta, _anim_t, sun_dir)
 	_sync_pin_positions()
 	if is_instance_valid(_pins_canvas):
 		_pins_canvas.queue_redraw()
@@ -1147,7 +1137,7 @@ func _sync_pin_positions() -> void:
 	var cam_pos := _camera.global_position
 
 	for i in range(_era_ids.size()):
-		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.055)
+		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.105)
 		var pin_normal := world_p.normalized()
 		var cam_to_pin := (world_p - cam_pos).normalized()
 		var horizon_dot := cam_to_pin.dot(pin_normal)
@@ -1241,15 +1231,28 @@ func _gui_input(event: InputEvent) -> void:
 			_dragging = mb.pressed
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_cam_dist_target = clampf(_cam_dist_target - 0.45, CAM_DIST_MIN, CAM_DIST_MAX)
+			if mb.shift_pressed:
+				orbit_scroll_step(-1.0)
+			else:
+				zoom_scroll_step(-1.0)
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_cam_dist_target = clampf(_cam_dist_target + 0.45, CAM_DIST_MIN, CAM_DIST_MAX)
+			if mb.shift_pressed:
+				orbit_scroll_step(1.0)
+			else:
+				zoom_scroll_step(1.0)
+			accept_event()
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+			orbit_scroll_step(1.0)
+			accept_event()
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+			orbit_scroll_step(-1.0)
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
-		_cam_yaw_target -= mm.relative.x * 0.0065
-		_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0065, -1.15, 1.15)
+		var alt_ratio := clampf((_cam_dist - GLOBE_RADIUS) / maxf(0.5, CAM_DIST_DEFAULT - GLOBE_RADIUS), 0.32, 1.45)
+		_cam_yaw_target -= mm.relative.x * 0.0046 * alt_ratio
+		_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0046 * alt_ratio, -1.15, 1.15)
 		accept_event()
 
 
@@ -1263,11 +1266,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_RIGHT or event.keycode == KEY_D or event.is_action_pressed("ui_right"):
 			_focus_era((_selected_idx + 1) % _era_ids.size(), true)
 			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_Q:
+			orbit_scroll_step(-1.0)
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_E:
+			orbit_scroll_step(1.0)
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_UP or event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
-			_cam_dist_target = clampf(_cam_dist_target - 0.55, CAM_DIST_MIN, CAM_DIST_MAX)
+			zoom_scroll_step(-1.0)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_DOWN or event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
-			_cam_dist_target = clampf(_cam_dist_target + 0.55, CAM_DIST_MIN, CAM_DIST_MAX)
+			zoom_scroll_step(1.0)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ENTER or event.keycode == KEY_SPACE or event.is_action_pressed("ui_accept"):
 			_try_enter_selected_era()

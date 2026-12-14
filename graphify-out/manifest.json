@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "docs/ai-studio/DECISION_LOG.md": {
-    "mtime": 1797269270.189487,
-    "seen": 1797269593.2946136,
-    "ast_hash": "9c8cd0fc0cd49aaca962b7d1a8880246",
+    "mtime": 1797273912.0235558,
+    "seen": 1797273939.4258957,
+    "ast_hash": "08363aafd9f13b3d1b6327e16324924a",
     "semantic_hash": ""
   },
   "docs/ai-studio/EXTERNAL_WORKFLOW_RESEARCH_REPORT.md": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "docs/ai-studio/PROJECT_CONTEXT.md": {
-    "mtime": 1797269270.040931,
-    "seen": 1797269593.2946258,
-    "ast_hash": "8b206d4cc45a9858ba328e8d458c5aae",
+    "mtime": 1797273911.964405,
+    "seen": 1797273939.4259112,
+    "ast_hash": "46ff3c5aec3ae06f01b1c421c065d656",
     "semantic_hash": ""
   },
   "docs/ai-studio/SETUP_FOR_TEAMMATES.md": {
@@ -8748,9 +8748,9 @@
     "semantic_hash": ""
   },
   "tools/blender_build_campaign_env_kits.py": {
-    "mtime": 1797262618.0980818,
-    "seen": 1797269593.2943168,
-    "ast_hash": "0760c66a4da210044467f5a4be495a7a",
+    "mtime": 1797273244.157469,
+    "seen": 1797273939.4254713,
+    "ast_hash": "05f11a440ea2e903228108381975659e",
     "semantic_hash": ""
   },
   "tools/build_art_review_expansion.py": {
@@ -8814,9 +8814,9 @@
     "semantic_hash": ""
   },
   "tools/generate_globe_cartography.py": {
-    "mtime": 1797268169.7329433,
-    "seen": 1797269593.2944024,
-    "ast_hash": "ebb58f3453cc146b8f2e434f85578b25",
+    "mtime": 1797273617.727257,
+    "seen": 1797273939.4255614,
+    "ast_hash": "732ed3b7e6eb41a9e80347c5fb5e8e20",
     "semantic_hash": ""
   },
   "tools/generate_loading_fallback_art.py": {
@@ -10092,21 +10092,21 @@
     "semantic_hash": ""
   },
   "assets/maps/globe_woodcut_albedo.png": {
-    "mtime": 1797268188.428587,
-    "seen": 1797269593.2954195,
-    "ast_hash": "862d9cd6f9724beac782d324bdeec2dc",
+    "mtime": 1797273683.035447,
+    "seen": 1797273939.4270859,
+    "ast_hash": "925c16449a45326cfdaef857aae0888d",
     "semantic_hash": ""
   },
   "assets/maps/globe_woodcut_mask.png": {
-    "mtime": 1797268189.9475913,
-    "seen": 1797269593.2954204,
-    "ast_hash": "ccaac972740e281c25f7bdfdbb35ce64",
+    "mtime": 1797273687.8963919,
+    "seen": 1797273939.4270878,
+    "ast_hash": "fd7bbb11cd5c9f6031958663cb9da9af",
     "semantic_hash": ""
   },
   "assets/maps/globe_woodcut_normal.png": {
-    "mtime": 1797268190.271338,
-    "seen": 1797269593.2954211,
-    "ast_hash": "638bc5eef0f5bdb820c8cfbbc821ac28",
+    "mtime": 1797273690.1871185,
+    "seen": 1797273939.42709,
+    "ast_hash": "9771efbfe55b22118506884db316e7fe",
     "semantic_hash": ""
   },
   "assets/maps/terrain_antika.png": {
@@ -12903,6 +12903,384 @@
     "mtime": 1797262546.0056381,
     "seen": 1797269593.2974012,
     "ast_hash": "36cd49e219735661abd68eb3e30c3a0e",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul_perf.json": {
+    "mtime": 1797273771.021324,
+    "seen": 1797273939.4253893,
+    "ast_hash": "77534d3983a79f07426d9d7a7f756324",
+    "semantic_hash": ""
+  },
+  "tools/generate_regional_env_textures.py": {
+    "mtime": 1797273279.1355631,
+    "seen": 1797273939.425573,
+    "ast_hash": "b806cf0d0538a07c2df532314d91e3cd",
+    "semantic_hash": ""
+  },
+  "reports/CAMPAIGN_VISUAL_OVERHAUL_REPORT.md": {
+    "mtime": 1797273911.8898127,
+    "seen": 1797273939.4261756,
+    "ast_hash": "d5f96f30b7b382cdfee023d6126890e8",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/bohemia_masonry_albedo.png": {
+    "mtime": 1797273389.611048,
+    "seen": 1797273939.4281092,
+    "ast_hash": "dbe066ec17536d37753c3b485dc92a83",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/bohemia_masonry_normal.png": {
+    "mtime": 1797273389.6755614,
+    "seen": 1797273939.428112,
+    "ast_hash": "62c38497a68c7d660e54b68dbd8be59e",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/bohemia_slate_roof_albedo.png": {
+    "mtime": 1797273389.8703122,
+    "seen": 1797273939.4281144,
+    "ast_hash": "b8c1817ef9201ba3f80817eb9704ef1f",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/bohemia_slate_roof_normal.png": {
+    "mtime": 1797273389.9414198,
+    "seen": 1797273939.4281166,
+    "ast_hash": "0d64bb999e70e5cc674acf63bdab5c69",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/chicago_artdeco_stone_albedo.png": {
+    "mtime": 1797273390.1653216,
+    "seen": 1797273939.4281185,
+    "ast_hash": "4b53b0306b5aa363de80296cb132f583",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/chicago_artdeco_stone_normal.png": {
+    "mtime": 1797273390.235219,
+    "seen": 1797273939.4281206,
+    "ast_hash": "c2b9623fb0922ebbc7ff516a93bbe748",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/chicago_brick_facade_albedo.png": {
+    "mtime": 1797273390.4124243,
+    "seen": 1797273939.428123,
+    "ast_hash": "981e55827a67cdd6c6c015bc82030301",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/chicago_brick_facade_normal.png": {
+    "mtime": 1797273390.4821622,
+    "seen": 1797273939.4281251,
+    "ast_hash": "91341f1468f660acd570677e98f22bc4",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_desert_sand_albedo.png": {
+    "mtime": 1797273383.8296459,
+    "seen": 1797273939.4281275,
+    "ast_hash": "1386dbafdd52e888bf77a0d900ae500a",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_desert_sand_normal.png": {
+    "mtime": 1797273384.2148912,
+    "seen": 1797273939.4281294,
+    "ast_hash": "7ac566cbbc60f6c0f56f0a0a4d6296eb",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_limestone_blocks_albedo.png": {
+    "mtime": 1797273381.2940626,
+    "seen": 1797273939.4281318,
+    "ast_hash": "76c376471db40d560e53bc75095a6e94",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_limestone_blocks_normal.png": {
+    "mtime": 1797273381.362357,
+    "seen": 1797273939.4281344,
+    "ast_hash": "fdf2a54c5d5c0fd91547076938a8ccb5",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_mudbrick_albedo.png": {
+    "mtime": 1797273381.5880787,
+    "seen": 1797273939.4281363,
+    "ast_hash": "bce4ba7553bc17a74cc6d1497e37860f",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_mudbrick_normal.png": {
+    "mtime": 1797273381.676124,
+    "seen": 1797273939.4281385,
+    "ast_hash": "8ebaf961002f78be8ef1e6c71216d631",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_nile_fertile_albedo.png": {
+    "mtime": 1797273384.5580971,
+    "seen": 1797273939.4281406,
+    "ast_hash": "81a3d93da30544d714a441fdd6751c3b",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_nile_fertile_normal.png": {
+    "mtime": 1797273384.890725,
+    "seen": 1797273939.4281425,
+    "ast_hash": "e2bc6bac9454571797b7b4843d89abf9",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_sandstone_frieze_albedo.png": {
+    "mtime": 1797273382.0055652,
+    "seen": 1797273939.4281445,
+    "ast_hash": "f07b63bae95c5215aac9a370bf163eaf",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/egypt_sandstone_frieze_normal.png": {
+    "mtime": 1797273382.3974068,
+    "seen": 1797273939.4281464,
+    "ast_hash": "0a1c2b0958d67e84daf2f4450f0cdc81",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_brick_opus_albedo.png": {
+    "mtime": 1797273386.1937463,
+    "seen": 1797273939.4281483,
+    "ast_hash": "2fd7209b896ff42f96e33c6242a667bd",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_brick_opus_normal.png": {
+    "mtime": 1797273386.2864444,
+    "seen": 1797273939.4281497,
+    "ast_hash": "d935a0ce1ff9231495c1e4e45fdc2c84",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_marble_fluted_albedo.png": {
+    "mtime": 1797273386.6390238,
+    "seen": 1797273939.4281516,
+    "ast_hash": "38b88c0a8809e501e3d2c8a273019ce6",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_marble_fluted_normal.png": {
+    "mtime": 1797273386.8353002,
+    "seen": 1797273939.428153,
+    "ast_hash": "f3a4870e6678b75f740cd48810e13ece",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_terracotta_roof_albedo.png": {
+    "mtime": 1797273387.3670337,
+    "seen": 1797273939.4281554,
+    "ast_hash": "074d464e08421b803182875c50b81277",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_terracotta_roof_normal.png": {
+    "mtime": 1797273387.5077677,
+    "seen": 1797273939.4281573,
+    "ast_hash": "5449b18970e275878d15e7f11df1a9c3",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_travertine_albedo.png": {
+    "mtime": 1797273385.9095056,
+    "seen": 1797273939.4281595,
+    "ast_hash": "91f9496fdf5db4b43a71e233f398388e",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_travertine_normal.png": {
+    "mtime": 1797273385.9664693,
+    "seen": 1797273939.428162,
+    "ast_hash": "7d5c2d081edb4bbf12fde64c3c4d479d",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_tuscan_grass_albedo.png": {
+    "mtime": 1797273387.8562474,
+    "seen": 1797273939.428164,
+    "ast_hash": "d31dd8ed8ef30076422ca1eb8f01655e",
+    "semantic_hash": ""
+  },
+  "assets/textures/regional_env/rome_tuscan_grass_normal.png": {
+    "mtime": 1797273389.3987968,
+    "seen": 1797273939.4281662,
+    "ast_hash": "3b6c788e263fde55b3decca7dc3f478a",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/01_globe_massive_overview.png": {
+    "mtime": 1797273748.8434489,
+    "seen": 1797273939.429497,
+    "ast_hash": "826860c11911b183a7cf38afd8385ffc",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/02_globe_zoom_mediterranean.png": {
+    "mtime": 1797273750.7196114,
+    "seen": 1797273939.4294999,
+    "ast_hash": "05e82010b99c5eb99db8ea61a74d0fa4",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/03_globe_zoom_extreme_coastline.png": {
+    "mtime": 1797273752.7995985,
+    "seen": 1797273939.429502,
+    "ast_hash": "836243c1d6c21a7bb485d8cddc88398b",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/04_globe_orbit_5scroll_asia.png": {
+    "mtime": 1797273754.6272285,
+    "seen": 1797273939.4295042,
+    "ast_hash": "ac2764a4e640332e750c039cdb1bd826",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/05_globe_space_meteor_aurora.png": {
+    "mtime": 1797273756.2920132,
+    "seen": 1797273939.4295063,
+    "ast_hash": "b26a18ba6fe1de4d0cd949c924086e53",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/06_region_egypt_overview.png": {
+    "mtime": 1797273758.6169825,
+    "seen": 1797273939.4295084,
+    "ast_hash": "7e5dd27af51d2512f431eafba8de3aed",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/07_region_egypt_closeup.png": {
+    "mtime": 1797273759.9011073,
+    "seen": 1797273939.4295108,
+    "ast_hash": "5dd581fc0bfbde248d284ac09c3f9040",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/08_region_rome_overview.png": {
+    "mtime": 1797273762.988629,
+    "seen": 1797273939.4295127,
+    "ast_hash": "e27c192fd39f8a1bd47a686a76adb098",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/09_region_rome_closeup.png": {
+    "mtime": 1797273764.4022443,
+    "seen": 1797273939.4295151,
+    "ast_hash": "a916d3c33913c2fc99e43e9649ee60cc",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/10_region_bohemia.png": {
+    "mtime": 1797273766.6878636,
+    "seen": 1797273939.429517,
+    "ast_hash": "b79c178cbd00b3fae1b197fa854cd947",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/11_region_caribbean.png": {
+    "mtime": 1797273768.6944501,
+    "seen": 1797273939.4295194,
+    "ast_hash": "f3b7aead6108dee54951cdb4febc86de",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1366x768/12_region_chicago.png": {
+    "mtime": 1797273770.7493167,
+    "seen": 1797273939.429521,
+    "ast_hash": "a24280855d85726ea26bc160795c527c",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/01_globe_massive_overview.png": {
+    "mtime": 1797273748.4860313,
+    "seen": 1797273939.4295232,
+    "ast_hash": "dcdd11a059f2cbbca28edd73ad081771",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/02_globe_zoom_mediterranean.png": {
+    "mtime": 1797273750.2403007,
+    "seen": 1797273939.429525,
+    "ast_hash": "4f46005ea7a0ea38e2f8d4713e96f216",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/03_globe_zoom_extreme_coastline.png": {
+    "mtime": 1797273752.3523467,
+    "seen": 1797273939.429527,
+    "ast_hash": "af60514b327b2d1b2aa58b11986fff7d",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/04_globe_orbit_5scroll_asia.png": {
+    "mtime": 1797273754.2340581,
+    "seen": 1797273939.4295292,
+    "ast_hash": "218dde38acc161613d9684724c96970e",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/05_globe_space_meteor_aurora.png": {
+    "mtime": 1797273755.9381423,
+    "seen": 1797273939.4295309,
+    "ast_hash": "14f235c9bdceeb2a8a5f77bfc123a95c",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/06_region_egypt_overview.png": {
+    "mtime": 1797273758.1601026,
+    "seen": 1797273939.4295332,
+    "ast_hash": "55ac96b03b59652246b7f32240b5dc6c",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/07_region_egypt_closeup.png": {
+    "mtime": 1797273759.4751394,
+    "seen": 1797273939.4295352,
+    "ast_hash": "3ab68994b176fe1892cc276ba1d04d83",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/08_region_rome_overview.png": {
+    "mtime": 1797273762.4871933,
+    "seen": 1797273939.4295373,
+    "ast_hash": "11f3b93b1cea312de815b71947233e66",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/09_region_rome_closeup.png": {
+    "mtime": 1797273763.9279172,
+    "seen": 1797273939.4295394,
+    "ast_hash": "792ea874156efb4cfd559e14086afd34",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/10_region_bohemia.png": {
+    "mtime": 1797273766.2147045,
+    "seen": 1797273939.429541,
+    "ast_hash": "a4cdaf95c75dfaad7c3dc1b06ea6fa49",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/11_region_caribbean.png": {
+    "mtime": 1797273768.2812047,
+    "seen": 1797273939.429543,
+    "ast_hash": "e2fd730c0ab31d323bc43f92e4a75073",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/after/1920x1080/12_region_chicago.png": {
+    "mtime": 1797273770.275044,
+    "seen": 1797273939.4295447,
+    "ast_hash": "3a69ae3fbf0b3ce11be55846d88dc628",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/01_globe_overview.png": {
+    "mtime": 1797268842.514326,
+    "seen": 1797273939.4295466,
+    "ast_hash": "05525378fc0a1192cf3b33dd32ef80c4",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/02_globe_terrain_closeup.png": {
+    "mtime": 1797268843.4276865,
+    "seen": 1797273939.4295485,
+    "ast_hash": "aac3f35b0dfafd1c0531027f4e4ccabd",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/03_globe_americas_closeup.png": {
+    "mtime": 1797268846.0093558,
+    "seen": 1797273939.4295506,
+    "ast_hash": "29e777ce12462f1c7e61768e9036033f",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/05_region_egypt.png": {
+    "mtime": 1797268849.7837222,
+    "seen": 1797273939.4295526,
+    "ast_hash": "b8cbb3eb23f7588948d1fb4f129dadc3",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/06_region_rome.png": {
+    "mtime": 1797268851.7886486,
+    "seen": 1797273939.4295547,
+    "ast_hash": "62aaca8eeb978eb1f1e6e9fcbde64940",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/07_region_bohemia.png": {
+    "mtime": 1797268856.4151454,
+    "seen": 1797273939.4295568,
+    "ast_hash": "57d01861ec47c0f9ede40d4b266e51d2",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/08_region_caribbean.png": {
+    "mtime": 1797268860.0714717,
+    "seen": 1797273939.4295585,
+    "ast_hash": "c20fb4d878e507e43eef8892213c6864",
+    "semantic_hash": ""
+  },
+  "reports/campaign_visual_overhaul/before/09_region_chicago.png": {
+    "mtime": 1797268861.84639,
+    "seen": 1797273939.4295607,
+    "ast_hash": "1535a7850ffac5ec158d8eef2ae68d4f",
     "semantic_hash": ""
   }
 }

@@ -2,17 +2,16 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never;
 
 uniform float time_sec = 0.0;
-uniform float cloud_opacity = 0.28;
+uniform float cloud_opacity = 0.30;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
-uniform vec3 cloud_tint = vec3(0.96, 0.91, 0.81);
-uniform vec3 cloud_shadow_tint = vec3(0.34, 0.36, 0.44);
+uniform vec3 cloud_tint = vec3(0.97, 0.93, 0.84);
+uniform vec3 cloud_shadow_tint = vec3(0.30, 0.34, 0.44);
 uniform vec3 dest_dir_0 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_1 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_2 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_3 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_4 = vec3(0.0, 0.0, 1.0);
 
-// 1.0 = destination unlocked (clouds parted gently), 0.0 = locked (storm shroud covers region)
 uniform float dest_unlock_0 = 1.0;
 uniform float dest_unlock_1 = 0.0;
 uniform float dest_unlock_2 = 0.0;
@@ -39,11 +38,11 @@ float noise3(vec3 p) {
 	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
 	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
 	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-	float nx00 = mix(n000, n100, f.x);
-	float nx10 = mix(n010, n110, f.x);
-	float nx01 = mix(n001, n101, f.x);
-	float nx11 = mix(n011, n111, f.x);
-	return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+	return mix(
+		mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+		f.z
+	);
 }
 
 float fbm3(vec3 p) {
@@ -63,41 +62,48 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(v_local_pos);
-	float drift = time_sec * 0.022;
-	float c = cos(drift);
-	float s = sin(drift);
-	vec3 rot_n = vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c);
+	// Dual-layer cloud advection matching globe_earth.gdshader cloud shadows
+	float drift1 = time_sec * 0.022;
+	float c1 = cos(drift1);
+	float s1 = sin(drift1);
+	vec3 rot1 = vec3(n.x * c1 - n.z * s1, n.y, n.x * s1 + n.z * c1);
 
-	float bands = fbm3(vec3(rot_n.x * 3.1, rot_n.y * 5.2, rot_n.z * 3.1));
-	float detail = fbm3(rot_n * 7.5 + vec3(1.7, 0.4, 2.9));
-	float wisp = smoothstep(0.46, 0.78, bands * 0.74 + detail * 0.26);
+	float drift2 = time_sec * 0.036;
+	float c2_r = cos(drift2);
+	float s2_r = sin(drift2);
+	vec3 rot2 = vec3(n.x * c2_r - n.z * s2_r, n.y, n.x * s2_r + n.z * c2_r);
 
-	// Unlocked destinations gently clear clouds (~10 deg); locked destinations retain atmospheric cloud shroud
-	float c0 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_0)));
-	float c1 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_1)));
-	float c2 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_2)));
-	float c3 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_3)));
-	float c4 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_4)));
+	float bands = fbm3(vec3(rot1.x * 3.4, rot1.y * 5.6, rot1.z * 3.4));
+	float cirrus = fbm3(rot2 * 6.8 + vec3(2.1, 0.7, 3.4));
+	float breath = 0.94 + 0.06 * sin(time_sec * 0.35 + n.y * 2.5);
+	float wisp = smoothstep(0.44, 0.76, bands * 0.64 + cirrus * 0.36) * breath;
 
-	float clear_mul = mix(1.0, c0, dest_unlock_0)
-		* mix(1.0, c1, dest_unlock_1)
-		* mix(1.0, c2, dest_unlock_2)
-		* mix(1.0, c3, dest_unlock_3)
-		* mix(1.0, c4, dest_unlock_4);
+	// Unlocked destinations clear clouds softly (~10 deg); locked regions keep storm veil
+	float dc0 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_0)));
+	float dc1 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_1)));
+	float dc2 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_2)));
+	float dc3 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_3)));
+	float dc4 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_4)));
 
-	float lock_boost = (1.0 - c0) * (1.0 - dest_unlock_0)
-		+ (1.0 - c1) * (1.0 - dest_unlock_1)
-		+ (1.0 - c2) * (1.0 - dest_unlock_2)
-		+ (1.0 - c3) * (1.0 - dest_unlock_3)
-		+ (1.0 - c4) * (1.0 - dest_unlock_4);
+	float clear_mul = mix(1.0, dc0, dest_unlock_0)
+		* mix(1.0, dc1, dest_unlock_1)
+		* mix(1.0, dc2, dest_unlock_2)
+		* mix(1.0, dc3, dest_unlock_3)
+		* mix(1.0, dc4, dest_unlock_4);
+
+	float lock_boost = (1.0 - dc0) * (1.0 - dest_unlock_0)
+		+ (1.0 - dc1) * (1.0 - dest_unlock_1)
+		+ (1.0 - dc2) * (1.0 - dest_unlock_2)
+		+ (1.0 - dc3) * (1.0 - dest_unlock_3)
+		+ (1.0 - dc4) * (1.0 - dest_unlock_4);
 	lock_boost = clamp(lock_boost, 0.0, 1.0);
 
 	float polar_fade = 1.0 - smoothstep(0.75, 0.95, abs(n.y)) * 0.55;
 	float day_lit = smoothstep(-0.30, 0.55, dot(n, normalize(sun_dir)));
 	vec3 col = mix(cloud_shadow_tint, cloud_tint, 0.28 + 0.72 * day_lit);
-	col = mix(col, vec3(0.48, 0.44, 0.39), lock_boost * 0.38);
+	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
 
-	float alpha_base = max(wisp * cloud_opacity, lock_boost * (0.42 + 0.24 * bands));
+	float alpha_base = max(wisp * cloud_opacity, lock_boost * (0.40 + 0.24 * bands));
 	ALBEDO = col;
 	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.85);
 }

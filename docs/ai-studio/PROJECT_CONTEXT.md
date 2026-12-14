@@ -1,10 +1,11 @@
 # LIALO — Project Context Snapshot
 
 **Last Updated:** 2026-12-14  
-**Active Version:** `World, Globe, Character & Extreme Performance Overhaul` (`integration/world-globe-char-perf-overhaul`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
+**Active Version:** `Campaign Visual Quality Overhaul` (`feat/campaign-visual-quality-overhaul` aboard `integration/world-globe-char-perf-overhaul`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
 **Branches:**
 - `main` (`186cbc0`): production `v0.5.1` baseline
-- `integration/world-globe-char-perf-overhaul`: unified integration combining latest `main`, upgraded 3D Globe + `CampaignRouteNetwork`, non-blocking `SceneLoadingCoordinator` + `WorldResourceManager`, and opt-in Option C 3D characters (Theodoric & Capone)
+- `integration/world-globe-char-perf-overhaul`: unified integration combining latest `main`, 3D Globe + `CampaignRouteNetwork`, non-blocking `SceneLoadingCoordinator` + `WorldResourceManager`, and opt-in Option C 3D characters
+- `feat/campaign-visual-quality-overhaul`: massive `5.4`-radius globe with 4K Natural Earth 50m SDF cartography, `GlobeSpaceEnvironment` 10-layer ambient FX, 28 seamless `512×512` woodcut PBR regional textures, triplanar normal terrain, and high-detail multi-material Egypt/Rome Blender 5.3 architecture kits
 - `future-update`: parallel friend-contributed MP/Steam work queued for post-`v0.5.0` (`FR-004`–`FR-006`)
 
 ---
@@ -27,7 +28,7 @@
 | Domain | Key Scripts | Verified Scale |
 | :--- | :--- | :--- |
 | **Combat & Scoring** | `battle_table_3d.gd`, `scoring_engine.gd`, `scripts/battle/battle_rules_engine.gd`, `encounter_integrity_resolver.gd`, `encounter_rules_engine.gd` | *Prší* suits/ranks, multi-card combos/slams, Knight/Mage/Thief/Merchant classes, Heart HP, 17 encounter rules |
-| **Campaign, Globe & Routes** | `lialo_catalog.gd`, `scripts/ui/global_world_globe_3d.gd`, `scripts/world/{campaign_world_system,campaign_route_network,globe_travel_transition,geographic_locator}.gd`, `scripts/campaign/*.gd` | 5 Eras, 20 stops, 12 side contracts, 14 tavern events, 5 factions, `CampaignRouteNetwork` (`revealed_routes` & `visited_eras` in v3 save), Natural Earth relief + space sky + storm parting, Act VI + 3 endings, 27 comics |
+| **Campaign, Globe & Routes** | `lialo_catalog.gd`, `scripts/ui/{global_world_globe_3d,regional_env_diorama_25d}.gd`, `scripts/world/{campaign_world_system,campaign_route_network,globe_travel_transition,geographic_locator,globe_space_environment}.gd`, `scripts/campaign/*.gd` | 5 Eras, 20 stops, 12 contracts, 14 tavern events, 5 factions, `CampaignRouteNetwork` (`revealed_routes` & `visited_eras` + Catmull-Rom sphere arcs), massive `R=5.4` globe + 4K Natural Earth SDF coastlines + 10-system space FX, 28 `512×512` PBR textures & 25 Blender 5.3 kits, Act VI + 3 endings, 27 comics |
 | **Tutorial & Deck Builder** | `scripts/tutorial/tutorial_director.gd`, `scripts/ui/tutorial_academy_modal.gd`, `scripts/ui/deck_builder_panel.gd` | 4 interactive lessons + clean `PRACTICE_DUEL` against Theodoric; 3-pillar Deck Builder with presets |
 | **Multiplayer** | `scripts/mp/{mp_authority,mp_network,mp_transport,mp_battle_table_3d,mp_lobby_overlay,mp_config,mp_history}.gd` | FFA, 2v2 Pact, King of the Table, Co-op Seal Raid; `LIALO://` invite URI; LAN/VPN ready |
 | **Art, 2.5D/3D & VFX** | `scripts/battle/{character_rig_3d,character_renaissance_rig,character_motion_profiles,era_environment_director,tavern_scene_builder,tavern_reality_shift}.gd`, `toon_style.gd`, `fx_lib.gd`, `cinematic_director.gd`, `camera_recoil_spring.gd` | 29 `2.5D` character rigs (`768×1024` 4-layer) + opt-in Option C 3D rigs (`theodoric`, `prohibicia_capone` via `WorldResourceManager`), 53 cards (`540×810`), 5 era lighting/prop profiles |

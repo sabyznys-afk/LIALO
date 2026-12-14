@@ -144,7 +144,23 @@ static func sample_route_points(
 				break
 			acc += ll_len
 		var lift := sin(u * PI) * arc_lift
-		var pt := GeographicLocator.slerp_surface(leg_vecs[seg_idx], leg_vecs[seg_idx + 1], local_t, base_radius + lift)
+		var p1 := leg_vecs[seg_idx]
+		var p2 := leg_vecs[seg_idx + 1]
+		var p0 := leg_vecs[maxi(0, seg_idx - 1)]
+		var p3 := leg_vecs[mini(leg_vecs.size() - 1, seg_idx + 2)]
+		if seg_idx == 0 and leg_vecs.size() >= 2:
+			p0 = (p1 * 2.0 - p2).normalized()
+		if seg_idx + 1 >= leg_vecs.size() - 1 and leg_vecs.size() >= 2:
+			p3 = (p2 * 2.0 - p1).normalized()
+		var t2 := local_t * local_t
+		var t3 := t2 * local_t
+		var cr := 0.5 * (
+			(2.0 * p1)
+			+ (-p0 + p2) * local_t
+			+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+			+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+		)
+		var pt := cr.normalized() * (base_radius + lift)
 		out.append(pt)
 	return out
 
