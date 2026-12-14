@@ -41,6 +41,7 @@ const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
 const TutorialAcademyModalScript := preload("res://scripts/ui/tutorial_academy_modal.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const GlobalCampaignAtlas2DScript := preload("res://scripts/ui/global_campaign_atlas_2d.gd")
+const CampaignWorldSystemScript := preload("res://scripts/world/campaign_world_system.gd")
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const MusicDirectorScript := preload("res://scripts/core/music_director.gd")
 
@@ -314,6 +315,10 @@ var _global_atlas_2d_inst: Control = null
 var global_atlas_2d: Control:
 	get:
 		return _ensure_global_atlas_2d()
+var _campaign_world_system_inst: CampaignWorldSystem = null
+var campaign_world_system: CampaignWorldSystem:
+	get:
+		return _ensure_campaign_world_system()
 var _pirate_ocean_map_3d_inst: PirateOceanMap3D = null
 var pirate_ocean_map_3d: PirateOceanMap3D:
 	get:
@@ -1361,6 +1366,51 @@ func _ensure_world_3d() -> void:
 	_refresh_era_storm_clouds()
 
 
+func _ensure_campaign_world_system() -> CampaignWorldSystem:
+	if is_instance_valid(_campaign_world_system_inst):
+		return _campaign_world_system_inst
+	var region_parent: Node = hud_3d_control.get_parent() if hud_3d_control != null else self
+	var cws := CampaignWorldSystemScript.new()
+	region_parent.add_child(cws)
+	var g: Control = cws.mount_globe(region_parent)
+	cws.mount_travel_transition(region_parent)
+	g.era_selected.connect(func(e_id: String) -> void:
+		for i in range(ERAS_DATA.size()):
+			if str(ERAS_DATA[i].get("id", "")) == e_id:
+				selected_era_idx = i
+				break
+	)
+	g.era_enter_requested.connect(func(e_id: String) -> void:
+		_play_sfx("ui_click")
+		var lang_code := str(game_options.get("language", "en"))
+		cws.begin_travel_to_region(e_id, lang_code, func(target_era_id: String) -> void:
+			_open_region_map(target_era_id)
+		)
+	)
+	g.back_to_lobby_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		cws.cancel_active_travel()
+		_switch_to(ScreenState.MAIN_MENU)
+	)
+	g.deck_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		if map_btn_deck != null:
+			map_btn_deck.emit_signal("pressed")
+		else:
+			_open_collection_modal(0)
+	)
+	g.shop_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		_open_shop_modal(false)
+	)
+	g.codex_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		open_chapter_navigator_modal()
+	)
+	_campaign_world_system_inst = cws
+	return _campaign_world_system_inst
+
+
 func _ensure_global_atlas_2d() -> Control:
 	if is_instance_valid(_global_atlas_2d_inst):
 		return _global_atlas_2d_inst
@@ -1428,6 +1478,11 @@ func _ensure_regional_map_25d() -> RegionalMap25D:
 	rm.tavern_event_requested.connect(func(e_id: String) -> void:
 		open_tavern_event_for_era(e_id)
 	)
+	if rm.has_signal("codex_requested"):
+		rm.codex_requested.connect(func() -> void:
+			_play_sfx("ui_click")
+			open_chapter_navigator_modal()
+		)
 	region_parent.add_child(rm)
 	_regional_map_25d_inst = rm
 	return _regional_map_25d_inst
@@ -1459,6 +1514,11 @@ func _ensure_pirate_ocean_map_3d() -> PirateOceanMap3D:
 	pm.tavern_event_requested.connect(func(e_id: String) -> void:
 		open_tavern_event_for_era(e_id)
 	)
+	if pm.has_signal("codex_requested"):
+		pm.codex_requested.connect(func() -> void:
+			_play_sfx("ui_click")
+			open_chapter_navigator_modal()
+		)
 	region_parent.add_child(pm)
 	_pirate_ocean_map_3d_inst = pm
 	return _pirate_ocean_map_3d_inst
@@ -1671,10 +1731,13 @@ func _switch_to(next_state: ScreenState) -> void:
 	if is_instance_valid(cam_3d):
 		cam_3d.current = false
 	if in_map:
-		var ga: Control = _ensure_global_atlas_2d()
-		ga.call("open_atlas", run_profile, str(game_options.get("language", "en")), selected_era_idx)
-		ga.process_mode = Node.PROCESS_MODE_INHERIT
-	elif is_instance_valid(_global_atlas_2d_inst):
+		var cws := _ensure_campaign_world_system()
+		cws.open_globe(run_profile, str(game_options.get("language", "en")), selected_era_idx)
+	elif is_instance_valid(_campaign_world_system_inst):
+		_campaign_world_system_inst.close_globe()
+		if not in_region:
+			_campaign_world_system_inst.cancel_active_travel()
+	if is_instance_valid(_global_atlas_2d_inst):
 		_global_atlas_2d_inst.visible = false
 		_global_atlas_2d_inst.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(_regional_map_25d_inst):
@@ -1687,6 +1750,8 @@ func _switch_to(next_state: ScreenState) -> void:
 		var oce_vis := in_region and active_region_era_id == "objavy"
 		_pirate_ocean_map_3d_inst.visible = oce_vis
 		_pirate_ocean_map_3d_inst.process_mode = Node.PROCESS_MODE_INHERIT if oce_vis else Node.PROCESS_MODE_DISABLED
+		if not oce_vis and _pirate_ocean_map_3d_inst.has_method("close_region"):
+			_pirate_ocean_map_3d_inst.close_region()
 	if is_instance_valid(world_env_node) and world_map_env != null:
 		world_env_node.environment = null
 		world_map_env.fog_enabled = false
@@ -9038,6 +9103,8 @@ func _apply_shadow_quality_all(sq: int) -> void:
 		peddler_stall_3d.apply_shadow_quality(q)
 	if is_instance_valid(_pirate_ocean_map_3d_inst) and _pirate_ocean_map_3d_inst.has_method("apply_shadow_quality"):
 		_pirate_ocean_map_3d_inst.apply_shadow_quality(q)
+	if is_instance_valid(_campaign_world_system_inst) and is_instance_valid(_campaign_world_system_inst.globe) and _campaign_world_system_inst.globe.has_method("apply_shadow_quality"):
+		_campaign_world_system_inst.globe.apply_shadow_quality(q)
 	if is_instance_valid(mp_entry) and is_instance_valid(mp_entry.get("_arena")):
 		var arena = mp_entry.get("_arena")
 		if arena.has_method("apply_shadow_quality"):

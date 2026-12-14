@@ -1,0 +1,659 @@
+class_name CampaignHudCommon
+extends Control
+## Shared Responsive Woodcut Renaissance HUD for all LIALO Regional Maps
+## (RegionalMap25D & PirateOceanMap3D).
+## Verified at 1366x768, 1920x1080, and Large Text accessibility mode with zero panel overlaps.
+
+const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const LialoI18n := preload("res://scripts/core/lialo_i18n.gd")
+const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
+const CampaignExpansionData := preload("res://scripts/campaign/campaign_expansion_data.gd")
+const CampaignNarrativeDirector := preload("res://scripts/campaign/campaign_narrative_director.gd")
+const LoreCodexData := preload("res://scripts/campaign/lore_codex_data.gd")
+
+signal back_to_globe_requested()
+signal battle_requested(era_id: String, stage_idx: int)
+signal encounter_requested(era_id: String, encounter_idx: int)
+signal story_replay_requested(era_id: String, stage_idx: int)
+signal deck_requested()
+signal shop_requested()
+signal codex_requested()
+signal side_contract_requested(contract_id: String)
+signal tavern_event_requested(era_id: String)
+signal zoom_step_requested(steps: float)
+signal camera_reset_requested()
+
+const WALNUT_HEX := Color("#17110C")
+const PARCHMENT_HEX := Color("#F0E4CB")
+const GOLD_HEX := Color("#D6A84C")
+const INK_HEX := Color("#120D08")
+
+const ERA_TITLES := {
+	"antika": {"en": "Ancient Egypt — Nile Expedition", "cs": "Starověký Egypt — Výprava po Nilu"},
+	"rim": {"en": "Roman Empire — Rubicon Campaign", "cs": "Římská říše — Tažení k Rubikonu"},
+	"stredovek": {"en": "Medieval Bohemia — Crown Road", "cs": "Středověké Čechy — Královská cesta"},
+	"objavy": {"en": "Age of Exploration — Caribbean Seas", "cs": "Věk objevů — Karibská moře"},
+	"prohibicia": {"en": "1929 Prohibition — Syndicate Trail", "cs": "Prohibice 1929 — Stopa syndikátu"},
+}
+
+var _era_id: String = "antika"
+var _lang: String = "en"
+var _prof: Dictionary = {}
+var _large_text: bool = false
+var _synergy_summary_cache: String = ""
+var _current_enc_idx: int = 0
+var _current_stage_idx: int = 0
+var _current_enc_playable: bool = false
+var _compass_time: float = 0.0
+
+var _top_bar: PanelContainer
+var _back_btn: Button
+var _title_lbl: Label
+var _gold_prog_lbl: Label
+var _deck_btn: Button
+var _shop_btn: Button
+var _contracts_btn: Button
+var _event_btn: Button
+var _codex_btn: Button
+
+var _synergy_pill: PanelContainer
+var _synergy_lbl: Label
+
+var _compass_btn: _WoodcutCompassButton
+var _zoom_dock: PanelContainer
+var _zoom_in_btn: Button
+var _zoom_reset_btn: Button
+var _zoom_out_btn: Button
+var _zoom_lbl: Label
+
+var _encounter_card: PanelContainer
+var _enc_city_lbl: Label
+var _enc_badge_pan: PanelContainer
+var _enc_badge_lbl: Label
+var _enc_opp_lbl: Label
+var _enc_whisper_lbl: Label
+var _enc_stats_lbl: Label
+var _enc_rule_lbl: Label
+var _enter_btn: Button
+var _story_btn: Button
+
+var _contracts_drawer: PanelContainer
+var _contracts_vbox: VBoxContainer
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_hud()
+	_apply_font_sizes()
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	if not UiMotion.is_reduced_motion() and is_instance_valid(_compass_btn):
+		_compass_time += delta
+		_compass_btn.anim_time = _compass_time
+		_compass_btn.queue_redraw()
+
+
+func _build_hud() -> void:
+	# 1. Top Bar (height = 56px: offset_top = 8, offset_bottom = 64)
+	_top_bar = PanelContainer.new()
+	_top_bar.name = "TopBar"
+	_top_bar.anchor_left = 0.0
+	_top_bar.anchor_right = 1.0
+	_top_bar.anchor_top = 0.0
+	_top_bar.anchor_bottom = 0.0
+	_top_bar.offset_left = 20.0
+	_top_bar.offset_top = 8.0
+	_top_bar.offset_right = -20.0
+	_top_bar.offset_bottom = 64.0
+	_top_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
+	add_child(_top_bar)
+
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 8)
+	top_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_top_bar.add_child(top_hb)
+
+	_back_btn = Button.new()
+	_back_btn.name = "BackGlobeBtn"
+	_back_btn.text = "← GLOBE"
+	_back_btn.custom_minimum_size = Vector2(108, 38)
+	_back_btn.clip_text = true
+	LialoTheme.apply_button(_back_btn, GOLD_HEX, true, 13, 8)
+	_back_btn.pressed.connect(func() -> void: back_to_globe_requested.emit())
+	top_hb.add_child(_back_btn)
+	UiMotion.attach_hover_lift(_back_btn)
+
+	_title_lbl = Label.new()
+	_title_lbl.name = "RegionTitleLabel"
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_lbl.clip_text = true
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	LialoTheme.apply_label(_title_lbl, 17, GOLD_HEX, true, 2)
+	top_hb.add_child(_title_lbl)
+
+	var right_hb := HBoxContainer.new()
+	right_hb.add_theme_constant_override("separation", 6)
+	top_hb.add_child(right_hb)
+
+	var gp_pill := PanelContainer.new()
+	gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, GOLD_HEX, 8, 8, 4))
+	right_hb.add_child(gp_pill)
+
+	_gold_prog_lbl = Label.new()
+	_gold_prog_lbl.name = "GoldProgressLabel"
+	_gold_prog_lbl.custom_minimum_size = Vector2(96, 30)
+	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(_gold_prog_lbl, 13, GOLD_HEX, true, 1)
+	gp_pill.add_child(_gold_prog_lbl)
+
+	_deck_btn = _make_top_btn("DeckBtn", "DECK", 70, GOLD_HEX)
+	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
+	right_hb.add_child(_deck_btn)
+
+	_shop_btn = _make_top_btn("ShopBtn", "SHOP", 70, GOLD_HEX)
+	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
+	right_hb.add_child(_shop_btn)
+
+	_contracts_btn = _make_top_btn("ContractsBtn", "CONTRACTS", 98, GOLD_HEX)
+	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
+	right_hb.add_child(_contracts_btn)
+
+	_event_btn = _make_top_btn("EventBtn", "EVENT", 72, Color(0.42, 0.78, 0.56))
+	_event_btn.pressed.connect(func() -> void: tavern_event_requested.emit(_era_id))
+	right_hb.add_child(_event_btn)
+
+	_codex_btn = _make_top_btn("CodexBtn", "CODEX", 74, GOLD_HEX)
+	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
+	right_hb.add_child(_codex_btn)
+
+	# 2. Left-Top Synergy Pill (offset_top = 66, auto-hides when Contracts Drawer opens)
+	_synergy_pill = PanelContainer.new()
+	_synergy_pill.name = "SynergyPill"
+	_synergy_pill.anchor_left = 0.0
+	_synergy_pill.anchor_top = 0.0
+	_synergy_pill.offset_left = 20.0
+	_synergy_pill.offset_top = 66.0
+	_synergy_pill.offset_right = 396.0
+	_synergy_pill.offset_bottom = 98.0
+	_synergy_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_synergy_pill.visible = false
+	_synergy_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(WALNUT_HEX, GOLD_HEX, 8, 10, 4))
+	add_child(_synergy_pill)
+
+	_synergy_lbl = Label.new()
+	_synergy_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_synergy_lbl.clip_text = true
+	_synergy_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	LialoTheme.apply_label(_synergy_lbl, 12, PARCHMENT_HEX, false, 1)
+	_synergy_pill.add_child(_synergy_lbl)
+
+	# 3. Bottom-Left Woodcut Compass Rose (80x80px, offset_left = 20, offset_bottom = -20)
+	_compass_btn = _WoodcutCompassButton.new()
+	_compass_btn.name = "CompassResetBtn"
+	_compass_btn.anchor_left = 0.0
+	_compass_btn.anchor_right = 0.0
+	_compass_btn.anchor_top = 1.0
+	_compass_btn.anchor_bottom = 1.0
+	_compass_btn.offset_left = 20.0
+	_compass_btn.offset_top = -100.0
+	_compass_btn.offset_right = 100.0
+	_compass_btn.offset_bottom = -20.0
+	_compass_btn.tooltip_text = LialoI18n.tr_text("Reset 3D Camera", "Obnovit 3D kameru", _lang)
+	_compass_btn.pressed.connect(func() -> void: camera_reset_requested.emit())
+	add_child(_compass_btn)
+
+	# 4. Compact Zoom/Pan Dock (offset_left = 112, offset_bottom = -24)
+	_zoom_dock = PanelContainer.new()
+	_zoom_dock.name = "ZoomPanDock"
+	_zoom_dock.anchor_left = 0.0
+	_zoom_dock.anchor_right = 0.0
+	_zoom_dock.anchor_top = 1.0
+	_zoom_dock.anchor_bottom = 1.0
+	_zoom_dock.offset_left = 112.0
+	_zoom_dock.offset_top = -64.0
+	_zoom_dock.offset_right = 312.0
+	_zoom_dock.offset_bottom = -24.0
+	_zoom_dock.mouse_filter = Control.MOUSE_FILTER_STOP
+	LialoTheme.apply_panel(_zoom_dock, WALNUT_HEX, GOLD_HEX, 2, 10, 8, 5)
+	add_child(_zoom_dock)
+
+	var zoom_hb := HBoxContainer.new()
+	zoom_hb.add_theme_constant_override("separation", 6)
+	zoom_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_zoom_dock.add_child(zoom_hb)
+
+	_zoom_in_btn = Button.new()
+	_zoom_in_btn.name = "ZoomInBtn"
+	_zoom_in_btn.text = "+"
+	_zoom_in_btn.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(_zoom_in_btn, GOLD_HEX, true, 14, 6)
+	_zoom_in_btn.pressed.connect(func() -> void: zoom_step_requested.emit(1.0))
+	zoom_hb.add_child(_zoom_in_btn)
+
+	_zoom_reset_btn = Button.new()
+	_zoom_reset_btn.name = "ZoomResetBtn"
+	_zoom_reset_btn.text = "⟲"
+	_zoom_reset_btn.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(_zoom_reset_btn, GOLD_HEX, true, 14, 6)
+	_zoom_reset_btn.pressed.connect(func() -> void: camera_reset_requested.emit())
+	zoom_hb.add_child(_zoom_reset_btn)
+
+	_zoom_out_btn = Button.new()
+	_zoom_out_btn.name = "ZoomOutBtn"
+	_zoom_out_btn.text = "−"
+	_zoom_out_btn.custom_minimum_size = Vector2(30, 28)
+	LialoTheme.apply_button(_zoom_out_btn, GOLD_HEX, true, 14, 6)
+	_zoom_out_btn.pressed.connect(func() -> void: zoom_step_requested.emit(-1.0))
+	zoom_hb.add_child(_zoom_out_btn)
+
+	_zoom_lbl = Label.new()
+	_zoom_lbl.name = "ZoomPercentLabel"
+	_zoom_lbl.text = "100%"
+	_zoom_lbl.custom_minimum_size = Vector2(52, 28)
+	_zoom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zoom_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(_zoom_lbl, 12, GOLD_HEX, true, 1)
+	zoom_hb.add_child(_zoom_lbl)
+
+	# 5. Bottom-Right Compact Encounter Card (width = 392px, offset_right = -24, offset_bottom = -24)
+	_encounter_card = PanelContainer.new()
+	_encounter_card.name = "EncounterCard"
+	_encounter_card.anchor_left = 1.0
+	_encounter_card.anchor_right = 1.0
+	_encounter_card.anchor_top = 1.0
+	_encounter_card.anchor_bottom = 1.0
+	_encounter_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_encounter_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_encounter_card.offset_left = -416.0
+	_encounter_card.offset_top = -310.0
+	_encounter_card.offset_right = -24.0
+	_encounter_card.offset_bottom = -24.0
+	_encounter_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	LialoTheme.apply_panel(_encounter_card, WALNUT_HEX, GOLD_HEX, 2, 12, 14, 12)
+	add_child(_encounter_card)
+
+	var card_vb := VBoxContainer.new()
+	card_vb.add_theme_constant_override("separation", 6)
+	_encounter_card.add_child(card_vb)
+
+	var header_hb := HBoxContainer.new()
+	header_hb.add_theme_constant_override("separation", 8)
+	card_vb.add_child(header_hb)
+
+	_enc_city_lbl = Label.new()
+	_enc_city_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_enc_city_lbl.clip_text = true
+	_enc_city_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	LialoTheme.apply_label(_enc_city_lbl, 18, GOLD_HEX, true, 2)
+	header_hb.add_child(_enc_city_lbl)
+
+	_enc_badge_pan = PanelContainer.new()
+	_enc_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, GOLD_HEX, 6, 8, 2))
+	header_hb.add_child(_enc_badge_pan)
+
+	_enc_badge_lbl = Label.new()
+	LialoTheme.apply_label(_enc_badge_lbl, 11, GOLD_HEX, true, 1)
+	_enc_badge_pan.add_child(_enc_badge_lbl)
+
+	_enc_opp_lbl = Label.new()
+	_enc_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(_enc_opp_lbl, 14, PARCHMENT_HEX, false, 1)
+	card_vb.add_child(_enc_opp_lbl)
+
+	_enc_whisper_lbl = Label.new()
+	_enc_whisper_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(_enc_whisper_lbl, 12, LialoTheme.TEXT_MUTED, false, 1)
+	card_vb.add_child(_enc_whisper_lbl)
+
+	_enc_stats_lbl = Label.new()
+	_enc_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(_enc_stats_lbl, 13, Color(0.76, 0.90, 0.72), false, 1)
+	card_vb.add_child(_enc_stats_lbl)
+
+	_enc_rule_lbl = Label.new()
+	_enc_rule_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_enc_rule_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_label(_enc_rule_lbl, 12, PARCHMENT_HEX, false, 1)
+	card_vb.add_child(_enc_rule_lbl)
+
+	var card_btns := HBoxContainer.new()
+	card_btns.add_theme_constant_override("separation", 8)
+	card_vb.add_child(card_btns)
+
+	_enter_btn = Button.new()
+	_enter_btn.name = "EnterDuelBtn"
+	_enter_btn.text = "ENTER DUEL ›"
+	_enter_btn.custom_minimum_size = Vector2(0, 40)
+	_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_button(_enter_btn, GOLD_HEX, true, 14, 8)
+	_enter_btn.add_theme_color_override("font_color", INK_HEX)
+	_enter_btn.add_theme_stylebox_override("normal", LialoTheme.make_panel_style(GOLD_HEX, Color(1.0, 0.90, 0.55), 2, 8, 10, 6))
+	_enter_btn.add_theme_stylebox_override("hover", LialoTheme.make_panel_style(GOLD_HEX.lightened(0.12), Color(1.0, 0.96, 0.72), 2, 8, 10, 6))
+	_enter_btn.pressed.connect(func() -> void:
+		if not _current_enc_playable:
+			return
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(_era_id, _current_enc_idx)
+		else:
+			battle_requested.emit(_era_id, _current_stage_idx)
+	)
+	card_btns.add_child(_enter_btn)
+
+	_story_btn = Button.new()
+	_story_btn.name = "StoryBtn"
+	_story_btn.text = "STORY"
+	_story_btn.custom_minimum_size = Vector2(92, 40)
+	LialoTheme.apply_button(_story_btn, GOLD_HEX, true, 13, 8)
+	_story_btn.pressed.connect(func() -> void:
+		story_replay_requested.emit(_era_id, _current_stage_idx)
+	)
+	card_btns.add_child(_story_btn)
+
+	# 6. Collapsible Left Contracts Drawer (offset_left = 20, offset_top = 68, width = 380, max_height = 420)
+	_contracts_drawer = PanelContainer.new()
+	_contracts_drawer.name = "ContractsDrawer"
+	_contracts_drawer.anchor_left = 0.0
+	_contracts_drawer.anchor_right = 0.0
+	_contracts_drawer.anchor_top = 0.0
+	_contracts_drawer.anchor_bottom = 0.0
+	_contracts_drawer.offset_left = 20.0
+	_contracts_drawer.offset_top = 68.0
+	_contracts_drawer.offset_right = 400.0
+	_contracts_drawer.offset_bottom = 488.0
+	_contracts_drawer.visible = false
+	_contracts_drawer.mouse_filter = Control.MOUSE_FILTER_STOP
+	LialoTheme.apply_panel(_contracts_drawer, WALNUT_HEX, GOLD_HEX, 2, 10, 12, 10)
+	add_child(_contracts_drawer)
+
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_contracts_drawer.add_child(scroll)
+
+	_contracts_vbox = VBoxContainer.new()
+	_contracts_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_contracts_vbox.add_theme_constant_override("separation", 8)
+	scroll.add_child(_contracts_vbox)
+
+
+func _make_top_btn(btn_name: String, label_text: String, min_w: int, accent: Color) -> Button:
+	var btn := Button.new()
+	btn.name = btn_name
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(min_w, 38)
+	btn.clip_text = true
+	LialoTheme.apply_button(btn, accent, true, 12, 8)
+	UiMotion.attach_hover_lift(btn)
+	return btn
+
+
+func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
+	_era_id = era_id.strip_edges().to_lower()
+	_prof = prof
+	_lang = lang if not lang.is_empty() else "en"
+
+	var t_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
+	var region_title := LialoI18n.tr_field(t_dict, "en", "cs", _lang)
+	var era_date := CampaignNarrativeDirector.get_era_date_label(_era_id, _lang)
+	_title_lbl.text = "%s • %s" % [region_title, era_date] if not era_date.is_empty() else region_title
+
+	_back_btn.text = LialoI18n.tr_text("← GLOBE", "← GLÓBUS", _lang)
+	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", _lang)
+	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", _lang)
+	_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", _lang)
+	_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", _lang)
+	_codex_btn.text = LialoI18n.tr_text("CODEX", "KODEX", _lang)
+	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
+
+	var gold := int(prof.get("gold", 0))
+	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, _era_id)
+	_gold_prog_lbl.text = "%d Fl • %d/10" % [gold, done_cnt]
+
+	if is_instance_valid(_compass_btn):
+		_compass_btn.tooltip_text = LialoI18n.tr_text("Reset 3D Camera", "Obnovit 3D kameru", _lang)
+
+	rebuild_contracts(_era_id, prof, _lang)
+	_apply_font_sizes()
+
+
+func update_encounter_card(enc_data: Dictionary, is_playable: bool, is_completed: bool, narrative_whisper: String = "") -> void:
+	_current_enc_idx = int(enc_data.get("encounter_idx", 0))
+	_current_stage_idx = int(enc_data.get("legacy_stage_idx", CampaignEncounterAtlas.encounter_idx_to_legacy_stage(_current_enc_idx)))
+	_current_enc_playable = is_playable
+
+	var city := LialoI18n.tr_field(enc_data, "city_name", "city_name_cs", _lang)
+	if city.is_empty():
+		city = LialoI18n.tr_field(enc_data, "city_en", "city_cs", _lang)
+	if city.is_empty():
+		city = String(enc_data.get("id", "STOP"))
+	_enc_city_lbl.text = city
+
+	var enc_type := String(enc_data.get("encounter_type", "DUEL"))
+	var type_meta: Dictionary = CampaignEncounterAtlas.ENCOUNTER_TYPE_META.get(enc_type, {})
+	var badge_txt := LialoI18n.tr_field(type_meta, "badge_en", "badge_cs", _lang)
+	if badge_txt.is_empty():
+		badge_txt = enc_type
+	_enc_badge_lbl.text = badge_txt
+	var badge_col: Color = type_meta.get("col", GOLD_HEX) if type_meta.get("col", null) is Color else GOLD_HEX
+	_enc_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, badge_col, 6, 8, 2))
+	LialoTheme.apply_label(_enc_badge_lbl, 12 if _large_text else 11, badge_col, true, 1)
+
+	var opp := LialoI18n.tr_field(enc_data, "stage_name", "stage_name_cs", _lang)
+	if opp.is_empty():
+		opp = LialoI18n.tr_field(enc_data, "opponent_en", "opponent_cs", _lang)
+	_enc_opp_lbl.text = opp
+
+	var whisper := narrative_whisper.strip_edges()
+	if whisper.is_empty():
+		whisper = CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(enc_data.get("id", "")), _lang)
+	_enc_whisper_lbl.text = whisper
+
+	var asc := int(_prof.get("ascension", 0))
+	var diff := String(_prof.get("difficulty", "traveler"))
+	var target_score := CampaignEncounterAtlas.compute_encounter_target_score(_era_id, _current_enc_idx, asc, diff)
+	var reward := LialoI18n.tr_field(enc_data, "reward_en", "reward_cs", _lang)
+	if reward.is_empty():
+		reward = "%d Fl" % int(enc_data.get("gold", 20))
+	var status_tag := LialoI18n.tr_text("CLEARED", "SPLNĚNO", _lang) if is_completed else (LialoI18n.tr_text("OPEN", "OTEVŘENO", _lang) if is_playable else LialoI18n.tr_text("LOCKED", "ZAMČENO", _lang))
+	_enc_stats_lbl.text = "%s: %d  •  %s  •  [%s]" % [LialoI18n.tr_text("Target", "Cíl", _lang), target_score, reward, status_tag]
+
+	var rule_line := LialoI18n.tr_field(enc_data, "boss_desc", "boss_desc_cs", _lang)
+	if rule_line.is_empty():
+		rule_line = LialoI18n.tr_field(enc_data, "desc_en", "desc_cs", _lang)
+	_enc_rule_lbl.text = rule_line
+
+	_enter_btn.disabled = not is_playable
+	if not is_playable:
+		_enter_btn.text = LialoI18n.tr_text("LOCKED", "ZAMČENO", _lang)
+	elif is_completed:
+		_enter_btn.text = LialoI18n.tr_text("REPLAY DUEL ›", "ZNOVU HRÁT ›", _lang)
+	else:
+		_enter_btn.text = LialoI18n.tr_text("ENTER DUEL ›", "VSTOUPIT DO DUELU ›", _lang)
+
+
+func set_deck_synergy_summary(summary_text: String) -> void:
+	_synergy_summary_cache = summary_text
+	if is_instance_valid(_synergy_lbl):
+		_synergy_lbl.text = summary_text
+	_sync_synergy_pill_visibility()
+
+
+func set_zoom_percent(pct: int) -> void:
+	if is_instance_valid(_zoom_lbl):
+		_zoom_lbl.text = "%d%%" % clampi(pct, 10, 400)
+
+
+func rebuild_contracts(era_id: String, prof: Dictionary, lang: String) -> void:
+	if not is_instance_valid(_contracts_vbox):
+		return
+	for ch in _contracts_vbox.get_children():
+		_contracts_vbox.remove_child(ch)
+		ch.queue_free()
+
+	var hdr := Label.new()
+	hdr.text = LialoI18n.tr_text("SIDE CONTRACTS", "VEDLEJŠÍ ZAKÁZKY", lang)
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_label(hdr, 16 if _large_text else 14, GOLD_HEX, true, 2)
+	_contracts_vbox.add_child(hdr)
+
+	var completed: Array = prof.get("completed_side_missions", []) if prof.get("completed_side_missions", []) is Array else []
+	var contracts := CampaignExpansionData.get_all_contracts_for_era(era_id).duplicate()
+	if LoreCodexData.is_act_vi_unlocked(prof):
+		contracts.append(CampaignExpansionData.ACT_VI_CONTRACT)
+
+	for c in contracts:
+		var cid := String(c.get("id", ""))
+		var done := (cid in completed)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_panel(card, LialoTheme.BG_WALNUT_DEEP, GOLD_HEX if not done else Color(0.40, 0.72, 0.48), 1, 8, 10, 8)
+		var cvb := VBoxContainer.new()
+		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cvb.add_theme_constant_override("separation", 4)
+		card.add_child(cvb)
+
+		var t_lbl := Label.new()
+		var ctitle := LialoI18n.tr_field(c, "title_en", "title_cs", lang)
+		if ctitle.is_empty():
+			ctitle = cid
+		t_lbl.text = ("%s " % ("✓" if done else "•")) + ctitle
+		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_label(t_lbl, 14 if _large_text else 13, GOLD_HEX, false, 1)
+		cvb.add_child(t_lbl)
+
+		var d_lbl := Label.new()
+		d_lbl.text = LialoI18n.tr_field(c, "desc_en", "desc_cs", lang)
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		LialoTheme.apply_label(d_lbl, 13 if _large_text else 11, PARCHMENT_HEX, false, 1)
+		cvb.add_child(d_lbl)
+
+		var play_btn := Button.new()
+		play_btn.text = LialoI18n.tr_text("CHALLENGE (+%d Fl)", "VÝZVA (+%d Fl)", lang) % int(c.get("gold", 80))
+		play_btn.custom_minimum_size = Vector2(0, 32)
+		LialoTheme.apply_button(play_btn, GOLD_HEX, true, 13 if _large_text else 12, 6)
+		var cap_cid := cid
+		play_btn.pressed.connect(func() -> void: side_contract_requested.emit(cap_cid))
+		cvb.add_child(play_btn)
+		_contracts_vbox.add_child(card)
+
+
+func set_large_text_mode(enabled: bool) -> void:
+	_large_text = enabled
+	_apply_font_sizes()
+
+
+func _apply_font_sizes() -> void:
+	var bump := 2 if _large_text else 0
+	if is_instance_valid(_title_lbl):
+		_title_lbl.add_theme_font_size_override("font_size", 17 + bump)
+	if is_instance_valid(_gold_prog_lbl):
+		_gold_prog_lbl.add_theme_font_size_override("font_size", 13 + bump)
+	for b in [_back_btn, _deck_btn, _shop_btn, _contracts_btn, _event_btn, _codex_btn]:
+		if is_instance_valid(b):
+			b.add_theme_font_size_override("font_size", 12 + bump)
+	if is_instance_valid(_synergy_lbl):
+		_synergy_lbl.add_theme_font_size_override("font_size", 12 + bump)
+	if is_instance_valid(_enc_city_lbl):
+		_enc_city_lbl.add_theme_font_size_override("font_size", 18 + bump)
+	if is_instance_valid(_enc_opp_lbl):
+		_enc_opp_lbl.add_theme_font_size_override("font_size", 14 + bump)
+	if is_instance_valid(_enc_whisper_lbl):
+		_enc_whisper_lbl.add_theme_font_size_override("font_size", 12 + bump)
+	if is_instance_valid(_enc_stats_lbl):
+		_enc_stats_lbl.add_theme_font_size_override("font_size", 13 + bump)
+	if is_instance_valid(_enc_rule_lbl):
+		_enc_rule_lbl.add_theme_font_size_override("font_size", 12 + bump)
+	if is_instance_valid(_enter_btn):
+		_enter_btn.add_theme_font_size_override("font_size", 14 + bump)
+	if is_instance_valid(_story_btn):
+		_story_btn.add_theme_font_size_override("font_size", 13 + bump)
+	if is_instance_valid(_zoom_lbl):
+		_zoom_lbl.add_theme_font_size_override("font_size", 12 + bump)
+
+
+func _toggle_contracts_drawer() -> void:
+	if not is_instance_valid(_contracts_drawer):
+		return
+	var is_open := _contracts_drawer.visible and not bool(_contracts_drawer.get_meta("_closing", false))
+	if not is_open:
+		_contracts_drawer.set_meta("_closing", false)
+		rebuild_contracts(_era_id, _prof, _lang)
+		UiMotion.open_panel(_contracts_drawer)
+	else:
+		_contracts_drawer.set_meta("_closing", true)
+		UiMotion.close_panel(_contracts_drawer, null, func() -> void:
+			if is_instance_valid(_contracts_drawer):
+				_contracts_drawer.set_meta("_closing", false)
+			_sync_synergy_pill_visibility()
+		)
+	_sync_synergy_pill_visibility()
+
+
+func _sync_synergy_pill_visibility() -> void:
+	if is_instance_valid(_synergy_pill):
+		var drawer_open := is_instance_valid(_contracts_drawer) and _contracts_drawer.visible and not bool(_contracts_drawer.get_meta("_closing", false))
+		_synergy_pill.visible = (not _synergy_summary_cache.is_empty()) and not drawer_open
+
+
+func point_over_hud(global_pos: Vector2) -> bool:
+	for c in [_top_bar, _compass_btn, _zoom_dock, _encounter_card, _contracts_drawer]:
+		if is_instance_valid(c) and (c as Control).visible and (c as Control).get_global_rect().has_point(global_pos):
+			return true
+	return false
+
+
+func get_hud_rects() -> Dictionary:
+	return {
+		"top_bar": _top_bar.get_global_rect() if is_instance_valid(_top_bar) else Rect2(),
+		"compass": _compass_btn.get_global_rect() if is_instance_valid(_compass_btn) else Rect2(),
+		"zoom_dock": _zoom_dock.get_global_rect() if is_instance_valid(_zoom_dock) else Rect2(),
+		"encounter_card": _encounter_card.get_global_rect() if is_instance_valid(_encounter_card) else Rect2(),
+		"contracts_drawer": _contracts_drawer.get_global_rect() if is_instance_valid(_contracts_drawer) else Rect2(),
+	}
+
+
+class _WoodcutCompassButton extends Button:
+	var anim_time: float = 0.0
+
+	func _init() -> void:
+		flat = true
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var empty_sb := StyleBoxEmpty.new()
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(st, empty_sb)
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var radius := minf(size.x, size.y) * 0.45
+		var ink := Color("#120D08")
+		var parchment := Color("#F0E4CB")
+		var gold := Color("#D6A84C")
+		draw_circle(center, radius + 3.0, Color(0.06, 0.04, 0.02, 0.42))
+		draw_arc(center, radius, 0.0, TAU, 48, ink, 2.2, true)
+		draw_arc(center, radius * 0.80, 0.0, TAU, 36, gold, 1.4, true)
+		for tick_i in range(16):
+			var a := float(tick_i) * TAU / 16.0
+			var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
+			draw_line(center + Vector2.from_angle(a) * r0, center + Vector2.from_angle(a) * radius, ink, 1.4, true)
+		var rot := 0.0 if UiMotion.is_reduced_motion() else (anim_time * 0.08 + sin(anim_time * 0.55) * 0.06)
+		for pt_i in range(8):
+			var a := rot + float(pt_i) * TAU / 8.0
+			var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
+			var left := center + Vector2.from_angle(a - 0.28) * (radius * 0.20)
+			var right := center + Vector2.from_angle(a + 0.28) * (radius * 0.20)
+			draw_colored_polygon(PackedVector2Array([center, tip, left]), gold if pt_i == 0 else ink)
+			draw_colored_polygon(PackedVector2Array([center, tip, right]), parchment if pt_i % 2 == 0 else Color(0.24, 0.18, 0.12, 0.90))
+		draw_circle(center, radius * 0.14, gold)
+		draw_arc(center, radius * 0.14, 0.0, TAU, 16, ink, 1.4, true)

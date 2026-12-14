@@ -1,0 +1,90 @@
+class_name CampaignWorldSystem
+extends Control
+## LIALO World Overhaul Coordinator uniting GlobalWorldGlobe3D, GlobeTravelTransition,
+## WorldResourceManager, RegionalMap25D, PirateOceanMap3D, and CampaignNarrativeDirector.
+
+const GlobalWorldGlobe3DScript := preload("res://scripts/ui/global_world_globe_3d.gd")
+const GlobeTravelTransitionScript := preload("res://scripts/world/globe_travel_transition.gd")
+const WorldResourceManagerScript := preload("res://scripts/world/world_resource_manager.gd")
+const CampaignNarrativeDirectorScript := preload("res://scripts/campaign/campaign_narrative_director.gd")
+
+signal era_selected(era_id: String)
+signal region_entered(era_id: String)
+signal travel_cancelled(era_id: String)
+
+var globe: Control = null
+var travel_transition: Control = null
+var active_era_id: String = ""
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func mount_globe(parent_ctrl: Node) -> Control:
+	if is_instance_valid(globe):
+		return globe
+	var g: Control = GlobalWorldGlobe3DScript.new()
+	g.hide()
+	g.era_selected.connect(func(e_id: String) -> void:
+		WorldResourceManagerScript.shared().preload_era_predictive(e_id)
+		era_selected.emit(e_id)
+	)
+	parent_ctrl.add_child(g)
+	globe = g
+	return globe
+
+
+func mount_travel_transition(parent_ctrl: Node) -> Control:
+	if is_instance_valid(travel_transition):
+		return travel_transition
+	var tt: Control = GlobeTravelTransitionScript.new()
+	tt.hide()
+	tt.transition_cancelled.connect(func(e_id: String) -> void:
+		travel_cancelled.emit(e_id)
+	)
+	parent_ctrl.add_child(tt)
+	travel_transition = tt
+	return travel_transition
+
+
+func open_globe(prof: Dictionary, lang: String, selected_era_idx: int) -> void:
+	WorldResourceManagerScript.shared().preload_tier1_globe()
+	if is_instance_valid(globe):
+		globe.call("open_atlas", prof, lang, selected_era_idx)
+		globe.process_mode = Node.PROCESS_MODE_INHERIT
+	var sync_info: Dictionary = CampaignNarrativeDirectorScript.sync_codex_discoveries(prof)
+	if is_instance_valid(globe) and globe.has_method("set_meta"):
+		globe.set_meta("narrative_sync", sync_info)
+
+
+func close_globe() -> void:
+	if is_instance_valid(globe):
+		if globe.has_method("close_atlas"):
+			globe.call("close_atlas")
+		globe.visible = false
+		globe.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func begin_travel_to_region(era_id: String, lang: String, on_reveal: Callable) -> void:
+	active_era_id = era_id
+	WorldResourceManagerScript.shared().switch_active_region(era_id)
+	WorldResourceManagerScript.shared().preload_era_predictive(era_id)
+	if not is_instance_valid(travel_transition) or DisplayServer.get_name() == "headless":
+		on_reveal.call(era_id)
+		region_entered.emit(era_id)
+		return
+	var peak_conn := Callable()
+	peak_conn = func(pe_id: String) -> void:
+		if travel_transition.cloud_peak_reached.is_connected(peak_conn):
+			travel_transition.cloud_peak_reached.disconnect(peak_conn)
+		on_reveal.call(pe_id)
+		region_entered.emit(pe_id)
+	travel_transition.cloud_peak_reached.connect(peak_conn)
+	travel_transition.call("start_travel", era_id, globe, lang)
+
+
+func cancel_active_travel() -> void:
+	if is_instance_valid(travel_transition) and travel_transition.has_method("cancel_transition"):
+		travel_transition.call("cancel_transition")

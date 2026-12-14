@@ -9,6 +9,8 @@ extends SubViewportContainer
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
+const EncounterLocation3D := preload("res://scripts/world/encounter_location_3d.gd")
+const RegionWeatherController := preload("res://scripts/world/region_weather_controller.gd")
 
 const WORLD_W := 44.0
 const WORLD_D := 28.0
@@ -145,8 +147,8 @@ var _current_era_id: String = ""
 var _era_root: Node3D
 var _static_env: Node3D
 var _landmarks_root: Node3D
+var _weather_ctrl: RegionWeatherController
 var _anim_water: Array[Node3D] = []
-var _anim_flags: Array[Node3D] = []
 var _anim_fog: Array[Node3D] = []
 var _landmark_entries: Array[Dictionary] = []
 var _time: float = 0.0
@@ -366,9 +368,9 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 		return
 	_current_era_id = enc_sig
 	_anim_water.clear()
-	_anim_flags.clear()
 	_anim_fog.clear()
 	_landmark_entries.clear()
+	_weather_ctrl = null
 	if is_instance_valid(_era_root):
 		_era_root.queue_free()
 
@@ -383,6 +385,11 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	_landmarks_root = Node3D.new()
 	_landmarks_root.name = "LandmarksRoot"
 	_era_root.add_child(_landmarks_root)
+
+	_weather_ctrl = RegionWeatherController.new()
+	_weather_ctrl.name = "RegionWeatherController"
+	_era_root.add_child(_weather_ctrl)
+	_weather_ctrl.configure_era(era_id, WORLD_W, WORLD_D)
 
 	_apply_era_atmosphere(era_id)
 	var pts := _compute_world_points(era_id, encounters)
@@ -401,7 +408,7 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 		_:
 			_build_stredovek_world(pts, encounters)
 
-	MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_v4_" + era_id)
+	MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_v5_" + era_id)
 	reset_camera(true)
 
 
@@ -531,67 +538,14 @@ func get_landmark_screen_pos(enc_idx: int) -> Vector2:
 func update_landmark_visuals(hovered_idx: int, selected_idx: int, states: Array) -> void:
 	for i in range(_landmark_entries.size()):
 		var entry: Dictionary = _landmark_entries[i]
-		var root: Node3D = entry["root"]
-		var ring: MeshInstance3D = entry["ring"]
-		var flag: MeshInstance3D = entry["flag"]
-		var beacon: MeshInstance3D = entry["beacon"]
-		var veil: MeshInstance3D = entry["veil"]
+		var loc := entry.get("vignette") as EncounterLocation3D
 		var st: Dictionary = states[i] if i < states.size() and states[i] is Dictionary else {}
 		var is_completed := bool(st.get("completed", false))
 		var is_unlocked := bool(st.get("unlocked", i == 0))
-		var is_optional := bool(st.get("optional", false))
-		var is_active := is_unlocked and not is_completed
 		var is_sel := (i == selected_idx)
 		var is_hov := (i == hovered_idx)
-
-		var base_y: float = float(entry["base_y"])
-		var target_scale := 1.13 if is_hov else (1.07 if is_sel else (1.0 if is_unlocked else 0.94))
-		root.scale = Vector3.ONE * target_scale
-		root.position.y = base_y + (0.08 if is_hov else (0.04 if is_sel else 0.0))
-
-		if is_instance_valid(ring):
-			ring.visible = is_hov or is_sel or is_active or is_completed
-			var rmat := ring.material_override as StandardMaterial3D
-			if rmat:
-				if is_completed:
-					rmat.albedo_color = Color(0.95, 0.78, 0.28, 0.92 if (is_hov or is_sel) else 0.58)
-					rmat.emission = Color(0.95, 0.75, 0.22)
-				elif is_optional and is_unlocked:
-					rmat.albedo_color = Color(0.32, 0.88, 0.66, 0.90)
-					rmat.emission = Color(0.28, 0.82, 0.58)
-				else:
-					rmat.albedo_color = Color(1.0, 0.84, 0.32, 0.96 if (is_hov or is_sel) else 0.72)
-					rmat.emission = Color(0.98, 0.62, 0.20)
-
-		if is_instance_valid(flag):
-			flag.visible = is_unlocked
-			var fmat := flag.material_override as StandardMaterial3D
-			if fmat:
-				if is_completed:
-					fmat.albedo_color = Color(0.96, 0.78, 0.24)
-					fmat.emission = Color(0.55, 0.42, 0.10)
-				elif is_optional:
-					fmat.albedo_color = Color(0.20, 0.72, 0.52)
-					fmat.emission = Color(0.08, 0.35, 0.24)
-				else:
-					fmat.albedo_color = Color(0.84, 0.20, 0.16)
-					fmat.emission = Color(0.38, 0.08, 0.06)
-
-		if is_instance_valid(beacon):
-			beacon.visible = is_unlocked
-			var bmat := beacon.material_override as StandardMaterial3D
-			if bmat:
-				if is_completed:
-					bmat.albedo_color = Color(1.0, 0.88, 0.36)
-					bmat.emission = Color(1.0, 0.80, 0.24)
-					bmat.emission_energy_multiplier = 1.65
-				else:
-					bmat.albedo_color = Color(1.0, 0.70, 0.28)
-					bmat.emission = Color(1.0, 0.56, 0.18)
-					bmat.emission_energy_multiplier = 1.45 if (is_hov or is_sel) else 1.05
-
-		if is_instance_valid(veil):
-			veil.visible = not is_unlocked
+		if is_instance_valid(loc):
+			loc.set_visual_state(is_sel, is_hov, is_unlocked, is_completed)
 
 	var focus_idx := hovered_idx if (hovered_idx >= 0 and hovered_idx < _landmark_entries.size()) else selected_idx
 	if focus_idx >= 0 and focus_idx < _landmark_entries.size():
@@ -653,11 +607,14 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 	elif era_id == "antika":
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
-		if rdist < 1.9:
-			h -= (1.0 - smoothstep(0.45, 1.9, rdist)) * 0.50
+		if rdist < 2.05:
+			h -= (1.0 - smoothstep(0.45, 2.05, rdist)) * 0.54
 		if z < -9.5:
 			h -= smoothstep(-9.5, -15.5, z) * 0.42
-		h += 0.30 * sin(x * 0.32 + z * 0.22) + 0.14 * absf(sin(x * 0.55))
+		# Sculpted wind-carved Sahara dunes & outer sandstone ridge shelves
+		var dune_wave := sin(x * 0.38 + cos(z * 0.28) * 1.4) * 0.24 + 0.16 * absf(sin(x * 0.58 - z * 0.22))
+		var flank_ridge := smoothstep(7.5, 17.0, rdist) * 0.46
+		h += dune_wave + flank_ridge
 		h = maxf(-0.26, h)
 	elif era_id == "rim":
 		if x < -9.0:
@@ -864,32 +821,68 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2050
-	for _i in range(74):
-		var px := rng.randf_range(-20.0, 20.0)
+	# Lush Nile valley palms, desert sandstone mesas & distant horizon pyramids
+	for _i in range(96):
+		var px := rng.randf_range(-20.5, 20.5)
 		var pz := rng.randf_range(-12.5, 12.5)
 		if not _is_clear_of_landmarks(px, pz, pts, 2.0):
 			continue
 		var py := _sample_terrain_h("antika", px, pz)
 		var rdist := absf(px - _river_center_x("antika", pz))
-		if rdist > 1.30 and rdist < 4.8:
-			var sc := rng.randf_range(0.42, 0.66)
-			_spawn_kit("palm", Vector3(px, py - 0.04, pz), rng.randf() * TAU, Vector3.ONE * sc, _static_env, "antika")
-		elif rdist > 5.4 and rng.randf() < 0.24:
-			var sm := rng.randf_range(0.36, 0.62)
-			_spawn_kit("mesa", Vector3(px, py - 0.06, pz), rng.randf() * TAU, Vector3(sm, sm * 0.82, sm), _static_env, "antika")
+		if rdist > 1.25 and rdist < 5.2:
+			var sc := rng.randf_range(0.38, 0.70)
+			_spawn_kit("palm", Vector3(px, py - 0.04, pz), rng.randf() * TAU, Vector3(sc, sc * rng.randf_range(0.92, 1.18), sc), _static_env, "antika")
+		elif rdist > 5.4 and rng.randf() < 0.28:
+			var sm := rng.randf_range(0.36, 0.66)
+			_spawn_kit("mesa", Vector3(px, py - 0.06, pz), rng.randf() * TAU, Vector3(sm, sm * 0.85, sm), _static_env, "antika")
 
-	for _vi in range(8):
-		var vx := rng.randf_range(-15.5, 15.5)
-		var vz := rng.randf_range(-9.5, 9.5)
+	# Curated desert oases (turquoise pool disk + palm grove + caravan tent)
+	var oasis_spots: Array[Vector2] = [Vector2(-10.5, -4.8), Vector2(9.2, -3.2), Vector2(-7.8, 6.4)]
+	for osp in oasis_spots:
+		if not _is_clear_of_landmarks(osp.x, osp.y, pts, 2.6):
+			continue
+		var oy := _sample_terrain_h("antika", osp.x, osp.y)
+		var pool := MeshInstance3D.new()
+		var pm := CylinderMesh.new(); pm.top_radius = 1.05; pm.bottom_radius = 1.12; pm.height = 0.05; pm.radial_segments = 18
+		pool.mesh = pm
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.14, 0.48, 0.52, 0.92); pmat.roughness = 0.20; pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pool.material_override = pmat
+		pool.position = Vector3(osp.x, oy + 0.01, osp.y)
+		_static_env.add_child(pool)
+		for pi in range(4):
+			var ang := float(pi) * TAU / 4.0 + rng.randf_range(-0.3, 0.3)
+			var ppos := Vector2(osp.x + cos(ang) * 1.15, osp.y + sin(ang) * 1.15)
+			var ppy := _sample_terrain_h("antika", ppos.x, ppos.y)
+			_spawn_kit("palm", Vector3(ppos.x, ppy - 0.04, ppos.y), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.42, 0.62), _static_env, "antika")
+
+	# Mudbrick Nile villages & distant desert pyramids/temples
+	for _vi in range(10):
+		var vx := rng.randf_range(-16.0, 16.0)
+		var vz := rng.randf_range(-9.8, 9.8)
 		var rdist := absf(vx - _river_center_x("antika", vz))
-		if rdist < 2.2 or rdist > 6.5 or not _is_clear_of_landmarks(vx, vz, pts, 2.5):
+		if rdist < 2.1 or rdist > 7.2 or not _is_clear_of_landmarks(vx, vz, pts, 2.5):
 			continue
 		var vy := _sample_terrain_h("antika", vx, vz)
 		_spawn_kit("egypt_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.46), _static_env, "antika")
 
+	var horizon_monuments := [
+		{"kit": "egypt_pyramid", "pos": Vector2(-14.5, -11.2), "sc": 0.95},
+		{"kit": "egypt_pyramid", "pos": Vector2(-12.2, -12.0), "sc": 0.68},
+		{"kit": "egypt_temple", "pos": Vector2(13.8, -10.6), "sc": 0.72},
+	]
+	for hm in horizon_monuments:
+		var hp: Vector2 = hm["pos"]
+		if _is_clear_of_landmarks(hp.x, hp.y, pts, 2.4):
+			var hy := _sample_terrain_h("antika", hp.x, hp.y)
+			_spawn_kit(str(hm["kit"]), Vector3(hp.x, hy - 0.05, hp.y), rng.randf_range(-0.4, 0.4), Vector3.ONE * float(hm["sc"]), _static_env, "antika")
+
+	# Batched sandstone boulders via MultiMeshInstance3D
+	_spawn_scattered_boulders("antika", pts, rng, 64, Color(0.72, 0.56, 0.36))
+
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("antika", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("antika", i, edata, pts[i])
 
 
 func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
@@ -935,9 +928,11 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 			var sv := rng.randf_range(0.34, 0.46)
 			_spawn_kit("rome_villa", Vector3(cx, cy - 0.04, cz), rng.randf() * TAU, Vector3.ONE * sv, _static_env, "rim")
 
+	_spawn_scattered_boulders("rim", pts, rng, 48, Color(0.64, 0.58, 0.50))
+
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("rim", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("rim", i, edata, pts[i])
 
 
 func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
@@ -985,9 +980,11 @@ func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 		_era_root.add_child(fog)
 		_anim_fog.append(fog)
 
+	_spawn_scattered_boulders("stredovek", pts, rng, 54, Color(0.46, 0.44, 0.40))
+
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("stredovek", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("stredovek", i, edata, pts[i])
 
 
 func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
@@ -1060,135 +1057,53 @@ func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
 	_spawn_multimesh(lamp_xf, lamp_mesh)
 
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("prohibicia", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("prohibicia", i, edata, pts[i])
 
 
-func _build_era_landmark(era_id: String, idx: int, _enc_id: String, wpos: Vector3) -> void:
-	var root := Node3D.new()
-	root.name = "Landmark_%d" % idx
-	root.position = wpos
-	_landmarks_root.add_child(root)
+func _spawn_scattered_boulders(era_id: String, pts: Array[Vector3], rng: RandomNumberGenerator, count: int, tint: Color) -> void:
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.22
+	rock_mesh.height = 0.28
+	rock_mesh.radial_segments = 6
+	rock_mesh.rings = 3
+	var rmat := _get_woodcut_mat_for_slot("mat_rock", era_id, tint).duplicate() as StandardMaterial3D
+	if rmat != null:
+		rmat.albedo_color = tint
+		rock_mesh.surface_set_material(0, rmat)
+	var xforms: Array[Transform3D] = []
+	for _i in range(count):
+		var rx := rng.randf_range(-20.0, 20.0)
+		var rz := rng.randf_range(-12.5, 12.5)
+		if not _is_clear_of_landmarks(rx, rz, pts, 1.75):
+			continue
+		var ry := _sample_terrain_h(era_id, rx, rz)
+		if ry < 0.04:
+			continue
+		var sc := Vector3(rng.randf_range(0.7, 1.45), rng.randf_range(0.55, 1.05), rng.randf_range(0.7, 1.45))
+		var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(sc)
+		xforms.append(Transform3D(b, Vector3(rx, ry + 0.03, rz)))
+	_spawn_multimesh(xforms, rock_mesh)
 
-	var accent := Color(0.92, 0.76, 0.36) if era_id != "prohibicia" else Color(0.84, 0.68, 0.38)
-	var is_boss := (idx == 9)
 
-	# Carved stone foundation plaza flush on terrain
-	var plinth := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 1.05 if is_boss else 0.88
-	pm.bottom_radius = 1.24 if is_boss else 1.04
-	pm.height = 0.24
-	pm.radial_segments = 16
-	plinth.mesh = pm
-	plinth.material_override = _get_woodcut_mat_for_slot("mat_stone", era_id, accent)
-	plinth.position = Vector3(0.0, 0.04, 0.0)
-	root.add_child(plinth)
-
-	# Burnished gold selection aura ring
-	var ring := MeshInstance3D.new()
-	var rm := TorusMesh.new()
-	rm.inner_radius = 1.08 if is_boss else 0.94
-	rm.outer_radius = 1.26 if is_boss else 1.12
-	rm.rings = 32
-	rm.ring_segments = 8
-	ring.mesh = rm; ring.scale.y = 0.35; ring.position = Vector3(0.0, 0.09, 0.0)
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(1.0, 0.84, 0.32, 0.85)
-	rmat.emission_enabled = true; rmat.emission = Color(1.0, 0.74, 0.24); rmat.emission_energy_multiplier = 1.2
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring.material_override = rmat
-	root.add_child(ring)
-
-	var model_height := 1.65
-	var mon := Node3D.new()
-	mon.name = "MonumentStatic"
-	root.add_child(mon)
-
-	var kit_choice := _pick_landmark_kit(era_id, idx)
-	if is_boss:
-		var boss_glb := _load_glb_kit(str(BOSS_GLB_PATHS.get(era_id, "")))
-		if boss_glb != null:
-			boss_glb.scale = Vector3.ONE * 0.60
-			boss_glb.position = Vector3(0.0, 0.16, 0.0)
-			_apply_woodcut_kit_materials(boss_glb, era_id, accent)
-			mon.add_child(boss_glb)
-			model_height = 2.45
-		else:
-			_spawn_kit(kit_choice, Vector3(0.0, 0.15, 0.0), 0.2, Vector3.ONE * 0.85, mon, era_id, accent)
-	else:
-		var sc_l := 0.74 if kit_choice in ["egypt_lighthouse", "chicago_tower", "rome_colosseum", "medieval_castle"] else 0.78
-		var yaw_l := float((idx * 37) % 100) * 0.02 - 0.8
-		_spawn_kit(kit_choice, Vector3(0.0, 0.14, 0.0), yaw_l, Vector3.ONE * sc_l, mon, era_id, accent)
-
-	# Heraldic banner pole + subtle brazier lantern
-	var pole := MeshInstance3D.new()
-	var pom := CylinderMesh.new(); pom.top_radius = 0.025; pom.bottom_radius = 0.036; pom.height = 1.05; pom.radial_segments = 6
-	pole.mesh = pom; pole.material_override = Toon.mat(Color(0.24, 0.16, 0.10), "", 0.0)
-	pole.position = Vector3(0.64, 0.54, 0.46)
-	root.add_child(pole)
-
-	var flag := MeshInstance3D.new()
-	var flm := BoxMesh.new(); flm.size = Vector3(0.46, 0.22, 0.04)
-	flag.mesh = flm
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.84, 0.20, 0.16); fmat.emission_enabled = true; fmat.emission = Color(0.32, 0.08, 0.06)
-	flag.material_override = fmat
-	flag.position = Vector3(0.86, 0.90, 0.46)
-	root.add_child(flag)
-	_anim_flags.append(flag)
-
-	var brazier_stand := MeshInstance3D.new()
-	var bsm := CylinderMesh.new(); bsm.top_radius = 0.08; bsm.bottom_radius = 0.12; bsm.height = 0.34; bsm.radial_segments = 6
-	brazier_stand.mesh = bsm; brazier_stand.material_override = Toon.pbr(Color(0.28, 0.22, 0.16), "", 0.55, 0.45)
-	brazier_stand.position = Vector3(-0.62, 0.24, 0.46)
-	root.add_child(brazier_stand)
-
-	var beacon := MeshInstance3D.new()
-	var bm := CylinderMesh.new(); bm.top_radius = 0.11; bm.bottom_radius = 0.06; bm.height = 0.14; bm.radial_segments = 6
-	beacon.mesh = bm
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(1.0, 0.82, 0.34); bmat.emission_enabled = true; bmat.emission = Color(1.0, 0.68, 0.22)
-	beacon.material_override = bmat
-	beacon.position = Vector3(-0.62, 0.46, 0.46)
-	root.add_child(beacon)
-
-	var veil := MeshInstance3D.new()
-	var vm := SphereMesh.new(); vm.radius = 0.86; vm.height = 1.25; vm.radial_segments = 14; vm.rings = 6
-	veil.mesh = vm
-	var vmat := StandardMaterial3D.new()
-	vmat.albedo_color = Color(0.18, 0.15, 0.12, 0.30); vmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; vmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	veil.material_override = vmat; veil.position = Vector3(0.0, maxf(0.45, model_height * 0.42), 0.0)
-	veil.visible = false
-	root.add_child(veil)
-
+func _spawn_encounter_vignette(era_id: String, idx: int, enc_data: Dictionary, wpos: Vector3) -> void:
+	var data := enc_data.duplicate()
+	if not data.has("encounter_idx"):
+		data["encounter_idx"] = idx
+	var loc := EncounterLocation3D.create_vignette(
+		era_id,
+		data,
+		wpos,
+		Callable(self, "_load_glb_kit"),
+		Callable(self, "_get_woodcut_mat_for_slot")
+	)
+	_landmarks_root.add_child(loc)
 	_landmark_entries.append({
-		"root": root,
-		"ring": ring,
-		"flag": flag,
-		"beacon": beacon,
-		"veil": veil,
+		"vignette": loc,
+		"root": loc,
 		"world_pos": wpos,
 		"base_y": wpos.y,
 	})
-
-
-func _pick_landmark_kit(era_id: String, idx: int) -> String:
-	match era_id:
-		"antika":
-			var opts_a := ["egypt_village", "egypt_temple", "egypt_village", "egypt_temple", "egypt_pyramid", "egypt_lighthouse", "egypt_temple", "egypt_village", "egypt_lighthouse", "egypt_pyramid"]
-			return opts_a[idx % opts_a.size()]
-		"rim":
-			var opts_r := ["rome_villa", "rome_temple", "rome_aqueduct", "rome_villa", "rome_temple", "rome_aqueduct", "rome_colosseum", "rome_temple", "rome_villa", "rome_colosseum"]
-			return opts_r[idx % opts_r.size()]
-		"stredovek":
-			var opts_s := ["medieval_village", "medieval_bridge", "medieval_village", "medieval_mine", "medieval_castle", "medieval_village", "medieval_bridge", "medieval_mine", "medieval_castle", "medieval_castle"]
-			return opts_s[idx % opts_s.size()]
-		"prohibicia":
-			var opts_p := ["chicago_speakeasy", "chicago_warehouse", "chicago_speakeasy", "chicago_rail", "chicago_tower", "chicago_warehouse", "chicago_speakeasy", "chicago_rail", "chicago_tower", "chicago_tower"]
-			return opts_p[idx % opts_p.size()]
-		_:
-			return "medieval_castle"
 
 
 func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
@@ -1223,13 +1138,15 @@ func _process(delta: float) -> void:
 	if UiMotion.is_reduced_motion():
 		return
 	_time += delta
+	if is_instance_valid(_weather_ctrl):
+		_weather_ctrl.step_weather(delta)
 	for w in _anim_water:
 		if is_instance_valid(w):
 			w.position.y = -0.02 + sin(_time * 1.4) * 0.012
-	for fi in range(_anim_flags.size()):
-		var fl := _anim_flags[fi]
-		if is_instance_valid(fl) and fl.visible:
-			fl.rotation.y = sin(_time * 4.2 + float(fi) * 1.3) * 0.22
+	for entry in _landmark_entries:
+		var loc := entry.get("vignette") as EncounterLocation3D
+		if is_instance_valid(loc):
+			loc.pulse(_time)
 	for fgi in range(_anim_fog.size()):
 		var fg := _anim_fog[fgi]
 		if is_instance_valid(fg):

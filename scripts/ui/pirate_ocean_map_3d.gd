@@ -7,6 +7,8 @@ const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_prof
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const CampaignHudCommon := preload("res://scripts/ui/campaign_hud_common.gd")
+const CampaignNarrativeDirector := preload("res://scripts/campaign/campaign_narrative_director.gd")
 
 const WORLD_W := 46.0
 const WORLD_D := 30.0
@@ -22,6 +24,7 @@ signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
 signal deck_requested()
 signal shop_requested()
+signal codex_requested()
 signal side_contract_requested(contract_id: String)
 signal tavern_event_requested(era_id: String)
 
@@ -62,34 +65,15 @@ var _world_root: Node3D
 var _static_ocean_props: Node3D
 var _cam: Camera3D
 var _vessel_roots: Array[Node3D] = []
+var _encounter_vignettes: Array = []
+var _weather_ctrl: Node = null
 var _selection_ring: MeshInstance3D
 var _ui_overlay: Control
 var _trail_canvas: Control
-var _top_bar: HBoxContainer
-var _nav_dock: PanelContainer
-var _zoom_lbl: Label
 var _nameplate_btns: Array[Button] = []
 var _landmark_btns: Array[Button] = []
-
-var _back_btn: Button
-var _title_lbl: Label
-var _gold_prog_lbl: Label
-var _deck_btn: Button
-var _shop_btn: Button
-var _contracts_btn: Button
-var _event_btn: Button
-var _contracts_drawer: PanelContainer
-var _contracts_vbox: VBoxContainer
-var _synergy_pill_pan: PanelContainer
-var _synergy_pill_lbl: Label
+var _hud: CampaignHudCommon
 var _synergy_summary_cache: String = ""
-var _info_panel: PanelContainer
-var _info_city_lbl: Label
-var _info_opp_lbl: Label
-var _info_stats_lbl: Label
-var _info_mod_lbl: Label
-var _enter_btn: Button
-var _story_btn: Button
 var _sun_light: DirectionalLight3D
 
 func _ready() -> void:
@@ -281,6 +265,17 @@ func _build_3d_scene() -> void:
 	_selection_ring.material_override = rmat
 	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.14, 0.0)
 	_world_root.add_child(_selection_ring)
+
+	# Tropical ocean sea-spray/squall weather controller (optional Wave 2 module)
+	if ResourceLoader.exists("res://scripts/world/region_weather_controller.gd"):
+		var rwc_script := load("res://scripts/world/region_weather_controller.gd") as Script
+		if rwc_script != null:
+			_weather_ctrl = rwc_script.new()
+			if _weather_ctrl is Node:
+				_weather_ctrl.name = "RegionWeatherController"
+				_world_root.add_child(_weather_ctrl)
+				if _weather_ctrl.has_method("configure_era"):
+					_weather_ctrl.call("configure_era", "objavy", WORLD_W, WORLD_D)
 
 func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> Node3D:
 	var root := Node3D.new()
@@ -850,105 +845,6 @@ func _build_hud() -> void:
 	_trail_canvas.draw.connect(_draw_ocean_route_trails)
 	_ui_overlay.add_child(_trail_canvas)
 
-	# Top bar
-	var top_bar := HBoxContainer.new()
-	_top_bar = top_bar
-	top_bar.anchor_left = 0.0
-	top_bar.anchor_right = 1.0
-	top_bar.anchor_top = 0.0
-	top_bar.anchor_bottom = 0.0
-	top_bar.offset_left = 22.0
-	top_bar.offset_top = 18.0
-	top_bar.offset_right = -22.0
-	top_bar.offset_bottom = 66.0
-	top_bar.add_theme_constant_override("separation", 16)
-	_ui_overlay.add_child(top_bar)
-
-	_back_btn = Button.new()
-	_back_btn.text = "← WORLD MAP"
-	_back_btn.custom_minimum_size = Vector2(168, 42)
-	LialoTheme.apply_button(_back_btn, LialoTheme.BORDER_GOLD, true, 15, 8)
-	_back_btn.pressed.connect(func() -> void: back_to_world_requested.emit())
-	top_bar.add_child(_back_btn)
-
-	var title_box := PanelContainer.new()
-	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 12, 6))
-	top_bar.add_child(title_box)
-
-	_title_lbl = Label.new()
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_title_lbl, 20, LialoTheme.TEXT_GOLD, true)
-	title_box.add_child(_title_lbl)
-
-	var right_box := HBoxContainer.new()
-	right_box.add_theme_constant_override("separation", 8)
-	top_bar.add_child(right_box)
-
-	var gp_pill := PanelContainer.new()
-	gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 10, 4))
-	right_box.add_child(gp_pill)
-
-	_gold_prog_lbl = Label.new()
-	_gold_prog_lbl.custom_minimum_size = Vector2(104, 40)
-	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_gold_prog_lbl, 14, LialoTheme.TEXT_GOLD, true)
-	gp_pill.add_child(_gold_prog_lbl)
-
-	_deck_btn = Button.new()
-	_deck_btn.text = "DECK"
-	_deck_btn.custom_minimum_size = Vector2(92, 42)
-	LialoTheme.apply_button(_deck_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
-	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
-	right_box.add_child(_deck_btn)
-
-	_shop_btn = Button.new()
-	_shop_btn.text = "SHOP"
-	_shop_btn.custom_minimum_size = Vector2(92, 42)
-	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
-	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
-	right_box.add_child(_shop_btn)
-
-	_contracts_btn = Button.new()
-	_contracts_btn.text = "CONTRACTS"
-	_contracts_btn.custom_minimum_size = Vector2(94, 42)
-	LialoTheme.apply_button(_contracts_btn, LialoTheme.BORDER_GOLD, true, 13, 8)
-	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
-	right_box.add_child(_contracts_btn)
-
-	_event_btn = Button.new()
-	_event_btn.text = "EVENT"
-	_event_btn.custom_minimum_size = Vector2(82, 42)
-	LialoTheme.apply_button(_event_btn, Color(0.42, 0.78, 0.56), true, 13, 8)
-	_event_btn.pressed.connect(func() -> void: tavern_event_requested.emit(_era_id))
-	right_box.add_child(_event_btn)
-
-	_contracts_drawer = PanelContainer.new()
-	_contracts_drawer.name = "SideContractsDrawer"
-	_contracts_drawer.anchor_left = 0.0
-	_contracts_drawer.anchor_right = 0.0
-	_contracts_drawer.anchor_top = 0.0
-	_contracts_drawer.anchor_bottom = 0.0
-	_contracts_drawer.offset_left = 24.0
-	_contracts_drawer.offset_right = 410.0
-	_contracts_drawer.offset_top = 80.0
-	_contracts_drawer.offset_bottom = 490.0
-	_contracts_drawer.visible = false
-	_contracts_drawer.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 12, 10))
-	_ui_overlay.add_child(_contracts_drawer)
-
-	var drawer_scroll := ScrollContainer.new()
-	drawer_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	drawer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_contracts_drawer.add_child(drawer_scroll)
-
-	_contracts_vbox = VBoxContainer.new()
-	_contracts_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_contracts_vbox.add_theme_constant_override("separation", 8)
-	drawer_scroll.add_child(_contracts_vbox)
-
 	# Direct 3D landmark transparent hitboxes + restrained hover/selection nameplates (10 encounters)
 	_nameplate_btns.clear()
 	_landmark_btns.clear()
@@ -956,6 +852,7 @@ func _build_hud() -> void:
 	var hover_box_sb := LialoTheme.make_panel_style(Color(0.10, 0.07, 0.04, 0.08), Color(0.98, 0.84, 0.34, 0.72), 2, 10, 4, 4)
 	for i in range(NODE_POSITIONS.size()):
 		var lb := Button.new()
+		lb.name = "OceanPin_%d" % i
 		lb.custom_minimum_size = Vector2(106, 86)
 		lb.size = Vector2(106, 86)
 		lb.text = ""
@@ -987,174 +884,25 @@ func _build_hud() -> void:
 		_ui_overlay.add_child(nb)
 		_nameplate_btns.append(nb)
 
-	# Bottom-Left Small Woodcut Compass Rose (unified across all Campaign maps)
-	var compass_ctrl := Control.new()
-	compass_ctrl.name = "OceanCompassRose"
-	compass_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	compass_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	compass_ctrl.draw.connect(func() -> void:
-		var s := compass_ctrl.size
-		if s.x < 64.0 or s.y < 64.0:
-			return
-		var center := Vector2(84.0, s.y - 84.0)
-		var radius := 42.0
-		var ink := Color(0.08, 0.05, 0.03, 0.86)
-		var parchment := Color(0.92, 0.83, 0.62, 0.78)
-		var gold := Color(0.88, 0.68, 0.24, 0.90)
-		compass_ctrl.draw_circle(center, radius + 3.0, Color(0.06, 0.04, 0.02, 0.38))
-		compass_ctrl.draw_arc(center, radius, 0.0, TAU, 48, ink, 2.2, true)
-		compass_ctrl.draw_arc(center, radius * 0.80, 0.0, TAU, 36, gold, 1.3, true)
-		for tick_i in range(16):
-			var a := float(tick_i) * TAU / 16.0
-			var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
-			compass_ctrl.draw_line(center + Vector2.from_angle(a) * r0, center + Vector2.from_angle(a) * radius, ink, 1.4, true)
-		var rot := _time * 0.08 + sin(_time * 0.55) * 0.06
-		for pt_i in range(8):
-			var a := rot + float(pt_i) * TAU / 8.0
-			var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
-			var left := center + Vector2.from_angle(a - 0.28) * (radius * 0.20)
-			var right := center + Vector2.from_angle(a + 0.28) * (radius * 0.20)
-			compass_ctrl.draw_colored_polygon(PackedVector2Array([center, tip, left]), gold if pt_i == 0 else ink)
-			compass_ctrl.draw_colored_polygon(PackedVector2Array([center, tip, right]), parchment)
-			compass_ctrl.draw_line(left, tip, ink, 1.1, true)
-			compass_ctrl.draw_line(tip, right, ink, 1.1, true)
-		compass_ctrl.draw_circle(center, radius * 0.13, gold)
-		compass_ctrl.draw_arc(center, radius * 0.13, 0.0, TAU, 16, ink, 1.4, true)
+	_hud = CampaignHudCommon.new()
+	_hud.name = "CampaignHudCommon"
+	_ui_overlay.add_child(_hud)
+	_hud.back_to_globe_requested.connect(func() -> void: back_to_world_requested.emit())
+	_hud.battle_requested.connect(func(era_id: String, stage_idx: int) -> void: battle_requested.emit(era_id, stage_idx))
+	_hud.encounter_requested.connect(func(era_id: String, enc_idx: int) -> void:
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(era_id, enc_idx)
+		else:
+			battle_requested.emit(era_id, CampaignEncounterAtlas.encounter_idx_to_legacy_stage(enc_idx))
 	)
-	_ui_overlay.add_child(compass_ctrl)
-
-	# Bottom-Right Info Card
-	_info_panel = PanelContainer.new()
-	_info_panel.anchor_left = 1.0
-	_info_panel.anchor_right = 1.0
-	_info_panel.anchor_top = 1.0
-	_info_panel.anchor_bottom = 1.0
-	_info_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_info_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_info_panel.offset_left = -396.0
-	_info_panel.offset_top = -268.0
-	_info_panel.offset_right = -24.0
-	_info_panel.offset_bottom = -24.0
-	_info_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 12, 16, 14))
-	_ui_overlay.add_child(_info_panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	_info_panel.add_child(margin)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	margin.add_child(vbox)
-
-	_info_city_lbl = Label.new()
-	_info_city_lbl.add_theme_font_override("font", LialoTheme.display_font())
-	_info_city_lbl.add_theme_font_size_override("font_size", 21)
-	_info_city_lbl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.42))
-	vbox.add_child(_info_city_lbl)
-
-	_info_opp_lbl = Label.new()
-	_info_opp_lbl.add_theme_font_override("font", LialoTheme.body_font())
-	_info_opp_lbl.add_theme_font_size_override("font_size", 15)
-	_info_opp_lbl.add_theme_color_override("font_color", Color(0.94, 0.90, 0.82))
-	_info_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(_info_opp_lbl)
-
-	_info_stats_lbl = Label.new()
-	_info_stats_lbl.add_theme_font_override("font", LialoTheme.body_font())
-	_info_stats_lbl.add_theme_font_size_override("font_size", 14)
-	_info_stats_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.72))
-	vbox.add_child(_info_stats_lbl)
-
-	_info_mod_lbl = Label.new()
-	_info_mod_lbl.add_theme_font_override("font", LialoTheme.body_font())
-	_info_mod_lbl.add_theme_font_size_override("font_size", 13)
-	_info_mod_lbl.add_theme_color_override("font_color", Color(0.88, 0.76, 0.56))
-	_info_mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info_mod_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(_info_mod_lbl)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(btn_row)
-
-	_enter_btn = Button.new()
-	_enter_btn.custom_minimum_size = Vector2(0, 44)
-	_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_enter_btn.add_theme_font_override("font", LialoTheme.display_font())
-	_enter_btn.add_theme_font_size_override("font_size", 16)
-	_enter_btn.add_theme_color_override("font_color", Color(0.12, 0.08, 0.03))
-	_enter_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.92, 0.72, 0.24), Color(1.0, 0.90, 0.55), 2, 8))
-	_enter_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.98, 0.80, 0.34), Color(1.0, 0.96, 0.72), 2, 8))
-	_enter_btn.add_theme_stylebox_override("disabled", _make_panel_style(Color(0.28, 0.24, 0.20, 0.8), Color(0.45, 0.38, 0.30), 1, 8))
-	_enter_btn.pressed.connect(func() -> void:
-		if _is_stage_playable(_selected_idx):
-			if encounter_requested.get_connections().size() > 0:
-				encounter_requested.emit(_era_id, _selected_idx)
-			else:
-				battle_requested.emit(_era_id, _selected_idx)
-	)
-	btn_row.add_child(_enter_btn)
-
-	_story_btn = Button.new()
-	_story_btn.custom_minimum_size = Vector2(96, 44)
-	_story_btn.add_theme_font_override("font", LialoTheme.display_font())
-	_story_btn.add_theme_font_size_override("font_size", 14)
-	_story_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
-	_story_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.94), Color(0.76, 0.58, 0.24), 2, 8))
-	_story_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.16, 0.24, 0.30, 0.98), Color(0.98, 0.82, 0.36), 2, 8))
-	_story_btn.pressed.connect(func() -> void:
-		story_replay_requested.emit(_era_id, _selected_idx)
-	)
-	btn_row.add_child(_story_btn)
-
-	# Bottom-Left Archipelago Exploration Dock (+ / - / Center)
-	_nav_dock = PanelContainer.new()
-	_nav_dock.name = "OceanNavDock"
-	_nav_dock.anchor_left = 0.0
-	_nav_dock.anchor_top = 1.0
-	_nav_dock.anchor_bottom = 1.0
-	_nav_dock.offset_left = 142.0
-	_nav_dock.offset_top = -58.0
-	_nav_dock.offset_right = 342.0
-	_nav_dock.offset_bottom = -18.0
-	_nav_dock.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.08, 0.10, 0.13, 0.90), LialoTheme.BORDER_GOLD, 2, 10, 10, 6))
-	_ui_overlay.add_child(_nav_dock)
-
-	var nav_hb := HBoxContainer.new()
-	nav_hb.add_theme_constant_override("separation", 6)
-	_nav_dock.add_child(nav_hb)
-
-	var zoom_out_b := Button.new()
-	zoom_out_b.text = "−"
-	zoom_out_b.custom_minimum_size = Vector2(30, 28)
-	LialoTheme.apply_button(zoom_out_b, LialoTheme.BORDER_BRONZE, true, 15, 6)
-	zoom_out_b.pressed.connect(func() -> void: zoom_by_step(-1.0))
-	nav_hb.add_child(zoom_out_b)
-
-	_zoom_lbl = Label.new()
-	_zoom_lbl.text = "116%"
-	_zoom_lbl.custom_minimum_size = Vector2(48, 28)
-	_zoom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_zoom_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_zoom_lbl, 12, LialoTheme.TEXT_GOLD, true, 1)
-	nav_hb.add_child(_zoom_lbl)
-
-	var zoom_in_b := Button.new()
-	zoom_in_b.text = "+"
-	zoom_in_b.custom_minimum_size = Vector2(30, 28)
-	LialoTheme.apply_button(zoom_in_b, LialoTheme.BORDER_BRONZE, true, 15, 6)
-	zoom_in_b.pressed.connect(func() -> void: zoom_by_step(1.0))
-	nav_hb.add_child(zoom_in_b)
-
-	var reset_b := Button.new()
-	reset_b.text = "⌖"
-	reset_b.custom_minimum_size = Vector2(32, 28)
-	LialoTheme.apply_button(reset_b, LialoTheme.BORDER_GOLD, true, 14, 6)
-	reset_b.pressed.connect(func() -> void: reset_camera(false))
-	nav_hb.add_child(reset_b)
+	_hud.story_replay_requested.connect(func(era_id: String, stage_idx: int) -> void: story_replay_requested.emit(era_id, stage_idx))
+	_hud.deck_requested.connect(func() -> void: deck_requested.emit())
+	_hud.shop_requested.connect(func() -> void: shop_requested.emit())
+	_hud.codex_requested.connect(func() -> void: codex_requested.emit())
+	_hud.side_contract_requested.connect(func(cid: String) -> void: side_contract_requested.emit(cid))
+	_hud.tavern_event_requested.connect(func(era_id: String) -> void: tavern_event_requested.emit(era_id))
+	_hud.zoom_step_requested.connect(func(steps: float) -> void: zoom_by_step(steps))
+	_hud.camera_reset_requested.connect(func() -> void: reset_camera(false))
 
 	set_process(false)
 
@@ -1177,23 +925,18 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 
-	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
-	_title_lbl.text = LialoI18n.tr_text("AGE OF PIRACY — CARIBBEAN SEAS", "VĚK PIRÁTŮ — KARIBSKÉ MOŘE", lang)
-	var cur_gold := int(prof.get("gold", 200))
-	var total_n := maxi(1, _stages.size())
-	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, era_id) if _stages.size() == 10 else (_stages.size() if _era_cleared else _unlocked_max_idx)
-	var prog_str := ("%d/%d ★" % [total_n, total_n]) if _era_cleared else ("%d/%d" % [done_cnt, total_n])
-	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
-	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
-	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
-	if is_instance_valid(_contracts_btn):
-		_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", lang)
-	if is_instance_valid(_event_btn):
-		_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", lang)
-	if is_instance_valid(_contracts_drawer):
-		_contracts_drawer.visible = false
-	_sync_synergy_pill_visibility()
-	_rebuild_contracts_drawer()
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+
+	if is_instance_valid(_hud):
+		_hud.configure_region(era_id, prof, lang)
+		_hud.set_large_text_mode(bool(prof.get("large_text", false)))
+		if is_instance_valid(_hud._contracts_drawer):
+			_hud._contracts_drawer.visible = false
+		if not _synergy_summary_cache.is_empty():
+			_hud.set_deck_synergy_summary(_synergy_summary_cache)
+
+	_rebuild_encounter_vignettes()
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
@@ -1202,107 +945,46 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	focus_landmark(_selected_idx, true)
 	_refresh_nameplates()
 	_update_info_card()
+	_update_zoom_label()
 	set_process(true)
 	show()
 
 func close_region() -> void:
-	if is_instance_valid(_contracts_drawer):
-		_contracts_drawer.visible = false
+	if is_instance_valid(_hud) and is_instance_valid(_hud._contracts_drawer):
+		_hud._contracts_drawer.visible = false
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	Toon.clear_era_textures("")
 	set_process(false)
 	hide()
 
 func set_deck_synergy_summary(summary_text: String) -> void:
 	_synergy_summary_cache = summary_text
-	if is_instance_valid(_synergy_pill_pan) and is_instance_valid(_ui_overlay) and _synergy_pill_pan.get_parent() != _ui_overlay:
-		_synergy_pill_pan.reparent(_ui_overlay)
-	if not is_instance_valid(_synergy_pill_lbl):
-		var parent_node: Node = _ui_overlay if is_instance_valid(_ui_overlay) else self
-		var syn_pan := PanelContainer.new()
-		syn_pan.name = "DeckSynergyPill"
-		syn_pan.anchor_left = 0.0
-		syn_pan.anchor_top = 0.0
-		syn_pan.offset_left = 22.0
-		syn_pan.offset_top = 72.0
-		syn_pan.offset_right = 396.0
-		syn_pan.offset_bottom = 102.0
-		syn_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		syn_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 12, 4))
-		parent_node.add_child(syn_pan)
-		_synergy_pill_pan = syn_pan
-		_synergy_pill_lbl = Label.new()
-		LialoTheme.apply_label(_synergy_pill_lbl, 12, LialoTheme.TEXT_IVORY, false)
-		_synergy_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_synergy_pill_lbl.clip_text = true
-		_synergy_pill_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		syn_pan.add_child(_synergy_pill_lbl)
-	_synergy_pill_lbl.text = summary_text
-	_sync_synergy_pill_visibility()
+	if is_instance_valid(_hud):
+		_hud.set_deck_synergy_summary(summary_text)
 
-func _sync_synergy_pill_visibility() -> void:
-	if is_instance_valid(_synergy_pill_pan):
-		_synergy_pill_pan.visible = (not _synergy_summary_cache.is_empty()) and not (is_instance_valid(_contracts_drawer) and _contracts_drawer.visible)
-
-func _toggle_contracts_drawer() -> void:
-	if is_instance_valid(_contracts_drawer):
-		_rebuild_contracts_drawer()
-		_contracts_drawer.visible = not _contracts_drawer.visible
-		_sync_synergy_pill_visibility()
-
-func _rebuild_contracts_drawer() -> void:
-	if not is_instance_valid(_contracts_vbox):
+func _rebuild_encounter_vignettes() -> void:
+	for v in _encounter_vignettes:
+		if is_instance_valid(v):
+			(v as Node).queue_free()
+	_encounter_vignettes.clear()
+	if not is_instance_valid(_world_root):
 		return
-	for ch in _contracts_vbox.get_children():
-		_contracts_vbox.remove_child(ch)
-		ch.queue_free()
-	var hdr := Label.new()
-	hdr.text = LialoI18n.tr_text("SIDE CONTRACTS", "VEDLEJŠÍ ZAKÁZKY", _lang)
-	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_label(hdr, 14, LialoTheme.TEXT_GOLD, true, 2)
-	_contracts_vbox.add_child(hdr)
-
-	var completed: Array = _prof.get("completed_side_missions", []) if _prof.get("completed_side_missions", []) is Array else []
-	var contracts := CampaignExpansionData.get_all_contracts_for_era(_era_id).duplicate()
-	if LoreCodexData.is_act_vi_unlocked(_prof):
-		contracts.append(CampaignExpansionData.ACT_VI_CONTRACT)
-
-	for c in contracts:
-		var cid := String(c.get("id", ""))
-		var done := (cid in completed)
-		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_panel(card, LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD if not done else Color(0.40, 0.72, 0.48), 1, 8, 10, 8)
-		var cvb := VBoxContainer.new()
-		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cvb.add_theme_constant_override("separation", 4)
-		card.add_child(cvb)
-
-		var t_lbl := Label.new()
-		var ctitle := LialoI18n.tr_field(c, "title_en", "title_cs", _lang)
-		if ctitle.is_empty():
-			ctitle = cid
-		t_lbl.text = ("%s " % ("✓" if done else "•")) + ctitle
-		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_label(t_lbl, 13, LialoTheme.TEXT_GOLD, false, 2)
-		cvb.add_child(t_lbl)
-
-		var d_lbl := Label.new()
-		d_lbl.text = LialoI18n.tr_field(c, "desc_en", "desc_cs", _lang)
-		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_label(d_lbl, 11, LialoTheme.TEXT_IVORY, false, 1)
-		cvb.add_child(d_lbl)
-
-		var play_btn := Button.new()
-		play_btn.text = LialoI18n.tr_text("CHALLENGE (+%d Fl)", "HRÁT (+%d Fl)", _lang) % int(c.get("gold", 80))
-		play_btn.custom_minimum_size = Vector2(0, 32)
-		LialoTheme.apply_button(play_btn, LialoTheme.BORDER_GOLD, true, 12, 6)
-		var cap_cid := cid
-		play_btn.pressed.connect(func() -> void: side_contract_requested.emit(cap_cid))
-		cvb.add_child(play_btn)
-		_contracts_vbox.add_child(card)
+	if not ResourceLoader.exists("res://scripts/world/encounter_location_3d.gd"):
+		return
+	var el_script := load("res://scripts/world/encounter_location_3d.gd") as Script
+	if el_script == null:
+		return
+	for i in range(mini(_stages.size(), NODE_POSITIONS.size())):
+		var enc_d: Dictionary = _stages[i] if _stages[i] is Dictionary else {}
+		var vig: Variant = el_script.call("create_vignette", _era_id, enc_d, NODE_POSITIONS[i], Callable(self, "_load_glb_kit"), Callable())
+		if vig is Node3D:
+			var vn := vig as Node3D
+			vn.name = "OceanVignette_%d" % i
+			_world_root.add_child(vn)
+			_encounter_vignettes.append(vn)
+		else:
+			_encounter_vignettes.append(null)
 
 func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
 	var z := _cam_zoom_target if zoom_val < 0.0 else zoom_val
@@ -1380,8 +1062,8 @@ func get_camera_state() -> Dictionary:
 
 
 func _update_zoom_label() -> void:
-	if is_instance_valid(_zoom_lbl):
-		_zoom_lbl.text = "%d%%" % int(round(_cam_zoom_target * 100.0))
+	if is_instance_valid(_hud):
+		_hud.set_zoom_percent(int(round(_cam_zoom_target * 100.0)))
 
 
 func _apply_camera_transform() -> void:
@@ -1394,10 +1076,7 @@ func _apply_camera_transform() -> void:
 
 
 func _point_over_hud(gpos: Vector2) -> bool:
-	for c in [_top_bar, _info_panel, _contracts_drawer, _nav_dock, _synergy_pill_pan]:
-		if is_instance_valid(c) and (c as Control).visible and (c as Control).get_global_rect().has_point(gpos):
-			return true
-	return false
+	return is_instance_valid(_hud) and _hud.point_over_hud(gpos)
 
 
 func _input(event: InputEvent) -> void:
@@ -1528,44 +1207,21 @@ func _refresh_nameplates() -> void:
 		else:
 			nb.add_theme_color_override("font_color", LialoTheme.TEXT_MUTED)
 			nb.add_theme_stylebox_override("normal", _make_panel_style(LialoTheme.BG_WALNUT_DEEP, Color(0.36, 0.29, 0.20), 2, 8))
+		if i < _encounter_vignettes.size() and is_instance_valid(_encounter_vignettes[i]):
+			var vig: Node = _encounter_vignettes[i]
+			if vig.has_method("set_visual_state"):
+				vig.call("set_visual_state", is_sel, is_hov, is_unlocked, is_completed)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
 		return
+	if not is_instance_valid(_hud):
+		return
 	var st: Dictionary = _stages[_selected_idx]
-	var enriched := st.duplicate(true) if _stages.size() == 10 else CampaignStopProfiles.enrich_stage_data(_era_id, _selected_idx, st, _lang)
-	var is_boss := bool(enriched.get("is_boss", _selected_idx == _stages.size() - 1))
-	var city := LialoI18n.tr_field(enriched, "city_name", "city_name_cs", _lang)
-	var opp := LialoI18n.tr_field(enriched, "stage_name", "stage_name_cs", _lang)
-	var asc := int(_prof.get("ascension", 1))
-	var diff := str(_prof.get("campaign_difficulty", "traveler"))
-	var target := CampaignEncounterAtlas.compute_encounter_target_score(_era_id, _selected_idx, asc, diff) if _stages.size() == 10 else LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
-	var gold := int(enriched.get("gold", 120))
-	var mod_txt := LialoI18n.tr_field(enriched, "boss_desc", "boss_desc_cs", _lang)
-	var sub_t := LialoI18n.tr_field(enriched, "subtitle_en", "subtitle_cs", _lang)
-	var hint_t := LialoI18n.tr_field(enriched, "narrative_en", "narrative_cs", _lang)
-	if hint_t == "":
-		hint_t = LialoI18n.tr_field(enriched, "stop_hint_en", "stop_hint_cs", _lang)
-	var etype := str(enriched.get("encounter_type", "DUEL"))
-	var emeta: Dictionary = CampaignEncounterAtlas.ENCOUNTER_TYPE_META.get(etype, {})
-	var etype_badge := LialoI18n.tr_field(emeta, "badge_en", "badge_cs", _lang)
-
-	_info_city_lbl.text = ("%s  [%s]" if is_boss else "%s  (%d/%d • %s)") % ([city, etype_badge if etype_badge != "" else "BOSS"] if is_boss else [city, _selected_idx + 1, _stages.size(), etype_badge])
-	_info_opp_lbl.text = ("%s — %s" % [opp, sub_t]) if sub_t != "" else opp
-	_info_stats_lbl.text = LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]
-	if mod_txt == "":
-		_info_mod_lbl.text = LialoI18n.tr_text("Naval skirmish — no sea curses active.", "Námořní přestřelka — žádné kletby moře.", _lang)
-	else:
-		_info_mod_lbl.text = (mod_txt + "\n" + hint_t) if hint_t != "" else mod_txt
-
 	var playable := _is_stage_playable(_selected_idx)
-	_enter_btn.disabled = not playable
-	if playable:
-		_enter_btn.text = LialoI18n.tr_text("ENTER BATTLE", "VSTOUPIT DO BITVY", _lang)
-	else:
-		_enter_btn.text = LialoI18n.tr_text("LOCKED — CLEAR PREVIOUS", "ZAMČENO — PORAŽ PŘEDCHOZÍ", _lang)
-	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
-	_story_btn.visible = playable and (_selected_idx == 0 or _selected_idx == 2 or _selected_idx == 3)
+	var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, _selected_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (_selected_idx < _unlocked_max_idx))
+	var whisper := CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(st.get("id", "")), _lang)
+	_hud.update_encounter_card(st, playable, is_completed, whisper)
 
 func _draw_ocean_route_trails() -> void:
 	if not is_instance_valid(_cam) or not is_instance_valid(_viewport):
@@ -1619,6 +1275,11 @@ func _process(delta: float) -> void:
 			ship.rotation.z = sin(_time * 1.4 + float(i) * 2.1) * 0.055
 			ship.rotation.x = cos(_time * 1.1 + float(i) * 1.3) * 0.03
 		_selection_ring.rotation.y += delta * 0.9
+		for v in _encounter_vignettes:
+			if is_instance_valid(v) and (v as Node).has_method("pulse"):
+				(v as Node).call("pulse", _time)
+	if is_instance_valid(_weather_ctrl) and _weather_ctrl.has_method("step_weather"):
+		_weather_ctrl.call("step_weather", delta)
 
 	if rm:
 		_cam_pan = _cam_pan_target
