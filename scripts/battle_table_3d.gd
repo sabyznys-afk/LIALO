@@ -3614,10 +3614,11 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			if is_instance_valid(cand) and not (cand as PowerCardShowcase).visible:
 				card_vfx = cand as PowerCardShowcase
 				break
+		var fx_spd := 1.0 if (tutorial_mode or _is_interactive_lesson()) else clampf(battle_speed_mult, 1.0, 1.5)
 		if card_vfx != null:
 			if tavern_reality_shift != null:
 				card_vfx.set_reality_shift_controller(tavern_reality_shift)
-			card_vfx.set_speed(battle_speed_mult)
+			card_vfx.set_speed(fx_spd)
 			card_vfx.recycle_for_battle_fx(to_local(impact_pos), to_local(rival_pos), false)
 		else:
 			card_vfx = PowerCardShowcase.new()
@@ -3628,7 +3629,7 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
 				emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
 			)
-			card_vfx.set_speed(battle_speed_mult)
+			card_vfx.set_speed(fx_spd)
 			card_vfx.setup_battle_fx(to_local(impact_pos), to_local(rival_pos), pid, false)
 			pooled_arr.append(card_vfx)
 			_power_vfx_pool[pid] = pooled_arr

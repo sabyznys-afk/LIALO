@@ -21,6 +21,7 @@ const History = preload("res://scripts/mp/mp_history.gd")
 const Icons = preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
 const MpAnim = preload("res://scripts/mp/mp_anim_fx.gd")
+const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CombatPresentationDirector = preload("res://scripts/presentation/combat_presentation_director.gd")
 const CharacterPresenter = preload("res://scripts/presentation/character_presenter.gd")
 const CharacterState = preload("res://scripts/presentation/character_presentation_state.gd")
@@ -130,6 +131,8 @@ var mp_items_rack_root: Node3D
 var mp_item_3d_nodes: Dictionary = {}
 var mp_item_uses: Dictionary = {}
 var _mp_intro_showcase_done: bool = false
+var _mp_item_anim_lock_until_ms: int = 0
+var _mp_item_rebuild_pending: bool = false
 var hovered_card_idx: int = -1
 var hovered_item_id: String = ""
 var hovered_item_uid: String = ""
@@ -2251,6 +2254,14 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 					play_sfx_requested.emit("card_seven_curse")
 				elif lpid == "" and lr == "H":
 					play_sfx_requested.emit("card_suit_shift")
+				if not rm and lpid != "" and PowerCardShowcase.CARD_META.has(lpid):
+					var mp_pwr := PowerCardShowcase.new()
+					mp_pwr.pooled_mode = false
+					add_child(mp_pwr)
+					mp_pwr.sfx_triggered.connect(func(sk: String, _vdb: float, _pt: float):
+						play_sfx_requested.emit(sk)
+					)
+					mp_pwr.setup_battle_fx(center, to_p, lpid, false)
 				var led_cls := Catalog.normalize_card_class(str(lead_card.get("edition", "NORMAL")))
 				if led_cls != "NORMAL":
 					play_sfx_requested.emit("edition_%s" % led_cls.to_lower())
@@ -2334,6 +2345,8 @@ func _present_mp_vfx_event(evt: Dictionary) -> void:
 			_append_combat_log("[color=#e4c1ff]%s[/color] used [b]%s[/b] (%s)" % [fn_i, str(item_info.get("name", it_id)), "SHATTERED!" if shat else ("%d/3" % u_left)])
 			_show_calligraphic_banner("✦ %s" % str(item_info.get("name", it_id)).to_upper(), "%s (%s) • %s" % [fn_i, "SHATTERED!" if shat else ("%d/3 left" % u_left), str(item_info.get("short", "Activated"))], 2, 2.2)
 			play_sfx_requested.emit("prop_coins")
+			if fs_i == my_seat and is_instance_valid(item_n):
+				_mp_item_anim_lock_until_ms = Time.get_ticks_msec() + (750 if shat else 620)
 			Fx.play_complex_table_item_anim(self, item_n, origin_i, target_i, it_id, icol)
 			if shat:
 				Fx.float_number(self, origin_i + Vector3(0.0, 0.24, 0.0), "SHATTERED! (0/3)", Color(1.0, 0.36, 0.24), 48, 0.20, 0.85, 1.40)
@@ -2870,6 +2883,17 @@ func _rebuild_local_hand_ui() -> void:
 
 
 func _rebuild_local_items_ui() -> void:
+	var now_ms := Time.get_ticks_msec()
+	if now_ms < _mp_item_anim_lock_until_ms and is_inside_tree():
+		if not _mp_item_rebuild_pending:
+			_mp_item_rebuild_pending = true
+			var wait_sec := float(_mp_item_anim_lock_until_ms - now_ms) / 1000.0 + 0.03
+			get_tree().create_timer(wait_sec).timeout.connect(func():
+				if is_instance_valid(self):
+					_mp_item_rebuild_pending = false
+					_rebuild_local_items_ui()
+			)
+		return
 	if is_instance_valid(items_bar):
 		for c in items_bar.get_children():
 			c.queue_free()

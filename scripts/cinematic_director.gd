@@ -292,12 +292,18 @@ func _start_cinematic_from_profile(
 		var p_showcase := PowerCardVfxShowcase.new()
 		p_showcase.name = "UnifiedPowerSpectacle"
 		p_showcase.set_language_code(_lang_code)
+		p_showcase.set_duration_override(_duration)
+		p_showcase.set_external_clock(true)
+		p_showcase.sfx_triggered.connect(func(sk: String, vdb: float, pt: float):
+			emit_signal("sfx_requested", sk, vdb, pt)
+		)
 		if is_instance_valid(_host_table) and "tavern_reality_shift" in _host_table:
 			var trs: Variant = _host_table.get("tavern_reality_shift")
 			if trs != null:
 				p_showcase.set_reality_shift_controller(trs)
 		sc_host.add_child(p_showcase)
 		p_showcase.setup_battle_fx(_card_local_pos, _rival_local_pos, _active_profile_id, false, _cam, null)
+		p_showcase.sync_external_time(0.0)
 		set_meta("_active_power_showcase", p_showcase)
 
 	_playing = true
@@ -345,6 +351,10 @@ func _process(delta: float) -> void:
 			_update_power_post_fx(dt)
 			return
 	_elapsed += dt
+	if not rm and has_meta("_active_power_showcase"):
+		var p_sc := get_meta("_active_power_showcase") as Node
+		if is_instance_valid(p_sc) and p_sc.has_method("sync_external_time"):
+			p_sc.call("sync_external_time", _elapsed)
 
 	# Animate letterbox bar reveal &退場
 	if rm:

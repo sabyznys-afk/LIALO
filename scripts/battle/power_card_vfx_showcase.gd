@@ -293,6 +293,9 @@ var _playing: bool = true
 var _loop: bool = true
 var _speed: float = 1.0
 var _is_headless: bool = false
+var _duration_override: float = -1.0
+var _external_clock: bool = false
+var _mapped_t: float = 0.0
 
 var _impact_pos: Vector3 = Vector3(0.0, 0.82, 0.0)
 var _rival_pos: Vector3 = Vector3(0.0, 1.15, -1.16)
@@ -496,6 +499,8 @@ func _get_base_duration() -> float:
 func _get_duration() -> float:
 	if UiMotion.is_reduced_motion():
 		return 0.55
+	if _duration_override > 0.0:
+		return _duration_override
 	if _mode == "battle_fx":
 		if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN", "SPEC_MIRROR"]:
 			return 2.05
@@ -507,6 +512,29 @@ func _get_duration() -> float:
 
 func get_active_duration() -> float:
 	return _get_duration()
+
+
+func set_duration_override(dur: float) -> void:
+	_duration_override = dur
+
+
+func set_external_clock(enabled: bool) -> void:
+	_external_clock = enabled
+	if enabled:
+		set_process(false)
+
+
+func sync_external_time(elapsed_sec: float) -> void:
+	if not visible:
+		return
+	var dur := _get_duration()
+	var clamped := clampf(elapsed_sec, 0.0, dur)
+	var dt_ext := maxf(0.0, clamped - _t)
+	_bolt_rebuild_acc += dt_ext
+	_t = clamped
+	_apply_animation_state(_t)
+	if is_instance_valid(_overlay):
+		_overlay.queue_redraw()
 
 
 func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = "SPEC_STORM", with_stinger: bool = false, cam_override: Camera3D = null, overlay_override: Control = null) -> void:
@@ -543,6 +571,9 @@ func recycle_for_battle_fx(impact_pos: Vector3, rival_pos: Vector3, with_stinger
 		return
 	_with_stinger = with_stinger
 	_use_custom_studio_sfx = _with_stinger and _has_power_stem_sfx(_card_slug, "cast")
+	_duration_override = -1.0
+	_external_clock = false
+	_mapped_t = 0.0
 	_loop = false
 	_impact_pos = impact_pos
 	_rival_pos = rival_pos
@@ -578,6 +609,7 @@ func set_speed(s: float) -> void:
 
 func restart() -> void:
 	_t = 0.0
+	_mapped_t = 0.0
 	_bolt_rebuild_acc = 0.0
 	_beats_fired.clear()
 	_finished_emitted = false
@@ -1736,7 +1768,7 @@ func _build_chronos_specific_rig() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or not _playing:
+	if _external_clock or not visible or not _playing:
 		return
 
 	var dt := minf(delta, 0.05) * _speed
@@ -1769,7 +1801,7 @@ func _process(delta: float) -> void:
 
 
 func _fire_beat(beat_id: String, at_time: float, sfx_key: String, vol_db: float, pitch: float) -> void:
-	if _t >= at_time and not _beats_fired.has(beat_id):
+	if _mapped_t >= at_time and not _beats_fired.has(beat_id):
 		_beats_fired[beat_id] = true
 		sfx_triggered.emit(sfx_key, vol_db, pitch)
 
@@ -1793,6 +1825,7 @@ func _apply_animation_state(raw_t: float) -> void:
 	elif _mode == "battle_fx":
 		var u_bfx := clampf(raw_t / real_dur, 0.0, 1.0)
 		t = u_bfx * base_dur
+	_mapped_t = t
 	if _use_custom_studio_sfx:
 		_fire_beat("studio_cast", 0.05, "power_%s_cast" % _card_slug, -2.5, 1.0)
 		_fire_beat("studio_shift", 0.85, "power_%s_shift" % _card_slug, -2.5, 1.0)

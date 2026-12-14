@@ -81,6 +81,8 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	 "purpose": "Phases 6-7 CampaignHudCommon & CampaignNarrativeDirector", "confirmed_headless": true},
 	{"id": "startup-shop-campaign-preload", "script": "res://tools/verify_startup_shop_campaign_preload.gd", "timeout_sec": 90,
 	 "purpose": "Startup Shop & Campaign 3D Globe prewarm and first-open latency", "confirmed_headless": true},
+	{"id": "power-relic-animations", "script": "res://tools/verify_power_and_relic_animations.gd", "timeout_sec": 120,
+	 "purpose": "Full-duration 20 Power Card & 10 Relic animations across SP and MP", "confirmed_headless": true},
 ]
 
 const SKIP_TOKEN := "SKIP:"
