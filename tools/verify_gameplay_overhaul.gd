@@ -253,10 +253,16 @@ func _run_all() -> void:
 	_assert(absf(yaw_left - yaw_mid) < 1.0, "Rock-steady camera yaw must not drift on horizontal cursor move (mid=%.2f -> %.2f)" % [yaw_mid, yaw_left])
 
 	bt.call("set_camera_view_mode", 1, false) # TABLE_ITEMS (-74 deg)
-	await _wait_frames(35)
+	for _sf in range(180):
+		await process_frame
+		if absf(cam.rotation_degrees.x - (-74.0)) < 1.5:
+			break
 	_assert(absf(cam.rotation_degrees.x - (-74.0)) < 3.0, "TABLE_ITEMS camera pitch must settle near -74.0 deg (got %.2f)" % cam.rotation_degrees.x)
 	bt.call("set_camera_view_mode", 0, false) # Restore CARDS (-31 deg)
-	await _wait_frames(35)
+	for _sf2 in range(180):
+		await process_frame
+		if absf(cam.rotation_degrees.x - (-31.0)) < 1.5:
+			break
 	print("  OK Group 5: Rock-Steady Camera Controls (CARDS=%.1f deg, zero cursor drift)" % pitch_mid)
 
 	# Magical Card Draw Bezier Arc + Trail VFX

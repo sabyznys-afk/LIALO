@@ -34,6 +34,7 @@ const PATH_STAMP := "res://assets/models/lobby_options/settings_wax_stamp.glb"
 const PATH_LANTERN := "res://assets/models/lobby_options/settings_lantern_prism.glb"
 const PATH_HOURGLASS := "res://assets/models/lobby_options/settings_hourglass.glb"
 const PATH_BELL := "res://assets/models/lobby_options/settings_gramophone_bell.glb"
+const TEX_CODEX_SPREAD := "res://assets/ui/options/codex_open_spread.png"
 
 const CAM_BASE_POS := Vector3(0.0, 0.96, 1.72)
 const CAM_OPEN_START_POS := Vector3(0.0, 1.48, 2.15)
@@ -54,6 +55,7 @@ var _rim_light: DirectionalLight3D
 var _dust_particles: GPUParticles3D
 var _post_rect: ColorRect
 var _post_mat: ShaderMaterial
+var _codex_spread_tex: Texture2D = null
 
 # Animated prop sub-nodes
 var _lantern_core_node: Node3D
@@ -679,6 +681,10 @@ func _build_hybrid_codex_overlay() -> void:
 	hdr.add_child(_close_btn)
 
 	# 2. Fixed Open Medieval Parchment Codex (bottom-center, zero movement under cursor!)
+	if _codex_spread_tex == null:
+		_codex_spread_tex = Toon.tex(TEX_CODEX_SPREAD)
+	var has_codex_art := (_codex_spread_tex != null)
+
 	var book_wrap := PanelContainer.new()
 	book_wrap.name = "MedievalCodexBook"
 	book_wrap.anchor_left = 0.5
@@ -687,23 +693,28 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.anchor_bottom = 1.0
 	book_wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	book_wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	book_wrap.offset_left = -530
-	book_wrap.offset_right = 530
-	book_wrap.offset_top = -516
-	book_wrap.offset_bottom = -82
-	book_wrap.custom_minimum_size = Vector2(1060, 434)
+	book_wrap.offset_left = -520
+	book_wrap.offset_right = 520
+	book_wrap.offset_top = -594
+	book_wrap.offset_bottom = -78
+	book_wrap.custom_minimum_size = Vector2(1040, 516)
 	book_wrap.mouse_filter = Control.MOUSE_FILTER_STOP
-	var leather_sb := LialoTheme.make_panel_style(Color(0.18, 0.11, 0.065, 0.97), LialoTheme.BORDER_GOLD, 3, 16, 0, 0)
-	leather_sb.border_width_bottom = 6
-	leather_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
-	leather_sb.shadow_size = 18
-	leather_sb.shadow_offset = Vector2(0, 6)
-	book_wrap.add_theme_stylebox_override("panel", leather_sb)
+	if has_codex_art:
+		var empty_sb := StyleBoxEmpty.new()
+		book_wrap.add_theme_stylebox_override("panel", empty_sb)
+	else:
+		var leather_sb := LialoTheme.make_panel_style(Color(0.18, 0.11, 0.065, 0.97), LialoTheme.BORDER_GOLD, 3, 16, 0, 0)
+		leather_sb.border_width_bottom = 6
+		leather_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
+		leather_sb.shadow_size = 18
+		leather_sb.shadow_offset = Vector2(0, 6)
+		book_wrap.add_theme_stylebox_override("panel", leather_sb)
 	_ui_overlay.add_child(book_wrap)
 	_book_panel = book_wrap
 
 	var book_art := Control.new()
 	book_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	book_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	book_art.draw.connect(func():
 		_draw_open_parchment_book(book_art)
@@ -711,14 +722,14 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.add_child(book_art)
 
 	var book_margin := MarginContainer.new()
-	book_margin.add_theme_constant_override("margin_left", 28)
-	book_margin.add_theme_constant_override("margin_right", 28)
-	book_margin.add_theme_constant_override("margin_top", 20)
-	book_margin.add_theme_constant_override("margin_bottom", 18)
+	book_margin.add_theme_constant_override("margin_left", 78 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_right", 78 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_top", 56 if has_codex_art else 20)
+	book_margin.add_theme_constant_override("margin_bottom", 54 if has_codex_art else 18)
 	book_wrap.add_child(book_margin)
 
 	var pages_hb := HBoxContainer.new()
-	pages_hb.add_theme_constant_override("separation", 38)
+	pages_hb.add_theme_constant_override("separation", 56 if has_codex_art else 38)
 	book_margin.add_child(pages_hb)
 
 	# --- LEFT PAGE (SCROLLABLE): Display, Graphics & Controls Legend ---
@@ -744,15 +755,15 @@ func _build_hybrid_codex_overlay() -> void:
 
 	left_page.add_child(_make_parchment_divider())
 
-	left_page.add_child(_create_book_button_row("language"))
+	left_page.add_child(_create_book_dropdown_row("language"))
 	left_page.add_child(_create_book_button_row("fullscreen"))
 	var vm_row := _create_book_button_row("visual_mode")
 	vm_row.visible = false
 	left_page.add_child(vm_row)
 	left_page.add_child(_create_book_button_row("high_fx"))
-	left_page.add_child(_create_book_button_row("shadow_quality"))
+	left_page.add_child(_create_book_dropdown_row("shadow_quality"))
 	left_page.add_child(_create_book_button_row("vsync"))
-	left_page.add_child(_create_book_button_row("fps_cap"))
+	left_page.add_child(_create_book_dropdown_row("fps_cap"))
 	left_page.add_child(_create_book_button_row("camera_shake"))
 	left_page.add_child(_create_book_button_row("screen_vfx"))
 
@@ -810,9 +821,9 @@ func _build_hybrid_codex_overlay() -> void:
 
 	right_page.add_child(_make_parchment_divider())
 
-	right_page.add_child(_create_book_button_row("difficulty"))
-	right_page.add_child(_create_book_button_row("game_pace"))
-	right_page.add_child(_create_book_button_row("turn_timer_sec"))
+	right_page.add_child(_create_book_dropdown_row("difficulty"))
+	right_page.add_child(_create_book_dropdown_row("game_pace"))
+	right_page.add_child(_create_book_dropdown_row("turn_timer_sec"))
 	right_page.add_child(_create_book_button_row("large_text_mode"))
 	right_page.add_child(_create_book_button_row("colorblind_suits"))
 	right_page.add_child(_create_book_button_row("reduced_motion"))
@@ -897,7 +908,7 @@ func _create_book_button_row(key: String) -> Control:
 	row.add_theme_constant_override("separation", 10)
 
 	var name_lbl := Label.new()
-	name_lbl.custom_minimum_size = Vector2(182, 0)
+	name_lbl.custom_minimum_size = Vector2(158, 0)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", _body_font)
@@ -906,7 +917,7 @@ func _create_book_button_row(key: String) -> Control:
 	row.add_child(name_lbl)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(236, 36)
+	btn.custom_minimum_size = Vector2(220, 36)
 	btn.add_theme_font_override("font", _body_font)
 	btn.add_theme_font_size_override("font_size", 15)
 	btn.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
@@ -926,8 +937,77 @@ func _create_book_button_row(key: String) -> Control:
 	)
 	row.add_child(btn)
 
-	_row_widgets[key] = {"row": row, "name_lbl": name_lbl, "btn": btn, "slider": null, "val_lbl": null}
+	_row_widgets[key] = {"row": row, "name_lbl": name_lbl, "btn": btn, "slider": null, "val_lbl": null, "is_dropdown": false}
 	return row
+
+
+func _create_book_dropdown_row(key: String) -> Control:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(0, 41)
+	row.add_theme_constant_override("separation", 10)
+
+	var name_lbl := Label.new()
+	name_lbl.custom_minimum_size = Vector2(182, 0)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.add_theme_font_override("font", _body_font)
+	name_lbl.add_theme_font_size_override("font_size", 17)
+	name_lbl.add_theme_color_override("font_color", Color(0.16, 0.10, 0.05))
+	row.add_child(name_lbl)
+
+	var opt := OptionButton.new()
+	opt.name = "OptDropdown_" + key
+	opt.custom_minimum_size = Vector2(236, 36)
+	opt.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	opt.add_theme_font_override("font", _body_font)
+	opt.add_theme_font_size_override("font_size", 15)
+	opt.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
+	opt.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.56))
+	opt.add_theme_stylebox_override("normal", _make_badge_style(Color(0.20, 0.13, 0.08, 0.96), Color(0.76, 0.58, 0.26, 0.94), 3, 8))
+	opt.add_theme_stylebox_override("hover", _make_badge_style(Color(0.28, 0.19, 0.11, 1.0), Color(1.0, 0.84, 0.36, 1.0), 3, 8))
+	opt.add_theme_stylebox_override("pressed", _make_badge_style(Color(0.14, 0.09, 0.06, 1.0), Color(0.94, 0.74, 0.28, 1.0), 2, 8))
+	opt.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var pop := opt.get_popup()
+	if pop != null:
+		pop.add_theme_font_override("font", _body_font)
+		pop.add_theme_font_size_override("font_size", 15)
+		pop.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78))
+		pop.add_theme_color_override("font_hover_color", Color(1.0, 0.90, 0.46))
+		pop.add_theme_color_override("font_accelerator_color", Color(0.84, 0.68, 0.34))
+		pop.add_theme_stylebox_override("panel", _make_badge_style(Color(0.11, 0.08, 0.05, 0.98), Color(0.82, 0.64, 0.28, 0.95), 2, 8))
+		pop.add_theme_stylebox_override("hover", _make_badge_style(Color(0.28, 0.19, 0.10, 0.96), Color(0.96, 0.78, 0.32, 0.90), 1, 6))
+	opt.item_selected.connect(func(sel_idx: int) -> void:
+		_on_dropdown_item_selected(key, opt, sel_idx)
+	)
+	opt.mouse_entered.connect(func():
+		_ui_hovered_station = key
+		_set_hovered_station(key)
+	)
+	opt.mouse_exited.connect(func():
+		if _ui_hovered_station == key:
+			_ui_hovered_station = ""
+	)
+	row.add_child(opt)
+
+	_row_widgets[key] = {"row": row, "name_lbl": name_lbl, "btn": opt, "slider": null, "val_lbl": null, "is_dropdown": true, "values": []}
+	return row
+
+
+func _on_dropdown_item_selected(key: String, opt: OptionButton, sel_idx: int) -> void:
+	if not _row_widgets.has(key):
+		return
+	var vals: Array = _row_widgets[key].get("values", [])
+	if sel_idx < 0 or sel_idx >= vals.size():
+		return
+	var chosen: Variant = vals[sel_idx]
+	emit_signal("sfx_requested", "ui_click")
+	if key == "language":
+		_animate_stamp_press(key)
+	elif key == "difficulty":
+		_animate_stamp_press(key)
+	elif key == "game_pace" or key == "turn_timer_sec":
+		_animate_hourglass_flip()
+	emit_signal("option_changed", key, chosen)
 
 
 func _create_book_slider_row(key: String, min_v: float, max_v: float, step_v: float) -> Control:
@@ -999,6 +1079,14 @@ func _draw_open_parchment_book(canvas: Control) -> void:
 	if sz.x < 80.0 or sz.y < 80.0:
 		return
 	var cx := sz.x * 0.5
+	if _codex_spread_tex != null:
+		# [v0.5.3 Phase C] Illustrated illuminated manuscript codex spread (transparent outer desk mask, brass corners, wax seal)
+		canvas.draw_texture_rect(_codex_spread_tex, Rect2(Vector2.ZERO, sz), false)
+		for gi in range(5):
+			var u := float(gi) / 4.0
+			var gw := 4.0 + u * 16.0
+			canvas.draw_rect(Rect2(cx - gw, 26.0, gw * 2.0, sz.y - 54.0), Color(0.16, 0.10, 0.05, (1.0 - u) * 0.11))
+		return
 	var page_rect := Rect2(10, 8, sz.x - 20, sz.y - 16)
 	# Warm illuminated parchment sheet
 	canvas.draw_rect(page_rect, Color(0.92, 0.86, 0.72))
@@ -1251,6 +1339,29 @@ func _tr_opt(en_txt: String, cs_txt: String) -> String:
 	return LialoI18n.tr_text(en_txt, cs_txt, str(_opts.get("language", "cs")))
 
 
+func _sync_dropdown_items(key: String, entries: Array, current_val: Variant) -> void:
+	if not _row_widgets.has(key):
+		return
+	var w_map: Dictionary = _row_widgets[key]
+	var opt := w_map.get("btn", null) as OptionButton
+	if not is_instance_valid(opt):
+		return
+	opt.clear()
+	var vals: Array = []
+	var sel_idx := 0
+	for i in range(entries.size()):
+		var ent: Dictionary = entries[i]
+		var code: Variant = ent.get("code", "")
+		var lbl := str(ent.get("label", code))
+		opt.add_item(lbl, i)
+		vals.append(code)
+		if str(code) == str(current_val):
+			sel_idx = i
+	w_map["values"] = vals
+	if opt.item_count > 0:
+		opt.select(clampi(sel_idx, 0, opt.item_count - 1))
+
+
 func _refresh_all_visuals() -> void:
 	var lang_code := LialoI18n.normalize_language(str(_opts.get("language", "cs")))
 	var vm := 3
@@ -1373,13 +1484,42 @@ func _refresh_all_visuals() -> void:
 		"reset_alpha":     _tr_opt("Confirm Reset? Click Again", "Opravdu smazat? Klikni znovu") if _reset_confirm_pending else _tr_opt("Reset Alpha Progress", "Resetovat Alpha postup"),
 	}
 
+	_sync_dropdown_items("language", LialoI18n.get_supported_languages(), lang_code)
+	_sync_dropdown_items("difficulty", [
+		{"code": "traveler", "label": _tr_opt("Traveler (×1.0)", "Poutník (×1.0)")},
+		{"code": "classic",  "label": _tr_opt("Strategist (×1.28)", "Stratég (×1.28)")},
+		{"code": "master",   "label": _tr_opt("Master (×1.59)", "Mistr (×1.59)")},
+	], diff_id)
+	_sync_dropdown_items("game_pace", [
+		{"code": "relaxed", "label": str(pnames["relaxed"])},
+		{"code": "normal",  "label": str(pnames["normal"])},
+		{"code": "fast",    "label": str(pnames["fast"])},
+	], gp)
+	_sync_dropdown_items("turn_timer_sec", [
+		{"code": 0,  "label": _tr_opt("No Limit (Relaxed)", "Bez limitu (Klidný)")},
+		{"code": 35, "label": _tr_opt("35s (Auto-Draw)", "35 s (Auto-líz)")},
+		{"code": 45, "label": _tr_opt("45s (Auto-Draw)", "45 s (Auto-líz)")},
+		{"code": 60, "label": _tr_opt("60s (Auto-Draw)", "60 s (Auto-líz)")},
+	], t_sec)
+	_sync_dropdown_items("shadow_quality", [
+		{"code": 0, "label": str(sq_names[0])},
+		{"code": 1, "label": str(sq_names[1])},
+		{"code": 2, "label": str(sq_names[2])},
+	], sq_val)
+	_sync_dropdown_items("fps_cap", [
+		{"code": 0,   "label": _tr_opt("Uncapped", "Bez limitu")},
+		{"code": 60,  "label": "60 FPS"},
+		{"code": 120, "label": "120 FPS"},
+	], fps_val)
+
 	for k in _row_widgets.keys():
 		var w_map: Dictionary = _row_widgets[k]
 		var nl: Label = w_map.get("name_lbl", null) as Label
 		if is_instance_valid(nl) and row_labels.has(k):
 			nl.text = str(row_labels[k])
+		var is_dd := bool(w_map.get("is_dropdown", false))
 		var bt: Button = w_map.get("btn", null) as Button
-		if is_instance_valid(bt) and btn_texts.has(k):
+		if not is_dd and is_instance_valid(bt) and btn_texts.has(k):
 			bt.text = str(btn_texts[k])
 			if k == "mute":
 				LialoIcons.apply_button_icon(bt, "sound_off" if (_muted or _vol_pct <= 0) else "sound_on", 16)

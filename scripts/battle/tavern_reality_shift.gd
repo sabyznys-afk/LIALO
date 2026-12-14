@@ -54,6 +54,7 @@ var _base_bg_col: Color = Color(0.020, 0.028, 0.055)
 var _lights: Array[Dictionary] = []
 var _storm_win_lights: Array[Dictionary] = []
 var _window_glass_mats: Array[ShaderMaterial] = []
+var _shift_active: bool = false
 
 
 func register_wall_material(mat: ShaderMaterial) -> void:
@@ -76,6 +77,8 @@ func attach_next_pass_overlay_to_stone_material(base_mat: Material) -> ShaderMat
 
 
 func register_environment(env: Environment) -> void:
+	if _shift_active:
+		reset()
 	_env = env
 	if _env != null:
 		_base_ambient_col = _env.ambient_light_color
@@ -110,7 +113,8 @@ func register_window_glass_material(mat: ShaderMaterial) -> void:
 
 func apply_shift(card_id: String, amount: float, t: float) -> void:
 	var a := clampf(amount, 0.0, 1.0)
-	var mode_id := int(MODE_IDS.get(card_id, 0))
+	_shift_active = (a > 0.01 and card_id != "")
+	var mode_id := int(MODE_IDS.get(card_id, 0)) if _shift_active else 0
 	var preset: Dictionary = SHIFT_PRESETS.get(card_id, {})
 	var accent: Color = preset.get("accent", Color(0.9, 0.7, 0.3))
 	var dusk: float = float(preset.get("dusk", 0.5)) * a
@@ -120,8 +124,8 @@ func apply_shift(card_id: String, amount: float, t: float) -> void:
 	for wm in _wall_mats:
 		if is_instance_valid(wm):
 			wm.set_shader_parameter("shift_mode", mode_id)
-			wm.set_shader_parameter("shift_amount", a)
-			wm.set_shader_parameter("dusk_amount", dusk)
+			wm.set_shader_parameter("shift_amount", a if _shift_active else 0.0)
+			wm.set_shader_parameter("dusk_amount", dusk if _shift_active else 0.0)
 			wm.set_shader_parameter("time_sec", t)
 			wm.set_shader_parameter("accent_color", accent)
 
@@ -153,6 +157,7 @@ func apply_shift(card_id: String, amount: float, t: float) -> void:
 
 
 func reset() -> void:
+	_shift_active = false
 	apply_shift("", 0.0, 0.0)
 	if _env != null:
 		_env.ambient_light_color = _base_ambient_col

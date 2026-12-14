@@ -359,3 +359,81 @@ static func transition_tab(ctrl: Control, dir_x: int = 1) -> void:
 	var tw := replace_tween(ctrl, "tab").set_parallel(true)
 	tw.tween_property(ctrl, "modulate:a", 1.0, DUR_TAB).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(ctrl, "position:x", 0.0, DUR_TAB + 0.02).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Staggered crisp reveal for list/grid children (cards, lessons, offers). Respects Reduced Motion.
+static func stagger_children_in(container: Node, step_delay: float = 0.045, slide_y: float = 12.0) -> void:
+	if not is_instance_valid(container):
+		return
+	var idx := 0
+	for ch in container.get_children():
+		if not (ch is CanvasItem):
+			continue
+		var ci := ch as CanvasItem
+		kill_tween(ci, "stagger_in")
+		if _reduced_motion_enabled:
+			ci.modulate.a = 1.0
+			if ch is Control:
+				(ch as Control).scale = Vector2.ONE
+			continue
+		ci.modulate.a = 0.0
+		var tw := replace_tween(ci, "stagger_in")
+		var d := minf(float(idx) * step_delay, 0.36)
+		if d > 0.001:
+			tw.tween_interval(d)
+		tw.tween_property(ci, "modulate:a", 1.0, DUR_CARD).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		if ch is Control and slide_y > 0.0:
+			var ctrl := ch as Control
+			ctrl.pivot_offset = ctrl.size * 0.5
+			ctrl.scale = Vector2(0.96, 0.96)
+			tw.parallel().tween_property(ctrl, "scale", Vector2.ONE, DUR_PANEL_OPEN).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		idx += 1
+
+
+## Smoothly rolls a numeric Label counter from `from_val` to `to_val`.
+static func animate_counter_label(lbl: Label, from_val: int, to_val: int, prefix: String = "", suffix: String = "", dur: float = 0.42) -> Tween:
+	if not is_instance_valid(lbl):
+		return null
+	kill_tween(lbl, "counter")
+	if _reduced_motion_enabled or from_val == to_val:
+		lbl.text = "%s%d%s" % [prefix, to_val, suffix]
+		return null
+	var tw := replace_tween(lbl, "counter")
+	tw.tween_method(func(v: float) -> void:
+		if is_instance_valid(lbl):
+			lbl.text = "%s%d%s" % [prefix, int(round(v)), suffix]
+	, float(from_val), float(to_val), maxf(0.12, dur)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	return tw
+
+
+## Gentle candlelit gold breathing highlight for the recommended CTA (static highlight in Reduced Motion).
+static func pulse_gold_glow(ctrl: Control, slot: String = "gold_glow") -> Tween:
+	if not is_instance_valid(ctrl):
+		return null
+	kill_tween(ctrl, slot)
+	if _reduced_motion_enabled:
+		ctrl.modulate = Color(1.06, 1.03, 0.95, ctrl.modulate.a)
+		return null
+	var tw := replace_tween(ctrl, slot)
+	tw.set_loops()
+	tw.tween_property(ctrl, "modulate", Color(1.14, 1.08, 0.88, 1.0), 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(ctrl, "modulate", Color(0.96, 0.95, 0.92, 1.0), 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tw
+
+
+## Smooth contextual banner slide/fade entrance for guided banners and callouts.
+static func slide_banner_in(ctrl: Control, from_offset_y: float = -8.0) -> Tween:
+	if not is_instance_valid(ctrl):
+		return null
+	kill_tween(ctrl, "banner_slide")
+	if _reduced_motion_enabled:
+		ctrl.modulate.a = 1.0
+		return null
+	ctrl.pivot_offset = ctrl.size * 0.5
+	ctrl.modulate.a = 0.0
+	var base_y := ctrl.position.y
+	ctrl.position.y = base_y + from_offset_y
+	var tw := replace_tween(ctrl, "banner_slide").set_parallel(true)
+	tw.tween_property(ctrl, "modulate:a", 1.0, DUR_TAB).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ctrl, "position:y", base_y, DUR_PANEL_OPEN).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	return tw

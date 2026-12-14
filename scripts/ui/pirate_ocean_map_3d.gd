@@ -6,6 +6,17 @@ const Toon := preload("res://scripts/toon_style.gd")
 const CampaignStopProfiles := preload("res://scripts/campaign/campaign_stop_profiles.gd")
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const CampaignHudCommon := preload("res://scripts/ui/campaign_hud_common.gd")
+const CampaignNarrativeDirector := preload("res://scripts/campaign/campaign_narrative_director.gd")
+
+const WORLD_W := 46.0
+const WORLD_D := 30.0
+const MIN_ZOOM := 0.68
+const MAX_ZOOM := 1.75
+const DEFAULT_ZOOM := 1.00
+const BASE_CAM_HEIGHT := 11.6
+const BASE_CAM_Z_BACK := 13.8
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal encounter_requested(era_id: String, encounter_idx: int)
@@ -13,20 +24,21 @@ signal back_to_world_requested()
 signal story_replay_requested(era_id: String, stage_idx: int)
 signal deck_requested()
 signal shop_requested()
+signal codex_requested()
 signal side_contract_requested(contract_id: String)
 signal tavern_event_requested(era_id: String)
 
 const NODE_POSITIONS: Array[Vector3] = [
-	Vector3(-10.2, 0.0, 4.2),   # 0: Queen Anne's Revenge
-	Vector3(-7.5, 0.0, -4.6),   # 1: Nassau Shoal
-	Vector3(-6.2, 0.0, 7.6),    # 2: Herring Hold Cove (Optional)
-	Vector3(-2.6, 0.0, -3.8),   # 3: Whydah Gally
-	Vector3(-2.2, 0.0, 4.8),    # 4: Tortuga Wharf
-	Vector3(1.2, 0.0, -6.4),    # 5: Hurricane Atoll (Optional)
-	Vector3(3.4, 0.0, 4.2),     # 6: HMS Pearl
-	Vector3(6.8, 0.0, 7.2),     # 7: Sargasso Reef
-	Vector3(7.4, 0.0, -4.4),    # 8: Fort Charles
-	Vector3(10.6, 0.0, -1.8),   # 9: Port Royal Citadel (Boss)
+	Vector3(-16.2, 0.0, 6.2),   # 0: Queen Anne's Revenge
+	Vector3(-12.4, 0.0, -7.0),  # 1: Nassau Shoal
+	Vector3(-9.6, 0.0, 9.6),    # 2: Herring Hold Cove (Optional)
+	Vector3(-4.8, 0.0, -5.8),   # 3: Whydah Gally
+	Vector3(-3.6, 0.0, 5.4),    # 4: Tortuga Wharf
+	Vector3(1.8, 0.0, -8.8),    # 5: Hurricane Atoll (Optional)
+	Vector3(4.6, 0.0, 5.8),     # 6: HMS Pearl
+	Vector3(10.8, 0.0, 9.2),    # 7: Sargasso Reef
+	Vector3(11.6, 0.0, -6.2),   # 8: Fort Charles
+	Vector3(16.6, 0.0, -1.8),   # 9: Port Royal Citadel (Boss)
 ]
 
 var _era_id: String = "objavy"
@@ -38,37 +50,34 @@ var _era_cleared: bool = false
 var _selected_idx: int = 0
 var _hovered_idx: int = -1
 var _time: float = 0.0
+var _cam_pan: Vector2 = Vector2.ZERO
+var _cam_pan_target: Vector2 = Vector2.ZERO
+var _cam_zoom: float = DEFAULT_ZOOM
+var _cam_zoom_target: float = DEFAULT_ZOOM
+var _drag_pending: bool = false
+var _dragging: bool = false
+var _drag_start: Vector2 = Vector2.ZERO
+var _drag_last: Vector2 = Vector2.ZERO
+var _suppress_next_click: bool = false
 
 var _viewport: SubViewport
 var _world_root: Node3D
 var _static_ocean_props: Node3D
 var _cam: Camera3D
 var _vessel_roots: Array[Node3D] = []
+var _encounter_vignettes: Array = []
+var _ocean_vignettes_root: Node3D = null
+var _ocean_vignettes_batch: Node3D = null
+var _weather_ctrl: Node = null
 var _selection_ring: MeshInstance3D
 var _ui_overlay: Control
+var _trail_canvas: Control
 var _nameplate_btns: Array[Button] = []
 var _landmark_btns: Array[Button] = []
-
-var _back_btn: Button
-var _title_lbl: Label
-var _gold_prog_lbl: Label
-var _deck_btn: Button
-var _shop_btn: Button
-var _contracts_btn: Button
-var _event_btn: Button
-var _contracts_drawer: PanelContainer
-var _contracts_vbox: VBoxContainer
-var _synergy_pill_pan: PanelContainer
-var _synergy_pill_lbl: Label
+var _hud: CampaignHudCommon
 var _synergy_summary_cache: String = ""
-var _info_panel: PanelContainer
-var _info_city_lbl: Label
-var _info_opp_lbl: Label
-var _info_stats_lbl: Label
-var _info_mod_lbl: Label
-var _enter_btn: Button
-var _story_btn: Button
 var _sun_light: DirectionalLight3D
+var _kit_mat_cache: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -76,8 +85,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_3d_scene()
 	_build_hud()
+	resized.connect(_sync_viewport_resolution)
+	_sync_viewport_resolution()
 	if not _synergy_summary_cache.is_empty():
 		set_deck_synergy_summary(_synergy_summary_cache)
+
+
+func _sync_viewport_resolution() -> void:
+	if not is_instance_valid(_viewport):
+		return
+	stretch_shrink = 1
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -91,8 +108,9 @@ func apply_shadow_quality(sq: int) -> void:
 func _build_3d_scene() -> void:
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
+	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.physics_object_picking = false
 	add_child(_viewport)
 
@@ -125,7 +143,7 @@ func _build_3d_scene() -> void:
 	_sun_light.light_color = Color(1.0, 0.90, 0.72)
 	_sun_light.light_energy = 1.35
 	_sun_light.shadow_enabled = true
-	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun_light.directional_shadow_max_distance = 65.0
 	_sun_light.shadow_bias = 0.03
 	_sun_light.shadow_normal_bias = 0.8
@@ -134,17 +152,17 @@ func _build_3d_scene() -> void:
 	_world_root.add_child(_sun_light)
 
 	_cam = Camera3D.new()
-	_cam.position = Vector3(0.5, 11.8, 17.2)
-	_cam.fov = 44.0
+	_cam.fov = 42.0
 	_world_root.add_child(_cam)
-	_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
+	_apply_camera_transform()
 
-	# Stylized Sea of Thieves Ocean
+	# Opaque Stylized Animated Caribbean Ocean spanning cleanly to horizon
 	var ocean_mesh := PlaneMesh.new()
-	ocean_mesh.size = Vector2(96.0, 96.0)
-	ocean_mesh.subdivide_width = 48
-	ocean_mesh.subdivide_depth = 48
+	ocean_mesh.size = Vector2(160.0, 160.0)
+	ocean_mesh.subdivide_width = 80
+	ocean_mesh.subdivide_depth = 80
 	var ocean := MeshInstance3D.new()
+	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ocean.mesh = ocean_mesh
 	if ResourceLoader.exists("res://shaders/pirate_ocean_water.gdshader"):
 		var sm := ShaderMaterial.new()
@@ -160,13 +178,24 @@ func _build_3d_scene() -> void:
 	_static_ocean_props.name = "StaticOceanProps"
 	_world_root.add_child(_static_ocean_props)
 
+	# Distant Horizon Caribbean Archipelago Islands (sculpted Blender island + palm groves)
+	var horizon_rng := RandomNumberGenerator.new()
+	horizon_rng.seed = 1718
+	for hi in range(14):
+		var ha := float(hi) * TAU / 14.0 + horizon_rng.randf_range(-0.12, 0.12)
+		var hpos := Vector3(cos(ha) * horizon_rng.randf_range(24.0, 35.0), -0.08, sin(ha) * horizon_rng.randf_range(16.0, 24.0))
+		var h_isle := _spawn_kit("res://assets/models/env_kits/env_pirate_island.glb", hpos, horizon_rng.randf() * TAU, Vector3.ONE * horizon_rng.randf_range(1.65, 2.65), _static_ocean_props)
+		if h_isle != null:
+			_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", hpos + Vector3(0.4, 0.9, 0.3), horizon_rng.randf() * TAU, Vector3.ONE * 0.72, _static_ocean_props)
+
 	# Decorative rocky sea stacks
 	var rock_spots := [
-		Vector3(-14.0, -0.3, -5.0),
-		Vector3(-6.2, -0.4, 7.2),
-		Vector3(0.8, -0.3, -7.8),
-		Vector3(6.5, -0.4, -7.5),
-		Vector3(-12.5, -0.2, 8.5),
+		Vector3(-19.5, -0.3, -8.0),
+		Vector3(-14.2, -0.4, 2.2),
+		Vector3(0.8, -0.3, -11.4),
+		Vector3(8.5, -0.4, -10.5),
+		Vector3(-17.5, -0.2, 11.2),
+		Vector3(14.8, -0.3, 10.6),
 	]
 	for rp in rock_spots:
 		_spawn_sea_rock(rp, _static_ocean_props)
@@ -223,22 +252,36 @@ func _build_3d_scene() -> void:
 		_spawn_maritime_landmark(NODE_POSITIONS[extra_idx], extra_idx)
 
 	# Batch all static ocean props (sea rocks, route buoys, island bluffs, piers, palms) into cached draw-call batches
-	MeshBatchHelper.merge_static_meshes(_static_ocean_props, false, "pirate_ocean_static_v2")
+	MeshBatchHelper.merge_static_meshes(_static_ocean_props, false, "pirate_ocean_static_v3")
 
 	# Active Selection Ring on Water
 	_selection_ring = MeshInstance3D.new()
+	_selection_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var torus := TorusMesh.new()
-	torus.inner_radius = 2.15
-	torus.outer_radius = 2.45
+	torus.inner_radius = 2.24
+	torus.outer_radius = 2.38
 	_selection_ring.mesh = torus
+	_selection_ring.scale.y = 0.25
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(1.0, 0.82, 0.24)
+	rmat.albedo_color = Color(0.95, 0.78, 0.28, 0.72)
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rmat.emission_enabled = true
-	rmat.emission = Color(1.0, 0.78, 0.20)
-	rmat.emission_energy_multiplier = 1.4
+	rmat.emission = Color(0.96, 0.72, 0.22)
+	rmat.emission_energy_multiplier = 0.75
 	_selection_ring.material_override = rmat
-	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.15, 0.0)
+	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.14, 0.0)
 	_world_root.add_child(_selection_ring)
+
+	# Tropical ocean sea-spray/squall weather controller (optional Wave 2 module)
+	if ResourceLoader.exists("res://scripts/world/region_weather_controller.gd"):
+		var rwc_script := load("res://scripts/world/region_weather_controller.gd") as Script
+		if rwc_script != null:
+			_weather_ctrl = rwc_script.new()
+			if _weather_ctrl is Node:
+				_weather_ctrl.name = "RegionWeatherController"
+				_world_root.add_child(_weather_ctrl)
+				if _weather_ctrl.has_method("configure_era"):
+					_weather_ctrl.call("configure_era", "objavy", WORLD_W, WORLD_D)
 
 func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> Node3D:
 	var root := Node3D.new()
@@ -266,6 +309,7 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 
 	# Waterline painted foam wake ring
 	var wake := MeshInstance3D.new()
+	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var wt := TorusMesh.new()
 	wt.inner_radius = 1.15; wt.outer_radius = 1.38; wt.rings = 24; wt.ring_segments = 8
 	wake.mesh = wt; wake.scale = Vector3(0.72, 0.25, 1.85); wake.position = Vector3(0.0, 0.03, 0.2)
@@ -424,20 +468,20 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 			glb.position = Vector3(0.0, 1.45, 0.0)
 			root.add_child(glb)
 
-	var sand_mat := Toon.mat(Color(0.84, 0.72, 0.50), "", 0.012)
+	var sand_mat := Toon.mat(Color(0.74, 0.64, 0.46), "", 0.012)
 	var moss_mat := Toon.mat(Color(0.36, 0.48, 0.24), "res://assets/map/tree_foliage.png", 0.012, Vector2(2.0, 2.0))
 	var rock_mat := Toon.mat(Color(0.54, 0.48, 0.42), "", 0.015)
 	var fort_mat := Toon.mat(Color(0.72, 0.64, 0.54), "", 0.014)
 	var roof_mat := Toon.mat(Color(0.72, 0.24, 0.18), "", 0.012)
 	var wood_mat := Toon.mat(Color(0.42, 0.28, 0.16), "res://assets/table/wood.png", 0.010, Vector2(2.0, 2.0))
 	var surf_mat := StandardMaterial3D.new()
-	surf_mat.albedo_color = Color(0.92, 0.90, 0.84, 0.38)
+	surf_mat.albedo_color = Color(0.86, 0.90, 0.88, 0.22)
 	surf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	surf_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	# Coastal surf foam ring
 	var surf := MeshInstance3D.new()
-	var sm := TorusMesh.new(); sm.inner_radius = 3.35; sm.outer_radius = 3.72; sm.rings = 32; sm.ring_segments = 8
+	var sm := TorusMesh.new(); sm.inner_radius = 3.55; sm.outer_radius = 3.72; sm.rings = 32; sm.ring_segments = 8
 	surf.mesh = sm; surf.scale.y = 0.25; surf.position = Vector3(0.0, 0.04, 0.0); surf.material_override = surf_mat
 	root.add_child(surf)
 
@@ -600,48 +644,102 @@ func _spawn_sea_rock(pos: Vector3, parent_node: Node3D = null) -> void:
 	cap.mesh = cm; cap.material_override = moss_mat; cap.position = Vector3(0.0, 0.96, 0.0)
 	islet.add_child(cap)
 
+func _load_glb_kit(res_path: String) -> Node3D:
+	if res_path.is_empty():
+		return null
+	if ResourceLoader.exists(res_path):
+		var p := ResourceLoader.load(res_path) as PackedScene
+		if p != null:
+			return p.instantiate() as Node3D
+	var abs_p := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_p):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(abs_p, st) == OK:
+			return doc.generate_scene(st) as Node3D
+	return null
+
+
+func _get_cached_woodcut_mat(raw_sn: String, _era_id_unused: String = "", _accent_unused: Color = Color.WHITE) -> Material:
+	var sn := raw_sn.to_lower()
+	if _kit_mat_cache.has(sn):
+		return _kit_mat_cache[sn] as Material
+	var m := StandardMaterial3D.new()
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.85
+	if "glow" in sn or "lantern" in sn or "beacon" in sn:
+		m.albedo_color = Color(1.0, 0.86, 0.42)
+		m.emission_enabled = true; m.emission = Color(1.0, 0.74, 0.24); m.emission_energy_multiplier = 1.75
+	elif "steel" in sn or "cannon" in sn:
+		m.albedo_color = Color(0.28, 0.30, 0.34); m.metallic = 0.72; m.roughness = 0.42
+	elif "gold" in sn:
+		m.albedo_color = Color(0.92, 0.74, 0.28); m.metallic = 0.76; m.roughness = 0.32
+	elif "foliage" in sn or "jungle" in sn or "palm" in sn:
+		m.albedo_texture = Toon.tex("res://assets/map/tree_foliage.png")
+		m.albedo_color = Color(0.32, 0.56, 0.26)
+		m.uv1_scale = Vector3(3.2, 3.2, 3.2)
+	elif "roof" in sn:
+		m.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
+		m.albedo_color = Color(0.82, 0.32, 0.22)
+		m.uv1_scale = Vector3(3.4, 3.4, 3.4)
+	elif "wood" in sn or "timber" in sn or "harbor" in sn:
+		m.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
+		m.albedo_color = Color(0.58, 0.42, 0.26)
+		m.uv1_scale = Vector3(3.2, 3.2, 3.2)
+	elif "sand" in sn or "beach" in sn:
+		m.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
+		m.albedo_color = Color(0.86, 0.76, 0.54)
+		m.uv1_scale = Vector3(3.4, 3.4, 3.4)
+	elif "rock" in sn or "crag" in sn:
+		m.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
+		m.albedo_color = Color(0.58, 0.52, 0.44)
+		m.uv1_scale = Vector3(3.0, 3.0, 3.0)
+	else:
+		m.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
+		m.albedo_color = Color(0.84, 0.75, 0.60)
+		m.uv1_scale = Vector3(3.4, 3.4, 3.4)
+	_kit_mat_cache[sn] = m
+	return m
+
+
+func _apply_woodcut_kit(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for si in range(mi.mesh.get_surface_count()):
+				var am := mi.get_active_material(si)
+				var raw_sn := String(am.resource_name) if am != null else String(mi.name)
+				mi.set_surface_override_material(si, _get_cached_woodcut_mat(raw_sn))
+	for ch in node.get_children():
+		_apply_woodcut_kit(ch)
+
+
+func _spawn_kit(res_path: String, pos: Vector3, rot_y: float, sc: Vector3, parent_n: Node3D) -> Node3D:
+	var inst := _load_glb_kit(res_path)
+	if inst == null:
+		return null
+	inst.position = pos
+	inst.rotation.y = rot_y
+	inst.scale = sc
+	_apply_woodcut_kit(inst)
+	parent_n.add_child(inst)
+	return inst
+
+
 func _spawn_maritime_landmark(pos: Vector3, enc_idx: int) -> void:
-	_spawn_sea_rock(pos, _static_ocean_props)
 	var mark := Node3D.new()
 	mark.position = pos
 	_static_ocean_props.add_child(mark)
-	var timber := Toon.mat(Color(0.44, 0.28, 0.16), "", 0.0)
-	var stone := Toon.mat(Color(0.68, 0.62, 0.52), "", 0.0)
-	var roof := Toon.mat(Color(0.70, 0.24, 0.18), "", 0.0)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(1.0, 0.84, 0.36); glow.emission_enabled = true; glow.emission = Color(1.0, 0.70, 0.22)
-
-	if enc_idx in [2, 4]: # Herring Hold Cove / Tortuga Wharf -> wooden harbor pier + warehouse
-		var pier := MeshInstance3D.new()
-		var pm := BoxMesh.new(); pm.size = Vector3(0.65, 0.10, 1.45)
-		pier.mesh = pm; pier.material_override = timber; pier.position = Vector3(0.55, 0.38, 0.65); pier.rotation_degrees.y = -28.0
-		mark.add_child(pier)
-		var sh := MeshInstance3D.new()
-		var sm := BoxMesh.new(); sm.size = Vector3(0.76, 0.56, 0.68)
-		sh.mesh = sm; sh.material_override = timber; sh.position = Vector3(-0.15, 1.25, -0.1)
-		mark.add_child(sh)
-		var rf := MeshInstance3D.new()
-		var rm := CylinderMesh.new(); rm.top_radius = 0.04; rm.bottom_radius = 0.58; rm.height = 0.42; rm.radial_segments = 4
-		rf.mesh = rm; rf.material_override = roof; rf.position = Vector3(-0.15, 1.72, -0.1); rf.rotation_degrees.y = 45.0
-		mark.add_child(rf)
-	elif enc_idx == 8: # Fort Charles -> masonry bastion tower & flag
-		var keep := MeshInstance3D.new()
-		var km := BoxMesh.new(); km.size = Vector3(1.10, 0.88, 1.05)
-		keep.mesh = km; keep.material_override = stone; keep.position = Vector3(0.0, 1.35, 0.0)
-		mark.add_child(keep)
-		var bcn := MeshInstance3D.new()
-		var bm := SphereMesh.new(); bm.radius = 0.18
-		bcn.mesh = bm; bcn.material_override = glow; bcn.position = Vector3(0.0, 1.95, 0.0)
-		mark.add_child(bcn)
-	else: # Nassau Shoal / Hurricane Atoll / Sargasso Reef -> stone lighthouse beacon
-		var tw := MeshInstance3D.new()
-		var tm := CylinderMesh.new(); tm.top_radius = 0.18; tm.bottom_radius = 0.28; tm.height = 1.15; tm.radial_segments = 8
-		tw.mesh = tm; tw.material_override = stone; tw.position = Vector3(0.0, 1.48, 0.0)
-		mark.add_child(tw)
-		var lb := MeshInstance3D.new()
-		var lbm := SphereMesh.new(); lbm.radius = 0.18
-		lb.mesh = lbm; lb.material_override = glow; lb.position = Vector3(0.0, 2.15, 0.0)
-		mark.add_child(lb)
+	# Sculpted Blender coral/sand island base + lush surrounding palms
+	_spawn_kit("res://assets/models/env_kits/env_pirate_island.glb", Vector3.ZERO, float(enc_idx) * 0.9, Vector3(1.18, 1.0, 1.18), mark)
+	_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", Vector3(-0.78, 0.22, 0.55), 0.4 + float(enc_idx), Vector3.ONE * 0.48, mark)
+	_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", Vector3(0.84, 0.18, -0.45), -0.9 + float(enc_idx), Vector3.ONE * 0.42, mark)
+	if enc_idx in [2, 4]: # Herring Hold Cove / Tortuga Wharf -> sculpted harbor pier + cottages
+		_spawn_kit("res://assets/models/env_kits/env_pirate_harbor.glb", Vector3(0.10, 0.12, 0.42), -0.35 if enc_idx == 2 else 0.52, Vector3.ONE * 0.85, mark)
+	elif enc_idx == 8: # Fort Charles -> star stone bastion fortress
+		_spawn_kit("res://assets/models/env_kits/env_pirate_fort.glb", Vector3(-0.08, 0.72, -0.06), 0.35, Vector3.ONE * 0.88, mark)
+	else: # Nassau Shoal / Hurricane Atoll / Sargasso Reef -> Pharos coastal beacon tower + fort watch
+		_spawn_kit("res://assets/models/env_kits/env_egypt_lighthouse.glb", Vector3(-0.08, 0.70, -0.08), 0.2, Vector3.ONE * 0.76, mark)
 
 func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 	var ship_flags: Array[MeshInstance3D] = []
@@ -682,6 +780,7 @@ func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 		port_royal.add_child(tower)
 
 		var lantern := MeshInstance3D.new()
+		lantern.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var lmesh := SphereMesh.new()
 		lmesh.radius = 0.28
 		lantern.mesh = lmesh
@@ -700,6 +799,7 @@ func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 		lantern.add_child(beacon_pivot)
 
 		var cone := MeshInstance3D.new()
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var cmesh := CylinderMesh.new()
 		cmesh.top_radius = 0.14
 		cmesh.bottom_radius = 1.65
@@ -710,7 +810,7 @@ func _attach_living_pirate_atlas_details(port_royal: Node3D) -> void:
 		var cmat := StandardMaterial3D.new()
 		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		cmat.albedo_color = Color(1.0, 0.84, 0.36, 0.16)
+		cmat.albedo_color = Color(1.0, 0.84, 0.36, 0.075)
 		cmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		cone.material_override = cmat
 		beacon_pivot.add_child(cone)
@@ -749,110 +849,19 @@ func _build_hud() -> void:
 	if woodcut_shader:
 		var mat := ShaderMaterial.new()
 		mat.shader = woodcut_shader
-		mat.set_shader_parameter("edge_strength", 1.05)
-		mat.set_shader_parameter("hatch_strength", 0.62)
-		mat.set_shader_parameter("sepia_warmth", 0.38)
-		mat.set_shader_parameter("vignette_strength", 0.44)
+		mat.set_shader_parameter("edge_strength", 0.14)
+		mat.set_shader_parameter("hatch_strength", 0.0)
+		mat.set_shader_parameter("sepia_warmth", 0.08)
+		mat.set_shader_parameter("vignette_strength", 0.18)
 		woodcut_post.material = mat
 	_ui_overlay.add_child(woodcut_post)
 
-	# Top bar
-	var top_bar := HBoxContainer.new()
-	top_bar.anchor_left = 0.0
-	top_bar.anchor_right = 1.0
-	top_bar.anchor_top = 0.0
-	top_bar.anchor_bottom = 0.0
-	top_bar.offset_left = 22.0
-	top_bar.offset_top = 18.0
-	top_bar.offset_right = -22.0
-	top_bar.offset_bottom = 66.0
-	top_bar.add_theme_constant_override("separation", 16)
-	_ui_overlay.add_child(top_bar)
-
-	_back_btn = Button.new()
-	_back_btn.text = "← WORLD MAP"
-	_back_btn.custom_minimum_size = Vector2(168, 42)
-	LialoTheme.apply_button(_back_btn, LialoTheme.BORDER_GOLD, true, 15, 8)
-	_back_btn.pressed.connect(func() -> void: back_to_world_requested.emit())
-	top_bar.add_child(_back_btn)
-
-	var title_box := PanelContainer.new()
-	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 12, 6))
-	top_bar.add_child(title_box)
-
-	_title_lbl = Label.new()
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_title_lbl, 20, LialoTheme.TEXT_GOLD, true)
-	title_box.add_child(_title_lbl)
-
-	var right_box := HBoxContainer.new()
-	right_box.add_theme_constant_override("separation", 8)
-	top_bar.add_child(right_box)
-
-	var gp_pill := PanelContainer.new()
-	gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 10, 4))
-	right_box.add_child(gp_pill)
-
-	_gold_prog_lbl = Label.new()
-	_gold_prog_lbl.custom_minimum_size = Vector2(104, 40)
-	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_gold_prog_lbl, 14, LialoTheme.TEXT_GOLD, true)
-	gp_pill.add_child(_gold_prog_lbl)
-
-	_deck_btn = Button.new()
-	_deck_btn.text = "DECK"
-	_deck_btn.custom_minimum_size = Vector2(92, 42)
-	LialoTheme.apply_button(_deck_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
-	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
-	right_box.add_child(_deck_btn)
-
-	_shop_btn = Button.new()
-	_shop_btn.text = "SHOP"
-	_shop_btn.custom_minimum_size = Vector2(92, 42)
-	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
-	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
-	right_box.add_child(_shop_btn)
-
-	_contracts_btn = Button.new()
-	_contracts_btn.text = "CONTRACTS"
-	_contracts_btn.custom_minimum_size = Vector2(94, 42)
-	LialoTheme.apply_button(_contracts_btn, LialoTheme.BORDER_GOLD, true, 13, 8)
-	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
-	right_box.add_child(_contracts_btn)
-
-	_event_btn = Button.new()
-	_event_btn.text = "EVENT"
-	_event_btn.custom_minimum_size = Vector2(82, 42)
-	LialoTheme.apply_button(_event_btn, Color(0.42, 0.78, 0.56), true, 13, 8)
-	_event_btn.pressed.connect(func() -> void: tavern_event_requested.emit(_era_id))
-	right_box.add_child(_event_btn)
-
-	_contracts_drawer = PanelContainer.new()
-	_contracts_drawer.name = "SideContractsDrawer"
-	_contracts_drawer.anchor_left = 0.0
-	_contracts_drawer.anchor_right = 0.0
-	_contracts_drawer.anchor_top = 0.0
-	_contracts_drawer.anchor_bottom = 0.0
-	_contracts_drawer.offset_left = 24.0
-	_contracts_drawer.offset_right = 410.0
-	_contracts_drawer.offset_top = 80.0
-	_contracts_drawer.offset_bottom = 490.0
-	_contracts_drawer.visible = false
-	_contracts_drawer.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 12, 10))
-	_ui_overlay.add_child(_contracts_drawer)
-
-	var drawer_scroll := ScrollContainer.new()
-	drawer_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	drawer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_contracts_drawer.add_child(drawer_scroll)
-
-	_contracts_vbox = VBoxContainer.new()
-	_contracts_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_contracts_vbox.add_theme_constant_override("separation", 8)
-	drawer_scroll.add_child(_contracts_vbox)
+	_trail_canvas = Control.new()
+	_trail_canvas.name = "OceanRouteTrails"
+	_trail_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_trail_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trail_canvas.draw.connect(_draw_ocean_route_trails)
+	_ui_overlay.add_child(_trail_canvas)
 
 	# Direct 3D landmark transparent hitboxes + restrained hover/selection nameplates (10 encounters)
 	_nameplate_btns.clear()
@@ -861,6 +870,7 @@ func _build_hud() -> void:
 	var hover_box_sb := LialoTheme.make_panel_style(Color(0.10, 0.07, 0.04, 0.08), Color(0.98, 0.84, 0.34, 0.72), 2, 10, 4, 4)
 	for i in range(NODE_POSITIONS.size()):
 		var lb := Button.new()
+		lb.name = "OceanPin_%d" % i
 		lb.custom_minimum_size = Vector2(106, 86)
 		lb.size = Vector2(106, 86)
 		lb.text = ""
@@ -871,8 +881,10 @@ func _build_hud() -> void:
 		var l_idx := i
 		lb.pressed.connect(func() -> void: activate_landmark(l_idx))
 		lb.mouse_entered.connect(func() -> void:
+			if _dragging:
+				return
 			_hovered_idx = l_idx
-			select_stage(l_idx)
+			select_stage(l_idx, false)
 		)
 		lb.mouse_exited.connect(func() -> void:
 			if _hovered_idx == l_idx:
@@ -890,128 +902,26 @@ func _build_hud() -> void:
 		_ui_overlay.add_child(nb)
 		_nameplate_btns.append(nb)
 
-	# Bottom-Left Small Woodcut Compass Rose (unified across all Campaign maps)
-	var compass_ctrl := Control.new()
-	compass_ctrl.name = "OceanCompassRose"
-	compass_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	compass_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	compass_ctrl.draw.connect(func() -> void:
-		var s := compass_ctrl.size
-		if s.x < 64.0 or s.y < 64.0:
-			return
-		var center := Vector2(84.0, s.y - 84.0)
-		var radius := 42.0
-		var ink := Color(0.08, 0.05, 0.03, 0.86)
-		var parchment := Color(0.92, 0.83, 0.62, 0.78)
-		var gold := Color(0.88, 0.68, 0.24, 0.90)
-		compass_ctrl.draw_circle(center, radius + 3.0, Color(0.06, 0.04, 0.02, 0.38))
-		compass_ctrl.draw_arc(center, radius, 0.0, TAU, 48, ink, 2.2, true)
-		compass_ctrl.draw_arc(center, radius * 0.80, 0.0, TAU, 36, gold, 1.3, true)
-		for tick_i in range(16):
-			var a := float(tick_i) * TAU / 16.0
-			var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
-			compass_ctrl.draw_line(center + Vector2.from_angle(a) * r0, center + Vector2.from_angle(a) * radius, ink, 1.4, true)
-		var rot := _time * 0.08 + sin(_time * 0.55) * 0.06
-		for pt_i in range(8):
-			var a := rot + float(pt_i) * TAU / 8.0
-			var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
-			var left := center + Vector2.from_angle(a - 0.28) * (radius * 0.20)
-			var right := center + Vector2.from_angle(a + 0.28) * (radius * 0.20)
-			compass_ctrl.draw_colored_polygon(PackedVector2Array([center, tip, left]), gold if pt_i == 0 else ink)
-			compass_ctrl.draw_colored_polygon(PackedVector2Array([center, tip, right]), parchment)
-			compass_ctrl.draw_line(left, tip, ink, 1.1, true)
-			compass_ctrl.draw_line(tip, right, ink, 1.1, true)
-		compass_ctrl.draw_circle(center, radius * 0.13, gold)
-		compass_ctrl.draw_arc(center, radius * 0.13, 0.0, TAU, 16, ink, 1.4, true)
+	_hud = CampaignHudCommon.new()
+	_hud.name = "CampaignHudCommon"
+	_ui_overlay.add_child(_hud)
+	_hud.back_to_globe_requested.connect(func() -> void: back_to_world_requested.emit())
+	_hud.battle_requested.connect(func(era_id: String, stage_idx: int) -> void: battle_requested.emit(era_id, stage_idx))
+	_hud.encounter_requested.connect(func(era_id: String, enc_idx: int) -> void:
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(era_id, enc_idx)
+		else:
+			battle_requested.emit(era_id, CampaignEncounterAtlas.encounter_idx_to_legacy_stage(enc_idx))
 	)
-	_ui_overlay.add_child(compass_ctrl)
+	_hud.story_replay_requested.connect(func(era_id: String, stage_idx: int) -> void: story_replay_requested.emit(era_id, stage_idx))
+	_hud.deck_requested.connect(func() -> void: deck_requested.emit())
+	_hud.shop_requested.connect(func() -> void: shop_requested.emit())
+	_hud.codex_requested.connect(func() -> void: codex_requested.emit())
+	_hud.side_contract_requested.connect(func(cid: String) -> void: side_contract_requested.emit(cid))
+	_hud.tavern_event_requested.connect(func(era_id: String) -> void: tavern_event_requested.emit(era_id))
+	_hud.zoom_step_requested.connect(func(steps: float) -> void: zoom_by_step(steps))
+	_hud.camera_reset_requested.connect(func() -> void: reset_camera(false))
 
-	# Bottom-Right Info Card
-	_info_panel = PanelContainer.new()
-	_info_panel.anchor_left = 1.0
-	_info_panel.anchor_right = 1.0
-	_info_panel.anchor_top = 1.0
-	_info_panel.anchor_bottom = 1.0
-	_info_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_info_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_info_panel.offset_left = -396.0
-	_info_panel.offset_top = -268.0
-	_info_panel.offset_right = -24.0
-	_info_panel.offset_bottom = -24.0
-	_info_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 12, 16, 14))
-	_ui_overlay.add_child(_info_panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	_info_panel.add_child(margin)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	margin.add_child(vbox)
-
-	_info_city_lbl = Label.new()
-	_info_city_lbl.add_theme_font_override("font", LialoTheme.display_font())
-	_info_city_lbl.add_theme_font_size_override("font_size", 21)
-	_info_city_lbl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.42))
-	vbox.add_child(_info_city_lbl)
-
-	_info_opp_lbl = Label.new()
-	_info_opp_lbl.add_theme_font_override("font", LialoTheme.body_font())
-	_info_opp_lbl.add_theme_font_size_override("font_size", 15)
-	_info_opp_lbl.add_theme_color_override("font_color", Color(0.94, 0.90, 0.82))
-	_info_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(_info_opp_lbl)
-
-	_info_stats_lbl = Label.new()
-	_info_stats_lbl.add_theme_font_override("font", LialoTheme.body_font())
-	_info_stats_lbl.add_theme_font_size_override("font_size", 14)
-	_info_stats_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 0.72))
-	vbox.add_child(_info_stats_lbl)
-
-	_info_mod_lbl = Label.new()
-	_info_mod_lbl.add_theme_font_override("font", LialoTheme.body_font())
-	_info_mod_lbl.add_theme_font_size_override("font_size", 13)
-	_info_mod_lbl.add_theme_color_override("font_color", Color(0.88, 0.76, 0.56))
-	_info_mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info_mod_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(_info_mod_lbl)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(btn_row)
-
-	_enter_btn = Button.new()
-	_enter_btn.custom_minimum_size = Vector2(0, 44)
-	_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_enter_btn.add_theme_font_override("font", LialoTheme.display_font())
-	_enter_btn.add_theme_font_size_override("font_size", 16)
-	_enter_btn.add_theme_color_override("font_color", Color(0.12, 0.08, 0.03))
-	_enter_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.92, 0.72, 0.24), Color(1.0, 0.90, 0.55), 2, 8))
-	_enter_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.98, 0.80, 0.34), Color(1.0, 0.96, 0.72), 2, 8))
-	_enter_btn.add_theme_stylebox_override("disabled", _make_panel_style(Color(0.28, 0.24, 0.20, 0.8), Color(0.45, 0.38, 0.30), 1, 8))
-	_enter_btn.pressed.connect(func() -> void:
-		if _is_stage_playable(_selected_idx):
-			if encounter_requested.get_connections().size() > 0:
-				encounter_requested.emit(_era_id, _selected_idx)
-			else:
-				battle_requested.emit(_era_id, _selected_idx)
-	)
-	btn_row.add_child(_enter_btn)
-
-	_story_btn = Button.new()
-	_story_btn.custom_minimum_size = Vector2(96, 44)
-	_story_btn.add_theme_font_override("font", LialoTheme.display_font())
-	_story_btn.add_theme_font_size_override("font_size", 14)
-	_story_btn.add_theme_color_override("font_color", Color(0.96, 0.89, 0.72))
-	_story_btn.add_theme_stylebox_override("normal", _make_panel_style(Color(0.10, 0.14, 0.18, 0.94), Color(0.76, 0.58, 0.24), 2, 8))
-	_story_btn.add_theme_stylebox_override("hover", _make_panel_style(Color(0.16, 0.24, 0.30, 0.98), Color(0.98, 0.82, 0.36), 2, 8))
-	_story_btn.pressed.connect(func() -> void:
-		story_replay_requested.emit(_era_id, _selected_idx)
-	)
-	btn_row.add_child(_story_btn)
 	set_process(false)
 
 func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
@@ -1033,135 +943,223 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 
-	_back_btn.text = LialoI18n.tr_text("← WORLD MAP", "← MAPA SVĚTA", lang)
-	_title_lbl.text = LialoI18n.tr_text("AGE OF PIRACY — CARIBBEAN SEAS", "VĚK PIRÁTŮ — KARIBSKÉ MOŘE", lang)
-	var cur_gold := int(prof.get("gold", 200))
-	var total_n := maxi(1, _stages.size())
-	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, era_id) if _stages.size() == 10 else (_stages.size() if _era_cleared else _unlocked_max_idx)
-	var prog_str := ("%d/%d ★" % [total_n, total_n]) if _era_cleared else ("%d/%d" % [done_cnt, total_n])
-	_gold_prog_lbl.text = "%dg • %s" % [cur_gold, prog_str]
-	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", lang)
-	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", lang)
-	if is_instance_valid(_contracts_btn):
-		_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", lang)
-	if is_instance_valid(_event_btn):
-		_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", lang)
-	if is_instance_valid(_contracts_drawer):
-		_contracts_drawer.visible = false
-	_sync_synergy_pill_visibility()
-	_rebuild_contracts_drawer()
+	if is_instance_valid(_viewport):
+		stretch = true
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+
+	if is_instance_valid(_hud):
+		_hud.configure_region(era_id, prof, lang)
+		_hud.set_large_text_mode(bool(prof.get("large_text", false)))
+		if is_instance_valid(_hud._contracts_drawer):
+			_hud._contracts_drawer.visible = false
+		if not _synergy_summary_cache.is_empty():
+			_hud.set_deck_synergy_summary(_synergy_summary_cache)
+
+	_rebuild_encounter_vignettes()
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
 
+	reset_camera(true)
+	focus_landmark(_selected_idx, true)
 	_refresh_nameplates()
 	_update_info_card()
+	_update_zoom_label()
 	set_process(true)
 	show()
 
 func close_region() -> void:
-	if is_instance_valid(_contracts_drawer):
-		_contracts_drawer.visible = false
+	if is_instance_valid(_hud) and is_instance_valid(_hud._contracts_drawer):
+		_hud._contracts_drawer.visible = false
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		stretch = false
+		_viewport.size = Vector2i(2, 2)
 	Toon.clear_era_textures("")
+	if ResourceLoader.exists("res://scripts/core/resource_streamer.gd"):
+		var rs := load("res://scripts/core/resource_streamer.gd")
+		if rs != null and rs.has_method("on_region_closed"):
+			rs.call("on_region_closed")
 	set_process(false)
 	hide()
 
 func set_deck_synergy_summary(summary_text: String) -> void:
 	_synergy_summary_cache = summary_text
-	if is_instance_valid(_synergy_pill_pan) and is_instance_valid(_ui_overlay) and _synergy_pill_pan.get_parent() != _ui_overlay:
-		_synergy_pill_pan.reparent(_ui_overlay)
-	if not is_instance_valid(_synergy_pill_lbl):
-		var parent_node: Node = _ui_overlay if is_instance_valid(_ui_overlay) else self
-		var syn_pan := PanelContainer.new()
-		syn_pan.name = "DeckSynergyPill"
-		syn_pan.anchor_left = 0.0
-		syn_pan.anchor_top = 0.0
-		syn_pan.offset_left = 22.0
-		syn_pan.offset_top = 72.0
-		syn_pan.offset_right = 396.0
-		syn_pan.offset_bottom = 102.0
-		syn_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		syn_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 12, 4))
-		parent_node.add_child(syn_pan)
-		_synergy_pill_pan = syn_pan
-		_synergy_pill_lbl = Label.new()
-		LialoTheme.apply_label(_synergy_pill_lbl, 12, LialoTheme.TEXT_IVORY, false)
-		_synergy_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_synergy_pill_lbl.clip_text = true
-		_synergy_pill_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		syn_pan.add_child(_synergy_pill_lbl)
-	_synergy_pill_lbl.text = summary_text
-	_sync_synergy_pill_visibility()
+	if is_instance_valid(_hud):
+		_hud.set_deck_synergy_summary(summary_text)
 
-func _sync_synergy_pill_visibility() -> void:
-	if is_instance_valid(_synergy_pill_pan):
-		_synergy_pill_pan.visible = (not _synergy_summary_cache.is_empty()) and not (is_instance_valid(_contracts_drawer) and _contracts_drawer.visible)
-
-func _toggle_contracts_drawer() -> void:
-	if is_instance_valid(_contracts_drawer):
-		_rebuild_contracts_drawer()
-		_contracts_drawer.visible = not _contracts_drawer.visible
-		_sync_synergy_pill_visibility()
-
-func _rebuild_contracts_drawer() -> void:
-	if not is_instance_valid(_contracts_vbox):
+func _rebuild_encounter_vignettes() -> void:
+	for v in _encounter_vignettes:
+		if is_instance_valid(v):
+			(v as Node).queue_free()
+	_encounter_vignettes.clear()
+	if is_instance_valid(_ocean_vignettes_batch):
+		_ocean_vignettes_batch.queue_free()
+		_ocean_vignettes_batch = null
+	if not is_instance_valid(_world_root):
 		return
-	for ch in _contracts_vbox.get_children():
-		_contracts_vbox.remove_child(ch)
-		ch.queue_free()
-	var hdr := Label.new()
-	hdr.text = LialoI18n.tr_text("SIDE CONTRACTS", "VEDLEJŠÍ ZAKÁZKY", _lang)
-	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_label(hdr, 14, LialoTheme.TEXT_GOLD, true, 2)
-	_contracts_vbox.add_child(hdr)
+	if not is_instance_valid(_ocean_vignettes_root):
+		_ocean_vignettes_root = Node3D.new()
+		_ocean_vignettes_root.name = "OceanVignettesRoot"
+		_world_root.add_child(_ocean_vignettes_root)
+	if not ResourceLoader.exists("res://scripts/world/encounter_location_3d.gd"):
+		return
+	var el_script := load("res://scripts/world/encounter_location_3d.gd") as Script
+	if el_script == null:
+		return
+	for i in range(mini(_stages.size(), NODE_POSITIONS.size())):
+		var enc_d: Dictionary = _stages[i] if _stages[i] is Dictionary else {}
+		var vig: Variant = el_script.call("create_vignette", _era_id, enc_d, NODE_POSITIONS[i], Callable(self, "_load_glb_kit"), Callable(self, "_get_cached_woodcut_mat"))
+		if vig is Node3D:
+			var vn := vig as Node3D
+			vn.name = "OceanVignette_%d" % i
+			_ocean_vignettes_root.add_child(vn)
+			_encounter_vignettes.append(vn)
+		else:
+			_encounter_vignettes.append(null)
+	_ocean_vignettes_batch = Node3D.new()
+	_ocean_vignettes_batch.name = "OceanVignettesStaticBatch"
+	_world_root.add_child(_ocean_vignettes_batch)
+	MeshBatchHelper.merge_named_subtrees(_ocean_vignettes_root, "VignetteStatic", _ocean_vignettes_batch, false, "pirate_vignettes_v1")
 
-	var completed: Array = _prof.get("completed_side_missions", []) if _prof.get("completed_side_missions", []) is Array else []
-	var contracts := CampaignExpansionData.get_all_contracts_for_era(_era_id).duplicate()
-	if LoreCodexData.is_act_vi_unlocked(_prof):
-		contracts.append(CampaignExpansionData.ACT_VI_CONTRACT)
+func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
+	var z := _cam_zoom_target if zoom_val < 0.0 else zoom_val
+	var half_vis_x := clampf(12.0 / maxf(0.55, z), 5.0, 18.0)
+	var half_vis_z := clampf(7.2 / maxf(0.55, z), 3.0, 11.5)
+	var max_x := maxf(2.5, WORLD_W * 0.48 - half_vis_x)
+	var max_z := maxf(2.0, WORLD_D * 0.46 - half_vis_z)
+	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
 
-	for c in contracts:
-		var cid := String(c.get("id", ""))
-		var done := (cid in completed)
-		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_panel(card, LialoTheme.BG_WALNUT_DEEP, LialoTheme.BORDER_GOLD if not done else Color(0.40, 0.72, 0.48), 1, 8, 10, 8)
-		var cvb := VBoxContainer.new()
-		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cvb.add_theme_constant_override("separation", 4)
-		card.add_child(cvb)
 
-		var t_lbl := Label.new()
-		var ctitle := LialoI18n.tr_field(c, "title_en", "title_cs", _lang)
-		if ctitle.is_empty():
-			ctitle = cid
-		t_lbl.text = ("%s " % ("✓" if done else "•")) + ctitle
-		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_label(t_lbl, 13, LialoTheme.TEXT_GOLD, false, 2)
-		cvb.add_child(t_lbl)
+func _clamp_pan(p: Vector2, zoom_val: float) -> Vector2:
+	var b := get_pan_bounds(zoom_val)
+	return Vector2(clampf(p.x, b.position.x, b.end.x), clampf(p.y, b.position.y, b.end.y))
 
-		var d_lbl := Label.new()
-		d_lbl.text = LialoI18n.tr_field(c, "desc_en", "desc_cs", _lang)
-		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_label(d_lbl, 11, LialoTheme.TEXT_IVORY, false, 1)
-		cvb.add_child(d_lbl)
 
-		var play_btn := Button.new()
-		play_btn.text = LialoI18n.tr_text("CHALLENGE (+%d Fl)", "HRÁT (+%d Fl)", _lang) % int(c.get("gold", 80))
-		play_btn.custom_minimum_size = Vector2(0, 32)
-		LialoTheme.apply_button(play_btn, LialoTheme.BORDER_GOLD, true, 12, 6)
-		var cap_cid := cid
-		play_btn.pressed.connect(func() -> void: side_contract_requested.emit(cap_cid))
-		cvb.add_child(play_btn)
-		_contracts_vbox.add_child(card)
+func pan_by_screen_delta(delta_px: Vector2) -> void:
+	var sz := size
+	var vw := maxf(640.0, sz.x if sz.x > 64.0 else 1366.0)
+	var world_per_px := (24.0 / maxf(0.55, _cam_zoom)) / vw
+	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 1.15
+	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
+	if UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func zoom_by_step(steps: float) -> void:
+	set_camera_zoom(_cam_zoom_target + steps * 0.14, UiMotion.is_reduced_motion())
+
+
+func set_camera_zoom(z: float, instant: bool = false) -> void:
+	_cam_zoom_target = clampf(z, MIN_ZOOM, MAX_ZOOM)
+	_cam_pan_target = _clamp_pan(_cam_pan_target, _cam_zoom_target)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_zoom = _cam_zoom_target
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+	_update_zoom_label()
+
+
+func set_camera_pan(pan: Vector2, instant: bool = false) -> void:
+	_cam_pan_target = _clamp_pan(pan, _cam_zoom_target)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func focus_landmark(st_idx: int, instant: bool = false) -> void:
+	if st_idx < 0 or st_idx >= NODE_POSITIONS.size():
+		return
+	var wp := NODE_POSITIONS[st_idx]
+	set_camera_pan(Vector2(wp.x, wp.z), instant)
+
+
+func reset_camera(instant: bool = false) -> void:
+	_cam_zoom_target = DEFAULT_ZOOM
+	_cam_pan_target = Vector2.ZERO
+	if instant or UiMotion.is_reduced_motion():
+		_cam_zoom = _cam_zoom_target
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+	_update_zoom_label()
+
+
+func get_camera_state() -> Dictionary:
+	return {
+		"pan": _cam_pan,
+		"pan_target": _cam_pan_target,
+		"zoom": _cam_zoom,
+		"zoom_target": _cam_zoom_target,
+		"min_zoom": MIN_ZOOM,
+		"max_zoom": MAX_ZOOM,
+		"bounds": get_pan_bounds(_cam_zoom_target),
+	}
+
+
+func _update_zoom_label() -> void:
+	if is_instance_valid(_hud):
+		_hud.set_zoom_percent(int(round(_cam_zoom_target * 100.0)))
+
+
+func _apply_camera_transform() -> void:
+	if not is_instance_valid(_cam):
+		return
+	var z := maxf(0.45, _cam_zoom)
+	var look_pt := Vector3(_cam_pan.x, 0.35, _cam_pan.y)
+	_cam.position = look_pt + Vector3(0.0, BASE_CAM_HEIGHT / z, BASE_CAM_Z_BACK / z)
+	_cam.look_at(look_pt, Vector3.UP)
+
+
+func _point_over_hud(gpos: Vector2) -> bool:
+	return is_instance_valid(_hud) and _hud.point_over_hud(gpos)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _stages.is_empty():
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			if not _point_over_hud(mb.global_position):
+				zoom_by_step(1.0)
+				get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			if not _point_over_hud(mb.global_position):
+				zoom_by_step(-1.0)
+				get_viewport().set_input_as_handled()
+		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if mb.pressed:
+				if not _point_over_hud(mb.global_position):
+					_drag_pending = true
+					_dragging = (mb.button_index != MOUSE_BUTTON_LEFT)
+					_drag_start = mb.position
+					_drag_last = mb.position
+					_suppress_next_click = false
+			else:
+				var was_dragging := _dragging
+				_drag_pending = false
+				_dragging = false
+				if was_dragging:
+					_suppress_next_click = true
+					get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _drag_pending or _dragging:
+			if not _dragging and mm.position.distance_to(_drag_start) >= 6.0:
+				_dragging = true
+				_suppress_next_click = true
+			if _dragging:
+				var delta_px := mm.position - _drag_last
+				_drag_last = mm.position
+				pan_by_screen_delta(delta_px)
+				get_viewport().set_input_as_handled()
+
 
 func get_selected_stage_idx() -> int:
 	return _selected_idx
 
-func select_stage(st_idx: int) -> void:
+func select_stage(st_idx: int, focus_cam: bool = true) -> void:
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
 	_selected_idx = st_idx
@@ -1169,12 +1167,17 @@ func select_stage(st_idx: int) -> void:
 	_update_info_card()
 	if st_idx < NODE_POSITIONS.size():
 		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.15, 0.0)
+	if focus_cam:
+		focus_landmark(st_idx, false)
 
 
 func activate_landmark(st_idx: int) -> void:
+	if _suppress_next_click:
+		_suppress_next_click = false
+		return
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
-	select_stage(st_idx)
+	select_stage(st_idx, true)
 	if _is_stage_playable(st_idx):
 		if encounter_requested.get_connections().size() > 0:
 			encounter_requested.emit(_era_id, st_idx)
@@ -1217,9 +1220,13 @@ func _refresh_nameplates() -> void:
 		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
 		if c_name == "":
 			c_name = "Ship"
-		var status_str := LialoI18n.tr_text("[DONE]", "[HOTOVO]", _lang) if is_completed else ("" if is_unlocked else (" [%s]" % LialoI18n.tr_text("Locked", "Zamčeno", _lang)))
-		nb.text = "%d. %s%s" % [i + 1, c_name, status_str]
-		nb.visible = is_hov or is_sel or is_boss
+		var status_str := LialoI18n.tr_text(" [DONE]", " [HOTOVO]", _lang) if is_completed else ("" if is_unlocked else (" [%s]" % LialoI18n.tr_text("Locked", "Zamčeno", _lang)))
+		var show_full := is_hov or is_sel
+		var compact_badge := (" ♛ %d " % (i + 1)) if is_boss else ((" ✓ %d " % (i + 1)) if is_completed else ((" ★ %d " % (i + 1)) if is_unlocked else (" %d " % (i + 1))))
+		nb.text = ("%d. %s%s" % [i + 1, c_name, status_str]) if show_full else compact_badge
+		nb.custom_minimum_size = Vector2(204, 30) if show_full else Vector2(54, 28)
+		nb.size = nb.custom_minimum_size
+		nb.visible = true
 		if i < _landmark_btns.size():
 			var opp_n := LialoI18n.tr_field(st, "stage_name", "stage_name_cs", _lang)
 			var tip_state := LialoI18n.tr_text("Completed", "Dokončeno", _lang) if is_completed else (LialoI18n.tr_text("Click to Battle", "Klikni pro souboj", _lang) if is_unlocked else LialoI18n.tr_text("Locked", "Zamčeno", _lang))
@@ -1236,81 +1243,107 @@ func _refresh_nameplates() -> void:
 		else:
 			nb.add_theme_color_override("font_color", LialoTheme.TEXT_MUTED)
 			nb.add_theme_stylebox_override("normal", _make_panel_style(LialoTheme.BG_WALNUT_DEEP, Color(0.36, 0.29, 0.20), 2, 8))
+		if i < _encounter_vignettes.size() and is_instance_valid(_encounter_vignettes[i]):
+			var vig: Node = _encounter_vignettes[i]
+			if vig.has_method("set_visual_state"):
+				vig.call("set_visual_state", is_sel, is_hov, is_unlocked, is_completed)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
 		return
+	if not is_instance_valid(_hud):
+		return
 	var st: Dictionary = _stages[_selected_idx]
-	var enriched := st.duplicate(true) if _stages.size() == 10 else CampaignStopProfiles.enrich_stage_data(_era_id, _selected_idx, st, _lang)
-	var is_boss := bool(enriched.get("is_boss", _selected_idx == _stages.size() - 1))
-	var city := LialoI18n.tr_field(enriched, "city_name", "city_name_cs", _lang)
-	var opp := LialoI18n.tr_field(enriched, "stage_name", "stage_name_cs", _lang)
-	var asc := int(_prof.get("ascension", 1))
-	var diff := str(_prof.get("campaign_difficulty", "traveler"))
-	var target := CampaignEncounterAtlas.compute_encounter_target_score(_era_id, _selected_idx, asc, diff) if _stages.size() == 10 else LialoCatalog.compute_target_score(_era_id, _selected_idx, asc, 0, diff)
-	var gold := int(enriched.get("gold", 120))
-	var mod_txt := LialoI18n.tr_field(enriched, "boss_desc", "boss_desc_cs", _lang)
-	var sub_t := LialoI18n.tr_field(enriched, "subtitle_en", "subtitle_cs", _lang)
-	var hint_t := LialoI18n.tr_field(enriched, "narrative_en", "narrative_cs", _lang)
-	if hint_t == "":
-		hint_t = LialoI18n.tr_field(enriched, "stop_hint_en", "stop_hint_cs", _lang)
-	var etype := str(enriched.get("encounter_type", "DUEL"))
-	var emeta: Dictionary = CampaignEncounterAtlas.ENCOUNTER_TYPE_META.get(etype, {})
-	var etype_badge := LialoI18n.tr_field(emeta, "badge_en", "badge_cs", _lang)
-
-	_info_city_lbl.text = ("%s  [%s]" if is_boss else "%s  (%d/%d • %s)") % ([city, etype_badge if etype_badge != "" else "BOSS"] if is_boss else [city, _selected_idx + 1, _stages.size(), etype_badge])
-	_info_opp_lbl.text = ("%s — %s" % [opp, sub_t]) if sub_t != "" else opp
-	_info_stats_lbl.text = LialoI18n.tr_text("Target: %d pts  •  Reward: +%d Florins", "Cíl: %d b.  •  Odměna: +%d zlaťáků", _lang) % [target, gold]
-	if mod_txt == "":
-		_info_mod_lbl.text = LialoI18n.tr_text("Naval skirmish — no sea curses active.", "Námořní přestřelka — žádné kletby moře.", _lang)
-	else:
-		_info_mod_lbl.text = (mod_txt + "\n" + hint_t) if hint_t != "" else mod_txt
-
 	var playable := _is_stage_playable(_selected_idx)
-	_enter_btn.disabled = not playable
-	if playable:
-		_enter_btn.text = LialoI18n.tr_text("ENTER BATTLE", "VSTOUPIT DO BITVY", _lang)
-	else:
-		_enter_btn.text = LialoI18n.tr_text("LOCKED — CLEAR PREVIOUS", "ZAMČENO — PORAŽ PŘEDCHOZÍ", _lang)
-	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
-	_story_btn.visible = playable and (_selected_idx == 0 or _selected_idx == 2 or _selected_idx == 3)
+	var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, _selected_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (_selected_idx < _unlocked_max_idx))
+	var whisper := CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(st.get("id", "")), _lang)
+	_hud.update_encounter_card(st, playable, is_completed, whisper)
+
+func _draw_ocean_route_trails() -> void:
+	if not is_instance_valid(_cam) or not is_instance_valid(_viewport):
+		return
+	var sz := size
+	var vp_sz := Vector2(_viewport.size)
+	if sz.x < 10.0 or vp_sz.x < 10.0:
+		return
+	var scale_v := Vector2(sz.x / vp_sz.x, sz.y / vp_sz.y)
+	var pts: Array[Vector2] = []
+	for i in range(NODE_POSITIONS.size()):
+		var w := NODE_POSITIONS[i] + Vector3(0.0, 0.45, 0.0)
+		if _cam.is_position_behind(w):
+			pts.append(Vector2(-1000.0, -1000.0))
+		else:
+			pts.append(_cam.unproject_position(w) * scale_v)
+	for i in range(pts.size() - 1):
+		var a := pts[i]
+		var b := pts[i + 1]
+		if a.x < -200.0 or b.x < -200.0:
+			continue
+		var st_next: Dictionary = _stages[i + 1] if i + 1 < _stages.size() and _stages[i + 1] is Dictionary else {}
+		var is_opt := bool(st_next.get("is_optional", false))
+		var seg_unl := _era_cleared or (i < _unlocked_max_idx)
+		var col := Color(0.36, 0.88, 0.72, 0.86) if (is_opt and seg_unl) else (Color(0.98, 0.80, 0.32, 0.88) if seg_unl else Color(0.28, 0.34, 0.40, 0.46))
+		var dist := a.distance_to(b)
+		if dist < 1.0:
+			continue
+		var dir := (b - a).normalized()
+		var step := 18.0
+		var dash := 10.0
+		var phase := 0.0 if (not seg_unl or UiMotion.is_reduced_motion()) else fmod(_time * 22.0, step)
+		var d := phase
+		while d < dist:
+			var p0 := a + dir * d
+			var p1 := a + dir * minf(d + dash, dist)
+			_trail_canvas.draw_line(p0, p1, Color(0.04, 0.06, 0.09, 0.55 if seg_unl else 0.25), 4.6, true)
+			_trail_canvas.draw_line(p0, p1, col, 2.8 if seg_unl else 1.8, true)
+			d += step
+
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_time += delta
-	# Gentle wave bobbing on the 3 pirate/navy ships
-	for i in range(mini(3, _vessel_roots.size())):
-		var ship := _vessel_roots[i]
-		ship.position.y = sin(_time * 1.8 + float(i) * 1.7) * 0.14
-		ship.rotation.z = sin(_time * 1.4 + float(i) * 2.1) * 0.055
-		ship.rotation.x = cos(_time * 1.1 + float(i) * 1.3) * 0.03
+	var rm := UiMotion.is_reduced_motion()
+	if not rm:
+		_time += delta
+		for i in range(mini(3, _vessel_roots.size())):
+			var ship := _vessel_roots[i]
+			ship.position.y = sin(_time * 1.8 + float(i) * 1.7) * 0.14
+			ship.rotation.z = sin(_time * 1.4 + float(i) * 2.1) * 0.055
+			ship.rotation.x = cos(_time * 1.1 + float(i) * 1.3) * 0.03
+		_selection_ring.rotation.y += delta * 0.9
+		for v in _encounter_vignettes:
+			if is_instance_valid(v) and (v as Node).has_method("pulse"):
+				(v as Node).call("pulse", _time)
+	if is_instance_valid(_weather_ctrl) and _weather_ctrl.has_method("step_weather"):
+		_weather_ctrl.call("step_weather", delta)
 
-	_selection_ring.rotation.y += delta * 0.9
-
-	# Subtle mouse camera sway
-	var sz := size
-	if sz.x > 10.0 and sz.y > 10.0:
-		var m := get_viewport().get_mouse_position()
-		var norm := ((m / sz) - Vector2(0.5, 0.5)) * 2.0
-		norm.x = clampf(norm.x, -1.0, 1.0)
-		norm.y = clampf(norm.y, -1.0, 1.0)
-		var target_cam := Vector3(0.5 + norm.x * 0.8, 11.8 - norm.y * 0.4, 17.2)
-		_cam.position = _cam.position.lerp(target_cam, clampf(delta * 4.0, 0.0, 1.0))
-		_cam.look_at(Vector3(0.5, 0.4, 0.5), Vector3.UP)
+	if rm:
+		_cam_pan = _cam_pan_target
+		_cam_zoom = _cam_zoom_target
+	else:
+		var k := 1.0 - exp(-9.0 * delta)
+		_cam_pan = _cam_pan.lerp(_cam_pan_target, k)
+		_cam_zoom = lerpf(_cam_zoom, _cam_zoom_target, k)
+	_apply_camera_transform()
+	_update_zoom_label()
+	if is_instance_valid(_trail_canvas):
+		_trail_canvas.queue_redraw()
 
 	# Project 3D landmark coordinates to transparent hitboxes + restrained nameplates
+	var sz := size
+	var vp_sz := Vector2(_viewport.size) if is_instance_valid(_viewport) else sz
+	var scale_v := Vector2(sz.x / maxf(1.0, vp_sz.x), sz.y / maxf(1.0, vp_sz.y)) if (sz.x > 10.0 and vp_sz.x > 10.0) else Vector2.ONE
 	for i in range(mini(NODE_POSITIONS.size(), _nameplate_btns.size())):
 		var y_h := 2.4 if i == 9 else (1.8 if i in [0, 3, 6] else 1.0)
 		var center_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h * 0.55, 0.0)
 		var label_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h + 0.9, 0.0)
 		if i < _stages.size() and not _cam.is_position_behind(center_3d):
-			var sp_c := _cam.unproject_position(center_3d)
+			var sp_c := _cam.unproject_position(center_3d) * scale_v
 			if i < _landmark_btns.size():
 				var lb := _landmark_btns[i]
 				lb.position = Vector2(clampf(sp_c.x - lb.size.x * 0.5, 12.0, maxf(12.0, sz.x - lb.size.x - 12.0)), clampf(sp_c.y - lb.size.y * 0.5, 70.0, maxf(70.0, sz.y - lb.size.y - 12.0)))
 				lb.visible = true
-			var sp_l := _cam.unproject_position(label_3d)
+			var sp_l := _cam.unproject_position(label_3d) * scale_v
 			var nb := _nameplate_btns[i]
 			nb.position = Vector2(clampf(sp_l.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp_l.y - 14.0, 74.0, maxf(74.0, sz.y - 60.0)))
 		else:

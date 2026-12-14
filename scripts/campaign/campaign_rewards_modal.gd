@@ -11,9 +11,12 @@ signal endless_requested()
 const Catalog = preload("res://scripts/lialo_catalog.gd")
 const LialoIcons = preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme = preload("res://scripts/ui/lialo_theme.gd")
+const UiMotion = preload("res://scripts/ui/ui_motion.gd")
 
 var _font_disp: Font
 var _font_body: Font
+var _root_ctrl: Control
+var _panel: PanelContainer
 var _title_lbl: Label
 var _sub_lbl: Label
 var _cards_hb: HBoxContainer
@@ -30,24 +33,28 @@ func _init() -> void:
 	_font_disp = LialoTheme.display_font()
 	_font_body = LialoTheme.body_font()
 
+	_root_ctrl = Control.new()
+	_root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root_ctrl)
+
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.color = LialoTheme.BG_BACKDROP
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(bg)
+	_root_ctrl.add_child(bg)
 
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(cc)
+	_root_ctrl.add_child(cc)
 
-	var pan := PanelContainer.new()
-	pan.custom_minimum_size = Vector2(880, 440)
-	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 22, 22))
-	cc.add_child(pan)
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size = Vector2(880, 440)
+	_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 3, 12, 22, 22))
+	cc.add_child(_panel)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
-	pan.add_child(vb)
+	_panel.add_child(vb)
 
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -156,6 +163,7 @@ func _add_choice_card(icon_id: String, title_txt: String, desc_txt: String, col:
 	vb.add_child(dl)
 
 	btn.pressed.connect(on_pick)
+	UiMotion.attach_hover_lift(btn, 1.04)
 	_cards_hb.add_child(btn)
 
 
@@ -167,6 +175,7 @@ func _make_footer_btn(txt: String, on_press: Callable, icon_id: String = "") -> 
 	if icon_id != "":
 		LialoIcons.apply_button_icon(b, icon_id, 16)
 	b.pressed.connect(on_press)
+	UiMotion.attach_hover_lift(b, 1.03)
 	return b
 
 
@@ -179,6 +188,8 @@ func open_draft_rewards(profile: Dictionary, era_id: String, stage_idx: int, lan
 	_stage_idx = stage_idx
 	_lang = lang
 	_populate_draft_choices()
+	UiMotion.open_panel(_root_ctrl, _panel)
+	UiMotion.stagger_children_in(_cards_hb, 0.06, 12.0)
 	visible = true
 
 
@@ -307,6 +318,8 @@ func open_field_camp(profile: Dictionary, era_id: String, lang: String = "cs") -
 			visible = false
 			camp_finished.emit(_profile)
 	)
+	UiMotion.open_panel(_root_ctrl, _panel)
+	UiMotion.stagger_children_in(_cards_hb, 0.06, 12.0)
 	visible = true
 
 
@@ -347,4 +360,6 @@ func open_seals_ascension(profile: Dictionary, lang: String = "cs") -> void:
 	_footer_hb.add_child(_make_footer_btn(_tr_crm("Close", "Zavřít", lang), func():
 		visible = false
 	))
+	UiMotion.open_panel(_root_ctrl, _panel)
+	UiMotion.stagger_children_in(_cards_hb, 0.06, 12.0)
 	visible = true

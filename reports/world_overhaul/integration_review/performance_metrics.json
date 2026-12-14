@@ -1,0 +1,101 @@
+{
+	"antika_1080p": {
+		"avg_fps": 179.9,
+		"avg_frame_ms": 5.56,
+		"max_frame_ms": 6.93,
+		"p95_frame_ms": 6.1,
+		"p99_frame_ms": 6.74,
+		"scene_3d_draw_calls": 48,
+		"scene_vram_delta_mb": -7.0,
+		"static_mb": 191.3,
+		"total_draw_calls": 168,
+		"vram_mb": 686.7
+	},
+	"antika_cold_ms": 224.3,
+	"antika_revisit_ms": 105.7,
+	"failures": [],
+	"globe_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.56,
+		"max_frame_ms": 5.98,
+		"p95_frame_ms": 5.69,
+		"p99_frame_ms": 5.77,
+		"scene_3d_draw_calls": 9,
+		"scene_vram_delta_mb": -76.0,
+		"static_mb": 177.9,
+		"total_draw_calls": 81,
+		"vram_mb": 617.7
+	},
+	"objavy_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.56,
+		"max_frame_ms": 5.79,
+		"p95_frame_ms": 5.69,
+		"p99_frame_ms": 5.77,
+		"scene_3d_draw_calls": 108,
+		"scene_vram_delta_mb": 38.9,
+		"static_mb": 212.0,
+		"total_draw_calls": 221,
+		"vram_mb": 732.6
+	},
+	"objavy_cold_ms": 181.3,
+	"prohibicia_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.56,
+		"max_frame_ms": 5.75,
+		"p95_frame_ms": 5.7,
+		"p99_frame_ms": 5.74,
+		"scene_3d_draw_calls": 52,
+		"scene_vram_delta_mb": 54.5,
+		"static_mb": 216.9,
+		"total_draw_calls": 180,
+		"vram_mb": 748.2
+	},
+	"prohibicia_cold_ms": 165.1,
+	"revisit_cycles": [
+		{
+			"cycle": 1,
+			"static_mb": 221.0,
+			"vram_mb": 733.6
+		},
+		{
+			"cycle": 2,
+			"static_mb": 221.0,
+			"vram_mb": 733.6
+		}
+	],
+	"rim_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.56,
+		"max_frame_ms": 5.84,
+		"p95_frame_ms": 5.65,
+		"p99_frame_ms": 5.79,
+		"scene_3d_draw_calls": 57,
+		"scene_vram_delta_mb": -2.5,
+		"static_mb": 199.2,
+		"total_draw_calls": 193,
+		"vram_mb": 691.2
+	},
+	"rim_cold_ms": 130.7,
+	"runtime_checks": {
+		"encounter_launch_match_3d": true,
+		"keyboard_navigation": true,
+		"mouse_orbit_and_zoom": true,
+		"save_reload_persistence": true,
+		"travel_cancel_recovery": true
+	},
+	"stredovek_1080p": {
+		"avg_fps": 180.0,
+		"avg_frame_ms": 5.55,
+		"max_frame_ms": 7.12,
+		"p95_frame_ms": 5.75,
+		"p99_frame_ms": 6.32,
+		"scene_3d_draw_calls": 53,
+		"scene_vram_delta_mb": 15.3,
+		"static_mb": 204.0,
+		"total_draw_calls": 187,
+		"vram_mb": 708.9
+	},
+	"stredovek_cold_ms": 232.7,
+	"vram_menu_baseline_mb": 693.7
+}

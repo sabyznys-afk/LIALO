@@ -1,13 +1,32 @@
 class_name RegionalEnvDiorama25D
 extends SubViewportContainer
-## Full-Bleed Top-Down 2.5D Historical Landscape & Landmark Diorama.
-## Replaces flat parchment+floating primitives with sculpted relief terrain,
-## multi-tier MultiMesh forests/cities, arched stone bridges, stone roads,
-## and 10 unique interactive 3D encounter landmarks per era (<= 2 lights, OpenGL 3.3 safe).
+## LIALO v0.5.2 — True 3D Navigable Historical Landscape Diorama.
+## Renders 112x78 world-unit sculpted 3D relief terrain shaded via world-space
+## triplanar `campaign_terrain_3d.gdshader`, procedural golden-hour sky & fog,
+## 25 sculpted Blender woodcut-textured architecture & foliage kits, smooth
+## Catmull-Rom roads, native MSAA_4X SubViewport, and pan/zoom camera controls.
 
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
+const EncounterLocation3D := preload("res://scripts/world/encounter_location_3d.gd")
+const RegionWeatherController := preload("res://scripts/world/region_weather_controller.gd")
+
+const WORLD_W := 44.0
+const WORLD_D := 28.0
+const TERRAIN_W := 114.0
+const TERRAIN_D := 78.0
+const MIN_LANDMARK_SEP := 4.8
+
+const MIN_ZOOM := 0.68
+const MAX_ZOOM := 1.75
+const DEFAULT_ZOOM := 1.00
+
+const BASE_CAM_HEIGHT := 11.4
+const BASE_CAM_Z_BACK := 13.4
+
+const CAMPAIGN_TERRAIN_SHADER := preload("res://shaders/campaign_terrain_3d.gdshader")
+const OCEAN_WATER_SHADER := preload("res://shaders/pirate_ocean_water.gdshader")
 
 const BOSS_GLB_PATHS := {
 	"antika": "res://assets/models/map/landmark_antika.glb",
@@ -16,8 +35,108 @@ const BOSS_GLB_PATHS := {
 	"prohibicia": "res://assets/models/map/landmark_prohibicia.glb",
 }
 
+const KIT_PATHS := {
+	"palm": "res://assets/models/env_kits/env_palm_tree.glb",
+	"cypress": "res://assets/models/env_kits/env_cypress_tree.glb",
+	"pine": "res://assets/models/env_kits/env_bohemia_pine.glb",
+	"oak": "res://assets/models/env_kits/env_bohemia_oak.glb",
+	"mesa": "res://assets/models/env_kits/env_sandstone_mesa.glb",
+	"crag": "res://assets/models/env_kits/env_alpine_crag.glb",
+	"egypt_pyramid": "res://assets/models/env_kits/env_egypt_pyramid.glb",
+	"egypt_temple": "res://assets/models/env_kits/env_egypt_temple.glb",
+	"egypt_lighthouse": "res://assets/models/env_kits/env_egypt_lighthouse.glb",
+	"egypt_village": "res://assets/models/env_kits/env_egypt_village.glb",
+	"rome_aqueduct": "res://assets/models/env_kits/env_rome_aqueduct.glb",
+	"rome_colosseum": "res://assets/models/env_kits/env_rome_colosseum.glb",
+	"rome_temple": "res://assets/models/env_kits/env_rome_temple.glb",
+	"rome_villa": "res://assets/models/env_kits/env_rome_villa.glb",
+	"medieval_castle": "res://assets/models/env_kits/env_medieval_castle.glb",
+	"medieval_village": "res://assets/models/env_kits/env_medieval_village.glb",
+	"medieval_bridge": "res://assets/models/env_kits/env_medieval_bridge.glb",
+	"medieval_mine": "res://assets/models/env_kits/env_medieval_mine.glb",
+	"chicago_tower": "res://assets/models/env_kits/env_chicago_tower.glb",
+	"chicago_warehouse": "res://assets/models/env_kits/env_chicago_warehouse.glb",
+	"chicago_speakeasy": "res://assets/models/env_kits/env_chicago_speakeasy.glb",
+	"chicago_rail": "res://assets/models/env_kits/env_chicago_rail_bridge.glb",
+}
+
+const ERA_TERRAIN_PALETTES := {
+	"antika": {
+		"sky_top": Color(0.18, 0.28, 0.44),
+		"sky_horizon": Color(0.86, 0.68, 0.42),
+		"fog": Color(0.76, 0.61, 0.41),
+		"sun": Color(1.0, 0.88, 0.66),
+		"sun_energy": 1.02,
+		"ambient_energy": 0.58,
+		"water_bed": Color(0.16, 0.24, 0.20),
+		"low": Color(0.76, 0.63, 0.39),
+		"mid": Color(0.42, 0.52, 0.24),
+		"high": Color(0.62, 0.46, 0.28),
+		"slope": Color(0.46, 0.33, 0.22),
+		"road": Color(0.72, 0.58, 0.36),
+		"roof_tint": Color(0.72, 0.32, 0.18),
+		"stone_tint": Color(0.76, 0.64, 0.44),
+		"foliage_tint": Color(0.28, 0.48, 0.20),
+	},
+	"rim": {
+		"sky_top": Color(0.18, 0.34, 0.56),
+		"sky_horizon": Color(0.86, 0.74, 0.56),
+		"fog": Color(0.72, 0.66, 0.55),
+		"sun": Color(1.0, 0.90, 0.72),
+		"sun_energy": 1.04,
+		"ambient_energy": 0.60,
+		"water_bed": Color(0.11, 0.26, 0.34),
+		"low": Color(0.60, 0.54, 0.40),
+		"mid": Color(0.40, 0.50, 0.26),
+		"high": Color(0.56, 0.51, 0.43),
+		"slope": Color(0.42, 0.37, 0.32),
+		"road": Color(0.64, 0.58, 0.48),
+		"roof_tint": Color(0.74, 0.30, 0.18),
+		"stone_tint": Color(0.80, 0.74, 0.64),
+		"foliage_tint": Color(0.22, 0.39, 0.18),
+	},
+	"stredovek": {
+		"sky_top": Color(0.15, 0.24, 0.38),
+		"sky_horizon": Color(0.76, 0.64, 0.46),
+		"fog": Color(0.64, 0.59, 0.50),
+		"sun": Color(1.0, 0.90, 0.74),
+		"sun_energy": 1.12,
+		"ambient_energy": 0.62,
+		"water_bed": Color(0.14, 0.22, 0.24),
+		"low": Color(0.32, 0.46, 0.23),
+		"mid": Color(0.24, 0.38, 0.19),
+		"high": Color(0.52, 0.48, 0.42),
+		"slope": Color(0.34, 0.31, 0.28),
+		"road": Color(0.62, 0.52, 0.38),
+		"roof_tint": Color(0.68, 0.22, 0.16),
+		"stone_tint": Color(0.72, 0.67, 0.60),
+		"foliage_tint": Color(0.20, 0.38, 0.18),
+	},
+	"prohibicia": {
+		"sky_top": Color(0.06, 0.10, 0.20),
+		"sky_horizon": Color(0.56, 0.38, 0.26),
+		"fog": Color(0.24, 0.23, 0.28),
+		"sun": Color(0.96, 0.88, 0.78),
+		"sun_energy": 1.18,
+		"ambient_energy": 0.74,
+		"water_bed": Color(0.09, 0.14, 0.21),
+		"low": Color(0.30, 0.29, 0.32),
+		"mid": Color(0.36, 0.34, 0.35),
+		"high": Color(0.42, 0.39, 0.40),
+		"slope": Color(0.24, 0.22, 0.25),
+		"road": Color(0.44, 0.40, 0.38),
+		"roof_tint": Color(0.46, 0.24, 0.20),
+		"stone_tint": Color(0.70, 0.64, 0.56),
+		"foliage_tint": Color(0.24, 0.34, 0.20),
+	},
+}
+
+var _glb_template_cache: Dictionary = {}
+var _kit_mat_cache: Dictionary = {}
+
 var _viewport: SubViewport
 var _world_root: Node3D
+var _sky_mat: ProceduralSkyMaterial
 var _env: Environment
 var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
@@ -28,12 +147,17 @@ var _current_era_id: String = ""
 var _era_root: Node3D
 var _static_env: Node3D
 var _landmarks_root: Node3D
+var _weather_ctrl: RegionWeatherController
 var _anim_water: Array[Node3D] = []
-var _anim_flags: Array[Node3D] = []
 var _anim_fog: Array[Node3D] = []
 var _landmark_entries: Array[Dictionary] = []
 var _time: float = 0.0
-var _focus_light_target: Vector3 = Vector3(0.0, 2.2, 0.0)
+var _focus_light_target: Vector3 = Vector3(0.0, 2.4, 0.0)
+
+var _cam_pan: Vector2 = Vector2.ZERO
+var _cam_pan_target: Vector2 = Vector2.ZERO
+var _cam_zoom: float = DEFAULT_ZOOM
+var _cam_zoom_target: float = DEFAULT_ZOOM
 
 
 func _ready() -> void:
@@ -42,57 +166,213 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modulate = Color.WHITE
 	_build_viewport()
+	resized.connect(_sync_viewport_resolution)
+	_sync_viewport_resolution()
+
+
+func _sync_viewport_resolution() -> void:
+	if not is_instance_valid(_viewport):
+		return
+	stretch_shrink = 1
+
+
+func set_active_viewport(active: bool) -> void:
+	if not is_instance_valid(_viewport):
+		return
+	if active:
+		stretch = true
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	else:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		stretch = false
+		_viewport.size = Vector2i(2, 2)
 
 
 func _build_viewport() -> void:
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = false
+	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.physics_object_picking = false
 	add_child(_viewport)
 
 	_world_root = Node3D.new()
 	_viewport.add_child(_world_root)
 
+	_sky_mat = ProceduralSkyMaterial.new()
+	_sky_mat.sky_top_color = Color(0.15, 0.24, 0.38)
+	_sky_mat.sky_horizon_color = Color(0.76, 0.64, 0.46)
+	_sky_mat.ground_bottom_color = Color(0.12, 0.10, 0.08)
+	_sky_mat.ground_horizon_color = Color(0.56, 0.48, 0.36)
+	var sky := Sky.new()
+	sky.sky_material = _sky_mat
+
 	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.14, 0.11, 0.08)
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.86, 0.78, 0.64)
-	_env.ambient_light_energy = 0.62
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_env.ambient_light_energy = 0.64
 	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_env.fog_enabled = true
-	_env.fog_light_color = Color(0.62, 0.54, 0.42)
-	_env.fog_density = 0.009
+	_env.fog_light_color = Color(0.66, 0.58, 0.46)
+	_env.fog_density = 0.0085
 	_world_env = WorldEnvironment.new()
 	_world_env.environment = _env
 	_world_root.add_child(_world_env)
 
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-48.0, 28.0, 0.0)
-	_sun.light_energy = 1.25
+	_sun.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
+	_sun.light_energy = 1.15
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	_sun.directional_shadow_max_distance = 45.0
-	_sun.shadow_blur = 1.8
-	_sun.shadow_opacity = 0.62
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 72.0
+	_sun.shadow_bias = 0.03
+	_sun.shadow_normal_bias = 0.8
+	_sun.shadow_blur = 1.4
+	_sun.shadow_opacity = 0.58
 	_world_root.add_child(_sun)
 
 	_focus_light = OmniLight3D.new()
-	_focus_light.light_color = Color(1.0, 0.84, 0.48)
-	_focus_light.light_energy = 1.5
-	_focus_light.omni_range = 4.6
+	_focus_light.light_color = Color(1.0, 0.86, 0.52)
+	_focus_light.light_energy = 1.45
+	_focus_light.omni_range = 6.8
 	_focus_light.shadow_enabled = false
-	_focus_light.position = Vector3(0.0, 2.2, 0.0)
+	_focus_light.position = Vector3(0.0, 2.4, 0.0)
 	_world_root.add_child(_focus_light)
 
 	_cam = Camera3D.new()
-	_cam.position = Vector3(0.0, 12.6, 9.4)
-	_cam.fov = 44.0
+	_cam.fov = 42.0
 	_world_root.add_child(_cam)
-	_cam.look_at(Vector3(0.0, 0.1, 0.25), Vector3.UP)
+	_apply_camera_transform()
+
+
+func _exit_tree() -> void:
+	for k in _glb_template_cache.keys():
+		var nd = _glb_template_cache[k]
+		if is_instance_valid(nd):
+			(nd as Node).free()
+	_glb_template_cache.clear()
+	_kit_mat_cache.clear()
+
+
+func _load_glb_kit(res_path: String) -> Node3D:
+	if res_path.is_empty():
+		return null
+	if _glb_template_cache.has(res_path):
+		var cached: Node3D = _glb_template_cache[res_path]
+		if is_instance_valid(cached):
+			return cached.duplicate()
+	var inst: Node3D = null
+	if ResourceLoader.exists(res_path):
+		var packed := ResourceLoader.load(res_path) as PackedScene
+		if packed != null:
+			inst = packed.instantiate() as Node3D
+	if inst == null:
+		var abs_path := ProjectSettings.globalize_path(res_path)
+		if FileAccess.file_exists(abs_path):
+			var doc := GLTFDocument.new()
+			var st := GLTFState.new()
+			if doc.append_from_file(abs_path, st) == OK:
+				inst = doc.generate_scene(st) as Node3D
+	if inst != null:
+		_glb_template_cache[res_path] = inst
+		return inst.duplicate()
+	return null
+
+
+func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Color) -> Material:
+	var pal: Dictionary = ERA_TERRAIN_PALETTES.get(era_id, ERA_TERRAIN_PALETTES["stredovek"])
+	var low_n := slot_name.to_lower()
+	var key := "%s|%s|%s" % [era_id, low_n, accent_col.to_html(false)]
+	if _kit_mat_cache.has(key):
+		return _kit_mat_cache[key]
+
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.84
+	mat.metallic = 0.02
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+	if "window_glow" in low_n or "beacon" in low_n or "glow" in low_n:
+		mat.albedo_color = Color(1.0, 0.84, 0.42)
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.72, 0.24)
+		mat.emission_energy_multiplier = 1.75
+		mat.roughness = 0.35
+	elif "gold" in low_n:
+		mat.albedo_color = Color(0.92, 0.74, 0.28)
+		mat.metallic = 0.76
+		mat.roughness = 0.32
+	elif "steel" in low_n:
+		mat.albedo_color = Color(0.32, 0.35, 0.40)
+		mat.metallic = 0.68
+		mat.roughness = 0.44
+	elif "foliage" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/map/tree_foliage.png")
+		mat.albedo_color = (pal.get("foliage_tint", Color(0.24, 0.44, 0.20)) as Color).lightened(0.45)
+		mat.uv1_scale = Vector3(2.2, 2.2, 2.2)
+		mat.roughness = 0.88
+	elif "roof" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
+		mat.albedo_color = (pal.get("roof_tint", Color(0.68, 0.24, 0.18)) as Color).lightened(0.38)
+		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	elif "wood" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
+		mat.albedo_color = Color(0.64, 0.46, 0.30)
+		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	elif "rock" in low_n or "crag" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
+		mat.albedo_color = (pal.get("slope", Color(0.44, 0.40, 0.36)) as Color).lightened(0.48)
+		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+		mat.roughness = 0.92
+	elif "sand" in low_n and not ("sandstone" in low_n):
+		mat.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
+		mat.albedo_color = Color(0.84, 0.72, 0.48)
+		mat.uv1_scale = Vector3(3.4, 3.4, 3.4)
+	elif "brick" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+		mat.albedo_color = Color(0.68, 0.38, 0.30)
+		mat.uv1_scale = Vector3(3.8, 3.8, 3.8)
+	elif "sandstone" in low_n or "marble" in low_n or "stone" in low_n:
+		mat.albedo_texture = Toon.tex("res://assets/table/stone_floor.png")
+		mat.albedo_color = (pal.get("stone_tint", Color(0.76, 0.68, 0.56)) as Color).lerp(accent_col, 0.08)
+		mat.uv1_scale = Vector3(3.6, 3.6, 3.6)
+	else:
+		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_deco_woodcut_ink.png")
+		mat.albedo_color = accent_col.lightened(0.28)
+		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+
+	_kit_mat_cache[key] = mat
+	return mat
+
+
+func _apply_woodcut_kit_materials(node: Node, era_id: String, accent_col: Color) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			var scount := mi.mesh.get_surface_count()
+			for si in range(scount):
+				var surf_mat := mi.get_active_material(si)
+				var sname := surf_mat.resource_name if surf_mat != null else ""
+				if sname.is_empty():
+					sname = mi.name
+				mi.set_surface_override_material(si, _get_woodcut_mat_for_slot(sname, era_id, accent_col))
+	for ch in node.get_children():
+		_apply_woodcut_kit_materials(ch, era_id, accent_col)
+
+
+func _spawn_kit(kit_key: String, pos: Vector3, rot_y: float, sc: Vector3, parent_n: Node3D, era_id: String, accent_col: Color = Color(0.92, 0.78, 0.44)) -> Node3D:
+	var path := str(KIT_PATHS.get(kit_key, ""))
+	var inst := _load_glb_kit(path)
+	if inst == null:
+		return null
+	inst.position = pos
+	inst.rotation.y = rot_y
+	inst.scale = sc
+	_apply_woodcut_kit_materials(inst, era_id, accent_col)
+	parent_n.add_child(inst)
+	return inst
 
 
 func set_era(era_id: String, encounters: Array = []) -> void:
@@ -101,9 +381,9 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 		return
 	_current_era_id = enc_sig
 	_anim_water.clear()
-	_anim_flags.clear()
 	_anim_fog.clear()
 	_landmark_entries.clear()
+	_weather_ctrl = null
 	if is_instance_valid(_era_root):
 		_era_root.queue_free()
 
@@ -119,8 +399,15 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	_landmarks_root.name = "LandmarksRoot"
 	_era_root.add_child(_landmarks_root)
 
+	_weather_ctrl = RegionWeatherController.new()
+	_weather_ctrl.name = "RegionWeatherController"
+	_era_root.add_child(_weather_ctrl)
+	_weather_ctrl.configure_era(era_id, WORLD_W, WORLD_D)
+
+	_apply_era_atmosphere(era_id)
 	var pts := _compute_world_points(era_id, encounters)
-	_build_relief_terrain(era_id, pts)
+	_build_relief_terrain(era_id)
+	_build_horizon_landforms(era_id, pts)
 
 	match era_id:
 		"antika":
@@ -134,7 +421,116 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 		_:
 			_build_stredovek_world(pts, encounters)
 
-	MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_" + era_id)
+	MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_v5_" + era_id)
+	var landmarks_batch := Node3D.new()
+	landmarks_batch.name = "LandmarksStaticBatch"
+	_era_root.add_child(landmarks_batch)
+	MeshBatchHelper.merge_named_subtrees(_landmarks_root, "VignetteStatic", landmarks_batch, true, "diorama_landmarks_v1_" + era_id)
+	reset_camera(true)
+
+
+func _apply_era_atmosphere(era_id: String) -> void:
+	var pal: Dictionary = ERA_TERRAIN_PALETTES.get(era_id, ERA_TERRAIN_PALETTES["stredovek"])
+	if _sky_mat != null:
+		_sky_mat.sky_top_color = pal["sky_top"]
+		_sky_mat.sky_horizon_color = pal["sky_horizon"]
+		_sky_mat.ground_horizon_color = (pal["fog"] as Color)
+		_sky_mat.ground_bottom_color = (pal["low"] as Color).darkened(0.55)
+	if _env != null:
+		_env.fog_light_color = pal["fog"]
+		_env.ambient_light_energy = float(pal["ambient_energy"])
+	if _sun != null:
+		_sun.light_color = pal["sun"]
+		_sun.light_energy = float(pal["sun_energy"])
+
+
+func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
+	var z := _cam_zoom_target if zoom_val < 0.0 else zoom_val
+	var half_vis_x := clampf(11.5 / maxf(0.55, z), 5.0, 17.5)
+	var half_vis_z := clampf(6.8 / maxf(0.55, z), 3.0, 11.0)
+	var max_x := maxf(2.5, WORLD_W * 0.48 - half_vis_x)
+	var max_z := maxf(2.0, WORLD_D * 0.46 - half_vis_z)
+	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
+
+
+func _clamp_pan(p: Vector2, zoom_val: float) -> Vector2:
+	var b := get_pan_bounds(zoom_val)
+	return Vector2(clampf(p.x, b.position.x, b.end.x), clampf(p.y, b.position.y, b.end.y))
+
+
+func pan_by_screen_delta(delta_px: Vector2) -> void:
+	var sz := size
+	var vw := maxf(640.0, sz.x if sz.x > 64.0 else 1366.0)
+	var world_per_px := (24.0 / maxf(0.55, _cam_zoom)) / vw
+	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 1.15
+	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
+	if UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func zoom_by_step(steps: float) -> void:
+	set_camera_zoom(_cam_zoom_target + steps * 0.14, UiMotion.is_reduced_motion())
+
+
+func set_camera_zoom(z: float, instant: bool = false) -> void:
+	_cam_zoom_target = clampf(z, MIN_ZOOM, MAX_ZOOM)
+	_cam_pan_target = _clamp_pan(_cam_pan_target, _cam_zoom_target)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_zoom = _cam_zoom_target
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func set_camera_pan(pan: Vector2, instant: bool = false) -> void:
+	_cam_pan_target = _clamp_pan(pan, _cam_zoom_target)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func focus_landmark(enc_idx: int, instant: bool = false) -> void:
+	if enc_idx < 0 or enc_idx >= _landmark_entries.size():
+		return
+	var wpos: Vector3 = _landmark_entries[enc_idx]["world_pos"]
+	set_camera_pan(Vector2(wpos.x, wpos.z), instant)
+
+
+func reset_camera(instant: bool = false) -> void:
+	_cam_zoom_target = DEFAULT_ZOOM
+	_cam_pan_target = Vector2.ZERO
+	if instant or UiMotion.is_reduced_motion():
+		_cam_zoom = _cam_zoom_target
+		_cam_pan = _cam_pan_target
+		_apply_camera_transform()
+
+
+func get_camera_state() -> Dictionary:
+	return {
+		"pan": _cam_pan,
+		"pan_target": _cam_pan_target,
+		"zoom": _cam_zoom,
+		"zoom_target": _cam_zoom_target,
+		"min_zoom": MIN_ZOOM,
+		"max_zoom": MAX_ZOOM,
+		"bounds": get_pan_bounds(_cam_zoom_target),
+	}
+
+
+func get_landmark_world_positions() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for e in _landmark_entries:
+		out.append(e["world_pos"] as Vector3)
+	return out
+
+
+func _apply_camera_transform() -> void:
+	if not is_instance_valid(_cam):
+		return
+	var z := maxf(0.45, _cam_zoom)
+	var look_pt := Vector3(_cam_pan.x, 0.25, _cam_pan.y)
+	_cam.position = look_pt + Vector3(0.0, BASE_CAM_HEIGHT / z, BASE_CAM_Z_BACK / z)
+	_cam.look_at(look_pt, Vector3.UP)
 
 
 func get_landmark_screen_pos(enc_idx: int) -> Vector2:
@@ -143,7 +539,7 @@ func get_landmark_screen_pos(enc_idx: int) -> Vector2:
 	if enc_idx < 0 or enc_idx >= _landmark_entries.size():
 		return Vector2(-1000.0, -1000.0)
 	var wpos: Vector3 = _landmark_entries[enc_idx]["world_pos"]
-	var target_w := wpos + Vector3(0.0, 0.45, 0.0)
+	var target_w := wpos + Vector3(0.0, 0.55, 0.0)
 	if _cam.is_position_behind(target_w):
 		return Vector2(-1000.0, -1000.0)
 	var vp_sz := Vector2(_viewport.size)
@@ -159,289 +555,272 @@ func get_landmark_screen_pos(enc_idx: int) -> Vector2:
 func update_landmark_visuals(hovered_idx: int, selected_idx: int, states: Array) -> void:
 	for i in range(_landmark_entries.size()):
 		var entry: Dictionary = _landmark_entries[i]
-		var root: Node3D = entry["root"]
-		var ring: MeshInstance3D = entry["ring"]
-		var flag: MeshInstance3D = entry["flag"]
-		var beacon: MeshInstance3D = entry["beacon"]
-		var veil: MeshInstance3D = entry["veil"]
+		var loc := entry.get("vignette") as EncounterLocation3D
 		var st: Dictionary = states[i] if i < states.size() and states[i] is Dictionary else {}
 		var is_completed := bool(st.get("completed", false))
 		var is_unlocked := bool(st.get("unlocked", i == 0))
-		var is_optional := bool(st.get("optional", false))
-		var is_active := is_unlocked and not is_completed
 		var is_sel := (i == selected_idx)
 		var is_hov := (i == hovered_idx)
-
-		var base_y: float = float(entry["base_y"])
-		var target_scale := 1.14 if is_hov else (1.07 if is_sel else (1.0 if is_unlocked else 0.94))
-		root.scale = Vector3.ONE * target_scale
-		root.position.y = base_y + (0.08 if is_hov else (0.04 if is_sel else 0.0))
-
-		if is_instance_valid(ring):
-			ring.visible = is_hov or is_sel or (is_active and not is_optional)
-			var rmat := ring.material_override as StandardMaterial3D
-			if rmat:
-				if is_completed:
-					rmat.albedo_color = Color(0.95, 0.78, 0.28, 0.92 if (is_hov or is_sel) else 0.55)
-					rmat.emission = Color(0.95, 0.75, 0.22)
-				elif is_optional and is_unlocked:
-					rmat.albedo_color = Color(0.32, 0.88, 0.66, 0.90)
-					rmat.emission = Color(0.28, 0.82, 0.58)
-				else:
-					rmat.albedo_color = Color(1.0, 0.84, 0.32, 0.95 if (is_hov or is_sel) else 0.72)
-					rmat.emission = Color(0.98, 0.62, 0.20)
-
-		if is_instance_valid(flag):
-			flag.visible = is_unlocked
-			var fmat := flag.material_override as StandardMaterial3D
-			if fmat:
-				if is_completed:
-					fmat.albedo_color = Color(0.96, 0.78, 0.24)
-					fmat.emission = Color(0.55, 0.42, 0.10)
-				elif is_optional:
-					fmat.albedo_color = Color(0.20, 0.72, 0.52)
-					fmat.emission = Color(0.08, 0.35, 0.24)
-				else:
-					fmat.albedo_color = Color(0.84, 0.20, 0.16)
-					fmat.emission = Color(0.38, 0.08, 0.06)
-
-		if is_instance_valid(beacon):
-			beacon.visible = is_unlocked or is_hov
-			var bmat := beacon.material_override as StandardMaterial3D
-			if bmat:
-				if is_completed:
-					bmat.albedo_color = Color(1.0, 0.90, 0.38)
-					bmat.emission = Color(1.0, 0.82, 0.26)
-					bmat.emission_energy_multiplier = 1.6
-				elif is_active:
-					bmat.albedo_color = Color(1.0, 0.68, 0.26)
-					bmat.emission = Color(1.0, 0.52, 0.16)
-					bmat.emission_energy_multiplier = 1.35 if (is_hov or is_sel) else 0.95
-				else:
-					bmat.albedo_color = Color(0.45, 0.42, 0.36)
-					bmat.emission = Color(0.18, 0.16, 0.12)
-					bmat.emission_energy_multiplier = 0.2
-
-		if is_instance_valid(veil):
-			veil.visible = not is_unlocked
+		if is_instance_valid(loc):
+			loc.set_visual_state(is_sel, is_hov, is_unlocked, is_completed)
 
 	var focus_idx := hovered_idx if (hovered_idx >= 0 and hovered_idx < _landmark_entries.size()) else selected_idx
 	if focus_idx >= 0 and focus_idx < _landmark_entries.size():
-		_focus_light_target = (_landmark_entries[focus_idx]["world_pos"] as Vector3) + Vector3(0.0, 2.3, 0.6)
+		_focus_light_target = (_landmark_entries[focus_idx]["world_pos"] as Vector3) + Vector3(0.0, 2.5, 0.7)
 
 
 func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
-	var pts: Array[Vector3] = []
+	var pts2d: Array[Vector2] = []
 	for i in range(encounters.size()):
 		var st: Dictionary = encounters[i]
 		var uv: Vector2 = st.get("map_uv", Vector2(0.15 + float(i) * 0.08, 0.5))
-		var wx := (uv.x - 0.5) * 18.4
-		var wz := (uv.y - 0.52) * 10.6
-		var wy := _sample_terrain_h(era_id, wx, wz)
-		pts.append(Vector3(wx, wy, wz))
+		var wx := (uv.x - 0.5) * 35.0
+		var wz := (uv.y - 0.50) * 20.5
+		pts2d.append(Vector2(wx, wz))
+
+	for _it in range(8):
+		for i in range(pts2d.size()):
+			for j in range(i + 1, pts2d.size()):
+				var diff := pts2d[j] - pts2d[i]
+				var d := diff.length()
+				if d < MIN_LANDMARK_SEP:
+					var push_dir := diff.normalized() if d > 0.01 else Vector2(1.0, 0.35).normalized()
+					var overlap := (MIN_LANDMARK_SEP - d) * 0.52
+					pts2d[i] -= push_dir * overlap
+					pts2d[j] += push_dir * overlap
+			pts2d[i].x = clampf(pts2d[i].x, -17.2, 17.2)
+			pts2d[i].y = clampf(pts2d[i].y, -10.0, 10.0)
+
+	var pts: Array[Vector3] = []
+	for p2 in pts2d:
+		var wy := _sample_terrain_h(era_id, p2.x, p2.y)
+		pts.append(Vector3(p2.x, wy, p2.y))
 	return pts
 
 
 func _river_center_x(era_id: String, z: float) -> float:
 	if era_id == "stredovek":
-		return 1.85 + sin(z * 0.36 + 0.4) * 1.45
+		return 1.6 + sin(z * 0.24 + 0.4) * 2.2
 	if era_id == "antika":
-		return 1.35 + cos(z * 0.32) * 1.15
+		return 0.4 + cos(z * 0.20) * 1.9
 	if era_id == "rim":
-		return -7.8 + sin(z * 0.25) * 1.2
-	return 8.2 + sin(z * 0.28) * 0.8
+		return -12.6 + sin(z * 0.18) * 1.6
+	return 13.8 + sin(z * 0.18) * 1.2
 
 
 func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
-	var h := 0.12 + 0.14 * sin(x * 0.34) * cos(z * 0.42)
-	var edge_d := maxf(absf(x) / 13.5, absf(z) / 7.8)
-	var rim_ridge := smoothstep(0.66, 1.05, edge_d) * (1.25 + 0.45 * absf(sin(x * 0.6 + z * 0.5)))
+	var h := 0.22 + 0.15 * sin(x * 0.20) * cos(z * 0.24) + 0.08 * cos(x * 0.45 - z * 0.35)
+	var edge_d := maxf(absf(x) / (WORLD_W * 0.52), absf(z) / (WORLD_D * 0.52))
+	var rim_ridge := smoothstep(0.78, 1.35, edge_d) * (2.6 + 0.75 * absf(sin(x * 0.32 + z * 0.28)))
 	h += rim_ridge
 
 	if era_id == "stredovek":
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
-		if rdist < 1.25:
-			h -= (1.0 - smoothstep(0.35, 1.25, rdist)) * 0.48
-		# Bohemian highlands & northern Sudeten slopes
-		h += 0.32 * smoothstep(-1.5, -5.5, z) + 0.18 * maxf(0.0, sin(x * 0.55 - 0.8) * cos(z * 0.48))
+		if rdist < 1.85:
+			h -= (1.0 - smoothstep(0.45, 1.85, rdist)) * 0.52
+		h += 0.45 * smoothstep(-3.0, -14.0, z) + 0.22 * maxf(0.0, sin(x * 0.38 - 0.6) * cos(z * 0.34))
 		h = maxf(-0.26, h)
 	elif era_id == "antika":
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
-		if rdist < 1.30:
-			h -= (1.0 - smoothstep(0.38, 1.30, rdist)) * 0.44
-		# Rolling dunes west, limestone plateau northeast
-		h += 0.22 * sin(x * 0.68 + z * 0.35)
-		h = maxf(-0.24, h)
-	elif era_id == "rim":
-		# Western Tyrrhenian sea shelf + Appenine spine
-		if x < -5.8:
-			h -= smoothstep(-5.8, -9.2, x) * 0.55
-		h += 0.28 * maxf(0.0, sin(x * 0.42) * sin(z * 0.45))
+		if rdist < 2.05:
+			h -= (1.0 - smoothstep(0.45, 2.05, rdist)) * 0.54
+		if z < -9.5:
+			h -= smoothstep(-9.5, -15.5, z) * 0.42
+		# Sculpted wind-carved Sahara dunes & outer sandstone ridge shelves
+		var dune_wave := sin(x * 0.38 + cos(z * 0.28) * 1.4) * 0.24 + 0.16 * absf(sin(x * 0.58 - z * 0.22))
+		var flank_ridge := smoothstep(7.5, 17.0, rdist) * 0.46
+		h += dune_wave + flank_ridge
 		h = maxf(-0.26, h)
+	elif era_id == "rim":
+		if x < -9.0:
+			h -= smoothstep(-9.0, -18.0, x) * 0.64
+		h += 0.52 * smoothstep(5.0, 18.0, x) + 0.22 * maxf(0.0, sin(x * 0.28) * sin(z * 0.30))
+		h = maxf(-0.28, h)
 	elif era_id == "prohibicia":
-		# Flattened urban waterfront blocks with Lake Michigan / East River harbor east/south
-		h = 0.18 + 0.08 * smoothstep(-4.0, -7.2, z)
-		if (x > 6.6 and z > -1.0) or z > 4.6:
-			h -= 0.42
+		h = 0.24 + 0.12 * smoothstep(-6.0, -14.0, z)
+		if (x > 10.0 and z > -2.5) or z > 8.6:
+			h -= 0.44
 		h = maxf(-0.24, h)
 	return h
 
 
-func _vertex_color_for_terrain(era_id: String, x: float, y: float, z: float) -> Color:
-	if era_id == "stredovek":
-		if y < 0.02:
-			return Color(0.28, 0.34, 0.26)
-		if y > 0.72:
-			return Color(0.48, 0.44, 0.39)
-		var n := 0.5 + 0.5 * sin(x * 0.72 + z * 0.58)
-		return Color(0.42, 0.48, 0.28).lerp(Color(0.56, 0.52, 0.34), n * 0.65)
-	elif era_id == "antika":
-		if y < 0.02:
-			return Color(0.36, 0.44, 0.26)
-		if y > 0.75:
-			return Color(0.70, 0.54, 0.32)
-		var d := 0.5 + 0.5 * sin(x * 0.6 + z * 0.4)
-		return Color(0.84, 0.71, 0.45).lerp(Color(0.76, 0.62, 0.38), d)
-	elif era_id == "rim":
-		if y < 0.02:
-			return Color(0.32, 0.40, 0.34)
-		if y > 0.74:
-			return Color(0.62, 0.58, 0.52)
-		var r := 0.5 + 0.5 * cos(x * 0.55 - z * 0.45)
-		return Color(0.54, 0.56, 0.34).lerp(Color(0.76, 0.68, 0.48), r * 0.7)
-	else:
-		if y < 0.02:
-			return Color(0.18, 0.22, 0.26)
-		return Color(0.26, 0.25, 0.24).lerp(Color(0.36, 0.33, 0.29), 0.5 + 0.5 * sin(x * 0.8 + z * 0.8))
-
-
-func _build_relief_terrain(era_id: String, _pts: Array[Vector3]) -> void:
-	var cols := 52
-	var rows := 34
-	var w := 27.0
-	var d := 16.4
+func _build_relief_terrain(era_id: String) -> void:
+	var cols := 116
+	var rows := 78
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for r in range(rows):
-		var z0 := (float(r) / float(rows) - 0.5) * d
-		var z1 := (float(r + 1) / float(rows) - 0.5) * d
+		var v0 := float(r) / float(rows)
+		var v1 := float(r + 1) / float(rows)
+		var z0 := (v0 - 0.5) * TERRAIN_D
+		var z1 := (v1 - 0.5) * TERRAIN_D
 		for c in range(cols):
-			var x0 := (float(c) / float(cols) - 0.5) * w
-			var x1 := (float(c + 1) / float(cols) - 0.5) * w
+			var u0 := float(c) / float(cols)
+			var u1 := float(c + 1) / float(cols)
+			var x0 := (u0 - 0.5) * TERRAIN_W
+			var x1 := (u1 - 0.5) * TERRAIN_W
 
 			var y00 := _sample_terrain_h(era_id, x0, z0)
 			var y10 := _sample_terrain_h(era_id, x1, z0)
 			var y01 := _sample_terrain_h(era_id, x0, z1)
 			var y11 := _sample_terrain_h(era_id, x1, z1)
 
-			var c00 := _vertex_color_for_terrain(era_id, x0, y00, z0)
-			var c10 := _vertex_color_for_terrain(era_id, x1, y10, z0)
-			var c01 := _vertex_color_for_terrain(era_id, x0, y01, z1)
-			var c11 := _vertex_color_for_terrain(era_id, x1, y11, z1)
+			st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
+			st.set_uv(Vector2(u1, v0)); st.add_vertex(Vector3(x1, y10, z0))
+			st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
 
-			st.set_color(c00); st.add_vertex(Vector3(x0, y00, z0))
-			st.set_color(c10); st.add_vertex(Vector3(x1, y10, z0))
-			st.set_color(c11); st.add_vertex(Vector3(x1, y11, z1))
-
-			st.set_color(c00); st.add_vertex(Vector3(x0, y00, z0))
-			st.set_color(c11); st.add_vertex(Vector3(x1, y11, z1))
-			st.set_color(c01); st.add_vertex(Vector3(x0, y01, z1))
+			st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
+			st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
+			st.set_uv(Vector2(u0, v1)); st.add_vertex(Vector3(x0, y01, z1))
 
 	st.generate_normals()
 	var terrain := MeshInstance3D.new()
+	terrain.name = "TriplanarReliefTerrain"
+	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.mesh = st.commit()
-	var tmat := StandardMaterial3D.new()
-	tmat.vertex_color_use_as_albedo = true
-	tmat.roughness = 0.92
+
+	var pal: Dictionary = ERA_TERRAIN_PALETTES.get(era_id, ERA_TERRAIN_PALETTES["stredovek"])
+	var tmat := ShaderMaterial.new()
+	tmat.shader = CAMPAIGN_TERRAIN_SHADER
+	tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/map/map_ground.png"))
+	tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
+	tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+	tmat.set_shader_parameter("col_water_bed", pal["water_bed"])
+	tmat.set_shader_parameter("col_low", pal["low"])
+	tmat.set_shader_parameter("col_mid", pal["mid"])
+	tmat.set_shader_parameter("col_high", pal["high"])
+	tmat.set_shader_parameter("col_slope", pal["slope"])
+	tmat.set_shader_parameter("tex_scale", 0.14)
+	tmat.set_shader_parameter("water_level", 0.02)
+	tmat.set_shader_parameter("ridge_height", 1.55)
+	tmat.set_shader_parameter("ink_strength", 0.14 if era_id != "prohibicia" else 0.08)
 	terrain.material_override = tmat
 	_era_root.add_child(terrain)
 
 
-func _build_winding_roads_and_bridges(era_id: String, pts: Array[Vector3], road_col: Color, with_bridges: bool) -> void:
+func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = era_id.hash() + 77
+	var ring_spots: Array[Vector2] = []
+	for i in range(20):
+		var a := float(i) * TAU / 20.0 + rng.randf_range(-0.08, 0.08)
+		var rx := cos(a) * rng.randf_range(24.0, 34.0)
+		var rz := sin(a) * rng.randf_range(16.0, 23.0)
+		if era_id == "rim" and rx < -13.0:
+			continue
+		if era_id == "prohibicia" and rx > 14.0 and rz > 2.0:
+			continue
+		ring_spots.append(Vector2(rx, rz))
+
+	for idx in range(ring_spots.size()):
+		var p2 := ring_spots[idx]
+		var hy := _sample_terrain_h(era_id, p2.x, p2.y) - 0.18
+		if era_id == "antika":
+			var sc := rng.randf_range(1.6, 2.7)
+			_spawn_kit("mesa", Vector3(p2.x, hy, p2.y), rng.randf() * TAU, Vector3(sc, sc * rng.randf_range(0.9, 1.35), sc), _static_env, era_id)
+		elif era_id == "prohibicia":
+			if p2.y < -4.0 or p2.x < -14.0:
+				var th := rng.randf_range(1.4, 2.3)
+				_spawn_kit("chicago_tower", Vector3(p2.x, hy, p2.y), rng.randf_range(-0.3, 0.3), Vector3(1.1, th, 1.1), _static_env, era_id)
+		else:
+			var sc_c := rng.randf_range(1.8, 3.0)
+			_spawn_kit("crag", Vector3(p2.x, hy, p2.y), rng.randf() * TAU, Vector3(sc_c, sc_c * rng.randf_range(1.0, 1.5), sc_c), _static_env, era_id)
+
+
+func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: Color, with_bridges: bool) -> void:
 	if pts.size() < 2:
 		return
-	var road_mat := Toon.mat(road_col, "", 0.0)
-	var stone_mats := Toon.mat(Color(0.58, 0.54, 0.48), "", 0.0)
-	var road_xforms: Array[Transform3D] = []
-
+	var road_samples: Array[Vector3] = []
 	for i in range(pts.size() - 1):
 		var a := pts[i]
 		var b := pts[i + 1]
-		var dist := a.distance_to(b)
-		var steps := maxi(4, int(dist * 2.8))
-		for s in range(steps):
-			var t := (float(s) + 0.5) / float(steps)
-			var p := a.lerp(b, t)
-			var curve_off := sin(t * PI) * (0.35 if i % 2 == 0 else -0.35)
-			var dir := (b - a).normalized()
-			var perp := Vector3(-dir.z, 0.0, dir.x)
-			var wp := p + perp * curve_off
-			wp.y = maxf(0.06, _sample_terrain_h(era_id, wp.x, wp.z) + 0.03)
-			var yaw := atan2(dir.x, dir.z)
-			var basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.32, 0.05, 0.44))
-			road_xforms.append(Transform3D(basis, wp))
+		var p_prev := pts[maxi(0, i - 1)]
+		var p_next := pts[mini(pts.size() - 1, i + 2)]
+		var segs := maxi(10, int(a.distance_to(b) * 3.0))
+		for s in range(segs):
+			var t := float(s) / float(segs)
+			var p := _catmull_rom(p_prev, a, b, p_next, t)
+			p.y = maxf(0.08, _sample_terrain_h(era_id, p.x, p.z) + 0.045)
+			road_samples.append(p)
+	var last_p := pts[pts.size() - 1]
+	last_p.y = maxf(0.08, _sample_terrain_h(era_id, last_p.x, last_p.z) + 0.045)
+	road_samples.append(last_p)
 
-			# Place arched stone bridge crossing if road crosses the river bed
-			if with_bridges and absf(wp.x - _river_center_x(era_id, wp.z)) < 0.55 and s % 2 == 0:
-				var bridge := MeshInstance3D.new()
-				var bm := BoxMesh.new(); bm.size = Vector3(1.55, 0.14, 0.58)
-				bridge.mesh = bm; bridge.material_override = stone_mats
-				bridge.position = Vector3(wp.x, 0.12, wp.z)
-				bridge.rotation.y = yaw + PI * 0.5
-				_static_env.add_child(bridge)
-				for px in [-0.52, 0.52]:
-					var pier := MeshInstance3D.new()
-					var pm := BoxMesh.new(); pm.size = Vector3(0.24, 0.26, 0.56)
-					pier.mesh = pm; pier.material_override = stone_mats
-					pier.position = Vector3(wp.x, 0.02, wp.z) + Vector3(px, 0.0, 0.0).rotated(Vector3.UP, yaw + PI * 0.5)
-					_static_env.add_child(pier)
-
-	if not road_xforms.is_empty():
-		var mm_inst := MeshInstance3D.new()
-		mm_inst.queue_free() # replaced by MultiMesh below
-		var mmi := MultiMeshInstance3D.new()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var slab := BoxMesh.new(); slab.size = Vector3(1.0, 1.0, 1.0)
-		slab.surface_set_material(0, road_mat)
-		mm.mesh = slab
-		mm.instance_count = road_xforms.size()
-		for k in range(road_xforms.size()):
-			mm.set_instance_transform(k, road_xforms[k])
-		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_era_root.add_child(mmi)
-
-
-func _build_river_band(era_id: String, water_col: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 28
-	var z_min := -8.0
-	var z_max := 8.0
-	var hw := 0.85
+	var half_w := 0.28
+	var bridge_cooldown := 0
+
+	for i in range(road_samples.size() - 1):
+		var p0 := road_samples[i]
+		var p1 := road_samples[i + 1]
+		var dir := (p1 - p0)
+		dir.y = 0.0
+		if dir.length_squared() < 0.0001:
+			continue
+		dir = dir.normalized()
+		var perp := Vector3(-dir.z, 0.0, dir.x) * half_w
+		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(1.0, float(i) * 0.25)); st.add_vertex(p0 + perp)
+		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
+		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
+		st.set_uv(Vector2(0.0, float(i + 1) * 0.25)); st.add_vertex(p1 - perp)
+
+		if with_bridges and bridge_cooldown <= 0 and absf(p0.x - _river_center_x(era_id, p0.z)) < 0.85:
+			bridge_cooldown = 10
+			var yaw := atan2(dir.x, dir.z) + PI * 0.5
+			var b_kit := "chicago_rail" if era_id == "prohibicia" else "medieval_bridge"
+			_spawn_kit(b_kit, Vector3(p0.x, -0.04, p0.z), yaw, Vector3(0.75, 0.72, 0.72), _static_env, era_id)
+		elif bridge_cooldown > 0:
+			bridge_cooldown -= 1
+
+	st.generate_normals()
+	var road_mi := MeshInstance3D.new()
+	road_mi.name = "SmoothCatmullRoad"
+	road_mi.mesh = st.commit()
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+	rmat.albedo_color = road_col.lightened(0.24)
+	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	rmat.roughness = 0.88
+	road_mi.material_override = rmat
+	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_era_root.add_child(road_mi)
+
+
+func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 64
+	var z_min := -TERRAIN_D * 0.48
+	var z_max := TERRAIN_D * 0.48
+	var hw := 1.45
 	for i in range(segs):
 		var z0 := lerpf(z_min, z_max, float(i) / float(segs))
 		var z1 := lerpf(z_min, z_max, float(i + 1) / float(segs))
 		var x0 := _river_center_x(era_id, z0)
 		var x1 := _river_center_x(era_id, z1)
-		st.add_vertex(Vector3(x0 - hw, 0.0, z0))
-		st.add_vertex(Vector3(x0 + hw, 0.0, z0))
-		st.add_vertex(Vector3(x1 + hw, 0.0, z1))
-		st.add_vertex(Vector3(x0 - hw, 0.0, z0))
-		st.add_vertex(Vector3(x1 + hw, 0.0, z1))
-		st.add_vertex(Vector3(x1 - hw, 0.0, z1))
+		st.set_uv(Vector2(0.0, float(i) * 0.1)); st.add_vertex(Vector3(x0 - hw, 0.0, z0))
+		st.set_uv(Vector2(1.0, float(i) * 0.1)); st.add_vertex(Vector3(x0 + hw, 0.0, z0))
+		st.set_uv(Vector2(1.0, float(i + 1) * 0.1)); st.add_vertex(Vector3(x1 + hw, 0.0, z1))
+		st.set_uv(Vector2(0.0, float(i) * 0.1)); st.add_vertex(Vector3(x0 - hw, 0.0, z0))
+		st.set_uv(Vector2(1.0, float(i + 1) * 0.1)); st.add_vertex(Vector3(x1 + hw, 0.0, z1))
+		st.set_uv(Vector2(0.0, float(i + 1) * 0.1)); st.add_vertex(Vector3(x1 - hw, 0.0, z1))
 	st.generate_normals()
 	var river := MeshInstance3D.new()
 	river.name = "AnimRiver"
+	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	river.mesh = st.commit()
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = water_col
-	rmat.roughness = 0.16
-	rmat.metallic = 0.18
+	var rmat := ShaderMaterial.new()
+	rmat.shader = OCEAN_WATER_SHADER
+	rmat.set_shader_parameter("deep_col", deep_col)
+	rmat.set_shader_parameter("shallow_col", shallow_col)
+	rmat.set_shader_parameter("wave_amp", 0.03)
+	rmat.set_shader_parameter("wave_freq", 0.65)
 	river.material_override = rmat
 	river.position.y = -0.02
 	_era_root.add_child(river)
@@ -455,474 +834,283 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 	return true
 
 
-func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
-	_sun.light_color = Color(1.0, 0.90, 0.72)
-	_sun.light_energy = 1.28
-	_env.ambient_light_color = Color(0.84, 0.79, 0.66)
-	_env.background_color = Color(0.16, 0.14, 0.10)
-	_env.fog_light_color = Color(0.68, 0.64, 0.54)
-
-	_build_river_band("stredovek", Color(0.18, 0.36, 0.44))
-	_build_winding_roads_and_bridges("stredovek", pts, Color(0.66, 0.58, 0.44), true)
-
-	# 3-Tier MultiMesh Medieval Forest (~210 varied trees: dark spruce cones, tiered alpines, broad oaks)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1348
-	var spruce_xforms: Array[Transform3D] = []
-	var oak_xforms: Array[Transform3D] = []
-	var rock_xforms: Array[Transform3D] = []
-	var village_xforms: Array[Transform3D] = []
-
-	for _ti in range(280):
-		var tx := rng.randf_range(-11.4, 11.4)
-		var tz := rng.randf_range(-6.6, 6.6)
-		if absf(tx - _river_center_x("stredovek", tz)) < 1.35:
-			continue
-		if not _is_clear_of_landmarks(tx, tz, pts, 1.35):
-			continue
-		var ty := _sample_terrain_h("stredovek", tx, tz)
-		if ty > 0.95:
-			var sc_r := rng.randf_range(0.28, 0.65)
-			rock_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc_r, sc_r * 0.75, sc_r)), Vector3(tx, ty + sc_r * 0.25, tz)))
-			continue
-		var sc := rng.randf_range(0.30, 0.58)
-		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(1.4, 2.2), sc))
-		if rng.randf() < 0.62:
-			spruce_xforms.append(Transform3D(b, Vector3(tx, ty + sc * 0.85, tz)))
-		else:
-			oak_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * 1.15, sc * 0.95, sc * 1.15)), Vector3(tx, ty + sc * 0.55, tz)))
-
-	# Village cottage clusters scattered near midlands
-	for _vi in range(24):
-		var vx := rng.randf_range(-8.8, 8.8)
-		var vz := rng.randf_range(-5.2, 5.2)
-		if absf(vx - _river_center_x("stredovek", vz)) < 1.4 or not _is_clear_of_landmarks(vx, vz, pts, 1.45):
-			continue
-		var vy := _sample_terrain_h("stredovek", vx, vz)
-		if vy < 0.62:
-			village_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.32, 0.28, 0.24)), Vector3(vx, vy + 0.14, vz)))
-
-	_spawn_multimesh(spruce_xforms, _cone_mesh(0.06, 0.52, 1.2, Color(0.14, 0.30, 0.16), 7))
-	_spawn_multimesh(oak_xforms, _sphere_mesh(0.42, Color(0.24, 0.40, 0.18)))
-	_spawn_multimesh(rock_xforms, _cone_mesh(0.32, 0.68, 0.95, Color(0.46, 0.43, 0.39), 6))
-	_spawn_multimesh(village_xforms, _box_mesh(Vector3(1.0, 1.0, 1.0), Color(0.76, 0.70, 0.58)))
-
-	# Soft drifting Carpathian mist wisps along distant ridge
-	for fx in [-6.5, 0.5, 6.8]:
-		var fog := MeshInstance3D.new()
-		fog.name = "AnimFog"
-		var fm := PlaneMesh.new(); fm.size = Vector2(4.2, 1.6)
-		fog.mesh = fm
-		var fmat := StandardMaterial3D.new()
-		fmat.albedo_color = Color(0.92, 0.89, 0.82, 0.14)
-		fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fog.material_override = fmat
-		fog.position = Vector3(fx, 0.92, -4.8)
-		_era_root.add_child(fog)
-		_anim_fog.append(fog)
-
-	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("stredovek", i, eid, pts[i])
-
-
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
-	_sun.light_color = Color(1.0, 0.86, 0.58)
-	_sun.light_energy = 1.35
-	_env.ambient_light_color = Color(0.95, 0.80, 0.52)
-	_env.background_color = Color(0.24, 0.18, 0.10)
-	_env.fog_light_color = Color(0.84, 0.70, 0.46)
-
-	_build_river_band("antika", Color(0.14, 0.42, 0.48))
-	_build_winding_roads_and_bridges("antika", pts, Color(0.74, 0.62, 0.40), true)
+	_build_river_band("antika", Color(0.06, 0.24, 0.30, 1.0), Color(0.14, 0.42, 0.44, 1.0))
+	_build_smooth_catmull_roads("antika", pts, Color(0.74, 0.60, 0.38), false)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2050
-	var palm_trunks: Array[Transform3D] = []
-	var palm_tops: Array[Transform3D] = []
-	var rocks: Array[Transform3D] = []
-	for _i in range(110):
-		var px := rng.randf_range(-11.0, 11.0)
-		var pz := rng.randf_range(-6.2, 6.2)
-		if not _is_clear_of_landmarks(px, pz, pts, 1.35):
+	# Lush Nile valley palms, desert sandstone mesas & distant horizon pyramids
+	for _i in range(96):
+		var px := rng.randf_range(-20.5, 20.5)
+		var pz := rng.randf_range(-12.5, 12.5)
+		if not _is_clear_of_landmarks(px, pz, pts, 2.0):
 			continue
 		var py := _sample_terrain_h("antika", px, pz)
 		var rdist := absf(px - _river_center_x("antika", pz))
-		if rdist > 1.15 and rdist < 3.2:
-			var sc := rng.randf_range(0.32, 0.55)
-			palm_trunks.append(Transform3D(Basis().scaled(Vector3(sc * 0.18, sc * 1.4, sc * 0.18)), Vector3(px, py + sc * 0.6, pz)))
-			palm_tops.append(Transform3D(Basis().scaled(Vector3(sc * 0.85, sc * 0.35, sc * 0.85)), Vector3(px, py + sc * 1.25, pz)))
-		elif rdist > 3.5 and rng.randf() < 0.38:
-			var sr := rng.randf_range(0.24, 0.52)
-			rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sr, sr * 0.7, sr)), Vector3(px, py + sr * 0.25, pz)))
+		if rdist > 1.25 and rdist < 5.2:
+			var sc := rng.randf_range(0.38, 0.70)
+			_spawn_kit("palm", Vector3(px, py - 0.04, pz), rng.randf() * TAU, Vector3(sc, sc * rng.randf_range(0.92, 1.18), sc), _static_env, "antika")
+		elif rdist > 5.4 and rng.randf() < 0.28:
+			var sm := rng.randf_range(0.36, 0.66)
+			_spawn_kit("mesa", Vector3(px, py - 0.06, pz), rng.randf() * TAU, Vector3(sm, sm * 0.85, sm), _static_env, "antika")
 
-	_spawn_multimesh(palm_trunks, _cone_mesh(0.4, 0.7, 1.0, Color(0.44, 0.28, 0.16), 6))
-	_spawn_multimesh(palm_tops, _sphere_mesh(0.65, Color(0.22, 0.48, 0.20)))
-	_spawn_multimesh(rocks, _cone_mesh(0.28, 0.72, 0.85, Color(0.72, 0.56, 0.34), 5))
+	# Curated desert oases (turquoise pool disk + palm grove + caravan tent)
+	var oasis_spots: Array[Vector2] = [Vector2(-10.5, -4.8), Vector2(9.2, -3.2), Vector2(-7.8, 6.4)]
+	for osp in oasis_spots:
+		if not _is_clear_of_landmarks(osp.x, osp.y, pts, 2.6):
+			continue
+		var oy := _sample_terrain_h("antika", osp.x, osp.y)
+		var pool := MeshInstance3D.new()
+		var pm := CylinderMesh.new(); pm.top_radius = 1.05; pm.bottom_radius = 1.12; pm.height = 0.05; pm.radial_segments = 18
+		pool.mesh = pm
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.14, 0.48, 0.52, 0.92); pmat.roughness = 0.20; pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pool.material_override = pmat
+		pool.position = Vector3(osp.x, oy + 0.01, osp.y)
+		_static_env.add_child(pool)
+		for pi in range(4):
+			var ang := float(pi) * TAU / 4.0 + rng.randf_range(-0.3, 0.3)
+			var ppos := Vector2(osp.x + cos(ang) * 1.15, osp.y + sin(ang) * 1.15)
+			var ppy := _sample_terrain_h("antika", ppos.x, ppos.y)
+			_spawn_kit("palm", Vector3(ppos.x, ppy - 0.04, ppos.y), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.42, 0.62), _static_env, "antika")
+
+	# Mudbrick Nile villages & distant desert pyramids/temples
+	for _vi in range(10):
+		var vx := rng.randf_range(-16.0, 16.0)
+		var vz := rng.randf_range(-9.8, 9.8)
+		var rdist := absf(vx - _river_center_x("antika", vz))
+		if rdist < 2.1 or rdist > 7.2 or not _is_clear_of_landmarks(vx, vz, pts, 2.5):
+			continue
+		var vy := _sample_terrain_h("antika", vx, vz)
+		_spawn_kit("egypt_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.46), _static_env, "antika")
+
+	var horizon_monuments := [
+		{"kit": "egypt_pyramid", "pos": Vector2(-14.5, -11.2), "sc": 0.95},
+		{"kit": "egypt_pyramid", "pos": Vector2(-12.2, -12.0), "sc": 0.68},
+		{"kit": "egypt_temple", "pos": Vector2(13.8, -10.6), "sc": 0.72},
+	]
+	for hm in horizon_monuments:
+		var hp: Vector2 = hm["pos"]
+		if _is_clear_of_landmarks(hp.x, hp.y, pts, 2.4):
+			var hy := _sample_terrain_h("antika", hp.x, hp.y)
+			_spawn_kit(str(hm["kit"]), Vector3(hp.x, hy - 0.05, hp.y), rng.randf_range(-0.4, 0.4), Vector3.ONE * float(hm["sc"]), _static_env, "antika")
+
+	# Batched sandstone boulders via MultiMeshInstance3D
+	_spawn_scattered_boulders("antika", pts, rng, 64, Color(0.72, 0.56, 0.36))
 
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("antika", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("antika", i, edata, pts[i])
 
 
 func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
-	_sun.light_color = Color(1.0, 0.88, 0.68)
-	_sun.light_energy = 1.28
-	_env.ambient_light_color = Color(0.90, 0.80, 0.64)
-	_env.background_color = Color(0.18, 0.14, 0.10)
-	_env.fog_light_color = Color(0.78, 0.68, 0.54)
-
-	# Tyrrhenian Sea shelf on western edge
+	# Western Mediterranean Sea
 	var sea := MeshInstance3D.new()
 	sea.name = "AnimRiver"
-	var sm := PlaneMesh.new(); sm.size = Vector2(7.0, 17.0)
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sm := PlaneMesh.new()
+	sm.size = Vector2(36.0, TERRAIN_D)
+	sm.subdivide_width = 24
+	sm.subdivide_depth = 32
 	sea.mesh = sm
-	var smat := StandardMaterial3D.new(); smat.albedo_color = Color(0.14, 0.34, 0.46); smat.roughness = 0.18
-	sea.material_override = smat; sea.position = Vector3(-9.2, -0.02, 0.0)
+	var smat := ShaderMaterial.new()
+	smat.shader = OCEAN_WATER_SHADER
+	smat.set_shader_parameter("deep_col", Color(0.05, 0.18, 0.30, 1.0))
+	smat.set_shader_parameter("shallow_col", Color(0.14, 0.38, 0.46, 1.0))
+	smat.set_shader_parameter("wave_amp", 0.06)
+	sea.material_override = smat
+	sea.position = Vector3(-28.0, -0.02, 0.0)
 	_era_root.add_child(sea)
 	_anim_water.append(sea)
 
-	_build_winding_roads_and_bridges("rim", pts, Color(0.62, 0.58, 0.52), false)
+	_build_smooth_catmull_roads("rim", pts, Color(0.68, 0.62, 0.54), false)
 
-	# Northern Aqueduct colonnade + Vesuvius mountain cone + Cypress groves
-	var marble := Toon.mat(Color(0.86, 0.82, 0.74), "", 0.0)
-	var terracotta := Toon.mat(Color(0.74, 0.32, 0.22), "", 0.0)
-	for ai in range(7):
-		var pier := MeshInstance3D.new()
-		var pm := BoxMesh.new(); pm.size = Vector3(0.26, 0.85, 0.28)
-		pier.mesh = pm; pier.material_override = marble
-		pier.position = Vector3(-5.8 + float(ai) * 0.82, 0.48, -4.6)
-		_static_env.add_child(pier)
-	var aq_top := MeshInstance3D.new()
-	var atm := BoxMesh.new(); atm.size = Vector3(5.6, 0.18, 0.34)
-	aq_top.mesh = atm; aq_top.material_override = terracotta; aq_top.position = Vector3(-3.3, 0.96, -4.6)
-	_static_env.add_child(aq_top)
+	# Monumental Aqueduct spanning northern valley
+	for ai in range(3):
+		var ax := -6.2 + float(ai) * 2.55
+		var az := -6.8
+		var ay := _sample_terrain_h("rim", ax, az) - 0.08
+		_spawn_kit("rome_aqueduct", Vector3(ax, ay, az), 0.08, Vector3.ONE * 0.78, _static_env, "rim")
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 44
-	var cyp_xforms: Array[Transform3D] = []
-	var villa_xforms: Array[Transform3D] = []
-	for _i in range(130):
-		var cx := rng.randf_range(-6.0, 11.0)
-		var cz := rng.randf_range(-6.2, 6.2)
-		if not _is_clear_of_landmarks(cx, cz, pts, 1.35):
+	for _i in range(86):
+		var cx := rng.randf_range(-9.5, 20.5)
+		var cz := rng.randf_range(-12.5, 12.5)
+		if not _is_clear_of_landmarks(cx, cz, pts, 2.0):
 			continue
 		var cy := _sample_terrain_h("rim", cx, cz)
-		var sc := rng.randf_range(0.28, 0.52)
-		if rng.randf() < 0.82:
-			cyp_xforms.append(Transform3D(Basis().scaled(Vector3(sc * 0.5, sc * 2.2, sc * 0.5)), Vector3(cx, cy + sc * 0.8, cz)))
+		if rng.randf() < 0.84:
+			var sc := rng.randf_range(0.38, 0.64)
+			_spawn_kit("cypress", Vector3(cx, cy - 0.04, cz), rng.randf() * TAU, Vector3(sc, sc * 1.15, sc), _static_env, "rim")
 		else:
-			villa_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.36, 0.24, 0.28)), Vector3(cx, cy + 0.12, cz)))
-	_spawn_multimesh(cyp_xforms, _cone_mesh(0.12, 0.44, 1.0, Color(0.18, 0.34, 0.18), 7))
-	_spawn_multimesh(villa_xforms, _box_mesh(Vector3(1.0, 1.0, 1.0), Color(0.86, 0.78, 0.64)))
+			var sv := rng.randf_range(0.34, 0.46)
+			_spawn_kit("rome_villa", Vector3(cx, cy - 0.04, cz), rng.randf() * TAU, Vector3.ONE * sv, _static_env, "rim")
+
+	_spawn_scattered_boulders("rim", pts, rng, 48, Color(0.64, 0.58, 0.50))
 
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("rim", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("rim", i, edata, pts[i])
+
+
+func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
+	_build_river_band("stredovek", Color(0.06, 0.16, 0.24, 1.0), Color(0.14, 0.30, 0.36, 1.0))
+	_build_smooth_catmull_roads("stredovek", pts, Color(0.64, 0.54, 0.40), true)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1348
+	for _ti in range(118):
+		var tx := rng.randf_range(-20.5, 20.5)
+		var tz := rng.randf_range(-12.5, 12.5)
+		if absf(tx - _river_center_x("stredovek", tz)) < 1.65:
+			continue
+		if not _is_clear_of_landmarks(tx, tz, pts, 2.0):
+			continue
+		var ty := _sample_terrain_h("stredovek", tx, tz)
+		if ty > 1.25:
+			var scr := rng.randf_range(0.45, 0.85)
+			_spawn_kit("crag", Vector3(tx, ty - 0.06, tz), rng.randf() * TAU, Vector3(scr, scr * 0.85, scr), _static_env, "stredovek")
+			continue
+		var sc := rng.randf_range(0.36, 0.58)
+		var kit_t := "pine" if rng.randf() < 0.68 else "oak"
+		_spawn_kit(kit_t, Vector3(tx, ty - 0.04, tz), rng.randf() * TAU, Vector3.ONE * sc, _static_env, "stredovek")
+
+	for _vi in range(10):
+		var vx := rng.randf_range(-16.0, 16.0)
+		var vz := rng.randf_range(-9.5, 9.5)
+		if absf(vx - _river_center_x("stredovek", vz)) < 1.85 or not _is_clear_of_landmarks(vx, vz, pts, 2.3):
+			continue
+		var vy := _sample_terrain_h("stredovek", vx, vz)
+		if vy < 0.85:
+			_spawn_kit("medieval_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.44), _static_env, "stredovek")
+
+	_spawn_scattered_boulders("stredovek", pts, rng, 54, Color(0.46, 0.44, 0.40))
+
+	for i in range(pts.size()):
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("stredovek", i, edata, pts[i])
 
 
 func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
-	_sun.light_color = Color(0.64, 0.74, 0.96)
-	_sun.light_energy = 1.05
-	_env.ambient_light_color = Color(0.30, 0.34, 0.44)
-	_env.background_color = Color(0.08, 0.09, 0.12)
-	_env.fog_light_color = Color(0.22, 0.25, 0.34)
-
+	# Lake Michigan & Chicago Harbor water
 	var lake := MeshInstance3D.new()
 	lake.name = "AnimRiver"
-	var lm := PlaneMesh.new(); lm.size = Vector2(28.0, 17.0)
+	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lm := PlaneMesh.new()
+	lm.size = Vector2(TERRAIN_W, TERRAIN_D)
+	lm.subdivide_width = 24
+	lm.subdivide_depth = 20
 	lake.mesh = lm
-	var lmat := StandardMaterial3D.new(); lmat.albedo_color = Color(0.08, 0.14, 0.22); lmat.roughness = 0.14; lmat.metallic = 0.28
-	lake.material_override = lmat; lake.position = Vector3(0.0, -0.02, 0.0)
+	var lmat := ShaderMaterial.new()
+	lmat.shader = OCEAN_WATER_SHADER
+	lmat.set_shader_parameter("deep_col", Color(0.04, 0.08, 0.15, 1.0))
+	lmat.set_shader_parameter("shallow_col", Color(0.10, 0.18, 0.28, 1.0))
+	lmat.set_shader_parameter("foam_col", Color(0.55, 0.60, 0.68, 1.0))
+	lmat.set_shader_parameter("wave_amp", 0.04)
+	lake.material_override = lmat
+	lake.position = Vector3(0.0, -0.02, 0.0)
 	_era_root.add_child(lake)
 	_anim_water.append(lake)
 
-	_build_winding_roads_and_bridges("prohibicia", pts, Color(0.24, 0.24, 0.28), false)
+	_build_smooth_catmull_roads("prohibicia", pts, Color(0.28, 0.27, 0.30), true)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1929
-	var towers: Array[Transform3D] = []
-	var lamps: Array[Transform3D] = []
-	for _i in range(72):
-		var bx := rng.randf_range(-10.5, 6.2)
-		var bz := rng.randf_range(-5.8, 3.8)
-		if not _is_clear_of_landmarks(bx, bz, pts, 1.35):
+	# Surrounding 1920s brick city district blocks & skyscrapers
+	var block_kits := ["chicago_warehouse", "chicago_speakeasy", "chicago_tower"]
+	for _bi in range(28):
+		var bx := rng.randf_range(-18.5, 9.8)
+		var bz := rng.randf_range(-10.8, 7.6)
+		if not _is_clear_of_landmarks(bx, bz, pts, 2.25):
 			continue
 		var by := _sample_terrain_h("prohibicia", bx, bz)
-		if by < 0.05:
+		if by < 0.06:
 			continue
-		var h := rng.randf_range(0.45, 1.35)
-		towers.append(Transform3D(Basis().scaled(Vector3(rng.randf_range(0.35, 0.62), h, rng.randf_range(0.35, 0.62))), Vector3(bx, by + h * 0.5, bz)))
-		if rng.randf() < 0.45:
-			lamps.append(Transform3D(Basis().scaled(Vector3(0.10, 0.10, 0.10)), Vector3(bx + 0.28, by + 0.22, bz)))
+		var kit_c: String = block_kits[rng.randi() % block_kits.size()]
+		var sc := rng.randf_range(0.38, 0.54)
+		_spawn_kit(kit_c, Vector3(bx, by - 0.03, bz), float(rng.randi() % 4) * (PI * 0.5), Vector3.ONE * sc, _static_env, "prohibicia")
 
-	_spawn_multimesh(towers, _box_mesh(Vector3(1.0, 1.0, 1.0), Color(0.20, 0.21, 0.26)))
-	var lamp_m := _sphere_mesh(0.6, Color(1.0, 0.80, 0.34))
+	# Elevated L-train steel truss spans across downtown North
+	for ri in range(3):
+		var rx := -12.0 + float(ri) * 5.2
+		var rz := -7.2
+		var ry := _sample_terrain_h("prohibicia", rx, rz) - 0.04
+		if _is_clear_of_landmarks(rx, rz, pts, 1.8):
+			_spawn_kit("chicago_rail", Vector3(rx, ry, rz), 0.12, Vector3.ONE * 0.72, _static_env, "prohibicia")
+
+	# Warm golden 1920s avenue streetlamp globes illuminating boulevards
+	var lamp_mesh := SphereMesh.new(); lamp_mesh.radius = 0.09; lamp_mesh.height = 0.18
 	var lamp_mat := StandardMaterial3D.new()
-	lamp_mat.albedo_color = Color(1.0, 0.82, 0.38); lamp_mat.emission_enabled = true; lamp_mat.emission = Color(1.0, 0.72, 0.22)
-	lamp_m.surface_set_material(0, lamp_mat)
-	_spawn_multimesh(lamps, lamp_m)
+	lamp_mat.albedo_color = Color(1.0, 0.86, 0.42); lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.76, 0.24); lamp_mat.emission_energy_multiplier = 2.0
+	lamp_mesh.surface_set_material(0, lamp_mat)
+	var post_mesh := CylinderMesh.new(); post_mesh.top_radius = 0.025; post_mesh.bottom_radius = 0.04; post_mesh.height = 0.42; post_mesh.radial_segments = 6
+	post_mesh.surface_set_material(0, _get_woodcut_mat_for_slot("mat_steel", "prohibicia", Color.WHITE))
+	var lamp_xf: Array[Transform3D] = []
+	var post_xf: Array[Transform3D] = []
+	for _li in range(42):
+		var lx := rng.randf_range(-17.8, 9.5)
+		var lz := rng.randf_range(-10.2, 7.2)
+		if not _is_clear_of_landmarks(lx, lz, pts, 1.45):
+			continue
+		var ly := _sample_terrain_h("prohibicia", lx, lz)
+		if ly < 0.06:
+			continue
+		post_xf.append(Transform3D(Basis(), Vector3(lx, ly + 0.21, lz)))
+		lamp_xf.append(Transform3D(Basis(), Vector3(lx, ly + 0.45, lz)))
+	_spawn_multimesh(post_xf, post_mesh)
+	_spawn_multimesh(lamp_xf, lamp_mesh)
 
 	for i in range(pts.size()):
-		var eid := str((encounters[i] as Dictionary).get("id", "")) if i < encounters.size() else ""
-		_build_era_landmark("prohibicia", i, eid, pts[i])
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("prohibicia", i, edata, pts[i])
 
 
-func _build_era_landmark(era_id: String, idx: int, _enc_id: String, wpos: Vector3) -> void:
-	var root := Node3D.new()
-	root.name = "Landmark_%d" % idx
-	root.position = wpos
-	_landmarks_root.add_child(root)
+func _spawn_scattered_boulders(era_id: String, pts: Array[Vector3], rng: RandomNumberGenerator, count: int, tint: Color) -> void:
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.22
+	rock_mesh.height = 0.28
+	rock_mesh.radial_segments = 6
+	rock_mesh.rings = 3
+	var rmat := _get_woodcut_mat_for_slot("mat_rock", era_id, tint).duplicate() as StandardMaterial3D
+	if rmat != null:
+		rmat.albedo_color = tint
+		rock_mesh.surface_set_material(0, rmat)
+	var xforms: Array[Transform3D] = []
+	for _i in range(count):
+		var rx := rng.randf_range(-20.0, 20.0)
+		var rz := rng.randf_range(-12.5, 12.5)
+		if not _is_clear_of_landmarks(rx, rz, pts, 1.75):
+			continue
+		var ry := _sample_terrain_h(era_id, rx, rz)
+		if ry < 0.04:
+			continue
+		var sc := Vector3(rng.randf_range(0.7, 1.45), rng.randf_range(0.55, 1.05), rng.randf_range(0.7, 1.45))
+		var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(sc)
+		xforms.append(Transform3D(b, Vector3(rx, ry + 0.03, rz)))
+	_spawn_multimesh(xforms, rock_mesh)
 
-	# Grounded plinth / foundation stone so every landmark sits flush on the slope
-	var plinth := MeshInstance3D.new()
-	var pm := CylinderMesh.new(); pm.top_radius = 0.78; pm.bottom_radius = 0.92; pm.height = 0.26; pm.radial_segments = 10
-	plinth.mesh = pm
-	plinth.material_override = Toon.mat(Color(0.46, 0.42, 0.36) if era_id != "prohibicia" else Color(0.24, 0.24, 0.28), "", 0.0)
-	plinth.position = Vector3(0.0, 0.05, 0.0)
-	root.add_child(plinth)
 
-	# Grounded selection aura disk (replaces ugly 2D UI circle buttons!)
-	var ring := MeshInstance3D.new()
-	var rm := TorusMesh.new(); rm.inner_radius = 0.84; rm.outer_radius = 1.02; rm.rings = 24; rm.ring_segments = 6
-	ring.mesh = rm; ring.scale.y = 0.35; ring.position = Vector3(0.0, 0.08, 0.0)
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(1.0, 0.84, 0.32, 0.85)
-	rmat.emission_enabled = true; rmat.emission = Color(1.0, 0.74, 0.24); rmat.emission_energy_multiplier = 1.2
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring.material_override = rmat
-	root.add_child(ring)
-
-	# Build unique architectural monument per encounter idx 0..9 + era
-	var model_height := 1.45
-	var mon := Node3D.new()
-	mon.name = "MonumentStatic"
-	root.add_child(mon)
-	if idx == 9 and ResourceLoader.exists(str(BOSS_GLB_PATHS.get(era_id, ""))):
-		var packed := load(str(BOSS_GLB_PATHS[era_id])) as PackedScene
-		if packed:
-			var glb := packed.instantiate()
-			glb.scale = Vector3.ONE * 0.48
-			glb.position = Vector3(0.0, 0.16, 0.0)
-			mon.add_child(glb)
-			model_height = 2.05
-		else:
-			model_height = _build_compound_monument(mon, era_id, idx)
-	else:
-		model_height = _build_compound_monument(mon, era_id, idx)
-	MeshBatchHelper.merge_static_meshes(mon, false, "landmark_mon_%s_%d" % [era_id, idx])
-
-	# Integrated world-language banner pole + emissive beacon crystal
-	var pole := MeshInstance3D.new()
-	var pom := CylinderMesh.new(); pom.top_radius = 0.025; pom.bottom_radius = 0.035; pom.height = 0.95; pom.radial_segments = 6
-	pole.mesh = pom; pole.material_override = Toon.mat(Color(0.24, 0.16, 0.10), "", 0.0)
-	pole.position = Vector3(0.45, 0.48, 0.35)
-	root.add_child(pole)
-
-	var flag := MeshInstance3D.new()
-	var flm := BoxMesh.new(); flm.size = Vector3(0.42, 0.22, 0.04)
-	flag.mesh = flm
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.84, 0.20, 0.16); fmat.emission_enabled = true; fmat.emission = Color(0.32, 0.08, 0.06)
-	flag.material_override = fmat
-	flag.position = Vector3(0.66, 0.82, 0.35)
-	root.add_child(flag)
-	_anim_flags.append(flag)
-
-	var beacon := MeshInstance3D.new()
-	var bm := SphereMesh.new(); bm.radius = 0.14; bm.height = 0.28
-	beacon.mesh = bm
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(1.0, 0.84, 0.36); bmat.emission_enabled = true; bmat.emission = Color(1.0, 0.72, 0.22)
-	beacon.material_override = bmat
-	beacon.position = Vector3(0.0, model_height + 0.18, 0.0)
-	root.add_child(beacon)
-
-	var veil := MeshInstance3D.new()
-	var vm := CylinderMesh.new(); vm.top_radius = 0.62; vm.bottom_radius = 0.78; vm.height = 0.55; vm.radial_segments = 10
-	veil.mesh = vm
-	var vmat := StandardMaterial3D.new()
-	vmat.albedo_color = Color(0.18, 0.16, 0.15, 0.48); vmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; vmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	veil.material_override = vmat; veil.position = Vector3(0.0, 0.42, 0.0)
-	veil.visible = false
-	root.add_child(veil)
-
+func _spawn_encounter_vignette(era_id: String, idx: int, enc_data: Dictionary, wpos: Vector3) -> void:
+	var data := enc_data.duplicate()
+	if not data.has("encounter_idx"):
+		data["encounter_idx"] = idx
+	var loc := EncounterLocation3D.create_vignette(
+		era_id,
+		data,
+		wpos,
+		Callable(self, "_load_glb_kit"),
+		Callable(self, "_get_woodcut_mat_for_slot")
+	)
+	_landmarks_root.add_child(loc)
 	_landmark_entries.append({
-		"root": root,
-		"ring": ring,
-		"flag": flag,
-		"beacon": beacon,
-		"veil": veil,
+		"vignette": loc,
+		"root": loc,
 		"world_pos": wpos,
 		"base_y": wpos.y,
 	})
-
-
-func _build_compound_monument(root: Node3D, era_id: String, idx: int) -> float:
-	var stone := Toon.mat(Color(0.62, 0.57, 0.49), "", 0.0)
-	var roof := Toon.mat(Color(0.68, 0.22, 0.16), "", 0.0)
-	var timber := Toon.mat(Color(0.46, 0.30, 0.18), "", 0.0)
-	var gold_m := Toon.pbr(Color(0.92, 0.74, 0.26), "", 0.28, 0.78)
-	var marble := Toon.mat(Color(0.88, 0.84, 0.76), "", 0.0)
-	var dark_stone := Toon.mat(Color(0.22, 0.22, 0.27), "", 0.0)
-
-	if era_id == "stredovek":
-		match idx:
-			0: # Paris Twin-Spire Cathedral
-				_add_box(root, Vector3(0.75, 0.65, 0.60), Vector3(0, 0.48, 0), stone)
-				for sx in [-0.26, 0.26]:
-					_add_box(root, Vector3(0.22, 0.85, 0.22), Vector3(sx, 0.90, 0.10), stone)
-					_add_cone(root, 0.02, 0.18, 0.48, Vector3(sx, 1.54, 0.10), dark_stone, 4)
-				return 1.80
-			1: # Nuremberg Imperial Bastion
-				_add_box(root, Vector3(0.84, 0.55, 0.70), Vector3(0, 0.42, 0), timber)
-				_add_cone(root, 0.04, 0.52, 0.48, Vector3(0, 0.92, 0), roof, 4)
-				_add_cyl(root, 0.18, 0.20, 1.10, Vector3(0.32, 0.70, -0.20), stone, 8)
-				_add_cone(root, 0.02, 0.24, 0.42, Vector3(0.32, 1.44, -0.20), roof, 8)
-				return 1.65
-			2: # Barnabas Velvet Counting House
-				_add_box(root, Vector3(0.88, 0.52, 0.62), Vector3(0, 0.42, 0), timber)
-				_add_cone(root, 0.06, 0.60, 0.45, Vector3(0, 0.90, 0), roof, 4)
-				_add_box(root, Vector3(0.22, 0.30, 0.22), Vector3(-0.34, 0.30, 0.24), gold_m)
-				return 1.25
-			3: # Venice Bell Campanile & Quay
-				_add_box(root, Vector3(0.62, 0.34, 0.56), Vector3(0, 0.32, 0), stone)
-				_add_box(root, Vector3(0.26, 1.22, 0.26), Vector3(-0.14, 0.80, 0), roof)
-				_add_cone(root, 0.02, 0.22, 0.46, Vector3(-0.14, 1.62, 0), marble, 4)
-				return 1.85
-			4: # Danube Riverside Tavern
-				_add_box(root, Vector3(0.82, 0.48, 0.58), Vector3(0, 0.40, 0), timber)
-				_add_cone(root, 0.04, 0.58, 0.42, Vector3(0, 0.86, 0), roof, 4)
-				_add_cyl(root, 0.26, 0.26, 0.14, Vector3(0.46, 0.38, 0.0), timber, 10).rotation_degrees.z = 90.0
-				return 1.20
-			5: # Kutna Hora Alchemist Tower
-				_add_cyl(root, 0.32, 0.38, 1.05, Vector3(0, 0.68, 0), stone, 8)
-				_add_sphere(root, 0.34, Vector3(0, 1.24, 0), gold_m)
-				_add_cyl(root, 0.12, 0.14, 0.52, Vector3(0.32, 0.44, 0.22), dark_stone, 6)
-				return 1.60
-			6: # Vienna / Vysehrad Fortress Gate
-				for tx in [-0.32, 0.32]:
-					_add_box(root, Vector3(0.28, 0.95, 0.28), Vector3(tx, 0.64, 0), stone)
-					_add_cone(root, 0.03, 0.22, 0.36, Vector3(tx, 1.28, 0), roof, 4)
-				_add_box(root, Vector3(0.65, 0.42, 0.20), Vector3(0, 0.56, 0), stone)
-				return 1.50
-			7: # Karlstejn Royal Keep
-				_add_box(root, Vector3(0.82, 0.72, 0.72), Vector3(0, 0.54, 0), stone)
-				_add_box(root, Vector3(0.42, 1.15, 0.42), Vector3(-0.14, 0.85, -0.10), stone)
-				_add_cone(root, 0.03, 0.36, 0.55, Vector3(-0.14, 1.68, -0.10), roof, 4)
-				return 1.95
-			8: # Prague Stone Bridge Gatehouse
-				_add_box(root, Vector3(1.15, 0.24, 0.42), Vector3(0, 0.28, 0), stone)
-				_add_box(root, Vector3(0.34, 0.92, 0.38), Vector3(0.28, 0.68, 0), stone)
-				_add_cone(root, 0.02, 0.28, 0.48, Vector3(0.28, 1.38, 0), dark_stone, 4)
-				return 1.65
-			_:
-				_add_box(root, Vector3(0.95, 0.85, 0.85), Vector3(0, 0.58, 0), stone)
-				_add_cone(root, 0.04, 0.55, 0.85, Vector3(0, 1.42, 0), roof, 4)
-				return 1.95
-	elif era_id == "antika":
-		var sand_s := Toon.mat(Color(0.82, 0.66, 0.38), "", 0.0)
-		match idx:
-			0, 8: # Abu Simbel / Sphinx Pylon
-				for sx in [-0.34, 0.34]:
-					_add_box(root, Vector3(0.32, 0.92, 0.44), Vector3(sx, 0.62, 0), sand_s)
-				_add_box(root, Vector3(0.75, 0.28, 0.38), Vector3(0, 0.96, 0), gold_m)
-				return 1.25
-			1, 5: # Obelisk / Sundial
-				_add_cone(root, 0.05, 0.16, 1.38, Vector3(0, 0.86, 0), sand_s, 4)
-				_add_cone(root, 0.0, 0.08, 0.22, Vector3(0, 1.64, 0), gold_m, 4)
-				return 1.75
-			6: # Alexandria Pharos Lighthouse
-				_add_box(root, Vector3(0.62, 0.58, 0.62), Vector3(0, 0.46, 0), marble)
-				_add_cyl(root, 0.18, 0.24, 0.72, Vector3(0, 1.08, 0), marble, 8)
-				_add_cyl(root, 0.12, 0.14, 0.28, Vector3(0, 1.56, 0), gold_m, 8)
-				return 1.72
-			_: # Colonnade / Pyramid Shrine
-				_add_box(root, Vector3(0.82, 0.16, 0.72), Vector3(0, 0.24, 0), sand_s)
-				for px in [-0.26, 0.0, 0.26]:
-					_add_cyl(root, 0.07, 0.09, 0.68, Vector3(px, 0.64, 0.18), marble, 8)
-				_add_cone(root, 0.04, 0.56, 0.52, Vector3(0, 1.22, -0.05), sand_s, 4)
-				return 1.50
-	elif era_id == "rim":
-		match idx:
-			3: # Capua Arena
-				var ring := MeshInstance3D.new()
-				var tm := TorusMesh.new(); tm.inner_radius = 0.34; tm.outer_radius = 0.56; tm.rings = 18; tm.ring_segments = 6
-				ring.mesh = tm; ring.material_override = marble; ring.position = Vector3(0, 0.36, 0); ring.scale.y = 1.6
-				root.add_child(ring)
-				return 0.85
-			4: # Vesuvius Villa
-				_add_cone(root, 0.16, 0.66, 0.92, Vector3(-0.18, 0.62, -0.18), dark_stone, 8)
-				_add_box(root, Vector3(0.56, 0.34, 0.46), Vector3(0.22, 0.32, 0.20), marble)
-				_add_cone(root, 0.04, 0.34, 0.24, Vector3(0.22, 0.60, 0.20), roof, 4)
-				return 1.15
-			_: # Marble Temple / Aqueduct / Castrum
-				_add_box(root, Vector3(0.84, 0.20, 0.68), Vector3(0, 0.26, 0), marble)
-				for cx in [-0.28, 0.0, 0.28]:
-					_add_cyl(root, 0.07, 0.08, 0.66, Vector3(cx, 0.66, 0.20), marble, 8)
-				_add_cone(root, 0.05, 0.54, 0.36, Vector3(0, 1.14, 0), roof, 4)
-				return 1.40
-	else:
-		# Prohibicia Art Deco Towers / Speakeasies / Docks / Alcatraz
-		var deco := dark_stone
-		if idx == 6 or idx == 7:
-			_add_box(root, Vector3(0.88, 0.42, 0.72), Vector3(0, 0.38, 0), stone)
-			_add_cyl(root, 0.14, 0.18, 1.12, Vector3(0.22, 0.76, -0.12), marble, 8)
-			return 1.38
-		var h := 0.95 + float(idx % 3) * 0.32
-		_add_box(root, Vector3(0.76, h, 0.68), Vector3(0, 0.18 + h * 0.5, 0), deco)
-		_add_box(root, Vector3(0.44, h * 0.48, 0.42), Vector3(0, 0.18 + h + h * 0.22, 0), gold_m if idx == 2 else deco)
-		return 0.22 + h * 1.48
-
-
-func _add_box(p: Node3D, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := BoxMesh.new(); m.size = sz
-	mi.mesh = m; mi.material_override = mat; mi.position = pos
-	p.add_child(mi)
-	return mi
-
-
-func _add_cyl(p: Node3D, rt: float, rb: float, h: float, pos: Vector3, mat: Material, segs: int = 8) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := CylinderMesh.new(); m.top_radius = rt; m.bottom_radius = rb; m.height = h; m.radial_segments = segs
-	mi.mesh = m; mi.material_override = mat; mi.position = pos
-	p.add_child(mi)
-	return mi
-
-
-func _add_cone(p: Node3D, rt: float, rb: float, h: float, pos: Vector3, mat: Material, segs: int = 4) -> MeshInstance3D:
-	var mi := _add_cyl(p, rt, rb, h, pos, mat, segs)
-	if segs == 4:
-		mi.rotation_degrees.y = 45.0
-	return mi
-
-
-func _add_sphere(p: Node3D, rad: float, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := SphereMesh.new(); m.radius = rad; m.height = rad * 2.0
-	mi.mesh = m; mi.material_override = mat; mi.position = pos
-	p.add_child(mi)
-	return mi
-
-
-func _box_mesh(sz: Vector3, col: Color) -> BoxMesh:
-	var m := BoxMesh.new(); m.size = sz
-	m.surface_set_material(0, Toon.mat(col, "", 0.0))
-	return m
-
-
-func _cone_mesh(rt: float, rb: float, h: float, col: Color, segs: int = 6) -> CylinderMesh:
-	var m := CylinderMesh.new(); m.top_radius = rt; m.bottom_radius = rb; m.height = h; m.radial_segments = segs
-	m.surface_set_material(0, Toon.mat(col, "", 0.0))
-	return m
-
-
-func _sphere_mesh(rad: float, col: Color) -> SphereMesh:
-	var m := SphereMesh.new(); m.radius = rad; m.height = rad * 2.0
-	m.surface_set_material(0, Toon.mat(col, "", 0.0))
-	return m
 
 
 func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
@@ -943,19 +1131,41 @@ func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if UiMotion.is_reduced_motion():
+		_cam_pan = _cam_pan_target
+		_cam_zoom = _cam_zoom_target
+	else:
+		var k := 1.0 - exp(-9.0 * delta)
+		_cam_pan = _cam_pan.lerp(_cam_pan_target, k)
+		_cam_zoom = lerpf(_cam_zoom, _cam_zoom_target, k)
+	_apply_camera_transform()
+
 	if is_instance_valid(_focus_light):
 		_focus_light.position = _focus_light.position.lerp(_focus_light_target, clampf(delta * 8.0, 0.0, 1.0))
 	if UiMotion.is_reduced_motion():
 		return
 	_time += delta
+	if is_instance_valid(_weather_ctrl):
+		_weather_ctrl.step_weather(delta)
 	for w in _anim_water:
 		if is_instance_valid(w):
 			w.position.y = -0.02 + sin(_time * 1.4) * 0.012
-	for fi in range(_anim_flags.size()):
-		var fl := _anim_flags[fi]
-		if is_instance_valid(fl) and fl.visible:
-			fl.rotation.y = sin(_time * 4.2 + float(fi) * 1.3) * 0.22
+	for entry in _landmark_entries:
+		var loc := entry.get("vignette") as EncounterLocation3D
+		if is_instance_valid(loc):
+			loc.pulse(_time)
 	for fgi in range(_anim_fog.size()):
 		var fg := _anim_fog[fgi]
 		if is_instance_valid(fg):
 			fg.position.x += sin(_time * 0.3 + float(fgi)) * 0.002
+
+
+static func _catmull_rom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * (
+		(2.0 * p1) +
+		(-p0 + p2) * t +
+		(2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 +
+		(-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+	)

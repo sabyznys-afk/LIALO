@@ -13,6 +13,7 @@ const RelicMeshFactoryScript := preload("res://scripts/relic_mesh_factory.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const SLOT_COUNT := 5
 const SLOT_X := [-1.12, -0.56, 0.0, 0.56, 1.12]
@@ -52,6 +53,8 @@ var _hovered_idx: int = -1
 var _selected_idx: int = -1
 var _elapsed: float = 0.0
 var _is_open: bool = false
+var _prewarmed_offer_sig: String = ""
+var _is_prewarmed: bool = false
 
 # HUD nodes
 var _hud_layer: CanvasLayer
@@ -120,22 +123,69 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 
+func _compute_offers_signature(offers: Array, coins: int, reroll_cost: int) -> String:
+	var parts := PackedStringArray([str(coins), str(reroll_cost), str(offers.size())])
+	for o_v in offers:
+		if o_v is Dictionary:
+			var o: Dictionary = o_v
+			parts.append("%s:%s:%s:%s" % [
+				str(o.get("id", "")),
+				str(o.get("kind", "")),
+				str(o.get("cost", 0)),
+				"1" if bool(o.get("bought", o.get("sold", false))) else "0",
+			])
+	return "|".join(parts)
+
+
+## Returns true once startup prewarming has built the 5 counter slots.
+func is_prewarmed() -> bool:
+	return _is_prewarmed
+
+
+## Prebuilds counter slots, relic meshes, and card textures silently at startup.
+func prewarm_shop(offers: Array, coins: int, reroll_cost: int, ui_font: Font = null) -> void:
+	var next_font := ui_font if ui_font != null else LialoTheme.body_font()
+	var font_changed := (_ui_font != next_font)
+	_offers = offers.duplicate(true)
+	_coins = coins
+	_reroll_cost = reroll_cost
+	_ui_font = next_font
+	_is_open = false
+	if _hud_layer != null:
+		_hud_layer.visible = false
+	if font_changed:
+		_apply_hud_font()
+	_update_hud_header()
+	_rebuild_counter_slots()
+	_prewarmed_offer_sig = _compute_offers_signature(_offers, _coins, _reroll_cost)
+	_is_prewarmed = true
+
+
 ## Opens the 3D Peddler Stall with the given offers, currency, and optional font.
 func open_shop(offers: Array, coins: int, reroll_cost: int, after_win: bool, ui_font: Font = null) -> void:
+	var next_font := ui_font if ui_font != null else LialoTheme.body_font()
+	var font_changed := (_ui_font != next_font)
+	var incoming_sig := _compute_offers_signature(offers, coins, reroll_cost)
+	var reuse_prewarmed := _is_prewarmed and incoming_sig == _prewarmed_offer_sig and _slot_nodes.size() == mini(offers.size(), SLOT_COUNT)
+
 	_offers = offers.duplicate(true)
 	_coins = coins
 	_reroll_cost = reroll_cost
 	_after_win = after_win
-	_ui_font = ui_font if ui_font != null else LialoTheme.body_font()
+	_ui_font = next_font
 	_is_open = true
 	_hovered_idx = -1
 	_selected_idx = -1
 	visible = true
 	if _hud_layer != null:
 		_hud_layer.visible = true
-	_apply_hud_font()
+	if font_changed or not reuse_prewarmed:
+		_apply_hud_font()
 	_update_hud_header()
-	_rebuild_counter_slots()
+	if not reuse_prewarmed:
+		_rebuild_counter_slots()
+		_prewarmed_offer_sig = incoming_sig
+		_is_prewarmed = true
 	_select_first_available_slot()
 	_play_camera_intro()
 
@@ -147,6 +197,8 @@ func refresh_offers(offers: Array, coins: int, reroll_cost: int) -> void:
 	_reroll_cost = reroll_cost
 	_update_hud_header()
 	_rebuild_counter_slots()
+	_prewarmed_offer_sig = _compute_offers_signature(_offers, _coins, _reroll_cost)
+	_is_prewarmed = true
 	for si in range(_slot_nodes.size()):
 		var sd: Dictionary = _slot_nodes[si]
 		var slot_root := sd.get("root") as Node3D
@@ -192,6 +244,10 @@ func play_buy_fx(slot_idx: int, is_repair: bool = false) -> void:
 	p.gravity = Vector3(0.0, -2.4, 0.0)
 	slot_root.add_child(p)
 	p.emitting = true
+	if is_instance_valid(_coins_lbl):
+		UiMotion.pulse_callout(_coins_lbl, Color(1.16, 1.05, 0.72), 1.08)
+	if is_instance_valid(_inspector_panel):
+		UiMotion.pulse_callout(_inspector_panel, Color(1.10, 1.04, 0.88), 1.02)
 	var wr: WeakRef = weakref(p)
 	if get_tree():
 		get_tree().create_timer(0.85).timeout.connect(func():
@@ -566,14 +622,14 @@ func _build_camera() -> void:
 func _play_camera_intro() -> void:
 	if _cam_tween != null and _cam_tween.is_valid():
 		_cam_tween.kill()
-	_apply_camera_blend(0.0)
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or UiMotion.is_reduced_motion():
 		_apply_camera_blend(1.0)
 		return
+	_apply_camera_blend(0.0)
 	_cam_tween = create_tween()
 	_cam_tween.set_trans(Tween.TRANS_CUBIC)
 	_cam_tween.set_ease(Tween.EASE_OUT)
-	_cam_tween.tween_method(_apply_camera_blend, 0.0, 1.0, 0.55)
+	_cam_tween.tween_method(_apply_camera_blend, 0.0, 1.0, 0.36)
 
 
 func _apply_camera_blend(t: float) -> void:
@@ -933,8 +989,11 @@ func _set_hovered_slot(idx: int) -> void:
 
 
 func _select_slot(idx: int) -> void:
+	var changed := (_selected_idx != idx)
 	_selected_idx = idx
 	_update_inspector(idx)
+	if changed and is_instance_valid(_inspector_panel) and _inspector_panel.visible:
+		UiMotion.slide_banner_in(_inspector_panel, 8.0)
 
 
 func _select_first_available_slot() -> void:
@@ -1014,6 +1073,7 @@ func _build_hud() -> void:
 	_reroll_btn.custom_minimum_size = Vector2(140, 38)
 	LialoTheme.apply_button(_reroll_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	_reroll_btn.pressed.connect(func(): reroll_requested.emit())
+	UiMotion.attach_hover_lift(_reroll_btn, 1.04)
 	top_hb.add_child(_reroll_btn)
 
 	_close_btn = Button.new()
@@ -1021,6 +1081,7 @@ func _build_hud() -> void:
 	_close_btn.custom_minimum_size = Vector2(145, 38)
 	LialoTheme.apply_button(_close_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
 	_close_btn.pressed.connect(func(): close_requested.emit())
+	UiMotion.attach_hover_lift(_close_btn, 1.04)
 	top_hb.add_child(_close_btn)
 
 	# Middle spacer so 3D counter remains unobstructed
@@ -1077,6 +1138,7 @@ func _build_hud() -> void:
 
 	_insp_buy_btn = Button.new()
 	_insp_buy_btn.custom_minimum_size = Vector2(165, 42)
+	UiMotion.attach_hover_lift(_insp_buy_btn, 1.04)
 	_insp_buy_btn.pressed.connect(func():
 		var target_idx := _selected_idx if _selected_idx >= 0 else _hovered_idx
 		if _can_buy_slot(target_idx):

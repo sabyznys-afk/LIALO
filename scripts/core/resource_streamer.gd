@@ -1,16 +1,24 @@
 class_name ResourceStreamer
 extends RefCounted
-## LIALO v0.4.2 — Asset Streaming, Cache Eviction & Memory Telemetry Manager.
-## Releases heavy transient textures (comic panels, off-era regional maps, inactive
-## 2.5D opponent sheets) cleanly on screen transitions while keeping active assets warm.
+## LIALO v0.5.0 — Asset Streaming, Cache Eviction & Memory Telemetry Facade.
+## Backward-compatible facade forwarding to WorldResourceManager while preserving
+## legacy Toon texture eviction and memory snapshot contracts.
 
 const Toon := preload("res://scripts/toon_style.gd")
+const WorldResMgr := preload("res://scripts/world/world_resource_manager.gd")
+
+static func get_manager() -> WorldResourceManager:
+	return WorldResMgr.shared()
 
 static func on_comic_finished() -> int:
-	return Toon.evict_textures_by_prefix("res://assets/story/")
+	var freed := Toon.evict_textures_by_prefix("res://assets/story/")
+	freed += WorldResMgr.shared().release_by_prefix("res://assets/story/")
+	return freed
 
 static func on_region_closed() -> int:
-	return Toon.evict_textures_by_prefix("res://assets/maps/region_")
+	var freed := Toon.evict_textures_by_prefix("res://assets/maps/region_")
+	freed += WorldResMgr.shared().evict_lru_to_budget()
+	return freed
 
 static func on_battle_exited(active_era_id: String = "") -> int:
 	var freed := 0
@@ -20,6 +28,7 @@ static func on_battle_exited(active_era_id: String = "") -> int:
 		if k.begins_with("res://assets/characters/25d_multi/") and not k.begins_with("res://assets/characters/25d_multi/theodoric"):
 			if active_era_id == "" or not k.begins_with(era_pfx):
 				freed += Toon.evict_texture(k)
+	WorldResMgr.shared().release_tier(WorldResMgr.TIER_3_ENCOUNTER)
 	return freed
 
 static func capture_memory_snapshot() -> Dictionary:
@@ -28,4 +37,5 @@ static func capture_memory_snapshot() -> Dictionary:
 		"static_peak_mb": float(OS.get_static_memory_peak_usage()) / (1024.0 * 1024.0),
 		"vram_mb": float(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / (1024.0 * 1024.0),
 		"tex_cache_count": Toon.get_tex_cache_count(),
+		"world_resource_telemetry": WorldResMgr.shared().get_telemetry(),
 	}

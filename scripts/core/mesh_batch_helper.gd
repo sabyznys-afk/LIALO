@@ -50,6 +50,46 @@ static func merge_pivoted_meshes(root: Node3D, pivot_names: Array[String], cast_
 			_merge_subtree_excluding(piv, child_stop, cast_shadows)
 
 
+static func merge_named_subtrees(parent_container: Node3D, subtree_name: String, batch_host: Node3D, cast_shadows: bool = true, cache_key: String = "") -> MeshInstance3D:
+	if not is_instance_valid(parent_container) or not is_instance_valid(batch_host):
+		return null
+	var sub_roots: Array[Node3D] = []
+	for ch in parent_container.get_children():
+		if not (ch is Node3D):
+			continue
+		var sub := (ch as Node).get_node_or_null(subtree_name) as Node3D
+		if is_instance_valid(sub):
+			sub_roots.append(sub)
+	if sub_roots.is_empty():
+		return null
+
+	if cache_key != "" and _MERGED_MESH_CACHE.has(cache_key):
+		var cached_mesh := _MERGED_MESH_CACHE[cache_key] as ArrayMesh
+		if cached_mesh != null:
+			for sr in sub_roots:
+				_strip_static_meshes(sr, [], true)
+			return _attach_batched_mi(batch_host, cached_mesh, cast_shadows)
+
+	var entries: Array[Dictionary] = []
+	for sr in sub_roots:
+		var par3d := sr.get_parent() as Node3D
+		var base_xf := par3d.transform * sr.transform if is_instance_valid(par3d) else sr.transform
+		_collect_mesh_entries(sr, sr, base_xf, PackedStringArray(), entries)
+	if entries.is_empty():
+		return null
+
+	var built := _build_combined_mesh(entries)
+	if built == null or built.get_surface_count() == 0:
+		return null
+
+	if cache_key != "":
+		_MERGED_MESH_CACHE[cache_key] = built
+
+	for sr in sub_roots:
+		_strip_static_meshes(sr, [], true)
+	return _attach_batched_mi(batch_host, built, cast_shadows)
+
+
 static func clear_cache() -> void:
 	_MERGED_MESH_CACHE.clear()
 

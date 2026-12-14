@@ -1,11 +1,12 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
-uniform vec4 deep_col : source_color = vec4(0.055, 0.175, 0.215, 1.0);
-uniform vec4 shallow_col : source_color = vec4(0.145, 0.365, 0.385, 1.0);
-uniform vec4 foam_col : source_color = vec4(0.86, 0.82, 0.72, 1.0);
-uniform float wave_amp = 0.11;
-uniform float wave_freq = 0.24;
+uniform vec4 deep_col : source_color = vec4(0.035, 0.135, 0.195, 1.0);
+uniform vec4 shallow_col : source_color = vec4(0.115, 0.375, 0.405, 1.0);
+uniform vec4 crest_col : source_color = vec4(0.24, 0.52, 0.54, 1.0);
+uniform vec4 foam_col : source_color = vec4(0.92, 0.88, 0.78, 1.0);
+uniform float wave_amp = 0.14;
+uniform float wave_freq = 0.26;
 
 varying vec3 v_world_pos;
 
@@ -36,23 +37,19 @@ void vertex() {
 }
 
 void fragment() {
-	float t = TIME * 0.26;
+	float t = TIME * 0.28;
 	vec2 p = v_world_pos.xz;
 	float n1 = noise(p * 0.22 + vec2(t, -t * 0.5));
-	float n2 = noise(p * 0.48 - vec2(t * 0.65, t * 0.4));
-	float crest = smoothstep(0.66, 0.92, n1 * 0.65 + n2 * 0.35 + v_world_pos.y * 0.70);
+	float n2 = noise(p * 0.52 - vec2(t * 0.65, t * 0.4));
+	float swell = smoothstep(0.32, 0.78, n1 * 0.6 + n2 * 0.4);
+	float crest = smoothstep(0.68, 0.90, n1 * 0.62 + n2 * 0.38 + v_world_pos.y * 0.85);
 
-	// Soft woodcut nautical chart grid etched gently onto the parchment-turquoise ocean
-	float gx = smoothstep(0.975, 1.0, abs(cos(p.x * 0.28)));
-	float gz = smoothstep(0.975, 1.0, abs(cos(p.y * 0.28)));
-	float grid = max(gx, gz) * 0.085;
-
-	float dist_fade = smoothstep(10.0, 30.0, length(p));
-	vec3 col = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.22, 0.86, n1) * 0.68 + dist_fade * 0.32);
-	col = mix(col, foam_col.rgb, crest * 0.26);
-	col += vec3(0.46, 0.58, 0.52) * grid * (1.0 - dist_fade);
+	float dist_fade = smoothstep(14.0, 42.0, length(p));
+	vec3 col = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.20, 0.84, n1) * 0.58 + dist_fade * 0.42);
+	col = mix(col, crest_col.rgb, swell * 0.34);
+	col = mix(col, foam_col.rgb, crest * 0.52);
 
 	ALBEDO = col;
-	ROUGHNESS = 0.62;
-	METALLIC = 0.03;
+	ROUGHNESS = mix(0.22, 0.42, crest);
+	METALLIC = 0.08;
 }

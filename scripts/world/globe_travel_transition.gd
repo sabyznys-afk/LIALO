@@ -1,0 +1,429 @@
+class_name GlobeTravelTransition
+extends Control
+## LIALO World Overhaul — Cinematic Orbital-to-Ground Travel & Weather Transition.
+## Orchestrates smooth camera alignment from current globe pose, orbital dive,
+## feathered woodcut storm-cloud pass, threaded Tier 2 loading progress,
+## and atmospheric reveal between GlobalWorldGlobe3D and regional 3D maps
+## while respecting Reduced Motion accessibility and clean cancellation recovery.
+
+enum TravelState {
+	IDLE,
+	ALIGN,
+	DIVE,
+	CLOUD_PASS,
+	REVEAL,
+	SETTLED,
+	CANCELLED,
+}
+
+signal state_changed(new_state: int)
+signal cloud_peak_reached(era_id: String)
+signal transition_completed(era_id: String)
+signal transition_cancelled(era_id: String)
+
+const CLOUD_TEX_PATH := "res://assets/map/woodcut_storm_cloud.png"
+const CLOUD_PASS_SHADER_PATH := "res://shaders/travel_cloud_pass.gdshader"
+
+const ERA_WASH_COLORS := {
+	"antika": Color(0.24, 0.18, 0.11, 0.96),     ## Warm desert twilight umber
+	"rim": Color(0.22, 0.17, 0.10, 0.96),        ## Mediterranean bronze dusk
+	"stredovek": Color(0.14, 0.15, 0.18, 0.96),  ## Silver valley storm mist
+	"objavy": Color(0.09, 0.18, 0.22, 0.96),     ## Caribbean squall teal
+	"prohibicia": Color(0.10, 0.09, 0.14, 0.97), ## Smoky 1929 night rain
+}
+
+const ERA_TITLES := {
+	"antika": ["Ancient Egypt", "Starověký Egypt"],
+	"rim": ["Imperial Rome", "Římské impérium"],
+	"stredovek": ["Medieval Bohemia", "Středověké Čechy"],
+	"objavy": ["Age of Exploration", "Věk zámořských objevů"],
+	"prohibicia": ["1929 Chicago", "Chicago 1929"],
+}
+
+const NORMAL_DURATIONS := {
+	TravelState.ALIGN: 0.34,
+	TravelState.DIVE: 0.44,
+	TravelState.CLOUD_PASS: 0.26,
+	TravelState.REVEAL: 0.36,
+}
+
+## Reduced Motion fast path: total <= 0.35s (0.06 + 0.08 + 0.10 + 0.08 = 0.32s)
+const REDUCED_DURATIONS := {
+	TravelState.ALIGN: 0.06,
+	TravelState.DIVE: 0.08,
+	TravelState.CLOUD_PASS: 0.10,
+	TravelState.REVEAL: 0.08,
+}
+
+const MAX_CLOUD_HOLD_SEC := 4.0
+
+var _state: int = TravelState.IDLE
+var _era_id: String = ""
+var _lang: String = ""
+var _globe_ref: Node = null
+var _resource_mgr: WorldResourceManager = null
+
+var _phase_elapsed: float = 0.0
+var _total_elapsed: float = 0.0
+var _reduced_motion_active: bool = false
+var _cloud_peak_emitted: bool = false
+var _camera_override_active: bool = false
+var _load_progress: float = 1.0
+var _start_cam_pos: Vector3 = Vector3(0.0, 1.5, 5.6)
+var _start_look_target: Vector3 = Vector3.ZERO
+
+var _wash_rect: ColorRect = null
+var _cloud_shader_mat: ShaderMaterial = null
+var _cloud_left: TextureRect = null
+var _cloud_right: TextureRect = null
+var _cloud_center: TextureRect = null
+var _hud_panel: PanelContainer = null
+var _title_label: Label = null
+var _status_label: Label = null
+var _progress_bar: ProgressBar = null
+var _ui_built: bool = false
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z_index = 120
+	visible = false
+	_ensure_ui()
+
+
+func _process(delta: float) -> void:
+	if _state != TravelState.IDLE and _state != TravelState.SETTLED and _state != TravelState.CANCELLED:
+		step_transition(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _state == TravelState.ALIGN or _state == TravelState.DIVE:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode == KEY_ESCAPE or event.is_action_pressed("ui_cancel"):
+				cancel_transition()
+				get_viewport().set_input_as_handled()
+
+
+func get_state() -> int:
+	return _state
+
+
+func is_active() -> bool:
+	return _state != TravelState.IDLE and _state != TravelState.SETTLED and _state != TravelState.CANCELLED
+
+
+func get_active_era_id() -> String:
+	return _era_id
+
+
+func get_total_elapsed() -> float:
+	return _total_elapsed
+
+
+func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", resource_mgr: WorldResourceManager = null) -> void:
+	_ensure_ui()
+	if is_active():
+		cancel_transition()
+
+	_era_id = era_id.strip_edges().to_lower()
+	_globe_ref = globe_ref
+	_lang = lang
+	_resource_mgr = resource_mgr if resource_mgr != null else WorldResourceManager.shared()
+	_reduced_motion_active = UiMotion.is_reduced_motion()
+	_phase_elapsed = 0.0
+	_total_elapsed = 0.0
+	_cloud_peak_emitted = false
+	_load_progress = 0.0
+
+	# Capture exact current globe camera pose so ALIGN begins with zero discontinuity
+	_start_cam_pos = Vector3(0.0, 1.5, 5.6)
+	_start_look_target = Vector3.ZERO
+	if is_instance_valid(_globe_ref):
+		if _globe_ref.has_method("get_camera_pose"):
+			var pose: Variant = _globe_ref.call("get_camera_pose")
+			if pose is Dictionary:
+				var p_v: Variant = (pose as Dictionary).get("pos", _start_cam_pos)
+				var l_v: Variant = (pose as Dictionary).get("look_target", _start_look_target)
+				if p_v is Vector3 and (p_v as Vector3).length_squared() > 0.1:
+					_start_cam_pos = p_v
+				if l_v is Vector3:
+					_start_look_target = l_v
+		if _globe_ref.has_method("focus_era"):
+			_globe_ref.call("focus_era", _era_id)
+
+	_apply_era_styling(_era_id)
+	_update_localized_labels()
+	visible = true
+	move_to_front()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	modulate.a = 1.0
+	if is_instance_valid(_progress_bar):
+		_progress_bar.value = 0.0
+
+	_set_state(TravelState.ALIGN)
+	_drive_globe_camera_align(0.0)
+	_update_visuals(0.0)
+
+
+func step_transition(delta: float) -> void:
+	if not is_active():
+		return
+
+	var dt := maxf(0.0, delta)
+	_phase_elapsed += dt
+	_total_elapsed += dt
+
+	var dur := _get_phase_duration(_state)
+	var t := clampf(_phase_elapsed / maxf(0.001, dur), 0.0, 1.0)
+
+	match _state:
+		TravelState.ALIGN:
+			_poll_loading_progress()
+			_drive_globe_camera_align(t)
+			_update_visuals(t * 0.12)
+			if _phase_elapsed >= dur:
+				_phase_elapsed = 0.0
+				_set_state(TravelState.DIVE)
+
+		TravelState.DIVE:
+			_poll_loading_progress()
+			if not _reduced_motion_active:
+				_drive_globe_camera_dive(t)
+			_update_visuals(0.12 + t * 0.78)
+			if _phase_elapsed >= dur:
+				_phase_elapsed = 0.0
+				_set_state(TravelState.CLOUD_PASS)
+				if not _cloud_peak_emitted:
+					_cloud_peak_emitted = true
+					cloud_peak_reached.emit(_era_id)
+
+		TravelState.CLOUD_PASS:
+			_update_visuals(0.95)
+			var pending := _poll_loading_progress()
+			var ready_to_reveal := (_phase_elapsed >= dur) and (pending == 0 or _phase_elapsed >= MAX_CLOUD_HOLD_SEC or _reduced_motion_active)
+			if ready_to_reveal:
+				_release_globe_camera_override()
+				_phase_elapsed = 0.0
+				_set_state(TravelState.REVEAL)
+
+		TravelState.REVEAL:
+			_update_visuals(1.0 - t)
+			if _phase_elapsed >= dur:
+				_phase_elapsed = 0.0
+				_finish_settled()
+
+
+func _poll_loading_progress() -> int:
+	var pending := 0
+	if _resource_mgr != null:
+		var poll := _resource_mgr.poll_threaded_loads()
+		_load_progress = float(poll.get("progress", 1.0))
+		pending = int(poll.get("pending", 0))
+	else:
+		_load_progress = 1.0
+	if is_instance_valid(_progress_bar):
+		_progress_bar.value = _load_progress * 100.0
+	return pending
+
+
+func cancel_transition() -> void:
+	var was_active := is_active()
+	var prev_era := _era_id
+	_release_globe_camera_override()
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phase_elapsed = 0.0
+	_cloud_peak_emitted = false
+
+	if was_active:
+		_set_state(TravelState.CANCELLED)
+		transition_cancelled.emit(prev_era)
+
+	_era_id = ""
+	_globe_ref = null
+	_set_state(TravelState.IDLE)
+
+
+func _finish_settled() -> void:
+	_release_globe_camera_override()
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_set_state(TravelState.SETTLED)
+	transition_completed.emit(_era_id)
+
+
+func _set_state(new_state: int) -> void:
+	if _state == new_state:
+		return
+	_state = new_state
+	state_changed.emit(_state)
+
+
+func _get_phase_duration(st: int) -> float:
+	if _reduced_motion_active:
+		return float(REDUCED_DURATIONS.get(st, 0.08))
+	return float(NORMAL_DURATIONS.get(st, 0.30))
+
+
+func _get_dest_world_pos() -> Vector3:
+	if is_instance_valid(_globe_ref) and _globe_ref.has_method("get_destination_world_pos"):
+		var p: Variant = _globe_ref.call("get_destination_world_pos", _era_id)
+		if p is Vector3 and (p as Vector3).length_squared() > 0.01:
+			return p
+	return Vector3(0.0, 0.0, 2.2)
+
+
+func _drive_globe_camera_align(t: float) -> void:
+	if not is_instance_valid(_globe_ref) or not _globe_ref.has_method("set_travel_camera_override"):
+		return
+	var s := smoothstep(0.0, 1.0, clampf(t, 0.0, 1.0))
+	var dest_pos := _get_dest_world_pos()
+	var dir := dest_pos.normalized()
+	var aligned_pos := dir * 4.85 + Vector3(0.0, 0.24, 0.0)
+	var aligned_look := dest_pos * 0.28
+
+	# Spherical direction blend prevents camera passing through the globe when orbiting far
+	var start_dir := _start_cam_pos.normalized()
+	var end_dir := aligned_pos.normalized()
+	var cur_dir := start_dir.slerp(end_dir, s) if start_dir.dot(end_dir) > -0.99 else start_dir.lerp(end_dir, s).normalized()
+	var cur_len := lerpf(_start_cam_pos.length(), aligned_pos.length(), s)
+	var cam_pos := cur_dir * cur_len
+	var look_target := _start_look_target.lerp(aligned_look, s)
+	_globe_ref.call("set_travel_camera_override", true, cam_pos, look_target)
+	_camera_override_active = true
+
+
+func _drive_globe_camera_dive(t: float) -> void:
+	if not is_instance_valid(_globe_ref) or not _globe_ref.has_method("set_travel_camera_override"):
+		return
+	var u := clampf(t, 0.0, 1.0)
+	var ease_in := u * u * (2.0 - u)
+	var dest_pos := _get_dest_world_pos()
+	var dir := dest_pos.normalized()
+	var aligned_pos := dir * 4.85 + Vector3(0.0, 0.24, 0.0)
+	var dive_end_pos := dir * 2.48 + Vector3(0.0, 0.04, 0.0)
+	var cam_pos := aligned_pos.lerp(dive_end_pos, ease_in)
+	var look_target := (dest_pos * 0.28).lerp(dest_pos * 0.78, ease_in)
+	_globe_ref.call("set_travel_camera_override", true, cam_pos, look_target)
+	_camera_override_active = true
+
+
+func _release_globe_camera_override() -> void:
+	if _camera_override_active and is_instance_valid(_globe_ref):
+		if _globe_ref.has_method("set_travel_camera_override"):
+			_globe_ref.call("set_travel_camera_override", false, Vector3.ZERO, Vector3.ZERO)
+	_camera_override_active = false
+
+
+func _ensure_ui() -> void:
+	if _ui_built:
+		return
+	_ui_built = true
+
+	_wash_rect = ColorRect.new()
+	_wash_rect.name = "EraAtmosphericWash"
+	_wash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_wash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wash_rect.color = Color(0.10, 0.08, 0.06, 0.0)
+	if ResourceLoader.exists(CLOUD_PASS_SHADER_PATH):
+		var sh := ResourceLoader.load(CLOUD_PASS_SHADER_PATH) as Shader
+		if sh != null:
+			_cloud_shader_mat = ShaderMaterial.new()
+			_cloud_shader_mat.shader = sh
+			_wash_rect.material = _cloud_shader_mat
+	add_child(_wash_rect)
+
+	_hud_panel = PanelContainer.new()
+	_hud_panel.name = "TravelProgressPanel"
+	_hud_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_panel.anchor_left = 0.5
+	_hud_panel.anchor_right = 0.5
+	_hud_panel.anchor_top = 0.80
+	_hud_panel.anchor_bottom = 0.80
+	_hud_panel.offset_left = -220.0
+	_hud_panel.offset_right = 220.0
+	_hud_panel.offset_top = -50.0
+	_hud_panel.offset_bottom = 50.0
+	LialoTheme.apply_panel(_hud_panel, Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 10, 14, 10)
+	add_child(_hud_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 6)
+	_hud_panel.add_child(vbox)
+
+	_title_label = Label.new()
+	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(_title_label, 18, LialoTheme.TEXT_GOLD, true, 2)
+	vbox.add_child(_title_label)
+
+	_status_label = Label.new()
+	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(_status_label, 13, LialoTheme.TEXT_IVORY, false, 1)
+	vbox.add_child(_status_label)
+
+	_progress_bar = ProgressBar.new()
+	_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_bar.min_value = 0.0
+	_progress_bar.max_value = 100.0
+	_progress_bar.value = 0.0
+	_progress_bar.show_percentage = false
+	_progress_bar.custom_minimum_size = Vector2(0, 10)
+	var pb_bg := StyleBoxFlat.new()
+	pb_bg.bg_color = Color(0.055, 0.040, 0.028, 0.96)
+	pb_bg.border_color = LialoTheme.BORDER_INK
+	pb_bg.set_border_width_all(1)
+	pb_bg.set_corner_radius_all(3)
+	var pb_fill := StyleBoxFlat.new()
+	pb_fill.bg_color = LialoTheme.BORDER_GOLD
+	pb_fill.set_corner_radius_all(3)
+	_progress_bar.add_theme_stylebox_override("background", pb_bg)
+	_progress_bar.add_theme_stylebox_override("fill", pb_fill)
+	vbox.add_child(_progress_bar)
+
+
+func _create_cloud_rect(node_name: String, tex: Texture2D) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.name = node_name
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.modulate = Color(0.94, 0.89, 0.79, 0.0)
+	return tr
+
+
+func _apply_era_styling(era_id: String) -> void:
+	var wash: Color = ERA_WASH_COLORS.get(era_id, Color(0.20, 0.16, 0.12, 0.94))
+	if is_instance_valid(_wash_rect):
+		_wash_rect.color = Color(wash.r, wash.g, wash.b, 0.0)
+	var cloud_tint := wash.lerp(LialoTheme.BG_PARCHMENT, 0.72)
+	if _cloud_shader_mat != null:
+		_cloud_shader_mat.set_shader_parameter("wash_color", Color(wash.r, wash.g, wash.b, 1.0))
+		_cloud_shader_mat.set_shader_parameter("cloud_color", Color(cloud_tint.r, cloud_tint.g, cloud_tint.b, 1.0))
+		_cloud_shader_mat.set_shader_parameter("density", 0.0)
+
+
+func _update_localized_labels() -> void:
+	var pair: Array = ERA_TITLES.get(_era_id, [_era_id.capitalize(), _era_id.capitalize()])
+	if is_instance_valid(_title_label):
+		_title_label.text = LialoI18n.tr_text(String(pair[0]), String(pair[1]), _lang)
+	if is_instance_valid(_status_label):
+		_status_label.text = LialoI18n.tr_text("Charting chronicle passage...", "Mapuji cestu kronikou...", _lang)
+
+
+func _update_visuals(density: float) -> void:
+	var d := clampf(density, 0.0, 1.0)
+	var wash_base: Color = ERA_WASH_COLORS.get(_era_id, Color(0.20, 0.16, 0.12, 0.94))
+	if is_instance_valid(_wash_rect):
+		_wash_rect.color.a = wash_base.a * smoothstep(0.0, 0.92, d)
+	if _cloud_shader_mat != null:
+		_cloud_shader_mat.set_shader_parameter("density", d)
+		_cloud_shader_mat.set_shader_parameter("time_sec", 0.0 if _reduced_motion_active else _total_elapsed)
+
+	if is_instance_valid(_hud_panel):
+		_hud_panel.modulate.a = clampf(d * 3.0 + 0.35, 0.0, 1.0)

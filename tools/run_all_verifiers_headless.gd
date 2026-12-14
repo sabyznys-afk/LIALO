@@ -40,11 +40,11 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	# Requirements NOT confirmed by read; internal quit-timer per project convention
 	# (verify_*.gd pattern). enabled=false until a local read confirms headless safety.
 	{"id": "gameplay-overhaul", "script": "res://tools/verify_gameplay_overhaul.gd", "timeout_sec": 120,
-	 "purpose": "Gameplay rules overhaul DoD", "confirmed_headless": false},
+	 "purpose": "Gameplay rules overhaul DoD", "confirmed_headless": true},
 	{"id": "engine-30", "script": "res://tools/verify_engine_30.gd", "timeout_sec": 120,
 	 "purpose": "Rules engine 30-check sweep", "confirmed_headless": true},
 	{"id": "master-overhaul", "script": "res://tools/verify_master_overhaul.gd", "timeout_sec": 120,
-	 "purpose": "Master overhaul DoD sweep", "confirmed_headless": false},
+	 "purpose": "Master overhaul DoD sweep", "confirmed_headless": true},
 	{"id": "save-migration", "script": "res://tools/verify_save_migration.gd", "timeout_sec": 120,
 	 "purpose": "Save schema migration", "confirmed_headless": true},
 	{"id": "mp-integrity", "script": "res://tools/verify_v041_mp_integrity.gd", "timeout_sec": 120,
@@ -63,6 +63,24 @@ const EXTENDED_REGISTRY: Array[Dictionary] = [
 	 "purpose": "10-locale UI sweep", "confirmed_headless": true},
 	{"id": "tutorial-recovery", "script": "res://tools/verify_v0431_tutorial_recovery.gd", "timeout_sec": 120,
 	 "purpose": "Tutorial path recovery", "confirmed_headless": true},
+	{"id": "campaign-encounters", "script": "res://tools/verify_campaign_encounters.gd", "timeout_sec": 120,
+	 "purpose": "Deterministic 50-encounter integrity & reachability CI validator", "confirmed_headless": true},
+	{"id": "campaign-g1", "script": "res://tools/verify_campaign_g1.gd", "timeout_sec": 120,
+	 "purpose": "Campaign lazy-boot storm clouds & map transitions", "confirmed_headless": true},
+	{"id": "campaign-overhaul", "script": "res://tools/verify_campaign_overhaul.gd", "timeout_sec": 120,
+	 "purpose": "50 encounters, 2.5D maps, UX metric & audio overhaul", "confirmed_headless": true},
+	{"id": "player-journey-ux", "script": "res://tools/verify_player_journey_ux.gd", "timeout_sec": 120,
+	 "purpose": "End-to-end player journey & progression regressions", "confirmed_headless": true},
+	{"id": "visual-renaissance-v051", "script": "res://tools/verify_visual_renaissance_v051.gd", "timeout_sec": 120,
+	 "purpose": "v0.5.1 Papyrus Atlas, 5 Regional Maps, Anti-pixelation, Options dropdowns, Suits, Galleries", "confirmed_headless": true},
+	{"id": "world-globe-3d", "script": "res://tools/verify_world_globe_3d.gd", "timeout_sec": 90,
+	 "purpose": "Phase 1 3D Global Globe & GeographicLocator", "confirmed_headless": true},
+	{"id": "world-streaming-travel", "script": "res://tools/verify_world_streaming_and_travel.gd", "timeout_sec": 90,
+	 "purpose": "Phases 2-3 Tiered WorldResourceManager & GlobeTravelTransition", "confirmed_headless": true},
+	{"id": "campaign-hud-narrative", "script": "res://tools/verify_campaign_hud_and_narrative.gd", "timeout_sec": 90,
+	 "purpose": "Phases 6-7 CampaignHudCommon & CampaignNarrativeDirector", "confirmed_headless": true},
+	{"id": "startup-shop-campaign-preload", "script": "res://tools/verify_startup_shop_campaign_preload.gd", "timeout_sec": 90,
+	 "purpose": "Startup Shop & Campaign 3D Globe prewarm and first-open latency", "confirmed_headless": true},
 ]
 
 const SKIP_TOKEN := "SKIP:"

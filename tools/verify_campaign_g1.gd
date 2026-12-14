@@ -92,7 +92,11 @@ func _run() -> void:
 		root.add_child(app)
 		await process_frame
 		await process_frame
-		_assert(app.era_storm_clouds.size() == 5, "Expected 5 era_storm_clouds, got %d" % app.era_storm_clouds.size())
+		_assert(app.era_storm_clouds.size() == 0, "World3D storm clouds must defer lazily on MainLobby boot, got %d" % app.era_storm_clouds.size())
+		app._switch_to(app.ScreenState.WORLD_3D)
+		await process_frame
+		await process_frame
+		_assert(app.era_storm_clouds.size() == 5, "Expected 5 era_storm_clouds after WORLD_3D init, got %d" % app.era_storm_clouds.size())
 		if app.era_storm_clouds.size() == 5:
 			var app_ec: Dictionary = app.run_profile.get("era_cleared", {})
 			app_ec["antika"] = false

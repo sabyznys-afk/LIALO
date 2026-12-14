@@ -51,9 +51,9 @@ void fragment() {
 	if (use_texture) {
 		float tint_mix = (is_back > 0.5) ? 0.04 : 0.12;
 		tex_c = texture(albedo_tex, uv) * vec4(mix(vec3(1.0), albedo.rgb, tint_mix), 1.0);
-		tex_c.rgb *= (is_back > 0.5) ? 0.84 : 0.78;
+		tex_c.rgb *= (is_back > 0.5) ? 0.88 : 0.94;
 		if (is_back <= 0.5) {
-			tex_c.rgb = pow(clamp(tex_c.rgb, vec3(0.0), vec3(1.0)), vec3(1.10));
+			tex_c.rgb = pow(clamp(tex_c.rgb, vec3(0.0), vec3(1.0)), vec3(1.02));
 		}
 		tex_c.a = 1.0;
 	}

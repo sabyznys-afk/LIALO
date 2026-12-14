@@ -5,7 +5,7 @@
 ![LIALO Main Lobby](docs/media/02_lobby.jpg)
 
 > **Quick Navigation:**  
-> [Week-Long Master Plan (`v0.3.0 Closed Beta`)](docs/MASTER_PLAN_V030_CLOSED_BETA.md) · [Active To-Do List](TO-DO-LIST.md) · [Critics & Press Dossier](docs/press_kit/LIALO_CRITICS_REVIEW_DOSSIER.md) · [Real GPU FPS Benchmark](docs/press_kit/BENCHMARK_GPU_REPORT.md) · [250-Run Balance Telemetry](docs/press_kit/BALANCE_SIM_REPORT.md) · [Audio Samples (4 MP3s)](docs/press_kit/audio/README_AUDIO_SAMPLES.md) · [Tester Guide (CZ / EN)](docs/alpha/README_TESTERS_CZ_EN.txt)
+> [Art Review Portal](docs/art_review/README.md) · [Complete Comics Gallery (27 Sequences)](docs/art_review/comics/COMICS_GALLERY.md) · [Complete Character Gallery (29 Rigs)](docs/art_review/characters/CHARACTER_GALLERY.md) · [Suit Symbols Usage Map](docs/art_review/suits/SYMBOL_USAGE_MAP.md) · [Active To-Do List](TO-DO-LIST.md) · [Critics & Press Dossier](docs/press_kit/LIALO_CRITICS_REVIEW_DOSSIER.md) · [Real GPU FPS Benchmark](docs/press_kit/BENCHMARK_GPU_REPORT.md) · [Audio Samples (4 MP3s)](docs/press_kit/audio/README_AUDIO_SAMPLES.md) · [Tester Guide (CZ / EN)](docs/alpha/README_TESTERS_CZ_EN.txt)
 
 ---
 

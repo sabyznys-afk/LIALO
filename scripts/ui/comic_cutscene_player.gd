@@ -14,6 +14,7 @@ signal sfx_requested(sfx_key: String)
 signal comic_music_mute_requested(muted: bool)
 
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
+const CampaignNarrativeDirectorScript := preload("res://scripts/campaign/campaign_narrative_director.gd")
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
@@ -562,6 +563,22 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_act_pill.text = LialoI18n.tr_field(data, "act_tag_en", "act_tag_cs", lang)
 	if _act_pill.text == "":
 		_act_pill.text = "STORY"
+	var pilot_id := ""
+	if scene_id == "COMIC_ERA1_INTRO":
+		pilot_id = "antika_intro"
+	elif scene_id == "COMIC_ERA1_WIN":
+		pilot_id = "act_1_transition"
+	if not pilot_id.is_empty():
+		var pilot: Dictionary = CampaignNarrativeDirectorScript.get_redesigned_chapter_pilot(pilot_id, lang)
+		if not pilot.is_empty():
+			var fh: Dictionary = pilot.get("folio_header", {})
+			var eb := String(fh.get("era_badge", ""))
+			var cd := String(fh.get("chronicle_date", ""))
+			if not eb.is_empty() and not cd.is_empty():
+				_act_pill.text = "%s • %s" % [eb, cd]
+			set_meta("active_narrative_pilot", pilot)
+	else:
+		remove_meta("active_narrative_pilot")
 	_title_lbl.text = LialoI18n.tr_field(data, "title_en", "title_cs", lang)
 	if _title_lbl.text == "":
 		_title_lbl.text = scene_id
@@ -595,6 +612,13 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_rebuild_panels()
 	_layout_panels()
 	_reveal_next_panel()
+	if is_instance_valid(_page_pan) and not _is_headless:
+		if UiMotion.is_reduced_motion():
+			_page_pan.modulate.a = 1.0
+		else:
+			_page_pan.modulate.a = 0.0
+			var page_tw := UiMotion.replace_tween(_page_pan, "page_fade")
+			page_tw.tween_property(_page_pan, "modulate:a", 1.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _update_auto_btn_label() -> void:

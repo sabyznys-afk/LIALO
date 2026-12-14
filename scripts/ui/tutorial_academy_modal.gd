@@ -11,10 +11,15 @@ const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const Toon := preload("res://scripts/toon_style.gd")
+
+const THEODORIC_HEAD_PATH := "res://assets/characters/25d_multi/theodoric/L2_head.png"
 
 var _root: Control
 var _panel: PanelContainer
 var _cards_box: VBoxContainer
+var _seal_trail_hb: HBoxContainer
+var _mentor_quote_lbl: Label
 var _progress_lbl: Label
 var _header_sub_lbl: Label
 var _title_lbl: Label
@@ -60,10 +65,28 @@ func _build_ui() -> void:
 	_panel.add_child(vb)
 
 	var top_hb := HBoxContainer.new()
-	top_hb.add_theme_constant_override("separation", 10)
+	top_hb.add_theme_constant_override("separation", 12)
 	vb.add_child(top_hb)
 
-	top_hb.add_child(LialoIcons.make_icon_rect("help", 26, LialoTheme.TEXT_GOLD))
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.custom_minimum_size = Vector2(62, 62)
+	portrait_frame.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.11, 0.08, 0.05, 0.96), LialoTheme.BORDER_GOLD, 2, 10, 4, 4))
+	var head_tex := Toon.tex(THEODORIC_HEAD_PATH)
+	if head_tex != null:
+		var head_atlas := AtlasTexture.new()
+		head_atlas.atlas = head_tex
+		var tw_h := float(head_tex.get_width())
+		var th_h := float(head_tex.get_height())
+		head_atlas.region = Rect2(tw_h * 0.19, th_h * 0.05, tw_h * 0.62, th_h * 0.48)
+		var tr := TextureRect.new()
+		tr.texture = head_atlas
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(54, 54)
+		portrait_frame.add_child(tr)
+	else:
+		portrait_frame.add_child(LialoIcons.make_icon_rect("help", 28, LialoTheme.TEXT_GOLD))
+	top_hb.add_child(portrait_frame)
 
 	var title_vb := VBoxContainer.new()
 	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -79,9 +102,19 @@ func _build_ui() -> void:
 	LialoTheme.apply_label(_header_sub_lbl, 13, LialoTheme.TEXT_MUTED, false, 2)
 	title_vb.add_child(_header_sub_lbl)
 
+	_mentor_quote_lbl = Label.new()
+	_mentor_quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(_mentor_quote_lbl, 12, Color(0.95, 0.85, 0.56), false, 1)
+	title_vb.add_child(_mentor_quote_lbl)
+
 	_progress_lbl = Label.new()
 	LialoTheme.apply_label(_progress_lbl, 14, Color(0.54, 0.96, 0.64), true, 2)
 	top_hb.add_child(_progress_lbl)
+
+	_seal_trail_hb = HBoxContainer.new()
+	_seal_trail_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_seal_trail_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(_seal_trail_hb)
 
 	_cards_box = VBoxContainer.new()
 	_cards_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -156,12 +189,45 @@ func _rebuild_contents() -> void:
 	_close_btn.text = LialoI18n.tr_text("Close", "Zavřít", _lang)
 	var done_cnt := TutorialDirector.count_completed_lessons(_profile)
 	_progress_lbl.text = LialoI18n.tr_text("%d / 4 Mastered", "%d / 4 Splněno", _lang) % done_cnt
+	if is_instance_valid(_mentor_quote_lbl):
+		_mentor_quote_lbl.text = LialoI18n.tr_text(
+			"“One lantern, four short hands — learn the rhythm of the Seals at your own pace.”",
+			"„Jedna lucerna, čtyři krátké partie — poznej rytmus Pečetí vlastním tempem.“",
+			_lang
+		)
 
 	for ch in _cards_box.get_children():
+		UiMotion.kill_tween(ch, "stagger_in")
 		ch.queue_free()
+	if is_instance_valid(_seal_trail_hb):
+		for sch in _seal_trail_hb.get_children():
+			sch.queue_free()
 
 	var catalog := TutorialDirector.get_lesson_catalog(_lang)
 	var next_rec := TutorialDirector.get_next_recommended_lesson(_profile)
+
+	if is_instance_valid(_seal_trail_hb):
+		for si in range(catalog.size()):
+			var s_item: Dictionary = catalog[si]
+			var s_lid := str(s_item["id"])
+			var s_done := TutorialDirector.is_lesson_completed(_profile, s_lid)
+			var s_rec := (s_lid == next_rec) and not s_done
+			var pip := Label.new()
+			pip.text = ("✓ %d" % (si + 1)) if s_done else (("★ %d" % (si + 1)) if s_rec else ("• %d" % (si + 1)))
+			LialoTheme.apply_label(pip, 12, Color(0.56, 0.96, 0.66) if s_done else (LialoTheme.TEXT_GOLD if s_rec else LialoTheme.TEXT_MUTED), s_done or s_rec, 1)
+			var pip_pan := PanelContainer.new()
+			pip_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(
+				Color(0.11, 0.19, 0.12, 0.92) if s_done else (Color(0.22, 0.16, 0.08, 0.95) if s_rec else Color(0.10, 0.08, 0.06, 0.85)),
+				Color(0.42, 0.84, 0.52) if s_done else (LialoTheme.BORDER_GOLD if s_rec else Color(0.38, 0.30, 0.22)),
+				8, 10, 3
+			))
+			pip_pan.add_child(pip)
+			_seal_trail_hb.add_child(pip_pan)
+			if si < catalog.size() - 1:
+				var conn := Label.new()
+				conn.text = "━━▸"
+				LialoTheme.apply_label(conn, 11, Color(0.76, 0.60, 0.28) if s_done else Color(0.42, 0.34, 0.24), false, 0)
+				_seal_trail_hb.add_child(conn)
 
 	for item in catalog:
 		var lid := str(item["id"])
@@ -227,8 +293,11 @@ func _rebuild_contents() -> void:
 			LialoTheme.BORDER_GOLD if is_rec else Color(0.45, 0.65, 0.45), 2, 8, 8, 6
 		))
 		UiMotion.attach_hover_lift(play_b, 1.04)
+		if is_rec:
+			UiMotion.pulse_gold_glow(play_b, "rec_glow")
 		play_b.pressed.connect(func() -> void:
 			close_modal()
 			lesson_selected.emit(lid)
 		)
 		row.add_child(play_b)
+	UiMotion.stagger_children_in(_cards_box, 0.05, 10.0)

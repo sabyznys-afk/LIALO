@@ -1304,6 +1304,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 			_rebuild_ui()
 		)
 		grid.add_child(row_btn)
+	UiMotion.stagger_children_in(grid, 0.025, 8.0)
 
 
 func _build_step_3_relics(parent: VBoxContainer) -> void:
@@ -1370,6 +1371,7 @@ func _build_step_3_relics(parent: VBoxContainer) -> void:
 			_rebuild_ui()
 		)
 		rel_grid.add_child(rb)
+	UiMotion.stagger_children_in(rel_grid, 0.025, 8.0)
 
 	if _mp_mode:
 		var tr_arr: Array = _profile.get("mp_table_relics", [])
@@ -1488,6 +1490,7 @@ func _build_step_4_seal_and_finish(parent: VBoxContainer, _sel_build_id: String,
 				pb.custom_minimum_size = Vector2(0, 32)
 				pb.text = LialoTheme.format_card_id(k2, _lang)
 				LialoTheme.apply_button(pb, LialoTheme.BORDER_BRONZE, false, 11, 4)
+				LialoIcons.apply_button_icon(pb, str(su["icon"]), 16)
 				var k2_cap := k2
 				pb.pressed.connect(func():
 					sfx_requested.emit("ui_click")

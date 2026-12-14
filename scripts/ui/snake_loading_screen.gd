@@ -16,6 +16,8 @@ const SEGMENTS: int = 58
 var _title_text: String = "LOADING..."
 var _mid_cb: Callable = Callable()
 var _mid_fired: bool = false
+var _staged_cbs: Array[Callable] = []
+var _staged_idx: int = 0
 var _duration: float = 2.6
 var _elapsed: float = 0.0
 var _active: bool = false
@@ -60,6 +62,8 @@ func configure_transition(title: String, mid_cb: Callable = Callable(), duration
 	_title_text = title if title != "" else "LIALO"
 	_mid_cb = mid_cb
 	_mid_fired = false
+	_staged_cbs.clear()
+	_staged_idx = 0
 	_duration = maxf(1.2, duration_sec)
 	_vol_db = vol_db
 	_elapsed = 0.0
@@ -70,6 +74,15 @@ func configure_transition(title: String, mid_cb: Callable = Callable(), duration
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = true
 		_root_ctrl.modulate.a = 1.0
+
+
+## Stages heavy setup work across separate frames behind the loading curtain so no single frame freezes.
+func configure_staged_transition(title: String, stages: Array[Callable], duration_sec: float = 2.0, vol_db: float = -5.0) -> void:
+	configure_transition(title, Callable(), duration_sec, vol_db)
+	for st in stages:
+		if st.is_valid():
+			_staged_cbs.append(st)
+	_staged_idx = 0
 
 
 func _build_ui() -> void:
@@ -134,7 +147,13 @@ func _process(delta: float) -> void:
 	_elapsed += dt
 
 	var norm := clampf(_elapsed / _duration, 0.0, 1.0)
-	if not _mid_fired and norm >= 0.45:
+	if not _staged_cbs.is_empty():
+		if norm >= 0.22 and _staged_idx < _staged_cbs.size():
+			var st_cb: Callable = _staged_cbs[_staged_idx]
+			_staged_idx += 1
+			if st_cb.is_valid():
+				st_cb.call()
+	elif not _mid_fired and norm >= 0.45:
 		_mid_fired = true
 		if _mid_cb.is_valid():
 			_mid_cb.call()
@@ -156,7 +175,7 @@ func _process(delta: float) -> void:
 		_update_serpent_ring(_serpent_canvas.size)
 		_serpent_canvas.queue_redraw()
 
-	if _elapsed >= _duration:
+	if _elapsed >= _duration and (_staged_cbs.is_empty() or _staged_idx >= _staged_cbs.size()):
 		_active = false
 		if is_instance_valid(_root_ctrl):
 			_root_ctrl.visible = false

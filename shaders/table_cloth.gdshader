@@ -14,7 +14,7 @@ uniform vec4 pulse_col : source_color = vec4(1.0, 0.72, 0.24, 1.0);
 uniform vec4 suit_col : source_color = vec4(0.86, 0.18, 0.20, 1.0);
 uniform float suit_pulse_t = 10.0;   // seconds since last suit change / slam (ripple age)
 uniform float suit_pulse_power = 1.0;
-uniform vec2 disc_center = vec2(0.14, 0.02); // local XZ of discard pile (metres)
+uniform vec2 disc_center = vec2(0.0, 0.0); // local XZ of discard pile (metres)
 uniform float overdrive = 0.0;       // 0..1 INFERNO stage glow
 
 varying vec2 local_xz;

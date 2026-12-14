@@ -41,6 +41,7 @@ const TutorialDirector := preload("res://scripts/tutorial/tutorial_director.gd")
 const TutorialAcademyModalScript := preload("res://scripts/ui/tutorial_academy_modal.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const GlobalCampaignAtlas2DScript := preload("res://scripts/ui/global_campaign_atlas_2d.gd")
+const CampaignWorldSystemScript := preload("res://scripts/world/campaign_world_system.gd")
 const CampaignEncounterAtlas := preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 const MusicDirectorScript := preload("res://scripts/core/music_director.gd")
 
@@ -314,6 +315,10 @@ var _global_atlas_2d_inst: Control = null
 var global_atlas_2d: Control:
 	get:
 		return _ensure_global_atlas_2d()
+var _campaign_world_system_inst: CampaignWorldSystem = null
+var campaign_world_system: CampaignWorldSystem:
+	get:
+		return _ensure_campaign_world_system()
 var _pirate_ocean_map_3d_inst: PirateOceanMap3D = null
 var pirate_ocean_map_3d: PirateOceanMap3D:
 	get:
@@ -329,6 +334,12 @@ var map_nav_modal: PanelContainer
 var first_map_guide_shown: bool = false
 var first_battle_tutorial_done: bool = false
 var _card_faces_preloaded: bool = false
+var _idle_prewarm_step: int = 0
+var _idle_prewarm_timer: float = 0.0
+var _idle_prewarm_done: bool = false
+var _idle_prewarm_armed: bool = false
+var _campaign_prewarmed: bool = false
+var _shop_prewarmed: bool = false
 
 var _battle_3d_inst: Node3D = null
 var battle_3d: Node3D:
@@ -1357,6 +1368,51 @@ func _ensure_world_3d() -> void:
 	_refresh_era_storm_clouds()
 
 
+func _ensure_campaign_world_system() -> CampaignWorldSystem:
+	if is_instance_valid(_campaign_world_system_inst):
+		return _campaign_world_system_inst
+	var region_parent: Node = hud_3d_control.get_parent() if hud_3d_control != null else self
+	var cws := CampaignWorldSystemScript.new()
+	region_parent.add_child(cws)
+	var g: Control = cws.mount_globe(region_parent)
+	cws.mount_travel_transition(region_parent)
+	g.era_selected.connect(func(e_id: String) -> void:
+		for i in range(ERAS_DATA.size()):
+			if str(ERAS_DATA[i].get("id", "")) == e_id:
+				selected_era_idx = i
+				break
+	)
+	g.era_enter_requested.connect(func(e_id: String) -> void:
+		_play_sfx("ui_click")
+		var lang_code := str(game_options.get("language", "en"))
+		cws.begin_travel_to_region(e_id, lang_code, func(target_era_id: String) -> void:
+			_open_region_map(target_era_id)
+		)
+	)
+	g.back_to_lobby_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		cws.cancel_active_travel()
+		_switch_to(ScreenState.MAIN_MENU)
+	)
+	g.deck_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		if map_btn_deck != null:
+			map_btn_deck.emit_signal("pressed")
+		else:
+			_open_collection_modal(0)
+	)
+	g.shop_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		_open_shop_modal(false)
+	)
+	g.codex_requested.connect(func() -> void:
+		_play_sfx("ui_click")
+		open_chapter_navigator_modal()
+	)
+	_campaign_world_system_inst = cws
+	return _campaign_world_system_inst
+
+
 func _ensure_global_atlas_2d() -> Control:
 	if is_instance_valid(_global_atlas_2d_inst):
 		return _global_atlas_2d_inst
@@ -1424,6 +1480,11 @@ func _ensure_regional_map_25d() -> RegionalMap25D:
 	rm.tavern_event_requested.connect(func(e_id: String) -> void:
 		open_tavern_event_for_era(e_id)
 	)
+	if rm.has_signal("codex_requested"):
+		rm.codex_requested.connect(func() -> void:
+			_play_sfx("ui_click")
+			open_chapter_navigator_modal()
+		)
 	region_parent.add_child(rm)
 	_regional_map_25d_inst = rm
 	return _regional_map_25d_inst
@@ -1455,6 +1516,11 @@ func _ensure_pirate_ocean_map_3d() -> PirateOceanMap3D:
 	pm.tavern_event_requested.connect(func(e_id: String) -> void:
 		open_tavern_event_for_era(e_id)
 	)
+	if pm.has_signal("codex_requested"):
+		pm.codex_requested.connect(func() -> void:
+			_play_sfx("ui_click")
+			open_chapter_navigator_modal()
+		)
 	region_parent.add_child(pm)
 	_pirate_ocean_map_3d_inst = pm
 	return _pirate_ocean_map_3d_inst
@@ -1564,6 +1630,8 @@ func _ensure_battle_3d() -> Node3D:
 	add_child(bt)
 	if bt.hud_root:
 		bt.hud_root.theme = game_theme
+	if current_screen != ScreenState.MATCH_3D:
+		bt.set_active(false)
 	_battle_3d_inst = bt
 	return _battle_3d_inst
 
@@ -1653,7 +1721,8 @@ func _switch_to(next_state: ScreenState) -> void:
 
 	var in_map := (next_state == ScreenState.WORLD_3D)
 	var in_region := (next_state == ScreenState.REGION_MAP)
-	if in_map:
+	var is_headless_or_script := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if in_map and is_headless_or_script:
 		_ensure_world_3d()
 	if is_instance_valid(world_3d_root):
 		# Two-level map architecture: GlobalCampaignAtlas2D fronts WORLD_3D so 3D diorama doesn't burn draw calls offscreen
@@ -1665,10 +1734,13 @@ func _switch_to(next_state: ScreenState) -> void:
 	if is_instance_valid(cam_3d):
 		cam_3d.current = false
 	if in_map:
-		var ga: Control = _ensure_global_atlas_2d()
-		ga.call("open_atlas", run_profile, str(game_options.get("language", "en")), selected_era_idx)
-		ga.process_mode = Node.PROCESS_MODE_INHERIT
-	elif is_instance_valid(_global_atlas_2d_inst):
+		var cws := _ensure_campaign_world_system()
+		cws.open_globe(run_profile, str(game_options.get("language", "en")), selected_era_idx)
+	elif is_instance_valid(_campaign_world_system_inst):
+		_campaign_world_system_inst.close_globe()
+		if not in_region:
+			_campaign_world_system_inst.cancel_active_travel()
+	if is_instance_valid(_global_atlas_2d_inst):
 		_global_atlas_2d_inst.visible = false
 		_global_atlas_2d_inst.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(_regional_map_25d_inst):
@@ -1681,6 +1753,8 @@ func _switch_to(next_state: ScreenState) -> void:
 		var oce_vis := in_region and active_region_era_id == "objavy"
 		_pirate_ocean_map_3d_inst.visible = oce_vis
 		_pirate_ocean_map_3d_inst.process_mode = Node.PROCESS_MODE_INHERIT if oce_vis else Node.PROCESS_MODE_DISABLED
+		if not oce_vis and _pirate_ocean_map_3d_inst.has_method("close_region"):
+			_pirate_ocean_map_3d_inst.close_region()
 	if is_instance_valid(world_env_node) and world_map_env != null:
 		world_env_node.environment = null
 		world_map_env.fog_enabled = false
@@ -1869,7 +1943,8 @@ func _on_match_won_details(details: Dictionary) -> void:
 	if not is_tut_match and e_id != "endless" and str(details.get("contract_id", "")) == "":
 		var new_stars := CampaignRewardsModalScript.evaluate_city_bounties(details)
 		var cs_map: Dictionary = run_profile.get("city_stars", {}) if (run_profile.get("city_stars", {}) is Dictionary) else {}
-		var c_key := "%s_%d" % [e_id, won_stage_idx]
+		var enc_idx_star := int(details.get("encounter_idx", -1))
+		var c_key := "%s_%d" % [e_id, enc_idx_star if enc_idx_star >= 0 else won_stage_idx]
 		var prev_stars: Array = cs_map.get(c_key, [false, false, false])
 		var merged: Array = [false, false, false]
 		var gained_stars := 0
@@ -1901,7 +1976,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 			_pending_act_vi_epilogue = true
 	elif won_ante >= 1:
 		run_profile["endless_ante"] = maxi(1, won_ante) + 1
-	else:
+	elif not is_tut_match:
 		var st_map: Dictionary = run_profile.get("era_stage", {})
 		var cur_st := int(st_map.get(e_id, 0))
 		var enc_idx := int(details.get("encounter_idx", -1))
@@ -1918,39 +1993,50 @@ func _on_match_won_details(details: Dictionary) -> void:
 			var eei_map: Dictionary = run_profile.get("era_encounter_idx", {}) if run_profile.get("era_encounter_idx", {}) is Dictionary else {}
 			var cur_enc := int(eei_map.get(e_id, 0))
 			if not is_enc_optional and not bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false)) and enc_idx >= cur_enc:
-				eei_map[e_id] = mini(9, enc_idx + 1)
+				eei_map[e_id] = CampaignEncounterAtlas.next_main_encounter_idx(e_id, enc_idx)
 				run_profile["era_encounter_idx"] = eei_map
+		var was_era_already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
 		if is_boss_won:
-			_return_to_region_after_match = false
-			const ERA_WIN_COMICS := {
-				"antika": "COMIC_ERA1_WIN",
-				"rim": "COMIC_ERA2_WIN",
-				"stredovek": "COMIC_ERA3_WIN",
-				"objavy": "COMIC_ERA4_WIN",
-			}
-			Catalog.unlock_codex_entry(run_profile, "seal_" + e_id)
-			_pending_interlude_era_id = e_id
-			_pending_win_comic_id = str(ERA_WIN_COMICS.get(e_id, ""))
-			var clr: Dictionary = run_profile.get("era_cleared", {})
-			clr[e_id] = true
-			run_profile["era_cleared"] = clr
-			st_map[e_id] = 0
-			# Check if all 5 Eras cleared -> Unlock Endless Mode Epoch 6+ & Ascension Tier Up (1..10)!
-			var all_cleared := true
-			for er in ERAS_DATA:
-				if not bool(clr.get(er["id"], false)):
-					all_cleared = false
-					break
-			if all_cleared:
-				run_profile["campaign_act_vi_unlocked"] = true
-				run_profile["endless_unlocked"] = true
-				run_profile["endless_ante"] = maxi(1, int(run_profile.get("endless_ante", 0)))
-				var next_asc := mini(Catalog.MAX_ASCENSION, int(run_profile.get("ascension", 1)) + 1)
-				run_profile["ascension"] = next_asc
-				run_profile["highest_ascension"] = mini(Catalog.MAX_ASCENSION, maxi(int(run_profile.get("highest_ascension", 1)), next_asc))
-				for er in ERAS_DATA:
-					clr[er["id"]] = false
+			if was_era_already_cleared:
+				_return_to_region_after_match = true
+			else:
+				_return_to_region_after_match = false
+				const ERA_WIN_COMICS := {
+					"antika": "COMIC_ERA1_WIN",
+					"rim": "COMIC_ERA2_WIN",
+					"stredovek": "COMIC_ERA3_WIN",
+					"objavy": "COMIC_ERA4_WIN",
+				}
+				Catalog.unlock_codex_entry(run_profile, "seal_" + e_id)
+				_pending_interlude_era_id = e_id
+				_pending_win_comic_id = str(ERA_WIN_COMICS.get(e_id, ""))
+				var clr: Dictionary = run_profile.get("era_cleared", {})
+				clr[e_id] = true
 				run_profile["era_cleared"] = clr
+				st_map[e_id] = 0
+				# Check if all 5 Eras cleared -> Unlock Endless Mode Epoch 6+ & Ascension Tier Up (1..10)!
+				var all_cleared := true
+				for er in ERAS_DATA:
+					if not bool(clr.get(er["id"], false)):
+						all_cleared = false
+						break
+				if all_cleared:
+					run_profile["campaign_act_vi_unlocked"] = true
+					run_profile["endless_unlocked"] = true
+					run_profile["endless_ante"] = maxi(1, int(run_profile.get("endless_ante", 0)))
+					var next_asc := mini(Catalog.MAX_ASCENSION, int(run_profile.get("ascension", 1)) + 1)
+					run_profile["ascension"] = next_asc
+					run_profile["highest_ascension"] = mini(Catalog.MAX_ASCENSION, maxi(int(run_profile.get("highest_ascension", 1)), next_asc))
+					var eei_reset: Dictionary = run_profile.get("era_encounter_idx", {}) if run_profile.get("era_encounter_idx", {}) is Dictionary else {}
+					var comp_reset: Dictionary = run_profile.get("completed_encounters", {}) if run_profile.get("completed_encounters", {}) is Dictionary else {}
+					for er in ERAS_DATA:
+						var er_id := str(er["id"])
+						clr[er_id] = false
+						eei_reset[er_id] = 0
+						comp_reset[er_id] = []
+					run_profile["era_cleared"] = clr
+					run_profile["era_encounter_idx"] = eei_reset
+					run_profile["completed_encounters"] = comp_reset
 		else:
 			_return_to_region_after_match = true
 			var already_cleared := bool((run_profile.get("era_cleared", {}) as Dictionary).get(e_id, false))
@@ -2090,6 +2176,92 @@ func show_ouroboros_loading(title: String, on_mid: Callable = Callable(), durati
 	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
 	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
 	add_child(loader)
+
+
+## Spreads heavy first-load work across multiple curtain frames so entering battle/tutorial never freezes a frame.
+func show_ouroboros_staged_loading(title: String, stages: Array[Callable], duration_sec: float = 1.8) -> void:
+	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if is_headless_run:
+		for st in stages:
+			if st.is_valid():
+				st.call()
+		return
+	_set_loading_music_muted(true)
+	var loader := SnakeLoadingScreenScript.new()
+	var vdb := -80.0 if (audio_muted or audio_volume_pct <= 0) else (-6.5 + linear_to_db(clampf(float(audio_volume_pct) / 100.0, 0.05, 1.0)))
+	loader.configure_staged_transition(title, stages, duration_sec, vdb)
+	loader.finished.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
+	loader.tree_exited.connect(func(): _set_loading_music_muted(false), CONNECT_ONE_SHOT)
+	add_child(loader)
+
+
+func trigger_idle_prewarm_now() -> void:
+	_idle_prewarm_armed = true
+	_idle_prewarm_timer = 1.0
+
+
+func _prewarm_campaign_world_step() -> void:
+	var cws := _ensure_campaign_world_system()
+	cws.prewarm_campaign(run_profile, str(game_options.get("language", "en")), selected_era_idx)
+	_campaign_prewarmed = true
+
+
+func _prewarm_shop_step() -> void:
+	if shop_offers.is_empty():
+		shop_offers = Catalog.generate_shop_offers(run_profile, str(game_options.get("language", "en")))
+	if is_instance_valid(peddler_stall_3d):
+		peddler_stall_3d.prewarm_shop(shop_offers, int(run_profile.get("gold", 0)), 15, _get_font(false))
+		if is_instance_valid(peddler_stall_viewport) and DisplayServer.get_name() != "headless":
+			if peddler_stall_viewport.size.x < 64 or peddler_stall_viewport.size.y < 64:
+				peddler_stall_viewport.size = Vector2i(640, 360)
+			peddler_stall_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_shop_prewarmed = true
+
+
+func run_startup_prewarm_now() -> void:
+	_ensure_campaign_world_system()
+	_prewarm_campaign_world_step()
+	_prewarm_shop_step()
+	_idle_prewarm_armed = true
+	_idle_prewarm_step = maxi(_idle_prewarm_step, 3)
+
+
+func _enter_campaign_world_map() -> void:
+	if not _campaign_prewarmed or not is_instance_valid(_campaign_world_system_inst):
+		_ensure_campaign_world_system()
+		_prewarm_campaign_world_step()
+	_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
+
+
+func _tick_idle_prewarm(delta: float) -> void:
+	if _idle_prewarm_done:
+		return
+	if not _idle_prewarm_armed:
+		_idle_prewarm_timer += delta
+		if _idle_prewarm_timer < 0.35:
+			return
+		_idle_prewarm_armed = true
+	match _idle_prewarm_step:
+		0:
+			_ensure_campaign_world_system()
+			_idle_prewarm_step = 1
+		1:
+			_prewarm_campaign_world_step()
+			_idle_prewarm_step = 2
+		2:
+			_prewarm_shop_step()
+			_idle_prewarm_step = 3
+		3:
+			_preload_custom_card_faces()
+			_idle_prewarm_step = 4
+		4:
+			_ensure_battle_3d()
+			_idle_prewarm_step = 5
+		5:
+			if is_instance_valid(_battle_3d_inst):
+				_battle_3d_inst._prewarm_battle_shaders_and_fx()
+			_idle_prewarm_step = 6
+			_idle_prewarm_done = true
 
 
 func _is_music_muted_or_paused() -> bool:
@@ -2866,16 +3038,7 @@ func _build_main_menu() -> void:
 	signs_box.add_theme_constant_override("separation", 18)
 	main_vbox.add_child(signs_box)
 
-	# Skryté zosúvateľné ovládanie zvuku v pravom hornom rohu lobby (rozbalí sa po kliknutí)
-	var audio_pill := _create_audio_control_pill()
-	audio_pill.anchor_left = 1.0
-	audio_pill.anchor_right = 1.0
-	audio_pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	audio_pill.offset_left = -126
-	audio_pill.offset_top = 14
-	audio_pill.offset_right = -18
-	audio_pill.offset_bottom = 56
-	menu_control.add_child(audio_pill)
+	# Top-right HUD audio pill removed in v0.5.1 (detailed audio controls live in Options menu)
 
 	lobby_options_btn = Button.new()
 	lobby_options_btn.text = _tr("OPTIONS", "NASTAVENÍ")
@@ -2937,29 +3100,7 @@ func _build_main_menu() -> void:
 	menu_control.add_child(legal_footer)
 
 	lobby_choreographer = LobbyChoreoScript.new()
-	lobby_splash_btn = Button.new()
-	lobby_splash_btn.anchor_left = 0.0
-	lobby_splash_btn.anchor_top = 1.0
-	lobby_splash_btn.anchor_bottom = 1.0
-	lobby_splash_btn.offset_left = 18
-	lobby_splash_btn.offset_top = -74
-	lobby_splash_btn.offset_right = 376
-	lobby_splash_btn.offset_bottom = -42
-	lobby_splash_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	LialoIcons.apply_button_icon(lobby_splash_btn, "cards", 14)
-	lobby_splash_btn.add_theme_font_size_override("font_size", 12)
-	lobby_splash_btn.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
-	lobby_splash_btn.add_theme_stylebox_override("normal", _make_pill_style(Color(0.09, 0.07, 0.05, 0.84), Color(0.76, 0.58, 0.24, 0.72), 1))
-	lobby_splash_btn.pressed.connect(func():
-		_play_sfx("card_hover", -9.0, 1.08)
-		if lobby_choreographer != null:
-			lobby_choreographer.pick_random_next()
-			_refresh_lobby_splash_btn()
-			if is_instance_valid(lobby_fx_canvas):
-				lobby_fx_canvas.queue_redraw()
-	)
-	menu_control.add_child(lobby_splash_btn)
-	_refresh_lobby_splash_btn()
+	# Bottom-left manual background button removed in v0.5.1 — LobbyCardChoreographer auto-rotates automatically
 
 	lobby_story_dev_btn = Button.new()
 	lobby_story_dev_btn.text = "DEV 2: LORE [F10]"
@@ -3322,7 +3463,7 @@ func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
 			if _pending_campaign_after_academy:
 				_pending_campaign_after_academy = false
 				_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-					show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
+					_enter_campaign_world_map()
 				)
 		)
 		_tutorial_academy_modal.closed.connect(func():
@@ -3333,6 +3474,7 @@ func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
 
 
 func _open_tutorial_academy(from_campaign_prompt: bool = false) -> void:
+	trigger_idle_prewarm_now()
 	_pending_campaign_after_academy = from_campaign_prompt
 	var am := _ensure_tutorial_academy_modal()
 	am.open_academy(run_profile, str(game_options.get("language", "en")), from_campaign_prompt)
@@ -3384,10 +3526,17 @@ func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false)
 	loadout["tutorial_lesson_id"] = lesson_id
 	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
 	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()
-	show_ouroboros_loading(title, func():
-		battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
-		_switch_to(ScreenState.MATCH_3D)
-	, 1.8)
+	var stages: Array[Callable] = [
+		func(): _preload_custom_card_faces(),
+		func(): _ensure_battle_3d(),
+		func():
+			if is_instance_valid(_battle_3d_inst):
+				_battle_3d_inst._prewarm_battle_shaders_and_fx(),
+		func():
+			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], is_tut, loadout)
+			_switch_to(ScreenState.MATCH_3D),
+	]
+	show_ouroboros_staged_loading(title, stages, 1.8)
 
 
 func _open_collection_modal(tab: int = 0) -> void:
@@ -4382,6 +4531,13 @@ func _build_options_modal() -> void:
 				LialoI18n.set_language(nl)
 				Catalog.save_options(game_options)
 				_refresh_options_ui(true)
+			"difficulty":
+				var nd := str(value)
+				if nd in ["traveler", "classic", "master"]:
+					run_profile["campaign_difficulty"] = nd
+					Catalog.save_profile(run_profile)
+					_update_campaign_card(selected_era_idx)
+					_refresh_options_ui(false)
 			"fullscreen":
 				var fs := bool(value)
 				game_options["fullscreen"] = fs
@@ -4635,7 +4791,7 @@ func _populate_menu_signs() -> void:
 				_open_tutorial_academy(true)
 				return
 			_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-				show_ouroboros_loading(_tr("LOADING CAMPAIGN MAP", "NAČÍTÁNÍ MAPY KAMPANĚ"), func(): _switch_to(ScreenState.WORLD_3D), 2.3)
+				_enter_campaign_world_map()
 			),
 		true
 	))
@@ -4970,11 +5126,7 @@ func _pick_lobby_card_rank(seed_idx: int = -1) -> String:
 	return str(LOBBY_RANKS[randi() % LOBBY_RANKS.size()])
 
 func _refresh_lobby_splash_btn() -> void:
-	if not is_instance_valid(lobby_splash_btn) or lobby_choreographer == null:
-		return
-	var lang: String = str(game_options.get("language", "en"))
-	lobby_splash_btn.text = "%s  ▸" % lobby_choreographer.get_splash_badge_text(lang)
-	lobby_splash_btn.tooltip_text = _tr("Click to cycle 109 Lobby card choreographies", "Kliknutím přepneš na další ze 109 karetních animací v lobby")
+	pass
 
 func _update_lobby_card_animations(delta: float) -> void:
 	if lobby_intro_active:
@@ -6979,8 +7131,7 @@ func _build_3d_hud() -> void:
 	)
 	hbox.add_child(map_print_btn)
 
-	var map_audio := _create_audio_control_pill()
-	hbox.add_child(map_audio)
+	# World map top-right audio pill removed in v0.5.1 (managed via Options menu)
 
 	# Dedicated ornate wooden Shop plaque on Campaign Map (top-right, clear of top_panel & compass)
 	map_wooden_shop_sign = _create_wooden_sign(
@@ -8997,6 +9148,8 @@ func _apply_shadow_quality_all(sq: int) -> void:
 		peddler_stall_3d.apply_shadow_quality(q)
 	if is_instance_valid(_pirate_ocean_map_3d_inst) and _pirate_ocean_map_3d_inst.has_method("apply_shadow_quality"):
 		_pirate_ocean_map_3d_inst.apply_shadow_quality(q)
+	if is_instance_valid(_campaign_world_system_inst) and is_instance_valid(_campaign_world_system_inst.globe) and _campaign_world_system_inst.globe.has_method("apply_shadow_quality"):
+		_campaign_world_system_inst.globe.apply_shadow_quality(q)
 	if is_instance_valid(mp_entry) and is_instance_valid(mp_entry.get("_arena")):
 		var arena = mp_entry.get("_arena")
 		if arena.has_method("apply_shadow_quality"):
@@ -9487,6 +9640,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_close_animated_modal(almanac_modal)
 				_maybe_launch_pending_deck_builder_tutorial()
 			return
+		# When GlobalWorldGlobe3D fronts WORLD_3D, skip legacy 3D atlas hit-testing/camera input
+		if not (is_instance_valid(world_3d_root) and world_3d_root.visible):
+			return
 		if event is InputEventMouseButton:
 			if event.button_index == MOUSE_BUTTON_RIGHT:
 				is_dragging_cam = event.pressed
@@ -9599,6 +9755,8 @@ func _process(delta: float) -> void:
 			_update_battle_music_mix(delta)
 
 	if current_screen == ScreenState.SPLASH:
+		if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+			_tick_idle_prewarm(delta)
 		if not is_instance_valid(splash_intro_node):
 			splash_time += delta
 			if splash_time >= 5.3 and not splash_skipped:
@@ -9606,6 +9764,8 @@ func _process(delta: float) -> void:
 				_switch_to(ScreenState.MAIN_MENU)
 
 	elif current_screen == ScreenState.MAIN_MENU:
+		if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+			_tick_idle_prewarm(delta)
 		if is_instance_valid(mp_entry):
 			var mpl: Variant = mp_entry.get("_lobby")
 			if is_instance_valid(mpl) and (mpl as Object).has_signal("open_dev_inspector_requested") and not (mpl as Node).has_meta("_dev_sig_bound"):
@@ -9659,27 +9819,28 @@ func _process(delta: float) -> void:
 			map_open_time += delta
 			if map_open_time >= 1.65:
 				map_open_active = false
-		var dir := Vector3.ZERO
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-			dir.z -= 1.0
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-			dir.z += 1.0
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-			dir.x -= 1.0
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-			dir.x += 1.0
-		if dir != Vector3.ZERO:
-			cam_target_pos += dir.normalized() * 16.0 * delta
-			cam_target_pos.x = clampf(cam_target_pos.x, -16.0, 16.0)
-			cam_target_pos.z = clampf(cam_target_pos.z, -14.0, 16.0)
+		if is_instance_valid(world_3d_root) and world_3d_root.visible and is_instance_valid(cam_pivot) and is_instance_valid(cam_3d):
+			var dir := Vector3.ZERO
+			if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+				dir.z -= 1.0
+			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+				dir.z += 1.0
+			if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+				dir.x -= 1.0
+			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+				dir.x += 1.0
+			if dir != Vector3.ZERO:
+				cam_target_pos += dir.normalized() * 16.0 * delta
+				cam_target_pos.x = clampf(cam_target_pos.x, -16.0, 16.0)
+				cam_target_pos.z = clampf(cam_target_pos.z, -14.0, 16.0)
 
-		cam_pivot.position = cam_pivot.position.lerp(cam_target_pos, 9.0 * delta)
-		cam_3d.position = cam_3d.position.lerp(Vector3(0.0, 21.0 * cam_zoom, 12.5 * cam_zoom), 8.0 * delta)
+			cam_pivot.position = cam_pivot.position.lerp(cam_target_pos, 9.0 * delta)
+			cam_3d.position = cam_3d.position.lerp(Vector3(0.0, 21.0 * cam_zoom, 12.5 * cam_zoom), 8.0 * delta)
 
-		if compass_needle_ctrl:
-			var pan_bias := cam_pivot.position.x * 1.8 - cam_pivot.position.z * 1.2
-			var spin_left := (1.0 - ease(clampf((map_open_time - 0.12) / 0.72, 0.0, 1.0), 0.35)) if map_open_active else 0.0
-			compass_needle_ctrl.rotation_degrees = pan_bias + sin(t * 0.9) * 28.0 + sin(t * 2.4) * 6.0 - spin_left * 340.0
+			if compass_needle_ctrl:
+				var pan_bias := cam_pivot.position.x * 1.8 - cam_pivot.position.z * 1.2
+				var spin_left := (1.0 - ease(clampf((map_open_time - 0.12) / 0.72, 0.0, 1.0), 0.35)) if map_open_active else 0.0
+				compass_needle_ctrl.rotation_degrees = pan_bias + sin(t * 0.9) * 28.0 + sin(t * 2.4) * 6.0 - spin_left * 340.0
 		for i in range(era_medallions.size()):
 			var med := era_medallions[i]
 			if is_instance_valid(med):
@@ -9715,33 +9876,34 @@ func _process(delta: float) -> void:
 				cld.position = bp + Vector3(sin(t * 0.22 * cspd + cph) * 1.6, cos(t * 0.45 + cph) * 0.22, sin(t * 0.18 + cph) * 1.1)
 
 		# Animácia prúdiacej vody v rieke cez batched MultiMeshInstance3D (pod mostami mizne, v prúde sa trbliece!)
-		var aqua_mm := world_3d_root.get_meta("river_aqua_mm", null) as MultiMesh
-		var glint_mm := world_3d_root.get_meta("river_glint_mm", null) as MultiMesh
-		for rp in map_river_ripples:
-			var v := fmod(float(rp["v"]) + float(rp["spd"]) * delta, 0.98)
-			if v < 0.02:
-				v = 0.02
-			rp["v"] = v
-			var slot_idx := int(rp.get("slot", -1))
-			var mm_target := glint_mm if bool(rp.get("is_glint", false)) else aqua_mm
-			if mm_target == null or slot_idx < 0:
-				continue
-			var under_bridge := (v > 0.23 and v < 0.305) or (v > 0.65 and v < 0.725)
-			if under_bridge:
-				mm_target.set_instance_transform(slot_idx, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -50.0, 0.0)))
-				continue
-			var p0 := _river_point(v)
-			var p1 := _river_point(minf(0.99, v + 0.02))
-			var tangent := (p1 - p0).normalized()
-			var normal := Vector3(-tangent.z, 0.0, tangent.x)
-			var sway := sin(t * 2.2 + float(rp["phase"])) * 0.12
-			var pos := p0 + normal * (float(rp["lane"]) * 0.44 + sway)
-			var yaw := atan2(tangent.x, tangent.z)
-			var bs: Vector3 = rp.get("base_scale", Vector3.ONE)
-			var pulse := 0.82 + 0.26 * sin(t * 3.4 + float(rp["phase"]))
-			var sc := Vector3(bs.x * pulse, bs.y, bs.z * (0.9 + 0.2 * pulse))
-			var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(sc)
-			mm_target.set_instance_transform(slot_idx, Transform3D(basis, pos))
+		if is_instance_valid(world_3d_root) and world_3d_root.visible:
+			var aqua_mm := world_3d_root.get_meta("river_aqua_mm", null) as MultiMesh
+			var glint_mm := world_3d_root.get_meta("river_glint_mm", null) as MultiMesh
+			for rp in map_river_ripples:
+				var v := fmod(float(rp["v"]) + float(rp["spd"]) * delta, 0.98)
+				if v < 0.02:
+					v = 0.02
+				rp["v"] = v
+				var slot_idx := int(rp.get("slot", -1))
+				var mm_target := glint_mm if bool(rp.get("is_glint", false)) else aqua_mm
+				if mm_target == null or slot_idx < 0:
+					continue
+				var under_bridge := (v > 0.23 and v < 0.305) or (v > 0.65 and v < 0.725)
+				if under_bridge:
+					mm_target.set_instance_transform(slot_idx, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -50.0, 0.0)))
+					continue
+				var p0 := _river_point(v)
+				var p1 := _river_point(minf(0.99, v + 0.02))
+				var tangent := (p1 - p0).normalized()
+				var normal := Vector3(-tangent.z, 0.0, tangent.x)
+				var sway := sin(t * 2.2 + float(rp["phase"])) * 0.12
+				var pos := p0 + normal * (float(rp["lane"]) * 0.44 + sway)
+				var yaw := atan2(tangent.x, tangent.z)
+				var bs: Vector3 = rp.get("base_scale", Vector3.ONE)
+				var pulse := 0.82 + 0.26 * sin(t * 3.4 + float(rp["phase"]))
+				var sc := Vector3(bs.x * pulse, bs.y, bs.z * (0.9 + 0.2 * pulse))
+				var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(sc)
+				mm_target.set_instance_transform(slot_idx, Transform3D(basis, pos))
 
 		# Pasúce a pobehujúce ovečky na lúkach mapy
 		for sh in map_sheep_actors:

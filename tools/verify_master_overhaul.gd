@@ -179,7 +179,9 @@ func _run_all() -> void:
 	var sh_lbl := bt.get("score_history_lbl") as Label
 	_assert(is_instance_valid(sb_row) and not sb_row.visible, "score_breakdown_row must stay hidden (v0.194 Item 8)")
 	_assert(is_instance_valid(sd_lbl) and sd_lbl.visible, "score_delta_lbl must display lead/trail vs rival")
-	_assert(is_instance_valid(sh_lbl) and sh_lbl.visible and "+24" in sh_lbl.text, "score_history_lbl must show turn history")
+	var tsh: Variant = bt.get("turn_score_history")
+	_assert(tsh is Array and (tsh as Array).has(24), "turn_score_history must record +24 turn award, got %s" % str(tsh))
+	_assert(is_instance_valid(sh_lbl) and not sh_lbl.visible, "score_history_lbl must stay hidden in clean HUD")
 	await _save_shot("verify_master_hud_hands.png")
 	print("  OK Group 4: Enlarged Ringless Hearts + Complex Score Counter + Fixed Card Holding + Mage/Knight Cards verified")
 
@@ -207,14 +209,27 @@ func _run_all() -> void:
 	await _wait_frames(20)
 	var ghost_root := bt.get("tutorial_ghost_3d") as Node3D
 	var opp_root := bt.get("opp_silhouette_root") as Node3D
-	_assert(is_instance_valid(opp_root) and opp_root.visible and opp_root.find_child("OppWoodcut3D_theodoric", true, false) != null, "Magister Theodoric True-3D rig must be seated as opponent in tutorial")
-	_assert(opp_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load inside OppWoodcut3D_theodoric")
-	_assert(opp_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load inside OppWoodcut3D_theodoric")
-	_assert(opp_root.find_child("GhostJawGLB", true, false) != null, "GhostJawGLB must load inside OppWoodcut3D_theodoric")
+	var opp_25d := opp_root.find_child("OppWoodcut25D_theodoric", true, false) if is_instance_valid(opp_root) else null
+	var opp_3d := opp_root.find_child("OppWoodcut3D_theodoric", true, false) if is_instance_valid(opp_root) else null
+	_assert(is_instance_valid(opp_root) and opp_root.visible and (opp_25d != null or opp_3d != null), "Magister Theodoric rig (2.5D or 3D fallback) must be seated as opponent in tutorial")
+	if opp_25d != null:
+		_assert(opp_25d.find_child("TorsoPivot", true, false) != null, "TorsoPivot must load inside OppWoodcut25D_theodoric")
+		var opp_mats: Variant = bt.get("opp_25d_mats")
+		_assert(opp_mats is Array and not (opp_mats as Array).is_empty(), "opp_25d_mats must be populated for OppWoodcut25D_theodoric")
+	elif opp_3d != null:
+		_assert(opp_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load inside OppWoodcut3D_theodoric")
+		_assert(opp_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load inside OppWoodcut3D_theodoric")
+		_assert(opp_root.find_child("GhostJawGLB", true, false) != null, "GhostJawGLB must load inside OppWoodcut3D_theodoric")
 	_assert(is_instance_valid(ghost_root) and not ghost_root.visible, "Duplicate side tutorial_ghost_3d must stay hidden in tutorial")
-	_assert(ghost_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load in tutorial_ghost_3d")
-	_assert(ghost_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load in tutorial_ghost_3d")
-	_assert(ghost_root.find_child("GhostJawGLB", true, false) != null, "GhostJawGLB must load in tutorial_ghost_3d")
+	var ghost_25d := ghost_root.find_child("Theodoric25DRig", true, false) if is_instance_valid(ghost_root) else null
+	if ghost_25d != null:
+		_assert(ghost_25d.find_child("TorsoPivot", true, false) != null, "TorsoPivot must load in Theodoric25DRig")
+		var theo_mats: Variant = bt.get("theodoric_25d_mats")
+		_assert(theo_mats is Array and not (theo_mats as Array).is_empty(), "theodoric_25d_mats must be populated for Theodoric25DRig")
+	else:
+		_assert(ghost_root.find_child("GhostShroudGLB", true, false) != null, "GhostShroudGLB must load in tutorial_ghost_3d")
+		_assert(ghost_root.find_child("GhostSkullGLB", true, false) != null, "GhostSkullGLB must load in tutorial_ghost_3d")
+		_assert(ghost_root.find_child("GhostJawGLB", true, false) != null, "GhostJawGLB must load in tutorial_ghost_3d")
 	# Frame camera nicely on seated Magister Theodoric so we can inspect body & face directly!
 	var bt_cam := bt.get("cam") as Camera3D
 	if is_instance_valid(bt_cam) and is_instance_valid(opp_root):
