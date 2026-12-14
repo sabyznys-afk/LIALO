@@ -1,0 +1,10 @@
+# Exclude raw frame sequences and temporary scratch files (reproducible from scripts)
+00_assets_audit/
+tmp_profile/
+*/renders/
+*/preview_frames/
+*/footage/raw_godot/
+*/footage/blender_3d_inserts/
+*_raw.wav
+*.blend1
+__pycache__/

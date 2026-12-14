@@ -1,0 +1,207 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "total_frames": 615,
+  "audio": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\audio\\01_phonk_master.wav",
+  "clips": [
+    {
+      "id": "hook_card",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\blender_3d_inserts\\hook_card",
+      "source_frames": 60,
+      "timeline_start": 0,
+      "timeline_frames": 57,
+      "start_sec": 0.0,
+      "dur_sec": 1.9,
+      "velocity_mode": "linear",
+      "tag": null
+    },
+    {
+      "id": "battle_capone",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\battle_capone",
+      "source_frames": 75,
+      "timeline_start": 57,
+      "timeline_frames": 51,
+      "start_sec": 1.9,
+      "dur_sec": 1.7,
+      "velocity_mode": "fast_slow",
+      "tag": null
+    },
+    {
+      "id": "pwr_storm",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\pwr_storm",
+      "source_frames": 54,
+      "timeline_start": 108,
+      "timeline_frames": 38,
+      "start_sec": 3.6,
+      "dur_sec": 1.267,
+      "velocity_mode": "ramp_punch",
+      "tag": "STORM BLADE"
+    },
+    {
+      "id": "pwr_hex",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\pwr_hex",
+      "source_frames": 54,
+      "timeline_start": 146,
+      "timeline_frames": 38,
+      "start_sec": 4.867,
+      "dur_sec": 1.267,
+      "velocity_mode": "ramp_punch",
+      "tag": "CURSED HEX"
+    },
+    {
+      "id": "pwr_vampire",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\pwr_vampire",
+      "source_frames": 54,
+      "timeline_start": 184,
+      "timeline_frames": 25,
+      "start_sec": 6.133,
+      "dur_sec": 0.833,
+      "velocity_mode": "fast_slow",
+      "tag": "BLOOD CHALICE"
+    },
+    {
+      "id": "pwr_era_ra",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\pwr_era_ra",
+      "source_frames": 54,
+      "timeline_start": 209,
+      "timeline_frames": 26,
+      "start_sec": 6.967,
+      "dur_sec": 0.867,
+      "velocity_mode": "fast_slow",
+      "tag": "EYE OF RA"
+    },
+    {
+      "id": "battle_ramesses",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\battle_ramesses",
+      "source_frames": 75,
+      "timeline_start": 235,
+      "timeline_frames": 38,
+      "start_sec": 7.833,
+      "dur_sec": 1.267,
+      "velocity_mode": "ramp_punch",
+      "tag": "ANCIENT EGYPT"
+    },
+    {
+      "id": "battle_charles",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\battle_charles",
+      "source_frames": 75,
+      "timeline_start": 273,
+      "timeline_frames": 38,
+      "start_sec": 9.1,
+      "dur_sec": 1.267,
+      "velocity_mode": "ramp_punch",
+      "tag": "KINGDOM OF BOHEMIA"
+    },
+    {
+      "id": "lobby_maelstrom",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\lobby_maelstrom",
+      "source_frames": 60,
+      "timeline_start": 311,
+      "timeline_frames": 25,
+      "start_sec": 10.367,
+      "dur_sec": 0.833,
+      "velocity_mode": "slow_fast",
+      "tag": null
+    },
+    {
+      "id": "boss_ramesses",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\v1_boss_ramesses",
+      "source_frames": 45,
+      "timeline_start": 336,
+      "timeline_frames": 26,
+      "start_sec": 11.2,
+      "dur_sec": 0.867,
+      "velocity_mode": "fast_slow",
+      "tag": "PHARAOH RAMESSES"
+    },
+    {
+      "id": "boss_caesar",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\v1_boss_caesar",
+      "source_frames": 45,
+      "timeline_start": 362,
+      "timeline_frames": 25,
+      "start_sec": 12.067,
+      "dur_sec": 0.833,
+      "velocity_mode": "fast_slow",
+      "tag": "JULIUS CAESAR"
+    },
+    {
+      "id": "boss_charles",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\v1_boss_charles",
+      "source_frames": 45,
+      "timeline_start": 387,
+      "timeline_frames": 26,
+      "start_sec": 12.9,
+      "dur_sec": 0.867,
+      "velocity_mode": "fast_slow",
+      "tag": "KING CHARLES IV"
+    },
+    {
+      "id": "boss_bonny",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\v1_boss_bonny",
+      "source_frames": 45,
+      "timeline_start": 413,
+      "timeline_frames": 25,
+      "start_sec": 13.767,
+      "dur_sec": 0.833,
+      "velocity_mode": "fast_slow",
+      "tag": "ANNE BONNY"
+    },
+    {
+      "id": "boss_capone",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\v1_boss_capone",
+      "source_frames": 45,
+      "timeline_start": 438,
+      "timeline_frames": 38,
+      "start_sec": 14.6,
+      "dur_sec": 1.267,
+      "velocity_mode": "fast_slow",
+      "tag": "AL CAPONE \u2022 1929"
+    },
+    {
+      "id": "battle_bonny",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\battle_bonny",
+      "source_frames": 60,
+      "timeline_start": 476,
+      "timeline_frames": 17,
+      "start_sec": 15.867,
+      "dur_sec": 0.567,
+      "velocity_mode": "fast_slow",
+      "tag": null
+    },
+    {
+      "id": "pwr_era_tommy",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\pwr_era_tommy",
+      "source_frames": 54,
+      "timeline_start": 493,
+      "timeline_frames": 17,
+      "start_sec": 16.433,
+      "dur_sec": 0.567,
+      "velocity_mode": "fast_slow",
+      "tag": null
+    },
+    {
+      "id": "battle_caesar",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\raw_godot\\battle_caesar",
+      "source_frames": 60,
+      "timeline_start": 510,
+      "timeline_frames": 17,
+      "start_sec": 17.0,
+      "dur_sec": 0.567,
+      "velocity_mode": "slow_fast",
+      "tag": null
+    },
+    {
+      "id": "logo_outro",
+      "source_dir": "D:\\LIALO_PROMO_PRODUCTION\\01_video01_phonk\\footage\\blender_3d_inserts\\logo_outro",
+      "source_frames": 95,
+      "timeline_start": 527,
+      "timeline_frames": 88,
+      "start_sec": 17.567,
+      "dur_sec": 2.933,
+      "velocity_mode": "linear",
+      "tag": null
+    }
+  ]
+}
