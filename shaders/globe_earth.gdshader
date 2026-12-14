@@ -14,6 +14,17 @@ uniform float solar_pulse = 1.0;
 uniform vec2 highlight_uv = vec2(0.585, 0.351);
 uniform float highlight_strength = 0.0;
 
+uniform sampler2D country_lut_tex : filter_nearest, repeat_enable;
+uniform float country_lut_enabled = 0.0;
+uniform float border_visibility = 0.0;
+uniform float selected_country_id = 0.0;
+uniform float hovered_country_id = 0.0;
+uniform sampler2D regional_albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D regional_elev_tex : filter_linear_mipmap, repeat_disable;
+uniform vec4 regional_bounds = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float regional_blend = 0.0;
+uniform float local_patch_suppress = 0.0;
+
 varying vec3 v_local_pos;
 
 float wrap_lon_diff(float a, float b) {
@@ -54,6 +65,19 @@ void vertex() {
 	vec4 vm = textureLod(mask_tex, v_uv, 0.0);
 	float v_land = smoothstep(0.47, 0.54, vm.r);
 	float disp = v_land * vm.g * relief_height;
+	if (local_patch_suppress > 0.01 && regional_blend > 0.01) {
+		float raw_lspan = regional_bounds.z - regional_bounds.x;
+		float lspan = raw_lspan > 0.001 ? raw_lspan : (raw_lspan < -0.001 ? raw_lspan + 360.0 : 0.0);
+		float latspan = regional_bounds.w - regional_bounds.y;
+		if (lspan > 0.001 && latspan > 0.001) {
+			float lcenter = regional_bounds.x + lspan * 0.5;
+			float ru = (wrap_lon_diff(v_lon, lcenter) / lspan) + 0.5;
+			float rv = (regional_bounds.w - v_lat) / latspan;
+			float bx = smoothstep(0.0, 0.14, ru) * (1.0 - smoothstep(0.86, 1.0, ru));
+			float by = smoothstep(0.0, 0.14, rv) * (1.0 - smoothstep(0.86, 1.0, rv));
+			disp *= (1.0 - clamp(local_patch_suppress * bx * by, 0.0, 1.0));
+		}
+	}
 	VERTEX += vn * disp;
 }
 
@@ -116,6 +140,36 @@ void fragment() {
 	float grain = noise3_s(n * 85.0);
 	base_col *= mix(1.0, 0.94 + 0.12 * grain, land_mask * (0.25 + 0.55 * zoom_detail));
 
+	// Level 2+ Feathered Regional LOD Tile Blend with micro-hillshade from elevation gradients
+	if (regional_blend > 0.01) {
+		float raw_lon_span = regional_bounds.z - regional_bounds.x;
+		float lon_span = raw_lon_span > 0.001 ? raw_lon_span : (raw_lon_span < -0.001 ? raw_lon_span + 360.0 : 0.0);
+		float lat_span = regional_bounds.w - regional_bounds.y;
+		if (lon_span > 0.001 && lat_span > 0.001) {
+			float lon_center = regional_bounds.x + lon_span * 0.5;
+			float d_lon_reg = wrap_lon_diff(lon_deg, lon_center);
+			float reg_u = (d_lon_reg / lon_span) + 0.5;
+			float reg_v = (regional_bounds.w - lat_deg) / lat_span;
+			float mx = smoothstep(0.0, 0.10, reg_u) * (1.0 - smoothstep(0.90, 1.0, reg_u));
+			float my = smoothstep(0.0, 0.10, reg_v) * (1.0 - smoothstep(0.90, 1.0, reg_v));
+			float edge_m = mx * my;
+			if (edge_m > 0.001) {
+				vec2 reg_uv = clamp(vec2(reg_u, reg_v), vec2(0.0), vec2(1.0));
+				vec3 reg_alb = texture(regional_albedo_tex, reg_uv).rgb;
+				vec2 elev_sz = max(vec2(textureSize(regional_elev_tex, 0)), vec2(1.0));
+				vec2 e_step = 1.0 / elev_sz;
+				float e_l = texture(regional_elev_tex, clamp(reg_uv - vec2(e_step.x, 0.0), vec2(0.0), vec2(1.0))).r;
+				float e_r = texture(regional_elev_tex, clamp(reg_uv + vec2(e_step.x, 0.0), vec2(0.0), vec2(1.0))).r;
+				float e_u = texture(regional_elev_tex, clamp(reg_uv - vec2(0.0, e_step.y), vec2(0.0), vec2(1.0))).r;
+				float e_d = texture(regional_elev_tex, clamp(reg_uv + vec2(0.0, e_step.y), vec2(0.0), vec2(1.0))).r;
+				vec3 reg_n = normalize(vec3((e_l - e_r) * 3.4, (e_u - e_d) * 3.4, 1.0));
+				float reg_hill = clamp(dot(reg_n, normalize(vec3(-0.55, 0.45, 0.72))), 0.42, 1.24);
+				vec3 reg_col = reg_alb * mix(1.0, reg_hill, land_mask * 0.65);
+				base_col = mix(base_col, reg_col, clamp(regional_blend * edge_m, 0.0, 1.0));
+			}
+		}
+	}
+
 	// Subtle animated ocean swell shimmer in coastal & deep waters
 	float wave_shimmer = sin(lat_deg * 5.2 + lon_deg * 2.1 + time_sec * 0.50) * 0.5 + 0.5;
 	base_col *= mix(1.0, mix(0.94, 1.07, wave_shimmer), (1.0 - land_mask) * (0.42 + 0.38 * shelf));
@@ -146,6 +200,71 @@ void fragment() {
 	// Razor-sharp SDF carved #120D08 ink coastline border (consistent screen width at every zoom)
 	base_col = mix(base_col, vec3(0.071, 0.051, 0.031), coast_ink);
 
+	// Country ID LUT decoding, smooth anti-aliased sepia borders & antique-gold selection/hover highlights
+	if (country_lut_enabled > 0.5) {
+		vec2 lut_sz = max(vec2(textureSize(country_lut_tex, 0)), vec2(1.0));
+		vec2 p_lut = frag_uv * lut_sz - 0.5;
+		vec2 i_lut = floor(p_lut);
+		vec2 f_lut = p_lut - i_lut;
+		vec2 w_lut = f_lut * f_lut * (3.0 - 2.0 * f_lut);
+		vec2 uv00 = vec2(fract((i_lut.x + 0.5) / lut_sz.x), clamp((i_lut.y + 0.5) / lut_sz.y, 0.0005, 0.9995));
+		vec2 uv10 = vec2(fract((i_lut.x + 1.5) / lut_sz.x), uv00.y);
+		vec2 uv01 = vec2(uv00.x, clamp((i_lut.y + 1.5) / lut_sz.y, 0.0005, 0.9995));
+		vec2 uv11 = vec2(uv10.x, uv01.y);
+
+		vec4 l00 = textureLod(country_lut_tex, uv00, 0.0);
+		vec4 l10 = textureLod(country_lut_tex, uv10, 0.0);
+		vec4 l01 = textureLod(country_lut_tex, uv01, 0.0);
+		vec4 l11 = textureLod(country_lut_tex, uv11, 0.0);
+
+		vec4 lut = textureLod(country_lut_tex, frag_uv, 0.0);
+		float cid = floor(lut.r * 255.0 + 0.5) + floor(lut.g * 255.0 + 0.5) * 256.0;
+
+		if (border_visibility > 0.005) {
+			float b_smooth = mix(mix(l00.b, l10.b, w_lut.x), mix(l01.b, l11.b, w_lut.x), w_lut.y);
+			float reg_atten = mix(1.0, 0.20, clamp(regional_blend, 0.0, 1.0));
+			float border_alpha = clamp(b_smooth * border_visibility * reg_atten * land_mask, 0.0, 0.85);
+			base_col = mix(base_col, vec3(0.14, 0.09, 0.05), border_alpha);
+		}
+
+		if (selected_country_id > 0.5) {
+			float id00 = floor(l00.r * 255.0 + 0.5) + floor(l00.g * 255.0 + 0.5) * 256.0;
+			float id10 = floor(l10.r * 255.0 + 0.5) + floor(l10.g * 255.0 + 0.5) * 256.0;
+			float id01 = floor(l01.r * 255.0 + 0.5) + floor(l01.g * 255.0 + 0.5) * 256.0;
+			float id11 = floor(l11.r * 255.0 + 0.5) + floor(l11.g * 255.0 + 0.5) * 256.0;
+			float s00 = step(abs(id00 - selected_country_id), 0.5);
+			float s10 = step(abs(id10 - selected_country_id), 0.5);
+			float s01 = step(abs(id01 - selected_country_id), 0.5);
+			float s11 = step(abs(id11 - selected_country_id), 0.5);
+			float sel_cov = mix(mix(s00, s10, w_lut.x), mix(s01, s11, w_lut.x), w_lut.y);
+			if (sel_cov > 0.002) {
+				vec3 sel_gold = vec3(1.0, 0.878, 0.463);
+				float pulse_sel = 0.88 + 0.12 * sin(time_sec * 2.8);
+				float sel_rim = smoothstep(0.05, 0.48, sel_cov) * (1.0 - smoothstep(0.52, 0.96, sel_cov)) * 2.15;
+				base_col = mix(base_col, sel_gold, 0.22 * sel_cov * land_mask);
+				base_col += sel_gold * sel_rim * 0.44 * pulse_sel * land_mask;
+			}
+		}
+
+		if (hovered_country_id > 0.5 && abs(hovered_country_id - selected_country_id) > 0.5) {
+			float id00h = floor(l00.r * 255.0 + 0.5) + floor(l00.g * 255.0 + 0.5) * 256.0;
+			float id10h = floor(l10.r * 255.0 + 0.5) + floor(l10.g * 255.0 + 0.5) * 256.0;
+			float id01h = floor(l01.r * 255.0 + 0.5) + floor(l01.g * 255.0 + 0.5) * 256.0;
+			float id11h = floor(l11.r * 255.0 + 0.5) + floor(l11.g * 255.0 + 0.5) * 256.0;
+			float h00 = step(abs(id00h - hovered_country_id), 0.5);
+			float h10 = step(abs(id10h - hovered_country_id), 0.5);
+			float h01 = step(abs(id01h - hovered_country_id), 0.5);
+			float h11 = step(abs(id11h - hovered_country_id), 0.5);
+			float hov_cov = mix(mix(h00, h10, w_lut.x), mix(h01, h11, w_lut.x), w_lut.y);
+			if (hov_cov > 0.002) {
+				vec3 hov_gold = vec3(0.94, 0.84, 0.56);
+				float hov_rim = smoothstep(0.05, 0.48, hov_cov) * (1.0 - smoothstep(0.52, 0.96, hov_cov)) * 1.95;
+				base_col = mix(base_col, hov_gold, 0.13 * hov_cov * land_mask);
+				base_col += hov_gold * hov_rim * 0.24 * land_mask;
+			}
+		}
+	}
+
 	// Fine antique-gold cartographic graticule lines (primary + zoom sub-divisions)
 	float cos_lat = max(0.2, cos(radians(lat_deg)));
 	float lat_grid = 1.0 - smoothstep(0.0, 0.24, abs(mod(lat_deg + 7.5, 15.0) - 7.5));
@@ -172,8 +291,10 @@ void fragment() {
 	// Sunlit day vs cosmic twilight separation modulated by subtle solar activity
 	float sun_ndotl = clamp(dot(n, normalize(sun_dir)), -1.0, 1.0);
 	float day_factor = smoothstep(-0.24, 0.48, sun_ndotl);
+	float twilight_band = exp(-pow(sun_ndotl * 4.2, 2.0));
 	vec3 twilight_tint = mix(vec3(0.56, 0.65, 0.84), vec3(1.0, 0.96, 0.89) * solar_pulse, day_factor);
 	base_col *= mix(0.62, 1.06, day_factor) * twilight_tint;
+	base_col += vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
 
 	ALBEDO = base_col;
 	ROUGHNESS = mix(0.44, 0.90, land_mask * (1.0 - moisture * 0.12));

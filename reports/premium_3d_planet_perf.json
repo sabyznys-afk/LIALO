@@ -1,0 +1,145 @@
+{
+	"driver": "NVIDIA GeForce RTX 4060",
+	"views": {
+		"01_lod1_global_overview": {
+			"avg_frame_ms": 5.43,
+			"draw_calls": 87,
+			"fps_estimate": 184.0,
+			"p95_frame_ms": 8.15,
+			"samples": 20,
+			"telemetry": {
+				"active_lod": 1,
+				"active_tile_id": "",
+				"cache_hits": 0,
+				"cache_misses": 1,
+				"cached_tile_ids": [
+					"egypt_nile"
+				],
+				"cancelled_requests": 0,
+				"countries_count": 242,
+				"evictions": 0,
+				"local_patch_active": false,
+				"local_patch_max_disp": 0.0
+			},
+			"vram_bytes": 221358703
+		},
+		"02_lod2_egypt_regional": {
+			"avg_frame_ms": 5.54,
+			"draw_calls": 86,
+			"fps_estimate": 180.4,
+			"p95_frame_ms": 5.74,
+			"samples": 18,
+			"telemetry": {
+				"active_lod": 2,
+				"active_tile_id": "egypt_nile",
+				"cache_hits": 1,
+				"cache_misses": 1,
+				"cached_tile_ids": [
+					"egypt_nile"
+				],
+				"cancelled_requests": 0,
+				"countries_count": 242,
+				"evictions": 0,
+				"local_patch_active": false,
+				"local_patch_max_disp": 0.0
+			},
+			"vram_bytes": 221358703
+		},
+		"03_lod3_alps_local_relief": {
+			"avg_frame_ms": 9.52,
+			"draw_calls": 91,
+			"fps_estimate": 105.0,
+			"p95_frame_ms": 26.27,
+			"samples": 20,
+			"telemetry": {
+				"active_lod": 3,
+				"active_tile_id": "bohemia_alps",
+				"cache_hits": 1,
+				"cache_misses": 2,
+				"cached_tile_ids": [
+					"bohemia_alps",
+					"egypt_nile",
+					"italy_rome"
+				],
+				"cancelled_requests": 1,
+				"countries_count": 242,
+				"evictions": 0,
+				"local_patch_active": true,
+				"local_patch_max_disp": 0.135
+			},
+			"vram_bytes": 232640015
+		},
+		"04_north_pole_space_sun": {
+			"avg_frame_ms": 5.16,
+			"draw_calls": 103,
+			"fps_estimate": 193.9,
+			"p95_frame_ms": 5.58,
+			"samples": 16,
+			"telemetry": {
+				"active_lod": 1,
+				"active_tile_id": "italy_rome",
+				"cache_hits": 2,
+				"cache_misses": 2,
+				"cached_tile_ids": [
+					"bohemia_alps",
+					"egypt_nile",
+					"italy_rome"
+				],
+				"cancelled_requests": 1,
+				"countries_count": 242,
+				"evictions": 0,
+				"local_patch_active": false,
+				"local_patch_max_disp": 0.135
+			},
+			"vram_bytes": 232648991
+		},
+		"05_polar_antarctica_view": {
+			"avg_frame_ms": 5.32,
+			"draw_calls": 43,
+			"fps_estimate": 188.1,
+			"p95_frame_ms": 5.61,
+			"samples": 16,
+			"telemetry": {
+				"active_lod": 1,
+				"active_tile_id": "italy_rome",
+				"cache_hits": 2,
+				"cache_misses": 2,
+				"cached_tile_ids": [
+					"bohemia_alps",
+					"egypt_nile",
+					"italy_rome"
+				],
+				"cancelled_requests": 1,
+				"countries_count": 242,
+				"evictions": 0,
+				"local_patch_active": false,
+				"local_patch_max_disp": 0.135
+			},
+			"vram_bytes": 232602719
+		},
+		"06_1366x768_europe_lod2": {
+			"avg_frame_ms": 6.23,
+			"draw_calls": 89,
+			"fps_estimate": 160.5,
+			"p95_frame_ms": 19.02,
+			"samples": 18,
+			"telemetry": {
+				"active_lod": 2,
+				"active_tile_id": "bohemia_alps",
+				"cache_hits": 3,
+				"cache_misses": 2,
+				"cached_tile_ids": [
+					"bohemia_alps",
+					"egypt_nile",
+					"italy_rome"
+				],
+				"cancelled_requests": 1,
+				"countries_count": 242,
+				"evictions": 0,
+				"local_patch_active": false,
+				"local_patch_max_disp": 0.135
+			},
+			"vram_bytes": 224181775
+		}
+	}
+}

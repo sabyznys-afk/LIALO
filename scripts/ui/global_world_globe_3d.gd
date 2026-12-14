@@ -16,6 +16,7 @@ const GeographicLocator := preload("res://scripts/world/geographic_locator.gd")
 const CampaignRouteNetwork := preload("res://scripts/world/campaign_route_network.gd")
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const GlobeSpaceEnvironment := preload("res://scripts/world/globe_space_environment.gd")
+const PlanetLodStreamer := preload("res://scripts/world/planet_lod_streamer.gd")
 
 const SHADER_EARTH_PATH := "res://shaders/globe_earth.gdshader"
 const SHADER_ATMOS_PATH := "res://shaders/globe_atmosphere.gdshader"
@@ -28,7 +29,7 @@ const GLOBE_NORMAL_TEX_PATH := "res://assets/maps/globe_woodcut_normal.png"
 const GLOBE_RADIUS: float = 5.4
 const CLOUDS_RADIUS: float = 5.50
 const ATMOS_RADIUS: float = 5.66
-const CAM_DIST_MIN: float = 6.55
+const CAM_DIST_MIN: float = 6.05
 const CAM_DIST_MAX: float = 14.5
 const CAM_DIST_DEFAULT: float = 10.15
 const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
@@ -40,6 +41,7 @@ signal deck_requested()
 signal shop_requested()
 signal codex_requested()
 signal route_unlock_animation_completed(route_id: String)
+signal country_selected(country_data: Dictionary)
 
 var _lang: String = "en"
 var _prof: Dictionary = {}
@@ -84,6 +86,7 @@ var _beacons_mm: MultiMeshInstance3D
 var _beacon_tips_mm: MultiMeshInstance3D
 var _armillary_root: Node3D
 var _space_env: GlobeSpaceEnvironment
+var _lod_streamer: PlanetLodStreamer
 
 var _cam_yaw: float = 0.45
 var _cam_pitch: float = 0.55
@@ -92,6 +95,11 @@ var _cam_yaw_target: float = 0.45
 var _cam_pitch_target: float = 0.55
 var _cam_dist_target: float = CAM_DIST_DEFAULT
 var _dragging: bool = false
+var _press_pos: Vector2 = Vector2.ZERO
+var _press_moved: bool = false
+var _selected_country: Dictionary = {}
+var _hovered_country: Dictionary = {}
+var _last_badge_text: String = ""
 var _travel_cam_override: bool = false
 var _travel_cam_pos: Vector3 = Vector3.ZERO
 var _travel_look_target: Vector3 = Vector3.ZERO
@@ -121,6 +129,8 @@ var _dossier_progress_lbl: Label
 var _dossier_desc_lbl: Label
 var _enter_era_btn: Button
 var _bloom_rect: ColorRect
+var _country_badge_panel: PanelContainer
+var _country_badge_lbl: Label
 
 
 func _ready() -> void:
@@ -242,6 +252,10 @@ func _build_3d_globe() -> void:
 	_earth_mesh_inst.mesh = earth_sphere
 	_earth_mesh_inst.material_override = _earth_mat
 	_world_root.add_child(_earth_mesh_inst)
+	_lod_streamer = PlanetLodStreamer.new()
+	_lod_streamer.name = "PlanetLodStreamer"
+	_world_root.add_child(_lod_streamer)
+	_lod_streamer.setup(_earth_mat, GLOBE_RADIUS)
 
 	# Dynamic Cloud Shell (radius 5.50) — dual-layer drift & unlock cloud parting
 	var cloud_sphere := SphereMesh.new()
@@ -734,6 +748,22 @@ func _build_hud() -> void:
 	_bloom_rect.visible = false
 	add_child(_bloom_rect)
 
+	_country_badge_panel = PanelContainer.new()
+	_country_badge_panel.name = "CountrySelectionBadge"
+	_country_badge_panel.offset_left = 22.0
+	_country_badge_panel.offset_top = 74.0
+	_country_badge_panel.offset_right = 430.0
+	_country_badge_panel.offset_bottom = 112.0
+	_country_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_country_badge_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 8, 12, 6))
+	add_child(_country_badge_panel)
+
+	_country_badge_lbl = Label.new()
+	_country_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	LialoTheme.apply_label(_country_badge_lbl, 12, Color(0.95, 0.90, 0.78), true, 1)
+	_country_badge_lbl.text = "LOD 1 (Global) • Click a nation to inspect"
+	_country_badge_panel.add_child(_country_badge_lbl)
+
 
 func is_prewarmed() -> bool:
 	return _gpu_prewarmed
@@ -741,6 +771,83 @@ func is_prewarmed() -> bool:
 
 func get_route_network_state() -> Dictionary:
 	return _network_state.duplicate(true)
+
+
+func get_lod_telemetry() -> Dictionary:
+	if is_instance_valid(_lod_streamer):
+		return _lod_streamer.get_telemetry()
+	return {}
+
+
+func get_selected_country() -> Dictionary:
+	return _selected_country.duplicate(true)
+
+
+func set_camera_orbit_immediate(lat_deg: float, lon_deg: float, dist: float) -> void:
+	_cam_pitch_target = clampf(deg_to_rad(lat_deg), -1.48, 1.48)
+	_cam_yaw_target = deg_to_rad(lon_deg)
+	_cam_dist_target = clampf(dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	_cam_pitch = _cam_pitch_target
+	_cam_yaw = _cam_yaw_target
+	_cam_dist = _cam_dist_target
+	_update_camera_transform()
+	if is_instance_valid(_lod_streamer):
+		var focus_lat: float = rad_to_deg(_cam_pitch)
+		var focus_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)
+		var pred_lat: float = float(_selected_country.get("centroid_lat", focus_lat)) if not _selected_country.is_empty() else focus_lat
+		var pred_lon: float = float(_selected_country.get("centroid_lon", focus_lon)) if not _selected_country.is_empty() else focus_lon
+		_lod_streamer.update_lod(_cam_dist, focus_lat, focus_lon, pred_lat, pred_lon)
+	_refresh_country_badge()
+	_sync_pin_positions()
+	if is_instance_valid(_pins_canvas):
+		_pins_canvas.queue_redraw()
+
+
+func select_country_by_iso(iso_a3: String, zoom_dist: float = 8.0) -> bool:
+	if not is_instance_valid(_lod_streamer):
+		return false
+	var c_data: Dictionary = _lod_streamer.get_country_by_iso(iso_a3)
+	if c_data.is_empty():
+		return false
+	select_country_dict(c_data, true, zoom_dist)
+	return true
+
+
+func select_country_dict(country_data: Dictionary, zoom_on_select: bool = true, zoom_dist: float = 8.0) -> void:
+	if country_data.is_empty():
+		return
+	_selected_country = country_data.duplicate(true)
+	var cid: int = int(_selected_country.get("id", 0))
+	if is_instance_valid(_lod_streamer):
+		_lod_streamer.set_selected_country_id(cid)
+
+	var c_lat: float = float(_selected_country.get("centroid_lat", 0.0))
+	var c_lon: float = float(_selected_country.get("centroid_lon", 0.0))
+	var era_id: String = str(_selected_country.get("era_id", "")).strip_edges()
+	var era_idx: int = _era_ids.find(era_id) if era_id != "" else -1
+	if era_idx >= 0:
+		_focus_era(era_idx, true)
+
+	_cam_pitch_target = clampf(deg_to_rad(c_lat), -1.48, 1.48)
+	_cam_yaw_target = deg_to_rad(c_lon)
+	if zoom_on_select:
+		_cam_dist_target = clampf(zoom_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	if UiMotion.is_reduced_motion():
+		_cam_pitch = _cam_pitch_target
+		_cam_yaw = _cam_yaw_target
+		_cam_dist = _cam_dist_target
+		_update_camera_transform()
+
+	if era_id == "prehistoric_placeholder" and is_instance_valid(_dossier_title_lbl):
+		_dossier_act_lbl.text = LialoI18n.tr_text("PROLOGUE • PREHISTORIC STEPPE", "PROLOG • PRAVĚKÁ STEP", _lang)
+		_dossier_title_lbl.text = "%s (%s)" % [str(_selected_country.get("name", "Ukraine")), str(_selected_country.get("iso_a3", "UKR"))]
+		_dossier_progress_lbl.text = LialoI18n.tr_text("COMING IN FUTURE ACT", "V PŘÍŠTÍ KAPITOLE", _lang)
+		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.92, 0.78, 0.48))
+		_enter_era_btn.disabled = true
+		_enter_era_btn.text = LialoI18n.tr_text("SOON", "JIŽ BRZY", _lang)
+
+	_refresh_country_badge()
+	country_selected.emit(_selected_country.duplicate(true))
 
 
 func is_unlock_animation_playing() -> bool:
@@ -978,7 +1085,7 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 	var lat := float(sp.get("lat", 26.8))
 	var lon := float(sp.get("lon", 30.8))
 	_cam_yaw_target = deg_to_rad(lon)
-	_cam_pitch_target = clampf(deg_to_rad(lat), -1.10, 1.10)
+	_cam_pitch_target = clampf(deg_to_rad(lat), -1.48, 1.48)
 	_cam_dist_target = CAM_DIST_DEFAULT
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
@@ -1077,6 +1184,20 @@ func _process(delta: float) -> void:
 
 	if _earth_mat != null:
 		_earth_mat.set_shader_parameter("cam_altitude", maxf(0.3, _cam_dist - GLOBE_RADIUS))
+	if is_instance_valid(_lod_streamer):
+		var focus_lat: float = rad_to_deg(_cam_pitch)
+		var focus_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)
+		var pred_lat: float = focus_lat
+		var pred_lon: float = focus_lon
+		if not _selected_country.is_empty():
+			pred_lat = float(_selected_country.get("centroid_lat", focus_lat))
+			pred_lon = float(_selected_country.get("centroid_lon", focus_lon))
+		elif not _era_ids.is_empty():
+			var sp_pred := GeographicLocator.get_region_spec(_era_ids[_selected_idx])
+			pred_lat = float(sp_pred.get("lat", focus_lat))
+			pred_lon = float(sp_pred.get("lon", focus_lon))
+		_lod_streamer.update_lod(_cam_dist, focus_lat, focus_lon, pred_lat, pred_lon)
+		_refresh_country_badge()
 	if is_instance_valid(_bloom_rect) and _bloom_rect.visible:
 		_bloom_rect.color.a = _entry_bloom_alpha
 
@@ -1086,7 +1207,7 @@ func _process(delta: float) -> void:
 		if absf(jx) > 0.18:
 			_cam_yaw_target -= jx * delta * 1.4
 		if absf(jy) > 0.18:
-			_cam_pitch_target = clampf(_cam_pitch_target - jy * delta * 1.1, -1.15, 1.15)
+			_cam_pitch_target = clampf(_cam_pitch_target - jy * delta * 1.1, -1.48, 1.48)
 
 	_update_camera_transform()
 	if is_instance_valid(_space_env) and is_instance_valid(_sun_light):
@@ -1222,12 +1343,77 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 		_era_pin_label_offset[i] = best_off
 
 
+func _refresh_country_badge() -> void:
+	if not is_instance_valid(_country_badge_lbl):
+		return
+	var tel: Dictionary = _lod_streamer.get_telemetry() if is_instance_valid(_lod_streamer) else {}
+	var lod_lvl: int = int(tel.get("active_lod", 1))
+	var tile_id: String = str(tel.get("active_tile_id", ""))
+	var lod_tag: String = "LOD 3 Local" if lod_lvl == 3 else ("LOD 2 Regional" if lod_lvl == 2 else "LOD 1 Global")
+	if tile_id != "":
+		lod_tag += " [%s]" % tile_id
+	var c_dict: Dictionary = _selected_country if not _selected_country.is_empty() else _hovered_country
+	var new_txt: String = lod_tag
+	if not c_dict.is_empty():
+		var c_name: String = str(c_dict.get("name", ""))
+		var c_iso: String = str(c_dict.get("iso_a3", ""))
+		var c_lat: float = float(c_dict.get("centroid_lat", 0.0))
+		var c_lon: float = float(c_dict.get("centroid_lon", 0.0))
+		var prefix: String = "" if not _selected_country.is_empty() else "Hover: "
+		new_txt = "%s%s (%s) • %.1f°, %.1f° • %s" % [prefix, c_name, c_iso, c_lat, c_lon, lod_tag]
+	else:
+		new_txt = "%s • %s" % [lod_tag, LialoI18n.tr_text("Click any nation", "Klikněte na stát", _lang)]
+	if new_txt != _last_badge_text:
+		_last_badge_text = new_txt
+		_country_badge_lbl.text = new_txt
+
+
+func _screen_to_globe_lat_lon(screen_pos: Vector2) -> Dictionary:
+	if _camera == null or _viewport == null or size.x <= 1.0 or size.y <= 1.0:
+		return {}
+	var vis_size := _viewport.get_visible_rect().size
+	var vp_size := vis_size if (vis_size.x > 1.0 and vis_size.y > 1.0) else (Vector2(_viewport.size) if (_viewport.size.x > 1 and _viewport.size.y > 1) else size)
+	var vp_pos := Vector2(screen_pos.x * vp_size.x / size.x, screen_pos.y * vp_size.y / size.y)
+	var ndc_x: float = (vp_pos.x / vp_size.x) * 2.0 - 1.0
+	var ndc_y: float = 1.0 - (vp_pos.y / vp_size.y) * 2.0
+	var half_h: float = tan(deg_to_rad(_camera.fov) * 0.5)
+	var aspect: float = vp_size.x / maxf(1.0, vp_size.y)
+	var local_dir := Vector3(ndc_x * half_h * aspect, ndc_y * half_h, -1.0).normalized()
+	var ray_orig := _camera.global_position
+	var ray_dir := (_camera.global_transform.basis * local_dir).normalized()
+	var b: float = ray_orig.dot(ray_dir)
+	var c: float = ray_orig.dot(ray_orig) - GLOBE_RADIUS * GLOBE_RADIUS
+	var disc: float = b * b - c
+	if disc < 0.0:
+		return {}
+	var t: float = -b - sqrt(disc)
+	if t <= 0.0:
+		return {}
+	var hit_world: Vector3 = ray_orig + ray_dir * t
+	var ll: Vector2 = GeographicLocator.vec3_to_lat_lon(hit_world)
+	return {"lat": ll.x, "lon": ll.y, "hit": hit_world}
+
+
 func _gui_input(event: InputEvent) -> void:
 	if not visible or _travel_cam_override:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT:
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_dragging = true
+				_press_pos = mb.position
+				_press_moved = false
+			else:
+				_dragging = false
+				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0 and is_instance_valid(_lod_streamer):
+					var hit: Dictionary = _screen_to_globe_lat_lon(mb.position)
+					if not hit.is_empty():
+						var c_hit: Dictionary = _lod_streamer.lookup_country_at_lat_lon(float(hit["lat"]), float(hit["lon"]))
+						if not c_hit.is_empty():
+							select_country_dict(c_hit, true, minf(_cam_dist_target, 8.2))
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_dragging = mb.pressed
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -1248,12 +1434,23 @@ func _gui_input(event: InputEvent) -> void:
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
 			orbit_scroll_step(-1.0)
 			accept_event()
-	elif event is InputEventMouseMotion and _dragging:
+	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
-		var alt_ratio := clampf((_cam_dist - GLOBE_RADIUS) / maxf(0.5, CAM_DIST_DEFAULT - GLOBE_RADIUS), 0.32, 1.45)
-		_cam_yaw_target -= mm.relative.x * 0.0046 * alt_ratio
-		_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0046 * alt_ratio, -1.15, 1.15)
-		accept_event()
+		if _dragging:
+			if mm.position.distance_to(_press_pos) > 6.0:
+				_press_moved = true
+			var alt_ratio := clampf((_cam_dist - GLOBE_RADIUS) / maxf(0.5, CAM_DIST_DEFAULT - GLOBE_RADIUS), 0.32, 1.45)
+			_cam_yaw_target -= mm.relative.x * 0.0046 * alt_ratio
+			_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0046 * alt_ratio, -1.48, 1.48)
+			accept_event()
+		elif is_instance_valid(_lod_streamer):
+			var hit_m: Dictionary = _screen_to_globe_lat_lon(mm.position)
+			if not hit_m.is_empty():
+				_hovered_country = _lod_streamer.lookup_country_at_lat_lon(float(hit_m["lat"]), float(hit_m["lon"]))
+			else:
+				_hovered_country = {}
+			_lod_streamer.set_hovered_country_id(int(_hovered_country.get("id", 0)))
+			_refresh_country_badge()
 
 
 func _unhandled_input(event: InputEvent) -> void:

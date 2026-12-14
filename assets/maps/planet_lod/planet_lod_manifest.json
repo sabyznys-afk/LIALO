@@ -1,0 +1,79 @@
+{
+  "tiles": [
+    {
+      "id": "egypt_nile",
+      "lon_min": 22.0,
+      "lat_min": 20.0,
+      "lon_max": 38.0,
+      "lat_max": 34.0,
+      "center_lat": 27.0,
+      "center_lon": 30.0,
+      "era_id": "antika",
+      "albedo_path": "res://assets/maps/planet_lod/tile_egypt_nile_albedo.png",
+      "elev_path": "res://assets/maps/planet_lod/tile_egypt_nile_elev.png"
+    },
+    {
+      "id": "italy_rome",
+      "lon_min": 5.0,
+      "lat_min": 36.0,
+      "lon_max": 21.0,
+      "lat_max": 48.0,
+      "center_lat": 42.0,
+      "center_lon": 13.0,
+      "era_id": "rim",
+      "albedo_path": "res://assets/maps/planet_lod/tile_italy_rome_albedo.png",
+      "elev_path": "res://assets/maps/planet_lod/tile_italy_rome_elev.png"
+    },
+    {
+      "id": "bohemia_alps",
+      "lon_min": 6.0,
+      "lat_min": 44.0,
+      "lon_max": 24.0,
+      "lat_max": 54.0,
+      "center_lat": 49.0,
+      "center_lon": 15.0,
+      "era_id": "stredovek",
+      "albedo_path": "res://assets/maps/planet_lod/tile_bohemia_alps_albedo.png",
+      "elev_path": "res://assets/maps/planet_lod/tile_bohemia_alps_elev.png"
+    },
+    {
+      "id": "caribbean_sea",
+      "lon_min": -86.0,
+      "lat_min": 10.0,
+      "lon_max": -62.0,
+      "lat_max": 26.0,
+      "center_lat": 18.0,
+      "center_lon": -74.0,
+      "era_id": "objavy",
+      "albedo_path": "res://assets/maps/planet_lod/tile_caribbean_sea_albedo.png",
+      "elev_path": "res://assets/maps/planet_lod/tile_caribbean_sea_elev.png"
+    },
+    {
+      "id": "great_lakes_chicago",
+      "lon_min": -98.0,
+      "lat_min": 34.0,
+      "lon_max": -72.0,
+      "lat_max": 50.0,
+      "center_lat": 42.0,
+      "center_lon": -85.0,
+      "era_id": "prohibicia",
+      "albedo_path": "res://assets/maps/planet_lod/tile_great_lakes_chicago_albedo.png",
+      "elev_path": "res://assets/maps/planet_lod/tile_great_lakes_chicago_elev.png"
+    },
+    {
+      "id": "ukraine_steppe",
+      "lon_min": 22.0,
+      "lat_min": 44.0,
+      "lon_max": 42.0,
+      "lat_max": 54.0,
+      "center_lat": 49.0,
+      "center_lon": 32.0,
+      "era_id": "prehistoric_placeholder",
+      "albedo_path": "res://assets/maps/planet_lod/tile_ukraine_steppe_albedo.png",
+      "elev_path": "res://assets/maps/planet_lod/tile_ukraine_steppe_elev.png"
+    }
+  ],
+  "country_lut_path": "res://assets/maps/planet_lod/country_id_lut.png",
+  "countries_catalog_path": "res://assets/maps/planet_lod/countries_catalog.json",
+  "license": "Natural Earth 1:50m (Public Domain)"
+}

@@ -1,0 +1,3641 @@
+{
+  "source": "Natural Earth Admin 0 - Countries (1:50m)",
+  "source_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson",
+  "license": "Natural Earth 1:50m (Public Domain)",
+  "lut_width": 4096,
+  "lut_height": 2048,
+  "countries_by_id": {
+    "1": {
+      "id": 1,
+      "iso_a3": "ABW",
+      "name": "Aruba",
+      "centroid_lat": 12.5209,
+      "centroid_lon": -69.9827,
+      "bbox": [
+        -70.0661,
+        12.423,
+        -69.8957,
+        12.6141
+      ],
+      "era_id": ""
+    },
+    "2": {
+      "id": 2,
+      "iso_a3": "AFG",
+      "name": "Afghanistan",
+      "centroid_lat": 33.8352,
+      "centroid_lon": 66.0047,
+      "bbox": [
+        60.4857,
+        29.3919,
+        74.8913,
+        38.4564
+      ],
+      "era_id": ""
+    },
+    "3": {
+      "id": 3,
+      "iso_a3": "AGO",
+      "name": "Angola",
+      "centroid_lat": -12.3319,
+      "centroid_lon": 17.5644,
+      "bbox": [
+        11.7431,
+        -18.0197,
+        24.0467,
+        -4.4289
+      ],
+      "era_id": ""
+    },
+    "4": {
+      "id": 4,
+      "iso_a3": "AIA",
+      "name": "Anguilla",
+      "centroid_lat": 18.224,
+      "centroid_lon": -63.065,
+      "bbox": [
+        -63.16,
+        18.1714,
+        -62.9796,
+        18.2697
+      ],
+      "era_id": ""
+    },
+    "5": {
+      "id": 5,
+      "iso_a3": "ALA",
+      "name": "Åland",
+      "centroid_lat": 60.2313,
+      "centroid_lon": 19.944,
+      "bbox": [
+        19.519,
+        60.0117,
+        20.6113,
+        60.4058
+      ],
+      "era_id": ""
+    },
+    "6": {
+      "id": 6,
+      "iso_a3": "ALB",
+      "name": "Albania",
+      "centroid_lat": 41.1424,
+      "centroid_lon": 20.0498,
+      "bbox": [
+        19.2807,
+        39.6535,
+        21.0311,
+        42.6479
+      ],
+      "era_id": ""
+    },
+    "7": {
+      "id": 7,
+      "iso_a3": "AND",
+      "name": "Andorra",
+      "centroid_lat": 42.5423,
+      "centroid_lon": 1.5605,
+      "bbox": [
+        1.4148,
+        42.4345,
+        1.7402,
+        42.6427
+      ],
+      "era_id": ""
+    },
+    "8": {
+      "id": 8,
+      "iso_a3": "ARE",
+      "name": "United Arab Emirates",
+      "centroid_lat": 23.9036,
+      "centroid_lon": 54.3072,
+      "bbox": [
+        51.5684,
+        22.6215,
+        56.388,
+        26.0682
+      ],
+      "era_id": ""
+    },
+    "9": {
+      "id": 9,
+      "iso_a3": "ARG",
+      "name": "Argentina",
+      "centroid_lat": -35.18,
+      "centroid_lon": -65.1561,
+      "bbox": [
+        -73.5763,
+        -55.0321,
+        -53.6686,
+        -21.8025
+      ],
+      "era_id": ""
+    },
+    "10": {
+      "id": 10,
+      "iso_a3": "ARM",
+      "name": "Armenia",
+      "centroid_lat": 40.29,
+      "centroid_lon": 44.9292,
+      "bbox": [
+        43.4395,
+        38.869,
+        46.5848,
+        41.291
+      ],
+      "era_id": ""
+    },
+    "11": {
+      "id": 11,
+      "iso_a3": "ASM",
+      "name": "American Samoa",
+      "centroid_lat": -14.3045,
+      "centroid_lon": -170.718,
+      "bbox": [
+        -170.8205,
+        -14.3598,
+        -170.5681,
+        -14.2574
+      ],
+      "era_id": ""
+    },
+    "12": {
+      "id": 12,
+      "iso_a3": "ATA",
+      "name": "Antarctica",
+      "centroid_lat": -80.5602,
+      "centroid_lon": 20.8043,
+      "bbox": [
+        -180.0,
+        -89.9989,
+        180.0,
+        -60.5209
+      ],
+      "era_id": ""
+    },
+    "13": {
+      "id": 13,
+      "iso_a3": "ATC",
+      "name": "Ashmore and Cartier Is.",
+      "centroid_lat": -12.4299,
+      "centroid_lon": 123.5838,
+      "bbox": [
+        123.5725,
+        -12.4359,
+        123.5952,
+        -12.4239
+      ],
+      "era_id": ""
+    },
+    "14": {
+      "id": 14,
+      "iso_a3": "ATF",
+      "name": "Fr. S. Antarctic Lands",
+      "centroid_lat": -49.3042,
+      "centroid_lon": 69.4955,
+      "bbox": [
+        51.6593,
+        -49.7099,
+        70.5555,
+        -46.3269
+      ],
+      "era_id": ""
+    },
+    "15": {
+      "id": 15,
+      "iso_a3": "ATG",
+      "name": "Antigua and Barb.",
+      "centroid_lat": 17.0778,
+      "centroid_lon": -61.79,
+      "bbox": [
+        -61.8871,
+        16.9972,
+        -61.686,
+        17.7141
+      ],
+      "era_id": ""
+    },
+    "16": {
+      "id": 16,
+      "iso_a3": "AUS",
+      "name": "Australia",
+      "centroid_lat": -25.5732,
+      "centroid_lon": 134.3551,
+      "bbox": [
+        112.9082,
+        -54.7492,
+        158.9589,
+        -10.0518
+      ],
+      "era_id": ""
+    },
+    "17": {
+      "id": 17,
+      "iso_a3": "AUT",
+      "name": "Austria",
+      "centroid_lat": 47.5855,
+      "centroid_lon": 14.1265,
+      "bbox": [
+        9.524,
+        46.3997,
+        17.1474,
+        49.0011
+      ],
+      "era_id": ""
+    },
+    "18": {
+      "id": 18,
+      "iso_a3": "AZE",
+      "name": "Azerbaijan",
+      "centroid_lat": 40.3441,
+      "centroid_lon": 47.6639,
+      "bbox": [
+        44.7683,
+        38.3987,
+        50.3659,
+        41.891
+      ],
+      "era_id": ""
+    },
+    "19": {
+      "id": 19,
+      "iso_a3": "BDI",
+      "name": "Burundi",
+      "centroid_lat": -3.3594,
+      "centroid_lon": 29.8751,
+      "bbox": [
+        29.0142,
+        -4.4559,
+        30.8114,
+        -2.313
+      ],
+      "era_id": ""
+    },
+    "20": {
+      "id": 20,
+      "iso_a3": "BEL",
+      "name": "Belgium",
+      "centroid_lat": 50.6396,
+      "centroid_lon": 4.6387,
+      "bbox": [
+        2.5249,
+        49.5109,
+        6.3645,
+        51.4911
+      ],
+      "era_id": ""
+    },
+    "21": {
+      "id": 21,
+      "iso_a3": "BEN",
+      "name": "Benin",
+      "centroid_lat": 9.6418,
+      "centroid_lon": 2.3279,
+      "bbox": [
+        0.7634,
+        6.2168,
+        3.8345,
+        12.3838
+      ],
+      "era_id": ""
+    },
+    "22": {
+      "id": 22,
+      "iso_a3": "BFA",
+      "name": "Burkina Faso",
+      "centroid_lat": 12.2695,
+      "centroid_lon": -1.7546,
+      "bbox": [
+        -5.5235,
+        9.4247,
+        2.3892,
+        15.0779
+      ],
+      "era_id": ""
+    },
+    "23": {
+      "id": 23,
+      "iso_a3": "BGD",
+      "name": "Bangladesh",
+      "centroid_lat": 23.8975,
+      "centroid_lon": 90.2241,
+      "bbox": [
+        88.0234,
+        20.7904,
+        92.6316,
+        26.5715
+      ],
+      "era_id": ""
+    },
+    "24": {
+      "id": 24,
+      "iso_a3": "BGR",
+      "name": "Bulgaria",
+      "centroid_lat": 42.7689,
+      "centroid_lon": 25.2155,
+      "bbox": [
+        22.344,
+        41.2436,
+        28.5854,
+        44.2378
+      ],
+      "era_id": ""
+    },
+    "25": {
+      "id": 25,
+      "iso_a3": "BHR",
+      "name": "Bahrain",
+      "centroid_lat": 26.0421,
+      "centroid_lon": 50.542,
+      "bbox": [
+        50.4524,
+        25.8068,
+        50.6175,
+        26.2464
+      ],
+      "era_id": ""
+    },
+    "26": {
+      "id": 26,
+      "iso_a3": "BHS",
+      "name": "Bahamas",
+      "centroid_lat": 24.7014,
+      "centroid_lon": -78.0378,
+      "bbox": [
+        -78.9856,
+        20.9374,
+        -72.7473,
+        26.9401
+      ],
+      "era_id": "objavy"
+    },
+    "27": {
+      "id": 27,
+      "iso_a3": "BIH",
+      "name": "Bosnia and Herz.",
+      "centroid_lat": 44.1745,
+      "centroid_lon": 17.7688,
+      "bbox": [
+        15.7366,
+        42.5597,
+        19.5838,
+        45.2766
+      ],
+      "era_id": ""
+    },
+    "28": {
+      "id": 28,
+      "iso_a3": "BLM",
+      "name": "St-Barthélemy",
+      "centroid_lat": 17.8988,
+      "centroid_lon": -62.8407,
+      "bbox": [
+        -62.8754,
+        17.8752,
+        -62.7997,
+        17.9223
+      ],
+      "era_id": ""
+    },
+    "29": {
+      "id": 29,
+      "iso_a3": "BLR",
+      "name": "Belarus",
+      "centroid_lat": 53.5313,
+      "centroid_lon": 28.0321,
+      "bbox": [
+        23.1751,
+        51.265,
+        32.7103,
+        56.1458
+      ],
+      "era_id": ""
+    },
+    "30": {
+      "id": 30,
+      "iso_a3": "BLZ",
+      "name": "Belize",
+      "centroid_lat": 17.1947,
+      "centroid_lon": -88.7185,
+      "bbox": [
+        -89.2375,
+        15.8887,
+        -87.7886,
+        18.4823
+      ],
+      "era_id": ""
+    },
+    "31": {
+      "id": 31,
+      "iso_a3": "BMU",
+      "name": "Bermuda",
+      "centroid_lat": 32.3137,
+      "centroid_lon": -64.7546,
+      "bbox": [
+        -64.8628,
+        32.2596,
+        -64.6683,
+        32.3869
+      ],
+      "era_id": ""
+    },
+    "32": {
+      "id": 32,
+      "iso_a3": "BOL",
+      "name": "Bolivia",
+      "centroid_lat": -16.7081,
+      "centroid_lon": -64.6854,
+      "bbox": [
+        -69.6457,
+        -22.8917,
+        -57.4957,
+        -9.7104
+      ],
+      "era_id": ""
+    },
+    "33": {
+      "id": 33,
+      "iso_a3": "BRA",
+      "name": "Brazil",
+      "centroid_lat": -10.8405,
+      "centroid_lon": -53.1169,
+      "bbox": [
+        -74.0021,
+        -33.7422,
+        -34.8055,
+        5.258
+      ],
+      "era_id": ""
+    },
+    "34": {
+      "id": 34,
+      "iso_a3": "BRB",
+      "name": "Barbados",
+      "centroid_lat": 13.1815,
+      "centroid_lon": -59.5598,
+      "bbox": [
+        -59.6467,
+        13.0622,
+        -59.4276,
+        13.3177
+      ],
+      "era_id": ""
+    },
+    "35": {
+      "id": 35,
+      "iso_a3": "BRN",
+      "name": "Brunei",
+      "centroid_lat": 4.4905,
+      "centroid_lon": 114.592,
+      "bbox": [
+        114.0639,
+        4.024,
+        115.3268,
+        5.0224
+      ],
+      "era_id": ""
+    },
+    "36": {
+      "id": 36,
+      "iso_a3": "BTN",
+      "name": "Bhutan",
+      "centroid_lat": 27.4111,
+      "centroid_lon": 90.4019,
+      "bbox": [
+        88.7388,
+        26.7016,
+        92.0834,
+        28.3112
+      ],
+      "era_id": ""
+    },
+    "37": {
+      "id": 37,
+      "iso_a3": "BWA",
+      "name": "Botswana",
+      "centroid_lat": -22.184,
+      "centroid_lon": 23.7985,
+      "bbox": [
+        19.9773,
+        -26.8542,
+        29.3648,
+        -17.7876
+      ],
+      "era_id": ""
+    },
+    "38": {
+      "id": 38,
+      "iso_a3": "CAF",
+      "name": "Central African Rep.",
+      "centroid_lat": 6.5682,
+      "centroid_lon": 20.4683,
+      "bbox": [
+        14.4312,
+        2.2701,
+        27.4033,
+        10.9962
+      ],
+      "era_id": ""
+    },
+    "39": {
+      "id": 39,
+      "iso_a3": "CAN",
+      "name": "Canada",
+      "centroid_lat": 57.9347,
+      "centroid_lon": -102.3658,
+      "bbox": [
+        -141.0021,
+        41.6749,
+        -52.6537,
+        83.1161
+      ],
+      "era_id": ""
+    },
+    "40": {
+      "id": 40,
+      "iso_a3": "CHE",
+      "name": "Switzerland",
+      "centroid_lat": 46.7979,
+      "centroid_lon": 8.2087,
+      "bbox": [
+        5.97,
+        45.83,
+        10.4546,
+        47.7756
+      ],
+      "era_id": ""
+    },
+    "41": {
+      "id": 41,
+      "iso_a3": "CHL",
+      "name": "Chile",
+      "centroid_lat": -35.7481,
+      "centroid_lon": -71.3111,
+      "bbox": [
+        -109.4341,
+        -55.8917,
+        -66.4358,
+        -17.5061
+      ],
+      "era_id": ""
+    },
+    "42": {
+      "id": 42,
+      "iso_a3": "CHN",
+      "name": "China",
+      "centroid_lat": 36.6169,
+      "centroid_lon": 103.7974,
+      "bbox": [
+        73.6073,
+        18.2183,
+        134.7523,
+        53.5556
+      ],
+      "era_id": ""
+    },
+    "43": {
+      "id": 43,
+      "iso_a3": "CIV",
+      "name": "Côte d'Ivoire",
+      "centroid_lat": 7.6289,
+      "centroid_lon": -5.5697,
+      "bbox": [
+        -8.6036,
+        4.3513,
+        -2.5059,
+        10.7241
+      ],
+      "era_id": ""
+    },
+    "44": {
+      "id": 44,
+      "iso_a3": "CMR",
+      "name": "Cameroon",
+      "centroid_lat": 5.6911,
+      "centroid_lon": 12.7396,
+      "bbox": [
+        8.5328,
+        1.6762,
+        16.1834,
+        13.0785
+      ],
+      "era_id": ""
+    },
+    "45": {
+      "id": 45,
+      "iso_a3": "COD",
+      "name": "Dem. Rep. Congo",
+      "centroid_lat": -2.8775,
+      "centroid_lon": 23.644,
+      "bbox": [
+        12.2137,
+        -13.4538,
+        31.274,
+        5.3121
+      ],
+      "era_id": ""
+    },
+    "46": {
+      "id": 46,
+      "iso_a3": "COG",
+      "name": "Congo",
+      "centroid_lat": -0.8379,
+      "centroid_lon": 15.2197,
+      "bbox": [
+        11.1302,
+        -5.0043,
+        18.6222,
+        3.6873
+      ],
+      "era_id": ""
+    },
+    "47": {
+      "id": 47,
+      "iso_a3": "COK",
+      "name": "Cook Is.",
+      "centroid_lat": -21.2193,
+      "centroid_lon": -159.7872,
+      "bbox": [
+        -159.8425,
+        -21.2495,
+        -159.7369,
+        -21.1864
+      ],
+      "era_id": ""
+    },
+    "48": {
+      "id": 48,
+      "iso_a3": "COL",
+      "name": "Colombia",
+      "centroid_lat": 3.9139,
+      "centroid_lon": -73.0807,
+      "bbox": [
+        -79.0254,
+        -4.2359,
+        -66.876,
+        12.4344
+      ],
+      "era_id": ""
+    },
+    "49": {
+      "id": 49,
+      "iso_a3": "COM",
+      "name": "Comoros",
+      "centroid_lat": -11.6544,
+      "centroid_lon": 43.3391,
+      "bbox": [
+        43.2267,
+        -12.3683,
+        44.5268,
+        -11.3685
+      ],
+      "era_id": ""
+    },
+    "50": {
+      "id": 50,
+      "iso_a3": "CPV",
+      "name": "Cabo Verde",
+      "centroid_lat": 15.0824,
+      "centroid_lon": -23.6371,
+      "bbox": [
+        -25.3416,
+        14.8182,
+        -22.6819,
+        17.1937
+      ],
+      "era_id": ""
+    },
+    "51": {
+      "id": 51,
+      "iso_a3": "CRI",
+      "name": "Costa Rica",
+      "centroid_lat": 9.9763,
+      "centroid_lon": -84.1921,
+      "bbox": [
+        -85.908,
+        8.0707,
+        -82.5636,
+        11.1895
+      ],
+      "era_id": ""
+    },
+    "52": {
+      "id": 52,
+      "iso_a3": "CUB",
+      "name": "Cuba",
+      "centroid_lat": 21.6142,
+      "centroid_lon": -78.9434,
+      "bbox": [
+        -84.8872,
+        19.8555,
+        -74.1368,
+        23.1904
+      ],
+      "era_id": "objavy"
+    },
+    "53": {
+      "id": 53,
+      "iso_a3": "CUW",
+      "name": "Curaçao",
+      "centroid_lat": 12.1955,
+      "centroid_lon": -68.9712,
+      "bbox": [
+        -69.1589,
+        12.0455,
+        -68.7511,
+        12.3803
+      ],
+      "era_id": ""
+    },
+    "54": {
+      "id": 54,
+      "iso_a3": "CYM",
+      "name": "Cayman Is.",
+      "centroid_lat": 19.3209,
+      "centroid_lon": -81.285,
+      "bbox": [
+        -81.4191,
+        19.2719,
+        -79.7423,
+        19.7657
+      ],
+      "era_id": ""
+    },
+    "55": {
+      "id": 55,
+      "iso_a3": "CYN",
+      "name": "N. Cyprus",
+      "centroid_lat": 35.2628,
+      "centroid_lon": 33.5685,
+      "bbox": [
+        32.7127,
+        35.0003,
+        34.5561,
+        35.6621
+      ],
+      "era_id": ""
+    },
+    "56": {
+      "id": 56,
+      "iso_a3": "CYP",
+      "name": "Cyprus",
+      "centroid_lat": 34.9167,
+      "centroid_lon": 33.006,
+      "bbox": [
+        32.301,
+        34.5696,
+        34.0502,
+        35.1827
+      ],
+      "era_id": ""
+    },
+    "57": {
+      "id": 57,
+      "iso_a3": "CZE",
+      "name": "Czechia",
+      "centroid_lat": 49.7334,
+      "centroid_lon": 15.3124,
+      "bbox": [
+        12.0897,
+        48.5762,
+        18.8322,
+        51.0378
+      ],
+      "era_id": "stredovek"
+    },
+    "58": {
+      "id": 58,
+      "iso_a3": "DEU",
+      "name": "Germany",
+      "centroid_lat": 51.0876,
+      "centroid_lon": 10.3721,
+      "bbox": [
+        5.8575,
+        47.2788,
+        15.0166,
+        55.0587
+      ],
+      "era_id": ""
+    },
+    "59": {
+      "id": 59,
+      "iso_a3": "DJI",
+      "name": "Djibouti",
+      "centroid_lat": 11.7487,
+      "centroid_lon": 42.5607,
+      "bbox": [
+        41.7646,
+        10.941,
+        43.4098,
+        12.7086
+      ],
+      "era_id": ""
+    },
+    "60": {
+      "id": 60,
+      "iso_a3": "DMA",
+      "name": "Dominica",
+      "centroid_lat": 15.4395,
+      "centroid_lon": -61.3577,
+      "bbox": [
+        -61.4812,
+        15.2273,
+        -61.2511,
+        15.6331
+      ],
+      "era_id": ""
+    },
+    "61": {
+      "id": 61,
+      "iso_a3": "DNK",
+      "name": "Denmark",
+      "centroid_lat": 56.2405,
+      "centroid_lon": 9.356,
+      "bbox": [
+        8.1215,
+        54.6289,
+        15.1371,
+        57.7369
+      ],
+      "era_id": ""
+    },
+    "62": {
+      "id": 62,
+      "iso_a3": "DOM",
+      "name": "Dominican Rep.",
+      "centroid_lat": 18.8943,
+      "centroid_lon": -70.5057,
+      "bbox": [
+        -72.0004,
+        17.6356,
+        -68.3392,
+        19.914
+      ],
+      "era_id": ""
+    },
+    "63": {
+      "id": 63,
+      "iso_a3": "DZA",
+      "name": "Algeria",
+      "centroid_lat": 28.1589,
+      "centroid_lon": 2.6173,
+      "bbox": [
+        -8.6834,
+        18.9866,
+        11.9679,
+        37.0924
+      ],
+      "era_id": ""
+    },
+    "64": {
+      "id": 64,
+      "iso_a3": "ECU",
+      "name": "Ecuador",
+      "centroid_lat": -1.4454,
+      "centroid_lon": -78.3898,
+      "bbox": [
+        -91.6542,
+        -4.9906,
+        -75.2496,
+        1.4554
+      ],
+      "era_id": ""
+    },
+    "65": {
+      "id": 65,
+      "iso_a3": "EGY",
+      "name": "Egypt",
+      "centroid_lat": 26.4959,
+      "centroid_lon": 29.8619,
+      "bbox": [
+        24.7032,
+        21.9949,
+        36.8714,
+        31.655
+      ],
+      "era_id": "antika"
+    },
+    "66": {
+      "id": 66,
+      "iso_a3": "ERI",
+      "name": "Eritrea",
+      "centroid_lat": 15.3595,
+      "centroid_lon": 38.838,
+      "bbox": [
+        36.4268,
+        12.3766,
+        43.1167,
+        18.0051
+      ],
+      "era_id": ""
+    },
+    "67": {
+      "id": 67,
+      "iso_a3": "ESH",
+      "name": "W. Sahara",
+      "centroid_lat": 24.2296,
+      "centroid_lon": -12.2198,
+      "bbox": [
+        -17.0988,
+        20.8062,
+        -8.6821,
+        27.6564
+      ],
+      "era_id": ""
+    },
+    "68": {
+      "id": 68,
+      "iso_a3": "ESP",
+      "name": "Spain",
+      "centroid_lat": 40.3998,
+      "centroid_lon": -3.5634,
+      "bbox": [
+        -18.1605,
+        27.6464,
+        4.3221,
+        43.7646
+      ],
+      "era_id": ""
+    },
+    "69": {
+      "id": 69,
+      "iso_a3": "EST",
+      "name": "Estonia",
+      "centroid_lat": 58.6859,
+      "centroid_lon": 25.8322,
+      "bbox": [
+        21.8545,
+        57.5255,
+        28.1511,
+        59.639
+      ],
+      "era_id": ""
+    },
+    "70": {
+      "id": 70,
+      "iso_a3": "ETH",
+      "name": "Ethiopia",
+      "centroid_lat": 8.6228,
+      "centroid_lon": 39.6008,
+      "bbox": [
+        32.9989,
+        3.4561,
+        47.9782,
+        14.8523
+      ],
+      "era_id": ""
+    },
+    "71": {
+      "id": 71,
+      "iso_a3": "FIN",
+      "name": "Finland",
+      "centroid_lat": 64.505,
+      "centroid_lon": 26.2835,
+      "bbox": [
+        20.6222,
+        59.816,
+        31.5365,
+        70.0648
+      ],
+      "era_id": ""
+    },
+    "72": {
+      "id": 72,
+      "iso_a3": "FJI",
+      "name": "Fiji",
+      "centroid_lat": -17.8229,
+      "centroid_lon": 177.9728,
+      "bbox": [
+        -180.0,
+        -21.7059,
+        180.0,
+        -12.477
+      ],
+      "era_id": ""
+    },
+    "73": {
+      "id": 73,
+      "iso_a3": "FLK",
+      "name": "Falkland Is.",
+      "centroid_lat": -51.7448,
+      "centroid_lon": -58.7605,
+      "bbox": [
+        -61.145,
+        -52.308,
+        -57.7918,
+        -51.2699
+      ],
+      "era_id": ""
+    },
+    "74": {
+      "id": 74,
+      "iso_a3": "FRA",
+      "name": "France",
+      "centroid_lat": 46.6201,
+      "centroid_lon": 2.4528,
+      "bbox": [
+        -61.7941,
+        -21.369,
+        55.8391,
+        51.0971
+      ],
+      "era_id": ""
+    },
+    "75": {
+      "id": 75,
+      "iso_a3": "FRO",
+      "name": "Faeroe Is.",
+      "centroid_lat": 62.1702,
+      "centroid_lon": -6.8847,
+      "bbox": [
+        -7.4226,
+        61.4143,
+        -6.4061,
+        62.3557
+      ],
+      "era_id": ""
+    },
+    "76": {
+      "id": 76,
+      "iso_a3": "FSM",
+      "name": "Micronesia",
+      "centroid_lat": 6.8858,
+      "centroid_lon": 158.2325,
+      "bbox": [
+        138.0619,
+        5.2772,
+        162.9935,
+        9.5933
+      ],
+      "era_id": ""
+    },
+    "77": {
+      "id": 77,
+      "iso_a3": "GAB",
+      "name": "Gabon",
+      "centroid_lat": -0.5866,
+      "centroid_lon": 11.7886,
+      "bbox": [
+        8.7031,
+        -3.9163,
+        14.4806,
+        2.3022
+      ],
+      "era_id": ""
+    },
+    "78": {
+      "id": 78,
+      "iso_a3": "GBR",
+      "name": "United Kingdom",
+      "centroid_lat": 53.9378,
+      "centroid_lon": -2.5069,
+      "bbox": [
+        -8.1448,
+        50.0214,
+        1.7466,
+        60.8319
+      ],
+      "era_id": ""
+    },
+    "79": {
+      "id": 79,
+      "iso_a3": "GEO",
+      "name": "Georgia",
+      "centroid_lat": 42.1686,
+      "centroid_lon": 43.5078,
+      "bbox": [
+        39.9783,
+        41.0702,
+        46.6726,
+        43.5698
+      ],
+      "era_id": ""
+    },
+    "80": {
+      "id": 80,
+      "iso_a3": "GGY",
+      "name": "Guernsey",
+      "centroid_lat": 49.4681,
+      "centroid_lon": -2.5724,
+      "bbox": [
+        -2.6461,
+        49.4287,
+        -2.5123,
+        49.5066
+      ],
+      "era_id": ""
+    },
+    "81": {
+      "id": 81,
+      "iso_a3": "GHA",
+      "name": "Ghana",
+      "centroid_lat": 7.9535,
+      "centroid_lon": -1.2168,
+      "bbox": [
+        -3.2439,
+        4.7625,
+        1.1872,
+        11.1669
+      ],
+      "era_id": ""
+    },
+    "82": {
+      "id": 82,
+      "iso_a3": "GIN",
+      "name": "Guinea",
+      "centroid_lat": 10.4362,
+      "centroid_lon": -10.9407,
+      "bbox": [
+        -15.0512,
+        7.2159,
+        -7.6812,
+        12.6739
+      ],
+      "era_id": ""
+    },
+    "83": {
+      "id": 83,
+      "iso_a3": "GMB",
+      "name": "Gambia",
+      "centroid_lat": 13.4497,
+      "centroid_lon": -15.396,
+      "bbox": [
+        -16.8248,
+        13.0642,
+        -13.8267,
+        13.8121
+      ],
+      "era_id": ""
+    },
+    "84": {
+      "id": 84,
+      "iso_a3": "GNB",
+      "name": "Guinea-Bissau",
+      "centroid_lat": 12.064,
+      "centroid_lon": -14.9237,
+      "bbox": [
+        -16.7118,
+        10.9401,
+        -13.6735,
+        12.6799
+      ],
+      "era_id": ""
+    },
+    "85": {
+      "id": 85,
+      "iso_a3": "GNQ",
+      "name": "Eq. Guinea",
+      "centroid_lat": 1.5652,
+      "centroid_lon": 10.4705,
+      "bbox": [
+        8.4343,
+        0.9601,
+        11.3354,
+        3.7583
+      ],
+      "era_id": ""
+    },
+    "86": {
+      "id": 86,
+      "iso_a3": "GRC",
+      "name": "Greece",
+      "centroid_lat": 39.4791,
+      "centroid_lon": 22.5847,
+      "bbox": [
+        19.6465,
+        34.9345,
+        28.2318,
+        41.7438
+      ],
+      "era_id": ""
+    },
+    "87": {
+      "id": 87,
+      "iso_a3": "GRD",
+      "name": "Grenada",
+      "centroid_lat": 12.1173,
+      "centroid_lon": -61.6822,
+      "bbox": [
+        -61.7822,
+        12.0084,
+        -61.607,
+        12.237
+      ],
+      "era_id": ""
+    },
+    "88": {
+      "id": 88,
+      "iso_a3": "GRL",
+      "name": "Greenland",
+      "centroid_lat": 74.7176,
+      "centroid_lon": -41.3558,
+      "bbox": [
+        -72.8181,
+        59.8155,
+        -11.4255,
+        83.5996
+      ],
+      "era_id": ""
+    },
+    "89": {
+      "id": 89,
+      "iso_a3": "GTM",
+      "name": "Guatemala",
+      "centroid_lat": 15.694,
+      "centroid_lon": -90.3648,
+      "bbox": [
+        -92.2352,
+        13.7365,
+        -88.2283,
+        17.8164
+      ],
+      "era_id": ""
+    },
+    "90": {
+      "id": 90,
+      "iso_a3": "GUM",
+      "name": "Guam",
+      "centroid_lat": 13.4417,
+      "centroid_lon": 144.7679,
+      "bbox": [
+        144.6493,
+        13.2575,
+        144.9408,
+        13.6224
+      ],
+      "era_id": ""
+    },
+    "91": {
+      "id": 91,
+      "iso_a3": "GUY",
+      "name": "Guyana",
+      "centroid_lat": 4.7938,
+      "centroid_lon": -58.982,
+      "bbox": [
+        -61.3908,
+        1.2012,
+        -56.4828,
+        8.5493
+      ],
+      "era_id": ""
+    },
+    "92": {
+      "id": 92,
+      "iso_a3": "HKG",
+      "name": "Hong Kong",
+      "centroid_lat": 22.4392,
+      "centroid_lon": 114.1392,
+      "bbox": [
+        113.8389,
+        22.1952,
+        114.3353,
+        22.565
+      ],
+      "era_id": ""
+    },
+    "93": {
+      "id": 93,
+      "iso_a3": "HMD",
+      "name": "Heard I. and McDonald Is.",
+      "centroid_lat": -53.0872,
+      "centroid_lon": 73.5205,
+      "bbox": [
+        73.2512,
+        -53.1846,
+        73.8378,
+        -52.9663
+      ],
+      "era_id": ""
+    },
+    "94": {
+      "id": 94,
+      "iso_a3": "HND",
+      "name": "Honduras",
+      "centroid_lat": 14.8237,
+      "centroid_lon": -86.6158,
+      "bbox": [
+        -89.3626,
+        12.9792,
+        -83.1575,
+        16.514
+      ],
+      "era_id": ""
+    },
+    "95": {
+      "id": 95,
+      "iso_a3": "HRV",
+      "name": "Croatia",
+      "centroid_lat": 45.1594,
+      "centroid_lon": 16.4239,
+      "bbox": [
+        13.5172,
+        42.4329,
+        19.401,
+        46.5346
+      ],
+      "era_id": ""
+    },
+    "96": {
+      "id": 96,
+      "iso_a3": "HTI",
+      "name": "Haiti",
+      "centroid_lat": 18.9283,
+      "centroid_lon": -72.6756,
+      "bbox": [
+        -74.4781,
+        18.0392,
+        -71.6453,
+        20.0937
+      ],
+      "era_id": "objavy"
+    },
+    "97": {
+      "id": 97,
+      "iso_a3": "HUN",
+      "name": "Hungary",
+      "centroid_lat": 47.1628,
+      "centroid_lon": 19.3956,
+      "bbox": [
+        16.0931,
+        45.753,
+        22.8767,
+        48.5535
+      ],
+      "era_id": ""
+    },
+    "98": {
+      "id": 98,
+      "iso_a3": "IDN",
+      "name": "Indonesia",
+      "centroid_lat": -0.1909,
+      "centroid_lon": 114.0142,
+      "bbox": [
+        95.2066,
+        -10.9097,
+        140.9762,
+        5.907
+      ],
+      "era_id": ""
+    },
+    "99": {
+      "id": 99,
+      "iso_a3": "IMN",
+      "name": "Isle of Man",
+      "centroid_lat": 54.2242,
+      "centroid_lon": -4.5387,
+      "bbox": [
+        -4.7854,
+        54.0587,
+        -4.338,
+        54.4072
+      ],
+      "era_id": ""
+    },
+    "100": {
+      "id": 100,
+      "iso_a3": "IND",
+      "name": "India",
+      "centroid_lat": 22.9091,
+      "centroid_lon": 79.5856,
+      "bbox": [
+        68.165,
+        6.7487,
+        97.3436,
+        35.4959
+      ],
+      "era_id": ""
+    },
+    "101": {
+      "id": 101,
+      "iso_a3": "IOA",
+      "name": "Indian Ocean Ter.",
+      "centroid_lat": -10.4927,
+      "centroid_lon": 105.6624,
+      "bbox": [
+        96.8259,
+        -12.1998,
+        105.7254,
+        -10.4307
+      ],
+      "era_id": ""
+    },
+    "102": {
+      "id": 102,
+      "iso_a3": "IOT",
+      "name": "Br. Indian Ocean Ter.",
+      "centroid_lat": -7.3306,
+      "centroid_lon": 72.4454,
+      "bbox": [
+        72.3497,
+        -7.4354,
+        72.4985,
+        -7.2204
+      ],
+      "era_id": ""
+    },
+    "103": {
+      "id": 103,
+      "iso_a3": "IRL",
+      "name": "Ireland",
+      "centroid_lat": 53.174,
+      "centroid_lon": -8.1345,
+      "bbox": [
+        -10.3902,
+        51.4737,
+        -6.0274,
+        55.3658
+      ],
+      "era_id": ""
+    },
+    "104": {
+      "id": 104,
+      "iso_a3": "IRN",
+      "name": "Iran",
+      "centroid_lat": 32.5797,
+      "centroid_lon": 54.2728,
+      "bbox": [
+        44.0232,
+        25.1021,
+        63.3052,
+        39.7686
+      ],
+      "era_id": ""
+    },
+    "105": {
+      "id": 105,
+      "iso_a3": "IRQ",
+      "name": "Iraq",
+      "centroid_lat": 33.0397,
+      "centroid_lon": 43.7435,
+      "bbox": [
+        38.7735,
+        29.0637,
+        48.5465,
+        37.3719
+      ],
+      "era_id": ""
+    },
+    "106": {
+      "id": 106,
+      "iso_a3": "ISL",
+      "name": "Iceland",
+      "centroid_lat": 64.9958,
+      "centroid_lon": -18.574,
+      "bbox": [
+        -24.4757,
+        63.4067,
+        -13.5561,
+        66.5261
+      ],
+      "era_id": ""
+    },
+    "107": {
+      "id": 107,
+      "iso_a3": "ISR",
+      "name": "Israel",
+      "centroid_lat": 31.4426,
+      "centroid_lon": 34.9953,
+      "bbox": [
+        34.2453,
+        29.4773,
+        35.888,
+        33.4157
+      ],
+      "era_id": ""
+    },
+    "108": {
+      "id": 108,
+      "iso_a3": "ITA",
+      "name": "Italy",
+      "centroid_lat": 43.5295,
+      "centroid_lon": 12.1488,
+      "bbox": [
+        6.6277,
+        36.6878,
+        18.4858,
+        47.0821
+      ],
+      "era_id": "rim"
+    },
+    "109": {
+      "id": 109,
+      "iso_a3": "JAM",
+      "name": "Jamaica",
+      "centroid_lat": 18.1569,
+      "centroid_lon": -77.3148,
+      "bbox": [
+        -78.3395,
+        17.7149,
+        -76.2108,
+        18.5222
+      ],
+      "era_id": "objavy"
+    },
+    "110": {
+      "id": 110,
+      "iso_a3": "JEY",
+      "name": "Jersey",
+      "centroid_lat": 49.2184,
+      "centroid_lon": -2.1269,
+      "bbox": [
+        -2.2358,
+        49.1698,
+        -2.0099,
+        49.2664
+      ],
+      "era_id": ""
+    },
+    "111": {
+      "id": 111,
+      "iso_a3": "JOR",
+      "name": "Jordan",
+      "centroid_lat": 31.2458,
+      "centroid_lon": 36.7714,
+      "bbox": [
+        34.9508,
+        29.1905,
+        39.2928,
+        33.3722
+      ],
+      "era_id": ""
+    },
+    "112": {
+      "id": 112,
+      "iso_a3": "JPN",
+      "name": "Japan",
+      "centroid_lat": 36.6501,
+      "centroid_lon": 137.9854,
+      "bbox": [
+        123.6798,
+        24.2661,
+        145.833,
+        45.5095
+      ],
+      "era_id": ""
+    },
+    "113": {
+      "id": 113,
+      "iso_a3": "KAS",
+      "name": "Siachen Glacier",
+      "centroid_lat": 35.3924,
+      "centroid_lon": 77.1801,
+      "bbox": [
+        76.7669,
+        35.1099,
+        77.7994,
+        35.6617
+      ],
+      "era_id": ""
+    },
+    "114": {
+      "id": 114,
+      "iso_a3": "KAZ",
+      "name": "Kazakhstan",
+      "centroid_lat": 48.1572,
+      "centroid_lon": 67.2931,
+      "bbox": [
+        46.6092,
+        40.6086,
+        87.3229,
+        55.3896
+      ],
+      "era_id": ""
+    },
+    "115": {
+      "id": 115,
+      "iso_a3": "KEN",
+      "name": "Kenya",
+      "centroid_lat": 0.6005,
+      "centroid_lon": 37.7952,
+      "bbox": [
+        33.9,
+        -4.6924,
+        41.884,
+        5.4923
+      ],
+      "era_id": ""
+    },
+    "116": {
+      "id": 116,
+      "iso_a3": "KGZ",
+      "name": "Kyrgyzstan",
+      "centroid_lat": 41.4581,
+      "centroid_lon": 74.5321,
+      "bbox": [
+        69.2291,
+        39.2075,
+        80.2462,
+        43.2404
+      ],
+      "era_id": ""
+    },
+    "117": {
+      "id": 117,
+      "iso_a3": "KHM",
+      "name": "Cambodia",
+      "centroid_lat": 12.721,
+      "centroid_lon": 104.9079,
+      "bbox": [
+        102.3197,
+        10.4112,
+        107.6055,
+        14.7051
+      ],
+      "era_id": ""
+    },
+    "118": {
+      "id": 118,
+      "iso_a3": "KIR",
+      "name": "Kiribati",
+      "centroid_lat": 1.8544,
+      "centroid_lon": -157.3742,
+      "bbox": [
+        -174.5408,
+        -11.4568,
+        174.7789,
+        3.9235
+      ],
+      "era_id": ""
+    },
+    "119": {
+      "id": 119,
+      "iso_a3": "KNA",
+      "name": "St. Kitts and Nevis",
+      "centroid_lat": 17.3269,
+      "centroid_lon": -62.7476,
+      "bbox": [
+        -62.8405,
+        17.1006,
+        -62.5322,
+        17.4026
+      ],
+      "era_id": ""
+    },
+    "120": {
+      "id": 120,
+      "iso_a3": "KOR",
+      "name": "South Korea",
+      "centroid_lat": 36.4607,
+      "centroid_lon": 127.8709,
+      "bbox": [
+        126.0075,
+        33.2015,
+        130.9343,
+        38.6234
+      ],
+      "era_id": ""
+    },
+    "121": {
+      "id": 121,
+      "iso_a3": "KOS",
+      "name": "Kosovo",
+      "centroid_lat": 42.5708,
+      "centroid_lon": 20.8725,
+      "bbox": [
+        20.0295,
+        41.8538,
+        21.7529,
+        43.2611
+      ],
+      "era_id": ""
+    },
+    "122": {
+      "id": 122,
+      "iso_a3": "KWT",
+      "name": "Kuwait",
+      "centroid_lat": 29.3167,
+      "centroid_lon": 47.5618,
+      "bbox": [
+        46.5314,
+        28.5332,
+        48.4425,
+        30.0973
+      ],
+      "era_id": ""
+    },
+    "123": {
+      "id": 123,
+      "iso_a3": "LAO",
+      "name": "Laos",
+      "centroid_lat": 18.5022,
+      "centroid_lon": 103.7377,
+      "bbox": [
+        100.1149,
+        13.9212,
+        107.6531,
+        22.4953
+      ],
+      "era_id": ""
+    },
+    "124": {
+      "id": 124,
+      "iso_a3": "LBN",
+      "name": "Lebanon",
+      "centroid_lat": 33.9231,
+      "centroid_lon": 35.8802,
+      "bbox": [
+        35.1086,
+        33.0757,
+        36.585,
+        34.6787
+      ],
+      "era_id": ""
+    },
+    "125": {
+      "id": 125,
+      "iso_a3": "LBR",
+      "name": "Liberia",
+      "centroid_lat": 6.4528,
+      "centroid_lon": -9.3221,
+      "bbox": [
+        -11.5075,
+        4.3513,
+        -7.3999,
+        8.5377
+      ],
+      "era_id": ""
+    },
+    "126": {
+      "id": 126,
+      "iso_a3": "LBY",
+      "name": "Libya",
+      "centroid_lat": 27.0309,
+      "centroid_lon": 18.0087,
+      "bbox": [
+        9.3103,
+        19.4966,
+        25.1505,
+        33.1819
+      ],
+      "era_id": ""
+    },
+    "127": {
+      "id": 127,
+      "iso_a3": "LCA",
+      "name": "Saint Lucia",
+      "centroid_lat": 13.8948,
+      "centroid_lon": -60.9697,
+      "bbox": [
+        -61.0731,
+        13.7176,
+        -60.8868,
+        14.0934
+      ],
+      "era_id": ""
+    },
+    "128": {
+      "id": 128,
+      "iso_a3": "LIE",
+      "name": "Liechtenstein",
+      "centroid_lat": 47.1367,
+      "centroid_lon": 9.5357,
+      "bbox": [
+        9.4795,
+        47.0574,
+        9.6105,
+        47.2708
+      ],
+      "era_id": ""
+    },
+    "129": {
+      "id": 129,
+      "iso_a3": "LKA",
+      "name": "Sri Lanka",
+      "centroid_lat": 7.6086,
+      "centroid_lon": 80.703,
+      "bbox": [
+        79.7078,
+        5.9494,
+        81.877,
+        9.8127
+      ],
+      "era_id": ""
+    },
+    "130": {
+      "id": 130,
+      "iso_a3": "LSO",
+      "name": "Lesotho",
+      "centroid_lat": -29.58,
+      "centroid_lon": 28.2272,
+      "bbox": [
+        27.0518,
+        -30.6423,
+        29.3907,
+        -28.5817
+      ],
+      "era_id": ""
+    },
+    "131": {
+      "id": 131,
+      "iso_a3": "LTU",
+      "name": "Lithuania",
+      "centroid_lat": 55.326,
+      "centroid_lon": 23.8919,
+      "bbox": [
+        20.8998,
+        53.893,
+        26.7757,
+        56.4112
+      ],
+      "era_id": ""
+    },
+    "132": {
+      "id": 132,
+      "iso_a3": "LUX",
+      "name": "Luxembourg",
+      "centroid_lat": 49.7673,
+      "centroid_lon": 6.0718,
+      "bbox": [
+        5.725,
+        49.4455,
+        6.4938,
+        50.1672
+      ],
+      "era_id": ""
+    },
+    "133": {
+      "id": 133,
+      "iso_a3": "LVA",
+      "name": "Latvia",
+      "centroid_lat": 56.8509,
+      "centroid_lon": 24.9124,
+      "bbox": [
+        21.0149,
+        55.6675,
+        28.2021,
+        58.0634
+      ],
+      "era_id": ""
+    },
+    "134": {
+      "id": 134,
+      "iso_a3": "MAC",
+      "name": "Macao",
+      "centroid_lat": 22.2231,
+      "centroid_lon": 113.5093,
+      "bbox": [
+        113.4789,
+        22.1956,
+        113.5481,
+        22.2459
+      ],
+      "era_id": ""
+    },
+    "135": {
+      "id": 135,
+      "iso_a3": "MAF",
+      "name": "St-Martin",
+      "centroid_lat": 18.0889,
+      "centroid_lon": -63.0597,
+      "bbox": [
+        -63.123,
+        18.0689,
+        -63.0094,
+        18.1153
+      ],
+      "era_id": ""
+    },
+    "136": {
+      "id": 136,
+      "iso_a3": "MAR",
+      "name": "Morocco",
+      "centroid_lat": 29.8376,
+      "centroid_lon": -8.4562,
+      "bbox": [
+        -17.0031,
+        21.4207,
+        -1.0655,
+        35.9299
+      ],
+      "era_id": ""
+    },
+    "137": {
+      "id": 137,
+      "iso_a3": "MCO",
+      "name": "Monaco",
+      "centroid_lat": 43.7527,
+      "centroid_lon": 7.4063,
+      "bbox": [
+        7.3777,
+        43.7317,
+        7.4387,
+        43.7709
+      ],
+      "era_id": ""
+    },
+    "138": {
+      "id": 138,
+      "iso_a3": "MDA",
+      "name": "Moldova",
+      "centroid_lat": 47.195,
+      "centroid_lon": 28.4567,
+      "bbox": [
+        26.6189,
+        45.4504,
+        30.1311,
+        48.4777
+      ],
+      "era_id": ""
+    },
+    "139": {
+      "id": 139,
+      "iso_a3": "MDG",
+      "name": "Madagascar",
+      "centroid_lat": -19.3753,
+      "centroid_lon": 46.7031,
+      "bbox": [
+        43.2571,
+        -25.5705,
+        50.4827,
+        -12.0796
+      ],
+      "era_id": ""
+    },
+    "140": {
+      "id": 140,
+      "iso_a3": "MDV",
+      "name": "Maldives",
+      "centroid_lat": 3.2607,
+      "centroid_lon": 73.4109,
+      "bbox": [
+        73.382,
+        3.2294,
+        73.5283,
+        4.2477
+      ],
+      "era_id": ""
+    },
+    "141": {
+      "id": 141,
+      "iso_a3": "MEX",
+      "name": "Mexico",
+      "centroid_lat": 23.941,
+      "centroid_lon": -102.5051,
+      "bbox": [
+        -118.4014,
+        14.5454,
+        -86.6963,
+        32.7153
+      ],
+      "era_id": ""
+    },
+    "142": {
+      "id": 142,
+      "iso_a3": "MHL",
+      "name": "Marshall Is.",
+      "centroid_lat": 7.1059,
+      "centroid_lon": 171.1864,
+      "bbox": [
+        166.8447,
+        5.7998,
+        171.7568,
+        11.1687
+      ],
+      "era_id": ""
+    },
+    "143": {
+      "id": 143,
+      "iso_a3": "MKD",
+      "name": "North Macedonia",
+      "centroid_lat": 41.5953,
+      "centroid_lon": 21.6821,
+      "bbox": [
+        20.4486,
+        40.8499,
+        23.0057,
+        42.3582
+      ],
+      "era_id": ""
+    },
+    "144": {
+      "id": 144,
+      "iso_a3": "MLI",
+      "name": "Mali",
+      "centroid_lat": 17.3458,
+      "centroid_lon": -3.5427,
+      "bbox": [
+        -12.2806,
+        10.1433,
+        4.2347,
+        24.9956
+      ],
+      "era_id": ""
+    },
+    "145": {
+      "id": 145,
+      "iso_a3": "MLT",
+      "name": "Malta",
+      "centroid_lat": 35.89,
+      "centroid_lon": 14.4433,
+      "bbox": [
+        14.1804,
+        35.8202,
+        14.5662,
+        36.0758
+      ],
+      "era_id": ""
+    },
+    "146": {
+      "id": 146,
+      "iso_a3": "MMR",
+      "name": "Myanmar",
+      "centroid_lat": 21.2215,
+      "centroid_lon": 96.4886,
+      "bbox": [
+        92.1796,
+        9.8754,
+        101.1473,
+        28.517
+      ],
+      "era_id": ""
+    },
+    "147": {
+      "id": 147,
+      "iso_a3": "MNE",
+      "name": "Montenegro",
+      "centroid_lat": 42.7889,
+      "centroid_lon": 19.2388,
+      "bbox": [
+        18.4363,
+        41.8691,
+        20.3477,
+        43.5423
+      ],
+      "era_id": ""
+    },
+    "148": {
+      "id": 148,
+      "iso_a3": "MNG",
+      "name": "Mongolia",
+      "centroid_lat": 46.8268,
+      "centroid_lon": 103.053,
+      "bbox": [
+        87.7432,
+        41.5955,
+        119.8979,
+        52.1173
+      ],
+      "era_id": ""
+    },
+    "149": {
+      "id": 149,
+      "iso_a3": "MNP",
+      "name": "N. Mariana Is.",
+      "centroid_lat": 15.1809,
+      "centroid_lon": 145.7437,
+      "bbox": [
+        145.1521,
+        14.1113,
+        145.8354,
+        18.8068
+      ],
+      "era_id": ""
+    },
+    "150": {
+      "id": 150,
+      "iso_a3": "MOZ",
+      "name": "Mozambique",
+      "centroid_lat": -17.2726,
+      "centroid_lon": 35.5335,
+      "bbox": [
+        30.2218,
+        -26.8616,
+        40.8445,
+        -10.4644
+      ],
+      "era_id": ""
+    },
+    "151": {
+      "id": 151,
+      "iso_a3": "MRT",
+      "name": "Mauritania",
+      "centroid_lat": 20.2575,
+      "centroid_lon": -10.3467,
+      "bbox": [
+        -17.064,
+        14.7454,
+        -4.8226,
+        27.2859
+      ],
+      "era_id": ""
+    },
+    "152": {
+      "id": 152,
+      "iso_a3": "MSR",
+      "name": "Montserrat",
+      "centroid_lat": 16.7394,
+      "centroid_lon": -62.1852,
+      "bbox": [
+        -62.223,
+        16.6812,
+        -62.1484,
+        16.8096
+      ],
+      "era_id": ""
+    },
+    "153": {
+      "id": 153,
+      "iso_a3": "MUS",
+      "name": "Mauritius",
+      "centroid_lat": -20.2777,
+      "centroid_lon": 57.5712,
+      "bbox": [
+        57.3177,
+        -20.5132,
+        57.792,
+        -19.9899
+      ],
+      "era_id": ""
+    },
+    "154": {
+      "id": 154,
+      "iso_a3": "MWI",
+      "name": "Malawi",
+      "centroid_lat": -13.2199,
+      "centroid_lon": 34.2888,
+      "bbox": [
+        32.6704,
+        -17.1311,
+        35.8928,
+        -9.395
+      ],
+      "era_id": ""
+    },
+    "155": {
+      "id": 155,
+      "iso_a3": "MYS",
+      "name": "Malaysia",
+      "centroid_lat": 3.6153,
+      "centroid_lon": 114.7238,
+      "bbox": [
+        99.6463,
+        0.862,
+        119.2663,
+        7.3517
+      ],
+      "era_id": ""
+    },
+    "156": {
+      "id": 156,
+      "iso_a3": "NAM",
+      "name": "Namibia",
+      "centroid_lat": -22.1303,
+      "centroid_lon": 17.2096,
+      "bbox": [
+        11.7217,
+        -28.9388,
+        25.2588,
+        -16.9677
+      ],
+      "era_id": ""
+    },
+    "157": {
+      "id": 157,
+      "iso_a3": "NCL",
+      "name": "New Caledonia",
+      "centroid_lat": -21.3252,
+      "centroid_lon": 165.4867,
+      "bbox": [
+        159.9282,
+        -22.6611,
+        168.1391,
+        -19.1146
+      ],
+      "era_id": ""
+    },
+    "158": {
+      "id": 158,
+      "iso_a3": "NER",
+      "name": "Niger",
+      "centroid_lat": 17.4191,
+      "centroid_lon": 9.3855,
+      "bbox": [
+        0.1639,
+        11.6963,
+        15.9632,
+        23.5179
+      ],
+      "era_id": ""
+    },
+    "159": {
+      "id": 159,
+      "iso_a3": "NFK",
+      "name": "Norfolk Island",
+      "centroid_lat": -29.0515,
+      "centroid_lon": 167.9492,
+      "bbox": [
+        167.9062,
+        -29.0963,
+        167.9904,
+        -29.014
+      ],
+      "era_id": ""
+    },
+    "160": {
+      "id": 160,
+      "iso_a3": "NGA",
+      "name": "Nigeria",
+      "centroid_lat": 9.5951,
+      "centroid_lon": 8.0896,
+      "bbox": [
+        2.686,
+        4.2774,
+        14.6271,
+        13.8729
+      ],
+      "era_id": ""
+    },
+    "161": {
+      "id": 161,
+      "iso_a3": "NIC",
+      "name": "Nicaragua",
+      "centroid_lat": 12.8471,
+      "centroid_lon": -85.0305,
+      "bbox": [
+        -87.6702,
+        10.7354,
+        -83.1575,
+        15.0081
+      ],
+      "era_id": ""
+    },
+    "162": {
+      "id": 162,
+      "iso_a3": "NIU",
+      "name": "Niue",
+      "centroid_lat": -19.0495,
+      "centroid_lon": -169.8699,
+      "bbox": [
+        -169.9483,
+        -19.1379,
+        -169.7934,
+        -18.966
+      ],
+      "era_id": ""
+    },
+    "163": {
+      "id": 163,
+      "iso_a3": "NLD",
+      "name": "Netherlands",
+      "centroid_lat": 52.2822,
+      "centroid_lon": 5.6421,
+      "bbox": [
+        -68.3711,
+        12.0321,
+        7.1973,
+        53.6255
+      ],
+      "era_id": ""
+    },
+    "164": {
+      "id": 164,
+      "iso_a3": "NOR",
+      "name": "Norway",
+      "centroid_lat": 64.2378,
+      "centroid_lon": 13.9084,
+      "bbox": [
+        -9.0989,
+        58.0209,
+        33.6293,
+        80.4778
+      ],
+      "era_id": ""
+    },
+    "165": {
+      "id": 165,
+      "iso_a3": "NPL",
+      "name": "Nepal",
+      "centroid_lat": 28.2489,
+      "centroid_lon": 83.9158,
+      "bbox": [
+        80.0517,
+        26.3603,
+        88.1615,
+        30.3875
+      ],
+      "era_id": ""
+    },
+    "166": {
+      "id": 166,
+      "iso_a3": "NRU",
+      "name": "Nauru",
+      "centroid_lat": -0.5191,
+      "centroid_lon": 166.9326,
+      "bbox": [
+        166.907,
+        -0.5508,
+        166.9584,
+        -0.4894
+      ],
+      "era_id": ""
+    },
+    "167": {
+      "id": 167,
+      "iso_a3": "NZL",
+      "name": "New Zealand",
+      "centroid_lat": -43.9734,
+      "centroid_lon": 170.5283,
+      "bbox": [
+        -176.8477,
+        -52.5703,
+        178.5362,
+        -8.5465
+      ],
+      "era_id": ""
+    },
+    "168": {
+      "id": 168,
+      "iso_a3": "OMN",
+      "name": "Oman",
+      "centroid_lat": 20.5754,
+      "centroid_lon": 56.0854,
+      "bbox": [
+        51.9776,
+        16.6484,
+        59.8375,
+        26.3563
+      ],
+      "era_id": ""
+    },
+    "169": {
+      "id": 169,
+      "iso_a3": "PAK",
+      "name": "Pakistan",
+      "centroid_lat": 29.9498,
+      "centroid_lon": 69.3396,
+      "bbox": [
+        60.8434,
+        23.7534,
+        77.0486,
+        37.0367
+      ],
+      "era_id": ""
+    },
+    "170": {
+      "id": 170,
+      "iso_a3": "PAN",
+      "name": "Panama",
+      "centroid_lat": 8.5243,
+      "centroid_lon": -80.1116,
+      "bbox": [
+        -83.0273,
+        7.2201,
+        -77.196,
+        9.5979
+      ],
+      "era_id": ""
+    },
+    "171": {
+      "id": 171,
+      "iso_a3": "PCN",
+      "name": "Pitcairn Is.",
+      "centroid_lat": -24.365,
+      "centroid_lon": -128.317,
+      "bbox": [
+        -128.3502,
+        -24.4126,
+        -128.2901,
+        -24.3232
+      ],
+      "era_id": ""
+    },
+    "172": {
+      "id": 172,
+      "iso_a3": "PER",
+      "name": "Peru",
+      "centroid_lat": -9.1528,
+      "centroid_lon": -74.3824,
+      "bbox": [
+        -81.3366,
+        -18.3456,
+        -68.6853,
+        -0.0417
+      ],
+      "era_id": ""
+    },
+    "173": {
+      "id": 173,
+      "iso_a3": "PHL",
+      "name": "Philippines",
+      "centroid_lat": 15.9569,
+      "centroid_lon": 121.4155,
+      "bbox": [
+        116.9695,
+        5.0602,
+        126.5934,
+        20.8413
+      ],
+      "era_id": ""
+    },
+    "174": {
+      "id": 174,
+      "iso_a3": "PLW",
+      "name": "Palau",
+      "centroid_lat": 7.513,
+      "centroid_lon": 134.5805,
+      "bbox": [
+        131.135,
+        3.0219,
+        134.6596,
+        7.7121
+      ],
+      "era_id": ""
+    },
+    "175": {
+      "id": 175,
+      "iso_a3": "PNG",
+      "name": "Papua New Guinea",
+      "centroid_lat": -6.6056,
+      "centroid_lon": 144.2441,
+      "bbox": [
+        140.8623,
+        -11.6306,
+        155.9576,
+        -1.3532
+      ],
+      "era_id": ""
+    },
+    "176": {
+      "id": 176,
+      "iso_a3": "POL",
+      "name": "Poland",
+      "centroid_lat": 52.1276,
+      "centroid_lon": 19.3901,
+      "bbox": [
+        14.1286,
+        49.0208,
+        24.1058,
+        54.8382
+      ],
+      "era_id": ""
+    },
+    "177": {
+      "id": 177,
+      "iso_a3": "PRI",
+      "name": "Puerto Rico",
+      "centroid_lat": 18.2304,
+      "centroid_lon": -66.4821,
+      "bbox": [
+        -67.9371,
+        17.9473,
+        -65.2949,
+        18.5222
+      ],
+      "era_id": ""
+    },
+    "178": {
+      "id": 178,
+      "iso_a3": "PRK",
+      "name": "North Korea",
+      "centroid_lat": 40.1537,
+      "centroid_lon": 127.1933,
+      "bbox": [
+        124.3486,
+        37.719,
+        130.6873,
+        42.9981
+      ],
+      "era_id": ""
+    },
+    "179": {
+      "id": 179,
+      "iso_a3": "PRT",
+      "name": "Portugal",
+      "centroid_lat": 39.6774,
+      "centroid_lon": -7.9776,
+      "bbox": [
+        -31.283,
+        32.6483,
+        -6.2125,
+        42.1374
+      ],
+      "era_id": ""
+    },
+    "180": {
+      "id": 180,
+      "iso_a3": "PRY",
+      "name": "Paraguay",
+      "centroid_lat": -23.2282,
+      "centroid_lon": -58.4001,
+      "bbox": [
+        -62.651,
+        -27.5538,
+        -54.2418,
+        -19.2862
+      ],
+      "era_id": ""
+    },
+    "181": {
+      "id": 181,
+      "iso_a3": "PSE",
+      "name": "Palestine",
+      "centroid_lat": 31.948,
+      "centroid_lon": 35.2478,
+      "bbox": [
+        34.1981,
+        31.2083,
+        35.5721,
+        32.5344
+      ],
+      "era_id": ""
+    },
+    "182": {
+      "id": 182,
+      "iso_a3": "PYF",
+      "name": "Fr. Polynesia",
+      "centroid_lat": -17.6633,
+      "centroid_lon": -149.4202,
+      "bbox": [
+        -151.5124,
+        -20.8759,
+        -136.2939,
+        -8.7815
+      ],
+      "era_id": ""
+    },
+    "183": {
+      "id": 183,
+      "iso_a3": "QAT",
+      "name": "Qatar",
+      "centroid_lat": 25.306,
+      "centroid_lon": 51.1848,
+      "bbox": [
+        50.7546,
+        24.5646,
+        51.6089,
+        26.1533
+      ],
+      "era_id": ""
+    },
+    "184": {
+      "id": 184,
+      "iso_a3": "ROU",
+      "name": "Romania",
+      "centroid_lat": 45.8524,
+      "centroid_lon": 24.9729,
+      "bbox": [
+        20.2418,
+        43.6708,
+        29.7059,
+        48.2635
+      ],
+      "era_id": ""
+    },
+    "185": {
+      "id": 185,
+      "iso_a3": "RUS",
+      "name": "Russia",
+      "centroid_lat": 61.6615,
+      "centroid_lon": 99.0624,
+      "bbox": [
+        -180.0,
+        41.1993,
+        180.0,
+        81.8542
+      ],
+      "era_id": ""
+    },
+    "186": {
+      "id": 186,
+      "iso_a3": "RWA",
+      "name": "Rwanda",
+      "centroid_lat": -1.9903,
+      "centroid_lon": 29.9199,
+      "bbox": [
+        28.8576,
+        -2.8086,
+        30.8766,
+        -1.0631
+      ],
+      "era_id": ""
+    },
+    "187": {
+      "id": 187,
+      "iso_a3": "SAU",
+      "name": "Saudi Arabia",
+      "centroid_lat": 24.1247,
+      "centroid_lon": 44.5389,
+      "bbox": [
+        34.6162,
+        16.3718,
+        55.641,
+        32.1245
+      ],
+      "era_id": ""
+    },
+    "188": {
+      "id": 188,
+      "iso_a3": "SDN",
+      "name": "Sudan",
+      "centroid_lat": 15.9904,
+      "centroid_lon": 29.9405,
+      "bbox": [
+        21.8253,
+        8.6656,
+        38.6095,
+        22.2024
+      ],
+      "era_id": ""
+    },
+    "189": {
+      "id": 189,
+      "iso_a3": "SEN",
+      "name": "Senegal",
+      "centroid_lat": 14.3662,
+      "centroid_lon": -14.4735,
+      "bbox": [
+        -17.5356,
+        12.328,
+        -11.3824,
+        16.6789
+      ],
+      "era_id": ""
+    },
+    "190": {
+      "id": 190,
+      "iso_a3": "SGP",
+      "name": "Singapore",
+      "centroid_lat": 1.3588,
+      "centroid_lon": 103.8173,
+      "bbox": [
+        103.6502,
+        1.2654,
+        103.9964,
+        1.4471
+      ],
+      "era_id": ""
+    },
+    "191": {
+      "id": 191,
+      "iso_a3": "SGS",
+      "name": "S. Geo. and the Is.",
+      "centroid_lat": -54.3644,
+      "centroid_lon": -36.689,
+      "bbox": [
+        -38.0174,
+        -58.4923,
+        -26.2599,
+        -53.9841
+      ],
+      "era_id": ""
+    },
+    "192": {
+      "id": 192,
+      "iso_a3": "SHN",
+      "name": "Saint Helena",
+      "centroid_lat": -15.9589,
+      "centroid_lon": -5.7162,
+      "bbox": [
+        -14.4149,
+        -16.004,
+        -5.6597,
+        -7.8826
+      ],
+      "era_id": ""
+    },
+    "193": {
+      "id": 193,
+      "iso_a3": "SLB",
+      "name": "Solomon Is.",
+      "centroid_lat": -9.6244,
+      "centroid_lon": 160.1689,
+      "bbox": [
+        155.6775,
+        -11.8322,
+        166.9292,
+        -6.6089
+      ],
+      "era_id": ""
+    },
+    "194": {
+      "id": 194,
+      "iso_a3": "SLE",
+      "name": "Sierra Leone",
+      "centroid_lat": 8.572,
+      "centroid_lon": -11.7851,
+      "bbox": [
+        -13.2927,
+        6.9065,
+        -10.2832,
+        9.9965
+      ],
+      "era_id": ""
+    },
+    "195": {
+      "id": 195,
+      "iso_a3": "SLV",
+      "name": "El Salvador",
+      "centroid_lat": 13.7394,
+      "centroid_lon": -88.8716,
+      "bbox": [
+        -90.1059,
+        13.164,
+        -87.7153,
+        14.4311
+      ],
+      "era_id": ""
+    },
+    "196": {
+      "id": 196,
+      "iso_a3": "SMR",
+      "name": "San Marino",
+      "centroid_lat": 43.9419,
+      "centroid_lon": 12.4592,
+      "bbox": [
+        12.3969,
+        43.8941,
+        12.5146,
+        43.9897
+      ],
+      "era_id": ""
+    },
+    "197": {
+      "id": 197,
+      "iso_a3": "SOL",
+      "name": "Somaliland",
+      "centroid_lat": 9.7335,
+      "centroid_lon": 46.252,
+      "bbox": [
+        42.6564,
+        7.9971,
+        48.9386,
+        11.4998
+      ],
+      "era_id": ""
+    },
+    "198": {
+      "id": 198,
+      "iso_a3": "SOM",
+      "name": "Somalia",
+      "centroid_lat": 4.7506,
+      "centroid_lon": 45.7071,
+      "bbox": [
+        40.9645,
+        -1.6953,
+        51.3902,
+        11.9837
+      ],
+      "era_id": ""
+    },
+    "199": {
+      "id": 199,
+      "iso_a3": "SPM",
+      "name": "St. Pierre and Miquelon",
+      "centroid_lat": 46.9461,
+      "centroid_lon": -56.327,
+      "bbox": [
+        -56.3869,
+        46.7528,
+        -56.1374,
+        47.099
+      ],
+      "era_id": ""
+    },
+    "200": {
+      "id": 200,
+      "iso_a3": "SRB",
+      "name": "Serbia",
+      "centroid_lat": 44.2215,
+      "centroid_lon": 20.7896,
+      "bbox": [
+        18.8391,
+        42.2421,
+        22.9769,
+        46.1692
+      ],
+      "era_id": ""
+    },
+    "201": {
+      "id": 201,
+      "iso_a3": "SSD",
+      "name": "S. Sudan",
+      "centroid_lat": 7.3088,
+      "centroid_lon": 30.2479,
+      "bbox": [
+        24.1474,
+        3.4907,
+        35.2684,
+        12.2231
+      ],
+      "era_id": ""
+    },
+    "202": {
+      "id": 202,
+      "iso_a3": "STP",
+      "name": "São Tomé and Principe",
+      "centroid_lat": 0.2381,
+      "centroid_lon": 6.6066,
+      "bbox": [
+        6.4682,
+        0.0474,
+        7.4523,
+        1.6991
+      ],
+      "era_id": ""
+    },
+    "203": {
+      "id": 203,
+      "iso_a3": "SUR",
+      "name": "Suriname",
+      "centroid_lat": 4.1306,
+      "centroid_lon": -55.9123,
+      "bbox": [
+        -58.0545,
+        1.8422,
+        -53.9905,
+        5.9935
+      ],
+      "era_id": ""
+    },
+    "204": {
+      "id": 204,
+      "iso_a3": "SVK",
+      "name": "Slovakia",
+      "centroid_lat": 48.7055,
+      "centroid_lon": 19.4791,
+      "bbox": [
+        16.8627,
+        47.7634,
+        22.5387,
+        49.5977
+      ],
+      "era_id": ""
+    },
+    "205": {
+      "id": 205,
+      "iso_a3": "SVN",
+      "name": "Slovenia",
+      "centroid_lat": 46.1155,
+      "centroid_lon": 14.8044,
+      "bbox": [
+        13.3782,
+        45.4284,
+        16.5162,
+        46.8633
+      ],
+      "era_id": ""
+    },
+    "206": {
+      "id": 206,
+      "iso_a3": "SWE",
+      "name": "Sweden",
+      "centroid_lat": 62.8252,
+      "centroid_lon": 16.735,
+      "bbox": [
+        11.1472,
+        55.3464,
+        24.1555,
+        69.0369
+      ],
+      "era_id": ""
+    },
+    "207": {
+      "id": 207,
+      "iso_a3": "SWZ",
+      "name": "eSwatini",
+      "centroid_lat": -26.5584,
+      "centroid_lon": 31.4819,
+      "bbox": [
+        30.7875,
+        -27.31,
+        32.1129,
+        -25.743
+      ],
+      "era_id": ""
+    },
+    "208": {
+      "id": 208,
+      "iso_a3": "SXM",
+      "name": "Sint Maarten",
+      "centroid_lat": 18.0508,
+      "centroid_lon": -63.0571,
+      "bbox": [
+        -63.1247,
+        18.0192,
+        -63.0112,
+        18.0689
+      ],
+      "era_id": ""
+    },
+    "209": {
+      "id": 209,
+      "iso_a3": "SYC",
+      "name": "Seychelles",
+      "centroid_lat": -4.661,
+      "centroid_lon": 55.476,
+      "bbox": [
+        55.3834,
+        -4.7855,
+        55.543,
+        -4.5588
+      ],
+      "era_id": ""
+    },
+    "210": {
+      "id": 210,
+      "iso_a3": "SYR",
+      "name": "Syria",
+      "centroid_lat": 35.0232,
+      "centroid_lon": 38.5046,
+      "bbox": [
+        35.7645,
+        32.3173,
+        42.3591,
+        37.2973
+      ],
+      "era_id": ""
+    },
+    "211": {
+      "id": 211,
+      "iso_a3": "TCA",
+      "name": "Turks and Caicos Is.",
+      "centroid_lat": 21.8117,
+      "centroid_lon": -71.7414,
+      "bbox": [
+        -72.3424,
+        21.7517,
+        -71.6369,
+        21.9519
+      ],
+      "era_id": ""
+    },
+    "212": {
+      "id": 212,
+      "iso_a3": "TCD",
+      "name": "Chad",
+      "centroid_lat": 15.3333,
+      "centroid_lon": 18.6449,
+      "bbox": [
+        13.4482,
+        7.4753,
+        23.9834,
+        23.4452
+      ],
+      "era_id": ""
+    },
+    "213": {
+      "id": 213,
+      "iso_a3": "TGO",
+      "name": "Togo",
+      "centroid_lat": 8.5253,
+      "centroid_lon": 0.9623,
+      "bbox": [
+        -0.0902,
+        6.0894,
+        1.7779,
+        11.1156
+      ],
+      "era_id": ""
+    },
+    "214": {
+      "id": 214,
+      "iso_a3": "THA",
+      "name": "Thailand",
+      "centroid_lat": 15.1342,
+      "centroid_lon": 101.0064,
+      "bbox": [
+        97.3739,
+        5.6368,
+        105.641,
+        20.4244
+      ],
+      "era_id": ""
+    },
+    "215": {
+      "id": 215,
+      "iso_a3": "TJK",
+      "name": "Tajikistan",
+      "centroid_lat": 38.5286,
+      "centroid_lon": 71.0141,
+      "bbox": [
+        67.3496,
+        36.684,
+        75.1188,
+        41.0351
+      ],
+      "era_id": ""
+    },
+    "216": {
+      "id": 216,
+      "iso_a3": "TKM",
+      "name": "Turkmenistan",
+      "centroid_lat": 39.1156,
+      "centroid_lon": 59.3725,
+      "bbox": [
+        52.4938,
+        35.1708,
+        66.6293,
+        42.7785
+      ],
+      "era_id": ""
+    },
+    "217": {
+      "id": 217,
+      "iso_a3": "TLS",
+      "name": "Timor-Leste",
+      "centroid_lat": -8.8098,
+      "centroid_lon": 125.923,
+      "bbox": [
+        124.0363,
+        -9.5119,
+        127.2961,
+        -8.1399
+      ],
+      "era_id": ""
+    },
+    "218": {
+      "id": 218,
+      "iso_a3": "TON",
+      "name": "Tonga",
+      "centroid_lat": -21.1666,
+      "centroid_lon": -175.2171,
+      "bbox": [
+        -175.3624,
+        -21.4506,
+        -173.9219,
+        -18.5653
+      ],
+      "era_id": ""
+    },
+    "219": {
+      "id": 219,
+      "iso_a3": "TTO",
+      "name": "Trinidad and Tobago",
+      "centroid_lat": 10.4211,
+      "centroid_lon": -61.293,
+      "bbox": [
+        -61.9061,
+        10.0646,
+        -60.5255,
+        11.3254
+      ],
+      "era_id": ""
+    },
+    "220": {
+      "id": 220,
+      "iso_a3": "TUN",
+      "name": "Tunisia",
+      "centroid_lat": 34.1202,
+      "centroid_lon": 9.5478,
+      "bbox": [
+        7.4956,
+        30.2294,
+        11.5359,
+        37.3404
+      ],
+      "era_id": ""
+    },
+    "221": {
+      "id": 221,
+      "iso_a3": "TUR",
+      "name": "Turkey",
+      "centroid_lat": 38.9907,
+      "centroid_lon": 35.422,
+      "bbox": [
+        25.6689,
+        35.8314,
+        44.8172,
+        42.0933
+      ],
+      "era_id": ""
+    },
+    "222": {
+      "id": 222,
+      "iso_a3": "TUV",
+      "name": "Tuvalu",
+      "centroid_lat": -8.5035,
+      "centroid_lon": 179.2056,
+      "bbox": [
+        179.1957,
+        -8.535,
+        179.2166,
+        -8.4663
+      ],
+      "era_id": ""
+    },
+    "223": {
+      "id": 223,
+      "iso_a3": "TWN",
+      "name": "Taiwan",
+      "centroid_lat": 23.7519,
+      "centroid_lon": 120.9621,
+      "bbox": [
+        118.2873,
+        21.925,
+        121.929,
+        25.2769
+      ],
+      "era_id": ""
+    },
+    "224": {
+      "id": 224,
+      "iso_a3": "TZA",
+      "name": "Tanzania",
+      "centroid_lat": -6.2764,
+      "centroid_lon": 34.7981,
+      "bbox": [
+        29.3234,
+        -11.7162,
+        40.4636,
+        -0.9949
+      ],
+      "era_id": ""
+    },
+    "225": {
+      "id": 225,
+      "iso_a3": "UGA",
+      "name": "Uganda",
+      "centroid_lat": 1.2747,
+      "centroid_lon": 32.3691,
+      "bbox": [
+        29.5619,
+        -1.4699,
+        34.9782,
+        4.2202
+      ],
+      "era_id": ""
+    },
+    "226": {
+      "id": 226,
+      "iso_a3": "UKR",
+      "name": "Ukraine",
+      "centroid_lat": 49.1597,
+      "centroid_lon": 31.2527,
+      "bbox": [
+        22.1318,
+        45.2341,
+        40.1283,
+        52.3536
+      ],
+      "era_id": "prehistoric_placeholder"
+    },
+    "227": {
+      "id": 227,
+      "iso_a3": "URY",
+      "name": "Uruguay",
+      "centroid_lat": -32.7995,
+      "centroid_lon": -56.0181,
+      "bbox": [
+        -58.4381,
+        -34.9328,
+        -53.1256,
+        -30.1011
+      ],
+      "era_id": ""
+    },
+    "228": {
+      "id": 228,
+      "iso_a3": "USA",
+      "name": "United States of America",
+      "centroid_lat": 39.5265,
+      "centroid_lon": -99.1439,
+      "bbox": [
+        -178.1945,
+        18.9639,
+        179.78,
+        71.4077
+      ],
+      "era_id": "prohibicia"
+    },
+    "229": {
+      "id": 229,
+      "iso_a3": "UZB",
+      "name": "Uzbekistan",
+      "centroid_lat": 41.7572,
+      "centroid_lon": 63.133,
+      "bbox": [
+        55.9757,
+        37.1722,
+        73.1369,
+        45.5554
+      ],
+      "era_id": ""
+    },
+    "230": {
+      "id": 230,
+      "iso_a3": "VAT",
+      "name": "Vatican",
+      "centroid_lat": 41.9018,
+      "centroid_lon": 12.4339,
+      "bbox": [
+        12.4275,
+        41.8976,
+        12.4392,
+        41.9062
+      ],
+      "era_id": ""
+    },
+    "231": {
+      "id": 231,
+      "iso_a3": "VCT",
+      "name": "St. Vin. and Gren.",
+      "centroid_lat": 13.2541,
+      "centroid_lon": -61.1958,
+      "bbox": [
+        -61.3535,
+        12.6947,
+        -61.124,
+        13.3587
+      ],
+      "era_id": ""
+    },
+    "232": {
+      "id": 232,
+      "iso_a3": "VEN",
+      "name": "Venezuela",
+      "centroid_lat": 7.1185,
+      "centroid_lon": -66.1869,
+      "bbox": [
+        -73.3662,
+        0.688,
+        -59.8289,
+        12.1779
+      ],
+      "era_id": ""
+    },
+    "233": {
+      "id": 233,
+      "iso_a3": "VGB",
+      "name": "British Virgin Is.",
+      "centroid_lat": 18.423,
+      "centroid_lon": -64.6214,
+      "bbox": [
+        -64.6951,
+        18.3991,
+        -64.2736,
+        18.7527
+      ],
+      "era_id": ""
+    },
+    "234": {
+      "id": 234,
+      "iso_a3": "VIR",
+      "name": "U.S. Virgin Is.",
+      "centroid_lat": 17.7413,
+      "centroid_lon": -64.7716,
+      "bbox": [
+        -65.0236,
+        17.7017,
+        -64.5805,
+        18.3852
+      ],
+      "era_id": ""
+    },
+    "235": {
+      "id": 235,
+      "iso_a3": "VNM",
+      "name": "Vietnam",
+      "centroid_lat": 16.6517,
+      "centroid_lon": 106.3012,
+      "bbox": [
+        102.1274,
+        8.5833,
+        109.4449,
+        23.3452
+      ],
+      "era_id": ""
+    },
+    "236": {
+      "id": 236,
+      "iso_a3": "VUT",
+      "name": "Vanuatu",
+      "centroid_lat": -15.2255,
+      "centroid_lon": 166.8498,
+      "bbox": [
+        166.5261,
+        -20.2418,
+        169.8963,
+        -13.7095
+      ],
+      "era_id": ""
+    },
+    "237": {
+      "id": 237,
+      "iso_a3": "WLF",
+      "name": "Wallis and Futuna Is.",
+      "centroid_lat": -14.2857,
+      "centroid_lon": -178.1296,
+      "bbox": [
+        -178.1944,
+        -14.3249,
+        -176.1281,
+        -13.2217
+      ],
+      "era_id": ""
+    },
+    "238": {
+      "id": 238,
+      "iso_a3": "WSM",
+      "name": "Samoa",
+      "centroid_lat": -13.6308,
+      "centroid_lon": -172.4374,
+      "bbox": [
+        -172.7785,
+        -14.0473,
+        -171.4496,
+        -13.4652
+      ],
+      "era_id": ""
+    },
+    "239": {
+      "id": 239,
+      "iso_a3": "YEM",
+      "name": "Yemen",
+      "centroid_lat": 15.936,
+      "centroid_lon": 47.5406,
+      "bbox": [
+        42.549,
+        12.319,
+        54.5111,
+        18.9961
+      ],
+      "era_id": ""
+    },
+    "240": {
+      "id": 240,
+      "iso_a3": "ZAF",
+      "name": "South Africa",
+      "centroid_lat": -29.0099,
+      "centroid_lon": 25.1565,
+      "bbox": [
+        16.4476,
+        -46.9629,
+        37.8877,
+        -22.1463
+      ],
+      "era_id": ""
+    },
+    "241": {
+      "id": 241,
+      "iso_a3": "ZMB",
+      "name": "Zambia",
+      "centroid_lat": -13.4582,
+      "centroid_lon": 27.7748,
+      "bbox": [
+        21.9789,
+        -18.0415,
+        33.6615,
+        -8.1937
+      ],
+      "era_id": ""
+    },
+    "242": {
+      "id": 242,
+      "iso_a3": "ZWE",
+      "name": "Zimbabwe",
+      "centroid_lat": -19.0042,
+      "centroid_lon": 29.8514,
+      "bbox": [
+        25.224,
+        -22.4021,
+        33.0067,
+        -15.6431
+      ],
+      "era_id": ""
+    }
+  },
+  "iso_to_id": {
+    "ABW": 1,
+    "AFG": 2,
+    "AGO": 3,
+    "AIA": 4,
+    "ALA": 5,
+    "ALB": 6,
+    "AND": 7,
+    "ARE": 8,
+    "ARG": 9,
+    "ARM": 10,
+    "ASM": 11,
+    "ATA": 12,
+    "ATC": 13,
+    "ATF": 14,
+    "ATG": 15,
+    "AUS": 16,
+    "AUT": 17,
+    "AZE": 18,
+    "BDI": 19,
+    "BEL": 20,
+    "BEN": 21,
+    "BFA": 22,
+    "BGD": 23,
+    "BGR": 24,
+    "BHR": 25,
+    "BHS": 26,
+    "BIH": 27,
+    "BLM": 28,
+    "BLR": 29,
+    "BLZ": 30,
+    "BMU": 31,
+    "BOL": 32,
+    "BRA": 33,
+    "BRB": 34,
+    "BRN": 35,
+    "BTN": 36,
+    "BWA": 37,
+    "CAF": 38,
+    "CAN": 39,
+    "CHE": 40,
+    "CHL": 41,
+    "CHN": 42,
+    "CIV": 43,
+    "CMR": 44,
+    "COD": 45,
+    "COG": 46,
+    "COK": 47,
+    "COL": 48,
+    "COM": 49,
+    "CPV": 50,
+    "CRI": 51,
+    "CUB": 52,
+    "CUW": 53,
+    "CYM": 54,
+    "CYN": 55,
+    "CYP": 56,
+    "CZE": 57,
+    "DEU": 58,
+    "DJI": 59,
+    "DMA": 60,
+    "DNK": 61,
+    "DOM": 62,
+    "DZA": 63,
+    "ECU": 64,
+    "EGY": 65,
+    "ERI": 66,
+    "ESH": 67,
+    "ESP": 68,
+    "EST": 69,
+    "ETH": 70,
+    "FIN": 71,
+    "FJI": 72,
+    "FLK": 73,
+    "FRA": 74,
+    "FRO": 75,
+    "FSM": 76,
+    "GAB": 77,
+    "GBR": 78,
+    "GEO": 79,
+    "GGY": 80,
+    "GHA": 81,
+    "GIN": 82,
+    "GMB": 83,
+    "GNB": 84,
+    "GNQ": 85,
+    "GRC": 86,
+    "GRD": 87,
+    "GRL": 88,
+    "GTM": 89,
+    "GUM": 90,
+    "GUY": 91,
+    "HKG": 92,
+    "HMD": 93,
+    "HND": 94,
+    "HRV": 95,
+    "HTI": 96,
+    "HUN": 97,
+    "IDN": 98,
+    "IMN": 99,
+    "IND": 100,
+    "IOA": 101,
+    "IOT": 102,
+    "IRL": 103,
+    "IRN": 104,
+    "IRQ": 105,
+    "ISL": 106,
+    "ISR": 107,
+    "ITA": 108,
+    "JAM": 109,
+    "JEY": 110,
+    "JOR": 111,
+    "JPN": 112,
+    "KAS": 113,
+    "KAZ": 114,
+    "KEN": 115,
+    "KGZ": 116,
+    "KHM": 117,
+    "KIR": 118,
+    "KNA": 119,
+    "KOR": 120,
+    "KOS": 121,
+    "KWT": 122,
+    "LAO": 123,
+    "LBN": 124,
+    "LBR": 125,
+    "LBY": 126,
+    "LCA": 127,
+    "LIE": 128,
+    "LKA": 129,
+    "LSO": 130,
+    "LTU": 131,
+    "LUX": 132,
+    "LVA": 133,
+    "MAC": 134,
+    "MAF": 135,
+    "MAR": 136,
+    "MCO": 137,
+    "MDA": 138,
+    "MDG": 139,
+    "MDV": 140,
+    "MEX": 141,
+    "MHL": 142,
+    "MKD": 143,
+    "MLI": 144,
+    "MLT": 145,
+    "MMR": 146,
+    "MNE": 147,
+    "MNG": 148,
+    "MNP": 149,
+    "MOZ": 150,
+    "MRT": 151,
+    "MSR": 152,
+    "MUS": 153,
+    "MWI": 154,
+    "MYS": 155,
+    "NAM": 156,
+    "NCL": 157,
+    "NER": 158,
+    "NFK": 159,
+    "NGA": 160,
+    "NIC": 161,
+    "NIU": 162,
+    "NLD": 163,
+    "NOR": 164,
+    "NPL": 165,
+    "NRU": 166,
+    "NZL": 167,
+    "OMN": 168,
+    "PAK": 169,
+    "PAN": 170,
+    "PCN": 171,
+    "PER": 172,
+    "PHL": 173,
+    "PLW": 174,
+    "PNG": 175,
+    "POL": 176,
+    "PRI": 177,
+    "PRK": 178,
+    "PRT": 179,
+    "PRY": 180,
+    "PSE": 181,
+    "PYF": 182,
+    "QAT": 183,
+    "ROU": 184,
+    "RUS": 185,
+    "RWA": 186,
+    "SAU": 187,
+    "SDN": 188,
+    "SEN": 189,
+    "SGP": 190,
+    "SGS": 191,
+    "SHN": 192,
+    "SLB": 193,
+    "SLE": 194,
+    "SLV": 195,
+    "SMR": 196,
+    "SOL": 197,
+    "SOM": 198,
+    "SPM": 199,
+    "SRB": 200,
+    "SSD": 201,
+    "STP": 202,
+    "SUR": 203,
+    "SVK": 204,
+    "SVN": 205,
+    "SWE": 206,
+    "SWZ": 207,
+    "SXM": 208,
+    "SYC": 209,
+    "SYR": 210,
+    "TCA": 211,
+    "TCD": 212,
+    "TGO": 213,
+    "THA": 214,
+    "TJK": 215,
+    "TKM": 216,
+    "TLS": 217,
+    "TON": 218,
+    "TTO": 219,
+    "TUN": 220,
+    "TUR": 221,
+    "TUV": 222,
+    "TWN": 223,
+    "TZA": 224,
+    "UGA": 225,
+    "UKR": 226,
+    "URY": 227,
+    "USA": 228,
+    "UZB": 229,
+    "VAT": 230,
+    "VCT": 231,
+    "VEN": 232,
+    "VGB": 233,
+    "VIR": 234,
+    "VNM": 235,
+    "VUT": 236,
+    "WLF": 237,
+    "WSM": 238,
+    "YEM": 239,
+    "ZAF": 240,
+    "ZMB": 241,
+    "ZWE": 242
+  }
+}
