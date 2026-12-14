@@ -212,25 +212,43 @@ def _build_shirt_tie_pocket_rose(mat_cloth: bpy.types.Material) -> bpy.types.Obj
             (Vector((side * 0.064, -0.012, 0.490)), 0.011, 0.009),
             (Vector((0.0, 0.050, 0.498)), 0.010, 0.008),
         ], sides=10)
-    # Pocket square peeking cleanly from left breast pocket (+X)
-    sc.add_tapered_limb(bm_s, [
-        (Vector((0.125, -0.178, 0.305)), 0.024, 0.004),
-        (Vector((0.132, -0.180, 0.335)), 0.028, 0.005),
-    ], sides=8)
+    # 3-peak folded pocket square peeking cleanly from left breast pocket (+X)
+    for px_off, pz_top, ph in ((-0.011, 0.328, 0.022), (0.0, 0.338, 0.026), (0.011, 0.330, 0.022)):
+        sc.add_tapered_limb(bm_s, [
+            (Vector((0.128 + px_off, -0.175, pz_top - ph)), 0.0085, 0.0032),
+            (Vector((0.130 + px_off, -0.178, pz_top)), 0.0062, 0.0024),
+        ], sides=8)
     shirt_obj = sc.finalize_bmesh_object("Capone_ShirtPocket", bm_s, mat=mat_cloth, smooth=True)
     sc.smart_unwrap_object(shirt_obj, margin=0.02)
     sc.remap_uv_rect(shirt_obj, 0.71, 0.97, 0.69, 0.97)
     objs.append(shirt_obj)
 
-    # 2. Silk Tie + Windsor Knot clearly in front of Ivory Shirt Bib -> UV [0.71, 0.97] x [0.37, 0.63]
+    # Tailored pinstripe left-breast welt pocket strip holding pocket square + center double-breasted lapel seam
+    bm_welt = bmesh.new()
+    sc.add_tapered_limb(bm_welt, [
+        (Vector((0.106, -0.179, 0.304)), 0.0055, 0.0075),
+        (Vector((0.152, -0.171, 0.308)), 0.0055, 0.0075),
+    ], sides=8)
+    # Double-breasted front overlap placket seam
+    sc.add_tapered_limb(bm_welt, [
+        (Vector((0.028, -0.178, 0.255)), 0.0042, 0.0045),
+        (Vector((0.028, -0.180, 0.145)), 0.0042, 0.0045),
+        (Vector((0.028, -0.176, 0.020)), 0.0042, 0.0045),
+    ], sides=8)
+    welt_obj = sc.finalize_bmesh_object("Capone_BreastWelt", bm_welt, mat=mat_cloth, smooth=True)
+    sc.smart_unwrap_object(welt_obj, margin=0.02)
+    sc.remap_uv_rect(welt_obj, 0.45, 0.64, 0.50, 0.95)
+    objs.append(welt_obj)
+
+    # 2. Silk Tie + Sculpted Windsor Knot clearly in front of Ivory Shirt Bib -> UV [0.71, 0.97] x [0.37, 0.63]
     bm_t = bmesh.new()
     sc.add_tapered_limb(bm_t, [
-        (Vector((0.0, -0.105, 0.472)), 0.020, 0.014),  # Windsor knot between collar points
-        (Vector((0.0, -0.145, 0.435)), 0.016, 0.010),
-        (Vector((0.0, -0.172, 0.365)), 0.024, 0.008),
-        (Vector((0.0, -0.180, 0.275)), 0.030, 0.008),
-        (Vector((0.0, -0.176, 0.228)), 0.010, 0.005),
-    ], sides=10)
+        (Vector((0.0, -0.105, 0.474)), 0.022, 0.015),  # crisp wide Windsor knot
+        (Vector((0.0, -0.142, 0.442)), 0.015, 0.011),  # dimple taper below knot
+        (Vector((0.0, -0.172, 0.365)), 0.025, 0.008),
+        (Vector((0.0, -0.180, 0.275)), 0.031, 0.008),
+        (Vector((0.0, -0.176, 0.228)), 0.011, 0.005),
+    ], sides=12)
     tie_obj = sc.finalize_bmesh_object("Capone_SilkTie", bm_t, mat=mat_cloth, smooth=True)
     sc.smart_unwrap_object(tie_obj, margin=0.02)
     sc.remap_uv_rect(tie_obj, 0.71, 0.97, 0.37, 0.63)
@@ -293,31 +311,32 @@ def _build_fedora_and_props(
             crown_h = 0.128
             taper = 1.0 - 0.15 * (ct ** 1.2)
             ang_s = math.atan2(math.sin(ang), math.cos(ang))
-            pinch = 0.015 * (math.exp(-((abs(ang_s) - 0.52) / 0.25) ** 2)) * sc.smoothstep(0.35, 0.90, ct) * (1.0 if math.cos(ang) > 0 else 0.0)
+            pinch = 0.019 * (math.exp(-((abs(ang_s) - 0.50) / 0.23) ** 2)) * sc.smoothstep(0.32, 0.90, ct) * (1.0 if math.cos(ang) > 0 else 0.0)
             r_x = (0.098 * taper - pinch) * (1.0 - sc.smoothstep(0.84, 1.0, ct))
             r_y = 0.116 * taper * (1.0 - sc.smoothstep(0.84, 1.0, ct))
-            crease = -0.020 * math.exp(-((math.sin(ang) * r_x) / 0.028) ** 2) * sc.smoothstep(0.76, 1.0, ct)
+            crease = -0.022 * math.exp(-((math.sin(ang) * r_x) / 0.026) ** 2) * sc.smoothstep(0.74, 1.0, ct)
             z = ct * crown_h * (1.0 if ct < 0.85 else 1.0 - 0.08 * (ct - 0.85) / 0.15) + crease
             return Vector((r_x * math.sin(ang), -r_y * math.cos(ang), z))
 
-    fedora_felt = sc.build_thick_draped_shell("Capone_FedoraFelt", fedora_shell_fn, n_u=56, n_v=32, thickness=0.0045, mat=mat_props, u_closed=True)
+    fedora_felt = sc.build_thick_draped_shell("Capone_FedoraFelt", fedora_shell_fn, n_u=56, n_v=32, thickness=0.0048, mat=mat_props, u_closed=True)
     sc.smart_unwrap_object(fedora_felt, margin=0.018)
     sc.remap_uv_rect(fedora_felt, 0.02, 0.63, 0.03, 0.97)
 
-    # Charcoal grosgrain ribbon + side bow on viewer's left (-X)
+    # Charcoal grosgrain ribbon + layered side bow on viewer's left (-X)
     def ribbon_fn(u: float, v: float) -> Vector:
         ang = u * TAU
         r_x = 0.100 - 0.002 * v
         r_y = 0.118 - 0.002 * v
-        return Vector((r_x * math.sin(ang), -r_y * math.cos(ang), 0.002 + v * 0.030))
+        return Vector((r_x * math.sin(ang), -r_y * math.cos(ang), 0.002 + v * 0.031))
 
-    ribbon_obj = sc.build_thick_draped_shell("Capone_FedoraBand", ribbon_fn, n_u=48, n_v=6, thickness=0.003, mat=mat_props, u_closed=True)
+    ribbon_obj = sc.build_thick_draped_shell("Capone_FedoraBand", ribbon_fn, n_u=48, n_v=6, thickness=0.0032, mat=mat_props, u_closed=True)
     bm_bow = bmesh.new()
-    sc._add_tapered_limb(bm_bow, [
-        (Vector((-0.101, -0.024, 0.017)), 0.003, 0.015),
-        (Vector((-0.103, 0.0, 0.017)), 0.005, 0.010),
-        (Vector((-0.101, 0.024, 0.017)), 0.003, 0.015),
-    ], sides=8)
+    for b_off in (-0.018, 0.018):
+        sc._add_tapered_limb(bm_bow, [
+            (Vector((-0.102, 0.0, 0.017)), 0.004, 0.008),
+            (Vector((-0.105, b_off, 0.017)), 0.004, 0.014),
+        ], sides=8)
+    bmesh.ops.create_cube(bm_bow, size=0.011, matrix=Matrix.Translation((-0.104, 0.0, 0.017)) @ Matrix.Diagonal((0.45, 0.75, 1.45, 1.0)))
     bow_obj = sc.finalize_bmesh_object("Capone_FedoraBow", bm_bow, mat=mat_props, smooth=True)
     band_full = sc.join_mesh_objects([ribbon_obj, bow_obj], "Capone_FedoraRibbon")
     sc.smart_unwrap_object(band_full, margin=0.02)
@@ -328,13 +347,13 @@ def _build_fedora_and_props(
     fedora_full.rotation_euler = fedora_tilt
     sc.apply_all_transforms(fedora_full)
 
-    # 2. Chest Props: Horn Suit Buttons (band region) + Gold Stickpin, Tie Bar, Cufflinks, Ring (gold region)
+    # 2. Chest Props: 6 Carved Horn Suit Buttons (visible double-breasted upper pair + waist) + Gold Accents & Cigar Band
     bm_btn = bmesh.new()
-    for bx in (-0.052, 0.058):
-        for bz, by in ((0.205, -0.178), (0.115, -0.176)):
+    for bx in (-0.054, 0.060):
+        for bz, by in ((0.242, -0.180), (0.172, -0.178), (0.105, -0.175)):
             bmesh.ops.create_cone(
                 bm_btn, cap_ends=True, cap_tris=False, segments=14,
-                radius1=0.0105, radius2=0.0095, depth=0.005,
+                radius1=0.0108, radius2=0.0094, depth=0.0055,
                 matrix=Matrix.Translation((bx, by, bz)) @ Euler((math.radians(90.0), 0.0, 0.0)).to_matrix().to_4x4(),
             )
     btn_obj = sc.finalize_bmesh_object("Capone_Buttons", bm_btn, mat=mat_props, smooth=True)
@@ -344,44 +363,56 @@ def _build_fedora_and_props(
     bm_gold = bmesh.new()
     # Gold lapel stickpin passing behind crimson rose
     sc._add_tapered_limb(bm_gold, [
-        (Vector((0.122, -0.168, 0.405)), 0.0045, 0.0045),  # pearl/gold pin head
+        (Vector((0.122, -0.168, 0.405)), 0.0048, 0.0048),  # pearl/gold pin head
         (Vector((0.088, -0.172, 0.372)), 0.0018, 0.0018),
         (Vector((0.068, -0.174, 0.352)), 0.0012, 0.0012),
     ], sides=8)
-    # Gold tie bar across tie
+    # Gold tie bar across tie (with raised center medallion clasp)
     sc._add_tapered_limb(bm_gold, [
-        (Vector((-0.024, -0.181, 0.330)), 0.0025, 0.0035),
-        (Vector((0.024, -0.181, 0.330)), 0.0025, 0.0035),
+        (Vector((-0.025, -0.181, 0.332)), 0.0028, 0.0038),
+        (Vector((0.0, -0.182, 0.332)), 0.0036, 0.0044),
+        (Vector((0.025, -0.181, 0.332)), 0.0028, 0.0038),
     ], sides=8)
     # Gold cufflinks at wrists
     for w_pt, sx in ((wrist_l, 1.0), (wrist_r, -1.0)):
-        bmesh.ops.create_uvsphere(bm_gold, u_segments=10, v_segments=8, radius=0.006, matrix=Matrix.Translation(w_pt + Vector((sx * 0.022, 0.015, -0.012))))
+        bmesh.ops.create_uvsphere(bm_gold, u_segments=10, v_segments=8, radius=0.0064, matrix=Matrix.Translation(w_pt + Vector((sx * 0.022, 0.015, -0.012))))
     gold_obj = sc.finalize_bmesh_object("Capone_GoldAccents", bm_gold, mat=mat_props, smooth=True)
     sc.smart_unwrap_object(gold_obj, margin=0.02)
     sc.remap_uv_rect(gold_obj, 0.67, 0.97, 0.36, 0.62)
 
     chest_props = sc.join_mesh_objects([btn_obj, gold_obj], "Capone_SuitProps")
 
-    # 3. Hand-Rolled Havana Cigar + Glowing Ember Tip
-    cigar_dir = Vector((-0.38, -0.82, 0.42)).normalized()
+    # 3. Hand-Rolled Havana Cigar with Gold Cuban Band + Glowing Ember Tip
+    cigar_dir = Vector((-0.52, -0.76, 0.38)).normalized()
     bm_cig = bmesh.new()
     sc._add_tapered_limb(bm_cig, [
-        (cigar_anchor - cigar_dir * 0.032, 0.0052, 0.0052),  # mouth end
-        (cigar_anchor, 0.0064, 0.0064),                      # held between fingers
-        (cigar_anchor + cigar_dir * 0.055, 0.0068, 0.0068),  # body
-        (cigar_anchor + cigar_dir * 0.072, 0.0062, 0.0062),  # ash shoulder
+        (cigar_anchor - cigar_dir * 0.034, 0.0054, 0.0054),  # mouth end
+        (cigar_anchor, 0.0066, 0.0066),                      # held between fingers
+        (cigar_anchor + cigar_dir * 0.056, 0.0070, 0.0070),  # body
+        (cigar_anchor + cigar_dir * 0.074, 0.0062, 0.0062),  # ash collar
     ], sides=14)
-    cigar_obj = sc.finalize_bmesh_object("Capone_HavanaCigar", bm_cig, mat=mat_props, smooth=True)
-    sc.smart_unwrap_object(cigar_obj, margin=0.02)
-    sc.remap_uv_rect(cigar_obj, 0.67, 0.97, 0.03, 0.31)
+    cigar_body = sc.finalize_bmesh_object("Capone_HavanaCigarBody", bm_cig, mat=mat_props, smooth=True)
+    sc.smart_unwrap_object(cigar_body, margin=0.02)
+    sc.remap_uv_rect(cigar_body, 0.67, 0.97, 0.03, 0.31)
+
+    bm_band = bmesh.new()
+    sc._add_tapered_limb(bm_band, [
+        (cigar_anchor + cigar_dir * 0.014, 0.0072, 0.0072),
+        (cigar_anchor + cigar_dir * 0.026, 0.0072, 0.0072),
+    ], sides=14)
+    cigar_band = sc.finalize_bmesh_object("Capone_HavanaCigarBand", bm_band, mat=mat_props, smooth=True)
+    sc.smart_unwrap_object(cigar_band, margin=0.02)
+    sc.remap_uv_rect(cigar_band, 0.67, 0.97, 0.36, 0.62)
+
+    cigar_obj = sc.join_mesh_objects([cigar_body, cigar_band], "Capone_HavanaCigar")
 
     bm_emb = bmesh.new()
     bmesh.ops.create_uvsphere(
         bm_emb,
         u_segments=12,
         v_segments=10,
-        radius=0.0060,
-        matrix=Matrix.Translation(cigar_anchor + cigar_dir * 0.075),
+        radius=0.0062,
+        matrix=Matrix.Translation(cigar_anchor + cigar_dir * 0.077),
     )
     ember_obj = sc.finalize_bmesh_object("Capone_CigarEmber", bm_emb, mat=mat_ember, smooth=True)
 
@@ -409,16 +440,16 @@ def build_capone() -> pathlib.Path:
     head_params = {
         "head_width": 0.088,
         "head_depth": 0.104,
-        "jaw_width": 0.076,
-        "chin_width": 0.034,
-        "chin_forward": 0.016,
-        "neck_radius": 0.068,
+        "jaw_width": 0.072,
+        "chin_width": 0.032,
+        "chin_forward": 0.017,
+        "neck_radius": 0.066,
         "cheek_gaunt": 0.0,
-        "cheek_jowl": 0.72,
-        "brow_asym": 0.0048,
+        "cheek_jowl": 0.54,
+        "brow_asym": 0.0058,
         "eye_x": 0.032,
         "eye_z": 0.090,
-        "eye_squint": 0.18,
+        "eye_squint": 0.36,
         "nose_length": 0.052,
         "nose_projection": 0.026,
         "nose_width": 0.019,
@@ -426,7 +457,7 @@ def build_capone() -> pathlib.Path:
         "nose_crook": -0.0020,
         "mouth_z": 0.030,
         "mouth_width": 0.029,
-        "smirk_asym": 0.45,
+        "smirk_asym": 0.55,
         "capone_scars": True,
         "sculpted_hair": True,
         "ear_size": 0.96,
@@ -508,7 +539,7 @@ def build_capone() -> pathlib.Path:
     sc.remap_uv_rect(hand_l, 0.65, 0.98, 0.52, 0.96)
 
     # 5. Fedora, Suit Buttons/Gold Accents, Havana Cigar + Ember
-    cigar_anchor = wrist_r + Vector((0.042, -0.072, 0.022))
+    cigar_anchor = wrist_r + Vector((0.036, -0.064, 0.024))
     fedora_obj, chest_props_obj, cigar_obj, ember_obj = _build_fedora_and_props(
         mat_props, mat_ember, head_loc, cigar_anchor, wrist_l, wrist_r
     )

@@ -14,17 +14,17 @@ const PROTOTYPE_PATHS := {
 	"theodoric": {
 		"lod0": "res://assets/characters_renaissance/models/theodoric_renaissance.glb",
 		"lod1": "res://assets/characters_renaissance/models/theodoric_renaissance_lod1.glb",
-		"scale": 1.12,
-		"y_off": -0.02,
-		"z_off": 0.04,
+		"scale": 1.36,
+		"y_off": -0.11,
+		"z_off": 0.12,
 		"rim": Color(0.28, 0.90, 0.92),
 	},
 	"prohibicia_capone": {
 		"lod0": "res://assets/characters_renaissance/models/prohibicia_capone_renaissance.glb",
 		"lod1": "res://assets/characters_renaissance/models/prohibicia_capone_renaissance_lod1.glb",
-		"scale": 1.14,
-		"y_off": -0.02,
-		"z_off": 0.04,
+		"scale": 1.38,
+		"y_off": -0.19,
+		"z_off": 0.12,
 		"rim": Color(0.98, 0.72, 0.34),
 	},
 }
@@ -147,6 +147,17 @@ static func spawn_prototype(
 	root.scale = Vector3.ONE * float(cfg.get("scale", 1.12))
 	if is_instance_valid(parent):
 		parent.add_child(root)
+		# Reposition BattleTable3D's opponent key light to 3/4 candle-eye level so hat/hood brims
+		# cast natural top-down sculpt shadows instead of lighting upwards from under the chin.
+		for sib in parent.get_children():
+			if sib is OmniLight3D:
+				var kl := sib as OmniLight3D
+				kl.position = Vector3(-0.34, 1.48, 0.94)
+				kl.omni_range = 2.3
+				kl.omni_attenuation = 1.35
+				kl.light_energy = 0.38 if key == "theodoric" else 0.48
+				kl.light_color = Color(0.92, 0.95, 0.96) if key == "theodoric" else Color(1.0, 0.90, 0.78)
+				break
 	root.add_child(inst)
 
 	var eff_rim: Color = cfg.get("rim", rim_col)
@@ -231,10 +242,12 @@ static func _apply_renaissance_materials(
 			continue
 		var low_mesh := str(mi.name).to_lower()
 		var is_glow := ("glow" in low_mesh or "ember" in low_mesh)
+		var is_fedora := ("fedora" in low_mesh)
 		var is_eye := ("eye" in low_mesh)
 		var is_outline_target := not is_glow and not is_eye and not ("hand" in low_mesh or "head" in low_mesh or "shirt" in low_mesh or "cigar" in low_mesh)
 
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if is_glow else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# Avoid fedora brim casting harsh hard black self-shadow down over Capone's eyes
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if (is_glow or is_fedora) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 		for surf_i in range(mesh.get_surface_count()):
 			var src_mat := mi.get_active_material(surf_i)
@@ -260,7 +273,7 @@ static func _apply_renaissance_materials(
 				smat.set_shader_parameter("use_normal_tex", bm.normal_enabled and bm.normal_texture != null)
 				if bm.normal_texture:
 					smat.set_shader_parameter("normal_tex", bm.normal_texture)
-					smat.set_shader_parameter("normal_scale", bm.normal_scale)
+					smat.set_shader_parameter("normal_scale", clampf(bm.normal_scale * 1.18, 0.85, 1.45))
 				smat.set_shader_parameter("use_roughness_tex", bm.roughness_texture != null)
 				if bm.roughness_texture:
 					smat.set_shader_parameter("roughness_tex", bm.roughness_texture)
@@ -284,12 +297,12 @@ static func _apply_renaissance_materials(
 				smat.set_shader_parameter("rim_strength", 0.0)
 				smat.set_shader_parameter("emission_strength", 2.4 if char_key == "theodoric" else 3.2)
 			elif "head" in low_mesh or "hand" in low_mesh:
-				smat.set_shader_parameter("hatch_strength", 0.30)
-				smat.set_shader_parameter("hatch_density", 145.0)
-				smat.set_shader_parameter("contour_ink_strength", 0.28)
-				smat.set_shader_parameter("rim_strength", 0.36)
+				smat.set_shader_parameter("hatch_strength", 0.04)
+				smat.set_shader_parameter("hatch_density", 160.0)
+				smat.set_shader_parameter("contour_ink_strength", 0.14)
+				smat.set_shader_parameter("rim_strength", 0.28)
 				if char_key == "prohibicia_capone" and "head" in low_mesh:
-					smat.set_shader_parameter("albedo_tint", Color(0.86, 0.81, 0.77, 1.0))
+					smat.set_shader_parameter("albedo_tint", Color(0.92, 0.86, 0.80, 1.0))
 			else:
 				smat.set_shader_parameter("hatch_strength", 0.30)
 				smat.set_shader_parameter("hatch_density", 130.0)

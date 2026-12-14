@@ -1,7 +1,7 @@
 {
-  "meshes": 15,
-  "triangles": 8464,
-  "vertices": 8486,
+  "meshes": 19,
+  "triangles": 12879,
+  "vertices": 13149,
   "materials": [
     "Mat_Theodoric_Cloth",
     "Mat_Theodoric_Eye",
@@ -15,9 +15,9 @@
   "objects_with_unapplied_scale": [],
   "missing_images": [],
   "size_xyz": [
-    0.6301,
-    0.5561,
-    0.9106
+    0.6457,
+    0.5657,
+    0.9105
   ],
   "armatures": 1,
   "actions": [

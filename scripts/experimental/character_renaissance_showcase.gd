@@ -129,8 +129,10 @@ func _build_hud_buttons() -> void:
 		["Side", func(): _apply_camera_preset("side", _active_target)],
 		["Face", func(): _apply_camera_preset("closeup", _active_target)],
 		["Idle", func(): trigger_anim("idle")],
+		["Think", func(): trigger_anim("thinking")],
 		["Attack", func(): trigger_anim("attack_dramatic")],
 		["Hit", func(): trigger_anim("hit_reaction")],
+		["Victory", func(): trigger_anim("victory")],
 		["Defeat", func(): trigger_anim("defeat")],
 		["LOD0/1", func(): toggle_lod()],
 	]:
@@ -164,23 +166,23 @@ func _apply_camera_preset(view_id: String, target_id: String) -> void:
 	elif target_id == "capone":
 		center_x = 1.35
 
-	var pos := Vector3(center_x, 0.72, 2.55)
-	var look_tgt := Vector3(center_x, 0.56, 0.0)
+	var pos := Vector3(center_x, 0.80, 2.75)
+	var look_tgt := Vector3(center_x, 0.64, 0.0)
 	if target_id == "both":
-		pos = Vector3(0.0, 0.80, 2.95)
-		look_tgt = Vector3(0.0, 0.56, 0.0)
+		pos = Vector3(0.0, 0.90, 3.20)
+		look_tgt = Vector3(0.0, 0.64, 0.0)
 	elif view_id == "front":
-		pos = Vector3(center_x, 0.62, 1.35)
-		look_tgt = Vector3(center_x, 0.52, 0.0)
+		pos = Vector3(center_x, 0.72, 1.55)
+		look_tgt = Vector3(center_x, 0.62, 0.0)
 	elif view_id == "3q":
-		pos = Vector3(center_x - 0.62, 0.66, 1.20)
-		look_tgt = Vector3(center_x, 0.54, 0.0)
+		pos = Vector3(center_x - 0.72, 0.76, 1.38)
+		look_tgt = Vector3(center_x, 0.64, 0.0)
 	elif view_id == "side":
-		pos = Vector3(center_x - 1.32, 0.60, 0.10)
-		look_tgt = Vector3(center_x, 0.52, 0.0)
+		pos = Vector3(center_x - 1.52, 0.68, 0.10)
+		look_tgt = Vector3(center_x, 0.62, 0.0)
 	elif view_id == "closeup":
-		pos = Vector3(center_x - 0.16, 0.72, 0.64)
-		look_tgt = Vector3(center_x, 0.68, 0.02)
+		pos = Vector3(center_x - 0.18, 0.86, 0.72)
+		look_tgt = Vector3(center_x, 0.82, 0.02)
 
 	if is_instance_valid(cam):
 		cam.position = pos

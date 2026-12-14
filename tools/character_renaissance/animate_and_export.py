@@ -412,7 +412,7 @@ def _cleanup_for_export(is_lod1: bool = False) -> None:
                 obj.shape_key_clear()
                 dec = obj.modifiers.new("LOD1_HeadDec", "DECIMATE")
                 dec.decimate_type = "COLLAPSE"
-                dec.ratio = 0.45
+                dec.ratio = 0.48
                 bpy.context.view_layer.objects.active = obj
                 obj.select_set(True)
                 try:
@@ -425,12 +425,12 @@ def _cleanup_for_export(is_lod1: bool = False) -> None:
             continue
 
         target_ratio = None
-        if not is_lod1 and cur_tris > 1500:
-            target_ratio = 0.36
+        if not is_lod1 and cur_tris > 1800:
+            target_ratio = 0.42
         elif not is_lod1 and "Eye" in obj.name and cur_tris > 800:
             target_ratio = 0.55
-        elif is_lod1 and cur_tris > 280:
-            target_ratio = 0.35
+        elif is_lod1 and cur_tris > 320:
+            target_ratio = 0.42
 
         if target_ratio is not None:
             dec = obj.modifiers.new("Budget_Decimate", "DECIMATE")

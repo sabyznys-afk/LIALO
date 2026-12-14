@@ -1,10 +1,10 @@
 {
   "mimeType": "model/gltf-binary",
   "validatorVersion": "2.0.0-dev.3.10",
-  "validatedAt": "2026-12-14T15:35:35.689Z",
+  "validatedAt": "2026-12-14T16:21:34.808Z",
   "issues": {
     "numErrors": 0,
-    "numWarnings": 25,
+    "numWarnings": 33,
     "numInfos": 0,
     "numHints": 0,
     "messages": [
@@ -18,7 +18,7 @@
         "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
         "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
         "severity": 1,
-        "pointer": "/meshes/3/primitives/0/material"
+        "pointer": "/meshes/1/primitives/0/material"
       },
       {
         "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
@@ -48,13 +48,13 @@
         "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
         "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
         "severity": 1,
-        "pointer": "/meshes/9/primitives/0/material"
+        "pointer": "/meshes/8/primitives/0/material"
       },
       {
         "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
         "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
         "severity": 1,
-        "pointer": "/meshes/10/primitives/0/material"
+        "pointer": "/meshes/9/primitives/0/material"
       },
       {
         "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
@@ -73,6 +73,30 @@
         "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
         "severity": 1,
         "pointer": "/meshes/13/primitives/0/material"
+      },
+      {
+        "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+        "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+        "severity": 1,
+        "pointer": "/meshes/14/primitives/0/material"
+      },
+      {
+        "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+        "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+        "severity": 1,
+        "pointer": "/meshes/15/primitives/0/material"
+      },
+      {
+        "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+        "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+        "severity": 1,
+        "pointer": "/meshes/16/primitives/0/material"
+      },
+      {
+        "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+        "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+        "severity": 1,
+        "pointer": "/meshes/17/primitives/0/material"
       },
       {
         "code": "NODE_SKINNED_MESH_NON_ROOT",
@@ -157,6 +181,30 @@
         "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
         "severity": 1,
         "pointer": "/nodes/32"
+      },
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/33"
+      },
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/34"
+      },
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/35"
+      },
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/36"
       }
     ],
     "truncated": false
@@ -173,7 +221,7 @@
         "pointer": "/buffers/0",
         "mimeType": "application/gltf-buffer",
         "storage": "glb",
-        "byteLength": 10099504
+        "byteLength": 10353864
       },
       {
         "pointer": "/images/0",
@@ -325,9 +373,9 @@
     "hasSkins": true,
     "hasTextures": true,
     "hasDefaultScene": true,
-    "drawCallCount": 14,
-    "totalVertexCount": 17511,
-    "totalTriangleCount": 21086,
+    "drawCallCount": 18,
+    "totalVertexCount": 23921,
+    "totalTriangleCount": 27718,
     "maxUVs": 1,
     "maxInfluences": 4,
     "maxAttributes": 5

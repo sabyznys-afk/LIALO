@@ -1,7 +1,7 @@
 {
   "meshes": 15,
-  "triangles": 22672,
-  "vertices": 17238,
+  "triangles": 26308,
+  "vertices": 19953,
   "materials": [
     "Mat_Capone_CigarEmber",
     "Mat_Capone_Cloth",
@@ -16,8 +16,8 @@
   "missing_images": [],
   "size_xyz": [
     0.614,
-    0.5707,
-    0.8843
+    0.5599,
+    0.8846
   ],
   "armatures": 1,
   "actions": [

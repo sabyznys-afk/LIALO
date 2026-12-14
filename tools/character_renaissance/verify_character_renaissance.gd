@@ -60,6 +60,9 @@ func _run_checks() -> void:
 	root.add_child(host)
 	var mats: Array[ShaderMaterial] = []
 	for cid in ["theodoric", "prohibicia_capone"]:
+		var cfg: Dictionary = CharacterRenaissanceRig.PROTOTYPE_PATHS.get(cid, {})
+		if float(cfg.get("scale", 0.0)) < 1.30:
+			_fail("%s battle-table scale must reflect >= 1.30 prominence pass (found %s)" % [cid, str(cfg.get("scale", 0.0))])
 		for use_lod1 in [false, true]:
 			var res := CharacterRenaissanceRig.spawn_prototype(host, cid, Callable(self, "_load_glb"), Color.WHITE, mats, use_lod1)
 			if res.is_empty():

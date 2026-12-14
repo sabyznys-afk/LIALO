@@ -257,58 +257,112 @@ def compose_character_sheets_and_comparisons() -> None:
 def compose_ingame_comparisons() -> None:
     f_title = _font(28)
     f_sub = _font(18)
-    f_lbl = _font(16)
+    f_lbl = _font(15)
     f_small = _font(14)
 
     out_dir = DOCS_DIR / "05_ingame_battle_table"
     raw_dir = out_dir / "raw"
-    pad = 20
+    pad = 18
     top_h = 84
 
-    for char_key, c_title in (("theodoric", "THEODORIC (Tutorial / Practice Duel)"), ("capone", "AL CAPONE (Era V Final Boss)")):
-        cw, ch = 840, 472
-        board = Image.new("RGB", (pad * 3 + cw * 2, top_h + pad * 3 + (ch + 38) * 2), BG_WALNUT)
-        d = ImageDraw.Draw(board)
-        d.text((pad, 16), f"LIVE GODOT 4.7.2 OPENGL 3.3 BATTLE TABLE — {c_title}", fill=GOLD_BRIGHT, font=f_title)
-        d.text((pad, 52), "Original 2.5D Rig vs New 3D Woodcut Renaissance Prototype (1920x1080 & 1366x768)", fill=MUTED, font=f_sub)
+    # Optional f091382 baseline screenshots (captured prior to detail & scale pass)
+    baseline_dir = pathlib.Path(r"C:\Users\arnos\.gemini\antigravity\brain\7c696cd8-1af2-4277-8b91-6da3644ee79e\scratch\f091382_baseline")
 
-        panels = [
-            (f"{char_key}_orig_1920.png", "ORIGINAL 2.5D — 1920x1080", GOLD),
-            (f"{char_key}_new3d_1920.png", "NEW 3D RENAISSANCE — 1920x1080", TEAL),
-            (f"{char_key}_orig_1366.png", "ORIGINAL 2.5D — 1366x768", GOLD),
-            (f"{char_key}_new3d_1366.png", "NEW 3D RENAISSANCE — 1366x768", TEAL),
-        ]
-        for idx, (fname, lbl, bcol) in enumerate(panels):
-            r, c = divmod(idx, 2)
+    for char_key, c_title in (("theodoric", "THEODORIC (Tutorial / Practice Duel)"), ("capone", "AL CAPONE (Era V Final Boss)")):
+        has_base = (baseline_dir / f"{char_key}_new3d_1920.png").exists()
+        if has_base:
+            cw, ch = 580, 326
+            cols = 3
+            board = Image.new("RGB", (pad * 4 + cw * 3, top_h + pad * 3 + (ch + 36) * 2), BG_WALNUT)
+            d = ImageDraw.Draw(board)
+            d.text((pad, 16), f"BEFORE vs AFTER (OPENGL 3.3 BATTLE TABLE) — {c_title}", fill=GOLD_BRIGHT, font=f_title)
+            d.text((pad, 52), "Original 2.5D vs Option C Baseline (f091382) vs Enriched & Scaled Option C Final (1920x1080 & 1366x768)", fill=MUTED, font=f_sub)
+            panels = [
+                (raw_dir / f"{char_key}_orig_1920.png", "ORIGINAL 2.5D — 1920x1080", GOLD, False),
+                (baseline_dir / f"{char_key}_new3d_1920.png", "BASELINE OPTION C (f091382) — 1920x1080", GOLD, False),
+                (raw_dir / f"{char_key}_new3d_1920.png", "FINAL OPTION C (+DETAIL & SCALE) — 1920x1080", TEAL, True),
+                (raw_dir / f"{char_key}_orig_1366.png", "ORIGINAL 2.5D — 1366x768", GOLD, False),
+                (baseline_dir / f"{char_key}_new3d_1366.png", "BASELINE OPTION C (f091382) — 1366x768", GOLD, False),
+                (raw_dir / f"{char_key}_new3d_1366.png", "FINAL OPTION C (+DETAIL & SCALE) — 1366x768", TEAL, True),
+            ]
+        else:
+            cw, ch = 840, 472
+            cols = 2
+            board = Image.new("RGB", (pad * 3 + cw * 2, top_h + pad * 3 + (ch + 38) * 2), BG_WALNUT)
+            d = ImageDraw.Draw(board)
+            d.text((pad, 16), f"LIVE GODOT 4.7.2 OPENGL 3.3 BATTLE TABLE — {c_title}", fill=GOLD_BRIGHT, font=f_title)
+            d.text((pad, 52), "Original 2.5D Rig vs New 3D Woodcut Renaissance Prototype (1920x1080 & 1366x768)", fill=MUTED, font=f_sub)
+            panels = [
+                (raw_dir / f"{char_key}_orig_1920.png", "ORIGINAL 2.5D — 1920x1080", GOLD, False),
+                (raw_dir / f"{char_key}_new3d_1920.png", "FINAL OPTION C (+DETAIL & SCALE) — 1920x1080", TEAL, True),
+                (raw_dir / f"{char_key}_orig_1366.png", "ORIGINAL 2.5D — 1366x768", GOLD, False),
+                (raw_dir / f"{char_key}_new3d_1366.png", "FINAL OPTION C (+DETAIL & SCALE) — 1366x768", TEAL, True),
+            ]
+
+        for idx, (fp, lbl, bcol, is_hl) in enumerate(panels):
+            r, c = divmod(idx, cols)
             x0 = pad + c * (cw + pad)
-            y0 = top_h + pad + r * (ch + 38 + pad)
-            d.rectangle([x0 - 2, y0 - 2, x0 + cw + 2, y0 + ch + 34], outline=bcol, width=2 if c == 1 else 1, fill=PANEL_BG)
-            d.text((x0 + 10, y0 + 6), lbl, fill=GOLD_BRIGHT if c == 1 else IVORY, font=f_lbl)
-            fp = raw_dir / fname
+            y0 = top_h + pad + r * (ch + 36 + pad)
+            d.rectangle([x0 - 2, y0 - 2, x0 + cw + 2, y0 + ch + 32], outline=bcol, width=2 if is_hl else 1, fill=PANEL_BG)
+            d.text((x0 + 10, y0 + 6), lbl, fill=GOLD_BRIGHT if is_hl else IVORY, font=f_lbl)
             if fp.exists():
-                board.paste(_fit_contain(Image.open(fp), cw - 8, ch - 4), (x0 + 4, y0 + 30))
+                board.paste(_fit_contain(Image.open(fp), cw - 8, ch - 4), (x0 + 4, y0 + 28))
         out_p = out_dir / f"ingame_{char_key}_comparison.png"
         board.save(out_p)
         print(f"Saved {out_p}")
 
-    # Reactions Sheet (Idle, Attack, Hit, Defeat in live BattleTable3D)
-    rw, rh = 640, 360
-    rboard = Image.new("RGB", (pad * 5 + rw * 4, top_h + pad * 3 + (rh + 36) * 2), BG_WALNUT)
+    # Reactions + Close-Up Sheet (Idle, Thinking, Attack, Hit, Victory, Defeat, Close-Up in BattleTable3D)
+    rw, rh = 384, 216
+    specs = [
+        ("react_idle", "IDLE"),
+        ("react_thinking", "THINKING"),
+        ("react_attack", "ATTACK"),
+        ("react_hit", "HIT REACTION"),
+        ("react_victory", "VICTORY"),
+        ("react_defeat", "DEFEAT"),
+        ("closeup_1920", "CLOSE-UP"),
+    ]
+    rboard = Image.new("RGB", (pad * 8 + rw * 7, top_h + pad * 3 + (rh + 34) * 2), BG_WALNUT)
     rd = ImageDraw.Draw(rboard)
-    rd.text((pad, 16), "IN-GAME GAMEPLAY ANIMATION REACTIONS (GODOT 4.7.2 OPENGL 3.3)", fill=GOLD_BRIGHT, font=f_title)
-    rd.text((pad, 52), "Live BattleTable3D Framing: Idle, Attack Dramatic, Hit Reaction, and Defeat", fill=MUTED, font=f_sub)
+    rd.text((pad, 16), "IN-GAME REACTIONS & CLOSE-UP (GODOT 4.7.2 OPENGL 3.3)", fill=GOLD_BRIGHT, font=f_title)
+    rd.text((pad, 52), "Live BattleTable3D Captures: Idle, Thinking, Attack, Hit, Victory, Defeat & Close-Up (1920x1080)", fill=MUTED, font=f_sub)
     for row_i, char_key in enumerate(("theodoric", "capone")):
-        for col_i, (st_id, st_lbl) in enumerate((("idle", "IDLE"), ("attack", "ATTACK"), ("hit", "HIT REACTION"), ("defeat", "DEFEAT"))):
+        for col_i, (st_id, st_lbl) in enumerate(specs):
             x0 = pad + col_i * (rw + pad)
-            y0 = top_h + pad + row_i * (rh + 36 + pad)
-            rd.rectangle([x0 - 2, y0 - 2, x0 + rw + 2, y0 + rh + 32], outline=TEAL, width=1, fill=PANEL_BG)
-            rd.text((x0 + 10, y0 + 6), f"{char_key.upper()} — {st_lbl}", fill=GOLD_BRIGHT, font=f_small)
-            fp = raw_dir / f"{char_key}_react_{st_id}.png"
+            y0 = top_h + pad + row_i * (rh + 34 + pad)
+            is_cu = (st_id == "closeup_1920")
+            rd.rectangle([x0 - 2, y0 - 2, x0 + rw + 2, y0 + rh + 30], outline=GOLD_BRIGHT if is_cu else TEAL, width=2 if is_cu else 1, fill=PANEL_BG)
+            rd.text((x0 + 8, y0 + 5), f"{char_key.upper()} — {st_lbl}", fill=GOLD_BRIGHT, font=f_small)
+            fp = raw_dir / f"{char_key}_{st_id}.png"
             if fp.exists():
-                rboard.paste(_fit_contain(Image.open(fp), rw - 8, rh - 4), (x0 + 4, y0 + 28))
+                rboard.paste(_fit_contain(Image.open(fp), rw - 6, rh - 4), (x0 + 3, y0 + 26))
     rout_p = out_dir / "ingame_reactions_sheet.png"
     rboard.save(rout_p)
     print(f"Saved {rout_p}")
+
+    # LOD0 vs LOD1 vs Close-Up Parity Board (1920x1080 OpenGL 3.3)
+    lw, lh = 580, 326
+    lboard = Image.new("RGB", (pad * 4 + lw * 3, top_h + pad * 3 + (lh + 36) * 2), BG_WALNUT)
+    ld = ImageDraw.Draw(lboard)
+    ld.text((pad, 16), "OPENGL 3.3 LOD0 vs LOD1 & CLOSE-UP DETAIL PARITY", fill=GOLD_BRIGHT, font=f_title)
+    ld.text((pad, 52), "Direct BattleTable3D Renders Verifying Zero Silhouetting/Detail Popping (1920x1080)", fill=MUTED, font=f_sub)
+    for row_i, char_key in enumerate(("theodoric", "capone")):
+        lspecs = [
+            (f"{char_key}_new3d_1920.png", f"{char_key.upper()} — LOD0 IN-GAME TABLE", TEAL),
+            (f"{char_key}_lod1_1920.png", f"{char_key.upper()} — LOD1 IN-GAME TABLE (~47% TRIS)", GOLD),
+            (f"{char_key}_closeup_1920.png", f"{char_key.upper()} — IN-GAME FACE & PROP CLOSE-UP", GOLD_BRIGHT),
+        ]
+        for col_i, (fname, lbl, bcol) in enumerate(lspecs):
+            x0 = pad + col_i * (lw + pad)
+            y0 = top_h + pad + row_i * (lh + 36 + pad)
+            ld.rectangle([x0 - 2, y0 - 2, x0 + lw + 2, y0 + lh + 32], outline=bcol, width=1, fill=PANEL_BG)
+            ld.text((x0 + 10, y0 + 6), lbl, fill=GOLD_BRIGHT, font=f_small)
+            fp = raw_dir / fname
+            if fp.exists():
+                lboard.paste(_fit_contain(Image.open(fp), lw - 8, lh - 4), (x0 + 4, y0 + 28))
+    lout_p = out_dir / "ingame_lod_comparison.png"
+    lboard.save(lout_p)
+    print(f"Saved {lout_p}")
 
 
 if __name__ == "__main__":

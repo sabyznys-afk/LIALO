@@ -1,38 +1,150 @@
 {
-	"driver": "Windows",
-	"measurements": {
-		"capone_new_3d_lod0_1920": {
-			"avg_fps": 176.0,
-			"avg_frame_ms": 5.68,
-			"avg_process_ms": 2785.93,
-			"draw_calls": 1091,
-			"primitives": 1972078,
-			"vram_mb": 540.0
+	"character_deltas": {
+		"capone_new_3d_lod0": {
+			"draw_calls_delta": 49,
+			"frame_ms_delta": 0.55,
+			"primitives_delta": 72465,
+			"vram_mb_delta": 33.6
 		},
-		"capone_orig_25d_1920": {
-			"avg_fps": 177.7,
-			"avg_frame_ms": 5.63,
-			"avg_process_ms": 7.48,
-			"draw_calls": 1073,
-			"primitives": 1921083,
-			"vram_mb": 509.6
+		"capone_new_3d_lod1": {
+			"draw_calls_delta": 35,
+			"frame_ms_delta": -0.09,
+			"primitives_delta": 38837,
+			"vram_mb_delta": 67.8
 		},
-		"theodoric_new_3d_lod0_1920": {
-			"avg_fps": 175.6,
-			"avg_frame_ms": 5.69,
-			"avg_process_ms": 8.21,
-			"draw_calls": 1089,
-			"primitives": 1940620,
-			"vram_mb": 427.0
+		"capone_orig_25d": {
+			"draw_calls_delta": 18,
+			"frame_ms_delta": -0.35,
+			"primitives_delta": 17595,
+			"vram_mb_delta": 0.0
 		},
-		"theodoric_orig_25d_1920": {
-			"avg_fps": 157.4,
-			"avg_frame_ms": 6.35,
-			"avg_process_ms": 14.79,
-			"draw_calls": 1014,
-			"primitives": 1798225,
-			"vram_mb": 363.0
+		"theodoric_new_3d_lod0": {
+			"draw_calls_delta": 64,
+			"frame_ms_delta": 0.4,
+			"primitives_delta": 78090,
+			"vram_mb_delta": 53.0
+		},
+		"theodoric_new_3d_lod1": {
+			"draw_calls_delta": 72,
+			"frame_ms_delta": 0.19,
+			"primitives_delta": 36274,
+			"vram_mb_delta": 88.6
+		},
+		"theodoric_orig_25d": {
+			"draw_calls_delta": 20,
+			"frame_ms_delta": 0.12,
+			"primitives_delta": 19266,
+			"vram_mb_delta": 0.0
 		}
 	},
-	"renderer": "NVIDIA GeForce RTX 4060"
+	"driver": "Windows",
+	"measurements": {
+		"capone_empty_scene_1920": {
+			"avg_fps": 169.2,
+			"avg_frame_ms": 5.91,
+			"draw_calls": 1079,
+			"primitives": 1966837,
+			"vram_mb": 513.0
+		},
+		"capone_new_3d_lod0_1920": {
+			"avg_fps": 154.9,
+			"avg_frame_ms": 6.46,
+			"draw_calls": 1128,
+			"primitives": 2039302,
+			"vram_mb": 546.6
+		},
+		"capone_new_3d_lod1_1920": {
+			"avg_fps": 171.7,
+			"avg_frame_ms": 5.82,
+			"draw_calls": 1114,
+			"primitives": 2005674,
+			"vram_mb": 580.8
+		},
+		"capone_orig_25d_1920": {
+			"avg_fps": 179.8,
+			"avg_frame_ms": 5.56,
+			"draw_calls": 1097,
+			"primitives": 1984432,
+			"vram_mb": 513.0
+		},
+		"theodoric_empty_scene_1920": {
+			"avg_fps": 177.1,
+			"avg_frame_ms": 5.65,
+			"draw_calls": 1060,
+			"primitives": 1961615,
+			"vram_mb": 381.6
+		},
+		"theodoric_new_3d_lod0_1920": {
+			"avg_fps": 165.2,
+			"avg_frame_ms": 6.05,
+			"draw_calls": 1124,
+			"primitives": 2039705,
+			"vram_mb": 434.6
+		},
+		"theodoric_new_3d_lod1_1920": {
+			"avg_fps": 171.2,
+			"avg_frame_ms": 5.84,
+			"draw_calls": 1132,
+			"primitives": 1997889,
+			"vram_mb": 470.2
+		},
+		"theodoric_orig_25d_1920": {
+			"avg_fps": 173.4,
+			"avg_frame_ms": 5.77,
+			"draw_calls": 1080,
+			"primitives": 1980881,
+			"vram_mb": 381.6
+		}
+	},
+	"renderer": "NVIDIA GeForce RTX 4060",
+	"screen_bounds": {
+		"capone_new3d_1366": {
+			"bottom_y_px": 340.9,
+			"screen_height_pct": 42.1,
+			"screen_height_px": 323.5,
+			"screen_width_pct": 14.0,
+			"screen_width_px": 191.5,
+			"top_y_px": 17.4,
+			"viewport": [
+				1366,
+				768
+			]
+		},
+		"capone_new3d_1920": {
+			"bottom_y_px": 341.2,
+			"screen_height_pct": 29.8,
+			"screen_height_px": 322.4,
+			"screen_width_pct": 10.0,
+			"screen_width_px": 191.3,
+			"top_y_px": 18.8,
+			"viewport": [
+				1920,
+				1080
+			]
+		},
+		"theodoric_new3d_1366": {
+			"bottom_y_px": 319.9,
+			"screen_height_pct": 35.5,
+			"screen_height_px": 272.8,
+			"screen_width_pct": 14.2,
+			"screen_width_px": 193.5,
+			"top_y_px": 47.1,
+			"viewport": [
+				1366,
+				768
+			]
+		},
+		"theodoric_new3d_1920": {
+			"bottom_y_px": 319.9,
+			"screen_height_pct": 25.3,
+			"screen_height_px": 272.8,
+			"screen_width_pct": 10.1,
+			"screen_width_px": 193.1,
+			"top_y_px": 47.1,
+			"viewport": [
+				1920,
+				1080
+			]
+		}
+	}
 }

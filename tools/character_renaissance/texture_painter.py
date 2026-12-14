@@ -189,38 +189,37 @@ def paint_skin_atlas(
     pores = _value_noise(h, w, 3.2, seed=505)
 
     if is_theodoric:
-        base_skin = np.array([0.66, 0.59, 0.48], dtype=np.float32)
-        warm_flush = np.array([0.55, 0.40, 0.34], dtype=np.float32)
-        crevice_col = np.array([0.19, 0.15, 0.13], dtype=np.float32)
-        dark_col = np.array([0.23, 0.19, 0.17], dtype=np.float32)
+        base_skin = np.array([0.65, 0.57, 0.46], dtype=np.float32)
+        warm_flush = np.array([0.52, 0.38, 0.31], dtype=np.float32)
+        crevice_col = np.array([0.16, 0.12, 0.10], dtype=np.float32)
+        dark_col = np.array([0.21, 0.17, 0.15], dtype=np.float32)
     else:
-        base_skin = np.array([0.76, 0.57, 0.45], dtype=np.float32)
-        warm_flush = np.array([0.72, 0.42, 0.35], dtype=np.float32)
-        crevice_col = np.array([0.26, 0.16, 0.13], dtype=np.float32)
-        dark_col = np.array([0.09, 0.075, 0.07], dtype=np.float32)
+        base_skin = np.array([0.70, 0.53, 0.42], dtype=np.float32)
+        warm_flush = np.array([0.64, 0.41, 0.34], dtype=np.float32)
+        crevice_col = np.array([0.22, 0.14, 0.11], dtype=np.float32)
+        dark_col = np.array([0.08, 0.065, 0.06], dtype=np.float32)
 
     albedo = np.ones((h, w, 3), dtype=np.float32) * base_skin[None, None, :]
-    albedo += (brush_low[..., None] - 0.5) * 0.055 + (brush_mid[..., None] - 0.5) * 0.03
+    albedo += (brush_low[..., None] - 0.5) * 0.032 + (brush_mid[..., None] - 0.5) * 0.020
 
     # Subtle natural cheek/nose/lip flush (masked cleanly away from dark hair/brows!)
     warm_clean = warm_z * (1.0 - dark_z)
-    flush_amt = 0.20 if is_theodoric else 0.11
+    flush_amt = 0.18 if is_theodoric else 0.09
     albedo = albedo * (1.0 - flush_amt * warm_clean[..., None]) + warm_flush[None, None, :] * (flush_amt * warm_clean[..., None])
 
     # Brows, orbital depth, stubble, Capone slicked hair
-    albedo = albedo * (1.0 - 0.85 * dark_z[..., None]) + dark_col[None, None, :] * (0.85 * dark_z[..., None])
+    albedo = albedo * (1.0 - 0.86 * dark_z[..., None]) + dark_col[None, None, :] * (0.86 * dark_z[..., None])
 
-    # Capone healed scars (subtle desaturated pale-rose healed tissue, not neon red!)
+    # Capone healed scars (subtle desaturated healed skin ridge, no red blotching)
     if not is_theodoric:
-        scar_col = np.array([0.56, 0.36, 0.31], dtype=np.float32)
-        albedo = albedo * (1.0 - 0.58 * scar_z[..., None]) + scar_col[None, None, :] * (0.58 * scar_z[..., None])
+        scar_col = np.array([0.55, 0.39, 0.34], dtype=np.float32)
+        albedo = albedo * (1.0 - 0.52 * scar_z[..., None]) + scar_col[None, None, :] * (0.52 * scar_z[..., None])
 
-    # Subtle AO deepening + woodcut hatching strictly in shadow crevices (ao < 0.72)
-    ao_factor = np.power(np.clip(ao, 0.22, 1.0), 1.25)
-    hatch = _woodcut_hatching(h, w, ao, pitch=6.5, strength=0.38 if is_theodoric else 0.30)
-    albedo = albedo * (0.34 + 0.66 * ao_factor[..., None]) * hatch[..., None]
-    deep_ao = np.clip((0.40 - ao) / 0.40, 0.0, 1.0)
-    albedo = albedo * (1.0 - 0.38 * deep_ao[..., None]) + crevice_col[None, None, :] * (0.38 * deep_ao[..., None])
+    # Subtle AO deepening & carved woodcut crevice tone (clean painterly skin without noisy stripe grids)
+    ao_factor = np.power(np.clip(ao, 0.30, 1.0), 1.12)
+    albedo = albedo * (0.48 + 0.52 * ao_factor[..., None])
+    deep_ao = np.clip((0.36 - ao) / 0.36, 0.0, 1.0)
+    albedo = albedo * (1.0 - 0.30 * deep_ao[..., None]) + crevice_col[None, None, :] * (0.30 * deep_ao[..., None])
 
     rough = np.full((h, w), 0.54 if is_theodoric else 0.48, dtype=np.float32)
     rough -= 0.08 * warm_z
@@ -262,39 +261,68 @@ def paint_garments_atlas(
     wear = _value_noise(h, w, 36.0, seed=707 if is_theodoric else 808)
     tooth = _value_noise(h, w, 6.0, seed=909)
 
+    yy_uv = 1.0 - (yy / float(h - 1))
+    xx_uv = xx / float(w - 1)
+
     if is_theodoric:
-        base = np.array([0.16, 0.15, 0.14], dtype=np.float32)
-        fold_hi = np.array([0.32, 0.28, 0.23], dtype=np.float32)
+        # Theodoric Cloth Atlas UV regions:
+        #   u <= 0.65: Heavy Bohemian Walnut-Brown Wool Robes, Mantle & Outer Hood
+        #   u > 0.65, v >= 0.66: Antique Ochre/Gold Woven Mantle Hem Trim & Stitching
+        #   u > 0.65, 0.34 <= v < 0.66: Deep Charcoal-Walnut Inner Hood Lining & Oiled Leather Belt
+        #   u > 0.65, v < 0.34: Aged Rag Parchment Scroll & Ruled Ledger Lines
+        base = np.array([0.19, 0.155, 0.135], dtype=np.float32)
+        fold_hi = np.array([0.36, 0.30, 0.24], dtype=np.float32)
         ridge_factor = np.clip((ao - 0.62) / 0.38, 0.0, 1.0)
-        albedo = base[None, None, :] * (1.0 - 0.58 * ridge_factor[..., None]) + fold_hi[None, None, :] * (0.58 * ridge_factor[..., None])
-        albedo += (wear[..., None] - 0.5) * 0.055 + (tooth[..., None] - 0.5) * 0.035
-        weave_mod = 0.97 + 0.03 * (weave_u * weave_v)
-        hatch = _woodcut_hatching(h, w, ao, pitch=6.0, strength=0.48)
+        wool_rgb = base[None, None, :] * (1.0 - 0.56 * ridge_factor[..., None]) + fold_hi[None, None, :] * (0.56 * ridge_factor[..., None])
+        wool_rgb += (wear[..., None] - 0.5) * 0.048 + (tooth[..., None] - 0.5) * 0.028
+
+        trim_col = np.array([0.46, 0.35, 0.18], dtype=np.float32)
+        stitch = np.clip(1.0 - np.abs(np.mod(xx + yy * 0.3, 14.0) - 7.0) / 1.4, 0.0, 1.0)
+        trim_rgb = trim_col[None, None, :] * (1.0 - 0.42 * stitch[..., None]) + np.array([0.16, 0.11, 0.07], dtype=np.float32)[None, None, :] * (0.42 * stitch[..., None])
+
+        lining_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.095, 0.080, 0.072], dtype=np.float32)[None, None, :]
+        lining_rgb += (wear[..., None] - 0.5) * 0.025
+
+        parch_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.74, 0.66, 0.52], dtype=np.float32)[None, None, :]
+        rule_line = np.clip(1.0 - np.abs(np.mod(yy, 22.0) - 11.0) / 1.1, 0.0, 1.0) * 0.25
+        parch_rgb = parch_rgb * (1.0 - rule_line[..., None]) + np.array([0.38, 0.28, 0.18], dtype=np.float32)[None, None, :] * rule_line[..., None]
+
+        m_wool = (xx_uv <= 0.65)[..., None]
+        m_trim = ((xx_uv > 0.65) & (yy_uv >= 0.66))[..., None]
+        m_lining = ((xx_uv > 0.65) & (yy_uv >= 0.34) & (yy_uv < 0.66))[..., None]
+        m_parch = ((xx_uv > 0.65) & (yy_uv < 0.34))[..., None]
+
+        albedo = wool_rgb * m_wool + trim_rgb * m_trim + lining_rgb * m_lining + parch_rgb * m_parch
+        weave_mod = 0.96 + 0.04 * (weave_u * weave_v)
+        hatch = _woodcut_hatching(h, w, ao, pitch=6.2, strength=0.46)
         albedo = albedo * weave_mod[..., None] * np.power(ao[..., None], 1.20) * hatch[..., None]
-        rough = np.clip(0.85 + 0.08 * (1.0 - ao) + 0.04 * (tooth - 0.5), 0.72, 0.96)
-        micro_h = (weave_u * 0.18 + weave_v * 0.18 + (tooth - 0.5) * 0.45) * 0.38
+        rough = (
+            (0.86 + 0.06 * (1.0 - ao)) * m_wool[..., 0]
+            + 0.62 * m_trim[..., 0]
+            + 0.78 * m_lining[..., 0]
+            + 0.80 * m_parch[..., 0]
+        )
+        rough = np.clip(rough + 0.04 * (tooth - 0.5), 0.56, 0.96)
+        micro_h = (weave_u * 0.18 + weave_v * 0.18 + (tooth - 0.5) * 0.42) * 0.38 + stitch * m_trim[..., 0] * 0.45
     else:
         # Capone Cloth Atlas UV regions:
         #   u <= 0.68: Charcoal Pinstripe Suit (Jacket, Lapels, Sleeves)
         #   u > 0.68, v >= 0.66: Ivory Cotton Shirt Collar & Pocket Square
         #   u > 0.68, 0.34 <= v < 0.66: Dark Crimson-Oxblood Silk Necktie
         #   u > 0.68, v < 0.34: Crimson Silk Lapel Rose
-        yy_uv = 1.0 - (yy / float(h - 1))
-        xx_uv = xx / float(w - 1)
-
         base = np.array([0.135, 0.135, 0.155], dtype=np.float32)
-        pin_col = np.array([0.56, 0.54, 0.49], dtype=np.float32)
-        pin_phase = np.abs(np.mod(xx, 18.0) - 9.0)
-        pin_line = np.clip(1.0 - pin_phase / 1.25, 0.0, 1.0) * (0.68 + 0.32 * twill)
-        suit_rgb = base[None, None, :] * (1.0 - 0.48 * pin_line[..., None]) + pin_col[None, None, :] * (0.48 * pin_line[..., None])
-        suit_rgb += (wear[..., None] - 0.5) * 0.035
+        pin_col = np.array([0.60, 0.57, 0.51], dtype=np.float32)
+        pin_phase = np.abs(np.mod(xx, 16.0) - 8.0)
+        pin_line = np.clip(1.0 - pin_phase / 1.15, 0.0, 1.0) * (0.72 + 0.28 * twill)
+        suit_rgb = base[None, None, :] * (1.0 - 0.52 * pin_line[..., None]) + pin_col[None, None, :] * (0.52 * pin_line[..., None])
+        suit_rgb += (wear[..., None] - 0.5) * 0.032
 
-        ivory_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.86, 0.81, 0.71], dtype=np.float32)[None, None, :]
-        ivory_rgb += (tooth[..., None] - 0.5) * 0.03
+        ivory_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.82, 0.77, 0.67], dtype=np.float32)[None, None, :]
+        ivory_rgb += (tooth[..., None] - 0.5) * 0.025
 
-        tie_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.16, 0.07, 0.08], dtype=np.float32)[None, None, :]
-        tie_stripe = np.clip(1.0 - np.abs(np.mod(xx + yy, 24.0) - 12.0) / 2.2, 0.0, 1.0)
-        tie_rgb = tie_rgb * (1.0 - 0.35 * tie_stripe[..., None]) + np.array([0.34, 0.12, 0.14], dtype=np.float32)[None, None, :] * (0.35 * tie_stripe[..., None])
+        tie_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.17, 0.065, 0.075], dtype=np.float32)[None, None, :]
+        tie_stripe = np.clip(1.0 - np.abs(np.mod(xx + yy, 22.0) - 11.0) / 2.0, 0.0, 1.0)
+        tie_rgb = tie_rgb * (1.0 - 0.38 * tie_stripe[..., None]) + np.array([0.38, 0.13, 0.14], dtype=np.float32)[None, None, :] * (0.38 * tie_stripe[..., None])
 
         rose_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.62, 0.07, 0.08], dtype=np.float32)[None, None, :]
         rose_rgb += (wear[..., None] - 0.5) * 0.08
@@ -305,17 +333,17 @@ def paint_garments_atlas(
         m_rose = ((xx_uv > 0.68) & (yy_uv < 0.34))[..., None]
 
         albedo = suit_rgb * m_suit + ivory_rgb * m_ivory + tie_rgb * m_tie + rose_rgb * m_rose
-        hatch = _woodcut_hatching(h, w, ao, pitch=6.5, strength=0.42)
-        albedo = albedo * (0.93 + 0.07 * twill[..., None]) * np.power(ao[..., None], 1.25) * hatch[..., None]
+        hatch = _woodcut_hatching(h, w, ao, pitch=6.5, strength=0.40)
+        albedo = albedo * (0.93 + 0.07 * twill[..., None]) * np.power(ao[..., None], 1.24) * hatch[..., None]
 
         rough = (
-            (0.78 - 0.05 * twill) * m_suit[..., 0]
-            + 0.74 * m_ivory[..., 0]
-            + 0.34 * m_tie[..., 0]
+            (0.76 - 0.05 * twill) * m_suit[..., 0]
+            + 0.72 * m_ivory[..., 0]
+            + 0.32 * m_tie[..., 0]
             + 0.42 * m_rose[..., 0]
         )
         rough = np.clip(rough + 0.10 * (1.0 - ao), 0.28, 0.92)
-        micro_h = (twill * 0.4 + (tooth - 0.5) * 0.35) * 0.35
+        micro_h = (twill * 0.42 + (tooth - 0.5) * 0.34) * 0.36
 
     detail_n = _height_to_normal_delta(micro_h, strength=1.1)
     final_n = _blend_normals(baked_n, detail_n)
@@ -342,39 +370,58 @@ def paint_props_texture(
     grain = _value_noise(h, w, 12.0, seed=1101 if is_theodoric else 1202)
     fine = _value_noise(h, w, 3.5, seed=1303)
 
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    xx_uv = xx / float(w - 1)
+    yy_uv = 1.0 - (yy / float(h - 1))
+
     if is_theodoric:
-        base = np.array([0.62, 0.46, 0.22], dtype=np.float32)
+        # Theodoric Props Atlas UV regions:
+        #   u <= 0.65: Hammered Antique Brass + Iron Patina (Lantern Cage, Clasp, Inkhorn)
+        #   u > 0.65, v >= 0.50: Ivory-Gold Goose-Feather Quill Vane with Fine Barbs
+        #   u > 0.65, v < 0.50: Oiled Dark Saddle Leather & Iron Studs (Cloak Tab, Belt Strap)
+        base = np.array([0.64, 0.48, 0.22], dtype=np.float32)
         patina = np.array([0.16, 0.22, 0.19], dtype=np.float32)
         pat_mask = np.clip((0.72 - ao) / 0.45, 0.0, 1.0)
-        albedo = base[None, None, :] * (1.0 - 0.65 * pat_mask[..., None]) + patina[None, None, :] * (0.65 * pat_mask[..., None])
-        albedo += (grain[..., None] - 0.5) * 0.08
-        albedo *= np.power(ao[..., None], 1.15)
-        rough = np.clip(0.32 + 0.34 * pat_mask + 0.10 * (fine - 0.5), 0.22, 0.78)
-        micro_h = (grain - 0.5) * 0.55 + (fine - 0.5) * 0.25
+        brass_rgb = base[None, None, :] * (1.0 - 0.65 * pat_mask[..., None]) + patina[None, None, :] * (0.65 * pat_mask[..., None])
+        brass_rgb += (grain[..., None] - 0.5) * 0.08
+
+        barb = np.clip(np.sin((xx * 1.4 - yy * 0.8) * 1.2) * 0.5 + 0.5, 0.0, 1.0)
+        quill_rgb = np.array([0.78, 0.71, 0.57], dtype=np.float32)[None, None, :] * (0.86 + 0.14 * barb[..., None])
+
+        leather_rgb = np.array([0.15, 0.10, 0.075], dtype=np.float32)[None, None, :] + (grain[..., None] - 0.5) * 0.03
+
+        m_brass = (xx_uv <= 0.65)[..., None]
+        m_quill = ((xx_uv > 0.65) & (yy_uv >= 0.50))[..., None]
+        m_leather = ((xx_uv > 0.65) & (yy_uv < 0.50))[..., None]
+
+        albedo = (brass_rgb * m_brass + quill_rgb * m_quill + leather_rgb * m_leather) * np.power(ao[..., None], 1.15)
+        rough = (
+            (0.32 + 0.32 * pat_mask) * m_brass[..., 0]
+            + 0.72 * m_quill[..., 0]
+            + 0.60 * m_leather[..., 0]
+        )
+        rough = np.clip(rough + 0.08 * (fine - 0.5), 0.22, 0.88)
+        micro_h = (grain - 0.5) * 0.52 + (fine - 0.5) * 0.24 + barb * m_quill[..., 0] * 0.45
     else:
         # Capone Props Atlas UV regions:
-        #   u <= 0.65: Cream/Ivory 1920s Brushed Felt Fedora
+        #   u <= 0.65: Champagne-Cream 1920s Brushed Felt Fedora
         #   u > 0.65, v >= 0.66: Dark Charcoal Grosgrain Hatband & Horn Buttons
-        #   u > 0.65, 0.34 <= v < 0.66: Brushed Antique Gold (Tie Bar, Stickpin, Cufflinks, Ring)
-        #   u > 0.65, v < 0.34: Hand-Rolled Maduro Havana Cigar Leaf
-        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        xx_uv = xx / float(w - 1)
-        yy_uv = 1.0 - (yy / float(h - 1))
-
-        felt_base = np.array([0.85, 0.80, 0.69], dtype=np.float32)
-        felt_patina = np.array([0.65, 0.57, 0.45], dtype=np.float32)
+        #   u > 0.65, 0.34 <= v < 0.66: Brushed Antique Gold (Tie Bar, Stickpin, Cufflinks, Cigar Band)
+        #   u > 0.65, v < 0.34: Hand-Rolled Maduro Havana Cigar Leaf & Silver Ash
+        felt_base = np.array([0.78, 0.72, 0.61], dtype=np.float32)
+        felt_patina = np.array([0.58, 0.50, 0.39], dtype=np.float32)
         pat_mask = np.clip((0.84 - ao) / 0.48, 0.0, 1.0)
-        felt_rgb = felt_base[None, None, :] * (1.0 - 0.45 * pat_mask[..., None]) + felt_patina[None, None, :] * (0.45 * pat_mask[..., None])
-        felt_rgb += (grain[..., None] - 0.5) * 0.045 + (fine[..., None] - 0.5) * 0.03
+        felt_rgb = felt_base[None, None, :] * (1.0 - 0.46 * pat_mask[..., None]) + felt_patina[None, None, :] * (0.46 * pat_mask[..., None])
+        felt_rgb += (grain[..., None] - 0.5) * 0.042 + (fine[..., None] - 0.5) * 0.028
 
         band_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.11, 0.11, 0.12], dtype=np.float32)[None, None, :]
         rib = np.sin(yy * 1.4) * 0.02
         band_rgb += rib[..., None]
 
-        gold_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.82, 0.64, 0.28], dtype=np.float32)[None, None, :]
+        gold_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.80, 0.61, 0.25], dtype=np.float32)[None, None, :]
         gold_rgb += (grain[..., None] - 0.5) * 0.06
 
-        cigar_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.34, 0.19, 0.10], dtype=np.float32)[None, None, :]
+        cigar_rgb = np.ones((h, w, 3), dtype=np.float32) * np.array([0.33, 0.18, 0.095], dtype=np.float32)[None, None, :]
         vein = np.sin((xx + yy * 0.4) * 0.45) * 0.03
         cigar_rgb += vein[..., None] + (fine[..., None] - 0.5) * 0.04
 
@@ -384,7 +431,7 @@ def paint_props_texture(
         m_cigar = ((xx_uv > 0.65) & (yy_uv < 0.34))[..., None]
 
         albedo = felt_rgb * m_felt + band_rgb * m_band + gold_rgb * m_gold + cigar_rgb * m_cigar
-        hatch = _woodcut_hatching(h, w, ao, pitch=7.0, strength=0.32)
+        hatch = _woodcut_hatching(h, w, ao, pitch=7.0, strength=0.34)
         albedo *= np.power(ao[..., None], 1.18) * hatch[..., None]
 
         rough = (
@@ -420,13 +467,13 @@ def paint_eye_texture(
     ang = np.arctan2(dy, dx)
 
     edge_warm = np.clip((r - 0.24) / 0.22, 0.0, 1.0)
-    sclera = np.ones((h, w, 3), dtype=np.float32) * np.array(sclera_rgb, dtype=np.float32)[None, None, :]
+    sclera = np.ones((h, w, 3), dtype=np.float32) * np.array((min(sclera_rgb[0], 0.80), min(sclera_rgb[1], 0.75), min(sclera_rgb[2], 0.67)), dtype=np.float32)[None, None, :]
     vein_tint = np.array([0.74, 0.56, 0.50], dtype=np.float32)
     sclera = sclera * (1.0 - 0.28 * edge_warm[..., None]) + vein_tint[None, None, :] * (0.28 * edge_warm[..., None])
 
-    iris_r = 0.225
-    pupil_r = 0.102
-    iris_mask = np.clip((iris_r - r) / 0.012, 0.0, 1.0)
+    iris_r = 0.305
+    pupil_r = 0.132
+    iris_mask = np.clip((iris_r - r) / 0.014, 0.0, 1.0)
     limbal = np.exp(-0.5 * ((r - iris_r * 0.93) / 0.014) ** 2)
 
     fibers = 0.5 + 0.5 * np.sin(ang * 42.0 + np.sin(r * 90.0) * 1.2)

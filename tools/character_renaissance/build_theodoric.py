@@ -129,13 +129,114 @@ def _build_medieval_hood(mat: bpy.types.Material, head_loc: Vector) -> bpy.types
             ts = t * t * (3.0 - 2.0 * t)
             pt = p_mid.lerp(p_tail, ts)
 
-        # Gentle cloth fold ripples along hood sides
-        fold = 0.005 * math.sin(arch_ang * 4.0 + v * 8.0) * math.sin(v * math.pi)
+        # Richer asymmetrical cloth fold ripples along hood sides
+        fold = (0.0065 * math.sin(arch_ang * 4.2 + v * 7.5 + 0.4) + 0.003 * math.cos(arch_ang * 2.1 - v * 5.0)) * math.sin(v * math.pi)
         pt.x += fold * math.sin(arch_ang)
-        pt.y += fold * 0.4
+        pt.y += fold * 0.45
         return pt
 
     return sc.build_thick_draped_shell("Theodoric_Hood", fn, n_u=48, n_v=28, thickness=0.009, mat=mat, u_closed=False)
+
+
+def _build_hood_cuff_and_mantle_trim(mat_cloth: bpy.types.Material, head_loc: Vector) -> Tuple[bpy.types.Object, bpy.types.Object]:
+    """
+    1. Turned-back deep dark hood cuff lining & neck cowl separating face cleanly from capelet.
+    2. Antique ochre embroidered seam trim border around mantle front split & lower hem.
+    """
+    # Deep shadow hood cuff framing face arch
+    bm_cuff = bmesh.new()
+    front_c = head_loc + Vector((0.0, -0.104, 0.072))
+    cuff_pts = []
+    for k in range(25):
+        u = k / 24.0
+        arch_ang = (u - 0.5) * 2.0 * math.radians(128.0)
+        brow_peak = 0.018 * math.exp(-(arch_ang / 0.35) ** 2)
+        p = Vector((
+            front_c.x + 0.095 * math.sin(arch_ang),
+            front_c.y - 0.013 * math.cos(arch_ang) - brow_peak * 0.55,
+            front_c.z + 0.124 * math.cos(arch_ang) + brow_peak * 0.48,
+        ))
+        if abs(arch_ang) > math.radians(95.0):
+            p.y += 0.022 * sc.smoothstep(math.radians(95.0), math.radians(128.0), abs(arch_ang))
+        cuff_pts.append((p, 0.011, 0.014))
+    sc.add_tapered_limb(bm_cuff, cuff_pts, sides=12, cap_start=True, cap_end=True)
+
+    # Dark inner neck scarf/cowl collar beneath chin
+    collar_pts = []
+    for k in range(20):
+        ang = (k / 19.0) * TAU
+        collar_pts.append((Vector((0.078 * math.sin(ang), -0.072 * math.cos(ang) - 0.005, 0.478 - 0.018 * math.cos(ang))), 0.014, 0.016))
+    sc.add_tapered_limb(bm_cuff, collar_pts, sides=10, cap_start=False, cap_end=False)
+    lining_obj = sc.finalize_bmesh_object("Theodoric_HoodLining", bm_cuff, mat=mat_cloth, smooth=True)
+    sc.smart_unwrap_object(lining_obj, margin=0.02)
+    sc.remap_uv_rect(lining_obj, 0.68, 0.97, 0.37, 0.63)
+
+    # Stitched ochre border band tracing mantle lower edge and front V-split
+    bm_trim = bmesh.new()
+    hem_pts = []
+    for k in range(37):
+        ang = (k / 36.0) * TAU
+        ang_s = math.atan2(math.sin(ang), math.cos(ang))
+        front_split = sc.smoothstep(0.45, 0.0, abs(ang_s))
+        hem_z = 0.315 + 0.020 * math.cos(ang * 2.0) - 0.036 * front_split
+        rx = 0.314
+        ry = 0.230
+        fold = 0.008 * math.sin(ang * 7.0 + 0.5)
+        hem_pts.append((Vector(((rx + fold) * math.sin(ang), -(ry + fold * 0.75) * math.cos(ang), hem_z)), 0.008, 0.010))
+    sc.add_tapered_limb(bm_trim, hem_pts, sides=10, cap_start=False, cap_end=False)
+    # Center front seam embroidery spine on mantle & robe (stops cleanly beneath clasp!)
+    sc.add_tapered_limb(bm_trim, [
+        (Vector((0.0, -0.178, 0.395)), 0.0055, 0.004),
+        (Vector((0.0, -0.224, 0.285)), 0.0055, 0.004),
+        (Vector((0.0, -0.172, 0.220)), 0.0055, 0.004),
+        (Vector((0.0, -0.166, 0.020)), 0.0055, 0.004),
+    ], sides=8)
+    trim_obj = sc.finalize_bmesh_object("Theodoric_MantleTrim", bm_trim, mat=mat_cloth, smooth=True)
+    sc.smart_unwrap_object(trim_obj, margin=0.02)
+    sc.remap_uv_rect(trim_obj, 0.68, 0.97, 0.69, 0.97)
+    return lining_obj, trim_obj
+
+
+def _build_belt_and_scroll(mat_cloth: bpy.types.Material, mat_props: bpy.types.Material) -> Tuple[bpy.types.Object, bpy.types.Object]:
+    """Cinched waist leather belt with forged buckle + rolled rag-parchment scroll."""
+    # Belt leather strap -> Props Leather region [0.68, 0.97] x [0.03, 0.46]
+    bm_belt = bmesh.new()
+    belt_pts = []
+    for k in range(37):
+        ang = (k / 36.0) * TAU
+        belt_pts.append((Vector((0.234 * math.sin(ang), -0.166 * math.cos(ang), 0.115 - 0.015 * math.cos(ang))), 0.014, 0.016))
+    sc.add_tapered_limb(bm_belt, belt_pts, sides=10, cap_start=False, cap_end=False)
+    belt_obj = sc.finalize_bmesh_object("Theodoric_BeltStrap", bm_belt, mat=mat_props, smooth=True)
+    sc.smart_unwrap_object(belt_obj, margin=0.02)
+    sc.remap_uv_rect(belt_obj, 0.68, 0.97, 0.04, 0.45)
+
+    # Brass belt buckle + right-hip brass inkhorn -> Props Brass region [0.04, 0.60] x [0.04, 0.94]
+    bm_buck = bmesh.new()
+    bmesh.ops.create_cube(
+        bm_buck, size=0.036,
+        matrix=Matrix.Translation((0.0, -0.178, 0.100)) @ Matrix.Diagonal((1.1, 0.35, 1.0, 1.0)),
+    )
+    # Suspended brass inkhorn on right belt (-X)
+    sc.add_tapered_limb(bm_buck, [
+        (Vector((-0.205, -0.092, 0.112)), 0.016, 0.016),
+        (Vector((-0.214, -0.095, 0.055)), 0.012, 0.012),
+        (Vector((-0.218, -0.096, 0.028)), 0.006, 0.006),
+    ], sides=12)
+    buck_obj = sc.finalize_bmesh_object("Theodoric_BeltHardware", bm_buck, mat=mat_props, smooth=True)
+    sc.smart_unwrap_object(buck_obj, margin=0.02)
+    sc.remap_uv_rect(buck_obj, 0.04, 0.60, 0.04, 0.94)
+    belt_full = sc.join_mesh_objects([belt_obj, buck_obj], "Theodoric_BeltProps")
+
+    # Tied rolled rag-parchment scroll tucked at belt -> Cloth Parchment region [0.68, 0.97] x [0.03, 0.31]
+    bm_scr = bmesh.new()
+    sc.add_tapered_limb(bm_scr, [
+        (Vector((-0.145, -0.138, 0.148)), 0.017, 0.017),
+        (Vector((-0.168, -0.132, 0.042)), 0.018, 0.018),
+    ], sides=14)
+    scroll_obj = sc.finalize_bmesh_object("Theodoric_ParchmentScroll", bm_scr, mat=mat_cloth, smooth=True)
+    sc.smart_unwrap_object(scroll_obj, margin=0.02)
+    sc.remap_uv_rect(scroll_obj, 0.68, 0.97, 0.04, 0.30)
+    return belt_full, scroll_obj
 
 
 def _build_sleeve(
@@ -239,19 +340,35 @@ def _build_gothic_lantern(
     add_hex_frustum(-0.094, 0.068, -0.052, 0.022)
     add_hex_frustum(-0.052, 0.024, -0.036, 0.008)
 
-    # 6 sturdy corner ribs spanning cage
+    # 6 sturdy corner ribs + diagonal gothic window tracery bars + cornice studs
     for i in range(n_sides):
         ang = i * TAU / n_sides
+        ang_next = ((i + 1) % n_sides) * TAU / n_sides
         cx, cy = math.cos(ang), math.sin(ang)
+        nx, ny = math.cos(ang_next), math.sin(ang_next)
         sc._add_tapered_limb(
             bm,
             [
-                (Vector((cx * 0.048, cy * 0.048, -0.244)), 0.0055, 0.0055),
-                (Vector((cx * 0.055, cy * 0.055, -0.175)), 0.0045, 0.0045),
-                (Vector((cx * 0.058, cy * 0.058, -0.105)), 0.0055, 0.0055),
+                (Vector((cx * 0.048, cy * 0.048, -0.244)), 0.0058, 0.0058),
+                (Vector((cx * 0.055, cy * 0.055, -0.175)), 0.0046, 0.0046),
+                (Vector((cx * 0.058, cy * 0.058, -0.105)), 0.0058, 0.0058),
             ],
             sides=8,
         )
+        # Mid-pane leaded Gothic tracery arch & horizontal cross-bar per pane
+        mx, my = (cx + nx) * 0.5, (cy + ny) * 0.5
+        sc._add_tapered_limb(bm, [
+            (Vector((cx * 0.050, cy * 0.050, -0.210)), 0.0020, 0.0020),
+            (Vector((mx * 0.054, my * 0.054, -0.145)), 0.0020, 0.0020),
+            (Vector((nx * 0.050, ny * 0.050, -0.210)), 0.0020, 0.0020),
+        ], sides=6)
+        # Corner gallery finial sphere at upper cornice
+        bmesh.ops.create_uvsphere(
+            bm, u_segments=8, v_segments=6, radius=0.0068,
+            matrix=Matrix.Translation((cx * 0.062, cy * 0.062, -0.095)),
+        )
+    # Turned acorn spire finial under bail ring
+    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=8, radius=0.011, matrix=Matrix.Translation((0.0, 0.0, -0.036)))
 
     # Top suspension bail ring (hooked cleanly through Theodoric's left fingers)
     n_maj, n_min = 24, 8
@@ -298,26 +415,35 @@ def _build_gothic_lantern(
 
 
 def _build_quill(mat: bpy.types.Material, anchor: Vector) -> bpy.types.Object:
-    """Illuminator's brass-ferruled quill stylus held delicately in Theodoric's right hand."""
-    bm = bmesh.new()
-    # Shaft angled diagonally across right hand
+    """Illuminator's brass-ferruled goose-feather quill stylus held delicately in Theodoric's right hand."""
+    bm_shaft = bmesh.new()
     shaft_pts = [
-        (Vector((0.045, -0.028, -0.055)), 0.0012, 0.0012),  # nib tip
-        (Vector((0.032, -0.020, -0.036)), 0.0038, 0.0038),  # brass ferrule
-        (Vector((0.0, 0.0, 0.0)), 0.0044, 0.0044),          # grip
-        (Vector((-0.052, 0.022, 0.072)), 0.0032, 0.0032),   # feather spine
-        (Vector((-0.095, 0.040, 0.145)), 0.0016, 0.0016),
+        (Vector((0.045, -0.028, -0.055)), 0.0014, 0.0014),  # nib tip
+        (Vector((0.032, -0.020, -0.036)), 0.0042, 0.0042),  # brass ferrule
+        (Vector((0.0, 0.0, 0.0)), 0.0046, 0.0046),          # grip
+        (Vector((-0.052, 0.022, 0.072)), 0.0034, 0.0034),   # feather spine
+        (Vector((-0.098, 0.042, 0.150)), 0.0018, 0.0018),
     ]
-    sc._add_tapered_limb(bm, shaft_pts, sides=10)
-    # Sculpted feather vane
+    sc._add_tapered_limb(bm_shaft, shaft_pts, sides=10)
+    shaft_obj = sc.finalize_bmesh_object("Theodoric_QuillShaft", bm_shaft, mat=mat, smooth=True)
+    sc.smart_unwrap_object(shaft_obj, margin=0.02)
+    sc.remap_uv_rect(shaft_obj, 0.04, 0.60, 0.04, 0.94)
+
+    bm_vane = bmesh.new()
     vane_pts = []
-    for k in range(10):
-        t = k / 9.0
-        spine = Vector((-0.020 - 0.078 * t, 0.008 + 0.034 * t, 0.028 + 0.120 * t))
-        width = 0.016 * math.sin(t * math.pi) ** 0.75 + 0.002
-        vane_pts.append((spine, width, 0.0022))
-    sc._add_tapered_limb(bm, vane_pts, sides=8)
-    return sc.finalize_bmesh_object("Theodoric_Quill", bm, mat=mat, loc=tuple(anchor), smooth=True)
+    for k in range(12):
+        t = k / 11.0
+        spine = Vector((-0.018 - 0.084 * t, 0.008 + 0.036 * t, 0.026 + 0.128 * t))
+        width = 0.022 * math.sin(t * math.pi) ** 0.70 + 0.0025
+        vane_pts.append((spine, width, 0.0024))
+    sc._add_tapered_limb(bm_vane, vane_pts, sides=8)
+    vane_obj = sc.finalize_bmesh_object("Theodoric_QuillVane", bm_vane, mat=mat, smooth=True)
+    sc.smart_unwrap_object(vane_obj, margin=0.02)
+    sc.remap_uv_rect(vane_obj, 0.68, 0.97, 0.54, 0.96)
+
+    quill_full = sc.join_mesh_objects([shaft_obj, vane_obj], "Theodoric_Quill")
+    quill_full.location = tuple(anchor)
+    return quill_full
 
 
 def build_theodoric() -> pathlib.Path:
@@ -347,10 +473,10 @@ def build_theodoric() -> pathlib.Path:
         "neck_radius": 0.054,
         "cheek_gaunt": 0.55,
         "cheek_jowl": 0.0,
-        "brow_asym": 0.0042,
+        "brow_asym": 0.0052,
         "eye_x": 0.029,
         "eye_z": 0.090,
-        "eye_squint": 0.08,
+        "eye_squint": 0.18,
         "nose_length": 0.052,
         "nose_projection": 0.025,
         "nose_width": 0.017,
@@ -377,10 +503,11 @@ def build_theodoric() -> pathlib.Path:
     sc.apply_all_transforms(eye_l)
     sc.apply_all_transforms(eye_r)
 
-    # 3. Torso Robes, Layered Mantle, Overhanging Medieval Hood, Seamless Sleeves
+    # 3. Torso Robes, Layered Mantle, Overhanging Medieval Hood, Hood Cuff, Mantle Trim & Sleeves
     torso_obj = _build_medieval_robe_torso(mat_cloth)
     mantle_obj = _build_shoulder_mantle(mat_cloth)
     hood_obj = _build_medieval_hood(mat_cloth, head_loc)
+    lining_obj, trim_obj = _build_hood_cuff_and_mantle_trim(mat_cloth, head_loc)
 
     # Left Sleeve (+X, viewer's right): rooted cleanly below mantle shoulder slope, raised holding Lantern
     wrist_l = Vector((0.215, -0.215, 0.565))
@@ -438,23 +565,30 @@ def build_theodoric() -> pathlib.Path:
     sc.apply_all_transforms(hand_r)
     sc.remap_uv_rect(hand_r, 0.65, 0.98, 0.04, 0.48)
 
-    # 5. Forged Clasp, Gothic Lantern + Glow Core, Illuminator's Quill
+    # 5. Forged Clasp, Waist Belt + Parchment Scroll, Gothic Lantern + Glow Core, Illuminator's Quill
     clasp_obj = _build_brass_clasp(mat_props)
-    lantern_anchor = wrist_l + Vector((0.0, -0.052, -0.022))
+    belt_obj, scroll_obj = _build_belt_and_scroll(mat_cloth, mat_props)
+    lantern_anchor = wrist_l + Vector((0.0, -0.052, -0.004))
     lantern_cage, lantern_glow = _build_gothic_lantern(mat_props, mat_glow, lantern_anchor)
     quill_anchor = wrist_r + Vector((0.045, -0.045, -0.010))
     quill_obj = _build_quill(mat_props, quill_anchor)
 
-    for o in (torso_obj, mantle_obj, hood_obj, sleeve_l, sleeve_r, clasp_obj, lantern_cage, lantern_glow, quill_obj):
+    for o in (torso_obj, mantle_obj, hood_obj, lining_obj, trim_obj, belt_obj, scroll_obj, sleeve_l, sleeve_r, clasp_obj, lantern_cage, lantern_glow, quill_obj):
         sc.apply_all_transforms(o)
 
     # 6. Pack non-overlapping UVs per material atlas & Bake AO + Tangent Normals via Cycles
-    cloth_objs = [torso_obj, mantle_obj, hood_obj, sleeve_l, sleeve_r]
-    props_objs = [clasp_obj, lantern_cage, quill_obj]
-    skin_objs = [head_obj, hand_l, hand_r]
+    wool_objs = [torso_obj, mantle_obj, hood_obj, sleeve_l, sleeve_r]
+    sc.unwrap_objects_atlas(wool_objs, margin=0.014)
+    for wo in wool_objs:
+        sc.remap_uv_rect(wo, 0.02, 0.62, 0.02, 0.98)
+    cloth_objs = wool_objs + [lining_obj, trim_obj, scroll_obj]
 
-    sc.unwrap_objects_atlas(cloth_objs, margin=0.014)
-    sc.unwrap_objects_atlas(props_objs, margin=0.016)
+    brass_props = [clasp_obj, lantern_cage]
+    sc.unwrap_objects_atlas(brass_props, margin=0.016)
+    for bp in brass_props:
+        sc.remap_uv_rect(bp, 0.02, 0.62, 0.02, 0.98)
+    props_objs = [clasp_obj, lantern_cage, quill_obj, belt_obj]
+    skin_objs = [head_obj, hand_l, hand_r]
 
     skin_bakes = sc.bake_maps_cycles(skin_objs, TEX_DIR, "theodoric_skin", res=1024, ao_samples=32, bake_zone_attr="ZoneMask")
     cloth_bakes = sc.bake_maps_cycles(cloth_objs, TEX_DIR, "theodoric_cloth", res=1024, ao_samples=32)
@@ -527,6 +661,17 @@ def build_theodoric() -> pathlib.Path:
         "Head": sc.smoothstep(0.49, 0.56, p.z) * (1.0 - 0.55 * sc.smoothstep(0.72, 0.88, p.z)),
         "Hood_Top": sc.smoothstep(0.72, 0.88, p.z) * 0.65,
     })
+    sc.bind_smooth_weights(lining_obj, arm_obj, lambda p: {
+        "Spine_Upper": 1.0 - sc.smoothstep(0.49, 0.56, p.z),
+        "Head": sc.smoothstep(0.49, 0.56, p.z),
+    })
+    sc.bind_smooth_weights(trim_obj, arm_obj, lambda p: {
+        "Spine_Upper": 0.72,
+        "Shoulder_L": 0.28 * sc.smoothstep(0.08, 0.24, p.x),
+        "Shoulder_R": 0.28 * sc.smoothstep(-0.08, -0.24, p.x),
+    })
+    sc.bind_rigid_bone(belt_obj, arm_obj, "Spine_Lower")
+    sc.bind_rigid_bone(scroll_obj, arm_obj, "Spine_Lower")
 
     sc.bind_smooth_weights(sleeve_l, arm_obj, lambda p: {
         "Shoulder_L": sc.smoothstep(0.32, 0.44, p.z) * sc.smoothstep(-0.06, 0.03, p.y),

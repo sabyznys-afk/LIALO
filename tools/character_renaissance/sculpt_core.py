@@ -566,9 +566,9 @@ def build_clay_sculpted_head(
 
     raw_head = finalize_bmesh_object(name, bm, mat=mat, smooth=True, weld_dist=0.0)
     # Fuse all clay masses cleanly with Voxel Remesh + deeper Smooth so cheeks & jaw flow organically!
-    voxel_fuse_smooth_decimate(raw_head, voxel_size=0.0023, smooth_iters=10, target_tris=7200)
+    voxel_fuse_smooth_decimate(raw_head, voxel_size=0.0021, smooth_iters=9, target_tris=8200)
 
-    # 10. Sculpt sharp recessed Orbital Cavities, Oral Crease, Nostril Pits, Cheek Hollows, and Scars
+    # 10. Sculpt sharp recessed Orbital Cavities, Oral Crease, Nasolabial Folds, Age Furrows & Scars
     me = raw_head.data
     eye_l_pos = Vector((eye_x, -0.072, eye_z + brow_asym * 0.15))
     eye_r_pos = Vector((-eye_x, -0.072, eye_z - brow_asym * 0.15))
@@ -581,28 +581,63 @@ def build_clay_sculpted_head(
                 dz = p.z - ec.z
                 r_orb = math.sqrt((dx / 0.0175) ** 2 + (dz / 0.0135) ** 2)
                 if r_orb < 1.8:
-                    orb_push = 0.020 * math.exp(-0.5 * (r_orb ** 2.2))
+                    orb_push = 0.021 * math.exp(-0.5 * (r_orb ** 2.2))
                     p.y += orb_push
 
             smirk_z = smirk * 0.004 * smoothstep(0.0, mouth_w, p.x)
             dz_m = p.z - (mouth_z + smirk_z)
-            m_env = math.exp(-0.5 * (p.x / (mouth_w * 0.90)) ** 2)
-            if m_env > 0.02 and abs(dz_m) < 0.012:
-                slit = math.exp(-0.5 * (dz_m / 0.0022) ** 2) * m_env
-                p.y += 0.0075 * slit
+            m_env = math.exp(-0.5 * (p.x / (mouth_w * 0.92)) ** 2)
+            if m_env > 0.02 and abs(dz_m) < 0.014:
+                slit = math.exp(-0.5 * (dz_m / 0.0021) ** 2) * m_env
+                lip_up = math.exp(-0.5 * ((dz_m - 0.0050) / 0.0024) ** 2) * m_env
+                lip_lo = math.exp(-0.5 * ((dz_m + 0.0052) / 0.0026) ** 2) * m_env
+                p.y += 0.0085 * slit - 0.0024 * lip_up - 0.0026 * lip_lo
 
+            # Philtrum dimple below nasal septum
+            if abs(p.x) < 0.009 and (mouth_z + 0.006) < p.z < (nz_tip - 0.003):
+                phil = gauss2d(p.x, p.z - (mouth_z + 0.014), 0.0036, 0.0055)
+                p.y += 0.0024 * phil
+
+            # Mentolabial cleft beneath lower lip
             if abs(p.z - (mouth_z - 0.015)) < 0.015:
                 ment = gauss2d(p.x, p.z - (mouth_z - 0.015), 0.022, 0.0045)
-                p.y += 0.0045 * ment
+                p.y += 0.0052 * ment
 
             for sx in (-1.0, 1.0):
+                # Nostril pits
                 nst = gauss2d(p.x - (nose_crook + sx * nose_w * 0.45), p.z - (nz_tip - 0.006), 0.0038, 0.0032)
-                p.y += 0.0065 * nst
+                p.y += 0.0068 * nst
+
+                # Swept nasolabial folds framing nose wings to outer mouth corners
+                nl_t = clamp(((nz_tip - 0.001) - p.z) / max(0.020, (nz_tip - mouth_z + 0.005)), 0.0, 1.0)
+                if 0.02 < nl_t < 0.98:
+                    nl_x = sx * (nose_w * 0.85 + nl_t * (mouth_w * 1.18 - nose_w * 0.65))
+                    nl_dist = abs(p.x - nl_x)
+                    if nl_dist < 0.009:
+                        nl_strength = (0.0034 if cheek_gaunt > 0.2 else (0.0026 if p.x * smirk >= 0.0 else 0.0018))
+                        p.y += nl_strength * math.exp(-0.5 * (nl_dist / 0.0024) ** 2) * math.sin(nl_t * math.pi)
+
+            # Glabella frown vertical "11" creases between brows
+            if eye_z + 0.008 < p.z < eye_z + 0.030 and abs(p.x) < 0.014:
+                for gx in (-0.0048, 0.0048):
+                    p.y += 0.0024 * gauss2d(p.x - gx, p.z - (eye_z + 0.018), 0.0022, 0.0075)
 
             if cheek_gaunt > 0.2:
                 for sx in (-1.0, 1.0):
                     hol = gauss2d(p.x - sx * 0.044, p.z - 0.046, 0.016, 0.016)
-                    p.y += 0.0075 * cheek_gaunt * hol
+                    p.y += 0.0082 * cheek_gaunt * hol
+                    # Subtle crow's-feet at outer corners of eyes
+                    cf = gauss2d(p.x - sx * (eye_x + 0.018), p.z - (eye_z - 0.002), 0.0055, 0.0024)
+                    p.y += 0.0022 * cf
+                # Restrained horizontal elder brow/forehead age furrows
+                for fz in (eye_z + 0.036, eye_z + 0.045):
+                    fur = gauss2d(p.x, p.z - fz, 0.034, 0.0022)
+                    p.y += 0.0020 * fur
+            elif cheek_jowl > 0.2:
+                # Carve crisper zygomatic plane contrast beneath cheekbones for Capone
+                for sx in (-1.0, 1.0):
+                    sub_zig = gauss2d(p.x - sx * 0.054, p.z - 0.056, 0.015, 0.011)
+                    p.y += 0.0036 * sub_zig
 
             if has_scars and p.x < -0.015:
                 for cx, cz, slen in ((-0.040, 0.056, 0.020), (-0.047, 0.050, 0.022), (-0.054, 0.045, 0.017)):
@@ -613,31 +648,42 @@ def build_clay_sculpted_head(
                     perp = -dx_s * math.sin(ang) + dz_s * math.cos(ang)
                     sc_t = math.exp(-0.5 * (perp / 0.0016) ** 2) * smoothstep(slen, slen * 0.45, abs(along))
                     if sc_t > 0.02:
-                        p.y += 0.0028 * sc_t
+                        p.y += 0.0032 * sc_t
 
     me.update()
 
-    # 11. Build Curved Eyeball-Locked Upper & Lower Eyelid Strips (open almond aperture showing vivid iris!)
+    # 11. Build Curved Eyeball-Locked Upper & Lower Eyelid Strips + Sculpted Asymmetrical Brow Ridges
     bm_lids = bmesh.new()
     for sx, sq_bias in ((1.0, 0.0), (-1.0, eye_squint * 0.2)):
         ec = eye_l_pos if sx > 0 else eye_r_pos
         sq = clamp(eye_squint + sq_bias, 0.0, 0.70)
         up_pts = []
         lo_pts = []
+        brow_pts = []
         for k in range(11):
             t = (k / 10.0) * 2.0 - 1.0
             px = ec.x + t * 0.0145
             arch = math.sqrt(max(0.0, 1.0 - t * t))
-            uz = ec.z + 0.0056 * (1.0 - sq * 0.45) + 0.0052 * arch * (1.0 - sq * 0.30)
-            uy = ec.y - 0.0094 * arch - 0.0024
-            up_pts.append((Vector((px, uy, uz)), 0.0024, 0.0028))
+            uz = ec.z + 0.0042 * (1.0 - sq * 0.45) + 0.0044 * arch * (1.0 - sq * 0.25)
+            uy = ec.y - 0.0096 * arch - 0.0024
+            up_pts.append((Vector((px, uy, uz)), 0.0028, 0.0032))
 
-            lz = ec.z - 0.0052 - 0.0034 * arch
+            lz = ec.z - 0.0048 - 0.0030 * arch
             ly = ec.y - 0.0090 * arch - 0.0020
-            lo_pts.append((Vector((px, ly, lz)), 0.0021, 0.0024))
+            lo_pts.append((Vector((px, ly, lz)), 0.0024, 0.0026))
+
+            # Sculpted brow hair arch overhanging orbital rim (asymmetrical via brow_asym!)
+            bx = ec.x + t * 0.019 * sx
+            bt = (t + 1.0) * 0.5  # 0=inner glabella -> 1=outer temple
+            b_arch = math.sin(bt * math.pi) * 0.0055 - bt * 0.0035
+            bz = eye_z + 0.019 + sx * brow_asym + b_arch
+            by = ec.y - 0.0085 * math.sqrt(max(0.15, 1.0 - 0.6 * t * t)) - 0.0032
+            b_r = (0.0036 if bt < 0.72 else 0.0022) * (1.0 if bt > 0.08 else 0.85)
+            brow_pts.append((Vector((bx, by, bz)), b_r * 0.95, b_r * 1.15))
 
         add_tapered_limb(bm_lids, up_pts, sides=8)
         add_tapered_limb(bm_lids, lo_pts, sides=8)
+        add_tapered_limb(bm_lids, brow_pts, sides=8)
 
     lids_obj = finalize_bmesh_object(name + "_Eyelids", bm_lids, mat=mat, smooth=True)
     raw_head = join_mesh_objects([raw_head, lids_obj], name)
@@ -667,13 +713,15 @@ def build_clay_sculpted_head(
                 lip_w = gauss2d(p.x, p.z - mouth_z, mouth_w * 0.72, 0.0075)
                 warm = max(warm, lip_w * 1.2)
 
-                # Eye socket shadow + dark brows
+                # Soft eye socket shadow + sculpted dark brows + oral lip crease
                 for ec in (eye_l_pos, eye_r_pos):
-                    orb_d = gauss2d(p.x - ec.x, p.z - ec.z, 0.017, 0.013)
-                    dark = max(dark, orb_d * 0.55)
+                    orb_d = gauss2d(p.x - ec.x, p.z - ec.z, 0.014, 0.010)
+                    dark = max(dark, orb_d * 0.14)
+                lip_seam = gauss2d(p.x, p.z - (mouth_z + smirk * 0.004 * smoothstep(0.0, mouth_w, p.x)), mouth_w * 0.78, 0.0026)
+                dark = max(dark, lip_seam * 0.62)
                 brow_d = max(
-                    gauss2d(p.x - 0.032, p.z - (eye_z + 0.022 + brow_asym), 0.020, 0.0055),
-                    gauss2d(p.x + 0.032, p.z - (eye_z + 0.022 - brow_asym), 0.020, 0.0055),
+                    gauss2d(p.x - 0.032, p.z - (eye_z + 0.020 + brow_asym), 0.020, 0.0055),
+                    gauss2d(p.x + 0.032, p.z - (eye_z + 0.020 - brow_asym), 0.020, 0.0055),
                 )
                 dark = max(dark, brow_d * 0.92)
 
