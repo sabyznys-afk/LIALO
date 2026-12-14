@@ -1,0 +1,41 @@
+# LIALO Portable Shared Development Toolchain Manifest
+schema_version: 2
+project: LIALO
+platform: windows-x64
+
+mandatory_baseline:
+  engine:
+    name: godot
+    version: "4.7.2.stable"
+    renderer: gl_compatibility
+    graphics_api: opengl3
+    base_resolution: "1366x768"
+  python:
+    min_version: "3.10"
+    required_packages:
+      - Pillow
+      - numpy
+  scm:
+    - git
+  gate_command: "python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan"
+
+optional_creative_and_ai_tools:
+  creative_suites:
+    - Krita
+    - Blender
+    - GIMP
+    - Inkscape
+  ai_agents:
+    antigravity:
+      rules_dir: ".agents/rules"
+      skills_dir: ".agents/skills"
+      project_rules: "GEMINI.md"
+    claude_code:
+      instructions: "CLAUDE.md"
+  optional_mcp_servers:
+    blender: "Optional 3D mesh/prop authoring & inspection"
+    colab-remote: "Optional cloud GPU via per-user Google ADC (requires optional LIALO_INFRA_DIR)"
+    colab-mcp: "Optional browser-bridge fallback"
+  optional_knowledge_graph:
+    tool: "graphify"
+    note: "Run locally via 'graphify update .'; keep generated churn out of unrelated feature PRs"

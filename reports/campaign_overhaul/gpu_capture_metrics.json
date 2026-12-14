@@ -1,0 +1,91 @@
+{
+	"adapter": "NVIDIA GeForce RTX 4060",
+	"boot_ms": 1416,
+	"driver": "opengl3",
+	"resolution": [
+		3440,
+		1440
+	],
+	"samples": [
+		{
+			"boot_ms": 1416,
+			"draw_calls": 142,
+			"fps": 1.0,
+			"load_ms": 313,
+			"nodes": 1333,
+			"primitives": 8760,
+			"process_ms": 1.57,
+			"scene": "01_global_atlas_2d",
+			"vram_mb": 468.3
+		},
+		{
+			"draw_calls": 203,
+			"fps": 19.0,
+			"load_ms": 341,
+			"nodes": 1423,
+			"primitives": 35981,
+			"process_ms": 2155.79,
+			"scene": "region_antika",
+			"vram_mb": 531.5
+		},
+		{
+			"draw_calls": 151,
+			"fps": 14.0,
+			"load_ms": 103,
+			"nodes": 1422,
+			"primitives": 20706,
+			"process_ms": 2121.64,
+			"scene": "region_rim",
+			"vram_mb": 531.2
+		},
+		{
+			"draw_calls": 147,
+			"fps": 14.0,
+			"load_ms": 148,
+			"nodes": 1429,
+			"primitives": 19638,
+			"process_ms": 1974.86,
+			"scene": "region_stredovek",
+			"vram_mb": 531.2
+		},
+		{
+			"draw_calls": 1074,
+			"fps": 14.0,
+			"load_ms": 166,
+			"nodes": 1888,
+			"primitives": 311102,
+			"process_ms": 2039.57,
+			"scene": "region_objavy",
+			"vram_mb": 568.3
+		},
+		{
+			"draw_calls": 145,
+			"fps": 14.0,
+			"load_ms": 99,
+			"nodes": 1881,
+			"primitives": 19606,
+			"process_ms": 1762.87,
+			"scene": "region_prohibicia",
+			"vram_mb": 568.3
+		},
+		{
+			"draw_calls": 351,
+			"fps": 25.0,
+			"load_ms": 330,
+			"nodes": 1887,
+			"primitives": 31825,
+			"process_ms": 20.27,
+			"scene": "07_battle_ux_grammar",
+			"vram_mb": 569.7
+		},
+		{
+			"draw_calls": 43,
+			"fps": 9.0,
+			"nodes": 103,
+			"primitives": 3518,
+			"process_ms": 1013.38,
+			"scene": "08_comic_clarity_sample",
+			"vram_mb": 252.4
+		}
+	]
+}

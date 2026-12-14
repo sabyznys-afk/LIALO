@@ -281,7 +281,11 @@ static func get_unified_hero_scale(cid: String) -> float:
 	return float(HERO_SCALE_TABLE.get(cid, 0.92))
 
 
+static var _GLB_PACKED_CACHE: Dictionary = {}
+static var _TEX_25D_CACHE: Dictionary = {}
+
 var _mode: String = "fpv_preview"
+var pooled_mode: bool = false
 var _card_id: String = "SPEC_STORM"
 var _accent: Color = Color(0.32, 0.92, 1.0)
 var _t: float = 0.0
@@ -515,6 +519,33 @@ func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = 
 	restart()
 
 
+func recycle_for_battle_fx(impact_pos: Vector3, rival_pos: Vector3, with_stinger: bool = false) -> void:
+	if not is_instance_valid(_fx_root) or _mode != "battle_fx":
+		setup_battle_fx(impact_pos, rival_pos, _card_id, with_stinger)
+		return
+	_with_stinger = with_stinger
+	_use_custom_studio_sfx = _with_stinger and _has_power_stem_sfx(_card_slug, "cast")
+	_loop = false
+	_impact_pos = impact_pos
+	_rival_pos = rival_pos
+	_hand_pos = impact_pos + Vector3(0.0, 0.24, 0.70)
+	position = Vector3.ZERO
+	scale = Vector3.ONE
+	if is_instance_valid(_hero_card):
+		_hero_card.position = _hand_pos
+	if is_instance_valid(_rune_seal_root):
+		_rune_seal_root.position = _impact_pos + Vector3(0.0, 0.014, 0.0)
+	visible = true
+	_playing = true
+	set_process(true)
+	restart()
+
+
+static func clear_static_caches() -> void:
+	_GLB_PACKED_CACHE.clear()
+	_TEX_25D_CACHE.clear()
+
+
 func set_playing(p: bool) -> void:
 	_playing = p
 
@@ -560,9 +591,16 @@ func _apply_ink_outline(node: Node, thickness: float = 0.012, col: Color = Color
 
 
 func _load_glb_scene(res_path: String) -> Node3D:
+	if _GLB_PACKED_CACHE.has(res_path):
+		var cached_pk := _GLB_PACKED_CACHE[res_path] as PackedScene
+		if cached_pk != null:
+			var inst := cached_pk.instantiate()
+			if inst is Node3D:
+				return inst as Node3D
 	if ResourceLoader.exists(res_path):
 		var packed := load(res_path) as PackedScene
 		if packed != null:
+			_GLB_PACKED_CACHE[res_path] = packed
 			var sc := packed.instantiate()
 			if sc is Node3D:
 				return sc as Node3D
@@ -572,6 +610,9 @@ func _load_glb_scene(res_path: String) -> Node3D:
 		if doc.append_from_file(ProjectSettings.globalize_path(res_path), st) == OK:
 			var gen := doc.generate_scene(st)
 			if gen is Node3D:
+				var pk := PackedScene.new()
+				if pk.pack(gen) == OK:
+					_GLB_PACKED_CACHE[res_path] = pk
 				return gen as Node3D
 	return null
 
@@ -877,14 +918,21 @@ func _create_card_quad_node(front_path: String, back_path: String, rim_col: Colo
 
 
 func _load_tex_25d(path: String) -> Texture2D:
+	if _TEX_25D_CACHE.has(path):
+		var cached_t := _TEX_25D_CACHE[path] as Texture2D
+		if cached_t != null:
+			return cached_t
 	var t := Toon.tex(path)
 	if t != null:
+		_TEX_25D_CACHE[path] = t
 		return t
 	var abs_p := ProjectSettings.globalize_path(path)
 	if FileAccess.file_exists(abs_p):
 		var img := Image.load_from_file(abs_p)
 		if img != null and not img.is_empty():
-			return ImageTexture.create_from_image(img)
+			var itex := ImageTexture.create_from_image(img)
+			_TEX_25D_CACHE[path] = itex
+			return itex
 	return null
 
 
@@ -1032,7 +1080,11 @@ func _attach_cel_slashes(col_a: Color, tint_a: Color, col_b: Color, tint_b: Colo
 
 
 func _spawn_glb_motes(parent_nd: Node3D, glb_path: String, count: int, mat: Material, pattern: String, base_scale: float = 1.0) -> void:
-	var tmpl: PackedScene = load(glb_path) as PackedScene if ResourceLoader.exists(glb_path) else null
+	var tmpl: PackedScene = _GLB_PACKED_CACHE.get(glb_path, null) as PackedScene
+	if tmpl == null and ResourceLoader.exists(glb_path):
+		tmpl = load(glb_path) as PackedScene
+		if tmpl != null:
+			_GLB_PACKED_CACHE[glb_path] = tmpl
 	for i in range(count):
 		var nd := tmpl.instantiate() as Node3D if tmpl != null else _load_glb_scene(glb_path)
 		if nd == null:
@@ -1685,7 +1737,12 @@ func _process(delta: float) -> void:
 				_finished_emitted = true
 				sequence_finished.emit()
 			if _mode == "battle_fx":
-				queue_free()
+				if pooled_mode:
+					visible = false
+					_playing = false
+					set_process(false)
+				else:
+					queue_free()
 			return
 
 	_apply_animation_state(_t)
