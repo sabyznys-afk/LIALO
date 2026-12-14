@@ -1,0 +1,779 @@
+{
+  "gallery_version": "2.0.0",
+  "branch": "feat/campaign-overhaul-renaissance",
+  "pipeline_policy": "Deterministic Pillow+NumPy only; zero AI redraws; untouched raws in private gitignored assets_raw_human/",
+  "suits": [
+    {
+      "id": "zalud",
+      "name_en": "Acorn (Zalu\u010f)",
+      "private_raw_path": "assets_raw_human/suits/zalud_raw.jpg",
+      "private_raw_sha256": "ca9e8b4de94007c2f659e7e4fd01e37aa736cac171b65056acfbc9479692fe1a",
+      "processing_stats": {
+        "source_w": 475,
+        "source_h": 572,
+        "work_w": 638,
+        "work_h": 768,
+        "crop_box": [
+          0,
+          0,
+          638,
+          768
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_zalud.png",
+      "gallery_files": {
+        "current": "assets/suits/zalud_current.png",
+        "original_review": "assets/suits/zalud_original_review.jpg",
+        "cleaned_ink": "assets/suits/zalud_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/zalud_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/zalud_candidate_wash.png",
+        "candidate_transparent": "assets/suits/zalud_candidate_transparent.png",
+        "alt_gilt": "assets/suits/zalud_alt_gilt.png",
+        "scale_strip": "assets/suits/zalud_scale_strip.png"
+      },
+      "status": "Ready for Owner Review"
+    },
+    {
+      "id": "zelen",
+      "name_en": "Leaves (Zele\u0148)",
+      "private_raw_path": "assets_raw_human/suits/zelen_raw.jpg",
+      "private_raw_sha256": "b3fd2633cce82e3b8429be17f26214be0d457e98d1bf625bb126d45ab5073d75",
+      "processing_stats": {
+        "source_w": 528,
+        "source_h": 735,
+        "work_w": 552,
+        "work_h": 768,
+        "crop_box": [
+          8,
+          0,
+          552,
+          746
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_zelen.png",
+      "gallery_files": {
+        "current": "assets/suits/zelen_current.png",
+        "original_review": "assets/suits/zelen_original_review.jpg",
+        "cleaned_ink": "assets/suits/zelen_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/zelen_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/zelen_candidate_wash.png",
+        "candidate_transparent": "assets/suits/zelen_candidate_transparent.png",
+        "alt_gilt": "assets/suits/zelen_alt_gilt.png",
+        "scale_strip": "assets/suits/zelen_scale_strip.png"
+      },
+      "status": "Ready for Owner Review"
+    },
+    {
+      "id": "cerven",
+      "name_en": "Hearts (\u010cerve\u0148)",
+      "private_raw_path": "assets_raw_human/suits/cerven_raw.jpg",
+      "private_raw_sha256": "2ce108f4cc154c4f893329c2763c8a0209cdb7d2fbd37bd9a25ae5ebeaf028e0",
+      "processing_stats": {
+        "source_w": 510,
+        "source_h": 740,
+        "work_w": 529,
+        "work_h": 768,
+        "crop_box": [
+          0,
+          0,
+          529,
+          768
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_cerven.png",
+      "gallery_files": {
+        "current": "assets/suits/cerven_current.png",
+        "original_review": "assets/suits/cerven_original_review.jpg",
+        "cleaned_ink": "assets/suits/cerven_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/cerven_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/cerven_candidate_wash.png",
+        "candidate_transparent": "assets/suits/cerven_candidate_transparent.png",
+        "alt_gilt": "assets/suits/cerven_alt_gilt.png",
+        "scale_strip": "assets/suits/cerven_scale_strip.png"
+      },
+      "status": "Ready for Owner Review"
+    },
+    {
+      "id": "gula",
+      "name_en": "Bells (Gu\u013ea)",
+      "private_raw_path": "assets_raw_human/suits/gula_raw.jpg",
+      "private_raw_sha256": "57e79fce5e7c630ef2355f861e958535c701bbd8e7aa5326c25ce9eeef244faf",
+      "processing_stats": {
+        "source_w": 518,
+        "source_h": 554,
+        "work_w": 718,
+        "work_h": 768,
+        "crop_box": [
+          0,
+          0,
+          718,
+          768
+        ],
+        "method": "MaxFilter(25)+GaussianBlur(4.5) reflectance division"
+      },
+      "current_asset": "assets/ui/suits/suit_gula.png",
+      "gallery_files": {
+        "current": "assets/suits/gula_current.png",
+        "original_review": "assets/suits/gula_original_review.jpg",
+        "cleaned_ink": "assets/suits/gula_cleaned_ink.png",
+        "cleaned_transparent": "assets/suits/gula_cleaned_transparent.png",
+        "candidate_wash": "assets/suits/gula_candidate_wash.png",
+        "candidate_transparent": "assets/suits/gula_candidate_transparent.png",
+        "alt_gilt": "assets/suits/gula_alt_gilt.png",
+        "scale_strip": "assets/suits/gula_scale_strip.png"
+      },
+      "status": "Ready for Owner Review"
+    }
+  ],
+  "characters_exp": [
+    {
+      "id": "exp_zdislava",
+      "source_body": "assets/characters/25d/exp_zdislava_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "High",
+      "recommended_action": "Artist Paint-Over / Redraw",
+      "gallery_sheet": "assets/characters/exp_zdislava_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_tommy_twohats",
+      "source_body": "assets/characters/25d/exp_tommy_twohats_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "High",
+      "recommended_action": "Artist Paint-Over",
+      "gallery_sheet": "assets/characters/exp_tommy_twohats_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_vexillus",
+      "source_body": "assets/characters/25d/exp_vexillus_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "High",
+      "recommended_action": "Artist Paint-Over",
+      "gallery_sheet": "assets/characters/exp_vexillus_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_ptolemos",
+      "source_body": "assets/characters/25d/exp_ptolemos_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_ptolemos_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_vaelen",
+      "source_body": "assets/characters/25d/exp_vaelen_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_vaelen_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_barnabas",
+      "source_body": "assets/characters/25d/exp_barnabas_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_barnabas_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_barnacle_bob",
+      "source_body": "assets/characters/25d/exp_barnacle_bob_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Low-Medium",
+      "recommended_action": "Minor Cleanup / Review",
+      "gallery_sheet": "assets/characters/exp_barnacle_bob_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    },
+    {
+      "id": "exp_unnamed_scribe",
+      "source_body": "assets/characters/25d/exp_unnamed_scribe_body.png",
+      "dimensions": [
+        768,
+        1024
+      ],
+      "ai_feel_risk": "Medium",
+      "recommended_action": "Further Review",
+      "gallery_sheet": "assets/characters/exp_unnamed_scribe_review_sheet.png",
+      "status": "BASELINE_FOR_ARTIST_BRIEF"
+    }
+  ],
+  "maps": [
+    {
+      "id": "atlas_2d",
+      "title": "Global Historical Atlas (2D Animated Folio)",
+      "asset_path": "scripts/ui/global_campaign_atlas_2d.gd",
+      "sha256": "ffd086a6c6027af335c6510fff1e2c94dee86d040af237449336eaa5dddd47ce",
+      "status": "Ready for Owner Review",
+      "note": "Overhaul procedural 2D cartographic folio interconnecting all 5 eras",
+      "page": "atlas_2d.md"
+    },
+    {
+      "id": "region_antika",
+      "title": "Era I \u2014 Ancient Egypt & Greece",
+      "asset_path": "assets/ui/region_antika.png",
+      "sha256": "",
+      "status": "Needs Revision",
+      "note": "Sparse western Saharan border + paired live 2.5D Nile diorama",
+      "page": "region_antika.md"
+    },
+    {
+      "id": "region_rim",
+      "title": "Era II \u2014 Imperial Rome",
+      "asset_path": "assets/ui/region_rim.png",
+      "sha256": "",
+      "status": "Needs Revision",
+      "note": "Replace eastern anachronistic dome + paired live 2.5D Roman diorama",
+      "page": "region_rim.md"
+    },
+    {
+      "id": "region_stredovek",
+      "title": "Era III \u2014 Medieval Bohemia & Europe",
+      "asset_path": "assets/ui/region_stredovek.png",
+      "sha256": "",
+      "status": "Needs Revision",
+      "note": "Add NW/SE Bohemian forest engraving + 2.5D castle diorama",
+      "page": "region_stredovek.md"
+    },
+    {
+      "id": "region_objavy",
+      "title": "Era IV \u2014 Age of Piracy & Caribbean",
+      "asset_path": "assets/ui/region_objavy.png",
+      "sha256": "",
+      "status": "Approved",
+      "note": "3D interactive Pirate Ocean Map expanded cleanly to 10 stops",
+      "page": "region_objavy.md"
+    },
+    {
+      "id": "region_prohibicia",
+      "title": "Era V \u2014 1920s Prohibition America",
+      "asset_path": "assets/ui/region_prohibicia.png",
+      "sha256": "",
+      "status": "Approved",
+      "note": "Woodcut 1929 noir folio + live Art Deco dock diorama",
+      "page": "region_prohibicia.md"
+    }
+  ],
+  "relics": {
+    "count": 10,
+    "contact_sheet": "assets/relics/relics_contact_sheet.png",
+    "items": [
+      {
+        "id": "TRELIC_ASH_GLASS",
+        "source_asset": "assets/relics/TRELIC_ASH_GLASS.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_BLOOD_SEAL",
+        "source_asset": "assets/relics/TRELIC_BLOOD_SEAL.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_CENSER",
+        "source_asset": "assets/relics/TRELIC_CENSER.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_GOLD_SCALES",
+        "source_asset": "assets/relics/TRELIC_GOLD_SCALES.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_HOLLOW_MASK",
+        "source_asset": "assets/relics/TRELIC_HOLLOW_MASK.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_IRON_CHAIN",
+        "source_asset": "assets/relics/TRELIC_IRON_CHAIN.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_PHOENIX_BOX",
+        "source_asset": "assets/relics/TRELIC_PHOENIX_BOX.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_SOUL_BELL",
+        "source_asset": "assets/relics/TRELIC_SOUL_BELL.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_STAR_BOW",
+        "source_asset": "assets/relics/TRELIC_STAR_BOW.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      {
+        "id": "TRELIC_WAR_HORN",
+        "source_asset": "assets/relics/TRELIC_WAR_HORN.png",
+        "dimensions": [
+          512,
+          512
+        ]
+      }
+    ]
+  },
+  "relics_policy": {
+    "status": "Approved",
+    "locked": true,
+    "note": "Tabletop relics (TRELIC_*) are approved & frozen; zero visual redesign permitted."
+  },
+  "characters": [
+    {
+      "id": "antika_amenhotep",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=-0.092)",
+      "page": "layers (3)",
+      "sha256": "205dc2ecfc5613cedf3ce7813f65b182753abdae9a37a0a19c3bb6568b4332c4",
+      "face_sym": -0.092,
+      "torso_sym": 0.086,
+      "smooth_pct": 22.6
+    },
+    {
+      "id": "antika_hypatia",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Human Artist",
+      "action": "Revoked prior Approved: high mirror symmetry (face_sym=0.612, torso_sym=0.186) requires asymmetric bust paintover",
+      "page": "layers (3)",
+      "sha256": "2f272b265807d2f049d4786d043f0cec94892c2f4bfb688ca83a1c1253c229c4",
+      "face_sym": 0.612,
+      "torso_sym": 0.186,
+      "smooth_pct": 19.4
+    },
+    {
+      "id": "antika_khaemwaset",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.022)",
+      "page": "layers (3)",
+      "sha256": "a6d4ba0aaa36b92904c057e1d8fb8ae9527a817187c42bc1af7f78936ba96ce0",
+      "face_sym": 0.022,
+      "torso_sym": 0.017,
+      "smooth_pct": 14.0
+    },
+    {
+      "id": "antika_ramesses",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=-0.026, smooth=43.9%)",
+      "page": "layers (3)",
+      "sha256": "9586b27e09ddf3a73e676b7713738caf85b97e6acbaa4cb7bcbbd9423912a0eb",
+      "face_sym": -0.026,
+      "torso_sym": 0.003,
+      "smooth_pct": 43.9
+    },
+    {
+      "id": "exp_barnabas",
+      "tier": "Expansion (25d)",
+      "status": "Needs Revision",
+      "action": "Contour sharpening & asymmetric woodcut pass (face_sym=0.317, smooth=14.8%)",
+      "page": "[exp_barnabas.md](exp_barnabas.md)",
+      "sha256": "3c14cacff1c155a1e9f0700c71e1e95df5f27f5f4aaae837986c73723675ddcb",
+      "face_sym": 0.317,
+      "torso_sym": 0.128,
+      "smooth_pct": 14.8
+    },
+    {
+      "id": "exp_barnacle_bob",
+      "tier": "Expansion (25d)",
+      "status": "Needs Revision",
+      "action": "Contour sharpening & asymmetric woodcut pass (face_sym=0.153, smooth=22.0%)",
+      "page": "[exp_barnacle_bob.md](exp_barnacle_bob.md)",
+      "sha256": "467895bc4b210a78c75cb43fb7cfae861ee6be5bcbd0a712e7eab50c73a9e624",
+      "face_sym": 0.153,
+      "torso_sym": 0.053,
+      "smooth_pct": 22.0
+    },
+    {
+      "id": "exp_ptolemos",
+      "tier": "Expansion (25d)",
+      "status": "Needs Revision",
+      "action": "Contour sharpening & asymmetric woodcut pass (face_sym=0.393, smooth=25.3%)",
+      "page": "[exp_ptolemos.md](exp_ptolemos.md)",
+      "sha256": "ee82cbee308360e34c79fd97b9e9ff8997e87855bf6ed9fb8b615fd4b76ae3ac",
+      "face_sym": 0.393,
+      "torso_sym": 0.229,
+      "smooth_pct": 25.3
+    },
+    {
+      "id": "exp_tommy_twohats",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.385, torso_sym=0.575); break bilateral axis & upgrade contour hatching",
+      "page": "[exp_tommy_twohats.md](exp_tommy_twohats.md)",
+      "sha256": "df1ca3417021df2269ba8aff80fd3d08498cd9f68bf2d8fe02824a801e92b03b",
+      "face_sym": 0.385,
+      "torso_sym": 0.575,
+      "smooth_pct": 23.8
+    },
+    {
+      "id": "exp_unnamed_scribe",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.634, torso_sym=0.441); break bilateral axis & upgrade contour hatching",
+      "page": "[exp_unnamed_scribe.md](exp_unnamed_scribe.md)",
+      "sha256": "a4d3ecb33dea5a32987c1e8e652739b62ef70b2c345c90273855a6acf9d80c3c",
+      "face_sym": 0.634,
+      "torso_sym": 0.441,
+      "smooth_pct": 24.8
+    },
+    {
+      "id": "exp_vaelen",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.422, torso_sym=0.142); break bilateral axis & upgrade contour hatching",
+      "page": "[exp_vaelen.md](exp_vaelen.md)",
+      "sha256": "4807d1a4d30ff94d0104ce9505071fcd63d224da2164e57b36c8d042b08a14da",
+      "face_sym": 0.422,
+      "torso_sym": 0.142,
+      "smooth_pct": 20.8
+    },
+    {
+      "id": "exp_vexillus",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.066, torso_sym=-0.071); break bilateral axis & upgrade contour hatching",
+      "page": "[exp_vexillus.md](exp_vexillus.md)",
+      "sha256": "3ae7bf39a4b700d175185d8261151d755111cc75c5b143745903e0cad3a85ee7",
+      "face_sym": 0.066,
+      "torso_sym": -0.071,
+      "smooth_pct": 26.3
+    },
+    {
+      "id": "exp_zdislava",
+      "tier": "Expansion (25d)",
+      "status": "Needs Human Artist",
+      "action": "Priority paintover/redraw (face_sym=0.327, torso_sym=0.472); break bilateral axis & upgrade contour hatching",
+      "page": "[exp_zdislava.md](exp_zdislava.md)",
+      "sha256": "d2c56aeab644f9c6c81de7e587af9c5ca789b662b0a5cbf3c417d83e20e166d6",
+      "face_sym": 0.327,
+      "torso_sym": 0.472,
+      "smooth_pct": 22.2
+    },
+    {
+      "id": "objavy_anne_bonny",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.173)",
+      "page": "layers (3)",
+      "sha256": "ddf286e373c360050e526e2902d7d6552776f4c2e111567be50bb05753eadb0d",
+      "face_sym": 0.173,
+      "torso_sym": 0.053,
+      "smooth_pct": 28.8
+    },
+    {
+      "id": "objavy_bartholomew",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.302, smooth=31.1%)",
+      "page": "layers (3)",
+      "sha256": "ae5ed0afca3bc4010a8904b6a947517b26f7f3dfb686e8d6ea88b30309fb2d3b",
+      "face_sym": 0.302,
+      "torso_sym": 0.113,
+      "smooth_pct": 31.1
+    },
+    {
+      "id": "objavy_calico",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=-0.088)",
+      "page": "layers (3)",
+      "sha256": "082830a3d61c816a245f4674664276acfcc805e6f42c51eb24db14017496e192",
+      "face_sym": -0.088,
+      "torso_sym": 0.088,
+      "smooth_pct": 20.7
+    },
+    {
+      "id": "objavy_norrington",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.271, smooth=28.4%)",
+      "page": "layers (3)",
+      "sha256": "8c97b591f6dab2beb27d6f6adcf800c4102b9ce67848bfc62c9a310d3affbf60",
+      "face_sym": 0.271,
+      "torso_sym": -0.041,
+      "smooth_pct": 28.4
+    },
+    {
+      "id": "prohibicia_capone",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.185, smooth=35.0%)",
+      "page": "layers (3)",
+      "sha256": "80a8eb70a4d881f79e904ae3454727cfaf20228ee2a990dc26649b02b365e07a",
+      "face_sym": 0.185,
+      "torso_sym": -0.039,
+      "smooth_pct": 35.0
+    },
+    {
+      "id": "prohibicia_guzik",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.056)",
+      "page": "layers (3)",
+      "sha256": "648b886cb4918b3de3eb553feb18086f9bf5411c96a8ead79248ff1229e29af5",
+      "face_sym": 0.056,
+      "torso_sym": 0.077,
+      "smooth_pct": 23.3
+    },
+    {
+      "id": "prohibicia_nitti",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.312, smooth=40.0%)",
+      "page": "layers (3)",
+      "sha256": "19b04791bebf59e187250c92be7be217eea263d091bf337d48d0c4a0458fd19d",
+      "face_sym": 0.312,
+      "torso_sym": 0.024,
+      "smooth_pct": 40.0
+    },
+    {
+      "id": "prohibicia_warden",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.173)",
+      "page": "layers (3)",
+      "sha256": "ed6dfe983d55e80ecb4ccb1fc4f134e6a9ad3b5d0e7777b5b310e021e63cb02b",
+      "face_sym": 0.173,
+      "torso_sym": 0.053,
+      "smooth_pct": 27.9
+    },
+    {
+      "id": "rim_caesar",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=-0.137, smooth=37.0%)",
+      "page": "layers (3)",
+      "sha256": "a74508e4d0a0162360315f52515ef62a91d36492451e0ae9cff68ae894168196",
+      "face_sym": -0.137,
+      "torso_sym": 0.114,
+      "smooth_pct": 37.0
+    },
+    {
+      "id": "rim_cassius",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.263, smooth=17.3%)",
+      "page": "layers (3)",
+      "sha256": "ccc5053fc07bddfe01de01ceefe87e560d337df94ec0c052583b353df54ed0d4",
+      "face_sym": 0.263,
+      "torso_sym": -0.07,
+      "smooth_pct": 17.3
+    },
+    {
+      "id": "rim_crixus",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.04, smooth=38.1%)",
+      "page": "layers (3)",
+      "sha256": "124f0adb806fa003ce23622157c2ff3b1a0c881d471d486378acaa29f50ab363",
+      "face_sym": 0.04,
+      "torso_sym": 0.238,
+      "smooth_pct": 38.1
+    },
+    {
+      "id": "rim_flavius",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.37, smooth=30.5%)",
+      "page": "layers (3)",
+      "sha256": "7ff52995be0e888fbc595123774113f182123e4244f03637dfd18bda389f92e0",
+      "face_sym": 0.37,
+      "torso_sym": 0.057,
+      "smooth_pct": 30.5
+    },
+    {
+      "id": "stredovek_bohus",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Approved",
+      "action": "Asymmetric pose & woodcut ink hatching verified (face_sym=0.039)",
+      "page": "layers (3)",
+      "sha256": "3f149c771426044d1d224f7fe2976a3490d041da7f82aee63a02f9398055c4c3",
+      "face_sym": 0.039,
+      "torso_sym": 0.108,
+      "smooth_pct": 26.8
+    },
+    {
+      "id": "stredovek_enrico",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Human Artist",
+      "action": "Revoked prior Approved: high mirror symmetry (face_sym=0.477, torso_sym=0.305) requires asymmetric bust paintover",
+      "page": "layers (3)",
+      "sha256": "3db0352364ecd43da76eed58b422c3031386d5778b1c9d43fa267a28568ab494",
+      "face_sym": 0.477,
+      "torso_sym": 0.305,
+      "smooth_pct": 29.8
+    },
+    {
+      "id": "stredovek_jindrich",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.286, smooth=37.8%)",
+      "page": "layers (3)",
+      "sha256": "78280704c8485c67cd2747b4cfcf76e25afc546c72e35c926327704a70cdc007",
+      "face_sym": 0.286,
+      "torso_sym": 0.025,
+      "smooth_pct": 37.8
+    },
+    {
+      "id": "stredovek_karel",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.145, smooth=35.2%)",
+      "page": "layers (3)",
+      "sha256": "5e96863e728354af63384b7add779341915132e7fd4421216d10cb2f62558a68",
+      "face_sym": 0.145,
+      "torso_sym": 0.042,
+      "smooth_pct": 35.2
+    },
+    {
+      "id": "theodoric",
+      "tier": "Core 4-Layer (25d_multi)",
+      "status": "Needs Revision",
+      "action": "Targeted de-smoothing / brow-shoulder asymmetry polish (face_sym=0.192, smooth=52.2%)",
+      "page": "layers (3)",
+      "sha256": "248b7178af50ad06018a4d468bb1b898b32df3a75ccb52ef8f853a7f3a068b43",
+      "face_sym": 0.192,
+      "torso_sym": 0.0,
+      "smooth_pct": 52.2
+    }
+  ],
+  "comics": [
+    {
+      "comic_id": "COMIC_ERA5_INTRO",
+      "panel_num": 2,
+      "priority": "HIGH",
+      "bg_mean_luminance": 27.6,
+      "mid_mean_luminance": 53.5,
+      "compare_img": "../assets/comics/COMIC_ERA5_INTRO_p2_compare.png",
+      "bg_sha256": "f9c7f2def0f56379039f9260084063c662fb57b448497ba88d705bd61fa77ab8",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_EPILOGUE_THRONE",
+      "panel_num": 1,
+      "priority": "HIGH",
+      "bg_mean_luminance": 33.7,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_EPILOGUE_THRONE_p1_compare.png",
+      "bg_sha256": "9d47b23c8b323356a2b01d3520d09be73ea1090de353c108efb4412e9a7adbe9",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_ERA5_INTRO",
+      "panel_num": 1,
+      "priority": "HIGH",
+      "bg_mean_luminance": 33.7,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_ERA5_INTRO_p1_compare.png",
+      "bg_sha256": "9d47b23c8b323356a2b01d3520d09be73ea1090de353c108efb4412e9a7adbe9",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_CITY_VENICE",
+      "panel_num": 2,
+      "priority": "HIGH",
+      "bg_mean_luminance": 35.1,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_CITY_VENICE_p2_compare.png",
+      "bg_sha256": "7c7e924b92140c74beb268ac9e8c210aa2666fc2390a21c1107e9e1f0337cc06",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_CITY_ALCATRAZ",
+      "panel_num": 2,
+      "priority": "HIGH",
+      "bg_mean_luminance": 35.6,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_CITY_ALCATRAZ_p2_compare.png",
+      "bg_sha256": "69e619a950018cd2e162b3b2123f15a773a984fab0f91284b8f1c8af8389e279",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_EPILOGUE_DEATH",
+      "panel_num": 3,
+      "priority": "HIGH",
+      "bg_mean_luminance": 38.7,
+      "mid_mean_luminance": null,
+      "compare_img": "../assets/comics/COMIC_EPILOGUE_DEATH_p3_compare.png",
+      "bg_sha256": "54ebc32fb227daf3aeeb3e38d7642cc467a476e01da2ff0f531e10a03fc52800",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_ERA2_WIN",
+      "panel_num": 3,
+      "priority": "HIGH",
+      "bg_mean_luminance": 40.4,
+      "mid_mean_luminance": 39.4,
+      "compare_img": "../assets/comics/COMIC_ERA2_WIN_p3_compare.png",
+      "bg_sha256": "522f82d00813e9b0b57a622778bd1cdf4e29d596b7eea5d61b4256991ca219c5",
+      "status": "Ready for Owner Review"
+    },
+    {
+      "comic_id": "COMIC_FLASHBACK_DEBT_LEDGER",
+      "panel_num": 3,
+      "priority": "MEDIUM",
+      "bg_mean_luminance": 45.7,
+      "mid_mean_luminance": 53.3,
+      "compare_img": "../assets/comics/COMIC_FLASHBACK_DEBT_LEDGER_p3_compare.png",
+      "bg_sha256": "2e9c68c1456df85023d63a7c9c8f8537ef359a4eac13dcecd557aa3729b9fbfe",
+      "status": "Ready for Owner Review"
+    }
+  ]
+}

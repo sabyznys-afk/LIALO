@@ -1,0 +1,2936 @@
+{
+  "characters": [
+    {
+      "id": "antika_amenhotep",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 54.59,
+          "bytes": 1095861
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.16,
+          "bytes": 1085677
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 14.14,
+          "bytes": 1095223
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.77,
+          "bytes": 474139
+        }
+      }
+    },
+    {
+      "id": "antika_hypatia",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 56.79,
+          "bytes": 1169860
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.73,
+          "bytes": 1123700
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 24.09,
+          "bytes": 1129458
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 16.96,
+          "bytes": 131898
+        }
+      }
+    },
+    {
+      "id": "antika_khaemwaset",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 47.17,
+          "bytes": 1012586
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.37,
+          "bytes": 995641
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.62,
+          "bytes": 1002912
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.82,
+          "bytes": 348672
+        }
+      }
+    },
+    {
+      "id": "antika_ramesses",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 59.8,
+          "bytes": 1017816
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 18.6,
+          "bytes": 1005532
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.95,
+          "bytes": 1013779
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 7.39,
+          "bytes": 287347
+        }
+      }
+    },
+    {
+      "id": "exp_barnabas",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 33.98,
+          "bytes": 928859
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.21,
+          "bytes": 927219
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.55,
+          "bytes": 924060
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 7.84,
+          "bytes": 887072
+        }
+      }
+    },
+    {
+      "id": "exp_barnacle_bob",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 31.5,
+          "bytes": 786275
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 7.92,
+          "bytes": 780780
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 7.27,
+          "bytes": 777702
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 2.92,
+          "bytes": 676360
+        }
+      }
+    },
+    {
+      "id": "exp_ptolemos",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 39.89,
+          "bytes": 938698
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.47,
+          "bytes": 933104
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.46,
+          "bytes": 933437
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 5.79,
+          "bytes": 961229
+        }
+      }
+    },
+    {
+      "id": "exp_tommy_twohats",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 29.58,
+          "bytes": 813406
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 7.62,
+          "bytes": 812165
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 5.41,
+          "bytes": 807129
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.5,
+          "bytes": 691901
+        }
+      }
+    },
+    {
+      "id": "exp_unnamed_scribe",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 35.09,
+          "bytes": 895460
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.94,
+          "bytes": 891527
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.75,
+          "bytes": 901345
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.15,
+          "bytes": 782666
+        }
+      }
+    },
+    {
+      "id": "exp_vaelen",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 36.98,
+          "bytes": 892146
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.24,
+          "bytes": 887802
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.93,
+          "bytes": 888719
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.08,
+          "bytes": 766201
+        }
+      }
+    },
+    {
+      "id": "exp_vexillus",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 37.22,
+          "bytes": 914461
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.69,
+          "bytes": 909298
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.93,
+          "bytes": 915185
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.72,
+          "bytes": 922622
+        }
+      }
+    },
+    {
+      "id": "exp_zdislava",
+      "is_expansion": true,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 35.28,
+          "bytes": 954725
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 11.89,
+          "bytes": 953302
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 7.71,
+          "bytes": 956469
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.47,
+          "bytes": 936894
+        }
+      }
+    },
+    {
+      "id": "objavy_anne_bonny",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 55.96,
+          "bytes": 1082655
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 17.04,
+          "bytes": 1069596
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.44,
+          "bytes": 1075041
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 5.52,
+          "bytes": 218239
+        }
+      }
+    },
+    {
+      "id": "objavy_bartholomew",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 52.68,
+          "bytes": 981033
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.81,
+          "bytes": 970459
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 14.71,
+          "bytes": 973150
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.97,
+          "bytes": 83006
+        }
+      }
+    },
+    {
+      "id": "objavy_calico",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 58.78,
+          "bytes": 1185225
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 16.53,
+          "bytes": 1171856
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.3,
+          "bytes": 1182488
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.73,
+          "bytes": 87393
+        }
+      }
+    },
+    {
+      "id": "objavy_norrington",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 55.54,
+          "bytes": 1075781
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 14.46,
+          "bytes": 1061852
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.68,
+          "bytes": 1066761
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 2.33,
+          "bytes": 139170
+        }
+      }
+    },
+    {
+      "id": "prohibicia_capone",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 55.62,
+          "bytes": 951839
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.8,
+          "bytes": 939700
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.97,
+          "bytes": 951894
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.58,
+          "bytes": 33331
+        }
+      }
+    },
+    {
+      "id": "prohibicia_guzik",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 54.03,
+          "bytes": 1093134
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.11,
+          "bytes": 1080919
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.21,
+          "bytes": 1089705
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.33,
+          "bytes": 75059
+        }
+      }
+    },
+    {
+      "id": "prohibicia_nitti",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 52.11,
+          "bytes": 864807
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.94,
+          "bytes": 848250
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.27,
+          "bytes": 854245
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.21,
+          "bytes": 13407
+        }
+      }
+    },
+    {
+      "id": "prohibicia_warden",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 55.94,
+          "bytes": 1046859
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.03,
+          "bytes": 1034015
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.97,
+          "bytes": 1042926
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.92,
+          "bytes": 52128
+        }
+      }
+    },
+    {
+      "id": "rim_caesar",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 54.6,
+          "bytes": 952167
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 11.43,
+          "bytes": 940038
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.2,
+          "bytes": 951694
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.23,
+          "bytes": 267155
+        }
+      }
+    },
+    {
+      "id": "rim_cassius",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 52.64,
+          "bytes": 1091954
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.71,
+          "bytes": 1080454
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.29,
+          "bytes": 1087717
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.85,
+          "bytes": 41912
+        }
+      }
+    },
+    {
+      "id": "rim_crixus",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 57.78,
+          "bytes": 988328
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.65,
+          "bytes": 975967
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 16.84,
+          "bytes": 984660
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 0.92,
+          "bytes": 46723
+        }
+      }
+    },
+    {
+      "id": "rim_flavius",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 44.3,
+          "bytes": 803591
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 6.31,
+          "bytes": 796073
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 15.95,
+          "bytes": 804768
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.0,
+          "bytes": 18947
+        }
+      }
+    },
+    {
+      "id": "stredovek_bohus",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 50.43,
+          "bytes": 976770
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 11.69,
+          "bytes": 965221
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 13.58,
+          "bytes": 969291
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.46,
+          "bytes": 63562
+        }
+      }
+    },
+    {
+      "id": "stredovek_enrico",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 46.76,
+          "bytes": 824686
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.25,
+          "bytes": 818827
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 17.34,
+          "bytes": 822956
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.51,
+          "bytes": 28170
+        }
+      }
+    },
+    {
+      "id": "stredovek_jindrich",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 56.83,
+          "bytes": 960133
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 12.61,
+          "bytes": 945390
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 14.7,
+          "bytes": 955412
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.06,
+          "bytes": 59066
+        }
+      }
+    },
+    {
+      "id": "stredovek_karel",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 50.66,
+          "bytes": 932369
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 9.36,
+          "bytes": 913245
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 14.09,
+          "bytes": 923376
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 8.08,
+          "bytes": 297746
+        }
+      }
+    },
+    {
+      "id": "theodoric",
+      "is_expansion": false,
+      "layers": {
+        "L1_torso.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 57.83,
+          "bytes": 877212
+        },
+        "L2_head.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 14.84,
+          "bytes": 854998
+        },
+        "L3_prop.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 16.75,
+          "bytes": 863821
+        },
+        "glow.png": {
+          "size": [
+            768,
+            1024
+          ],
+          "opaque_pct": 1.53,
+          "bytes": 75064
+        }
+      }
+    }
+  ],
+  "audio_bgm": [
+    {
+      "file": "assets/audio/amb_tavern.wav",
+      "stem": "amb_tavern",
+      "bytes": 2822444,
+      "duration_sec": 16.0,
+      "referenced_at": [
+        "downpour_root.gd:604",
+        "downpour_root.gd:1127"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_battle_calm.mp3",
+      "stem": "bgm_battle_calm",
+      "bytes": 2567929,
+      "duration_sec": 110.06,
+      "referenced_at": [
+        "downpour_root.gd:590",
+        "downpour_root.gd:601"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_battle_epic.mp3",
+      "stem": "bgm_battle_epic",
+      "bytes": 2594550,
+      "duration_sec": 109.73,
+      "referenced_at": [
+        "downpour_root.gd:591"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_boss_final.mp3",
+      "stem": "bgm_boss_final",
+      "bytes": 4379312,
+      "duration_sec": 182.47,
+      "referenced_at": [
+        "downpour_root.gd:592",
+        "downpour_root.gd:593",
+        "downpour_root.gd:599"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_campaign_map.mp3",
+      "stem": "bgm_campaign_map",
+      "bytes": 1596499,
+      "duration_sec": 70.42,
+      "referenced_at": [
+        "downpour_root.gd:589",
+        "downpour_root.gd:602"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_defeat_gallows.mp3",
+      "stem": "bgm_defeat_gallows",
+      "bytes": 4638238,
+      "duration_sec": 193.25,
+      "referenced_at": [
+        "downpour_root.gd:600"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_era1_egypt.mp3",
+      "stem": "bgm_era1_egypt",
+      "bytes": 4081516,
+      "duration_sec": 170.06,
+      "referenced_at": [
+        "downpour_root.gd:594"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_era2_rome.mp3",
+      "stem": "bgm_era2_rome",
+      "bytes": 4308468,
+      "duration_sec": 179.51,
+      "referenced_at": [
+        "downpour_root.gd:595"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_era3_bohemia.mp3",
+      "stem": "bgm_era3_bohemia",
+      "bytes": 4782434,
+      "duration_sec": 199.26,
+      "referenced_at": [
+        "downpour_root.gd:596"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_era4_pirates.mp3",
+      "stem": "bgm_era4_pirates",
+      "bytes": 3563038,
+      "duration_sec": 148.45,
+      "referenced_at": [
+        "downpour_root.gd:597"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_era5_chicago.mp3",
+      "stem": "bgm_era5_chicago",
+      "bytes": 4168034,
+      "duration_sec": 173.66,
+      "referenced_at": [
+        "downpour_root.gd:598"
+      ]
+    },
+    {
+      "file": "assets/audio/bgm_lobby_znelka.mp3",
+      "stem": "bgm_lobby_znelka",
+      "bytes": 1645348,
+      "duration_sec": 71.9,
+      "referenced_at": [
+        "downpour_root.gd:588",
+        "downpour_root.gd:603"
+      ]
+    }
+  ],
+  "comics": {
+    "total_comics": 27,
+    "total_panels": 80,
+    "panels": [
+      {
+        "comic": "COMIC_BOSS1_PHASE2",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "14ffb222799e",
+        "bg_mean": 55.1,
+        "bg_p50": 41.4,
+        "bg_p95": 174.5,
+        "bg_dark_lt30_pct": 42.2,
+        "bg_vdark_lt15_pct": 38.3,
+        "has_mid": true,
+        "mid_sha12": "0097722e08f7",
+        "mid_mean": 53.3,
+        "mid_dark_lt30_pct": 63.2,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_BOSS1_PHASE2",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "f8e5a8e1dec1",
+        "bg_mean": 54.3,
+        "bg_p50": 37.5,
+        "bg_p95": 179.1,
+        "bg_dark_lt30_pct": 45.0,
+        "bg_vdark_lt15_pct": 41.2,
+        "has_mid": true,
+        "mid_sha12": "c9bccb6afb0c",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_BOSS2_PHASE2",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "e8c87d522e75",
+        "bg_mean": 51.9,
+        "bg_p50": 15.0,
+        "bg_p95": 174.7,
+        "bg_dark_lt30_pct": 57.1,
+        "bg_vdark_lt15_pct": 50.0,
+        "has_mid": true,
+        "mid_sha12": "e4137693b871",
+        "mid_mean": 52.3,
+        "mid_dark_lt30_pct": 54.0,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_BOSS2_PHASE2",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "c4bdf1d7124c",
+        "bg_mean": 52.5,
+        "bg_p50": 11.5,
+        "bg_p95": 169.2,
+        "bg_dark_lt30_pct": 57.4,
+        "bg_vdark_lt15_pct": 52.9,
+        "has_mid": true,
+        "mid_sha12": "3ea59c5cff67",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_BOSS3_PHASE2",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "cee867a5e2f5",
+        "bg_mean": 54.8,
+        "bg_p50": 20.2,
+        "bg_p95": 200.6,
+        "bg_dark_lt30_pct": 54.0,
+        "bg_vdark_lt15_pct": 48.2,
+        "has_mid": true,
+        "mid_sha12": "68487a4ec87c",
+        "mid_mean": 52.9,
+        "mid_dark_lt30_pct": 64.3,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_BOSS3_PHASE2",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "4fe6720fc79b",
+        "bg_mean": 53.9,
+        "bg_p50": 9.8,
+        "bg_p95": 191.9,
+        "bg_dark_lt30_pct": 58.0,
+        "bg_vdark_lt15_pct": 55.0,
+        "has_mid": true,
+        "mid_sha12": "3ea59c5cff67",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_BOSS4_PHASE2",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "488a9fe18ae1",
+        "bg_mean": 55.6,
+        "bg_p50": 27.2,
+        "bg_p95": 175.8,
+        "bg_dark_lt30_pct": 50.9,
+        "bg_vdark_lt15_pct": 46.1,
+        "has_mid": true,
+        "mid_sha12": "18dc6df1c018",
+        "mid_mean": 53.1,
+        "mid_dark_lt30_pct": 67.1,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_BOSS4_PHASE2",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "46cd44e46d1b",
+        "bg_mean": 55.2,
+        "bg_p50": 10.8,
+        "bg_p95": 179.4,
+        "bg_dark_lt30_pct": 56.6,
+        "bg_vdark_lt15_pct": 53.6,
+        "has_mid": true,
+        "mid_sha12": "3ea59c5cff67",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CAPONE_PHASE2",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "c50fe89c8971",
+        "bg_mean": 52.8,
+        "bg_p50": 10.8,
+        "bg_p95": 196.5,
+        "bg_dark_lt30_pct": 60.4,
+        "bg_vdark_lt15_pct": 57.7,
+        "has_mid": true,
+        "mid_sha12": "32976481b8d4",
+        "mid_mean": 53.5,
+        "mid_dark_lt30_pct": 59.8,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CAPONE_PHASE2",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "40f0c2a0f818",
+        "bg_mean": 46.7,
+        "bg_p50": 14.9,
+        "bg_p95": 222.4,
+        "bg_dark_lt30_pct": 71.2,
+        "bg_vdark_lt15_pct": 66.3,
+        "has_mid": true,
+        "mid_sha12": "3ea59c5cff67",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CAPONE_PHASE3_FLASH",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "3c7933a4bcb9",
+        "bg_mean": 52.8,
+        "bg_p50": 10.5,
+        "bg_p95": 195.9,
+        "bg_dark_lt30_pct": 60.1,
+        "bg_vdark_lt15_pct": 57.1,
+        "has_mid": true,
+        "mid_sha12": "5418d41fbb50",
+        "mid_mean": 53.5,
+        "mid_dark_lt30_pct": 60.0,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CAPONE_PHASE3_FLASH",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "8241b8439f94",
+        "bg_mean": 50.7,
+        "bg_p50": 13.7,
+        "bg_p95": 195.3,
+        "bg_dark_lt30_pct": 68.1,
+        "bg_vdark_lt15_pct": 64.0,
+        "has_mid": true,
+        "mid_sha12": "f9c71b403cec",
+        "mid_mean": 30.3,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_ALCATRAZ",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "e74522415ec2",
+        "bg_mean": 54.4,
+        "bg_p50": 10.8,
+        "bg_p95": 196.9,
+        "bg_dark_lt30_pct": 61.2,
+        "bg_vdark_lt15_pct": 58.8,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_ALCATRAZ",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "69e619a95001",
+        "bg_mean": 35.6,
+        "bg_p50": 0.2,
+        "bg_p95": 222.1,
+        "bg_dark_lt30_pct": 74.9,
+        "bg_vdark_lt15_pct": 71.4,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_CITY_ALCATRAZ",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "2185ac88c970",
+        "bg_mean": 53.5,
+        "bg_p50": 34.5,
+        "bg_p95": 188.2,
+        "bg_dark_lt30_pct": 44.5,
+        "bg_vdark_lt15_pct": 16.2,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_CITY_ALEXANDRIA",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "d96bfd232845",
+        "bg_mean": 54.4,
+        "bg_p50": 57.9,
+        "bg_p95": 148.7,
+        "bg_dark_lt30_pct": 44.1,
+        "bg_vdark_lt15_pct": 41.9,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_CITY_ALEXANDRIA",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "9b7853a508e5",
+        "bg_mean": 54.1,
+        "bg_p50": 11.8,
+        "bg_p95": 197.2,
+        "bg_dark_lt30_pct": 58.2,
+        "bg_vdark_lt15_pct": 52.0,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_CITY_ALEXANDRIA",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "132bbb0dd00f",
+        "bg_mean": 48.6,
+        "bg_p50": 26.2,
+        "bg_p95": 184.7,
+        "bg_dark_lt30_pct": 57.7,
+        "bg_vdark_lt15_pct": 17.2,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_CITY_HMS_PEARL",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "5ae3956ebae5",
+        "bg_mean": 54.1,
+        "bg_p50": 12.7,
+        "bg_p95": 211.5,
+        "bg_dark_lt30_pct": 68.9,
+        "bg_vdark_lt15_pct": 65.9,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_HMS_PEARL",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "ec100f1984c6",
+        "bg_mean": 52.3,
+        "bg_p50": 5.0,
+        "bg_p95": 216.2,
+        "bg_dark_lt30_pct": 63.4,
+        "bg_vdark_lt15_pct": 57.9,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_HMS_PEARL",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "39c8bd610530",
+        "bg_mean": 48.6,
+        "bg_p50": 26.2,
+        "bg_p95": 184.2,
+        "bg_dark_lt30_pct": 57.6,
+        "bg_vdark_lt15_pct": 17.1,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_CITY_LONDINIUM",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "aebc113346e1",
+        "bg_mean": 54.1,
+        "bg_p50": 10.8,
+        "bg_p95": 171.6,
+        "bg_dark_lt30_pct": 60.6,
+        "bg_vdark_lt15_pct": 58.3,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_LONDINIUM",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "76dfd9eb5a8f",
+        "bg_mean": 51.4,
+        "bg_p50": 3.4,
+        "bg_p95": 205.9,
+        "bg_dark_lt30_pct": 65.8,
+        "bg_vdark_lt15_pct": 61.4,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_LONDINIUM",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "8c304e266a78",
+        "bg_mean": 48.3,
+        "bg_p50": 26.2,
+        "bg_p95": 183.9,
+        "bg_dark_lt30_pct": 57.7,
+        "bg_vdark_lt15_pct": 17.2,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_CITY_VENICE",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "274b72b515c3",
+        "bg_mean": 53.6,
+        "bg_p50": 10.8,
+        "bg_p95": 171.3,
+        "bg_dark_lt30_pct": 60.4,
+        "bg_vdark_lt15_pct": 57.7,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_CITY_VENICE",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "7c7e924b9214",
+        "bg_mean": 35.1,
+        "bg_p50": 1.6,
+        "bg_p95": 189.9,
+        "bg_dark_lt30_pct": 71.4,
+        "bg_vdark_lt15_pct": 67.8,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_CITY_VENICE",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "a077aed434f2",
+        "bg_mean": 47.8,
+        "bg_p50": 25.8,
+        "bg_p95": 183.1,
+        "bg_dark_lt30_pct": 57.9,
+        "bg_vdark_lt15_pct": 17.2,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_DEATH",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "08064738ad4c",
+        "bg_mean": 54.9,
+        "bg_p50": 23.9,
+        "bg_p95": 172.7,
+        "bg_dark_lt30_pct": 52.0,
+        "bg_vdark_lt15_pct": 47.1,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_DEATH",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "223bb46aafb7",
+        "bg_mean": 52.6,
+        "bg_p50": 17.4,
+        "bg_p95": 181.9,
+        "bg_dark_lt30_pct": 67.7,
+        "bg_vdark_lt15_pct": 31.7,
+        "has_mid": true,
+        "mid_sha12": "f532c3824d1e",
+        "mid_mean": 35.1,
+        "mid_dark_lt30_pct": 81.7,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_DEATH",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "54ebc32fb227",
+        "bg_mean": 38.7,
+        "bg_p50": 16.6,
+        "bg_p95": 198.6,
+        "bg_dark_lt30_pct": 80.5,
+        "bg_vdark_lt15_pct": 25.6,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_FINALE",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "575bc0983c54",
+        "bg_mean": 53.8,
+        "bg_p50": 9.6,
+        "bg_p95": 187.8,
+        "bg_dark_lt30_pct": 57.2,
+        "bg_vdark_lt15_pct": 54.1,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_FINALE",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "8241b8439f94",
+        "bg_mean": 50.7,
+        "bg_p50": 13.7,
+        "bg_p95": 195.3,
+        "bg_dark_lt30_pct": 68.1,
+        "bg_vdark_lt15_pct": 64.0,
+        "has_mid": true,
+        "mid_sha12": "142f12962557",
+        "mid_mean": 30.3,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_FINALE",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "9acadb5c6bb9",
+        "bg_mean": 52.7,
+        "bg_p50": 10.8,
+        "bg_p95": 197.1,
+        "bg_dark_lt30_pct": 61.2,
+        "bg_vdark_lt15_pct": 58.4,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_FINALE",
+        "panel": "p4",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "1b142d91c1d7",
+        "bg_mean": 51.2,
+        "bg_p50": 14.4,
+        "bg_p95": 191.6,
+        "bg_dark_lt30_pct": 56.1,
+        "bg_vdark_lt15_pct": 50.2,
+        "has_mid": true,
+        "mid_sha12": "c2f6adf9f5bf",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_THRONE",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "9d47b23c8b32",
+        "bg_mean": 33.7,
+        "bg_p50": 10.8,
+        "bg_p95": 198.6,
+        "bg_dark_lt30_pct": 80.9,
+        "bg_vdark_lt15_pct": 76.0,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_THRONE",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "fa75a781795f",
+        "bg_mean": 51.8,
+        "bg_p50": 12.8,
+        "bg_p95": 179.9,
+        "bg_dark_lt30_pct": 59.0,
+        "bg_vdark_lt15_pct": 51.9,
+        "has_mid": true,
+        "mid_sha12": "988fd90fc558",
+        "mid_mean": 30.3,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_EPILOGUE_THRONE",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "a1d28a41089d",
+        "bg_mean": 52.7,
+        "bg_p50": 16.6,
+        "bg_p95": 199.5,
+        "bg_dark_lt30_pct": 55.2,
+        "bg_vdark_lt15_pct": 49.5,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA1_INTRO",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "502e12195413",
+        "bg_mean": 58.4,
+        "bg_p50": 40.1,
+        "bg_p95": 181.5,
+        "bg_dark_lt30_pct": 42.9,
+        "bg_vdark_lt15_pct": 39.3,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_ERA1_INTRO",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "f5cb0fc80a86",
+        "bg_mean": 53.8,
+        "bg_p50": 41.0,
+        "bg_p95": 168.7,
+        "bg_dark_lt30_pct": 42.4,
+        "bg_vdark_lt15_pct": 38.6,
+        "has_mid": true,
+        "mid_sha12": "d435802a0146",
+        "mid_mean": 53.3,
+        "mid_dark_lt30_pct": 63.3,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_ERA1_INTRO",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "2f77aac1e20f",
+        "bg_mean": 49.9,
+        "bg_p50": 37.8,
+        "bg_p95": 151.9,
+        "bg_dark_lt30_pct": 45.8,
+        "bg_vdark_lt15_pct": 41.7,
+        "has_mid": true,
+        "mid_sha12": "a372c27536ca",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA1_WIN",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "f70ea4539d4d",
+        "bg_mean": 53.1,
+        "bg_p50": 39.6,
+        "bg_p95": 171.9,
+        "bg_dark_lt30_pct": 43.3,
+        "bg_vdark_lt15_pct": 39.6,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_ERA1_WIN",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "c385a8da566b",
+        "bg_mean": 59.1,
+        "bg_p50": 40.9,
+        "bg_p95": 181.6,
+        "bg_dark_lt30_pct": 42.1,
+        "bg_vdark_lt15_pct": 38.7,
+        "has_mid": true,
+        "mid_sha12": "37fdf1eb8576",
+        "mid_mean": 53.4,
+        "mid_dark_lt30_pct": 63.4,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_ERA1_WIN",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "1312c8bc4d93",
+        "bg_mean": 51.2,
+        "bg_p50": 38.1,
+        "bg_p95": 161.5,
+        "bg_dark_lt30_pct": 45.6,
+        "bg_vdark_lt15_pct": 41.7,
+        "has_mid": true,
+        "mid_sha12": "1a1202955b49",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA2_INTRO",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "733657c20ebe",
+        "bg_mean": 52.4,
+        "bg_p50": 10.8,
+        "bg_p95": 175.3,
+        "bg_dark_lt30_pct": 59.9,
+        "bg_vdark_lt15_pct": 55.2,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA2_INTRO",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "745ab153c264",
+        "bg_mean": 51.9,
+        "bg_p50": 12.1,
+        "bg_p95": 182.4,
+        "bg_dark_lt30_pct": 59.9,
+        "bg_vdark_lt15_pct": 52.9,
+        "has_mid": true,
+        "mid_sha12": "bdbf361340c3",
+        "mid_mean": 52.4,
+        "mid_dark_lt30_pct": 54.3,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA2_INTRO",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "97b9b0150e18",
+        "bg_mean": 52.0,
+        "bg_p50": 12.4,
+        "bg_p95": 165.7,
+        "bg_dark_lt30_pct": 58.9,
+        "bg_vdark_lt15_pct": 52.5,
+        "has_mid": true,
+        "mid_sha12": "2a16a2fb2fc8",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA2_WIN",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "bb9084c2d141",
+        "bg_mean": 52.5,
+        "bg_p50": 18.0,
+        "bg_p95": 173.7,
+        "bg_dark_lt30_pct": 57.3,
+        "bg_vdark_lt15_pct": 46.5,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA2_WIN",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "5b8c89c2bd75",
+        "bg_mean": 52.4,
+        "bg_p50": 18.5,
+        "bg_p95": 164.4,
+        "bg_dark_lt30_pct": 57.1,
+        "bg_vdark_lt15_pct": 10.3,
+        "has_mid": true,
+        "mid_sha12": "cb7fd05b39b7",
+        "mid_mean": 48.3,
+        "mid_dark_lt30_pct": 57.0,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA2_WIN",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "522f82d00813",
+        "bg_mean": 40.4,
+        "bg_p50": 23.9,
+        "bg_p95": 184.8,
+        "bg_dark_lt30_pct": 83.4,
+        "bg_vdark_lt15_pct": 9.8,
+        "has_mid": true,
+        "mid_sha12": "199f76d865fd",
+        "mid_mean": 39.4,
+        "mid_dark_lt30_pct": 78.9,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_ERA3_INTRO",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "7f12008fdc7e",
+        "bg_mean": 53.8,
+        "bg_p50": 9.6,
+        "bg_p95": 188.5,
+        "bg_dark_lt30_pct": 57.4,
+        "bg_vdark_lt15_pct": 54.4,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA3_INTRO",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "b2a906b1658f",
+        "bg_mean": 53.0,
+        "bg_p50": 17.4,
+        "bg_p95": 196.7,
+        "bg_dark_lt30_pct": 55.0,
+        "bg_vdark_lt15_pct": 49.2,
+        "has_mid": true,
+        "mid_sha12": "e9978ced9eb4",
+        "mid_mean": 52.9,
+        "mid_dark_lt30_pct": 64.4,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA3_INTRO",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "12ef4d064f23",
+        "bg_mean": 52.5,
+        "bg_p50": 10.8,
+        "bg_p95": 198.7,
+        "bg_dark_lt30_pct": 62.7,
+        "bg_vdark_lt15_pct": 59.9,
+        "has_mid": true,
+        "mid_sha12": "1a1202955b49",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA3_WIN",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "863bed7cbcc4",
+        "bg_mean": 56.5,
+        "bg_p50": 22.3,
+        "bg_p95": 195.3,
+        "bg_dark_lt30_pct": 53.4,
+        "bg_vdark_lt15_pct": 47.0,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA3_WIN",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "e48ce41dde3a",
+        "bg_mean": 53.2,
+        "bg_p50": 18.7,
+        "bg_p95": 193.7,
+        "bg_dark_lt30_pct": 60.5,
+        "bg_vdark_lt15_pct": 5.3,
+        "has_mid": true,
+        "mid_sha12": "53b1e02bb580",
+        "mid_mean": 53.2,
+        "mid_dark_lt30_pct": 68.1,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA3_WIN",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "e754832d18e4",
+        "bg_mean": 47.8,
+        "bg_p50": 13.3,
+        "bg_p95": 173.9,
+        "bg_dark_lt30_pct": 59.4,
+        "bg_vdark_lt15_pct": 52.7,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA3_WIN",
+        "panel": "p4",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "617943a1a1e2",
+        "bg_mean": 53.0,
+        "bg_p50": 25.3,
+        "bg_p95": 156.6,
+        "bg_dark_lt30_pct": 66.8,
+        "bg_vdark_lt15_pct": 4.3,
+        "has_mid": true,
+        "mid_sha12": "9b23edf33749",
+        "mid_mean": 46.3,
+        "mid_dark_lt30_pct": 46.1,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA3_WIN",
+        "panel": "p5",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "707cdd2bc6df",
+        "bg_mean": 52.8,
+        "bg_p50": 27.5,
+        "bg_p95": 179.9,
+        "bg_dark_lt30_pct": 68.5,
+        "bg_vdark_lt15_pct": 4.0,
+        "has_mid": true,
+        "mid_sha12": "536596cbff37",
+        "mid_mean": 46.4,
+        "mid_dark_lt30_pct": 45.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA4_INTRO",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "eb5ca5ef334d",
+        "bg_mean": 55.3,
+        "bg_p50": 15.7,
+        "bg_p95": 182.1,
+        "bg_dark_lt30_pct": 53.6,
+        "bg_vdark_lt15_pct": 49.6,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA4_INTRO",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "1571a2f26cea",
+        "bg_mean": 55.6,
+        "bg_p50": 22.5,
+        "bg_p95": 180.6,
+        "bg_dark_lt30_pct": 52.1,
+        "bg_vdark_lt15_pct": 47.8,
+        "has_mid": true,
+        "mid_sha12": "18daf25c561b",
+        "mid_mean": 53.1,
+        "mid_dark_lt30_pct": 67.2,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA4_INTRO",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "a2a610dfd730",
+        "bg_mean": 54.3,
+        "bg_p50": 10.8,
+        "bg_p95": 180.7,
+        "bg_dark_lt30_pct": 58.2,
+        "bg_vdark_lt15_pct": 55.1,
+        "has_mid": true,
+        "mid_sha12": "ce06d897e97a",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA4_WIN",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "cc78a4f967a5",
+        "bg_mean": 55.7,
+        "bg_p50": 30.7,
+        "bg_p95": 174.4,
+        "bg_dark_lt30_pct": 49.7,
+        "bg_vdark_lt15_pct": 44.5,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_ERA4_WIN",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "663a2c4b356a",
+        "bg_mean": 55.5,
+        "bg_p50": 22.2,
+        "bg_p95": 178.3,
+        "bg_dark_lt30_pct": 52.2,
+        "bg_vdark_lt15_pct": 48.0,
+        "has_mid": true,
+        "mid_sha12": "bd3957c85bc5",
+        "mid_mean": 52.9,
+        "mid_dark_lt30_pct": 71.5,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA4_WIN",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "7f785b7a7e91",
+        "bg_mean": 54.2,
+        "bg_p50": 10.8,
+        "bg_p95": 178.8,
+        "bg_dark_lt30_pct": 58.0,
+        "bg_vdark_lt15_pct": 55.0,
+        "has_mid": true,
+        "mid_sha12": "1f45f1fc4cce",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_ERA5_INTRO",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "9d47b23c8b32",
+        "bg_mean": 33.7,
+        "bg_p50": 10.8,
+        "bg_p95": 198.6,
+        "bg_dark_lt30_pct": 80.9,
+        "bg_vdark_lt15_pct": 76.0,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_ERA5_INTRO",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "f9c7f2def0f5",
+        "bg_mean": 27.6,
+        "bg_p50": 10.8,
+        "bg_p95": 139.0,
+        "bg_dark_lt30_pct": 85.5,
+        "bg_vdark_lt15_pct": 80.1,
+        "has_mid": true,
+        "mid_sha12": "8b3b13bcc739",
+        "mid_mean": 53.5,
+        "mid_dark_lt30_pct": 59.7,
+        "severity": "HIGH"
+      },
+      {
+        "comic": "COMIC_ERA5_INTRO",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "733657c20ebe",
+        "bg_mean": 52.4,
+        "bg_p50": 10.8,
+        "bg_p95": 175.3,
+        "bg_dark_lt30_pct": 59.9,
+        "bg_vdark_lt15_pct": 55.2,
+        "has_mid": true,
+        "mid_sha12": "0681ecb7ecfb",
+        "mid_mean": 53.9,
+        "mid_dark_lt30_pct": 56.5,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_ERA5_INTRO",
+        "panel": "p4",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "8241b8439f94",
+        "bg_mean": 50.7,
+        "bg_p50": 13.7,
+        "bg_p95": 195.3,
+        "bg_dark_lt30_pct": 68.1,
+        "bg_vdark_lt15_pct": 64.0,
+        "has_mid": true,
+        "mid_sha12": "1a1202955b49",
+        "mid_mean": 30.2,
+        "mid_dark_lt30_pct": 82.9,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_DEBT_LEDGER",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "3df0c8f5e1e9",
+        "bg_mean": 54.9,
+        "bg_p50": 20.2,
+        "bg_p95": 193.4,
+        "bg_dark_lt30_pct": 54.1,
+        "bg_vdark_lt15_pct": 48.1,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_DEBT_LEDGER",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "556388ca3826",
+        "bg_mean": 52.6,
+        "bg_p50": 25.2,
+        "bg_p95": 189.1,
+        "bg_dark_lt30_pct": 69.9,
+        "bg_vdark_lt15_pct": 10.1,
+        "has_mid": true,
+        "mid_sha12": "e29bafe188fb",
+        "mid_mean": 42.2,
+        "mid_dark_lt30_pct": 69.5,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_DEBT_LEDGER",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "2e9c68c1456d",
+        "bg_mean": 45.7,
+        "bg_p50": 25.3,
+        "bg_p95": 198.8,
+        "bg_dark_lt30_pct": 65.1,
+        "bg_vdark_lt15_pct": 4.9,
+        "has_mid": true,
+        "mid_sha12": "b84c69270156",
+        "mid_mean": 53.3,
+        "mid_dark_lt30_pct": 58.5,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_PRAGUE_FORGE",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "30875436dc72",
+        "bg_mean": 53.1,
+        "bg_p50": 18.9,
+        "bg_p95": 193.3,
+        "bg_dark_lt30_pct": 60.4,
+        "bg_vdark_lt15_pct": 2.4,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_PRAGUE_FORGE",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "a61485a9357b",
+        "bg_mean": 53.1,
+        "bg_p50": 18.9,
+        "bg_p95": 183.2,
+        "bg_dark_lt30_pct": 59.9,
+        "bg_vdark_lt15_pct": 2.3,
+        "has_mid": true,
+        "mid_sha12": "060786880738",
+        "mid_mean": 49.2,
+        "mid_dark_lt30_pct": 30.6,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_PRAGUE_FORGE",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "40938a6f6b08",
+        "bg_mean": 48.3,
+        "bg_p50": 14.2,
+        "bg_p95": 170.8,
+        "bg_dark_lt30_pct": 58.6,
+        "bg_vdark_lt15_pct": 51.8,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_RELIC_SOULS",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "9649f18baa09",
+        "bg_mean": 42.6,
+        "bg_p50": 30.9,
+        "bg_p95": 148.7,
+        "bg_dark_lt30_pct": 49.7,
+        "bg_vdark_lt15_pct": 3.5,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_RELIC_SOULS",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "b5237ebec615",
+        "bg_mean": 56.7,
+        "bg_p50": 43.6,
+        "bg_p95": 169.1,
+        "bg_dark_lt30_pct": 41.7,
+        "bg_vdark_lt15_pct": 37.5,
+        "has_mid": true,
+        "mid_sha12": "72253151065b",
+        "mid_mean": 51.8,
+        "mid_dark_lt30_pct": 62.3,
+        "severity": "OK"
+      },
+      {
+        "comic": "COMIC_FLASHBACK_RELIC_SOULS",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "235db095131a",
+        "bg_mean": 52.9,
+        "bg_p50": 22.5,
+        "bg_p95": 160.6,
+        "bg_dark_lt30_pct": 67.0,
+        "bg_vdark_lt15_pct": 6.3,
+        "has_mid": true,
+        "mid_sha12": "78c8b39b648b",
+        "mid_mean": 44.3,
+        "mid_dark_lt30_pct": 56.6,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_PROLOGUE_INTRO",
+        "panel": "p1",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "3af100606b9d",
+        "bg_mean": 54.5,
+        "bg_p50": 12.7,
+        "bg_p95": 208.8,
+        "bg_dark_lt30_pct": 68.4,
+        "bg_vdark_lt15_pct": 65.0,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_PROLOGUE_INTRO",
+        "panel": "p2",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "99024b61a166",
+        "bg_mean": 52.2,
+        "bg_p50": 13.0,
+        "bg_p95": 193.4,
+        "bg_dark_lt30_pct": 68.2,
+        "bg_vdark_lt15_pct": 64.8,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "MEDIUM"
+      },
+      {
+        "comic": "COMIC_PROLOGUE_INTRO",
+        "panel": "p3",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "b508f17a1de4",
+        "bg_mean": 53.5,
+        "bg_p50": 24.8,
+        "bg_p95": 195.1,
+        "bg_dark_lt30_pct": 51.0,
+        "bg_vdark_lt15_pct": 47.2,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      },
+      {
+        "comic": "COMIC_PROLOGUE_INTRO",
+        "panel": "p4",
+        "size": [
+          1024,
+          1280
+        ],
+        "bg_sha12": "16a20d26a300",
+        "bg_mean": 53.8,
+        "bg_p50": 10.8,
+        "bg_p95": 213.4,
+        "bg_dark_lt30_pct": 57.5,
+        "bg_vdark_lt15_pct": 53.8,
+        "has_mid": false,
+        "mid_sha12": "",
+        "mid_mean": null,
+        "mid_dark_lt30_pct": null,
+        "severity": "LOW"
+      }
+    ],
+    "duplicate_bg_plates": {
+      "8241b8439f94": [
+        "COMIC_CAPONE_PHASE3_FLASH/p2",
+        "COMIC_EPILOGUE_FINALE/p2",
+        "COMIC_ERA5_INTRO/p4"
+      ],
+      "9d47b23c8b32": [
+        "COMIC_EPILOGUE_THRONE/p1",
+        "COMIC_ERA5_INTRO/p1"
+      ],
+      "733657c20ebe": [
+        "COMIC_ERA2_INTRO/p1",
+        "COMIC_ERA5_INTRO/p3"
+      ]
+    },
+    "duplicate_mid_plates": {
+      "3ea59c5cff67": [
+        "COMIC_BOSS2_PHASE2/p2",
+        "COMIC_BOSS3_PHASE2/p2",
+        "COMIC_BOSS4_PHASE2/p2",
+        "COMIC_CAPONE_PHASE2/p2"
+      ],
+      "1a1202955b49": [
+        "COMIC_ERA1_WIN/p3",
+        "COMIC_ERA3_INTRO/p3",
+        "COMIC_ERA5_INTRO/p4"
+      ]
+    }
+  },
+  "toolchain": {
+    "infra_exists": true,
+    "subdirs": {
+      "Gemini": {
+        "file_count": 76,
+        "sample": [
+          "Gemini/AAA_GAME_DEVELOPMENT_TOOLKIT.md",
+          "Gemini/AI_IMAGE_AND_3D_PIPELINE.md",
+          "Gemini/ASSET_PIPELINE_STANDARDS.md",
+          "Gemini/autoconnect/colab_auth_diagnostics.py",
+          "Gemini/autoconnect/colab_autoconnect.py",
+          "Gemini/autoconnect/colab_connection_config.json",
+          "Gemini/autoconnect/colab_healthcheck.py",
+          "Gemini/autoconnect/colab_remote_mcp_proxy.py",
+          "Gemini/autoconnect/colab_runtime_manager.py",
+          "Gemini/autoconnect/colab_session_recovery.py",
+          "Gemini/autoconnect/setup_adc_account.ps1",
+          "Gemini/autoconnect/state/connection_state.json",
+          "Gemini/BLENDER_CLOUD_RENDERING.md",
+          "Gemini/CLOUD_GPU_ARCHITECTURE.md",
+          "Gemini/CLOUD_GPU_LIVE_VALIDATION_REPORT.md",
+          "Gemini/COLAB_AUTH_AND_TOKEN_REFRESH.md",
+          "Gemini/COLAB_AUTO_CONNECT_SETUP.md",
+          "Gemini/COLAB_AUTOMATIC_RECOVERY.md",
+          "Gemini/COLAB_AUTONOMOUS_PLAYBOOK.md",
+          "Gemini/COLAB_CONNECTION_VALIDATION_REPORT.md",
+          "Gemini/COLAB_MCP_SETUP.md",
+          "Gemini/COLAB_REMOTE_MCP_SETUP.md",
+          "Gemini/COLAB_RUNTIME_MANAGER.md",
+          "Gemini/COLAB_TROUBLESHOOTING.md",
+          "Gemini/COLAB_ZERO_CLICK_ARCHITECTURE.md",
+          "Gemini/examples/anim_test/frame_0001.png",
+          "Gemini/examples/anim_test/frame_0002.png",
+          "Gemini/examples/anim_test/frame_0003.png",
+          "Gemini/examples/anim_test/frame_0004.png",
+          "Gemini/examples/anim_test/frame_0005.png",
+          "Gemini/examples/anim_test/render_anim.py",
+          "Gemini/examples/anim_test/turntable.mp4",
+          "Gemini/GITHUB_REPOSITORY_AUDIT.md",
+          "Gemini/GODOT_TOOLKIT_LIALO.md",
+          "Gemini/GPU_COST_AND_USAGE_POLICY.md",
+          "Gemini/GPU_HARDWARE_COMPATIBILITY.md",
+          "Gemini/jobs/lialo_blender_rendering_b0334ec0.json",
+          "Gemini/jobs/terrible-transit_blender_rendering_5ac89e8a.json",
+          "Gemini/logs/colab_gpu_diagnostics_latest.json",
+          "Gemini/logs/colab_mcp/colab-mcp.2026-12-12_18-53-14.log",
+          "Gemini/logs/colab_mcp_connection_diagnostics.json",
+          "Gemini/logs/unity_steamworks_test.log",
+          "Gemini/logs/unity_steamworks_test_results.xml",
+          "Gemini/logs/unity_tt_check.log",
+          "Gemini/notebooks/01_cloud_gpu_diagnostics.ipynb",
+          "Gemini/notebooks/02_ai_model_lab_sdxl_3d.ipynb",
+          "Gemini/notebooks/03_blender_cloud_render_and_ffmpeg.ipynb",
+          "Gemini/outputs/ai/lialo_lantern_meta.json",
+          "Gemini/outputs/ai/lialo_lantern_sd_turbo.png",
+          "Gemini/outputs/blender/cloud_turntable.mp4",
+          "Gemini/outputs/blender/frame_0001.png",
+          "Gemini/PRIVATE_AI_MODEL_LAB.md",
+          "Gemini/reports/STEAM_BUILD_AND_DEPLOYMENT.md",
+          "Gemini/reports/STEAM_CLOUD_AND_ACHIEVEMENTS.md",
+          "Gemini/reports/STEAMWORKS_ARCHITECTURE.md",
+          "Gemini/reports/STEAMWORKS_GODOT_LIALO.md",
+          "Gemini/reports/STEAMWORKS_SDK_INVENTORY.md",
+          "Gemini/reports/STEAMWORKS_SECURITY_AND_CREDENTIALS.md",
+          "Gemini/reports/STEAMWORKS_TESTING.md",
+          "Gemini/reports/STEAMWORKS_UNITY_TERRIBLE_TRANSIT.md"
+        ]
+      },
+      "Claude": {
+        "file_count": 145,
+        "sample": [
+          "Claude/.claude/settings.json",
+          "Claude/.claude/skills/infra-change/SKILL.md",
+          "Claude/AAA_GAME_TOOLKIT_AUDIT.md",
+          "Claude/AI_ASSET_GENERATION.md",
+          "Claude/ANIMATION_AND_VIDEO_RENDERING.md",
+          "Claude/artifacts/pbr/cobbles_ao.png",
+          "Claude/artifacts/pbr/cobbles_basecolor.png",
+          "Claude/artifacts/pbr/cobbles_height.png",
+          "Claude/artifacts/pbr/cobbles_metallicsmoothness.png",
+          "Claude/artifacts/pbr/cobbles_normal.png",
+          "Claude/artifacts/pbr/cobbles_orm.png",
+          "Claude/artifacts/pbr/cobbles_roughness.png",
+          "Claude/artifacts/pbr/cobbles_source.png",
+          "Claude/artifacts/street_clock/cutout.png",
+          "Claude/artifacts/street_clock/godot/street_clock.glb",
+          "Claude/artifacts/street_clock/prop.blend",
+          "Claude/artifacts/street_clock/prop_report.json",
+          "Claude/artifacts/street_clock/stills/front_0001.png",
+          "Claude/artifacts/street_clock/stills/front_0048.png",
+          "Claude/artifacts/street_clock/stills/side_0001.png",
+          "Claude/artifacts/street_clock/turn_front.mp4",
+          "Claude/artifacts/street_clock/unity/street_clock.fbx",
+          "Claude/artifacts/street_clock/unity/street_clock_ao.png",
+          "Claude/ASSET_PRODUCTION_STANDARDS.md",
+          "Claude/BLENDER_CLOUD_PIPELINE.md",
+          "Claude/CLAUDE_ADVISOR_WORKFLOW.md",
+          "Claude/CLAUDE_COLAB_SETUP.md",
+          "Claude/CLAUDE_MODEL_SELECTION_POLICY.md",
+          "Claude/CLOUD_GPU_ARCHITECTURE.md",
+          "Claude/config-backups/claude-settings.json.pre-colab",
+          "Claude/config-backups/claude.json.pre-colab",
+          "Claude/CONTEXT_AND_USAGE_OPTIMIZATION.md",
+          "Claude/GODOT_PIPELINE_LIALO.md",
+          "Claude/GPU_COST_POLICY.md",
+          "Claude/GPU_HARDWARE_MATRIX.md",
+          "Claude/jobs/20261212-214859-d8876b/job.json",
+          "Claude/jobs/20261212-214859-d8876b/job.log",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front-a.done.json",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front-b.done.json",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0001.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0002.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0003.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0004.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0005.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0006.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0007.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0008.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0009.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0010.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0011.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0012.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0013.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0014.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0015.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0016.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0017.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0018.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0019.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0020.png",
+          "Claude/jobs/20261212-214859-d8876b/outputs/front_0021.png"
+        ]
+      },
+      "KnowledgeBase": {
+        "file_count": 15,
+        "sample": [
+          "KnowledgeBase/AI_AGENT_CONFIGURATION.md",
+          "KnowledgeBase/ARCHITECTURE_DIAGRAMS.md",
+          "KnowledgeBase/ASSET_PRODUCTION_PLAYBOOK.md",
+          "KnowledgeBase/CLOUD_GPU_PLAYBOOK.md",
+          "KnowledgeBase/FINAL_INFRASTRUCTURE_AND_WEEKLY_AUDIT.md",
+          "KnowledgeBase/GAME_ENGINE_STANDARDS.md",
+          "KnowledgeBase/KNOWN_LIMITATIONS_AND_BACKLOG.md",
+          "KnowledgeBase/MASTER_OVERVIEW.md",
+          "KnowledgeBase/NEW_PROJECT_STARTER_GUIDE.md",
+          "KnowledgeBase/QA_AND_TESTING_PLAYBOOK.md",
+          "KnowledgeBase/SECURITY_AND_BACKUP_STANDARDS.md",
+          "KnowledgeBase/STEAM_PUBLISHING_PLAYBOOK.md",
+          "KnowledgeBase/TOOL_AND_TECHNOLOGY_REGISTRY.md",
+          "KnowledgeBase/WEEKLY_DEVELOPMENT_SUMMARY.md",
+          "KnowledgeBase/WORKFLOW_REGISTRY.md"
+        ]
+      }
+    },
+    "gemini_mcp_servers": [
+      "blender",
+      "colab-mcp",
+      "colab-remote"
+    ]
+  }
+}

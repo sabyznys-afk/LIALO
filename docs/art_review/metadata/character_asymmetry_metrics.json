@@ -1,0 +1,263 @@
+[
+  {
+    "id": "exp_zdislava",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.327,
+    "torso_mirror_corr": 0.472,
+    "surface_smooth_pct": 22.2,
+    "symmetry_flag": "HIGH_SYM"
+  },
+  {
+    "id": "exp_tommy_twohats",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.385,
+    "torso_mirror_corr": 0.575,
+    "surface_smooth_pct": 23.8,
+    "symmetry_flag": "HIGH_SYM"
+  },
+  {
+    "id": "exp_vexillus",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.066,
+    "torso_mirror_corr": -0.071,
+    "surface_smooth_pct": 26.3,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "exp_ptolemos",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.393,
+    "torso_mirror_corr": 0.229,
+    "surface_smooth_pct": 25.3,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "exp_vaelen",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.422,
+    "torso_mirror_corr": 0.142,
+    "surface_smooth_pct": 20.8,
+    "symmetry_flag": "HIGH_SYM"
+  },
+  {
+    "id": "exp_barnabas",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.317,
+    "torso_mirror_corr": 0.128,
+    "surface_smooth_pct": 14.8,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "exp_barnacle_bob",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.153,
+    "torso_mirror_corr": 0.053,
+    "surface_smooth_pct": 22.0,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "exp_unnamed_scribe",
+    "tier": "expansion",
+    "layer_count": 3,
+    "face_mirror_corr": 0.634,
+    "torso_mirror_corr": 0.441,
+    "surface_smooth_pct": 24.8,
+    "symmetry_flag": "HIGH_SYM"
+  },
+  {
+    "id": "antika_amenhotep",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": -0.092,
+    "torso_mirror_corr": 0.086,
+    "surface_smooth_pct": 22.6,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "antika_hypatia",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.612,
+    "torso_mirror_corr": 0.186,
+    "surface_smooth_pct": 19.4,
+    "symmetry_flag": "HIGH_SYM"
+  },
+  {
+    "id": "antika_khaemwaset",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.022,
+    "torso_mirror_corr": 0.017,
+    "surface_smooth_pct": 14.0,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "antika_ramesses",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": -0.026,
+    "torso_mirror_corr": 0.003,
+    "surface_smooth_pct": 43.9,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "objavy_anne_bonny",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.173,
+    "torso_mirror_corr": 0.053,
+    "surface_smooth_pct": 28.8,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "objavy_bartholomew",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.302,
+    "torso_mirror_corr": 0.113,
+    "surface_smooth_pct": 31.1,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "objavy_calico",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": -0.088,
+    "torso_mirror_corr": 0.088,
+    "surface_smooth_pct": 20.7,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "objavy_norrington",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.271,
+    "torso_mirror_corr": -0.041,
+    "surface_smooth_pct": 28.4,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "prohibicia_capone",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.185,
+    "torso_mirror_corr": -0.039,
+    "surface_smooth_pct": 35.0,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "prohibicia_guzik",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.056,
+    "torso_mirror_corr": 0.077,
+    "surface_smooth_pct": 23.3,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "prohibicia_nitti",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.312,
+    "torso_mirror_corr": 0.024,
+    "surface_smooth_pct": 40.0,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "prohibicia_warden",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.173,
+    "torso_mirror_corr": 0.053,
+    "surface_smooth_pct": 27.9,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "rim_caesar",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": -0.137,
+    "torso_mirror_corr": 0.114,
+    "surface_smooth_pct": 37.0,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "rim_cassius",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.263,
+    "torso_mirror_corr": -0.07,
+    "surface_smooth_pct": 17.3,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "rim_crixus",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.04,
+    "torso_mirror_corr": 0.238,
+    "surface_smooth_pct": 38.1,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "rim_flavius",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.37,
+    "torso_mirror_corr": 0.057,
+    "surface_smooth_pct": 30.5,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "stredovek_bohus",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.039,
+    "torso_mirror_corr": 0.108,
+    "surface_smooth_pct": 26.8,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "stredovek_enrico",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.477,
+    "torso_mirror_corr": 0.305,
+    "surface_smooth_pct": 29.8,
+    "symmetry_flag": "HIGH_SYM"
+  },
+  {
+    "id": "stredovek_jindrich",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.286,
+    "torso_mirror_corr": 0.025,
+    "surface_smooth_pct": 37.8,
+    "symmetry_flag": "MOD_SYM"
+  },
+  {
+    "id": "stredovek_karel",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.145,
+    "torso_mirror_corr": 0.042,
+    "surface_smooth_pct": 35.2,
+    "symmetry_flag": "NATURAL"
+  },
+  {
+    "id": "theodoric",
+    "tier": "core_25d_multi",
+    "layer_count": 3,
+    "face_mirror_corr": 0.192,
+    "torso_mirror_corr": 0.0,
+    "surface_smooth_pct": 52.2,
+    "symmetry_flag": "NATURAL"
+  }
+]

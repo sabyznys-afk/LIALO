@@ -78,3 +78,8 @@ Specialists (UX, narrative, localization, performance, animation, design review 
 - Overwrite or delete `build/windows/v0.4.*`, real saves, models in `C:\LialoAI\models`, or files in `assets/_generated/`.
 - Read out, print or commit `.env`.
 - Use or modify `D:\mr-mak-workspace` or any Mr. Mak service (the tracker's "Mr. Mak" section is history only).
+
+## Mandatory Shared AI Toolchain
+
+- Follow `docs/development/AI_TOOLCHAIN_REQUIRED.md` and `docs/development/AI_TOOLCHAIN.md`.
+- Run `python tools/ai_toolchain/verification/verify_toolchain.py --secret-scan` before committing.
