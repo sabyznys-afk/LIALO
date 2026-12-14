@@ -1,9 +1,9 @@
 # LIALO — Project Context Snapshot
 
-**Last Updated:** 2026-12-09  
-**Active Version:** `Visual Renaissance v0.5.0` (`export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
+**Last Updated:** 2026-12-14  
+**Active Version:** `Campaign Overhaul & Visual Renaissance v0.5.1` (`main` @ `bbfb7f9`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
 **Branches:**
-- `main`: unified `v0.5.0` release (Phase 5 Tasks 0–5 + Art Renaissance + Tutorial Polish + `FR-001`..`003`)
+- `main`: unified `v0.5.1` campaign overhaul + PR #5 performance + PR #6 art gallery (`bbfb7f9`)
 - `future-update`: parallel friend-contributed MP/Steam work queued for post-`v0.5.0` (`FR-004`–`FR-006`)
 
 ---

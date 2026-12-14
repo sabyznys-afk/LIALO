@@ -1,0 +1,75 @@
+{
+	"adapter": "NVIDIA GeForce RTX 4060",
+	"boot_ms": 1653,
+	"samples": [
+		{
+			"draw_calls": 19,
+			"fps": 6.0,
+			"nodes": 1224,
+			"scene": "main_lobby",
+			"vram_mb": 430.7
+		},
+		{
+			"draw_calls": 147,
+			"fps": 20.0,
+			"nodes": 1452,
+			"scene": "global_atlas",
+			"vram_mb": 469.1
+		},
+		{
+			"draw_calls": 185,
+			"fps": 18.0,
+			"nodes": 1642,
+			"scene": "region_antika",
+			"vram_mb": 530.4
+		},
+		{
+			"draw_calls": 186,
+			"fps": 18.0,
+			"nodes": 1641,
+			"scene": "region_rim",
+			"vram_mb": 530.6
+		},
+		{
+			"draw_calls": 186,
+			"fps": 18.0,
+			"nodes": 1651,
+			"scene": "region_stredovek",
+			"vram_mb": 531.1
+		},
+		{
+			"draw_calls": 166,
+			"fps": 18.0,
+			"nodes": 1800,
+			"scene": "region_objavy",
+			"vram_mb": 568.9
+		},
+		{
+			"draw_calls": 151,
+			"fps": 1.0,
+			"nodes": 1789,
+			"scene": "region_prohibicia",
+			"vram_mb": 568.9
+		},
+		{
+			"draw_calls": 186,
+			"fps": 17.0,
+			"nodes": 1800,
+			"scene": "encounter_selection",
+			"vram_mb": 568.9
+		},
+		{
+			"draw_calls": 1054,
+			"fps": 65.0,
+			"nodes": 3227,
+			"scene": "live_gameplay_transition",
+			"vram_mb": 941.9
+		}
+	],
+	"save_verify": {
+		"antika_completed_count": 10,
+		"reloaded_atlas_version": 250,
+		"save_ok": true,
+		"stredovek_encounter_idx": 5
+	}
+}

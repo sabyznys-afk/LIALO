@@ -1,5 +1,20 @@
 # LIALO Changelog
 
+## `v0.5.1` — Campaign Overhaul, Performance & Art Gallery Integration (`main`, 2026-12-14)
+
+### Integrated Branches & PRs
+- Merged **PR #5 (`fix/performance-release-jan-2027` @ `5b1be28`)** and **`feat/campaign-overhaul-renaissance` @ `908dc9e`** (incorporating expanded **PR #6 `art/human-artist-review-gallery`**) cleanly into `main` (`bbfb7f9`).
+
+### Global Atlas, 2.5D Regional Dioramas & 50-Encounter Campaign
+- Added illustrated **Global 2D Historical Atlas** ([`scripts/ui/global_campaign_atlas_2d.gd`](scripts/ui/global_campaign_atlas_2d.gd)) linking all 5 historical eras.
+- Rebuilt regional maps with sculpted top-down **2.5D environmental dioramas** ([`scripts/ui/regional_env_diorama_25d.gd`](scripts/ui/regional_env_diorama_25d.gd)), batched **3D Pirate Ocean** ([`scripts/ui/pirate_ocean_map_3d.gd`](scripts/ui/pirate_ocean_map_3d.gd), [`scripts/core/mesh_batch_helper.gd`](scripts/core/mesh_batch_helper.gd)), and direct interactive landmarks (`151–186` draw calls under OpenGL 3.3).
+- Expanded campaign progression from 20 stops to **50 unique encounters** (`5 × 10`) in [`scripts/campaign/campaign_encounter_atlas.gd`](scripts/campaign/campaign_encounter_atlas.gd) with lossless `SaveStore` `v250` save migration.
+
+### Gameplay Visual Grammar, Music Pools, Comic Clarity & Toolchain
+- Integrated [`GameplayVisualGrammar`](scripts/ui/gameplay_visual_grammar.gd) woodcut pictograms (`66.7%` visual replacement / `60.0%` prose replacement across `15` HUD channels).
+- Wired [`MusicDirector`](scripts/core/music_director.gd) non-repeating era/trial/boss pools across all 11 owner `bgm_*.mp3` + `amb_tavern.wav`, and defaulted [`ComicCutscenePlayer`](scripts/ui/comic_cutscene_player.gd) to `shader_free_mode = true`.
+- Published portable AI toolchain docs/secret-scan ([`docs/development/AI_TOOLCHAIN_REQUIRED.md`](docs/development/AI_TOOLCHAIN_REQUIRED.md)) and live post-merge validation showcase ([`reports/campaign_integration/FINAL_MERGE_AND_CAMPAIGN_REPORT.md`](reports/campaign_integration/FINAL_MERGE_AND_CAMPAIGN_REPORT.md)).
+
 ## `v0.5.0` — Post-Playtest UX Overhaul (2026-12-10)
 
 ### World Map Cleanup & 3-Second Era Card
