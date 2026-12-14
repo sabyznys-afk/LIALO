@@ -19,6 +19,7 @@ uniform float debuffed = 0.0;
 uniform float playable = 1.0;
 uniform float mage_charge = 0.0;
 uniform float mist_shroud = 0.0;
+uniform float on_table = 0.0;
 
 float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -46,6 +47,9 @@ void fragment() {
 		float mag_wave = sin(uv.y * 24.0 - TIME * 4.2 + uv.x * 10.0) * 0.0028 * (0.45 + mage_charge * 0.85) * edge_w;
 		uv = clamp(uv + vec2(mag_wave, mag_wave * 0.6), vec2(0.002), vec2(0.998));
 	}
+
+	float tbl = clamp(on_table, 0.0, 1.0);
+	float eff_hover = hover_glow * (1.0 - tbl);
 
 	vec4 tex_c = albedo;
 	if (use_texture) {
@@ -85,7 +89,7 @@ void fragment() {
 	float sheen_coord = (uv.x * 0.62 - uv.y * 0.78) + tilt_shift * 0.92 + sin(TIME * 0.42) * 0.08;
 	float sheen = smoothstep(0.11, 0.0, abs(fract(sheen_coord) - 0.5));
 	float paper_grain = vnoise(uv * 115.0) * 0.55 + vnoise(uv * 34.0) * 0.45;
-	float gild = sheen * (0.35 + paper_grain * 0.65) * (0.28 + hover_glow * 0.58 + length(tilt_vec) * 0.40);
+	float gild = sheen * (0.35 + paper_grain * 0.65) * (0.28 + eff_hover * 0.58 + length(tilt_vec) * 0.40);
 
 	if (is_back > 0.5) {
 		float luma_b = dot(base, vec3(0.299, 0.587, 0.114));
@@ -111,7 +115,7 @@ void fragment() {
 				base = mix(base * 0.78, accent_color.rgb * 0.30 + vec3(0.05, 0.04, 0.06), 0.58);
 			}
 			base = mix(base, vec3(0.02, 0.015, 0.025), ink_frame * 0.84);
-			fx_emit += accent_color.rgb * (rim_mask * (0.18 + aura_flare * 0.28 + hover_glow * 0.24) + fresnel * 0.18);
+			fx_emit += accent_color.rgb * (rim_mask * (0.18 + aura_flare * 0.28 + eff_hover * 0.24) + fresnel * 0.18);
 			out_metallic = max(out_metallic, 0.36 + ink_frame * 0.45);
 			out_roughness = min(out_roughness, 0.30);
 		}
@@ -232,9 +236,9 @@ void fragment() {
 			out_roughness = mix(0.46, 0.22, clamp(slash1 + slash2, 0.0, 1.0));
 		}
 
-		fx_emit += accent_color.rgb * (rim_mask * hover_glow * 0.36 + fresnel * hover_glow * 0.14);
-		fx_emit += vec3(1.0, 0.88, 0.50) * smoothstep(0.018, 0.004, border_dist) * playable * 0.05;
-		base = clamp(base + hover_glow * 0.05, 0.0, 1.0);
+		fx_emit += accent_color.rgb * (rim_mask * eff_hover * 0.36 + fresnel * eff_hover * 0.14);
+		fx_emit += vec3(1.0, 0.88, 0.50) * smoothstep(0.018, 0.004, border_dist) * playable * 0.05 * (1.0 - tbl);
+		base = clamp(base + eff_hover * 0.05, 0.0, 1.0);
 
 		if (playable < 0.5) {
 			float l = dot(base, vec3(0.299, 0.587, 0.114));
@@ -264,8 +268,50 @@ void fragment() {
 		}
 	}
 
+	if (is_back <= 0.5 && tbl > 0.001) {
+		base *= mix(1.0, 0.90, tbl);
+		out_roughness = mix(out_roughness, max(out_roughness, 0.90), tbl);
+		out_metallic = mix(out_metallic, out_metallic * 0.25, tbl);
+	}
+	fx_emit *= mix(1.0, 0.24, tbl);
+	float emit_peak = max(fx_emit.r, max(fx_emit.g, fx_emit.b));
+	float emit_cap = mix(0.55, 0.14, tbl);
+	if (emit_peak > emit_cap) {
+		fx_emit *= emit_cap / emit_peak;
+	}
+
 	ALBEDO = base;
 	ROUGHNESS = out_roughness;
 	METALLIC = out_metallic;
 	EMISSION = fx_emit;
+}
+
+void light() {
+	float ndl = max(dot(NORMAL, LIGHT), 0.0);
+	float tbl = clamp(on_table, 0.0, 1.0);
+	vec3 irrad = LIGHT_COLOR * ATTENUATION * ndl / 3.14159265;
+	vec3 d_add = ALBEDO * irrad * mix(1.15, 0.85, tbl);
+	vec3 d_next = DIFFUSE_LIGHT + d_add;
+	vec3 ratio = d_next / max(ALBEDO, vec3(0.02));
+	float peak_r = max(ratio.r, max(ratio.g, ratio.b));
+	float cap_r = mix(1.08, 0.78, tbl);
+	if (peak_r > cap_r) {
+		d_next *= cap_r / peak_r;
+	}
+	DIFFUSE_LIGHT = d_next;
+
+	vec3 h_vec = normalize(LIGHT + VIEW);
+	float ndh = max(dot(NORMAL, h_vec), 0.0);
+	float r_clamped = clamp(ROUGHNESS, 0.05, 1.0);
+	float spec_pow = mix(56.0, 8.0, r_clamped);
+	float gloss = 1.0 - r_clamped;
+	float spec_str = pow(ndh, spec_pow) * gloss * mix(0.24, 0.58, METALLIC) * mix(1.0, 0.10, tbl);
+	vec3 s_col = mix(vec3(1.0), ALBEDO, METALLIC * 0.65);
+	vec3 s_next = SPECULAR_LIGHT + s_col * LIGHT_COLOR * ATTENUATION * ndl * spec_str;
+	float s_peak = max(s_next.r, max(s_next.g, s_next.b));
+	float s_cap = mix(0.22, 0.035, tbl);
+	if (s_peak > s_cap) {
+		s_next *= s_cap / s_peak;
+	}
+	SPECULAR_LIGHT = s_next;
 }

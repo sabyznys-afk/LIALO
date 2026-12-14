@@ -1761,5 +1761,6 @@
   "ui.tutorial_director.ab758ef8": "In Step 3 (Power Cards), equip up to 2 Power Cards for your duel.",
   "ui.tutorial_director.b986ba71": "Your Archetype, Class, Power Cards, and Relics carry straight into battle.",
   "ui.tutorial_director.f21bd3ca": "Pick a Hero Class",
-  "ui.tutorial_director.f846a5a0": "Tap any Power Card card to equip or swap it."
+  "ui.tutorial_director.f846a5a0": "Tap any Power Card card to equip or swap it.",
+  "ui.battle.rival_thinking": "Соперник обдумывает ход..."
 }

@@ -1761,5 +1761,6 @@
   "ui.tutorial_director.fbb79b84": "Play a card matching ♦ Bells (like your newly drawn ♦ Ten) to win the duel!",
   "ui.tutorial_director.fbcd9b6b": "No card in hand matches ♦ Nine or Bells. Click the glowing Draw Deck (or press [S]) to draw a fresh card.",
   "ui.tutorial_director.fca00def": "Change a card's Class (Step 2) or toggle a Power Card (Step 3).",
-  "ui.tutorial_director.ffb57704": "Aces win duels even when you trail in Chalice score by shattering rival Hearts and freezing their turn!"
+  "ui.tutorial_director.ffb57704": "Aces win duels even when you trail in Chalice score by shattering rival Hearts and freezing their turn!",
+  "ui.battle.rival_thinking": "Rival is thinking..."
 }

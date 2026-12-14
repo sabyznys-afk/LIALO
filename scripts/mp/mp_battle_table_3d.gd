@@ -3396,15 +3396,23 @@ func _play_lightweight_card_slam(cards_arr: Array, from_p: Vector3, to_p: Vector
 		var qm := QuadMesh.new()
 		qm.size = Vector2(0.18, 0.26)
 		cm.mesh = qm
-		var tpath := "res://assets/cards/%s_%s.png" % [str(c_dict.get("suit", "CERVEN")), str(c_dict.get("rank", "8"))]
+		var pid := str(c_dict.get("power_id", ""))
+		var tpath := "res://assets/cards/%s.png" % pid if pid != "" else "res://assets/cards/%s_%s.png" % [str(c_dict.get("suit", "CERVEN")), str(c_dict.get("rank", "8"))]
 		var tex := Toon.tex(tpath)
-		var mat := StandardMaterial3D.new()
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 0.55
+		var ed := Catalog.normalize_card_class(str(c_dict.get("edition", "NORMAL")))
+		var ed_info := Catalog.get_card_class(ed)
+		var mat := ShaderMaterial.new()
+		mat.shader = CARD_FX_SHADER
+		mat.set_shader_parameter("use_texture", tex != null)
 		if tex != null:
-			mat.albedo_texture = tex
-		else:
-			mat.albedo_color = Color(0.92, 0.88, 0.78)
+			mat.set_shader_parameter("albedo_tex", tex)
+		mat.set_shader_parameter("albedo", Color(0.95, 0.92, 0.85))
+		mat.set_shader_parameter("edition_id", int(ed_info.get("shader_id", 0)))
+		mat.set_shader_parameter("is_power_card", 1.0 if pid != "" else 0.0)
+		mat.set_shader_parameter("accent_color", c_dict.get("accent", ed_info.get("col", Color(1.0, 0.84, 0.32))))
+		mat.set_shader_parameter("hover_glow", 0.0)
+		mat.set_shader_parameter("playable", 1.0)
+		mat.set_shader_parameter("on_table", 1.0)
 		cm.material_override = mat
 		add_child(cm)
 
@@ -3465,13 +3473,16 @@ func _spawn_center_discard_mesh(card: Dictionary) -> void:
 	mat.set_shader_parameter("edition_id", int(ed_info.get("shader_id", 0)))
 	mat.set_shader_parameter("is_power_card", 1.0 if pid != "" else 0.0)
 	mat.set_shader_parameter("accent_color", card.get("accent", ed_info.get("col", Color(1.0, 0.84, 0.32))))
+	mat.set_shader_parameter("hover_glow", 0.0)
+	mat.set_shader_parameter("playable", 1.0)
+	mat.set_shader_parameter("on_table", 1.0)
 	card_m.material_override = mat
 	discard_pile_root.add_child(card_m)
 	if is_instance_valid(discard_suit_ring_mat):
 		var s_col: Color = Config.get_suit(str(card.get("suit", public_state.get("active_suit", "CERVEN")))).get("col", Color(0.92, 0.24, 0.26))
 		discard_suit_ring_mat.albedo_color = Color(s_col.r, s_col.g, s_col.b, 0.82)
 		discard_suit_ring_mat.emission = s_col
-		discard_suit_ring_mat.emission_energy_multiplier = 2.0
+		discard_suit_ring_mat.emission_energy_multiplier = 0.75
 
 
 func _apply_woodcut_to_mp_node(node: Node, accent: Color, mat_cache: Dictionary = {}) -> void:

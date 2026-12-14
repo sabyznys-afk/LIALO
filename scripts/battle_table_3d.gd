@@ -13384,13 +13384,28 @@ func _animate_deal_pop_in() -> void:
 		tw.tween_property(c_node, "scale", Vector3.ONE, 0.32).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.chain().tween_callback(func(): emit_signal("play_sfx_requested", "card_deal"))
 
+func _apply_on_table_card_readability(c_node: Node3D, on_table_amt: float = 1.0) -> void:
+	if not is_instance_valid(c_node):
+		return
+	for ch in c_node.get_children():
+		if ch is MeshInstance3D:
+			var mi := ch as MeshInstance3D
+			if mi.material_override is ShaderMaterial:
+				var sh_mat := mi.material_override as ShaderMaterial
+				if sh_mat.shader == CARD_FX_SHADER:
+					sh_mat.set_shader_parameter("on_table", on_table_amt)
+					sh_mat.set_shader_parameter("hover_glow", 0.0)
+					sh_mat.set_shader_parameter("playable", 1.0)
+			elif mi.material_override is StandardMaterial3D:
+				var sm := mi.material_override as StandardMaterial3D
+				if sm.emission_enabled:
+					sm.emission_energy_multiplier = minf(sm.emission_energy_multiplier, 0.20)
+			if mi.name == "CardClassHalo" and on_table_amt >= 0.95:
+				mi.visible = false
+
 func _add_card_mesh_to_discard_pile(card_data: Dictionary) -> Node3D:
 	var c_node := _build_3d_card_node(card_data, true, Color(0.85, 0.68, 0.28))
-	for ch in c_node.get_children():
-		if ch is MeshInstance3D and (ch as MeshInstance3D).material_override is StandardMaterial3D:
-			var sm := (ch as MeshInstance3D).material_override as StandardMaterial3D
-			if sm.emission_enabled:
-				sm.emission_energy_multiplier = minf(sm.emission_energy_multiplier, 0.35)
+	_apply_on_table_card_readability(c_node, 1.0)
 	var stack_h := float(mini(discard_pile.size(), 8)) * 0.0045
 	c_node.position = Vector3(randf_range(-0.012, 0.012), stack_h, randf_range(-0.012, 0.012))
 	c_node.rotation_degrees = Vector3(-90.0, randf_range(-12.0, 12.0), 0.0)
@@ -16451,7 +16466,7 @@ func _spawn_suit_discard_rune_ring_3d(impact_global_pos: Vector3, suit_id: Strin
 
 	var rim_flash := OmniLight3D.new()
 	rim_flash.light_color = scol.lightened(0.26)
-	rim_flash.light_energy = 2.4
+	rim_flash.light_energy = 1.4
 	rim_flash.omni_range = 1.9
 	add_child(rim_flash)
 	rim_flash.global_position = gp + Vector3(0.0, 0.22, 0.0)
@@ -17195,6 +17210,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		_scored_display_nodes.clear()
 		for k in range(cnt):
 			var fn := flying_nodes[k]
+			_apply_on_table_card_readability(fn, 0.92)
 			_scored_display_nodes.append(fn)
 			var off_k := (float(k) - float(cnt - 1) * 0.5) * 0.21
 			fn.global_position = target_pos + Vector3(off_k + 0.02, 0.11 + float(k) * 0.008, 0.13 + absf(off_k) * 0.10)
@@ -17300,6 +17316,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		var rm_fly := UiMotion.is_reduced_motion()
 		for k in range(cnt):
 			var fn := flying_nodes[k]
+			_apply_on_table_card_readability(fn, 0.92)
 			_scored_display_nodes.append(fn)
 			var c_data: Dictionary = chosen_cards[k]
 			var delay_k := float(k) * _pace(0.24 if force_lightning else 0.18)
@@ -18323,6 +18340,36 @@ func _refresh_discard_top_mesh() -> void:
 			break
 	_add_card_mesh_to_discard_pile(discard_pile.back())
 
+func _rival_think_duration() -> float:
+	var base_sec := 0.82
+	var paced := _pace(base_sec)
+	if tutorial_mode:
+		return clampf(paced, 0.45, 0.98)
+	return clampf(paced, 0.55, 0.98)
+
+func _play_rival_thinking_cue(think_sec: float) -> void:
+	if is_instance_valid(table_status_label3d):
+		table_status_label3d.text = LialoI18n.tr_key_lang(opts_language, "ui.battle.rival_thinking", {}, "Rival is thinking...")
+	if UiMotion.is_reduced_motion() or opp_card_nodes.is_empty():
+		return
+	var pick_cnt := mini(2, opp_card_nodes.size())
+	var start_idx := opp_card_nodes.size() / 2
+	for i in range(pick_cnt):
+		var c_node := opp_card_nodes[(start_idx + i) % opp_card_nodes.size()]
+		if not is_instance_valid(c_node):
+			continue
+		var base_y := c_node.position.y
+		var base_rz := c_node.rotation_degrees.z
+		var lift_t := clampf(think_sec * 0.34, 0.14, 0.32)
+		var hold_t := clampf(think_sec * 0.24, 0.08, 0.24)
+		var drop_t := clampf(think_sec * 0.26, 0.12, 0.26)
+		var tw := UiMotion.replace_tween(c_node, "rival_think")
+		tw.tween_property(c_node, "position:y", base_y + 0.036, lift_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(c_node, "rotation_degrees:z", base_rz + (-4.5 if i == 0 else 4.5), lift_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(hold_t)
+		tw.tween_property(c_node, "position:y", base_y, drop_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(c_node, "rotation_degrees:z", base_rz, drop_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func _start_ai_3d_turn() -> void:
 	_ai_turn_seq += 1
 	_ai_turn_watchdog_t = 0.0
@@ -18341,7 +18388,9 @@ func _start_ai_3d_turn() -> void:
 	if not tutorial_mode:
 		_run_ai_item_review_stage(my_ai_seq)
 		return
-	get_tree().create_timer(_pace(0.55)).timeout.connect(func():
+	var tut_think_sec := _rival_think_duration()
+	_play_rival_thinking_cue(tut_think_sec)
+	get_tree().create_timer(tut_think_sec).timeout.connect(func():
 		_execute_ai_turn_body(my_ai_seq)
 	)
 
@@ -18350,7 +18399,9 @@ func _run_ai_item_review_stage(my_ai_seq: int) -> void:
 		return
 	set_camera_view_mode(CameraViewMode.RIVAL_ITEMS, false)
 	wager_showcase_boost = 0.75
-	await get_tree().create_timer(_pace(0.45)).timeout
+	var think_sec := _rival_think_duration()
+	_play_rival_thinking_cue(think_sec)
+	await get_tree().create_timer(think_sec).timeout
 	if not is_instance_valid(self) or my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 		return
 
@@ -18452,19 +18503,20 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		if is_cinematic_play:
 			_run_rival_turn_with_cinematic(my_ai_seq)
 			return
-		if opts_game_pace == "relaxed" or is_practice_duel or int(active_stage_data.get("stage_idx", 0)) == 0:
-			var p_obj := _get_suit_obj(str(peek_c.get("suit", "CERVEN")))
-			var p_rdisp := _get_rank_name(str(peek_c.get("rank", "")))
+		var p_obj := _get_suit_obj(str(peek_c.get("suit", "CERVEN")))
+		var p_rdisp := _get_rank_name(str(peek_c.get("rank", "")))
+		if is_instance_valid(table_status_label3d):
 			table_status_label3d.text = _tr("Rival plays %s %s...", "Soupeř hraje %s %s...") % [p_obj["sym"], p_rdisp]
-			await get_tree().create_timer(_pace(0.28)).timeout
-			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible or play_idx >= ai_hand.size():
-				return
+		await get_tree().create_timer(_pace(0.12)).timeout
+		if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible or play_idx >= ai_hand.size():
+			return
 		var c: Dictionary = ai_hand[play_idx]
 		var c_cls := peek_cls
 		var ai_pts := _apply_ai_card_play_state(play_idx)
 		var s_obj := _get_suit_obj(c["suit"])
 		var s_col: Color = s_obj["col"]
 		var thrown := _build_3d_card_node(c, true, Color(0.9, 0.7, 0.25))
+		_apply_on_table_card_readability(thrown, 1.0)
 		add_child(thrown)
 		var opp_start := opp_hands_anchor.global_position
 		thrown.global_position = opp_start
@@ -18479,9 +18531,9 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			var t_inst := thrown_wr.get_ref() as Node3D
 			if not is_instance_valid(t_inst):
 				return
-			t_inst.global_position = opp_start.lerp(target_pos, u) + Vector3(0.0, sin(u * PI) * 0.22, 0.0)
+			t_inst.global_position = opp_start.lerp(target_pos, u) + Vector3(0.0, sin(u * PI) * 0.26, 0.0)
 			t_inst.rotation_degrees = ai_start_rot.lerp(ai_end_rot, u)
-		, 0.0, 1.0, _pace(0.46)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		, 0.0, 1.0, _pace(0.54)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tw.tween_callback(func():
 			var t_inst := thrown_wr.get_ref() as Node3D
 			var sp_p := trail.get("sparks") as CPUParticles3D
@@ -18532,6 +18584,9 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		if ai_drawn.is_empty():
 			_rebuild_all_3d_hands()
 			_refresh_table_labels()
+			await get_tree().create_timer(_pace(0.55)).timeout
+			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
+				return
 			_finish_ai_3d_turn()
 		else:
 			_animate_magical_card_draw_3d(ai_drawn, false, func():

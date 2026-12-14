@@ -1761,5 +1761,6 @@
   "ui.tutorial_director.fbb79b84": "Zahraj kartu pasující na ♦ Kule (např. nově dobranou ♦ Desítku) a vyhraj duel!",
   "ui.tutorial_director.fbcd9b6b": "Žádná karta v ruce nesedí na ♦ Kule ani Devítku. Klikni na dobírací balíček (nebo stiskni [S]).",
   "ui.tutorial_director.fca00def": "Změň třídu karty (Krok 2) nebo Mocnou kartu (Krok 3).",
-  "ui.tutorial_director.ffb57704": "Esa dokážou vyhrát souboj i při nižším skóre tím, že rozdrtí srdce soupeře a zmrazí mu tah!"
+  "ui.tutorial_director.ffb57704": "Esa dokážou vyhrát souboj i při nižším skóre tím, že rozdrtí srdce soupeře a zmrazí mu tah!",
+  "ui.battle.rival_thinking": "Soupeř přemýšlí..."
 }
