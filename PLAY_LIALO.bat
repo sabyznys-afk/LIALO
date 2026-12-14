@@ -8,5 +8,5 @@ if not exist "%GODOT_EXE%" (
     exit /b 1
 )
 cd /d "%~dp0"
-start "" "%GODOT_EXE%" --rendering-driver opengl3 --path "%~dp0"
+start "" "%GODOT_EXE%" --rendering-driver opengl3 --path .
 exit /b 0
