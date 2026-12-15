@@ -119,6 +119,8 @@ var _ships: Array[Dictionary] = []
 var _mesh_cache: Dictionary = {}
 var _tex_cache: Dictionary = {}
 var _mats: Dictionary = {}
+var _unlocked_regions: Dictionary = {"antika": true}
+var _cloud_unlock_sig: String = ""
 
 
 func _acquire_krea_tex(res_path: String) -> Texture2D:
@@ -724,20 +726,62 @@ func _build_sailing_ships() -> void:
 	step(0.0)
 
 
+func set_unlocked_regions(unlocked: Dictionary) -> void:
+	var sig_parts: PackedStringArray = []
+	for k in ["antika", "rim", "stredovek", "pirati", "prohibicia"]:
+		sig_parts.append("%s:%d" % [k, 1 if bool(unlocked.get(k, false)) else 0])
+	var new_sig := "|".join(sig_parts)
+	if new_sig == _cloud_unlock_sig and not _cloud_mms.is_empty():
+		return
+	_unlocked_regions = unlocked.duplicate()
+	_cloud_unlock_sig = new_sig
+	_build_3d_cloud_puffs()
+
+
 func _build_3d_cloud_puffs() -> void:
+	for old_mm in _cloud_mms:
+		if is_instance_valid(old_mm):
+			old_mm.queue_free()
+	_cloud_mms.clear()
+
 	var cloud_mat := StandardMaterial3D.new()
 	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	cloud_mat.albedo_color = Color(0.98, 0.95, 0.89, 0.64)
-	cloud_mat.roughness = 0.96
+	cloud_mat.vertex_color_use_as_albedo = true
+	cloud_mat.albedo_color = Color(0.99, 0.98, 0.94, 0.86)
+	cloud_mat.roughness = 0.94
 	cloud_mat.metallic = 0.0
 	cloud_mat.emission_enabled = true
-	cloud_mat.emission = Color(0.96, 0.92, 0.84)
-	cloud_mat.emission_energy_multiplier = 0.24
+	cloud_mat.emission = Color(0.95, 0.93, 0.88)
+	cloud_mat.emission_energy_multiplier = 0.22
+
+	# Locked campaign region centers + unvisited outer frontier zones
+	var region_centers := {
+		"antika": Vector2(26.8, 30.8),
+		"rim": Vector2(41.9, 12.5),
+		"stredovek": Vector2(50.1, 14.4),
+		"pirati": Vector2(21.5, -77.5),
+		"prohibicia": Vector2(41.9, -87.6),
+	}
+	var locked_zones: Array[Vector2] = []
+	for eid in region_centers.keys():
+		if not bool(_unlocked_regions.get(eid, false)):
+			locked_zones.append(region_centers[eid])
+	# Unvisited world frontiers (Americas, East Asia, Siberia, Southern Africa, Australia)
+	var frontier_zones: Array[Vector2] = [
+		Vector2(-14.0, -60.0), Vector2(52.0, -106.0), Vector2(36.0, 104.0),
+		Vector2(60.0, 96.0), Vector2(-24.0, 134.0), Vector2(-18.0, 24.0),
+		Vector2(22.0, 78.0), Vector2(40.0, 138.0),
+	]
+
+	var unlocked_centers: Array[Vector2] = []
+	for eid in region_centers.keys():
+		if bool(_unlocked_regions.get(eid, false)):
+			unlocked_centers.append(region_centers[eid])
 
 	var total_clouds := 0
-	var per_variant := 16
+	var per_variant := 26
 	for v_idx in range(BLENDER_CLOUD_PATHS.size()):
 		var c_path := BLENDER_CLOUD_PATHS[v_idx]
 		var c_info := _build_combined_mesh(c_path, cloud_mat, true, true)
@@ -748,24 +792,45 @@ func _build_3d_cloud_puffs() -> void:
 		var raw_span := maxf(0.1, maxf(c_aabb.size.x, c_aabb.size.z))
 
 		var xforms: Array[Transform3D] = []
-		for _i in range(per_variant):
+		for c_i in range(per_variant):
 			var lat := 0.0
 			var lon := 0.0
-			for _try in range(6):
-				lat = _rng.randf_range(-56.0, 56.0)
-				lon = _rng.randf_range(-180.0, 180.0)
-				# Keep primary European/Mediterranean/Egypt hero landmarks unobstructed
-				var d_boh := Vector2(lat - 50.1, lon - 14.4).length()
-				var d_rom := Vector2(lat - 41.9, lon - 12.5).length()
-				var d_egy := Vector2(lat - 26.8, lon - 30.8).length()
-				if d_boh > 8.0 and d_rom > 7.0 and d_egy > 8.0:
+			if not locked_zones.is_empty() and c_i < 12:
+				var lz := locked_zones[(c_i + v_idx) % locked_zones.size()]
+				lat = clampf(lz.x + _rng.randf_range(-7.5, 7.5), -68.0, 68.0)
+				lon = wrapf(lz.y + _rng.randf_range(-9.5, 9.5), -180.0, 180.0)
+			elif c_i < 20:
+				var fz := frontier_zones[(c_i + v_idx) % frontier_zones.size()]
+				lat = clampf(fz.x + _rng.randf_range(-14.0, 14.0), -68.0, 68.0)
+				lon = wrapf(fz.y + _rng.randf_range(-18.0, 18.0), -180.0, 180.0)
+			else:
+				for _try in range(8):
+					lat = _rng.randf_range(-58.0, 58.0)
+					lon = _rng.randf_range(-180.0, 180.0)
+					var clear_ok := true
+					for uc in unlocked_centers:
+						if Vector2(lat - uc.x, lon - uc.y).length() < 9.5:
+							clear_ok = false
+							break
+					if clear_ok:
+						break
+			# Keep unlocked campaign regions unobstructed
+			var too_close_to_unlocked := false
+			for uc in unlocked_centers:
+				if Vector2(lat - uc.x, lon - uc.y).length() < 7.5:
+					too_close_to_unlocked = true
 					break
-			var alt := _rng.randf_range(1.45, 1.95)
-			var target_w := _rng.randf_range(1.25, 2.25)
-			var norm_s := target_w / raw_span
-			var base_sink := -c_aabb.position.y * norm_s * 0.60
-			xforms.append(_place_on_globe(lat, lon, alt + base_sink, Vector3(norm_s * 1.15, norm_s * 0.60, norm_s * 0.95), _rng.randf_range(0.0, 360.0)))
+			if too_close_to_unlocked:
+				continue
 
+			var alt := _rng.randf_range(1.25, 1.85)
+			var target_w := _rng.randf_range(1.45, 2.85)
+			var norm_s := target_w / raw_span
+			var base_sink := -c_aabb.position.y * norm_s * 0.45
+			xforms.append(_place_on_globe(lat, lon, alt + base_sink, Vector3(norm_s * 1.18, norm_s * 0.72, norm_s * 1.05), _rng.randf_range(0.0, 360.0)))
+
+		if xforms.is_empty():
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.instance_count = xforms.size()

@@ -41,7 +41,7 @@ const GLOBE_RADIUS: float = 27.0
 const CLOUDS_RADIUS: float = 28.45
 const ATMOS_RADIUS: float = 29.60
 const CAM_DIST_MIN: float = 29.8
-const CAM_DIST_MAX: float = 72.5
+const CAM_DIST_MAX: float = 108.0
 const CAM_DIST_DEFAULT: float = 48.0
 const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
 
@@ -447,7 +447,10 @@ func _build_space_backdrop() -> void:
 func _build_armillary_cradle() -> void:
 	_armillary_root = Node3D.new()
 	_armillary_root.name = "BrassArmillaryCradle"
+	_armillary_root.visible = false
 	_world_root.add_child(_armillary_root)
+	# Clean Earth without orbital rings per user direction.
+	return
 
 	var brass_mat := StandardMaterial3D.new()
 	brass_mat.albedo_color = Color(0.68, 0.50, 0.22, 0.72)
@@ -550,10 +553,12 @@ func _sync_cloud_unlock_uniforms() -> void:
 	if _clouds_mat == null:
 		return
 	var dests: Dictionary = _network_state.get("destinations", {})
+	var unlocked_map: Dictionary = {}
 	for i in range(mini(5, _era_ids.size())):
 		var eid := _era_ids[i]
 		var dinfo: Dictionary = dests.get(eid, {})
 		var unlocked := bool(dinfo.get("unlocked", LialoCatalog.is_era_unlocked(_prof, eid)))
+		unlocked_map[eid] = unlocked
 		var val := 1.0 if unlocked else 0.0
 		if _active_unlock_route_id != "":
 			var sp := CampaignRouteNetwork.get_route_spec(_active_unlock_route_id)
@@ -564,6 +569,8 @@ func _sync_cloud_unlock_uniforms() -> void:
 			if String(sp_c.get("to", "")) == eid:
 				val = smoothstep(0.05, 0.55, _capture_route_t)
 		_clouds_mat.set_shader_parameter("dest_unlock_%d" % i, val)
+	if is_instance_valid(_surface_diorama):
+		_surface_diorama.set_unlocked_regions(unlocked_map)
 
 
 func _make_bridge_mat(tex_path: String, tint: Color, roughness: float, metallic: float = 0.04, emission_boost: float = 0.10) -> StandardMaterial3D:
@@ -869,10 +876,13 @@ func _build_hud() -> void:
 				return
 			_hovered_idx = cap_i
 			_focus_era(cap_i, false)
+			if is_instance_valid(_dossier_panel) and not _travel_cam_override:
+				_dossier_panel.visible = true
 		)
 		btn.mouse_exited.connect(func() -> void:
 			if _hovered_idx == cap_i:
 				_hovered_idx = -1
+			call_deferred("_sync_hover_dossier_visibility")
 		)
 		btn.pressed.connect(func() -> void:
 			if _entering_era_id != "":
@@ -885,27 +895,29 @@ func _build_hud() -> void:
 		add_child(btn)
 		_era_btns.append(btn)
 
-	# Top Bar
+	# Top Bar (minimalist: tiny top-left Lobby button only)
 	var top_bar := HBoxContainer.new()
 	top_bar.anchor_left = 0.0
 	top_bar.anchor_right = 1.0
 	top_bar.anchor_top = 0.0
 	top_bar.anchor_bottom = 0.0
-	top_bar.offset_left = 22.0
-	top_bar.offset_top = 14.0
-	top_bar.offset_right = -22.0
-	top_bar.offset_bottom = 60.0
-	top_bar.add_theme_constant_override("separation", 12)
+	top_bar.offset_left = 12.0
+	top_bar.offset_top = 10.0
+	top_bar.offset_right = -12.0
+	top_bar.offset_bottom = 42.0
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_theme_constant_override("separation", 8)
 	add_child(top_bar)
 
 	_lobby_btn = Button.new()
-	_lobby_btn.custom_minimum_size = Vector2(138, 42)
-	LialoTheme.apply_button(_lobby_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
+	_lobby_btn.custom_minimum_size = Vector2(78, 28)
+	LialoTheme.apply_button(_lobby_btn, LialoTheme.BORDER_BRONZE, true, 11, 5)
 	_lobby_btn.pressed.connect(func() -> void: back_to_lobby_requested.emit())
 	top_bar.add_child(_lobby_btn)
 	UiMotion.attach_hover_lift(_lobby_btn)
 
 	var title_box := PanelContainer.new()
+	title_box.visible = false
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 14, 6))
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -918,6 +930,7 @@ func _build_hud() -> void:
 	title_box.add_child(_top_title_lbl)
 
 	var pill := PanelContainer.new()
+	pill.visible = false
 	pill.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 14, 6))
 	top_bar.add_child(pill)
 	_gold_seals_lbl = Label.new()
@@ -927,6 +940,7 @@ func _build_hud() -> void:
 	pill.add_child(_gold_seals_lbl)
 
 	_deck_btn = Button.new()
+	_deck_btn.visible = false
 	_deck_btn.custom_minimum_size = Vector2(96, 42)
 	LialoTheme.apply_button(_deck_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
@@ -934,6 +948,7 @@ func _build_hud() -> void:
 	UiMotion.attach_hover_lift(_deck_btn)
 
 	_shop_btn = Button.new()
+	_shop_btn.visible = false
 	_shop_btn.custom_minimum_size = Vector2(96, 42)
 	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
@@ -941,6 +956,7 @@ func _build_hud() -> void:
 	UiMotion.attach_hover_lift(_shop_btn)
 
 	_codex_btn = Button.new()
+	_codex_btn.visible = false
 	_codex_btn.custom_minimum_size = Vector2(104, 42)
 	LialoTheme.apply_button(_codex_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
@@ -959,7 +975,9 @@ func _build_hud() -> void:
 	_dossier_panel.offset_top = -126.0
 	_dossier_panel.offset_bottom = -40.0
 	_dossier_panel.custom_minimum_size = Vector2(540, 86)
+	_dossier_panel.visible = false
 	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 12, 16, 10))
+	_dossier_panel.mouse_exited.connect(func() -> void: call_deferred("_sync_hover_dossier_visibility"))
 	add_child(_dossier_panel)
 
 	var hb := HBoxContainer.new()
@@ -1013,6 +1031,7 @@ func _build_hud() -> void:
 
 	_country_badge_panel = PanelContainer.new()
 	_country_badge_panel.name = "CountrySelectionBadge"
+	_country_badge_panel.visible = false
 	_country_badge_panel.offset_left = 22.0
 	_country_badge_panel.offset_top = 74.0
 	_country_badge_panel.offset_right = 430.0
@@ -1219,8 +1238,7 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	visible = true
 	if is_instance_valid(_dossier_panel):
-		_dossier_panel.visible = true
-		UiMotion.open_panel(self, _dossier_panel)
+		_dossier_panel.visible = false
 	_sync_pin_positions()
 	if is_instance_valid(_pins_canvas):
 		_pins_canvas.queue_redraw()
@@ -1318,8 +1336,19 @@ func set_travel_camera_override(active: bool, cam_pos: Vector3 = Vector3.ZERO, l
 	_travel_cam_pos = cam_pos
 	_travel_look_target = look_target
 	if is_instance_valid(_dossier_panel):
-		_dossier_panel.visible = not active
+		_dossier_panel.visible = false if active else (_hovered_idx >= 0)
 	_update_camera_transform()
+
+
+func _sync_hover_dossier_visibility() -> void:
+	if not is_instance_valid(_dossier_panel):
+		return
+	if _travel_cam_override:
+		_dossier_panel.visible = false
+		return
+	var mp := get_local_mouse_position()
+	var over_dossier := _dossier_panel.visible and _dossier_panel.get_rect().grow(12.0).has_point(mp)
+	_dossier_panel.visible = (_hovered_idx >= 0) or over_dossier
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -1454,6 +1483,8 @@ func _process(delta: float) -> void:
 	if _earth_mat != null:
 		var norm_alt := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))
 		_earth_mat.set_shader_parameter("cam_altitude", norm_alt)
+		if _clouds_mat != null:
+			_clouds_mat.set_shader_parameter("cam_altitude", norm_alt)
 	if is_instance_valid(_lod_streamer):
 		var focus_lat: float = rad_to_deg(_cam_pitch)
 		var focus_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)

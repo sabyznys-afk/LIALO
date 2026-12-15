@@ -85,10 +85,11 @@ void fragment() {
 		k_ocn = mix(oc_a, oc_b, 0.42);
 	}
 
-	// Bathymetric depth gradient: deep indigo ocean vs luminous turquoise coastal shelf
-	vec3 deep_col = mix(vec3(0.065, 0.195, 0.365), k_ocn * vec3(0.76, 0.92, 1.06), 0.72);
-	vec3 shallow_col = mix(vec3(0.155, 0.485, 0.585), k_ocn * vec3(0.96, 1.18, 1.16), 0.58);
-	vec3 water_col = mix(deep_col, shallow_col, smoothstep(0.10, 0.92, shelf));
+	// Bathymetric depth gradient: sharper deep indigo ocean vs luminous turquoise coastal shelf
+	vec3 deep_col = mix(vec3(0.055, 0.175, 0.345), k_ocn * vec3(0.74, 0.92, 1.08), 0.78);
+	vec3 shallow_col = mix(vec3(0.145, 0.495, 0.605), k_ocn * vec3(0.98, 1.22, 1.18), 0.64);
+	float shelf_detail = noise3_w(n * 38.0) * 0.12;
+	vec3 water_col = mix(deep_col, shallow_col, smoothstep(0.08, 0.92, clamp(shelf + shelf_detail, 0.0, 1.0)));
 
 	// Animated coastal lapping surf ring where raised 3D continents emerge out of the sea
 	float coast_band = smoothstep(-0.055, 0.005, sdf) * (1.0 - smoothstep(0.005, 0.045, sdf));
@@ -96,15 +97,15 @@ void fragment() {
 	float foam = smoothstep(-0.022, 0.004, sdf) * (0.48 + 0.52 * surf_wave) + coast_band * surf_wave * 0.35;
 	water_col = mix(water_col, vec3(0.68, 0.89, 0.90), clamp(foam * 0.65, 0.0, 0.72));
 
-	// Organic 3D spherical noise wave gradient (completely free of trig waffle grids or pole pinching)
-	vec3 np_a = n * 24.0 + vec3(time_sec * 0.28, -time_sec * 0.16, time_sec * 0.22);
-	vec3 np_b = n * 46.0 - vec3(time_sec * 0.34, time_sec * 0.21, -time_sec * 0.29);
-	float w_c = noise3_w(np_a) * 0.65 + noise3_w(np_b) * 0.35;
-	float w_x = noise3_w(np_a + vec3(0.35, 0.0, 0.0)) * 0.65 + noise3_w(np_b + vec3(0.45, 0.0, 0.0)) * 0.35;
-	float w_y = noise3_w(np_a + vec3(0.0, 0.35, 0.0)) * 0.65 + noise3_w(np_b + vec3(0.0, 0.45, 0.0)) * 0.35;
-	vec3 wave_norm = normalize(vec3((w_c - w_x) * 1.35, (w_c - w_y) * 1.35, 1.0));
+	// Organic 3D spherical noise wave gradient (sharper multi-octave crests)
+	vec3 np_a = n * 28.0 + vec3(time_sec * 0.28, -time_sec * 0.16, time_sec * 0.22);
+	vec3 np_b = n * 64.0 - vec3(time_sec * 0.34, time_sec * 0.21, -time_sec * 0.29);
+	float w_c = noise3_w(np_a) * 0.55 + noise3_w(np_b) * 0.45;
+	float w_x = noise3_w(np_a + vec3(0.32, 0.0, 0.0)) * 0.55 + noise3_w(np_b + vec3(0.38, 0.0, 0.0)) * 0.45;
+	float w_y = noise3_w(np_a + vec3(0.0, 0.32, 0.0)) * 0.55 + noise3_w(np_b + vec3(0.0, 0.38, 0.0)) * 0.45;
+	vec3 wave_norm = normalize(vec3((w_c - w_x) * 1.65, (w_c - w_y) * 1.65, 1.0));
 	NORMAL_MAP = wave_norm * 0.5 + vec3(0.5);
-	NORMAL_MAP_DEPTH = 0.26;
+	NORMAL_MAP_DEPTH = 0.36;
 
 	// Fresnel atmospheric sky sheen at grazing angles
 	float ndotv = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);

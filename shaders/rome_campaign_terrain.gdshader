@@ -70,11 +70,12 @@ void fragment() {
 	vec3 alb_rok = tri_detail(tex_rock, v_world_pos, n_abs, mic_k) * vec3(0.66, 0.64, 0.62);
 	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.68, 0.60, 0.48);
 
-	float nrm_sc = mix(macro_scale, micro_scale, closeup_w * 0.72);
-	vec3 nrm_grs = tri_sample(norm_grass, v_world_pos, n_abs, nrm_sc);
-	vec3 nrm_trv = tri_sample(norm_travertine, v_world_pos, n_abs, nrm_sc);
-	vec3 nrm_rok = tri_sample(norm_rock, v_world_pos, n_abs, nrm_sc);
-	vec3 nrm_wet = tri_sample(norm_wet, v_world_pos, n_abs, nrm_sc);
+	// Fixed-scale macro + micro normal blend (eliminates UV swimming when camera moves/zooms)
+	float nrm_mic_w = mix(0.24, 0.62, closeup_w);
+	vec3 nrm_grs = mix(tri_sample(norm_grass, v_world_pos, n_abs, macro_scale), tri_sample(norm_grass, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_trv = mix(tri_sample(norm_travertine, v_world_pos, n_abs, macro_scale), tri_sample(norm_travertine, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_rok = mix(tri_sample(norm_rock, v_world_pos, n_abs, macro_scale), tri_sample(norm_rock, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_wet = mix(tri_sample(norm_wet, v_world_pos, n_abs, macro_scale), tri_sample(norm_wet, v_world_pos, n_abs, micro_scale), nrm_mic_w);
 
 	vec3 col = alb_grs * w_grs + alb_trv * w_trv + alb_rok * w_rok + alb_wet * w_wet;
 	vec3 nrm = nrm_grs * w_grs + nrm_trv * w_trv + nrm_rok * w_rok + nrm_wet * w_wet;

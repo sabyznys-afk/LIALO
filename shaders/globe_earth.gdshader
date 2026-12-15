@@ -189,7 +189,8 @@ void fragment() {
 	float cavity_ao = 1.0;
 	float pom_shadow = 1.0;
 	if (krea_pom_enabled > 0.5 && land_mask > 0.02 && polar_uv_w < 0.85 && local_patch_suppress < 0.5) {
-		float pom_depth = mix(0.024, 0.044, zoom_detail) * (1.0 - polar_uv_w);
+		// Constant POM depth prevents terrain/dune morphing or UV sliding during camera zoom
+		float pom_depth = 0.026 * (1.0 - polar_uv_w);
 		vec3 v_ts = normalize(vec3(dot(VIEW, TANGENT), dot(VIEW, BINORMAL), max(0.22, abs(dot(VIEW, NORMAL)))));
 		vec2 p_dir = (v_ts.xy / v_ts.z) * pom_depth;
 		float step_l = 1.0 / 5.0;
@@ -236,13 +237,13 @@ void fragment() {
 	if (krea_normal_enabled > 0.5) {
 		vec3 kn_mac = mix(textureGrad(krea_detail_normal_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_detail_normal_tex, uv_pol).rgb, polar_uv_w);
 		vec3 kn_mic = textureGrad(krea_detail_normal_tex, pom_uv_eq * 2.5, uv_eq_dx * 2.5, uv_eq_dy * 2.5).rgb;
-		vec3 kn_mix = mix(kn_mac, kn_mic, 0.35 * zoom_detail);
+		vec3 kn_mix = mix(kn_mac, kn_mic, 0.28 + 0.10 * zoom_detail);
 		vec3 n_base = normalize(tex_norm * 2.0 - vec3(1.0));
 		vec3 n_krea = normalize(kn_mix * 2.0 - vec3(1.0));
-		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.88), 0.74)) * 0.5 + vec3(0.5);
+		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.88), 0.76)) * 0.5 + vec3(0.5);
 	}
-	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * (1.0 + zoom_detail * 0.28), 0.0, 1.0));
-	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.38, land_mask);
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask, 0.0, 1.0));
+	NORMAL_MAP_DEPTH = mix(0.08, normal_depth, land_mask);
 
 	// Raking hillshade contrast from tangent normal X/Y (restrained floor prevents black/olive muddying in valleys)
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
@@ -254,7 +255,7 @@ void fragment() {
 	// Krea-generated painterly Renaissance biome textures (POM-shifted & seam-free)
 	vec3 k_land_detail = vec3(1.0);
 	if (krea_enabled > 0.5) {
-		float micro_w = 0.36 * zoom_detail;
+		float micro_w = 0.26 + 0.08 * zoom_detail;
 
 		vec3 k_mtn_raw = mix(
 			mix(textureGrad(krea_mountain_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_mountain_tex, uv_pol).rgb, polar_uv_w),
@@ -269,8 +270,12 @@ void fragment() {
 			textureGrad(krea_desert_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
-		// Luminous warm Saharan champagne-gold sand dunes (sharply separated from dark rocky ranges)
+		// Luminous warm Saharan champagne-gold sand dunes + sphere-locked wind ridges (never static)
 		vec3 k_des = clamp(k_des_raw * vec3(1.32, 1.18, 0.82) + vec3(0.10, 0.06, 0.01), vec3(0.0), vec3(1.0));
+		float dune_warp = noise3_s(n * 32.0) * 3.1;
+		float dune_crest = 0.5 + 0.5 * sin(dot(n, vec3(120.0, 46.0, 82.0)) + dune_warp);
+		float dune_fine = 0.5 + 0.5 * sin(dot(n, vec3(280.0, -90.0, 195.0)) + dune_warp * 1.8);
+		k_des *= mix(0.90, 1.12, dune_crest * 0.72 + dune_fine * 0.28);
 		// Desert limestone/terracotta bedrock for arid mountain ridges (e.g. Sinai / Red Sea Hills)
 		vec3 k_des_ridge = vec3(0.64, 0.34, 0.21) * (0.72 + 0.50 * k_mtn_raw.r);
 		k_mtn = mix(k_mtn, k_des_ridge, smoothstep(0.25, 0.75, w_des) * 0.72);
@@ -292,14 +297,14 @@ void fragment() {
 		k_land_detail = mix(k_land_detail, vec3(0.22, 0.48, 0.24), clamp(nile_w * 0.82 * land_mask, 0.0, 0.82));
 
 		vec3 k_land_shaded = mix(k_land_detail * hill_shade, base_col * (0.56 + 0.96 * k_land_detail), 0.24);
-		base_col = mix(base_col, k_land_shaded, land_mask * (0.78 + 0.14 * zoom_detail));
+		base_col = mix(base_col, k_land_shaded, land_mask * 0.88);
 	}
 	base_col *= mix(1.0, cavity_ao * pom_shadow, 0.75);
 	base_col = mix(base_col, mix(vec3(0.32, 0.29, 0.26), vec3(0.48, 0.26, 0.17), smoothstep(0.20, 0.70, w_des)), cliff_w * 0.10 * land_mask);
 
-	// Zoom-revealed micro-topography & subtle parchment grain at low orbit
+	// Sphere-locked micro-topography & subtle parchment grain (consistent across zoom)
 	float grain = noise3_s(n * 85.0);
-	base_col *= mix(1.0, 0.94 + 0.12 * grain, land_mask * (0.25 + 0.55 * zoom_detail));
+	base_col *= mix(1.0, 0.94 + 0.12 * grain, land_mask * 0.42);
 
 	// Level 2+ Feathered Regional LOD Tile Blend with micro-hillshade from elevation gradients
 	if (regional_blend > 0.01) {

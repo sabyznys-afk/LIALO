@@ -64,25 +64,28 @@ void fragment() {
 	w_bed /= w_sum;
 	w_wet /= w_sum;
 
-	float mic_k = mix(0.28, 0.76, closeup_w);
+	float mic_k = mix(0.32, 0.68, closeup_w);
 	vec3 alb_fer = tri_detail(tex_fertile, v_world_pos, n_abs, mic_k) * vec3(0.68, 1.04, 0.54);
-	vec3 alb_dun = tri_detail(tex_dune, v_world_pos, n_abs, mic_k) * vec3(0.98, 0.83, 0.61);
+	vec3 alb_dun = tri_detail(tex_dune, v_world_pos, n_abs, mic_k) * vec3(1.02, 0.85, 0.62);
 	vec3 alb_bed = tri_detail(tex_bedrock, v_world_pos, n_abs, mic_k) * vec3(0.86, 0.67, 0.48);
 	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.70, 0.58, 0.43);
 
-	float nrm_sc = mix(macro_scale, micro_scale, closeup_w * 0.72);
-	vec3 nrm_fer = tri_sample(norm_fertile, v_world_pos, n_abs, nrm_sc);
-	vec3 nrm_dun = tri_sample(norm_dune, v_world_pos, n_abs, nrm_sc);
-	vec3 nrm_bed = tri_sample(norm_bedrock, v_world_pos, n_abs, nrm_sc);
-	vec3 nrm_wet = tri_sample(norm_wet, v_world_pos, n_abs, nrm_sc);
+	// Fixed-scale macro + micro normal blend (eliminates UV swimming when camera moves/zooms)
+	float nrm_mic_w = mix(0.24, 0.62, closeup_w);
+	vec3 nrm_fer = mix(tri_sample(norm_fertile, v_world_pos, n_abs, macro_scale), tri_sample(norm_fertile, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_dun = mix(tri_sample(norm_dune, v_world_pos, n_abs, macro_scale), tri_sample(norm_dune, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_bed = mix(tri_sample(norm_bedrock, v_world_pos, n_abs, macro_scale), tri_sample(norm_bedrock, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_wet = mix(tri_sample(norm_wet, v_world_pos, n_abs, macro_scale), tri_sample(norm_wet, v_world_pos, n_abs, micro_scale), nrm_mic_w);
 
 	vec3 col = alb_fer * w_fer + alb_dun * w_dun + alb_bed * w_bed + alb_wet * w_wet;
 	vec3 nrm = nrm_fer * w_fer + nrm_dun * w_dun + nrm_bed * w_bed + nrm_wet * w_wet;
 
-	// Wind-sculpted sand ripple micro-relief across dune fields
-	float wind_rip = sin(v_world_pos.x * 5.2 + v_world_pos.z * 2.4 + sin(v_world_pos.z * 0.9) * 1.6);
-	col *= (1.0 + wind_rip * w_dun * 0.045 * (0.4 + 0.6 * closeup_w));
-	nrm.x = clamp(nrm.x + wind_rip * w_dun * 0.08 * closeup_w, 0.0, 1.0);
+	// Crisp multi-scale wind-sculpted sand ripples & barchan dune slip-face contrast
+	float wind_rip_macro = sin(v_world_pos.x * 1.45 + v_world_pos.z * 0.72 + sin(v_world_pos.z * 0.35) * 1.8);
+	float wind_rip_fine = sin(v_world_pos.x * 5.8 + v_world_pos.z * 2.6 + sin(v_world_pos.z * 0.9) * 1.6);
+	float wind_rip = wind_rip_macro * 0.55 + wind_rip_fine * 0.45 * (0.45 + 0.55 * closeup_w);
+	col *= (1.0 + wind_rip * w_dun * 0.065);
+	nrm.x = clamp(nrm.x + wind_rip * w_dun * 0.10, 0.0, 1.0);
 
 	// Horizontal sandstone sedimentary strata bands on rocky cliffs
 	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 5.8 + sin(v_world_pos.x * 0.25 + v_world_pos.z * 0.25) * 1.4);

@@ -596,43 +596,8 @@ class _RegionalTrailCanvas extends Control:
 	func _draw() -> void:
 		if _pts.size() < 2:
 			return
-		for i in range(_pts.size() - 1):
-			var st_next: Dictionary = _stages_ref[i + 1] if i + 1 < _stages_ref.size() and _stages_ref[i + 1] is Dictionary else {}
-			var is_opt := bool(st_next.get("is_optional", false))
-			var seg_unlocked := _era_cleared or (i < _unlocked_max)
-			var col := Color(0.36, 0.88, 0.62, 0.86) if (is_opt and seg_unlocked) else (Color(0.96, 0.78, 0.30, 0.90) if seg_unlocked else Color(0.28, 0.21, 0.14, 0.52))
-			var width := 3.4 if seg_unlocked else 2.2
-			var step := 18.0
-			var dash := 10.0
-			var phase := fmod(_pulse * 22.0, step) if seg_unlocked else 0.0
-
-			var seg_pts: Array = []
-			if i < _polylines.size() and _polylines[i] is Array and (_polylines[i] as Array).size() >= 2:
-				seg_pts = _polylines[i] as Array
-			else:
-				seg_pts = [_pts[i], _pts[i + 1]]
-
-			for k in range(seg_pts.size() - 1):
-				var a := (seg_pts[k] as Vector2) + _offset
-				var b := (seg_pts[k + 1] as Vector2) + _offset
-				if a.x < -250.0 or b.x < -250.0:
-					continue
-				_draw_dashed_segment(a, b, col, width, seg_unlocked, step, dash, phase)
-
-			# Draw subtle directional chevron at segment midpoint so linear progression direction is clear
-			var mid_idx := seg_pts.size() / 2
-			var ma := (seg_pts[maxi(0, mid_idx - 1)] as Vector2) + _offset
-			var mb := (seg_pts[mini(seg_pts.size() - 1, mid_idx)] as Vector2) + _offset
-			if ma.x > -200.0 and mb.x > -200.0 and ma.distance_to(mb) > 2.0:
-				var mpt := (ma + mb) * 0.5
-				var mdir := (mb - ma).normalized()
-				var perp := Vector2(-mdir.y, mdir.x)
-				var tip := mpt + mdir * 7.0
-				var wing1 := mpt - mdir * 4.5 + perp * 5.5
-				var wing2 := mpt - mdir * 4.5 - perp * 5.5
-				draw_colored_polygon(PackedVector2Array([tip, wing1, wing2]), Color(col.r, col.g, col.b, 0.92 if seg_unlocked else 0.55))
-
-		# Clear START and FINAL endpoint markers for linear progression readability
+		# 3D paved expedition roads & river bridges are rendered in the 3D diorama;
+		# keep only crisp START and FINAL endpoint markers here.
 		var fnt := LialoTheme.display_font()
 		if fnt != null:
 			var p_start := _pts[0] + _offset

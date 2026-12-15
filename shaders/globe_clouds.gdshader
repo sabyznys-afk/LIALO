@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never;
 
 uniform float time_sec = 0.0;
+uniform float cam_altitude = 4.2;
 uniform float cloud_opacity = 0.30;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform vec3 cloud_tint = vec3(0.97, 0.93, 0.84);
@@ -122,7 +123,9 @@ void fragment() {
 	vec3 col = mix(cloud_shadow_tint, cloud_tint * k_cloud_rgb, 0.28 + 0.72 * day_lit);
 	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
 
-	float alpha_base = max(wisp * cloud_opacity, lock_boost * (0.40 + 0.24 * bands));
+	float close_mist = 1.0 - smoothstep(1.35, 3.60, cam_altitude);
+	float mist_opacity = mix(0.045, cloud_opacity * 0.78, close_mist);
+	float alpha_base = max(wisp * mist_opacity, lock_boost * (0.16 + 0.12 * bands));
 	ALBEDO = col;
-	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.85);
+	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.75);
 }

@@ -5,11 +5,11 @@ shader_type canvas_item;
 // lending subtle warm parchment harmony and soft candlelit perimeter depth.
 
 uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear_mipmap;
-uniform float edge_strength : hint_range(0.0, 2.0) = 0.14;
+uniform float edge_strength : hint_range(0.0, 2.0) = 0.0;
 uniform float hatch_strength : hint_range(0.0, 1.5) = 0.0;
-uniform float sepia_warmth : hint_range(0.0, 1.0) = 0.08;
-uniform float paper_grain : hint_range(0.0, 0.15) = 0.006;
-uniform float vignette_strength : hint_range(0.0, 1.0) = 0.18;
+uniform float sepia_warmth : hint_range(0.0, 1.0) = 0.06;
+uniform float paper_grain : hint_range(0.0, 0.15) = 0.0;
+uniform float vignette_strength : hint_range(0.0, 1.0) = 0.16;
 uniform float time_sec = 0.0;
 
 float hash21(vec2 p) {

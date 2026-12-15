@@ -454,19 +454,48 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 		var p_prev := pts[maxi(0, i - 1)]
 		var p_next := pts[mini(pts.size() - 1, i + 2)]
 		var seg_line: Array[Vector3] = []
-		var segs := maxi(12, int(a.distance_to(b) * 2.5))
+		var segs := maxi(16, int(a.distance_to(b) * 3.0))
 		for s in range(segs + 1):
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
-			p.y = maxf(0.16, sample_height(p.x, p.z, pts) + 0.06)
+			p.y = maxf(0.22, sample_height(p.x, p.z, pts) + 0.08)
 			seg_line.append(p)
 			if s < segs or i == pts.size() - 2:
 				all_samples.append(p)
 		polylines.append(seg_line)
 
+	# Detect Tiber crossings and elevate Via Appia into arched Roman stone bridges
+	var bridge_spans: Array[Vector2i] = []
+	var in_span := false
+	var span_start := 0
+	for i in range(all_samples.size()):
+		var p := all_samples[i]
+		var over_river := absf(p.x - tiber_center_x(p.z)) <= (tiber_half_width(p.z) + 0.95)
+		if over_river and not in_span:
+			in_span = true
+			span_start = maxi(0, i - 2)
+		elif not over_river and in_span:
+			in_span = false
+			bridge_spans.append(Vector2i(span_start, mini(all_samples.size() - 1, i + 1)))
+	if in_span:
+		bridge_spans.append(Vector2i(span_start, all_samples.size() - 1))
+
+	for sp in bridge_spans:
+		var s0 := sp.x
+		var s1 := sp.y
+		var span_len := maxi(1, s1 - s0)
+		var base_y := maxf(all_samples[s0].y, all_samples[s1].y)
+		base_y = maxf(base_y, 0.44)
+		for k in range(s0, s1 + 1):
+			var u := float(k - s0) / float(span_len)
+			var arch := sin(u * PI) * 0.95
+			all_samples[k].y = maxf(all_samples[k].y, base_y + arch)
+
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half_w := 0.44
+	var half_w := 0.58
+	var curb_w := 0.14
+	var skirt_drop := 0.24
 	for i in range(all_samples.size() - 1):
 		var p0 := all_samples[i]
 		var p1 := all_samples[i + 1]
@@ -475,13 +504,32 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 		if dir.length_squared() < 0.0001:
 			continue
 		dir = dir.normalized()
-		var perp := Vector3(-dir.z, 0.0, dir.x) * half_w
-		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(1.0, float(i) * 0.25)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
-		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
-		st.set_uv(Vector2(0.0, float(i + 1) * 0.25)); st.add_vertex(p1 - perp)
+		var nrm_perp := Vector3(-dir.z, 0.0, dir.x)
+		var perp := nrm_perp * half_w
+		var outer := nrm_perp * (half_w + curb_w)
+		var drop := Vector3(0.0, -skirt_drop, 0.0)
+		var uv0 := float(i) * 0.25
+		var uv1 := float(i + 1) * 0.25
+		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(1.0, uv0)); st.add_vertex(p0 + perp)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
+		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
+		st.set_uv(Vector2(0.0, uv1)); st.add_vertex(p1 - perp)
+		# Left beveled curb
+		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - outer + drop)
+		st.set_uv(Vector2(0.2, uv0)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
+		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - outer + drop)
+		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
+		st.set_uv(Vector2(0.0, uv1)); st.add_vertex(p1 - outer + drop)
+		# Right beveled curb
+		st.set_uv(Vector2(0.8, uv0)); st.add_vertex(p0 + perp)
+		st.set_uv(Vector2(1.0, uv0)); st.add_vertex(p0 + outer + drop)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
+		st.set_uv(Vector2(0.8, uv0)); st.add_vertex(p0 + perp)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
+		st.set_uv(Vector2(0.8, uv1)); st.add_vertex(p1 + perp)
 
 	st.generate_normals()
 	var road_mi := MeshInstance3D.new()
@@ -491,12 +539,78 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 	rmat.albedo_texture = Toon.tex(REG_TEX_DIR + "rome_travertine_albedo.png")
 	rmat.normal_enabled = true
 	rmat.normal_texture = Toon.tex(REG_TEX_DIR + "rome_travertine_normal.png")
-	rmat.albedo_color = Color(0.76, 0.72, 0.65)
+	rmat.albedo_color = Color(0.78, 0.74, 0.67)
 	rmat.uv1_scale = Vector3(1.6, 1.6, 1.6)
 	rmat.roughness = 0.85
 	road_mi.material_override = rmat
-	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	era_root.add_child(road_mi)
+
+	# Build 3D Roman stone bridge parapets & river piers at each Tiber crossing
+	for sp_idx in range(bridge_spans.size()):
+		var sp := bridge_spans[sp_idx]
+		var s0 := sp.x
+		var s1 := sp.y
+		var span_len := s1 - s0
+		if span_len < 2:
+			continue
+		var bst := SurfaceTool.new()
+		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var deck_hw := 0.70
+		var wall_t := 0.14
+		var wall_h := 0.36
+		for k in range(s0, s1):
+			var q0 := all_samples[k]
+			var q1 := all_samples[k + 1]
+			var d := q1 - q0
+			d.y = 0.0
+			if d.length_squared() < 0.0001:
+				continue
+			d = d.normalized()
+			var np := Vector3(-d.z, 0.0, d.x)
+			for side in [-1.0, 1.0]:
+				var side_f := float(side)
+				var in_v: Vector3 = np * (deck_hw - wall_t) * side_f
+				var out_v: Vector3 = np * deck_hw * side_f
+				var top_y := Vector3(0.0, wall_h, 0.0)
+				var bot_y := Vector3(0.0, -0.22, 0.0)
+				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + in_v + top_y)
+				bst.set_uv(Vector2(1.0, 0.0)); bst.add_vertex(q0 + out_v + top_y)
+				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
+				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + in_v + top_y)
+				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
+				bst.set_uv(Vector2(0.0, 1.0)); bst.add_vertex(q1 + in_v + top_y)
+				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + out_v + bot_y)
+				bst.set_uv(Vector2(0.0, 1.0)); bst.add_vertex(q0 + out_v + top_y)
+				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
+				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + out_v + bot_y)
+				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
+				bst.set_uv(Vector2(1.0, 0.0)); bst.add_vertex(q1 + out_v + bot_y)
+		bst.generate_normals()
+		var bridge_mi := MeshInstance3D.new()
+		bridge_mi.name = "RomeTiberBridge_%d" % sp_idx
+		bridge_mi.mesh = bst.commit()
+		bridge_mi.material_override = rmat
+		bridge_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		era_root.add_child(bridge_mi)
+
+		var pier_count := maxi(2, mini(5, span_len / 3))
+		var pier_mesh := BoxMesh.new()
+		pier_mesh.size = Vector3(1.56, 2.2, 0.50)
+		for pi in range(pier_count + 1):
+			var idx := clampi(s0 + int(round(float(pi) / float(pier_count) * float(span_len))), s0, s1)
+			var qp := all_samples[idx]
+			var p_next := all_samples[mini(s1, idx + 1)]
+			var p_prev := all_samples[maxi(s0, idx - 1)]
+			var fdir := (p_next - p_prev)
+			fdir.y = 0.0
+			var yaw := atan2(fdir.x, fdir.z) if fdir.length_squared() > 0.0001 else 0.0
+			var pier := MeshInstance3D.new()
+			pier.mesh = pier_mesh
+			pier.material_override = rmat
+			pier.position = Vector3(qp.x, qp.y - 1.15, qp.z)
+			pier.rotation.y = yaw
+			era_root.add_child(pier)
 	return polylines
 
 
