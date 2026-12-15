@@ -340,10 +340,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _stages.is_empty():
 		return
 	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
-		select_stage((_selected_idx + 1) % _stages.size())
+		if _selected_idx < _stages.size() - 1:
+			select_stage(_selected_idx + 1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
-		select_stage((_selected_idx - 1 + _stages.size()) % _stages.size())
+		if _selected_idx > 0:
+			select_stage(_selected_idx - 1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
 		activate_landmark(_selected_idx)
@@ -516,7 +518,13 @@ func _layout_pins() -> void:
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
 
-	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.20)
+	var route_polylines: Array = []
+	if is_instance_valid(_env_diorama) and DisplayServer.get_name() != "headless" and _env_diorama.has_method("get_route_screen_polylines"):
+		var raw_poly: Variant = _env_diorama.call("get_route_screen_polylines")
+		if raw_poly is Array:
+			route_polylines = raw_poly as Array
+
+	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.20, route_polylines)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
@@ -548,6 +556,7 @@ func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: 
 
 class _RegionalTrailCanvas extends Control:
 	var _pts: Array[Vector2] = []
+	var _polylines: Array = []
 	var _stages_ref: Array = []
 	var _prof_ref: Dictionary = {}
 	var _era_ref: String = ""
@@ -556,8 +565,9 @@ class _RegionalTrailCanvas extends Control:
 	var _offset: Vector2 = Vector2.ZERO
 	var _pulse: float = 0.0
 
-	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2) -> void:
+	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2, polylines: Array = []) -> void:
 		_pts = pts
+		_polylines = polylines
 		_stages_ref = stages
 		_prof_ref = prof
 		_era_ref = era_id
@@ -570,30 +580,70 @@ class _RegionalTrailCanvas extends Control:
 		_pulse = t
 		queue_redraw()
 
+	func _draw_dashed_segment(a: Vector2, b: Vector2, col: Color, width: float, seg_unlocked: bool, step: float, dash: float, phase: float) -> void:
+		var dist := a.distance_to(b)
+		if dist < 1.0:
+			return
+		var dir := (b - a).normalized()
+		var d := phase
+		while d < dist:
+			var p0 := a + dir * d
+			var p1 := a + dir * minf(d + dash, dist)
+			draw_line(p0, p1, Color(0.06, 0.04, 0.02, 0.58 if seg_unlocked else 0.28), width + 2.0, true)
+			draw_line(p0, p1, col, width, true)
+			d += step
+
 	func _draw() -> void:
 		if _pts.size() < 2:
 			return
 		for i in range(_pts.size() - 1):
-			var a := _pts[i] + _offset
-			var b := _pts[i + 1] + _offset
-			if (a.x < -200.0 and b.x < -200.0):
-				continue
 			var st_next: Dictionary = _stages_ref[i + 1] if i + 1 < _stages_ref.size() and _stages_ref[i + 1] is Dictionary else {}
 			var is_opt := bool(st_next.get("is_optional", false))
 			var seg_unlocked := _era_cleared or (i < _unlocked_max)
-			var col := Color(0.36, 0.88, 0.62, 0.85) if (is_opt and seg_unlocked) else (Color(0.96, 0.78, 0.30, 0.88) if seg_unlocked else Color(0.22, 0.16, 0.10, 0.42))
-			var width := 3.2 if seg_unlocked else 2.0
-			var dist := a.distance_to(b)
-			if dist < 1.0:
-				continue
-			var dir := (b - a).normalized()
+			var col := Color(0.36, 0.88, 0.62, 0.86) if (is_opt and seg_unlocked) else (Color(0.96, 0.78, 0.30, 0.90) if seg_unlocked else Color(0.28, 0.21, 0.14, 0.52))
+			var width := 3.4 if seg_unlocked else 2.2
 			var step := 18.0
 			var dash := 10.0
 			var phase := fmod(_pulse * 22.0, step) if seg_unlocked else 0.0
-			var d := phase
-			while d < dist:
-				var p0 := a + dir * d
-				var p1 := a + dir * minf(d + dash, dist)
-				draw_line(p0, p1, Color(0.06, 0.04, 0.02, 0.55 if seg_unlocked else 0.25), width + 1.8, true)
-				draw_line(p0, p1, col, width, true)
-				d += step
+
+			var seg_pts: Array = []
+			if i < _polylines.size() and _polylines[i] is Array and (_polylines[i] as Array).size() >= 2:
+				seg_pts = _polylines[i] as Array
+			else:
+				seg_pts = [_pts[i], _pts[i + 1]]
+
+			for k in range(seg_pts.size() - 1):
+				var a := (seg_pts[k] as Vector2) + _offset
+				var b := (seg_pts[k + 1] as Vector2) + _offset
+				if a.x < -250.0 or b.x < -250.0:
+					continue
+				_draw_dashed_segment(a, b, col, width, seg_unlocked, step, dash, phase)
+
+			# Draw subtle directional chevron at segment midpoint so linear progression direction is clear
+			var mid_idx := seg_pts.size() / 2
+			var ma := (seg_pts[maxi(0, mid_idx - 1)] as Vector2) + _offset
+			var mb := (seg_pts[mini(seg_pts.size() - 1, mid_idx)] as Vector2) + _offset
+			if ma.x > -200.0 and mb.x > -200.0 and ma.distance_to(mb) > 2.0:
+				var mpt := (ma + mb) * 0.5
+				var mdir := (mb - ma).normalized()
+				var perp := Vector2(-mdir.y, mdir.x)
+				var tip := mpt + mdir * 7.0
+				var wing1 := mpt - mdir * 4.5 + perp * 5.5
+				var wing2 := mpt - mdir * 4.5 - perp * 5.5
+				draw_colored_polygon(PackedVector2Array([tip, wing1, wing2]), Color(col.r, col.g, col.b, 0.92 if seg_unlocked else 0.55))
+
+		# Clear START and FINAL endpoint markers for linear progression readability
+		var fnt := LialoTheme.display_font()
+		if fnt != null:
+			var p_start := _pts[0] + _offset
+			if p_start.x > -100.0:
+				var s_rect := Rect2(p_start + Vector2(-28.0, -48.0), Vector2(56.0, 18.0))
+				draw_rect(s_rect, Color(0.10, 0.07, 0.04, 0.88), true)
+				draw_rect(s_rect, Color(0.42, 0.88, 0.56, 0.92), false, 1.4)
+				draw_string(fnt, s_rect.position + Vector2(2.0, 13.0), "START", HORIZONTAL_ALIGNMENT_CENTER, 52.0, 10, Color(0.56, 0.94, 0.68))
+			var p_end := _pts[_pts.size() - 1] + _offset
+			if p_end.x > -100.0:
+				var e_rect := Rect2(p_end + Vector2(-34.0, -52.0), Vector2(68.0, 18.0))
+				draw_rect(e_rect, Color(0.14, 0.06, 0.04, 0.90), true)
+				draw_rect(e_rect, Color(0.98, 0.72, 0.28, 0.96), false, 1.5)
+				draw_string(fnt, e_rect.position + Vector2(2.0, 13.0), "FINAL", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 10, Color(1.0, 0.84, 0.36))

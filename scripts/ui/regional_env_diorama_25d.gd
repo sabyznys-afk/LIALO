@@ -12,6 +12,8 @@ const Toon := preload("res://scripts/toon_style.gd")
 const EncounterLocation3D := preload("res://scripts/world/encounter_location_3d.gd")
 const RegionWeatherController := preload("res://scripts/world/region_weather_controller.gd")
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
+const EgyptCampaignWorldBuilder := preload("res://scripts/world/egypt_campaign_world_builder.gd")
+const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_world_builder.gd")
 
 const WORLD_W := 44.0
 const WORLD_D := 28.0
@@ -47,10 +49,36 @@ const KIT_PATHS := {
 	"egypt_temple": "res://assets/models/env_kits/env_egypt_temple.glb",
 	"egypt_lighthouse": "res://assets/models/env_kits/env_egypt_lighthouse.glb",
 	"egypt_village": "res://assets/models/env_kits/env_egypt_village.glb",
+	"egypt_residential_house": "res://assets/models/env_kits/egypt/egypt_residential_house.glb",
+	"egypt_admin_palace": "res://assets/models/env_kits/egypt/egypt_admin_palace.glb",
+	"egypt_temple_complex": "res://assets/models/env_kits/egypt/egypt_temple_complex.glb",
+	"egypt_pyramid_complex": "res://assets/models/env_kits/egypt/egypt_pyramid_complex.glb",
+	"egypt_step_pyramid": "res://assets/models/env_kits/egypt/egypt_step_pyramid.glb",
+	"egypt_obelisk_precinct": "res://assets/models/env_kits/egypt/egypt_obelisk_precinct.glb",
+	"egypt_tomb_complex": "res://assets/models/env_kits/egypt/egypt_tomb_complex.glb",
+	"egypt_marketplace": "res://assets/models/env_kits/egypt/egypt_marketplace.glb",
+	"egypt_granary_complex": "res://assets/models/env_kits/egypt/egypt_granary_complex.glb",
+	"egypt_fortress_tower": "res://assets/models/env_kits/egypt/egypt_fortress_tower.glb",
+	"egypt_oasis_settlement": "res://assets/models/env_kits/egypt/egypt_oasis_settlement.glb",
+	"egypt_river_port": "res://assets/models/env_kits/egypt/egypt_river_port.glb",
+	"egypt_monumental_gateway": "res://assets/models/env_kits/egypt/egypt_monumental_gateway.glb",
 	"rome_aqueduct": "res://assets/models/env_kits/env_rome_aqueduct.glb",
 	"rome_colosseum": "res://assets/models/env_kits/env_rome_colosseum.glb",
 	"rome_temple": "res://assets/models/env_kits/env_rome_temple.glb",
 	"rome_villa": "res://assets/models/env_kits/env_rome_villa.glb",
+	"rome_colosseum_arena": "res://assets/models/env_kits/rome/rome_colosseum_arena.glb",
+	"rome_capitoline_temple": "res://assets/models/env_kits/rome/rome_capitoline_temple.glb",
+	"rome_pantheon_rotunda": "res://assets/models/env_kits/rome/rome_pantheon_rotunda.glb",
+	"rome_aqueduct_span": "res://assets/models/env_kits/rome/rome_aqueduct_span.glb",
+	"rome_triumphal_arch": "res://assets/models/env_kits/rome/rome_triumphal_arch.glb",
+	"rome_forum_basilica": "res://assets/models/env_kits/rome/rome_forum_basilica.glb",
+	"rome_imperial_palace": "res://assets/models/env_kits/rome/rome_imperial_palace.glb",
+	"rome_tuscan_villa": "res://assets/models/env_kits/rome/rome_tuscan_villa.glb",
+	"rome_harbor_port": "res://assets/models/env_kits/rome/rome_harbor_port.glb",
+	"rome_castrum_fort": "res://assets/models/env_kits/rome/rome_castrum_fort.glb",
+	"rome_stone_bridge": "res://assets/models/env_kits/rome/rome_stone_bridge.glb",
+	"rome_insulae_market": "res://assets/models/env_kits/rome/rome_insulae_market.glb",
+	"rome_thermae_baths": "res://assets/models/env_kits/rome/rome_thermae_baths.glb",
 	"medieval_castle": "res://assets/models/env_kits/env_medieval_castle.glb",
 	"medieval_village": "res://assets/models/env_kits/env_medieval_village.glb",
 	"medieval_bridge": "res://assets/models/env_kits/env_medieval_bridge.glb",
@@ -145,6 +173,10 @@ var _focus_light: OmniLight3D
 var _cam: Camera3D
 
 var _current_era_id: String = ""
+var _active_era: String = ""
+var _egypt_metrics: Dictionary = {}
+var _world_metrics: Dictionary = {}
+var _antika_road_polylines: Array = []
 var _era_root: Node3D
 var _static_env: Node3D
 var _landmarks_root: Node3D
@@ -245,6 +277,8 @@ func _build_viewport() -> void:
 
 	_cam = Camera3D.new()
 	_cam.fov = 42.0
+	_cam.near = 0.2
+	_cam.far = 260.0
 	_world_root.add_child(_cam)
 	_apply_camera_transform()
 
@@ -393,13 +427,21 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_wood_woodcut_ink.png")
 		mat.albedo_color = Color(0.64, 0.46, 0.30)
 		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
-	elif "rock" in low_n or "crag" in low_n:
-		mat.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
-		mat.normal_enabled = true
-		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png")
-		mat.albedo_color = (pal.get("slope", Color(0.44, 0.40, 0.36)) as Color).lightened(0.48)
-		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
-		mat.roughness = 0.92
+	elif "rock" in low_n or "crag" in low_n or "cliff" in low_n:
+		if era_id == "antika":
+			mat.albedo_texture = Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_normal.png")
+			mat.albedo_color = Color(0.86, 0.72, 0.52)
+			mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
+			mat.roughness = 0.88
+		else:
+			mat.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png")
+			mat.albedo_color = (pal.get("slope", Color(0.44, 0.40, 0.36)) as Color).lightened(0.48)
+			mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+			mat.roughness = 0.92
 	elif "sand" in low_n and not ("sandstone" in low_n):
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png")
 		mat.normal_enabled = true
@@ -498,6 +540,11 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	if _current_era_id == enc_sig and is_instance_valid(_era_root):
 		return
 	_current_era_id = enc_sig
+	_active_era = era_id
+	_egypt_metrics.clear()
+	_egypt_metrics.clear()
+	_world_metrics.clear()
+	_antika_road_polylines.clear()
 	_anim_water.clear()
 	_anim_fog.clear()
 	_landmark_entries.clear()
@@ -520,12 +567,13 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	_weather_ctrl = RegionWeatherController.new()
 	_weather_ctrl.name = "RegionWeatherController"
 	_era_root.add_child(_weather_ctrl)
-	_weather_ctrl.configure_era(era_id, WORLD_W, WORLD_D)
+	_weather_ctrl.configure_era(era_id, _world_w(era_id), _world_d(era_id))
 
 	_apply_era_atmosphere(era_id)
 	var pts := _compute_world_points(era_id, encounters)
-	_build_relief_terrain(era_id)
-	_build_horizon_landforms(era_id, pts)
+	if not _is_expanded_world(era_id):
+		_build_relief_terrain(era_id)
+		_build_horizon_landforms(era_id, pts)
 
 	match era_id:
 		"antika":
@@ -547,6 +595,34 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	reset_camera(true)
 
 
+func _is_expanded_world(era_id: String = _active_era) -> bool:
+	return era_id == "antika" or era_id == "rim"
+
+
+func _world_w(era_id: String = _active_era) -> float:
+	if era_id == "rim":
+		return RomeCampaignWorldBuilder.WORLD_W
+	return EgyptCampaignWorldBuilder.WORLD_W if era_id == "antika" else WORLD_W
+
+
+func _world_d(era_id: String = _active_era) -> float:
+	if era_id == "rim":
+		return RomeCampaignWorldBuilder.WORLD_D
+	return EgyptCampaignWorldBuilder.WORLD_D if era_id == "antika" else WORLD_D
+
+
+func _min_zoom(era_id: String = _active_era) -> float:
+	return 0.34 if _is_expanded_world(era_id) else MIN_ZOOM
+
+
+func _max_zoom(era_id: String = _active_era) -> float:
+	return 2.85 if _is_expanded_world(era_id) else MAX_ZOOM
+
+
+func _default_zoom(era_id: String = _active_era) -> float:
+	return 0.56 if _is_expanded_world(era_id) else DEFAULT_ZOOM
+
+
 func _apply_era_atmosphere(era_id: String) -> void:
 	var pal: Dictionary = ERA_TERRAIN_PALETTES.get(era_id, ERA_TERRAIN_PALETTES["stredovek"])
 	if _sky_mat != null:
@@ -555,19 +631,44 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		_sky_mat.ground_horizon_color = (pal["fog"] as Color)
 		_sky_mat.ground_bottom_color = (pal["low"] as Color).darkened(0.55)
 	if _env != null:
-		_env.fog_light_color = pal["fog"]
+		if era_id == "antika":
+			_env.fog_light_color = Color(0.90, 0.78, 0.56)
+			_env.fog_density = 0.0042
+		elif era_id == "rim":
+			_env.fog_light_color = Color(0.84, 0.78, 0.66)
+			_env.fog_density = 0.0038
+		else:
+			_env.fog_light_color = pal["fog"]
+			_env.fog_density = 0.0085
 		_env.ambient_light_energy = float(pal["ambient_energy"])
+		_env.glow_enabled = _is_expanded_world(era_id)
+		if _is_expanded_world(era_id):
+			_env.glow_intensity = 0.20
+			_env.glow_bloom = 0.07
+			_env.glow_hdr_threshold = 1.05
 	if _sun != null:
 		_sun.light_color = pal["sun"]
-		_sun.light_energy = float(pal["sun_energy"])
+		if era_id == "antika":
+			_sun.light_energy = 1.38
+			_sun.rotation_degrees = Vector3(-28.0, 38.0, 0.0)
+		elif era_id == "rim":
+			_sun.light_energy = 1.30
+			_sun.rotation_degrees = Vector3(-32.0, 34.0, 0.0)
+		else:
+			_sun.light_energy = float(pal["sun_energy"])
+			_sun.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if _is_expanded_world(era_id) else DirectionalLight3D.SHADOW_ORTHOGONAL
+		_sun.directional_shadow_max_distance = 145.0 if _is_expanded_world(era_id) else 72.0
 
 
 func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
 	var z := _cam_zoom_target if zoom_val < 0.0 else zoom_val
-	var half_vis_x := clampf(11.5 / maxf(0.55, z), 5.0, 17.5)
-	var half_vis_z := clampf(6.8 / maxf(0.55, z), 3.0, 11.0)
-	var max_x := maxf(2.5, WORLD_W * 0.48 - half_vis_x)
-	var max_z := maxf(2.0, WORLD_D * 0.46 - half_vis_z)
+	var ww := _world_w()
+	var wd := _world_d()
+	var half_vis_x := clampf(11.5 / maxf(0.32, z), 4.5, ww * 0.42)
+	var half_vis_z := clampf(6.8 / maxf(0.32, z), 2.8, wd * 0.42)
+	var max_x := maxf(2.5, ww * 0.48 - half_vis_x)
+	var max_z := maxf(2.0, wd * 0.46 - half_vis_z)
 	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
 
 
@@ -579,7 +680,7 @@ func _clamp_pan(p: Vector2, zoom_val: float) -> Vector2:
 func pan_by_screen_delta(delta_px: Vector2) -> void:
 	var sz := size
 	var vw := maxf(640.0, sz.x if sz.x > 64.0 else 1366.0)
-	var world_per_px := (24.0 / maxf(0.55, _cam_zoom)) / vw
+	var world_per_px := (24.0 / maxf(0.32, _cam_zoom)) / vw
 	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 1.15
 	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
 	if UiMotion.is_reduced_motion():
@@ -592,7 +693,7 @@ func zoom_by_step(steps: float) -> void:
 
 
 func set_camera_zoom(z: float, instant: bool = false) -> void:
-	_cam_zoom_target = clampf(z, MIN_ZOOM, MAX_ZOOM)
+	_cam_zoom_target = clampf(z, _min_zoom(), _max_zoom())
 	_cam_pan_target = _clamp_pan(_cam_pan_target, _cam_zoom_target)
 	if instant or UiMotion.is_reduced_motion():
 		_cam_zoom = _cam_zoom_target
@@ -615,7 +716,7 @@ func focus_landmark(enc_idx: int, instant: bool = false) -> void:
 
 
 func reset_camera(instant: bool = false) -> void:
-	_cam_zoom_target = DEFAULT_ZOOM
+	_cam_zoom_target = _default_zoom()
 	_cam_pan_target = Vector2.ZERO
 	if instant or UiMotion.is_reduced_motion():
 		_cam_zoom = _cam_zoom_target
@@ -629,10 +730,44 @@ func get_camera_state() -> Dictionary:
 		"pan_target": _cam_pan_target,
 		"zoom": _cam_zoom,
 		"zoom_target": _cam_zoom_target,
-		"min_zoom": MIN_ZOOM,
-		"max_zoom": MAX_ZOOM,
+		"min_zoom": _min_zoom(),
+		"max_zoom": _max_zoom(),
 		"bounds": get_pan_bounds(_cam_zoom_target),
+		"world_w": _world_w(),
+		"world_d": _world_d(),
 	}
+
+
+func get_egypt_world_metrics() -> Dictionary:
+	return _egypt_metrics.duplicate(true)
+
+
+func get_world_metrics() -> Dictionary:
+	return _world_metrics.duplicate(true)
+
+
+func get_route_screen_polylines() -> Array:
+	var out: Array = []
+	if not _is_expanded_world(_active_era) or _antika_road_polylines.is_empty():
+		return out
+	if not is_instance_valid(_cam) or _viewport == null:
+		return out
+	var vp_sz := Vector2(_viewport.size)
+	if vp_sz.x <= 1.0 or vp_sz.y <= 1.0:
+		return out
+	var my_sz := size
+	var sx := (my_sz.x / vp_sz.x) if my_sz.x > 1.0 else 1.0
+	var sy := (my_sz.y / vp_sz.y) if my_sz.y > 1.0 else 1.0
+	for seg in _antika_road_polylines:
+		var pts_out := PackedVector2Array()
+		for wpt in (seg as Array):
+			var target_w: Vector3 = (wpt as Vector3) + Vector3(0.0, 0.25, 0.0)
+			if _cam.is_position_behind(target_w):
+				continue
+			var sp := _cam.unproject_position(target_w)
+			pts_out.append(Vector2(sp.x * sx, sp.y * sy))
+		out.append(pts_out)
+	return out
 
 
 func get_landmark_world_positions() -> Array[Vector3]:
@@ -645,9 +780,14 @@ func get_landmark_world_positions() -> Array[Vector3]:
 func _apply_camera_transform() -> void:
 	if not is_instance_valid(_cam):
 		return
-	var z := maxf(0.45, _cam_zoom)
-	var look_pt := Vector3(_cam_pan.x, 0.25, _cam_pan.y)
-	_cam.position = look_pt + Vector3(0.0, BASE_CAM_HEIGHT / z, BASE_CAM_Z_BACK / z)
+	var z := maxf(0.30, _cam_zoom)
+	var base_y := 0.65 if _is_expanded_world(_active_era) else 0.25
+	var look_pt := Vector3(_cam_pan.x, base_y, _cam_pan.y)
+	var h_scale := 1.0
+	if _is_expanded_world(_active_era):
+		var zoom_t := clampf((z - 0.34) / 2.2, 0.0, 1.0)
+		h_scale = lerpf(1.06, 0.78, zoom_t)
+	_cam.position = look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, BASE_CAM_Z_BACK / z)
 	_cam.look_at(look_pt, Vector3.UP)
 
 
@@ -688,12 +828,20 @@ func update_landmark_visuals(hovered_idx: int, selected_idx: int, states: Array)
 
 
 func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
+	var is_expanded := _is_expanded_world(era_id)
+	var ww := _world_w(era_id)
+	var wd := _world_d(era_id)
+	var spread_x := (ww - 10.0) if is_expanded else 35.0
+	var spread_z := (wd - 10.0) if is_expanded else 20.5
+	var min_sep := 7.6 if is_expanded else MIN_LANDMARK_SEP
+	var clamp_x := (ww * 0.45) if is_expanded else 17.2
+	var clamp_z := (wd * 0.43) if is_expanded else 10.0
 	var pts2d: Array[Vector2] = []
 	for i in range(encounters.size()):
 		var st: Dictionary = encounters[i]
 		var uv: Vector2 = st.get("map_uv", Vector2(0.15 + float(i) * 0.08, 0.5))
-		var wx := (uv.x - 0.5) * 35.0
-		var wz := (uv.y - 0.50) * 20.5
+		var wx := (uv.x - 0.5) * spread_x
+		var wz := (uv.y - 0.50) * spread_z
 		pts2d.append(Vector2(wx, wz))
 
 	for _it in range(8):
@@ -701,17 +849,19 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 			for j in range(i + 1, pts2d.size()):
 				var diff := pts2d[j] - pts2d[i]
 				var d := diff.length()
-				if d < MIN_LANDMARK_SEP:
+				if d < min_sep:
 					var push_dir := diff.normalized() if d > 0.01 else Vector2(1.0, 0.35).normalized()
-					var overlap := (MIN_LANDMARK_SEP - d) * 0.52
+					var overlap := (min_sep - d) * 0.52
 					pts2d[i] -= push_dir * overlap
 					pts2d[j] += push_dir * overlap
-			pts2d[i].x = clampf(pts2d[i].x, -17.2, 17.2)
-			pts2d[i].y = clampf(pts2d[i].y, -10.0, 10.0)
+			pts2d[i].x = clampf(pts2d[i].x, -clamp_x, clamp_x)
+			pts2d[i].y = clampf(pts2d[i].y, -clamp_z, clamp_z)
 
 	var pts: Array[Vector3] = []
 	for p2 in pts2d:
 		var wy := _sample_terrain_h(era_id, p2.x, p2.y)
+		if is_expanded:
+			wy = maxf(0.24, wy)
 		pts.append(Vector3(p2.x, wy, p2.y))
 	return pts
 
@@ -720,13 +870,17 @@ func _river_center_x(era_id: String, z: float) -> float:
 	if era_id == "stredovek":
 		return 1.6 + sin(z * 0.24 + 0.4) * 2.2
 	if era_id == "antika":
-		return 0.4 + cos(z * 0.20) * 1.9
+		return EgyptCampaignWorldBuilder.nile_center_x(z)
 	if era_id == "rim":
-		return -12.6 + sin(z * 0.18) * 1.6
+		return RomeCampaignWorldBuilder.tiber_center_x(z)
 	return 13.8 + sin(z * 0.18) * 1.2
 
 
 func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
+	if era_id == "antika":
+		return EgyptCampaignWorldBuilder.sample_height(x, z, [])
+	if era_id == "rim":
+		return RomeCampaignWorldBuilder.sample_height(x, z, [])
 	var h := 0.22 + 0.15 * sin(x * 0.20) * cos(z * 0.24) + 0.08 * cos(x * 0.45 - z * 0.35)
 	var edge_d := maxf(absf(x) / (WORLD_W * 0.52), absf(z) / (WORLD_D * 0.52))
 	var rim_ridge := smoothstep(0.78, 1.35, edge_d) * (2.6 + 0.75 * absf(sin(x * 0.32 + z * 0.28)))
@@ -996,70 +1150,17 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 
 
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
-	_build_river_band("antika", Color(0.06, 0.24, 0.30, 1.0), Color(0.14, 0.42, 0.44, 1.0))
-	_build_smooth_catmull_roads("antika", pts, Color(0.74, 0.60, 0.38), false)
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2050
-	# Lush Nile valley palms, desert sandstone mesas & distant horizon pyramids
-	for _i in range(96):
-		var px := rng.randf_range(-20.5, 20.5)
-		var pz := rng.randf_range(-12.5, 12.5)
-		if not _is_clear_of_landmarks(px, pz, pts, 2.0):
-			continue
-		var py := _sample_terrain_h("antika", px, pz)
-		var rdist := absf(px - _river_center_x("antika", pz))
-		if rdist > 1.25 and rdist < 5.2:
-			var sc := rng.randf_range(0.38, 0.70)
-			_spawn_kit("palm", Vector3(px, py - 0.04, pz), rng.randf() * TAU, Vector3(sc, sc * rng.randf_range(0.92, 1.18), sc), _static_env, "antika")
-		elif rdist > 5.4 and rng.randf() < 0.28:
-			var sm := rng.randf_range(0.36, 0.66)
-			_spawn_kit("mesa", Vector3(px, py - 0.06, pz), rng.randf() * TAU, Vector3(sm, sm * 0.85, sm), _static_env, "antika")
-
-	# Curated desert oases (turquoise pool disk + palm grove + caravan tent)
-	var oasis_spots: Array[Vector2] = [Vector2(-10.5, -4.8), Vector2(9.2, -3.2), Vector2(-7.8, 6.4)]
-	for osp in oasis_spots:
-		if not _is_clear_of_landmarks(osp.x, osp.y, pts, 2.6):
-			continue
-		var oy := _sample_terrain_h("antika", osp.x, osp.y)
-		var pool := MeshInstance3D.new()
-		var pm := CylinderMesh.new(); pm.top_radius = 1.05; pm.bottom_radius = 1.12; pm.height = 0.05; pm.radial_segments = 18
-		pool.mesh = pm
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.14, 0.48, 0.52, 0.92); pmat.roughness = 0.20; pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		pool.material_override = pmat
-		pool.position = Vector3(osp.x, oy + 0.01, osp.y)
-		_static_env.add_child(pool)
-		for pi in range(4):
-			var ang := float(pi) * TAU / 4.0 + rng.randf_range(-0.3, 0.3)
-			var ppos := Vector2(osp.x + cos(ang) * 1.15, osp.y + sin(ang) * 1.15)
-			var ppy := _sample_terrain_h("antika", ppos.x, ppos.y)
-			_spawn_kit("palm", Vector3(ppos.x, ppy - 0.04, ppos.y), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.42, 0.62), _static_env, "antika")
-
-	# Mudbrick Nile villages & distant desert pyramids/temples
-	for _vi in range(10):
-		var vx := rng.randf_range(-16.0, 16.0)
-		var vz := rng.randf_range(-9.8, 9.8)
-		var rdist := absf(vx - _river_center_x("antika", vz))
-		if rdist < 2.1 or rdist > 7.2 or not _is_clear_of_landmarks(vx, vz, pts, 2.5):
-			continue
-		var vy := _sample_terrain_h("antika", vx, vz)
-		_spawn_kit("egypt_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.46), _static_env, "antika")
-
-	var horizon_monuments := [
-		{"kit": "egypt_pyramid", "pos": Vector2(-14.5, -11.2), "sc": 0.96},
-		{"kit": "egypt_pyramid", "pos": Vector2(-12.2, -12.0), "sc": 0.70},
-		{"kit": "egypt_lighthouse", "pos": Vector2(2.2, -10.8), "sc": 0.68},
-		{"kit": "egypt_temple", "pos": Vector2(13.8, -10.6), "sc": 0.76},
-	]
-	for hm in horizon_monuments:
-		var hp: Vector2 = hm["pos"]
-		if _is_clear_of_landmarks(hp.x, hp.y, pts, 2.4):
-			var hy := _sample_terrain_h("antika", hp.x, hp.y)
-			_spawn_kit(str(hm["kit"]), Vector3(hp.x, hy - 0.05, hp.y), rng.randf_range(-0.4, 0.4), Vector3.ONE * float(hm["sc"]), _static_env, "antika")
-
-	# Batched sandstone boulders via MultiMeshInstance3D
-	_spawn_scattered_boulders("antika", pts, rng, 64, Color(0.72, 0.56, 0.36))
+	_egypt_metrics = EgyptCampaignWorldBuilder.build_world(
+		_era_root,
+		_static_env,
+		pts,
+		Callable(self, "_load_glb_kit"),
+		Callable(self, "_get_woodcut_mat_for_slot"),
+		_anim_water,
+		_anim_fog
+	)
+	_world_metrics = _egypt_metrics
+	_antika_road_polylines = _egypt_metrics.get("road_polylines", [])
 
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
@@ -1067,60 +1168,16 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 
 
 func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
-	# Western Mediterranean Sea
-	var sea := MeshInstance3D.new()
-	sea.name = "AnimRiver"
-	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var sm := PlaneMesh.new()
-	sm.size = Vector2(36.0, TERRAIN_D)
-	sm.subdivide_width = 24
-	sm.subdivide_depth = 32
-	sea.mesh = sm
-	var smat := ShaderMaterial.new()
-	smat.shader = OCEAN_WATER_SHADER
-	smat.set_shader_parameter("deep_col", Color(0.05, 0.18, 0.30, 1.0))
-	smat.set_shader_parameter("shallow_col", Color(0.14, 0.38, 0.46, 1.0))
-	smat.set_shader_parameter("wave_amp", 0.06)
-	sea.material_override = smat
-	sea.position = Vector3(-28.0, -0.02, 0.0)
-	_era_root.add_child(sea)
-	_anim_water.append(sea)
-
-	_build_smooth_catmull_roads("rim", pts, Color(0.68, 0.62, 0.54), false)
-
-	# Monumental Aqueduct spanning northern valley + hill-crest temples & villas
-	for ai in range(3):
-		var ax := -6.2 + float(ai) * 2.55
-		var az := -6.8
-		var ay := _sample_terrain_h("rim", ax, az) - 0.08
-		_spawn_kit("rome_aqueduct", Vector3(ax, ay, az), 0.08, Vector3.ONE * 0.80, _static_env, "rim")
-
-	var rome_landmarks := [
-		{"kit": "rome_temple", "pos": Vector2(12.8, -10.2), "rot": -0.35, "sc": 0.76},
-		{"kit": "rome_villa", "pos": Vector2(-6.4, 9.2), "rot": 0.25, "sc": 0.66},
-	]
-	for rl in rome_landmarks:
-		var rp: Vector2 = rl["pos"]
-		if _is_clear_of_landmarks(rp.x, rp.y, pts, 2.4):
-			var ry := _sample_terrain_h("rim", rp.x, rp.y)
-			_spawn_kit(str(rl["kit"]), Vector3(rp.x, ry - 0.05, rp.y), float(rl["rot"]), Vector3.ONE * float(rl["sc"]), _static_env, "rim")
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 44
-	for _i in range(86):
-		var cx := rng.randf_range(-9.5, 20.5)
-		var cz := rng.randf_range(-12.5, 12.5)
-		if not _is_clear_of_landmarks(cx, cz, pts, 2.0):
-			continue
-		var cy := _sample_terrain_h("rim", cx, cz)
-		if rng.randf() < 0.84:
-			var sc := rng.randf_range(0.38, 0.64)
-			_spawn_kit("cypress", Vector3(cx, cy - 0.04, cz), rng.randf() * TAU, Vector3(sc, sc * 1.15, sc), _static_env, "rim")
-		else:
-			var sv := rng.randf_range(0.34, 0.46)
-			_spawn_kit("rome_villa", Vector3(cx, cy - 0.04, cz), rng.randf() * TAU, Vector3.ONE * sv, _static_env, "rim")
-
-	_spawn_scattered_boulders("rim", pts, rng, 48, Color(0.64, 0.58, 0.50))
+	_world_metrics = RomeCampaignWorldBuilder.build_world(
+		_era_root,
+		_static_env,
+		pts,
+		Callable(self, "_load_glb_kit"),
+		Callable(self, "_get_woodcut_mat_for_slot"),
+		_anim_water,
+		_anim_fog
+	)
+	_antika_road_polylines = _world_metrics.get("road_polylines", [])
 
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}

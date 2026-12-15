@@ -12,7 +12,7 @@ const TIER_2_ACTIVE_REGION := 2  ## Active region terrain texture, era GLB kits,
 const TIER_3_ENCOUNTER := 3      ## Specific encounter 2.5D/3D characters, battle props
 const TIER_4_LRU_WARM := 4       ## Recently visited region assets kept warm until budget ceiling
 
-const DEFAULT_MEMORY_BUDGET_MB := 256.0
+const DEFAULT_MEMORY_BUDGET_MB := 384.0
 const DEFAULT_LOAD_TIMEOUT_SEC := 18.0
 const MIN_ASSET_BYTES := 65536
 
@@ -24,6 +24,24 @@ const ERA_ENV_KITS := {
 		"res://assets/models/env_kits/env_egypt_village.glb",
 		"res://assets/models/env_kits/env_palm_tree.glb",
 		"res://assets/models/env_kits/env_sandstone_mesa.glb",
+		"res://assets/models/env_kits/egypt/egypt_residential_house.glb",
+		"res://assets/models/env_kits/egypt/egypt_admin_palace.glb",
+		"res://assets/models/env_kits/egypt/egypt_temple_complex.glb",
+		"res://assets/models/env_kits/egypt/egypt_pyramid_complex.glb",
+		"res://assets/models/env_kits/egypt/egypt_step_pyramid.glb",
+		"res://assets/models/env_kits/egypt/egypt_obelisk_precinct.glb",
+		"res://assets/models/env_kits/egypt/egypt_tomb_complex.glb",
+		"res://assets/models/env_kits/egypt/egypt_marketplace.glb",
+		"res://assets/models/env_kits/egypt/egypt_granary_complex.glb",
+		"res://assets/models/env_kits/egypt/egypt_fortress_tower.glb",
+		"res://assets/models/env_kits/egypt/egypt_oasis_settlement.glb",
+		"res://assets/models/env_kits/egypt/egypt_river_port.glb",
+		"res://assets/models/env_kits/egypt/egypt_monumental_gateway.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_palm_a_lod0.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_palm_b_lod0.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_reeds.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_acacia_scrub.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_cloud_bank.glb",
 	],
 	"rim": [
 		"res://assets/models/env_kits/env_rome_aqueduct.glb",
@@ -31,6 +49,23 @@ const ERA_ENV_KITS := {
 		"res://assets/models/env_kits/env_rome_temple.glb",
 		"res://assets/models/env_kits/env_rome_villa.glb",
 		"res://assets/models/env_kits/env_cypress_tree.glb",
+		"res://assets/models/env_kits/env_bohemia_oak.glb",
+		"res://assets/models/env_kits/env_alpine_crag.glb",
+		"res://assets/models/env_kits/rome/rome_colosseum_arena.glb",
+		"res://assets/models/env_kits/rome/rome_capitoline_temple.glb",
+		"res://assets/models/env_kits/rome/rome_pantheon_rotunda.glb",
+		"res://assets/models/env_kits/rome/rome_aqueduct_span.glb",
+		"res://assets/models/env_kits/rome/rome_triumphal_arch.glb",
+		"res://assets/models/env_kits/rome/rome_forum_basilica.glb",
+		"res://assets/models/env_kits/rome/rome_imperial_palace.glb",
+		"res://assets/models/env_kits/rome/rome_tuscan_villa.glb",
+		"res://assets/models/env_kits/rome/rome_harbor_port.glb",
+		"res://assets/models/env_kits/rome/rome_castrum_fort.glb",
+		"res://assets/models/env_kits/rome/rome_stone_bridge.glb",
+		"res://assets/models/env_kits/rome/rome_insulae_market.glb",
+		"res://assets/models/env_kits/rome/rome_thermae_baths.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_reeds.glb",
+		"res://assets/models/environments/egypt_stage1/egypt_cloud_bank.glb",
 	],
 	"stredovek": [
 		"res://assets/models/env_kits/env_medieval_bridge.glb",
@@ -896,6 +931,10 @@ func _build_era_asset_paths(era_id: String) -> Array[String]:
 	paths.append("res://assets/maps/era_medallion_%s.png" % era_id)
 	paths.append("res://assets/maps/region_%s.png" % era_id)
 	paths.append("res://assets/models/map/landmark_%s.glb" % era_id)
+	if era_id == "antika":
+		paths.append("res://shaders/egypt_campaign_terrain.gdshader")
+	elif era_id == "rim":
+		paths.append("res://shaders/rome_campaign_terrain.gdshader")
 	var kits: Array = ERA_ENV_KITS.get(era_id, [])
 	for kit_p in kits:
 		paths.append(String(kit_p))
@@ -911,6 +950,18 @@ func _build_era_asset_paths(era_id: String) -> Array[String]:
 			"res://assets/textures/regional_env/egypt_nile_fertile_normal.png",
 			"res://assets/textures/regional_env/egypt_desert_sand_albedo.png",
 			"res://assets/textures/regional_env/egypt_desert_sand_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_dune_sand_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_dune_sand_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_wet_silt_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_wet_silt_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_nile_fertile_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_nile_fertile_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_mudbrick_adobe_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_mudbrick_adobe_normal.png",
 		],
 		"rim": [
 			"res://assets/textures/regional_env/rome_travertine_albedo.png",
@@ -923,6 +974,10 @@ func _build_era_asset_paths(era_id: String) -> Array[String]:
 			"res://assets/textures/regional_env/rome_brick_opus_normal.png",
 			"res://assets/textures/regional_env/rome_tuscan_grass_albedo.png",
 			"res://assets/textures/regional_env/rome_tuscan_grass_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_normal.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_wet_silt_albedo.png",
+			"res://assets/textures/environments/egypt_stage1/egypt_wet_silt_normal.png",
 		],
 		"stredovek": [
 			"res://assets/textures/regional_env/bohemia_masonry_albedo.png",

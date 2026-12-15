@@ -8,15 +8,15 @@ const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const ERA_WEATHER_PRESETS := {
 	"antika": {
-		"mote_count": 110,
-		"mote_color": Color(0.98, 0.84, 0.48, 0.44),
-		"mote_size": Vector3(0.11, 0.11, 0.11),
-		"mote_vel": Vector3(0.85, 0.12, 0.25),
+		"mote_count": 240,
+		"mote_color": Color(0.98, 0.84, 0.48, 0.46),
+		"mote_size": Vector3(0.13, 0.11, 0.13),
+		"mote_vel": Vector3(1.15, 0.14, 0.34),
 		"mote_is_streak": false,
-		"wisp_count": 16,
-		"wisp_color": Color(0.92, 0.74, 0.42, 0.12),
-		"wisp_size": Vector2(7.5, 2.8),
-		"wisp_vel": Vector3(0.55, 0.0, 0.14),
+		"wisp_count": 24,
+		"wisp_color": Color(0.92, 0.74, 0.42, 0.13),
+		"wisp_size": Vector2(11.5, 4.0),
+		"wisp_vel": Vector3(0.75, 0.0, 0.18),
 		"wisp_tilt": 0.0,
 	},
 	"rim": {

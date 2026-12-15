@@ -32,7 +32,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "18 Fl + Unlock Shield Card", "reward_cs": "18 Fl + Odemčení Štítu",
 			"narrative_en": "Cross the sun-carved border of Nubia where the first Nile sentinel tests your hand.",
 			"narrative_cs": "Překroč skalní bránu Núbie, kde první strážce Nilu zkouší tvou ruku.",
-			"map_uv": Vector2(0.56, 0.84), "env_preset": "antika_sandstone",
+			"map_uv": Vector2(0.08, 0.58), "env_preset": "antika_sandstone",
 		},
 		{
 			"encounter_idx": 1, "id": "ANT_02_CATARACT", "era_id": "antika",
@@ -49,7 +49,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "26 Fl + Caravan Favor", "reward_cs": "26 Fl + Přízeň karavany",
 			"narrative_en": "Conserve draws against river barge tariffs along the rocky Nile rapids.",
 			"narrative_cs": "Šetři lízáním proti říčnímu clu na peřejích prvního kataraktu.",
-			"map_uv": Vector2(0.70, 0.74), "env_preset": "antika_sandstone",
+			"map_uv": Vector2(0.18, 0.76), "env_preset": "antika_sandstone",
 		},
 		{
 			"encounter_idx": 2, "id": "ANT_03_PTOLEMOS", "era_id": "antika",
@@ -67,7 +67,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "65 Fl + Solar Rep + Lore 03", "reward_cs": "65 Fl + Rep. Slunce + Tradice 03",
 			"narrative_en": "Locate the nearsighted archivist's spectacles amidst dusty temple jars.",
 			"narrative_cs": "Najdi krátkozrakému písaři jeho brýle mezi chrámovými džbány.",
-			"map_uv": Vector2(0.32, 0.72), "env_preset": "antika_karnak",
+			"map_uv": Vector2(0.26, 0.54), "env_preset": "antika_karnak",
 		},
 		{
 			"encounter_idx": 3, "id": "ANT_04_LUXOR", "era_id": "antika",
@@ -84,7 +84,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "28 Fl + Fang Relic + War Horn", "reward_cs": "28 Fl + Relikvie Tesák + Roh",
 			"narrative_en": "Enter Karnak's towering hypostyle where Amenhotep audits every played card.",
 			"narrative_cs": "Vstup do sloupové síně v Karnaku, kde Amenhotep účtuje každý tah.",
-			"map_uv": Vector2(0.62, 0.58), "env_preset": "antika_karnak",
+			"map_uv": Vector2(0.36, 0.60), "env_preset": "antika_karnak",
 		},
 		{
 			"encounter_idx": 4, "id": "ANT_05_SIWA_OASIS", "era_id": "antika",
@@ -101,7 +101,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "48 Fl + Solar Rep +12", "reward_cs": "48 Fl + Reputace +12",
 			"narrative_en": "An oracle pact among salt springs where shifting winds rewrite the suit.",
 			"narrative_cs": "Dohoda u solných pramenů oázy, kde vítr přepisuje barvy na stole.",
-			"map_uv": Vector2(0.18, 0.56), "env_preset": "antika_sandstone",
+			"map_uv": Vector2(0.40, 0.40), "env_preset": "antika_sandstone",
 		},
 		{
 			"encounter_idx": 5, "id": "ANT_06_SUNDIAL_VAELEN", "era_id": "antika",
@@ -119,7 +119,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "70 Fl + Solar Rep + Lore 05", "reward_cs": "70 Fl + Rep. Slunce + Tradice 05",
 			"narrative_en": "A mysterious collector from outside time flips low cards into heavy hitters.",
 			"narrative_cs": "Tajemný účetní mimo čas otočí sedmičky v nejsilnější údery.",
-			"map_uv": Vector2(0.38, 0.48), "env_preset": "antika_karnak",
+			"map_uv": Vector2(0.55, 0.52), "env_preset": "antika_karnak",
 		},
 		{
 			"encounter_idx": 6, "id": "ANT_07_ALEXANDRIA", "era_id": "antika",
@@ -136,7 +136,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "36 Fl + Vampire Card + Scarab", "reward_cs": "36 Fl + Upír + Skarabeus",
 			"narrative_en": "Greco-Egyptian scholars guard ciphered scrolls beneath the glowing Pharos beam.",
 			"narrative_cs": "Řecko-egyptští učenci střeží šifrované svitky pod světlem Majáku.",
-			"map_uv": Vector2(0.30, 0.24), "env_preset": "antika_alexandria",
+			"map_uv": Vector2(0.64, 0.30), "env_preset": "antika_alexandria",
 		},
 		{
 			"encounter_idx": 7, "id": "ANT_08_SERAPEUM", "era_id": "antika",
@@ -153,7 +153,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "45 Fl + Combo Mastery", "reward_cs": "45 Fl + Mistrovství komb",
 			"narrative_en": "Prove multi-card harmonic logic before the Great Library's remaining wing.",
 			"narrative_cs": "Prokaž mistrovství kombinací před slavnou alexandrijskou knihovnou.",
-			"map_uv": Vector2(0.74, 0.26), "env_preset": "antika_alexandria",
+			"map_uv": Vector2(0.74, 0.36), "env_preset": "antika_alexandria",
 		},
 		{
 			"encounter_idx": 8, "id": "ANT_09_SPHINX_GATE", "era_id": "antika",
@@ -170,7 +170,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "58 Fl + First Seal Key", "reward_cs": "58 Fl + Klíč k První pečeti",
 			"narrative_en": "Defeat the elite guard of the Giza causeway under blistering hourglass pressure.",
 			"narrative_cs": "Proraz elitní stráž cesty Sfingy pod žárem přesýpacích hodin.",
-			"map_uv": Vector2(0.54, 0.41), "env_preset": "antika_vault",
+			"map_uv": Vector2(0.82, 0.48), "env_preset": "antika_vault",
 		},
 		{
 			"encounter_idx": 9, "id": "ANT_10_GIZA_BOSS", "era_id": "antika",
@@ -187,7 +187,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "90 Fl + Ra Card + First Seal", "reward_cs": "90 Fl + Karta Ra + První pečeť",
 			"narrative_en": "Claim the First Seal of Eternity atop the bronze scales of Pharaoh Ramesses II.",
 			"narrative_cs": "Zlom První pečeť věčnosti nad bronzovými vahami faraona Ramesse II.",
-			"map_uv": Vector2(0.49, 0.28), "env_preset": "antika_vault",
+			"map_uv": Vector2(0.91, 0.32), "env_preset": "antika_vault",
 		},
 	],
 
@@ -207,7 +207,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "22 Fl + Alchemist Card", "reward_cs": "22 Fl + Karta Alchymista",
 			"narrative_en": "Secure eastern passage past Prefect Flavius's maritime customs chains.",
 			"narrative_cs": "Propluj východní branou kolem celních řetězů prefekta Flavia.",
-			"map_uv": Vector2(0.84, 0.46), "env_preset": "rim_bosporus",
+			"map_uv": Vector2(0.08, 0.56), "env_preset": "rim_bosporus",
 		},
 		{
 			"encounter_idx": 1, "id": "RIM_02_OSTIA", "era_id": "rim",
@@ -224,7 +224,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "34 Fl + Port Rebate", "reward_cs": "34 Fl + Přístavní sleva",
 			"narrative_en": "Keep your hand lean inside Ostia's bustling Mediterranean grain warehouses.",
 			"narrative_cs": "Udrž štíhlou ruku mezi sýpkami římského přístavu Ostia.",
-			"map_uv": Vector2(0.68, 0.64), "env_preset": "rim_bosporus",
+			"map_uv": Vector2(0.17, 0.68), "env_preset": "rim_bosporus",
 		},
 		{
 			"encounter_idx": 2, "id": "RIM_03_VEXILLUS", "era_id": "rim",
@@ -242,7 +242,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "80 Fl + Curia Rep + Lore 06", "reward_cs": "80 Fl + Rep. Kurie + Tradice 06",
 			"narrative_en": "Defeat the endless procedural filibuster of Senator Marcus Vexillus.",
 			"narrative_cs": "Přelsti nekonečnou senátní obstrukci senátora Marka Vexilla.",
-			"map_uv": Vector2(0.60, 0.34), "env_preset": "rim_curia",
+			"map_uv": Vector2(0.26, 0.44), "env_preset": "rim_curia",
 		},
 		{
 			"encounter_idx": 3, "id": "RIM_04_CARTHAGO", "era_id": "rim",
@@ -259,7 +259,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "32 Fl + Laurel + Iron Chain", "reward_cs": "32 Fl + Vavřín + Řetěz",
 			"narrative_en": "Step onto scarred amphitheater sands against undefeated champion Crixus.",
 			"narrative_cs": "Vstup na zkrvavený písek amfiteátru proti neporaženému Crixovi.",
-			"map_uv": Vector2(0.45, 0.80), "env_preset": "rim_arena",
+			"map_uv": Vector2(0.36, 0.66), "env_preset": "rim_arena",
 		},
 		{
 			"encounter_idx": 4, "id": "RIM_05_POMPEII", "era_id": "rim",
@@ -276,7 +276,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "55 Fl + Ash Temper", "reward_cs": "55 Fl + Popelavá kalba",
 			"narrative_en": "Outlast volcanic ashfall across marble peristyle gardens at Pompeii.",
 			"narrative_cs": "Přečkej spád popela v mramorovém peristylu pompejské vily.",
-			"map_uv": Vector2(0.76, 0.78), "env_preset": "rim_pompeii",
+			"map_uv": Vector2(0.42, 0.72), "env_preset": "rim_pompeii",
 		},
 		{
 			"encounter_idx": 5, "id": "RIM_06_HYPOCAUST", "era_id": "rim",
@@ -294,7 +294,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "85 Fl + Curia Rep + Lore 09", "reward_cs": "85 Fl + Rep. Kurie + Tradice 09",
 			"narrative_en": "Accept an Iron Curia endurance trial beneath heated bath vaults.",
 			"narrative_cs": "Přijmi zkoušku vytrvalosti pod vyhřátými klenbami římských lázní.",
-			"map_uv": Vector2(0.24, 0.64), "env_preset": "rim_pompeii",
+			"map_uv": Vector2(0.60, 0.56), "env_preset": "rim_pompeii",
 		},
 		{
 			"encounter_idx": 6, "id": "RIM_07_LONDINIUM", "era_id": "rim",
@@ -311,7 +311,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "42 Fl + Magnet + Royal Relic", "reward_cs": "42 Fl + Magnet + Královská relikvie",
 			"narrative_en": "Break the interlocked iron shields guarding Rome's northern foggy garrison.",
 			"narrative_cs": "Prolom železnou želví formaci severní římské posádky.",
-			"map_uv": Vector2(0.18, 0.22), "env_preset": "rim_pompeii",
+			"map_uv": Vector2(0.66, 0.30), "env_preset": "rim_pompeii",
 		},
 		{
 			"encounter_idx": 7, "id": "RIM_08_HADRIAN", "era_id": "rim",
@@ -328,7 +328,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "52 Fl + Frontier Token", "reward_cs": "52 Fl + Pohraniční pečeť",
 			"narrative_en": "Race pure shedding speed along the misty northern watchtowers.",
 			"narrative_cs": "Závod čistého Prší na mlhavých strážních věžích severu.",
-			"map_uv": Vector2(0.36, 0.17), "env_preset": "rim_pompeii",
+			"map_uv": Vector2(0.74, 0.24), "env_preset": "rim_pompeii",
 		},
 		{
 			"encounter_idx": 8, "id": "RIM_09_RUBICON", "era_id": "rim",
@@ -345,7 +345,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "68 Fl + Legionary Standard", "reward_cs": "68 Fl + Standarta legie",
 			"narrative_en": "Cross the fateful shallow river standing between the frontier and Rome itself.",
 			"narrative_cs": "Překroč osudový brod, za nímž už nelze couvnout před samotným Římem.",
-			"map_uv": Vector2(0.38, 0.42), "env_preset": "rim_curia",
+			"map_uv": Vector2(0.81, 0.44), "env_preset": "rim_curia",
 		},
 		{
 			"encounter_idx": 9, "id": "RIM_10_ROMA_BOSS", "era_id": "rim",
@@ -362,7 +362,7 @@ const ENCOUNTERS_BY_ERA := {
 			"reward_en": "110 Fl + Aquila + Second Seal", "reward_cs": "110 Fl + Orel + Druhá pečeť",
 			"narrative_en": "Confront Julius Caesar inside the marble Curia Alba and break the Second Seal.",
 			"narrative_cs": "Utkej se s Juliem Caesarem v mramorové kurii a zlom Druhou pečeť.",
-			"map_uv": Vector2(0.50, 0.54), "env_preset": "rim_curia",
+			"map_uv": Vector2(0.88, 0.48), "env_preset": "rim_curia",
 		},
 	],
 
@@ -1015,3 +1015,140 @@ static func compute_encounter_target_score(era_id: String, enc_idx: int, ascensi
 	if leg_mult > 0.01 and not is_equal_approx(mult, leg_mult):
 		base = int(round(float(base) * (mult / leg_mult)))
 	return maxi(45, base)
+
+
+static func get_era_route_graph(era_id: String) -> Dictionary:
+	var list: Array = get_era_encounters(era_id)
+	var nodes: Array[Dictionary] = []
+	var edges: Array[Dictionary] = []
+	for i in range(list.size()):
+		var enc: Dictionary = list[i]
+		nodes.append({
+			"idx": i,
+			"id": str(enc.get("id", "")),
+			"city_id": str(enc.get("city_id", "")),
+			"map_uv": enc.get("map_uv", Vector2.ZERO),
+			"is_optional": bool(enc.get("is_optional", false)),
+			"is_boss": bool(enc.get("is_boss", false)),
+		})
+		if i < list.size() - 1:
+			edges.append({"from": i, "to": i + 1})
+	return {
+		"era_id": era_id,
+		"start_idx": 0 if not nodes.is_empty() else -1,
+		"end_idx": nodes.size() - 1,
+		"nodes": nodes,
+		"edges": edges,
+	}
+
+
+static func _seg_ccw(a: Vector2, b: Vector2, c: Vector2) -> float:
+	return (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x)
+
+
+static func _segments_intersect(a1: Vector2, a2: Vector2, b1: Vector2, b2: Vector2) -> bool:
+	var d1 := _seg_ccw(a1, b1, b2)
+	var d2 := _seg_ccw(a2, b1, b2)
+	var d3 := _seg_ccw(a1, a2, b1)
+	var d4 := _seg_ccw(a1, a2, b2)
+	return ((d1 > 0.0 and d2 < 0.0) or (d1 < 0.0 and d2 > 0.0)) and ((d3 > 0.0 and d4 < 0.0) or (d3 < 0.0 and d4 > 0.0))
+
+
+static func validate_linear_route(era_id: String) -> Dictionary:
+	var graph := get_era_route_graph(era_id)
+	var nodes: Array = graph.get("nodes", [])
+	var edges: Array = graph.get("edges", [])
+	var errors: Array[String] = []
+	var n := nodes.size()
+	if n < 2:
+		errors.append("Route has fewer than 2 nodes")
+		return {"valid": false, "has_cycle": false, "start_idx": -1, "end_idx": -1, "intersections": 0, "start_to_end_span": 0.0, "errors": errors}
+
+	var in_deg: Array[int] = []
+	var out_deg: Array[int] = []
+	var adj: Array[Array] = []
+	for _i in range(n):
+		in_deg.append(0)
+		out_deg.append(0)
+		adj.append([])
+
+	for e_v in edges:
+		var e: Dictionary = e_v
+		var u := int(e.get("from", -1))
+		var v := int(e.get("to", -1))
+		if u < 0 or u >= n or v < 0 or v >= n:
+			errors.append("Edge out of bounds: %d -> %d" % [u, v])
+			continue
+		if u == v:
+			errors.append("Self-loop detected at node %d" % u)
+		adj[u].append(v)
+		out_deg[u] += 1
+		in_deg[v] += 1
+
+	var starts: Array[int] = []
+	var ends: Array[int] = []
+	for i in range(n):
+		if in_deg[i] == 0:
+			starts.append(i)
+		if out_deg[i] == 0:
+			ends.append(i)
+	if starts.size() != 1 or starts[0] != 0:
+		errors.append("Expected unique start node at idx 0, got %s" % str(starts))
+	if ends.size() != 1 or ends[0] != n - 1:
+		errors.append("Expected unique end node at idx %d, got %s" % [n - 1, str(ends)])
+
+	# Kahn's topological sort cycle detection & reachability
+	var in_work := in_deg.duplicate()
+	var queue: Array[int] = []
+	for s in starts:
+		queue.append(s)
+	var visited_topo := 0
+	while not queue.is_empty():
+		var cur: int = queue.pop_front()
+		visited_topo += 1
+		for nxt in adj[cur]:
+			in_work[nxt] -= 1
+			if in_work[nxt] == 0:
+				queue.append(nxt)
+	var has_cycle := (visited_topo != n)
+	if has_cycle:
+		errors.append("Cycle detected in route graph (topo visited %d / %d)" % [visited_topo, n])
+
+	# 2D non-intersection & non-loop-back geometric check
+	var intersections := 0
+	for i in range(edges.size()):
+		var e1: Dictionary = edges[i]
+		var a1 := nodes[int(e1["from"])]["map_uv"] as Vector2
+		var a2 := nodes[int(e1["to"])]["map_uv"] as Vector2
+		for j in range(i + 2, edges.size()):
+			var e2: Dictionary = edges[j]
+			var b1 := nodes[int(e2["from"])]["map_uv"] as Vector2
+			var b2 := nodes[int(e2["to"])]["map_uv"] as Vector2
+			if _segments_intersect(a1, a2, b1, b2):
+				intersections += 1
+	if intersections > 0:
+		errors.append("Route edges intersect %d time(s)" % intersections)
+
+	var p_start := nodes[0]["map_uv"] as Vector2
+	var p_end := nodes[n - 1]["map_uv"] as Vector2
+	var span_vec := p_end - p_start
+	var span := span_vec.length()
+	if span < 0.65:
+		errors.append("Start-to-end span %.3f < 0.65 (route looks closed/cramped)" % span)
+	var forward_dir := span_vec.normalized() if span > 0.001 else Vector2.RIGHT
+	for i in range(edges.size()):
+		var e: Dictionary = edges[i]
+		var u_p := nodes[int(e["from"])]["map_uv"] as Vector2
+		var v_p := nodes[int(e["to"])]["map_uv"] as Vector2
+		if (v_p - u_p).dot(forward_dir) <= 0.0:
+			errors.append("Edge %d->%d reverses away from final destination" % [int(e["from"]), int(e["to"])])
+
+	return {
+		"valid": errors.is_empty(),
+		"has_cycle": has_cycle,
+		"start_idx": starts[0] if not starts.is_empty() else -1,
+		"end_idx": ends[0] if not ends.is_empty() else -1,
+		"intersections": intersections,
+		"start_to_end_span": span,
+		"errors": errors,
+	}

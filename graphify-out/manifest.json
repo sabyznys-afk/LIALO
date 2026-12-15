@@ -13282,5 +13282,611 @@
     "seen": 1797273939.4295607,
     "ast_hash": "1535a7850ffac5ec158d8eef2ae68d4f",
     "semantic_hash": ""
+  },
+  "assets/models/environments/egypt_stage1/egypt_asset_audit.json": {
+    "mtime": 1797277758.8336208,
+    "seen": 1797278044.8833325,
+    "ast_hash": "16c13ca930cf057ed081c0fac5064b98",
+    "semantic_hash": ""
+  },
+  "assets/models/environments/egypt_stage1/egypt_scatter_manifest.json": {
+    "mtime": 1797277758.6901927,
+    "seen": 1797278044.8833358,
+    "ast_hash": "431cb25a01bc078664b749b9ccce1384",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt_perf.json": {
+    "mtime": 1797277932.7282774,
+    "seen": 1797278044.8834038,
+    "ast_hash": "15116375e323b562201683039b9f3edb",
+    "semantic_hash": ""
+  },
+  "tools/blender_build_egypt_stage1_prototype.py": {
+    "mtime": 1797277738.489999,
+    "seen": 1797278044.8835013,
+    "ast_hash": "6f929240e8f211b58b7ebe9f7e08507d",
+    "semantic_hash": ""
+  },
+  "tools/generate_egypt_stage1_textures.py": {
+    "mtime": 1797276296.293316,
+    "seen": 1797278044.883613,
+    "ast_hash": "3a29caa5aa1ceff3dc3bc3ed1b56349e",
+    "semantic_hash": ""
+  },
+  "reports/EGYPT_STAGE1_PROTOTYPE_REPORT.md": {
+    "mtime": 1797278015.3930314,
+    "seen": 1797278044.8842015,
+    "ast_hash": "a8105841d9a40570d37654a8652af860",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_bedrock_strata_albedo.png": {
+    "mtime": 1797276318.852038,
+    "seen": 1797278044.8860898,
+    "ast_hash": "690b570fa7f5d3a89dde5878e59890dd",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_bedrock_strata_normal.png": {
+    "mtime": 1797276319.4784887,
+    "seen": 1797278044.886092,
+    "ast_hash": "9a50cc90dfd5a1d5e0e62aad7a4d6c7f",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_dune_sand_albedo.png": {
+    "mtime": 1797276312.817066,
+    "seen": 1797278044.8860943,
+    "ast_hash": "669a290444d02d4140e53ac910b74fcd",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_dune_sand_normal.png": {
+    "mtime": 1797276313.6680903,
+    "seen": 1797278044.8860965,
+    "ast_hash": "2f6565fcde4e2676c200e0ed611a9f6e",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png": {
+    "mtime": 1797276329.8336446,
+    "seen": 1797278044.8860986,
+    "ast_hash": "d9709efdbd45521276624975b11de66f",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_normal.png": {
+    "mtime": 1797276331.0785544,
+    "seen": 1797278044.8861005,
+    "ast_hash": "570c849b1ac7fbfa146622b33029a510",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png": {
+    "mtime": 1797276323.8369167,
+    "seen": 1797278044.8861022,
+    "ast_hash": "354977a7c095a6ff1653b4a964fa6b3e",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png": {
+    "mtime": 1797276324.515598,
+    "seen": 1797278044.8861039,
+    "ast_hash": "0cc80da4a88ec4ef57aea757298b3bb5",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_mudbrick_adobe_albedo.png": {
+    "mtime": 1797276328.1312406,
+    "seen": 1797278044.8861053,
+    "ast_hash": "9e99741d0523c6922ce7ae84d1caa730",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_mudbrick_adobe_normal.png": {
+    "mtime": 1797276328.7712345,
+    "seen": 1797278044.8861074,
+    "ast_hash": "1ebf701a7935e3fc3036b25284c85363",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_nile_fertile_albedo.png": {
+    "mtime": 1797276316.354066,
+    "seen": 1797278044.886109,
+    "ast_hash": "f6535eb055c0876b58350c19a4d3a038",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_nile_fertile_normal.png": {
+    "mtime": 1797276316.768176,
+    "seen": 1797278044.886111,
+    "ast_hash": "7e0f6d06a9e7f229bfeb97be53ea66de",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_palm_frond_albedo.png": {
+    "mtime": 1797276333.8206668,
+    "seen": 1797278044.8861127,
+    "ast_hash": "7e3d0361aa84a964de1fce7098f5a1a0",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_palm_frond_normal.png": {
+    "mtime": 1797276335.2101498,
+    "seen": 1797278044.8861144,
+    "ast_hash": "808413c939384f8337d187f9acd67da7",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_wet_silt_albedo.png": {
+    "mtime": 1797276320.8517735,
+    "seen": 1797278044.886116,
+    "ast_hash": "0b063704b085fb821844fc34109c381c",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_wet_silt_normal.png": {
+    "mtime": 1797276321.3851843,
+    "seen": 1797278044.886118,
+    "ast_hash": "d3e78e1887685c771e4b6990e2bef1f1",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1366x768/01_regional_overview.png": {
+    "mtime": 1797277921.391469,
+    "seen": 1797278044.8877904,
+    "ast_hash": "81851e35928e4d39ccffa9c0e64825a4",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1366x768/02_nile_valley_mid.png": {
+    "mtime": 1797277923.6274195,
+    "seen": 1797278044.8877926,
+    "ast_hash": "61fe11a12757f08fef16cb5f4355023d",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1366x768/03_giza_sphinx_hero.png": {
+    "mtime": 1797277925.8531487,
+    "seen": 1797278044.8877947,
+    "ast_hash": "c3e2d61a6cb87fedc4a192b39a792b40",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1366x768/04_closeup_terrain_dunes.png": {
+    "mtime": 1797277927.8892262,
+    "seen": 1797278044.8877969,
+    "ast_hash": "a4698e0ae796259e938a8f3377b28243",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1366x768/05_closeup_nile_water_quay.png": {
+    "mtime": 1797277930.176612,
+    "seen": 1797278044.887799,
+    "ast_hash": "c2bca4da24ba0ff2762c7ed9cea936f7",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1366x768/06_overview_with_hud.png": {
+    "mtime": 1797277932.7221322,
+    "seen": 1797278044.8878012,
+    "ast_hash": "d80265e7b915fdb66462977b08f4a89b",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1920x1080/01_regional_overview.png": {
+    "mtime": 1797277920.8445697,
+    "seen": 1797278044.8878033,
+    "ast_hash": "c53ecd0f2aaeeb95c659d46e518b9df5",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1920x1080/02_nile_valley_mid.png": {
+    "mtime": 1797277922.352404,
+    "seen": 1797278044.8878057,
+    "ast_hash": "d8236b2500aaab4cec859e3f2d73494c",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1920x1080/03_giza_sphinx_hero.png": {
+    "mtime": 1797277924.9177952,
+    "seen": 1797278044.8878078,
+    "ast_hash": "36347e4152f03e6bcfe11d4f15ed3ff6",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1920x1080/04_closeup_terrain_dunes.png": {
+    "mtime": 1797277927.209807,
+    "seen": 1797278044.8878098,
+    "ast_hash": "081e1ba9ea6c60a01fe1d8daa9130b4a",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1920x1080/05_closeup_nile_water_quay.png": {
+    "mtime": 1797277929.622111,
+    "seen": 1797278044.887812,
+    "ast_hash": "d068b437981d50d8ef0e0d1f73ba1e62",
+    "semantic_hash": ""
+  },
+  "reports/world_renaissance_stage1_egypt/1920x1080/06_overview_with_hud.png": {
+    "mtime": 1797277931.15668,
+    "seen": 1797278044.8878138,
+    "ast_hash": "a97d220e9e21286baa5b8bd0e414223a",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/countries_catalog.json": {
+    "mtime": 1797284958.8351579,
+    "seen": 1797285199.927913,
+    "ast_hash": "3f382bb7537638d1233073ff79045130",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/planet_lod_manifest.json": {
+    "mtime": 1797284958.9165874,
+    "seen": 1797285199.9279158,
+    "ast_hash": "c86c7a8e51a19bfc43d1a88bd6d5c369",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet_perf.json": {
+    "mtime": 1797351396.7355356,
+    "seen": 1797351495.529101,
+    "ast_hash": "00e6a53a6c3d13c5d9ab7980925f72bc",
+    "semantic_hash": ""
+  },
+  "tools/build_planet_gis_and_lod_tiles.py": {
+    "mtime": 1797284946.8916247,
+    "seen": 1797285199.9280527,
+    "ast_hash": "0e89e6f3bc9a08accc164af9a29a6be5",
+    "semantic_hash": ""
+  },
+  "reports/PREMIUM_3D_PLANET_PRODUCTION_REPORT.md": {
+    "mtime": 1797351479.5996408,
+    "seen": 1797351495.5296695,
+    "ast_hash": "27d1ab12334cdfec553a8f04c0055c12",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/country_id_lut.png": {
+    "mtime": 1797284958.8219955,
+    "seen": 1797285199.9289618,
+    "ast_hash": "f5928f6905ee1dc585de41a02ea7e54e",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_bohemia_alps_albedo.png": {
+    "mtime": 1797283978.356647,
+    "seen": 1797285199.9289634,
+    "ast_hash": "9660f462e247a7e33de984b8b7fe601c",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_bohemia_alps_elev.png": {
+    "mtime": 1797284159.655491,
+    "seen": 1797285199.9289646,
+    "ast_hash": "33ce57b7852688da652330d9279fcdbc",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_caribbean_sea_albedo.png": {
+    "mtime": 1797283988.158592,
+    "seen": 1797285199.9289658,
+    "ast_hash": "ee5b57cc93b0a56dc9100541fbe496ef",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_caribbean_sea_elev.png": {
+    "mtime": 1797283985.9058714,
+    "seen": 1797285199.928967,
+    "ast_hash": "74d122a5621e795713e4f912d9d736f0",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_egypt_nile_albedo.png": {
+    "mtime": 1797284143.4348338,
+    "seen": 1797285199.9289682,
+    "ast_hash": "2d22acaf9c0aa1046271fa986ae12bfe",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_egypt_nile_elev.png": {
+    "mtime": 1797284141.497723,
+    "seen": 1797285199.9289694,
+    "ast_hash": "44b4d16326e4d8b859776ad92cd5faa7",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_great_lakes_chicago_albedo.png": {
+    "mtime": 1797284000.3040714,
+    "seen": 1797285199.9289706,
+    "ast_hash": "2953fb478b53280af859d81d5730e2ce",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_great_lakes_chicago_elev.png": {
+    "mtime": 1797283997.402825,
+    "seen": 1797285199.9289715,
+    "ast_hash": "465b580766ea4a4084f3f3ea6c8bde5d",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_italy_rome_albedo.png": {
+    "mtime": 1797284153.003416,
+    "seen": 1797285199.928973,
+    "ast_hash": "ed357b0d625cd972e8a0db4005776b64",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_italy_rome_elev.png": {
+    "mtime": 1797284151.054343,
+    "seen": 1797285199.9289746,
+    "ast_hash": "5c3d94b882faee30168f5856cbd4c49a",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_ukraine_steppe_albedo.png": {
+    "mtime": 1797284011.0652351,
+    "seen": 1797285199.928976,
+    "ast_hash": "13ab9d2e3ec47c7763d219682ab44f65",
+    "semantic_hash": ""
+  },
+  "assets/maps/planet_lod/tile_ukraine_steppe_elev.png": {
+    "mtime": 1797284007.876527,
+    "seen": 1797285199.9289773,
+    "ast_hash": "9760074db09fe390e6aa69d75454ae49",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/01_lod1_global_overview.png": {
+    "mtime": 1797351386.5380485,
+    "seen": 1797351495.532154,
+    "ast_hash": "969cd31f932019a8035a6aa339976954",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/02_lod2_egypt_regional.png": {
+    "mtime": 1797351387.4960637,
+    "seen": 1797351495.5321553,
+    "ast_hash": "7503264031309d87be1f0e8985781be5",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/03_lod3_alps_local_relief.png": {
+    "mtime": 1797351392.810932,
+    "seen": 1797351495.5321577,
+    "ast_hash": "6c0e4405c867a02b8a749adedabfde6a",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/04_north_pole_space_sun.png": {
+    "mtime": 1797351393.663897,
+    "seen": 1797351495.532159,
+    "ast_hash": "29ad541622b220bd95a29b31b15194fc",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/05_polar_antarctica_view.png": {
+    "mtime": 1797351395.2326212,
+    "seen": 1797351495.5321603,
+    "ast_hash": "66e6e4f5e6a44e4adcb78c8f92a4eeef",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/06_1366x768_europe_lod2.png": {
+    "mtime": 1797351395.7477703,
+    "seen": 1797351495.5321615,
+    "ast_hash": "3711813d4dab7a39fff6e7fe1742dd6a",
+    "semantic_hash": ""
+  },
+  "tools/process_krea_planet_textures.py": {
+    "mtime": 1797346403.8348448,
+    "seen": 1797347031.8898065,
+    "ast_hash": "4a4717fab81be8c20db4eae9c9bd24e9",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_biome_desert_sahara.png": {
+    "mtime": 1797346418.9559925,
+    "seen": 1797347031.8925197,
+    "ast_hash": "ee7d7da5264cd57cddbb4420dbb360e5",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_biome_forest_europe.png": {
+    "mtime": 1797346419.5587654,
+    "seen": 1797347031.8925226,
+    "ast_hash": "414e8803d9aa0d5f4520de6467f845c1",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_biome_mountains_alps.png": {
+    "mtime": 1797346418.0713935,
+    "seen": 1797347031.8925252,
+    "ast_hash": "44d659ccb7f48aa00f2966bf3333abe3",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_biome_ocean_bathymetry.png": {
+    "mtime": 1797346420.1879883,
+    "seen": 1797347031.8925276,
+    "ast_hash": "ace590a9069748d63d60f3c67e22a209",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_biome_polar_tundra.png": {
+    "mtime": 1797346422.3482065,
+    "seen": 1797347031.8925307,
+    "ast_hash": "832cacb1b8f1c85cb59ee9abc6a395c5",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_clouds_volumetric.png": {
+    "mtime": 1797346430.5990767,
+    "seen": 1797347031.8925402,
+    "ast_hash": "7d72a3f95841cc31e26f6351465f33b2",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_celestial_gas_giant.png": {
+    "mtime": 1797346424.3046818,
+    "seen": 1797347031.8925335,
+    "ast_hash": "d0b4117a1310a42b7a6c58eacfa67a53",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_celestial_moon.png": {
+    "mtime": 1797346423.0144906,
+    "seen": 1797347031.8925354,
+    "ast_hash": "e427784a603c02034805a69698f42250",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_celestial_sun.png": {
+    "mtime": 1797346423.5969179,
+    "seen": 1797347031.8925376,
+    "ast_hash": "6a247779109a11507004e3729b64fa5d",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_space_nebula_sky.png": {
+    "mtime": 1797346432.377713,
+    "seen": 1797347031.8925521,
+    "ast_hash": "629bf2bc920c5390abe1b429a6c62d81",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_prop_alpine_rock.png": {
+    "mtime": 1797346425.8385832,
+    "seen": 1797347031.8925428,
+    "ast_hash": "2c33fff2f90887fec07d8b6dca87711e",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_prop_foliage_canopy.png": {
+    "mtime": 1797346424.7694106,
+    "seen": 1797347031.892545,
+    "ast_hash": "fa95ac029020d1fb2526ba05c2f346de",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_prop_galleon_wood.png": {
+    "mtime": 1797346426.9634387,
+    "seen": 1797347031.892547,
+    "ast_hash": "95d9a8c85f9d8430bf98821b2a45082d",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_prop_terracotta_masonry.png": {
+    "mtime": 1797346428.9811645,
+    "seen": 1797347031.8925495,
+    "ast_hash": "514ba9d6b0124395cc38b38910b1f36e",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_terrain_detail_normal.png": {
+    "mtime": 1797346432.6299295,
+    "seen": 1797347031.8925543,
+    "ast_hash": "b485d88901c8c991f7cfd44e05db1edb",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/00_krea_assets_used_sheet.png": {
+    "mtime": 1797346433.958832,
+    "seen": 1797347031.8970509,
+    "ast_hash": "5f3e5cf324aedf14c1a5c92641bc9e02",
+    "semantic_hash": ""
+  },
+  "assets/maps/krea_planet/krea_terrain_height_ao.png": {
+    "mtime": 1797346433.0423386,
+    "seen": 1797347031.8925574,
+    "ast_hash": "3fc5028179c813a4ce9cfa9801a43e38",
+    "semantic_hash": ""
+  },
+  "tools/blender_build_globe_diorama_kit.py": {
+    "mtime": 1797349210.014884,
+    "seen": 1797349404.7493382,
+    "ast_hash": "c4500f7121c980b2c7d01ae8371e602e",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/WORLD_GLOBE_MUSIC_PROMPT.md": {
+    "mtime": 1797349299.3251066,
+    "seen": 1797349404.749797,
+    "ast_hash": "18a8546ed50f7f5d36f5f04de787baae",
+    "semantic_hash": ""
+  },
+  "reports/premium_3d_planet/07_bridge_building_mid_unlock.png": {
+    "mtime": 1797351396.732772,
+    "seen": 1797351495.5321631,
+    "ast_hash": "f89a0169e4c2683ff04e0a6d492fbf7e",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns_perf.json": {
+    "mtime": 1797362406.602714,
+    "seen": 1797362469.648516,
+    "ast_hash": "c2ce0bcc1d3cc72eff2fbff32db186fb",
+    "semantic_hash": ""
+  },
+  "tools/blender_build_egypt_architecture_kit.py": {
+    "mtime": 1797285926.3415227,
+    "seen": 1797362469.6485958,
+    "ast_hash": "575991b6c33bec0ffcdf2271737f8e01",
+    "semantic_hash": ""
+  },
+  "tools/blender_build_rome_architecture_kit.py": {
+    "mtime": 1797360314.4093342,
+    "seen": 1797362469.6486003,
+    "ast_hash": "e1c6608facee7299aac030e0531846bf",
+    "semantic_hash": ""
+  },
+  "assets/models/globe_diorama/globe_landmark_giza_krea3d_diffuse.jpg": {
+    "mtime": 1797361527.7845027,
+    "seen": 1797362469.649592,
+    "ast_hash": "b941f9f5238b67ed387e8648d3987161",
+    "semantic_hash": ""
+  },
+  "assets/models/globe_diorama/globe_landmark_giza_krea3d_normal.jpg": {
+    "mtime": 1797361548.7395449,
+    "seen": 1797362469.6495934,
+    "ast_hash": "e2ced5545a106685939786ac440c9da0",
+    "semantic_hash": ""
+  },
+  "assets/models/globe_diorama/globe_landmark_giza_krea3d_orm.jpg": {
+    "mtime": 1797361538.721477,
+    "seen": 1797362469.6495945,
+    "ast_hash": "ac773c17f88c12070a95efed9d174b72",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/01_egypt_overview.png": {
+    "mtime": 1797362388.3704987,
+    "seen": 1797362469.6514354,
+    "ast_hash": "2bcdfc3f142dd082ed6e81a6299f28be",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/02_egypt_linear_route_hud.png": {
+    "mtime": 1797362387.4571657,
+    "seen": 1797362469.651438,
+    "ast_hash": "432bdd6b9211c489c488c731cf9004cc",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/03_egypt_giza_closeup.png": {
+    "mtime": 1797362391.9367995,
+    "seen": 1797362469.6514404,
+    "ast_hash": "f8820d3b8752b9d521f155e0edda5131",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/04_rome_overview.png": {
+    "mtime": 1797362400.018267,
+    "seen": 1797362469.6514423,
+    "ast_hash": "69f27427051f3c5fa2dd977367b5ff2f",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/05_rome_linear_route_hud.png": {
+    "mtime": 1797362397.577016,
+    "seen": 1797362469.6514437,
+    "ast_hash": "c144841dca7c9e3e925b91f79799abee",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/06_rome_colosseum_forum_closeup.png": {
+    "mtime": 1797362402.3411834,
+    "seen": 1797362469.651445,
+    "ast_hash": "8717b63acff75324828f9027a41b9a30",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/07_rome_tiber_aqueduct_closeup.png": {
+    "mtime": 1797362403.4221468,
+    "seen": 1797362469.651446,
+    "ast_hash": "a48ba9a6054fec0479366d0b275e63e7",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1366x768/08_globe_3d_intact.png": {
+    "mtime": 1797362406.10778,
+    "seen": 1797362469.6514482,
+    "ast_hash": "ec130ce02e419483b8e68792566131c3",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/01_egypt_overview.png": {
+    "mtime": 1797362364.5415986,
+    "seen": 1797362469.6514502,
+    "ast_hash": "4989d16dae1e9b79f05d4051f0055473",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/02_egypt_linear_route_hud.png": {
+    "mtime": 1797362362.8246021,
+    "seen": 1797362469.651452,
+    "ast_hash": "17a6b4bb49a228f467dc26251eda6bfa",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/03_egypt_giza_closeup.png": {
+    "mtime": 1797362369.2966895,
+    "seen": 1797362469.6514544,
+    "ast_hash": "fdf7c5a48634de6cb53f46bf8a6bfc9a",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/04_rome_overview.png": {
+    "mtime": 1797362375.3741274,
+    "seen": 1797362469.6514554,
+    "ast_hash": "18e8d1dc5ee19c5cf56fa9a79c821953",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/05_rome_linear_route_hud.png": {
+    "mtime": 1797362372.4369986,
+    "seen": 1797362469.651457,
+    "ast_hash": "7356dd040d1e00093fdf506d8232d7ef",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/06_rome_colosseum_forum_closeup.png": {
+    "mtime": 1797362377.3265107,
+    "seen": 1797362469.651458,
+    "ast_hash": "1b4914c604b92929c891e028d18898c7",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/07_rome_tiber_aqueduct_closeup.png": {
+    "mtime": 1797362379.2718847,
+    "seen": 1797362469.651459,
+    "ast_hash": "2b1e180d226689f174e92a2b4aef7b2a",
+    "semantic_hash": ""
+  },
+  "reports/egypt_rome_campaigns/1920x1080/08_globe_3d_intact.png": {
+    "mtime": 1797362381.9813297,
+    "seen": 1797362469.6514604,
+    "ast_hash": "e200e4ad733b3824474232d5867e114e",
+    "semantic_hash": ""
   }
 }
