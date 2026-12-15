@@ -56,32 +56,33 @@ Captured with `tools/capture_premium_planet_gpu.gd` on **NVIDIA GeForce RTX 4060
 
 | View | Resolution | Avg Frame (ms) | p95 Frame (ms) | Est. FPS | Draw Calls | VRAM Used | Active State |
 |---|---|---:|---:|---:|---:|---:|---|
-| `01_lod1_global_overview.png` | `1920×1080` | `10.49` | `17.07` | `95.4` | `359` | `300.4 MB` (`315,030,367 B`) | LOD 1 Global 5× Planet + Egypt→Rome 3D Bridge |
-| `02_lod2_egypt_regional.png` | `1920×1080` | `5.46` | `8.32` | `183.2` | `335` | `300.4 MB` (`315,030,367 B`) | LOD 2 (`egypt_nile`, Giza Pyramids, Nile Green, Sahara Gold vs Terracotta) |
-| `03_lod3_alps_local_relief.png` | `1920×1080` | `10.37` | `12.63` | `96.4` | `345` | `305.9 MB` (`320,766,831 B`) | LOD 3 (`italy_rome`, Alps Jagged Snowline Relief + Clean Italy) |
-| `04_north_pole_space_sun.png` | `1920×1080` | `5.60` | `10.04` | `178.6` | `200` | `305.9 MB` (`320,775,327 B`) | Polar Orbit (`+82° N`, Clean Arctic & Scandinavia) |
-| `05_polar_antarctica_view.png` | `1920×1080` | `5.25` | `5.74` | `190.4` | `347` | `305.9 MB` (`320,729,535 B`) | Polar Orbit (`-82° S`) |
-| `06_1366x768_europe_lod2.png` | `1366×768` | `6.40` | `21.49` | `156.2` | `322` | `303.2 MB` (`317,900,995 B`) | LOD 2 (`bohemia_alps`, Spacious Uncluttered Europe & Coastlines) |
-| `07_bridge_building_mid_unlock.png` | `1920×1080` | `6.20` | `18.49` | `161.3` | `357` | `312.7 MB` (`327,843,757 B`) | 3D Stone Bridge Mid-Build (`55%`, `16` Arches / `6` Piers) |
-
-All 7 OpenGL 3.3 screenshots (`01`..`07`) were visually inspected via `read_file` after our final polish pass: verified 5× planetary scale, uncluttered European continents, unmistakable Giza Pyramid Complex + Step Pyramid + Karnak Temple + Alexandria Lighthouse, crisp golden Saharan sands vs terracotta mountains & emerald Nile corridor, jagged alpine mountain relief, `95.4–190.4 FPS`, and the 3D stone-and-timber arched bridge physically constructing across the Mediterranean (`07_bridge_building_mid_unlock.png`).
+| `01_lod1_global_overview.png` | `1920×1080` | `5.37` | `5.72` | `186.2` | `355` | `338.7 MB` (`355,158,156 B`) | LOD 1 Global View (5× Massive Planet, `1920×1080`) |
+| `02_lod2_egypt_regional.png` | `1920×1080` | `5.28` | `5.94` | `189.4` | `331` | `342.8 MB` (`359,418,540 B`) | LOD 2 (`egypt_nile`, Krea 3D Giza Complex, Nile Green, Sahara Gold vs Terracotta) |
+| `03_lod3_alps_local_relief.png` | `1920×1080` | `9.92` | `11.53` | `100.8` | `351` | `348.2 MB` (`365,155,004 B`) | LOD 3 (`italy_rome`, Alps Jagged Snowline Relief + Clean Italy) |
+| `04_north_pole_space_sun.png` | `1920×1080` | `6.39` | `21.12` | `156.4` | `200` | `348.2 MB` (`365,163,500 B`) | Polar Orbit (`+82° N`, Clean Arctic & Scandinavia) |
+| `05_polar_antarctica_view.png` | `1920×1080` | `5.18` | `5.61` | `193.2` | `343` | `348.2 MB` (`365,117,708 B`) | Polar Orbit (`-82° S`) |
+| `06_1366x768_europe_lod2.png` | `1366×768` | `6.15` | `17.12` | `162.7` | `322` | `345.5 MB` (`362,289,168 B`) | LOD 2 (`bohemia_alps`, Spacious Uncluttered Europe & Coastlines) |
+| `07_bridge_building_mid_unlock.png` | `1920×1080` | `6.09` | `15.92` | `164.2` | `353` | `355.0 MB` (`372,231,930 B`) | 3D Stone Bridge Mid-Build (`55%`, `16` Arches / `6` Piers) |
 
 ---
 
 ## 5. Automated Verification Results (Post-Final-Edit)
 
-- `Godot --headless --import`: **PASS (`EXIT=0`)** across all 30 `globe_diorama/*.glb` assets.
-- `tools/verify_premium_planet_globe.gd`: **PASS (`EXIT=0`)** — `GLOBE_RADIUS = 27.0`, `COMICS_ENABLED = false`, `countries_count = 242`, LOD 1 -> LOD 2 -> LOD 3 (`local_patch_max_disp = 0.6838`), LRU eviction (`4` tiles, `2` evictions), polar `±84°` (`|y| > 46`), diorama (`landmarks: 26`, `mountains: 154`, `trees: 389`, `mesas: 74`, `ships: 6`, `cloud_puffs_3d: 64`), and 3D bridge (`arch_count: 27`, `pier_count: 10`, `unlock_duration_sec: 10.0`, mid-unlock progressive build verified).
+- `tools/verify_premium_planet_globe.gd`: **PASS (`EXIT=0`)** — `GLOBE_RADIUS = 27.0`, `COMICS_ENABLED = false`, `countries_count = 242`, LOD 1 -> LOD 2 -> LOD 3 (`local_patch_max_disp = 0.6838`), LRU eviction (`4` tiles, `2` evictions), polar `±84°` (`|y| > 46`), diorama (`landmarks: 26`, `mountains: 154`, `trees: 400`, `mesas: 74`, `ships: 6`, `cloud_puffs_3d: 64`), and 3D bridge (`arch_count: 27`, `pier_count: 10`, `unlock_duration_sec: 10.0`, mid-unlock progressive build verified).
 - `tools/verify_world_globe_3d.gd`: **PASS (`EXIT=0`)**.
 - `tools/verify_campaign_visual_overhaul.gd`: **PASS (`EXIT=0`)**.
 - `tools/verify_loading_and_performance_matrix.gd` (isolated `LIALO_TEST_PROFILE_DIR`): **PASS (`20 / 20 scenarios passed`, `EXIT=0`)**.
-- `tools/capture_premium_planet_gpu.gd` (`--rendering-driver opengl3`): **PASS (`EXIT=0`, `0` shader/runtime errors)**.
+- `tools/capture_premium_planet_gpu.gd` (`--rendering-driver opengl3`): **PASS (`EXIT=0`, `0` shader/runtime errors)**; `02_lod2_egypt_regional.png` visually inspected via `read_file` confirming Krea 3D Giza Complex (`globe_landmark_giza_krea3d.glb`, `20,000` tris / `21,890` verts) seated cleanly on the Nile bank clear of the bridge and coastline.
 - `tools/ai_toolchain/verification/verify_toolchain.py --secret-scan`: **PASS (`EXIT=0`, `0` leaked credentials)**.
 
 ---
 
-## 6. Known Limitations & Remaining Items
+## 6. Krea Credit Ledger & Remaining Items
 
-1. **Human Desktop Playtest Pending:** Live interactive mouse/keyboard/UI playtest in the foreground desktop game has not yet been executed by the user.
-2. **Optional Audio Track Generation:** The World Globe soundtrack prompt in `WORLD_GLOBE_MUSIC_PROMPT.md` still awaits external audio generation and `bgm_campaign_map.ogg` placement + `verify_audio_mix.gd` check if replacing the current track.
-3. **Krea 3D Web UI Stall:** Antigravity `webview_browser` stalled on script execution at the 300s watchdog, so Krea 3D could not be used; high-detail procedural multi-material Blender 5.3 models were used instead (`0` Krea credits spent).
+- **Krea Credit Ledger (`<= 500` budget):**
+  - Nano Banana 3 concepts (`giza_complex_nb3`, `stone_bridge_nb3`, `bohemia_cathedral_nb3`, `egypt_terrain_nb3`): `0` credits (`Unlimited` active).
+  - Krea 3D `Rodin V2.5 Fast` (`globe_landmark_giza_krea3d.glb`): `74` credits (`18,425 -> 18,351` remaining).
+- **Remaining Items:**
+  1. **Human Desktop Playtest Pending:** Live interactive mouse/keyboard/UI playtest in the foreground desktop game has not yet been executed by the user.
+  2. **Optional Audio Track Generation:** The World Globe soundtrack prompt in `WORLD_GLOBE_MUSIC_PROMPT.md` still awaits external audio generation and `bgm_campaign_map.ogg` placement.
+  3. **2D Illustrated Region Maps Skipped:** Per user direction, 2D illustrated regional maps were not generated since clicking regions enters full 3D regional environments with 10-station progression paths.

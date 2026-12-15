@@ -33,8 +33,8 @@ const BLENDER_CLOUD_PATHS: Array[String] = [
 ]
 
 const LANDMARK_SPECS: Array[Dictionary] = [
-	# Ancient Egypt Hero Monument Composition along the Nile (spaced cleanly inland for 5x massive planet)
-	{"path": DIORAMA_DIR + "globe_landmark_giza_complex.glb", "lat": 29.45, "lon": 30.75, "h": 0.54, "yaw": 12.0, "tint": Color(1.0, 0.94, 0.78), "style": "limestone_egypt"},
+	# Ancient Egypt Hero Monument Composition along the Nile (Krea Rodin V2.5 Fast 3D GLB, seated inland along Nile clear of bridge & pin)
+	{"path": DIORAMA_DIR + "globe_landmark_giza_krea3d.glb", "lat": 27.65, "lon": 31.15, "h": 0.44, "yaw": -10.0, "tint": Color(1.06, 0.94, 0.74), "style": "limestone_egypt", "native_mats": true, "sink": 0.08},
 	{"path": DIORAMA_DIR + "globe_landmark_step_pyramid.glb", "lat": 28.05, "lon": 30.65, "h": 0.38, "yaw": 28.0, "tint": Color(0.98, 0.91, 0.74), "style": "limestone_egypt"},
 	{"path": ENVKIT_DIR + "env_egypt_pyramid.glb", "lat": 26.55, "lon": 30.55, "h": 0.40, "yaw": 36.0, "tint": Color(0.98, 0.90, 0.72), "style": "limestone_egypt"},
 	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 25.35, "lon": 32.35, "h": 0.40, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt"},
@@ -379,17 +379,28 @@ func setup(planet_radius: float = 27.0) -> void:
 	_build_3d_cloud_puffs()
 
 
-func _apply_style_to_landmark(node: Node, primary_mat: Material) -> void:
+func _apply_style_to_landmark(node: Node, primary_mat: Material, preserve_native_mats: bool = false, native_tint: Color = Color.WHITE) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		var n_low := mi.name.to_lower()
-		if n_low.contains("void") or n_low.contains("portal") or n_low.contains("flame") or n_low.contains("turquoise") or n_low.contains("banner") or n_low.contains("shield") or n_low.contains("water"):
-			pass
+		if preserve_native_mats:
+			if mi.mesh != null:
+				for s_idx in range(mi.mesh.get_surface_count()):
+					var surf_mat := mi.mesh.surface_get_material(s_idx)
+					if surf_mat is StandardMaterial3D:
+						var sm := (surf_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+						sm.metallic = clampf(sm.metallic, 0.0, 0.06)
+						sm.roughness = maxf(sm.roughness, 0.74)
+						sm.albedo_color = sm.albedo_color * native_tint
+						mi.set_surface_override_material(s_idx, sm)
 		else:
-			mi.material_override = _resolve_surface_mat(n_low, primary_mat)
+			var n_low := mi.name.to_lower()
+			if n_low.contains("void") or n_low.contains("portal") or n_low.contains("flame") or n_low.contains("turquoise") or n_low.contains("banner") or n_low.contains("shield") or n_low.contains("water"):
+				pass
+			else:
+				mi.material_override = _resolve_surface_mat(n_low, primary_mat)
 	for ch in node.get_children():
-		_apply_style_to_landmark(ch, primary_mat)
+		_apply_style_to_landmark(ch, primary_mat, preserve_native_mats, native_tint)
 
 
 func _build_hero_landmarks() -> void:
@@ -416,11 +427,14 @@ func _build_hero_landmarks() -> void:
 		var norm_s := float(spec["h"]) / raw_h
 		var base_sink := -total_aabb.position.y * norm_s
 		var terrain_alt := maxf(0.04, _sample_terrain_altitude(float(spec["lat"]), float(spec["lon"])))
-		var radial_off := terrain_alt - 0.045 + base_sink
+		var extra_sink := float(spec.get("sink", 0.045))
+		var radial_off := terrain_alt - extra_sink + base_sink
 
 		var st_key: String = str(spec.get("style", "stone"))
 		var primary_mat: Material = _mats.get(st_key, _mats["stone"]) as Material
-		_apply_style_to_landmark(scene_root, primary_mat)
+		var preserve_native: bool = bool(spec.get("native_mats", false))
+		var native_tint: Color = spec.get("tint", Color.WHITE) as Color
+		_apply_style_to_landmark(scene_root, primary_mat, preserve_native, native_tint)
 
 		scene_root.transform = _place_on_globe(float(spec["lat"]), float(spec["lon"]), radial_off, Vector3.ONE * norm_s, float(spec["yaw"]))
 		_landmarks_root.add_child(scene_root)
