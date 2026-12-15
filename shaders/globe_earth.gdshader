@@ -25,6 +25,14 @@ uniform vec4 regional_bounds = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float regional_blend = 0.0;
 uniform float local_patch_suppress = 0.0;
 
+uniform sampler2D krea_mountain_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_desert_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_forest_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_ocean_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_polar_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_clouds_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float krea_enabled = 0.0;
+
 varying vec3 v_local_pos;
 
 float wrap_lon_diff(float a, float b) {
@@ -136,6 +144,51 @@ void fragment() {
 
 	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.28 + 0.54 * smoothstep(0.16, 0.82, elev)));
 
+	// Krea-generated painterly Renaissance biome & bathymetric textures (seam-free spherical + polar projection)
+	vec3 k_land_detail = vec3(1.0);
+	vec3 k_ocean_detail = vec3(1.0);
+	if (krea_enabled > 0.5) {
+		float polar_uv_w = smoothstep(0.70, 0.90, abs(n.y));
+		vec2 uv_eq = vec2(frag_uv.x * 16.0, frag_uv.y * 8.0);
+		vec2 uv_eq_dx = uv_dx * vec2(16.0, 8.0);
+		vec2 uv_eq_dy = uv_dy * vec2(16.0, 8.0);
+		vec2 uv_pol = n.xz * 3.8 + vec2(0.5);
+		float micro_w = 0.36 * zoom_detail;
+
+		vec3 k_oc_mac = mix(textureGrad(krea_ocean_tex, uv_eq * 0.85, uv_eq_dx * 0.85, uv_eq_dy * 0.85).rgb, texture(krea_ocean_tex, uv_pol * 0.85).rgb, polar_uv_w);
+		vec3 k_oc_mic = mix(textureGrad(krea_ocean_tex, uv_eq * 2.4, uv_eq_dx * 2.4, uv_eq_dy * 2.4).rgb, texture(krea_ocean_tex, uv_pol * 2.4).rgb, polar_uv_w);
+		k_ocean_detail = mix(k_oc_mac, k_oc_mic, micro_w * 0.65);
+
+		vec3 k_mtn = mix(
+			mix(textureGrad(krea_mountain_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_mountain_tex, uv_pol).rgb, polar_uv_w),
+			textureGrad(krea_mountain_tex, uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
+			micro_w
+		);
+		vec3 k_des = mix(
+			mix(textureGrad(krea_desert_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_desert_tex, uv_pol).rgb, polar_uv_w),
+			textureGrad(krea_desert_tex, uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
+			micro_w
+		);
+		vec3 k_for = mix(
+			mix(textureGrad(krea_forest_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_forest_tex, uv_pol).rgb, polar_uv_w),
+			textureGrad(krea_forest_tex, uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
+			micro_w
+		);
+		vec3 k_pol = texture(krea_polar_tex, uv_pol).rgb;
+
+		float w_pol = smoothstep(56.0, 72.0, abs(lat_deg));
+		float w_mtn = smoothstep(0.22, 0.58, elev) * (1.0 - w_pol * 0.55);
+		float w_des = smoothstep(0.46, 0.16, moisture) * (1.0 - smoothstep(32.0, 48.0, abs(lat_deg))) * (1.0 - w_mtn * 0.65) * (1.0 - w_pol);
+		float w_for = max(0.0, 1.0 - w_pol - w_mtn - w_des);
+		float w_sum = max(0.001, w_pol + w_mtn + w_des + w_for);
+		k_land_detail = (k_pol * w_pol + k_mtn * w_mtn + k_des * w_des + k_for * w_for) / w_sum;
+
+		vec3 k_land_shaded = mix(k_land_detail * hill_shade, base_col * (0.46 + 1.12 * k_land_detail), 0.36);
+		base_col = mix(base_col, k_land_shaded, land_mask * (0.68 + 0.14 * zoom_detail));
+		vec3 k_ocean_shaded = mix(k_ocean_detail, base_col * (0.42 + 1.24 * k_ocean_detail), 0.46);
+		base_col = mix(base_col, k_ocean_shaded, (1.0 - land_mask) * 0.72);
+	}
+
 	// Zoom-revealed micro-topography & subtle parchment grain at low orbit
 	float grain = noise3_s(n * 85.0);
 	base_col *= mix(1.0, 0.94 + 0.12 * grain, land_mask * (0.25 + 0.55 * zoom_detail));
@@ -165,6 +218,10 @@ void fragment() {
 				vec3 reg_n = normalize(vec3((e_l - e_r) * 3.4, (e_u - e_d) * 3.4, 1.0));
 				float reg_hill = clamp(dot(reg_n, normalize(vec3(-0.55, 0.45, 0.72))), 0.42, 1.24);
 				vec3 reg_col = reg_alb * mix(1.0, reg_hill, land_mask * 0.65);
+				if (krea_enabled > 0.5) {
+					vec3 reg_krea = mix(k_ocean_detail, k_land_detail, land_mask);
+					reg_col = mix(reg_col, reg_col * (0.58 + 0.92 * reg_krea), 0.34);
+				}
 				base_col = mix(base_col, reg_col, clamp(regional_blend * edge_m, 0.0, 1.0));
 			}
 		}
@@ -176,17 +233,27 @@ void fragment() {
 	base_col = mix(base_col, vec3(0.56, 0.86, 0.86), shore_foam);
 
 	// Synchronized dual-layer cloud shadow projection from globe_clouds.gdshader
-	float drift1 = time_sec * 0.022;
-	float dc1 = cos(drift1);
-	float ds1 = sin(drift1);
-	vec3 rot1 = vec3(n.x * dc1 - n.z * ds1, n.y, n.x * ds1 + n.z * dc1);
-	float cl1 = noise3_s(vec3(rot1.x * 3.4, rot1.y * 5.6, rot1.z * 3.4) + normalize(sun_dir) * 0.07);
-	float drift2 = time_sec * 0.036;
-	float dc2 = cos(drift2);
-	float ds2 = sin(drift2);
-	vec3 rot2 = vec3(n.x * dc2 - n.z * ds2, n.y, n.x * ds2 + n.z * dc2);
-	float cl2 = noise3_s(rot2 * 6.8 + vec3(2.1, 0.7, 3.4) + normalize(sun_dir) * 0.09);
-	float cl_shadow = smoothstep(0.48, 0.76, mix(cl1, cl2, 0.38)) * cloud_shadow_strength;
+	float cl_shadow = 0.0;
+	if (krea_enabled > 0.5) {
+		vec2 sun_off = normalize(sun_dir).xz * 0.012;
+		vec2 cuv1 = vec2(fract(frag_uv.x - time_sec * 0.0035 + sun_off.x), clamp(frag_uv.y + sun_off.y, 0.005, 0.995));
+		vec2 cuv2 = vec2(fract(frag_uv.x - time_sec * 0.0058 + 0.37 + sun_off.x), clamp(frag_uv.y * 0.96 + 0.02 + sun_off.y, 0.005, 0.995));
+		float ka1 = textureGrad(krea_clouds_tex, cuv1, uv_dx, uv_dy).a;
+		float ka2 = textureGrad(krea_clouds_tex, cuv2, uv_dx, uv_dy).a;
+		cl_shadow = smoothstep(0.18, 0.78, ka1 * 0.68 + ka2 * 0.32) * cloud_shadow_strength;
+	} else {
+		float drift1 = time_sec * 0.022;
+		float dc1 = cos(drift1);
+		float ds1 = sin(drift1);
+		vec3 rot1 = vec3(n.x * dc1 - n.z * ds1, n.y, n.x * ds1 + n.z * dc1);
+		float cl1 = noise3_s(vec3(rot1.x * 3.4, rot1.y * 5.6, rot1.z * 3.4) + normalize(sun_dir) * 0.07);
+		float drift2 = time_sec * 0.036;
+		float dc2 = cos(drift2);
+		float ds2 = sin(drift2);
+		vec3 rot2 = vec3(n.x * dc2 - n.z * ds2, n.y, n.x * ds2 + n.z * dc2);
+		float cl2 = noise3_s(rot2 * 6.8 + vec3(2.1, 0.7, 3.4) + normalize(sun_dir) * 0.09);
+		cl_shadow = smoothstep(0.48, 0.76, mix(cl1, cl2, 0.38)) * cloud_shadow_strength;
+	}
 	base_col *= (1.0 - cl_shadow);
 
 	// Crisp Renaissance woodcut cross-hatching on shaded elevated mountain flanks (sharper on zoom-in)

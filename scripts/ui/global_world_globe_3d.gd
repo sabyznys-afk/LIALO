@@ -25,6 +25,12 @@ const SHADER_SPACE_PATH := "res://shaders/globe_space_sky.gdshader"
 const GLOBE_ALBEDO_TEX_PATH := "res://assets/maps/globe_woodcut_albedo.png"
 const GLOBE_MASK_TEX_PATH := "res://assets/maps/globe_woodcut_mask.png"
 const GLOBE_NORMAL_TEX_PATH := "res://assets/maps/globe_woodcut_normal.png"
+const KREA_MOUNTAIN_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_mountains_alps.png"
+const KREA_DESERT_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_desert_sahara.png"
+const KREA_FOREST_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_forest_europe.png"
+const KREA_OCEAN_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png"
+const KREA_POLAR_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_polar_tundra.png"
+const KREA_CLOUDS_TEX_PATH := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
 
 const GLOBE_RADIUS: float = 5.4
 const CLOUDS_RADIUS: float = 5.50
@@ -246,6 +252,21 @@ func _build_3d_globe() -> void:
 	var normal_tex := _acquire_tex(GLOBE_NORMAL_TEX_PATH)
 	if normal_tex != null:
 		_earth_mat.set_shader_parameter("normal_tex", normal_tex)
+	var k_mtn := _acquire_tex(KREA_MOUNTAIN_TEX_PATH)
+	var k_des := _acquire_tex(KREA_DESERT_TEX_PATH)
+	var k_for := _acquire_tex(KREA_FOREST_TEX_PATH)
+	var k_ocn := _acquire_tex(KREA_OCEAN_TEX_PATH)
+	var k_pol := _acquire_tex(KREA_POLAR_TEX_PATH)
+	var k_cld := _acquire_tex(KREA_CLOUDS_TEX_PATH)
+	if k_mtn != null and k_des != null and k_for != null and k_ocn != null and k_pol != null and k_cld != null:
+		_earth_mat.set_shader_parameter("krea_mountain_tex", k_mtn)
+		_earth_mat.set_shader_parameter("krea_desert_tex", k_des)
+		_earth_mat.set_shader_parameter("krea_forest_tex", k_for)
+		_earth_mat.set_shader_parameter("krea_ocean_tex", k_ocn)
+		_earth_mat.set_shader_parameter("krea_polar_tex", k_pol)
+		_earth_mat.set_shader_parameter("krea_clouds_tex", k_cld)
+		_earth_mat.set_shader_parameter("krea_enabled", 1.0)
+		_earth_mat.set_shader_parameter("cloud_shadow_strength", 0.28)
 	_earth_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
 	_earth_mesh_inst = MeshInstance3D.new()
 	_earth_mesh_inst.name = "EarthSphere"
@@ -265,7 +286,13 @@ func _build_3d_globe() -> void:
 	cloud_sphere.rings = 48
 	_clouds_mat = ShaderMaterial.new()
 	_clouds_mat.shader = load(SHADER_CLOUDS_PATH)
-	_clouds_mat.set_shader_parameter("cloud_opacity", 0.30)
+	var k_cld_shell := _acquire_tex(KREA_CLOUDS_TEX_PATH)
+	if k_cld_shell != null:
+		_clouds_mat.set_shader_parameter("cloud_tex", k_cld_shell)
+		_clouds_mat.set_shader_parameter("cloud_tex_enabled", 1.0)
+		_clouds_mat.set_shader_parameter("cloud_opacity", 0.54)
+	else:
+		_clouds_mat.set_shader_parameter("cloud_opacity", 0.30)
 	for di in range(mini(5, _era_ids.size())):
 		var d_dir := GeographicLocator.get_region_vec3(_era_ids[di], 1.0).normalized()
 		_clouds_mat.set_shader_parameter("dest_dir_%d" % di, d_dir)

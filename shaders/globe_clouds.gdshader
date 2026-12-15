@@ -6,6 +6,8 @@ uniform float cloud_opacity = 0.30;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform vec3 cloud_tint = vec3(0.97, 0.93, 0.84);
 uniform vec3 cloud_shadow_tint = vec3(0.30, 0.34, 0.44);
+uniform sampler2D cloud_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float cloud_tex_enabled = 0.0;
 uniform vec3 dest_dir_0 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_1 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_2 = vec3(0.0, 0.0, 1.0);
@@ -77,6 +79,23 @@ void fragment() {
 	float cirrus = fbm3(rot2 * 6.8 + vec3(2.1, 0.7, 3.4));
 	float breath = 0.94 + 0.06 * sin(time_sec * 0.35 + n.y * 2.5);
 	float wisp = smoothstep(0.44, 0.76, bands * 0.64 + cirrus * 0.36) * breath;
+	vec3 k_cloud_rgb = vec3(1.0);
+	if (cloud_tex_enabled > 0.5) {
+		float lat_deg = degrees(asin(clamp(n.y, -1.0, 1.0)));
+		float lon_deg = degrees(atan(n.x, n.z));
+		vec2 base_uv = vec2(fract((lon_deg + 180.0) / 360.0), clamp((90.0 - lat_deg) / 180.0, 0.005, 0.995));
+		vec2 uv_dx = dFdx(base_uv);
+		vec2 uv_dy = dFdy(base_uv);
+		uv_dx.x -= round(uv_dx.x);
+		uv_dy.x -= round(uv_dy.x);
+		vec2 c_uv1 = vec2(fract(base_uv.x - time_sec * 0.0035), base_uv.y);
+		vec2 c_uv2 = vec2(fract(base_uv.x - time_sec * 0.0058 + 0.37), clamp(base_uv.y * 0.96 + 0.02, 0.005, 0.995));
+		vec4 ks1 = textureGrad(cloud_tex, c_uv1, uv_dx, uv_dy);
+		vec4 ks2 = textureGrad(cloud_tex, c_uv2, uv_dx, uv_dy);
+		float k_alpha = smoothstep(0.14, 0.84, ks1.a * 0.68 + ks2.a * 0.32);
+		k_cloud_rgb = mix(ks2.rgb, ks1.rgb, 0.68);
+		wisp = clamp(mix(k_alpha, wisp, 0.22) * breath, 0.0, 1.0);
+	}
 
 	// Unlocked destinations clear clouds softly (~10 deg); locked regions keep storm veil
 	float dc0 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_0)));
@@ -100,7 +119,7 @@ void fragment() {
 
 	float polar_fade = 1.0 - smoothstep(0.75, 0.95, abs(n.y)) * 0.55;
 	float day_lit = smoothstep(-0.30, 0.55, dot(n, normalize(sun_dir)));
-	vec3 col = mix(cloud_shadow_tint, cloud_tint, 0.28 + 0.72 * day_lit);
+	vec3 col = mix(cloud_shadow_tint, cloud_tint * k_cloud_rgb, 0.28 + 0.72 * day_lit);
 	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
 
 	float alpha_base = max(wisp * cloud_opacity, lock_boost * (0.40 + 0.24 * bands));

@@ -697,6 +697,9 @@ func _ensure_local_patch_node() -> void:
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D patch_albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D krea_mountain_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_forest_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float krea_patch_enabled = 0.0;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float patch_alpha = 1.0;
 
@@ -708,6 +711,12 @@ void vertex() {
 
 void fragment() {
 	vec3 alb = texture(patch_albedo_tex, UV).rgb;
+	if (krea_patch_enabled > 0.5) {
+		vec3 km = texture(krea_mountain_tex, UV * 3.5).rgb;
+		vec3 kf = texture(krea_forest_tex, UV * 3.5).rgb;
+		vec3 k_blend = mix(kf, km, 0.48);
+		alb = clamp(mix(alb, alb * (0.58 + 0.92 * k_blend), 0.28), vec3(0.0), vec3(1.0));
+	}
 	float sun_ndotl = clamp(dot(v_local_norm, normalize(sun_dir)), -1.0, 1.0);
 	float day_factor = smoothstep(-0.24, 0.48, sun_ndotl);
 	float twilight_band = exp(-pow(sun_ndotl * 4.2, 2.0));
@@ -760,6 +769,12 @@ func _update_local_terrain_patch(cam_dist: float, focus_lat: float, focus_lon: f
 		var sdir: Variant = _earth_mat.get_shader_parameter("sun_dir")
 		if sdir is Vector3:
 			_local_patch_mat.set_shader_parameter("sun_dir", sdir)
+		var km_v: Variant = _earth_mat.get_shader_parameter("krea_mountain_tex")
+		var kf_v: Variant = _earth_mat.get_shader_parameter("krea_forest_tex")
+		if km_v is Texture2D and kf_v is Texture2D:
+			_local_patch_mat.set_shader_parameter("krea_mountain_tex", km_v)
+			_local_patch_mat.set_shader_parameter("krea_forest_tex", kf_v)
+			_local_patch_mat.set_shader_parameter("krea_patch_enabled", 1.0)
 
 	if _local_patch_mat != null:
 		_local_patch_mat.set_shader_parameter("patch_alpha", _local_patch_alpha)

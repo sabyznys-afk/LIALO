@@ -2,10 +2,10 @@
 	"driver": "NVIDIA GeForce RTX 4060",
 	"views": {
 		"01_lod1_global_overview": {
-			"avg_frame_ms": 5.43,
+			"avg_frame_ms": 5.33,
 			"draw_calls": 87,
-			"fps_estimate": 184.0,
-			"p95_frame_ms": 8.15,
+			"fps_estimate": 187.5,
+			"p95_frame_ms": 5.64,
 			"samples": 20,
 			"telemetry": {
 				"active_lod": 1,
@@ -21,13 +21,13 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.0
 			},
-			"vram_bytes": 221358703
+			"vram_bytes": 259905606
 		},
 		"02_lod2_egypt_regional": {
-			"avg_frame_ms": 5.54,
+			"avg_frame_ms": 5.42,
 			"draw_calls": 86,
-			"fps_estimate": 180.4,
-			"p95_frame_ms": 5.74,
+			"fps_estimate": 184.4,
+			"p95_frame_ms": 5.64,
 			"samples": 18,
 			"telemetry": {
 				"active_lod": 2,
@@ -43,13 +43,13 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.0
 			},
-			"vram_bytes": 221358703
+			"vram_bytes": 259905606
 		},
 		"03_lod3_alps_local_relief": {
-			"avg_frame_ms": 9.52,
+			"avg_frame_ms": 48.03,
 			"draw_calls": 91,
-			"fps_estimate": 105.0,
-			"p95_frame_ms": 26.27,
+			"fps_estimate": 20.8,
+			"p95_frame_ms": 728.12,
 			"samples": 20,
 			"telemetry": {
 				"active_lod": 3,
@@ -67,13 +67,13 @@
 				"local_patch_active": true,
 				"local_patch_max_disp": 0.135
 			},
-			"vram_bytes": 232640015
+			"vram_bytes": 271186918
 		},
 		"04_north_pole_space_sun": {
-			"avg_frame_ms": 5.16,
+			"avg_frame_ms": 5.21,
 			"draw_calls": 103,
-			"fps_estimate": 193.9,
-			"p95_frame_ms": 5.58,
+			"fps_estimate": 191.9,
+			"p95_frame_ms": 5.67,
 			"samples": 16,
 			"telemetry": {
 				"active_lod": 1,
@@ -91,13 +91,13 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.135
 			},
-			"vram_bytes": 232648991
+			"vram_bytes": 271195894
 		},
 		"05_polar_antarctica_view": {
-			"avg_frame_ms": 5.32,
+			"avg_frame_ms": 5.08,
 			"draw_calls": 43,
-			"fps_estimate": 188.1,
-			"p95_frame_ms": 5.61,
+			"fps_estimate": 196.8,
+			"p95_frame_ms": 5.71,
 			"samples": 16,
 			"telemetry": {
 				"active_lod": 1,
@@ -115,13 +115,13 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.135
 			},
-			"vram_bytes": 232602719
+			"vram_bytes": 271149622
 		},
 		"06_1366x768_europe_lod2": {
-			"avg_frame_ms": 6.23,
+			"avg_frame_ms": 6.13,
 			"draw_calls": 89,
-			"fps_estimate": 160.5,
-			"p95_frame_ms": 19.02,
+			"fps_estimate": 163.2,
+			"p95_frame_ms": 17.41,
 			"samples": 18,
 			"telemetry": {
 				"active_lod": 2,
@@ -139,7 +139,7 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.135
 			},
-			"vram_bytes": 224181775
+			"vram_bytes": 262728678
 		}
 	}
 }
