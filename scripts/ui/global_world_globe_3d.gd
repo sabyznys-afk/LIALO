@@ -574,12 +574,14 @@ func _rebuild_chronology_arcs() -> void:
 
 	var marker_pos := Vector3.ZERO
 	var marker_visible := false
+	var began_surface := false
 
-	_route_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r_v in routes:
 		var rinfo: Dictionary = r_v as Dictionary
 		var rid := String(rinfo.get("id", ""))
 		var r_state := int(rinfo.get("state", CampaignRouteNetwork.RouteState.LOCKED))
+		if r_state == CampaignRouteNetwork.RouteState.LOCKED:
+			continue
 
 		var draw_t := 1.0
 		var is_animating_this := false
@@ -630,6 +632,9 @@ func _rebuild_chronology_arcs() -> void:
 			var side1 := n1.cross(seg_dir.normalized()).normalized()
 
 			# Dark cartographic ink backing + warm antique gold core
+			if not began_surface:
+				_route_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+				began_surface = true
 			if not dashed:
 				var ew := half_w * 1.38
 				var e0a := p0 - side0 * ew - n0 * 0.002
@@ -656,7 +661,8 @@ func _rebuild_chronology_arcs() -> void:
 			marker_pos = pts[pts.size() - 1] + pts[pts.size() - 1].normalized() * 0.042
 			marker_visible = true
 
-	_route_imm.surface_end()
+	if began_surface:
+		_route_imm.surface_end()
 	if is_instance_valid(_travel_marker_inst):
 		_travel_marker_inst.visible = marker_visible
 		if marker_visible:

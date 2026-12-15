@@ -718,6 +718,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (v_elev_norm < 0.003) {
+		discard;
+	}
 	vec3 alb = texture(patch_albedo_tex, UV).rgb;
 	float ao = 1.0;
 	vec3 det_n = vec3(0.5, 0.5, 1.0);
@@ -885,10 +888,10 @@ func _rebuild_local_terrain_patch(tile: Dictionary, cached: Dictionary, focus_la
 				var ey: int = clampi(int(round(tile_v * float(eh - 1))), 0, eh - 1)
 				elev_val = elev_img.get_pixel(ex, ey).r
 
-			var disp: float = pow(clampf(elev_val, 0.0, 1.0), 0.88) * LOCAL_PATCH_ELEV_SCALE
-			var land_t: float = clampf((elev_val - 0.004) / 0.034, 0.0, 1.0)
+			var disp: float = pow(clampf(elev_val, 0.0, 1.0), 0.85) * 0.235
+			var land_t: float = clampf((elev_val - 0.002) / 0.036, 0.0, 1.0)
 			land_t = land_t * land_t * (3.0 - 2.0 * land_t)
-			var final_r: float = lerpf(_earth_radius - 0.042, base_r + disp, land_t)
+			var final_r: float = lerpf(_earth_radius - 0.018, _earth_radius + 0.003 + 0.028 * land_t + disp, land_t)
 			if elev_val > 0.015 and disp > max_disp:
 				max_disp = disp
 

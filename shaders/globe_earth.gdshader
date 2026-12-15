@@ -71,10 +71,13 @@ float noise3_s(vec3 p) {
 }
 
 float sample_earth_disp(vec2 uv) {
-	vec4 vm = textureLod(mask_tex, vec2(fract(uv.x), clamp(uv.y, 0.002, 0.998)), 0.0);
+	vec2 uvw = vec2(fract(uv.x), clamp(uv.y, 0.002, 0.998));
+	vec4 vm = textureLod(mask_tex, uvw, 0.0);
+	vec4 vm_blur = textureLod(mask_tex, uvw, 2.0);
 	float v_land = smoothstep(0.45, 0.54, vm.r);
-	float land_h = continent_lift + pow(clamp(vm.g, 0.0, 1.0), 0.88) * relief_height;
-	return mix(-ocean_sink, land_h, v_land);
+	float coast_inland = smoothstep(0.42, 0.74, vm_blur.r);
+	float land_h = mix(0.003, 0.030, coast_inland) + pow(clamp(vm.g, 0.0, 1.0), 0.85) * 0.235;
+	return mix(-0.022, land_h, v_land);
 }
 
 void vertex() {
@@ -152,12 +155,15 @@ void fragment() {
 	vec4 tex_mask = textureGrad(mask_tex, frag_uv, uv_dx, uv_dy);
 	vec3 tex_norm = textureGrad(normal_tex, frag_uv, uv_dx, uv_dy).rgb;
 
-	// Zoom-invariant smooth cubic Signed Distance Field (SDF) coastline reconstruction
+	// Zoom-invariant smooth cubic Signed Distance Field (SDF) 4K coastline cutout + ink contour
 	float sdf = sample_sdf_bicubic(frag_uv) - 0.5;
+	if (sdf < -0.0025) {
+		discard;
+	}
 	float fw = max(fwidth(sdf), 0.0065);
 	float land_mask = smoothstep(-fw * 0.70, fw * 0.70, sdf);
-	float coast_ink = (1.0 - smoothstep(fw * 0.45, fw * 1.85, abs(sdf))) * 0.86;
-	float shore_foam = smoothstep(-fw * 5.0, -fw * 0.35, sdf) * (1.0 - land_mask) * 0.22;
+	float coast_ink = (1.0 - smoothstep(fw * 0.35, fw * 1.45, abs(sdf))) * 0.82;
+	float shore_foam = smoothstep(-fw * 4.0, -fw * 0.25, sdf) * (1.0 - land_mask) * 0.18;
 
 	float elev = tex_mask.g;
 	float shelf = tex_mask.b;

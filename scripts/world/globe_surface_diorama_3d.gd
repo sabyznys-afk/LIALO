@@ -1,12 +1,14 @@
 class_name GlobeSurfaceDiorama3D
 extends Node3D
 
-## LIALO 3D Living Planet Diorama Layer.
-## Populates the curved 3D Earth sphere with:
-## - Hero 3D historical landmarks (Pyramids, Colosseum, Aqueduct, Castles, Towers, Forts)
-## - Batched MultiMesh 3D mountain crag chains, pine/oak/palm/cypress forests, and desert mesas
-## - Krea-textured 3D caravel sailing ships moving along historical ocean routes
-## - 3D drifting volumetric cumulus cloud puffs casting real spatial silhouettes
+## LIALO Wave 5 High-Detail Living 3D Planet Diorama Layer.
+## Combines 25 multi-material Blender 3D globe kits with legacy hero landmarks:
+## - ~31 varied European & World hero 3D landmarks cleanly anchored inland
+## - Dense interlocking multi-tree forest groves (~460 groves = ~3,500+ physical trees)
+## - 5 distinct snow-capped 3D mountain formations across 11 global chains + volcanoes
+## - 4 distinct desert formations (crescent dunes, canyon buttes, rock arches, oases)
+## - 6 detailed 3D Caravels & Classical Galleys sailing maritime trade routes
+## - 64 smoothed sculpted 3D Blender cumulus clouds casting real shadows
 
 const GeographicLocator := preload("res://scripts/world/geographic_locator.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
@@ -18,67 +20,86 @@ const KREA_SHIP_TEX := "res://assets/maps/krea_planet/krea_prop_galleon_wood.png
 const KREA_TERRACOTTA_TEX := "res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png"
 const KREA_MOUNTAINS_TEX := "res://assets/maps/krea_planet/krea_biome_mountains_alps.png"
 const KREA_DESERT_TEX := "res://assets/maps/krea_planet/krea_biome_desert_sahara.png"
-const KREA_CLOUDS_TEX := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
 const GLOBE_MASK_TEX := "res://assets/maps/globe_woodcut_mask.png"
 
+const DIORAMA_DIR := "res://assets/models/globe_diorama/"
+const ENVKIT_DIR := "res://assets/models/env_kits/"
+
 const BLENDER_CLOUD_PATHS: Array[String] = [
-	"res://assets/models/env_kits/cloud_01.glb",
-	"res://assets/models/env_kits/cloud_02.glb",
-	"res://assets/models/env_kits/cloud_04.glb",
-	"res://assets/models/env_kits/cloud_06.glb",
+	ENVKIT_DIR + "cloud_01.glb",
+	ENVKIT_DIR + "cloud_02.glb",
+	ENVKIT_DIR + "cloud_04.glb",
+	ENVKIT_DIR + "cloud_06.glb",
 ]
 
 const LANDMARK_SPECS: Array[Dictionary] = [
-	# Egypt & Nile Valley
-	{"path": "res://assets/models/env_kits/env_egypt_pyramid.glb", "lat": 29.9, "lon": 31.1, "h": 0.115, "yaw": 18.0, "tint": Color(0.96, 0.88, 0.68), "use_desert": true},
-	{"path": "res://assets/models/env_kits/env_egypt_pyramid.glb", "lat": 29.2, "lon": 31.6, "h": 0.090, "yaw": 42.0, "tint": Color(0.94, 0.84, 0.64), "use_desert": true},
-	{"path": "res://assets/models/env_kits/env_egypt_pyramid.glb", "lat": 28.5, "lon": 30.8, "h": 0.075, "yaw": -12.0, "tint": Color(0.92, 0.82, 0.62), "use_desert": true},
-	{"path": "res://assets/models/env_kits/env_egypt_lighthouse.glb", "lat": 31.2, "lon": 29.8, "h": 0.120, "yaw": 10.0, "tint": Color(0.96, 0.90, 0.74), "use_desert": true},
-	{"path": "res://assets/models/env_kits/env_egypt_temple.glb", "lat": 25.7, "lon": 32.6, "h": 0.095, "yaw": 25.0, "tint": Color(0.94, 0.84, 0.66), "use_desert": true},
-	{"path": "res://assets/models/env_kits/env_egypt_village.glb", "lat": 27.2, "lon": 31.2, "h": 0.068, "yaw": -35.0, "tint": Color(0.90, 0.80, 0.62), "use_desert": true},
-	# Italy & Imperial Rome
-	{"path": "res://assets/models/env_kits/env_rome_colosseum.glb", "lat": 41.9, "lon": 12.5, "h": 0.100, "yaw": 15.0, "tint": Color(0.95, 0.89, 0.80), "use_terracotta": true},
-	{"path": "res://assets/models/env_kits/env_rome_aqueduct.glb", "lat": 42.5, "lon": 12.9, "h": 0.080, "yaw": -25.0, "tint": Color(0.93, 0.87, 0.78), "use_terracotta": true},
-	{"path": "res://assets/models/env_kits/env_rome_temple.glb", "lat": 40.8, "lon": 14.3, "h": 0.088, "yaw": 40.0, "tint": Color(0.96, 0.90, 0.82), "use_terracotta": true},
-	{"path": "res://assets/models/env_kits/env_rome_villa.glb", "lat": 43.8, "lon": 11.2, "h": 0.068, "yaw": 60.0, "tint": Color(0.94, 0.84, 0.74), "use_terracotta": true},
-	{"path": "res://assets/models/env_kits/env_rome_villa.glb", "lat": 37.9, "lon": 23.7, "h": 0.072, "yaw": -40.0, "tint": Color(0.95, 0.88, 0.78), "use_terracotta": true},
-	# Medieval Bohemia & Central Europe
-	{"path": "res://assets/models/env_kits/env_medieval_castle.glb", "lat": 50.1, "lon": 14.4, "h": 0.120, "yaw": 12.0, "tint": Color(0.88, 0.84, 0.78), "use_rock": true},
-	{"path": "res://assets/models/env_kits/env_medieval_castle.glb", "lat": 48.8, "lon": 16.0, "h": 0.098, "yaw": -28.0, "tint": Color(0.86, 0.82, 0.76), "use_rock": true},
-	{"path": "res://assets/models/env_kits/env_medieval_bridge.glb", "lat": 49.9, "lon": 14.8, "h": 0.068, "yaw": 55.0, "tint": Color(0.85, 0.80, 0.72), "use_rock": true},
-	{"path": "res://assets/models/env_kits/env_medieval_village.glb", "lat": 50.4, "lon": 13.6, "h": 0.068, "yaw": 20.0, "tint": Color(0.92, 0.86, 0.78), "use_ship": true},
-	{"path": "res://assets/models/env_kits/env_medieval_village.glb", "lat": 49.2, "lon": 17.5, "h": 0.068, "yaw": -50.0, "tint": Color(0.92, 0.86, 0.78), "use_ship": true},
-	# Caribbean Sea & Exploration
-	{"path": "res://assets/models/env_kits/env_pirate_fort.glb", "lat": 18.5, "lon": -72.3, "h": 0.098, "yaw": 15.0, "tint": Color(0.86, 0.78, 0.66), "use_rock": true},
-	{"path": "res://assets/models/env_kits/env_pirate_harbor.glb", "lat": 23.1, "lon": -82.3, "h": 0.080, "yaw": -35.0, "tint": Color(0.84, 0.72, 0.56), "use_ship": true},
-	# 1920s Chicago & Great Lakes
-	{"path": "res://assets/models/env_kits/env_chicago_tower.glb", "lat": 41.9, "lon": -87.6, "h": 0.130, "yaw": 0.0, "tint": Color(0.78, 0.76, 0.74), "use_rock": true},
-	{"path": "res://assets/models/env_kits/env_chicago_tower.glb", "lat": 41.6, "lon": -88.0, "h": 0.105, "yaw": 25.0, "tint": Color(0.76, 0.74, 0.72), "use_rock": true},
-	{"path": "res://assets/models/env_kits/env_chicago_rail_bridge.glb", "lat": 42.3, "lon": -87.8, "h": 0.072, "yaw": 48.0, "tint": Color(0.70, 0.66, 0.62), "use_rock": true},
+	# Ancient Egypt & Eastern Mediterranean
+	{"path": ENVKIT_DIR + "env_egypt_pyramid.glb", "lat": 29.9, "lon": 31.1, "h": 0.115, "yaw": 18.0, "tint": Color(0.96, 0.88, 0.68), "style": "desert"},
+	{"path": ENVKIT_DIR + "env_egypt_pyramid.glb", "lat": 29.2, "lon": 31.6, "h": 0.088, "yaw": 42.0, "tint": Color(0.94, 0.84, 0.64), "style": "desert"},
+	{"path": ENVKIT_DIR + "env_egypt_lighthouse.glb", "lat": 31.1, "lon": 29.9, "h": 0.110, "yaw": 10.0, "tint": Color(0.96, 0.90, 0.74), "style": "desert"},
+	{"path": ENVKIT_DIR + "env_egypt_temple.glb", "lat": 25.7, "lon": 32.6, "h": 0.090, "yaw": 25.0, "tint": Color(0.94, 0.84, 0.66), "style": "desert"},
+	{"path": DIORAMA_DIR + "globe_landmark_minaret_citadel.glb", "lat": 30.1, "lon": 31.4, "h": 0.095, "yaw": -20.0, "tint": Color(0.95, 0.87, 0.70), "style": "desert"},
+	{"path": DIORAMA_DIR + "globe_landmark_minaret_citadel.glb", "lat": 41.0, "lon": 29.0, "h": 0.098, "yaw": 15.0, "tint": Color(0.95, 0.88, 0.74), "style": "stone"},
+	# Italy, Rome & Greece
+	{"path": ENVKIT_DIR + "env_rome_colosseum.glb", "lat": 41.9, "lon": 12.6, "h": 0.095, "yaw": 15.0, "tint": Color(0.95, 0.89, 0.80), "style": "terracotta"},
+	{"path": ENVKIT_DIR + "env_rome_aqueduct.glb", "lat": 42.5, "lon": 12.9, "h": 0.075, "yaw": -25.0, "tint": Color(0.93, 0.87, 0.78), "style": "terracotta"},
+	{"path": ENVKIT_DIR + "env_rome_villa.glb", "lat": 43.7, "lon": 11.4, "h": 0.068, "yaw": 55.0, "tint": Color(0.94, 0.84, 0.74), "style": "terracotta"},
+	{"path": DIORAMA_DIR + "globe_landmark_renaissance_palace.glb", "lat": 45.4, "lon": 11.9, "h": 0.095, "yaw": -12.0, "tint": Color(0.96, 0.88, 0.78), "style": "terracotta"},
+	{"path": DIORAMA_DIR + "globe_landmark_acropolis.glb", "lat": 38.0, "lon": 23.6, "h": 0.088, "yaw": 22.0, "tint": Color(0.96, 0.92, 0.84), "style": "marble"},
+	# Central & Western Europe (Rich Architectural Variety)
+	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 50.1, "lon": 14.4, "h": 0.118, "yaw": 12.0, "tint": Color(0.92, 0.88, 0.82), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 49.9, "lon": 15.3, "h": 0.082, "yaw": -20.0, "tint": Color(0.94, 0.86, 0.78), "style": "terracotta"},
+	{"path": ENVKIT_DIR + "env_medieval_castle.glb", "lat": 48.8, "lon": 16.2, "h": 0.105, "yaw": -28.0, "tint": Color(0.88, 0.84, 0.78), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 48.8, "lon": 2.4, "h": 0.110, "yaw": 30.0, "tint": Color(0.92, 0.88, 0.82), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 49.4, "lon": 11.1, "h": 0.085, "yaw": 40.0, "tint": Color(0.94, 0.86, 0.78), "style": "terracotta"},
+	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 50.1, "lon": 19.9, "h": 0.085, "yaw": -15.0, "tint": Color(0.92, 0.86, 0.78), "style": "terracotta"},
+	{"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "lat": 47.5, "lon": 19.1, "h": 0.092, "yaw": 18.0, "tint": Color(0.90, 0.86, 0.78), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "lat": 50.4, "lon": 30.5, "h": 0.096, "yaw": -32.0, "tint": Color(0.90, 0.86, 0.78), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "lat": 52.3, "lon": 5.2, "h": 0.088, "yaw": 24.0, "tint": Color(0.94, 0.88, 0.78), "style": "terracotta"},
+	{"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "lat": 55.6, "lon": 9.8, "h": 0.084, "yaw": -18.0, "tint": Color(0.94, 0.88, 0.78), "style": "terracotta"},
+	{"path": ENVKIT_DIR + "env_medieval_bridge.glb", "lat": 51.5, "lon": -0.2, "h": 0.072, "yaw": 55.0, "tint": Color(0.88, 0.84, 0.78), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 40.4, "lon": -3.7, "h": 0.105, "yaw": 15.0, "tint": Color(0.92, 0.88, 0.80), "style": "stone"},
+	# Scandinavia (Strictly Inland Sweden & Norway)
+	{"path": DIORAMA_DIR + "globe_landmark_viking_stave.glb", "lat": 59.8, "lon": 16.5, "h": 0.094, "yaw": 18.0, "tint": Color(0.90, 0.82, 0.70), "style": "wood"},
+	{"path": DIORAMA_DIR + "globe_landmark_viking_stave.glb", "lat": 61.2, "lon": 9.5, "h": 0.090, "yaw": -28.0, "tint": Color(0.90, 0.82, 0.70), "style": "wood"},
+	# Caribbean Sea & 1920s America
+	{"path": ENVKIT_DIR + "env_pirate_fort.glb", "lat": 18.6, "lon": -72.3, "h": 0.098, "yaw": 15.0, "tint": Color(0.88, 0.80, 0.68), "style": "stone"},
+	{"path": ENVKIT_DIR + "env_pirate_harbor.glb", "lat": 23.0, "lon": -82.1, "h": 0.082, "yaw": -35.0, "tint": Color(0.88, 0.76, 0.62), "style": "wood"},
+	{"path": ENVKIT_DIR + "env_chicago_tower.glb", "lat": 41.9, "lon": -87.9, "h": 0.128, "yaw": 0.0, "tint": Color(0.80, 0.78, 0.76), "style": "stone"},
+	{"path": ENVKIT_DIR + "env_chicago_tower.glb", "lat": 41.5, "lon": -88.2, "h": 0.102, "yaw": 25.0, "tint": Color(0.78, 0.76, 0.74), "style": "stone"},
+	{"path": ENVKIT_DIR + "env_chicago_rail_bridge.glb", "lat": 42.3, "lon": -88.1, "h": 0.072, "yaw": 48.0, "tint": Color(0.72, 0.68, 0.64), "style": "stone"},
 ]
 
-# Mountain range spines: [lat0, lon0, lat1, lon1, count, height_scale]
+# Mountain range spines: [lat0, lon0, lat1, lon1, count, height_scale, archetype]
 const MOUNTAIN_RANGES: Array = [
-	[44.4, 7.0, 47.2, 15.2, 22, 0.072],   # Alps
-	[49.2, 18.8, 45.4, 25.6, 14, 0.068],  # Carpathians
-	[42.9, -1.8, 42.4, 3.0, 8, 0.066],    # Pyrenees
-	[31.0, -8.5, 36.2, 6.2, 16, 0.070],   # Atlas Mountains
-	[43.4, 40.0, 40.8, 48.5, 12, 0.076],  # Caucasus
-	[7.0, 36.5, 13.5, 39.8, 10, 0.070],   # Ethiopian Highlands
-	[28.0, 76.0, 35.5, 95.0, 26, 0.095],  # Himalayas & Tibetan Plateau
-	[52.0, 58.0, 66.0, 61.0, 12, 0.062],  # Urals
-	[36.0, -112.0, 58.0, -126.0, 18, 0.080], # Rockies
-	[-36.0, -70.0, -4.0, -76.0, 18, 0.082],  # Andes
-	[59.0, 5.5, 68.5, 17.5, 10, 0.064],   # Scandinavian Alps
+	[44.4, 7.0, 47.2, 15.2, 24, 0.072, "alpine"],    # Alps
+	[49.2, 18.8, 45.4, 25.6, 16, 0.068, "ridge"],     # Carpathians
+	[42.9, -1.8, 42.4, 3.0, 8, 0.066, "highland"],    # Pyrenees
+	[31.0, -8.5, 36.2, 6.2, 16, 0.070, "highland"],   # Atlas Mountains
+	[43.4, 40.0, 40.8, 48.5, 12, 0.076, "alpine"],    # Caucasus
+	[7.0, 36.5, 13.5, 39.8, 10, 0.070, "highland"],   # Ethiopian Highlands
+	[28.0, 76.0, 35.5, 95.0, 26, 0.096, "himalaya"],  # Himalayas & Tibetan Plateau
+	[52.0, 58.0, 66.0, 61.0, 14, 0.062, "highland"],  # Urals
+	[36.0, -112.0, 58.0, -126.0, 18, 0.080, "ridge"], # Rockies
+	[-36.0, -70.0, -4.0, -76.0, 18, 0.082, "himalaya"], # Andes
+	[60.2, 6.5, 68.0, 16.5, 12, 0.062, "highland"],   # Scandinavian Kjolen Range
 ]
 
-# Ocean shipping routes: [lat0, lon0, lat1, lon1, speed_hz, phase]
+const VOLCANO_SITES: Array = [
+	[40.8, 14.4, 0.074],   # Vesuvius
+	[37.7, 15.0, 0.078],   # Mount Etna
+	[-3.1, 37.3, 0.088],   # Kilimanjaro
+	[35.3, 138.7, 0.084],  # Mount Fuji
+]
+
+# Ocean shipping routes: [lat0, lon0, lat1, lon1, speed_hz, phase, kind]
 const SHIP_LANES: Array = [
-	[31.5, 29.5, 39.5, 14.5, 0.032, 0.10],   # Alexandria -> Rome
-	[36.5, 4.0, 35.8, -6.5, 0.028, 0.45],    # Western Med -> Gibraltar
-	[26.5, 34.8, 13.5, 42.5, 0.030, 0.72],   # Red Sea trade route
-	[24.5, -18.0, 18.5, -68.0, 0.024, 0.28], # Atlantic Crossing
-	[19.5, -80.0, 13.5, -62.5, 0.034, 0.60], # Caribbean Sea lane
+	[32.0, 29.0, 39.0, 15.2, 0.032, 0.12, "galley"],    # Alexandria -> Rome
+	[37.2, 4.2, 36.0, -5.8, 0.028, 0.45, "galley"],     # Western Med -> Gibraltar
+	[26.2, 35.0, 14.0, 42.2, 0.030, 0.72, "galley"],    # Red Sea trade route
+	[24.5, -18.5, 18.5, -67.5, 0.024, 0.28, "caravel"], # Atlantic Crossing
+	[19.5, -79.5, 13.8, -62.5, 0.034, 0.60, "caravel"], # Caribbean Sea lane
+	[55.2, 5.2, 57.5, 10.8, 0.026, 0.50, "caravel"],    # North Sea / Skagerrak
 ]
 
 var _planet_radius: float = 5.4
@@ -99,8 +120,9 @@ var _ship_count: int = 0
 var _cloud_puff_count: int = 0
 
 var _ships: Array[Dictionary] = []
-var _mesh_cache: Dictionary = {}  ## path -> { "mesh": Mesh, "aabb": AABB }
+var _mesh_cache: Dictionary = {}
 var _tex_cache: Dictionary = {}
+var _mats: Dictionary = {}
 
 
 func _acquire_krea_tex(res_path: String) -> Texture2D:
@@ -116,6 +138,79 @@ func _acquire_krea_tex(res_path: String) -> Texture2D:
 	if tex != null:
 		_tex_cache[res_path] = tex
 	return tex
+
+
+func _make_krea_mat(tex_path: String, tint: Color, roughness: float = 0.86, emission_boost: float = 0.08, vertex_tinted: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	if tex_path != "":
+		var tex := _acquire_krea_tex(tex_path)
+		if tex != null:
+			mat.albedo_texture = tex
+	mat.albedo_color = tint
+	mat.roughness = roughness
+	mat.metallic = 0.02
+	mat.vertex_color_use_as_albedo = vertex_tinted
+	mat.emission_enabled = true
+	mat.emission = tint * emission_boost
+	mat.emission_energy_multiplier = 0.30
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return mat
+
+
+func _init_materials() -> void:
+	_mats["foliage"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.92, 0.98, 0.82), 0.86, 0.12, true)
+	_mats["conifer"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.76, 0.90, 0.74), 0.88, 0.10, true)
+	_mats["palm"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.88, 0.98, 0.68), 0.84, 0.12, true)
+	_mats["trunk"] = _make_krea_mat(KREA_SHIP_TEX, Color(0.74, 0.60, 0.44), 0.90, 0.06, false)
+	_mats["mtn_rock"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.94, 0.90, 0.84), 0.92, 0.10, false)
+	_mats["mtn_snow"] = _make_krea_mat("", Color(0.95, 0.96, 0.98), 0.78, 0.14, false)
+	_mats["stone"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.90, 0.86, 0.80), 0.86, 0.10, false)
+	_mats["terracotta"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.94, 0.86, 0.78), 0.84, 0.12, false)
+	_mats["desert"] = _make_krea_mat(KREA_DESERT_TEX, Color(0.95, 0.85, 0.65), 0.92, 0.10, true)
+	_mats["marble"] = _make_krea_mat("", Color(0.94, 0.90, 0.82), 0.68, 0.12, false)
+	_mats["slate"] = _make_krea_mat("", Color(0.24, 0.28, 0.35), 0.74, 0.08, false)
+	_mats["sail"] = _make_krea_mat("", Color(0.96, 0.92, 0.82), 0.86, 0.14, false)
+	_mats["water"] = _make_krea_mat("", Color(0.14, 0.54, 0.64), 0.28, 0.10, false)
+	var gold_m := StandardMaterial3D.new()
+	gold_m.albedo_color = Color(0.92, 0.72, 0.24)
+	gold_m.metallic = 0.82
+	gold_m.roughness = 0.34
+	gold_m.emission_enabled = true
+	gold_m.emission = Color(0.84, 0.62, 0.18) * 0.25
+	_mats["gold"] = gold_m
+
+
+func _resolve_surface_mat(mesh_name: String, default_mat: Material) -> Material:
+	var n := mesh_name.to_lower()
+	if n.contains("snow"):
+		return _mats["mtn_snow"]
+	if n.contains("caldera") or n.contains("terracotta"):
+		return _mats["terracotta"]
+	if n.contains("palm") or n.contains("frond"):
+		return _mats["palm"]
+	if n.contains("conifer") or n.contains("pine"):
+		return _mats["conifer"]
+	if n.contains("canopy") or n.contains("bough") or n.contains("leaf") or n.contains("cypress") or n.contains("foliage"):
+		return _mats["foliage"]
+	if n.contains("trunk") or n.contains("stem") or n.contains("timber") or n.contains("wood") or n.contains("mast") or n.contains("hull"):
+		return _mats["trunk"]
+	if n.contains("sail"):
+		return _mats["sail"]
+	if n.contains("gold") or n.contains("ram"):
+		return _mats["gold"]
+	if n.contains("marble"):
+		return _mats["marble"]
+	if n.contains("slate"):
+		return _mats["slate"]
+	if n.contains("water"):
+		return _mats["water"]
+	if n.contains("desert") or n.contains("sand") or n.contains("mesa") or n.contains("strata") or n.contains("talus"):
+		return _mats["desert"]
+	if n.contains("mountain") or n.contains("rock"):
+		return _mats["mtn_rock"]
+	if n.contains("stone") or n.contains("tower") or n.contains("fortress"):
+		return _mats["stone"]
+	return default_mat
 
 
 func _instantiate_glb_root(res_path: String) -> Node3D:
@@ -144,8 +239,8 @@ func _collect_meshes(node: Node, rel_xf: Transform3D, out: Array[Dictionary]) ->
 		_collect_meshes(ch, xf, out)
 
 
-func _build_combined_mesh(res_path: String, foliage_mat: Material, trunk_mat: Material, rock_mat: Material, desert_mat: Material, smooth_normals: bool = false) -> Dictionary:
-	var cache_key := res_path + ("|combined_smooth" if smooth_normals else "|combined")
+func _build_combined_mesh(res_path: String, default_mat: Material, smooth_normals: bool = false, force_default_mat: bool = false) -> Dictionary:
+	var cache_key := res_path + ("|smooth" if smooth_normals else "|raw")
 	if _mesh_cache.has(cache_key):
 		return _mesh_cache[cache_key] as Dictionary
 	var scene_root := _instantiate_glb_root(res_path)
@@ -162,63 +257,26 @@ func _build_combined_mesh(res_path: String, foliage_mat: Material, trunk_mat: Ma
 
 	var combined := ArrayMesh.new()
 	var total_aabb := AABB()
-	var has_aabb := false
-	for item in items:
+	for i in range(items.size()):
+		var item := items[i]
 		var m := item["mesh"] as Mesh
 		var m_xf: Transform3D = item["xf"] as Transform3D
-		var m_name: String = str(item["name"]).to_lower()
-		var local_box := m_xf * m.get_aabb()
-		if not has_aabb:
-			total_aabb = local_box
-			has_aabb = true
-		else:
-			total_aabb = total_aabb.merge(local_box)
-
-		var target_mat: Material = rock_mat
-		if m_name.contains("trunk") or m_name.contains("stem") or m_name.contains("mast"):
-			target_mat = trunk_mat
-		elif m_name.contains("bough") or m_name.contains("canopy") or m_name.contains("leaf") or m_name.contains("palm") or m_name.contains("cypress") or m_name.contains("foliage"):
-			target_mat = foliage_mat
-		elif m_name.contains("sand") or m_name.contains("mesa") or m_name.contains("strata") or m_name.contains("talus"):
-			target_mat = desert_mat
-
+		var box := m_xf * m.get_aabb()
+		total_aabb = box if i == 0 else total_aabb.merge(box)
+		var mat := default_mat if force_default_mat else _resolve_surface_mat(str(item["name"]), default_mat)
 		for s_idx in range(m.get_surface_count()):
 			var surf_arr := m.surface_get_arrays(s_idx)
 			var st := SurfaceTool.new()
 			st.create_from_arrays(surf_arr)
 			if smooth_normals:
 				st.generate_normals()
-			st.set_material(target_mat)
+			st.set_material(mat)
 			st.commit(combined)
 
 	scene_root.free()
 	var info := {"mesh": combined, "aabb": total_aabb}
 	_mesh_cache[cache_key] = info
 	return info
-
-
-func _place_on_globe(lat_deg: float, lon_deg: float, radial_offset: float, scale_v: Vector3, yaw_deg: float = 0.0) -> Transform3D:
-	var unit_n := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
-	# GeographicLocator.get_tangent_basis returns X=East, Y=OutwardNormal, Z=South.
-	var rot_basis := GeographicLocator.get_tangent_basis(unit_n).rotated(unit_n, deg_to_rad(yaw_deg))
-	var scaled_basis := rot_basis.scaled_local(scale_v)
-	var pos := unit_n * (_planet_radius + radial_offset)
-	return Transform3D(scaled_basis, pos)
-
-
-func _make_krea_mat(tex_path: String, tint: Color, roughness: float = 0.86, emission_boost: float = 0.08) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	var tex := _acquire_krea_tex(tex_path)
-	if tex != null:
-		mat.albedo_texture = tex
-	mat.albedo_color = tint
-	mat.roughness = roughness
-	mat.metallic = 0.02
-	mat.emission_enabled = true
-	mat.emission = tint * emission_boost
-	mat.emission_energy_multiplier = 0.35
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	return mat
 
 
 func _load_mask_image() -> void:
@@ -257,11 +315,20 @@ func _sample_mask_pixel(lat_deg: float, lon_deg: float) -> Color:
 
 func _sample_terrain_altitude(lat_deg: float, lon_deg: float) -> float:
 	if _mask_img == null:
-		return 0.040
+		return 0.025
 	var c := _sample_mask_pixel(lat_deg, lon_deg)
 	if c.r < 0.45:
 		return 0.0
-	return 0.040 + pow(clampf(c.g, 0.0, 1.0), 0.88) * 0.240
+	var inland_t := clampf((c.r - 0.48) * 4.5, 0.0, 1.0)
+	return lerpf(0.004, 0.030, inland_t) + pow(clampf(c.g, 0.0, 1.0), 0.85) * 0.235
+
+
+func _place_on_globe(lat_deg: float, lon_deg: float, radial_offset: float, scale_v: Vector3, yaw_deg: float = 0.0) -> Transform3D:
+	var unit_n := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
+	var rot_basis := GeographicLocator.get_tangent_basis(unit_n).rotated(unit_n, deg_to_rad(yaw_deg))
+	var scaled_basis := rot_basis.scaled_local(scale_v)
+	var pos := unit_n * (_planet_radius + radial_offset)
+	return Transform3D(scaled_basis, pos)
 
 
 func setup(planet_radius: float = 5.4) -> void:
@@ -279,6 +346,7 @@ func setup(planet_radius: float = 5.4) -> void:
 	_ship_count = 0
 	_cloud_puff_count = 0
 
+	_init_materials()
 	_load_mask_image()
 
 	_landmarks_root = Node3D.new()
@@ -292,29 +360,25 @@ func setup(planet_radius: float = 5.4) -> void:
 	_build_hero_landmarks()
 	_build_mountain_ranges()
 	_build_continental_forests()
-	_build_desert_mesas()
+	_build_desert_formations()
 	_build_sailing_ships()
 	_build_3d_cloud_puffs()
 
 
-func _apply_krea_to_landmark(node: Node, krea_mat: Material, wood_mat: Material) -> void:
+func _apply_style_to_landmark(node: Node, primary_mat: Material) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var n_low := mi.name.to_lower()
-		# Preserve dark portals, golden capstones, green banners, and glowing crystals; enrich masonry/wood with Krea textures.
-		if n_low.contains("timber") or n_low.contains("wood") or n_low.contains("roof") or n_low.contains("mast") or n_low.contains("hull") or n_low.contains("ship") or n_low.contains("bridge") or n_low.contains("beam"):
-			mi.material_override = wood_mat
-		elif n_low.contains("void") or n_low.contains("portal") or n_low.contains("gold") or n_low.contains("flame") or n_low.contains("turquoise") or n_low.contains("banner") or n_low.contains("shield") or n_low.contains("water"):
+		if n_low.contains("void") or n_low.contains("portal") or n_low.contains("flame") or n_low.contains("turquoise") or n_low.contains("banner") or n_low.contains("shield") or n_low.contains("water"):
 			pass
 		else:
-			mi.material_override = krea_mat
+			mi.material_override = _resolve_surface_mat(n_low, primary_mat)
 	for ch in node.get_children():
-		_apply_krea_to_landmark(ch, krea_mat, wood_mat)
+		_apply_style_to_landmark(ch, primary_mat)
 
 
 func _build_hero_landmarks() -> void:
-	var wood_mat := _make_krea_mat(KREA_SHIP_TEX, Color(0.88, 0.78, 0.66), 0.84, 0.10)
 	for spec in LANDMARK_SPECS:
 		var path: String = str(spec["path"])
 		var scene_root := _instantiate_glb_root(path)
@@ -337,33 +401,31 @@ func _build_hero_landmarks() -> void:
 		var raw_h := maxf(0.1, total_aabb.size.y)
 		var norm_s := float(spec["h"]) / raw_h
 		var base_sink := -total_aabb.position.y * norm_s
-		var terrain_alt := maxf(0.040, _sample_terrain_altitude(float(spec["lat"]), float(spec["lon"])))
-		var radial_off := terrain_alt - 0.012 + base_sink
+		var terrain_alt := maxf(0.015, _sample_terrain_altitude(float(spec["lat"]), float(spec["lon"])))
+		var radial_off := terrain_alt - 0.010 + base_sink
 
-		var tex_p := KREA_ROCK_TEX
-		if bool(spec.get("use_desert", false)):
-			tex_p = KREA_DESERT_TEX
-		elif bool(spec.get("use_terracotta", false)):
-			tex_p = KREA_TERRACOTTA_TEX
-		elif bool(spec.get("use_ship", false)):
-			tex_p = KREA_SHIP_TEX
-		var krea_mat := _make_krea_mat(tex_p, spec["tint"] as Color, 0.84, 0.12)
-		_apply_krea_to_landmark(scene_root, krea_mat, wood_mat)
+		var st_key: String = str(spec.get("style", "stone"))
+		var primary_mat: Material = _mats.get(st_key, _mats["stone"]) as Material
+		_apply_style_to_landmark(scene_root, primary_mat)
 
 		scene_root.transform = _place_on_globe(float(spec["lat"]), float(spec["lon"]), radial_off, Vector3.ONE * norm_s, float(spec["yaw"]))
 		_landmarks_root.add_child(scene_root)
 		_landmark_count += 1
 
 
-func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Transform3D]) -> void:
+func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Transform3D], colors: Array[Color] = []) -> void:
 	if mesh == null or xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	if colors.size() == xforms.size():
+		mm.use_colors = true
 	mm.instance_count = xforms.size()
 	mm.mesh = mesh
 	for i in range(xforms.size()):
 		mm.set_instance_transform(i, xforms[i])
+		if colors.size() == xforms.size():
+			mm.set_instance_color(i, colors[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = group_name
 	mmi.multimesh = mm
@@ -372,18 +434,23 @@ func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Tra
 
 
 func _build_mountain_ranges() -> void:
-	var foliage_m := _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.86, 0.94, 0.78), 0.88, 0.10)
-	var trunk_m := _make_krea_mat(KREA_SHIP_TEX, Color(0.76, 0.62, 0.48), 0.90, 0.08)
-	var rock_m := _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.96, 0.92, 0.86), 0.90, 0.10)
-	var desert_m := _make_krea_mat(KREA_DESERT_TEX, Color(0.95, 0.84, 0.64), 0.92, 0.10)
-	var info := _build_combined_mesh("res://assets/models/env_kits/env_alpine_crag.glb", foliage_m, trunk_m, rock_m, desert_m)
-	if info.is_empty():
-		return
-	var mesh := info["mesh"] as Mesh
-	var aabb: AABB = info["aabb"] as AABB
-	var raw_h := maxf(0.1, aabb.size.y)
+	var rock_m := _mats["mtn_rock"] as Material
+	var m_paths := {
+		"alpine": [DIORAMA_DIR + "globe_mtn_alpine_spire.glb", DIORAMA_DIR + "globe_mtn_ridge_massif.glb"],
+		"ridge": [DIORAMA_DIR + "globe_mtn_ridge_massif.glb", DIORAMA_DIR + "globe_mtn_alpine_spire.glb"],
+		"himalaya": [DIORAMA_DIR + "globe_mtn_himalaya_horn.glb", DIORAMA_DIR + "globe_mtn_alpine_spire.glb"],
+		"highland": [DIORAMA_DIR + "globe_mtn_highland_crag.glb", DIORAMA_DIR + "globe_mtn_ridge_massif.glb"],
+		"volcano": [DIORAMA_DIR + "globe_mtn_volcanic_peak.glb"],
+	}
+	var buckets := {}
+	var infos := {}
+	for arch in m_paths.keys():
+		for p in m_paths[arch]:
+			if not infos.has(p):
+				infos[p] = _build_combined_mesh(p, rock_m)
+			if not buckets.has(p):
+				buckets[p] = [] as Array[Transform3D]
 
-	var xforms: Array[Transform3D] = []
 	for r_spec in MOUNTAIN_RANGES:
 		var lat0 := float(r_spec[0])
 		var lon0 := float(r_spec[1])
@@ -391,53 +458,94 @@ func _build_mountain_ranges() -> void:
 		var lon1 := float(r_spec[3])
 		var cnt := int(r_spec[4])
 		var base_h := float(r_spec[5])
+		var arch: String = str(r_spec[6])
+		var options: Array = m_paths[arch]
 		for i in range(cnt):
 			var t := float(i) / maxf(1.0, float(cnt - 1))
-			var lat := lerpf(lat0, lat1, t) + _rng.randf_range(-1.1, 1.1)
-			var lon := lerpf(lon0, lon1, t) + _rng.randf_range(-1.3, 1.3)
+			var lat := lerpf(lat0, lat1, t) + _rng.randf_range(-1.0, 1.0)
+			var lon := lerpf(lon0, lon1, t) + _rng.randf_range(-1.2, 1.2)
+			if _mask_img != null and _sample_mask_pixel(lat, lon).r < 0.50:
+				continue
+			var chosen_p: String = str(options[(i + _rng.randi_range(0, options.size() - 1)) % options.size()])
+			var info: Dictionary = infos.get(chosen_p, {}) as Dictionary
+			if info.is_empty():
+				continue
+			var aabb: AABB = info["aabb"] as AABB
+			var raw_h := maxf(0.1, aabb.size.y)
 			var bell := 0.72 + 0.48 * sin(t * PI)
 			var peak_h := base_h * bell * _rng.randf_range(0.84, 1.16)
 			var norm_s := peak_h / raw_h
-			var xz_s := norm_s * _rng.randf_range(0.92, 1.24)
+			var xz_s := norm_s * _rng.randf_range(0.95, 1.25)
 			var base_sink := -aabb.position.y * norm_s
-			var t_alt := maxf(0.045, _sample_terrain_altitude(lat, lon))
-			xforms.append(_place_on_globe(lat, lon, t_alt - 0.024 + base_sink, Vector3(xz_s, norm_s, xz_s), _rng.randf_range(0.0, 360.0)))
+			var t_alt := maxf(0.025, _sample_terrain_altitude(lat, lon))
+			(buckets[chosen_p] as Array[Transform3D]).append(
+				_place_on_globe(lat, lon, t_alt - 0.020 + base_sink, Vector3(xz_s, norm_s, xz_s), _rng.randf_range(0.0, 360.0))
+			)
 
-	_populate_multimesh_group("MountainRanges3D_MM", mesh, xforms)
-	_mountain_count = xforms.size()
+	var v_path: String = DIORAMA_DIR + "globe_mtn_volcanic_peak.glb"
+	var v_info: Dictionary = infos.get(v_path, {}) as Dictionary
+	if not v_info.is_empty():
+		var v_aabb: AABB = v_info["aabb"] as AABB
+		var v_rh := maxf(0.1, v_aabb.size.y)
+		for vs in VOLCANO_SITES:
+			var norm_s := float(vs[2]) / v_rh
+			var t_alt := maxf(0.025, _sample_terrain_altitude(float(vs[0]), float(vs[1])))
+			(buckets[v_path] as Array[Transform3D]).append(
+				_place_on_globe(float(vs[0]), float(vs[1]), t_alt - 0.015 + (-v_aabb.position.y * norm_s), Vector3.ONE * norm_s, _rng.randf_range(0.0, 360.0))
+			)
+
+	var total_mtns := 0
+	var b_idx := 0
+	for p in buckets.keys():
+		var xfs: Array[Transform3D] = buckets[p] as Array[Transform3D]
+		var info: Dictionary = infos.get(p, {}) as Dictionary
+		if not xfs.is_empty() and not info.is_empty():
+			_populate_multimesh_group("MountainVariant_%d_MM" % b_idx, info["mesh"] as Mesh, xfs)
+			total_mtns += xfs.size()
+			b_idx += 1
+	_mountain_count = total_mtns
 
 
 func _build_continental_forests() -> void:
-	var boreals_mat := _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.82, 0.94, 0.78), 0.88, 0.12)
-	var oak_mat := _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.92, 0.96, 0.74), 0.88, 0.12)
-	var palm_mat := _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.88, 0.96, 0.72), 0.86, 0.14)
-	var trunk_mat := _make_krea_mat(KREA_SHIP_TEX, Color(0.68, 0.54, 0.38), 0.90, 0.08)
-	var rock_m := _make_krea_mat(KREA_ROCK_TEX, Color(0.90, 0.88, 0.84), 0.90, 0.08)
-	var desert_m := _make_krea_mat(KREA_DESERT_TEX, Color(0.95, 0.84, 0.64), 0.92, 0.10)
+	var foliage_m := _mats["foliage"] as Material
+	var grove_defs := {
+		"broad_a": DIORAMA_DIR + "globe_forest_broadleaf_dense_a.glb",
+		"broad_b": DIORAMA_DIR + "globe_forest_broadleaf_dense_b.glb",
+		"pine_a": DIORAMA_DIR + "globe_forest_conifer_alpine_a.glb",
+		"taiga_b": DIORAMA_DIR + "globe_forest_conifer_taiga_b.glb",
+		"med": DIORAMA_DIR + "globe_forest_mediterranean_grove.glb",
+		"palm": DIORAMA_DIR + "globe_forest_palm_oasis.glb",
+	}
+	var infos := {}
+	var xfs_by_key := {}
+	var cols_by_key := {}
+	for k in grove_defs.keys():
+		infos[k] = _build_combined_mesh(grove_defs[k], foliage_m)
+		xfs_by_key[k] = [] as Array[Transform3D]
+		cols_by_key[k] = [] as Array[Color]
 
-	var pine_info := _build_combined_mesh("res://assets/models/env_kits/env_bohemia_pine.glb", boreals_mat, trunk_mat, boreals_mat, desert_m)
-	var oak_info := _build_combined_mesh("res://assets/models/env_kits/env_bohemia_oak.glb", oak_mat, trunk_mat, oak_mat, desert_m)
-	var palm_info := _build_combined_mesh("res://assets/models/env_kits/env_palm_tree.glb", palm_mat, trunk_mat, palm_mat, desert_m)
-	var cyp_info := _build_combined_mesh("res://assets/models/env_kits/env_cypress_tree.glb", boreals_mat, trunk_mat, rock_m, desert_m)
-
-	var pine_xf: Array[Transform3D] = []
-	var oak_xf: Array[Transform3D] = []
-	var palm_xf: Array[Transform3D] = []
-	var cyp_xf: Array[Transform3D] = []
-
-	# Forest biome clusters: [center_lat, center_lon, lat_rad, lon_rad, count, kind]
+	# Dense overlapping forest zones across Europe, Scandinavia, Eurasia & Americas
+	# [clat, clon, rlat, rlon, count, kinds_arr, target_h]
 	var zones := [
-		[49.6, 14.8, 3.2, 5.2, 46, "oak"],   # Bohemia & Central Europe
-		[47.8, 10.5, 2.2, 4.0, 34, "pine"],  # Alpine Foothills / Bavaria
-		[50.2, 21.5, 3.0, 5.5, 30, "oak"],   # Poland & Carpathian basin
-		[61.5, 16.0, 4.5, 8.5, 42, "pine"],  # Scandinavia
-		[57.0, 46.0, 5.0, 14.0, 38, "pine"], # Taiga / Northern Eurasia
-		[42.2, 12.6, 2.2, 2.2, 28, "cyp"],   # Italian Peninsula Cypress
-		[38.5, 22.8, 1.8, 2.0, 18, "cyp"],   # Greece Cypress
-		[28.2, 31.0, 3.0, 0.9, 32, "palm"],  # Nile Valley Palms
-		[19.2, -73.0, 3.2, 7.5, 32, "palm"], # Caribbean Islands
-		[-3.0, -60.0, 5.5, 10.0, 36, "oak"], # Amazon Basin
-		[45.5, -84.0, 4.0, 8.0, 30, "pine"], # Great Lakes / North America
+		# Dense Continuous Bohemian & Central European Forest Belts
+		[49.7, 14.8, 1.4, 2.4, 58, ["broad_a", "broad_b", "pine_a"], 0.080], # Bohemia Ring (Sumava/Krusne/Vysocina)
+		[48.2, 10.6, 1.5, 2.8, 52, ["pine_a", "broad_a", "broad_b"], 0.082], # Bavaria / Black Forest / Alpine Foothills
+		[47.8, 21.8, 2.2, 3.8, 48, ["broad_b", "pine_a", "broad_a"], 0.078], # Carpathians & Hungary/Slovakia
+		[51.4, 15.2, 2.2, 5.2, 56, ["broad_a", "broad_b", "pine_a"], 0.076], # Germany & Poland Woodlands
+		[48.2, 3.8, 2.4, 4.2, 42, ["broad_a", "broad_b"], 0.074],           # France / Ardennes
+		# Sweden, Norway & Finland — Strictly Inland Boreal Taiga
+		[61.5, 16.5, 4.2, 6.0, 68, ["taiga_b", "pine_a"], 0.084],           # Dense Sweden & Norway Boreal Forest
+		[63.2, 25.5, 3.0, 4.5, 38, ["taiga_b", "pine_a"], 0.080],           # Finland Lakelands Taiga
+		# Northern Eurasia Taiga
+		[57.5, 46.0, 4.8, 14.0, 48, ["taiga_b", "pine_a"], 0.080],
+		# Mediterranean Italy & Greece Groves
+		[42.4, 12.6, 1.9, 1.8, 24, ["med", "broad_a"], 0.070],
+		[38.5, 22.4, 1.5, 1.8, 18, ["med"], 0.068],
+		# Nile, Caribbean, Amazon & Great Lakes
+		[28.2, 31.1, 2.8, 0.8, 26, ["palm"], 0.072],
+		[19.2, -73.0, 2.8, 6.8, 26, ["palm"], 0.074],
+		[-3.0, -60.0, 5.5, 10.0, 44, ["broad_b", "palm"], 0.082],
+		[45.6, -84.0, 3.8, 7.5, 36, ["pine_a", "broad_a", "taiga_b"], 0.080],
 	]
 
 	for z in zones:
@@ -446,143 +554,136 @@ func _build_continental_forests() -> void:
 		var rlat := float(z[2])
 		var rlon := float(z[3])
 		var cnt := int(z[4])
-		var kind: String = str(z[5])
+		var kinds: Array = z[5] as Array
+		var base_h := float(z[6])
 
-		var chosen_info: Dictionary = pine_info
-		var target_arr := pine_xf
-		var target_h := 0.064
-		if kind == "oak":
-			chosen_info = oak_info
-			target_arr = oak_xf
-			target_h = 0.060
-		elif kind == "palm":
-			chosen_info = palm_info
-			target_arr = palm_xf
-			target_h = 0.066
-		elif kind == "cyp":
-			chosen_info = cyp_info
-			target_arr = cyp_xf
-			target_h = 0.064
-
-		if chosen_info.is_empty():
-			continue
-		var aabb: AABB = chosen_info["aabb"] as AABB
-		var raw_h := maxf(0.1, aabb.size.y)
-
-		for _i in range(cnt):
+		for i in range(cnt):
 			var lat := clat
 			var lon := clon
-			var found_land := false
-			for _try in range(4):
+			var found_inland := false
+			for _try in range(6):
 				lat = clat + _rng.randf_range(-rlat, rlat)
 				lon = clon + _rng.randf_range(-rlon, rlon)
-				if _mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.45:
-					found_land = true
+				# Require r >= 0.58 so Baltic/Swedish fjords & coastlines remain crisp & tree-free
+				if _mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.58:
+					found_inland = true
 					break
-			if not found_land:
+			if not found_inland:
 				continue
-			var h := target_h * _rng.randf_range(0.82, 1.24)
+
+			var kind: String = str(kinds[(i + _rng.randi_range(0, kinds.size() - 1)) % kinds.size()])
+			var info: Dictionary = infos.get(kind, {}) as Dictionary
+			if info.is_empty():
+				continue
+			var aabb: AABB = info["aabb"] as AABB
+			var raw_h := maxf(0.1, aabb.size.y)
+			var h := base_h * _rng.randf_range(0.84, 1.20)
 			var norm_s := h / raw_h
+			var xz_s := norm_s * _rng.randf_range(1.12, 1.38) # Wide footprint overlaps neighboring groves
 			var base_sink := -aabb.position.y * norm_s
-			var t_alt := maxf(0.040, _sample_terrain_altitude(lat, lon))
-			target_arr.append(_place_on_globe(lat, lon, t_alt - 0.010 + base_sink, Vector3.ONE * norm_s, _rng.randf_range(0.0, 360.0)))
+			var t_alt := maxf(0.015, _sample_terrain_altitude(lat, lon))
+			(xfs_by_key[kind] as Array[Transform3D]).append(
+				_place_on_globe(lat, lon, t_alt - 0.010 + base_sink, Vector3(xz_s, norm_s, xz_s), _rng.randf_range(0.0, 360.0))
+			)
+			# Subtle organic seasonal canopy tint per grove
+			var shade := Color(
+				_rng.randf_range(0.82, 1.08),
+				_rng.randf_range(0.88, 1.06),
+				_rng.randf_range(0.76, 0.98)
+			)
+			(cols_by_key[kind] as Array[Color]).append(shade)
 
-	if not pine_info.is_empty():
-		_populate_multimesh_group("ForestPines3D_MM", pine_info["mesh"] as Mesh, pine_xf)
-	if not oak_info.is_empty():
-		_populate_multimesh_group("ForestOaks3D_MM", oak_info["mesh"] as Mesh, oak_xf)
-	if not palm_info.is_empty():
-		_populate_multimesh_group("ForestPalms3D_MM", palm_info["mesh"] as Mesh, palm_xf)
-	if not cyp_info.is_empty():
-		_populate_multimesh_group("ForestCypress3D_MM", cyp_info["mesh"] as Mesh, cyp_xf)
+	var total_groves := 0
+	for k in grove_defs.keys():
+		var info: Dictionary = infos.get(k, {}) as Dictionary
+		var xfs: Array[Transform3D] = xfs_by_key[k] as Array[Transform3D]
+		var cols: Array[Color] = cols_by_key[k] as Array[Color]
+		if not info.is_empty() and not xfs.is_empty():
+			_populate_multimesh_group("ForestGrove_%s_MM" % k, info["mesh"] as Mesh, xfs, cols)
+			total_groves += xfs.size()
+	_tree_count = total_groves
 
-	_tree_count = pine_xf.size() + oak_xf.size() + palm_xf.size() + cyp_xf.size()
 
+func _build_desert_formations() -> void:
+	var desert_m := _mats["desert"] as Material
+	var d_defs := {
+		"dune": DIORAMA_DIR + "globe_desert_dune_crescent.glb",
+		"butte": DIORAMA_DIR + "globe_desert_canyon_butte.glb",
+		"arch": DIORAMA_DIR + "globe_desert_rock_arch.glb",
+		"oasis": DIORAMA_DIR + "globe_desert_oasis_palms.glb",
+	}
+	var infos := {}
+	var xfs_by_k := {}
+	for k in d_defs.keys():
+		infos[k] = _build_combined_mesh(d_defs[k], desert_m)
+		xfs_by_k[k] = [] as Array[Transform3D]
 
-func _build_desert_mesas() -> void:
-	var desert_mat := _make_krea_mat(KREA_DESERT_TEX, Color(0.95, 0.84, 0.64), 0.92, 0.12)
-	var rock_mat := _make_krea_mat(KREA_ROCK_TEX, Color(0.88, 0.78, 0.64), 0.92, 0.10)
-	var trunk_mat := _make_krea_mat(KREA_SHIP_TEX, Color(0.76, 0.62, 0.48), 0.90, 0.08)
-	var info := _build_combined_mesh("res://assets/models/env_kits/env_sandstone_mesa.glb", desert_mat, trunk_mat, desert_mat, desert_mat)
-	if info.is_empty():
-		return
-	var mesh := info["mesh"] as Mesh
-	var aabb: AABB = info["aabb"] as AABB
-	var raw_h := maxf(0.1, aabb.size.y)
-
-	var xforms: Array[Transform3D] = []
 	var desert_boxes := [
-		[22.5, 14.0, 7.5, 18.0, 32],  # Sahara
-		[24.0, 44.0, 5.5, 8.5, 16],   # Arabian Desert
-		[35.5, -109.0, 4.0, 5.5, 12], # Sonoran / Southwest US
+		[22.5, 14.0, 7.2, 17.5, 42, ["dune", "dune", "butte", "arch", "oasis"]], # Sahara
+		[24.0, 44.0, 5.0, 8.0, 18, ["dune", "butte", "arch"]],                  # Arabian Desert
+		[35.5, -109.0, 3.8, 5.2, 14, ["butte", "arch"]],                        # Sonoran / Southwest US
 	]
 	for b in desert_boxes:
-		for _i in range(int(b[4])):
+		var kinds: Array = b[5] as Array
+		for i in range(int(b[4])):
 			var lat := float(b[0])
 			var lon := float(b[1])
-			var found_land := false
-			for _try in range(4):
+			var found_inland := false
+			for _try in range(6):
 				lat = float(b[0]) + _rng.randf_range(-float(b[2]), float(b[2]))
 				lon = float(b[1]) + _rng.randf_range(-float(b[3]), float(b[3]))
-				if _mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.45:
-					found_land = true
+				if _mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.56:
+					found_inland = true
 					break
-			if not found_land:
+			if not found_inland:
 				continue
-			var norm_s := _rng.randf_range(0.038, 0.060) / raw_h
-			var base_sink := -aabb.position.y * norm_s * 0.75
-			var t_alt := maxf(0.040, _sample_terrain_altitude(lat, lon))
-			xforms.append(_place_on_globe(lat, lon, t_alt - 0.016 + base_sink, Vector3(norm_s * 1.38, norm_s * 0.75, norm_s * 1.38), _rng.randf_range(0.0, 360.0)))
+			var k: String = str(kinds[i % kinds.size()])
+			var info: Dictionary = infos.get(k, {}) as Dictionary
+			if info.is_empty():
+				continue
+			var aabb: AABB = info["aabb"] as AABB
+			var raw_h := maxf(0.1, aabb.size.y)
+			var norm_s := _rng.randf_range(0.042, 0.068) / raw_h
+			var base_sink := -aabb.position.y * norm_s * 0.78
+			var t_alt := maxf(0.020, _sample_terrain_altitude(lat, lon))
+			(xfs_by_k[k] as Array[Transform3D]).append(
+				_place_on_globe(lat, lon, t_alt - 0.014 + base_sink, Vector3(norm_s * 1.30, norm_s * 0.78, norm_s * 1.30), _rng.randf_range(0.0, 360.0))
+			)
 
-	_populate_multimesh_group("DesertMesas3D_MM", mesh, xforms)
-	_mesa_count = xforms.size()
-
-
-func _build_caravel_node(hull_mat: Material, sail_mat: Material) -> Node3D:
-	var ship := Node3D.new()
-	var hull := MeshInstance3D.new()
-	var hull_m := PrismMesh.new()
-	hull_m.size = Vector3(0.026, 0.018, 0.068)
-	hull.mesh = hull_m
-	hull.material_override = hull_mat
-	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	hull.rotation_degrees = Vector3(180.0, 0.0, 0.0)
-	hull.position = Vector3(0.0, 0.009, 0.0)
-	ship.add_child(hull)
-
-	var mast := MeshInstance3D.new()
-	var mast_m := CylinderMesh.new()
-	mast_m.top_radius = 0.002
-	mast_m.bottom_radius = 0.003
-	mast_m.height = 0.056
-	mast.mesh = mast_m
-	mast.material_override = hull_mat
-	mast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mast.position = Vector3(0.0, 0.032, 0.0)
-	ship.add_child(mast)
-
-	var sail := MeshInstance3D.new()
-	var sail_m := BoxMesh.new()
-	sail_m.size = Vector3(0.042, 0.032, 0.004)
-	sail.mesh = sail_m
-	sail.material_override = sail_mat
-	sail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	sail.position = Vector3(0.0, 0.040, 0.004)
-	ship.add_child(sail)
-	return ship
+	var total_deserts := 0
+	for k in d_defs.keys():
+		var info: Dictionary = infos.get(k, {}) as Dictionary
+		var xfs: Array[Transform3D] = xfs_by_k[k] as Array[Transform3D]
+		if not info.is_empty() and not xfs.is_empty():
+			_populate_multimesh_group("DesertForm_%s_MM" % k, info["mesh"] as Mesh, xfs)
+			total_deserts += xfs.size()
+	_mesa_count = total_deserts
 
 
 func _build_sailing_ships() -> void:
-	var hull_mat := _make_krea_mat(KREA_SHIP_TEX, Color(0.74, 0.56, 0.36), 0.78, 0.15)
-	var sail_mat := _make_krea_mat(KREA_SHIP_TEX, Color(0.98, 0.94, 0.84), 0.84, 0.22)
-
+	var wood_m := _mats["trunk"] as Material
 	for i in range(SHIP_LANES.size()):
 		var lane = SHIP_LANES[i]
-		var ship := _build_caravel_node(hull_mat, sail_mat)
-		ship.name = "SailingCaravel_%d" % i
+		var kind: String = str(lane[6])
+		var path := DIORAMA_DIR + ("globe_ship_galley.glb" if kind == "galley" else "globe_ship_caravel.glb")
+		var ship := _instantiate_glb_root(path)
+		if ship == null:
+			continue
+		var items: Array[Dictionary] = []
+		for ch in ship.get_children():
+			_collect_meshes(ch, Transform3D.IDENTITY, items)
+		var total_aabb := AABB()
+		for j in range(items.size()):
+			var box: AABB = (items[j]["xf"] as Transform3D) * (items[j]["mesh"] as Mesh).get_aabb()
+			total_aabb = box if j == 0 else total_aabb.merge(box)
+		var norm_s := 0.065 / maxf(0.1, total_aabb.size.y)
+		_apply_style_to_landmark(ship, wood_m)
+		ship.name = "SailingVessel_%d" % i
 		_ships_root.add_child(ship)
 		_ships.append({
 			"node": ship,
+			"scale": norm_s,
+			"base_sink": -total_aabb.position.y * norm_s,
 			"lat0": float(lane[0]),
 			"lon0": float(lane[1]),
 			"lat1": float(lane[2]),
@@ -599,7 +700,7 @@ func _build_3d_cloud_puffs() -> void:
 	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	cloud_mat.albedo_color = Color(0.98, 0.95, 0.89, 0.66)
+	cloud_mat.albedo_color = Color(0.98, 0.95, 0.89, 0.64)
 	cloud_mat.roughness = 0.96
 	cloud_mat.metallic = 0.0
 	cloud_mat.emission_enabled = true
@@ -610,7 +711,7 @@ func _build_3d_cloud_puffs() -> void:
 	var per_variant := 16
 	for v_idx in range(BLENDER_CLOUD_PATHS.size()):
 		var c_path := BLENDER_CLOUD_PATHS[v_idx]
-		var c_info := _build_combined_mesh(c_path, cloud_mat, cloud_mat, cloud_mat, cloud_mat, true)
+		var c_info := _build_combined_mesh(c_path, cloud_mat, true, true)
 		if c_info.is_empty():
 			continue
 		var c_mesh := c_info["mesh"] as Mesh
@@ -619,8 +720,17 @@ func _build_3d_cloud_puffs() -> void:
 
 		var xforms: Array[Transform3D] = []
 		for _i in range(per_variant):
-			var lat := _rng.randf_range(-56.0, 56.0)
-			var lon := _rng.randf_range(-180.0, 180.0)
+			var lat := 0.0
+			var lon := 0.0
+			for _try in range(6):
+				lat = _rng.randf_range(-56.0, 56.0)
+				lon = _rng.randf_range(-180.0, 180.0)
+				# Keep primary European/Mediterranean/Egypt hero landmarks unobstructed
+				var d_boh := Vector2(lat - 50.1, lon - 14.4).length()
+				var d_rom := Vector2(lat - 41.9, lon - 12.5).length()
+				var d_egy := Vector2(lat - 26.8, lon - 30.8).length()
+				if d_boh > 8.0 and d_rom > 7.0 and d_egy > 8.0:
+					break
 			var alt := _rng.randf_range(0.36, 0.45)
 			var target_w := _rng.randf_range(0.28, 0.48)
 			var norm_s := target_w / raw_span
@@ -674,8 +784,11 @@ func step(delta: float) -> void:
 			fwd_vec = fwd_vec.normalized()
 		var right_vec := fwd_vec.cross(n_pos).normalized()
 		var ship_node := s["node"] as Node3D
+		var sc: float = float(s.get("scale", 0.05))
+		var bs: float = float(s.get("base_sink", 0.0))
 		if is_instance_valid(ship_node):
-			ship_node.transform = Transform3D(Basis(right_vec, n_pos, fwd_vec).orthonormalized(), n_pos * (_planet_radius + 0.008))
+			var b := Basis(-right_vec, n_pos, -fwd_vec).orthonormalized().scaled_local(Vector3.ONE * sc)
+			ship_node.transform = Transform3D(b, n_pos * (_planet_radius - 0.002 + bs))
 
 
 func get_diorama_telemetry() -> Dictionary:
