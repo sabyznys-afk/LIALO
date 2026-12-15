@@ -20,6 +20,8 @@ from PIL import Image, ImageFilter
 RAW_DIR = Path(r"D:\AI_PRODUCTION\LIALO\KREA_PLANET")
 OUT_DIR = Path(__file__).resolve().parents[1] / "assets" / "maps" / "krea_planet"
 
+WALLS_DIR = Path(r"D:\AI_PRODUCTION\KREA\GENERATED\walls")
+
 BIOME_TARGETS = [
     ("krea_01_mountains_raw.png", "krea_biome_mountains_alps.png"),
     ("krea_02_desert_raw.png", "krea_biome_desert_sahara.png"),
@@ -29,6 +31,10 @@ BIOME_TARGETS = [
     ("krea_celestial_moon_raw.png", "krea_celestial_moon.png"),
     ("krea_celestial_sun_raw.png", "krea_celestial_sun.png"),
     ("krea_celestial_gas_giant_raw.png", "krea_celestial_gas_giant.png"),
+    ("krea_prop_foliage_canopy_raw.png", "krea_prop_foliage_canopy.png"),
+    (str(WALLS_DIR / "wall_11_stoneblock_weathered_nb3.png"), "krea_prop_alpine_rock.png"),
+    (str(WALLS_DIR / "wall_12_timberpanel_weathered_nb3.png"), "krea_prop_galleon_wood.png"),
+    (str(WALLS_DIR / "wall_07_terracotta_weathered_nb3.png"), "krea_prop_terracotta_masonry.png"),
 ]
 
 
@@ -126,10 +132,73 @@ def process_space_nebula_equirect(src_path: Path, dst_path: Path) -> None:
     Image.fromarray(np.clip(out * 255.0, 0, 255).astype(np.uint8), "RGB").save(dst_path, optimize=True)
 
 
+def build_terrain_detail_normal_map() -> None:
+    """Derive a seamless 1024x1024 tangent-space 3D normal map from Krea mountain & dune reliefs."""
+    m_path = OUT_DIR / "krea_biome_mountains_alps.png"
+    d_path = OUT_DIR / "krea_biome_desert_sahara.png"
+    if not m_path.exists() or not d_path.exists():
+        return
+    m_arr = np.asarray(Image.open(m_path).convert("L"), dtype=np.float32) / 255.0
+    d_arr = np.asarray(Image.open(d_path).convert("L"), dtype=np.float32) / 255.0
+    h_field = m_arr * 0.62 + d_arr * 0.38
+    # Periodic Sobel gradients so tangent normal map tiles with zero seam
+    gx = (np.roll(h_field, -1, axis=1) - np.roll(h_field, 1, axis=1)) * 4.2
+    gy = (np.roll(h_field, -1, axis=0) - np.roll(h_field, 1, axis=0)) * 4.2
+    nz = np.ones_like(h_field)
+    inv_len = 1.0 / np.sqrt(gx * gx + gy * gy + nz * nz)
+    nx = (-gx * inv_len) * 0.5 + 0.5
+    ny = (-gy * inv_len) * 0.5 + 0.5
+    nz_enc = (nz * inv_len) * 0.5 + 0.5
+    norm_rgb = np.stack([nx, ny, nz_enc], axis=-1)
+    norm_path = OUT_DIR / "krea_terrain_detail_normal.png"
+    Image.fromarray(np.clip(norm_rgb * 255.0, 0, 255).astype(np.uint8), "RGB").save(norm_path, optimize=True)
+    print(f"[krea_proc] Wrote {norm_path.name} ({norm_path.stat().st_size // 1024} KB)")
+
+
+def build_krea_usage_contact_sheet() -> None:
+    """Generate a visual contact sheet documenting every Krea texture used on the 3D globe."""
+    from PIL import ImageDraw
+    entries = [
+        ("krea_biome_mountains_alps.png", "Biomes: Alps / Ranges + Normals"),
+        ("krea_biome_desert_sahara.png", "Biomes: Sahara + Pyramids + Mesas"),
+        ("krea_biome_forest_europe.png", "Biomes: Forests & Plains"),
+        ("krea_biome_ocean_bathymetry.png", "Oceans: Deep Bathymetry"),
+        ("krea_biome_polar_tundra.png", "Polar: Arctic & Antarctica Ice"),
+        ("krea_clouds_volumetric.png", "Atmosphere: Cloud Shell & Shadows"),
+        ("krea_space_nebula_sky.png", "Skybox: Deep Space Nebula"),
+        ("krea_celestial_moon.png", "3D Celestial: Distant Moon"),
+        ("krea_celestial_sun.png", "3D Celestial: Visible 3D Sun"),
+        ("krea_celestial_gas_giant.png", "3D Celestial: Ringed Planetoid"),
+        ("krea_prop_foliage_canopy.png", "3D Forests: Pine / Oak / Palm / Cypress"),
+        ("krea_prop_alpine_rock.png", "3D Castles & Masonry: Stone Blocks"),
+        ("krea_prop_galleon_wood.png", "3D Ships & Harbors: Oak Planks"),
+        ("krea_prop_terracotta_masonry.png", "3D Rome Landmarks: Terracotta Brick"),
+        ("krea_terrain_detail_normal.png", "Derived 3D Normal Map (Relief)"),
+    ]
+    cols, rows = 4, 4
+    cell_w, cell_h = 340, 260
+    sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (20, 15, 11))
+    draw = ImageDraw.Draw(sheet)
+    for idx, (fname, label) in enumerate(entries):
+        p = OUT_DIR / fname
+        if not p.exists():
+            continue
+        r, c = divmod(idx, cols)
+        x0, y0 = c * cell_w + 14, r * cell_h + 12
+        im = Image.open(p).convert("RGB").resize((312, 204), Image.Resampling.LANCZOS)
+        sheet.paste(im, (x0, y0))
+        draw.rectangle([x0 - 1, y0 - 1, x0 + 312, y0 + 204], outline=(214, 168, 76), width=2)
+        draw.text((x0 + 4, y0 + 212), f"{idx + 1}. {label}", fill=(242, 224, 180))
+    sheet_path = OUT_DIR.parents[2] / "reports" / "premium_3d_planet" / "00_krea_assets_used_sheet.png"
+    sheet_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(sheet_path, optimize=True)
+    print(f"[krea_proc] Wrote contact sheet -> {sheet_path}")
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for raw_name, out_name in BIOME_TARGETS:
-        src = RAW_DIR / raw_name
+        src = Path(raw_name) if Path(raw_name).is_absolute() else (RAW_DIR / raw_name)
         dst = OUT_DIR / out_name
         if not src.exists():
             print(f"[krea_proc] Skipping absent optional raw asset: {src.name}")
@@ -149,6 +218,9 @@ def main() -> int:
     if neb_src.exists():
         process_space_nebula_equirect(neb_src, neb_dst)
         print(f"[krea_proc] Wrote {neb_dst.name} ({neb_dst.stat().st_size // 1024} KB)")
+
+    build_terrain_detail_normal_map()
+    build_krea_usage_contact_sheet()
     return 0
 
 

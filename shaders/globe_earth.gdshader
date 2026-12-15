@@ -6,8 +6,8 @@ uniform sampler2D mask_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float time_sec = 0.0;
-uniform float relief_height = 0.088;
-uniform float normal_depth = 1.05;
+uniform float relief_height = 0.165;
+uniform float normal_depth = 1.55;
 uniform float cloud_shadow_strength = 0.22;
 uniform float cam_altitude = 3.0;
 uniform float solar_pulse = 1.0;
@@ -32,6 +32,8 @@ uniform sampler2D krea_ocean_tex : source_color, filter_linear_mipmap_anisotropi
 uniform sampler2D krea_polar_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D krea_clouds_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float krea_enabled = 0.0;
+uniform sampler2D krea_detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float krea_normal_enabled = 0.0;
 
 varying vec3 v_local_pos;
 
@@ -135,8 +137,21 @@ void fragment() {
 	float moisture = tex_mask.a;
 
 	float zoom_detail = clamp(1.0 - (cam_altitude - 1.2) / 5.5, 0.0, 1.0);
+	float polar_uv_w = smoothstep(0.70, 0.90, abs(n.y));
+	vec2 uv_eq = vec2(frag_uv.x * 16.0, frag_uv.y * 8.0);
+	vec2 uv_eq_dx = uv_dx * vec2(16.0, 8.0);
+	vec2 uv_eq_dy = uv_dy * vec2(16.0, 8.0);
+	vec2 uv_pol = n.xz * 3.8 + vec2(0.5);
+	if (krea_normal_enabled > 0.5) {
+		vec3 kn_mac = mix(textureGrad(krea_detail_normal_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_detail_normal_tex, uv_pol).rgb, polar_uv_w);
+		vec3 kn_mic = textureGrad(krea_detail_normal_tex, uv_eq * 2.5, uv_eq_dx * 2.5, uv_eq_dy * 2.5).rgb;
+		vec3 kn_mix = mix(kn_mac, kn_mic, 0.35 * zoom_detail);
+		vec3 n_base = normalize(tex_norm * 2.0 - vec3(1.0));
+		vec3 n_krea = normalize(kn_mix * 2.0 - vec3(1.0));
+		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.85), 0.72)) * 0.5 + vec3(0.5);
+	}
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * (1.0 + zoom_detail * 0.25), 0.0, 1.0));
-	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.28, land_mask);
+	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.32, land_mask);
 
 	// Raking hillshade contrast from tangent normal X/Y so mountain chains pop cleanly in relief
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
@@ -148,11 +163,6 @@ void fragment() {
 	vec3 k_land_detail = vec3(1.0);
 	vec3 k_ocean_detail = vec3(1.0);
 	if (krea_enabled > 0.5) {
-		float polar_uv_w = smoothstep(0.70, 0.90, abs(n.y));
-		vec2 uv_eq = vec2(frag_uv.x * 16.0, frag_uv.y * 8.0);
-		vec2 uv_eq_dx = uv_dx * vec2(16.0, 8.0);
-		vec2 uv_eq_dy = uv_dy * vec2(16.0, 8.0);
-		vec2 uv_pol = n.xz * 3.8 + vec2(0.5);
 		float micro_w = 0.36 * zoom_detail;
 
 		vec3 k_oc_mac = mix(textureGrad(krea_ocean_tex, uv_eq * 0.85, uv_eq_dx * 0.85, uv_eq_dy * 0.85).rgb, texture(krea_ocean_tex, uv_pol * 0.85).rgb, polar_uv_w);
@@ -220,7 +230,7 @@ void fragment() {
 				vec3 reg_col = reg_alb * mix(1.0, reg_hill, land_mask * 0.65);
 				if (krea_enabled > 0.5) {
 					vec3 reg_krea = mix(k_ocean_detail, k_land_detail, land_mask);
-					reg_col = mix(reg_col, reg_col * (0.58 + 0.92 * reg_krea), 0.34);
+					reg_col = mix(reg_col, reg_col * (0.52 + 1.05 * reg_krea), 0.56);
 				}
 				base_col = mix(base_col, reg_col, clamp(regional_blend * edge_m, 0.0, 1.0));
 			}
@@ -364,8 +374,8 @@ void fragment() {
 	base_col += vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
 
 	ALBEDO = base_col;
-	ROUGHNESS = mix(0.44, 0.90, land_mask * (1.0 - moisture * 0.12));
+	ROUGHNESS = mix(0.46, 0.95, land_mask);
 	METALLIC = 0.02;
-	SPECULAR = mix(0.32, 0.09, land_mask);
-	EMISSION = base_col * mix(0.11, 0.21, day_factor);
+	SPECULAR = mix(0.22, 0.02, land_mask);
+	EMISSION = base_col * mix(0.08, 0.16, day_factor);
 }

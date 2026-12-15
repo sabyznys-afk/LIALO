@@ -144,6 +144,16 @@ func _run() -> void:
 	_globe.set_camera_orbit_immediate(84.0, 20.0, 10.5)
 	_assert_true(_globe._camera.global_position.y > 9.5, "Camera failed to reach North Pole: pos=%s" % str(_globe._camera.global_position))
 
+	# 5. 3D Surface Diorama (landmarks, mountains, forests, mesas, ships, volumetric 3D cloud puffs)
+	var dtel: Dictionary = _globe.get_diorama_telemetry()
+	print("Diorama 3D telemetry: ", dtel)
+	_assert_true(int(dtel.get("landmarks", 0)) >= 15, "Expected >= 15 3D hero landmarks, got %s" % str(dtel))
+	_assert_true(int(dtel.get("mountains", 0)) >= 100, "Expected >= 100 3D mountain peaks, got %s" % str(dtel))
+	_assert_true(int(dtel.get("trees", 0)) >= 200, "Expected >= 200 3D forest trees, got %s" % str(dtel))
+	_assert_true(int(dtel.get("mesas", 0)) >= 40, "Expected >= 40 3D desert mesas, got %s" % str(dtel))
+	_assert_true(int(dtel.get("ships", 0)) >= 3, "Expected >= 3 sailing 3D ships, got %s" % str(dtel))
+	_assert_true(int(dtel.get("cloud_puffs_3d", 0)) >= 40, "Expected >= 40 3D volumetric cloud puffs, got %s" % str(dtel))
+
 	if _failed == 0:
 		print("PASS: verify_premium_planet_globe all checks passed!")
 		quit(0)

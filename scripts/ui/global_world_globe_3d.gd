@@ -17,6 +17,7 @@ const CampaignRouteNetwork := preload("res://scripts/world/campaign_route_networ
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const GlobeSpaceEnvironment := preload("res://scripts/world/globe_space_environment.gd")
 const PlanetLodStreamer := preload("res://scripts/world/planet_lod_streamer.gd")
+const GlobeSurfaceDiorama3D := preload("res://scripts/world/globe_surface_diorama_3d.gd")
 
 const SHADER_EARTH_PATH := "res://shaders/globe_earth.gdshader"
 const SHADER_ATMOS_PATH := "res://shaders/globe_atmosphere.gdshader"
@@ -32,6 +33,7 @@ const KREA_OCEAN_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_ocean_bat
 const KREA_POLAR_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_polar_tundra.png"
 const KREA_CLOUDS_TEX_PATH := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
 const KREA_NEBULA_TEX_PATH := "res://assets/maps/krea_planet/krea_space_nebula_sky.png"
+const KREA_DETAIL_NORMAL_TEX_PATH := "res://assets/maps/krea_planet/krea_terrain_detail_normal.png"
 
 const GLOBE_RADIUS: float = 5.4
 const CLOUDS_RADIUS: float = 5.50
@@ -94,6 +96,7 @@ var _beacon_tips_mm: MultiMeshInstance3D
 var _armillary_root: Node3D
 var _space_env: GlobeSpaceEnvironment
 var _lod_streamer: PlanetLodStreamer
+var _surface_diorama: GlobeSurfaceDiorama3D
 
 var _cam_yaw: float = 0.45
 var _cam_pitch: float = 0.55
@@ -268,6 +271,10 @@ func _build_3d_globe() -> void:
 		_earth_mat.set_shader_parameter("krea_clouds_tex", k_cld)
 		_earth_mat.set_shader_parameter("krea_enabled", 1.0)
 		_earth_mat.set_shader_parameter("cloud_shadow_strength", 0.28)
+	var k_norm := _acquire_tex(KREA_DETAIL_NORMAL_TEX_PATH)
+	if k_norm != null:
+		_earth_mat.set_shader_parameter("krea_detail_normal_tex", k_norm)
+		_earth_mat.set_shader_parameter("krea_normal_enabled", 1.0)
 	_earth_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
 	_earth_mesh_inst = MeshInstance3D.new()
 	_earth_mesh_inst.name = "EarthSphere"
@@ -278,6 +285,11 @@ func _build_3d_globe() -> void:
 	_lod_streamer.name = "PlanetLodStreamer"
 	_world_root.add_child(_lod_streamer)
 	_lod_streamer.setup(_earth_mat, GLOBE_RADIUS)
+
+	_surface_diorama = GlobeSurfaceDiorama3D.new()
+	_surface_diorama.name = "GlobeSurfaceDiorama3D"
+	_world_root.add_child(_surface_diorama)
+	_surface_diorama.setup(GLOBE_RADIUS)
 
 	# Dynamic Cloud Shell (radius 5.50) — dual-layer drift & unlock cloud parting
 	var cloud_sphere := SphereMesh.new()
@@ -811,6 +823,12 @@ func get_lod_telemetry() -> Dictionary:
 	return {}
 
 
+func get_diorama_telemetry() -> Dictionary:
+	if is_instance_valid(_surface_diorama):
+		return _surface_diorama.get_diorama_telemetry()
+	return {}
+
+
 func get_selected_country() -> Dictionary:
 	return _selected_country.duplicate(true)
 
@@ -1245,6 +1263,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_space_env) and is_instance_valid(_sun_light):
 		var sun_dir := (_sun_light.global_position.normalized() if _sun_light.global_position.length_squared() > 0.01 else Vector3(0.55, 0.45, 0.70).normalized())
 		_space_env.step(delta, _anim_t, sun_dir)
+	if is_instance_valid(_surface_diorama):
+		_surface_diorama.step(delta)
 	_sync_pin_positions()
 	if is_instance_valid(_pins_canvas):
 		_pins_canvas.queue_redraw()
