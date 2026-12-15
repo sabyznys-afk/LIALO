@@ -161,6 +161,8 @@ var _enter_era_btn: Button
 var _bloom_rect: ColorRect
 var _country_badge_panel: PanelContainer
 var _country_badge_lbl: Label
+var _dossier_hide_timer: float = 0.0
+var _keyboard_dossier_active: bool = false
 
 
 func _ready() -> void:
@@ -875,13 +877,24 @@ func _build_hud() -> void:
 			if _entering_era_id != "":
 				return
 			_hovered_idx = cap_i
+			_dossier_hide_timer = 0.0
 			_focus_era(cap_i, false)
-			if is_instance_valid(_dossier_panel) and not _travel_cam_override:
-				_dossier_panel.visible = true
+			_reveal_dossier_panel()
 		)
 		btn.mouse_exited.connect(func() -> void:
 			if _hovered_idx == cap_i:
 				_hovered_idx = -1
+			_dossier_hide_timer = 0.22
+		)
+		btn.focus_entered.connect(func() -> void:
+			if _entering_era_id != "":
+				return
+			_keyboard_dossier_active = true
+			_dossier_hide_timer = 0.0
+			_focus_era(cap_i, false)
+			_reveal_dossier_panel()
+		)
+		btn.focus_exited.connect(func() -> void:
 			call_deferred("_sync_hover_dossier_visibility")
 		)
 		btn.pressed.connect(func() -> void:
@@ -977,7 +990,12 @@ func _build_hud() -> void:
 	_dossier_panel.custom_minimum_size = Vector2(540, 86)
 	_dossier_panel.visible = false
 	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 12, 16, 10))
-	_dossier_panel.mouse_exited.connect(func() -> void: call_deferred("_sync_hover_dossier_visibility"))
+	_dossier_panel.mouse_entered.connect(func() -> void:
+		_dossier_hide_timer = 0.0
+	)
+	_dossier_panel.mouse_exited.connect(func() -> void:
+		_dossier_hide_timer = 0.18
+	)
 	add_child(_dossier_panel)
 
 	var hb := HBoxContainer.new()
@@ -1239,6 +1257,8 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 	visible = true
 	if is_instance_valid(_dossier_panel):
 		_dossier_panel.visible = false
+		_dossier_hide_timer = 0.0
+		_keyboard_dossier_active = false
 	_sync_pin_positions()
 	if is_instance_valid(_pins_canvas):
 		_pins_canvas.queue_redraw()
@@ -1336,8 +1356,24 @@ func set_travel_camera_override(active: bool, cam_pos: Vector3 = Vector3.ZERO, l
 	_travel_cam_pos = cam_pos
 	_travel_look_target = look_target
 	if is_instance_valid(_dossier_panel):
-		_dossier_panel.visible = false if active else (_hovered_idx >= 0)
+		_dossier_panel.visible = false
+		_dossier_hide_timer = 0.0
+		_keyboard_dossier_active = false if active else (_hovered_idx >= 0)
 	_update_camera_transform()
+
+
+func _reveal_dossier_panel() -> void:
+	if not is_instance_valid(_dossier_panel) or _travel_cam_override:
+		return
+	var was_vis := _dossier_panel.visible
+	_dossier_panel.visible = true
+	if not was_vis:
+		if UiMotion.is_reduced_motion():
+			_dossier_panel.modulate.a = 1.0
+		else:
+			_dossier_panel.modulate.a = 0.0
+			var tw := UiMotion.replace_tween(_dossier_panel, "dossier_fade")
+			tw.tween_property(_dossier_panel, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _sync_hover_dossier_visibility() -> void:
@@ -1347,8 +1383,17 @@ func _sync_hover_dossier_visibility() -> void:
 		_dossier_panel.visible = false
 		return
 	var mp := get_local_mouse_position()
-	var over_dossier := _dossier_panel.visible and _dossier_panel.get_rect().grow(12.0).has_point(mp)
-	_dossier_panel.visible = (_hovered_idx >= 0) or over_dossier
+	var over_dossier := _dossier_panel.visible and _dossier_panel.get_rect().grow(14.0).has_point(mp)
+	var pin_focused := false
+	for b in _era_btns:
+		if is_instance_valid(b) and b.has_focus():
+			pin_focused = true
+			break
+	if (_hovered_idx >= 0) or over_dossier or pin_focused or _keyboard_dossier_active:
+		_dossier_panel.visible = true
+		_dossier_panel.modulate.a = 1.0
+	elif _dossier_hide_timer <= 0.0:
+		_dossier_panel.visible = false
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -1465,6 +1510,11 @@ func _process(delta: float) -> void:
 		if _active_unlock_route_id == "" and pv > 0.0:
 			_pin_reveal_pulse[k_v] = maxf(0.0, pv - delta * 1.4)
 
+	if _dossier_hide_timer > 0.0:
+		_dossier_hide_timer = maxf(0.0, _dossier_hide_timer - delta)
+		if _dossier_hide_timer <= 0.0:
+			_sync_hover_dossier_visibility()
+
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
 		_cam_pitch = _cam_pitch_target
@@ -1472,9 +1522,11 @@ func _process(delta: float) -> void:
 		for i in range(_era_focus_blend.size()):
 			_era_focus_blend[i] = 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 	else:
+		var dist_t_damp := clampf((_cam_dist - CAM_DIST_MIN) / maxf(1.0, CAM_DIST_MAX - CAM_DIST_MIN), 0.0, 1.0)
+		var damp_spd := lerpf(6.2, 4.6, dist_t_damp)
 		var yaw_diff := wrapf(_cam_yaw_target - _cam_yaw, -PI, PI)
-		_cam_yaw += yaw_diff * clampf(delta * 5.2, 0.0, 1.0)
-		_cam_pitch = lerpf(_cam_pitch, _cam_pitch_target, clampf(delta * 5.2, 0.0, 1.0))
+		_cam_yaw += yaw_diff * clampf(delta * damp_spd, 0.0, 1.0)
+		_cam_pitch = lerpf(_cam_pitch, _cam_pitch_target, clampf(delta * damp_spd, 0.0, 1.0))
 		_cam_dist = lerpf(_cam_dist, _cam_dist_target, clampf(delta * 5.5, 0.0, 1.0))
 		for i in range(_era_focus_blend.size()):
 			var target_b := 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
@@ -1528,8 +1580,12 @@ func _update_camera_transform() -> void:
 		return
 	if _travel_cam_override:
 		_cam_look_target = _travel_look_target
+		_camera.fov = 46.0
 		_camera.look_at_from_position(_travel_cam_pos, _travel_look_target, Vector3.UP)
 	else:
+		var dist_t_fov := clampf((_cam_dist - CAM_DIST_MIN) / maxf(1.0, CAM_DIST_MAX - CAM_DIST_MIN), 0.0, 1.0)
+		var fov_blend := smoothstep(0.15, 1.0, dist_t_fov)
+		_camera.fov = lerpf(44.0, 39.5, fov_blend)
 		var lat_deg := rad_to_deg(_cam_pitch)
 		var lon_deg := rad_to_deg(_cam_yaw)
 		var focus_dir := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
@@ -1572,6 +1628,9 @@ func _update_camera_transform() -> void:
 			_atmos_mat.set_shader_parameter("sun_dir", key_dir)
 		if _clouds_mat != null:
 			_clouds_mat.set_shader_parameter("sun_dir", key_dir)
+		if is_instance_valid(_surface_diorama) and _surface_diorama.has_method("update_atmosphere"):
+			var norm_alt_d := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))
+			_surface_diorama.update_atmosphere(_anim_t, key_dir, norm_alt_d)
 
 
 func _sync_pin_positions() -> void:
@@ -1733,6 +1792,9 @@ func _gui_input(event: InputEvent) -> void:
 				_dragging = true
 				_press_pos = mb.position
 				_press_moved = false
+				if _keyboard_dossier_active:
+					_keyboard_dossier_active = false
+					_sync_hover_dossier_visibility()
 			else:
 				_dragging = false
 				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0 and is_instance_valid(_lod_streamer):
@@ -1787,10 +1849,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_LEFT or event.keycode == KEY_A or event.is_action_pressed("ui_left"):
+			_keyboard_dossier_active = true
+			_dossier_hide_timer = 0.0
 			_focus_era((_selected_idx + _era_ids.size() - 1) % _era_ids.size(), true)
+			_reveal_dossier_panel()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_RIGHT or event.keycode == KEY_D or event.is_action_pressed("ui_right"):
+			_keyboard_dossier_active = true
+			_dossier_hide_timer = 0.0
 			_focus_era((_selected_idx + 1) % _era_ids.size(), true)
+			_reveal_dossier_panel()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_Q:
 			orbit_scroll_step(-1.0)

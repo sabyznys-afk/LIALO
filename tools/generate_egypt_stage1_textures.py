@@ -17,21 +17,21 @@ OUT_DIR = REPO_ROOT / "assets" / "textures" / "environments" / "egypt_stage1"
 SIZE = 1024
 
 
-def periodic_fbm(seed: int, octaves: list[tuple[int, float]]) -> np.ndarray:
-    """Isotropic tileable 2D procedural FBM on [0..SIZE) using exact periodic 2D FFT band-pass synthesis."""
+def periodic_fbm(seed: int, octaves: list[tuple[int, float]], sz: int = SIZE) -> np.ndarray:
+    """Isotropic tileable 2D procedural FBM on [0..sz) using exact periodic 2D FFT band-pass synthesis."""
     rng = np.random.default_rng(seed)
-    fy = np.fft.fftfreq(SIZE, d=1.0 / SIZE)[:, None]
-    fx = np.fft.fftfreq(SIZE, d=1.0 / SIZE)[None, :]
+    fy = np.fft.fftfreq(sz, d=1.0 / sz)[:, None]
+    fx = np.fft.fftfreq(sz, d=1.0 / sz)[None, :]
     rad = np.sqrt(fx * fx + fy * fy)
 
-    acc = np.zeros((SIZE, SIZE), dtype=np.float32)
+    acc = np.zeros((sz, sz), dtype=np.float32)
     for freq, amp in octaves:
         f_lo = max(1.0, float(freq) * 0.55)
         f_hi = max(f_lo + 1.5, float(freq) * 1.95)
         band = np.exp(-0.5 * ((rad - freq) / max(1.5, freq * 0.45)) ** 2)
         band[0, 0] = 0.0
-        phase = rng.uniform(0.0, math.tau, size=(SIZE, SIZE))
-        mag = rng.normal(0.0, 1.0, size=(SIZE, SIZE)) * band
+        phase = rng.uniform(0.0, math.tau, size=(sz, sz))
+        mag = rng.normal(0.0, 1.0, size=(sz, sz)) * band
         spec = mag * (np.cos(phase) + 1j * np.sin(phase))
         spatial = np.fft.ifft2(spec).real.astype(np.float32)
         std = float(spatial.std()) + 1e-6
@@ -125,16 +125,29 @@ def main() -> int:
     u = (xx.astype(np.float32) / SIZE) * math.tau
     v = (yy.astype(np.float32) / SIZE) * math.tau
 
-    # 1. Sahara Wind-Rippled Dune Sand (soft tileable aeolian sand + mineral speckle, zero harsh stripes)
-    s_macro = periodic_fbm(101, [(2, 0.45), (5, 0.35), (12, 0.20)])
-    s_micro = periodic_fbm(102, [(18, 0.55), (48, 0.30), (96, 0.15)])
-    aeolian = 0.5 + 0.5 * np.sin(u * 10.0 + v * 3.0 + s_macro * 5.6 + s_micro * 1.4)
-    sand_h = np.clip(aeolian * 0.42 + s_macro * 0.36 + s_micro * 0.22, 0.0, 1.0)
-    col_sand_lit = np.array([0.89, 0.73, 0.44], dtype=np.float32)
-    col_sand_trough = np.array([0.70, 0.52, 0.28], dtype=np.float32)
+    # 1. Sahara Wind-Rippled Dune Sand (2048x2048 seamless PBR for zero close-up pixelation)
+    s2k = 2048
+    y2, x2 = np.mgrid[0:s2k, 0:s2k]
+    u2 = (x2.astype(np.float32) / s2k) * math.tau
+    v2 = (y2.astype(np.float32) / s2k) * math.tau
+    s_macro = periodic_fbm(101, [(3, 0.44), (7, 0.34), (16, 0.22)], s2k)
+    s_micro = periodic_fbm(102, [(28, 0.48), (72, 0.34), (160, 0.18)], s2k)
+    s_grain = periodic_fbm(103, [(240, 0.60), (420, 0.40)], s2k)
+    aeolian_big = 0.5 + 0.5 * np.sin(u2 * 8.0 + v2 * 2.0 + s_macro * 5.4 + s_micro * 1.2)
+    aeolian_fine = 0.5 + 0.5 * np.sin(u2 * 26.0 + v2 * 7.0 + s_micro * 3.8 + s_grain * 0.9)
+    sand_h = np.clip(aeolian_big * 0.34 + aeolian_fine * 0.20 + s_macro * 0.28 + s_micro * 0.12 + s_grain * 0.06, 0.0, 1.0)
+    col_sand_lit = np.array([0.92, 0.77, 0.48], dtype=np.float32)
+    col_sand_trough = np.array([0.69, 0.51, 0.28], dtype=np.float32)
     sand_rgb = col_sand_trough * (1.0 - sand_h[..., None]) + col_sand_lit * sand_h[..., None]
-    sand_rgb *= (0.94 + 0.12 * s_micro[..., None])
-    save_pair("egypt_dune_sand", sand_rgb, sand_h, 4.2)
+    sand_rgb *= (0.93 + 0.14 * s_grain[..., None])
+    sand_albedo_2k = Image.fromarray(np.clip(sand_rgb * 255.0, 0, 255).astype(np.uint8), "RGB")
+    sand_normal_2k = height_to_normal(sand_h, strength=4.8)
+    sand_albedo_2k.save(OUT_DIR / "egypt_dune_sand_albedo.png", optimize=True)
+    sand_normal_2k.save(OUT_DIR / "egypt_dune_sand_normal.png", optimize=True)
+    reg_dir = REPO_ROOT / "assets" / "textures" / "regional_env"
+    if reg_dir.exists():
+        sand_albedo_2k.save(reg_dir / "egypt_desert_sand_albedo.png", optimize=True)
+        sand_normal_2k.save(reg_dir / "egypt_desert_sand_normal.png", optimize=True)
 
     # 2. Nile Fertile Alluvial Floodplain (date-palm grove turf, sedge, rich humus)
     f_macro = periodic_fbm(201, [(3, 0.44), (8, 0.34), (20, 0.22)])
@@ -206,7 +219,7 @@ def main() -> int:
     gold = np.array([0.84, 0.65, 0.22], dtype=np.float32)
     ochre = np.array([0.74, 0.56, 0.33], dtype=np.float32)
     ink = np.array([0.11, 0.08, 0.05], dtype=np.float32)
-    frieze_rgb[:, :] = ochre[None, None, :] * (0.90 + 0.18 * s_micro[..., None])
+    frieze_rgb[:, :] = ochre[None, None, :] * (0.90 + 0.18 * s_micro[::2, ::2, None])
     # Top/bottom lotus-checkered carved cornice band
     band = (yy >= 320) & (yy < 704)
     cell_x = (xx // 48) % 2
@@ -216,7 +229,7 @@ def main() -> int:
     frieze_rgb[band & (~chk)] = gold
     border_band = ((yy >= 304) & (yy < 324)) | ((yy >= 700) & (yy < 720))
     frieze_rgb[border_band] = ink
-    frieze_h = s_micro * 0.35 + (band.astype(np.float32) * chk.astype(np.float32)) * 0.45 + 0.20
+    frieze_h = s_micro[::2, ::2] * 0.35 + (band.astype(np.float32) * chk.astype(np.float32)) * 0.45 + 0.20
     save_pair("egypt_lapis_gold_frieze", frieze_rgb, frieze_h, 4.8)
 
     # 8. Date Palm Pinnate Frond Leaf Texture (rich multi-tonal botanical palm texture)

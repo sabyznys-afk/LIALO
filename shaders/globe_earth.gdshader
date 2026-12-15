@@ -245,9 +245,9 @@ void fragment() {
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask, 0.0, 1.0));
 	NORMAL_MAP_DEPTH = mix(0.08, normal_depth, land_mask);
 
-	// Raking hillshade contrast from tangent normal X/Y (restrained floor prevents black/olive muddying in valleys)
+	// Raking hillshade contrast from tangent normal X/Y (crisp orbital relief without muddy valleys)
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
-	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.45, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.56, 1.28);
+	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.55, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.50, 1.34);
 	float cliff_w = smoothstep(0.08, 0.32, 1.0 - clamp(dot(normalize(v_geom_normal), n), 0.0, 1.0));
 
 	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.28 + 0.48 * smoothstep(0.14, 0.82, elev)));
@@ -340,7 +340,8 @@ void fragment() {
 		}
 	}
 
-	// Crisp coastal crest & foam transition where terrain meets OceanSphere
+	// Crisp coastal ink contour & foam transition where terrain meets OceanSphere
+	base_col = mix(base_col, vec3(0.22, 0.16, 0.10), coast_ink * 0.48);
 	base_col = mix(base_col, vec3(0.56, 0.86, 0.86), shore_foam);
 
 	// Synchronized dual-layer cloud shadow projection from globe_clouds.gdshader

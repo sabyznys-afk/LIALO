@@ -438,6 +438,7 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 		return polylines
 
 	var all_samples: Array[Vector3] = []
+	var sample_stage: Array[int] = []
 	for i in range(pts.size() - 1):
 		var a := pts[i]
 		var b := pts[i + 1]
@@ -452,6 +453,7 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 			seg_line.append(p)
 			if s < segs or i == pts.size() - 2:
 				all_samples.append(p)
+				sample_stage.append(i)
 		polylines.append(seg_line)
 
 	# Detect Nile crossings and elevate road into graceful arched stone bridges
@@ -470,6 +472,7 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 	if in_span:
 		bridge_spans.append(Vector2i(span_start, all_samples.size() - 1))
 
+	var skip_bridge_seg := {}
 	for sp in bridge_spans:
 		var s0 := sp.x
 		var s1 := sp.y
@@ -480,6 +483,8 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 			var u := float(k - s0) / float(span_len)
 			var arch := sin(u * PI) * 0.92
 			all_samples[k].y = maxf(all_samples[k].y, base_y + arch)
+			if k < s1:
+				skip_bridge_seg[k] = true
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -487,6 +492,8 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 	var curb_w := 0.14
 	var skirt_drop := 0.24
 	for i in range(all_samples.size() - 1):
+		if skip_bridge_seg.has(i):
+			continue
 		var p0 := all_samples[i]
 		var p1 := all_samples[i + 1]
 		var dir := p1 - p0
@@ -537,74 +544,19 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	era_root.add_child(road_mi)
 
-	# Build 3D stone bridge parapets, abutments & river piers at each Nile crossing
+	# Build 3D arched limestone bridges + progressive riverbank construction scaffolding
+	var timber_mat := StandardMaterial3D.new()
+	timber_mat.albedo_color = Color(0.32, 0.21, 0.12)
+	timber_mat.roughness = 0.92
+	var BridgeBuilder := preload("res://scripts/world/regional_river_bridge_builder.gd")
 	for sp_idx in range(bridge_spans.size()):
 		var sp := bridge_spans[sp_idx]
 		var s0 := sp.x
 		var s1 := sp.y
-		var span_len := s1 - s0
-		if span_len < 2:
+		if s1 - s0 < 2:
 			continue
-		var bst := SurfaceTool.new()
-		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var deck_hw := 0.68
-		var wall_t := 0.14
-		var wall_h := 0.34
-		for k in range(s0, s1):
-			var q0 := all_samples[k]
-			var q1 := all_samples[k + 1]
-			var d := q1 - q0
-			d.y = 0.0
-			if d.length_squared() < 0.0001:
-				continue
-			d = d.normalized()
-			var np := Vector3(-d.z, 0.0, d.x)
-			for side in [-1.0, 1.0]:
-				var side_f := float(side)
-				var in_v: Vector3 = np * (deck_hw - wall_t) * side_f
-				var out_v: Vector3 = np * deck_hw * side_f
-				var top_y := Vector3(0.0, wall_h, 0.0)
-				var bot_y := Vector3(0.0, -0.22, 0.0)
-				# Top cap
-				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + in_v + top_y)
-				bst.set_uv(Vector2(1.0, 0.0)); bst.add_vertex(q0 + out_v + top_y)
-				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
-				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + in_v + top_y)
-				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
-				bst.set_uv(Vector2(0.0, 1.0)); bst.add_vertex(q1 + in_v + top_y)
-				# Outer face
-				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + out_v + bot_y)
-				bst.set_uv(Vector2(0.0, 1.0)); bst.add_vertex(q0 + out_v + top_y)
-				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
-				bst.set_uv(Vector2(0.0, 0.0)); bst.add_vertex(q0 + out_v + bot_y)
-				bst.set_uv(Vector2(1.0, 1.0)); bst.add_vertex(q1 + out_v + top_y)
-				bst.set_uv(Vector2(1.0, 0.0)); bst.add_vertex(q1 + out_v + bot_y)
-		bst.generate_normals()
-		var bridge_mi := MeshInstance3D.new()
-		bridge_mi.name = "EgyptNileBridge_%d" % sp_idx
-		bridge_mi.mesh = bst.commit()
-		bridge_mi.material_override = rmat
-		bridge_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		era_root.add_child(bridge_mi)
-
-		# Anchored sandstone piers along the bridge span
-		var pier_count := maxi(2, mini(5, span_len / 3))
-		var pier_mesh := BoxMesh.new()
-		pier_mesh.size = Vector3(1.52, 2.2, 0.48)
-		for pi in range(pier_count + 1):
-			var idx := clampi(s0 + int(round(float(pi) / float(pier_count) * float(span_len))), s0, s1)
-			var qp := all_samples[idx]
-			var p_next := all_samples[mini(s1, idx + 1)]
-			var p_prev := all_samples[maxi(s0, idx - 1)]
-			var fdir := (p_next - p_prev)
-			fdir.y = 0.0
-			var yaw := atan2(fdir.x, fdir.z) if fdir.length_squared() > 0.0001 else 0.0
-			var pier := MeshInstance3D.new()
-			pier.mesh = pier_mesh
-			pier.material_override = rmat
-			pier.position = Vector3(qp.x, qp.y - 1.15, qp.z)
-			pier.rotation.y = yaw
-			era_root.add_child(pier)
+		var unlock_idx := sample_stage[clampi(s0, 0, sample_stage.size() - 1)] if not sample_stage.is_empty() else 1
+		BridgeBuilder.build_bridge_group(era_root, "EgyptNileBridgeGroup_%d" % sp_idx, all_samples, s0, s1, unlock_idx, rmat, timber_mat)
 	return polylines
 
 

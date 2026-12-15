@@ -32,8 +32,11 @@ vec3 tri_sample(sampler2D t, vec3 p, vec3 n_abs, float sc) {
 
 vec3 tri_detail(sampler2D t, vec3 p, vec3 n_abs, float detail_mix) {
 	vec3 c_mac = tri_sample(t, p, n_abs, macro_scale);
+	vec3 p_rot = vec3(p.x * 0.7986 - p.z * 0.6018, p.y, p.x * 0.6018 + p.z * 0.7986);
+	vec3 c_rot = tri_sample(t, p_rot, n_abs, macro_scale * 0.77);
+	vec3 mac_anti = mix(c_mac, c_rot, 0.36);
 	vec3 c_mic = tri_sample(t, p, n_abs, micro_scale);
-	return mix(c_mac, c_mac * 0.56 + c_mic * 0.50, detail_mix);
+	return mix(mac_anti, mac_anti * 0.56 + c_mic * 0.50, detail_mix);
 }
 
 void vertex() {
@@ -84,8 +87,9 @@ void fragment() {
 	float wind_rip_macro = sin(v_world_pos.x * 1.45 + v_world_pos.z * 0.72 + sin(v_world_pos.z * 0.35) * 1.8);
 	float wind_rip_fine = sin(v_world_pos.x * 5.8 + v_world_pos.z * 2.6 + sin(v_world_pos.z * 0.9) * 1.6);
 	float wind_rip = wind_rip_macro * 0.55 + wind_rip_fine * 0.45 * (0.45 + 0.55 * closeup_w);
-	col *= (1.0 + wind_rip * w_dun * 0.065);
-	nrm.x = clamp(nrm.x + wind_rip * w_dun * 0.10, 0.0, 1.0);
+	col *= (1.0 + wind_rip * w_dun * 0.068);
+	col = mix(col, col * vec3(0.92, 0.84, 0.80), clamp(-wind_rip, 0.0, 1.0) * w_dun * 0.14);
+	nrm.x = clamp(nrm.x + wind_rip * w_dun * 0.11, 0.0, 1.0);
 
 	// Horizontal sandstone sedimentary strata bands on rocky cliffs
 	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 5.8 + sin(v_world_pos.x * 0.25 + v_world_pos.z * 0.25) * 1.4);

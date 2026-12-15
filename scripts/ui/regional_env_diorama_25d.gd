@@ -810,17 +810,30 @@ func get_landmark_screen_pos(enc_idx: int) -> Vector2:
 	return sp
 
 
+func set_stage_progress(unlocked_max_idx: int, era_cleared: bool) -> void:
+	var BridgeBuilder := preload("res://scripts/world/regional_river_bridge_builder.gd")
+	BridgeBuilder.apply_bridge_progress(_era_root, unlocked_max_idx, era_cleared)
+
+
 func update_landmark_visuals(hovered_idx: int, selected_idx: int, states: Array) -> void:
+	var max_unlocked := 0
+	var all_completed := not states.is_empty()
 	for i in range(_landmark_entries.size()):
 		var entry: Dictionary = _landmark_entries[i]
 		var loc := entry.get("vignette") as EncounterLocation3D
 		var st: Dictionary = states[i] if i < states.size() and states[i] is Dictionary else {}
 		var is_completed := bool(st.get("completed", false))
 		var is_unlocked := bool(st.get("unlocked", i == 0))
+		if is_unlocked:
+			max_unlocked = maxi(max_unlocked, i)
+		if not is_completed:
+			all_completed = false
 		var is_sel := (i == selected_idx)
 		var is_hov := (i == hovered_idx)
 		if is_instance_valid(loc):
 			loc.set_visual_state(is_sel, is_hov, is_unlocked, is_completed)
+
+	set_stage_progress(max_unlocked, all_completed)
 
 	var focus_idx := hovered_idx if (hovered_idx >= 0 and hovered_idx < _landmark_entries.size()) else selected_idx
 	if focus_idx >= 0 and focus_idx < _landmark_entries.size():

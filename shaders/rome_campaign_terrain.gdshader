@@ -32,8 +32,11 @@ vec3 tri_sample(sampler2D t, vec3 p, vec3 n_abs, float sc) {
 
 vec3 tri_detail(sampler2D t, vec3 p, vec3 n_abs, float detail_mix) {
 	vec3 c_mac = tri_sample(t, p, n_abs, macro_scale);
+	vec3 p_rot = vec3(p.x * 0.7986 - p.z * 0.6018, p.y, p.x * 0.6018 + p.z * 0.7986);
+	vec3 c_rot = tri_sample(t, p_rot, n_abs, macro_scale * 0.77);
+	vec3 mac_anti = mix(c_mac, c_rot, 0.34);
 	vec3 c_mic = tri_sample(t, p, n_abs, micro_scale);
-	return mix(c_mac, c_mac * 0.56 + c_mic * 0.50, detail_mix);
+	return mix(mac_anti, mac_anti * 0.56 + c_mic * 0.50, detail_mix);
 }
 
 void vertex() {

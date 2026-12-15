@@ -13,6 +13,7 @@ extends Node3D
 const GeographicLocator := preload("res://scripts/world/geographic_locator.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
+const VOLUMETRIC_CLOUD_SHADER := preload("res://shaders/globe_volumetric_cloud.gdshader")
 
 const KREA_FOLIAGE_TEX := "res://assets/maps/krea_planet/krea_prop_foliage_canopy.png"
 const KREA_ROCK_TEX := "res://assets/maps/krea_planet/krea_prop_alpine_rock.png"
@@ -20,6 +21,9 @@ const KREA_SHIP_TEX := "res://assets/maps/krea_planet/krea_prop_galleon_wood.png
 const KREA_TERRACOTTA_TEX := "res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png"
 const KREA_MOUNTAINS_TEX := "res://assets/maps/krea_planet/krea_biome_mountains_alps.png"
 const KREA_DESERT_TEX := "res://assets/maps/krea_planet/krea_biome_desert_sahara.png"
+const KREA_DETAIL_NORM_TEX := "res://assets/maps/krea_planet/krea_terrain_detail_normal.png"
+const EGYPT_LIMESTONE_ALB_TEX := "res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png"
+const EGYPT_LIMESTONE_NRM_TEX := "res://assets/textures/regional_env/egypt_limestone_blocks_normal.png"
 const GLOBE_MASK_TEX := "res://assets/maps/globe_woodcut_mask.png"
 
 const DIORAMA_DIR := "res://assets/models/globe_diorama/"
@@ -138,12 +142,19 @@ func _acquire_krea_tex(res_path: String) -> Texture2D:
 	return tex
 
 
-func _make_krea_mat(tex_path: String, tint: Color, roughness: float = 0.86, emission_boost: float = 0.08, vertex_tinted: bool = false) -> StandardMaterial3D:
+func _make_krea_mat(tex_path: String, tint: Color, roughness: float = 0.86, emission_boost: float = 0.08, vertex_tinted: bool = false, norm_path: String = "", norm_scale: float = 0.65, uv_scale: float = 3.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	if tex_path != "":
 		var tex := _acquire_krea_tex(tex_path)
 		if tex != null:
 			mat.albedo_texture = tex
+	if norm_path != "":
+		var ntex := _acquire_krea_tex(norm_path)
+		if ntex != null:
+			mat.normal_enabled = true
+			mat.normal_texture = ntex
+			mat.normal_scale = norm_scale
+	mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	mat.albedo_color = tint
 	mat.roughness = roughness
 	mat.metallic = 0.02
@@ -156,18 +167,18 @@ func _make_krea_mat(tex_path: String, tint: Color, roughness: float = 0.86, emis
 
 
 func _init_materials() -> void:
-	_mats["foliage"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.92, 0.98, 0.82), 0.86, 0.12, true)
-	_mats["conifer"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.76, 0.90, 0.74), 0.88, 0.10, true)
-	_mats["palm"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.88, 0.98, 0.68), 0.84, 0.12, true)
-	_mats["trunk"] = _make_krea_mat(KREA_SHIP_TEX, Color(0.74, 0.60, 0.44), 0.90, 0.06, false)
-	_mats["mtn_rock"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.84, 0.80, 0.78), 0.92, 0.10, false)
-	_mats["mtn_snow"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.92, 0.94, 0.98), 0.82, 0.22, false)
-	_mats["stone"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.90, 0.86, 0.80), 0.86, 0.12, false)
-	_mats["terracotta"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.94, 0.86, 0.78), 0.84, 0.14, false)
-	_mats["desert"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.92, 0.68), 0.90, 0.14, false)
-	_mats["sand_pale"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.94, 0.74), 0.90, 0.16, false)
-	_mats["sandstone_red"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.84, 0.46, 0.28), 0.88, 0.12, false)
-	_mats["limestone_egypt"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.94, 0.76), 0.80, 0.26, false)
+	_mats["foliage"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.92, 0.98, 0.82), 0.84, 0.12, true, KREA_DETAIL_NORM_TEX, 0.48, 2.4)
+	_mats["conifer"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.76, 0.90, 0.74), 0.86, 0.10, true, KREA_DETAIL_NORM_TEX, 0.48, 2.4)
+	_mats["palm"] = _make_krea_mat(KREA_FOLIAGE_TEX, Color(0.88, 0.98, 0.68), 0.82, 0.12, true, KREA_DETAIL_NORM_TEX, 0.45, 2.4)
+	_mats["trunk"] = _make_krea_mat(KREA_SHIP_TEX, Color(0.74, 0.60, 0.44), 0.90, 0.06, false, KREA_DETAIL_NORM_TEX, 0.50, 2.2)
+	_mats["mtn_rock"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.86, 0.82, 0.79), 0.90, 0.10, false, KREA_DETAIL_NORM_TEX, 0.88, 3.2)
+	_mats["mtn_snow"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.95, 0.97, 1.0), 0.80, 0.24, false, KREA_DETAIL_NORM_TEX, 0.38, 2.6)
+	_mats["stone"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.90, 0.86, 0.80), 0.86, 0.12, false, KREA_DETAIL_NORM_TEX, 0.65, 3.0)
+	_mats["terracotta"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.94, 0.86, 0.78), 0.84, 0.14, false, KREA_DETAIL_NORM_TEX, 0.55, 3.0)
+	_mats["desert"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.92, 0.68), 0.90, 0.14, false, KREA_DETAIL_NORM_TEX, 0.52, 2.8)
+	_mats["sand_pale"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.94, 0.74), 0.90, 0.16, false, KREA_DETAIL_NORM_TEX, 0.48, 2.8)
+	_mats["sandstone_red"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.84, 0.46, 0.28), 0.88, 0.12, false, KREA_DETAIL_NORM_TEX, 0.72, 3.0)
+	_mats["limestone_egypt"] = _make_krea_mat(EGYPT_LIMESTONE_ALB_TEX, Color(1.0, 0.95, 0.80), 0.78, 0.22, false, EGYPT_LIMESTONE_NRM_TEX, 0.68, 3.4)
 	_mats["marble"] = _make_krea_mat("", Color(0.94, 0.90, 0.82), 0.68, 0.12, false)
 	_mats["slate"] = _make_krea_mat("", Color(0.24, 0.28, 0.35), 0.74, 0.08, false)
 	_mats["sail"] = _make_krea_mat("", Color(0.96, 0.92, 0.82), 0.86, 0.14, false)
@@ -392,8 +403,14 @@ func _apply_style_to_landmark(node: Node, primary_mat: Material, preserve_native
 					if surf_mat is StandardMaterial3D:
 						var sm := (surf_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 						sm.metallic = clampf(sm.metallic, 0.0, 0.06)
-						sm.roughness = maxf(sm.roughness, 0.74)
+						sm.roughness = maxf(sm.roughness, 0.78)
 						sm.albedo_color = sm.albedo_color * native_tint
+						if sm.normal_texture == null:
+							var dn := _acquire_krea_tex(KREA_DETAIL_NORM_TEX)
+							if dn != null:
+								sm.normal_enabled = true
+								sm.normal_texture = dn
+								sm.normal_scale = 0.42
 						mi.set_surface_override_material(s_idx, sm)
 		else:
 			var n_low := mi.name.to_lower()
@@ -744,17 +761,12 @@ func _build_3d_cloud_puffs() -> void:
 			old_mm.queue_free()
 	_cloud_mms.clear()
 
-	var cloud_mat := StandardMaterial3D.new()
-	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cloud_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	cloud_mat.vertex_color_use_as_albedo = true
-	cloud_mat.albedo_color = Color(0.99, 0.98, 0.94, 0.86)
-	cloud_mat.roughness = 0.94
-	cloud_mat.metallic = 0.0
-	cloud_mat.emission_enabled = true
-	cloud_mat.emission = Color(0.95, 0.93, 0.88)
-	cloud_mat.emission_energy_multiplier = 0.22
+	var cloud_mat := ShaderMaterial.new()
+	cloud_mat.shader = VOLUMETRIC_CLOUD_SHADER
+	cloud_mat.set_shader_parameter("cloud_density", 0.92)
+	cloud_mat.set_shader_parameter("cloud_tint", Color(0.99, 0.97, 0.92))
+	cloud_mat.set_shader_parameter("shadow_tint", Color(0.42, 0.48, 0.60))
+	set_meta("cloud_3d_mat", cloud_mat)
 
 	# Locked campaign region centers + unvisited outer frontier zones
 	var region_centers := {
@@ -848,6 +860,15 @@ func _build_3d_cloud_puffs() -> void:
 		total_clouds += xforms.size()
 
 	_cloud_puff_count = total_clouds
+
+
+func update_atmosphere(time_sec: float, sun_dir: Vector3, norm_alt: float) -> void:
+	if has_meta("cloud_3d_mat"):
+		var cmat := get_meta("cloud_3d_mat") as ShaderMaterial
+		if cmat != null:
+			cmat.set_shader_parameter("time_sec", time_sec)
+			cmat.set_shader_parameter("sun_dir", sun_dir)
+			cmat.set_shader_parameter("cam_altitude", norm_alt)
 
 
 func step(delta: float) -> void:

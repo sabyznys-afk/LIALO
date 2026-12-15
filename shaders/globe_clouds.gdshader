@@ -124,8 +124,8 @@ void fragment() {
 	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
 
 	float close_mist = 1.0 - smoothstep(1.35, 3.60, cam_altitude);
-	float mist_opacity = mix(0.045, cloud_opacity * 0.78, close_mist);
-	float alpha_base = max(wisp * mist_opacity, lock_boost * (0.16 + 0.12 * bands));
+	float mist_opacity = mix(0.025, cloud_opacity * 0.72, close_mist);
+	float alpha_base = max(wisp * mist_opacity, lock_boost * (0.14 + 0.12 * bands));
 	ALBEDO = col;
 	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.75);
 }
