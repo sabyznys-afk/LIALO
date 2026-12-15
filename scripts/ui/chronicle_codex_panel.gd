@@ -10,6 +10,7 @@ signal filter_changed(active_tab: int, search_query: String, era_filter: String)
 
 const CharacterRelationshipSystem := preload("res://scripts/campaign/character_relationship_system.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const COMICS_ENABLED: bool = false
 
 var _active_tab: int = 0
 var _tab_buttons: Array[Button] = []
@@ -546,6 +547,7 @@ func _populate_seals_legacy_body(run_profile: Dictionary, lang: String) -> void:
 		evb.add_child(ehb)
 
 		var btn := Button.new()
+		btn.visible = COMICS_ENABLED
 		btn.text = LialoI18n.tr_text("REPLAY EPILOGUE", "PŘEHRÁT EPILOG", lang) if unlocked else LialoI18n.tr_text("LOCKED IN CAMPAIGN", "ZAMČENO V KAMPANI", lang)
 		btn.disabled = not unlocked
 		btn.custom_minimum_size = Vector2(0, 30)

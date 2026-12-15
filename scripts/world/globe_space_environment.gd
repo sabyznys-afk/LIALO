@@ -25,7 +25,8 @@ const AMBIENT_SYSTEM_NAMES: Array[String] = [
 	"cloud_shadows_and_atmosphere",
 ]
 
-var _planet_radius: float = 5.4
+var _planet_radius: float = 27.0
+var _scale_factor: float = 5.0
 var _space_mat: ShaderMaterial = null
 var _earth_mat: ShaderMaterial = null
 var _clouds_mat: ShaderMaterial = null
@@ -70,6 +71,7 @@ func setup(
 	p_sun_light: DirectionalLight3D,
 ) -> void:
 	_planet_radius = p_planet_radius
+	_scale_factor = maxf(1.0, _planet_radius / 5.4)
 	_space_mat = p_space_mat
 	_earth_mat = p_earth_mat
 	_clouds_mat = p_clouds_mat
@@ -86,8 +88,8 @@ func setup(
 
 func _build_drifting_stars() -> void:
 	var star_mesh := SphereMesh.new()
-	star_mesh.radius = 0.042
-	star_mesh.height = 0.084
+	star_mesh.radius = 0.042 * _scale_factor
+	star_mesh.height = 0.084 * _scale_factor
 	star_mesh.radial_segments = 10
 	star_mesh.rings = 5
 	var star_mat := StandardMaterial3D.new()
@@ -104,7 +106,7 @@ func _build_drifting_stars() -> void:
 		var u := _rng.randf_range(-1.0, 1.0)
 		var phi := _rng.randf_range(0.0, TAU)
 		var s := sqrt(maxf(0.0, 1.0 - u * u))
-		var r := _rng.randf_range(34.0, 46.0)
+		var r := _rng.randf_range(34.0, 46.0) * _scale_factor
 		var pos := Vector3(s * cos(phi), u, s * sin(phi)) * r
 		var sc := _rng.randf_range(0.45, 1.45)
 		inner_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), pos))
@@ -128,7 +130,7 @@ func _build_drifting_stars() -> void:
 		var u := _rng.randf_range(-1.0, 1.0)
 		var phi := _rng.randf_range(0.0, TAU)
 		var s := sqrt(maxf(0.0, 1.0 - u * u))
-		var r := _rng.randf_range(46.0, 58.0)
+		var r := _rng.randf_range(46.0, 58.0) * _scale_factor
 		var pos := Vector3(s * cos(phi), u, s * sin(phi)) * r
 		var sc := _rng.randf_range(0.75, 2.05)
 		outer_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), pos))
@@ -146,8 +148,8 @@ func _build_drifting_stars() -> void:
 
 func _build_cosmic_dust() -> void:
 	var dust_mesh := SphereMesh.new()
-	dust_mesh.radius = 0.026
-	dust_mesh.height = 0.052
+	dust_mesh.radius = 0.026 * _scale_factor
+	dust_mesh.height = 0.052 * _scale_factor
 	dust_mesh.radial_segments = 8
 	dust_mesh.rings = 4
 	var dust_mat := StandardMaterial3D.new()
@@ -163,9 +165,9 @@ func _build_cosmic_dust() -> void:
 	mm.instance_count = 180
 	for i in range(180):
 		var ang := _rng.randf_range(0.0, TAU)
-		var rad := _rng.randf_range(15.0, 30.0)
-		var elev := _rng.randf_range(-4.5, 4.5)
-		var pos := Vector3(cos(ang) * rad, elev + sin(ang * 2.0) * 1.4, sin(ang) * rad)
+		var rad := _rng.randf_range(15.0, 30.0) * _scale_factor
+		var elev := _rng.randf_range(-4.5, 4.5) * _scale_factor
+		var pos := Vector3(cos(ang) * rad, elev + sin(ang * 2.0) * 1.4 * _scale_factor, sin(ang) * rad)
 		var sc := _rng.randf_range(0.55, 1.35)
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), pos))
 		var dc := Color(0.88, 0.78, 0.56, _rng.randf_range(0.22, 0.48)) if (i % 2 == 0) else Color(0.58, 0.74, 0.92, _rng.randf_range(0.20, 0.44))
@@ -181,8 +183,9 @@ func _build_cosmic_dust() -> void:
 
 func _build_polar_aurora() -> void:
 	var aur_mesh := SphereMesh.new()
-	aur_mesh.radius = _planet_radius + 0.16
-	aur_mesh.height = (_planet_radius + 0.16) * 2.0
+	var aur_r := _planet_radius + 0.16 * _scale_factor
+	aur_mesh.radius = aur_r
+	aur_mesh.height = aur_r * 2.0
 	aur_mesh.radial_segments = 64
 	aur_mesh.rings = 24
 	_aurora_mat = ShaderMaterial.new()
@@ -212,8 +215,8 @@ func _build_distant_celestials() -> void:
 	add_child(_moon_pivot)
 
 	var moon_m := SphereMesh.new()
-	moon_m.radius = 0.62
-	moon_m.height = 1.24
+	moon_m.radius = 0.62 * _scale_factor
+	moon_m.height = 1.24 * _scale_factor
 	moon_m.radial_segments = 24
 	moon_m.rings = 14
 	var moon_mat := StandardMaterial3D.new()
@@ -231,7 +234,7 @@ func _build_distant_celestials() -> void:
 	_moon_inst.name = "DistantMoon"
 	_moon_inst.mesh = moon_m
 	_moon_inst.material_override = moon_mat
-	_moon_inst.position = Vector3(-18.5, 8.2, -16.0)
+	_moon_inst.position = Vector3(-18.5, 8.2, -16.0) * _scale_factor
 	_moon_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_moon_pivot.add_child(_moon_inst)
 
@@ -242,8 +245,8 @@ func _build_distant_celestials() -> void:
 	add_child(_ringed_pivot)
 
 	var p_m := SphereMesh.new()
-	p_m.radius = 0.48
-	p_m.height = 0.96
+	p_m.radius = 0.48 * _scale_factor
+	p_m.height = 0.96 * _scale_factor
 	p_m.radial_segments = 20
 	p_m.rings = 12
 	var p_mat := StandardMaterial3D.new()
@@ -261,13 +264,13 @@ func _build_distant_celestials() -> void:
 	_ringed_planet.name = "DistantRingedPlanetoid"
 	_ringed_planet.mesh = p_m
 	_ringed_planet.material_override = p_mat
-	_ringed_planet.position = Vector3(24.0, -5.5, -24.0)
+	_ringed_planet.position = Vector3(24.0, -5.5, -24.0) * _scale_factor
 	_ringed_planet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ringed_pivot.add_child(_ringed_planet)
 
 	var r_mesh := TorusMesh.new()
-	r_mesh.inner_radius = 0.72
-	r_mesh.outer_radius = 0.96
+	r_mesh.inner_radius = 0.72 * _scale_factor
+	r_mesh.outer_radius = 0.96 * _scale_factor
 	r_mesh.rings = 32
 	r_mesh.ring_segments = 6
 	var r_mat := StandardMaterial3D.new()
@@ -285,8 +288,8 @@ func _build_distant_celestials() -> void:
 
 	# 3) Clearly Visible 3D Sun aligned with active sun_dir + soft solar corona halo
 	var sun_mesh := SphereMesh.new()
-	sun_mesh.radius = 2.2
-	sun_mesh.height = 4.4
+	sun_mesh.radius = 2.2 * _scale_factor
+	sun_mesh.height = 4.4 * _scale_factor
 	sun_mesh.radial_segments = 24
 	sun_mesh.rings = 14
 	var sun_mat := StandardMaterial3D.new()
@@ -301,13 +304,13 @@ func _build_distant_celestials() -> void:
 	_sun_inst.name = "VisibleSun"
 	_sun_inst.mesh = sun_mesh
 	_sun_inst.material_override = sun_mat
-	_sun_inst.position = Vector3(0.55, 0.45, 0.70).normalized() * 48.0
+	_sun_inst.position = Vector3(0.55, 0.45, 0.70).normalized() * (48.0 * _scale_factor)
 	_sun_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sun_inst)
 
 	var corona_mesh := SphereMesh.new()
-	corona_mesh.radius = 3.6
-	corona_mesh.height = 7.2
+	corona_mesh.radius = 3.6 * _scale_factor
+	corona_mesh.height = 7.2 * _scale_factor
 	corona_mesh.radial_segments = 20
 	corona_mesh.rings = 12
 	var corona_mat := StandardMaterial3D.new()
@@ -327,9 +330,9 @@ func _build_distant_celestials() -> void:
 func _build_meteor_pool() -> void:
 	for i in range(6):
 		var streak := CylinderMesh.new()
-		streak.top_radius = 0.002
-		streak.bottom_radius = 0.026
-		streak.height = 1.65
+		streak.top_radius = 0.002 * _scale_factor
+		streak.bottom_radius = 0.026 * _scale_factor
+		streak.height = 1.65 * _scale_factor
 		streak.radial_segments = 6
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -366,10 +369,10 @@ func _spawn_meteor(shower_dir: Vector3 = Vector3.ZERO, is_shower: bool = false) 
 			var mi := m["node"] as MeshInstance3D
 			var mat := m["mat"] as StandardMaterial3D
 			var base_dir := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.8), _rng.randf_range(-1.0, 1.0)).normalized()
-			var r_shell := _rng.randf_range(16.0, 26.0)
+			var r_shell := _rng.randf_range(16.0, 26.0) * _scale_factor
 			var start_p := base_dir * r_shell
 			var tangent := shower_dir if shower_dir.length_squared() > 0.1 else base_dir.cross(Vector3(_rng.randf_range(-0.6, 0.6), 1.0, _rng.randf_range(-0.6, 0.6))).normalized()
-			var speed := _rng.randf_range(15.0, 24.0) if is_shower else _rng.randf_range(11.0, 18.0)
+			var speed := (_rng.randf_range(15.0, 24.0) if is_shower else _rng.randf_range(11.0, 18.0)) * _scale_factor
 			m["active"] = true
 			m["age"] = 0.0
 			m["life"] = _rng.randf_range(0.75, 1.25)
@@ -413,7 +416,7 @@ func step(delta: float, time_sec: float, sun_dir: Vector3) -> void:
 	var solar_mod := 1.0 + 0.04 * sin(time_sec * 0.42) + 0.018 * cos(time_sec * 1.15)
 
 	if is_instance_valid(_sun_inst):
-		_sun_inst.position = sun_dir.normalized() * 48.0
+		_sun_inst.position = sun_dir.normalized() * (48.0 * _scale_factor)
 		if motion_on:
 			_sun_inst.rotation.y += delta * 0.035
 		if is_instance_valid(_sun_corona_inst):

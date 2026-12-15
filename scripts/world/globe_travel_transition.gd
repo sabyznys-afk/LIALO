@@ -72,7 +72,7 @@ var _load_progress: float = 1.0
 var _critical_failed: bool = false
 var _timed_out: bool = false
 var _last_fail_reason: String = ""
-var _start_cam_pos: Vector3 = Vector3(0.0, 1.5, 5.6)
+var _start_cam_pos: Vector3 = Vector3(0.0, 7.5, 48.0)
 var _start_look_target: Vector3 = Vector3.ZERO
 
 var _wash_rect: ColorRect = null
@@ -141,7 +141,7 @@ func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", res
 	_last_fail_reason = ""
 
 	# Capture exact current globe camera pose so ALIGN begins with zero discontinuity
-	_start_cam_pos = Vector3(0.0, 1.5, 5.6)
+	_start_cam_pos = Vector3(0.0, 7.5, 48.0)
 	_start_look_target = Vector3.ZERO
 	if is_instance_valid(_globe_ref):
 		if _globe_ref.has_method("get_camera_pose"):
@@ -311,7 +311,7 @@ func _get_dest_world_pos() -> Vector3:
 		var p: Variant = _globe_ref.call("get_destination_world_pos", _era_id)
 		if p is Vector3 and (p as Vector3).length_squared() > 0.01:
 			return p
-	return Vector3(0.0, 0.0, 5.4)
+	return Vector3(0.0, 0.0, 27.0)
 
 
 func _drive_globe_camera_align(t: float) -> void:
@@ -321,7 +321,7 @@ func _drive_globe_camera_align(t: float) -> void:
 	var dest_pos := _get_dest_world_pos()
 	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * (globe_r + 3.05) + Vector3(0.0, 0.28, 0.0)
+	var aligned_pos := dir * (globe_r * 1.48) + Vector3(0.0, globe_r * 0.05, 0.0)
 	var aligned_look := dest_pos * 0.28
 
 	var start_dir := _start_cam_pos.normalized()
@@ -342,8 +342,8 @@ func _drive_globe_camera_dive(t: float) -> void:
 	var dest_pos := _get_dest_world_pos()
 	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * (globe_r + 3.05) + Vector3(0.0, 0.28, 0.0)
-	var dive_end_pos := dir * (globe_r + 0.55) + Vector3(0.0, 0.05, 0.0)
+	var aligned_pos := dir * (globe_r * 1.48) + Vector3(0.0, globe_r * 0.05, 0.0)
+	var dive_end_pos := dir * (globe_r * 1.08) + Vector3(0.0, globe_r * 0.01, 0.0)
 	var cam_pos := aligned_pos.lerp(dive_end_pos, ease_in)
 	var look_target := (dest_pos * 0.28).lerp(dest_pos * 0.78, ease_in)
 	_globe_ref.call("set_travel_camera_override", true, cam_pos, look_target)

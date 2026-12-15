@@ -25,6 +25,7 @@ const AlphaDiagnosticsScript := preload("res://scripts/ui/alpha_diagnostics.gd")
 const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_studio_intro.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
+const COMICS_ENABLED: bool = false
 const LobbyChoreoScript := preload("res://scripts/ui/lobby_card_choreographer.gd")
 const StoryInterludeModalScript := preload("res://scripts/ui/story_interlude_modal.gd")
 const TavernEventModalScript := preload("res://scripts/ui/tavern_event_modal.gd")
@@ -1355,8 +1356,10 @@ func _ready() -> void:
 
 	comic_layer = CanvasLayer.new()
 	comic_layer.layer = 28
+	comic_layer.visible = COMICS_ENABLED
 	add_child(comic_layer)
 	comic_player = ComicCutscenePlayerScript.new()
+	comic_player.visible = false
 	comic_layer.add_child(comic_player)
 	comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
 	comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
@@ -2486,7 +2489,7 @@ func _set_comic_music_muted(muted: bool) -> void:
 
 
 func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), force_replay: bool = false) -> void:
-	if scene_id == "":
+	if not COMICS_ENABLED or scene_id == "":
 		if on_done.is_valid():
 			on_done.call()
 		return
@@ -7508,6 +7511,7 @@ func _build_3d_hud() -> void:
 	c_act_row.add_child(campaign_play_btn)
 
 	campaign_replay_story_btn = Button.new()
+	campaign_replay_story_btn.visible = COMICS_ENABLED
 	campaign_replay_story_btn.text = _tr("Story", "Příběh")
 	LialoIcons.apply_button_icon(campaign_replay_story_btn, "scroll", 14)
 	campaign_replay_story_btn.custom_minimum_size = Vector2(96, 38)
@@ -8760,7 +8764,11 @@ func _rebuild_almanac_ui() -> void:
 		hdr_row.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.14, 0.10, 0.06, 0.96), Color(0.95, 0.78, 0.34)))
 		var hdr_lbl := Label.new()
 		hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hdr_lbl.text = (_tr("✦ CHRONICLE OF THE FIVE SEALS (%d / 5 Broken) — 22 Motion-Comic Chapters ✦", "✦ KRONIKA PĚTI PEČETÍ (%d / 5 Zlomeno) — 22 Komiksových kapitol ✦") % broken_cnt)
+		hdr_lbl.text = (
+			(_tr("✦ CHRONICLE OF THE FIVE SEALS (%d / 5 Broken) — 22 Motion-Comic Chapters ✦", "✦ KRONIKA PĚTI PEČETÍ (%d / 5 Zlomeno) — 22 Komiksových kapitol ✦") % broken_cnt)
+			if COMICS_ENABLED
+			else (_tr("✦ CHRONICLE OF THE FIVE SEALS (%d / 5 Broken) ✦", "✦ KRONIKA PĚTI PEČETÍ (%d / 5 Zlomeno) ✦") % broken_cnt)
+		)
 		hdr_lbl.add_theme_font_size_override("font_size", 15)
 		hdr_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
 		hdr_row.add_child(hdr_lbl)
@@ -8773,6 +8781,8 @@ func _rebuild_almanac_ui() -> void:
 			Catalog.save_profile(run_profile)
 		)
 		codex_panel.replay_comic_requested.connect(func(cid_replay: String):
+			if not COMICS_ENABLED:
+				return
 			_play_sfx("ui_click")
 			_close_animated_modal(almanac_modal)
 			if is_instance_valid(comic_player):
@@ -8782,11 +8792,12 @@ func _rebuild_almanac_ui() -> void:
 
 		var comic_archive_box := VBoxContainer.new()
 		comic_archive_box.name = "CodexComicArchiveBox"
+		comic_archive_box.visible = COMICS_ENABLED
 		comic_archive_box.add_theme_constant_override("separation", 8)
 		almanac_list_box.add_child(comic_archive_box)
 		var comic_rows: Array[PanelContainer] = []
 
-		for cid_v in StoryData.COMIC_ORDER:
+		for cid_v in (StoryData.COMIC_ORDER if COMICS_ENABLED else []):
 			var cid: String = str(cid_v)
 			var sc: Dictionary = StoryData.get_comic_scene(cid)
 			var seen := Catalog.has_seen_comic(run_profile, cid)

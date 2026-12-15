@@ -6,9 +6,10 @@ uniform sampler2D mask_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float time_sec = 0.0;
-uniform float continent_lift = 0.040;
-uniform float ocean_sink = 0.055;
-uniform float relief_height = 0.240;
+uniform float globe_radius = 27.0;
+uniform float continent_lift = 0.110;
+uniform float ocean_sink = 0.080;
+uniform float relief_height = 0.720;
 uniform float normal_depth = 1.65;
 uniform float cloud_shadow_strength = 0.24;
 uniform float cam_altitude = 3.0;
@@ -76,8 +77,8 @@ float sample_earth_disp(vec2 uv) {
 	vec4 vm_blur = textureLod(mask_tex, uvw, 2.0);
 	float v_land = smoothstep(0.45, 0.54, vm.r);
 	float coast_inland = smoothstep(0.42, 0.74, vm_blur.r);
-	float land_h = mix(0.003, 0.030, coast_inland) + pow(clamp(vm.g, 0.0, 1.0), 0.85) * 0.235;
-	return mix(-0.022, land_h, v_land);
+	float land_h = mix(0.015, 0.110, coast_inland) + pow(clamp(vm.g, 0.0, 1.0), 0.85) * 0.720;
+	return mix(-0.080, land_h, v_land);
 }
 
 void vertex() {
@@ -103,7 +104,7 @@ void vertex() {
 	}
 
 	float disp = sample_earth_disp(v_uv) * (1.0 - suppress);
-	float r_here = 5.4 + disp;
+	float r_here = globe_radius + disp;
 	vec3 up_cross = cross(vec3(0.0, 1.0, 0.0), vn);
 	vec3 e_t = length(up_cross) < 0.001 ? vec3(1.0, 0.0, 0.0) : normalize(up_cross);
 	vec3 n_t = normalize(cross(vn, e_t));
@@ -113,9 +114,9 @@ void vertex() {
 	float d_w = sample_earth_disp(v_uv - vec2(du, 0.0)) * (1.0 - suppress);
 	float d_n = sample_earth_disp(v_uv - vec2(0.0, dv)) * (1.0 - suppress);
 	float d_s = sample_earth_disp(v_uv + vec2(0.0, dv)) * (1.0 - suppress);
-	float step_x = max(0.012, cos(radians(v_lat)) * 6.28318 * r_here * du);
+	float step_x = max(0.05, cos(radians(v_lat)) * 6.28318 * r_here * du);
 	float step_y = 3.14159 * r_here * dv;
-	vec3 perturbed = normalize(vn + e_t * ((d_w - d_e) / (2.0 * step_x)) * 1.15 + n_t * ((d_s - d_n) / (2.0 * step_y)) * 1.15);
+	vec3 perturbed = normalize(vn + e_t * ((d_w - d_e) / (2.0 * step_x)) * 1.45 + n_t * ((d_s - d_n) / (2.0 * step_y)) * 1.45);
 	NORMAL = mix(vn, perturbed, 1.0 - smoothstep(82.0, 89.0, abs(v_lat)));
 	v_geom_normal = NORMAL;
 	VERTEX += vn * disp;
@@ -243,28 +244,37 @@ void fragment() {
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * (1.0 + zoom_detail * 0.28), 0.0, 1.0));
 	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.38, land_mask);
 
-	// Raking hillshade contrast from tangent normal X/Y so mountain chains pop cleanly in relief
+	// Raking hillshade contrast from tangent normal X/Y (restrained floor prevents black/olive muddying in valleys)
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
-	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.75, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.32, 1.32);
+	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.45, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.56, 1.28);
 	float cliff_w = smoothstep(0.08, 0.32, 1.0 - clamp(dot(normalize(v_geom_normal), n), 0.0, 1.0));
 
-	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.32 + 0.56 * smoothstep(0.14, 0.82, elev)));
+	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.28 + 0.48 * smoothstep(0.14, 0.82, elev)));
 
 	// Krea-generated painterly Renaissance biome textures (POM-shifted & seam-free)
 	vec3 k_land_detail = vec3(1.0);
 	if (krea_enabled > 0.5) {
 		float micro_w = 0.36 * zoom_detail;
 
-		vec3 k_mtn = mix(
+		vec3 k_mtn_raw = mix(
 			mix(textureGrad(krea_mountain_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_mountain_tex, uv_pol).rgb, polar_uv_w),
 			textureGrad(krea_mountain_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
-		vec3 k_des = mix(
+		// Distinct weathered granite/slate mountains + snow crest (never muddy brown blending with Sahara sand)
+		vec3 k_mtn = mix(k_mtn_raw * vec3(0.76, 0.74, 0.78), vec3(0.90, 0.92, 0.94), smoothstep(0.56, 0.85, elev) * 0.62);
+
+		vec3 k_des_raw = mix(
 			mix(textureGrad(krea_desert_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_desert_tex, uv_pol).rgb, polar_uv_w),
 			textureGrad(krea_desert_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
+		// Luminous warm Saharan champagne-gold sand dunes (sharply separated from dark rocky ranges)
+		vec3 k_des = clamp(k_des_raw * vec3(1.32, 1.18, 0.82) + vec3(0.10, 0.06, 0.01), vec3(0.0), vec3(1.0));
+		// Desert limestone/terracotta bedrock for arid mountain ridges (e.g. Sinai / Red Sea Hills)
+		vec3 k_des_ridge = vec3(0.64, 0.34, 0.21) * (0.72 + 0.50 * k_mtn_raw.r);
+		k_mtn = mix(k_mtn, k_des_ridge, smoothstep(0.25, 0.75, w_des) * 0.72);
+
 		vec3 k_for = mix(
 			mix(textureGrad(krea_forest_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_forest_tex, uv_pol).rgb, polar_uv_w),
 			textureGrad(krea_forest_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
@@ -273,14 +283,19 @@ void fragment() {
 		vec3 k_pol = texture(krea_polar_tex, uv_pol).rgb;
 
 		k_land_detail = (k_pol * w_pol + k_mtn * w_mtn + k_des * w_des + k_for * w_for) / w_sum;
-		// Steep 3D coastal & mountain cliff faces reveal craggy Krea rock strata instead of stretched lowland tints
-		k_land_detail = mix(k_land_detail, k_mtn * vec3(0.84, 0.78, 0.72), cliff_w * 0.78 * (1.0 - w_pol * 0.65));
+		// Steep 3D coastal & mountain cliff faces reveal craggy rock or warm desert terracotta strata
+		vec3 cliff_rock = mix(k_mtn * vec3(0.86, 0.82, 0.80), vec3(0.64, 0.35, 0.22), smoothstep(0.20, 0.72, w_des));
+		k_land_detail = mix(k_land_detail, cliff_rock, cliff_w * 0.72 * (1.0 - w_pol * 0.65));
 
-		vec3 k_land_shaded = mix(k_land_detail * hill_shade, base_col * (0.46 + 1.12 * k_land_detail), 0.36);
-		base_col = mix(base_col, k_land_shaded, land_mask * (0.70 + 0.14 * zoom_detail));
+		// Lush emerald-sage Nile Valley & Delta ribbon contrasting with golden Saharan dunes
+		float nile_w = exp(-pow((lon_deg - (31.2 + (lat_deg - 28.0) * 0.08)) / 0.90, 2.0)) * smoothstep(21.5, 23.5, lat_deg) * (1.0 - smoothstep(30.8, 32.0, lat_deg));
+		k_land_detail = mix(k_land_detail, vec3(0.22, 0.48, 0.24), clamp(nile_w * 0.82 * land_mask, 0.0, 0.82));
+
+		vec3 k_land_shaded = mix(k_land_detail * hill_shade, base_col * (0.56 + 0.96 * k_land_detail), 0.24);
+		base_col = mix(base_col, k_land_shaded, land_mask * (0.78 + 0.14 * zoom_detail));
 	}
-	base_col *= cavity_ao * pom_shadow;
-	base_col = mix(base_col, vec3(0.24, 0.20, 0.16), cliff_w * 0.28 * land_mask);
+	base_col *= mix(1.0, cavity_ao * pom_shadow, 0.75);
+	base_col = mix(base_col, mix(vec3(0.32, 0.29, 0.26), vec3(0.48, 0.26, 0.17), smoothstep(0.20, 0.70, w_des)), cliff_w * 0.10 * land_mask);
 
 	// Zoom-revealed micro-topography & subtle parchment grain at low orbit
 	float grain = noise3_s(n * 85.0);
@@ -310,9 +325,10 @@ void fragment() {
 				float e_d = texture(regional_elev_tex, clamp(reg_uv + vec2(0.0, e_step.y), vec2(0.0), vec2(1.0))).r;
 				vec3 reg_n = normalize(vec3((e_l - e_r) * 3.4, (e_u - e_d) * 3.4, 1.0));
 				float reg_hill = clamp(dot(reg_n, normalize(vec3(-0.55, 0.45, 0.72))), 0.42, 1.24);
-				vec3 reg_col = reg_alb * mix(1.0, reg_hill, land_mask * 0.65);
+				vec3 reg_col = reg_alb * mix(1.0, reg_hill, land_mask * 0.55);
 				if (krea_enabled > 0.5) {
-					reg_col = mix(reg_col, reg_col * (0.52 + 1.05 * k_land_detail), 0.56 * land_mask);
+					vec3 k_lit = k_land_detail * hill_shade;
+					reg_col = mix(reg_col * (0.58 + 0.92 * k_land_detail), k_lit, clamp(0.42 + 0.36 * w_des, 0.0, 0.82) * land_mask);
 				}
 				base_col = mix(base_col, reg_col, clamp(regional_blend * edge_m, 0.0, 1.0));
 			}

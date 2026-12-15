@@ -100,45 +100,53 @@ func _run() -> void:
 		"views": {},
 	}
 
-	# View 1: 1920x1080 LOD 1 Global Overview
-	_globe.set_camera_orbit_immediate(22.0, 18.0, 11.4)
+	# View 1: 1920x1080 LOD 1 Global Overview (5x massive globe)
+	_globe.set_camera_orbit_immediate(22.0, 18.0, 52.0)
 	metrics["views"]["01_lod1_global_overview"] = await _pump_frames(20)
 	metrics["views"]["01_lod1_global_overview"]["telemetry"] = _globe.get_lod_telemetry()
 	await _save_shot("01_lod1_global_overview.png")
 
-	# View 2: 1920x1080 LOD 2 Egypt Selected + Crisp Borders + Nile Tile
-	_globe.select_country_by_iso("EGY", 7.8)
-	_globe.set_camera_orbit_immediate(26.8, 30.8, 7.8)
+	# View 2: 1920x1080 LOD 2 Egypt Selected (Giza Pyramids, Nile, Sahara vs Mountains & Bridge)
+	_globe.select_country_by_iso("EGY", 36.8)
+	_globe.set_camera_orbit_immediate(28.2, 31.0, 36.8)
 	metrics["views"]["02_lod2_egypt_regional"] = await _pump_frames(18, "egypt_nile")
 	metrics["views"]["02_lod2_egypt_regional"]["telemetry"] = _globe.get_lod_telemetry()
 	await _save_shot("02_lod2_egypt_regional.png")
 
-	# View 3: 1920x1080 LOD 3 Alps / Central Europe Local Relief Patch
-	_globe.select_country_by_iso("ITA", 6.22)
-	_globe.set_camera_orbit_immediate(46.2, 11.8, 6.22)
+	# View 3: 1920x1080 LOD 3 Alps / Italy Local Relief Patch
+	_globe.select_country_by_iso("ITA", 31.4)
+	_globe.set_camera_orbit_immediate(45.5, 11.8, 31.4)
 	metrics["views"]["03_lod3_alps_local_relief"] = await _pump_frames(20, "bohemia_alps")
 	metrics["views"]["03_lod3_alps_local_relief"]["telemetry"] = _globe.get_lod_telemetry()
 	await _save_shot("03_lod3_alps_local_relief.png")
 
 	# View 4: 1920x1080 North Pole & Solar Lighting
-	_globe.set_camera_orbit_immediate(82.0, 15.0, 10.6)
+	_globe.set_camera_orbit_immediate(82.0, 15.0, 50.0)
 	metrics["views"]["04_north_pole_space_sun"] = await _pump_frames(16)
 	metrics["views"]["04_north_pole_space_sun"]["telemetry"] = _globe.get_lod_telemetry()
 	await _save_shot("04_north_pole_space_sun.png")
 
 	# View 5: 1920x1080 South Pole / Antarctica Polar Orbit
-	_globe.set_camera_orbit_immediate(-82.0, 45.0, 10.6)
+	_globe.set_camera_orbit_immediate(-82.0, 45.0, 50.0)
 	metrics["views"]["05_polar_antarctica_view"] = await _pump_frames(16)
 	metrics["views"]["05_polar_antarctica_view"]["telemetry"] = _globe.get_lod_telemetry()
 	await _save_shot("05_polar_antarctica_view.png")
 
 	# View 6: 1366x768 Europe LOD 2 (Bohemia/Czechia)
 	_set_res(1366, 768)
-	_globe.select_country_by_iso("CZE", 7.85)
-	_globe.set_camera_orbit_immediate(49.8, 15.5, 7.85)
+	_globe.select_country_by_iso("CZE", 37.8)
+	_globe.set_camera_orbit_immediate(49.5, 14.5, 37.8)
 	metrics["views"]["06_1366x768_europe_lod2"] = await _pump_frames(18, "bohemia_alps")
 	metrics["views"]["06_1366x768_europe_lod2"]["telemetry"] = _globe.get_lod_telemetry()
 	await _save_shot("06_1366x768_europe_lod2.png")
+
+	# View 7: 1920x1080 3D Arched Bridge Mid-Construction (55% of 10s unlock build)
+	_set_res(1920, 1080)
+	_globe.set_unlock_anim_override_for_capture("antika_to_rim", 0.55)
+	_globe.set_camera_orbit_immediate(34.5, 22.0, 36.5)
+	metrics["views"]["07_bridge_building_mid_unlock"] = await _pump_frames(14)
+	metrics["views"]["07_bridge_building_mid_unlock"]["bridge"] = _globe.get_bridge_telemetry()
+	await _save_shot("07_bridge_building_mid_unlock.png")
 
 	var abs_json := ProjectSettings.globalize_path(PERF_JSON_PATH)
 	var jf := FileAccess.open(abs_json, FileAccess.WRITE)

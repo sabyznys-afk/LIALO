@@ -29,10 +29,13 @@ MAT_SPECS = {
     "mat_canopy": ((0.22, 0.44, 0.18, 1.0), 0.86, 0.0),
     "mat_conifer": ((0.14, 0.32, 0.16, 1.0), 0.88, 0.0),
     "mat_palm_frond": ((0.26, 0.48, 0.18, 1.0), 0.84, 0.0),
-    "mat_rock": ((0.42, 0.39, 0.35, 1.0), 0.92, 0.0),
-    "mat_snow": ((0.94, 0.95, 0.96, 1.0), 0.78, 0.0),
-    "mat_sand": ((0.82, 0.68, 0.44, 1.0), 0.92, 0.0),
-    "mat_sandstone": ((0.74, 0.56, 0.36, 1.0), 0.88, 0.0),
+    "mat_rock": ((0.50, 0.45, 0.40, 1.0), 0.90, 0.0),
+    "mat_snow": ((0.86, 0.89, 0.93, 1.0), 0.82, 0.0),
+    "mat_sand": ((0.92, 0.81, 0.54, 1.0), 0.90, 0.0),
+    "mat_sand_pale": ((0.96, 0.87, 0.62, 1.0), 0.90, 0.0),
+    "mat_sandstone": ((0.70, 0.39, 0.22, 1.0), 0.88, 0.02),
+    "mat_sandstone_red": ((0.68, 0.34, 0.20, 1.0), 0.88, 0.02),
+    "mat_limestone": ((0.92, 0.84, 0.66, 1.0), 0.82, 0.02),
     "mat_stone": ((0.56, 0.52, 0.46, 1.0), 0.86, 0.02),
     "mat_terracotta": ((0.68, 0.30, 0.18, 1.0), 0.82, 0.02),
     "mat_roof": ((0.56, 0.22, 0.15, 1.0), 0.78, 0.04),
@@ -386,24 +389,27 @@ def build_forest_palm_oasis(mats):
 # 2. FIVE DISTINCT HIGH-DETAIL MOUNTAIN FORMATIONS (Rock + SnowCap)
 # -----------------------------------------------------------------------------
 
-def add_faceted_peak(bm_rock, bm_snow, center, rx, ry, h, segs=7, seed=1, snow_start=0.58, twist=0.25):
+def add_faceted_peak(bm_rock, bm_snow, center, rx, ry, h, segs=9, seed=1, snow_start=0.62, twist=0.18):
     rng = random.Random(seed)
     cx, cy, cz = center
     rings = []
-    ring_heights = [0.0, 0.28, snow_start, 0.82]
-    ring_scales = [1.0, 0.68, 0.42, 0.18]
+    # Flared skirt below cz so mountains anchor deeply without floating at globe curvature edges
+    ring_heights = [-0.26, 0.04, 0.32, snow_start, 0.82]
+    ring_scales = [1.48, 1.12, 0.76, 0.46, 0.21]
+    ang_offsets = [rng.uniform(-0.12, 0.12) for _ in range(segs)]
     for ri, (hf, sc) in enumerate(zip(ring_heights, ring_scales)):
         ring = []
         for si in range(segs):
-            a = si * math.tau / segs + ri * twist
-            rad_j = 1.0 + rng.uniform(-0.24, 0.24)
-            z_j = hf * h + (rng.uniform(-0.05, 0.05) * h if 0 < ri < 3 else 0.0)
-            ring.append((cx + math.cos(a) * rx * sc * rad_j, cy + math.sin(a) * ry * sc * rad_j, cz + z_j))
+            a = si * math.tau / segs + ri * twist + ang_offsets[si] * (0.4 if ri < 2 else 0.8)
+            ridge_wob = 1.0 + (0.18 if si % 2 == 0 else -0.10) + rng.uniform(-0.14, 0.14)
+            z_var = rng.uniform(-0.12, 0.12) * h if ri == 3 else (rng.uniform(-0.04, 0.04) * h if 1 <= ri <= 2 else 0.0)
+            z_j = hf * h + z_var
+            ring.append((cx + math.cos(a) * rx * sc * ridge_wob, cy + math.sin(a) * ry * sc * ridge_wob, cz + z_j))
         rings.append(ring)
-    apex_pt = (cx + rng.uniform(-0.08, 0.08) * rx, cy + rng.uniform(-0.08, 0.08) * ry, cz + h)
+    apex_pt = (cx + rng.uniform(-0.06, 0.06) * rx, cy + rng.uniform(-0.06, 0.06) * ry, cz + h)
 
-    # Lower rock bands (rings 0 -> 1 -> 2)
-    for ri in range(2):
+    # Lower rock bands (rings 0 -> 1 -> 2 -> 3)
+    for ri in range(3):
         r0 = [bm_rock.verts.new(p) for p in rings[ri]]
         r1 = [bm_rock.verts.new(p) for p in rings[ri + 1]]
         if ri == 0:
@@ -411,13 +417,12 @@ def add_faceted_peak(bm_rock, bm_snow, center, rx, ry, h, segs=7, seed=1, snow_s
         for si in range(segs):
             sj = (si + 1) % segs
             bm_rock.faces.new([r0[si], r0[sj], r1[sj], r1[si]])
-    # Cap rock interior seamlessly under snow
-    bm_rock.faces.new([bm_rock.verts.new(p) for p in rings[2]])
+    bm_rock.faces.new([bm_rock.verts.new(p) for p in rings[3]])
 
-    # Upper glacier/snowcap bands (rings 2 -> 3 -> apex)
+    # Upper alpine ridge snowfield (rings 3 -> 4 -> apex)
     if bm_snow is not None:
-        s0 = [bm_snow.verts.new(p) for p in rings[2]]
-        s1 = [bm_snow.verts.new(p) for p in rings[3]]
+        s0 = [bm_snow.verts.new(p) for p in rings[3]]
+        s1 = [bm_snow.verts.new(p) for p in rings[4]]
         ap = bm_snow.verts.new(apex_pt)
         bm_snow.faces.new(list(reversed(s0)))
         for si in range(segs):
@@ -428,9 +433,10 @@ def add_faceted_peak(bm_rock, bm_snow, center, rx, ry, h, segs=7, seed=1, snow_s
 
 def build_mtn_alpine_spire(mats):
     bm_rock, bm_snow = bmesh.new(), bmesh.new()
-    add_faceted_peak(bm_rock, bm_snow, (0.0, 0.0, 0.0), 0.72, 0.64, 1.55, segs=7, seed=101, snow_start=0.52)
-    add_faceted_peak(bm_rock, bm_snow, (-0.52, 0.20, 0.0), 0.48, 0.44, 1.05, segs=6, seed=102, snow_start=0.58)
-    add_faceted_peak(bm_rock, bm_snow, (0.48, -0.22, 0.0), 0.46, 0.42, 0.98, segs=6, seed=103, snow_start=0.60)
+    add_faceted_peak(bm_rock, bm_snow, (0.0, 0.0, 0.0), 0.86, 0.78, 1.48, segs=9, seed=101, snow_start=0.58)
+    add_faceted_peak(bm_rock, bm_snow, (-0.58, 0.24, 0.0), 0.62, 0.56, 1.02, segs=8, seed=102, snow_start=0.64)
+    add_faceted_peak(bm_rock, bm_snow, (0.56, -0.24, 0.0), 0.58, 0.54, 0.96, segs=8, seed=103, snow_start=0.66)
+    add_faceted_peak(bm_rock, None, (-0.10, -0.58, 0.0), 0.56, 0.50, 0.66, segs=7, seed=104, snow_start=0.95)
     create_mesh_obj("MountainRock", bm_rock, mats["mat_rock"], flat_shaded=True)
     create_mesh_obj("MountainSnowCap", bm_snow, mats["mat_snow"], flat_shaded=True)
     export_glb("globe_mtn_alpine_spire.glb")
@@ -438,10 +444,10 @@ def build_mtn_alpine_spire(mats):
 
 def build_mtn_ridge_massif(mats):
     bm_rock, bm_snow = bmesh.new(), bmesh.new()
-    add_faceted_peak(bm_rock, bm_snow, (-0.65, -0.05, 0.0), 0.65, 0.56, 1.15, segs=7, seed=111, snow_start=0.60)
-    add_faceted_peak(bm_rock, bm_snow, (0.0, 0.08, 0.0), 0.78, 0.62, 1.38, segs=8, seed=112, snow_start=0.56)
-    add_faceted_peak(bm_rock, bm_snow, (0.68, -0.06, 0.0), 0.62, 0.54, 1.10, segs=7, seed=113, snow_start=0.62)
-    add_faceted_peak(bm_rock, None, (-0.28, -0.45, 0.0), 0.42, 0.36, 0.68, segs=5, seed=114, snow_start=0.95)
+    add_faceted_peak(bm_rock, bm_snow, (-0.68, -0.06, 0.0), 0.76, 0.68, 1.10, segs=9, seed=111, snow_start=0.64)
+    add_faceted_peak(bm_rock, bm_snow, (0.0, 0.08, 0.0), 0.90, 0.74, 1.32, segs=9, seed=112, snow_start=0.60)
+    add_faceted_peak(bm_rock, bm_snow, (0.72, -0.08, 0.0), 0.72, 0.64, 1.06, segs=8, seed=113, snow_start=0.66)
+    add_faceted_peak(bm_rock, None, (-0.28, -0.50, 0.0), 0.56, 0.48, 0.68, segs=7, seed=114, snow_start=0.95)
     create_mesh_obj("MountainRock", bm_rock, mats["mat_rock"], flat_shaded=True)
     create_mesh_obj("MountainSnowCap", bm_snow, mats["mat_snow"], flat_shaded=True)
     export_glb("globe_mtn_ridge_massif.glb")
@@ -449,40 +455,40 @@ def build_mtn_ridge_massif(mats):
 
 def build_mtn_himalaya_horn(mats):
     bm_rock, bm_snow = bmesh.new(), bmesh.new()
-    add_faceted_peak(bm_rock, bm_snow, (-0.24, 0.04, 0.0), 0.85, 0.72, 1.85, segs=8, seed=121, snow_start=0.44)
-    add_faceted_peak(bm_rock, bm_snow, (0.50, -0.12, 0.0), 0.66, 0.58, 1.48, segs=7, seed=122, snow_start=0.48)
-    add_faceted_peak(bm_rock, bm_snow, (-0.68, -0.32, 0.0), 0.52, 0.46, 1.12, segs=6, seed=123, snow_start=0.52)
+    add_faceted_peak(bm_rock, bm_snow, (-0.24, 0.04, 0.0), 0.96, 0.84, 1.72, segs=10, seed=121, snow_start=0.50)
+    add_faceted_peak(bm_rock, bm_snow, (0.56, -0.14, 0.0), 0.76, 0.68, 1.38, segs=9, seed=122, snow_start=0.54)
+    add_faceted_peak(bm_rock, bm_snow, (-0.72, -0.34, 0.0), 0.64, 0.56, 1.06, segs=8, seed=123, snow_start=0.58)
     create_mesh_obj("MountainRock", bm_rock, mats["mat_rock"], flat_shaded=True)
     create_mesh_obj("MountainSnowCap", bm_snow, mats["mat_snow"], flat_shaded=True)
     export_glb("globe_mtn_himalaya_horn.glb")
 
 
 def build_mtn_highland_crag(mats):
-    bm_rock, bm_snow = bmesh.new(), bmesh.new()
-    add_faceted_peak(bm_rock, None, (0.0, 0.0, 0.0), 0.72, 0.64, 0.92, segs=7, seed=131, snow_start=0.95)
-    add_faceted_peak(bm_rock, None, (-0.54, 0.24, 0.0), 0.52, 0.45, 0.74, segs=6, seed=132, snow_start=0.95)
-    add_faceted_peak(bm_rock, None, (0.50, -0.20, 0.0), 0.48, 0.42, 0.68, segs=6, seed=133, snow_start=0.95)
-    add_sculpted_blob(bm_snow, (0.02, 0.04, 0.88), (0.28, 0.24, 0.14), subdiv=1, seed=134, jitter=0.18)
+    bm_rock = bmesh.new()
+    add_faceted_peak(bm_rock, None, (0.0, 0.0, 0.0), 0.86, 0.78, 0.88, segs=9, seed=131, snow_start=0.95)
+    add_faceted_peak(bm_rock, None, (-0.58, 0.26, 0.0), 0.64, 0.56, 0.70, segs=8, seed=132, snow_start=0.95)
+    add_faceted_peak(bm_rock, None, (0.54, -0.22, 0.0), 0.60, 0.52, 0.64, segs=8, seed=133, snow_start=0.95)
     create_mesh_obj("MountainRock", bm_rock, mats["mat_rock"], flat_shaded=True)
-    create_mesh_obj("MountainSnowCap", bm_snow, mats["mat_snow"], flat_shaded=True)
     export_glb("globe_mtn_highland_crag.glb")
 
 
 def build_mtn_volcanic_peak(mats):
     bm_rock, bm_rim = bmesh.new(), bmesh.new()
-    segs = 12
-    b_v, m_v, t_v, in_v = [], [], [], []
+    segs = 14
+    s_v, b_v, m_v, t_v, in_v = [], [], [], [], []
     for i in range(segs):
         a = i * math.tau / segs
-        w = 1.0 + 0.12 * math.sin(i * 3.0)
-        b_v.append(bm_rock.verts.new((math.cos(a) * 0.95 * w, math.sin(a) * 0.90 * w, 0.0)))
+        w = 1.0 + 0.10 * math.sin(i * 3.0)
+        s_v.append(bm_rock.verts.new((math.cos(a) * 1.24 * w, math.sin(a) * 1.18 * w, -0.24)))
+        b_v.append(bm_rock.verts.new((math.cos(a) * 0.96 * w, math.sin(a) * 0.92 * w, 0.05)))
         m_v.append(bm_rock.verts.new((math.cos(a) * 0.58 * w, math.sin(a) * 0.55 * w, 0.62)))
         t_v.append(bm_rock.verts.new((math.cos(a) * 0.30, math.sin(a) * 0.28, 1.18 + 0.05 * math.cos(i * 2.0))))
         in_v.append(bm_rock.verts.new((math.cos(a) * 0.14, math.sin(a) * 0.13, 0.98)))
-    bm_rock.faces.new(list(reversed(b_v)))
+    bm_rock.faces.new(list(reversed(s_v)))
     bm_rock.faces.new(in_v)
     for i in range(segs):
         j = (i + 1) % segs
+        bm_rock.faces.new([s_v[i], s_v[j], b_v[j], b_v[i]])
         bm_rock.faces.new([b_v[i], b_v[j], m_v[j], m_v[i]])
         bm_rock.faces.new([m_v[i], m_v[j], t_v[j], t_v[i]])
         bm_rock.faces.new([t_v[i], t_v[j], in_v[j], in_v[i]])
@@ -493,47 +499,47 @@ def build_mtn_volcanic_peak(mats):
 
 
 # -----------------------------------------------------------------------------
-# 3. FOUR DISTINCT DESERT FORMATIONS
+# 3. FOUR DISTINCT DESERT FORMATIONS (Golden Sand Dunes vs Terracotta Mesas)
 # -----------------------------------------------------------------------------
 
 def build_desert_dune_crescent(mats):
     bm_sand = bmesh.new()
-    segs = 9
-    for wi, (cy, scale_y, h) in enumerate([(0.0, 1.0, 0.55), (-0.42, 0.72, 0.38)]):
-        pts = [(-1.05 * scale_y + i * (2.10 * scale_y / (segs - 1)), cy + math.sin(i * 0.4) * 0.32 * scale_y) for i in range(segs)]
+    segs = 11
+    for cx, cy, scale_xy, h in [(0.0, 0.08, 1.15, 0.52), (-0.36, -0.42, 0.82, 0.38), (0.42, -0.34, 0.70, 0.32)]:
+        pts = [(cx - 1.02 * scale_xy + i * (2.04 * scale_xy / (segs - 1)), cy + math.sin(i * (math.pi / (segs - 1))) * 0.42 * scale_xy) for i in range(segs)]
         front, crest, back = [], [], []
         for idx, (px, py) in enumerate(pts):
             arch = math.sin((idx / float(segs - 1)) * math.pi)
-            zh = h * (0.15 + 0.85 * arch)
-            front.append(bm_sand.verts.new((px, py - 0.34 * arch - 0.10, 0.0)))
-            crest.append(bm_sand.verts.new((px, py + 0.04 * arch, zh)))
-            back.append(bm_sand.verts.new((px, py + 0.52 * arch + 0.12, 0.0)))
+            zh = h * (0.08 + 0.92 * arch)
+            front.append(bm_sand.verts.new((px, py - 0.34 * arch - 0.14, -0.14)))
+            crest.append(bm_sand.verts.new((px, py + 0.03 * arch, zh)))
+            back.append(bm_sand.verts.new((px, py + 0.56 * arch + 0.16, -0.14)))
         for idx in range(segs - 1):
             bm_sand.faces.new([front[idx], front[idx + 1], crest[idx + 1], crest[idx]])
             bm_sand.faces.new([crest[idx], crest[idx + 1], back[idx + 1], back[idx]])
             bm_sand.faces.new([back[idx], back[idx + 1], front[idx + 1], front[idx]])
-    create_mesh_obj("DesertSand", bm_sand, mats["mat_sand"])
+    create_mesh_obj("DesertSandPale", bm_sand, mats["mat_sand_pale"])
     export_glb("globe_desert_dune_crescent.glb")
 
 
 def build_desert_canyon_butte(mats):
-    bm_sand = bmesh.new()
-    add_prism(bm_sand, (0.0, 0.0, 0.0), 0.82, 0.68, 0.24, segs=7, sx=1.18, sy=0.82)
-    add_prism(bm_sand, (0.02, -0.02, 0.24), 0.58, 0.46, 0.36, segs=7, sx=1.10, sy=0.78)
-    add_prism(bm_sand, (0.04, 0.0, 0.60), 0.42, 0.36, 0.28, segs=6, sx=1.02, sy=0.74)
-    add_prism(bm_sand, (-0.48, 0.18, 0.0), 0.24, 0.14, 0.64, segs=5)
-    create_mesh_obj("DesertSand", bm_sand, mats["mat_sandstone"], flat_shaded=True)
+    bm_rock = bmesh.new()
+    add_prism(bm_rock, (0.0, 0.0, -0.18), 0.96, 0.78, 0.40, segs=8, sx=1.20, sy=0.84)
+    add_prism(bm_rock, (0.02, -0.02, 0.22), 0.60, 0.48, 0.38, segs=8, sx=1.12, sy=0.80)
+    add_prism(bm_rock, (0.04, 0.0, 0.60), 0.42, 0.36, 0.30, segs=7, sx=1.04, sy=0.74)
+    add_prism(bm_rock, (-0.50, 0.20, -0.16), 0.28, 0.14, 0.80, segs=6)
+    create_mesh_obj("DesertSandstone", bm_rock, mats["mat_sandstone_red"], flat_shaded=True)
     export_glb("globe_desert_canyon_butte.glb")
 
 
 def build_desert_rock_arch(mats):
-    bm_sand = bmesh.new()
-    add_prism(bm_sand, (-0.55, 0.0, 0.0), 0.28, 0.20, 0.72, segs=6)
-    add_prism(bm_sand, (0.55, 0.0, 0.0), 0.28, 0.20, 0.72, segs=6)
-    add_box(bm_sand, (0.0, 0.0, 0.68), (1.28, 0.32, 0.22))
-    add_prism(bm_sand, (0.0, 0.0, 0.79), 0.36, 0.22, 0.18, segs=6, sx=1.55, sy=0.70)
-    add_sculpted_blob(bm_sand, (-0.42, 0.30, 0.12), (0.34, 0.24, 0.16), subdiv=1, seed=211)
-    create_mesh_obj("DesertSand", bm_sand, mats["mat_sandstone"], flat_shaded=True)
+    bm_rock = bmesh.new()
+    add_prism(bm_rock, (-0.56, 0.0, -0.18), 0.34, 0.20, 0.88, segs=7)
+    add_prism(bm_rock, (0.56, 0.0, -0.18), 0.34, 0.20, 0.88, segs=7)
+    add_box(bm_rock, (0.0, 0.0, 0.68), (1.30, 0.34, 0.22))
+    add_prism(bm_rock, (0.0, 0.0, 0.79), 0.38, 0.22, 0.18, segs=7, sx=1.55, sy=0.70)
+    add_prism(bm_rock, (-0.42, 0.30, -0.18), 0.36, 0.20, 0.38, segs=6)
+    create_mesh_obj("DesertSandstone", bm_rock, mats["mat_sandstone_red"], flat_shaded=True)
     export_glb("globe_desert_rock_arch.glb")
 
 
@@ -760,6 +766,171 @@ def build_landmark_watchtower_fortress(mats):
     export_glb("globe_landmark_watchtower_fortress.glb")
 
 
+# -----------------------------------------------------------------------------
+# 6. WAVE 6 HIGH-DETAIL EGYPTIAN MONUMENTS & 3D CONSTRUCTING STONE BRIDGE KIT
+# -----------------------------------------------------------------------------
+
+def add_egyptian_pyramid(bm_limestone, bm_gold, cx, cy, base_r, h, gold_tip_frac=0.14, terraces=4):
+    """Sculpts a crisp stepped/cased 4-sided pyramid with gleaming electrum pyramidion (deeply grounded skirt)."""
+    rot = math.pi * 0.25
+    split_h = h * (1.0 - gold_tip_frac)
+    top_r = base_r * gold_tip_frac
+    # Deep masonry skirt (-0.18..0.06) so pyramid sits firmly in terrain without any giant saucer plinth
+    apron_h = h * 0.08
+    add_box(bm_limestone, (cx, cy, apron_h * 0.5 - 0.09), (base_r * 1.46, base_r * 1.46, apron_h + 0.18))
+    for ti in range(terraces):
+        f0 = ti / float(terraces)
+        f1 = (ti + 1) / float(terraces)
+        z0 = apron_h + f0 * (split_h - apron_h)
+        zh = (split_h - apron_h) / float(terraces)
+        r0 = base_r * (1.0 - f0 * (1.0 - gold_tip_frac))
+        r1 = base_r * (1.0 - f1 * (1.0 - gold_tip_frac))
+        add_prism(bm_limestone, (cx, cy, z0), r0, r1, zh, segs=4, rot_z=rot)
+    add_cone(bm_gold, (cx, cy, split_h), top_r, h * gold_tip_frac, segs=4, rot_z=rot)
+
+
+def build_landmark_giza_complex(mats):
+    bm_lime = bmesh.new()
+    bm_sandstone = bmesh.new()
+    bm_gold = bmesh.new()
+
+    # 1) Great Pyramid of Khufu (North-East)
+    add_egyptian_pyramid(bm_lime, bm_gold, -0.40, 0.34, 0.68, 1.18, gold_tip_frac=0.14, terraces=4)
+    # 2) Pyramid of Khafre (Center-West)
+    add_egyptian_pyramid(bm_lime, bm_gold, 0.42, 0.14, 0.58, 0.98, gold_tip_frac=0.16, terraces=4)
+    # 3) Pyramid of Menkaure (South-West) + 2 Queen's Pyramids
+    add_egyptian_pyramid(bm_lime, bm_gold, 0.64, -0.48, 0.36, 0.64, gold_tip_frac=0.17, terraces=3)
+    for qx, qy in [(-0.88, -0.20), (-0.64, -0.48)]:
+        add_egyptian_pyramid(bm_lime, bm_gold, qx, qy, 0.18, 0.34, gold_tip_frac=0.19, terraces=2)
+
+    # 4) Great Sphinx facing South-East (+X/-Y) with lion body, extended paws & royal nemes headdress
+    sx, sy = -0.14, -0.46
+    add_box(bm_sandstone, (sx, sy, 0.08), (0.30, 0.60, 0.36), rot_z=0.35)
+    add_box(bm_sandstone, (sx + 0.12, sy - 0.32, 0.04), (0.09, 0.28, 0.22), rot_z=0.35)
+    add_box(bm_sandstone, (sx - 0.02, sy - 0.36, 0.04), (0.09, 0.28, 0.22), rot_z=0.35)
+    add_box(bm_lime, (sx + 0.04, sy - 0.18, 0.34), (0.26, 0.20, 0.24), rot_z=0.35)
+    add_dome(bm_lime, (sx + 0.05, sy - 0.20, 0.44), 0.12, 0.12, 0.11, u_segs=8, v_segs=3)
+    add_prism(bm_gold, (sx + 0.08, sy - 0.26, 0.48), 0.024, 0.008, 0.08, segs=4)
+
+    # 5) Ceremonial Mortuary Causeway & Twin Obelisks (grounded into desert terrain)
+    add_box(bm_sandstone, (-0.16, -0.10, -0.02), (0.16, 0.68, 0.18), rot_z=0.32)
+    for ox, oy in [(-0.08, -0.76), (0.22, -0.66)]:
+        add_prism(bm_sandstone, (ox, oy, -0.10), 0.07, 0.038, 0.56, segs=4, rot_z=math.pi * 0.25)
+        add_cone(bm_gold, (ox, oy, 0.46), 0.040, 0.09, segs=4, rot_z=math.pi * 0.25)
+
+    create_mesh_obj("LimestonePyramid", bm_lime, mats["mat_limestone"], flat_shaded=True)
+    create_mesh_obj("DesertSandstone", bm_sandstone, mats["mat_sandstone_red"], flat_shaded=True)
+    create_mesh_obj("GoldTrim", bm_gold, mats["mat_gold"], flat_shaded=True)
+    export_glb("globe_landmark_giza_complex.glb")
+
+
+def build_landmark_step_pyramid(mats):
+    bm_sandstone, bm_lime, bm_gold = bmesh.new(), bmesh.new(), bmesh.new()
+    # Courtyard perimeter wall
+    add_box(bm_sandstone, (0.0, 0.0, -0.06), (1.42, 1.18, 0.18))
+    for wx, wy, ww, wd in [(0.0, -0.56, 1.38, 0.10), (0.0, 0.56, 1.38, 0.10), (-0.66, 0.0, 0.10, 1.12), (0.66, 0.0, 0.10, 1.12)]:
+        add_box(bm_sandstone, (wx, wy, 0.14), (ww, wd, 0.22))
+    # 6-tier Djoser Step Pyramid
+    for ti in range(6):
+        s_xy = 0.88 - ti * 0.125
+        add_box(bm_lime, (0.0, 0.0, 0.09 + ti * 0.16), (s_xy, s_xy * 0.86, 0.16))
+    add_cone(bm_gold, (0.0, 0.0, 0.97), 0.10, 0.12, segs=4, rot_z=math.pi * 0.25)
+    create_mesh_obj("DesertSandstone", bm_sandstone, mats["mat_sandstone_red"], flat_shaded=True)
+    create_mesh_obj("LimestonePyramid", bm_lime, mats["mat_limestone"], flat_shaded=True)
+    create_mesh_obj("GoldTrim", bm_gold, mats["mat_gold"], flat_shaded=True)
+    export_glb("globe_landmark_step_pyramid.glb")
+
+
+def build_landmark_karnak_temple(mats):
+    bm_lime, bm_sandstone, bm_water, bm_gold = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    add_box(bm_sandstone, (0.0, 0.0, -0.06), (1.44, 1.10, 0.16))
+    # Monumental entrance twin pylons (battered walls)
+    for px in (-0.34, 0.34):
+        add_prism(bm_lime, (px, -0.44, 0.02), 0.26, 0.20, 0.72, segs=4, rot_z=math.pi * 0.25, sx=1.1, sy=0.72)
+    add_box(bm_lime, (0.0, -0.44, 0.42), (0.28, 0.18, 0.18))
+    # Hypostyle colonnade (3 rows x 4 columns) + sanctuary
+    for rx in (-0.36, -0.12, 0.12, 0.36):
+        for ry in (-0.12, 0.08, 0.28):
+            add_prism(bm_lime, (rx, ry, 0.02), 0.055, 0.048, 0.48, segs=8)
+    add_box(bm_lime, (0.0, 0.08, 0.52), (0.88, 0.52, 0.08))
+    add_box(bm_sandstone, (0.0, 0.42, 0.22), (0.64, 0.24, 0.40))
+    # Twin Obelisks + Sacred Lake
+    for ox in (-0.54, 0.54):
+        add_prism(bm_sandstone, (ox, -0.22, 0.02), 0.06, 0.034, 0.56, segs=4, rot_z=math.pi * 0.25)
+        add_cone(bm_gold, (ox, -0.22, 0.58), 0.036, 0.10, segs=4, rot_z=math.pi * 0.25)
+    add_box(bm_water, (0.58, 0.28, 0.03), (0.34, 0.38, 0.04))
+    create_mesh_obj("LimestonePyramid", bm_lime, mats["mat_limestone"], flat_shaded=True)
+    create_mesh_obj("DesertSandstone", bm_sandstone, mats["mat_sandstone_red"], flat_shaded=True)
+    create_mesh_obj("WaterBasin", bm_water, mats["mat_water"])
+    create_mesh_obj("GoldTrim", bm_gold, mats["mat_gold"], flat_shaded=True)
+    export_glb("globe_landmark_karnak_temple.glb")
+
+
+def build_bridge_arch_span(mats):
+    """Modular stone-and-timber arched bridge span along Blender Y (-0.5..+0.5 -> Godot Z)."""
+    bm_stone, bm_deck, bm_marble, bm_gold = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    # Solid pier abutments anchored deeply (-0.48 .. +0.26)
+    for py in (-0.43, 0.43):
+        add_box(bm_stone, (0.0, py, -0.11), (0.52, 0.16, 0.74))
+        # Cutwater buttresses on flanks
+        for sx in (-0.28, 0.28):
+            add_prism(bm_stone, (sx, py, -0.46), 0.10, 0.07, 0.68, segs=4, rot_z=math.pi * 0.25)
+
+    # Vaulted arch ring (spandrels + voussoir blocks framing an open arch opening)
+    arch_steps = 8
+    for i in range(arch_steps):
+        t0 = i / float(arch_steps)
+        t1 = (i + 1) / float(arch_steps)
+        tm = (t0 + t1) * 0.5
+        ang = tm * math.pi
+        yc = -0.34 + tm * 0.68
+        z_arch = -0.06 + math.sin(ang) * 0.22
+        spandrel_h = max(0.05, 0.26 - z_arch)
+        add_box(bm_stone, (0.0, yc, z_arch + spandrel_h * 0.5), (0.48, 0.10, spandrel_h))
+        # Voussoir arch rim highlights on both faces
+        for sx in (-0.245, 0.245):
+            add_box(bm_marble, (sx, yc, z_arch), (0.04, 0.095, 0.055), rot_x=math.cos(ang) * 0.45)
+
+    # Upper deck & timber cobbled roadway
+    add_box(bm_stone, (0.0, 0.0, 0.24), (0.56, 1.02, 0.07))
+    add_box(bm_deck, (0.0, 0.0, 0.285), (0.38, 1.02, 0.03))
+
+    # Carved parapet walls + battlements on both edges
+    for sx in (-0.245, 0.245):
+        add_box(bm_stone, (sx, 0.0, 0.315), (0.07, 1.02, 0.07))
+        for my in (-0.34, -0.11, 0.11, 0.34):
+            add_box(bm_marble, (sx, my, 0.375), (0.08, 0.11, 0.055))
+
+    # Antique-gold lantern finials on pier corners
+    for py in (-0.43, 0.43):
+        for sx in (-0.25, 0.25):
+            add_prism(bm_gold, (sx, py, 0.36), 0.038, 0.022, 0.10, segs=6)
+            add_dome(bm_gold, (sx, py, 0.46), 0.036, 0.036, 0.04, u_segs=6, v_segs=2)
+
+    create_mesh_obj("BridgeStone", bm_stone, mats["mat_stone"], flat_shaded=True)
+    create_mesh_obj("BridgeDeckWood", bm_deck, mats["mat_wood"], flat_shaded=True)
+    create_mesh_obj("BridgeMarbleTrim", bm_marble, mats["mat_marble"], flat_shaded=True)
+    create_mesh_obj("GoldTrim", bm_gold, mats["mat_gold"], flat_shaded=True)
+    export_glb("globe_bridge_arch_span.glb")
+
+
+def build_bridge_pier_tower(mats):
+    """Monumental bridge bastion pier tower placed at regular intervals along the bridge."""
+    bm_stone, bm_roof, bm_gold = bmesh.new(), bmesh.new(), bmesh.new()
+    # Deeply grounded hexagonal stone base (-0.52 .. 0.16)
+    add_prism(bm_stone, (0.0, 0.0, -0.52), 0.46, 0.34, 0.68, segs=6)
+    # Gatehouse tower shaft & cornice
+    add_box(bm_stone, (0.0, 0.0, 0.34), (0.44, 0.44, 0.38))
+    add_box(bm_stone, (0.0, 0.0, 0.54), (0.50, 0.50, 0.06))
+    # Turret roof + golden beacon finial
+    add_cone(bm_roof, (0.0, 0.0, 0.57), 0.32, 0.26, segs=4, rot_z=math.pi * 0.25)
+    add_prism(bm_gold, (0.0, 0.0, 0.82), 0.05, 0.015, 0.14, segs=6)
+    create_mesh_obj("BridgeStone", bm_stone, mats["mat_stone"], flat_shaded=True)
+    create_mesh_obj("TerracottaRoof", bm_roof, mats["mat_roof"], flat_shaded=True)
+    create_mesh_obj("GoldTrim", bm_gold, mats["mat_gold"], flat_shaded=True)
+    export_glb("globe_bridge_pier_tower.glb")
+
+
 BUILDERS = [
     build_forest_broadleaf_a,
     build_forest_broadleaf_b,
@@ -786,6 +957,11 @@ BUILDERS = [
     build_landmark_acropolis,
     build_landmark_minaret_citadel,
     build_landmark_watchtower_fortress,
+    build_landmark_giza_complex,
+    build_landmark_step_pyramid,
+    build_landmark_karnak_temple,
+    build_bridge_arch_span,
+    build_bridge_pier_tower,
 ]
 
 

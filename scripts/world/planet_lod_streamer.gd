@@ -11,8 +11,8 @@ const LOD_GLOBAL: int = 1
 const LOD_REGIONAL: int = 2
 const LOD_LOCAL: int = 3
 
-const DIST_REGIONAL_THRESHOLD: float = 9.2
-const DIST_LOCAL_THRESHOLD: float = 7.2
+const DIST_REGIONAL_THRESHOLD: float = 44.0
+const DIST_LOCAL_THRESHOLD: float = 34.5
 const MAX_CACHED_TILES: int = 4
 
 const MANIFEST_PATH: String = "res://assets/maps/planet_lod/planet_lod_manifest.json"
@@ -22,12 +22,12 @@ const LUT_PATH: String = "res://assets/maps/planet_lod/country_id_lut.png"
 const TILE_SEARCH_RADIUS_DEG: float = 22.0
 const LOCAL_PATCH_GRID_SIZE: int = 72
 const LOCAL_PATCH_HALF_SPAN_DEG: float = 6.0
-const LOCAL_PATCH_BASE_OFFSET: float = 0.040
-const LOCAL_PATCH_ELEV_SCALE: float = 0.250
+const LOCAL_PATCH_BASE_OFFSET: float = 0.08
+const LOCAL_PATCH_ELEV_SCALE: float = 0.72
 const LOCAL_PATCH_RECENTER_THRESHOLD_DEG: float = 1.25
 
 var _earth_mat: ShaderMaterial = null
-var _earth_radius: float = 5.4
+var _earth_radius: float = 27.0
 
 var _tiles: Array[Dictionary] = []
 var _tiles_by_id: Dictionary = {}          ## tile_id -> Dictionary
@@ -69,7 +69,7 @@ var _local_patch_alpha: float = 0.0
 var _patch_prewarm_ticks: int = 0
 
 
-func setup(earth_mat: ShaderMaterial, earth_radius: float = 5.4) -> void:
+func setup(earth_mat: ShaderMaterial, earth_radius: float = 27.0) -> void:
 	_earth_mat = earth_mat
 	_earth_radius = maxf(0.1, earth_radius)
 	_ensure_local_patch_node()
@@ -151,7 +151,7 @@ func update_lod(
 	else:
 		_active_lod = LOD_GLOBAL
 
-	var zoom_t: float = clampf(inverse_lerp(DIST_REGIONAL_THRESHOLD + 2.0, DIST_LOCAL_THRESHOLD, cam_dist), 0.0, 1.0)
+	var zoom_t: float = clampf(inverse_lerp(DIST_REGIONAL_THRESHOLD + 8.0, DIST_LOCAL_THRESHOLD, cam_dist), 0.0, 1.0)
 	var target_border_vis: float = lerpf(0.15, 0.78, zoom_t)
 	_border_visibility = lerpf(_border_visibility, target_border_vis, smooth_rate)
 	if _earth_mat != null:
@@ -161,7 +161,7 @@ func update_lod(
 	wrm.poll_threaded_loads()
 	_collect_ready_pending_tiles(wrm)
 
-	var in_regional_band: bool = cam_dist < (DIST_REGIONAL_THRESHOLD + 1.5)
+	var in_regional_band: bool = cam_dist < (DIST_REGIONAL_THRESHOLD + 6.0)
 	var desired_tile_id: String = ""
 	if in_regional_band:
 		desired_tile_id = _find_best_matching_tile_id(focus_lat, focus_lon, predictive_lat, predictive_lon)
@@ -196,8 +196,8 @@ func update_lod(
 		_active_tile_id = ""
 
 	var target_blend: float = 0.0
-	if _active_tile_id != "" and _tile_cache.has(_active_tile_id) and cam_dist < (DIST_REGIONAL_THRESHOLD + 1.0):
-		var blend_t: float = clampf(inverse_lerp(DIST_REGIONAL_THRESHOLD + 1.0, DIST_REGIONAL_THRESHOLD - 0.5, cam_dist), 0.0, 1.0)
+	if _active_tile_id != "" and _tile_cache.has(_active_tile_id) and cam_dist < (DIST_REGIONAL_THRESHOLD + 4.0):
+		var blend_t: float = clampf(inverse_lerp(DIST_REGIONAL_THRESHOLD + 4.0, DIST_REGIONAL_THRESHOLD - 2.0, cam_dist), 0.0, 1.0)
 		target_blend = blend_t
 		_apply_active_tile_to_earth_shader(_active_tile_id)
 
@@ -741,12 +741,13 @@ void fragment() {
 	NORMAL_MAP = det_n;
 	NORMAL_MAP_DEPTH = 1.45;
 	vec2 s_xy = (det_n.xy - vec2(0.5)) * 2.0;
-	float hill = clamp(dot(normalize(vec3(s_xy * 1.45, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.44, 1.24);
-	float sun_ndotl = clamp(dot(normalize(v_geom_normal), normalize(sun_dir)), -1.0, 1.0);
+	float hill = clamp(dot(normalize(vec3(s_xy * 1.30, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.62, 1.24);
+	vec3 light_n = normalize(mix(normalize(v_sphere_n), normalize(v_geom_normal), 0.45));
+	float sun_ndotl = clamp(dot(light_n, normalize(sun_dir)), -1.0, 1.0);
 	float day_factor = smoothstep(-0.24, 0.48, sun_ndotl);
 	float twilight_band = exp(-pow(sun_ndotl * 4.2, 2.0));
-	vec3 twilight_tint = mix(vec3(0.56, 0.65, 0.84), vec3(1.0, 0.96, 0.89), day_factor);
-	vec3 col = alb * hill * ao * mix(0.58, 1.08, day_factor) * twilight_tint + vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
+	vec3 twilight_tint = mix(vec3(0.60, 0.68, 0.86), vec3(1.0, 0.96, 0.89), day_factor);
+	vec3 col = alb * hill * mix(1.0, ao, 0.65) * mix(0.68, 1.08, day_factor) * twilight_tint + vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
 	ALBEDO = col;
 	ROUGHNESS = 0.92;
 	METALLIC = 0.02;
@@ -785,7 +786,7 @@ func _update_local_terrain_patch(cam_dist: float, focus_lat: float, focus_lon: f
 			_earth_mat.set_shader_parameter("local_patch_suppress", 0.0)
 		return
 
-	var target_alpha: float = clampf(inverse_lerp(DIST_LOCAL_THRESHOLD, DIST_LOCAL_THRESHOLD - 0.55, cam_dist), 0.0, 1.0)
+	var target_alpha: float = clampf(inverse_lerp(DIST_LOCAL_THRESHOLD, DIST_LOCAL_THRESHOLD - 2.2, cam_dist), 0.0, 1.0)
 	_local_patch_alpha = lerpf(_local_patch_alpha, target_alpha, clampf(smooth_rate * 1.5, 0.0, 1.0))
 
 	var cached: Dictionary = _tile_cache[_active_tile_id]
@@ -888,10 +889,10 @@ func _rebuild_local_terrain_patch(tile: Dictionary, cached: Dictionary, focus_la
 				var ey: int = clampi(int(round(tile_v * float(eh - 1))), 0, eh - 1)
 				elev_val = elev_img.get_pixel(ex, ey).r
 
-			var disp: float = pow(clampf(elev_val, 0.0, 1.0), 0.85) * 0.235
+			var disp: float = pow(clampf(elev_val, 0.0, 1.0), 0.85) * LOCAL_PATCH_ELEV_SCALE
 			var land_t: float = clampf((elev_val - 0.002) / 0.036, 0.0, 1.0)
 			land_t = land_t * land_t * (3.0 - 2.0 * land_t)
-			var final_r: float = lerpf(_earth_radius - 0.018, _earth_radius + 0.003 + 0.028 * land_t + disp, land_t)
+			var final_r: float = lerpf(_earth_radius - 0.06, _earth_radius + 0.015 + 0.095 * land_t + disp, land_t)
 			if elev_val > 0.015 and disp > max_disp:
 				max_disp = disp
 

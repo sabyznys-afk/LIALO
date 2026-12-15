@@ -32,8 +32,8 @@ const ROUTE_SPECS: Array[Dictionary] = [
 		"to": "rim",
 		"mode": "maritime",
 		"waypoints": [
-			Vector2(26.8, 30.8),   # Nile Sanctum (Egypt)
-			Vector2(31.2, 29.9),   # Alexandria harbor
+			Vector2(26.8, 29.6),   # Nile Western Oasis / Approach
+			Vector2(31.2, 29.5),   # Alexandria West Harbor (clear of Giza plateau)
 			Vector2(35.1, 23.4),   # Cretan Sea
 			Vector2(37.6, 17.5),   # Ionian Sea
 			Vector2(38.2, 15.6),   # Strait of Messina

@@ -37,13 +37,19 @@ const KREA_NEBULA_TEX_PATH := "res://assets/maps/krea_planet/krea_space_nebula_s
 const KREA_DETAIL_NORMAL_TEX_PATH := "res://assets/maps/krea_planet/krea_terrain_detail_normal.png"
 const KREA_HEIGHT_AO_TEX_PATH := "res://assets/maps/krea_planet/krea_terrain_height_ao.png"
 
-const GLOBE_RADIUS: float = 5.4
-const CLOUDS_RADIUS: float = 5.74
-const ATMOS_RADIUS: float = 5.98
-const CAM_DIST_MIN: float = 6.05
-const CAM_DIST_MAX: float = 14.5
-const CAM_DIST_DEFAULT: float = 10.15
+const GLOBE_RADIUS: float = 27.0
+const CLOUDS_RADIUS: float = 28.45
+const ATMOS_RADIUS: float = 29.60
+const CAM_DIST_MIN: float = 29.8
+const CAM_DIST_MAX: float = 72.5
+const CAM_DIST_DEFAULT: float = 48.0
 const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
+
+const BRIDGE_ARCH_GLB_PATH := "res://assets/models/globe_diorama/globe_bridge_arch_span.glb"
+const BRIDGE_PIER_GLB_PATH := "res://assets/models/globe_diorama/globe_bridge_pier_tower.glb"
+const BRIDGE_ROCK_TEX_PATH := "res://assets/maps/krea_planet/krea_prop_alpine_rock.png"
+const BRIDGE_WOOD_TEX_PATH := "res://assets/maps/krea_planet/krea_prop_galleon_wood.png"
+const BRIDGE_TERRACOTTA_TEX_PATH := "res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png"
 
 signal era_selected(era_id: String)
 signal era_enter_requested(era_id: String)
@@ -70,10 +76,19 @@ var _network_state: Dictionary = {}
 var _unlock_anim_queue: Array[String] = []
 var _active_unlock_route_id: String = ""
 var _unlock_anim_t: float = 1.0
-var _unlock_anim_duration: float = 1.85
+var _unlock_anim_duration: float = 10.0
 var _pin_reveal_pulse: Dictionary = {}  ## era_id -> float (0..1)
 var _capture_route_override: String = ""
 var _capture_route_t: float = 1.0
+
+# 3D Constructing Stone Arch Bridge State
+var _bridge_root: Node3D = null
+var _bridge_arches_mm: MultiMeshInstance3D = null
+var _bridge_piers_mm: MultiMeshInstance3D = null
+var _bridge_arch_info: Dictionary = {}
+var _bridge_pier_info: Dictionary = {}
+var _bridge_arch_count: int = 0
+var _bridge_pier_count: int = 0
 
 # 3D Scene & Orbital Camera
 var _viewport_container: SubViewportContainer
@@ -220,8 +235,8 @@ func _build_3d_globe() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "GlobeCamera3D"
 	_camera.fov = 46.0
-	_camera.near = 0.1
-	_camera.far = 140.0
+	_camera.near = 0.25
+	_camera.far = 700.0
 	_world_root.add_child(_camera)
 
 	# Lights (2 lights total, strictly within OpenGL 3.3 <= 7 limit)
@@ -231,20 +246,20 @@ func _build_3d_globe() -> void:
 	_sun_light.light_energy = 1.78
 	_sun_light.shadow_enabled = true
 	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	_sun_light.directional_shadow_max_distance = 18.0
-	_sun_light.shadow_bias = 0.025
-	_sun_light.shadow_normal_bias = 0.75
-	_sun_light.shadow_opacity = 0.62
+	_sun_light.directional_shadow_max_distance = 75.0
+	_sun_light.shadow_bias = 0.05
+	_sun_light.shadow_normal_bias = 1.2
+	_sun_light.shadow_opacity = 0.58
 	_sun_light.directional_shadow_blend_splits = true
-	_sun_light.look_at_from_position(Vector3(10.0, 8.0, 12.0), Vector3.ZERO, Vector3.UP)
+	_sun_light.look_at_from_position(Vector3(50.0, 40.0, 60.0), Vector3.ZERO, Vector3.UP)
 	_world_root.add_child(_sun_light)
 
 	_rim_light = OmniLight3D.new()
 	_rim_light.name = "GlobeRimLight"
 	_rim_light.light_color = Color(0.38, 0.62, 0.88)
 	_rim_light.light_energy = 0.88
-	_rim_light.omni_range = 36.0
-	_rim_light.position = Vector3(-12.0, -5.0, -10.0)
+	_rim_light.omni_range = 180.0
+	_rim_light.position = Vector3(-60.0, -25.0, -50.0)
 	_world_root.add_child(_rim_light)
 
 	# Deep-Space Celestial Backdrop Sphere + 10 Ambient Space Animation Systems
@@ -289,6 +304,7 @@ func _build_3d_globe() -> void:
 	if k_hao != null:
 		_earth_mat.set_shader_parameter("krea_height_ao_tex", k_hao)
 		_earth_mat.set_shader_parameter("krea_pom_enabled", 1.0)
+	_earth_mat.set_shader_parameter("globe_radius", GLOBE_RADIUS)
 	_earth_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
 	_earth_mesh_inst = MeshInstance3D.new()
 	_earth_mesh_inst.name = "EarthSphere"
@@ -374,36 +390,26 @@ func _build_3d_globe() -> void:
 	_world_root.add_child(_space_env)
 	_space_env.setup(GLOBE_RADIUS, _space_mat, _earth_mat, _clouds_mat, _atmos_mat, _sun_light)
 
-	# Distant slender brass armillary arcs (do not dwarf massive planet)
+	# Distant slender brass armillary arcs (do not dwarf massive 5x planet)
 	_build_armillary_cradle()
 
-	# Geographically Routed Cartographic Ribbons (ImmediateMesh)
+	# Real 3D Constructing Stone Arch Bridge Routes (replacing flat ribbon)
 	_route_imm = ImmediateMesh.new()
-	var route_mat := StandardMaterial3D.new()
-	route_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	route_mat.vertex_color_use_as_albedo = true
-	route_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	route_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_route_mesh_inst = MeshInstance3D.new()
-	_route_mesh_inst.name = "ChronologyArcRoutes"
-	_route_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_route_mesh_inst.mesh = _route_imm
-	_route_mesh_inst.material_override = route_mat
-	_world_root.add_child(_route_mesh_inst)
+	_build_bridge_route_assets()
 
-	# Animated 3D Brass Cartographic Nib Marker gliding along newly unlocked routes
+	# Animated 3D Brass Cartographic Construction Beacon gliding along unlocking bridges
 	var tm_mesh := SphereMesh.new()
-	tm_mesh.radius = 0.048
-	tm_mesh.height = 0.112
-	tm_mesh.radial_segments = 4
-	tm_mesh.rings = 2
+	tm_mesh.radius = 0.16
+	tm_mesh.height = 0.36
+	tm_mesh.radial_segments = 6
+	tm_mesh.rings = 3
 	var tm_mat := StandardMaterial3D.new()
 	tm_mat.albedo_color = Color(0.98, 0.80, 0.34)
 	tm_mat.metallic = 0.82
 	tm_mat.roughness = 0.24
 	tm_mat.emission_enabled = true
 	tm_mat.emission = Color(1.0, 0.82, 0.32)
-	tm_mat.emission_energy_multiplier = 0.65
+	tm_mat.emission_energy_multiplier = 0.75
 	_travel_marker_inst = MeshInstance3D.new()
 	_travel_marker_inst.name = "RouteTravelMarker"
 	_travel_marker_inst.mesh = tm_mesh
@@ -419,8 +425,8 @@ func _build_3d_globe() -> void:
 
 func _build_space_backdrop() -> void:
 	var dome := SphereMesh.new()
-	dome.radius = 74.0
-	dome.height = 148.0
+	dome.radius = 370.0
+	dome.height = 740.0
 	dome.radial_segments = 48
 	dome.rings = 24
 	_space_mat = ShaderMaterial.new()
@@ -456,8 +462,8 @@ func _build_armillary_cradle() -> void:
 	bronze_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	var meridian := TorusMesh.new()
-	meridian.inner_radius = GLOBE_RADIUS + 0.88
-	meridian.outer_radius = GLOBE_RADIUS + 0.92
+	meridian.inner_radius = GLOBE_RADIUS + 4.20
+	meridian.outer_radius = GLOBE_RADIUS + 4.42
 	meridian.rings = 72
 	meridian.ring_segments = 10
 	var mer_inst := MeshInstance3D.new()
@@ -469,8 +475,8 @@ func _build_armillary_cradle() -> void:
 	_armillary_root.add_child(mer_inst)
 
 	var horizon := TorusMesh.new()
-	horizon.inner_radius = GLOBE_RADIUS + 1.04
-	horizon.outer_radius = GLOBE_RADIUS + 1.08
+	horizon.inner_radius = GLOBE_RADIUS + 5.00
+	horizon.outer_radius = GLOBE_RADIUS + 5.22
 	horizon.rings = 72
 	horizon.ring_segments = 10
 	var hor_inst := MeshInstance3D.new()
@@ -484,9 +490,9 @@ func _build_armillary_cradle() -> void:
 
 func _build_surface_beacons() -> void:
 	var finial := CylinderMesh.new()
-	finial.top_radius = 0.022
-	finial.bottom_radius = 0.078
-	finial.height = 0.15
+	finial.top_radius = 0.075
+	finial.bottom_radius = 0.24
+	finial.height = 0.45
 	finial.radial_segments = 12
 	var b_mat := StandardMaterial3D.new()
 	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -499,8 +505,8 @@ func _build_surface_beacons() -> void:
 	mm.instance_count = _era_ids.size()
 
 	var tip_sphere := SphereMesh.new()
-	tip_sphere.radius = 0.040
-	tip_sphere.height = 0.080
+	tip_sphere.radius = 0.13
+	tip_sphere.height = 0.26
 	tip_sphere.radial_segments = 10
 	tip_sphere.rings = 6
 	var tip_mat := StandardMaterial3D.new()
@@ -515,11 +521,11 @@ func _build_surface_beacons() -> void:
 
 	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
-		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.145)
+		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.52)
 		var normal := pos.normalized()
 		var basis := GeographicLocator.get_tangent_basis(normal)
 		mm.set_instance_transform(i, Transform3D(basis, pos))
-		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.235)))
+		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.82)))
 		var sp := GeographicLocator.get_region_spec(eid)
 		var col: Color = sp.get("accent", LialoTheme.TEXT_GOLD)
 		mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
@@ -560,21 +566,155 @@ func _sync_cloud_unlock_uniforms() -> void:
 		_clouds_mat.set_shader_parameter("dest_unlock_%d" % i, val)
 
 
+func _make_bridge_mat(tex_path: String, tint: Color, roughness: float, metallic: float = 0.04, emission_boost: float = 0.10) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	if tex_path != "":
+		var tex := _acquire_tex(tex_path)
+		if tex != null:
+			mat.albedo_texture = tex
+	mat.albedo_color = tint
+	mat.roughness = roughness
+	mat.metallic = metallic
+	mat.vertex_color_use_as_albedo = true
+	mat.emission_enabled = true
+	mat.emission = tint * emission_boost
+	mat.emission_energy_multiplier = 0.28
+	return mat
+
+
+func _resolve_bridge_mat(mesh_name: String, mats: Dictionary) -> Material:
+	var n := mesh_name.to_lower()
+	if n.contains("gold"):
+		return mats["gold"] as Material
+	if n.contains("wood") or n.contains("deck"):
+		return mats["wood"] as Material
+	if n.contains("marble"):
+		return mats["marble"] as Material
+	if n.contains("roof") or n.contains("terracotta"):
+		return mats["roof"] as Material
+	return mats["stone"] as Material
+
+
+func _collect_bridge_meshes(node: Node, rel_xf: Transform3D, out: Array[Dictionary]) -> void:
+	var xf := rel_xf
+	if node is Node3D:
+		xf = rel_xf * (node as Node3D).transform
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			out.append({"mesh": mi.mesh, "xf": xf, "name": mi.name})
+	for ch in node.get_children():
+		_collect_bridge_meshes(ch, xf, out)
+
+
+func _load_bridge_kit(res_path: String, mats: Dictionary) -> Dictionary:
+	var scene_root: Node3D = null
+	if ResourceLoader.exists(res_path):
+		var packed := ResourceLoader.load(res_path)
+		if packed is PackedScene:
+			scene_root = (packed as PackedScene).instantiate() as Node3D
+	if scene_root == null:
+		var abs_p := ProjectSettings.globalize_path(res_path)
+		if FileAccess.file_exists(abs_p):
+			var doc := GLTFDocument.new()
+			var st := GLTFState.new()
+			if doc.append_from_file(abs_p, st) == OK:
+				scene_root = doc.generate_scene(st) as Node3D
+	if scene_root == null:
+		return {}
+
+	var items: Array[Dictionary] = []
+	for ch in scene_root.get_children():
+		_collect_bridge_meshes(ch, Transform3D.IDENTITY, items)
+	if items.is_empty() and scene_root is MeshInstance3D:
+		_collect_bridge_meshes(scene_root, Transform3D.IDENTITY, items)
+	if items.is_empty():
+		scene_root.free()
+		return {}
+
+	var combined := ArrayMesh.new()
+	var total_aabb := AABB()
+	for i in range(items.size()):
+		var item := items[i]
+		var m := item["mesh"] as Mesh
+		var m_xf: Transform3D = item["xf"] as Transform3D
+		var box := m_xf * m.get_aabb()
+		total_aabb = box if i == 0 else total_aabb.merge(box)
+		var mat := _resolve_bridge_mat(str(item["name"]), mats)
+		for s_idx in range(m.get_surface_count()):
+			var surf_arr := m.surface_get_arrays(s_idx)
+			var st := SurfaceTool.new()
+			st.create_from_arrays(surf_arr)
+			st.set_material(mat)
+			st.commit(combined)
+	scene_root.free()
+	return {"mesh": combined, "aabb": total_aabb}
+
+
+func _build_bridge_route_assets() -> void:
+	_bridge_root = Node3D.new()
+	_bridge_root.name = "ChronologyBridgeRoutes3D"
+	_world_root.add_child(_bridge_root)
+
+	var gold_mat := _make_bridge_mat("", Color(0.95, 0.78, 0.30), 0.32, 0.80, 0.25)
+	var b_mats := {
+		"stone": _make_bridge_mat(BRIDGE_ROCK_TEX_PATH, Color(0.88, 0.84, 0.78), 0.86, 0.04, 0.10),
+		"wood": _make_bridge_mat(BRIDGE_WOOD_TEX_PATH, Color(0.68, 0.50, 0.34), 0.88, 0.02, 0.08),
+		"marble": _make_bridge_mat("", Color(0.95, 0.90, 0.82), 0.68, 0.04, 0.14),
+		"roof": _make_bridge_mat(BRIDGE_TERRACOTTA_TEX_PATH, Color(0.88, 0.52, 0.36), 0.82, 0.04, 0.12),
+		"gold": gold_mat,
+	}
+
+	_bridge_arch_info = _load_bridge_kit(BRIDGE_ARCH_GLB_PATH, b_mats)
+	_bridge_pier_info = _load_bridge_kit(BRIDGE_PIER_GLB_PATH, b_mats)
+
+	var arch_mm := MultiMesh.new()
+	arch_mm.transform_format = MultiMesh.TRANSFORM_3D
+	arch_mm.use_colors = true
+	if not _bridge_arch_info.is_empty():
+		arch_mm.mesh = _bridge_arch_info["mesh"] as Mesh
+	_bridge_arches_mm = MultiMeshInstance3D.new()
+	_bridge_arches_mm.name = "CampaignBridgeArchesMM"
+	_bridge_arches_mm.multimesh = arch_mm
+	_bridge_arches_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_bridge_root.add_child(_bridge_arches_mm)
+
+	var pier_mm := MultiMesh.new()
+	pier_mm.transform_format = MultiMesh.TRANSFORM_3D
+	pier_mm.use_colors = true
+	if not _bridge_pier_info.is_empty():
+		pier_mm.mesh = _bridge_pier_info["mesh"] as Mesh
+	_bridge_piers_mm = MultiMeshInstance3D.new()
+	_bridge_piers_mm.name = "CampaignBridgePiersMM"
+	_bridge_piers_mm.multimesh = pier_mm
+	_bridge_piers_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_bridge_root.add_child(_bridge_piers_mm)
+
+
 func _rebuild_chronology_arcs() -> void:
-	if _route_imm == null:
+	_bridge_arch_count = 0
+	_bridge_pier_count = 0
+	if _bridge_arches_mm == null or _bridge_piers_mm == null:
 		return
-	_route_imm.clear_surfaces()
 	var selected_eid := get_selected_era_id()
 	_network_state = CampaignRouteNetwork.evaluate_network(_prof, selected_eid)
 	_sync_cloud_unlock_uniforms()
 
 	var routes: Array = _network_state.get("routes", [])
-	if routes.is_empty():
-		return
+	var arch_xforms: Array[Transform3D] = []
+	var arch_cols: Array[Color] = []
+	var pier_xforms: Array[Transform3D] = []
+	var pier_cols: Array[Color] = []
+
+	var arch_aabb: AABB = _bridge_arch_info.get("aabb", AABB(Vector3(-0.3, -0.5, -0.5), Vector3(0.6, 1.0, 1.0))) as AABB
+	var pier_aabb: AABB = _bridge_pier_info.get("aabb", AABB(Vector3(-0.4, -0.5, -0.4), Vector3(0.8, 1.4, 0.8))) as AABB
+	var raw_arch_len := maxf(0.1, arch_aabb.size.z)
+	var raw_arch_w := maxf(0.1, arch_aabb.size.x)
+	var raw_arch_h := maxf(0.1, arch_aabb.size.y)
+	var raw_pier_h := maxf(0.1, pier_aabb.size.y)
 
 	var marker_pos := Vector3.ZERO
 	var marker_visible := false
-	var began_surface := false
 
 	for r_v in routes:
 		var rinfo: Dictionary = r_v as Dictionary
@@ -583,90 +723,125 @@ func _rebuild_chronology_arcs() -> void:
 		if r_state == CampaignRouteNetwork.RouteState.LOCKED:
 			continue
 
-		var draw_t := 1.0
+		var build_progress := 1.0
 		var is_animating_this := false
 		if _capture_route_override == rid:
-			draw_t = clampf(_capture_route_t, 0.02, 1.0)
+			build_progress = clampf(_capture_route_t, 0.02, 1.0)
 			is_animating_this = true
 		elif _active_unlock_route_id == rid:
-			draw_t = clampf(smoothstep(0.12, 0.94, _unlock_anim_t), 0.0, 1.0)
+			build_progress = clampf(smoothstep(0.06, 0.96, _unlock_anim_t), 0.0, 1.0)
 			is_animating_this = true
 		elif rid in _unlock_anim_queue:
-			draw_t = 0.0
+			build_progress = 0.0
 
-		if draw_t <= 0.01:
+		if build_progress <= 0.005:
 			continue
 
-		var pts := CampaignRouteNetwork.sample_route_points(rid, draw_t, GLOBE_RADIUS + 0.145, 0.055, 56)
+		# Sample full geographic route first so span spacing stays stable throughout the 10s build
+		var probe_pts := CampaignRouteNetwork.sample_route_points(rid, 1.0, GLOBE_RADIUS + 0.16, 0.18, 28)
+		if probe_pts.size() < 2:
+			continue
+		var total_arc_len := 0.0
+		for pi in range(probe_pts.size() - 1):
+			total_arc_len += probe_pts[pi].distance_to(probe_pts[pi + 1])
+		var span_count := clampi(int(round(total_arc_len / 0.40)), 14, 72)
+		var pts := CampaignRouteNetwork.sample_route_points(rid, 1.0, GLOBE_RADIUS + 0.16, 0.18, span_count)
 		if pts.size() < 2:
 			continue
 
-		var col: Color
-		var edge_col := Color(0.08, 0.05, 0.03, 0.88)
-		var half_w := 0.026
-		var dashed := false
-		match r_state:
-			CampaignRouteNetwork.RouteState.LOCKED:
-				col = Color(0.55, 0.44, 0.30, 0.42)
-				edge_col = Color(0.10, 0.07, 0.04, 0.32)
-				half_w = 0.018
-				dashed = true
-			CampaignRouteNetwork.RouteState.COMPLETED:
-				col = Color(0.98, 0.80, 0.34, 0.96)
-				half_w = 0.032
-			_:
-				col = Color(0.92, 0.72, 0.30, 0.88)
-				half_w = 0.028
+		var num_spans := pts.size() - 1
+		var win_w := maxf(0.08, 2.8 / float(maxi(1, num_spans)))
+		var front_pos := Vector3.ZERO
+		var has_front := false
 
-		for st in range(pts.size() - 1):
-			if dashed and st % 2 == 1:
+		for st in range(num_spans):
+			var seg_t := 1.0
+			if is_animating_this:
+				var seg_start := lerpf(0.0, maxf(0.02, 1.0 - win_w), float(st) / maxf(1.0, float(num_spans - 1)))
+				seg_t = clampf((build_progress - seg_start) / win_w, 0.0, 1.0)
+			if seg_t <= 0.002:
 				continue
+
+			var ease_t := seg_t * seg_t * (3.0 - 2.0 * seg_t)
 			var p0 := pts[st]
 			var p1 := pts[st + 1]
-			var seg_dir := p1 - p0
-			if seg_dir.length_squared() < 1e-8:
+			var seg_vec := p1 - p0
+			var seg_len := seg_vec.length()
+			if seg_len < 1e-4:
 				continue
-			var n0 := p0.normalized()
-			var n1 := p1.normalized()
-			var side0 := n0.cross(seg_dir.normalized()).normalized()
-			var side1 := n1.cross(seg_dir.normalized()).normalized()
 
-			# Dark cartographic ink backing + warm antique gold core
-			if not began_surface:
-				_route_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-				began_surface = true
-			if not dashed:
-				var ew := half_w * 1.38
-				var e0a := p0 - side0 * ew - n0 * 0.002
-				var e0b := p0 + side0 * ew - n0 * 0.002
-				var e1a := p1 - side1 * ew - n1 * 0.002
-				var e1b := p1 + side1 * ew - n1 * 0.002
-				for v in [e0a, e0b, e1b, e0a, e1b, e1a]:
-					_route_imm.surface_set_color(edge_col)
-					_route_imm.surface_add_vertex(v)
+			var p_mid := (p0 + p1) * 0.5
+			var up := p_mid.normalized()
+			var fwd := (seg_vec - up * seg_vec.dot(up))
+			if fwd.length_squared() < 1e-6:
+				fwd = GeographicLocator.get_tangent_basis(up).x
+			else:
+				fwd = fwd.normalized()
+			var right := up.cross(fwd).normalized()  # Det([right, up, fwd]) == +1
+			var base_b := Basis(right, up, fwd).orthonormalized()
 
-			var seg_col := col
-			if is_animating_this and st >= pts.size() - 5:
-				seg_col = Color(1.0, 0.92, 0.56, 0.98)
+			var target_w := 0.24 if r_state == CampaignRouteNetwork.RouteState.COMPLETED else 0.21
+			var target_h := 0.28
+			var target_l := seg_len * 1.10
+			var rise_offset := -0.26 * (1.0 - ease_t)
+			var sx := (target_w / raw_arch_w)
+			var sy := (target_h / raw_arch_h) * lerpf(0.12, 1.0, ease_t)
+			var sz := (target_l / raw_arch_len)
 
-			var v0a := p0 - side0 * half_w
-			var v0b := p0 + side0 * half_w
-			var v1a := p1 - side1 * half_w
-			var v1b := p1 + side1 * half_w
-			for v in [v0a, v0b, v1b, v0a, v1b, v1a]:
-				_route_imm.surface_set_color(seg_col)
-				_route_imm.surface_add_vertex(v)
+			var span_col := Color(1.0, 0.96, 0.88) if r_state == CampaignRouteNetwork.RouteState.COMPLETED else Color(0.94, 0.90, 0.84)
+			if seg_t < 0.96:
+				span_col = Color(1.28, 1.08, 0.64)
+				front_pos = p_mid + up * 0.34
+				has_front = true
+			elif is_animating_this and not has_front:
+				front_pos = p1 + p1.normalized() * 0.34
 
-		if is_animating_this and not pts.is_empty():
-			marker_pos = pts[pts.size() - 1] + pts[pts.size() - 1].normalized() * 0.042
+			arch_xforms.append(Transform3D(base_b.scaled_local(Vector3(sx, sy, sz)), p_mid + up * rise_offset))
+			arch_cols.append(span_col)
+
+			# Place bastion pier towers at endpoints & every 3rd span, rising slightly ahead of the deck
+			if st == 0 or st == num_spans - 1 or (st % 3 == 0):
+				var pier_pos := p0 if st < num_spans - 1 else p1
+				var p_up := pier_pos.normalized()
+				var p_basis := GeographicLocator.get_tangent_basis(p_up)
+				var pier_ease := clampf(seg_t * 1.45, 0.0, 1.0)
+				pier_ease = pier_ease * pier_ease * (3.0 - 2.0 * pier_ease)
+				var p_scale := (0.38 / raw_pier_h) * lerpf(0.20, 1.0, pier_ease)
+				var p_xz := (0.38 / raw_pier_h)
+				var p_col := Color(1.25, 1.04, 0.60) if pier_ease < 0.95 else Color(0.98, 0.94, 0.86)
+				pier_xforms.append(Transform3D(p_basis.scaled_local(Vector3(p_xz, p_scale, p_xz)), pier_pos - p_up * (0.28 * (1.0 - pier_ease))))
+				pier_cols.append(p_col)
+
+		if is_animating_this and (has_front or front_pos.length_squared() > 0.1):
+			marker_pos = front_pos
 			marker_visible = true
 
-	if began_surface:
-		_route_imm.surface_end()
+	var a_mm := _bridge_arches_mm.multimesh
+	a_mm.instance_count = arch_xforms.size()
+	for i in range(arch_xforms.size()):
+		a_mm.set_instance_transform(i, arch_xforms[i])
+		a_mm.set_instance_color(i, arch_cols[i])
+	_bridge_arch_count = arch_xforms.size()
+
+	var p_mm := _bridge_piers_mm.multimesh
+	p_mm.instance_count = pier_xforms.size()
+	for i in range(pier_xforms.size()):
+		p_mm.set_instance_transform(i, pier_xforms[i])
+		p_mm.set_instance_color(i, pier_cols[i])
+	_bridge_pier_count = pier_xforms.size()
+
 	if is_instance_valid(_travel_marker_inst):
 		_travel_marker_inst.visible = marker_visible
 		if marker_visible:
 			_travel_marker_inst.position = marker_pos
+
+
+func get_bridge_telemetry() -> Dictionary:
+	return {
+		"arch_count": _bridge_arch_count,
+		"pier_count": _bridge_pier_count,
+		"unlock_duration_sec": _unlock_anim_duration,
+	}
 
 
 func _build_hud() -> void:
@@ -897,7 +1072,7 @@ func set_camera_orbit_immediate(lat_deg: float, lon_deg: float, dist: float) -> 
 		_pins_canvas.queue_redraw()
 
 
-func select_country_by_iso(iso_a3: String, zoom_dist: float = 8.0) -> bool:
+func select_country_by_iso(iso_a3: String, zoom_dist: float = 38.5) -> bool:
 	if not is_instance_valid(_lod_streamer):
 		return false
 	var c_data: Dictionary = _lod_streamer.get_country_by_iso(iso_a3)
@@ -907,7 +1082,7 @@ func select_country_by_iso(iso_a3: String, zoom_dist: float = 8.0) -> bool:
 	return true
 
 
-func select_country_dict(country_data: Dictionary, zoom_on_select: bool = true, zoom_dist: float = 8.0) -> void:
+func select_country_dict(country_data: Dictionary, zoom_on_select: bool = true, zoom_dist: float = 38.5) -> void:
 	if country_data.is_empty():
 		return
 	_selected_country = country_data.duplicate(true)
@@ -1109,8 +1284,8 @@ func orbit_scroll_step(steps: float) -> void:
 
 
 func zoom_scroll_step(steps: float) -> void:
-	var alt_span := maxf(0.5, _cam_dist_target - GLOBE_RADIUS)
-	var step_dist := clampf(alt_span * 0.24, 0.32, 0.95)
+	var alt_span := maxf(1.5, _cam_dist_target - GLOBE_RADIUS)
+	var step_dist := clampf(alt_span * 0.22, 1.0, 4.5)
 	_cam_dist_target = clampf(_cam_dist_target + steps * step_dist, CAM_DIST_MIN, CAM_DIST_MAX)
 	if UiMotion.is_reduced_motion():
 		_cam_dist = _cam_dist_target
@@ -1135,7 +1310,7 @@ func get_camera_pose() -> Dictionary:
 			"pos": _camera.global_position,
 			"look_target": _travel_look_target if _travel_cam_override else _cam_look_target,
 		}
-	return {"pos": Vector3(0.0, 1.5, CAM_DIST_DEFAULT), "look_target": Vector3.ZERO}
+	return {"pos": Vector3(0.0, 7.5, CAM_DIST_DEFAULT), "look_target": Vector3.ZERO}
 
 
 func set_travel_camera_override(active: bool, cam_pos: Vector3 = Vector3.ZERO, look_target: Vector3 = Vector3.ZERO) -> void:
@@ -1277,7 +1452,8 @@ func _process(delta: float) -> void:
 			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, clampf(delta * 8.0, 0.0, 1.0))
 
 	if _earth_mat != null:
-		_earth_mat.set_shader_parameter("cam_altitude", maxf(0.3, _cam_dist - GLOBE_RADIUS))
+		var norm_alt := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))
+		_earth_mat.set_shader_parameter("cam_altitude", norm_alt)
 	if is_instance_valid(_lod_streamer):
 		var focus_lat: float = rad_to_deg(_cam_pitch)
 		var focus_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)
@@ -1326,7 +1502,8 @@ func _update_camera_transform() -> void:
 		var lat_deg := rad_to_deg(_cam_pitch)
 		var lon_deg := rad_to_deg(_cam_yaw)
 		var focus_dir := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
-		var tilt_t := clampf((9.5 - _cam_dist) / 3.5, 0.0, 1.0)
+		var alt := maxf(1.2, _cam_dist - GLOBE_RADIUS)
+		var tilt_t := clampf((16.0 - alt) / 13.2, 0.0, 1.0)
 		tilt_t = tilt_t * tilt_t * (3.0 - 2.0 * tilt_t)
 		var pol_t := clampf((absf(lat_deg) - 68.0) / 14.0, 0.0, 1.0)
 		var polar_damp := 1.0 - pol_t * pol_t * (3.0 - 2.0 * pol_t)
@@ -1340,7 +1517,7 @@ func _update_camera_transform() -> void:
 			var focus_surface := focus_dir * GLOBE_RADIUS
 			var tilt_rad := deg_to_rad(42.0) * eff_tilt
 			var arm_dir := (focus_dir * cos(tilt_rad) + south_dir * sin(tilt_rad)).normalized()
-			var cam_pos := focus_surface + arm_dir * maxf(0.45, _cam_dist - GLOBE_RADIUS)
+			var cam_pos := focus_surface + arm_dir * alt
 			var look_w := clampf(tilt_t / 0.20, 0.0, 1.0)
 			look_w = look_w * look_w * (3.0 - 2.0 * look_w)
 			_cam_look_target = Vector3.ZERO.lerp(focus_surface, look_w)
@@ -1355,7 +1532,7 @@ func _update_camera_transform() -> void:
 		var cam_up := cam_dir.cross(cam_right).normalized()
 		var key_dir := (cam_dir * 0.24 + cam_right * 0.84 + cam_up * 0.48).normalized()
 		if is_instance_valid(_sun_light):
-			_sun_light.look_at_from_position(key_dir * 10.0, Vector3.ZERO, Vector3.UP)
+			_sun_light.look_at_from_position(key_dir * 50.0, Vector3.ZERO, Vector3.UP)
 		if _earth_mat != null:
 			_earth_mat.set_shader_parameter("sun_dir", key_dir)
 		if _ocean_mat != null:
@@ -1379,7 +1556,7 @@ func _sync_pin_positions() -> void:
 	var cam_pos := _camera.global_position
 
 	for i in range(_era_ids.size()):
-		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.145)
+		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.65)
 		var pin_normal := world_p.normalized()
 		var cam_to_pin := (world_p - cam_pos).normalized()
 		var horizon_dot := cam_to_pin.dot(pin_normal)
@@ -1532,7 +1709,7 @@ func _gui_input(event: InputEvent) -> void:
 					if not hit.is_empty():
 						var c_hit: Dictionary = _lod_streamer.lookup_country_at_lat_lon(float(hit["lat"]), float(hit["lon"]))
 						if not c_hit.is_empty():
-							select_country_dict(c_hit, true, minf(_cam_dist_target, 8.2))
+							select_country_dict(c_hit, true, minf(_cam_dist_target, 39.5))
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_dragging = mb.pressed
