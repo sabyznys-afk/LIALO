@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "tile_size": [
+    1024,
+    1024
+  ],
+  "tiles": {
+    "antika": {
+      "era_id": "antika",
+      "lon_min": 12.0,
+      "lon_max": 54.0,
+      "lat_min": 8.0,
+      "lat_max": 44.0,
+      "center_lat": 26.8,
+      "center_lon": 30.8,
+      "albedo_path": "res://assets/maps/planet_lod/tile_antika_albedo.png",
+      "mask_path": "res://assets/maps/planet_lod/tile_antika_mask.png"
+    },
+    "rim": {
+      "era_id": "rim",
+      "lon_min": -4.0,
+      "lon_max": 30.0,
+      "lat_min": 26.0,
+      "lat_max": 56.0,
+      "center_lat": 41.9,
+      "center_lon": 12.5,
+      "albedo_path": "res://assets/maps/planet_lod/tile_rim_albedo.png",
+      "mask_path": "res://assets/maps/planet_lod/tile_rim_mask.png"
+    },
+    "stredovek": {
+      "era_id": "stredovek",
+      "lon_min": -4.0,
+      "lon_max": 32.0,
+      "lat_min": 36.0,
+      "lat_max": 64.0,
+      "center_lat": 50.1,
+      "center_lon": 14.4,
+      "albedo_path": "res://assets/maps/planet_lod/tile_stredovek_albedo.png",
+      "mask_path": "res://assets/maps/planet_lod/tile_stredovek_mask.png"
+    },
+    "objavy": {
+      "era_id": "objavy",
+      "lon_min": -94.0,
+      "lon_max": -54.0,
+      "lat_min": 4.0,
+      "lat_max": 34.0,
+      "center_lat": 18.5,
+      "center_lon": -72.3,
+      "albedo_path": "res://assets/maps/planet_lod/tile_objavy_albedo.png",
+      "mask_path": "res://assets/maps/planet_lod/tile_objavy_mask.png"
+    },
+    "prohibicia": {
+      "era_id": "prohibicia",
+      "lon_min": -108.0,
+      "lon_max": -68.0,
+      "lat_min": 26.0,
+      "lat_max": 56.0,
+      "center_lat": 41.9,
+      "center_lon": -87.6,
+      "albedo_path": "res://assets/maps/planet_lod/tile_prohibicia_albedo.png",
+      "mask_path": "res://assets/maps/planet_lod/tile_prohibicia_mask.png"
+    }
+  }
+}

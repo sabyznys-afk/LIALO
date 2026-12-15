@@ -1,11 +1,12 @@
 # LIALO — Project Context Snapshot
 
-**Last Updated:** 2026-12-14  
-**Active Version:** `Campaign Visual Quality Overhaul` (`feat/campaign-visual-quality-overhaul` aboard `integration/world-globe-char-perf-overhaul`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
+**Last Updated:** 2026-12-15  
+**Active Version:** `World Globe & Egypt Visual Expansion` (`feat/globe-egypt-visual-expansion` aboard `feat/world-renaissance-stage1-egypt`, `export_presets.cfg`: `0.5.0`, Windows Desktop -> `build/windows/v0.5.0/LIALO.exe`)  
 **Branches:**
 - `main` (`186cbc0`): production `v0.5.1` baseline
 - `integration/world-globe-char-perf-overhaul`: unified integration combining latest `main`, 3D Globe + `CampaignRouteNetwork`, non-blocking `SceneLoadingCoordinator` + `WorldResourceManager`, and opt-in Option C 3D characters
 - `feat/campaign-visual-quality-overhaul`: massive `5.4`-radius globe with 4K Natural Earth 50m SDF cartography, `GlobeSpaceEnvironment` 10-layer ambient FX, 28 seamless `512×512` woodcut PBR regional textures, triplanar normal terrain, and high-detail multi-material Egypt/Rome Blender 5.3 architecture kits
+- `feat/globe-egypt-visual-expansion`: outer-space Sun/Moon/2,600-star/asteroid/galaxy environment, `PlanetLodStreamer` Natural Earth 50m `1024×1024` regional LOD inset streaming, Nano Banana free seamless planetary surface & cloud detail layers (`0` Krea credits consumed), `92×58` (`192×132` terrain) 10-region Egypt campaign with 13 Blender 5.3 Egyptian architectural archetypes and strictly linear DAG route (`LIALO_GLOBE_EGYPT_VISUAL_EXPANSION_REPORT.md`)
 - `future-update`: parallel friend-contributed MP/Steam work queued for post-`v0.5.0` (`FR-004`–`FR-006`)
 
 ---
@@ -28,11 +29,11 @@
 | Domain | Key Scripts | Verified Scale |
 | :--- | :--- | :--- |
 | **Combat & Scoring** | `battle_table_3d.gd`, `scoring_engine.gd`, `scripts/battle/battle_rules_engine.gd`, `encounter_integrity_resolver.gd`, `encounter_rules_engine.gd` | *Prší* suits/ranks, multi-card combos/slams, Knight/Mage/Thief/Merchant classes, Heart HP, 17 encounter rules |
-| **Campaign, Globe & Routes** | `lialo_catalog.gd`, `scripts/ui/{global_world_globe_3d,regional_env_diorama_25d}.gd`, `scripts/world/{campaign_world_system,campaign_route_network,globe_travel_transition,geographic_locator,globe_space_environment}.gd`, `scripts/campaign/*.gd` | 5 Eras, 20 stops, 12 contracts, 14 tavern events, 5 factions, `CampaignRouteNetwork` (`revealed_routes` & `visited_eras` + Catmull-Rom sphere arcs), massive `R=5.4` globe + 4K Natural Earth SDF coastlines + 10-system space FX, 28 `512×512` PBR textures & 25 Blender 5.3 kits, Act VI + 3 endings, 27 comics |
+| **Campaign, Globe & Routes** | `lialo_catalog.gd`, `scripts/ui/{global_world_globe_3d,regional_env_diorama_25d}.gd`, `scripts/world/{campaign_world_system,campaign_route_network,globe_travel_transition,geographic_locator,globe_space_environment,planet_lod_streamer,egypt_campaign_world_builder}.gd`, `scripts/campaign/*.gd` | 5 Eras, 20 stops, 12 contracts, 14 tavern events, 5 factions, `CampaignRouteNetwork` (`revealed_routes` & `visited_eras`), `R=5.4` globe with Sun/Moon/2,600 stars/24 asteroids/galaxies + `PlanetLodStreamer` Natural Earth 50m tiles + Nano Banana detail maps, `92×58` 10-biome linear Egypt campaign with 13 Blender 5.3 architectural archetypes, Act VI + 3 endings, 27 comics |
 | **Tutorial & Deck Builder** | `scripts/tutorial/tutorial_director.gd`, `scripts/ui/tutorial_academy_modal.gd`, `scripts/ui/deck_builder_panel.gd` | 4 interactive lessons + clean `PRACTICE_DUEL` against Theodoric; 3-pillar Deck Builder with presets |
 | **Multiplayer** | `scripts/mp/{mp_authority,mp_network,mp_transport,mp_battle_table_3d,mp_lobby_overlay,mp_config,mp_history}.gd` | FFA, 2v2 Pact, King of the Table, Co-op Seal Raid; `LIALO://` invite URI; LAN/VPN ready |
 | **Art, 2.5D/3D & VFX** | `scripts/battle/{character_rig_3d,character_renaissance_rig,character_motion_profiles,era_environment_director,tavern_scene_builder,tavern_reality_shift}.gd`, `toon_style.gd`, `fx_lib.gd`, `cinematic_director.gd`, `camera_recoil_spring.gd` | 29 `2.5D` character rigs (`768×1024` 4-layer) + opt-in Option C 3D rigs (`theodoric`, `prohibicia_capone` via `WorldResourceManager`), 53 cards (`540×810`), 5 era lighting/prop profiles |
-| **UI, Loading & Perf** | `scripts/core/{scene_loading_coordinator,lialo_i18n,save_store,resource_streamer,game_audio}.gd`, `scripts/world/world_resource_manager.gd`, `scripts/ui/{snake_loading_screen,lialo_theme,lialo_icons,ui_motion,regional_map_25d,comic_cutscene_player,peddler_stall_3d}.gd` | 10 locales (`3,765` EN keys), dual-mode `SnakeLoadingScreen` + pre-streamed GLB deps & 2-per-frame finalize budget (`103.6 FPS` live loading, `19.43ms` max), 4-tier `256 MB` LRU cache |
+| **UI, Loading & Perf** | `scripts/core/{scene_loading_coordinator,lialo_i18n,save_store,resource_streamer,game_audio}.gd`, `scripts/world/world_resource_manager.gd`, `scripts/ui/{snake_loading_screen,lialo_theme,lialo_icons,ui_motion,regional_map_25d,comic_cutscene_player,peddler_stall_3d}.gd` | 10 locales (`3,765` EN keys), dual-mode `SnakeLoadingScreen` + pre-streamed GLB deps & 2-per-frame finalize budget (`103.6 FPS` live loading, `19.43ms` max), 4-tier `384 MB` LRU cache |
 
 ---
 

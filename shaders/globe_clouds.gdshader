@@ -6,6 +6,9 @@ uniform float cloud_opacity = 0.30;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform vec3 cloud_tint = vec3(0.97, 0.93, 0.84);
 uniform vec3 cloud_shadow_tint = vec3(0.30, 0.34, 0.44);
+uniform sampler2D cloud_detail_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float has_cloud_tex = 0.0;
+
 uniform vec3 dest_dir_0 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_1 = vec3(0.0, 0.0, 1.0);
 uniform vec3 dest_dir_2 = vec3(0.0, 0.0, 1.0);
@@ -40,7 +43,7 @@ float noise3(vec3 p) {
 	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
 	return mix(
 		mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.z),
 		f.z
 	);
 }
@@ -54,6 +57,15 @@ float fbm3(vec3 p) {
 		a *= 0.5;
 	}
 	return v;
+}
+
+vec4 sample_cloud_triplanar(vec3 p, float scale) {
+	vec3 w = pow(abs(p), vec3(4.0));
+	w /= max(w.x + w.y + w.z, 0.0001);
+	vec4 cx = texture(cloud_detail_tex, p.zy * scale);
+	vec4 cy = texture(cloud_detail_tex, p.xz * scale);
+	vec4 cz = texture(cloud_detail_tex, p.xy * scale);
+	return cx * w.x + cy * w.y + cz * w.z;
 }
 
 void vertex() {
@@ -76,7 +88,13 @@ void fragment() {
 	float bands = fbm3(vec3(rot1.x * 3.4, rot1.y * 5.6, rot1.z * 3.4));
 	float cirrus = fbm3(rot2 * 6.8 + vec3(2.1, 0.7, 3.4));
 	float breath = 0.94 + 0.06 * sin(time_sec * 0.35 + n.y * 2.5);
-	float wisp = smoothstep(0.44, 0.76, bands * 0.64 + cirrus * 0.36) * breath;
+	float proc_wisp = smoothstep(0.44, 0.76, bands * 0.64 + cirrus * 0.36) * breath;
+
+	// Blend Nano Banana engraved volumetric cloud banks seamlessly via triplanar mapping
+	vec4 c_tex1 = sample_cloud_triplanar(rot1, 0.72);
+	vec4 c_tex2 = sample_cloud_triplanar(rot2 + vec3(0.37, 0.19, 0.51), 1.35);
+	float tex_alpha = clamp(c_tex1.a * 0.72 + c_tex2.a * 0.48, 0.0, 1.0);
+	float wisp = mix(proc_wisp, max(proc_wisp * 0.45, tex_alpha * (0.65 + 0.50 * bands)), has_cloud_tex);
 
 	// Unlocked destinations clear clouds softly (~10 deg); locked regions keep storm veil
 	float dc0 = smoothstep(0.994, 0.960, dot(n, normalize(dest_dir_0)));
@@ -100,10 +118,11 @@ void fragment() {
 
 	float polar_fade = 1.0 - smoothstep(0.75, 0.95, abs(n.y)) * 0.55;
 	float day_lit = smoothstep(-0.30, 0.55, dot(n, normalize(sun_dir)));
-	vec3 col = mix(cloud_shadow_tint, cloud_tint, 0.28 + 0.72 * day_lit);
+	vec3 tex_tint = mix(vec3(1.0), c_tex1.rgb, has_cloud_tex * 0.55);
+	vec3 col = mix(cloud_shadow_tint, cloud_tint * tex_tint, 0.28 + 0.72 * day_lit);
 	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
 
-	float alpha_base = max(wisp * cloud_opacity, lock_boost * (0.40 + 0.24 * bands));
+	float alpha_base = max(wisp * cloud_opacity * 1.18, lock_boost * (0.40 + 0.24 * bands));
 	ALBEDO = col;
-	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.85);
+	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.86);
 }

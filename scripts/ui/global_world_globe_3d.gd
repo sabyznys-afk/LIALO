@@ -16,6 +16,15 @@ const GeographicLocator := preload("res://scripts/world/geographic_locator.gd")
 const CampaignRouteNetwork := preload("res://scripts/world/campaign_route_network.gd")
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const GlobeSpaceEnvironment := preload("res://scripts/world/globe_space_environment.gd")
+const PlanetLodStreamer := preload("res://scripts/world/planet_lod_streamer.gd")
+
+const PLANET_CLOUD_TEX_PATH := "res://assets/textures/planet/planet_cloud_layer_seamless.png"
+const PLANET_MTN_ALB_PATH := "res://assets/textures/planet/planet_mountain_rock_albedo.png"
+const PLANET_MTN_NRM_PATH := "res://assets/textures/planet/planet_mountain_rock_normal.png"
+const PLANET_FOL_ALB_PATH := "res://assets/textures/planet/planet_biome_foliage_albedo.png"
+const PLANET_FOL_NRM_PATH := "res://assets/textures/planet/planet_biome_foliage_normal.png"
+const PLANET_DUN_ALB_PATH := "res://assets/textures/planet/planet_desert_dunes_albedo.png"
+const PLANET_DUN_NRM_PATH := "res://assets/textures/planet/planet_desert_dunes_normal.png"
 
 const SHADER_EARTH_PATH := "res://shaders/globe_earth.gdshader"
 const SHADER_ATMOS_PATH := "res://shaders/globe_atmosphere.gdshader"
@@ -28,9 +37,9 @@ const GLOBE_NORMAL_TEX_PATH := "res://assets/maps/globe_woodcut_normal.png"
 const GLOBE_RADIUS: float = 5.4
 const CLOUDS_RADIUS: float = 5.50
 const ATMOS_RADIUS: float = 5.66
-const CAM_DIST_MIN: float = 6.55
-const CAM_DIST_MAX: float = 14.5
-const CAM_DIST_DEFAULT: float = 10.15
+const CAM_DIST_MIN: float = 6.18
+const CAM_DIST_MAX: float = 22.0
+const CAM_DIST_DEFAULT: float = 16.6
 const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
 
 signal era_selected(era_id: String)
@@ -84,6 +93,7 @@ var _beacons_mm: MultiMeshInstance3D
 var _beacon_tips_mm: MultiMeshInstance3D
 var _armillary_root: Node3D
 var _space_env: GlobeSpaceEnvironment
+var _lod_streamer: PlanetLodStreamer
 
 var _cam_yaw: float = 0.45
 var _cam_pitch: float = 0.55
@@ -96,6 +106,9 @@ var _travel_cam_override: bool = false
 var _travel_cam_pos: Vector3 = Vector3.ZERO
 var _travel_look_target: Vector3 = Vector3.ZERO
 var _gpu_prewarmed: bool = false
+var _zoom_locked_to_selection: bool = true
+var _preloaded_eras: Dictionary = {}
+var _last_arc_zoom_scale: float = -1.0
 
 # 2D Projected Pins & HUD
 var _pins_canvas: Control
@@ -179,13 +192,23 @@ func _build_3d_globe() -> void:
 	_world_root.name = "GlobeWorldRoot"
 	_viewport.add_child(_world_root)
 
-	# Deep cosmic WorldEnvironment (GL Compatibility safe)
+	# Deep cosmic WorldEnvironment (GL Compatibility safe HDR + controlled bloom)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.016, 0.020, 0.036, 1.0)
+	env.background_color = Color(0.010, 0.014, 0.028, 1.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.28, 0.25, 0.22, 1.0)
-	env.ambient_light_energy = 0.58
+	env.ambient_light_energy = 0.56
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 4.5
+	env.glow_enabled = true
+	env.glow_intensity = 0.36
+	env.glow_strength = 0.68
+	env.glow_bloom = 0.10
+	env.glow_hdr_threshold = 1.08
+	env.glow_hdr_scale = 1.6
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	var we := WorldEnvironment.new()
 	we.name = "GlobeEnvironment"
 	we.environment = env
@@ -194,9 +217,9 @@ func _build_3d_globe() -> void:
 	# Camera
 	_camera = Camera3D.new()
 	_camera.name = "GlobeCamera3D"
-	_camera.fov = 46.0
+	_camera.fov = 48.0
 	_camera.near = 0.1
-	_camera.far = 140.0
+	_camera.far = 220.0
 	_world_root.add_child(_camera)
 
 	# Lights (2 lights total, strictly within OpenGL 3.3 <= 7 limit)
@@ -237,6 +260,23 @@ func _build_3d_globe() -> void:
 	if normal_tex != null:
 		_earth_mat.set_shader_parameter("normal_tex", normal_tex)
 	_earth_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
+	for ri in range(mini(5, _era_ids.size())):
+		var r_dir := GeographicLocator.get_region_vec3(_era_ids[ri], 1.0).normalized()
+		_earth_mat.set_shader_parameter("region_dir_%d" % ri, r_dir)
+	var mtn_alb := _acquire_tex(PLANET_MTN_ALB_PATH)
+	var mtn_nrm := _acquire_tex(PLANET_MTN_NRM_PATH)
+	var fol_alb := _acquire_tex(PLANET_FOL_ALB_PATH)
+	var fol_nrm := _acquire_tex(PLANET_FOL_NRM_PATH)
+	var dun_alb := _acquire_tex(PLANET_DUN_ALB_PATH)
+	var dun_nrm := _acquire_tex(PLANET_DUN_NRM_PATH)
+	if mtn_alb != null and fol_alb != null and dun_alb != null:
+		_earth_mat.set_shader_parameter("detail_mountain_tex", mtn_alb)
+		_earth_mat.set_shader_parameter("detail_mountain_norm", mtn_nrm if mtn_nrm != null else mtn_alb)
+		_earth_mat.set_shader_parameter("detail_foliage_tex", fol_alb)
+		_earth_mat.set_shader_parameter("detail_foliage_norm", fol_nrm if fol_nrm != null else fol_alb)
+		_earth_mat.set_shader_parameter("detail_dune_tex", dun_alb)
+		_earth_mat.set_shader_parameter("detail_dune_norm", dun_nrm if dun_nrm != null else dun_alb)
+		_earth_mat.set_shader_parameter("has_detail_textures", 1.0)
 	_earth_mesh_inst = MeshInstance3D.new()
 	_earth_mesh_inst.name = "EarthSphere"
 	_earth_mesh_inst.mesh = earth_sphere
@@ -252,6 +292,10 @@ func _build_3d_globe() -> void:
 	_clouds_mat = ShaderMaterial.new()
 	_clouds_mat.shader = load(SHADER_CLOUDS_PATH)
 	_clouds_mat.set_shader_parameter("cloud_opacity", 0.30)
+	var cloud_tex := _acquire_tex(PLANET_CLOUD_TEX_PATH)
+	if cloud_tex != null:
+		_clouds_mat.set_shader_parameter("cloud_detail_tex", cloud_tex)
+		_clouds_mat.set_shader_parameter("has_cloud_tex", 1.0)
 	for di in range(mini(5, _era_ids.size())):
 		var d_dir := GeographicLocator.get_region_vec3(_era_ids[di], 1.0).normalized()
 		_clouds_mat.set_shader_parameter("dest_dir_%d" % di, d_dir)
@@ -281,6 +325,10 @@ func _build_3d_globe() -> void:
 	_space_env.name = "GlobeSpaceEnvironment"
 	_world_root.add_child(_space_env)
 	_space_env.setup(GLOBE_RADIUS, _space_mat, _earth_mat, _clouds_mat, _atmos_mat, _sun_light)
+
+	_lod_streamer = PlanetLodStreamer.new()
+	_lod_streamer.name = "PlanetLodStreamer"
+	_world_root.add_child(_lod_streamer)
 
 	# Distant slender brass armillary arcs (do not dwarf massive planet)
 	_build_armillary_cradle()
@@ -327,8 +375,8 @@ func _build_3d_globe() -> void:
 
 func _build_space_backdrop() -> void:
 	var dome := SphereMesh.new()
-	dome.radius = 74.0
-	dome.height = 148.0
+	dome.radius = 96.0
+	dome.height = 192.0
 	dome.radial_segments = 48
 	dome.rings = 24
 	_space_mat = ShaderMaterial.new()
@@ -478,6 +526,8 @@ func _rebuild_chronology_arcs() -> void:
 
 	var marker_pos := Vector3.ZERO
 	var marker_visible := false
+	var zoom_w_scale := clampf((_cam_dist - GLOBE_RADIUS) / 6.2, 0.36, 1.15)
+	_last_arc_zoom_scale = zoom_w_scale
 
 	_route_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r_v in routes:
@@ -505,20 +555,20 @@ func _rebuild_chronology_arcs() -> void:
 
 		var col: Color
 		var edge_col := Color(0.08, 0.05, 0.03, 0.88)
-		var half_w := 0.026
+		var half_w := 0.026 * zoom_w_scale
 		var dashed := false
 		match r_state:
 			CampaignRouteNetwork.RouteState.LOCKED:
 				col = Color(0.55, 0.44, 0.30, 0.42)
 				edge_col = Color(0.10, 0.07, 0.04, 0.32)
-				half_w = 0.018
+				half_w = 0.018 * zoom_w_scale
 				dashed = true
 			CampaignRouteNetwork.RouteState.COMPLETED:
 				col = Color(0.98, 0.80, 0.34, 0.96)
-				half_w = 0.032
+				half_w = 0.032 * zoom_w_scale
 			_:
 				col = Color(0.92, 0.72, 0.30, 0.88)
-				half_w = 0.028
+				half_w = 0.028 * zoom_w_scale
 
 		for st in range(pts.size() - 1):
 			if dashed and st % 2 == 1:
@@ -900,7 +950,12 @@ func get_space_environment() -> GlobeSpaceEnvironment:
 	return _space_env
 
 
+func get_planet_lod_streamer() -> PlanetLodStreamer:
+	return _lod_streamer
+
+
 func orbit_scroll_step(steps: float) -> void:
+	_zoom_locked_to_selection = false
 	_cam_yaw_target += deg_to_rad(steps * ORBIT_SCROLL_STEP_DEG)
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
@@ -909,11 +964,52 @@ func orbit_scroll_step(steps: float) -> void:
 
 func zoom_scroll_step(steps: float) -> void:
 	var alt_span := maxf(0.5, _cam_dist_target - GLOBE_RADIUS)
-	var step_dist := clampf(alt_span * 0.24, 0.32, 0.95)
+	var step_dist := clampf(alt_span * 0.24, 0.32, 1.35)
 	_cam_dist_target = clampf(_cam_dist_target + steps * step_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	# Focus inward smoothly onto the selected geographic location when zooming in
+	if steps < 0.0 and _zoom_locked_to_selection and _selected_idx >= 0 and _selected_idx < _era_ids.size():
+		var eid := _era_ids[_selected_idx]
+		var sp := GeographicLocator.get_region_spec(eid)
+		var target_yaw := deg_to_rad(float(sp.get("lon", 30.8)))
+		var target_pitch := clampf(deg_to_rad(float(sp.get("lat", 26.8))), -1.10, 1.10)
+		var yaw_d := wrapf(target_yaw - _cam_yaw_target, -PI, PI)
+		_cam_yaw_target += yaw_d * 0.65
+		_cam_pitch_target = lerpf(_cam_pitch_target, target_pitch, 0.65)
+		if _cam_dist_target < 9.2 and LialoCatalog.is_era_unlocked(_prof, eid) and not _preloaded_eras.has(eid):
+			_preloaded_eras[eid] = true
+			WorldResourceManager.shared().preload_era_predictive(eid)
+			if is_instance_valid(_lod_streamer):
+				_lod_streamer.preload_tile_for_era(eid)
 	if UiMotion.is_reduced_motion():
+		_cam_yaw = _cam_yaw_target
+		_cam_pitch = _cam_pitch_target
 		_cam_dist = _cam_dist_target
 		_update_camera_transform()
+
+
+func zoom_to_region(era_id: String, target_dist: float = 6.85, instant: bool = false) -> void:
+	var idx := _era_ids.find(era_id)
+	if idx < 0:
+		return
+	_focus_era(idx, false)
+	_zoom_locked_to_selection = true
+	_cam_dist_target = clampf(target_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	if LialoCatalog.is_era_unlocked(_prof, era_id) and not _preloaded_eras.has(era_id):
+		_preloaded_eras[era_id] = true
+		WorldResourceManager.shared().preload_era_predictive(era_id)
+	if is_instance_valid(_lod_streamer):
+		_lod_streamer.preload_tile_for_era(era_id)
+	if instant or UiMotion.is_reduced_motion():
+		_cam_yaw = _cam_yaw_target
+		_cam_pitch = _cam_pitch_target
+		_cam_dist = _cam_dist_target
+		_update_camera_transform()
+		if is_instance_valid(_lod_streamer):
+			_lod_streamer.update_for_camera(rad_to_deg(_cam_pitch), rad_to_deg(_cam_yaw), maxf(0.3, _cam_dist - GLOBE_RADIUS), _earth_mat, 0.0)
+		_rebuild_chronology_arcs()
+		_sync_pin_positions()
+		if is_instance_valid(_pins_canvas):
+			_pins_canvas.queue_redraw()
 
 
 func get_camera_lon_deg() -> float:
@@ -977,6 +1073,7 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 
 	var lat := float(sp.get("lat", 26.8))
 	var lon := float(sp.get("lon", 30.8))
+	_zoom_locked_to_selection = true
 	_cam_yaw_target = deg_to_rad(lon)
 	_cam_pitch_target = clampf(deg_to_rad(lat), -1.10, 1.10)
 	_cam_dist_target = CAM_DIST_DEFAULT
@@ -1075,8 +1172,16 @@ func _process(delta: float) -> void:
 			var target_b := 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, clampf(delta * 8.0, 0.0, 1.0))
 
+	var c_alt := maxf(0.3, _cam_dist - GLOBE_RADIUS)
 	if _earth_mat != null:
-		_earth_mat.set_shader_parameter("cam_altitude", maxf(0.3, _cam_dist - GLOBE_RADIUS))
+		_earth_mat.set_shader_parameter("cam_altitude", c_alt)
+	if is_instance_valid(_lod_streamer):
+		_lod_streamer.update_for_camera(rad_to_deg(_cam_pitch), rad_to_deg(_cam_yaw), c_alt, _earth_mat, delta)
+	if _clouds_mat != null:
+		_clouds_mat.set_shader_parameter("cloud_opacity", lerpf(0.16, 0.30, clampf((c_alt - 1.0) / 3.8, 0.0, 1.0)))
+	var cur_arc_scale := clampf(c_alt / 6.2, 0.36, 1.15)
+	if _last_arc_zoom_scale > 0.0 and absf(cur_arc_scale - _last_arc_zoom_scale) > 0.14:
+		_rebuild_chronology_arcs()
 	if is_instance_valid(_bloom_rect) and _bloom_rect.visible:
 		_bloom_rect.color.a = _entry_bloom_alpha
 
@@ -1250,6 +1355,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
+		_zoom_locked_to_selection = false
 		var alt_ratio := clampf((_cam_dist - GLOBE_RADIUS) / maxf(0.5, CAM_DIST_DEFAULT - GLOBE_RADIUS), 0.32, 1.45)
 		_cam_yaw_target -= mm.relative.x * 0.0046 * alt_ratio
 		_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0046 * alt_ratio, -1.15, 1.15)

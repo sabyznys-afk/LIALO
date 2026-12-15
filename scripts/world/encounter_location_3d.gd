@@ -28,6 +28,19 @@ const KIT_PATHS := {
 	"egypt_temple": "res://assets/models/env_kits/env_egypt_temple.glb",
 	"egypt_lighthouse": "res://assets/models/env_kits/env_egypt_lighthouse.glb",
 	"egypt_village": "res://assets/models/env_kits/env_egypt_village.glb",
+	"egypt_residential_house": "res://assets/models/env_kits/egypt/egypt_residential_house.glb",
+	"egypt_admin_palace": "res://assets/models/env_kits/egypt/egypt_admin_palace.glb",
+	"egypt_temple_complex": "res://assets/models/env_kits/egypt/egypt_temple_complex.glb",
+	"egypt_pyramid_complex": "res://assets/models/env_kits/egypt/egypt_pyramid_complex.glb",
+	"egypt_step_pyramid": "res://assets/models/env_kits/egypt/egypt_step_pyramid.glb",
+	"egypt_obelisk_precinct": "res://assets/models/env_kits/egypt/egypt_obelisk_precinct.glb",
+	"egypt_tomb_complex": "res://assets/models/env_kits/egypt/egypt_tomb_complex.glb",
+	"egypt_marketplace": "res://assets/models/env_kits/egypt/egypt_marketplace.glb",
+	"egypt_granary_complex": "res://assets/models/env_kits/egypt/egypt_granary_complex.glb",
+	"egypt_fortress_tower": "res://assets/models/env_kits/egypt/egypt_fortress_tower.glb",
+	"egypt_oasis_settlement": "res://assets/models/env_kits/egypt/egypt_oasis_settlement.glb",
+	"egypt_river_port": "res://assets/models/env_kits/egypt/egypt_river_port.glb",
+	"egypt_monumental_gateway": "res://assets/models/env_kits/egypt/egypt_monumental_gateway.glb",
 	"rome_aqueduct": "res://assets/models/env_kits/env_rome_aqueduct.glb",
 	"rome_colosseum": "res://assets/models/env_kits/env_rome_colosseum.glb",
 	"rome_temple": "res://assets/models/env_kits/env_rome_temple.glb",
@@ -332,46 +345,79 @@ func _build_era_vignette(enc_data: Dictionary) -> float:
 func _build_antika_vignette(city_id: String, enc_type: String, env_preset: String) -> float:
 	var yaw := _det_yaw(0.45)
 	if _is_boss or city_id == "giza":
-		_spawn_boss_or_fallback("egypt_pyramid", Vector3(0.0, 0.16, 0.0), 0.62)
-		_spawn_kit("egypt_pyramid", Vector3(-0.74, 0.14, -0.52), 0.25, Vector3.ONE * 0.34)
-		_spawn_kit("egypt_pyramid", Vector3(0.76, 0.14, -0.48), -0.35, Vector3.ONE * 0.28)
-		_add_obelisk_plinth(Vector3(0.68, 0.16, -0.18), 0.56)
-		_add_obelisk_plinth(Vector3(-0.68, 0.16, -0.22), 0.52)
-		return 2.55
-
-	if city_id == "siwa_oasis":
-		_add_oasis_pool(Vector3(-0.10, 0.16, 0.04), 0.68)
-		_spawn_kit("palm", Vector3(-0.56, 0.14, -0.34), 0.4, Vector3.ONE * 0.56)
-		_spawn_kit("palm", Vector3(-0.34, 0.14, -0.54), 2.1, Vector3.ONE * 0.46)
-		_spawn_kit("palm", Vector3(0.48, 0.14, -0.38), -1.1, Vector3.ONE * 0.50)
-		_add_canvas_tent(Vector3(0.42, 0.16, 0.22), 0.45, Color(0.88, 0.76, 0.54))
-		_add_canvas_tent(Vector3(0.66, 0.16, -0.08), -0.60, Color(0.78, 0.42, 0.24))
-		return 1.55
-
-	if city_id in ["alexandria", "serapeum"] or env_preset == "antika_alexandria":
-		_spawn_kit("egypt_lighthouse", Vector3(-0.08, 0.14, -0.08), yaw, Vector3.ONE * 0.72)
-		_add_wooden_pier(Vector3(0.42, 0.16, 0.34), -0.35)
-		_add_crates_cluster(Vector3(0.28, 0.16, 0.42), 2)
-		return 2.05
+		if _spawn_kit("egypt_pyramid_complex", Vector3(0.0, 0.14, 0.0), 0.12, Vector3.ONE * 0.88) == null:
+			_spawn_boss_or_fallback("egypt_pyramid", Vector3(0.0, 0.16, 0.0), 0.62)
+		_spawn_kit("egypt_step_pyramid", Vector3(-0.92, 0.14, -0.58), 0.25, Vector3.ONE * 0.44)
+		_spawn_kit("egypt_tomb_complex", Vector3(0.90, 0.14, -0.52), -0.35, Vector3.ONE * 0.46)
+		_add_obelisk_plinth(Vector3(0.74, 0.16, 0.24), 0.56)
+		_add_obelisk_plinth(Vector3(-0.74, 0.16, 0.22), 0.52)
+		return 2.65
 
 	if city_id == "sphinx_gate" or enc_type == "ELITE":
-		_spawn_kit("mesa", Vector3(0.0, 0.12, -0.12), yaw, Vector3(0.66, 0.78, 0.66))
-		_add_barricade(Vector3(-0.34, 0.16, 0.34), 0.35)
-		_add_barricade(Vector3(0.32, 0.16, 0.36), -0.30)
-		_add_crates_cluster(Vector3(0.02, 0.16, 0.44), 3)
+		if _spawn_kit("egypt_monumental_gateway", Vector3(0.0, 0.14, -0.08), yaw, Vector3.ONE * 0.86) == null:
+			_spawn_kit("mesa", Vector3(0.0, 0.12, -0.12), yaw, Vector3(0.66, 0.78, 0.66))
+		_spawn_kit("egypt_fortress_tower", Vector3(-0.68, 0.14, -0.36), yaw + 0.3, Vector3.ONE * 0.46)
+		_add_barricade(Vector3(-0.34, 0.16, 0.42), 0.35)
+		_add_barricade(Vector3(0.32, 0.16, 0.44), -0.30)
+		_add_crates_cluster(Vector3(0.02, 0.16, 0.50), 3)
+		return 1.95
+
+	if city_id == "serapeum":
+		_spawn_kit("egypt_tomb_complex", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86)
+		_spawn_kit("egypt_obelisk_precinct", Vector3(-0.64, 0.14, 0.24), yaw + 0.2, Vector3.ONE * 0.44)
+		_add_crates_cluster(Vector3(0.50, 0.16, 0.34), 2)
+		return 1.90
+
+	if city_id == "siwa_oasis":
+		if _spawn_kit("egypt_oasis_settlement", Vector3(0.18, 0.14, -0.14), yaw, Vector3.ONE * 0.82) == null:
+			_add_canvas_tent(Vector3(0.42, 0.16, 0.22), 0.45, Color(0.88, 0.76, 0.54))
+		_add_oasis_pool(Vector3(-0.22, 0.16, 0.16), 0.68)
+		_spawn_kit("palm", Vector3(-0.66, 0.14, -0.34), 0.4, Vector3.ONE * 0.58)
+		_spawn_kit("palm", Vector3(-0.38, 0.14, -0.58), 2.1, Vector3.ONE * 0.48)
+		_spawn_kit("palm", Vector3(0.58, 0.14, -0.38), -1.1, Vector3.ONE * 0.52)
+		_add_canvas_tent(Vector3(0.66, 0.16, 0.18), -0.60, Color(0.78, 0.42, 0.24))
+		return 1.70
+
+	if city_id == "alexandria" or env_preset == "antika_alexandria":
+		if _spawn_kit("egypt_river_port", Vector3(-0.14, 0.14, 0.08), yaw, Vector3.ONE * 0.84) == null:
+			_spawn_kit("egypt_lighthouse", Vector3(-0.08, 0.14, -0.08), yaw, Vector3.ONE * 0.72)
+		_spawn_kit("egypt_marketplace", Vector3(0.54, 0.14, -0.28), -yaw, Vector3.ONE * 0.50)
+		_spawn_kit("egypt_lighthouse", Vector3(-0.62, 0.14, -0.44), 0.2, Vector3.ONE * 0.50)
+		_add_wooden_pier(Vector3(0.42, 0.16, 0.40), -0.35)
+		_add_crates_cluster(Vector3(0.24, 0.16, 0.48), 2)
+		return 2.10
+
+	if city_id == "sundial_court":
+		_spawn_kit("egypt_obelisk_precinct", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86)
+		_spawn_kit("egypt_admin_palace", Vector3(0.64, 0.14, -0.32), yaw - 0.3, Vector3.ONE * 0.46)
+		return 1.90
+
+	if city_id == "archive_annex":
+		_spawn_kit("egypt_admin_palace", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86)
+		_spawn_kit("egypt_granary_complex", Vector3(-0.62, 0.14, -0.28), yaw + 0.5, Vector3.ONE * 0.46)
+		_add_crates_cluster(Vector3(0.48, 0.16, 0.30), 2)
 		return 1.80
 
-	if city_id in ["luxor", "archive_annex", "sundial_court"] or env_preset == "antika_karnak":
-		_spawn_kit("egypt_temple", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.78)
-		_add_obelisk_plinth(Vector3(-0.56, 0.16, 0.22), 0.44)
-		_add_crates_cluster(Vector3(0.46, 0.16, 0.28), 2)
-		return 1.75
+	if city_id == "luxor" or env_preset == "antika_karnak":
+		if _spawn_kit("egypt_temple_complex", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86) == null:
+			_spawn_kit("egypt_temple", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.78)
+		_add_obelisk_plinth(Vector3(-0.62, 0.16, 0.24), 0.48)
+		_add_obelisk_plinth(Vector3(0.62, 0.16, 0.24), 0.48)
+		return 1.90
 
-	# Abu Simbel / Cataract Ferry settlements
-	_spawn_kit("egypt_village", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.76)
-	_spawn_kit("palm", Vector3(0.56, 0.14, -0.36), 1.2, Vector3.ONE * 0.44)
-	_add_crates_cluster(Vector3(-0.40, 0.16, 0.30), 2)
-	return 1.50
+	if city_id == "cataract_ferry":
+		_spawn_kit("egypt_river_port", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.80)
+		_spawn_kit("egypt_residential_house", Vector3(-0.56, 0.14, -0.32), yaw + 0.6, Vector3.ONE * 0.54)
+		_add_wooden_pier(Vector3(0.42, 0.16, 0.36), -0.3)
+		return 1.60
+
+	# Abu Simbel / Southern Frontier starting settlement
+	_spawn_kit("egypt_fortress_tower", Vector3(0.0, 0.14, -0.08), yaw, Vector3.ONE * 0.82)
+	_spawn_kit("egypt_granary_complex", Vector3(-0.60, 0.14, 0.16), yaw + 0.4, Vector3.ONE * 0.50)
+	_spawn_kit("egypt_residential_house", Vector3(0.56, 0.14, 0.12), yaw - 0.5, Vector3.ONE * 0.52)
+	_spawn_kit("palm", Vector3(0.64, 0.14, -0.40), 1.2, Vector3.ONE * 0.46)
+	_add_crates_cluster(Vector3(-0.34, 0.16, 0.38), 2)
+	return 1.70
 
 
 func _build_rim_vignette(city_id: String, _enc_type: String, env_preset: String) -> float:
