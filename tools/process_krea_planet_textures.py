@@ -26,6 +26,9 @@ BIOME_TARGETS = [
     ("krea_03_forest_raw.png", "krea_biome_forest_europe.png"),
     ("krea_04_ocean_raw.png", "krea_biome_ocean_bathymetry.png"),
     ("krea_05_polar_raw.png", "krea_biome_polar_tundra.png"),
+    ("krea_celestial_moon_raw.png", "krea_celestial_moon.png"),
+    ("krea_celestial_sun_raw.png", "krea_celestial_sun.png"),
+    ("krea_celestial_gas_giant_raw.png", "krea_celestial_gas_giant.png"),
 ]
 
 
@@ -106,23 +109,46 @@ def process_clouds_equirect(src_path: Path, dst_path: Path) -> None:
     Image.fromarray(rgba, "RGBA").save(dst_path, optimize=True)
 
 
+def process_space_nebula_equirect(src_path: Path, dst_path: Path) -> None:
+    """Convert Krea 16:9 deep-space artwork into 2048x1024 seam-free skybox texture."""
+    raw = Image.open(src_path).convert("RGB").resize((2048, 1024), Image.Resampling.LANCZOS)
+    arr = np.asarray(raw, dtype=np.float32) / 255.0
+    shifted_u = np.roll(arr, 1024, axis=1)
+    theta = np.linspace(0.0, 2.0 * np.pi, 2048, endpoint=False, dtype=np.float32)
+    wu = (0.5 - 0.5 * np.cos(theta))[None, :, None]
+    seamless = arr * wu + shifted_u * (1.0 - wu)
+    # Soft polar attenuation so nebula dust fades cleanly into deep void near +/-90 deg
+    v = np.linspace(-1.0, 1.0, 1024, dtype=np.float32)[:, None]
+    polar_fade = np.clip((1.0 - np.abs(v)) / 0.18, 0.0, 1.0)
+    polar_fade = (polar_fade * polar_fade * (3.0 - 2.0 * polar_fade))[..., None]
+    void_col = np.array([0.012, 0.018, 0.036], dtype=np.float32)[None, None, :]
+    out = void_col + (seamless - void_col) * (0.25 + 0.75 * polar_fade)
+    Image.fromarray(np.clip(out * 255.0, 0, 255).astype(np.uint8), "RGB").save(dst_path, optimize=True)
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for raw_name, out_name in BIOME_TARGETS:
         src = RAW_DIR / raw_name
         dst = OUT_DIR / out_name
         if not src.exists():
-            raise FileNotFoundError(f"Missing Krea raw capture: {src}")
+            print(f"[krea_proc] Skipping absent optional raw asset: {src.name}")
+            continue
         out_img = make_seamless_tile_2d(Image.open(src), target_size=1024)
         out_img.save(dst, optimize=True)
         print(f"[krea_proc] Wrote {dst.name} ({dst.stat().st_size // 1024} KB)")
 
     cloud_src = RAW_DIR / "krea_06_clouds_raw.png"
     cloud_dst = OUT_DIR / "krea_clouds_volumetric.png"
-    if not cloud_src.exists():
-        raise FileNotFoundError(f"Missing Krea raw cloud capture: {cloud_src}")
-    process_clouds_equirect(cloud_src, cloud_dst)
-    print(f"[krea_proc] Wrote {cloud_dst.name} ({cloud_dst.stat().st_size // 1024} KB)")
+    if cloud_src.exists():
+        process_clouds_equirect(cloud_src, cloud_dst)
+        print(f"[krea_proc] Wrote {cloud_dst.name} ({cloud_dst.stat().st_size // 1024} KB)")
+
+    neb_src = RAW_DIR / "krea_space_nebula_sky_raw.png"
+    neb_dst = OUT_DIR / "krea_space_nebula_sky.png"
+    if neb_src.exists():
+        process_space_nebula_equirect(neb_src, neb_dst)
+        print(f"[krea_proc] Wrote {neb_dst.name} ({neb_dst.stat().st_size // 1024} KB)")
     return 0
 
 

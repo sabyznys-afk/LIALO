@@ -66,6 +66,7 @@ var _patch_built_tile_id: String = ""
 var _patch_built_center_lat: float = 999.0
 var _patch_built_center_lon: float = 999.0
 var _local_patch_alpha: float = 0.0
+var _patch_prewarm_ticks: int = 0
 
 
 func setup(earth_mat: ShaderMaterial, earth_radius: float = 5.4) -> void:
@@ -733,6 +734,11 @@ void fragment() {
 	_local_patch_mat = ShaderMaterial.new()
 	_local_patch_mat.shader = sh
 	_local_patch_mesh_inst.material_override = _local_patch_mat
+	var prewarm_quad := QuadMesh.new()
+	prewarm_quad.size = Vector2(0.08, 0.08)
+	_local_patch_mesh_inst.mesh = prewarm_quad
+	_local_patch_mesh_inst.visible = true
+	_local_patch_mat.set_shader_parameter("patch_alpha", 0.01)
 	add_child(_local_patch_mesh_inst)
 
 
@@ -744,7 +750,13 @@ func _update_local_terrain_patch(cam_dist: float, focus_lat: float, focus_lon: f
 	if not want_local:
 		_local_patch_alpha = 0.0
 		_local_patch_active = false
-		_local_patch_mesh_inst.visible = false
+		if _patch_prewarm_ticks < 2:
+			_patch_prewarm_ticks += 1
+			_local_patch_mesh_inst.visible = true
+			if _local_patch_mat != null:
+				_local_patch_mat.set_shader_parameter("patch_alpha", 0.01)
+		else:
+			_local_patch_mesh_inst.visible = false
 		if _earth_mat != null:
 			_earth_mat.set_shader_parameter("local_patch_suppress", 0.0)
 		return

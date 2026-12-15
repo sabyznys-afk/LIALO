@@ -5,6 +5,8 @@ uniform float time_sec = 0.0;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float nebula_drift = 0.015;
 uniform float solar_activity = 1.0;
+uniform sampler2D space_nebula_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float space_nebula_enabled = 0.0;
 
 varying vec3 v_dir;
 
@@ -53,6 +55,13 @@ void fragment() {
 	float neb_n = neb_a * 0.65 + neb_b * 0.35;
 	base += vec3(0.052, 0.058, 0.088) * galactic_plane * smoothstep(0.32, 0.80, neb_n);
 	base += vec3(0.048, 0.038, 0.022) * galactic_plane * smoothstep(0.50, 0.88, neb_n) * 0.68;
+	if (space_nebula_enabled > 0.5) {
+		float sky_lat = degrees(asin(clamp(d.y, -1.0, 1.0)));
+		float sky_lon = degrees(atan(d.x, d.z));
+		vec2 sky_uv = vec2(fract((sky_lon + 180.0) / 360.0 + time_sec * nebula_drift * 0.04), clamp((90.0 - sky_lat) / 180.0, 0.005, 0.995));
+		vec3 k_neb = texture(space_nebula_tex, sky_uv).rgb;
+		base += k_neb * 0.48;
+	}
 
 	// 9. Subtle Distant Solar Corona Glow & Activity Variation aligned to sun_dir
 	float sun_align = max(0.0, dot(d, normalize(sun_dir)));

@@ -6,7 +6,11 @@ extends Node3D
 ## Honors UiMotion.is_reduced_motion().
 
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const Toon := preload("res://scripts/toon_style.gd")
 const SHADER_AURORA_PATH := "res://shaders/globe_aurora.gdshader"
+const KREA_MOON_TEX_PATH := "res://assets/maps/krea_planet/krea_celestial_moon.png"
+const KREA_SUN_TEX_PATH := "res://assets/maps/krea_planet/krea_celestial_sun.png"
+const KREA_GAS_GIANT_TEX_PATH := "res://assets/maps/krea_planet/krea_celestial_gas_giant.png"
 
 const AMBIENT_SYSTEM_NAMES: Array[String] = [
 	"shooting_stars",
@@ -37,6 +41,8 @@ var _moon_pivot: Node3D
 var _moon_inst: MeshInstance3D
 var _ringed_pivot: Node3D
 var _ringed_planet: MeshInstance3D
+var _sun_inst: MeshInstance3D
+var _sun_corona_inst: MeshInstance3D
 
 # Shooting stars & rare meteor shower pool
 var _meteors: Array[Dictionary] = []
@@ -190,8 +196,16 @@ func _build_polar_aurora() -> void:
 	add_child(_aurora_inst)
 
 
+func _load_krea_tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res := ResourceLoader.load(path)
+		if res is Texture2D:
+			return res as Texture2D
+	return Toon.tex(path)
+
+
 func _build_distant_celestials() -> void:
-	# 1) Sculpted Crescent Moon
+	# 1) Sculpted Crescent Moon (with Krea woodcut lunar surface texture)
 	_moon_pivot = Node3D.new()
 	_moon_pivot.name = "MoonOrbitPivot"
 	_moon_pivot.rotation_degrees = Vector3(11.0, -42.0, 6.0)
@@ -203,11 +217,16 @@ func _build_distant_celestials() -> void:
 	moon_m.radial_segments = 24
 	moon_m.rings = 14
 	var moon_mat := StandardMaterial3D.new()
-	moon_mat.albedo_color = Color(0.86, 0.80, 0.68)
+	var moon_tex := _load_krea_tex(KREA_MOON_TEX_PATH)
+	if moon_tex != null:
+		moon_mat.albedo_texture = moon_tex
+		moon_mat.albedo_color = Color(0.95, 0.91, 0.82)
+	else:
+		moon_mat.albedo_color = Color(0.86, 0.80, 0.68)
 	moon_mat.roughness = 0.92
 	moon_mat.emission_enabled = true
-	moon_mat.emission = Color(0.44, 0.40, 0.32)
-	moon_mat.emission_energy_multiplier = 0.35
+	moon_mat.emission = Color(0.32, 0.29, 0.24)
+	moon_mat.emission_energy_multiplier = 0.25
 	_moon_inst = MeshInstance3D.new()
 	_moon_inst.name = "DistantMoon"
 	_moon_inst.mesh = moon_m
@@ -216,7 +235,7 @@ func _build_distant_celestials() -> void:
 	_moon_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_moon_pivot.add_child(_moon_inst)
 
-	# 2) Distant Ringed Golden Planetoid
+	# 2) Distant Ringed Golden Planetoid (with Krea gas giant atmosphere texture)
 	_ringed_pivot = Node3D.new()
 	_ringed_pivot.name = "RingedPlanetoidPivot"
 	_ringed_pivot.rotation_degrees = Vector3(-9.0, 128.0, 14.0)
@@ -228,11 +247,16 @@ func _build_distant_celestials() -> void:
 	p_m.radial_segments = 20
 	p_m.rings = 12
 	var p_mat := StandardMaterial3D.new()
-	p_mat.albedo_color = Color(0.76, 0.62, 0.40)
+	var gg_tex := _load_krea_tex(KREA_GAS_GIANT_TEX_PATH)
+	if gg_tex != null:
+		p_mat.albedo_texture = gg_tex
+		p_mat.albedo_color = Color(0.96, 0.90, 0.80)
+	else:
+		p_mat.albedo_color = Color(0.76, 0.62, 0.40)
 	p_mat.roughness = 0.78
 	p_mat.emission_enabled = true
-	p_mat.emission = Color(0.45, 0.36, 0.20)
-	p_mat.emission_energy_multiplier = 0.42
+	p_mat.emission = Color(0.35, 0.28, 0.16)
+	p_mat.emission_energy_multiplier = 0.34
 	_ringed_planet = MeshInstance3D.new()
 	_ringed_planet.name = "DistantRingedPlanetoid"
 	_ringed_planet.mesh = p_m
@@ -258,6 +282,46 @@ func _build_distant_celestials() -> void:
 	ring_inst.rotation_degrees = Vector3(24.0, 0.0, -16.0)
 	ring_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ringed_planet.add_child(ring_inst)
+
+	# 3) Clearly Visible 3D Sun aligned with active sun_dir + soft solar corona halo
+	var sun_mesh := SphereMesh.new()
+	sun_mesh.radius = 2.2
+	sun_mesh.height = 4.4
+	sun_mesh.radial_segments = 24
+	sun_mesh.rings = 14
+	var sun_mat := StandardMaterial3D.new()
+	sun_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var sun_tex := _load_krea_tex(KREA_SUN_TEX_PATH)
+	if sun_tex != null:
+		sun_mat.albedo_texture = sun_tex
+		sun_mat.albedo_color = Color(1.0, 0.95, 0.82)
+	else:
+		sun_mat.albedo_color = Color(1.0, 0.86, 0.46)
+	_sun_inst = MeshInstance3D.new()
+	_sun_inst.name = "VisibleSun"
+	_sun_inst.mesh = sun_mesh
+	_sun_inst.material_override = sun_mat
+	_sun_inst.position = Vector3(0.55, 0.45, 0.70).normalized() * 48.0
+	_sun_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sun_inst)
+
+	var corona_mesh := SphereMesh.new()
+	corona_mesh.radius = 3.6
+	corona_mesh.height = 7.2
+	corona_mesh.radial_segments = 20
+	corona_mesh.rings = 12
+	var corona_mat := StandardMaterial3D.new()
+	corona_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	corona_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	corona_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	corona_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	corona_mat.albedo_color = Color(1.0, 0.78, 0.34, 0.24)
+	_sun_corona_inst = MeshInstance3D.new()
+	_sun_corona_inst.name = "VisibleSunCorona"
+	_sun_corona_inst.mesh = corona_mesh
+	_sun_corona_inst.material_override = corona_mat
+	_sun_corona_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sun_inst.add_child(_sun_corona_inst)
 
 
 func _build_meteor_pool() -> void:
@@ -348,6 +412,13 @@ func step(delta: float, time_sec: float, sun_dir: Vector3) -> void:
 	var pulse_atmos := 0.92 + 0.14 * (0.5 + 0.5 * sin(time_sec * 0.65))
 	var solar_mod := 1.0 + 0.04 * sin(time_sec * 0.42) + 0.018 * cos(time_sec * 1.15)
 
+	if is_instance_valid(_sun_inst):
+		_sun_inst.position = sun_dir.normalized() * 48.0
+		if motion_on:
+			_sun_inst.rotation.y += delta * 0.035
+		if is_instance_valid(_sun_corona_inst):
+			var s_scale := 0.96 + 0.06 * sin(time_sec * 0.85)
+			_sun_corona_inst.scale = Vector3(s_scale, s_scale, s_scale)
 	if is_instance_valid(_sun_light):
 		_sun_light.light_energy = 1.54 * solar_mod
 		_sun_light.light_color = Color(1.0, 0.92 + 0.02 * sin(time_sec * 0.42), 0.78)
@@ -423,4 +494,5 @@ func get_active_telemetry() -> Dictionary:
 		"has_dust": is_instance_valid(_dust_mm),
 		"has_aurora": is_instance_valid(_aurora_inst),
 		"has_celestials": is_instance_valid(_moon_inst) and is_instance_valid(_ringed_planet),
+		"has_sun": is_instance_valid(_sun_inst),
 	}

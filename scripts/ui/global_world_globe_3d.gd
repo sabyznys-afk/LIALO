@@ -31,6 +31,7 @@ const KREA_FOREST_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_forest_e
 const KREA_OCEAN_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png"
 const KREA_POLAR_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_polar_tundra.png"
 const KREA_CLOUDS_TEX_PATH := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
+const KREA_NEBULA_TEX_PATH := "res://assets/maps/krea_planet/krea_space_nebula_sky.png"
 
 const GLOBE_RADIUS: float = 5.4
 const CLOUDS_RADIUS: float = 5.50
@@ -375,6 +376,10 @@ func _build_space_backdrop() -> void:
 	_space_mat = ShaderMaterial.new()
 	if ResourceLoader.exists(SHADER_SPACE_PATH):
 		_space_mat.shader = load(SHADER_SPACE_PATH)
+	var k_neb := _acquire_tex(KREA_NEBULA_TEX_PATH)
+	if k_neb != null:
+		_space_mat.set_shader_parameter("space_nebula_tex", k_neb)
+		_space_mat.set_shader_parameter("space_nebula_enabled", 1.0)
 	_space_dome_inst = MeshInstance3D.new()
 	_space_dome_inst.name = "SpaceSkyDome"
 	_space_dome_inst.mesh = dome
