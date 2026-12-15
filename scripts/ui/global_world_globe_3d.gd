@@ -20,6 +20,7 @@ const PlanetLodStreamer := preload("res://scripts/world/planet_lod_streamer.gd")
 const GlobeSurfaceDiorama3D := preload("res://scripts/world/globe_surface_diorama_3d.gd")
 
 const SHADER_EARTH_PATH := "res://shaders/globe_earth.gdshader"
+const SHADER_OCEAN_PATH := "res://shaders/globe_ocean.gdshader"
 const SHADER_ATMOS_PATH := "res://shaders/globe_atmosphere.gdshader"
 const SHADER_CLOUDS_PATH := "res://shaders/globe_clouds.gdshader"
 const SHADER_SPACE_PATH := "res://shaders/globe_space_sky.gdshader"
@@ -34,10 +35,11 @@ const KREA_POLAR_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_polar_tun
 const KREA_CLOUDS_TEX_PATH := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
 const KREA_NEBULA_TEX_PATH := "res://assets/maps/krea_planet/krea_space_nebula_sky.png"
 const KREA_DETAIL_NORMAL_TEX_PATH := "res://assets/maps/krea_planet/krea_terrain_detail_normal.png"
+const KREA_HEIGHT_AO_TEX_PATH := "res://assets/maps/krea_planet/krea_terrain_height_ao.png"
 
 const GLOBE_RADIUS: float = 5.4
-const CLOUDS_RADIUS: float = 5.50
-const ATMOS_RADIUS: float = 5.66
+const CLOUDS_RADIUS: float = 5.74
+const ATMOS_RADIUS: float = 5.98
 const CAM_DIST_MIN: float = 6.05
 const CAM_DIST_MAX: float = 14.5
 const CAM_DIST_DEFAULT: float = 10.15
@@ -84,6 +86,8 @@ var _space_dome_inst: MeshInstance3D
 var _space_mat: ShaderMaterial
 var _earth_mesh_inst: MeshInstance3D
 var _earth_mat: ShaderMaterial
+var _ocean_mesh_inst: MeshInstance3D
+var _ocean_mat: ShaderMaterial
 var _clouds_mesh_inst: MeshInstance3D
 var _clouds_mat: ShaderMaterial
 var _atmos_mesh_inst: MeshInstance3D
@@ -113,6 +117,7 @@ var _last_badge_text: String = ""
 var _travel_cam_override: bool = false
 var _travel_cam_pos: Vector3 = Vector3.ZERO
 var _travel_look_target: Vector3 = Vector3.ZERO
+var _cam_look_target: Vector3 = Vector3.ZERO
 var _gpu_prewarmed: bool = false
 
 # 2D Projected Pins & HUD
@@ -204,8 +209,8 @@ func _build_3d_globe() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.016, 0.020, 0.036, 1.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.28, 0.25, 0.22, 1.0)
-	env.ambient_light_energy = 0.58
+	env.ambient_light_color = Color(0.28, 0.33, 0.44, 1.0)
+	env.ambient_light_energy = 0.48
 	var we := WorldEnvironment.new()
 	we.name = "GlobeEnvironment"
 	we.environment = env
@@ -223,8 +228,14 @@ func _build_3d_globe() -> void:
 	_sun_light = DirectionalLight3D.new()
 	_sun_light.name = "GlobeSunLight"
 	_sun_light.light_color = Color(1.0, 0.92, 0.78)
-	_sun_light.light_energy = 1.54
-	_sun_light.shadow_enabled = false
+	_sun_light.light_energy = 1.78
+	_sun_light.shadow_enabled = true
+	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun_light.directional_shadow_max_distance = 18.0
+	_sun_light.shadow_bias = 0.025
+	_sun_light.shadow_normal_bias = 0.75
+	_sun_light.shadow_opacity = 0.62
+	_sun_light.directional_shadow_blend_splits = true
 	_sun_light.look_at_from_position(Vector3(10.0, 8.0, 12.0), Vector3.ZERO, Vector3.UP)
 	_world_root.add_child(_sun_light)
 
@@ -239,12 +250,12 @@ func _build_3d_globe() -> void:
 	# Deep-Space Celestial Backdrop Sphere + 10 Ambient Space Animation Systems
 	_build_space_backdrop()
 
-	# Earth Sphere (192x96 segments for massive curved limb & mountain relief)
+	# Earth Sphere (256x128 segments for crisp sculpted continents, cliffs & mountain relief)
 	var earth_sphere := SphereMesh.new()
 	earth_sphere.radius = GLOBE_RADIUS
 	earth_sphere.height = GLOBE_RADIUS * 2.0
-	earth_sphere.radial_segments = 192
-	earth_sphere.rings = 96
+	earth_sphere.radial_segments = 256
+	earth_sphere.rings = 128
 	_earth_mat = ShaderMaterial.new()
 	_earth_mat.shader = load(SHADER_EARTH_PATH)
 	var albedo_tex := _acquire_tex(GLOBE_ALBEDO_TEX_PATH)
@@ -262,25 +273,52 @@ func _build_3d_globe() -> void:
 	var k_ocn := _acquire_tex(KREA_OCEAN_TEX_PATH)
 	var k_pol := _acquire_tex(KREA_POLAR_TEX_PATH)
 	var k_cld := _acquire_tex(KREA_CLOUDS_TEX_PATH)
-	if k_mtn != null and k_des != null and k_for != null and k_ocn != null and k_pol != null and k_cld != null:
+	if k_mtn != null and k_des != null and k_for != null and k_pol != null and k_cld != null:
 		_earth_mat.set_shader_parameter("krea_mountain_tex", k_mtn)
 		_earth_mat.set_shader_parameter("krea_desert_tex", k_des)
 		_earth_mat.set_shader_parameter("krea_forest_tex", k_for)
-		_earth_mat.set_shader_parameter("krea_ocean_tex", k_ocn)
 		_earth_mat.set_shader_parameter("krea_polar_tex", k_pol)
 		_earth_mat.set_shader_parameter("krea_clouds_tex", k_cld)
 		_earth_mat.set_shader_parameter("krea_enabled", 1.0)
-		_earth_mat.set_shader_parameter("cloud_shadow_strength", 0.28)
+		_earth_mat.set_shader_parameter("cloud_shadow_strength", 0.24)
 	var k_norm := _acquire_tex(KREA_DETAIL_NORMAL_TEX_PATH)
 	if k_norm != null:
 		_earth_mat.set_shader_parameter("krea_detail_normal_tex", k_norm)
 		_earth_mat.set_shader_parameter("krea_normal_enabled", 1.0)
+	var k_hao := _acquire_tex(KREA_HEIGHT_AO_TEX_PATH)
+	if k_hao != null:
+		_earth_mat.set_shader_parameter("krea_height_ao_tex", k_hao)
+		_earth_mat.set_shader_parameter("krea_pom_enabled", 1.0)
 	_earth_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
 	_earth_mesh_inst = MeshInstance3D.new()
 	_earth_mesh_inst.name = "EarthSphere"
 	_earth_mesh_inst.mesh = earth_sphere
 	_earth_mesh_inst.material_override = _earth_mat
+	_earth_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_world_root.add_child(_earth_mesh_inst)
+
+	# Dedicated 3D Ocean Sphere at sea-level R = GLOBE_RADIUS intersecting lifted continental cliffs
+	var ocean_sphere := SphereMesh.new()
+	ocean_sphere.radius = GLOBE_RADIUS
+	ocean_sphere.height = GLOBE_RADIUS * 2.0
+	ocean_sphere.radial_segments = 128
+	ocean_sphere.rings = 64
+	_ocean_mat = ShaderMaterial.new()
+	if ResourceLoader.exists(SHADER_OCEAN_PATH):
+		_ocean_mat.shader = load(SHADER_OCEAN_PATH)
+	if mask_tex != null:
+		_ocean_mat.set_shader_parameter("mask_tex", mask_tex)
+	if k_ocn != null and k_cld != null:
+		_ocean_mat.set_shader_parameter("krea_ocean_tex", k_ocn)
+		_ocean_mat.set_shader_parameter("krea_clouds_tex", k_cld)
+		_ocean_mat.set_shader_parameter("krea_enabled", 1.0)
+	_ocean_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
+	_ocean_mesh_inst = MeshInstance3D.new()
+	_ocean_mesh_inst.name = "OceanSphere"
+	_ocean_mesh_inst.mesh = ocean_sphere
+	_ocean_mesh_inst.material_override = _ocean_mat
+	_ocean_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world_root.add_child(_ocean_mesh_inst)
 	_lod_streamer = PlanetLodStreamer.new()
 	_lod_streamer.name = "PlanetLodStreamer"
 	_world_root.add_child(_lod_streamer)
@@ -477,11 +515,11 @@ func _build_surface_beacons() -> void:
 
 	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
-		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.095)
+		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.145)
 		var normal := pos.normalized()
 		var basis := GeographicLocator.get_tangent_basis(normal)
 		mm.set_instance_transform(i, Transform3D(basis, pos))
-		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.185)))
+		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.235)))
 		var sp := GeographicLocator.get_region_spec(eid)
 		var col: Color = sp.get("accent", LialoTheme.TEXT_GOLD)
 		mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
@@ -557,7 +595,7 @@ func _rebuild_chronology_arcs() -> void:
 		if draw_t <= 0.01:
 			continue
 
-		var pts := CampaignRouteNetwork.sample_route_points(rid, draw_t, GLOBE_RADIUS + 0.095, 0.055, 56)
+		var pts := CampaignRouteNetwork.sample_route_points(rid, draw_t, GLOBE_RADIUS + 0.145, 0.055, 56)
 		if pts.size() < 2:
 			continue
 
@@ -1089,7 +1127,7 @@ func get_camera_pose() -> Dictionary:
 	if _camera != null:
 		return {
 			"pos": _camera.global_position,
-			"look_target": _travel_look_target if _travel_cam_override else Vector3.ZERO,
+			"look_target": _travel_look_target if _travel_cam_override else _cam_look_target,
 		}
 	return {"pos": Vector3(0.0, 1.5, CAM_DIST_DEFAULT), "look_target": Vector3.ZERO}
 
@@ -1105,7 +1143,7 @@ func set_travel_camera_override(active: bool, cam_pos: Vector3 = Vector3.ZERO, l
 
 func apply_shadow_quality(sq: int) -> void:
 	if is_instance_valid(_sun_light):
-		_sun_light.shadow_enabled = (sq >= 2)
+		_sun_light.shadow_enabled = (sq >= 1)
 
 
 func _refresh_labels() -> void:
@@ -1263,6 +1301,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_space_env) and is_instance_valid(_sun_light):
 		var sun_dir := (_sun_light.global_position.normalized() if _sun_light.global_position.length_squared() > 0.01 else Vector3(0.55, 0.45, 0.70).normalized())
 		_space_env.step(delta, _anim_t, sun_dir)
+	if _ocean_mat != null:
+		_ocean_mat.set_shader_parameter("time_sec", _anim_t)
 	if is_instance_valid(_surface_diorama):
 		_surface_diorama.step(delta)
 	_sync_pin_positions()
@@ -1274,10 +1314,31 @@ func _update_camera_transform() -> void:
 	if _camera == null:
 		return
 	if _travel_cam_override:
+		_cam_look_target = _travel_look_target
 		_camera.look_at_from_position(_travel_cam_pos, _travel_look_target, Vector3.UP)
 	else:
-		var pos := GeographicLocator.lat_lon_to_vec3(rad_to_deg(_cam_pitch), rad_to_deg(_cam_yaw), _cam_dist)
-		_camera.look_at_from_position(pos, Vector3.ZERO, Vector3.UP)
+		var lat_deg := rad_to_deg(_cam_pitch)
+		var lon_deg := rad_to_deg(_cam_yaw)
+		var focus_dir := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
+		var tilt_t := clampf((9.5 - _cam_dist) / 3.5, 0.0, 1.0)
+		tilt_t = tilt_t * tilt_t * (3.0 - 2.0 * tilt_t)
+		var pol_t := clampf((absf(lat_deg) - 68.0) / 14.0, 0.0, 1.0)
+		var polar_damp := 1.0 - pol_t * pol_t * (3.0 - 2.0 * pol_t)
+		var eff_tilt := tilt_t * polar_damp
+		if eff_tilt <= 0.001:
+			_cam_look_target = Vector3.ZERO
+			_camera.look_at_from_position(focus_dir * _cam_dist, Vector3.ZERO, Vector3.UP)
+		else:
+			var t_basis := GeographicLocator.get_tangent_basis(focus_dir)
+			var south_dir := t_basis.z
+			var focus_surface := focus_dir * GLOBE_RADIUS
+			var tilt_rad := deg_to_rad(42.0) * eff_tilt
+			var arm_dir := (focus_dir * cos(tilt_rad) + south_dir * sin(tilt_rad)).normalized()
+			var cam_pos := focus_surface + arm_dir * maxf(0.45, _cam_dist - GLOBE_RADIUS)
+			var look_w := clampf(tilt_t / 0.20, 0.0, 1.0)
+			look_w = look_w * look_w * (3.0 - 2.0 * look_w)
+			_cam_look_target = Vector3.ZERO.lerp(focus_surface, look_w)
+			_camera.look_at_from_position(cam_pos, _cam_look_target, Vector3.UP)
 	var cam_dir := _camera.global_position.normalized()
 	if cam_dir.length_squared() > 0.001:
 		var cam_right := Vector3.UP.cross(cam_dir)
@@ -1286,11 +1347,13 @@ func _update_camera_transform() -> void:
 		else:
 			cam_right = cam_right.normalized()
 		var cam_up := cam_dir.cross(cam_right).normalized()
-		var key_dir := (cam_dir * 0.62 + cam_right * 0.56 + cam_up * 0.55).normalized()
+		var key_dir := (cam_dir * 0.24 + cam_right * 0.84 + cam_up * 0.48).normalized()
 		if is_instance_valid(_sun_light):
 			_sun_light.look_at_from_position(key_dir * 10.0, Vector3.ZERO, Vector3.UP)
 		if _earth_mat != null:
 			_earth_mat.set_shader_parameter("sun_dir", key_dir)
+		if _ocean_mat != null:
+			_ocean_mat.set_shader_parameter("sun_dir", key_dir)
 		if _atmos_mat != null:
 			_atmos_mat.set_shader_parameter("sun_dir", key_dir)
 		if _clouds_mat != null:
@@ -1310,7 +1373,7 @@ func _sync_pin_positions() -> void:
 	var cam_pos := _camera.global_position
 
 	for i in range(_era_ids.size()):
-		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.105)
+		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.145)
 		var pin_normal := world_p.normalized()
 		var cam_to_pin := (world_p - cam_pos).normalized()
 		var horizon_dot := cam_to_pin.dot(pin_normal)

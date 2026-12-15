@@ -1,4 +1,4 @@
-# LIALO — Premium 3D Planet / Globe Production Report (Waves 1, 2 & 3 Krea + 3D Diorama + GIS + 3-Tier LOD)
+# LIALO — Premium 3D Planet / Globe Production Report (Waves 1–4: True 3D Sculpted Planet, POM, Shadows, Diorama & Krea Integration)
 
 **Date:** 2026-12-15  
 **Branch:** `feat/premium-3d-planet-globe` (`D:\downpour-godot-wt-globe`)  
@@ -6,47 +6,44 @@
 
 ---
 
-## 1. Executive Summary & 3D Krea Integration
+## 1. Executive Summary & True 3D Architecture (Waves 1–4)
 
-Implemented a complete Krea-enhanced, 3-tier hierarchical LOD **Living 3D Diorama Planet** and celestial space environment directly inside **LIALO**:
+Transformed LIALO's 3D World Globe from a relief-textured sphere into a **sculpted multi-layered 3D planet** with raised landmasses, independent 3D oceans, real-time cast shadows, Steep Parallax Occlusion Mapping (POM), oblique Google-Earth zoom perspective, sculpted 3D Blender cumulus clouds, and full terrain-height grounding:
 
-- **Wave 1 — Krea 3 Surface & Cloud Art Pipeline** (`D:\AI_PRODUCTION\LIALO\KREA_PLANET\` -> `assets/maps/krea_planet/`):
-  1. `krea_biome_mountains_alps.png` (`1024×1024` RGB seamless) — blended into mountain terrain shader & 3D Alpine crag `MultiMeshInstance3D` peaks (`MountainRanges3D_MM`)
-  2. `krea_biome_desert_sahara.png` (`1024×1024` RGB seamless) — Sahara/Arabia terrain shader, Giza Pyramids, Pharos Lighthouse, Luxor Temple, Nile Village, & 60 3D Sahara/Arabian/Sonoran mesas (`DesertMesas3D_MM`)
-  3. `krea_biome_forest_europe.png` (`1024×1024` RGB seamless) — continental forest/lowland ground shader
-  4. `krea_biome_ocean_bathymetry.png` (`1024×1024` RGB seamless) — deep ocean bathymetry & swells shader
-  5. `krea_biome_polar_tundra.png` (`1024×1024` RGB seamless) — Arctic/Antarctica polar cap shader
-  6. `krea_clouds_volumetric.png` (`2048×1024` RGBA periodic) — planetary cloud shell (`globe_clouds.gdshader`), ground cloud shadows (`globe_earth.gdshader`), & 64 drifting 3D cumulus puffs (`VolumetricCloudPuffs3D_MM`)
-- **Wave 2 — Nano Banana 3 Deep-Space & Celestial Textures** (`D:\AI_PRODUCTION\LIALO\KREA_PLANET\` -> `assets/maps/krea_planet/`):
-  7. `krea_space_nebula_sky.png` (`2048×1024` RGB periodic) — deep-space cosmic nebula skybox (`shaders/globe_space_sky.gdshader`)
-  8. `krea_celestial_moon.png` (`1024×1024` RGB seamless) — orbiting 3D Moon (`DistantMoon` in `scripts/world/globe_space_environment.gd`)
-  9. `krea_celestial_sun.png` (`1024×1024` RGB seamless) — visible 3D Sun + pulsing additive corona (`VisibleSun` + `VisibleSunCorona`)
-  10. `krea_celestial_gas_giant.png` (`1024×1024` RGB seamless) — distant ringed gas giant planetoid (`DistantRingedPlanetoid`)
-- **Wave 3 — Living 3D Diorama Layer (`GlobeSurfaceDiorama3D`) & Additional Krea `Nano Banana 3` Prop/Masonry Assets:**
-  11. `krea_prop_foliage_canopy.png` (`1024×1024` RGB seamless, captured from fresh `Nano Banana 3` `Unlimited` generation) — multi-mesh tree canopies across `366` batched 3D trees (`ForestPines3D_MM`, `ForestOaks3D_MM`, `ForestPalms3D_MM`, `ForestCypress3D_MM`)
-  12. `krea_prop_alpine_rock.png` (`1024×1024` RGB seamless, integrated from previously unused `D:\AI_PRODUCTION\KREA\GENERATED\walls\wall_11_stoneblock_weathered_nb3.png`) — Medieval Castles, Stone Bridge, Pirate Fort, Chicago Towers & Rail Bridge
-  13. `krea_prop_galleon_wood.png` (`1024×1024` RGB seamless, integrated from previously unused `D:\AI_PRODUCTION\KREA\GENERATED\walls\wall_12_timberpanel_weathered_nb3.png`) — `5` animated sailing caravel ships (`SailingCaravels3D`), Pirate Harbor, Medieval timber villages, & tree trunks
-  14. `krea_prop_terracotta_masonry.png` (`1024×1024` RGB seamless, integrated from previously unused `D:\AI_PRODUCTION\KREA\GENERATED\walls\wall_07_terracotta_weathered_nb3.png`) — Roman Colosseum, Aqueduct, Roman Temple, & Mediterranean Villas
-  15. `krea_terrain_detail_normal.png` (`1024×1024` RGB tangent-space normal map derived via periodic Sobel gradients from Krea mountain & dune reliefs) — drives `NORMAL_MAP` micro-relief & hillshading in `shaders/globe_earth.gdshader` (`relief_height = 0.165`, `normal_depth = 1.55`)
-- **Visual Contact Sheet of All 15 Krea Assets:** `reports/premium_3d_planet/00_krea_assets_used_sheet.png`
-- **3D Surface Diorama Totals (`GlobeSurfaceDiorama3D.get_diorama_telemetry()`):**
-  - `21` AABB-normalized multi-mesh hero historical landmarks (Pyramids, Pharos Lighthouse, Luxor Temple, Colosseum, Aqueduct, Roman Temple/Villas, Medieval Castles, Stone Bridge, Pirate Fort/Harbor, Chicago Towers/Rail Bridge)
-  - `166` batched 3D mountain peaks across `11` global ranges (Alps, Carpathians, Pyrenees, Atlas, Caucasus, Ethiopian Highlands, Himalayas, Urals, Rockies, Andes, Scandinavian Alps)
-  - `366` batched multi-surface 3D trees (`Oak`, `Pine`, `Palm`, `Cypress` with separate wood trunk & Krea foliage canopy surfaces)
-  - `60` batched 3D sandstone mesas across Sahara, Arabia & Sonora
-  - `5` animated 3D sailing caravels along historical maritime routes
-  - `64` drifting 3D volumetric cloud puffs
+- **Wave 4 — True 3D Non-Flat Planet Overhaul:**
+  - **Dual-Sphere Architecture (`EarthSphere` + `OceanSphere`):**
+    - `EarthSphere` (`256×128`) lifts continental masses (`continent_lift = 0.040`), sinks deep ocean basins (`ocean_sink = 0.055`), displaces mountain chains (`relief_height = 0.240`), and **analytically recomputes vertex `NORMAL`** from neighbor finite differences in `shaders/globe_earth.gdshader`.
+    - `OceanSphere` (`128×64`, `R = GLOBE_RADIUS = 5.4`, `shaders/globe_ocean.gdshader`) intersects the raised 3D continental cliffs at sea level with organic 3D-space noise wave ripples (zero grid/moiré), depth bathymetry, Fresnel sheen, and animated surf foam lines.
+  - **Steep Parallax Occlusion Mapping (POM) & Slope Strata:**
+    - Added seamless `1024×1024` RGBA [krea_terrain_height_ao.png](file:///D:/downpour-godot-wt-globe/assets/maps/krea_planet/krea_terrain_height_ao.png) (Tile #16 in `00_krea_assets_used_sheet.png`) packing normalized Mountain/Desert/Forest height (R/G/B) + multi-scale wrapped Cavity AO (A).
+    - `shaders/globe_earth.gdshader` performs 5-step Steep POM + 2-step soft sunlight self-shadowing (`krea_pom_enabled = 1.0`, `13` samplers strictly within OpenGL 3.3 limits) plus automatic steep-cliff craggy granite shading (`cliff_w`).
+  - **Upgraded LOD 3 Relief Patch (`PlanetLodStreamer`):**
+    - Upgraded to `72×72` grid (`LOCAL_PATCH_BASE_OFFSET = 0.040`, `LOCAL_PATCH_ELEV_SCALE = 0.250`), preserves real geometric vertex normals (`v_geom_normal`) instead of flattening them, smooth-ramps coastal depth (`0.004..0.038`), and layers `krea_detail_normal_tex`, Cavity AO, cliff strata, and Alpine snowcaps.
+  - **Real-Time Directional Shadows, Raking Key Light & Oblique 3D Zoom Tilt:**
+    - `DirectionalLight3D` (`SHADOW_PARALLEL_2_SPLITS`, `light_energy = 1.78`, `shadow_opacity = 0.62`, raking cross-light `(0.24, 0.84, 0.48)`).
+    - `EarthSphere` and all `GlobeSurfaceDiorama3D` landmarks, mountain peaks, forests, mesas, caravels, and Blender clouds cast live shadows (`cast_shadow = SHADOW_CASTING_SETTING_ON`).
+    - `_update_camera_transform()` applies smooth `0° -> 42°` oblique camera tilt across `cam_dist` `9.5 -> 6.0` (polar-damped above `68°`), converging onto `focus_surface` so central country picking stays exact.
+  - **Sculpted 3D Blender Clouds & Terrain-Grounded Diorama:**
+    - Replaced `SphereMesh` cloud ellipsoids with 4 smoothed `MultiMeshInstance3D` Blender cumulus GLBs (`cloud_01.glb`, `cloud_02.glb`, `cloud_04.glb`, `cloud_06.glb`, 64 clouds total casting live shadows from `R = 5.76..5.86`, `CLOUDS_RADIUS = 5.74`, `ATMOS_RADIUS = 5.98`).
+    - Every landmark, mountain peak, tree, and desert mesa samples `globe_woodcut_mask.png` via `_sample_terrain_altitude()` so every 3D asset sits anchored flush in the displaced terrain (`347` trees strictly on land, `0` in water).
+
+- **Complete 16-Tile Krea Asset & Derived Relief Inventory (`00_krea_assets_used_sheet.png`):**
+  1–6. `krea_biome_mountains_alps`, `krea_biome_desert_sahara`, `krea_biome_forest_europe`, `krea_biome_ocean_bathymetry`, `krea_biome_polar_tundra`, `krea_clouds_volumetric`
+  7–10. `krea_space_nebula_sky`, `krea_celestial_moon`, `krea_celestial_sun`, `krea_celestial_gas_giant`
+  11–14. `krea_prop_foliage_canopy`, `krea_prop_alpine_rock`, `krea_prop_galleon_wood`, `krea_prop_terracotta_masonry`
+  15–16. `krea_terrain_detail_normal`, `krea_terrain_height_ao`
 
 ---
 
-## 2. Krea Credit Expenditure Ledger (Cap: <= 600 Credits)
+## 2. Krea Credit Expenditure Ledger (Cap: <= 600 / Wave 4 Authorization <= 500)
 
 | Wave | Assets | Model & Settings | Starting Balance | Ending Balance | Monthly Credits Spent | Notes |
 |---|---|---|---:|---:|---:|---|
-| Wave 1 | Biomes (5) + Clouds (1) | `Krea 3` (`Fast`, `2K`, Batch `1`) | `18,706` | `18,706` | `0` | Krea 3 free promotional allowance (`Dec 14`) |
-| Wave 2 | Nebula Sky (1) + Moon (1) + Sun (1) + Gas Giant (1) | `Nano Banana 3` (`Unlimited`, `2K`, `Medium`, Batch `1`) | `18,706` | `18,706` | `0` | `Nano Banana 3` Unlimited (`0` credits, `Dec 15`) |
-| Wave 3 | Prop Foliage (`krea_prop_foliage_canopy_raw.png`) + 3 existing unused `NB3` wall/timber/terracotta assets + Sobel normal map | `Nano Banana 3` (`Unlimited`, `1:1`, `2K`, `Medium`) + existing Krea `NB3` library | `18,706` | `18,706` | `0` | `Unlimited` free quota (`0` credits consumed); `krea_prop_alpine_rock` & `krea_prop_galleon_wood` + terracotta sourced cleanly from existing workspace `NB3` Krea wall/wood textures after browser host disconnected |
-| **Total** | **15 Krea Assets Actively Rendered** | — | **`18,706`** | **`18,706`** | **`0`** | `0` Monthly credits spent across Waves 1–3 |
+| Wave 1 | Biomes (5) + Clouds (1) | `Krea 3` (`Fast`, `2K`) | `18,706` | `18,706` | `0` | Promo allowance |
+| Wave 2 | Space Skybox + Moon + Sun + Gas Giant | `Nano Banana 3` (`Unlimited`) | `18,706` | `18,706` | `0` | Free `Unlimited` quota |
+| Wave 3 | Prop Foliage (`NB3`) + 3 existing `NB3` wall/wood/brick textures + Sobel Normal | `Nano Banana 3` (`Unlimited`) + existing library | `18,706` | `18,706` | `0` | Free `Unlimited` + existing workspace assets |
+| Wave 4 | `krea_terrain_height_ao.png` (Height+AO POM pack) + Blender `cloud_01/02/04/06.glb` + 3D shaders/camera | Derived from Krea biomes + Blender assets | `18,706` | `18,706` | `0` | `0` additional credits spent |
+| **Total** | **16 Tiles + 4 Blender 3D Cloud Models** | — | **`18,706`** | **`18,706`** | **`0`** | `0` Monthly credits spent total |
 
 ---
 
@@ -57,36 +54,36 @@ Implemented a complete Krea-enhanced, 3-tier hierarchical LOD **Living 3D Dioram
 
 ---
 
-## 4. OpenGL 3.3 GPU Performance & Visual Verification (Waves 1 + 2 + 3 Integrated)
+## 4. OpenGL 3.3 GPU Performance & Visual Verification (Wave 4 Final)
 
 Captured with `tools/capture_premium_planet_gpu.gd` on **NVIDIA GeForce RTX 4060** (`OpenGL API 3.3.0`, Compatibility Renderer) — exact values from `reports/premium_3d_planet_perf.json`:
 
 | View | Resolution | Avg Frame (ms) | p95 Frame (ms) | Est. FPS | Draw Calls | VRAM Used | Active State |
 |---|---|---:|---:|---:|---:|---:|---|
-| `01_lod1_global_overview.png` | `1920×1080` | `5.33` | `5.64` | `187.5` | `229` | `284.5 MB` (`298,270,447 B`) | LOD 1 Global + 3D Mountain/Mesa/Forest/Ship Diorama |
-| `02_lod2_egypt_regional.png` | `1920×1080` | `5.39` | `5.70` | `185.5` | `163` | `288.5 MB` (`302,530,831 B`) | LOD 2 (`egypt_nile`, Giza Pyramids + Nile Palms + Red Sea Caravels) |
-| `03_lod3_alps_local_relief.png` | `1920×1080` | `8.32` | `19.62` | `120.3` | `140` | `303.3 MB` (`318,072,403 B`) | LOD 3 (`bohemia_alps`, `max_disp = 0.135`, Alpine Crags + Forests + Bohemia Castle) |
-| `04_north_pole_space_sun.png` | `1920×1080` | `5.40` | `5.67` | `185.1` | `137` | `303.3 MB` (`318,081,379 B`) | Polar Orbit (`+82° N`) |
-| `05_polar_antarctica_view.png` | `1920×1080` | `5.19` | `5.69` | `192.9` | `182` | `303.3 MB` (`318,035,107 B`) | Polar Orbit (`-82° S`) |
-| `06_1366x768_europe_lod2.png` | `1366×768` | `5.90` | `15.32` | `169.6` | `165` | `295.3 MB` (`309,614,163 B`) | LOD 2 (`bohemia_alps`, CZE selected, Prague Castle + Forests + Alps) |
+| `01_lod1_global_overview.png` | `1920×1080` | `5.99` | `15.29` | `166.9` | `191` | `292.8 MB` (`307,007,943 B`) | LOD 1→2 Global + 3D Continents + Shadows + Blender Clouds |
+| `02_lod2_egypt_regional.png` | `1920×1080` | `8.12` | `55.05` | `123.2` | `331` | `292.8 MB` (`307,008,423 B`) | LOD 2 (`egypt_nile`, Oblique 3D Egypt, Cliffs, Pyramids, Ocean) |
+| `03_lod3_alps_local_relief.png` | `1920×1080` | `13.28` | `24.45` | `75.3` | `248` | `303.6 MB` (`318,323,131 B`) | LOD 3 (`bohemia_alps`, `max_disp = 0.25`, Roman Villa + Alps + Shadows) |
+| `04_north_pole_space_sun.png` | `1920×1080` | `5.45` | `5.71` | `183.5` | `175` | `303.6 MB` (`318,346,267 B`) | Polar Orbit (`+82° N`, Polar Ice Relief + Ocean Swells) |
+| `05_polar_antarctica_view.png` | `1920×1080` | `5.30` | `5.77` | `188.7` | `328` | `303.5 MB` (`318,299,995 B`) | Polar Orbit (`-82° S`, Polar Ice + Blender Clouds) |
+| `06_1366x768_europe_lod2.png` | `1366×768` | `6.13` | `21.38` | `163.1` | `254` | `295.5 MB` (`309,879,051 B`) | LOD 2 (`bohemia_alps`, Oblique Europe, Prague Castle + Forests + Cliffs) |
 
-All 6 OpenGL 3.3 GPU screenshots in `reports/premium_3d_planet/` and the contact sheet `00_krea_assets_used_sheet.png` were visually inspected via `read_file`: verified grounded 3D landmarks, non-degenerate tangent basis, matte cartographic parchment shading (eliminated the earlier Levantine specular glare), dense multi-surface European & Nile forests, crisp `120.3–192.9 FPS` across all views (`1920×1080` and `1366×768`), and zero shader errors.
+All 6 OpenGL 3.3 GPU screenshots (`01`..`06`) and `00_krea_assets_used_sheet.png` were visually inspected via `read_file`: verified sculpted 3D coastlines rising from animated turquoise/cobalt water, zero ocean checkerboard/moiré artifact, oblique 3D camera framing in LOD 2 & LOD 3, directional shadows across ridges/clouds/landmarks, healthy `75.3–188.7 FPS`, and zero shader errors.
 
 ---
 
 ## 5. Automated Verification Results (Post-Final-Edit)
 
-- `tools/verify_premium_planet_globe.gd`: **PASS (`EXIT=0`)** — `countries_count = 242`, LUT picking, LOD 1 -> LOD 2 -> LOD 3 (`local_patch_max_disp = 0.12759`), LRU eviction (`cached_tile_ids.size() == 4`, `evictions = 2`, `cancelled_requests = 2`), polar `±84°` camera freedom, and `GlobeSurfaceDiorama3D` telemetry (`landmarks: 21`, `mountains: 166`, `trees: 366`, `mesas: 60`, `ships: 5`, `cloud_puffs_3d: 64`).
+- `tools/verify_premium_planet_globe.gd`: **PASS (`EXIT=0`)** — `countries_count = 242`, EGY raycast pick with oblique camera tilt, LOD 1 -> LOD 2 -> LOD 3 (`local_patch_max_disp = 0.23701`), LRU eviction (`4` cached tiles, `2` evictions), polar `±84°` camera freedom, and diorama telemetry (`landmarks: 21`, `mountains: 166`, `trees: 347`, `mesas: 60`, `ships: 5`, `cloud_puffs_3d: 64`).
 - `tools/verify_world_globe_3d.gd`: **PASS (`EXIT=0`)**.
 - `tools/verify_campaign_visual_overhaul.gd`: **PASS (`EXIT=0`)**.
-- `tools/verify_loading_and_performance_matrix.gd` (isolated run): **PASS (`20 / 20 scenarios passed`, `MATRIX_EXIT=0`, `boot_ms = 4287.157`)**.
-- `tools/capture_premium_planet_gpu.gd` (`--rendering-driver opengl3`): **PASS (`GPU_EXIT=0`)** — `6` screenshots + `reports/premium_3d_planet_perf.json` written and visually inspected.
+- `tools/verify_loading_and_performance_matrix.gd` (isolated run): **PASS (`20 / 20 scenarios passed`, `MATRIX_EXIT=0`)**.
+- `tools/capture_premium_planet_gpu.gd` (`--rendering-driver opengl3`): **PASS (`GPU_EXIT=0`)**.
 - `tools/ai_toolchain/verification/verify_toolchain.py --secret-scan`: **PASS (`SECRET_EXIT=0`, `0` leaked credentials)**.
 
 ---
 
 ## 6. Known Limitations & Remaining Items
 
-1. **Browser Host Disconnection During Additional Krea Session:** During Wave 3, after capturing `krea_prop_foliage_canopy_raw.png` at `0` credits, the connected browser host reloaded/disconnected (`BROWSER_HOST_UNAVAILABLE`) before generating two newly prompted rock/plank images, so masonry, wood, and terracotta textures were cleanly integrated from existing unused `Nano Banana 3` textures in `D:\AI_PRODUCTION\KREA\GENERATED\walls\`.
-2. **Procedural Caravel Geometry:** Sea vessels use stylized 3D caravel prism hulls + billowing sails textured with `krea_prop_galleon_wood.png` rather than dedicated Blender ship GLBs.
-3. **Human Desktop Playtest:** Live interactive keyboard/mouse playtest in the foreground desktop game has not yet been executed by the user.
+1. **Coarse Coastal Facets on Small Mediterranean Islands at Extreme Oblique Zoom:** `EarthSphere` uses `256×128` (~`1.4°`) vertices to keep OpenGL 3.3 fillrate & shadows at `>= 75–188 FPS`; outside `6` `1024×1024` regional tiles (`LOD 3`), small islands such as Crete show stylized stepped cliffs when viewed close up obliquely.
+2. **LOD 2 First-Frame Upload Hitch:** `02_lod2_egypt_regional.png` measured `p95_frame_ms = 55.05 ms` during first activation of `egypt_nile` tile textures and shadow cascades (`avg 8.12 ms = 123.2 FPS` overall).
+3. **Human Desktop Playtest:** Live interactive keyboard/mouse playtest in the foreground desktop application has not yet been executed by the user.

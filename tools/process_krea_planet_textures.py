@@ -155,6 +155,48 @@ def build_terrain_detail_normal_map() -> None:
     print(f"[krea_proc] Wrote {norm_path.name} ({norm_path.stat().st_size // 1024} KB)")
 
 
+def build_terrain_height_ao_map() -> None:
+    """Derive seamless 1024x1024 RGBA height + cavity AO pack for Steep POM and crevices."""
+    m_path = OUT_DIR / "krea_biome_mountains_alps.png"
+    d_path = OUT_DIR / "krea_biome_desert_sahara.png"
+    f_path = OUT_DIR / "krea_biome_forest_europe.png"
+    if not m_path.exists() or not d_path.exists() or not f_path.exists():
+        return
+
+    def _norm_h(p: Path) -> np.ndarray:
+        arr = np.asarray(Image.open(p).convert("L"), dtype=np.float32) / 255.0
+        lo, hi = np.percentile(arr, [2.0, 98.0])
+        return np.clip((arr - lo) / max(1e-4, hi - lo), 0.0, 1.0)
+
+    def _periodic_blur(arr: np.ndarray, rad: int = 8) -> np.ndarray:
+        pad = rad * 3
+        wrapped = np.pad(arr, ((pad, pad), (pad, pad)), mode="wrap")
+        im = Image.fromarray(np.clip(wrapped * 255.0, 0, 255).astype(np.uint8), "L")
+        blurred = np.asarray(im.filter(ImageFilter.GaussianBlur(radius=rad)), dtype=np.float32) / 255.0
+        return blurred[pad:-pad, pad:-pad]
+
+    hm = _norm_h(m_path)
+    hd = _norm_h(d_path)
+    hf = _norm_h(f_path)
+
+    # Multi-scale cavity AO comparing fused height vs wrapped neighborhood average
+    h_mix = hm * 0.50 + hd * 0.25 + hf * 0.25
+    blur_fine = _periodic_blur(h_mix, rad=5)
+    blur_coarse = _periodic_blur(h_mix, rad=14)
+    cavity = (h_mix - (blur_fine * 0.55 + blur_coarse * 0.45)) * 2.8
+    ao = np.clip(0.86 + cavity, 0.35, 1.0)
+
+    rgba = np.empty((hm.shape[0], hm.shape[1], 4), dtype=np.uint8)
+    rgba[..., 0] = np.clip(hm * 255.0, 0, 255).astype(np.uint8)
+    rgba[..., 1] = np.clip(hd * 255.0, 0, 255).astype(np.uint8)
+    rgba[..., 2] = np.clip(hf * 255.0, 0, 255).astype(np.uint8)
+    rgba[..., 3] = np.clip(ao * 255.0, 0, 255).astype(np.uint8)
+
+    out_path = OUT_DIR / "krea_terrain_height_ao.png"
+    Image.fromarray(rgba, "RGBA").save(out_path, optimize=True)
+    print(f"[krea_proc] Wrote {out_path.name} ({out_path.stat().st_size // 1024} KB)")
+
+
 def build_krea_usage_contact_sheet() -> None:
     """Generate a visual contact sheet documenting every Krea texture used on the 3D globe."""
     from PIL import ImageDraw
@@ -174,6 +216,7 @@ def build_krea_usage_contact_sheet() -> None:
         ("krea_prop_galleon_wood.png", "3D Ships & Harbors: Oak Planks"),
         ("krea_prop_terracotta_masonry.png", "3D Rome Landmarks: Terracotta Brick"),
         ("krea_terrain_detail_normal.png", "Derived 3D Normal Map (Relief)"),
+        ("krea_terrain_height_ao.png", "Derived Height/AO Map (POM)"),
     ]
     cols, rows = 4, 4
     cell_w, cell_h = 340, 260
@@ -220,6 +263,7 @@ def main() -> int:
         print(f"[krea_proc] Wrote {neb_dst.name} ({neb_dst.stat().st_size // 1024} KB)")
 
     build_terrain_detail_normal_map()
+    build_terrain_height_ao_map()
     build_krea_usage_contact_sheet()
     return 0
 

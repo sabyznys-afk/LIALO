@@ -20,10 +20,10 @@ const CATALOG_PATH: String = "res://assets/maps/planet_lod/countries_catalog.jso
 const LUT_PATH: String = "res://assets/maps/planet_lod/country_id_lut.png"
 
 const TILE_SEARCH_RADIUS_DEG: float = 22.0
-const LOCAL_PATCH_GRID_SIZE: int = 64
+const LOCAL_PATCH_GRID_SIZE: int = 72
 const LOCAL_PATCH_HALF_SPAN_DEG: float = 6.0
-const LOCAL_PATCH_BASE_OFFSET: float = 0.018
-const LOCAL_PATCH_ELEV_SCALE: float = 0.135
+const LOCAL_PATCH_BASE_OFFSET: float = 0.040
+const LOCAL_PATCH_ELEV_SCALE: float = 0.250
 const LOCAL_PATCH_RECENTER_THRESHOLD_DEG: float = 1.25
 
 var _earth_mat: ShaderMaterial = null
@@ -700,34 +700,55 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D patch_albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D krea_mountain_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D krea_forest_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D krea_height_ao_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float krea_patch_enabled = 0.0;
+uniform float krea_patch_detail_enabled = 0.0;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float patch_alpha = 1.0;
 
-varying vec3 v_local_norm;
+varying vec3 v_sphere_n;
+varying vec3 v_geom_normal;
+varying float v_elev_norm;
 
 void vertex() {
-	v_local_norm = normalize(VERTEX);
+	v_sphere_n = normalize(VERTEX);
+	v_geom_normal = normalize(NORMAL);
+	v_elev_norm = COLOR.r;
 }
 
 void fragment() {
 	vec3 alb = texture(patch_albedo_tex, UV).rgb;
+	float ao = 1.0;
+	vec3 det_n = vec3(0.5, 0.5, 1.0);
 	if (krea_patch_enabled > 0.5) {
 		vec3 km = texture(krea_mountain_tex, UV * 3.5).rgb;
 		vec3 kf = texture(krea_forest_tex, UV * 3.5).rgb;
-		vec3 k_blend = mix(kf, km, 0.48);
-		alb = clamp(mix(alb, alb * (0.58 + 0.92 * k_blend), 0.28), vec3(0.0), vec3(1.0));
+		float ridge_w = smoothstep(0.28, 0.72, v_elev_norm);
+		vec3 k_blend = mix(kf, km, ridge_w);
+		float cliff_w = smoothstep(0.08, 0.30, 1.0 - clamp(dot(normalize(v_geom_normal), normalize(v_sphere_n)), 0.0, 1.0));
+		k_blend = mix(k_blend, km * vec3(0.84, 0.78, 0.72), cliff_w * 0.75);
+		alb = clamp(mix(alb, alb * (0.58 + 0.96 * k_blend), 0.34), vec3(0.0), vec3(1.0));
+		alb = mix(alb, vec3(0.90, 0.87, 0.80), smoothstep(0.66, 0.90, v_elev_norm) * (1.0 - cliff_w) * 0.45);
 	}
-	float sun_ndotl = clamp(dot(v_local_norm, normalize(sun_dir)), -1.0, 1.0);
+	if (krea_patch_detail_enabled > 0.5) {
+		det_n = texture(krea_detail_normal_tex, UV * 4.0).rgb;
+		ao = mix(1.0, texture(krea_height_ao_tex, UV * 4.0).a, 0.82);
+	}
+	NORMAL_MAP = det_n;
+	NORMAL_MAP_DEPTH = 1.45;
+	vec2 s_xy = (det_n.xy - vec2(0.5)) * 2.0;
+	float hill = clamp(dot(normalize(vec3(s_xy * 1.45, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.44, 1.24);
+	float sun_ndotl = clamp(dot(normalize(v_geom_normal), normalize(sun_dir)), -1.0, 1.0);
 	float day_factor = smoothstep(-0.24, 0.48, sun_ndotl);
 	float twilight_band = exp(-pow(sun_ndotl * 4.2, 2.0));
 	vec3 twilight_tint = mix(vec3(0.56, 0.65, 0.84), vec3(1.0, 0.96, 0.89), day_factor);
-	vec3 col = alb * mix(0.62, 1.06, day_factor) * twilight_tint + vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
+	vec3 col = alb * hill * ao * mix(0.58, 1.08, day_factor) * twilight_tint + vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
 	ALBEDO = col;
-	ROUGHNESS = 0.86;
+	ROUGHNESS = 0.92;
 	METALLIC = 0.02;
-	SPECULAR = 0.10;
-	EMISSION = col * mix(0.11, 0.21, day_factor);
+	SPECULAR = 0.04;
+	EMISSION = col * mix(0.14, 0.22, day_factor);
 	ALPHA = clamp(COLOR.a * patch_alpha, 0.0, 1.0);
 }
 """
@@ -787,6 +808,12 @@ func _update_local_terrain_patch(cam_dist: float, focus_lat: float, focus_lon: f
 			_local_patch_mat.set_shader_parameter("krea_mountain_tex", km_v)
 			_local_patch_mat.set_shader_parameter("krea_forest_tex", kf_v)
 			_local_patch_mat.set_shader_parameter("krea_patch_enabled", 1.0)
+		var kn_v: Variant = _earth_mat.get_shader_parameter("krea_detail_normal_tex")
+		var kha_v: Variant = _earth_mat.get_shader_parameter("krea_height_ao_tex")
+		if kn_v is Texture2D and kha_v is Texture2D:
+			_local_patch_mat.set_shader_parameter("krea_detail_normal_tex", kn_v)
+			_local_patch_mat.set_shader_parameter("krea_height_ao_tex", kha_v)
+			_local_patch_mat.set_shader_parameter("krea_patch_detail_enabled", 1.0)
 
 	if _local_patch_mat != null:
 		_local_patch_mat.set_shader_parameter("patch_alpha", _local_patch_alpha)
@@ -858,16 +885,19 @@ func _rebuild_local_terrain_patch(tile: Dictionary, cached: Dictionary, focus_la
 				var ey: int = clampi(int(round(tile_v * float(eh - 1))), 0, eh - 1)
 				elev_val = elev_img.get_pixel(ex, ey).r
 
-			var disp: float = elev_val * LOCAL_PATCH_ELEV_SCALE
-			if disp > max_disp:
+			var disp: float = pow(clampf(elev_val, 0.0, 1.0), 0.88) * LOCAL_PATCH_ELEV_SCALE
+			var land_t: float = clampf((elev_val - 0.004) / 0.034, 0.0, 1.0)
+			land_t = land_t * land_t * (3.0 - 2.0 * land_t)
+			var final_r: float = lerpf(_earth_radius - 0.042, base_r + disp, land_t)
+			if elev_val > 0.015 and disp > max_disp:
 				max_disp = disp
 
 			var unit_n: Vector3 = GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0)
 			var idx: int = iy * n_grid + ix
-			verts[idx] = unit_n * (base_r + disp)
+			verts[idx] = unit_n * final_r
 			norms[idx] = unit_n
 			uvs[idx] = Vector2(tile_u, tile_v)
-			colors[idx] = Color(1.0, 1.0, 1.0, edge_x * edge_y)
+			colors[idx] = Color(elev_val, 1.0, 1.0, edge_x * edge_y)
 
 	# Compute smooth surface normals from displaced neighbor differences
 	for iy in range(n_grid):

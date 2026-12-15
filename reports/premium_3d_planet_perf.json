@@ -2,13 +2,13 @@
 	"driver": "NVIDIA GeForce RTX 4060",
 	"views": {
 		"01_lod1_global_overview": {
-			"avg_frame_ms": 5.33,
-			"draw_calls": 229,
-			"fps_estimate": 187.5,
-			"p95_frame_ms": 5.64,
+			"avg_frame_ms": 5.99,
+			"draw_calls": 191,
+			"fps_estimate": 166.9,
+			"p95_frame_ms": 15.29,
 			"samples": 20,
 			"telemetry": {
-				"active_lod": 1,
+				"active_lod": 2,
 				"active_tile_id": "",
 				"cache_hits": 0,
 				"cache_misses": 1,
@@ -21,13 +21,13 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.0
 			},
-			"vram_bytes": 298270447
+			"vram_bytes": 307007943
 		},
 		"02_lod2_egypt_regional": {
-			"avg_frame_ms": 5.39,
-			"draw_calls": 163,
-			"fps_estimate": 185.5,
-			"p95_frame_ms": 5.7,
+			"avg_frame_ms": 8.12,
+			"draw_calls": 331,
+			"fps_estimate": 123.2,
+			"p95_frame_ms": 55.05,
 			"samples": 18,
 			"telemetry": {
 				"active_lod": 2,
@@ -43,13 +43,13 @@
 				"local_patch_active": false,
 				"local_patch_max_disp": 0.0
 			},
-			"vram_bytes": 302530831
+			"vram_bytes": 307008423
 		},
 		"03_lod3_alps_local_relief": {
-			"avg_frame_ms": 8.32,
-			"draw_calls": 140,
-			"fps_estimate": 120.3,
-			"p95_frame_ms": 19.62,
+			"avg_frame_ms": 13.28,
+			"draw_calls": 248,
+			"fps_estimate": 75.3,
+			"p95_frame_ms": 24.45,
 			"samples": 20,
 			"telemetry": {
 				"active_lod": 3,
@@ -65,15 +65,15 @@
 				"countries_count": 242,
 				"evictions": 0,
 				"local_patch_active": true,
-				"local_patch_max_disp": 0.135
+				"local_patch_max_disp": 0.25
 			},
-			"vram_bytes": 318072403
+			"vram_bytes": 318323131
 		},
 		"04_north_pole_space_sun": {
-			"avg_frame_ms": 5.4,
-			"draw_calls": 137,
-			"fps_estimate": 185.1,
-			"p95_frame_ms": 5.67,
+			"avg_frame_ms": 5.45,
+			"draw_calls": 175,
+			"fps_estimate": 183.5,
+			"p95_frame_ms": 5.71,
 			"samples": 16,
 			"telemetry": {
 				"active_lod": 1,
@@ -89,15 +89,15 @@
 				"countries_count": 242,
 				"evictions": 0,
 				"local_patch_active": false,
-				"local_patch_max_disp": 0.135
+				"local_patch_max_disp": 0.25
 			},
-			"vram_bytes": 318081379
+			"vram_bytes": 318346267
 		},
 		"05_polar_antarctica_view": {
-			"avg_frame_ms": 5.19,
-			"draw_calls": 182,
-			"fps_estimate": 192.9,
-			"p95_frame_ms": 5.69,
+			"avg_frame_ms": 5.3,
+			"draw_calls": 328,
+			"fps_estimate": 188.7,
+			"p95_frame_ms": 5.77,
 			"samples": 16,
 			"telemetry": {
 				"active_lod": 1,
@@ -113,15 +113,15 @@
 				"countries_count": 242,
 				"evictions": 0,
 				"local_patch_active": false,
-				"local_patch_max_disp": 0.135
+				"local_patch_max_disp": 0.25
 			},
-			"vram_bytes": 318035107
+			"vram_bytes": 318299995
 		},
 		"06_1366x768_europe_lod2": {
-			"avg_frame_ms": 5.9,
-			"draw_calls": 165,
-			"fps_estimate": 169.6,
-			"p95_frame_ms": 15.32,
+			"avg_frame_ms": 6.13,
+			"draw_calls": 254,
+			"fps_estimate": 163.1,
+			"p95_frame_ms": 21.38,
 			"samples": 18,
 			"telemetry": {
 				"active_lod": 2,
@@ -137,9 +137,9 @@
 				"countries_count": 242,
 				"evictions": 0,
 				"local_patch_active": false,
-				"local_patch_max_disp": 0.135
+				"local_patch_max_disp": 0.25
 			},
-			"vram_bytes": 309614163
+			"vram_bytes": 309879051
 		}
 	}
 }

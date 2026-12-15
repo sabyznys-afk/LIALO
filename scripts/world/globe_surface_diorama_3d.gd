@@ -19,6 +19,14 @@ const KREA_TERRACOTTA_TEX := "res://assets/maps/krea_planet/krea_prop_terracotta
 const KREA_MOUNTAINS_TEX := "res://assets/maps/krea_planet/krea_biome_mountains_alps.png"
 const KREA_DESERT_TEX := "res://assets/maps/krea_planet/krea_biome_desert_sahara.png"
 const KREA_CLOUDS_TEX := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
+const GLOBE_MASK_TEX := "res://assets/maps/globe_woodcut_mask.png"
+
+const BLENDER_CLOUD_PATHS: Array[String] = [
+	"res://assets/models/env_kits/cloud_01.glb",
+	"res://assets/models/env_kits/cloud_02.glb",
+	"res://assets/models/env_kits/cloud_04.glb",
+	"res://assets/models/env_kits/cloud_06.glb",
+]
 
 const LANDMARK_SPECS: Array[Dictionary] = [
 	# Egypt & Nile Valley
@@ -51,17 +59,17 @@ const LANDMARK_SPECS: Array[Dictionary] = [
 
 # Mountain range spines: [lat0, lon0, lat1, lon1, count, height_scale]
 const MOUNTAIN_RANGES: Array = [
-	[44.4, 7.0, 47.2, 15.2, 22, 0.092],   # Alps
-	[49.2, 18.8, 45.4, 25.6, 14, 0.085],  # Carpathians
-	[42.9, -1.8, 42.4, 3.0, 8, 0.082],    # Pyrenees
-	[31.0, -8.5, 36.2, 6.2, 16, 0.088],   # Atlas Mountains
-	[43.4, 40.0, 40.8, 48.5, 12, 0.096],  # Caucasus
-	[7.0, 36.5, 13.5, 39.8, 10, 0.088],   # Ethiopian Highlands
-	[28.0, 76.0, 35.5, 95.0, 26, 0.122],  # Himalayas & Tibetan Plateau
-	[52.0, 58.0, 66.0, 61.0, 12, 0.078],  # Urals
-	[36.0, -112.0, 58.0, -126.0, 18, 0.102], # Rockies
-	[-36.0, -70.0, -4.0, -76.0, 18, 0.105],  # Andes
-	[59.0, 5.5, 68.5, 17.5, 10, 0.080],   # Scandinavian Alps
+	[44.4, 7.0, 47.2, 15.2, 22, 0.072],   # Alps
+	[49.2, 18.8, 45.4, 25.6, 14, 0.068],  # Carpathians
+	[42.9, -1.8, 42.4, 3.0, 8, 0.066],    # Pyrenees
+	[31.0, -8.5, 36.2, 6.2, 16, 0.070],   # Atlas Mountains
+	[43.4, 40.0, 40.8, 48.5, 12, 0.076],  # Caucasus
+	[7.0, 36.5, 13.5, 39.8, 10, 0.070],   # Ethiopian Highlands
+	[28.0, 76.0, 35.5, 95.0, 26, 0.095],  # Himalayas & Tibetan Plateau
+	[52.0, 58.0, 66.0, 61.0, 12, 0.062],  # Urals
+	[36.0, -112.0, 58.0, -126.0, 18, 0.080], # Rockies
+	[-36.0, -70.0, -4.0, -76.0, 18, 0.082],  # Andes
+	[59.0, 5.5, 68.5, 17.5, 10, 0.064],   # Scandinavian Alps
 ]
 
 # Ocean shipping routes: [lat0, lon0, lat1, lon1, speed_hz, phase]
@@ -78,7 +86,10 @@ var _rng := RandomNumberGenerator.new()
 
 var _landmarks_root: Node3D
 var _ships_root: Node3D
-var _cloud_puffs_mm: MultiMeshInstance3D
+var _cloud_mms: Array[MultiMeshInstance3D] = []
+var _mask_img: Image = null
+var _mask_w: int = 0
+var _mask_h: int = 0
 
 var _landmark_count: int = 0
 var _mountain_count: int = 0
@@ -133,8 +144,8 @@ func _collect_meshes(node: Node, rel_xf: Transform3D, out: Array[Dictionary]) ->
 		_collect_meshes(ch, xf, out)
 
 
-func _build_combined_mesh(res_path: String, foliage_mat: Material, trunk_mat: Material, rock_mat: Material, desert_mat: Material) -> Dictionary:
-	var cache_key := res_path + "|combined"
+func _build_combined_mesh(res_path: String, foliage_mat: Material, trunk_mat: Material, rock_mat: Material, desert_mat: Material, smooth_normals: bool = false) -> Dictionary:
+	var cache_key := res_path + ("|combined_smooth" if smooth_normals else "|combined")
 	if _mesh_cache.has(cache_key):
 		return _mesh_cache[cache_key] as Dictionary
 	var scene_root := _instantiate_glb_root(res_path)
@@ -175,6 +186,8 @@ func _build_combined_mesh(res_path: String, foliage_mat: Material, trunk_mat: Ma
 			var surf_arr := m.surface_get_arrays(s_idx)
 			var st := SurfaceTool.new()
 			st.create_from_arrays(surf_arr)
+			if smooth_normals:
+				st.generate_normals()
 			st.set_material(target_mat)
 			st.commit(combined)
 
@@ -208,6 +221,49 @@ func _make_krea_mat(tex_path: String, tint: Color, roughness: float = 0.86, emis
 	return mat
 
 
+func _load_mask_image() -> void:
+	_mask_img = null
+	_mask_w = 0
+	_mask_h = 0
+	if ResourceLoader.exists(GLOBE_MASK_TEX):
+		var tex := ResourceLoader.load(GLOBE_MASK_TEX) as Texture2D
+		if tex != null:
+			var im := tex.get_image()
+			if im != null and not im.is_empty():
+				if im.is_compressed():
+					im.decompress()
+				_mask_img = im
+				_mask_w = im.get_width()
+				_mask_h = im.get_height()
+				return
+	var abs_p := ProjectSettings.globalize_path(GLOBE_MASK_TEX)
+	if FileAccess.file_exists(abs_p):
+		var im := Image.load_from_file(abs_p)
+		if im != null and not im.is_empty():
+			_mask_img = im
+			_mask_w = im.get_width()
+			_mask_h = im.get_height()
+
+
+func _sample_mask_pixel(lat_deg: float, lon_deg: float) -> Color:
+	if _mask_img == null or _mask_w <= 0 or _mask_h <= 0:
+		return Color(1.0, 0.0, 0.0, 0.0)
+	var u := fposmod((lon_deg + 180.0) / 360.0, 1.0)
+	var v := clampf((90.0 - lat_deg) / 180.0, 0.002, 0.998)
+	var px := clampi(int(round(u * float(_mask_w - 1))), 0, _mask_w - 1)
+	var py := clampi(int(round(v * float(_mask_h - 1))), 0, _mask_h - 1)
+	return _mask_img.get_pixel(px, py)
+
+
+func _sample_terrain_altitude(lat_deg: float, lon_deg: float) -> float:
+	if _mask_img == null:
+		return 0.040
+	var c := _sample_mask_pixel(lat_deg, lon_deg)
+	if c.r < 0.45:
+		return 0.0
+	return 0.040 + pow(clampf(c.g, 0.0, 1.0), 0.88) * 0.240
+
+
 func setup(planet_radius: float = 5.4) -> void:
 	_planet_radius = maxf(1.0, planet_radius)
 	_rng.seed = 1492
@@ -215,12 +271,15 @@ func setup(planet_radius: float = 5.4) -> void:
 	for ch in get_children():
 		ch.queue_free()
 	_ships.clear()
+	_cloud_mms.clear()
 	_landmark_count = 0
 	_mountain_count = 0
 	_tree_count = 0
 	_mesa_count = 0
 	_ship_count = 0
 	_cloud_puff_count = 0
+
+	_load_mask_image()
 
 	_landmarks_root = Node3D.new()
 	_landmarks_root.name = "HeroLandmarks3D"
@@ -241,7 +300,7 @@ func setup(planet_radius: float = 5.4) -> void:
 func _apply_krea_to_landmark(node: Node, krea_mat: Material, wood_mat: Material) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var n_low := mi.name.to_lower()
 		# Preserve dark portals, golden capstones, green banners, and glowing crystals; enrich masonry/wood with Krea textures.
 		if n_low.contains("timber") or n_low.contains("wood") or n_low.contains("roof") or n_low.contains("mast") or n_low.contains("hull") or n_low.contains("ship") or n_low.contains("bridge") or n_low.contains("beam"):
@@ -278,7 +337,8 @@ func _build_hero_landmarks() -> void:
 		var raw_h := maxf(0.1, total_aabb.size.y)
 		var norm_s := float(spec["h"]) / raw_h
 		var base_sink := -total_aabb.position.y * norm_s
-		var radial_off := 0.015 + base_sink
+		var terrain_alt := maxf(0.040, _sample_terrain_altitude(float(spec["lat"]), float(spec["lon"])))
+		var radial_off := terrain_alt - 0.012 + base_sink
 
 		var tex_p := KREA_ROCK_TEX
 		if bool(spec.get("use_desert", false)):
@@ -307,7 +367,7 @@ func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Tra
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = group_name
 	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mmi)
 
 
@@ -340,7 +400,8 @@ func _build_mountain_ranges() -> void:
 			var norm_s := peak_h / raw_h
 			var xz_s := norm_s * _rng.randf_range(0.92, 1.24)
 			var base_sink := -aabb.position.y * norm_s
-			xforms.append(_place_on_globe(lat, lon, -0.012 + base_sink, Vector3(xz_s, norm_s, xz_s), _rng.randf_range(0.0, 360.0)))
+			var t_alt := maxf(0.045, _sample_terrain_altitude(lat, lon))
+			xforms.append(_place_on_globe(lat, lon, t_alt - 0.024 + base_sink, Vector3(xz_s, norm_s, xz_s), _rng.randf_range(0.0, 360.0)))
 
 	_populate_multimesh_group("MountainRanges3D_MM", mesh, xforms)
 	_mountain_count = xforms.size()
@@ -409,12 +470,22 @@ func _build_continental_forests() -> void:
 		var raw_h := maxf(0.1, aabb.size.y)
 
 		for _i in range(cnt):
-			var lat := clat + _rng.randf_range(-rlat, rlat)
-			var lon := clon + _rng.randf_range(-rlon, rlon)
+			var lat := clat
+			var lon := clon
+			var found_land := false
+			for _try in range(4):
+				lat = clat + _rng.randf_range(-rlat, rlat)
+				lon = clon + _rng.randf_range(-rlon, rlon)
+				if _mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.45:
+					found_land = true
+					break
+			if not found_land:
+				continue
 			var h := target_h * _rng.randf_range(0.82, 1.24)
 			var norm_s := h / raw_h
 			var base_sink := -aabb.position.y * norm_s
-			target_arr.append(_place_on_globe(lat, lon, 0.005 + base_sink, Vector3.ONE * norm_s, _rng.randf_range(0.0, 360.0)))
+			var t_alt := maxf(0.040, _sample_terrain_altitude(lat, lon))
+			target_arr.append(_place_on_globe(lat, lon, t_alt - 0.010 + base_sink, Vector3.ONE * norm_s, _rng.randf_range(0.0, 360.0)))
 
 	if not pine_info.is_empty():
 		_populate_multimesh_group("ForestPines3D_MM", pine_info["mesh"] as Mesh, pine_xf)
@@ -447,11 +518,21 @@ func _build_desert_mesas() -> void:
 	]
 	for b in desert_boxes:
 		for _i in range(int(b[4])):
-			var lat := float(b[0]) + _rng.randf_range(-float(b[2]), float(b[2]))
-			var lon := float(b[1]) + _rng.randf_range(-float(b[3]), float(b[3]))
-			var norm_s := _rng.randf_range(0.036, 0.056) / raw_h
-			var base_sink := -aabb.position.y * norm_s * 0.72
-			xforms.append(_place_on_globe(lat, lon, -0.006 + base_sink, Vector3(norm_s * 1.38, norm_s * 0.72, norm_s * 1.38), _rng.randf_range(0.0, 360.0)))
+			var lat := float(b[0])
+			var lon := float(b[1])
+			var found_land := false
+			for _try in range(4):
+				lat = float(b[0]) + _rng.randf_range(-float(b[2]), float(b[2]))
+				lon = float(b[1]) + _rng.randf_range(-float(b[3]), float(b[3]))
+				if _mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.45:
+					found_land = true
+					break
+			if not found_land:
+				continue
+			var norm_s := _rng.randf_range(0.038, 0.060) / raw_h
+			var base_sink := -aabb.position.y * norm_s * 0.75
+			var t_alt := maxf(0.040, _sample_terrain_altitude(lat, lon))
+			xforms.append(_place_on_globe(lat, lon, t_alt - 0.016 + base_sink, Vector3(norm_s * 1.38, norm_s * 0.75, norm_s * 1.38), _rng.randf_range(0.0, 360.0)))
 
 	_populate_multimesh_group("DesertMesas3D_MM", mesh, xforms)
 	_mesa_count = xforms.size()
@@ -464,6 +545,7 @@ func _build_caravel_node(hull_mat: Material, sail_mat: Material) -> Node3D:
 	hull_m.size = Vector3(0.026, 0.018, 0.068)
 	hull.mesh = hull_m
 	hull.material_override = hull_mat
+	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	hull.rotation_degrees = Vector3(180.0, 0.0, 0.0)
 	hull.position = Vector3(0.0, 0.009, 0.0)
 	ship.add_child(hull)
@@ -475,6 +557,7 @@ func _build_caravel_node(hull_mat: Material, sail_mat: Material) -> Node3D:
 	mast_m.height = 0.056
 	mast.mesh = mast_m
 	mast.material_override = hull_mat
+	mast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	mast.position = Vector3(0.0, 0.032, 0.0)
 	ship.add_child(mast)
 
@@ -483,6 +566,7 @@ func _build_caravel_node(hull_mat: Material, sail_mat: Material) -> Node3D:
 	sail_m.size = Vector3(0.042, 0.032, 0.004)
 	sail.mesh = sail_m
 	sail.material_override = sail_mat
+	sail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	sail.position = Vector3(0.0, 0.040, 0.004)
 	ship.add_child(sail)
 	return ship
@@ -511,52 +595,63 @@ func _build_sailing_ships() -> void:
 
 
 func _build_3d_cloud_puffs() -> void:
-	var puff_m := SphereMesh.new()
-	puff_m.radius = 0.22
-	puff_m.height = 0.10
-	puff_m.radial_segments = 12
-	puff_m.rings = 7
+	var cloud_mat := StandardMaterial3D.new()
+	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	cloud_mat.albedo_color = Color(0.98, 0.95, 0.89, 0.66)
+	cloud_mat.roughness = 0.96
+	cloud_mat.metallic = 0.0
+	cloud_mat.emission_enabled = true
+	cloud_mat.emission = Color(0.96, 0.92, 0.84)
+	cloud_mat.emission_energy_multiplier = 0.24
 
-	var puff_mat := StandardMaterial3D.new()
-	puff_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	puff_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	var cld_tex := _acquire_krea_tex(KREA_CLOUDS_TEX)
-	if cld_tex != null:
-		puff_mat.albedo_texture = cld_tex
-	puff_mat.albedo_color = Color(0.98, 0.95, 0.88, 0.22)
-	puff_mat.roughness = 0.96
+	var total_clouds := 0
+	var per_variant := 16
+	for v_idx in range(BLENDER_CLOUD_PATHS.size()):
+		var c_path := BLENDER_CLOUD_PATHS[v_idx]
+		var c_info := _build_combined_mesh(c_path, cloud_mat, cloud_mat, cloud_mat, cloud_mat, true)
+		if c_info.is_empty():
+			continue
+		var c_mesh := c_info["mesh"] as Mesh
+		var c_aabb: AABB = c_info["aabb"] as AABB
+		var raw_span := maxf(0.1, maxf(c_aabb.size.x, c_aabb.size.z))
 
-	var xforms: Array[Transform3D] = []
-	for _i in range(64):
-		var lat := _rng.randf_range(-58.0, 58.0)
-		var lon := _rng.randf_range(-180.0, 180.0)
-		var alt := _rng.randf_range(0.16, 0.24)
-		var sx := _rng.randf_range(0.95, 1.75)
-		var sy := _rng.randf_range(0.45, 0.80)
-		var sz := _rng.randf_range(0.80, 1.35)
-		xforms.append(_place_on_globe(lat, lon, alt, Vector3(sx, sy, sz), _rng.randf_range(0.0, 360.0)))
+		var xforms: Array[Transform3D] = []
+		for _i in range(per_variant):
+			var lat := _rng.randf_range(-56.0, 56.0)
+			var lon := _rng.randf_range(-180.0, 180.0)
+			var alt := _rng.randf_range(0.36, 0.45)
+			var target_w := _rng.randf_range(0.28, 0.48)
+			var norm_s := target_w / raw_span
+			var base_sink := -c_aabb.position.y * norm_s * 0.60
+			xforms.append(_place_on_globe(lat, lon, alt + base_sink, Vector3(norm_s * 1.15, norm_s * 0.60, norm_s * 0.95), _rng.randf_range(0.0, 360.0)))
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.instance_count = xforms.size()
-	mm.mesh = puff_m
-	for i in range(xforms.size()):
-		mm.set_instance_transform(i, xforms[i])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.instance_count = xforms.size()
+		mm.mesh = c_mesh
+		for i in range(xforms.size()):
+			mm.set_instance_transform(i, xforms[i])
 
-	_cloud_puffs_mm = MultiMeshInstance3D.new()
-	_cloud_puffs_mm.name = "VolumetricCloudPuffs3D_MM"
-	_cloud_puffs_mm.multimesh = mm
-	_cloud_puffs_mm.material_override = puff_mat
-	_cloud_puffs_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_cloud_puffs_mm)
-	_cloud_puff_count = xforms.size()
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "VolumetricBlenderClouds3D_MM_%d" % v_idx
+		mmi.multimesh = mm
+		mmi.material_override = cloud_mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(mmi)
+		_cloud_mms.append(mmi)
+		total_clouds += xforms.size()
+
+	_cloud_puff_count = total_clouds
 
 
 func step(delta: float) -> void:
 	var motion_on := not UiMotion.is_reduced_motion()
-	if motion_on and is_instance_valid(_cloud_puffs_mm):
-		_cloud_puffs_mm.rotation.y += delta * 0.012
+	if motion_on:
+		for c_mm in _cloud_mms:
+			if is_instance_valid(c_mm):
+				c_mm.rotation.y += delta * 0.012
 
 	for s in _ships:
 		if motion_on:

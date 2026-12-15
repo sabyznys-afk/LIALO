@@ -6,9 +6,11 @@ uniform sampler2D mask_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 sun_dir = vec3(0.55, 0.45, 0.70);
 uniform float time_sec = 0.0;
-uniform float relief_height = 0.165;
-uniform float normal_depth = 1.55;
-uniform float cloud_shadow_strength = 0.22;
+uniform float continent_lift = 0.040;
+uniform float ocean_sink = 0.055;
+uniform float relief_height = 0.240;
+uniform float normal_depth = 1.65;
+uniform float cloud_shadow_strength = 0.24;
 uniform float cam_altitude = 3.0;
 uniform float solar_pulse = 1.0;
 uniform vec2 highlight_uv = vec2(0.585, 0.351);
@@ -28,14 +30,16 @@ uniform float local_patch_suppress = 0.0;
 uniform sampler2D krea_mountain_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D krea_desert_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D krea_forest_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D krea_ocean_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D krea_polar_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D krea_clouds_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float krea_enabled = 0.0;
 uniform sampler2D krea_detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float krea_normal_enabled = 0.0;
+uniform sampler2D krea_height_ao_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float krea_pom_enabled = 0.0;
 
 varying vec3 v_local_pos;
+varying vec3 v_geom_normal;
 
 float wrap_lon_diff(float a, float b) {
 	return mod(a - b + 540.0, 360.0) - 180.0;
@@ -66,15 +70,21 @@ float noise3_s(vec3 p) {
 	);
 }
 
+float sample_earth_disp(vec2 uv) {
+	vec4 vm = textureLod(mask_tex, vec2(fract(uv.x), clamp(uv.y, 0.002, 0.998)), 0.0);
+	float v_land = smoothstep(0.45, 0.54, vm.r);
+	float land_h = continent_lift + pow(clamp(vm.g, 0.0, 1.0), 0.88) * relief_height;
+	return mix(-ocean_sink, land_h, v_land);
+}
+
 void vertex() {
 	v_local_pos = VERTEX;
 	vec3 vn = normalize(VERTEX);
 	float v_lat = degrees(asin(clamp(vn.y, -1.0, 1.0)));
 	float v_lon = degrees(atan(vn.x, vn.z));
 	vec2 v_uv = vec2(fract((v_lon + 180.0) / 360.0), clamp((90.0 - v_lat) / 180.0, 0.002, 0.998));
-	vec4 vm = textureLod(mask_tex, v_uv, 0.0);
-	float v_land = smoothstep(0.47, 0.54, vm.r);
-	float disp = v_land * vm.g * relief_height;
+
+	float suppress = 0.0;
 	if (local_patch_suppress > 0.01 && regional_blend > 0.01) {
 		float raw_lspan = regional_bounds.z - regional_bounds.x;
 		float lspan = raw_lspan > 0.001 ? raw_lspan : (raw_lspan < -0.001 ? raw_lspan + 360.0 : 0.0);
@@ -85,9 +95,26 @@ void vertex() {
 			float rv = (regional_bounds.w - v_lat) / latspan;
 			float bx = smoothstep(0.0, 0.14, ru) * (1.0 - smoothstep(0.86, 1.0, ru));
 			float by = smoothstep(0.0, 0.14, rv) * (1.0 - smoothstep(0.86, 1.0, rv));
-			disp *= (1.0 - clamp(local_patch_suppress * bx * by, 0.0, 1.0));
+			suppress = clamp(local_patch_suppress * bx * by, 0.0, 1.0);
 		}
 	}
+
+	float disp = sample_earth_disp(v_uv) * (1.0 - suppress);
+	float r_here = 5.4 + disp;
+	vec3 up_cross = cross(vec3(0.0, 1.0, 0.0), vn);
+	vec3 e_t = length(up_cross) < 0.001 ? vec3(1.0, 0.0, 0.0) : normalize(up_cross);
+	vec3 n_t = normalize(cross(vn, e_t));
+	float du = 1.0 / 320.0;
+	float dv = 1.0 / 160.0;
+	float d_e = sample_earth_disp(v_uv + vec2(du, 0.0)) * (1.0 - suppress);
+	float d_w = sample_earth_disp(v_uv - vec2(du, 0.0)) * (1.0 - suppress);
+	float d_n = sample_earth_disp(v_uv - vec2(0.0, dv)) * (1.0 - suppress);
+	float d_s = sample_earth_disp(v_uv + vec2(0.0, dv)) * (1.0 - suppress);
+	float step_x = max(0.012, cos(radians(v_lat)) * 6.28318 * r_here * du);
+	float step_y = 3.14159 * r_here * dv;
+	vec3 perturbed = normalize(vn + e_t * ((d_w - d_e) / (2.0 * step_x)) * 1.15 + n_t * ((d_s - d_n) / (2.0 * step_y)) * 1.15);
+	NORMAL = mix(vn, perturbed, 1.0 - smoothstep(82.0, 89.0, abs(v_lat)));
+	v_geom_normal = NORMAL;
 	VERTEX += vn * disp;
 }
 
@@ -142,62 +169,112 @@ void fragment() {
 	vec2 uv_eq_dx = uv_dx * vec2(16.0, 8.0);
 	vec2 uv_eq_dy = uv_dy * vec2(16.0, 8.0);
 	vec2 uv_pol = n.xz * 3.8 + vec2(0.5);
+
+	float w_pol = smoothstep(56.0, 72.0, abs(lat_deg));
+	float w_mtn = smoothstep(0.22, 0.58, elev) * (1.0 - w_pol * 0.55);
+	float w_des = smoothstep(0.46, 0.16, moisture) * (1.0 - smoothstep(32.0, 48.0, abs(lat_deg))) * (1.0 - w_mtn * 0.65) * (1.0 - w_pol);
+	float w_for = max(0.0, 1.0 - w_pol - w_mtn - w_des);
+	float w_sum = max(0.001, w_pol + w_mtn + w_des + w_for);
+	vec3 h_weights = vec3(w_mtn + w_pol * 0.5, w_des, w_for + w_pol * 0.5) / w_sum;
+
+	// 5-Step Steep Parallax Occlusion Mapping (POM) + 2-Step Self-Shadowing on continental relief
+	vec2 pom_uv_eq = uv_eq;
+	float cavity_ao = 1.0;
+	float pom_shadow = 1.0;
+	if (krea_pom_enabled > 0.5 && land_mask > 0.02 && polar_uv_w < 0.85 && local_patch_suppress < 0.5) {
+		float pom_depth = mix(0.024, 0.044, zoom_detail) * (1.0 - polar_uv_w);
+		vec3 v_ts = normalize(vec3(dot(VIEW, TANGENT), dot(VIEW, BINORMAL), max(0.22, abs(dot(VIEW, NORMAL)))));
+		vec2 p_dir = (v_ts.xy / v_ts.z) * pom_depth;
+		float step_l = 1.0 / 5.0;
+		vec2 d_uv = p_dir * step_l;
+		vec2 cur_uv = uv_eq;
+		float cur_l = 1.0;
+		float cur_h = dot(textureGrad(krea_height_ao_tex, cur_uv, uv_eq_dx, uv_eq_dy).rgb, h_weights);
+		vec2 prev_uv = cur_uv;
+		float prev_h = cur_h;
+		float prev_l = cur_l;
+		for (int s = 0; s < 5; s++) {
+			if (cur_h >= cur_l) {
+				break;
+			}
+			prev_uv = cur_uv;
+			prev_h = cur_h;
+			prev_l = cur_l;
+			cur_uv -= d_uv;
+			cur_l -= step_l;
+			cur_h = dot(textureGrad(krea_height_ao_tex, cur_uv, uv_eq_dx, uv_eq_dy).rgb, h_weights);
+		}
+		float d_after = cur_h - cur_l;
+		float d_before = prev_h - prev_l;
+		float frac_w = clamp(d_after / min(-0.0005, d_after - d_before), 0.0, 1.0);
+		pom_uv_eq = mix(cur_uv, prev_uv, frac_w);
+		float hit_h = mix(cur_h, prev_h, frac_w);
+		vec4 ha_hit = textureGrad(krea_height_ao_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy);
+		cavity_ao = mix(1.0, ha_hit.a, land_mask * 0.78);
+
+		// 2-step heightfield soft self-shadow toward sunlight
+		vec3 sun_v = normalize((VIEW_MATRIX * vec4(normalize(sun_dir), 0.0)).xyz);
+		vec3 l_ts = normalize(vec3(dot(sun_v, TANGENT), dot(sun_v, BINORMAL), max(0.24, dot(sun_v, NORMAL))));
+		vec2 l_step_uv = (l_ts.xy / l_ts.z) * pom_depth * 0.42;
+		float l_step_h = 0.42 * (1.0 - hit_h);
+		float occ = 0.0;
+		for (int ls = 1; ls <= 2; ls++) {
+			float s_h = dot(textureGrad(krea_height_ao_tex, pom_uv_eq + l_step_uv * float(ls), uv_eq_dx, uv_eq_dy).rgb, h_weights);
+			float r_h = hit_h + l_step_h * float(ls);
+			occ = max(occ, clamp((s_h - r_h) * 2.8, 0.0, 1.0));
+		}
+		pom_shadow = mix(1.0, 0.62, occ * land_mask);
+	}
+
 	if (krea_normal_enabled > 0.5) {
-		vec3 kn_mac = mix(textureGrad(krea_detail_normal_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_detail_normal_tex, uv_pol).rgb, polar_uv_w);
-		vec3 kn_mic = textureGrad(krea_detail_normal_tex, uv_eq * 2.5, uv_eq_dx * 2.5, uv_eq_dy * 2.5).rgb;
+		vec3 kn_mac = mix(textureGrad(krea_detail_normal_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_detail_normal_tex, uv_pol).rgb, polar_uv_w);
+		vec3 kn_mic = textureGrad(krea_detail_normal_tex, pom_uv_eq * 2.5, uv_eq_dx * 2.5, uv_eq_dy * 2.5).rgb;
 		vec3 kn_mix = mix(kn_mac, kn_mic, 0.35 * zoom_detail);
 		vec3 n_base = normalize(tex_norm * 2.0 - vec3(1.0));
 		vec3 n_krea = normalize(kn_mix * 2.0 - vec3(1.0));
-		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.85), 0.72)) * 0.5 + vec3(0.5);
+		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.88), 0.74)) * 0.5 + vec3(0.5);
 	}
-	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * (1.0 + zoom_detail * 0.25), 0.0, 1.0));
-	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.32, land_mask);
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask * (1.0 + zoom_detail * 0.28), 0.0, 1.0));
+	NORMAL_MAP_DEPTH = mix(0.08, normal_depth + zoom_detail * 0.38, land_mask);
 
 	// Raking hillshade contrast from tangent normal X/Y so mountain chains pop cleanly in relief
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
-	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.65, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.34, 1.28);
+	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.75, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.32, 1.32);
+	float cliff_w = smoothstep(0.08, 0.32, 1.0 - clamp(dot(normalize(v_geom_normal), n), 0.0, 1.0));
 
-	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.28 + 0.54 * smoothstep(0.16, 0.82, elev)));
+	vec3 base_col = tex_albedo * mix(1.0, hill_shade, land_mask * (0.32 + 0.56 * smoothstep(0.14, 0.82, elev)));
 
-	// Krea-generated painterly Renaissance biome & bathymetric textures (seam-free spherical + polar projection)
+	// Krea-generated painterly Renaissance biome textures (POM-shifted & seam-free)
 	vec3 k_land_detail = vec3(1.0);
-	vec3 k_ocean_detail = vec3(1.0);
 	if (krea_enabled > 0.5) {
 		float micro_w = 0.36 * zoom_detail;
 
-		vec3 k_oc_mac = mix(textureGrad(krea_ocean_tex, uv_eq * 0.85, uv_eq_dx * 0.85, uv_eq_dy * 0.85).rgb, texture(krea_ocean_tex, uv_pol * 0.85).rgb, polar_uv_w);
-		vec3 k_oc_mic = mix(textureGrad(krea_ocean_tex, uv_eq * 2.4, uv_eq_dx * 2.4, uv_eq_dy * 2.4).rgb, texture(krea_ocean_tex, uv_pol * 2.4).rgb, polar_uv_w);
-		k_ocean_detail = mix(k_oc_mac, k_oc_mic, micro_w * 0.65);
-
 		vec3 k_mtn = mix(
-			mix(textureGrad(krea_mountain_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_mountain_tex, uv_pol).rgb, polar_uv_w),
-			textureGrad(krea_mountain_tex, uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
+			mix(textureGrad(krea_mountain_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_mountain_tex, uv_pol).rgb, polar_uv_w),
+			textureGrad(krea_mountain_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
 		vec3 k_des = mix(
-			mix(textureGrad(krea_desert_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_desert_tex, uv_pol).rgb, polar_uv_w),
-			textureGrad(krea_desert_tex, uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
+			mix(textureGrad(krea_desert_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_desert_tex, uv_pol).rgb, polar_uv_w),
+			textureGrad(krea_desert_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
 		vec3 k_for = mix(
-			mix(textureGrad(krea_forest_tex, uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_forest_tex, uv_pol).rgb, polar_uv_w),
-			textureGrad(krea_forest_tex, uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
+			mix(textureGrad(krea_forest_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_forest_tex, uv_pol).rgb, polar_uv_w),
+			textureGrad(krea_forest_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
 		vec3 k_pol = texture(krea_polar_tex, uv_pol).rgb;
 
-		float w_pol = smoothstep(56.0, 72.0, abs(lat_deg));
-		float w_mtn = smoothstep(0.22, 0.58, elev) * (1.0 - w_pol * 0.55);
-		float w_des = smoothstep(0.46, 0.16, moisture) * (1.0 - smoothstep(32.0, 48.0, abs(lat_deg))) * (1.0 - w_mtn * 0.65) * (1.0 - w_pol);
-		float w_for = max(0.0, 1.0 - w_pol - w_mtn - w_des);
-		float w_sum = max(0.001, w_pol + w_mtn + w_des + w_for);
 		k_land_detail = (k_pol * w_pol + k_mtn * w_mtn + k_des * w_des + k_for * w_for) / w_sum;
+		// Steep 3D coastal & mountain cliff faces reveal craggy Krea rock strata instead of stretched lowland tints
+		k_land_detail = mix(k_land_detail, k_mtn * vec3(0.84, 0.78, 0.72), cliff_w * 0.78 * (1.0 - w_pol * 0.65));
 
 		vec3 k_land_shaded = mix(k_land_detail * hill_shade, base_col * (0.46 + 1.12 * k_land_detail), 0.36);
-		base_col = mix(base_col, k_land_shaded, land_mask * (0.68 + 0.14 * zoom_detail));
-		vec3 k_ocean_shaded = mix(k_ocean_detail, base_col * (0.42 + 1.24 * k_ocean_detail), 0.46);
-		base_col = mix(base_col, k_ocean_shaded, (1.0 - land_mask) * 0.72);
+		base_col = mix(base_col, k_land_shaded, land_mask * (0.70 + 0.14 * zoom_detail));
 	}
+	base_col *= cavity_ao * pom_shadow;
+	base_col = mix(base_col, vec3(0.24, 0.20, 0.16), cliff_w * 0.28 * land_mask);
 
 	// Zoom-revealed micro-topography & subtle parchment grain at low orbit
 	float grain = noise3_s(n * 85.0);
@@ -229,17 +306,14 @@ void fragment() {
 				float reg_hill = clamp(dot(reg_n, normalize(vec3(-0.55, 0.45, 0.72))), 0.42, 1.24);
 				vec3 reg_col = reg_alb * mix(1.0, reg_hill, land_mask * 0.65);
 				if (krea_enabled > 0.5) {
-					vec3 reg_krea = mix(k_ocean_detail, k_land_detail, land_mask);
-					reg_col = mix(reg_col, reg_col * (0.52 + 1.05 * reg_krea), 0.56);
+					reg_col = mix(reg_col, reg_col * (0.52 + 1.05 * k_land_detail), 0.56 * land_mask);
 				}
 				base_col = mix(base_col, reg_col, clamp(regional_blend * edge_m, 0.0, 1.0));
 			}
 		}
 	}
 
-	// Subtle animated ocean swell shimmer in coastal & deep waters
-	float wave_shimmer = sin(lat_deg * 5.2 + lon_deg * 2.1 + time_sec * 0.50) * 0.5 + 0.5;
-	base_col *= mix(1.0, mix(0.94, 1.07, wave_shimmer), (1.0 - land_mask) * (0.42 + 0.38 * shelf));
+	// Crisp coastal crest & foam transition where terrain meets OceanSphere
 	base_col = mix(base_col, vec3(0.56, 0.86, 0.86), shore_foam);
 
 	// Synchronized dual-layer cloud shadow projection from globe_clouds.gdshader
@@ -374,8 +448,8 @@ void fragment() {
 	base_col += vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
 
 	ALBEDO = base_col;
-	ROUGHNESS = mix(0.46, 0.95, land_mask);
+	ROUGHNESS = mix(0.46, 0.94, land_mask);
 	METALLIC = 0.02;
-	SPECULAR = mix(0.22, 0.02, land_mask);
-	EMISSION = base_col * mix(0.08, 0.16, day_factor);
+	SPECULAR = mix(0.22, 0.03, land_mask);
+	EMISSION = base_col * mix(0.11, 0.18, day_factor);
 }
