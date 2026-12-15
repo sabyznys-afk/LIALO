@@ -43,7 +43,18 @@ const ATMOS_RADIUS: float = 29.60
 const CAM_DIST_MIN: float = 29.8
 const CAM_DIST_MAX: float = 108.0
 const CAM_DIST_DEFAULT: float = 48.0
+const EMPTY_ZONE_MIN_DIST: float = 44.0
 const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
+
+const RICH_POPULATED_HUBS: Array[Dictionary] = [
+	{"era_id": "antika", "lat": 26.8, "lon": 30.8},
+	{"era_id": "rim", "lat": 41.9, "lon": 12.5},
+	{"era_id": "stredovek", "lat": 50.1, "lon": 14.4},
+	{"era_id": "objavy", "lat": 18.5, "lon": -72.3},
+	{"era_id": "prohibicia", "lat": 41.9, "lon": -87.6},
+	{"era_id": "stredovek", "lat": 48.0, "lon": 8.0},
+	{"era_id": "antika", "lat": 38.5, "lon": 23.5},
+]
 
 const BRIDGE_ARCH_GLB_PATH := "res://assets/models/globe_diorama/globe_bridge_arch_span.glb"
 const BRIDGE_PIER_GLB_PATH := "res://assets/models/globe_diorama/globe_bridge_pier_tower.glb"
@@ -495,9 +506,9 @@ func _build_armillary_cradle() -> void:
 
 func _build_surface_beacons() -> void:
 	var finial := CylinderMesh.new()
-	finial.top_radius = 0.075
-	finial.bottom_radius = 0.24
-	finial.height = 0.45
+	finial.top_radius = 0.048
+	finial.bottom_radius = 0.15
+	finial.height = 0.34
 	finial.radial_segments = 12
 	var b_mat := StandardMaterial3D.new()
 	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -510,8 +521,8 @@ func _build_surface_beacons() -> void:
 	mm.instance_count = _era_ids.size()
 
 	var tip_sphere := SphereMesh.new()
-	tip_sphere.radius = 0.13
-	tip_sphere.height = 0.26
+	tip_sphere.radius = 0.075
+	tip_sphere.height = 0.15
 	tip_sphere.radial_segments = 10
 	tip_sphere.rings = 6
 	var tip_mat := StandardMaterial3D.new()
@@ -526,11 +537,11 @@ func _build_surface_beacons() -> void:
 
 	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
-		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.52)
+		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.44)
 		var normal := pos.normalized()
 		var basis := GeographicLocator.get_tangent_basis(normal)
 		mm.set_instance_transform(i, Transform3D(basis, pos))
-		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.82)))
+		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.65)))
 		var sp := GeographicLocator.get_region_spec(eid)
 		var col: Color = sp.get("accent", LialoTheme.TEXT_GOLD)
 		mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
@@ -1089,20 +1100,41 @@ func get_selected_country() -> Dictionary:
 	return _selected_country.duplicate(true)
 
 
+static func _geo_stylize(geo_lat: float, geo_lon: float) -> Vector2:
+	return GeographicLocator.stylize_lat_lon(geo_lat, geo_lon)
+
+
+static func _geo_unstylize(w_lat: float, w_lon: float) -> Vector2:
+	return GeographicLocator.unstylize_lat_lon(w_lat, w_lon)
+
+
+static func _geo_sphere_angles_to_vec3(w_lat: float, w_lon: float, radius: float = 1.0) -> Vector3:
+	return GeographicLocator.sphere_angles_to_vec3(w_lat, w_lon, radius)
+
+
+static func _geo_angular_dist_deg(a: Vector2, b: Vector2) -> float:
+	var lat1 := deg_to_rad(clampf(a.x, -90.0, 90.0))
+	var lat2 := deg_to_rad(clampf(b.x, -90.0, 90.0))
+	var dlon := deg_to_rad(b.y - a.y)
+	var cos_ang := clampf(sin(lat1) * sin(lat2) + cos(lat1) * cos(lat2) * cos(dlon), -1.0, 1.0)
+	return rad_to_deg(acos(cos_ang))
+
+
 func set_camera_orbit_immediate(lat_deg: float, lon_deg: float, dist: float) -> void:
-	_cam_pitch_target = clampf(deg_to_rad(lat_deg), -1.48, 1.48)
-	_cam_yaw_target = deg_to_rad(lon_deg)
+	var w_ll := _geo_stylize(lat_deg, lon_deg)
+	_cam_pitch_target = clampf(deg_to_rad(w_ll.x), -1.48, 1.48)
+	_cam_yaw_target = deg_to_rad(w_ll.y)
 	_cam_dist_target = clampf(dist, CAM_DIST_MIN, CAM_DIST_MAX)
 	_cam_pitch = _cam_pitch_target
 	_cam_yaw = _cam_yaw_target
 	_cam_dist = _cam_dist_target
 	_update_camera_transform()
 	if is_instance_valid(_lod_streamer):
-		var focus_lat: float = rad_to_deg(_cam_pitch)
-		var focus_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)
-		var pred_lat: float = float(_selected_country.get("centroid_lat", focus_lat)) if not _selected_country.is_empty() else focus_lat
-		var pred_lon: float = float(_selected_country.get("centroid_lon", focus_lon)) if not _selected_country.is_empty() else focus_lon
-		_lod_streamer.update_lod(_cam_dist, focus_lat, focus_lon, pred_lat, pred_lon)
+		var pred_lat: float = float(_selected_country.get("centroid_lat", lat_deg)) if not _selected_country.is_empty() else lat_deg
+		var pred_lon: float = float(_selected_country.get("centroid_lon", lon_deg)) if not _selected_country.is_empty() else lon_deg
+		_lod_streamer.update_lod(_cam_dist, lat_deg, lon_deg, pred_lat, pred_lon)
+	if is_instance_valid(_surface_diorama) and _surface_diorama.has_method("update_zoom_detail"):
+		_surface_diorama.update_zoom_detail(_cam_dist)
 	_refresh_country_badge()
 	_sync_pin_positions()
 	if is_instance_valid(_pins_canvas):
@@ -1134,8 +1166,9 @@ func select_country_dict(country_data: Dictionary, zoom_on_select: bool = true, 
 	if era_idx >= 0:
 		_focus_era(era_idx, true)
 
-	_cam_pitch_target = clampf(deg_to_rad(c_lat), -1.48, 1.48)
-	_cam_yaw_target = deg_to_rad(c_lon)
+	var w_c := _geo_stylize(c_lat, c_lon)
+	_cam_pitch_target = clampf(deg_to_rad(w_c.x), -1.48, 1.48)
+	_cam_yaw_target = deg_to_rad(w_c.y)
 	if zoom_on_select:
 		_cam_dist_target = clampf(zoom_dist, CAM_DIST_MIN, CAM_DIST_MAX)
 	if UiMotion.is_reduced_motion():
@@ -1323,10 +1356,39 @@ func orbit_scroll_step(steps: float) -> void:
 
 func zoom_scroll_step(steps: float) -> void:
 	var alt_span := maxf(1.5, _cam_dist_target - GLOBE_RADIUS)
-	var step_dist := clampf(alt_span * 0.22, 1.0, 4.5)
-	_cam_dist_target = clampf(_cam_dist_target + steps * step_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	var step_dist := clampf(alt_span * 0.16, 0.85, 3.6)
+	var next_dist := clampf(_cam_dist_target + steps * step_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	if steps < 0.0 and next_dist < 48.0:
+		var cur_w_lat := rad_to_deg(_cam_pitch_target)
+		var cur_w_lon := wrapf(rad_to_deg(_cam_yaw_target), -180.0, 180.0)
+		var cur_geo := _geo_unstylize(cur_w_lat, cur_w_lon)
+		var min_hub_dist_deg := 999.0
+		var nearest_unlocked_geo := Vector2(26.8, 30.8)
+		var nearest_unlocked_dist := 999.0
+		for hub in RICH_POPULATED_HUBS:
+			var h_ll := Vector2(float(hub["lat"]), float(hub["lon"]))
+			var d_deg := _geo_angular_dist_deg(cur_geo, h_ll)
+			var hub_eid := str(hub.get("era_id", ""))
+			var is_hub_unlocked := (hub_eid == "") or LialoCatalog.is_era_unlocked(_prof, hub_eid)
+			if is_hub_unlocked and d_deg < min_hub_dist_deg:
+				min_hub_dist_deg = d_deg
+			if is_hub_unlocked and d_deg < nearest_unlocked_dist:
+				nearest_unlocked_dist = d_deg
+				nearest_unlocked_geo = h_ll
+		if min_hub_dist_deg > 18.0:
+			var steer_w := clampf(absf(steps) * 0.12, 0.08, 0.22)
+			var target_w := _geo_stylize(nearest_unlocked_geo.x, nearest_unlocked_geo.y)
+			var target_pitch := clampf(deg_to_rad(target_w.x), -1.48, 1.48)
+			var target_yaw := deg_to_rad(target_w.y)
+			var yaw_diff := wrapf(target_yaw - _cam_yaw_target, -PI, PI)
+			_cam_yaw_target += yaw_diff * steer_w
+			_cam_pitch_target = clampf(lerpf(_cam_pitch_target, target_pitch, steer_w), -1.48, 1.48)
+			next_dist = maxf(next_dist, EMPTY_ZONE_MIN_DIST)
+	_cam_dist_target = next_dist
 	if UiMotion.is_reduced_motion():
 		_cam_dist = _cam_dist_target
+		_cam_yaw = _cam_yaw_target
+		_cam_pitch = _cam_pitch_target
 		_update_camera_transform()
 
 
@@ -1427,8 +1489,9 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 
 	var lat := float(sp.get("lat", 26.8))
 	var lon := float(sp.get("lon", 30.8))
-	_cam_yaw_target = deg_to_rad(lon)
-	_cam_pitch_target = clampf(deg_to_rad(lat), -1.48, 1.48)
+	var w_ll := _geo_stylize(lat, lon)
+	_cam_yaw_target = deg_to_rad(w_ll.y)
+	_cam_pitch_target = clampf(deg_to_rad(w_ll.x), -1.48, 1.48)
 	_cam_dist_target = CAM_DIST_DEFAULT
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
@@ -1437,8 +1500,8 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 		_update_camera_transform()
 
 	if _earth_mat != null:
-		var u := (lon + 180.0) / 360.0
-		var v := (90.0 - lat) / 180.0
+		var u := fposmod((w_ll.y + 180.0) / 360.0, 1.0)
+		var v := clampf((90.0 - w_ll.x) / 180.0, 0.001, 0.999)
 		_earth_mat.set_shader_parameter("highlight_uv", Vector2(u, v))
 		_earth_mat.set_shader_parameter("highlight_strength", 1.0)
 
@@ -1523,11 +1586,11 @@ func _process(delta: float) -> void:
 			_era_focus_blend[i] = 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 	else:
 		var dist_t_damp := clampf((_cam_dist - CAM_DIST_MIN) / maxf(1.0, CAM_DIST_MAX - CAM_DIST_MIN), 0.0, 1.0)
-		var damp_spd := lerpf(6.2, 4.6, dist_t_damp)
+		var damp_spd := lerpf(5.0, 3.8, dist_t_damp)
 		var yaw_diff := wrapf(_cam_yaw_target - _cam_yaw, -PI, PI)
 		_cam_yaw += yaw_diff * clampf(delta * damp_spd, 0.0, 1.0)
 		_cam_pitch = lerpf(_cam_pitch, _cam_pitch_target, clampf(delta * damp_spd, 0.0, 1.0))
-		_cam_dist = lerpf(_cam_dist, _cam_dist_target, clampf(delta * 5.5, 0.0, 1.0))
+		_cam_dist = lerpf(_cam_dist, _cam_dist_target, clampf(delta * 4.8, 0.0, 1.0))
 		for i in range(_era_focus_blend.size()):
 			var target_b := 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, clampf(delta * 8.0, 0.0, 1.0))
@@ -1537,9 +1600,14 @@ func _process(delta: float) -> void:
 		_earth_mat.set_shader_parameter("cam_altitude", norm_alt)
 		if _clouds_mat != null:
 			_clouds_mat.set_shader_parameter("cam_altitude", norm_alt)
+		if _ocean_mat != null:
+			_ocean_mat.set_shader_parameter("cam_altitude", norm_alt)
 	if is_instance_valid(_lod_streamer):
-		var focus_lat: float = rad_to_deg(_cam_pitch)
-		var focus_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)
+		var focus_w_lat: float = rad_to_deg(_cam_pitch)
+		var focus_w_lon: float = wrapf(rad_to_deg(_cam_yaw), -180.0, 180.0)
+		var focus_geo: Vector2 = _geo_unstylize(focus_w_lat, focus_w_lon)
+		var focus_lat: float = focus_geo.x
+		var focus_lon: float = focus_geo.y
 		var pred_lat: float = focus_lat
 		var pred_lon: float = focus_lon
 		if not _selected_country.is_empty():
@@ -1569,6 +1637,8 @@ func _process(delta: float) -> void:
 	if _ocean_mat != null:
 		_ocean_mat.set_shader_parameter("time_sec", _anim_t)
 	if is_instance_valid(_surface_diorama):
+		if _surface_diorama.has_method("update_zoom_detail"):
+			_surface_diorama.update_zoom_detail(_cam_dist)
 		_surface_diorama.step(delta)
 	_sync_pin_positions()
 	if is_instance_valid(_pins_canvas):
@@ -1588,9 +1658,9 @@ func _update_camera_transform() -> void:
 		_camera.fov = lerpf(44.0, 39.5, fov_blend)
 		var lat_deg := rad_to_deg(_cam_pitch)
 		var lon_deg := rad_to_deg(_cam_yaw)
-		var focus_dir := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
+		var focus_dir := _geo_sphere_angles_to_vec3(lat_deg, lon_deg, 1.0).normalized()
 		var alt := maxf(1.2, _cam_dist - GLOBE_RADIUS)
-		var tilt_t := clampf((16.0 - alt) / 13.2, 0.0, 1.0)
+		var tilt_t := clampf((20.0 - alt) / 16.5, 0.0, 1.0)
 		tilt_t = tilt_t * tilt_t * (3.0 - 2.0 * tilt_t)
 		var pol_t := clampf((absf(lat_deg) - 68.0) / 14.0, 0.0, 1.0)
 		var polar_damp := 1.0 - pol_t * pol_t * (3.0 - 2.0 * pol_t)
@@ -1602,7 +1672,7 @@ func _update_camera_transform() -> void:
 			var t_basis := GeographicLocator.get_tangent_basis(focus_dir)
 			var south_dir := t_basis.z
 			var focus_surface := focus_dir * GLOBE_RADIUS
-			var tilt_rad := deg_to_rad(42.0) * eff_tilt
+			var tilt_rad := deg_to_rad(52.0) * eff_tilt
 			var arm_dir := (focus_dir * cos(tilt_rad) + south_dir * sin(tilt_rad)).normalized()
 			var cam_pos := focus_surface + arm_dir * alt
 			var look_w := clampf(tilt_t / 0.20, 0.0, 1.0)
@@ -1830,9 +1900,9 @@ func _gui_input(event: InputEvent) -> void:
 		if _dragging:
 			if mm.position.distance_to(_press_pos) > 6.0:
 				_press_moved = true
-			var alt_ratio := clampf((_cam_dist - GLOBE_RADIUS) / maxf(0.5, CAM_DIST_DEFAULT - GLOBE_RADIUS), 0.32, 1.45)
-			_cam_yaw_target -= mm.relative.x * 0.0046 * alt_ratio
-			_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0046 * alt_ratio, -1.48, 1.48)
+			var alt_ratio := clampf((_cam_dist - GLOBE_RADIUS) / maxf(0.5, CAM_DIST_DEFAULT - GLOBE_RADIUS), 0.24, 1.15)
+			_cam_yaw_target -= mm.relative.x * 0.0021 * alt_ratio
+			_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0021 * alt_ratio, -1.48, 1.48)
 			accept_event()
 		elif is_instance_valid(_lod_streamer):
 			var hit_m: Dictionary = _screen_to_globe_lat_lon(mm.position)

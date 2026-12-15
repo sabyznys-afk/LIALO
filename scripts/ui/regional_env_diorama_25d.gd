@@ -681,7 +681,7 @@ func pan_by_screen_delta(delta_px: Vector2) -> void:
 	var sz := size
 	var vw := maxf(640.0, sz.x if sz.x > 64.0 else 1366.0)
 	var world_per_px := (24.0 / maxf(0.32, _cam_zoom)) / vw
-	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 1.15
+	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 0.72
 	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
 	if UiMotion.is_reduced_motion():
 		_cam_pan = _cam_pan_target

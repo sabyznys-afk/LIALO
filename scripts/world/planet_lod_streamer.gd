@@ -19,7 +19,7 @@ const MANIFEST_PATH: String = "res://assets/maps/planet_lod/planet_lod_manifest.
 const CATALOG_PATH: String = "res://assets/maps/planet_lod/countries_catalog.json"
 const LUT_PATH: String = "res://assets/maps/planet_lod/country_id_lut.png"
 
-const TILE_SEARCH_RADIUS_DEG: float = 22.0
+const TILE_SEARCH_RADIUS_DEG: float = 26.0
 const LOCAL_PATCH_GRID_SIZE: int = 72
 const LOCAL_PATCH_HALF_SPAN_DEG: float = 6.0
 const LOCAL_PATCH_BASE_OFFSET: float = 0.08
@@ -111,11 +111,12 @@ func get_local_patch_mesh_instance() -> MeshInstance3D:
 	return _local_patch_mesh_inst
 
 
-func lookup_country_at_lat_lon(lat_deg: float, lon_deg: float) -> Dictionary:
+func lookup_country_at_lat_lon(geo_lat: float, geo_lon: float) -> Dictionary:
 	if _lut_image == null or _lut_width <= 0 or _lut_height <= 0:
 		return {}
-	var u: float = clampf(fposmod((lon_deg + 180.0) / 360.0, 1.0), 0.0, 0.999999)
-	var v: float = clampf((90.0 - lat_deg) / 180.0, 0.0, 0.999999)
+	var w_ll: Vector2 = GeographicLocator.stylize_lat_lon(geo_lat, geo_lon)
+	var u: float = clampf(fposmod((w_ll.y + 180.0) / 360.0, 1.0), 0.0, 0.999999)
+	var v: float = clampf((90.0 - w_ll.x) / 180.0, 0.0, 0.999999)
 	var px: int = clampi(int(floor(u * float(_lut_width))), 0, _lut_width - 1)
 	var py: int = clampi(int(floor(v * float(_lut_height))), 0, _lut_height - 1)
 	var col: Color = _lut_image.get_pixel(px, py)
@@ -161,11 +162,21 @@ func update_lod(
 	wrm.poll_threaded_loads()
 	_collect_ready_pending_tiles(wrm)
 
+	var w_focus: Vector2 = GeographicLocator.stylize_lat_lon(focus_lat, focus_lon)
+	var w_focus_lat: float = w_focus.x
+	var w_focus_lon: float = w_focus.y
+	var w_pred_lat: float = 999.0
+	var w_pred_lon: float = 999.0
+	if absf(predictive_lat) <= 90.0 and absf(predictive_lon) <= 360.0:
+		var w_pred: Vector2 = GeographicLocator.stylize_lat_lon(predictive_lat, predictive_lon)
+		w_pred_lat = w_pred.x
+		w_pred_lon = w_pred.y
+
 	var in_regional_band: bool = cam_dist < (DIST_REGIONAL_THRESHOLD + 6.0)
 	var desired_tile_id: String = ""
 	if in_regional_band:
-		desired_tile_id = _find_best_matching_tile_id(focus_lat, focus_lon, predictive_lat, predictive_lon)
-	var prefetch_id: String = _find_predictive_tile_id(predictive_lat, predictive_lon)
+		desired_tile_id = _find_best_matching_tile_id(w_focus_lat, w_focus_lon, w_pred_lat, w_pred_lon)
+	var prefetch_id: String = _find_predictive_tile_id(w_pred_lat, w_pred_lon)
 	if prefetch_id != "" and prefetch_id != desired_tile_id and _tile_cache.size() < MAX_CACHED_TILES:
 		_request_tile_if_needed(prefetch_id, wrm, false)
 
@@ -207,7 +218,7 @@ func update_lod(
 	if _earth_mat != null:
 		_earth_mat.set_shader_parameter("regional_blend", _regional_blend)
 
-	_update_local_terrain_patch(cam_dist, focus_lat, focus_lon, smooth_rate)
+	_update_local_terrain_patch(cam_dist, w_focus_lat, w_focus_lon, smooth_rate)
 
 
 func get_telemetry() -> Dictionary:
@@ -368,6 +379,9 @@ func _load_countries_catalog() -> void:
 			var era_id: String = str(raw_c.get("era_id", "")).strip_edges()
 			var clat: float = float(raw_c.get("centroid_lat", raw_c.get("lat", 0.0)))
 			var clon: float = float(raw_c.get("centroid_lon", raw_c.get("lon", 0.0)))
+			var w_fallback: Vector2 = GeographicLocator.stylize_lat_lon(clat, clon)
+			var wlat: float = float(raw_c.get("warped_lat", w_fallback.x))
+			var wlon: float = float(raw_c.get("warped_lon", w_fallback.y))
 			var bbox_v: Variant = raw_c.get("bbox", [])
 			var entry: Dictionary = {
 				"id": cid,
@@ -376,6 +390,8 @@ func _load_countries_catalog() -> void:
 				"era_id": era_id,
 				"centroid_lat": clat,
 				"centroid_lon": clon,
+				"warped_lat": wlat,
+				"warped_lon": wlon,
 				"bbox": bbox_v.duplicate(true) if (bbox_v is Array or bbox_v is Dictionary) else bbox_v,
 			}
 			_countries_by_id[cid] = entry
@@ -727,8 +743,10 @@ void fragment() {
 	if (krea_patch_enabled > 0.5) {
 		vec3 km = texture(krea_mountain_tex, UV * 3.5).rgb;
 		vec3 kf = texture(krea_forest_tex, UV * 3.5).rgb;
+		float desert_w = smoothstep(0.14, 0.36, (alb.r - alb.b) - max(0.0, alb.g - alb.r * 0.96));
+		vec3 low_detail = mix(kf, vec3(1.06, 0.98, 0.84), desert_w);
 		float ridge_w = smoothstep(0.28, 0.72, v_elev_norm);
-		vec3 k_blend = mix(kf, km, ridge_w);
+		vec3 k_blend = mix(low_detail, km, ridge_w);
 		float cliff_w = smoothstep(0.08, 0.30, 1.0 - clamp(dot(normalize(v_geom_normal), normalize(v_sphere_n)), 0.0, 1.0));
 		k_blend = mix(k_blend, km * vec3(0.84, 0.78, 0.72), cliff_w * 0.75);
 		alb = clamp(mix(alb, alb * (0.58 + 0.96 * k_blend), 0.34), vec3(0.0), vec3(1.0));
@@ -874,34 +892,33 @@ func _rebuild_local_terrain_patch(tile: Dictionary, cached: Dictionary, focus_la
 		var ty: float = float(iy) / float(n_grid - 1)
 		var lat_deg: float = lerpf(p_lat_max, p_lat_min, ty)
 		var tile_v: float = clampf((t_lat_max - lat_deg) / t_lat_span, 0.0, 1.0)
-		var edge_y: float = smoothstep(0.0, 0.14, ty) * (1.0 - smoothstep(0.86, 1.0, ty))
+		var edge_y: float = smoothstep(0.0, 0.18, ty) * (1.0 - smoothstep(0.82, 1.0, ty))
 
 		for ix in range(n_grid):
 			var tx: float = float(ix) / float(n_grid - 1)
 			var lon_off: float = lerpf(p_lon_offset_min, p_lon_offset_max, tx)
 			var lon_deg: float = _wrap_lon_180(t_lon_min + lon_off)
 			var tile_u: float = clampf(lon_off / t_lon_span, 0.0, 1.0)
-			var edge_x: float = smoothstep(0.0, 0.14, tx) * (1.0 - smoothstep(0.86, 1.0, tx))
+			var edge_x: float = smoothstep(0.0, 0.18, tx) * (1.0 - smoothstep(0.82, 1.0, tx))
+			var edge_w: float = edge_x * edge_y
 
-			var elev_val: float = 0.0
-			if elev_img != null and ew > 0 and eh > 0:
-				var ex: int = clampi(int(round(tile_u * float(ew - 1))), 0, ew - 1)
-				var ey: int = clampi(int(round(tile_v * float(eh - 1))), 0, eh - 1)
-				elev_val = elev_img.get_pixel(ex, ey).r
-
+			var elev_val: float = _sample_elev_bilinear(elev_img, ew, eh, tile_u, tile_v)
 			var disp: float = pow(clampf(elev_val, 0.0, 1.0), 0.85) * LOCAL_PATCH_ELEV_SCALE
 			var land_t: float = clampf((elev_val - 0.002) / 0.036, 0.0, 1.0)
 			land_t = land_t * land_t * (3.0 - 2.0 * land_t)
-			var final_r: float = lerpf(_earth_radius - 0.06, _earth_radius + 0.015 + 0.095 * land_t + disp, land_t)
-			if elev_val > 0.015 and disp > max_disp:
-				max_disp = disp
+			var full_r: float = lerpf(_earth_radius - 0.06, _earth_radius + 0.015 + 0.095 * land_t + disp, land_t)
+			var seam_r: float = _earth_radius + 0.004
+			var final_r: float = lerpf(seam_r, full_r, edge_w)
+			var feathered_disp: float = disp * edge_w
+			if elev_val > 0.015 and feathered_disp > max_disp:
+				max_disp = feathered_disp
 
-			var unit_n: Vector3 = GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0)
+			var unit_n: Vector3 = GeographicLocator.sphere_angles_to_vec3(lat_deg, lon_deg, 1.0)
 			var idx: int = iy * n_grid + ix
 			verts[idx] = unit_n * final_r
 			norms[idx] = unit_n
 			uvs[idx] = Vector2(tile_u, tile_v)
-			colors[idx] = Color(elev_val, 1.0, 1.0, edge_x * edge_y)
+			colors[idx] = Color(elev_val, 1.0, 1.0, edge_w)
 
 	# Compute smooth surface normals from displaced neighbor differences
 	for iy in range(n_grid):
@@ -957,6 +974,24 @@ func _rebuild_local_terrain_patch(tile: Dictionary, cached: Dictionary, focus_la
 	_patch_built_tile_id = str(tile.get("tile_id", ""))
 	_patch_built_center_lat = (p_lat_min + p_lat_max) * 0.5
 	_patch_built_center_lon = _wrap_lon_180(t_lon_min + (p_lon_offset_min + p_lon_offset_max) * 0.5)
+
+
+static func _sample_elev_bilinear(elev_img: Image, ew: int, eh: int, u: float, v: float) -> float:
+	if elev_img == null or ew <= 0 or eh <= 0:
+		return 0.0
+	var fx: float = clampf(u, 0.0, 1.0) * float(ew - 1)
+	var fy: float = clampf(v, 0.0, 1.0) * float(eh - 1)
+	var x0: int = clampi(int(floor(fx)), 0, ew - 1)
+	var y0: int = clampi(int(floor(fy)), 0, eh - 1)
+	var x1: int = mini(ew - 1, x0 + 1)
+	var y1: int = mini(eh - 1, y0 + 1)
+	var tx: float = fx - float(x0)
+	var ty: float = fy - float(y0)
+	var e00: float = elev_img.get_pixel(x0, y0).r
+	var e10: float = elev_img.get_pixel(x1, y0).r
+	var e01: float = elev_img.get_pixel(x0, y1).r
+	var e11: float = elev_img.get_pixel(x1, y1).r
+	return lerpf(lerpf(e00, e10, tx), lerpf(e01, e11, tx), ty)
 
 
 static func _wrap_lon_180(lon_deg: float) -> float:

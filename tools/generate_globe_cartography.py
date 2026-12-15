@@ -24,6 +24,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from geo_stylized_warp import unwarp_lon_lat_np, warp_lon_lat, wrap_180
+
 W = 4096
 H = 2048
 SS = 2  # 2x supersampled coast rasterization (8192x4096)
@@ -68,16 +71,71 @@ def lon_lat_to_px(lon: float, lat: float, w: int = W, h: int = H) -> tuple[float
     return (((lon + 180.0) / 360.0) * w, ((90.0 - lat) / 180.0) * h)
 
 
+def _subdivide_geo_pts(pts: list, step_deg: float = 1.0, closed: bool = False) -> list[tuple[float, float]]:
+    if not pts:
+        return []
+    out: list[tuple[float, float]] = [(float(pts[0][0]), float(pts[0][1]))]
+    n = len(pts)
+    limit = n if closed else n - 1
+    for i in range(limit):
+        x0, y0 = float(pts[i][0]), float(pts[i][1])
+        nxt = pts[(i + 1) % n]
+        x1, y1 = float(nxt[0]), float(nxt[1])
+        dx = x1 - x0
+        dy = y1 - y0
+        span = max(abs(dx), abs(dy))
+        if span > step_deg and span < 180.0:
+            segs = max(2, int(math.ceil(span / step_deg)))
+            for s in range(1, segs):
+                t = float(s) / float(segs)
+                out.append((x0 + dx * t, y0 + dy * t))
+        if i + 1 < n:
+            out.append((x1, y1))
+    return out
+
+
+def _warp_ring_unwrapped(coords: list, step_deg: float = 1.0, closed: bool = True) -> list[tuple[float, float]]:
+    """Subdivide in geo space, warp via geo_stylized_warp, and unwrap w_lon across +/-180."""
+    sub = _subdivide_geo_pts(coords, step_deg=step_deg, closed=closed)
+    if not sub:
+        return []
+    w_pts = [warp_lon_lat(lon, lat) for lon, lat in sub]
+    unwrapped: list[tuple[float, float]] = [(w_pts[0][0], w_pts[0][1])]
+    for i in range(1, len(w_pts)):
+        prev_u = unwrapped[-1][0]
+        step = wrap_180(w_pts[i][0] - w_pts[i - 1][0])
+        unwrapped.append((prev_u + step, w_pts[i][1]))
+    return unwrapped
+
+
+def _antimeridian_shifts(unwrapped_pts: list[tuple[float, float]]) -> list[float]:
+    if not unwrapped_pts:
+        return [0.0]
+    xs = [p[0] for p in unwrapped_pts]
+    min_x, max_x = min(xs), max(xs)
+    shifts: list[float] = []
+    for sh in (-360.0, 0.0, 360.0):
+        if max_x + sh >= -180.0 and min_x + sh <= 180.0:
+            shifts.append(sh)
+    return shifts if shifts else [0.0]
+
+
 def _draw_polygon_rings(draw: ImageDraw.ImageDraw, rings: list, fill_val: int, w: int, h: int) -> None:
     if not rings:
         return
-    outer = [lon_lat_to_px(pt[0], pt[1], w, h) for pt in rings[0]]
-    if len(outer) >= 3:
-        draw.polygon(outer, fill=fill_val)
+    outer_u = _warp_ring_unwrapped(rings[0], step_deg=1.0, closed=True)
+    if len(outer_u) < 3:
+        return
+    for sh in _antimeridian_shifts(outer_u):
+        outer_px = [lon_lat_to_px(lon + sh, lat, w, h) for lon, lat in outer_u]
+        draw.polygon(outer_px, fill=fill_val)
     for hole in rings[1:]:
-        pts = [lon_lat_to_px(pt[0], pt[1], w, h) for pt in hole]
-        if len(pts) >= 3:
-            draw.polygon(pts, fill=0)
+        hole_u = _warp_ring_unwrapped(hole, step_deg=1.0, closed=True)
+        if len(hole_u) < 3:
+            continue
+        for sh in _antimeridian_shifts(hole_u):
+            pts_px = [lon_lat_to_px(lon + sh, lat, w, h) for lon, lat in hole_u]
+            draw.polygon(pts_px, fill=0)
 
 
 def rasterize_land_and_lakes(land_geo: dict, lakes_geo: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -232,12 +290,15 @@ def build_mountain_relief(land_cov: np.ndarray, fbm_detail: np.ndarray) -> tuple
         [(-50.0, -14.0), (-43.0, -16.0), (-44.0, -22.0), (-49.0, -21.0)],       # Brazilian Highlands
     ]
     for pl in plateaus:
-        ppts = [lon_lat_to_px(lon, lat) for lon, lat in pl]
-        h_draw.polygon(ppts, fill=145)
+        pl_w = _warp_ring_unwrapped(pl, step_deg=1.0, closed=True)
+        for sh in _antimeridian_shifts(pl_w):
+            ppts = [lon_lat_to_px(lon + sh, lat) for lon, lat in pl_w]
+            h_draw.polygon(ppts, fill=145)
 
     rng = np.random.default_rng(1492)
     for weight, spine in ranges:
-        pts = [lon_lat_to_px(lon, lat) for lon, lat in spine]
+        spine_w = _warp_ring_unwrapped(spine, step_deg=1.0, closed=False)
+        pts = [lon_lat_to_px(lon, lat) for lon, lat in spine_w]
         h_draw.line(pts, fill=int(clamp_val(155 * weight, 70, 200)), width=int(54 + 22 * weight), joint="curve")
         f_draw.line(pts, fill=int(clamp_val(185 * weight, 85, 225)), width=int(32 + 14 * weight), joint="curve")
         r_draw.line(pts, fill=int(clamp_val(252 * weight, 140, 255)), width=int(9 + 5 * weight), joint="curve")
@@ -286,7 +347,8 @@ def build_normal_map(height_field: np.ndarray, strength: float = 8.2) -> Image.I
 
 
 def draw_compass_rose(draw: ImageDraw.ImageDraw, lon: float, lat: float, radius_px: float) -> None:
-    cx, cy = lon_lat_to_px(lon, lat)
+    w_lon, w_lat = warp_lon_lat(lon, lat)
+    cx, cy = lon_lat_to_px(w_lon, w_lat)
     gold_soft = (218, 178, 98, 118)
     gold_line = (196, 158, 84, 72)
     ink_faint = (36, 26, 16, 92)
@@ -316,12 +378,13 @@ def main() -> int:
     land_cov, land_bin, lake_cov = rasterize_land_and_lakes(land_geo, lakes_geo)
 
     for eid, (lat, lon, expect_land) in ERA_MARKERS.items():
-        px, py = lon_lat_to_px(lon, lat)
+        w_lon, w_lat = warp_lon_lat(lon, lat)
+        px, py = lon_lat_to_px(w_lon, w_lat)
         ix = int(round(px)) % W
         iy = max(0, min(H - 1, int(round(py))))
         patch = land_bin[max(0, iy - 3):min(H, iy + 4), max(0, ix - 3):min(W, ix + 4)]
         val = float(np.max(patch))
-        print(f"  marker {eid:10s} ({lat:6.2f}, {lon:7.2f}) -> px=({ix:4d},{iy:4d}) land_max={val:.1f}")
+        print(f"  marker {eid:10s} ({lat:6.2f}, {lon:7.2f}) -> warp=({w_lat:6.2f}, {w_lon:7.2f}) px=({ix:4d},{iy:4d}) land_max={val:.1f}")
         if expect_land and val < 0.5:
             print(f"[ERROR] Destination {eid} did not land on landmass!", file=sys.stderr)
             return 2
@@ -345,8 +408,8 @@ def main() -> int:
     fbm_detail = generate_fbm_2d(1618)
 
     print("[cartography] Painting coherent geographic deserts, woodlands & mountain relief ...")
-    # Localized real-world desert belts (lon, lat, rx_deg, ry_deg, strength, blur)
-    desert_mask = paint_gaussian_regions([
+    # Localized real-world desert belts evaluated in real geo space, then inverse-warped to globe pixels
+    desert_geo = paint_gaussian_regions([
         (12.0, 23.0, 26.0, 8.5, 0.96, 34.0),     # Sahara
         (46.0, 23.5, 11.5, 7.5, 0.94, 34.0),     # Arabian Desert
         (55.5, 32.0, 6.5, 4.5, 0.80, 34.0),      # Iranian Kavir/Lut
@@ -358,10 +421,10 @@ def main() -> int:
         (-69.5, -24.0, 2.8, 6.5, 0.86, 34.0),    # Atacama
         (18.5, -23.5, 5.5, 5.5, 0.84, 34.0),     # Namib / Kalahari
         (132.0, -24.5, 14.5, 7.2, 0.90, 34.0),   # Australian Outback
-    ]) * (0.72 + 0.28 * fbm_macro)
+    ])
 
-    # Localized dense tropical rainforests & temperate woodlands
-    forest_mask = paint_gaussian_regions([
+    # Localized dense tropical rainforests & temperate woodlands evaluated in real geo space
+    forest_geo = paint_gaussian_regions([
         (-62.0, -4.5, 15.5, 9.5, 0.96, 34.0),    # Amazon Basin
         (21.5, 0.5, 10.5, 6.8, 0.92, 34.0),      # Congo Basin
         (104.0, 12.0, 11.0, 9.5, 0.88, 34.0),    # SE Asia
@@ -375,12 +438,49 @@ def main() -> int:
         (-124.5, 48.0, 4.8, 7.5, 0.84, 34.0),    # Pacific Northwest Temperates
         (78.5, 19.0, 7.5, 6.0, 0.70, 34.0),      # Indian Deccan / Monsoon Forests
         (114.0, 28.0, 9.5, 6.5, 0.76, 34.0),     # South China
-    ]) * (0.70 + 0.30 * fbm_macro)
+    ])
+
+    desert_mask = np.empty((H, W), dtype=np.float32)
+    forest_mask = np.empty((H, W), dtype=np.float32)
+    w_lon_1d = np.linspace(-180.0, 180.0, W, endpoint=False, dtype=np.float64) + 180.0 / W
+    w_lat_1d = np.linspace(90.0, -90.0, H, endpoint=False, dtype=np.float64) - 90.0 / H
+    geo_lat_1d = np.empty(H, dtype=np.float32)
+    for y0 in range(0, H, 256):
+        y1 = min(H, y0 + 256)
+        w_lon_s, w_lat_s = np.meshgrid(w_lon_1d, w_lat_1d[y0:y1])
+        geo_lon_s, geo_lat_s = unwarp_lon_lat_np(w_lon_s, w_lat_s)
+        geo_lat_1d[y0:y1] = geo_lat_s[:, 0].astype(np.float32)
+
+        gx = np.mod(((geo_lon_s + 180.0) / 360.0) * W - 0.5, float(W))
+        gy = np.clip(((90.0 - geo_lat_s) / 180.0) * H - 0.5, 0.0, float(H - 1))
+        x0 = np.floor(gx).astype(np.int32)
+        y0_i = np.floor(gy).astype(np.int32)
+        fx = (gx - x0).astype(np.float32)
+        fy = (gy - y0_i).astype(np.float32)
+        x0w = x0 % W
+        x1w = (x0 + 1) % W
+        y0c = np.clip(y0_i, 0, H - 1)
+        y1c = np.clip(y0_i + 1, 0, H - 1)
+
+        d00 = desert_geo[y0c, x0w]
+        d10 = desert_geo[y0c, x1w]
+        d01 = desert_geo[y1c, x0w]
+        d11 = desert_geo[y1c, x1w]
+        desert_mask[y0:y1] = (d00 * (1.0 - fx) + d10 * fx) * (1.0 - fy) + (d01 * (1.0 - fx) + d11 * fx) * fy
+
+        f00 = forest_geo[y0c, x0w]
+        f10 = forest_geo[y0c, x1w]
+        f01 = forest_geo[y1c, x0w]
+        f11 = forest_geo[y1c, x1w]
+        forest_mask[y0:y1] = (f00 * (1.0 - fx) + f10 * fx) * (1.0 - fy) + (f01 * (1.0 - fx) + f11 * fx) * fy
+
+    del desert_geo, forest_geo
+    desert_mask *= (0.72 + 0.28 * fbm_macro)
+    forest_mask *= (0.70 + 0.30 * fbm_macro)
 
     mtn_relief, ridge_core, hill_core, mole_layer = build_mountain_relief(land_cov, fbm_detail)
 
-    y_idx = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
-    lat_grid = 90.0 - y_idx * 180.0
+    lat_grid = geo_lat_1d[:, None]
     abs_lat = np.abs(lat_grid)
 
     col_abyss = np.array([13.0, 36.0, 62.0], dtype=np.float32) / 255.0
@@ -486,8 +586,11 @@ def main() -> int:
         coords = geom.get("coordinates") or []
         lines = [coords] if gtype == "LineString" else (coords if gtype == "MultiLineString" else [])
         for line in lines:
-            pts = [lon_lat_to_px(pt[0], pt[1]) for pt in line]
-            if len(pts) >= 2:
+            line_w = _warp_ring_unwrapped(line, step_deg=1.0, closed=False)
+            if len(line_w) < 2:
+                continue
+            for sh in _antimeridian_shifts(line_w):
+                pts = [lon_lat_to_px(lon + sh, lat) for lon, lat in line_w]
                 rb_draw.line(pts, fill=(84, 134, 68, 128), width=w_bank)
                 rc_draw.line(pts, fill=(44, 118, 146, 225), width=w_core)
 

@@ -107,7 +107,12 @@ var _rng := RandomNumberGenerator.new()
 
 var _landmarks_root: Node3D
 var _ships_root: Node3D
+var _closeup_root: Node3D
 var _cloud_mms: Array[MultiMeshInstance3D] = []
+var _closeup_batches: Array[Dictionary] = []
+var _closeup_bloom: float = 0.0
+var _closeup_applied_bloom: float = -1.0
+var _closeup_count: int = 0
 var _mask_img: Image = null
 var _mask_w: int = 0
 var _mask_h: int = 0
@@ -321,11 +326,24 @@ func _load_mask_image() -> void:
 			_mask_h = im.get_height()
 
 
-func _sample_mask_pixel(lat_deg: float, lon_deg: float) -> Color:
+static func _geo_stylize(geo_lat: float, geo_lon: float) -> Vector2:
+	return GeographicLocator.stylize_lat_lon(geo_lat, geo_lon)
+
+
+static func _geo_angular_dist_deg(a: Vector2, b: Vector2) -> float:
+	var lat1 := deg_to_rad(clampf(a.x, -90.0, 90.0))
+	var lat2 := deg_to_rad(clampf(b.x, -90.0, 90.0))
+	var dlon := deg_to_rad(b.y - a.y)
+	var cos_ang := clampf(sin(lat1) * sin(lat2) + cos(lat1) * cos(lat2) * cos(dlon), -1.0, 1.0)
+	return rad_to_deg(acos(cos_ang))
+
+
+func _sample_mask_pixel(geo_lat: float, geo_lon: float) -> Color:
 	if _mask_img == null or _mask_w <= 0 or _mask_h <= 0:
 		return Color(1.0, 0.0, 0.0, 0.0)
-	var u := fposmod((lon_deg + 180.0) / 360.0, 1.0)
-	var v := clampf((90.0 - lat_deg) / 180.0, 0.002, 0.998)
+	var w_ll := _geo_stylize(geo_lat, geo_lon)
+	var u := fposmod((w_ll.y + 180.0) / 360.0, 1.0)
+	var v := clampf((90.0 - w_ll.x) / 180.0, 0.002, 0.998)
 	var px := clampi(int(round(u * float(_mask_w - 1))), 0, _mask_w - 1)
 	var py := clampi(int(round(v * float(_mask_h - 1))), 0, _mask_h - 1)
 	return _mask_img.get_pixel(px, py)
@@ -366,6 +384,10 @@ func setup(planet_radius: float = 27.0) -> void:
 		ch.queue_free()
 	_ships.clear()
 	_cloud_mms.clear()
+	_closeup_batches.clear()
+	_closeup_bloom = 0.0
+	_closeup_applied_bloom = -1.0
+	_closeup_count = 0
 	_landmark_count = 0
 	_mountain_count = 0
 	_tree_count = 0
@@ -384,12 +406,18 @@ func setup(planet_radius: float = 27.0) -> void:
 	_ships_root.name = "SailingCaravels3D"
 	add_child(_ships_root)
 
+	_closeup_root = Node3D.new()
+	_closeup_root.name = "ZoomCloseupDetails3D"
+	_closeup_root.visible = false
+	add_child(_closeup_root)
+
 	_build_hero_landmarks()
 	_build_mountain_ranges()
 	_build_continental_forests()
 	_build_desert_formations()
 	_build_sailing_ships()
 	_build_3d_cloud_puffs()
+	_build_closeup_details()
 
 
 func _apply_style_to_landmark(node: Node, primary_mat: Material, preserve_native_mats: bool = false, native_tint: Color = Color.WHITE) -> void:
@@ -744,15 +772,34 @@ func _build_sailing_ships() -> void:
 
 
 func set_unlocked_regions(unlocked: Dictionary) -> void:
+	var norm_unlocked := {
+		"antika": bool(unlocked.get("antika", false)),
+		"rim": bool(unlocked.get("rim", false)),
+		"stredovek": bool(unlocked.get("stredovek", false)),
+		"objavy": bool(unlocked.get("objavy", unlocked.get("pirati", false))),
+		"prohibicia": bool(unlocked.get("prohibicia", false)),
+	}
 	var sig_parts: PackedStringArray = []
-	for k in ["antika", "rim", "stredovek", "pirati", "prohibicia"]:
-		sig_parts.append("%s:%d" % [k, 1 if bool(unlocked.get(k, false)) else 0])
+	for k in ["antika", "rim", "stredovek", "objavy", "prohibicia"]:
+		sig_parts.append("%s:%d" % [k, 1 if bool(norm_unlocked.get(k, false)) else 0])
 	var new_sig := "|".join(sig_parts)
 	if new_sig == _cloud_unlock_sig and not _cloud_mms.is_empty():
 		return
-	_unlocked_regions = unlocked.duplicate()
+	_unlocked_regions = norm_unlocked
 	_cloud_unlock_sig = new_sig
 	_build_3d_cloud_puffs()
+
+
+func _is_clear_of_unlocked(lat_deg: float, lon_deg: float, unlocked_centers: Array[Vector2], min_deg: float = 9.0) -> bool:
+	var pt := Vector2(lat_deg, lon_deg)
+	var w_pt := _geo_stylize(lat_deg, lon_deg)
+	for uc in unlocked_centers:
+		if _geo_angular_dist_deg(pt, uc) < min_deg:
+			return false
+		var w_uc := _geo_stylize(uc.x, uc.y)
+		if _geo_angular_dist_deg(w_pt, w_uc) < maxf(8.5, min_deg - 0.4):
+			return false
+	return true
 
 
 func _build_3d_cloud_puffs() -> void:
@@ -763,92 +810,138 @@ func _build_3d_cloud_puffs() -> void:
 
 	var cloud_mat := ShaderMaterial.new()
 	cloud_mat.shader = VOLUMETRIC_CLOUD_SHADER
-	cloud_mat.set_shader_parameter("cloud_density", 0.92)
+	cloud_mat.set_shader_parameter("cloud_density", 0.94)
 	cloud_mat.set_shader_parameter("cloud_tint", Color(0.99, 0.97, 0.92))
 	cloud_mat.set_shader_parameter("shadow_tint", Color(0.42, 0.48, 0.60))
 	set_meta("cloud_3d_mat", cloud_mat)
 
-	# Locked campaign region centers + unvisited outer frontier zones
 	var region_centers := {
 		"antika": Vector2(26.8, 30.8),
 		"rim": Vector2(41.9, 12.5),
 		"stredovek": Vector2(50.1, 14.4),
-		"pirati": Vector2(21.5, -77.5),
+		"objavy": Vector2(18.5, -72.3),
 		"prohibicia": Vector2(41.9, -87.6),
 	}
 	var locked_zones: Array[Vector2] = []
-	for eid in region_centers.keys():
-		if not bool(_unlocked_regions.get(eid, false)):
-			locked_zones.append(region_centers[eid])
-	# Unvisited world frontiers (Americas, East Asia, Siberia, Southern Africa, Australia)
-	var frontier_zones: Array[Vector2] = [
-		Vector2(-14.0, -60.0), Vector2(52.0, -106.0), Vector2(36.0, 104.0),
-		Vector2(60.0, 96.0), Vector2(-24.0, 134.0), Vector2(-18.0, 24.0),
-		Vector2(22.0, 78.0), Vector2(40.0, 138.0),
-	]
-
 	var unlocked_centers: Array[Vector2] = []
 	for eid in region_centers.keys():
-		if bool(_unlocked_regions.get(eid, false)):
+		var is_open := bool(_unlocked_regions.get(eid, false))
+		if is_open:
 			unlocked_centers.append(region_centers[eid])
+		else:
+			locked_zones.append(region_centers[eid])
+	# Keep full Nile / Aegean / Western Europe / Italian corridor clear when corresponding acts are unlocked
+	if bool(_unlocked_regions.get("antika", false)):
+		unlocked_centers.append(Vector2(30.4, 30.8))
+		unlocked_centers.append(Vector2(38.0, 24.0))
+	if bool(_unlocked_regions.get("rim", false)):
+		unlocked_centers.append(Vector2(44.2, 11.8))
+	if bool(_unlocked_regions.get("stredovek", false)):
+		unlocked_centers.append(Vector2(48.5, 7.5))
 
-	var total_clouds := 0
-	var per_variant := 26
-	for v_idx in range(BLENDER_CLOUD_PATHS.size()):
-		var c_path := BLENDER_CLOUD_PATHS[v_idx]
-		var c_info := _build_combined_mesh(c_path, cloud_mat, true, true)
+	# Dense post-game frontier cloud banks: [clat, clon, rlat, rlon, count, alt_lo, alt_hi, w_lo, w_hi]
+	var frontier_banks := [
+		# Sub-Saharan, West, Sahel, Central, Horn & Southern Africa
+		[11.5, -3.5, 5.2, 12.5, 12, 1.10, 1.85, 1.95, 3.25],
+		[1.5, 22.0, 7.5, 12.0, 14, 1.10, 1.90, 2.05, 3.45],
+		[4.5, 41.5, 6.5, 8.0, 10, 1.15, 1.88, 1.90, 3.15],
+		[-20.0, 24.0, 9.8, 11.0, 12, 1.12, 1.85, 2.00, 3.35],
+		# Middle East, Persia & Central Asia
+		[24.5, 50.5, 8.8, 11.8, 14, 1.15, 1.92, 1.95, 3.25],
+		[43.5, 68.5, 8.0, 15.0, 14, 1.20, 1.98, 2.05, 3.35],
+		# South Asia, India, SE Asia & Maritime Archipelago
+		[19.0, 79.0, 9.2, 10.5, 14, 1.12, 1.88, 2.00, 3.35],
+		[6.0, 108.0, 12.5, 16.0, 16, 1.10, 1.90, 2.10, 3.45],
+		# East Asia & Siberia
+		[34.5, 116.0, 11.0, 20.0, 18, 1.18, 1.96, 2.05, 3.50],
+		[61.0, 84.0, 8.0, 24.0, 16, 1.22, 2.02, 2.10, 3.55],
+		[60.0, 136.0, 8.5, 24.0, 12, 1.22, 2.02, 2.10, 3.45],
+		# South America, Australia & Far North America
+		[-4.5, -61.0, 10.0, 15.0, 14, 1.12, 1.88, 2.00, 3.40],
+		[-28.0, -63.0, 13.5, 10.0, 10, 1.18, 1.90, 1.95, 3.25],
+		[-24.0, 134.0, 10.0, 18.0, 14, 1.15, 1.88, 2.00, 3.40],
+		[57.0, -112.0, 8.0, 28.0, 12, 1.22, 1.98, 2.05, 3.35],
+	]
+
+	var cld_rng := RandomNumberGenerator.new()
+	cld_rng.seed = 4096
+	var placements: Array[Dictionary] = []
+
+	for b in frontier_banks:
+		var clat := float(b[0])
+		var clon := float(b[1])
+		var rlat := float(b[2])
+		var rlon := float(b[3])
+		var cnt := int(b[4])
+		for _i in range(cnt):
+			for _try in range(8):
+				var lat := clampf(clat + cld_rng.randf_range(-rlat, rlat), -72.0, 74.0)
+				var lon := wrapf(clon + cld_rng.randf_range(-rlon, rlon), -180.0, 180.0)
+				if _is_clear_of_unlocked(lat, lon, unlocked_centers, 9.0):
+					placements.append({
+						"lat": lat,
+						"lon": lon,
+						"alt": cld_rng.randf_range(float(b[5]), float(b[6])),
+						"w": cld_rng.randf_range(float(b[7]), float(b[8])),
+						"yaw": cld_rng.randf_range(0.0, 360.0),
+					})
+					break
+
+	if not locked_zones.is_empty():
+		var locked_extra := mini(locked_zones.size() * 4, 14)
+		for li in range(locked_extra):
+			var lz := locked_zones[li % locked_zones.size()]
+			for _try in range(8):
+				var lat := clampf(lz.x + cld_rng.randf_range(-6.5, 6.5), -68.0, 68.0)
+				var lon := wrapf(lz.y + cld_rng.randf_range(-8.5, 8.5), -180.0, 180.0)
+				if _is_clear_of_unlocked(lat, lon, unlocked_centers, 9.0):
+					placements.append({
+						"lat": lat,
+						"lon": lon,
+						"alt": cld_rng.randf_range(1.22, 1.90),
+						"w": cld_rng.randf_range(1.85, 3.15),
+						"yaw": cld_rng.randf_range(0.0, 360.0),
+					})
+					break
+
+	var num_variants := BLENDER_CLOUD_PATHS.size()
+	var variant_buckets: Array = []
+	var variant_infos: Array = []
+	for v_idx in range(num_variants):
+		variant_buckets.append([] as Array[Transform3D])
+		variant_infos.append(_build_combined_mesh(BLENDER_CLOUD_PATHS[v_idx], cloud_mat, true, true))
+
+	for p_idx in range(placements.size()):
+		var v_idx := p_idx % num_variants
+		var c_info: Dictionary = variant_infos[v_idx] as Dictionary
 		if c_info.is_empty():
 			continue
-		var c_mesh := c_info["mesh"] as Mesh
 		var c_aabb: AABB = c_info["aabb"] as AABB
-		var raw_span := maxf(0.1, maxf(c_aabb.size.x, c_aabb.size.z))
+		# cloud_01..06.glb are authored with broad X/Y faces and Z thickness in [-1.0..0.06];
+		# lay them horizontally (+90 deg around local X) so the domed cap faces outward (+Y).
+		var raw_span := maxf(0.1, maxf(c_aabb.size.x, c_aabb.size.y))
+		var pl := placements[p_idx]
+		var target_w := float(pl["w"])
+		var norm_s := target_w / raw_span
+		var unit_n := GeographicLocator.lat_lon_to_vec3(float(pl["lat"]), float(pl["lon"]), 1.0).normalized()
+		var yaw_b := GeographicLocator.get_tangent_basis(unit_n).rotated(unit_n, deg_to_rad(float(pl["yaw"])))
+		var flat_b := yaw_b * Basis(Vector3.RIGHT, PI * 0.5)
+		var sc_vec := Vector3(norm_s * 1.18, norm_s * 1.08, norm_s * 0.78)
+		var pos := unit_n * (_planet_radius + float(pl["alt"]))
+		(variant_buckets[v_idx] as Array[Transform3D]).append(Transform3D(flat_b.scaled_local(sc_vec), pos))
 
-		var xforms: Array[Transform3D] = []
-		for c_i in range(per_variant):
-			var lat := 0.0
-			var lon := 0.0
-			if not locked_zones.is_empty() and c_i < 12:
-				var lz := locked_zones[(c_i + v_idx) % locked_zones.size()]
-				lat = clampf(lz.x + _rng.randf_range(-7.5, 7.5), -68.0, 68.0)
-				lon = wrapf(lz.y + _rng.randf_range(-9.5, 9.5), -180.0, 180.0)
-			elif c_i < 20:
-				var fz := frontier_zones[(c_i + v_idx) % frontier_zones.size()]
-				lat = clampf(fz.x + _rng.randf_range(-14.0, 14.0), -68.0, 68.0)
-				lon = wrapf(fz.y + _rng.randf_range(-18.0, 18.0), -180.0, 180.0)
-			else:
-				for _try in range(8):
-					lat = _rng.randf_range(-58.0, 58.0)
-					lon = _rng.randf_range(-180.0, 180.0)
-					var clear_ok := true
-					for uc in unlocked_centers:
-						if Vector2(lat - uc.x, lon - uc.y).length() < 9.5:
-							clear_ok = false
-							break
-					if clear_ok:
-						break
-			# Keep unlocked campaign regions unobstructed
-			var too_close_to_unlocked := false
-			for uc in unlocked_centers:
-				if Vector2(lat - uc.x, lon - uc.y).length() < 7.5:
-					too_close_to_unlocked = true
-					break
-			if too_close_to_unlocked:
-				continue
-
-			var alt := _rng.randf_range(1.25, 1.85)
-			var target_w := _rng.randf_range(1.45, 2.85)
-			var norm_s := target_w / raw_span
-			var base_sink := -c_aabb.position.y * norm_s * 0.45
-			xforms.append(_place_on_globe(lat, lon, alt + base_sink, Vector3(norm_s * 1.18, norm_s * 0.72, norm_s * 1.05), _rng.randf_range(0.0, 360.0)))
-
-		if xforms.is_empty():
+	var total_clouds := 0
+	for v_idx in range(num_variants):
+		var c_info: Dictionary = variant_infos[v_idx] as Dictionary
+		var xfs: Array[Transform3D] = variant_buckets[v_idx] as Array[Transform3D]
+		if c_info.is_empty() or xfs.is_empty():
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.instance_count = xforms.size()
-		mm.mesh = c_mesh
-		for i in range(xforms.size()):
-			mm.set_instance_transform(i, xforms[i])
+		mm.instance_count = xfs.size()
+		mm.mesh = c_info["mesh"] as Mesh
+		for i in range(xfs.size()):
+			mm.set_instance_transform(i, xfs[i])
 
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "VolumetricBlenderClouds3D_MM_%d" % v_idx
@@ -857,9 +950,184 @@ func _build_3d_cloud_puffs() -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mmi)
 		_cloud_mms.append(mmi)
-		total_clouds += xforms.size()
+		total_clouds += xfs.size()
 
 	_cloud_puff_count = total_clouds
+
+
+func _build_closeup_details() -> void:
+	if not is_instance_valid(_closeup_root):
+		return
+	var c_rng := RandomNumberGenerator.new()
+	c_rng.seed = 2026
+
+	var foliage_m := _mats["foliage"] as Material
+	var stone_m := _mats["stone"] as Material
+	var terra_m := _mats["terracotta"] as Material
+	var rock_m := _mats["mtn_rock"] as Material
+	var lime_m := _mats["limestone_egypt"] as Material
+
+	var defs := {
+		"broad_a": {"path": DIORAMA_DIR + "globe_forest_broadleaf_dense_a.glb", "mat": foliage_m, "tinted": true, "sink": 0.032},
+		"broad_b": {"path": DIORAMA_DIR + "globe_forest_broadleaf_dense_b.glb", "mat": foliage_m, "tinted": true, "sink": 0.032},
+		"pine_a": {"path": DIORAMA_DIR + "globe_forest_conifer_alpine_a.glb", "mat": foliage_m, "tinted": true, "sink": 0.032},
+		"med": {"path": DIORAMA_DIR + "globe_forest_mediterranean_grove.glb", "mat": foliage_m, "tinted": true, "sink": 0.030},
+		"palm": {"path": DIORAMA_DIR + "globe_forest_palm_oasis.glb", "mat": foliage_m, "tinted": true, "sink": 0.028},
+		"oasis": {"path": DIORAMA_DIR + "globe_desert_oasis_palms.glb", "mat": _mats["sand_pale"] as Material, "tinted": false, "sink": 0.040},
+		"windmill": {"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "mat": terra_m, "tinted": false, "sink": 0.038},
+		"watchtower": {"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "mat": stone_m, "tinted": false, "sink": 0.038},
+		"town": {"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "mat": terra_m, "tinted": false, "sink": 0.038},
+		"villa": {"path": ENVKIT_DIR + "env_rome_villa.glb", "mat": terra_m, "tinted": false, "sink": 0.035},
+		"egypt_vil": {"path": ENVKIT_DIR + "env_egypt_village.glb", "mat": lime_m, "tinted": false, "sink": 0.036},
+		"spire": {"path": DIORAMA_DIR + "globe_mtn_alpine_spire.glb", "mat": rock_m, "tinted": false, "sink": 0.072},
+		"massif": {"path": DIORAMA_DIR + "globe_mtn_ridge_massif.glb", "mat": rock_m, "tinted": false, "sink": 0.072},
+	}
+
+	var infos := {}
+	var items_by_k := {}
+	var cols_by_k := {}
+	for k in defs.keys():
+		var d: Dictionary = defs[k] as Dictionary
+		infos[k] = _build_combined_mesh(str(d["path"]), d["mat"] as Material)
+		items_by_k[k] = [] as Array[Dictionary]
+		cols_by_k[k] = [] as Array[Color]
+
+	# [clat, clon, rlat, rlon, count, kinds, h_lo, h_hi, xz_lo, xz_hi, min_lm_deg]
+	var zones := [
+		# Extra European & Alpine Forest Groves
+		[49.8, 14.8, 2.0, 3.0, 48, ["broad_a", "broad_b", "pine_a"], 0.115, 0.165, 0.92, 1.15, 0.85],
+		[47.8, 10.6, 2.2, 3.8, 52, ["pine_a", "broad_a", "broad_b"], 0.120, 0.175, 0.92, 1.16, 0.85],
+		[47.8, 3.6, 2.8, 4.2, 42, ["broad_a", "broad_b"], 0.115, 0.160, 0.92, 1.14, 0.85],
+		[48.4, 20.8, 2.2, 3.8, 42, ["broad_b", "pine_a"], 0.115, 0.165, 0.92, 1.15, 0.85],
+		# Italian, Dalmatian & Aegean Mediterranean Groves
+		[42.8, 12.2, 2.8, 2.2, 36, ["med", "broad_a"], 0.110, 0.155, 0.92, 1.14, 0.80],
+		[39.0, 21.8, 2.2, 3.2, 26, ["med"], 0.105, 0.148, 0.92, 1.12, 0.80],
+		# Extra Nile Palm Clusters & Western Desert Oases
+		[28.6, 31.2, 3.2, 0.9, 36, ["palm"], 0.115, 0.162, 0.92, 1.15, 0.72],
+		[27.2, 27.6, 2.6, 2.4, 18, ["oasis", "palm"], 0.125, 0.175, 0.96, 1.18, 0.80],
+		# Medieval Hamlets, Windmills, Watchtowers, Roman Villas & Nile Villages
+		[49.8, 11.2, 3.2, 8.8, 18, ["windmill"], 0.17, 0.24, 0.96, 1.08, 0.95],
+		[47.6, 15.2, 2.8, 8.5, 16, ["watchtower"], 0.16, 0.23, 0.96, 1.06, 0.95],
+		[48.8, 11.0, 3.4, 9.6, 14, ["town"], 0.18, 0.24, 0.98, 1.08, 1.05],
+		[42.6, 12.2, 3.4, 3.2, 18, ["villa"], 0.15, 0.21, 0.98, 1.08, 0.82],
+		[27.8, 31.3, 3.4, 0.8, 16, ["egypt_vil"], 0.16, 0.22, 0.98, 1.08, 0.75],
+		# Extra Alpine Spires & Foothill Massifs (Alps, Apennines, Carpathians, Pyrenees)
+		[46.1, 10.8, 1.4, 4.4, 38, ["spire", "massif"], 0.21, 0.30, 1.08, 1.32, 0.95],
+		[47.2, 22.0, 2.0, 3.4, 22, ["spire", "massif"], 0.19, 0.27, 1.08, 1.28, 0.95],
+		[42.8, 1.0, 0.8, 2.4, 14, ["spire", "massif"], 0.18, 0.25, 1.08, 1.26, 0.95],
+		[42.6, 13.4, 2.2, 1.2, 14, ["massif", "spire"], 0.17, 0.24, 1.08, 1.25, 0.85],
+	]
+
+	for z in zones:
+		var clat := float(z[0])
+		var clon := float(z[1])
+		var rlat := float(z[2])
+		var rlon := float(z[3])
+		var cnt := int(z[4])
+		var kinds: Array = z[5] as Array
+		var min_lm := float(z[10])
+		for i in range(cnt):
+			var lat := clat
+			var lon := clon
+			var ok := false
+			for _try in range(7):
+				lat = clat + c_rng.randf_range(-rlat, rlat)
+				lon = clon + c_rng.randf_range(-rlon, rlon)
+				if (_mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.56) and not _is_near_landmark(lat, lon, min_lm):
+					ok = true
+					break
+			if not ok:
+				continue
+			var k: String = str(kinds[(i + c_rng.randi_range(0, kinds.size() - 1)) % kinds.size()])
+			var info: Dictionary = infos.get(k, {}) as Dictionary
+			if info.is_empty():
+				continue
+			var d_spec: Dictionary = defs[k] as Dictionary
+			var aabb: AABB = info["aabb"] as AABB
+			var raw_h := maxf(0.1, aabb.size.y)
+			var target_h := c_rng.randf_range(float(z[6]), float(z[7]))
+			var norm_s := target_h / raw_h
+			var xz_s := norm_s * c_rng.randf_range(float(z[8]), float(z[9]))
+			var base_sink := -aabb.position.y * norm_s * 0.65
+			var t_alt := maxf(0.05, _sample_terrain_altitude(lat, lon))
+			var unit_n := GeographicLocator.lat_lon_to_vec3(lat, lon, 1.0).normalized()
+			var rot_b := GeographicLocator.get_tangent_basis(unit_n).rotated(unit_n, deg_to_rad(c_rng.randf_range(0.0, 360.0)))
+			var radial_off := t_alt - float(d_spec["sink"]) + base_sink
+			var pos := unit_n * (_planet_radius + radial_off)
+			(items_by_k[k] as Array[Dictionary]).append({
+				"pos": pos,
+				"basis": rot_b,
+				"scale": Vector3(xz_s, norm_s, xz_s),
+				"normal": unit_n,
+				"rise": target_h * 0.65,
+				"stagger": c_rng.randf_range(0.0, 0.35),
+			})
+			if bool(d_spec.get("tinted", false)):
+				(cols_by_k[k] as Array[Color]).append(Color(
+					c_rng.randf_range(0.84, 1.08),
+					c_rng.randf_range(0.88, 1.06),
+					c_rng.randf_range(0.76, 0.98)
+				))
+
+	var total_closeup := 0
+	for k in defs.keys():
+		var info: Dictionary = infos.get(k, {}) as Dictionary
+		var items: Array[Dictionary] = items_by_k[k] as Array[Dictionary]
+		if info.is_empty() or items.is_empty():
+			continue
+		var cols: Array[Color] = cols_by_k[k] as Array[Color]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		if cols.size() == items.size():
+			mm.use_colors = true
+		mm.instance_count = items.size()
+		mm.mesh = info["mesh"] as Mesh
+		for i in range(items.size()):
+			var it := items[i]
+			mm.set_instance_transform(i, Transform3D((it["basis"] as Basis).scaled_local(Vector3.ONE * 0.001), it["pos"] as Vector3))
+			if cols.size() == items.size():
+				mm.set_instance_color(i, cols[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "CloseupDetail_%s_MM" % k
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_closeup_root.add_child(mmi)
+		_closeup_batches.append({"mmi": mmi, "items": items})
+		total_closeup += items.size()
+
+	_closeup_count = total_closeup
+	update_zoom_detail(48.0)
+
+
+func update_zoom_detail(cam_dist: float) -> void:
+	var bloom := clampf((54.0 - cam_dist) / (54.0 - 31.0), 0.0, 1.0)
+	bloom = bloom * bloom * (3.0 - 2.0 * bloom)
+	_closeup_bloom = bloom
+	if not is_instance_valid(_closeup_root):
+		return
+	_closeup_root.visible = bloom > 0.02
+	if not _closeup_root.visible:
+		return
+	if absf(bloom - _closeup_applied_bloom) < 0.005:
+		return
+	_closeup_applied_bloom = bloom
+	for batch in _closeup_batches:
+		var mmi := batch["mmi"] as MultiMeshInstance3D
+		if not is_instance_valid(mmi) or mmi.multimesh == null:
+			continue
+		var mm := mmi.multimesh
+		var items: Array = batch["items"] as Array
+		for i in range(items.size()):
+			var it: Dictionary = items[i] as Dictionary
+			var stag: float = float(it["stagger"])
+			var lb := clampf((bloom - stag) / maxf(0.15, 1.0 - stag), 0.0, 1.0)
+			lb = lb * lb * (3.0 - 2.0 * lb)
+			var sc_f := maxf(0.001, lb)
+			var t_sc: Vector3 = (it["scale"] as Vector3) * sc_f
+			var b: Basis = (it["basis"] as Basis).scaled_local(t_sc)
+			var n_dir: Vector3 = it["normal"] as Vector3
+			var p: Vector3 = (it["pos"] as Vector3) - n_dir * (float(it["rise"]) * (1.0 - lb))
+			mm.set_instance_transform(i, Transform3D(b, p))
 
 
 func update_atmosphere(time_sec: float, sun_dir: Vector3, norm_alt: float) -> void:
@@ -914,4 +1182,6 @@ func get_diorama_telemetry() -> Dictionary:
 		"mesas": _mesa_count,
 		"ships": _ship_count,
 		"cloud_puffs_3d": _cloud_puff_count,
+		"closeup_props": _closeup_count,
+		"closeup_bloom": _closeup_bloom,
 	}

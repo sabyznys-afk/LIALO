@@ -1,7 +1,18 @@
 class_name GeographicLocator
 extends RefCounted
 ## Pure spherical geographic math and extensible region coordinate registry
-## for LIALO's 3D Global World Globe (Y-up sphere, Prime Meridian at +Z).
+## for LIALO's 3D Global World Globe (Y-up sphere, Prime Meridian at +Z),
+## with bijective Europe-expanding stylized cartographic projection.
+
+const WARP_LON_C: float = 14.0
+const WARP_LAT_N: int = 721
+const WARP_LAT_STEP: float = 0.25
+const WARP_LON_N: int = 721
+const WARP_LON_STEP: float = 0.5
+
+static var _warp_tables_ready: bool = false
+static var _w_lat_table: PackedFloat64Array = PackedFloat64Array()
+static var _f_lon_table: PackedFloat64Array = PackedFloat64Array()
 
 static var REGION_GEO_SPECS: Dictionary = {
 	"antika": {
@@ -82,11 +93,130 @@ static var REGION_GEO_SPECS: Dictionary = {
 }
 
 
-## Converts geographic latitude/longitude (degrees) to a 3D point on a Y-up sphere.
+static func _ensure_warp_tables() -> void:
+	if _warp_tables_ready:
+		return
+	_w_lat_table.resize(WARP_LAT_N)
+	var rho_lat := PackedFloat64Array()
+	rho_lat.resize(WARP_LAT_N)
+	for i in range(WARP_LAT_N):
+		var y: float = -90.0 + float(i) * WARP_LAT_STEP
+		var a: float = (y - 48.0) / 15.0
+		var b: float = (y - 2.0) / 22.0
+		rho_lat[i] = 1.0 + 0.95 * exp(-a * a) - 0.44 * exp(-b * b)
+	var cum_lat := PackedFloat64Array()
+	cum_lat.resize(WARP_LAT_N)
+	cum_lat[0] = 0.0
+	for i in range(1, WARP_LAT_N):
+		cum_lat[i] = cum_lat[i - 1] + 0.5 * (rho_lat[i - 1] + rho_lat[i]) * WARP_LAT_STEP
+	var total_lat: float = cum_lat[WARP_LAT_N - 1]
+	for i in range(WARP_LAT_N):
+		_w_lat_table[i] = -90.0 + 180.0 * (cum_lat[i] / total_lat)
+	_w_lat_table[0] = -90.0
+	_w_lat_table[WARP_LAT_N - 1] = 90.0
+
+	_f_lon_table.resize(WARP_LON_N)
+	var rho_lon := PackedFloat64Array()
+	rho_lon.resize(WARP_LON_N)
+	for i in range(WARP_LON_N):
+		var dx: float = -180.0 + float(i) * WARP_LON_STEP
+		var a: float = dx / 26.0
+		var b: float = (absf(dx) - 105.0) / 45.0
+		rho_lon[i] = 1.0 + 0.88 * exp(-a * a) - 0.25 * exp(-b * b)
+	var cum_lon := PackedFloat64Array()
+	cum_lon.resize(WARP_LON_N)
+	cum_lon[0] = 0.0
+	for i in range(1, WARP_LON_N):
+		cum_lon[i] = cum_lon[i - 1] + 0.5 * (rho_lon[i - 1] + rho_lon[i]) * WARP_LON_STEP
+	var total_lon: float = cum_lon[WARP_LON_N - 1]
+	for i in range(WARP_LON_N):
+		_f_lon_table[i] = -180.0 + 360.0 * (cum_lon[i] / total_lon)
+	_f_lon_table[0] = -180.0
+	_f_lon_table[360] = 0.0
+	_f_lon_table[WARP_LON_N - 1] = 180.0
+	_warp_tables_ready = true
+
+
+static func _wrap_180(deg: float) -> float:
+	return fposmod(deg + 180.0, 360.0) - 180.0
+
+
+static func _warp_lat(geo_lat: float) -> float:
+	_ensure_warp_tables()
+	var c_lat: float = clampf(geo_lat, -90.0, 90.0)
+	var pos: float = (c_lat + 90.0) / WARP_LAT_STEP
+	var i0: int = clampi(int(floor(pos)), 0, WARP_LAT_N - 2)
+	var t: float = pos - float(i0)
+	var v0: float = _w_lat_table[i0]
+	return v0 + (_w_lat_table[i0 + 1] - v0) * t
+
+
+static func _unwarp_lat(w_lat: float) -> float:
+	_ensure_warp_tables()
+	var c_w: float = clampf(w_lat, -90.0, 90.0)
+	var lo: int = 0
+	var hi: int = WARP_LAT_N - 1
+	while lo + 1 < hi:
+		var mid: int = (lo + hi) >> 1
+		if _w_lat_table[mid] <= c_w:
+			lo = mid
+		else:
+			hi = mid
+	var v0: float = _w_lat_table[lo]
+	var denom: float = _w_lat_table[lo + 1] - v0
+	var t: float = (c_w - v0) / denom if denom > 1e-12 else 0.0
+	return -90.0 + (float(lo) + t) * WARP_LAT_STEP
+
+
+static func _eval_f_lon(dlon: float) -> float:
+	_ensure_warp_tables()
+	var c_d: float = clampf(dlon, -180.0, 180.0)
+	var pos: float = (c_d + 180.0) / WARP_LON_STEP
+	var i0: int = clampi(int(floor(pos)), 0, WARP_LON_N - 2)
+	var t: float = pos - float(i0)
+	var v0: float = _f_lon_table[i0]
+	return v0 + (_f_lon_table[i0 + 1] - v0) * t
+
+
+## Warps real geographic (geo_lat, geo_lon) to stylized sphere-angle Vector2(w_lat, w_lon).
+static func stylize_lat_lon(geo_lat: float, geo_lon: float) -> Vector2:
+	var c_lat: float = clampf(geo_lat, -90.0, 90.0)
+	var w_lat: float = _warp_lat(c_lat)
+	var dlon: float = _wrap_180(geo_lon - WARP_LON_C)
+	var eu_arg: float = (c_lat - 48.0) / 30.0
+	var eu_w: float = exp(-eu_arg * eu_arg)
+	var blend: float = 0.18 + 0.82 * eu_w
+	var w_dlon: float = dlon + (_eval_f_lon(dlon) - dlon) * blend
+	var w_lon: float = _wrap_180(WARP_LON_C + w_dlon)
+	return Vector2(w_lat, w_lon)
+
+
+## Inverts stylized sphere-angle (w_lat, w_lon) back to real geographic Vector2(geo_lat, geo_lon).
+static func unstylize_lat_lon(w_lat: float, w_lon: float) -> Vector2:
+	var geo_lat: float = _unwarp_lat(w_lat)
+	var eu_arg: float = (geo_lat - 48.0) / 30.0
+	var eu_w: float = exp(-eu_arg * eu_arg)
+	var blend: float = 0.18 + 0.82 * eu_w
+	var target: float = _wrap_180(w_lon - WARP_LON_C)
+	var lo: float = -180.0
+	var hi: float = 180.0
+	for _i in range(22):
+		var mid: float = 0.5 * (lo + hi)
+		var val: float = mid + (_eval_f_lon(mid) - mid) * blend
+		if val < target:
+			lo = mid
+		else:
+			hi = mid
+	var dlon: float = 0.5 * (lo + hi)
+	var geo_lon: float = _wrap_180(WARP_LON_C + dlon)
+	return Vector2(geo_lat, geo_lon)
+
+
+## Converts sphere-angle coordinates (w_lat, w_lon) in degrees directly to a 3D point on a Y-up sphere.
 ## North Pole = +Y, Prime Meridian (0 deg) = +Z, East (+90 deg) = +X.
-static func lat_lon_to_vec3(lat_deg: float, lon_deg: float, radius: float = 1.0) -> Vector3:
-	var lat_rad := deg_to_rad(clampf(lat_deg, -90.0, 90.0))
-	var lon_rad := deg_to_rad(lon_deg)
+static func sphere_angles_to_vec3(w_lat: float, w_lon: float, radius: float = 1.0) -> Vector3:
+	var lat_rad := deg_to_rad(clampf(w_lat, -90.0, 90.0))
+	var lon_rad := deg_to_rad(w_lon)
 	var cos_lat := cos(lat_rad)
 	return Vector3(
 		cos_lat * sin(lon_rad),
@@ -95,14 +225,20 @@ static func lat_lon_to_vec3(lat_deg: float, lon_deg: float, radius: float = 1.0)
 	) * radius
 
 
-## Converts a 3D position on or near a Y-up sphere back to Vector2(lat_deg, lon_deg).
+## Converts real geographic latitude/longitude (degrees) to a 3D point on the stylized Y-up sphere.
+static func lat_lon_to_vec3(lat_deg: float, lon_deg: float, radius: float = 1.0) -> Vector3:
+	var w := stylize_lat_lon(lat_deg, lon_deg)
+	return sphere_angles_to_vec3(w.x, w.y, radius)
+
+
+## Converts a 3D position on or near the stylized Y-up sphere back to real geographic Vector2(lat_deg, lon_deg).
 static func vec3_to_lat_lon(v: Vector3) -> Vector2:
 	if v.length_squared() <= 1e-10:
 		return Vector2.ZERO
 	var n := v.normalized()
-	var lat_deg := rad_to_deg(asin(clampf(n.y, -1.0, 1.0)))
-	var lon_deg := rad_to_deg(atan2(n.x, n.z))
-	return Vector2(lat_deg, lon_deg)
+	var w_lat := rad_to_deg(asin(clampf(n.y, -1.0, 1.0)))
+	var w_lon := rad_to_deg(atan2(n.x, n.z))
+	return unstylize_lat_lon(w_lat, w_lon)
 
 
 ## Returns an orthonormal tangent Basis at a surface normal (Y = outward normal, X = East, Z = South).
@@ -120,8 +256,8 @@ static func get_tangent_basis(normal: Vector3) -> Basis:
 
 ## Great-circle angular distance in radians between two Vector2(lat_deg, lon_deg) points.
 static func great_circle_distance_rad(a_lat_lon: Vector2, b_lat_lon: Vector2) -> float:
-	var va := lat_lon_to_vec3(a_lat_lon.x, a_lat_lon.y, 1.0)
-	var vb := lat_lon_to_vec3(b_lat_lon.x, b_lat_lon.y, 1.0)
+	var va := sphere_angles_to_vec3(a_lat_lon.x, a_lat_lon.y, 1.0)
+	var vb := sphere_angles_to_vec3(b_lat_lon.x, b_lat_lon.y, 1.0)
 	return acos(clampf(va.dot(vb), -1.0, 1.0))
 
 

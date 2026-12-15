@@ -24,6 +24,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from geo_stylized_warp import unwarp_lon_lat_np, warp_lon_lat, warp_lon_lat_np, wrap_180
+
 ROOT = Path(__file__).resolve().parents[1]
 CACHE_DIR = ROOT / "tools" / ".cache_ne"
 OUT_DIR = ROOT / "assets" / "maps" / "planet_lod"
@@ -149,6 +152,80 @@ def load_geojson(key: str) -> dict:
 
 def global_lon_lat_to_px(lon: float, lat: float, w: int = LUT_W, h: int = LUT_H) -> tuple[float, float]:
     return (((lon + 180.0) / 360.0) * w, ((90.0 - lat) / 180.0) * h)
+
+
+def _subdivide_geo_pts(pts: list, step_deg: float = 1.0, closed: bool = False) -> list[tuple[float, float]]:
+    if not pts:
+        return []
+    out: list[tuple[float, float]] = [(float(pts[0][0]), float(pts[0][1]))]
+    n = len(pts)
+    limit = n if closed else n - 1
+    for i in range(limit):
+        x0, y0 = float(pts[i][0]), float(pts[i][1])
+        nxt = pts[(i + 1) % n]
+        x1, y1 = float(nxt[0]), float(nxt[1])
+        dx = x1 - x0
+        dy = y1 - y0
+        span = max(abs(dx), abs(dy))
+        if span > step_deg and span < 180.0:
+            segs = max(2, int(math.ceil(span / step_deg)))
+            for s in range(1, segs):
+                t = float(s) / float(segs)
+                out.append((x0 + dx * t, y0 + dy * t))
+        if i + 1 < n:
+            out.append((x1, y1))
+    return out
+
+
+def _warp_ring_unwrapped(coords: list, step_deg: float = 1.0, closed: bool = True) -> list[tuple[float, float]]:
+    sub = _subdivide_geo_pts(coords, step_deg=step_deg, closed=closed)
+    if not sub:
+        return []
+    w_pts = [warp_lon_lat(lon, lat) for lon, lat in sub]
+    unwrapped: list[tuple[float, float]] = [(w_pts[0][0], w_pts[0][1])]
+    for i in range(1, len(w_pts)):
+        prev_u = unwrapped[-1][0]
+        step = wrap_180(w_pts[i][0] - w_pts[i - 1][0])
+        unwrapped.append((prev_u + step, w_pts[i][1]))
+    return unwrapped
+
+
+def _antimeridian_shifts(unwrapped_pts: list[tuple[float, float]], min_lon: float = -180.0, max_lon: float = 180.0) -> list[float]:
+    if not unwrapped_pts:
+        return [0.0]
+    xs = [p[0] for p in unwrapped_pts]
+    min_x, max_x = min(xs), max(xs)
+    shifts: list[float] = []
+    for sh in (-360.0, 0.0, 360.0):
+        if max_x + sh >= min_lon and min_x + sh <= max_lon:
+            shifts.append(sh)
+    return shifts if shifts else [0.0]
+
+
+def _compute_warped_tile_bounds(tile_cfg: dict) -> dict:
+    gx0 = float(tile_cfg["lon_min"])
+    gy0 = float(tile_cfg["lat_min"])
+    gx1 = float(tile_cfg["lon_max"])
+    gy1 = float(tile_cfg["lat_max"])
+    xs, ys = np.meshgrid(np.linspace(gx0, gx1, 49), np.linspace(gy0, gy1, 49))
+    wx, wy = warp_lon_lat_np(xs, ys)
+    wcx, wcy = warp_lon_lat(float(tile_cfg["center_lon"]), float(tile_cfg["center_lat"]))
+    return {
+        "id": tile_cfg["id"],
+        "era_id": tile_cfg["era_id"],
+        "lon_min": round(float(np.min(wx)), 4),
+        "lat_min": round(float(np.min(wy)), 4),
+        "lon_max": round(float(np.max(wx)), 4),
+        "lat_max": round(float(np.max(wy)), 4),
+        "center_lat": round(wcy, 4),
+        "center_lon": round(wcx, 4),
+        "geo_lon_min": gx0,
+        "geo_lat_min": gy0,
+        "geo_lon_max": gx1,
+        "geo_lat_max": gy1,
+        "geo_center_lat": float(tile_cfg["center_lat"]),
+        "geo_center_lon": float(tile_cfg["center_lon"]),
+    }
 
 
 def tile_lon_lat_to_px(
@@ -279,11 +356,14 @@ def build_country_lut_and_catalog(countries_geo: dict) -> tuple[dict, np.ndarray
         props = feat.get("properties") or {}
         geom = feat.get("geometry") or {}
         area, clat_lon_x, clat_y, bbox = _country_geometry_stats(geom)
+        w_clon, w_clat = warp_lon_lat(clat_lon_x, clat_y)
         records.append({
             "iso_a3": iso_a3,
             "name": str(props.get("NAME") or props.get("ADMIN") or iso_a3),
             "centroid_lon": clat_lon_x,
             "centroid_lat": clat_y,
+            "warped_lon": round(w_clon, 4),
+            "warped_lat": round(w_clat, 4),
             "bbox": bbox,
             "era_id": ERA_BY_ISO.get(iso_a3, ""),
             "area": area,
@@ -303,11 +383,15 @@ def build_country_lut_and_catalog(countries_geo: dict) -> tuple[dict, np.ndarray
         cid = rec["id"]
         polys = _iter_feature_polygons(rec["geom"])
         for poly in polys:
-            outer_pts = [global_lon_lat_to_px(p[0], p[1], LUT_W, LUT_H) for p in poly[0]]
-            if len(outer_pts) < 3:
+            outer_u = _warp_ring_unwrapped(poly[0], step_deg=1.0, closed=True)
+            if len(outer_u) < 3:
                 continue
-            if len(poly) == 1:
-                # Fast path without holes: draw on small bbox slice or full mask
+            holes_u = [
+                hu for hu in (_warp_ring_unwrapped(hole, step_deg=1.0, closed=True) for hole in poly[1:])
+                if len(hu) >= 3
+            ]
+            for sh in _antimeridian_shifts(outer_u):
+                outer_pts = [global_lon_lat_to_px(lon + sh, lat, LUT_W, LUT_H) for lon, lat in outer_u]
                 xs = [p[0] for p in outer_pts]
                 ys = [p[1] for p in outer_pts]
                 x0 = max(0, int(math.floor(min(xs))) - 1)
@@ -319,30 +403,14 @@ def build_country_lut_and_catalog(countries_geo: dict) -> tuple[dict, np.ndarray
                 local_img = Image.new("L", (x1 - x0, y1 - y0), 0)
                 local_draw = ImageDraw.Draw(local_img)
                 local_draw.polygon([(px - x0, py - y0) for px, py in outer_pts], fill=255)
-                mask = np.asarray(local_img, dtype=np.uint8) > 0
-                id_buf[y0:y1, x0:x1][mask] = cid
-            else:
-                # Hole-safe bbox rasterization so enclaves drawn later/earlier stay intact
-                all_pts = outer_pts + [
-                    global_lon_lat_to_px(p[0], p[1], LUT_W, LUT_H)
-                    for hole in poly[1:]
-                    for p in hole
-                ]
-                xs = [p[0] for p in all_pts]
-                ys = [p[1] for p in all_pts]
-                x0 = max(0, int(math.floor(min(xs))) - 1)
-                x1 = min(LUT_W, int(math.ceil(max(xs))) + 2)
-                y0 = max(0, int(math.floor(min(ys))) - 1)
-                y1 = min(LUT_H, int(math.ceil(max(ys))) + 2)
-                if x1 <= x0 or y1 <= y0:
-                    continue
-                local_img = Image.new("L", (x1 - x0, y1 - y0), 0)
-                local_draw = ImageDraw.Draw(local_img)
-                local_draw.polygon([(px - x0, py - y0) for px, py in outer_pts], fill=255)
-                for hole in poly[1:]:
-                    hpts = [(px - x0, py - y0) for px, py in (global_lon_lat_to_px(p[0], p[1], LUT_W, LUT_H) for p in hole)]
-                    if len(hpts) >= 3:
-                        local_draw.polygon(hpts, fill=0)
+                for hole_u in holes_u:
+                    for h_sh in _antimeridian_shifts(hole_u):
+                        hpts = [
+                            (px - x0, py - y0)
+                            for px, py in (global_lon_lat_to_px(lon + h_sh, lat, LUT_W, LUT_H) for lon, lat in hole_u)
+                        ]
+                        if len(hpts) >= 3:
+                            local_draw.polygon(hpts, fill=0)
                 mask = np.asarray(local_img, dtype=np.uint8) > 0
                 id_buf[y0:y1, x0:x1][mask] = cid
 
@@ -385,6 +453,8 @@ def build_country_lut_and_catalog(countries_geo: dict) -> tuple[dict, np.ndarray
             "name": rec["name"],
             "centroid_lat": rec["centroid_lat"],
             "centroid_lon": rec["centroid_lon"],
+            "warped_lat": rec["warped_lat"],
+            "warped_lon": rec["warped_lon"],
             "bbox": rec["bbox"],
             "era_id": rec["era_id"],
         }
@@ -597,31 +667,43 @@ def build_regional_lod_tile(
     rivers_geo: dict,
     countries_geo: dict,
 ) -> None:
-    tid = tile_cfg["id"]
-    lon_min = float(tile_cfg["lon_min"])
-    lat_min = float(tile_cfg["lat_min"])
-    lon_max = float(tile_cfg["lon_max"])
-    lat_max = float(tile_cfg["lat_max"])
-    era_id = tile_cfg["era_id"]
+    wb = _compute_warped_tile_bounds(tile_cfg)
+    tid = wb["id"]
+    lon_min = wb["lon_min"]
+    lat_min = wb["lat_min"]
+    lon_max = wb["lon_max"]
+    lat_max = wb["lat_max"]
+    geo_lon_min = wb["geo_lon_min"]
+    geo_lat_min = wb["geo_lat_min"]
+    geo_lon_max = wb["geo_lon_max"]
+    geo_lat_max = wb["geo_lat_max"]
+    era_id = wb["era_id"]
 
     sw, sh = TILE_SIZE * TILE_SS, TILE_SIZE * TILE_SS
     px_per_deg_x = TILE_SIZE / (lon_max - lon_min)
     px_per_deg_y = TILE_SIZE / (lat_max - lat_min)
-    px_per_deg = 0.5 * (px_per_deg_x + px_per_deg_y)
+    geo_span = 0.5 * ((geo_lon_max - geo_lon_min) + (geo_lat_max - geo_lat_min))
+    px_per_geo_deg = TILE_SIZE / max(1e-4, geo_span)
 
-    # 1. Supersampled vector land & lakes
+    # 1. Supersampled vector land & lakes (warped into tile's sphere-angle bounds)
     land_img = Image.new("L", (sw, sh), 0)
     land_draw = ImageDraw.Draw(land_img)
     for feat in land_geo.get("features", []):
         for poly in _iter_feature_polygons(feat.get("geometry") or {}):
-            if not _ring_intersects_bbox(poly[0], lon_min, lat_min, lon_max, lat_max, pad=4.0):
+            if not _ring_intersects_bbox(poly[0], geo_lon_min, geo_lat_min, geo_lon_max, geo_lat_max, pad=8.0):
                 continue
-            outer = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, sw, sh) for p in poly[0]]
-            if len(outer) >= 3:
+            outer_u = _warp_ring_unwrapped(poly[0], step_deg=0.5, closed=True)
+            if len(outer_u) < 3:
+                continue
+            for sh_lon in _antimeridian_shifts(outer_u, lon_min - 8.0, lon_max + 8.0):
+                outer = [tile_lon_lat_to_px(lon + sh_lon, lat, lon_min, lat_min, lon_max, lat_max, sw, sh) for lon, lat in outer_u]
                 land_draw.polygon(outer, fill=255)
             for hole in poly[1:]:
-                hpts = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, sw, sh) for p in hole]
-                if len(hpts) >= 3:
+                hole_u = _warp_ring_unwrapped(hole, step_deg=0.5, closed=True)
+                if len(hole_u) < 3:
+                    continue
+                for sh_lon in _antimeridian_shifts(hole_u, lon_min - 8.0, lon_max + 8.0):
+                    hpts = [tile_lon_lat_to_px(lon + sh_lon, lat, lon_min, lat_min, lon_max, lat_max, sw, sh) for lon, lat in hole_u]
                     land_draw.polygon(hpts, fill=0)
 
     lake_img = Image.new("L", (sw, sh), 0)
@@ -631,14 +713,20 @@ def build_regional_lod_tile(
         if int(props.get("scalerank", 5) or 5) > 5:
             continue
         for poly in _iter_feature_polygons(feat.get("geometry") or {}):
-            if not _ring_intersects_bbox(poly[0], lon_min, lat_min, lon_max, lat_max, pad=2.0):
+            if not _ring_intersects_bbox(poly[0], geo_lon_min, geo_lat_min, geo_lon_max, geo_lat_max, pad=6.0):
                 continue
-            outer = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, sw, sh) for p in poly[0]]
-            if len(outer) >= 3:
+            outer_u = _warp_ring_unwrapped(poly[0], step_deg=0.5, closed=True)
+            if len(outer_u) < 3:
+                continue
+            for sh_lon in _antimeridian_shifts(outer_u, lon_min - 8.0, lon_max + 8.0):
+                outer = [tile_lon_lat_to_px(lon + sh_lon, lat, lon_min, lat_min, lon_max, lat_max, sw, sh) for lon, lat in outer_u]
                 lake_draw.polygon(outer, fill=255)
             for hole in poly[1:]:
-                hpts = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, sw, sh) for p in hole]
-                if len(hpts) >= 3:
+                hole_u = _warp_ring_unwrapped(hole, step_deg=0.5, closed=True)
+                if len(hole_u) < 3:
+                    continue
+                for sh_lon in _antimeridian_shifts(hole_u, lon_min - 8.0, lon_max + 8.0):
+                    hpts = [tile_lon_lat_to_px(lon + sh_lon, lat, lon_min, lat_min, lon_max, lat_max, sw, sh) for lon, lat in hole_u]
                     lake_draw.polygon(hpts, fill=0)
 
     land_hi = (np.asarray(land_img, dtype=np.float32) > 127).astype(np.float32)
@@ -653,38 +741,43 @@ def build_regional_lod_tile(
     ocean_dist = _chamfer_distance_nonwrapping(land_bin, max_dist=96.0)
     interior_dist = _chamfer_distance_nonwrapping(1.0 - land_bin, max_dist=72.0)
 
-    # 3. Geographic coordinate grids & multi-octave directional ridge noise
-    xs = np.linspace(lon_min, lon_max, TILE_SIZE, endpoint=False, dtype=np.float32) + 0.5 / px_per_deg_x
-    ys = np.linspace(lat_max, lat_min, TILE_SIZE, endpoint=False, dtype=np.float32) - 0.5 / px_per_deg_y
-    lon_grid, lat_grid = np.meshgrid(xs, ys)
+    # 3. Real geographic coordinate grids (unwarped from warped tile UV) for biome & ridge noise
+    w_xs = np.linspace(lon_min, lon_max, TILE_SIZE, endpoint=False, dtype=np.float64) + 0.5 / px_per_deg_x
+    w_ys = np.linspace(lat_max, lat_min, TILE_SIZE, endpoint=False, dtype=np.float64) - 0.5 / px_per_deg_y
+    w_lon_grid, w_lat_grid = np.meshgrid(w_xs, w_ys)
+    geo_lon_grid, geo_lat_grid = unwarp_lon_lat_np(w_lon_grid, w_lat_grid)
+    lon_grid = geo_lon_grid.astype(np.float32)
+    lat_grid = geo_lat_grid.astype(np.float32)
     abs_lat = np.abs(lat_grid)
 
     seed = (zlib.crc32(tid.encode("utf-8")) % 100000) + 1492
     fbm_macro, fbm_detail, ridges = _generate_regional_fbm_and_ridges(lon_grid, lat_grid, seed)
 
-    # 4. Mountain spines & upland plateaus (continuous natural relief, no stamped icons)
+    # 4. Mountain spines & upland plateaus (warped into tile pixels, scaled in geo-degree visual width)
     hill_img = Image.new("L", (TILE_SIZE, TILE_SIZE), 0)
     ridge_img = Image.new("L", (TILE_SIZE, TILE_SIZE), 0)
     h_draw = ImageDraw.Draw(hill_img)
     r_draw = ImageDraw.Draw(ridge_img)
 
     for weight, poly_pts in _regional_plateaus():
-        if not _ring_intersects_bbox(poly_pts, lon_min, lat_min, lon_max, lat_max, pad=3.0):
+        if not _ring_intersects_bbox(poly_pts, geo_lon_min, geo_lat_min, geo_lon_max, geo_lat_max, pad=6.0):
             continue
-        ppts = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for p in poly_pts]
+        pl_w = _warp_ring_unwrapped(poly_pts, step_deg=0.5, closed=True)
+        ppts = [tile_lon_lat_to_px(lon, lat, lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for lon, lat in pl_w]
         h_draw.polygon(ppts, fill=int(clamp_val(weight * 255.0, 20, 175)))
 
     for weight, half_w_deg, spine in _regional_mountain_ranges():
-        if not _ring_intersects_bbox(spine, lon_min, lat_min, lon_max, lat_max, pad=3.5):
+        if not _ring_intersects_bbox(spine, geo_lon_min, geo_lat_min, geo_lon_max, geo_lat_max, pad=6.0):
             continue
-        pts = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for p in spine]
-        w_hill = max(14, int(round(half_w_deg * 2.1 * px_per_deg)))
-        w_ridge = max(6, int(round(half_w_deg * 0.72 * px_per_deg)))
+        sp_w = _warp_ring_unwrapped(spine, step_deg=0.4, closed=False)
+        pts = [tile_lon_lat_to_px(lon, lat, lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for lon, lat in sp_w]
+        w_hill = max(14, int(round(half_w_deg * 2.1 * px_per_geo_deg)))
+        w_ridge = max(6, int(round(half_w_deg * 0.72 * px_per_geo_deg)))
         h_draw.line(pts, fill=int(clamp_val(weight * 190.0, 75, 215)), width=w_hill, joint="curve")
         r_draw.line(pts, fill=int(clamp_val(weight * 255.0, 120, 255)), width=w_ridge, joint="curve")
 
-    blur_hill = max(14.0, 0.55 * px_per_deg)
-    blur_ridge = max(6.0, 0.22 * px_per_deg)
+    blur_hill = max(14.0, 0.55 * px_per_geo_deg)
+    blur_ridge = max(6.0, 0.22 * px_per_geo_deg)
     hill_arr = np.asarray(hill_img.filter(ImageFilter.GaussianBlur(radius=blur_hill)), dtype=np.float32) / 255.0
     ridge_spine = np.asarray(ridge_img.filter(ImageFilter.GaussianBlur(radius=blur_ridge)), dtype=np.float32) / 255.0
 
@@ -740,9 +833,10 @@ def build_regional_lod_tile(
         coords = geom.get("coordinates") or []
         lines = [coords] if gtype == "LineString" else (coords if gtype == "MultiLineString" else [])
         for line in lines:
-            if not _ring_intersects_bbox(line, lon_min, lat_min, lon_max, lat_max, pad=1.5):
+            if not _ring_intersects_bbox(line, geo_lon_min, geo_lat_min, geo_lon_max, geo_lat_max, pad=5.0):
                 continue
-            pts = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for p in line]
+            line_w = _warp_ring_unwrapped(line, step_deg=0.4, closed=False)
+            pts = [tile_lon_lat_to_px(lon, lat, lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for lon, lat in line_w]
             if len(pts) >= 2:
                 rb_draw.line(pts, fill=255, width=w_bank, joint="curve")
                 rc_draw.line(pts, fill=255, width=w_core, joint="curve")
@@ -895,11 +989,15 @@ def build_regional_lod_tile(
     b_draw = ImageDraw.Draw(border_img)
     for feat in countries_geo.get("features", []):
         for poly in _iter_feature_polygons(feat.get("geometry") or {}):
-            if not _ring_intersects_bbox(poly[0], lon_min, lat_min, lon_max, lat_max, pad=2.0):
+            if not _ring_intersects_bbox(poly[0], geo_lon_min, geo_lat_min, geo_lon_max, geo_lat_max, pad=6.0):
                 continue
-            pts = [tile_lon_lat_to_px(p[0], p[1], lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for p in poly[0]]
-            if len(pts) >= 2:
-                b_draw.line(pts, fill=(46, 30, 18, 92), width=2)
+            outer_u = _warp_ring_unwrapped(poly[0], step_deg=0.5, closed=True)
+            if len(outer_u) < 2:
+                continue
+            for sh_lon in _antimeridian_shifts(outer_u, lon_min - 8.0, lon_max + 8.0):
+                pts = [tile_lon_lat_to_px(lon + sh_lon, lat, lon_min, lat_min, lon_max, lat_max, TILE_SIZE, TILE_SIZE) for lon, lat in outer_u]
+                if len(pts) >= 2:
+                    b_draw.line(pts, fill=(46, 30, 18, 92), width=2)
     br, bg, bb, ba = border_img.split()
     ba_u8 = np.clip(np.asarray(ba, dtype=np.float32) * land_cov * np.where(interior_dist > 2.0, 1.0, 0.0), 0, 255).astype(np.uint8)
     canvas = Image.alpha_composite(canvas, Image.merge("RGBA", (br, bg, bb, Image.fromarray(ba_u8, "L"))))
@@ -913,22 +1011,26 @@ def build_regional_lod_tile(
 
 
 def write_manifest() -> None:
-    manifest = {
-        "tiles": [
+    tiles_out = []
+    for cfg in LOD_TILES:
+        wb = _compute_warped_tile_bounds(cfg)
+        tiles_out.append(
             {
-                "id": cfg["id"],
-                "lon_min": cfg["lon_min"],
-                "lat_min": cfg["lat_min"],
-                "lon_max": cfg["lon_max"],
-                "lat_max": cfg["lat_max"],
-                "center_lat": cfg["center_lat"],
-                "center_lon": cfg["center_lon"],
-                "era_id": cfg["era_id"],
-                "albedo_path": f"res://assets/maps/planet_lod/tile_{cfg['id']}_albedo.png",
-                "elev_path": f"res://assets/maps/planet_lod/tile_{cfg['id']}_elev.png",
+                "id": wb["id"],
+                "lon_min": wb["lon_min"],
+                "lat_min": wb["lat_min"],
+                "lon_max": wb["lon_max"],
+                "lat_max": wb["lat_max"],
+                "center_lat": wb["center_lat"],
+                "center_lon": wb["center_lon"],
+                "geo_bounds": [wb["geo_lon_min"], wb["geo_lat_min"], wb["geo_lon_max"], wb["geo_lat_max"]],
+                "era_id": wb["era_id"],
+                "albedo_path": f"res://assets/maps/planet_lod/tile_{wb['id']}_albedo.png",
+                "elev_path": f"res://assets/maps/planet_lod/tile_{wb['id']}_elev.png",
             }
-            for cfg in LOD_TILES
-        ],
+        )
+    manifest = {
+        "tiles": tiles_out,
         "country_lut_path": "res://assets/maps/planet_lod/country_id_lut.png",
         "countries_catalog_path": "res://assets/maps/planet_lod/countries_catalog.json",
         "license": NE_LICENSE,

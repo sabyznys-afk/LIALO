@@ -65,6 +65,9 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(v_local_pos);
+	float lat_deg = degrees(asin(clamp(n.y, -1.0, 1.0)));
+	float lon_deg = degrees(atan(n.x, n.z));
+
 	// Dual-layer cloud advection matching globe_earth.gdshader cloud shadows
 	float drift1 = time_sec * 0.022;
 	float c1 = cos(drift1);
@@ -82,8 +85,6 @@ void fragment() {
 	float wisp = smoothstep(0.44, 0.76, bands * 0.64 + cirrus * 0.36) * breath;
 	vec3 k_cloud_rgb = vec3(1.0);
 	if (cloud_tex_enabled > 0.5) {
-		float lat_deg = degrees(asin(clamp(n.y, -1.0, 1.0)));
-		float lon_deg = degrees(atan(n.x, n.z));
 		vec2 base_uv = vec2(fract((lon_deg + 180.0) / 360.0), clamp((90.0 - lat_deg) / 180.0, 0.005, 0.995));
 		vec2 uv_dx = dFdx(base_uv);
 		vec2 uv_dy = dFdy(base_uv);
@@ -118,14 +119,29 @@ void fragment() {
 		+ (1.0 - dc4) * (1.0 - dest_unlock_4);
 	lock_boost = clamp(lock_boost, 0.0, 1.0);
 
+	// Continuous post-game frontier cloud veil (warped bounds: Sub-Saharan Africa, Asia, S. America, Australia)
+	float sahara_cut = mix(3.5, 1.5, smoothstep(18.0, 28.0, lon_deg));
+	float africa_veil = smoothstep(sahara_cut + 3.0, sahara_cut - 4.0, lat_deg) * smoothstep(-44.0, -32.0, lat_deg)
+		* smoothstep(-24.0, -14.0, lon_deg) * (1.0 - smoothstep(46.0, 56.0, lon_deg));
+	float asia_veil = smoothstep(49.0, 58.0, lon_deg) * (1.0 - smoothstep(166.0, 178.0, lon_deg))
+		* smoothstep(-18.0, -6.0, lat_deg) * (1.0 - smoothstep(70.0, 80.0, lat_deg));
+	float samerica_veil = smoothstep(-2.0, -9.0, lat_deg) * smoothstep(-60.0, -48.0, lat_deg)
+		* smoothstep(-90.0, -78.0, lon_deg) * (1.0 - smoothstep(-34.0, -24.0, lon_deg));
+	float australia_veil = smoothstep(-14.0, -21.0, lat_deg) * smoothstep(-50.0, -40.0, lat_deg)
+		* smoothstep(100.0, 110.0, lon_deg) * (1.0 - smoothstep(162.0, 174.0, lon_deg));
+	float frontier_veil = clamp(max(max(africa_veil, asia_veil), max(samerica_veil, australia_veil)), 0.0, 1.0);
+
 	float polar_fade = 1.0 - smoothstep(0.75, 0.95, abs(n.y)) * 0.55;
 	float day_lit = smoothstep(-0.30, 0.55, dot(n, normalize(sun_dir)));
 	vec3 col = mix(cloud_shadow_tint, cloud_tint * k_cloud_rgb, 0.28 + 0.72 * day_lit);
 	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
+	col = mix(col, mix(cloud_shadow_tint * 1.10, cloud_tint, 0.56 + 0.40 * day_lit), frontier_veil * 0.65);
 
 	float close_mist = 1.0 - smoothstep(1.35, 3.60, cam_altitude);
 	float mist_opacity = mix(0.025, cloud_opacity * 0.72, close_mist);
-	float alpha_base = max(wisp * mist_opacity, lock_boost * (0.14 + 0.12 * bands));
+	float veil_swirl = smoothstep(0.18, 0.68, bands * 0.56 + cirrus * 0.44);
+	float veil_alpha = frontier_veil * (0.54 + 0.34 * veil_swirl) * breath;
+	float alpha_base = max(wisp * mist_opacity, max(lock_boost * (0.18 + 0.14 * bands), veil_alpha));
 	ALBEDO = col;
-	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.55, 1.0, day_lit), 0.0, 0.75);
+	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.64, 1.0, day_lit), 0.0, 0.86);
 }
