@@ -1369,8 +1369,12 @@ func _ready() -> void:
 	)
 
 	_apply_audio_state()
-	# Startup opens directly with the Fujira Studios intro + Fujira Studios sound
-	_switch_to(ScreenState.SPLASH)
+	if "--globe" in OS.get_cmdline_user_args() or "--globe" in OS.get_cmdline_args():
+		_switch_to(ScreenState.MAIN_MENU)
+		call_deferred("_enter_campaign_world_map")
+	else:
+		# Startup opens directly with the Fujira Studios intro + Fujira Studios sound
+		_switch_to(ScreenState.SPLASH)
 
 func _ensure_world_3d() -> void:
 	if _world_3d_built and is_instance_valid(world_3d_root):
