@@ -788,23 +788,30 @@ func _apply_camera_transform() -> void:
 	_cam.look_at(look_pt, Vector3.UP)
 
 
-func get_landmark_screen_pos(enc_idx: int) -> Vector2:
+func get_landmark_projection(enc_idx: int) -> Dictionary:
 	if not is_instance_valid(_cam) or _viewport == null:
-		return Vector2(-1000.0, -1000.0)
+		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
 	if enc_idx < 0 or enc_idx >= _landmark_entries.size():
-		return Vector2(-1000.0, -1000.0)
+		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
+	_apply_camera_transform()
 	var wpos: Vector3 = _landmark_entries[enc_idx]["world_pos"]
 	var target_w := wpos + Vector3(0.0, 0.55, 0.0)
 	if _cam.is_position_behind(target_w):
-		return Vector2(-1000.0, -1000.0)
+		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
 	var vp_sz := Vector2(_viewport.size)
 	if vp_sz.x <= 1.0 or vp_sz.y <= 1.0:
-		return Vector2(-1000.0, -1000.0)
+		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
 	var sp := _cam.unproject_position(target_w)
 	var my_sz := size
-	if my_sz.x > 1.0 and my_sz.y > 1.0:
-		return Vector2(sp.x * (my_sz.x / vp_sz.x), sp.y * (my_sz.y / vp_sz.y))
-	return sp
+	var scaled_sp := Vector2(sp.x * (my_sz.x / vp_sz.x), sp.y * (my_sz.y / vp_sz.y)) if (my_sz.x > 1.0 and my_sz.y > 1.0) else sp
+	return {"visible": true, "pos": scaled_sp}
+
+
+func get_landmark_screen_pos(enc_idx: int) -> Vector2:
+	var proj := get_landmark_projection(enc_idx)
+	if not bool(proj.get("visible", false)):
+		return Vector2(-1000.0, -1000.0)
+	return proj.get("pos", Vector2(-1000.0, -1000.0)) as Vector2
 
 
 func set_stage_progress(unlocked_max_idx: int, era_cleared: bool) -> void:

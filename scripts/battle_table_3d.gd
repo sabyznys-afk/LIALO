@@ -11375,11 +11375,11 @@ func _setup_minimal_overlay_hud() -> void:
 		b_hb.add_child(emb_ctrl)
 
 		var b_lbl := Label.new()
-		b_lbl.text = "%s %s" % [_tr(str(s["name"]), str(s.get("name_cs", s["name"]))), str(s["sym"])]
+		b_lbl.text = _tr(str(s["name"]), str(s.get("name_cs", s["name"])))
 		b_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b_lbl.add_theme_font_override("font", _get_font(true))
-		b_lbl.add_theme_font_size_override("font_size", 18)
+		b_lbl.add_theme_font_size_override("font_size", 20)
 		b_lbl.add_theme_color_override("font_color", scol.lightened(0.45))
 		b_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02))
 		b_lbl.add_theme_constant_override("outline_size", 5)
@@ -11457,8 +11457,9 @@ func _draw_czech_suit_emblem(ctrl: Control, suit_id: String) -> void:
 			rim_col = Color(0.96, 0.78, 0.22, 0.90)
 		"ZELEN":
 			rim_col = Color(0.32, 0.86, 0.46, 0.88)
-	ctrl.draw_circle(c, r + 2.5, Color(0.04, 0.03, 0.03, 0.86))
-	ctrl.draw_arc(c, r + 1.0, 0.0, TAU, 36, rim_col, 2.0, true)
+	ctrl.draw_circle(c, r + 2.5, Color(0.11, 0.08, 0.06, 0.94))
+	ctrl.draw_arc(c, r + 1.0, 0.0, TAU, 36, rim_col, 2.4, true)
+	ctrl.draw_arc(c, r - 2.0, 0.0, TAU, 36, Color(0.94, 0.80, 0.44, 0.40), 1.0, true)
 	if not _suit_crest_cache.has(sid):
 		var tex_path := "res://assets/ui/suits/suit_%s.png" % sid.to_lower()
 		_suit_crest_cache[sid] = Toon.tex(tex_path)
@@ -12599,7 +12600,7 @@ func _refresh_suit_modal_labels() -> void:
 		if suit_modal_btn_lbls.has(sid):
 			var blbl := suit_modal_btn_lbls[sid] as Label
 			if is_instance_valid(blbl):
-				blbl.text = "%s %s" % [_tr(str(s["name"]), str(s.get("name_cs", s["name"]))), str(s["sym"])]
+				blbl.text = _tr(str(s["name"]), str(s.get("name_cs", s["name"])))
 
 func _perform_opening_veto_hand() -> void:
 	var allow_in_tut := (tutorial_mode and tutorial_step == 1 and tutorial_substep == 0)

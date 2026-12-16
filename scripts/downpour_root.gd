@@ -253,6 +253,13 @@ var col_det_sub: Label
 var col_det_art: TextureRect
 var col_det_desc: Label
 var col_det_badge: Label
+const LOBBY_FRAME_INSET := 14
+const LOBBY_CORNER_PAD := 10
+const LOBBY_CORNER_INSET := LOBBY_FRAME_INSET + LOBBY_CORNER_PAD
+
+var lobby_quit_btn: Button
+var lobby_legal_footer: Label
+var _menu_entrance_tweens: Array[Tween] = []
 var lobby_anim_time: float = 0.0
 var lobby_intro_time: float = 0.0
 var lobby_intro_active: bool = false
@@ -3115,7 +3122,7 @@ func _build_main_menu() -> void:
 		bg_canvas.draw_rect(rect, Color(0.012, 0.012, 0.015))
 		var cen := rect.size * 0.5
 		bg_canvas.draw_circle(cen, rect.size.x * 0.42, Color(0.04, 0.04, 0.05, 0.45))
-		bg_canvas.draw_rect(Rect2(14, 14, rect.size.x - 28, rect.size.y - 28), Color(0.52, 0.40, 0.22, 0.24), false, 2.0)
+		bg_canvas.draw_rect(Rect2(LOBBY_FRAME_INSET, LOBBY_FRAME_INSET, rect.size.x - LOBBY_FRAME_INSET * 2, rect.size.y - LOBBY_FRAME_INSET * 2), Color(0.52, 0.40, 0.22, 0.24), false, 2.0)
 	)
 	menu_control.add_child(bg_canvas)
 
@@ -3256,10 +3263,10 @@ func _build_main_menu() -> void:
 	LialoIcons.apply_button_icon(lobby_options_btn, "gear", 16)
 	lobby_options_btn.anchor_left = 0.0
 	lobby_options_btn.anchor_top = 0.0
-	lobby_options_btn.offset_left = 18
-	lobby_options_btn.offset_top = 14
-	lobby_options_btn.offset_right = 204
-	lobby_options_btn.offset_bottom = 54
+	lobby_options_btn.offset_left = LOBBY_CORNER_INSET
+	lobby_options_btn.offset_top = LOBBY_CORNER_INSET
+	lobby_options_btn.offset_right = LOBBY_CORNER_INSET + 186
+	lobby_options_btn.offset_bottom = LOBBY_CORNER_INSET + 40
 	lobby_options_btn.add_theme_font_size_override("font_size", 15)
 	lobby_options_btn.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -3267,7 +3274,7 @@ func _build_main_menu() -> void:
 	)
 	menu_control.add_child(lobby_options_btn)
 
-	var lobby_quit_btn := Button.new()
+	lobby_quit_btn = Button.new()
 	lobby_quit_btn.name = "LobbyQuitBtn"
 	lobby_quit_btn.text = _tr("QUIT GAME", "UKONČIT HRU")
 	LialoIcons.apply_button_icon(lobby_quit_btn, "cross", 14)
@@ -3275,10 +3282,10 @@ func _build_main_menu() -> void:
 	lobby_quit_btn.anchor_right = 1.0
 	lobby_quit_btn.anchor_top = 1.0
 	lobby_quit_btn.anchor_bottom = 1.0
-	lobby_quit_btn.offset_left = -188
-	lobby_quit_btn.offset_top = -54
-	lobby_quit_btn.offset_right = -18
-	lobby_quit_btn.offset_bottom = -14
+	lobby_quit_btn.offset_left = -(LOBBY_CORNER_INSET + 170)
+	lobby_quit_btn.offset_top = -(LOBBY_CORNER_INSET + 40)
+	lobby_quit_btn.offset_right = -LOBBY_CORNER_INSET
+	lobby_quit_btn.offset_bottom = -LOBBY_CORNER_INSET
 	LialoTheme.apply_button(lobby_quit_btn, Color(0.68, 0.34, 0.28), false, 14, 8)
 	lobby_quit_btn.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -3293,22 +3300,22 @@ func _build_main_menu() -> void:
 		add_child(mp_dev)
 		mp_dev.attach(self, menu_control)
 
-	var legal_footer := Label.new()
-	legal_footer.text = _tr("© 2026 Fujira Studios. All Rights Reserved.  •  LIALO", "© 2026 Fujira Studios. Všechna práva vyhrazena. • LIALO")
-	legal_footer.anchor_left = 0.0
-	legal_footer.anchor_top = 1.0
-	legal_footer.anchor_bottom = 1.0
-	legal_footer.offset_left = 18
-	legal_footer.offset_top = -34
-	legal_footer.offset_right = 520
-	legal_footer.offset_bottom = -10
-	legal_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	legal_footer.add_theme_font_override("font", _get_font(false))
-	legal_footer.add_theme_font_size_override("font_size", 13)
-	legal_footer.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62, 0.78))
-	legal_footer.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.90))
-	legal_footer.add_theme_constant_override("outline_size", 4)
-	menu_control.add_child(legal_footer)
+	lobby_legal_footer = Label.new()
+	lobby_legal_footer.text = _tr("© 2026 Fujira Studios. All Rights Reserved.  •  LIALO", "© 2026 Fujira Studios. Všechna práva vyhrazena. • LIALO")
+	lobby_legal_footer.anchor_left = 0.0
+	lobby_legal_footer.anchor_top = 1.0
+	lobby_legal_footer.anchor_bottom = 1.0
+	lobby_legal_footer.offset_left = LOBBY_CORNER_INSET
+	lobby_legal_footer.offset_top = -(LOBBY_CORNER_INSET + 22)
+	lobby_legal_footer.offset_right = 540
+	lobby_legal_footer.offset_bottom = -LOBBY_CORNER_INSET
+	lobby_legal_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lobby_legal_footer.add_theme_font_override("font", _get_font(false))
+	lobby_legal_footer.add_theme_font_size_override("font_size", 13)
+	lobby_legal_footer.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62, 0.78))
+	lobby_legal_footer.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.90))
+	lobby_legal_footer.add_theme_constant_override("outline_size", 4)
+	menu_control.add_child(lobby_legal_footer)
 
 	lobby_choreographer = LobbyChoreoScript.new()
 	# Bottom-left manual background button removed in v0.5.1 — LobbyCardChoreographer auto-rotates automatically
@@ -3320,10 +3327,10 @@ func _build_main_menu() -> void:
 	lobby_story_dev_btn.anchor_right = 1.0
 	lobby_story_dev_btn.anchor_top = 1.0
 	lobby_story_dev_btn.anchor_bottom = 1.0
-	lobby_story_dev_btn.offset_left = -164
-	lobby_story_dev_btn.offset_top = -82
-	lobby_story_dev_btn.offset_right = -18
-	lobby_story_dev_btn.offset_bottom = -50
+	lobby_story_dev_btn.offset_left = -(LOBBY_CORNER_INSET + 146)
+	lobby_story_dev_btn.offset_top = -(LOBBY_CORNER_INSET + 118)
+	lobby_story_dev_btn.offset_right = -LOBBY_CORNER_INSET
+	lobby_story_dev_btn.offset_bottom = -(LOBBY_CORNER_INSET + 86)
 	lobby_story_dev_btn.add_theme_font_size_override("font_size", 12)
 	lobby_story_dev_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
 	lobby_story_dev_btn.add_theme_stylebox_override("normal", _make_pill_style(Color(0.16, 0.08, 0.06, 0.90), Color(0.86, 0.58, 0.24, 0.88), 2))
@@ -3341,10 +3348,10 @@ func _build_main_menu() -> void:
 	lobby_dev_btn.anchor_right = 1.0
 	lobby_dev_btn.anchor_top = 1.0
 	lobby_dev_btn.anchor_bottom = 1.0
-	lobby_dev_btn.offset_left = -94
-	lobby_dev_btn.offset_top = -44
-	lobby_dev_btn.offset_right = -18
-	lobby_dev_btn.offset_bottom = -12
+	lobby_dev_btn.offset_left = -(LOBBY_CORNER_INSET + 76)
+	lobby_dev_btn.offset_top = -(LOBBY_CORNER_INSET + 80)
+	lobby_dev_btn.offset_right = -LOBBY_CORNER_INSET
+	lobby_dev_btn.offset_bottom = -(LOBBY_CORNER_INSET + 48)
 	lobby_dev_btn.add_theme_font_size_override("font_size", 12)
 	lobby_dev_btn.add_theme_stylebox_override("normal", _make_pill_style(Color(0.10, 0.08, 0.07, 0.85), Color(0.54, 0.42, 0.22, 0.75), 2))
 	lobby_dev_btn.pressed.connect(func():
@@ -3361,9 +3368,9 @@ func _build_main_menu() -> void:
 	lobby_alpha_lbl.anchor_right = 0.5
 	lobby_alpha_lbl.anchor_bottom = 1.0
 	lobby_alpha_lbl.offset_left = -260
-	lobby_alpha_lbl.offset_top = -34
+	lobby_alpha_lbl.offset_top = -(LOBBY_CORNER_INSET + 22)
 	lobby_alpha_lbl.offset_right = 260
-	lobby_alpha_lbl.offset_bottom = -10
+	lobby_alpha_lbl.offset_bottom = -LOBBY_CORNER_INSET
 	lobby_alpha_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, _tr("Report Bug", "Nahlásit chybu")]
 	lobby_alpha_lbl.add_theme_font_override("font", LialoTheme.body_font())
@@ -5294,7 +5301,7 @@ func _draw_lobby_sun_backdrop() -> void:
 
 	var sun_prog := 1.0
 	if lobby_intro_active:
-		sun_prog = ease(clampf((lobby_intro_time - 0.55) / 0.95, 0.0, 1.0), 0.36)
+		sun_prog = ease(clampf(lobby_intro_time / 0.55, 0.0, 1.0), 0.36)
 
 	var sun_y_uv := lerpf(0.52, 0.255, sun_prog)
 	if is_instance_valid(lobby_sun_rect) and lobby_sun_mat:
@@ -5340,13 +5347,11 @@ func _update_lobby_card_animations(delta: float) -> void:
 				lobby_dark_veil.visible = false
 		else:
 			lobby_intro_time += delta
-			if lobby_intro_cards.is_empty() and lobby_fx_canvas:
-				_spawn_lobby_intro_cards(lobby_fx_canvas.get_viewport_rect().size)
 			if is_instance_valid(lobby_dark_veil):
-				var veil_a := clampf(1.0 - (lobby_intro_time - 0.04) / 0.55, 0.0, 0.96)
+				var veil_a := clampf(1.0 - lobby_intro_time / 0.38, 0.0, 0.88)
 				lobby_dark_veil.color.a = veil_a
 				lobby_dark_veil.visible = (veil_a > 0.01)
-			if lobby_intro_time >= 3.45:
+			if lobby_intro_time >= 0.78:
 				lobby_intro_active = false
 				if is_instance_valid(lobby_dark_veil):
 					lobby_dark_veil.visible = false
@@ -5355,7 +5360,7 @@ func _update_lobby_card_animations(delta: float) -> void:
 		lobby_sun_canvas.queue_redraw()
 
 	var vp := lobby_fx_canvas.get_viewport_rect().size if lobby_fx_canvas else Vector2(1280, 720)
-	if (not lobby_intro_active or lobby_intro_time >= 1.90) and lobby_choreographer != null:
+	if (not lobby_intro_active or lobby_intro_time >= 0.45) and lobby_choreographer != null:
 		lobby_anim_time += delta
 		var swapped: bool = lobby_choreographer.advance(delta, vp, self)
 		if swapped:
@@ -9886,73 +9891,79 @@ func _unhandled_input(event: InputEvent) -> void:
 					_update_campaign_card(selected_era_idx)
 
 func _play_menu_entrance(full_epic: bool = true) -> void:
-	if full_epic:
-		# Epické otvorenie Lobby z tmy: Prsknú & poskočia karty -> Vyjde Zlaté Slnko -> LIALO -> Priletia drevené tabule
-		lobby_intro_active = true
-		lobby_intro_time = 0.0
-		lobby_intro_cards.clear()
-		if lobby_fx_canvas:
-			_spawn_lobby_intro_cards(lobby_fx_canvas.get_viewport_rect().size)
+	for old_tw in _menu_entrance_tweens:
+		if is_instance_valid(old_tw):
+			old_tw.kill()
+	_menu_entrance_tweens.clear()
+
+	var all_chrome: Array[Control] = []
+	for ctrl_cand in [title_logo_node, title_tagline_node, lobby_options_btn, lobby_quit_btn, lobby_legal_footer, lobby_alpha_lbl]:
+		if is_instance_valid(ctrl_cand):
+			all_chrome.append(ctrl_cand as Control)
+
+	if UiMotion.is_reduced_motion():
+		lobby_intro_active = false
+		lobby_intro_time = 1.0
 		if is_instance_valid(lobby_dark_veil):
-			lobby_dark_veil.visible = true
-			lobby_dark_veil.color.a = 0.96
-		_play_sfx("card_deal", -6.5, 1.05)
-
-		if is_instance_valid(title_logo_node):
-			title_logo_node.modulate = Color(1.9, 1.75, 1.2, 0.0)
-			title_logo_node.scale = Vector2(0.18, 0.18)
-			var ltw := title_logo_node.create_tween().set_parallel(true)
-			ltw.tween_property(title_logo_node, "modulate", Color.WHITE, 0.65).set_delay(1.32).set_trans(Tween.TRANS_CUBIC)
-			ltw.tween_property(title_logo_node, "scale", Vector2(1.06, 1.06), 0.56).set_delay(1.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			ltw.chain().tween_property(title_logo_node, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_QUAD)
-		if is_instance_valid(title_tagline_node):
-			title_tagline_node.modulate.a = 0.0
-			var ttw := title_tagline_node.create_tween()
-			ttw.tween_property(title_tagline_node, "modulate:a", 1.0, 0.48).set_delay(1.75).set_trans(Tween.TRANS_QUAD)
-
-		var fly_dirs := [
-			Vector2(-440.0, 60.0), Vector2(440.0, 60.0),
-			Vector2(-380.0, 220.0), Vector2(0.0, 260.0), Vector2(380.0, 220.0),
-		]
-		for i in range(menu_sign_visuals.size()):
-			var visual := menu_sign_visuals[i]
-			if not is_instance_valid(visual):
-				continue
-			var off_start: Vector2 = fly_dirs[i % fly_dirs.size()]
-			var dly := 2.02 + 0.11 * float(i)
-			visual.modulate.a = 0.0
-			visual.position = off_start
-			visual.scale = Vector2(0.72, 0.72)
-			visual.rotation_degrees = -12.0 if (off_start.x < 0.0) else (12.0 if off_start.x > 0.0 else 0.0)
-			var tw := visual.create_tween().set_parallel(true)
-			tw.tween_property(visual, "modulate:a", 1.0, 0.34).set_delay(dly)
-			tw.tween_property(visual, "position", Vector2.ZERO, 0.54).set_delay(dly).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(visual, "scale", Vector2.ONE, 0.50).set_delay(dly).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(visual, "rotation_degrees", 0.0, 0.46).set_delay(dly).set_trans(Tween.TRANS_QUAD)
+			lobby_dark_veil.visible = false
+		for ctrl in all_chrome:
+			ctrl.modulate = Color.WHITE
+			ctrl.scale = Vector2.ONE
+			ctrl.rotation_degrees = 0.0
+		for visual in menu_sign_visuals:
+			if is_instance_valid(visual):
+				visual.modulate = Color.WHITE
+				visual.position = Vector2.ZERO
+				visual.scale = Vector2.ONE
+				visual.rotation_degrees = 0.0
 		return
 
-	# Rýchly plynulý návrat z mapy / duelu
-	lobby_intro_active = false
-	if is_instance_valid(lobby_dark_veil):
-		lobby_dark_veil.visible = false
+	lobby_intro_active = full_epic
+	lobby_intro_time = 0.0
+	lobby_intro_cards.clear()
+	if full_epic:
+		if is_instance_valid(lobby_dark_veil):
+			lobby_dark_veil.visible = true
+			lobby_dark_veil.color.a = 0.88
+		_play_sfx("card_deal", -6.5, 1.05)
+	else:
+		if is_instance_valid(lobby_dark_veil):
+			lobby_dark_veil.visible = false
+
 	if is_instance_valid(lobby_sun_canvas):
 		lobby_sun_canvas.queue_redraw()
-	if title_logo_node:
-		title_logo_node.modulate = Color(1, 1, 1, 0)
-		var tw := title_logo_node.create_tween()
-		tw.tween_property(title_logo_node, "modulate:a", 1.0, 0.40).set_trans(Tween.TRANS_CUBIC)
-	if is_instance_valid(title_tagline_node):
-		title_tagline_node.modulate.a = 1.0
-	for i in range(menu_sign_visuals.size()):
-		var visual := menu_sign_visuals[i]
+
+	var dly := 0.12 if full_epic else 0.02
+	var dur := 0.48 if full_epic else 0.34
+
+	# Unified synchronized entrance: ALL signs, title, tagline, and corner chrome appear together!
+	for ctrl in all_chrome:
+		ctrl.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		if ctrl == title_logo_node:
+			if ctrl.size.x > 10.0 and ctrl.size.y > 10.0:
+				ctrl.pivot_offset = ctrl.size * 0.5
+			ctrl.scale = Vector2(0.94, 0.94)
+			ctrl.rotation_degrees = 0.0
+		var tw := ctrl.create_tween().set_parallel(true)
+		tw.tween_property(ctrl, "modulate:a", 1.0, dur).set_delay(dly).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if ctrl == title_logo_node:
+			tw.tween_property(ctrl, "scale", Vector2.ONE, dur).set_delay(dly).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_menu_entrance_tweens.append(tw)
+
+	for visual in menu_sign_visuals:
 		if not is_instance_valid(visual):
 			continue
-		visual.modulate.a = 0.0
-		visual.position = Vector2.ZERO
-		visual.scale = Vector2(0.84, 0.84)
+		if visual.size.x > 10.0 and visual.size.y > 10.0:
+			visual.pivot_offset = visual.size * 0.5
+		visual.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		visual.position = Vector2(0.0, 14.0)
+		visual.scale = Vector2(0.94, 0.94)
+		visual.rotation_degrees = 0.0
 		var tw := visual.create_tween().set_parallel(true)
-		tw.tween_property(visual, "modulate:a", 1.0, 0.34).set_delay(0.06 * float(i))
-		tw.tween_property(visual, "scale", Vector2.ONE, 0.38).set_delay(0.06 * float(i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(visual, "modulate:a", 1.0, dur).set_delay(dly).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(visual, "position", Vector2.ZERO, dur).set_delay(dly).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(visual, "scale", Vector2.ONE, dur).set_delay(dly).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_menu_entrance_tweens.append(tw)
 
 func _process(delta: float) -> void:
 	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
@@ -9987,24 +9998,25 @@ func _process(delta: float) -> void:
 			lobby_sun_canvas.queue_redraw()
 		if is_instance_valid(logo_aura_canvas):
 			logo_aura_canvas.queue_redraw()
-		if is_instance_valid(title_logo_node) and (not lobby_intro_active or lobby_intro_time >= 2.25):
-			var bob := sin(t * 1.55) * 6.0
-			title_logo_node.rotation_degrees = sin(t * 0.85) * 1.35
-			var sc := 1.0 + sin(t * 1.9) * 0.025
+		var idle_blend := 1.0 if not lobby_intro_active else smoothstep(0.60, 1.05, lobby_intro_time)
+		if is_instance_valid(title_logo_node) and idle_blend > 0.001:
+			var bob := sin(t * 1.55) * 6.0 * idle_blend
+			title_logo_node.rotation_degrees = sin(t * 0.85) * 1.35 * idle_blend
+			var sc := 1.0 + sin(t * 1.9) * 0.025 * idle_blend
 			title_logo_node.scale = Vector2(sc, sc)
 			var lt := title_logo_node.get_node_or_null("LogoTitle") as Control
 			var ls := title_logo_node.get_node_or_null("LogoShadow") as Control
 			if lt:
 				lt.position = Vector2(0.0, bob)
-				lt.self_modulate = Color(1.0 + sin(t * 2.2) * 0.05, 1.0 + sin(t * 2.2) * 0.04, 1.0)
+				lt.self_modulate = Color(1.0 + sin(t * 2.2) * 0.05 * idle_blend, 1.0 + sin(t * 2.2) * 0.04 * idle_blend, 1.0)
 			if ls:
 				ls.position = Vector2(5.0, 10.0 + bob * 0.4)
-		if not lobby_intro_active or lobby_intro_time >= 3.05:
+		if idle_blend > 0.001:
 			for visual in menu_sign_visuals:
 				if not is_instance_valid(visual) or visual.get_meta("hovered", false):
 					continue
 				var phase: float = visual.get_meta("phase", 0.0)
-				var target_rot := sin(t * 1.35 + phase) * 1.1 + cos(t * 0.70 + phase) * 0.35
+				var target_rot := (sin(t * 1.35 + phase) * 1.1 + cos(t * 0.70 + phase) * 0.35) * idle_blend
 				visual.rotation_degrees = lerpf(visual.rotation_degrees, target_rot, 5.0 * delta)
 
 	elif current_screen == ScreenState.MATCH_3D:

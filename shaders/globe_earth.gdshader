@@ -74,12 +74,12 @@ float noise3_s(vec3 p) {
 float sample_earth_disp(vec2 uv) {
 	vec2 uvw = vec2(fract(uv.x), clamp(uv.y, 0.002, 0.998));
 	vec4 vm = textureLod(mask_tex, uvw, 0.0);
-	vec4 vm_blur = textureLod(mask_tex, uvw, 2.5);
-	float coast_guard = max(vm.r, vm_blur.r);
-	float v_land = smoothstep(0.08, 0.32, coast_guard);
-	float coast_inland = smoothstep(0.40, 0.72, vm_blur.r);
-	float land_h = mix(0.022, 0.115, coast_inland) + pow(clamp(vm.g, 0.0, 1.0), 0.85) * 0.720;
-	return mix(-0.080, land_h, v_land);
+	// Sea level (0.0) sits right on the shoreline (vm.r = 0.50); coastal skirt slopes smoothly
+	// below OceanSphere (R = globe_radius) so islands & peninsulas never float from any angle.
+	float skirt = mix(-0.095, 0.0, smoothstep(0.32, 0.50, vm.r));
+	float inland = smoothstep(0.50, 0.70, vm.r) * 0.095;
+	float mtn = pow(clamp(vm.g, 0.0, 1.0), 0.85) * 0.720 * smoothstep(0.54, 0.72, vm.r);
+	return skirt + inland + mtn;
 }
 
 void vertex() {
@@ -159,7 +159,7 @@ void fragment() {
 
 	// Zoom-invariant smooth cubic Signed Distance Field (SDF) 4K coastline cutout + ink contour
 	float sdf = sample_sdf_bicubic(frag_uv) - 0.5;
-	if (sdf < -0.0025) {
+	if (sdf < -0.085) {
 		discard;
 	}
 	float fw = max(fwidth(sdf), 0.0065);
@@ -362,6 +362,7 @@ void fragment() {
 	}
 
 	// Crisp coastal ink contour & foam transition where terrain meets OceanSphere
+	base_col = mix(base_col, vec3(0.08, 0.19, 0.26), (1.0 - land_mask) * 0.65);
 	base_col = mix(base_col, vec3(0.22, 0.16, 0.10), coast_ink * 0.48);
 	base_col = mix(base_col, vec3(0.56, 0.86, 0.86), shore_foam);
 

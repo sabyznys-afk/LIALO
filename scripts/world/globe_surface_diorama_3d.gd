@@ -38,36 +38,36 @@ const BLENDER_CLOUD_PATHS: Array[String] = [
 
 const LANDMARK_SPECS: Array[Dictionary] = [
 	# Ancient Egypt Hero Monument Composition along the Nile (Krea Rodin V2.5 Fast 3D GLB, seated inland along Nile clear of bridge & pin)
-	{"path": DIORAMA_DIR + "globe_landmark_giza_krea3d.glb", "lat": 27.65, "lon": 31.15, "h": 0.44, "yaw": -10.0, "tint": Color(1.06, 0.94, 0.74), "style": "limestone_egypt", "native_mats": true, "sink": 0.08},
-	{"path": DIORAMA_DIR + "globe_landmark_step_pyramid.glb", "lat": 28.05, "lon": 30.65, "h": 0.38, "yaw": 28.0, "tint": Color(0.98, 0.91, 0.74), "style": "limestone_egypt"},
-	{"path": ENVKIT_DIR + "env_egypt_pyramid.glb", "lat": 26.55, "lon": 30.55, "h": 0.40, "yaw": 36.0, "tint": Color(0.98, 0.90, 0.72), "style": "limestone_egypt"},
-	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 25.35, "lon": 32.35, "h": 0.40, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt"},
-	{"path": ENVKIT_DIR + "env_egypt_lighthouse.glb", "lat": 31.10, "lon": 29.85, "h": 0.46, "yaw": 10.0, "tint": Color(0.98, 0.92, 0.78), "style": "limestone_egypt"},
+	{"path": DIORAMA_DIR + "globe_landmark_giza_krea3d.glb", "lat": 27.65, "lon": 31.15, "h": 0.44, "yaw": -10.0, "tint": Color(1.06, 0.94, 0.74), "style": "limestone_egypt", "native_mats": true, "sink": 0.06, "add_plinth": true},
+	{"path": DIORAMA_DIR + "globe_landmark_step_pyramid.glb", "lat": 28.05, "lon": 30.65, "h": 0.38, "yaw": 28.0, "tint": Color(0.98, 0.91, 0.74), "style": "limestone_egypt", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_egypt_pyramid_trio.glb", "lat": 26.55, "lon": 30.55, "h": 0.42, "yaw": 36.0, "tint": Color(0.98, 0.90, 0.72), "style": "limestone_egypt", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 25.35, "lon": 32.35, "h": 0.40, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_alexandria_lighthouse.glb", "lat": 31.10, "lon": 29.85, "h": 0.48, "yaw": 10.0, "tint": Color(0.98, 0.92, 0.78), "style": "limestone_egypt", "sink": 0.03},
 	# Italy, Rome & Greece (strictly inland, compact proportions matching Italian peninsula)
-	{"path": ENVKIT_DIR + "env_rome_colosseum.glb", "lat": 41.90, "lon": 12.55, "h": 0.40, "yaw": 15.0, "tint": Color(0.95, 0.89, 0.80), "style": "terracotta"},
-	{"path": ENVKIT_DIR + "env_rome_villa.glb", "lat": 43.35, "lon": 11.75, "h": 0.22, "yaw": 35.0, "tint": Color(0.94, 0.86, 0.76), "style": "terracotta"},
-	{"path": DIORAMA_DIR + "globe_landmark_acropolis.glb", "lat": 38.25, "lon": 23.05, "h": 0.32, "yaw": 22.0, "tint": Color(0.96, 0.92, 0.84), "style": "marble"},
-	{"path": DIORAMA_DIR + "globe_landmark_minaret_citadel.glb", "lat": 41.05, "lon": 28.95, "h": 0.42, "yaw": 15.0, "tint": Color(0.95, 0.88, 0.74), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_colosseum.glb", "lat": 41.90, "lon": 12.55, "h": 0.40, "yaw": 15.0, "tint": Color(0.95, 0.89, 0.80), "style": "terracotta", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_rome_villa.glb", "lat": 43.35, "lon": 11.75, "h": 0.24, "yaw": 35.0, "tint": Color(0.94, 0.86, 0.76), "style": "terracotta", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_acropolis.glb", "lat": 38.25, "lon": 23.05, "h": 0.34, "yaw": 22.0, "tint": Color(0.96, 0.92, 0.84), "style": "marble", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_minaret_citadel.glb", "lat": 41.05, "lon": 28.95, "h": 0.44, "yaw": 15.0, "tint": Color(0.95, 0.88, 0.74), "style": "stone", "sink": 0.03},
 	# Central & Western Europe (Cleanly spaced across 5x enlarged continent)
-	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 50.10, "lon": 14.42, "h": 0.52, "yaw": 12.0, "tint": Color(0.92, 0.88, 0.82), "style": "stone"},
-	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 49.45, "lon": 16.45, "h": 0.38, "yaw": -20.0, "tint": Color(0.94, 0.86, 0.78), "style": "terracotta"},
-	{"path": ENVKIT_DIR + "env_medieval_castle.glb", "lat": 48.35, "lon": 15.80, "h": 0.46, "yaw": -28.0, "tint": Color(0.88, 0.84, 0.78), "style": "stone"},
-	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 48.85, "lon": 2.35, "h": 0.48, "yaw": 30.0, "tint": Color(0.92, 0.88, 0.82), "style": "stone"},
-	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 49.45, "lon": 10.95, "h": 0.38, "yaw": 40.0, "tint": Color(0.94, 0.86, 0.78), "style": "terracotta"},
-	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 50.10, "lon": 19.95, "h": 0.38, "yaw": -15.0, "tint": Color(0.92, 0.86, 0.78), "style": "terracotta"},
-	{"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "lat": 47.50, "lon": 19.10, "h": 0.42, "yaw": 18.0, "tint": Color(0.90, 0.86, 0.78), "style": "stone"},
-	{"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "lat": 50.45, "lon": 30.52, "h": 0.44, "yaw": -32.0, "tint": Color(0.90, 0.86, 0.78), "style": "stone"},
-	{"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "lat": 52.35, "lon": 5.15, "h": 0.40, "yaw": 24.0, "tint": Color(0.94, 0.88, 0.78), "style": "terracotta"},
-	{"path": ENVKIT_DIR + "env_medieval_bridge.glb", "lat": 51.50, "lon": -0.15, "h": 0.34, "yaw": 55.0, "tint": Color(0.88, 0.84, 0.78), "style": "stone"},
-	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 40.42, "lon": -3.70, "h": 0.46, "yaw": 15.0, "tint": Color(0.92, 0.88, 0.80), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 50.10, "lon": 14.42, "h": 0.52, "yaw": 12.0, "tint": Color(0.92, 0.88, 0.82), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 49.45, "lon": 16.45, "h": 0.40, "yaw": -20.0, "tint": Color(0.94, 0.86, 0.78), "style": "terracotta", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_medieval_castle.glb", "lat": 48.35, "lon": 15.80, "h": 0.48, "yaw": -28.0, "tint": Color(0.88, 0.84, 0.78), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 48.85, "lon": 2.35, "h": 0.48, "yaw": 30.0, "tint": Color(0.92, 0.88, 0.82), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 49.45, "lon": 10.95, "h": 0.38, "yaw": 40.0, "tint": Color(0.94, 0.86, 0.78), "style": "terracotta", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "lat": 50.10, "lon": 19.95, "h": 0.38, "yaw": -15.0, "tint": Color(0.92, 0.86, 0.78), "style": "terracotta", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "lat": 47.50, "lon": 19.10, "h": 0.42, "yaw": 18.0, "tint": Color(0.90, 0.86, 0.78), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "lat": 50.45, "lon": 30.52, "h": 0.44, "yaw": -32.0, "tint": Color(0.90, 0.86, 0.78), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "lat": 52.35, "lon": 5.15, "h": 0.40, "yaw": 24.0, "tint": Color(0.94, 0.88, 0.78), "style": "terracotta", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_medieval_bridge.glb", "lat": 51.50, "lon": -0.15, "h": 0.36, "yaw": 55.0, "tint": Color(0.88, 0.84, 0.78), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_gothic_cathedral.glb", "lat": 40.42, "lon": -3.70, "h": 0.46, "yaw": 15.0, "tint": Color(0.92, 0.88, 0.80), "style": "stone", "sink": 0.03},
 	# Scandinavia (Strictly Inland Sweden & Norway)
-	{"path": DIORAMA_DIR + "globe_landmark_viking_stave.glb", "lat": 59.85, "lon": 16.50, "h": 0.44, "yaw": 18.0, "tint": Color(0.90, 0.82, 0.70), "style": "wood"},
-	{"path": DIORAMA_DIR + "globe_landmark_viking_stave.glb", "lat": 61.35, "lon": 9.45, "h": 0.42, "yaw": -28.0, "tint": Color(0.90, 0.82, 0.70), "style": "wood"},
+	{"path": DIORAMA_DIR + "globe_landmark_viking_stave.glb", "lat": 59.85, "lon": 16.50, "h": 0.44, "yaw": 18.0, "tint": Color(0.90, 0.82, 0.70), "style": "wood", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_viking_stave.glb", "lat": 61.35, "lon": 9.45, "h": 0.42, "yaw": -28.0, "tint": Color(0.90, 0.82, 0.70), "style": "wood", "sink": 0.03},
 	# Caribbean Sea & 1920s America
-	{"path": ENVKIT_DIR + "env_pirate_fort.glb", "lat": 18.60, "lon": -72.30, "h": 0.46, "yaw": 15.0, "tint": Color(0.88, 0.80, 0.68), "style": "stone"},
-	{"path": ENVKIT_DIR + "env_pirate_harbor.glb", "lat": 23.05, "lon": -82.10, "h": 0.38, "yaw": -35.0, "tint": Color(0.88, 0.76, 0.62), "style": "wood"},
-	{"path": ENVKIT_DIR + "env_chicago_tower.glb", "lat": 41.90, "lon": -87.90, "h": 0.56, "yaw": 0.0, "tint": Color(0.80, 0.78, 0.76), "style": "stone"},
-	{"path": ENVKIT_DIR + "env_chicago_tower.glb", "lat": 41.45, "lon": -88.45, "h": 0.46, "yaw": 25.0, "tint": Color(0.78, 0.76, 0.74), "style": "stone"},
+	{"path": DIORAMA_DIR + "globe_landmark_pirate_fort.glb", "lat": 18.60, "lon": -72.30, "h": 0.46, "yaw": 15.0, "tint": Color(0.88, 0.80, 0.68), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_pirate_harbor.glb", "lat": 23.05, "lon": -82.10, "h": 0.38, "yaw": -35.0, "tint": Color(0.88, 0.76, 0.62), "style": "wood", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_chicago_tower.glb", "lat": 41.90, "lon": -87.90, "h": 0.56, "yaw": 0.0, "tint": Color(0.80, 0.78, 0.76), "style": "stone", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_chicago_tower.glb", "lat": 41.45, "lon": -88.45, "h": 0.46, "yaw": 25.0, "tint": Color(0.78, 0.76, 0.74), "style": "stone", "sink": 0.03},
 ]
 
 # Mountain range spines: [lat0, lon0, lat1, lon1, count, height_scale, archetype]
@@ -184,8 +184,8 @@ func _init_materials() -> void:
 	_mats["sand_pale"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.94, 0.74), 0.90, 0.16, false, KREA_DETAIL_NORM_TEX, 0.48, 2.8)
 	_mats["sandstone_red"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.84, 0.46, 0.28), 0.88, 0.12, false, KREA_DETAIL_NORM_TEX, 0.72, 3.0)
 	_mats["limestone_egypt"] = _make_krea_mat(EGYPT_LIMESTONE_ALB_TEX, Color(1.0, 0.95, 0.80), 0.78, 0.22, false, EGYPT_LIMESTONE_NRM_TEX, 0.68, 3.4)
-	_mats["marble"] = _make_krea_mat("", Color(0.94, 0.90, 0.82), 0.68, 0.12, false)
-	_mats["slate"] = _make_krea_mat("", Color(0.24, 0.28, 0.35), 0.74, 0.08, false)
+	_mats["marble"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.96, 0.93, 0.86), 0.70, 0.12, false, KREA_DETAIL_NORM_TEX, 0.45, 3.0)
+	_mats["slate"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.30, 0.35, 0.44), 0.76, 0.08, false, KREA_DETAIL_NORM_TEX, 0.55, 3.2)
 	_mats["sail"] = _make_krea_mat("", Color(0.96, 0.92, 0.82), 0.86, 0.14, false)
 	_mats["water"] = _make_krea_mat("", Color(0.14, 0.54, 0.64), 0.28, 0.10, false)
 	var gold_m := StandardMaterial3D.new()
@@ -280,12 +280,18 @@ func _build_combined_mesh(res_path: String, default_mat: Material, smooth_normal
 
 	var combined := ArrayMesh.new()
 	var total_aabb := AABB()
+	var above_aabb := AABB()
+	var has_above := false
 	for i in range(items.size()):
 		var item := items[i]
 		var m := item["mesh"] as Mesh
 		var m_xf: Transform3D = item["xf"] as Transform3D
 		var box := m_xf * m.get_aabb()
 		total_aabb = box if i == 0 else total_aabb.merge(box)
+		var nm_low := str(item["name"]).to_lower()
+		if not nm_low.begins_with("plinth_") and not nm_low.begins_with("foundation_"):
+			above_aabb = box if not has_above else above_aabb.merge(box)
+			has_above = true
 		var mat := default_mat if force_default_mat else _resolve_surface_mat(str(item["name"]), default_mat)
 		for s_idx in range(m.get_surface_count()):
 			var surf_arr := m.surface_get_arrays(s_idx)
@@ -297,7 +303,7 @@ func _build_combined_mesh(res_path: String, default_mat: Material, smooth_normal
 			st.commit(combined)
 
 	scene_root.free()
-	var info := {"mesh": combined, "aabb": total_aabb}
+	var info := {"mesh": combined, "aabb": above_aabb if has_above else total_aabb}
 	_mesh_cache[cache_key] = info
 	return info
 
@@ -349,14 +355,46 @@ func _sample_mask_pixel(geo_lat: float, geo_lon: float) -> Color:
 	return _mask_img.get_pixel(px, py)
 
 
+static func _smoothstep(edge0: float, edge1: float, x: float) -> float:
+	var t := clampf((x - edge0) / maxf(1e-5, edge1 - edge0), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
 func _sample_terrain_altitude(lat_deg: float, lon_deg: float) -> float:
 	if _mask_img == null:
 		return 0.08
 	var c := _sample_mask_pixel(lat_deg, lon_deg)
-	if c.r < 0.45:
-		return 0.0
-	var inland_t := clampf((c.r - 0.48) * 4.5, 0.0, 1.0)
-	return lerpf(0.015, 0.110, inland_t) + pow(clampf(c.g, 0.0, 1.0), 0.85) * 0.720
+	var skirt := lerpf(-0.095, 0.0, _smoothstep(0.32, 0.50, c.r))
+	var inland := _smoothstep(0.50, 0.70, c.r) * 0.095
+	var mtn := pow(clampf(c.g, 0.0, 1.0), 0.85) * 0.720 * _smoothstep(0.54, 0.72, c.r)
+	return skirt + inland + mtn
+
+
+func _sample_footprint_altitude(lat_deg: float, lon_deg: float, footprint_deg: float = 0.40) -> Dictionary:
+	var h_center := _sample_terrain_altitude(lat_deg, lon_deg)
+	var min_h := h_center
+	var max_h := h_center
+	var sum_h := h_center
+	var all_land := (_mask_img == null) or (_sample_mask_pixel(lat_deg, lon_deg).r >= 0.50)
+	var cos_lat := maxf(0.28, cos(deg_to_rad(lat_deg)))
+	var lon_step := footprint_deg / cos_lat
+	for k in range(8):
+		var ang := float(k) * TAU / 8.0
+		var s_lat := lat_deg + sin(ang) * footprint_deg
+		var s_lon := lon_deg + cos(ang) * lon_step
+		var sh := _sample_terrain_altitude(s_lat, s_lon)
+		min_h = minf(min_h, sh)
+		max_h = maxf(max_h, sh)
+		sum_h += sh
+		if _mask_img != null and _sample_mask_pixel(s_lat, s_lon).r < 0.48:
+			all_land = false
+	return {
+		"min_h": min_h,
+		"max_h": max_h,
+		"avg_h": sum_h / 9.0,
+		"slope": max_h - min_h,
+		"all_land": all_land,
+	}
 
 
 func _is_near_landmark(lat_deg: float, lon_deg: float, min_deg: float = 1.45) -> bool:
@@ -466,15 +504,23 @@ func _build_hero_landmarks() -> void:
 			continue
 
 		var total_aabb := AABB()
+		var above_aabb := AABB()
+		var has_above := false
 		for i in range(items.size()):
 			var box: AABB = (items[i]["xf"] as Transform3D) * (items[i]["mesh"] as Mesh).get_aabb()
 			total_aabb = box if i == 0 else total_aabb.merge(box)
+			var nm_low := str(items[i]["name"]).to_lower()
+			if not nm_low.begins_with("plinth_") and not nm_low.begins_with("foundation_"):
+				above_aabb = box if not has_above else above_aabb.merge(box)
+				has_above = true
 
-		var raw_h := maxf(0.1, total_aabb.size.y)
+		var ref_aabb := above_aabb if has_above else total_aabb
+		var raw_h := maxf(0.1, ref_aabb.size.y)
 		var norm_s := float(spec["h"]) / raw_h
-		var base_sink := -total_aabb.position.y * norm_s
-		var terrain_alt := maxf(0.04, _sample_terrain_altitude(float(spec["lat"]), float(spec["lon"])))
-		var extra_sink := float(spec.get("sink", 0.045))
+		var base_sink := -ref_aabb.position.y * norm_s
+		var fp := _sample_footprint_altitude(float(spec["lat"]), float(spec["lon"]), 0.42)
+		var terrain_alt := maxf(0.01, float(fp["min_h"]))
+		var extra_sink := float(spec.get("sink", 0.03))
 		var radial_off := terrain_alt - extra_sink + base_sink
 
 		var st_key: String = str(spec.get("style", "stone"))
@@ -482,6 +528,19 @@ func _build_hero_landmarks() -> void:
 		var preserve_native: bool = bool(spec.get("native_mats", false))
 		var native_tint: Color = spec.get("tint", Color.WHITE) as Color
 		_apply_style_to_landmark(scene_root, primary_mat, preserve_native, native_tint)
+
+		if bool(spec.get("add_plinth", false)):
+			var plinth_m := CylinderMesh.new()
+			plinth_m.top_radius = maxf(ref_aabb.size.x, ref_aabb.size.z) * 0.56
+			plinth_m.bottom_radius = plinth_m.top_radius * 1.24
+			plinth_m.height = raw_h * 0.65
+			plinth_m.radial_segments = 8
+			var pm_inst := MeshInstance3D.new()
+			pm_inst.name = "Plinth_AutoBedrock"
+			pm_inst.mesh = plinth_m
+			pm_inst.material_override = primary_mat
+			pm_inst.position = Vector3(ref_aabb.get_center().x, ref_aabb.position.y - plinth_m.height * 0.42, ref_aabb.get_center().z)
+			scene_root.add_child(pm_inst)
 
 		scene_root.transform = _place_on_globe(float(spec["lat"]), float(spec["lon"]), radial_off, Vector3.ONE * norm_s, float(spec["yaw"]))
 		_landmarks_root.add_child(scene_root)
@@ -872,23 +931,46 @@ func _build_3d_cloud_puffs() -> void:
 		var clon := float(b[1])
 		var rlat := float(b[2])
 		var rlon := float(b[3])
-		var cnt := int(b[4])
+		var cnt := int(round(float(b[4]) * 1.40))
 		for _i in range(cnt):
 			for _try in range(8):
 				var lat := clampf(clat + cld_rng.randf_range(-rlat, rlat), -72.0, 74.0)
 				var lon := wrapf(clon + cld_rng.randf_range(-rlon, rlon), -180.0, 180.0)
 				if _is_clear_of_unlocked(lat, lon, unlocked_centers, 9.0):
+					var core_alt := cld_rng.randf_range(float(b[5]), float(b[6]))
+					var core_w := cld_rng.randf_range(float(b[7]), float(b[8]))
 					placements.append({
 						"lat": lat,
 						"lon": lon,
-						"alt": cld_rng.randf_range(float(b[5]), float(b[6])),
-						"w": cld_rng.randf_range(float(b[7]), float(b[8])),
+						"alt": core_alt,
+						"w": core_w,
 						"yaw": cld_rng.randf_range(0.0, 360.0),
+						"sx": cld_rng.randf_range(0.82, 1.85),
+						"sy": cld_rng.randf_range(0.58, 1.38),
+						"sz": cld_rng.randf_range(0.48, 0.92),
+						"tilt": cld_rng.randf_range(-8.0, 8.0),
 					})
+					# Add 1-2 ragged satellite wisps around each core so clouds form organic irregular banks
+					var wisp_n := cld_rng.randi_range(1, 2)
+					for _wi in range(wisp_n):
+						var w_lat := clampf(lat + cld_rng.randf_range(-2.6, 2.6), -72.0, 74.0)
+						var w_lon := wrapf(lon + cld_rng.randf_range(-3.6, 3.6), -180.0, 180.0)
+						if _is_clear_of_unlocked(w_lat, w_lon, unlocked_centers, 8.5):
+							placements.append({
+								"lat": w_lat,
+								"lon": w_lon,
+								"alt": core_alt + cld_rng.randf_range(-0.18, 0.22),
+								"w": core_w * cld_rng.randf_range(0.48, 0.84),
+								"yaw": cld_rng.randf_range(0.0, 360.0),
+								"sx": cld_rng.randf_range(0.72, 1.95),
+								"sy": cld_rng.randf_range(0.55, 1.30),
+								"sz": cld_rng.randf_range(0.42, 0.84),
+								"tilt": cld_rng.randf_range(-9.0, 9.0),
+							})
 					break
 
 	if not locked_zones.is_empty():
-		var locked_extra := mini(locked_zones.size() * 4, 14)
+		var locked_extra := mini(locked_zones.size() * 5, 18)
 		for li in range(locked_extra):
 			var lz := locked_zones[li % locked_zones.size()]
 			for _try in range(8):
@@ -898,9 +980,13 @@ func _build_3d_cloud_puffs() -> void:
 					placements.append({
 						"lat": lat,
 						"lon": lon,
-						"alt": cld_rng.randf_range(1.22, 1.90),
-						"w": cld_rng.randf_range(1.85, 3.15),
+						"alt": cld_rng.randf_range(1.18, 1.95),
+						"w": cld_rng.randf_range(1.75, 3.25),
 						"yaw": cld_rng.randf_range(0.0, 360.0),
+						"sx": cld_rng.randf_range(0.76, 1.88),
+						"sy": cld_rng.randf_range(0.60, 1.36),
+						"sz": cld_rng.randf_range(0.44, 0.88),
+						"tilt": cld_rng.randf_range(-8.0, 8.0),
 					})
 					break
 
@@ -925,8 +1011,8 @@ func _build_3d_cloud_puffs() -> void:
 		var norm_s := target_w / raw_span
 		var unit_n := GeographicLocator.lat_lon_to_vec3(float(pl["lat"]), float(pl["lon"]), 1.0).normalized()
 		var yaw_b := GeographicLocator.get_tangent_basis(unit_n).rotated(unit_n, deg_to_rad(float(pl["yaw"])))
-		var flat_b := yaw_b * Basis(Vector3.RIGHT, PI * 0.5)
-		var sc_vec := Vector3(norm_s * 1.18, norm_s * 1.08, norm_s * 0.78)
+		var flat_b := yaw_b * Basis(Vector3.RIGHT, PI * 0.5 + deg_to_rad(float(pl.get("tilt", 0.0))))
+		var sc_vec := Vector3(norm_s * float(pl.get("sx", 1.18)), norm_s * float(pl.get("sy", 1.08)), norm_s * float(pl.get("sz", 0.72)))
 		var pos := unit_n * (_planet_radius + float(pl["alt"]))
 		(variant_buckets[v_idx] as Array[Transform3D]).append(Transform3D(flat_b.scaled_local(sc_vec), pos))
 
@@ -974,11 +1060,11 @@ func _build_closeup_details() -> void:
 		"med": {"path": DIORAMA_DIR + "globe_forest_mediterranean_grove.glb", "mat": foliage_m, "tinted": true, "sink": 0.030},
 		"palm": {"path": DIORAMA_DIR + "globe_forest_palm_oasis.glb", "mat": foliage_m, "tinted": true, "sink": 0.028},
 		"oasis": {"path": DIORAMA_DIR + "globe_desert_oasis_palms.glb", "mat": _mats["sand_pale"] as Material, "tinted": false, "sink": 0.040},
-		"windmill": {"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "mat": terra_m, "tinted": false, "sink": 0.038},
-		"watchtower": {"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "mat": stone_m, "tinted": false, "sink": 0.038},
-		"town": {"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "mat": terra_m, "tinted": false, "sink": 0.038},
-		"villa": {"path": ENVKIT_DIR + "env_rome_villa.glb", "mat": terra_m, "tinted": false, "sink": 0.035},
-		"egypt_vil": {"path": ENVKIT_DIR + "env_egypt_village.glb", "mat": lime_m, "tinted": false, "sink": 0.036},
+		"windmill": {"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "mat": terra_m, "tinted": false, "sink": 0.030, "is_building": true},
+		"watchtower": {"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "mat": stone_m, "tinted": false, "sink": 0.030, "is_building": true},
+		"town": {"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "mat": terra_m, "tinted": false, "sink": 0.030, "is_building": true},
+		"villa": {"path": DIORAMA_DIR + "globe_landmark_rome_villa.glb", "mat": terra_m, "tinted": false, "sink": 0.030, "is_building": true},
+		"egypt_vil": {"path": DIORAMA_DIR + "globe_landmark_egypt_village.glb", "mat": lime_m, "tinted": false, "sink": 0.030, "is_building": true},
 		"spire": {"path": DIORAMA_DIR + "globe_mtn_alpine_spire.glb", "mat": rock_m, "tinted": false, "sink": 0.072},
 		"massif": {"path": DIORAMA_DIR + "globe_mtn_ridge_massif.glb", "mat": rock_m, "tinted": false, "sink": 0.072},
 	}
@@ -1009,7 +1095,7 @@ func _build_closeup_details() -> void:
 		[49.8, 11.2, 3.2, 8.8, 18, ["windmill"], 0.17, 0.24, 0.96, 1.08, 0.95],
 		[47.6, 15.2, 2.8, 8.5, 16, ["watchtower"], 0.16, 0.23, 0.96, 1.06, 0.95],
 		[48.8, 11.0, 3.4, 9.6, 14, ["town"], 0.18, 0.24, 0.98, 1.08, 1.05],
-		[42.6, 12.2, 3.4, 3.2, 18, ["villa"], 0.15, 0.21, 0.98, 1.08, 0.82],
+		[42.6, 12.2, 3.4, 3.2, 18, ["villa"], 0.10, 0.14, 0.96, 1.06, 0.82],
 		[27.8, 31.3, 3.4, 0.8, 16, ["egypt_vil"], 0.16, 0.22, 0.98, 1.08, 0.75],
 		# Extra Alpine Spires & Foothill Massifs (Alps, Apennines, Carpathians, Pyrenees)
 		[46.1, 10.8, 1.4, 4.4, 38, ["spire", "massif"], 0.21, 0.30, 1.08, 1.32, 0.95],
@@ -1043,13 +1129,20 @@ func _build_closeup_details() -> void:
 			if info.is_empty():
 				continue
 			var d_spec: Dictionary = defs[k] as Dictionary
+			var t_alt := maxf(0.02, _sample_terrain_altitude(lat, lon))
+			if bool(d_spec.get("is_building", false)):
+				if _mask_img != null and _sample_mask_pixel(lat, lon).r < 0.64:
+					continue
+				var fp := _sample_footprint_altitude(lat, lon, 0.45)
+				if not bool(fp["all_land"]) or float(fp["slope"]) > 0.16:
+					continue
+				t_alt = maxf(0.01, float(fp["min_h"]))
 			var aabb: AABB = info["aabb"] as AABB
 			var raw_h := maxf(0.1, aabb.size.y)
 			var target_h := c_rng.randf_range(float(z[6]), float(z[7]))
 			var norm_s := target_h / raw_h
 			var xz_s := norm_s * c_rng.randf_range(float(z[8]), float(z[9]))
 			var base_sink := -aabb.position.y * norm_s * 0.65
-			var t_alt := maxf(0.05, _sample_terrain_altitude(lat, lon))
 			var unit_n := GeographicLocator.lat_lon_to_vec3(lat, lon, 1.0).normalized()
 			var rot_b := GeographicLocator.get_tangent_basis(unit_n).rotated(unit_n, deg_to_rad(c_rng.randf_range(0.0, 360.0)))
 			var radial_off := t_alt - float(d_spec["sink"]) + base_sink

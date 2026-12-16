@@ -119,29 +119,31 @@ void fragment() {
 		+ (1.0 - dc4) * (1.0 - dest_unlock_4);
 	lock_boost = clamp(lock_boost, 0.0, 1.0);
 
-	// Continuous post-game frontier cloud veil (warped bounds: Sub-Saharan Africa, Asia, S. America, Australia)
-	float sahara_cut = mix(3.5, 1.5, smoothstep(18.0, 28.0, lon_deg));
-	float africa_veil = smoothstep(sahara_cut + 3.0, sahara_cut - 4.0, lat_deg) * smoothstep(-44.0, -32.0, lat_deg)
-		* smoothstep(-24.0, -14.0, lon_deg) * (1.0 - smoothstep(46.0, 56.0, lon_deg));
-	float asia_veil = smoothstep(49.0, 58.0, lon_deg) * (1.0 - smoothstep(166.0, 178.0, lon_deg))
-		* smoothstep(-18.0, -6.0, lat_deg) * (1.0 - smoothstep(70.0, 80.0, lat_deg));
-	float samerica_veil = smoothstep(-2.0, -9.0, lat_deg) * smoothstep(-60.0, -48.0, lat_deg)
-		* smoothstep(-90.0, -78.0, lon_deg) * (1.0 - smoothstep(-34.0, -24.0, lon_deg));
-	float australia_veil = smoothstep(-14.0, -21.0, lat_deg) * smoothstep(-50.0, -40.0, lat_deg)
-		* smoothstep(100.0, 110.0, lon_deg) * (1.0 - smoothstep(162.0, 174.0, lon_deg));
-	float frontier_veil = clamp(max(max(africa_veil, asia_veil), max(samerica_veil, australia_veil)), 0.0, 1.0);
+	// Organic, FBM-warped spherical frontier cloud banks (zero boxy lat/lon rectangles; mist only where clouds exist)
+	float region_warp = (fbm3(n * 3.1 + vec3(1.7, -2.3, 0.9)) - 0.5) * 0.34
+		+ (fbm3(n * 7.2 + vec3(-3.1, 4.4, 2.2)) - 0.5) * 0.16;
+	vec3 c_africa = normalize(vec3(0.34, -0.14, 0.93));
+	vec3 c_asia = normalize(vec3(0.74, 0.44, -0.51));
+	vec3 c_samerica = normalize(vec3(-0.77, -0.34, 0.54));
+	vec3 c_australia = normalize(vec3(0.66, -0.41, -0.63));
+	float f_africa = smoothstep(0.64, 0.86, dot(n, c_africa) + region_warp);
+	float f_asia = smoothstep(0.56, 0.82, dot(n, c_asia) + region_warp);
+	float f_samerica = smoothstep(0.68, 0.88, dot(n, c_samerica) + region_warp);
+	float f_australia = smoothstep(0.72, 0.90, dot(n, c_australia) + region_warp);
+	float frontier_veil = clamp(max(max(f_africa, f_asia), max(f_samerica, f_australia)), 0.0, 1.0);
 
 	float polar_fade = 1.0 - smoothstep(0.75, 0.95, abs(n.y)) * 0.55;
 	float day_lit = smoothstep(-0.30, 0.55, dot(n, normalize(sun_dir)));
 	vec3 col = mix(cloud_shadow_tint, cloud_tint * k_cloud_rgb, 0.28 + 0.72 * day_lit);
 	col = mix(col, vec3(0.46, 0.42, 0.38), lock_boost * 0.36);
-	col = mix(col, mix(cloud_shadow_tint * 1.10, cloud_tint, 0.56 + 0.40 * day_lit), frontier_veil * 0.65);
 
 	float close_mist = 1.0 - smoothstep(1.35, 3.60, cam_altitude);
 	float mist_opacity = mix(0.025, cloud_opacity * 0.72, close_mist);
-	float veil_swirl = smoothstep(0.18, 0.68, bands * 0.56 + cirrus * 0.44);
-	float veil_alpha = frontier_veil * (0.54 + 0.34 * veil_swirl) * breath;
-	float alpha_base = max(wisp * mist_opacity, max(lock_boost * (0.18 + 0.14 * bands), veil_alpha));
+	float veil_swirl = smoothstep(0.28, 0.76, bands * 0.54 + cirrus * 0.46);
+	float cloud_density_mask = max(wisp, veil_swirl);
+	float veil_alpha = frontier_veil * cloud_density_mask * (0.42 + 0.32 * wisp) * breath;
+	col = mix(col, mix(cloud_shadow_tint * 1.10, cloud_tint, 0.56 + 0.40 * day_lit), frontier_veil * cloud_density_mask * 0.65);
+	float alpha_base = max(wisp * mist_opacity, max(lock_boost * cloud_density_mask * 0.30, veil_alpha));
 	ALBEDO = col;
-	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.64, 1.0, day_lit), 0.0, 0.86);
+	ALPHA = clamp(alpha_base * clear_mul * polar_fade * mix(0.64, 1.0, day_lit), 0.0, 0.84);
 }

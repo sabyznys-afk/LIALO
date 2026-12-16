@@ -1354,13 +1354,21 @@ func _process(delta: float) -> void:
 		var label_3d := NODE_POSITIONS[i] + Vector3(0.0, y_h + 0.9, 0.0)
 		if i < _stages.size() and not _cam.is_position_behind(center_3d):
 			var sp_c := _cam.unproject_position(center_3d) * scale_v
+			var on_screen := sp_c.x >= -24.0 and sp_c.x <= sz.x + 24.0 and sp_c.y >= -24.0 and sp_c.y <= sz.y + 24.0
 			if i < _landmark_btns.size():
 				var lb := _landmark_btns[i]
-				lb.position = Vector2(clampf(sp_c.x - lb.size.x * 0.5, 12.0, maxf(12.0, sz.x - lb.size.x - 12.0)), clampf(sp_c.y - lb.size.y * 0.5, 70.0, maxf(70.0, sz.y - lb.size.y - 12.0)))
-				lb.visible = true
-			var sp_l := _cam.unproject_position(label_3d) * scale_v
+				lb.visible = on_screen
+				if on_screen:
+					lb.position = Vector2(sp_c.x - lb.size.x * 0.5, sp_c.y - lb.size.y * 0.5)
 			var nb := _nameplate_btns[i]
-			nb.position = Vector2(clampf(sp_l.x - nb.size.x * 0.5, 16.0, maxf(16.0, sz.x - nb.size.x - 16.0)), clampf(sp_l.y - 14.0, 74.0, maxf(74.0, sz.y - 60.0)))
+			if on_screen and not _cam.is_position_behind(label_3d):
+				var sp_l := _cam.unproject_position(label_3d) * scale_v
+				var nb_on := sp_l.x >= -24.0 and sp_l.x <= sz.x + 24.0 and sp_l.y >= -24.0 and sp_l.y <= sz.y + 24.0
+				nb.visible = nb_on
+				if nb_on:
+					nb.position = Vector2(sp_l.x - nb.size.x * 0.5, sp_l.y - 14.0)
+			else:
+				nb.visible = false
 		else:
 			if i < _landmark_btns.size():
 				_landmark_btns[i].visible = false

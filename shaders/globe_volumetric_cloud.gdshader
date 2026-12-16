@@ -47,8 +47,13 @@ float fbm3_vc(vec3 p) {
 
 void vertex() {
 	vec3 w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float billow = fbm3_vc(w_pos * 1.35 + vec3(time_sec * 0.14, -time_sec * 0.07, time_sec * 0.11));
-	VERTEX += NORMAL * ((billow - 0.45) * 0.16);
+	vec3 warp = vec3(
+		fbm3_vc(w_pos * 0.85 + vec3(time_sec * 0.09, 0.0, 0.0)),
+		fbm3_vc(w_pos * 0.85 + vec3(0.0, -time_sec * 0.06, 3.1)),
+		fbm3_vc(w_pos * 0.85 + vec3(5.2, 0.0, time_sec * 0.08))
+	) - vec3(0.5);
+	float billow = fbm3_vc(w_pos * 1.55 + warp * 1.35 + vec3(time_sec * 0.14, -time_sec * 0.07, time_sec * 0.11));
+	VERTEX += NORMAL * ((billow - 0.46) * 0.28);
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -59,10 +64,15 @@ void fragment() {
 	vec3 s_dir = normalize(sun_dir);
 	vec3 v_dir = normalize(VIEW);
 
-	// Multi-scale cottony cumulus turbulence
-	float billow_hi = fbm3_vc(v_world_pos * 2.4 + vec3(time_sec * 0.18, 0.0, -time_sec * 0.12));
-	float billow_fine = noise3_vc(v_world_pos * 5.6 - vec3(time_sec * 0.24, time_sec * 0.10, 0.0));
-	float tuft = clamp(billow_hi * 0.68 + billow_fine * 0.32, 0.0, 1.0);
+	// Multi-scale domain-warped cottony cumulus turbulence
+	vec3 w_warp = vec3(
+		noise3_vc(v_world_pos * 1.4 + vec3(2.3, 0.0, -1.1)),
+		noise3_vc(v_world_pos * 1.4 + vec3(-1.7, 4.1, 0.8)),
+		noise3_vc(v_world_pos * 1.4 + vec3(0.9, -2.5, 3.3))
+	) - vec3(0.5);
+	float billow_hi = fbm3_vc(v_world_pos * 2.5 + w_warp * 1.15 + vec3(time_sec * 0.18, 0.0, -time_sec * 0.12));
+	float billow_fine = noise3_vc(v_world_pos * 6.2 + w_warp * 0.9 - vec3(time_sec * 0.24, time_sec * 0.10, 0.0));
+	float tuft = clamp(billow_hi * 0.65 + billow_fine * 0.35, 0.0, 1.0);
 
 	// Perturb normal for rich 3D puff relief
 	vec3 n_pert = normalize(n_surf + vec3(billow_hi - 0.5, billow_fine - 0.5, billow_hi - 0.5) * 0.55);
@@ -82,10 +92,10 @@ void fragment() {
 	base_c *= mix(0.62, 1.04, day_mask);
 	base_c += vec3(1.0, 0.96, 0.88) * (silver + tuft * 0.08 * sun_wrap);
 
-	// Soft Fresnel edge feathering so clouds look fuller and fluffier
+	// Soft Fresnel edge feathering + ragged FBM silhouette erosion (breaks oval outlines)
 	float ndotv = clamp(abs(dot(NORMAL, v_dir)), 0.0, 1.0);
-	float edge_feather = pow(ndotv, 1.05);
-	float alpha_tuft = smoothstep(0.18, 0.76, tuft * 0.75 + 0.32 * edge_feather);
+	float edge_feather = pow(ndotv, 1.25);
+	float alpha_tuft = smoothstep(0.28, 0.82, tuft * 0.82 + 0.24 * edge_feather);
 	float dist_boost = mix(0.84, 0.96, smoothstep(1.5, 6.0, cam_altitude));
 
 	ALBEDO = clamp(base_c, vec3(0.0), vec3(1.0));

@@ -492,39 +492,51 @@ func _layout_pins() -> void:
 	if sz.x < 10.0 or sz.y < 10.0:
 		return
 	var pts: Array[Vector2] = []
+	var vis_flags: Array[bool] = []
+	var use_3d_proj := is_instance_valid(_env_diorama) and DisplayServer.get_name() != "headless"
 	for i in range(_stages.size()):
 		var st: Dictionary = _stages[i]
 		var uv: Vector2 = st.get("map_uv", Vector2(0.5, 0.5))
 		var pos := Vector2(uv.x * sz.x, uv.y * sz.y)
-		if is_instance_valid(_env_diorama) and DisplayServer.get_name() != "headless":
-			var d_pos: Variant = _env_diorama.call("get_landmark_screen_pos", i)
-			if d_pos is Vector2 and (d_pos as Vector2).x > -100.0:
-				pos = (d_pos as Vector2)
+		var proj_vis := true
+		if use_3d_proj:
+			if _env_diorama.has_method("get_landmark_projection"):
+				var proj: Dictionary = _env_diorama.call("get_landmark_projection", i) as Dictionary
+				proj_vis = bool(proj.get("visible", false))
+				pos = proj.get("pos", Vector2(-99999.0, -99999.0)) as Vector2
+			else:
+				var d_pos: Variant = _env_diorama.call("get_landmark_screen_pos", i)
+				if d_pos is Vector2 and (d_pos as Vector2).x > -100.0:
+					pos = (d_pos as Vector2)
+					proj_vis = true
+				else:
+					proj_vis = false
+		var on_screen := proj_vis and pos.x >= -24.0 and pos.x <= sz.x + 24.0 and pos.y >= -24.0 and pos.y <= sz.y + 24.0
 		pts.append(pos)
+		vis_flags.append(on_screen)
 		if i < _pin_buttons.size():
+			_pin_buttons[i].visible = on_screen
+			_pin_labels[i].visible = on_screen
+			if not on_screen:
+				_pin_rings[i].visible = false
+				continue
 			_pin_buttons[i].position = pos - Vector2(48.0, 39.0)
 			_pin_rings[i].position = pos - Vector2(48.0, 39.0)
 			var is_compact := _pin_labels[i].text.length() <= 7
 			var lw := 52.0 if is_compact else 204.0
-			var lx := clampf(pos.x - lw * 0.5, 22.0, maxf(22.0, sz.x - lw - 22.0))
-			var ly := clampf(pos.y + 34.0, 78.0, maxf(78.0, sz.y - 44.0))
-			if is_instance_valid(_hud):
-				var info_r: Rect2 = _hud.get_hud_rects().get("encounter_card", Rect2())
-				if info_r.size.x > 0.0 and info_r.size.y > 0.0:
-					info_r = info_r.grow(6.0)
-					if Rect2(Vector2(lx, ly), Vector2(lw, 28.0)).intersects(info_r):
-						ly = maxf(78.0, info_r.position.y - 34.0)
+			var lx := pos.x - lw * 0.5
+			var ly := pos.y + 34.0
 			_pin_labels[i].custom_minimum_size = Vector2(lw, 28.0)
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
 
 	var route_polylines: Array = []
-	if is_instance_valid(_env_diorama) and DisplayServer.get_name() != "headless" and _env_diorama.has_method("get_route_screen_polylines"):
+	if use_3d_proj and _env_diorama.has_method("get_route_screen_polylines"):
 		var raw_poly: Variant = _env_diorama.call("get_route_screen_polylines")
 		if raw_poly is Array:
 			route_polylines = raw_poly as Array
 
-	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, _parallax_offset * 0.20, route_polylines)
+	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, Vector2.ZERO, route_polylines, vis_flags)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
@@ -556,6 +568,7 @@ func _make_panel_style(bg_col: Color, border_col: Color, border_w: int, radius: 
 
 class _RegionalTrailCanvas extends Control:
 	var _pts: Array[Vector2] = []
+	var _vis_flags: Array[bool] = []
 	var _polylines: Array = []
 	var _stages_ref: Array = []
 	var _prof_ref: Dictionary = {}
@@ -565,8 +578,9 @@ class _RegionalTrailCanvas extends Control:
 	var _offset: Vector2 = Vector2.ZERO
 	var _pulse: float = 0.0
 
-	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2, polylines: Array = []) -> void:
+	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2, polylines: Array = [], vis_flags: Array[bool] = []) -> void:
 		_pts = pts
+		_vis_flags = vis_flags
 		_polylines = polylines
 		_stages_ref = stages
 		_prof_ref = prof
@@ -600,14 +614,17 @@ class _RegionalTrailCanvas extends Control:
 		# keep only crisp START and FINAL endpoint markers here.
 		var fnt := LialoTheme.display_font()
 		if fnt != null:
-			var p_start := _pts[0] + _offset
-			if p_start.x > -100.0:
+			var show_start := _vis_flags.is_empty() or bool(_vis_flags[0])
+			var p_start := _pts[0]
+			if show_start and p_start.x > -100.0:
 				var s_rect := Rect2(p_start + Vector2(-28.0, -48.0), Vector2(56.0, 18.0))
 				draw_rect(s_rect, Color(0.10, 0.07, 0.04, 0.88), true)
 				draw_rect(s_rect, Color(0.42, 0.88, 0.56, 0.92), false, 1.4)
 				draw_string(fnt, s_rect.position + Vector2(2.0, 13.0), "START", HORIZONTAL_ALIGNMENT_CENTER, 52.0, 10, Color(0.56, 0.94, 0.68))
-			var p_end := _pts[_pts.size() - 1] + _offset
-			if p_end.x > -100.0:
+			var last_idx := _pts.size() - 1
+			var show_end := _vis_flags.is_empty() or (last_idx < _vis_flags.size() and bool(_vis_flags[last_idx]))
+			var p_end := _pts[last_idx]
+			if show_end and p_end.x > -100.0:
 				var e_rect := Rect2(p_end + Vector2(-34.0, -52.0), Vector2(68.0, 18.0))
 				draw_rect(e_rect, Color(0.14, 0.06, 0.04, 0.90), true)
 				draw_rect(e_rect, Color(0.98, 0.72, 0.28, 0.96), false, 1.5)
