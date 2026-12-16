@@ -1289,6 +1289,9 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 	_focus_era(_selected_idx, false)
 	if is_instance_valid(_viewport):
 		if is_instance_valid(_viewport_container):
+			_viewport_container.stretch = false
+		_viewport.size = Vector2i(maxi(320, int(size.x)), maxi(240, int(size.y)))
+		if is_instance_valid(_viewport_container):
 			_viewport_container.stretch = true
 		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	visible = true
@@ -1764,6 +1767,11 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 		return _era_pin_screen[a].y < _era_pin_screen[b].y
 	)
 
+	var placed_medallions: Dictionary = {}
+	for i in vis_indices:
+		var m_pt := _era_pin_screen[i]
+		placed_medallions[i] = Rect2(m_pt - Vector2(36.0, 36.0), Vector2(72.0, 72.0))
+
 	var placed_rects: Array[Rect2] = []
 	var top_safe := 86.0
 	var bot_safe := maxf(240.0, ctrl_sz.y - 148.0)
@@ -1771,44 +1779,96 @@ func _resolve_pin_label_overlaps(ctrl_sz: Vector2) -> void:
 	for idx_pos in range(vis_indices.size()):
 		var i := vis_indices[idx_pos]
 		var pt := _era_pin_screen[i]
-		var candidates: Array[Vector2] = [
-			Vector2.ZERO,
-			Vector2(118.0, -56.0),
-			Vector2(-118.0, -56.0),
-			Vector2(124.0, 52.0),
-			Vector2(-124.0, 52.0),
-			Vector2(0.0, -92.0),
-			Vector2(0.0, 88.0),
-		]
-		var best_off := Vector2.ZERO
-		for cand in candidates:
+		var eid := _era_ids[i]
+		var candidates: Array[Vector2]
+		if eid == "stredovek":
+			candidates = [
+				Vector2(118.0, -56.0),
+				Vector2(0.0, -92.0),
+				Vector2(138.0, 0.0),
+				Vector2.ZERO,
+				Vector2(-118.0, -56.0),
+				Vector2(124.0, 52.0),
+				Vector2(0.0, 88.0),
+				Vector2(-124.0, 52.0),
+			]
+		elif eid == "rim":
+			candidates = [
+				Vector2(-124.0, 52.0),
+				Vector2(-138.0, 0.0),
+				Vector2(-118.0, -56.0),
+				Vector2(0.0, 88.0),
+				Vector2.ZERO,
+				Vector2(124.0, 52.0),
+				Vector2(118.0, -56.0),
+				Vector2(0.0, -92.0),
+			]
+		elif eid == "antika":
+			candidates = [
+				Vector2(124.0, 52.0),
+				Vector2(138.0, 0.0),
+				Vector2(0.0, 88.0),
+				Vector2(118.0, -56.0),
+				Vector2.ZERO,
+				Vector2(-124.0, 52.0),
+				Vector2(-118.0, -56.0),
+				Vector2(0.0, -92.0),
+			]
+		else:
+			candidates = [
+				Vector2.ZERO,
+				Vector2(118.0, -56.0),
+				Vector2(-118.0, -56.0),
+				Vector2(124.0, 52.0),
+				Vector2(-124.0, 52.0),
+				Vector2(0.0, -92.0),
+				Vector2(0.0, 88.0),
+				Vector2(138.0, 0.0),
+				Vector2(-138.0, 0.0),
+			]
+
+		var best_off := candidates[0]
+		var best_rect := Rect2()
+		var best_score := INF
+		for c_idx in range(candidates.size()):
+			var cand := candidates[c_idx]
 			var r_rect: Rect2
 			if cand == Vector2.ZERO:
 				r_rect = Rect2(pt + Vector2(-95.0, -44.0), Vector2(190.0, 96.0))
 			else:
 				r_rect = Rect2(pt + cand + Vector2(-95.0, -24.0), Vector2(190.0, 48.0))
-			if r_rect.position.y < top_safe or r_rect.end.y > bot_safe:
-				continue
-			if r_rect.position.x < 12.0 or r_rect.end.x > ctrl_sz.x - 12.0:
-				continue
-			var hits := false
+
+			var score := float(c_idx) * 0.01
+			if r_rect.position.y < top_safe:
+				score += (top_safe - r_rect.position.y) * 50.0 + 1000.0
+			if r_rect.end.y > bot_safe:
+				score += (r_rect.end.y - bot_safe) * 50.0 + 1000.0
+			if r_rect.position.x < 12.0:
+				score += (12.0 - r_rect.position.x) * 50.0 + 1000.0
+			if r_rect.end.x > ctrl_sz.x - 12.0:
+				score += (r_rect.end.x - (ctrl_sz.x - 12.0)) * 50.0 + 1000.0
+
 			for pr in placed_rects:
 				if r_rect.intersects(pr):
-					hits = true
-					break
-			if not hits and cand != Vector2.ZERO:
-				for j in vis_indices:
-					if j == i:
-						continue
-					if r_rect.grow(6.0).has_point(_era_pin_screen[j]):
-						hits = true
-						break
-			if not hits:
+					var inter := r_rect.intersection(pr)
+					score += inter.size.x * inter.size.y + 500.0
+
+			for j in vis_indices:
+				if j == i and cand == Vector2.ZERO:
+					continue
+				var med_r: Rect2 = placed_medallions[j]
+				if r_rect.intersects(med_r):
+					var inter_m := r_rect.intersection(med_r)
+					score += inter_m.size.x * inter_m.size.y + 800.0
+
+			if score < best_score:
+				best_score = score
 				best_off = cand
-				placed_rects.append(r_rect)
+				best_rect = r_rect
+			if score < 0.5:
 				break
-		if best_off == Vector2.ZERO and placed_rects.size() <= idx_pos:
-			placed_rects.append(Rect2(pt + Vector2(-95.0, -44.0), Vector2(190.0, 96.0)))
+
+		placed_rects.append(best_rect)
 		_era_pin_label_offset[i] = best_off
 
 
@@ -2048,8 +2108,8 @@ func _draw_pins_canvas() -> void:
 		var year_str := str(sp.get("year", ""))
 		var st_txt := "%s • 10/10" % year_str if cleared else ("%s • %d/10" % [year_str, done_cnt] if unlocked else year_str)
 		var label_txt := "%s. %s" % [str(sp.get("act", "I")), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
-		var b_w := 108.0
-		var r_w := 182.0
+		var b_w := maxf(108.0, font_body.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 18.0) if font_body else 108.0
+		var r_w := maxf(182.0, font_disp.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 26.0) if font_disp else 182.0
 		var b_rect: Rect2
 		var ribbon_rect: Rect2
 		if displaced:
@@ -2074,4 +2134,10 @@ func _draw_pins_canvas() -> void:
 			if font_disp:
 				var t_col := Color(0.99, 0.91, 0.66) if unlocked else Color(0.76, 0.68, 0.56)
 				t_col.a *= a
-				_pins_canvas.draw_string(font_disp, Vector2(ribbon_rect.position.x + 4.0, ribbon_rect.position.y + 15.0), label_txt, HORIZONTAL_ALIGNMENT_CENTER, r_w - 8.0, 11, t_col)
+				var tl := TextLine.new()
+				tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				tl.width = r_w - 8.0
+				tl.alignment = HORIZONTAL_ALIGNMENT_CENTER
+				tl.add_string(label_txt, font_disp, 11)
+				var tl_y := ribbon_rect.position.y + (ribbon_rect.size.y - tl.get_size().y) * 0.5
+				tl.draw(_pins_canvas.get_canvas_item(), Vector2(ribbon_rect.position.x + 4.0, tl_y), t_col)

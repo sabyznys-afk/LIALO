@@ -4,7 +4,7 @@ shader_type canvas_item;
 // Eliminates periodic sin*cos checkerboard and blocky floor() noise artifacts while
 // lending subtle warm parchment harmony and soft candlelit perimeter depth.
 
-uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear;
 uniform float edge_strength : hint_range(0.0, 2.0) = 0.0;
 uniform float hatch_strength : hint_range(0.0, 1.5) = 0.0;
 uniform float sepia_warmth : hint_range(0.0, 1.0) = 0.06;

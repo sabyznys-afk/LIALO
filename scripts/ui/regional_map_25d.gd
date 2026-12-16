@@ -406,9 +406,9 @@ func _rebuild_pins() -> void:
 		var lbl := Label.new()
 		var c_name := LialoI18n.tr_field(st, "city_name", "city_name_cs", _lang)
 		if c_name == "":
-			c_name = "Location"
+			c_name = LialoI18n.tr_text("Location", "Lokace", _lang)
 		if is_boss:
-			c_name += " [BOSS]"
+			c_name += LialoI18n.tr_text(" [BOSS]", " [VŮDCE]", _lang)
 		lbl.set_meta("raw_city", c_name)
 		lbl.text = c_name
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -470,7 +470,7 @@ func _refresh_pin_states() -> void:
 			lbl.add_theme_stylebox_override("normal", lock_sb)
 		else:
 			var tag := LialoI18n.tr_text("OPT", "VOL", _lang) + " • " if is_optional else ""
-			var done_tag := " [DONE]" if is_completed else ""
+			var done_tag := LialoI18n.tr_text(" [DONE]", " [HOTOVO]", _lang) if is_completed else ""
 			var short_badge := (" ♛ %d " % (i + 1)) if is_boss else ((" ✓ %d " % (i + 1)) if is_completed else (" ★ %d " % (i + 1)))
 			lbl.text = (" %s%d. %s%s " % [tag, i + 1, raw_c, done_tag]) if show_full else short_badge
 			lbl.add_theme_font_size_override("font_size", 13 if show_full else 11)
@@ -536,7 +536,7 @@ func _layout_pins() -> void:
 		if raw_poly is Array:
 			route_polylines = raw_poly as Array
 
-	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, Vector2.ZERO, route_polylines, vis_flags)
+	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, Vector2.ZERO, route_polylines, vis_flags, _lang)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():
@@ -577,8 +577,9 @@ class _RegionalTrailCanvas extends Control:
 	var _era_cleared: bool = false
 	var _offset: Vector2 = Vector2.ZERO
 	var _pulse: float = 0.0
+	var _lang: String = "en"
 
-	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2, polylines: Array = [], vis_flags: Array[bool] = []) -> void:
+	func configure(pts: Array[Vector2], stages: Array, prof: Dictionary, era_id: String, unlocked_max: int, era_cleared: bool, offset: Vector2, polylines: Array = [], vis_flags: Array[bool] = [], lang: String = "en") -> void:
 		_pts = pts
 		_vis_flags = vis_flags
 		_polylines = polylines
@@ -588,6 +589,7 @@ class _RegionalTrailCanvas extends Control:
 		_unlocked_max = unlocked_max
 		_era_cleared = era_cleared
 		_offset = offset
+		_lang = lang if not lang.is_empty() else "en"
 		queue_redraw()
 
 	func set_pulse(t: float) -> void:
@@ -620,7 +622,7 @@ class _RegionalTrailCanvas extends Control:
 				var s_rect := Rect2(p_start + Vector2(-28.0, -48.0), Vector2(56.0, 18.0))
 				draw_rect(s_rect, Color(0.10, 0.07, 0.04, 0.88), true)
 				draw_rect(s_rect, Color(0.42, 0.88, 0.56, 0.92), false, 1.4)
-				draw_string(fnt, s_rect.position + Vector2(2.0, 13.0), "START", HORIZONTAL_ALIGNMENT_CENTER, 52.0, 10, Color(0.56, 0.94, 0.68))
+				draw_string(fnt, s_rect.position + Vector2(2.0, 13.0), LialoI18n.tr_text("START", "START", _lang), HORIZONTAL_ALIGNMENT_CENTER, 52.0, 10, Color(0.56, 0.94, 0.68))
 			var last_idx := _pts.size() - 1
 			var show_end := _vis_flags.is_empty() or (last_idx < _vis_flags.size() and bool(_vis_flags[last_idx]))
 			var p_end := _pts[last_idx]
@@ -628,4 +630,4 @@ class _RegionalTrailCanvas extends Control:
 				var e_rect := Rect2(p_end + Vector2(-34.0, -52.0), Vector2(68.0, 18.0))
 				draw_rect(e_rect, Color(0.14, 0.06, 0.04, 0.90), true)
 				draw_rect(e_rect, Color(0.98, 0.72, 0.28, 0.96), false, 1.5)
-				draw_string(fnt, e_rect.position + Vector2(2.0, 13.0), "FINAL", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 10, Color(1.0, 0.84, 0.36))
+				draw_string(fnt, e_rect.position + Vector2(2.0, 13.0), LialoI18n.tr_text("FINAL", "CÍL", _lang), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 10, Color(1.0, 0.84, 0.36))

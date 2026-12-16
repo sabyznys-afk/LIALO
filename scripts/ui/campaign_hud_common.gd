@@ -155,23 +155,23 @@ func _build_hud() -> void:
 	LialoTheme.apply_label(_gold_prog_lbl, 13, GOLD_HEX, true, 1)
 	gp_pill.add_child(_gold_prog_lbl)
 
-	_deck_btn = _make_top_btn("DeckBtn", "DECK", 70, GOLD_HEX)
+	_deck_btn = _make_top_btn("DeckBtn", "DECK", 96, GOLD_HEX)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
 	right_hb.add_child(_deck_btn)
 
-	_shop_btn = _make_top_btn("ShopBtn", "SHOP", 70, GOLD_HEX)
+	_shop_btn = _make_top_btn("ShopBtn", "SHOP", 96, GOLD_HEX)
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	right_hb.add_child(_shop_btn)
 
-	_contracts_btn = _make_top_btn("ContractsBtn", "CONTRACTS", 98, GOLD_HEX)
+	_contracts_btn = _make_top_btn("ContractsBtn", "CONTRACTS", 116, GOLD_HEX)
 	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
 	right_hb.add_child(_contracts_btn)
 
-	_event_btn = _make_top_btn("EventBtn", "EVENT", 72, Color(0.42, 0.78, 0.56))
+	_event_btn = _make_top_btn("EventBtn", "EVENT", 98, Color(0.42, 0.78, 0.56))
 	_event_btn.pressed.connect(func() -> void: tavern_event_requested.emit(_era_id))
 	right_hb.add_child(_event_btn)
 
-	_codex_btn = _make_top_btn("CodexBtn", "CODEX", 74, GOLD_HEX)
+	_codex_btn = _make_top_btn("CodexBtn", "CODEX", 92, GOLD_HEX)
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
 	right_hb.add_child(_codex_btn)
 
@@ -390,7 +390,7 @@ func _make_top_btn(btn_name: String, label_text: String, min_w: int, accent: Col
 	btn.name = btn_name
 	btn.text = label_text
 	btn.custom_minimum_size = Vector2(min_w, 38)
-	btn.clip_text = true
+	btn.clip_text = false
 	LialoTheme.apply_button(btn, accent, true, 12, 8)
 	UiMotion.attach_hover_lift(btn)
 	return btn

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, fog_disabled;
 
 uniform vec4 ray_color : source_color = vec4(0.42, 0.66, 0.95, 0.11);
 

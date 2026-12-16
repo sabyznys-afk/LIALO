@@ -16,6 +16,7 @@ const Toon := preload("res://scripts/toon_style.gd")
 const THEODORIC_HEAD_PATH := "res://assets/characters/25d_multi/theodoric/L2_head.png"
 
 var _root: Control
+var _dim: ColorRect
 var _panel: PanelContainer
 var _cards_box: VBoxContainer
 var _seal_trail_hb: HBoxContainer
@@ -31,7 +32,7 @@ var _first_time_campaign_prompt: bool = false
 
 
 func _ready() -> void:
-	layer = 96
+	layer = 94
 	visible = false
 	_build_ui()
 
@@ -42,11 +43,11 @@ func _build_ui() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.015, 0.012, 0.80)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(dim)
+	_dim = ColorRect.new()
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.color = Color(0.02, 0.015, 0.012, 0.80)
+	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_dim)
 
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -163,6 +164,8 @@ func open_academy(profile: Dictionary, lang: String, first_time_campaign: bool =
 	_lang = lang
 	_first_time_campaign_prompt = first_time_campaign
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	if is_instance_valid(_dim):
+		_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rebuild_contents()
 	UiMotion.open_panel(_root, _panel)
 	visible = true
@@ -171,6 +174,8 @@ func open_academy(profile: Dictionary, lang: String, first_time_campaign: bool =
 func close_modal() -> void:
 	if is_instance_valid(_root):
 		_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(_dim):
+		_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiMotion.close_panel(_root, _panel, func() -> void:
 		visible = false
 	)

@@ -147,6 +147,8 @@ func is_open() -> bool:
 func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
+	if is_instance_valid(_remap_modal):
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		sfx_requested.emit("ui_click")
 		close_requested.emit()
@@ -176,6 +178,7 @@ func open_3d() -> void:
 		if vp_r.x >= 100.0 and size.x < 100.0:
 			size = vp_r
 	_is_open_state = true
+	_reset_confirm_pending = false
 	visible = true
 	if is_instance_valid(_vp):
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -199,6 +202,7 @@ func close_3d() -> void:
 	if not _is_open_state:
 		return
 	_is_open_state = false
+	_reset_confirm_pending = false
 	_hovered_station = ""
 	_pending_hover_key = ""
 	_hover_debounce_t = 0.0
@@ -722,10 +726,10 @@ func _build_hybrid_codex_overlay() -> void:
 	book_wrap.add_child(book_art)
 
 	var book_margin := MarginContainer.new()
-	book_margin.add_theme_constant_override("margin_left", 78 if has_codex_art else 28)
-	book_margin.add_theme_constant_override("margin_right", 78 if has_codex_art else 28)
-	book_margin.add_theme_constant_override("margin_top", 56 if has_codex_art else 20)
-	book_margin.add_theme_constant_override("margin_bottom", 54 if has_codex_art else 18)
+	book_margin.add_theme_constant_override("margin_left", 84 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_right", 84 if has_codex_art else 28)
+	book_margin.add_theme_constant_override("margin_top", 58 if has_codex_art else 20)
+	book_margin.add_theme_constant_override("margin_bottom", 76 if has_codex_art else 24)
 	book_wrap.add_child(book_margin)
 
 	var pages_hb := HBoxContainer.new()
@@ -784,7 +788,7 @@ func _build_hybrid_codex_overlay() -> void:
 
 	_codex_keys_lbl = Label.new()
 	_codex_keys_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_codex_keys_lbl.custom_minimum_size = Vector2(360.0, 38.0)
+	_codex_keys_lbl.custom_minimum_size = Vector2(340.0, 38.0)
 	_codex_keys_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_codex_keys_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_codex_keys_lbl.add_theme_font_override("font", _body_font)
@@ -793,10 +797,14 @@ func _build_hybrid_codex_overlay() -> void:
 	c_vb.add_child(_codex_keys_lbl)
 
 	_remap_btn = Button.new()
-	_remap_btn.custom_minimum_size = Vector2(220, 30)
+	_remap_btn.custom_minimum_size = Vector2(206, 30)
 	LialoTheme.apply_button(_remap_btn, LialoTheme.BORDER_BRONZE, true, 13, 4)
 	_remap_btn.pressed.connect(_open_key_remap_modal)
 	c_vb.add_child(_remap_btn)
+
+	var left_bot_pad := Control.new()
+	left_bot_pad.custom_minimum_size = Vector2(0, 12)
+	left_page.add_child(left_bot_pad)
 
 	# --- RIGHT PAGE (SCROLLABLE): Audio Channels & Gameplay ---
 	var right_scroll := ScrollContainer.new()
@@ -836,6 +844,10 @@ func _build_hybrid_codex_overlay() -> void:
 	right_page.add_child(_create_book_button_row("report_bug"))
 	right_page.add_child(_create_book_button_row("reset_alpha"))
 
+	var right_bot_pad := Control.new()
+	right_bot_pad.custom_minimum_size = Vector2(0, 12)
+	right_page.add_child(right_bot_pad)
+
 	# 3. Bottom Action Dock (Replay Tutorial, Return, Save & Resume)
 	var bot_bar := PanelContainer.new()
 	bot_bar.anchor_left = 0.0
@@ -856,8 +868,10 @@ func _build_hybrid_codex_overlay() -> void:
 
 	_replay_tut_btn = Button.new()
 	_replay_tut_btn.custom_minimum_size = Vector2(220, 38)
+	_replay_tut_btn.visible = false
 	_replay_tut_btn.add_theme_font_override("font", _disp_font)
 	_replay_tut_btn.add_theme_font_size_override("font_size", 15)
+	LialoTheme.apply_button(_replay_tut_btn, LialoTheme.BORDER_BRONZE, true, 15, 8)
 	_replay_tut_btn.pressed.connect(func():
 		emit_signal("sfx_requested", "ui_click")
 		emit_signal("replay_tutorial_requested")
@@ -869,6 +883,7 @@ func _build_hybrid_codex_overlay() -> void:
 	_return_btn.visible = false
 	_return_btn.add_theme_font_override("font", _disp_font)
 	_return_btn.add_theme_font_size_override("font_size", 15)
+	LialoTheme.apply_button(_return_btn, LialoTheme.BORDER_BRONZE, true, 15, 8)
 	_return_btn.pressed.connect(func():
 		emit_signal("sfx_requested", "ui_click")
 		emit_signal("return_requested")
@@ -896,19 +911,24 @@ func _build_hybrid_codex_overlay() -> void:
 
 
 func _make_parchment_divider() -> Control:
+	var mc := MarginContainer.new()
+	mc.add_theme_constant_override("margin_left", 14)
+	mc.add_theme_constant_override("margin_right", 14)
 	var d := ColorRect.new()
 	d.custom_minimum_size = Vector2(0, 2)
+	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d.color = Color(0.46, 0.32, 0.18, 0.65)
-	return d
+	mc.add_child(d)
+	return mc
 
 
 func _create_book_button_row(key: String) -> Control:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size = Vector2(0, 41)
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 
 	var name_lbl := Label.new()
-	name_lbl.custom_minimum_size = Vector2(158, 0)
+	name_lbl.custom_minimum_size = Vector2(156, 0)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", _body_font)
@@ -917,7 +937,7 @@ func _create_book_button_row(key: String) -> Control:
 	row.add_child(name_lbl)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(220, 36)
+	btn.custom_minimum_size = Vector2(206, 36)
 	btn.add_theme_font_override("font", _body_font)
 	btn.add_theme_font_size_override("font_size", 15)
 	btn.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
@@ -944,10 +964,10 @@ func _create_book_button_row(key: String) -> Control:
 func _create_book_dropdown_row(key: String) -> Control:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size = Vector2(0, 41)
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 
 	var name_lbl := Label.new()
-	name_lbl.custom_minimum_size = Vector2(182, 0)
+	name_lbl.custom_minimum_size = Vector2(156, 0)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", _body_font)
@@ -957,7 +977,7 @@ func _create_book_dropdown_row(key: String) -> Control:
 
 	var opt := OptionButton.new()
 	opt.name = "OptDropdown_" + key
-	opt.custom_minimum_size = Vector2(236, 36)
+	opt.custom_minimum_size = Vector2(206, 36)
 	opt.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	opt.add_theme_font_override("font", _body_font)
 	opt.add_theme_font_size_override("font_size", 15)
@@ -1013,10 +1033,10 @@ func _on_dropdown_item_selected(key: String, opt: OptionButton, sel_idx: int) ->
 func _create_book_slider_row(key: String, min_v: float, max_v: float, step_v: float) -> Control:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size = Vector2(0, 48)
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 
 	var name_lbl := Label.new()
-	name_lbl.custom_minimum_size = Vector2(152, 0)
+	name_lbl.custom_minimum_size = Vector2(140, 0)
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", _body_font)
 	name_lbl.add_theme_font_size_override("font_size", 17)
@@ -1029,7 +1049,7 @@ func _create_book_slider_row(key: String, min_v: float, max_v: float, step_v: fl
 	sl.step = step_v
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sl.custom_minimum_size = Vector2(170, 26)
+	sl.custom_minimum_size = Vector2(160, 26)
 	LialoTheme.apply_slider(sl, LialoTheme.BORDER_GOLD)
 	sl.mouse_entered.connect(func():
 		_ui_hovered_station = key
@@ -1062,7 +1082,7 @@ func _create_book_slider_row(key: String, min_v: float, max_v: float, step_v: fl
 	row.add_child(sl)
 
 	var val_lbl := Label.new()
-	val_lbl.custom_minimum_size = Vector2(58, 32)
+	val_lbl.custom_minimum_size = Vector2(54, 32)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	val_lbl.add_theme_font_override("font", _disp_font)
@@ -1380,6 +1400,7 @@ func _refresh_all_visuals() -> void:
 		_done_btn.text = _tr_opt("Save & Resume", "Uložit a zpět")
 	if is_instance_valid(_replay_tut_btn):
 		_replay_tut_btn.text = _tr_opt("Replay Tutorial", "Zopakovat Tutoriál")
+		_replay_tut_btn.visible = (_replay_tut_btn.text.strip_edges() != "")
 	if is_instance_valid(_return_btn):
 		_return_btn.visible = (_screen_kind == "MATCH_3D" or _screen_kind == "WORLD_3D")
 		if _screen_kind == "MATCH_3D":
@@ -1442,7 +1463,7 @@ func _refresh_all_visuals() -> void:
 		"vsync":           "VSync",
 		"fps_cap":         _tr_opt("FPS Cap", "Limit FPS"),
 		"camera_shake":    _tr_opt("Camera Shake", "Otřesy kamery"),
-		"screen_vfx":      "Screen VFX",
+		"screen_vfx":      _tr_opt("Screen VFX", "Efekty obrazovky"),
 		"turn_timer_sec":  _tr_opt("Turn Timer", "Limit tahu"),
 		"large_text_mode": _tr_opt("Large Text Mode", "Velké písmo HUD"),
 		"colorblind_suits":_tr_opt("Colorblind Suits", "Barvoslepý režim"),

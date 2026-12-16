@@ -85,7 +85,8 @@ void fragment() {
 
 	// Warm golden terminator & silver-lining forward scatter
 	float terminator = exp(-pow(dot(sphere_up, s_dir) * 3.6, 2.0));
-	float silver = pow(max(dot(-v_dir, s_dir), 0.0), 4.0) * (1.0 - abs(dot(NORMAL, v_dir))) * 0.48;
+	vec3 s_view = normalize((VIEW_MATRIX * vec4(s_dir, 0.0)).xyz);
+	float silver = pow(max(dot(-v_dir, s_view), 0.0), 4.0) * (1.0 - abs(dot(NORMAL, v_dir))) * 0.48;
 
 	vec3 lit_col = mix(cloud_tint, vec3(1.0, 0.90, 0.72), terminator * 0.55);
 	vec3 base_c = mix(shadow_tint, lit_col, clamp(sun_wrap * 0.72 + sky_top * 0.28, 0.0, 1.0));

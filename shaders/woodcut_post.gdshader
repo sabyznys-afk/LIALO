@@ -3,7 +3,7 @@ shader_type canvas_item;
 // Clean directional burin cross-hatching, smooth 3x3 Sobel ink contours, and warm rag broadsheet grading
 // with zero pixel-static noise and full highlight protection for readable card art.
 
-uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear;
 uniform int print_mode = 3; // 0 = Living Woodcut, 1 = Broadsheet Sepia, 2 = Classic Toon, 3 = Liar's Bar Cinematic PBR
 uniform float edge_strength : hint_range(0.0, 2.0) = 0.95;
 uniform float hatch_strength : hint_range(0.0, 1.5) = 0.82;

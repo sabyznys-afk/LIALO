@@ -480,6 +480,7 @@ var _inspector_open_btn: Button
 var _boss_intent_pill: PanelContainer
 var _boss_intent_lbl: Label
 var _table_state_token_pill: PanelContainer
+var _table_state_token_icon: TextureRect
 var _table_state_token_lbl: Label
 var _preplay_preview_lbl: Label
 var _shortcut_hint_pill: PanelContainer
@@ -6067,14 +6068,15 @@ func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hol
 				_visual_grammar.call("show_suit_shift_cue", cue_suit, col)
 		if "POWER" in up_all or "KNIGHT" in up_all or "MAGE" in up_all or "THIEF" in up_all or "MERCHANT" in up_all or "MOCN" in up_all or "RYTÍŘ" in up_all or "MÁG" in up_all or "ZLODĚJ" in up_all or "KUPEC" in up_all:
 			_visual_grammar.call("show_power_crest", up_all, col)
-	action_caption_panel.offset_left = -220.0
-	action_caption_panel.offset_right = 220.0
-	action_caption_panel.offset_top = 18.0
-	action_caption_panel.size = Vector2(440.0, 62.0)
+	action_caption_panel.offset_left = -200.0
+	action_caption_panel.offset_right = 200.0
+	action_caption_panel.offset_top = 102.0
+	action_caption_panel.offset_bottom = 156.0
+	action_caption_panel.size = Vector2(400.0, 54.0)
 	action_caption_panel.reset_size()
 	action_caption_panel.offset_left = -maxf(200.0, action_caption_panel.size.x * 0.5)
 	action_caption_panel.offset_right = maxf(200.0, action_caption_panel.size.x * 0.5)
-	action_caption_panel.offset_top = 4.0
+	action_caption_panel.offset_top = 88.0
 	action_caption_panel.pivot_offset = action_caption_panel.size * 0.5
 	action_caption_panel.visible = true
 	action_caption_panel.modulate.a = 0.0
@@ -6082,7 +6084,7 @@ func _show_action_caption(title_txt: String, detail_txt: String, col: Color, hol
 	action_caption_tween = create_tween()
 	action_caption_tween.set_parallel(true)
 	action_caption_tween.tween_property(action_caption_panel, "modulate:a", 1.0, 0.16)
-	action_caption_tween.tween_property(action_caption_panel, "offset_top", 18.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	action_caption_tween.tween_property(action_caption_panel, "offset_top", 102.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	action_caption_tween.tween_property(action_caption_panel, "scale", Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	action_caption_tween.chain().tween_property(action_caption_panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -6135,8 +6137,8 @@ func _show_stagger_callout(txt: String, col: Color, punch_scale: float = 1.20) -
 	stagger_callout_lbl.text = txt
 	stagger_callout_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stagger_callout_lbl.add_theme_color_override("font_color", col.lightened(0.28))
-	stagger_callout_pill.position = Vector2(174.0, 180.0)
-	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
+	stagger_callout_pill.position = Vector2(176.0, 224.0)
+	stagger_callout_pill.custom_minimum_size = Vector2(300, 38)
 	stagger_callout_pill.reset_size()
 	stagger_callout_pill.visible = true
 	stagger_callout_pill.modulate.a = 0.0
@@ -7658,10 +7660,21 @@ func spawn_persistent_bastion_shield(duration_sec: float = 10.0) -> void:
 		qinst.material_override = qmat
 		_persistent_bastion_shield_root.add_child(qinst)
 	else:
-		var glb := _load_glb_model("res://assets/models/power_3d/power_iron_bastion.glb", true)
+		var glb := _load_glb_model("res://assets/models/power_heroes/power_iron_bastion.glb", true)
 		if glb:
 			glb.scale = Vector3.ONE * 0.42
 			_persistent_bastion_shield_root.add_child(glb)
+		else:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.14, 0.18, 0.03)
+			var bi := MeshInstance3D.new()
+			bi.mesh = bm
+			var bmat := StandardMaterial3D.new()
+			bmat.albedo_color = Color(0.72, 0.78, 0.88)
+			bmat.metallic = 0.75
+			bmat.roughness = 0.28
+			bi.material_override = bmat
+			_persistent_bastion_shield_root.add_child(bi)
 
 	_persistent_bastion_shield_root.scale = Vector3(0.05, 0.05, 0.05)
 	var tw := create_tween()
@@ -7988,7 +8001,7 @@ func _get_prop_hover_info(prop_id: String) -> Array[String]:
 			var s_obj: Dictionary = _get_suit_obj(s_id)
 			var cls := str(top_c.get("card_class", "NORMAL"))
 			return [
-				_tr("Discard Pile • ", "Odkládací hromádka • ") + str(s_obj["sym"]) + " " + r_str + " (" + cls + ")",
+				_tr("Discard Pile • ", "Odkládací hromádka • ") + str(s_obj["name"]) + " " + r_str + " (" + cls + ")",
 				_tr("Match active Suit (%s) or Rank (%s). Hover cards [SPACE] to play.", "Dej kartu stejné barvy (%s) nebo hodnoty (%s). Karty zvedneš [SPACE].") % [str(s_obj["name"]), r_str]
 			]
 		"deck":
@@ -9370,10 +9383,10 @@ func _setup_minimal_overlay_hud() -> void:
 	bottom_left_status_pill.anchor_top = 0.0
 	bottom_left_status_pill.anchor_right = 0.0
 	bottom_left_status_pill.anchor_bottom = 0.0
-	bottom_left_status_pill.offset_left = 178
-	bottom_left_status_pill.offset_top = 166
-	bottom_left_status_pill.offset_right = 358
-	bottom_left_status_pill.offset_bottom = 198
+	bottom_left_status_pill.offset_left = 176
+	bottom_left_status_pill.offset_top = 186
+	bottom_left_status_pill.offset_right = 356
+	bottom_left_status_pill.offset_bottom = 218
 	bottom_left_status_pill.custom_minimum_size = Vector2(180, 32)
 	bottom_left_status_pill.modulate.a = 0.90
 	bottom_left_status_pill.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -9471,10 +9484,10 @@ func _setup_minimal_overlay_hud() -> void:
 	btn_map.anchor_top = 1.0
 	btn_map.anchor_right = 0.0
 	btn_map.anchor_bottom = 1.0
-	btn_map.offset_left = 232
-	btn_map.offset_top = -90
-	btn_map.offset_right = 330
-	btn_map.offset_bottom = -54
+	btn_map.offset_left = 236
+	btn_map.offset_top = -76
+	btn_map.offset_right = 336
+	btn_map.offset_bottom = -38
 	btn_map.custom_minimum_size = Vector2(98, 36)
 	btn_map.add_theme_font_override("font", _get_font(true))
 	btn_map.add_theme_font_size_override("font_size", 12)
@@ -9875,7 +9888,7 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_grp.anchor_bottom = 1.0
 	turn_banner_grp.offset_left = 22
 	turn_banner_grp.offset_top = -76
-	turn_banner_grp.offset_right = 340
+	turn_banner_grp.offset_right = 222
 	turn_banner_grp.offset_bottom = -22
 	turn_banner_grp.pivot_offset = Vector2(90, 27)
 	turn_banner_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -9891,7 +9904,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	turn_banner_lbl = Label.new()
 	turn_banner_lbl.position = Vector2(0, 0)
-	turn_banner_lbl.size = Vector2(318, 54)
+	turn_banner_lbl.size = Vector2(200, 54)
 	_turn_emblem_icon = Control.new()
 	_turn_emblem_icon.visible = false
 	turn_banner_grp.add_child(_turn_emblem_icon)
@@ -9923,8 +9936,8 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_timer_pill = PanelContainer.new()
 	turn_timer_pill.anchor_left = 0.0; turn_timer_pill.anchor_top = 1.0
 	turn_timer_pill.anchor_right = 0.0; turn_timer_pill.anchor_bottom = 1.0
-	turn_timer_pill.offset_left = 18; turn_timer_pill.offset_top = -168
-	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -130
+	turn_timer_pill.offset_left = 18; turn_timer_pill.offset_top = -152
+	turn_timer_pill.offset_right = 250; turn_timer_pill.offset_bottom = -114
 	turn_timer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_timer_pill.visible = false
 	turn_timer_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 8, 5, 5))
@@ -9963,8 +9976,8 @@ func _setup_minimal_overlay_hud() -> void:
 	bankai_seal_pill = PanelContainer.new()
 	bankai_seal_pill.anchor_left = 0.0; bankai_seal_pill.anchor_top = 1.0
 	bankai_seal_pill.anchor_right = 0.0; bankai_seal_pill.anchor_bottom = 1.0
-	bankai_seal_pill.offset_left = 18; bankai_seal_pill.offset_top = -186
-	bankai_seal_pill.offset_right = 250; bankai_seal_pill.offset_bottom = -152
+	bankai_seal_pill.offset_left = 18; bankai_seal_pill.offset_top = -196
+	bankai_seal_pill.offset_right = 250; bankai_seal_pill.offset_bottom = -160
 	bankai_seal_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bankai_seal_pill.visible = false
 	bankai_seal_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT, LialoTheme.CLASS_KNIGHT, 8, 6, 4))
@@ -10064,10 +10077,10 @@ func _setup_minimal_overlay_hud() -> void:
 	wager_indicator_pill.anchor_right = 0.0
 	wager_indicator_pill.anchor_bottom = 1.0
 	wager_indicator_pill.offset_left = 18
-	wager_indicator_pill.offset_top = -48
+	wager_indicator_pill.offset_top = -108
 	wager_indicator_pill.offset_right = 212
-	wager_indicator_pill.offset_bottom = -12
-	wager_indicator_pill.custom_minimum_size = Vector2(194, 36)
+	wager_indicator_pill.offset_bottom = -78
+	wager_indicator_pill.custom_minimum_size = Vector2(194, 30)
 	wager_indicator_pill.mouse_filter = Control.MOUSE_FILTER_STOP
 	wager_indicator_pill.add_theme_stylebox_override("panel", _make_tex_panel_style("ui_wager_pill_3d.png", 0, 0))
 	wager_indicator_pill.mouse_entered.connect(func():
@@ -10120,7 +10133,7 @@ func _setup_minimal_overlay_hud() -> void:
 	veto_standalone_panel = PanelContainer.new()
 	veto_standalone_panel.name = "VetoStandalonePanel"
 	veto_standalone_panel.visible = false
-	veto_standalone_panel.position = Vector2(366, 223)
+	veto_standalone_panel.position = Vector2(372, 186)
 	veto_standalone_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	hud_root.add_child(veto_standalone_panel)
 
@@ -10424,7 +10437,7 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# ZONE 2 RELIC SEAL RAIL: Directly beneath Wager / Veto row to the right of Player Heart (x: 166..640, y: 264..296)
 	relic_bar_hbox = HBoxContainer.new()
-	relic_bar_hbox.position = Vector2(128, 224)
+	relic_bar_hbox.position = Vector2(176, 268)
 	relic_bar_hbox.size = Vector2(474, 32)
 	relic_bar_hbox.add_theme_constant_override("separation", 5)
 	relic_bar_hbox.visible = false
@@ -10456,8 +10469,8 @@ func _setup_minimal_overlay_hud() -> void:
 
 	# EARNED-POINTS THEATRE UNDER TOP-LEFT BODY SCORE BLOCK
 	stagger_callout_pill = PanelContainer.new()
-	stagger_callout_pill.position = Vector2(174, 180)
-	stagger_callout_pill.custom_minimum_size = Vector2(304, 58)
+	stagger_callout_pill.position = Vector2(176, 224)
+	stagger_callout_pill.custom_minimum_size = Vector2(300, 38)
 	stagger_callout_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	stagger_callout_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stagger_callout_pill.visible = false
@@ -10569,14 +10582,14 @@ func _setup_minimal_overlay_hud() -> void:
 	action_caption_panel.anchor_right = 0.5
 	action_caption_panel.anchor_top = 0.0
 	action_caption_panel.anchor_bottom = 0.0
-	action_caption_panel.offset_left = -220
-	action_caption_panel.offset_right = 220
-	action_caption_panel.offset_top = 18
-	action_caption_panel.offset_bottom = 86
-	action_caption_panel.custom_minimum_size = Vector2(440, 62)
+	action_caption_panel.offset_left = -200
+	action_caption_panel.offset_right = 200
+	action_caption_panel.offset_top = 102
+	action_caption_panel.offset_bottom = 156
+	action_caption_panel.custom_minimum_size = Vector2(400, 54)
 	action_caption_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	action_caption_panel.grow_vertical = Control.GROW_DIRECTION_END
-	action_caption_panel.pivot_offset = Vector2(220, 31)
+	action_caption_panel.pivot_offset = Vector2(200, 27)
 	action_caption_panel.z_index = 35
 	action_caption_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	action_caption_panel.visible = false
@@ -10589,7 +10602,7 @@ func _setup_minimal_overlay_hud() -> void:
 	action_caption_panel.add_theme_stylebox_override("panel", ac_sb)
 	var ac_vb := VBoxContainer.new()
 	ac_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	ac_vb.custom_minimum_size = Vector2(404, 0)
+	ac_vb.custom_minimum_size = Vector2(364, 0)
 	ac_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ac_vb.add_theme_constant_override("separation", 3)
 	ac_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -10598,7 +10611,7 @@ func _setup_minimal_overlay_hud() -> void:
 	action_caption_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	action_caption_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	action_caption_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	action_caption_title_lbl.custom_minimum_size = Vector2(404, 0)
+	action_caption_title_lbl.custom_minimum_size = Vector2(364, 0)
 	action_caption_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	action_caption_title_lbl.add_theme_font_override("font", _get_font(true))
 	action_caption_title_lbl.add_theme_font_size_override("font_size", 17)
@@ -11171,12 +11184,23 @@ func _setup_minimal_overlay_hud() -> void:
 	_table_state_token_pill.offset_top = 12; _table_state_token_pill.offset_bottom = 44
 	_table_state_token_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	_table_state_token_pill.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.08, 0.06, 0.05, 0.90), Color(0.84, 0.66, 0.28), 10))
+	var tst_hb := HBoxContainer.new()
+	tst_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	tst_hb.add_theme_constant_override("separation", 6)
+	tst_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_table_state_token_icon = TextureRect.new()
+	_table_state_token_icon.custom_minimum_size = Vector2(24, 24)
+	_table_state_token_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_table_state_token_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_table_state_token_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tst_hb.add_child(_table_state_token_icon)
 	_table_state_token_lbl = Label.new()
 	_table_state_token_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_table_state_token_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_table_state_token_lbl.add_theme_font_override("font", _get_font(true))
 	_table_state_token_lbl.add_theme_font_size_override("font_size", 13)
-	_table_state_token_pill.add_child(_table_state_token_lbl)
+	tst_hb.add_child(_table_state_token_lbl)
+	_table_state_token_pill.add_child(tst_hb)
 	hud_root.add_child(_table_state_token_pill)
 
 	# #17 Compact Rule & Threat Seal Pill (Docked cleanly left of Rival HP Heart, full detail on hover tooltip)
@@ -11262,7 +11286,7 @@ func _setup_minimal_overlay_hud() -> void:
 	stack_action_bar.add_child(stack_action_btn)
 
 	stack_clear_btn = Button.new()
-	stack_clear_btn.text = ""
+	stack_clear_btn.text = "✕"
 	stack_clear_btn.custom_minimum_size = Vector2(42, 38)
 	stack_clear_btn.add_theme_font_override("font", _get_font(true))
 	stack_clear_btn.add_theme_font_size_override("font_size", 15)
@@ -14026,9 +14050,9 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			_punch_hud_label(ai_hp_lbl, 1.38)
 		var r_pos := opp_hands_anchor.global_position + Vector3(0.0, 0.24, 0.05) if is_instance_valid(opp_hands_anchor) else Vector3(0.0, 1.25, -1.0)
 		Fx.burst(self, r_pos, Color(1.0, 0.82, 0.24) if pierce_shield else Color(1.0, 0.24, 0.28), 24 if (dmg >= 4 or pierce_shield) else 12, 1.35, 0.52, 0.036, 1.4, true, 150.0, Vector3.UP, true)
-		var amsg := (("CRITICAL • SHIELD PIERCE! " if pierce_shield else "") + "-%d ♥ HP! %s" % [dmg, reason]).strip_edges()
+		var amsg := ((("%s " % _tr("CRITICAL • SHIELD PIERCE!", "KRITICKÝ PRŮRAZ ŠTÍTEM!")) if pierce_shield else "") + "-%d ♥ HP! %s" % [dmg, reason]).strip_edges()
 		_spawn_score_popup(amsg, Color(1.0, 0.86, 0.24) if pierce_shield else Color(1.0, 0.42, 0.26), false)
-		Fx.float_number(self, r_pos, ("CRIT PIERCE -%d ♥!" % dmg) if pierce_shield else ("-%d ♥ HP!" % dmg), Color(1.0, 0.86, 0.26) if pierce_shield else Color(1.0, 0.32, 0.24), 78 if (dmg >= 4 or pierce_shield) else 64, 0.26, 1.0, 1.85)
+		Fx.float_number(self, r_pos, (_tr("CRIT PIERCE -%d ♥!", "KRIT. PRŮRAZ -%d ♥!") % dmg) if pierce_shield else ("-%d ♥ HP!" % dmg), Color(1.0, 0.86, 0.26) if pierce_shield else Color(1.0, 0.32, 0.24), 78 if (dmg >= 4 or pierce_shield) else 64, 0.26, 1.0, 1.85)
 	_refresh_table_labels()
 	if not to_player:
 		if ai_hp <= 3 and ai_hp > 0:
@@ -14895,11 +14919,12 @@ func resume_mid_battle_snapshot(snap: Dictionary, era: Dictionary, chosen_deck: 
 func _recompute_hand_fan_bases() -> void:
 	var p_cnt := player_card_nodes.size()
 	var p_mid := (p_cnt - 1) * 0.5
+	var spacing := minf(0.142, 1.05 / maxf(1.0, float(p_cnt - 1))) if p_cnt >= 8 else 0.142
 	for i in range(p_cnt):
 		var cn := player_card_nodes[i]
 		if not is_instance_valid(cn):
 			continue
-		var spread_x := (i - p_mid) * 0.142
+		var spread_x := (i - p_mid) * spacing
 		var arc_y := -absf(i - p_mid) * 0.016
 		var depth_z := float(i) * 0.014
 		var tilt_z := -(i - p_mid) * 4.6
@@ -18150,13 +18175,9 @@ func _activate_magic_puf_3d() -> void:
 	var coaster_global := to_global(coaster_pos)
 	var target_global := (opp_silhouette_root.global_position + Vector3(0.0, 0.52, 0.16)) if is_instance_valid(opp_silhouette_root) else (opp_hands_anchor.global_position + Vector3(0.0, 0.36, -0.18))
 	Fx.item_ritual_activation(self, coaster_global + Vector3(0.0, 0.06, 0.0), target_global, Color(1.0, 0.44, 0.12))
-	var has_ignis_cutscene := ResourceLoader.exists("res://assets/audio/sfx_ignis_cutscene.mp3") or FileAccess.file_exists("res://assets/audio/sfx_ignis_cutscene.mp3")
-	if has_ignis_cutscene:
-		emit_signal("play_sfx_requested", "ignis_cutscene")
-	else:
-		emit_signal("play_sfx_requested", "power_phoenix_cast")
-		emit_signal("play_sfx_pitched_requested", "power_phoenix_shift", 0.92)
-		emit_signal("play_sfx_pitched_requested", "anim_sword_unsheathe", 0.85)
+	emit_signal("play_sfx_requested", "power_phoenix_cast")
+	emit_signal("play_sfx_pitched_requested", "power_phoenix_shift", 0.92)
+	emit_signal("play_sfx_pitched_requested", "anim_sword_unsheathe", 0.85)
 	emit_signal("play_sfx_requested", "card_throw_whoosh")
 
 	var was_status_vis := table_status_label3d.visible
@@ -18200,13 +18221,12 @@ func _activate_magic_puf_3d() -> void:
 			opp_fire_light.light_energy = 2.6
 			opp_fire_light.visible = true
 		_flash_opp_hit(0.85)
-		if not has_ignis_cutscene:
-			emit_signal("play_sfx_requested", "power_phoenix_impact")
-			emit_signal("play_sfx_pitched_requested", "anim_sword_cleave", 0.82)
-			get_tree().create_timer(0.55).timeout.connect(func():
-				if my_sess == _battle_session_token and is_inside_tree():
-					emit_signal("play_sfx_requested", "power_phoenix_tail")
-			)
+		emit_signal("play_sfx_requested", "power_phoenix_impact")
+		emit_signal("play_sfx_pitched_requested", "anim_sword_cleave", 0.82)
+		get_tree().create_timer(0.55).timeout.connect(func():
+			if my_sess == _battle_session_token and is_inside_tree():
+				emit_signal("play_sfx_requested", "power_phoenix_tail")
+		)
 		emit_signal("play_sfx_pitched_requested", "puf", 0.96)
 		emit_signal("play_sfx_pitched_requested", "card_slam", 0.85)
 		_trigger_screen_juice(Color(1.0, 0.44, 0.12), 0.85, 0.65, 0.45)
@@ -18294,18 +18314,18 @@ func _apply_king_curse_to_ai(k_suit: String) -> void:
 	match k_suit:
 		"CERVEN":
 			ai_score = maxi(0, ai_score - 18)
-			_spawn_score_popup(_tr("♥ KING DRAIN: Rival -18!", "♥ KRÁL: Soupeř -18 b.!"), Color(0.95, 0.28, 0.34), true)
+			_spawn_score_popup(_tr("HEARTS KING DRAIN: Rival -18!", "SRDCE KRÁL: Soupeř -18 b.!"), Color(0.95, 0.28, 0.34), true)
 		"GULA":
 			ai_score = maxi(0, ai_score - 10)
 			match_bonus_gold += 8
 			rival_tax_debuff = true
-			_spawn_score_popup(_tr("● KING TOLL: +8g & Taxed!", "● KRÁL: +8g & Daň!"), Color(1.0, 0.80, 0.24), true)
+			_spawn_score_popup(_tr("BELLS KING TOLL: +8g & Taxed!", "KOULE KRÁL: +8g & Daň!"), Color(1.0, 0.80, 0.24), true)
 		"ZELEN":
 			rival_poison_turns = maxi(rival_poison_turns, 2)
-			_spawn_score_popup(_tr("♠ KING VENOM: 2t Poison!", "♠ KRÁL: Jed na 2 kola!"), Color(0.32, 0.88, 0.56), true)
+			_spawn_score_popup(_tr("LEAVES KING VENOM: 2t Poison!", "LISTÍ KRÁL: Jed na 2 kola!"), Color(0.32, 0.88, 0.56), true)
 		"ZALUD":
 			rival_shatter_debuff = true
-			_spawn_score_popup(_tr("♣ KING SHATTER: Next ×0.5!", "♣ KRÁL: Tříštění ×0.5!"), Color(0.84, 0.68, 0.40), true)
+			_spawn_score_popup(_tr("ACORNS KING SHATTER: Next ×0.5!", "ŽALUDY KRÁL: Tříštění ×0.5!"), Color(0.84, 0.68, 0.40), true)
 
 func _apply_king_curse_to_player(k_suit: String) -> void:
 	if player_shields > 0:
@@ -18318,17 +18338,17 @@ func _apply_king_curse_to_player(k_suit: String) -> void:
 	match k_suit:
 		"CERVEN":
 			player_score = maxi(0, player_score - 14)
-			_spawn_score_popup(_tr("♥ RIVAL KING DRAIN: -14!", "♥ SOUPEŘŮV KRÁL: -14 b.!"), Color(1.0, 0.36, 0.36), false)
+			_spawn_score_popup(_tr("HEARTS RIVAL KING DRAIN: -14!", "SRDCE SOUPEŘŮV KRÁL: -14 b.!"), Color(1.0, 0.36, 0.36), false)
 		"GULA":
 			player_score = maxi(0, player_score - 8)
 			player_tax_debuff = true
-			_spawn_score_popup(_tr("● RIVAL KING TAX: -30% Next!", "● SOUPEŘŮV KRÁL: -30% tah!"), Color(1.0, 0.64, 0.24), false)
+			_spawn_score_popup(_tr("BELLS RIVAL KING TAX: -30% Next!", "KOULE SOUPEŘŮV KRÁL: -30% tah!"), Color(1.0, 0.64, 0.24), false)
 		"ZELEN":
 			player_poison_turns = maxi(player_poison_turns, 2)
-			_spawn_score_popup(_tr("♠ RIVAL VENOM: 2t Poison!", "♠ SOUPEŘŮV JED: 2 kola!"), Color(0.48, 0.88, 0.42), false)
+			_spawn_score_popup(_tr("LEAVES RIVAL VENOM: 2t Poison!", "LISTÍ SOUPEŘŮV JED: 2 kola!"), Color(0.48, 0.88, 0.42), false)
 		"ZALUD":
 			player_shatter_debuff = true
-			_spawn_score_popup(_tr("♣ RIVAL SHATTER: Next ×0.5!", "♣ TŘÍŠTĚNÍ: Příště ×0.5!"), Color(0.88, 0.62, 0.36), false)
+			_spawn_score_popup(_tr("ACORNS RIVAL SHATTER: Next ×0.5!", "ŽALUDY TŘÍŠTĚNÍ: Příště ×0.5!"), Color(0.88, 0.62, 0.36), false)
 
 func _refresh_discard_top_mesh() -> void:
 	if not is_instance_valid(discard_pile_root) or discard_pile.is_empty():
@@ -20236,11 +20256,11 @@ func _flash_turn_toast(title_txt: String, sub_txt: String, accent: Color, hold_s
 		turn_banner_grp.anchor_bottom = 1.0
 		turn_banner_grp.offset_left = 22
 		turn_banner_grp.offset_top = -76
-		turn_banner_grp.offset_right = 340
+		turn_banner_grp.offset_right = 222
 		turn_banner_grp.offset_bottom = -22
 		turn_banner_grp.pivot_offset = Vector2(90, 27)
 		turn_banner_lbl.position = Vector2(0, 0)
-		turn_banner_lbl.size = Vector2(318, 54)
+		turn_banner_lbl.size = Vector2(200, 54)
 		turn_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		turn_banner_lbl.add_theme_font_size_override("font_size", 40 if is_player_turn else 34)
 
@@ -21312,11 +21332,16 @@ func _refresh_table_labels() -> void:
 	elif pending_skip:
 		extra = _tr("  |  ACE (SKIP)", "  |  ESO (STOP)")
 	if table_suit_label3d:
-		table_suit_label3d.text = s_obj["sym"] + " " + s_obj["name"] + extra
+		table_suit_label3d.text = str(s_obj["name"]) + extra
 		table_suit_label3d.modulate = s_obj["col"]
 
 	# #8 Clear Table State Token Pill (Active Suit / Seven +2/+4 / Ace Skip / Phase 2 Wind)
 	if is_instance_valid(_table_state_token_pill) and is_instance_valid(_table_state_token_lbl):
+		var sid := str(s_obj.get("id", active_suit_id)).to_lower()
+		var suit_tex := Toon.tex("res://assets/ui/suits/suit_%s.png" % sid)
+		if is_instance_valid(_table_state_token_icon):
+			_table_state_token_icon.texture = suit_tex
+			_table_state_token_icon.visible = (pending_draw <= 0 and not pending_skip and suit_tex != null)
 		if pending_draw > 0:
 			_table_state_token_lbl.text = "🔥 " + (_tr("DRAW +%d! PLAY 7 OR PHOENIX", "LÍŽEŠ +%d! PŘEBIJ 7 NEBO FÉNIX") % pending_draw)
 			_table_state_token_lbl.add_theme_color_override("font_color", Color(1.0, 0.36, 0.32))
@@ -21325,10 +21350,10 @@ func _refresh_table_labels() -> void:
 			_table_state_token_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
 		elif phase2_wind_suit_id != "":
 			var w_obj := _get_suit_obj(phase2_wind_suit_id)
-			_table_state_token_lbl.text = "%s %s • 🌬 %s (+35%%)" % [s_obj["sym"], s_obj["name"], w_obj["sym"]]
+			_table_state_token_lbl.text = "%s • 🌬 %s (+35%%)" % [s_obj["name"], w_obj["name"]]
 			_table_state_token_lbl.add_theme_color_override("font_color", w_obj["col"])
 		else:
-			_table_state_token_lbl.text = "%s %s" % [s_obj["sym"], s_obj["name"]]
+			_table_state_token_lbl.text = "%s" % [s_obj["name"]]
 			_table_state_token_lbl.add_theme_color_override("font_color", s_obj["col"])
 		if opts_large_text:
 			_table_state_token_lbl.add_theme_font_size_override("font_size", 16)
@@ -21508,7 +21533,7 @@ func _refresh_table_labels() -> void:
 		var t_title := ""
 		var t_sub := ""
 		var t_col := Color(0.45, 0.94, 0.62)
-		var stake_tag := "SWORD" if active_wager_type == "SWORD" else ("IGNIS" if active_wager_type == "ITEM" else ("%dg" % wager_gold_amount))
+		var stake_tag := _tr("SWORD", "MEČ") if active_wager_type == "SWORD" else (_tr("IGNIS", "OHEŇ") if active_wager_type == "ITEM" else ("%dg" % wager_gold_amount))
 		var k_sub := _tr(" • COUNTER KING!", " • PŘEBIJ KRÁLEM!") if (not pending_king_challenge.is_empty() and bool(pending_king_challenge.get("from_ai", false))) else ""
 		if not is_player_turn:
 			next_key = "AI_%s_%d" % [active_wager_type, rival_burn_turns]

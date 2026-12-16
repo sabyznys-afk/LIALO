@@ -3307,11 +3307,11 @@ func _build_main_menu() -> void:
 	lobby_legal_footer.anchor_bottom = 1.0
 	lobby_legal_footer.offset_left = LOBBY_CORNER_INSET
 	lobby_legal_footer.offset_top = -(LOBBY_CORNER_INSET + 22)
-	lobby_legal_footer.offset_right = 540
+	lobby_legal_footer.offset_right = 400
 	lobby_legal_footer.offset_bottom = -LOBBY_CORNER_INSET
 	lobby_legal_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lobby_legal_footer.add_theme_font_override("font", _get_font(false))
-	lobby_legal_footer.add_theme_font_size_override("font_size", 13)
+	lobby_legal_footer.add_theme_font_size_override("font_size", 12)
 	lobby_legal_footer.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62, 0.78))
 	lobby_legal_footer.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.90))
 	lobby_legal_footer.add_theme_constant_override("outline_size", 4)
@@ -3327,7 +3327,8 @@ func _build_main_menu() -> void:
 	lobby_story_dev_btn.anchor_right = 1.0
 	lobby_story_dev_btn.anchor_top = 1.0
 	lobby_story_dev_btn.anchor_bottom = 1.0
-	lobby_story_dev_btn.offset_left = -(LOBBY_CORNER_INSET + 146)
+	lobby_story_dev_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	lobby_story_dev_btn.offset_left = -(LOBBY_CORNER_INSET + 176)
 	lobby_story_dev_btn.offset_top = -(LOBBY_CORNER_INSET + 118)
 	lobby_story_dev_btn.offset_right = -LOBBY_CORNER_INSET
 	lobby_story_dev_btn.offset_bottom = -(LOBBY_CORNER_INSET + 86)
@@ -3367,9 +3368,9 @@ func _build_main_menu() -> void:
 	lobby_alpha_lbl.anchor_top = 1.0
 	lobby_alpha_lbl.anchor_right = 0.5
 	lobby_alpha_lbl.anchor_bottom = 1.0
-	lobby_alpha_lbl.offset_left = -260
+	lobby_alpha_lbl.offset_left = -220
 	lobby_alpha_lbl.offset_top = -(LOBBY_CORNER_INSET + 22)
-	lobby_alpha_lbl.offset_right = 260
+	lobby_alpha_lbl.offset_right = 220
 	lobby_alpha_lbl.offset_bottom = -LOBBY_CORNER_INSET
 	lobby_alpha_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, _tr("Report Bug", "Nahlásit chybu")]
@@ -3542,6 +3543,16 @@ func _build_deck_selector_modal() -> void:
 		if rw4 > 0:
 			_show_alpha_toast((_tr("Deck Mastery Complete! +%dg Florins", "Mistrovství balíčku! +%dg zlaťáků") % rw4))
 	)
+	if collection_deck_builder.has_signal("close_requested"):
+		collection_deck_builder.connect("close_requested", func():
+			_play_sfx("ui_click")
+			_close_animated_modal(deck_modal)
+		)
+	if collection_deck_builder.has_signal("open_collection_requested"):
+		collection_deck_builder.connect("open_collection_requested", func():
+			_play_sfx("ui_click")
+			_open_collection_modal(0)
+		)
 	if collection_deck_builder.has_signal("practice_duel_requested"):
 		collection_deck_builder.connect("practice_duel_requested", func():
 			_play_sfx("ui_click")
@@ -4287,7 +4298,8 @@ func _build_48_card_fanned_ribbon(all_entries: Array[Dictionary]) -> Control:
 	holder.add_child(vb)
 
 	var info_lbl := Label.new()
-	var full_fan_hint := _tr("FULL 48-CARD FANNED SET — Glide your mouse across the deck to pull out & reveal any card!", "CELÁ SADA KARET (48 KARET V ŘADĚ) — Najeď myší na libovolnou kartu v balíčku pro vytažení a otočení!")
+	var cnt_cards := all_entries.size()
+	var full_fan_hint := _tr("FULL %d-CARD FANNED SET — Glide your mouse across the deck to pull out & reveal any card!", "CELÁ SADA KARET (%d KARET V ŘADĚ) — Najeď myší na libovolnou kartu v balíčku pro vytažení a otočení!") % [cnt_cards]
 	info_lbl.text = full_fan_hint
 	info_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_lbl.add_theme_font_override("font", _get_font(true))
@@ -4922,6 +4934,10 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		lobby_story_dev_btn.visible = Catalog.is_dev_tools_enabled()
 	if is_instance_valid(lobby_alpha_lbl):
 		lobby_alpha_lbl.text = "LIALO • %s • [F12] %s" % [Catalog.ALPHA_VERSION, _tr("Report Bug", "Nahlásit chybu")]
+	if is_instance_valid(lobby_quit_btn):
+		lobby_quit_btn.text = _tr("QUIT GAME", "UKONČIT HRU")
+	if is_instance_valid(lobby_legal_footer):
+		lobby_legal_footer.text = _tr("© 2026 Fujira Studios. All Rights Reserved.  •  LIALO", "© 2026 Fujira Studios. Všechna práva vyhrazena. • LIALO")
 	if is_instance_valid(map_resume_btn):
 		map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")
 		map_resume_btn.tooltip_text = _tr("Resume your auto-saved in-progress duel", "Obnovit rozehraný souboj přesně tam, kde jsi skončil")
@@ -5044,7 +5060,7 @@ func _populate_menu_signs() -> void:
 		LialoI18n.tr_key("ui.mp_lobby.menu_sign", {}, "LAN / PRIVATE TABLE"),
 		2,
 		not mp_unlocked,
-		Vector2(268, 82),
+		Vector2(304, 82),
 		32.0,
 		18,
 		mp_unlocked,
@@ -7863,9 +7879,9 @@ func _build_roguelite_modals() -> void:
 	almanac_modal.anchor_bottom = 0.5
 	almanac_modal.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	almanac_modal.grow_vertical = Control.GROW_DIRECTION_BOTH
-	almanac_modal.offset_left = -450
+	almanac_modal.offset_left = -520
 	almanac_modal.offset_top = -305
-	almanac_modal.offset_right = 450
+	almanac_modal.offset_right = 520
 	almanac_modal.offset_bottom = 305
 	almanac_modal.visible = false
 	almanac_modal.add_theme_stylebox_override("panel", _make_modal_card_style(Color(0.06, 0.06, 0.10, 0.96), Color(0.55, 0.86, 1.0)))
@@ -7899,7 +7915,7 @@ func _build_roguelite_modals() -> void:
 		tbtn.set_meta("en_label", t_names_en[ti])
 		tbtn.set_meta("cs_label", t_names_cs[ti])
 		tbtn.add_theme_font_size_override("font_size", 15)
-		tbtn.custom_minimum_size = Vector2(124, 36)
+		tbtn.custom_minimum_size = Vector2(108, 36)
 		tbtn.pressed.connect(func():
 			_play_sfx("ui_click")
 			almanac_tab_idx = ti
@@ -8913,11 +8929,6 @@ func _open_animated_modal(m: Control) -> void:
 		if old_tw is Tween and old_tw.is_valid():
 			old_tw.kill()
 	var is_fullrect := (m.anchor_left == 0.0 and m.anchor_right == 1.0 and m.anchor_top == 0.0 and m.anchor_bottom == 1.0)
-	if UiMotion.is_reduced_motion():
-		m.visible = false
-		m.scale = Vector2.ONE
-		m.modulate.a = 1.0
-		return
 	m.pivot_offset = m.size * 0.5
 	m.visible = true
 	if UiMotion.is_reduced_motion():
@@ -8951,11 +8962,6 @@ func _close_animated_modal(m: Control) -> void:
 		if old_tw is Tween and old_tw.is_valid():
 			old_tw.kill()
 	var is_fullrect := (m.anchor_left == 0.0 and m.anchor_right == 1.0 and m.anchor_top == 0.0 and m.anchor_bottom == 1.0)
-	if UiMotion.is_reduced_motion():
-		m.visible = false
-		m.scale = Vector2.ONE
-		m.modulate.a = 1.0
-		return
 	m.pivot_offset = m.size * 0.5
 	if is_fullrect:
 		if m.get_child_count() > 0 and m.get_child(0) is Control:
@@ -9601,6 +9607,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 	var title := Label.new()
 	title.text = _tr("WELCOME TO LIALO — QUICK SETUP (%s)", "VÍTEJ V LIALO — RYCHLÉ NASTAVENÍ (%s)") % Catalog.ALPHA_VERSION
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_override("font", LialoTheme.display_font())
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", LialoTheme.TEXT_GOLD)
@@ -9692,8 +9699,6 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 			run_profile["large_text_mode"] = nv
 			Catalog.save_options(game_options)
 			Catalog.save_profile(run_profile)
-			if is_instance_valid(comic_player):
-				comic_player.set_large_text_mode(nv)
 			_rebuild_welcome_setup_modal(false)
 		)
 		grid.add_child(lt_b)
@@ -9709,8 +9714,6 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 			run_profile["colorblind_suits"] = nv
 			Catalog.save_options(game_options)
 			Catalog.save_profile(run_profile)
-			if is_instance_valid(comic_player):
-				comic_player.set_large_text_mode(nv)
 			_rebuild_welcome_setup_modal(false)
 		)
 		grid.add_child(cb_b)
@@ -9922,9 +9925,11 @@ func _play_menu_entrance(full_epic: bool = true) -> void:
 	lobby_intro_time = 0.0
 	lobby_intro_cards.clear()
 	if full_epic:
+		if is_instance_valid(lobby_sun_mat):
+			lobby_sun_mat.set_shader_parameter("sun_prog", 0.0)
 		if is_instance_valid(lobby_dark_veil):
 			lobby_dark_veil.visible = true
-			lobby_dark_veil.color.a = 0.88
+			lobby_dark_veil.color.a = 1.0
 		_play_sfx("card_deal", -6.5, 1.05)
 	else:
 		if is_instance_valid(lobby_dark_veil):

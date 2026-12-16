@@ -1,6 +1,6 @@
 shader_type spatial;
 // 5x Detail Woodcut Mandala & Etched Arcane Shockwave Ring (GL Compatibility safe).
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 ring_color : source_color = vec4(1.0, 0.8, 0.3, 1.0);
 uniform float progress : hint_range(0.0, 1.0) = 0.0;

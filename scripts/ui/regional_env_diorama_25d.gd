@@ -500,7 +500,7 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 			mat.albedo_color = (pal.get("stone_tint", Color(0.70, 0.62, 0.50)) as Color).lerp(accent_col, 0.08)
 		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
 	else:
-		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_deco_woodcut_ink.png")
+		mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_deco_facade_ink.png")
 		mat.albedo_color = accent_col.lightened(0.28)
 		mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
 
@@ -929,8 +929,8 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 		h = maxf(-0.28, h)
 	elif era_id == "prohibicia":
 		h = 0.24 + 0.12 * smoothstep(-6.0, -14.0, z)
-		if (x > 10.0 and z > -2.5) or z > 8.6:
-			h -= 0.44
+		var shore_x := 11.2 + sin(z * 0.28) * 1.8 - smoothstep(2.0, 9.0, z) * 4.2
+		h -= smoothstep(shore_x - 1.8, shore_x + 1.4, x) * 0.48
 		h = maxf(-0.24, h)
 	return h
 

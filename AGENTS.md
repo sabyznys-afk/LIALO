@@ -35,6 +35,7 @@ Runtime command timeouts, watchdog schedules, Godot headless rules, and default 
 
 - Think before editing: read affected symbols cleanly rather than guessing or skimming giant files whole.
 - Follow the two-phase Prompt-First Workflow (`.agents/rules/prompt-first-workflow.md`): turn raw/voice/screenshot requests into a verified plan + copy-pasteable execution prompt first, and edit only after the user pastes or confirms it.
+- Evaluate parallel subagent orchestration (`.agents/rules/subagent-orchestration.md`) before larger or multi-domain tasks: use non-overlapping subagents when it saves time and tokens.
 - Prefer the smallest reliable fix or additive seam over rewrites of monolithic scripts (`battle_table_3d.gd`, `downpour_root.gd`).
 - Prioritize actual player feel, combat readability, and visual cohesion over raw feature count.
 - Enforce Anti-AI visual authenticity: zero AI pseudo-text, anatomical defects, desk-wing horizon artifacts, or plastic neon gradients (`ART_DIRECTION_MASTER.md`).

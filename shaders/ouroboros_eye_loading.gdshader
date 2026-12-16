@@ -12,7 +12,7 @@ float hash21(vec2 p) {
 
 void fragment() {
 	vec2 px = UV * u_resolution;
-	vec2 center = u_resolution * 0.5 + vec2(0.0, -u_resolution.y * 0.03);
+	vec2 center = u_resolution * 0.5 + vec2(0.0, -u_resolution.y * 0.04);
 	float min_dim = min(u_resolution.x, u_resolution.y);
 	vec2 p = (px - center) / (min_dim * 0.42);
 	float r = length(p);

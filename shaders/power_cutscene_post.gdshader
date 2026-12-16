@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float u_impact_invert = 0.0;
 uniform float u_chromatic = 0.0;
 uniform float u_radial_blur = 0.0;

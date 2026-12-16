@@ -104,6 +104,8 @@ var port_edit: LineEdit
 var host_btn: Button
 var join_btn: Button
 var dev_inspector_btn: Button
+var _adv_hdr_lbl: Label
+var _adv_tr_lbl: Label
 var share_vpn_lbl: Label
 var share_lan_lbl: Label
 var share_pub_lbl: Label
@@ -177,6 +179,11 @@ func _on_language_changed_mp(new_lang: String) -> void:
 		_entry_deck_btn.text = _tr_mp("EDIT DECK", "UPRAVIT BALÍČEK")
 	if is_instance_valid(_room_deck_btn):
 		_room_deck_btn.text = _tr_mp("EDIT DECK", "BALÍČEK")
+	if is_instance_valid(start_btn):
+		start_btn.text = _tr_mp("START MATCH", "SPUSTIT PARTII")
+	_refresh_advanced_popover_texts()
+	_refresh_social_popover()
+	_update_vista_btn_label()
 	_push_deck_update()
 	_refresh_controls()
 
@@ -213,12 +220,15 @@ func _refresh_entry_ip_readout() -> void:
 
 func _process(delta: float) -> void:
 	_fx_t += delta
+	var vp_sz := _bg_fx_canvas.size if is_instance_valid(_bg_fx_canvas) and _bg_fx_canvas.size.y > 0.0 else get_viewport_rect().size
+	var wrap_w := maxf(1.0, vp_sz.x)
+	var wrap_h := maxf(1.0, vp_sz.y) + 12.0
 	for e in _embers:
 		e["y"] = float(e["y"]) - float(e["vy"]) * delta
 		e["x"] = float(e["x"]) + sin(_fx_t * 1.4 + float(e["ph"])) * 10.0 * delta
 		if float(e["y"]) < -12.0:
-			e["y"] = 1090.0
-			e["x"] = randf_range(0.0, 1920.0)
+			e["y"] = wrap_h
+			e["x"] = randf_range(0.0, wrap_w)
 	if is_instance_valid(_bg_fx_canvas) and visible:
 		_bg_fx_canvas.queue_redraw()
 
@@ -229,6 +239,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_ESCAPE:
+			if is_instance_valid(_social_backdrop) and _social_backdrop.visible:
+				_social_backdrop.visible = false
+				get_viewport().set_input_as_handled()
+				return
 			if is_instance_valid(_dev_settings_panel) and _dev_settings_panel.visible:
 				_dev_settings_panel.visible = false
 				get_viewport().set_input_as_handled()
@@ -307,10 +321,13 @@ func _style_tavern_input(le: LineEdit) -> void:
 
 func _init_bg_fx_particles() -> void:
 	_embers.clear()
+	var vp_sz := get_viewport_rect().size
+	var init_w := vp_sz.x if vp_sz.x > 0.0 else 1920.0
+	var init_h := vp_sz.y if vp_sz.y > 0.0 else 1080.0
 	for _i in range(28):
 		_embers.append({
-			"x": randf_range(0.0, 1920.0),
-			"y": randf_range(0.0, 1080.0),
+			"x": randf_range(0.0, init_w),
+			"y": randf_range(0.0, init_h),
 			"vy": randf_range(16.0, 44.0),
 			"r": randf_range(1.2, 3.0),
 			"a": randf_range(0.14, 0.46),
@@ -325,8 +342,8 @@ func _draw_bg_fx() -> void:
 	_bg_fx_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.032, 0.024, 0.020, 0.62))
 	_bg_fx_canvas.draw_circle(Vector2(sz.x * 0.5, sz.y * 0.46), maxf(sz.x, sz.y) * 0.42, Color(0.14, 0.07, 0.03, 0.20))
 	for e in _embers:
-		var ex := fmod(float(e["x"]), maxf(1.0, sz.x))
-		var ey := fmod(float(e["y"]), maxf(1.0, sz.y))
+		var ex := fposmod(float(e["x"]), maxf(1.0, sz.x))
+		var ey := fposmod(float(e["y"]), maxf(1.0, sz.y))
 		var r := float(e["r"])
 		var al := float(e["a"])
 		_bg_fx_canvas.draw_circle(Vector2(ex, ey), r * 2.0, Color(0.98, 0.52, 0.14, al * 0.28))
@@ -907,7 +924,7 @@ func _build_room_view(parent: VBoxContainer) -> void:
 	cta_hb.add_child(_room_deck_btn)
 
 	ready_btn = Button.new()
-	ready_btn.text = "READY UP"
+	ready_btn.text = _tr_mp("READY UP", "PŘIPRAVEN")
 	Icons.apply_button_icon(ready_btn, "mp_parry", 18)
 	ready_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ready_btn.custom_minimum_size = Vector2(200, 42)
@@ -949,15 +966,15 @@ func _build_advanced_popover() -> void:
 	vb.add_theme_constant_override("separation", 8)
 	_dev_settings_panel.add_child(vb)
 
-	var hdr := Label.new()
-	hdr.text = _tr_mp("NETWORK & DEV OPTIONS", "SÍŤOVÁ A DEV NASTAVENÍ")
-	_apply_font(hdr, true)
-	hdr.add_theme_font_size_override("font_size", 13)
-	hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
-	vb.add_child(hdr)
+	_adv_hdr_lbl = Label.new()
+	_adv_hdr_lbl.text = _tr_mp("NETWORK & DEV OPTIONS", "SÍŤOVÁ A DEV NASTAVENÍ")
+	_apply_font(_adv_hdr_lbl, true)
+	_adv_hdr_lbl.add_theme_font_size_override("font_size", 13)
+	_adv_hdr_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
+	vb.add_child(_adv_hdr_lbl)
 
 	name_edit = LineEdit.new()
-	name_edit.placeholder_text = "Duelist Name"
+	name_edit.placeholder_text = _tr_mp("Duelist Name", "Jméno duelanta")
 	name_edit.max_length = 24
 	_style_tavern_input(name_edit)
 	vb.add_child(name_edit)
@@ -967,7 +984,7 @@ func _build_advanced_popover() -> void:
 	vb.add_child(net_hb)
 	ip_edit = LineEdit.new()
 	ip_edit.text = "127.0.0.1"
-	ip_edit.placeholder_text = "Direct IP"
+	ip_edit.placeholder_text = _tr_mp("Direct IP", "Přímá IP")
 	ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_tavern_input(ip_edit)
 	net_hb.add_child(ip_edit)
@@ -980,11 +997,11 @@ func _build_advanced_popover() -> void:
 	var act_hb := HBoxContainer.new()
 	act_hb.add_theme_constant_override("separation", 8)
 	vb.add_child(act_hb)
-	host_btn = Button.new(); host_btn.text = "Host Direct"; host_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host_btn = Button.new(); host_btn.text = _tr_mp("Host Direct", "Hostovat přímo"); host_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_tavern_btn(host_btn, Color(0.18, 0.14, 0.09, 0.95), Color(0.76, 0.58, 0.28, 0.86), false, 7, false)
 	host_btn.pressed.connect(func(): _dev_settings_panel.visible = false; _on_host_pressed())
 	act_hb.add_child(host_btn)
-	join_btn = Button.new(); join_btn.text = "Join Direct"; join_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join_btn = Button.new(); join_btn.text = _tr_mp("Join Direct", "Připojit přímo"); join_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_tavern_btn(join_btn, Color(0.14, 0.18, 0.24, 0.95), Color(0.46, 0.72, 0.94, 0.86), false, 7, false)
 	join_btn.pressed.connect(func(): _dev_settings_panel.visible = false; _on_join_pressed())
 	act_hb.add_child(join_btn)
@@ -994,40 +1011,41 @@ func _build_advanced_popover() -> void:
 	vb.add_child(vpn_hb)
 	share_vpn_lbl = Label.new(); share_vpn_lbl.text = "VPN: -"; share_vpn_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	share_vpn_lbl.add_theme_font_size_override("font_size", 11); vpn_hb.add_child(share_vpn_lbl)
-	copy_vpn_btn = Button.new(); copy_vpn_btn.text = "Copy"; copy_vpn_btn.visible = false
+	copy_vpn_btn = Button.new(); copy_vpn_btn.text = _tr_mp("Copy", "Kopírovat"); copy_vpn_btn.visible = false
 	_style_tavern_btn(copy_vpn_btn, Color(0.16, 0.13, 0.10, 0.9), Color(0.6, 0.5, 0.3), false, 5, false)
-	copy_vpn_btn.pressed.connect(func(): _copy_and_toast(_vpn_copy_str, "VPN Address"))
+	copy_vpn_btn.pressed.connect(func(): _copy_and_toast(_vpn_copy_str, _tr_mp("VPN Address", "VPN adresa")))
 	vpn_hb.add_child(copy_vpn_btn)
 
 	var lan_hb := HBoxContainer.new()
 	vb.add_child(lan_hb)
 	share_lan_lbl = Label.new(); share_lan_lbl.text = "LAN: 127.0.0.1:%d" % Config.DEFAULT_PORT; share_lan_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	share_lan_lbl.add_theme_font_size_override("font_size", 11); lan_hb.add_child(share_lan_lbl)
-	copy_lan_btn = Button.new(); copy_lan_btn.text = "Copy"
+	copy_lan_btn = Button.new(); copy_lan_btn.text = _tr_mp("Copy", "Kopírovat")
 	_style_tavern_btn(copy_lan_btn, Color(0.16, 0.13, 0.10, 0.9), Color(0.6, 0.5, 0.3), false, 5, false)
-	copy_lan_btn.pressed.connect(func(): _copy_and_toast(_lan_copy_str, "LAN Address"))
+	copy_lan_btn.pressed.connect(func(): _copy_and_toast(_lan_copy_str, _tr_mp("LAN Address", "LAN adresa")))
 	lan_hb.add_child(copy_lan_btn)
 
 	var pub_hb := HBoxContainer.new()
 	vb.add_child(pub_hb)
-	share_pub_lbl = Label.new(); share_pub_lbl.text = "UPnP: Ready on host"; share_pub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	share_pub_lbl = Label.new(); share_pub_lbl.text = _tr_mp("UPnP: Ready on host", "UPnP: Připraveno na hostiteli"); share_pub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	share_pub_lbl.add_theme_font_size_override("font_size", 11); pub_hb.add_child(share_pub_lbl)
-	copy_pub_btn = Button.new(); copy_pub_btn.text = "Copy"; copy_pub_btn.visible = false
+	copy_pub_btn = Button.new(); copy_pub_btn.text = _tr_mp("Copy", "Kopírovat"); copy_pub_btn.visible = false
 	_style_tavern_btn(copy_pub_btn, Color(0.16, 0.13, 0.10, 0.9), Color(0.6, 0.5, 0.3), false, 5, false)
-	copy_pub_btn.pressed.connect(func(): _copy_and_toast(_pub_copy_str, "Public Address"))
+	copy_pub_btn.pressed.connect(func(): _copy_and_toast(_pub_copy_str, _tr_mp("Public Address", "Veřejná adresa")))
 	pub_hb.add_child(copy_pub_btn)
 
 	var st_diag := Transport.get_steam_status()
-	var tr_lbl := Label.new()
-	tr_lbl.name = "TransportStatusLabel"
-	tr_lbl.text = _tr_mp("Transport: ENet Active | Steam SDR: %s", "Síť: ENet aktivní | Steam SDR: %s") % ("Active" if bool(st_diag.get("available", false)) else "No GodotSteam Ext")
-	tr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tr_lbl.add_theme_font_size_override("font_size", 11)
-	tr_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.72) if bool(st_diag.get("available", false)) else Color(0.78, 0.74, 0.64))
-	vb.add_child(tr_lbl)
+	_adv_tr_lbl = Label.new()
+	_adv_tr_lbl.name = "TransportStatusLabel"
+	_adv_tr_lbl.text = _tr_mp("Transport: ENet Active | Steam SDR: %s", "Síť: ENet aktivní | Steam SDR: %s") % (_tr_mp("Active", "Aktivní") if bool(st_diag.get("available", false)) else _tr_mp("No GodotSteam Ext", "Bez GodotSteam Ext"))
+	_adv_tr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_adv_tr_lbl.add_theme_font_size_override("font_size", 11)
+	_adv_tr_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.72) if bool(st_diag.get("available", false)) else Color(0.78, 0.74, 0.64))
+	vb.add_child(_adv_tr_lbl)
 
 	dev_inspector_btn = Button.new()
-	dev_inspector_btn.text = "Open 2D/3D Dev Asset Inspector"
+	dev_inspector_btn.text = _tr_mp("Open 2D/3D Dev Asset Inspector", "Otevřít 2D/3D Dev Inspektor")
+	dev_inspector_btn.visible = Catalog.is_dev_tools_enabled()
 	Icons.apply_button_icon(dev_inspector_btn, "settings", 14)
 	_style_tavern_btn(dev_inspector_btn, Color(0.14, 0.12, 0.16, 0.94), Color(0.56, 0.48, 0.78, 0.84), false, 7, false)
 	dev_inspector_btn.pressed.connect(func():
@@ -1036,6 +1054,38 @@ func _build_advanced_popover() -> void:
 		open_dev_inspector_requested.emit()
 	)
 	vb.add_child(dev_inspector_btn)
+
+
+func _refresh_advanced_popover_texts() -> void:
+	if is_instance_valid(_adv_hdr_lbl):
+		_adv_hdr_lbl.text = _tr_mp("NETWORK & DEV OPTIONS", "SÍŤOVÁ A DEV NASTAVENÍ")
+	if is_instance_valid(name_edit):
+		name_edit.placeholder_text = _tr_mp("Duelist Name", "Jméno duelanta")
+	if is_instance_valid(ip_edit):
+		ip_edit.placeholder_text = _tr_mp("Direct IP", "Přímá IP")
+	if is_instance_valid(host_btn):
+		host_btn.text = _tr_mp("Host Direct", "Hostovat přímo")
+	if is_instance_valid(join_btn):
+		join_btn.text = _tr_mp("Join Direct", "Připojit přímo")
+	if is_instance_valid(copy_vpn_btn):
+		copy_vpn_btn.text = _tr_mp("Copy", "Kopírovat")
+	if is_instance_valid(copy_lan_btn):
+		copy_lan_btn.text = _tr_mp("Copy", "Kopírovat")
+	if is_instance_valid(copy_pub_btn):
+		copy_pub_btn.text = _tr_mp("Copy", "Kopírovat")
+	if is_instance_valid(share_pub_lbl):
+		if not _pub_copy_str.is_empty():
+			share_pub_lbl.text = _tr_mp("Public: %s", "Veřejná: %s") % _pub_copy_str
+		elif mp_net != null and bool(mp_net.get("in_session")):
+			share_pub_lbl.text = _tr_mp("UPnP off (Use LAN/VPN)", "UPnP vypnuto (Použij LAN/VPN)")
+		else:
+			share_pub_lbl.text = _tr_mp("UPnP: Ready on host", "UPnP: Připraveno na hostiteli")
+	if is_instance_valid(_adv_tr_lbl):
+		var st_diag := Transport.get_steam_status()
+		_adv_tr_lbl.text = _tr_mp("Transport: ENet Active | Steam SDR: %s", "Síť: ENet aktivní | Steam SDR: %s") % (_tr_mp("Active", "Aktivní") if bool(st_diag.get("available", false)) else _tr_mp("No GodotSteam Ext", "Bez GodotSteam Ext"))
+	if is_instance_valid(dev_inspector_btn):
+		dev_inspector_btn.text = _tr_mp("Open 2D/3D Dev Asset Inspector", "Otevřít 2D/3D Dev Inspektor")
+		dev_inspector_btn.visible = Catalog.is_dev_tools_enabled()
 
 func _build_social_popover() -> void:
 	_social_backdrop = PanelContainer.new()
@@ -1081,7 +1131,7 @@ func _build_social_popover() -> void:
 	hdr_hb.add_child(close_soc)
 
 	_title_cycle_btn = Button.new()
-	_title_cycle_btn.text = "Title: Wanderer"
+	_title_cycle_btn.text = _tr_mp("Title: %s", "Titul: %s") % _tr_mp("Wanderer", "Poutník")
 	_title_cycle_btn.custom_minimum_size = Vector2(0, 32)
 	_style_tavern_btn(_title_cycle_btn, Color(0.16, 0.12, 0.08, 0.94), Color(0.78, 0.60, 0.26, 0.86), false, 7, false)
 	_title_cycle_btn.pressed.connect(func():
@@ -1094,7 +1144,7 @@ func _build_social_popover() -> void:
 			if str(titles[ti].get("label", "")) == _selected_cosmetic_title:
 				idx = (ti + 1) % titles.size()
 				break
-		_selected_cosmetic_title = str(titles[idx].get("label", "Wanderer"))
+		_selected_cosmetic_title = str(titles[idx].get("label", _tr_mp("Wanderer", "Poutník")))
 		_refresh_social_popover()
 		_push_deck_update()
 	)
@@ -1151,7 +1201,10 @@ func _build_social_popover() -> void:
 
 func _refresh_social_popover() -> void:
 	if is_instance_valid(_title_cycle_btn):
-		_title_cycle_btn.text = (_tr_mp("Title: %s", "Titul: %s")) % _selected_cosmetic_title
+		var disp_title := _tr_mp("Wanderer", "Poutník") if _selected_cosmetic_title == "Wanderer" else _selected_cosmetic_title
+		_title_cycle_btn.text = (_tr_mp("Title: %s", "Titul: %s")) % disp_title
+	if is_instance_valid(_friend_name_edit):
+		_friend_name_edit.placeholder_text = _tr_mp("Friend Name", "Jméno přítele")
 	if is_instance_valid(_friends_list_vb):
 		for c in _friends_list_vb.get_children():
 			_friends_list_vb.remove_child(c)
@@ -1301,7 +1354,7 @@ func _copy_and_toast(addr: String, label: String) -> void:
 		return
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.clipboard_set(addr)
-	_show_toast("%s copied: %s" % [label, addr], false)
+	_show_toast(_tr_mp("%s copied: %s", "%s zkopírováno: %s") % [label, addr], false)
 
 
 func _resolve_default_player_name() -> String:
@@ -1477,9 +1530,9 @@ func _push_deck_update() -> void:
 		var pass_info := Config.get_character_passive(selected_char_id, _lang)
 		var cname := str(pass_info.get("char_name", selected_char_id))
 		var pname := str(pass_info.get("name", ""))
-		_entry_deck_lbl.text = "%s: %s  •  %s (★ %s)  •  Pwr %d/3  •  %s" % [
+		_entry_deck_lbl.text = "%s: %s  •  %s (★ %s)  •  %s  •  %s" % [
 			_tr_mp("Build", "Balíček"),
-			b_name, cname, pname, selected_power_cards.size(), sw_name
+			b_name, cname, pname, (_tr_mp("Pwr %d/3", "Moc %d/3") % selected_power_cards.size()), sw_name
 		]
 		_entry_deck_lbl.tooltip_text = "%s — ★ %s\n%s" % [cname, pname, str(pass_info.get("desc", ""))]
 
@@ -1812,11 +1865,11 @@ func _on_host_network_ready(info: Dictionary) -> void:
 	share_lan_lbl.text = "LAN: " + _lan_copy_str
 	if upnp_ok and not pub_ip.is_empty():
 		_pub_copy_str = "%s:%d" % [pub_ip, port]
-		share_pub_lbl.text = "Public: " + _pub_copy_str
+		share_pub_lbl.text = _tr_mp("Public: %s", "Veřejná: %s") % _pub_copy_str
 		copy_pub_btn.visible = true
 	else:
 		_pub_copy_str = ""
-		share_pub_lbl.text = "UPnP off (Use LAN/VPN)"
+		share_pub_lbl.text = _tr_mp("UPnP off (Use LAN/VPN)", "UPnP vypnuto (Použij LAN/VPN)")
 		copy_pub_btn.visible = false
 	_refresh_controls()
 
@@ -1875,7 +1928,7 @@ func _refresh_controls() -> void:
 			vista_btn.disabled = in_s and not is_h
 		if is_instance_valid(ready_btn):
 			ready_btn.visible = in_s and not is_h
-			ready_btn.text = "Cancel Ready" if _local_ready else "READY UP"
+			ready_btn.text = _tr_mp("Cancel Ready", "Zrušit připravenost") if _local_ready else _tr_mp("READY UP", "PŘIPRAVEN")
 			Icons.apply_button_icon(ready_btn, "cross" if _local_ready else "check", 18)
 		if is_instance_valid(start_btn):
 			start_btn.visible = in_s and is_h

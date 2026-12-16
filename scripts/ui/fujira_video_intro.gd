@@ -1,7 +1,7 @@
 class_name FujiraVideoIntro
 extends Control
 
-## Universal Fujira Studios intro played as a pre-rendered video (Ogg Theora/Vorbis, 1280x720, 24 fps).
+## Universal Fujira Studios intro played as a pre-rendered video (Ogg Theora/Vorbis, 1920x1080, 60 fps).
 ## Drop-in replacement for FujiraStudioIntro: same public API (start_intro / stop_intro / skip_intro /
 ## set_audio_paused / set_audio_volume_db, `skippable`, `_time`, signal intro_finished).
 ## The stream is loaded in _ready() so start_intro() only has to call play() (no load hitch).

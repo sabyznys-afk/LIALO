@@ -155,6 +155,8 @@ func _build_3d_scene() -> void:
 
 	_cam = Camera3D.new()
 	_cam.fov = 42.0
+	_cam.near = 0.4
+	_cam.far = 300.0
 	_world_root.add_child(_cam)
 	_apply_camera_transform()
 
@@ -243,7 +245,7 @@ func _build_3d_scene() -> void:
 
 	# Main Ships & Islands across the 10-encounter Caribbean route + Living Maritime Pennants & Lighthouse
 	_vessel_roots.clear()
-	_vessel_roots.append(_build_ship(NODE_POSITIONS[0], Color(0.14, 0.10, 0.10), Color(0.76, 0.16, 0.16), 0.32))
+	_vessel_roots.append(_build_ship(NODE_POSITIONS[0], Color(0.14, 0.10, 0.10), Color(0.56, 0.14, 0.12), 0.32))
 	_vessel_roots.append(_build_ship(NODE_POSITIONS[3], Color(0.24, 0.18, 0.12), Color(0.86, 0.68, 0.34), -0.40))
 	_vessel_roots.append(_build_ship(NODE_POSITIONS[6], Color(0.12, 0.18, 0.34), Color(0.94, 0.92, 0.86), 0.55))
 	var port_royal := _build_port_royal_island(NODE_POSITIONS[9])
@@ -271,7 +273,7 @@ func _build_3d_scene() -> void:
 	rmat.emission = Color(0.96, 0.72, 0.22)
 	rmat.emission_energy_multiplier = 0.75
 	_selection_ring.material_override = rmat
-	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.14, 0.0)
+	_selection_ring.position = NODE_POSITIONS[0] + Vector3(0.0, 0.26, 0.0)
 	_world_root.add_child(_selection_ring)
 
 	# Tropical ocean sea-spray/squall weather controller (optional Wave 2 module)
@@ -296,7 +298,7 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 	var dark_wood_mat := Toon.mat(Color(0.24, 0.16, 0.10), "res://assets/table/wood.png", 0.012, Vector2(2.0, 2.0))
 	var trim_mat := Toon.pbr(Color(0.84, 0.66, 0.28), "", 0.28, 0.78)
 	var iron_mat := Toon.pbr(Color(0.22, 0.22, 0.24), "", 0.48, 0.72)
-	var sail_mat := Toon.mat(sail_col, "", 0.012)
+	var sail_mat := Toon.pbr(sail_col, "", 0.88, 0.0)
 	var stripe_col := Color(0.82, 0.22, 0.16) if sail_col.r < 0.85 or sail_col.g > 0.5 else Color(0.92, 0.74, 0.24)
 	var stripe_mat := Toon.mat(stripe_col, "", 0.010)
 	var foam_mat := StandardMaterial3D.new()
@@ -314,7 +316,7 @@ func _build_ship(pos: Vector3, hull_col: Color, sail_col: Color, yaw: float) -> 
 	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var wt := TorusMesh.new()
 	wt.inner_radius = 1.15; wt.outer_radius = 1.38; wt.rings = 24; wt.ring_segments = 8
-	wake.mesh = wt; wake.scale = Vector3(0.72, 0.25, 1.85); wake.position = Vector3(0.0, 0.03, 0.2)
+	wake.mesh = wt; wake.scale = Vector3(0.72, 0.25, 1.85); wake.position = Vector3(0.0, 0.24, 0.2)
 	wake.material_override = foam_mat
 	root.add_child(wake)
 
@@ -484,7 +486,7 @@ func _build_port_royal_island(pos: Vector3) -> Node3D:
 	# Coastal surf foam ring
 	var surf := MeshInstance3D.new()
 	var sm := TorusMesh.new(); sm.inner_radius = 3.55; sm.outer_radius = 3.72; sm.rings = 32; sm.ring_segments = 8
-	surf.mesh = sm; surf.scale.y = 0.25; surf.position = Vector3(0.0, 0.04, 0.0); surf.material_override = surf_mat
+	surf.mesh = sm; surf.scale.y = 0.25; surf.position = Vector3(0.0, 0.24, 0.0); surf.material_override = surf_mat
 	root.add_child(surf)
 
 	# Multi-lobe sandy beach shoals + lush mossy plateau
@@ -972,7 +974,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_rebuild_encounter_vignettes()
 
 	if _selected_idx >= 0 and _selected_idx < NODE_POSITIONS.size():
-		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.15, 0.0)
+		_selection_ring.position = NODE_POSITIONS[_selected_idx] + Vector3(0.0, 0.26, 0.0)
 
 	reset_camera(true)
 	focus_landmark(_selected_idx, true)
@@ -1181,7 +1183,7 @@ func select_stage(st_idx: int, focus_cam: bool = true) -> void:
 	_refresh_nameplates()
 	_update_info_card()
 	if st_idx < NODE_POSITIONS.size():
-		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.15, 0.0)
+		_selection_ring.position = NODE_POSITIONS[st_idx] + Vector3(0.0, 0.26, 0.0)
 	if focus_cam:
 		focus_landmark(st_idx, false)
 
@@ -1363,7 +1365,7 @@ func _process(delta: float) -> void:
 			var nb := _nameplate_btns[i]
 			if on_screen and not _cam.is_position_behind(label_3d):
 				var sp_l := _cam.unproject_position(label_3d) * scale_v
-				var nb_on := sp_l.x >= -24.0 and sp_l.x <= sz.x + 24.0 and sp_l.y >= -24.0 and sp_l.y <= sz.y + 24.0
+				var nb_on := sp_l.x >= -24.0 and sp_l.x <= sz.x + 24.0 and sp_l.y >= 76.0 and sp_l.y <= sz.y + 24.0
 				nb.visible = nb_on
 				if nb_on:
 					nb.position = Vector2(sp_l.x - nb.size.x * 0.5, sp_l.y - 14.0)

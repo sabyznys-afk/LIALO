@@ -58,6 +58,7 @@ var _is_prewarmed: bool = false
 
 # HUD nodes
 var _hud_layer: CanvasLayer
+var _top_bar: PanelContainer
 var _title_lbl: Label
 var _coins_lbl: Label
 var _reroll_btn: Button
@@ -106,14 +107,26 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not _is_open or _camera == null or not is_visible_in_tree():
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode == KEY_ESCAPE:
+			close_requested.emit()
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if _is_pointer_over_hud(mm.position):
+			if _hovered_idx != -1:
+				_set_hovered_slot(-1)
+			return
 		var hit_idx := _pick_slot_at_screen_pos(mm.position)
 		if hit_idx != _hovered_idx:
 			_set_hovered_slot(hit_idx)
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			if _is_pointer_over_hud(mb.position):
+				return
 			var hit_idx := _pick_slot_at_screen_pos(mb.position)
 			if hit_idx >= 0:
 				if _selected_idx == hit_idx and _can_buy_slot(hit_idx):
@@ -123,8 +136,15 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 
+func _is_pointer_over_hud(pos: Vector2) -> bool:
+	for ctrl in [_top_bar, _inspector_panel, _reroll_btn, _close_btn, _insp_buy_btn]:
+		if is_instance_valid(ctrl) and ctrl.visible and ctrl.get_global_rect().has_point(pos):
+			return true
+	return false
+
+
 func _compute_offers_signature(offers: Array, coins: int, reroll_cost: int) -> String:
-	var parts := PackedStringArray([str(coins), str(reroll_cost), str(offers.size())])
+	var parts := PackedStringArray([LialoI18n.get_language(), str(coins), str(reroll_cost), str(offers.size())])
 	for o_v in offers:
 		if o_v is Dictionary:
 			var o: Dictionary = o_v
@@ -1047,13 +1067,13 @@ func _build_hud() -> void:
 	margin.add_child(main_vb)
 
 	# Top bar
-	var top_bar := PanelContainer.new()
-	top_bar.add_theme_stylebox_override("panel", _make_hud_panel_style(Color(0.08, 0.06, 0.05, 0.88), Color(0.76, 0.58, 0.24)))
-	main_vb.add_child(top_bar)
+	_top_bar = PanelContainer.new()
+	_top_bar.add_theme_stylebox_override("panel", _make_hud_panel_style(Color(0.08, 0.06, 0.05, 0.88), Color(0.76, 0.58, 0.24)))
+	main_vb.add_child(_top_bar)
 
 	var top_hb := HBoxContainer.new()
 	top_hb.add_theme_constant_override("separation", 16)
-	top_bar.add_child(top_hb)
+	_top_bar.add_child(top_hb)
 
 	_title_lbl = Label.new()
 	_title_lbl.text = LialoI18n.tr_key("ui.peddler.title", {}, "★ PEDDLER'S WAGON ★")
@@ -1152,7 +1172,7 @@ func _apply_hud_font() -> void:
 	var disp_f := LialoTheme.display_font()
 	if _title_lbl != null:
 		_title_lbl.add_theme_font_override("font", disp_f)
-	for lbl in [_coins_lbl, _insp_badge_lbl, _insp_title_lbl, _insp_cost_lbl]:
+	for lbl in [_coins_lbl, _insp_badge_lbl, _insp_title_lbl, _insp_desc_lbl, _insp_cost_lbl]:
 		if lbl != null:
 			lbl.add_theme_font_override("font", body_f)
 	for btn in [_reroll_btn, _close_btn, _insp_buy_btn]:

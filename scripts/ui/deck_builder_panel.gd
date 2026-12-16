@@ -1109,8 +1109,7 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 128)
-		btn.clip_text = true
-		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.text = "%s%s\n\n%s" % [("✓ " if is_sel else ""), bname, bdesc]
 		LialoIcons.apply_button_icon(btn, str(BUILD_ICONS.get(bid, "crown")), 26)
 		btn.add_theme_font_override("font", _font_body)
@@ -1190,8 +1189,7 @@ func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> v
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 92)
-		btn.clip_text = true
-		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.text = "%s%s\n\n%s" % [
 			("✓ " if is_sel else ""),
 			LialoI18n.tr_field(dc, "en", "cs", _lang),
@@ -1265,8 +1263,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		var row_btn := Button.new()
 		row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row_btn.custom_minimum_size = Vector2(0, 78)
-		row_btn.clip_text = true
-		row_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var state_tag: String = _tr("LOCKED", "ZAMČENO") if not unlocked else (_tr("✓ SELECTED", "✓ VYBRÁNO") if equipped else _tr("Select", "Vybrat"))
 		row_btn.text = "%s (%d)\n%s\n[%s]" % [nm, int(pc.get("pts", 15)), pline, state_tag]
 		var ctex := _get_card_tex(pid)
@@ -1338,14 +1335,15 @@ func _build_step_3_relics(parent: VBoxContainer) -> void:
 
 	for r_raw in Catalog.RELICS:
 		var rid := str((r_raw as Dictionary)["id"])
+		if (rid in Catalog.ARCHIVED_RELIC_IDS) or Catalog.is_relic_hidden(rid):
+			continue
 		var ul := Catalog.is_relic_unlocked(_profile, rid)
 		var r_eq := rid in eq_rel
 		var rl := Catalog.get_relic_loc(rid, _lang)
 		var rb := Button.new()
 		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rb.custom_minimum_size = Vector2(0, 62)
-		rb.clip_text = true
-		rb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		rb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rb.text = "%s%s\n%s" % [("✓ " if r_eq else ("🔒 " if not ul else "")), str(rl.get("name", rid)), str(rl.get("desc", ""))]
 		var rtex_p := "res://assets/relics/%s.png" % rid
 		if ResourceLoader.exists(rtex_p):
@@ -1395,7 +1393,7 @@ func _build_step_3_relics(parent: VBoxContainer) -> void:
 			var tb := Button.new()
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tb.custom_minimum_size = Vector2(0, 52)
-			tb.clip_text = true
+			tb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tb.text = "%s%s\n%s" % [("✓ " if t_eq else ""), str(tl.get("name", tid)), str(tl.get("desc", ""))]
 			LialoTheme.apply_button(tb, Color(0.45, 0.94, 0.65) if t_eq else LialoTheme.BORDER_GOLD, t_eq, 12, 5)
 			var tid_cap := tid

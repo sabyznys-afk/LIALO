@@ -159,10 +159,10 @@ void fragment() {
 
 	// Zoom-invariant smooth cubic Signed Distance Field (SDF) 4K coastline cutout + ink contour
 	float sdf = sample_sdf_bicubic(frag_uv) - 0.5;
+	float fw = max(fwidth(sdf), 0.0065);
 	if (sdf < -0.085) {
 		discard;
 	}
-	float fw = max(fwidth(sdf), 0.0065);
 	float land_mask = smoothstep(-fw * 0.70, fw * 0.70, sdf);
 	float coast_ink = (1.0 - smoothstep(fw * 0.35, fw * 1.45, abs(sdf))) * 0.82;
 	float shore_foam = smoothstep(-fw * 4.0, -fw * 0.25, sdf) * (1.0 - land_mask) * 0.18;

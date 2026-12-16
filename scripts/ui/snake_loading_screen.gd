@@ -180,12 +180,18 @@ func update_progress(progress: float, phase_text: String = "", detail_text: Stri
 func show_error_state(message: String, can_retry: bool = true, retry_cb: Callable = Callable(), rollback_cb: Callable = Callable()) -> void:
 	_finishing = false
 	_active = true
+	if is_instance_valid(_eye_mat):
+		var vp := get_viewport()
+		var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
+		var res := _bg_rect.size if (is_instance_valid(_bg_rect) and _bg_rect.size.x > 10.0 and _bg_rect.size.y > 10.0) else vp_sz
+		_eye_mat.set_shader_parameter("u_resolution", res)
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = true
-		_root_ctrl.modulate.a = 1.0
+		_root_ctrl.modulate.a = 0.0
 	if is_instance_valid(_error_msg_lbl):
 		_error_msg_lbl.text = message
 	if is_instance_valid(_retry_btn):
+		_retry_btn.text = LialoI18n.tr_text("RETRY", "ZKUSIT ZNOVU", LialoI18n.get_language())
 		_retry_btn.visible = can_retry
 		for c in _retry_btn.pressed.get_connections():
 			_retry_btn.pressed.disconnect(c["callable"])
@@ -196,6 +202,7 @@ func show_error_state(message: String, can_retry: bool = true, retry_cb: Callabl
 				retry_cb.call()
 		)
 	if is_instance_valid(_rollback_btn):
+		_rollback_btn.text = LialoI18n.tr_text("RETURN TO SAFETY", "NÁVRAT ZPĚT", LialoI18n.get_language())
 		for c in _rollback_btn.pressed.get_connections():
 			_rollback_btn.pressed.disconnect(c["callable"])
 		_rollback_btn.pressed.connect(func() -> void:
@@ -242,7 +249,7 @@ func cancel_loading() -> void:
 func configure_transition(title: String, mid_cb: Callable = Callable(), duration_sec: float = 1.6, vol_db: float = -5.0) -> void:
 	_coordinator_driven = false
 	_title_text = title if title != "" else "LIALO"
-	_phase_text = _title_text
+	_phase_text = ""
 	_detail_text = ""
 	_indeterminate = true
 	_progress_value = 0.0
@@ -261,9 +268,14 @@ func configure_transition(title: String, mid_cb: Callable = Callable(), duration
 	_apply_visual_mode()
 	_hide_error_state()
 	_sync_labels_and_bars()
+	if is_instance_valid(_eye_mat):
+		var vp := get_viewport()
+		var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
+		var res := _bg_rect.size if (is_instance_valid(_bg_rect) and _bg_rect.size.x > 10.0 and _bg_rect.size.y > 10.0) else vp_sz
+		_eye_mat.set_shader_parameter("u_resolution", res)
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = true
-		_root_ctrl.modulate.a = 1.0
+		_root_ctrl.modulate.a = 0.0
 
 
 ## Stages setup work across separate frames behind the loading curtain.
@@ -296,7 +308,9 @@ func _build_ui() -> void:
 			_eye_mat.set_shader_parameter("u_time", 0.0)
 			_eye_mat.set_shader_parameter("u_alpha", 1.0)
 			_eye_mat.set_shader_parameter("u_progress", 0.0)
-			_eye_mat.set_shader_parameter("u_resolution", Vector2(1920.0, 1080.0))
+			var vp := get_viewport()
+			var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
+			_eye_mat.set_shader_parameter("u_resolution", vp_sz)
 			_bg_rect.material = _eye_mat
 	_root_ctrl.add_child(_bg_rect)
 
@@ -479,7 +493,7 @@ func _sync_labels_and_bars() -> void:
 	if is_instance_valid(_title_lbl):
 		_title_lbl.text = _title_text
 	if is_instance_valid(_phase_lbl):
-		_phase_lbl.text = _phase_text if _phase_text != "" else _title_text
+		_phase_lbl.text = _phase_text
 	if is_instance_valid(_sub_lbl):
 		_sub_lbl.text = _detail_text if _detail_text != "" else "◈  OUROBOROS  ◈"
 	if is_instance_valid(_progress_bar):
@@ -586,7 +600,7 @@ func _process(delta: float) -> void:
 func _update_serpent_ring(sz: Vector2) -> void:
 	if sz.x < 40.0 or sz.y < 40.0:
 		return
-	var center := sz * 0.5 + Vector2(0.0, -sz.y * 0.05)
+	var center := sz * 0.5 + Vector2(0.0, -sz.y * 0.04)
 	var base_r := minf(sz.x, sz.y) * 0.29
 	var anim_t := 0.0 if UiMotion.is_reduced_motion() else _elapsed
 	var head_ang := anim_t * 1.45 - PI * 0.5
@@ -608,7 +622,7 @@ func _draw_ouroboros_ring() -> void:
 	var sz := _serpent_canvas.size
 	if sz.x < 40.0 or sz.y < 40.0:
 		return
-	var center := sz * 0.5 + Vector2(0.0, -sz.y * 0.05)
+	var center := sz * 0.5 + Vector2(0.0, -sz.y * 0.04)
 	var base_r := minf(sz.x, sz.y) * 0.29
 
 	var ink := Color(0.05, 0.035, 0.025, 0.94)

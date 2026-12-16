@@ -30,6 +30,10 @@ void vertex() {
 
 void fragment() {
 	vec4 body = texture(body_tex, v_uv);
+	// Derive subtle hand-inked cross-hatching relief normal from luminance gradients before any discard
+	float lum_c = dot(body.rgb, vec3(0.299, 0.587, 0.114));
+	float lum_dx = dFdx(lum_c);
+	float lum_dy = dFdy(lum_c);
 	if (body.a < 0.06) {
 		discard;
 	}
@@ -44,10 +48,6 @@ void fragment() {
 		discard;
 	}
 
-	// Derive subtle hand-inked cross-hatching relief normal from luminance gradients
-	float lum_c = dot(body.rgb, vec3(0.299, 0.587, 0.114));
-	float lum_dx = dFdx(lum_c);
-	float lum_dy = dFdy(lum_c);
 	vec3 relief_n = normalize(vec3(-lum_dx * 16.0, -lum_dy * 16.0, 1.0));
 	float candle_ndotl = clamp(dot(relief_n, normalize(candle_dir)), 0.0, 1.0);
 	float flicker = 0.88 + 0.12 * sin(TIME * 7.3) + 0.06 * cos(TIME * 13.7);
