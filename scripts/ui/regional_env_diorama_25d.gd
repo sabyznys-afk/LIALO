@@ -239,6 +239,7 @@ func _build_viewport() -> void:
 	_sky_mat.sky_horizon_color = Color(0.76, 0.64, 0.46)
 	_sky_mat.ground_bottom_color = Color(0.12, 0.10, 0.08)
 	_sky_mat.ground_horizon_color = Color(0.56, 0.48, 0.36)
+	_sky_mat.sun_angle_max = 0.0
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
 
@@ -641,11 +642,7 @@ func _apply_era_atmosphere(era_id: String) -> void:
 			_env.fog_light_color = pal["fog"]
 			_env.fog_density = 0.0085
 		_env.ambient_light_energy = float(pal["ambient_energy"])
-		_env.glow_enabled = _is_expanded_world(era_id)
-		if _is_expanded_world(era_id):
-			_env.glow_intensity = 0.20
-			_env.glow_bloom = 0.07
-			_env.glow_hdr_threshold = 1.05
+		_env.glow_enabled = false
 	if _sun != null:
 		_sun.light_color = pal["sun"]
 		if era_id == "antika":
