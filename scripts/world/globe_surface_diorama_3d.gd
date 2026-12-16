@@ -793,7 +793,7 @@ func _build_3d_cloud_puffs() -> void:
 			unlocked_centers.append(region_centers[eid])
 
 	var total_clouds := 0
-	var per_variant := 26
+	var per_variant := 44
 	for v_idx in range(BLENDER_CLOUD_PATHS.size()):
 		var c_path := BLENDER_CLOUD_PATHS[v_idx]
 		var c_info := _build_combined_mesh(c_path, cloud_mat, true, true)
@@ -807,17 +807,17 @@ func _build_3d_cloud_puffs() -> void:
 		for c_i in range(per_variant):
 			var lat := 0.0
 			var lon := 0.0
-			if not locked_zones.is_empty() and c_i < 12:
+			if not locked_zones.is_empty() and c_i < 20:
 				var lz := locked_zones[(c_i + v_idx) % locked_zones.size()]
-				lat = clampf(lz.x + _rng.randf_range(-7.5, 7.5), -68.0, 68.0)
-				lon = wrapf(lz.y + _rng.randf_range(-9.5, 9.5), -180.0, 180.0)
-			elif c_i < 20:
+				lat = clampf(lz.x + _rng.randf_range(-8.0, 8.0), -68.0, 68.0)
+				lon = wrapf(lz.y + _rng.randf_range(-10.0, 10.0), -180.0, 180.0)
+			elif c_i < 34:
 				var fz := frontier_zones[(c_i + v_idx) % frontier_zones.size()]
-				lat = clampf(fz.x + _rng.randf_range(-14.0, 14.0), -68.0, 68.0)
-				lon = wrapf(fz.y + _rng.randf_range(-18.0, 18.0), -180.0, 180.0)
+				lat = clampf(fz.x + _rng.randf_range(-16.0, 16.0), -68.0, 68.0)
+				lon = wrapf(fz.y + _rng.randf_range(-20.0, 20.0), -180.0, 180.0)
 			else:
 				for _try in range(8):
-					lat = _rng.randf_range(-58.0, 58.0)
+					lat = _rng.randf_range(-62.0, 62.0)
 					lon = _rng.randf_range(-180.0, 180.0)
 					var clear_ok := true
 					for uc in unlocked_centers:
@@ -826,20 +826,21 @@ func _build_3d_cloud_puffs() -> void:
 							break
 					if clear_ok:
 						break
-			# Keep unlocked campaign regions unobstructed
-			var too_close_to_unlocked := false
-			for uc in unlocked_centers:
-				if Vector2(lat - uc.x, lon - uc.y).length() < 7.5:
-					too_close_to_unlocked = true
-					break
+			# Keep unlocked campaign regions and Giza pyramid click zone unobstructed
+			var too_close_to_unlocked := Vector2(lat - 28.0, lon - 30.8).length() < 7.0
+			if not too_close_to_unlocked:
+				for uc in unlocked_centers:
+					if Vector2(lat - uc.x, lon - uc.y).length() < 7.5:
+						too_close_to_unlocked = true
+						break
 			if too_close_to_unlocked:
 				continue
 
-			var alt := _rng.randf_range(1.25, 1.85)
-			var target_w := _rng.randf_range(1.45, 2.85)
+			var alt := _rng.randf_range(1.30, 1.95)
+			var target_w := _rng.randf_range(1.65, 3.35)
 			var norm_s := target_w / raw_span
-			var base_sink := -c_aabb.position.y * norm_s * 0.45
-			xforms.append(_place_on_globe(lat, lon, alt + base_sink, Vector3(norm_s * 1.18, norm_s * 0.72, norm_s * 1.05), _rng.randf_range(0.0, 360.0)))
+			var base_sink := -c_aabb.position.y * norm_s * 0.42
+			xforms.append(_place_on_globe(lat, lon, alt + base_sink, Vector3(norm_s * 1.20, norm_s * 1.05, norm_s * 1.08), _rng.randf_range(0.0, 360.0)))
 
 		if xforms.is_empty():
 			continue

@@ -575,7 +575,8 @@ static func _spawn_egypt_kit(
 	parent_n: Node3D,
 	load_kit_cb: Callable,
 	mat_provider_cb: Callable,
-	spawned_set: Dictionary
+	spawned_set: Dictionary,
+	tint: Color = Color(0.92, 0.78, 0.44)
 ) -> Node3D:
 	var path := EGYPT_KIT_DIR + kit_name + ".glb"
 	var inst: Node3D = load_kit_cb.call(path) as Node3D if load_kit_cb.is_valid() else null
@@ -584,13 +585,13 @@ static func _spawn_egypt_kit(
 	inst.position = pos
 	inst.rotation.y = rot_y
 	inst.scale = sc
-	_apply_materials_recursive(inst, mat_provider_cb)
+	_apply_materials_recursive(inst, mat_provider_cb, tint)
 	parent_n.add_child(inst)
 	spawned_set[kit_name] = int(spawned_set.get(kit_name, 0)) + 1
 	return inst
 
 
-static func _apply_materials_recursive(node: Node, mat_provider_cb: Callable) -> void:
+static func _apply_materials_recursive(node: Node, mat_provider_cb: Callable, tint: Color = Color(0.92, 0.78, 0.44)) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh != null:
@@ -600,11 +601,11 @@ static func _apply_materials_recursive(node: Node, mat_provider_cb: Callable) ->
 				if sname.is_empty():
 					sname = String(mi.name)
 				if mat_provider_cb.is_valid():
-					var m: Material = mat_provider_cb.call(sname, "antika", Color(0.92, 0.78, 0.44)) as Material
+					var m: Material = mat_provider_cb.call(sname, "antika", tint) as Material
 					if m != null:
 						mi.set_surface_override_material(si, m)
 	for ch in node.get_children():
-		_apply_materials_recursive(ch, mat_provider_cb)
+		_apply_materials_recursive(ch, mat_provider_cb, tint)
 
 
 static func _place_egypt_settlements_and_monuments(
@@ -649,7 +650,14 @@ static func _place_egypt_settlements_and_monuments(
 		{"kit": "egypt_temple_complex", "pos": Vector2(39.0, -3.5), "rot": -1.2, "sc": 1.06},
 	]
 
-	for item in curated:
+	var tint_variants: Array[Color] = [
+		Color(0.92, 0.78, 0.44),
+		Color(0.97, 0.84, 0.51),
+		Color(0.84, 0.69, 0.39),
+		Color(0.89, 0.73, 0.46),
+	]
+	for item_idx in range(curated.size()):
+		var item: Dictionary = curated[item_idx]
 		var p2: Vector2 = item["pos"]
 		if not _is_clear_of(p2.x, p2.y, pts, 2.8):
 			var nudged := p2 + Vector2(0.0, 3.8)
@@ -665,20 +673,35 @@ static func _place_egypt_settlements_and_monuments(
 		if hy < 0.05:
 			continue
 		var sc_v := float(item["sc"])
+		var sc_vec := Vector3(
+			sc_v * rng.randf_range(0.92, 1.10),
+			sc_v * rng.randf_range(0.90, 1.12),
+			sc_v * rng.randf_range(0.92, 1.10)
+		)
+		var tint_c: Color = tint_variants[item_idx % tint_variants.size()]
 		_spawn_egypt_kit(
 			String(item["kit"]),
 			Vector3(p2.x, hy - 0.04, p2.y),
 			float(item["rot"]),
-			Vector3.ONE * sc_v,
+			sc_vec,
 			static_env,
 			load_kit_cb,
 			mat_provider_cb,
-			spawned_set
+			spawned_set,
+			tint_c
 		)
 
-	# Additional organic Nile & oasis mudbrick houses + granaries
-	var secondary_kits := ["egypt_residential_house", "egypt_granary_complex", "egypt_marketplace"]
-	for _i in range(14):
+	# Diverse organic Nile & oasis settlements, markets, forts, tombs & gateways
+	var secondary_kits := [
+		"egypt_residential_house",
+		"egypt_granary_complex",
+		"egypt_marketplace",
+		"egypt_oasis_settlement",
+		"egypt_fortress_tower",
+		"egypt_tomb_complex",
+		"egypt_monumental_gateway",
+	]
+	for s_idx in range(16):
 		var sx := rng.randf_range(-34.0, 32.0)
 		var sz := rng.randf_range(-18.0, 18.0)
 		if not _is_clear_of(sx, sz, pts, 4.6):
@@ -687,8 +710,15 @@ static func _place_egypt_settlements_and_monuments(
 		var rdist := absf(sx - nile_center_x(sz))
 		if hy < 0.14 or hy > 2.4 or rdist < nile_half_width(sz) + 1.5 or rdist > 11.5:
 			continue
-		var kit_k: String = secondary_kits[rng.randi() % secondary_kits.size()]
-		_spawn_egypt_kit(kit_k, Vector3(sx, hy - 0.04, sz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.76, 0.96), static_env, load_kit_cb, mat_provider_cb, spawned_set)
+		var kit_k: String = secondary_kits[(s_idx + rng.randi()) % secondary_kits.size()]
+		var base_sc: float = rng.randf_range(0.76, 1.02)
+		var sc_vec := Vector3(
+			base_sc * rng.randf_range(0.90, 1.12),
+			base_sc * rng.randf_range(0.88, 1.14),
+			base_sc * rng.randf_range(0.90, 1.12)
+		)
+		var tint_c: Color = tint_variants[s_idx % tint_variants.size()]
+		_spawn_egypt_kit(kit_k, Vector3(sx, hy - 0.04, sz), rng.randf() * TAU, sc_vec, static_env, load_kit_cb, mat_provider_cb, spawned_set, tint_c)
 
 	return spawned_set
 
@@ -947,8 +977,8 @@ static func _populate_lod_foliage_and_boulders(era_root: Node3D, pts: Array[Vect
 	var rock_m := SphereMesh.new()
 	rock_m.radius = 0.42
 	rock_m.height = 0.56
-	rock_m.radial_segments = 7
-	rock_m.rings = 3
+	rock_m.radial_segments = 12
+	rock_m.rings = 6
 	var rmat := StandardMaterial3D.new()
 	rmat.albedo_texture = Toon.tex(TEX_DIR + "egypt_bedrock_strata_albedo.png")
 	rmat.normal_enabled = true
@@ -985,22 +1015,3 @@ static func _build_horizon_clouds_and_heat_haze(era_root: Node3D, anim_fog: Arra
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			era_root.add_child(mi)
 			anim_fog.append(mi)
-
-	# Distant desert heat-shimmer bands hovering subtly above dune ridges
-	if ResourceLoader.exists(HEAT_HAZE_SHADER_PATH):
-		var hmat := ShaderMaterial.new()
-		hmat.shader = load(HEAT_HAZE_SHADER_PATH)
-		var qm := PlaneMesh.new()
-		qm.size = Vector2(24.0, 8.0)
-		qm.subdivide_width = 8
-		qm.subdivide_depth = 4
-		for hi in range(6):
-			var hmi := MeshInstance3D.new()
-			hmi.name = "DesertHeatHaze_%d" % hi
-			hmi.mesh = qm
-			hmi.material_override = hmat
-			hmi.position = Vector3(-34.0 + float(hi) * 13.5, 2.8 + float(hi % 2) * 0.9, -22.0 + float(hi % 3) * 18.0)
-			hmi.rotation_degrees = Vector3(22.0, float(hi) * 18.0 - 25.0, 0.0)
-			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			era_root.add_child(hmi)
-			anim_fog.append(hmi)

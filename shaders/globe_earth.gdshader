@@ -237,10 +237,11 @@ void fragment() {
 	if (krea_normal_enabled > 0.5) {
 		vec3 kn_mac = mix(textureGrad(krea_detail_normal_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_detail_normal_tex, uv_pol).rgb, polar_uv_w);
 		vec3 kn_mic = textureGrad(krea_detail_normal_tex, pom_uv_eq * 2.5, uv_eq_dx * 2.5, uv_eq_dy * 2.5).rgb;
-		vec3 kn_mix = mix(kn_mac, kn_mic, 0.28 + 0.10 * zoom_detail);
+		vec3 kn_ultra = textureGrad(krea_detail_normal_tex, pom_uv_eq * 6.0, uv_eq_dx * 6.0, uv_eq_dy * 6.0).rgb;
+		vec3 kn_mix = mix(mix(kn_mac, kn_mic, 0.28 + 0.14 * zoom_detail), kn_ultra, 0.24 * zoom_detail);
 		vec3 n_base = normalize(tex_norm * 2.0 - vec3(1.0));
 		vec3 n_krea = normalize(kn_mix * 2.0 - vec3(1.0));
-		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.88), 0.76)) * 0.5 + vec3(0.5);
+		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * 0.90), 0.78)) * 0.5 + vec3(0.5);
 	}
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask, 0.0, 1.0));
 	NORMAL_MAP_DEPTH = mix(0.08, normal_depth, land_mask);
@@ -255,21 +256,24 @@ void fragment() {
 	// Krea-generated painterly Renaissance biome textures (POM-shifted & seam-free)
 	vec3 k_land_detail = vec3(1.0);
 	if (krea_enabled > 0.5) {
-		float micro_w = 0.26 + 0.08 * zoom_detail;
+		float micro_w = 0.28 + 0.10 * zoom_detail;
+		float ultra_w = 0.28 * zoom_detail;
 
-		vec3 k_mtn_raw = mix(
+		vec3 k_mtn_base = mix(
 			mix(textureGrad(krea_mountain_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_mountain_tex, uv_pol).rgb, polar_uv_w),
 			textureGrad(krea_mountain_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
+		vec3 k_mtn_raw = mix(k_mtn_base, textureGrad(krea_mountain_tex, pom_uv_eq * 6.0, uv_eq_dx * 6.0, uv_eq_dy * 6.0).rgb, ultra_w);
 		// Distinct weathered granite/slate mountains + snow crest (never muddy brown blending with Sahara sand)
 		vec3 k_mtn = mix(k_mtn_raw * vec3(0.76, 0.74, 0.78), vec3(0.90, 0.92, 0.94), smoothstep(0.56, 0.85, elev) * 0.62);
 
-		vec3 k_des_raw = mix(
+		vec3 k_des_base = mix(
 			mix(textureGrad(krea_desert_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_desert_tex, uv_pol).rgb, polar_uv_w),
 			textureGrad(krea_desert_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
+		vec3 k_des_raw = mix(k_des_base, textureGrad(krea_desert_tex, pom_uv_eq * 6.0, uv_eq_dx * 6.0, uv_eq_dy * 6.0).rgb, ultra_w);
 		// Luminous warm Saharan champagne-gold sand dunes + sphere-locked wind ridges (never static)
 		vec3 k_des = clamp(k_des_raw * vec3(1.32, 1.18, 0.82) + vec3(0.10, 0.06, 0.01), vec3(0.0), vec3(1.0));
 		float dune_warp = noise3_s(n * 32.0) * 3.1;
@@ -280,11 +284,12 @@ void fragment() {
 		vec3 k_des_ridge = vec3(0.64, 0.34, 0.21) * (0.72 + 0.50 * k_mtn_raw.r);
 		k_mtn = mix(k_mtn, k_des_ridge, smoothstep(0.25, 0.75, w_des) * 0.72);
 
-		vec3 k_for = mix(
+		vec3 k_for_base = mix(
 			mix(textureGrad(krea_forest_tex, pom_uv_eq, uv_eq_dx, uv_eq_dy).rgb, texture(krea_forest_tex, uv_pol).rgb, polar_uv_w),
 			textureGrad(krea_forest_tex, pom_uv_eq * 2.75, uv_eq_dx * 2.75, uv_eq_dy * 2.75).rgb,
 			micro_w
 		);
+		vec3 k_for = mix(k_for_base, textureGrad(krea_forest_tex, pom_uv_eq * 6.0, uv_eq_dx * 6.0, uv_eq_dy * 6.0).rgb, ultra_w);
 		vec3 k_pol = texture(krea_polar_tex, uv_pol).rgb;
 
 		k_land_detail = (k_pol * w_pol + k_mtn * w_mtn + k_des * w_des + k_for * w_for) / w_sum;
@@ -297,7 +302,7 @@ void fragment() {
 		k_land_detail = mix(k_land_detail, vec3(0.22, 0.48, 0.24), clamp(nile_w * 0.82 * land_mask, 0.0, 0.82));
 
 		vec3 k_land_shaded = mix(k_land_detail * hill_shade, base_col * (0.56 + 0.96 * k_land_detail), 0.24);
-		base_col = mix(base_col, k_land_shaded, land_mask * 0.88);
+		base_col = mix(base_col, k_land_shaded, land_mask * mix(0.88, 0.94, zoom_detail));
 	}
 	base_col *= mix(1.0, cavity_ao * pom_shadow, 0.75);
 	base_col = mix(base_col, mix(vec3(0.32, 0.29, 0.26), vec3(0.48, 0.26, 0.17), smoothstep(0.20, 0.70, w_des)), cliff_w * 0.10 * land_mask);

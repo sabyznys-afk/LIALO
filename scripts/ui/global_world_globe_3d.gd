@@ -134,6 +134,7 @@ var _travel_cam_pos: Vector3 = Vector3.ZERO
 var _travel_look_target: Vector3 = Vector3.ZERO
 var _cam_look_target: Vector3 = Vector3.ZERO
 var _gpu_prewarmed: bool = false
+var _idle_rot_pause: float = 0.0
 
 # 2D Projected Pins & HUD
 var _pins_canvas: Control
@@ -211,7 +212,8 @@ func _build_3d_globe() -> void:
 	_viewport = SubViewport.new()
 	_viewport.name = "GlobeSubViewport"
 	_viewport.own_world_3d = true
-	_viewport.msaa_3d = SubViewport.MSAA_2X
+	_viewport.msaa_3d = SubViewport.MSAA_4X
+	_viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_8X
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_viewport.size = Vector2i(1366, 768)
@@ -900,9 +902,10 @@ func _build_hud() -> void:
 		btn.pressed.connect(func() -> void:
 			if _entering_era_id != "":
 				return
-			var was_sel := (_selected_idx == cap_i)
+			_idle_rot_pause = 2.5
 			_focus_era(cap_i, true)
-			if was_sel:
+			var clicked_eid: String = _era_ids[cap_i]
+			if LialoCatalog.is_era_unlocked(_prof, clicked_eid):
 				_try_enter_selected_era()
 		)
 		add_child(btn)
@@ -1138,6 +1141,7 @@ func select_country_dict(country_data: Dictionary, zoom_on_select: bool = true, 
 	_cam_yaw_target = deg_to_rad(c_lon)
 	if zoom_on_select:
 		_cam_dist_target = clampf(zoom_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	_idle_rot_pause = 2.5
 	if UiMotion.is_reduced_motion():
 		_cam_pitch = _cam_pitch_target
 		_cam_yaw = _cam_yaw_target
@@ -1315,6 +1319,7 @@ func get_space_environment() -> GlobeSpaceEnvironment:
 
 
 func orbit_scroll_step(steps: float) -> void:
+	_idle_rot_pause = 2.5
 	_cam_yaw_target += deg_to_rad(steps * ORBIT_SCROLL_STEP_DEG)
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
@@ -1322,6 +1327,7 @@ func orbit_scroll_step(steps: float) -> void:
 
 
 func zoom_scroll_step(steps: float) -> void:
+	_idle_rot_pause = 2.5
 	var alt_span := maxf(1.5, _cam_dist_target - GLOBE_RADIUS)
 	var step_dist := clampf(alt_span * 0.22, 1.0, 4.5)
 	_cam_dist_target = clampf(_cam_dist_target + steps * step_dist, CAM_DIST_MIN, CAM_DIST_MAX)
@@ -1515,6 +1521,9 @@ func _process(delta: float) -> void:
 		if _dossier_hide_timer <= 0.0:
 			_sync_hover_dossier_visibility()
 
+	if _idle_rot_pause > 0.0:
+		_idle_rot_pause = maxf(0.0, _idle_rot_pause - delta)
+
 	if UiMotion.is_reduced_motion():
 		_cam_yaw = _cam_yaw_target
 		_cam_pitch = _cam_pitch_target
@@ -1522,6 +1531,8 @@ func _process(delta: float) -> void:
 		for i in range(_era_focus_blend.size()):
 			_era_focus_blend[i] = 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 	else:
+		if not _dragging and not _travel_cam_override and _entering_era_id == "" and _hovered_idx < 0 and not _keyboard_dossier_active and _idle_rot_pause <= 0.0:
+			_cam_yaw_target = wrapf(_cam_yaw_target + delta * 0.028, -PI, PI)
 		var dist_t_damp := clampf((_cam_dist - CAM_DIST_MIN) / maxf(1.0, CAM_DIST_MAX - CAM_DIST_MIN), 0.0, 1.0)
 		var damp_spd := lerpf(6.2, 4.6, dist_t_damp)
 		var yaw_diff := wrapf(_cam_yaw_target - _cam_yaw, -PI, PI)
@@ -1772,6 +1783,7 @@ func _gui_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				_idle_rot_pause = 2.5
 				_dragging = true
 				_press_pos = mb.position
 				_press_moved = false
@@ -1783,7 +1795,17 @@ func _gui_input(event: InputEvent) -> void:
 				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0 and is_instance_valid(_lod_streamer):
 					var hit: Dictionary = _screen_to_globe_lat_lon(mb.position)
 					if not hit.is_empty():
-						var c_hit: Dictionary = _lod_streamer.lookup_country_at_lat_lon(float(hit["lat"]), float(hit["lon"]))
+						var hit_lat: float = float(hit["lat"])
+						var hit_lon: float = float(hit["lon"])
+						var c_hit: Dictionary = _lod_streamer.lookup_country_at_lat_lon(hit_lat, hit_lon)
+						var near_egypt_pyramid: bool = Vector2(hit_lat - 28.0, hit_lon - 30.8).length() <= 5.8
+						var is_egypt_click: bool = near_egypt_pyramid or (not c_hit.is_empty() and str(c_hit.get("iso_a3", "")) == "EGY")
+						var egypt_idx: int = _era_ids.find("antika")
+						if is_egypt_click and egypt_idx >= 0 and LialoCatalog.is_era_unlocked(_prof, "antika"):
+							_focus_era(egypt_idx, true)
+							_try_enter_selected_era()
+							accept_event()
+							return
 						if not c_hit.is_empty():
 							select_country_dict(c_hit, true, minf(_cam_dist_target, 39.5))
 			accept_event()
@@ -1791,12 +1813,14 @@ func _gui_input(event: InputEvent) -> void:
 			_dragging = mb.pressed
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_idle_rot_pause = 2.5
 			if mb.shift_pressed:
 				orbit_scroll_step(-1.0)
 			else:
 				zoom_scroll_step(-1.0)
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_idle_rot_pause = 2.5
 			if mb.shift_pressed:
 				orbit_scroll_step(1.0)
 			else:
