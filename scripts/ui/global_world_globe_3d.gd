@@ -1589,26 +1589,9 @@ func _update_camera_transform() -> void:
 		var lat_deg := rad_to_deg(_cam_pitch)
 		var lon_deg := rad_to_deg(_cam_yaw)
 		var focus_dir := GeographicLocator.lat_lon_to_vec3(lat_deg, lon_deg, 1.0).normalized()
-		var alt := maxf(1.2, _cam_dist - GLOBE_RADIUS)
-		var tilt_t := clampf((16.0 - alt) / 13.2, 0.0, 1.0)
-		tilt_t = tilt_t * tilt_t * (3.0 - 2.0 * tilt_t)
-		var pol_t := clampf((absf(lat_deg) - 68.0) / 14.0, 0.0, 1.0)
-		var polar_damp := 1.0 - pol_t * pol_t * (3.0 - 2.0 * pol_t)
-		var eff_tilt := tilt_t * polar_damp
-		if eff_tilt <= 0.001:
-			_cam_look_target = Vector3.ZERO
-			_camera.look_at_from_position(focus_dir * _cam_dist, Vector3.ZERO, Vector3.UP)
-		else:
-			var t_basis := GeographicLocator.get_tangent_basis(focus_dir)
-			var south_dir := t_basis.z
-			var focus_surface := focus_dir * GLOBE_RADIUS
-			var tilt_rad := deg_to_rad(42.0) * eff_tilt
-			var arm_dir := (focus_dir * cos(tilt_rad) + south_dir * sin(tilt_rad)).normalized()
-			var cam_pos := focus_surface + arm_dir * alt
-			var look_w := clampf(tilt_t / 0.20, 0.0, 1.0)
-			look_w = look_w * look_w * (3.0 - 2.0 * look_w)
-			_cam_look_target = Vector3.ZERO.lerp(focus_surface, look_w)
-			_camera.look_at_from_position(cam_pos, _cam_look_target, Vector3.UP)
+		# Always maintain a clean top-down orbital view when zooming in/out (no side tilt)
+		_cam_look_target = Vector3.ZERO
+		_camera.look_at_from_position(focus_dir * _cam_dist, Vector3.ZERO, Vector3.UP)
 	var cam_dir := _camera.global_position.normalized()
 	if cam_dir.length_squared() > 0.001:
 		var cam_right := Vector3.UP.cross(cam_dir)
