@@ -317,6 +317,8 @@ static func _make_water_mat() -> ShaderMaterial:
 	wmat.set_shader_parameter("col_deep", Color(0.02, 0.14, 0.30, 1.0))
 	wmat.set_shader_parameter("col_sky_ref", Color(0.68, 0.78, 0.88, 1.0))
 	wmat.set_shader_parameter("wave_amp", 0.032)
+	wmat.set_shader_parameter("flow_dir", 1.0)
+	wmat.set_shader_parameter("current_speed", 0.78)
 	return wmat
 
 

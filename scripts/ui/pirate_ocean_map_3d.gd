@@ -14,7 +14,7 @@ const WorldResourceManager := preload("res://scripts/world/world_resource_manage
 const WORLD_W := 46.0
 const WORLD_D := 30.0
 const MIN_ZOOM := 0.68
-const MAX_ZOOM := 1.75
+const MAX_ZOOM := 1.28
 const DEFAULT_ZOOM := 1.00
 const BASE_CAM_HEIGHT := 11.6
 const BASE_CAM_Z_BACK := 13.8
@@ -112,7 +112,7 @@ func _build_3d_scene() -> void:
 	_viewport.own_world_3d = true
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.msaa_3d = Viewport.MSAA_2X
 	_viewport.physics_object_picking = false
 	add_child(_viewport)
 
@@ -1131,9 +1131,32 @@ func _point_over_hud(gpos: Vector2) -> bool:
 	return is_instance_valid(_hud) and _hud.point_over_hud(gpos)
 
 
+func set_suspended(suspended: bool) -> void:
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if suspended else SubViewport.UPDATE_WHEN_VISIBLE
+	set_process(not suspended)
+
+
+func _is_pointer_blocked_by_overlay() -> bool:
+	if not is_visible_in_tree():
+		return true
+	var vp := get_viewport()
+	if vp == null:
+		return true
+	var hov := vp.gui_get_hovered_control()
+	if hov != null and not is_ancestor_of(hov) and hov != self:
+		return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
-	if not visible or _stages.is_empty():
+	if not is_visible_in_tree() or _stages.is_empty():
 		return
+	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		if _is_pointer_blocked_by_overlay():
+			_drag_pending = false
+			_dragging = false
+			return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
@@ -1203,7 +1226,9 @@ func activate_landmark(st_idx: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _stages.is_empty():
+	if not is_visible_in_tree() or _stages.is_empty():
+		return
+	if _is_pointer_blocked_by_overlay():
 		return
 	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
 		select_stage((_selected_idx + 1) % _stages.size())

@@ -83,6 +83,7 @@ var _mat_provider: Callable = Callable()
 var _accent_col: Color = Color(0.92, 0.76, 0.36)
 
 var _ring: MeshInstance3D
+var _ring_base_scale: float = 1.0
 var _flag: MeshInstance3D
 var _beacon: MeshInstance3D
 var _veil: MeshInstance3D
@@ -146,21 +147,24 @@ func setup(
 
 func set_visual_state(is_selected: bool, is_hovered: bool, is_unlocked: bool, is_completed: bool) -> void:
 	var is_active := is_unlocked and not is_completed
-	var ring_scale := 1.12 if is_hovered else (1.06 if is_selected else 1.0)
+	_ring_base_scale = 1.14 if is_hovered else (1.08 if is_selected else 1.0)
 	if is_instance_valid(_ring):
-		_ring.scale = Vector3(ring_scale, 0.35, ring_scale)
+		_ring.scale = Vector3(_ring_base_scale, 0.35, _ring_base_scale)
 		_ring.visible = is_hovered or is_selected or is_active or is_completed
 		var rmat := _ring.material_override as StandardMaterial3D
 		if rmat != null:
 			if is_completed:
-				rmat.albedo_color = Color(0.95, 0.78, 0.28, 0.92 if (is_hovered or is_selected) else 0.58)
-				rmat.emission = Color(0.95, 0.75, 0.22)
+				rmat.albedo_color = Color(0.96, 0.80, 0.30, 0.94 if (is_hovered or is_selected) else 0.56)
+				rmat.emission = Color(0.96, 0.76, 0.24)
+				rmat.emission_energy_multiplier = 1.55 if (is_hovered or is_selected) else 0.85
 			elif _is_optional and is_unlocked:
-				rmat.albedo_color = Color(0.32, 0.88, 0.66, 0.90)
+				rmat.albedo_color = Color(0.32, 0.88, 0.66, 0.94 if (is_hovered or is_selected) else 0.76)
 				rmat.emission = Color(0.28, 0.82, 0.58)
+				rmat.emission_energy_multiplier = 1.55 if (is_hovered or is_selected) else 0.95
 			else:
-				rmat.albedo_color = Color(1.0, 0.84, 0.32, 0.96 if (is_hovered or is_selected) else 0.72)
-				rmat.emission = Color(0.98, 0.62, 0.20)
+				rmat.albedo_color = Color(1.0, 0.86, 0.34, 0.98 if (is_hovered or is_selected) else 0.70)
+				rmat.emission = Color(1.0, 0.72, 0.24)
+				rmat.emission_energy_multiplier = 1.70 if (is_hovered or is_selected) else 0.95
 
 	if is_instance_valid(_flag):
 		_flag.visible = is_unlocked
@@ -203,7 +207,7 @@ func pulse(time_sec: float) -> void:
 	if is_instance_valid(_flag) and _flag.visible:
 		_flag.rotation.y = sin(time_sec * 4.2 + float(encounter_idx) * 1.3) * 0.22
 	if is_instance_valid(_ring) and _ring.visible:
-		var pulse_s := 1.0 + sin(time_sec * 2.6 + float(encounter_idx) * 0.7) * 0.035
+		var pulse_s := _ring_base_scale * (1.0 + sin(time_sec * 2.6 + float(encounter_idx) * 0.7) * 0.035)
 		_ring.scale = Vector3(pulse_s, 0.35, pulse_s)
 	if is_instance_valid(_beacon) and _beacon.visible and _is_boss:
 		var bmat := _beacon.material_override as StandardMaterial3D

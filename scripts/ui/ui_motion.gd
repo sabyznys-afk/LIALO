@@ -345,20 +345,16 @@ static func close_panel(ctrl: CanvasItem, scale_node: Control = null, on_closed:
 	)
 
 
-static func transition_tab(ctrl: Control, dir_x: int = 1) -> void:
+static func transition_tab(ctrl: Control, _dir_x: int = 1) -> void:
 	if not is_instance_valid(ctrl):
 		return
 	kill_tween(ctrl, "tab")
 	if _reduced_motion_enabled:
 		ctrl.modulate.a = 1.0
-		ctrl.position.x = 0.0
 		return
 	ctrl.modulate.a = 0.0
-	var start_x := float(dir_x) * 20.0
-	ctrl.position.x = start_x
-	var tw := replace_tween(ctrl, "tab").set_parallel(true)
+	var tw := replace_tween(ctrl, "tab")
 	tw.tween_property(ctrl, "modulate:a", 1.0, DUR_TAB).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(ctrl, "position:x", 0.0, DUR_TAB + 0.02).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## Staggered crisp reveal for list/grid children (cards, lessons, offers). Respects Reduced Motion.

@@ -741,6 +741,7 @@ var _chalice_win_stage: Control = null
 var _last_win_cinematic_type: String = ""
 var _victory_bg_canvas: Control = null
 var _peddler_bg_canvas: Control = null
+var _hud_redraw_accum: float = 0.0
 var thief_heist_modal: PanelContainer
 var thief_heist_title_lbl: Label
 var thief_heist_cls_lbl: Label
@@ -14127,9 +14128,14 @@ func _process(delta: float) -> void:
 	var ny := clampf((m_pos.y / maxf(1.0, vp_size.y)) - 0.5, -0.5, 0.5)
 	var t := Time.get_ticks_msec() * 0.001
 
+	_hud_redraw_accum += delta
+	var do_hud_redraw := _hud_redraw_accum >= 0.033
+	if do_hud_redraw:
+		_hud_redraw_accum = fmod(_hud_redraw_accum, 0.033)
+
 	_step_handwriting_anims(delta)
 	_step_player_turn_timer(delta, t)
-	_step_hud_signature_glints(delta)
+	_step_hud_signature_glints(delta, do_hud_redraw)
 	_step_score_board_bg_themes(delta)
 	tutorial_ghost_ok_flash = maxf(0.0, tutorial_ghost_ok_flash - delta * 1.4)
 	if tutorial_mode and (tutorial_ghost_ok_flash > 0.001 or opp_recoil_time <= 0.01):
@@ -14148,7 +14154,7 @@ func _process(delta: float) -> void:
 				_tut_nudge_timer = 0.0
 				if is_instance_valid(_tut_nudge_pill):
 					_tut_nudge_pill.visible = false
-		if is_instance_valid(tutorial_arrow_overlay) and tutorial_arrow_overlay.visible:
+		if do_hud_redraw and is_instance_valid(tutorial_arrow_overlay) and tutorial_arrow_overlay.visible:
 			tutorial_arrow_overlay.queue_redraw()
 
 	# Safety watchdog: recover cleanly if Rival turn ever stalls without an active modal or cutscene
@@ -14223,9 +14229,9 @@ func _process(delta: float) -> void:
 				mist_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.34, 0.30) if secs_left <= 4 else (Color(1.0, 0.84, 0.38) if secs_left <= 8 else Color(0.68, 0.96, 1.0)))
 			if mist_guess_timer <= 0.0:
 				_timeout_mist_guess()
-	if victory_summary_overlay and victory_summary_overlay.visible and is_instance_valid(_victory_bg_canvas):
+	if do_hud_redraw and victory_summary_overlay and victory_summary_overlay.visible and is_instance_valid(_victory_bg_canvas):
 		_victory_bg_canvas.queue_redraw()
-	if peddler_open and is_instance_valid(_peddler_bg_canvas):
+	if do_hud_redraw and peddler_open and is_instance_valid(_peddler_bg_canvas):
 		_peddler_bg_canvas.queue_redraw()
 
 	_update_gameplay_gfx(delta, t)
@@ -20405,7 +20411,7 @@ func _build_victory_summary_overlay() -> void:
 		sv.own_world_3d = true
 		sv.transparent_bg = true
 		sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-		sv.msaa_3d = Viewport.MSAA_4X
+		sv.msaa_3d = Viewport.MSAA_2X
 		svc.add_child(sv)
 
 		var c_cam := Camera3D.new()
@@ -22298,7 +22304,7 @@ func _draw_ui_star_glint(ctrl: CanvasItem, pos: Vector2, rad: float, col: Color)
 	ctrl.draw_circle(pos, rad * 0.26, Color(1.0, 0.98, 0.90, col.a))
 
 
-func _step_hud_signature_glints(delta: float) -> void:
+func _step_hud_signature_glints(delta: float, do_hud_redraw: bool = true) -> void:
 	var dirty_bar := false
 	_sig_chalice_cd -= delta
 	if _sig_chalice_cd <= 0.0:
@@ -22320,7 +22326,7 @@ func _step_hud_signature_glints(delta: float) -> void:
 		if _sig_score_sheen_t > 1.0:
 			_sig_score_sheen_t = -1.0
 
-	if dirty_bar and is_instance_valid(hud_sheen_overlay):
+	if dirty_bar and do_hud_redraw and is_instance_valid(hud_sheen_overlay):
 		hud_sheen_overlay.queue_redraw()
 
 	_sig_coin_cd -= delta

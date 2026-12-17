@@ -15,11 +15,11 @@ Tento TODO list zachycuje konkrétní vizuální chyby z živého hraní (stav p
 
 ### Úkoly k implementaci
 
-- [ ] **Kompletně odstranit bílé průsvitné mraky (`EgyptHorizonCloud_*`)** v `scripts/world/egypt_campaign_world_builder.gd` (`_build_horizon_clouds_and_heat_haze`) — ne jen posouvat dále, ale tyto ploché modely `egypt_cloud_bank.glb` v kampani úplně vypnout / smazat.
-- [ ] **Nahradit okrajové hory obrovskými monumentálními horskými masivy** v `scripts/world/egypt_campaign_world_builder.gd` (`_build_distant_desert_mountains()`):
+- [x] **Kompletně odstranit bílé průsvitné mraky (`EgyptHorizonCloud_*`)** v `scripts/world/egypt_campaign_world_builder.gd` (`_build_horizon_clouds_and_heat_haze`) — ne jen posouvat dále, ale tyto ploché modely `egypt_cloud_bank.glb` v kampani úplně vypnout / smazat.
+- [x] **Nahradit okrajové hory obrovskými monumentálními horskými masivy** v `scripts/world/egypt_campaign_world_builder.gd` (`_build_distant_desert_mountains()`):
   - Výrazně zvětšit měřítko i výšku hor (`2.5×–4×` vyšší a širší vrstvené masivy v přední i zadní řadě) kolem celého obvodu (S / J / V / Z).
   - Překrýt severní horizont i konec koryta Nilu mohutným vzdáleným pohořím / kaňonem tak, aby ani při nízkém šikmém úhlu kamery a při max. oddálení (`14 %`) nikdy nebyla vidět rovná hrana desky ani uříznutá řeka nebo světlé prázdno za horami.
-- [ ] Zkontrolovat mlhu a horizont v `scripts/ui/regional_env_diorama_25d.gd` (`_apply_era_atmosphere("antika")`) a omezit případný sklon/výšku kamery tak, aby horizont vždy končil za hřebeny obrovských hor.
+- [x] Zkontrolovat mlhu a horizont v `scripts/ui/regional_env_diorama_25d.gd` (`_apply_era_atmosphere("antika")`) a omezit případný sklon/výšku kamery tak, aby horizont vždy končil za hřebeny obrovských hor.
 
 ### Referenční screenshoty z hraní
 

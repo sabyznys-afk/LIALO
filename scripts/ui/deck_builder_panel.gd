@@ -119,6 +119,9 @@ var _bg_fx: Control
 var _content_vb: VBoxContainer
 var _step_body_wrap: Control
 var _step_tween: Tween
+var _active_step_scroll: ScrollContainer
+var _saved_scroll_by_step: Dictionary = {}
+var _last_built_step: int = -1
 var _editing_seal_slot: int = -1
 var _flash_seal_slot: int = -1
 var _bounce_relic_id: String = ""
@@ -546,6 +549,10 @@ func _go_to_step(step_idx: int) -> void:
 
 func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> void:
 	_ensure_chrome_built()
+	var same_step := (_last_built_step == _current_step)
+	if is_instance_valid(_active_step_scroll) and same_step:
+		_saved_scroll_by_step[_current_step] = _active_step_scroll.scroll_vertical
+	_active_step_scroll = null
 	for piv in _relic_pivots:
 		if is_instance_valid(piv):
 			piv.queue_free()
@@ -750,17 +757,32 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 	var body_pan := PanelContainer.new()
 	body_pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_pan.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, Color(0.56, 0.43, 0.25, 0.85), 10, 14))
+	body_pan.add_theme_stylebox_override("panel", _make_box_style(COL_WALNUT_BG, Color(0.56, 0.43, 0.25, 0.85), 10, 4))
 	_content_vb.add_child(body_pan)
+
+	var body_margin := MarginContainer.new()
+	body_margin.name = "StepBodyMargin"
+	body_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_margin.add_theme_constant_override("margin_left", 16)
+	body_margin.add_theme_constant_override("margin_right", 16)
+	body_margin.add_theme_constant_override("margin_top", 12)
+	body_margin.add_theme_constant_override("margin_bottom", 12)
+	body_pan.add_child(body_margin)
 
 	_step_body_wrap = VBoxContainer.new()
 	_step_body_wrap.name = "StepBodyWrap"
 	_step_body_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_step_body_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	(_step_body_wrap as VBoxContainer).add_theme_constant_override("separation", 10)
-	body_pan.add_child(_step_body_wrap)
+	body_margin.add_child(_step_body_wrap)
 
 	_populate_active_step(_step_body_wrap as VBoxContainer, sel_build_id, cur_build)
+	_last_built_step = _current_step
+	if same_step and is_instance_valid(_active_step_scroll):
+		var saved_y := int(_saved_scroll_by_step.get(_current_step, 0))
+		if saved_y > 0:
+			call_deferred("_restore_step_scroll", _active_step_scroll, saved_y)
 
 	if animate_step and not UiMotion.is_reduced_motion():
 		UiMotion.transition_tab(_step_body_wrap, _step_dir)
@@ -836,11 +858,74 @@ func _rebuild_ui(animate_step: bool = false, _animate_guide: bool = false) -> vo
 func _rebuild_step_content_only() -> void:
 	if not is_instance_valid(_step_body_wrap):
 		return
+	var same_step := (_last_built_step == _current_step)
+	if is_instance_valid(_active_step_scroll) and same_step:
+		_saved_scroll_by_step[_current_step] = _active_step_scroll.scroll_vertical
+	_active_step_scroll = null
 	for ch in _step_body_wrap.get_children():
 		ch.queue_free()
 	var sel_build_id := str(_profile.get("selected_build_id", "GUILLOTINE_ACES"))
 	var cur_build := Catalog.get_deck_build_loc(sel_build_id, _lang)
 	_populate_active_step(_step_body_wrap as VBoxContainer, sel_build_id, cur_build)
+	_last_built_step = _current_step
+	if same_step and is_instance_valid(_active_step_scroll):
+		var saved_y := int(_saved_scroll_by_step.get(_current_step, 0))
+		if saved_y > 0:
+			call_deferred("_restore_step_scroll", _active_step_scroll, saved_y)
+
+
+func _restore_step_scroll(sc: ScrollContainer, y_val: int) -> void:
+	if is_instance_valid(sc):
+		sc.scroll_vertical = y_val
+
+
+func _make_step_scroll() -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = true
+	sc.mouse_filter = Control.MOUSE_FILTER_PASS
+	var vbar := sc.get_v_scroll_bar()
+	if is_instance_valid(vbar):
+		vbar.custom_minimum_size = Vector2(10, 0)
+		vbar.mouse_filter = Control.MOUSE_FILTER_STOP
+		var track_sb := StyleBoxFlat.new()
+		track_sb.bg_color = Color(0.06, 0.042, 0.030, 0.92)
+		track_sb.border_color = Color(0.36, 0.27, 0.16, 0.65)
+		track_sb.set_border_width_all(1)
+		track_sb.set_corner_radius_all(5)
+		vbar.add_theme_stylebox_override("scroll", track_sb)
+
+		var grab_sb := StyleBoxFlat.new()
+		grab_sb.bg_color = Color(0.68, 0.52, 0.24, 0.85)
+		grab_sb.set_corner_radius_all(5)
+		vbar.add_theme_stylebox_override("grabber", grab_sb)
+
+		var grab_hl := StyleBoxFlat.new()
+		grab_hl.bg_color = Color(0.86, 0.68, 0.34, 0.95)
+		grab_hl.set_corner_radius_all(5)
+		vbar.add_theme_stylebox_override("grabber_highlight", grab_hl)
+
+		var grab_pr := StyleBoxFlat.new()
+		grab_pr.bg_color = Color(0.98, 0.82, 0.44, 1.0)
+		grab_pr.set_corner_radius_all(5)
+		vbar.add_theme_stylebox_override("grabber_pressed", grab_pr)
+	_active_step_scroll = sc
+	return sc
+
+
+func _make_step_scroll_margin(sc: ScrollContainer) -> MarginContainer:
+	var mc := MarginContainer.new()
+	mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mc.add_theme_constant_override("margin_left", 2)
+	mc.add_theme_constant_override("margin_right", 10)
+	mc.add_theme_constant_override("margin_top", 2)
+	mc.add_theme_constant_override("margin_bottom", 4)
+	sc.add_child(mc)
+	return mc
 
 
 func _populate_active_step(step_box: VBoxContainer, sel_build_id: String, cur_build: Dictionary) -> void:
@@ -1086,17 +1171,16 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 		pr_btn.pressed.connect(func(): _apply_beginner_preset(pr_cap))
 		pre_hb.add_child(pr_btn)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := _make_step_scroll()
 	parent.add_child(sc)
+	var sc_margin := _make_step_scroll_margin(sc)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	sc.add_child(grid)
+	sc_margin.add_child(grid)
 
 	for bd_raw in Catalog.DECK_BUILDS:
 		var bd_d: Dictionary = bd_raw
@@ -1169,17 +1253,16 @@ func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> v
 	note.add_theme_color_override("font_color", COL_PARCHMENT)
 	parent.add_child(note)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := _make_step_scroll()
 	parent.add_child(sc)
+	var sc_margin := _make_step_scroll_margin(sc)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	sc.add_child(grid)
+	sc_margin.add_child(grid)
 
 	var cur_cls := str(_profile.get("selected_class_id", "BALANCED"))
 	for dc in DECK_CLASSES:
@@ -1229,17 +1312,16 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 	note.add_theme_color_override("font_color", COL_GOLD_TEXT if not eq_pc.is_empty() else COL_PARCHMENT)
 	parent.add_child(note)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := _make_step_scroll()
 	parent.add_child(sc)
+	var sc_margin := _make_step_scroll_margin(sc)
 
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	sc.add_child(grid)
+	sc_margin.add_child(grid)
 
 	# Show unlocked Power Cards first, then locked ones dimly
 	var ordered: Array = []
@@ -1316,15 +1398,14 @@ func _build_step_3_relics(parent: VBoxContainer) -> void:
 	note.add_theme_color_override("font_color", COL_GOLD_TEXT if not eq_rel.is_empty() else COL_PARCHMENT)
 	parent.add_child(note)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := _make_step_scroll()
 	parent.add_child(sc)
+	var sc_margin := _make_step_scroll_margin(sc)
 
 	var wrap := VBoxContainer.new()
 	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wrap.add_theme_constant_override("separation", 12)
-	sc.add_child(wrap)
+	sc_margin.add_child(wrap)
 
 	var rel_grid := GridContainer.new()
 	rel_grid.columns = 2
@@ -1422,14 +1503,13 @@ func _build_step_4_seal_and_finish(parent: VBoxContainer, _sel_build_id: String,
 	note.add_theme_color_override("font_color", COL_PARCHMENT)
 	parent.add_child(note)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := _make_step_scroll()
 	parent.add_child(sc)
+	var sc_margin := _make_step_scroll_margin(sc)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 12)
-	sc.add_child(vb)
+	sc_margin.add_child(vb)
 
 	# 1-click Grand Seal presets
 	var sp_hb := HBoxContainer.new()

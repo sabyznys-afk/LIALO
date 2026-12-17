@@ -15,6 +15,6 @@
 
 ## Git Push Workflow
 
-- **Push at the end of a phase**: when a phase is finished, its checks pass with no errors and there are no open questions, commit and push the current branch. If a check fails or could not run, or a question is open, do not push: report it and ask.
-- Fetch first. Stage only the task's files (never `git add -A` or stray `*.import` churn).
-- Push only the current branch. Never commit or push v0.5.0 work to `main`, never force-push, never merge art into release automatically. If the push is rejected, stop and ask.
+- **Auto-commit & auto-push after every verified phase**: after every completed and verified phase with zero errors and no open questions, automatically commit (staging ONLY task files — never `git add -A` or stray `*.import`/`*.uid` churn) and push to the current branch (`origin/main` or current working branch), unless the user explicitly instructs not to push.
+- If a check fails, could not run, or a question is open, do not commit/push: report it and ask.
+- Fetch first. Push only the current branch; never commit or push v0.5.0 work to `main`, never force-push, never merge art into release automatically. If the push is rejected, stop and ask.

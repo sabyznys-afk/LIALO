@@ -22,7 +22,7 @@ const TERRAIN_D := 78.0
 const MIN_LANDMARK_SEP := 4.8
 
 const MIN_ZOOM := 0.68
-const MAX_ZOOM := 1.75
+const MAX_ZOOM := 1.28
 const DEFAULT_ZOOM := 1.00
 
 const BASE_CAM_HEIGHT := 11.4
@@ -30,6 +30,7 @@ const BASE_CAM_Z_BACK := 13.4
 
 const CAMPAIGN_TERRAIN_SHADER := preload("res://shaders/campaign_terrain_3d.gdshader")
 const OCEAN_WATER_SHADER := preload("res://shaders/pirate_ocean_water.gdshader")
+const RIVER_WATER_SHADER := preload("res://shaders/egypt_stage1_nile_water.gdshader")
 
 const BOSS_GLB_PATHS := {
 	"antika": "res://assets/models/map/landmark_antika.glb",
@@ -183,6 +184,7 @@ var _landmarks_root: Node3D
 var _weather_ctrl: RegionWeatherController
 var _anim_water: Array[Node3D] = []
 var _anim_fog: Array[Node3D] = []
+var _suspended: bool = false
 var _landmark_entries: Array[Dictionary] = []
 var _time: float = 0.0
 var _focus_light_target: Vector3 = Vector3(0.0, 2.4, 0.0)
@@ -214,11 +216,18 @@ func set_active_viewport(active: bool) -> void:
 		return
 	if active:
 		stretch = true
-		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if _suspended else SubViewport.UPDATE_WHEN_VISIBLE
 	else:
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		stretch = false
 		_viewport.size = Vector2i(2, 2)
+
+
+func set_suspended(suspended: bool) -> void:
+	_suspended = suspended
+	set_process(not suspended)
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if (suspended or not visible) else SubViewport.UPDATE_WHEN_VISIBLE
 
 
 func _build_viewport() -> void:
@@ -227,7 +236,7 @@ func _build_viewport() -> void:
 	_viewport.transparent_bg = false
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.msaa_3d = Viewport.MSAA_2X
 	_viewport.physics_object_picking = false
 	add_child(_viewport)
 
@@ -619,7 +628,11 @@ func _min_zoom(era_id: String = _active_era) -> float:
 
 
 func _max_zoom(era_id: String = _active_era) -> float:
-	return 2.85 if _is_expanded_world(era_id) else MAX_ZOOM
+	if era_id == "antika":
+		return 1.05
+	if era_id == "rim":
+		return 1.15
+	return MAX_ZOOM
 
 
 func _default_zoom(era_id: String = _active_era) -> float:
@@ -639,18 +652,28 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		if era_id == "antika":
 			_env.fog_light_color = Color(0.70, 0.56, 0.38)
 			_env.fog_density = 0.0018
+			_env.ambient_light_energy = 0.34
+			_env.tonemap_exposure = 0.86
+			_env.tonemap_white = 6.0
 		elif era_id == "rim":
 			_env.fog_light_color = Color(0.84, 0.78, 0.66)
 			_env.fog_density = 0.0038
+			_env.ambient_light_energy = float(pal["ambient_energy"])
+			_env.tonemap_exposure = 1.0
+			_env.tonemap_white = 1.0
 		else:
 			_env.fog_light_color = pal["fog"]
 			_env.fog_density = 0.0085
-		_env.ambient_light_energy = float(pal["ambient_energy"])
+			_env.ambient_light_energy = float(pal["ambient_energy"])
+			_env.tonemap_exposure = 1.0
+			_env.tonemap_white = 1.0
 		_env.glow_enabled = false
+	if is_instance_valid(_focus_light):
+		_focus_light.light_energy = 0.45 if era_id == "antika" else 1.45
 	if _sun != null:
 		_sun.light_color = pal["sun"]
 		if era_id == "antika":
-			_sun.light_energy = 1.12
+			_sun.light_energy = 0.84
 			_sun.rotation_degrees = Vector3(-28.0, 38.0, 0.0)
 		elif era_id == "rim":
 			_sun.light_energy = 1.30
@@ -1147,28 +1170,44 @@ func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> v
 	var z_min := -TERRAIN_D * 0.48
 	var z_max := TERRAIN_D * 0.48
 	var hw := 1.45
+	var arc_y := 0.0
+	var u_steps := [-1.0, -0.5, 0.0, 0.5, 1.0]
 	for i in range(segs):
 		var z0 := lerpf(z_min, z_max, float(i) / float(segs))
 		var z1 := lerpf(z_min, z_max, float(i + 1) / float(segs))
 		var x0 := _river_center_x(era_id, z0)
 		var x1 := _river_center_x(era_id, z1)
-		st.set_uv(Vector2(0.0, float(i) * 0.1)); st.add_vertex(Vector3(x0 - hw, 0.0, z0))
-		st.set_uv(Vector2(1.0, float(i) * 0.1)); st.add_vertex(Vector3(x0 + hw, 0.0, z0))
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.1)); st.add_vertex(Vector3(x1 + hw, 0.0, z1))
-		st.set_uv(Vector2(0.0, float(i) * 0.1)); st.add_vertex(Vector3(x0 - hw, 0.0, z0))
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.1)); st.add_vertex(Vector3(x1 + hw, 0.0, z1))
-		st.set_uv(Vector2(0.0, float(i + 1) * 0.1)); st.add_vertex(Vector3(x1 - hw, 0.0, z1))
+		var seg_len := Vector2(x1 - x0, z1 - z0).length()
+		var uv_y0 := arc_y * 0.14
+		arc_y += seg_len
+		var uv_y1 := arc_y * 0.14
+		for ui in range(4):
+			var ua: float = u_steps[ui]
+			var ub: float = u_steps[ui + 1]
+			var da := 1.0 - absf(ua)
+			var db := 1.0 - absf(ub)
+			var ca := Color(da, absf(ua), 0.0, 1.0)
+			var cb := Color(db, absf(ub), 0.0, 1.0)
+			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y0)); st.add_vertex(Vector3(x0 + ua * hw, 0.0, z0))
+			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y0)); st.add_vertex(Vector3(x0 + ub * hw, 0.0, z0))
+			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y1)); st.add_vertex(Vector3(x1 + ub * hw, 0.0, z1))
+			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y0)); st.add_vertex(Vector3(x0 + ua * hw, 0.0, z0))
+			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y1)); st.add_vertex(Vector3(x1 + ub * hw, 0.0, z1))
+			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y1)); st.add_vertex(Vector3(x1 + ua * hw, 0.0, z1))
 	st.generate_normals()
 	var river := MeshInstance3D.new()
 	river.name = "AnimRiver"
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	river.mesh = st.commit()
 	var rmat := ShaderMaterial.new()
-	rmat.shader = OCEAN_WATER_SHADER
-	rmat.set_shader_parameter("deep_col", deep_col)
-	rmat.set_shader_parameter("shallow_col", shallow_col)
-	rmat.set_shader_parameter("wave_amp", 0.03)
-	rmat.set_shader_parameter("wave_freq", 0.65)
+	rmat.shader = RIVER_WATER_SHADER
+	rmat.set_shader_parameter("col_shallow", shallow_col)
+	rmat.set_shader_parameter("col_mid", shallow_col.lerp(deep_col, 0.5))
+	rmat.set_shader_parameter("col_deep", deep_col)
+	rmat.set_shader_parameter("col_sky_ref", Color(0.62, 0.72, 0.80, 1.0))
+	rmat.set_shader_parameter("wave_amp", 0.022)
+	rmat.set_shader_parameter("flow_dir", 1.0)
+	rmat.set_shader_parameter("current_speed", 0.78)
 	river.material_override = rmat
 	river.position.y = -0.02
 	_era_root.add_child(river)
@@ -1391,7 +1430,7 @@ func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or _suspended:
 		return
 	if UiMotion.is_reduced_motion():
 		_cam_pan = _cam_pan_target

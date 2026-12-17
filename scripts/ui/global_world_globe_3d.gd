@@ -228,7 +228,7 @@ func _build_3d_globe() -> void:
 	_viewport = SubViewport.new()
 	_viewport.name = "GlobeSubViewport"
 	_viewport.own_world_3d = true
-	_viewport.msaa_3d = SubViewport.MSAA_4X
+	_viewport.msaa_3d = SubViewport.MSAA_2X
 	_viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_8X
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -1902,8 +1902,22 @@ func _screen_to_globe_lat_lon(screen_pos: Vector2) -> Dictionary:
 	return {"lat": ll.x, "lon": ll.y, "hit": hit_world}
 
 
+func set_suspended(suspended: bool) -> void:
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if suspended else SubViewport.UPDATE_WHEN_VISIBLE
+	set_process(not suspended)
+
+
+func _is_covered_by_external_modal() -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return false
+	var hovered := vp.gui_get_hovered_control()
+	return hovered != null and hovered != self and not is_ancestor_of(hovered)
+
+
 func _gui_input(event: InputEvent) -> void:
-	if not visible or _travel_cam_override:
+	if not visible or _travel_cam_override or _is_covered_by_external_modal():
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -1963,7 +1977,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _is_covered_by_external_modal():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_LEFT or event.keycode == KEY_A or event.is_action_pressed("ui_left"):

@@ -321,7 +321,7 @@ func _build_3d_study_scene() -> void:
 
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
-	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.msaa_3d = Viewport.MSAA_2X
 	_vp.size = Vector2i(1366, 768)
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_vp_container.add_child(_vp)

@@ -1649,7 +1649,7 @@ static func get_default_options() -> Dictionary:
 		"high_fx": true,
 		"shadow_quality": 2, # 0=Off, 1=Soft, 2=Sharp
 		"vsync": true,
-		"fps_cap": 0, # 0=Uncapped, 60, 120
+		"fps_cap": 60, # 0=Uncapped, 60, 120
 		"camera_shake": true,
 		"screen_vfx": true,
 		"cam_sensitivity": 1.0,
@@ -1761,7 +1761,7 @@ static func load_options() -> Dictionary:
 	opts["high_fx"] = bool(cfg.get_value("video", "high_fx", true))
 	opts["shadow_quality"] = clampi(int(cfg.get_value("video", "shadow_quality", 2)), 0, 2)
 	opts["vsync"] = bool(cfg.get_value("video", "vsync", true))
-	opts["fps_cap"] = int(cfg.get_value("video", "fps_cap", 0))
+	opts["fps_cap"] = int(cfg.get_value("video", "fps_cap", 60))
 	opts["camera_shake"] = bool(cfg.get_value("video", "camera_shake", true))
 	opts["screen_vfx"] = bool(cfg.get_value("video", "screen_vfx", true))
 	opts["cam_sensitivity"] = clampf(float(cfg.get_value("controls", "cam_sensitivity", 1.0)), 0.4, 2.2)

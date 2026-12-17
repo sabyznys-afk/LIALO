@@ -263,9 +263,27 @@ func _point_over_hud(gpos: Vector2) -> bool:
 	return is_instance_valid(_hud) and _hud.point_over_hud(gpos)
 
 
+func _is_pointer_blocked_by_overlay() -> bool:
+	if not is_visible_in_tree():
+		return true
+	var vp := get_viewport()
+	if vp == null:
+		return true
+	var hov := vp.gui_get_hovered_control()
+	if hov != null and not is_ancestor_of(hov) and hov != self:
+		return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
-	if not visible or _stages.is_empty():
+	if not is_visible_in_tree() or _stages.is_empty():
 		return
+	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		if _is_pointer_blocked_by_overlay():
+			_drag_pending = false
+			_dragging = false
+			_drag_button = 0
+			return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
@@ -349,7 +367,9 @@ func activate_landmark(st_idx: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _stages.is_empty():
+	if not is_visible_in_tree() or _stages.is_empty():
+		return
+	if _is_pointer_blocked_by_overlay():
 		return
 	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
 		if _selected_idx < _stages.size() - 1:
@@ -393,10 +413,16 @@ func _rebuild_pins() -> void:
 		# Direct frameless 3D landmark hitbox (NO generic circle button!)
 		var btn := Button.new()
 		btn.name = "RegionPin_%d" % i
-		btn.custom_minimum_size = Vector2(96, 78)
-		btn.size = Vector2(96, 78)
-		btn.pivot_offset = Vector2(48, 39)
+		btn.custom_minimum_size = Vector2(80, 66)
+		btn.size = Vector2(80, 66)
+		btn.pivot_offset = Vector2(40, 33)
 		btn.text = ""
+		btn.tooltip_text = ""
+		var empty_sb := StyleBoxEmpty.new()
+		btn.add_theme_stylebox_override("normal", empty_sb)
+		btn.add_theme_stylebox_override("hover", empty_sb)
+		btn.add_theme_stylebox_override("focus", empty_sb)
+		btn.add_theme_stylebox_override("pressed", empty_sb)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var idx := i
 		btn.pressed.connect(func() -> void: activate_landmark(idx))
@@ -455,17 +481,13 @@ func _refresh_pin_states() -> void:
 		diorama_states.append({"completed": is_completed, "unlocked": is_unlocked, "optional": is_optional, "boss": is_boss})
 
 		var empty_sb := StyleBoxEmpty.new()
-		var hover_sb := _make_panel_style(Color(0.10, 0.07, 0.04, 0.10), Color(0.98, 0.84, 0.34, 0.72), 2, 10)
-		var focus_sb := _make_panel_style(Color(0.10, 0.07, 0.04, 0.14), Color(1.0, 0.90, 0.48, 0.85), 2, 10)
 		btn.text = ""
-		btn.add_theme_stylebox_override("normal", focus_sb if (is_sel and _hovered_idx == i) else empty_sb)
-		btn.add_theme_stylebox_override("hover", hover_sb)
-		btn.add_theme_stylebox_override("focus", focus_sb)
-		btn.add_theme_stylebox_override("pressed", hover_sb)
-		var opp_name := LialoI18n.tr_field(st_e, "stage_name", "stage_name_cs", _lang)
+		btn.tooltip_text = ""
+		btn.add_theme_stylebox_override("normal", empty_sb)
+		btn.add_theme_stylebox_override("hover", empty_sb)
+		btn.add_theme_stylebox_override("focus", empty_sb)
+		btn.add_theme_stylebox_override("pressed", empty_sb)
 		var raw_c := str(lbl.get_meta("raw_city", lbl.text))
-		var status_tip := LialoI18n.tr_text("Completed", "Dokončeno", _lang) if is_completed else (LialoI18n.tr_text("Click to Battle", "Klikni pro souboj", _lang) if is_unlocked else LialoI18n.tr_text("Locked", "Zamčeno", _lang))
-		btn.tooltip_text = "%d. %s — %s (%s)" % [i + 1, raw_c, opp_name, status_tip]
 
 		# Keep circular rings disabled so landmark itself communicates selection/hover cleanly
 		ring.visible = false
@@ -506,6 +528,16 @@ func _layout_pins() -> void:
 	var pts: Array[Vector2] = []
 	var vis_flags: Array[bool] = []
 	var use_3d_proj := is_instance_valid(_env_diorama) and DisplayServer.get_name() != "headless"
+	var zoom_scale := 1.0
+	if is_instance_valid(_env_diorama) and _env_diorama.has_method("get_camera_state"):
+		var cam_st := _env_diorama.call("get_camera_state") as Dictionary
+		var cur_zoom := float(cam_st.get("zoom", 1.0))
+		var def_zoom := maxf(0.01, float(cam_st.get("default_zoom", 1.0)))
+		zoom_scale = cur_zoom / def_zoom
+	var btn_sz := Vector2(
+		clampf(80.0 * zoom_scale, 48.0, 116.0),
+		clampf(66.0 * zoom_scale, 42.0, 94.0)
+	)
 	for i in range(_stages.size()):
 		var st: Dictionary = _stages[i]
 		var uv: Vector2 = st.get("map_uv", Vector2(0.5, 0.5))
@@ -532,8 +564,12 @@ func _layout_pins() -> void:
 			if not on_screen:
 				_pin_rings[i].visible = false
 				continue
-			_pin_buttons[i].position = pos - Vector2(48.0, 39.0)
-			_pin_rings[i].position = pos - Vector2(48.0, 39.0)
+			var pin_btn := _pin_buttons[i]
+			pin_btn.custom_minimum_size = btn_sz
+			pin_btn.size = btn_sz
+			pin_btn.pivot_offset = btn_sz * 0.5
+			pin_btn.position = pos - btn_sz * 0.5
+			_pin_rings[i].position = pos - btn_sz * 0.5
 			var is_compact := _pin_labels[i].text.length() <= 7
 			var lw := 52.0 if is_compact else 204.0
 			var lx := pos.x - lw * 0.5

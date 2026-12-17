@@ -45,7 +45,7 @@ vec3 tri_detail(sampler2D t, vec3 p, vec3 n_abs, float detail_mix) {
 	vec3 c_rot = tri_sample(t, p_rot, n_abs, macro_scale * 0.77);
 	vec3 mac_anti = mix(c_mac, c_rot, 0.36);
 	vec3 c_mic = tri_sample(t, p, n_abs, micro_scale);
-	return mix(mac_anti, mac_anti * 0.56 + c_mic * 0.50, detail_mix);
+	return mix(mac_anti, mac_anti * 0.50 + c_mic * 0.44, detail_mix);
 }
 
 float hash21_e(vec2 p) {
@@ -119,8 +119,8 @@ void fragment() {
 
 	float mic_k = mix(0.34, 0.70, closeup_w);
 	vec3 alb_fer = tri_detail(tex_fertile, v_world_pos, n_abs, mic_k) * vec3(0.66, 0.95, 0.46);
-	vec3 alb_erg = tri_detail(tex_dune, v_world_pos, n_abs, mic_k) * vec3(0.90, 0.74, 0.50);
-	vec3 alb_grv = tri_detail(tex_gravel, v_world_pos, n_abs, mic_k) * vec3(0.81, 0.73, 0.60);
+	vec3 alb_erg = tri_detail(tex_dune, v_world_pos, n_abs, mic_k) * vec3(0.75, 0.60, 0.39);
+	vec3 alb_grv = tri_detail(tex_gravel, v_world_pos, n_abs, mic_k) * vec3(0.68, 0.59, 0.46);
 	vec3 alb_och = tri_detail(tex_ochre, v_world_pos, n_abs, mic_k) * vec3(0.64, 0.46, 0.30);
 	vec3 alb_scr = tri_detail(tex_scree, v_world_pos, n_abs, mic_k) * vec3(0.72, 0.53, 0.36);
 	vec3 alb_bed = tri_detail(tex_bedrock, v_world_pos, n_abs, mic_k) * vec3(0.72, 0.56, 0.40);
@@ -162,7 +162,7 @@ void fragment() {
 	float bank_damp = 1.0 - smoothstep(-0.12, 0.48, v_world_pos.y);
 	col *= mix(1.0, 0.85, bank_damp * clamp(w_fer + w_river_wet, 0.0, 1.0) * 0.72);
 
-	ALBEDO = col;
+	ALBEDO = min(col, vec3(0.74, 0.66, 0.52));
 	NORMAL_MAP = clamp(nrm, vec3(0.0), vec3(1.0));
 	NORMAL_MAP_DEPTH = normal_depth * mix(0.45, 0.95, closeup_w);
 	ROUGHNESS = mix(0.96, 0.48, clamp(w_river_wet * 0.65 + bank_damp * 0.55, 0.0, 1.0));

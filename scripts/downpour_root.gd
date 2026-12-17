@@ -227,6 +227,7 @@ var logo_aura_canvas: Control
 var lobby_sun_rect: ColorRect
 var lobby_sun_mat: ShaderMaterial
 var lobby_sun_canvas: Control
+var _lobby_redraw_accum: float = 0.0
 var lobby_dark_veil: ColorRect
 var transition_curtain: ColorRect
 var lobby_fx_canvas: Control
@@ -787,6 +788,12 @@ func _notification(what: int) -> void:
 
 func _on_window_focus_changed(focused: bool) -> void:
 	window_focused = focused
+	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+		if focused:
+			var fc := int(game_options.get("fps_cap", 60))
+			Engine.max_fps = fc if fc > 0 else 0
+		else:
+			Engine.max_fps = 15
 	var paused := not focused
 	_sync_music_pause_state()
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_paused"):
@@ -1297,7 +1304,7 @@ func _create_audio_control_pill() -> PanelContainer:
 
 func _ready() -> void:
 	if get_viewport():
-		get_viewport().msaa_3d = Viewport.MSAA_4X
+		get_viewport().msaa_3d = Viewport.MSAA_2X
 	game_theme = _build_global_theme()
 	map_woodcut_layer = CanvasLayer.new()
 	map_woodcut_layer.layer = 0
@@ -1328,6 +1335,11 @@ func _ready() -> void:
 	_setup_audio_engine()
 	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
 	game_options = Catalog.load_options()
+	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+		var vs := bool(game_options.get("vsync", true))
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs else DisplayServer.VSYNC_DISABLED)
+	var boot_fc := int(game_options.get("fps_cap", 60))
+	Engine.max_fps = boot_fc if boot_fc > 0 else 0
 	LialoI18n.set_language(str(game_options.get("language", "cs")))
 	Catalog.apply_keybindings(game_options)
 	woodcut_mode = 3
@@ -4785,6 +4797,7 @@ func _build_options_modal() -> void:
 	options_3d.setup(_get_font(true), _get_font(false))
 	options_layer.add_child(options_3d)
 	options_3d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	options_3d.visibility_changed.connect(_sync_modal_3d_suspension)
 
 	options_3d.option_changed.connect(func(key: String, value: Variant):
 		match key:
@@ -8962,6 +8975,32 @@ func _refresh_map_roguelite_hud() -> void:
 			l.add_theme_color_override("font_color", r_info["col"].lightened(0.25))
 			map_relics_row.add_child(l)
 
+func _sync_modal_3d_suspension() -> void:
+	var any_modal_visible := (
+		(is_instance_valid(options_3d) and options_3d.visible)
+		or (is_instance_valid(almanac_modal) and almanac_modal.visible)
+		or (is_instance_valid(shop_modal) and shop_modal.visible)
+		or (is_instance_valid(deck_modal) and deck_modal.visible)
+		or (is_instance_valid(_deck_wizard_modal) and _deck_wizard_modal.visible)
+		or (is_instance_valid(sculpt_modal) and sculpt_modal.visible)
+		or (is_instance_valid(collection_detail_modal) and collection_detail_modal.visible)
+		or (is_instance_valid(map_guide_modal) and map_guide_modal.visible)
+		or (is_instance_valid(map_nav_modal) and map_nav_modal.visible)
+	)
+	if is_instance_valid(_campaign_world_system_inst) and is_instance_valid(_campaign_world_system_inst.globe):
+		if _campaign_world_system_inst.globe.has_method("set_suspended"):
+			_campaign_world_system_inst.globe.set_suspended(any_modal_visible)
+	for map_node in [_regional_map_25d_inst, _pirate_ocean_map_3d_inst]:
+		if is_instance_valid(map_node):
+			if map_node.has_method("set_suspended"):
+				map_node.set_suspended(any_modal_visible)
+			else:
+				var should_run: bool = (not any_modal_visible) and bool(map_node.visible)
+				map_node.set_process(should_run)
+				for sv in map_node.find_children("*", "SubViewport", true, false):
+					(sv as SubViewport).render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if should_run else SubViewport.UPDATE_DISABLED
+
+
 func _open_animated_modal(m: Control) -> void:
 	if not is_instance_valid(m):
 		return
@@ -8972,6 +9011,7 @@ func _open_animated_modal(m: Control) -> void:
 	var is_fullrect := (m.anchor_left == 0.0 and m.anchor_right == 1.0 and m.anchor_top == 0.0 and m.anchor_bottom == 1.0)
 	m.pivot_offset = m.size * 0.5
 	m.visible = true
+	_sync_modal_3d_suspension()
 	if UiMotion.is_reduced_motion():
 		m.scale = Vector2.ONE
 		m.modulate.a = 1.0
@@ -9016,10 +9056,12 @@ func _close_animated_modal(m: Control) -> void:
 					m.modulate.a = 1.0
 				if is_instance_valid(inner):
 					inner.modulate.a = 1.0
+				_sync_modal_3d_suspension()
 			)
 			m.set_meta("_modal_tw", tw_out)
 		else:
 			m.visible = false
+			_sync_modal_3d_suspension()
 		return
 	var tw := m.create_tween().set_parallel(true)
 	tw.tween_property(m, "modulate:a", 0.0, 0.16).set_trans(Tween.TRANS_QUAD)
@@ -9029,6 +9071,7 @@ func _close_animated_modal(m: Control) -> void:
 			m.visible = false
 			m.scale = Vector2.ONE
 			m.modulate.a = 1.0
+		_sync_modal_3d_suspension()
 	)
 	m.set_meta("_modal_tw", tw)
 
@@ -10038,10 +10081,26 @@ func _process(delta: float) -> void:
 				(mpl as Node).set_meta("_dev_sig_bound", true)
 				(mpl as Object).connect("open_dev_inspector_requested", _open_dev_inspector)
 		_update_lobby_card_animations(delta)
-		if is_instance_valid(lobby_sun_canvas):
-			lobby_sun_canvas.queue_redraw()
-		if is_instance_valid(logo_aura_canvas):
-			logo_aura_canvas.queue_redraw()
+		var mp_lobby_vis := false
+		if is_instance_valid(mp_entry):
+			var mpl_node: Variant = mp_entry.get("_lobby")
+			if is_instance_valid(mpl_node) and mpl_node is Control:
+				mp_lobby_vis = (mpl_node as Control).visible
+		var lobby_covered := (
+			(is_instance_valid(options_3d) and options_3d.visible)
+			or (is_instance_valid(deck_modal) and deck_modal.visible)
+			or (is_instance_valid(_deck_wizard_modal) and _deck_wizard_modal.visible)
+			or (is_instance_valid(almanac_modal) and almanac_modal.visible)
+			or mp_lobby_vis
+		)
+		if not lobby_covered:
+			_lobby_redraw_accum += delta
+			if _lobby_redraw_accum >= 0.033:
+				_lobby_redraw_accum = fmod(_lobby_redraw_accum, 0.033)
+				if is_instance_valid(lobby_sun_canvas):
+					lobby_sun_canvas.queue_redraw()
+				if is_instance_valid(logo_aura_canvas):
+					logo_aura_canvas.queue_redraw()
 		var idle_blend := 1.0 if not lobby_intro_active else smoothstep(0.60, 1.05, lobby_intro_time)
 		if is_instance_valid(title_logo_node) and idle_blend > 0.001:
 			var bob := sin(t * 1.55) * 6.0 * idle_blend

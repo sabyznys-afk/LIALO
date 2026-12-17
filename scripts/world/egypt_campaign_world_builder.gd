@@ -355,6 +355,8 @@ static func _make_water_mat() -> ShaderMaterial:
 	wmat.set_shader_parameter("col_deep", Color(0.02, 0.16, 0.30, 1.0))
 	wmat.set_shader_parameter("col_sky_ref", Color(0.62, 0.72, 0.80, 1.0))
 	wmat.set_shader_parameter("wave_amp", 0.028)
+	wmat.set_shader_parameter("flow_dir", -1.0)
+	wmat.set_shader_parameter("current_speed", 0.78)
 	return wmat
 
 
@@ -639,7 +641,7 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 	rmat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png")
 	rmat.normal_enabled = true
 	rmat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_normal.png")
-	rmat.albedo_color = Color(0.84, 0.72, 0.50)
+	rmat.albedo_color = Color(0.66, 0.54, 0.38)
 	rmat.uv1_scale = Vector3(1.6, 1.6, 1.6)
 	rmat.roughness = 0.88
 	var road_sh := load("res://shaders/egypt_stone_road.gdshader") as Shader if ResourceLoader.exists("res://shaders/egypt_stone_road.gdshader") else null
@@ -1270,17 +1272,17 @@ static func _build_distant_desert_mountains(era_root: Node3D, pts: Array[Vector3
 	var build_ridge := func(kind: int) -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var base_col := Color(0.56, 0.39, 0.25) if kind == 0 else Color(0.62, 0.45, 0.30)
-		var crest_col := Color(0.76, 0.60, 0.42)
+		var base_col := Color(0.52, 0.36, 0.23) if kind == 0 else Color(0.58, 0.42, 0.28)
+		var crest_col := Color(0.68, 0.53, 0.37)
 		if kind == 0:
 			# Craggy layered desert sandstone mountain ridge massif
-			_add_faceted_rock_block(st, Vector3(0.0, 2.4, 0.0), Vector3(10.5, 5.4, 6.2), 0.15, 0.02, 0.38, base_col)
-			_add_faceted_rock_block(st, Vector3(-6.2, 1.6, 1.2), Vector3(6.8, 3.6, 5.2), 0.85, -0.04, 0.46, crest_col * 0.90)
-			_add_faceted_rock_block(st, Vector3(6.6, 2.0, -1.0), Vector3(7.2, 4.2, 5.4), -0.45, 0.05, 0.40, crest_col)
+			_add_faceted_rock_block(st, Vector3(0.0, 2.4, 0.0), Vector3(11.5, 6.2, 7.0), 0.15, 0.02, 0.38, base_col)
+			_add_faceted_rock_block(st, Vector3(-6.6, 1.8, 1.2), Vector3(7.4, 4.4, 5.8), 0.85, -0.04, 0.46, crest_col * 0.90)
+			_add_faceted_rock_block(st, Vector3(7.0, 2.2, -1.0), Vector3(7.8, 4.8, 6.0), -0.45, 0.05, 0.40, crest_col)
 		else:
 			# Broad flat-topped stepped Saharan plateau mesa
-			_add_faceted_rock_block(st, Vector3(0.0, 1.8, 0.0), Vector3(11.4, 3.8, 6.8), 0.3, 0.0, 0.72, base_col)
-			_add_faceted_rock_block(st, Vector3(1.2, 4.0, -0.4), Vector3(7.2, 2.5, 4.6), 0.6, 0.0, 0.68, crest_col)
+			_add_faceted_rock_block(st, Vector3(0.0, 2.0, 0.0), Vector3(12.6, 4.6, 7.4), 0.3, 0.0, 0.72, base_col)
+			_add_faceted_rock_block(st, Vector3(1.2, 4.6, -0.4), Vector3(8.0, 3.2, 5.0), 0.6, 0.0, 0.68, crest_col)
 		st.generate_normals()
 		var m := st.commit()
 		if m != null and m.get_surface_count() > 0:
@@ -1299,29 +1301,52 @@ static func _build_distant_desert_mountains(era_root: Node3D, pts: Array[Vector3
 
 	var ridge_xfs: Array[Transform3D] = []
 	var mesa_xfs: Array[Transform3D] = []
-	# Continuous 360-degree sandstone horizon mountain wall enclosing N, S, E, W map borders (zero blank horizon)
+	# Monumental 2-row layered 360-degree sandstone horizon mountain wall (2.5x-4x taller & wider)
+	# Seals North, South, East, West and the Nile Delta outlet with a canyon/cliff massif so
+	# even at max unzoom (0.14) or low oblique camera angle, zero flat board edge or void is visible.
 	var wall_slots: Array[Dictionary] = []
-	# North horizon range (curved back slightly farther behind Delta lagoon so even Delta horizon stays enclosed)
-	for ni in range(34):
-		var nx_w := lerpf(-178.0, 178.0, float(ni) / 33.0) + rng.randf_range(-2.5, 2.5)
-		var near_delta := absf(nx_w - nile_center_x(-110.0)) < 36.0
-		var nz_w := rng.randf_range(-136.0, -116.0) if near_delta else rng.randf_range(-114.0, -88.0)
-		wall_slots.append({"x": nx_w, "z": nz_w, "kind": ni % 2, "yaw": rng.randf_range(-0.35, 0.35)})
+	var delta_cx := nile_center_x(-110.0)
+
+	# --- Row 1 (Inner escarpment / foothill cliffs) & Row 2 (Outer towering mountain massif) ---
+	# North horizon range + Nile Delta canyon/cliff seal
+	for ni in range(32):
+		var nx_w := lerpf(-218.0, 218.0, float(ni) / 31.0) + rng.randf_range(-3.0, 3.0)
+		var near_delta := absf(nx_w - delta_cx) < 42.0
+		var nz_inner := rng.randf_range(-132.0, -112.0) if near_delta else rng.randf_range(-118.0, -98.0)
+		wall_slots.append({"x": nx_w, "z": nz_inner, "kind": ni % 2, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
+		var nz_outer := rng.randf_range(-162.0, -138.0)
+		wall_slots.append({"x": nx_w + rng.randf_range(-4.0, 4.0), "z": nz_outer, "kind": (ni + 1) % 2, "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
+	# Extra flanking canyon cliffs framing the Nile Delta outlet into a dramatic gorge
+	for ci in range(6):
+		var side_s := -1.0 if ci < 3 else 1.0
+		var k_off := float(ci % 3)
+		var cx_w := delta_cx + side_s * (18.0 + k_off * 14.0) + rng.randf_range(-2.5, 2.5)
+		var cz_w := -130.0 - k_off * 11.0 + rng.randf_range(-3.0, 3.0)
+		wall_slots.append({"x": cx_w, "z": cz_w, "kind": 0, "yaw": side_s * 0.45 + rng.randf_range(-0.2, 0.2), "row": 1})
+
 	# South horizon range (behind Abu Simbel / southern cliffs)
-	for si in range(32):
-		var sx_w := lerpf(-176.0, 176.0, float(si) / 31.0) + rng.randf_range(-2.5, 2.5)
-		var sz_w := rng.randf_range(86.0, 118.0)
-		wall_slots.append({"x": sx_w, "z": sz_w, "kind": (si + 1) % 2, "yaw": rng.randf_range(-0.35, 0.35)})
+	for si in range(30):
+		var sx_w := lerpf(-218.0, 218.0, float(si) / 29.0) + rng.randf_range(-3.0, 3.0)
+		var sz_inner := rng.randf_range(98.0, 122.0)
+		wall_slots.append({"x": sx_w, "z": sz_inner, "kind": (si + 1) % 2, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
+		var sz_outer := rng.randf_range(134.0, 162.0)
+		wall_slots.append({"x": sx_w + rng.randf_range(-4.0, 4.0), "z": sz_outer, "kind": si % 2, "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
+
 	# East Red Sea / Sinai mountain wall
 	for ei in range(20):
-		var ex_w := rng.randf_range(128.0, 174.0)
-		var ez_w := lerpf(-108.0, 108.0, float(ei) / 19.0) + rng.randf_range(-2.5, 2.5)
-		wall_slots.append({"x": ex_w, "z": ez_w, "kind": ei % 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35)})
-	# West Libyan / Saharan escarpment wall (frames view west of Abu Simbel at max unzoom)
+		var ez_w := lerpf(-136.0, 136.0, float(ei) / 19.0) + rng.randf_range(-3.0, 3.0)
+		var ex_inner := rng.randf_range(150.0, 184.0)
+		wall_slots.append({"x": ex_inner, "z": ez_w, "kind": ei % 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35), "row": 0})
+		var ex_outer := rng.randf_range(196.0, 236.0)
+		wall_slots.append({"x": ex_outer, "z": ez_w + rng.randf_range(-4.0, 4.0), "kind": (ei + 1) % 2, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
+
+	# West Libyan / Saharan escarpment wall
 	for wi in range(20):
-		var wx_w := rng.randf_range(-176.0, -128.0)
-		var wz_w := lerpf(-108.0, 108.0, float(wi) / 19.0) + rng.randf_range(-2.5, 2.5)
-		wall_slots.append({"x": wx_w, "z": wz_w, "kind": (wi + 1) % 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35)})
+		var wz_w := lerpf(-136.0, 136.0, float(wi) / 19.0) + rng.randf_range(-3.0, 3.0)
+		var wx_inner := rng.randf_range(-184.0, -150.0)
+		wall_slots.append({"x": wx_inner, "z": wz_w, "kind": (wi + 1) % 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35), "row": 0})
+		var wx_outer := rng.randf_range(-236.0, -196.0)
+		wall_slots.append({"x": wx_outer, "z": wz_w + rng.randf_range(-4.0, 4.0), "kind": wi % 2, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
 
 	for ws in wall_slots:
 		var mx := float(ws["x"])
@@ -1329,8 +1354,13 @@ static func _build_distant_desert_mountains(era_root: Node3D, pts: Array[Vector3
 		if not _is_clear_of(mx, mz, pts, 14.0):
 			continue
 		var hy := sample_height(mx, mz, pts)
-		var sc := Vector3(rng.randf_range(1.22, 1.95), rng.randf_range(1.10, 1.85), rng.randf_range(1.20, 1.75))
-		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 2.4, mz))
+		var is_outer := int(ws.get("row", 0)) == 1
+		var sc := Vector3(
+			rng.randf_range(3.6, 4.8) if is_outer else rng.randf_range(2.6, 3.6),
+			rng.randf_range(3.4, 4.6) if is_outer else rng.randf_range(2.5, 3.4),
+			rng.randf_range(3.2, 4.4) if is_outer else rng.randf_range(2.5, 3.4)
+		)
+		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 4.5, mz))
 		if int(ws["kind"]) == 0:
 			ridge_xfs.append(xf)
 		else:
@@ -1629,24 +1659,7 @@ static func _build_papyrus_and_flowers_mesh() -> ArrayMesh:
 
 
 static func _build_horizon_clouds_and_heat_haze(era_root: Node3D, anim_fog: Array[Node3D]) -> void:
-	var cloud_m := _extract_merged_mesh(MODEL_DIR + "egypt_cloud_bank.glb")
-	if cloud_m != null:
-		var cmat := StandardMaterial3D.new()
-		cmat.albedo_color = Color(0.96, 0.88, 0.74, 0.24)
-		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		for ci in range(12):
-			var a := float(ci) * TAU / 12.0
-			var mi := MeshInstance3D.new()
-			mi.name = "EgyptHorizonCloud_%d" % ci
-			mi.mesh = cloud_m
-			mi.material_override = cmat
-			mi.position = Vector3(cos(a) * 245.0, 44.0 + sin(a * 3.0) * 3.0, sin(a) * 185.0)
-			mi.rotation.y = -a
-			mi.scale = Vector3(5.2, 2.2, 4.0)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			era_root.add_child(mi)
-			anim_fog.append(mi)
+	# Translucent hex cloud banks removed; keep only soaring desert birds above the Nile valley.
 
 	# Subtle flock of soaring desert birds (gliding silhouettes above the Nile valley)
 	var bst := SurfaceTool.new()

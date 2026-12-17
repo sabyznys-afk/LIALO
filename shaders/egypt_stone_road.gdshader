@@ -42,7 +42,7 @@ void fragment() {
 
 	vec3 stone_alb = texture(road_albedo, r_uv).rgb;
 	vec3 stone_micro = texture(road_albedo, r_uv_detail).rgb;
-	stone_alb = mix(stone_alb, stone_alb * 0.68 + stone_micro * 0.36, 0.34);
+	stone_alb = mix(stone_alb, stone_alb * 0.62 + stone_micro * 0.32, 0.34);
 
 	vec3 nrm_a = texture(road_normal, r_uv).xyz;
 	vec3 nrm_b = texture(road_normal, r_uv_detail).xyz;
@@ -51,7 +51,7 @@ void fragment() {
 	// Per-slab natural mineral color variation + deep irregular stone fractures
 	float slab_var = fbm2_r(v_world_pos.xz * 0.42);
 	vec3 warm_patina = mix(vec3(0.92, 0.84, 0.72), vec3(0.76, 0.66, 0.54), slab_var);
-	stone_alb *= warm_patina * 0.82;
+	stone_alb *= warm_patina * 0.82 * 0.74;
 
 	float crack_wave = abs(fbm2_r(v_world_pos.xz * 1.45 + vec2(fbm2_r(v_world_pos.xz * 0.55) * 1.4)) - 0.5);
 	float crack_line = 1.0 - smoothstep(0.012, 0.048, crack_wave);
@@ -66,7 +66,7 @@ void fragment() {
 	float crevice_sand = smoothstep(0.62, 0.85, fbm2_r(v_world_pos.xz * 0.28 - vec2(4.2, 2.1))) * 0.28;
 	float sand_blend = clamp(max(edge_sand, crack_line * 0.35 + crevice_sand), 0.0, 0.88);
 
-	vec3 drifted_sand = texture(edge_sand_albedo, v_world_pos.xz * 0.085).rgb * vec3(0.78, 0.67, 0.52);
+	vec3 drifted_sand = texture(edge_sand_albedo, v_world_pos.xz * 0.085).rgb * vec3(0.78, 0.67, 0.52) * 0.74;
 	vec3 final_col = mix(stone_alb, drifted_sand, sand_blend);
 
 	ALBEDO = final_col;

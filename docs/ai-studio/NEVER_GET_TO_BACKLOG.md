@@ -22,3 +22,7 @@ Central tracker for valuable but non-urgent improvements, technical debt, and re
 | `NB-14` | Tooling | Automated contact-sheet generator (PIL/OpenGL grid) assembling `assets/cards/`, `assets/characters/25d/`, and `assets/maps/` thumbnails | High (1-glance style consistency QA) | S | Python + Pillow/Godot | P1 | Yes | `v0.5.0` Phase 0/1 |
 | `NB-15` | Release | Steamworks build checklist (AppID manifest, depot exclusions, cold-boot timing, crash log hygiene) | Medium (storefront readiness) | S | Steamworks SDK integration | P3 | Partial | Post-`v0.5.0` |
 | `NB-16` | Docs | Keep `tools/verify_*.gd` coverage table in sync when adding new test suites (`ai_studio_inspect.py tests`) | Low (prevents stale test docs) | XS | None | P3 | Yes (`ai_studio_inspect.py`) | Continuous |
+
+---
+
+- **Post-5-Era Expansion Roadmap (Gated):** See [`docs/development/FUTURE_ERAS_EXPANSION_TODO.md`](../development/FUTURE_ERAS_EXPANSION_TODO.md) for the 4 future eras (Vikings, Samurai, Maori / Pacific, Inca Empire) to be built **only after** the existing 5 eras are finalized.
