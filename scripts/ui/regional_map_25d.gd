@@ -279,6 +279,8 @@ func _input(event: InputEvent) -> void:
 		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			if mb.pressed:
 				if not _point_over_hud(mb.global_position):
+					if is_instance_valid(_hud) and _hud.is_contextual_encounter_open():
+						_hud.hide_contextual_encounter()
 					_drag_pending = true
 					_dragging = (mb.button_index != MOUSE_BUTTON_LEFT)
 					_drag_button = mb.button_index
@@ -328,8 +330,18 @@ func activate_landmark(st_idx: int) -> void:
 		return
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
+	var was_open := _era_id == "antika" and _selected_idx == st_idx and is_instance_valid(_hud) and _hud.is_contextual_encounter_open()
 	select_stage(st_idx, true)
+	if _era_id == "antika" and is_instance_valid(_hud) and not was_open:
+		var st: Dictionary = _stages[st_idx]
+		var playable := _is_stage_playable(st_idx)
+		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, st_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (st_idx < _unlocked_max_idx))
+		var whisper := CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(st.get("id", "")), _lang)
+		_hud.show_contextual_encounter(st, playable, is_completed, whisper)
+		return
 	if _is_stage_playable(st_idx):
+		if is_instance_valid(_hud):
+			_hud.hide_contextual_encounter()
 		if encounter_requested.get_connections().size() > 0:
 			encounter_requested.emit(_era_id, st_idx)
 		else:

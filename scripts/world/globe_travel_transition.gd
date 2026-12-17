@@ -342,10 +342,10 @@ func _drive_globe_camera_dive(t: float) -> void:
 	var dest_pos := _get_dest_world_pos()
 	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * (globe_r * 1.48) + Vector3(0.0, globe_r * 0.05, 0.0)
-	var dive_end_pos := dir * (globe_r * 1.08) + Vector3(0.0, globe_r * 0.01, 0.0)
+	var aligned_pos := dir * (globe_r * 1.62) + Vector3(0.0, globe_r * 0.03, 0.0)
+	var dive_end_pos := dir * (globe_r * 1.32) + Vector3(0.0, globe_r * 0.01, 0.0)
 	var cam_pos := aligned_pos.lerp(dive_end_pos, ease_in)
-	var look_target := (dest_pos * 0.28).lerp(dest_pos * 0.78, ease_in)
+	var look_target := (dest_pos * 0.16).lerp(dest_pos * 0.36, ease_in)
 	_globe_ref.call("set_travel_camera_override", true, cam_pos, look_target)
 	_camera_override_active = true
 

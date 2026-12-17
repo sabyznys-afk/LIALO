@@ -37,12 +37,9 @@ const BLENDER_CLOUD_PATHS: Array[String] = [
 ]
 
 const LANDMARK_SPECS: Array[Dictionary] = [
-	# Ancient Egypt Hero Monument Composition along the Nile (Krea Rodin V2.5 Fast 3D GLB, seated inland along Nile clear of bridge & pin)
-	{"path": DIORAMA_DIR + "globe_landmark_giza_krea3d.glb", "lat": 27.65, "lon": 31.15, "h": 0.44, "yaw": -10.0, "tint": Color(1.06, 0.94, 0.74), "style": "limestone_egypt", "native_mats": true, "sink": 0.06, "add_plinth": true},
-	{"path": DIORAMA_DIR + "globe_landmark_step_pyramid.glb", "lat": 28.05, "lon": 30.65, "h": 0.38, "yaw": 28.0, "tint": Color(0.98, 0.91, 0.74), "style": "limestone_egypt", "sink": 0.03},
-	{"path": DIORAMA_DIR + "globe_landmark_egypt_pyramid_trio.glb", "lat": 26.55, "lon": 30.55, "h": 0.42, "yaw": 36.0, "tint": Color(0.98, 0.90, 0.72), "style": "limestone_egypt", "sink": 0.03},
-	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 25.35, "lon": 32.35, "h": 0.40, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt", "sink": 0.03},
-	{"path": DIORAMA_DIR + "globe_landmark_alexandria_lighthouse.glb", "lat": 31.10, "lon": 29.85, "h": 0.48, "yaw": 10.0, "tint": Color(0.98, 0.92, 0.78), "style": "limestone_egypt", "sink": 0.03},
+	# Ancient Egypt: Hero Great Pyramid built procedurally in _build_egypt_orbital_dunes_and_oases(); Karnak & Alexandria placed cleanly along the Nile
+	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 23.45, "lon": 32.85, "h": 0.34, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_alexandria_lighthouse.glb", "lat": 31.20, "lon": 29.85, "h": 0.44, "yaw": 10.0, "tint": Color(0.98, 0.92, 0.78), "style": "limestone_egypt", "sink": 0.03},
 	# Italy, Rome & Greece (strictly inland, compact proportions matching Italian peninsula)
 	{"path": DIORAMA_DIR + "globe_landmark_colosseum.glb", "lat": 41.90, "lon": 12.55, "h": 0.40, "yaw": 15.0, "tint": Color(0.95, 0.89, 0.80), "style": "terracotta", "sink": 0.03},
 	{"path": DIORAMA_DIR + "globe_landmark_rome_villa.glb", "lat": 43.35, "lon": 11.75, "h": 0.24, "yaw": 35.0, "tint": Color(0.94, 0.86, 0.76), "style": "terracotta", "sink": 0.03},
@@ -76,8 +73,11 @@ const MOUNTAIN_RANGES: Array = [
 	[49.2, 18.8, 45.4, 25.6, 16, 0.30, "ridge"],     # Carpathians
 	[42.9, -1.8, 42.4, 3.0, 8, 0.28, "highland"],    # Pyrenees
 	[31.0, -8.5, 36.2, 6.2, 16, 0.30, "highland"],   # Atlas Mountains
+	[22.6, 4.2, 24.8, 8.2, 8, 0.25, "highland"],     # Hoggar (Ahaggar) Mountains, Sahara
+	[19.4, 16.0, 21.6, 19.4, 8, 0.27, "highland"],   # Tibesti Mountains, Sahara
 	[43.4, 40.0, 40.8, 48.5, 12, 0.33, "alpine"],    # Caucasus
 	[7.0, 36.5, 13.5, 39.8, 10, 0.30, "highland"],   # Ethiopian Highlands
+	[-30.5, 28.0, -25.2, 30.8, 10, 0.28, "ridge"],   # Drakensberg Mountains, Southern Africa
 	[28.0, 76.0, 35.5, 95.0, 26, 0.42, "himalaya"],  # Himalayas & Tibetan Plateau
 	[52.0, 58.0, 66.0, 61.0, 14, 0.27, "highland"],  # Urals
 	[36.0, -112.0, 58.0, -126.0, 18, 0.34, "ridge"], # Rockies
@@ -453,6 +453,7 @@ func setup(planet_radius: float = 27.0) -> void:
 	_build_mountain_ranges()
 	_build_continental_forests()
 	_build_desert_formations()
+	_build_egypt_orbital_dunes_and_oases()
 	_build_sailing_ships()
 	_build_3d_cloud_puffs()
 	_build_closeup_details()
@@ -754,9 +755,8 @@ func _build_desert_formations() -> void:
 		xfs_by_k[k] = [] as Array[Transform3D]
 
 	var desert_boxes := [
-		[22.5, 14.0, 7.2, 17.5, 42, ["dune", "dune", "butte", "arch", "oasis"]], # Sahara
-		[24.0, 44.0, 5.0, 8.0, 18, ["dune", "butte", "arch"]],                  # Arabian Desert
-		[35.5, -109.0, 3.8, 5.2, 14, ["butte", "arch"]],                        # Sonoran / Southwest US
+		[24.0, 44.0, 5.0, 8.0, 14, ["dune", "butte", "arch"]],                  # Arabian Desert
+		[35.5, -109.0, 3.8, 5.2, 12, ["butte", "arch"]],                        # Sonoran / Southwest US
 	]
 	for b in desert_boxes:
 		var kinds: Array = b[5] as Array
@@ -767,6 +767,8 @@ func _build_desert_formations() -> void:
 			for _try in range(6):
 				lat = float(b[0]) + _rng.randf_range(-float(b[2]), float(b[2]))
 				lon = float(b[1]) + _rng.randf_range(-float(b[3]), float(b[3]))
+				if lat >= 22.0 and lat <= 32.0 and lon >= 22.0 and lon <= 35.5:
+					continue
 				if (_mask_img == null or _sample_mask_pixel(lat, lon).r >= 0.56) and not _is_near_landmark(lat, lon, 1.50):
 					found_inland = true
 					break
@@ -793,6 +795,184 @@ func _build_desert_formations() -> void:
 			_populate_multimesh_group("DesertForm_%s_MM" % k, info["mesh"] as Mesh, xfs)
 			total_deserts += xfs.size()
 	_mesa_count = total_deserts
+
+
+func _build_egypt_orbital_dunes_and_oases() -> void:
+	# 1) ONE monumental sculpted 4-sided Great Pyramid of Khufu on eastern Giza plateau (no boxy plinth overlap)
+	var pyr_node := Node3D.new()
+	pyr_node.name = "EgyptHeroGreatPyramid3D"
+	var hw := 0.86
+	var h_apex := 1.16
+	var cap_y := h_apex * 0.82
+	var hw_cap := hw * (1.0 - 0.82)
+	var skirt_y := -0.18
+	var corners := [
+		Vector3(-hw, 0.0, -hw),
+		Vector3(hw, 0.0, -hw),
+		Vector3(hw, 0.0, hw),
+		Vector3(-hw, 0.0, hw),
+	]
+	var skirt_corners := [
+		Vector3(-hw * 1.08, skirt_y, -hw * 1.08),
+		Vector3(hw * 1.08, skirt_y, -hw * 1.08),
+		Vector3(hw * 1.08, skirt_y, hw * 1.08),
+		Vector3(-hw * 1.08, skirt_y, hw * 1.08),
+	]
+	var cap_corners := [
+		Vector3(-hw_cap, cap_y, -hw_cap),
+		Vector3(hw_cap, cap_y, -hw_cap),
+		Vector3(hw_cap, cap_y, hw_cap),
+		Vector3(-hw_cap, cap_y, hw_cap),
+	]
+	var apex_pt := Vector3(0.0, h_apex, 0.0)
+
+	var st_body := SurfaceTool.new()
+	st_body.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for fi in range(4):
+		var c0: Vector3 = corners[fi]
+		var c1: Vector3 = corners[(fi + 1) % 4]
+		var k0: Vector3 = cap_corners[fi]
+		var k1: Vector3 = cap_corners[(fi + 1) % 4]
+		var s0: Vector3 = skirt_corners[fi]
+		var s1: Vector3 = skirt_corners[(fi + 1) % 4]
+		st_body.set_uv(Vector2(0.0, 0.0)); st_body.add_vertex(c0)
+		st_body.set_uv(Vector2(1.0, 0.0)); st_body.add_vertex(c1)
+		st_body.set_uv(Vector2(0.58, 0.82)); st_body.add_vertex(k1)
+		st_body.set_uv(Vector2(0.0, 0.0)); st_body.add_vertex(c0)
+		st_body.set_uv(Vector2(0.58, 0.82)); st_body.add_vertex(k1)
+		st_body.set_uv(Vector2(0.42, 0.82)); st_body.add_vertex(k0)
+		# Anchoring limestone bedrock skirt so pyramid sits flush on globe curvature
+		st_body.set_uv(Vector2(0.0, 0.0)); st_body.add_vertex(s0)
+		st_body.set_uv(Vector2(1.0, 0.0)); st_body.add_vertex(s1)
+		st_body.set_uv(Vector2(1.0, 0.18)); st_body.add_vertex(c1)
+		st_body.set_uv(Vector2(0.0, 0.0)); st_body.add_vertex(s0)
+		st_body.set_uv(Vector2(1.0, 0.18)); st_body.add_vertex(c1)
+		st_body.set_uv(Vector2(0.0, 0.18)); st_body.add_vertex(c0)
+	st_body.generate_normals()
+	var pyr_body_m := st_body.commit()
+	if pyr_body_m != null:
+		var body_mi := MeshInstance3D.new()
+		body_mi.mesh = pyr_body_m
+		body_mi.material_override = _mats["limestone_egypt"] as Material
+		body_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		pyr_node.add_child(body_mi)
+
+	var st_cap := SurfaceTool.new()
+	st_cap.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for fi in range(4):
+		var k0: Vector3 = cap_corners[fi]
+		var k1: Vector3 = cap_corners[(fi + 1) % 4]
+		st_cap.set_uv(Vector2(0.0, 0.0)); st_cap.add_vertex(k0)
+		st_cap.set_uv(Vector2(1.0, 0.0)); st_cap.add_vertex(k1)
+		st_cap.set_uv(Vector2(0.5, 1.0)); st_cap.add_vertex(apex_pt)
+	st_cap.generate_normals()
+	var pyr_cap_m := st_cap.commit()
+	if pyr_cap_m != null:
+		var cap_mi := MeshInstance3D.new()
+		cap_mi.mesh = pyr_cap_m
+		cap_mi.material_override = _mats["gold"] as Material
+		cap_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		pyr_node.add_child(cap_mi)
+
+	var pyr_alt := maxf(0.06, _sample_terrain_altitude(28.35, 31.90))
+	pyr_node.transform = _place_on_globe(28.35, 31.90, pyr_alt - 0.05, Vector3.ONE, -14.0)
+	if is_instance_valid(_landmarks_root):
+		_landmarks_root.add_child(pyr_node)
+		_landmark_count += 1
+	else:
+		add_child(pyr_node)
+
+	# 2) Four geometrically distinct sculpted Sahara dune archetypes across West Egypt (zero cloned repetition, no orbital oases)
+	var build_dune_variant := func(variant: int) -> ArrayMesh:
+		var st_d := SurfaceTool.new()
+		st_d.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var u_steps := 14
+		var v_steps := 12
+		for iv in range(v_steps):
+			var v0 := float(iv) / float(v_steps) - 0.5
+			var v1 := float(iv + 1) / float(v_steps) - 0.5
+			for iu in range(u_steps):
+				var u0 := float(iu) / float(u_steps) - 0.5
+				var u1 := float(iu + 1) / float(u_steps) - 0.5
+				var eval_pt := func(u: float, v: float) -> Vector3:
+					var px := u * 1.5
+					var pz := v * 1.5
+					var h_d := 0.0
+					var env := clampf((1.0 - absf(u * 2.0)) * (1.0 - absf(v * 2.0)), 0.0, 1.0)
+					if variant == 0:
+						# Sweeping crescent barchan dune with horn curvature
+						pz = v * 1.65
+						px = u * 1.35 + (v * v) * 0.92
+						var ub := clampf((u + 0.5) * 1.18, 0.0, 1.0)
+						h_d = pow(sin(ub * PI), 0.62) * (1.0 - v * v * 2.9) * 0.25
+					elif variant == 1:
+						# Sinuous S-shaped longitudinal seif ridge
+						pz = v * 1.85
+						px = u * 1.15 + sin(v * 5.2) * 0.28
+						var ridge := maxf(0.0, 1.0 - absf(u * 2.6))
+						h_d = pow(ridge, 0.72) * (0.86 + 0.18 * cos(v * 7.0)) * 0.22
+					elif variant == 2:
+						# Broad 3-arm star / erg dome dune
+						var ang := atan2(v, u)
+						var rad := sqrt(u * u + v * v) * 2.0
+						var arms := 0.68 + 0.32 * cos(ang * 3.0 + 0.4)
+						h_d = maxf(0.0, (1.0 - rad / (0.85 * arms + 0.15))) * 0.28
+						px = u * 1.65
+						pz = v * 1.65
+					else:
+						# Twin parallel staggered asymmetric erg ridges
+						pz = v * 1.60
+						px = u * 1.60 + v * 0.22
+						var r1 := exp(-pow((u + 0.20) * 5.0, 2.0)) * 0.23
+						var r2 := exp(-pow((u - 0.22) * 5.4, 2.0)) * 0.17
+						h_d = (r1 + r2) * (1.0 - v * v * 2.6)
+					return Vector3(px, maxf(-0.04, h_d * sqrt(env) - 0.025), pz)
+				var p00: Vector3 = eval_pt.call(u0, v0)
+				var p10: Vector3 = eval_pt.call(u1, v0)
+				var p01: Vector3 = eval_pt.call(u0, v1)
+				var p11: Vector3 = eval_pt.call(u1, v1)
+				st_d.set_uv(Vector2(u0 + 0.5, v0 + 0.5)); st_d.add_vertex(p00)
+				st_d.set_uv(Vector2(u1 + 0.5, v0 + 0.5)); st_d.add_vertex(p10)
+				st_d.set_uv(Vector2(u1 + 0.5, v1 + 0.5)); st_d.add_vertex(p11)
+				st_d.set_uv(Vector2(u0 + 0.5, v0 + 0.5)); st_d.add_vertex(p00)
+				st_d.set_uv(Vector2(u1 + 0.5, v1 + 0.5)); st_d.add_vertex(p11)
+				st_d.set_uv(Vector2(u0 + 0.5, v1 + 0.5)); st_d.add_vertex(p01)
+		st_d.generate_normals()
+		var dm := st_d.commit()
+		if dm != null:
+			dm.surface_set_material(0, _mats["desert"] as Material)
+		return dm
+
+	var dune_clusters := {
+		0: [
+			{"lat": 26.8, "lon": 23.0, "sc": Vector3(1.30, 0.92, 1.38), "yaw": 24.0, "col": Color(1.0, 0.94, 0.80)},
+			{"lat": 24.1, "lon": 24.6, "sc": Vector3(1.12, 0.85, 1.25), "yaw": 48.0, "col": Color(0.95, 0.88, 0.72)},
+		],
+		1: [
+			{"lat": 28.1, "lon": 24.8, "sc": Vector3(1.22, 0.90, 1.45), "yaw": -18.0, "col": Color(0.98, 0.90, 0.74)},
+			{"lat": 25.0, "lon": 26.8, "sc": Vector3(1.08, 0.82, 1.30), "yaw": 62.0, "col": Color(0.94, 0.86, 0.68)},
+		],
+		2: [
+			{"lat": 25.6, "lon": 23.4, "sc": Vector3(1.32, 0.96, 1.26), "yaw": 12.0, "col": Color(0.99, 0.91, 0.76)},
+			{"lat": 23.6, "lon": 26.2, "sc": Vector3(1.06, 0.80, 1.18), "yaw": 95.0, "col": Color(0.92, 0.84, 0.68)},
+		],
+		3: [
+			{"lat": 27.6, "lon": 26.4, "sc": Vector3(1.18, 0.88, 1.28), "yaw": 34.0, "col": Color(0.97, 0.91, 0.78)},
+			{"lat": 26.1, "lon": 25.2, "sc": Vector3(1.24, 0.92, 1.16), "yaw": -32.0, "col": Color(0.93, 0.86, 0.70)},
+		],
+	}
+	for v_id in dune_clusters.keys():
+		var dm: ArrayMesh = build_dune_variant.call(int(v_id))
+		if dm == null:
+			continue
+		var specs: Array = dune_clusters[v_id] as Array
+		var dxfs: Array[Transform3D] = []
+		var dcols: Array[Color] = []
+		for ds in specs:
+			var t_alt := maxf(0.06, _sample_terrain_altitude(float(ds["lat"]), float(ds["lon"])))
+			dxfs.append(_place_on_globe(float(ds["lat"]), float(ds["lon"]), t_alt - 0.03, ds["sc"] as Vector3, float(ds["yaw"])))
+			dcols.append(ds["col"] as Color)
+		_populate_multimesh_group("EgyptOrbitalDunes_V%d_MM" % int(v_id), dm, dxfs, dcols)
 
 
 func _build_sailing_ships() -> void:

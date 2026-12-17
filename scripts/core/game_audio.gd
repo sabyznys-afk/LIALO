@@ -28,6 +28,26 @@ var _sfx_vol_pct: int = 85
 var _amb_vol_pct: int = 70
 
 
+## One-line-per-bus snapshot for diagnosing silent audio. Enable periodic printing with env LIALO_AUDIO_DIAG=1.
+func dump_diagnostics() -> String:
+	var lines: PackedStringArray = []
+	lines.append("[AudioDiag] driver=%s device=%s mix_rate=%d" % [AudioServer.get_driver_name() if AudioServer.has_method("get_driver_name") else "?", AudioServer.output_device, int(AudioServer.get_mix_rate())])
+	for i in range(AudioServer.bus_count):
+		lines.append("[AudioDiag] bus %d %s mute=%s vol_db=%.1f peak_db=%.1f/%.1f" % [i, AudioServer.get_bus_name(i), str(AudioServer.is_bus_mute(i)), AudioServer.get_bus_volume_db(i), AudioServer.get_bus_peak_volume_left_db(i, 0), AudioServer.get_bus_peak_volume_right_db(i, 0)])
+	var root := get_tree().root
+	var n := 0
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		if nd is AudioStreamPlayer and (nd as AudioStreamPlayer).playing:
+			var ap := nd as AudioStreamPlayer
+			n += 1
+			lines.append("[AudioDiag] playing %s bus=%s vol_db=%.1f stream=%s" % [ap.name, ap.bus, ap.volume_db, ap.stream.resource_path if ap.stream != null else "null"])
+		stack.append_array(nd.get_children())
+	lines.append("[AudioDiag] active_players=%d" % n)
+	return "\n".join(lines)
+
+
 func get_throttled_count() -> int:
 	return _throttled_sfx_count
 
@@ -73,6 +93,13 @@ func _ready() -> void:
 	_amb_player.bus = "Ambience"
 	_amb_player.volume_db = -80.0
 	add_child(_amb_player)
+
+	if OS.get_environment("LIALO_AUDIO_DIAG") != "":
+		var dt := Timer.new()
+		dt.wait_time = 2.0
+		dt.autostart = true
+		dt.timeout.connect(func() -> void: print(dump_diagnostics()))
+		add_child(dt)
 
 	var ev := get_node_or_null("/root/GameEvents")
 	if ev != null:
@@ -126,7 +153,7 @@ func get_cache_count() -> int:
 
 func resolve_bus_for_sfx(key: String) -> String:
 	var k := key.to_lower()
-	if k.begins_with("ui_") or k.begins_with("btn_") or k == "card_hover":
+	if k.begins_with("ui_") or k.begins_with("btn_") or k.begins_with("globe_") or k.contains("sfx_globe_") or k == "card_hover":
 		return "UI"
 	return "SFX"
 

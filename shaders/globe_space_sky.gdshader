@@ -63,10 +63,10 @@ void fragment() {
 		base += k_neb * 0.48;
 	}
 
-	// 9. Subtle Distant Solar Corona Glow & Activity Variation aligned to sun_dir
+	// 9. Soft Distant Solar Atmospheric Scatter & Activity Variation aligned to sun_dir
 	float sun_align = max(0.0, dot(d, normalize(sun_dir)));
-	float corona = pow(sun_align, 26.0) * 0.34 + pow(sun_align, 180.0) * 0.85;
-	base += vec3(0.98, 0.80, 0.44) * corona * solar_activity * 0.32;
+	float corona = pow(sun_align, 14.0) * 0.22;
+	base += vec3(0.98, 0.78, 0.42) * corona * solar_activity * 0.36;
 
 	// Faint Renaissance celestial armillary graticule arcs in deep space
 	float lat = degrees(asin(clamp(d.y, -1.0, 1.0)));
@@ -75,11 +75,36 @@ void fragment() {
 	float cel_mer = 1.0 - smoothstep(0.0, 0.20, abs(mod(lon + 22.5, 45.0) - 22.5));
 	base += vec3(0.32, 0.25, 0.12) * max(cel_eq * 0.075, cel_mer * 0.042);
 
-	// 2. Crisp distant twinkling pinprick star dust
-	float star_cell = hash31(floor(d * 210.0));
-	float star_pt = smoothstep(0.9962, 0.9998, star_cell);
-	float twinkle = 0.80 + 0.20 * sin(time_sec * 1.55 + star_cell * 64.0);
-	base += vec3(0.96, 0.90, 0.76) * star_pt * 0.62 * twinkle;
+	// 2. Multi-scale starfield with rich color temperature variation & noticeable asynchronous twinkling
+	vec3 g_hero = floor(d * 135.0);
+	vec3 f_hero = fract(d * 135.0) - 0.5;
+	float h_hero = hash31(g_hero);
+	float h_hero2 = hash31(g_hero + vec3(41.3, 17.9, 5.7));
+	float hero_mask = smoothstep(0.992, 0.9992, h_hero);
+	float hero_rad = length(f_hero);
+	float hero_core = smoothstep(0.30, 0.03, hero_rad) * hero_mask;
+	float hero_cross = (smoothstep(0.09, 0.01, abs(f_hero.x)) * smoothstep(0.45, 0.04, abs(f_hero.y))
+	                  + smoothstep(0.09, 0.01, abs(f_hero.y)) * smoothstep(0.45, 0.04, abs(f_hero.x))) * 0.45 * hero_mask;
+	// Varied twinkle frequency & depth (some calm, others noticeably shimmering out of phase)
+	float hero_freq = 1.2 + fract(h_hero2 * 13.7) * 2.8;
+	float hero_amp = mix(0.14, 0.58, fract(h_hero2 * 29.3));
+	float tw_hero = (1.0 - hero_amp * 0.5) + hero_amp * 0.5 * sin(time_sec * hero_freq + h_hero * 190.0) * cos(time_sec * hero_freq * 0.43 + h_hero2 * 83.0);
+	vec3 hero_col = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.88, 0.62), fract(h_hero2 * 7.3));
+
+	float cell_mid = hash31(floor(d * 240.0 + vec3(9.1, 3.3, 19.7)));
+	float star_mid = smoothstep(0.9925, 0.9995, cell_mid);
+	float mid_freq = 1.6 + fract(cell_mid * 31.1) * 3.1;
+	float tw_mid = 0.45 + 0.55 * (0.5 + 0.5 * sin(time_sec * mid_freq + cell_mid * 140.0));
+	vec3 col_mid = mix(vec3(0.74, 0.86, 1.0), vec3(1.0, 0.90, 0.70), fract(cell_mid * 19.7));
+
+	float cell_bg = hash31(floor(d * 410.0 + vec3(13.7, 7.1, 23.3)));
+	float star_bg = smoothstep(0.991, 0.9992, cell_bg) * 0.52;
+	float tw_bg = 0.68 + 0.32 * cos(time_sec * 1.4 + cell_bg * 95.0);
+	vec3 col_bg = mix(vec3(0.72, 0.82, 0.98), vec3(0.98, 0.92, 0.82), fract(cell_bg * 29.1));
+
+	base += hero_col * (hero_core * 1.28 + hero_cross * 0.65) * tw_hero;
+	base += col_mid * star_mid * 0.88 * tw_mid;
+	base += col_bg * star_bg * tw_bg;
 
 	ALBEDO = base;
 }

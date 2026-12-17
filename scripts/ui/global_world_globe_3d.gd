@@ -27,10 +27,12 @@ const SHADER_SPACE_PATH := "res://shaders/globe_space_sky.gdshader"
 const GLOBE_ALBEDO_TEX_PATH := "res://assets/maps/globe_woodcut_albedo.png"
 const GLOBE_MASK_TEX_PATH := "res://assets/maps/globe_woodcut_mask.png"
 const GLOBE_NORMAL_TEX_PATH := "res://assets/maps/globe_woodcut_normal.png"
+const GLOBE_RIVERS_MASK_PATH := "res://assets/maps/globe_rivers_mask.png"
 const KREA_MOUNTAIN_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_mountains_alps.png"
 const KREA_DESERT_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_desert_sahara.png"
 const KREA_FOREST_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_forest_europe.png"
 const KREA_OCEAN_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png"
+const KREA_OCEAN_NORM_PATH := "res://assets/maps/krea_planet/krea_biome_ocean_normal.png"
 const KREA_POLAR_TEX_PATH := "res://assets/maps/krea_planet/krea_biome_polar_tundra.png"
 const KREA_CLOUDS_TEX_PATH := "res://assets/maps/krea_planet/krea_clouds_volumetric.png"
 const KREA_NEBULA_TEX_PATH := "res://assets/maps/krea_planet/krea_space_nebula_sky.png"
@@ -40,9 +42,9 @@ const KREA_HEIGHT_AO_TEX_PATH := "res://assets/maps/krea_planet/krea_terrain_hei
 const GLOBE_RADIUS: float = 27.0
 const CLOUDS_RADIUS: float = 28.45
 const ATMOS_RADIUS: float = 29.60
-const CAM_DIST_MIN: float = 29.8
+const CAM_DIST_MIN: float = 46.0
 const CAM_DIST_MAX: float = 108.0
-const CAM_DIST_DEFAULT: float = 48.0
+const CAM_DIST_DEFAULT: float = 74.0
 const EMPTY_ZONE_MIN_DIST: float = 44.0
 const ORBIT_SCROLL_STEP_DEG: float = 16.0  ## ~5 deliberate scrolls move ~80 deg longitude (Europe -> Asia)
 
@@ -76,8 +78,10 @@ var _prof: Dictionary = {}
 var _era_ids: Array[String] = []
 var _selected_idx: int = 0
 var _hovered_idx: int = -1
+var _clicked_era_idx: int = -1
 var _anim_t: float = 0.0
 var _era_focus_blend: Array[float] = []
+var _era_hover_anim: Array[float] = []
 var _entering_era_id: String = ""
 var _entry_bloom_alpha: float = 0.0
 var _entry_tween: Tween = null
@@ -183,6 +187,7 @@ func _ready() -> void:
 	_era_ids = GeographicLocator.get_all_region_ids()
 	for _i in range(_era_ids.size()):
 		_era_focus_blend.append(0.0)
+		_era_hover_anim.append(0.0)
 		_era_pin_visible.append(true)
 		_era_pin_alpha.append(1.0)
 		_era_pin_screen.append(Vector2.ZERO)
@@ -297,6 +302,10 @@ func _build_3d_globe() -> void:
 	var normal_tex := _acquire_tex(GLOBE_NORMAL_TEX_PATH)
 	if normal_tex != null:
 		_earth_mat.set_shader_parameter("normal_tex", normal_tex)
+	var rivers_tex := _acquire_tex(GLOBE_RIVERS_MASK_PATH)
+	if rivers_tex != null:
+		_earth_mat.set_shader_parameter("river_mask_tex", rivers_tex)
+		_earth_mat.set_shader_parameter("river_mask_enabled", 1.0)
 	var k_mtn := _acquire_tex(KREA_MOUNTAIN_TEX_PATH)
 	var k_des := _acquire_tex(KREA_DESERT_TEX_PATH)
 	var k_for := _acquire_tex(KREA_FOREST_TEX_PATH)
@@ -343,6 +352,10 @@ func _build_3d_globe() -> void:
 		_ocean_mat.set_shader_parameter("krea_ocean_tex", k_ocn)
 		_ocean_mat.set_shader_parameter("krea_clouds_tex", k_cld)
 		_ocean_mat.set_shader_parameter("krea_enabled", 1.0)
+	var k_ocn_nrm := _acquire_tex(KREA_OCEAN_NORM_PATH)
+	if k_ocn_nrm != null:
+		_ocean_mat.set_shader_parameter("krea_ocean_norm_tex", k_ocn_nrm)
+		_ocean_mat.set_shader_parameter("krea_norm_enabled", 1.0)
 	_ocean_mat.set_shader_parameter("sun_dir", Vector3(0.55, 0.45, 0.70).normalized())
 	_ocean_mesh_inst = MeshInstance3D.new()
 	_ocean_mesh_inst.name = "OceanSphere"
@@ -889,9 +902,12 @@ func _build_hud() -> void:
 		btn.mouse_entered.connect(func() -> void:
 			if _entering_era_id != "":
 				return
+			var ga := get_node_or_null("/root/GameAudio")
+			if ga != null and ga.has_method("play_sfx"):
+				ga.call("play_sfx", "res://assets/audio/sfx_globe_hover", -7.5, 1.0, "UI")
 			_hovered_idx = cap_i
 			_dossier_hide_timer = 0.0
-			_focus_era(cap_i, false)
+			_focus_era(cap_i, false, false)
 			_reveal_dossier_panel()
 		)
 		btn.mouse_exited.connect(func() -> void:
@@ -904,7 +920,7 @@ func _build_hud() -> void:
 				return
 			_keyboard_dossier_active = true
 			_dossier_hide_timer = 0.0
-			_focus_era(cap_i, false)
+			_focus_era(cap_i, false, false)
 			_reveal_dossier_panel()
 		)
 		btn.focus_exited.connect(func() -> void:
@@ -913,8 +929,12 @@ func _build_hud() -> void:
 		btn.pressed.connect(func() -> void:
 			if _entering_era_id != "":
 				return
+			_clicked_era_idx = cap_i
+			var ga := get_node_or_null("/root/GameAudio")
+			if ga != null and ga.has_method("play_sfx"):
+				ga.call("play_sfx", "res://assets/audio/sfx_globe_marker_select", -4.5, 1.0, "UI")
 			_idle_rot_pause = 2.5
-			_focus_era(cap_i, true)
+			_focus_era(cap_i, true, false)
 			var clicked_eid: String = _era_ids[cap_i]
 			if LialoCatalog.is_era_unlocked(_prof, clicked_eid):
 				_try_enter_selected_era()
@@ -1050,6 +1070,7 @@ func _build_hud() -> void:
 	_enter_era_btn.custom_minimum_size = Vector2(162, 46)
 	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
 	_enter_era_btn.pressed.connect(_try_enter_selected_era)
+	_enter_era_btn.visible = false  # markers are the direct entry point (no ENTER ERA confirmation)
 	cta_vb.add_child(_enter_era_btn)
 	UiMotion.attach_hover_lift(_enter_era_btn)
 
@@ -1295,6 +1316,7 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 			_viewport_container.stretch = true
 		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	visible = true
+	_clicked_era_idx = -1
 	if is_instance_valid(_dossier_panel):
 		_dossier_panel.visible = false
 		_dossier_hide_timer = 0.0
@@ -1324,6 +1346,7 @@ func _begin_next_route_unlock_anim() -> void:
 func close_atlas() -> void:
 	visible = false
 	_dragging = false
+	_clicked_era_idx = -1
 	_travel_cam_override = false
 	_active_unlock_route_id = ""
 	_unlock_anim_queue.clear()
@@ -1389,9 +1412,7 @@ func zoom_scroll_step(steps: float) -> void:
 			var target_w := _geo_stylize(nearest_unlocked_geo.x, nearest_unlocked_geo.y)
 			var target_pitch := clampf(deg_to_rad(target_w.x), -1.48, 1.48)
 			var target_yaw := deg_to_rad(target_w.y)
-			var yaw_diff := wrapf(target_yaw - _cam_yaw_target, -PI, PI)
-			_cam_yaw_target += yaw_diff * steer_w
-			_cam_pitch_target = clampf(lerpf(_cam_pitch_target, target_pitch, steer_w), -1.48, 1.48)
+			# Auto-steering toward hubs removed: the globe stays where the player left it.
 			next_dist = maxf(next_dist, EMPTY_ZONE_MIN_DIST)
 	_cam_dist_target = next_dist
 	if UiMotion.is_reduced_motion():
@@ -1434,36 +1455,13 @@ func set_travel_camera_override(active: bool, cam_pos: Vector3 = Vector3.ZERO, l
 
 
 func _reveal_dossier_panel() -> void:
-	if not is_instance_valid(_dossier_panel) or _travel_cam_override:
-		return
-	var was_vis := _dossier_panel.visible
-	_dossier_panel.visible = true
-	if not was_vis:
-		if UiMotion.is_reduced_motion():
-			_dossier_panel.modulate.a = 1.0
-		else:
-			_dossier_panel.modulate.a = 0.0
-			var tw := UiMotion.replace_tween(_dossier_panel, "dossier_fade")
-			tw.tween_property(_dossier_panel, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Bottom-center dossier intentionally suppressed; hover text animates beside the pin button itself.
+	if is_instance_valid(_dossier_panel):
+		_dossier_panel.visible = false
 
 
 func _sync_hover_dossier_visibility() -> void:
-	if not is_instance_valid(_dossier_panel):
-		return
-	if _travel_cam_override:
-		_dossier_panel.visible = false
-		return
-	var mp := get_local_mouse_position()
-	var over_dossier := _dossier_panel.visible and _dossier_panel.get_rect().grow(14.0).has_point(mp)
-	var pin_focused := false
-	for b in _era_btns:
-		if is_instance_valid(b) and b.has_focus():
-			pin_focused = true
-			break
-	if (_hovered_idx >= 0) or over_dossier or pin_focused or _keyboard_dossier_active:
-		_dossier_panel.visible = true
-		_dossier_panel.modulate.a = 1.0
-	elif _dossier_hide_timer <= 0.0:
+	if is_instance_valid(_dossier_panel):
 		_dossier_panel.visible = false
 
 
@@ -1489,7 +1487,7 @@ func _refresh_labels() -> void:
 	_gold_seals_lbl.text = LialoI18n.tr_text("%d Fl  •  %d/5 Seals  •  %d/50", "%d Fl  •  %d/5 Pečetí  •  %d/50", _lang) % [gold, seals, total_done]
 
 
-func _focus_era(idx: int, emit_sig: bool) -> void:
+func _focus_era(idx: int, emit_sig: bool, recenter: bool = true) -> void:
 	if _era_ids.is_empty():
 		return
 	_selected_idx = clampi(idx, 0, _era_ids.size() - 1)
@@ -1499,14 +1497,15 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 	var lat := float(sp.get("lat", 26.8))
 	var lon := float(sp.get("lon", 30.8))
 	var w_ll := _geo_stylize(lat, lon)
-	_cam_yaw_target = deg_to_rad(w_ll.y)
-	_cam_pitch_target = clampf(deg_to_rad(w_ll.x), -1.48, 1.48)
-	_cam_dist_target = CAM_DIST_DEFAULT
-	if UiMotion.is_reduced_motion():
-		_cam_yaw = _cam_yaw_target
-		_cam_pitch = _cam_pitch_target
-		_cam_dist = _cam_dist_target
-		_update_camera_transform()
+	if recenter:
+		_cam_yaw_target = deg_to_rad(w_ll.y)
+		_cam_pitch_target = clampf(deg_to_rad(w_ll.x), -1.48, 1.48)
+		_cam_dist_target = CAM_DIST_DEFAULT
+		if UiMotion.is_reduced_motion():
+			_cam_yaw = _cam_yaw_target
+			_cam_pitch = _cam_pitch_target
+			_cam_dist = _cam_dist_target
+			_update_camera_transform()
 
 	if _earth_mat != null:
 		var u := fposmod((w_ll.y + 180.0) / 360.0, 1.0)
@@ -1596,6 +1595,8 @@ func _process(delta: float) -> void:
 		_cam_dist = _cam_dist_target
 		for i in range(_era_focus_blend.size()):
 			_era_focus_blend[i] = 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
+			if i < _era_hover_anim.size():
+				_era_hover_anim[i] = 1.0 if i == _hovered_idx else 0.0
 	else:
 		if not _dragging and not _travel_cam_override and _entering_era_id == "" and _hovered_idx < 0 and not _keyboard_dossier_active and _idle_rot_pause <= 0.0:
 			_cam_yaw_target = wrapf(_cam_yaw_target + delta * 0.028, -PI, PI)
@@ -1608,6 +1609,9 @@ func _process(delta: float) -> void:
 		for i in range(_era_focus_blend.size()):
 			var target_b := 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
 			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, clampf(delta * 8.0, 0.0, 1.0))
+			if i < _era_hover_anim.size():
+				var target_h := 1.0 if i == _hovered_idx else 0.0
+				_era_hover_anim[i] = lerpf(_era_hover_anim[i], target_h, clampf(delta * 11.0, 0.0, 1.0))
 
 	if _earth_mat != null:
 		var norm_alt := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))
@@ -1645,9 +1649,6 @@ func _process(delta: float) -> void:
 			_cam_pitch_target = clampf(_cam_pitch_target - jy * delta * 1.1, -1.48, 1.48)
 
 	_update_camera_transform()
-	if is_instance_valid(_space_env) and is_instance_valid(_sun_light):
-		var sun_dir := (_sun_light.global_position.normalized() if _sun_light.global_position.length_squared() > 0.01 else Vector3(0.55, 0.45, 0.70).normalized())
-		_space_env.step(delta, _anim_t, sun_dir)
 	if _ocean_mat != null:
 		_ocean_mat.set_shader_parameter("time_sec", _anim_t)
 	if is_instance_valid(_surface_diorama):
@@ -1669,52 +1670,30 @@ func _update_camera_transform() -> void:
 	else:
 		var dist_t_fov := clampf((_cam_dist - CAM_DIST_MIN) / maxf(1.0, CAM_DIST_MAX - CAM_DIST_MIN), 0.0, 1.0)
 		var fov_blend := smoothstep(0.15, 1.0, dist_t_fov)
-		_camera.fov = lerpf(44.0, 39.5, fov_blend)
+		_camera.fov = lerpf(45.5, 42.5, fov_blend)
 		var lat_deg := rad_to_deg(_cam_pitch)
 		var lon_deg := rad_to_deg(_cam_yaw)
 		var focus_dir := _geo_sphere_angles_to_vec3(lat_deg, lon_deg, 1.0).normalized()
-		var alt := maxf(1.2, _cam_dist - GLOBE_RADIUS)
-		var tilt_t := clampf((20.0 - alt) / 16.5, 0.0, 1.0)
-		tilt_t = tilt_t * tilt_t * (3.0 - 2.0 * tilt_t)
-		var pol_t := clampf((absf(lat_deg) - 68.0) / 14.0, 0.0, 1.0)
-		var polar_damp := 1.0 - pol_t * pol_t * (3.0 - 2.0 * pol_t)
-		var eff_tilt := tilt_t * polar_damp
-		if eff_tilt <= 0.001:
-			_cam_look_target = Vector3.ZERO
-			_camera.look_at_from_position(focus_dir * _cam_dist, Vector3.ZERO, Vector3.UP)
-		else:
-			var t_basis := GeographicLocator.get_tangent_basis(focus_dir)
-			var south_dir := t_basis.z
-			var focus_surface := focus_dir * GLOBE_RADIUS
-			var tilt_rad := deg_to_rad(52.0) * eff_tilt
-			var arm_dir := (focus_dir * cos(tilt_rad) + south_dir * sin(tilt_rad)).normalized()
-			var cam_pos := focus_surface + arm_dir * alt
-			var look_w := clampf(tilt_t / 0.20, 0.0, 1.0)
-			look_w = look_w * look_w * (3.0 - 2.0 * look_w)
-			_cam_look_target = Vector3.ZERO.lerp(focus_surface, look_w)
-			_camera.look_at_from_position(cam_pos, _cam_look_target, Vector3.UP)
-	var cam_dir := _camera.global_position.normalized()
-	if cam_dir.length_squared() > 0.001:
-		var cam_right := Vector3.UP.cross(cam_dir)
-		if cam_right.length_squared() < 0.0001:
-			cam_right = Vector3.RIGHT
-		else:
-			cam_right = cam_right.normalized()
-		var cam_up := cam_dir.cross(cam_right).normalized()
-		var key_dir := (cam_dir * 0.24 + cam_right * 0.84 + cam_up * 0.48).normalized()
-		if is_instance_valid(_sun_light):
-			_sun_light.look_at_from_position(key_dir * 50.0, Vector3.ZERO, Vector3.UP)
-		if _earth_mat != null:
-			_earth_mat.set_shader_parameter("sun_dir", key_dir)
-		if _ocean_mat != null:
-			_ocean_mat.set_shader_parameter("sun_dir", key_dir)
-		if _atmos_mat != null:
-			_atmos_mat.set_shader_parameter("sun_dir", key_dir)
-		if _clouds_mat != null:
-			_clouds_mat.set_shader_parameter("sun_dir", key_dir)
-		if is_instance_valid(_surface_diorama) and _surface_diorama.has_method("update_atmosphere"):
-			var norm_alt_d := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))
-			_surface_diorama.update_atmosphere(_anim_t, key_dir, norm_alt_d)
+		# Restrained orbital overview with zero sideways camera tilt
+		_cam_look_target = Vector3.ZERO
+		_camera.look_at_from_position(focus_dir * _cam_dist, Vector3.ZERO, Vector3.UP)
+	# Fixed world-space Sun direction (decoupled from camera; ~96 deg east of Europe/Egypt for dramatic side-lit day/twilight)
+	var sun_world_dir := GeographicLocator.sphere_angles_to_vec3(22.0, 118.0, 1.0).normalized()
+	if is_instance_valid(_sun_light):
+		_sun_light.look_at_from_position(sun_world_dir * 120.0, Vector3.ZERO, Vector3.UP)
+	if _earth_mat != null:
+		_earth_mat.set_shader_parameter("sun_dir", sun_world_dir)
+	if _ocean_mat != null:
+		_ocean_mat.set_shader_parameter("sun_dir", sun_world_dir)
+	if _atmos_mat != null:
+		_atmos_mat.set_shader_parameter("sun_dir", sun_world_dir)
+	if _clouds_mat != null:
+		_clouds_mat.set_shader_parameter("sun_dir", sun_world_dir)
+	if is_instance_valid(_space_env):
+		_space_env.step(get_process_delta_time(), _anim_t, sun_world_dir, sun_world_dir)
+	if is_instance_valid(_surface_diorama) and _surface_diorama.has_method("update_atmosphere"):
+		var norm_alt_d := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))
+		_surface_diorama.update_atmosphere(_anim_t, sun_world_dir, norm_alt_d)
 
 
 func _sync_pin_positions() -> void:
@@ -1940,22 +1919,8 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				_dragging = false
 				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0 and is_instance_valid(_lod_streamer):
-					var hit: Dictionary = _screen_to_globe_lat_lon(mb.position)
-					if not hit.is_empty():
-						var hit_lat: float = float(hit["lat"])
-						var hit_lon: float = float(hit["lon"])
-						var hit_geo := _geo_unstylize(hit_lat, hit_lon)
-						var c_hit: Dictionary = _lod_streamer.lookup_country_at_lat_lon(hit_lat, hit_lon)
-						var near_egypt_pyramid: bool = Vector2(hit_geo.x - 28.0, hit_geo.y - 30.8).length() <= 5.8
-						var is_egypt_click: bool = near_egypt_pyramid or (not c_hit.is_empty() and str(c_hit.get("iso_a3", "")) == "EGY")
-						var egypt_idx: int = _era_ids.find("antika")
-						if is_egypt_click and egypt_idx >= 0 and LialoCatalog.is_era_unlocked(_prof, "antika"):
-							_focus_era(egypt_idx, true)
-							_try_enter_selected_era()
-							accept_event()
-							return
-						if not c_hit.is_empty():
-							select_country_dict(c_hit, true, minf(_cam_dist_target, 39.5))
+					# Surface clicks no longer enter eras or move the camera; only markers do.
+					pass
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_dragging = mb.pressed
@@ -2059,17 +2024,19 @@ func _draw_pins_canvas() -> void:
 		var cleared := bool(ec.get(eid, false))
 		var visited := bool(dinfo.get("visited", false))
 		var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
-		var is_sel := (i == _selected_idx)
-		var focus_b := _era_focus_blend[i]
+		var is_clicked := (i == _clicked_era_idx)
+		var is_hov := (i == _hovered_idx)
+		var hover_b := _era_hover_anim[i] if i < _era_hover_anim.size() else 0.0
 		var col: Color = sp.get("accent", gold)
 		var reveal_p := float(_pin_reveal_pulse.get(eid, 0.0))
-		var rad := lerpf(18.0, 23.0, focus_b) + sin(reveal_p * PI) * 5.0
+		var rad := lerpf(18.0, 21.0, hover_b) + (2.5 if is_clicked else 0.0) + sin(reveal_p * PI) * 5.0
 
-		if focus_b > 0.05 or cleared or reveal_p > 0.05:
-			var rot := 0.0 if UiMotion.is_reduced_motion() else _anim_t * (0.34 if is_sel else 0.14)
-			var halo_r := rad + 7.5 + (2.0 * sin(_anim_t * 3.0) if (is_sel and not UiMotion.is_reduced_motion()) else 0.0) + reveal_p * 8.0
-			var h_col := Color(1.0, 0.84, 0.34, 0.78 * maxf(maxf(focus_b, 0.45), reveal_p) * a)
-			_pins_canvas.draw_arc(pt, halo_r, 0.0, TAU, 36, h_col, 2.0, true)
+		# Activation glow halo ONLY activates when the marker is actually clicked (never permanent or hover-triggered)
+		if is_clicked or reveal_p > 0.05:
+			var rot := 0.0 if UiMotion.is_reduced_motion() else _anim_t * 0.38
+			var halo_r := rad + 7.5 + (2.0 * sin(_anim_t * 3.0) if not UiMotion.is_reduced_motion() else 0.0) + reveal_p * 8.0
+			var h_col := Color(1.0, 0.84, 0.34, 0.86 * maxf(1.0 if is_clicked else 0.0, reveal_p) * a)
+			_pins_canvas.draw_arc(pt, halo_r, 0.0, TAU, 36, h_col, 2.2, true)
 			for tk in range(8):
 				var ta := rot + float(tk) * TAU / 8.0
 				_pins_canvas.draw_line(
@@ -2087,57 +2054,46 @@ func _draw_pins_canvas() -> void:
 			pin_fill = Color(0.16, 0.18, 0.10, 0.96 * a)
 		_pins_canvas.draw_circle(pt, rad, pin_fill)
 
-		var rim_col := gold_bright if (is_sel or cleared) else (col.lerp(gold, 0.48) if unlocked else Color(0.56, 0.44, 0.32))
+		var rim_col := gold_bright if (is_clicked or is_hov) else (col.lerp(gold, 0.48) if unlocked else Color(0.56, 0.44, 0.32))
 		rim_col.a *= a
-		_pins_canvas.draw_arc(pt, rad, 0.0, TAU, 32, rim_col, 2.6 if is_sel else 1.8, true)
+		_pins_canvas.draw_arc(pt, rad, 0.0, TAU, 32, rim_col, 2.5 if (is_clicked or is_hov) else 1.8, true)
 
-		var med_tex: Texture2D = _era_thumb_cache.get(eid, null)
+		# Clean historical circular emblem button (no AI preview photo)
+		_pins_canvas.draw_arc(pt, rad - 4.0, 0.0, TAU, 28, Color(rim_col.r, rim_col.g, rim_col.b, 0.48 * a), 1.1, true)
 		if not unlocked and _lock_icon_tex != null:
 			_pins_canvas.draw_texture_rect(_lock_icon_tex, Rect2(pt - Vector2(8.0, 8.0), Vector2(16.0, 16.0)), false, Color(0.96, 0.84, 0.56, a))
-		elif med_tex != null and unlocked:
-			var m_rad := rad - 4.0
-			_pins_canvas.draw_texture_rect(med_tex, Rect2(pt - Vector2(m_rad, m_rad), Vector2(m_rad * 2.0, m_rad * 2.0)), false, Color(1.0, 1.0, 1.0, a))
 		elif font_disp:
 			var glyph := "★" if cleared else str(sp.get("act", "I"))
-			var g_col := gold_bright if (cleared or is_sel) else Color(0.96, 0.90, 0.72)
+			var g_col := gold_bright if (is_clicked or is_hov) else Color(0.96, 0.90, 0.72)
 			g_col.a *= a
 			_pins_canvas.draw_string(font_disp, pt + Vector2(-12.0, 5.5), glyph, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 15, g_col)
 
 		var l_off := _era_pin_label_offset[i]
-		var displaced := l_off.length_squared() > 4.0
-		var year_str := str(sp.get("year", ""))
-		var st_txt := "%s • 10/10" % year_str if cleared else ("%s • %d/10" % [year_str, done_cnt] if unlocked else year_str)
-		var label_txt := "%s. %s" % [str(sp.get("act", "I")), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
-		var b_w := maxf(108.0, font_body.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 18.0) if font_body else 108.0
-		var r_w := maxf(182.0, font_disp.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 26.0) if font_disp else 182.0
-		var b_rect: Rect2
-		var ribbon_rect: Rect2
-		if displaced:
-			var anchor_pt := pt + l_off
-			_pins_canvas.draw_line(pt, anchor_pt, Color(rim_col.r, rim_col.g, rim_col.b, 0.72 * a), 1.5, true)
-			b_rect = Rect2(anchor_pt + Vector2(-b_w * 0.5, -21.0), Vector2(b_w, 18.0))
-			ribbon_rect = Rect2(anchor_pt + Vector2(-r_w * 0.5, -1.0), Vector2(r_w, 22.0))
-		else:
-			b_rect = Rect2(pt + Vector2(-b_w * 0.5, -rad - 23.0), Vector2(b_w, 18.0))
-			ribbon_rect = Rect2(pt + Vector2(-r_w * 0.5, rad + 7.0), Vector2(r_w, 22.0))
-
-		if a >= 0.30:
-			_pins_canvas.draw_rect(b_rect, Color(0.11, 0.08, 0.05, 0.90 * a), true)
-			_pins_canvas.draw_rect(b_rect, rim_col, false, 1.3)
+		var hover_t := _era_hover_anim[i] if i < _era_hover_anim.size() else 0.0
+		# Keep only the clean star/emblem button at rest; reveal era title smoothly beside the star ONLY on hover
+		if hover_t > 0.02 and a >= 0.30 and font_disp:
+			var year_str := str(sp.get("year", ""))
+			var st_txt := "%s • 10/10" % year_str if cleared else ("%s • %d/10" % [year_str, done_cnt] if unlocked else year_str)
+			var label_txt := "%s. %s" % [str(sp.get("act", "I")), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
+			var title_w := font_disp.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var sub_w := font_body.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if font_body else 90.0
+			var box_w := maxf(168.0, maxf(title_w, sub_w) + 26.0)
+			var box_h := 44.0
+			var slide_x := (1.0 - hover_t) * 10.0
+			var place_left := (l_off.x < -2.0) or (pt.x + rad + 16.0 + box_w > sz.x - 16.0)
+			if place_left and (pt.x - rad - 16.0 - box_w < 16.0):
+				place_left = false
+			var bx := (pt.x - rad - 12.0 - box_w + slide_x) if place_left else (pt.x + rad + 12.0 - slide_x)
+			var by := clampf(pt.y - box_h * 0.5, 58.0, sz.y - box_h - 14.0)
+			var h_rect := Rect2(Vector2(bx, by), Vector2(box_w, box_h))
+			var ha := hover_t * a
+			var card_border := Color(gold_bright.r, gold_bright.g, gold_bright.b, 0.96 * ha) if unlocked else Color(0.56, 0.44, 0.32, 0.90 * ha)
+			_pins_canvas.draw_rect(h_rect, Color(0.08, 0.055, 0.035, 0.94 * ha), true)
+			_pins_canvas.draw_rect(h_rect, card_border, false, 1.6)
 			if font_body:
-				var s_col := gold_bright if cleared else Color(0.95, 0.90, 0.78)
-				s_col.a *= a
-				_pins_canvas.draw_string(font_body, Vector2(b_rect.position.x + 3.0, b_rect.position.y + 13.0), st_txt, HORIZONTAL_ALIGNMENT_CENTER, b_w - 6.0, 10, s_col)
-
-			_pins_canvas.draw_rect(ribbon_rect, Color(0.10, 0.07, 0.05, 0.92 * a), true)
-			_pins_canvas.draw_rect(ribbon_rect, rim_col, false, 1.5)
-			if font_disp:
-				var t_col := Color(0.99, 0.91, 0.66) if unlocked else Color(0.76, 0.68, 0.56)
-				t_col.a *= a
-				var tl := TextLine.new()
-				tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-				tl.width = r_w - 8.0
-				tl.alignment = HORIZONTAL_ALIGNMENT_CENTER
-				tl.add_string(label_txt, font_disp, 11)
-				var tl_y := ribbon_rect.position.y + (ribbon_rect.size.y - tl.get_size().y) * 0.5
-				tl.draw(_pins_canvas.get_canvas_item(), Vector2(ribbon_rect.position.x + 4.0, tl_y), t_col)
+				var s_col := gold_bright if cleared else Color(0.92, 0.86, 0.74)
+				s_col.a *= ha
+				_pins_canvas.draw_string(font_body, Vector2(h_rect.position.x + 12.0, h_rect.position.y + 16.5), st_txt, HORIZONTAL_ALIGNMENT_LEFT, box_w - 22.0, 10, s_col)
+			var t_col := Color(0.99, 0.92, 0.70) if unlocked else Color(0.78, 0.70, 0.58)
+			t_col.a *= ha
+			_pins_canvas.draw_string(font_disp, Vector2(h_rect.position.x + 12.0, h_rect.position.y + 34.5), label_txt, HORIZONTAL_ALIGNMENT_LEFT, box_w - 22.0, 12, t_col)

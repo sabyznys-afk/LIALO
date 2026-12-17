@@ -93,10 +93,10 @@ const ERA_TERRAIN_PALETTES := {
 	"antika": {
 		"sky_top": Color(0.18, 0.28, 0.44),
 		"sky_horizon": Color(0.86, 0.68, 0.42),
-		"fog": Color(0.76, 0.61, 0.41),
-		"sun": Color(1.0, 0.88, 0.66),
+		"fog": Color(0.74, 0.63, 0.48),
+		"sun": Color(1.0, 0.94, 0.80),
 		"sun_energy": 1.02,
-		"ambient_energy": 0.58,
+		"ambient_energy": 0.44,
 		"water_bed": Color(0.16, 0.24, 0.20),
 		"low": Color(0.76, 0.63, 0.39),
 		"mid": Color(0.42, 0.52, 0.24),
@@ -279,7 +279,7 @@ func _build_viewport() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 42.0
 	_cam.near = 0.2
-	_cam.far = 260.0
+	_cam.far = 750.0
 	_world_root.add_child(_cam)
 	_apply_camera_transform()
 
@@ -613,6 +613,8 @@ func _world_d(era_id: String = _active_era) -> float:
 
 
 func _min_zoom(era_id: String = _active_era) -> float:
+	if era_id == "antika":
+		return 0.14
 	return 0.34 if _is_expanded_world(era_id) else MIN_ZOOM
 
 
@@ -621,6 +623,8 @@ func _max_zoom(era_id: String = _active_era) -> float:
 
 
 func _default_zoom(era_id: String = _active_era) -> float:
+	if era_id == "antika":
+		return 0.22
 	return 0.56 if _is_expanded_world(era_id) else DEFAULT_ZOOM
 
 
@@ -633,8 +637,8 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		_sky_mat.ground_bottom_color = (pal["low"] as Color).darkened(0.55)
 	if _env != null:
 		if era_id == "antika":
-			_env.fog_light_color = Color(0.90, 0.78, 0.56)
-			_env.fog_density = 0.0042
+			_env.fog_light_color = Color(0.80, 0.70, 0.54)
+			_env.fog_density = 0.0014
 		elif era_id == "rim":
 			_env.fog_light_color = Color(0.84, 0.78, 0.66)
 			_env.fog_density = 0.0038
@@ -646,7 +650,7 @@ func _apply_era_atmosphere(era_id: String) -> void:
 	if _sun != null:
 		_sun.light_color = pal["sun"]
 		if era_id == "antika":
-			_sun.light_energy = 1.38
+			_sun.light_energy = 1.12
 			_sun.rotation_degrees = Vector3(-28.0, 38.0, 0.0)
 		elif era_id == "rim":
 			_sun.light_energy = 1.30
@@ -655,15 +659,16 @@ func _apply_era_atmosphere(era_id: String) -> void:
 			_sun.light_energy = float(pal["sun_energy"])
 			_sun.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if _is_expanded_world(era_id) else DirectionalLight3D.SHADOW_ORTHOGONAL
-		_sun.directional_shadow_max_distance = 145.0 if _is_expanded_world(era_id) else 72.0
+		_sun.directional_shadow_max_distance = 240.0 if era_id == "antika" else (145.0 if _is_expanded_world(era_id) else 72.0)
 
 
 func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
 	var z := _cam_zoom_target if zoom_val < 0.0 else zoom_val
 	var ww := _world_w()
 	var wd := _world_d()
-	var half_vis_x := clampf(11.5 / maxf(0.32, z), 4.5, ww * 0.42)
-	var half_vis_z := clampf(6.8 / maxf(0.32, z), 2.8, wd * 0.42)
+	var min_z_ref := _min_zoom()
+	var half_vis_x := clampf(11.5 / maxf(min_z_ref, z), 4.5, ww * 0.42)
+	var half_vis_z := clampf(6.8 / maxf(min_z_ref, z), 2.8, wd * 0.42)
 	var max_x := maxf(2.5, ww * 0.48 - half_vis_x)
 	var max_z := maxf(2.0, wd * 0.46 - half_vis_z)
 	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
@@ -677,7 +682,7 @@ func _clamp_pan(p: Vector2, zoom_val: float) -> Vector2:
 func pan_by_screen_delta(delta_px: Vector2) -> void:
 	var sz := size
 	var vw := maxf(640.0, sz.x if sz.x > 64.0 else 1366.0)
-	var world_per_px := (24.0 / maxf(0.32, _cam_zoom)) / vw
+	var world_per_px := (24.0 / maxf(_min_zoom(), _cam_zoom)) / vw
 	var next_p := _cam_pan_target - Vector2(delta_px.x, delta_px.y) * world_per_px * 0.72
 	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
 	if UiMotion.is_reduced_motion():
@@ -686,7 +691,8 @@ func pan_by_screen_delta(delta_px: Vector2) -> void:
 
 
 func zoom_by_step(steps: float) -> void:
-	set_camera_zoom(_cam_zoom_target + steps * 0.14, UiMotion.is_reduced_motion())
+	var step_sz := 0.08 if _active_era == "antika" and _cam_zoom_target < 0.65 else 0.14
+	set_camera_zoom(_cam_zoom_target + steps * step_sz, UiMotion.is_reduced_motion())
 
 
 func set_camera_zoom(z: float, instant: bool = false) -> void:
@@ -777,14 +783,20 @@ func get_landmark_world_positions() -> Array[Vector3]:
 func _apply_camera_transform() -> void:
 	if not is_instance_valid(_cam):
 		return
-	var z := maxf(0.30, _cam_zoom)
+	var z := maxf(0.12, _cam_zoom)
 	var base_y := 0.65 if _is_expanded_world(_active_era) else 0.25
 	var look_pt := Vector3(_cam_pan.x, base_y, _cam_pan.y)
 	var h_scale := 1.0
-	if _is_expanded_world(_active_era):
-		var zoom_t := clampf((z - 0.34) / 2.2, 0.0, 1.0)
+	var z_scale := 1.0
+	if _active_era == "antika":
+		# Lower, cinematic oblique 3D camera angle showcasing pyramids, palm silhouettes, and terrain elevation
+		var zoom_t := clampf((z - 0.14) / 2.2, 0.0, 1.0)
+		h_scale = lerpf(0.66, 0.44, zoom_t)
+		z_scale = lerpf(1.22, 1.32, zoom_t)
+	elif _is_expanded_world(_active_era):
+		var zoom_t := clampf((z - 0.14) / 2.2, 0.0, 1.0)
 		h_scale = lerpf(1.06, 0.78, zoom_t)
-	_cam.position = look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, BASE_CAM_Z_BACK / z)
+	_cam.position = look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, (BASE_CAM_Z_BACK * z_scale) / z)
 	_cam.look_at(look_pt, Vector3.UP)
 
 
@@ -850,7 +862,7 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 	var wd := _world_d(era_id)
 	var spread_x := (ww - 10.0) if is_expanded else 35.0
 	var spread_z := (wd - 10.0) if is_expanded else 20.5
-	var min_sep := 7.6 if is_expanded else MIN_LANDMARK_SEP
+	var min_sep := 19.5 if era_id == "antika" else (7.6 if is_expanded else MIN_LANDMARK_SEP)
 	var clamp_x := (ww * 0.45) if is_expanded else 17.2
 	var clamp_z := (wd * 0.43) if is_expanded else 10.0
 	var pts2d: Array[Vector2] = []
@@ -1403,7 +1415,14 @@ func _process(delta: float) -> void:
 	for fgi in range(_anim_fog.size()):
 		var fg := _anim_fog[fgi]
 		if is_instance_valid(fg):
-			fg.position.x += sin(_time * 0.3 + float(fgi)) * 0.002
+			if fg.has_meta("orbit_center"):
+				var c: Vector3 = fg.get_meta("orbit_center")
+				var r: float = float(fg.get_meta("orbit_rad", 16.0))
+				var ph: float = float(fg.get_meta("orbit_phase", 0.0)) + _time * float(fg.get_meta("orbit_speed", 0.14))
+				fg.position = Vector3(c.x + cos(ph) * r, c.y + sin(_time * 1.4 + ph) * 0.45, c.z + sin(ph) * r * 0.72)
+				fg.rotation.y = -ph
+			else:
+				fg.position.x += sin(_time * 0.3 + float(fgi)) * 0.002
 
 
 static func _catmull_rom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:

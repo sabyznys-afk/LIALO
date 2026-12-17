@@ -39,22 +39,28 @@ void fragment() {
 	vec2 centered = (uv - 0.5) * vec2(1.777, 1.0);
 	float rad = length(centered);
 
-	// Sweeping Renaissance cloud billows drifting diagonally
-	vec2 flow = vec2(time_sec * 0.18, -time_sec * 0.05);
-	float n_macro = fbm(centered * 2.4 + flow);
-	float n_detail = fbm(centered * 6.2 - flow * 1.4);
-	float billow = n_macro * 0.74 + n_detail * 0.26;
+	// Billowing volumetric cumulus cloud banks parting smoothly outward (clouds, NOT flat fog)
+	float zoom_push = 1.0 - density * 0.22;
+	vec2 flow_a = vec2(time_sec * 0.22, -time_sec * 0.07);
+	vec2 flow_b = vec2(-time_sec * 0.16, time_sec * 0.09);
+	float puffs_a = fbm(centered * 3.0 * zoom_push + flow_a);
+	float puffs_b = fbm(centered * 5.8 * zoom_push + flow_b + vec2(4.2, 1.7));
+	float billow = smoothstep(0.24, 0.78, puffs_a * 0.66 + puffs_b * 0.34);
 
-	// Part clouds radially from center outward as density drops during REVEAL
-	float open_radius = (1.0 - density) * 1.25;
-	float curtain_mask = smoothstep(open_radius - 0.28, open_radius + 0.18, rad + (billow - 0.45) * 0.48);
-	float veil_alpha = clamp(density * 0.96 * curtain_mask, 0.0, 0.98);
+	// Crisp cloud silhouettes rushing in from screen perimeter and parting cleanly during REVEAL
+	float open_radius = (1.0 - density) * 1.32;
+	float cloud_edge = rad + (billow - 0.42) * 0.58;
+	float curtain_mask = smoothstep(open_radius - 0.22, open_radius + 0.12, cloud_edge);
+	float puff_density = smoothstep(0.16, 0.58, billow + density * 0.42);
+	float veil_alpha = clamp(density * 1.06 * curtain_mask * puff_density, 0.0, 0.99);
 
-	// Subtle 45-degree engraved woodcut cross-hatching inside cloud shadows
-	float hatch = smoothstep(0.86, 0.97, abs(sin((uv.x * 1.777 + uv.y) * 180.0)));
-	float cloud_shade = smoothstep(0.32, 0.72, billow);
-	vec3 col = mix(wash_color.rgb, cloud_color.rgb, cloud_shade * 0.65);
-	col = mix(col, ink_color.rgb, hatch * (1.0 - cloud_shade) * 0.22);
+	// Bright sunlit ivory cloud crowns + soft silver-azure cloud bellies (zero muddy brown fog)
+	vec3 cloud_crown = vec3(0.98, 0.96, 0.91);
+	vec3 cloud_mid = vec3(0.84, 0.86, 0.89);
+	vec3 cloud_belly = vec3(0.56, 0.64, 0.75);
+	float lit_top = clamp(billow * 0.82 + (0.5 - uv.y) * 0.28 + puffs_b * 0.25, 0.0, 1.0);
+	vec3 col = mix(cloud_belly, cloud_mid, smoothstep(0.18, 0.56, lit_top));
+	col = mix(col, cloud_crown, smoothstep(0.54, 0.88, lit_top));
 
 	COLOR = vec4(col, veil_alpha);
 }

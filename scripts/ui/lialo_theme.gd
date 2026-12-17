@@ -5,6 +5,7 @@ extends RefCounted
 ## typography loaders, and localized playing-card ID formatters.
 
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
+const FONT_CAMPAIGN_TITLE_PATH := "res://assets/fonts/LialoCampaignTitle.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 const FONT_FALLBACK_SERIF_PATH := "res://assets/fonts/fallbacks/NotoSerif-Regular.ttf"
 const FONT_FALLBACK_SC_PATH := "res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf"
@@ -81,13 +82,13 @@ static func _build_fallback_array(include_body: bool, lang_code: String) -> Arra
 
 static func _apply_fallbacks_to_font(path: String, f: Font) -> void:
 	if f is FontFile:
-		var is_disp := (path == FONT_DISPLAY_PATH)
+		var is_disp := (path == FONT_DISPLAY_PATH or path == FONT_CAMPAIGN_TITLE_PATH)
 		(f as FontFile).fallbacks = _build_fallback_array(is_disp, _active_lang)
 
 
 static func refresh_font_fallbacks(lang_code: String) -> void:
 	_active_lang = lang_code if lang_code != "" else "cs"
-	for p in [FONT_BODY_PATH, FONT_DISPLAY_PATH]:
+	for p in [FONT_BODY_PATH, FONT_DISPLAY_PATH, FONT_CAMPAIGN_TITLE_PATH]:
 		var f := _load_raw_font(p)
 		if f != null:
 			_apply_fallbacks_to_font(p, f)
@@ -100,13 +101,17 @@ static func _get_font(path: String) -> Font:
 		f = ThemeDB.fallback_font
 		_cached_fonts[path] = f
 		return f
-	if not already and (path == FONT_DISPLAY_PATH or path == FONT_BODY_PATH):
+	if not already and (path == FONT_DISPLAY_PATH or path == FONT_BODY_PATH or path == FONT_CAMPAIGN_TITLE_PATH):
 		_apply_fallbacks_to_font(path, f)
 	return f
 
 
 static func display_font() -> Font:
 	return _get_font(FONT_DISPLAY_PATH)
+
+
+static func campaign_title_font() -> Font:
+	return _get_font(FONT_CAMPAIGN_TITLE_PATH)
 
 
 static func body_font() -> Font:

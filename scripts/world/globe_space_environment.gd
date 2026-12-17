@@ -44,6 +44,14 @@ var _ringed_pivot: Node3D
 var _ringed_planet: MeshInstance3D
 var _sun_inst: MeshInstance3D
 var _sun_corona_inst: MeshInstance3D
+var _sun_outer_glow_inst: MeshInstance3D
+var _comet_node: Node3D
+var _comet_active: bool = false
+var _comet_age: float = 0.0
+var _comet_life: float = 9.0
+var _comet_start: Vector3 = Vector3.ZERO
+var _comet_vel: Vector3 = Vector3.ZERO
+var _next_comet_t: float = 14.0
 
 # Shooting stars & rare meteor shower pool
 var _meteors: Array[Dictionary] = []
@@ -286,10 +294,10 @@ func _build_distant_celestials() -> void:
 	ring_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ringed_planet.add_child(ring_inst)
 
-	# 3) Clearly Visible 3D Sun aligned with active sun_dir + soft solar corona halo
+	# 3) Clearly Visible 3D Sun aligned with active sun_dir + native radial billboard corona bloom
 	var sun_mesh := SphereMesh.new()
-	sun_mesh.radius = 2.2 * _scale_factor
-	sun_mesh.height = 4.4 * _scale_factor
+	sun_mesh.radius = 1.85 * _scale_factor
+	sun_mesh.height = 3.70 * _scale_factor
 	sun_mesh.radial_segments = 24
 	sun_mesh.rings = 14
 	var sun_mat := StandardMaterial3D.new()
@@ -297,7 +305,7 @@ func _build_distant_celestials() -> void:
 	var sun_tex := _load_krea_tex(KREA_SUN_TEX_PATH)
 	if sun_tex != null:
 		sun_mat.albedo_texture = sun_tex
-		sun_mat.albedo_color = Color(1.0, 0.95, 0.82)
+		sun_mat.albedo_color = Color(1.0, 0.94, 0.80)
 	else:
 		sun_mat.albedo_color = Color(1.0, 0.86, 0.46)
 	_sun_inst = MeshInstance3D.new()
@@ -308,23 +316,80 @@ func _build_distant_celestials() -> void:
 	_sun_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sun_inst)
 
-	var corona_mesh := SphereMesh.new()
-	corona_mesh.radius = 3.6 * _scale_factor
-	corona_mesh.height = 7.2 * _scale_factor
-	corona_mesh.radial_segments = 20
-	corona_mesh.rings = 12
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.24, 0.52, 0.82, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 0.96, 0.78, 0.92),
+		Color(1.0, 0.84, 0.44, 0.62),
+		Color(1.0, 0.64, 0.22, 0.24),
+		Color(0.95, 0.48, 0.14, 0.05),
+		Color(0.90, 0.40, 0.10, 0.0),
+	])
+	var corona_tex := GradientTexture2D.new()
+	corona_tex.width = 256
+	corona_tex.height = 256
+	corona_tex.fill = GradientTexture2D.FILL_RADIAL
+	corona_tex.fill_from = Vector2(0.5, 0.5)
+	corona_tex.fill_to = Vector2(0.5, 0.0)
+	corona_tex.gradient = grad
+
+	var corona_mesh := QuadMesh.new()
+	corona_mesh.size = Vector2(18.0 * _scale_factor, 18.0 * _scale_factor)
 	var corona_mat := StandardMaterial3D.new()
 	corona_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	corona_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	corona_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	corona_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	corona_mat.albedo_color = Color(1.0, 0.78, 0.34, 0.24)
+	corona_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	corona_mat.billboard_keep_scale = true
+	corona_mat.albedo_texture = corona_tex
+	corona_mat.albedo_color = Color(1.0, 0.92, 0.72, 1.0)
 	_sun_corona_inst = MeshInstance3D.new()
 	_sun_corona_inst.name = "VisibleSunCorona"
 	_sun_corona_inst.mesh = corona_mesh
 	_sun_corona_inst.material_override = corona_mat
+	_sun_corona_inst.position = Vector3.ZERO
 	_sun_corona_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sun_inst.add_child(_sun_corona_inst)
+	_sun_outer_glow_inst = null
+
+	# 4) Graceful occasional comet with luminous coma + tapered ion/dust tail
+	_comet_node = Node3D.new()
+	_comet_node.name = "GracefulComet"
+	_comet_node.visible = false
+	add_child(_comet_node)
+	var coma_m := SphereMesh.new()
+	coma_m.radius = 0.11 * _scale_factor
+	coma_m.height = 0.22 * _scale_factor
+	var coma_mat := StandardMaterial3D.new()
+	coma_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	coma_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	coma_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	coma_mat.albedo_color = Color(0.92, 0.96, 1.0, 0.92)
+	var coma_i := MeshInstance3D.new()
+	coma_i.mesh = coma_m
+	coma_i.material_override = coma_mat
+	coma_i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_comet_node.add_child(coma_i)
+
+	var tail_m := CylinderMesh.new()
+	tail_m.top_radius = 0.004 * _scale_factor
+	tail_m.bottom_radius = 0.095 * _scale_factor
+	tail_m.height = 3.2 * _scale_factor
+	tail_m.radial_segments = 8
+	var tail_mat := StandardMaterial3D.new()
+	tail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	tail_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	tail_mat.albedo_color = Color(0.68, 0.84, 1.0, 0.44)
+	var tail_i := MeshInstance3D.new()
+	tail_i.mesh = tail_m
+	tail_i.material_override = tail_mat
+	tail_i.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	tail_i.position = Vector3(0.0, 0.0, 1.65 * _scale_factor)
+	tail_i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_comet_node.add_child(tail_i)
 
 
 func _build_meteor_pool() -> void:
@@ -389,10 +454,11 @@ func _spawn_meteor(shower_dir: Vector3 = Vector3.ZERO, is_shower: bool = false) 
 	return false
 
 
-func step(delta: float, time_sec: float, sun_dir: Vector3) -> void:
+func step(delta: float, time_sec: float, sun_dir: Vector3, sun_visual_dir: Vector3 = Vector3.ZERO) -> void:
 	var motion_on := not UiMotion.is_reduced_motion()
 	if motion_on:
 		_elapsed += delta
+	var sky_sun_dir := sun_visual_dir.normalized() if sun_visual_dir.length_squared() > 0.001 else sun_dir.normalized()
 
 	# 2. Slowly drifting distant stars (differential parallax)
 	if motion_on:
@@ -416,20 +482,48 @@ func step(delta: float, time_sec: float, sun_dir: Vector3) -> void:
 	var solar_mod := 1.0 + 0.04 * sin(time_sec * 0.42) + 0.018 * cos(time_sec * 1.15)
 
 	if is_instance_valid(_sun_inst):
-		_sun_inst.position = sun_dir.normalized() * (48.0 * _scale_factor)
+		_sun_inst.position = sky_sun_dir * (48.0 * _scale_factor)
 		if motion_on:
 			_sun_inst.rotation.y += delta * 0.035
 		if is_instance_valid(_sun_corona_inst):
 			var s_scale := 0.96 + 0.06 * sin(time_sec * 0.85)
 			_sun_corona_inst.scale = Vector3(s_scale, s_scale, s_scale)
 	if is_instance_valid(_sun_light):
-		_sun_light.light_energy = 1.54 * solar_mod
+		_sun_light.light_energy = 1.62 * solar_mod
 		_sun_light.light_color = Color(1.0, 0.92 + 0.02 * sin(time_sec * 0.42), 0.78)
+		_sun_light.look_at_from_position(sun_dir.normalized() * (24.0 * _scale_factor), Vector3.ZERO, Vector3.UP)
+
+	# Graceful slow occasional comet pass (every ~20-32s, never constant or frantic)
+	if motion_on and is_instance_valid(_comet_node):
+		if not _comet_active:
+			_next_comet_t -= delta
+			if _next_comet_t <= 0.0:
+				_comet_active = true
+				_comet_age = 0.0
+				_comet_life = _rng.randf_range(7.5, 10.5)
+				var c_base := Vector3(_rng.randf_range(-0.9, 0.9), _rng.randf_range(-0.35, 0.55), -1.0).normalized()
+				_comet_start = c_base * (28.0 * _scale_factor)
+				var c_dir := c_base.cross(Vector3(0.25, 1.0, -0.15)).normalized()
+				_comet_vel = c_dir * (3.8 * _scale_factor)
+				_comet_node.position = _comet_start
+				_comet_node.look_at(_comet_start + c_dir, Vector3.UP)
+				_comet_node.visible = true
+				_next_comet_t = _rng.randf_range(20.0, 32.0)
+		else:
+			_comet_age += delta
+			var cf := clampf(_comet_age / maxf(0.5, _comet_life), 0.0, 1.0)
+			if cf >= 1.0:
+				_comet_active = false
+				_comet_node.visible = false
+			else:
+				_comet_node.position = _comet_start + _comet_vel * _comet_age
+				var sc_c := sin(cf * PI)
+				_comet_node.scale = Vector3.ONE * lerpf(0.45, 1.0, sc_c)
 
 	# 3, 6, 9, 10. Shader time & irradiance synchronization
 	if _space_mat != null:
 		_space_mat.set_shader_parameter("time_sec", time_sec)
-		_space_mat.set_shader_parameter("sun_dir", sun_dir)
+		_space_mat.set_shader_parameter("sun_dir", sky_sun_dir)
 		_space_mat.set_shader_parameter("solar_activity", solar_mod)
 	if _earth_mat != null:
 		_earth_mat.set_shader_parameter("time_sec", time_sec)

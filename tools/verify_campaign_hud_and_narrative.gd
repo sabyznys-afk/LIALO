@@ -109,9 +109,9 @@ func _verify_hud_common() -> void:
 		"completed_encounters": {"antika": [0]},
 		"completed_side_missions": [],
 	}
-	hud.configure_region("antika", mock_prof, "en")
-	var enc0 := CampaignEncounterAtlas.get_encounter("antika", 0)
-	hud.update_encounter_card(enc0, true, true, CampaignNarrativeDirector.get_encounter_whisper("antika", String(enc0.get("id", "")), "en"))
+	hud.configure_region("rim", mock_prof, "en")
+	var enc0 := CampaignEncounterAtlas.get_encounter("rim", 0)
+	hud.update_encounter_card(enc0, true, true, CampaignNarrativeDirector.get_encounter_whisper("rim", String(enc0.get("id", "")), "en"))
 	hud.set_deck_synergy_summary("20 Cards • 1 Relic • Solar Flow")
 	hud.set_zoom_percent(115)
 
@@ -173,6 +173,23 @@ func _verify_hud_common() -> void:
 
 	for k in sig_counts.keys():
 		_assert_true(int(sig_counts[k]) == 1, "Signal '%s' did not emit exactly once (got %d)" % [k, int(sig_counts[k])])
+
+	# Verify Egypt ("antika") minimalist HUD invariants (no compass, no right card, no shop/contracts/event/codex)
+	hud.configure_region("antika", mock_prof, "en")
+	await process_frame
+	_assert_true(hud._back_btn.visible and hud._deck_btn.visible and hud._title_lbl.visible, "Egypt HUD keeps Back, Title, and Deck visible")
+	_assert_true(hud._title_lbl.text == "Ancient Egypt", "Egypt HUD displays clean 'Ancient Egypt' title (got '%s')" % hud._title_lbl.text)
+	_assert_true(not hud._compass_btn.visible, "Egypt HUD hides compass")
+	_assert_true(not hud._encounter_card.visible, "Egypt HUD hides permanent right-side encounter card")
+	for hidden_w in [hud._shop_btn, hud._contracts_btn, hud._event_btn, hud._codex_btn, hud._gp_pill, hud._synergy_pill]:
+		_assert_true(not hidden_w.visible, "Egypt HUD hides extra top bar control: %s" % hidden_w.name)
+	_assert_true(hud._zoom_dock.visible, "Egypt HUD keeps bottom-left zoom controls visible")
+	var enc_eg := CampaignEncounterAtlas.get_encounter("antika", 0)
+	hud.show_contextual_encounter(enc_eg, true, false, "Nile test")
+	await process_frame
+	_assert_true(hud.is_contextual_encounter_open(), "Egypt contextual encounter intro opens on demand")
+	hud.hide_contextual_encounter()
+	_assert_true(not hud.is_contextual_encounter_open(), "Egypt contextual encounter intro closes cleanly")
 
 	host.queue_free()
 	_completed_hud = true

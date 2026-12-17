@@ -636,6 +636,7 @@ func _setup_audio_engine() -> void:
 		"comic": "res://assets/audio/bgm_campaign_map",
 		"victory": "res://assets/audio/bgm_lobby_znelka",
 		"amb_tavern": "res://assets/audio/amb_tavern",
+		"amb_globe_space": "res://assets/audio/amb_globe_space",
 	}
 
 	_sfx_paths.clear()
@@ -771,8 +772,8 @@ func _load_wav(path: String, loop: bool) -> AudioStream:
 			wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	return st
 
-func _calc_vol_db(base_db: float, _channel_pct: int = 100) -> float:
-	if audio_muted or audio_volume_pct <= 0 or _channel_pct <= 0:
+func _calc_vol_db(base_db: float, channel_pct: int = 100) -> float:
+	if audio_muted or channel_pct <= 0:
 		return -80.0
 	return base_db
 
@@ -790,7 +791,7 @@ func _on_window_focus_changed(focused: bool) -> void:
 	_sync_music_pause_state()
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_paused"):
 		splash_intro_node.call("set_audio_paused", paused)
-	if is_instance_valid(splash_sfx_player):
+	if is_instance_valid(splash_sfx_player) and not is_instance_valid(splash_intro_node):
 		var sp_st := _get_sfx_stream("splash_fujara") if (focused and current_screen == ScreenState.SPLASH and (_splash_audio_pending or not splash_sfx_player.playing) and splash_time < 4.5 and not audio_muted and audio_volume_pct > 0) else null
 		if sp_st != null:
 			splash_sfx_player.stream = sp_st
@@ -806,26 +807,28 @@ func _on_window_focus_changed(focused: bool) -> void:
 	_apply_audio_state()
 
 func _apply_audio_state() -> void:
-	var mute_bus := (not window_focused) or audio_muted or audio_volume_pct <= 0
+	var master_pct := clampi(int(game_options.get("master_volume", 100)), 0, 100)
+	var sfx_pct := clampi(int(audio_volume_pct), 0, 100)
 	var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
 	var amb_pct := clampi(int(game_options.get("ambient_volume", 70)), 0, 100)
+	var mute_master := (not window_focused) or audio_muted or master_pct <= 0
 	var ga := get_node_or_null("/root/GameAudio")
 	if ga != null:
 		ga.call("apply_options", {
-			"muted": mute_bus,
-			"master_volume": 100,
-			"sfx_volume": audio_volume_pct,
-			"music_volume": clampi(int(round(float(mus_pct) * float(audio_volume_pct) / 100.0)), 0, 100),
-			"ambient_volume": clampi(int(round(float(amb_pct) * float(audio_volume_pct) / 100.0)), 0, 100),
+			"muted": mute_master,
+			"master_volume": master_pct,
+			"sfx_volume": sfx_pct,
+			"music_volume": mus_pct,
+			"ambient_volume": amb_pct,
 		})
 	else:
-		AudioServer.set_bus_mute(0, mute_bus)
+		AudioServer.set_bus_mute(0, mute_master)
 	bgm_player.volume_db = _calc_vol_db(-5.5 if active_bgm_key == "lobby" else -6.5, mus_pct)
 	amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
 	if is_instance_valid(splash_sfx_player):
-		splash_sfx_player.volume_db = _calc_vol_db(-4.5)
+		splash_sfx_player.volume_db = _calc_vol_db(-4.5, sfx_pct)
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_volume_db"):
-		splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5))
+		splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5, master_pct))
 	if active_bgm_key == "battle":
 		_apply_battle_layer_volumes()
 	var is_off := (audio_muted or audio_volume_pct <= 0)
@@ -1179,14 +1182,15 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 				_fade_in_bgm_player(target_db, 0.35)
 			else:
 				bgm_player.volume_db = target_db
-	var amb_stream := _get_bgm_stream("amb_tavern") if with_tavern_amb else null
-	if with_tavern_amb and amb_stream != null:
-		amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
+	var amb_key := "amb_tavern" if with_tavern_amb else ("amb_globe_space" if key == "map" else "")
+	var amb_stream := _get_bgm_stream(amb_key) if amb_key != "" else null
+	if amb_key != "" and amb_stream != null:
+		amb_player.volume_db = _calc_vol_db(-12.5 if amb_key == "amb_tavern" else -14.5, amb_pct)
 		amb_player.stream_paused = _is_music_muted_or_paused()
 		if not amb_player.playing or amb_player.stream != amb_stream:
 			amb_player.stream = amb_stream
 			amb_player.play()
-	elif not with_tavern_amb:
+	else:
 		amb_player.stop()
 
 func _play_sfx(key: String, vol_db: float = -5.5, pitch: float = 1.0) -> void:
@@ -1213,7 +1217,7 @@ func _play_sfx(key: String, vol_db: float = -5.5, pitch: float = 1.0) -> void:
 	var ga := get_node_or_null("/root/GameAudio")
 	p.bus = str(ga.call("resolve_bus_for_sfx", resolved_key)) if ga != null else ("UI" if (resolved_key.begins_with("ui_") or resolved_key.begins_with("btn_") or resolved_key == "card_hover") else "SFX")
 	p.stream = st
-	p.volume_db = _calc_vol_db(eff_vol)
+	p.volume_db = _calc_vol_db(eff_vol, audio_volume_pct)
 	p.pitch_scale = eff_pitch
 	p.stream_paused = false
 	p.play()
@@ -1222,6 +1226,8 @@ func _toggle_audio_mute() -> void:
 	audio_muted = not audio_muted
 	if not audio_muted and audio_volume_pct <= 0:
 		audio_volume_pct = 50
+	game_options["muted"] = audio_muted
+	game_options["sfx_volume"] = audio_volume_pct
 	_apply_audio_state()
 	if not audio_muted:
 		_play_sfx("ui_click", -6.0)
@@ -1230,6 +1236,8 @@ func _set_audio_volume(pct: int) -> void:
 	audio_volume_pct = clampi(pct, 0, 100)
 	if audio_volume_pct > 0 and audio_muted:
 		audio_muted = false
+	game_options["muted"] = audio_muted
+	game_options["sfx_volume"] = audio_volume_pct
 	_apply_audio_state()
 
 func _create_audio_control_pill() -> PanelContainer:
@@ -1770,8 +1778,9 @@ func _switch_to(next_state: ScreenState) -> void:
 		if next_state == ScreenState.SPLASH:
 			_play_bgm("", false)
 			splash_skipped = false
-			splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5))
-			splash_intro_node.call("start_intro", (not audio_muted and audio_volume_pct > 0), false)
+			var master_pct := clampi(int(game_options.get("master_volume", 100)), 0, 100)
+			splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5, master_pct))
+			splash_intro_node.call("start_intro", (not audio_muted and master_pct > 0), false)
 			splash_intro_node.call("set_audio_paused", not window_focused)
 		else:
 			splash_intro_node.call("stop_intro")
@@ -3103,7 +3112,8 @@ func _build_splash_screen() -> void:
 			_switch_to(ScreenState.MAIN_MENU)
 	)
 	splash_control.add_child(splash_intro_node)
-	splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5))
+	var master_pct_boot := clampi(int(game_options.get("master_volume", 100)), 0, 100)
+	splash_intro_node.call("set_audio_volume_db", _calc_vol_db(-3.5, master_pct_boot))
 
 # ============================================================================
 # 2. HLAVNÉ MENU "LIALO" (Čierne pozadie + Vylepšená Solitaire Kartová Animácia)
@@ -9930,7 +9940,6 @@ func _play_menu_entrance(full_epic: bool = true) -> void:
 		if is_instance_valid(lobby_dark_veil):
 			lobby_dark_veil.visible = true
 			lobby_dark_veil.color.a = 1.0
-		_play_sfx("card_deal", -6.5, 1.05)
 	else:
 		if is_instance_valid(lobby_dark_veil):
 			lobby_dark_veil.visible = false
@@ -9982,8 +9991,7 @@ func _process(delta: float) -> void:
 			_update_battle_music_mix(delta)
 
 	if current_screen == ScreenState.SPLASH:
-		if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
-			_tick_idle_prewarm(delta)
+		# Defer heavy idle prewarming until MAIN_MENU so intro video decoding never drops frames.
 		if not is_instance_valid(splash_intro_node):
 			splash_time += delta
 			if splash_time >= 5.3 and not splash_skipped:

@@ -46,10 +46,12 @@ var _current_enc_idx: int = 0
 var _current_stage_idx: int = 0
 var _current_enc_playable: bool = false
 var _compass_time: float = 0.0
+var _minimal_mode: bool = false
 
 var _top_bar: PanelContainer
 var _back_btn: Button
 var _title_lbl: Label
+var _gp_pill: PanelContainer
 var _gold_prog_lbl: Label
 var _deck_btn: Button
 var _shop_btn: Button
@@ -80,6 +82,15 @@ var _story_btn: Button
 
 var _contracts_drawer: PanelContainer
 var _contracts_vbox: VBoxContainer
+
+var _context_intro_card: PanelContainer
+var _ctx_city_lbl: Label
+var _ctx_badge_lbl: Label
+var _ctx_opp_lbl: Label
+var _ctx_desc_lbl: Label
+var _ctx_enter_btn: Button
+var _ctx_story_btn: Button
+var _ctx_close_btn: Button
 
 
 func _ready() -> void:
@@ -143,9 +154,9 @@ func _build_hud() -> void:
 	right_hb.add_theme_constant_override("separation", 6)
 	top_hb.add_child(right_hb)
 
-	var gp_pill := PanelContainer.new()
-	gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, GOLD_HEX, 8, 8, 4))
-	right_hb.add_child(gp_pill)
+	_gp_pill = PanelContainer.new()
+	_gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, GOLD_HEX, 8, 8, 4))
+	right_hb.add_child(_gp_pill)
 
 	_gold_prog_lbl = Label.new()
 	_gold_prog_lbl.name = "GoldProgressLabel"
@@ -153,7 +164,7 @@ func _build_hud() -> void:
 	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	LialoTheme.apply_label(_gold_prog_lbl, 13, GOLD_HEX, true, 1)
-	gp_pill.add_child(_gold_prog_lbl)
+	_gp_pill.add_child(_gold_prog_lbl)
 
 	_deck_btn = _make_top_btn("DeckBtn", "DECK", 96, GOLD_HEX)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
@@ -384,6 +395,94 @@ func _build_hud() -> void:
 	_contracts_vbox.add_theme_constant_override("separation", 8)
 	scroll.add_child(_contracts_vbox)
 
+	# 7. Contextual Encounter Intro Card (replaces permanent right-side panel on Egypt minimal HUD)
+	_context_intro_card = PanelContainer.new()
+	_context_intro_card.name = "ContextualEncounterIntro"
+	_context_intro_card.anchor_left = 0.5
+	_context_intro_card.anchor_right = 0.5
+	_context_intro_card.anchor_top = 1.0
+	_context_intro_card.anchor_bottom = 1.0
+	_context_intro_card.offset_left = -270.0
+	_context_intro_card.offset_top = -236.0
+	_context_intro_card.offset_right = 270.0
+	_context_intro_card.offset_bottom = -26.0
+	_context_intro_card.visible = false
+	_context_intro_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	LialoTheme.apply_panel(_context_intro_card, Color(0.08, 0.06, 0.04, 0.94), GOLD_HEX, 2, 14, 18, 14)
+	add_child(_context_intro_card)
+
+	var ctx_vb := VBoxContainer.new()
+	ctx_vb.add_theme_constant_override("separation", 8)
+	_context_intro_card.add_child(ctx_vb)
+
+	var ctx_hdr := HBoxContainer.new()
+	ctx_hdr.add_theme_constant_override("separation", 8)
+	ctx_vb.add_child(ctx_hdr)
+
+	_ctx_city_lbl = Label.new()
+	_ctx_city_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ctx_city_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
+	_ctx_city_lbl.add_theme_font_size_override("font_size", 21)
+	_ctx_city_lbl.add_theme_color_override("font_color", Color(0.95, 0.83, 0.52))
+	_ctx_city_lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.01, 0.88))
+	_ctx_city_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	ctx_hdr.add_child(_ctx_city_lbl)
+
+	_ctx_badge_lbl = Label.new()
+	LialoTheme.apply_label(_ctx_badge_lbl, 12, GOLD_HEX, true, 1)
+	ctx_hdr.add_child(_ctx_badge_lbl)
+
+	_ctx_close_btn = Button.new()
+	_ctx_close_btn.text = "✕"
+	_ctx_close_btn.custom_minimum_size = Vector2(30, 30)
+	LialoTheme.apply_button(_ctx_close_btn, GOLD_HEX, true, 13, 6)
+	_ctx_close_btn.pressed.connect(hide_contextual_encounter)
+	ctx_hdr.add_child(_ctx_close_btn)
+
+	_ctx_opp_lbl = Label.new()
+	_ctx_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(_ctx_opp_lbl, 15, PARCHMENT_HEX, true, 1)
+	ctx_vb.add_child(_ctx_opp_lbl)
+
+	_ctx_desc_lbl = Label.new()
+	_ctx_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ctx_desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_label(_ctx_desc_lbl, 13, LialoTheme.TEXT_MUTED, false, 1)
+	ctx_vb.add_child(_ctx_desc_lbl)
+
+	var ctx_btns := HBoxContainer.new()
+	ctx_btns.add_theme_constant_override("separation", 10)
+	ctx_vb.add_child(ctx_btns)
+
+	_ctx_enter_btn = Button.new()
+	_ctx_enter_btn.text = "ENTER DUEL ›"
+	_ctx_enter_btn.custom_minimum_size = Vector2(0, 40)
+	_ctx_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_button(_ctx_enter_btn, GOLD_HEX, true, 14, 8)
+	_ctx_enter_btn.add_theme_color_override("font_color", INK_HEX)
+	_ctx_enter_btn.add_theme_stylebox_override("normal", LialoTheme.make_panel_style(GOLD_HEX, Color(1.0, 0.90, 0.55), 2, 8, 10, 6))
+	_ctx_enter_btn.add_theme_stylebox_override("hover", LialoTheme.make_panel_style(GOLD_HEX.lightened(0.12), Color(1.0, 0.96, 0.72), 2, 8, 10, 6))
+	_ctx_enter_btn.pressed.connect(func() -> void:
+		if not _current_enc_playable:
+			return
+		hide_contextual_encounter()
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(_era_id, _current_enc_idx)
+		else:
+			battle_requested.emit(_era_id, _current_stage_idx)
+	)
+	ctx_btns.add_child(_ctx_enter_btn)
+
+	_ctx_story_btn = Button.new()
+	_ctx_story_btn.text = "STORY"
+	_ctx_story_btn.custom_minimum_size = Vector2(96, 40)
+	LialoTheme.apply_button(_ctx_story_btn, GOLD_HEX, true, 13, 8)
+	_ctx_story_btn.pressed.connect(func() -> void:
+		hide_contextual_encounter()
+		story_replay_requested.emit(_era_id, _current_stage_idx)
+	)
+	ctx_btns.add_child(_ctx_story_btn)
+
 
 func _make_top_btn(btn_name: String, label_text: String, min_w: int, accent: Color) -> Button:
 	var btn := Button.new()
@@ -400,11 +499,32 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	_era_id = era_id.strip_edges().to_lower()
 	_prof = prof
 	_lang = lang if not lang.is_empty() else "en"
+	_minimal_mode = (_era_id == "antika")
 
-	var t_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
-	var region_title := LialoI18n.tr_field(t_dict, "en", "cs", _lang)
-	var era_date := CampaignNarrativeDirector.get_era_date_label(_era_id, _lang)
-	_title_lbl.text = "%s • %s" % [region_title, era_date] if not era_date.is_empty() else region_title
+	if _minimal_mode:
+		_title_lbl.text = LialoI18n.tr_text("Ancient Egypt", "Starověký Egypt", _lang)
+		_title_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
+		_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
+		_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.01, 0.90))
+		_title_lbl.add_theme_constant_override("shadow_offset_y", 2)
+		LialoTheme.apply_panel(_top_bar, Color(0.07, 0.05, 0.035, 0.80), GOLD_HEX, 1, 10, 14, 6)
+	else:
+		var t_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
+		var region_title := LialoI18n.tr_field(t_dict, "en", "cs", _lang)
+		var era_date := CampaignNarrativeDirector.get_era_date_label(_era_id, _lang)
+		_title_lbl.text = "%s • %s" % [region_title, era_date] if not era_date.is_empty() else region_title
+		_title_lbl.add_theme_font_override("font", LialoTheme.display_font())
+		LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
+
+	for w in [_gp_pill, _shop_btn, _contracts_btn, _event_btn, _codex_btn, _compass_btn, _encounter_card]:
+		if is_instance_valid(w):
+			w.visible = not _minimal_mode
+	if _minimal_mode and is_instance_valid(_contracts_drawer):
+		_contracts_drawer.visible = false
+	if is_instance_valid(_zoom_dock):
+		_zoom_dock.offset_left = 20.0 if _minimal_mode else 112.0
+		_zoom_dock.offset_right = 220.0 if _minimal_mode else 312.0
+	hide_contextual_encounter()
 
 	_back_btn.text = LialoI18n.tr_text("← GLOBE", "← GLÓBUS", _lang)
 	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", _lang)
@@ -413,6 +533,8 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", _lang)
 	_codex_btn.text = LialoI18n.tr_text("CODEX", "KODEX", _lang)
 	_story_btn.text = LialoI18n.tr_text("STORY", "PŘÍBĚH", _lang)
+	if is_instance_valid(_ctx_story_btn):
+		_ctx_story_btn.text = _story_btn.text
 
 	var gold := int(prof.get("gold", 0))
 	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, _era_id)
@@ -422,6 +544,7 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 		_compass_btn.tooltip_text = LialoI18n.tr_text("Reset 3D Camera", "Obnovit 3D kameru", _lang)
 
 	rebuild_contracts(_era_id, prof, _lang)
+	_sync_synergy_pill_visibility()
 	_apply_font_sizes()
 
 
@@ -478,6 +601,31 @@ func update_encounter_card(enc_data: Dictionary, is_playable: bool, is_completed
 		_enter_btn.text = LialoI18n.tr_text("REPLAY DUEL ›", "ZNOVU HRÁT ›", _lang)
 	else:
 		_enter_btn.text = LialoI18n.tr_text("ENTER DUEL ›", "VSTOUPIT DO DUELU ›", _lang)
+
+	if is_instance_valid(_context_intro_card):
+		_ctx_city_lbl.text = city
+		_ctx_badge_lbl.text = badge_txt
+		_ctx_badge_lbl.add_theme_color_override("font_color", badge_col)
+		_ctx_opp_lbl.text = "%s  •  %s" % [opp, status_tag]
+		_ctx_desc_lbl.text = "%s\n%s" % [whisper, rule_line] if not rule_line.is_empty() else whisper
+		_ctx_enter_btn.disabled = not is_playable
+		_ctx_enter_btn.text = _enter_btn.text
+
+
+func show_contextual_encounter(enc_data: Dictionary, is_playable: bool, is_completed: bool, narrative_whisper: String = "") -> void:
+	update_encounter_card(enc_data, is_playable, is_completed, narrative_whisper)
+	if is_instance_valid(_context_intro_card):
+		if not _context_intro_card.visible:
+			UiMotion.open_panel(_context_intro_card)
+
+
+func hide_contextual_encounter() -> void:
+	if is_instance_valid(_context_intro_card):
+		_context_intro_card.visible = false
+
+
+func is_contextual_encounter_open() -> bool:
+	return is_instance_valid(_context_intro_card) and _context_intro_card.visible
 
 
 func set_deck_synergy_summary(summary_text: String) -> void:
@@ -557,7 +705,8 @@ func set_large_text_mode(enabled: bool) -> void:
 func _apply_font_sizes() -> void:
 	var bump := 2 if _large_text else 0
 	if is_instance_valid(_title_lbl):
-		_title_lbl.add_theme_font_size_override("font_size", 17 + bump)
+		var base_t := 25 if _minimal_mode else 17
+		_title_lbl.add_theme_font_size_override("font_size", base_t + bump)
 	if is_instance_valid(_gold_prog_lbl):
 		_gold_prog_lbl.add_theme_font_size_override("font_size", 13 + bump)
 	for b in [_back_btn, _deck_btn, _shop_btn, _contracts_btn, _event_btn, _codex_btn]:
@@ -603,12 +752,15 @@ func _toggle_contracts_drawer() -> void:
 
 func _sync_synergy_pill_visibility() -> void:
 	if is_instance_valid(_synergy_pill):
+		if _minimal_mode:
+			_synergy_pill.visible = false
+			return
 		var drawer_open := is_instance_valid(_contracts_drawer) and _contracts_drawer.visible and not bool(_contracts_drawer.get_meta("_closing", false))
 		_synergy_pill.visible = (not _synergy_summary_cache.is_empty()) and not drawer_open
 
 
 func point_over_hud(global_pos: Vector2) -> bool:
-	for c in [_top_bar, _compass_btn, _zoom_dock, _encounter_card, _contracts_drawer]:
+	for c in [_top_bar, _compass_btn, _zoom_dock, _encounter_card, _contracts_drawer, _context_intro_card]:
 		if is_instance_valid(c) and (c as Control).visible and (c as Control).get_global_rect().has_point(global_pos):
 			return true
 	return false
@@ -621,6 +773,7 @@ func get_hud_rects() -> Dictionary:
 		"zoom_dock": _zoom_dock.get_global_rect() if is_instance_valid(_zoom_dock) else Rect2(),
 		"encounter_card": _encounter_card.get_global_rect() if is_instance_valid(_encounter_card) else Rect2(),
 		"contracts_drawer": _contracts_drawer.get_global_rect() if is_instance_valid(_contracts_drawer) else Rect2(),
+		"context_intro_card": _context_intro_card.get_global_rect() if is_instance_valid(_context_intro_card) else Rect2(),
 	}
 
 

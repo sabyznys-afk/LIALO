@@ -92,6 +92,15 @@ Searchable record of permanent creative, technical, and workflow decisions affec
 - **Affected Systems:** `tools/{generate_globe_cartography,generate_regional_env_textures,blender_build_campaign_env_kits,verify_campaign_visual_overhaul,capture_campaign_visual_overhaul_gpu}.*`, `scripts/world/{globe_space_environment,globe_travel_transition,campaign_route_network,world_resource_manager}.gd`, `scripts/ui/{global_world_globe_3d,regional_env_diorama_25d}.gd`, `shaders/{globe_earth,globe_clouds,globe_space_sky,globe_atmosphere,globe_aurora,campaign_terrain_3d}.gdshader`, `assets/maps/`, `assets/textures/regional_env/`, `assets/models/env_kits/`, `reports/CAMPAIGN_VISUAL_OVERHAUL_REPORT.md`.
 - **Status:** Accepted / Verified on `feat/campaign-visual-quality-overhaul`.
 
+### ADR-012 — Egypt Reference Campaign Minimalist HUD, Cinzel Typography, Non-Metallic Card Backs & Animated Encounter Calling Cards
+- **Date:** 2026-12-17 (`main` / `v0.5.0` Visual Renaissance)
+- **Decision:**
+  1. Establish **Ancient Egypt (`antika`)** as the minimalist HUD reference (`← GLOBE` top-left, `Ancient Egypt` in SIL OFL **Cinzel** `assets/fonts/LialoCampaignTitle.ttf` top-center, `DECK` top-right, bottom-left zoom dock; compass, top-bar shop/contracts/event/codex/status pills, synergy pill, and permanent bottom-right panel hidden).
+  2. Replace the permanent right-side encounter panel with a **Contextual Encounter Intro Card** triggered when selecting a stop; future iterations will upgrade this into a **short animated AI rival calling-card clip** (recorded here per Creative Director direction).
+  3. Standardize ordinary card backs (`card_back.png`, `deck_back_klasic.png`) on **Concept A: Antique Tooled Leather** with **zero metallic ornaments**, and redesign Power Cards (`v2`) with full-bleed edge-to-edge hand-colored rose-and-green-stem Renaissance woodcut borders, top-seal suit sign, and bottom dark-walnut points cartouche (no title ribbon).
+- **Affected Systems:** `scripts/ui/{lialo_theme,campaign_hud_common,regional_map_25d}.gd`, `assets/fonts/LialoCampaignTitle.ttf`, `assets/table/{card_back,deck_back_klasic}.png`, `tools/composite_power_card_art.py`.
+- **Status:** Accepted / Active.
+
 ---
 
 ## Template for New Decisions

@@ -38,6 +38,8 @@ uniform sampler2D krea_detail_normal_tex : hint_normal, filter_linear_mipmap_ani
 uniform float krea_normal_enabled = 0.0;
 uniform sampler2D krea_height_ao_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float krea_pom_enabled = 0.0;
+uniform sampler2D river_mask_tex : filter_linear_mipmap, repeat_enable;
+uniform float river_mask_enabled = 0.0;
 
 varying vec3 v_local_pos;
 varying vec3 v_geom_normal;
@@ -157,15 +159,15 @@ void fragment() {
 	vec4 tex_mask = textureGrad(mask_tex, frag_uv, uv_dx, uv_dy);
 	vec3 tex_norm = textureGrad(normal_tex, frag_uv, uv_dx, uv_dy).rgb;
 
-	// Zoom-invariant smooth cubic Signed Distance Field (SDF) 4K coastline cutout + ink contour
+	// Zoom-invariant smooth cubic Signed Distance Field (SDF) 4K coastline cutout + refined sepia shore contour
 	float sdf = sample_sdf_bicubic(frag_uv) - 0.5;
-	float fw = max(fwidth(sdf), 0.0065);
-	if (sdf < -0.085) {
+	float fw = max(fwidth(sdf), 0.0055);
+	if (sdf < -fw * 1.8) {
 		discard;
 	}
-	float land_mask = smoothstep(-fw * 0.70, fw * 0.70, sdf);
-	float coast_ink = (1.0 - smoothstep(fw * 0.35, fw * 1.45, abs(sdf))) * 0.82;
-	float shore_foam = smoothstep(-fw * 4.0, -fw * 0.25, sdf) * (1.0 - land_mask) * 0.18;
+	float land_mask = smoothstep(-fw * 0.65, fw * 0.65, sdf);
+	float coast_ink = (1.0 - smoothstep(fw * 0.25, fw * 1.15, abs(sdf))) * 0.44;
+	float shore_foam = smoothstep(-fw * 3.2, -fw * 0.25, sdf) * (1.0 - land_mask) * 0.16;
 
 	float elev = tex_mask.g;
 	float shelf = tex_mask.b;
@@ -179,8 +181,9 @@ void fragment() {
 	vec2 uv_pol = n.xz * 3.8 + vec2(0.5);
 
 	float w_pol = smoothstep(56.0, 72.0, abs(lat_deg));
+	float africa_sahara_zone = smoothstep(10.0, 18.0, lat_deg) * (1.0 - smoothstep(32.0, 38.0, lat_deg)) * smoothstep(-22.0, -12.0, lon_deg) * (1.0 - smoothstep(52.0, 62.0, lon_deg));
 	float w_mtn = smoothstep(0.22, 0.58, elev) * (1.0 - w_pol * 0.55);
-	float w_des = smoothstep(0.46, 0.16, moisture) * (1.0 - smoothstep(32.0, 48.0, abs(lat_deg))) * (1.0 - w_mtn * 0.65) * (1.0 - w_pol);
+	float w_des = clamp(max(smoothstep(0.48, 0.16, moisture), africa_sahara_zone * 0.92) * (1.0 - smoothstep(33.0, 48.0, abs(lat_deg))) * (1.0 - w_mtn * 0.65) * (1.0 - w_pol), 0.0, 1.0);
 	float w_for = max(0.0, 1.0 - w_pol - w_mtn - w_des);
 	float w_sum = max(0.001, w_pol + w_mtn + w_des + w_for);
 	vec3 h_weights = vec3(w_mtn + w_pol * 0.5, w_des, w_for + w_pol * 0.5) / w_sum;
@@ -248,11 +251,11 @@ void fragment() {
 		tex_norm = normalize(mix(n_base, normalize(n_base + n_krea * (0.90 + 0.25 * zoom_detail)), 0.78)) * 0.5 + vec3(0.5);
 	}
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), tex_norm, clamp(land_mask, 0.0, 1.0));
-	NORMAL_MAP_DEPTH = mix(0.10, normal_depth * (1.0 + 0.28 * zoom_detail), land_mask);
+	NORMAL_MAP_DEPTH = mix(0.10, normal_depth * (1.08 + 0.32 * zoom_detail), land_mask);
 
 	// Raking hillshade contrast from tangent normal X/Y (crisp orbital relief without muddy valleys)
 	vec2 slope_xy = (tex_norm.xy - vec2(0.5)) * 2.0;
-	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.55, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.50, 1.34);
+	float hill_shade = clamp(dot(normalize(vec3(slope_xy * 1.62, 1.0)), normalize(vec3(-0.55, 0.45, 0.72))), 0.48, 1.38);
 	float cliff_w = smoothstep(0.08, 0.32, 1.0 - clamp(dot(normalize(v_geom_normal), n), 0.0, 1.0));
 	float rock_strata = noise3_s(n * 210.0) * 0.65 + noise3_s(n * 480.0) * 0.35;
 
@@ -287,12 +290,13 @@ void fragment() {
 			vec3 k_des_zoom = textureGrad(krea_desert_tex, pom_uv_eq * 6.8, uv_eq_dx * 6.8, uv_eq_dy * 6.8).rgb;
 			k_des_raw = mix(k_des_raw, k_des_zoom, zoom_detail * 0.32);
 		}
-		// Luminous warm Saharan champagne-gold sand dunes + sphere-locked wind ridges (never static)
-		vec3 k_des = clamp(k_des_raw * vec3(1.32, 1.18, 0.82) + vec3(0.10, 0.06, 0.01), vec3(0.0), vec3(1.0));
+		// Luminous warm Saharan champagne-gold sand dunes + crisp wind ridges so Africa reads sandy
+		vec3 k_des = clamp(k_des_raw * vec3(1.44, 1.26, 0.86) + vec3(0.13, 0.09, 0.02), vec3(0.0), vec3(1.0));
 		float dune_warp = noise3_s(n * 32.0) * 3.1;
 		float dune_crest = 0.5 + 0.5 * sin(dot(n, vec3(120.0, 46.0, 82.0)) + dune_warp);
 		float dune_fine = 0.5 + 0.5 * sin(dot(n, vec3(280.0, -90.0, 195.0)) + dune_warp * 1.8);
-		k_des *= mix(0.90, 1.12, dune_crest * 0.72 + dune_fine * 0.28);
+		k_des *= mix(0.86, 1.15, dune_crest * 0.72 + dune_fine * 0.28);
+		k_des = mix(k_des, vec3(0.92, 0.77, 0.48), africa_sahara_zone * 0.22);
 		// Desert limestone/terracotta bedrock for arid mountain ridges (e.g. Sinai / Red Sea Hills)
 		vec3 k_des_ridge = vec3(0.64, 0.34, 0.21) * (0.72 + 0.50 * k_mtn_raw.r);
 		k_mtn = mix(k_mtn, k_des_ridge, smoothstep(0.25, 0.75, w_des) * 0.72);
@@ -366,6 +370,52 @@ void fragment() {
 	base_col = mix(base_col, vec3(0.22, 0.16, 0.10), coast_ink * 0.48);
 	base_col = mix(base_col, vec3(0.56, 0.86, 0.86), shore_foam);
 
+	// Real Carved Animated Rivers (valley slope carving, lush desert alluvial banks, real specular flowing water)
+	float river_water_w = 0.0;
+	if (river_mask_enabled > 0.5 && land_mask > 0.25) {
+		vec4 rm_c = textureGrad(river_mask_tex, frag_uv, uv_dx, uv_dy);
+		vec2 rm_step = vec2(1.0 / 2048.0, 1.0 / 1024.0);
+		float val_r = textureGrad(river_mask_tex, vec2(fract(frag_uv.x + rm_step.x), frag_uv.y), uv_dx, uv_dy).g;
+		float val_l = textureGrad(river_mask_tex, vec2(fract(frag_uv.x - rm_step.x), frag_uv.y), uv_dx, uv_dy).g;
+		float val_d = textureGrad(river_mask_tex, vec2(frag_uv.x, clamp(frag_uv.y + rm_step.y, 0.001, 0.999)), uv_dx, uv_dy).g;
+		float val_u = textureGrad(river_mask_tex, vec2(frag_uv.x, clamp(frag_uv.y - rm_step.y, 0.001, 0.999)), uv_dx, uv_dy).g;
+
+		float valley_w = smoothstep(0.08, 0.72, rm_c.g) * land_mask;
+		float river_edge = clamp(rm_c.r * 1.25, 0.0, 1.0);
+		river_water_w = smoothstep(0.16, 0.52, river_edge) * land_mask;
+
+		// Carve river valley walls into fragment normal map so rivers sit inside sunlit gullies
+		vec2 val_grad = vec2(val_l - val_r, val_u - val_d) * 3.8;
+		vec3 n_val = normalize(NORMAL_MAP * 2.0 - vec3(1.0) + vec3(val_grad, 0.0));
+		NORMAL_MAP = mix(NORMAL_MAP, n_val * 0.5 + vec3(0.5), clamp(valley_w * 0.85, 0.0, 0.85) * (1.0 - river_water_w));
+
+		// Lush verdant riverbank floodplains especially visible along the Nile in Africa
+		float bank_green = valley_w * (1.0 - river_water_w) * mix(0.24, 0.76, w_des);
+		base_col = mix(base_col, vec3(0.24, 0.50, 0.22), clamp(bank_green, 0.0, 0.78));
+
+		// Real flowing river water shader (directional flow along encoded BA tangent + sun shimmer)
+		if (river_water_w > 0.01) {
+			vec2 f_dir = rm_c.ba * 2.0 - vec2(1.0);
+			float f_len = length(f_dir);
+			vec2 flow_v = f_len > 0.05 ? (f_dir / f_len) : vec2(0.0, -1.0);
+			float flow_phase = dot(frag_uv * vec2(1800.0, 900.0), flow_v) - time_sec * 4.2;
+			float rip_a = sin(flow_phase + noise3_s(n * 420.0) * 3.5);
+			float rip_b = noise3_s(n * 680.0 - vec3(flow_v.x, 0.0, flow_v.y) * time_sec * 0.9);
+			float ndotv_r = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+			float fres_r = pow(1.0 - ndotv_r, 3.0);
+			vec3 r_deep = vec3(0.06, 0.34, 0.52);
+			vec3 r_shallow = vec3(0.14, 0.58, 0.66);
+			vec3 r_col = mix(r_shallow, r_deep, clamp(rm_c.r, 0.0, 1.0));
+			r_col *= (0.90 + 0.16 * rip_a * 0.5 + 0.14 * rip_b);
+			r_col = mix(r_col, vec3(0.46, 0.74, 0.92), fres_r * 0.42);
+			r_col += vec3(0.95, 0.88, 0.68) * smoothstep(0.65, 0.96, rip_b) * 0.16;
+			// Crisp carved bank shadow line separating terrain & real river water
+			float bank_line = smoothstep(0.10, 0.24, river_edge) * (1.0 - smoothstep(0.28, 0.48, river_edge));
+			base_col = mix(base_col, vec3(0.09, 0.12, 0.08), bank_line * 0.45 * land_mask);
+			base_col = mix(base_col, r_col, river_water_w);
+		}
+	}
+
 	// Synchronized dual-layer cloud shadow projection from globe_clouds.gdshader
 	float cl_shadow = 0.0;
 	if (krea_enabled > 0.5) {
@@ -398,8 +448,10 @@ void fragment() {
 	float shade_w = clamp(1.16 - hill_shade, 0.0, 1.0);
 	base_col = mix(base_col, vec3(0.08, 0.055, 0.035), hatch * land_mask * smoothstep(0.32, 0.84, elev) * (0.06 + 0.12 * shade_w));
 
-	// Razor-sharp SDF carved #120D08 ink coastline border (consistent screen width at every zoom)
-	base_col = mix(base_col, vec3(0.071, 0.051, 0.031), coast_ink);
+	// Warm sunlit sandy/limestone shore transition & crisp sepia ink coastline contour
+	float beach_band = smoothstep(0.0, 0.008, sdf) * (1.0 - smoothstep(0.008, 0.032, sdf)) * (1.0 - w_pol);
+	base_col = mix(base_col, vec3(0.84, 0.76, 0.58), beach_band * 0.28 * land_mask);
+	base_col = mix(base_col, vec3(0.11, 0.08, 0.05), coast_ink);
 
 	// Country ID LUT decoding, smooth anti-aliased sepia borders & antique-gold selection/hover highlights
 	if (country_lut_enabled > 0.5) {
@@ -423,9 +475,17 @@ void fragment() {
 
 		if (border_visibility > 0.005) {
 			float b_smooth = mix(mix(l00.b, l10.b, w_lut.x), mix(l01.b, l11.b, w_lut.x), w_lut.y);
-			float reg_atten = mix(1.0, 0.20, clamp(regional_blend, 0.0, 1.0));
-			float border_alpha = clamp(b_smooth * border_visibility * reg_atten * land_mask, 0.0, 0.85);
-			base_col = mix(base_col, vec3(0.14, 0.09, 0.05), border_alpha);
+			float id00b = floor(l00.r * 255.0 + 0.5) + floor(l00.g * 255.0 + 0.5) * 256.0;
+			float id10b = floor(l10.r * 255.0 + 0.5) + floor(l10.g * 255.0 + 0.5) * 256.0;
+			float id01b = floor(l01.r * 255.0 + 0.5) + floor(l01.g * 255.0 + 0.5) * 256.0;
+			float id11b = floor(l11.r * 255.0 + 0.5) + floor(l11.g * 255.0 + 0.5) * 256.0;
+			float id_edge = max(max(step(0.5, abs(id00b - id10b)), step(0.5, abs(id00b - id01b))), step(0.5, abs(id00b - id11b)));
+			float b_sharp = smoothstep(0.14, 0.48, max(b_smooth * 1.35, id_edge * 0.88));
+			float reg_atten = mix(1.0, 0.72, clamp(regional_blend, 0.0, 1.0));
+			float border_alpha = clamp(b_sharp * border_visibility * reg_atten * land_mask * (1.0 - river_water_w * 0.65), 0.0, 0.94);
+			float glow_band = clamp(smoothstep(0.04, 0.22, b_smooth) * (1.0 - b_sharp) * 0.35 * border_visibility * land_mask, 0.0, 0.30);
+			base_col = mix(base_col, vec3(0.92, 0.80, 0.54), glow_band);
+			base_col = mix(base_col, vec3(0.06, 0.04, 0.025), border_alpha);
 		}
 
 		if (selected_country_id > 0.5) {
@@ -477,29 +537,28 @@ void fragment() {
 	float grid_alpha = max(lat_grid, lon_grid) * 0.14 + eq_line * 0.24 + max(tropic_n, tropic_s) * 0.11 + sub_lat * 0.055 * zoom_detail;
 	base_col = mix(base_col, vec3(0.84, 0.66, 0.28), grid_alpha * (1.0 - land_mask * 0.65));
 
-	// Astrolabe brass/gold highlight pulse around selected era
+	// Subtle antique-gold astrolabe highlight around selected era (never blows out terrain texture)
 	if (highlight_strength > 0.001) {
 		float d_lon = wrap_lon_diff(lon_deg, highlight_uv.x * 360.0 - 180.0);
 		float d_lat = lat_deg - (90.0 - highlight_uv.y * 180.0);
 		float dist_deg = sqrt(d_lon * d_lon * cos(radians(lat_deg)) * cos(radians(lat_deg)) + d_lat * d_lat);
-		float pulse_r = 4.6 + 0.75 * sin(time_sec * 2.6);
-		float ring = 1.0 - smoothstep(0.0, 0.95, abs(dist_deg - pulse_r));
-		float outer_ring = 1.0 - smoothstep(0.0, 0.75, abs(dist_deg - 7.6));
-		float glow = exp(-dist_deg * 0.26);
-		base_col += vec3(0.96, 0.78, 0.32) * (ring * 0.56 + outer_ring * 0.24 + glow * 0.16) * highlight_strength;
+		float pulse_r = 4.2 + 0.45 * sin(time_sec * 2.2);
+		float ring = 1.0 - smoothstep(0.0, 0.70, abs(dist_deg - pulse_r));
+		float glow = exp(-dist_deg * 0.42);
+		base_col += vec3(0.92, 0.74, 0.34) * (ring * 0.16 + glow * 0.04) * highlight_strength;
 	}
 
-	// Sunlit day vs cosmic twilight separation modulated by subtle solar activity
+	// Sunlit day vs deep cosmic twilight separation modulated by subtle solar activity
 	float sun_ndotl = clamp(dot(n, normalize(sun_dir)), -1.0, 1.0);
-	float day_factor = smoothstep(-0.24, 0.48, sun_ndotl);
-	float twilight_band = exp(-pow(sun_ndotl * 4.2, 2.0));
-	vec3 twilight_tint = mix(vec3(0.56, 0.65, 0.84), vec3(1.0, 0.96, 0.89) * solar_pulse, day_factor);
-	base_col *= mix(0.62, 1.06, day_factor) * twilight_tint;
-	base_col += vec3(0.92, 0.52, 0.20) * twilight_band * 0.14;
+	float day_factor = smoothstep(-0.68, 0.36, sun_ndotl);
+	float twilight_band = exp(-pow((sun_ndotl + 0.16) * 3.8, 2.0));
+	vec3 twilight_tint = mix(vec3(0.46, 0.56, 0.78), vec3(1.02, 0.96, 0.88) * solar_pulse, day_factor);
+	base_col *= mix(0.42, 1.08, day_factor) * twilight_tint;
+	base_col += vec3(0.92, 0.50, 0.18) * twilight_band * 0.14;
 
 	ALBEDO = base_col;
-	ROUGHNESS = mix(0.46, 0.94, land_mask);
+	ROUGHNESS = mix(mix(0.46, 0.94, land_mask), 0.16, river_water_w);
 	METALLIC = 0.02;
-	SPECULAR = mix(0.22, 0.03, land_mask);
-	EMISSION = base_col * mix(0.11, 0.18, day_factor);
+	SPECULAR = mix(mix(0.22, 0.03, land_mask), 0.58, river_water_w);
+	EMISSION = base_col * mix(0.05, 0.13, day_factor);
 }
