@@ -85,9 +85,41 @@ TOOLS_SCHEMA = [
                     "subject": {"type": "string"},
                     "body_markdown": {"type": "string"},
                     "attachment_path": {"type": "string", "default": ""},
+                    "attachment_paths": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional list of file paths to attach",
+                    },
                     "to": {"type": "string", "default": ALLOWED_EMAIL_RECIPIENT},
                 },
                 "required": ["subject", "body_markdown"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_project_files",
+            "description": "List files in a directory inside D:\\downpour-godot (read-only).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "rel_dir": {"type": "string", "default": "docs"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_project_file",
+            "description": "Read a text/markdown/GDScript file inside D:\\downpour-godot (max 12000 chars).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "rel_path": {"type": "string"},
+                },
+                "required": ["rel_path"],
             },
         },
     },
@@ -151,9 +183,17 @@ def tool_send_email_to_owner(
     subject: str,
     body_markdown: str,
     attachment_path: str = "",
+    attachment_paths: list[str] | None = None,
     to: str = ALLOWED_EMAIL_RECIPIENT,
 ) -> str:
     target = _assert_allowed_recipient(to)
+    files: list[Path] = []
+    if attachment_path and Path(attachment_path).is_file():
+        files.append(Path(attachment_path))
+    for ap in (attachment_paths or []):
+        p = Path(ap)
+        if p.is_file() and p not in files:
+            files.append(p)
 
     # Mode 1: SMTP (100% standalone outside Antigravity using GMAIL_SENDER + GMAIL_APP_PASSWORD)
     smtp_user = os.environ.get("GMAIL_SENDER", "").strip()
@@ -164,13 +204,12 @@ def tool_send_email_to_owner(
         msg["To"] = target
         msg["Subject"] = subject
         msg.set_content(body_markdown)
-        if attachment_path and Path(attachment_path).is_file():
-            data = Path(attachment_path).read_bytes()
-            msg.add_attachment(data, maintype="application", subtype="octet-stream", filename=Path(attachment_path).name)
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as srv:
+        for fp in files:
+            msg.add_attachment(fp.read_bytes(), maintype="application", subtype="octet-stream", filename=fp.name)
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as srv:
             srv.login(smtp_user, smtp_pass)
             srv.send_message(msg)
-        return f"EMAIL_SENT_SMTP to={target} subject={subject}"
+        return f"EMAIL_SENT_SMTP to={target} subject={subject} attachments={len(files)}"
 
     # Mode 2: Antigravity Gmail CLI (uses connected arnostju@gmail.com sender, NEVER reads arnost.stew@gmail.com)
     gmail_bin = shutil.which("gmail")
@@ -181,10 +220,10 @@ def tool_send_email_to_owner(
         try:
             env = os.environ.copy()
             env.setdefault("AGY_ACCOUNT", "arnostju@gmail.com")
-            if attachment_path and Path(attachment_path).is_file():
+            if files:
                 cmd = [
                     gmail_bin, "mutate", "send-with-attachment",
-                    "--to", target, "--subject", subject, "--md", "--body-file", body_file, "--file", attachment_path,
+                    "--to", target, "--subject", subject, "--md", "--body-file", body_file, "--file", str(files[0]),
                 ]
             else:
                 cmd = [
@@ -204,6 +243,21 @@ def tool_send_email_to_owner(
     )
 
 
+def tool_list_project_files(rel_dir: str = "docs") -> str:
+    base = (REPO_ROOT / rel_dir).resolve()
+    if not str(base).startswith(str(REPO_ROOT.resolve())) or not base.exists():
+        return f"ERROR: Invalid directory {rel_dir}"
+    items = [str(p.relative_to(REPO_ROOT)) for p in sorted(base.rglob("*")) if p.is_file()][:120]
+    return "\n".join(items) if items else "(empty)"
+
+
+def tool_read_project_file(rel_path: str) -> str:
+    target = (REPO_ROOT / rel_path).resolve()
+    if not str(target).startswith(str(REPO_ROOT.resolve())) or not target.is_file():
+        return f"ERROR: File not found {rel_path}"
+    return target.read_text(encoding="utf-8", errors="replace")[:12000]
+
+
 def _dispatch_tool(name: str, args: dict) -> str:
     if name == "generate_wan_video":
         return tool_generate_wan_video(**args)
@@ -211,6 +265,10 @@ def _dispatch_tool(name: str, args: dict) -> str:
         return tool_run_git_command(**args)
     if name == "send_email_to_owner":
         return tool_send_email_to_owner(**args)
+    if name == "list_project_files":
+        return tool_list_project_files(**args)
+    if name == "read_project_file":
+        return tool_read_project_file(**args)
     return f"ERROR: Unknown tool {name}"
 
 
@@ -288,7 +346,8 @@ def run_self_test() -> int:
 
 def run_chat() -> int:
     print(f"=== Gemma 4 12B Local Agent Chat (Email locked to: {ALLOWED_EMAIL_RECIPIENT}) ===")
-    print("Napis zpravu a stiskni Enter. Pro ukonceni napis: exit / konec\n")
+    print("Napis zpravu a stiskni Enter. Pro viceradkovy prompt napis /paste, vloz text a ukonci radkem /end.")
+    print("Pro nacteni ze souboru napis @cesta\\k\\souboru.txt. Ukonceni: exit / konec\n")
     history: list[dict] = [
         {
             "role": "system",
@@ -310,23 +369,47 @@ def run_chat() -> int:
         if user_txt.lower() in {"exit", "quit", "konec", "q"}:
             print("Nashledanou.")
             return 0
-        reply = run_agent(user_txt, max_turns=6, messages=history)
+        if user_txt.lower() == "/paste":
+            print("(Vloz viceradkovy prompt a na novy radek napis /end)")
+            lines: list[str] = []
+            while True:
+                ln = input()
+                if ln.strip().lower() == "/end":
+                    break
+                lines.append(ln)
+            user_txt = "\n".join(lines).strip()
+            if not user_txt:
+                continue
+        elif user_txt.startswith("@"):
+            p = Path(user_txt[1:].strip().strip('"'))
+            if p.is_file():
+                user_txt = p.read_text(encoding="utf-8", errors="replace").strip()
+                print(f"(Nacteno {len(user_txt)} znaku z {p})")
+            else:
+                print(f"Soubor nenalezen: {p}")
+                continue
+        reply = run_agent(user_txt, max_turns=16, messages=history)
         print(f"\nGemma> {reply}\n")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Varianta B: Autonomous Gemma 4 12B Agent")
     ap.add_argument("goal", nargs="?", default="")
+    ap.add_argument("--prompt-file", default="", help="Read a long/multiline prompt from a UTF-8 text file")
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--chat", action="store_true", help="Start interactive CMD/terminal chat")
     args = ap.parse_args()
     if args.self_test:
         return run_self_test()
+    if args.prompt_file:
+        prompt_txt = Path(args.prompt_file).read_text(encoding="utf-8", errors="replace").strip()
+        print(run_agent(prompt_txt, max_turns=16))
+        return 0
     if args.chat:
         return run_chat()
     if not args.goal:
         return run_chat()
-    print(run_agent(args.goal))
+    print(run_agent(args.goal, max_turns=16))
     return 0
 
 
