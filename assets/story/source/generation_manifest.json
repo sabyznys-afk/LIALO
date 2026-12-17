@@ -152,20 +152,30 @@
       "scene_id": "COMIC_ERA1_INTRO",
       "panel": 6,
       "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p6.png",
-      "url": "https://app-uploads.krea.ai/public/03c8c3eb-acfc-45ca-9050-b3778771b61b-858524a41c9f7429e5458f3f942f50c3-image.png",
+      "url": "https://app-uploads.krea.ai/public/a74eb8bc-b066-42ab-8c6a-ae682f4785a1-bdc0a3c19da89dffc72b2fd0f45dbac7-image.png",
       "note": "Pharaoh Ramesses II limestone card table encounter",
       "previous_url": "https://app-uploads.krea.ai/public/927c4c49-ee4c-44a0-8e8c-0253fde2780b-da0c26deb23e890abe33c6a41f6a3827-image.png",
       "polished": true,
       "polish_reference_assets": [
         "gold_03"
       ],
-      "polish_note": "Anti-AI polish pass: anchored to gold_03 (gaunt stern Ramesses II, crossed leather chest harness, criss-cross bicep bands, bronze bracers); clean sphinx throne, scale & cards."
+      "polish_note": "Anti-AI polish pass: anchored to gold_03 (gaunt stern Ramesses II, crossed leather chest harness, criss-cross bicep bands, bronze bracers); clean sphinx throne, scale & cards.",
+      "previous_urls": [
+        "https://app-uploads.krea.ai/public/03c8c3eb-acfc-45ca-9050-b3778771b61b-858524a41c9f7429e5458f3f942f50c3-image.png"
+      ],
+      "redesign_version": "v2",
+      "redesign_reference_assets": [
+        "egypt_char_sheet_v2",
+        "traveler_sheet_v2",
+        "COMIC_PRAVEK_UA_INTRO_p4_refined"
+      ],
+      "redesign_note": "Art Direction Reset v2: canonical Ramesses II + Time-Displaced Traveler at limestone table with bronze balance scale & 4 aligned stone cards in sunlit airy Karnak hall."
     },
     {
       "scene_id": "COMIC_ERA1_WIN",
       "panel": 1,
       "source_path": "assets\\story\\source\\COMIC_ERA1_WIN\\p1.png",
-      "url": "https://app-uploads.krea.ai/public/754e966a-e73a-4c29-a859-98f21ea50dcc-b48b662b386b90cfb3bb5c2f99786838-image.png",
+      "url": "https://app-uploads.krea.ai/public/23b39d1f-d728-4e1f-961f-e001afa3eb8e-385ea885ec294e6f9d0daa73128fbf0b-image.png",
       "note": "Sun Scarab Seal splitting cleanly",
       "previous_url": "https://app-uploads.krea.ai/public/9af1bfce-63aa-4524-bdd3-9f46235fb8c4-d1e0bf50164bf1e33bd5ce22e7c90ee6-image.png",
       "polished": true,
@@ -173,7 +183,17 @@
         "gold_03",
         "ERA1_INTRO_p5"
       ],
-      "polish_note": "Anti-AI polish pass: anchored to gold_03 + ERA1_INTRO/p5; gaunt harnessed Ramesses II leaning over ornate circular winged Sun Scarab medallion splitting cleanly in two."
+      "polish_note": "Anti-AI polish pass: anchored to gold_03 + ERA1_INTRO/p5; gaunt harnessed Ramesses II leaning over ornate circular winged Sun Scarab medallion splitting cleanly in two.",
+      "previous_urls": [
+        "https://app-uploads.krea.ai/public/754e966a-e73a-4c29-a859-98f21ea50dcc-b48b662b386b90cfb3bb5c2f99786838-image.png"
+      ],
+      "redesign_version": "v2",
+      "redesign_reference_assets": [
+        "egypt_char_sheet_v2",
+        "COMIC_ERA1_INTRO_p5",
+        "COMIC_PRAVEK_UA_INTRO_p4_refined"
+      ],
+      "redesign_note": "Art Direction Reset v2: canonical Ramesses II watching ornate circular winged Sun Scarab medallion split cleanly atop sunlit altar table, framed above caption zone."
     },
     {
       "scene_id": "COMIC_ERA1_WIN",
@@ -230,6 +250,31 @@
       "source_path": "assets\\story\\source\\COMIC_ERA2_WIN\\p2.png",
       "url": "https://app-uploads.krea.ai/public/e60a0318-ef47-4179-9be1-4fb921785db2-8aa0474d83c3a51dc872a0802e6d442e-image.png",
       "note": "Roman road northward to rain-swept Gothic spires of Prague"
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "panel": 4,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p4.png",
+      "url": "https://app-uploads.krea.ai/public/32399cfb-6bfd-45f7-ac2c-e7f30926718e-6dc09be438d62190d1fe4d57370f7179-image.png",
+      "redesign_version": "v2",
+      "redesign_reference_assets": [
+        "egypt_char_sheet_v2",
+        "COMIC_PRAVEK_UA_INTRO_p4_refined"
+      ],
+      "redesign_note": "Art Direction Reset v2 (p4_alt_v2 selected over Stage 1 p4_redesign_v2): natural 3/4 turned pose, relaxed crook angle, 3 distinct Solar Scribes, sunlit Karnak colonnade, zero gold_03/X-harness/dark void."
     }
-  ]
+  ],
+  "canonical_references_v2": {
+    "style_reference": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_L0_bg.png",
+    "approved_gold_standard": [
+      "gold_01_earth_space.png"
+    ],
+    "retired_gold_standards": [
+      "gold_02_elder_bone_carver.png",
+      "gold_03_ramesses_bw.png",
+      "gold_04_caesar_bw.png"
+    ],
+    "egypt_char_sheet_v2": "https://app-uploads.krea.ai/public/f01e08c2-aac2-48b3-8135-43d364a023be-70db6725adf0b9ba21b1dad9fdb08bcb-image.png",
+    "traveler_sheet_v2": "https://app-uploads.krea.ai/public/88ba8b7c-e58a-4e1b-bf41-8d934882f637-9d43c2a450293a8dd39a527aa227b7b1-image.png"
+  }
 }
