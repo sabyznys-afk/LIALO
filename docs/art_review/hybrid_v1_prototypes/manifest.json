@@ -1,0 +1,98 @@
+[
+  {
+    "proto_id": "01_global_time_machine",
+    "prefix": "p1",
+    "title": "01 \u00b7 Global Opening \u2014 Time Machine Containment Failure",
+    "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\revisions\\g4_machine_failure_v2.png",
+    "accent_desc": "Icy cyan/turquoise temporal fracture & cold blue ring reflection + tiny amber crane beacon + monochrome smoke",
+    "base_bw_diff": 0.0,
+    "color_coverage_pct": 1.91,
+    "resolution": [
+      1600,
+      900
+    ],
+    "frame_count": 8,
+    "files": {
+      "base_bw": "01_global_time_machine/p1_base_bw.png",
+      "L2_fx_bw": "01_global_time_machine/p1_L2_fx_bw.png",
+      "L2_color_fx": "01_global_time_machine/p1_L2_color_fx.png",
+      "hybrid_composite": "01_global_time_machine/p1_hybrid_composite.png",
+      "reduced_motion": "01_global_time_machine/p1_reduced_motion.png",
+      "intensity_compare": "01_global_time_machine/p1_intensity_compare.png",
+      "anim_gif": "01_global_time_machine/p1_anim.gif",
+      "frames_dir": "01_global_time_machine/frames/"
+    }
+  },
+  {
+    "proto_id": "02_prehistory_ivory",
+    "prefix": "p2",
+    "title": "02 \u00b7 Prehistory Ukraine \u2014 Temporal Crystal in Mammoth Tusk",
+    "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\pravek\\p3_ivory_discovery.png",
+    "accent_desc": "Icy cyan/turquoise temporal shard embedded inside the cracked ivory + drifting cyan motes (hunters & snow 100% B&W)",
+    "base_bw_diff": 0.0,
+    "color_coverage_pct": 1.11,
+    "resolution": [
+      1600,
+      900
+    ],
+    "frame_count": 8,
+    "files": {
+      "base_bw": "02_prehistory_ivory/p2_base_bw.png",
+      "L2_fx_bw": "02_prehistory_ivory/p2_L2_fx_bw.png",
+      "L2_color_fx": "02_prehistory_ivory/p2_L2_color_fx.png",
+      "hybrid_composite": "02_prehistory_ivory/p2_hybrid_composite.png",
+      "reduced_motion": "02_prehistory_ivory/p2_reduced_motion.png",
+      "intensity_compare": "02_prehistory_ivory/p2_intensity_compare.png",
+      "anim_gif": "02_prehistory_ivory/p2_anim.gif",
+      "frames_dir": "02_prehistory_ivory/frames/"
+    }
+  },
+  {
+    "proto_id": "03_egypt_seal",
+    "prefix": "p3",
+    "title": "03 \u00b7 Ancient Egypt \u2014 Split Winged Sun Scarab Seal",
+    "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\egypt\\e6_egypt_seal_handoff.png",
+    "accent_desc": "Muted antique gold/amber strictly on the bronze Sun Scarab heirloom + soft glint sweep (Pharaoh & stone 100% B&W)",
+    "base_bw_diff": 0.0,
+    "color_coverage_pct": 3.6,
+    "resolution": [
+      1600,
+      900
+    ],
+    "frame_count": 8,
+    "files": {
+      "base_bw": "03_egypt_seal/p3_base_bw.png",
+      "L2_fx_bw": "03_egypt_seal/p3_L2_fx_bw.png",
+      "L2_color_fx": "03_egypt_seal/p3_L2_color_fx.png",
+      "hybrid_composite": "03_egypt_seal/p3_hybrid_composite.png",
+      "reduced_motion": "03_egypt_seal/p3_reduced_motion.png",
+      "intensity_compare": "03_egypt_seal/p3_intensity_compare.png",
+      "anim_gif": "03_egypt_seal/p3_anim.gif",
+      "frames_dir": "03_egypt_seal/frames/"
+    }
+  },
+  {
+    "proto_id": "04_rome_brazier",
+    "prefix": "p4",
+    "title": "04 \u00b7 Imperial Rome \u2014 Caesar Card Table Brazier & Distant Fires",
+    "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\rome\\r5_caesar_card_table.png",
+    "accent_desc": "Warm amber/orange iron brazier flame & tiny hillside embers + monochrome smoke wisps (cards, Caesar & marble 100% B&W)",
+    "base_bw_diff": 0.0,
+    "color_coverage_pct": 0.55,
+    "resolution": [
+      1600,
+      900
+    ],
+    "frame_count": 8,
+    "files": {
+      "base_bw": "04_rome_brazier/p4_base_bw.png",
+      "L2_fx_bw": "04_rome_brazier/p4_L2_fx_bw.png",
+      "L2_color_fx": "04_rome_brazier/p4_L2_color_fx.png",
+      "hybrid_composite": "04_rome_brazier/p4_hybrid_composite.png",
+      "reduced_motion": "04_rome_brazier/p4_reduced_motion.png",
+      "intensity_compare": "04_rome_brazier/p4_intensity_compare.png",
+      "anim_gif": "04_rome_brazier/p4_anim.gif",
+      "frames_dir": "04_rome_brazier/frames/"
+    }
+  }
+]

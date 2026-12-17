@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIALO — Hybrid Monochrome Motion Comic Prototypes</title>
+<style>
+  :root {
+    --bg: #11100e;
+    --panel: #181613;
+    --border: #332f28;
+    --text: #ece7dc;
+    --muted: #a69f92;
+    --cyan: #6ed0dc;
+    --gold: #d4ad58;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 24px 64px;
+    background: var(--bg); color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  header {
+    max-width: 1360px; margin: 0 auto 28px;
+    border-bottom: 1px solid var(--border); padding-bottom: 18px;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 0.4px; }
+  .lead { margin: 0 0 12px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .palette {
+    display: flex; flex-wrap: wrap; gap: 10px; font-family: system-ui, sans-serif; font-size: 12px;
+  }
+  .swatch {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--panel); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .global-bar {
+    max-width: 1360px; margin: 0 auto 22px; display: flex; gap: 10px; flex-wrap: wrap;
+    font-family: system-ui, sans-serif;
+  }
+  .proto-card {
+    max-width: 1360px; margin: 0 auto 30px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+  }
+  .proto-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .proto-head h2 { margin: 0 0 4px; font-size: 20px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; font-family: system-ui, sans-serif; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; font-family: system-ui, sans-serif; font-size: 12px; }
+  .badge { border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px; color: var(--muted); }
+  .badge.bw { color: #d8d5ce; }
+  .badge.cov { color: var(--cyan); border-color: #2f575d; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-family: system-ui, sans-serif; }
+  .btn {
+    background: #221f1a; color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.active { background: #20373c; border-color: var(--cyan); color: #d8f7fa; }
+  .stage {
+    position: relative; background: #090807; border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden; cursor: zoom-in;
+  }
+  .stage img { display: block; width: 100%; height: auto; max-height: 700px; object-fit: contain; }
+  .caption {
+    padding: 7px 12px; background: rgba(12,11,10,0.92); color: var(--muted);
+    font-family: system-ui, sans-serif; font-size: 12px; border-top: 1px solid var(--border);
+  }
+  .strip {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px;
+    font-family: system-ui, sans-serif;
+  }
+  .thumb {
+    background: #0d0c0a; border: 1px solid var(--border); border-radius: 6px;
+    overflow: hidden; cursor: pointer;
+  }
+  .thumb:hover { border-color: var(--gold); }
+  .thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+  .thumb span { display: block; padding: 5px 7px; font-size: 11px; color: var(--muted); text-align: center; }
+  #lightbox {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+    z-index: 9999; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 96vw; max-height: 86vh; border: 1px solid #444; }
+  #lightbox .lb-cap { margin-top: 10px; color: #ddd; font-family: system-ui, sans-serif; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LIALO — Hybrid Monochrome Motion Comic Prototypes (v1)</h1>
+  <p class="lead">
+    Pure black-and-white historical engraving bases (<code>R == G == B</code>, zero background color) brought to life
+    with restrained, ink-preserving selective color overlays. No production plates under <code>assets/story/comics/</code> were modified.
+    Click any image to view at full resolution.
+  </p>
+  <div class="palette">
+    <span class="swatch"><span class="dot" style="background:#44C8D6"></span>Temporal Energy / Crystals (<code>#44C8D6</code>)</span>
+    <span class="swatch"><span class="dot" style="background:#4480A8"></span>Time Machine Rim (<code>#4480A8</code>)</span>
+    <span class="swatch"><span class="dot" style="background:#E4802A"></span>Fire / Braziers / Beacons (<code>#E4802A</code>)</span>
+    <span class="swatch"><span class="dot" style="background:#C29848"></span>Historical Seals (<code>#C29848</code>)</span>
+    <span class="swatch"><span class="dot" style="background:#C3C3C3"></span>Smoke &amp; Atmosphere (Monochrome)</span>
+  </div>
+</header>
+
+<div class="global-bar">
+  <button class="btn" onclick="setAll('hybrid')">View All: Hybrid 65%</button>
+  <button class="btn" onclick="setAll('bw')">View All: Pure B&amp;W</button>
+  <button class="btn" onclick="setAll('anim')">View All: Animated GIF</button>
+  <button class="btn" onclick="setAll('rm')">View All: Reduced Motion</button>
+  <button class="btn" onclick="setAll('grid')">View All: Intensity Grid</button>
+</div>
+
+
+    <section class="proto-card" id="01_global_time_machine">
+      <div class="proto-head">
+        <div>
+          <h2>01 · Global Opening — Time Machine Containment Failure</h2>
+          <p class="sub">Icy cyan/turquoise temporal fracture & cold blue ring reflection + tiny amber crane beacon + monochrome smoke</p>
+        </div>
+        <div class="badges">
+          <span class="badge bw">Base B&amp;W diff: 0.000</span>
+          <span class="badge cov">Color area: 1.91%</span>
+          <span class="badge">8 frames</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn active" onclick="setView('01_global_time_machine', '01_global_time_machine/p1_hybrid_composite.png', 'Hybrid 65% (Balanced)')">Hybrid 65%</button>
+        <button class="btn" onclick="setView('01_global_time_machine', '01_global_time_machine/p1_base_bw.png', '0% Pure B&W Base')">Pure B&amp;W</button>
+        <button class="btn" onclick="setView('01_global_time_machine', '01_global_time_machine/p1_reduced_motion.png', 'Reduced Motion (Static 60%)')">Reduced Motion</button>
+        <button class="btn" onclick="setView('01_global_time_machine', '01_global_time_machine/p1_anim.gif', 'Animated Loop Preview (GIF)')">Animation Loop</button>
+        <button class="btn" onclick="setView('01_global_time_machine', '01_global_time_machine/p1_intensity_compare.png', 'Intensity Comparison (0% / 35% / 65% / 100%)')">Intensity Grid</button>
+      </div>
+
+      <div class="stage" onclick="openLightbox(document.getElementById('img-01_global_time_machine').src, '01 · Global Opening — Time Machine Containment Failure')">
+        <img id="img-01_global_time_machine" src="01_global_time_machine/p1_hybrid_composite.png" alt="01 · Global Opening — Time Machine Containment Failure">
+        <div class="caption" id="cap-01_global_time_machine">Hybrid 65% (Balanced) — Click image for full-resolution view</div>
+      </div>
+
+      <div class="strip">
+        <div class="thumb" onclick="openLightbox('01_global_time_machine/p1_base_bw.png', '01 · Global Opening — Time Machine Containment Failure · Pure B&W Base')">
+          <img src="01_global_time_machine/p1_base_bw.png" alt="Pure B&W Base">
+          <span>Pure B&amp;W Base</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('01_global_time_machine/p1_hybrid_composite.png', '01 · Global Opening — Time Machine Containment Failure · Hybrid 65%')">
+          <img src="01_global_time_machine/p1_hybrid_composite.png" alt="Hybrid 65%">
+          <span>Hybrid 65%</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('01_global_time_machine/p1_anim.gif', '01 · Global Opening — Time Machine Containment Failure · Animated Loop')">
+          <img src="01_global_time_machine/p1_anim.gif" alt="Animated Loop">
+          <span>Animation (GIF)</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('01_global_time_machine/p1_reduced_motion.png', '01 · Global Opening — Time Machine Containment Failure · Reduced Motion')">
+          <img src="01_global_time_machine/p1_reduced_motion.png" alt="Reduced Motion">
+          <span>Reduced Motion</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('01_global_time_machine/p1_intensity_compare.png', '01 · Global Opening — Time Machine Containment Failure · Intensity Comparison')">
+          <img src="01_global_time_machine/p1_intensity_compare.png" alt="Intensity Comparison">
+          <span>0 / 35 / 65 / 100%</span>
+        </div>
+      </div>
+    </section>
+    
+    <section class="proto-card" id="02_prehistory_ivory">
+      <div class="proto-head">
+        <div>
+          <h2>02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk</h2>
+          <p class="sub">Icy cyan/turquoise temporal shard embedded inside the cracked ivory + drifting cyan motes (hunters & snow 100% B&W)</p>
+        </div>
+        <div class="badges">
+          <span class="badge bw">Base B&amp;W diff: 0.000</span>
+          <span class="badge cov">Color area: 1.11%</span>
+          <span class="badge">8 frames</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn active" onclick="setView('02_prehistory_ivory', '02_prehistory_ivory/p2_hybrid_composite.png', 'Hybrid 65% (Balanced)')">Hybrid 65%</button>
+        <button class="btn" onclick="setView('02_prehistory_ivory', '02_prehistory_ivory/p2_base_bw.png', '0% Pure B&W Base')">Pure B&amp;W</button>
+        <button class="btn" onclick="setView('02_prehistory_ivory', '02_prehistory_ivory/p2_reduced_motion.png', 'Reduced Motion (Static 60%)')">Reduced Motion</button>
+        <button class="btn" onclick="setView('02_prehistory_ivory', '02_prehistory_ivory/p2_anim.gif', 'Animated Loop Preview (GIF)')">Animation Loop</button>
+        <button class="btn" onclick="setView('02_prehistory_ivory', '02_prehistory_ivory/p2_intensity_compare.png', 'Intensity Comparison (0% / 35% / 65% / 100%)')">Intensity Grid</button>
+      </div>
+
+      <div class="stage" onclick="openLightbox(document.getElementById('img-02_prehistory_ivory').src, '02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk')">
+        <img id="img-02_prehistory_ivory" src="02_prehistory_ivory/p2_hybrid_composite.png" alt="02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk">
+        <div class="caption" id="cap-02_prehistory_ivory">Hybrid 65% (Balanced) — Click image for full-resolution view</div>
+      </div>
+
+      <div class="strip">
+        <div class="thumb" onclick="openLightbox('02_prehistory_ivory/p2_base_bw.png', '02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk · Pure B&W Base')">
+          <img src="02_prehistory_ivory/p2_base_bw.png" alt="Pure B&W Base">
+          <span>Pure B&amp;W Base</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('02_prehistory_ivory/p2_hybrid_composite.png', '02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk · Hybrid 65%')">
+          <img src="02_prehistory_ivory/p2_hybrid_composite.png" alt="Hybrid 65%">
+          <span>Hybrid 65%</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('02_prehistory_ivory/p2_anim.gif', '02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk · Animated Loop')">
+          <img src="02_prehistory_ivory/p2_anim.gif" alt="Animated Loop">
+          <span>Animation (GIF)</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('02_prehistory_ivory/p2_reduced_motion.png', '02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk · Reduced Motion')">
+          <img src="02_prehistory_ivory/p2_reduced_motion.png" alt="Reduced Motion">
+          <span>Reduced Motion</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('02_prehistory_ivory/p2_intensity_compare.png', '02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk · Intensity Comparison')">
+          <img src="02_prehistory_ivory/p2_intensity_compare.png" alt="Intensity Comparison">
+          <span>0 / 35 / 65 / 100%</span>
+        </div>
+      </div>
+    </section>
+    
+    <section class="proto-card" id="03_egypt_seal">
+      <div class="proto-head">
+        <div>
+          <h2>03 · Ancient Egypt — Split Winged Sun Scarab Seal</h2>
+          <p class="sub">Muted antique gold/amber strictly on the bronze Sun Scarab heirloom + soft glint sweep (Pharaoh & stone 100% B&W)</p>
+        </div>
+        <div class="badges">
+          <span class="badge bw">Base B&amp;W diff: 0.000</span>
+          <span class="badge cov">Color area: 3.60%</span>
+          <span class="badge">8 frames</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn active" onclick="setView('03_egypt_seal', '03_egypt_seal/p3_hybrid_composite.png', 'Hybrid 65% (Balanced)')">Hybrid 65%</button>
+        <button class="btn" onclick="setView('03_egypt_seal', '03_egypt_seal/p3_base_bw.png', '0% Pure B&W Base')">Pure B&amp;W</button>
+        <button class="btn" onclick="setView('03_egypt_seal', '03_egypt_seal/p3_reduced_motion.png', 'Reduced Motion (Static 60%)')">Reduced Motion</button>
+        <button class="btn" onclick="setView('03_egypt_seal', '03_egypt_seal/p3_anim.gif', 'Animated Loop Preview (GIF)')">Animation Loop</button>
+        <button class="btn" onclick="setView('03_egypt_seal', '03_egypt_seal/p3_intensity_compare.png', 'Intensity Comparison (0% / 35% / 65% / 100%)')">Intensity Grid</button>
+      </div>
+
+      <div class="stage" onclick="openLightbox(document.getElementById('img-03_egypt_seal').src, '03 · Ancient Egypt — Split Winged Sun Scarab Seal')">
+        <img id="img-03_egypt_seal" src="03_egypt_seal/p3_hybrid_composite.png" alt="03 · Ancient Egypt — Split Winged Sun Scarab Seal">
+        <div class="caption" id="cap-03_egypt_seal">Hybrid 65% (Balanced) — Click image for full-resolution view</div>
+      </div>
+
+      <div class="strip">
+        <div class="thumb" onclick="openLightbox('03_egypt_seal/p3_base_bw.png', '03 · Ancient Egypt — Split Winged Sun Scarab Seal · Pure B&W Base')">
+          <img src="03_egypt_seal/p3_base_bw.png" alt="Pure B&W Base">
+          <span>Pure B&amp;W Base</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('03_egypt_seal/p3_hybrid_composite.png', '03 · Ancient Egypt — Split Winged Sun Scarab Seal · Hybrid 65%')">
+          <img src="03_egypt_seal/p3_hybrid_composite.png" alt="Hybrid 65%">
+          <span>Hybrid 65%</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('03_egypt_seal/p3_anim.gif', '03 · Ancient Egypt — Split Winged Sun Scarab Seal · Animated Loop')">
+          <img src="03_egypt_seal/p3_anim.gif" alt="Animated Loop">
+          <span>Animation (GIF)</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('03_egypt_seal/p3_reduced_motion.png', '03 · Ancient Egypt — Split Winged Sun Scarab Seal · Reduced Motion')">
+          <img src="03_egypt_seal/p3_reduced_motion.png" alt="Reduced Motion">
+          <span>Reduced Motion</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('03_egypt_seal/p3_intensity_compare.png', '03 · Ancient Egypt — Split Winged Sun Scarab Seal · Intensity Comparison')">
+          <img src="03_egypt_seal/p3_intensity_compare.png" alt="Intensity Comparison">
+          <span>0 / 35 / 65 / 100%</span>
+        </div>
+      </div>
+    </section>
+    
+    <section class="proto-card" id="04_rome_brazier">
+      <div class="proto-head">
+        <div>
+          <h2>04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires</h2>
+          <p class="sub">Warm amber/orange iron brazier flame & tiny hillside embers + monochrome smoke wisps (cards, Caesar & marble 100% B&W)</p>
+        </div>
+        <div class="badges">
+          <span class="badge bw">Base B&amp;W diff: 0.000</span>
+          <span class="badge cov">Color area: 0.55%</span>
+          <span class="badge">8 frames</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn active" onclick="setView('04_rome_brazier', '04_rome_brazier/p4_hybrid_composite.png', 'Hybrid 65% (Balanced)')">Hybrid 65%</button>
+        <button class="btn" onclick="setView('04_rome_brazier', '04_rome_brazier/p4_base_bw.png', '0% Pure B&W Base')">Pure B&amp;W</button>
+        <button class="btn" onclick="setView('04_rome_brazier', '04_rome_brazier/p4_reduced_motion.png', 'Reduced Motion (Static 60%)')">Reduced Motion</button>
+        <button class="btn" onclick="setView('04_rome_brazier', '04_rome_brazier/p4_anim.gif', 'Animated Loop Preview (GIF)')">Animation Loop</button>
+        <button class="btn" onclick="setView('04_rome_brazier', '04_rome_brazier/p4_intensity_compare.png', 'Intensity Comparison (0% / 35% / 65% / 100%)')">Intensity Grid</button>
+      </div>
+
+      <div class="stage" onclick="openLightbox(document.getElementById('img-04_rome_brazier').src, '04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires')">
+        <img id="img-04_rome_brazier" src="04_rome_brazier/p4_hybrid_composite.png" alt="04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires">
+        <div class="caption" id="cap-04_rome_brazier">Hybrid 65% (Balanced) — Click image for full-resolution view</div>
+      </div>
+
+      <div class="strip">
+        <div class="thumb" onclick="openLightbox('04_rome_brazier/p4_base_bw.png', '04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires · Pure B&W Base')">
+          <img src="04_rome_brazier/p4_base_bw.png" alt="Pure B&W Base">
+          <span>Pure B&amp;W Base</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('04_rome_brazier/p4_hybrid_composite.png', '04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires · Hybrid 65%')">
+          <img src="04_rome_brazier/p4_hybrid_composite.png" alt="Hybrid 65%">
+          <span>Hybrid 65%</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('04_rome_brazier/p4_anim.gif', '04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires · Animated Loop')">
+          <img src="04_rome_brazier/p4_anim.gif" alt="Animated Loop">
+          <span>Animation (GIF)</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('04_rome_brazier/p4_reduced_motion.png', '04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires · Reduced Motion')">
+          <img src="04_rome_brazier/p4_reduced_motion.png" alt="Reduced Motion">
+          <span>Reduced Motion</span>
+        </div>
+        <div class="thumb" onclick="openLightbox('04_rome_brazier/p4_intensity_compare.png', '04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires · Intensity Comparison')">
+          <img src="04_rome_brazier/p4_intensity_compare.png" alt="Intensity Comparison">
+          <span>0 / 35 / 65 / 100%</span>
+        </div>
+      </div>
+    </section>
+    
+
+<div id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lb-img" src="" alt="">
+  <div class="lb-cap" id="lb-cap"></div>
+</div>
+
+<script>
+const ITEMS = [{"proto_id": "01_global_time_machine", "prefix": "p1", "title": "01 \u00b7 Global Opening \u2014 Time Machine Containment Failure", "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\revisions\\g4_machine_failure_v2.png", "accent_desc": "Icy cyan/turquoise temporal fracture & cold blue ring reflection + tiny amber crane beacon + monochrome smoke", "base_bw_diff": 0.0, "color_coverage_pct": 1.91, "resolution": [1600, 900], "frame_count": 8, "files": {"base_bw": "01_global_time_machine/p1_base_bw.png", "L2_fx_bw": "01_global_time_machine/p1_L2_fx_bw.png", "L2_color_fx": "01_global_time_machine/p1_L2_color_fx.png", "hybrid_composite": "01_global_time_machine/p1_hybrid_composite.png", "reduced_motion": "01_global_time_machine/p1_reduced_motion.png", "intensity_compare": "01_global_time_machine/p1_intensity_compare.png", "anim_gif": "01_global_time_machine/p1_anim.gif", "frames_dir": "01_global_time_machine/frames/"}}, {"proto_id": "02_prehistory_ivory", "prefix": "p2", "title": "02 \u00b7 Prehistory Ukraine \u2014 Temporal Crystal in Mammoth Tusk", "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\pravek\\p3_ivory_discovery.png", "accent_desc": "Icy cyan/turquoise temporal shard embedded inside the cracked ivory + drifting cyan motes (hunters & snow 100% B&W)", "base_bw_diff": 0.0, "color_coverage_pct": 1.11, "resolution": [1600, 900], "frame_count": 8, "files": {"base_bw": "02_prehistory_ivory/p2_base_bw.png", "L2_fx_bw": "02_prehistory_ivory/p2_L2_fx_bw.png", "L2_color_fx": "02_prehistory_ivory/p2_L2_color_fx.png", "hybrid_composite": "02_prehistory_ivory/p2_hybrid_composite.png", "reduced_motion": "02_prehistory_ivory/p2_reduced_motion.png", "intensity_compare": "02_prehistory_ivory/p2_intensity_compare.png", "anim_gif": "02_prehistory_ivory/p2_anim.gif", "frames_dir": "02_prehistory_ivory/frames/"}}, {"proto_id": "03_egypt_seal", "prefix": "p3", "title": "03 \u00b7 Ancient Egypt \u2014 Split Winged Sun Scarab Seal", "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\egypt\\e6_egypt_seal_handoff.png", "accent_desc": "Muted antique gold/amber strictly on the bronze Sun Scarab heirloom + soft glint sweep (Pharaoh & stone 100% B&W)", "base_bw_diff": 0.0, "color_coverage_pct": 3.6, "resolution": [1600, 900], "frame_count": 8, "files": {"base_bw": "03_egypt_seal/p3_base_bw.png", "L2_fx_bw": "03_egypt_seal/p3_L2_fx_bw.png", "L2_color_fx": "03_egypt_seal/p3_L2_color_fx.png", "hybrid_composite": "03_egypt_seal/p3_hybrid_composite.png", "reduced_motion": "03_egypt_seal/p3_reduced_motion.png", "intensity_compare": "03_egypt_seal/p3_intensity_compare.png", "anim_gif": "03_egypt_seal/p3_anim.gif", "frames_dir": "03_egypt_seal/frames/"}}, {"proto_id": "04_rome_brazier", "prefix": "p4", "title": "04 \u00b7 Imperial Rome \u2014 Caesar Card Table Brazier & Distant Fires", "source_path": "D:\\downpour-godot\\assets\\story\\source\\color_v1_candidates\\rome\\r5_caesar_card_table.png", "accent_desc": "Warm amber/orange iron brazier flame & tiny hillside embers + monochrome smoke wisps (cards, Caesar & marble 100% B&W)", "base_bw_diff": 0.0, "color_coverage_pct": 0.55, "resolution": [1600, 900], "frame_count": 8, "files": {"base_bw": "04_rome_brazier/p4_base_bw.png", "L2_fx_bw": "04_rome_brazier/p4_L2_fx_bw.png", "L2_color_fx": "04_rome_brazier/p4_L2_color_fx.png", "hybrid_composite": "04_rome_brazier/p4_hybrid_composite.png", "reduced_motion": "04_rome_brazier/p4_reduced_motion.png", "intensity_compare": "04_rome_brazier/p4_intensity_compare.png", "anim_gif": "04_rome_brazier/p4_anim.gif", "frames_dir": "04_rome_brazier/frames/"}}];
+function setView(pid, src, label) {
+  const img = document.getElementById('img-' + pid);
+  const cap = document.getElementById('cap-' + pid);
+  img.src = src;
+  cap.textContent = label + ' — Click image for full-resolution view';
+  const card = document.getElementById(pid);
+  card.querySelectorAll('.controls .btn').forEach(b => b.classList.remove('active'));
+  card.querySelectorAll('.controls .btn').forEach(b => {
+    if (label.toLowerCase().includes(b.textContent.toLowerCase().split(' ')[0])) b.classList.add('active');
+  });
+}
+function setAll(mode) {
+  const map = {
+    hybrid: ['hybrid_composite', 'Hybrid 65% (Balanced)'],
+    bw: ['base_bw', '0% Pure B&W Base'],
+    anim: ['anim_gif', 'Animated Loop Preview (GIF)'],
+    rm: ['reduced_motion', 'Reduced Motion (Static 60%)'],
+    grid: ['intensity_compare', 'Intensity Comparison (0% / 35% / 65% / 100%)'],
+  };
+  const [key, lbl] = map[mode];
+  ITEMS.forEach(it => setView(it.proto_id, it.files[key], lbl));
+}
+function openLightbox(src, cap) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lb-cap').textContent = cap + ' (click anywhere to close)';
+  document.getElementById('lightbox').classList.add('open');
+}
+</script>
+</body>
+</html>
