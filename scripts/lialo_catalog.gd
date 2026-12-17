@@ -121,6 +121,7 @@ const STARTER_POWER_CARDS: Array[String] = ["SPEC_ORACLE", "SPEC_HEX"]
 const STARTER_RELICS: Array[String] = ["REL_GREED"]
 const STARTER_TABLE_RELICS: Array[String] = ["TRELIC_GOLD_SCALES"]
 const ERA_ORDER: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
+const DEMO_CAMPAIGN_ORDER: Array[String] = ["pravek_ua", "antika", "rim"]
 const CHAPTER_1_TIMELINE_ORDER: Array[String] = [
 	"pravek_ua", "antika", "rim", "vikings", "stredovek",
 	"inca", "objavy", "samurai", "pacific",
@@ -128,6 +129,11 @@ const CHAPTER_1_TIMELINE_ORDER: Array[String] = [
 ]
 
 const CAMPAIGN_UNLOCK_LADDER := {
+	"pravek_ua": [
+		{"power_cards": ["SPEC_SHIELD"], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_FORGEMASTER"], "table_relics": []},
+		{"power_cards": ["SPEC_VAMPIRE"], "relics": [], "table_relics": ["TRELIC_WAR_HORN"]},
+	],
 	"antika": [
 		{"power_cards": ["SPEC_SHIELD"], "relics": ["REL_FORGEMASTER"], "table_relics": []},
 		{"power_cards": [], "relics": ["REL_FANG"], "table_relics": ["TRELIC_WAR_HORN"]},
@@ -169,6 +175,7 @@ const DEFAULT_UNLOCKED_CARDS := [
 ]
 
 const ERA_BASE_TARGETS := {
+	"pravek_ua": 56,
 	"antika": 72,
 	"rim": 105,
 	"stredovek": 165,
@@ -177,6 +184,7 @@ const ERA_BASE_TARGETS := {
 }
 
 const CLASSIC_BASE_TARGETS := {
+	"pravek_ua": 72,
 	"antika": 92,
 	"rim": 135,
 	"stredovek": 215,
@@ -185,6 +193,7 @@ const CLASSIC_BASE_TARGETS := {
 }
 
 const CLASSIC_STAGE_MULTS := {
+	"pravek_ua": [0.74, 0.90, 1.08, 1.24],
 	"antika": [0.78, 0.94, 1.12, 1.35],
 	"rim": [0.80, 0.96, 1.14, 1.38],
 	"stredovek": [0.82, 0.98, 1.16, 1.40],
@@ -1534,6 +1543,16 @@ static func is_relic_unlocked(prof: Dictionary, rel_id: String) -> bool:
 static func is_table_relic_unlocked(prof: Dictionary, tid: String) -> bool:
 	var arr = prof.get("unlocked_table_relics", STARTER_TABLE_RELICS)
 	return (arr is Array) and (tid in arr)
+
+static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
+	var idx := DEMO_CAMPAIGN_ORDER.find(era_id)
+	if idx < 0:
+		return false
+	if idx == 0:
+		return true
+	var ec: Dictionary = prof.get("era_cleared", {})
+	var prev_id: String = DEMO_CAMPAIGN_ORDER[idx - 1]
+	return bool(ec.get(prev_id, false))
 
 static func is_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	var idx := ERA_ORDER.find(era_id)
