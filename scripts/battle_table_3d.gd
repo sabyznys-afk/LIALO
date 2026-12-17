@@ -1631,38 +1631,42 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.078, 0.060, 0.050)
 	env.fog_density = 0.010
+	# ACES tonemapping prevents harsh white clipping on table rim, cards, and illuminated opponent faces
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.00
+	env.tonemap_white = 6.0
 	gfx_env = env
 	gfx_env_node = env_node
 	env_node.environment = gfx_env if visible else null
 	add_child(env_node)
 	gfx_base_ambient_energy = env.ambient_light_energy
 
-	# Hlavná teplá lampa s Rembrandtovým uhlom nad stolom (jasné uhlové tiene a reliéf!)
+	# Hlavná teplá lampa s Rembrandtovým uhlom nad stolom (jasné uhlové tiene a reliéf bez bieleho prepalu!)
 	table_spot_light = SpotLight3D.new()
-	var spot_pos := Vector3(-0.42, 2.86, 0.34)
-	var spot_target := Vector3(0.06, 0.80, -0.06)
+	var spot_pos := Vector3(-0.46, 2.98, 0.36)
+	var spot_target := Vector3(0.06, 0.78, -0.08)
 	table_spot_light.transform = Transform3D(Basis.looking_at(spot_target - spot_pos, Vector3.UP), spot_pos)
-	table_spot_light.light_color = Color(1.0, 0.85, 0.60)
-	table_spot_light.light_energy = 2.95
-	gfx_base_spot_energy = 2.95
-	table_spot_light.spot_range = 6.8
-	table_spot_light.spot_angle = 44.0
-	table_spot_light.spot_angle_attenuation = 2.0
-	table_spot_light.spot_attenuation = 1.15
+	table_spot_light.light_color = Color(1.0, 0.86, 0.64)
+	table_spot_light.light_energy = 2.15
+	gfx_base_spot_energy = 2.15
+	table_spot_light.spot_range = 7.4
+	table_spot_light.spot_angle = 50.0
+	table_spot_light.spot_angle_attenuation = 1.65
+	table_spot_light.spot_attenuation = 1.08
 	table_spot_light.shadow_enabled = true
 	table_spot_light.shadow_bias = 0.008
 	table_spot_light.shadow_normal_bias = 0.05
-	table_spot_light.shadow_blur = 1.15
-	table_spot_light.shadow_opacity = 0.92
+	table_spot_light.shadow_blur = 1.25
+	table_spot_light.shadow_opacity = 0.88
 	add_child(table_spot_light)
 
 	# Podsvietenie rúk hráča — jemné teplé osvetlenie bez prepálenia kariet
 	player_hand_light = OmniLight3D.new()
 	player_hand_light.position = Vector3(0.0, 1.38, 1.22)
 	player_hand_light.light_color = Color(0.98, 0.90, 0.78)
-	player_hand_light.light_energy = 0.40
-	player_hand_light.omni_range = 1.80
-	player_hand_light.omni_attenuation = 1.8
+	player_hand_light.light_energy = 0.42
+	player_hand_light.omni_range = 2.00
+	player_hand_light.omni_attenuation = 1.65
 	add_child(player_hand_light)
 
 	# Dedicated rim backlight behind the Boss Silhouette — tinted per historical epoch
@@ -1670,9 +1674,9 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	boss_rim_light.position = Vector3(0.0, 1.88, -2.36)
 	boss_rim_light.rotation_degrees = Vector3(-28.0, 0.0, 0.0)
 	boss_rim_light.light_color = Color(1.0, 0.66, 0.24)
-	boss_rim_light.light_energy = 1.45
-	boss_rim_light.spot_range = 3.4
-	boss_rim_light.spot_angle = 40.0
+	boss_rim_light.light_energy = 1.15
+	boss_rim_light.spot_range = 3.6
+	boss_rim_light.spot_angle = 42.0
 	add_child(boss_rim_light)
 
 	# Dedicated atmospheric Buckshot item-review spotlight over active player's tabletop props
@@ -2410,6 +2414,8 @@ func _build_opponent_silhouette_for_era(era_id: String) -> void:
 	# Configure Epoch Rim Color & Backlight SpotLight (intensified for Campaign Bosses!)
 	var rim_col := Color(1.0, 0.66, 0.22)
 	match era_id:
+		"pravek_ua":
+			rim_col = Color(0.92, 0.72, 0.42)
 		"antika":
 			rim_col = Color(1.0, 0.80, 0.24)
 		"rim":
@@ -2423,7 +2429,7 @@ func _build_opponent_silhouette_for_era(era_id: String) -> void:
 	var v_tier := _get_opponent_visual_tier()
 	if is_instance_valid(boss_rim_light):
 		boss_rim_light.light_color = rim_col
-		boss_rim_light.light_energy = 1.85 if v_tier >= 2 else (1.45 if v_tier == 1 else 1.15)
+		boss_rim_light.light_energy = 1.38 if v_tier >= 2 else (1.18 if v_tier == 1 else 0.98)
 	_build_detailed_opponent_character(era_id, rim_col)
 	_spawn_boss_epoch_particles(era_id, rim_col)
 	_ensure_boss_stone_plaque_3d()
@@ -4235,7 +4241,9 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 	exterior_lightning_meshes.clear()
 
 	# 4 grafické výhľady z okien podľa éry: Hory & Slnko, Hviezdna noc, Veľký Mesiac, Búrka s bleskami
-	if era_id == "antika":
+	if era_id == "pravek_ua":
+		exterior_vista_theme = "full_moon"
+	elif era_id == "antika":
 		exterior_vista_theme = "sun_mountains"
 	elif era_id == "rim":
 		exterior_vista_theme = "starry_night"
@@ -7525,8 +7533,11 @@ func _hide_non_boss_headgear_meshes(head_piv: Node3D) -> void:
 			(ch as Node3D).visible = false
 
 func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personality: String = "") -> String:
-	var explicit_25d := str(active_stage_data.get("char_25d_id", "")).strip_edges()
-	if explicit_25d != "" and ResourceLoader.exists("res://assets/characters/25d_multi/%s/L1_torso.png" % explicit_25d):
+	var explicit_25d := str(active_stage_data.get("char_25d_id", "")).strip_edges().to_lower()
+	if explicit_25d != "" and (
+		CharacterRig3D.CHARACTER_3D_PROFILES.has(explicit_25d)
+		or ResourceLoader.exists("res://assets/characters/25d_multi/%s/L1_torso.png" % explicit_25d)
+	):
 		return explicit_25d
 	match npc_personality:
 		"UNNAMED_SCRIBE": return "exp_unnamed_scribe"
@@ -7539,6 +7550,9 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personali
 		"ALCHEMIST_SAVANT": return "exp_zdislava"
 	var e := era_id.to_lower()
 	match e:
+		"pravek_ua":
+			if tier >= 3: return "prv_elder_bone_carver"
+			return "prv_young_spear_bearer" if tier == 1 else "prv_steppe_scout"
 		"antika":
 			if tier >= 3: return "antika_ramesses"
 			if tier == 2: return "antika_hypatia"
@@ -7892,8 +7906,9 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	else:
 		rim_col = prof.get("rim", rim_col)
 
-	opp_key_light.light_color = Color(0.82, 0.92, 0.96) if char_id == "theodoric" else Color(1.0, 0.84, 0.64)
-	opp_key_light.light_energy = 0.22 if char_id == "theodoric" else (0.28 if is_boss else 0.24)
+	opp_key_light.light_color = Color(0.82, 0.92, 0.96) if char_id == "theodoric" else Color(1.0, 0.88, 0.72)
+	opp_key_light.light_energy = 0.24 if char_id == "theodoric" else (0.38 if is_boss else 0.34)
+	opp_key_light.omni_range = 2.05
 	# Silhouette rim illumination is handled by boss_rim_light behind the opponent to stay <= 8 GL Compatibility single-pass lights.
 	if is_instance_valid(boss_rim_light):
 		boss_rim_light.light_color = rim_col
@@ -7994,8 +8009,9 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			opp_25d_mat = opp_25d_mats[0]
 			theodoric_25d_mat = opp_25d_mats[0]
 	else:
-		# True-3D Sculpted Era Opponent / Boss Rig with Woodcut & Gouache Shader + Variant Accessories / Boss Regalia
+		# True-3D Sculpted Era / Character Opponent / Boss Rig
 		var era_opp_map := {
+			"pravek_ua": "res://assets/models/opponents/prv_steppe_scout.glb",
 			"antika": "res://assets/models/opponents/opp_antika.glb",
 			"rim": "res://assets/models/opponents/opp_rim.glb",
 			"stredovek": "res://assets/models/opponents/opp_stredovek.glb",
@@ -8003,7 +8019,9 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			"prohibicia": "res://assets/models/opponents/opp_prohibicia.glb",
 		}
 		var resolved_era := e if era_opp_map.has(e) else "stredovek"
-		var era_opp_glb := _load_glb_model(str(era_opp_map[resolved_era]), true)
+		var explicit_model_glb := str(prof.get("model_glb", ""))
+		var target_opp_path := explicit_model_glb if (explicit_model_glb != "" and (ResourceLoader.exists(explicit_model_glb) or FileAccess.file_exists(explicit_model_glb))) else str(era_opp_map[resolved_era])
+		var era_opp_glb := _load_glb_model(target_opp_path, true)
 		if era_opp_glb != null:
 			_has_sculpted_opp_glb = true
 			_opp_rig_has_own_hands = true
@@ -8015,6 +8033,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			era_opp_glb.position = Vector3(0.0, float(prof.get("y_off", 0.04)), 0.04)
 			era_opp_glb.scale = Vector3.ONE * float(prof.get("scale", 1.18))
 			opp_silhouette_root.add_child(era_opp_glb)
+			era_opp_glb.set_meta("resolved_model_glb", target_opp_path)
 
 			opp_torso_node = era_opp_glb.find_child("TorsoPivot", true, false) as Node3D
 			opp_head_node = era_opp_glb.find_child("HeadPivot", true, false) as Node3D
@@ -8029,12 +8048,16 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 				opp_eye_nodes.append(eye_r)
 				boss_eye_right = eye_r
 
-			# Tier & Boss mesh visibility cleanup before attaching crowns / tier accessories
-			if is_boss and is_instance_valid(opp_head_node):
-				_hide_non_boss_headgear_meshes(opp_head_node)
-			CharacterRig3D.apply_character_mesh_visibility(era_opp_glb, char_id)
+			var has_own_boss := bool(prof.get("has_own_boss_regalia", false))
+			var preserve_pbr := bool(prof.get("preserve_pbr_textures", false))
 
-			if is_boss and is_instance_valid(opp_head_node):
+			# Tier & Boss mesh visibility cleanup before attaching crowns / tier accessories
+			if is_boss and not has_own_boss and is_instance_valid(opp_head_node):
+				_hide_non_boss_headgear_meshes(opp_head_node)
+			if not preserve_pbr:
+				CharacterRig3D.apply_character_mesh_visibility(era_opp_glb, char_id)
+
+			if is_boss and not has_own_boss and is_instance_valid(opp_head_node):
 				var head_reg_map := {
 					"stredovek": "res://assets/models/boss_charles_iv.glb",
 					"antika": "res://assets/models/boss_ramesses.glb",
@@ -8047,13 +8070,33 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 					if bh_glb:
 						bh_glb.name = "BossHeadRegaliaGLB"
 						opp_head_node.add_child(bh_glb)
-			else:
+			elif not has_own_boss and not preserve_pbr:
 				CharacterRig3D.attach_variant_accessory(era_opp_glb, char_id, Callable(self, "_load_glb_model"), rim_col, opp_25d_mats)
 
-			# Apply unified True-3D woodcut crosshatching & per-character gouache palette across entire character
-			CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, char_id, rim_col, opp_25d_mats)
-			if not opp_25d_mats.is_empty():
-				opp_25d_mat = opp_25d_mats[0]
+			if preserve_pbr:
+				# Preserve genuine UV-mapped / hand-painted PBR character textures with grounded roughness
+				var pbr_stack: Array[Node] = [era_opp_glb]
+				while not pbr_stack.is_empty():
+					var cur_n: Node = pbr_stack.pop_back()
+					if cur_n is MeshInstance3D:
+						var pmi := cur_n as MeshInstance3D
+						if pmi.mesh != null:
+							for si in range(pmi.mesh.get_surface_count()):
+								var sm := pmi.get_surface_override_material(si)
+								if sm == null:
+									sm = pmi.mesh.surface_get_material(si)
+								if sm is BaseMaterial3D:
+									var bm := (sm as BaseMaterial3D).duplicate() as BaseMaterial3D
+									bm.roughness = maxf(bm.roughness, 0.72)
+									bm.metallic = minf(bm.metallic, 0.25)
+									pmi.set_surface_override_material(si, bm)
+					for ch in cur_n.get_children():
+						pbr_stack.append(ch)
+			else:
+				# Apply unified True-3D woodcut crosshatching & per-character gouache palette across entire character
+				CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, char_id, rim_col, opp_25d_mats)
+				if not opp_25d_mats.is_empty():
+					opp_25d_mat = opp_25d_mats[0]
 		else:
 			# Graceful fallback if an era GLB is unavailable
 			var fallback_mat := Toon.pbr(Color(0.22, 0.14, 0.14), "", 0.72, 0.08)

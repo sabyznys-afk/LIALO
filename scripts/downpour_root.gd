@@ -19,6 +19,7 @@ const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen
 const SceneLoadingCoordinatorScript := preload("res://scripts/core/scene_loading_coordinator.gd")
 const WorldResourceManagerScript := preload("res://scripts/world/world_resource_manager.gd")
 const CharacterRenaissanceRigScript := preload("res://scripts/battle/character_renaissance_rig.gd")
+const CharacterRig3DScript := preload("res://scripts/battle/character_rig_3d.gd")
 const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
@@ -119,6 +120,7 @@ var story_dev_layer: CanvasLayer
 var story_dev_tool: Control
 var comic_layer: CanvasLayer
 var comic_player: ComicCutscenePlayerScript
+var _campaign_entry_in_progress: bool = false
 var _pending_win_comic_id: String = ""
 var _pending_interlude_era_id: String = ""
 var story_interlude_modal: StoryInterludeModalScript = null
@@ -1413,19 +1415,7 @@ func _ready() -> void:
 	transition_curtain.visible = false
 	ui_layer.add_child(transition_curtain)
 
-	comic_layer = CanvasLayer.new()
-	comic_layer.layer = 28
-	comic_layer.visible = COMICS_ENABLED
-	add_child(comic_layer)
-	comic_player = ComicCutscenePlayerScript.new()
-	comic_player.visible = false
-	comic_layer.add_child(comic_player)
-	comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
-	comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
-	comic_player.scene_finished.connect(func(_sid: String):
-		if is_instance_valid(world_3d_root):
-			world_3d_root.visible = (current_screen == ScreenState.WORLD_3D)
-	)
+	_ensure_comic_player()
 
 	_apply_audio_state()
 	if "--globe" in OS.get_cmdline_user_args() or "--globe" in OS.get_cmdline_args():
@@ -1871,10 +1861,7 @@ func _switch_to(next_state: ScreenState) -> void:
 	if in_map:
 		var cws := _ensure_campaign_world_system()
 		cws.open_globe(run_profile, str(game_options.get("language", "en")), selected_era_idx)
-		_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
-			if current_screen == ScreenState.WORLD_3D:
-				_play_bgm("map", false)
-		)
+		_play_bgm("map", false)
 	elif is_instance_valid(_campaign_world_system_inst):
 		_campaign_world_system_inst.close_globe()
 		if not in_region:
@@ -2365,6 +2352,10 @@ func _collect_battle_preload_paths(era_id: String, enc_idx: int, char_id: String
 		var enc := CampaignEncounterAtlas.get_encounter(clean_era, enc_idx)
 		resolved_char = String(enc.get("char_25d_id", enc.get("char_id", ""))).to_lower()
 	if resolved_char != "":
+		var char_prof := CharacterRig3DScript.get_profile(resolved_char)
+		var explicit_glb := str(char_prof.get("model_glb", ""))
+		if explicit_glb != "" and ResourceLoader.exists(explicit_glb) and not (explicit_glb in paths):
+			paths.append(explicit_glb)
 		var base_dir := "res://assets/characters/25d_multi/%s/" % resolved_char
 		for fname_v in ["L1_torso.png", "L2_head.png", "L3_prop.png", "glow.png"]:
 			var fp: String = base_dir + String(fname_v)
@@ -2562,6 +2553,78 @@ func _set_comic_music_muted(muted: bool) -> void:
 	_sync_music_pause_state()
 
 
+func _ensure_comic_player() -> ComicCutscenePlayerScript:
+	if not is_instance_valid(comic_layer):
+		comic_layer = CanvasLayer.new()
+		comic_layer.layer = 28
+		comic_layer.visible = COMICS_ENABLED
+		add_child(comic_layer)
+	else:
+		comic_layer.visible = COMICS_ENABLED
+	if not is_instance_valid(comic_player):
+		comic_player = ComicCutscenePlayerScript.new()
+		if comic_player == null:
+			push_error("LIALO Comic Error: failed to instantiate ComicCutscenePlayerScript.")
+			return null
+		comic_player.visible = false
+		comic_layer.add_child(comic_player)
+		comic_player.sfx_requested.connect(func(sk: String): _play_sfx(sk))
+		comic_player.comic_music_mute_requested.connect(_set_comic_music_muted)
+		comic_player.scene_finished.connect(func(_sid: String):
+			if is_instance_valid(world_3d_root):
+				world_3d_root.visible = (current_screen == ScreenState.WORLD_3D)
+		)
+	return comic_player
+
+
+## Centralized, single entry point for every explicit Campaign launch from the lobby.
+## Always plays the finished Global Opening Comic even if `seen_comics` already records it,
+## prevents duplicate triggers, keeps viewing history updated, and safely falls back to the globe.
+func start_campaign_entry_flow() -> void:
+	if _campaign_entry_in_progress:
+		return
+	_campaign_entry_in_progress = true
+	var is_headless_run := (DisplayServer.get_name() == "headless")
+	var scene_id := StoryData.GLOBAL_OPENING_COMIC_ID
+	if not COMICS_ENABLED or is_headless_run:
+		_campaign_entry_in_progress = false
+		_enter_campaign_world_map()
+		return
+	if scene_id == "" or not ComicCutscenePlayerScript.is_finished_demo_comic(scene_id):
+		push_error("LIALO Campaign Entry: opening comic '%s' is empty or not marked finished demo comic." % scene_id)
+		_campaign_entry_in_progress = false
+		_enter_campaign_world_map()
+		return
+	var scene_data: Dictionary = StoryData.get_comic_scene(scene_id)
+	if scene_data.is_empty():
+		push_error("LIALO Campaign Entry: opening comic scene data '%s' is missing or empty." % scene_id)
+		_campaign_entry_in_progress = false
+		_enter_campaign_world_map()
+		return
+	var cp := _ensure_comic_player()
+	if not is_instance_valid(cp):
+		push_error("LIALO Campaign Entry: comic_player could not be initialized; falling back to globe.")
+		_campaign_entry_in_progress = false
+		_enter_campaign_world_map()
+		return
+	if is_instance_valid(comic_layer):
+		comic_layer.visible = true
+	# Record viewing history for the archive WITHOUT blocking replay on explicit CAMPAIGN launch
+	Catalog.mark_comic_seen(run_profile, scene_id)
+	Catalog.save_profile(run_profile)
+	var conn_arr: Array[Callable] = []
+	var handler := func(_sid: String):
+		if is_instance_valid(cp) and not conn_arr.is_empty() and cp.scene_finished.is_connected(conn_arr[0]):
+			cp.scene_finished.disconnect(conn_arr[0])
+		_campaign_entry_in_progress = false
+		_enter_campaign_world_map()
+	conn_arr.append(handler)
+	cp.scene_finished.connect(handler)
+	if is_instance_valid(world_3d_root):
+		world_3d_root.visible = false
+	cp.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
+
+
 func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), force_replay: bool = false) -> void:
 	if not COMICS_ENABLED or scene_id == "":
 		if on_done.is_valid():
@@ -2576,7 +2639,19 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 		if on_done.is_valid():
 			on_done.call()
 		return
-	if (not force_replay and Catalog.has_seen_comic(run_profile, scene_id)) or not is_instance_valid(comic_player):
+	if not force_replay and Catalog.has_seen_comic(run_profile, scene_id):
+		if on_done.is_valid():
+			on_done.call()
+		return
+	var cp := _ensure_comic_player()
+	if not is_instance_valid(cp):
+		push_error("LIALO Comic Error: comic_player missing when trying to play '%s'." % scene_id)
+		if on_done.is_valid():
+			on_done.call()
+		return
+	var scene_data: Dictionary = StoryData.get_comic_scene(scene_id)
+	if scene_data.is_empty():
+		push_error("LIALO Comic Error: scene '%s' not found in StoryData." % scene_id)
 		if on_done.is_valid():
 			on_done.call()
 		return
@@ -2585,16 +2660,16 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 	var cb := [on_done]
 	var conn_arr: Array[Callable] = []
 	var handler := func(_sid: String):
-		if not conn_arr.is_empty() and comic_player.scene_finished.is_connected(conn_arr[0]):
-			comic_player.scene_finished.disconnect(conn_arr[0])
+		if is_instance_valid(cp) and not conn_arr.is_empty() and cp.scene_finished.is_connected(conn_arr[0]):
+			cp.scene_finished.disconnect(conn_arr[0])
 		var fn: Callable = cb[0]
 		if fn.is_valid():
 			fn.call()
 	conn_arr.append(handler)
-	comic_player.scene_finished.connect(handler)
+	cp.scene_finished.connect(handler)
 	if is_instance_valid(world_3d_root):
 		world_3d_root.visible = false
-	comic_player.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
+	cp.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
 
 
 func _maybe_open_pending_interlude(on_done: Callable = Callable()) -> void:
@@ -3801,11 +3876,7 @@ func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
 			Catalog.save_profile(run_profile)
 			if _pending_campaign_after_academy:
 				_pending_campaign_after_academy = false
-				_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
-					_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-						_enter_campaign_world_map()
-					)
-				)
+				start_campaign_entry_flow()
 		)
 		_tutorial_academy_modal.closed.connect(func():
 			_pending_campaign_after_academy = false
@@ -5142,9 +5213,7 @@ func _populate_menu_signs() -> void:
 		true,
 		func():
 			_play_sfx("ui_click")
-			_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
-				_enter_campaign_world_map()
-			),
+			start_campaign_entry_flow(),
 		true
 	))
 

@@ -60,6 +60,7 @@ static func populate_era_ecosystem(
 	var veg_scale_range: Vector2 = opts.get("veg_scale", Vector2(0.55, 0.95))
 	var bldg_scale_range: Vector2 = opts.get("bldg_scale", Vector2(0.58, 0.78))
 	var border_ring := bool(opts.get("woodland_border", false))
+	var desert_riparian := bool(opts.get("desert_riparian_only", false))
 
 	var is_clear := func(x: float, z: float, extra_lm: float = 0.0) -> bool:
 		for p in landmark_pts:
@@ -99,6 +100,15 @@ static func populate_era_ecosystem(
 				var wx := float(water_center_x.call(z))
 				var bank_side := -1.0 if rng.randf() < 0.5 else 1.0
 				x = wx + bank_side * rng.randf_range(river_pad + 0.15, river_pad + 5.8)
+				if x < bounds.position.x or x > bounds.end.x:
+					continue
+			elif desert_riparian and water_center_x.is_valid():
+				# Ancient Egypt: sycamore clusters near fertile Nile banks; acacia/tamarisk stay sparse near valley fringe
+				var is_riparian_tree := ("sycamore" in tpath)
+				var wx_d := float(water_center_x.call(z))
+				var side_d := -1.0 if rng.randf() < 0.5 else 1.0
+				var band_max := 9.5 if is_riparian_tree else 19.5
+				x = wx_d + side_d * rng.randf_range(river_pad + 0.5, river_pad + band_max)
 				if x < bounds.position.x or x > bounds.end.x:
 					continue
 			if not is_clear.call(x, z):
@@ -168,6 +178,15 @@ static func populate_era_ecosystem(
 				var wx := float(water_center_x.call(z))
 				var side := -1.0 if rng.randf() < 0.5 else 1.0
 				x = wx + side * rng.randf_range(maxf(0.4, river_pad - 0.8), river_pad + 1.8)
+				if x < bounds.position.x or x > bounds.end.x:
+					continue
+			elif desert_riparian and water_center_x.is_valid() and not is_log:
+				# Egypt: no uniform green grass/ferns/flowers across open desert dunes!
+				var is_desert_scrub := ("shrub" in vpath)
+				var wx_v := float(water_center_x.call(z))
+				var side_v := -1.0 if rng.randf() < 0.5 else 1.0
+				var max_v := 16.0 if is_desert_scrub else 8.8
+				x = wx_v + side_v * rng.randf_range(maxf(0.8, river_pad - 0.4), river_pad + max_v)
 				if x < bounds.position.x or x > bounds.end.x:
 					continue
 			elif not is_clear.call(x, z, -0.5):

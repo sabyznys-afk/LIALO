@@ -870,10 +870,10 @@ static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3
 		var sc := rng.randf_range(0.45, 0.80)
 		reed_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(rx, hy - 0.04, rz)))
 
-	var cypress_m := _extract_merged_mesh(ENV_KITS_DIR + "env_cypress_tree.glb", "cypress")
-	var olive_m := _extract_merged_mesh(ENV_KITS_DIR + "env_bohemia_oak.glb", "olive")
-	var crag_m := _extract_merged_mesh(ENV_KITS_DIR + "env_alpine_crag.glb", "crag")
-	var reeds_m := _extract_merged_mesh(STAGE1_MODEL_DIR + "egypt_reeds.glb", "reeds")
+	var cypress_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb", "cypress")
+	var olive_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb", "olive")
+	var crag_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/rocks/rock_cluster_c.glb", "crag")
+	var reeds_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/vegetation/veg_reeds_tall.glb", "reeds")
 
 	_spawn_lod_multimesh(era_root, "RomeCypress_MM", cypress_m, cypress_xforms, 0.0, 145.0)
 	_spawn_lod_multimesh(era_root, "RomeOliveGroves_MM", olive_m, olive_xforms, 0.0, 140.0)

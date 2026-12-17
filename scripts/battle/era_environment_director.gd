@@ -8,6 +8,13 @@ extends RefCounted
 const Toon := preload("res://scripts/toon_style.gd")
 
 const ERA_ATMOSPHERES := {
+	"pravek_ua": {
+		"bg": Color(0.056, 0.046, 0.036),
+		"ambient": Color(0.38, 0.32, 0.25),
+		"fog": Color(0.095, 0.078, 0.060),
+		"rim": Color(0.94, 0.72, 0.42),
+		"prop": "bone_hearth",
+	},
 	"antika": {
 		"bg": Color(0.068, 0.048, 0.032),
 		"ambient": Color(0.36, 0.28, 0.19),

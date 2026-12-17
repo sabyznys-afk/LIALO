@@ -8,16 +8,16 @@
     "res://assets/campaigns/stredovek/environment/trees/tree_apple_orchard.glb"
   ],
   "buildings": [
-    "res://assets/campaigns/stredovek/environment/buildings/med_timber_cottage.glb",
-    "res://assets/campaigns/stredovek/environment/buildings/med_gothic_chapel.glb",
-    "res://assets/campaigns/stredovek/environment/buildings/med_watchtower_keep.glb",
-    "res://assets/campaigns/stredovek/environment/buildings/med_windmill_stone.glb",
     "res://assets/campaigns/stredovek/environment/buildings/med_blacksmith_forge.glb",
-    "res://assets/campaigns/stredovek/environment/buildings/med_tavern_inn.glb",
-    "res://assets/campaigns/stredovek/environment/buildings/med_town_gatehouse.glb",
+    "res://assets/campaigns/stredovek/environment/buildings/med_gothic_chapel.glb",
     "res://assets/campaigns/stredovek/environment/buildings/med_granary_silo.glb",
     "res://assets/campaigns/stredovek/environment/buildings/med_market_hall.glb",
-    "res://assets/campaigns/stredovek/environment/buildings/med_silver_mine_shaft.glb"
+    "res://assets/campaigns/stredovek/environment/buildings/med_silver_mine_shaft.glb",
+    "res://assets/campaigns/stredovek/environment/buildings/med_tavern_inn.glb",
+    "res://assets/campaigns/stredovek/environment/buildings/med_timber_cottage.glb",
+    "res://assets/campaigns/stredovek/environment/buildings/med_town_gatehouse.glb",
+    "res://assets/campaigns/stredovek/environment/buildings/med_watchtower_keep.glb",
+    "res://assets/campaigns/stredovek/environment/buildings/med_windmill_stone.glb"
   ],
   "rocks": [
     "res://assets/campaigns/stredovek/environment/rocks/rock_boulder_a.glb",

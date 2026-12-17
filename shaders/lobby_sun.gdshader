@@ -16,14 +16,14 @@ void fragment() {
 	float pulse = 1.0 + sin(TIME * 1.35) * 0.032;
 	float pr = r / max(0.001, sun_prog * pulse);
 
-	float core_glow = exp(-pr * 11.5);
-	float mid_bloom = exp(-pr * 4.4) * 0.58;
-	float wide_halo = exp(-pr * 1.85) * 0.24;
+	float core_glow = exp(-pr * 13.5) * 0.78;
+	float mid_bloom = exp(-pr * 4.9) * 0.44;
+	float wide_halo = exp(-pr * 2.05) * 0.19;
 
 	// Silky organic solar beams feathering out smoothly with zero hard edges
 	float beam_a = pow(0.5 + 0.5 * sin(ang * 10.0 + TIME * 0.16), 2.4);
 	float beam_b = pow(0.5 + 0.5 * sin(ang * 6.0 - TIME * 0.11 + 1.3), 3.0);
-	float ray_mask = exp(-pr * 2.75) * (beam_a * 0.16 + beam_b * 0.11) * smoothstep(0.02, 0.10, r);
+	float ray_mask = exp(-pr * 2.95) * (beam_a * 0.13 + beam_b * 0.09) * smoothstep(0.02, 0.10, r);
 
 	// Faint subtle gossamer astrolabe whisper ring fading smoothly both sides
 	float ring_r = 0.215 * sun_prog;

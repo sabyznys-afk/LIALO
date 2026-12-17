@@ -9,15 +9,15 @@
   ],
   "buildings": [
     "res://assets/campaigns/prohibicia/environment/buildings/chi_art_deco_tower.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_bank_columns.glb",
     "res://assets/campaigns/prohibicia/environment/buildings/chi_brick_speakeasy.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_corner_diner.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_garage_depot.glb",
     "res://assets/campaigns/prohibicia/environment/buildings/chi_jazz_marquee.glb",
     "res://assets/campaigns/prohibicia/environment/buildings/chi_river_warehouse.glb",
-    "res://assets/campaigns/prohibicia/environment/buildings/chi_train_station.glb",
-    "res://assets/campaigns/prohibicia/environment/buildings/chi_bank_columns.glb",
-    "res://assets/campaigns/prohibicia/environment/buildings/chi_corner_diner.glb",
     "res://assets/campaigns/prohibicia/environment/buildings/chi_tenement_apt.glb",
-    "res://assets/campaigns/prohibicia/environment/buildings/chi_water_tower_roof.glb",
-    "res://assets/campaigns/prohibicia/environment/buildings/chi_garage_depot.glb"
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_train_station.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_water_tower_roof.glb"
   ],
   "rocks": [
     "res://assets/campaigns/prohibicia/environment/rocks/rock_boulder_a.glb",

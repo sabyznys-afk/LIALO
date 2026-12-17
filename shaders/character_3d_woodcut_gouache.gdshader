@@ -132,18 +132,19 @@ void light() {
 	vec3 lit_surface = ALBEDO * ramp * hatch_mul;
 	lit_surface = mix(lit_surface, ink_color.rgb, clamp(edge_ink * 0.72, 0.0, 0.82));
 
-	DIFFUSE_LIGHT += lit_surface * LIGHT_COLOR / PI * 0.78;
+	// Tempered diffuse gain prevents harsh yellow-white blowout under candlelit spots
+	DIFFUSE_LIGHT += lit_surface * LIGHT_COLOR / PI * 0.56;
 
 	// Brushed gouache metal gleam for gold/steel crowns & armor (zero plastic sheen)
 	float eff_metal = clamp(metallic_sheen + midas_gold * 0.60, 0.0, 1.0);
 	if (eff_metal > 0.05) {
 		vec3 H = normalize(LIGHT + VIEW);
 		float ndh = max(dot(NORMAL, H), 0.0);
-		float gleam = smoothstep(0.84, 0.94, ndh) * eff_metal * 0.52 * ATTENUATION;
+		float gleam = smoothstep(0.86, 0.96, ndh) * eff_metal * 0.36 * ATTENUATION;
 		DIFFUSE_LIGHT += highlight_tint.rgb * LIGHT_COLOR * gleam;
 	}
 
 	// Tavern candlelight / spectral cyan lantern silhouette catchlight
-	float rim = pow(1.0 - ndotv, 2.7) * smoothstep(-0.22, 0.55, lit) * rim_strength * lantern_pulse * ATTENUATION;
-	DIFFUSE_LIGHT += rim_color.rgb * LIGHT_COLOR * rim * 0.42;
+	float rim = pow(1.0 - ndotv, 2.8) * smoothstep(-0.22, 0.55, lit) * rim_strength * lantern_pulse * ATTENUATION;
+	DIFFUSE_LIGHT += rim_color.rgb * LIGHT_COLOR * rim * 0.30;
 }

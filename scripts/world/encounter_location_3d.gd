@@ -216,16 +216,30 @@ func pulse(time_sec: float) -> void:
 
 
 func _build_foundation_plinth() -> void:
+	# Subtle grounded earth/stone pad sunk flush into terrain (no glaring white disc halo)
 	var plinth := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 1.12 if _is_boss else 0.90
-	pm.bottom_radius = 1.32 if _is_boss else 1.08
-	pm.height = 0.24
+	pm.top_radius = 1.02 if _is_boss else 0.82
+	pm.bottom_radius = 1.24 if _is_boss else 1.02
+	pm.height = 0.14
 	pm.radial_segments = 16
 	plinth.mesh = pm
-	var slot := "mat_wood" if era_id == "objavy" else "mat_stone"
-	plinth.material_override = _resolve_mat(slot, _accent_col)
-	plinth.position = Vector3(0.0, 0.04, 0.0)
+	var pmat := StandardMaterial3D.new()
+	pmat.roughness = 0.96
+	pmat.metallic = 0.0
+	match era_id:
+		"pravek_ua":
+			pmat.albedo_color = Color(0.30, 0.25, 0.19)
+		"antika":
+			pmat.albedo_color = Color(0.54, 0.43, 0.29)
+		"rim":
+			pmat.albedo_color = Color(0.56, 0.50, 0.41)
+		"objavy":
+			pmat.albedo_color = Color(0.32, 0.24, 0.17)
+		_:
+			pmat.albedo_color = Color(0.36, 0.32, 0.27)
+	plinth.material_override = pmat
+	plinth.position = Vector3(0.0, 0.01, 0.0)
 	_vignette_static.add_child(plinth)
 
 

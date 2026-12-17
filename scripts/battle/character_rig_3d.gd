@@ -32,6 +32,50 @@ const CHARACTER_3D_PROFILES := {
 		"scale": 1.15,
 		"y_off": -0.14,
 	},
+	# --- ERA 0: PRAVEK UKRAINE (UPPER PALEOLITHIC) ---
+	"prv_steppe_scout": {
+		"model_glb": "res://assets/models/opponents/prv_steppe_scout.glb",
+		"preserve_pbr_textures": true,
+		"skin": Color(0.80, 0.62, 0.48),
+		"cloth": Color(0.44, 0.32, 0.22),
+		"secondary": Color(0.62, 0.50, 0.36),
+		"metal": Color(0.46, 0.44, 0.40),
+		"gold": Color(0.82, 0.74, 0.58),
+		"hair": Color(0.18, 0.13, 0.10),
+		"eye": Color(0.92, 0.76, 0.42),
+		"rim": Color(0.90, 0.72, 0.44),
+		"scale": 1.16,
+		"y_off": 0.03,
+	},
+	"prv_young_spear_bearer": {
+		"model_glb": "res://assets/models/opponents/prv_young_spear_bearer.glb",
+		"preserve_pbr_textures": true,
+		"skin": Color(0.84, 0.67, 0.54),
+		"cloth": Color(0.52, 0.38, 0.24),
+		"secondary": Color(0.36, 0.28, 0.20),
+		"metal": Color(0.50, 0.46, 0.42),
+		"gold": Color(0.84, 0.76, 0.60),
+		"hair": Color(0.28, 0.18, 0.12),
+		"eye": Color(0.86, 0.78, 0.46),
+		"rim": Color(0.92, 0.68, 0.36),
+		"scale": 1.14,
+		"y_off": 0.03,
+	},
+	"prv_elder_bone_carver": {
+		"model_glb": "res://assets/models/opponents/prv_elder_bone_carver.glb",
+		"preserve_pbr_textures": true,
+		"has_own_boss_regalia": true,
+		"skin": Color(0.76, 0.60, 0.48),
+		"cloth": Color(0.36, 0.26, 0.20),
+		"secondary": Color(0.84, 0.78, 0.64),
+		"metal": Color(0.56, 0.52, 0.46),
+		"gold": Color(0.90, 0.82, 0.64),
+		"hair": Color(0.68, 0.66, 0.62),
+		"eye": Color(1.0, 0.78, 0.34),
+		"rim": Color(0.96, 0.74, 0.36),
+		"scale": 1.24,
+		"y_off": 0.04,
+	},
 	# --- ERA I: ANTIKA ---
 	"antika_khaemwaset": {
 		"skin": Color(0.82, 0.62, 0.46),
@@ -396,6 +440,7 @@ const CHARACTER_3D_PROFILES := {
 }
 
 const ERA_DEFAULT_PROFILE := {
+	"pravek_ua": "prv_steppe_scout",
 	"antika": "antika_khaemwaset",
 	"rim": "rim_crixus",
 	"stredovek": "stredovek_bohus",

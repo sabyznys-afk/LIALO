@@ -1,7 +1,6 @@
 {
   "era_id": "rim",
   "trees": [
-    "res://assets/campaigns/rim/environment/trees/krea_rim_olive_tree.glb",
     "res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb",
     "res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb",
     "res://assets/campaigns/rim/environment/trees/tree_stone_pine.glb",

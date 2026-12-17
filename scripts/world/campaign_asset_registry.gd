@@ -230,9 +230,12 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 		static_mesh = static_st.commit()
 		var smat := StandardMaterial3D.new()
 		smat.vertex_color_use_as_albedo = true
-		smat.vertex_color_is_srgb = true
-		smat.albedo_color = Color(0.88, 0.85, 0.82)
-		smat.roughness = 0.90
+		# BaseMaterial3D.albedo_color is already stored in linear space when imported from glTF;
+		# leaving vertex_color_is_srgb=false prevents double-brightening rocks, bone & trunks to white!
+		smat.vertex_color_is_srgb = false
+		smat.albedo_color = Color(0.84, 0.82, 0.79)
+		smat.roughness = 0.92
+		smat.metallic = 0.0
 		static_mesh.surface_set_material(0, smat)
 
 	var wind_mesh: ArrayMesh = null

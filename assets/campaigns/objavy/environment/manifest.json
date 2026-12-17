@@ -8,16 +8,16 @@
     "res://assets/campaigns/objavy/environment/trees/tree_banyan_coastal.glb"
   ],
   "buildings": [
+    "res://assets/campaigns/objavy/environment/buildings/pir_bastion_fort.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_bell_chapel.glb",
     "res://assets/campaigns/objavy/environment/buildings/pir_colonial_tavern.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_customs_house.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_governor_mansion.glb",
     "res://assets/campaigns/objavy/environment/buildings/pir_harbor_warehouse.glb",
     "res://assets/campaigns/objavy/environment/buildings/pir_lighthouse_stone.glb",
-    "res://assets/campaigns/objavy/environment/buildings/pir_bastion_fort.glb",
-    "res://assets/campaigns/objavy/environment/buildings/pir_shipwright_shed.glb",
-    "res://assets/campaigns/objavy/environment/buildings/pir_governor_mansion.glb",
-    "res://assets/campaigns/objavy/environment/buildings/pir_stilt_hut.glb",
     "res://assets/campaigns/objavy/environment/buildings/pir_powder_magazine.glb",
-    "res://assets/campaigns/objavy/environment/buildings/pir_bell_chapel.glb",
-    "res://assets/campaigns/objavy/environment/buildings/pir_customs_house.glb"
+    "res://assets/campaigns/objavy/environment/buildings/pir_shipwright_shed.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_stilt_hut.glb"
   ],
   "rocks": [
     "res://assets/campaigns/objavy/environment/rocks/rock_boulder_a.glb",

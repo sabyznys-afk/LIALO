@@ -26,6 +26,11 @@ const CHARACTER_ARCHETYPES := {
 	"theodoric": ARCHETYPE_SPECTRAL_SAGE,
 	"exp_unnamed_scribe": ARCHETYPE_SPECTRAL_SAGE,
 
+	# Era 0: Prehistoric Ukraine
+	"prv_steppe_scout": ARCHETYPE_MARTIAL_VANGUARD,
+	"prv_young_spear_bearer": ARCHETYPE_CORSAIR_TRICKSTER,
+	"prv_elder_bone_carver": ARCHETYPE_SCHOLAR_MYSTIC,
+
 	# Era I: Ancient Egypt
 	"antika_khaemwaset": ARCHETYPE_SCHOLAR_MYSTIC,
 	"antika_amenhotep": ARCHETYPE_SCHOLAR_MYSTIC,

@@ -67,13 +67,13 @@ void fragment() {
 	vec2 halo_p = uv - vec2(0.5, 0.30);
 	halo_p.x *= aspect_ratio;
 	float hr = length(halo_p);
-	float soft_gold = exp(-hr * hr * 4.8) * 0.14;
-	float breathe = 1.0 + sin(t * 0.9 * anim) * 0.08;
-	col += vec3(0.76, 0.54, 0.22) * soft_gold * breathe;
+	float soft_gold = exp(-hr * hr * 5.2) * 0.11;
+	float breathe = 1.0 + sin(t * 0.9 * anim) * 0.06;
+	col += vec3(0.78, 0.56, 0.24) * soft_gold * breathe;
 
 	// Extremely delicate gossamer geometric hairline rings (abstract astrolabe echo)
-	float ring1 = exp(-pow((hr - 0.34) * 140.0, 2.0)) * 0.085;
-	float ring2 = exp(-pow((hr - 0.54) * 165.0, 2.0)) * 0.055;
+	float ring1 = exp(-pow((hr - 0.34) * 140.0, 2.0)) * 0.095;
+	float ring2 = exp(-pow((hr - 0.54) * 165.0, 2.0)) * 0.065;
 	float ang = atan(halo_p.y, halo_p.x);
 	float arc_fade = 0.45 + 0.55 * sin(ang * 2.0 + t * 0.06 * anim);
 	col += vec3(0.86, 0.68, 0.32) * (ring1 + ring2 * arc_fade);

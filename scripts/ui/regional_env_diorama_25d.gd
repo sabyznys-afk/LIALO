@@ -408,23 +408,23 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_normal.png")
-		mat.albedo_color = Color(0.86, 0.81, 0.71)
+		mat.albedo_color = Color(0.76, 0.70, 0.58)
 		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
-		mat.roughness = 0.82
+		mat.roughness = 0.86
 	elif "mudbrick" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_mudbrick_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_mudbrick_normal.png")
-		mat.albedo_color = Color(0.88, 0.82, 0.74)
+		mat.albedo_color = Color(0.78, 0.69, 0.58)
 		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
-		mat.roughness = 0.90
+		mat.roughness = 0.92
 	elif "travertine" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png")
-		mat.albedo_color = Color(0.86, 0.82, 0.76)
+		mat.albedo_color = Color(0.74, 0.69, 0.61)
 		mat.uv1_scale = Vector3(3.0, 3.0, 3.0)
-		mat.roughness = 0.78
+		mat.roughness = 0.85
 	elif "terracotta" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_albedo.png")
 		mat.normal_enabled = true
@@ -507,9 +507,9 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_marble_fluted_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_marble_fluted_normal.png")
-		mat.albedo_color = Color(0.86, 0.83, 0.78)
+		mat.albedo_color = Color(0.75, 0.72, 0.66)
 		mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
-		mat.roughness = 0.68
+		mat.roughness = 0.76
 	elif "stone" in low_n:
 		if era_id == "prohibicia":
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/chicago_artdeco_stone_albedo.png")
@@ -697,35 +697,43 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		_sky_mat.ground_horizon_color = Color(0.62, 0.48, 0.32) if era_id == "antika" else (pal["fog"] as Color)
 		_sky_mat.ground_bottom_color = Color(0.42, 0.30, 0.18) if era_id == "antika" else (pal["low"] as Color).darkened(0.55)
 	if _env != null:
-		if era_id == "antika":
+		_env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		# ACES tonemap_white MUST stay at 6.0 (never 1.0) to avoid blinding white clipped rocks & marble!
+		_env.tonemap_white = 6.0
+		if era_id == "pravek_ua":
+			_env.fog_light_color = Color(0.70, 0.66, 0.56)
+			_env.fog_density = 0.0052
+			_env.ambient_light_energy = 0.42
+			_env.tonemap_exposure = 0.96
+		elif era_id == "antika":
 			_env.fog_light_color = Color(0.70, 0.56, 0.38)
-			_env.fog_density = 0.0018
-			_env.ambient_light_energy = 0.34
-			_env.tonemap_exposure = 0.86
-			_env.tonemap_white = 6.0
+			_env.fog_density = 0.0020
+			_env.ambient_light_energy = 0.40
+			_env.tonemap_exposure = 0.94
 		elif era_id == "rim":
-			_env.fog_light_color = Color(0.84, 0.78, 0.66)
-			_env.fog_density = 0.0038
-			_env.ambient_light_energy = float(pal["ambient_energy"])
-			_env.tonemap_exposure = 1.0
-			_env.tonemap_white = 1.0
+			_env.fog_light_color = Color(0.78, 0.73, 0.62)
+			_env.fog_density = 0.0034
+			_env.ambient_light_energy = 0.44
+			_env.tonemap_exposure = 0.92
 		else:
 			_env.fog_light_color = pal["fog"]
-			_env.fog_density = 0.0085
-			_env.ambient_light_energy = float(pal["ambient_energy"])
-			_env.tonemap_exposure = 1.0
-			_env.tonemap_white = 1.0
+			_env.fog_density = 0.0075
+			_env.ambient_light_energy = minf(float(pal["ambient_energy"]), 0.52)
+			_env.tonemap_exposure = 0.96
 		_env.glow_enabled = false
 	if is_instance_valid(_focus_light):
-		_focus_light.light_energy = 0.45 if era_id == "antika" else 1.45
+		_focus_light.light_energy = 0.45 if era_id == "antika" else 0.55
 	if _sun != null:
 		_sun.light_color = pal["sun"]
-		if era_id == "antika":
-			_sun.light_energy = 0.84
+		if era_id == "pravek_ua":
+			_sun.light_energy = 1.05
+			_sun.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+		elif era_id == "antika":
+			_sun.light_energy = 1.06
 			_sun.rotation_degrees = Vector3(-28.0, 38.0, 0.0)
 		elif era_id == "rim":
-			_sun.light_energy = 1.30
-			_sun.rotation_degrees = Vector3(-32.0, 34.0, 0.0)
+			_sun.light_energy = 1.04
+			_sun.rotation_degrees = Vector3(-34.0, 34.0, 0.0)
 		else:
 			_sun.light_energy = float(pal["sun_energy"])
 			_sun.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
@@ -1214,8 +1222,11 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		if with_bridges and bridge_cooldown <= 0 and absf(p0.x - _river_center_x(era_id, p0.z)) < 0.85:
 			bridge_cooldown = 10
 			var yaw := atan2(dir.x, dir.z) + PI * 0.5
-			var b_kit := "chicago_rail" if era_id == "prohibicia" else "medieval_bridge"
-			_spawn_kit(b_kit, Vector3(p0.x, -0.04, p0.z), yaw, Vector3(0.75, 0.72, 0.72), _static_env, era_id)
+			if era_id == "pravek_ua":
+				_spawn_prehistoric_log_ford(Vector3(p0.x, 0.02, p0.z), yaw)
+			else:
+				var b_kit := "chicago_rail" if era_id == "prohibicia" else "medieval_bridge"
+				_spawn_kit(b_kit, Vector3(p0.x, -0.04, p0.z), yaw, Vector3(0.75, 0.72, 0.72), _static_env, era_id)
 		elif bridge_cooldown > 0:
 			bridge_cooldown -= 1
 
@@ -1231,6 +1242,57 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 	road_mi.material_override = rmat
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_era_root.add_child(road_mi)
+
+
+func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float) -> void:
+	## Authentic Paleolithic river crossing: lashed weathered logs & river stepping stones (never medieval stone bridge!)
+	var ford := Node3D.new()
+	ford.name = "PrehistoricLogFord"
+	ford.position = pos
+	ford.rotation.y = yaw
+	var log_mat := StandardMaterial3D.new()
+	log_mat.albedo_color = Color(0.32, 0.24, 0.16)
+	log_mat.roughness = 0.94
+	var st_mat := StandardMaterial3D.new()
+	st_mat.albedo_color = Color(0.40, 0.37, 0.32)
+	st_mat.roughness = 0.96
+	for li in range(8):
+		var lx := lerpf(-1.05, 1.05, float(li) / 7.0)
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.068
+		lm.bottom_radius = 0.074
+		lm.height = 1.18
+		lm.radial_segments = 6
+		var mi := MeshInstance3D.new()
+		mi.mesh = lm
+		mi.material_override = log_mat
+		mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		mi.position = Vector3(lx, 0.06 + sin(float(li) * 1.4) * 0.015, 0.0)
+		ford.add_child(mi)
+	for side_z in [-0.46, 0.46]:
+		var rail := MeshInstance3D.new()
+		var rm := CylinderMesh.new()
+		rm.top_radius = 0.045
+		rm.bottom_radius = 0.052
+		rm.height = 2.45
+		rm.radial_segments = 6
+		rail.mesh = rm
+		rail.material_override = log_mat
+		rail.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+		rail.position = Vector3(0.0, 0.02, side_z)
+		ford.add_child(rail)
+	for si in range(4):
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.24
+		sm.bottom_radius = 0.32
+		sm.height = 0.26
+		sm.radial_segments = 7
+		var st_mi := MeshInstance3D.new()
+		st_mi.mesh = sm
+		st_mi.material_override = st_mat
+		st_mi.position = Vector3(lerpf(-1.15, 1.15, float(si) / 3.0), -0.05, 0.0)
+		ford.add_child(st_mi)
+	_static_env.add_child(ford)
 
 
 func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> void:
@@ -1341,6 +1403,7 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 		Rect2(-56.0, -40.0, 112.0, 80.0),
 		{
 			"seed": 1250,
+			"desert_riparian_only": true,
 			"river_clearance": 6.0,
 			"landmark_clearance": 4.2,
 			"trees_per_species": 32,
@@ -1373,14 +1436,14 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 		_anim_water,
 		_anim_fog
 	)
-	# Showcase Krea TRELLIS hero gnarled olive tree in Roman countryside!
-	var hero_olive := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/rim/environment/trees/krea_rim_olive_tree.glb")
+	# Use clean bespoke gnarled Mediterranean olive tree (legacy krea_rim_olive_tree.glb rejected for pitch-black canopy atlas)
+	var hero_olive := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb")
 	if hero_olive != null:
-		hero_olive.name = "KreaHeroOliveTree"
+		hero_olive.name = "HeroOliveTree"
 		var ox := 4.2
 		var oz := 1.8
 		hero_olive.position = Vector3(ox, RomeCampaignWorldBuilder.sample_height(ox, oz, []) - 0.05, oz)
-		hero_olive.scale = Vector3.ONE * 1.95
+		hero_olive.scale = Vector3.ONE * 1.45
 		_wind_root.add_child(hero_olive)
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
 		"rim", _wind_root, _static_env, pts,

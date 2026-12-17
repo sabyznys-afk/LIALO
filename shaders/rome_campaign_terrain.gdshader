@@ -68,10 +68,10 @@ void fragment() {
 	w_wet /= w_sum;
 
 	float mic_k = mix(0.28, 0.76, closeup_w);
-	vec3 alb_grs = tri_detail(tex_grass, v_world_pos, n_abs, mic_k) * vec3(0.76, 0.96, 0.62);
-	vec3 alb_trv = tri_detail(tex_travertine, v_world_pos, n_abs, mic_k) * vec3(0.92, 0.86, 0.74);
-	vec3 alb_rok = tri_detail(tex_rock, v_world_pos, n_abs, mic_k) * vec3(0.66, 0.64, 0.62);
-	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.68, 0.60, 0.48);
+	vec3 alb_grs = tri_detail(tex_grass, v_world_pos, n_abs, mic_k) * vec3(0.62, 0.68, 0.42);
+	vec3 alb_trv = tri_detail(tex_travertine, v_world_pos, n_abs, mic_k) * vec3(0.82, 0.75, 0.62);
+	vec3 alb_rok = tri_detail(tex_rock, v_world_pos, n_abs, mic_k) * vec3(0.58, 0.55, 0.52);
+	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.60, 0.52, 0.42);
 
 	// Fixed-scale macro + micro normal blend (eliminates UV swimming when camera moves/zooms)
 	float nrm_mic_w = mix(0.24, 0.62, closeup_w);

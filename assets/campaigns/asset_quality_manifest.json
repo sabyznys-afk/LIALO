@@ -1,0 +1,416 @@
+{
+  "version": 2,
+  "unique_tree_builders": 30,
+  "assets": [
+    {
+      "asset": "tree_birch_steppe",
+      "era_id": "pravek_ua",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_birch_steppe",
+      "design_notes": "Slender twin white-barked trunk with dark lenticels & airy drooping golden-green tufts",
+      "sha256_16": "39e9f0ddecf2880e",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/trees/tree_birch_steppe.glb"
+    },
+    {
+      "asset": "tree_scots_pine",
+      "era_id": "pravek_ua",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_scots_pine",
+      "design_notes": "Reddish-barked crooked upper trunk with buttress roots & flat asymmetric needle plates",
+      "sha256_16": "79264720abd58c33",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/trees/tree_scots_pine.glb"
+    },
+    {
+      "asset": "tree_spruce_taiga",
+      "era_id": "pravek_ua",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_spruce_taiga",
+      "design_notes": "Six layered whorls of individually drooping jagged conifer bough strips",
+      "sha256_16": "617d38a41f198b99",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/trees/tree_spruce_taiga.glb"
+    },
+    {
+      "asset": "tree_pedunculate_oak",
+      "era_id": "pravek_ua",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_pedunculate_oak",
+      "design_notes": "Wide buttressed trunk, five spreading boughs & multi-lobed broad crown",
+      "sha256_16": "11889f66ef717d21",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/trees/tree_pedunculate_oak.glb"
+    },
+    {
+      "asset": "tree_willow_river",
+      "era_id": "pravek_ua",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_willow_river",
+      "design_notes": "Leaning riverside trunk with fourteen cascading weeping curtain fronds",
+      "sha256_16": "a094aaf1ea1f6eba",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/trees/tree_willow_river.glb"
+    },
+    {
+      "asset": "krea_pravek_mammoth_hut.glb",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "krea_3d",
+      "builder": "krea_trellis",
+      "design_notes": "Approved Krea 3D hero building model",
+      "sha256_16": "de7d6ac94d61fb16",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/krea_pravek_mammoth_hut.glb"
+    },
+    {
+      "asset": "prv_mezin_mammoth_hut",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_mezin_mammoth_hut",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "e35dfa22215271dd",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_mezin_mammoth_hut.glb"
+    },
+    {
+      "asset": "prv_hide_long_tent",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_hide_long_tent",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "b6fbeb5659c44cff",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb"
+    },
+    {
+      "asset": "prv_bone_totem_shelter",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_bone_totem_shelter",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "d5ba595ce6daa448",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_bone_totem_shelter.glb"
+    },
+    {
+      "asset": "prv_smokehouse_pit",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_smokehouse_pit",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "a5931b1750b00f86",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_smokehouse_pit.glb"
+    },
+    {
+      "asset": "prv_drying_rack_frame",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_drying_rack_frame",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "23adc3e9196bf310",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb"
+    },
+    {
+      "asset": "prv_watch_mound_cairn",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_watch_mound_cairn",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "45d2caf3a080b557",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_watch_mound_cairn.glb"
+    },
+    {
+      "asset": "prv_shaman_dome_lodge",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_shaman_dome_lodge",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "485f5e0104ac79ac",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb"
+    },
+    {
+      "asset": "prv_storage_granary_pit",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_storage_granary_pit",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "8b42aa20bc82ce80",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_storage_granary_pit.glb"
+    },
+    {
+      "asset": "prv_pelts_workshop_awning",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_pelts_workshop_awning",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "8a9bbc9230af88ae",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_pelts_workshop_awning.glb"
+    },
+    {
+      "asset": "prv_hearth_circle_shrine",
+      "era_id": "pravek_ua",
+      "category": "buildings",
+      "geometry_source": "blender_bespoke",
+      "builder": "pravek_prv_hearth_circle_shrine",
+      "design_notes": "Detailed Paleolithic bone/hide/wood/stone shelter",
+      "sha256_16": "523f833e5a0415f9",
+      "res_path": "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
+    },
+    {
+      "asset": "tree_date_palm",
+      "era_id": "antika",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_date_palm",
+      "design_notes": "Single curved ringed trunk with golden date clusters & 12 arching pinnate fronds",
+      "sha256_16": "a54cd2bc510c4839",
+      "res_path": "res://assets/campaigns/antika/environment/trees/tree_date_palm.glb"
+    },
+    {
+      "asset": "tree_doum_palm",
+      "era_id": "antika",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_doum_palm",
+      "design_notes": "Dichotomous Y-forked branching trunk topped with palmate fan leaf crowns",
+      "sha256_16": "db546766adfbdf33",
+      "res_path": "res://assets/campaigns/antika/environment/trees/tree_doum_palm.glb"
+    },
+    {
+      "asset": "tree_umbrella_acacia",
+      "era_id": "antika",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_umbrella_acacia",
+      "design_notes": "Multi-forked gnarled thorny trunk supporting flat layered umbrella foliage pads",
+      "sha256_16": "52e2b1c58b9609d1",
+      "res_path": "res://assets/campaigns/antika/environment/trees/tree_umbrella_acacia.glb"
+    },
+    {
+      "asset": "tree_nile_sycamore",
+      "era_id": "antika",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_nile_sycamore",
+      "design_notes": "Massive buttressed fig trunk with low wide horizontal sprawling limbs & dense dome",
+      "sha256_16": "7da45713051aa8bb",
+      "res_path": "res://assets/campaigns/antika/environment/trees/tree_nile_sycamore.glb"
+    },
+    {
+      "asset": "tree_tamarisk_desert",
+      "era_id": "antika",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_tamarisk_desert",
+      "design_notes": "Six thin arching scrub stems topped with feathery pink-tipped desert plumes",
+      "sha256_16": "1cbc1bc798ddccf7",
+      "res_path": "res://assets/campaigns/antika/environment/trees/tree_tamarisk_desert.glb"
+    },
+    {
+      "asset": "tree_olive_gnarled",
+      "era_id": "rim",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_gnarled_olive",
+      "design_notes": "Helical twisted silver-bark trunk with open silvery-olive leafy boughs",
+      "sha256_16": "48520d10145a08be",
+      "res_path": "res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb"
+    },
+    {
+      "asset": "tree_italian_cypress",
+      "era_id": "rim",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_italian_cypress",
+      "design_notes": "Nine stacked fluted tuft whorls forming a slender Mediterranean flame spire",
+      "sha256_16": "2f1f78815cd96c36",
+      "res_path": "res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb"
+    },
+    {
+      "asset": "tree_stone_pine",
+      "era_id": "rim",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_stone_pine",
+      "design_notes": "Tall bare terracotta trunk splitting into 5 ribs under a vaulted umbrella dome",
+      "sha256_16": "a771ef4701e41954",
+      "res_path": "res://assets/campaigns/rim/environment/trees/tree_stone_pine.glb"
+    },
+    {
+      "asset": "tree_sweet_bay_laurel",
+      "era_id": "rim",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_sweet_bay_laurel",
+      "design_notes": "Multi-stemmed compact ovoid glossy-leaf Mediterranean laurel crown",
+      "sha256_16": "c5553ab6be304e26",
+      "res_path": "res://assets/campaigns/rim/environment/trees/tree_sweet_bay_laurel.glb"
+    },
+    {
+      "asset": "tree_grape_pergola",
+      "era_id": "rim",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_grape_pergola",
+      "design_notes": "Stone-pier timber pergola draped with vineyard canopy & purple grape clusters",
+      "sha256_16": "3545d246f046c4f7",
+      "res_path": "res://assets/campaigns/rim/environment/trees/tree_grape_pergola.glb"
+    },
+    {
+      "asset": "tree_bohemia_oak",
+      "era_id": "stredovek",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_bohemia_oak",
+      "design_notes": "Sturdy Bohemian oak with three ascending spreading boughs",
+      "sha256_16": "2924375fdce212e8",
+      "res_path": "res://assets/campaigns/stredovek/environment/trees/tree_bohemia_oak.glb"
+    },
+    {
+      "asset": "tree_norway_spruce",
+      "era_id": "stredovek",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_norway_spruce",
+      "design_notes": "Seven dense tiered spruce bough cones",
+      "sha256_16": "a89e17d342f1f7f4",
+      "res_path": "res://assets/campaigns/stredovek/environment/trees/tree_norway_spruce.glb"
+    },
+    {
+      "asset": "tree_linden_lime",
+      "era_id": "stredovek",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_linden_lime",
+      "design_notes": "Symmetrical full heart-shaped Czech linden crown",
+      "sha256_16": "cedddf5162aec6db",
+      "res_path": "res://assets/campaigns/stredovek/environment/trees/tree_linden_lime.glb"
+    },
+    {
+      "asset": "tree_beech_woodland",
+      "era_id": "stredovek",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_beech_woodland",
+      "design_notes": "Smooth grey trunk with four ascending arching beech limbs",
+      "sha256_16": "87b7be4264649d8c",
+      "res_path": "res://assets/campaigns/stredovek/environment/trees/tree_beech_woodland.glb"
+    },
+    {
+      "asset": "tree_apple_orchard",
+      "era_id": "stredovek",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_apple_orchard",
+      "design_notes": "Short crooked trunk with rounded orchard crown & red apples",
+      "sha256_16": "99374db367726c90",
+      "res_path": "res://assets/campaigns/stredovek/environment/trees/tree_apple_orchard.glb"
+    },
+    {
+      "asset": "tree_coconut_palm",
+      "era_id": "objavy",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_coconut_palm",
+      "design_notes": "Swept leaning ringed coastal palm trunk with drooping fronds",
+      "sha256_16": "33fafd4cf4c2e92a",
+      "res_path": "res://assets/campaigns/objavy/environment/trees/tree_coconut_palm.glb"
+    },
+    {
+      "asset": "tree_royal_palm",
+      "era_id": "objavy",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_royal_palm",
+      "design_notes": "Tall straight pale trunk with distinct green crownshaft",
+      "sha256_16": "ed858f3d32d913ca",
+      "res_path": "res://assets/campaigns/objavy/environment/trees/tree_royal_palm.glb"
+    },
+    {
+      "asset": "tree_mangrove_stilt",
+      "era_id": "objavy",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_mangrove_stilt",
+      "design_notes": "Seven arched coastal stilt roots elevating dense mangrove crown",
+      "sha256_16": "0cc19036952f1cac",
+      "res_path": "res://assets/campaigns/objavy/environment/trees/tree_mangrove_stilt.glb"
+    },
+    {
+      "asset": "tree_sea_grape",
+      "era_id": "objavy",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_sea_grape",
+      "design_notes": "Sprawling low coastal branches with broad flat plate tufts",
+      "sha256_16": "ab324c4ebd4491ba",
+      "res_path": "res://assets/campaigns/objavy/environment/trees/tree_sea_grape.glb"
+    },
+    {
+      "asset": "tree_banyan_coastal",
+      "era_id": "objavy",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_banyan_coastal",
+      "design_notes": "Vaulted coastal banyan crown anchored by six hanging aerial roots",
+      "sha256_16": "9217cc88a085bd6d",
+      "res_path": "res://assets/campaigns/objavy/environment/trees/tree_banyan_coastal.glb"
+    },
+    {
+      "asset": "tree_street_elm",
+      "era_id": "prohibicia",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_street_elm",
+      "design_notes": "High vase-shaped urban boulevard elm",
+      "sha256_16": "cbd2ff85c583e39b",
+      "res_path": "res://assets/campaigns/prohibicia/environment/trees/tree_street_elm.glb"
+    },
+    {
+      "asset": "tree_park_maple",
+      "era_id": "prohibicia",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_park_maple",
+      "design_notes": "Autumn-russet multi-lobed Chicago park maple",
+      "sha256_16": "2a1fbc6ef403cc64",
+      "res_path": "res://assets/campaigns/prohibicia/environment/trees/tree_park_maple.glb"
+    },
+    {
+      "asset": "tree_lakeshore_cottonwood",
+      "era_id": "prohibicia",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_lakeshore_cottonwood",
+      "design_notes": "Tall columnar lakeshore cottonwood",
+      "sha256_16": "a6710842a7f6ead3",
+      "res_path": "res://assets/campaigns/prohibicia/environment/trees/tree_lakeshore_cottonwood.glb"
+    },
+    {
+      "asset": "tree_ornamental_locust",
+      "era_id": "prohibicia",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_ornamental_locust",
+      "design_notes": "Crooked ornamental street locust with flat canopy tiers",
+      "sha256_16": "2defc3fed7292e7c",
+      "res_path": "res://assets/campaigns/prohibicia/environment/trees/tree_ornamental_locust.glb"
+    },
+    {
+      "asset": "tree_trimmed_hedge",
+      "era_id": "prohibicia",
+      "category": "trees",
+      "geometry_source": "blender_bespoke",
+      "builder": "build_trimmed_hedge",
+      "design_notes": "Box-trimmed formal park hedge with rounded finial",
+      "sha256_16": "3e21f48c70d7dbc9",
+      "res_path": "res://assets/campaigns/prohibicia/environment/trees/tree_trimmed_hedge.glb"
+    }
+  ]
+}
