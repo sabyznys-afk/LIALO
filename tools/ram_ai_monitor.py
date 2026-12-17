@@ -27,7 +27,7 @@ from tkinter import messagebox, ttk
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WINMEM_EXE = Path(r"D:\ai_tools\WinMemoryCleaner\WinMemoryCleaner.exe")
-WAN_DIR = Path(r"D:\ai_models\Wan2.2-TI2V-5B-Diffusers")
+WAN_DIR = Path(r"D:\ai_models\Wan2.1-T2V-1.3B-Diffusers")
 CHAT_BAT = REPO_ROOT / "tools" / "start_gemma_chat.bat"
 WAN_MIN_FREE_GB = 21.0
 ALLOWED_EMAIL = "arnostju@gmail.com"

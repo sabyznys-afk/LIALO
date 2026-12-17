@@ -22,7 +22,7 @@ from pathlib import Path
 
 OLLAMA_URL = "http://localhost:11434"
 DEFAULT_GEMMA_MODEL = "gemma4:12b"
-WAN_MODEL_DIR = Path(r"D:\ai_models\Wan2.2-TI2V-5B-Diffusers")
+WAN_MODEL_DIR = Path(r"D:\ai_models\Wan2.1-T2V-1.3B-Diffusers")
 
 
 def _ollama_request(endpoint: str, payload: dict | None = None, timeout: int = 180) -> dict:
@@ -153,49 +153,21 @@ def _encode_wan_prompts_two_stage(prompt: str, negative_prompt: str, max_seq_len
 
 def _load_wan_pipeline(is_i2v: bool):
     import torch
-    from diffusers import WanImageToVideoPipeline, WanPipeline, WanTransformer3DModel
+    from diffusers import WanImageToVideoPipeline, WanPipeline
 
     if not (WAN_MODEL_DIR / "model_index.json").exists():
-        raise FileNotFoundError(f"Wan 2.2 model not ready yet at {WAN_MODEL_DIR}")
+        raise FileNotFoundError(f"Wan 2.1 model not ready yet at {WAN_MODEL_DIR}")
 
     _unload_ollama_models()
     cls = WanImageToVideoPipeline if is_i2v else WanPipeline
-
-    use_4bit = False
-    transformer = None
-    try:
-        from diffusers import BitsAndBytesConfig as DiffusersBnBConfig
-
-        bnb_cfg = DiffusersBnBConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.bfloat16,
-        )
-        transformer = WanTransformer3DModel.from_pretrained(
-            str(WAN_MODEL_DIR / "transformer"),
-            quantization_config=bnb_cfg,
-            torch_dtype=torch.bfloat16,
-            low_cpu_mem_usage=True,
-        )
-        use_4bit = True
-        print("[Wan 2.2] Loaded 4-bit NF4 transformer (~3.2 GB VRAM)", flush=True)
-    except Exception as exc:
-        print(f"[Wan 2.2] 4-bit unavailable ({exc}), falling back to BF16 sequential offload", flush=True)
-
-    pipe_kwargs: dict = {
-        "text_encoder": None,
-        "tokenizer": None,
-        "torch_dtype": torch.bfloat16,
-        "low_cpu_mem_usage": True,
-    }
-    if transformer is not None:
-        pipe_kwargs["transformer"] = transformer
-
-    pipe = cls.from_pretrained(str(WAN_MODEL_DIR), **pipe_kwargs)
-    if use_4bit:
-        pipe.enable_model_cpu_offload()
-    else:
-        pipe.enable_sequential_cpu_offload()
+    pipe = cls.from_pretrained(
+        str(WAN_MODEL_DIR),
+        text_encoder=None,
+        tokenizer=None,
+        torch_dtype=torch.bfloat16,
+        low_cpu_mem_usage=True,
+    )
+    pipe.enable_model_cpu_offload()
     if hasattr(pipe, "vae"):
         if hasattr(pipe.vae, "enable_tiling"):
             pipe.vae.enable_tiling()
