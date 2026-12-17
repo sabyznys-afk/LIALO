@@ -962,11 +962,51 @@ func _build_hud() -> void:
 	add_child(top_bar)
 
 	_lobby_btn = Button.new()
-	_lobby_btn.visible = false
-	_lobby_btn.custom_minimum_size = Vector2(78, 28)
-	LialoTheme.apply_button(_lobby_btn, LialoTheme.BORDER_BRONZE, true, 11, 5)
+	_lobby_btn.name = "GlobeCompactLobbyBtn"
+	_lobby_btn.text = "‹"
+	_lobby_btn.tooltip_text = "Lobby"
+	_lobby_btn.focus_mode = Control.FOCUS_NONE
+	_lobby_btn.anchor_left = 0.0
+	_lobby_btn.anchor_right = 0.0
+	_lobby_btn.anchor_top = 0.0
+	_lobby_btn.anchor_bottom = 0.0
+	_lobby_btn.offset_left = 14.0
+	_lobby_btn.offset_top = 14.0
+	_lobby_btn.offset_right = 60.0
+	_lobby_btn.offset_bottom = 60.0
+	_lobby_btn.add_theme_font_size_override("font_size", 24)
+	_lobby_btn.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56))
+	var glb_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.90), LialoTheme.BORDER_GOLD, 2, 23, 0, 0)
+	var glb_hv := glb_sb.duplicate() as StyleBoxFlat
+	glb_hv.bg_color = Color(0.18, 0.135, 0.085, 0.96)
+	glb_hv.border_color = LialoTheme.BORDER_GOLD_BRIGHT
+	_lobby_btn.add_theme_stylebox_override("normal", glb_sb)
+	_lobby_btn.add_theme_stylebox_override("hover", glb_hv)
+	_lobby_btn.add_theme_stylebox_override("pressed", glb_hv)
 	_lobby_btn.pressed.connect(func() -> void: back_to_lobby_requested.emit())
-	top_bar.add_child(_lobby_btn)
+	add_child(_lobby_btn)
+	UiMotion.attach_hover_lift(_lobby_btn)
+
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled():
+		var dev_pill := PanelContainer.new()
+		dev_pill.name = "DevUnlockBadge"
+		dev_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dev_pill.anchor_left = 0.5
+		dev_pill.anchor_right = 0.5
+		dev_pill.anchor_top = 0.0
+		dev_pill.anchor_bottom = 0.0
+		dev_pill.offset_left = -138.0
+		dev_pill.offset_right = 138.0
+		dev_pill.offset_top = 14.0
+		dev_pill.offset_bottom = 42.0
+		dev_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.14, 0.09, 0.03, 0.90), Color(0.95, 0.68, 0.22), 10, 12, 4))
+		var dev_lbl := Label.new()
+		dev_lbl.text = "DEV: ALL CAMPAIGNS UNLOCKED"
+		dev_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dev_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		LialoTheme.apply_label(dev_lbl, 11, Color(0.98, 0.80, 0.36), true, 1)
+		dev_pill.add_child(dev_lbl)
+		add_child(dev_pill)
 
 	var title_box := PanelContainer.new()
 	title_box.visible = false
@@ -1502,7 +1542,8 @@ func apply_shadow_quality(sq: int) -> void:
 
 
 func _refresh_labels() -> void:
-	_lobby_btn.text = LialoI18n.tr_text("← LOBBY", "← MENU", _lang)
+	_lobby_btn.text = "‹"
+	_lobby_btn.tooltip_text = LialoI18n.tr_text("Lobby", "Menu", _lang)
 	_top_title_lbl.text = LialoI18n.tr_text("CHRONICLE OF THE FIVE SEALS — WORLD GLOBE", "KRONIKA PĚTI PEČETÍ — SVĚTOVÝ GLÓBUS", _lang)
 	_deck_btn.text = ""
 	_deck_btn.tooltip_text = LialoI18n.tr_text("Deck", "Balíček", _lang)

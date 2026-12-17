@@ -88,6 +88,12 @@ var _footer_box: HBoxContainer
 var _cinema_cap_layer: Control
 var _cinema_cap_lbl: Label
 var _cinema_cap_tween: Tween
+var _cinema_fx_ctrl: Control
+var _cinema_continue_btn: Button
+var _cinema_hint_lbl: Label
+var _advance_cooldown: float = 0.0
+var _active_fx_profile: String = "none"
+var _fx_seeds: Array[Dictionary] = []
 var _skip_hold_layer: Control
 var _skip_hold_bar: ProgressBar
 var _skip_hold_sec: float = 0.0
@@ -254,7 +260,17 @@ func _build_shell() -> void:
 	_weather_ctrl.draw.connect(_draw_weather)
 	add_child(_weather_ctrl)
 
-	# Fullscreen Cinema Caption Overlay — transparent bottom gradient scrim + centered animated subtitle
+	# Dedicated Cinema Panel FX Overlay (never stretches, zooms, or distorts underlying woodcut art)
+	_cinema_fx_ctrl = Control.new()
+	_cinema_fx_ctrl.name = "CinemaFxOverlay"
+	_cinema_fx_ctrl.z_index = 40
+	_cinema_fx_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cinema_fx_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cinema_fx_ctrl.visible = false
+	_cinema_fx_ctrl.draw.connect(_draw_cinema_fx)
+	add_child(_cinema_fx_ctrl)
+
+	# Fullscreen Cinema Caption Overlay — transparent bottom gradient scrim + centered animated subtitle + explicit final Continue action
 	_cinema_cap_layer = Control.new()
 	_cinema_cap_layer.name = "CinemaCaptionLayer"
 	_cinema_cap_layer.z_index = 50
@@ -286,14 +302,20 @@ func _build_shell() -> void:
 	cap_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cap_margin.add_theme_constant_override("margin_left", 96)
 	cap_margin.add_theme_constant_override("margin_right", 96)
-	cap_margin.add_theme_constant_override("margin_bottom", 50)
+	cap_margin.add_theme_constant_override("margin_bottom", 24)
 	cap_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cinema_cap_layer.add_child(cap_margin)
+
+	var cap_vb := VBoxContainer.new()
+	cap_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cap_vb.size_flags_vertical = Control.SIZE_SHRINK_END
+	cap_vb.add_theme_constant_override("separation", 12)
+	cap_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_margin.add_child(cap_vb)
 
 	_cinema_cap_lbl = Label.new()
 	_cinema_cap_lbl.name = "CinemaCaptionLabel"
 	_cinema_cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cinema_cap_lbl.size_flags_vertical = Control.SIZE_SHRINK_END
 	_cinema_cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cinema_cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_cinema_cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -301,12 +323,44 @@ func _build_shell() -> void:
 	_cinema_cap_lbl.add_theme_font_size_override("font_size", 22)
 	_cinema_cap_lbl.add_theme_constant_override("line_spacing", 5)
 	_cinema_cap_lbl.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92, 1.0))
-	_cinema_cap_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_cinema_cap_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
 	_cinema_cap_lbl.add_theme_constant_override("shadow_offset_x", 0)
 	_cinema_cap_lbl.add_theme_constant_override("shadow_offset_y", 2)
-	_cinema_cap_lbl.add_theme_constant_override("shadow_outline_size", 4)
+	_cinema_cap_lbl.add_theme_constant_override("shadow_outline_size", 5)
 	_cinema_cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cap_margin.add_child(_cinema_cap_lbl)
+	cap_vb.add_child(_cinema_cap_lbl)
+
+	var cap_bar := HBoxContainer.new()
+	cap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cap_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	cap_bar.add_theme_constant_override("separation", 18)
+	cap_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_vb.add_child(cap_bar)
+
+	_cinema_hint_lbl = Label.new()
+	_cinema_hint_lbl.name = "CinemaHintLabel"
+	_cinema_hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cinema_hint_lbl.add_theme_font_override("font", _font_body)
+	_cinema_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_cinema_hint_lbl.add_theme_color_override("font_color", Color(0.84, 0.80, 0.72, 0.82))
+	_cinema_hint_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_cinema_hint_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	_cinema_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_bar.add_child(_cinema_hint_lbl)
+
+	_cinema_continue_btn = Button.new()
+	_cinema_continue_btn.name = "CinemaContinueButton"
+	_cinema_continue_btn.custom_minimum_size = Vector2(240, 42)
+	_cinema_continue_btn.text = "Continue to Campaign ▸ [SPACE]"
+	LialoTheme.apply_button(_cinema_continue_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
+	_cinema_continue_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_cinema_continue_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	_cinema_continue_btn.visible = false
+	_cinema_continue_btn.pressed.connect(func() -> void:
+		if _playing:
+			stop_scene()
+	)
+	cap_bar.add_child(_cinema_continue_btn)
 
 	# Unobtrusive bottom-right HOLD ESC TO SKIP (4.0s) indicator
 	_skip_hold_layer = Control.new()
@@ -632,6 +686,8 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_playing = true
 	_panel_idx = -1
 	_panel_timer = 0.0
+	_advance_cooldown = 0.30
+	_active_fx_profile = "none"
 	_fx_time = 0.0
 	_shake_timer = 0.0
 	_slash_fx_timer = 0.0
@@ -739,17 +795,26 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 			_cinema_cap_lbl.modulate.a = 0.0
 	if is_instance_valid(_weather_ctrl):
 		_weather_ctrl.visible = not _is_fullscreen_cinema
+	if is_instance_valid(_cinema_fx_ctrl):
+		_cinema_fx_ctrl.visible = _is_fullscreen_cinema
+	if is_instance_valid(_cinema_continue_btn):
+		_cinema_continue_btn.visible = false
 
-	# Dedicated bgm_comic_global_opening cue via existing GameAudio (zero errors if track not yet placed)
+	# Dedicated music cue via GameAudio (explicit res://assets/audio/ path + forced clean restart on replay)
 	_playing_custom_bgm = false
 	var cue_name := str(data.get("music_cue", ""))
-	if not _is_headless and cue_name == "bgm_comic_global_opening":
+	if not _is_headless and cue_name != "" and _is_fullscreen_cinema:
 		var ga := get_node_or_null("/root/GameAudio")
 		if ga != null and ga.has_method("get_stream") and ga.has_method("play_bgm_stream"):
-			var bgm_stream: AudioStream = ga.call("get_stream", cue_name, true)
+			var cue_path := cue_name if cue_name.begins_with("res://") else ("res://assets/audio/%s" % cue_name)
+			var bgm_stream: AudioStream = ga.call("get_stream", cue_path, true)
 			if bgm_stream != null:
-				ga.call("play_bgm_stream", bgm_stream, -6.0, 1.1)
+				ga.call("play_bgm_stream", bgm_stream, -5.0, 0.9, 1.0, true)
 				_playing_custom_bgm = true
+			else:
+				push_error("LIALO Comic Audio Error: failed to load music cue '%s' (resolved '%s')" % [cue_name, cue_path])
+		else:
+			push_error("LIALO Comic Audio Error: GameAudio autoload unavailable for cue '%s'" % cue_name)
 
 	_act_pill.text = LialoI18n.tr_field(data, "act_tag_en", "act_tag_cs", lang)
 	if _act_pill.text == "":
@@ -817,6 +882,172 @@ func _update_auto_btn_label() -> void:
 		_auto_btn.text = ("AUTO ▶" if _auto_advance else "MANUAL")
 
 
+func compute_panel_duration(pdata: Dictionary) -> float:
+	var explicit_dur := float(pdata.get("dur", 0.0))
+	var tcfg_v: Variant = _scene.get("timing_config", {})
+	var tcfg: Dictionary = tcfg_v if (tcfg_v is Dictionary) else {}
+	if tcfg.is_empty():
+		return maxf(2.5, explicit_dur if explicit_dur > 0.0 else 4.0)
+	var base_sec := float(tcfg.get("base_sec", 5.2))
+	var sec_per_word := float(tcfg.get("sec_per_word", 0.20))
+	var min_sec := float(tcfg.get("min_sec", 6.2))
+	var max_sec := float(tcfg.get("max_sec", 10.5))
+	var cap := LialoI18n.tr_field(pdata, "caption_en", "caption_cs", _lang).strip_edges()
+	var wc := 0
+	if not cap.is_empty():
+		for tok in cap.split(" ", false):
+			wc += 1
+	var calc := clampf(base_sec + float(wc) * sec_per_word, min_sec, max_sec)
+	return maxf(calc, explicit_dur)
+
+
+func get_active_fx_profile() -> String:
+	return _active_fx_profile
+
+
+func _init_cinema_fx(profile: String, panel_idx: int) -> void:
+	_active_fx_profile = profile if not profile.is_empty() else "none"
+	_fx_seeds.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4401 + panel_idx * 97
+	match _active_fx_profile:
+		"celestial_drift":
+			for i in range(9):
+				_fx_seeds.append({
+					"x": rng.randf_range(0.06, 0.94),
+					"y": rng.randf_range(0.05, 0.34),
+					"phase": rng.randf_range(0.0, TAU),
+					"speed": rng.randf_range(0.7, 1.5),
+					"size": rng.randf_range(1.6, 3.2),
+					"warm": (i % 3 == 0),
+				})
+		"distant_arcs":
+			for i in range(5):
+				_fx_seeds.append({
+					"ang": rng.randf_range(0.0, TAU),
+					"r": rng.randf_range(0.04, 0.13),
+					"phase": rng.randf_range(0.0, 10.0),
+					"period": rng.randf_range(1.3, 2.8),
+				})
+		"chrono_sparks":
+			for i in range(14):
+				_fx_seeds.append({
+					"ang": rng.randf_range(0.0, TAU),
+					"speed": rng.randf_range(0.35, 1.05) * (1.0 if i % 2 == 0 else -1.0),
+					"r": rng.randf_range(0.115, 0.215),
+					"size": rng.randf_range(1.8, 3.6),
+					"phase": rng.randf_range(0.0, TAU),
+					"violet": (i % 3 == 0),
+				})
+		"temporal_rupture":
+			for i in range(16):
+				_fx_seeds.append({
+					"ang": rng.randf_range(0.0, TAU),
+					"speed": rng.randf_range(0.18, 0.42),
+					"phase": rng.randf_range(0.0, 1.0),
+					"size": rng.randf_range(1.6, 3.4),
+					"violet": (i % 2 == 0),
+				})
+		"falling_stars":
+			for i in range(11):
+				_fx_seeds.append({
+					"sx": rng.randf_range(0.05, 0.98),
+					"sy": rng.randf_range(0.02, 0.48),
+					"speed": rng.randf_range(0.16, 0.34),
+					"phase": rng.randf_range(0.0, 1.0),
+					"len": rng.randf_range(0.045, 0.105),
+					"warm": (i % 3 == 0),
+				})
+	if is_instance_valid(_cinema_fx_ctrl):
+		_cinema_fx_ctrl.queue_redraw()
+
+
+func _draw_cinema_fx() -> void:
+	if not _is_fullscreen_cinema or _active_fx_profile == "none":
+		return
+	var sz := _cinema_fx_ctrl.size
+	if sz.x < 32.0 or sz.y < 32.0:
+		return
+	var rm := UiMotion.is_reduced_motion()
+	var t := 0.0 if rm else _fx_time
+	match _active_fx_profile:
+		"celestial_drift":
+			for sd in _fx_seeds:
+				var cx := float(sd["x"]) * sz.x
+				var cy := float(sd["y"]) * sz.y
+				var tw := 0.35 + 0.65 * (0.5 + 0.5 * sin(t * float(sd["speed"]) + float(sd["phase"])))
+				var col := Color(0.98, 0.88, 0.66, 0.36 * tw) if bool(sd["warm"]) else Color(0.72, 0.90, 1.0, 0.34 * tw)
+				var r := float(sd["size"])
+				_cinema_fx_ctrl.draw_circle(Vector2(cx, cy), r, col)
+				_cinema_fx_ctrl.draw_line(Vector2(cx - r * 2.2, cy), Vector2(cx + r * 2.2, cy), Color(col.r, col.g, col.b, col.a * 0.5), 1.0)
+				_cinema_fx_ctrl.draw_line(Vector2(cx, cy - r * 2.2), Vector2(cx, cy + r * 2.2), Color(col.r, col.g, col.b, col.a * 0.5), 1.0)
+		"distant_arcs":
+			var center := Vector2(sz.x * 0.495, sz.y * 0.44)
+			for i in range(_fx_seeds.size()):
+				var sd: Dictionary = _fx_seeds[i]
+				var pulse := sin(t * 2.4 / float(sd["period"]) + float(sd["phase"]))
+				if pulse < 0.35 and not rm:
+					continue
+				var a0 := float(sd["ang"]) + (0.0 if rm else sin(t * 0.9 + float(i)) * 0.14)
+				var rr := float(sd["r"]) * sz.y
+				var p1 := center + Vector2(cos(a0) * rr * 1.4, sin(a0) * rr * 0.65)
+				var p2 := p1 + Vector2(cos(a0 + 0.6) * 26.0, sin(a0 + 0.6) * 14.0)
+				var mid := (p1 + p2) * 0.5 + Vector2(sin(t * 17.0 + float(i)) * 4.0, cos(t * 13.0 + float(i)) * 4.0)
+				var alpha := 0.28 * clampf((pulse - 0.30) * 1.6, 0.2, 1.0)
+				_cinema_fx_ctrl.draw_polyline(PackedVector2Array([p1, mid, p2]), Color(0.45, 0.90, 1.0, alpha), 1.35)
+		"chrono_sparks":
+			var c := Vector2(sz.x * 0.50, sz.y * 0.46)
+			# Subtle cyan core halo
+			_cinema_fx_ctrl.draw_circle(c, sz.y * 0.095, Color(0.35, 0.88, 1.0, 0.045))
+			_cinema_fx_ctrl.draw_circle(c, sz.y * 0.045, Color(0.75, 0.95, 1.0, 0.075))
+			for i in range(_fx_seeds.size()):
+				var sd: Dictionary = _fx_seeds[i]
+				var ang := float(sd["ang"]) + t * float(sd["speed"])
+				var rad := float(sd["r"]) * sz.y
+				var pos := c + Vector2(cos(ang) * rad * 1.12, sin(ang) * rad * 0.96)
+				var is_v := bool(sd["violet"])
+				var base_col := Color(0.66, 0.55, 0.98, 0.58) if is_v else Color(0.39, 0.90, 1.0, 0.62)
+				_cinema_fx_ctrl.draw_circle(pos, float(sd["size"]), base_col)
+				_cinema_fx_ctrl.draw_circle(pos, float(sd["size"]) * 0.45, Color(1.0, 1.0, 1.0, 0.72))
+				# Restrained hairline arc between occasional pairs
+				if i % 3 == 0 and (rm or sin(t * 6.5 + float(sd["phase"])) > 0.22):
+					var p_prev := c + Vector2(cos(ang - 0.16) * rad * 1.06, sin(ang - 0.16) * rad * 0.92)
+					var p_mid := (pos + p_prev) * 0.5 + Vector2(sin(t * 23.0 + float(i)) * 7.0, cos(t * 19.0 + float(i)) * 7.0)
+					_cinema_fx_ctrl.draw_polyline(PackedVector2Array([p_prev, p_mid, pos]), Color(base_col.r, base_col.g, base_col.b, 0.34), 1.35)
+		"temporal_rupture":
+			var rc := Vector2(sz.x * 0.50, sz.y * 0.49)
+			# Expanding translucent cyan/violet shockwave ripples
+			for k in range(3):
+				var prog := fmod(0.28 + float(k) * 0.33 + t * 0.26, 1.0)
+				var rad := sz.y * (0.06 + prog * 0.44)
+				var alpha := (1.0 - prog) * 0.28
+				var col_r := Color(0.39, 0.90, 1.0, alpha) if k % 2 == 0 else Color(0.66, 0.55, 0.98, alpha * 0.85)
+				_cinema_fx_ctrl.draw_arc(rc, rad, 0.0, TAU, 64, col_r, 1.6, true)
+			# Outward drifting shard sparks
+			for sd in _fx_seeds:
+				var pu := fmod(float(sd["phase"]) + t * float(sd["speed"]), 1.0)
+				var ang := float(sd["ang"])
+				var rad := sz.y * (0.05 + pu * 0.45)
+				var pos := rc + Vector2(cos(ang) * rad * 1.25, sin(ang) * rad * 0.88)
+				var a := (1.0 - pu) * 0.58
+				var c_sp := Color(0.68, 0.56, 1.0, a) if bool(sd["violet"]) else Color(0.45, 0.93, 1.0, a)
+				_cinema_fx_ctrl.draw_circle(pos, float(sd["size"]) * (0.6 + 0.5 * (1.0 - pu)), c_sp)
+		"falling_stars":
+			for sd in _fx_seeds:
+				var u := fmod(float(sd["phase"]) + t * float(sd["speed"]), 1.0)
+				var hx := (float(sd["sx"]) - u * 0.32) * sz.x
+				var hy := (float(sd["sy"]) + u * 0.26) * sz.y
+				if hx < -40.0 or hy > sz.y * 0.88:
+					continue
+				var fade := sin(u * PI)
+				var tail_len := float(sd["len"]) * sz.x
+				var dir := Vector2(-0.78, 0.62)
+				var tail := Vector2(hx, hy) - dir * tail_len
+				var col_s := Color(0.98, 0.87, 0.62, 0.55 * fade) if bool(sd["warm"]) else Color(0.68, 0.92, 1.0, 0.52 * fade)
+				_cinema_fx_ctrl.draw_line(tail, Vector2(hx, hy), Color(col_s.r, col_s.g, col_s.b, col_s.a * 0.55), 1.2, true)
+				_cinema_fx_ctrl.draw_circle(Vector2(hx, hy), 2.1, col_s)
+
+
 func _update_confirm_footer() -> void:
 	var panels: Array = _scene.get("panels", [])
 	var total := maxi(1, panels.size())
@@ -834,6 +1065,27 @@ func _update_confirm_footer() -> void:
 		_confirm_btn.visible = true
 		_confirm_btn.custom_minimum_size = Vector2(180.0, 38.0) if not _dev_controls else Vector2(0.0, 0.0)
 		_confirm_btn.text = LialoI18n.tr_text("Finish ⚔ [SPACE]", "Dokončit ⚔ [SPACE]", _lang) if is_last else LialoI18n.tr_text("Continue ▸ [SPACE]", "Pokračovat ▸ [SPACE]", _lang)
+	if is_instance_valid(_cinema_hint_lbl):
+		_cinema_hint_lbl.visible = _is_fullscreen_cinema
+		if is_last:
+			_cinema_hint_lbl.text = LialoI18n.tr_text(
+				"%d / %d   •   Hold ESC to Skip",
+				"%d / %d   •   Podrž ESC pro přeskočení",
+				_lang
+			) % [cur, total]
+		else:
+			_cinema_hint_lbl.text = LialoI18n.tr_text(
+				"%d / %d   •   SPACE / CLICK: Next   •   Hold ESC: Skip",
+				"%d / %d   •   SPACE / KLIK: Další   •   Podrž ESC: Přeskočit",
+				_lang
+			) % [cur, total]
+	if is_instance_valid(_cinema_continue_btn):
+		_cinema_continue_btn.visible = (_is_fullscreen_cinema and is_last)
+		_cinema_continue_btn.text = LialoI18n.tr_text(
+			"Continue to Campaign ▸ [SPACE]",
+			"Pokračovat do kampaně ▸ [SPACE]",
+			_lang
+		)
 
 
 func toggle_autoplay() -> void:
@@ -868,6 +1120,12 @@ func stop_scene() -> void:
 		_skip_hold_bar.value = 0.0
 	if is_instance_valid(_cinema_cap_layer):
 		_cinema_cap_layer.visible = false
+	if is_instance_valid(_cinema_continue_btn):
+		_cinema_continue_btn.visible = false
+	if is_instance_valid(_cinema_fx_ctrl):
+		_cinema_fx_ctrl.visible = false
+	_active_fx_profile = "none"
+	_fx_seeds.clear()
 	_active_anim_overlays.clear()
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
@@ -879,6 +1137,9 @@ func stop_scene() -> void:
 func advance_or_finish() -> void:
 	if not _playing:
 		return
+	if _advance_cooldown > 0.0:
+		return
+	_advance_cooldown = 0.22
 	if _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
 		var cur: Dictionary = _panel_nodes[_panel_idx]
 		var blbl: Label = cur.get("bubble_lbl", null) as Label
@@ -1303,6 +1564,21 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 	var stack: Array[Dictionary] = []
 	var pnum := pi + 1
 	var dir_p := "res://assets/story/comics/%s" % _scene_id
+	# For crisp fullscreen CINEMATIC_16_9, render the single sharp composite plate with zero floating cutouts/warps.
+	if _is_fullscreen_cinema:
+		var comp_tex := _load_comic_tex("%s/p%d_composite.png" % [dir_p, pnum])
+		if comp_tex == null:
+			comp_tex = _load_comic_tex("%s/p%d_L0_bg.png" % [dir_p, pnum])
+		if comp_tex == null:
+			comp_tex = _load_comic_tex("%s/p%d.png" % [dir_p, pnum])
+		if comp_tex != null:
+			var tr_c := _make_layer_tex_rect(comp_tex, false)
+			tr_c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr_c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tr_c.material = null
+			art_clip.add_child(tr_c)
+			stack.append({"node": tr_c, "depth": 0.0, "base_pos": Vector2.ZERO, "kb_zoom": 1.0, "kind": "COMP"})
+			return stack
 	var l0_tex := _load_comic_tex("%s/p%d_L0_bg.png" % [dir_p, pnum])
 	var l1_tex := _load_comic_tex("%s/p%d_L1_mid.png" % [dir_p, pnum])
 	var l2_fx_tex := _load_comic_tex("%s/p%d_L2_fx.png" % [dir_p, pnum]) if _is_monochrome else null
@@ -1649,7 +1925,9 @@ func _reveal_next_panel() -> void:
 				ci.visible = (i == _panel_idx)
 				if i == _panel_idx:
 					ci.modulate.a = 1.0
-	_panel_timer = float(pdata.get("dur", 3.0))
+	_panel_timer = compute_panel_duration(pdata)
+	if _is_fullscreen_cinema:
+		_init_cinema_fx(str(pdata.get("fx_profile", "none")), _panel_idx)
 
 	if is_instance_valid(_vo_player):
 		_vo_player.stop()
@@ -1766,8 +2044,10 @@ func _reveal_next_panel() -> void:
 		var lnode := ld["node"] as Control
 		if is_instance_valid(lnode):
 			lnode.pivot_offset = lnode.size * 0.5
-			if rm_active:
+			if _is_fullscreen_cinema or rm_active:
 				lnode.scale = Vector2.ONE
+				lnode.position = ld.get("base_pos", Vector2.ZERO)
+				lnode.rotation_degrees = 0.0
 			else:
 				var target_z := z_to if z_to > 0.0 else float(ld.get("kb_zoom", 1.06))
 				lnode.scale = Vector2(z_from, z_from)
@@ -1847,7 +2127,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible or not _playing:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -1857,7 +2137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.keycode == KEY_ESCAPE:
 			# Deliberate 4.0s hold-to-skip handled continuously in _process()
 			get_viewport().set_input_as_handled()
-		elif ke.keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_RIGHT:
+		elif ke.keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_RIGHT:
 			if _dev_controls or is_last or ke.keycode != KEY_RIGHT:
 				advance_or_finish()
 			get_viewport().set_input_as_handled()
@@ -1873,6 +2153,10 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	_fx_time += dt
 	_panel_elapsed += dt
+	if _advance_cooldown > 0.0:
+		_advance_cooldown = maxf(0.0, _advance_cooldown - dt)
+	if is_instance_valid(_cinema_fx_ctrl) and _cinema_fx_ctrl.visible:
+		_cinema_fx_ctrl.queue_redraw()
 	# Deliberate 4.0s hold-to-skip ESC progression (releases reset cleanly)
 	if not _is_headless and Input.is_key_pressed(KEY_ESCAPE):
 		_skip_hold_sec = minf(SKIP_HOLD_DURATION, _skip_hold_sec + dt)
@@ -1922,8 +2206,8 @@ func _process(delta: float) -> void:
 				atr.anchor_top = float(ov.get("base_ay", 0.0)) + dy
 				atr.anchor_bottom = atr.anchor_top + float(ov.get("h", 1.0))
 
-	# Gentle camera pan for active CINEMATIC_16_9 panel (disabled in Reduced Motion)
-	if str(_scene.get("template", "")) == "CINEMATIC_16_9" and _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
+	# Gentle camera pan ONLY for non-fullscreen legacy plates (fullscreen CINEMATIC_16_9 stays pixel-sharp and static)
+	if (not _is_fullscreen_cinema) and str(_scene.get("template", "")) == "CINEMATIC_16_9" and _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
 		var cur_e: Dictionary = _panel_nodes[_panel_idx]
 		var cam_d: Dictionary = (cur_e.get("data", {}) as Dictionary).get("camera", {})
 		var p_from: Vector2 = cam_d.get("pan_from", Vector2.ZERO)
@@ -1960,7 +2244,7 @@ func _process(delta: float) -> void:
 	if _slash_fx_timer > 0.0:
 		_slash_fx_timer = maxf(0.0, _slash_fx_timer - dt)
 
-	if not _is_headless:
+	if not _is_headless and not _is_fullscreen_cinema:
 		var vp_sz := get_viewport_rect().size
 		if vp_sz.x > 10.0 and vp_sz.y > 10.0:
 			var rm := UiMotion.is_reduced_motion()
@@ -2124,33 +2408,17 @@ func _animate_cinema_caption(next_txt: String) -> void:
 	if _cinema_cap_tween and _cinema_cap_tween.is_valid():
 		_cinema_cap_tween.kill()
 	var clean := next_txt.strip_edges()
-	if UiMotion.is_reduced_motion() or _is_headless:
-		_cinema_cap_lbl.text = clean
-		_cinema_cap_lbl.modulate.a = 1.0 if not clean.is_empty() else 0.0
-		_cinema_cap_lbl.position.y = _cinema_cap_lbl.position.y
-		return
-	var base_parent := _cinema_cap_lbl.get_parent() as Control
-	var show_in := func() -> void:
-		_cinema_cap_lbl.text = clean
-		if clean.is_empty():
-			_cinema_cap_lbl.modulate.a = 0.0
-			return
+	# Always set text immediately & never mutate VBoxContainer offsets inside MarginContainer (keeps caption anchored at bottom!)
+	_cinema_cap_lbl.text = clean
+	if clean.is_empty():
 		_cinema_cap_lbl.modulate.a = 0.0
-		if is_instance_valid(base_parent):
-			base_parent.offset_top = 10.0
-			base_parent.offset_bottom = 10.0
-		_cinema_cap_tween = create_tween()
-		_cinema_cap_tween.set_parallel(true)
-		_cinema_cap_tween.tween_property(_cinema_cap_lbl, "modulate:a", 1.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		if is_instance_valid(base_parent):
-			_cinema_cap_tween.tween_property(base_parent, "offset_top", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			_cinema_cap_tween.tween_property(base_parent, "offset_bottom", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if not _cinema_cap_lbl.text.strip_edges().is_empty() and _cinema_cap_lbl.modulate.a > 0.05:
-		_cinema_cap_tween = create_tween()
-		_cinema_cap_tween.tween_property(_cinema_cap_lbl, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_cinema_cap_tween.tween_callback(show_in)
-	else:
-		show_in.call()
+		return
+	if UiMotion.is_reduced_motion() or _is_headless:
+		_cinema_cap_lbl.modulate.a = 1.0
+		return
+	_cinema_cap_lbl.modulate.a = 0.0
+	_cinema_cap_tween = create_tween()
+	_cinema_cap_tween.tween_property(_cinema_cap_lbl, "modulate:a", 1.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _draw_panel_ornament_and_glint(cv: Control, accent: Color, idx: int) -> void:

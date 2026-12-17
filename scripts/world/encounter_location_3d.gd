@@ -266,6 +266,10 @@ func _build_selection_ring() -> void:
 
 
 func _build_heraldic_banner() -> void:
+	if era_id == "pravek_ua":
+		# Paleolithic encounters use authentic bone/hearth markers instead of medieval cloth flags.
+		_flag = null
+		return
 	var pole := MeshInstance3D.new()
 	var pom := CylinderMesh.new()
 	pom.top_radius = 0.025
@@ -293,6 +297,36 @@ func _build_heraldic_banner() -> void:
 
 
 func _build_beacon_spire() -> void:
+	if era_id == "pravek_ua":
+		# Discreet warm stone-and-ember cairn marker fitting the Paleolithic steppe.
+		var cairn := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.08
+		cm.bottom_radius = 0.14
+		cm.height = 0.16
+		cm.radial_segments = 7
+		cairn.mesh = cm
+		cairn.material_override = Toon.pbr(Color(0.36, 0.33, 0.29), "", 0.94, 0.0)
+		cairn.position = Vector3(-0.78, 0.08, 0.56)
+		_vignette_static.add_child(cairn)
+		_beacon = MeshInstance3D.new()
+		_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_beacon.set_meta("no_batch", true)
+		var em_m := SphereMesh.new()
+		em_m.radius = 0.075
+		em_m.height = 0.12
+		em_m.radial_segments = 8
+		em_m.rings = 4
+		_beacon.mesh = em_m
+		_beacon.position = Vector3(-0.78, 0.18, 0.56)
+		var bmat_p := StandardMaterial3D.new()
+		bmat_p.albedo_color = Color(0.98, 0.62, 0.22)
+		bmat_p.emission_enabled = true
+		bmat_p.emission = Color(0.96, 0.52, 0.16)
+		bmat_p.emission_energy_multiplier = 1.25
+		_beacon.material_override = bmat_p
+		add_child(_beacon)
+		return
 	var stand := MeshInstance3D.new()
 	var bsm := CylinderMesh.new()
 	bsm.top_radius = 0.09
@@ -390,21 +424,21 @@ func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb"
 	var main_n: Node3D = reg.load_glb_root(main_p)
 	if main_n != null:
-		main_n.position = Vector3(0.0, 0.14 if ("krea_" in main_p) else 0.10, 0.0)
+		main_n.position = Vector3(0.0, 0.14 if ("krea_" in main_p) else 0.03, 0.0)
 		main_n.rotation.y = yaw
-		main_n.scale = Vector3.ONE * (1.28 if _is_boss else (1.55 if ("krea_" in main_p) else 1.12))
+		main_n.scale = Vector3.ONE * (1.28 if _is_boss else (1.55 if ("krea_" in main_p) else (1.18 if enc_type == "TACTICAL_TRIAL" else 1.12)))
 		_vignette_static.add_child(main_n)
 	var side_n: Node3D = reg.load_glb_root(side_p)
 	if side_n != null:
-		side_n.position = Vector3(0.95, 0.10, -0.45)
-		side_n.rotation.y = yaw + 0.8
-		side_n.scale = Vector3.ONE * 0.86
+		side_n.position = Vector3(2.28 if enc_type == "TACTICAL_TRIAL" else 1.28, 0.04, -0.92 if enc_type == "TACTICAL_TRIAL" else -0.58)
+		side_n.rotation.y = yaw + 0.85
+		side_n.scale = Vector3.ONE * (0.76 if enc_type == "TACTICAL_TRIAL" else 0.82)
 		_vignette_static.add_child(side_n)
 	var rack_n: Node3D = reg.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb")
 	if rack_n != null:
-		rack_n.position = Vector3(-0.92, 0.10, 0.35)
-		rack_n.rotation.y = yaw - 0.5
-		rack_n.scale = Vector3.ONE * 0.82
+		rack_n.position = Vector3(-2.15 if enc_type == "TACTICAL_TRIAL" else -1.16, 0.04, 0.70 if enc_type == "TACTICAL_TRIAL" else 0.48)
+		rack_n.rotation.y = yaw - 0.55
+		rack_n.scale = Vector3.ONE * (0.74 if enc_type == "TACTICAL_TRIAL" else 0.80)
 		_vignette_static.add_child(rack_n)
 	return 1.85
 

@@ -10,6 +10,7 @@ extends RefCounted
 ## flowing translucent Tiber/Rubicon/Tyrrhenian water, and terrain-hugging Via Appia road.
 
 const Toon := preload("res://scripts/toon_style.gd")
+const AssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 
 const WORLD_W := 92.0
 const WORLD_D := 58.0
@@ -20,6 +21,7 @@ const GRID_ROWS := 132
 
 const TERRAIN_SHADER_PATH := "res://shaders/rome_campaign_terrain.gdshader"
 const WATER_SHADER_PATH := "res://shaders/egypt_stage1_nile_water.gdshader"
+const SEA_SHADER_PATH := "res://shaders/rome_mediterranean_sea.gdshader"
 
 const REG_TEX_DIR := "res://assets/textures/regional_env/"
 const STAGE1_TEX_DIR := "res://assets/textures/environments/egypt_stage1/"
@@ -167,13 +169,16 @@ static func sample_biome_color(x: float, z: float, y: float) -> Color:
 	var tiber_lush := clampf(1.0 - smoothstep(thw + 0.5, thw + 8.5, tdist), 0.0, 1.0)
 	grass = clampf(maxf(grass, tiber_lush * 0.95), 0.0, 1.0)
 
-	# G: Mediterranean travertine terraces, Seven Hills & Roman roadsides
-	var roma_d := Vector2((x - 31.5) / 11.5, (z - 0.5) / 10.0).length()
-	var travertine := (1.0 - smoothstep(0.55, 1.25, roma_d)) * 0.92
-	travertine = maxf(travertine, smoothstep(1.4, 3.6, y) * 0.62)
+	# G: Roma Seven Hills civic travertine plaza ONLY (ZERO travertine on northern Apennine mountains!)
+	var roma_d := Vector2((x - 31.5) / 10.5, (z - 1.5) / 9.0).length()
+	var travertine := 0.0
+	if z > -10.0 and y < 2.8:
+		travertine = (1.0 - smoothstep(0.45, 1.05, roma_d)) * 0.85
 
-	# B: Apennine limestone cliffs & volcanic Vesuvian basalt
-	var rock := smoothstep(2.8, 5.6, y) * 0.90
+	# B: Natural fractured Apennine limestone mountains & volcanic Vesuvian basalt
+	var rock := smoothstep(2.2, 4.6, y) * 1.0
+	var apennine_n := smoothstep(-10.0, -22.0, z) * smoothstep(1.3, 3.0, y)
+	rock = maxf(rock, apennine_n * 0.96)
 	var vesuv_d := Vector2((x - 14.0) / 8.5, (z - 19.0) / 7.5).length()
 	rock = maxf(rock, (1.0 - smoothstep(0.35, 1.05, vesuv_d)) * 0.88)
 
@@ -183,7 +188,7 @@ static func sample_biome_color(x: float, z: float, y: float) -> Color:
 	if rd < 3.4:
 		wet = maxf(wet, (1.0 - smoothstep(0.6, 3.4, rd)) * 0.78)
 
-	return Color(grass, clampf(travertine, 0.05, 1.0), clampf(rock, 0.0, 1.0), wet)
+	return Color(grass, clampf(travertine, 0.0, 1.0), clampf(rock, 0.0, 1.0), wet)
 
 
 static func build_world(
@@ -199,7 +204,7 @@ static func build_world(
 	rng.seed = 2079
 
 	var terrain_mesh := _build_terrain_mesh(era_root, pts)
-	var water_meshes := _build_roman_waters(era_root, anim_water)
+	var water_meshes := _build_roman_waters(era_root, anim_water, pts)
 	var road_polylines := _build_via_appia_roads(era_root, pts)
 	var placed := _place_roman_settlements_and_monuments(static_env, pts, rng, load_kit_cb, mat_provider_cb)
 	var spawned_archetypes: Dictionary = placed["spawned"]
@@ -237,6 +242,7 @@ static func build_world(
 		"terrain_ok": is_instance_valid(terrain_mesh),
 		"road_polylines": road_polylines,
 		"spawned_archetypes": spawned_archetypes,
+		"building_pts": building_pts,
 		"foliage_counts": foliage_counts,
 	}
 
@@ -299,8 +305,8 @@ static func _build_terrain_mesh(era_root: Node3D, pts: Array[Vector3]) -> MeshIn
 	tmat.set_shader_parameter("norm_grass", Toon.tex(REG_TEX_DIR + "rome_tuscan_grass_normal.png"))
 	tmat.set_shader_parameter("tex_travertine", Toon.tex(REG_TEX_DIR + "rome_travertine_albedo.png"))
 	tmat.set_shader_parameter("norm_travertine", Toon.tex(REG_TEX_DIR + "rome_travertine_normal.png"))
-	tmat.set_shader_parameter("tex_rock", Toon.tex(STAGE1_TEX_DIR + "egypt_bedrock_strata_albedo.png"))
-	tmat.set_shader_parameter("norm_rock", Toon.tex(STAGE1_TEX_DIR + "egypt_bedrock_strata_normal.png"))
+	tmat.set_shader_parameter("tex_rock", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png"))
+	tmat.set_shader_parameter("norm_rock", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png"))
 	tmat.set_shader_parameter("tex_wet", Toon.tex(STAGE1_TEX_DIR + "egypt_wet_silt_albedo.png"))
 	tmat.set_shader_parameter("norm_wet", Toon.tex(STAGE1_TEX_DIR + "egypt_wet_silt_normal.png"))
 	terrain.material_override = tmat
@@ -322,7 +328,7 @@ static func _make_water_mat() -> ShaderMaterial:
 	return wmat
 
 
-static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D]) -> Array[MeshInstance3D]:
+static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts: Array[Vector3] = []) -> Array[MeshInstance3D]:
 	var wmat := _make_water_mat()
 	var out: Array[MeshInstance3D] = []
 
@@ -377,27 +383,42 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D]) -> 
 	anim_water.append(tiber)
 	out.append(tiber)
 
-	# 2. Western Tyrrhenian Sea Bay
+	# 2. Living Western Tyrrhenian Sea Bay (28x40 subdivided coastal mesh sampling real terrain depth)
 	var sst := SurfaceTool.new()
 	sst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var x_sea_min := -TERRAIN_W * 0.5
-	var x_sea_max := -33.0
-	var sea_rows := 24
+	var x_sea_max := -26.0
+	var sea_cols := 28
+	var sea_rows := 40
 	for ri in range(sea_rows):
-		var z0 := lerpf(-TERRAIN_D * 0.5, TERRAIN_D * 0.5, float(ri) / float(sea_rows))
-		var z1 := lerpf(-TERRAIN_D * 0.5, TERRAIN_D * 0.5, float(ri + 1) / float(sea_rows))
-		sst.set_color(Color(0.95, 0.05, 0.0)); sst.set_uv(Vector2(0.0, float(ri) * 0.2)); sst.add_vertex(Vector3(x_sea_min, 0.0, z0))
-		sst.set_color(Color(0.15, 0.85, 0.0)); sst.set_uv(Vector2(1.0, float(ri) * 0.2)); sst.add_vertex(Vector3(x_sea_max, 0.0, z0))
-		sst.set_color(Color(0.15, 0.85, 0.0)); sst.set_uv(Vector2(1.0, float(ri + 1) * 0.2)); sst.add_vertex(Vector3(x_sea_max, 0.0, z1))
-		sst.set_color(Color(0.95, 0.05, 0.0)); sst.set_uv(Vector2(0.0, float(ri) * 0.2)); sst.add_vertex(Vector3(x_sea_min, 0.0, z0))
-		sst.set_color(Color(0.15, 0.85, 0.0)); sst.set_uv(Vector2(1.0, float(ri + 1) * 0.2)); sst.add_vertex(Vector3(x_sea_max, 0.0, z1))
-		sst.set_color(Color(0.95, 0.05, 0.0)); sst.set_uv(Vector2(0.0, float(ri + 1) * 0.2)); sst.add_vertex(Vector3(x_sea_min, 0.0, z1))
+		var v0 := float(ri) / float(sea_rows)
+		var v1 := float(ri + 1) / float(sea_rows)
+		var z0 := lerpf(-TERRAIN_D * 0.5, TERRAIN_D * 0.5, v0)
+		var z1 := lerpf(-TERRAIN_D * 0.5, TERRAIN_D * 0.5, v1)
+		for ci in range(sea_cols):
+			var u0 := float(ci) / float(sea_cols)
+			var u1 := float(ci + 1) / float(sea_cols)
+			var x0 := lerpf(x_sea_min, x_sea_max, u0)
+			var x1 := lerpf(x_sea_min, x_sea_max, u1)
+			var d00 := clampf((-sample_height(x0, z0, pts)) / 2.2, 0.0, 1.0)
+			var d10 := clampf((-sample_height(x1, z0, pts)) / 2.2, 0.0, 1.0)
+			var d01 := clampf((-sample_height(x0, z1, pts)) / 2.2, 0.0, 1.0)
+			var d11 := clampf((-sample_height(x1, z1, pts)) / 2.2, 0.0, 1.0)
+			sst.set_color(Color(d00, 0.0, 0.0)); sst.set_uv(Vector2(u0, v0)); sst.add_vertex(Vector3(x0, 0.0, z0))
+			sst.set_color(Color(d10, 0.0, 0.0)); sst.set_uv(Vector2(u1, v0)); sst.add_vertex(Vector3(x1, 0.0, z0))
+			sst.set_color(Color(d11, 0.0, 0.0)); sst.set_uv(Vector2(u1, v1)); sst.add_vertex(Vector3(x1, 0.0, z1))
+			sst.set_color(Color(d00, 0.0, 0.0)); sst.set_uv(Vector2(u0, v0)); sst.add_vertex(Vector3(x0, 0.0, z0))
+			sst.set_color(Color(d11, 0.0, 0.0)); sst.set_uv(Vector2(u1, v1)); sst.add_vertex(Vector3(x1, 0.0, z1))
+			sst.set_color(Color(d01, 0.0, 0.0)); sst.set_uv(Vector2(u0, v1)); sst.add_vertex(Vector3(x0, 0.0, z1))
 	sst.generate_normals()
 	var sea := MeshInstance3D.new()
 	sea.name = "TyrrhenianBayWater"
 	sea.mesh = sst.commit()
-	sea.material_override = wmat
-	sea.position.y = -0.05
+	var sea_mat := ShaderMaterial.new()
+	if ResourceLoader.exists(SEA_SHADER_PATH):
+		sea_mat.shader = load(SEA_SHADER_PATH)
+	sea.material_override = sea_mat
+	sea.position.y = -0.04
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	era_root.add_child(sea)
 	anim_water.append(sea)
@@ -628,46 +649,48 @@ static func _place_roman_settlements_and_monuments(
 	var spawned_set: Dictionary = {}
 	var building_pts: Array[Vector3] = []
 
-	# Curated placements guaranteeing ALL 13 Roman architectural archetypes across the map
+	# Coherent, axis-aligned 5-district urban composition (ZERO random scatter, single iconic Colosseum, ALL 13 archetypes!)
+	var tiber_br_z := 2.0
+	var tiber_br_x := tiber_center_x(tiber_br_z)
+	var rubicon_br_x := 25.0
+	var rubicon_br_z := _rubicon_z(rubicon_br_x)
 	var curated := [
-		# Western Harbor Coast & Ostia Maritime District
-		{"kit": "rome_harbor_port", "pos": Vector2(-34.2, -2.5), "rot": 1.45, "sc": 1.15},
-		{"kit": "rome_insulae_market", "pos": Vector2(-29.0, 11.5), "rot": 0.40, "sc": 1.05},
-		{"kit": "rome_harbor_port", "pos": Vector2(-33.5, 13.5), "rot": 1.65, "sc": 1.02},
-		# Tuscan Hills & Alban Lakeside Villas / Baths / Pantheon
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-19.5, -5.5), "rot": 0.20, "sc": 1.15},
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-15.5, 9.8), "rot": -0.60, "sc": 1.08},
-		{"kit": "rome_thermae_baths", "pos": Vector2(-2.8, 12.6), "rot": 0.35, "sc": 1.08},
-		{"kit": "rome_insulae_market", "pos": Vector2(-9.0, -10.5), "rot": 0.85, "sc": 1.00},
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-24.0, -15.5), "rot": 0.15, "sc": 1.02},
-		# Central Tiber Crossing, Aqueducts & Gladiatorial Arena
-		{"kit": "rome_colosseum_arena", "pos": Vector2(9.2, 11.8), "rot": -0.25, "sc": 1.30},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(-2.2, -3.8), "rot": 0.50, "sc": 1.12},
-		{"kit": "rome_stone_bridge", "pos": Vector2(2.6, 1.8), "rot": 0.55, "sc": 1.14, "on_water": true},
-		{"kit": "rome_thermae_baths", "pos": Vector2(11.5, 5.2), "rot": -0.80, "sc": 1.04},
-		# Northern Apennine Frontier Castrum & Rubicon Crossing
-		{"kit": "rome_castrum_fort", "pos": Vector2(4.2, -18.5), "rot": 0.25, "sc": 1.15},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(21.5, -18.2), "rot": -0.15, "sc": 1.06},
-		{"kit": "rome_stone_bridge", "pos": Vector2(26.5, -13.2), "rot": 1.35, "sc": 1.12, "on_water": true},
-		{"kit": "rome_castrum_fort", "pos": Vector2(35.0, -17.5), "rot": -0.55, "sc": 1.08},
-		# Roma Seven Hills, Imperial Forum & Triumphal Sanctuary (East Plateau)
-		{"kit": "rome_triumphal_arch", "pos": Vector2(24.2, -3.5), "rot": 0.45, "sc": 1.15},
-		{"kit": "rome_forum_basilica", "pos": Vector2(29.8, 8.5), "rot": -0.30, "sc": 1.16},
-		{"kit": "rome_imperial_palace", "pos": Vector2(36.2, -7.2), "rot": -0.85, "sc": 1.18},
-		{"kit": "rome_capitoline_temple", "pos": Vector2(35.5, 7.2), "rot": -0.45, "sc": 1.25},
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(23.5, 11.8), "rot": 0.65, "sc": 1.05},
-		{"kit": "rome_triumphal_arch", "pos": Vector2(39.5, 0.5), "rot": 1.55, "sc": 1.08},
+		# District 1 — Ostia Maritime Harbor (Western Tyrrhenian quays, parallel waterfront grid)
+		{"kit": "rome_harbor_port", "pos": Vector2(-34.6, -2.5), "rot": 1.57, "sc": 1.15},
+		{"kit": "rome_harbor_port", "pos": Vector2(-34.2, 8.5), "rot": 1.57, "sc": 1.04},
+		{"kit": "rome_insulae_market", "pos": Vector2(-28.4, -2.5), "rot": 0.0, "sc": 1.02},
+		{"kit": "rome_insulae_market", "pos": Vector2(-28.4, 8.2), "rot": 0.0, "sc": 1.00},
+		# District 2 — Tuscan Hills & Alban Lakeside Villa Quarter (aligned along western terrace)
+		{"kit": "rome_tuscan_villa", "pos": Vector2(-19.2, -5.0), "rot": 0.0, "sc": 1.08},
+		{"kit": "rome_tuscan_villa", "pos": Vector2(-19.2, 5.2), "rot": 0.0, "sc": 1.02},
+		{"kit": "rome_thermae_baths", "pos": Vector2(-10.8, 7.6), "rot": 0.0, "sc": 1.08},
+		# District 3 — Central Tiber Crossing, Marching Aqueduct & Single Iconic Colosseum
+		{"kit": "rome_stone_bridge", "pos": Vector2(tiber_br_x, tiber_br_z), "rot": 0.56, "sc": 1.24, "on_water": true},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(10.5, -2.0), "rot": 0.0, "sc": 1.10},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(17.8, -2.0), "rot": 0.0, "sc": 1.10},
+		{"kit": "rome_colosseum_arena", "pos": Vector2(13.2, 10.6), "rot": 0.0, "sc": 1.32},
+		# District 4 — Northern Rubicon Frontier Garrison (aligned Roman castrum flanking bridge on dry land)
+		{"kit": "rome_castrum_fort", "pos": Vector2(18.0, -17.5), "rot": 0.0, "sc": 1.12},
+		{"kit": "rome_castrum_fort", "pos": Vector2(33.5, -17.5), "rot": 0.0, "sc": 1.10},
+		{"kit": "rome_stone_bridge", "pos": Vector2(rubicon_br_x, rubicon_br_z), "rot": 1.42, "sc": 1.16, "on_water": true},
+		# District 5 — Roma Seven Hills Imperial Forum Plaza (orthogonal civic heart on eastern plateau)
+		{"kit": "rome_triumphal_arch", "pos": Vector2(24.5, 1.8), "rot": 1.57, "sc": 1.14},
+		{"kit": "rome_forum_basilica", "pos": Vector2(30.2, 6.4), "rot": 0.0, "sc": 1.16},
+		{"kit": "rome_capitoline_temple", "pos": Vector2(36.2, 1.8), "rot": 1.57, "sc": 1.24},
+		{"kit": "rome_imperial_palace", "pos": Vector2(30.2, -3.8), "rot": 0.0, "sc": 1.18},
+		{"kit": "rome_pantheon_rotunda", "pos": Vector2(25.2, 10.6), "rot": 0.0, "sc": 1.12},
+		{"kit": "rome_triumphal_arch", "pos": Vector2(40.8, 1.8), "rot": 1.57, "sc": 1.06},
 	]
 
 	for item in curated:
 		var p2: Vector2 = item["pos"]
 		var on_water := bool(item.get("on_water", false))
 		if not on_water and not _is_clear_of(p2.x, p2.y, pts, 3.0):
-			var nudged := p2 + Vector2(0.0, 3.8)
+			var nudged := p2 + Vector2(0.0, 4.0)
 			if _is_clear_of(nudged.x, nudged.y, pts, 3.0):
 				p2 = nudged
 			else:
-				nudged = p2 + Vector2(0.0, -3.8)
+				nudged = p2 + Vector2(0.0, -4.0)
 				if _is_clear_of(nudged.x, nudged.y, pts, 3.0):
 					p2 = nudged
 				else:
@@ -687,22 +710,6 @@ static func _place_roman_settlements_and_monuments(
 			mat_provider_cb,
 			spawned_set
 		)
-		building_pts.append(pos3)
-
-	# Secondary organic Tuscan villas & Roman insulae along hillsides
-	var secondary_kits := ["rome_tuscan_villa", "rome_insulae_market", "rome_triumphal_arch"]
-	for _i in range(12):
-		var sx := rng.randf_range(-32.0, 36.0)
-		var sz := rng.randf_range(-20.0, 20.0)
-		if not _is_clear_of(sx, sz, pts, 4.8) or not _is_clear_of(sx, sz, building_pts, 4.2):
-			continue
-		var hy := sample_height(sx, sz, pts)
-		var tdist := absf(sx - tiber_center_x(sz))
-		if hy < 0.28 or hy > 3.2 or tdist < tiber_half_width(sz) + 2.2:
-			continue
-		var kit_k: String = secondary_kits[rng.randi() % secondary_kits.size()]
-		var pos3 := Vector3(sx, hy - 0.04, sz)
-		_spawn_rome_kit(kit_k, pos3, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.76, 0.94), static_env, load_kit_cb, mat_provider_cb, spawned_set)
 		building_pts.append(pos3)
 
 	return {"spawned": spawned_set, "positions": building_pts}
@@ -815,38 +822,92 @@ static func _spawn_lod_multimesh(
 static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3], building_pts: Array[Vector3], rng: RandomNumberGenerator) -> Dictionary:
 	var cypress_xforms: Array[Transform3D] = []
 	var olive_xforms: Array[Transform3D] = []
+	var pine_xforms: Array[Transform3D] = []
+	var laurel_xforms: Array[Transform3D] = []
+	var grass_xforms: Array[Transform3D] = []
 	var crag_xforms: Array[Transform3D] = []
 	var reed_xforms: Array[Transform3D] = []
 
+	var is_site_clear := func(x: float, z: float, pad: float) -> bool:
+		if not _is_clear_of(x, z, pts, pad) or not _is_clear_of(x, z, building_pts, pad):
+			return false
+		var tdist := absf(x - tiber_center_x(z))
+		if tdist < tiber_half_width(z) + 2.0:
+			return false
+		if _rubicon_dist(x, z) < 2.2:
+			return false
+		for lk in CRATER_LAKES:
+			if Vector2(x, z).distance_to(lk["pos"] as Vector2) < float(lk["radius"]) + 0.8:
+				return false
+		return true
+
 	# Slender Tuscan Cypresses along hillsides, villas, and road corridors
-	for _i in range(340):
-		var px := rng.randf_range(-34.0, 42.0)
-		var pz := rng.randf_range(-24.0, 24.0)
-		if not _is_clear_of(px, pz, pts, 3.4) or not _is_clear_of(px, pz, building_pts, 3.4):
+	for _i in range(280):
+		var px := rng.randf_range(-30.0, 42.0)
+		var pz := rng.randf_range(-22.0, 22.0)
+		if not is_site_clear.call(px, pz, 3.6):
 			continue
 		var hy := sample_height(px, pz, pts)
-		if hy < 0.35 or hy > 3.8:
+		if hy < 0.35 or hy > 3.4:
 			continue
-		var tdist := absf(px - tiber_center_x(pz))
-		if tdist < tiber_half_width(pz) + 1.2:
-			continue
-		var sc := rng.randf_range(0.55, 0.95)
+		var sc := rng.randf_range(0.58, 0.98)
 		cypress_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.95, 1.25), sc)), Vector3(px, hy - 0.06, pz)))
 
-	# Mediterranean Olive & Stone Pine Groves
-	for _i in range(220):
-		var ox := rng.randf_range(-32.0, 40.0)
-		var oz := rng.randf_range(-22.0, 22.0)
-		if not _is_clear_of(ox, oz, pts, 3.4) or not _is_clear_of(ox, oz, building_pts, 3.4):
+	# Mediterranean Olive Groves
+	for _i in range(180):
+		var ox := rng.randf_range(-30.0, 40.0)
+		var oz := rng.randf_range(-21.0, 21.0)
+		if not is_site_clear.call(ox, oz, 3.6):
 			continue
 		var hy := sample_height(ox, oz, pts)
-		if hy < 0.35 or hy > 2.8:
+		if hy < 0.35 or hy > 2.6:
 			continue
-		var tdist := absf(ox - tiber_center_x(oz))
-		if tdist < tiber_half_width(oz) + 1.4:
-			continue
-		var sc := rng.randf_range(0.45, 0.78)
+		var sc := rng.randf_range(0.50, 0.84)
 		olive_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(ox, hy - 0.06, oz)))
+
+	# Umbrella Stone Pines
+	for _i in range(95):
+		var sx := rng.randf_range(-28.0, 40.0)
+		var sz := rng.randf_range(-21.0, 21.0)
+		if not is_site_clear.call(sx, sz, 3.8):
+			continue
+		var hy := sample_height(sx, sz, pts)
+		if hy < 0.40 or hy > 2.9:
+			continue
+		var sc := rng.randf_range(0.62, 1.02)
+		pine_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(sx, hy - 0.06, sz)))
+
+	# Sweet Bay Laurel framing hillsides & forum approaches
+	for _i in range(95):
+		var lx := rng.randf_range(-28.0, 38.0)
+		var lz := rng.randf_range(-20.0, 20.0)
+		if not is_site_clear.call(lx, lz, 3.6):
+			continue
+		var hy := sample_height(lx, lz, pts)
+		if hy < 0.30 or hy > 2.5:
+			continue
+		var sc := rng.randf_range(0.55, 0.90)
+		laurel_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(lx, hy - 0.05, lz)))
+
+	# Dense clustered 3D Mediterranean grass tufts
+	var g_centers: Array[Vector2] = []
+	for _gi in range(24):
+		g_centers.append(Vector2(rng.randf_range(-28.0, 38.0), rng.randf_range(-19.0, 19.0)))
+	for _i in range(420):
+		var cc: Vector2 = g_centers[rng.randi() % g_centers.size()]
+		var ang := rng.randf() * TAU
+		var rad := rng.randf_range(0.4, 5.2)
+		var gx := cc.x + cos(ang) * rad
+		var gz := cc.y + sin(ang) * rad
+		if not is_site_clear.call(gx, gz, 2.2):
+			continue
+		var hy := sample_height(gx, gz, pts)
+		if hy < 0.14 or hy > 2.3:
+			continue
+		var sc := rng.randf_range(0.68, 1.32)
+		grass_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.82, 1.28), sc)), Vector3(gx, hy - 0.03, gz)))
+		if grass_xforms.size() >= 260:
+			break
 
 	# Apennine & Vesuvian Limestone Crags
 	for _i in range(130):
@@ -861,28 +922,50 @@ static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3
 		crag_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(cx, hy - 0.12, cz)))
 
 	# Tiber, Rubicon & Crater Lake Shoreline Reeds
-	for _i in range(360):
-		var rx := rng.randf_range(-34.0, 40.0)
+	for _i in range(320):
+		var rx := rng.randf_range(-30.0, 40.0)
 		var rz := rng.randf_range(-24.0, 24.0)
 		var hy := sample_height(rx, rz, pts)
-		if hy < -0.18 or hy > 0.36:
+		if hy < -0.14 or hy > 0.34:
 			continue
 		var sc := rng.randf_range(0.45, 0.80)
 		reed_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(rx, hy - 0.04, rz)))
 
-	var cypress_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb", "cypress")
-	var olive_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb", "olive")
-	var crag_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/rocks/rock_cluster_c.glb", "crag")
-	var reeds_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/vegetation/veg_reeds_tall.glb", "reeds")
+	# Split static trunks + textured live-wind canopies via CampaignAssetRegistry (zero flat color blobs!)
+	var tree_specs := [
+		["Cypress", "res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb", cypress_xforms, 145.0],
+		["OliveGroves", "res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb", olive_xforms, 140.0],
+		["StonePine", "res://assets/campaigns/rim/environment/trees/tree_stone_pine.glb", pine_xforms, 145.0],
+		["BayLaurel", "res://assets/campaigns/rim/environment/trees/tree_sweet_bay_laurel.glb", laurel_xforms, 130.0],
+	]
+	for spec in tree_specs:
+		var lbl: String = spec[0]
+		var gpath: String = spec[1]
+		var xfs: Array[Transform3D] = spec[2]
+		var vend: float = spec[3]
+		var parts := AssetRegistry.build_split_multimesh_parts(gpath, "rim", 1.0, false)
+		if parts.get("static_mesh") != null:
+			_spawn_lod_multimesh(era_root, "Rome%sTrunk_MM" % lbl, parts["static_mesh"] as Mesh, xfs, 0.0, vend)
+		if parts.get("wind_mesh") != null:
+			_spawn_lod_multimesh(era_root, "Rome%sCanopy_MM" % lbl, parts["wind_mesh"] as Mesh, xfs, 0.0, vend)
 
-	_spawn_lod_multimesh(era_root, "RomeCypress_MM", cypress_m, cypress_xforms, 0.0, 145.0)
-	_spawn_lod_multimesh(era_root, "RomeOliveGroves_MM", olive_m, olive_xforms, 0.0, 140.0)
+	var grass_parts := AssetRegistry.build_split_multimesh_parts("res://assets/campaigns/rim/environment/vegetation/veg_grass_tuft.glb", "rim", 1.25, true)
+	if grass_parts.get("wind_mesh") != null:
+		_spawn_lod_multimesh(era_root, "RomeGrassTufts_MM", grass_parts["wind_mesh"] as Mesh, grass_xforms, 0.0, 96.0)
+
+	var crag_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/rocks/rock_cluster_c.glb", "crag")
+	var reeds_parts := AssetRegistry.build_split_multimesh_parts("res://assets/campaigns/rim/environment/vegetation/veg_reeds_tall.glb", "rim", 1.35, true)
+
 	_spawn_lod_multimesh(era_root, "RomeApennineCrags_MM", crag_m, crag_xforms, 0.0, 165.0)
-	_spawn_lod_multimesh(era_root, "RomeShoreReeds_MM", reeds_m, reed_xforms, 0.0, 92.0)
+	if reeds_parts.get("wind_mesh") != null:
+		_spawn_lod_multimesh(era_root, "RomeShoreReeds_MM", reeds_parts["wind_mesh"] as Mesh, reed_xforms, 0.0, 92.0)
 
 	return {
 		"cypress": cypress_xforms.size(),
 		"olives": olive_xforms.size(),
+		"pines": pine_xforms.size(),
+		"laurels": laurel_xforms.size(),
+		"grass": grass_xforms.size(),
 		"crags": crag_xforms.size(),
 		"reeds": reed_xforms.size(),
 	}

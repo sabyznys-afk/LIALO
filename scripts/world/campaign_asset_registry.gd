@@ -7,10 +7,18 @@ extends RefCounted
 ## while keeping trunks, stones, and architecture grounded & static.
 
 const WIND_SHADER_PATH := "res://shaders/campaign_foliage_wind.gdshader"
+const LEAF_CLUSTER_TEX_PATH := "res://assets/textures/foliage/foliage_leaf_clusters_albedo.png"
 
 static var _manifest_cache: Dictionary = {}
 static var _scene_cache: Dictionary = {}
 static var _wind_shader: Shader = null
+static var _leaf_cluster_tex: Texture2D = null
+
+
+static func get_leaf_cluster_tex() -> Texture2D:
+	if _leaf_cluster_tex == null and ResourceLoader.exists(LEAF_CLUSTER_TEX_PATH):
+		_leaf_cluster_tex = load(LEAF_CLUSTER_TEX_PATH) as Texture2D
+	return _leaf_cluster_tex
 
 
 static func get_era_wind_profile(era_id: String) -> Dictionary:
@@ -258,6 +266,13 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 			wind_mat.set_shader_parameter("anchor_y", anchor)
 			wind_mat.set_shader_parameter("height_span", span)
 			wind_mat.set_shader_parameter("reduced_motion", 0.0)
+			var is_palm_like := ("palm" in res_path.to_lower())
+			var ltex := get_leaf_cluster_tex()
+			if not is_low_veg and ltex != null and not is_palm_like:
+				wind_mat.set_shader_parameter("albedo_tex", ltex)
+				wind_mat.set_shader_parameter("use_leaf_triplanar", 1.0)
+				wind_mat.set_shader_parameter("leaf_tex_scale", 0.72)
+				wind_mat.set_shader_parameter("leaf_detail_strength", 0.72)
 			# Vertex colors carry per-surface species hues cleanly inside shader via ALBEDO
 			wind_mesh.surface_set_material(0, wind_mat)
 

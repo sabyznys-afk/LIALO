@@ -500,10 +500,19 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	_era_id = era_id.strip_edges().to_lower()
 	_prof = prof
 	_lang = lang if not lang.is_empty() else "en"
-	_minimal_mode = (_era_id == "antika")
+	_minimal_mode = (_era_id in ["pravek_ua", "antika", "rim"])
 
 	if _minimal_mode:
-		_title_lbl.text = LialoI18n.tr_text("Ancient Egypt", "Starověký Egypt", _lang)
+		match _era_id:
+			"pravek_ua":
+				_title_lbl.text = LialoI18n.tr_text("Prehistoric Ukraine", "Pravěká Ukrajina", _lang)
+			"antika":
+				_title_lbl.text = LialoI18n.tr_text("Ancient Egypt", "Starověký Egypt", _lang)
+			"rim":
+				_title_lbl.text = LialoI18n.tr_text("Imperial Rome", "Císařský Řím", _lang)
+			_:
+				var m_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
+				_title_lbl.text = LialoI18n.tr_field(m_dict, "en", "cs", _lang)
 		_title_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
 		_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
 		_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.01, 0.90))

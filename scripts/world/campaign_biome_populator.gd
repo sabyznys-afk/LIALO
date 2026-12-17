@@ -66,6 +66,11 @@ static func populate_era_ecosystem(
 		for p in landmark_pts:
 			if Vector2(x, z).distance_to(Vector2(p.x, p.z)) < (lm_pad + extra_lm):
 				return false
+		if opts.has("bridge_clear_pt"):
+			var bpt: Vector3 = opts["bridge_clear_pt"]
+			var br: float = float(opts.get("bridge_clear_radius", 3.6))
+			if Vector2(x, z).distance_to(Vector2(bpt.x, bpt.z)) < maxf(0.5, br + extra_lm):
+				return false
 		if water_center_x.is_valid():
 			var wx := float(water_center_x.call(z))
 			if absf(x - wx) < river_pad:
@@ -157,12 +162,15 @@ static func populate_era_ecosystem(
 			static_parent.add_child(m_r)
 		rock_total += rxfs.size()
 
-	# --- 3. ALL 6 DISTINCT VEGETATION PROPS (Wind-animated!) ---
+	# --- 3. ALL 6 DISTINCT VEGETATION PROPS (Wind-animated, dense organic 3D grass clusters!) ---
 	var veg_total := 0
+	var grass_boost := int(opts.get("grass_density_count", 220 if not desert_riparian else 110))
 	for vi in range(veg_paths.size()):
 		var vpath := veg_paths[vi]
 		var is_log := ("fallen_branch" in vpath)
 		var is_reed := ("reed" in vpath)
+		var is_grass := ("grass_tuft" in vpath)
+		var target_cnt := grass_boost if is_grass else veg_per_type
 		var vparts := Registry.build_split_multimesh_parts(vpath, era_id, 1.35 if is_reed else (0.0 if is_log else 1.25), not is_log)
 		if vparts.is_empty():
 			continue
@@ -170,10 +178,22 @@ static func populate_era_ecosystem(
 			wind_mats.append(vparts["wind_mat"] as ShaderMaterial)
 		var vxfs: Array[Transform3D] = []
 		var tries_v := 0
-		while vxfs.size() < veg_per_type and tries_v < veg_per_type * 12:
+		var max_tries_v := target_cnt * 12
+		# Generate cluster seeds for organic patchy distribution (zero uniform stamps!)
+		var cluster_centers: Array[Vector2] = []
+		if is_grass:
+			for _ci in range(18):
+				cluster_centers.append(Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y)))
+		while vxfs.size() < target_cnt and tries_v < max_tries_v:
 			tries_v += 1
 			var x := rng.randf_range(bounds.position.x, bounds.end.x)
 			var z := rng.randf_range(bounds.position.y, bounds.end.y)
+			if is_grass and not cluster_centers.is_empty() and rng.randf() < 0.72:
+				var cc: Vector2 = cluster_centers[rng.randi() % cluster_centers.size()]
+				var cang := rng.randf() * TAU
+				var crad := rng.randf_range(0.3, 4.6)
+				x = clampf(cc.x + cos(cang) * crad, bounds.position.x, bounds.end.x)
+				z = clampf(cc.y + sin(cang) * crad, bounds.position.y, bounds.end.y)
 			if is_reed and water_center_x.is_valid():
 				var wx := float(water_center_x.call(z))
 				var side := -1.0 if rng.randf() < 0.5 else 1.0
@@ -195,7 +215,9 @@ static func populate_era_ecosystem(
 			if y < (-0.18 if is_reed else -0.02) or y > 2.4:
 				continue
 			var sc := rng.randf_range(veg_scale_range.x, veg_scale_range.y)
-			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc)
+			if is_grass:
+				sc *= rng.randf_range(0.85, 1.42)
+			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * (rng.randf_range(0.82, 1.32) if is_grass else 1.0), sc))
 			vxfs.append(Transform3D(b, Vector3(x, y - 0.03, z)))
 		var vbase := vpath.get_file().get_basename()
 		var ms := _make_mmi("VegStatic_%s" % vbase, vparts.get("static_mesh") as Mesh, vxfs, false)

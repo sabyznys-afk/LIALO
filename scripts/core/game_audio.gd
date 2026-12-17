@@ -212,7 +212,10 @@ func _apply_bus_level_with_offset(bus_name: String, pct: int, muted: bool, offse
 func get_stream(stem_or_path: String, loop: bool = false) -> AudioStream:
 	if stem_or_path == "":
 		return null
-	var stem := stem_or_path.get_basename() if (stem_or_path.ends_with(".mp3") or stem_or_path.ends_with(".wav")) else stem_or_path
+	var normalized := stem_or_path
+	if not normalized.begins_with("res://") and not normalized.begins_with("user://") and not normalized.contains("/"):
+		normalized = "res://assets/audio/" + normalized
+	var stem := normalized.get_basename() if (normalized.ends_with(".mp3") or normalized.ends_with(".wav") or normalized.ends_with(".ogg")) else normalized
 	var cache_key := "%s|%s" % [stem, "1" if loop else "0"]
 	if _stream_cache.has(cache_key):
 		return _stream_cache[cache_key] as AudioStream
@@ -303,11 +306,11 @@ func play_stream(stream: AudioStream, vol_db: float = -5.5, pitch: float = 1.0, 
 	p.play()
 
 
-func play_bgm_stream(stream: AudioStream, vol_db: float = -6.0, fade_sec: float = 0.45, pitch: float = 1.0) -> void:
+func play_bgm_stream(stream: AudioStream, vol_db: float = -6.0, fade_sec: float = 0.45, pitch: float = 1.0, force_restart: bool = false) -> void:
 	if _bgm_decks.size() < 2 or stream == null:
 		return
 	var cur := _bgm_decks[_active_deck]
-	if is_instance_valid(cur) and cur.playing and cur.stream == stream:
+	if not force_restart and is_instance_valid(cur) and cur.playing and cur.stream == stream:
 		cur.pitch_scale = pitch
 		cur.volume_db = vol_db
 		return
@@ -320,7 +323,7 @@ func play_bgm_stream(stream: AudioStream, vol_db: float = -6.0, fade_sec: float 
 	nxt.stream = stream
 	nxt.pitch_scale = pitch
 	nxt.volume_db = -42.0 if fade_sec > 0.02 else vol_db
-	nxt.play()
+	nxt.play(0.0)
 
 	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
 		_bgm_tween.kill()
@@ -336,6 +339,27 @@ func play_bgm_stream(stream: AudioStream, vol_db: float = -6.0, fade_sec: float 
 			)
 	elif is_instance_valid(cur) and cur.playing:
 		cur.stop()
+
+
+func is_bgm_playing(stem_contains: String = "") -> bool:
+	if _bgm_decks.is_empty():
+		return false
+	var cur := _bgm_decks[_active_deck]
+	if not is_instance_valid(cur) or not cur.playing or cur.stream == null:
+		return false
+	if stem_contains.is_empty():
+		return true
+	var rp := str(cur.stream.resource_path)
+	return stem_contains in rp or rp.is_empty()
+
+
+func get_active_bgm_playback_pos() -> float:
+	if _bgm_decks.is_empty():
+		return 0.0
+	var cur := _bgm_decks[_active_deck]
+	if is_instance_valid(cur) and cur.playing:
+		return cur.get_playback_position()
+	return 0.0
 
 
 func play_ambience_stream(stream: AudioStream, vol_db: float = -12.5, fade_sec: float = 0.4) -> void:

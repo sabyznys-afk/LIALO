@@ -1,0 +1,44 @@
+{
+	"benchmarks": [
+		{
+			"avg_fps": 184.3,
+			"avg_frame_ms": 5.43,
+			"draw_calls": 218,
+			"frames": 45,
+			"label": "pravek_overview",
+			"p05_fps": 177.3,
+			"p95_frame_ms": 5.64,
+			"primitives": 263427,
+			"resolution": "1600x900",
+			"vram_mb": 216.8
+		},
+		{
+			"avg_fps": 165.7,
+			"avg_frame_ms": 6.04,
+			"draw_calls": 282,
+			"frames": 45,
+			"label": "egypt_overview",
+			"p05_fps": 173.9,
+			"p95_frame_ms": 5.75,
+			"primitives": 764980,
+			"resolution": "1600x900",
+			"vram_mb": 246.6
+		},
+		{
+			"avg_fps": 184.5,
+			"avg_frame_ms": 5.42,
+			"draw_calls": 371,
+			"frames": 45,
+			"label": "rome_overview",
+			"p05_fps": 176.9,
+			"p95_frame_ms": 5.65,
+			"primitives": 542231,
+			"resolution": "1600x900",
+			"vram_mb": 268.9
+		}
+	],
+	"gpu": "NVIDIA GeForce RTX 4060",
+	"mode": "before",
+	"renderer": "gl_compatibility",
+	"resolution": "1600x900"
+}

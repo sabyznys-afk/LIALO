@@ -215,6 +215,8 @@ var _cam_pan: Vector2 = Vector2.ZERO
 var _cam_pan_target: Vector2 = Vector2.ZERO
 var _cam_zoom: float = DEFAULT_ZOOM
 var _cam_zoom_target: float = DEFAULT_ZOOM
+var _pravek_bridge_pos: Vector3 = Vector3(-999.0, 0.0, -999.0)
+var _pravek_pad_pts: Array[Vector2] = []
 
 
 func _ready() -> void:
@@ -468,12 +470,12 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 			mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
 			mat.roughness = 0.88
 		else:
-			mat.albedo_texture = Toon.tex("res://assets/map/mountain_rock.png")
+			mat.albedo_texture = Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png")
 			mat.normal_enabled = true
-			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png")
-			mat.albedo_color = (pal.get("slope", Color(0.44, 0.40, 0.36)) as Color).lightened(0.48)
+			mat.normal_texture = Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png")
+			mat.albedo_color = (pal.get("slope", Color(0.46, 0.43, 0.38)) as Color).lightened(0.32)
 			mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
-			mat.roughness = 0.92
+			mat.roughness = 0.94
 	elif "sand" in low_n and not ("sandstone" in low_n):
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png")
 		mat.normal_enabled = true
@@ -501,15 +503,16 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_normal.png")
-		mat.albedo_color = (pal.get("stone_tint", Color(0.84, 0.72, 0.50)) as Color).lerp(accent_col, 0.06)
+		mat.albedo_color = Color(0.80, 0.68, 0.46).lerp(accent_col, 0.05)
+		mat.roughness = 0.92
 		mat.uv1_scale = Vector3(3.2, 3.2, 3.2)
 	elif "marble" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_marble_fluted_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_marble_fluted_normal.png")
-		mat.albedo_color = Color(0.75, 0.72, 0.66)
+		mat.albedo_color = Color(0.76, 0.72, 0.65)
 		mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
-		mat.roughness = 0.76
+		mat.roughness = 0.78
 	elif "stone" in low_n:
 		if era_id == "prohibicia":
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/chicago_artdeco_stone_albedo.png")
@@ -520,7 +523,8 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_albedo.png")
 			mat.normal_enabled = true
 			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png")
-			mat.albedo_color = Color(0.82, 0.77, 0.70)
+			mat.albedo_color = Color(0.77, 0.71, 0.63)
+			mat.roughness = 0.86
 		elif era_id == "stredovek":
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/bohemia_masonry_albedo.png")
 			mat.normal_enabled = true
@@ -1008,6 +1012,11 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 		h += 0.38 * smoothstep(8.0, 21.0, absf(x)) + 0.32 * smoothstep(7.0, 14.0, absf(z))
 		h += 0.14 * sin(x * 0.26 + 0.4) * cos(z * 0.24 - 0.2)
 		h = maxf(-0.28, h)
+		for pp in _pravek_pad_pts:
+			var pd := Vector2(x - pp.x, z - pp.y).length()
+			if pd < 2.6:
+				var pw := 1.0 - smoothstep(1.2, 2.6, pd)
+				h = lerpf(h, 0.24, pw)
 	elif era_id == "stredovek":
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
@@ -1107,35 +1116,35 @@ func _build_relief_terrain(era_id: String) -> void:
 		var k_sand := CampaignAssetRegistry.get_ground_texture("antika", "main")
 		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/textures/regional_env/egypt_nile_fertile_albedo.png"))
 		tmat.set_shader_parameter("tex_mid", k_sand if k_sand != null else Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png"))
-		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_albedo.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/egypt_nile_fertile_normal.png"))
 		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_normal.png"))
-		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_bedrock_strata_normal.png"))
 	elif era_id == "rim":
 		var k_earth := CampaignAssetRegistry.get_ground_texture("rim", "main")
 		tmat.set_shader_parameter("tex_low", k_earth if k_earth != null else Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
 		tmat.set_shader_parameter("tex_mid", k_earth if k_earth != null else Toon.tex("res://assets/map/outer_grass.png"))
-		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
-		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png"))
-		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png"))
 	elif era_id == "pravek_ua":
 		var k_steppe := CampaignAssetRegistry.get_ground_texture("pravek_ua", "main")
 		var k_soil := CampaignAssetRegistry.get_ground_texture("pravek_ua", "secondary")
 		tmat.set_shader_parameter("tex_low", k_steppe if k_steppe != null else Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
 		tmat.set_shader_parameter("tex_mid", k_soil if k_soil != null else Toon.tex("res://assets/map/outer_grass.png"))
-		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
 		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
-		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png"))
 	else:
 		var k_main := CampaignAssetRegistry.get_ground_texture(era_id, "main")
 		tmat.set_shader_parameter("tex_low", k_main if k_main != null else Toon.tex("res://assets/map/map_ground.png"))
 		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
-		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
 		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/chicago_artdeco_stone_normal.png"))
-		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png"))
 	tmat.set_shader_parameter("col_water_bed", pal["water_bed"])
 	tmat.set_shader_parameter("col_low", pal["low"])
 	tmat.set_shader_parameter("col_mid", pal["mid"])
@@ -1245,53 +1254,38 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 
 
 func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float) -> void:
-	## Authentic Paleolithic river crossing: lashed weathered logs & river stepping stones (never medieval stone bridge!)
+	## Sturdy Paleolithic arched timber trestle river bridge shifted slightly south of Cracked Tusk Clearing so zero overlap.
+	var bz := pos.z + 2.75
+	var bx := _river_center_x("pravek_ua", bz)
+	_pravek_bridge_pos = Vector3(bx, 0.0, bz)
+	var br_glb := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_river_timber_bridge.glb")
+	if br_glb != null:
+		br_glb.name = "PrehistoricTimberBridge"
+		br_glb.position = Vector3(bx, -0.02, bz)
+		br_glb.rotation.y = yaw
+		br_glb.scale = Vector3.ONE * 0.84
+		_static_env.add_child(br_glb)
+		return
+	# Safe fallback if GLB is missing
 	var ford := Node3D.new()
-	ford.name = "PrehistoricLogFord"
+	ford.name = "PrehistoricLogFordFallback"
 	ford.position = pos
 	ford.rotation.y = yaw
 	var log_mat := StandardMaterial3D.new()
-	log_mat.albedo_color = Color(0.32, 0.24, 0.16)
+	log_mat.albedo_color = Color(0.36, 0.25, 0.16)
 	log_mat.roughness = 0.94
-	var st_mat := StandardMaterial3D.new()
-	st_mat.albedo_color = Color(0.40, 0.37, 0.32)
-	st_mat.roughness = 0.96
 	for li in range(8):
-		var lx := lerpf(-1.05, 1.05, float(li) / 7.0)
+		var lx := lerpf(-1.6, 1.6, float(li) / 7.0)
 		var lm := CylinderMesh.new()
-		lm.top_radius = 0.068
-		lm.bottom_radius = 0.074
-		lm.height = 1.18
-		lm.radial_segments = 6
+		lm.top_radius = 0.08
+		lm.bottom_radius = 0.085
+		lm.height = 1.35
 		var mi := MeshInstance3D.new()
 		mi.mesh = lm
 		mi.material_override = log_mat
 		mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		mi.position = Vector3(lx, 0.06 + sin(float(li) * 1.4) * 0.015, 0.0)
+		mi.position = Vector3(lx, 0.12, 0.0)
 		ford.add_child(mi)
-	for side_z in [-0.46, 0.46]:
-		var rail := MeshInstance3D.new()
-		var rm := CylinderMesh.new()
-		rm.top_radius = 0.045
-		rm.bottom_radius = 0.052
-		rm.height = 2.45
-		rm.radial_segments = 6
-		rail.mesh = rm
-		rail.material_override = log_mat
-		rail.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-		rail.position = Vector3(0.0, 0.02, side_z)
-		ford.add_child(rail)
-	for si in range(4):
-		var sm := CylinderMesh.new()
-		sm.top_radius = 0.24
-		sm.bottom_radius = 0.32
-		sm.height = 0.26
-		sm.radial_segments = 7
-		var st_mi := MeshInstance3D.new()
-		st_mi.mesh = sm
-		st_mi.material_override = st_mat
-		st_mi.position = Vector3(lerpf(-1.15, 1.15, float(si) / 3.0), -0.05, 0.0)
-		ford.add_child(st_mi)
 	_static_env.add_child(ford)
 
 
@@ -1354,6 +1348,10 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 
 
 func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
+	_pravek_bridge_pos = Vector3(-999.0, 0.0, -999.0)
+	_pravek_pad_pts.clear()
+	for p in pts:
+		_pravek_pad_pts.append(Vector2(p.x, p.z))
 	_build_river_band("pravek_ua", Color(0.08, 0.22, 0.26, 1.0), Color(0.18, 0.36, 0.34, 1.0))
 	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.56, 0.46, 0.32), true)
 
@@ -1365,15 +1363,18 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 		{
 			"seed": 15000,
 			"woodland_border": true,
-			"river_clearance": 2.35,
-			"landmark_clearance": 2.4,
+			"river_clearance": 2.45,
+			"landmark_clearance": 2.65,
+			"bridge_clear_pt": _pravek_bridge_pos,
+			"bridge_clear_radius": 3.85,
 			"trees_per_species": 30,
 			"rocks_per_type": 12,
 			"veg_per_type": 34,
+			"grass_density_count": 240,
 			"spawn_buildings": true,
 			"tree_scale": Vector2(0.58, 0.94),
 			"rock_scale": Vector2(0.45, 0.92),
-			"veg_scale": Vector2(0.62, 1.05),
+			"veg_scale": Vector2(0.66, 1.12),
 			"bldg_scale": Vector2(0.72, 0.94),
 		}
 	)
@@ -1440,27 +1441,35 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 	var hero_olive := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb")
 	if hero_olive != null:
 		hero_olive.name = "HeroOliveTree"
-		var ox := 4.2
-		var oz := 1.8
+		var ox := -6.5
+		var oz := 4.2
 		hero_olive.position = Vector3(ox, RomeCampaignWorldBuilder.sample_height(ox, oz, []) - 0.05, oz)
 		hero_olive.scale = Vector3.ONE * 1.45
 		_wind_root.add_child(hero_olive)
+	# Build combined obstacle list (encounter pins + Rome bridges) so zero trees/pergolas clip into bridges
+	var rim_clear_pts: Array[Vector3] = pts.duplicate()
+	var rb_pts: Variant = _world_metrics.get("building_pts", [])
+	if rb_pts is Array:
+		for bp in rb_pts:
+			if bp is Vector3:
+				rim_clear_pts.append(bp as Vector3)
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
-		"rim", _wind_root, _static_env, pts,
-		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, []),
+		"rim", _wind_root, _static_env, rim_clear_pts,
+		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, pts),
 		func(z: float) -> float: return RomeCampaignWorldBuilder.tiber_center_x(z),
-		Rect2(-34.0, -24.0, 68.0, 48.0),
+		Rect2(-32.0, -22.0, 66.0, 44.0),
 		{
 			"seed": 440,
-			"river_clearance": 3.4,
-			"landmark_clearance": 3.2,
-			"trees_per_species": 34,
-			"rocks_per_type": 12,
-			"veg_per_type": 36,
+			"river_clearance": 4.8,
+			"landmark_clearance": 3.4,
+			"trees_per_species": 18,
+			"rocks_per_type": 10,
+			"veg_per_type": 26,
+			"grass_density_count": 190,
 			"spawn_buildings": false,
-			"tree_scale": Vector2(0.75, 1.18),
-			"rock_scale": Vector2(0.62, 1.28),
-			"veg_scale": Vector2(0.76, 1.28),
+			"tree_scale": Vector2(0.72, 1.12),
+			"rock_scale": Vector2(0.62, 1.24),
+			"veg_scale": Vector2(0.78, 1.26),
 		}
 	)
 	for wm in _last_biome_metrics.get("wind_mats", []):

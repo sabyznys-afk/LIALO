@@ -1544,10 +1544,28 @@ static func is_table_relic_unlocked(prof: Dictionary, tid: String) -> bool:
 	var arr = prof.get("unlocked_table_relics", STARTER_TABLE_RELICS)
 	return (arr is Array) and (tid in arr)
 
+## Developer-only bypass enabling immediate access to all demo campaigns
+## (Prehistoric Ukraine, Ancient Egypt, Imperial Rome) without mutating saves.
+## NEVER active in normal release builds unless explicitly launched with the flag or env var.
+static func is_dev_unlock_all_campaigns_enabled() -> bool:
+	var all_args := OS.get_cmdline_args()
+	all_args.append_array(OS.get_cmdline_user_args())
+	for a in all_args:
+		if String(a).strip_edges().to_lower() == "--dev-unlock-campaigns":
+			return true
+	var env_val := OS.get_environment("LIALO_DEV_UNLOCK_CAMPAIGNS").strip_edges().to_lower()
+	if env_val in ["1", "true", "yes", "on"]:
+		return true
+	if OS.has_feature("editor") and ProjectSettings.has_setting("lialo/dev/unlock_all_campaigns"):
+		return bool(ProjectSettings.get_setting("lialo/dev/unlock_all_campaigns", false))
+	return false
+
 static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	var idx := DEMO_CAMPAIGN_ORDER.find(era_id)
 	if idx < 0:
 		return false
+	if is_dev_unlock_all_campaigns_enabled():
+		return true
 	if idx == 0:
 		return true
 	var ec: Dictionary = prof.get("era_cleared", {})

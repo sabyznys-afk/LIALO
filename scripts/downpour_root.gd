@@ -2622,6 +2622,9 @@ func start_campaign_entry_flow() -> void:
 	cp.scene_finished.connect(handler)
 	if is_instance_valid(world_3d_root):
 		world_3d_root.visible = false
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo != null:
+		fo.release_focus()
 	cp.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
 
 
@@ -2669,6 +2672,9 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 	cp.scene_finished.connect(handler)
 	if is_instance_valid(world_3d_root):
 		world_3d_root.visible = false
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo != null:
+		fo.release_focus()
 	cp.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
 
 

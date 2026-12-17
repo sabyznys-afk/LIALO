@@ -351,9 +351,10 @@ func activate_landmark(st_idx: int) -> void:
 		return
 	if st_idx < 0 or st_idx >= _stages.size():
 		return
-	var was_open := _era_id == "antika" and _selected_idx == st_idx and is_instance_valid(_hud) and _hud.is_contextual_encounter_open()
+	var is_min_hud := _era_id in ["pravek_ua", "antika", "rim"]
+	var was_open := is_min_hud and _selected_idx == st_idx and is_instance_valid(_hud) and _hud.is_contextual_encounter_open()
 	select_stage(st_idx, true)
-	if _era_id == "antika" and is_instance_valid(_hud) and not was_open:
+	if is_min_hud and is_instance_valid(_hud) and not was_open:
 		var st: Dictionary = _stages[st_idx]
 		var playable := _is_stage_playable(st_idx)
 		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, st_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (st_idx < _unlocked_max_idx))

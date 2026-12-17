@@ -55,11 +55,11 @@ void fragment() {
 	float steep_cli = smoothstep(0.24, 0.58, slope);
 	float closeup_w = 1.0 - smoothstep(14.0, 68.0, v_view_dist);
 
-	// R=Tuscan grass/plains, G=Mediterranean travertine terraces, B=Apennine/volcanic rock cliffs, A=wet Tiber/coastal silt
+	// R=Tuscan grass/plains, G=Roma travertine forum plaza only, B=Apennine/volcanic rock cliffs, A=wet Tiber/coastal silt
 	float w_wet = clamp(v_biome.a * smoothstep(1.1, -0.45, v_world_pos.y) + v_biome.a * 0.35, 0.0, 1.0);
-	float w_rok = clamp(v_biome.b * 0.85 + steep_cli * 0.92, 0.0, 1.0);
-	float w_grs = clamp(v_biome.r * (1.0 - steep_cli * 0.88) * (1.0 - w_wet * 0.45), 0.04, 1.0);
-	float w_trv = clamp(v_biome.g * (1.0 - w_grs * 0.65) * (1.0 - w_rok * 0.48), 0.02, 1.0);
+	float w_rok = clamp(v_biome.b * 1.15 + steep_cli * 1.08, 0.0, 1.0);
+	float w_grs = clamp(v_biome.r * (1.0 - steep_cli * 0.92) * (1.0 - w_rok * 0.78) * (1.0 - w_wet * 0.45), 0.02, 1.0);
+	float w_trv = clamp(v_biome.g * (1.0 - w_rok * 0.95), 0.0, 1.0);
 
 	float w_sum = max(w_grs + w_trv + w_rok + w_wet, 0.0001);
 	w_grs /= w_sum;
@@ -68,10 +68,10 @@ void fragment() {
 	w_wet /= w_sum;
 
 	float mic_k = mix(0.28, 0.76, closeup_w);
-	vec3 alb_grs = tri_detail(tex_grass, v_world_pos, n_abs, mic_k) * vec3(0.62, 0.68, 0.42);
-	vec3 alb_trv = tri_detail(tex_travertine, v_world_pos, n_abs, mic_k) * vec3(0.82, 0.75, 0.62);
-	vec3 alb_rok = tri_detail(tex_rock, v_world_pos, n_abs, mic_k) * vec3(0.58, 0.55, 0.52);
-	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.60, 0.52, 0.42);
+	vec3 alb_grs = tri_detail(tex_grass, v_world_pos, n_abs, mic_k) * vec3(0.62, 0.69, 0.40);
+	vec3 alb_trv = tri_detail(tex_travertine, v_world_pos, n_abs, mic_k) * vec3(0.76, 0.70, 0.58);
+	vec3 alb_rok = tri_detail(tex_rock, v_world_pos, n_abs, mic_k) * vec3(0.84, 0.81, 0.76);
+	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.64, 0.56, 0.44);
 
 	// Fixed-scale macro + micro normal blend (eliminates UV swimming when camera moves/zooms)
 	float nrm_mic_w = mix(0.24, 0.62, closeup_w);
