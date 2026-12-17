@@ -46,9 +46,14 @@ func _run() -> void:
 	var targets := [
 		["COMIC_GLOBAL_OPENING", 0, "global_open_p1"],
 		["COMIC_GLOBAL_OPENING", 3, "global_open_p4"],
+		["COMIC_GLOBAL_OPENING", 4, "global_open_p5_polished"],
 		["COMIC_PRAVEK_UA_INTRO", 1, "pravek_p2_mammoths"],
+		["COMIC_PRAVEK_UA_INTRO", 3, "pravek_p4_camp_polished"],
 		["COMIC_PRAVEK_UA_INTRO", 4, "pravek_p5_elder"],
+		["COMIC_PRAVEK_UA_WIN", 0, "pravek_win_p1_polished"],
 		["COMIC_ERA1_INTRO", 3, "egypt_p4_ramesses"],
+		["COMIC_ERA1_INTRO", 5, "egypt_p6_table_polished"],
+		["COMIC_ERA1_WIN", 0, "egypt_win_p1_polished"],
 		["COMIC_ERA2_INTRO", 5, "rome_p6_caesar_table"],
 	]
 

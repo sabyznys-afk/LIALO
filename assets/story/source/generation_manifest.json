@@ -26,8 +26,12 @@
       "scene_id": "COMIC_GLOBAL_OPENING",
       "panel": 5,
       "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p5.png",
-      "url": "https://app-uploads.krea.ai/public/9a47be71-023e-4178-af44-cec9a7eeb18f-63fe8c7ca633634ca1e14b7a0c70dfde-image.png",
-      "note": "Backward spacetime shockwave rings"
+      "url": "https://app-uploads.krea.ai/public/d74a9958-dd30-46e6-af3b-e66df785d0db-517e1c8d0b326f12eaf7e2679f8c9fb5-image.png",
+      "note": "Backward spacetime shockwave rings",
+      "previous_url": "https://app-uploads.krea.ai/public/9a47be71-023e-4178-af44-cec9a7eeb18f-63fe8c7ca633634ca1e14b7a0c70dfde-image.png",
+      "polished": true,
+      "polish_reference_assets": [],
+      "polish_note": "Anti-AI polish pass: removed fused wooden crank/gear arm and duplicate mirrored hourglasses; single shattered toroidal ring & cracking hourglass inside vaulted chamber."
     },
     {
       "scene_id": "COMIC_GLOBAL_OPENING",
@@ -75,8 +79,12 @@
       "scene_id": "COMIC_PRAVEK_UA_INTRO",
       "panel": 4,
       "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p4.png",
-      "url": "https://app-uploads.krea.ai/public/7deac81d-d4d3-4884-b730-fddce2dfe923-4006acc34e0763fe842658400c47ae61-image.png",
-      "note": "Mezin mammoth-bone shelter settlement"
+      "url": "https://app-uploads.krea.ai/public/26dfca65-de88-4392-bf2b-6fe8d654e0ac-7baca79de842279fd289594e1114080d-image.png",
+      "note": "Mezin mammoth-bone shelter settlement",
+      "previous_url": "https://app-uploads.krea.ai/public/7deac81d-d4d3-4884-b730-fddce2dfe923-4006acc34e0763fe842658400c47ae61-image.png",
+      "polished": true,
+      "polish_reference_assets": [],
+      "polish_note": "Anti-AI polish pass: replaced anachronistic steel axes with flint/bone/antler Paleolithic tools; three distinct asymmetric bone/hide shelters with wind-drifted smoke."
     },
     {
       "scene_id": "COMIC_PRAVEK_UA_INTRO",
@@ -96,8 +104,14 @@
       "scene_id": "COMIC_PRAVEK_UA_WIN",
       "panel": 1,
       "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_WIN\\p1.png",
-      "url": "https://app-uploads.krea.ai/public/9462ac81-acfa-4ce4-b434-ae9aeb8d5179-7b74799fe523184243f54d3cf268abf4-image.png",
-      "note": "Carved ivory bone cards align; Elder nods in respect"
+      "url": "https://app-uploads.krea.ai/public/b83e0f6a-9147-46d3-b7b0-b185795d229c-13f7839dda83ba210ffcb17bab17f86b-image.png",
+      "note": "Carved ivory bone cards align; Elder nods in respect",
+      "previous_url": "https://app-uploads.krea.ai/public/9462ac81-acfa-4ce4-b434-ae9aeb8d5179-7b74799fe523184243f54d3cf268abf4-image.png",
+      "polished": true,
+      "polish_reference_assets": [
+        "gold_02"
+      ],
+      "polish_note": "Anti-AI polish pass: anchored to gold_02 (braided grey beard strands, tooth/bone collar, fur mantle); removed malformed mammoth skull; crisp 5-fingered hands & ivory cards."
     },
     {
       "scene_id": "COMIC_PRAVEK_UA_WIN",
@@ -138,15 +152,28 @@
       "scene_id": "COMIC_ERA1_INTRO",
       "panel": 6,
       "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p6.png",
-      "url": "https://app-uploads.krea.ai/public/927c4c49-ee4c-44a0-8e8c-0253fde2780b-da0c26deb23e890abe33c6a41f6a3827-image.png",
-      "note": "Pharaoh Ramesses II limestone card table encounter"
+      "url": "https://app-uploads.krea.ai/public/03c8c3eb-acfc-45ca-9050-b3778771b61b-858524a41c9f7429e5458f3f942f50c3-image.png",
+      "note": "Pharaoh Ramesses II limestone card table encounter",
+      "previous_url": "https://app-uploads.krea.ai/public/927c4c49-ee4c-44a0-8e8c-0253fde2780b-da0c26deb23e890abe33c6a41f6a3827-image.png",
+      "polished": true,
+      "polish_reference_assets": [
+        "gold_03"
+      ],
+      "polish_note": "Anti-AI polish pass: anchored to gold_03 (gaunt stern Ramesses II, crossed leather chest harness, criss-cross bicep bands, bronze bracers); clean sphinx throne, scale & cards."
     },
     {
       "scene_id": "COMIC_ERA1_WIN",
       "panel": 1,
       "source_path": "assets\\story\\source\\COMIC_ERA1_WIN\\p1.png",
-      "url": "https://app-uploads.krea.ai/public/9af1bfce-63aa-4524-bdd3-9f46235fb8c4-d1e0bf50164bf1e33bd5ce22e7c90ee6-image.png",
-      "note": "Sun Scarab Seal splitting cleanly"
+      "url": "https://app-uploads.krea.ai/public/754e966a-e73a-4c29-a859-98f21ea50dcc-b48b662b386b90cfb3bb5c2f99786838-image.png",
+      "note": "Sun Scarab Seal splitting cleanly",
+      "previous_url": "https://app-uploads.krea.ai/public/9af1bfce-63aa-4524-bdd3-9f46235fb8c4-d1e0bf50164bf1e33bd5ce22e7c90ee6-image.png",
+      "polished": true,
+      "polish_reference_assets": [
+        "gold_03",
+        "ERA1_INTRO_p5"
+      ],
+      "polish_note": "Anti-AI polish pass: anchored to gold_03 + ERA1_INTRO/p5; gaunt harnessed Ramesses II leaning over ornate circular winged Sun Scarab medallion splitting cleanly in two."
     },
     {
       "scene_id": "COMIC_ERA1_WIN",
