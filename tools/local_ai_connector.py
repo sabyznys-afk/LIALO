@@ -170,12 +170,17 @@ def cmd_wan(
     neg = "blurry, distorted, low quality, artifacts, watermark, text"
     pos_embeds, neg_embeds = _encode_wan_prompts_two_stage(prompt, neg)
     pipe = _load_wan_pipeline(is_i2v=bool(image_path))
+    def _on_step(_pipe, step_idx, _t, cb_kwargs):
+        print(f"  [Wan 2.2] Step {step_idx + 1}/{steps} done", flush=True)
+        return cb_kwargs
+
     kwargs: dict = {
         "prompt_embeds": pos_embeds,
         "negative_prompt_embeds": neg_embeds,
         "num_frames": frames,
         "num_inference_steps": steps,
         "guidance_scale": guidance,
+        "callback_on_step_end": _on_step,
     }
     if image_path:
         kwargs["image"] = load_image(image_path).resize((width, height))
