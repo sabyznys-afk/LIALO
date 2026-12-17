@@ -4,8 +4,11 @@ render_mode cull_back;
 // rings around the discard pile and a reactive Suit Color Pulse ripple (gl_compatibility safe).
 
 uniform sampler2D cloth_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloth_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloth_roughness : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float use_oxblood_tex = 0.0;
 uniform float mat_radius = 1.38;
-uniform vec4 base_cloth_col : source_color = vec4(0.14, 0.026, 0.034, 1.0);
+uniform vec4 base_cloth_col : source_color = vec4(0.24, 0.036, 0.046, 1.0);
 uniform vec4 inlay_gold_col : source_color = vec4(0.92, 0.72, 0.30, 1.0);
 uniform vec4 trim_border_col : source_color = vec4(0.055, 0.032, 0.020, 1.0);
 uniform float pulse_strength : hint_range(0.0, 2.0) = 0.0;
@@ -30,29 +33,34 @@ void fragment() {
 	float r = length(p);
 	float ang = atan(p.y, p.x);
 
-	// --- Woven velvet / baize micro-texture ---
-	vec2 wuv = local_xz * 42.0;
-	float warp = 0.5 + 0.5 * sin(wuv.x * 6.2831) * sin(wuv.y * 3.1415 + floor(wuv.x) * 1.57);
-	float weft = 0.5 + 0.5 * sin(wuv.y * 6.2831) * sin(wuv.x * 3.1415 + floor(wuv.y) * 1.57);
-	float weave_pat = mix(warp, weft, step(0.5, fract((floor(wuv.x) + floor(wuv.y)) * 0.5)));
-	vec3 tex_sample = texture(cloth_tex, local_xz * 1.3).rgb;
-	float fibre = (hash(floor(local_xz * 900.0)) - 0.5) * 0.06;
-	float weave = (tex_sample.r * 0.45 + tex_sample.g * 0.35 + tex_sample.b * 0.20);
-	// velvet sheen: brighter at grazing view angles
+	// --- Genuine seamless oxblood leather/baize PBR sampling ---
+	vec2 tile_uv = local_xz * 0.85;
+	vec3 tex_sample = texture(cloth_tex, tile_uv).rgb;
+	float tex_rgh = texture(cloth_roughness, tile_uv).r;
+	float fibre = (hash(floor(local_xz * 900.0)) - 0.5) * 0.025;
 	float nv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float velvet = pow(1.0 - nv, 3.0) * 0.26;
+	float velvet = pow(1.0 - nv, 3.2) * 0.22;
 
-	vec3 outer_baize = vec3(0.038, 0.018, 0.028) * (0.72 + weave * 0.52);
-	vec3 col = mix(base_cloth_col.rgb * (0.76 + weave * 0.48), outer_baize, smoothstep(0.24, 0.84, r));
-	// Subtle radial woodcut grain + wool nap
-	float nap = sin(local_xz.x * 16.0 + local_xz.y * 5.0) * 0.014;
-	col *= 0.88 + weave_pat * 0.16 + fibre + nap;
-	col += base_cloth_col.rgb * velvet * 0.90;
+	vec3 col;
+	if (use_oxblood_tex > 0.5) {
+		// Rich true deep oxblood/burgundy baize & leather darkening gently toward the rim
+		col = tex_sample * mix(1.18, 0.66, smoothstep(0.18, 0.90, r));
+		col *= 0.96 + fibre;
+		col += vec3(0.16, 0.028, 0.034) * velvet;
+		NORMAL_MAP = texture(cloth_normal, tile_uv).rgb;
+		NORMAL_MAP_DEPTH = 0.65;
+	} else {
+		float weave = (tex_sample.r * 0.45 + tex_sample.g * 0.35 + tex_sample.b * 0.20);
+		vec3 outer_baize = vec3(0.038, 0.018, 0.028) * (0.72 + weave * 0.52);
+		col = mix(base_cloth_col.rgb * (0.76 + weave * 0.48), outer_baize, smoothstep(0.24, 0.84, r));
+		col *= 0.90 + fibre;
+		col += base_cloth_col.rgb * velvet * 0.90;
+	}
 
 	// Stitched dark saddle-leather border & contact shadow near carved oak rail
 	float leather_band = smoothstep(0.835, 0.895, r);
 	float stitch = smoothstep(0.45, 0.88, sin(ang * 96.0)) * smoothstep(0.008, 0.001, abs(r - 0.870));
-	col = mix(col, trim_border_col.rgb * (0.88 + weave * 0.34), leather_band);
+	col = mix(col, trim_border_col.rgb * (0.85 + tex_sample.r * 0.35), leather_band);
 	col = mix(col, inlay_gold_col.rgb * 0.68, stitch * 0.65);
 	float rail_ao = smoothstep(0.86, 1.0, r) * 0.48;
 	col *= (1.0 - rail_ao);
@@ -96,8 +104,9 @@ void fragment() {
 	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.28;
 
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92, 0.24, gold_mask);
+	ROUGHNESS = mix(tex_rgh, 0.24, gold_mask);
 	METALLIC = mix(0.02, 0.84, gold_mask);
+	SPECULAR = mix(0.26, 0.65, gold_mask);
 	EMISSION = inlay_gold_col.rgb * gold_mask * (0.065 + astro * 0.045)
 		+ suit_col.rgb * (ripple + ripple2 + suit_halo)
 		+ pulse_col.rgb * spec_burn

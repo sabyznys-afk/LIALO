@@ -400,7 +400,10 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	felt.mesh = felt_cyl
 	table_felt_mat = ShaderMaterial.new()
 	table_felt_mat.shader = TABLE_INLAY_SHADER
-	table_felt_mat.set_shader_parameter("cloth_tex", Toon.tex("res://assets/table/felt.png"))
+	table_felt_mat.set_shader_parameter("cloth_tex", Toon.tex("res://assets/table/table_oxblood_albedo.png"))
+	table_felt_mat.set_shader_parameter("cloth_normal", Toon.tex("res://assets/table/table_oxblood_normal.png"))
+	table_felt_mat.set_shader_parameter("cloth_roughness", Toon.tex("res://assets/table/table_oxblood_roughness.png"))
+	table_felt_mat.set_shader_parameter("use_oxblood_tex", 1.0)
 	table_felt_mat.set_shader_parameter("mat_radius", 1.38)
 	table_felt_mat.set_shader_parameter("disc_center", disc_center_xz)
 	felt.material_override = table_felt_mat

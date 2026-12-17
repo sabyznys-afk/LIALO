@@ -178,13 +178,13 @@ func _init_materials() -> void:
 	_mats["trunk"] = _make_krea_mat(KREA_SHIP_TEX, Color(0.74, 0.60, 0.44), 0.90, 0.06, false, KREA_DETAIL_NORM_TEX, 0.50, 2.2)
 	_mats["mtn_rock"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.86, 0.82, 0.79), 0.90, 0.10, false, KREA_DETAIL_NORM_TEX, 0.88, 3.2)
 	_mats["mtn_snow"] = _make_krea_mat(KREA_MOUNTAINS_TEX, Color(0.95, 0.97, 1.0), 0.80, 0.24, false, KREA_DETAIL_NORM_TEX, 0.38, 2.6)
-	_mats["stone"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.90, 0.86, 0.80), 0.86, 0.12, false, KREA_DETAIL_NORM_TEX, 0.65, 3.0)
-	_mats["terracotta"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.94, 0.86, 0.78), 0.84, 0.14, false, KREA_DETAIL_NORM_TEX, 0.55, 3.0)
-	_mats["desert"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.92, 0.68), 0.90, 0.14, false, KREA_DETAIL_NORM_TEX, 0.52, 2.8)
-	_mats["sand_pale"] = _make_krea_mat(KREA_DESERT_TEX, Color(1.0, 0.94, 0.74), 0.90, 0.16, false, KREA_DETAIL_NORM_TEX, 0.48, 2.8)
-	_mats["sandstone_red"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.84, 0.46, 0.28), 0.88, 0.12, false, KREA_DETAIL_NORM_TEX, 0.72, 3.0)
-	_mats["limestone_egypt"] = _make_krea_mat(EGYPT_LIMESTONE_ALB_TEX, Color(1.0, 0.95, 0.80), 0.78, 0.22, false, EGYPT_LIMESTONE_NRM_TEX, 0.68, 3.4)
-	_mats["marble"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.96, 0.93, 0.86), 0.70, 0.12, false, KREA_DETAIL_NORM_TEX, 0.45, 3.0)
+	_mats["stone"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.72, 0.67, 0.60), 0.92, 0.08, false, KREA_DETAIL_NORM_TEX, 0.68, 3.0)
+	_mats["terracotta"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.74, 0.65, 0.54), 0.90, 0.09, false, KREA_DETAIL_NORM_TEX, 0.62, 3.0)
+	_mats["desert"] = _make_krea_mat(KREA_DESERT_TEX, Color(0.88, 0.78, 0.58), 0.92, 0.10, false, KREA_DETAIL_NORM_TEX, 0.56, 2.8)
+	_mats["sand_pale"] = _make_krea_mat(KREA_DESERT_TEX, Color(0.88, 0.80, 0.62), 0.92, 0.10, false, KREA_DETAIL_NORM_TEX, 0.52, 2.8)
+	_mats["sandstone_red"] = _make_krea_mat(KREA_TERRACOTTA_TEX, Color(0.76, 0.42, 0.26), 0.90, 0.10, false, KREA_DETAIL_NORM_TEX, 0.74, 3.0)
+	_mats["limestone_egypt"] = _make_krea_mat(EGYPT_LIMESTONE_ALB_TEX, Color(0.78, 0.70, 0.56), 0.88, 0.12, false, EGYPT_LIMESTONE_NRM_TEX, 0.74, 3.4)
+	_mats["marble"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.80, 0.76, 0.68), 0.84, 0.10, false, KREA_DETAIL_NORM_TEX, 0.50, 3.0)
 	_mats["slate"] = _make_krea_mat(KREA_ROCK_TEX, Color(0.30, 0.35, 0.44), 0.76, 0.08, false, KREA_DETAIL_NORM_TEX, 0.55, 3.2)
 	_mats["sail"] = _make_krea_mat("", Color(0.96, 0.92, 0.82), 0.86, 0.14, false)
 	_mats["water"] = _make_krea_mat("", Color(0.14, 0.54, 0.64), 0.28, 0.10, false)
@@ -670,6 +670,11 @@ func _build_continental_forests() -> void:
 		[47.8, 22.0, 2.3, 4.0, 38, ["broad_b", "pine_a", "broad_a"], 0.172], # Carpathians
 		[51.8, 16.0, 2.2, 5.4, 42, ["broad_a", "broad_b", "pine_a"], 0.168], # Germany / Poland Plains
 		[48.0, 3.8, 2.4, 4.2, 34, ["broad_a", "broad_b"], 0.165],            # France / Ardennes
+		# Prehistoric Ukraine Dense Woodland Borders (naturally framing Desna Mammoth Steppe)
+		[52.6, 30.8, 1.9, 3.8, 48, ["pine_a", "taiga_b", "broad_a"], 0.182], # Northern Polesia / Desna Pines
+		[50.4, 26.2, 2.1, 2.8, 42, ["broad_a", "broad_b", "pine_a"], 0.176], # Western Volhynia Forests
+		[51.4, 36.2, 2.4, 3.6, 44, ["taiga_b", "pine_a", "broad_b"], 0.178], # Eastern Steppe Fringe
+		[48.0, 29.4, 1.8, 3.2, 36, ["broad_b", "broad_a", "pine_a"], 0.168], # Southern Riverine Woods
 		# Sweden, Norway & Finland — Inland Boreal Taiga
 		[61.6, 16.4, 4.2, 5.8, 52, ["taiga_b", "pine_a"], 0.185],            # Scandinavia Boreal Forest
 		[63.2, 25.5, 3.0, 4.5, 32, ["taiga_b", "pine_a"], 0.180],            # Finland Lakelands Taiga
@@ -1235,11 +1240,11 @@ func _build_closeup_details() -> void:
 		"med": {"path": DIORAMA_DIR + "globe_forest_mediterranean_grove.glb", "mat": foliage_m, "tinted": true, "sink": 0.030},
 		"palm": {"path": DIORAMA_DIR + "globe_forest_palm_oasis.glb", "mat": foliage_m, "tinted": true, "sink": 0.028},
 		"oasis": {"path": DIORAMA_DIR + "globe_desert_oasis_palms.glb", "mat": _mats["sand_pale"] as Material, "tinted": false, "sink": 0.040},
-		"windmill": {"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "mat": terra_m, "tinted": false, "sink": 0.030, "is_building": true},
-		"watchtower": {"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "mat": stone_m, "tinted": false, "sink": 0.030, "is_building": true},
-		"town": {"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "mat": terra_m, "tinted": false, "sink": 0.030, "is_building": true},
-		"villa": {"path": DIORAMA_DIR + "globe_landmark_rome_villa.glb", "mat": terra_m, "tinted": false, "sink": 0.030, "is_building": true},
-		"egypt_vil": {"path": DIORAMA_DIR + "globe_landmark_egypt_village.glb", "mat": lime_m, "tinted": false, "sink": 0.030, "is_building": true},
+		"windmill": {"path": DIORAMA_DIR + "globe_landmark_windmill_hamlet.glb", "mat": terra_m, "tinted": false, "sink": 0.044, "is_building": true},
+		"watchtower": {"path": DIORAMA_DIR + "globe_landmark_watchtower_fortress.glb", "mat": stone_m, "tinted": false, "sink": 0.044, "is_building": true},
+		"town": {"path": DIORAMA_DIR + "globe_landmark_walled_town.glb", "mat": terra_m, "tinted": false, "sink": 0.044, "is_building": true},
+		"villa": {"path": DIORAMA_DIR + "globe_landmark_rome_villa.glb", "mat": terra_m, "tinted": false, "sink": 0.044, "is_building": true},
+		"egypt_vil": {"path": DIORAMA_DIR + "globe_landmark_egypt_village.glb", "mat": lime_m, "tinted": false, "sink": 0.046, "is_building": true},
 		"spire": {"path": DIORAMA_DIR + "globe_mtn_alpine_spire.glb", "mat": rock_m, "tinted": false, "sink": 0.072},
 		"massif": {"path": DIORAMA_DIR + "globe_mtn_ridge_massif.glb", "mat": rock_m, "tinted": false, "sink": 0.072},
 	}
@@ -1260,6 +1265,10 @@ func _build_closeup_details() -> void:
 		[47.8, 10.6, 2.2, 3.8, 52, ["pine_a", "broad_a", "broad_b"], 0.120, 0.175, 0.92, 1.16, 0.85],
 		[47.8, 3.6, 2.8, 4.2, 42, ["broad_a", "broad_b"], 0.115, 0.160, 0.92, 1.14, 0.85],
 		[48.4, 20.8, 2.2, 3.8, 42, ["broad_b", "pine_a"], 0.115, 0.165, 0.92, 1.15, 0.85],
+		# Close-up Prehistoric Ukraine Woodland Perimeter (varied conifer/broadleaf framing)
+		[52.4, 30.8, 2.0, 4.0, 46, ["pine_a", "broad_a", "broad_b"], 0.118, 0.172, 0.90, 1.18, 0.95],
+		[49.8, 26.8, 2.2, 2.6, 36, ["broad_a", "broad_b", "pine_a"], 0.112, 0.162, 0.92, 1.15, 0.95],
+		[50.6, 35.8, 2.4, 3.2, 38, ["pine_a", "broad_b"], 0.115, 0.168, 0.90, 1.16, 0.95],
 		# Italian, Dalmatian & Aegean Mediterranean Groves
 		[42.8, 12.2, 2.8, 2.2, 36, ["med", "broad_a"], 0.110, 0.155, 0.92, 1.14, 0.80],
 		[39.0, 21.8, 2.2, 3.2, 26, ["med"], 0.105, 0.148, 0.92, 1.12, 0.80],

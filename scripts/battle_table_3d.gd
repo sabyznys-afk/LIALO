@@ -822,6 +822,7 @@ var player_arm_right: Node3D
 var opp_hands_anchor: Node3D
 var opp_glove_left_mesh: Node3D
 var opp_glove_right_mesh: Node3D
+var _opp_rig_has_own_hands: bool = false
 var _has_sculpted_opp_glb: bool = false
 var player_glove_left_mesh: Node3D
 var player_glove_right_mesh: Node3D
@@ -1855,7 +1856,10 @@ func _setup_3d_table_and_props() -> void:
 	felt.mesh = felt_cyl
 	table_felt_mat = ShaderMaterial.new()
 	table_felt_mat.shader = TABLE_INLAY_SHADER
-	table_felt_mat.set_shader_parameter("cloth_tex", Toon.tex("res://assets/table/felt.png"))
+	table_felt_mat.set_shader_parameter("cloth_tex", Toon.tex("res://assets/table/table_oxblood_albedo.png"))
+	table_felt_mat.set_shader_parameter("cloth_normal", Toon.tex("res://assets/table/table_oxblood_normal.png"))
+	table_felt_mat.set_shader_parameter("cloth_roughness", Toon.tex("res://assets/table/table_oxblood_roughness.png"))
+	table_felt_mat.set_shader_parameter("use_oxblood_tex", 1.0)
 	table_felt_mat.set_shader_parameter("mat_radius", 1.38)
 	felt.material_override = table_felt_mat
 	felt.position = Vector3(0.0, 0.805, 0.0)
@@ -7890,17 +7894,19 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		boss_rim_light.light_color = rim_col
 
 	_opp_renaissance_bridge = null
+	_opp_rig_has_own_hands = false
 	var renaissance_loaded := false
 	if (use_character_renaissance_prototypes or CharacterRenaissanceRig.is_enabled()) and CharacterRenaissanceRig.has_prototype(char_id):
 		var ren := CharacterRenaissanceRig.spawn_prototype(opp_silhouette_root, char_id, Callable(self, "_load_glb_model"), rim_col, opp_25d_mats)
 		if not ren.is_empty():
 			renaissance_loaded = true
+			_opp_rig_has_own_hands = true
 			_opp_renaissance_bridge = ren.get("bridge", null)
 			_has_sculpted_opp_glb = true
 			if is_instance_valid(opp_glove_left_mesh):
-				opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
+				opp_glove_left_mesh.visible = false
 			if is_instance_valid(opp_glove_right_mesh):
-				opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
+				opp_glove_right_mesh.visible = false
 			opp_torso_node = ren.get("torso", null) as Node3D
 			opp_head_node = null
 			opp_arm_left_node = null
@@ -7948,12 +7954,13 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			if not opp_25d_mats.is_empty():
 				theodoric_25d_mat = opp_25d_mats[0]
 	elif char_id == "theodoric":
-		# Fallback True-3D Sculpted Magister Theodoric sitting directly across the oak table!
+		# True-3D Sculpted Magister Theodoric sitting directly across the oak table (has own arms/hands!)
 		_has_sculpted_opp_glb = true
+		_opp_rig_has_own_hands = true
 		if is_instance_valid(opp_glove_left_mesh):
-			opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
+			opp_glove_left_mesh.visible = false
 		if is_instance_valid(opp_glove_right_mesh):
-			opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
+			opp_glove_right_mesh.visible = false
 
 		var td := CharacterRig3D.build_theodoric_3d_rig(Callable(self, "_load_glb_model"), opp_25d_mats, true)
 		var theo_root := td["root"] as Node3D
@@ -7994,10 +8001,11 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		var era_opp_glb := _load_glb_model(str(era_opp_map[resolved_era]), true)
 		if era_opp_glb != null:
 			_has_sculpted_opp_glb = true
+			_opp_rig_has_own_hands = true
 			if is_instance_valid(opp_glove_left_mesh):
-				opp_glove_left_mesh.visible = not opp_card_nodes.is_empty()
+				opp_glove_left_mesh.visible = false
 			if is_instance_valid(opp_glove_right_mesh):
-				opp_glove_right_mesh.visible = not opp_card_nodes.is_empty()
+				opp_glove_right_mesh.visible = false
 			era_opp_glb.name = "OppWoodcut3D_" + char_id
 			era_opp_glb.position = Vector3(0.0, float(prof.get("y_off", 0.04)), 0.04)
 			era_opp_glb.scale = Vector3.ONE * float(prof.get("scale", 1.18))
@@ -14720,6 +14728,8 @@ func _process(delta: float) -> void:
 		var wr_sc := 1.0 + sin(t * 4.2) * 0.06 + wager_showcase_boost * 0.16
 		wager_3d_ring.scale = Vector3(wr_sc, 1.0, wr_sc)
 	if tutorial_beacon_mesh:
+		tutorial_beacon_mesh.visible = false
+	if false:
 		if tutorial_mode and is_player_turn and not busy_animating and tutorial_step == 1 and tutorial_substep == 1 and cam_view_mode == CameraViewMode.TABLE_ITEMS and is_instance_valid(player_sword_root):
 			tutorial_beacon_mesh.visible = true
 			tutorial_beacon_mesh.global_position = player_sword_root.global_position + Vector3(0.0, 0.14 + sin(t * 5.0) * 0.025, 0.0)
@@ -14815,7 +14825,7 @@ func _process(delta: float) -> void:
 		o_left_x = clampf(opp_card_nodes[0].position.x - 0.072, -0.32, -0.11)
 		o_right_x = clampf(opp_card_nodes[opp_card_nodes.size() - 1].position.x + 0.072, 0.11, 0.32)
 	if is_instance_valid(opp_glove_left_mesh) and is_instance_valid(opp_glove_right_mesh):
-		var o_has_cards := not opp_card_nodes.is_empty()
+		var o_has_cards := (not opp_card_nodes.is_empty()) and (not _opp_rig_has_own_hands)
 		opp_glove_left_mesh.visible = o_has_cards
 		opp_glove_right_mesh.visible = o_has_cards
 		var o_lunge_z := sin(opp_play_anim_t * PI) * 0.11
@@ -21737,8 +21747,8 @@ func _draw_tutorial_callout_arrow(ctrl: Control, target_pt: Vector2, tail_offset
 		ctrl.draw_string(fnt, box_pos + Vector2(pad.x, pad.y + txt_sz.y * 0.78), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(1.0, 0.96, 0.84))
 
 func _draw_tutorial_arrow_overlay() -> void:
-	if not tutorial_mode or not is_instance_valid(tutorial_arrow_overlay) or not tutorial_arrow_overlay.visible:
-		return
+	# Clean restored tutorial: broken cyan dashed guide lines, helper circles & arrow overlays disabled.
+	return
 	if intro_animating or busy_animating or _is_cinematic_playing():
 		return
 	var gold := LialoTheme.TEXT_GOLD

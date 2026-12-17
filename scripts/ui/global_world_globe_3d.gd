@@ -244,8 +244,8 @@ func _build_3d_globe() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.016, 0.020, 0.036, 1.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.28, 0.33, 0.44, 1.0)
-	env.ambient_light_energy = 0.48
+	env.ambient_light_color = Color(0.32, 0.34, 0.40, 1.0)
+	env.ambient_light_energy = 0.42
 	var we := WorldEnvironment.new()
 	we.name = "GlobeEnvironment"
 	we.environment = env
@@ -988,11 +988,33 @@ func _build_hud() -> void:
 	pill.add_child(_gold_seals_lbl)
 
 	_deck_btn = Button.new()
-	_deck_btn.visible = false
-	_deck_btn.custom_minimum_size = Vector2(96, 42)
-	LialoTheme.apply_button(_deck_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
+	_deck_btn.name = "GlobeCompactDeckBtn"
+	_deck_btn.text = ""
+	_deck_btn.tooltip_text = "Deck"
+	_deck_btn.focus_mode = Control.FOCUS_NONE
+	_deck_btn.anchor_left = 1.0
+	_deck_btn.anchor_right = 1.0
+	_deck_btn.anchor_top = 0.0
+	_deck_btn.anchor_bottom = 0.0
+	_deck_btn.offset_left = -60.0
+	_deck_btn.offset_top = 14.0
+	_deck_btn.offset_right = -14.0
+	_deck_btn.offset_bottom = 60.0
+	var gdk_ic := LialoIcons.make_icon_rect("cards", 20, Color(0.98, 0.88, 0.56))
+	gdk_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	gdk_ic.offset_left = -10; gdk_ic.offset_top = -10
+	gdk_ic.offset_right = 10; gdk_ic.offset_bottom = 10
+	gdk_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_deck_btn.add_child(gdk_ic)
+	var gdk_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.90), LialoTheme.BORDER_GOLD, 2, 23, 0, 0)
+	var gdk_hv := gdk_sb.duplicate() as StyleBoxFlat
+	gdk_hv.bg_color = Color(0.18, 0.135, 0.085, 0.96)
+	gdk_hv.border_color = LialoTheme.BORDER_GOLD_BRIGHT
+	_deck_btn.add_theme_stylebox_override("normal", gdk_sb)
+	_deck_btn.add_theme_stylebox_override("hover", gdk_hv)
+	_deck_btn.add_theme_stylebox_override("pressed", gdk_hv)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
-	top_bar.add_child(_deck_btn)
+	add_child(_deck_btn)
 	UiMotion.attach_hover_lift(_deck_btn)
 
 	_shop_btn = Button.new()
@@ -1478,7 +1500,8 @@ func apply_shadow_quality(sq: int) -> void:
 func _refresh_labels() -> void:
 	_lobby_btn.text = LialoI18n.tr_text("← LOBBY", "← MENU", _lang)
 	_top_title_lbl.text = LialoI18n.tr_text("CHRONICLE OF THE FIVE SEALS — WORLD GLOBE", "KRONIKA PĚTI PEČETÍ — SVĚTOVÝ GLÓBUS", _lang)
-	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", _lang)
+	_deck_btn.text = ""
+	_deck_btn.tooltip_text = LialoI18n.tr_text("Deck", "Balíček", _lang)
 	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", _lang)
 	_codex_btn.text = LialoI18n.tr_text("CODEX", "KODEX", _lang)
 	var total_done := 0

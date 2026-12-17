@@ -3336,32 +3336,38 @@ func _build_main_menu() -> void:
 	# Top-right HUD audio pill removed in v0.5.1 (detailed audio controls live in Options menu)
 
 	lobby_options_btn = Button.new()
-	lobby_options_btn.text = _tr("OPTIONS", "NASTAVENÍ")
-	LialoIcons.apply_button_icon(lobby_options_btn, "gear", 16)
+	lobby_options_btn.name = "LobbyOptionsIconBtn"
+	lobby_options_btn.text = ""
+	lobby_options_btn.tooltip_text = _tr("OPTIONS", "NASTAVENÍ")
+	lobby_options_btn.focus_mode = Control.FOCUS_NONE
 	lobby_options_btn.anchor_left = 0.0
 	lobby_options_btn.anchor_top = 0.0
 	lobby_options_btn.offset_left = LOBBY_CORNER_INSET
 	lobby_options_btn.offset_top = LOBBY_CORNER_INSET
-	lobby_options_btn.offset_right = LOBBY_CORNER_INSET + 202
-	lobby_options_btn.offset_bottom = LOBBY_CORNER_INSET + 42
-	lobby_options_btn.add_theme_font_size_override("font_size", 16)
-	LialoTheme.apply_button(lobby_options_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 16, 8)
-	var opt_sb := LialoTheme.make_panel_style(Color(0.11, 0.082, 0.058, 0.94), LialoTheme.BORDER_GOLD_BRIGHT, 2, 8, 16, 7)
-	opt_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	lobby_options_btn.offset_right = LOBBY_CORNER_INSET + 46
+	lobby_options_btn.offset_bottom = LOBBY_CORNER_INSET + 46
+	var opt_gear_ic := LialoIcons.make_icon_rect("gear", 22, Color(0.98, 0.88, 0.56))
+	opt_gear_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	opt_gear_ic.offset_left = -11; opt_gear_ic.offset_top = -11
+	opt_gear_ic.offset_right = 11; opt_gear_ic.offset_bottom = 11
+	opt_gear_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lobby_options_btn.add_child(opt_gear_ic)
+	var opt_sb := LialoTheme.make_panel_style(Color(0.09, 0.072, 0.052, 0.90), LialoTheme.BORDER_GOLD_BRIGHT, 2, 23, 0, 0)
+	opt_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	opt_sb.shadow_size = 7
 	opt_sb.shadow_offset = Vector2(0, 3)
 	var opt_hover := opt_sb.duplicate() as StyleBoxFlat
-	opt_hover.bg_color = Color(0.18, 0.13, 0.085, 0.96)
-	opt_hover.border_color = Color(1.0, 0.88, 0.46, 1.0)
+	opt_hover.bg_color = Color(0.18, 0.135, 0.085, 0.96)
+	opt_hover.border_color = Color(1.0, 0.90, 0.50, 1.0)
 	lobby_options_btn.add_theme_stylebox_override("normal", opt_sb)
 	lobby_options_btn.add_theme_stylebox_override("hover", opt_hover)
 	lobby_options_btn.add_theme_stylebox_override("pressed", opt_hover)
-	lobby_options_btn.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
-	lobby_options_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.76))
+	lobby_options_btn.add_theme_stylebox_override("focus", opt_hover)
 	lobby_options_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_open_options_modal()
 	)
+	UiMotion.attach_hover_lift(lobby_options_btn)
 	menu_control.add_child(lobby_options_btn)
 
 	lobby_quit_btn = Button.new()
@@ -5062,8 +5068,8 @@ func _refresh_options_ui(full_rebuild: bool = true) -> void:
 		map_resume_btn.text = _tr("▶ Resume Battle", "▶ Pokračovat v bitvě")
 		map_resume_btn.tooltip_text = _tr("Resume your auto-saved in-progress duel", "Obnovit rozehraný souboj přesně tam, kde jsi skončil")
 	if lobby_options_btn:
-		lobby_options_btn.text = _tr("OPTIONS", "NASTAVENÍ")
-		LialoIcons.apply_button_icon(lobby_options_btn, "gear", 16)
+		lobby_options_btn.text = ""
+		lobby_options_btn.tooltip_text = _tr("OPTIONS", "NASTAVENÍ")
 	if is_instance_valid(options_3d):
 		var sk := "MAIN_MENU"
 		if current_screen == ScreenState.MATCH_3D:
@@ -5117,113 +5123,76 @@ func _populate_menu_signs() -> void:
 		c.queue_free()
 	menu_sign_visuals.clear()
 
-	# Hero row: CAMPAIGN + TUTORIAL side by side on top (no subtitle clutter!)
+	# Hero row: CAMPAIGN + ARSENAL side by side (two largest primary buttons!)
 	var hero_row := HBoxContainer.new()
 	hero_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero_row.add_theme_constant_override("separation", 18)
+	hero_row.add_theme_constant_override("separation", 22)
 	signs_box.add_child(hero_row)
 
 	hero_row.add_child(_create_wooden_sign(
 		_tr("CAMPAIGN", "KAMPAŇ"),
 		0,
 		false,
-		Vector2(452, 108),
-		44.0,
-		38,
+		Vector2(388, 108),
+		42.0,
+		36,
 		true,
 		func():
-			if TutorialDirector.count_completed_lessons(run_profile) == 0 and not bool(run_profile.get("tutorial_skipped_by_user", false)):
-				_play_sfx("ui_click")
-				_open_tutorial_academy(true)
-				return
+			_play_sfx("ui_click")
 			_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
-				_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-					_enter_campaign_world_map()
-				)
+				_enter_campaign_world_map()
 			),
 		true
 	))
+
+	hero_row.add_child(_create_wooden_sign(
+		_tr("ARSENAL", "SBÍRKA KARET"),
+		1,
+		false,
+		Vector2(388, 108),
+		40.0,
+		32,
+		false,
+		func():
+			_play_sfx("ui_click")
+			_open_collection_modal(0)
+	))
+
+	# Secondary compact row: TUTORIAL (smaller secondary) + PEDDLER'S SHOP (Skirmish & LAN removed from main lobby)
+	var sub_row := HBoxContainer.new()
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override("separation", 18)
+	signs_box.add_child(sub_row)
 
 	var tut_sign := _create_wooden_sign(
 		_tr("TUTORIAL", "TUTORIÁL"),
 		3,
 		false,
-		Vector2(252, 94),
-		34.0,
-		25,
+		Vector2(226, 72),
+		28.0,
+		20,
 		true,
 		func():
 			_play_sfx("ui_click")
 			_open_tutorial_academy(false)
 	)
 	tut_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hero_row.add_child(tut_sign)
+	sub_row.add_child(tut_sign)
 
-	# Three crisp sub-planks underneath
-	var sub_row := HBoxContainer.new()
-	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	sub_row.add_theme_constant_override("separation", 18)
-	signs_box.add_child(sub_row)
-
-	sub_row.add_child(_create_wooden_sign(
-		_tr("ARSENAL", "SBÍRKA KARET"),
-		1,
-		false,
-		Vector2(268, 82),
-		34.0,
-		22,
-		false,
-		func():
-			_play_sfx("ui_click")
-			_open_collection_modal(0)
-	))
-	var mp_unlocked := MpConfig.is_test_mp_available()
-	sub_row.add_child(_create_wooden_sign(
-		LialoI18n.tr_key("ui.mp_lobby.menu_sign", {}, "LAN / PRIVATE TABLE"),
-		2,
-		not mp_unlocked,
-		Vector2(304, 82),
-		32.0,
-		18,
-		mp_unlocked,
-		func():
-			var entry: Node = mp_entry if is_instance_valid(mp_entry) else get_node_or_null("MpDevEntry")
-			if is_instance_valid(entry) and entry.has_method("open_lobby"):
-				entry.call("open_lobby")
-	))
-	sub_row.add_child(_create_wooden_sign(
-		_tr("SKIRMISH", "RYCHLÁ HRA"),
-		3,
-		false,
-		Vector2(268, 82),
-		34.0,
-		22,
-		true,
-		func():
-			_play_transition_to(func():
-				var test_era: Dictionary = ERAS_DATA[2]
-				var q_loadout := _build_roguelite_loadout_for_era(test_era, true)
-				battle_3d.start_3d_battle(test_era, PLAYER_DECKS[selected_deck_idx], false, q_loadout)
-				_switch_to(ScreenState.MATCH_3D)
-			)
-	))
-
-	# Dedicated ornate wooden Shop plaque ("Maringotka / Peddler's Stall")
-	var shop_row := HBoxContainer.new()
-	shop_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	signs_box.add_child(shop_row)
-	shop_row.add_child(_create_wooden_sign(
+	var shop_btn_sign := _create_wooden_sign(
 		_tr("PEDDLER'S SHOP", "OBCHODNÍKŮV VŮZ"),
 		1,
 		false,
-		Vector2(340, 74),
-		32.0,
-		22,
+		Vector2(268, 72),
+		28.0,
+		19,
 		true,
 		func():
 			_play_sfx("ui_click")
 			_open_shop_modal(false)
-	))
+	)
+	shop_btn_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub_row.add_child(shop_btn_sign)
 
 func _create_wooden_sign(label_text: String, icon_idx: int, is_locked: bool, sign_size: Vector2, icon_px: float, title_font_px: int, show_arrow: bool, on_click: Callable, skip_click_anim: bool = false, register_in_menu: bool = true) -> Control:
 	var holder := Control.new()

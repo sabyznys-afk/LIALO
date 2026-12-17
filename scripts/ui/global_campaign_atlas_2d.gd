@@ -245,73 +245,93 @@ func _build_ui() -> void:
 		add_child(btn)
 		_era_btns.append(btn)
 
-	# Top Bar
-	var top_bar := HBoxContainer.new()
-	top_bar.anchor_left = 0.0; top_bar.anchor_right = 1.0
-	top_bar.anchor_top = 0.0; top_bar.anchor_bottom = 0.0
-	top_bar.offset_left = 22.0; top_bar.offset_top = 14.0
-	top_bar.offset_right = -22.0; top_bar.offset_bottom = 60.0
-	top_bar.add_theme_constant_override("separation", 12)
-	add_child(top_bar)
-
+	# Clean minimalist map UI: compact circular Deck icon (upper-right), tiny back arrow (upper-left)
 	_lobby_btn = Button.new()
-	_lobby_btn.custom_minimum_size = Vector2(138, 42)
-	LialoTheme.apply_button(_lobby_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
+	_lobby_btn.name = "AtlasBackBtn"
+	_lobby_btn.text = "‹"
+	_lobby_btn.tooltip_text = "Lobby"
+	_lobby_btn.focus_mode = Control.FOCUS_NONE
+	_lobby_btn.anchor_left = 0.0; _lobby_btn.anchor_right = 0.0
+	_lobby_btn.anchor_top = 0.0; _lobby_btn.anchor_bottom = 0.0
+	_lobby_btn.offset_left = 14.0; _lobby_btn.offset_top = 14.0
+	_lobby_btn.offset_right = 52.0; _lobby_btn.offset_bottom = 52.0
+	var bk_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.86), LialoTheme.BORDER_BRONZE, 2, 19, 0, 0)
+	var bk_hv := bk_sb.duplicate() as StyleBoxFlat
+	bk_hv.bg_color = Color(0.16, 0.12, 0.08, 0.94)
+	bk_hv.border_color = LialoTheme.BORDER_GOLD
+	_lobby_btn.add_theme_stylebox_override("normal", bk_sb)
+	_lobby_btn.add_theme_stylebox_override("hover", bk_hv)
+	_lobby_btn.add_theme_stylebox_override("pressed", bk_hv)
+	_lobby_btn.add_theme_font_size_override("font_size", 22)
 	_lobby_btn.pressed.connect(func() -> void: back_to_lobby_requested.emit())
-	top_bar.add_child(_lobby_btn)
+	add_child(_lobby_btn)
 	UiMotion.attach_hover_lift(_lobby_btn)
 
+	# Keep hidden references intact so localization/refresh helpers stay null-safe
+	var top_bar := HBoxContainer.new()
+	top_bar.visible = false
+	add_child(top_bar)
+
 	var title_box := PanelContainer.new()
-	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 14, 6))
-	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.visible = false
 	top_bar.add_child(title_box)
 
 	_top_title_lbl = Label.new()
-	_top_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_top_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_top_title_lbl, 20, LialoTheme.TEXT_GOLD, true, 2)
+	_top_title_lbl.visible = false
 	title_box.add_child(_top_title_lbl)
 
 	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 14, 6))
+	pill.visible = false
 	top_bar.add_child(pill)
 	_gold_seals_lbl = Label.new()
-	_gold_seals_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_gold_seals_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_gold_seals_lbl, 14, LialoTheme.TEXT_GOLD, true, 2)
+	_gold_seals_lbl.visible = false
 	pill.add_child(_gold_seals_lbl)
 
 	_deck_btn = Button.new()
-	_deck_btn.custom_minimum_size = Vector2(96, 42)
-	LialoTheme.apply_button(_deck_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
+	_deck_btn.name = "AtlasCompactDeckBtn"
+	_deck_btn.text = ""
+	_deck_btn.tooltip_text = "Deck"
+	_deck_btn.focus_mode = Control.FOCUS_NONE
+	_deck_btn.anchor_left = 1.0; _deck_btn.anchor_right = 1.0
+	_deck_btn.anchor_top = 0.0; _deck_btn.anchor_bottom = 0.0
+	_deck_btn.offset_left = -60.0; _deck_btn.offset_top = 14.0
+	_deck_btn.offset_right = -14.0; _deck_btn.offset_bottom = 60.0
+	var dk_ic := LialoIcons.make_icon_rect("cards", 20, Color(0.98, 0.88, 0.56))
+	dk_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dk_ic.offset_left = -10; dk_ic.offset_top = -10
+	dk_ic.offset_right = 10; dk_ic.offset_bottom = 10
+	dk_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_deck_btn.add_child(dk_ic)
+	var dk_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.90), LialoTheme.BORDER_GOLD, 2, 23, 0, 0)
+	var dk_hv := dk_sb.duplicate() as StyleBoxFlat
+	dk_hv.bg_color = Color(0.18, 0.135, 0.085, 0.96)
+	dk_hv.border_color = LialoTheme.BORDER_GOLD_BRIGHT
+	_deck_btn.add_theme_stylebox_override("normal", dk_sb)
+	_deck_btn.add_theme_stylebox_override("hover", dk_hv)
+	_deck_btn.add_theme_stylebox_override("pressed", dk_hv)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
-	top_bar.add_child(_deck_btn)
+	add_child(_deck_btn)
 	UiMotion.attach_hover_lift(_deck_btn)
 
 	_shop_btn = Button.new()
-	_shop_btn.custom_minimum_size = Vector2(96, 42)
-	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
+	_shop_btn.visible = false
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	top_bar.add_child(_shop_btn)
-	UiMotion.attach_hover_lift(_shop_btn)
 
 	_codex_btn = Button.new()
-	_codex_btn.custom_minimum_size = Vector2(104, 42)
-	LialoTheme.apply_button(_codex_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
+	_codex_btn.visible = false
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
 	top_bar.add_child(_codex_btn)
-	UiMotion.attach_hover_lift(_codex_btn)
 
-	# [v0.5.3 Phase D] Compact elevated Era Dossier (~90% prose removed, bottom clearance >= 40px)
+	# Compact floating selection pill (bottom-center, minimal map footprint)
 	_dossier_panel = PanelContainer.new()
 	_dossier_panel.name = "AtlasEraDossier"
 	_dossier_panel.anchor_left = 0.5; _dossier_panel.anchor_right = 0.5
 	_dossier_panel.anchor_top = 1.0; _dossier_panel.anchor_bottom = 1.0
-	_dossier_panel.offset_left = -270.0; _dossier_panel.offset_right = 270.0
-	_dossier_panel.offset_top = -126.0; _dossier_panel.offset_bottom = -40.0
-	_dossier_panel.custom_minimum_size = Vector2(540, 86)
-	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 12, 16, 10))
+	_dossier_panel.offset_left = -190.0; _dossier_panel.offset_right = 190.0
+	_dossier_panel.offset_top = -74.0; _dossier_panel.offset_bottom = -20.0
+	_dossier_panel.custom_minimum_size = Vector2(380, 54)
+	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.08, 0.06, 0.04, 0.90), LialoTheme.BORDER_GOLD, 2, 27, 18, 6))
 	add_child(_dossier_panel)
 
 	var hb := HBoxContainer.new()
@@ -353,8 +373,8 @@ func _build_ui() -> void:
 	hb.add_child(cta_vb)
 
 	_enter_era_btn = Button.new()
-	_enter_era_btn.custom_minimum_size = Vector2(162, 46)
-	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
+	_enter_era_btn.custom_minimum_size = Vector2(124, 36)
+	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 13, 18)
 	_enter_era_btn.pressed.connect(_try_enter_selected_era)
 	cta_vb.add_child(_enter_era_btn)
 	UiMotion.attach_hover_lift(_enter_era_btn)
@@ -401,9 +421,11 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 
 
 func _refresh_labels() -> void:
-	_lobby_btn.text = LialoI18n.tr_text("← LOBBY", "← MENU", _lang)
+	_lobby_btn.text = "‹"
+	_lobby_btn.tooltip_text = LialoI18n.tr_text("Lobby", "Menu", _lang)
 	_top_title_lbl.text = LialoI18n.tr_text("CHRONICLE OF THE FIVE SEALS — PAPYRUS ATLAS", "KRONIKA PĚTI PEČETÍ — PAPYROVÝ ATLAS", _lang)
-	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", _lang)
+	_deck_btn.text = ""
+	_deck_btn.tooltip_text = LialoI18n.tr_text("Deck", "Balíček", _lang)
 	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", _lang)
 	_codex_btn.text = LialoI18n.tr_text("CODEX", "KODEX", _lang)
 	_hint_footer_lbl.text = LialoI18n.tr_text("Select an Epoch Seal (or [←/→] + [ENTER]) to journey across centuries", "Vyber pečeť epochy (nebo [←/→] + [ENTER]) pro cestu staletími", _lang)
