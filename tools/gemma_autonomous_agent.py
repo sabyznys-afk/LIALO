@@ -214,18 +214,19 @@ def _dispatch_tool(name: str, args: dict) -> str:
     return f"ERROR: Unknown tool {name}"
 
 
-def run_agent(user_goal: str, max_turns: int = 6) -> str:
-    messages: list[dict] = [
-        {
-            "role": "system",
-            "content": (
-                "You are a local autonomous assistant running on Gemma 4 12B. "
-                f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
-                "Use tools concisely and report verified results."
-            ),
-        },
-        {"role": "user", "content": user_goal},
-    ]
+def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = None) -> str:
+    if messages is None:
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are a local autonomous assistant running on Gemma 4 12B. "
+                    f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
+                    "Use tools concisely and report verified results."
+                ),
+            }
+        ]
+    messages.append({"role": "user", "content": user_goal})
 
     for _ in range(max_turns):
         payload = json.dumps({
@@ -285,15 +286,46 @@ def run_self_test() -> int:
     return 0
 
 
+def run_chat() -> int:
+    print(f"=== Gemma 4 12B Local Agent Chat (Email locked to: {ALLOWED_EMAIL_RECIPIENT}) ===")
+    print("Napis zpravu a stiskni Enter. Pro ukonceni napis: exit / konec\n")
+    history: list[dict] = [
+        {
+            "role": "system",
+            "content": (
+                "You are a local autonomous assistant running on Gemma 4 12B. "
+                f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
+                "Use tools concisely and report verified results."
+            ),
+        }
+    ]
+    while True:
+        try:
+            user_txt = input("Ty> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nUkonceno.")
+            return 0
+        if not user_txt:
+            continue
+        if user_txt.lower() in {"exit", "quit", "konec", "q"}:
+            print("Nashledanou.")
+            return 0
+        reply = run_agent(user_txt, max_turns=6, messages=history)
+        print(f"\nGemma> {reply}\n")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Varianta B: Autonomous Gemma 4 12B Agent")
     ap.add_argument("goal", nargs="?", default="")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--chat", action="store_true", help="Start interactive CMD/terminal chat")
     args = ap.parse_args()
     if args.self_test:
         return run_self_test()
+    if args.chat:
+        return run_chat()
     if not args.goal:
-        ap.error("Provide a goal or --self-test")
+        return run_chat()
     print(run_agent(args.goal))
     return 0
 
