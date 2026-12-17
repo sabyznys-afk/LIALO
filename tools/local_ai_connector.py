@@ -93,18 +93,34 @@ def _unload_ollama_models() -> None:
 
 
 def _encode_wan_prompts_two_stage(prompt: str, negative_prompt: str, max_seq_len: int = 512):
-    """Encode Wan 2.2 prompts with UMT5-XXL and immediately free text_encoder from RAM."""
+    """Encode Wan 2.2 prompts with UMT5-XXL (4-bit on GPU when available) and immediately free VRAM/RAM."""
     import gc
     import torch
-    from transformers import AutoTokenizer, UMT5EncoderModel
+    from transformers import AutoTokenizer, BitsAndBytesConfig, UMT5EncoderModel
 
+    t0 = time.time()
+    _unload_ollama_models()
     tokenizer = AutoTokenizer.from_pretrained(str(WAN_MODEL_DIR / "tokenizer"))
-    text_encoder = UMT5EncoderModel.from_pretrained(
-        str(WAN_MODEL_DIR / "text_encoder"),
-        torch_dtype=torch.bfloat16,
-        low_cpu_mem_usage=True,
-    )
+    use_gpu_4bit = torch.cuda.is_available()
+    if use_gpu_4bit:
+        print("[Wan 2.2] Stage 1: loading 4-bit UMT5-XXL on GPU...", flush=True)
+        bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
+        text_encoder = UMT5EncoderModel.from_pretrained(
+            str(WAN_MODEL_DIR / "text_encoder"),
+            quantization_config=bnb,
+            torch_dtype=torch.bfloat16,
+            device_map={"": 0},
+            low_cpu_mem_usage=True,
+        )
+    else:
+        print("[Wan 2.2] Stage 1: loading float32 UMT5-XXL on CPU...", flush=True)
+        text_encoder = UMT5EncoderModel.from_pretrained(
+            str(WAN_MODEL_DIR / "text_encoder"),
+            torch_dtype=torch.float32,
+            low_cpu_mem_usage=True,
+        )
     text_encoder.eval()
+    dev = next(text_encoder.parameters()).device
 
     def _encode_one(txt: str) -> torch.Tensor:
         inputs = tokenizer(
@@ -117,9 +133,9 @@ def _encode_wan_prompts_two_stage(prompt: str, negative_prompt: str, max_seq_len
             return_tensors="pt",
         )
         with torch.no_grad():
-            embeds = text_encoder(inputs.input_ids, inputs.attention_mask).last_hidden_state
+            embeds = text_encoder(inputs.input_ids.to(dev), inputs.attention_mask.to(dev)).last_hidden_state
         seq_len = int(inputs.attention_mask.sum().item())
-        trimmed = embeds[0, :seq_len]
+        trimmed = embeds[0, :seq_len].to("cpu", dtype=torch.bfloat16)
         if seq_len < max_seq_len:
             pad = trimmed.new_zeros((max_seq_len - seq_len, trimmed.shape[-1]))
             trimmed = torch.cat([trimmed, pad], dim=0)
@@ -129,28 +145,62 @@ def _encode_wan_prompts_two_stage(prompt: str, negative_prompt: str, max_seq_len
     neg_embeds = _encode_one(negative_prompt)
     del text_encoder, tokenizer
     gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    print(f"[Wan 2.2] Stage 1 done in {time.time() - t0:.1f}s", flush=True)
     return pos_embeds, neg_embeds
 
 
 def _load_wan_pipeline(is_i2v: bool):
     import torch
-    from diffusers import WanImageToVideoPipeline, WanPipeline
+    from diffusers import WanImageToVideoPipeline, WanPipeline, WanTransformer3DModel
 
     if not (WAN_MODEL_DIR / "model_index.json").exists():
         raise FileNotFoundError(f"Wan 2.2 model not ready yet at {WAN_MODEL_DIR}")
 
     _unload_ollama_models()
     cls = WanImageToVideoPipeline if is_i2v else WanPipeline
-    pipe = cls.from_pretrained(
-        str(WAN_MODEL_DIR),
-        text_encoder=None,
-        tokenizer=None,
-        torch_dtype=torch.bfloat16,
-        low_cpu_mem_usage=True,
-    )
-    pipe.enable_sequential_cpu_offload()
-    if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
-        pipe.vae.enable_tiling()
+
+    use_4bit = False
+    transformer = None
+    try:
+        from diffusers import BitsAndBytesConfig as DiffusersBnBConfig
+
+        bnb_cfg = DiffusersBnBConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16,
+        )
+        transformer = WanTransformer3DModel.from_pretrained(
+            str(WAN_MODEL_DIR / "transformer"),
+            quantization_config=bnb_cfg,
+            torch_dtype=torch.bfloat16,
+            low_cpu_mem_usage=True,
+        )
+        use_4bit = True
+        print("[Wan 2.2] Loaded 4-bit NF4 transformer (~3.2 GB VRAM)", flush=True)
+    except Exception as exc:
+        print(f"[Wan 2.2] 4-bit unavailable ({exc}), falling back to BF16 sequential offload", flush=True)
+
+    pipe_kwargs: dict = {
+        "text_encoder": None,
+        "tokenizer": None,
+        "torch_dtype": torch.bfloat16,
+        "low_cpu_mem_usage": True,
+    }
+    if transformer is not None:
+        pipe_kwargs["transformer"] = transformer
+
+    pipe = cls.from_pretrained(str(WAN_MODEL_DIR), **pipe_kwargs)
+    if use_4bit:
+        pipe.enable_model_cpu_offload()
+    else:
+        pipe.enable_sequential_cpu_offload()
+    if hasattr(pipe, "vae"):
+        if hasattr(pipe.vae, "enable_tiling"):
+            pipe.vae.enable_tiling()
+        if hasattr(pipe.vae, "enable_slicing"):
+            pipe.vae.enable_slicing()
     return pipe
 
 
