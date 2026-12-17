@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdj7la5sjffpn"
-path="res://.godot/imported/L1_torso.png-01fd1fd809def413f68f9a054733c0c5.ctex"
+path.s3tc="res://.godot/imported/L1_torso.png-01fd1fd809def413f68f9a054733c0c5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/exp_tommy_twohats/L1_torso.png"
-dest_files=["res://.godot/imported/L1_torso.png-01fd1fd809def413f68f9a054733c0c5.ctex"]
+dest_files=["res://.godot/imported/L1_torso.png-01fd1fd809def413f68f9a054733c0c5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

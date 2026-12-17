@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://njf1ae4os3b8"
-path="res://.godot/imported/L2_head.png-533b04af65811e0b606524e725010fea.ctex"
+path.s3tc="res://.godot/imported/L2_head.png-533b04af65811e0b606524e725010fea.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/exp_barnacle_bob/L2_head.png"
-dest_files=["res://.godot/imported/L2_head.png-533b04af65811e0b606524e725010fea.ctex"]
+dest_files=["res://.godot/imported/L2_head.png-533b04af65811e0b606524e725010fea.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

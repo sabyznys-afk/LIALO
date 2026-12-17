@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3wrv3sgd0nky"
-path="res://.godot/imported/L3_prop.png-f60417e517ecb2dc823d8ef1ac4544e4.ctex"
+path.s3tc="res://.godot/imported/L3_prop.png-f60417e517ecb2dc823d8ef1ac4544e4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/exp_vaelen/L3_prop.png"
-dest_files=["res://.godot/imported/L3_prop.png-f60417e517ecb2dc823d8ef1ac4544e4.ctex"]
+dest_files=["res://.godot/imported/L3_prop.png-f60417e517ecb2dc823d8ef1ac4544e4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

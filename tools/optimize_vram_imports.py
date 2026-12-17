@@ -19,6 +19,7 @@ TARGET_GLOBS = [
     "assets/textures/environments/**/*.png.import",
     "assets/vfx/sword_card/*.png.import",
     "assets/cards/*.png.import",
+    "assets/characters/25d_multi/**/*.png.import",
 ]
 
 

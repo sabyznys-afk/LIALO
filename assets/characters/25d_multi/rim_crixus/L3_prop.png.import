@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3llmbtyqqmjy"
-path="res://.godot/imported/L3_prop.png-1c0a6f7d2e1923e78a734a2fa057ca77.ctex"
+path.s3tc="res://.godot/imported/L3_prop.png-1c0a6f7d2e1923e78a734a2fa057ca77.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/rim_crixus/L3_prop.png"
-dest_files=["res://.godot/imported/L3_prop.png-1c0a6f7d2e1923e78a734a2fa057ca77.ctex"]
+dest_files=["res://.godot/imported/L3_prop.png-1c0a6f7d2e1923e78a734a2fa057ca77.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

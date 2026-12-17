@@ -44,53 +44,16 @@ def ensure_backups() -> None:
 
 
 def extract_suit_pip(suit: str) -> Image.Image:
-    """Isolate ONLY the clean hand-drawn suit emblem from {suit}_10.png (bottom-left pip sits on pure blank paper!)."""
-    im = Image.open(BACKUP_DIR / f"{suit}_10.png").convert("RGBA")
-    arr = np.array(im, dtype=np.float32)
-    y0, y1, x0, x1 = 560, 675, 118, 225
-    sub = arr[y0:y1, x0:x1].copy()
-    sh, sw, _ = sub.shape
-    lum = 0.299 * sub[:, :, 0] + 0.587 * sub[:, :, 1] + 0.114 * sub[:, :, 2]
-    sat = sub[:, :, :3].max(axis=2) - sub[:, :, :3].min(axis=2)
-
-    fg = (lum < 148.0) | (sat > 48.0)
-
-    visited = np.zeros((sh, sw), dtype=bool)
-    best_comp = []
-    for sy in range(sh):
-        for sx in range(sw):
-            if fg[sy, sx] and not visited[sy, sx]:
-                comp = []
-                q = deque([(sy, sx)])
-                visited[sy, sx] = True
-                while q:
-                    cy, cx = q.popleft()
-                    comp.append((cy, cx))
-                    for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
-                        ny, nx = cy + dy, cx + dx
-                        if 0 <= ny < sh and 0 <= nx < sw and fg[ny, nx] and not visited[ny, nx]:
-                            visited[ny, nx] = True
-                            q.append((ny, nx))
-                if len(comp) > len(best_comp):
-                    best_comp = comp
-
-    comp_mask = np.zeros((sh, sw), dtype=np.float32)
-    for cy, cx in best_comp:
-        comp_mask[cy, cx] = 1.0
-
-    dil = Image.fromarray((comp_mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
-    dil_f = np.array(dil, dtype=np.float32) / 255.0
-    dist_paper = np.sqrt((sub[:, :, 0] - 228.0) ** 2 + (sub[:, :, 1] - 222.0) ** 2 + (sub[:, :, 2] - 208.0) ** 2)
-    alpha = dil_f * np.clip((dist_paper - 26.0) / 34.0, 0.0, 1.0)
-    alpha = np.where(alpha < 0.08, 0.0, alpha)
-    sub[:, :, 3] = np.clip(alpha * 255.0, 0.0, 255.0)
-
-    ys, xs = np.where(alpha > 0.15)
-    bx0 = max(0, int(xs.min()) - 1)
-    bx1 = min(sw, int(xs.max()) + 2)
-    by0 = max(0, int(ys.min()) - 1)
-    by1 = min(sh, int(ys.max()) + 2)
-    return Image.fromarray(sub[by0:by1, bx0:bx1].astype(np.uint8), "RGBA")
+    """Load the canonical 512x512 master suit emblem and crop tightly to its alpha bounds."""
+    master_path = ROOT / "assets" / "ui" / "suits" / "master" / f"suit_{suit.lower()}_master.png"
+    im = Image.open(master_path).convert("RGBA")
+    arr = np.asarray(im)
+    ys, xs = np.where(arr[:, :, 3] > 16)
+    bx0 = max(0, int(xs.min()) - 2)
+    bx1 = min(im.width, int(xs.max()) + 3)
+    by0 = max(0, int(ys.min()) - 2)
+    by1 = min(im.height, int(ys.max()) + 3)
+    return im.crop((bx0, by0, bx1, by1))
 
 
 def make_parchment_tile(base_rgb: Tuple[int, int, int], w: int, h: int, seed: int) -> Image.Image:

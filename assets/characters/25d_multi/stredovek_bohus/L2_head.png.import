@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmba3n2y75aot"
-path="res://.godot/imported/L2_head.png-6e7da57a824d86971e6bccac9a01a80d.ctex"
+path.s3tc="res://.godot/imported/L2_head.png-6e7da57a824d86971e6bccac9a01a80d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/stredovek_bohus/L2_head.png"
-dest_files=["res://.godot/imported/L2_head.png-6e7da57a824d86971e6bccac9a01a80d.ctex"]
+dest_files=["res://.godot/imported/L2_head.png-6e7da57a824d86971e6bccac9a01a80d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

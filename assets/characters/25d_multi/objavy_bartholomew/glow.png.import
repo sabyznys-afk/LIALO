@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jryo1al8xybg"
-path="res://.godot/imported/glow.png-9a8fc21925cb4d752edbdbbdd766dfa8.ctex"
+path.s3tc="res://.godot/imported/glow.png-9a8fc21925cb4d752edbdbbdd766dfa8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/objavy_bartholomew/glow.png"
-dest_files=["res://.godot/imported/glow.png-9a8fc21925cb4d752edbdbbdd766dfa8.ctex"]
+dest_files=["res://.godot/imported/glow.png-9a8fc21925cb4d752edbdbbdd766dfa8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://te8l3l78d3eu"
-path="res://.godot/imported/L3_prop.png-0a0bc5450c13d3ea1f37c582c14b4789.ctex"
+path.s3tc="res://.godot/imported/L3_prop.png-0a0bc5450c13d3ea1f37c582c14b4789.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/exp_unnamed_scribe/L3_prop.png"
-dest_files=["res://.godot/imported/L3_prop.png-0a0bc5450c13d3ea1f37c582c14b4789.ctex"]
+dest_files=["res://.godot/imported/L3_prop.png-0a0bc5450c13d3ea1f37c582c14b4789.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

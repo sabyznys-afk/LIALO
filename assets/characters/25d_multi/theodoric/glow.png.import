@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvjxnaus78mxm"
-path="res://.godot/imported/glow.png-ae227f1b8d2fd377ef413e850ed14043.ctex"
+path.s3tc="res://.godot/imported/glow.png-ae227f1b8d2fd377ef413e850ed14043.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/theodoric/glow.png"
-dest_files=["res://.godot/imported/glow.png-ae227f1b8d2fd377ef413e850ed14043.ctex"]
+dest_files=["res://.godot/imported/glow.png-ae227f1b8d2fd377ef413e850ed14043.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

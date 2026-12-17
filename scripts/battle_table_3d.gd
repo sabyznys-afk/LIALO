@@ -20411,7 +20411,7 @@ func _build_victory_summary_overlay() -> void:
 		sv.own_world_3d = true
 		sv.transparent_bg = true
 		sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-		sv.msaa_3d = Viewport.MSAA_2X
+		sv.msaa_3d = Viewport.MSAA_DISABLED
 		svc.add_child(sv)
 
 		var c_cam := Camera3D.new()

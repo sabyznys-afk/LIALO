@@ -67,7 +67,12 @@ CARD_META = {
 }
 
 
+_FRAME_TINT_CACHE: dict[str, Image.Image] = {}
+
+
 def _load_master_v2_tinted(suit_id: str) -> Image.Image:
+    if suit_id in _FRAME_TINT_CACHE:
+        return _FRAME_TINT_CACHE[suit_id].copy()
     im = Image.open(MASTER_V2_PATH).convert("RGBA")
     mx, my = int(im.width * 0.026), int(im.height * 0.024)
     im = im.crop((mx, my, im.width - mx, im.height - my)).resize((WORK_W, WORK_H), Image.LANCZOS)
@@ -116,7 +121,8 @@ def _load_master_v2_tinted(suit_id: str) -> Image.Image:
                 apx[x, y] = 0
     frame_alpha = frame_alpha.filter(ImageFilter.GaussianBlur(1.1))
     out.putalpha(frame_alpha)
-    return out
+    _FRAME_TINT_CACHE[suit_id] = out
+    return out.copy()
 
 
 def _paste_suit_seal(canvas_2x: Image.Image, suit_id: str) -> None:

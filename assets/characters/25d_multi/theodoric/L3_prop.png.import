@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dn20kjhkllimr"
-path="res://.godot/imported/L3_prop.png-db75115f730d67f9d47c31c9e94b0852.ctex"
+path.s3tc="res://.godot/imported/L3_prop.png-db75115f730d67f9d47c31c9e94b0852.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/25d_multi/theodoric/L3_prop.png"
-dest_files=["res://.godot/imported/L3_prop.png-db75115f730d67f9d47c31c9e94b0852.ctex"]
+dest_files=["res://.godot/imported/L3_prop.png-db75115f730d67f9d47c31c9e94b0852.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
