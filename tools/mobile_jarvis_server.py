@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mobile J.A.R.V.I.S. v2 — Futuristic PWA HUD, Agent Hub (Gemma / Claude / Antigravity), Git & Media.
+"""Mobile J.A.R.V.I.S. v2.1 — Clean PWA HUD, Per-Agent Persistent Chat & Account Switcher.
 
 Access from phone (Wi-Fi or Tailscale):
   http://<PC_IP>:8765/?pin=2026
@@ -40,6 +40,38 @@ CLAUDE_BIN = shutil.which("claude") or str(Path.home() / "AppData/Roaming/npm/cl
 AGY_ADDR = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "")
 AGY_CSRF = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")
 AGY_PROJ = os.environ.get("ANTIGRAVITY_PROJECT_ID", "")
+
+AGENT_HIST_FILE = Path.home() / ".jarvis_mobile_history.json"
+CLAUDE_PROFILES = {
+    "1": str(Path.home() / ".claude"),
+    "2": str(Path.home() / ".claude-2"),
+}
+
+
+def _load_agent_hist(ag: str) -> list[dict]:
+    if ag == "gemma":
+        return agent._load_chat_memory()
+    if not AGENT_HIST_FILE.is_file():
+        return []
+    try:
+        all_h = json.loads(AGENT_HIST_FILE.read_text(encoding="utf-8"))
+        return list(all_h.get(ag, []))[-30:]
+    except Exception:
+        return []
+
+
+def _append_agent_hist(ag: str, user_msg: str, assistant_msg: str) -> None:
+    if ag == "gemma":
+        return
+    try:
+        all_h = json.loads(AGENT_HIST_FILE.read_text(encoding="utf-8")) if AGENT_HIST_FILE.is_file() else {}
+    except Exception:
+        all_h = {}
+    lst = list(all_h.get(ag, []))
+    lst.append({"role": "user", "content": user_msg})
+    lst.append({"role": "assistant", "content": assistant_msg})
+    all_h[ag] = lst[-30:]
+    AGENT_HIST_FILE.write_text(json.dumps(all_h, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def _record_hist_loop() -> None:
@@ -84,44 +116,51 @@ HTML_PAGE = """<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json?pin=__PIN__">
 <link rel="icon" href="/icon.svg?pin=__PIN__">
-<title>J.A.R.V.I.S. v2</title>
+<title>J.A.R.V.I.S.</title>
 <style>
 :root{--bg:#04070d;--panel:#08121e;--dim:#0d2c3a;--cyan:#00e5ff;--amber:#ffb000;--green:#3dff9a;--red:#ff3355;--txt:#cdeeff;--muted:#5e8ea3;}
-*{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
 body{margin:0;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
-header{padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--dim);display:flex;justify-content:space-between;align-items:center;}
+header{padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--dim);display:flex;justify-content:space-between;align-items:center;}
 header b{color:var(--cyan);font-size:15px;letter-spacing:1.5px;}
-main{flex:1;overflow:auto;padding:10px 12px 70px;}
-.card{background:var(--panel);border:1px solid var(--dim);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
-.card h3{margin:0 0 8px;font-size:12px;color:var(--cyan);letter-spacing:1px;}
-.gauges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;}
-.gbox{background:var(--panel);border:1px solid var(--dim);border-radius:10px;padding:8px;text-align:center;}
-.gbox svg{width:96px;height:78px;display:block;margin:0 auto;}
-.gbox .sub{font-size:11px;color:var(--muted);}
-.row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #09202b;}
-.btn{width:100%;padding:10px;border:1px solid var(--cyan);background:#092130;color:var(--cyan);border-radius:8px;font-weight:700;cursor:pointer;margin-top:6px;font-size:12px;}
+main{flex:1;overflow:auto;padding:12px 12px 76px;}
+.card{background:var(--panel);border:1px solid var(--dim);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h3{margin:0 0 10px;font-size:11px;color:var(--cyan);letter-spacing:1.2px;text-transform:uppercase;}
+.gauges{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;}
+.gbox{background:var(--panel);border:1px solid var(--dim);border-radius:12px;padding:10px;text-align:center;}
+.gbox svg{width:92px;height:74px;display:block;margin:0 auto;}
+.gbox .sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.pills{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;}
+.pill{background:#060e18;border:1px solid var(--dim);border-radius:8px;padding:8px 10px;font-size:12px;}
+.pill span{display:block;font-size:10px;color:var(--muted);margin-bottom:2px;}
+.pill b{color:var(--txt);}
+.btn{width:100%;padding:10px;border:1px solid var(--cyan);background:#092130;color:var(--cyan);border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;}
 .btn.amber{border-color:var(--amber);color:var(--amber);}
 .btn.green{border-color:var(--green);color:var(--green);}
 .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--dim);padding:6px 4px env(safe-area-inset-bottom);}
-nav button{flex:1;background:none;border:none;color:var(--muted);padding:8px 2px;font-size:11px;font-weight:700;cursor:pointer;border-radius:6px;}
+details summary{cursor:pointer;font-size:12px;color:var(--cyan);font-weight:700;list-style:none;}
+.row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid #09202b;}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--dim);padding:6px 6px env(safe-area-inset-bottom);}
+nav button{flex:1;background:none;border:none;color:var(--muted);padding:9px 2px;font-size:11px;font-weight:700;cursor:pointer;border-radius:8px;}
 nav button.active{color:var(--cyan);background:#0b2330;}
 .agent-bar{display:flex;gap:6px;margin-bottom:8px;}
-.agent-bar button{flex:1;padding:8px 4px;border:1px solid var(--dim);background:var(--panel);color:var(--muted);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;}
+.agent-bar button{flex:1;padding:9px 4px;border:1px solid var(--dim);background:var(--panel);color:var(--muted);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
 .agent-bar button.active{border-color:var(--cyan);color:var(--cyan);background:#0b2433;}
-#chatLog{display:flex;flex-direction:column;gap:8px;padding-bottom:64px;}
-.msg{padding:9px 11px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:13px;line-height:1.4;word-break:break-word;}
+.acc-bar{display:flex;gap:6px;align-items:center;margin-bottom:10px;background:var(--panel);border:1px solid var(--dim);border-radius:8px;padding:6px 10px;font-size:12px;}
+.acc-bar select{flex:1;background:#050b12;color:var(--cyan);border:1px solid var(--dim);border-radius:6px;padding:5px;font-size:12px;font-weight:600;}
+#chatLog{display:flex;flex-direction:column;gap:8px;padding-bottom:68px;}
+.msg{padding:10px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:13px;line-height:1.45;word-break:break-word;}
 .msg.user{align-self:flex-end;background:#0d3144;border:1px solid var(--cyan);}
 .msg.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--dim);}
-#chatBar{position:fixed;bottom:52px;left:0;right:0;display:none;gap:6px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--dim);}
+#chatBar{position:fixed;bottom:54px;left:0;right:0;display:none;gap:6px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--dim);}
 #chatBar textarea{flex:1;background:#050b12;color:var(--txt);border:1px solid var(--dim);border-radius:8px;padding:8px;resize:none;height:40px;font-size:13px;}
 #chatBar button{padding:0 14px;background:var(--cyan);color:#04070d;border:none;border-radius:8px;font-weight:800;cursor:pointer;}
-pre{background:#050b12;border:1px solid var(--dim);border-radius:8px;padding:8px;font-size:11px;overflow:auto;max-height:220px;margin:4px 0;white-space:pre-wrap;}
-video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--dim);}
+pre{background:#050b12;border:1px solid var(--dim);border-radius:8px;padding:8px;font-size:11px;overflow:auto;max-height:220px;margin:6px 0 0;white-space:pre-wrap;}
+video,img.prev{width:100%;border-radius:8px;margin-top:8px;border:1px solid var(--dim);}
 </style>
 </head>
 <body>
-<header><b>J.A.R.V.I.S. // V2</b><span id="clock" style="font-size:11px;color:var(--muted)">--:--</span></header>
+<header><b>J.A.R.V.I.S.</b><span id="clock" style="font-size:11px;color:var(--muted)">--:--</span></header>
 <main>
   <section id="tab-hud">
     <div class="gauges">
@@ -131,24 +170,27 @@ video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(
       <div class="gbox" id="g-vram"></div>
     </div>
     <div class="card">
-      <h3>[ LIVE HISTORY ]</h3>
-      <svg id="spark" viewBox="0 0 320 74" style="width:100%;height:74px;background:#050b12;border-radius:6px;"></svg>
+      <h3>Live History</h3>
+      <svg id="spark" viewBox="0 0 320 68" style="width:100%;height:68px;background:#050b12;border-radius:6px;"></svg>
     </div>
     <div class="card">
-      <h3>[ SYSTEM &amp; AI STATUS ]</h3>
-      <div class="row"><span>Ollama / Gemma 12B</span><b id="stOl">--</b></div>
-      <div class="row"><span>Wan Model</span><b id="stWan">--</b></div>
-      <div class="row"><span>Claude Code CLI</span><b id="stClaude">--</b></div>
-      <div class="row"><span>Antigravity Bridge</span><b id="stAgy">--</b></div>
-      <div class="row"><span>Volná RAM</span><b id="stFree">--</b></div>
+      <h3>Services &amp; Quick Controls</h3>
+      <div class="pills">
+        <div class="pill"><span>Gemma 4 12B</span><b id="stOl">--</b></div>
+        <div class="pill"><span>Wan Video</span><b id="stWan">--</b></div>
+        <div class="pill"><span>Claude Code</span><b id="stClaude">--</b></div>
+        <div class="pill"><span>Antigravity</span><b id="stAgy">--</b></div>
+      </div>
       <div class="btn-row">
         <button class="btn amber" onclick="postApi('/api/unload')">Unload Ollama</button>
-        <button class="btn green" onclick="postApi('/api/winmem')">WinMemCleaner</button>
+        <button class="btn green" onclick="postApi('/api/winmem')">Clean RAM</button>
       </div>
     </div>
     <div class="card">
-      <h3>[ AI PROCESS RADAR ]</h3>
-      <div id="aiList">Načítám...</div>
+      <details>
+        <summary id="aiSum">AI Procesy (klikni pro detail)</summary>
+        <div id="aiList" style="margin-top:8px;">Načítám...</div>
+      </details>
     </div>
   </section>
 
@@ -158,12 +200,16 @@ video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(
       <button onclick="setAgent('claude',this)">Claude Code</button>
       <button onclick="setAgent('antigravity',this)">Antigravity</button>
     </div>
+    <div class="acc-bar" id="accBar" style="display:none;">
+      <span id="accLbl">Účet:</span>
+      <select id="accSel"></select>
+    </div>
     <div id="chatLog"></div>
   </section>
 
   <section id="tab-git" style="display:none;">
     <div class="card">
-      <h3>[ GIT STATUS &amp; LOG ]</h3>
+      <h3>Git Status &amp; Godot</h3>
       <div class="btn-row">
         <button class="btn" onclick="loadGit()">Obnovit Git</button>
         <button class="btn green" onclick="runTests()">Godot Testy</button>
@@ -171,7 +217,7 @@ video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(
       <pre id="gitOut">Načítám...</pre>
     </div>
     <div class="card">
-      <h3>[ SOUBOR V REPOZITÁŘI ]</h3>
+      <h3>Soubor v repozitáři</h3>
       <div style="display:flex;gap:6px;">
         <input id="filePath" value="docs/LORE_BIBLE.md" style="flex:1;background:#050b12;color:var(--txt);border:1px solid var(--dim);border-radius:6px;padding:6px;font-size:12px;">
         <button class="btn" style="width:auto;margin:0;padding:6px 12px;" onclick="readRepoFile()">Číst</button>
@@ -182,7 +228,7 @@ video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(
 
   <section id="tab-media" style="display:none;">
     <div class="card">
-      <h3>[ MEDIA &amp; ANTIGRAVITY TASKS ]</h3>
+      <h3>Videa &amp; Obrázky</h3>
       <button class="btn" onclick="loadMedia()">Obnovit seznam médií</button>
       <div id="mediaList" style="margin-top:8px;">Načítám...</div>
       <div id="mediaPreview"></div>
@@ -191,14 +237,14 @@ video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(
 </main>
 
 <div id="chatBar">
-  <textarea id="promptBox" placeholder="Úkol pro vybraného agenta..."></textarea>
+  <textarea id="promptBox" placeholder="Zpráva pro agenta..."></textarea>
   <button id="sendBtn" onclick="sendChat()">Odeslat</button>
 </div>
 
 <nav>
   <button class="active" onclick="showTab('hud',this)">HUD</button>
   <button onclick="showTab('chat',this)">AGENTS</button>
-  <button onclick="showTab('git',this)">GIT/CODE</button>
+  <button onclick="showTab('git',this)">GIT</button>
   <button onclick="showTab('media',this)">MEDIA</button>
 </nav>
 
@@ -210,12 +256,12 @@ function q(u){ return u + (u.includes('?')?'&':'?') + 'pin=' + encodeURIComponen
 function hdr(){ return {'Content-Type':'application/json','X-Jarvis-Pin':PIN}; }
 function col(p){ return p<60?'#00e5ff':(p<82?'#ffb000':'#ff3355'); }
 function gaugeSvg(title, pct, sub){
-  const r=34, cx=48, cy=44, c=2*Math.PI*r*0.75, off=c*(1-Math.min(100,Math.max(0,pct))/100), k=col(pct);
-  return `<svg viewBox="0 0 96 78">
+  const r=32, cx=46, cy=42, c=2*Math.PI*r*0.75, off=c*(1-Math.min(100,Math.max(0,pct))/100), k=col(pct);
+  return `<svg viewBox="0 0 92 74">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0d2c3a" stroke-width="7" stroke-dasharray="${c} 999" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${k}" stroke-width="7" stroke-dasharray="${c-off} 999" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
     <text x="${cx}" y="${cy+3}" text-anchor="middle" fill="${k}" font-size="16" font-weight="bold">${Math.round(pct)}%</text>
-    <text x="${cx}" y="${cy+20}" text-anchor="middle" fill="#cdeeff" font-size="9" font-weight="bold">${title}</text>
+    <text x="${cx}" y="${cy+19}" text-anchor="middle" fill="#cdeeff" font-size="9" font-weight="bold">${title}</text>
   </svg><div class="sub">${sub}</div>`;
 }
 function showTab(name, btn){
@@ -227,19 +273,33 @@ function showTab(name, btn){
   if(name==='git') loadGit();
   if(name==='media') loadMedia();
 }
+function updateAccBar(){
+  const bar=document.getElementById('accBar'), sel=document.getElementById('accSel'), lbl=document.getElementById('accLbl');
+  if(AGENT==='claude'){
+    bar.style.display='flex'; lbl.textContent='Claude účet:';
+    sel.innerHTML='<option value="1">Účet 1 (hlavní)</option><option value="2">Účet 2 (.claude-2)</option>';
+    sel.value = localStorage.getItem('claude_acc') || '1';
+    sel.onchange = ()=>localStorage.setItem('claude_acc', sel.value);
+  } else if(AGENT==='antigravity'){
+    bar.style.display='flex'; lbl.textContent='AGY profil / model:';
+    sel.innerHTML='<option value="flash">Účet/Model: Flash (rychlý)</option><option value="pro">Účet/Model: Pro</option><option value="flash_lite">Účet/Model: Flash Lite</option>';
+    sel.value = localStorage.getItem('agy_prof') || 'flash';
+    sel.onchange = ()=>localStorage.setItem('agy_prof', sel.value);
+  } else { bar.style.display='none'; }
+}
 function setAgent(a, btn){
   AGENT = a;
   document.querySelectorAll('.agent-bar button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  if(a==='gemma') loadHistory();
-  else document.getElementById('chatLog').innerHTML = `<div class="msg assistant">Přepnuto na: <b>${a.toUpperCase()}</b>. Napiš úkol dolů.</div>`;
+  updateAccBar();
+  loadHistory();
 }
 function drawSpark(hist){
   const svg=document.getElementById('spark'), colors={ram:'#00e5ff',cpu:'#3dff9a',gpu:'#ffb000',vram:'#c070ff'};
-  let out='<line x1="0" y1="37" x2="320" y2="37" stroke="#0b2230" stroke-dasharray="3 3"/>';
+  let out='<line x1="0" y1="34" x2="320" y2="34" stroke="#0b2230" stroke-dasharray="3 3"/>';
   for(const [k,c] of Object.entries(colors)){
     const arr=hist[k]||[]; if(arr.length<2) continue;
-    const pts=arr.map((v,i)=>`${(i*320/(arr.length-1)).toFixed(1)},${(70-66*Math.min(100,v)/100).toFixed(1)}`).join(' ');
+    const pts=arr.map((v,i)=>`${(i*320/(arr.length-1)).toFixed(1)},${(64-60*Math.min(100,v)/100).toFixed(1)}`).join(' ');
     out += `<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${pts}"/>`;
   }
   svg.innerHTML = out;
@@ -250,32 +310,35 @@ async function refreshHud(){
     const d = await r.json();
     document.getElementById('clock').textContent = new Date().toLocaleTimeString();
     const vp = 100*d.gpu.vram_used_mb/Math.max(1,d.gpu.vram_total_mb);
-    document.getElementById('g-ram').innerHTML = gaugeSvg('RAM', d.ram.used_pct, `${d.ram.used_gb}/${d.ram.total_gb} GB`);
-    document.getElementById('g-cpu').innerHTML = gaugeSvg('CPU', d.cpu, 'SYSTEM LOAD');
+    document.getElementById('g-ram').innerHTML = gaugeSvg('RAM', d.ram.used_pct, `Volno ${d.ram.free_gb} GB`);
+    document.getElementById('g-cpu').innerHTML = gaugeSvg('CPU', d.cpu, 'Zátěž');
     document.getElementById('g-gpu').innerHTML = gaugeSvg('GPU', d.gpu.util, `${d.gpu.temp} °C`);
     document.getElementById('g-vram').innerHTML = gaugeSvg('VRAM', vp, `${(d.gpu.vram_used_mb/1024).toFixed(1)}/${(d.gpu.vram_total_mb/1024).toFixed(0)} GB`);
     drawSpark(d.hist);
-    document.getElementById('stOl').textContent = d.ollama.online ? (d.ollama.models.join(', ') || 'ONLINE (IDLE)') : 'OFFLINE';
-    document.getElementById('stWan').textContent = d.wan_ready ? 'READY' : 'DOWNLOADING';
+    document.getElementById('stOl').textContent = d.ollama.online ? (d.ollama.models.join(', ') || 'READY') : 'OFFLINE';
+    document.getElementById('stWan').textContent = d.wan_ready ? 'READY' : 'STAHUJE SE';
     document.getElementById('stClaude').textContent = d.claude_ready ? 'READY' : 'MISSING';
-    document.getElementById('stAgy').textContent = d.agy_ready ? 'CONNECTED' : 'LOCAL ONLY';
-    document.getElementById('stFree').textContent = d.ram.free_gb + ' GB';
-    document.getElementById('aiList').innerHTML = d.ai.slice(0,10).map(a=>`<div class="row"><span>${a.label} (${a.pid})</span><b>${a.ram_mb} MB</b></div>`).join('') || 'Žádné';
+    document.getElementById('stAgy').textContent = d.agy_ready ? 'CONNECTED' : 'LOCAL';
+    document.getElementById('aiSum').textContent = `Běžící AI procesy (${d.ai.length}) — klepni pro detail`;
+    document.getElementById('aiList').innerHTML = d.ai.slice(0,12).map(a=>`<div class="row"><span>${a.label} (${a.pid})</span><b>${a.ram_mb} MB</b></div>`).join('') || 'Žádné';
   }catch(e){}
 }
 async function postApi(u){ await fetch(q(u), {method:'POST', headers:hdr()}); refreshHud(); }
 async function loadHistory(){
-  const r = await fetch(q('/api/history'), {headers:hdr()}); if(!r.ok) return;
+  const r = await fetch(q('/api/history?agent='+encodeURIComponent(AGENT)), {headers:hdr()}); if(!r.ok) return;
   const msgs = await r.json(); const box=document.getElementById('chatLog'); box.innerHTML='';
+  if(!msgs.length){ box.innerHTML=`<div class="msg assistant">Historie pro <b>${AGENT.toUpperCase()}</b> je zatím prázdná. Napiš úkol dolů.</div>`; return; }
   msgs.forEach(m=>{ const d=document.createElement('div'); d.className='msg '+m.role; d.textContent=m.content; box.appendChild(d); });
+  box.scrollTop = box.scrollHeight;
 }
 async function sendChat(){
   const inp=document.getElementById('promptBox'), txt=inp.value.trim(); if(!txt) return;
+  const prof = document.getElementById('accSel').value || '';
   inp.value=''; const btn=document.getElementById('sendBtn'); btn.disabled=true; btn.textContent='...';
   const box=document.getElementById('chatLog');
-  const u=document.createElement('div'); u.className='msg user'; u.textContent=`[${AGENT.toUpperCase()}] ${txt}`; box.appendChild(u);
+  const u=document.createElement('div'); u.className='msg user'; u.textContent=txt; box.appendChild(u);
   try{
-    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT})});
+    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT, profile:prof})});
     const d=await r.json();
     const a=document.createElement('div'); a.className='msg assistant'; a.textContent=d.reply||d.error||'OK'; box.appendChild(a);
   }finally{ btn.disabled=false; btn.textContent='Odeslat'; }
@@ -321,10 +384,10 @@ def _lan_ip() -> str:
         return "127.0.0.1"
 
 
-def _agy_create_conversation(prompt: str) -> str:
+def _agy_create_conversation(prompt: str, model_tier: str = "flash") -> str:
     if not AGY_ADDR or not AGY_CSRF:
-        return "Antigravity Bridge není aktivní (spusť server z Antigravity nebo nastav ANTIGRAVITY_LS_ADDRESS)."
-    payload = {"title": f"Mobile: {prompt[:40]}", "model": "flash", "prompt": [{"text": prompt}]}
+        return "Antigravity Bridge není aktivní (spusť server z Antigravity)."
+    payload = {"title": f"Mobile: {prompt[:40]}", "model": model_tier or "flash", "prompt": [{"text": prompt}]}
     if AGY_PROJ:
         payload["projectId"] = AGY_PROJ
     req = urllib.request.Request(
@@ -332,18 +395,25 @@ def _agy_create_conversation(prompt: str) -> str:
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": AGY_CSRF},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-    conv = res.get("conversation", {})
-    return f"Antigravity úkol vytvořen (ID: {conv.get('id', '?')}, stav: {conv.get('state', {}).get('runState', 'RUNNING')})."
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+        conv = res.get("conversation", {})
+        return f"Antigravity ({model_tier}) úkol vytvořen (ID: {conv.get('id', '?')}, stav: {conv.get('state', {}).get('runState', 'RUNNING')})."
+    except Exception as exc:
+        return f"Antigravity chyba: {exc}"
 
 
-def _run_claude(prompt: str) -> str:
+def _run_claude(prompt: str, profile: str = "1") -> str:
     if not Path(CLAUDE_BIN).exists():
         return "Claude Code CLI nenalezeno."
-    res = subprocess.run([CLAUDE_BIN, "-p", prompt], cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=180)
+    env = os.environ.copy()
+    cfg_dir = CLAUDE_PROFILES.get(profile, CLAUDE_PROFILES["1"])
+    Path(cfg_dir).mkdir(parents=True, exist_ok=True)
+    env["CLAUDE_CONFIG_DIR"] = cfg_dir
+    res = subprocess.run([CLAUDE_BIN, "-p", prompt], cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, timeout=180)
     out = (res.stdout or res.stderr or "").strip()
-    return out[:6000] if out else f"Claude exited with {res.returncode}"
+    return out[:6000] if out else f"Claude (účet {profile}) skončil s kódem {res.returncode}"
 
 
 def build_status_payload() -> dict:
@@ -398,7 +468,8 @@ class MobileHandler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/status":
             self._json(200, build_status_payload())
         elif parsed.path == "/api/history":
-            self._json(200, agent._load_chat_memory())
+            ag = (parse_qs(parsed.query).get("agent") or ["gemma"])[0].lower()
+            self._json(200, _load_agent_hist(ag))
         elif parsed.path == "/api/git":
             st = subprocess.check_output(["git", "status", "--short"], cwd=str(REPO_ROOT), text=True, timeout=10)
             lg = subprocess.check_output(["git", "log", "-n", "8", "--oneline"], cwd=str(REPO_ROOT), text=True, timeout=10)
@@ -444,14 +515,17 @@ class MobileHandler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode("utf-8")) if n > 0 else {}
             msg = str(body.get("message", "")).strip()
             ag = str(body.get("agent", "gemma")).lower()
+            prof = str(body.get("profile", "")).strip()
             if not msg:
                 self._json(400, {"error": "Empty message"})
                 return
             with CHAT_LOCK:
                 if ag == "claude":
-                    reply = _run_claude(msg)
+                    reply = _run_claude(msg, prof or "1")
+                    _append_agent_hist("claude", msg, reply)
                 elif ag == "antigravity":
-                    reply = _agy_create_conversation(msg)
+                    reply = _agy_create_conversation(msg, prof or "flash")
+                    _append_agent_hist("antigravity", msg, reply)
                 else:
                     sys_msg = {"role": "system", "content": (
                         "You are a local autonomous assistant running on Gemma 4 12B. "
@@ -474,9 +548,9 @@ def main() -> int:
     if args.check:
         p = build_status_payload()
         assert "ram" in p and "hist" in p
-        print("MOBILE_JARVIS_V2_OK", json.dumps({"claude": p["claude_ready"], "agy": p["agy_ready"], "media": len(_list_media())}))
+        print("MOBILE_JARVIS_V21_OK", json.dumps({"claude": p["claude_ready"], "agy": p["agy_ready"]}))
         return 0
-    print(f"Mobile J.A.R.V.I.S. v2 listening on http://{_lan_ip()}:{PORT}/?pin={PIN}")
+    print(f"Mobile J.A.R.V.I.S. v2.1 listening on http://{_lan_ip()}:{PORT}/?pin={PIN}")
     ThreadingHTTPServer(("0.0.0.0", PORT), MobileHandler).serve_forever()
     return 0
 
