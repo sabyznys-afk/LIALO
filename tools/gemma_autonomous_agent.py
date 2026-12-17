@@ -31,7 +31,7 @@ OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
 GEMMA_MODEL = "gemma4:12b"
 
 # HARD-CODED SECURITY LOCK: ONLY this recipient is ever allowed.
-ALLOWED_EMAIL_RECIPIENT = "arnost.stew@gmail.com"
+ALLOWED_EMAIL_RECIPIENT = "arnostju@gmail.com"
 MEMORY_FILE = Path.home() / ".gemma_agent_memory.json"
 MAX_MEMORY_MESSAGES = 24
 

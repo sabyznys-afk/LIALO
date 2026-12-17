@@ -30,7 +30,7 @@ WINMEM_EXE = Path(r"D:\ai_tools\WinMemoryCleaner\WinMemoryCleaner.exe")
 WAN_DIR = Path(r"D:\ai_models\Wan2.2-TI2V-5B-Diffusers")
 CHAT_BAT = REPO_ROOT / "tools" / "start_gemma_chat.bat"
 WAN_MIN_FREE_GB = 21.0
-ALLOWED_EMAIL = "arnost.stew@gmail.com"
+ALLOWED_EMAIL = "arnostju@gmail.com"
 
 AI_KEYWORDS = (
     "ollama", "gemma", "wan2", "local_ai_connector", "antigravity", "claude",
