@@ -42,10 +42,84 @@ AGY_CSRF = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")
 AGY_PROJ = os.environ.get("ANTIGRAVITY_PROJECT_ID", "")
 
 AGENT_HIST_FILE = Path.home() / ".jarvis_mobile_history.json"
+ACCOUNTS_FILE = Path.home() / ".jarvis_mobile_accounts.json"
 CLAUDE_PROFILES = {
     "1": str(Path.home() / ".claude"),
     "2": str(Path.home() / ".claude-2"),
 }
+
+
+def _default_accounts() -> dict:
+    return {
+        "claude_active": "1",
+        "claude": {
+            "1": {"label": "Účet 1 (.claude)", "dir": CLAUDE_PROFILES["1"]},
+            "2": {"label": "Účet 2 (.claude-2)", "dir": CLAUDE_PROFILES["2"]},
+        },
+        "agy_active": "1",
+        "antigravity": {
+            "1": {"label": "Antigravity Účet 1", "ls_address": "", "csrf_token": "", "project_id": ""},
+            "2": {"label": "Antigravity Účet 2", "ls_address": "", "csrf_token": "", "project_id": ""},
+            "3": {"label": "Antigravity Účet 3", "ls_address": "", "csrf_token": "", "project_id": ""},
+        },
+    }
+
+
+def _load_accounts() -> dict:
+    cfg = _default_accounts()
+    if ACCOUNTS_FILE.exists():
+        try:
+            raw = json.loads(ACCOUNTS_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                if raw.get("claude_active") in cfg["claude"]:
+                    cfg["claude_active"] = raw["claude_active"]
+                if raw.get("agy_active") in cfg["antigravity"]:
+                    cfg["agy_active"] = raw["agy_active"]
+                for k in ("claude", "antigravity"):
+                    if isinstance(raw.get(k), dict):
+                        for slot, vals in raw[k].items():
+                            if slot in cfg[k] and isinstance(vals, dict):
+                                cfg[k][slot].update({sk: str(sv) for sk, sv in vals.items() if sk in cfg[k][slot]})
+        except Exception:
+            pass
+    return cfg
+
+
+def _save_accounts(cfg: dict) -> None:
+    ACCOUNTS_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _accounts_status() -> dict:
+    cfg = _load_accounts()
+    claude_list = []
+    for k, info in cfg["claude"].items():
+        p = Path(info["dir"])
+        ready = p.exists() and (p / ".credentials.json").exists()
+        claude_list.append({
+            "id": k,
+            "label": info["label"],
+            "ready": ready,
+            "status": "Připraven" if ready else "Chybí přihlášení",
+        })
+    agy_list = []
+    env_ready = bool(AGY_ADDR and AGY_CSRF)
+    for k, info in cfg["antigravity"].items():
+        custom_ready = bool(info.get("ls_address") and info.get("csrf_token"))
+        bridge_ready = custom_ready or env_ready
+        status = "Vlastní bridge" if custom_ready else ("Bridge aktivní (env)" if env_ready else "Bez bridge")
+        agy_list.append({
+            "id": k,
+            "label": info["label"],
+            "ready": bridge_ready,
+            "custom": custom_ready,
+            "status": status,
+        })
+    return {
+        "claude_active": cfg["claude_active"],
+        "claude": claude_list,
+        "agy_active": cfg["agy_active"],
+        "antigravity": agy_list,
+    }
 
 
 def _load_agent_hist(ag: str) -> list[dict]:
@@ -212,8 +286,9 @@ video,img.prev{width:100%;border-radius:8px;margin-top:8px;border:1px solid var(
     </div>
     <div class="control-note" id="controlNote"></div>
     <div class="acc-bar" id="accBar" style="display:none;">
-      <span id="accLbl">Claude účet:</span>
+      <span id="accLbl">Účet:</span>
       <select id="accSel"></select>
+      <span id="accStatus" style="font-size:11px;color:var(--mut);margin-left:6px;"></span>
     </div>
     <div id="chatLog"></div>
   </section>
@@ -264,6 +339,7 @@ const PIN = new URLSearchParams(location.search).get('pin') || localStorage.getI
 if (PIN) localStorage.setItem('jarvis_pin', PIN);
 let AGENT = 'gemma';
 let OLLAMA_MODELS = [];
+let ACCOUNTS = null;
 function q(u){ return u + (u.includes('?')?'&':'?') + 'pin=' + encodeURIComponent(PIN); }
 function hdr(){ return {'Content-Type':'application/json','X-Jarvis-Pin':PIN}; }
 function col(p){ return p<60?'#00e5ff':(p<82?'#ffb000':'#ff3355'); }
@@ -325,11 +401,47 @@ function updateChatControls(){
   if(supportsEffort){
     fillSelect(effortSel,[['low','Nízký'],['medium','Střední'],['high','Vysoký']], 'jarvis_effort_'+AGENT, 'medium');
   }
-  accBar.style.display=AGENT==='claude'?'flex':'none';
-  if(AGENT==='claude'){
-    const accSel=document.getElementById('accSel');
-    fillSelect(accSel,[['1','Účet 1 (.claude)'],['2','Účet 2 (.claude-2)']],'claude_acc','1');
+  accBar.style.display=(AGENT==='claude'||AGENT==='antigravity')?'flex':'none';
+  if(AGENT==='claude'||AGENT==='antigravity'){
+    renderAccountControl();
   }
+}
+function renderAccountControl(){
+  const accLbl=document.getElementById('accLbl'), accSel=document.getElementById('accSel'), accSt=document.getElementById('accStatus');
+  if(!accSel) return;
+  const isClaude = AGENT==='claude';
+  accLbl.textContent = isClaude ? 'Claude účet:' : 'Antigravity účet:';
+  const fallbackItems = isClaude
+    ? [['1','Účet 1 (.claude)'],['2','Účet 2 (.claude-2)']]
+    : [['1','Antigravity Účet 1'],['2','Antigravity Účet 2'],['3','Antigravity Účet 3']];
+  const list = ACCOUNTS ? (isClaude ? ACCOUNTS.claude : ACCOUNTS.antigravity) : null;
+  const items = list && list.length ? list.map(a=>[a.id, `${a.label} · ${a.status}`]) : fallbackItems;
+  const activeId = ACCOUNTS ? (isClaude ? ACCOUNTS.claude_active : ACCOUNTS.agy_active) : '1';
+  const storeKey = isClaude ? 'claude_acc' : 'agy_acc';
+  fillSelect(accSel, items, storeKey, activeId || '1');
+  if(activeId && items.some(([v])=>v===activeId) && !localStorage.getItem(storeKey)){
+    accSel.value = activeId;
+    localStorage.setItem(storeKey, activeId);
+  }
+  const updateSt = ()=>{
+    const cur = (list||[]).find(a=>a.id===accSel.value);
+    if(accSt) accSt.textContent = cur ? (cur.ready ? '● ' + cur.status : '○ ' + cur.status) : '';
+  };
+  updateSt();
+  accSel.onchange = async ()=>{
+    localStorage.setItem(storeKey, accSel.value);
+    updateSt();
+    try{
+      const r=await fetch(q('/api/accounts'),{method:'POST',headers:hdr(),body:JSON.stringify({agent:AGENT,active:accSel.value})});
+      if(r.ok){ ACCOUNTS=await r.json(); updateSt(); }
+    }catch(e){}
+  };
+}
+async function loadAccounts(){
+  try{
+    const r=await fetch(q('/api/accounts'),{headers:hdr()});
+    if(r.ok){ ACCOUNTS=await r.json(); if(AGENT==='claude'||AGENT==='antigravity') renderAccountControl(); }
+  }catch(e){}
 }
 function setAgent(a, btn){
   AGENT = a;
@@ -380,13 +492,14 @@ async function loadHistory(){
 async function sendChat(){
   const inp=document.getElementById('promptBox'), txt=inp.value.trim(); if(!txt) return;
   const prof = AGENT==='claude' ? (document.getElementById('accSel').value || '1') : '';
+  const account = AGENT==='antigravity' ? (document.getElementById('accSel').value || '1') : '';
   const model = document.getElementById('modelSel').value || '';
   const effort = document.getElementById('effortSel').value || 'medium';
   inp.value=''; const btn=document.getElementById('sendBtn'); btn.disabled=true; btn.textContent='...';
   const box=document.getElementById('chatLog');
   const u=document.createElement('div'); u.className='msg user'; u.textContent=txt; box.appendChild(u);
   try{
-    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT, profile:prof, model, effort})});
+    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT, profile:prof, account, model, effort})});
     const d=await r.json();
     const a=document.createElement('div'); a.className='msg assistant'; a.textContent=d.reply||d.error||'OK'; box.appendChild(a);
   }finally{ btn.disabled=false; btn.textContent='Odeslat'; }
@@ -413,6 +526,7 @@ function prevMedia(rel){
   const u = q('/media/' + encodeURIComponent(rel));
   document.getElementById('mediaPreview').innerHTML = rel.endsWith('.mp4') ? `<video controls src="${u}"></video>` : `<img class="prev" src="${u}">`;
 }
+loadAccounts();
 updateChatControls();
 refreshHud();
 setInterval(refreshHud, 3000);
@@ -433,24 +547,28 @@ def _lan_ip() -> str:
         return "127.0.0.1"
 
 
-def _agy_create_conversation(prompt: str, model_tier: str = "flash") -> str:
-    if not AGY_ADDR or not AGY_CSRF:
-        return "Antigravity Bridge není aktivní (spusť server z Antigravity)."
+def _agy_create_conversation(prompt: str, model_tier: str = "flash", account_id: str = "1") -> str:
+    cfg = _load_accounts()["antigravity"].get(account_id, {})
+    addr = (cfg.get("ls_address") or "").strip() or AGY_ADDR
+    csrf = (cfg.get("csrf_token") or "").strip() or AGY_CSRF
+    proj = (cfg.get("project_id") or "").strip() or AGY_PROJ
+    if not addr or not csrf:
+        return f"Antigravity Účet {account_id} nemá aktivní bridge (spusť server z Antigravity nebo nastav ls_address/csrf_token)."
     payload = {"title": f"Mobile: {prompt[:40]}", "model": model_tier or "flash", "prompt": [{"text": prompt}]}
-    if AGY_PROJ:
-        payload["projectId"] = AGY_PROJ
+    if proj:
+        payload["projectId"] = proj
     req = urllib.request.Request(
-        f"http://{AGY_ADDR}/product.v1.ConversationService/CreateConversation",
+        f"http://{addr}/product.v1.ConversationService/CreateConversation",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": AGY_CSRF},
+        headers={"Content-Type": "application/json", "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": csrf},
     )
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             res = json.loads(resp.read().decode("utf-8"))
         conv = res.get("conversation", {})
-        return f"Antigravity ({model_tier}) úkol vytvořen (ID: {conv.get('id', '?')}, stav: {conv.get('state', {}).get('runState', 'RUNNING')})."
+        return f"Antigravity Účet {account_id} ({model_tier}) úkol vytvořen (ID: {conv.get('id', '?')}, stav: {conv.get('state', {}).get('runState', 'RUNNING')})."
     except Exception as exc:
-        return f"Antigravity chyba: {exc}"
+        return f"Antigravity Účet {account_id} chyba: {exc}"
 
 
 def _run_claude(prompt: str, profile: str = "1", model: str = "", effort: str = "medium") -> str:
@@ -526,6 +644,8 @@ class MobileHandler(BaseHTTPRequestHandler):
             self._send(200, "image/svg+xml", ICON_SVG.encode("utf-8"))
         elif parsed.path == "/api/status":
             self._json(200, build_status_payload())
+        elif parsed.path == "/api/accounts":
+            self._json(200, _accounts_status())
         elif parsed.path == "/api/history":
             ag = (parse_qs(parsed.query).get("agent") or ["gemma"])[0].lower()
             self._json(200, _load_agent_hist(ag))
@@ -569,6 +689,34 @@ class MobileHandler(BaseHTTPRequestHandler):
             res = subprocess.run([godot, "--headless", "--path", ".", "--script", "tools/run_all_verifiers_headless.gd"],
                                  cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, timeout=110)
             self._json(200, {"output": (res.stdout + "\n" + res.stderr)[-4000:]})
+        elif path == "/api/accounts":
+            n = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(n).decode("utf-8")) if n > 0 else {}
+            ag = str(body.get("agent", "")).lower()
+            act = str(body.get("active", "")).strip()
+            cfg = _load_accounts()
+            if ag == "claude":
+                if act and act not in cfg["claude"]:
+                    self._json(400, {"error": "Unknown Claude account"})
+                    return
+                if act:
+                    cfg["claude_active"] = act
+                    if body.get("label"):
+                        cfg["claude"][act]["label"] = str(body["label"])[:48]
+            elif ag == "antigravity":
+                if act and act not in cfg["antigravity"]:
+                    self._json(400, {"error": "Unknown Antigravity account"})
+                    return
+                if act:
+                    cfg["agy_active"] = act
+                    for field in ("label", "ls_address", "csrf_token", "project_id"):
+                        if field in body and body[field] is not None:
+                            cfg["antigravity"][act][field] = str(body[field]).strip()
+            else:
+                self._json(400, {"error": "Unknown agent"})
+                return
+            _save_accounts(cfg)
+            self._json(200, _accounts_status())
         elif path == "/api/chat":
             n = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(n).decode("utf-8")) if n > 0 else {}
@@ -587,21 +735,27 @@ class MobileHandler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Invalid effort"})
                 return
             with CHAT_LOCK:
+                cfg = _load_accounts()
                 if ag == "claude":
-                    if (prof or "1") not in CLAUDE_PROFILES:
+                    sel_prof = prof or cfg["claude_active"] or "1"
+                    if sel_prof not in CLAUDE_PROFILES:
                         self._json(400, {"error": "Unknown Claude account"})
                         return
                     if model not in {"", "haiku", "sonnet", "opus"}:
                         self._json(400, {"error": "Unknown Claude model"})
                         return
-                    reply = _run_claude(msg, prof or "1", model, effort)
+                    reply = _run_claude(msg, sel_prof, model, effort)
                     _append_agent_hist("claude", msg, reply)
                 elif ag == "antigravity":
+                    acc_id = str(body.get("account", "")).strip() or cfg["agy_active"] or "1"
+                    if acc_id not in cfg["antigravity"]:
+                        self._json(400, {"error": "Unknown Antigravity account"})
+                        return
                     model = model or prof or "flash"
                     if model not in {"flash", "pro", "flash_lite"}:
                         self._json(400, {"error": "Unknown Antigravity model"})
                         return
-                    reply = _agy_create_conversation(msg, model)
+                    reply = _agy_create_conversation(msg, model, acc_id)
                     _append_agent_hist("antigravity", msg, reply)
                 else:
                     try:
