@@ -168,8 +168,8 @@ MANIFEST_JSON = {
     "short_name": "JARVIS",
     "start_url": f"/?pin={PIN}",
     "display": "standalone",
-    "background_color": "#04070d",
-    "theme_color": "#04070d",
+    "background_color": "#07101a",
+    "theme_color": "#07101a",
     "icons": [{"src": f"/icon.svg?pin={PIN}", "sizes": "any", "type": "image/svg+xml"}],
 }
 
@@ -186,152 +186,68 @@ HTML_PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#04070d">
+<meta name="theme-color" content="#07101a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json?pin=__PIN__">
 <link rel="icon" href="/icon.svg?pin=__PIN__">
 <title>J.A.R.V.I.S.</title>
 <style>
-:root{--bg:#04070d;--panel:#08121e;--dim:#0d2c3a;--cyan:#00e5ff;--amber:#ffb000;--green:#3dff9a;--red:#ff3355;--txt:#cdeeff;--muted:#5e8ea3;}
-*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
-body{margin:0;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
-header{padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--dim);display:flex;justify-content:space-between;align-items:center;}
-header b{color:var(--cyan);font-size:15px;letter-spacing:1.5px;}
-main{flex:1;overflow:auto;padding:12px 12px 76px;}
-.card{background:var(--panel);border:1px solid var(--dim);border-radius:12px;padding:12px;margin-bottom:12px;}
-.card h3{margin:0 0 10px;font-size:11px;color:var(--cyan);letter-spacing:1.2px;text-transform:uppercase;}
-.gauges{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;}
-.gbox{background:var(--panel);border:1px solid var(--dim);border-radius:12px;padding:10px;text-align:center;}
-.gbox svg{width:92px;height:74px;display:block;margin:0 auto;}
-.gbox .sub{font-size:11px;color:var(--muted);margin-top:2px;}
-.pills{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;}
-.pill{background:#060e18;border:1px solid var(--dim);border-radius:8px;padding:8px 10px;font-size:12px;}
-.pill span{display:block;font-size:10px;color:var(--muted);margin-bottom:2px;}
-.pill b{color:var(--txt);}
-.btn{width:100%;padding:10px;border:1px solid var(--cyan);background:#092130;color:var(--cyan);border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;}
-.btn.amber{border-color:var(--amber);color:var(--amber);}
-.btn.green{border-color:var(--green);color:var(--green);}
-.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-details summary{cursor:pointer;font-size:12px;color:var(--cyan);font-weight:700;list-style:none;}
-.row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid #09202b;}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--dim);padding:6px 6px env(safe-area-inset-bottom);}
-nav button{flex:1;background:none;border:none;color:var(--muted);padding:9px 2px;font-size:11px;font-weight:700;cursor:pointer;border-radius:8px;}
-nav button.active{color:var(--cyan);background:#0b2330;}
-.agent-bar{display:flex;gap:6px;margin-bottom:8px;}
-.agent-bar button{flex:1;padding:9px 4px;border:1px solid var(--dim);background:var(--panel);color:var(--muted);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
-.agent-bar button.active{border-color:var(--cyan);color:var(--cyan);background:#0b2433;}
-.acc-bar{display:flex;gap:6px;align-items:center;margin-bottom:10px;background:var(--panel);border:1px solid var(--dim);border-radius:8px;padding:6px 10px;font-size:12px;}
-.acc-bar select{flex:1;background:#050b12;color:var(--cyan);border:1px solid var(--dim);border-radius:6px;padding:5px;font-size:12px;font-weight:600;}
-.chat-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
-.chat-setting{display:flex;flex-direction:column;gap:4px;font-size:10px;color:var(--muted);}
-.chat-setting select{width:100%;background:#050b12;color:var(--cyan);border:1px solid var(--dim);border-radius:6px;padding:7px;font-size:12px;font-weight:600;}
-.control-note{font-size:10px;color:var(--muted);margin:0 2px 8px;line-height:1.35;}
-#chatLog{display:flex;flex-direction:column;gap:8px;padding-bottom:68px;}
-.msg{padding:10px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:13px;line-height:1.45;word-break:break-word;}
-.msg.user{align-self:flex-end;background:#0d3144;border:1px solid var(--cyan);}
-.msg.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--dim);}
-#chatBar{position:fixed;bottom:54px;left:0;right:0;display:none;gap:6px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--dim);}
-#chatBar textarea{flex:1;background:#050b12;color:var(--txt);border:1px solid var(--dim);border-radius:8px;padding:8px;resize:none;height:40px;font-size:13px;}
-#chatBar button{padding:0 14px;background:var(--cyan);color:#04070d;border:none;border-radius:8px;font-weight:800;cursor:pointer;}
-pre{background:#050b12;border:1px solid var(--dim);border-radius:8px;padding:8px;font-size:11px;overflow:auto;max-height:220px;margin:6px 0 0;white-space:pre-wrap;}
-video,img.prev{width:100%;border-radius:8px;margin-top:8px;border:1px solid var(--dim);}
+:root{color-scheme:dark;--bg:#07101a;--surface:#101e2d;--surface2:#0b1723;--line:rgba(143,177,200,.16);--cyan:#62d7f4;--amber:#f3bb70;--green:#67d6a2;--red:#fb7586;--txt:#e8f0f7;--muted:#8299ac;--ease:cubic-bezier(.2,.75,.25,1)}
+*,*::before,*::after{box-sizing:border-box}html{background:var(--bg)}body{position:relative;isolation:isolate;margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;color:var(--txt);background:radial-gradient(ellipse at 86% -10%,rgba(35,113,143,.2),transparent 43%),radial-gradient(ellipse at 8% 52%,rgba(25,64,87,.13),transparent 43%),var(--bg);font-family:"Avenir Next","Segoe UI Variable","Trebuchet MS",sans-serif;-webkit-font-smoothing:antialiased}body::before{content:"";position:fixed;z-index:-1;width:340px;height:340px;right:-170px;top:28%;border-radius:50%;pointer-events:none;background:rgba(48,151,185,.09);filter:blur(80px);animation:ambient 14s ease-in-out infinite alternate}button,input,textarea,select{font:inherit}button{-webkit-tap-highlight-color:transparent}
+.topbar{position:relative;z-index:4;flex:none;min-height:68px;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(8,17,27,.9);border-bottom:1px solid var(--line);backdrop-filter:blur(22px);animation:drop-in .55s var(--ease) both}.brand{display:flex;align-items:center;gap:11px}.brand-mark{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(98,215,244,.25);border-radius:13px;color:var(--cyan);background:linear-gradient(145deg,rgba(42,115,144,.32),rgba(11,25,38,.78));animation:glow 4.5s ease-in-out infinite}.brand-mark svg{width:23px}.brand-copy{display:flex;flex-direction:column;gap:2px}.brand-copy b{font-size:13px;letter-spacing:1.6px}.brand-copy small{color:#7890a3;font-size:8px;font-weight:700;letter-spacing:1.2px}.topbar-right{display:flex;align-items:center;gap:10px}#clock{color:#a9bac9;font-size:11px;font-variant-numeric:tabular-nums}.status-pill,.live-mini{display:inline-flex;align-items:center;gap:7px;color:#a9c5d2;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.status-pill{padding:7px 9px;border:1px solid var(--line);border-radius:99px;background:rgba(19,42,54,.58)}.status-pill i,.live-mini i{width:6px;height:6px;border-radius:50%;background:var(--amber);animation:pulse 2.2s ease-in-out infinite}.status-pill.is-online i{background:var(--green)}.status-pill.is-offline i{background:var(--red)}
+main{position:relative;z-index:1;flex:1;width:100%;max-width:900px;margin:0 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#244255 transparent;padding:22px 16px 96px;scroll-behavior:smooth}body.chat-open main{padding-bottom:176px}section{width:100%}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:3px 2px 20px;animation:rise .55s var(--ease) both}.eyebrow{margin:0 0 6px;color:var(--cyan);font-size:9px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}.page-heading h1{margin:0;font-size:clamp(25px,7vw,32px);line-height:1.08;letter-spacing:-.7px;font-weight:720}.page-subtitle{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.45}.heading-mark{width:42px;height:42px;flex:none;display:grid;place-items:center;color:var(--cyan);border:1px solid var(--line);border-radius:14px;background:rgba(18,38,53,.72);animation:float 4s ease-in-out infinite}.heading-mark svg{width:21px}.tab-enter{animation:tab-in .42s var(--ease) both}
+.card,.gbox{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(20,35,51,.94),rgba(11,21,33,.96));box-shadow:0 16px 42px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);transition:transform .26s var(--ease),border-color .25s,box-shadow .25s}.card{margin-bottom:14px;padding:16px}.card:hover,.gbox:hover{transform:translateY(-2px);border-color:rgba(98,215,244,.28);box-shadow:0 20px 46px rgba(0,0,0,.3)}.tab-enter .card,.tab-enter .gbox{animation:rise .54s var(--ease) both}.card h3{margin:0;color:#e7f0f6;font-size:13px;font-weight:700}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.card-head .eyebrow{margin-bottom:4px}.live-mini{font-size:8px;color:#90b4c3}.live-mini i{width:5px;height:5px;background:var(--green)}
+.gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.gbox{min-width:0;min-height:135px;padding:12px 8px 10px;text-align:center}.gbox svg{position:relative;z-index:1;display:block;width:94px;max-width:100%;height:75px;margin:auto;overflow:visible}.gbox svg circle:nth-of-type(2){transform-origin:46px 42px;animation:gauge-in .8s var(--ease) both}.gbox .sub{margin-top:2px;color:var(--muted);font-size:10px;line-height:1.25}#spark{display:block;width:100%;height:96px;border:1px solid rgba(132,172,199,.08);border-radius:12px;background:linear-gradient(180deg,rgba(6,15,24,.8),rgba(8,19,29,.45))}.chart-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:11px}.legend-item{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:9px}.legend-item i{width:7px;height:7px;border-radius:50%;background:var(--legend);box-shadow:0 0 9px var(--legend)}
+.pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 13px}.pill{display:flex;align-items:center;gap:10px;min-width:0;min-height:64px;padding:10px;border:1px solid rgba(130,170,197,.12);border-radius:13px;background:rgba(6,16,25,.5);transition:transform .22s var(--ease),background .22s,border-color .22s}.pill:hover{transform:translateY(-2px);background:rgba(18,42,58,.65);border-color:rgba(92,207,240,.3)}.service-icon{width:32px;height:32px;flex:none;display:grid;place-items:center;color:var(--cyan);border:1px solid rgba(98,215,244,.16);border-radius:10px;background:rgba(50,126,151,.12)}.service-icon svg{width:16px}.pill>div:last-child{min-width:0;display:flex;flex-direction:column;gap:5px}.pill span{overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}.pill b{display:flex;align-items:center;gap:6px;overflow:hidden;color:#cfe3ed;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.pill b::before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:var(--cyan);box-shadow:0 0 7px rgba(98,215,244,.45)}
+.btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.btn{position:relative;overflow:hidden;min-height:43px;padding:10px 12px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(98,215,244,.24);border-radius:12px;color:var(--cyan);background:linear-gradient(145deg,rgba(35,91,112,.3),rgba(16,36,51,.68));font-size:11px;font-weight:750;cursor:pointer;transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}.btn svg{width:15px;height:15px;flex:none}.btn::after{content:"";position:absolute;inset:-120% auto -120% -40%;width:28%;transform:rotate(22deg) translateX(-190%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent);transition:transform .7s}.btn:hover{transform:translateY(-2px);border-color:rgba(98,215,244,.5);box-shadow:0 8px 18px rgba(0,0,0,.18)}.btn:hover::after{transform:rotate(22deg) translateX(600%)}.btn:active{transform:scale(.97)}.btn.amber{color:var(--amber);border-color:rgba(243,187,112,.28);background:rgba(85,60,30,.24)}.btn.green{color:var(--green);border-color:rgba(103,214,162,.25);background:rgba(24,72,58,.26)}
+details{border-top:1px solid rgba(130,170,197,.1);padding-top:12px}details summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:#c7dce7;font-size:11px;font-weight:700;list-style:none}details summary::-webkit-details-marker{display:none}details summary::after{content:"⌄";color:var(--cyan);font-size:16px;transition:transform .25s}details[open] summary::after{transform:rotate(180deg)}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(130,170,197,.09);color:var(--soft);font-size:10px}.row:last-child{border:0}
+.agent-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;margin-bottom:11px;border:1px solid var(--line);border-radius:14px;background:rgba(9,19,29,.72)}.agent-bar button{min-height:39px;padding:8px 4px;border:1px solid transparent;border-radius:10px;color:var(--muted);background:transparent;font-size:10px;font-weight:700;cursor:pointer;transition:color .2s,background .2s,border-color .2s,transform .2s}.agent-bar button:hover{color:#d3e6ee}.agent-bar button.active{color:#dcf7ff;border-color:rgba(98,215,244,.2);background:linear-gradient(145deg,rgba(49,126,151,.32),rgba(20,54,72,.38));animation:select-pop .28s var(--ease)}.chat-settings{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:8px}.chat-setting{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}.chat-setting select,.acc-bar select,input{min-width:0;width:100%;min-height:40px;padding:8px 10px;outline:0;border:1px solid rgba(130,170,197,.17);border-radius:10px;color:var(--txt);background:rgba(5,14,23,.82);font-size:11px;font-weight:600;transition:border-color .2s,box-shadow .2s}.chat-setting select:focus,.acc-bar select:focus,input:focus,textarea:focus{border-color:rgba(98,215,244,.62);box-shadow:0 0 0 3px rgba(98,215,244,.09)}.control-note{min-height:13px;margin:1px 2px 9px;color:#71899b;font-size:9px;line-height:1.4}.acc-bar{display:flex;align-items:center;gap:10px;margin:0 0 11px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(12,24,36,.72);color:var(--muted);font-size:10px}.acc-bar select{flex:1}.account-status{max-width:82px;overflow:hidden;color:var(--muted);font-size:9px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+#chatLog{display:flex;min-height:220px;flex-direction:column;gap:9px;padding:4px 0 16px}.msg{max-width:90%;padding:11px 13px;border-radius:15px;color:#dce8f0;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;animation:message-in .35s var(--ease) both}.msg.user{align-self:flex-end;border:1px solid rgba(98,215,244,.25);border-bottom-right-radius:5px;background:linear-gradient(145deg,rgba(32,87,109,.56),rgba(16,47,64,.78))}.msg.assistant{align-self:flex-start;border:1px solid rgba(130,170,197,.14);border-bottom-left-radius:5px;background:linear-gradient(145deg,rgba(19,33,48,.94),rgba(13,24,37,.97))}.msg.assistant::before{content:"J";display:inline-grid;width:17px;height:17px;margin:0 6px 3px 0;place-items:center;vertical-align:middle;border-radius:6px;color:#07131d;background:var(--cyan);font-size:9px;font-weight:900}
+#chatBar{position:fixed;z-index:5;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:868px;display:none;align-items:flex-end;gap:8px;padding:8px;border:1px solid rgba(130,170,197,.18);border-radius:16px;background:rgba(13,25,38,.94);box-shadow:0 14px 40px rgba(0,0,0,.38);backdrop-filter:blur(22px);animation:composer-in .35s var(--ease) both}#chatBar textarea{flex:1;min-width:0;min-height:42px;max-height:110px;padding:11px 10px;resize:vertical;outline:0;border:1px solid transparent;border-radius:10px;color:var(--txt);background:rgba(5,14,23,.7);font-size:12px;line-height:1.4;transition:border-color .2s,box-shadow .2s}#chatBar textarea::placeholder{color:#647d8e}#chatBar button{min-width:82px;min-height:42px;padding:0 13px;border:1px solid rgba(98,215,244,.4);border-radius:11px;color:#07131c;background:linear-gradient(145deg,#91e7f8,#54c7e7);font-size:11px;font-weight:850;cursor:pointer;box-shadow:0 5px 16px rgba(53,168,199,.16);transition:transform .2s,filter .2s}#chatBar button:hover{transform:translateY(-2px);filter:brightness(1.06)}#chatBar button:disabled{opacity:.8;cursor:wait;animation:breathe .8s ease-in-out infinite alternate}#chatBar button:disabled::after{content:"";display:inline-block;width:10px;height:10px;margin-left:6px;vertical-align:-1px;border:2px solid rgba(7,19,28,.25);border-top-color:#07131c;border-radius:50%;animation:spin .65s linear infinite}
+nav{position:fixed;z-index:6;right:0;bottom:0;left:0;display:flex;gap:4px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));border-top:1px solid rgba(130,170,197,.14);background:rgba(8,17,27,.94);box-shadow:0 -12px 35px rgba(0,0,0,.2);backdrop-filter:blur(24px)}nav button{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;color:#71899b;background:transparent;font-size:8px;font-weight:750;letter-spacing:.3px;cursor:pointer;transition:color .2s,background .2s,transform .2s}nav button svg{width:17px;height:17px;opacity:.8;transition:transform .24s,opacity .2s}nav button.active{color:var(--cyan);background:rgba(56,132,157,.15)}nav button.active svg{opacity:1;transform:translateY(-1px) scale(1.08)}nav button:active{transform:scale(.94)}
+input{color:var(--txt)}pre{max-height:300px;margin:10px 0 0;padding:12px;overflow:auto;border:1px solid rgba(130,170,197,.12);border-radius:12px;color:#bad1dc;background:rgba(4,12,20,.8);font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}video,img.prev{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#02070c;box-shadow:0 12px 32px rgba(0,0,0,.24);animation:rise .5s var(--ease)}#mediaList .row a{color:var(--cyan)!important;text-decoration:none}#fileOut{color:#9fb6c4}
+@keyframes drop-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}@keyframes rise{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:translateY(0)}}@keyframes tab-in{from{opacity:0;transform:translateY(7px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes message-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes composer-in{from{opacity:0;transform:translate(-50%,9px)}to{opacity:1;transform:translate(-50%,0)}}@keyframes glow{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 5px 18px rgba(30,133,166,.1)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 5px 25px rgba(30,180,210,.24)}}@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(2deg)}}@keyframes ambient{from{transform:translate3d(0,-14px,0) scale(.9);opacity:.6}to{transform:translate3d(-38px,28px,0) scale(1.14);opacity:1}}@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 3px rgba(103,214,162,.08)}50%{opacity:.65;box-shadow:0 0 0 6px rgba(103,214,162,0)}}@keyframes gauge-in{from{opacity:.25;transform:scale(.86)}to{opacity:1;transform:scale(1)}}@keyframes select-pop{from{transform:scale(.96)}to{transform:scale(1)}}@keyframes breathe{from{filter:brightness(.92)}to{filter:brightness(1.1)}}@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:720px){main{padding:30px 24px 110px}.gauges{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gbox{min-height:145px}.card{padding:19px}.topbar{padding-right:max(22px,calc((100vw - 852px)/2));padding-left:max(22px,calc((100vw - 852px)/2))}nav{right:50%;left:50%;width:min(500px,calc(100% - 32px));bottom:12px;transform:translateX(-50%);border:1px solid var(--line);border-radius:18px;padding:6px}#chatBar{bottom:84px}}
+@media(max-width:380px){.topbar{padding-right:12px;padding-left:12px}.brand-copy small{letter-spacing:.8px}.status-pill{padding:6px 7px;font-size:8px}#clock{font-size:10px!important}main{padding-right:12px;padding-left:12px}.gbox{min-height:126px}.pill{gap:7px;padding:8px}.service-icon{width:28px;height:28px;flex-basis:28px}.agent-bar button{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<header><b>J.A.R.V.I.S.</b><span id="clock" style="font-size:11px;color:var(--muted)">--:--</span></header>
-<main>
-  <section id="tab-hud">
-    <div class="gauges">
-      <div class="gbox" id="g-ram"></div>
-      <div class="gbox" id="g-cpu"></div>
-      <div class="gbox" id="g-gpu"></div>
-      <div class="gbox" id="g-vram"></div>
-    </div>
-    <div class="card">
-      <h3>Live History</h3>
-      <svg id="spark" viewBox="0 0 320 68" style="width:100%;height:68px;background:#050b12;border-radius:6px;"></svg>
-    </div>
-    <div class="card">
-      <h3>Services &amp; Quick Controls</h3>
-      <div class="pills">
-        <div class="pill"><span>Gemma 4 12B</span><b id="stOl">--</b></div>
-        <div class="pill"><span>Wan Video</span><b id="stWan">--</b></div>
-        <div class="pill"><span>Claude Code</span><b id="stClaude">--</b></div>
-        <div class="pill"><span>Antigravity</span><b id="stAgy">--</b></div>
-      </div>
-      <div class="btn-row">
-        <button class="btn amber" onclick="postApi('/api/unload')">Unload Ollama</button>
-        <button class="btn green" onclick="postApi('/api/winmem')">Clean RAM</button>
-      </div>
-    </div>
-    <div class="card">
-      <details>
-        <summary id="aiSum">AI Procesy (klikni pro detail)</summary>
-        <div id="aiList" style="margin-top:8px;">Načítám...</div>
-      </details>
-    </div>
-  </section>
-
-  <section id="tab-chat" style="display:none;">
-    <div class="agent-bar">
-      <button class="active" onclick="setAgent('gemma',this)">Gemma 12B</button>
-      <button onclick="setAgent('claude',this)">Claude Code</button>
-      <button onclick="setAgent('antigravity',this)">Antigravity</button>
-    </div>
-    <div class="chat-settings">
-      <label class="chat-setting"><span id="modelLbl">Model</span><select id="modelSel"></select></label>
-      <label class="chat-setting" id="effortWrap"><span>Effort</span><select id="effortSel">
-        <option value="low">Nízký</option><option value="medium">Střední</option><option value="high">Vysoký</option>
-      </select></label>
-    </div>
-    <div class="control-note" id="controlNote"></div>
-    <div class="acc-bar" id="accBar" style="display:none;">
-      <span id="accLbl">Účet:</span>
-      <select id="accSel"></select>
-      <span id="accStatus" style="font-size:11px;color:var(--mut);margin-left:6px;"></span>
-    </div>
-    <div id="chatLog"></div>
-  </section>
-
-  <section id="tab-git" style="display:none;">
-    <div class="card">
-      <h3>Git Status &amp; Godot</h3>
-      <div class="btn-row">
-        <button class="btn" onclick="loadGit()">Obnovit Git</button>
-        <button class="btn green" onclick="runTests()">Godot Testy</button>
-      </div>
-      <pre id="gitOut">Načítám...</pre>
-    </div>
-    <div class="card">
-      <h3>Soubor v repozitáři</h3>
-      <div style="display:flex;gap:6px;">
-        <input id="filePath" value="docs/LORE_BIBLE.md" style="flex:1;background:#050b12;color:var(--txt);border:1px solid var(--dim);border-radius:6px;padding:6px;font-size:12px;">
-        <button class="btn" style="width:auto;margin:0;padding:6px 12px;" onclick="readRepoFile()">Číst</button>
-      </div>
-      <pre id="fileOut">(vyber soubor)</pre>
-    </div>
-  </section>
-
-  <section id="tab-media" style="display:none;">
-    <div class="card">
-      <h3>Videa &amp; Obrázky</h3>
-      <button class="btn" onclick="loadMedia()">Obnovit seznam médií</button>
-      <div id="mediaList" style="margin-top:8px;">Načítám...</div>
-      <div id="mediaPreview"></div>
-    </div>
-  </section>
+<header class="topbar"><div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 20 7v10l-8 4.2L4 17V7l8-4.2Z" stroke="currentColor" stroke-width="1.35"/><path d="M8.2 12h7.6M12 8.2v7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></div><div class="brand-copy"><b>J.A.R.V.I.S.</b><small>PERSONAL SYSTEMS</small></div></div><div class="topbar-right"><div id="connectionPill" class="status-pill"><i></i><span id="connectionState">Připojuji</span></div><time id="clock">--:--</time></div></header>
+<main id="mainContent">
+<section id="tab-hud" class="tab-enter">
+<div class="page-heading"><div><p class="eyebrow">STAV ZAŘÍZENÍ</p><h1>Přehled</h1><p class="page-subtitle">Výkon počítače a připojené služby v reálném čase.</p></div><div class="heading-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 13h4l2.2-6 4.1 11 2.2-6H21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+<div class="gauges"><div class="gbox" id="g-ram"></div><div class="gbox" id="g-cpu"></div><div class="gbox" id="g-gpu"></div><div class="gbox" id="g-vram"></div></div>
+<div class="card"><div class="card-head"><div><p class="eyebrow">TELEMETRIE</p><h3>Historie výkonu</h3></div><span class="live-mini"><i></i>ŽIVĚ</span></div><svg id="spark" viewBox="0 0 320 68" preserveAspectRatio="none"></svg><div class="chart-legend"><span class="legend-item" style="--legend:#62d7f4"><i></i>RAM</span><span class="legend-item" style="--legend:#67d6a2"><i></i>CPU</span><span class="legend-item" style="--legend:#f3bb70"><i></i>GPU</span><span class="legend-item" style="--legend:#b998f8"><i></i>VRAM</span></div></div>
+<div class="card"><div class="card-head"><div><p class="eyebrow">PŘIPOJENÉ SLUŽBY</p><h3>Stav a rychlé akce</h3></div></div><div class="pills">
+<div class="pill"><div class="service-icon">◉</div><div><span>Lokální model</span><b id="stOl">--</b></div></div>
+<div class="pill"><div class="service-icon">↗</div><div><span>Generování videa</span><b id="stWan">--</b></div></div>
+<div class="pill"><div class="service-icon">▤</div><div><span>Claude Code</span><b id="stClaude">--</b></div></div>
+<div class="pill"><div class="service-icon">✦</div><div><span>Antigravity</span><b id="stAgy">--</b></div></div>
+</div><div class="btn-row"><button class="btn amber" onclick="postApi('/api/unload')">↓ &nbsp;Uvolnit modely</button><button class="btn green" onclick="postApi('/api/winmem')">⌁ &nbsp;Vyčistit paměť</button></div></div>
+<div class="card"><details><summary id="aiSum">Procesy AI · načítám</summary><div id="aiList" style="margin-top:9px;">Načítám procesy…</div></details></div>
+</section>
+<section id="tab-chat" style="display:none;">
+<div class="page-heading"><div><p class="eyebrow">KONVERZACE</p><h1>Asistent</h1><p class="page-subtitle">Vyber model a pošli mu úkol nebo otázku.</p></div><div class="heading-mark">✦</div></div>
+<div class="agent-bar"><button class="active" onclick="setAgent('gemma',this)">Gemma</button><button onclick="setAgent('claude',this)">Claude Code</button><button onclick="setAgent('antigravity',this)">Antigravity</button></div>
+<div class="card"><div class="chat-settings"><label class="chat-setting"><span id="modelLbl">Model</span><select id="modelSel"></select></label><label class="chat-setting" id="effortWrap"><span>Úsilí</span><select id="effortSel"><option value="low">Nízké</option><option value="medium">Střední</option><option value="high">Vysoké</option></select></label></div><div class="control-note" id="controlNote"></div><div class="acc-bar" id="accBar" style="display:none;"><span id="accLbl">Claude účet</span><select id="accSel"></select><span id="accStatus" class="account-status"></span></div></div><div id="chatLog"></div>
+</section>
+<section id="tab-git" style="display:none;">
+<div class="page-heading"><div><p class="eyebrow">VÝVOJÁŘSKÉ NÁSTROJE</p><h1>Repozitář</h1><p class="page-subtitle">Git stav, poslední změny a nástroje Godot.</p></div><div class="heading-mark">⌘</div></div>
+<div class="card"><div class="card-head"><div><p class="eyebrow">PROJEKT</p><h3>Git a Godot</h3></div></div><div class="btn-row"><button class="btn" onclick="loadGit()">Obnovit Git</button><button class="btn green" onclick="runTests()">Spustit Godot testy</button></div><pre id="gitOut">Načítám stav repozitáře…</pre></div>
+<div class="card"><div class="card-head"><div><p class="eyebrow">PROHLÍŽEČ</p><h3>Soubor v projektu</h3></div></div><div style="display:flex;gap:8px;align-items:center;"><input id="filePath" value="docs/LORE_BIBLE.md" aria-label="Cesta k souboru"><button class="btn" style="width:auto;min-width:74px;" onclick="readRepoFile()">Načíst</button></div><pre id="fileOut">Zadej cestu k souboru.</pre></div>
+</section>
+<section id="tab-media" style="display:none;">
+<div class="page-heading"><div><p class="eyebrow">GALERIE</p><h1>Média</h1><p class="page-subtitle">Nedávno vytvořené obrázky a videa.</p></div><div class="heading-mark">▧</div></div>
+<div class="card"><div class="card-head"><div><p class="eyebrow">VÝSTUPY</p><h3>Videa a obrázky</h3></div></div><button class="btn" onclick="loadMedia()">Obnovit galerii</button><div id="mediaList" style="margin-top:10px;">Načítám média…</div><div id="mediaPreview"></div></div>
+</section>
 </main>
-
-<div id="chatBar">
-  <textarea id="promptBox" placeholder="Zpráva pro agenta..."></textarea>
-  <button id="sendBtn" onclick="sendChat()">Odeslat</button>
-</div>
-
-<nav>
-  <button class="active" onclick="showTab('hud',this)">HUD</button>
-  <button onclick="showTab('chat',this)">AGENTS</button>
-  <button onclick="showTab('git',this)">GIT</button>
-  <button onclick="showTab('media',this)">MEDIA</button>
+<div id="chatBar"><textarea id="promptBox" placeholder="Napiš zprávu…" aria-label="Zpráva pro asistenta"></textarea><button id="sendBtn" onclick="sendChat()">Odeslat</button></div>
+<nav aria-label="Hlavní navigace">
+<button class="active" aria-current="page" onclick="showTab('hud',this)"><svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-7 8.5 7v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-9ZM9 20v-6h6v6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Přehled</span></button>
+<button onclick="showTab('chat',this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 3V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Asistent</span></button>
+<button onclick="showTab('git',this)"><svg viewBox="0 0 24 24" fill="none"><circle cx="7" cy="6" r="2" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="18" r="2" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="6" r="2" stroke="currentColor" stroke-width="1.6"/><path d="M9 6h4a4 4 0 0 1 4 4v6M7 8v8a2 2 0 0 0 2 2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Repo</span></button>
+<button onclick="showTab('media',this)"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.7" stroke="currentColor" stroke-width="1.4"/><path d="m5 17 4.5-4 3 2.5 2.2-2 4.3 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Média</span></button>
 </nav>
 
 <script>
@@ -353,11 +269,16 @@ function gaugeSvg(title, pct, sub){
   </svg><div class="sub">${sub}</div>`;
 }
 function showTab(name, btn){
-  ['hud','chat','git','media'].forEach(t=>document.getElementById('tab-'+t).style.display=(t===name?'block':'none'));
+  ['hud','chat','git','media'].forEach(t=>{
+    const panel=document.getElementById('tab-'+t), active=t===name;
+    panel.style.display=active?'block':'none';
+    if(active){panel.classList.remove('tab-enter');void panel.offsetWidth;panel.classList.add('tab-enter');}
+  });
+  document.body.classList.toggle('chat-open',name==='chat');
   document.getElementById('chatBar').style.display=(name==='chat'?'flex':'none');
-  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  if(name==='chat') loadHistory();
+  document.querySelectorAll('nav button').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
+  btn.classList.add('active');btn.setAttribute('aria-current','page');
+  if(name==='chat'){updateChatControls();loadHistory();}
   if(name==='git') loadGit();
   if(name==='media') loadMedia();
 }
@@ -464,6 +385,9 @@ async function refreshHud(){
   try{
     const r = await fetch(q('/api/status'), {headers:hdr()}); if(!r.ok) return;
     const d = await r.json();
+    const connection=document.getElementById('connectionPill');
+    connection.classList.add('is-online');connection.classList.remove('is-offline');
+    document.getElementById('connectionState').textContent='Připojeno';
     const models=Array.isArray(d.ollama?.models)?d.ollama.models:[];
     if(models.join('\\n')!==OLLAMA_MODELS.join('\\n')){OLLAMA_MODELS=models;if(AGENT==='gemma')updateChatControls();}
     document.getElementById('clock').textContent = new Date().toLocaleTimeString();
@@ -479,7 +403,11 @@ async function refreshHud(){
     document.getElementById('stAgy').textContent = d.agy_ready ? 'CONNECTED' : 'LOCAL';
     document.getElementById('aiSum').textContent = `Běžící AI procesy (${d.ai.length}) — klepni pro detail`;
     document.getElementById('aiList').innerHTML = d.ai.slice(0,12).map(a=>`<div class="row"><span>${a.label} (${a.pid})</span><b>${a.ram_mb} MB</b></div>`).join('') || 'Žádné';
-  }catch(e){}
+  }catch(e){
+    const connection=document.getElementById('connectionPill');
+    connection.classList.remove('is-online');connection.classList.add('is-offline');
+    document.getElementById('connectionState').textContent='Offline';
+  }
 }
 async function postApi(u){ await fetch(q(u), {method:'POST', headers:hdr()}); refreshHud(); }
 async function loadHistory(){
