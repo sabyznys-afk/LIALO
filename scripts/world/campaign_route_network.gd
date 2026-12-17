@@ -25,7 +25,22 @@ enum RouteState {
 }
 
 ## Geographically accurate overland / sea-lane waypoints [lat_deg, lon_deg]
+## Chapter 1 (13-Era Master Timeline, Act I-III + Finale with branching Act II).
 const ROUTE_SPECS: Array[Dictionary] = [
+	{
+		"id": "pravek_to_antika",
+		"from": "pravek_ua",
+		"to": "antika",
+		"mode": "overland",
+		"waypoints": [
+			Vector2(51.8, 33.1),   # Mezin Mammoth Steppe (Ukraine)
+			Vector2(45.5, 33.5),   # Crimean Steppe
+			Vector2(41.0, 29.0),   # Bosporus Crossing
+			Vector2(36.2, 33.0),   # Cilician Coast
+			Vector2(31.2, 29.9),   # Nile Delta
+			Vector2(26.8, 30.8),   # Ancient Egypt
+		],
+	},
 	{
 		"id": "antika_to_rim",
 		"from": "antika",
@@ -41,44 +56,140 @@ const ROUTE_SPECS: Array[Dictionary] = [
 		],
 	},
 	{
-		"id": "rim_to_stredovek",
+		"id": "rim_to_vikings",
 		"from": "rim",
+		"to": "vikings",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(41.9, 12.5),   # Roma
+			Vector2(45.5, 9.2),    # Northern Italy
+			Vector2(48.8, 2.3),    # Gaul Corridor
+			Vector2(53.5, 4.5),    # North Sea Approach
+			Vector2(60.4, 5.3),    # Western Norway Fjords
+		],
+	},
+	{
+		"id": "vikings_to_stredovek",
+		"from": "vikings",
 		"to": "stredovek",
 		"mode": "overland",
 		"waypoints": [
-			Vector2(41.9, 12.5),   # Roma
-			Vector2(45.1, 11.4),   # Po Valley
-			Vector2(47.0, 11.5),   # Brenner Alpine Pass
-			Vector2(48.6, 13.4),   # Danube Corridor
+			Vector2(60.4, 5.3),    # Western Norway
+			Vector2(55.7, 12.6),   # Danish Straits
+			Vector2(53.5, 10.0),   # Elbe River
 			Vector2(50.1, 14.4),   # Prague (Bohemia)
 		],
 	},
 	{
-		"id": "stredovek_to_objavy",
+		"id": "stredovek_to_inca",
 		"from": "stredovek",
-		"to": "objavy",
+		"to": "inca",
 		"mode": "maritime",
 		"waypoints": [
 			Vector2(50.1, 14.4),   # Prague
-			Vector2(48.8, 2.3),    # Paris
-			Vector2(38.7, -9.2),   # Lisbon Atlantic Departure
-			Vector2(27.8, -24.0),  # Canary Current
-			Vector2(22.0, -48.5),  # Mid-Atlantic Trade Winds
-			Vector2(18.5, -72.3),  # Hispaniola / Caribbean
+			Vector2(38.7, -9.2),   # Lisbon
+			Vector2(18.0, -34.0),  # Mid-Atlantic
+			Vector2(2.0, -52.0),   # South American Coast
+			Vector2(-13.16, -72.54), # Machu Picchu / Andes
 		],
 	},
 	{
-		"id": "objavy_to_prohibicia",
+		"id": "inca_to_objavy",
+		"from": "inca",
+		"to": "objavy",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(-13.16, -72.54), # Andes
+			Vector2(-1.0, -79.5),    # Pacific Coast
+			Vector2(9.0, -79.5),     # Isthmus Crossing
+			Vector2(18.5, -72.3),    # Hispaniola / Caribbean
+		],
+	},
+	{
+		"id": "stredovek_to_samurai",
+		"from": "stredovek",
+		"to": "samurai",
+		"mode": "overland",
+		"waypoints": [
+			Vector2(50.1, 14.4),   # Prague
+			Vector2(41.0, 48.0),   # Caspian Steppe
+			Vector2(40.0, 75.0),   # Silk Road Pamir
+			Vector2(35.0, 108.0),  # Central China
+			Vector2(35.0, 135.8),  # Kyoto (Feudal Japan)
+		],
+	},
+	{
+		"id": "samurai_to_pacific",
+		"from": "samurai",
+		"to": "pacific",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(35.0, 135.8),  # Kyoto
+			Vector2(18.0, 144.0),  # Western Pacific
+			Vector2(-10.0, 162.0), # Melanesian Sea
+			Vector2(-38.1, 176.2), # Aotearoa / Pacific
+		],
+	},
+	{
+		"id": "objavy_to_england",
 		"from": "objavy",
+		"to": "england_industrial",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(18.5, -72.3),  # Caribbean
+			Vector2(28.0, -55.0),  # Gulf Stream
+			Vector2(42.0, -30.0),  # North Atlantic
+			Vector2(51.5, -0.1),   # London (Industrial England)
+		],
+	},
+	{
+		"id": "pacific_to_england",
+		"from": "pacific",
+		"to": "england_industrial",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(-38.1, 176.2), # Aotearoa
+			Vector2(-35.0, 115.0), # Southern Indian Ocean
+			Vector2(-34.0, 18.4),  # Cape of Good Hope
+			Vector2(14.0, -18.0),  # Cape Verde
+			Vector2(51.5, -0.1),   # London
+		],
+	},
+	{
+		"id": "england_to_prohibicia",
+		"from": "england_industrial",
 		"to": "prohibicia",
 		"mode": "maritime_river",
 		"waypoints": [
-			Vector2(18.5, -72.3),  # Hispaniola
-			Vector2(20.4, -74.6),  # Windward Passage
-			Vector2(23.8, -81.4),  # Straits of Florida
-			Vector2(29.8, -89.9),  # Mississippi Delta / Gulf
-			Vector2(36.2, -89.5),  # Mississippi Valley
+			Vector2(51.5, -0.1),   # London
+			Vector2(52.0, -28.0),  # North Atlantic Crossing
+			Vector2(46.8, -71.2),  # St. Lawrence
 			Vector2(41.9, -87.6),  # Chicago
+		],
+	},
+	{
+		"id": "prohibicia_to_japan1945",
+		"from": "prohibicia",
+		"to": "japan_1945",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(41.9, -87.6),  # Chicago
+			Vector2(37.8, -122.4), # San Francisco
+			Vector2(26.0, -158.0), # Mid-Pacific
+			Vector2(30.0, 155.0),  # Western Pacific
+			Vector2(34.4, 132.5),  # Seto Inland Sea (Japan 1945)
+		],
+	},
+	{
+		"id": "japan1945_to_usa2027",
+		"from": "japan_1945",
+		"to": "usa_2027",
+		"mode": "maritime",
+		"waypoints": [
+			Vector2(34.4, 132.5),  # Japan 1945
+			Vector2(42.0, 165.0),  # North Pacific
+			Vector2(44.0, -155.0), # Aleutian Current
+			Vector2(37.4, -122.1), # America 2027 Epicenter
 		],
 	},
 ]

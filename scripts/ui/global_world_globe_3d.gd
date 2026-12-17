@@ -936,7 +936,8 @@ func _build_hud() -> void:
 			_idle_rot_pause = 2.5
 			_focus_era(cap_i, true, false)
 			var clicked_eid: String = _era_ids[cap_i]
-			if LialoCatalog.is_era_unlocked(_prof, clicked_eid):
+			var is_playable := bool(GeographicLocator.get_region_spec(clicked_eid).get("playable", true))
+			if is_playable and LialoCatalog.is_era_unlocked(_prof, clicked_eid):
 				_try_enter_selected_era()
 		)
 		add_child(btn)
@@ -1238,7 +1239,8 @@ func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int
 		var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 		for i in range(_era_ids.size()):
 			var eid := _era_ids[i]
-			if LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
+			var is_playable := bool(GeographicLocator.get_region_spec(eid).get("playable", true))
+			if is_playable and LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
 				_selected_idx = i
 				break
 	for i in range(_era_focus_blend.size()):
@@ -1282,7 +1284,8 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 		var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 		for i in range(_era_ids.size()):
 			var eid := _era_ids[i]
-			if LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
+			var is_playable := bool(GeographicLocator.get_region_spec(eid).get("playable", true))
+			if is_playable and LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
 				_selected_idx = i
 				break
 
@@ -1549,7 +1552,8 @@ func _try_enter_selected_era() -> void:
 	if _entering_era_id != "" or _travel_cam_override or _era_ids.is_empty():
 		return
 	var eid := _era_ids[_selected_idx]
-	if not LialoCatalog.is_era_unlocked(_prof, eid):
+	var is_playable := bool(GeographicLocator.get_region_spec(eid).get("playable", true))
+	if not is_playable or not LialoCatalog.is_era_unlocked(_prof, eid):
 		return
 	era_enter_requested.emit(eid)
 
@@ -2034,6 +2038,7 @@ func _draw_pins_canvas() -> void:
 		var sp := GeographicLocator.get_region_spec(eid)
 		var dinfo: Dictionary = dests.get(eid, {})
 		var pt := _era_pin_screen[i]
+		var is_playable := bool(sp.get("playable", true))
 		var unlocked := bool(dinfo.get("unlocked", LialoCatalog.is_era_unlocked(_prof, eid)))
 		var cleared := bool(ec.get(eid, false))
 		var visited := bool(dinfo.get("visited", false))
@@ -2087,7 +2092,7 @@ func _draw_pins_canvas() -> void:
 		# Keep only the clean star/emblem button at rest; reveal era title smoothly beside the star ONLY on hover
 		if hover_t > 0.02 and a >= 0.30 and font_disp:
 			var year_str := str(sp.get("year", ""))
-			var st_txt := "%s • 10/10" % year_str if cleared else ("%s • %d/10" % [year_str, done_cnt] if unlocked else year_str)
+			var st_txt := "%s • 10/10" % year_str if cleared else ("%s • %s" % [year_str, LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)] if not is_playable else ("%s • %d/10" % [year_str, done_cnt] if unlocked else year_str))
 			var label_txt := "%s. %s" % [str(sp.get("act", "I")), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
 			var title_w := font_disp.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var sub_w := font_body.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if font_body else 90.0

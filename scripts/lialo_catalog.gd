@@ -121,6 +121,11 @@ const STARTER_POWER_CARDS: Array[String] = ["SPEC_ORACLE", "SPEC_HEX"]
 const STARTER_RELICS: Array[String] = ["REL_GREED"]
 const STARTER_TABLE_RELICS: Array[String] = ["TRELIC_GOLD_SCALES"]
 const ERA_ORDER: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
+const CHAPTER_1_TIMELINE_ORDER: Array[String] = [
+	"pravek_ua", "antika", "rim", "vikings", "stredovek",
+	"inca", "objavy", "samurai", "pacific",
+	"england_industrial", "prohibicia", "japan_1945", "usa_2027",
+]
 
 const CAMPAIGN_UNLOCK_LADDER := {
 	"antika": [
@@ -1532,11 +1537,29 @@ static func is_table_relic_unlocked(prof: Dictionary, tid: String) -> bool:
 
 static func is_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	var idx := ERA_ORDER.find(era_id)
-	if idx <= 0:
-		return idx == 0
 	var ec: Dictionary = prof.get("era_cleared", {})
-	var prev_id: String = ERA_ORDER[idx - 1]
-	return bool(ec.get(prev_id, false))
+	if idx >= 0:
+		if idx == 0:
+			return true
+		var prev_id: String = ERA_ORDER[idx - 1]
+		return bool(ec.get(prev_id, false))
+	match era_id:
+		"pravek_ua":
+			return true
+		"vikings":
+			return bool(ec.get("rim", false))
+		"inca", "samurai":
+			return bool(ec.get("stredovek", false))
+		"pacific":
+			return bool(ec.get("samurai", false)) or bool(ec.get("stredovek", false))
+		"england_industrial":
+			return bool(ec.get("objavy", false))
+		"japan_1945":
+			return bool(ec.get("prohibicia", false))
+		"usa_2027":
+			return bool(ec.get("japan_1945", false)) or bool(ec.get("prohibicia", false))
+		_:
+			return false
 
 static func get_reached_era_index(prof: Dictionary) -> int:
 	var ec: Dictionary = prof.get("era_cleared", {})

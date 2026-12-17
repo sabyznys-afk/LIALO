@@ -25,8 +25,8 @@ func _init() -> void:
 func _run() -> void:
 	print("=== verify_world_globe_3d: GeographicLocator ===")
 	var era_ids := GeographicLocator.get_all_region_ids()
-	_assert_true(era_ids.size() == 5, "Expected 5 default regions, got %d" % era_ids.size())
-	_assert_true(era_ids == ["antika", "rim", "stredovek", "objavy", "prohibicia"], "Unexpected region order: %s" % str(era_ids))
+	_assert_true(era_ids.size() == 13, "Expected 13 Chapter 1 regions, got %d" % era_ids.size())
+	_assert_true(era_ids == ["pravek_ua", "antika", "rim", "vikings", "stredovek", "inca", "objavy", "samurai", "pacific", "england_industrial", "prohibicia", "japan_1945", "usa_2027"], "Unexpected region order: %s" % str(era_ids))
 
 	for eid in era_ids:
 		var sp := GeographicLocator.get_region_spec(eid)
@@ -68,8 +68,8 @@ func _run() -> void:
 	# Should auto-select first unlocked uncleared era ("rim")
 	_assert_true(globe.get_selected_era_id() == "rim", "Expected auto-selected era 'rim', got '%s'" % globe.get_selected_era_id())
 
-	# Verify 5 pins exist
-	for eid in ["antika", "rim", "stredovek", "objavy", "prohibicia"]:
+	# Verify all 13 pins exist
+	for eid in era_ids:
 		var pin := globe.find_child("AtlasEraPin_%s" % eid, true, false)
 		_assert_true(pin is Button, "Missing pin AtlasEraPin_%s" % eid)
 
