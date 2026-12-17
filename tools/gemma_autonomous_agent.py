@@ -294,7 +294,7 @@ def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = 
             "model": GEMMA_MODEL,
             "messages": messages,
             "tools": TOOLS_SCHEMA,
-            "options": {"num_ctx": 16384},
+            "options": {"num_ctx": 24576},
             "stream": False,
         }).encode("utf-8")
         req = urllib.request.Request(OLLAMA_CHAT_URL, data=payload, headers={"Content-Type": "application/json"})
@@ -304,8 +304,12 @@ def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = 
         msg = data.get("message", {})
         messages.append(msg)
         tool_calls = msg.get("tool_calls") or []
+        content = (msg.get("content") or "").strip()
         if not tool_calls:
-            return (msg.get("content") or "").strip()
+            if not content and turn < max_turns - 1:
+                messages.append({"role": "user", "content": "Continue with the next required step using a tool, or provide your final summary."})
+                continue
+            return content
 
         for tc in tool_calls:
             fn = tc.get("function", {})
@@ -422,7 +426,7 @@ def run_chat() -> int:
             else:
                 print(f"Soubor nenalezen: {p}")
                 continue
-        reply = run_agent(user_txt, max_turns=16, messages=history)
+        reply = run_agent(user_txt, max_turns=24, messages=history)
         _save_chat_memory(history)
         print(f"\nGemma> {reply}\n")
 
