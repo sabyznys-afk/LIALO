@@ -72,6 +72,7 @@ void fragment() {
 	ALBEDO = final_col;
 	NORMAL_MAP = clamp(mix(stone_nrm, vec3(0.5, 0.5, 1.0), sand_blend * 0.72), vec3(0.0), vec3(1.0));
 	NORMAL_MAP_DEPTH = normal_depth * (1.0 - sand_blend * 0.65);
-	ROUGHNESS = mix(0.89, 0.96, clamp(sand_blend + crack_line * 0.3, 0.0, 1.0));
+	ROUGHNESS = mix(0.90, 0.97, clamp(sand_blend + crack_line * 0.3, 0.0, 1.0));
+	SPECULAR = 0.08;
 	METALLIC = 0.0;
 }

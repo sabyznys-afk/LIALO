@@ -18,11 +18,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "art_src" / "krea_samples"
+BACKDROPS = SAMPLES / "backdrops"
 BACKUP_ORIG = ROOT / "art_src" / "backup_power_cards_orig"
 MASTER_V2_PATH = SAMPLES / "power_card_master_frame_v2_nb3.png"
 ASSETS_CARDS = ROOT / "assets" / "cards"
 SHEET_V6_OUT = Path(
-    r"C:/Users/arnos/.gemini/antigravity/brain/2dfb1f47-7254-440b-8a3a-a95a5b513ecd/previews/v6_power_cards_all_21_sheet.png"
+    r"C:/Users/arnos/.gemini/antigravity/brain/2dfb1f47-7254-440b-8a3a-a95a5b513ecd/previews/v7_power_cards_all_21_sheet.png"
 )
 CARD_W, CARD_H = 540, 810
 WORK_W, WORK_H = 1080, 1620  # 2x supersampled workspace
@@ -37,27 +38,27 @@ SUIT_BORDER_TINTS: dict[str, tuple[int, int, int]] = {
 
 # All 21 Power Cards from scripts/lialo_catalog.gd (suits, pts & atmospheric backdrop gradients preserved)
 ALL_POWER_CARDS: dict[str, dict] = {
-    "SPEC_VAMPIRE": {"suit": "CERVEN", "pts": 22, "top": (62, 24, 34), "bot": (132, 72, 68), "mix_amt": 0.44},
-    "SPEC_STORM": {"suit": "ZELEN", "pts": 25, "top": (198, 212, 218), "bot": (162, 184, 194), "mix_amt": 0.08},
-    "SPEC_MIRROR": {"suit": "CERVEN", "pts": 18, "top": (154, 178, 214), "bot": (198, 176, 152), "mix_amt": 0.42},
-    "SPEC_ALCHEMIST": {"suit": "ZALUD", "pts": 20, "top": (184, 138, 78), "bot": (136, 94, 52), "mix_amt": 0.42},
-    "SPEC_ORACLE": {"suit": "ZELEN", "pts": 18, "top": (124, 168, 154), "bot": (198, 180, 136), "mix_amt": 0.42},
-    "SPEC_PHOENIX": {"suit": "CERVEN", "pts": 30, "top": (196, 112, 58), "bot": (124, 52, 34), "mix_amt": 0.42},
-    "SPEC_MIDAS": {"suit": "GULA", "pts": 20, "top": (226, 188, 98), "bot": (156, 112, 46), "mix_amt": 0.40},
-    "SPEC_CHRONOS": {"suit": "GULA", "pts": 25, "top": (118, 134, 172), "bot": (204, 172, 108), "mix_amt": 0.42},
-    "SPEC_JESTER": {"suit": "GULA", "pts": 20, "top": (176, 98, 146), "bot": (192, 148, 86), "mix_amt": 0.42},
-    "SPEC_HEX": {"suit": "ZALUD", "pts": 15, "top": (106, 78, 148), "bot": (144, 114, 128), "mix_amt": 0.44},
-    "SPEC_MAGNET": {"suit": "GULA", "pts": 18, "top": (118, 166, 206), "bot": (176, 152, 118), "mix_amt": 0.40},
-    "SPEC_SHIELD": {"suit": "ZALUD", "pts": 22, "top": (152, 166, 178), "bot": (164, 136, 102), "mix_amt": 0.38},
-    "SPEC_GAMBLER": {"suit": "ZALUD", "pts": 15, "top": (192, 132, 74), "bot": (128, 86, 54), "mix_amt": 0.40},
-    "SPEC_PLAGUE": {"suit": "ZELEN", "pts": 24, "top": (124, 182, 196), "bot": (154, 172, 152), "mix_amt": 0.42},
-    "SPEC_CROWN": {"suit": "GULA", "pts": 26, "top": (214, 172, 92), "bot": (152, 96, 58), "mix_amt": 0.40},
-    "SPEC_PRISM": {"suit": "CERVEN", "pts": 20, "top": (156, 176, 212), "bot": (208, 176, 148), "mix_amt": 0.38},
-    "SPEC_ERA_RA": {"suit": "GULA", "pts": 35, "top": (228, 176, 86), "bot": (168, 108, 54), "mix_amt": 0.14},
-    "SPEC_ERA_AQUILA": {"suit": "ZALUD", "pts": 28, "top": (204, 152, 96), "bot": (148, 88, 58), "mix_amt": 0.14},
-    "SPEC_ERA_GOLEM": {"suit": "CERVEN", "pts": 24, "top": (176, 136, 98), "bot": (122, 86, 62), "mix_amt": 0.16},
-    "SPEC_ERA_KRAKEN": {"suit": "ZELEN", "pts": 26, "top": (108, 168, 164), "bot": (142, 158, 136), "mix_amt": 0.16},
-    "SPEC_ERA_TOMMY": {"suit": "GULA", "pts": 30, "top": (142, 128, 118), "bot": (178, 142, 94), "mix_amt": 0.16},
+    "SPEC_VAMPIRE": {"suit": "CERVEN", "pts": 22, "top": (62, 24, 34), "bot": (132, 72, 68), "mix_amt": 0.44, "bg": "bg_gothic_castle.png"},
+    "SPEC_STORM": {"suit": "ZELEN", "pts": 25, "top": (198, 212, 218), "bot": (162, 184, 194), "mix_amt": 0.04, "full_scene": True},
+    "SPEC_MIRROR": {"suit": "CERVEN", "pts": 18, "top": (154, 178, 214), "bot": (198, 176, 152), "mix_amt": 0.36, "bg": "bg_mystic_sanctuary.png"},
+    "SPEC_ALCHEMIST": {"suit": "ZALUD", "pts": 20, "top": (184, 138, 78), "bot": (136, 94, 52), "mix_amt": 0.34, "bg": "bg_alchemist_tavern.png"},
+    "SPEC_ORACLE": {"suit": "ZELEN", "pts": 18, "top": (124, 168, 154), "bot": (198, 180, 136), "mix_amt": 0.05, "full_scene": True},
+    "SPEC_PHOENIX": {"suit": "CERVEN", "pts": 30, "top": (196, 112, 58), "bot": (124, 52, 34), "mix_amt": 0.36, "bg": "bg_solar_citadel.png"},
+    "SPEC_MIDAS": {"suit": "GULA", "pts": 20, "top": (226, 188, 98), "bot": (156, 112, 46), "mix_amt": 0.32, "bg": "bg_alchemist_tavern.png"},
+    "SPEC_CHRONOS": {"suit": "GULA", "pts": 25, "top": (118, 134, 172), "bot": (204, 172, 108), "mix_amt": 0.36, "bg": "bg_mystic_sanctuary.png"},
+    "SPEC_JESTER": {"suit": "GULA", "pts": 20, "top": (176, 98, 146), "bot": (192, 148, 86), "mix_amt": 0.32, "bg": "bg_alchemist_tavern.png"},
+    "SPEC_HEX": {"suit": "ZALUD", "pts": 15, "top": (106, 78, 148), "bot": (144, 114, 128), "mix_amt": 0.05, "full_scene": True},
+    "SPEC_MAGNET": {"suit": "GULA", "pts": 18, "top": (118, 166, 206), "bot": (176, 152, 118), "mix_amt": 0.34, "bg": "bg_mystic_sanctuary.png"},
+    "SPEC_SHIELD": {"suit": "ZALUD", "pts": 22, "top": (152, 166, 178), "bot": (164, 136, 102), "mix_amt": 0.34, "bg": "bg_gothic_castle.png"},
+    "SPEC_GAMBLER": {"suit": "ZALUD", "pts": 15, "top": (192, 132, 74), "bot": (128, 86, 54), "mix_amt": 0.34, "bg": "bg_alchemist_tavern.png"},
+    "SPEC_PLAGUE": {"suit": "ZELEN", "pts": 24, "top": (124, 182, 196), "bot": (154, 172, 152), "mix_amt": 0.38, "bg": "bg_gothic_castle.png"},
+    "SPEC_CROWN": {"suit": "GULA", "pts": 26, "top": (214, 172, 92), "bot": (152, 96, 58), "mix_amt": 0.34, "bg": "bg_solar_citadel.png"},
+    "SPEC_PRISM": {"suit": "CERVEN", "pts": 20, "top": (156, 176, 212), "bot": (208, 176, 148), "mix_amt": 0.34, "bg": "bg_mystic_sanctuary.png"},
+    "SPEC_ERA_RA": {"suit": "GULA", "pts": 35, "top": (228, 176, 86), "bot": (168, 108, 54), "mix_amt": 0.14, "bg": "bg_solar_citadel.png"},
+    "SPEC_ERA_AQUILA": {"suit": "ZALUD", "pts": 28, "top": (204, 152, 96), "bot": (148, 88, 58), "mix_amt": 0.18, "bg": "bg_imperial_forum_prague.png"},
+    "SPEC_ERA_GOLEM": {"suit": "CERVEN", "pts": 24, "top": (176, 136, 98), "bot": (122, 86, 62), "mix_amt": 0.18, "bg": "bg_imperial_forum_prague.png"},
+    "SPEC_ERA_KRAKEN": {"suit": "ZELEN", "pts": 26, "top": (108, 168, 164), "bot": (142, 158, 136), "mix_amt": 0.22, "bg": "bg_harbor_noir_1929.png"},
+    "SPEC_ERA_TOMMY": {"suit": "GULA", "pts": 30, "top": (142, 128, 118), "bot": (178, 142, 94), "mix_amt": 0.22, "bg": "bg_harbor_noir_1929.png"},
 }
 
 CARD_META = {
@@ -147,10 +148,17 @@ def _paste_suit_seal(canvas_2x: Image.Image, suit_id: str) -> None:
     bbox = icon.getbbox()
     if bbox:
         icon = icon.crop(bbox)
-    seal_sz = 104
+    # Prominent enlarged suit medallion icon so suit reads crisply at any inspect/board size
+    seal_sz = 144
     scale = min(seal_sz / icon.width, seal_sz / icon.height)
     icon = icon.resize((round(icon.width * scale), round(icon.height * scale)), Image.LANCZOS)
-    canvas_2x.paste(icon, (540 - icon.width // 2, 138 - icon.height // 2), icon)
+    ix = 540 - icon.width // 2
+    iy = 134 - icon.height // 2
+    shadow = Image.new("RGBA", icon.size, (18, 10, 6, 255))
+    shadow.putalpha(icon.getchannel("A").point(lambda v: int(v * 0.55)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(2.5))
+    canvas_2x.paste(shadow, (ix + 2, iy + 4), shadow)
+    canvas_2x.paste(icon, (ix, iy), icon)
 
 
 def _prepare_atmospheric_art(
@@ -161,46 +169,91 @@ def _prepare_atmospheric_art(
     top_rgb: tuple[int, int, int],
     bot_rgb: tuple[int, int, int],
     mix_amt: float,
+    bg_name: str = "",
+    full_scene: bool = False,
 ) -> Image.Image:
     raw = Image.open(art_path).convert("RGBA")
     if from_backup_orig:
-        # Original 540x810 cards place central illustration at roughly x=54..486, y=122..558
         rw, rh = raw.size
-        crop_box = (round(rw * 0.105), round(rh * 0.152), round(rw * 0.895), round(rh * 0.688))
+        crop_box = (round(rw * 0.136), round(rh * 0.188), round(rw * 0.864), round(rh * 0.648))
         art = raw.crop(crop_box)
         art = art.resize((ww, wh), Image.Resampling.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.1, percent=65, threshold=2))
     else:
-        m = int(raw.width * 0.05)
+        m = int(raw.width * 0.03) if full_scene else int(raw.width * 0.05)
         art = raw.crop((m, m, raw.width - m, raw.height - m))
         scale = max(ww / art.width, wh / art.height)
         art = art.resize((round(art.width * scale), round(art.height * scale)), Image.Resampling.LANCZOS)
         ax = (art.width - ww) // 2
-        ay = max(0, int((art.height - wh) * 0.30))
+        ay = max(0, int((art.height - wh) * (0.50 if full_scene else 0.30)))
         art = art.crop((ax, ay, ax + ww, ay + wh))
 
-    if mix_amt <= 0.01:
+    if full_scene:
         return art
 
     arr = np.asarray(art, dtype=np.float32)
     rgb = arr[:, :, :3]
+    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
+    sat = (np.max(rgb, axis=2) - np.min(rgb, axis=2)) / 255.0
+
+    # Flood-fill outer parchment background from perimeter borders & inset ring so enclosed interior highlights stay opaque
+    bg_cand = (lum > 0.50) & (sat < 0.34)
+    visited = np.zeros((wh, ww), dtype=np.uint8)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(ww):
+        for y in (0, 18, wh - 19, wh - 1):
+            if 0 <= y < wh and bg_cand[y, x] and not visited[y, x]:
+                visited[y, x] = 1
+                q.append((x, y))
+    for y in range(wh):
+        for x in (0, 18, ww - 19, ww - 1):
+            if 0 <= x < ww and bg_cand[y, x] and not visited[y, x]:
+                visited[y, x] = 1
+                q.append((x, y))
+    while q:
+        cx, cy = q.popleft()
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < ww and 0 <= ny < wh and not visited[ny, nx] and bg_cand[ny, nx]:
+                visited[ny, nx] = 1
+                q.append((nx, ny))
+
+    fg_mask = Image.fromarray(np.where(visited > 0, 0, 255).astype(np.uint8), mode="L")
+    fg_alpha = np.asarray(fg_mask.filter(ImageFilter.GaussianBlur(2.2)), dtype=np.float32) / 255.0
+    # Dark engraved ink strokes inside background zone still stay softly visible (e.g. subtle ground cast shadow)
+    fg_alpha = np.clip(fg_alpha + (1.0 - lum) * 0.18, 0.0, 1.0)
+
     yy = np.linspace(0.0, 1.0, wh, dtype=np.float32)[:, None]
     xx = np.linspace(-1.0, 1.0, ww, dtype=np.float32)[None, :]
     radial_center = np.exp(-(xx * xx * 1.4 + (yy - 0.42) ** 2 * 2.2))
 
+    bg_path = (BACKDROPS / bg_name) if bg_name else None
+    if bg_path is not None and bg_path.exists():
+        bg_raw = Image.open(bg_path).convert("RGB")
+        bg_scale = max(ww / bg_raw.width, wh / bg_raw.height)
+        bg_rs = bg_raw.resize((round(bg_raw.width * bg_scale), round(bg_raw.height * bg_scale)), Image.Resampling.LANCZOS)
+        bx = (bg_rs.width - ww) // 2
+        by = (bg_rs.height - wh) // 2
+        bg_arr = np.asarray(bg_rs.crop((bx, by, bx + ww, by + wh)), dtype=np.float32)
+        top_c = np.array(top_rgb, dtype=np.float32)
+        bot_c = np.array(bot_rgb, dtype=np.float32)
+        grad = top_c[None, None, :] * (1.0 - yy[:, :, None]) + bot_c[None, None, :] * yy[:, :, None]
+        bg_tinted = bg_arr * 0.78 + (bg_arr * (grad / 215.0)) * 0.22
+        bg_tinted *= (0.86 + 0.18 * radial_center[:, :, None])
+        # Soft drop halo behind foreground hero silhouette so foreground ink engraving pops crisply
+        halo_blur = np.asarray(fg_mask.filter(ImageFilter.GaussianBlur(14.0)), dtype=np.float32) / 255.0
+        bg_shaded = bg_tinted * (1.0 - halo_blur[:, :, None] * 0.24)
+        out_rgb = bg_shaded * (1.0 - fg_alpha[:, :, None]) + rgb * fg_alpha[:, :, None]
+        arr[:, :, :3] = np.clip(out_rgb, 0.0, 255.0)
+        return Image.fromarray(arr.astype(np.uint8), mode="RGBA")
+
+    if mix_amt <= 0.01:
+        return art
+
     top_c = np.array(top_rgb, dtype=np.float32)
     bot_c = np.array(bot_rgb, dtype=np.float32)
     grad = top_c[None, None, :] * (1.0 - yy[:, :, None]) + bot_c[None, None, :] * yy[:, :, None]
-    # Add soft glowing halo behind center figure
-    glow = grad * (0.86 + 0.28 * radial_center[:, :, None])
-    glow = np.clip(glow, 0.0, 255.0)
-
-    # Blend atmospheric environment strongest into neutral parchment pixels, gently preserving dark engraved ink & hero pigments
-    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
-    sat = (np.max(rgb, axis=2) - np.min(rgb, axis=2)) / 255.0
+    glow = np.clip(grad * (0.86 + 0.28 * radial_center[:, :, None]), 0.0, 255.0)
     bg_mask = np.clip((lum - 0.42) / 0.45, 0.0, 1.0) * np.clip(1.0 - sat * 2.1, 0.15, 1.0)
-    # Vignette framing at outer edges
     edge_v = np.clip((np.maximum(np.abs(xx), np.abs(yy * 2.0 - 1.0)) - 0.65) * 1.2, 0.0, 0.35)
-
     w = np.clip(bg_mask * mix_amt + edge_v * 0.25, 0.0, 0.72)[:, :, None]
     multiplied = rgb * (glow / 225.0)
     blended = rgb * (1.0 - w) + multiplied * w
@@ -222,6 +275,8 @@ def composite_full_card_v2(card_id: str, art_path: Path, out_dir: Path, suit_id:
         tuple(meta["top"]),
         tuple(meta["bot"]),
         float(meta["mix_amt"]),
+        str(meta.get("bg", "")),
+        bool(meta.get("full_scene", False)),
     )
 
     canvas = Image.new("RGBA", (WORK_W, WORK_H), (240, 228, 203, 255))

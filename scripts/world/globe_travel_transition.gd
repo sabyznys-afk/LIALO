@@ -82,6 +82,8 @@ var _title_label: Label = null
 var _status_label: Label = null
 var _progress_bar: ProgressBar = null
 var _ui_built: bool = false
+var _peak_hold_frames: int = 0
+var _spinner: Control = null
 
 
 func _ready() -> void:
@@ -135,6 +137,7 @@ func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", res
 	_phase_elapsed = 0.0
 	_total_elapsed = 0.0
 	_cloud_peak_emitted = false
+	_peak_hold_frames = 0
 	_load_progress = 0.0
 	_critical_failed = false
 	_timed_out = false
@@ -174,7 +177,8 @@ func step_transition(delta: float) -> void:
 	if not is_active():
 		return
 
-	var dt := maxf(0.0, delta)
+	# Clamp frame spikes (heavy region build under full cloud cover must not skip REVEAL)
+	var dt := clampf(delta, 0.0, 0.05)
 	_phase_elapsed += dt
 	_total_elapsed += dt
 
@@ -208,7 +212,8 @@ func step_transition(delta: float) -> void:
 					_status_label.text = LialoI18n.tr_text("Loading regional environment...", "Načítám regionální prostředí...", _lang)
 
 		TravelState.CLOUD_PASS:
-			_update_visuals(0.95)
+			# Fully opaque cloud cover + spinner BEFORE the heavy synchronous region build runs
+			_update_visuals(1.0)
 			var pending := _poll_loading_progress()
 			if _critical_failed or _timed_out:
 				_abort_failed()
@@ -216,6 +221,9 @@ func step_transition(delta: float) -> void:
 			# Never enter region while critical assets are still pending (even under Reduced Motion)
 			var ready_to_reveal := (_phase_elapsed >= dur) and (pending == 0)
 			if ready_to_reveal:
+				_peak_hold_frames += 1
+				if _peak_hold_frames < 4:
+					return  # let 3 fully-covered frames reach the screen first
 				if not _cloud_peak_emitted:
 					_cloud_peak_emitted = true
 					cloud_peak_reached.emit(_era_id)
@@ -425,6 +433,26 @@ func _ensure_ui() -> void:
 	_progress_bar.add_theme_stylebox_override("fill", pb_fill)
 	vbox.add_child(_progress_bar)
 
+	# Basic rotating loading spinner shown while clouds fully cover the screen
+	_spinner = Control.new()
+	_spinner.name = "TravelSpinner"
+	_spinner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spinner.anchor_left = 0.5
+	_spinner.anchor_right = 0.5
+	_spinner.anchor_top = 0.5
+	_spinner.anchor_bottom = 0.5
+	_spinner.offset_left = -36.0
+	_spinner.offset_right = 36.0
+	_spinner.offset_top = -36.0
+	_spinner.offset_bottom = 36.0
+	_spinner.pivot_offset = Vector2(36.0, 36.0)
+	_spinner.modulate.a = 0.0
+	_spinner.draw.connect(func() -> void:
+		_spinner.draw_arc(Vector2(36.0, 36.0), 26.0, 0.0, TAU, 48, Color(0.12, 0.09, 0.06, 0.35), 6.0, true)
+		_spinner.draw_arc(Vector2(36.0, 36.0), 26.0, 0.0, TAU * 0.28, 24, LialoTheme.BORDER_GOLD, 6.0, true)
+	)
+	add_child(_spinner)
+
 
 func _apply_era_styling(era_id: String) -> void:
 	var wash: Color = ERA_WASH_COLORS.get(era_id, Color(0.20, 0.16, 0.12, 0.94))
@@ -456,3 +484,6 @@ func _update_visuals(density: float) -> void:
 
 	if is_instance_valid(_hud_panel):
 		_hud_panel.modulate.a = clampf(d * 3.0 + 0.35, 0.0, 1.0)
+	if is_instance_valid(_spinner):
+		_spinner.modulate.a = clampf((d - 0.80) * 5.0, 0.0, 1.0)
+		_spinner.rotation = fmod(_total_elapsed * 6.0, TAU)

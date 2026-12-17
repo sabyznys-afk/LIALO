@@ -53,6 +53,8 @@ void fragment() {
 	float curtain_mask = smoothstep(open_radius - 0.22, open_radius + 0.12, cloud_edge);
 	float puff_density = smoothstep(0.16, 0.58, billow + density * 0.42);
 	float veil_alpha = clamp(density * 1.06 * curtain_mask * puff_density, 0.0, 0.99);
+	// Guarantee opaque full-screen cover at peak density so the region build is never visible
+	veil_alpha = max(veil_alpha, smoothstep(0.90, 1.0, density) * 0.99);
 
 	// Bright sunlit ivory cloud crowns + soft silver-azure cloud bellies (zero muddy brown fog)
 	vec3 cloud_crown = vec3(0.98, 0.96, 0.91);

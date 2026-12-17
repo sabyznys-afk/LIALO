@@ -2451,16 +2451,20 @@ func _tick_idle_prewarm(delta: float) -> void:
 		return
 	if not _idle_prewarm_armed:
 		_idle_prewarm_timer += delta
-		if _idle_prewarm_timer < 0.35:
+		# Wait until lobby entrance animation has settled (prevents the post-intro freeze)
+		if _idle_prewarm_timer < 3.0:
 			return
 		_idle_prewarm_armed = true
+		_idle_prewarm_timer = 0.0
+	# Space heavy synchronous steps >=1.4s apart so the animated lobby never stalls on consecutive frames
+	_idle_prewarm_timer += delta
+	if _idle_prewarm_timer < 1.4:
+		return
+	_idle_prewarm_timer = 0.0
 	match _idle_prewarm_step:
-		0:
-			WorldResourceManagerScript.shared().preload_tier1_globe()
-			_ensure_campaign_world_system()
-			_idle_prewarm_step = 1
-		1:
-			_prewarm_campaign_world_step()
+		0, 1:
+			# Globe / campaign world build is intentionally NOT prewarmed at idle: it is built
+			# on-demand behind the full cloud-cover loading transition instead (no lobby hitch).
 			_idle_prewarm_step = 2
 		2:
 			_prewarm_shop_step()
@@ -3612,6 +3616,18 @@ func _build_deck_selector_modal() -> void:
 	)
 	art_frame.add_child(det_custom_art)
 
+	var det_pts_overlay := Control.new()
+	det_pts_overlay.name = "DetailPowerPtsOverlay"
+	det_pts_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	det_pts_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	det_pts_overlay.visible = false
+	det_pts_overlay.draw.connect(func():
+		var pt_s := str(det_pts_overlay.get_meta("pts_txt", ""))
+		if pt_s != "" and is_instance_valid(col_det_art) and col_det_art.texture != null:
+			_draw_power_card_banner_overlay(det_pts_overlay, "", pt_s, col_det_art.texture, col_det_art)
+	)
+	art_frame.add_child(det_pts_overlay)
+
 	var d_info := VBoxContainer.new()
 	d_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d_info.add_theme_constant_override("separation", 10)
@@ -3968,7 +3984,17 @@ func _draw_custom_arsenal_illustration(ctrl: Control, entry: Dictionary, show_fr
 		ctrl.draw_string(df, Vector2(10, 26), _tr("BESPOKE SET", "UNIKÁTNÍ SADA"), HORIZONTAL_ALIGNMENT_CENTER, sz.x - 20, 12, ink)
 		ctrl.draw_string(df, Vector2(10, sz.y - 18), _tr(str(d.get("name", "Deck")), str(d.get("name_cs", d.get("name", "Balíček")))), HORIZONTAL_ALIGNMENT_CENTER, sz.x - 20, 14, ink)
 
-func _draw_power_card_banner_overlay(ctrl: Control, title_txt: String, pts_txt: String, face_tex: Texture2D, tex_r: TextureRect) -> void:
+func _make_power_card_border_material() -> ShaderMaterial:
+	var sh := load("res://shaders/power_card_living_border.gdshader") as Shader if ResourceLoader.exists("res://shaders/power_card_living_border.gdshader") else null
+	if sh == null:
+		return null
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("anim_enabled", 0.0 if UiMotion.is_reduced_motion() else 1.0)
+	return mat
+
+
+func _draw_power_card_banner_overlay(ctrl: Control, _title_txt: String, pts_txt: String, face_tex: Texture2D, tex_r: TextureRect) -> void:
 	if not is_instance_valid(ctrl) or not is_instance_valid(tex_r) or face_tex == null:
 		return
 	if tex_r.texture != face_tex:
@@ -3985,23 +4011,14 @@ func _draw_power_card_banner_overlay(ctrl: Control, title_txt: String, pts_txt: 
 	var df := _get_font(true)
 	if df == null:
 		return
-	var ribbon_w := draw_sz.x * 0.68
-	var ribbon_x := org.x + draw_sz.x * 0.16
-	var f_sz := 12
-	while f_sz > 8 and df.get_string_size(title_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, f_sz).x > ribbon_w:
-		f_sz -= 1
-	var title_y := org.y + draw_sz.y * 0.774 + float(f_sz) * 0.36
-	var tp := Vector2(ribbon_x, title_y)
-	ctrl.draw_string_outline(df, tp, title_txt, HORIZONTAL_ALIGNMENT_CENTER, ribbon_w, f_sz, 4, Color(0.05, 0.02, 0.02, 0.96))
-	ctrl.draw_string(df, tp, title_txt, HORIZONTAL_ALIGNMENT_CENTER, ribbon_w, f_sz, Color(0.99, 0.95, 0.86))
 	if pts_txt != "":
 		var pl_w := draw_sz.x * 0.54
 		var pl_x := org.x + draw_sz.x * 0.23
-		var pf_sz := 10
-		var py := org.y + draw_sz.y * 0.882 + float(pf_sz) * 0.36
+		var pf_sz := clampi(int(round(draw_sz.y * 0.044)), 9, 18)
+		var py := org.y + draw_sz.y * 0.879 + float(pf_sz) * 0.34
 		var pp := Vector2(pl_x, py)
-		ctrl.draw_string_outline(df, pp, pts_txt, HORIZONTAL_ALIGNMENT_CENTER, pl_w, pf_sz, 3, Color(0.04, 0.02, 0.01, 0.96))
-		ctrl.draw_string(df, pp, pts_txt, HORIZONTAL_ALIGNMENT_CENTER, pl_w, pf_sz, Color(1.0, 0.89, 0.48))
+		ctrl.draw_string_outline(df, pp, pts_txt, HORIZONTAL_ALIGNMENT_CENTER, pl_w, pf_sz, maxi(3, pf_sz / 4), Color(0.04, 0.02, 0.01, 0.96))
+		ctrl.draw_string(df, pp, pts_txt, HORIZONTAL_ALIGNMENT_CENTER, pl_w, pf_sz, Color(1.0, 0.90, 0.52))
 
 func _build_collection_card_slot(entry: Dictionary) -> Control:
 	var unlocked := bool(entry["unlocked"])
@@ -4044,16 +4061,14 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 
 	var power_banner_ctrl: Control = null
 	if is_power_card and face_tex != null:
+		tex_r.material = _make_power_card_border_material()
 		power_banner_ctrl = Control.new()
 		power_banner_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 		power_banner_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pc_short := str(entry.get("title", ""))
-		var pc_pts := str(entry.get("cap", ""))
-		var paren_idx := pc_pts.find("(")
-		if paren_idx >= 0:
-			pc_pts = pc_pts.substr(paren_idx).trim_prefix("(").trim_suffix(")") + (_tr(" pts", " b."))
+		var pc_info := Catalog.get_power_card(card_key)
+		var pc_pts := ("+%d %s" % [int(pc_info.get("pts", 15)), _tr("pts", "b.")]) if not pc_info.is_empty() else str(entry.get("cap", ""))
 		power_banner_ctrl.draw.connect(func():
-			_draw_power_card_banner_overlay(power_banner_ctrl, pc_short, pc_pts, face_tex, tex_r)
+			_draw_power_card_banner_overlay(power_banner_ctrl, "", pc_pts, face_tex, tex_r)
 		)
 		art_stage.add_child(power_banner_ctrl)
 
@@ -4426,9 +4441,15 @@ func _open_card_collection_detail(entry: Dictionary) -> void:
 	var unlocked := bool(entry["unlocked"])
 	var face_tex: Texture2D = entry.get("tex", null)
 	var custom_kind := str(entry.get("custom_kind", ""))
+	var card_key := str(entry.get("key", ""))
+	var is_power_card := (custom_kind == "" and card_key.begins_with("SPEC_"))
 	var det_custom := col_det_art.get_parent().get_node_or_null("DetailCustomArt") as Control if col_det_art and col_det_art.get_parent() else null
+	var det_pts := col_det_art.get_parent().get_node_or_null("DetailPowerPtsOverlay") as Control if col_det_art and col_det_art.get_parent() else null
 	if custom_kind != "" and det_custom:
 		col_det_art.visible = false
+		col_det_art.material = null
+		if det_pts:
+			det_pts.visible = false
 		det_custom.visible = true
 		det_custom.set_meta("entry", entry)
 		det_custom.modulate = Color.WHITE if unlocked else Color(0.48, 0.48, 0.52, 0.95)
@@ -4438,7 +4459,17 @@ func _open_card_collection_detail(entry: Dictionary) -> void:
 			det_custom.visible = false
 		col_det_art.visible = true
 		col_det_art.texture = face_tex if face_tex else card_back_tex
+		col_det_art.material = _make_power_card_border_material() if is_power_card else null
 		col_det_art.modulate = Color.WHITE if unlocked else Color(0.42, 0.42, 0.46, 0.95)
+		if det_pts:
+			if is_power_card and face_tex != null:
+				var pc_det := Catalog.get_power_card(card_key)
+				var pts_s := "+%d %s" % [int(pc_det.get("pts", 15)), _tr("pts", "b.")]
+				det_pts.set_meta("pts_txt", pts_s)
+				det_pts.visible = true
+				det_pts.queue_redraw()
+			else:
+				det_pts.visible = false
 	col_det_title.text = str(entry["title"])
 	col_det_sub.text = str(entry["sub"])
 	if bool(entry.get("mp_badge", false)):

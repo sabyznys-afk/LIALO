@@ -50,43 +50,43 @@ void fragment() {
 	float shore_t = clamp(v_water_info.g, 0.0, 1.0);
 	float shoal_t = clamp(v_water_info.b, 0.0, 1.0);
 
-	// Multi-directional crisscrossing surface wavelets & organic ripples aligned with river spline UVs (zero linear striping)
+	// Multi-directional crisscrossing surface wavelets & organic ripples aligned with river spline UVs (harmonized scale)
 	float flow_t = TIME * current_speed;
 	float ch_vel = mix(0.86, 1.12, depth_t);
-	vec2 fp = vec2(v_flow_uv.x * 9.5, v_flow_uv.y * 4.2 - flow_t * 2.4 * ch_vel);
-	vec2 p_a = mat2(vec2(0.82, -0.57), vec2(0.57, 0.82)) * (fp * 0.72) + vec2(0.0, -flow_t * 0.9);
-	vec2 p_b = mat2(vec2(0.74, 0.67), vec2(-0.67, 0.74)) * (fp * 1.18) + vec2(1.7, -flow_t * 1.35);
-	float warp = water_fbm(fp * 0.45) * 1.65;
-	float w_d1 = sin(dot(fp, vec2(1.4, 1.1)) - flow_t * 3.1 + warp) * 0.5 + 0.5;
-	float w_d2 = sin(dot(fp, vec2(-1.6, 0.95)) - flow_t * 2.5 - warp * 0.8) * 0.5 + 0.5;
+	vec2 fp = vec2(v_flow_uv.x * 5.2, v_flow_uv.y * 2.4 - flow_t * 1.85 * ch_vel);
+	vec2 p_a = mat2(vec2(0.82, -0.57), vec2(0.57, 0.82)) * (fp * 0.72) + vec2(0.0, -flow_t * 0.75);
+	vec2 p_b = mat2(vec2(0.74, 0.67), vec2(-0.67, 0.74)) * (fp * 1.12) + vec2(1.7, -flow_t * 1.15);
+	float warp = water_fbm(fp * 0.45) * 1.45;
+	float w_d1 = sin(dot(fp, vec2(1.3, 1.0)) - flow_t * 2.6 + warp) * 0.5 + 0.5;
+	float w_d2 = sin(dot(fp, vec2(-1.45, 0.90)) - flow_t * 2.1 - warp * 0.8) * 0.5 + 0.5;
 	float f_rip = water_fbm(p_a) * 0.52 + water_fbm(p_b) * 0.48;
 	float h0 = mix(f_rip, (w_d1 + w_d2) * 0.5, 0.42);
 
-	float eps = 0.075;
-	float warp_x = water_fbm((fp + vec2(eps, 0.0)) * 0.45) * 1.65;
-	float warp_y = water_fbm((fp + vec2(0.0, eps)) * 0.45) * 1.65;
-	float wd_x = (sin(dot(fp + vec2(eps, 0.0), vec2(1.4, 1.1)) - flow_t * 3.1 + warp_x) + sin(dot(fp + vec2(eps, 0.0), vec2(-1.6, 0.95)) - flow_t * 2.5 - warp_x * 0.8)) * 0.25 + 0.5;
-	float wd_y = (sin(dot(fp + vec2(0.0, eps), vec2(1.4, 1.1)) - flow_t * 3.1 + warp_y) + sin(dot(fp + vec2(0.0, eps), vec2(-1.6, 0.95)) - flow_t * 2.5 - warp_y * 0.8)) * 0.25 + 0.5;
+	float eps = 0.115;
+	float warp_x = water_fbm((fp + vec2(eps, 0.0)) * 0.45) * 1.45;
+	float warp_y = water_fbm((fp + vec2(0.0, eps)) * 0.45) * 1.45;
+	float wd_x = (sin(dot(fp + vec2(eps, 0.0), vec2(1.3, 1.0)) - flow_t * 2.6 + warp_x) + sin(dot(fp + vec2(eps, 0.0), vec2(-1.45, 0.90)) - flow_t * 2.1 - warp_x * 0.8)) * 0.25 + 0.5;
+	float wd_y = (sin(dot(fp + vec2(0.0, eps), vec2(1.3, 1.0)) - flow_t * 2.6 + warp_y) + sin(dot(fp + vec2(0.0, eps), vec2(-1.45, 0.90)) - flow_t * 2.1 - warp_y * 0.8)) * 0.25 + 0.5;
 	float hx = mix(water_fbm(p_a + vec2(eps, 0.0)) * 0.52 + water_fbm(p_b + vec2(eps, 0.0)) * 0.48, wd_x, 0.42) - h0;
 	float hy = mix(water_fbm(p_a + vec2(0.0, eps)) * 0.52 + water_fbm(p_b + vec2(0.0, eps)) * 0.48, wd_y, 0.42) - h0;
-	vec3 world_n = normalize(vec3(-hx * 1.45, 1.0, -hy * 1.45));
+	vec3 world_n = normalize(vec3(-hx * 0.85, 1.0, -hy * 0.85));
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
 
 	// Rich Nile watercolor depth absorption: emerald-jade shallows -> turquoise mid -> deep indigo-teal channel
 	vec3 water_col = mix(col_shallow.rgb, col_mid.rgb, smoothstep(0.05, 0.46, depth_t));
 	water_col = mix(water_col, col_deep.rgb, smoothstep(0.45, 0.92, depth_t));
-	water_col *= (0.88 + 0.26 * h0);
+	water_col *= (0.91 + 0.18 * h0);
 
 	// Subtle Fresnel sky sheen along ripples without blinding specular glare
 	float fres = pow(1.0 - max(dot(normalize(NORMAL), normalize(VIEW)), 0.0), 4.0);
-	water_col = mix(water_col, col_sky_ref.rgb, fres * 0.28);
+	water_col = mix(water_col, col_sky_ref.rgb, fres * 0.22);
 
-	// Broken organic shoreline foam flecks & shimmering wavelet crest glints
-	float shore_noise = water_fbm(vec2(v_flow_uv.x * 7.5 + sin(v_flow_uv.y * 2.0) * 0.4, v_flow_uv.y * 3.2 - flow_t * 1.8));
+	// Broken organic shoreline foam flecks & softer wavelet crest glints
+	float shore_noise = water_fbm(vec2(v_flow_uv.x * 5.2 + sin(v_flow_uv.y * 1.6) * 0.4, v_flow_uv.y * 2.4 - flow_t * 1.5));
 	float shore_ripple = smoothstep(0.58, 0.92, shore_t * (0.40 + 0.68 * shore_noise));
 	float shoal_foam = smoothstep(0.68, 0.94, shoal_t * (0.38 + 0.65 * shore_noise));
-	float crest_glint = smoothstep(0.68, 0.88, h0) * 0.22;
-	float foam_mask = clamp(shore_ripple * 0.38 + shoal_foam * 0.22 + crest_glint, 0.0, 0.48);
+	float crest_glint = smoothstep(0.72, 0.90, h0) * 0.13;
+	float foam_mask = clamp(shore_ripple * 0.34 + shoal_foam * 0.20 + crest_glint, 0.0, 0.44);
 	water_col = mix(water_col, col_foam.rgb, foam_mask);
 
 	// Smooth alpha feathering at shorelines & branch junctions so outer mesh borders never cut sharply

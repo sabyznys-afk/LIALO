@@ -41,6 +41,33 @@ float fbm(vec2 p) {
 
 void fragment() {
 	vec2 uv = UV;
+	// Living botanical border on 3D Power Cards (gentle stem sway + periodic rose bloom open/close pulse)
+	if (is_power_card > 0.5 && is_back < 0.5 && use_texture) {
+		float in_x = step(0.165, uv.x) * step(uv.x, 0.835);
+		float in_y = step(0.135, uv.y) * step(uv.y, 0.830);
+		float center_hole = in_x * in_y;
+		float seal_d = length((uv - vec2(0.5, 0.084)) * vec2(1.0, 1.50));
+		float in_seal = 1.0 - smoothstep(0.080, 0.098, seal_d);
+		float cart_x = smoothstep(0.14, 0.18, uv.x) * (1.0 - smoothstep(0.82, 0.86, uv.x));
+		float cart_y = smoothstep(0.815, 0.840, uv.y) * (1.0 - smoothstep(0.940, 0.960, uv.y));
+		float f_mask = clamp((1.0 - center_hole) * (1.0 - in_seal) * (1.0 - cart_x * cart_y), 0.0, 1.0);
+		vec2 rose_c[10] = vec2[](
+			vec2(0.10, 0.07), vec2(0.90, 0.07), vec2(0.10, 0.92), vec2(0.90, 0.92),
+			vec2(0.085, 0.27), vec2(0.915, 0.27), vec2(0.085, 0.51), vec2(0.915, 0.51),
+			vec2(0.085, 0.74), vec2(0.915, 0.74)
+		);
+		float stem_ph = uv.y * 14.0 + uv.x * 9.0;
+		vec2 uv_off = vec2(sin(TIME * 1.15 + stem_ph) * 0.0020 + cos(TIME * 0.72 + uv.y * 8.0) * 0.0010, cos(TIME * 0.95 + uv.x * 13.0) * 0.0015) * f_mask;
+		for (int ri = 0; ri < 10; ri++) {
+			vec2 r_d = (uv - rose_c[ri]) * vec2(1.0, 1.50);
+			float r_len = length(r_d);
+			float r_w = exp(-(r_len * r_len) / 0.0022) * smoothstep(0.004, 0.032, r_len);
+			float open_t = smoothstep(-0.25, 0.90, sin(TIME * 0.70 + float(ri) * 0.87));
+			vec2 r_dir = (r_len > 0.0001) ? (r_d / r_len) : vec2(0.0);
+			uv_off -= r_dir * ((open_t - 0.5) * 2.0) * 0.0068 * r_w * f_mask;
+		}
+		uv = clamp(uv + uv_off, vec2(0.002), vec2(0.998));
+	}
 	// Subtle live magical UV ripple along outer edges of Mage cards
 	if (edition_id == 1 && is_back < 0.5) {
 		float edge_w = smoothstep(0.26, 0.48, length(uv - vec2(0.5)));

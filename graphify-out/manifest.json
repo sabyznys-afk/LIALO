@@ -1038,129 +1038,129 @@
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ALCHEMIST.png": {
-    "mtime": 1797512099.1410313,
-    "seen": 1797512237.600762,
-    "ast_hash": "08030eb928b22b7b94087661463407cb",
+    "mtime": 1797514525.4617567,
+    "seen": 1797515085.4891994,
+    "ast_hash": "21ed13aaeca8e0f3eced65f91207d658",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_CHRONOS.png": {
-    "mtime": 1797512106.1528897,
-    "seen": 1797512237.6007648,
-    "ast_hash": "248d0974de7e6f7bd6602b2190bcefa3",
+    "mtime": 1797514531.4616878,
+    "seen": 1797515085.4892004,
+    "ast_hash": "c2f26c9519b246957e118807ef34b261",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_CROWN.png": {
-    "mtime": 1797512116.2172084,
-    "seen": 1797512237.6007674,
-    "ast_hash": "9b63145b4f6b94ae6f27c1be26ac9c74",
+    "mtime": 1797514545.4934165,
+    "seen": 1797515085.4892015,
+    "ast_hash": "4c86555e650b49941a4ee278a170ba7e",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ERA_AQUILA.png": {
-    "mtime": 1797512120.6851966,
-    "seen": 1797512237.60077,
-    "ast_hash": "64032d3727a5f082d4f59f8f46e50dcb",
+    "mtime": 1797514551.1539233,
+    "seen": 1797515085.4892027,
+    "ast_hash": "3a0b5b5d76506cc4794ea2a82ed6d32d",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ERA_GOLEM.png": {
-    "mtime": 1797512122.0523326,
-    "seen": 1797512237.6007726,
-    "ast_hash": "bf4f722a6d4dbc171c457d58becd72e2",
+    "mtime": 1797514552.6906326,
+    "seen": 1797515085.4892037,
+    "ast_hash": "c835e651c26dec43552917128e911046",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ERA_KRAKEN.png": {
-    "mtime": 1797512123.4698339,
-    "seen": 1797512237.6007755,
-    "ast_hash": "d5338c900c66a5fc90616e538f4e95ea",
+    "mtime": 1797514555.031642,
+    "seen": 1797515085.4892046,
+    "ast_hash": "3b7c3022f56b6b6a6b754ac7735a19c4",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ERA_RA.png": {
-    "mtime": 1797512119.343441,
-    "seen": 1797512237.600778,
-    "ast_hash": "3cbbeb54deb8f64faa39e1e0614a0fd2",
+    "mtime": 1797514549.4477165,
+    "seen": 1797515085.489206,
+    "ast_hash": "d6c35b83b0fc7f2f5141657dce145f33",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ERA_TOMMY.png": {
-    "mtime": 1797512124.9574459,
-    "seen": 1797512237.6007805,
-    "ast_hash": "5cb03617ef3b5afcff384c8be7dbf99f",
+    "mtime": 1797514556.4540584,
+    "seen": 1797515085.489207,
+    "ast_hash": "0f99562d38a847a0269be73eb0bbbe0e",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_GAMBLER.png": {
-    "mtime": 1797512113.5869641,
-    "seen": 1797512237.600783,
-    "ast_hash": "2ff5c4c45c35e549d5f87a4d70021751",
+    "mtime": 1797514541.3116386,
+    "seen": 1797515085.489208,
+    "ast_hash": "9f3fea0f2064b2151f5a32049151ad31",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_HEX.png": {
-    "mtime": 1797512109.1651578,
-    "seen": 1797512237.600786,
-    "ast_hash": "84588868a71b20e323f7a2bcba4dbf9a",
+    "mtime": 1797514535.975883,
+    "seen": 1797515085.4892092,
+    "ast_hash": "928d630cc2e4a10e09b896a27d2d32b6",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_JESTER.png": {
-    "mtime": 1797512107.8202913,
-    "seen": 1797512237.6007888,
-    "ast_hash": "f39944d52efe629ae0a051a58da4acff",
+    "mtime": 1797514534.786479,
+    "seen": 1797515085.4892104,
+    "ast_hash": "5387ed607c701490c432a09c85758feb",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_MAGNET.png": {
-    "mtime": 1797512110.2872763,
-    "seen": 1797512237.6007912,
-    "ast_hash": "0640e7caabce9459ce21748af7a3ed63",
+    "mtime": 1797514537.6447766,
+    "seen": 1797515085.4892113,
+    "ast_hash": "8bfccd293738d0609a657be6dd8a2222",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_MIDAS.png": {
-    "mtime": 1797512104.782514,
-    "seen": 1797512237.6007938,
-    "ast_hash": "9b4e189dfc502d957b7d7cdecd26a8b5",
+    "mtime": 1797514529.9446838,
+    "seen": 1797515085.4892125,
+    "ast_hash": "14b132c0b74fc64ef9ee4ae68da074b3",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_MIRROR.png": {
-    "mtime": 1797512097.7229643,
-    "seen": 1797512237.6007965,
-    "ast_hash": "98325703946f4bfba547b85a93191b2b",
+    "mtime": 1797514523.0959692,
+    "seen": 1797515085.4892135,
+    "ast_hash": "6b82c3f70bf42d44a7abbc32609d128b",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ORACLE.png": {
-    "mtime": 1797512102.18737,
-    "seen": 1797512237.600799,
-    "ast_hash": "ebd5c52a401ebedac4fea5a3a8707b73",
+    "mtime": 1797514526.620254,
+    "seen": 1797515085.4892144,
+    "ast_hash": "f61bc0e6edfda231ad39e174448f82ac",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_PHOENIX.png": {
-    "mtime": 1797512103.5152633,
-    "seen": 1797512237.6008034,
-    "ast_hash": "ca76704d6f6479d6b7f68bee396fb049",
+    "mtime": 1797514528.4128869,
+    "seen": 1797515085.4892154,
+    "ast_hash": "55cd1f4fa92a52c0120977cd5d03e09c",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_PLAGUE.png": {
-    "mtime": 1797512115.104753,
-    "seen": 1797512237.600806,
-    "ast_hash": "8cc5dfd63c3fd0dee039ab1a1f5478cf",
+    "mtime": 1797514543.9206357,
+    "seen": 1797515085.4892166,
+    "ast_hash": "58151c339ad3fdb116bf079c341bef04",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_PRISM.png": {
-    "mtime": 1797512117.5739458,
-    "seen": 1797512237.6008084,
-    "ast_hash": "ffe83699c45d5c1503c2a7ce73a415b8",
+    "mtime": 1797514547.2887006,
+    "seen": 1797515085.4892175,
+    "ast_hash": "e061abb9d918c475c21e6323799f6e24",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_SHIELD.png": {
-    "mtime": 1797512111.7663949,
-    "seen": 1797512237.600811,
-    "ast_hash": "a400f7f2e383981b2079f726944ca1a8",
+    "mtime": 1797514539.3601801,
+    "seen": 1797515085.4892185,
+    "ast_hash": "966b7d042bee3ca035ec03ecef1a972e",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_STORM.png": {
-    "mtime": 1797512096.239704,
-    "seen": 1797512237.6008136,
-    "ast_hash": "405188000156046b01db9756a1cd5e7c",
+    "mtime": 1797514521.3637373,
+    "seen": 1797515085.4892197,
+    "ast_hash": "4616d8c19264ca12b35a782728ece0cd",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_VAMPIRE.png": {
-    "mtime": 1797512093.0980372,
-    "seen": 1797512237.600816,
-    "ast_hash": "70c3a331c8cf5a7d31030222b4c95de4",
+    "mtime": 1797514520.0762305,
+    "seen": 1797515085.4892206,
+    "ast_hash": "b4baa6c84ebfdb859eae2e31e30774a9",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_10.png": {
@@ -12570,15 +12570,15 @@
     "semantic_hash": ""
   },
   "tools/build_globe_rivers_mask.py": {
-    "mtime": 1797507787.1113732,
-    "seen": 1797508692.999628,
-    "ast_hash": "388de78c67f92fa4de161d954fc3b598",
+    "mtime": 1797513919.593632,
+    "seen": 1797515085.4888885,
+    "ast_hash": "fd950dbf5b5908e9493f3a94e2ca21b5",
     "semantic_hash": ""
   },
   "tools/composite_power_card_art.py": {
-    "mtime": 1797512075.799662,
-    "seen": 1797512237.5999777,
-    "ast_hash": "9788fa698f52bb9064fbd6ac044898db",
+    "mtime": 1797514500.7175634,
+    "seen": 1797515085.488908,
+    "ast_hash": "d892b9b9cf47a4b1b4db0ffb418ca09a",
     "semantic_hash": ""
   },
   "tools/generate_era_relic_icons.py": {
@@ -12708,9 +12708,9 @@
     "semantic_hash": ""
   },
   "art_src/krea_samples/SPEC_ORACLE_nb3.png": {
-    "mtime": 1797501096.8053987,
-    "seen": 1797508692.9997818,
-    "ast_hash": "50f6050a346b947c71d872e2ba7f0cfa",
+    "mtime": 1797514224.7585492,
+    "seen": 1797515085.4890978,
+    "ast_hash": "003a4c1ee9fd93feed26f6e0ed52fc2d",
     "semantic_hash": ""
   },
   "art_src/krea_samples/SPEC_STORM_nb3.png": {
@@ -12840,9 +12840,9 @@
     "semantic_hash": ""
   },
   "assets/maps/globe_rivers_mask.png": {
-    "mtime": 1797507800.206276,
-    "seen": 1797508693.000202,
-    "ast_hash": "cb7a9f1b40552e049c2f11c34648ac1c",
+    "mtime": 1797513928.5863197,
+    "seen": 1797515085.4895575,
+    "ast_hash": "1ef9a844a39ef5c0d8f03def74bdc933",
     "semantic_hash": ""
   },
   "assets/relics/REL_ERA_ASTRONOMICAL.png": {
@@ -13233,6 +13233,60 @@
     "mtime": 1795127627.980428,
     "seen": 1797512237.6004765,
     "ast_hash": "57b5cc63eeb3704653ecce6560f22982",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/SPEC_HEX_nb3.png": {
+    "mtime": 1797514224.9660358,
+    "seen": 1797515085.4890962,
+    "ast_hash": "818c7117fadc5617491727ed55c0e4ea",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/backdrops/bg_alchemist_tavern.png": {
+    "mtime": 1797514225.6180336,
+    "seen": 1797515085.4891014,
+    "ast_hash": "4d54cfe02c6fea9d0f16e8bec027ad58",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/backdrops/bg_gothic_castle.png": {
+    "mtime": 1797514225.1903632,
+    "seen": 1797515085.4891028,
+    "ast_hash": "d23f6112925738bba3dd957b2777ede7",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/backdrops/bg_harbor_noir_1929.png": {
+    "mtime": 1797514226.048026,
+    "seen": 1797515085.4891038,
+    "ast_hash": "c271edcc17b3d3c2bab8e087247baab6",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/backdrops/bg_imperial_forum_prague.png": {
+    "mtime": 1797514225.8275554,
+    "seen": 1797515085.489105,
+    "ast_hash": "081c52c27b200bedfcabef26fe9783d8",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/backdrops/bg_mystic_sanctuary.png": {
+    "mtime": 1797514225.4076421,
+    "seen": 1797515085.489106,
+    "ast_hash": "77ced7e085d902f9d94e290054581115",
+    "semantic_hash": ""
+  },
+  "art_src/krea_samples/backdrops/bg_solar_citadel.png": {
+    "mtime": 1797514284.8366735,
+    "seen": 1797515085.489107,
+    "ast_hash": "368b114e89d7c356ee661a458023a1e2",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_palm_bark_albedo.png": {
+    "mtime": 1797513968.8841999,
+    "seen": 1797515085.4901438,
+    "ast_hash": "e2a0eac3195f94a3ecf52906243dd4e1",
+    "semantic_hash": ""
+  },
+  "assets/textures/environments/egypt_stage1/egypt_palm_bark_normal.png": {
+    "mtime": 1797513968.942064,
+    "seen": 1797515085.490145,
+    "ast_hash": "4fa8c3e57b5100631e61fa97bd3aaffc",
     "semantic_hash": ""
   }
 }

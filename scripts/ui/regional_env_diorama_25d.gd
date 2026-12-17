@@ -91,9 +91,9 @@ const KIT_PATHS := {
 
 const ERA_TERRAIN_PALETTES := {
 	"antika": {
-		"sky_top": Color(0.18, 0.28, 0.44),
-		"sky_horizon": Color(0.86, 0.68, 0.42),
-		"fog": Color(0.74, 0.63, 0.48),
+		"sky_top": Color(0.22, 0.32, 0.46),
+		"sky_horizon": Color(0.76, 0.58, 0.36),
+		"fog": Color(0.68, 0.54, 0.38),
 		"sun": Color(1.0, 0.94, 0.80),
 		"sun_energy": 1.02,
 		"ambient_energy": 0.44,
@@ -633,12 +633,12 @@ func _apply_era_atmosphere(era_id: String) -> void:
 	if _sky_mat != null:
 		_sky_mat.sky_top_color = pal["sky_top"]
 		_sky_mat.sky_horizon_color = pal["sky_horizon"]
-		_sky_mat.ground_horizon_color = (pal["fog"] as Color)
-		_sky_mat.ground_bottom_color = (pal["low"] as Color).darkened(0.55)
+		_sky_mat.ground_horizon_color = Color(0.62, 0.48, 0.32) if era_id == "antika" else (pal["fog"] as Color)
+		_sky_mat.ground_bottom_color = Color(0.42, 0.30, 0.18) if era_id == "antika" else (pal["low"] as Color).darkened(0.55)
 	if _env != null:
 		if era_id == "antika":
-			_env.fog_light_color = Color(0.80, 0.70, 0.54)
-			_env.fog_density = 0.0014
+			_env.fog_light_color = Color(0.70, 0.56, 0.38)
+			_env.fog_density = 0.0018
 		elif era_id == "rim":
 			_env.fog_light_color = Color(0.84, 0.78, 0.66)
 			_env.fog_density = 0.0038
@@ -671,6 +671,10 @@ func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
 	var half_vis_z := clampf(6.8 / maxf(min_z_ref, z), 2.8, wd * 0.42)
 	var max_x := maxf(2.5, ww * 0.48 - half_vis_x)
 	var max_z := maxf(2.0, wd * 0.46 - half_vis_z)
+	if _active_era == "antika":
+		# Allow reaching westernmost Abu Simbel and eastern Giza/Necropolis even at maximum unzoom (0.14)
+		max_x = maxf(ww * 0.44, ww * 0.50 - half_vis_x * 0.32)
+		max_z = maxf(wd * 0.36, wd * 0.48 - half_vis_z * 0.36)
 	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
 
 

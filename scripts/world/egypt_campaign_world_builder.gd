@@ -13,10 +13,10 @@ const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 
 const WORLD_W := 264.0
 const WORLD_D := 168.0
-const TERRAIN_W := 420.0
-const TERRAIN_D := 280.0
-const GRID_COLS := 220
-const GRID_ROWS := 150
+const TERRAIN_W := 500.0
+const TERRAIN_D := 340.0
+const GRID_COLS := 240
+const GRID_ROWS := 170
 const GEO_SCALE := 2.85  # Expands geographic layout ~8.1x area while keeping buildings & trees human-scale
 
 const TERRAIN_SHADER_PATH := "res://shaders/egypt_campaign_terrain.gdshader"
@@ -87,11 +87,11 @@ static func _raw_height(x: float, z: float) -> float:
 	var zl := z / GEO_SCALE
 	var h := 0.55
 
-	# 1. Outer sandstone escarpment & perimeter horizon cliffs (prevents flat edges)
-	var edge_x := absf(x) / (WORLD_W * 0.52)
-	var edge_z := absf(z) / (WORLD_D * 0.52)
+	# 1. Outer sandstone escarpment & perimeter horizon cliffs (continuous horizon wall prevents empty voids)
+	var edge_x := absf(x) / (WORLD_W * 0.50)
+	var edge_z := absf(z) / (WORLD_D * 0.50)
 	var edge_d := maxf(edge_x, edge_z)
-	var escarpment := smoothstep(0.78, 1.38, edge_d) * (8.4 + 2.2 * sin(xl * 0.14) * cos(zl * 0.12))
+	var escarpment := smoothstep(0.78, 1.48, edge_d) * (10.5 + 2.6 * sin(xl * 0.14) * cos(zl * 0.12))
 	h += escarpment
 
 	# 2. Gentle Low-Slung Desert Swells (restrained height so lower oblique camera reads settlements & pyramids cleanly)
@@ -234,6 +234,7 @@ static func build_world(
 	var road_polylines := _build_desert_roads(era_root, pts)
 	var spawned_archetypes := _place_egypt_settlements_and_monuments(static_env, pts, rng, load_kit_cb, mat_provider_cb)
 	var foliage_counts := _populate_lod_foliage_and_boulders(era_root, pts, rng)
+	_populate_settlement_purpose_props(era_root, pts, rng)
 	_build_distant_desert_mountains(era_root, pts, rng)
 	_build_horizon_clouds_and_heat_haze(era_root, anim_fog)
 
@@ -770,10 +771,11 @@ static func _place_egypt_settlements_and_monuments(
 		{"kit": "egypt_residential_house", "pos": Vector2(17.5, -5.8) * GEO_SCALE, "rot": -0.75, "sc": 0.88},
 		{"kit": "egypt_residential_house", "pos": Vector2(19.8, -3.6) * GEO_SCALE, "rot": 0.60, "sc": 0.82},
 		{"kit": "egypt_oasis_settlement", "pos": Vector2(-21.5, -13.0) * GEO_SCALE, "rot": 0.45, "sc": 0.94},
-		# Necropolis Ridge & Giza Plateau (varied Pyramid styles, Tombs, Obelisks)
-		{"kit": "egypt_step_pyramid", "pos": Vector2(26.5, 9.2) * GEO_SCALE, "rot": 0.18, "sc": 1.55},
+		# ONE Colossal Hero Great Pyramid overlooking the start approach on western desert plateau
+		{"kit": "egypt_pyramid_complex", "pos": Vector2(-26.5, -2.5) * GEO_SCALE, "rot": 0.12, "sc": 3.35},
+		# Eastern Necropolis & Sacred Tombs (1 low mastaba step-pyramid to preserve all 13 archetypes cleanly)
+		{"kit": "egypt_step_pyramid", "pos": Vector2(33.5, 9.5) * GEO_SCALE, "rot": 0.18, "sc": 0.92},
 		{"kit": "egypt_tomb_complex", "pos": Vector2(28.5, 4.2) * GEO_SCALE, "rot": -0.4, "sc": 1.28},
-		{"kit": "egypt_pyramid_complex", "pos": Vector2(36.5, -13.5) * GEO_SCALE, "rot": 0.05, "sc": 1.68},
 		{"kit": "egypt_obelisk_precinct", "pos": Vector2(27.2, -12.8) * GEO_SCALE, "rot": 0.3, "sc": 1.35},
 		{"kit": "egypt_monumental_gateway", "pos": Vector2(28.0, -5.2) * GEO_SCALE, "rot": -0.45, "sc": 1.25},
 		{"kit": "egypt_temple_complex", "pos": Vector2(39.0, -3.5) * GEO_SCALE, "rot": -1.2, "sc": 1.28},
@@ -1085,15 +1087,43 @@ static func _populate_lod_foliage_and_boulders(era_root: Node3D, pts: Array[Vect
 			var sc_r := rng.randf_range(0.62, 1.15)
 			reed_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc_r, sc_r * rng.randf_range(0.85, 1.25), sc_r)), Vector3(rx, hy - 0.05, rz)))
 
-	# Shoreline Papyrus & Oasis Wildflower Clusters (replaces inverted-cone placeholder GLB)
-	for _ri in range(740):
-		var rx := rng.randf_range(-116.0, 116.0)
-		var rz := rng.randf_range(-72.0, 72.0)
+	# Shoreline Papyrus, Riverside Shrubs & Oasis Wildflower Clusters
+	var bush_xforms: Array[Transform3D] = []
+	for _ri in range(1180):
+		var rx := rng.randf_range(-118.0, 118.0)
+		var rz := rng.randf_range(-74.0, 74.0)
+		var rdist_r := absf(rx - nile_center_x(rz))
+		if rz < -3.0 * GEO_SCALE:
+			rdist_r = minf(rdist_r, absf(rx - nile_delta_east_x(rz)))
+		var hw_r := nile_half_width(rz)
 		var hy := sample_height(rx, rz, pts)
-		if hy < -0.18 or hy > 0.42:
+		if hy < -0.18 or hy > 0.78:
 			continue
-		var sc := rng.randf_range(0.55, 1.05)
-		reed_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.20), sc)), Vector3(rx, hy - 0.04, rz)))
+		if not _is_clear_of(rx, rz, pts, 3.0):
+			continue
+		var near_bank := (rdist_r > hw_r * 0.85 and rdist_r < hw_r + 14.0)
+		if not near_bank and hy > 0.38:
+			continue
+		var sc := rng.randf_range(0.58, 1.08)
+		reed_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.22), sc)), Vector3(rx, hy - 0.04, rz)))
+		if near_bank and hy >= 0.02 and (_ri % 3 != 0) and bush_xforms.size() < 460:
+			var bsc := rng.randf_range(0.75, 1.48)
+			bush_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(bsc * 1.12, bsc * rng.randf_range(0.78, 1.05), bsc)), Vector3(rx + rng.randf_range(-0.9, 0.9), hy - 0.06, rz + rng.randf_range(-0.9, 0.9))))
+
+	for oas in OASIS_SITES:
+		var op_b: Vector2 = oas["pos"]
+		var orad_b := float(oas["radius"])
+		for _obi in range(28):
+			var ba := rng.randf() * TAU
+			var br := orad_b * 0.78 + rng.randf_range(0.4, 4.2)
+			var bx_o := op_b.x + cos(ba) * br
+			var bz_o := op_b.y + sin(ba) * br
+			if not _is_clear_of(bx_o, bz_o, pts, 2.8):
+				continue
+			var hy_o := sample_height(bx_o, bz_o, pts)
+			if hy_o >= -0.04 and hy_o < 1.05:
+				var bsc_o := rng.randf_range(0.78, 1.42)
+				bush_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(bsc_o, bsc_o * 0.90, bsc_o)), Vector3(bx_o, hy_o - 0.05, bz_o)))
 
 	# Strange little acacia trees removed per visual review (acacia_xforms stays empty)
 
@@ -1142,6 +1172,7 @@ static func _populate_lod_foliage_and_boulders(era_root: Node3D, pts: Array[Vect
 		_spawn_lod_multimesh(era_root, "EgyptPalmsV%d_LOD0" % v_i, pm, pxfs, 0.0, 125.0)
 		_spawn_lod_multimesh(era_root, "EgyptPalmsV%d_LOD1" % v_i, pm, pxfs, 115.0, 360.0)
 	_spawn_lod_multimesh(era_root, "EgyptReeds_MM", reeds_m, reed_xforms, 0.0, 180.0)
+	_spawn_lod_multimesh(era_root, "EgyptRiverBushes_MM", _build_riverside_bush_mesh(), bush_xforms, 0.0, 220.0)
 
 	_spawn_lod_multimesh(era_root, "EgyptRocks_Mesa_MM", _build_egypt_rock_archetype(0), rock_mesa_xf, 0.0, 260.0)
 	_spawn_lod_multimesh(era_root, "EgyptRocks_Strata_MM", _build_egypt_rock_archetype(1), rock_strata_xf, 0.0, 260.0)
@@ -1151,6 +1182,7 @@ static func _populate_lod_foliage_and_boulders(era_root: Node3D, pts: Array[Vect
 	return {
 		"palms": total_palms,
 		"reeds": reed_xforms.size(),
+		"bushes": bush_xforms.size(),
 		"acacia": 0,
 		"boulders": rock_mesa_xf.size() + rock_strata_xf.size() + rock_mono_xf.size() + rock_river_xf.size(),
 	}
@@ -1225,8 +1257,10 @@ static func _build_egypt_rock_archetype(archetype: int) -> ArrayMesh:
 		rmat.albedo_texture = Toon.tex(TEX_DIR + "egypt_sandstone_scree_albedo.png")
 		rmat.normal_enabled = true
 		rmat.normal_texture = Toon.tex(TEX_DIR + "egypt_sandstone_scree_normal.png")
-		rmat.normal_scale = 0.85
-		rmat.roughness = 0.90
+		rmat.normal_scale = 0.42
+		rmat.roughness = 0.96
+		rmat.metallic_specular = 0.06
+		rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		rmat.uv1_scale = Vector3(1.6, 1.6, 1.6)
 		mesh.surface_set_material(0, rmat)
 	return mesh
@@ -1240,13 +1274,13 @@ static func _build_distant_desert_mountains(era_root: Node3D, pts: Array[Vector3
 		var crest_col := Color(0.76, 0.60, 0.42)
 		if kind == 0:
 			# Craggy layered desert sandstone mountain ridge massif
-			_add_faceted_rock_block(st, Vector3(0.0, 2.2, 0.0), Vector3(8.5, 4.6, 5.2), 0.15, 0.02, 0.38, base_col)
-			_add_faceted_rock_block(st, Vector3(-5.2, 1.4, 1.1), Vector3(5.6, 3.0, 4.4), 0.85, -0.04, 0.46, crest_col * 0.90)
-			_add_faceted_rock_block(st, Vector3(5.8, 1.8, -0.9), Vector3(6.2, 3.6, 4.6), -0.45, 0.05, 0.40, crest_col)
+			_add_faceted_rock_block(st, Vector3(0.0, 2.4, 0.0), Vector3(10.5, 5.4, 6.2), 0.15, 0.02, 0.38, base_col)
+			_add_faceted_rock_block(st, Vector3(-6.2, 1.6, 1.2), Vector3(6.8, 3.6, 5.2), 0.85, -0.04, 0.46, crest_col * 0.90)
+			_add_faceted_rock_block(st, Vector3(6.6, 2.0, -1.0), Vector3(7.2, 4.2, 5.4), -0.45, 0.05, 0.40, crest_col)
 		else:
 			# Broad flat-topped stepped Saharan plateau mesa
-			_add_faceted_rock_block(st, Vector3(0.0, 1.6, 0.0), Vector3(9.4, 3.2, 5.8), 0.3, 0.0, 0.72, base_col)
-			_add_faceted_rock_block(st, Vector3(1.2, 3.4, -0.4), Vector3(6.2, 2.2, 3.9), 0.6, 0.0, 0.68, crest_col)
+			_add_faceted_rock_block(st, Vector3(0.0, 1.8, 0.0), Vector3(11.4, 3.8, 6.8), 0.3, 0.0, 0.72, base_col)
+			_add_faceted_rock_block(st, Vector3(1.2, 4.0, -0.4), Vector3(7.2, 2.5, 4.6), 0.6, 0.0, 0.68, crest_col)
 		st.generate_normals()
 		var m := st.commit()
 		if m != null and m.get_surface_count() > 0:
@@ -1255,44 +1289,55 @@ static func _build_distant_desert_mountains(era_root: Node3D, pts: Array[Vector3
 			rmat.albedo_texture = Toon.tex(TEX_DIR + "egypt_sandstone_scree_albedo.png")
 			rmat.normal_enabled = true
 			rmat.normal_texture = Toon.tex(TEX_DIR + "egypt_sandstone_scree_normal.png")
-			rmat.normal_scale = 0.75
-			rmat.roughness = 0.94
-			rmat.uv1_scale = Vector3(2.4, 2.4, 2.4)
+			rmat.normal_scale = 0.40
+			rmat.roughness = 0.96
+			rmat.metallic_specular = 0.06
+			rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			rmat.uv1_scale = Vector3(2.2, 2.2, 2.2)
 			m.surface_set_material(0, rmat)
 		return m
 
 	var ridge_xfs: Array[Transform3D] = []
 	var mesa_xfs: Array[Transform3D] = []
-	# Far northern background ranges flanking the Nile Delta + eastern Red Sea & western Libyan escarpments
-	for mi in range(30):
-		var mx := 0.0
-		var mz := 0.0
-		if mi < 16:
-			# Northern horizon mountain chain (open gap over central Nile Delta channel)
-			mx = lerpf(-155.0, 155.0, float(mi) / 15.0) + rng.randf_range(-4.0, 4.0)
-			mz = rng.randf_range(-126.0, -86.0)
-			if absf(mx - nile_center_x(mz)) < 26.0:
-				continue
-		elif mi < 23:
-			# Far Eastern Red Sea Hills / Sinai ridge
-			mx = rng.randf_range(118.0, 162.0)
-			mz = lerpf(-78.0, 74.0, float(mi - 16) / 6.0) + rng.randf_range(-6.0, 6.0)
-		else:
-			# Far Western Desert plateau mesas
-			mx = rng.randf_range(-162.0, -118.0)
-			mz = lerpf(-78.0, 74.0, float(mi - 23) / 6.0) + rng.randf_range(-6.0, 6.0)
+	# Continuous 360-degree sandstone horizon mountain wall enclosing N, S, E, W map borders (zero blank horizon)
+	var wall_slots: Array[Dictionary] = []
+	# North horizon range (curved back slightly farther behind Delta lagoon so even Delta horizon stays enclosed)
+	for ni in range(34):
+		var nx_w := lerpf(-178.0, 178.0, float(ni) / 33.0) + rng.randf_range(-2.5, 2.5)
+		var near_delta := absf(nx_w - nile_center_x(-110.0)) < 36.0
+		var nz_w := rng.randf_range(-136.0, -116.0) if near_delta else rng.randf_range(-114.0, -88.0)
+		wall_slots.append({"x": nx_w, "z": nz_w, "kind": ni % 2, "yaw": rng.randf_range(-0.35, 0.35)})
+	# South horizon range (behind Abu Simbel / southern cliffs)
+	for si in range(32):
+		var sx_w := lerpf(-176.0, 176.0, float(si) / 31.0) + rng.randf_range(-2.5, 2.5)
+		var sz_w := rng.randf_range(86.0, 118.0)
+		wall_slots.append({"x": sx_w, "z": sz_w, "kind": (si + 1) % 2, "yaw": rng.randf_range(-0.35, 0.35)})
+	# East Red Sea / Sinai mountain wall
+	for ei in range(20):
+		var ex_w := rng.randf_range(128.0, 174.0)
+		var ez_w := lerpf(-108.0, 108.0, float(ei) / 19.0) + rng.randf_range(-2.5, 2.5)
+		wall_slots.append({"x": ex_w, "z": ez_w, "kind": ei % 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35)})
+	# West Libyan / Saharan escarpment wall (frames view west of Abu Simbel at max unzoom)
+	for wi in range(20):
+		var wx_w := rng.randf_range(-176.0, -128.0)
+		var wz_w := lerpf(-108.0, 108.0, float(wi) / 19.0) + rng.randf_range(-2.5, 2.5)
+		wall_slots.append({"x": wx_w, "z": wz_w, "kind": (wi + 1) % 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35)})
+
+	for ws in wall_slots:
+		var mx := float(ws["x"])
+		var mz := float(ws["z"])
 		if not _is_clear_of(mx, mz, pts, 14.0):
 			continue
 		var hy := sample_height(mx, mz, pts)
-		var sc := Vector3(rng.randf_range(0.88, 1.55), rng.randf_range(0.75, 1.45), rng.randf_range(0.88, 1.45))
-		var xf := Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(sc), Vector3(mx, hy - 1.2, mz))
-		if mi % 2 == 0:
+		var sc := Vector3(rng.randf_range(1.22, 1.95), rng.randf_range(1.10, 1.85), rng.randf_range(1.20, 1.75))
+		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 2.4, mz))
+		if int(ws["kind"]) == 0:
 			ridge_xfs.append(xf)
 		else:
 			mesa_xfs.append(xf)
 
-	_spawn_lod_multimesh(era_root, "EgyptDistantRidges_MM", build_ridge.call(0), ridge_xfs, 0.0, 600.0)
-	_spawn_lod_multimesh(era_root, "EgyptDistantMesas_MM", build_ridge.call(1), mesa_xfs, 0.0, 600.0)
+	_spawn_lod_multimesh(era_root, "EgyptDistantRidges_MM", build_ridge.call(0), ridge_xfs, 0.0, 650.0)
+	_spawn_lod_multimesh(era_root, "EgyptDistantMesas_MM", build_ridge.call(1), mesa_xfs, 0.0, 650.0)
 
 
 static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
@@ -1319,8 +1364,8 @@ static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
 	var lean_x: float = float(lx_table[vi])
 	var lean_z: float = float(lz_table[vi])
 	var r_bot: float = float(rbase_table[vi])
-	var segs: int = 12
-	var sides: int = 7
+	var segs: int = 16
+	var sides: int = 8
 
 	var add_trunk_stem := func(h_stem: float, lx: float, lz: float, start_offset: Vector3, rb: float, rt: float) -> Vector3:
 		var centers: Array[Vector3] = []
@@ -1328,8 +1373,8 @@ static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
 		for si in range(segs + 1):
 			var t: float = float(si) / float(segs)
 			var curve: float = sin(t * PI * 0.72) * t
-			var base_flare: float = pow(1.0 - t, 3.0) * 0.12
-			var scar: float = 0.020 if (si % 2 == 1 and si > 0 and si < segs) else 0.0
+			var base_flare: float = pow(1.0 - t, 3.0) * 0.14
+			var scar: float = 0.026 if (si % 2 == 1 and si > 0 and si < segs) else 0.0
 			centers.append(start_offset + Vector3(lx * curve, t * h_stem, lz * curve))
 			radii.append(lerpf(rb, rt, t) + base_flare + scar)
 		for si in range(segs):
@@ -1337,21 +1382,25 @@ static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
 			var c1: Vector3 = centers[si + 1]
 			var r0: float = radii[si]
 			var r1: float = radii[si + 1]
-			var col0 := Color(0.32, 0.22, 0.14) if (si % 2 == 0) else Color(0.44, 0.31, 0.19)
-			var col1 := Color(0.44, 0.31, 0.19) if (si % 2 == 0) else Color(0.32, 0.22, 0.14)
+			var v0: float = (float(si) / float(segs)) * 4.5
+			var v1: float = (float(si + 1) / float(segs)) * 4.5
+			var col0 := Color(0.76, 0.68, 0.58) if (si % 2 == 0) else Color(0.92, 0.86, 0.76)
+			var col1 := Color(0.92, 0.86, 0.76) if (si % 2 == 0) else Color(0.76, 0.68, 0.58)
 			for k in range(sides):
 				var a0: float = float(k) * TAU / float(sides)
 				var a1: float = float(k + 1) * TAU / float(sides)
+				var u0: float = float(k) / float(sides) * 2.0
+				var u1: float = float(k + 1) / float(sides) * 2.0
 				var p00 := c0 + Vector3(cos(a0) * r0, 0.0, sin(a0) * r0)
 				var p10 := c0 + Vector3(cos(a1) * r0, 0.0, sin(a1) * r0)
 				var p01 := c1 + Vector3(cos(a0) * r1, 0.0, sin(a0) * r1)
 				var p11 := c1 + Vector3(cos(a1) * r1, 0.0, sin(a1) * r1)
-				st_trunk.set_color(col0); st_trunk.add_vertex(p00)
-				st_trunk.set_color(col0); st_trunk.add_vertex(p10)
-				st_trunk.set_color(col1); st_trunk.add_vertex(p11)
-				st_trunk.set_color(col0); st_trunk.add_vertex(p00)
-				st_trunk.set_color(col1); st_trunk.add_vertex(p11)
-				st_trunk.set_color(col1); st_trunk.add_vertex(p01)
+				st_trunk.set_color(col0); st_trunk.set_uv(Vector2(u0, v0)); st_trunk.add_vertex(p00)
+				st_trunk.set_color(col0); st_trunk.set_uv(Vector2(u1, v0)); st_trunk.add_vertex(p10)
+				st_trunk.set_color(col1); st_trunk.set_uv(Vector2(u1, v1)); st_trunk.add_vertex(p11)
+				st_trunk.set_color(col0); st_trunk.set_uv(Vector2(u0, v0)); st_trunk.add_vertex(p00)
+				st_trunk.set_color(col1); st_trunk.set_uv(Vector2(u1, v1)); st_trunk.add_vertex(p11)
+				st_trunk.set_color(col1); st_trunk.set_uv(Vector2(u0, v1)); st_trunk.add_vertex(p01)
 		return centers[segs]
 
 	var add_crown := func(crown_pt: Vector3, scale_f: float, yaw_bias: float, date_count: int) -> void:
@@ -1368,8 +1417,8 @@ static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
 				st_dates.set_color(dc); st_dates.add_vertex(top_d); st_dates.add_vertex(mid_d + sv); st_dates.add_vertex(mid_d - sv)
 				st_dates.set_color(dc * 0.85); st_dates.add_vertex(mid_d - sv); st_dates.add_vertex(mid_d + sv); st_dates.add_vertex(tip_d)
 
-		var young_green := Color(0.44, 0.68, 0.26) if vi == 2 else Color(0.32, 0.54, 0.19)
-		var tip_tint := Color(0.62, 0.66, 0.26) if vi == 4 else Color(0.48, 0.64, 0.22)
+		var young_green := Color(0.24, 0.42, 0.18) if vi == 2 else (Color(0.18, 0.36, 0.16) if vi % 2 == 0 else Color(0.22, 0.39, 0.19))
+		var tip_tint := Color(0.36, 0.46, 0.22) if vi == 4 else Color(0.31, 0.46, 0.20)
 		var frond_tiers := [
 			{"count": 5, "len": 1.55 * scale_f, "lift": (1.05 if vi == 2 else 0.92) * scale_f, "droop": 0.18 * scale_f, "yaw_off": 0.12 + yaw_bias, "col_base": young_green.lightened(0.14), "col_tip": tip_tint.lightened(0.12)},
 			{"count": 7, "len": 2.25 * scale_f, "lift": 0.54 * scale_f, "droop": (0.86 if vi == 4 else 0.70) * scale_f, "yaw_off": 0.48 + yaw_bias, "col_base": young_green, "col_tip": tip_tint},
@@ -1439,7 +1488,15 @@ static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tm.surface_get_arrays(0))
 		var tmat := StandardMaterial3D.new()
 		tmat.vertex_color_use_as_albedo = true
-		tmat.roughness = 0.92
+		if ResourceLoader.exists(TEX_DIR + "egypt_palm_bark_albedo.png"):
+			tmat.albedo_texture = Toon.tex(TEX_DIR + "egypt_palm_bark_albedo.png")
+		if ResourceLoader.exists(TEX_DIR + "egypt_palm_bark_normal.png"):
+			tmat.normal_enabled = true
+			tmat.normal_texture = Toon.tex(TEX_DIR + "egypt_palm_bark_normal.png")
+			tmat.normal_scale = 0.85
+		tmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		tmat.roughness = 0.95
+		tmat.metallic_specular = 0.05
 		out.surface_set_material(0, tmat)
 
 	st_dates.generate_normals()
@@ -1539,7 +1596,7 @@ static func _build_papyrus_and_flowers_mesh() -> ArrayMesh:
 		if wind_sh != null:
 			var gmat := ShaderMaterial.new()
 			gmat.shader = wind_sh
-			gmat.set_shader_parameter("albedo_tint", Color(0.34, 0.50, 0.21, 1.0))
+			gmat.set_shader_parameter("albedo_tint", Color(0.26, 0.42, 0.18, 1.0))
 			gmat.set_shader_parameter("wind_strength", 0.065)
 			gmat.set_shader_parameter("wind_speed", 1.9)
 			gmat.set_shader_parameter("anchor_y", 0.08)
@@ -1584,9 +1641,9 @@ static func _build_horizon_clouds_and_heat_haze(era_root: Node3D, anim_fog: Arra
 			mi.name = "EgyptHorizonCloud_%d" % ci
 			mi.mesh = cloud_m
 			mi.material_override = cmat
-			mi.position = Vector3(cos(a) * 165.0, 22.0 + sin(a * 3.0) * 2.5, sin(a) * 112.0)
+			mi.position = Vector3(cos(a) * 245.0, 44.0 + sin(a * 3.0) * 3.0, sin(a) * 185.0)
 			mi.rotation.y = -a
-			mi.scale = Vector3(4.8, 2.0, 3.6)
+			mi.scale = Vector3(5.2, 2.2, 4.0)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			era_root.add_child(mi)
 			anim_fog.append(mi)
@@ -1618,3 +1675,222 @@ static func _build_horizon_clouds_and_heat_haze(era_root: Node3D, anim_fog: Arra
 		bird.set_meta("orbit_speed", 0.14 + float(bi % 3) * 0.03)
 		era_root.add_child(bird)
 		anim_fog.append(bird)
+
+
+static func _build_riverside_bush_mesh() -> ArrayMesh:
+	## Lush multi-layered Nile tamarisk / riverside sedge shrub with slender foliage blades & soft wind sway.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base_g := Color(0.14, 0.27, 0.11)
+	var mid_g := Color(0.20, 0.36, 0.15)
+	var tip_g := Color(0.28, 0.44, 0.19)
+	for bi in range(18):
+		var ang := float(bi) * TAU / 18.0 + sin(float(bi) * 2.1) * 0.22
+		var lean := 0.22 + float(bi % 3) * 0.16
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x)
+		var h_b := 0.34 + float(bi % 4) * 0.10
+		var p0 := dir * 0.06
+		var p1 := dir * (0.34 * lean) + Vector3(0.0, h_b * 0.58, 0.0)
+		var p2 := dir * (0.68 * lean) + Vector3(0.0, h_b, 0.0)
+		var w0 := 0.045
+		var w1 := 0.085
+		st.set_color(base_g); st.add_vertex(p0 - side * w0)
+		st.set_color(mid_g); st.add_vertex(p1 + side * w1)
+		st.set_color(base_g); st.add_vertex(p0 + side * w0)
+		st.set_color(base_g); st.add_vertex(p0 - side * w0)
+		st.set_color(mid_g); st.add_vertex(p1 - side * w1)
+		st.set_color(mid_g); st.add_vertex(p1 + side * w1)
+		st.set_color(mid_g); st.add_vertex(p1 - side * w1)
+		st.set_color(tip_g); st.add_vertex(p2)
+		st.set_color(mid_g); st.add_vertex(p1 + side * w1)
+		# Delicate tan reed plume accents on tall inner shoots
+		if bi % 5 == 0:
+			var fc := p2
+			st.set_color(Color(0.66, 0.54, 0.32)); st.add_vertex(fc - side * 0.045)
+			st.set_color(Color(0.78, 0.66, 0.40)); st.add_vertex(fc + Vector3(0.0, 0.11, 0.0))
+			st.set_color(Color(0.66, 0.54, 0.32)); st.add_vertex(fc + side * 0.045)
+	st.generate_normals()
+	var m := st.commit()
+	if m != null and m.get_surface_count() > 0:
+		var wind_sh := load(FOLIAGE_WIND_SHADER_PATH) as Shader if ResourceLoader.exists(FOLIAGE_WIND_SHADER_PATH) else null
+		if wind_sh != null:
+			var wmat := ShaderMaterial.new()
+			wmat.shader = wind_sh
+			wmat.set_shader_parameter("albedo_tint", Color(0.92, 0.96, 0.88, 1.0))
+			wmat.set_shader_parameter("wind_strength", 0.05)
+			wmat.set_shader_parameter("wind_speed", 1.6)
+			wmat.set_shader_parameter("anchor_y", 0.04)
+			wmat.set_shader_parameter("roughness_val", 0.92)
+			m.surface_set_material(0, wmat)
+		else:
+			var bmat := StandardMaterial3D.new()
+			bmat.vertex_color_use_as_albedo = true
+			bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bmat.roughness = 0.92
+			m.surface_set_material(0, bmat)
+	return m
+
+
+static func _add_box_prim(st: SurfaceTool, center: Vector3, half: Vector3, col: Color) -> void:
+	# Godot 4 SurfaceTool expects CW front-facing triangle order when viewed from outside
+	var x0 := center.x - half.x; var x1 := center.x + half.x
+	var y0 := center.y - half.y; var y1 := center.y + half.y
+	var z0 := center.z - half.z; var z1 := center.z + half.z
+	var faces := [
+		[Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)],
+		[Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0)],
+		[Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1)],
+		[Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0)],
+		[Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0)],
+		[Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1)],
+	]
+	for f in faces:
+		st.set_color(col); st.add_vertex(f[0]); st.add_vertex(f[2]); st.add_vertex(f[1])
+		st.set_color(col); st.add_vertex(f[0]); st.add_vertex(f[3]); st.add_vertex(f[2])
+
+
+static func _populate_settlement_purpose_props(era_root: Node3D, pts: Array[Vector3], rng: RandomNumberGenerator) -> void:
+	## Purposeful storytelling props giving markets, ports, temples & courtyards visible civic activity.
+	# 1) Colorful Striped Linen Market Stalls / Awnings
+	var st_stall := SurfaceTool.new()
+	st_stall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wood_c := Color(0.36, 0.23, 0.13)
+	for px in [-0.75, 0.75]:
+		for pz in [-0.55, 0.55]:
+			_add_box_prim(st_stall, Vector3(px, 0.55, pz), Vector3(0.055, 0.58, 0.055), wood_c)
+	_add_box_prim(st_stall, Vector3(0.0, 0.34, 0.0), Vector3(0.68, 0.26, 0.44), Color(0.54, 0.36, 0.20))
+	# Sloped woven terracotta & ivory canopy roof
+	_add_box_prim(st_stall, Vector3(-0.38, 1.14, 0.0), Vector3(0.46, 0.05, 0.72), Color(0.76, 0.32, 0.20))
+	_add_box_prim(st_stall, Vector3(0.38, 1.14, 0.0), Vector3(0.46, 0.05, 0.72), Color(0.88, 0.76, 0.52))
+	st_stall.generate_normals()
+	var stall_m := st_stall.commit()
+	if stall_m != null:
+		var smat := StandardMaterial3D.new()
+		smat.vertex_color_use_as_albedo = true
+		smat.roughness = 0.90
+		smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		stall_m.surface_set_material(0, smat)
+
+	# 2) Stacked Terracotta Amphorae & Grain Sacks (Granaries / Palaces / Sundial Courtyard)
+	var st_jar := SurfaceTool.new()
+	st_jar.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_box_prim(st_jar, Vector3(0.0, 0.28, 0.0), Vector3(0.24, 0.32, 0.24), Color(0.72, 0.42, 0.26))
+	_add_box_prim(st_jar, Vector3(0.46, 0.22, 0.22), Vector3(0.20, 0.24, 0.20), Color(0.68, 0.52, 0.32))
+	_add_box_prim(st_jar, Vector3(-0.36, 0.24, 0.28), Vector3(0.22, 0.26, 0.22), Color(0.76, 0.46, 0.28))
+	_add_box_prim(st_jar, Vector3(0.14, 0.18, -0.38), Vector3(0.30, 0.18, 0.24), Color(0.82, 0.72, 0.52))
+	st_jar.generate_normals()
+	var jar_m := st_jar.commit()
+	if jar_m != null:
+		var jmat := StandardMaterial3D.new()
+		jmat.vertex_color_use_as_albedo = true
+		jmat.roughness = 0.88
+		jar_m.surface_set_material(0, jmat)
+
+	# 3) Lit Sandstone Temple / Courtyard Braziers
+	var st_braz := SurfaceTool.new()
+	st_braz.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_box_prim(st_braz, Vector3(0.0, 0.42, 0.0), Vector3(0.22, 0.42, 0.22), Color(0.56, 0.44, 0.30))
+	_add_box_prim(st_braz, Vector3(0.0, 0.88, 0.0), Vector3(0.30, 0.12, 0.30), Color(0.34, 0.26, 0.18))
+	_add_box_prim(st_braz, Vector3(0.0, 1.08, 0.0), Vector3(0.16, 0.18, 0.16), Color(0.98, 0.56, 0.16))
+	st_braz.generate_normals()
+	var braz_m := st_braz.commit()
+	if braz_m != null:
+		var fmat := StandardMaterial3D.new()
+		fmat.vertex_color_use_as_albedo = true
+		fmat.roughness = 0.65
+		braz_m.surface_set_material(0, fmat)
+
+	# 4) Moored Nile Wooden Felucca Boats along River Ports & Delta Channels
+	var st_boat := SurfaceTool.new()
+	st_boat.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_box_prim(st_boat, Vector3(0.0, 0.14, 0.0), Vector3(0.46, 0.16, 1.35), Color(0.40, 0.25, 0.14))
+	_add_box_prim(st_boat, Vector3(0.0, 0.28, -1.25), Vector3(0.20, 0.16, 0.35), Color(0.44, 0.28, 0.16))
+	_add_box_prim(st_boat, Vector3(0.0, 0.28, 1.25), Vector3(0.22, 0.16, 0.32), Color(0.44, 0.28, 0.16))
+	_add_box_prim(st_boat, Vector3(0.0, 0.36, 0.15), Vector3(0.36, 0.18, 0.52), Color(0.84, 0.74, 0.54))
+	# Lateen mast & triangular linen sail
+	_add_box_prim(st_boat, Vector3(0.0, 1.18, 0.05), Vector3(0.04, 0.96, 0.04), wood_c)
+	st_boat.set_color(Color(0.95, 0.90, 0.78)); st_boat.add_vertex(Vector3(0.02, 0.56, 0.05)); st_boat.add_vertex(Vector3(0.02, 2.02, 0.05)); st_boat.add_vertex(Vector3(0.02, 0.95, 1.18))
+	st_boat.generate_normals()
+	var boat_m := st_boat.commit()
+	if boat_m != null:
+		var bmat := StandardMaterial3D.new()
+		bmat.vertex_color_use_as_albedo = true
+		bmat.roughness = 0.86
+		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		boat_m.surface_set_material(0, bmat)
+
+	var stall_xfs: Array[Transform3D] = []
+	var jar_xfs: Array[Transform3D] = []
+	var braz_xfs: Array[Transform3D] = []
+	var boat_xfs: Array[Transform3D] = []
+
+	var market_hubs: Array[Vector2] = [
+		Vector2(-5.5, 10.5) * GEO_SCALE,
+		Vector2(12.2, 2.2) * GEO_SCALE,
+		Vector2(-11.0, -7.2) * GEO_SCALE,
+		Vector2(-15.2, 9.2) * GEO_SCALE,
+		Vector2(-24.0, -10.5) * GEO_SCALE,
+		Vector2(14.5, 12.6) * GEO_SCALE,
+	]
+	for hub: Vector2 in market_hubs:
+		for si in range(5):
+			var a := float(si) * TAU / 5.0 + rng.randf_range(-0.2, 0.2)
+			var r := rng.randf_range(3.2, 5.6)
+			var px := hub.x + cos(a) * r
+			var pz := hub.y + sin(a) * r
+			var hy := sample_height(px, pz, pts)
+			if hy > 0.10:
+				var sc := rng.randf_range(0.82, 1.08)
+				stall_xfs.append(Transform3D(Basis().rotated(Vector3.UP, a + PI * 0.5).scaled(Vector3.ONE * sc), Vector3(px, hy - 0.04, pz)))
+				jar_xfs.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), Vector3(px + cos(a + 0.4) * 1.3, hy - 0.03, pz + sin(a + 0.4) * 1.3)))
+
+	# Add grain amphorae & glowing braziers around curated courtyards, palaces, temples, and encounter sites
+	var civic_hubs: Array[Vector2] = [
+		Vector2(2.6, -2.6) * GEO_SCALE,
+		Vector2(0.5, 9.8) * GEO_SCALE,
+		Vector2(-1.8, 3.8) * GEO_SCALE,
+		Vector2(-18.5, 1.5) * GEO_SCALE,
+		Vector2(15.5, -14.5) * GEO_SCALE,
+		Vector2(6.5, 10.2) * GEO_SCALE,
+		Vector2(28.0, -5.2) * GEO_SCALE,
+		Vector2(39.0, -3.5) * GEO_SCALE,
+	]
+	for c_hub: Vector2 in civic_hubs:
+		for bi in range(4):
+			var a := float(bi) * TAU / 4.0 + 0.4
+			var px := c_hub.x + cos(a) * 3.8
+			var pz := c_hub.y + sin(a) * 3.8
+			var hy := sample_height(px, pz, pts)
+			if hy > 0.12:
+				braz_xfs.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.95, 1.20)), Vector3(px, hy - 0.03, pz)))
+				jar_xfs.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU), Vector3(px + 1.1, hy - 0.03, pz - 0.8)))
+
+	# Frame key encounter plazas (like Sundial Courtyard / Abu Simbel / Thebes) with subtle perimeter braziers
+	for pt in pts:
+		for bi in range(2):
+			var a := float(bi) * PI + 0.6
+			var px := pt.x + cos(a) * 3.5
+			var pz := pt.z + sin(a) * 3.5
+			var hy := sample_height(px, pz, pts)
+			if hy > 0.10:
+				braz_xfs.append(Transform3D(Basis(), Vector3(px, hy - 0.03, pz)))
+
+	# Moored wooden Nile felucca river boats near River Ports & Delta bends
+	var river_z_slots: Array[float] = [-54.0, -44.0, -28.0, -14.0, 4.0, 18.0, 32.0, 46.0, 56.0]
+	var river_sides: Array[float] = [-1.0, 1.0]
+	for rz: float in river_z_slots:
+		var nx := nile_center_x(rz)
+		var hw := nile_half_width(rz)
+		for side: float in river_sides:
+			if rng.randf() < 0.35:
+				continue
+			var bx := nx + side * (hw - 1.35)
+			var bz := rz + rng.randf_range(-2.5, 2.5)
+			var sc := rng.randf_range(0.92, 1.25)
+			boat_xfs.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(-0.35, 0.35) + (0.0 if side > 0.0 else PI)).scaled(Vector3.ONE * sc), Vector3(bx, -0.02, bz)))
+
+	_spawn_lod_multimesh(era_root, "EgyptMarketStalls_MM", stall_m, stall_xfs, 0.0, 220.0)
+	_spawn_lod_multimesh(era_root, "EgyptCivicGoods_MM", jar_m, jar_xfs, 0.0, 190.0)
+	_spawn_lod_multimesh(era_root, "EgyptCourtyardBraziers_MM", braz_m, braz_xfs, 0.0, 220.0)
+	_spawn_lod_multimesh(era_root, "EgyptNileBoats_MM", boat_m, boat_xfs, 0.0, 260.0)

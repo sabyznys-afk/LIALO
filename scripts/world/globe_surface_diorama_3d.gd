@@ -38,7 +38,7 @@ const BLENDER_CLOUD_PATHS: Array[String] = [
 
 const LANDMARK_SPECS: Array[Dictionary] = [
 	# Ancient Egypt: Hero Great Pyramid built procedurally in _build_egypt_orbital_dunes_and_oases(); Karnak & Alexandria placed cleanly along the Nile
-	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 23.45, "lon": 32.85, "h": 0.34, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt", "sink": 0.03},
+	{"path": DIORAMA_DIR + "globe_landmark_karnak_temple.glb", "lat": 25.40, "lon": 32.55, "h": 0.28, "yaw": -15.0, "tint": Color(0.98, 0.90, 0.74), "style": "limestone_egypt", "sink": 0.04},
 	{"path": DIORAMA_DIR + "globe_landmark_alexandria_lighthouse.glb", "lat": 31.20, "lon": 29.85, "h": 0.44, "yaw": 10.0, "tint": Color(0.98, 0.92, 0.78), "style": "limestone_egypt", "sink": 0.03},
 	# Italy, Rome & Greece (strictly inland, compact proportions matching Italian peninsula)
 	{"path": DIORAMA_DIR + "globe_landmark_colosseum.glb", "lat": 41.90, "lon": 12.55, "h": 0.40, "yaw": 15.0, "tint": Color(0.95, 0.89, 0.80), "style": "terracotta", "sink": 0.03},
@@ -801,11 +801,11 @@ func _build_egypt_orbital_dunes_and_oases() -> void:
 	# 1) ONE monumental sculpted 4-sided Great Pyramid of Khufu on eastern Giza plateau (no boxy plinth overlap)
 	var pyr_node := Node3D.new()
 	pyr_node.name = "EgyptHeroGreatPyramid3D"
-	var hw := 0.86
-	var h_apex := 1.16
+	var hw := 0.48
+	var h_apex := 0.66
 	var cap_y := h_apex * 0.82
 	var hw_cap := hw * (1.0 - 0.82)
-	var skirt_y := -0.18
+	var skirt_y := -0.14
 	var corners := [
 		Vector3(-hw, 0.0, -hw),
 		Vector3(hw, 0.0, -hw),
@@ -874,8 +874,8 @@ func _build_egypt_orbital_dunes_and_oases() -> void:
 		cap_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		pyr_node.add_child(cap_mi)
 
-	var pyr_alt := maxf(0.06, _sample_terrain_altitude(28.35, 31.90))
-	pyr_node.transform = _place_on_globe(28.35, 31.90, pyr_alt - 0.05, Vector3.ONE, -14.0)
+	var pyr_alt := maxf(0.06, _sample_terrain_altitude(26.90, 28.05))
+	pyr_node.transform = _place_on_globe(26.90, 28.05, pyr_alt - 0.045, Vector3.ONE, -14.0)
 	if is_instance_valid(_landmarks_root):
 		_landmarks_root.add_child(pyr_node)
 		_landmark_count += 1
@@ -895,38 +895,35 @@ func _build_egypt_orbital_dunes_and_oases() -> void:
 				var u0 := float(iu) / float(u_steps) - 0.5
 				var u1 := float(iu + 1) / float(u_steps) - 0.5
 				var eval_pt := func(u: float, v: float) -> Vector3:
-					var px := u * 1.5
-					var pz := v * 1.5
+					var px := u * 1.45
+					var pz := v * 1.45
 					var h_d := 0.0
-					var env := clampf((1.0 - absf(u * 2.0)) * (1.0 - absf(v * 2.0)), 0.0, 1.0)
+					var edge_fade := sin((u + 0.5) * PI) * sin((v + 0.5) * PI)
 					if variant == 0:
-						# Sweeping crescent barchan dune with horn curvature
-						pz = v * 1.65
-						px = u * 1.35 + (v * v) * 0.92
-						var ub := clampf((u + 0.5) * 1.18, 0.0, 1.0)
-						h_d = pow(sin(ub * PI), 0.62) * (1.0 - v * v * 2.9) * 0.25
+						pz = v * 1.55
+						px = u * 1.35 + (v * v) * 0.65
+						var ub := clampf((u + 0.5) * 1.15, 0.0, 1.0)
+						h_d = pow(sin(ub * PI), 0.75) * 0.16
 					elif variant == 1:
-						# Sinuous S-shaped longitudinal seif ridge
-						pz = v * 1.85
-						px = u * 1.15 + sin(v * 5.2) * 0.28
-						var ridge := maxf(0.0, 1.0 - absf(u * 2.6))
-						h_d = pow(ridge, 0.72) * (0.86 + 0.18 * cos(v * 7.0)) * 0.22
+						pz = v * 1.65
+						px = u * 1.25 + sin(v * 5.0) * 0.22
+						var ridge := maxf(0.0, 1.0 - absf(u * 2.2))
+						h_d = pow(ridge, 0.80) * (0.85 + 0.15 * cos(v * 6.0)) * 0.15
 					elif variant == 2:
-						# Broad 3-arm star / erg dome dune
 						var ang := atan2(v, u)
 						var rad := sqrt(u * u + v * v) * 2.0
-						var arms := 0.68 + 0.32 * cos(ang * 3.0 + 0.4)
-						h_d = maxf(0.0, (1.0 - rad / (0.85 * arms + 0.15))) * 0.28
-						px = u * 1.65
-						pz = v * 1.65
+						var arms := 0.75 + 0.25 * cos(ang * 3.0 + 0.4)
+						h_d = maxf(0.0, (1.0 - rad / (0.88 * arms + 0.12))) * 0.17
+						px = u * 1.50
+						pz = v * 1.50
 					else:
-						# Twin parallel staggered asymmetric erg ridges
-						pz = v * 1.60
-						px = u * 1.60 + v * 0.22
-						var r1 := exp(-pow((u + 0.20) * 5.0, 2.0)) * 0.23
-						var r2 := exp(-pow((u - 0.22) * 5.4, 2.0)) * 0.17
-						h_d = (r1 + r2) * (1.0 - v * v * 2.6)
-					return Vector3(px, maxf(-0.04, h_d * sqrt(env) - 0.025), pz)
+						pz = v * 1.50
+						px = u * 1.50 + v * 0.18
+						var r1 := exp(-pow((u + 0.18) * 4.5, 2.0)) * 0.15
+						var r2 := exp(-pow((u - 0.20) * 4.8, 2.0)) * 0.12
+						h_d = (r1 + r2)
+					var y_fin := lerpf(-0.075, h_d * edge_fade + 0.02, smoothstep(0.0, 0.35, edge_fade))
+					return Vector3(px, y_fin, pz)
 				var p00: Vector3 = eval_pt.call(u0, v0)
 				var p10: Vector3 = eval_pt.call(u1, v0)
 				var p01: Vector3 = eval_pt.call(u0, v1)
@@ -945,20 +942,18 @@ func _build_egypt_orbital_dunes_and_oases() -> void:
 
 	var dune_clusters := {
 		0: [
-			{"lat": 26.8, "lon": 23.0, "sc": Vector3(1.30, 0.92, 1.38), "yaw": 24.0, "col": Color(1.0, 0.94, 0.80)},
-			{"lat": 24.1, "lon": 24.6, "sc": Vector3(1.12, 0.85, 1.25), "yaw": 48.0, "col": Color(0.95, 0.88, 0.72)},
+			{"lat": 27.1, "lon": 21.8, "sc": Vector3(0.95, 0.80, 0.98), "yaw": 24.0, "col": Color(1.0, 0.94, 0.80)},
+			{"lat": 23.6, "lon": 24.8, "sc": Vector3(0.88, 0.78, 0.92), "yaw": 48.0, "col": Color(0.95, 0.88, 0.72)},
 		],
 		1: [
-			{"lat": 28.1, "lon": 24.8, "sc": Vector3(1.22, 0.90, 1.45), "yaw": -18.0, "col": Color(0.98, 0.90, 0.74)},
-			{"lat": 25.0, "lon": 26.8, "sc": Vector3(1.08, 0.82, 1.30), "yaw": 62.0, "col": Color(0.94, 0.86, 0.68)},
+			{"lat": 28.4, "lon": 24.6, "sc": Vector3(0.92, 0.76, 1.02), "yaw": -18.0, "col": Color(0.98, 0.90, 0.74)},
+			{"lat": 25.0, "lon": 26.2, "sc": Vector3(0.86, 0.74, 0.96), "yaw": 62.0, "col": Color(0.94, 0.86, 0.68)},
 		],
 		2: [
-			{"lat": 25.6, "lon": 23.4, "sc": Vector3(1.32, 0.96, 1.26), "yaw": 12.0, "col": Color(0.99, 0.91, 0.76)},
-			{"lat": 23.6, "lon": 26.2, "sc": Vector3(1.06, 0.80, 1.18), "yaw": 95.0, "col": Color(0.92, 0.84, 0.68)},
+			{"lat": 25.2, "lon": 22.8, "sc": Vector3(0.96, 0.82, 0.94), "yaw": 12.0, "col": Color(0.99, 0.91, 0.76)},
 		],
 		3: [
-			{"lat": 27.6, "lon": 26.4, "sc": Vector3(1.18, 0.88, 1.28), "yaw": 34.0, "col": Color(0.97, 0.91, 0.78)},
-			{"lat": 26.1, "lon": 25.2, "sc": Vector3(1.24, 0.92, 1.16), "yaw": -32.0, "col": Color(0.93, 0.86, 0.70)},
+			{"lat": 27.2, "lon": 25.4, "sc": Vector3(0.90, 0.76, 0.95), "yaw": 34.0, "col": Color(0.97, 0.91, 0.78)},
 		],
 	}
 	for v_id in dune_clusters.keys():
@@ -970,7 +965,7 @@ func _build_egypt_orbital_dunes_and_oases() -> void:
 		var dcols: Array[Color] = []
 		for ds in specs:
 			var t_alt := maxf(0.06, _sample_terrain_altitude(float(ds["lat"]), float(ds["lon"])))
-			dxfs.append(_place_on_globe(float(ds["lat"]), float(ds["lon"]), t_alt - 0.03, ds["sc"] as Vector3, float(ds["yaw"])))
+			dxfs.append(_place_on_globe(float(ds["lat"]), float(ds["lon"]), t_alt - 0.052, ds["sc"] as Vector3, float(ds["yaw"])))
 			dcols.append(ds["col"] as Color)
 		_populate_multimesh_group("EgyptOrbitalDunes_V%d_MM" % int(v_id), dm, dxfs, dcols)
 
@@ -1125,9 +1120,9 @@ func _build_3d_cloud_puffs() -> void:
 						"alt": core_alt,
 						"w": core_w,
 						"yaw": cld_rng.randf_range(0.0, 360.0),
-						"sx": cld_rng.randf_range(0.82, 1.85),
-						"sy": cld_rng.randf_range(0.58, 1.38),
-						"sz": cld_rng.randf_range(0.48, 0.92),
+						"sx": cld_rng.randf_range(1.30, 2.55),
+						"sy": cld_rng.randf_range(0.80, 1.55),
+						"sz": cld_rng.randf_range(0.95, 1.55),
 						"tilt": cld_rng.randf_range(-8.0, 8.0),
 					})
 					# Add 1-2 ragged satellite wisps around each core so clouds form organic irregular banks
@@ -1142,9 +1137,9 @@ func _build_3d_cloud_puffs() -> void:
 								"alt": core_alt + cld_rng.randf_range(-0.18, 0.22),
 								"w": core_w * cld_rng.randf_range(0.48, 0.84),
 								"yaw": cld_rng.randf_range(0.0, 360.0),
-								"sx": cld_rng.randf_range(0.72, 1.95),
-								"sy": cld_rng.randf_range(0.55, 1.30),
-								"sz": cld_rng.randf_range(0.42, 0.84),
+								"sx": cld_rng.randf_range(1.10, 2.60),
+								"sy": cld_rng.randf_range(0.75, 1.45),
+								"sz": cld_rng.randf_range(0.85, 1.40),
 								"tilt": cld_rng.randf_range(-9.0, 9.0),
 							})
 					break

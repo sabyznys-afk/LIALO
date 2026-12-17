@@ -1,10 +1,10 @@
 # Graph Report - downpour-godot  (2026-12-17)
 
 ## Corpus Check
-- 280 files · ~672,965 words
+- 280 files · ~673,402 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2933 file(s) not represented in the graph (top: .import 2053, .uid 291, .glb 257)
-- WARNING: 2933 of 5139 files seen (57%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 2937 file(s) not represented in the graph (top: .import 2055, .uid 292, .glb 257)
+- WARNING: 2937 of 5152 files seen (57%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 3339 nodes · 9785 edges · 150 communities (135 shown, 15 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2af8930c`
+- Built from commit: `753107f3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -743,13 +743,13 @@ Nodes (6): build(), _is_outer_parchment(), build_crack_mask(), trace_branch(), e
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `parse_seals()` connect `build_critics_press_kit.py` to `TO-DO-LIST.md`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **What connects `Autoload: GameEvents`, `Autoload: GameAudio` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PowerCardVfxShowcase` be split into smaller, more focused modules?**
   _Cohesion score 0.02188091731537976 - nodes in this community are weakly interconnected._
 - **Why does `🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo)` connect `TO-DO-LIST.md` to `build_critics_press_kit.py`?**
-  _High betweenness centrality (0.099) - this node is a cross-community bridge._
+  _High betweenness centrality (0.104) - this node is a cross-community bridge._
 - **Should `relic_mesh_factory.gd` be split into smaller, more focused modules?**
   _Cohesion score 0.051418439716312055 - nodes in this community are weakly interconnected._
 - **Why does `LIALO v0.4.3 — Visual Style Bible & Art Direction Master` connect `suits/index.md` to `TO-DO-LIST.md`?**

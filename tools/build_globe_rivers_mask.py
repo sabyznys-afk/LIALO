@@ -92,28 +92,30 @@ def main() -> None:
     d_fx = ImageDraw.Draw(flow_x_img)
     d_fy = ImageDraw.Draw(flow_y_img)
 
-    major_names = (
-        "Nile", "Amazon", "Danube", "Rhine", "Euphrates", "Tigris",
-        "Mississippi", "Missouri", "Congo", "Niger", "Indus", "Ganges",
-        "Yangtze", "Yellow", "Volga", "Dnieper", "Donau", "Rhein", "Loire", "Elbe",
+    famous_rivers = (
+        "Nile", "White Nile", "Blue Nile", "Congo", "Niger", "Zambezi",
+        "Danube", "Donau", "Rhine", "Rhein", "Volga", "Elbe", "Loire", "Dnieper",
+        "Euphrates", "Tigris", "Indus", "Ganges", "Yangtze", "Yellow",
+        "Amazon", "Mississippi", "Missouri",
     )
 
     drawn_segments = 0
     for feat in rivers_geo.get("features", []):
         props = feat.get("properties") or {}
-        sr = int(props.get("scalerank", 6) or 6)
-        if sr > 7:
+        rname = str(props.get("name") or "").strip()
+        if not rname:
             continue
-        rname = str(props.get("name") or "")
-        is_major = any(m.lower() in rname.lower() for m in major_names) or sr <= 3
-        if sr <= 1 or "Nile" in rname or "Amazon" in rname:
+        rlow = rname.lower()
+        is_famous = any(m.lower() in rlow for m in famous_rivers)
+        if not is_famous:
+            continue
+        sr = int(props.get("scalerank", 6) or 6)
+        if sr <= 1 or "nile" in rlow or "amazon" in rlow:
             w_core = 6
-        elif is_major:
-            w_core = 4
-        elif sr <= 5:
-            w_core = 3
+        elif sr <= 4:
+            w_core = 5
         else:
-            w_core = 2
+            w_core = 4
         w_valley = w_core + 12
 
         geom = feat.get("geometry") or {}

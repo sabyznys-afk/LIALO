@@ -152,10 +152,10 @@ void fragment() {
 	float crest_boost = smoothstep(1.4, 4.4, v_world_pos.y) * w_dun * 0.035;
 	col *= (1.0 + crest_boost);
 
-	// Restrained Woodcut Renaissance cross-hatching on steep sandstone cliffs
+	// Restrained Woodcut Renaissance cross-hatching on steep sandstone cliffs (distance-faded to prevent zoom aliasing)
 	float hatch_a = abs(sin((v_world_pos.x + v_world_pos.z) * 3.8 + v_world_pos.y * 4.6));
 	float hatch_b = abs(sin((v_world_pos.x - v_world_pos.z) * 3.8 - v_world_pos.y * 4.6));
-	float cliff_ink = smoothstep(0.88, 0.99, max(hatch_a, hatch_b)) * smoothstep(0.42, 0.78, slope) * woodcut_ink;
+	float cliff_ink = smoothstep(0.88, 0.99, max(hatch_a, hatch_b)) * smoothstep(0.42, 0.78, slope) * woodcut_ink * mix(0.20, 1.0, closeup_w);
 	col = mix(col, vec3(0.10, 0.065, 0.04), cliff_ink);
 
 	// Subtle moist shoreline tint along Nile & Oasis water edges
@@ -164,7 +164,8 @@ void fragment() {
 
 	ALBEDO = col;
 	NORMAL_MAP = clamp(nrm, vec3(0.0), vec3(1.0));
-	NORMAL_MAP_DEPTH = normal_depth * mix(0.62, 1.05, closeup_w);
-	ROUGHNESS = mix(0.96, 0.42, clamp(w_river_wet * 0.65 + bank_damp * 0.55, 0.0, 1.0));
+	NORMAL_MAP_DEPTH = normal_depth * mix(0.45, 0.95, closeup_w);
+	ROUGHNESS = mix(0.96, 0.48, clamp(w_river_wet * 0.65 + bank_damp * 0.55, 0.0, 1.0));
+	SPECULAR = mix(0.06, 0.35, clamp(w_river_wet * 0.65 + bank_damp * 0.55, 0.0, 1.0));
 	METALLIC = 0.0;
 }

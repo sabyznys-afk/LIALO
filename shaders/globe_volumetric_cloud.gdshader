@@ -75,11 +75,11 @@ void fragment() {
 	float tuft = clamp(billow_hi * 0.65 + billow_fine * 0.35, 0.0, 1.0);
 
 	// Perturb normal for rich 3D puff relief
-	vec3 n_pert = normalize(n_surf + vec3(billow_hi - 0.5, billow_fine - 0.5, billow_hi - 0.5) * 0.55);
+	vec3 n_pert = normalize(n_surf + vec3(billow_hi - 0.5, billow_fine - 0.5, billow_hi - 0.5) * 0.95);
 
 	// Wrap-diffuse sunlight + globe-up skylight + cool slate cumulus underside
 	float ndotl = dot(n_pert, s_dir);
-	float sun_wrap = smoothstep(-0.35, 0.82, ndotl);
+	float sun_wrap = smoothstep(-0.15, 0.70, ndotl);
 	float sky_top = smoothstep(-0.25, 0.85, dot(n_pert, sphere_up));
 	float day_mask = smoothstep(-0.28, 0.48, dot(sphere_up, s_dir));
 
@@ -96,9 +96,9 @@ void fragment() {
 	// Soft Fresnel edge feathering + ragged FBM silhouette erosion (breaks oval outlines)
 	float ndotv = clamp(abs(dot(NORMAL, v_dir)), 0.0, 1.0);
 	float edge_feather = pow(ndotv, 1.25);
-	float alpha_tuft = smoothstep(0.28, 0.82, tuft * 0.82 + 0.24 * edge_feather);
-	float dist_boost = mix(0.84, 0.96, smoothstep(1.5, 6.0, cam_altitude));
+	float alpha_tuft = smoothstep(0.40, 0.64, tuft * 0.86 + 0.20 * edge_feather);
+	float dist_boost = mix(0.90, 0.98, smoothstep(1.5, 6.0, cam_altitude));
 
 	ALBEDO = clamp(base_c, vec3(0.0), vec3(1.0));
-	ALPHA = clamp(edge_feather * alpha_tuft * cloud_density * dist_boost, 0.0, 0.94);
+	ALPHA = clamp(edge_feather * alpha_tuft * cloud_density * dist_boost, 0.0, 0.97);
 }
