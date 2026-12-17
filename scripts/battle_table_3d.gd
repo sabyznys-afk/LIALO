@@ -1932,7 +1932,7 @@ func _setup_3d_table_and_props() -> void:
 
 	# 3D Stojan pre aktívne Relikvie po ľavom okraji stola + Kúpené 3D predmety z obchodu vpravo
 	table_relic_rack_root = Node3D.new()
-	table_relic_rack_root.position = Vector3(0.0, 0.816, 0.0)
+	table_relic_rack_root.position = Vector3(0.0, 0.815, 0.0)
 	add_child(table_relic_rack_root)
 
 	purchased_table_items_root = Node3D.new()
@@ -1941,7 +1941,7 @@ func _setup_3d_table_and_props() -> void:
 
 	# [v0.5.3 B1] Zone 5 Pot Chips & Zone 3 Draw Deck cleanly outside Astrolabe & Tray
 	table_pot_chips_root = Node3D.new()
-	table_pot_chips_root.position = Vector3(0.56, 0.816, -0.22)
+	table_pot_chips_root.position = Vector3(0.56, 0.815, -0.22)
 	add_child(table_pot_chips_root)
 	for st_i in range(3):
 		var col_chip := Color(0.64, 0.50, 0.22) if st_i % 2 == 0 else Color(0.48, 0.15, 0.13)
@@ -2031,7 +2031,7 @@ func _setup_3d_table_and_props() -> void:
 	# Opponent Tabletop Items (symmetrical Buckshot item display on far side of table)
 	opp_table_items_root = Node3D.new()
 	opp_table_items_root.name = "OppTableItemsRoot"
-	opp_table_items_root.position = Vector3(0.0, 0.816, 0.0)
+	opp_table_items_root.position = Vector3(0.0, 0.815, 0.0)
 	add_child(opp_table_items_root)
 
 	opp_phial_node = Node3D.new()
@@ -2102,7 +2102,7 @@ func _setup_3d_table_and_props() -> void:
 
 	# [v0.5.3 B1] Zone 1 Discard Pile centered at (0, 0) inside Astrolabe
 	discard_pile_root = Node3D.new()
-	discard_pile_root.position = Vector3(0.0, 0.816, 0.0)
+	discard_pile_root.position = Vector3(0.0, 0.815, 0.0)
 	discard_pile_root.scale = Vector3(1.38, 1.38, 1.38)
 	discard_pile_root.set_meta("base_pos", discard_pile_root.position)
 	discard_pile_root.set_meta("base_scale", discard_pile_root.scale)
@@ -2589,9 +2589,11 @@ func _step_opponent_presentation(delta: float, t: float, is_nervous: bool) -> vo
 		var sway_mult := presenter.get_shader_sway_mult()
 		for m25d in opp_25d_mats:
 			if is_instance_valid(m25d) and m25d.shader != CharacterRenaissanceRig.RENAISSANCE_SHADER:
-				var role_i := int(m25d.get_shader_parameter("layer_role"))
-				var base_sw := 0.011 if role_i == 0 else (0.008 if role_i == 1 else 0.014)
-				m25d.set_shader_parameter("sway_amp", base_sw * sway_mult)
+				var lr: Variant = m25d.get_shader_parameter("layer_role")
+				if lr != null:
+					var role_i := int(lr)
+					var base_sw := 0.011 if role_i == 0 else (0.008 if role_i == 1 else 0.014)
+					m25d.set_shader_parameter("sway_amp", base_sw * sway_mult)
 
 
 func _flash_opp_hit(peak: float) -> void:
@@ -3394,19 +3396,31 @@ func _build_suit_astrolabe_and_rim() -> void:
 			relic_tray.add_child(r_stud)
 	MeshBatchHelper.merge_static_meshes(relic_tray, false)
 
-	# --- [v0.5.3 B1] Zone 4 Brass & Oak Front Relic Rail Dock ---
+	# --- Precision Inlaid Brass & Walnut Relic Sockets aligned exactly to Zone 4 arc slots ---
 	var relic_rail := Node3D.new()
 	relic_rail.name = "Zone4RelicRail"
-	relic_rail.position = Vector3(0.0, 0.814, 0.0)
+	relic_rail.position = Vector3(0.0, 0.815, 0.0)
 	add_child(relic_rail)
-	for side_s in [-1.0, 1.0]:
-		var rail_seg := MeshInstance3D.new()
-		var rbm := BoxMesh.new(); rbm.size = Vector3(0.42, 0.010, 0.12)
-		rail_seg.mesh = rbm
-		rail_seg.material_override = tray_wood
-		rail_seg.position = Vector3(side_s * 0.68, 0.004, 0.42)
-		rail_seg.rotation_degrees.y = -side_s * 18.0
-		relic_rail.add_child(rail_seg)
+	var socket_positions: Array[Vector3] = [
+		Vector3(-0.46, 0.0, 0.48), Vector3(-0.64, 0.0, 0.44), Vector3(-0.82, 0.0, 0.36),
+		Vector3(0.46, 0.0, 0.48),  Vector3(0.64, 0.0, 0.44),  Vector3(0.82, 0.0, 0.36),
+	]
+	for sp in socket_positions:
+		var coaster := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.068; cm.bottom_radius = 0.074; cm.height = 0.006; cm.radial_segments = 24
+		coaster.mesh = cm
+		coaster.material_override = tray_wood
+		coaster.position = sp + Vector3(0.0, 0.003, 0.0)
+		coaster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		relic_rail.add_child(coaster)
+		var rim_ring := MeshInstance3D.new()
+		var rm := TorusMesh.new(); rm.inner_radius = 0.060; rm.outer_radius = 0.069; rm.rings = 24; rm.ring_segments = 8
+		rim_ring.mesh = rm
+		rim_ring.material_override = dark_brass
+		rim_ring.position = sp + Vector3(0.0, 0.0055, 0.0)
+		rim_ring.scale = Vector3(1.0, 0.30, 1.0)
+		rim_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		relic_rail.add_child(rim_ring)
 	MeshBatchHelper.merge_static_meshes(relic_rail, false)
 
 func _trigger_suit_pulse(power: float = 1.0) -> void:
@@ -7384,7 +7398,8 @@ func _build_detailed_tutorial_ghost() -> void:
 		if ch != tutorial_ghost_light and ch != tutorial_ghost_speech_3d:
 			ch.queue_free()
 
-	var p25d := _spawn_25d_multi_puppet(tutorial_ghost_3d, "theodoric", Color(0.28, 0.84, 0.92), false, theodoric_25d_mats, 1.75)
+	var use_25d_override := (OS.get_environment("LIALO_USE_25D_PUPPETS") == "1")
+	var p25d: Dictionary = _spawn_25d_multi_puppet(tutorial_ghost_3d, "theodoric", Color(0.28, 0.84, 0.92), false, theodoric_25d_mats, 1.75) if use_25d_override else {}
 	if not p25d.is_empty():
 		var rig_25d := p25d["root"] as Node3D
 		rig_25d.name = "Theodoric25DRig"
@@ -7868,8 +7883,8 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 	else:
 		rim_col = prof.get("rim", rim_col)
 
-	opp_key_light.light_color = Color(0.84, 0.95, 0.98) if char_id == "theodoric" else Color(1.0, 0.92, 0.82)
-	opp_key_light.light_energy = 0.22 if char_id == "theodoric" else (0.30 if is_boss else 0.26)
+	opp_key_light.light_color = Color(0.82, 0.92, 0.96) if char_id == "theodoric" else Color(1.0, 0.84, 0.64)
+	opp_key_light.light_energy = 0.22 if char_id == "theodoric" else (0.28 if is_boss else 0.24)
 	# Silhouette rim illumination is handled by boss_rim_light behind the opponent to stay <= 8 GL Compatibility single-pass lights.
 	if is_instance_valid(boss_rim_light):
 		boss_rim_light.light_color = rim_col
@@ -7901,8 +7916,9 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 				if not opp_25d_mats.is_empty():
 					theodoric_25d_mat = opp_25d_mats[0]
 
-	# Unified 4-layer Hand-Inked 2.5D Puppet for Theodoric & all 20 Campaign Opponents
-	var p25d: Dictionary = {} if renaissance_loaded else _spawn_25d_multi_puppet(opp_silhouette_root, char_id, rim_col, is_boss, opp_25d_mats, 1.75 if is_boss else 1.45)
+	# Default to True-3D low-poly/sculpted character GLB rigs (opt back to 2.5D PNG cutouts only via LIALO_USE_25D_PUPPETS=1)
+	var use_25d_opp := (OS.get_environment("LIALO_USE_25D_PUPPETS") == "1")
+	var p25d: Dictionary = {} if (renaissance_loaded or not use_25d_opp) else _spawn_25d_multi_puppet(opp_silhouette_root, char_id, rim_col, is_boss, opp_25d_mats, 1.75 if is_boss else 1.45)
 	if renaissance_loaded:
 		pass
 	elif not p25d.is_empty():

@@ -1266,7 +1266,7 @@ func _trigger_station(key: String) -> void:
 			emit_signal("option_changed", "language", next_lang)
 		"fullscreen":
 			_animate_stamp_press(key)
-			var next_fs := not bool(_opts.get("fullscreen", true))
+			var next_fs := not bool(_opts.get("fullscreen", false))
 			emit_signal("option_changed", "fullscreen", next_fs)
 		"visual_mode":
 			emit_signal("option_changed", "visual_mode", 3)
@@ -1395,7 +1395,7 @@ func _refresh_all_visuals() -> void:
 	var vm := 3
 	apply_shadow_quality(int(_opts.get("shadow_quality", 2)))
 	var hfx := bool(_opts.get("high_fx", true))
-	var fs := bool(_opts.get("fullscreen", true))
+	var fs := bool(_opts.get("fullscreen", false))
 	var diff_id := str(_profile.get("campaign_difficulty", "traveler"))
 	var gp := str(_opts.get("game_pace", "relaxed"))
 	var sens := float(_opts.get("cam_sensitivity", 1.0))

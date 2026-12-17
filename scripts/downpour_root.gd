@@ -371,7 +371,7 @@ const PeddlerStall3DScript = preload("res://scripts/ui/peddler_stall_3d.gd")
 const MOUNTAIN_SHADER := preload("res://shaders/mountain_toon.gdshader")
 const MAP_PARCHMENT_SHADER := preload("res://shaders/map_parchment.gdshader")
 const LOBBY_SUN_SHADER := preload("res://shaders/lobby_sun.gdshader")
-const LOBBY_TAVERN_BG_SHADER := preload("res://shaders/lobby_tavern_bg.gdshader")
+const LOBBY_ABSTRACT_BG_SHADER := preload("res://shaders/lobby_abstract_bg.gdshader")
 const INK_STORM_SHADER := preload("res://shaders/ink_storm_cloud.gdshader")
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_UI_PATH := "res://assets/fonts/LialoBody.ttf"
@@ -1363,8 +1363,24 @@ func _ready() -> void:
 	audio_muted = bool(game_options.get("muted", false))
 	if map_woodcut_mat:
 		map_woodcut_mat.set_shader_parameter("print_mode", 3)
-	if bool(game_options.get("fullscreen", true)) and DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+		DisplayServer.window_set_min_size(Vector2i(1280, 720))
+		if bool(game_options.get("fullscreen", false)):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		else:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			var screen_id := DisplayServer.window_get_current_screen()
+			var usable := DisplayServer.screen_get_usable_rect(screen_id)
+			var target_w := mini(1600, usable.size.x - 40) if usable.size.x > 0 else 1600
+			var target_h := int(round(float(target_w) * 9.0 / 16.0))
+			if usable.size.y > 0 and target_h > usable.size.y - 60:
+				target_h = usable.size.y - 60
+				target_w = int(round(float(target_h) * 16.0 / 9.0))
+			target_w = maxi(1280, target_w)
+			target_h = maxi(720, target_h)
+			DisplayServer.window_set_size(Vector2i(target_w, target_h))
+			if usable.size.x > 0 and usable.size.y > 0:
+				DisplayServer.window_set_position(usable.position + (usable.size - Vector2i(target_w, target_h)) / 2)
 	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
 		var win := get_window()
 		if win:
@@ -3159,41 +3175,35 @@ func _build_main_menu() -> void:
 	menu_control.theme = game_theme
 	ui_layer.add_child(menu_control)
 
-	# Živé monochromatické dřevorytové pozadí krčmy (shader + krb, svíčky, jemná paralaxa a viněta)
+	# Abstraktní temné obsidiánovo-zlaté pozadí (žádná krčma ani fyzická scéna — hlavním prvkem jsou létající karty!)
 	lobby_tavern_bg_rect = ColorRect.new()
-	lobby_tavern_bg_rect.name = "LobbyTavernBackdrop"
+	lobby_tavern_bg_rect.name = "LobbyAbstractBackdrop"
 	lobby_tavern_bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lobby_tavern_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lobby_tavern_bg_mat = ShaderMaterial.new()
-	lobby_tavern_bg_mat.shader = LOBBY_TAVERN_BG_SHADER
-	if lobby_handdrawn_tex == null:
-		lobby_handdrawn_tex = Toon.tex("res://assets/ui/lobby_tavern_handdrawn.png")
-	if lobby_handdrawn_tex != null:
-		lobby_tavern_bg_mat.set_shader_parameter("bg_tex", lobby_handdrawn_tex)
-		var bsz := lobby_handdrawn_tex.get_size()
-		lobby_tavern_bg_mat.set_shader_parameter("tex_aspect", float(bsz.x) / maxf(1.0, float(bsz.y)))
-	lobby_tavern_bg_mat.set_shader_parameter("view_aspect", 1.7778)
+	lobby_tavern_bg_mat.shader = LOBBY_ABSTRACT_BG_SHADER
+	lobby_tavern_bg_mat.set_shader_parameter("aspect_ratio", 1.7778)
 	lobby_tavern_bg_mat.set_shader_parameter("intro_prog", 1.0)
 	lobby_tavern_bg_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
 	lobby_tavern_bg_rect.material = lobby_tavern_bg_mat
 	menu_control.add_child(lobby_tavern_bg_rect)
 
-	# Jemný zlatý okrasný rám přes celé pozadí
+	# Jemný zlatý okrasný rám přes celé abstraktní pozadí
 	var bg_canvas := Control.new()
 	bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_canvas.draw.connect(func():
 		var rect := bg_canvas.get_viewport_rect()
 		var inner := Rect2(LOBBY_FRAME_INSET, LOBBY_FRAME_INSET, rect.size.x - LOBBY_FRAME_INSET * 2, rect.size.y - LOBBY_FRAME_INSET * 2)
-		bg_canvas.draw_rect(inner, Color(0.76, 0.58, 0.28, 0.34), false, 2.0)
-		bg_canvas.draw_rect(inner.grow(-5.0), Color(0.58, 0.44, 0.22, 0.16), false, 1.0)
+		bg_canvas.draw_rect(inner, Color(0.76, 0.58, 0.28, 0.30), false, 2.0)
+		bg_canvas.draw_rect(inner.grow(-5.0), Color(0.58, 0.44, 0.22, 0.14), false, 1.0)
 	)
 	menu_control.add_child(bg_canvas)
 
 	lobby_sun_rect = ColorRect.new()
 	lobby_sun_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lobby_sun_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lobby_sun_rect.modulate = Color(1.0, 1.0, 1.0, 0.52)
+	lobby_sun_rect.modulate = Color(1.0, 1.0, 1.0, 0.62)
 	lobby_sun_mat = ShaderMaterial.new()
 	lobby_sun_mat.shader = LOBBY_SUN_SHADER
 	lobby_sun_mat.set_shader_parameter("sun_center_uv", Vector2(0.5, 0.255))
@@ -5433,7 +5443,7 @@ func _draw_lobby_sun_backdrop() -> void:
 
 	var sun_y_uv := lerpf(0.52, 0.255, sun_prog)
 	if is_instance_valid(lobby_tavern_bg_rect) and lobby_tavern_bg_mat:
-		lobby_tavern_bg_mat.set_shader_parameter("view_aspect", w / h)
+		lobby_tavern_bg_mat.set_shader_parameter("aspect_ratio", w / h)
 		lobby_tavern_bg_mat.set_shader_parameter("intro_prog", sun_prog)
 		lobby_tavern_bg_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
 		var m_pos := lobby_sun_canvas.get_viewport().get_mouse_position()

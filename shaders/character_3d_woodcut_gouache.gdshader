@@ -122,17 +122,17 @@ void light() {
 	float hatch_mul = mix(1.0, h_mid, mid_mask);
 	hatch_mul = mix(hatch_mul, h_deep, shadow_mask);
 
-	// Warm gouache shadow -> midtone -> highlight ramp
-	vec3 warm_hi = mix(vec3(0.98, 0.95, 0.90), highlight_tint.rgb, gouache_warmth);
-	vec3 ramp = mix(shadow_tint.rgb, vec3(0.95, 0.91, 0.86), band_mid);
-	ramp = mix(ramp, warm_hi, band_hi);
+	// Warm gouache shadow -> midtone -> highlight ramp calibrated for candlelit tavern chiaroscuro
+	vec3 warm_hi = mix(vec3(0.92, 0.85, 0.74), highlight_tint.rgb, gouache_warmth);
+	vec3 ramp = mix(shadow_tint.rgb * 0.82, vec3(0.76, 0.69, 0.60), band_mid);
+	ramp = mix(ramp, warm_hi, band_hi * 0.85);
 
 	// Interior calligraphic woodcut contour line on grazing curved ridges (nose, brows, cloak folds)
 	float edge_ink = smoothstep(0.32, 0.08, ndotv) * contour_ink_strength * (1.0 - band_hi * 0.45);
 	vec3 lit_surface = ALBEDO * ramp * hatch_mul;
-	lit_surface = mix(lit_surface, ink_color.rgb, clamp(edge_ink * 0.68, 0.0, 0.78));
+	lit_surface = mix(lit_surface, ink_color.rgb, clamp(edge_ink * 0.72, 0.0, 0.82));
 
-	DIFFUSE_LIGHT += lit_surface * LIGHT_COLOR / PI * 1.28;
+	DIFFUSE_LIGHT += lit_surface * LIGHT_COLOR / PI * 0.78;
 
 	// Brushed gouache metal gleam for gold/steel crowns & armor (zero plastic sheen)
 	float eff_metal = clamp(metallic_sheen + midas_gold * 0.60, 0.0, 1.0);

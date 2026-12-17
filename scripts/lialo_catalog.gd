@@ -1699,7 +1699,7 @@ static func get_default_options() -> Dictionary:
 		"mp_freelook_sensitivity": 1.0,
 		"game_pace": "relaxed", # "relaxed" (default), "normal", "fast"
 		"turn_timer_sec": 35, # 0 = No Limit, or 30..60s per turn
-		"fullscreen": true,
+		"fullscreen": false,
 		"reduced_motion": false,
 		"tutorial_auto_advance": false,
 		"tutorial_done": false,
@@ -1812,7 +1812,7 @@ static func load_options() -> Dictionary:
 	var gp := str(cfg.get_value("general", "game_pace", "relaxed"))
 	opts["game_pace"] = gp if (gp in ["relaxed", "normal", "fast"]) else "relaxed"
 	opts["turn_timer_sec"] = normalize_turn_timer(int(cfg.get_value("general", "turn_timer_sec", 35)))
-	opts["fullscreen"] = bool(cfg.get_value("video", "fullscreen", true))
+	opts["fullscreen"] = bool(cfg.get_value("video", "fullscreen", false))
 	opts["reduced_motion"] = bool(cfg.get_value("general", "reduced_motion", false))
 	opts["tutorial_auto_advance"] = bool(cfg.get_value("general", "tutorial_auto_advance", false))
 	opts["large_text_mode"] = bool(cfg.get_value("general", "large_text_mode", false))
@@ -1850,7 +1850,7 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("video", "fps_cap", int(opts.get("fps_cap", 0)))
 	cfg.set_value("video", "camera_shake", bool(opts.get("camera_shake", true)))
 	cfg.set_value("video", "screen_vfx", bool(opts.get("screen_vfx", true)))
-	cfg.set_value("video", "fullscreen", bool(opts.get("fullscreen", true)))
+	cfg.set_value("video", "fullscreen", bool(opts.get("fullscreen", false)))
 	cfg.set_value("controls", "cam_sensitivity", clampf(float(opts.get("cam_sensitivity", 1.0)), 0.4, 2.2))
 	cfg.set_value("controls", "mp_freelook_enabled", bool(opts.get("mp_freelook_enabled", true)))
 	cfg.set_value("controls", "mp_freelook_sensitivity", clampf(float(opts.get("mp_freelook_sensitivity", 1.0)), 0.4, 2.0))
