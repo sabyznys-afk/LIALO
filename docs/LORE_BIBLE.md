@@ -7,6 +7,13 @@
 
 ## 1. Cosmology & Metaphysical Rules of the Ouroboros Tavern
 
+### 1.0 The 2027 Time-Machine Anomaly & Chapter Structure (Master Storyline)
+- **The 2027 Fracture:** In **2027** in the **United States**, an experimental **Time Machine** fails and unleashes a backward spacetime shockwave, scattering "2027 particles" across human history from **~15,000 BC** to the 20th century.
+- **The Player's Condition:** Caught in the blast, the player's personal time is **frozen** (they do not age). In a fractured timeline, **playing cards** is the one thing that still brings joy and keeps them grounded, while one fixed purpose remains in their mind: **fight forward through the eras to America in 2027** and settle the source of the machine.
+- **Era Guardians Rule:** Historical rulers, shamans, captains, and bosses are **guardians of their own era and Seal** (*strážci epochy*). **They do NOT exploit or abuse the time anomalies** — they simply defend their era at the card table, and defeating them under the *Law of Matching Marks* is the only way to advance toward 2027.
+- **Narrative Presentation:** Main story beats are delivered through **anime-style animated cutscenes with spoken voiceover and subtitles** (never wall-of-text exposition).
+- **Chapter Progression (*Battle Cats*-inspired):** **Chapter 1 (*The Shattered Timeline*)** spans **13 eras** across **Act I–III + Finale (USA 2027)**, featuring a **branching Act II** on the 3D globe (Western Ocean Branch: Inca -> Caribbean; Eastern Ocean Branch: Samurai -> Maori/Pacific). Future updates (**Chapter 2, Chapter 3…**) unlock harder timeline loops with new modifiers and rewards.
+
 ### 1.1 The Tavern Outside Time
 The **Ouroboros Tavern** (*Krčma Úroboru*) does not stand on any earthly road. It exists inside an eddy of folded centuries — a rain-lashed timber hall where five hearths burn simultaneously with cedarwood from Karnak, Roman pine, Bohemian oak, driftwood from Tortuga, and coal from 1929 Chicago. Outside its shuttered windows, cold rain falls without ever filling a river. Inside, time is measured only in **deals, vows, and settled debts**.
 
@@ -35,16 +42,32 @@ Every forged deck channels four archetypal vocations practiced by patrons of the
 
 ---
 
-## 2. Complete Canonical Timeline (`1279 BC → Eternal Night`)
+## 2. Complete Canonical Timeline (`15,000 BC → 2027 AD` — Chapter 1: 13 Eras)
 
+### 2.1 Currently Playable Core Eras (`v0.4.x`–`v0.5.x` Baseline)
 | Historical Anchor | Era ID | Key Event in Canon |
 | :--- | :--- | :--- |
-| **~1279–1213 BC** | `antika` | **The Solar Vault of Karnak:** Ramesses II signs the First Ledger Page with the Solar Scribes so his monuments outlast mortality. Scribe **Ptolemos** copies the wrong column of the tax scroll, accidentally indexing his own spectacles into the Eternity Drawer. |
-| **49–44 BC** | `rim` | **The Rubicon Decree:** Julius Caesar stakes the Second Seal upon a deck of acorn-stamped legion tallies. **Senator Marcus Vexillus** notarizes forty-two clauses claiming the Tavern owes Rome back-rent in salt and Florins. |
-| **1357 AD** | `stredovek` | **The Karlštejn Confession:** **King Charles IV** summons **Magister Theodoric**, court painter of Karlštejn Chapel, to illuminate a golden Ledger capable of preserving the Kingdom of Bohemia. When the ink touches vellum, Theodoric discovers the Ledger demands a living keeper — trapping half his own soul inside a brass lantern (**The Lamp of Dawn**) while **Lord Barnabáš of the Golden Goose** attempts to buy the chapel mortgage in cash. |
-| **1718–1720 AD** | `objavy` | **The Storm Accord of Port Royal:** **Anne Bonny**, **Calico Jack**, and **Black Sam** steal the Fourth Seal inside a rum-soaked chart chest. First Mate **Barnacle Bob** nails the Tavern's spare side door onto the hull of a sloop — opening a floating portal directly to the Caribbean dusk. |
-| **1929 AD** | `prohibicia` | **The Midnight Mint & Palm Island Crash:** As Prohibition totters toward the 1929 crash, **Alfonso Capone** locks the Fifth Seal behind a brass speakeasy door while **Tommy "Two-Hats" McGinty** accidentally wins three vault deeds without knowing how to shuffle. |
-| **Outside Time** | `act_vi` | **The Eternal Night / The Sixth Door:** Once all Five Seals break (or 15+ Lore Fragments reveal the smudged Ink of Page Zero), the rusty cellar latch below the Ouroboros oak table unbolts — revealing **The Unnamed Scribe** and the truth of **Auditor Vaelen** and **The Wandering Peddler**. |
+| **~1279–1213 BC** | `antika` | **The Solar Vault of Karnak:** Ramesses II guards the First Seal (`♦` Bells / Sun Scarab) in Karnak. Scribe **Ptolemos** copies the wrong column of the tax scroll, accidentally indexing his own spectacles into the Eternity Drawer. |
+| **49–44 BC** | `rim` | **The Rubicon Decree:** Julius Caesar guards the Second Seal (`♣` Acorns / Iron Laurel) upon legion tallies. **Senator Marcus Vexillus** notarizes forty-two clauses claiming the Tavern owes Rome back-rent in salt and Florins. |
+| **1271–1357 AD** | `stredovek` | **Marco Polo, Prester John & The Karlštejn Confession:** **Marco Polo** (1271–1295) encounters golden records along the Silk Road toward the legendary realm of **Prester John** (*Kněz Jan*); later in **1357**, **King Charles IV** summons **Magister Theodoric** to illuminate the golden Ledger (`♥` Hearts / Prague Crown) while **Lord Barnabáš of the Golden Goose** attempts to buy the chapel mortgage in cash. |
+| **1492–1720 AD** | `objavy` | **Columbus & The Storm Accord of Port Royal:** **Christopher Columbus** (1492) opens the transatlantic crossing; later **Anne Bonny**, **Calico Jack**, and **Black Sam** guard the Fourth Seal (`♠` Leaves / Tempest Compass) in the Caribbean while **Barnacle Bob** nails the Tavern's spare side door onto a sloop. |
+| **1929 AD** | `prohibicia` | **The Midnight Mint & Palm Island Crash:** Before World War II, **Alfonso Capone** guards the Fifth Seal (`TIME` Ink / Ouroboros Ledger) behind a brass speakeasy door in 1929 Chicago while **Tommy "Two-Hats" McGinty** accidentally wins three vault deeds without knowing how to shuffle. |
+| **Outside Time** | `act_vi` | **The Eternal Night / The Sixth Door:** Once all Five Seals break (or 15+ Lore Fragments reveal the smudged Ink of Page Zero), the rusty cellar latch below the Ouroboros oak table unbolts — revealing **The Unnamed Scribe** and the truth of **Auditor Vaelen** and **The Wandering Peddler**, linked directly to the 2027 epicenter. |
+
+### 2.2 Full 13-Era Chapter 1 Progression (Act I–III + Finale)
+1. **Act I (`#1` — Prehistory, Ukraine / Mammoth Steppe, ~15,000 BC):** First landing of 2027 particles frozen in mammoth ivory; tribal shamans carve the very first bone-and-hide cards.
+2. **Act I (`#2` — Ancient Egypt, ~1279–1213 BC, `antika`):** Pharaoh Ramesses II guards the First Seal.
+3. **Act I (`#3` — Imperial Rome, 49–44 BC, `rim`):** Gaius Julius Caesar guards the Second Seal.
+4. **Act I Bridge (`#4` — Vikings, Scandinavia & North Sea, ~850–1014 AD):** Jarl Astrid Storm-Cleaver guards the northern sea lanes (`REL_ERA_SUNSTONE`, `SPEC_ERA_RUNE`).
+5. **Act II (`#5` — Medieval Europe & Silk Road, 1271–1357 AD, `stredovek`):** Marco Polo, Prester John's eastern realm, and King Charles IV / Magister Theodoric.
+6. **Act II Western Branch (`#6` — Inca Empire, Andes / Machu Picchu, ~1438–1490 AD):** Sapa Capac Yupanqui guards the Andean mountain citadel (`SPEC_ERA_INTI`, `REL_ERA_QUIPU`).
+7. **Act II Western Branch (`#7` — Caribbean, Columbus & Piracy, 1492–1720 AD, `objavy`):** Columbus's 1492 crossing leading into Anne Bonny's Caribbean waters.
+8. **Act II Eastern Branch (`#8` — Feudal Japan / Samurai, ~1580–1635 AD):** Daimyo Kageyama guards the Kyoto mountain shrine (`SPEC_ERA_KATANA`, `REL_ERA_TSUBA`), setting up the 1945 Japanese node.
+9. **Act II Eastern Branch (`#9` — Maori & Pacific / Aotearoa, ~1750–1790 AD):** Navigator Tama-te-Rangi guards the Polynesian star-routes (`SPEC_ERA_WAKA`, `REL_ERA_POUNAMU`).
+10. **Act III (`#10` — Industrial Revolution, England, ~1830–1880 AD):** Victorian steamworks, soot-stained London, and mechanical chronometers — the first human attempt to measure time itself.
+11. **Act III (`#11` — Chicago Prohibition, 1929 AD, `prohibicia`):** Al Capone guards the Fifth Seal on the eve of the 1929 crash.
+12. **Act III (`#12` — World War II, Japan, Summer 1945):** Quiet, fateful tension just before Hiroshima & Nagasaki — the final wartime guardian node before the modern era (treated with historical respect).
+13. **Finale (`#13` — America 2027, Time Machine Epicenter):** The US laboratory where the Time Machine was activated; final showdown at the Eternal Table to either restart time and burn the Ledger (**Dawn**) or claim the table (**Throne**).
 
 ---
 

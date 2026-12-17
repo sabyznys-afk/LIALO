@@ -1152,3 +1152,47 @@ static func validate_linear_route(era_id: String) -> Dictionary:
 		"start_to_end_span": span,
 		"errors": errors,
 	}
+
+
+# ---------------------------------------------------------------------------
+# Master Storyline Registry (Chapter 1: 2027 Time-Machine Anomaly, 13 Eras)
+# Battle Cats-style chapter progression; Era Guardians guard their era
+# without exploiting time anomalies.
+# ---------------------------------------------------------------------------
+const CHAPTERS := {
+	"chapter_1": {
+		"id": "chapter_1",
+		"order": 1,
+		"title_en": "Chapter 1: The Shattered Timeline",
+		"title_cs": "Kapitola 1: Rozbitá časová osa",
+		"status": "active",
+	},
+	"chapter_2": {
+		"id": "chapter_2",
+		"order": 2,
+		"title_en": "Chapter 2: Paradox Loop",
+		"title_cs": "Kapitola 2: Paradoxní smyčka",
+		"status": "planned",
+	},
+}
+
+const MASTER_TIMELINE_CHAPTER_1: Array[Dictionary] = [
+	{"idx": 1, "act": "act_1", "branch": "main", "era_id": "pravek_ua", "status": "planned", "period_en": "~15,000 BC", "period_cs": "cca 15 000 př. n. l.", "title_en": "Prehistory — Ukraine", "title_cs": "Pravěk — Ukrajina"},
+	{"idx": 2, "act": "act_1", "branch": "main", "era_id": "antika", "status": "playable", "period_en": "~1279–1213 BC", "period_cs": "~1279–1213 př. n. l.", "title_en": "Ancient Egypt", "title_cs": "Starověký Egypt"},
+	{"idx": 3, "act": "act_1", "branch": "main", "era_id": "rim", "status": "playable", "period_en": "49–44 BC", "period_cs": "49–44 př. n. l.", "title_en": "Imperial Rome", "title_cs": "Antický Řím"},
+	{"idx": 4, "act": "act_1", "branch": "main", "era_id": "vikings", "status": "planned", "period_en": "~850–1014 AD", "period_cs": "~850–1014 n. l.", "title_en": "Vikings — Scandinavia & North Sea", "title_cs": "Vikingové — Skandinávie & Severní moře"},
+	{"idx": 5, "act": "act_2", "branch": "main", "era_id": "stredovek", "status": "playable_expand", "period_en": "1271–1357 AD", "period_cs": "1271–1357 n. l.", "title_en": "Medieval — Marco Polo, Prester John & Bohemia", "title_cs": "Středověk — Marco Polo, Kněz Jan & Čechy"},
+	{"idx": 6, "act": "act_2", "branch": "west", "era_id": "inca", "status": "planned", "period_en": "~1438–1490 AD", "period_cs": "~1438–1490 n. l.", "title_en": "Inca Empire — Andes & Machu Picchu", "title_cs": "Incká říše — Andy & Machu Picchu"},
+	{"idx": 7, "act": "act_2", "branch": "west", "era_id": "objavy", "status": "playable_expand", "period_en": "1492–1720 AD", "period_cs": "1492–1720 n. l.", "title_en": "Caribbean — Columbus & Piracy", "title_cs": "Karibské ostrovy — Kolumbus & Pirátství"},
+	{"idx": 8, "act": "act_2", "branch": "east", "era_id": "samurai", "status": "planned", "period_en": "~1580–1635 AD", "period_cs": "~1580–1635 n. l.", "title_en": "Samurai — Feudal Japan", "title_cs": "Samurajové — Feudální Japonsko"},
+	{"idx": 9, "act": "act_2", "branch": "east", "era_id": "pacific", "status": "planned", "period_en": "~1750–1790 AD", "period_cs": "~1750–1790 n. l.", "title_en": "Maori & Pacific — Polynesia / Aotearoa", "title_cs": "Maorové & Pacifik — Polynésie / Aotearoa"},
+	{"idx": 10, "act": "act_3", "branch": "main", "era_id": "england_industrial", "status": "planned", "period_en": "~1830–1880 AD", "period_cs": "~1830–1880 n. l.", "title_en": "Industrial Revolution — England", "title_cs": "Průmyslová revoluce — Anglie"},
+	{"idx": 11, "act": "act_3", "branch": "main", "era_id": "prohibicia", "status": "playable", "period_en": "1929 AD", "period_cs": "1929 n. l.", "title_en": "Chicago — Prohibition", "title_cs": "Chicago — Prohibice"},
+	{"idx": 12, "act": "act_3", "branch": "main", "era_id": "japan_1945", "status": "planned", "period_en": "Summer 1945", "period_cs": "léto 1945", "title_en": "World War II — Japan", "title_cs": "2. světová válka — Japonsko"},
+	{"idx": 13, "act": "finale", "branch": "main", "era_id": "usa_2027", "status": "planned", "period_en": "2027 AD", "period_cs": "2027 n. l.", "title_en": "America — Time Machine Epicenter", "title_cs": "Amerika — Zdroj Stroje času"},
+]
+
+static func get_master_timeline(chapter_id: String = "chapter_1") -> Array[Dictionary]:
+	if chapter_id == "chapter_1":
+		return MASTER_TIMELINE_CHAPTER_1
+	return []
