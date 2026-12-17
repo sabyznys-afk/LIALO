@@ -142,6 +142,25 @@ func stop_bgm() -> void:
 			bp.stop()
 
 
+func fade_out_bgm(fade_sec: float = 0.75) -> void:
+	if _bgm_decks.is_empty():
+		return
+	var cur := _bgm_decks[_active_deck]
+	if not is_instance_valid(cur) or not cur.playing:
+		return
+	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	if fade_sec <= 0.02 or not is_inside_tree():
+		cur.stop()
+		return
+	_bgm_tween = create_tween()
+	_bgm_tween.tween_property(cur, "volume_db", -52.0, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_bgm_tween.tween_callback(func():
+		if is_instance_valid(cur):
+			cur.stop()
+	)
+
+
 func clear_caches() -> void:
 	_stream_cache.clear()
 	_last_play_msec.clear()

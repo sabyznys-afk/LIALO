@@ -79,8 +79,17 @@ var _bubble_tween: Tween
 var _panel_tween: Tween
 
 var _bg_rect: ColorRect
+var _margin_node: MarginContainer
 var _page_pan: PanelContainer
+var _page_pan_default_style: StyleBoxFlat
 var _page_base_pos: Vector2 = Vector2.ZERO
+var _hdr_box: HBoxContainer
+var _footer_box: HBoxContainer
+var _cinema_cap_layer: Control
+var _cinema_cap_lbl: Label
+var _cinema_cap_tween: Tween
+var _is_fullscreen_cinema: bool = false
+var _playing_custom_bgm: bool = false
 var _act_pill: Label
 var _title_lbl: Label
 var _progress_lbl: Label
@@ -136,6 +145,7 @@ func _build_shell() -> void:
 	add_child(_bg_rect)
 
 	var margin := MarginContainer.new()
+	_margin_node = margin
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
@@ -144,14 +154,16 @@ func _build_shell() -> void:
 	add_child(margin)
 
 	_page_pan = PanelContainer.new()
-	_page_pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.095, 0.075, 0.056, 0.98), LialoTheme.BORDER_GOLD, 3, 12, 14, 14))
+	_page_pan_default_style = LialoTheme.make_panel_style(Color(0.095, 0.075, 0.056, 0.98), LialoTheme.BORDER_GOLD, 3, 12, 14, 14)
+	_page_pan.add_theme_stylebox_override("panel", _page_pan_default_style)
 	margin.add_child(_page_pan)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 0)
 	_page_pan.add_child(vb)
 
 	var hdr := HBoxContainer.new()
+	_hdr_box = hdr
 	hdr.add_theme_constant_override("separation", 8)
 	vb.add_child(hdr)
 
@@ -212,6 +224,7 @@ func _build_shell() -> void:
 
 	# Bottom Confirmation Bar — lets player read bubbles & captions at leisure and explicitly Confirm
 	var footer_hb := HBoxContainer.new()
+	_footer_box = footer_hb
 	footer_hb.add_theme_constant_override("separation", 12)
 	vb.add_child(footer_hb)
 
@@ -236,6 +249,60 @@ func _build_shell() -> void:
 	_weather_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_weather_ctrl.draw.connect(_draw_weather)
 	add_child(_weather_ctrl)
+
+	# Fullscreen Cinema Caption Overlay — transparent bottom gradient scrim + centered animated subtitle
+	_cinema_cap_layer = Control.new()
+	_cinema_cap_layer.name = "CinemaCaptionLayer"
+	_cinema_cap_layer.z_index = 50
+	_cinema_cap_layer.anchor_left = 0.0
+	_cinema_cap_layer.anchor_right = 1.0
+	_cinema_cap_layer.anchor_top = 0.68
+	_cinema_cap_layer.anchor_bottom = 1.0
+	_cinema_cap_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cinema_cap_layer.visible = false
+	add_child(_cinema_cap_layer)
+
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.0, 0.0, 0.0, 0.0))
+	grad.set_color(1, Color(0.0, 0.0, 0.0, 0.72))
+	grad.add_point(0.55, Color(0.0, 0.0, 0.0, 0.34))
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill_from = Vector2(0.5, 0.0)
+	gtex.fill_to = Vector2(0.5, 1.0)
+	var scrim := TextureRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.texture = gtex
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cinema_cap_layer.add_child(scrim)
+
+	var cap_margin := MarginContainer.new()
+	cap_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cap_margin.add_theme_constant_override("margin_left", 96)
+	cap_margin.add_theme_constant_override("margin_right", 96)
+	cap_margin.add_theme_constant_override("margin_bottom", 50)
+	cap_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cinema_cap_layer.add_child(cap_margin)
+
+	_cinema_cap_lbl = Label.new()
+	_cinema_cap_lbl.name = "CinemaCaptionLabel"
+	_cinema_cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cinema_cap_lbl.size_flags_vertical = Control.SIZE_SHRINK_END
+	_cinema_cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cinema_cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_cinema_cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cinema_cap_lbl.add_theme_font_override("font", _font_body)
+	_cinema_cap_lbl.add_theme_font_size_override("font_size", 22)
+	_cinema_cap_lbl.add_theme_constant_override("line_spacing", 5)
+	_cinema_cap_lbl.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92, 1.0))
+	_cinema_cap_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_cinema_cap_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	_cinema_cap_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_cinema_cap_lbl.add_theme_constant_override("shadow_outline_size", 4)
+	_cinema_cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_margin.add_child(_cinema_cap_lbl)
 
 	if _sh_woodcut_post != null and not _is_headless and not shader_free_mode:
 		_post_rect = ColorRect.new()
@@ -538,25 +605,29 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	else:
 		_bg_rect.color = Color(bg_col.r, bg_col.g, bg_col.b, 0.88 if embedded else 0.96)
 
-	var psb := _page_pan.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	if _is_monochrome:
-		psb.bg_color = Color(0.06, 0.06, 0.06, 0.99)
-		psb.border_color = Color(0.86, 0.86, 0.86, 0.92)
-		psb.set_border_width_all(3)
-	elif is_cutin:
-		psb.bg_color = Color(bg_col.r * 0.85, bg_col.g * 0.85, bg_col.b * 0.85, 0.94)
-		psb.border_color = accent
-		psb.set_border_width_all(3)
-	elif tpl == "FLASHBACK_TORN":
-		psb.bg_color = Color(0.82, 0.74, 0.59, 0.99)
-		psb.border_color = Color(0.14, 0.09, 0.05, 1.0)
-		psb.set_border_width_all(5)
+	_is_fullscreen_cinema = (tpl == "CINEMATIC_16_9" and is_finished_demo_comic(scene_id) and not _embedded and not _dev_controls)
+	if _is_fullscreen_cinema:
+		_page_pan.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	else:
-		# Authentic antique cream-parchment graphic-novel page with bold India-ink gutter frame
-		psb.bg_color = Color(0.89, 0.82, 0.69, 0.99)
-		psb.border_color = Color(0.05, 0.035, 0.025, 1.0)
-		psb.set_border_width_all(5)
-	_page_pan.add_theme_stylebox_override("panel", psb)
+		var psb := _page_pan_default_style.duplicate() as StyleBoxFlat
+		if _is_monochrome:
+			psb.bg_color = Color(0.06, 0.06, 0.06, 0.99)
+			psb.border_color = Color(0.86, 0.86, 0.86, 0.92)
+			psb.set_border_width_all(3)
+		elif is_cutin:
+			psb.bg_color = Color(bg_col.r * 0.85, bg_col.g * 0.85, bg_col.b * 0.85, 0.94)
+			psb.border_color = accent
+			psb.set_border_width_all(3)
+		elif tpl == "FLASHBACK_TORN":
+			psb.bg_color = Color(0.82, 0.74, 0.59, 0.99)
+			psb.border_color = Color(0.14, 0.09, 0.05, 1.0)
+			psb.set_border_width_all(5)
+		else:
+			# Authentic antique cream-parchment graphic-novel page with bold India-ink gutter frame
+			psb.bg_color = Color(0.89, 0.82, 0.69, 0.99)
+			psb.border_color = Color(0.05, 0.035, 0.025, 1.0)
+			psb.set_border_width_all(5)
+		_page_pan.add_theme_stylebox_override("panel", psb)
 
 	if is_instance_valid(_title_lbl):
 		if _is_monochrome:
@@ -585,9 +656,14 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 		LialoTheme.apply_button(_confirm_btn, Color(0.94, 0.94, 0.94) if _is_monochrome else LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
 		_confirm_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
-	var margin_node := _page_pan.get_parent() as MarginContainer
+	var margin_node := _margin_node
 	if margin_node != null:
-		if is_cutin:
+		if _is_fullscreen_cinema:
+			margin_node.add_theme_constant_override("margin_top", 0)
+			margin_node.add_theme_constant_override("margin_bottom", 0)
+			margin_node.add_theme_constant_override("margin_left", 0)
+			margin_node.add_theme_constant_override("margin_right", 0)
+		elif is_cutin:
 			var vp_h := maxf(480.0, get_viewport_rect().size.y)
 			var pad_v := int(vp_h * 0.17)
 			margin_node.add_theme_constant_override("margin_top", pad_v)
@@ -599,6 +675,29 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 			margin_node.add_theme_constant_override("margin_bottom", 16)
 			margin_node.add_theme_constant_override("margin_left", 28)
 			margin_node.add_theme_constant_override("margin_right", 28)
+
+	if is_instance_valid(_hdr_box):
+		_hdr_box.visible = not _is_fullscreen_cinema
+	if is_instance_valid(_footer_box):
+		_footer_box.visible = not _is_fullscreen_cinema
+	if is_instance_valid(_cinema_cap_layer):
+		_cinema_cap_layer.visible = _is_fullscreen_cinema
+		if is_instance_valid(_cinema_cap_lbl):
+			_cinema_cap_lbl.text = ""
+			_cinema_cap_lbl.modulate.a = 0.0
+	if is_instance_valid(_weather_ctrl):
+		_weather_ctrl.visible = not _is_fullscreen_cinema
+
+	# Dedicated bgm_comic_global_opening cue via existing GameAudio (zero errors if track not yet placed)
+	_playing_custom_bgm = false
+	var cue_name := str(data.get("music_cue", ""))
+	if not _is_headless and cue_name == "bgm_comic_global_opening":
+		var ga := get_node_or_null("/root/GameAudio")
+		if ga != null and ga.has_method("get_stream") and ga.has_method("play_bgm_stream"):
+			var bgm_stream: AudioStream = ga.call("get_stream", cue_name, true)
+			if bgm_stream != null:
+				ga.call("play_bgm_stream", bgm_stream, -6.0, 1.1)
+				_playing_custom_bgm = true
 
 	_act_pill.text = LialoI18n.tr_field(data, "act_tag_en", "act_tag_cs", lang)
 	if _act_pill.text == "":
@@ -703,6 +802,15 @@ func stop_scene() -> void:
 		_folio_ornament.visible = false
 	if is_instance_valid(_vo_player):
 		_vo_player.stop()
+	if _cinema_cap_tween and _cinema_cap_tween.is_valid():
+		_cinema_cap_tween.kill()
+	if _playing_custom_bgm:
+		_playing_custom_bgm = false
+		var ga := get_node_or_null("/root/GameAudio")
+		if ga != null and ga.has_method("fade_out_bgm"):
+			ga.call("fade_out_bgm", 0.75)
+	if is_instance_valid(_cinema_cap_layer):
+		_cinema_cap_layer.visible = false
 	_active_anim_overlays.clear()
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
@@ -763,6 +871,9 @@ func prev_panel() -> void:
 				ci.visible = (i == _panel_idx)
 				if i == _panel_idx:
 					ci.modulate.a = 1.0
+	if _is_fullscreen_cinema and _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
+		var prev_pd: Dictionary = _panel_nodes[_panel_idx].get("data", {})
+		_animate_cinema_caption(LialoI18n.tr_field(prev_pd, "caption_en", "caption_cs", _lang))
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
 
@@ -875,13 +986,17 @@ func _rebuild_panels() -> void:
 		var card := PanelContainer.new()
 		card.modulate.a = 0.0
 		card.z_index = pi
-		var card_bg := Color(0.04, 0.04, 0.04, 1.0) if _is_monochrome else (Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.13, 0.095, 0.065, 1.0))
-		var card_brd := Color(0.84, 0.84, 0.84, 0.90) if _is_monochrome else (Color(0.30, 0.19, 0.10, 1.0) if tpl == "FLASHBACK_TORN" else INK)
-		var card_sb := LialoTheme.make_panel_style(card_bg, card_brd, 3 if _is_monochrome else 4, 2, 4, 4)
-		card_sb.shadow_color = Color(0.02, 0.02, 0.02, 0.35)
-		card_sb.shadow_size = 4
-		card_sb.shadow_offset = Vector2(3, 4)
-		card.add_theme_stylebox_override("panel", card_sb)
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		if _is_fullscreen_cinema:
+			card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		else:
+			var card_bg := Color(0.04, 0.04, 0.04, 1.0) if _is_monochrome else (Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.13, 0.095, 0.065, 1.0))
+			var card_brd := Color(0.84, 0.84, 0.84, 0.90) if _is_monochrome else (Color(0.30, 0.19, 0.10, 1.0) if tpl == "FLASHBACK_TORN" else INK)
+			var card_sb := LialoTheme.make_panel_style(card_bg, card_brd, 3 if _is_monochrome else 4, 2, 4, 4)
+			card_sb.shadow_color = Color(0.02, 0.02, 0.02, 0.35)
+			card_sb.shadow_size = 4
+			card_sb.shadow_offset = Vector2(3, 4)
+			card.add_theme_stylebox_override("panel", card_sb)
 		_stage_area.add_child(card)
 
 		var vb := VBoxContainer.new()
@@ -912,7 +1027,7 @@ func _rebuild_panels() -> void:
 		cap_lbl.add_theme_constant_override("line_spacing", 2 if is_cinema else 1)
 		cap_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.96) if _is_monochrome else (Color(0.96, 0.91, 0.79) if is_cutin_tpl else Color(0.10, 0.065, 0.035)))
 		cap_pan.add_child(cap_lbl)
-		cap_pan.visible = cap_lbl.text.strip_edges() != ""
+		cap_pan.visible = (not _is_fullscreen_cinema) and (cap_lbl.text.strip_edges() != "")
 
 		var art_holder := Control.new()
 		art_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -924,6 +1039,7 @@ func _rebuild_panels() -> void:
 		var art_clip := Control.new()
 		art_clip.set_anchors_preset(Control.PRESET_FULL_RECT)
 		art_clip.clip_contents = true
+		art_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art_holder.add_child(art_clip)
 
 		var layer_stack: Array[Dictionary] = _build_panel_art_stack(art_clip, art_holder, p, accent, pi)
@@ -1310,15 +1426,19 @@ func _compute_panel_rects(tpl: String, count: int, area: Vector2) -> Array[Rect2
 
 	match tpl:
 		"CINEMATIC_16_9":
-			var target_ratio := 16.0 / 9.0
-			var w_c := area.x
-			var h_c := w_c / target_ratio
-			if h_c > area.y:
-				h_c = area.y
-				w_c = h_c * target_ratio
-			var pos_c := (area - Vector2(w_c, h_c)) * 0.5
-			for i in range(count):
-				rects.append(Rect2(pos_c, Vector2(w_c, h_c)))
+			if _is_fullscreen_cinema:
+				for i in range(count):
+					rects.append(Rect2(Vector2.ZERO, area))
+			else:
+				var target_ratio := 16.0 / 9.0
+				var w_c := area.x
+				var h_c := w_c / target_ratio
+				if h_c > area.y:
+					h_c = area.y
+					w_c = h_c * target_ratio
+				var pos_c := (area - Vector2(w_c, h_c)) * 0.5
+				for i in range(count):
+					rects.append(Rect2(pos_c, Vector2(w_c, h_c)))
 		"STACKED_SPLIT_4":
 			if count == 4:
 				var w_side := area.x * 0.29
@@ -1506,6 +1626,9 @@ func _reveal_next_panel() -> void:
 				ci.visible = (i == _panel_idx)
 				if i == _panel_idx:
 					ci.modulate.a = 1.0
+	if _is_fullscreen_cinema and _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
+		var prev_pd: Dictionary = _panel_nodes[_panel_idx].get("data", {})
+		_animate_cinema_caption(LialoI18n.tr_field(prev_pd, "caption_en", "caption_cs", _lang))
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
 	if is_instance_valid(_slots_ctrl):
@@ -1922,7 +2045,44 @@ func _draw_weather() -> void:
 		_weather_ctrl.draw_circle(pos, float(sp["sz"]) * ratio, Color(col.r, col.g, col.b, ratio * 0.9))
 
 
+func _animate_cinema_caption(next_txt: String) -> void:
+	if not is_instance_valid(_cinema_cap_lbl):
+		return
+	if _cinema_cap_tween and _cinema_cap_tween.is_valid():
+		_cinema_cap_tween.kill()
+	var clean := next_txt.strip_edges()
+	if UiMotion.is_reduced_motion() or _is_headless:
+		_cinema_cap_lbl.text = clean
+		_cinema_cap_lbl.modulate.a = 1.0 if not clean.is_empty() else 0.0
+		_cinema_cap_lbl.position.y = _cinema_cap_lbl.position.y
+		return
+	var base_parent := _cinema_cap_lbl.get_parent() as Control
+	var show_in := func() -> void:
+		_cinema_cap_lbl.text = clean
+		if clean.is_empty():
+			_cinema_cap_lbl.modulate.a = 0.0
+			return
+		_cinema_cap_lbl.modulate.a = 0.0
+		if is_instance_valid(base_parent):
+			base_parent.offset_top = 10.0
+			base_parent.offset_bottom = 10.0
+		_cinema_cap_tween = create_tween()
+		_cinema_cap_tween.set_parallel(true)
+		_cinema_cap_tween.tween_property(_cinema_cap_lbl, "modulate:a", 1.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if is_instance_valid(base_parent):
+			_cinema_cap_tween.tween_property(base_parent, "offset_top", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_cinema_cap_tween.tween_property(base_parent, "offset_bottom", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not _cinema_cap_lbl.text.strip_edges().is_empty() and _cinema_cap_lbl.modulate.a > 0.05:
+		_cinema_cap_tween = create_tween()
+		_cinema_cap_tween.tween_property(_cinema_cap_lbl, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_cinema_cap_tween.tween_callback(show_in)
+	else:
+		show_in.call()
+
+
 func _draw_panel_ornament_and_glint(cv: Control, accent: Color, idx: int) -> void:
+	if _is_fullscreen_cinema:
+		return
 	var s := cv.size
 	if s.x < 24.0 or s.y < 24.0:
 		return
