@@ -30,6 +30,8 @@ import ram_ai_monitor as mon  # noqa: E402
 PIN = os.environ.get("JARVIS_PIN", "2026")
 PORT = int(os.environ.get("JARVIS_PORT", "8765"))
 CHAT_LOCK = threading.Lock()
+COLLECTOR = mon.Collector()
+COLLECTOR.start()
 
 HTML_PAGE = """<!doctype html>
 <html lang="cs">
@@ -179,15 +181,15 @@ def _lan_ip() -> str:
 
 
 def build_status_payload() -> dict:
-    top, ai = mon.get_processes()
+    s = COLLECTOR.snapshot()
     return {
-        "ram": mon.get_ram_stats(),
-        "cpu": mon.get_cpu_pct(),
-        "gpu": mon.get_gpu_stats(),
-        "ollama": mon.get_ollama(),
-        "wan_ready": mon.wan_ready(),
-        "ai": ai[:20],
-        "top": top,
+        "ram": s["ram"],
+        "cpu": s["cpu"],
+        "gpu": s["gpu"],
+        "ollama": s["ollama"],
+        "wan_ready": s["wan_ready"],
+        "ai": s["ai"][:20],
+        "top": s["top"],
     }
 
 
