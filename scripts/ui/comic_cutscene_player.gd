@@ -1068,6 +1068,66 @@ func _rebuild_panels() -> void:
 	_apply_text_scale()
 
 
+func _build_placeholder_banner(scene_id: String) -> Control:
+	var wrap := ColorRect.new()
+	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wrap.color = Color(0.06, 0.055, 0.05, 0.86)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var title_txt := "LIALO — HISTORICAL CHRONICLE"
+	var acc := Color(0.267, 0.784, 0.839, 0.92) # Icy cyan default
+	if scene_id == "COMIC_GLOBAL_OPENING":
+		title_txt = "GLOBAL STORY INTRODUCTION"
+	elif scene_id.begins_with("COMIC_PRAVEK_UA"):
+		title_txt = "PREHISTORY - MAMMOTH STEPPE"
+	elif scene_id.begins_with("COMIC_ERA1") or scene_id == "COMIC_BOSS1_PHASE2":
+		title_txt = "ANCIENT EGYPT"
+		acc = Color(0.761, 0.596, 0.282, 0.92) # Antique gold
+	elif scene_id.begins_with("COMIC_ERA2") or scene_id == "COMIC_BOSS2_PHASE2":
+		title_txt = "IMPERIAL ROME"
+		acc = Color(0.894, 0.502, 0.165, 0.92) # Warm amber
+
+	var frame := PanelContainer.new()
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.custom_minimum_size = Vector2(560, 170)
+	frame.position = Vector2(-280, -85)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.085, 0.08, 0.075, 0.94), acc, 2, 6, 20, 18))
+	wrap.add_child(frame)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 8)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(vb)
+
+	var brand := Label.new()
+	brand.text = "LIALO"
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brand.add_theme_font_override("font", _font_disp)
+	brand.add_theme_font_size_override("font_size", 14)
+	brand.add_theme_color_override("font_color", Color(0.78, 0.76, 0.72, 0.85))
+	vb.add_child(brand)
+
+	var heading := Label.new()
+	heading.text = title_txt
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_override("font", _font_disp)
+	heading.add_theme_font_size_override("font_size", 26)
+	heading.add_theme_color_override("font_color", Color(0.95, 0.93, 0.89, 1.0))
+	vb.add_child(heading)
+
+	var badge := Label.new()
+	badge.text = "CINEMATIC IN DEVELOPMENT"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_theme_font_override("font", _font_body)
+	badge.add_theme_font_size_override("font_size", 12)
+	badge.add_theme_color_override("font_color", acc)
+	vb.add_child(badge)
+
+	return wrap
+
+
 func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictionary, accent: Color, pi: int) -> Array[Dictionary]:
 	var stack: Array[Dictionary] = []
 	var pnum := pi + 1
@@ -1130,6 +1190,8 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 		var idx_cap: int = pi
 		cv.draw.connect(func(): _draw_comic_motif(cv, motif_cap, accent, idx_cap))
 		art_clip.add_child(cv)
+		var banner := _build_placeholder_banner(_scene_id)
+		art_clip.add_child(banner)
 		stack.append({"node": cv, "depth": 0.45, "base_pos": Vector2.ZERO, "kb_zoom": 1.06, "kind": "PROC"})
 
 	# Selective monochrome animation overlays (fire, smoke, mammoths, horses, banners, aurora, motes)

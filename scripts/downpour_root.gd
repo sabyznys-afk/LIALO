@@ -7,6 +7,7 @@ extends Node
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const GraphicsQuality := preload("res://scripts/core/graphics_quality.gd")
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
 const LANDMARK_WOODCUT_SHADER := preload("res://shaders/character_3d_woodcut_gouache.gdshader")
@@ -1335,6 +1336,12 @@ func _ready() -> void:
 	_setup_audio_engine()
 	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
 	game_options = Catalog.load_options()
+	if not game_options.has("graphics_preset"):
+		var auto_eff := GraphicsQuality.apply_preset(get_viewport(), game_options, "auto")
+		Catalog.save_options(game_options)
+		print("LIALO GraphicsQuality auto-selected preset: %s (gpu=%s)" % [auto_eff, RenderingServer.get_video_adapter_name()])
+	else:
+		GraphicsQuality.apply_render_scale(get_viewport(), float(game_options.get("render_scale", 1.0)))
 	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
 		var vs := bool(game_options.get("vsync", true))
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs else DisplayServer.VSYNC_DISABLED)
