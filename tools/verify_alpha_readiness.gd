@@ -71,11 +71,11 @@ func _run() -> void:
 	bt.queue_free()
 	await process_frame
 
-	# 2. Verify all 27 comics in COMIC_ORDER have layered PNG art on EVERY panel (incl. 5 COMIC_CITY_*)
+	# 2. Verify all 30 comics in COMIC_ORDER have layered PNG art on EVERY panel (incl. 5 COMIC_CITY_*)
 	var cp := ComicPlayerScript.new()
 	root.add_child(cp)
 	await process_frame
-	var all_comics_ok := (StoryData.COMIC_ORDER.size() == 27)
+	var all_comics_ok := (StoryData.COMIC_ORDER.size() == 30)
 	var panel_total := 0
 	for cid in StoryData.COMIC_ORDER:
 		var sc := StoryData.get_comic_scene(cid)
@@ -87,7 +87,7 @@ func _run() -> void:
 			if not bool(cp.call("has_layered_art", cid, pi + 1)):
 				all_comics_ok = false
 				push_error("Missing layered comic PNG for %s panel %d" % [cid, pi + 1])
-	_check(all_comics_ok and panel_total >= 80, "All 27 comics (%d panels, incl. 5 COMIC_CITY_*) have layered woodcut PNGs" % panel_total)
+	_check(all_comics_ok and panel_total >= 80, "All 30 comics (%d panels, incl. 5 COMIC_CITY_*) have layered woodcut PNGs" % panel_total)
 	cp.queue_free()
 	await process_frame
 

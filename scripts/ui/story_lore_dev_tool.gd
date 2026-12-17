@@ -24,6 +24,7 @@ const SnakeLoadingScript := preload("res://scripts/ui/snake_loading_screen.gd")
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 const ERA_TITLES := {
+	"pravek_ua": ["Prehistory (Ukraine)", "Pravěk (Ukrajina)"],
 	"antika": ["Antiquity (Egypt)", "Starověk (Egypt)"],
 	"rim": ["Ancient Rome", "Antický Řím"],
 	"stredovek": ["Medieval Bohemia", "Středověké Čechy"],

@@ -51,7 +51,7 @@ func _run() -> void:
 			var bk_cs := StoryData.get_combat_bark(eid, st_i, "combo", "cs")
 			_assert(not bk.is_empty() and not bk_cs.is_empty(), "Missing COMBAT_BARKS for %s_%d" % [eid, st_i])
 			_assert(StoryData.CHARACTER_VOICE_PROFILES.has("%s_%d" % [eid, st_i]), "Missing voice profile %s_%d" % [eid, st_i])
-	_assert(StoryData.COMIC_ORDER.size() == 27, "Expected 27 comic scenes, got %d" % StoryData.COMIC_ORDER.size())
+	_assert(StoryData.COMIC_ORDER.size() == 30, "Expected 30 comic scenes, got %d" % StoryData.COMIC_ORDER.size())
 	for c_id in StoryData.COMIC_ORDER:
 		var sc := StoryData.get_comic_scene(c_id)
 		_assert(not sc.is_empty() and (sc.get("panels", []) as Array).size() >= 1, "Invalid comic scene: " + c_id)

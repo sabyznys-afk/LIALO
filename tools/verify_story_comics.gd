@@ -16,11 +16,19 @@ func _assert(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
-	print("=== VERIFY STORY & MOTION-COMICS v2.0 START ===")
+	create_timer(60.0).timeout.connect(func():
+		printerr("VERIFY_STORY_COMICS TIMEOUT")
+		quit(124)
+	)
+	print("=== VERIFY STORY & MOTION-COMICS v3.0 (CH1 B&W) START ===")
 
-	# 1. All 27 Scenes + Valid Templates
-	_assert(StoryData.COMIC_ORDER.size() == 27, "COMIC_ORDER must list 27 scenes (got %d)" % StoryData.COMIC_ORDER.size())
-	_assert(StoryData.COMIC_SCENES.size() == 27, "COMIC_SCENES must define 27 scenes (got %d)" % StoryData.COMIC_SCENES.size())
+	# 1. All 30 Scenes + Valid Templates + Campaign Mapping
+	_assert(StoryData.COMIC_ORDER.size() == 30, "COMIC_ORDER must list 30 scenes (got %d)" % StoryData.COMIC_ORDER.size())
+	_assert(StoryData.COMIC_SCENES.size() == 30, "COMIC_SCENES must define 30 scenes (got %d)" % StoryData.COMIC_SCENES.size())
+	_assert(StoryData.get_campaign_intro_comic_id("pravek_ua") == "COMIC_PRAVEK_UA_INTRO", "pravek_ua intro mapping")
+	_assert(StoryData.get_campaign_intro_comic_id("antika") == "COMIC_ERA1_INTRO", "antika intro mapping")
+	_assert(StoryData.get_campaign_intro_comic_id("rim") == "COMIC_ERA2_INTRO", "rim intro mapping")
+	_assert(StoryData.get_campaign_win_comic_id("pravek_ua") == "COMIC_PRAVEK_UA_WIN", "pravek_ua win mapping")
 	for cid in StoryData.COMIC_ORDER:
 		var sc := StoryData.get_comic_scene(cid)
 		_assert(not sc.is_empty(), "Missing comic scene in catalog: " + cid)
@@ -65,22 +73,54 @@ func _init() -> void:
 			var tex := ComicPlayerScript._load_comic_tex(lp)
 			_assert(tex != null, "Failed to load Prologue layer Texture2D: " + lp)
 
-	# 5. Live ComicCutscenePlayer Playback Across All 6 Templates + Prev/Next
+	# 5. Live ComicCutscenePlayer Playback Across CINEMATIC_16_9 B&W + Legacy Templates + Prev/Next
 	var cp := ComicPlayerScript.new() as Control
 	root.add_child(cp)
 	await process_frame
 	for test_cid in [
+		"COMIC_GLOBAL_OPENING",
+		"COMIC_PRAVEK_UA_INTRO",
+		"COMIC_PRAVEK_UA_WIN",
 		"COMIC_PROLOGUE_INTRO",
 		"COMIC_ERA1_INTRO",
 		"COMIC_ERA1_WIN",
+		"COMIC_ERA2_INTRO",
+		"COMIC_ERA2_WIN",
 		"COMIC_ERA4_WIN",
 		"COMIC_ERA3_WIN",
 		"COMIC_BOSS1_PHASE2",
 	]:
 		cp.call("play_scene", test_cid, "cs", false, test_cid == "COMIC_BOSS1_PHASE2")
+		cp.call("_process", 0.25)
 		cp.call("advance_or_finish")
 		cp.call("prev_panel")
 		cp.call("stop_scene")
+
+	# 5b. Verify all 7 Ch1 B&W scenes have monochrome=true, CINEMATIC_16_9, valid layers & animation loops
+	var bw_scenes := [
+		"COMIC_GLOBAL_OPENING",
+		"COMIC_PRAVEK_UA_INTRO",
+		"COMIC_PRAVEK_UA_WIN",
+		"COMIC_ERA1_INTRO",
+		"COMIC_ERA1_WIN",
+		"COMIC_ERA2_INTRO",
+		"COMIC_ERA2_WIN",
+	]
+	for bwid in bw_scenes:
+		var bw_sc := StoryData.get_comic_scene(bwid)
+		_assert(str(bw_sc.get("template", "")) == "CINEMATIC_16_9", bwid + " must use CINEMATIC_16_9")
+		_assert(bool(bw_sc.get("monochrome", false)), bwid + " must set monochrome=true")
+		var bw_panels: Array = bw_sc.get("panels", [])
+		for pi in range(bw_panels.size()):
+			var base_p := "res://assets/story/comics/%s/p%d" % [bwid, pi + 1]
+			for sfx in ["_L0_bg.png", "_L2_fx.png", "_emissive.png"]:
+				var lp: String = base_p + sfx
+				_assert(FileAccess.file_exists(lp) or ResourceLoader.exists(lp), "Missing B&W layer: " + lp)
+			var anim_list: Array = (bw_panels[pi] as Dictionary).get("anim_overlays", [])
+			for av in anim_list:
+				var aid := str((av as Dictionary).get("id", ""))
+				var frs: Array = cp.call("_load_animation_frames", aid)
+				_assert(frs.size() >= 4, "Animation loop '%s' has < 4 frames (%d)" % [aid, frs.size()])
 	cp.queue_free()
 
 	# 6. Miniature Logo Icon Assets, Comic SFX & project.godot wiring

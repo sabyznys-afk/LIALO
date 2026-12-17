@@ -1,0 +1,208 @@
+{
+  "model": "Nano Banana 3 (Unlimited)",
+  "items": [
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/fac3255d-fbd8-4915-a68d-9e79d79ad9cd-c4dcafa075112c5b53a47f1783179094-image.png",
+      "note": "Curved Earth horizon with luminous temporal aurora fractures"
+    },
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 3,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p3.png",
+      "url": "https://app-uploads.krea.ai/public/fe9fa062-8bf6-40f5-a3f4-0e7bf83b99c6-489e45ad668e33be796f104b64ad8426-image.png",
+      "note": "2027 American desert physics research facility at dusk"
+    },
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 4,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p4.png",
+      "url": "https://app-uploads.krea.ai/public/943eed05-4b66-4617-882b-fc89cac80410-b7ffb37ad69c7760b0cd7f8a96ae4597-image.png",
+      "note": "2027 Time Machine toroidal ring activating"
+    },
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 5,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p5.png",
+      "url": "https://app-uploads.krea.ai/public/9a47be71-023e-4178-af44-cec9a7eeb18f-63fe8c7ca633634ca1e14b7a0c70dfde-image.png",
+      "note": "Backward spacetime shockwave rings"
+    },
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 6,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p6.png",
+      "url": "https://app-uploads.krea.ai/public/c8c840a5-5137-41e1-badf-01177ea008ea-9ab277b8af4e8a5500f836ba9cf785e3-image.png",
+      "note": "Orbital Earth with scattering temporal particles"
+    },
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 7,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p7.png",
+      "url": "https://app-uploads.krea.ai/public/46a213ae-c9b4-4c92-8211-1a35be239a18-3dd55fdc37f776aa4375b9df742e7e31-image.png",
+      "note": "Aerial descent through snow clouds to Desna Mammoth Steppe"
+    },
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "panel": 8,
+      "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p8.png",
+      "url": "https://app-uploads.krea.ai/public/6a0754db-3627-4162-9c91-3d631aa9d2bf-35858826aebae3dbbc1803dfebbd0172-image.png",
+      "note": "Traveler arriving on frozen steppe near campfires"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "panel": 1,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p1.png",
+      "url": "https://app-uploads.krea.ai/public/e9ed1255-c34f-46b5-8689-32b46ce6f13e-62d59903176c0816a986ceceb73df139-image.png",
+      "note": "Prehistoric Ukraine Mammoth Steppe establishing shot"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/7c17238c-e15c-4ee3-80bb-b9bdf2458194-072dc312f625eec8c3842358caf15aa6-image.png",
+      "note": "Woolly mammoths crossing snow ridge"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "panel": 3,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p3.png",
+      "url": "https://app-uploads.krea.ai/public/ccac8763-4727-44d6-b6da-e6f7adad69bf-bce5cb3a5bcb2beaa6974f9cfff474b2-image.png",
+      "note": "Traveler arriving knee-deep in snow with particles"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "panel": 4,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p4.png",
+      "url": "https://app-uploads.krea.ai/public/7deac81d-d4d3-4884-b730-fddce2dfe923-4006acc34e0763fe842658400c47ae61-image.png",
+      "note": "Mezin mammoth-bone shelter settlement"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "panel": 6,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p6.png",
+      "url": "https://app-uploads.krea.ai/public/a474ebf2-af04-44a3-80a0-c212e673e21a-fbf0fb0302bb97c68e026591c16012c5-image.png",
+      "note": "Hands carving first bone cards with flint burin"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "panel": 7,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_INTRO\\p7.png",
+      "url": "https://app-uploads.krea.ai/public/e1033148-d175-480e-822b-6a5d3d4263b3-45759c6c085a7223ea95d4a21c6aa7c4-image.png",
+      "note": "First card encounter with Elder Bone-Carver"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_WIN",
+      "panel": 1,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_WIN\\p1.png",
+      "url": "https://app-uploads.krea.ai/public/9462ac81-acfa-4ce4-b434-ae9aeb8d5179-7b74799fe523184243f54d3cf268abf4-image.png",
+      "note": "Carved ivory bone cards align; Elder nods in respect"
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_WIN",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_PRAVEK_UA_WIN\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/2342d19f-345f-4123-b1f6-ffb4bb42ef8a-e9e5b8b7fe994e89c4b394d7a802cf1e-image.png",
+      "note": "Temporal particles drift south toward Egypt pyramids"
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "panel": 1,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p1.png",
+      "url": "https://app-uploads.krea.ai/public/36db56ad-9266-42e6-aa6c-5f44ac197d8a-bdb76454622093666ce810ac260825f8-image.png",
+      "note": "Nile River valley & Karnak pylons establishing shot"
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/5174bd69-68bc-4223-b28f-29eb18ac6a0c-e60e4634fa72aa38bbb8b0e24f816c2b-image.png",
+      "note": "Great Hypostyle Hall of Karnak"
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "panel": 3,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p3.png",
+      "url": "https://app-uploads.krea.ai/public/cbe36a08-862f-4b6b-8e89-449b6da31bfe-ef9bc5ad21199fd1cc1c52888aef7267-image.png",
+      "note": "Desert dunes & sandstone obelisk under sand haze"
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "panel": 5,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p5.png",
+      "url": "https://app-uploads.krea.ai/public/ad3db271-f240-47be-a6db-1c86cd08b92e-e6869d1983666d076356f182fd18932c-image.png",
+      "note": "First Seal Sun Scarab macro close-up"
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "panel": 6,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_INTRO\\p6.png",
+      "url": "https://app-uploads.krea.ai/public/927c4c49-ee4c-44a0-8e8c-0253fde2780b-da0c26deb23e890abe33c6a41f6a3827-image.png",
+      "note": "Pharaoh Ramesses II limestone card table encounter"
+    },
+    {
+      "scene_id": "COMIC_ERA1_WIN",
+      "panel": 1,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_WIN\\p1.png",
+      "url": "https://app-uploads.krea.ai/public/9af1bfce-63aa-4524-bdd3-9f46235fb8c4-d1e0bf50164bf1e33bd5ce22e7c90ee6-image.png",
+      "note": "Sun Scarab Seal splitting cleanly"
+    },
+    {
+      "scene_id": "COMIC_ERA1_WIN",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_ERA1_WIN\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/5603d1a6-87fe-4614-b6ef-f15d1d1ea359-d49f11adb09ea1230227bcee37cd97b1-image.png",
+      "note": "Mediterranean transition from Egypt to Rome"
+    },
+    {
+      "scene_id": "COMIC_ERA2_INTRO",
+      "panel": 1,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_INTRO\\p1.png",
+      "url": "https://app-uploads.krea.ai/public/de56fe45-6a7f-4a2f-91bf-d5a98f7014f0-64b3054d752508228f32ad8be227d0ad-image.png",
+      "note": "Panoramic Ancient Rome 49 BC"
+    },
+    {
+      "scene_id": "COMIC_ERA2_INTRO",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_INTRO\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/512922fd-a6ed-4670-9bbc-88c9e78c0ed2-a98ae6c80730b6323461de2d291b4338-image.png",
+      "note": "Roman legion marching with vexillum banners"
+    },
+    {
+      "scene_id": "COMIC_ERA2_INTRO",
+      "panel": 3,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_INTRO\\p3.png",
+      "url": "https://app-uploads.krea.ai/public/6b911d26-357d-4ff3-b752-bd1e2661ec28-3cfbea85bdc6a5205a2566ce5d95116f-image.png",
+      "note": "Nocturnal Roman Colosseum & Curia arches lit by braziers"
+    },
+    {
+      "scene_id": "COMIC_ERA2_INTRO",
+      "panel": 5,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_INTRO\\p5.png",
+      "url": "https://app-uploads.krea.ai/public/2f0b4ccd-3357-4537-82c5-780bf4be2e71-6f1b0faedb24ac6f7a03cb01226f520b-image.png",
+      "note": "Second Seal forged Iron Laurel wreath macro"
+    },
+    {
+      "scene_id": "COMIC_ERA2_INTRO",
+      "panel": 6,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_INTRO\\p6.png",
+      "url": "https://app-uploads.krea.ai/public/c0974cc5-0e6b-4c7d-9387-8cbd47938353-c9a6d5497c6bdef10a00a0ecb46db1ce-image.png",
+      "note": "Julius Caesar marble card table overlooking smoky battlefield"
+    },
+    {
+      "scene_id": "COMIC_ERA2_WIN",
+      "panel": 1,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_WIN\\p1.png",
+      "url": "https://app-uploads.krea.ai/public/80186c70-1f13-4515-8379-1c3e0f795242-652cd2a9359af0c60b72c9487475c461-image.png",
+      "note": "Iron Laurel Seal shattering over cracked marble"
+    },
+    {
+      "scene_id": "COMIC_ERA2_WIN",
+      "panel": 2,
+      "source_path": "assets\\story\\source\\COMIC_ERA2_WIN\\p2.png",
+      "url": "https://app-uploads.krea.ai/public/e60a0318-ef47-4179-9be1-4fb921785db2-8aa0474d83c3a51dc872a0802e6d442e-image.png",
+      "note": "Roman road northward to rain-swept Gothic spires of Prague"
+    }
+  ]
+}

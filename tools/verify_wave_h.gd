@@ -188,7 +188,7 @@ func _run_all() -> void:
 	if StoryDevScript != null and StoryDataScript != null:
 		var dev: Control = StoryDevScript.new()
 		root.add_child(dev)
-		_check(StoryDataScript.COMIC_ORDER.size() == 27, "StoryData.COMIC_ORDER contains all 27 comics")
+		_check(StoryDataScript.COMIC_ORDER.size() == 30, "StoryData.COMIC_ORDER contains all 30 comics")
 		var city_matches := 0
 		dev.set("_comic_filter", "CITY")
 		for sid in StoryDataScript.COMIC_ORDER:

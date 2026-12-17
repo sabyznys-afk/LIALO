@@ -2597,13 +2597,6 @@ func _maybe_open_pending_interlude(on_done: Callable = Callable()) -> void:
 func _get_pre_battle_story_comic_id(e_id: String, st_idx: int, is_tut: bool) -> String:
 	if is_tut:
 		return "COMIC_PROLOGUE_INTRO"
-	const ERA_INTRO_COMICS := {
-		"antika": "COMIC_ERA1_INTRO",
-		"rim": "COMIC_ERA2_INTRO",
-		"stredovek": "COMIC_ERA3_INTRO",
-		"objavy": "COMIC_ERA4_INTRO",
-		"prohibicia": "COMIC_ERA5_INTRO",
-	}
 	const BOSS_FLASHBACK_COMICS := {
 		"rim": "COMIC_FLASHBACK_PRAGUE_FORGE",
 		"stredovek": "COMIC_FLASHBACK_RELIC_SOULS",
@@ -2617,7 +2610,7 @@ func _get_pre_battle_story_comic_id(e_id: String, st_idx: int, is_tut: bool) -> 
 		"prohibicia_2": "COMIC_CITY_ALCATRAZ",
 	}
 	if st_idx == 0:
-		return str(ERA_INTRO_COMICS.get(e_id, ""))
+		return StoryData.get_campaign_intro_comic_id(e_id)
 	if st_idx == 3:
 		return str(BOSS_FLASHBACK_COMICS.get(e_id, ""))
 	return str(CITY_COMICS.get("%s_%d" % [e_id, st_idx], ""))
@@ -3731,8 +3724,10 @@ func _ensure_tutorial_academy_modal() -> TutorialAcademyModalScript:
 			Catalog.save_profile(run_profile)
 			if _pending_campaign_after_academy:
 				_pending_campaign_after_academy = false
-				_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-					_enter_campaign_world_map()
+				_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
+					_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
+						_enter_campaign_world_map()
+					)
 				)
 		)
 		_tutorial_academy_modal.closed.connect(func():
@@ -5072,8 +5067,10 @@ func _populate_menu_signs() -> void:
 				_play_sfx("ui_click")
 				_open_tutorial_academy(true)
 				return
-			_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
-				_enter_campaign_world_map()
+			_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
+				_play_story_comic_once("COMIC_PROLOGUE_INTRO", func():
+					_enter_campaign_world_map()
+				)
 			),
 		true
 	))

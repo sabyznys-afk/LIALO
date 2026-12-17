@@ -3,6 +3,7 @@
   "ui.act_vi_epilogue_modal.8be039c2": "Choose Destiny",
   "ui.act_vi_epilogue_modal.dc0b4d4a": "The Unnamed Scribe steps back into the ink tide, leaving the 1357 parchment open before you. How will you conclude LIALO's Chronicle?",
   "ui.act_vi_epilogue_modal.e5ce4b00": "ACT VI FINALE — THE QUILL OF PAGE ZERO",
+  "ui.battle.rival_thinking": "Rival is thinking...",
   "ui.battle_inspector_overlay.12a56ebc": "Net Florin Balance",
   "ui.battle_inspector_overlay.174b8503": "DISCARD PILE (%d)",
   "ui.battle_inspector_overlay.353bf3d1": "Close [ESC]",
@@ -732,9 +733,11 @@
   "ui.comic_cutscene_player.31f7f38c": "Skip [ESC]",
   "ui.comic_cutscene_player.4cbceae3": "Continue ▸ [SPACE]",
   "ui.comic_cutscene_player.71b5b439": "Ramesses II",
+  "ui.comic_cutscene_player.9797e551": "Caesar",
   "ui.comic_cutscene_player.9824cb73": "Finish ⚔ [SPACE]",
   "ui.comic_cutscene_player.a2c13a05": "Theodoric",
   "ui.comic_cutscene_player.b91e0818": "[CLICK / SPACE] Continue",
+  "ui.comic_cutscene_player.d0be62d7": "Elder Bone-Carver",
   "ui.comic_cutscene_player.de2d7527": "Charles IV",
   "ui.comic_cutscene_player.f3c01646": "Ashen Dealer",
   "ui.deck_builder_panel.07994412": "Wild Queen — plays on any non-Seven card and lets you pick the new active Suit.",
@@ -1761,6 +1764,5 @@
   "ui.tutorial_director.fbb79b84": "Play a card matching ♦ Bells (like your newly drawn ♦ Ten) to win the duel!",
   "ui.tutorial_director.fbcd9b6b": "No card in hand matches ♦ Nine or Bells. Click the glowing Draw Deck (or press [S]) to draw a fresh card.",
   "ui.tutorial_director.fca00def": "Change a card's Class (Step 2) or toggle a Power Card (Step 3).",
-  "ui.tutorial_director.ffb57704": "Aces win duels even when you trail in Chalice score by shattering rival Hearts and freezing their turn!",
-  "ui.battle.rival_thinking": "Rival is thinking..."
+  "ui.tutorial_director.ffb57704": "Aces win duels even when you trail in Chalice score by shattering rival Hearts and freezing their turn!"
 }

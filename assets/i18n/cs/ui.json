@@ -3,6 +3,7 @@
   "ui.act_vi_epilogue_modal.8be039c2": "Zvolit osud",
   "ui.act_vi_epilogue_modal.dc0b4d4a": "Bezejmenný písař ustupuje do přílivu inkoustu a nechává pergamen z roku 1357 otevřený před vámi. Jak uzavřete Kroniku LIALO?",
   "ui.act_vi_epilogue_modal.e5ce4b00": "FINÁLE VI. AKTU — BRK NULTÉ STRANY",
+  "ui.battle.rival_thinking": "Soupeř přemýšlí...",
   "ui.battle_inspector_overlay.12a56ebc": "Čistý zisk Florinů",
   "ui.battle_inspector_overlay.174b8503": "ODHAZOVACÍ BALÍČEK (%d)",
   "ui.battle_inspector_overlay.353bf3d1": "Zavřít [ESC]",
@@ -732,9 +733,11 @@
   "ui.comic_cutscene_player.31f7f38c": "Přeskočit [ESC]",
   "ui.comic_cutscene_player.4cbceae3": "Pokračovat ▸ [SPACE]",
   "ui.comic_cutscene_player.71b5b439": "Ramesse II.",
+  "ui.comic_cutscene_player.9797e551": "Caesar",
   "ui.comic_cutscene_player.9824cb73": "Dokončit ⚔ [SPACE]",
   "ui.comic_cutscene_player.a2c13a05": "Mistr Theodorik",
   "ui.comic_cutscene_player.b91e0818": "[KLIK / SPACE] Pokračovat",
+  "ui.comic_cutscene_player.d0be62d7": "Stařešina Řezbář kostí",
   "ui.comic_cutscene_player.de2d7527": "Karel IV.",
   "ui.comic_cutscene_player.f3c01646": "Převozník Popela",
   "ui.deck_builder_panel.07994412": "Divoký Svršek — lze zahrát na cokoliv (mimo Sedmy) a zvolit novou barvu.",
@@ -1761,6 +1764,5 @@
   "ui.tutorial_director.fbb79b84": "Zahraj kartu pasující na ♦ Kule (např. nově dobranou ♦ Desítku) a vyhraj duel!",
   "ui.tutorial_director.fbcd9b6b": "Žádná karta v ruce nesedí na ♦ Kule ani Devítku. Klikni na dobírací balíček (nebo stiskni [S]).",
   "ui.tutorial_director.fca00def": "Změň třídu karty (Krok 2) nebo Mocnou kartu (Krok 3).",
-  "ui.tutorial_director.ffb57704": "Esa dokážou vyhrát souboj i při nižším skóre tím, že rozdrtí srdce soupeře a zmrazí mu tah!",
-  "ui.battle.rival_thinking": "Soupeř přemýšlí..."
+  "ui.tutorial_director.ffb57704": "Esa dokážou vyhrát souboj i při nižším skóre tím, že rozdrtí srdce soupeře a zmrazí mu tah!"
 }

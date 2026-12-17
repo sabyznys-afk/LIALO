@@ -1,0 +1,906 @@
+{
+  "schema_version": 1,
+  "style": "bw_engraving_16_9",
+  "target_size": [
+    1600,
+    900
+  ],
+  "scenes": [
+    {
+      "scene_id": "COMIC_GLOBAL_OPENING",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 8,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p1.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Before there were kings, crowns, or tavern debts, there was only one quiet world turning in the dark.",
+          "voiceover_line_cs": "Dřív než byli králové, koruny a hospodské dluhy, se v temnotě otáčel jen jeden tichý svět.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_ink_brush",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p1.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p2.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/aurora_veil/",
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Then the sky began to crease—hairline cracks of white light where time forgot its own rule.",
+          "voiceover_line_cs": "Pak se obloha začala vlnit — vlasové praskliny bílého světla tam, kde čas zapomněl své vlastní pravidlo.",
+          "speaker": "theodoric",
+          "duration": 3.8,
+          "sfx": "comic_whoosh",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p2.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p2.bubble"
+          }
+        },
+        {
+          "panel_id": "p3",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p3.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p3_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p3_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p3_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p3_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p3_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p3_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "America. The year 2027. Concrete halls humming beneath desert dusk, chasing a door no mortal should open.",
+          "voiceover_line_cs": "Amerika. Rok 2027. Betonové sály hučící za soumraku pouště, hledající dveře, které neměl žádný smrtelník otevírat.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p3.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p3.bubble"
+          }
+        },
+        {
+          "panel_id": "p4",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p4.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p4_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p4_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/carving_spark/",
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "They threw the switch on the experimental ring. For half a heartbeat, history held its breath.",
+          "voiceover_line_cs": "Stiskli spínač experimentálního prstence. Na půl úderu srdce dějiny zatajily dech.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_shing",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p4.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p4.bubble"
+          }
+        },
+        {
+          "panel_id": "p5",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p5.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p5_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p5_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "The ring did not carry them forward. It broke backward—a cold shockwave tearing through every century behind us.",
+          "voiceover_line_cs": "Prstenec je nepřenesl vpřed. Praskl nazpět — studená rázová vlna roztrhla každé století za námi.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_seal_crack",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p5.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p5.bubble"
+          }
+        },
+        {
+          "panel_id": "p6",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p6.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p6_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p6_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p6_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p6_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p6_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p6_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Pale particles of 2027 rained across the continents, embedding themselves in bone, stone, and iron.",
+          "voiceover_line_cs": "Bledé částice roku 2027 zapršely na kontinenty a uvízly v kosti, kameni i železe.",
+          "speaker": "theodoric",
+          "duration": 3.8,
+          "sfx": "comic_whoosh",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p6.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p6.bubble"
+          }
+        },
+        {
+          "panel_id": "p7",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p7.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p7_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p7_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p7_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p7_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p7_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p7_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/aurora_veil/"
+          ],
+          "voiceover_line_en": "Your own clock stopped in that flash. The wave dragged you down toward the very first scar in the snow.",
+          "voiceover_line_cs": "Tvůj vlastní čas se v tom záblesku zastavil. Vlna tě strhla dolů až k úplně první jizvě ve sněhu.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_ink_brush",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p7.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p7.bubble"
+          }
+        },
+        {
+          "panel_id": "p8",
+          "source_image": "assets/story/source/COMIC_GLOBAL_OPENING/p8.png",
+          "composite": "assets/story/comics/COMIC_GLOBAL_OPENING/p8_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_GLOBAL_OPENING/p8_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_GLOBAL_OPENING/p8_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_GLOBAL_OPENING/p8_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_GLOBAL_OPENING/p8_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_GLOBAL_OPENING/p8_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Prehistoric Ukraine. Fifteen thousand years before our era. Only the matching marks can anchor you home.",
+          "voiceover_line_cs": "Pravěká Ukrajina. Patnáct tisíc let před naším letopočtem. Domů tě ukotví jen shoda značek.",
+          "speaker": "theodoric",
+          "duration": 4.5,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "bgm_campaign_map",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_GLOBAL_OPENING.p8.caption",
+            "bubble": "story.comic.COMIC_GLOBAL_OPENING.p8.bubble"
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_INTRO",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 7,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p1.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/aurora_veil/"
+          ],
+          "voiceover_line_en": "Fifteen thousand years before bronze or ink, the Desna river slept beneath winter ice and white sky.",
+          "voiceover_line_cs": "Patnáct tisíc let před bronzem a inkoustem spala řeka Desna pod zimním ledem a bílou oblohou.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_ink_brush",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p1.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p2.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/mammoth_walk_silhouette/"
+          ],
+          "voiceover_line_en": "Giants crossed the ridge unhurried, carrying frost on their flanks and memory in their tusks.",
+          "voiceover_line_cs": "Obři přecházeli hřeben beze spěchu, s jinovatkou na bocích a pamětí v klech.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p2.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p2.bubble"
+          }
+        },
+        {
+          "panel_id": "p3",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p3.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p3_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p3_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p3_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p3_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p3_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p3_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Out of the pale drift you stepped—no map, no century, only dust from a future that had not yet occurred.",
+          "voiceover_line_cs": "Z bledé závěje jsi vystoupil — bez mapy, bez století, jen s prachem z budoucnosti, která ještě nenastala.",
+          "speaker": "theodoric",
+          "duration": 3.8,
+          "sfx": "comic_whoosh",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p3.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p3.bubble"
+          }
+        },
+        {
+          "panel_id": "p4",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p4.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p4_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Ahead stood Mezin: shelters arched from curved mammoth ribs, breathing woodsmoke into the dark.",
+          "voiceover_line_cs": "Před tebou stál Mezin: obydlí klenutá z mamutích žeber, dýchající kouř z ohnišť do tmy.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_ink_brush",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p4.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p4.bubble"
+          }
+        },
+        {
+          "panel_id": "p5",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p5.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p5_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p5_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p5_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p5_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p5_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p5_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/"
+          ],
+          "voiceover_line_en": "Stranger from the falling light. Sit by the ash. The tusks remember what the wind threw down.",
+          "voiceover_line_cs": "Cizinče z padajícího světla. Posaď se k popelu. Kly si pamatují to, co vítr shodil z nebe.",
+          "speaker": "elder_bone_carver",
+          "duration": 4.4,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p5.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p5.bubble"
+          }
+        },
+        {
+          "panel_id": "p6",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p6.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p6_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p6_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p6_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p6_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p6_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p6_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/carving_spark/",
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "With a flint burin, the Elder etched pale ivory into pairs—the first bone cards, and the first Law of Matching Marks.",
+          "voiceover_line_cs": "Pazourkovým rydlem vyryl Stařešina do bledé slonoviny dvojice — první kostěné karty a první Zákon shody značek.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_shing",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p6.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p6.bubble"
+          }
+        },
+        {
+          "panel_id": "p7",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_INTRO/p7.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p7_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p7_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p7_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p7_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p7_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_INTRO/p7_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/",
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Match what is carved, or stay frozen in winter. Show me the mark that binds your name to time.",
+          "voiceover_line_cs": "Spoj, co je vyryto, jinak zůstaneš zamrzlý v zimě. Ukaž mi značku, která váže tvé jméno k času.",
+          "speaker": "elder_bone_carver",
+          "duration": 4.5,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_INTRO.p7.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_INTRO.p7.bubble"
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": "COMIC_PRAVEK_UA_WIN",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 2,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_WIN/p1.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Good. The ivory holds still for you. Carry these marks south, where the stone never melts.",
+          "voiceover_line_cs": "Dobře. Slonovina se pod tvou rukou ztišila. Nes tyto značky na jih, tam, kde kámen nikdy netaje.",
+          "speaker": "elder_bone_carver",
+          "duration": 4.0,
+          "sfx": "comic_seal_crack",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_WIN.p1.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_WIN.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_PRAVEK_UA_WIN/p2.png",
+          "composite": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_PRAVEK_UA_WIN/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "The northern motes drifted past the frozen sea, pulled straight toward the great sun-temples of Egypt.",
+          "voiceover_line_cs": "Severní částice odplynuly přes zamrzlé moře, tažené přímo k velkým slunečním chrámům Egypta.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_whoosh",
+          "music_cue": "ambient_steppe",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_PRAVEK_UA_WIN.p2.caption",
+            "bubble": "story.comic.COMIC_PRAVEK_UA_WIN.p2.bubble"
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": "COMIC_ERA1_INTRO",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 6,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_ERA1_INTRO/p1.png",
+          "composite": "assets/story/comics/COMIC_ERA1_INTRO/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_INTRO/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_INTRO/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_INTRO/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_INTRO/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_INTRO/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/nile_shimmer/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Twelve centuries before Rome, the Nile carried those pale fragments straight to the pylons of Karnak.",
+          "voiceover_line_cs": "Dvanáct století před Římem donesl Nil ty bledé úlomky přímo k pylonům Karnaku.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_ink_brush",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_INTRO.p1.caption",
+            "bubble": "story.comic.COMIC_ERA1_INTRO.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_ERA1_INTRO/p2.png",
+          "composite": "assets/story/comics/COMIC_ERA1_INTRO/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_INTRO/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_INTRO/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_INTRO/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_INTRO/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_INTRO/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Beneath a forest of carved columns, the Solar Scribes discovered that white dust keeps sandstone young forever.",
+          "voiceover_line_cs": "Pod lesem tesaných sloupů zjistili Sluneční písaři, že bílý prach udržuje pískovec navěky mladý.",
+          "speaker": "theodoric",
+          "duration": 3.8,
+          "sfx": "comic_whoosh",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_INTRO.p2.caption",
+            "bubble": "story.comic.COMIC_ERA1_INTRO.p2.bubble"
+          }
+        },
+        {
+          "panel_id": "p3",
+          "source_image": "assets/story/source/COMIC_ERA1_INTRO/p3.png",
+          "composite": "assets/story/comics/COMIC_ERA1_INTRO/p3_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_INTRO/p3_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_INTRO/p3_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_INTRO/p3_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_INTRO/p3_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_INTRO/p3_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/banner_wave/"
+          ],
+          "voiceover_line_en": "Outside the shade, desert wind scoured the obelisks—yet every inscription stayed sharp as the day it was cut.",
+          "voiceover_line_cs": "Mimo stín bičoval obelisky pouštní vítr — a přesto zůstalo každé písmeno ostré jako v den vytesání.",
+          "speaker": "theodoric",
+          "duration": 3.8,
+          "sfx": "comic_ink_brush",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_INTRO.p3.caption",
+            "bubble": "story.comic.COMIC_ERA1_INTRO.p3.bubble"
+          }
+        },
+        {
+          "panel_id": "p4",
+          "source_image": "assets/story/source/COMIC_ERA1_INTRO/p4.png",
+          "composite": "assets/story/comics/COMIC_ERA1_INTRO/p4_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_INTRO/p4_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_INTRO/p4_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_INTRO/p4_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_INTRO/p4_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_INTRO/p4_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/"
+          ],
+          "voiceover_line_en": "I am the keeper of the enduring stone. If you seek passage through my court, earn it with weight.",
+          "voiceover_line_cs": "Jsem strážcem trvajícího kamene. Hledáš-li průchod mým dvorem, zasluž si ho vahou své ruky.",
+          "speaker": "ramesses",
+          "duration": 4.4,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_INTRO.p4.caption",
+            "bubble": "story.comic.COMIC_ERA1_INTRO.p4.bubble"
+          }
+        },
+        {
+          "panel_id": "p5",
+          "source_image": "assets/story/source/COMIC_ERA1_INTRO/p5.png",
+          "composite": "assets/story/comics/COMIC_ERA1_INTRO/p5_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_INTRO/p5_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_INTRO/p5_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_INTRO/p5_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_INTRO/p5_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_INTRO/p5_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Bound in hammered relief rests the First Seal—the Sun Scarab, guardian against the ruin of years.",
+          "voiceover_line_cs": "V tepaném reliéfu spočívá První pečeť — Sluneční skarabeus, strážce proti zkáze let.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_shing",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_INTRO.p5.caption",
+            "bubble": "story.comic.COMIC_ERA1_INTRO.p5.bubble"
+          }
+        },
+        {
+          "panel_id": "p6",
+          "source_image": "assets/story/source/COMIC_ERA1_INTRO/p6.png",
+          "composite": "assets/story/comics/COMIC_ERA1_INTRO/p6_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_INTRO/p6_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_INTRO/p6_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_INTRO/p6_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_INTRO/p6_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_INTRO/p6_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/",
+            "assets/story/animations/banner_wave/"
+          ],
+          "voiceover_line_en": "Sit at the limestone table. Stack your marks like chariots, or let the Nile forget your step.",
+          "voiceover_line_cs": "Posaď se k vápencovému stolu. Skládej své značky jako válečné vozy, nebo tě Nil vymaže z paměti.",
+          "speaker": "ramesses",
+          "duration": 4.5,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_INTRO.p6.caption",
+            "bubble": "story.comic.COMIC_ERA1_INTRO.p6.bubble"
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": "COMIC_ERA1_WIN",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 2,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_ERA1_WIN/p1.png",
+          "composite": "assets/story/comics/COMIC_ERA1_WIN/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_WIN/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_WIN/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_WIN/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_WIN/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_WIN/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/carving_spark/",
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "The Scarab cracks cleanly... wait. I know that chisel stroke. You carry an older hand than mine.",
+          "voiceover_line_cs": "Skarabeus praská čistě... počkat. Tenhle tah rydlem znám. Neseš starší ruku, než je má.",
+          "speaker": "ramesses",
+          "duration": 4.2,
+          "sfx": "comic_seal_crack",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_WIN.p1.caption",
+            "bubble": "story.comic.COMIC_ERA1_WIN.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_ERA1_WIN/p2.png",
+          "composite": "assets/story/comics/COMIC_ERA1_WIN/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA1_WIN/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA1_WIN/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA1_WIN/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA1_WIN/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA1_WIN/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "One seal freed. Grab your coat—across the sea, Roman legions are already stamping iron onto the same mark.",
+          "voiceover_line_cs": "Jedna pečeť uvolněna. Připrav se — za mořem už římské legie razí stejnou značku do železa.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_whoosh",
+          "music_cue": "bgm_era1_egypt",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA1_WIN.p2.caption",
+            "bubble": "story.comic.COMIC_ERA1_WIN.p2.bubble"
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": "COMIC_ERA2_INTRO",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 6,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_ERA2_INTRO/p1.png",
+          "composite": "assets/story/comics/COMIC_ERA2_INTRO/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_INTRO/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_INTRO/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_INTRO/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_INTRO/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_INTRO/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Forty-nine years before the turn of the age, the anomaly reached the seven hills of Rome.",
+          "voiceover_line_cs": "Devětačtyřicet let před zlomem věků dorazila anomálie na sedm římských pahorků.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_ink_brush",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_INTRO.p1.caption",
+            "bubble": "story.comic.COMIC_ERA2_INTRO.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_ERA2_INTRO/p2.png",
+          "composite": "assets/story/comics/COMIC_ERA2_INTRO/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_INTRO/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_INTRO/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_INTRO/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_INTRO/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_INTRO/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/legion_march_distant/",
+            "assets/story/animations/banner_wave/"
+          ],
+          "voiceover_line_en": "Under drifting ash, disciplined legions marched past aqueduct and arch, carrying iron standards into history.",
+          "voiceover_line_cs": "Pod snášejícím se popelem pochodovaly ukázněné legie kolem akvaduktů a oblouků s železnými standartami.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_INTRO.p2.caption",
+            "bubble": "story.comic.COMIC_ERA2_INTRO.p2.bubble"
+          }
+        },
+        {
+          "panel_id": "p3",
+          "source_image": "assets/story/source/COMIC_ERA2_INTRO/p3.png",
+          "composite": "assets/story/comics/COMIC_ERA2_INTRO/p3_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_INTRO/p3_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_INTRO/p3_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_INTRO/p3_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_INTRO/p3_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_INTRO/p3_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/fire_flicker/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Iron braziers burned along the travertine tiers as the Senate tried to codify time itself into law.",
+          "voiceover_line_cs": "Železné koše s ohněm hořely podél travertinových oblouků, zatímco senát zkoušel vtělit samotný čas do zákona.",
+          "speaker": "theodoric",
+          "duration": 3.8,
+          "sfx": "comic_shing",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_INTRO.p3.caption",
+            "bubble": "story.comic.COMIC_ERA2_INTRO.p3.bubble"
+          }
+        },
+        {
+          "panel_id": "p4",
+          "source_image": "assets/story/source/COMIC_ERA2_INTRO/p4.png",
+          "composite": "assets/story/comics/COMIC_ERA2_INTRO/p4_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_INTRO/p4_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_INTRO/p4_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_INTRO/p4_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_INTRO/p4_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_INTRO/p4_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/banner_wave/"
+          ],
+          "voiceover_line_en": "Every gambler thinks himself clever until steel touches the marble. Speak plainly, traveler.",
+          "voiceover_line_cs": "Každý hráč si myslí, jak je chytrý, dokud se ocel nedotkne mramoru. Mluv jasně, poutníku.",
+          "speaker": "caesar",
+          "duration": 4.4,
+          "sfx": "comic_shing",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_INTRO.p4.caption",
+            "bubble": "story.comic.COMIC_ERA2_INTRO.p4.bubble"
+          }
+        },
+        {
+          "panel_id": "p5",
+          "source_image": "assets/story/source/COMIC_ERA2_INTRO/p5.png",
+          "composite": "assets/story/comics/COMIC_ERA2_INTRO/p5_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_INTRO/p5_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_INTRO/p5_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_INTRO/p5_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_INTRO/p5_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_INTRO/p5_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/carving_spark/",
+            "assets/story/animations/temporal_motes/"
+          ],
+          "voiceover_line_en": "Forged for eternal dominion: the Second Seal, the Iron Laurel of the Curia.",
+          "voiceover_line_cs": "Ukovaná pro věčnou vládu: Druhá pečeť, Železný vavřín kurie.",
+          "speaker": "theodoric",
+          "duration": 4.0,
+          "sfx": "comic_shing",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_INTRO.p5.caption",
+            "bubble": "story.comic.COMIC_ERA2_INTRO.p5.bubble"
+          }
+        },
+        {
+          "panel_id": "p6",
+          "source_image": "assets/story/source/COMIC_ERA2_INTRO/p6.png",
+          "composite": "assets/story/comics/COMIC_ERA2_INTRO/p6_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_INTRO/p6_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_INTRO/p6_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_INTRO/p6_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_INTRO/p6_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_INTRO/p6_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/horses_gallop_distant/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Hold your nerve while the city burns behind us. Beat my hand under the Law, and the road north is yours.",
+          "voiceover_line_cs": "Udrž klid, i když za námi hoří město. Poraz mou ruku podle Zákona a cesta na sever bude tvá.",
+          "speaker": "caesar",
+          "duration": 4.5,
+          "sfx": "comic_wooden_slam",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_INTRO.p6.caption",
+            "bubble": "story.comic.COMIC_ERA2_INTRO.p6.bubble"
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": "COMIC_ERA2_WIN",
+      "template": "CINEMATIC_16_9",
+      "monochrome": true,
+      "panel_count": 2,
+      "panels": [
+        {
+          "panel_id": "p1",
+          "source_image": "assets/story/source/COMIC_ERA2_WIN/p1.png",
+          "composite": "assets/story/comics/COMIC_ERA2_WIN/p1_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_WIN/p1_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_WIN/p1_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_WIN/p1_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_WIN/p1_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_WIN/p1_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/carving_spark/",
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "The Laurel falls. Remember this table—power never outlives the hand that holds the deck.",
+          "voiceover_line_cs": "Vavřín padá. Pamatuj si tenhle stůl — moc nikdy nepřežije ruku, která drží karty.",
+          "speaker": "caesar",
+          "duration": 4.2,
+          "sfx": "comic_seal_crack",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_WIN.p1.caption",
+            "bubble": "story.comic.COMIC_ERA2_WIN.p1.bubble"
+          }
+        },
+        {
+          "panel_id": "p2",
+          "source_image": "assets/story/source/COMIC_ERA2_WIN/p2.png",
+          "composite": "assets/story/comics/COMIC_ERA2_WIN/p2_composite.png",
+          "layers": {
+            "L0_bg": "assets/story/comics/COMIC_ERA2_WIN/p2_L0_bg.png",
+            "L1_mid": "assets/story/comics/COMIC_ERA2_WIN/p2_L1_mid.png",
+            "L2_fx": "assets/story/comics/COMIC_ERA2_WIN/p2_L2_fx.png",
+            "L3_fg": "assets/story/comics/COMIC_ERA2_WIN/p2_L3_fg.png",
+            "emissive": "assets/story/comics/COMIC_ERA2_WIN/p2_emissive.png"
+          },
+          "animation_assets": [
+            "assets/story/animations/smoke_rise/"
+          ],
+          "voiceover_line_en": "Beyond the Roman ashes, cold rain began to fall on Gothic spires—and a familiar workshop in Prague.",
+          "voiceover_line_cs": "Za římským popelem začal padat studený déšť na gotické věže — a známou dílnu v Praze.",
+          "speaker": "theodoric",
+          "duration": 4.2,
+          "sfx": "comic_ink_brush",
+          "music_cue": "bgm_era2_rome",
+          "localization_keys": {
+            "caption": "story.comic.COMIC_ERA2_WIN.p2.caption",
+            "bubble": "story.comic.COMIC_ERA2_WIN.p2.bubble"
+          }
+        }
+      ]
+    }
+  ]
+}

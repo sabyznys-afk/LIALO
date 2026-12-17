@@ -59,11 +59,16 @@ var _auto_advance: bool = false
 var _embedded: bool = false
 var _dev_controls: bool = false
 var _large_text: bool = false
+var _is_monochrome: bool = false
 var _playing: bool = false
 var _panel_idx: int = -1
 var _panel_timer: float = 0.0
+var _panel_elapsed: float = 0.0
 var _fx_time: float = 0.0
 var _is_headless: bool = false
+var _vo_player: AudioStreamPlayer
+var _anim_frame_cache: Dictionary = {}
+var _active_anim_overlays: Array[Dictionary] = []
 var _shake_timer: float = 0.0
 var _shake_amp: float = 0.0
 var _shake_style: String = "horizontal_jolt"
@@ -118,6 +123,9 @@ func _ready() -> void:
 		_sh_panel_grade = load(SHADER_PANEL_GRADE) as Shader
 
 	_build_shell()
+	_vo_player = AudioStreamPlayer.new()
+	_vo_player.name = "ComicVoiceoverPlayer"
+	add_child(_vo_player)
 
 
 func _build_shell() -> void:
@@ -421,7 +429,8 @@ func _fit_bubble(bpan: Control, bvb: Control) -> void:
 func _draw_upcoming_slots() -> void:
 	if not is_instance_valid(_slots_ctrl) or _panel_nodes.is_empty() or _should_center_solo_panel():
 		return
-	if str(_scene.get("template", "")) == "MID_BATTLE_CUTIN":
+	var tpl := str(_scene.get("template", ""))
+	if tpl == "MID_BATTLE_CUTIN" or tpl == "CINEMATIC_16_9":
 		return
 	for i in range(_panel_idx + 1, _panel_nodes.size()):
 		var r: Rect2 = _panel_nodes[i].get("base_rect", Rect2())
@@ -441,7 +450,10 @@ func _draw_upcoming_slots() -> void:
 
 
 func _should_center_solo_panel() -> bool:
-	return _panel_idx == 0 and _panel_nodes.size() > 1 and str(_scene.get("template", "")) != "MID_BATTLE_CUTIN"
+	var tpl := str(_scene.get("template", ""))
+	if tpl == "CINEMATIC_16_9":
+		return false
+	return _panel_idx == 0 and _panel_nodes.size() > 1 and tpl != "MID_BATTLE_CUTIN"
 
 
 func _get_solo_panel_rect(area: Vector2) -> Rect2:
@@ -513,17 +525,25 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 
 	var tpl := str(data.get("template", "STACKED_SPLIT_4"))
 	var is_cutin := (tpl == "MID_BATTLE_CUTIN")
+	var is_cinema := (tpl == "CINEMATIC_16_9")
+	_is_monochrome = bool(data.get("monochrome", false)) or is_cinema
 	var pal: Dictionary = data.get("palette", {})
 	var bg_col: Color = pal.get("bg", Color(0.06, 0.05, 0.05))
 	var accent: Color = pal.get("accent", Color(1.0, 0.82, 0.34))
 
 	if is_cutin:
 		_bg_rect.color = Color(0.02, 0.015, 0.02, 0.56)
+	elif _is_monochrome:
+		_bg_rect.color = Color(0.03, 0.03, 0.03, 0.94 if embedded else 0.99)
 	else:
 		_bg_rect.color = Color(bg_col.r, bg_col.g, bg_col.b, 0.88 if embedded else 0.96)
 
 	var psb := _page_pan.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	if is_cutin:
+	if _is_monochrome:
+		psb.bg_color = Color(0.06, 0.06, 0.06, 0.99)
+		psb.border_color = Color(0.86, 0.86, 0.86, 0.92)
+		psb.set_border_width_all(3)
+	elif is_cutin:
 		psb.bg_color = Color(bg_col.r * 0.85, bg_col.g * 0.85, bg_col.b * 0.85, 0.94)
 		psb.border_color = accent
 		psb.set_border_width_all(3)
@@ -539,11 +559,31 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_page_pan.add_theme_stylebox_override("panel", psb)
 
 	if is_instance_valid(_title_lbl):
-		_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.46) if is_cutin else Color(0.12, 0.075, 0.04))
-		_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02) if is_cutin else Color(0.96, 0.90, 0.78, 0.85))
-		_title_lbl.add_theme_constant_override("outline_size", 5 if is_cutin else 3)
+		if _is_monochrome:
+			_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
+			_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.02))
+			_title_lbl.add_theme_constant_override("outline_size", 4)
+		else:
+			_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.46) if is_cutin else Color(0.12, 0.075, 0.04))
+			_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02) if is_cutin else Color(0.96, 0.90, 0.78, 0.85))
+			_title_lbl.add_theme_constant_override("outline_size", 5 if is_cutin else 3)
 	if is_instance_valid(_progress_lbl):
-		_progress_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62) if is_cutin else Color(0.22, 0.15, 0.09))
+		_progress_lbl.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82) if _is_monochrome else (Color(0.86, 0.78, 0.62) if is_cutin else Color(0.22, 0.15, 0.09)))
+	if is_instance_valid(_act_pill):
+		if _is_monochrome:
+			_act_pill.add_theme_color_override("font_color", Color(0.94, 0.94, 0.94))
+			_act_pill.add_theme_stylebox_override("normal", LialoTheme.make_pill_style(Color(0.12, 0.12, 0.12, 0.98), Color(0.82, 0.82, 0.82), 4, 5, 5))
+		else:
+			_act_pill.add_theme_color_override("font_color", Color(0.96, 0.86, 0.56))
+			_act_pill.add_theme_stylebox_override("normal", LialoTheme.make_pill_style(Color(0.16, 0.11, 0.07, 0.95), LialoTheme.BORDER_GOLD, 6, 5, 5))
+	var btn_border := Color(0.86, 0.86, 0.86) if _is_monochrome else LialoTheme.BORDER_GOLD
+	for b in [_prev_btn, _auto_btn, _next_btn, _skip_btn]:
+		if is_instance_valid(b):
+			LialoTheme.apply_button(b, btn_border, true, 12, 7)
+			b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	if is_instance_valid(_confirm_btn):
+		LialoTheme.apply_button(_confirm_btn, Color(0.94, 0.94, 0.94) if _is_monochrome else LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
+		_confirm_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 	var margin_node := _page_pan.get_parent() as MarginContainer
 	if margin_node != null:
@@ -661,6 +701,9 @@ func stop_scene() -> void:
 		_panel_tween.kill()
 	if is_instance_valid(_folio_ornament):
 		_folio_ornament.visible = false
+	if is_instance_valid(_vo_player):
+		_vo_player.stop()
+	_active_anim_overlays.clear()
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
 	_clear_panels()
@@ -711,12 +754,22 @@ func prev_panel() -> void:
 		if is_instance_valid(_folio_ornament):
 			_folio_ornament.visible = true
 			_folio_ornament.queue_redraw()
+	if _should_center_solo_panel():
+		pass
+	elif str(_scene.get("template", "")) == "CINEMATIC_16_9":
+		for i in range(_panel_nodes.size()):
+			var ci := _panel_nodes[i]["card"] as PanelContainer
+			if is_instance_valid(ci):
+				ci.visible = (i == _panel_idx)
+				if i == _panel_idx:
+					ci.modulate.a = 1.0
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
 
 
 func _clear_panels() -> void:
 	_panel_nodes.clear()
+	_active_anim_overlays.clear()
 	_sway_mats.clear()
 	_grade_mats.clear()
 	if is_instance_valid(_stage_area):
@@ -729,7 +782,9 @@ func _clear_panels() -> void:
 static func _localize_speaker(spk: String, lang: String) -> String:
 	match spk:
 		"Theodoric": return LialoI18n.tr_text("Theodoric", "Mistr Theodorik", lang)
+		"Elder Bone-Carver": return LialoI18n.tr_text("Elder Bone-Carver", "Stařešina Řezbář kostí", lang)
 		"Ramesses II": return LialoI18n.tr_text("Ramesses II", "Ramesse II.", lang)
+		"Caesar": return LialoI18n.tr_text("Caesar", "Caesar", lang)
 		"Charles IV": return LialoI18n.tr_text("Charles IV", "Karel IV.", lang)
 		"Ashen Dealer": return LialoI18n.tr_text("Ashen Dealer", "Převozník Popela", lang)
 		_: return spk
@@ -740,15 +795,16 @@ func _draw_comic_speech_balloon(b_ctrl: Control, b_style: String, tail_dir: Stri
 	if s.x < 30.0 or s.y < 24.0:
 		return
 	var r_body := Rect2(Vector2(4.0, 12.0), Vector2(s.x - 10.0, s.y - 16.0))
-	var fill := Color(0.98, 0.95, 0.87, 0.98)
-	var border := Color(0.05, 0.03, 0.02, 1.0)
-	if b_style == "ghost":
-		# Theodoric's lantern voice: smoked-glass teal from his rig, not a neon cyan.
-		fill = Color(0.065, 0.105, 0.11, 0.97)
-		border = Color(0.50, 0.80, 0.78, 1.0)
-	elif b_style == "shout":
-		fill = Color(0.24, 0.05, 0.05, 0.98)
-		border = Color(1.0, 0.78, 0.24, 1.0)
+	var fill := Color(0.95, 0.95, 0.95, 0.97) if _is_monochrome else Color(0.98, 0.95, 0.87, 0.98)
+	var border := Color(0.08, 0.08, 0.08, 1.0) if _is_monochrome else Color(0.05, 0.03, 0.02, 1.0)
+	if not _is_monochrome:
+		if b_style == "ghost":
+			# Theodoric's lantern voice: smoked-glass teal from his rig, not a neon cyan.
+			fill = Color(0.065, 0.105, 0.11, 0.97)
+			border = Color(0.50, 0.80, 0.78, 1.0)
+		elif b_style == "shout":
+			fill = Color(0.24, 0.05, 0.05, 0.98)
+			border = Color(1.0, 0.78, 0.24, 1.0)
 
 	# Build rounded organic graphic-novel balloon contour (or spiky shout burst)
 	var center := r_body.get_center()
@@ -811,6 +867,7 @@ func _rebuild_panels() -> void:
 	var pal: Dictionary = _scene.get("palette", {})
 	var accent: Color = pal.get("accent", Color(1.0, 0.82, 0.34))
 	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
+	var is_cinema := (tpl == "CINEMATIC_16_9")
 	var is_stacked := (tpl in ["STACKED_SPLIT_4", "FLASHBACK_TORN", "SPLASH_HERO"])
 
 	for pi in range(panels.size()):
@@ -818,10 +875,10 @@ func _rebuild_panels() -> void:
 		var card := PanelContainer.new()
 		card.modulate.a = 0.0
 		card.z_index = pi
-		var card_bg := Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.13, 0.095, 0.065, 1.0)
-		var card_brd := Color(0.30, 0.19, 0.10, 1.0) if tpl == "FLASHBACK_TORN" else INK
-		var card_sb := LialoTheme.make_panel_style(card_bg, card_brd, 4, 2, 4, 4)
-		card_sb.shadow_color = Color(0.05, 0.03, 0.02, 0.35)
+		var card_bg := Color(0.04, 0.04, 0.04, 1.0) if _is_monochrome else (Color(0.075, 0.062, 0.050, 1.0) if tpl == "MID_BATTLE_CUTIN" else Color(0.13, 0.095, 0.065, 1.0))
+		var card_brd := Color(0.84, 0.84, 0.84, 0.90) if _is_monochrome else (Color(0.30, 0.19, 0.10, 1.0) if tpl == "FLASHBACK_TORN" else INK)
+		var card_sb := LialoTheme.make_panel_style(card_bg, card_brd, 3 if _is_monochrome else 4, 2, 4, 4)
+		card_sb.shadow_color = Color(0.02, 0.02, 0.02, 0.35)
 		card_sb.shadow_size = 4
 		card_sb.shadow_offset = Vector2(3, 4)
 		card.add_theme_stylebox_override("panel", card_sb)
@@ -831,27 +888,29 @@ func _rebuild_panels() -> void:
 		vb.add_theme_constant_override("separation", 4)
 		card.add_child(vb)
 
-		# Narration box leads the panel (read first), dialogue sits at the foot of the art.
+		# Narration box leads the panel (read first) for comics; sits at foot as cinema subtitle for CINEMATIC_16_9.
 		var is_cutin_tpl := (tpl == "MID_BATTLE_CUTIN")
 		var cap_pan := PanelContainer.new()
-		var cap_bg := Color(0.13, 0.095, 0.06, 0.97) if is_cutin_tpl else Color(0.95, 0.90, 0.77, 1.0)
-		var cap_brd := Color(accent.r, accent.g, accent.b, 0.85) if is_cutin_tpl else INK
-		var cap_sb := LialoTheme.make_panel_style(cap_bg, cap_brd, 2, 1, 9, 5)
+		var cap_bg := Color(0.05, 0.05, 0.05, 0.92) if _is_monochrome else (Color(0.13, 0.095, 0.06, 0.97) if is_cutin_tpl else Color(0.95, 0.90, 0.77, 1.0))
+		var cap_brd := Color(0.80, 0.80, 0.80, 0.78) if _is_monochrome else (Color(accent.r, accent.g, accent.b, 0.85) if is_cutin_tpl else INK)
+		var cap_sb := LialoTheme.make_panel_style(cap_bg, cap_brd, 2, 1, 12 if is_cinema else 9, 7 if is_cinema else 5)
 		cap_sb.shadow_size = 0
 		cap_sb.border_width_bottom = 3
 		cap_pan.add_theme_stylebox_override("panel", cap_sb)
-		vb.add_child(cap_pan)
+		if not is_cinema:
+			vb.add_child(cap_pan)
 
 		var cap_lbl := Label.new()
 		cap_lbl.text = LialoI18n.tr_field(p, "caption_en", "caption_cs", _lang)
 		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if is_cinema else HORIZONTAL_ALIGNMENT_LEFT
 		cap_lbl.custom_minimum_size = Vector2(120, 0)
 		cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		cap_lbl.add_theme_font_override("font", _font_body)
-		cap_lbl.add_theme_font_size_override("font_size", CAPTION_FONT)
-		cap_lbl.add_theme_constant_override("line_spacing", 1)
-		cap_lbl.add_theme_color_override("font_color", Color(0.96, 0.91, 0.79) if is_cutin_tpl else Color(0.10, 0.065, 0.035))
+		cap_lbl.add_theme_font_size_override("font_size", CAPTION_FONT_LARGE if is_cinema else CAPTION_FONT)
+		cap_lbl.add_theme_constant_override("line_spacing", 2 if is_cinema else 1)
+		cap_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.96) if _is_monochrome else (Color(0.96, 0.91, 0.79) if is_cutin_tpl else Color(0.10, 0.065, 0.035)))
 		cap_pan.add_child(cap_lbl)
 		cap_pan.visible = cap_lbl.text.strip_edges() != ""
 
@@ -859,6 +918,8 @@ func _rebuild_panels() -> void:
 		art_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		art_holder.clip_contents = false
 		vb.add_child(art_holder)
+		if is_cinema:
+			vb.add_child(cap_pan)
 
 		var art_clip := Control.new()
 		art_clip.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -948,14 +1009,14 @@ func _rebuild_panels() -> void:
 			bmargin.add_child(bvb)
 
 			var spk_loc := _localize_speaker(spk, _lang)
-			var b_text_col := Color(0.88, 0.97, 1.0) if b_style == "ghost" else (Color(1.0, 0.93, 0.82) if b_style == "shout" else Color(0.08, 0.055, 0.035))
+			var b_text_col := Color(0.06, 0.06, 0.06) if _is_monochrome else (Color(0.88, 0.97, 1.0) if b_style == "ghost" else (Color(1.0, 0.93, 0.82) if b_style == "shout" else Color(0.08, 0.055, 0.035)))
 			if spk_loc != "":
 				var spk_lbl := Label.new()
 				spk_lbl.name = "SpeakerPlate"
 				spk_lbl.text = spk_loc.to_upper()
 				spk_lbl.add_theme_font_override("font", _font_disp)
 				spk_lbl.add_theme_font_size_override("font_size", SPEAKER_FONT)
-				var spk_col := Color(0.55, 0.86, 0.96) if b_style == "ghost" else (Color(1.0, 0.80, 0.34) if b_style == "shout" else Color(0.47, 0.20, 0.09))
+				var spk_col := Color(0.14, 0.14, 0.14) if _is_monochrome else (Color(0.55, 0.86, 0.96) if b_style == "ghost" else (Color(1.0, 0.80, 0.34) if b_style == "shout" else Color(0.47, 0.20, 0.09)))
 				spk_lbl.add_theme_color_override("font_color", spk_col)
 				bvb.add_child(spk_lbl)
 
@@ -1013,6 +1074,7 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 	var dir_p := "res://assets/story/comics/%s" % _scene_id
 	var l0_tex := _load_comic_tex("%s/p%d_L0_bg.png" % [dir_p, pnum])
 	var l1_tex := _load_comic_tex("%s/p%d_L1_mid.png" % [dir_p, pnum])
+	var l2_fx_tex := _load_comic_tex("%s/p%d_L2_fx.png" % [dir_p, pnum]) if _is_monochrome else null
 	var em_tex := _load_comic_tex("%s/p%d_emissive.png" % [dir_p, pnum])
 	var l3_tex := _load_comic_tex("%s/p%d_L3_fg.png" % [dir_p, pnum])
 
@@ -1041,12 +1103,16 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 			art_clip.add_child(tr1)
 			stack.append({"node": tr1, "depth": 0.72, "base_pos": Vector2.ZERO, "kb_zoom": 1.08, "kind": "L1"})
 
-		# p*_L2_fx (random straight "speed lines") read as scratches across the art and are no
-		# longer drawn; the emissive pass keeps candle and lantern bloom.
+		# p*_L2_fx is loaded only for monochrome B&W motion-comic plates (clean atmospheric overlay).
+		if l2_fx_tex != null:
+			var tr_fx := _make_layer_tex_rect(l2_fx_tex, false)
+			tr_fx.modulate = Color(1.0, 1.0, 1.0, 0.72)
+			art_clip.add_child(tr_fx)
+			stack.append({"node": tr_fx, "depth": 0.80, "base_pos": Vector2.ZERO, "kb_zoom": 1.06, "kind": "L2_FX"})
 		for fx_tex in [em_tex]:
 			if fx_tex != null:
 				var tr2 := _make_layer_tex_rect(fx_tex, true)
-				tr2.modulate = Color(1.0, 1.0, 1.0, 0.74)
+				tr2.modulate = Color(1.0, 1.0, 1.0, 0.45 if _is_monochrome else 0.74)
 				art_clip.add_child(tr2)
 				stack.append({"node": tr2, "depth": 0.88, "base_pos": Vector2.ZERO, "kb_zoom": 1.07, "kind": "L2"})
 
@@ -1057,7 +1123,7 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 			# Clipped with the art: the foreground pass used to poke corner marks past the ink frame.
 			art_clip.add_child(tr3)
 			stack.append({"node": tr3, "depth": 1.25, "base_pos": Vector2(-10.0, -10.0), "kb_zoom": 1.03, "kind": "L3"})
-	else:
+	if l0_tex == null:
 		var cv := Control.new()
 		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
 		var motif_cap: String = str(p.get("motif", "theodoric_lantern"))
@@ -1066,7 +1132,67 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 		art_clip.add_child(cv)
 		stack.append({"node": cv, "depth": 0.45, "base_pos": Vector2.ZERO, "kb_zoom": 1.06, "kind": "PROC"})
 
+	# Selective monochrome animation overlays (fire, smoke, mammoths, horses, banners, aurora, motes)
+	var anim_specs: Variant = p.get("anim_overlays", [])
+	if anim_specs is Array and not (anim_specs as Array).is_empty():
+		var anim_layer := Control.new()
+		anim_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		anim_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		anim_layer.clip_contents = true
+		art_clip.add_child(anim_layer)
+		for spec_v in (anim_specs as Array):
+			if not (spec_v is Dictionary):
+				continue
+			var spec: Dictionary = spec_v
+			var aid := str(spec.get("id", ""))
+			var frames := _load_animation_frames(aid)
+			if frames.is_empty():
+				continue
+			var atr := TextureRect.new()
+			atr.texture = frames[0]
+			atr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			atr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			atr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			atr.anchor_left = float(spec.get("x", 0.0))
+			atr.anchor_top = float(spec.get("y", 0.0))
+			atr.anchor_right = atr.anchor_left + float(spec.get("w", 1.0))
+			atr.anchor_bottom = atr.anchor_top + float(spec.get("h", 1.0))
+			atr.modulate = Color(1.0, 1.0, 1.0, clampf(float(spec.get("opacity", 0.72)), 0.05, 1.0))
+			anim_layer.add_child(atr)
+			_active_anim_overlays.append({
+				"node": atr,
+				"panel_idx": pi,
+				"id": aid,
+				"frames": frames,
+				"fps": maxf(1.0, float(spec.get("fps", 6.0))),
+				"base_ax": atr.anchor_left,
+				"base_ay": atr.anchor_top,
+				"w": float(spec.get("w", 1.0)),
+				"h": float(spec.get("h", 1.0)),
+				"drift_x": float(spec.get("drift_x", 0.0)),
+				"drift_y": float(spec.get("drift_y", 0.0)),
+			})
+
 	return stack
+
+
+func _load_animation_frames(anim_id: String) -> Array[Texture2D]:
+	if anim_id == "":
+		return []
+	if _anim_frame_cache.has(anim_id):
+		return _anim_frame_cache[anim_id]
+	var out: Array[Texture2D] = []
+	var base := "res://assets/story/animations/%s" % anim_id
+	for i in range(16):
+		var fp := "%s/frame_%02d.png" % [base, i]
+		if ResourceLoader.exists(fp) or FileAccess.file_exists(fp):
+			var t := _load_comic_tex(fp)
+			if t != null:
+				out.append(t)
+		elif i > 0:
+			break
+	_anim_frame_cache[anim_id] = out
+	return out
 
 
 func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float, shadow_lift: float = 0.14) -> void:
@@ -1075,14 +1201,19 @@ func _apply_panel_grade(tr: TextureRect, sway_amp: float, sway_speed: float, sha
 		return
 	var gm := ShaderMaterial.new()
 	gm.shader = _sh_panel_grade
-	var sep := float(_scene.get("sepia", 0.0))
+	var sep := 0.0 if _is_monochrome else float(_scene.get("sepia", 0.0))
 	var tpl := str(_scene.get("template", ""))
 	gm.set_shader_parameter("u_amp", sway_amp)
 	gm.set_shader_parameter("u_speed", sway_speed)
 	gm.set_shader_parameter("u_sepia", clampf(sep, 0.0, 1.0) * 0.85)
-	gm.set_shader_parameter("u_tint", Color(1.03, 0.98, 0.88) if sep > 0.1 else Color(1.04, 1.02, 0.97))
-	gm.set_shader_parameter("u_contrast", 1.06 if tpl == "MID_BATTLE_CUTIN" else 1.0)
-	gm.set_shader_parameter("u_desat", 0.0 if tpl == "MID_BATTLE_CUTIN" else 0.06)
+	if _is_monochrome:
+		gm.set_shader_parameter("u_tint", Color(1.0, 1.0, 1.0))
+		gm.set_shader_parameter("u_contrast", 1.06)
+		gm.set_shader_parameter("u_desat", 1.0)
+	else:
+		gm.set_shader_parameter("u_tint", Color(1.03, 0.98, 0.88) if sep > 0.1 else Color(1.04, 1.02, 0.97))
+		gm.set_shader_parameter("u_contrast", 1.06 if tpl == "MID_BATTLE_CUTIN" else 1.0)
+		gm.set_shader_parameter("u_desat", 0.0 if tpl == "MID_BATTLE_CUTIN" else 0.06)
 	gm.set_shader_parameter("u_shadow_lift", shadow_lift)
 	tr.material = gm
 	tr.set_meta("grade_mat", gm)
@@ -1118,6 +1249,16 @@ func _compute_panel_rects(tpl: String, count: int, area: Vector2) -> Array[Rect2
 	var gap := PANEL_GUTTER
 
 	match tpl:
+		"CINEMATIC_16_9":
+			var target_ratio := 16.0 / 9.0
+			var w_c := area.x
+			var h_c := w_c / target_ratio
+			if h_c > area.y:
+				h_c = area.y
+				w_c = h_c * target_ratio
+			var pos_c := (area - Vector2(w_c, h_c)) * 0.5
+			for i in range(count):
+				rects.append(Rect2(pos_c, Vector2(w_c, h_c)))
 		"STACKED_SPLIT_4":
 			if count == 4:
 				var w_side := area.x * 0.29
@@ -1262,7 +1403,27 @@ func _reveal_next_panel() -> void:
 			_panel_tween.tween_property(c0, "size", r0.size, 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 		if is_instance_valid(_folio_ornament):
 			_folio_ornament.visible = false
+	var is_cinema := (str(_scene.get("template", "")) == "CINEMATIC_16_9")
+	_panel_elapsed = 0.0
+	if is_cinema:
+		for i in range(_panel_nodes.size()):
+			var ci := _panel_nodes[i]["card"] as PanelContainer
+			if is_instance_valid(ci):
+				ci.visible = (i == _panel_idx)
+				if i == _panel_idx:
+					ci.modulate.a = 1.0
 	_panel_timer = float(pdata.get("dur", 3.0))
+
+	if is_instance_valid(_vo_player):
+		_vo_player.stop()
+		var vo_path := "res://assets/audio/vo/%s_p%d_%s.ogg" % [_scene_id, _panel_idx + 1, _lang]
+		if not ResourceLoader.exists(vo_path):
+			vo_path = "res://assets/audio/vo/%s_p%d_en.ogg" % [_scene_id, _panel_idx + 1]
+		if not _is_headless and ResourceLoader.exists(vo_path):
+			var vo_stream := load(vo_path) as AudioStream
+			if vo_stream != null:
+				_vo_player.stream = vo_stream
+				_vo_player.play()
 
 	var sfx_k := str(pdata.get("sfx", ""))
 	if not _is_headless:
@@ -1276,21 +1437,30 @@ func _reveal_next_panel() -> void:
 		elif "SLAM" in stamp_u or "THUD" in stamp_u or "DEAL" in stamp_u:
 			sfx_requested.emit("comic_wooden_slam")
 
+	if _should_center_solo_panel():
+		pass
+	elif str(_scene.get("template", "")) == "CINEMATIC_16_9":
+		for i in range(_panel_nodes.size()):
+			var ci := _panel_nodes[i]["card"] as PanelContainer
+			if is_instance_valid(ci):
+				ci.visible = (i == _panel_idx)
+				if i == _panel_idx:
+					ci.modulate.a = 1.0
 	_focus_panel_visuals(_panel_idx)
 	_update_confirm_footer()
 	if is_instance_valid(_slots_ctrl):
 		_slots_ctrl.queue_redraw()
 
 	var tpl := str(_scene.get("template", "STACKED_SPLIT_4"))
-	var enter_style := str(pdata.get("enter_style", DEFAULT_ENTERS[_panel_idx % DEFAULT_ENTERS.size()]))
+	var enter_style := "cinema_fade" if tpl == "CINEMATIC_16_9" else str(pdata.get("enter_style", DEFAULT_ENTERS[_panel_idx % DEFAULT_ENTERS.size()]))
 	# Panels settle square on the page so gutters stay even; only the battle cut-in keeps a kick.
 	var end_tilt := 0.0
 	if tpl == "MID_BATTLE_CUTIN":
 		end_tilt = -1.2 if (_panel_idx % 2 == 0) else 1.2
 
 	var start_off := Vector2.ZERO
-	var start_sc := Vector2(0.94, 0.94)
-	var start_rot := end_tilt * 2.0
+	var start_sc := Vector2(1.0, 1.0) if tpl == "CINEMATIC_16_9" else Vector2(0.94, 0.94)
+	var start_rot := 0.0 if tpl == "CINEMATIC_16_9" else end_tilt * 2.0
 	match enter_style:
 		"slide_left":
 			start_off = Vector2(-220.0, 0.0)
@@ -1347,14 +1517,22 @@ func _reveal_next_panel() -> void:
 			0.0, 1.0, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	var layer_stack: Array = entry.get("layers", [])
+	var cam_cfg: Dictionary = pdata.get("camera", {}) if (pdata.get("camera", {}) is Dictionary) else {}
+	var z_from := float(cam_cfg.get("zoom_from", 1.0))
+	var z_to := float(cam_cfg.get("zoom_to", -1.0))
+	var rm_active := UiMotion.is_reduced_motion()
 	for ld_v in layer_stack:
 		var ld: Dictionary = ld_v
 		var lnode := ld["node"] as Control
 		if is_instance_valid(lnode):
 			lnode.pivot_offset = lnode.size * 0.5
-			var kb_z := float(ld.get("kb_zoom", 1.06))
-			var kb := lnode.create_tween()
-			kb.tween_property(lnode, "scale", Vector2(kb_z, kb_z), _panel_timer + 0.5).set_trans(Tween.TRANS_SINE)
+			if rm_active:
+				lnode.scale = Vector2.ONE
+			else:
+				var target_z := z_to if z_to > 0.0 else float(ld.get("kb_zoom", 1.06))
+				lnode.scale = Vector2(z_from, z_from)
+				var kb := lnode.create_tween()
+				kb.tween_property(lnode, "scale", Vector2(target_z, target_z), _panel_timer + 0.5).set_trans(Tween.TRANS_SINE)
 
 	if is_instance_valid(blbl):
 		if _bubble_tween and _bubble_tween.is_valid():
@@ -1455,6 +1633,53 @@ func _process(delta: float) -> void:
 		return
 	var dt := minf(delta, 0.05)
 	_fx_time += dt
+	_panel_elapsed += dt
+	var rm_now := UiMotion.is_reduced_motion()
+
+	# Advance selective monochrome animation overlays for active panel
+	if not _active_anim_overlays.is_empty():
+		var p_data: Dictionary = _panel_nodes[_panel_idx].get("data", {}) if (_panel_idx >= 0 and _panel_idx < _panel_nodes.size()) else {}
+		var p_dur := maxf(1.0, float(p_data.get("dur", 4.0)))
+		var p_u := clampf(_panel_elapsed / p_dur, 0.0, 1.0)
+		for ov in _active_anim_overlays:
+			var atr := ov.get("node", null) as TextureRect
+			if not is_instance_valid(atr):
+				continue
+			if int(ov.get("panel_idx", -1)) != _panel_idx:
+				continue
+			var frames: Array = ov.get("frames", [])
+			if frames.is_empty():
+				continue
+			if rm_now:
+				atr.texture = frames[0]
+				atr.anchor_left = float(ov.get("base_ax", 0.0))
+				atr.anchor_right = atr.anchor_left + float(ov.get("w", 1.0))
+				atr.anchor_top = float(ov.get("base_ay", 0.0))
+				atr.anchor_bottom = atr.anchor_top + float(ov.get("h", 1.0))
+			else:
+				var fi := int(floor(_fx_time * float(ov.get("fps", 6.0)))) % frames.size()
+				atr.texture = frames[fi]
+				var dx := float(ov.get("drift_x", 0.0)) * p_u
+				var dy := float(ov.get("drift_y", 0.0)) * p_u
+				atr.anchor_left = float(ov.get("base_ax", 0.0)) + dx
+				atr.anchor_right = atr.anchor_left + float(ov.get("w", 1.0))
+				atr.anchor_top = float(ov.get("base_ay", 0.0)) + dy
+				atr.anchor_bottom = atr.anchor_top + float(ov.get("h", 1.0))
+
+	# Gentle camera pan for active CINEMATIC_16_9 panel (disabled in Reduced Motion)
+	if str(_scene.get("template", "")) == "CINEMATIC_16_9" and _panel_idx >= 0 and _panel_idx < _panel_nodes.size():
+		var cur_e: Dictionary = _panel_nodes[_panel_idx]
+		var cam_d: Dictionary = (cur_e.get("data", {}) as Dictionary).get("camera", {})
+		var p_from: Vector2 = cam_d.get("pan_from", Vector2.ZERO)
+		var p_to: Vector2 = cam_d.get("pan_to", Vector2.ZERO)
+		var pd := maxf(1.0, float((cur_e.get("data", {}) as Dictionary).get("dur", 4.0)))
+		var pu := clampf(_panel_elapsed / pd, 0.0, 1.0)
+		var pan_off := Vector2.ZERO if rm_now else p_from.lerp(p_to, pu)
+		for ld_v in cur_e.get("layers", []):
+			var ld_c: Dictionary = ld_v
+			var ln := ld_c.get("node", null) as Control
+			if is_instance_valid(ln) and str(ld_c.get("kind", "")) != "L3":
+				ln.position = (ld_c.get("base_pos", Vector2.ZERO) as Vector2) + pan_off * float(ld_c.get("depth", 0.5))
 
 	for sm in _sway_mats:
 		if is_instance_valid(sm):
@@ -1561,28 +1786,30 @@ func _process(delta: float) -> void:
 
 func _init_weather(kind: String) -> void:
 	_weather_pts.clear()
-	var count := 48 if kind in ["rain", "sand", "embers"] else 26
+	var count := 48 if kind in ["rain", "sand", "embers", "snow", "bw_sand", "bw_sparks", "temporal_particles"] else 26
 	for _i in range(count):
-		var vx := -0.09 if kind in ["rain", "lightning"] else (0.19 if kind == "sand" else _rng.randf_range(-0.04, 0.04))
-		var vy := 0.58 if kind in ["rain", "lightning"] else (-0.09 if kind in ["embers", "smoke"] else _rng.randf_range(-0.03, 0.05))
+		var vx := -0.09 if kind in ["rain", "lightning"] else (0.19 if kind in ["sand", "bw_sand"] else (-0.025 if kind == "snow" else _rng.randf_range(-0.035, 0.035)))
+		var vy := 0.58 if kind in ["rain", "lightning"] else (0.16 if kind == "snow" else (-0.09 if kind in ["embers", "smoke", "bw_smoke", "bw_sparks"] else _rng.randf_range(-0.03, 0.04)))
 		_weather_pts.append({
 			"x": _rng.randf(),
 			"y": _rng.randf(),
 			"vx": vx,
 			"vy": vy,
-			"sz": _rng.randf_range(2.0, 6.0),
+			"sz": _rng.randf_range(2.0, 5.5),
 			"kind": kind,
 		})
 
 
 func _draw_weather() -> void:
+	if UiMotion.is_reduced_motion():
+		return
 	var sz := size
 	if sz.x < 10.0 or sz.y < 10.0:
 		return
 	var art_rects: Array[Rect2] = []
 	for pi in range(mini(_panel_idx + 1, _panel_nodes.size())):
 		var c := _panel_nodes[pi].get("card", null) as Control
-		if is_instance_valid(c):
+		if is_instance_valid(c) and c.visible:
 			art_rects.append(Rect2(c.global_position - global_position, c.size).grow(-6.0))
 	for p in _weather_pts:
 		var pos := Vector2(float(p["x"]) * sz.x, float(p["y"]) * sz.y)
@@ -1596,7 +1823,20 @@ func _draw_weather() -> void:
 		var kind := str(p["kind"])
 		var s := float(p["sz"])
 		if kind == "rain" or kind == "lightning":
-			_weather_ctrl.draw_line(pos, pos + Vector2(-4.0, 17.0), Color(0.68, 0.86, 1.0, 0.28), 1.3)
+			var rcol := Color(0.90, 0.90, 0.90, 0.30) if _is_monochrome else Color(0.68, 0.86, 1.0, 0.28)
+			_weather_ctrl.draw_line(pos, pos + Vector2(-4.0, 17.0), rcol, 1.3)
+		elif kind == "snow":
+			_weather_ctrl.draw_circle(pos, s * 0.58, Color(0.95, 0.95, 0.95, 0.52))
+		elif kind == "temporal_particles":
+			_weather_ctrl.draw_circle(pos, s * 0.62, Color(0.96, 0.96, 0.96, 0.48))
+		elif kind == "bw_sand":
+			_weather_ctrl.draw_circle(pos, s * 0.55, Color(0.86, 0.86, 0.86, 0.32))
+		elif kind == "bw_sparks":
+			_weather_ctrl.draw_circle(pos, s * 0.65, Color(0.96, 0.96, 0.96, 0.50))
+		elif kind == "bw_smoke":
+			_weather_ctrl.draw_circle(pos, s * 3.0, Color(0.80, 0.80, 0.80, 0.08))
+		elif kind == "aurora":
+			_weather_ctrl.draw_circle(pos, s * 1.4, Color(0.92, 0.92, 0.92, 0.14))
 		elif kind == "sand":
 			_weather_ctrl.draw_circle(pos, s * 0.65, Color(0.96, 0.78, 0.36, 0.30))
 		elif kind == "embers":

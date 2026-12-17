@@ -9,6 +9,22 @@ const LoreCodexData := preload("res://scripts/campaign/lore_codex_data.gd")
 const LialoI18n := preload("res://scripts/core/lialo_i18n.gd")
 
 const ERA_ARC_BEATS := {
+	"pravek_ua": {
+		"era_id": "pravek_ua",
+		"order": 0,
+		"next_era": "antika",
+		"seal_id": "SEAL_0",
+		"seal_name_en": "First Carved Bone Mark (Mezin)",
+		"seal_name_cs": "První vyrytá kostěná značka (Mezin)",
+		"date_en": "c. 15,000 BC",
+		"date_cs": "cca 15 000 př. n. l.",
+		"arc_title_en": "Campaign I — Mammoth Steppe of Ukraine",
+		"arc_title_cs": "Kampaň I — Mamutí step Ukrajiny",
+		"ouroboros_thread_en": "Temporal particles from the failed 2027 ring strike prehistoric Ukraine first, where the Elder Bone-Carver etches the earliest Law of Matching Marks into ivory.",
+		"ouroboros_thread_cs": "Časové částice ze selhaného prstence roku 2027 dopadají nejprve na pravěkou Ukrajinu, kde Stařešina Řezbář kostí vyryje nejstarší Zákon shody značek do slonoviny.",
+		"transition_hook_en": "The pale motes drift south over the dark sea toward the sun-temples of Egypt.",
+		"transition_hook_cs": "Bledé částice odplynou na jih přes temné moře ke slunečním chrámům Egypta.",
+	},
 	"antika": {
 		"era_id": "antika",
 		"order": 1,
