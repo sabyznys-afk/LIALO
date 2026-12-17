@@ -67,3 +67,9 @@ Po schválení podkladů z Krea AI (`Nano Banana 3`) provést v `shaders/egypt_c
 2. **Glóbus Krea `Nano Banana 3` assety:** nová velká pyramida, duny a 3D oáza pro Egypt + ostřejší voda, další typ mraků, reálné řeky, ostré hranice a písková Afrika.
 3. **Egypt kampaň:** nasazení 4 pouštních materiálů, nových dun a 4 archetypů skal z Krea `Nano Banana 3`.
 4. **Ověření:** headless testy + OpenGL 3.3 GPU screenshoty před/po z reálné herní kamery.
+
+---
+
+## 6. Otevřený TODO list (další iterace)
+
+Aktuální chyby z testování a požadavky na další kolo (odstranění bílých mraků `EgyptHorizonCloud_*`, obrovské obvodové hory zakrývající horizont i konec mapy/Nilu včetně referenčních screenshotů) jsou zapsány v [`docs/development/EGYPT_HORIZON_TODO.md`](EGYPT_HORIZON_TODO.md).
