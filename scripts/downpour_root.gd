@@ -26,7 +26,7 @@ const AlphaDiagnosticsScript := preload("res://scripts/ui/alpha_diagnostics.gd")
 const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_video_intro.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
-const COMICS_ENABLED: bool = false
+const COMICS_ENABLED: bool = true
 const LobbyChoreoScript := preload("res://scripts/ui/lobby_card_choreographer.gd")
 const StoryInterludeModalScript := preload("res://scripts/ui/story_interlude_modal.gd")
 const TavernEventModalScript := preload("res://scripts/ui/tavern_event_modal.gd")
@@ -1846,6 +1846,7 @@ func _switch_to(next_state: ScreenState) -> void:
 	if in_map:
 		var cws := _ensure_campaign_world_system()
 		cws.open_globe(run_profile, str(game_options.get("language", "en")), selected_era_idx)
+		_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID)
 	elif is_instance_valid(_campaign_world_system_inst):
 		_campaign_world_system_inst.close_globe()
 		if not in_region:
@@ -2540,6 +2541,10 @@ func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), fo
 		return
 	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
 	if is_headless_run:
+		if on_done.is_valid():
+			on_done.call()
+		return
+	if (not force_replay and not ComicCutscenePlayerScript.is_finished_demo_comic(scene_id)):
 		if on_done.is_valid():
 			on_done.call()
 		return

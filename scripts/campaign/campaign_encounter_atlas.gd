@@ -952,7 +952,9 @@ const ENCOUNTERS_BY_ERA := {
 
 
 static func get_era_encounters(era_id: String) -> Array:
-	return ENCOUNTERS_BY_ERA.get(era_id, [])
+	if ENCOUNTERS_BY_ERA.has(era_id):
+		return ENCOUNTERS_BY_ERA[era_id]
+	return DEMO_ENCOUNTERS_BY_ERA.get(era_id, [])
 
 
 static func get_encounter(era_id: String, enc_idx: int) -> Dictionary:

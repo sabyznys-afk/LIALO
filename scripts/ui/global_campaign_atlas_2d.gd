@@ -27,6 +27,16 @@ const TEX_PAPYRUS_FALLBACK := "res://assets/map/map_ground.png"
 
 const ERA_SPECS := [
 	{
+		"id": "pravek_ua", "act": "0", "year": "c. 15,000 BCE",
+		"title_en": "Prehistoric Ukraine", "title_cs": "Pravěk — Ukrajina",
+		"sub_en": "Mammoth Steppe • Mezin", "sub_cs": "Mamutí step • Mezin",
+		"desc_en": "Face tribal hunters and the Elder Bone-Carver across the frozen Mammoth Steppe to earn the first carved deck.",
+		"desc_cs": "Postav se lovcům a stařešinovi řezbáři na zamrzlé mamutí stepi a získej první vyřezaný balíček.",
+		"uv": Vector2(0.420, 0.240), "accent": Color(0.27, 0.78, 0.84),
+		"medallion_path": "res://assets/maps/era_medallion_antika.png",
+		"tex_path": "res://assets/maps/region_antika.png",
+	},
+	{
 		"id": "antika", "act": "I", "year": "c. 1250 BCE",
 		"title_en": "Ancient Egypt & Greece", "title_cs": "Starověký Egypt a Řecko",
 		"sub_en": "Nile Sanctums • Alexandria", "sub_cs": "Nilské svatyně • Alexandrie",
@@ -374,7 +384,7 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 		var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 		for i in range(ERA_SPECS.size()):
 			var eid := str(ERA_SPECS[i]["id"])
-			if LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
+			if _is_era_unlocked_for_ui(_prof, eid) and not bool(ec.get(eid, false)):
 				_selected_idx = i
 				break
 	for i in range(_era_focus_blend.size()):
@@ -407,6 +417,16 @@ func _refresh_labels() -> void:
 	_gold_seals_lbl.text = LialoI18n.tr_text("%d Fl  •  %d/5 Seals  •  %d/50", "%d Fl  •  %d/5 Pečetí  •  %d/50", _lang) % [gold, seals, total_done]
 
 
+static func is_demo_order_active() -> bool:
+	return true
+
+
+static func _is_era_unlocked_for_ui(prof: Dictionary, era_id: String) -> bool:
+	if is_demo_order_active() and (era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
+		return LialoCatalog.is_demo_era_unlocked(prof, era_id)
+	return LialoCatalog.is_era_unlocked(prof, era_id)
+
+
 func _focus_era(idx: int, emit_sig: bool) -> void:
 	_selected_idx = clampi(idx, 0, ERA_SPECS.size() - 1)
 	var sp: Dictionary = ERA_SPECS[_selected_idx]
@@ -415,25 +435,26 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 	_cam_pan_target = Vector2(0.5 - uv.x, 0.5 - uv.y) * Vector2(26.0, 14.0)
 	_cam_zoom_target = 1.0
 
-	var unlocked := LialoCatalog.is_era_unlocked(_prof, eid)
+	var unlocked := _is_era_unlocked_for_ui(_prof, eid)
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 	var cleared := bool(ec.get(eid, false))
 	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
+	var total_cnt := maxi(1, CampaignEncounterAtlas.get_era_encounters(eid).size())
 
 	_dossier_act_lbl.text = LialoI18n.tr_text("ACT %s • %s", "AKT %s • %s", _lang) % [str(sp["act"]), str(sp["year"])]
 	_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
 	if cleared:
-		_dossier_progress_lbl.text = "★ 10/10"
+		_dossier_progress_lbl.text = "★ %d/%d" % [total_cnt, total_cnt]
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
 	elif unlocked:
-		_dossier_progress_lbl.text = "● %d/10" % done_cnt
+		_dossier_progress_lbl.text = "● %d/%d" % [done_cnt, total_cnt]
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.68))
 	else:
-		_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", _lang)
+		_dossier_progress_lbl.text = LialoI18n.tr_text("LOCKED", "ZAMČENO", _lang)
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.90, 0.56, 0.44))
 
 	_enter_era_btn.disabled = not unlocked
-	_enter_era_btn.text = LialoI18n.tr_text("ENTER ERA ›", "VSTOUPIT DO ÉRY ›", _lang) if unlocked else LialoI18n.tr_text("SEALED", "ZAMČENO", _lang)
+	_enter_era_btn.text = LialoI18n.tr_text("ENTER ERA ›", "VSTOUPIT DO ÉRY ›", _lang) if unlocked else LialoI18n.tr_text("LOCKED", "ZAMČENO", _lang)
 	if emit_sig:
 		era_selected.emit(eid)
 		if is_instance_valid(_dossier_panel):
@@ -447,7 +468,7 @@ func _try_enter_selected_era() -> void:
 		return
 	var sp: Dictionary = ERA_SPECS[_selected_idx]
 	var eid := str(sp["id"])
-	if not LialoCatalog.is_era_unlocked(_prof, eid):
+	if not _is_era_unlocked_for_ui(_prof, eid):
 		return
 	var is_hl := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
 	if UiMotion.is_reduced_motion() or is_hl:
@@ -599,7 +620,7 @@ func _draw_atlas_canvas() -> void:
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 	var highest_unlocked := 0
 	for i in range(ERA_SPECS.size()):
-		if LialoCatalog.is_era_unlocked(_prof, str(ERA_SPECS[i]["id"])):
+		if _is_era_unlocked_for_ui(_prof, str(ERA_SPECS[i]["id"])):
 			highest_unlocked = i
 
 	# Illuminated Hand-Inked Chronological Expedition Route across Egypt -> Rome -> Bohemia -> Caribbean -> America
@@ -651,7 +672,7 @@ func _draw_atlas_canvas() -> void:
 		var sp: Dictionary = ERA_SPECS[i]
 		var eid := str(sp["id"])
 		var pt := pts[i]
-		var unlocked := LialoCatalog.is_era_unlocked(_prof, eid)
+		var unlocked := _is_era_unlocked_for_ui(_prof, eid)
 		var cleared := bool(ec.get(eid, false))
 		var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
 		var is_sel := (i == _selected_idx)

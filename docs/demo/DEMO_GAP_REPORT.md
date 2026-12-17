@@ -55,7 +55,7 @@ Main Menu (downpour_root.gd)
 | English localization | **DONE** | All 10 locales preserved; English supported |
 | Interactive Tutorial | **IMPLEMENTED, UNVERIFIED** | `TutorialDirector` / `tutorial_academy_modal.gd` exist; needs end-to-end check on Day 2 |
 | Multiplayer hidden / preserved | **DONE** | Preserved intact; singleplayer priority |
-| Asset provenance & licensing checklist | **NOT STARTED** | Scheduled for Day 3 before external tester distribution |
+| Asset licensing & redistribution rights | **DONE** | **RESOLVED PER PROJECT OWNER** — existing license records preserved; no broad licensing audit required |
 | Physical GTX 1060 3/6 GB benchmark | **UNVERIFIED** | Not available on dev machine (RTX 4060 verified; conservative `GraphicsQuality` auto-preset implemented) |
 
 ---
@@ -73,4 +73,4 @@ Main Menu (downpour_root.gd)
 
 - **Day 1 (Today):** Register `pravek_ua` in `LialoCatalog` & `CampaignEncounterAtlas` (3 real linear encounters: Steppe Threshold → Ivory Trial → Elder Bone-Carver Seal Boss), add `DEMO_CAMPAIGN_ORDER` + `is_demo_era_unlocked()`, upgrade unfinished comic fallback to crisp **white `PLACEHOLDER` panel** with scene description, and run regression tests.
 - **Day 2:** Wire `COMIC_GLOBAL_OPENING` first-entry trigger + replay/skip, verify full `Prehistory → Egypt → Rome` reward/deck/unlock/save cycle & interactive tutorial, and capture demo UI review.
-- **Day 3:** Full end-to-end test, clean Windows demo re-export, `TESTER_GUIDE.md`, `FEEDBACK_FORM.md`, asset provenance checklist, and `docs/demo/DEMO_RELEASE_REPORT.md`.
+- **Day 3:** Full end-to-end test, clean Windows demo re-export, `TESTER_GUIDE.md`, `FEEDBACK_FORM.md`, and `docs/demo/DEMO_RELEASE_REPORT.md`. *(Asset licensing is resolved per project owner confirmation.)*
