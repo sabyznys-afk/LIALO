@@ -159,10 +159,10 @@ def tool_generate_wan_video(
         "--steps",
         str(steps),
     ]
-    res = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=600)
+    res = subprocess.run(cmd, cwd=str(REPO_ROOT), text=True, timeout=1200)
     if res.returncode != 0:
-        return f"ERROR ({res.returncode}): {res.stderr[-800:]}"
-    return res.stdout.strip() or f"WAN22_VIDEO_SAVED: {out_path}"
+        return f"ERROR ({res.returncode})"
+    return f"WAN22_VIDEO_SAVED: {out_path}"
 
 
 def tool_run_git_command(args: list[str]) -> str:
@@ -286,15 +286,17 @@ def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = 
         ]
     messages.append({"role": "user", "content": user_goal})
 
-    for _ in range(max_turns):
+    for turn in range(max_turns):
+        print(f"[Gemma] Premyslim (krok {turn + 1}/{max_turns})...", flush=True)
         payload = json.dumps({
             "model": GEMMA_MODEL,
             "messages": messages,
             "tools": TOOLS_SCHEMA,
+            "options": {"num_ctx": 16384},
             "stream": False,
         }).encode("utf-8")
         req = urllib.request.Request(OLLAMA_CHAT_URL, data=payload, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=180) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             data = json.loads(resp.read().decode("utf-8"))
 
         msg = data.get("message", {})
@@ -309,10 +311,12 @@ def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = 
             targs = fn.get("arguments", {})
             if isinstance(targs, str):
                 targs = json.loads(targs)
+            print(f"  -> [Tool] {tname}({json.dumps(targs, ensure_ascii=False)[:180]})", flush=True)
             try:
                 result = _dispatch_tool(tname, targs)
             except Exception as exc:
                 result = f"TOOL_BLOCKED_OR_ERROR: {exc}"
+            print(f"  <- [Done] {str(result)[:160]}", flush=True)
             messages.append({"role": "tool", "content": str(result)})
 
     return "MAX_TURNS_REACHED"
