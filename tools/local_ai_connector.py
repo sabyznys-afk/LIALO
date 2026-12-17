@@ -79,6 +79,18 @@ def cmd_gemma(prompt: str, model: str, system: str | None, image_path: str | Non
     return 0
 
 
+def _unload_ollama_models() -> None:
+    """Free GPU VRAM held by Ollama models before loading Wan 2.2."""
+    try:
+        ps = _ollama_request("/api/ps", timeout=3)
+        for m in ps.get("models", []):
+            name = m.get("name")
+            if name:
+                _ollama_request("/api/generate", {"model": name, "keep_alive": 0}, timeout=10)
+    except Exception:
+        pass
+
+
 def _load_wan_pipeline(is_i2v: bool):
     import torch
     from diffusers import WanImageToVideoPipeline, WanPipeline
@@ -86,9 +98,10 @@ def _load_wan_pipeline(is_i2v: bool):
     if not (WAN_MODEL_DIR / "model_index.json").exists():
         raise FileNotFoundError(f"Wan 2.2 model not ready yet at {WAN_MODEL_DIR}")
 
+    _unload_ollama_models()
     cls = WanImageToVideoPipeline if is_i2v else WanPipeline
-    pipe = cls.from_pretrained(str(WAN_MODEL_DIR), torch_dtype=torch.bfloat16)
-    pipe.enable_model_cpu_offload()
+    pipe = cls.from_pretrained(str(WAN_MODEL_DIR), torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)
+    pipe.enable_sequential_cpu_offload()
     if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
         pipe.vae.enable_tiling()
     return pipe
