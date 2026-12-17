@@ -167,7 +167,7 @@ func _preload_era_thumbs() -> void:
 	if _parchment_tex == null:
 		_parchment_tex = Toon.tex(TEX_PAPYRUS_FALLBACK)
 	_lock_icon_tex = LialoIcons.get_icon("lock")
-	for sp in ERA_SPECS:
+	for sp in get_active_era_specs():
 		var mp := str(sp.get("medallion_path", ""))
 		var tp := str(sp.get("tex_path", ""))
 		var tex := Toon.tex(mp)
@@ -212,10 +212,11 @@ func _build_ui() -> void:
 	add_child(_map_canvas)
 
 	# Interactive Era Medallion Hitboxes
-	for i in range(ERA_SPECS.size()):
+	var active_specs := get_active_era_specs()
+	for i in range(active_specs.size()):
 		var cap_i := i
 		var btn := Button.new()
-		btn.name = "AtlasEraPin_%s" % str(ERA_SPECS[i]["id"])
+		btn.name = "AtlasEraPin_%s" % str(active_specs[i]["id"])
 		btn.flat = true
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -377,13 +378,14 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 		_entry_tween.kill()
 	if is_instance_valid(_bloom_rect):
 		_bloom_rect.visible = false
+	var active_specs := get_active_era_specs()
 	if preferred_era_idx >= 0:
-		_selected_idx = clampi(preferred_era_idx, 0, ERA_SPECS.size() - 1)
+		_selected_idx = clampi(preferred_era_idx, 0, active_specs.size() - 1)
 	else:
 		_selected_idx = 0
 		var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
-		for i in range(ERA_SPECS.size()):
-			var eid := str(ERA_SPECS[i]["id"])
+		for i in range(active_specs.size()):
+			var eid := str(active_specs[i]["id"])
 			if _is_era_unlocked_for_ui(_prof, eid) and not bool(ec.get(eid, false)):
 				_selected_idx = i
 				break
@@ -408,28 +410,52 @@ func _refresh_labels() -> void:
 	var total_done := 0
 	var seals := 0
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
-	for sp in ERA_SPECS:
+	for sp in get_active_era_specs():
 		var eid := str(sp["id"])
 		total_done += CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
 		if bool(ec.get(eid, false)):
 			seals += 1
 	var gold := int(_prof.get("gold", 0))
-	_gold_seals_lbl.text = LialoI18n.tr_text("%d Fl  •  %d/5 Seals  •  %d/50", "%d Fl  •  %d/5 Pečetí  •  %d/50", _lang) % [gold, seals, total_done]
+	var active_cnt := get_active_era_specs().size()
+	var total_enc := get_total_active_encounters()
+	_gold_seals_lbl.text = LialoI18n.tr_text("%d Fl  •  %d/%d Seals  •  %d/%d", "%d Fl  •  %d/%d Pečetí  •  %d/%d", _lang) % [gold, seals, active_cnt, total_done, total_enc]
 
 
 static func is_demo_order_active() -> bool:
 	return true
 
 
+static func get_active_era_specs() -> Array:
+	if not is_demo_order_active():
+		return ERA_SPECS
+	var out: Array = []
+	for demo_id in LialoCatalog.DEMO_CAMPAIGN_ORDER:
+		for sp in ERA_SPECS:
+			if str(sp["id"]) == demo_id:
+				out.append(sp)
+				break
+	return out
+
+
+static func get_total_active_encounters() -> int:
+	var total := 0
+	for sp in get_active_era_specs():
+		total += CampaignEncounterAtlas.get_era_encounters(str(sp["id"])).size()
+	return total
+
+
 static func _is_era_unlocked_for_ui(prof: Dictionary, era_id: String) -> bool:
-	if is_demo_order_active() and (era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
+	if is_demo_order_active():
+		if not (era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
+			return false
 		return LialoCatalog.is_demo_era_unlocked(prof, era_id)
 	return LialoCatalog.is_era_unlocked(prof, era_id)
 
 
 func _focus_era(idx: int, emit_sig: bool) -> void:
-	_selected_idx = clampi(idx, 0, ERA_SPECS.size() - 1)
-	var sp: Dictionary = ERA_SPECS[_selected_idx]
+	var active_specs := get_active_era_specs()
+	_selected_idx = clampi(idx, 0, active_specs.size() - 1)
+	var sp: Dictionary = active_specs[_selected_idx]
 	var eid := str(sp["id"])
 	var uv: Vector2 = sp["uv"]
 	_cam_pan_target = Vector2(0.5 - uv.x, 0.5 - uv.y) * Vector2(26.0, 14.0)
@@ -466,7 +492,8 @@ func _focus_era(idx: int, emit_sig: bool) -> void:
 func _try_enter_selected_era() -> void:
 	if _entering_era_id != "":
 		return
-	var sp: Dictionary = ERA_SPECS[_selected_idx]
+	var active_specs := get_active_era_specs()
+	var sp: Dictionary = active_specs[_selected_idx]
 	var eid := str(sp["id"])
 	if not _is_era_unlocked_for_ui(_prof, eid):
 		return
@@ -497,14 +524,16 @@ func _try_enter_selected_era() -> void:
 
 
 func select_era(era_id: String) -> void:
-	for i in range(ERA_SPECS.size()):
-		if str(ERA_SPECS[i]["id"]) == era_id:
+	var active_specs := get_active_era_specs()
+	for i in range(active_specs.size()):
+		if str(active_specs[i]["id"]) == era_id:
 			_focus_era(i, false)
 			return
 
 
 func get_selected_era_id() -> String:
-	return str(ERA_SPECS[_selected_idx]["id"])
+	var active_specs := get_active_era_specs()
+	return str(active_specs[clampi(_selected_idx, 0, active_specs.size() - 1)]["id"])
 
 
 func _process(delta: float) -> void:
@@ -564,7 +593,8 @@ func _get_map_draw_rect(sz: Vector2) -> Rect2:
 
 
 func _era_screen_pt(idx: int, sz: Vector2) -> Vector2:
-	var uv: Vector2 = ERA_SPECS[idx]["uv"]
+	var active_specs := get_active_era_specs()
+	var uv: Vector2 = active_specs[clampi(idx, 0, active_specs.size() - 1)]["uv"]
 	var mr := _get_map_draw_rect(sz)
 	return mr.position + Vector2(mr.size.x * uv.x, mr.size.y * uv.y)
 
@@ -573,11 +603,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		var n_specs := get_active_era_specs().size()
 		if event.keycode == KEY_LEFT or event.keycode == KEY_A or event.is_action_pressed("ui_left"):
-			_focus_era((_selected_idx + ERA_SPECS.size() - 1) % ERA_SPECS.size(), true)
+			_focus_era((_selected_idx + n_specs - 1) % n_specs, true)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_RIGHT or event.keycode == KEY_D or event.is_action_pressed("ui_right"):
-			_focus_era((_selected_idx + 1) % ERA_SPECS.size(), true)
+			_focus_era((_selected_idx + 1) % n_specs, true)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ENTER or event.keycode == KEY_SPACE or event.is_action_pressed("ui_accept"):
 			_try_enter_selected_era()
@@ -614,13 +645,14 @@ func _draw_atlas_canvas() -> void:
 
 	# Compute 5 Connected Geographic Era Landmark Screen Points
 	var pts: Array[Vector2] = []
-	for i in range(ERA_SPECS.size()):
+	var active_specs := get_active_era_specs()
+	for i in range(active_specs.size()):
 		pts.append(_era_screen_pt(i, sz))
 
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 	var highest_unlocked := 0
-	for i in range(ERA_SPECS.size()):
-		if _is_era_unlocked_for_ui(_prof, str(ERA_SPECS[i]["id"])):
+	for i in range(active_specs.size()):
+		if _is_era_unlocked_for_ui(_prof, str(active_specs[i]["id"])):
 			highest_unlocked = i
 
 	# Illuminated Hand-Inked Chronological Expedition Route across Egypt -> Rome -> Bohemia -> Caribbean -> America
@@ -668,8 +700,8 @@ func _draw_atlas_canvas() -> void:
 			_map_canvas.draw_arc(cpos, 5.4, 0.0, TAU, 16, ink, 1.3, true)
 
 	# Draw the 5 Flat 2D Cartographic Region Pins (never covering landforms with circular photos)
-	for i in range(ERA_SPECS.size()):
-		var sp: Dictionary = ERA_SPECS[i]
+	for i in range(active_specs.size()):
+		var sp: Dictionary = active_specs[i]
 		var eid := str(sp["id"])
 		var pt := pts[i]
 		var unlocked := _is_era_unlocked_for_ui(_prof, eid)
@@ -710,7 +742,8 @@ func _draw_atlas_canvas() -> void:
 			_map_canvas.draw_string(font_disp, pt + Vector2(-12.0, 5.5), glyph, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 15, gold_bright if (cleared or is_sel) else Color(0.96, 0.90, 0.72))
 
 		# Compact date & progress pill above pin
-		var st_txt := "%s • 10/10" % str(sp["year"]) if cleared else ("%s • %d/10" % [str(sp["year"]), done_cnt] if unlocked else str(sp["year"]))
+		var tot_cnt := maxi(1, CampaignEncounterAtlas.get_era_encounters(eid).size())
+		var st_txt := "%s • %d/%d" % [str(sp["year"]), tot_cnt, tot_cnt] if cleared else ("%s • %d/%d" % [str(sp["year"]), done_cnt, tot_cnt] if unlocked else str(sp["year"]))
 		var b_w := 106.0
 		var b_rect := Rect2(pt + Vector2(-b_w * 0.5, -rad - 23.0), Vector2(b_w, 18.0))
 		_map_canvas.draw_rect(b_rect, Color(0.11, 0.08, 0.05, 0.90), true)

@@ -63,7 +63,12 @@ func _init() -> void:
 	_check(ComicPlayer.is_finished_demo_comic("COMIC_ERA1_INTRO") == false, "10. COMIC_ERA1_INTRO stays placeholder (no autoplay)")
 	_check(ComicPlayer.is_finished_demo_comic("COMIC_ERA2_INTRO") == false, "11. COMIC_ERA2_INTRO stays placeholder (no autoplay)")
 
-	# 12-13. Save/Load persistence round-trip (seen_comics, currency, unlocks, collection)
+	# 12-13. Save/Load persistence round-trip — ONLY runs under isolated LIALO_TEST_PROFILE_DIR
+	if OS.get_environment("LIALO_TEST_PROFILE_DIR").strip_edges().is_empty():
+		_check(false, "12a. Refusing to write profile without LIALO_TEST_PROFILE_DIR set (protects developer saves)")
+		print("DAY2_DEMO_VERIFY: passed=%d failed=%d" % [_pass, _fail])
+		quit(1)
+		return
 	var test_prof := post_prv.duplicate(true)
 	test_prof["gold"] = 123
 	Catalog.mark_comic_seen(test_prof, StoryData.GLOBAL_OPENING_COMIC_ID)
