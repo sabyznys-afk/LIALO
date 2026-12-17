@@ -80,13 +80,14 @@ def cmd_gemma(prompt: str, model: str, system: str | None, image_path: str | Non
 
 
 def _unload_ollama_models() -> None:
-    """Free GPU VRAM held by Ollama models before loading Wan 2.2."""
+    """Free GPU VRAM and RAM held by Ollama models before loading Wan 2.2."""
     try:
         ps = _ollama_request("/api/ps", timeout=3)
         for m in ps.get("models", []):
             name = m.get("name")
             if name:
-                _ollama_request("/api/generate", {"model": name, "keep_alive": 0}, timeout=10)
+                subprocess.run(["ollama", "stop", name], capture_output=True, timeout=10)
+                _ollama_request("/api/generate", {"model": name, "prompt": "", "keep_alive": 0}, timeout=10)
     except Exception:
         pass
 
