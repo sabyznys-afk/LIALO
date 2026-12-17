@@ -274,13 +274,19 @@ def _dispatch_tool(name: str, args: dict) -> str:
     return f"ERROR: Unknown tool {name}"
 
 
-def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = None) -> str:
+def run_agent(
+    user_goal: str,
+    max_turns: int = 6,
+    messages: list[dict] | None = None,
+    model: str = GEMMA_MODEL,
+    num_predict: int | None = None,
+) -> str:
     if messages is None:
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are a local autonomous assistant running on Gemma 4 12B. "
+                    f"You are a local autonomous assistant running on Ollama model {model}. "
                     f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
                     "Use tools concisely and report verified results."
                 ),
@@ -290,11 +296,14 @@ def run_agent(user_goal: str, max_turns: int = 6, messages: list[dict] | None = 
 
     for turn in range(max_turns):
         print(f"[Gemma] Premyslim (krok {turn + 1}/{max_turns})...", flush=True)
+        options = {"num_ctx": 24576}
+        if num_predict is not None:
+            options["num_predict"] = num_predict
         payload = json.dumps({
-            "model": GEMMA_MODEL,
+            "model": model,
             "messages": messages,
             "tools": TOOLS_SCHEMA,
-            "options": {"num_ctx": 24576},
+            "options": options,
             "stream": False,
         }).encode("utf-8")
         req = urllib.request.Request(OLLAMA_CHAT_URL, data=payload, headers={"Content-Type": "application/json"})

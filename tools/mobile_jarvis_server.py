@@ -148,6 +148,10 @@ nav button.active{color:var(--cyan);background:#0b2330;}
 .agent-bar button.active{border-color:var(--cyan);color:var(--cyan);background:#0b2433;}
 .acc-bar{display:flex;gap:6px;align-items:center;margin-bottom:10px;background:var(--panel);border:1px solid var(--dim);border-radius:8px;padding:6px 10px;font-size:12px;}
 .acc-bar select{flex:1;background:#050b12;color:var(--cyan);border:1px solid var(--dim);border-radius:6px;padding:5px;font-size:12px;font-weight:600;}
+.chat-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.chat-setting{display:flex;flex-direction:column;gap:4px;font-size:10px;color:var(--muted);}
+.chat-setting select{width:100%;background:#050b12;color:var(--cyan);border:1px solid var(--dim);border-radius:6px;padding:7px;font-size:12px;font-weight:600;}
+.control-note{font-size:10px;color:var(--muted);margin:0 2px 8px;line-height:1.35;}
 #chatLog{display:flex;flex-direction:column;gap:8px;padding-bottom:68px;}
 .msg{padding:10px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:13px;line-height:1.45;word-break:break-word;}
 .msg.user{align-self:flex-end;background:#0d3144;border:1px solid var(--cyan);}
@@ -200,8 +204,15 @@ video,img.prev{width:100%;border-radius:8px;margin-top:8px;border:1px solid var(
       <button onclick="setAgent('claude',this)">Claude Code</button>
       <button onclick="setAgent('antigravity',this)">Antigravity</button>
     </div>
+    <div class="chat-settings">
+      <label class="chat-setting"><span id="modelLbl">Model</span><select id="modelSel"></select></label>
+      <label class="chat-setting" id="effortWrap"><span>Effort</span><select id="effortSel">
+        <option value="low">Nízký</option><option value="medium">Střední</option><option value="high">Vysoký</option>
+      </select></label>
+    </div>
+    <div class="control-note" id="controlNote"></div>
     <div class="acc-bar" id="accBar" style="display:none;">
-      <span id="accLbl">Účet:</span>
+      <span id="accLbl">Claude účet:</span>
       <select id="accSel"></select>
     </div>
     <div id="chatLog"></div>
@@ -252,6 +263,7 @@ video,img.prev{width:100%;border-radius:8px;margin-top:8px;border:1px solid var(
 const PIN = new URLSearchParams(location.search).get('pin') || localStorage.getItem('jarvis_pin') || '';
 if (PIN) localStorage.setItem('jarvis_pin', PIN);
 let AGENT = 'gemma';
+let OLLAMA_MODELS = [];
 function q(u){ return u + (u.includes('?')?'&':'?') + 'pin=' + encodeURIComponent(PIN); }
 function hdr(){ return {'Content-Type':'application/json','X-Jarvis-Pin':PIN}; }
 function col(p){ return p<60?'#00e5ff':(p<82?'#ffb000':'#ff3355'); }
@@ -273,25 +285,57 @@ function showTab(name, btn){
   if(name==='git') loadGit();
   if(name==='media') loadMedia();
 }
-function updateAccBar(){
-  const bar=document.getElementById('accBar'), sel=document.getElementById('accSel'), lbl=document.getElementById('accLbl');
+function fillSelect(sel, items, storageKey, fallback){
+  const saved=localStorage.getItem(storageKey);
+  sel.replaceChildren();
+  items.forEach(([value,label])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;sel.appendChild(opt);});
+  const values=items.map(([value])=>value);
+  sel.value=values.includes(saved)?saved:(values.includes(fallback)?fallback:values[0][0]);
+  localStorage.setItem(storageKey,sel.value);
+  sel.onchange=()=>localStorage.setItem(storageKey,sel.value);
+}
+function updateChatControls(){
+  const modelSel=document.getElementById('modelSel'), effortSel=document.getElementById('effortSel');
+  const effortWrap=document.getElementById('effortWrap'), modelLbl=document.getElementById('modelLbl');
+  const note=document.getElementById('controlNote'), accBar=document.getElementById('accBar');
+  let models=[], modelKey='jarvis_model_'+AGENT, fallback='', supportsEffort=true;
+  if(AGENT==='gemma'){
+    modelLbl.textContent='Ollama model';
+    models=(OLLAMA_MODELS.length?OLLAMA_MODELS:['gemma4:12b']).map(m=>[m,m]);
+    fallback=OLLAMA_MODELS.includes('gemma4:12b')?'gemma4:12b':(OLLAMA_MODELS[0]||'gemma4:12b');
+    note.textContent=OLLAMA_MODELS.length?'Modely z Ollama. Effort řídí počet kroků a délku generování.':'Ollama není dostupná; výchozí model se ověří při odeslání.';
+  } else if(AGENT==='claude'){
+    modelLbl.textContent='Claude model';
+    models=[['','Výchozí'],['haiku','Haiku'],['sonnet','Sonnet'],['opus','Opus']];
+    note.textContent='Model a effort se předají do Claude Code CLI.';
+  } else {
+    modelLbl.textContent='Antigravity model';
+    models=[['flash','Flash'],['pro','Pro'],['flash_lite','Flash Lite']];
+    fallback='flash'; supportsEffort=false;
+    note.textContent='Tento Antigravity bridge nemá parametr effort; model se přepíná samostatně.';
+  }
+  if(AGENT==='antigravity'&&!localStorage.getItem(modelKey)&&localStorage.getItem('agy_prof')){
+    localStorage.setItem(modelKey,localStorage.getItem('agy_prof'));
+  }
+  fillSelect(modelSel,models,modelKey,fallback);
+  if(AGENT==='antigravity'){
+    modelSel.onchange=()=>{localStorage.setItem(modelKey,modelSel.value);localStorage.setItem('agy_prof',modelSel.value);};
+  }
+  effortWrap.style.display=supportsEffort?'flex':'none';
+  if(supportsEffort){
+    fillSelect(effortSel,[['low','Nízký'],['medium','Střední'],['high','Vysoký']], 'jarvis_effort_'+AGENT, 'medium');
+  }
+  accBar.style.display=AGENT==='claude'?'flex':'none';
   if(AGENT==='claude'){
-    bar.style.display='flex'; lbl.textContent='Claude účet:';
-    sel.innerHTML='<option value="1">Účet 1 (hlavní)</option><option value="2">Účet 2 (.claude-2)</option>';
-    sel.value = localStorage.getItem('claude_acc') || '1';
-    sel.onchange = ()=>localStorage.setItem('claude_acc', sel.value);
-  } else if(AGENT==='antigravity'){
-    bar.style.display='flex'; lbl.textContent='AGY profil / model:';
-    sel.innerHTML='<option value="flash">Účet/Model: Flash (rychlý)</option><option value="pro">Účet/Model: Pro</option><option value="flash_lite">Účet/Model: Flash Lite</option>';
-    sel.value = localStorage.getItem('agy_prof') || 'flash';
-    sel.onchange = ()=>localStorage.setItem('agy_prof', sel.value);
-  } else { bar.style.display='none'; }
+    const accSel=document.getElementById('accSel');
+    fillSelect(accSel,[['1','Účet 1 (.claude)'],['2','Účet 2 (.claude-2)']],'claude_acc','1');
+  }
 }
 function setAgent(a, btn){
   AGENT = a;
   document.querySelectorAll('.agent-bar button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  updateAccBar();
+  updateChatControls();
   loadHistory();
 }
 function drawSpark(hist){
@@ -308,6 +352,8 @@ async function refreshHud(){
   try{
     const r = await fetch(q('/api/status'), {headers:hdr()}); if(!r.ok) return;
     const d = await r.json();
+    const models=Array.isArray(d.ollama?.models)?d.ollama.models:[];
+    if(models.join('\\n')!==OLLAMA_MODELS.join('\\n')){OLLAMA_MODELS=models;if(AGENT==='gemma')updateChatControls();}
     document.getElementById('clock').textContent = new Date().toLocaleTimeString();
     const vp = 100*d.gpu.vram_used_mb/Math.max(1,d.gpu.vram_total_mb);
     document.getElementById('g-ram').innerHTML = gaugeSvg('RAM', d.ram.used_pct, `Volno ${d.ram.free_gb} GB`);
@@ -333,12 +379,14 @@ async function loadHistory(){
 }
 async function sendChat(){
   const inp=document.getElementById('promptBox'), txt=inp.value.trim(); if(!txt) return;
-  const prof = document.getElementById('accSel').value || '';
+  const prof = AGENT==='claude' ? (document.getElementById('accSel').value || '1') : '';
+  const model = document.getElementById('modelSel').value || '';
+  const effort = document.getElementById('effortSel').value || 'medium';
   inp.value=''; const btn=document.getElementById('sendBtn'); btn.disabled=true; btn.textContent='...';
   const box=document.getElementById('chatLog');
   const u=document.createElement('div'); u.className='msg user'; u.textContent=txt; box.appendChild(u);
   try{
-    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT, profile:prof})});
+    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT, profile:prof, model, effort})});
     const d=await r.json();
     const a=document.createElement('div'); a.className='msg assistant'; a.textContent=d.reply||d.error||'OK'; box.appendChild(a);
   }finally{ btn.disabled=false; btn.textContent='Odeslat'; }
@@ -365,6 +413,7 @@ function prevMedia(rel){
   const u = q('/media/' + encodeURIComponent(rel));
   document.getElementById('mediaPreview').innerHTML = rel.endsWith('.mp4') ? `<video controls src="${u}"></video>` : `<img class="prev" src="${u}">`;
 }
+updateChatControls();
 refreshHud();
 setInterval(refreshHud, 3000);
 </script>
@@ -404,14 +453,24 @@ def _agy_create_conversation(prompt: str, model_tier: str = "flash") -> str:
         return f"Antigravity chyba: {exc}"
 
 
-def _run_claude(prompt: str, profile: str = "1") -> str:
+def _run_claude(prompt: str, profile: str = "1", model: str = "", effort: str = "medium") -> str:
     if not Path(CLAUDE_BIN).exists():
         return "Claude Code CLI nenalezeno."
+    if profile not in CLAUDE_PROFILES:
+        return "Neznámý Claude účet."
+    if model not in {"", "haiku", "sonnet", "opus"}:
+        return "Neznámý Claude model."
+    if effort not in {"low", "medium", "high"}:
+        return "Neplatná úroveň effortu."
     env = os.environ.copy()
-    cfg_dir = CLAUDE_PROFILES.get(profile, CLAUDE_PROFILES["1"])
+    cfg_dir = CLAUDE_PROFILES[profile]
     Path(cfg_dir).mkdir(parents=True, exist_ok=True)
     env["CLAUDE_CONFIG_DIR"] = cfg_dir
-    res = subprocess.run([CLAUDE_BIN, "-p", prompt], cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, timeout=180)
+    cmd = [CLAUDE_BIN, "--effort", effort]
+    if model:
+        cmd.extend(["--model", model])
+    cmd.extend(["-p", prompt])
+    res = subprocess.run(cmd, cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, timeout=180)
     out = (res.stdout or res.stderr or "").strip()
     return out[:6000] if out else f"Claude (účet {profile}) skončil s kódem {res.returncode}"
 
@@ -516,22 +575,51 @@ class MobileHandler(BaseHTTPRequestHandler):
             msg = str(body.get("message", "")).strip()
             ag = str(body.get("agent", "gemma")).lower()
             prof = str(body.get("profile", "")).strip()
+            model = str(body.get("model", "")).strip()
+            effort = str(body.get("effort", "medium")).strip().lower()
             if not msg:
                 self._json(400, {"error": "Empty message"})
                 return
+            if ag not in {"gemma", "claude", "antigravity"}:
+                self._json(400, {"error": "Unknown agent"})
+                return
+            if effort not in {"low", "medium", "high"}:
+                self._json(400, {"error": "Invalid effort"})
+                return
             with CHAT_LOCK:
                 if ag == "claude":
-                    reply = _run_claude(msg, prof or "1")
+                    if (prof or "1") not in CLAUDE_PROFILES:
+                        self._json(400, {"error": "Unknown Claude account"})
+                        return
+                    if model not in {"", "haiku", "sonnet", "opus"}:
+                        self._json(400, {"error": "Unknown Claude model"})
+                        return
+                    reply = _run_claude(msg, prof or "1", model, effort)
                     _append_agent_hist("claude", msg, reply)
                 elif ag == "antigravity":
-                    reply = _agy_create_conversation(msg, prof or "flash")
+                    model = model or prof or "flash"
+                    if model not in {"flash", "pro", "flash_lite"}:
+                        self._json(400, {"error": "Unknown Antigravity model"})
+                        return
+                    reply = _agy_create_conversation(msg, model)
                     _append_agent_hist("antigravity", msg, reply)
                 else:
+                    try:
+                        with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=3) as tr:
+                            installed = [m.get("name", "") for m in json.loads(tr.read().decode("utf-8")).get("models", [])]
+                    except Exception:
+                        installed = [agent.GEMMA_MODEL]
+                    model = model or agent.GEMMA_MODEL
+                    if installed and model not in installed:
+                        self._json(400, {"error": f"Ollama model is not installed: {model}"})
+                        return
+                    gemma_budget = {"low": (6, 1024), "medium": (10, 2048), "high": (16, 4096)}[effort]
                     sys_msg = {"role": "system", "content": (
-                        "You are a local autonomous assistant running on Gemma 4 12B. "
+                        f"You are a local autonomous assistant running on Ollama model {model}. "
                         f"You may ONLY ever send emails to {agent.ALLOWED_EMAIL_RECIPIENT}. Use tools concisely.")}
                     hist = [sys_msg, *agent._load_chat_memory()]
-                    reply = agent.run_agent(msg, max_turns=16, messages=hist)
+                    reply = agent.run_agent(msg, max_turns=gemma_budget[0], messages=hist,
+                                            model=model, num_predict=gemma_budget[1])
                     agent._save_chat_memory(hist)
             self._json(200, {"reply": reply})
         else:
