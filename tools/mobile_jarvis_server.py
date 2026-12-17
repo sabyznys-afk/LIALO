@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Mobile J.A.R.V.I.S. Web UI & Remote Gemma Chat Server.
+"""Mobile J.A.R.V.I.S. v2 — Futuristic PWA HUD, Agent Hub (Gemma / Claude / Antigravity), Git & Media.
 
-Access from your phone's browser on the same Wi-Fi (or via Tailscale from anywhere):
-  http://<PC_LAN_IP>:8765/?pin=2026
-
-Usage:
-  python tools/mobile_jarvis_server.py            # Start server on 0.0.0.0:8765
-  python tools/mobile_jarvis_server.py --check    # Self-test telemetry + HTML + PIN guard
+Access from phone (Wi-Fi or Tailscale):
+  http://<PC_IP>:8765/?pin=2026
 """
 
 from __future__ import annotations
@@ -14,9 +10,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import socket
+import subprocess
 import sys
 import threading
+import time
+import urllib.request
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -32,134 +33,274 @@ PORT = int(os.environ.get("JARVIS_PORT", "8765"))
 CHAT_LOCK = threading.Lock()
 COLLECTOR = mon.Collector()
 COLLECTOR.start()
+HIST = {k: deque([0.0] * 40, maxlen=40) for k in ("ram", "cpu", "gpu", "vram")}
+HIST_LOCK = threading.Lock()
+
+CLAUDE_BIN = shutil.which("claude") or str(Path.home() / "AppData/Roaming/npm/claude.cmd")
+AGY_ADDR = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "")
+AGY_CSRF = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")
+AGY_PROJ = os.environ.get("ANTIGRAVITY_PROJECT_ID", "")
+
+
+def _record_hist_loop() -> None:
+    while True:
+        s = COLLECTOR.snapshot()
+        g = s["gpu"]
+        vp = 100.0 * g["vram_used_mb"] / max(1.0, g["vram_total_mb"])
+        with HIST_LOCK:
+            HIST["ram"].append(float(s["ram"]["used_pct"]))
+            HIST["cpu"].append(float(s["cpu"]))
+            HIST["gpu"].append(float(g["util"]))
+            HIST["vram"].append(vp)
+        time.sleep(2.0)
+
+
+threading.Thread(target=_record_hist_loop, daemon=True).start()
+
+MANIFEST_JSON = {
+    "name": "J.A.R.V.I.S. // LIALO",
+    "short_name": "JARVIS",
+    "start_url": f"/?pin={PIN}",
+    "display": "standalone",
+    "background_color": "#04070d",
+    "theme_color": "#04070d",
+    "icons": [{"src": f"/icon.svg?pin={PIN}", "sizes": "any", "type": "image/svg+xml"}],
+}
+
+ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<rect width="128" height="128" rx="24" fill="#04070d"/>
+<circle cx="64" cy="64" r="46" fill="none" stroke="#0b3a4a" stroke-width="8"/>
+<circle cx="64" cy="64" r="46" fill="none" stroke="#00e5ff" stroke-width="6" stroke-dasharray="200 90"/>
+<circle cx="64" cy="64" r="24" fill="none" stroke="#ffb000" stroke-width="4"/>
+<circle cx="64" cy="64" r="10" fill="#00e5ff"/>
+</svg>"""
 
 HTML_PAGE = """<!doctype html>
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>J.A.R.V.I.S. Mobile</title>
+<link rel="manifest" href="/manifest.json?pin=__PIN__">
+<link rel="icon" href="/icon.svg?pin=__PIN__">
+<title>J.A.R.V.I.S. v2</title>
 <style>
-  :root{--bg:#04070d;--panel:#09131f;--cyan:#00e5ff;--amber:#ffb000;--green:#3dff9a;--red:#ff3355;--txt:#cdeeff;}
-  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
-  body{margin:0;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100dvh;}
-  header{padding:12px 14px;background:var(--panel);border-bottom:1px solid #0e3a4d;display:flex;justify-content:space-between;align-items:center;}
-  header b{color:var(--cyan);letter-spacing:1px;}
-  .tabs{display:flex;gap:8px;padding:8px 12px;background:#060d17;border-bottom:1px solid #0e3a4d;}
-  .tab{flex:1;padding:8px;border:1px solid #0e3a4d;background:var(--panel);color:var(--txt);border-radius:8px;font-weight:600;cursor:pointer;}
-  .tab.active{border-color:var(--cyan);color:var(--cyan);}
-  main{flex:1;overflow:auto;padding:12px;}
-  .card{background:var(--panel);border:1px solid #0e3a4d;border-radius:10px;padding:12px;margin-bottom:10px;}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .metric{background:#060e18;border:1px solid #0b2d3d;border-radius:8px;padding:10px;text-align:center;}
-  .metric .val{font-size:22px;font-weight:700;color:var(--cyan);}
-  .metric .lbl{font-size:11px;color:#6c99ad;}
-  .btn{width:100%;padding:10px;border:1px solid var(--cyan);background:#092130;color:var(--cyan);border-radius:8px;font-weight:700;cursor:pointer;margin-top:6px;}
-  .btn.amber{border-color:var(--amber);color:var(--amber);}
-  #chatLog{display:flex;flex-direction:column;gap:8px;min-height:220px;}
-  .msg{padding:10px 12px;border-radius:10px;max-width:90%;white-space:pre-wrap;font-size:14px;line-height:1.4;}
-  .msg.user{align-self:flex-end;background:#0e3347;border:1px solid var(--cyan);}
-  .msg.assistant{align-self:flex-start;background:var(--panel);border:1px solid #163b4d;}
-  footer{display:flex;gap:8px;padding:10px;background:var(--panel);border-top:1px solid #0e3a4d;}
-  textarea{flex:1;background:#050b12;color:var(--txt);border:1px solid #0e3a4d;border-radius:8px;padding:8px;resize:none;height:44px;font-size:14px;}
-  .send{padding:0 16px;background:var(--cyan);color:#04070d;border:none;border-radius:8px;font-weight:800;cursor:pointer;}
-  .row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid #0a2230;}
+:root{--bg:#04070d;--panel:#08121e;--dim:#0d2c3a;--cyan:#00e5ff;--amber:#ffb000;--green:#3dff9a;--red:#ff3355;--txt:#cdeeff;--muted:#5e8ea3;}
+*{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+body{margin:0;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
+header{padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--dim);display:flex;justify-content:space-between;align-items:center;}
+header b{color:var(--cyan);font-size:15px;letter-spacing:1.5px;}
+main{flex:1;overflow:auto;padding:10px 12px 70px;}
+.card{background:var(--panel);border:1px solid var(--dim);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+.card h3{margin:0 0 8px;font-size:12px;color:var(--cyan);letter-spacing:1px;}
+.gauges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;}
+.gbox{background:var(--panel);border:1px solid var(--dim);border-radius:10px;padding:8px;text-align:center;}
+.gbox svg{width:96px;height:78px;display:block;margin:0 auto;}
+.gbox .sub{font-size:11px;color:var(--muted);}
+.row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #09202b;}
+.btn{width:100%;padding:10px;border:1px solid var(--cyan);background:#092130;color:var(--cyan);border-radius:8px;font-weight:700;cursor:pointer;margin-top:6px;font-size:12px;}
+.btn.amber{border-color:var(--amber);color:var(--amber);}
+.btn.green{border-color:var(--green);color:var(--green);}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--dim);padding:6px 4px env(safe-area-inset-bottom);}
+nav button{flex:1;background:none;border:none;color:var(--muted);padding:8px 2px;font-size:11px;font-weight:700;cursor:pointer;border-radius:6px;}
+nav button.active{color:var(--cyan);background:#0b2330;}
+.agent-bar{display:flex;gap:6px;margin-bottom:8px;}
+.agent-bar button{flex:1;padding:8px 4px;border:1px solid var(--dim);background:var(--panel);color:var(--muted);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;}
+.agent-bar button.active{border-color:var(--cyan);color:var(--cyan);background:#0b2433;}
+#chatLog{display:flex;flex-direction:column;gap:8px;padding-bottom:64px;}
+.msg{padding:9px 11px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:13px;line-height:1.4;word-break:break-word;}
+.msg.user{align-self:flex-end;background:#0d3144;border:1px solid var(--cyan);}
+.msg.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--dim);}
+#chatBar{position:fixed;bottom:52px;left:0;right:0;display:none;gap:6px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--dim);}
+#chatBar textarea{flex:1;background:#050b12;color:var(--txt);border:1px solid var(--dim);border-radius:8px;padding:8px;resize:none;height:40px;font-size:13px;}
+#chatBar button{padding:0 14px;background:var(--cyan);color:#04070d;border:none;border-radius:8px;font-weight:800;cursor:pointer;}
+pre{background:#050b12;border:1px solid var(--dim);border-radius:8px;padding:8px;font-size:11px;overflow:auto;max-height:220px;margin:4px 0;white-space:pre-wrap;}
+video,img.prev{width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--dim);}
 </style>
 </head>
 <body>
-<header><b>J.A.R.V.I.S. // MOBILE</b><span id="clock" style="font-size:12px;color:#6c99ad">--:--</span></header>
-<div class="tabs">
-  <button class="tab active" onclick="showTab('hud',this)">HUD &amp; RAM</button>
-  <button class="tab" onclick="showTab('chat',this)">Gemma Chat</button>
-</div>
+<header><b>J.A.R.V.I.S. // V2</b><span id="clock" style="font-size:11px;color:var(--muted)">--:--</span></header>
 <main>
-  <section id="hud">
-    <div class="grid">
-      <div class="metric"><div class="val" id="mRam">--%</div><div class="lbl" id="sRam">RAM</div></div>
-      <div class="metric"><div class="val" id="mCpu">--%</div><div class="lbl">CPU</div></div>
-      <div class="metric"><div class="val" id="mGpu">--%</div><div class="lbl" id="sGpu">GPU</div></div>
-      <div class="metric"><div class="val" id="mVram">--%</div><div class="lbl" id="sVram">VRAM</div></div>
-    </div>
-    <div class="card" style="margin-top:10px;">
-      <div class="row"><span>Ollama</span><b id="stOl">--</b></div>
-      <div class="row"><span>Gemma 4 12B</span><b id="stGemma">--</b></div>
-      <div class="row"><span>Wan 2.2</span><b id="stWan">--</b></div>
-      <div class="row"><span>Volna RAM</span><b id="stFree">--</b></div>
-      <button class="btn amber" onclick="unloadOllama()">Uvolnit Ollama VRAM</button>
+  <section id="tab-hud">
+    <div class="gauges">
+      <div class="gbox" id="g-ram"></div>
+      <div class="gbox" id="g-cpu"></div>
+      <div class="gbox" id="g-gpu"></div>
+      <div class="gbox" id="g-vram"></div>
     </div>
     <div class="card">
-      <div style="font-weight:700;color:var(--cyan);margin-bottom:6px;">Bežící AI procesy</div>
-      <div id="aiList" style="font-size:12px;">Načítám...</div>
+      <h3>[ LIVE HISTORY ]</h3>
+      <svg id="spark" viewBox="0 0 320 74" style="width:100%;height:74px;background:#050b12;border-radius:6px;"></svg>
+    </div>
+    <div class="card">
+      <h3>[ SYSTEM &amp; AI STATUS ]</h3>
+      <div class="row"><span>Ollama / Gemma 12B</span><b id="stOl">--</b></div>
+      <div class="row"><span>Wan Model</span><b id="stWan">--</b></div>
+      <div class="row"><span>Claude Code CLI</span><b id="stClaude">--</b></div>
+      <div class="row"><span>Antigravity Bridge</span><b id="stAgy">--</b></div>
+      <div class="row"><span>Volná RAM</span><b id="stFree">--</b></div>
+      <div class="btn-row">
+        <button class="btn amber" onclick="postApi('/api/unload')">Unload Ollama</button>
+        <button class="btn green" onclick="postApi('/api/winmem')">WinMemCleaner</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>[ AI PROCESS RADAR ]</h3>
+      <div id="aiList">Načítám...</div>
     </div>
   </section>
-  <section id="chat" style="display:none;">
+
+  <section id="tab-chat" style="display:none;">
+    <div class="agent-bar">
+      <button class="active" onclick="setAgent('gemma',this)">Gemma 12B</button>
+      <button onclick="setAgent('claude',this)">Claude Code</button>
+      <button onclick="setAgent('antigravity',this)">Antigravity</button>
+    </div>
     <div id="chatLog"></div>
   </section>
+
+  <section id="tab-git" style="display:none;">
+    <div class="card">
+      <h3>[ GIT STATUS &amp; LOG ]</h3>
+      <div class="btn-row">
+        <button class="btn" onclick="loadGit()">Obnovit Git</button>
+        <button class="btn green" onclick="runTests()">Godot Testy</button>
+      </div>
+      <pre id="gitOut">Načítám...</pre>
+    </div>
+    <div class="card">
+      <h3>[ SOUBOR V REPOZITÁŘI ]</h3>
+      <div style="display:flex;gap:6px;">
+        <input id="filePath" value="docs/LORE_BIBLE.md" style="flex:1;background:#050b12;color:var(--txt);border:1px solid var(--dim);border-radius:6px;padding:6px;font-size:12px;">
+        <button class="btn" style="width:auto;margin:0;padding:6px 12px;" onclick="readRepoFile()">Číst</button>
+      </div>
+      <pre id="fileOut">(vyber soubor)</pre>
+    </div>
+  </section>
+
+  <section id="tab-media" style="display:none;">
+    <div class="card">
+      <h3>[ MEDIA &amp; ANTIGRAVITY TASKS ]</h3>
+      <button class="btn" onclick="loadMedia()">Obnovit seznam médií</button>
+      <div id="mediaList" style="margin-top:8px;">Načítám...</div>
+      <div id="mediaPreview"></div>
+    </div>
+  </section>
 </main>
-<footer id="chatBar" style="display:none;">
-  <textarea id="promptBox" placeholder="Napiš zprávu pro Gemmu..."></textarea>
-  <button class="send" id="sendBtn" onclick="sendChat()">Odeslat</button>
-</footer>
+
+<div id="chatBar">
+  <textarea id="promptBox" placeholder="Úkol pro vybraného agenta..."></textarea>
+  <button id="sendBtn" onclick="sendChat()">Odeslat</button>
+</div>
+
+<nav>
+  <button class="active" onclick="showTab('hud',this)">HUD</button>
+  <button onclick="showTab('chat',this)">AGENTS</button>
+  <button onclick="showTab('git',this)">GIT/CODE</button>
+  <button onclick="showTab('media',this)">MEDIA</button>
+</nav>
+
 <script>
 const PIN = new URLSearchParams(location.search).get('pin') || localStorage.getItem('jarvis_pin') || '';
 if (PIN) localStorage.setItem('jarvis_pin', PIN);
+let AGENT = 'gemma';
+function q(u){ return u + (u.includes('?')?'&':'?') + 'pin=' + encodeURIComponent(PIN); }
 function hdr(){ return {'Content-Type':'application/json','X-Jarvis-Pin':PIN}; }
-function showTab(id, btn){
-  document.getElementById('hud').style.display = id==='hud'?'block':'none';
-  document.getElementById('chat').style.display = id==='chat'?'block':'none';
-  document.getElementById('chatBar').style.display = id==='chat'?'flex':'none';
-  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+function col(p){ return p<60?'#00e5ff':(p<82?'#ffb000':'#ff3355'); }
+function gaugeSvg(title, pct, sub){
+  const r=34, cx=48, cy=44, c=2*Math.PI*r*0.75, off=c*(1-Math.min(100,Math.max(0,pct))/100), k=col(pct);
+  return `<svg viewBox="0 0 96 78">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0d2c3a" stroke-width="7" stroke-dasharray="${c} 999" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${k}" stroke-width="7" stroke-dasharray="${c-off} 999" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
+    <text x="${cx}" y="${cy+3}" text-anchor="middle" fill="${k}" font-size="16" font-weight="bold">${Math.round(pct)}%</text>
+    <text x="${cx}" y="${cy+20}" text-anchor="middle" fill="#cdeeff" font-size="9" font-weight="bold">${title}</text>
+  </svg><div class="sub">${sub}</div>`;
+}
+function showTab(name, btn){
+  ['hud','chat','git','media'].forEach(t=>document.getElementById('tab-'+t).style.display=(t===name?'block':'none'));
+  document.getElementById('chatBar').style.display=(name==='chat'?'flex':'none');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  if (id==='chat') loadHistory();
+  if(name==='chat') loadHistory();
+  if(name==='git') loadGit();
+  if(name==='media') loadMedia();
+}
+function setAgent(a, btn){
+  AGENT = a;
+  document.querySelectorAll('.agent-bar button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(a==='gemma') loadHistory();
+  else document.getElementById('chatLog').innerHTML = `<div class="msg assistant">Přepnuto na: <b>${a.toUpperCase()}</b>. Napiš úkol dolů.</div>`;
+}
+function drawSpark(hist){
+  const svg=document.getElementById('spark'), colors={ram:'#00e5ff',cpu:'#3dff9a',gpu:'#ffb000',vram:'#c070ff'};
+  let out='<line x1="0" y1="37" x2="320" y2="37" stroke="#0b2230" stroke-dasharray="3 3"/>';
+  for(const [k,c] of Object.entries(colors)){
+    const arr=hist[k]||[]; if(arr.length<2) continue;
+    const pts=arr.map((v,i)=>`${(i*320/(arr.length-1)).toFixed(1)},${(70-66*Math.min(100,v)/100).toFixed(1)}`).join(' ');
+    out += `<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${pts}"/>`;
+  }
+  svg.innerHTML = out;
 }
 async function refreshHud(){
   try{
-    const r = await fetch('/api/status?pin='+encodeURIComponent(PIN), {headers:hdr()});
-    if(!r.ok) return;
+    const r = await fetch(q('/api/status'), {headers:hdr()}); if(!r.ok) return;
     const d = await r.json();
     document.getElementById('clock').textContent = new Date().toLocaleTimeString();
-    document.getElementById('mRam').textContent = d.ram.used_pct + '%';
-    document.getElementById('sRam').textContent = d.ram.used_gb + ' / ' + d.ram.total_gb + ' GB';
-    document.getElementById('mCpu').textContent = Math.round(d.cpu) + '%';
-    document.getElementById('mGpu').textContent = Math.round(d.gpu.util) + '%';
-    const vp = Math.round(100 * d.gpu.vram_used_mb / d.gpu.vram_total_mb);
-    document.getElementById('mVram').textContent = vp + '%';
-    document.getElementById('sVram').textContent = (d.gpu.vram_used_mb/1024).toFixed(1) + ' / ' + (d.gpu.vram_total_mb/1024).toFixed(0) + ' GB';
-    document.getElementById('stOl').textContent = d.ollama.online ? 'ONLINE' : 'OFFLINE';
-    document.getElementById('stGemma').textContent = d.ollama.models.length ? d.ollama.models.join(', ') : 'IDLE';
-    document.getElementById('stWan').textContent = d.wan_ready ? 'READY' : 'MISSING';
+    const vp = 100*d.gpu.vram_used_mb/Math.max(1,d.gpu.vram_total_mb);
+    document.getElementById('g-ram').innerHTML = gaugeSvg('RAM', d.ram.used_pct, `${d.ram.used_gb}/${d.ram.total_gb} GB`);
+    document.getElementById('g-cpu').innerHTML = gaugeSvg('CPU', d.cpu, 'SYSTEM LOAD');
+    document.getElementById('g-gpu').innerHTML = gaugeSvg('GPU', d.gpu.util, `${d.gpu.temp} °C`);
+    document.getElementById('g-vram').innerHTML = gaugeSvg('VRAM', vp, `${(d.gpu.vram_used_mb/1024).toFixed(1)}/${(d.gpu.vram_total_mb/1024).toFixed(0)} GB`);
+    drawSpark(d.hist);
+    document.getElementById('stOl').textContent = d.ollama.online ? (d.ollama.models.join(', ') || 'ONLINE (IDLE)') : 'OFFLINE';
+    document.getElementById('stWan').textContent = d.wan_ready ? 'READY' : 'DOWNLOADING';
+    document.getElementById('stClaude').textContent = d.claude_ready ? 'READY' : 'MISSING';
+    document.getElementById('stAgy').textContent = d.agy_ready ? 'CONNECTED' : 'LOCAL ONLY';
     document.getElementById('stFree').textContent = d.ram.free_gb + ' GB';
-    document.getElementById('aiList').innerHTML = d.ai.slice(0,12).map(a=>`<div class="row"><span>${a.label} (${a.pid})</span><b>${a.ram_mb} MB</b></div>`).join('') || 'Žádné';
+    document.getElementById('aiList').innerHTML = d.ai.slice(0,10).map(a=>`<div class="row"><span>${a.label} (${a.pid})</span><b>${a.ram_mb} MB</b></div>`).join('') || 'Žádné';
   }catch(e){}
 }
-async function unloadOllama(){
-  await fetch('/api/unload?pin='+encodeURIComponent(PIN), {method:'POST', headers:hdr()});
-  refreshHud();
-}
+async function postApi(u){ await fetch(q(u), {method:'POST', headers:hdr()}); refreshHud(); }
 async function loadHistory(){
-  const r = await fetch('/api/history?pin='+encodeURIComponent(PIN), {headers:hdr()});
-  if(!r.ok) return;
-  const msgs = await r.json();
-  const box = document.getElementById('chatLog');
-  box.innerHTML = '';
-  msgs.forEach(m=>{ const div = document.createElement('div'); div.className='msg '+m.role; div.textContent=m.content; box.appendChild(div); });
-  box.scrollTop = box.scrollHeight;
+  const r = await fetch(q('/api/history'), {headers:hdr()}); if(!r.ok) return;
+  const msgs = await r.json(); const box=document.getElementById('chatLog'); box.innerHTML='';
+  msgs.forEach(m=>{ const d=document.createElement('div'); d.className='msg '+m.role; d.textContent=m.content; box.appendChild(d); });
 }
 async function sendChat(){
-  const inp = document.getElementById('promptBox');
-  const txt = inp.value.trim();
-  if(!txt) return;
-  inp.value='';
-  const btn = document.getElementById('sendBtn');
-  btn.disabled=true; btn.textContent='...';
-  const box = document.getElementById('chatLog');
-  const u = document.createElement('div'); u.className='msg user'; u.textContent=txt; box.appendChild(u);
+  const inp=document.getElementById('promptBox'), txt=inp.value.trim(); if(!txt) return;
+  inp.value=''; const btn=document.getElementById('sendBtn'); btn.disabled=true; btn.textContent='...';
+  const box=document.getElementById('chatLog');
+  const u=document.createElement('div'); u.className='msg user'; u.textContent=`[${AGENT.toUpperCase()}] ${txt}`; box.appendChild(u);
   try{
-    const r = await fetch('/api/chat?pin='+encodeURIComponent(PIN), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt})});
-    const d = await r.json();
-    const a = document.createElement('div'); a.className='msg assistant'; a.textContent=d.reply || d.error || 'OK'; box.appendChild(a);
+    const r=await fetch(q('/api/chat'), {method:'POST', headers:hdr(), body:JSON.stringify({message:txt, agent:AGENT})});
+    const d=await r.json();
+    const a=document.createElement('div'); a.className='msg assistant'; a.textContent=d.reply||d.error||'OK'; box.appendChild(a);
   }finally{ btn.disabled=false; btn.textContent='Odeslat'; }
+}
+async function loadGit(){
+  const r=await fetch(q('/api/git'), {headers:hdr()}); const d=await r.json();
+  document.getElementById('gitOut').textContent = d.output;
+}
+async function runTests(){
+  document.getElementById('gitOut').textContent = 'Spouštím Godot headless testy...';
+  const r=await fetch(q('/api/tests'), {method:'POST', headers:hdr()}); const d=await r.json();
+  document.getElementById('gitOut').textContent = d.output;
+}
+async function readRepoFile(){
+  const p=document.getElementById('filePath').value;
+  const r=await fetch(q('/api/file?path='+encodeURIComponent(p)), {headers:hdr()}); const d=await r.json();
+  document.getElementById('fileOut').textContent = d.content || d.error;
+}
+async function loadMedia(){
+  const r=await fetch(q('/api/media'), {headers:hdr()}); const d=await r.json();
+  document.getElementById('mediaList').innerHTML = d.files.map(f=>`<div class="row"><a href="#" style="color:var(--cyan)" onclick="prevMedia('${f.rel}');return false">${f.rel}</a><b>${f.mb} MB</b></div>`).join('') || 'Žádná média';
+}
+function prevMedia(rel){
+  const u = q('/media/' + encodeURIComponent(rel));
+  document.getElementById('mediaPreview').innerHTML = rel.endsWith('.mp4') ? `<video controls src="${u}"></video>` : `<img class="prev" src="${u}">`;
 }
 refreshHud();
 setInterval(refreshHud, 3000);
@@ -180,86 +321,147 @@ def _lan_ip() -> str:
         return "127.0.0.1"
 
 
+def _agy_create_conversation(prompt: str) -> str:
+    if not AGY_ADDR or not AGY_CSRF:
+        return "Antigravity Bridge není aktivní (spusť server z Antigravity nebo nastav ANTIGRAVITY_LS_ADDRESS)."
+    payload = {"title": f"Mobile: {prompt[:40]}", "model": "flash", "prompt": [{"text": prompt}]}
+    if AGY_PROJ:
+        payload["projectId"] = AGY_PROJ
+    req = urllib.request.Request(
+        f"http://{AGY_ADDR}/product.v1.ConversationService/CreateConversation",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": AGY_CSRF},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        res = json.loads(resp.read().decode("utf-8"))
+    conv = res.get("conversation", {})
+    return f"Antigravity úkol vytvořen (ID: {conv.get('id', '?')}, stav: {conv.get('state', {}).get('runState', 'RUNNING')})."
+
+
+def _run_claude(prompt: str) -> str:
+    if not Path(CLAUDE_BIN).exists():
+        return "Claude Code CLI nenalezeno."
+    res = subprocess.run([CLAUDE_BIN, "-p", prompt], cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=180)
+    out = (res.stdout or res.stderr or "").strip()
+    return out[:6000] if out else f"Claude exited with {res.returncode}"
+
+
 def build_status_payload() -> dict:
     s = COLLECTOR.snapshot()
+    with HIST_LOCK:
+        hist = {k: list(v) for k, v in HIST.items()}
     return {
-        "ram": s["ram"],
-        "cpu": s["cpu"],
-        "gpu": s["gpu"],
-        "ollama": s["ollama"],
-        "wan_ready": s["wan_ready"],
-        "ai": s["ai"][:20],
-        "top": s["top"],
+        "ram": s["ram"], "cpu": s["cpu"], "gpu": s["gpu"], "ollama": s["ollama"],
+        "wan_ready": s["wan_ready"], "claude_ready": Path(CLAUDE_BIN).exists(),
+        "agy_ready": bool(AGY_ADDR and AGY_CSRF), "ai": s["ai"][:20], "top": s["top"], "hist": hist,
     }
 
 
-class MobileHandler(BaseHTTPRequestHandler):
-    def _authorized(self) -> bool:
-        q = parse_qs(urlparse(self.path).query)
-        q_pin = (q.get("pin") or [""])[0]
-        h_pin = self.headers.get("X-Jarvis-Pin", "")
-        return (q_pin == PIN) or (h_pin == PIN)
+def _list_media() -> list[dict]:
+    out: list[dict] = []
+    for sub in ("videos", "social_output", "art_src/nanobanana_tavern_pilot"):
+        base = REPO_ROOT / sub
+        if not base.exists():
+            continue
+        for p in sorted(base.rglob("*"), key=lambda x: x.stat().st_mtime, reverse=True):
+            if p.is_file() and p.suffix.lower() in (".mp4", ".png", ".jpg"):
+                out.append({"rel": str(p.relative_to(REPO_ROOT)).replace("\\", "/"), "mb": round(p.stat().st_size / 1048576, 2)})
+    return out[:30]
 
-    def _send_json(self, code: int, obj: object) -> None:
-        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+
+class MobileHandler(BaseHTTPRequestHandler):
+    def _auth(self) -> bool:
+        q = parse_qs(urlparse(self.path).query)
+        return ((q.get("pin") or [""])[0] == PIN) or (self.headers.get("X-Jarvis-Pin", "") == PIN)
+
+    def _send(self, code: int, ctype: str, data: bytes) -> None:
         self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(raw)
+        self.wfile.write(data)
+
+    def _json(self, code: int, obj: object) -> None:
+        self._send(code, "application/json; charset=utf-8", json.dumps(obj, ensure_ascii=False).encode("utf-8"))
 
     def do_GET(self) -> None:
-        path = urlparse(self.path).path
-        if not self._authorized():
-            self._send_json(401, {"error": "Unauthorized. Pass ?pin=<JARVIS_PIN>"})
+        parsed = urlparse(self.path)
+        if not self._auth():
+            self._json(401, {"error": "Unauthorized"})
             return
-        if path == "/":
-            raw = HTML_PAGE.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-            return
-        if path == "/api/status":
-            self._send_json(200, build_status_payload())
-            return
-        if path == "/api/history":
-            self._send_json(200, agent._load_chat_memory())
-            return
-        self._send_json(404, {"error": "Not found"})
+        if parsed.path == "/":
+            self._send(200, "text/html; charset=utf-8", HTML_PAGE.replace("__PIN__", PIN).encode("utf-8"))
+        elif parsed.path == "/manifest.json":
+            self._json(200, MANIFEST_JSON)
+        elif parsed.path == "/icon.svg":
+            self._send(200, "image/svg+xml", ICON_SVG.encode("utf-8"))
+        elif parsed.path == "/api/status":
+            self._json(200, build_status_payload())
+        elif parsed.path == "/api/history":
+            self._json(200, agent._load_chat_memory())
+        elif parsed.path == "/api/git":
+            st = subprocess.check_output(["git", "status", "--short"], cwd=str(REPO_ROOT), text=True, timeout=10)
+            lg = subprocess.check_output(["git", "log", "-n", "8", "--oneline"], cwd=str(REPO_ROOT), text=True, timeout=10)
+            self._json(200, {"output": f"=== STATUS ===\n{st}\n=== LOG ===\n{lg}"})
+        elif parsed.path == "/api/file":
+            rel = (parse_qs(parsed.query).get("path") or [""])[0]
+            self._json(200, {"content": agent.tool_read_project_file(rel)})
+        elif parsed.path == "/api/media":
+            self._json(200, {"files": _list_media()})
+        elif parsed.path.startswith("/media/"):
+            rel = parsed.path[len("/media/"):]
+            target = (REPO_ROOT / rel).resolve()
+            if not str(target).startswith(str(REPO_ROOT.resolve())) or not target.is_file():
+                self._json(404, {"error": "Not found"})
+                return
+            ct = "video/mp4" if target.suffix.lower() == ".mp4" else "image/png"
+            self._send(200, ct, target.read_bytes())
+        else:
+            self._json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
-        if not self._authorized():
-            self._send_json(401, {"error": "Unauthorized"})
+        if not self._auth():
+            self._json(401, {"error": "Unauthorized"})
             return
         if path == "/api/unload":
-            n = mon.unload_ollama_models()
-            self._send_json(200, {"unloaded": n})
-            return
-        if path == "/api/chat":
+            self._json(200, {"unloaded": mon.unload_ollama_models()})
+        elif path == "/api/winmem":
+            if mon.WINMEM_EXE.exists():
+                subprocess.Popen([str(mon.WINMEM_EXE), "/Optimize"])
+                self._json(200, {"ok": True})
+            else:
+                self._json(404, {"error": "WinMemoryCleaner not found"})
+        elif path == "/api/tests":
+            godot = r"C:\Users\arnos\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+            env = os.environ.copy()
+            env["LIALO_TEST_PROFILE_DIR"] = str(REPO_ROOT / ".tmp_mobile_test_profile")
+            res = subprocess.run([godot, "--headless", "--path", ".", "--script", "tools/run_all_verifiers_headless.gd"],
+                                 cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, timeout=110)
+            self._json(200, {"output": (res.stdout + "\n" + res.stderr)[-4000:]})
+        elif path == "/api/chat":
             n = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(n).decode("utf-8")) if n > 0 else {}
             msg = str(body.get("message", "")).strip()
+            ag = str(body.get("agent", "gemma")).lower()
             if not msg:
-                self._send_json(400, {"error": "Empty message"})
+                self._json(400, {"error": "Empty message"})
                 return
             with CHAT_LOCK:
-                system_msg = {
-                    "role": "system",
-                    "content": (
+                if ag == "claude":
+                    reply = _run_claude(msg)
+                elif ag == "antigravity":
+                    reply = _agy_create_conversation(msg)
+                else:
+                    sys_msg = {"role": "system", "content": (
                         "You are a local autonomous assistant running on Gemma 4 12B. "
-                        f"You may ONLY ever send emails to {agent.ALLOWED_EMAIL_RECIPIENT}. "
-                        "Use tools concisely and report verified results."
-                    ),
-                }
-                history = [system_msg, *agent._load_chat_memory()]
-                reply = agent.run_agent(msg, max_turns=16, messages=history)
-                agent._save_chat_memory(history)
-            self._send_json(200, {"reply": reply})
-            return
-        self._send_json(404, {"error": "Not found"})
+                        f"You may ONLY ever send emails to {agent.ALLOWED_EMAIL_RECIPIENT}. Use tools concisely.")}
+                    hist = [sys_msg, *agent._load_chat_memory()]
+                    reply = agent.run_agent(msg, max_turns=16, messages=hist)
+                    agent._save_chat_memory(hist)
+            self._json(200, {"reply": reply})
+        else:
+            self._json(404, {"error": "Not found"})
 
     def log_message(self, fmt: str, *args) -> None:
         pass
@@ -271,13 +473,10 @@ def main() -> int:
     args = ap.parse_args()
     if args.check:
         p = build_status_payload()
-        assert "ram" in p and "gpu" in p
-        print("MOBILE_JARVIS_CHECK_OK", json.dumps({"ram": p["ram"], "ai_count": len(p["ai"])}))
+        assert "ram" in p and "hist" in p
+        print("MOBILE_JARVIS_V2_OK", json.dumps({"claude": p["claude_ready"], "agy": p["agy_ready"], "media": len(_list_media())}))
         return 0
-    ip = _lan_ip()
-    print(f"=== Mobile J.A.R.V.I.S. Server ===")
-    print(f"Otevri na mobilu (stejna Wi-Fi / Tailscale):")
-    print(f"  http://{ip}:{PORT}/?pin={PIN}")
+    print(f"Mobile J.A.R.V.I.S. v2 listening on http://{_lan_ip()}:{PORT}/?pin={PIN}")
     ThreadingHTTPServer(("0.0.0.0", PORT), MobileHandler).serve_forever()
     return 0
 
