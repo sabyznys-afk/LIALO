@@ -5,9 +5,9 @@ render_mode cull_back;
 
 uniform sampler2D cloth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float mat_radius = 1.38;
-uniform vec4 base_cloth_col : source_color = vec4(0.15, 0.065, 0.075, 1.0);
-uniform vec4 inlay_gold_col : source_color = vec4(0.84, 0.65, 0.28, 1.0);
-uniform vec4 trim_border_col : source_color = vec4(0.055, 0.038, 0.032, 1.0);
+uniform vec4 base_cloth_col : source_color = vec4(0.14, 0.026, 0.034, 1.0);
+uniform vec4 inlay_gold_col : source_color = vec4(0.92, 0.72, 0.30, 1.0);
+uniform vec4 trim_border_col : source_color = vec4(0.055, 0.032, 0.020, 1.0);
 uniform float pulse_strength : hint_range(0.0, 2.0) = 0.0;
 uniform vec4 pulse_col : source_color = vec4(1.0, 0.72, 0.24, 1.0);
 // Suit reactivity
@@ -42,20 +42,29 @@ void fragment() {
 	float nv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float velvet = pow(1.0 - nv, 3.0) * 0.26;
 
-	vec3 col = mix(base_cloth_col.rgb * (0.78 + weave * 0.50), vec3(0.07, 0.06, 0.11) * (0.74 + weave * 0.46), smoothstep(0.28, 0.84, r));
-	col *= 0.90 + weave_pat * 0.16 + fibre;
-	col += base_cloth_col.rgb * velvet;
+	vec3 outer_baize = vec3(0.038, 0.018, 0.028) * (0.72 + weave * 0.52);
+	vec3 col = mix(base_cloth_col.rgb * (0.76 + weave * 0.48), outer_baize, smoothstep(0.24, 0.84, r));
+	// Subtle radial woodcut grain + wool nap
+	float nap = sin(local_xz.x * 16.0 + local_xz.y * 5.0) * 0.014;
+	col *= 0.88 + weave_pat * 0.16 + fibre + nap;
+	col += base_cloth_col.rgb * velvet * 0.90;
 
-	// Leather border
-	float leather_band = smoothstep(0.84, 0.90, r);
-	col = mix(col, trim_border_col.rgb * (0.85 + weave * 0.32), leather_band);
+	// Stitched dark saddle-leather border & contact shadow near carved oak rail
+	float leather_band = smoothstep(0.835, 0.895, r);
+	float stitch = smoothstep(0.45, 0.88, sin(ang * 96.0)) * smoothstep(0.008, 0.001, abs(r - 0.870));
+	col = mix(col, trim_border_col.rgb * (0.88 + weave * 0.34), leather_band);
+	col = mix(col, inlay_gold_col.rgb * 0.68, stitch * 0.65);
+	float rail_ao = smoothstep(0.86, 1.0, r) * 0.48;
+	col *= (1.0 - rail_ao);
 
-	// --- Fixed carved gold inlay ---
-	float ring_outer = smoothstep(0.013, 0.002, abs(r - 0.835));
-	float ring_inner = smoothstep(0.008, 0.001, abs(r - 0.790));
-	float ticks = smoothstep(0.78, 0.92, cos(ang * 16.0)) * smoothstep(0.025, 0.002, abs(r - 0.812));
-	float sub_ticks = smoothstep(0.85, 0.96, cos(ang * 48.0)) * smoothstep(0.014, 0.002, abs(r - 0.770));
-	float gold_mask = clamp(ring_outer + ring_inner * 0.75 + ticks * 0.70 + sub_ticks * 0.45, 0.0, 1.0);
+	// --- Crisp double carved antique-gold compass inlay ---
+	float ring_outer = smoothstep(0.010, 0.0018, abs(r - 0.832));
+	float ring_mid   = smoothstep(0.005, 0.0010, abs(r - 0.812));
+	float ring_inner = smoothstep(0.007, 0.0014, abs(r - 0.785));
+	float ticks = smoothstep(0.80, 0.94, cos(ang * 16.0)) * smoothstep(0.022, 0.002, abs(r - 0.808));
+	float sub_ticks = smoothstep(0.88, 0.97, cos(ang * 64.0)) * smoothstep(0.011, 0.0015, abs(r - 0.768));
+	float card_diamonds = smoothstep(0.95, 0.995, cos(ang * 8.0)) * smoothstep(0.020, 0.003, abs(r - 0.742));
+	float gold_mask = clamp(ring_outer + ring_mid * 0.55 + ring_inner * 0.80 + ticks * 0.78 + sub_ticks * 0.48 + card_diamonds * 0.85, 0.0, 1.0);
 
 	// --- Static inlaid gold astrolabe rings around discard pile ---
 	vec2 dp = local_xz - disc_center;
@@ -72,8 +81,8 @@ void fragment() {
 	float foil_shimmer = 0.90 + 0.08 * sin(ang * 3.0);
 	col = mix(col, inlay_gold_col.rgb * foil_shimmer, gold_mask * 0.88);
 
-	// --- Warm radial candle falloff (pool of light around center) ---
-	float candle = 1.12 - smoothstep(0.12, 0.96, r) * 0.52;
+	// --- Warm radial candle falloff (rich Rembrandt pool of light around center) ---
+	float candle = 1.18 - smoothstep(0.10, 0.98, r) * 0.48;
 	col *= candle;
 	col *= mix(1.0, 0.70, overdrive * smoothstep(0.35, 0.95, r)); // stage vignette on overdrive
 
@@ -87,9 +96,9 @@ void fragment() {
 	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.28;
 
 	ALBEDO = col;
-	ROUGHNESS = mix(0.88, 0.36, gold_mask);
-	METALLIC = mix(0.04, 0.68, gold_mask);
-	EMISSION = inlay_gold_col.rgb * gold_mask * (0.045 + astro * 0.035)
+	ROUGHNESS = mix(0.92, 0.24, gold_mask);
+	METALLIC = mix(0.02, 0.84, gold_mask);
+	EMISSION = inlay_gold_col.rgb * gold_mask * (0.065 + astro * 0.045)
 		+ suit_col.rgb * (ripple + ripple2 + suit_halo)
 		+ pulse_col.rgb * spec_burn
 		+ vec3(1.0, 0.55, 0.18) * overdrive * smoothstep(0.5, 0.0, dr) * 0.18;

@@ -227,6 +227,8 @@ var title_tagline_node: Label
 var logo_aura_canvas: Control
 var lobby_sun_rect: ColorRect
 var lobby_sun_mat: ShaderMaterial
+var lobby_tavern_bg_rect: ColorRect
+var lobby_tavern_bg_mat: ShaderMaterial
 var lobby_sun_canvas: Control
 var _lobby_redraw_accum: float = 0.0
 var lobby_dark_veil: ColorRect
@@ -369,6 +371,7 @@ const PeddlerStall3DScript = preload("res://scripts/ui/peddler_stall_3d.gd")
 const MOUNTAIN_SHADER := preload("res://shaders/mountain_toon.gdshader")
 const MAP_PARCHMENT_SHADER := preload("res://shaders/map_parchment.gdshader")
 const LOBBY_SUN_SHADER := preload("res://shaders/lobby_sun.gdshader")
+const LOBBY_TAVERN_BG_SHADER := preload("res://shaders/lobby_tavern_bg.gdshader")
 const INK_STORM_SHADER := preload("res://shaders/ink_storm_cloud.gdshader")
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_UI_PATH := "res://assets/fonts/LialoBody.ttf"
@@ -3156,21 +3159,41 @@ func _build_main_menu() -> void:
 	menu_control.theme = game_theme
 	ui_layer.add_child(menu_control)
 
-	# Čisté hlboké čierne pozadie ("Black Screen") s jemným zlatým rámom pre maximálny kontrast kariet
+	# Živé monochromatické dřevorytové pozadí krčmy (shader + krb, svíčky, jemná paralaxa a viněta)
+	lobby_tavern_bg_rect = ColorRect.new()
+	lobby_tavern_bg_rect.name = "LobbyTavernBackdrop"
+	lobby_tavern_bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lobby_tavern_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lobby_tavern_bg_mat = ShaderMaterial.new()
+	lobby_tavern_bg_mat.shader = LOBBY_TAVERN_BG_SHADER
+	if lobby_handdrawn_tex == null:
+		lobby_handdrawn_tex = Toon.tex("res://assets/ui/lobby_tavern_handdrawn.png")
+	if lobby_handdrawn_tex != null:
+		lobby_tavern_bg_mat.set_shader_parameter("bg_tex", lobby_handdrawn_tex)
+		var bsz := lobby_handdrawn_tex.get_size()
+		lobby_tavern_bg_mat.set_shader_parameter("tex_aspect", float(bsz.x) / maxf(1.0, float(bsz.y)))
+	lobby_tavern_bg_mat.set_shader_parameter("view_aspect", 1.7778)
+	lobby_tavern_bg_mat.set_shader_parameter("intro_prog", 1.0)
+	lobby_tavern_bg_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
+	lobby_tavern_bg_rect.material = lobby_tavern_bg_mat
+	menu_control.add_child(lobby_tavern_bg_rect)
+
+	# Jemný zlatý okrasný rám přes celé pozadí
 	var bg_canvas := Control.new()
 	bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_canvas.draw.connect(func():
 		var rect := bg_canvas.get_viewport_rect()
-		bg_canvas.draw_rect(rect, Color(0.012, 0.012, 0.015))
-		var cen := rect.size * 0.5
-		bg_canvas.draw_circle(cen, rect.size.x * 0.42, Color(0.04, 0.04, 0.05, 0.45))
-		bg_canvas.draw_rect(Rect2(LOBBY_FRAME_INSET, LOBBY_FRAME_INSET, rect.size.x - LOBBY_FRAME_INSET * 2, rect.size.y - LOBBY_FRAME_INSET * 2), Color(0.52, 0.40, 0.22, 0.24), false, 2.0)
+		var inner := Rect2(LOBBY_FRAME_INSET, LOBBY_FRAME_INSET, rect.size.x - LOBBY_FRAME_INSET * 2, rect.size.y - LOBBY_FRAME_INSET * 2)
+		bg_canvas.draw_rect(inner, Color(0.76, 0.58, 0.28, 0.34), false, 2.0)
+		bg_canvas.draw_rect(inner.grow(-5.0), Color(0.58, 0.44, 0.22, 0.16), false, 1.0)
 	)
 	menu_control.add_child(bg_canvas)
 
 	lobby_sun_rect = ColorRect.new()
 	lobby_sun_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lobby_sun_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lobby_sun_rect.modulate = Color(1.0, 1.0, 1.0, 0.52)
 	lobby_sun_mat = ShaderMaterial.new()
 	lobby_sun_mat.shader = LOBBY_SUN_SHADER
 	lobby_sun_mat.set_shader_parameter("sun_center_uv", Vector2(0.5, 0.255))
@@ -3229,9 +3252,11 @@ func _build_main_menu() -> void:
 			var sz := logo_aura_canvas.size
 			var c := sz * 0.5
 			var lt := Time.get_ticks_msec() * 0.001
-			# Tmavá zamatová clona + zlatistá aureola na výrazné oddelenie nápisu od kariet
-			logo_aura_canvas.draw_circle(c, 225.0, Color(0.02, 0.04, 0.04, 0.56))
-			logo_aura_canvas.draw_circle(c, 160.0 + sin(lt * 1.8) * 10.0, Color(0.95, 0.72, 0.24, 0.09 + sin(lt * 2.2) * 0.03))
+			# Mäkká vrstvená zamatová clona + zlatistá aureola na plynulé oddelenie nápisu od krčmy bez ostrého kruhu
+			logo_aura_canvas.draw_circle(c, 285.0, Color(0.02, 0.03, 0.03, 0.14))
+			logo_aura_canvas.draw_circle(c, 240.0, Color(0.02, 0.03, 0.03, 0.18))
+			logo_aura_canvas.draw_circle(c, 195.0, Color(0.02, 0.03, 0.03, 0.22))
+			logo_aura_canvas.draw_circle(c, 160.0 + sin(lt * 1.8) * 10.0, Color(0.95, 0.72, 0.24, 0.08 + sin(lt * 2.2) * 0.025))
 			logo_aura_canvas.draw_arc(c, 198.0, lt * 0.35, lt * 0.35 + PI * 0.65, 28, Color(0.96, 0.80, 0.36, 0.24), 2.0)
 			logo_aura_canvas.draw_arc(c, 198.0, lt * 0.35 + PI, lt * 0.35 + PI * 1.65, 28, Color(0.28, 0.84, 0.72, 0.22), 2.0)
 			for i in range(14):
@@ -3307,13 +3332,13 @@ func _build_main_menu() -> void:
 	lobby_options_btn.anchor_top = 0.0
 	lobby_options_btn.offset_left = LOBBY_CORNER_INSET
 	lobby_options_btn.offset_top = LOBBY_CORNER_INSET
-	lobby_options_btn.offset_right = LOBBY_CORNER_INSET + 186
-	lobby_options_btn.offset_bottom = LOBBY_CORNER_INSET + 40
-	lobby_options_btn.add_theme_font_size_override("font_size", 15)
-	LialoTheme.apply_button(lobby_options_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
-	var opt_sb := LialoTheme.make_panel_style(Color(0.11, 0.082, 0.058, 0.92), LialoTheme.BORDER_GOLD_BRIGHT, 2, 8, 14, 6)
-	opt_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	opt_sb.shadow_size = 6
+	lobby_options_btn.offset_right = LOBBY_CORNER_INSET + 202
+	lobby_options_btn.offset_bottom = LOBBY_CORNER_INSET + 42
+	lobby_options_btn.add_theme_font_size_override("font_size", 16)
+	LialoTheme.apply_button(lobby_options_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 16, 8)
+	var opt_sb := LialoTheme.make_panel_style(Color(0.11, 0.082, 0.058, 0.94), LialoTheme.BORDER_GOLD_BRIGHT, 2, 8, 16, 7)
+	opt_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	opt_sb.shadow_size = 7
 	opt_sb.shadow_offset = Vector2(0, 3)
 	var opt_hover := opt_sb.duplicate() as StyleBoxFlat
 	opt_hover.bg_color = Color(0.18, 0.13, 0.085, 0.96)
@@ -5407,6 +5432,13 @@ func _draw_lobby_sun_backdrop() -> void:
 		sun_prog = ease(clampf(lobby_intro_time / 0.55, 0.0, 1.0), 0.36)
 
 	var sun_y_uv := lerpf(0.52, 0.255, sun_prog)
+	if is_instance_valid(lobby_tavern_bg_rect) and lobby_tavern_bg_mat:
+		lobby_tavern_bg_mat.set_shader_parameter("view_aspect", w / h)
+		lobby_tavern_bg_mat.set_shader_parameter("intro_prog", sun_prog)
+		lobby_tavern_bg_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
+		var m_pos := lobby_sun_canvas.get_viewport().get_mouse_position()
+		var p_off := Vector2(clampf(m_pos.x / w - 0.5, -0.5, 0.5), clampf(m_pos.y / h - 0.5, -0.5, 0.5))
+		lobby_tavern_bg_mat.set_shader_parameter("parallax_offset", p_off)
 	if is_instance_valid(lobby_sun_rect) and lobby_sun_mat:
 		lobby_sun_rect.visible = sun_prog > 0.01
 		lobby_sun_mat.set_shader_parameter("sun_prog", sun_prog)

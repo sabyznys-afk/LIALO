@@ -1620,11 +1620,11 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.055, 0.042, 0.038)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.25, 0.22)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.38, 0.30, 0.25)
+	env.ambient_light_energy = 0.74
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.085, 0.065, 0.055)
-	env.fog_density = 0.011
+	env.fog_light_color = Color(0.078, 0.060, 0.050)
+	env.fog_density = 0.010
 	gfx_env = env
 	gfx_env_node = env_node
 	env_node.environment = gfx_env if visible else null
@@ -1636,9 +1636,9 @@ func _setup_dark_atmosphere_and_lighting() -> void:
 	var spot_pos := Vector3(-0.42, 2.86, 0.34)
 	var spot_target := Vector3(0.06, 0.80, -0.06)
 	table_spot_light.transform = Transform3D(Basis.looking_at(spot_target - spot_pos, Vector3.UP), spot_pos)
-	table_spot_light.light_color = Color(1.0, 0.84, 0.62)
-	table_spot_light.light_energy = 2.65
-	gfx_base_spot_energy = 2.65
+	table_spot_light.light_color = Color(1.0, 0.85, 0.60)
+	table_spot_light.light_energy = 2.95
+	gfx_base_spot_energy = 2.95
 	table_spot_light.spot_range = 6.8
 	table_spot_light.spot_angle = 44.0
 	table_spot_light.spot_angle_attenuation = 2.0
@@ -1778,10 +1778,10 @@ func _setup_3d_table_and_props() -> void:
 	var table_glb := _load_glb_model("res://assets/models/battle_table.glb", true)
 	if table_glb:
 		table_glb.name = "BattleTableGLB"
-		var tbl_wood := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.24, 0.14, 0.09), 0.72, 0.68, 0.04)
-		var tbl_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.14, 0.08, 0.06), 1.45, 0.72, 0.04)
-		var tbl_brass := Toon.pbr(Color(0.76, 0.56, 0.20), "", 0.30, 0.88)
-		var tbl_iron := Toon.pbr(Color(0.15, 0.16, 0.19), "", 0.44, 0.84)
+		var tbl_wood := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.26, 0.16, 0.095), 0.72, 0.56, 0.06, "res://assets/textures/tavern/tavern_wood_normal.png")
+		var tbl_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.16, 0.085, 0.055), 1.45, 0.56, 0.08)
+		var tbl_brass := Toon.pbr(Color(0.86, 0.66, 0.26), "", 0.22, 0.92)
+		var tbl_iron := Toon.pbr(Color(0.17, 0.18, 0.21), "", 0.38, 0.86)
 		_apply_mat_by_mesh_name(table_glb, {
 			"tablefootpad": tbl_iron,
 			"rimbracket": tbl_iron,
@@ -1816,13 +1816,25 @@ func _setup_3d_table_and_props() -> void:
 	var rcyl := CylinderMesh.new()
 	rcyl.top_radius = 2.65
 	rcyl.bottom_radius = 2.65
-	rcyl.height = 0.012
-	rcyl.radial_segments = 24
+	rcyl.height = 0.014
+	rcyl.radial_segments = 36
 	rug_mesh.mesh = rcyl
 	rug_mesh.position = Vector3(0.0, 0.008, 0.0)
-	rug_mesh.material_override = Toon.pbr(Color(0.40, 0.14, 0.13), "res://assets/table/felt.png", 0.92, 0.0, Vector2(2.6, 2.6))
+	rug_mesh.material_override = Toon.pbr(Color(0.30, 0.075, 0.080), "res://assets/table/felt.png", 0.94, 0.0, Vector2(3.2, 3.2))
 	rug_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rug_mesh)
+	var rug_trim := MeshInstance3D.new()
+	var rtor := TorusMesh.new()
+	rtor.inner_radius = 2.48
+	rtor.outer_radius = 2.58
+	rtor.rings = 40
+	rtor.ring_segments = 8
+	rug_trim.mesh = rtor
+	rug_trim.position = Vector3(0.0, 0.012, 0.0)
+	rug_trim.scale = Vector3(1.0, 0.18, 1.0)
+	rug_trim.material_override = Toon.pbr(Color(0.68, 0.50, 0.20), "", 0.72, 0.30)
+	rug_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rug_trim)
 
 	_setup_epic_3d_tavern_environment()
 	_spawn_chandelier_volumetric_cone()
@@ -3748,7 +3760,11 @@ func _setup_epic_3d_tavern_environment() -> void:
 	var bar_glb := _load_glb_model("res://assets/models/tavern_bar.glb", false)
 	if bar_glb:
 		bar_glb.position = Vector3(4.2, 0.0, -2.2)
-		var bar_brass := Toon.pbr(Color(0.78, 0.58, 0.22), "", 0.28, 0.88)
+		var bar_brass := Toon.pbr(Color(0.84, 0.64, 0.24), "", 0.24, 0.90)
+		var bar_cork := Toon.pbr(Color(0.50, 0.36, 0.22), "", 0.88, 0.0)
+		var bar_glass_em := Toon.pbr(Color(0.09, 0.24, 0.13), "", 0.09, 0.12)
+		var bar_glass_ru := Toon.pbr(Color(0.30, 0.08, 0.08), "", 0.09, 0.12)
+		var bar_glass_am := Toon.pbr(Color(0.28, 0.17, 0.07), "", 0.09, 0.12)
 		_apply_mat_by_mesh_name(bar_glb, {
 			"barfootrail": bar_brass,
 			"footbracket": bar_brass,
@@ -3757,6 +3773,13 @@ func _setup_epic_3d_tavern_environment() -> void:
 			"barcountertop": beam_mat,
 			"barpanel": beam_mat,
 			"barpilaster": beam_mat,
+			"barcork": bar_cork,
+			"barbottle_0": bar_glass_em,
+			"barbottle_1": bar_glass_ru,
+			"barbottle_2": bar_glass_am,
+			"barbottle_3": bar_glass_em,
+			"barbottle_4": bar_glass_ru,
+			"barbottle_5": bar_glass_am,
 		})
 		arch_root.add_child(bar_glb)
 	else:
@@ -3766,24 +3789,72 @@ func _setup_epic_3d_tavern_environment() -> void:
 		arch_root.add_child(bar_counter)
 
 	var shelf := MeshInstance3D.new()
-	var sm := BoxMesh.new(); sm.size = Vector3(0.45, 0.08, 2.4)
+	var sm := BoxMesh.new(); sm.size = Vector3(0.46, 0.08, 2.55)
 	shelf.mesh = sm; shelf.position = Vector3(5.2, 2.15, -2.2); shelf.material_override = beam_mat
 	arch_root.add_child(shelf)
-	var bottle_colors := [Color(0.15, 0.26, 0.17), Color(0.30, 0.12, 0.10), Color(0.24, 0.18, 0.11), Color(0.16, 0.18, 0.26)]
+	# Wrought-iron brackets supporting the bottle shelf
+	for br_z in [-3.15, -2.20, -1.25]:
+		var brk := MeshInstance3D.new()
+		var brkm := BoxMesh.new(); brkm.size = Vector3(0.36, 0.05, 0.06)
+		brk.mesh = brkm; brk.position = Vector3(5.24, 2.08, br_z); brk.material_override = iron_mat
+		arch_root.add_child(brk)
+		var brk_leg := MeshInstance3D.new()
+		var brklm := BoxMesh.new(); brklm.size = Vector3(0.06, 0.24, 0.06)
+		brk_leg.mesh = brklm; brk_leg.position = Vector3(5.38, 1.98, br_z); brk_leg.material_override = iron_mat
+		arch_root.add_child(brk_leg)
+	# Multi-part glossy hand-blown glass bottles (shoulder + neck + lip + cork + parchment label)
+	var bottle_colors := [Color(0.11, 0.26, 0.15), Color(0.34, 0.10, 0.09), Color(0.28, 0.18, 0.08), Color(0.12, 0.16, 0.28)]
 	var bottle_mats: Array[Material] = []
 	for bc_c in bottle_colors:
-		bottle_mats.append(Toon.pbr(bc_c, "", 0.18, 0.05))
-	for si in range(6):
+		bottle_mats.append(Toon.pbr(bc_c, "", 0.09, 0.08))
+	var cork_mat := Toon.pbr(Color(0.56, 0.42, 0.25), "", 0.88, 0.0)
+	var label_mat := Toon.pbr(Color(0.86, 0.78, 0.60), "", 0.84, 0.0)
+	var pewter_mat := Toon.pbr(Color(0.46, 0.46, 0.48), "", 0.36, 0.82)
+	var bottle_specs := [
+		Vector3(5.16, 2.19, -3.26), Vector3(5.18, 2.19, -2.94), Vector3(5.13, 2.19, -2.62),
+		Vector3(5.17, 2.19, -2.30), Vector3(5.14, 2.19, -1.96), Vector3(5.16, 2.19, -1.24),
+	]
+	for si in range(bottle_specs.size()):
+		var bpos: Vector3 = bottle_specs[si]
 		var smat: Material = bottle_mats[(si + 1) % bottle_mats.size()]
-		var sz := -3.15 + float(si) * 0.36
+		var sc_h := 0.92 + fmod(float(si) * 0.17, 0.34)
+		var sc_r := 0.94 + fmod(float(si) * 0.11, 0.18)
+		var bh := 0.15 * sc_h
+		var br := 0.048 * sc_r
 		var sb := MeshInstance3D.new()
-		var sbc := CylinderMesh.new(); sbc.top_radius = 0.036; sbc.bottom_radius = 0.048; sbc.height = 0.15
-		sb.mesh = sbc; sb.material_override = smat; sb.position = Vector3(5.16, 2.26, sz)
+		var sbc := CylinderMesh.new(); sbc.top_radius = br * 0.92; sbc.bottom_radius = br; sbc.height = bh; sbc.radial_segments = 16
+		sb.mesh = sbc; sb.material_override = smat; sb.position = bpos + Vector3(0, bh * 0.5, 0)
 		arch_root.add_child(sb)
+		var sshoulder := MeshInstance3D.new()
+		var ssc := SphereMesh.new(); ssc.radius = br * 0.92; ssc.height = br * 1.45; ssc.radial_segments = 16; ssc.rings = 8
+		sshoulder.mesh = ssc; sshoulder.material_override = smat; sshoulder.position = bpos + Vector3(0, bh, 0)
+		arch_root.add_child(sshoulder)
 		var sneck := MeshInstance3D.new()
-		var snc := CylinderMesh.new(); snc.top_radius = 0.016; snc.bottom_radius = 0.022; snc.height = 0.07
-		sneck.mesh = snc; sneck.material_override = smat; sneck.position = Vector3(5.16, 2.36, sz)
+		var snc := CylinderMesh.new(); snc.top_radius = br * 0.32; snc.bottom_radius = br * 0.46; snc.height = 0.075 * sc_h; snc.radial_segments = 14
+		sneck.mesh = snc; sneck.material_override = smat; sneck.position = bpos + Vector3(0, bh + br * 0.65 + 0.03 * sc_h, 0)
 		arch_root.add_child(sneck)
+		var slip := MeshInstance3D.new()
+		var slc := CylinderMesh.new(); slc.top_radius = br * 0.40; slc.bottom_radius = br * 0.38; slc.height = 0.014; slc.radial_segments = 14
+		slip.mesh = slc; slip.material_override = smat; slip.position = bpos + Vector3(0, bh + br * 0.65 + 0.068 * sc_h, 0)
+		arch_root.add_child(slip)
+		var scork := MeshInstance3D.new()
+		var scc := CylinderMesh.new(); scc.top_radius = br * 0.28; scc.bottom_radius = br * 0.25; scc.height = 0.026; scc.radial_segments = 12
+		scork.mesh = scc; scork.material_override = cork_mat; scork.position = bpos + Vector3(0, bh + br * 0.65 + 0.084 * sc_h, 0)
+		arch_root.add_child(scork)
+		var slbl := MeshInstance3D.new()
+		var slbc := CylinderMesh.new(); slbc.top_radius = br * 0.96; slbc.bottom_radius = br * 0.985; slbc.height = bh * 0.42; slbc.radial_segments = 16
+		slbl.mesh = slbc; slbl.material_override = label_mat; slbl.position = bpos + Vector3(0, bh * 0.46, 0)
+		arch_root.add_child(slbl)
+	# Two pewter tankards placed cleanly on the clear front bar counter edge (zero bottle clipping)
+	for tz in [-2.68, -1.72]:
+		var tnk := MeshInstance3D.new()
+		var tnc := CylinderMesh.new(); tnc.top_radius = 0.044; tnc.bottom_radius = 0.052; tnc.height = 0.13; tnc.radial_segments = 14
+		tnk.mesh = tnc; tnk.material_override = pewter_mat; tnk.position = Vector3(3.86, 1.155, tz)
+		arch_root.add_child(tnk)
+		var thdl := MeshInstance3D.new()
+		var thm := TorusMesh.new(); thm.inner_radius = 0.022; thm.outer_radius = 0.032; thm.rings = 12; thm.ring_segments = 8
+		thdl.mesh = thm; thdl.material_override = pewter_mat; thdl.position = Vector3(3.81, 1.155, tz)
+		arch_root.add_child(thdl)
 
 	# Heraldické vlajúce zástavy na stenách (top-rod kotvenie, žiadne natiahnuté pláty!)
 	_spawn_wall_banner(Vector3(-3.82, 3.72, -4.90), Color(0.56, 0.12, 0.14), Color(0.90, 0.70, 0.24), arch_root)
@@ -3804,10 +3875,10 @@ func _setup_epic_3d_tavern_environment() -> void:
 	var arch_fill := OmniLight3D.new()
 	arch_fill.name = "TavernRightArchFillLight"
 	arch_fill.position = Vector3(2.45, 3.05, -2.95)
-	arch_fill.light_color = Color(0.96, 0.78, 0.54)
-	arch_fill.light_energy = 0.85
-	arch_fill.omni_range = 6.2
-	arch_fill.omni_attenuation = 1.15
+	arch_fill.light_color = Color(1.0, 0.78, 0.48)
+	arch_fill.light_energy = 1.20
+	arch_fill.omni_range = 7.0
+	arch_fill.omni_attenuation = 1.12
 	arch_fill.shadow_enabled = false
 	add_child(arch_fill)
 	if tavern_reality_shift != null:
@@ -4180,13 +4251,13 @@ func apply_exterior_vista_for_era(era_id: String) -> void:
 		mid_snow = Color(0.32, 0.44, 0.72)
 		win_col = Color(0.38, 0.58, 1.0)
 	elif exterior_vista_theme == "full_moon":
-		sky_col = Color(0.04, 0.07, 0.16)
-		hor_col = Color(0.18, 0.25, 0.44)
-		far_base = Color(0.07, 0.11, 0.22)
-		far_snow = Color(0.76, 0.86, 0.98)
-		mid_base = Color(0.05, 0.08, 0.16)
-		mid_snow = Color(0.56, 0.70, 0.88)
-		win_col = Color(0.72, 0.84, 1.0)
+		sky_col = Color(0.025, 0.042, 0.105)
+		hor_col = Color(0.10, 0.15, 0.28)
+		far_base = Color(0.045, 0.07, 0.14)
+		far_snow = Color(0.46, 0.56, 0.74)
+		mid_base = Color(0.03, 0.05, 0.10)
+		mid_snow = Color(0.32, 0.42, 0.60)
+		win_col = Color(0.56, 0.72, 0.94)
 	else:
 		sky_col = Color(0.04, 0.05, 0.10)
 		hor_col = Color(0.14, 0.16, 0.26)
@@ -4625,10 +4696,10 @@ func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material)
 
 	hearth_fire_light = OmniLight3D.new()
 	hearth_fire_light.position = Vector3(0.65, 0.55, 0.0)
-	hearth_fire_light.light_color = Color(1.0, 0.48, 0.14)
-	hearth_fire_light.light_energy = 1.85
-	hearth_fire_light.omni_range = 4.8
-	hearth_fire_light.omni_attenuation = 1.45
+	hearth_fire_light.light_color = Color(1.0, 0.54, 0.20)
+	hearth_fire_light.light_energy = 2.40
+	hearth_fire_light.omni_range = 6.4
+	hearth_fire_light.omni_attenuation = 1.32
 	hearth_fire_light.shadow_enabled = false
 	hearth.add_child(hearth_fire_light)
 
@@ -4811,8 +4882,8 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0, s
 	l_halo.texture = Fx.soft_tex()
 	l_halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l_halo.position = Vector3(0, -0.02, 0.24)
-	l_halo.modulate = Color(1.0, 0.68, 0.24, 0.34)
-	l_halo.pixel_size = 0.0095
+	l_halo.modulate = Color(1.0, 0.72, 0.30, 0.18)
+	l_halo.pixel_size = 0.0055
 	l_halo.no_depth_test = false
 	var lh_mat := StandardMaterial3D.new()
 	lh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -4820,7 +4891,7 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0, s
 	lh_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	lh_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	lh_mat.albedo_texture = Fx.soft_tex()
-	lh_mat.albedo_color = Color(1.0, 0.68, 0.24, 0.32)
+	lh_mat.albedo_color = Color(1.0, 0.70, 0.28, 0.18)
 	l_halo.material_override = lh_mat
 	root.add_child(l_halo)
 
@@ -8728,7 +8799,7 @@ func _sync_interactive_lesson_hud(animate_magic: bool = false) -> void:
 	if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = false
 	if sort_hand_bar: sort_hand_bar.visible = false
 	if _boss_intent_pill: _boss_intent_pill.visible = false
-	if bottom_left_status_pill: bottom_left_status_pill.visible = true
+	if bottom_left_status_pill: bottom_left_status_pill.visible = false
 	if tutorial_skip_btn: tutorial_skip_btn.visible = false
 	if is_instance_valid(action_caption_panel):
 		action_caption_panel.visible = false
@@ -8946,7 +9017,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 		if settings_icon_btn: settings_icon_btn.visible = false
 		if card_guide_btn: card_guide_btn.visible = true
 		if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = true
-		if bottom_left_status_pill: bottom_left_status_pill.visible = true
+		if bottom_left_status_pill: bottom_left_status_pill.visible = false
 		_sync_contextual_cancel_btn()
 		if tutorial_ghost_center_panel: tutorial_ghost_center_panel.visible = false
 		if tutorial_arrow_overlay: tutorial_arrow_overlay.visible = false
@@ -8981,7 +9052,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 	if settings_icon_btn: settings_icon_btn.visible = false
 	if card_guide_btn: card_guide_btn.visible = show_hand
 	if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = show_hand and (not _is_cinematic_playing())
-	if bottom_left_status_pill: bottom_left_status_pill.visible = show_hand
+	if bottom_left_status_pill: bottom_left_status_pill.visible = false
 	_sync_contextual_cancel_btn()
 	if tutorial_arrow_overlay:
 		tutorial_arrow_overlay.visible = tutorial_mode and (step >= 1 and step <= 7)
@@ -9119,7 +9190,7 @@ func _setup_minimal_overlay_hud() -> void:
 	var score_header_bg := Panel.new()
 	score_header_bg.name = "ScoreHeaderBg"
 	score_header_bg.position = Vector2(150, 2)
-	score_header_bg.size = Vector2(322, 42)
+	score_header_bg.size = Vector2(322, 50)
 	score_header_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_header_bg.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 8, 8, 4))
 	player_hud_grp.add_child(score_header_bg)
@@ -9288,15 +9359,15 @@ func _setup_minimal_overlay_hud() -> void:
 
 	player_score_lbl = Label.new()
 	player_score_lbl.text = "SCORE: 0 / 90 (0%)"
-	player_score_lbl.position = Vector2(164, 4)
-	player_score_lbl.size = Vector2(246, 26)
+	player_score_lbl.position = Vector2(162, 5)
+	player_score_lbl.size = Vector2(248, 22)
 	player_score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	player_score_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	player_score_lbl.add_theme_font_override("font", _get_font(true))
-	player_score_lbl.add_theme_font_size_override("font_size", 17)
-	player_score_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
+	player_score_lbl.add_theme_font_size_override("font_size", 16)
+	player_score_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.50))
 	player_score_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
-	player_score_lbl.add_theme_constant_override("outline_size", 6)
+	player_score_lbl.add_theme_constant_override("outline_size", 5)
 	player_hud_grp.add_child(player_score_lbl)
 
 	_win_cond_sub_lbl = Label.new()
@@ -9328,12 +9399,14 @@ func _setup_minimal_overlay_hud() -> void:
 	player_hud_grp.add_child(mult_lbl)
 
 	score_goal_bar_ctrl = Control.new()
-	score_goal_bar_ctrl.position = Vector2(164, 27)
-	score_goal_bar_ctrl.size = Vector2(298, 8)
+	score_goal_bar_ctrl.position = Vector2(162, 32)
+	score_goal_bar_ctrl.size = Vector2(298, 12)
 	score_goal_bar_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_goal_bar_ctrl.draw.connect(func():
 		var w := score_goal_bar_ctrl.size.x
 		var h := score_goal_bar_ctrl.size.y
+		score_goal_bar_ctrl.draw_rect(Rect2(0.0, 0.0, w, h), Color(0.055, 0.038, 0.026, 0.96), true)
+		score_goal_bar_ctrl.draw_rect(Rect2(0.0, 0.0, w, h), Color(0.76, 0.58, 0.24, 0.78), false, 1.2)
 		var denom := float(maxi(1, target_score))
 		var sc_now := maxf(0.0, display_player_score) if hud_score_revealed else 0.0
 		var pct_now := clampf(sc_now / denom, 0.0, 1.0)
@@ -9436,6 +9509,7 @@ func _setup_minimal_overlay_hud() -> void:
 	status_coins_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
 	status_coins_lbl.add_theme_constant_override("outline_size", 4)
 	bl_hb.add_child(status_coins_lbl)
+	bottom_left_status_pill.visible = false
 	hud_root.add_child(bottom_left_status_pill)
 
 	carry_out_pill = PanelContainer.new()

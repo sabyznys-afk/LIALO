@@ -32,8 +32,12 @@ void fragment() {
 	float a = tex.a * COLOR.a;
 
 	if (a > 0.01) {
+		// Lift engraved heart midtones so crimson enamel reads vividly over dark walnut frames
 		float hp_clamped = clamp(hp_ratio, 0.0, 1.0);
 		float drain = 1.0 - hp_clamped;
+		float lift = mix(1.18, 1.52, hp_clamped);
+		col = pow(max(col, vec3(0.0)), vec3(0.84)) * lift;
+		col.r += 0.14 * hp_clamped * smoothstep(0.18, 0.65, col.r);
 
 		// 1. Progressive red-color drain as health drops (vital crimson bleeds out into pale ash)
 		float luma = dot(col, vec3(0.299, 0.587, 0.114));
@@ -47,8 +51,8 @@ void fragment() {
 		float sweep_diag = (p_uv.x * 0.75 - p_uv.y * 0.65) + fract(time_sec * 0.16) * 2.4 - 1.2;
 		float sweep = exp(-pow(sweep_diag * 4.5, 2.0)) * 0.22 * (1.0 - is_dead);
 		float heart_core_dist = length((p_uv - vec2(0.50, 0.50)) * vec2(1.15, 1.25));
-		float arterial_glow = exp(-heart_core_dist * 3.4) * (0.14 + 0.26 * lub) * hp_clamped * (1.0 - is_dead);
-		col += vec3(1.0, 0.28, 0.16) * arterial_glow;
+		float arterial_glow = exp(-heart_core_dist * 2.9) * (0.24 + 0.30 * lub) * hp_clamped * (1.0 - is_dead);
+		col += vec3(1.0, 0.24, 0.14) * arterial_glow;
 		col += mix(vec3(1.0, 0.92, 0.74), accent_col.rgb, 0.45) * sweep;
 
 		// 3. Glowing fracture veins as HP drops (amber-gold shifting cooler so drained heart loses red cleanly)

@@ -506,12 +506,12 @@ func _apply_frame_metrics() -> void:
 			var bg_hp := Color(0.08, 0.022, 0.028, 0.95) if not _is_boss else Color(0.10, 0.018, 0.026, 0.96)
 			_hp_plaque.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(bg_hp, border_col, 2 if _is_boss else 1, 9, 6, 1))
 
-		var plaque_w := 96.0 if _is_boss else (88.0 if not _is_rival else 78.0)
-		var plaque_h := 20.0 if (_is_boss or not _is_rival) else 19.0
-		_hp_plaque.position = Vector2((heart_w - plaque_w) * 0.5, 78.0 if not _is_rival else (target_sz.y - plaque_h))
+		var plaque_w := 102.0 if _is_boss else (98.0 if not _is_rival else 86.0)
+		var plaque_h := 22.0 if (_is_boss or not _is_rival) else 21.0
+		_hp_plaque.position = Vector2((heart_w - plaque_w) * 0.5, 79.0 if not _is_rival else (target_sz.y - plaque_h))
 		_hp_plaque.size = Vector2(plaque_w, plaque_h)
 		if is_instance_valid(_hp_lbl):
-			_hp_lbl.add_theme_font_size_override("font_size", 12 if _is_boss else 11)
+			_hp_lbl.add_theme_font_size_override("font_size", 13 if (_is_boss or not _is_rival) else 12)
 	if is_instance_valid(_shield_rect):
 		var s_w := 54.0
 		var s_h := 54.0
@@ -738,17 +738,25 @@ func _draw() -> void:
 	if not _is_rival:
 		_ensure_badge_styleboxes()
 		draw_style_box(_badge_sb_docked if _docked_to_chalice else _badge_sb_free, Rect2(Vector2.ZERO, sz))
-		# Recessed inner brass bevel rail + bottom corner rivets matching ScoreBoardBg3D
-		draw_rect(Rect2(5.0, 0.0 if _docked_to_chalice else 5.0, sz.x - 10.0, sz.y - (5.0 if _docked_to_chalice else 10.0)), Color(0.76, 0.58, 0.24, 0.28), false, 1.0)
-		for rx in [7.0, sz.x - 7.0]:
-			draw_circle(Vector2(rx, sz.y - 7.0), 2.2, Color(0.86, 0.68, 0.28, 0.85))
+		# Recessed inner brass bevel rail + bottom corner rivets matching ScoreHeaderBg
+		draw_rect(Rect2(5.0, 0.0 if _docked_to_chalice else 5.0, sz.x - 10.0, sz.y - (5.0 if _docked_to_chalice else 10.0)), Color(0.84, 0.64, 0.28, 0.34), false, 1.2)
+		for rx in [8.0, sz.x - 8.0]:
+			draw_circle(Vector2(rx, sz.y - 8.0), 2.3, Color(0.92, 0.74, 0.32, 0.90))
+		# Warm crimson-amber velvet cushion glow behind the Heart so it pops vividly off dark walnut
+		var h_aura_col := Color(0.62, 0.12, 0.14, 0.38 * maxf(0.25, ratio)) if _cur_hp > 0 else Color(0.18, 0.16, 0.18, 0.24)
+		draw_circle(center, 36.0, h_aura_col)
+		draw_circle(center, 25.0, Color(0.95, 0.30, 0.22, 0.22 * maxf(0.0, ratio)))
 		# Fine gilded divider between Heart & Knight Shield + tiny center diamond clasp
-		draw_line(Vector2(16.0, 103.0), Vector2(sz.x - 16.0, 103.0), Color(0.80, 0.60, 0.24, 0.52), 1.4, true)
-		var dc := Vector2(sz.x * 0.5, 103.0)
-		draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -3.5), dc + Vector2(3.5, 0), dc + Vector2(0, 3.5), dc + Vector2(-3.5, 0)]), Color(0.92, 0.74, 0.32, 0.85))
+		draw_line(Vector2(14.0, 104.0), Vector2(sz.x - 14.0, 104.0), Color(0.86, 0.66, 0.28, 0.60), 1.4, true)
+		var dc := Vector2(sz.x * 0.5, 104.0)
+		draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -3.8), dc + Vector2(3.8, 0), dc + Vector2(0, 3.8), dc + Vector2(-3.8, 0)]), Color(0.96, 0.78, 0.34, 0.92))
+		# Subtle recessed dark-slate medallion cushion behind the Shield section
+		draw_circle(Vector2(sz.x * 0.5, 133.0), 27.0, Color(0.08, 0.11, 0.16, 0.45))
+		draw_arc(Vector2(sz.x * 0.5, 133.0), 27.0, 0.0, TAU, 28, Color(0.54, 0.72, 0.86, 0.28 if (_shields <= 0 and _shield_charge <= 0) else 0.62), 1.2, true)
 	else:
-		draw_circle(center, base_rad * 0.94, Color(0.08, 0.03, 0.04, 0.56))
-		draw_arc(center, base_rad * 0.94, 0.0, TAU, 36, _boss_accent_col if _is_boss else Color(0.76, 0.56, 0.24, 0.72), 2.0, true)
+		draw_circle(center, base_rad * 0.96, Color(0.14, 0.04, 0.05, 0.74))
+		draw_circle(center, base_rad * 0.72, Color(0.68, 0.12, 0.16, 0.32 * maxf(0.2, ratio)))
+		draw_arc(center, base_rad * 0.96, 0.0, TAU, 36, _boss_accent_col if _is_boss else Color(0.82, 0.62, 0.26, 0.82), 2.2, true)
 	if _cur_hp > 0 and ratio < 0.75:
 		var low_hp_t := clampf((0.75 - ratio) / 0.75, 0.0, 1.0)
 		var aura_alpha := _pulse_thump * lerpf(0.24, 0.58, low_hp_t)
@@ -830,29 +838,38 @@ func _draw_aegis_fg() -> void:
 
 	# Ornate Dark-Gold Medallion centered OVER the hand-drawn 3-part shield showing active Full Shield count
 	if is_forged:
-		_aegis_fg.draw_circle(Vector2(cx, cy), 10.5, Color(0.08, 0.045, 0.02, 0.92))
-		_aegis_fg.draw_arc(Vector2(cx, cy), 10.5, 0.0, TAU, 22, Color(1.0, 0.86, 0.34, 0.98), 1.8, true)
+		_aegis_fg.draw_circle(Vector2(cx, cy), 12.5, Color(0.06, 0.10, 0.15, 0.95))
+		_aegis_fg.draw_arc(Vector2(cx, cy), 12.5, 0.0, TAU, 24, Color(0.56, 0.90, 1.0, 0.96), 1.8, true)
+		_aegis_fg.draw_arc(Vector2(cx, cy), 10.6, 0.0, TAU, 24, Color(1.0, 0.88, 0.40, 0.78), 1.0, true)
 		var sh_str := "%d" % _shields
-		var s_pos := Vector2(cx - 9.0, cy + 5.0)
-		_aegis_fg.draw_string_outline(font, s_pos, sh_str, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 14, 4, Color(0.03, 0.015, 0.01, 1.0))
-		_aegis_fg.draw_string(font, s_pos, sh_str, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 14, Color(1.0, 0.95, 0.66, 1.0))
+		var s_pos := Vector2(cx - 10.0, cy + 5.5)
+		_aegis_fg.draw_string_outline(font, s_pos, sh_str, HORIZONTAL_ALIGNMENT_CENTER, 20.0, 16, 4, Color(0.02, 0.03, 0.05, 1.0))
+		_aegis_fg.draw_string(font, s_pos, sh_str, HORIZONTAL_ALIGNMENT_CENTER, 20.0, 16, Color(0.84, 0.97, 1.0, 1.0))
 
-	# Cohesive Parchment-Gold Plaque directly beneath the Knight Shield inside the unified Heart+Shield badge
-	var badge_rect := Rect2(cx - 28.0, 160.0, 56.0, 18.0)
-	var border_col := Color(1.0, 0.84, 0.32, 0.96) if (is_forged or _shield_charge > 0) else Color(0.68, 0.52, 0.24, 0.85)
-	_aegis_fg.draw_rect(badge_rect, Color(0.08, 0.035, 0.025, 0.95), true)
+	# Clean Forged-Charge 3-Pip Bar + Shield Status Plaque directly beneath the Knight Shield
+	var badge_rect := Rect2(cx - 42.0, 159.0, 84.0, 19.0)
+	var border_col := Color(0.52, 0.88, 1.0, 0.96) if is_forged else (Color(1.0, 0.84, 0.32, 0.94) if _shield_charge > 0 else Color(0.66, 0.52, 0.28, 0.78))
+	_aegis_fg.draw_rect(badge_rect, Color(0.06, 0.05, 0.06, 0.95), true)
 	_aegis_fg.draw_rect(badge_rect, border_col, false, 1.4)
+	# 3-segment charge pips on left side for instant visual parsing
+	for pip_i in range(3):
+		var px := badge_rect.position.x + 6.0 + float(pip_i) * 9.0
+		var py := badge_rect.position.y + 6.0
+		var pip_filled := is_forged or (pip_i < _shield_charge)
+		var pip_col := Color(0.50, 0.92, 1.0, 0.98) if is_forged else (Color(1.0, 0.84, 0.34, 0.96) if pip_filled else Color(0.24, 0.20, 0.18, 0.92))
+		_aegis_fg.draw_rect(Rect2(px, py, 6.5, 7.0), pip_col, true)
+		_aegis_fg.draw_rect(Rect2(px, py, 6.5, 7.0), Color(0.84, 0.72, 0.44, 0.45), false, 0.8)
 	var lbl_txt := "%d/3" % _shield_charge
-	var lbl_col := Color(1.0, 0.88, 0.42) if _shield_charge > 0 else Color(0.84, 0.76, 0.60)
+	var lbl_col := Color(1.0, 0.88, 0.46) if _shield_charge > 0 else Color(0.84, 0.76, 0.62)
 	if is_forged and _shield_charge == 0:
 		lbl_txt = "FULL"
-		lbl_col = Color(1.0, 0.92, 0.54)
+		lbl_col = Color(0.72, 0.95, 1.0)
 	elif is_forged and _shield_charge > 0:
 		lbl_txt = "%d+%d/3" % [_shields, _shield_charge]
-		lbl_col = Color(1.0, 0.92, 0.56)
-	var txt_pos := Vector2(badge_rect.position.x, badge_rect.position.y + 14.0)
-	_aegis_fg.draw_string_outline(font, txt_pos, lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, badge_rect.size.x, 11, 4, Color(0.02, 0.01, 0.01, 1.0))
-	_aegis_fg.draw_string(font, txt_pos, lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, badge_rect.size.x, 11, lbl_col)
+		lbl_col = Color(0.78, 0.96, 1.0)
+	var txt_pos := Vector2(badge_rect.position.x + 34.0, badge_rect.position.y + 13.5)
+	_aegis_fg.draw_string_outline(font, txt_pos, lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, 46.0, 11, 3, Color(0.02, 0.01, 0.01, 1.0))
+	_aegis_fg.draw_string(font, txt_pos, lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, 46.0, 11, lbl_col)
 
 	# Signature periodic metallic sheen sweep diagonally across the Knight Shield + rim gleam
 	if _sig_shield_sheen_t >= 0.0:
