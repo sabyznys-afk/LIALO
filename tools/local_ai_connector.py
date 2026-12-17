@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Unified local AI connector for Gemma 4 12B (Ollama) and Wan 2.2 TI2V 5B (Diffusers).
+
+Usage:
+  python tools/local_ai_connector.py status
+  python tools/local_ai_connector.py gemma "Your prompt" [--image path.png] [--system "..."]
+  python tools/local_ai_connector.py wan-t2v "Your video prompt" --out out.mp4
+  python tools/local_ai_connector.py wan-i2v "Your video prompt" --image first_frame.png --out out.mp4
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+OLLAMA_URL = "http://localhost:11434"
+DEFAULT_GEMMA_MODEL = "gemma4:12b"
+WAN_MODEL_DIR = Path(r"D:\ai_models\Wan2.2-TI2V-5B-Diffusers")
+
+
+def _ollama_request(endpoint: str, payload: dict | None = None, timeout: int = 180) -> dict:
+    url = f"{OLLAMA_URL}{endpoint}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def ensure_ollama_running() -> list[str]:
+    try:
+        tags = _ollama_request("/api/tags", timeout=5)
+        return [m["name"] for m in tags.get("models", [])]
+    except Exception:
+        subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(15):
+            time.sleep(1.0)
+            try:
+                tags = _ollama_request("/api/tags", timeout=3)
+                return [m["name"] for m in tags.get("models", [])]
+            except Exception:
+                continue
+        raise RuntimeError("Could not connect to Ollama on http://localhost:11434")
+
+
+def cmd_status() -> int:
+    models = ensure_ollama_running()
+    gemma_ok = any("gemma4:12b" in m for m in models)
+    wan_idx = (WAN_MODEL_DIR / "model_index.json").exists()
+    wan_bytes = sum(f.stat().st_size for f in WAN_MODEL_DIR.rglob("*") if f.is_file()) if WAN_MODEL_DIR.exists() else 0
+    wan_gb = wan_bytes / (1024 ** 3)
+    print(json.dumps({
+        "ollama_models": models,
+        "gemma4_12b_ready": gemma_ok,
+        "wan22_dir": str(WAN_MODEL_DIR),
+        "wan22_index_exists": wan_idx,
+        "wan22_downloaded_gb": round(wan_gb, 2),
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_gemma(prompt: str, model: str, system: str | None, image_path: str | None) -> int:
+    ensure_ollama_running()
+    payload: dict = {"model": model, "prompt": prompt, "stream": False}
+    if system:
+        payload["system"] = system
+    if image_path:
+        img_bytes = Path(image_path).read_bytes()
+        payload["images"] = [base64.b64encode(img_bytes).decode("ascii")]
+    res = _ollama_request("/api/generate", payload, timeout=300)
+    print(res.get("response", "").strip())
+    return 0
+
+
+def _load_wan_pipeline(is_i2v: bool):
+    import torch
+    from diffusers import WanImageToVideoPipeline, WanPipeline
+
+    if not (WAN_MODEL_DIR / "model_index.json").exists():
+        raise FileNotFoundError(f"Wan 2.2 model not ready yet at {WAN_MODEL_DIR}")
+
+    cls = WanImageToVideoPipeline if is_i2v else WanPipeline
+    pipe = cls.from_pretrained(str(WAN_MODEL_DIR), torch_dtype=torch.bfloat16)
+    pipe.enable_model_cpu_offload()
+    if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+        pipe.vae.enable_tiling()
+    return pipe
+
+
+def cmd_wan(
+    prompt: str,
+    out_path: str,
+    image_path: str | None,
+    frames: int,
+    width: int,
+    height: int,
+    steps: int,
+    guidance: float,
+    fps: int,
+) -> int:
+    from diffusers.utils import export_to_video, load_image
+
+    pipe = _load_wan_pipeline(is_i2v=bool(image_path))
+    kwargs: dict = {
+        "prompt": prompt,
+        "negative_prompt": "blurry, distorted, low quality, artifacts, watermark, text",
+        "num_frames": frames,
+        "num_inference_steps": steps,
+        "guidance_scale": guidance,
+    }
+    if image_path:
+        kwargs["image"] = load_image(image_path).resize((width, height))
+    else:
+        kwargs["width"] = width
+        kwargs["height"] = height
+
+    output = pipe(**kwargs).frames[0]
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    export_to_video(output, out_path, fps=fps)
+    print(f"WAN22_VIDEO_SAVED: {out_path}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Local AI Connector (Gemma 4 12B + Wan 2.2)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("status")
+
+    gp = sub.add_parser("gemma")
+    gp.add_argument("prompt")
+    gp.add_argument("--model", default=DEFAULT_GEMMA_MODEL)
+    gp.add_argument("--system", default=None)
+    gp.add_argument("--image", default=None)
+
+    for name in ("wan-t2v", "wan-i2v"):
+        wp = sub.add_parser(name)
+        wp.add_argument("prompt")
+        wp.add_argument("--out", required=True)
+        wp.add_argument("--image", default=None, required=(name == "wan-i2v"))
+        wp.add_argument("--frames", type=int, default=49)
+        wp.add_argument("--width", type=int, default=832)
+        wp.add_argument("--height", type=int, default=480)
+        wp.add_argument("--steps", type=int, default=30)
+        wp.add_argument("--guidance", type=float, default=5.0)
+        wp.add_argument("--fps", type=int, default=16)
+
+    args = ap.parse_args()
+    if args.cmd == "status":
+        return cmd_status()
+    if args.cmd == "gemma":
+        return cmd_gemma(args.prompt, args.model, args.system, args.image)
+    return cmd_wan(
+        args.prompt,
+        args.out,
+        getattr(args, "image", None),
+        args.frames,
+        args.width,
+        args.height,
+        args.steps,
+        args.guidance,
+        args.fps,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
