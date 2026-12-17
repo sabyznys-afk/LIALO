@@ -44,8 +44,13 @@
       "scene_id": "COMIC_GLOBAL_OPENING",
       "panel": 7,
       "source_path": "assets\\story\\source\\COMIC_GLOBAL_OPENING\\p7.png",
-      "url": "https://app-uploads.krea.ai/public/46a213ae-c9b4-4c92-8211-1a35be239a18-3dd55fdc37f776aa4375b9df742e7e31-image.png",
-      "note": "Aerial descent through snow clouds to Desna Mammoth Steppe"
+      "url": "https://app-uploads.krea.ai/public/5408bd79-e462-4801-a824-c133b6378a83-9390e827d772fd3e26bac61ecb6eba74-image.png",
+      "note": "Aerial descent through snow clouds to Desna Mammoth Steppe",
+      "previous_urls": [
+        "https://app-uploads.krea.ai/public/46a213ae-c9b4-4c92-8211-1a35be239a18-3dd55fdc37f776aa4375b9df742e7e31-image.png"
+      ],
+      "selected_variant": "p7_bw_focal",
+      "redesign_note": "Narrative art-direction reset: parting dark storm clouds framing bright sunlit Mezin camp clearing."
     },
     {
       "scene_id": "COMIC_GLOBAL_OPENING",
