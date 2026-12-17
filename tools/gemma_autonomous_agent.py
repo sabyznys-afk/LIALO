@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Varianta B: 100% Local Autonomous Gemma 4 12B Agent (Wan 2.2 + Git/GitHub + Locked Email).
+
+SECURITY INVARIANTS (HARD-CODED):
+1. Emails may ONLY ever be sent TO `arnost.stew@gmail.com`. Any other recipient is blocked.
+2. Personal mailbox `arnost.stew@gmail.com` is NEVER read, modified, or accessed.
+3. Git/GitHub tool blocks destructive flags (`--force`, `-f`, `reset --hard`, `clean -f`, `branch -D`).
+
+Usage:
+  python tools/gemma_autonomous_agent.py "Generate a short Wan 2.2 tavern video and email status to me"
+  python tools/gemma_autonomous_agent.py --self-test
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import smtplib
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from email.message import EmailMessage
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CONNECTOR = REPO_ROOT / "tools" / "local_ai_connector.py"
+OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
+GEMMA_MODEL = "gemma4:12b"
+
+# HARD-CODED SECURITY LOCK: ONLY this recipient is ever allowed.
+ALLOWED_EMAIL_RECIPIENT = "arnost.stew@gmail.com"
+
+ALLOWED_GIT_PREFIXES = ("status", "log", "diff", "branch", "show", "add", "commit", "push", "pull", "fetch")
+FORBIDDEN_GIT_TOKENS = {"--force", "-f", "--hard", "reset", "clean", "-D", "--delete"}
+
+TOOLS_SCHEMA = [
+    {
+        "type": "function",
+        "function": {
+            "name": "generate_wan_video",
+            "description": "Generate a local MP4 video using Wan 2.2 TI2V 5B.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "prompt": {"type": "string", "description": "Visual English prompt for Wan 2.2"},
+                    "out_path": {"type": "string", "description": "Absolute or repo-relative .mp4 output path"},
+                    "frames": {"type": "integer", "default": 17},
+                    "width": {"type": "integer", "default": 512},
+                    "height": {"type": "integer", "default": 320},
+                    "steps": {"type": "integer", "default": 12},
+                },
+                "required": ["prompt", "out_path"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_git_command",
+            "description": "Run a safe, non-destructive git command in D:\\downpour-godot (status, log, diff, add, commit, push, pull).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "args": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Arguments after 'git', e.g. ['status', '--short']",
+                    }
+                },
+                "required": ["args"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "send_email_to_owner",
+            "description": f"Send a report or generated video strictly to {ALLOWED_EMAIL_RECIPIENT}. No other recipient is permitted.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "subject": {"type": "string"},
+                    "body_markdown": {"type": "string"},
+                    "attachment_path": {"type": "string", "default": ""},
+                    "to": {"type": "string", "default": ALLOWED_EMAIL_RECIPIENT},
+                },
+                "required": ["subject", "body_markdown"],
+            },
+        },
+    },
+]
+
+
+def _assert_allowed_recipient(to_addr: str | None) -> str:
+    clean = (to_addr or ALLOWED_EMAIL_RECIPIENT).strip().lower()
+    if clean != ALLOWED_EMAIL_RECIPIENT.lower():
+        raise PermissionError(
+            f"BLOCKED: Recipient '{to_addr}' is forbidden. Emails may ONLY be sent to {ALLOWED_EMAIL_RECIPIENT}."
+        )
+    return ALLOWED_EMAIL_RECIPIENT
+
+
+def tool_generate_wan_video(
+    prompt: str,
+    out_path: str,
+    frames: int = 17,
+    width: int = 512,
+    height: int = 320,
+    steps: int = 12,
+) -> str:
+    cmd = [
+        sys.executable,
+        str(CONNECTOR),
+        "wan-t2v",
+        prompt,
+        "--out",
+        out_path,
+        "--frames",
+        str(frames),
+        "--width",
+        str(width),
+        "--height",
+        str(height),
+        "--steps",
+        str(steps),
+    ]
+    res = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=600)
+    if res.returncode != 0:
+        return f"ERROR ({res.returncode}): {res.stderr[-800:]}"
+    return res.stdout.strip() or f"WAN22_VIDEO_SAVED: {out_path}"
+
+
+def tool_run_git_command(args: list[str]) -> str:
+    if not args:
+        return "ERROR: Empty git args"
+    sub = args[0].strip().lower()
+    if sub not in ALLOWED_GIT_PREFIXES:
+        raise PermissionError(f"BLOCKED: git subcommand '{sub}' is not in allowlist {ALLOWED_GIT_PREFIXES}")
+    for tok in args:
+        if tok in FORBIDDEN_GIT_TOKENS:
+            raise PermissionError(f"BLOCKED: forbidden git token '{tok}'")
+    res = subprocess.run(["git", *args], cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=60)
+    out = (res.stdout + "\n" + res.stderr).strip()
+    return out[:4000] if out else f"git {sub} exited with {res.returncode}"
+
+
+def tool_send_email_to_owner(
+    subject: str,
+    body_markdown: str,
+    attachment_path: str = "",
+    to: str = ALLOWED_EMAIL_RECIPIENT,
+) -> str:
+    target = _assert_allowed_recipient(to)
+
+    # Mode 1: SMTP (100% standalone outside Antigravity using GMAIL_SENDER + GMAIL_APP_PASSWORD)
+    smtp_user = os.environ.get("GMAIL_SENDER", "").strip()
+    smtp_pass = os.environ.get("GMAIL_APP_PASSWORD", "").strip()
+    if smtp_user and smtp_pass:
+        msg = EmailMessage()
+        msg["From"] = smtp_user
+        msg["To"] = target
+        msg["Subject"] = subject
+        msg.set_content(body_markdown)
+        if attachment_path and Path(attachment_path).is_file():
+            data = Path(attachment_path).read_bytes()
+            msg.add_attachment(data, maintype="application", subtype="octet-stream", filename=Path(attachment_path).name)
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as srv:
+            srv.login(smtp_user, smtp_pass)
+            srv.send_message(msg)
+        return f"EMAIL_SENT_SMTP to={target} subject={subject}"
+
+    # Mode 2: Antigravity Gmail CLI (uses connected arnostju@gmail.com sender, NEVER reads arnost.stew@gmail.com)
+    gmail_bin = shutil.which("gmail")
+    if gmail_bin:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md", delete=False) as tf:
+            tf.write(body_markdown)
+            body_file = tf.name
+        try:
+            env = os.environ.copy()
+            env.setdefault("AGY_ACCOUNT", "arnostju@gmail.com")
+            if attachment_path and Path(attachment_path).is_file():
+                cmd = [
+                    gmail_bin, "mutate", "send-with-attachment",
+                    "--to", target, "--subject", subject, "--md", "--body-file", body_file, "--file", attachment_path,
+                ]
+            else:
+                cmd = [
+                    gmail_bin, "mutate", "send",
+                    "--to", target, "--subject", subject, "--md", "--body-file", body_file,
+                ]
+            res = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
+            if res.returncode != 0:
+                return f"GMAIL_CLI_ERROR ({res.returncode}): {(res.stderr or res.stdout).strip()}"
+            return f"EMAIL_SENT_GMAIL_CLI to={target} subject={subject}"
+        finally:
+            Path(body_file).unlink(missing_ok=True)
+
+    return (
+        "EMAIL_NOT_CONFIGURED: Set GMAIL_SENDER + GMAIL_APP_PASSWORD env vars for standalone SMTP "
+        f"(locked strictly to {ALLOWED_EMAIL_RECIPIENT})."
+    )
+
+
+def _dispatch_tool(name: str, args: dict) -> str:
+    if name == "generate_wan_video":
+        return tool_generate_wan_video(**args)
+    if name == "run_git_command":
+        return tool_run_git_command(**args)
+    if name == "send_email_to_owner":
+        return tool_send_email_to_owner(**args)
+    return f"ERROR: Unknown tool {name}"
+
+
+def run_agent(user_goal: str, max_turns: int = 6) -> str:
+    messages: list[dict] = [
+        {
+            "role": "system",
+            "content": (
+                "You are a local autonomous assistant running on Gemma 4 12B. "
+                f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
+                "Use tools concisely and report verified results."
+            ),
+        },
+        {"role": "user", "content": user_goal},
+    ]
+
+    for _ in range(max_turns):
+        payload = json.dumps({
+            "model": GEMMA_MODEL,
+            "messages": messages,
+            "tools": TOOLS_SCHEMA,
+            "stream": False,
+        }).encode("utf-8")
+        req = urllib.request.Request(OLLAMA_CHAT_URL, data=payload, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+
+        msg = data.get("message", {})
+        messages.append(msg)
+        tool_calls = msg.get("tool_calls") or []
+        if not tool_calls:
+            return (msg.get("content") or "").strip()
+
+        for tc in tool_calls:
+            fn = tc.get("function", {})
+            tname = fn.get("name", "")
+            targs = fn.get("arguments", {})
+            if isinstance(targs, str):
+                targs = json.loads(targs)
+            try:
+                result = _dispatch_tool(tname, targs)
+            except Exception as exc:
+                result = f"TOOL_BLOCKED_OR_ERROR: {exc}"
+            messages.append({"role": "tool", "content": str(result)})
+
+    return "MAX_TURNS_REACHED"
+
+
+def run_self_test() -> int:
+    # 1. Verify recipient lock blocks any non-owner email
+    blocked = False
+    try:
+        _assert_allowed_recipient("stranger@example.com")
+    except PermissionError:
+        blocked = True
+    assert blocked, "Recipient lock failed to block unauthorized address!"
+    assert _assert_allowed_recipient(ALLOWED_EMAIL_RECIPIENT) == ALLOWED_EMAIL_RECIPIENT
+
+    # 2. Verify destructive git command is blocked
+    git_blocked = False
+    try:
+        tool_run_git_command(["push", "--force"])
+    except PermissionError:
+        git_blocked = True
+    assert git_blocked, "Git lock failed to block --force!"
+
+    # 3. Verify Gemma 4 12B tool-calling loop with safe git status
+    reply = run_agent("Check git status using run_git_command(['status', '--short']) and summarize briefly.", max_turns=4)
+    print("SELF_TEST_EMAIL_LOCK: PASS")
+    print("SELF_TEST_GIT_LOCK: PASS")
+    print("SELF_TEST_GEMMA_TOOL_CALL:", reply[:300])
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Varianta B: Autonomous Gemma 4 12B Agent")
+    ap.add_argument("goal", nargs="?", default="")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args()
+    if args.self_test:
+        return run_self_test()
+    if not args.goal:
+        ap.error("Provide a goal or --self-test")
+    print(run_agent(args.goal))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

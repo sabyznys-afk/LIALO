@@ -91,6 +91,46 @@ def _unload_ollama_models() -> None:
         pass
 
 
+def _encode_wan_prompts_two_stage(prompt: str, negative_prompt: str, max_seq_len: int = 512):
+    """Encode Wan 2.2 prompts with UMT5-XXL and immediately free text_encoder from RAM."""
+    import gc
+    import torch
+    from transformers import AutoTokenizer, UMT5EncoderModel
+
+    tokenizer = AutoTokenizer.from_pretrained(str(WAN_MODEL_DIR / "tokenizer"))
+    text_encoder = UMT5EncoderModel.from_pretrained(
+        str(WAN_MODEL_DIR / "text_encoder"),
+        torch_dtype=torch.bfloat16,
+        low_cpu_mem_usage=True,
+    )
+    text_encoder.eval()
+
+    def _encode_one(txt: str) -> torch.Tensor:
+        inputs = tokenizer(
+            txt,
+            padding="max_length",
+            max_length=max_seq_len,
+            truncation=True,
+            add_special_tokens=True,
+            return_attention_mask=True,
+            return_tensors="pt",
+        )
+        with torch.no_grad():
+            embeds = text_encoder(inputs.input_ids, inputs.attention_mask).last_hidden_state
+        seq_len = int(inputs.attention_mask.sum().item())
+        trimmed = embeds[0, :seq_len]
+        if seq_len < max_seq_len:
+            pad = trimmed.new_zeros((max_seq_len - seq_len, trimmed.shape[-1]))
+            trimmed = torch.cat([trimmed, pad], dim=0)
+        return trimmed.unsqueeze(0)
+
+    pos_embeds = _encode_one(prompt)
+    neg_embeds = _encode_one(negative_prompt)
+    del text_encoder, tokenizer
+    gc.collect()
+    return pos_embeds, neg_embeds
+
+
 def _load_wan_pipeline(is_i2v: bool):
     import torch
     from diffusers import WanImageToVideoPipeline, WanPipeline
@@ -100,7 +140,13 @@ def _load_wan_pipeline(is_i2v: bool):
 
     _unload_ollama_models()
     cls = WanImageToVideoPipeline if is_i2v else WanPipeline
-    pipe = cls.from_pretrained(str(WAN_MODEL_DIR), torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)
+    pipe = cls.from_pretrained(
+        str(WAN_MODEL_DIR),
+        text_encoder=None,
+        tokenizer=None,
+        torch_dtype=torch.bfloat16,
+        low_cpu_mem_usage=True,
+    )
     pipe.enable_sequential_cpu_offload()
     if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
         pipe.vae.enable_tiling()
@@ -120,10 +166,12 @@ def cmd_wan(
 ) -> int:
     from diffusers.utils import export_to_video, load_image
 
+    neg = "blurry, distorted, low quality, artifacts, watermark, text"
+    pos_embeds, neg_embeds = _encode_wan_prompts_two_stage(prompt, neg)
     pipe = _load_wan_pipeline(is_i2v=bool(image_path))
     kwargs: dict = {
-        "prompt": prompt,
-        "negative_prompt": "blurry, distorted, low quality, artifacts, watermark, text",
+        "prompt_embeds": pos_embeds,
+        "negative_prompt_embeds": neg_embeds,
         "num_frames": frames,
         "num_inference_steps": steps,
         "guidance_scale": guidance,
