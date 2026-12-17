@@ -32,6 +32,8 @@ GEMMA_MODEL = "gemma4:12b"
 
 # HARD-CODED SECURITY LOCK: ONLY this recipient is ever allowed.
 ALLOWED_EMAIL_RECIPIENT = "arnost.stew@gmail.com"
+MEMORY_FILE = Path.home() / ".gemma_agent_memory.json"
+MAX_MEMORY_MESSAGES = 24
 
 ALLOWED_GIT_PREFIXES = ("status", "log", "diff", "branch", "show", "add", "commit", "push", "pull", "fetch")
 FORBIDDEN_GIT_TOKENS = {"--force", "-f", "--hard", "reset", "clean", "-D", "--delete"}
@@ -348,20 +350,43 @@ def run_self_test() -> int:
     return 0
 
 
+def _load_chat_memory() -> list[dict]:
+    if not MEMORY_FILE.is_file():
+        return []
+    try:
+        data = json.loads(MEMORY_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return [m for m in data if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-MAX_MEMORY_MESSAGES:]
+    except Exception:
+        pass
+    return []
+
+
+def _save_chat_memory(history: list[dict]) -> None:
+    clean = [
+        {"role": m["role"], "content": str(m.get("content", ""))}
+        for m in history
+        if isinstance(m, dict) and m.get("role") in ("user", "assistant") and str(m.get("content", "")).strip()
+    ][-MAX_MEMORY_MESSAGES:]
+    MEMORY_FILE.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def run_chat() -> int:
     print(f"=== Gemma 4 12B Local Agent Chat (Email locked to: {ALLOWED_EMAIL_RECIPIENT}) ===")
-    print("Napis zpravu a stiskni Enter. Pro viceradkovy prompt napis /paste, vloz text a ukonci radkem /end.")
-    print("Pro nacteni ze souboru napis @cesta\\k\\souboru.txt. Ukonceni: exit / konec\n")
-    history: list[dict] = [
-        {
-            "role": "system",
-            "content": (
-                "You are a local autonomous assistant running on Gemma 4 12B. "
-                f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
-                "Use tools concisely and report verified results."
-            ),
-        }
-    ]
+    print("Napis zpravu a stiskni Enter. Viceradkovy prompt: /paste ... /end | Ze souboru: @cesta.txt")
+    print("Vymazat pamet: /clear | Ukonceni: exit / konec\n")
+    system_msg = {
+        "role": "system",
+        "content": (
+            "You are a local autonomous assistant running on Gemma 4 12B. "
+            f"You may ONLY ever send emails to {ALLOWED_EMAIL_RECIPIENT}. "
+            "Use tools concisely and report verified results."
+        ),
+    }
+    saved = _load_chat_memory()
+    history: list[dict] = [system_msg, *saved]
+    if saved:
+        print(f"(Nactena pamet: {len(saved)} zprav z predchozich chatu)\n")
     while True:
         try:
             user_txt = input("Ty> ").strip()
@@ -373,6 +398,11 @@ def run_chat() -> int:
         if user_txt.lower() in {"exit", "quit", "konec", "q"}:
             print("Nashledanou.")
             return 0
+        if user_txt.lower() == "/clear":
+            history = [system_msg]
+            MEMORY_FILE.unlink(missing_ok=True)
+            print("(Pamet chatu vymazana.)\n")
+            continue
         if user_txt.lower() == "/paste":
             print("(Vloz viceradkovy prompt a na novy radek napis /end)")
             lines: list[str] = []
@@ -393,6 +423,7 @@ def run_chat() -> int:
                 print(f"Soubor nenalezen: {p}")
                 continue
         reply = run_agent(user_txt, max_turns=16, messages=history)
+        _save_chat_memory(history)
         print(f"\nGemma> {reply}\n")
 
 
