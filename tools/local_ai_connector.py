@@ -141,11 +141,32 @@ def cmd_wan(
     return 0
 
 
+def cmd_ram_check(min_free_gb: float = 21.0) -> int:
+    """Check free physical RAM and list top RAM-consuming processes for user approval."""
+    ps_cmd = (
+        "$os = Get-CimInstance Win32_OperatingSystem; "
+        "$free = [math]::Round($os.FreePhysicalMemory/1MB, 2); "
+        "$tot = [math]::Round($os.TotalVisibleMemorySize/1MB, 2); "
+        "$top = Get-Process | Group-Object ProcessName | ForEach-Object { "
+        "[PSCustomObject]@{ Name=$_.Name; Count=$_.Count; RAM_MB=[math]::Round(($_.Group | Measure-Object WorkingSet64 -Sum).Sum/1MB, 0) } "
+        "} | Sort-Object RAM_MB -Descending | Select-Object -First 12; "
+        "@{ total_gb=$tot; free_gb=$free; top=$top } | ConvertTo-Json -Depth 3"
+    )
+    out = subprocess.check_output(["powershell", "-NoProfile", "-Command", ps_cmd], text=True)
+    data = json.loads(out)
+    data["enough_for_wan22"] = float(data.get("free_gb", 0.0)) >= min_free_gb
+    data["min_required_gb"] = min_free_gb
+    print(json.dumps(data, indent=2, ensure_ascii=False))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Local AI Connector (Gemma 4 12B + Wan 2.2)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("status")
+    rc = sub.add_parser("ram-check")
+    rc.add_argument("--min-gb", type=float, default=21.0)
 
     gp = sub.add_parser("gemma")
     gp.add_argument("prompt")
@@ -168,6 +189,8 @@ def main() -> int:
     args = ap.parse_args()
     if args.cmd == "status":
         return cmd_status()
+    if args.cmd == "ram-check":
+        return cmd_ram_check(args.min_gb)
     if args.cmd == "gemma":
         return cmd_gemma(args.prompt, args.model, args.system, args.image)
     return cmd_wan(
