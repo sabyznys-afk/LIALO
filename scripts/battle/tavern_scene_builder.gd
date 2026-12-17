@@ -346,10 +346,10 @@ func _setup_3d_table_and_props(parent: Node3D, disc_center_xz: Vector2) -> void:
 	var table_glb := _load_glb_model("res://assets/models/battle_table.glb", true)
 	if table_glb:
 		table_glb.name = "BattleTableGLB"
-		var tbl_wood := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.24, 0.14, 0.09), 0.72, 0.68, 0.04)
-		var tbl_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.14, 0.08, 0.06), 1.45, 0.72, 0.04)
-		var tbl_brass := Toon.pbr(Color(0.76, 0.56, 0.20), "", 0.30, 0.88)
-		var tbl_iron := Toon.pbr(Color(0.15, 0.16, 0.19), "", 0.44, 0.84)
+		var tbl_wood := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.28, 0.16, 0.10), 0.72, 0.56, 0.06, "res://assets/textures/tavern/tavern_wood_normal.png")
+		var tbl_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.16, 0.09, 0.065), 1.45, 0.62, 0.05)
+		var tbl_brass := Toon.pbr(Color(0.84, 0.64, 0.24), "", 0.24, 0.92)
+		var tbl_iron := Toon.pbr(Color(0.14, 0.15, 0.18), "", 0.38, 0.86)
 		_apply_mat_by_mesh_name(table_glb, {
 			"tablefootpad": tbl_iron,
 			"rimbracket": tbl_iron,
@@ -712,21 +712,39 @@ func _setup_epic_3d_tavern_environment(parent: Node3D, vista_era: String) -> voi
 	var sm := BoxMesh.new(); sm.size = Vector3(0.45, 0.08, 2.4)
 	shelf.mesh = sm; shelf.position = Vector3(5.2, 2.15, -2.2); shelf.material_override = beam_mat
 	arch_root.add_child(shelf)
-	var bottle_colors := [Color(0.15, 0.26, 0.17), Color(0.30, 0.12, 0.10), Color(0.24, 0.18, 0.11), Color(0.16, 0.18, 0.26)]
+	var bottle_colors := [Color(0.13, 0.28, 0.18), Color(0.36, 0.12, 0.10), Color(0.28, 0.20, 0.10), Color(0.14, 0.18, 0.30)]
 	var bottle_mats: Array[Material] = []
 	for bc_c in bottle_colors:
-		bottle_mats.append(Toon.pbr(bc_c, "", 0.18, 0.05))
+		bottle_mats.append(Toon.pbr(bc_c, "", 0.10, 0.08))
+	var cork_mat := Toon.pbr(Color(0.56, 0.42, 0.26), "", 0.88, 0.0)
+	var label_mat := Toon.pbr(Color(0.86, 0.78, 0.60), "", 0.82, 0.0)
 	for si in range(6):
 		var smat: Material = bottle_mats[(si + 1) % bottle_mats.size()]
 		var sz := -3.15 + float(si) * 0.36
 		var sb := MeshInstance3D.new()
-		var sbc := CylinderMesh.new(); sbc.top_radius = 0.036; sbc.bottom_radius = 0.048; sbc.height = 0.15
+		var sbc := CylinderMesh.new(); sbc.top_radius = 0.044; sbc.bottom_radius = 0.050; sbc.height = 0.15; sbc.radial_segments = 16
 		sb.mesh = sbc; sb.material_override = smat; sb.position = Vector3(5.16, 2.26, sz)
 		arch_root.add_child(sb)
+		var sshoulder := MeshInstance3D.new()
+		var ssc := SphereMesh.new(); ssc.radius = 0.044; ssc.height = 0.068; ssc.radial_segments = 16; ssc.rings = 8
+		sshoulder.mesh = ssc; sshoulder.material_override = smat; sshoulder.position = Vector3(5.16, 2.33, sz)
+		arch_root.add_child(sshoulder)
 		var sneck := MeshInstance3D.new()
-		var snc := CylinderMesh.new(); snc.top_radius = 0.016; snc.bottom_radius = 0.022; snc.height = 0.07
-		sneck.mesh = snc; sneck.material_override = smat; sneck.position = Vector3(5.16, 2.36, sz)
+		var snc := CylinderMesh.new(); snc.top_radius = 0.015; snc.bottom_radius = 0.022; snc.height = 0.075; snc.radial_segments = 14
+		sneck.mesh = snc; sneck.material_override = smat; sneck.position = Vector3(5.16, 2.39, sz)
 		arch_root.add_child(sneck)
+		var slip := MeshInstance3D.new()
+		var slc := CylinderMesh.new(); slc.top_radius = 0.019; slc.bottom_radius = 0.018; slc.height = 0.014; slc.radial_segments = 14
+		slip.mesh = slc; slip.material_override = smat; slip.position = Vector3(5.16, 2.425, sz)
+		arch_root.add_child(slip)
+		var scork := MeshInstance3D.new()
+		var scc := CylinderMesh.new(); scc.top_radius = 0.013; scc.bottom_radius = 0.012; scc.height = 0.026; scc.radial_segments = 12
+		scork.mesh = scc; scork.material_override = cork_mat; scork.position = Vector3(5.16, 2.44, sz)
+		arch_root.add_child(scork)
+		var slbl := MeshInstance3D.new()
+		var slbc := CylinderMesh.new(); slbc.top_radius = 0.0475; slbc.bottom_radius = 0.0485; slbc.height = 0.058; slbc.radial_segments = 16
+		slbl.mesh = slbc; slbl.material_override = label_mat; slbl.position = Vector3(5.16, 2.255, sz)
+		arch_root.add_child(slbl)
 
 	_spawn_wall_banner(arch_root, Vector3(-3.82, 3.72, -4.90), Color(0.56, 0.12, 0.14), Color(0.90, 0.70, 0.24))
 	_spawn_wall_banner(arch_root, Vector3(3.82, 3.72, -4.90), Color(0.14, 0.32, 0.48), Color(0.90, 0.70, 0.24))

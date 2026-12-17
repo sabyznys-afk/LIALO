@@ -88,6 +88,10 @@ var _footer_box: HBoxContainer
 var _cinema_cap_layer: Control
 var _cinema_cap_lbl: Label
 var _cinema_cap_tween: Tween
+var _skip_hold_layer: Control
+var _skip_hold_bar: ProgressBar
+var _skip_hold_sec: float = 0.0
+const SKIP_HOLD_DURATION: float = 4.0
 var _is_fullscreen_cinema: bool = false
 var _playing_custom_bgm: bool = false
 var _act_pill: Label
@@ -303,6 +307,54 @@ func _build_shell() -> void:
 	_cinema_cap_lbl.add_theme_constant_override("shadow_outline_size", 4)
 	_cinema_cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cap_margin.add_child(_cinema_cap_lbl)
+
+	# Unobtrusive bottom-right HOLD ESC TO SKIP (4.0s) indicator
+	_skip_hold_layer = Control.new()
+	_skip_hold_layer.name = "SkipHoldIndicator"
+	_skip_hold_layer.z_index = 60
+	_skip_hold_layer.anchor_left = 1.0
+	_skip_hold_layer.anchor_right = 1.0
+	_skip_hold_layer.anchor_top = 1.0
+	_skip_hold_layer.anchor_bottom = 1.0
+	_skip_hold_layer.offset_left = -210.0
+	_skip_hold_layer.offset_right = -26.0
+	_skip_hold_layer.offset_top = -50.0
+	_skip_hold_layer.offset_bottom = -16.0
+	_skip_hold_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip_hold_layer.visible = false
+	add_child(_skip_hold_layer)
+
+	var sk_vb := VBoxContainer.new()
+	sk_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sk_vb.add_theme_constant_override("separation", 3)
+	sk_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip_hold_layer.add_child(sk_vb)
+
+	var sk_lbl := Label.new()
+	sk_lbl.text = "HOLD ESC TO SKIP"
+	sk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sk_lbl.add_theme_font_override("font", _font_body)
+	sk_lbl.add_theme_font_size_override("font_size", 11)
+	sk_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86, 0.88))
+	sk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sk_vb.add_child(sk_lbl)
+
+	_skip_hold_bar = ProgressBar.new()
+	_skip_hold_bar.min_value = 0.0
+	_skip_hold_bar.max_value = 1.0
+	_skip_hold_bar.value = 0.0
+	_skip_hold_bar.show_percentage = false
+	_skip_hold_bar.custom_minimum_size = Vector2(0, 5)
+	_skip_hold_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sk_bg := StyleBoxFlat.new()
+	sk_bg.bg_color = Color(1.0, 1.0, 1.0, 0.16)
+	sk_bg.set_corner_radius_all(3)
+	var sk_fg := StyleBoxFlat.new()
+	sk_fg.bg_color = Color(0.96, 0.94, 0.90, 0.92)
+	sk_fg.set_corner_radius_all(3)
+	_skip_hold_bar.add_theme_stylebox_override("background", sk_bg)
+	_skip_hold_bar.add_theme_stylebox_override("fill", sk_fg)
+	sk_vb.add_child(_skip_hold_bar)
 
 	if _sh_woodcut_post != null and not _is_headless and not shader_free_mode:
 		_post_rect = ColorRect.new()
@@ -809,6 +861,11 @@ func stop_scene() -> void:
 		var ga := get_node_or_null("/root/GameAudio")
 		if ga != null and ga.has_method("fade_out_bgm"):
 			ga.call("fade_out_bgm", 0.75)
+	_skip_hold_sec = 0.0
+	if is_instance_valid(_skip_hold_layer):
+		_skip_hold_layer.visible = false
+	if is_instance_valid(_skip_hold_bar):
+		_skip_hold_bar.value = 0.0
 	if is_instance_valid(_cinema_cap_layer):
 		_cinema_cap_layer.visible = false
 	_active_anim_overlays.clear()
@@ -1798,8 +1855,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var panels: Array = _scene.get("panels", [])
 		var is_last := (_panel_idx >= panels.size() - 1)
 		if ke.keycode == KEY_ESCAPE:
-			if _dev_controls or is_last or (not _embedded):
-				stop_scene()
+			# Deliberate 4.0s hold-to-skip handled continuously in _process()
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_RIGHT:
 			if _dev_controls or is_last or ke.keycode != KEY_RIGHT:
@@ -1817,6 +1873,23 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	_fx_time += dt
 	_panel_elapsed += dt
+	# Deliberate 4.0s hold-to-skip ESC progression (releases reset cleanly)
+	if not _is_headless and Input.is_key_pressed(KEY_ESCAPE):
+		_skip_hold_sec = minf(SKIP_HOLD_DURATION, _skip_hold_sec + dt)
+		if is_instance_valid(_skip_hold_layer):
+			_skip_hold_layer.visible = true
+		if is_instance_valid(_skip_hold_bar):
+			_skip_hold_bar.value = _skip_hold_sec / SKIP_HOLD_DURATION
+		if _skip_hold_sec >= SKIP_HOLD_DURATION:
+			_skip_hold_sec = 0.0
+			stop_scene()
+			return
+	elif _skip_hold_sec > 0.0:
+		_skip_hold_sec = 0.0
+		if is_instance_valid(_skip_hold_bar):
+			_skip_hold_bar.value = 0.0
+		if is_instance_valid(_skip_hold_layer):
+			_skip_hold_layer.visible = false
 	var rm_now := UiMotion.is_reduced_motion()
 
 	# Advance selective monochrome animation overlays for active panel

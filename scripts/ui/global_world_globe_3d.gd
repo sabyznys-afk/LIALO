@@ -2094,7 +2094,8 @@ func _draw_pins_canvas() -> void:
 		# Keep only the clean star/emblem button at rest; reveal era title smoothly beside the star ONLY on hover
 		if hover_t > 0.02 and a >= 0.30 and font_disp:
 			var year_str := str(sp.get("year", ""))
-			var st_txt := "%s • 10/10" % year_str if cleared else ("%s • %s" % [year_str, LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)] if not is_playable else ("%s • %d/10" % [year_str, done_cnt] if unlocked else year_str))
+			var tot_enc := maxi(1, CampaignEncounterAtlas.get_era_encounters(eid).size())
+			var st_txt := "%s • %d/%d" % [year_str, tot_enc, tot_enc] if cleared else ("%s • %s" % [year_str, LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)] if not is_playable else ("%s • %d/%d" % [year_str, done_cnt, tot_enc] if unlocked else year_str))
 			var label_txt := "%s. %s" % [str(sp.get("act", "I")), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
 			var title_w := font_disp.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var sub_w := font_body.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if font_body else 90.0

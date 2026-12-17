@@ -634,8 +634,8 @@ func _setup_audio_engine() -> void:
 		"era_prohibicia": "res://assets/audio/bgm_era5_chicago",
 		"era_act_vi": "res://assets/audio/bgm_boss_final",
 		"defeat": "res://assets/audio/bgm_defeat_gallows",
-		"shop": "res://assets/audio/bgm_battle_calm",
-		"comic": "res://assets/audio/bgm_campaign_map",
+		"shop": "res://assets/audio/bgm_campaign_map",
+		"comic": "res://assets/audio/bgm_comic_global_opening",
 		"victory": "res://assets/audio/bgm_lobby_znelka",
 		"amb_tavern": "res://assets/audio/amb_tavern",
 		"amb_globe_space": "res://assets/audio/amb_globe_space",
@@ -1058,8 +1058,14 @@ func _current_battle_bgm_sig() -> String:
 
 
 func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
+	# Never interrupt the active Global Opening / comic soundtrack with lobby, map, or battle music
+	if key != "" and key != "comic" and is_instance_valid(comic_player) and comic_player.visible:
+		return
+	# Never allow battle music outside an actual active duel
+	if key == "battle" and current_screen != ScreenState.MATCH_3D:
+		return
 	var ga := get_node_or_null("/root/GameAudio")
-	if ga != null and ga.has_method("stop_bgm"):
+	if ga != null and ga.has_method("stop_bgm") and key != "comic":
 		ga.call("stop_bgm")
 	if key != "" and key == active_bgm_key:
 		if key == "battle" and _has_layered_battle_bgm():
@@ -1846,7 +1852,10 @@ func _switch_to(next_state: ScreenState) -> void:
 	if in_map:
 		var cws := _ensure_campaign_world_system()
 		cws.open_globe(run_profile, str(game_options.get("language", "en")), selected_era_idx)
-		_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID)
+		_play_story_comic_once(StoryData.GLOBAL_OPENING_COMIC_ID, func():
+			if current_screen == ScreenState.WORLD_3D:
+				_play_bgm("map", false)
+		)
 	elif is_instance_valid(_campaign_world_system_inst):
 		_campaign_world_system_inst.close_globe()
 		if not in_region:
@@ -3301,6 +3310,19 @@ func _build_main_menu() -> void:
 	lobby_options_btn.offset_right = LOBBY_CORNER_INSET + 186
 	lobby_options_btn.offset_bottom = LOBBY_CORNER_INSET + 40
 	lobby_options_btn.add_theme_font_size_override("font_size", 15)
+	LialoTheme.apply_button(lobby_options_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
+	var opt_sb := LialoTheme.make_panel_style(Color(0.11, 0.082, 0.058, 0.92), LialoTheme.BORDER_GOLD_BRIGHT, 2, 8, 14, 6)
+	opt_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	opt_sb.shadow_size = 6
+	opt_sb.shadow_offset = Vector2(0, 3)
+	var opt_hover := opt_sb.duplicate() as StyleBoxFlat
+	opt_hover.bg_color = Color(0.18, 0.13, 0.085, 0.96)
+	opt_hover.border_color = Color(1.0, 0.88, 0.46, 1.0)
+	lobby_options_btn.add_theme_stylebox_override("normal", opt_sb)
+	lobby_options_btn.add_theme_stylebox_override("hover", opt_hover)
+	lobby_options_btn.add_theme_stylebox_override("pressed", opt_hover)
+	lobby_options_btn.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
+	lobby_options_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.76))
 	lobby_options_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_open_options_modal()

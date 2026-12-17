@@ -19,6 +19,7 @@ enum VisualMode {
 
 const EYE_SHADER_PATH := "res://shaders/ouroboros_eye_loading.gdshader"
 const FALLBACK_ART_PATH := "res://assets/ui/loading_fallback_woodcut.png"
+const ICON_TEX_PATH := "res://icon.png"
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
@@ -57,6 +58,8 @@ var _root_ctrl: Control = null
 var _bg_rect: ColorRect = null
 var _fallback_tex_rect: TextureRect = null
 var _fallback_tex: Texture2D = null
+var _icon_rect: TextureRect = null
+var _icon_tex: Texture2D = null
 var _eye_mat: ShaderMaterial = null
 var _serpent_canvas: Control = null
 var _title_lbl: Label = null
@@ -88,6 +91,8 @@ func _ready() -> void:
 	_font_body = load(FONT_BODY_PATH) as Font if ResourceLoader.exists(FONT_BODY_PATH) else ThemeDB.fallback_font
 	if ResourceLoader.exists(FALLBACK_ART_PATH):
 		_fallback_tex = load(FALLBACK_ART_PATH) as Texture2D
+	if ResourceLoader.exists(ICON_TEX_PATH):
+		_icon_tex = load(ICON_TEX_PATH) as Texture2D
 
 	_seg_pos.resize(SEGMENTS)
 	_seg_dir.resize(SEGMENTS)
@@ -330,6 +335,23 @@ func _build_ui() -> void:
 	_serpent_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_serpent_canvas.draw.connect(_draw_ouroboros_ring)
 	_root_ctrl.add_child(_serpent_canvas)
+
+	_icon_rect = TextureRect.new()
+	_icon_rect.name = "LialoLoadingIcon"
+	_icon_rect.anchor_left = 0.5
+	_icon_rect.anchor_right = 0.5
+	_icon_rect.anchor_top = 0.43
+	_icon_rect.anchor_bottom = 0.43
+	_icon_rect.offset_left = -106.0
+	_icon_rect.offset_right = 106.0
+	_icon_rect.offset_top = -106.0
+	_icon_rect.offset_bottom = 106.0
+	_icon_rect.pivot_offset = Vector2(106.0, 106.0)
+	_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon_rect.texture = _icon_tex
+	_root_ctrl.add_child(_icon_rect)
 
 	_title_lbl = Label.new()
 	_title_lbl.name = "LoadingTitleLabel"
@@ -622,52 +644,33 @@ func _draw_ouroboros_ring() -> void:
 	var sz := _serpent_canvas.size
 	if sz.x < 40.0 or sz.y < 40.0:
 		return
-	var center := sz * 0.5 + Vector2(0.0, -sz.y * 0.04)
-	var base_r := minf(sz.x, sz.y) * 0.29
-
-	var ink := Color(0.05, 0.035, 0.025, 0.94)
-	var scale_dark := Color(0.14, 0.24, 0.16, 0.96)
-	var scale_lit := Color(0.32, 0.50, 0.30, 0.94)
-	var brass := Color(0.92, 0.74, 0.30, 0.95)
-
-	_serpent_canvas.draw_arc(center, base_r, 0.0, TAU, 64, Color(0.92, 0.74, 0.30, 0.24), 2.0, true)
-
-	for rev_i in range(SEGMENTS - 1, 0, -1):
-		var p: Vector2 = _seg_pos[rev_i]
-		var r: float = _seg_rad[rev_i]
-		var dir: Vector2 = _seg_dir[rev_i]
-		var perp := Vector2(-dir.y, dir.x)
-		_serpent_canvas.draw_circle(p, r + 2.2, ink)
-		_serpent_canvas.draw_circle(p, r, scale_dark if (rev_i % 2 == 0) else scale_lit)
-		_serpent_canvas.draw_circle(p + perp * (r * 0.36), r * 0.42, Color(0.74, 0.60, 0.32, 0.48))
-		if rev_i % 3 == 0:
-			var crest := p + perp * (r + 5.0) - dir * 3.0
-			_serpent_canvas.draw_line(p + perp * (r * 0.6), crest, brass, 2.2, true)
-
-	var hp: Vector2 = _seg_pos[0]
-	var hd: Vector2 = _seg_dir[0]
-	var hperp := Vector2(-hd.y, hd.x)
-	_head_poly[0] = hp + hd * 26.0
-	_head_poly[1] = hp + hd * 6.0 + hperp * 18.0
-	_head_poly[2] = hp - hd * 16.0 + hperp * 21.0
-	_head_poly[3] = hp - hd * 16.0 - hperp * 21.0
-	_head_poly[4] = hp + hd * 6.0 - hperp * 18.0
-	_serpent_canvas.draw_colored_polygon(_head_poly, scale_lit)
-	for ei in range(5):
-		_serpent_canvas.draw_line(_head_poly[ei], _head_poly[(ei + 1) % 5], ink, 2.6, true)
-
-	_serpent_canvas.draw_line(hp - hd * 10.0 + hperp * 15.0, hp - hd * 24.0 + hperp * 26.0, brass, 3.0, true)
-	_serpent_canvas.draw_line(hp - hd * 10.0 - hperp * 15.0, hp - hd * 24.0 - hperp * 26.0, brass, 3.0, true)
-	var eye_p := hp + hd * 6.0 + hperp * 7.5
-	_serpent_canvas.draw_circle(eye_p, 4.4, Color(1.0, 0.86, 0.28, 1.0))
-	_serpent_canvas.draw_circle(eye_p, 1.8, ink)
-	var eye_p2 := hp + hd * 6.0 - hperp * 7.5
-	_serpent_canvas.draw_circle(eye_p2, 4.4, Color(1.0, 0.86, 0.28, 1.0))
-	_serpent_canvas.draw_circle(eye_p2, 1.8, ink)
-
+	var center := Vector2(sz.x * 0.5, sz.y * 0.43)
 	var anim_t := 0.0 if UiMotion.is_reduced_motion() else _elapsed
-	var flick := 10.0 + sin(anim_t * 16.0) * 4.5
-	var t_tip := hp + hd * (26.0 + flick)
-	_serpent_canvas.draw_line(hp + hd * 24.0, t_tip, Color(0.92, 0.24, 0.16), 2.0, true)
-	_serpent_canvas.draw_line(t_tip, t_tip + hd * 6.0 + hperp * 5.0, Color(0.92, 0.24, 0.16), 1.6, true)
-	_serpent_canvas.draw_line(t_tip, t_tip + hd * 6.0 - hperp * 5.0, Color(0.92, 0.24, 0.16), 1.6, true)
+	var breath := 1.0 + sin(anim_t * 1.9) * 0.025
+	if is_instance_valid(_icon_rect):
+		_icon_rect.scale = Vector2(breath, breath)
+		_icon_rect.modulate = Color(1.0, 0.99, 0.96, _alpha)
+
+	# Subtle warm radial aura behind canonical LIALO icon (zero heavy shader, pure GL Compatibility)
+	for g_idx in range(4):
+		var gr := 128.0 + float(g_idx) * 28.0
+		var ga := (0.055 - float(g_idx) * 0.011) * (0.9 + sin(anim_t * 1.9) * 0.1)
+		_serpent_canvas.draw_circle(center, gr, Color(0.84, 0.66, 0.30, ga))
+
+	# Outer slowly rotating antique-gold compass ring with cardinal tick marks
+	var outer_r := 134.0
+	var inner_r := 118.0
+	var gold := Color(0.86, 0.68, 0.32, 0.55)
+	var gold_dim := Color(0.86, 0.68, 0.32, 0.22)
+	var rot_out := anim_t * 0.30
+	var rot_in := -anim_t * 0.48
+	_serpent_canvas.draw_arc(center, outer_r, 0.0, TAU, 72, gold_dim, 1.4, true)
+	_serpent_canvas.draw_arc(center, outer_r, rot_out, rot_out + PI * 0.42, 24, gold, 2.2, true)
+	_serpent_canvas.draw_arc(center, outer_r, rot_out + PI, rot_out + PI * 1.42, 24, gold, 2.2, true)
+	_serpent_canvas.draw_arc(center, inner_r, rot_in, rot_in + PI * 0.65, 24, Color(0.95, 0.85, 0.56, 0.38), 1.5, true)
+	_serpent_canvas.draw_arc(center, inner_r, rot_in + PI, rot_in + PI * 1.65, 24, Color(0.95, 0.85, 0.56, 0.38), 1.5, true)
+	for ti in range(12):
+		var a := rot_out * 0.3 + float(ti) * (TAU / 12.0)
+		var dir := Vector2(cos(a), sin(a))
+		var t_len := 10.0 if (ti % 3 == 0) else 5.0
+		_serpent_canvas.draw_line(center + dir * (outer_r + 3.0), center + dir * (outer_r + 3.0 + t_len), gold_dim, 1.5 if (ti % 3 == 0) else 1.0, true)

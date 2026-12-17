@@ -19,7 +19,7 @@ static var REGION_GEO_SPECS: Dictionary = {
 		"id": "pravek_ua",
 		"act": "1",
 		"order": 0,
-		"playable": false,
+		"playable": true,
 		"year": "c. 15,000 BCE",
 		"lat": 51.8,
 		"lon": 33.1,

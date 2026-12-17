@@ -310,6 +310,10 @@ var rmb_drag_dist: float = 0.0
 var rmb_press_card_idx: int = -1
 var freelook_yaw: float = 0.0
 var freelook_pitch: float = 0.0
+var _rmb_look_active: bool = false
+var _rmb_look_yaw: float = 0.0
+var _rmb_look_pitch: float = 0.0
+var _rmb_last_mouse: Vector2 = Vector2.ZERO
 var cam_look_yaw: float = 0.0
 var cam_look_pitch: float = 0.0
 var _cursor_look_pos := Vector2(-1.0, -1.0)
@@ -8939,7 +8943,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 		if rival_hud_grp: rival_hud_grp.visible = true
 		if is_instance_valid(rival_hp_heart): rival_hp_heart.visible = not _is_cinematic_playing()
 		if round_counter_lbl: round_counter_lbl.visible = true
-		if settings_icon_btn: settings_icon_btn.visible = true
+		if settings_icon_btn: settings_icon_btn.visible = false
 		if card_guide_btn: card_guide_btn.visible = true
 		if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = true
 		if bottom_left_status_pill: bottom_left_status_pill.visible = true
@@ -8974,7 +8978,7 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 	if combo_hud_grp: _set_combo_hud_visible(show_combo)
 	if rival_hud_grp: rival_hud_grp.visible = show_scores
 	if is_instance_valid(rival_hp_heart): rival_hp_heart.visible = show_hearts and (not _is_cinematic_playing())
-	if settings_icon_btn: settings_icon_btn.visible = show_hand
+	if settings_icon_btn: settings_icon_btn.visible = false
 	if card_guide_btn: card_guide_btn.visible = show_hand
 	if is_instance_valid(view_toggle_btn): view_toggle_btn.visible = show_hand and (not _is_cinematic_playing())
 	if bottom_left_status_pill: bottom_left_status_pill.visible = show_hand
@@ -10756,14 +10760,17 @@ func _setup_minimal_overlay_hud() -> void:
 	card_guide_btn.text = ""
 	card_guide_btn.tooltip_text = _tr("Actions & Help Drawer ([F1] Guide)", "Akce a Nápověda ([F1] Průvodce)")
 	card_guide_btn.focus_mode = Control.FOCUS_NONE
+	if is_instance_valid(settings_icon_btn):
+		settings_icon_btn.visible = false
 	card_guide_btn.anchor_left = 1.0
 	card_guide_btn.anchor_top = 1.0
 	card_guide_btn.anchor_right = 1.0
 	card_guide_btn.anchor_bottom = 1.0
-	card_guide_btn.offset_left = -126
+	card_guide_btn.offset_left = -66
 	card_guide_btn.offset_top = -66
-	card_guide_btn.offset_right = -74
+	card_guide_btn.offset_right = -14
 	card_guide_btn.offset_bottom = -14
+	card_guide_btn.tooltip_text = _tr("Settings & Options", "Nastavení")
 	_style_action_button(card_guide_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.90, 0.70, 0.30), 26)
 	for st_name in ["normal", "hover", "pressed", "focus"]:
 		var st_sb := card_guide_btn.get_theme_stylebox(st_name)
@@ -10806,7 +10813,7 @@ func _setup_minimal_overlay_hud() -> void:
 	card_guide_btn.add_child(help_art)
 	card_guide_btn.pressed.connect(func():
 		emit_signal("play_sfx_requested", "ui_click")
-		_toggle_bottom_right_drawer()
+		emit_signal("open_options_requested")
 	)
 	hud_root.add_child(card_guide_btn)
 
@@ -11048,6 +11055,7 @@ func _setup_minimal_overlay_hud() -> void:
 	quick_action_bar.offset_bottom = -16
 	quick_action_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	quick_action_bar.add_theme_constant_override("separation", 6)
+	quick_action_bar.visible = false
 	hud_root.add_child(quick_action_bar)
 
 	quick_play_btn = Button.new()
@@ -14260,14 +14268,34 @@ func _process(delta: float) -> void:
 			var is_ghost_closeup := legacy_intro_cam
 			var is_top_down_view := (is_player_items_view or (turn_glance_timer > 0.0 and not is_rival_items_view)) and not is_ghost_closeup
 
-			# Static camera (no cursor-driven camera sway so HUD/Settings clicks stay rock-steady)
-			cam_look_yaw = 0.0
-			cam_look_pitch = 0.0
-			freelook_yaw = 0.0
-			freelook_pitch = 0.0
+			# Controlled RMB hold-to-look-around (bounded yaw ±22°, pitch ±12°; relaxes cleanly on release)
+			if not is_top_down_view and not is_ghost_closeup and not intro_animating and not suit_modal.visible and not peddler_open:
+				if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+					var mp_now := get_viewport().get_mouse_position()
+					if not _rmb_look_active:
+						_rmb_look_active = true
+						_rmb_last_mouse = mp_now
+					else:
+						var dm := mp_now - _rmb_last_mouse
+						_rmb_last_mouse = mp_now
+						_rmb_look_yaw = clampf(_rmb_look_yaw - dm.x * 0.14, -22.0, 22.0)
+						_rmb_look_pitch = clampf(_rmb_look_pitch - dm.y * 0.10, -12.0, 12.0)
+				else:
+					_rmb_look_active = false
+					_rmb_look_yaw = lerpf(_rmb_look_yaw, 0.0, clampf(5.5 * delta, 0.0, 1.0))
+					_rmb_look_pitch = lerpf(_rmb_look_pitch, 0.0, clampf(5.5 * delta, 0.0, 1.0))
+			else:
+				_rmb_look_active = false
+				_rmb_look_yaw = lerpf(_rmb_look_yaw, 0.0, clampf(6.5 * delta, 0.0, 1.0))
+				_rmb_look_pitch = lerpf(_rmb_look_pitch, 0.0, clampf(6.5 * delta, 0.0, 1.0))
+			cam_look_yaw = _rmb_look_yaw
+			cam_look_pitch = _rmb_look_pitch
+			freelook_yaw = _rmb_look_yaw
+			freelook_pitch = _rmb_look_pitch
 
 			var target_pitch := -4.5 if is_ghost_closeup else (-22.0 if is_rival_items_view else (-74.0 if is_top_down_view else -31.0))
-			var target_yaw := 0.0
+			var target_yaw := _rmb_look_yaw
+			target_pitch = clampf(target_pitch + _rmb_look_pitch, -78.0, -8.0)
 			if active_player_count > 2 and not is_player_turn and not is_ghost_closeup and not intro_animating and not tutorial_mode:
 				var vp_fl := get_viewport().get_visible_rect().size
 				var mp_fl := get_viewport().get_mouse_position()
@@ -16665,7 +16693,7 @@ func _sync_peek_ui_visibility() -> void:
 		if stack_action_bar:
 			stack_action_bar.visible = (not staged_card_indices.is_empty()) and is_player_turn and not busy_animating
 		if quick_action_bar:
-			quick_action_bar.visible = staged_card_indices.is_empty() and is_player_turn and not busy_animating and not _is_legacy_tutorial_intro_lock() and not (tutorial_mode and not _is_interactive_lesson() and tutorial_step >= 8)
+			quick_action_bar.visible = false # P7 HUD cleanup: bottom-center stays empty; hotkeys stay active
 		if is_instance_valid(quick_peek_btn):
 			quick_peek_btn.visible = not _is_interactive_lesson()
 	_fit_bottom_right_drawer_height()
@@ -21512,7 +21540,7 @@ func _refresh_table_labels() -> void:
 		else:
 			stack_action_bar.visible = false
 			if quick_action_bar:
-				quick_action_bar.visible = is_player_turn and not busy_animating and not _is_hand_tucked() and not _is_legacy_tutorial_intro_lock() and not (tutorial_mode and not _is_interactive_lesson() and tutorial_step >= 8)
+				quick_action_bar.visible = false # P7 HUD cleanup: bottom-center stays empty; hotkeys stay active
 			if is_instance_valid(quick_peek_btn):
 				quick_peek_btn.visible = not _is_interactive_lesson()
 	if is_instance_valid(quick_action_bar):
