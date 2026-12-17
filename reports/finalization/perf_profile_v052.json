@@ -1,102 +1,102 @@
 [
 	{
-		"avg_ms": 5.55,
-		"draw_calls": 54,
-		"fps": 34.0,
-		"load_ms": 33.7,
-		"p50_ms": 5.56,
-		"p95_ms": 5.65,
+		"avg_ms": 16.66,
+		"draw_calls": 129,
+		"fps": 4.0,
+		"load_ms": 13.4,
+		"p50_ms": 16.7,
+		"p95_ms": 16.75,
 		"scene": "MainMenu",
-		"vram_mb": 343.9
+		"vram_mb": 218.9
 	},
 	{
-		"avg_ms": 5.45,
-		"draw_calls": 1471,
-		"fps": 34.0,
-		"load_ms": 198.0,
-		"p50_ms": 5.55,
-		"p95_ms": 6.57,
+		"avg_ms": 16.66,
+		"draw_calls": 945,
+		"fps": 12.0,
+		"load_ms": 1031.8,
+		"p50_ms": 16.69,
+		"p95_ms": 16.71,
 		"scene": "OptionsModal",
-		"vram_mb": 383.0
+		"vram_mb": 242.1
 	},
 	{
-		"avg_ms": 5.69,
-		"draw_calls": 246,
-		"fps": 83.0,
-		"load_ms": 355.0,
-		"p50_ms": 5.56,
-		"p95_ms": 5.71,
+		"avg_ms": 19.33,
+		"draw_calls": 366,
+		"fps": 25.0,
+		"load_ms": 2155.0,
+		"p50_ms": 16.7,
+		"p95_ms": 27.21,
 		"scene": "GlobalAtlas",
-		"vram_mb": 446.5
+		"vram_mb": 541.7
 	},
 	{
-		"avg_ms": 5.55,
-		"draw_calls": 390,
-		"fps": 83.0,
-		"load_ms": 317.7,
-		"p50_ms": 5.56,
-		"p95_ms": 5.67,
+		"avg_ms": 16.66,
+		"draw_calls": 229,
+		"fps": 15.0,
+		"load_ms": 3049.4,
+		"p50_ms": 16.67,
+		"p95_ms": 16.72,
 		"scene": "Region_antika",
-		"vram_mb": 516.9
+		"vram_mb": 605.7
 	},
 	{
-		"avg_ms": 5.55,
-		"draw_calls": 472,
-		"fps": 83.0,
-		"load_ms": 216.9,
-		"p50_ms": 5.55,
-		"p95_ms": 5.66,
-		"scene": "Region_rim",
-		"vram_mb": 533.1
-	},
-	{
-		"avg_ms": 5.55,
-		"draw_calls": 352,
-		"fps": 85.0,
-		"load_ms": 233.7,
-		"p50_ms": 5.54,
-		"p95_ms": 5.66,
-		"scene": "Region_stredovek",
-		"vram_mb": 551.8
-	},
-	{
-		"avg_ms": 5.55,
+		"avg_ms": 16.66,
 		"draw_calls": 198,
-		"fps": 85.0,
-		"load_ms": 122.4,
-		"p50_ms": 5.57,
-		"p95_ms": 5.66,
+		"fps": 17.0,
+		"load_ms": 741.5,
+		"p50_ms": 16.69,
+		"p95_ms": 16.72,
+		"scene": "Region_rim",
+		"vram_mb": 641.3
+	},
+	{
+		"avg_ms": 16.66,
+		"draw_calls": 164,
+		"fps": 8.0,
+		"load_ms": 1474.9,
+		"p50_ms": 16.63,
+		"p95_ms": 16.72,
+		"scene": "Region_stredovek",
+		"vram_mb": 664.2
+	},
+	{
+		"avg_ms": 16.66,
+		"draw_calls": 208,
+		"fps": 32.0,
+		"load_ms": 637.1,
+		"p50_ms": 16.63,
+		"p95_ms": 16.72,
 		"scene": "Region_objavy",
-		"vram_mb": 554.8
+		"vram_mb": 678.6
 	},
 	{
-		"avg_ms": 5.55,
-		"draw_calls": 287,
-		"fps": 89.0,
-		"load_ms": 166.9,
-		"p50_ms": 5.56,
-		"p95_ms": 5.63,
+		"avg_ms": 16.66,
+		"draw_calls": 158,
+		"fps": 40.0,
+		"load_ms": 367.1,
+		"p50_ms": 16.7,
+		"p95_ms": 16.72,
 		"scene": "Region_prohibicia",
-		"vram_mb": 569.8
+		"vram_mb": 686.0
 	},
 	{
-		"avg_ms": 6.06,
-		"draw_calls": 791,
-		"fps": 31.0,
-		"load_ms": 857.2,
-		"p50_ms": 5.97,
-		"p95_ms": 7.29,
+		"avg_ms": 17.54,
+		"draw_calls": 767,
+		"fps": 8.0,
+		"load_ms": 5540.7,
+		"p50_ms": 16.77,
+		"p95_ms": 27.92,
 		"scene": "BattleActive",
-		"vram_mb": 848.2
+		"vram_mb": 883.8
 	},
 	{
-		"avg_ms": 5.52,
-		"draw_calls": 772,
-		"fps": 63.0,
-		"load_ms": 73.6,
-		"p50_ms": 5.53,
-		"p95_ms": 5.96,
+		"avg_ms": 16.66,
+		"draw_calls": 934,
+		"fps": 58.0,
+		"load_ms": 50.1,
+		"p50_ms": 16.56,
+		"p95_ms": 16.85,
 		"scene": "TutorialColdEntry",
-		"vram_mb": 838.5
+		"vram_mb": 873.8
 	}
 ]

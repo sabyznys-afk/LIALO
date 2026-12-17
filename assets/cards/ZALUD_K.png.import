@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxbj71qso5fis"
-path="res://.godot/imported/ZALUD_K.png-e226902909d1c0cbec67ba79e894c730.ctex"
+path.s3tc="res://.godot/imported/ZALUD_K.png-e226902909d1c0cbec67ba79e894c730.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cards/ZALUD_K.png"
-dest_files=["res://.godot/imported/ZALUD_K.png-e226902909d1c0cbec67ba79e894c730.ctex"]
+dest_files=["res://.godot/imported/ZALUD_K.png-e226902909d1c0cbec67ba79e894c730.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

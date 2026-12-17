@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rmkq5n06hivt"
-path="res://.godot/imported/impact_sigil_sheet.png-e122a399b18330861701cc5d35d97250.ctex"
+path.s3tc="res://.godot/imported/impact_sigil_sheet.png-e122a399b18330861701cc5d35d97250.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vfx/sword_card/impact_sigil_sheet.png"
-dest_files=["res://.godot/imported/impact_sigil_sheet.png-e122a399b18330861701cc5d35d97250.ctex"]
+dest_files=["res://.godot/imported/impact_sigil_sheet.png-e122a399b18330861701cc5d35d97250.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

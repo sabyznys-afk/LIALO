@@ -202,8 +202,11 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 func close_region() -> void:
 	if is_instance_valid(_hud) and is_instance_valid(_hud._contracts_drawer):
 		_hud._contracts_drawer.visible = false
-	if is_instance_valid(_env_diorama) and _env_diorama.has_method("set_active_viewport"):
-		_env_diorama.call("set_active_viewport", false)
+	if is_instance_valid(_env_diorama):
+		if _env_diorama.has_method("set_active_viewport"):
+			_env_diorama.call("set_active_viewport", false)
+		if _env_diorama.has_method("release_era_cache"):
+			_env_diorama.call("release_era_cache")
 	if is_instance_valid(_map_tex_rect):
 		_map_tex_rect.texture = null
 	Toon.clear_era_textures("")

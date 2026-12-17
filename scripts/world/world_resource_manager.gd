@@ -12,7 +12,7 @@ const TIER_2_ACTIVE_REGION := 2  ## Active region terrain texture, era GLB kits,
 const TIER_3_ENCOUNTER := 3      ## Specific encounter 2.5D/3D characters, battle props
 const TIER_4_LRU_WARM := 4       ## Recently visited region assets kept warm until budget ceiling
 
-const DEFAULT_MEMORY_BUDGET_MB := 384.0
+const DEFAULT_MEMORY_BUDGET_MB := 224.0
 const DEFAULT_LOAD_TIMEOUT_SEC := 18.0
 const MIN_ASSET_BYTES := 65536
 

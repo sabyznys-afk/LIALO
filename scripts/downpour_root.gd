@@ -1782,7 +1782,9 @@ func _switch_to(next_state: ScreenState) -> void:
 	var prev_state := current_screen
 	current_screen = next_state
 	if prev_state != next_state:
-		Toon.trim_texture_cache(96)
+		Toon.trim_texture_cache(64)
+		if prev_state == ScreenState.WORLD_3D and next_state == ScreenState.MATCH_3D:
+			ResourceStreamer.on_region_closed()
 	splash_control.visible = (next_state == ScreenState.SPLASH)
 	if next_state == ScreenState.SPLASH and is_instance_valid(splash_control):
 		splash_control.move_to_front()
@@ -9442,6 +9444,7 @@ func _apply_shadow_quality_all(sq: int) -> void:
 	var q := clampi(sq, 0, 2)
 	var sh_on := (q > 0)
 	var soft := (q == 1)
+	RenderingServer.directional_shadow_atlas_set_size(1024 if q <= 1 else 2048, true)
 	if is_instance_valid(world_sun_light):
 		world_sun_light.shadow_enabled = sh_on
 		world_sun_light.shadow_blur = 2.1 if soft else 1.2

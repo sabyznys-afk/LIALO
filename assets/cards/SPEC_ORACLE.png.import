@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d07phodc02my"
-path="res://.godot/imported/SPEC_ORACLE.png-119c50d42809e40cdad133563596f2f5.ctex"
+path.s3tc="res://.godot/imported/SPEC_ORACLE.png-119c50d42809e40cdad133563596f2f5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cards/SPEC_ORACLE.png"
-dest_files=["res://.godot/imported/SPEC_ORACLE.png-119c50d42809e40cdad133563596f2f5.ctex"]
+dest_files=["res://.godot/imported/SPEC_ORACLE.png-119c50d42809e40cdad133563596f2f5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

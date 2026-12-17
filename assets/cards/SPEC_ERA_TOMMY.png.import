@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3wh0sbj5m2sd"
-path="res://.godot/imported/SPEC_ERA_TOMMY.png-46a7f32c206b81e31b706d6518a561d2.ctex"
+path.s3tc="res://.godot/imported/SPEC_ERA_TOMMY.png-46a7f32c206b81e31b706d6518a561d2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cards/SPEC_ERA_TOMMY.png"
-dest_files=["res://.godot/imported/SPEC_ERA_TOMMY.png-46a7f32c206b81e31b706d6518a561d2.ctex"]
+dest_files=["res://.godot/imported/SPEC_ERA_TOMMY.png-46a7f32c206b81e31b706d6518a561d2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmgu20uxe4ciy"
-path="res://.godot/imported/egypt_sandstone_frieze_albedo.png-756c48461b750f9d159d10bdc62e2b53.ctex"
+path.s3tc="res://.godot/imported/egypt_sandstone_frieze_albedo.png-756c48461b750f9d159d10bdc62e2b53.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/regional_env/egypt_sandstone_frieze_albedo.png"
-dest_files=["res://.godot/imported/egypt_sandstone_frieze_albedo.png-756c48461b750f9d159d10bdc62e2b53.ctex"]
+dest_files=["res://.godot/imported/egypt_sandstone_frieze_albedo.png-756c48461b750f9d159d10bdc62e2b53.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

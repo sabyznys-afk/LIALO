@@ -236,7 +236,7 @@ func _build_viewport() -> void:
 	_viewport.transparent_bg = false
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_viewport.physics_object_picking = false
 	add_child(_viewport)
 
@@ -545,10 +545,28 @@ func _spawn_kit(kit_key: String, pos: Vector3, rot_y: float, sc: Vector3, parent
 	return inst
 
 
+func release_era_cache() -> void:
+	for k in _glb_template_cache.keys():
+		var nd = _glb_template_cache[k]
+		if is_instance_valid(nd):
+			nd.queue_free()
+	_glb_template_cache.clear()
+	_current_era_id = ""
+	if is_instance_valid(_era_root):
+		_era_root.queue_free()
+		_era_root = null
+
+
 func set_era(era_id: String, encounters: Array = []) -> void:
 	var enc_sig := "%s|%d" % [era_id, encounters.size()]
 	if _current_era_id == enc_sig and is_instance_valid(_era_root):
 		return
+	if _active_era != "" and _active_era != era_id:
+		for k in _glb_template_cache.keys():
+			var nd = _glb_template_cache[k]
+			if is_instance_valid(nd):
+				nd.queue_free()
+		_glb_template_cache.clear()
 	_current_era_id = enc_sig
 	_active_era = era_id
 	_egypt_metrics.clear()

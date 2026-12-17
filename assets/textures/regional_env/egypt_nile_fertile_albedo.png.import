@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cehd6e1uolynm"
-path="res://.godot/imported/egypt_nile_fertile_albedo.png-864b403303ef29452333576fea6956f9.ctex"
+path.s3tc="res://.godot/imported/egypt_nile_fertile_albedo.png-864b403303ef29452333576fea6956f9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/regional_env/egypt_nile_fertile_albedo.png"
-dest_files=["res://.godot/imported/egypt_nile_fertile_albedo.png-864b403303ef29452333576fea6956f9.ctex"]
+dest_files=["res://.godot/imported/egypt_nile_fertile_albedo.png-864b403303ef29452333576fea6956f9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

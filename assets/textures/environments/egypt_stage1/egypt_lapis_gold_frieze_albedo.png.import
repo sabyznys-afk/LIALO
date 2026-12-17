@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dro05c653ubjg"
-path="res://.godot/imported/egypt_lapis_gold_frieze_albedo.png-67dbcc615d27dc0039bf13bb8b90a2f0.ctex"
+path.s3tc="res://.godot/imported/egypt_lapis_gold_frieze_albedo.png-67dbcc615d27dc0039bf13bb8b90a2f0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png"
-dest_files=["res://.godot/imported/egypt_lapis_gold_frieze_albedo.png-67dbcc615d27dc0039bf13bb8b90a2f0.ctex"]
+dest_files=["res://.godot/imported/egypt_lapis_gold_frieze_albedo.png-67dbcc615d27dc0039bf13bb8b90a2f0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

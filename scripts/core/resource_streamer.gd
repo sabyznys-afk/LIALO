@@ -17,6 +17,11 @@ static func on_comic_finished() -> int:
 
 static func on_region_closed() -> int:
 	var freed := Toon.evict_textures_by_prefix("res://assets/maps/region_")
+	freed += Toon.evict_textures_by_prefix("res://assets/maps/terrain_")
+	freed += Toon.evict_textures_by_prefix("res://assets/textures/regional_env/")
+	freed += Toon.evict_textures_by_prefix("res://assets/textures/environments/")
+	freed += Toon.clear_era_textures("")
+	freed += WorldResMgr.shared().release_tier(WorldResMgr.TIER_2_ACTIVE_REGION)
 	freed += WorldResMgr.shared().evict_lru_to_budget()
 	return freed
 
@@ -29,6 +34,7 @@ static func on_battle_exited(active_era_id: String = "") -> int:
 			if active_era_id == "" or not k.begins_with(era_pfx):
 				freed += Toon.evict_texture(k)
 	WorldResMgr.shared().release_tier(WorldResMgr.TIER_3_ENCOUNTER)
+	freed += Toon.trim_texture_cache(64)
 	return freed
 
 static func capture_memory_snapshot() -> Dictionary:

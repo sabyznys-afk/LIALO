@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hjp2y2f6ywhe"
-path="res://.godot/imported/GULA_8.png-6b3d0b92fe3b83094b6a0d8fcc27a83b.ctex"
+path.s3tc="res://.godot/imported/GULA_8.png-6b3d0b92fe3b83094b6a0d8fcc27a83b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cards/GULA_8.png"
-dest_files=["res://.godot/imported/GULA_8.png-6b3d0b92fe3b83094b6a0d8fcc27a83b.ctex"]
+dest_files=["res://.godot/imported/GULA_8.png-6b3d0b92fe3b83094b6a0d8fcc27a83b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

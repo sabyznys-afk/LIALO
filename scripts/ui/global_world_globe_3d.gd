@@ -228,7 +228,7 @@ func _build_3d_globe() -> void:
 	_viewport = SubViewport.new()
 	_viewport.name = "GlobeSubViewport"
 	_viewport.own_world_3d = true
-	_viewport.msaa_3d = SubViewport.MSAA_2X
+	_viewport.msaa_3d = SubViewport.MSAA_DISABLED
 	_viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_8X
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -1471,6 +1471,8 @@ func _sync_hover_dossier_visibility() -> void:
 func apply_shadow_quality(sq: int) -> void:
 	if is_instance_valid(_sun_light):
 		_sun_light.shadow_enabled = (sq >= 1)
+	if is_instance_valid(_viewport):
+		_viewport.msaa_3d = SubViewport.MSAA_2X if sq >= 2 else SubViewport.MSAA_DISABLED
 
 
 func _refresh_labels() -> void:

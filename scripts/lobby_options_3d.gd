@@ -180,6 +180,8 @@ func open_3d() -> void:
 	_is_open_state = true
 	_reset_confirm_pending = false
 	visible = true
+	if is_instance_valid(_vp_container):
+		_vp_container.stretch = true
 	if is_instance_valid(_vp):
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _fade_tw and _fade_tw.is_valid():
@@ -219,8 +221,11 @@ func close_3d() -> void:
 	_fade_tw.tween_property(self, "modulate:a", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_fade_tw.tween_callback(func():
 		visible = false
+		if is_instance_valid(_vp_container):
+			_vp_container.stretch = false
 		if is_instance_valid(_vp):
 			_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			_vp.size = Vector2i(2, 2)
 	)
 
 
@@ -266,11 +271,17 @@ func _load_glb(res_path: String) -> Node3D:
 	return null
 
 
+var _shared_outline_mats: Dictionary = {}
+
 func _attach_subtle_outline(node: Node, thickness: float = 0.004) -> void:
-	var out_mat := ShaderMaterial.new()
-	out_mat.shader = OUTLINE_SHADER
-	out_mat.set_shader_parameter("thickness", thickness)
-	out_mat.set_shader_parameter("outline_color", Color(0.04, 0.028, 0.02, 1.0))
+	var q_key: int = roundi(thickness * 10000.0)
+	var out_mat: ShaderMaterial = _shared_outline_mats.get(q_key, null) as ShaderMaterial
+	if out_mat == null:
+		out_mat = ShaderMaterial.new()
+		out_mat.shader = OUTLINE_SHADER
+		out_mat.set_shader_parameter("thickness", thickness)
+		out_mat.set_shader_parameter("outline_color", Color(0.04, 0.028, 0.02, 1.0))
+		_shared_outline_mats[q_key] = out_mat
 	var stack: Array[Node] = [node]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
@@ -347,10 +358,7 @@ func _build_3d_study_scene() -> void:
 	_candle_light.light_color = Color(1.0, 0.68, 0.28)
 	_candle_light.light_energy = 2.6
 	_candle_light.omni_range = 3.6
-	_candle_light.shadow_enabled = true
-	_candle_light.shadow_bias = 0.012
-	_candle_light.shadow_normal_bias = 0.06
-	_candle_light.shadow_blur = 1.35
+	_candle_light.shadow_enabled = false
 	_vp.add_child(_candle_light)
 
 	_key_spot = SpotLight3D.new()
@@ -1331,13 +1339,13 @@ func apply_shadow_quality(sq: int) -> void:
 	var blur_v := 2.2 if q == 1 else 1.35
 	var op_v := 0.76 if q == 1 else 0.90
 	if is_instance_valid(_candle_light):
-		_candle_light.shadow_enabled = sh_on
-		_candle_light.shadow_blur = blur_v
-		_candle_light.shadow_opacity = op_v
+		_candle_light.shadow_enabled = false
 	if is_instance_valid(_key_spot):
 		_key_spot.shadow_enabled = sh_on
 		_key_spot.shadow_blur = blur_v
 		_key_spot.shadow_opacity = op_v
+	if is_instance_valid(_vp):
+		_vp.msaa_3d = Viewport.MSAA_2X if q >= 2 else Viewport.MSAA_DISABLED
 
 
 func _open_key_remap_modal() -> void:

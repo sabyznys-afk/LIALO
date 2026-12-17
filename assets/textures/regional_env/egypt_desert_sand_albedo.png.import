@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pm3w620elpp7"
-path="res://.godot/imported/egypt_desert_sand_albedo.png-f0cc1722e5b617514fe0240d67ad2709.ctex"
+path.s3tc="res://.godot/imported/egypt_desert_sand_albedo.png-f0cc1722e5b617514fe0240d67ad2709.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/regional_env/egypt_desert_sand_albedo.png"
-dest_files=["res://.godot/imported/egypt_desert_sand_albedo.png-f0cc1722e5b617514fe0240d67ad2709.ctex"]
+dest_files=["res://.godot/imported/egypt_desert_sand_albedo.png-f0cc1722e5b617514fe0240d67ad2709.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

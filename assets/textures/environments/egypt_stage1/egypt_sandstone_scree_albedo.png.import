@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cv7v4f5bhd8nw"
-path="res://.godot/imported/egypt_sandstone_scree_albedo.png-60f59e2722e3d3e9575b24c040d680f8.ctex"
+path.s3tc="res://.godot/imported/egypt_sandstone_scree_albedo.png-60f59e2722e3d3e9575b24c040d680f8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/environments/egypt_stage1/egypt_sandstone_scree_albedo.png"
-dest_files=["res://.godot/imported/egypt_sandstone_scree_albedo.png-60f59e2722e3d3e9575b24c040d680f8.ctex"]
+dest_files=["res://.godot/imported/egypt_sandstone_scree_albedo.png-60f59e2722e3d3e9575b24c040d680f8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

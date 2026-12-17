@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx54s1aas45ep"
-path="res://.godot/imported/rome_tuscan_grass_albedo.png-0260a8877eed39374350e54e405bc9be.ctex"
+path.s3tc="res://.godot/imported/rome_tuscan_grass_albedo.png-0260a8877eed39374350e54e405bc9be.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"
-dest_files=["res://.godot/imported/rome_tuscan_grass_albedo.png-0260a8877eed39374350e54e405bc9be.ctex"]
+dest_files=["res://.godot/imported/rome_tuscan_grass_albedo.png-0260a8877eed39374350e54e405bc9be.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
