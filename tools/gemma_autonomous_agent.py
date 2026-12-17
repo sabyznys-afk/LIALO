@@ -161,7 +161,7 @@ def tool_generate_wan_video(
         "--steps",
         str(steps),
     ]
-    res = subprocess.run(cmd, cwd=str(REPO_ROOT), text=True, timeout=1200)
+    res = subprocess.run(cmd, cwd=str(REPO_ROOT), text=True, timeout=3600)
     if res.returncode != 0:
         return f"ERROR ({res.returncode})"
     return f"WAN22_VIDEO_SAVED: {out_path}"

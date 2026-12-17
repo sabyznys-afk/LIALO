@@ -100,6 +100,11 @@ def _encode_wan_prompts_two_stage(prompt: str, negative_prompt: str, max_seq_len
 
     t0 = time.time()
     _unload_ollama_models()
+    # Sequential read warms Windows file cache so HDD random seeks don't stall 242-tensor loading
+    for sf in sorted((WAN_MODEL_DIR / "text_encoder").glob("*.safetensors")):
+        with sf.open("rb") as fh:
+            while fh.read(64 * 1024 * 1024):
+                pass
     tokenizer = AutoTokenizer.from_pretrained(str(WAN_MODEL_DIR / "tokenizer"))
     use_gpu_4bit = torch.cuda.is_available()
     if use_gpu_4bit:
@@ -167,7 +172,12 @@ def _load_wan_pipeline(is_i2v: bool):
         torch_dtype=torch.bfloat16,
         low_cpu_mem_usage=True,
     )
-    pipe.enable_model_cpu_offload()
+    if torch.cuda.is_available():
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+        if vram_gb >= 7.0 and not is_i2v:
+            pipe.to("cuda:0")
+        else:
+            pipe.enable_model_cpu_offload()
     if hasattr(pipe, "vae"):
         if hasattr(pipe.vae, "enable_tiling"):
             pipe.vae.enable_tiling()
@@ -187,11 +197,15 @@ def cmd_wan(
     guidance: float,
     fps: int,
 ) -> int:
+    import torch
     from diffusers.utils import export_to_video, load_image
 
     neg = "blurry, distorted, low quality, artifacts, watermark, text"
     pos_embeds, neg_embeds = _encode_wan_prompts_two_stage(prompt, neg)
     pipe = _load_wan_pipeline(is_i2v=bool(image_path))
+    if torch.cuda.is_available():
+        pos_embeds = pos_embeds.to("cuda:0")
+        neg_embeds = neg_embeds.to("cuda:0")
     def _on_step(_pipe, step_idx, _t, cb_kwargs):
         print(f"  [Wan 2.2] Step {step_idx + 1}/{steps} done", flush=True)
         return cb_kwargs
