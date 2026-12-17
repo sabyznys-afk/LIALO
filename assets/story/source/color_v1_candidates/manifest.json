@@ -1,0 +1,159 @@
+{
+  "style_reference": "p7_color_experiment (Candidate 3 muted historical watercolor + restrained ink)",
+  "model": "Nano Banana 3 (Unlimited ON, 0 credits, 2K, 16:9, PNG, Batch size=1)",
+  "canonical_protagonist": "Prehistoric human from Mammoth Steppe (~15,000 BC) affected by 2027 temporal particle — NOT a modern traveler from 2027.",
+  "card_game_rule": "Real historical card games against ordinary human opponents (zero supernatural powers or magical beams).",
+  "retired_anchors_excluded": [
+    "gold_02_elder_bone_carver.png",
+    "gold_03_ramesses_bw.png",
+    "gold_04_caesar_bw.png"
+  ],
+  "batches": {
+    "revisions_a": [
+      {
+        "id": "g2_facility_2027_v2",
+        "url": "https://app-uploads.krea.ai/public/dd29feee-0622-4499-b088-2a3fcb138262-acf9242be7168eea40f431fc08c21ccb-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      },
+      {
+        "id": "g3_time_machine_v2",
+        "url": "https://app-uploads.krea.ai/public/4ea58f28-e84b-4c51-8adc-a8615ec5c72c-c8bac32a30208d314e6dc11ad58d427c-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      },
+      {
+        "id": "g4_machine_failure_v2",
+        "url": "https://app-uploads.krea.ai/public/a75f7094-bd44-4d5f-ba29-0efb7dcb867f-7fc7ab73b7db3beb791c05a8a0626f6f-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "g3_time_machine_v2"
+        ]
+      },
+      {
+        "id": "g5_global_scatter_v2",
+        "url": "https://app-uploads.krea.ai/public/6c798adf-8545-4ae3-9b46-fbc7b479cb97-1cd7ca32b113fe467616009bfa476b4d-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      },
+      {
+        "id": "p7_victory_handoff_v2",
+        "url": "https://app-uploads.krea.ai/public/e8ebf667-94e4-43dd-b403-5c8379708c08-0b14dd534d06dec0d1884447e6c951fe-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      }
+    ],
+    "egypt": [
+      {
+        "id": "e1_karnak_scale",
+        "url": "https://app-uploads.krea.ai/public/aa15436c-9939-4a57-a02d-ad8a1620077b-2eb3c6109fc69e424428961d7bc3d1e4-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      },
+      {
+        "id": "e2_ramesses_and_people",
+        "url": "https://app-uploads.krea.ai/public/ab6ee6d0-7f0e-4ecd-9474-7dcde8922426-545f5520fc0397f2031bb5426ee80250-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "egypt_char_sheet_v2"
+        ]
+      },
+      {
+        "id": "e3_solar_scribes_archive",
+        "url": "https://app-uploads.krea.ai/public/1d73528a-fcd2-4b0a-b081-1d84135beba6-180a7e47193aadb2d2d7b39d58d6570e-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "egypt_char_sheet_v2"
+        ]
+      },
+      {
+        "id": "e4_ramesses_intimidating",
+        "url": "https://app-uploads.krea.ai/public/808fd7b4-3e04-490f-ae80-d1070f4d3d2c-c4387c97a2df473c626e2bd3cc3bd418-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "egypt_char_sheet_v2"
+        ]
+      },
+      {
+        "id": "e5_card_table_pharaoh",
+        "url": "https://app-uploads.krea.ai/public/c3cc1808-f003-4e9e-b340-e4f62366515f-a8768ce0296fdf2f838131dc3f973379-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "egypt_char_sheet_v2",
+          "traveler_sheet_v2"
+        ]
+      },
+      {
+        "id": "e6_egypt_seal_handoff",
+        "url": "https://app-uploads.krea.ai/public/cb0893f9-0e7e-4610-a9d4-73797ce6161c-78a54334bf669258d259e6e99f7344d7-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "egypt_char_sheet_v2",
+          "COMIC_ERA1_INTRO_p5"
+        ]
+      }
+    ],
+    "rome": [
+      {
+        "id": "r0_caesar_sheet_v2",
+        "url": "https://app-uploads.krea.ai/public/9891df15-31eb-4bb1-b757-5d49ffbec238-3196158cf46244a0a01d4cf6fe90c411-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      },
+      {
+        "id": "r1_rome_panorama",
+        "url": "https://app-uploads.krea.ai/public/1ded6f12-7ab8-4cb7-9c7d-a3dbda2293cf-9ef5cf5fbc53a3ae7ecc9ce98b2f5eb6-image.png",
+        "refs": [
+          "p7_color_experiment"
+        ]
+      },
+      {
+        "id": "r2_senate_tension",
+        "url": "https://app-uploads.krea.ai/public/b17aa517-173e-4dd4-8129-43db6c107aa1-1175d1cca90243a5ee22c71655628d06-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "r0_caesar_sheet_v2"
+        ]
+      },
+      {
+        "id": "r3_caesar_intimidating",
+        "url": "https://app-uploads.krea.ai/public/56149079-ea02-4b2c-afd8-6b7a9cedfb36-2931a290f4763fcb97e4b659d3db8039-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "r0_caesar_sheet_v2"
+        ]
+      },
+      {
+        "id": "r4_iron_laurel_discovery",
+        "url": "https://app-uploads.krea.ai/public/895d2fc4-e806-4877-b8c0-c9dfd9a31864-29b288f0b687adf0c62a4436dd4c6286-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "traveler_sheet_v2"
+        ]
+      },
+      {
+        "id": "r5_caesar_card_table",
+        "url": "https://app-uploads.krea.ai/public/1234b441-b9e3-4c9c-85ba-f7a35d43026b-7155d3aae54446da7dc472efae0c8d3a-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "traveler_sheet_v2",
+          "r0_caesar_sheet_v2"
+        ]
+      },
+      {
+        "id": "r6_rome_ending_road",
+        "url": "https://app-uploads.krea.ai/public/36277daf-8a9f-41ee-b4f6-f6901d42fc43-971c08f826e7450f8cc1735fcf0b97c7-image.png",
+        "refs": [
+          "p7_color_experiment",
+          "traveler_sheet_v2"
+        ]
+      }
+    ]
+  }
+}
