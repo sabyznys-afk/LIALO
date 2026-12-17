@@ -31,7 +31,7 @@ Tento TODO list zachycuje konkrétní vizuální chyby z živého hraní (stav p
 
 ## 2. Další otevřené položky z předchozí iterace
 
-- [ ] **Power karty — odstranit zbytky krémových okrajů u starších karet:** doladit `tools/composite_power_card_art.py` pro zbývajících ~7 karet (`SPEC_CHRONOS`, `SPEC_JESTER`, `SPEC_MAGNET`, `SPEC_CROWN`, `SPEC_MIDAS`, `SPEC_ERA_RA`, `SPEC_ERA_TOMMY`), kde uzavřené vnitřní tahy bránily záplavovému vyplnění pozadí, a přegenerovat jejich `assets/cards/SPEC_*.png`.
+- [x] **Power karty — odstranit zbytky krémových okrajů u starších karet:** doladit `tools/composite_power_card_art.py` pro zbývajících ~7 karet (`SPEC_CHRONOS`, `SPEC_JESTER`, `SPEC_MAGNET`, `SPEC_CROWN`, `SPEC_MIDAS`, `SPEC_ERA_RA`, `SPEC_ERA_TOMMY`), kde teplé podbarvení `GULA` blokovalo vyříznutí vnitřního okna, a přegenerovat všechny `assets/cards/SPEC_*.png`.
 - [ ] **Kontextové animované intro před bitvou:** vytvořit animovanou vizitku/medailon s krátkou animací představující nepřítele a střet před duelem místo pravého informačního panelu.
 - [ ] **Rozšíření standardu na další kampaně (až po finálním schválení Egypta):** adaptovat ověřené terénní materiály, vegetaci a obvodové hory na Řím, Středověké Čechy, Věk zámořských objevů a Chicago 1929.
 - [ ] **Finální Windows Desktop `.exe` export a herní průchod** po uzavření výše uvedených úprav.

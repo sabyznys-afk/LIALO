@@ -72,6 +72,22 @@ def _load_master_v2_tinted(suit_id: str) -> Image.Image:
     mx, my = int(im.width * 0.026), int(im.height * 0.024)
     im = im.crop((mx, my, im.width - mx, im.height - my)).resize((WORK_W, WORK_H), Image.LANCZOS)
 
+    # Punch transparent central art window BEFORE suit tinting so warm GULA tint never blocks the flood-fill
+    px = im.load()
+    visited = bytearray(WORK_W * WORK_H)
+    q: deque[tuple[int, int]] = deque([(540, 760)])
+    visited[760 * WORK_W + 540] = 1
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 185 <= nx < WORK_W - 185 and 230 <= ny < 1360:
+                idx = ny * WORK_W + nx
+                if not visited[idx]:
+                    pr, pg, pb = px[nx, ny][:3]
+                    if pr > 152 and pg > 136 and pb > 110 and (pr - pb) < 76:
+                        visited[idx] = 1
+                        q.append((nx, ny))
+
     arr = np.asarray(im, dtype=np.float32)
     rgb = arr[:, :, :3]
     r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
@@ -91,22 +107,6 @@ def _load_master_v2_tinted(suit_id: str) -> Image.Image:
     )
     arr[:, :, :3] = np.clip(tinted_rgb, 0.0, 255.0)
     out = Image.fromarray(arr.astype(np.uint8), mode="RGBA")
-
-    # Punch transparent central art window starting from (540, 760) inside inner gold filigree border
-    px = out.load()
-    visited = bytearray(WORK_W * WORK_H)
-    q: deque[tuple[int, int]] = deque([(540, 760)])
-    visited[760 * WORK_W + 540] = 1
-    while q:
-        x, y = q.popleft()
-        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
-            if 185 <= nx < WORK_W - 185 and 230 <= ny < 1360:
-                idx = ny * WORK_W + nx
-                if not visited[idx]:
-                    pr, pg, pb = px[nx, ny][:3]
-                    if pr > 152 and pg > 136 and pb > 110 and (pr - pb) < 76:
-                        visited[idx] = 1
-                        q.append((nx, ny))
 
     frame_alpha = Image.new("L", (WORK_W, WORK_H), 255)
     apx = frame_alpha.load()
@@ -175,7 +175,7 @@ def _prepare_atmospheric_art(
     raw = Image.open(art_path).convert("RGBA")
     if from_backup_orig:
         rw, rh = raw.size
-        crop_box = (round(rw * 0.136), round(rh * 0.188), round(rw * 0.864), round(rh * 0.648))
+        crop_box = (round(rw * 0.175), round(rh * 0.220), round(rw * 0.825), round(rh * 0.615))
         art = raw.crop(crop_box)
         art = art.resize((ww, wh), Image.Resampling.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.1, percent=65, threshold=2))
     else:
@@ -195,17 +195,19 @@ def _prepare_atmospheric_art(
     lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
     sat = (np.max(rgb, axis=2) - np.min(rgb, axis=2)) / 255.0
 
-    # Flood-fill outer parchment background from perimeter borders & inset ring so enclosed interior highlights stay opaque
-    bg_cand = (lum > 0.50) & (sat < 0.34)
+    # Flood-fill outer parchment background from perimeter + interior rim seeds, plus large enclosed parchment pockets
+    bg_cand = ((lum > 0.46) & (sat < 0.38)) if from_backup_orig else ((lum > 0.52) & (sat < 0.32))
     visited = np.zeros((wh, ww), dtype=np.uint8)
     q: deque[tuple[int, int]] = deque()
+    seed_rows = (0, 12, 28, 46, wh - 47, wh - 29, wh - 13, wh - 1)
+    seed_cols = (0, 12, 28, 46, ww - 47, ww - 29, ww - 13, ww - 1)
     for x in range(ww):
-        for y in (0, 18, wh - 19, wh - 1):
+        for y in seed_rows:
             if 0 <= y < wh and bg_cand[y, x] and not visited[y, x]:
                 visited[y, x] = 1
                 q.append((x, y))
     for y in range(wh):
-        for x in (0, 18, ww - 19, ww - 1):
+        for x in seed_cols:
             if 0 <= x < ww and bg_cand[y, x] and not visited[y, x]:
                 visited[y, x] = 1
                 q.append((x, y))
@@ -215,6 +217,27 @@ def _prepare_atmospheric_art(
             if 0 <= nx < ww and 0 <= ny < wh and not visited[ny, nx] and bg_cand[ny, nx]:
                 visited[ny, nx] = 1
                 q.append((nx, ny))
+
+    # Second pass: catch large enclosed cream-parchment pockets (e.g. between spokes/horns/arms) on legacy cards
+    if from_backup_orig:
+        pocket_cand = (lum > 0.64) & (sat < 0.24) & (visited == 0)
+        seen_p = np.zeros((wh, ww), dtype=np.uint8)
+        for sy in range(0, wh, 4):
+            for sx in range(0, ww, 4):
+                if pocket_cand[sy, sx] and not seen_p[sy, sx]:
+                    comp: list[tuple[int, int]] = []
+                    pq: deque[tuple[int, int]] = deque([(sx, sy)])
+                    seen_p[sy, sx] = 1
+                    while pq:
+                        px_i, py_i = pq.popleft()
+                        comp.append((px_i, py_i))
+                        for nx, ny in ((px_i - 1, py_i), (px_i + 1, py_i), (px_i, py_i - 1), (px_i, py_i + 1)):
+                            if 0 <= nx < ww and 0 <= ny < wh and not seen_p[ny, nx] and pocket_cand[ny, nx]:
+                                seen_p[ny, nx] = 1
+                                pq.append((nx, ny))
+                    if len(comp) >= 1600:
+                        for px_i, py_i in comp:
+                            visited[py_i, px_i] = 1
 
     fg_mask = Image.fromarray(np.where(visited > 0, 0, 255).astype(np.uint8), mode="L")
     fg_alpha = np.asarray(fg_mask.filter(ImageFilter.GaussianBlur(2.2)), dtype=np.float32) / 255.0
