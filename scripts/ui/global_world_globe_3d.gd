@@ -577,15 +577,19 @@ func _build_surface_beacons() -> void:
 	_world_root.add_child(_beacon_tips_mm)
 
 
+static func _is_era_unlocked_for_globe(prof: Dictionary, era_id: String) -> bool:
+	if not (era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
+		return false
+	return LialoCatalog.is_demo_era_unlocked(prof, era_id)
+
+
 func _sync_cloud_unlock_uniforms() -> void:
 	if _clouds_mat == null:
 		return
-	var dests: Dictionary = _network_state.get("destinations", {})
 	var unlocked_map: Dictionary = {}
 	for i in range(mini(5, _era_ids.size())):
 		var eid := _era_ids[i]
-		var dinfo: Dictionary = dests.get(eid, {})
-		var unlocked := bool(dinfo.get("unlocked", LialoCatalog.is_era_unlocked(_prof, eid)))
+		var unlocked := _is_era_unlocked_for_globe(_prof, eid)
 		unlocked_map[eid] = unlocked
 		var val := 1.0 if unlocked else 0.0
 		if _active_unlock_route_id != "":
@@ -937,7 +941,7 @@ func _build_hud() -> void:
 			_focus_era(cap_i, true, false)
 			var clicked_eid: String = _era_ids[cap_i]
 			var is_playable := bool(GeographicLocator.get_region_spec(clicked_eid).get("playable", true))
-			if is_playable and LialoCatalog.is_era_unlocked(_prof, clicked_eid):
+			if is_playable and _is_era_unlocked_for_globe(_prof, clicked_eid):
 				_try_enter_selected_era()
 		)
 		add_child(btn)
@@ -958,11 +962,11 @@ func _build_hud() -> void:
 	add_child(top_bar)
 
 	_lobby_btn = Button.new()
+	_lobby_btn.visible = false
 	_lobby_btn.custom_minimum_size = Vector2(78, 28)
 	LialoTheme.apply_button(_lobby_btn, LialoTheme.BORDER_BRONZE, true, 11, 5)
 	_lobby_btn.pressed.connect(func() -> void: back_to_lobby_requested.emit())
 	top_bar.add_child(_lobby_btn)
-	UiMotion.attach_hover_lift(_lobby_btn)
 
 	var title_box := PanelContainer.new()
 	title_box.visible = false
@@ -1262,7 +1266,7 @@ func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int
 		for i in range(_era_ids.size()):
 			var eid := _era_ids[i]
 			var is_playable := bool(GeographicLocator.get_region_spec(eid).get("playable", true))
-			if is_playable and LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
+			if is_playable and _is_era_unlocked_for_globe(_prof, eid) and not bool(ec.get(eid, false)):
 				_selected_idx = i
 				break
 	for i in range(_era_focus_blend.size()):
@@ -1307,7 +1311,7 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 		for i in range(_era_ids.size()):
 			var eid := _era_ids[i]
 			var is_playable := bool(GeographicLocator.get_region_spec(eid).get("playable", true))
-			if is_playable and LialoCatalog.is_era_unlocked(_prof, eid) and not bool(ec.get(eid, false)):
+			if is_playable and _is_era_unlocked_for_globe(_prof, eid) and not bool(ec.get(eid, false)):
 				_selected_idx = i
 				break
 
@@ -1578,7 +1582,7 @@ func _try_enter_selected_era() -> void:
 		return
 	var eid := _era_ids[_selected_idx]
 	var is_playable := bool(GeographicLocator.get_region_spec(eid).get("playable", true))
-	if not is_playable or not LialoCatalog.is_era_unlocked(_prof, eid):
+	if not is_playable or not _is_era_unlocked_for_globe(_prof, eid):
 		return
 	era_enter_requested.emit(eid)
 
@@ -2064,7 +2068,7 @@ func _draw_pins_canvas() -> void:
 		var dinfo: Dictionary = dests.get(eid, {})
 		var pt := _era_pin_screen[i]
 		var is_playable := bool(sp.get("playable", true))
-		var unlocked := bool(dinfo.get("unlocked", LialoCatalog.is_era_unlocked(_prof, eid)))
+		var unlocked := _is_era_unlocked_for_globe(_prof, eid)
 		var cleared := bool(ec.get(eid, false))
 		var visited := bool(dinfo.get("visited", false))
 		var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)

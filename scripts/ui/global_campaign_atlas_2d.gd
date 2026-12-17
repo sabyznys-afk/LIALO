@@ -237,10 +237,8 @@ func _build_ui() -> void:
 		btn.pressed.connect(func() -> void:
 			if _entering_era_id != "":
 				return
-			var was_sel := (_selected_idx == cap_i)
 			_focus_era(cap_i, true)
-			if was_sel:
-				_try_enter_selected_era()
+			_try_enter_selected_era()
 		)
 		add_child(btn)
 		_era_btns.append(btn)
@@ -248,24 +246,12 @@ func _build_ui() -> void:
 	# Clean minimalist map UI: compact circular Deck icon (upper-right), tiny back arrow (upper-left)
 	_lobby_btn = Button.new()
 	_lobby_btn.name = "AtlasBackBtn"
+	_lobby_btn.visible = false
 	_lobby_btn.text = "‹"
 	_lobby_btn.tooltip_text = "Lobby"
 	_lobby_btn.focus_mode = Control.FOCUS_NONE
-	_lobby_btn.anchor_left = 0.0; _lobby_btn.anchor_right = 0.0
-	_lobby_btn.anchor_top = 0.0; _lobby_btn.anchor_bottom = 0.0
-	_lobby_btn.offset_left = 14.0; _lobby_btn.offset_top = 14.0
-	_lobby_btn.offset_right = 52.0; _lobby_btn.offset_bottom = 52.0
-	var bk_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.86), LialoTheme.BORDER_BRONZE, 2, 19, 0, 0)
-	var bk_hv := bk_sb.duplicate() as StyleBoxFlat
-	bk_hv.bg_color = Color(0.16, 0.12, 0.08, 0.94)
-	bk_hv.border_color = LialoTheme.BORDER_GOLD
-	_lobby_btn.add_theme_stylebox_override("normal", bk_sb)
-	_lobby_btn.add_theme_stylebox_override("hover", bk_hv)
-	_lobby_btn.add_theme_stylebox_override("pressed", bk_hv)
-	_lobby_btn.add_theme_font_size_override("font_size", 22)
 	_lobby_btn.pressed.connect(func() -> void: back_to_lobby_requested.emit())
 	add_child(_lobby_btn)
-	UiMotion.attach_hover_lift(_lobby_btn)
 
 	# Keep hidden references intact so localization/refresh helpers stay null-safe
 	var top_bar := HBoxContainer.new()
@@ -323,15 +309,10 @@ func _build_ui() -> void:
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
 	top_bar.add_child(_codex_btn)
 
-	# Compact floating selection pill (bottom-center, minimal map footprint)
+	# Compact floating selection pill kept hidden so only the map + upper-right Deck icon remain visible
 	_dossier_panel = PanelContainer.new()
 	_dossier_panel.name = "AtlasEraDossier"
-	_dossier_panel.anchor_left = 0.5; _dossier_panel.anchor_right = 0.5
-	_dossier_panel.anchor_top = 1.0; _dossier_panel.anchor_bottom = 1.0
-	_dossier_panel.offset_left = -190.0; _dossier_panel.offset_right = 190.0
-	_dossier_panel.offset_top = -74.0; _dossier_panel.offset_bottom = -20.0
-	_dossier_panel.custom_minimum_size = Vector2(380, 54)
-	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.08, 0.06, 0.04, 0.90), LialoTheme.BORDER_GOLD, 2, 27, 18, 6))
+	_dossier_panel.visible = false
 	add_child(_dossier_panel)
 
 	var hb := HBoxContainer.new()
