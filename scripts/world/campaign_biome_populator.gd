@@ -1,0 +1,238 @@
+class_name CampaignBiomePopulator
+extends RefCounted
+## Populates any campaign era's 3D world directly from its dedicated asset pack
+## (`res://assets/campaigns/{era_id}/environment/manifest.json`).
+## Ensures every era displays:
+##   - ALL 5 distinct tree species (with live per-instance wind ShaderMaterial!)
+##   - ALL 5 distinct rock/stone types (grounded static MultiMeshes)
+##   - ALL 6 distinct grass/shrub/reed/fern/flower/log props (wind-animated!)
+##   - ALL distinct building designs (placed uniquely, zero repeated copies!)
+## NEVER merges wind-animated foliage into StaticBatch so animations always run!
+
+const Registry := preload("res://scripts/world/campaign_asset_registry.gd")
+
+
+static func _make_mmi(node_name: String, mesh: Mesh, xforms: Array[Transform3D], cast_shadows: bool = false) -> MultiMeshInstance3D:
+	if mesh == null or xforms.is_empty():
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xforms.size()
+	for i in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
+
+
+static func populate_era_ecosystem(
+	era_id: String,
+	animated_parent: Node3D,
+	static_parent: Node3D,
+	landmark_pts: Array[Vector3],
+	sample_h: Callable,
+	water_center_x: Callable,
+	bounds: Rect2,
+	opts: Dictionary = {}
+) -> Dictionary:
+	## Places all 5 trees, 5 rocks, 6 vegetation props, and (optionally) 10 unique buildings.
+	## Returns metrics dict + Array[ShaderMaterial] under "wind_mats".
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(opts.get("seed", era_id.hash()))
+
+	var tree_paths := Registry.get_category_paths(era_id, "trees")
+	var rock_paths := Registry.get_category_paths(era_id, "rocks")
+	var veg_paths := Registry.get_category_paths(era_id, "vegetation")
+	var bldg_paths := Registry.get_category_paths(era_id, "buildings")
+
+	var wind_mats: Array[ShaderMaterial] = []
+	var river_pad := float(opts.get("river_clearance", 2.2))
+	var lm_pad := float(opts.get("landmark_clearance", 2.1))
+	var trees_per_species := int(opts.get("trees_per_species", 22))
+	var rocks_per_type := int(opts.get("rocks_per_type", 10))
+	var veg_per_type := int(opts.get("veg_per_type", 24))
+	var spawn_buildings := bool(opts.get("spawn_buildings", false))
+	var tree_scale_range: Vector2 = opts.get("tree_scale", Vector2(0.55, 0.88))
+	var rock_scale_range: Vector2 = opts.get("rock_scale", Vector2(0.45, 0.92))
+	var veg_scale_range: Vector2 = opts.get("veg_scale", Vector2(0.55, 0.95))
+	var bldg_scale_range: Vector2 = opts.get("bldg_scale", Vector2(0.58, 0.78))
+	var border_ring := bool(opts.get("woodland_border", false))
+
+	var is_clear := func(x: float, z: float, extra_lm: float = 0.0) -> bool:
+		for p in landmark_pts:
+			if Vector2(x, z).distance_to(Vector2(p.x, p.z)) < (lm_pad + extra_lm):
+				return false
+		if water_center_x.is_valid():
+			var wx := float(water_center_x.call(z))
+			if absf(x - wx) < river_pad:
+				return false
+		return true
+
+	# --- 1. ALL 5 DISTINCT TREE SPECIES (Split Static Trunk + Live Wind Foliage) ---
+	var tree_total := 0
+	for ti in range(tree_paths.size()):
+		var tpath := tree_paths[ti]
+		var is_willow_or_reed := ("willow" in tpath or "mangrove" in tpath or "palm" in tpath)
+		var parts := Registry.build_split_multimesh_parts(tpath, era_id, 1.15 if ("palm" in tpath) else 1.0, false)
+		if parts.is_empty():
+			continue
+		if parts.get("wind_mat") != null:
+			wind_mats.append(parts["wind_mat"] as ShaderMaterial)
+		var xfs: Array[Transform3D] = []
+		var tries := 0
+		while xfs.size() < trees_per_species and tries < trees_per_species * 12:
+			tries += 1
+			var x := rng.randf_range(bounds.position.x, bounds.end.x)
+			var z := rng.randf_range(bounds.position.y, bounds.end.y)
+			# Prehistoric Ukraine: natural woodland border framing open steppe center!
+			if border_ring and not is_willow_or_reed:
+				var nx := (x - bounds.get_center().x) / maxf(1.0, bounds.size.x * 0.5)
+				var nz := (z - bounds.get_center().y) / maxf(1.0, bounds.size.y * 0.5)
+				var rad := sqrt(nx * nx + nz * nz)
+				if rad < 0.42 and rng.randf() < 0.85:
+					continue
+			if is_willow_or_reed and water_center_x.is_valid():
+				# Favor riverbanks & oases for willows/palms/mangroves
+				var wx := float(water_center_x.call(z))
+				var bank_side := -1.0 if rng.randf() < 0.5 else 1.0
+				x = wx + bank_side * rng.randf_range(river_pad + 0.15, river_pad + 5.8)
+				if x < bounds.position.x or x > bounds.end.x:
+					continue
+			if not is_clear.call(x, z):
+				continue
+			var y := float(sample_h.call(x, z))
+			if y < -0.05 or y > 3.2:
+				continue
+			var sc := rng.randf_range(tree_scale_range.x, tree_scale_range.y)
+			var yaw := rng.randf() * TAU
+			var tilt := rng.randf_range(-0.04, 0.04)
+			var b := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt).scaled(Vector3.ONE * sc)
+			xfs.append(Transform3D(b, Vector3(x, y - 0.04, z)))
+		var base_n := tpath.get_file().get_basename()
+		var m_st := _make_mmi("TreeStatic_%s" % base_n, parts.get("static_mesh") as Mesh, xfs, true)
+		if m_st != null:
+			animated_parent.add_child(m_st)
+		var m_wi := _make_mmi("TreeWind_%s" % base_n, parts.get("wind_mesh") as Mesh, xfs, true)
+		if m_wi != null:
+			animated_parent.add_child(m_wi)
+		tree_total += xfs.size()
+
+	# --- 2. ALL 5 DISTINCT ROCK/STONE TYPES ---
+	var rock_total := 0
+	for ri in range(rock_paths.size()):
+		var rpath := rock_paths[ri]
+		var rparts := Registry.build_split_multimesh_parts(rpath, era_id, 0.0, false)
+		var rmesh := rparts.get("static_mesh") as Mesh
+		if rmesh == null:
+			continue
+		var rxfs: Array[Transform3D] = []
+		var tries_r := 0
+		while rxfs.size() < rocks_per_type and tries_r < rocks_per_type * 10:
+			tries_r += 1
+			var x := rng.randf_range(bounds.position.x, bounds.end.x)
+			var z := rng.randf_range(bounds.position.y, bounds.end.y)
+			if not is_clear.call(x, z, -0.4):
+				continue
+			var y := float(sample_h.call(x, z))
+			if y < -0.10:
+				continue
+			var sc := rng.randf_range(rock_scale_range.x, rock_scale_range.y)
+			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * rng.randf_range(0.85, 1.2), sc * rng.randf_range(0.75, 1.15), sc * rng.randf_range(0.85, 1.2)))
+			rxfs.append(Transform3D(b, Vector3(x, y - 0.05, z)))
+		var m_r := _make_mmi("Rock_%s" % rpath.get_file().get_basename(), rmesh, rxfs, false)
+		if m_r != null:
+			static_parent.add_child(m_r)
+		rock_total += rxfs.size()
+
+	# --- 3. ALL 6 DISTINCT VEGETATION PROPS (Wind-animated!) ---
+	var veg_total := 0
+	for vi in range(veg_paths.size()):
+		var vpath := veg_paths[vi]
+		var is_log := ("fallen_branch" in vpath)
+		var is_reed := ("reed" in vpath)
+		var vparts := Registry.build_split_multimesh_parts(vpath, era_id, 1.35 if is_reed else (0.0 if is_log else 1.25), not is_log)
+		if vparts.is_empty():
+			continue
+		if vparts.get("wind_mat") != null and not is_log:
+			wind_mats.append(vparts["wind_mat"] as ShaderMaterial)
+		var vxfs: Array[Transform3D] = []
+		var tries_v := 0
+		while vxfs.size() < veg_per_type and tries_v < veg_per_type * 12:
+			tries_v += 1
+			var x := rng.randf_range(bounds.position.x, bounds.end.x)
+			var z := rng.randf_range(bounds.position.y, bounds.end.y)
+			if is_reed and water_center_x.is_valid():
+				var wx := float(water_center_x.call(z))
+				var side := -1.0 if rng.randf() < 0.5 else 1.0
+				x = wx + side * rng.randf_range(maxf(0.4, river_pad - 0.8), river_pad + 1.8)
+				if x < bounds.position.x or x > bounds.end.x:
+					continue
+			elif not is_clear.call(x, z, -0.5):
+				continue
+			var y := float(sample_h.call(x, z))
+			if y < (-0.18 if is_reed else -0.02) or y > 2.4:
+				continue
+			var sc := rng.randf_range(veg_scale_range.x, veg_scale_range.y)
+			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc)
+			vxfs.append(Transform3D(b, Vector3(x, y - 0.03, z)))
+		var vbase := vpath.get_file().get_basename()
+		var ms := _make_mmi("VegStatic_%s" % vbase, vparts.get("static_mesh") as Mesh, vxfs, false)
+		if ms != null:
+			animated_parent.add_child(ms)
+		var mw := _make_mmi("VegWind_%s" % vbase, vparts.get("wind_mesh") as Mesh, vxfs, false)
+		if mw != null:
+			animated_parent.add_child(mw)
+		veg_total += vxfs.size()
+
+	# --- 4. UNIQUE BUILDINGS (Zero duplicates — each building placed once!) ---
+	var bldg_total := 0
+	if spawn_buildings:
+		var placed_pts: Array[Vector2] = []
+		for bi in range(bldg_paths.size()):
+			var bpath := bldg_paths[bi]
+			var binst := Registry.load_glb_root(bpath)
+			if binst == null:
+				continue
+			var placed := false
+			for _bt in range(80):
+				var bx := rng.randf_range(bounds.position.x * 0.78, bounds.end.x * 0.78)
+				var bz := rng.randf_range(bounds.position.y * 0.78, bounds.end.y * 0.78)
+				if not is_clear.call(bx, bz, 0.35):
+					continue
+				var too_close := false
+				for pp in placed_pts:
+					if pp.distance_to(Vector2(bx, bz)) < 3.6:
+						too_close = true
+						break
+				if too_close:
+					continue
+				var by := float(sample_h.call(bx, bz))
+				if by < 0.02 or by > 1.85:
+					continue
+				var sc := rng.randf_range(bldg_scale_range.x, bldg_scale_range.y)
+				binst.name = "UniqueBldg_%s" % bpath.get_file().get_basename()
+				binst.position = Vector3(bx, by - 0.04, bz)
+				binst.rotation.y = rng.randf() * TAU
+				binst.scale = Vector3.ONE * sc
+				static_parent.add_child(binst)
+				placed_pts.append(Vector2(bx, bz))
+				bldg_total += 1
+				placed = true
+				break
+			if not placed:
+				binst.free()
+
+	return {
+		"era_id": era_id,
+		"tree_species_count": tree_paths.size(),
+		"tree_instances": tree_total,
+		"rock_types_count": rock_paths.size(),
+		"rock_instances": rock_total,
+		"veg_types_count": veg_paths.size(),
+		"veg_instances": veg_total,
+		"unique_buildings_placed": bldg_total,
+		"wind_mats": wind_mats,
+	}

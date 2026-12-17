@@ -14,6 +14,8 @@ const RegionWeatherController := preload("res://scripts/world/region_weather_con
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const EgyptCampaignWorldBuilder := preload("res://scripts/world/egypt_campaign_world_builder.gd")
 const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_world_builder.gd")
+const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
+const CampaignBiomePopulator := preload("res://scripts/world/campaign_biome_populator.gd")
 
 const WORLD_W := 44.0
 const WORLD_D := 28.0
@@ -91,6 +93,23 @@ const KIT_PATHS := {
 }
 
 const ERA_TERRAIN_PALETTES := {
+	"pravek_ua": {
+		"sky_top": Color(0.24, 0.36, 0.50),
+		"sky_horizon": Color(0.84, 0.78, 0.64),
+		"fog": Color(0.72, 0.68, 0.58),
+		"sun": Color(1.0, 0.94, 0.82),
+		"sun_energy": 1.10,
+		"ambient_energy": 0.58,
+		"water_bed": Color(0.14, 0.24, 0.26),
+		"low": Color(0.46, 0.50, 0.24),
+		"mid": Color(0.54, 0.50, 0.26),
+		"high": Color(0.48, 0.44, 0.34),
+		"slope": Color(0.36, 0.34, 0.28),
+		"road": Color(0.58, 0.48, 0.34),
+		"roof_tint": Color(0.52, 0.38, 0.26),
+		"stone_tint": Color(0.54, 0.50, 0.44),
+		"foliage_tint": Color(0.28, 0.44, 0.18),
+	},
 	"antika": {
 		"sky_top": Color(0.22, 0.32, 0.46),
 		"sky_horizon": Color(0.76, 0.58, 0.36),
@@ -180,6 +199,9 @@ var _world_metrics: Dictionary = {}
 var _antika_road_polylines: Array = []
 var _era_root: Node3D
 var _static_env: Node3D
+var _wind_root: Node3D
+var _wind_mats: Array[ShaderMaterial] = []
+var _last_biome_metrics: Dictionary = {}
 var _landmarks_root: Node3D
 var _weather_ctrl: RegionWeatherController
 var _anim_water: Array[Node3D] = []
@@ -575,6 +597,8 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	_antika_road_polylines.clear()
 	_anim_water.clear()
 	_anim_fog.clear()
+	_wind_mats.clear()
+	_last_biome_metrics.clear()
 	_landmark_entries.clear()
 	_weather_ctrl = null
 	if is_instance_valid(_era_root):
@@ -587,6 +611,10 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	_static_env = Node3D.new()
 	_static_env.name = "StaticEnv"
 	_era_root.add_child(_static_env)
+
+	_wind_root = Node3D.new()
+	_wind_root.name = "WindAnimatedEnv"
+	_era_root.add_child(_wind_root)
 
 	_landmarks_root = Node3D.new()
 	_landmarks_root.name = "LandmarksRoot"
@@ -604,6 +632,8 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 		_build_horizon_landforms(era_id, pts)
 
 	match era_id:
+		"pravek_ua":
+			_build_pravek_world(pts, encounters)
 		"antika":
 			_build_antika_world(pts, encounters)
 		"rim":
@@ -613,7 +643,7 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 		"prohibicia":
 			_build_prohibicia_world(pts, encounters)
 		_:
-			_build_stredovek_world(pts, encounters)
+			_build_pravek_world(pts, encounters)
 
 	MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_v5_" + era_id)
 	var landmarks_batch := Node3D.new()
@@ -941,6 +971,8 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 
 
 func _river_center_x(era_id: String, z: float) -> float:
+	if era_id == "pravek_ua":
+		return -2.2 + sin(z * 0.21 - 0.3) * 3.4
 	if era_id == "stredovek":
 		return 1.6 + sin(z * 0.24 + 0.4) * 2.2
 	if era_id == "antika":
@@ -960,7 +992,15 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 	var rim_ridge := smoothstep(0.78, 1.35, edge_d) * (2.6 + 0.75 * absf(sin(x * 0.32 + z * 0.28)))
 	h += rim_ridge
 
-	if era_id == "stredovek":
+	if era_id == "pravek_ua":
+		var rx := _river_center_x(era_id, z)
+		var rdist := absf(x - rx)
+		if rdist < 2.2:
+			h -= (1.0 - smoothstep(0.55, 2.2, rdist)) * 0.56
+		h += 0.38 * smoothstep(8.0, 21.0, absf(x)) + 0.32 * smoothstep(7.0, 14.0, absf(z))
+		h += 0.14 * sin(x * 0.26 + 0.4) * cos(z * 0.24 - 0.2)
+		h = maxf(-0.28, h)
+	elif era_id == "stredovek":
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
 		if rdist < 1.85:
@@ -1056,21 +1096,33 @@ func _build_relief_terrain(era_id: String) -> void:
 	var tmat := ShaderMaterial.new()
 	tmat.shader = CAMPAIGN_TERRAIN_SHADER
 	if era_id == "antika":
+		var k_sand := CampaignAssetRegistry.get_ground_texture("antika", "main")
 		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/textures/regional_env/egypt_nile_fertile_albedo.png"))
-		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png"))
+		tmat.set_shader_parameter("tex_mid", k_sand if k_sand != null else Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png"))
 		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/egypt_nile_fertile_normal.png"))
 		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_normal.png"))
 		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
 	elif era_id == "rim":
-		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
-		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
+		var k_earth := CampaignAssetRegistry.get_ground_texture("rim", "main")
+		tmat.set_shader_parameter("tex_low", k_earth if k_earth != null else Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
+		tmat.set_shader_parameter("tex_mid", k_earth if k_earth != null else Toon.tex("res://assets/map/outer_grass.png"))
 		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
 		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_travertine_normal.png"))
 		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
+	elif era_id == "pravek_ua":
+		var k_steppe := CampaignAssetRegistry.get_ground_texture("pravek_ua", "main")
+		var k_soil := CampaignAssetRegistry.get_ground_texture("pravek_ua", "secondary")
+		tmat.set_shader_parameter("tex_low", k_steppe if k_steppe != null else Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
+		tmat.set_shader_parameter("tex_mid", k_soil if k_soil != null else Toon.tex("res://assets/map/outer_grass.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
+		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
+		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/regional_env/bohemia_masonry_normal.png"))
 	else:
-		tmat.set_shader_parameter("tex_low", Toon.tex("res://assets/map/map_ground.png"))
+		var k_main := CampaignAssetRegistry.get_ground_texture(era_id, "main")
+		tmat.set_shader_parameter("tex_low", k_main if k_main != null else Toon.tex("res://assets/map/map_ground.png"))
 		tmat.set_shader_parameter("tex_mid", Toon.tex("res://assets/map/outer_grass.png"))
 		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/map/mountain_rock.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
@@ -1239,6 +1291,39 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 	return true
 
 
+func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
+	_build_river_band("pravek_ua", Color(0.08, 0.22, 0.26, 1.0), Color(0.18, 0.36, 0.34, 1.0))
+	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.56, 0.46, 0.32), true)
+
+	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
+		"pravek_ua", _wind_root, _static_env, pts,
+		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
+		func(z: float) -> float: return _river_center_x("pravek_ua", z),
+		Rect2(-20.5, -12.8, 41.0, 25.6),
+		{
+			"seed": 15000,
+			"woodland_border": true,
+			"river_clearance": 2.35,
+			"landmark_clearance": 2.4,
+			"trees_per_species": 30,
+			"rocks_per_type": 12,
+			"veg_per_type": 34,
+			"spawn_buildings": true,
+			"tree_scale": Vector2(0.58, 0.94),
+			"rock_scale": Vector2(0.45, 0.92),
+			"veg_scale": Vector2(0.62, 1.05),
+			"bldg_scale": Vector2(0.72, 0.94),
+		}
+	)
+	for wm in _last_biome_metrics.get("wind_mats", []):
+		if wm is ShaderMaterial:
+			_wind_mats.append(wm as ShaderMaterial)
+
+	for i in range(pts.size()):
+		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
+		_spawn_encounter_vignette("pravek_ua", i, edata, pts[i])
+
+
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 	_egypt_metrics = EgyptCampaignWorldBuilder.build_world(
 		_era_root,
@@ -1249,6 +1334,27 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 		_anim_water,
 		_anim_fog
 	)
+	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
+		"antika", _wind_root, _static_env, pts,
+		func(x: float, z: float) -> float: return EgyptCampaignWorldBuilder.sample_height(x, z, []),
+		func(z: float) -> float: return EgyptCampaignWorldBuilder.nile_center_x(z),
+		Rect2(-56.0, -40.0, 112.0, 80.0),
+		{
+			"seed": 1250,
+			"river_clearance": 6.0,
+			"landmark_clearance": 4.2,
+			"trees_per_species": 32,
+			"rocks_per_type": 14,
+			"veg_per_type": 36,
+			"spawn_buildings": false,
+			"tree_scale": Vector2(0.95, 1.48),
+			"rock_scale": Vector2(0.85, 1.85),
+			"veg_scale": Vector2(0.95, 1.65),
+		}
+	)
+	for wm in _last_biome_metrics.get("wind_mats", []):
+		if wm is ShaderMaterial:
+			_wind_mats.append(wm as ShaderMaterial)
 	_world_metrics = _egypt_metrics
 	_antika_road_polylines = _egypt_metrics.get("road_polylines", [])
 
@@ -1267,6 +1373,36 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 		_anim_water,
 		_anim_fog
 	)
+	# Showcase Krea TRELLIS hero gnarled olive tree in Roman countryside!
+	var hero_olive := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/rim/environment/trees/krea_rim_olive_tree.glb")
+	if hero_olive != null:
+		hero_olive.name = "KreaHeroOliveTree"
+		var ox := 4.2
+		var oz := 1.8
+		hero_olive.position = Vector3(ox, RomeCampaignWorldBuilder.sample_height(ox, oz, []) - 0.05, oz)
+		hero_olive.scale = Vector3.ONE * 1.95
+		_wind_root.add_child(hero_olive)
+	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
+		"rim", _wind_root, _static_env, pts,
+		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, []),
+		func(z: float) -> float: return RomeCampaignWorldBuilder.tiber_center_x(z),
+		Rect2(-34.0, -24.0, 68.0, 48.0),
+		{
+			"seed": 440,
+			"river_clearance": 3.4,
+			"landmark_clearance": 3.2,
+			"trees_per_species": 34,
+			"rocks_per_type": 12,
+			"veg_per_type": 36,
+			"spawn_buildings": false,
+			"tree_scale": Vector2(0.75, 1.18),
+			"rock_scale": Vector2(0.62, 1.28),
+			"veg_scale": Vector2(0.76, 1.28),
+		}
+	)
+	for wm in _last_biome_metrics.get("wind_mats", []):
+		if wm is ShaderMaterial:
+			_wind_mats.append(wm as ShaderMaterial)
 	_antika_road_polylines = _world_metrics.get("road_polylines", [])
 
 	for i in range(pts.size()):
@@ -1278,34 +1414,28 @@ func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 	_build_river_band("stredovek", Color(0.06, 0.16, 0.24, 1.0), Color(0.14, 0.30, 0.36, 1.0))
 	_build_smooth_catmull_roads("stredovek", pts, Color(0.64, 0.54, 0.40), true)
 
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1348
-	for _ti in range(118):
-		var tx := rng.randf_range(-20.5, 20.5)
-		var tz := rng.randf_range(-12.5, 12.5)
-		if absf(tx - _river_center_x("stredovek", tz)) < 1.65:
-			continue
-		if not _is_clear_of_landmarks(tx, tz, pts, 2.0):
-			continue
-		var ty := _sample_terrain_h("stredovek", tx, tz)
-		if ty > 1.25:
-			var scr := rng.randf_range(0.45, 0.85)
-			_spawn_kit("crag", Vector3(tx, ty - 0.06, tz), rng.randf() * TAU, Vector3(scr, scr * 0.85, scr), _static_env, "stredovek")
-			continue
-		var sc := rng.randf_range(0.36, 0.58)
-		var kit_t := "pine" if rng.randf() < 0.68 else "oak"
-		_spawn_kit(kit_t, Vector3(tx, ty - 0.04, tz), rng.randf() * TAU, Vector3.ONE * sc, _static_env, "stredovek")
-
-	for _vi in range(10):
-		var vx := rng.randf_range(-16.0, 16.0)
-		var vz := rng.randf_range(-9.5, 9.5)
-		if absf(vx - _river_center_x("stredovek", vz)) < 1.85 or not _is_clear_of_landmarks(vx, vz, pts, 2.3):
-			continue
-		var vy := _sample_terrain_h("stredovek", vx, vz)
-		if vy < 0.85:
-			_spawn_kit("medieval_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.44), _static_env, "stredovek")
-
-	_spawn_scattered_boulders("stredovek", pts, rng, 54, Color(0.46, 0.44, 0.40))
+	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
+		"stredovek", _wind_root, _static_env, pts,
+		func(x: float, z: float) -> float: return _sample_terrain_h("stredovek", x, z),
+		func(z: float) -> float: return _river_center_x("stredovek", z),
+		Rect2(-20.5, -12.5, 41.0, 25.0),
+		{
+			"seed": 1348,
+			"river_clearance": 1.9,
+			"landmark_clearance": 2.1,
+			"trees_per_species": 26,
+			"rocks_per_type": 12,
+			"veg_per_type": 28,
+			"spawn_buildings": true,
+			"tree_scale": Vector2(0.55, 0.88),
+			"rock_scale": Vector2(0.45, 0.86),
+			"veg_scale": Vector2(0.58, 0.95),
+			"bldg_scale": Vector2(0.66, 0.84),
+		}
+	)
+	for wm in _last_biome_metrics.get("wind_mats", []):
+		if wm is ShaderMaterial:
+			_wind_mats.append(wm as ShaderMaterial)
 
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
@@ -1345,7 +1475,7 @@ func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
 		if not _is_clear_of_landmarks(bx, bz, pts, 2.25):
 			continue
 		var by := _sample_terrain_h("prohibicia", bx, bz)
-		if by < 0.06:
+		if by < 0.14 or bx > 4.2:
 			continue
 		var kit_c: String = block_kits[rng.randi() % block_kits.size()]
 		var sc := rng.randf_range(0.38, 0.54)
@@ -1381,6 +1511,28 @@ func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
 		lamp_xf.append(Transform3D(Basis(), Vector3(lx, ly + 0.45, lz)))
 	_spawn_multimesh(post_xf, post_mesh)
 	_spawn_multimesh(lamp_xf, lamp_mesh)
+
+	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
+		"prohibicia", _wind_root, _static_env, pts,
+		func(x: float, z: float) -> float: return _sample_terrain_h("prohibicia", x, z),
+		Callable(),
+		Rect2(-18.5, -11.0, 23.0, 19.0),
+		{
+			"seed": 1929,
+			"landmark_clearance": 2.1,
+			"trees_per_species": 10,
+			"rocks_per_type": 6,
+			"veg_per_type": 10,
+			"spawn_buildings": true,
+			"tree_scale": Vector2(0.48, 0.72),
+			"rock_scale": Vector2(0.32, 0.56),
+			"veg_scale": Vector2(0.42, 0.68),
+			"bldg_scale": Vector2(0.56, 0.82),
+		}
+	)
+	for wm in _last_biome_metrics.get("wind_mats", []):
+		if wm is ShaderMaterial:
+			_wind_mats.append(wm as ShaderMaterial)
 
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
@@ -1461,6 +1613,10 @@ func _process(delta: float) -> void:
 
 	if is_instance_valid(_focus_light):
 		_focus_light.position = _focus_light.position.lerp(_focus_light_target, clampf(delta * 8.0, 0.0, 1.0))
+	var rm_flag := 1.0 if UiMotion.is_reduced_motion() else 0.0
+	for wm in _wind_mats:
+		if is_instance_valid(wm):
+			wm.set_shader_parameter("reduced_motion", rm_flag)
 	if UiMotion.is_reduced_motion():
 		return
 	_time += delta

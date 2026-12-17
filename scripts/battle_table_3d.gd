@@ -345,7 +345,12 @@ var player_hand_light: OmniLight3D
 var boss_rim_light: SpotLight3D
 var opp_silhouette_root: Node3D
 var opp_ambient_fx_root: Node3D
-var _opp_char_id: String = "theodoric"
+const GAME_MODE_CAMPAIGN := "GAME_MODE_CAMPAIGN"
+const GAME_MODE_TUTORIAL := "GAME_MODE_TUTORIAL"
+const GAME_MODE_PRACTICE := "GAME_MODE_PRACTICE"
+
+var active_game_mode: String = GAME_MODE_CAMPAIGN
+var _opp_char_id: String = ""
 var opp_25d_mat: ShaderMaterial = null
 var opp_25d_mats: Array[ShaderMaterial] = []
 var _opp_midas_tween: Tween = null
@@ -11646,17 +11651,30 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	if not deck_pids.is_empty():
 		_prewarm_power_vfx_for_pids(deck_pids)
 	var req_lesson := str(run_loadout.get("tutorial_lesson_id", ""))
-	is_practice_duel = (req_lesson == "PRACTICE_DUEL")
-	if req_lesson in ["TUT_1_FIRST_HAND", "TUT_2_POWER_SPECIALS", "TUT_3_COMBOS_SCORING"]:
+	var req_mode := str(run_loadout.get("game_mode", ""))
+	is_practice_duel = (req_lesson == "PRACTICE_DUEL") or (req_mode == GAME_MODE_PRACTICE)
+	if req_mode == GAME_MODE_CAMPAIGN:
+		active_game_mode = GAME_MODE_CAMPAIGN
+		active_tutorial_lesson_id = ""
+		tutorial_mode = false
+		tutorial_step = 0
+	elif req_lesson in ["TUT_1_FIRST_HAND", "TUT_2_POWER_SPECIALS", "TUT_3_COMBOS_SCORING"]:
+		active_game_mode = GAME_MODE_TUTORIAL
 		active_tutorial_lesson_id = req_lesson
 		tutorial_mode = true
 		if _tutorial_director == null:
 			_tutorial_director = TutorialDirector.new()
 		_tutorial_director.start_lesson(req_lesson)
 		tutorial_step = 2
+	elif is_practice_duel:
+		active_game_mode = GAME_MODE_PRACTICE
+		active_tutorial_lesson_id = ""
+		tutorial_mode = false
+		tutorial_step = 0
 	else:
 		active_tutorial_lesson_id = ""
 		tutorial_mode = is_tutorial and not is_practice_duel
+		active_game_mode = GAME_MODE_TUTORIAL if tutorial_mode else GAME_MODE_CAMPAIGN
 		tutorial_step = 0
 	tutorial_substep = 0
 	_tut_consequence_pending = false
@@ -11836,7 +11854,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		puf_revealed = true
 	var rivals_arr = run_loadout.get("rivals", [])
 	var r_cnt: int = (rivals_arr as Array).size() if rivals_arr is Array else 0
-	active_player_count = 2 if is_tutorial else maxi(2, maxi(int(run_loadout.get("player_count", 2)), 1 + r_cnt))
+	active_player_count = 2 if tutorial_mode else maxi(2, maxi(int(run_loadout.get("player_count", 2)), 1 + r_cnt))
 
 	last_player_play_suit = ""
 	last_player_play_rank = ""
@@ -11903,7 +11921,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	ai_max_hp = DEFAULT_MAX_HP
 	player_hp = player_max_hp
 	ai_hp = ai_max_hp
-	opening_turn_committed = is_tutorial
+	opening_turn_committed = tutorial_mode
 	opening_veto_used = false
 	invoked_table_relics.clear()
 	_low_hp_bark_fired = false
@@ -11953,7 +11971,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	last_charge_tier_idx = _get_charge_tier_index(player_score, target_score)
 	_sync_charge_chalice_art(true)
 	ai_stun_turns = 0
-	puf_charges = 2 + int(chosen_deck.get("bonus_puf", 0)) + (1 if (not is_tutorial and "REL_ALEMBIC" in run_active_relics) else 0)
+	puf_charges = 2 + int(chosen_deck.get("bonus_puf", 0)) + (1 if (not tutorial_mode and "REL_ALEMBIC" in run_active_relics) else 0)
 	pending_draw = 0
 	pending_skip = false
 	is_player_turn = true
@@ -11977,7 +11995,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	staged_card_indices.clear()
 	pending_play_indices.clear()
 	pending_hornik_idx = -1
-	turn_stage = TurnStage.CARD_PLAY if is_tutorial else TurnStage.ITEM_REVIEW
+	turn_stage = TurnStage.CARD_PLAY if tutorial_mode else TurnStage.ITEM_REVIEW
 	cam_view_mode = CameraViewMode.TABLE_ITEMS
 	cards_tucked = true
 	auto_edge_peek = false
@@ -11986,7 +12004,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	cam_look_pitch = 0.0
 	opp_item_charges = 2 if (_get_opponent_visual_tier() >= 2) else 1
 	if is_instance_valid(opp_table_items_root):
-		opp_table_items_root.visible = not is_tutorial
+		opp_table_items_root.visible = not tutorial_mode
 	if is_instance_valid(opp_phial_node):
 		var op_tag := opp_phial_node.get_node_or_null("OppPhialTag") as Label3D
 		if op_tag:
@@ -12015,15 +12033,15 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	_rebuild_relic_visuals()
 	_refresh_boss_stone_plaque_3d()
 	if sort_hand_bar:
-		sort_hand_bar.visible = not is_tutorial
+		sort_hand_bar.visible = not tutorial_mode
 	if boss_rule_lbl:
 		var loc_boss_desc := _get_boss_desc_loc()
 		boss_rule_lbl.visible = false
-		if not is_tutorial and loc_boss_desc != "":
+		if not tutorial_mode and loc_boss_desc != "":
 			boss_rule_lbl.text = "%s: %s" % [_get_stage_name_loc(), loc_boss_desc]
 			boss_rule_lbl.tooltip_text = "%s\n%s" % [loc_boss_desc, _get_boss_counterplay_tip()]
 	if redraw_action_btn:
-		redraw_action_btn.visible = not is_tutorial
+		redraw_action_btn.visible = not tutorial_mode
 	if hover_inspect_panel:
 		hover_inspect_panel.visible = false
 	if magic_puf_bottle:
@@ -12041,21 +12059,21 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		ai_score_lbl.scale = Vector2.ONE
 		ai_score_lbl.modulate.a = 1.0
 	if combo_hud_grp:
-		_set_combo_hud_visible(is_tutorial and hud_combo_revealed)
+		_set_combo_hud_visible(tutorial_mode and hud_combo_revealed)
 		combo_hud_grp.position = SCORE_LEDGER_RECT.position
 		combo_hud_grp.scale = Vector2.ONE
 		combo_hud_grp.modulate.a = 1.0
 	if tutorial_callout_grp:
 		tutorial_callout_grp.visible = false
-	if turn_banner_grp and is_tutorial:
+	if turn_banner_grp and tutorial_mode:
 		turn_banner_grp.visible = false
 		_last_turn_toast_key = ""
 	if tutorial_skip_btn:
-		tutorial_skip_btn.visible = is_tutorial
+		tutorial_skip_btn.visible = tutorial_mode
 	if tutorial_beacon_mesh:
 		tutorial_beacon_mesh.visible = false
 	if tutorial_ghost_3d:
-		if is_tutorial:
+		if tutorial_mode:
 			_build_detailed_tutorial_ghost()
 		tutorial_ghost_3d.visible = false
 	if tutorial_ghost_speech_3d:
@@ -12100,7 +12118,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		opp_sword_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 
 	player_available_gold = int(run_loadout.get("player_gold", 100))
-	var init_wager := str(run_loadout.get("wager_type", "SWORD" if (not is_tutorial and player_available_gold < 25) else "GOLD"))
+	var init_wager := str(run_loadout.get("wager_type", "SWORD" if (not tutorial_mode and player_available_gold < 25) else "GOLD"))
 	set_duel_wager(init_wager, true)
 	if wager_bar_panel:
 		wager_bar_panel.visible = false

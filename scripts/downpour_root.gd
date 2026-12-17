@@ -2690,20 +2690,19 @@ func _launch_era_encounter(era_idx: int, enc_idx: int) -> void:
 	if enc.is_empty():
 		_launch_era_battle(idx, false, 0)
 		return
-	var run_tut := not first_battle_tutorial_done
-	first_battle_tutorial_done = true
+	var run_tut := false
 	var leg_st := int(enc.get("legacy_stage_idx", CampaignEncounterAtlas.encounter_idx_to_legacy_stage(enc_idx)))
-	var loadout := {} if run_tut else _build_roguelite_loadout_for_era(era, false, leg_st)
-	if not run_tut:
-		var asc := clampi(int(run_profile.get("ascension", 1)), 1, Catalog.MAX_ASCENSION)
-		var diff_mode := str(run_profile.get("campaign_difficulty", "traveler"))
-		var st_merged: Dictionary = (loadout.get("stage_data", {}) as Dictionary).duplicate(true)
-		for k in enc.keys():
-			st_merged[k] = enc[k]
-		st_merged["stage_idx"] = leg_st
-		loadout["stage_data"] = st_merged
-		loadout["target_score"] = CampaignEncounterAtlas.compute_encounter_target_score(e_id, enc_idx, asc, diff_mode)
-		loadout["profile"] = run_profile
+	var loadout := _build_roguelite_loadout_for_era(era, false, leg_st)
+	loadout["game_mode"] = "GAME_MODE_CAMPAIGN"
+	var asc := clampi(int(run_profile.get("ascension", 1)), 1, Catalog.MAX_ASCENSION)
+	var diff_mode := str(run_profile.get("campaign_difficulty", "traveler"))
+	var st_merged: Dictionary = (loadout.get("stage_data", {}) as Dictionary).duplicate(true)
+	for k in enc.keys():
+		st_merged[k] = enc[k]
+	st_merged["stage_idx"] = leg_st
+	loadout["stage_data"] = st_merged
+	loadout["target_score"] = CampaignEncounterAtlas.compute_encounter_target_score(e_id, enc_idx, asc, diff_mode)
+	loadout["profile"] = run_profile
 	_last_battle_era_idx = idx
 	_last_battle_stage_idx = leg_st
 	var story_cid := _get_pre_battle_story_comic_id(e_id, leg_st, run_tut) if (enc_idx == 0 or bool(enc.get("is_boss", false))) else ""
@@ -2739,6 +2738,7 @@ func launch_side_contract(contract_id: String) -> void:
 	if str(st_data.get("opponent_cs", "")) != "":
 		era["boss_cs"] = str(st_data.get("opponent_cs", ""))
 	var loadout := _build_roguelite_loadout_for_era(era, false, 2)
+	loadout["game_mode"] = "GAME_MODE_CAMPAIGN"
 	var rel_c := CharacterRelationshipSystem.get_combat_modifiers(run_profile, str(st_data.get("npc_personality", "")))
 	var fac_c := LoreCodexData.get_faction_gameplay_modifiers(run_profile, str(c.get("era_id", vis_era)))
 	loadout["stage_data"] = st_data
@@ -3077,9 +3077,11 @@ func _launch_era_battle(era_idx: int, force_tutorial: bool = false, override_sta
 	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
 	var era: Dictionary = ERAS_DATA[idx]
 	var e_id: String = str(era.get("id", "antika"))
-	var run_tut := force_tutorial or not first_battle_tutorial_done
-	first_battle_tutorial_done = true
+	var run_tut := force_tutorial
+	if force_tutorial:
+		first_battle_tutorial_done = true
 	var loadout := {} if run_tut else _build_roguelite_loadout_for_era(era, false, override_stage_idx)
+	loadout["game_mode"] = "GAME_MODE_TUTORIAL" if run_tut else "GAME_MODE_CAMPAIGN"
 	if not run_tut:
 		loadout["profile"] = run_profile
 	var st_idx := override_stage_idx if override_stage_idx >= 0 else int((run_profile.get("era_stage", {}) as Dictionary).get(e_id, 0))
@@ -3863,6 +3865,7 @@ func _launch_tutorial_lesson(lesson_id: String, from_deck_builder: bool = false)
 			},
 		}
 	loadout["tutorial_lesson_id"] = lesson_id
+	loadout["game_mode"] = "GAME_MODE_TUTORIAL" if is_tut else "GAME_MODE_PRACTICE"
 	var meta := TutorialDirector.get_lesson_meta(lesson_id, str(game_options.get("language", "en")))
 	var title := str(meta.get("title", _tr("TRAINING DUEL", "VÝCVIKOVÝ SOUBOJ"))).to_upper()
 	_launch_battle_async(title, "antika", 0, "theodoric", func() -> void:

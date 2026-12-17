@@ -1,0 +1,42 @@
+{
+  "era_id": "pravek_ua",
+  "trees": [
+    "res://assets/campaigns/pravek_ua/environment/trees/tree_birch_steppe.glb",
+    "res://assets/campaigns/pravek_ua/environment/trees/tree_scots_pine.glb",
+    "res://assets/campaigns/pravek_ua/environment/trees/tree_spruce_taiga.glb",
+    "res://assets/campaigns/pravek_ua/environment/trees/tree_pedunculate_oak.glb",
+    "res://assets/campaigns/pravek_ua/environment/trees/tree_willow_river.glb"
+  ],
+  "buildings": [
+    "res://assets/campaigns/pravek_ua/environment/buildings/krea_pravek_mammoth_hut.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_mezin_mammoth_hut.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_bone_totem_shelter.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_smokehouse_pit.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_watch_mound_cairn.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_storage_granary_pit.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_pelts_workshop_awning.glb",
+    "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
+  ],
+  "rocks": [
+    "res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb",
+    "res://assets/campaigns/pravek_ua/environment/rocks/rock_slab_b.glb",
+    "res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb",
+    "res://assets/campaigns/pravek_ua/environment/rocks/rock_spire_d.glb",
+    "res://assets/campaigns/pravek_ua/environment/rocks/rock_flat_outcrop_e.glb"
+  ],
+  "vegetation": [
+    "res://assets/campaigns/pravek_ua/environment/vegetation/veg_grass_tuft.glb",
+    "res://assets/campaigns/pravek_ua/environment/vegetation/veg_shrub_low.glb",
+    "res://assets/campaigns/pravek_ua/environment/vegetation/veg_reeds_tall.glb",
+    "res://assets/campaigns/pravek_ua/environment/vegetation/veg_wildflower_clump.glb",
+    "res://assets/campaigns/pravek_ua/environment/vegetation/veg_fern_cluster.glb",
+    "res://assets/campaigns/pravek_ua/environment/vegetation/veg_fallen_branch.glb"
+  ],
+  "ground": {
+    "main": "res://assets/campaigns/pravek_ua/environment/ground/pravek_ua_steppe_grass.png",
+    "secondary": "res://assets/campaigns/pravek_ua/environment/ground/pravek_ua_forest_soil.png"
+  }
+}

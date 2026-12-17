@@ -1,0 +1,44 @@
+{
+  "era_id": "rim",
+  "trees": [
+    "res://assets/campaigns/rim/environment/trees/krea_rim_olive_tree.glb",
+    "res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb",
+    "res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb",
+    "res://assets/campaigns/rim/environment/trees/tree_stone_pine.glb",
+    "res://assets/campaigns/rim/environment/trees/tree_sweet_bay_laurel.glb",
+    "res://assets/campaigns/rim/environment/trees/tree_grape_pergola.glb"
+  ],
+  "buildings": [
+    "res://assets/models/env_kits/rome/rome_aqueduct_span.glb",
+    "res://assets/models/env_kits/rome/rome_capitoline_temple.glb",
+    "res://assets/models/env_kits/rome/rome_castrum_fort.glb",
+    "res://assets/models/env_kits/rome/rome_colosseum_arena.glb",
+    "res://assets/models/env_kits/rome/rome_forum_basilica.glb",
+    "res://assets/models/env_kits/rome/rome_harbor_port.glb",
+    "res://assets/models/env_kits/rome/rome_imperial_palace.glb",
+    "res://assets/models/env_kits/rome/rome_insulae_market.glb",
+    "res://assets/models/env_kits/rome/rome_pantheon_rotunda.glb",
+    "res://assets/models/env_kits/rome/rome_stone_bridge.glb",
+    "res://assets/models/env_kits/rome/rome_thermae_baths.glb",
+    "res://assets/models/env_kits/rome/rome_triumphal_arch.glb",
+    "res://assets/models/env_kits/rome/rome_tuscan_villa.glb"
+  ],
+  "rocks": [
+    "res://assets/campaigns/rim/environment/rocks/rock_boulder_a.glb",
+    "res://assets/campaigns/rim/environment/rocks/rock_slab_b.glb",
+    "res://assets/campaigns/rim/environment/rocks/rock_cluster_c.glb",
+    "res://assets/campaigns/rim/environment/rocks/rock_spire_d.glb",
+    "res://assets/campaigns/rim/environment/rocks/rock_flat_outcrop_e.glb"
+  ],
+  "vegetation": [
+    "res://assets/campaigns/rim/environment/vegetation/veg_grass_tuft.glb",
+    "res://assets/campaigns/rim/environment/vegetation/veg_shrub_low.glb",
+    "res://assets/campaigns/rim/environment/vegetation/veg_reeds_tall.glb",
+    "res://assets/campaigns/rim/environment/vegetation/veg_wildflower_clump.glb",
+    "res://assets/campaigns/rim/environment/vegetation/veg_fern_cluster.glb",
+    "res://assets/campaigns/rim/environment/vegetation/veg_fallen_branch.glb"
+  ],
+  "ground": {
+    "main": "res://assets/campaigns/rim/environment/ground/rim_mediterranean_earth.png"
+  }
+}

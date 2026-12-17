@@ -344,6 +344,8 @@ func _build_era_vignette(enc_data: Dictionary) -> float:
 	var is_ship := bool(enc_data.get("is_ship", false))
 
 	match era_id:
+		"pravek_ua":
+			return _build_pravek_vignette(city_id, enc_type)
 		"antika":
 			return _build_antika_vignette(city_id, enc_type, env_preset)
 		"rim":
@@ -357,6 +359,40 @@ func _build_era_vignette(enc_data: Dictionary) -> float:
 		_:
 			_spawn_kit("medieval_castle", Vector3(0.0, 0.14, 0.0), 0.0, Vector3.ONE * 0.78)
 			return 1.65
+
+
+func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
+	var reg := preload("res://scripts/world/campaign_asset_registry.gd")
+	var yaw := _det_yaw(0.45)
+	var main_p := "res://assets/campaigns/pravek_ua/environment/buildings/krea_pravek_mammoth_hut.glb"
+	if not FileAccess.file_exists(main_p):
+		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_mezin_mammoth_hut.glb"
+	var side_p := "res://assets/campaigns/pravek_ua/environment/buildings/prv_smokehouse_pit.glb"
+	if _is_boss:
+		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb"
+		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
+	elif enc_type == "TACTICAL_TRIAL":
+		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
+		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb"
+	var main_n: Node3D = reg.load_glb_root(main_p)
+	if main_n != null:
+		main_n.position = Vector3(0.0, 0.14 if ("krea_" in main_p) else 0.10, 0.0)
+		main_n.rotation.y = yaw
+		main_n.scale = Vector3.ONE * (1.28 if _is_boss else (1.55 if ("krea_" in main_p) else 1.12))
+		_vignette_static.add_child(main_n)
+	var side_n: Node3D = reg.load_glb_root(side_p)
+	if side_n != null:
+		side_n.position = Vector3(0.95, 0.10, -0.45)
+		side_n.rotation.y = yaw + 0.8
+		side_n.scale = Vector3.ONE * 0.86
+		_vignette_static.add_child(side_n)
+	var rack_n: Node3D = reg.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb")
+	if rack_n != null:
+		rack_n.position = Vector3(-0.92, 0.10, 0.35)
+		rack_n.rotation.y = yaw - 0.5
+		rack_n.scale = Vector3.ONE * 0.82
+		_vignette_static.add_child(rack_n)
+	return 1.85
 
 
 func _build_antika_vignette(city_id: String, enc_type: String, env_preset: String) -> float:

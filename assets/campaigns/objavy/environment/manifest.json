@@ -1,0 +1,38 @@
+{
+  "era_id": "objavy",
+  "trees": [
+    "res://assets/campaigns/objavy/environment/trees/tree_coconut_palm.glb",
+    "res://assets/campaigns/objavy/environment/trees/tree_royal_palm.glb",
+    "res://assets/campaigns/objavy/environment/trees/tree_mangrove_stilt.glb",
+    "res://assets/campaigns/objavy/environment/trees/tree_sea_grape.glb",
+    "res://assets/campaigns/objavy/environment/trees/tree_banyan_coastal.glb"
+  ],
+  "buildings": [
+    "res://assets/campaigns/objavy/environment/buildings/pir_colonial_tavern.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_harbor_warehouse.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_lighthouse_stone.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_bastion_fort.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_shipwright_shed.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_governor_mansion.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_stilt_hut.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_powder_magazine.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_bell_chapel.glb",
+    "res://assets/campaigns/objavy/environment/buildings/pir_customs_house.glb"
+  ],
+  "rocks": [
+    "res://assets/campaigns/objavy/environment/rocks/rock_boulder_a.glb",
+    "res://assets/campaigns/objavy/environment/rocks/rock_slab_b.glb",
+    "res://assets/campaigns/objavy/environment/rocks/rock_cluster_c.glb",
+    "res://assets/campaigns/objavy/environment/rocks/rock_spire_d.glb",
+    "res://assets/campaigns/objavy/environment/rocks/rock_flat_outcrop_e.glb"
+  ],
+  "vegetation": [
+    "res://assets/campaigns/objavy/environment/vegetation/veg_grass_tuft.glb",
+    "res://assets/campaigns/objavy/environment/vegetation/veg_shrub_low.glb",
+    "res://assets/campaigns/objavy/environment/vegetation/veg_reeds_tall.glb",
+    "res://assets/campaigns/objavy/environment/vegetation/veg_wildflower_clump.glb",
+    "res://assets/campaigns/objavy/environment/vegetation/veg_fern_cluster.glb",
+    "res://assets/campaigns/objavy/environment/vegetation/veg_fallen_branch.glb"
+  ],
+  "ground": {}
+}

@@ -1,0 +1,43 @@
+{
+  "era_id": "antika",
+  "trees": [
+    "res://assets/campaigns/antika/environment/trees/tree_date_palm.glb",
+    "res://assets/campaigns/antika/environment/trees/tree_doum_palm.glb",
+    "res://assets/campaigns/antika/environment/trees/tree_umbrella_acacia.glb",
+    "res://assets/campaigns/antika/environment/trees/tree_nile_sycamore.glb",
+    "res://assets/campaigns/antika/environment/trees/tree_tamarisk_desert.glb"
+  ],
+  "buildings": [
+    "res://assets/models/env_kits/egypt/egypt_admin_palace.glb",
+    "res://assets/models/env_kits/egypt/egypt_fortress_tower.glb",
+    "res://assets/models/env_kits/egypt/egypt_granary_complex.glb",
+    "res://assets/models/env_kits/egypt/egypt_marketplace.glb",
+    "res://assets/models/env_kits/egypt/egypt_monumental_gateway.glb",
+    "res://assets/models/env_kits/egypt/egypt_oasis_settlement.glb",
+    "res://assets/models/env_kits/egypt/egypt_obelisk_precinct.glb",
+    "res://assets/models/env_kits/egypt/egypt_pyramid_complex.glb",
+    "res://assets/models/env_kits/egypt/egypt_residential_house.glb",
+    "res://assets/models/env_kits/egypt/egypt_river_port.glb",
+    "res://assets/models/env_kits/egypt/egypt_step_pyramid.glb",
+    "res://assets/models/env_kits/egypt/egypt_temple_complex.glb",
+    "res://assets/models/env_kits/egypt/egypt_tomb_complex.glb"
+  ],
+  "rocks": [
+    "res://assets/campaigns/antika/environment/rocks/rock_boulder_a.glb",
+    "res://assets/campaigns/antika/environment/rocks/rock_slab_b.glb",
+    "res://assets/campaigns/antika/environment/rocks/rock_cluster_c.glb",
+    "res://assets/campaigns/antika/environment/rocks/rock_spire_d.glb",
+    "res://assets/campaigns/antika/environment/rocks/rock_flat_outcrop_e.glb"
+  ],
+  "vegetation": [
+    "res://assets/campaigns/antika/environment/vegetation/veg_grass_tuft.glb",
+    "res://assets/campaigns/antika/environment/vegetation/veg_shrub_low.glb",
+    "res://assets/campaigns/antika/environment/vegetation/veg_reeds_tall.glb",
+    "res://assets/campaigns/antika/environment/vegetation/veg_wildflower_clump.glb",
+    "res://assets/campaigns/antika/environment/vegetation/veg_fern_cluster.glb",
+    "res://assets/campaigns/antika/environment/vegetation/veg_fallen_branch.glb"
+  ],
+  "ground": {
+    "main": "res://assets/campaigns/antika/environment/ground/antika_desert_sand.png"
+  }
+}

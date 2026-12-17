@@ -1,0 +1,40 @@
+{
+  "era_id": "prohibicia",
+  "trees": [
+    "res://assets/campaigns/prohibicia/environment/trees/tree_street_elm.glb",
+    "res://assets/campaigns/prohibicia/environment/trees/tree_park_maple.glb",
+    "res://assets/campaigns/prohibicia/environment/trees/tree_lakeshore_cottonwood.glb",
+    "res://assets/campaigns/prohibicia/environment/trees/tree_ornamental_locust.glb",
+    "res://assets/campaigns/prohibicia/environment/trees/tree_trimmed_hedge.glb"
+  ],
+  "buildings": [
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_art_deco_tower.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_brick_speakeasy.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_jazz_marquee.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_river_warehouse.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_train_station.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_bank_columns.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_corner_diner.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_tenement_apt.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_water_tower_roof.glb",
+    "res://assets/campaigns/prohibicia/environment/buildings/chi_garage_depot.glb"
+  ],
+  "rocks": [
+    "res://assets/campaigns/prohibicia/environment/rocks/rock_boulder_a.glb",
+    "res://assets/campaigns/prohibicia/environment/rocks/rock_slab_b.glb",
+    "res://assets/campaigns/prohibicia/environment/rocks/rock_cluster_c.glb",
+    "res://assets/campaigns/prohibicia/environment/rocks/rock_spire_d.glb",
+    "res://assets/campaigns/prohibicia/environment/rocks/rock_flat_outcrop_e.glb"
+  ],
+  "vegetation": [
+    "res://assets/campaigns/prohibicia/environment/vegetation/veg_grass_tuft.glb",
+    "res://assets/campaigns/prohibicia/environment/vegetation/veg_shrub_low.glb",
+    "res://assets/campaigns/prohibicia/environment/vegetation/veg_reeds_tall.glb",
+    "res://assets/campaigns/prohibicia/environment/vegetation/veg_wildflower_clump.glb",
+    "res://assets/campaigns/prohibicia/environment/vegetation/veg_fern_cluster.glb",
+    "res://assets/campaigns/prohibicia/environment/vegetation/veg_fallen_branch.glb"
+  ],
+  "ground": {
+    "main": "res://assets/campaigns/prohibicia/environment/ground/prohibicia_chicago_pavement.png"
+  }
+}

@@ -185,12 +185,52 @@ func _build_3d_scene() -> void:
 	# Distant Horizon Caribbean Archipelago Islands (sculpted Blender island + palm groves)
 	var horizon_rng := RandomNumberGenerator.new()
 	horizon_rng.seed = 1718
+	# Layer all 5 tropical Caribbean tree species (coconut/royal palm, mangrove, sea grape, banyan),
+	# 5 coral/basalt rocks, 6 coastal wind-animated veg props & 10 unique colonial buildings on distant islands!
+	var pir_wind_root := Node3D.new()
+	pir_wind_root.name = "PirateWindAnimatedEnv"
+	_world_root.add_child(pir_wind_root)
+	var pir_reg := preload("res://scripts/world/campaign_asset_registry.gd")
+	var pir_trees := pir_reg.get_category_paths("objavy", "trees")
+	var pir_bldgs := pir_reg.get_category_paths("objavy", "buildings")
+	var pir_rocks := pir_reg.get_category_paths("objavy", "rocks")
+	var pir_veg := pir_reg.get_category_paths("objavy", "vegetation")
 	for hi in range(14):
 		var ha := float(hi) * TAU / 14.0 + horizon_rng.randf_range(-0.12, 0.12)
 		var hpos := Vector3(cos(ha) * horizon_rng.randf_range(24.0, 35.0), -0.08, sin(ha) * horizon_rng.randf_range(16.0, 24.0))
 		var h_isle := _spawn_kit("res://assets/models/env_kits/env_pirate_island.glb", hpos, horizon_rng.randf() * TAU, Vector3.ONE * horizon_rng.randf_range(1.65, 2.65), _static_ocean_props)
 		if h_isle != null:
-			_spawn_kit("res://assets/models/env_kits/env_palm_tree.glb", hpos + Vector3(0.4, 0.9, 0.3), horizon_rng.randf() * TAU, Vector3.ONE * 0.72, _static_ocean_props)
+			if not pir_trees.is_empty():
+				var tp: String = pir_trees[hi % pir_trees.size()]
+				var tnode := pir_reg.load_glb_root(tp)
+				if tnode != null:
+					tnode.position = hpos + Vector3(0.4, 0.9, 0.3)
+					tnode.rotation.y = horizon_rng.randf() * TAU
+					tnode.scale = Vector3.ONE * horizon_rng.randf_range(0.75, 1.15)
+					pir_reg.apply_wind_to_instance(tnode, "objavy", 1.2, false)
+					pir_wind_root.add_child(tnode)
+			if hi < pir_bldgs.size():
+				var bnode := pir_reg.load_glb_root(pir_bldgs[hi])
+				if bnode != null:
+					bnode.position = hpos + Vector3(-0.6, 0.85, 0.2)
+					bnode.rotation.y = horizon_rng.randf() * TAU
+					bnode.scale = Vector3.ONE * 0.72
+					_static_ocean_props.add_child(bnode)
+			if not pir_rocks.is_empty():
+				var rnode := pir_reg.load_glb_root(pir_rocks[hi % pir_rocks.size()])
+				if rnode != null:
+					rnode.position = hpos + Vector3(0.9, 0.25, -0.7)
+					rnode.rotation.y = horizon_rng.randf() * TAU
+					rnode.scale = Vector3.ONE * 0.85
+					_static_ocean_props.add_child(rnode)
+			if not pir_veg.is_empty():
+				var vnode := pir_reg.load_glb_root(pir_veg[hi % pir_veg.size()])
+				if vnode != null:
+					vnode.position = hpos + Vector3(-0.2, 0.88, -0.5)
+					vnode.rotation.y = horizon_rng.randf() * TAU
+					vnode.scale = Vector3.ONE * 0.95
+					pir_reg.apply_wind_to_instance(vnode, "objavy", 1.3, true)
+					pir_wind_root.add_child(vnode)
 
 	# Decorative rocky sea stacks
 	var rock_spots := [

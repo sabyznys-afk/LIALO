@@ -495,29 +495,29 @@ func _refresh_pin_states() -> void:
 		# Keep circular rings disabled so landmark itself communicates selection/hover cleanly
 		ring.visible = false
 
-		# Keep all 10 landmarks discoverable: full banner on hovered/selected, compact wax seal badge on others
-		lbl.visible = true
+		# Keep landmarks clean: show full name banner ONLY when hovered/selected;
+		# thematic era-specific symbolic medallions render directly in _RegionalTrailCanvas (no numbered black boxes!)
 		var show_full := is_hov or is_sel
+		lbl.visible = show_full
 		if is_locked:
-			lbl.text = (" %d. %s [%s] " % [i + 1, raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]) if show_full else ((" ♛ %d " % (i + 1)) if is_boss else (" %d " % (i + 1)))
-			lbl.add_theme_font_size_override("font_size", 11)
+			lbl.text = " %s [%s] " % [raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]
+			lbl.add_theme_font_size_override("font_size", 12)
 			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
-			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.86), Color(0.46, 0.40, 0.30, 0.72), 1, 6)
-			lock_sb.set_content_margin_all(3)
+			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.88), Color(0.48, 0.40, 0.30, 0.78), 1, 8)
+			lock_sb.set_content_margin_all(4)
 			lbl.add_theme_stylebox_override("normal", lock_sb)
 		else:
 			var tag := LialoI18n.tr_text("OPT", "VOL", _lang) + " • " if is_optional else ""
 			var done_tag := LialoI18n.tr_text(" [DONE]", " [HOTOVO]", _lang) if is_completed else ""
-			var short_badge := (" ♛ %d " % (i + 1)) if is_boss else ((" ✓ %d " % (i + 1)) if is_completed else (" ★ %d " % (i + 1)))
-			lbl.text = (" %s%d. %s%s " % [tag, i + 1, raw_c, done_tag]) if show_full else short_badge
-			lbl.add_theme_font_size_override("font_size", 13 if show_full else 11)
+			lbl.text = " %s%s%s " % [tag, raw_c, done_tag]
+			lbl.add_theme_font_size_override("font_size", 13)
 			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
 			var pill_sb := _make_panel_style(
 				Color(0.11, 0.075, 0.045, 0.92),
 				Color(0.96, 0.76, 0.28, 0.94) if is_active else (Color(0.46, 0.88, 0.62, 0.90) if is_optional else Color(0.74, 0.56, 0.24, 0.84)),
-				2 if show_full else 1, 8
+				2, 8
 			)
-			pill_sb.set_content_margin_all(3)
+			pill_sb.set_content_margin_all(4)
 			lbl.add_theme_stylebox_override("normal", pill_sb)
 		lbl.modulate = Color.WHITE
 
@@ -562,8 +562,9 @@ func _layout_pins() -> void:
 		pts.append(pos)
 		vis_flags.append(on_screen)
 		if i < _pin_buttons.size():
+			var show_lbl := (i == _hovered_idx or i == _selected_idx)
 			_pin_buttons[i].visible = on_screen
-			_pin_labels[i].visible = on_screen
+			_pin_labels[i].visible = on_screen and show_lbl
 			if not on_screen:
 				_pin_rings[i].visible = false
 				continue
@@ -573,10 +574,9 @@ func _layout_pins() -> void:
 			pin_btn.pivot_offset = btn_sz * 0.5
 			pin_btn.position = pos - btn_sz * 0.5
 			_pin_rings[i].position = pos - btn_sz * 0.5
-			var is_compact := _pin_labels[i].text.length() <= 7
-			var lw := 52.0 if is_compact else 204.0
+			var lw := 204.0
 			var lx := pos.x - lw * 0.5
-			var ly := pos.y + 34.0
+			var ly := pos.y + 32.0
 			_pin_labels[i].custom_minimum_size = Vector2(lw, 28.0)
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
@@ -660,25 +660,180 @@ class _RegionalTrailCanvas extends Control:
 			draw_line(p0, p1, col, width, true)
 			d += step
 
-	func _draw() -> void:
-		if _pts.size() < 2:
+	func _draw_era_frame(c: Vector2, r: float, fill_col: Color, rim_col: Color, era_id: String, rim_w: float) -> void:
+		draw_circle(c + Vector2(1.5, 3.0), r + 2.0, Color(0.03, 0.02, 0.01, 0.50))
+		match era_id:
+			"pravek_ua":
+				# Carved irregular bone/stone talisman polygon
+				var pts := PackedVector2Array()
+				for k in range(7):
+					var a := float(k) * TAU / 7.0 - PI * 0.5
+					var rr := r * (1.06 if k % 2 == 0 else 0.94)
+					pts.append(c + Vector2.from_angle(a) * rr)
+				draw_colored_polygon(pts, fill_col)
+				pts.append(pts[0])
+				draw_polyline(pts, rim_col, rim_w, true)
+			"antika":
+				# Egyptian stepped diamond-cartouche seal
+				var pts := PackedVector2Array([
+					c + Vector2(0, -r * 1.15), c + Vector2(r * 0.96, -r * 0.36),
+					c + Vector2(r * 0.96, r * 0.36), c + Vector2(0, r * 1.15),
+					c + Vector2(-r * 0.96, r * 0.36), c + Vector2(-r * 0.96, -r * 0.36),
+				])
+				draw_colored_polygon(pts, fill_col)
+				pts.append(pts[0])
+				draw_polyline(pts, rim_col, rim_w, true)
+			"stredovek":
+				# Gothic heraldic heater shield
+				var pts := PackedVector2Array([
+					c + Vector2(-r * 0.88, -r * 0.88), c + Vector2(r * 0.88, -r * 0.88),
+					c + Vector2(r * 0.86, r * 0.16), c + Vector2(0, r * 1.12),
+					c + Vector2(-r * 0.86, r * 0.16),
+				])
+				draw_colored_polygon(pts, fill_col)
+				pts.append(pts[0])
+				draw_polyline(pts, rim_col, rim_w, true)
+			"prohibicia":
+				# Art Deco octagonal medallion
+				var pts := PackedVector2Array()
+				for k in range(8):
+					var a := float(k) * TAU / 8.0 + PI / 8.0
+					pts.append(c + Vector2.from_angle(a) * (r * 1.05))
+				draw_colored_polygon(pts, fill_col)
+				pts.append(pts[0])
+				draw_polyline(pts, rim_col, rim_w, true)
+			_:
+				# Imperial Rome / Age of Piracy engraved bronze seal
+				draw_circle(c, r, fill_col)
+				draw_arc(c, r, 0.0, TAU, 28, rim_col, rim_w, true)
+				draw_arc(c, r - 3.5, 0.0, TAU, 24, Color(rim_col.r, rim_col.g, rim_col.b, 0.45), 1.0, true)
+
+	func _draw_symbolic_glyph(c: Vector2, s: float, col: Color, era_id: String, idx: int, is_boss: bool, is_completed: bool, is_locked: bool) -> void:
+		if is_completed:
+			# Crisp engraved checkmark crest
+			draw_line(c + Vector2(-s * 0.55, s * 0.04), c + Vector2(-s * 0.12, s * 0.48), col, 2.4, true)
+			draw_line(c + Vector2(-s * 0.12, s * 0.48), c + Vector2(s * 0.60, -s * 0.44), col, 2.4, true)
 			return
-		# 3D paved expedition roads & river bridges are rendered in the 3D diorama;
-		# keep only crisp START and FINAL endpoint markers here.
-		var fnt := LialoTheme.display_font()
-		if fnt != null:
-			var show_start := _vis_flags.is_empty() or bool(_vis_flags[0])
-			var p_start := _pts[0]
-			if show_start and p_start.x > -100.0:
-				var s_rect := Rect2(p_start + Vector2(-28.0, -48.0), Vector2(56.0, 18.0))
-				draw_rect(s_rect, Color(0.10, 0.07, 0.04, 0.88), true)
-				draw_rect(s_rect, Color(0.42, 0.88, 0.56, 0.92), false, 1.4)
-				draw_string(fnt, s_rect.position + Vector2(2.0, 13.0), LialoI18n.tr_text("START", "START", _lang), HORIZONTAL_ALIGNMENT_CENTER, 52.0, 10, Color(0.56, 0.94, 0.68))
-			var last_idx := _pts.size() - 1
-			var show_end := _vis_flags.is_empty() or (last_idx < _vis_flags.size() and bool(_vis_flags[last_idx]))
-			var p_end := _pts[last_idx]
-			if show_end and p_end.x > -100.0:
-				var e_rect := Rect2(p_end + Vector2(-34.0, -52.0), Vector2(68.0, 18.0))
-				draw_rect(e_rect, Color(0.14, 0.06, 0.04, 0.90), true)
-				draw_rect(e_rect, Color(0.98, 0.72, 0.28, 0.96), false, 1.5)
-				draw_string(fnt, e_rect.position + Vector2(2.0, 13.0), LialoI18n.tr_text("FINAL", "CÍL", _lang), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 10, Color(1.0, 0.84, 0.36))
+		if is_locked:
+			# Compact padlock icon
+			draw_arc(c + Vector2(0, -s * 0.22), s * 0.30, PI, TAU, 10, col, 1.8, true)
+			draw_rect(Rect2(c + Vector2(-s * 0.38, -s * 0.20), Vector2(s * 0.76, s * 0.64)), col, true)
+			return
+		if is_boss:
+			# Three-peak sovereign crown sigil
+			var cr := PackedVector2Array([
+				c + Vector2(-s * 0.65, s * 0.42), c + Vector2(-s * 0.72, -s * 0.32),
+				c + Vector2(-s * 0.28, s * 0.02), c + Vector2(0, -s * 0.58),
+				c + Vector2(s * 0.28, s * 0.02), c + Vector2(s * 0.72, -s * 0.32),
+				c + Vector2(s * 0.65, s * 0.42),
+			])
+			draw_colored_polygon(cr, col)
+			return
+		# Era-specific rotating symbolic motifs (zero digits!)
+		var variant := idx % 4
+		match era_id:
+			"pravek_ua":
+				if variant == 0: # Spearhead
+					draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.68), c + Vector2(s * 0.40, s * 0.18), c + Vector2(0, s * 0.54), c + Vector2(-s * 0.40, s * 0.18)]), col)
+				elif variant == 1: # Curved mammoth tusk arc
+					draw_arc(c + Vector2(0, s * 0.10), s * 0.58, PI * 0.12, PI * 0.92, 12, col, 2.4, true)
+				elif variant == 2: # Hearth diamond + ember dot
+					draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.60), c + Vector2(s * 0.52, 0), c + Vector2(0, s * 0.60), c + Vector2(-s * 0.52, 0)]), col)
+				else: # Tribal bone chevron
+					draw_line(c + Vector2(-s * 0.50, s * 0.28), c + Vector2(0, -s * 0.42), col, 2.4, true)
+					draw_line(c + Vector2(0, -s * 0.42), c + Vector2(s * 0.50, s * 0.28), col, 2.4, true)
+			"antika":
+				if variant == 0: # Pyramid
+					draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.60), c + Vector2(s * 0.62, s * 0.48), c + Vector2(-s * 0.62, s * 0.48)]), col)
+				elif variant == 1: # Ankh
+					draw_arc(c + Vector2(0, -s * 0.30), s * 0.26, 0.0, TAU, 12, col, 2.0, true)
+					draw_line(c + Vector2(0, -s * 0.04), c + Vector2(0, s * 0.60), col, 2.2, true)
+					draw_line(c + Vector2(-s * 0.38, s * 0.16), c + Vector2(s * 0.38, s * 0.16), col, 2.2, true)
+				elif variant == 2: # Solar disc
+					draw_circle(c, s * 0.34, col)
+					for tk in range(8):
+						var a := float(tk) * TAU / 8.0
+						draw_line(c + Vector2.from_angle(a) * (s * 0.44), c + Vector2.from_angle(a) * (s * 0.66), col, 1.5, true)
+				else: # Eye diamond
+					draw_arc(c, s * 0.52, PI * 0.18, PI * 0.82, 10, col, 1.8, true)
+					draw_arc(c, s * 0.52, PI * 1.18, PI * 1.82, 10, col, 1.8, true)
+					draw_circle(c, s * 0.18, col)
+			"rim":
+				if variant == 0: # Aqueduct arch
+					draw_arc(c + Vector2(0, s * 0.12), s * 0.44, PI, TAU, 12, col, 2.2, true)
+					draw_line(c + Vector2(-s * 0.44, s * 0.12), c + Vector2(-s * 0.44, s * 0.54), col, 2.2, true)
+					draw_line(c + Vector2(s * 0.44, s * 0.12), c + Vector2(s * 0.44, s * 0.54), col, 2.2, true)
+				elif variant == 1: # Gladius cross
+					draw_line(c + Vector2(0, -s * 0.62), c + Vector2(0, s * 0.58), col, 2.4, true)
+					draw_line(c + Vector2(-s * 0.36, s * 0.24), c + Vector2(s * 0.36, s * 0.24), col, 2.2, true)
+				elif variant == 2: # Laurel V
+					draw_arc(c + Vector2(0, -s * 0.06), s * 0.50, 0.2, PI - 0.2, 12, col, 2.2, true)
+				else: # Imperial chevron
+					draw_line(c + Vector2(-s * 0.50, -s * 0.22), c + Vector2(0, s * 0.42), col, 2.4, true)
+					draw_line(c + Vector2(0, s * 0.42), c + Vector2(s * 0.50, -s * 0.22), col, 2.4, true)
+			"stredovek":
+				# Cross / sword / diamond crest
+				draw_line(c + Vector2(0, -s * 0.56), c + Vector2(0, s * 0.56), col, 2.2, true)
+				draw_line(c + Vector2(-s * 0.46, -s * 0.10), c + Vector2(s * 0.46, -s * 0.10), col, 2.2, true)
+			"objavy":
+				# Compass 4-point star
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.64), c + Vector2(s * 0.18, -s * 0.18), c + Vector2(s * 0.64, 0), c + Vector2(s * 0.18, s * 0.18), c + Vector2(0, s * 0.64), c + Vector2(-s * 0.18, s * 0.18), c + Vector2(-s * 0.64, 0), c + Vector2(-s * 0.18, -s * 0.18)]), col)
+			_:
+				# Art Deco double diamond
+				draw_polyline(PackedVector2Array([c + Vector2(0, -s * 0.58), c + Vector2(s * 0.52, 0), c + Vector2(0, s * 0.58), c + Vector2(-s * 0.52, 0), c + Vector2(0, -s * 0.58)]), col, 2.0, true)
+				draw_circle(c, s * 0.16, col)
+
+	func _draw() -> void:
+		if _pts.is_empty():
+			return
+		# 1. Connected dashed progression path linking symbolic encounter markers
+		for i in range(_pts.size() - 1):
+			var v0 := _vis_flags.is_empty() or (i < _vis_flags.size() and bool(_vis_flags[i]))
+			var v1 := _vis_flags.is_empty() or (i + 1 < _vis_flags.size() and bool(_vis_flags[i + 1]))
+			if not (v0 and v1):
+				continue
+			var p0 := _pts[i]
+			var p1 := _pts[i + 1]
+			var seg_unlocked := _era_cleared or ((i + 1) <= _unlocked_max)
+			var line_col := Color(0.92, 0.74, 0.34, 0.80) if seg_unlocked else Color(0.46, 0.40, 0.32, 0.38)
+			_draw_dashed_segment(p0, p1, line_col, 2.4 if seg_unlocked else 1.5, seg_unlocked, 14.0, 7.0, 0.0)
+
+		# 2. Era-specific symbolic engraved medallions (zero ordinary black numbered rectangles!)
+		for i in range(_pts.size()):
+			if not _vis_flags.is_empty() and i < _vis_flags.size() and not bool(_vis_flags[i]):
+				continue
+			var c := _pts[i]
+			var st_e: Dictionary = (_stages_ref[i] as Dictionary) if i < _stages_ref.size() and _stages_ref[i] is Dictionary else {}
+			var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof_ref, _era_ref, i) if (_stages_ref.size() == 10 and not _prof_ref.is_empty()) else (_era_cleared or (i < _unlocked_max))
+			var is_optional := bool(st_e.get("is_optional", false))
+			var is_unlocked := is_completed or _era_cleared or (i <= _unlocked_max) or is_optional
+			var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max) or is_optional)
+			var is_boss := bool(st_e.get("is_boss", i == _pts.size() - 1))
+
+			var rad := 20.0 if is_boss else (17.0 if is_active else 14.5)
+			if is_active:
+				var pulse_r := rad + 5.0 + sin(_pulse * 3.8 + float(i)) * 2.5
+				draw_arc(c, pulse_r, 0.0, TAU, 28, Color(1.0, 0.84, 0.36, 0.65), 2.0, true)
+
+			var fill_col := Color(0.14, 0.10, 0.07, 0.94)
+			var rim_col := Color(0.56, 0.48, 0.38, 0.85)
+			var glyph_col := Color(0.76, 0.70, 0.60, 0.90)
+			if is_completed:
+				fill_col = Color(0.18, 0.24, 0.14, 0.96)
+				rim_col = Color(0.62, 0.92, 0.56, 0.95)
+				glyph_col = Color(0.84, 0.98, 0.74, 1.0)
+			elif is_boss and is_unlocked:
+				fill_col = Color(0.28, 0.09, 0.08, 0.96)
+				rim_col = Color(0.98, 0.74, 0.28, 1.0)
+				glyph_col = Color(1.0, 0.88, 0.46, 1.0)
+			elif is_active:
+				fill_col = Color(0.22, 0.14, 0.06, 0.96)
+				rim_col = Color(1.0, 0.80, 0.30, 1.0)
+				glyph_col = Color(1.0, 0.92, 0.56, 1.0)
+			elif not is_unlocked:
+				fill_col = Color(0.11, 0.09, 0.08, 0.88)
+				rim_col = Color(0.42, 0.36, 0.30, 0.72)
+				glyph_col = Color(0.58, 0.52, 0.46, 0.84)
+
+			_draw_era_frame(c, rad, fill_col, rim_col, _era_ref, 2.5 if (is_boss or is_active) else 1.8)
+			_draw_symbolic_glyph(c, rad * 0.62, glyph_col, _era_ref, i, is_boss, is_completed, not is_unlocked)

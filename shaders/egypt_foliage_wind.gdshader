@@ -4,9 +4,9 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform float use_tex = 0.0;
 uniform vec4 albedo_tint : source_color = vec4(0.32, 0.50, 0.20, 1.0);
-uniform float wind_strength = 0.095;
-uniform float wind_speed = 1.65;
-uniform float anchor_y = 0.25;
+uniform float wind_strength = 0.165;
+uniform float wind_speed = 1.95;
+uniform float anchor_y = 0.10;
 uniform float roughness_val = 0.86;
 
 varying vec3 v_world_nrm;
@@ -15,7 +15,8 @@ varying float v_height_t;
 void vertex() {
 	vec3 inst_origin = MODEL_MATRIX[3].xyz;
 	float phase = inst_origin.x * 0.37 + inst_origin.z * 0.29;
-	float h_factor = smoothstep(anchor_y, anchor_y + 1.8, VERTEX.y);
+	float h_factor = clamp((VERTEX.y - anchor_y) / 1.35, 0.0, 1.35);
+	h_factor = h_factor * h_factor;
 	float t = TIME * wind_speed + phase;
 	float gust = sin(t) * 0.65 + sin(t * 2.13 + VERTEX.x * 1.4 + VERTEX.z * 1.1) * 0.35;
 	VERTEX.x += gust * wind_strength * h_factor;

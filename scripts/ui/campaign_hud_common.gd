@@ -30,6 +30,7 @@ const GOLD_HEX := Color("#D6A84C")
 const INK_HEX := Color("#120D08")
 
 const ERA_TITLES := {
+	"pravek_ua": {"en": "Prehistoric Ukraine — Mammoth Steppe", "cs": "Pravěk Ukrajiny — Mamutí step"},
 	"antika": {"en": "Ancient Egypt — Nile Expedition", "cs": "Starověký Egypt — Výprava po Nilu"},
 	"rim": {"en": "Roman Empire — Rubicon Campaign", "cs": "Římská říše — Tažení k Rubikonu"},
 	"stredovek": {"en": "Medieval Bohemia — Crown Road", "cs": "Středověké Čechy — Královská cesta"},
@@ -538,7 +539,8 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 
 	var gold := int(prof.get("gold", 0))
 	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, _era_id)
-	_gold_prog_lbl.text = "%d Fl • %d/10" % [gold, done_cnt]
+	var total_enc := maxi(1, CampaignEncounterAtlas.get_era_encounters(_era_id).size())
+	_gold_prog_lbl.text = "%d Fl • %d/%d" % [gold, done_cnt, total_enc]
 
 	if is_instance_valid(_compass_btn):
 		_compass_btn.tooltip_text = LialoI18n.tr_text("Reset 3D Camera", "Obnovit 3D kameru", _lang)
