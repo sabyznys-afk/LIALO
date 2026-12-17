@@ -26,6 +26,9 @@ func _run() -> void:
 
 	var data: Dictionary = StoryData.COMIC_SCENES.get("COMIC_GLOBAL_OPENING", {})
 	_check(str(data.get("music_cue", "")) == "bgm_comic_global_opening", "music_cue == bgm_comic_global_opening")
+	_check(ResourceLoader.exists("res://assets/audio/bgm_comic_global_opening.mp3"), "bgm_comic_global_opening.mp3 exists in resources")
+	var bgm_s := load("res://assets/audio/bgm_comic_global_opening.mp3") as AudioStream
+	_check(bgm_s != null and bgm_s.get_length() > 190.0, "bgm_comic_global_opening.mp3 loads valid stream (>190s)")
 	_check(str(data.get("weather", "")) == "none", "global weather clutter disabled for opening")
 
 	var panels: Array = data.get("panels", [])
