@@ -526,9 +526,11 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 		_title_lbl.add_theme_font_override("font", LialoTheme.display_font())
 		LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
 
-	for w in [_gp_pill, _shop_btn, _contracts_btn, _event_btn, _codex_btn, _compass_btn, _encounter_card]:
+	for w in [_gp_pill, _contracts_btn, _event_btn, _codex_btn, _compass_btn, _encounter_card]:
 		if is_instance_valid(w):
 			w.visible = not _minimal_mode
+	if is_instance_valid(_shop_btn):
+		_shop_btn.visible = true
 	if _minimal_mode and is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
 	if is_instance_valid(_zoom_dock):
@@ -538,7 +540,14 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 
 	_back_btn.text = LialoI18n.tr_text("← GLOBE", "← GLÓBUS", _lang)
 	_deck_btn.text = LialoI18n.tr_text("DECK", "BALÍČEK", _lang)
-	_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", _lang)
+	var gold := int(prof.get("gold", 0))
+	if _minimal_mode and gold > 0:
+		_shop_btn.text = LialoI18n.tr_text("SHOP • %d Fl", "OBCHOD • %d Fl", _lang) % gold
+	else:
+		_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", _lang)
+	if _minimal_mode and is_instance_valid(_shop_btn):
+		var shop_accent := Color(0.98, 0.80, 0.30) if gold >= 15 else GOLD_HEX
+		LialoTheme.apply_button(_shop_btn, shop_accent, gold >= 15, 12, 8)
 	_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", _lang)
 	_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", _lang)
 	_codex_btn.text = LialoI18n.tr_text("CODEX", "KODEX", _lang)
@@ -546,7 +555,6 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	if is_instance_valid(_ctx_story_btn):
 		_ctx_story_btn.text = _story_btn.text
 
-	var gold := int(prof.get("gold", 0))
 	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(prof, _era_id)
 	var total_enc := maxi(1, CampaignEncounterAtlas.get_era_encounters(_era_id).size())
 	_gold_prog_lbl.text = "%d Fl • %d/%d" % [gold, done_cnt, total_enc]

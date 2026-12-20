@@ -100,6 +100,69 @@ const INFUSIONS := {
 
 const INFUSION_ORDER := ["INF_EMBER", "INF_SWIFT", "INF_GILDED", "INF_ECHO", "INF_WARD"]
 
+const AI_STRATEGY_PROFILES := {
+	"learner": {
+		"id": "learner",
+		"combo_eagerness": 0.25,
+		"attack_weight": 0.65,
+		"hold_queen_bonus": 2.0,
+		"hold_counter_bonus": 2.0,
+		"rule_weight": 0.60,
+		"variance": 4.0,
+		"mistake_chance": 0.22,
+	},
+	"aggressive": {
+		"id": "aggressive",
+		"combo_eagerness": 0.85,
+		"attack_weight": 1.45,
+		"hold_queen_bonus": 0.0,
+		"hold_counter_bonus": 0.0,
+		"rule_weight": 0.90,
+		"variance": 2.0,
+		"mistake_chance": 0.05,
+	},
+	"defensive": {
+		"id": "defensive",
+		"combo_eagerness": 0.60,
+		"attack_weight": 0.85,
+		"hold_queen_bonus": 14.0,
+		"hold_counter_bonus": 14.0,
+		"rule_weight": 1.00,
+		"variance": 1.5,
+		"mistake_chance": 0.04,
+	},
+	"strategic": {
+		"id": "strategic",
+		"combo_eagerness": 0.95,
+		"attack_weight": 1.15,
+		"hold_queen_bonus": 8.0,
+		"hold_counter_bonus": 6.0,
+		"rule_weight": 1.40,
+		"variance": 1.0,
+		"mistake_chance": 0.02,
+	},
+	"unpredictable": {
+		"id": "unpredictable",
+		"combo_eagerness": 0.68,
+		"attack_weight": 1.05,
+		"hold_queen_bonus": 3.0,
+		"hold_counter_bonus": 2.0,
+		"rule_weight": 1.05,
+		"variance": 9.0,
+		"mistake_chance": 0.08,
+	},
+	"boss": {
+		"id": "boss",
+		"combo_eagerness": 0.95,
+		"attack_weight": 1.35,
+		"hold_queen_bonus": 10.0,
+		"hold_counter_bonus": 8.0,
+		"rule_weight": 1.50,
+		"variance": 0.5,
+		"mistake_chance": 0.0,
+	},
+}
+
 
 static func get_class_meta(ed_id: String, lang: String = "en") -> Dictionary:
 	var norm := Catalog.normalize_card_class(ed_id)
@@ -294,6 +357,13 @@ static func apply_infusion_play_effects(cards: Array, _lang: String = "en") -> D
 # ============================================================================
 static func get_phase2_table_rule(era_id: String, lang: String = "en") -> Dictionary:
 	match era_id:
+		"pravek_ua":
+			return {
+				"id": "P2_BONE_TALLY",
+				"title": LialoI18n.tr_text("Carved Bone Tally", "Vrubovaná kost", lang),
+				"desc": LialoI18n.tr_text("Phase II: Every 2+ card combo carves +12 bonus pts; lone plays below 10 pts chill for -2 pts.", "Fáze II: Každé kombo 2+ karet vyryje +12 b.; osamělý tah pod 10 b. ztratí -2 b.", lang),
+				"counter": LialoI18n.tr_text("Pair matching ranks into 2+ combos or play 10+/Court cards.", "Spojuj stejné hodnoty do komb 2+ nebo hraj 10+/figury.", lang),
+			}
 		"antika":
 			return {
 				"id": "P2_SANDSTORM",
@@ -390,6 +460,11 @@ static func apply_phase2_turn_rule(era_id: String, chosen_cards: Array, hand: Ar
 	var is_combo := chosen_cards.size() >= 2
 
 	match era_id:
+		"pravek_ua":
+			if is_combo:
+				pts_flat += 12
+			elif chosen_cards.size() == 1 and int(chosen_cards[0].get("pts", 10)) < 10:
+				pts_flat -= 2
 		"antika":
 			var has_heart := false
 			for c in chosen_cards:
@@ -428,75 +503,284 @@ static func apply_phase2_turn_rule(era_id: String, chosen_cards: Array, hand: Ar
 
 
 # ============================================================================
-# #25 PERSONALITY TACTICAL AI ENGINE
+# #25 PERSONALITY TACTICAL AI ENGINE (PHASE 2: MULTI-CARD COMBOS & SMART SUIT)
 # ============================================================================
-static func choose_ai_play_idx_tactical(ai_hand: Array, ctx: Dictionary, can_play_fn: Callable) -> int:
+static func get_ai_strategy_profile(strategy_id: String) -> Dictionary:
+	var key := strategy_id.strip_edges().to_lower()
+	if AI_STRATEGY_PROFILES.has(key):
+		return (AI_STRATEGY_PROFILES[key] as Dictionary).duplicate()
+	return (AI_STRATEGY_PROFILES["strategic"] as Dictionary).duplicate()
+
+
+static func _infer_ai_strategy(ctx: Dictionary) -> String:
+	var explicit := str(ctx.get("ai_strategy", "")).strip_edges().to_lower()
+	if AI_STRATEGY_PROFILES.has(explicit):
+		return explicit
+	var pers := str(ctx.get("npc_personality", ""))
+	if pers in ["pravek_scout", "NEARSIGHTED_SCRIBE"]:
+		return "learner"
+	if pers in ["pravek_spear", "SMUGGLER_RACER", "UNINVITED_TAXMAN"]:
+		return "aggressive"
+	if pers in ["BUREAUCRAT_FILIBUSTER", "WEALTHY_BARON"]:
+		return "defensive"
+	if pers in ["CLUMSY_HIGHROLLER"]:
+		return "unpredictable"
+	if pers in ["pravek_elder", "UNNAMED_SCRIBE"] or bool(ctx.get("is_boss", false)):
+		return "boss"
+	return "strategic"
+
+
+static func choose_ai_queen_suit(remaining_hand: Array, ctx: Dictionary) -> String:
+	var suits := ["CERVEN", "ZELEN", "GULA", "ZALUD"]
+	var sealed := str(ctx.get("sealed_suit_id", ""))
+	var rule := str(ctx.get("encounter_rule", ""))
+	var round_num := int(ctx.get("round_num", 1))
+	var active_suit := str(ctx.get("active_suit", ""))
+	var scores := {"CERVEN": 0.0, "ZELEN": 0.0, "GULA": 0.0, "ZALUD": 0.0}
+	for c in remaining_hand:
+		var s := str(c.get("suit", "CERVEN"))
+		if scores.has(s):
+			scores[s] = float(scores[s]) + 1.0
+	for s in suits:
+		if sealed != "" and s == sealed:
+			scores[s] = -999.0
+			continue
+		if rule == "NILE_FLOOD_CYCLE":
+			if round_num % 2 == 0 and s == "GULA":
+				scores[s] = float(scores[s]) + 2.5
+			elif round_num % 2 == 1 and s in ["CERVEN", "ZELEN"]:
+				scores[s] = float(scores[s]) + 1.5
+		elif rule == "PAPYRUS_AUCTION" and s == "GULA":
+			scores[s] = float(scores[s]) + 2.0
+		elif rule == "BOSPORUS_TOLL" and s == active_suit:
+			scores[s] = float(scores[s]) - 2.5
+	var best_s := "CERVEN"
+	var best_v := -9999.0
+	for s in suits:
+		if float(scores[s]) > best_v:
+			best_v = float(scores[s])
+			best_s = s
+	return best_s
+
+
+static func _ai_jitter(rng: Variant, max_amp: float) -> float:
+	if max_amp <= 0.0:
+		return 0.0
+	if rng is RandomNumberGenerator:
+		return (rng as RandomNumberGenerator).randf_range(-max_amp, max_amp)
+	return randf_range(-max_amp, max_amp)
+
+
+static func choose_ai_play_plan(ai_hand: Array, ctx: Dictionary, can_play_fn: Callable) -> Dictionary:
+	var strategy_id := _infer_ai_strategy(ctx)
+	var profile := get_ai_strategy_profile(strategy_id)
+	var diff := str(ctx.get("campaign_difficulty", "classic")).to_lower()
 	var playable: Array[int] = []
 	for i in range(ai_hand.size()):
 		if can_play_fn.call(ai_hand[i]):
 			playable.append(i)
 	if playable.is_empty():
-		return -1
+		return {
+			"indices": [] as Array[int],
+			"chosen_suit": "",
+			"strategy_id": strategy_id,
+			"is_combo": false,
+			"lead_idx": -1,
+		}
 
 	var mercy := bool(ctx.get("mercy", false))
+	var pending_draw := int(ctx.get("pending_draw", 0))
+	var pending_skip := bool(ctx.get("pending_skip", false))
+	var rng: Variant = ctx.get("rng", null)
+
 	if mercy:
 		for idx in playable:
 			if not (str(ai_hand[idx].get("rank", "")) in ["7", "E"]):
-				return idx
+				var rem_m: Array = []
+				for ri in range(ai_hand.size()):
+					if ri != idx:
+						rem_m.append(ai_hand[ri])
+				var suit_m := str(ai_hand[idx].get("suit", "CERVEN"))
+				if str(ai_hand[idx].get("rank", "")) == "H" and not rem_m.is_empty():
+					suit_m = choose_ai_queen_suit(rem_m, ctx)
+				return {
+					"indices": [idx] as Array[int],
+					"chosen_suit": suit_m,
+					"strategy_id": strategy_id,
+					"is_combo": false,
+					"lead_idx": idx,
+				}
 
 	var era_id := str(ctx.get("era_id", "stredovek"))
+	var rule_id := str(ctx.get("encounter_rule", ""))
 	var player_cards_cnt := int(ctx.get("player_hand_size", 4))
 	var ai_score := int(ctx.get("ai_score", 0))
 	var target := maxi(1, int(ctx.get("target_score", 60)))
+	var can_combo := (pending_draw == 0 and not pending_skip)
 
-	# Count duplicates in AI hand so Pharaoh/Tacticians know combo strength
+	var diff_combo_mult := 1.0
+	var diff_mistake_add := 0.0
+	var lethal_bonus := 140.0
+	if diff == "traveler":
+		diff_combo_mult = 0.35
+		diff_mistake_add = 0.14
+		lethal_bonus = 75.0
+	elif diff == "classic":
+		diff_combo_mult = 0.85
+		diff_mistake_add = 0.03
+		lethal_bonus = 120.0
+	else: # master
+		diff_combo_mult = 1.05
+		diff_mistake_add = -1.0 # disables random mistakes completely
+		lethal_bonus = 220.0
+
+	var combo_eagerness := clampf(float(profile.get("combo_eagerness", 0.7)) * diff_combo_mult, 0.0, 1.2)
+	var atk_w := float(profile.get("attack_weight", 1.0))
+	var hold_q := float(profile.get("hold_queen_bonus", 4.0))
+	var hold_ctr := float(profile.get("hold_counter_bonus", 4.0))
+	var rule_w := float(profile.get("rule_weight", 1.0))
+	var jitter_amp := float(profile.get("variance", 2.0)) * (0.45 if diff == "master" else 1.0)
+	var mistake_p := maxf(0.0, float(profile.get("mistake_chance", 0.05)) + diff_mistake_add)
+
+	# Build candidate legal moves: single plays + legal same-rank multi-card combos (up to 3)
+	var candidates: Array[Dictionary] = []
+	for idx in playable:
+		var lead_c: Dictionary = ai_hand[idx]
+		var lead_r := str(lead_c.get("rank", ""))
+		var lead_cls := Catalog.normalize_card_class(str(lead_c.get("edition", "NORMAL")))
+		var is_lead_merch := (lead_cls == "MERCHANT" and str(lead_c.get("power_id", "")) == "")
+		candidates.append({"indices": [idx] as Array[int], "lead_idx": idx})
+
+		if can_combo and str(lead_c.get("power_id", "")) == "" and not is_lead_merch:
+			var partners: Array[int] = []
+			for j in range(ai_hand.size()):
+				if j == idx:
+					continue
+				var jc: Dictionary = ai_hand[j]
+				if str(jc.get("power_id", "")) == "" and str(jc.get("rank", "")) == lead_r:
+					partners.append(j)
+			if not partners.is_empty():
+				var two_set: Array[int] = [idx, partners[0]]
+				candidates.append({"indices": two_set, "lead_idx": idx})
+				if partners.size() >= 2:
+					var three_set: Array[int] = [idx, partners[0], partners[1]]
+					candidates.append({"indices": three_set, "lead_idx": idx})
+
+	# Count duplicates in hand
 	var rank_counts: Dictionary = {}
 	for ac in ai_hand:
-		var r := str(ac.get("rank", ""))
-		rank_counts[r] = int(rank_counts.get(r, 0)) + 1
+		var rk := str(ac.get("rank", ""))
+		rank_counts[rk] = int(rank_counts.get(rk, 0)) + 1
 
-	var best_idx := playable[0]
-	var best_score := -9999.0
-	for idx in playable:
-		var c: Dictionary = ai_hand[idx]
+	var scored: Array[Dictionary] = []
+	for cand in candidates:
+		var idxs: Array[int] = cand["indices"]
+		var lead_idx: int = int(cand["lead_idx"])
+		var c: Dictionary = ai_hand[lead_idx]
 		var r := str(c.get("rank", ""))
+		var s := str(c.get("suit", "CERVEN"))
+		var cnt := idxs.size()
 		var pts := float(c.get("pts", 10))
+		var est_total := pts * float(cnt) * (1.0 + 0.35 * float(cnt - 1))
 		var cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
-		var dupes := int(rank_counts.get(r, 1))
-		var sc := pts
+		var sc := est_total
 
-		# Urgent defense if player nearly wins or nearly empty hand
+		# Lethal detection & urgent defense (public info only: hand count & score)
+		if ai_score + int(round(est_total)) >= target:
+			sc += lethal_bonus
+		if ai_hand.size() - cnt == 0:
+			sc += 95.0 if str(ctx.get("objective_type", "")) == "EMPTY_HAND_FIRST" else 42.0
 		if player_cards_cnt <= 2 and (r in ["7", "E", "K"]):
-			sc += 45.0
-		if ai_score + int(pts) >= target:
-			sc += 120.0
+			sc += 42.0 * atk_w
+		elif r in ["7", "E", "K"] and player_cards_cnt >= 4:
+			sc += 10.0 * atk_w
 
+		# Combo tactical incentive (respects profile eagerness & holding counters)
+		if cnt >= 2:
+			var combo_bonus := (float(cnt - 1) * 26.0 + est_total * 0.25) * combo_eagerness
+			if rule_id in ["TEMPEST_COMBO_CONTRACT", "SENATE_FILIBUSTER", "PHARAOH_SEAL", "CAESAR_TRIBUTE", "TESTUDO_PHALANX"]:
+				combo_bonus += 22.0 * rule_w * combo_eagerness
+			if r in ["7", "E"] and cnt >= 2:
+				combo_bonus += 18.0 * atk_w
+			sc += combo_bonus
+		else:
+			# Preserve Queens & key counters early for defensive/strategic profiles
+			if r == "H" and ai_hand.size() >= 4 and playable.size() >= 2:
+				sc -= hold_q
+			if r in ["7", "E"] and player_cards_cnt >= 4 and playable.size() >= 2:
+				sc -= hold_ctr * 0.65
+			# Slight preference to keep a matching pair for later if not playing combo now
+			if int(rank_counts.get(r, 1)) >= 2 and can_combo and combo_eagerness >= 0.7:
+				sc -= 10.0
+
+		# Era flavor tuning (using only public card properties)
 		match era_id:
-			"antika": # Pharaoh hoards matching sets & finishes big
-				sc += float(dupes - 1) * 18.0
+			"pravek_ua":
+				if cnt >= 2:
+					sc += 12.0 * combo_eagerness
+				if r in ["7", "9", "10"]:
+					sc += 8.0
+			"antika":
+				sc += float(int(rank_counts.get(r, 1)) - 1) * 14.0
 				if cls == "MAGE":
 					sc += 12.0
-			"rim": # Caesar presses Court & Ace/King aggression early
+			"rim":
 				if r in ["E", "K", "D"]:
-					sc += 24.0
+					sc += 20.0 * atk_w
 				if cls == "KNIGHT":
 					sc += 10.0
-			"stredovek": # Charles IV plays high-value defense & Knights
+			"stredovek":
 				if r == "D" or cls == "KNIGHT":
 					sc += 20.0
-				sc += pts * 0.5
-			"objavy": # Anne Bonny loves Thieves, Sevens & suit-switching Queens
+				sc += pts * 0.45
+			"objavy":
 				if cls == "THIEF" or r == "7" or r == "H":
-					sc += 22.0
-			"prohibicia": # Capone targets Merchants, Kings & high-roll Aces
+					sc += 20.0
+			"prohibicia":
 				if cls == "MERCHANT" or r in ["10", "K", "E"]:
-					sc += 22.0
-		sc += EncounterRulesEngine.score_ai_card_for_personality(c, ctx)
+					sc += 20.0
 
-		if sc > best_score:
-			best_score = sc
-			best_idx = idx
-	return best_idx
+		# Bosporus Toll suit-rotation awareness (public active_suit)
+		if rule_id == "BOSPORUS_TOLL" and s != str(ctx.get("active_suit", "")):
+			sc += 14.0 * rule_w
+		sc += EncounterRulesEngine.score_ai_card_for_personality(c, ctx) * rule_w
+		sc += _ai_jitter(rng, jitter_amp)
+
+		scored.append({"indices": idxs, "lead_idx": lead_idx, "score": sc})
+
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["score"]) > float(b["score"])
+	)
+
+	var chosen: Dictionary = scored[0]
+	if scored.size() >= 2 and mistake_p > 0.0:
+		var roll := (rng as RandomNumberGenerator).randf() if (rng is RandomNumberGenerator) else randf()
+		if roll < mistake_p:
+			chosen = scored[mini(1, scored.size() - 1)]
+
+	var final_indices: Array[int] = chosen["indices"]
+	var final_lead: int = int(chosen["lead_idx"])
+	var chosen_suit := str(ai_hand[final_lead].get("suit", "CERVEN"))
+	if str(ai_hand[final_lead].get("rank", "")) == "H":
+		var rem_hand: Array = []
+		for ri in range(ai_hand.size()):
+			if not (ri in final_indices):
+				rem_hand.append(ai_hand[ri])
+		if not rem_hand.is_empty():
+			chosen_suit = choose_ai_queen_suit(rem_hand, ctx)
+
+	return {
+		"indices": final_indices,
+		"chosen_suit": chosen_suit,
+		"strategy_id": strategy_id,
+		"is_combo": final_indices.size() >= 2,
+		"lead_idx": final_lead,
+	}
+
+
+static func choose_ai_play_idx_tactical(ai_hand: Array, ctx: Dictionary, can_play_fn: Callable) -> int:
+	var plan := choose_ai_play_plan(ai_hand, ctx, can_play_fn)
+	return int(plan.get("lead_idx", -1))
 
 
 # ============================================================================

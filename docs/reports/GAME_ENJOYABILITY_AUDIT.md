@@ -20,7 +20,7 @@ However, **code inspection reveals that the demo does not yet reliably pass the 
 2. **Scoring was simplified down to flat `Card value × Count`** (`scoring_engine.gd:4`), removing multiplicative relic/stack chains (`PRSI_7_MULT = 0.0`, `SEVEN_GRIMOIRE_STEP = 0.0`, `SLAM_BASE_CHIPS = 0`) that create "one more run" dopamine spikes in roguelike deckbuilders.
 3. **Campaign economy loops became harder to discover** after stripping `SHOP`/`CONTRACTS`/`EVENT`/`CODEX` from the minimal campaign map HUD (`campaign_hud_common.gd`), leaving players accumulating `Florins` and `Merchant Resonance 20% Shop Off` buffs with limited obvious signposting on the regional map.
 
-**Overall Demo Enjoyability Verdict (Code-Verified Estimate, Pending Human Playtest): `6.6 / 10`** — *High promise, crisp rules clarity, strong aesthetic hook; held back by passive single-card AI and muted roguelike explosion moments.*
+**Overall Demo Enjoyability Verdict (Phase 2 Post-Implementation Estimate, Pending Human Playtest): `7.6 / 10`** *(was `6.6 / 10` in Phase 1)* — *Multi-card AI, smart Queen selection, fixed Hard Mode (`master`), Prehistoric `P2_BONE_TALLY`, Power Card fixes, snappier pacing, and visible `SHOP` loop resolved the biggest code-verified blockers. Full Phase 2 evidence & simulation numbers live in [`docs/reports/GAMEPLAY_IMPROVEMENT_IMPLEMENTATION_REPORT.md`](GAMEPLAY_IMPROVEMENT_IMPLEMENTATION_REPORT.md).*
 
 ---
 
@@ -154,15 +154,16 @@ However, **code inspection reveals that the demo does not yet reliably pass the 
 
 ---
 
-## 10. Top Gameplay Problems (Ranked by Impact)
+## 10. Top Gameplay Problems — Phase 2 Status Tracker
 
-1. **AI cannot play multi-card combos** (`battle_table_3d.gd:18875–18891`).
-2. **Naive Queen suit selection (`ai_hand[0]["suit"]`)** undermines smart bluffing & control.
-3. **Missing `"pravek_ua"` AI profile** leaves all 3 Prehistoric encounters feeling mechanically identical.
-4. **Flattened scoring ceiling** (`SLAM_BASE_MULT` flat, legacy multipliers zeroed) dampens build-craft excitement.
-5. **Economy/Shop discoverability gap** under the clean minimal map HUD.
-6. **Silent `mercy` rubber-banding** can undercut earned comeback tension (offer a toggle or surface clearly in Difficulty description).
-7. **Repeated rule pairs** (`RIM_05_POMPEII` → `RIM_06_HYPOCAUST` both use `ASH_COUNTDOWN` + `SURVIVE_ROUNDS`; `PRV_03_ELDER_BOSS` lacks a bespoke Prehistoric Phase-2 rule).
+1. **[RESOLVED] AI cannot play multi-card combos** (`battle_table_3d.gd` + `battle_rules_engine.gd:choose_ai_play_plan()`; verified `ai_combo_rate`: `0.0% → 24.1% / 27.1% / 31.6%` in `sim_after.json`).
+2. **[RESOLVED] Naive Queen suit selection (`ai_hand[0]["suit"]`)** (`choose_ai_queen_suit()`; verified `ai_queen_majority_suit_pct`: `53.8%–65.2% → 94.1%–97.6%`, plus fixed Queen action caption).
+3. **[RESOLVED] Missing `"pravek_ua"` AI profile & Phase-2 rule** (added `pravek_scout`, `pravek_spear`, `pravek_elder` personalities + `P2_BONE_TALLY` in `battle_rules_engine.gd`).
+4. **[PARTIALLY RESOLVED] Flattened scoring ceiling & Power Card niches** (fixed `SPEC_ERA_KRAKEN` `+4 Draw` bug, differentiated `SPEC_HEX`/`SPEC_MIDAS`/`SPEC_ORACLE`; broader multiplicative relic overhaul remains deferred pending human playtesting).
+5. **[RESOLVED] Economy/Shop discoverability gap** (surfaced compact `SHOP • %d Fl` button beside `DECK` on minimal campaign HUD with gold accent when `gold >= 15 Fl`).
+6. **[RESOLVED] Silent `mercy` rubber-banding & inverted `"master"` difficulty** (fixed all 8 `active_campaign_difficulty` checks — zero mercy on `classic` and `master`; `sim_after.json` now monotonic `87.8% > 81.1% > 77.8%`).
+7. **[RESOLVED] Repeated rule pairs** (`RIM_06_HYPOCAUST` changed from duplicate `ASH_COUNTDOWN`/`SURVIVE_ROUNDS` to `RANK_INVERSION_TIDE`/`COMBO_CONTRACT`/`strategic`).
+8. **[UNRESOLVED — NEXT PRIORITY] Classic small-hand forced-turn frequency & long `RIM_10_ROMA_BOSS` matches** (`forced_player_turn_pct` remains `59.9%–67.8%` in simulation; `RIM_10` avg `27.0` turns — evaluate after 5–10 human playtests).
 
 ---
 

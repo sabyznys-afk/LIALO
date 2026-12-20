@@ -285,11 +285,11 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_ORACLE", "edition": "MAGE", "name": "Seer's Eye", "name_cs": "Oko věštce", "short": "SEER", "short_cs": "VĚŠTEC", "suit": "ZELEN",
-		"pts": 18, "cost": 14, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
+		"pts": 18, "threat_bonus_pts": 10, "cost": 14, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
 		"accent": Color(0.50, 0.96, 0.82), "art_file": "SPEC_ORACLE.png",
-		"power_line": "Reveal Rival +1 Card", "power_line_cs": "Odhalí soupeře +1 karta",
-		"desc": "Flips Rival's cards face-up for 2 turns & draws +1 card.",
-		"desc_cs": "Na 2 kola odkryje soupeřovy karty a lízne +1 kartu."
+		"power_line": "Reveal +1 (+10 vs Threat)", "power_line_cs": "Odhalí +1 (+10 proti hrozbě)",
+		"desc": "Flips Rival's cards face-up for 2 turns, draws +1 card & gains +10 pts if Rival holds a 7/E/K threat.",
+		"desc_cs": "Na 2 kola odkryje soupeře, lízne +1 kartu a přidá +10 b., pokud soupeř drží 7/E/K."
 	},
 	{
 		"id": "SPEC_PHOENIX", "edition": "MAGE", "name": "Ash Phoenix", "name_cs": "Fénix z popela", "short": "PHOENIX", "short_cs": "FÉNIX", "suit": "CERVEN",
@@ -301,11 +301,11 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_MIDAS", "edition": "MERCHANT", "name": "Midas Touch", "name_cs": "Midasův dotek", "short": "MIDAS", "short_cs": "MIDAS", "suit": "GULA",
-		"pts": 20, "bonus_chips": 20, "bonus_gold": 10, "cost": 28, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
+		"pts": 20, "bonus_chips": 20, "bonus_gold": 10, "bells_gold_bonus": 6, "cost": 18, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(1.0, 0.86, 0.22), "art_file": "SPEC_MIDAS.png",
-		"power_line": "+20 pts & +10 Gold", "power_line_cs": "+20 b. & +10 Zlatých",
-		"desc": "Grants +20 bonus pts & +10 Florins!",
-		"desc_cs": "Přidá +20 bonusových bodů a +10 Zlatých!"
+		"power_line": "+20 pts & +10g (+6g Bells/Combo)", "power_line_cs": "+20 b. & +10g (+6g Kule/Kombo)",
+		"desc": "Grants +20 bonus pts & +10 Florins (+6 extra Florins with Bells or in a Combo)!",
+		"desc_cs": "Přidá +20 bonusových bodů a +10 Zlatých (+6 Zlatých navíc s Kulemi nebo v kombu)!"
 	},
 	{
 		"id": "SPEC_CHRONOS", "edition": "MAGE", "name": "Chronos Glass", "name_cs": "Presýpací hodiny", "short": "TIME", "short_cs": "ČAS", "suit": "GULA",
@@ -325,11 +325,11 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_HEX", "edition": "THIEF", "name": "Shadow Hex", "name_cs": "Kletba stínu", "short": "HEX", "short_cs": "KLETBA", "suit": "ZALUD",
-		"pts": 15, "bonus_chips": 15, "rival_drain": 15, "cost": 16, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
+		"pts": 15, "bonus_chips": 12, "rival_drain": 12, "rival_weaken": true, "cost": 16, "rarity": "Common", "rarity_cs": "Běžná", "wild": false,
 		"accent": Color(0.66, 0.28, 0.94), "art_file": "SPEC_HEX.png",
-		"power_line": "Rival -15 pts / +15 pts", "power_line_cs": "Soupeř -15 b. / +15 b.",
-		"desc": "Curses Rival for -15 pts & adds +15 bonus points.",
-		"desc_cs": "Prokleje soupeře (-15 b.) a přidá ti +15 bonusových bodů."
+		"power_line": "-12 Rival & -30% Next Play", "power_line_cs": "Soupeř -12 b. & -30 % tah",
+		"desc": "15 base + 12 bonus, drains 12 Rival pts & weakens Rival's next play by 30%.",
+		"desc_cs": "15 základ + 12 bonus, vysaje soupeři 12 b. a oslabí jeho další tah o 30 %."
 	},
 	{
 		"id": "SPEC_MAGNET", "edition": "MAGE", "name": "Rune Magnet", "name_cs": "Runový magnet", "short": "MAGNET", "short_cs": "MAGNET", "suit": "GULA",

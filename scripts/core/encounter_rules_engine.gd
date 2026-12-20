@@ -365,6 +365,84 @@ const PERSONALITIES := {
 			},
 		},
 	},
+	"pravek_scout": {
+		"id": "pravek_scout",
+		"name_en": "Steppe Scout",
+		"name_cs": "Stopař stepi",
+		"ai_style": "LEARNER_BALANCED",
+		"starting_shield": 0,
+		"bribe_cost": 999,
+		"barks": {
+			"intro": {
+				"en": "Read the marks on the bone, stranger. The wind only forgives calm hands.",
+				"cs": "Čti značky na kosti, cizinče. Vítr odpouští jen klidným rukám.",
+			},
+			"player_combo": {
+				"en": "Two marks as one! Good eyes for a traveler.",
+				"cs": "Dvě značky jako jedna! Na poutníka máš bystré oči.",
+			},
+			"bribe_accepted": {
+				"en": "Shinies do not keep the frost out of camp.",
+				"cs": "Třpytky mráz z tábora neodeženou.",
+			},
+			"low_hp": {
+				"en": "My fire fades... step onward to the clearing.",
+				"cs": "Můj oheň pohasíná... pokračuj dál na mýtinu.",
+			},
+		},
+	},
+	"pravek_spear": {
+		"id": "pravek_spear",
+		"name_en": "Young Spear-Bearer",
+		"name_cs": "Mladý nosič kopí",
+		"ai_style": "AGGRESSIVE_HUNTER",
+		"starting_shield": 0,
+		"bribe_cost": 999,
+		"barks": {
+			"intro": {
+				"en": "Fast hands win the hunt! Match my pairs if you can keep up!",
+				"cs": "Rychlé ruce vyhrávají lov! Zkus stíhat moje páry!",
+			},
+			"player_combo": {
+				"en": "Hah! A worthy strike—now watch my spear!",
+				"cs": "Ha! Pěkný zásah — teď sleduj moje kopí!",
+			},
+			"bribe_accepted": {
+				"en": "Keep your metal—I hunt with flint!",
+				"cs": "Nech si kov — já lovím s pazourkem!",
+			},
+			"low_hp": {
+				"en": "Fast... too fast! The Elder will test you next!",
+				"cs": "Rychlý... moc rychlý! Další tě prověří Stařešina!",
+			},
+		},
+	},
+	"pravek_elder": {
+		"id": "pravek_elder",
+		"name_en": "Elder Bone-Carver",
+		"name_cs": "Stařešina řezbář",
+		"ai_style": "BOSS_CARVER",
+		"starting_shield": 1,
+		"bribe_cost": 999,
+		"barks": {
+			"intro": {
+				"en": "Before empires and gold, we carved these ranks in mammoth ivory. Show me you earn the deck.",
+				"cs": "Dřív než říše a zlato jsme tyhle znaky vyryli do mamutí kosti. Ukaž, že si balíček zasloužíš.",
+			},
+			"player_combo": {
+				"en": "Yes—pairs carve deeper than lone blows! That is the old law.",
+				"cs": "Ano — páry ryjí hlouběji než samotné údery! To je starý zákon.",
+			},
+			"bribe_accepted": {
+				"en": "No coin buys the first notch in the bone.",
+				"cs": "Žádná mince nekoupí první vrub v kosti.",
+			},
+			"low_hp": {
+				"en": "The hearth bows to a steadier hand... go south to the river of sun.",
+				"cs": "Ohniště se sklání před jistější rukou... jdi na jih k řece slunce.",
+			},
+		},
+	},
 }
 
 static func get_rule_meta(rule_id: String) -> Dictionary:
@@ -843,4 +921,15 @@ static func score_ai_card_for_personality(card: Dictionary, ctx: Dictionary) -> 
 		"UNNAMED_SCRIBE":
 			if r in ["D", "H", "E"] or cls == "MAGE":
 				adj += 18.0
+		"pravek_scout":
+			if r in ["8", "9", "10"]:
+				adj += 10.0
+			elif r == "E":
+				adj -= 4.0
+		"pravek_spear":
+			if r in ["7", "E", "D"]:
+				adj += 22.0
+		"pravek_elder":
+			if r in ["10", "K", "E", "H"]:
+				adj += 20.0
 	return adj

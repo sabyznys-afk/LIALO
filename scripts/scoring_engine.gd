@@ -244,6 +244,7 @@ static func calculate_hand_score(
 	var extra_skip := false
 	var rival_drain := 0
 	var rival_bonus := 0
+	var rival_weaken := false
 	var lightning := (cnt >= 2)
 	var surge_kept := false
 	var new_surge_mult := 0.0
@@ -413,6 +414,8 @@ static func calculate_hand_score(
 			extra_draw += int(p_res["extra_draw"])
 			if bool(p_res["extra_skip"]):
 				extra_skip = true
+			if bool(p_res.get("rival_weaken", false)):
+				rival_weaken = true
 			if bool(p_res["lightning"]):
 				lightning = true
 			if bool(p_res["surge_kept"]):
@@ -788,6 +791,7 @@ static func calculate_hand_score(
 		"shed_x_mult": 1.0,
 		"rival_drain": rival_drain,
 		"rival_bonus": rival_bonus,
+		"rival_weaken": rival_weaken,
 		"bonus_gold": bonus_gold,
 		"extra_draw": extra_draw,
 		"extra_skip": extra_skip,
@@ -825,7 +829,7 @@ static func _apply_power_scoring(
 	var p_id := str(card.get("power_id", ""))
 	var res := {
 		"chips": 0, "flat_mult": 0.0, "x_mult": 1.0,
-		"rival_drain": 0, "bonus_gold": 0, "extra_draw": 0, "extra_skip": false,
+		"rival_drain": 0, "rival_weaken": false, "bonus_gold": 0, "extra_draw": 0, "extra_skip": false,
 		"lightning": false, "surge_kept": false, "new_surge_mult": 0.0, "jester_double": false,
 		"label": "",
 	}
@@ -868,6 +872,7 @@ static func _apply_power_scoring(
 						res["flat_mult"] += float(sub["flat_mult"])
 						res["x_mult"] *= float(sub["x_mult"])
 						res["rival_drain"] += int(sub["rival_drain"])
+						res["rival_weaken"] = bool(res["rival_weaken"]) or bool(sub.get("rival_weaken", false))
 						res["bonus_gold"] += int(sub["bonus_gold"])
 						res["extra_draw"] += int(sub["extra_draw"])
 						res["extra_skip"] = bool(res["extra_skip"]) or bool(sub["extra_skip"])
@@ -884,7 +889,12 @@ static func _apply_power_scoring(
 			res["label"] = LialoI18n.tr_text("⚗ Alchemist: +1 Phial & Promote!", "⚗ Alchymista: +1 Baňka!", lang)
 		"SPEC_ORACLE":
 			res["extra_draw"] = 0
-			res["label"] = LialoI18n.tr_text("Seer's Eye: Reveal & +1 Card!", "Věštec: Odhalení & +1!", lang)
+			var o_bonus := int(pc.get("threat_bonus_pts", 10))
+			if bool(context.get("rival_has_threat", false)):
+				res["chips"] = o_bonus
+				res["label"] = LialoI18n.tr_text("Seer's Eye: Reveal, +1 & +%d Foresight!", "Věštec: Odhalení, +1 a +%d Předvídavost!", lang) % o_bonus
+			else:
+				res["label"] = LialoI18n.tr_text("Seer's Eye: Reveal & +1 Card!", "Věštec: Odhalení & +1!", lang)
 		"SPEC_PHOENIX":
 			var ph_chips := int(pc.get("bonus_chips", 30))
 			res["chips"] = ph_chips
@@ -893,9 +903,14 @@ static func _apply_power_scoring(
 		"SPEC_MIDAS":
 			var m_gold := int(pc.get("bonus_gold", 10))
 			var m_chips := int(pc.get("bonus_chips", 20))
+			var m_bells_extra := int(pc.get("bells_gold_bonus", 6))
+			if cnt >= 2 or chosen_suit == "GULA":
+				m_gold += m_bells_extra
+				res["label"] = LialoI18n.tr_text("Midas Touch: +%d & +%dg (Synergy)!", "Midas: +%d b. & +%dg (Synergie)!", lang) % [m_chips, m_gold]
+			else:
+				res["label"] = LialoI18n.tr_text("Midas Touch: +%d & +%dg!", "Midas: +%d b. & +%dg!", lang) % [m_chips, m_gold]
 			res["bonus_gold"] = m_gold
 			res["chips"] = m_chips
-			res["label"] = LialoI18n.tr_text("Midas Touch: +%d & +%dg!", "Midas: +%d b. & +%dg!", lang) % [m_chips, m_gold]
 		"SPEC_CHRONOS":
 			res["lightning"] = true
 			res["label"] = LialoI18n.tr_text("Chronos Glass: Extra Turn!", "Chronos: Tah navíc!", lang)
@@ -904,9 +919,12 @@ static func _apply_power_scoring(
 			res["lightning"] = true
 			res["label"] = LialoI18n.tr_text("Tavern Jester: Relics 2×!", "Šašek: Relikvie 2×!", lang)
 		"SPEC_HEX":
-			res["rival_drain"] = 15
-			res["chips"] = 15
-			res["label"] = LialoI18n.tr_text("Shadow Hex: -15 Rival / +15", "Stínový hex: -15 / +15", lang)
+			var hx_drain := int(pc.get("rival_drain", 12))
+			var hx_chips := int(pc.get("bonus_chips", 12))
+			res["rival_drain"] = hx_drain
+			res["chips"] = hx_chips
+			res["rival_weaken"] = bool(pc.get("rival_weaken", true))
+			res["label"] = LialoI18n.tr_text("Shadow Hex: -%d Rival & -30%% Next!", "Stínový hex: -%d & -30 %% tah!", lang) % hx_drain
 		"SPEC_MAGNET":
 			res["label"] = LialoI18n.tr_text("Rune Magnet: Pull Match Duo!", "Magnet: Přitáhni pár!", lang)
 		"SPEC_SHIELD":
@@ -957,6 +975,7 @@ static func _apply_power_scoring(
 			var kr_xm := float(pc.get("x_mult", 1.50))
 			var kr_draw := int(pc.get("extra_draw", 4))
 			res["rival_drain"] = kr_drain
+			res["extra_draw"] = kr_draw
 			res["x_mult"] = kr_xm
 			res["lightning"] = true
 			res["label"] = LialoI18n.tr_text("⚓ Kraken: +%d Draw & ×%s!", "⚓ Kraken: +%d lízání & ×%s!", lang) % [kr_draw, _fmt_num(kr_xm)]

@@ -33,6 +33,7 @@ const SwordCardAnim = preload("res://scripts/sword_card_animator.gd")
 const BlenderVfx = preload("res://scripts/blender_vfx_animator.gd")
 const RelicMesh = preload("res://scripts/relic_mesh_factory.gd")
 const IntegrityResolver := preload("res://scripts/battle/encounter_integrity_resolver.gd")
+const GameplayAnalytics := preload("res://scripts/core/gameplay_analytics.gd")
 const HeartbeatHpScript := preload("res://scripts/heartbeat_hp_display.gd")
 const CinematicDirectorScript := preload("res://scripts/cinematic_director.gd")
 const HandwritingQuillScript := preload("res://scripts/handwriting_quill.gd")
@@ -693,6 +694,10 @@ var duel_next_xmult: float = 1.0
 var duel_sword_bonus_gold: int = 0
 var duel_gold_delta: int = 0
 var active_campaign_difficulty: String = "traveler"
+var active_ai_strategy: String = ""
+var consecutive_forced_draws: int = 0
+var _analytics: GameplayAnalytics = GameplayAnalytics.new()
+var _ai_turn_think_ms: float = 0.0
 var active_retry_blessing: int = 0
 var last_player_play_suit: String = ""
 var last_player_play_rank: String = ""
@@ -11832,6 +11837,8 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		active_contract_id = str(active_stage_data.get("contract_id", ""))
 		active_encounter_rule = str(active_stage_data.get("encounter_rule", ""))
 		active_npc_personality = str(active_stage_data.get("npc_personality", ""))
+		active_ai_strategy = str(active_stage_data.get("ai_strategy", ""))
+		consecutive_forced_draws = 0
 		active_objective_type = str(active_stage_data.get("objective_type", "SCORE_RACE"))
 		match_combos_played = 0
 		match_bribes_used = 0
@@ -13553,6 +13560,28 @@ func _deal_new_3d_round() -> void:
 	discard_pile.append(first)
 	active_suit_id = first["suit"]
 	_add_card_mesh_to_discard_pile(first)
+	# Phase 2 anti-brick: ensure opening hand has at least 1 legal play in normal matches
+	if not tutorial_mode and not player_hand.is_empty() and not deck.is_empty():
+		if _count_player_legal_plays() == 0:
+			for di in range(deck.size() - 1, -1, -1):
+				if _can_play(deck[di]):
+					var tmp_swap: Dictionary = player_hand[0]
+					player_hand[0] = deck[di]
+					deck[di] = tmp_swap
+					break
+	if not tutorial_mode:
+		_analytics.begin_match({
+			"encounter_id": str(active_stage_data.get("id", "")),
+			"era_id": str(active_era.get("id", "")),
+			"opponent_id": _opp_char_id,
+			"ai_strategy": active_ai_strategy,
+			"difficulty": active_campaign_difficulty,
+			"encounter_rule": active_encounter_rule,
+			"objective_type": active_objective_type,
+			"seed": match_seed,
+			"target_score": target_score,
+		})
+		_analytics.record_player_turn_start(_count_player_legal_plays())
 
 	if not tutorial_mode and hand_sort_pref != "":
 		_sort_player_hand(hand_sort_pref)
@@ -15677,6 +15706,9 @@ func _redraw_staged_cards() -> void:
 	idxs.sort()
 	staged_card_indices.clear()
 	redraws_left -= 1
+	consecutive_forced_draws = 0
+	if not tutorial_mode:
+		_analytics.record_player_redraw()
 	for k in range(idxs.size() - 1, -1, -1):
 		var rem_i := idxs[k]
 		if rem_i >= 0 and rem_i < player_hand.size():
@@ -17124,6 +17156,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		"bankai_build_id": bankai_build_id,
 		"encounter_rule": active_encounter_rule,
 		"round_num": current_round_num,
+		"rival_has_threat": _ai_hand_has_threat(),
 		"is_preview": false,
 		"lang": opts_language,
 	}
@@ -17329,8 +17362,20 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			storm_surge_mult = 0.0
 		if int(score_res["rival_drain"]) > 0:
 			ai_score = maxi(0, ai_score - int(score_res["rival_drain"]))
+		if bool(score_res.get("rival_weaken", false)):
+			rival_tax_debuff = true
+			_spawn_score_popup(_tr("HEX: RIVAL -30% NEXT!", "KLETBA: SOUPEŘ -30 %!"), Color(0.76, 0.42, 1.0), true)
 		if int(score_res["rival_bonus"]) > 0:
 			ai_score += int(score_res["rival_bonus"])
+		consecutive_forced_draws = 0
+		var p_fx_tags: Array = []
+		if bool(score_res.get("rival_weaken", false)):
+			p_fx_tags.append("hex_weaken")
+		if int(score_res.get("extra_draw", 0)) > 0:
+			p_fx_tags.append("seven_trap")
+		if bool(score_res.get("extra_skip", false)):
+			p_fx_tags.append("ace_stun")
+		_analytics.record_player_play(chosen_cards, is_combo_slam, p_fx_tags)
 		if int(score_res["bonus_gold"]) > 0:
 			match_bonus_gold += int(score_res["bonus_gold"])
 			duel_gold_delta += int(score_res["bonus_gold"])
@@ -18303,7 +18348,18 @@ func _player_draw_from_3d_deck() -> void:
 
 	var cnt := pending_draw if pending_draw > 0 else 1
 	var was_penalty := pending_draw > 0
+	var was_forced_empty := (not tutorial_mode) and (not was_penalty) and (_count_player_legal_plays() == 0)
 	pending_draw = 0
+	if not tutorial_mode:
+		_analytics.record_player_draw(cnt)
+		if was_forced_empty:
+			consecutive_forced_draws += 1
+			if consecutive_forced_draws >= 2:
+				consecutive_forced_draws = 0
+				redraws_left += 1
+				_spawn_score_popup(_tr("Tactical Insight: +1 Redraw [M]!", "Taktický vhled: +1 Výměna [M]!"), Color(0.45, 0.94, 1.0), true)
+		elif not was_penalty:
+			consecutive_forced_draws = 0
 	if was_penalty and pending_ai_seven_trap_bonus > 0:
 		_award_ai_score_immediately(pending_ai_seven_trap_bonus, (_tr("7 TRAP! +%d Rival", "PAST 7! +%d Soupeř") % pending_ai_seven_trap_bonus), Color(1.0, 0.40, 0.34))
 		pending_ai_seven_trap_bonus = 0
@@ -18655,7 +18711,7 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 	# 1. Tick Hellfire Burn & Briar Poison on Rival!
 	if rival_burn_turns > 0:
 		rival_burn_turns -= 1
-		var b_dmg := 10 if active_campaign_difficulty != "classic" else 8
+		var b_dmg := 10 if active_campaign_difficulty == "traveler" else 8
 		ai_score = maxi(0, ai_score - b_dmg)
 		display_ai_score = float(ai_score)
 		Fx.embers(self, opp_hands_anchor.global_position, 22, 1.1)
@@ -18680,7 +18736,7 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		if not discard_pile.is_empty():
 			discard_pile.back()["_mist_hidden"] = false
 			_refresh_discard_top_mesh()
-		var ai_guess_right := randf() < (0.35 if active_campaign_difficulty == "classic" else 0.25)
+		var ai_guess_right := randf() < (0.42 if active_campaign_difficulty == "master" else (0.35 if active_campaign_difficulty == "classic" else 0.25))
 		if ai_guess_right:
 			_spawn_score_popup(_tr("Rival pierced Knight Mist!", "Soupeř prohlédl Rytířskou mlhu!"), Color(0.75, 0.86, 0.96), false)
 		else:
@@ -18711,8 +18767,13 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		)
 		return
 
-	var play_idx := _choose_ai_play_idx()
-	if play_idx != -1:
+	var ai_t0 := Time.get_ticks_usec()
+	var plan := _choose_ai_play_plan()
+	_ai_turn_think_ms = float(Time.get_ticks_usec() - ai_t0) / 1000.0
+	var plan_indices: Array = plan.get("indices", [])
+	var play_idx := int(plan.get("lead_idx", -1))
+	var chosen_ai_suit := str(plan.get("chosen_suit", ""))
+	if play_idx != -1 and not plan_indices.is_empty():
 		var peek_c: Dictionary = ai_hand[play_idx]
 		var peek_cls := Catalog.normalize_card_class(str(peek_c.get("edition", "NORMAL")))
 		var is_cinematic_play := is_instance_valid(cinematic_director) and (str(peek_c.get("power_id", "")) != "")
@@ -18721,14 +18782,26 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			return
 		var p_obj := _get_suit_obj(str(peek_c.get("suit", "CERVEN")))
 		var p_rdisp := _get_rank_name(str(peek_c.get("rank", "")))
+		var is_ai_combo := plan_indices.size() >= 2
 		if is_instance_valid(table_status_label3d):
-			table_status_label3d.text = _tr("Rival plays %s %s...", "Soupeř hraje %s %s...") % [p_obj["sym"], p_rdisp]
-		await get_tree().create_timer(_pace(0.12)).timeout
+			if is_ai_combo:
+				table_status_label3d.text = _tr("Rival plays %d× %s Combo...", "Soupeř hraje kombo %d× %s...") % [plan_indices.size(), p_rdisp]
+			else:
+				table_status_label3d.text = _tr("Rival plays %s %s...", "Soupeř hraje %s %s...") % [p_obj["sym"], p_rdisp]
+		await get_tree().create_timer(_pace(0.08)).timeout
 		if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible or play_idx >= ai_hand.size():
 			return
 		var c: Dictionary = ai_hand[play_idx]
 		var c_cls := peek_cls
-		var ai_pts := _apply_ai_card_play_state(play_idx)
+		var ai_fx_tags: Array = []
+		if str(c.get("rank", "")) == "7":
+			ai_fx_tags.append("ai_seven")
+		elif str(c.get("rank", "")) == "E":
+			ai_fx_tags.append("ai_ace")
+		elif str(c.get("rank", "")) == "H":
+			ai_fx_tags.append("ai_queen_pivot")
+		var ai_pts := _apply_ai_cards_play_state(plan_indices, chosen_ai_suit)
+		_analytics.record_ai_turn(_ai_turn_think_ms, plan_indices, is_ai_combo, 0, ai_fx_tags)
 		var s_obj := _get_suit_obj(c["suit"])
 		var s_col: Color = s_obj["col"]
 		var thrown := _build_3d_card_node(c, true, Color(0.9, 0.7, 0.25))
@@ -18749,7 +18822,8 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 				return
 			t_inst.global_position = opp_start.lerp(target_pos, u) + Vector3(0.0, sin(u * PI) * 0.26, 0.0)
 			t_inst.rotation_degrees = ai_start_rot.lerp(ai_end_rot, u)
-		, 0.0, 1.0, _pace(0.54)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		, 0.0, 1.0, _pace(0.38)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		var settle_dur := 0.95 if (is_ai_combo or str(c.get("rank", "")) in ["7", "E", "H", "K"]) else 0.58
 		tw.tween_callback(func():
 			var t_inst := thrown_wr.get_ref() as Node3D
 			var sp_p := trail.get("sparks") as CPUParticles3D
@@ -18761,14 +18835,14 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 					t_inst.queue_free()
 				return
 			emit_signal("play_sfx_requested", "card_slam")
-			cam_kick_shake = 0.45
-			Fx.card_slam_master(self, target_pos, s_col, 1.05)
+			cam_kick_shake = 0.62 if is_ai_combo else 0.45
+			Fx.card_slam_master(self, target_pos, s_col, 1.25 if is_ai_combo else 1.05)
 			if is_instance_valid(t_inst):
 				t_inst.queue_free()
 			_add_card_mesh_to_discard_pile(c)
-			_trigger_focus_zoom(-4.8, _pace(0.95), 0.0, -3.2)
+			_trigger_focus_zoom(-4.8, _pace(0.75 if is_ai_combo else 0.55), 0.0, -3.2)
 			var is_rival_knight := (c_cls == "KNIGHT")
-			if _should_play_weapon_card_anim(c, 1):
+			if _should_play_weapon_card_anim(c, plan_indices.size()):
 				var r_sword_fx := SwordCardAnim.play_sword_card_score_anim(self, c, null, false, target_pos, ai_pts, 1.0, is_rival_knight)
 				_register_blender_vfx(r_sword_fx)
 			if is_rival_knight:
@@ -18777,17 +18851,19 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 				if not tutorial_mode and not is_player_turn:
 					table_status_label3d.text = _tr("RIVAL KNIGHT! Memorize: %s %s before MIST rolls in!", "RYTÍŘ SOUPEŘE! Zapamatuj si: %s %s před MLHOU!") % [s_obj["sym"], _get_rank_name(str(c.get("rank", "")))]
 					_rebuild_all_3d_hands()
-					get_tree().create_timer(_pace(1.45)).timeout.connect(func():
+					get_tree().create_timer(_pace(1.30)).timeout.connect(func():
 						if my_ai_seq == _ai_turn_seq and is_inside_tree() and visible and not tutorial_mode and not is_player_turn:
 							_open_mist_guess_modal(c)
 					)
 					return
 			_rebuild_all_3d_hands()
-			get_tree().create_timer(_pace(1.35)).timeout.connect(func():
+			get_tree().create_timer(_pace(settle_dur)).timeout.connect(func():
 				if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 					return
 				var r_disp := _get_rank_name(str(c.get("rank", "")))
-				if cards_points_revealed:
+				if is_ai_combo:
+					table_status_label3d.text = _tr("Rival Combo: %d× %s (+%s pts)", "Soupeřovo kombo: %d× %s (+%s b.)") % [plan_indices.size(), r_disp, _format_pts_ui(ai_pts)]
+				elif cards_points_revealed:
 					table_status_label3d.text = _tr("Rival played: %s %s (+%s pts)", "Soupeř zahrál: %s %s (+%s b.)") % [s_obj["sym"], r_disp, _format_pts_ui(ai_pts)]
 				else:
 					table_status_label3d.text = _tr("Rival played: %s %s", "Soupeř zahrál: %s %s") % [s_obj["sym"], r_disp]
@@ -18797,10 +18873,11 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		)
 	else:
 		var ai_drawn := _apply_ai_draw_or_skip_state()
+		_analytics.record_ai_turn(_ai_turn_think_ms, [], false, ai_drawn.size(), [])
 		if ai_drawn.is_empty():
 			_rebuild_all_3d_hands()
 			_refresh_table_labels()
-			await get_tree().create_timer(_pace(0.55)).timeout
+			await get_tree().create_timer(_pace(0.40)).timeout
 			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 				return
 			_finish_ai_3d_turn()
@@ -18813,7 +18890,20 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 				_finish_ai_3d_turn()
 			)
 
-func _choose_ai_play_idx() -> int:
+func _count_player_legal_plays() -> int:
+	var n := 0
+	for c in player_hand:
+		if _can_play(c):
+			n += 1
+	return n
+
+func _ai_hand_has_threat() -> bool:
+	for c in ai_hand:
+		if str(c.get("rank", "")) in ["7", "E", "K"]:
+			return true
+	return false
+
+func _choose_ai_play_plan() -> Dictionary:
 	var play_idx := -1
 	if not pending_king_challenge.is_empty() and not bool(pending_king_challenge.get("from_ai", false)) and pending_draw == 0 and not pending_skip:
 		var king_idx := -1
@@ -18828,58 +18918,96 @@ func _choose_ai_play_idx() -> int:
 			_apply_king_curse_to_ai(str(pending_king_challenge.get("suit", "CERVEN")))
 			pending_king_challenge.clear()
 
-	if play_idx == -1:
-		if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
-			if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 0:
-				play_idx = -1
-			else:
-				for i in range(ai_hand.size()):
-					var lac: Dictionary = ai_hand[i]
-					if _can_play(lac) and not (str(lac.get("rank", "")) in ["7", "E", "H"]):
-						play_idx = i
-						break
-		elif tutorial_mode and tutorial_step == 3:
-			play_idx = -1
-		elif tutorial_mode and tutorial_step <= 6:
-			for i in range(ai_hand.size()):
-				var ac: Dictionary = ai_hand[i]
-				var ar: String = str(ac["rank"])
-				if _can_play(ac) and ar != "7" and ar != "E" and ar != "H":
-					play_idx = i
-					break
-		else:
-			var mercy := (active_campaign_difficulty != "classic") and (float(ai_score) >= float(target_score) * 0.72) and (float(player_score) < float(target_score) * 0.45)
-			if mercy:
-				var best_mild := -1
-				for i in range(ai_hand.size()):
-					var ac: Dictionary = ai_hand[i]
-					if _can_play(ac) and not (str(ac.get("rank", "")) in ["7", "E"]):
-						best_mild = i
-						break
-				play_idx = best_mild
-			if play_idx == -1:
-				play_idx = RulesEng.choose_ai_play_idx_tactical(ai_hand, {
-					"era_id": str(active_era.get("id", "stredovek")),
-					"player_hand_size": player_hand.size(),
-					"ai_hand_size": ai_hand.size(),
-					"ai_score": ai_score,
-					"target_score": target_score,
-					"mercy": mercy,
-					"npc_personality": active_npc_personality,
-					"encounter_rule": active_encounter_rule,
-					"round_num": completed_rounds + 1,
-					"active_suit": active_suit_id,
-				}, Callable(self, "_can_play"))
-	return play_idx
+	if play_idx != -1:
+		return {
+			"indices": [play_idx] as Array[int],
+			"chosen_suit": str(ai_hand[play_idx].get("suit", "CERVEN")),
+			"strategy_id": active_ai_strategy,
+			"is_combo": false,
+			"lead_idx": play_idx,
+		}
+
+	if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
+		if active_tutorial_lesson_id == "TUT_2_POWER_SPECIALS" and _tutorial_director.current_step_idx == 0:
+			return {"indices": [] as Array[int], "chosen_suit": "", "strategy_id": "tutorial", "is_combo": false, "lead_idx": -1}
+		for i in range(ai_hand.size()):
+			var lac: Dictionary = ai_hand[i]
+			if _can_play(lac) and not (str(lac.get("rank", "")) in ["7", "E", "H"]):
+				return {"indices": [i] as Array[int], "chosen_suit": str(lac.get("suit", "CERVEN")), "strategy_id": "tutorial", "is_combo": false, "lead_idx": i}
+		return {"indices": [] as Array[int], "chosen_suit": "", "strategy_id": "tutorial", "is_combo": false, "lead_idx": -1}
+	elif tutorial_mode and tutorial_step == 3:
+		return {"indices": [] as Array[int], "chosen_suit": "", "strategy_id": "tutorial", "is_combo": false, "lead_idx": -1}
+	elif tutorial_mode and tutorial_step <= 6:
+		for i in range(ai_hand.size()):
+			var ac: Dictionary = ai_hand[i]
+			var ar: String = str(ac["rank"])
+			if _can_play(ac) and ar != "7" and ar != "E" and ar != "H":
+				return {"indices": [i] as Array[int], "chosen_suit": str(ac.get("suit", "CERVEN")), "strategy_id": "tutorial", "is_combo": false, "lead_idx": i}
+		return {"indices": [] as Array[int], "chosen_suit": "", "strategy_id": "tutorial", "is_combo": false, "lead_idx": -1}
+
+	var mercy := (active_campaign_difficulty == "traveler") and (float(ai_score) >= float(target_score) * 0.72) and (float(player_score) < float(target_score) * 0.45)
+	return RulesEng.choose_ai_play_plan(ai_hand, {
+		"era_id": str(active_era.get("id", "stredovek")),
+		"player_hand_size": player_hand.size(),
+		"ai_hand_size": ai_hand.size(),
+		"ai_score": ai_score,
+		"player_score": player_score,
+		"target_score": target_score,
+		"mercy": mercy,
+		"npc_personality": active_npc_personality,
+		"ai_strategy": active_ai_strategy,
+		"campaign_difficulty": active_campaign_difficulty,
+		"encounter_rule": active_encounter_rule,
+		"objective_type": active_objective_type,
+		"round_num": completed_rounds + 1,
+		"active_suit": active_suit_id,
+		"pending_draw": pending_draw,
+		"pending_skip": pending_skip,
+		"sealed_suit_id": sealed_suit_id if sealed_suit_turns > 0 else "",
+		"is_boss": bool(active_stage_data.get("is_boss", false)),
+		"rng": battle_rng,
+	}, Callable(self, "_can_play"))
+
+func _choose_ai_play_idx() -> int:
+	return int(_choose_ai_play_plan().get("lead_idx", -1))
 
 func _apply_ai_card_play_state(play_idx: int) -> int:
-	var c: Dictionary = ai_hand[play_idx]
+	return _apply_ai_cards_play_state([play_idx], "")
+
+func _apply_ai_cards_play_state(play_indices: Array, chosen_suit_override: String = "") -> int:
+	if play_indices.is_empty():
+		return 0
+	var sorted_desc := play_indices.duplicate()
+	sorted_desc.sort()
+	sorted_desc.reverse()
+	var played_cards: Array = []
+	for idx_v in sorted_desc:
+		var idx := int(idx_v)
+		if idx >= 0 and idx < ai_hand.size():
+			played_cards.append(ai_hand[idx])
+			ai_hand.remove_at(idx)
+	played_cards.reverse()
+	if played_cards.is_empty():
+		return 0
+	var c: Dictionary = played_cards[0]
 	var c_cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
 	var is_merch := (c_cls == "MERCHANT")
-	ai_hand.remove_at(play_idx)
-	discard_pile.append(c)
-	_submit_sp_presentation_event("card_play", _sp_opp_actor_id(), "player", {"rank": str(c.get("rank", "")), "suit": str(c.get("suit", ""))}, {}, "combat_action")
-	active_suit_id = c["suit"] if (c["rank"] != "H" or is_merch or ai_hand.is_empty()) else ai_hand[0]["suit"]
+	var is_combo := played_cards.size() >= 2
+	for pc in played_cards:
+		discard_pile.append(pc)
+	_submit_sp_presentation_event("combo_slam" if is_combo else "card_play", _sp_opp_actor_id(), "player", {"rank": str(c.get("rank", "")), "suit": str(c.get("suit", "")), "count": played_cards.size()}, {}, "combat_action")
+	if c["rank"] == "H" and not is_merch and not ai_hand.is_empty():
+		if chosen_suit_override != "":
+			active_suit_id = chosen_suit_override
+		else:
+			active_suit_id = RulesEng.choose_ai_queen_suit(ai_hand, {
+				"encounter_rule": active_encounter_rule,
+				"round_num": completed_rounds + 1,
+				"active_suit": active_suit_id,
+				"sealed_suit_id": sealed_suit_id if sealed_suit_turns > 0 else "",
+			})
+	else:
+		active_suit_id = str(c["suit"])
 	var ai_ctx := {
 		"tutorial_mode": tutorial_mode,
 		"tutorial_step": tutorial_step,
@@ -18888,7 +19016,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		"is_preview": false,
 		"lang": opts_language,
 	}
-	var ai_res := ScoreEng.calculate_hand_score([c], [], ai_hand, ai_ctx)
+	var ai_res := ScoreEng.calculate_hand_score(played_cards, [], ai_hand, ai_ctx)
 	var ai_pts := int(ai_res.get("final_score", int(c.get("pts", 8))))
 	if rival_burn_turns > 0:
 		ai_pts = maxi(1, int(round(float(ai_pts) * 0.75)))
@@ -18900,12 +19028,13 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		ai_pts = maxi(1, int(round(float(ai_pts) * 0.7)))
 	if not tutorial_mode or cards_points_revealed:
 		if not tutorial_mode and active_boss_mod == "CROWN_DECREE" and player_shields <= 0 and str(c["rank"]) in ["D", "H", "K", "E"]:
-			var crown_add := 6 if active_campaign_difficulty == "classic" else 4
+			var crown_add := 6 if active_campaign_difficulty in ["classic", "master"] else 4
 			ai_pts += crown_add
 			_trigger_boss_modifier_flare((_tr("Crown Decree: +%d Rival pts!", "Královský dekret: +%d b. soupeři!") % crown_add))
 		_award_ai_score_immediately(ai_pts, "+%d %s" % [ai_pts, _tr("RIVAL", "SOUPEŘ")], Color(1.0, 0.44, 0.38))
 		if combat_log_drawer != null:
-			combat_log_drawer.add_entry(_tr("◀ RIVAL: %s (+%d pts)", "◀ SOUPEŘ: %s (+%d b.)") % [str(c.get("rname", "Card")), ai_pts], Color(1.0, 0.54, 0.46))
+			var log_lbl := ("%d× %s" % [played_cards.size(), str(c.get("rname", "Card"))]) if is_combo else str(c.get("rname", "Card"))
+			combat_log_drawer.add_entry(_tr("◀ RIVAL: %s (+%d pts)", "◀ SOUPEŘ: %s (+%d b.)") % [log_lbl, ai_pts], Color(1.0, 0.54, 0.46))
 	var shielded_hit := false
 	if not tutorial_mode and player_shields > 0 and (c["rank"] in ["7", "E"] or ai_pts >= 15):
 		player_shields -= 1
@@ -18925,12 +19054,16 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 		else:
 			var ai_eff_desc := (_tr("+%d pts to Rival", "+%d b. soupeři") % ai_pts)
 			if c["rank"] == "7" and not is_merch:
-				ai_eff_desc = _tr("Seven Trap: draw +2 unless stacked!", "Sedma: lížeš +2, pokud nepřebiješ!")
+				ai_eff_desc = _tr("Seven Trap: draw +%d unless stacked!", "Sedma: lížeš +%d, pokud nepřebiješ!") % (2 * played_cards.size())
 			elif c["rank"] == "E" and not is_merch:
 				ai_eff_desc = _tr("Ace: -1 ♥ HP & Stun!", "Eso: -1 ♥ HP a přeskok tahu!")
 			elif c["rank"] == "H" and not is_merch:
-				ai_eff_desc = (_tr("Suit changed to %s!", "Barva změněna na %s!") % ai_s_obj["name"])
-			_show_action_caption((_tr("◀ RIVAL PLAYED: %s %s", "◀ SOUPEŘ ZAHRÁL: %s %s") % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.0)
+				var new_suit_obj := _get_suit_obj(active_suit_id)
+				ai_eff_desc = (_tr("Suit changed to %s!", "Barva změněna na %s!") % new_suit_obj["name"])
+			if is_combo:
+				_show_action_caption((_tr("◀ RIVAL COMBO %d× %s", "◀ SOUPEŘ KOMBO %d× %s") % [played_cards.size(), ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 2.1)
+			else:
+				_show_action_caption((_tr("◀ RIVAL PLAYED: %s %s", "◀ SOUPEŘ ZAHRÁL: %s %s") % [ai_s_obj["sym"], ai_r_disp]), ai_eff_desc, Color(1.0, 0.56, 0.44), 1.9)
 		if not tutorial_mode and randf() < 0.44:
 			_trigger_combat_bark("rival_play", true)
 	if not shielded_hit and not is_merch:
@@ -18938,9 +19071,10 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 			pending_seven_trap_bonus = 0
 			if pending_seven_banner_pill:
 				pending_seven_banner_pill.visible = false
-			var don_pen := 4 if active_campaign_difficulty == "classic" else 3
-			pending_draw += (don_pen if (not tutorial_mode and active_boss_mod == "DON_RACKETEER") else 2)
-			pending_ai_seven_trap_bonus += 10
+			var don_pen := 4 if active_campaign_difficulty in ["classic", "master"] else 3
+			var seven_cnt := played_cards.size()
+			pending_draw += ((don_pen if (not tutorial_mode and active_boss_mod == "DON_RACKETEER") else 2) * seven_cnt)
+			pending_ai_seven_trap_bonus += 10 * seven_cnt
 			if not tutorial_mode and active_boss_mod == "DON_RACKETEER":
 				_trigger_boss_modifier_flare((_tr("Don Racketeer: +%d Draw Penalty!", "Vyděrač: +%d karet navíc!") % don_pen))
 		elif c["rank"] == "E":
@@ -18953,7 +19087,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 				_spawn_score_popup(_tr("RIVAL COUNTERED KING!", "SOUPEŘ ODRAZIL KRÁLE!"), Color(1.0, 0.58, 0.32), false)
 			pending_king_challenge = {"suit": str(c.get("suit", "CERVEN")), "from_ai": true}
 		if not tutorial_mode and active_boss_mod == "PLUNDER" and (c["rank"] == "7" or c["rank"] == "E"):
-			var p_amt := 8 if active_campaign_difficulty == "classic" else 4
+			var p_amt := 8 if active_campaign_difficulty in ["classic", "master"] else 4
 			player_score = maxi(0, player_score - p_amt)
 			_award_ai_score_immediately(p_amt, (_tr("PLUNDERED +%d", "ULOUPEŽENO +%d") % p_amt), Color(1.0, 0.35, 0.35))
 			_trigger_boss_modifier_flare((_tr("Plunder: -%d pts stolen!", "Loupež: -%d b. ukradeno!") % p_amt))
@@ -18965,7 +19099,7 @@ func _apply_ai_card_play_state(play_idx: int) -> int:
 				if pcls != "MAGE":
 					if pcls == "MERCHANT" or randf() < 0.35:
 						stealables.append(pi)
-			if stealables.size() >= 1 and randf() < (0.55 if active_campaign_difficulty == "classic" else 0.30):
+			if stealables.size() >= 1 and randf() < (0.55 if active_campaign_difficulty in ["classic", "master"] else 0.30):
 				var s_idx := stealables[randi() % stealables.size()]
 				var stolen_c: Dictionary = player_hand[s_idx]
 				player_hand.remove_at(s_idx)
@@ -19151,7 +19285,7 @@ func _finish_ai_3d_turn() -> void:
 	_flush_pending_exchange_scores_immediately()
 	_rebuild_all_3d_hands()
 	_refresh_table_labels()
-	await get_tree().create_timer(_pace(0.18)).timeout
+	await get_tree().create_timer(_pace(0.10)).timeout
 	if not is_instance_valid(self) or my_sess != _battle_session_token or my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 		return
 	if _check_win_or_redeal():
@@ -19159,6 +19293,8 @@ func _finish_ai_3d_turn() -> void:
 	_ai_turn_watchdog_t = 0.0
 	busy_animating = false
 	is_player_turn = true
+	if not tutorial_mode:
+		_analytics.record_player_turn_start(_count_player_legal_plays())
 	relic_mgr.reset_turn()
 	if tutorial_mode:
 		if active_tutorial_lesson_id != "" and _tutorial_director != null:
@@ -21233,7 +21369,7 @@ func _check_win_or_redeal() -> bool:
 			for _i in range(3):
 				player_hand.append(_draw_from_deck())
 		else:
-			if active_campaign_difficulty != "classic" and active_objective_type != "EMPTY_HAND_FIRST":
+			if active_campaign_difficulty == "traveler" and active_objective_type != "EMPTY_HAND_FIRST":
 				var shed_ko := 16
 				_award_player_score_immediately(shed_ko, (_tr("Round %d Clear", "Výhra %d. kola") % current_round_num), Color(0.45, 1.0, 0.68), shed_ko, (_tr("Round %d Clear (+%d pts)", "Výhra %d. kola (+%d b.)") % [current_round_num, shed_ko]))
 				match_bonus_gold += 35
@@ -21320,6 +21456,7 @@ func _check_win_or_redeal() -> bool:
 			_play_chalice_score_victory_cinematic(wager_payout, win_gold)
 		RulesEng.clear_mid_battle()
 		if not tutorial_mode:
+			_analytics.finish_match("win", player_score, ai_score)
 			SaveStore.append_run_telemetry({
 				"era_id": str(active_era.get("id", "antika")),
 				"stage_idx": int(active_stage_data.get("stage_idx", 0)),
@@ -21383,6 +21520,7 @@ func _check_win_or_redeal() -> bool:
 		_show_defeat_summary_overlay(ko_loss, st_g)
 		RulesEng.clear_mid_battle()
 		if not tutorial_mode:
+			_analytics.finish_match("loss", player_score, ai_score)
 			SaveStore.append_run_telemetry({
 				"era_id": str(active_era.get("id", "antika")),
 				"stage_idx": int(active_stage_data.get("stage_idx", 0)),
