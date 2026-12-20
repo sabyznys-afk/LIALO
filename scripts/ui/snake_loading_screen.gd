@@ -19,7 +19,8 @@ enum VisualMode {
 
 const EYE_SHADER_PATH := "res://shaders/ouroboros_eye_loading.gdshader"
 const FALLBACK_ART_PATH := "res://assets/ui/loading_fallback_woodcut.png"
-const ICON_TEX_PATH := "res://icon.png"
+const ICON_TEX_PATH := "res://assets/ui/lialo_logo_miniature.png"
+const ICON_FALLBACK_PATH := "res://icon.png"
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
@@ -93,6 +94,8 @@ func _ready() -> void:
 		_fallback_tex = load(FALLBACK_ART_PATH) as Texture2D
 	if ResourceLoader.exists(ICON_TEX_PATH):
 		_icon_tex = load(ICON_TEX_PATH) as Texture2D
+	elif ResourceLoader.exists(ICON_FALLBACK_PATH):
+		_icon_tex = load(ICON_FALLBACK_PATH) as Texture2D
 
 	_seg_pos.resize(SEGMENTS)
 	_seg_dir.resize(SEGMENTS)
@@ -340,13 +343,13 @@ func _build_ui() -> void:
 	_icon_rect.name = "LialoLoadingIcon"
 	_icon_rect.anchor_left = 0.5
 	_icon_rect.anchor_right = 0.5
-	_icon_rect.anchor_top = 0.43
-	_icon_rect.anchor_bottom = 0.43
-	_icon_rect.offset_left = -106.0
-	_icon_rect.offset_right = 106.0
-	_icon_rect.offset_top = -106.0
-	_icon_rect.offset_bottom = 106.0
-	_icon_rect.pivot_offset = Vector2(106.0, 106.0)
+	_icon_rect.anchor_top = 0.42
+	_icon_rect.anchor_bottom = 0.42
+	_icon_rect.offset_left = -104.0
+	_icon_rect.offset_right = 104.0
+	_icon_rect.offset_top = -78.0
+	_icon_rect.offset_bottom = 78.0
+	_icon_rect.pivot_offset = Vector2(104.0, 78.0)
 	_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -359,8 +362,8 @@ func _build_ui() -> void:
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.anchor_left = 0.08
 	_title_lbl.anchor_right = 0.92
-	_title_lbl.anchor_top = 0.775
-	_title_lbl.anchor_bottom = 0.835
+	_title_lbl.anchor_top = 0.785
+	_title_lbl.anchor_bottom = 0.842
 	_title_lbl.add_theme_font_override("font", _font_disp)
 	_title_lbl.add_theme_font_size_override("font_size", 28)
 	_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.50))
@@ -644,7 +647,7 @@ func _draw_ouroboros_ring() -> void:
 	var sz := _serpent_canvas.size
 	if sz.x < 40.0 or sz.y < 40.0:
 		return
-	var center := Vector2(sz.x * 0.5, sz.y * 0.43)
+	var center := Vector2(sz.x * 0.5, sz.y * 0.42)
 	var anim_t := 0.0 if UiMotion.is_reduced_motion() else _elapsed
 	var breath := 1.0 + sin(anim_t * 1.9) * 0.025
 	if is_instance_valid(_icon_rect):
@@ -653,13 +656,13 @@ func _draw_ouroboros_ring() -> void:
 
 	# Subtle warm radial aura behind canonical LIALO icon (zero heavy shader, pure GL Compatibility)
 	for g_idx in range(4):
-		var gr := 128.0 + float(g_idx) * 28.0
-		var ga := (0.055 - float(g_idx) * 0.011) * (0.9 + sin(anim_t * 1.9) * 0.1)
+		var gr := 142.0 + float(g_idx) * 28.0
+		var ga := (0.052 - float(g_idx) * 0.010) * (0.9 + sin(anim_t * 1.9) * 0.1)
 		_serpent_canvas.draw_circle(center, gr, Color(0.84, 0.66, 0.30, ga))
 
-	# Outer slowly rotating antique-gold compass ring with cardinal tick marks
-	var outer_r := 134.0
-	var inner_r := 118.0
+	# Outer slowly rotating antique-gold compass ring framing the LIALO logo with clean breathing room
+	var outer_r := 152.0
+	var inner_r := 136.0
 	var gold := Color(0.86, 0.68, 0.32, 0.55)
 	var gold_dim := Color(0.86, 0.68, 0.32, 0.22)
 	var rot_out := anim_t * 0.30

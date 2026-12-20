@@ -649,37 +649,23 @@ static func _place_roman_settlements_and_monuments(
 	var spawned_set: Dictionary = {}
 	var building_pts: Array[Vector3] = []
 
-	# Coherent, axis-aligned 5-district urban composition (ZERO random scatter, single iconic Colosseum, ALL 13 archetypes!)
+	# Phase 3 deliberate Roman composition: EXACTLY 10 intentional buildings
+	# (8 primary Via Appia progression landmarks + 2 distinct optional side-branch landmarks, ZERO duplicates!)
 	var tiber_br_z := 2.0
 	var tiber_br_x := tiber_center_x(tiber_br_z)
-	var rubicon_br_x := 25.0
-	var rubicon_br_z := _rubicon_z(rubicon_br_x)
 	var curated := [
-		# District 1 — Ostia Maritime Harbor (Western Tyrrhenian quays, parallel waterfront grid)
-		{"kit": "rome_harbor_port", "pos": Vector2(-34.6, -2.5), "rot": 1.57, "sc": 1.15},
-		{"kit": "rome_harbor_port", "pos": Vector2(-34.2, 8.5), "rot": 1.57, "sc": 1.04},
-		{"kit": "rome_insulae_market", "pos": Vector2(-28.4, -2.5), "rot": 0.0, "sc": 1.02},
-		{"kit": "rome_insulae_market", "pos": Vector2(-28.4, 8.2), "rot": 0.0, "sc": 1.00},
-		# District 2 — Tuscan Hills & Alban Lakeside Villa Quarter (aligned along western terrace)
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-19.2, -5.0), "rot": 0.0, "sc": 1.08},
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-19.2, 5.2), "rot": 0.0, "sc": 1.02},
-		{"kit": "rome_thermae_baths", "pos": Vector2(-10.8, 7.6), "rot": 0.0, "sc": 1.08},
-		# District 3 — Central Tiber Crossing, Marching Aqueduct & Single Iconic Colosseum
-		{"kit": "rome_stone_bridge", "pos": Vector2(tiber_br_x, tiber_br_z), "rot": 0.56, "sc": 1.24, "on_water": true},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(10.5, -2.0), "rot": 0.0, "sc": 1.10},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(17.8, -2.0), "rot": 0.0, "sc": 1.10},
-		{"kit": "rome_colosseum_arena", "pos": Vector2(13.2, 10.6), "rot": 0.0, "sc": 1.32},
-		# District 4 — Northern Rubicon Frontier Garrison (aligned Roman castrum flanking bridge on dry land)
-		{"kit": "rome_castrum_fort", "pos": Vector2(18.0, -17.5), "rot": 0.0, "sc": 1.12},
-		{"kit": "rome_castrum_fort", "pos": Vector2(33.5, -17.5), "rot": 0.0, "sc": 1.10},
-		{"kit": "rome_stone_bridge", "pos": Vector2(rubicon_br_x, rubicon_br_z), "rot": 1.42, "sc": 1.16, "on_water": true},
-		# District 5 — Roma Seven Hills Imperial Forum Plaza (orthogonal civic heart on eastern plateau)
-		{"kit": "rome_triumphal_arch", "pos": Vector2(24.5, 1.8), "rot": 1.57, "sc": 1.14},
-		{"kit": "rome_forum_basilica", "pos": Vector2(30.2, 6.4), "rot": 0.0, "sc": 1.16},
-		{"kit": "rome_capitoline_temple", "pos": Vector2(36.2, 1.8), "rot": 1.57, "sc": 1.24},
-		{"kit": "rome_imperial_palace", "pos": Vector2(30.2, -3.8), "rot": 0.0, "sc": 1.18},
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(25.2, 10.6), "rot": 0.0, "sc": 1.12},
-		{"kit": "rome_triumphal_arch", "pos": Vector2(40.8, 1.8), "rot": 1.57, "sc": 1.06},
+		# Primary Highway (8 distinct landmarks along the grounded Via Appia)
+		{"kit": "rome_harbor_port", "pos": Vector2(-34.2, 2.2), "rot": 1.57, "sc": 1.24},
+		{"kit": "rome_insulae_market", "pos": Vector2(-27.8, 5.2), "rot": 0.0, "sc": 1.08},
+		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6, 5.4), "rot": 0.0, "sc": 1.14},
+		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2, 8.8), "rot": 0.0, "sc": 1.32},
+		{"kit": "rome_stone_bridge", "pos": Vector2(tiber_br_x, tiber_br_z), "rot": 0.56, "sc": 1.26, "on_water": true},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(11.6, -2.0), "rot": 0.0, "sc": 1.18},
+		{"kit": "rome_castrum_fort", "pos": Vector2(21.4, -13.2), "rot": 0.0, "sc": 1.18},
+		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6, 1.8), "rot": 1.57, "sc": 1.30},
+		# Optional Side-Branch Stations (2 distinct secondary landmarks off main spurs)
+		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-16.2, -7.8), "rot": 0.0, "sc": 1.14},
+		{"kit": "rome_thermae_baths", "pos": Vector2(12.2, 8.4), "rot": 0.0, "sc": 1.14},
 	]
 
 	for item in curated:

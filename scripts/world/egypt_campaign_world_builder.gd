@@ -915,9 +915,9 @@ static func _extract_merged_mesh(glb_path: String, kind: String = "") -> ArrayMe
 								var wmat := ShaderMaterial.new()
 								wmat.shader = wind_sh
 								wmat.set_shader_parameter("albedo_tint", Color(0.76, 0.88, 0.64, 1.0))
-								wmat.set_shader_parameter("wind_strength", 0.11)
-								wmat.set_shader_parameter("wind_speed", 1.75)
-								wmat.set_shader_parameter("anchor_y", 1.15)
+								wmat.set_shader_parameter("wind_strength", 0.038)
+								wmat.set_shader_parameter("wind_speed", 0.68)
+								wmat.set_shader_parameter("anchor_y", 1.25)
 								if ResourceLoader.exists(TEX_DIR + "egypt_palm_frond_albedo.png"):
 									wmat.set_shader_parameter("use_tex", 1.0)
 									wmat.set_shader_parameter("albedo_tex", Toon.tex(TEX_DIR + "egypt_palm_frond_albedo.png"))
@@ -939,9 +939,9 @@ static func _extract_merged_mesh(glb_path: String, kind: String = "") -> ArrayMe
 							var am_sh := ShaderMaterial.new()
 							am_sh.shader = wind_sh_a
 							am_sh.set_shader_parameter("albedo_tint", Color(0.30, 0.41, 0.18, 1.0))
-							am_sh.set_shader_parameter("wind_strength", 0.045)
-							am_sh.set_shader_parameter("wind_speed", 1.35)
-							am_sh.set_shader_parameter("anchor_y", 0.40)
+							am_sh.set_shader_parameter("wind_strength", 0.020)
+							am_sh.set_shader_parameter("wind_speed", 0.58)
+							am_sh.set_shader_parameter("anchor_y", 0.52)
 							am_sh.set_shader_parameter("roughness_val", 0.92)
 							out.surface_set_material(surf_idx, am_sh)
 						else:
@@ -1548,9 +1548,9 @@ static func _build_detailed_date_palm_mesh(variant: int = 0) -> ArrayMesh:
 			var wmat := ShaderMaterial.new()
 			wmat.shader = wind_sh
 			wmat.set_shader_parameter("albedo_tint", Color(1.0, 1.0, 1.0, 1.0))
-			wmat.set_shader_parameter("wind_strength", 0.14 if vi == 1 else (0.10 if vi == 2 else 0.12))
-			wmat.set_shader_parameter("wind_speed", 1.75 if vi == 1 else 1.45)
-			wmat.set_shader_parameter("anchor_y", total_h * 0.62)
+			wmat.set_shader_parameter("wind_strength", 0.042 if vi == 1 else (0.032 if vi == 2 else 0.036))
+			wmat.set_shader_parameter("wind_speed", 0.68 if vi == 1 else 0.58)
+			wmat.set_shader_parameter("anchor_y", total_h * 0.66)
 			wmat.set_shader_parameter("roughness_val", 0.80)
 			out.surface_set_material(out.get_surface_count() - 1, wmat)
 		else:
@@ -1627,9 +1627,9 @@ static func _build_papyrus_and_flowers_mesh() -> ArrayMesh:
 			var gmat := ShaderMaterial.new()
 			gmat.shader = wind_sh
 			gmat.set_shader_parameter("albedo_tint", Color(0.26, 0.42, 0.18, 1.0))
-			gmat.set_shader_parameter("wind_strength", 0.065)
-			gmat.set_shader_parameter("wind_speed", 1.9)
-			gmat.set_shader_parameter("anchor_y", 0.08)
+			gmat.set_shader_parameter("wind_strength", 0.022)
+			gmat.set_shader_parameter("wind_speed", 0.72)
+			gmat.set_shader_parameter("anchor_y", 0.12)
 			out.surface_set_material(0, gmat)
 		else:
 			var gm_std := StandardMaterial3D.new()
@@ -1646,9 +1646,9 @@ static func _build_papyrus_and_flowers_mesh() -> ArrayMesh:
 			var bmat := ShaderMaterial.new()
 			bmat.shader = wind_sh_b
 			bmat.set_shader_parameter("albedo_tint", Color(0.95, 0.84, 0.54, 1.0))
-			bmat.set_shader_parameter("wind_strength", 0.055)
-			bmat.set_shader_parameter("wind_speed", 1.9)
-			bmat.set_shader_parameter("anchor_y", 0.08)
+			bmat.set_shader_parameter("wind_strength", 0.018)
+			bmat.set_shader_parameter("wind_speed", 0.68)
+			bmat.set_shader_parameter("anchor_y", 0.12)
 			out.surface_set_material(out.get_surface_count() - 1, bmat)
 		else:
 			var bm_std := StandardMaterial3D.new()
@@ -1731,9 +1731,9 @@ static func _build_riverside_bush_mesh() -> ArrayMesh:
 			var wmat := ShaderMaterial.new()
 			wmat.shader = wind_sh
 			wmat.set_shader_parameter("albedo_tint", Color(0.92, 0.96, 0.88, 1.0))
-			wmat.set_shader_parameter("wind_strength", 0.05)
-			wmat.set_shader_parameter("wind_speed", 1.6)
-			wmat.set_shader_parameter("anchor_y", 0.04)
+			wmat.set_shader_parameter("wind_strength", 0.018)
+			wmat.set_shader_parameter("wind_speed", 0.62)
+			wmat.set_shader_parameter("anchor_y", 0.08)
 			wmat.set_shader_parameter("roughness_val", 0.92)
 			m.surface_set_material(0, wmat)
 		else:

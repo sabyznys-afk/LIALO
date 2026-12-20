@@ -16,6 +16,7 @@ const EgyptCampaignWorldBuilder := preload("res://scripts/world/egypt_campaign_w
 const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_world_builder.gd")
 const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 const CampaignBiomePopulator := preload("res://scripts/world/campaign_biome_populator.gd")
+const CampaignAmbientWildlife := preload("res://scripts/world/campaign_ambient_wildlife.gd")
 
 const WORLD_W := 44.0
 const WORLD_D := 28.0
@@ -206,6 +207,7 @@ var _landmarks_root: Node3D
 var _weather_ctrl: RegionWeatherController
 var _anim_water: Array[Node3D] = []
 var _anim_fog: Array[Node3D] = []
+var _wildlife_actors: Array[Dictionary] = []
 var _suspended: bool = false
 var _landmark_entries: Array[Dictionary] = []
 var _time: float = 0.0
@@ -601,6 +603,7 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	_antika_road_polylines.clear()
 	_anim_water.clear()
 	_anim_fog.clear()
+	_wildlife_actors.clear()
 	_wind_mats.clear()
 	_last_biome_metrics.clear()
 	_landmark_entries.clear()
@@ -1191,20 +1194,45 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: Color, with_bridges: bool) -> void:
 	if pts.size() < 2:
 		return
+	var ctrl_pts: Array[Vector3] = pts.duplicate()
+	var pravek_bridge_placed := false
+	var pravek_br_pos := Vector3.ZERO
+	var pravek_br_dir := Vector3.RIGHT
+	if era_id == "pravek_ua" and with_bridges and ctrl_pts.size() >= 2:
+		# Find exact river-crossing segment and insert a clean crossing waypoint south of Cracked Tusk Clearing
+		var cross_idx := -1
+		for ci in range(ctrl_pts.size() - 1):
+			var da := ctrl_pts[ci].x - _river_center_x(era_id, ctrl_pts[ci].z)
+			var db := ctrl_pts[ci + 1].x - _river_center_x(era_id, ctrl_pts[ci + 1].z)
+			if (da <= 0.0 and db >= 0.0) or (da >= 0.0 and db <= 0.0):
+				cross_idx = ci
+				break
+		if cross_idx >= 0:
+			var mid_z := (ctrl_pts[cross_idx].z + ctrl_pts[cross_idx + 1].z) * 0.5
+			var bz := mid_z + (2.45 if absf(mid_z - ctrl_pts[mini(1, ctrl_pts.size() - 1)].z) < 2.2 else 0.0)
+			var bx := _river_center_x(era_id, bz)
+			pravek_br_pos = Vector3(bx, 0.06, bz)
+			var span_v := ctrl_pts[cross_idx + 1] - ctrl_pts[cross_idx]
+			span_v.y = 0.0
+			if span_v.length_squared() > 0.001:
+				pravek_br_dir = span_v.normalized()
+			ctrl_pts.insert(cross_idx + 1, pravek_br_pos)
+			_pravek_bridge_pos = pravek_br_pos
+
 	var road_samples: Array[Vector3] = []
-	for i in range(pts.size() - 1):
-		var a := pts[i]
-		var b := pts[i + 1]
-		var p_prev := pts[maxi(0, i - 1)]
-		var p_next := pts[mini(pts.size() - 1, i + 2)]
+	for i in range(ctrl_pts.size() - 1):
+		var a := ctrl_pts[i]
+		var b := ctrl_pts[i + 1]
+		var p_prev := ctrl_pts[maxi(0, i - 1)]
+		var p_next := ctrl_pts[mini(ctrl_pts.size() - 1, i + 2)]
 		var segs := maxi(10, int(a.distance_to(b) * 3.0))
 		for s in range(segs):
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
-			p.y = maxf(0.08, _sample_terrain_h(era_id, p.x, p.z) + 0.045)
+			p.y = maxf(0.08, _sample_terrain_h(era_id, p.x, p.z) + 0.042)
 			road_samples.append(p)
-	var last_p := pts[pts.size() - 1]
-	last_p.y = maxf(0.08, _sample_terrain_h(era_id, last_p.x, last_p.z) + 0.045)
+	var last_p := ctrl_pts[ctrl_pts.size() - 1]
+	last_p.y = maxf(0.08, _sample_terrain_h(era_id, last_p.x, last_p.z) + 0.042)
 	road_samples.append(last_p)
 
 	var st := SurfaceTool.new()
@@ -1220,6 +1248,18 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		if dir.length_squared() < 0.0001:
 			continue
 		dir = dir.normalized()
+		# Suppress flat road quads directly inside the prehistoric bridge span so NO rectangular artifact/slab protrudes!
+		if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
+			var mid_x := (p0.x + p1.x) * 0.5
+			var mid_z := (p0.z + p1.z) * 0.5
+			var river_dx := absf(mid_x - _river_center_x(era_id, mid_z))
+			var near_br := Vector2(mid_x, mid_z).distance_to(Vector2(_pravek_bridge_pos.x, _pravek_bridge_pos.z))
+			if near_br < 1.48 and river_dx < 1.50:
+				if not pravek_bridge_placed:
+					pravek_bridge_placed = true
+					pravek_br_dir = dir
+					_spawn_prehistoric_log_ford(_pravek_bridge_pos, atan2(dir.x, dir.z) + PI * 0.5)
+				continue
 		var perp := Vector3(-dir.z, 0.0, dir.x) * half_w
 		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
 		st.set_uv(Vector2(1.0, float(i) * 0.25)); st.add_vertex(p0 + perp)
@@ -1228,16 +1268,16 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(0.0, float(i + 1) * 0.25)); st.add_vertex(p1 - perp)
 
-		if with_bridges and bridge_cooldown <= 0 and absf(p0.x - _river_center_x(era_id, p0.z)) < 0.85:
+		if with_bridges and era_id != "pravek_ua" and bridge_cooldown <= 0 and absf(p0.x - _river_center_x(era_id, p0.z)) < 0.85:
 			bridge_cooldown = 10
 			var yaw := atan2(dir.x, dir.z) + PI * 0.5
-			if era_id == "pravek_ua":
-				_spawn_prehistoric_log_ford(Vector3(p0.x, 0.02, p0.z), yaw)
-			else:
-				var b_kit := "chicago_rail" if era_id == "prohibicia" else "medieval_bridge"
-				_spawn_kit(b_kit, Vector3(p0.x, -0.04, p0.z), yaw, Vector3(0.75, 0.72, 0.72), _static_env, era_id)
+			var b_kit := "chicago_rail" if era_id == "prohibicia" else "medieval_bridge"
+			_spawn_kit(b_kit, Vector3(p0.x, -0.04, p0.z), yaw, Vector3(0.75, 0.72, 0.72), _static_env, era_id)
 		elif bridge_cooldown > 0:
 			bridge_cooldown -= 1
+
+	if era_id == "pravek_ua" and with_bridges and _pravek_bridge_pos.x > -500.0 and not pravek_bridge_placed:
+		_spawn_prehistoric_log_ford(_pravek_bridge_pos, atan2(pravek_br_dir.x, pravek_br_dir.z) + PI * 0.5)
 
 	st.generate_normals()
 	var road_mi := MeshInstance3D.new()
@@ -1245,7 +1285,7 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 	road_mi.mesh = st.commit()
 	var rmat := StandardMaterial3D.new()
 	rmat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
-	rmat.albedo_color = road_col.lightened(0.24)
+	rmat.albedo_color = road_col.lightened(0.20)
 	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	rmat.roughness = 0.88
 	road_mi.material_override = rmat
@@ -1254,16 +1294,14 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 
 
 func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float) -> void:
-	## Sturdy Paleolithic arched timber trestle river bridge shifted slightly south of Cracked Tusk Clearing so zero overlap.
-	var bz := pos.z + 2.75
-	var bx := _river_center_x("pravek_ua", bz)
-	_pravek_bridge_pos = Vector3(bx, 0.0, bz)
+	## Sturdy Paleolithic arched timber trestle river bridge seated EXACTLY on the road crossing point.
+	_pravek_bridge_pos = Vector3(pos.x, 0.0, pos.z)
 	var br_glb := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_river_timber_bridge.glb")
 	if br_glb != null:
 		br_glb.name = "PrehistoricTimberBridge"
-		br_glb.position = Vector3(bx, -0.02, bz)
+		br_glb.position = Vector3(pos.x, -0.02, pos.z)
 		br_glb.rotation.y = yaw
-		br_glb.scale = Vector3.ONE * 0.84
+		br_glb.scale = Vector3.ONE * 0.86
 		_static_env.add_child(br_glb)
 		return
 	# Safe fallback if GLB is missing
@@ -1287,6 +1325,93 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float) -> void:
 		mi.position = Vector3(lx, 0.12, 0.0)
 		ford.add_child(mi)
 	_static_env.add_child(ford)
+
+
+func _build_prehistoric_waterfall() -> void:
+	## Natural rocky cliff headwall & animated cascading waterfall feeding the Desna River origin.
+	var wz := -TERRAIN_D * 0.34
+	var wx := _river_center_x("pravek_ua", wz)
+	var wf_root := Node3D.new()
+	wf_root.name = "PrehistoricRiverWaterfall"
+	wf_root.position = Vector3(wx, 0.0, wz)
+	_static_env.add_child(wf_root)
+
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+	rock_mat.albedo_color = Color(0.46, 0.43, 0.39)
+	rock_mat.roughness = 0.93
+	rock_mat.metallic = 0.0
+
+	var cliff_specs := [
+		{"pos": Vector3(0.0, 1.6, -2.4), "sc": Vector3(4.8, 3.6, 2.8), "ry": 0.10},
+		{"pos": Vector3(-2.6, 1.3, -1.6), "sc": Vector3(2.8, 3.0, 2.5), "ry": -0.40},
+		{"pos": Vector3(2.5, 1.25, -1.5), "sc": Vector3(2.7, 2.8, 2.4), "ry": 0.35},
+		{"pos": Vector3(-1.8, 0.48, 0.2), "sc": Vector3(1.4, 1.1, 1.3), "ry": 0.6},
+		{"pos": Vector3(1.75, 0.44, 0.3), "sc": Vector3(1.3, 1.0, 1.2), "ry": -0.5},
+	]
+	var sph := SphereMesh.new()
+	sph.radial_segments = 10
+	sph.rings = 6
+	for cs in cliff_specs:
+		var mi := MeshInstance3D.new()
+		mi.mesh = sph
+		mi.material_override = rock_mat
+		mi.position = cs["pos"]
+		mi.scale = cs["sc"]
+		mi.rotation.y = float(cs["ry"])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		wf_root.add_child(mi)
+
+	# Animated waterfall cascade sheet pouring out of the rocky chute into the river head
+	var wst := SurfaceTool.new()
+	wst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hw := 1.08
+	var steps := 10
+	for si in range(steps):
+		var t0 := float(si) / float(steps)
+		var t1 := float(si + 1) / float(steps)
+		var y0 := lerpf(2.85, 0.0, t0)
+		var y1 := lerpf(2.85, 0.0, t1)
+		var z0 := lerpf(-1.55, 0.25, pow(t0, 0.85))
+		var z1 := lerpf(-1.55, 0.25, pow(t1, 0.85))
+		var c0 := Color(0.85, 0.2, 0.0, 1.0)
+		wst.set_color(c0); wst.set_uv(Vector2(0.0, t0 * 1.8)); wst.add_vertex(Vector3(-hw, y0, z0))
+		wst.set_color(c0); wst.set_uv(Vector2(1.0, t0 * 1.8)); wst.add_vertex(Vector3(hw, y0, z0))
+		wst.set_color(c0); wst.set_uv(Vector2(1.0, t1 * 1.8)); wst.add_vertex(Vector3(hw, y1, z1))
+		wst.set_color(c0); wst.set_uv(Vector2(0.0, t0 * 1.8)); wst.add_vertex(Vector3(-hw, y0, z0))
+		wst.set_color(c0); wst.set_uv(Vector2(1.0, t1 * 1.8)); wst.add_vertex(Vector3(hw, y1, z1))
+		wst.set_color(c0); wst.set_uv(Vector2(0.0, t1 * 1.8)); wst.add_vertex(Vector3(-hw, y1, z1))
+	wst.generate_normals()
+	var wfall := MeshInstance3D.new()
+	wfall.name = "WaterfallCascade"
+	wfall.mesh = wst.commit()
+	var wmat := ShaderMaterial.new()
+	wmat.shader = RIVER_WATER_SHADER
+	wmat.set_shader_parameter("col_shallow", Color(0.68, 0.84, 0.88, 1.0))
+	wmat.set_shader_parameter("col_mid", Color(0.32, 0.56, 0.62, 1.0))
+	wmat.set_shader_parameter("col_deep", Color(0.14, 0.34, 0.40, 1.0))
+	wmat.set_shader_parameter("col_sky_ref", Color(0.86, 0.92, 0.96, 1.0))
+	wmat.set_shader_parameter("wave_amp", 0.03)
+	wmat.set_shader_parameter("flow_dir", -1.0)
+	wmat.set_shader_parameter("current_speed", 1.85)
+	wfall.material_override = wmat
+	wfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wf_root.add_child(wfall)
+
+	# Subtle frothy plunge pool ring where waterfall meets river
+	var foam_m := CylinderMesh.new()
+	foam_m.top_radius = 1.65
+	foam_m.bottom_radius = 1.75
+	foam_m.height = 0.04
+	var foam_mat := StandardMaterial3D.new()
+	foam_mat.albedo_color = Color(0.84, 0.92, 0.94, 0.42)
+	foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam_mat.roughness = 0.65
+	var foam := MeshInstance3D.new()
+	foam.mesh = foam_m
+	foam.material_override = foam_mat
+	foam.position = Vector3(0.0, 0.02, 0.32)
+	wf_root.add_child(foam)
 
 
 func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> void:
@@ -1353,6 +1478,7 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 	for p in pts:
 		_pravek_pad_pts.append(Vector2(p.x, p.z))
 	_build_river_band("pravek_ua", Color(0.08, 0.22, 0.26, 1.0), Color(0.18, 0.36, 0.34, 1.0))
+	_build_prehistoric_waterfall()
 	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.56, 0.46, 0.32), true)
 
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
@@ -1385,6 +1511,12 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
 		_spawn_encounter_vignette("pravek_ua", i, edata, pts[i])
+	_wildlife_actors = CampaignAmbientWildlife.populate_for_era(
+		"pravek_ua", _era_root,
+		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
+		func(z: float) -> float: return _river_center_x("pravek_ua", z),
+		pts
+	)
 
 
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
@@ -1425,6 +1557,12 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
 		_spawn_encounter_vignette("antika", i, edata, pts[i])
+	_wildlife_actors = CampaignAmbientWildlife.populate_for_era(
+		"antika", _era_root,
+		func(x: float, z: float) -> float: return EgyptCampaignWorldBuilder.sample_height(x, z, []),
+		func(z: float) -> float: return EgyptCampaignWorldBuilder.nile_center_x(z),
+		pts
+	)
 
 
 func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
@@ -1480,6 +1618,12 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
 		_spawn_encounter_vignette("rim", i, edata, pts[i])
+	_wildlife_actors = CampaignAmbientWildlife.populate_for_era(
+		"rim", _era_root,
+		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, pts),
+		func(z: float) -> float: return RomeCampaignWorldBuilder.tiber_center_x(z),
+		rim_clear_pts
+	)
 
 
 func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
@@ -1692,6 +1836,8 @@ func _process(delta: float) -> void:
 	if UiMotion.is_reduced_motion():
 		return
 	_time += delta
+	if not _wildlife_actors.is_empty():
+		CampaignAmbientWildlife.step(_wildlife_actors, _time)
 	if is_instance_valid(_weather_ctrl):
 		_weather_ctrl.step_weather(delta)
 	for w in _anim_water:

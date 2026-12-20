@@ -7,12 +7,15 @@
 
 ## 1. Cosmology & Metaphysical Rules of the Ouroboros Tavern
 
-### 1.0 The 2027 Time-Machine Anomaly & Chapter Structure (Master Storyline)
-- **The 2027 Fracture:** In **2027** in the **United States**, an experimental **Time Machine** fails and unleashes a backward spacetime shockwave, scattering "2027 particles" across human history from **~15,000 BC** to the 20th century.
-- **The Player's Condition:** Caught in the blast, the player's personal time is **frozen** (they do not age). In a fractured timeline, **playing cards** is the one thing that still brings joy and keeps them grounded, while one fixed purpose remains in their mind: **fight forward through the eras to America in 2027** and settle the source of the machine.
-- **Era Guardians Rule:** Historical rulers, shamans, captains, and bosses are **guardians of their own era and Seal** (*strážci epochy*). **They do NOT exploit or abuse the time anomalies** — they simply defend their era at the card table, and defeating them under the *Law of Matching Marks* is the only way to advance toward 2027.
-- **Narrative Presentation:** Main story beats are delivered through **anime-style animated cutscenes with spoken voiceover and subtitles** (never wall-of-text exposition).
-- **Chapter Progression (*Battle Cats*-inspired):** **Chapter 1 (*The Shattered Timeline*)** spans **13 eras** across **Act I–III + Finale (USA 2027)**, featuring a **branching Act II** on the 3D globe (Western Ocean Branch: Inca -> Caribbean; Eastern Ocean Branch: Samurai -> Maori/Pacific). Future updates (**Chapter 2, Chapter 3…**) unlock harder timeline loops with new modifiers and rewards.
+### 1.0 The Observatory-Temple Time Machine & Temporal Glitches (Canonical Phase 3 Lock)
+> **Authoritative Source:** See [`docs/story/LIALO_LORE_CANON.md`](story/LIALO_LORE_CANON.md).
+- **No Pre-Existing Apocalypse:** Before the Time Machine was switched on, there was **NO apocalypse, NO destroyed world, and NO civilization-ending disaster**.
+- **The Eccentric Observatory-Temple:** High on a jagged mountain peak stood an **eccentric, sculptural stone observatory-temple** housing a physical mechanical **Time Machine** built of carved stone, cast iron, interlocking bronze gears, copper conduits, and dual brass focusing lenses.
+- **Temporal Glitches (Not a Modern Time Traveller):** Switching on the machine overloaded it and sent **temporal glitches** rippling backward into history. One glitch struck a **prehistoric card-player born in Prehistoric Ukraine (~15,000 BC)** and changed him (halting his aging and linking him to other era-glitches). **He is native to the prehistoric past** — NOT a traveller from 2027, NOT stranded, and NOT trying to return home to the future.
+- **Motivation — Love of Cards:** The protagonist travels across eras simply because he **loves playing cards, challenging worthy rivals, improving his deck, and discovering weirder rules** — NOT to save the universe or repair an apocalypse.
+- **Era Guardians Rule:** Historical rulers, shamans, captains, and bosses are **guardians of their own era and Seal** (*strážci epochy*), meeting the player at the card table under the *Law of Matching Marks*.
+- **Narrative Presentation:** Main story beats are delivered through hand-inked monochrome woodcut motion comics with clear, gamer-friendly captions.
+- **Chapter Progression:** Demo spans **3 campaigns (23 encounters)**: Prehistoric Ukraine (`pravek_ua`), Ancient Egypt (`antika`), and Imperial Rome (`rim`). Later full-game chapters continue onward across world history.
 
 ### 1.1 The Tavern Outside Time
 The **Ouroboros Tavern** (*Krčma Úroboru*) does not stand on any earthly road. It exists inside an eddy of folded centuries — a rain-lashed timber hall where five hearths burn simultaneously with cedarwood from Karnak, Roman pine, Bohemian oak, driftwood from Tortuga, and coal from 1929 Chicago. Outside its shuttered windows, cold rain falls without ever filling a river. Inside, time is measured only in **deals, vows, and settled debts**.
@@ -67,7 +70,7 @@ Every forged deck channels four archetypal vocations practiced by patrons of the
 10. **Act III (`#10` — Industrial Revolution, England, ~1830–1880 AD):** Victorian steamworks, soot-stained London, and mechanical chronometers — the first human attempt to measure time itself.
 11. **Act III (`#11` — Chicago Prohibition, 1929 AD, `prohibicia`):** Al Capone guards the Fifth Seal on the eve of the 1929 crash.
 12. **Act III (`#12` — World War II, Japan, Summer 1945):** Quiet, fateful tension just before Hiroshima & Nagasaki — the final wartime guardian node before the modern era (treated with historical respect).
-13. **Finale (`#13` — America 2027, Time Machine Epicenter):** The US laboratory where the Time Machine was activated; final showdown at the Eternal Table to either restart time and burn the Ledger (**Dawn**) or claim the table (**Throne**).
+13. **Finale (`#13` — Mountain-Top Observatory-Temple, Time Machine Epicenter):** The eccentric stone observatory-temple where the mechanical Time Machine was switched on; final card duel beneath its brass dome for the sheer thrill of the ultimate table.
 
 ---
 

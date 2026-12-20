@@ -106,9 +106,21 @@ func _verify_era(diorama: RegionalEnvDiorama25D, rmap: RegionalMap25D, era_id: S
 	_assert_true(bool(metrics.get("terrain_ok", false)), "%s terrain mesh built cleanly" % era_id)
 
 	var spawned_arch: Dictionary = metrics.get("spawned_archetypes", {})
-	_assert_true(spawned_arch.size() >= 12, "%s world spawns >= 12/13 archetypes (got %d: %s)" % [era_id, spawned_arch.size(), str(spawned_arch.keys())])
-	for arch in expected_archetypes:
-		_assert_true(int(spawned_arch.get(arch, 0)) >= 1, "%s spawned archetype %s" % [era_id, arch])
+	if era_id == "rim":
+		var rome_total := 0
+		var rome_dups := 0
+		for rk in spawned_arch.keys():
+			var cnt := int(spawned_arch[rk])
+			rome_total += cnt
+			if cnt != 1:
+				rome_dups += 1
+		_assert_true(spawned_arch.size() >= 8 and spawned_arch.size() <= 10, "rim intentional landmarks in 8..10 (got %d: %s)" % [spawned_arch.size(), str(spawned_arch.keys())])
+		_assert_true(rome_total <= 10, "rim total spawned buildings <= 10 (got %d)" % rome_total)
+		_assert_true(rome_dups == 0, "rim zero duplicate landmark archetypes (dups=%d)" % rome_dups)
+	else:
+		_assert_true(spawned_arch.size() >= 12, "%s world spawns >= 12/13 archetypes (got %d: %s)" % [era_id, spawned_arch.size(), str(spawned_arch.keys())])
+		for arch in expected_archetypes:
+			_assert_true(int(spawned_arch.get(arch, 0)) >= 1, "%s spawned archetype %s" % [era_id, arch])
 
 	var foliage: Dictionary = metrics.get("foliage_counts", {})
 	var total_foliage := 0

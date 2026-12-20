@@ -4,8 +4,8 @@ For QA, playtesting, and visual inspection across **Prehistoric Ukraine (`pravek
 
 ## Safety Guarantee
 - **Normal release builds preserve progression** — Egypt remains locked until Prehistoric Ukraine is cleared, and Rome remains locked until Ancient Egypt is cleared.
-- **Saves are never mutated** — developer unlock only bypasses the runtime check inside `LialoCatalog.is_demo_era_unlocked()`.
-- When active, a discreet `DEV: ALL CAMPAIGNS UNLOCKED` badge appears at the top of the 3D globe and cloud cover clears over Egypt and Rome automatically.
+- **Saves are never mutated** — developer unlock only bypasses the runtime checks inside `LialoCatalog.is_demo_era_unlocked()`, `LialoCatalog.is_era_unlocked()`, `CampaignEncounterAtlas.is_encounter_unlocked()`, and `RegionalMap25D._is_stage_playable()`.
+- When active, **both direct era entry AND every individual encounter** across `pravek_ua`, `antika`, and `rim` are unlocked even on a fresh save, a discreet `DEV: ALL CAMPAIGNS UNLOCKED` badge appears at the top of the 3D globe, and cloud cover clears over Egypt and Rome automatically.
 
 ## Ways to Enable
 

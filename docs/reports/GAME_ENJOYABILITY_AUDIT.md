@@ -196,3 +196,13 @@ However, **code inspection reveals that the demo does not yet reliably pass the 
 - *"Did you feel tempted to play another match immediately? What would have made you hit Replay?"*
 - *"Was there any screen where you felt confused about what to click next?"*
 - *"Any moment that dragged, looked unfinished, or lagged on your machine?"*
+
+---
+
+## 13. Phase 3 Status Addendum (Lore, Presentation & World Polish)
+
+- **Lore Canon Corrected:** Authoritative canon established in [`docs/story/LIALO_LORE_CANON.md`](../story/LIALO_LORE_CANON.md) — protagonist is native to Prehistoric Ukraine (~15,000 BC), zero pre-existing apocalypse, Time Machine built inside an eccentric mountain-top observatory-temple caused temporal glitches, motivation centered on card competition.
+- **Comic & Onboarding Clarity:** Larger readable captions (`27px` + `6px` ink outline), `-0.5s` pacing polish, zero distracting `Next`/`Back` hints on fullscreen cinema slides, artwork-integrated woodcut comet & lens-arc animations (`p2`, `p4`, `p5`, `p6`), and `Continue to Campaign ▸` preserved cleanly on `p8`.
+- **In-Battle Help & Controls Restored:** Repositioned `Veto Hand [V]` / `Veto Game` beneath bottom-left `YOUR TURN`, reconnected `?` button to Actions & Help drawer (`Settings & Options` inside), and fixed a **collapsed `CardGuideModal` bug** so **Section 0: How to Play — Basics & Controls** renders full-size and scrollable.
+- **World Polish & Performance:** Compact map header pill, calm cubic root-locked wind, zero-collision ambient wildlife on all 3 demo eras, prehistoric waterfall headwall & road-integrated timber bridge, **Roman duplicate building elimination** (`EncounterLocation3D._build_rim_vignette()`, reducing Rome primitives `472,237 → 336,105`, `-29%`), and direct `--dev-unlock-campaigns` testing access with zero save mutation.
+- **Phase 2 Gameplay Systems Unchanged & Verified:** `verify_phase2_gameplay.gd` (`50/50`), `verify_demo_reconstruction.gd` (`35/35`), `verify_era_character_audit.gd` (`202/202`), and `verify_egypt_rome_campaigns.gd` (`229/229`) all pass cleanly. Human playtesting with 5–10 external testers remains **pending**.

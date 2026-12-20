@@ -24,17 +24,17 @@ static func get_leaf_cluster_tex() -> Texture2D:
 static func get_era_wind_profile(era_id: String) -> Dictionary:
 	match era_id:
 		"pravek_ua":
-			return {"strength": 0.18, "speed": 1.95, "gust_scale": 0.22}
+			return {"strength": 0.042, "speed": 0.62, "gust_scale": 0.18}
 		"antika":
-			return {"strength": 0.22, "speed": 2.25, "gust_scale": 0.20}
+			return {"strength": 0.048, "speed": 0.72, "gust_scale": 0.16}
 		"rim":
-			return {"strength": 0.16, "speed": 1.65, "gust_scale": 0.26}
+			return {"strength": 0.038, "speed": 0.58, "gust_scale": 0.20}
 		"objavy":
-			return {"strength": 0.26, "speed": 2.35, "gust_scale": 0.18}
+			return {"strength": 0.068, "speed": 0.82, "gust_scale": 0.16}
 		"prohibicia":
-			return {"strength": 0.13, "speed": 1.70, "gust_scale": 0.28}
+			return {"strength": 0.034, "speed": 0.56, "gust_scale": 0.22}
 		_:
-			return {"strength": 0.17, "speed": 1.80, "gust_scale": 0.24}
+			return {"strength": 0.042, "speed": 0.62, "gust_scale": 0.18}
 
 
 static func get_manifest(era_id: String) -> Dictionary:
@@ -251,8 +251,9 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 	if has_wind:
 		wind_st.generate_normals()
 		wind_mesh = wind_st.commit()
-		var anchor := 0.02 if is_low_veg else maxf(0.0, w_min_y * 0.70)
+		var anchor := maxf(0.08, w_min_y + (w_max_y - w_min_y) * 0.22) if is_low_veg else maxf(0.0, w_min_y * 0.85)
 		var span := maxf(0.35, (w_max_y - w_min_y) * (0.95 if is_low_veg else 1.15))
+		var eff_strength := extra_strength * (0.38 if is_low_veg else 1.0)
 		var sh := get_wind_shader()
 		if sh != null:
 			var wp_cfg := get_era_wind_profile(era_id)
@@ -260,7 +261,7 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 			wind_mat.shader = sh
 			wind_mat.set_shader_parameter("albedo_tint", Color.WHITE)
 			wind_mat.set_shader_parameter("use_vertex_color", 1.0)
-			wind_mat.set_shader_parameter("wind_strength", float(wp_cfg["strength"]) * extra_strength)
+			wind_mat.set_shader_parameter("wind_strength", float(wp_cfg["strength"]) * eff_strength)
 			wind_mat.set_shader_parameter("wind_speed", float(wp_cfg["speed"]))
 			wind_mat.set_shader_parameter("gust_scale", float(wp_cfg["gust_scale"]))
 			wind_mat.set_shader_parameter("anchor_y", anchor)

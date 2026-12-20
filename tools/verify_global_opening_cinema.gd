@@ -58,10 +58,10 @@ func _run() -> void:
 
 	var panels: Array = data.get("panels", [])
 	_check(panels.size() == 8, "COMIC_GLOBAL_OPENING has 8 panels")
-	var expected_fx := ["none", "celestial_drift", "distant_arcs", "chrono_sparks", "temporal_rupture", "falling_stars", "none", "none"]
+	var expected_fx := ["none", "horizon_ripple", "none", "lens_sparks", "dome_arc_pulse", "artwork_comets", "none", "none"]
 	for i in range(panels.size()):
 		var p: Dictionary = panels[i]
-		_check(float(p.get("dur", 0.0)) >= 6.2, "panel %d explicit dur >= 6.2s (got %.2f)" % [i + 1, float(p.get("dur", 0.0))])
+		_check(float(p.get("dur", 0.0)) >= 5.7, "panel %d explicit dur >= 5.7s (got %.2f)" % [i + 1, float(p.get("dur", 0.0))])
 		_check((p.get("anim_overlays", []) as Array).is_empty(), "panel %d has NO legacy anim_overlays" % (i + 1))
 		_check((p.get("camera", {}) as Dictionary).is_empty(), "panel %d has NO Ken Burns camera warp" % (i + 1))
 		_check(bool(p.get("shake", false)) == false, "panel %d has NO distort shake" % (i + 1))
@@ -83,12 +83,16 @@ func _run() -> void:
 	_check(cp.get("_hdr_box").visible == false, "top header bar hidden")
 	_check(cp.get("_footer_box").visible == false, "legacy footer bar hidden")
 	_check(cp.get("_cinema_cap_layer").visible == true, "fullscreen caption layer visible")
+	_check(cp.get("_cinema_cap_lbl").get_theme_font_size("font_size") >= 26, "fullscreen caption font size >= 26")
+	_check(cp.get("_cinema_hint_lbl").visible == false, "Next/Back hint label hidden in fullscreen cinema")
 	_check(cp.get("_cinema_fx_ctrl").visible == true, "dedicated FX overlay visible")
 	_check(cp.get("_cinema_continue_btn").visible == false, "Continue button HIDDEN on panel 1")
 
-	# Verify computed duration >= 6.2s & crisp 1:1 unscaled image
+	# Verify computed duration >= 5.7s & crisp 1:1 unscaled image
 	var p0_dur: float = cp.compute_panel_duration(panels[0])
-	_check(p0_dur >= 6.2, "compute_panel_duration(p1) >= 6.2s (got %.2f)" % p0_dur)
+	_check(p0_dur >= 5.7, "compute_panel_duration(p1) >= 5.7s (got %.2f)" % p0_dur)
+	_check(FileAccess.file_exists("res://assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p6_clean_bg.png"), "p6_clean_bg.png exists")
+	_check((cp.get("_cinema_comet_items") as Array).size() == 3, "p6 artwork-integrated comets == 3")
 
 	var finished := []
 	cp.scene_finished.connect(func(sid: String): finished.append(sid))
@@ -107,12 +111,13 @@ func _run() -> void:
 				var ln := (lyr[0] as Dictionary).get("node") as Control
 				if is_instance_valid(ln):
 					_check(ln.scale == Vector2.ONE, "p%d image stays crisp 1:1 scale (no zoom distortion)" % p_num)
-		if p_num in [3, 4, 5, 6, 8]:
+		if p_num in [2, 3, 4, 5, 6, 8]:
 			await _snap(abs_dir, "comic_p%d_1600x900.png" % p_num)
 		if p_num < 8:
 			_check(cp.get("_cinema_continue_btn").visible == false, "Continue button hidden on p%d" % p_num)
 		else:
 			_check(cp.get("_cinema_continue_btn").visible == true, "Continue button VISIBLE on final slide p8")
+		_check(cp.get("_cinema_hint_lbl").visible == false, "Next/Back hint label stays hidden on p%d" % p_num)
 
 	# Click final continue / advance exits cleanly ONCE (no loop!)
 	cp.set("_advance_cooldown", 0.0)

@@ -1,0 +1,46 @@
+{
+  "source": "p6_composite.png",
+  "size": [
+    1600,
+    900
+  ],
+  "comets": [
+    {
+      "id": "comet_0",
+      "file": "res://assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p6_anim_comet_0.png",
+      "x_norm": 0.49375,
+      "y_norm": 0.0,
+      "w_norm": 0.1,
+      "h_norm": 0.16667,
+      "vx_norm": -0.075,
+      "vy_norm": 0.082,
+      "period_sec": 5.4,
+      "visible_pixels": 2520
+    },
+    {
+      "id": "comet_1",
+      "file": "res://assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p6_anim_comet_1.png",
+      "x_norm": 0.775,
+      "y_norm": 0.13889,
+      "w_norm": 0.12812,
+      "h_norm": 0.22222,
+      "vx_norm": -0.095,
+      "vy_norm": 0.086,
+      "period_sec": 6.2,
+      "visible_pixels": 2067
+    },
+    {
+      "id": "comet_2",
+      "file": "res://assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p6_anim_comet_2.png",
+      "x_norm": 0.85313,
+      "y_norm": 0.6,
+      "w_norm": 0.10938,
+      "h_norm": 0.09444,
+      "vx_norm": -0.088,
+      "vy_norm": 0.042,
+      "period_sec": 5.8,
+      "visible_pixels": 1361
+    }
+  ],
+  "clean_bg": "res://assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p6_clean_bg.png"
+}

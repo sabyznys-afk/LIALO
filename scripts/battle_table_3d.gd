@@ -10043,9 +10043,9 @@ func _setup_minimal_overlay_hud() -> void:
 	turn_banner_grp.anchor_right = 0.0
 	turn_banner_grp.anchor_bottom = 1.0
 	turn_banner_grp.offset_left = 22
-	turn_banner_grp.offset_top = -76
+	turn_banner_grp.offset_top = -114
 	turn_banner_grp.offset_right = 222
-	turn_banner_grp.offset_bottom = -22
+	turn_banner_grp.offset_bottom = -60
 	turn_banner_grp.pivot_offset = Vector2(90, 27)
 	turn_banner_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_banner_grp.visible = false
@@ -10289,7 +10289,15 @@ func _setup_minimal_overlay_hud() -> void:
 	veto_standalone_panel = PanelContainer.new()
 	veto_standalone_panel.name = "VetoStandalonePanel"
 	veto_standalone_panel.visible = false
-	veto_standalone_panel.position = Vector2(372, 186)
+	# Repositioned cleanly directly beneath bottom-left YOUR TURN headline
+	veto_standalone_panel.anchor_left = 0.0
+	veto_standalone_panel.anchor_top = 1.0
+	veto_standalone_panel.anchor_right = 0.0
+	veto_standalone_panel.anchor_bottom = 1.0
+	veto_standalone_panel.offset_left = 22
+	veto_standalone_panel.offset_top = -54
+	veto_standalone_panel.offset_right = 266
+	veto_standalone_panel.offset_bottom = -18
 	veto_standalone_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	hud_root.add_child(veto_standalone_panel)
 
@@ -10921,7 +10929,7 @@ func _setup_minimal_overlay_hud() -> void:
 	card_guide_btn.offset_top = -66
 	card_guide_btn.offset_right = -14
 	card_guide_btn.offset_bottom = -14
-	card_guide_btn.tooltip_text = _tr("Settings & Options", "Nastavení")
+	card_guide_btn.tooltip_text = _tr("Actions & Help Drawer ([F1] How to Play)", "Akce a Nápověda ([F1] Jak hrát)")
 	_style_action_button(card_guide_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.90, 0.70, 0.30), 26)
 	for st_name in ["normal", "hover", "pressed", "focus"]:
 		var st_sb := card_guide_btn.get_theme_stylebox(st_name)
@@ -10964,7 +10972,7 @@ func _setup_minimal_overlay_hud() -> void:
 	card_guide_btn.add_child(help_art)
 	card_guide_btn.pressed.connect(func():
 		emit_signal("play_sfx_requested", "ui_click")
-		emit_signal("open_options_requested")
+		_toggle_bottom_right_drawer()
 	)
 	hud_root.add_child(card_guide_btn)
 
@@ -11122,6 +11130,20 @@ func _setup_minimal_overlay_hud() -> void:
 		emit_signal("toggle_mute_requested")
 	)
 	brd_vb.add_child(drawer_mute_btn)
+
+	var drawer_opts_btn := Button.new()
+	drawer_opts_btn.name = "DrawerOptionsBtn"
+	drawer_opts_btn.text = _tr("Settings & Options", "Nastavení")
+	drawer_opts_btn.custom_minimum_size = Vector2(188, 32)
+	drawer_opts_btn.add_theme_font_override("font", _get_font(true))
+	drawer_opts_btn.add_theme_font_size_override("font_size", 13)
+	drawer_opts_btn.add_theme_color_override("font_color", Color(0.95, 0.88, 0.74))
+	_style_action_button(drawer_opts_btn, Color(0.11, 0.085, 0.072, 0.94), Color(0.84, 0.64, 0.30), 12)
+	drawer_opts_btn.pressed.connect(func():
+		_toggle_bottom_right_drawer(false)
+		emit_signal("open_options_requested")
+	)
+	brd_vb.add_child(drawer_opts_btn)
 
 	# Dark wood bottom scroll roller
 	var bot_roller_art := Control.new()
@@ -22355,6 +22377,11 @@ func _setup_card_guide_modal() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
+	panel.offset_left = -460.0
+	panel.offset_right = 460.0
+	panel.offset_top = -290.0
+	panel.offset_bottom = 290.0
+	panel.custom_minimum_size = Vector2(880.0, 520.0)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -22506,7 +22533,14 @@ func _populate_card_guide_modal() -> void:
 	for ch in card_guide_scroll_vb.get_children():
 		ch.queue_free()
 	if card_guide_title_lbl:
-		card_guide_title_lbl.text = _tr("✦ CARD & RULES GUIDE  [F1 / ESC]", "✦ PRŮVODCE KARTAMI A PRAVIDLY  [F1 / ESC]")
+		card_guide_title_lbl.text = _tr("✦ HOW TO PLAY & CARD GUIDE  [F1 / ESC]", "✦ JAK HRÁT A PRŮVODCE KARTAMI  [F1 / ESC]")
+
+	# 0. QUICK HOW TO PLAY (Controls & Core Turn Flow)
+	_add_guide_section_header(card_guide_scroll_vb, _tr("0. HOW TO PLAY — BASICS & CONTROLS", "0. JAK HRÁT — ZÁKLADY A OVLÁDÁNÍ"), Color(0.98, 0.88, 0.48))
+	_add_guide_row(card_guide_scroll_vb, _tr("Match", "Shoda"), _tr("Play a card matching the center Suit or Rank (or play any Wild Queen H / Power Card).", "Zahraj kartu stejné barvy nebo hodnoty jako na stole (nebo Svrška H / Mocnou kartu)."), Color(0.96, 0.86, 0.56))
+	_add_guide_row(card_guide_scroll_vb, _tr("Combos", "Komba"), _tr("Right-click matching ranks to pair 2+ cards into a single stronger Combo slam!", "Pravým klikem spoj 2+ stejné hodnoty do jednoho silnějšího komba!"), Color(0.45, 0.94, 1.0))
+	_add_guide_row(card_guide_scroll_vb, "[TAB] / [SPACE]", _tr("Switch camera between your Hand Cards and the 3D Table Items.", "Přepni pohled kamery mezi kartami v ruce a 3D předměty na stole."), Color(0.86, 0.78, 0.62))
+	_add_guide_row(card_guide_scroll_vb, "[M] / [V]", _tr("[M] Redraw stuck cards  •  [V] Veto opening hand once before Turn 1.", "[M] Výměna karet v ruce  •  [V] Vetovat úvodní ruku před 1. tahem."), Color(0.62, 0.92, 0.78))
 
 	# 1. WIN CONDITIONS
 	_add_guide_section_header(card_guide_scroll_vb, _tr("1. WIN CONDITIONS (3 WAYS TO WIN)", "1. PODMÍNKY VÝHRY (3 CESTY K VÍTĚZSTVÍ)"), Color(1.0, 0.84, 0.34))

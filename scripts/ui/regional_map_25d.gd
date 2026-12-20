@@ -391,6 +391,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _is_stage_playable(st_idx: int) -> bool:
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
+		return st_idx >= 0 and st_idx < _stages.size()
 	if _stages.size() == 10 and not _prof.is_empty():
 		return CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, st_idx)
 	return _era_cleared or st_idx <= _unlocked_max_idx
@@ -787,17 +789,20 @@ class _RegionalTrailCanvas extends Control:
 	func _draw() -> void:
 		if _pts.is_empty():
 			return
-		# 1. Connected dashed progression path linking symbolic encounter markers
-		for i in range(_pts.size() - 1):
-			var v0 := _vis_flags.is_empty() or (i < _vis_flags.size() and bool(_vis_flags[i]))
-			var v1 := _vis_flags.is_empty() or (i + 1 < _vis_flags.size() and bool(_vis_flags[i + 1]))
-			if not (v0 and v1):
-				continue
-			var p0 := _pts[i]
-			var p1 := _pts[i + 1]
-			var seg_unlocked := _era_cleared or ((i + 1) <= _unlocked_max)
-			var line_col := Color(0.92, 0.74, 0.34, 0.80) if seg_unlocked else Color(0.46, 0.40, 0.32, 0.38)
-			_draw_dashed_segment(p0, p1, line_col, 2.4 if seg_unlocked else 1.5, seg_unlocked, 14.0, 7.0, 0.0)
+		# 1. On the 3D demo worlds (Prehistory, Egypt, Rome), the physical grounded road mesh
+		#    & bridge communicate progression — NEVER draw floating animated dashed overlays over them!
+		var use_floating_dashes := not (_era_ref in ["pravek_ua", "antika", "rim"])
+		if use_floating_dashes:
+			for i in range(_pts.size() - 1):
+				var v0 := _vis_flags.is_empty() or (i < _vis_flags.size() and bool(_vis_flags[i]))
+				var v1 := _vis_flags.is_empty() or (i + 1 < _vis_flags.size() and bool(_vis_flags[i + 1]))
+				if not (v0 and v1):
+					continue
+				var p0 := _pts[i]
+				var p1 := _pts[i + 1]
+				var seg_unlocked := _era_cleared or ((i + 1) <= _unlocked_max)
+				var line_col := Color(0.92, 0.74, 0.34, 0.80) if seg_unlocked else Color(0.46, 0.40, 0.32, 0.38)
+				_draw_dashed_segment(p0, p1, line_col, 2.4 if seg_unlocked else 1.5, seg_unlocked, 14.0, 7.0, 0.0)
 
 		# 2. Era-specific symbolic engraved medallions (zero ordinary black numbered rectangles!)
 		for i in range(_pts.size()):
@@ -807,14 +812,16 @@ class _RegionalTrailCanvas extends Control:
 			var st_e: Dictionary = (_stages_ref[i] as Dictionary) if i < _stages_ref.size() and _stages_ref[i] is Dictionary else {}
 			var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof_ref, _era_ref, i) if (_stages_ref.size() == 10 and not _prof_ref.is_empty()) else (_era_cleared or (i < _unlocked_max))
 			var is_optional := bool(st_e.get("is_optional", false))
-			var is_unlocked := is_completed or _era_cleared or (i <= _unlocked_max) or is_optional
+			var dev_open := LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_ref in LialoCatalog.DEMO_CAMPAIGN_ORDER)
+			var is_unlocked := dev_open or is_completed or _era_cleared or (i <= _unlocked_max) or is_optional
 			var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max) or is_optional)
 			var is_boss := bool(st_e.get("is_boss", i == _pts.size() - 1))
 
 			var rad := 20.0 if is_boss else (17.0 if is_active else 14.5)
 			if is_active:
 				var pulse_r := rad + 5.0 + sin(_pulse * 3.8 + float(i)) * 2.5
-				draw_arc(c, pulse_r, 0.0, TAU, 28, Color(1.0, 0.84, 0.36, 0.65), 2.0, true)
+				var pcol := Color(0.42, 0.84, 0.86, 0.65) if is_optional else Color(1.0, 0.84, 0.36, 0.65)
+				draw_arc(c, pulse_r, 0.0, TAU, 28, pcol, 2.0, true)
 
 			var fill_col := Color(0.14, 0.10, 0.07, 0.94)
 			var rim_col := Color(0.56, 0.48, 0.38, 0.85)
@@ -823,6 +830,11 @@ class _RegionalTrailCanvas extends Control:
 				fill_col = Color(0.18, 0.24, 0.14, 0.96)
 				rim_col = Color(0.62, 0.92, 0.56, 0.95)
 				glyph_col = Color(0.84, 0.98, 0.74, 1.0)
+			elif is_optional and is_unlocked:
+				# Distinct teal/silver framing for optional side stations
+				fill_col = Color(0.08, 0.18, 0.20, 0.96)
+				rim_col = Color(0.54, 0.88, 0.92, 0.95)
+				glyph_col = Color(0.80, 0.98, 1.0, 1.0)
 			elif is_boss and is_unlocked:
 				fill_col = Color(0.28, 0.09, 0.08, 0.96)
 				rim_col = Color(0.98, 0.74, 0.28, 1.0)

@@ -1024,8 +1024,11 @@ static func next_main_encounter_idx(era_id: String, cur_enc_idx: int) -> int:
 
 
 static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int) -> bool:
-	if enc_idx < 0 or enc_idx > 9:
+	var total := get_era_encounters(era_id).size()
+	if enc_idx < 0 or enc_idx >= maxi(10, total):
 		return false
+	if LegacyCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LegacyCatalog.DEMO_CAMPAIGN_ORDER):
+		return enc_idx < total
 	if not LegacyCatalog.is_era_unlocked(prof, era_id):
 		return false
 	var ec_map: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
@@ -1250,7 +1253,7 @@ const MASTER_TIMELINE_CHAPTER_1: Array[Dictionary] = [
 	{"idx": 10, "act": "act_3", "branch": "main", "era_id": "england_industrial", "status": "planned", "period_en": "~1830–1880 AD", "period_cs": "~1830–1880 n. l.", "title_en": "Industrial Revolution — England", "title_cs": "Průmyslová revoluce — Anglie"},
 	{"idx": 11, "act": "act_3", "branch": "main", "era_id": "prohibicia", "status": "playable", "period_en": "1929 AD", "period_cs": "1929 n. l.", "title_en": "Chicago — Prohibition", "title_cs": "Chicago — Prohibice"},
 	{"idx": 12, "act": "act_3", "branch": "main", "era_id": "japan_1945", "status": "planned", "period_en": "Summer 1945", "period_cs": "léto 1945", "title_en": "World War II — Japan", "title_cs": "2. světová válka — Japonsko"},
-	{"idx": 13, "act": "finale", "branch": "main", "era_id": "usa_2027", "status": "planned", "period_en": "2027 AD", "period_cs": "2027 n. l.", "title_en": "America — Time Machine Epicenter", "title_cs": "Amerika — Zdroj Stroje času"},
+	{"idx": 13, "act": "finale", "branch": "main", "era_id": "usa_2027", "status": "planned", "period_en": "Peak Era", "period_cs": "Vrcholná éra", "title_en": "Mountain Observatory-Temple — Time Machine", "title_cs": "Horská observatoř-chrám — Stroj času"},
 ]
 
 static func get_master_timeline(chapter_id: String = "chapter_1") -> Array[Dictionary]:

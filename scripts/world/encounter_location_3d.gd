@@ -522,70 +522,49 @@ func _build_antika_vignette(city_id: String, enc_type: String, env_preset: Strin
 
 
 func _build_rim_vignette(city_id: String, enc_type: String, env_preset: String) -> float:
-	var yaw := _det_yaw(0.35)
+	# Phase 3: Rome's 10 intentional landmark buildings are owned solely by RomeCampaignWorldBuilder
+	# (8 primary Via Appia + 2 optional side branches). Keep vignette markers lightweight (milestones,
+	# piers, barricades, crates, cypresses) so zero duplicate Colosseums/Pantheons/Harbors appear.
 	if _is_boss or city_id == "roma":
-		if _spawn_kit("rome_capitoline_temple", Vector3(0.0, 0.14, -0.04), 0.12, Vector3.ONE * 0.88) == null:
-			_spawn_boss_or_fallback("rome_colosseum", Vector3(0.0, 0.16, 0.0), 0.60)
-		_spawn_kit("rome_imperial_palace", Vector3(-0.90, 0.14, -0.52), 0.25, Vector3.ONE * 0.44)
-		_spawn_kit("rome_triumphal_arch", Vector3(0.86, 0.14, 0.22), -0.35, Vector3.ONE * 0.46)
-		_spawn_kit("cypress", Vector3(-0.74, 0.14, 0.40), 0.2, Vector3(0.44, 0.56, 0.44))
-		_add_milestone_pillar(Vector3(0.62, 0.16, 0.42))
-		return 2.60
+		_add_milestone_pillar(Vector3(0.58, 0.16, 0.36))
+		_add_milestone_pillar(Vector3(-0.58, 0.16, 0.36))
+		return 1.85
 
 	if city_id == "rubicon_ford" or enc_type == "ELITE":
-		if _spawn_kit("rome_stone_bridge", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86) == null:
-			_spawn_kit("rome_aqueduct", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.76)
-		_spawn_kit("rome_castrum_fort", Vector3(-0.68, 0.14, -0.38), yaw + 0.3, Vector3.ONE * 0.44)
-		_add_barricade(Vector3(0.36, 0.16, 0.40), -0.25)
-		_add_milestone_pillar(Vector3(0.56, 0.16, 0.28))
-		return 1.95
+		_add_barricade(Vector3(0.36, 0.16, 0.36), -0.25)
+		_add_milestone_pillar(Vector3(-0.48, 0.16, 0.28))
+		return 1.65
 
 	if city_id == "carthago" or env_preset == "rim_arena":
-		if _spawn_kit("rome_colosseum_arena", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.86) == null:
-			_spawn_kit("rome_colosseum", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.74)
-		_add_milestone_pillar(Vector3(-0.62, 0.16, 0.34))
-		return 2.00
+		_add_milestone_pillar(Vector3(-0.52, 0.16, 0.32))
+		_add_milestone_pillar(Vector3(0.52, 0.16, 0.32))
+		return 1.65
 
 	if city_id == "konstantinople":
-		_spawn_kit("rome_harbor_port", Vector3(-0.08, 0.14, 0.04), yaw, Vector3.ONE * 0.84)
-		_spawn_kit("rome_insulae_market", Vector3(0.56, 0.14, -0.34), yaw - 0.4, Vector3.ONE * 0.46)
-		_add_wooden_pier(Vector3(-0.44, 0.16, 0.40), 0.35)
-		return 1.85
+		_add_wooden_pier(Vector3(-0.44, 0.16, 0.36), 0.35)
+		_add_crates_cluster(Vector3(0.38, 0.16, 0.32), 2)
+		return 1.55
 
 	if city_id == "ostia_port" or env_preset == "rim_bosporus":
-		_spawn_kit("rome_insulae_market", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86)
-		_spawn_kit("rome_harbor_port", Vector3(-0.56, 0.14, -0.32), yaw + 0.5, Vector3.ONE * 0.44)
-		_add_crates_cluster(Vector3(0.38, 0.16, 0.38), 3)
-		return 1.80
+		_add_crates_cluster(Vector3(0.36, 0.16, 0.34), 3)
+		_add_milestone_pillar(Vector3(-0.46, 0.16, 0.26))
+		return 1.55
 
-	if city_id == "rotunda":
-		_spawn_kit("rome_pantheon_rotunda", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.86)
-		_spawn_kit("rome_forum_basilica", Vector3(0.64, 0.14, -0.34), yaw - 0.3, Vector3.ONE * 0.44)
-		return 1.95
-
-	if city_id == "hypocaust":
-		_spawn_kit("rome_thermae_baths", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.86)
-		_spawn_kit("cypress", Vector3(-0.62, 0.14, -0.32), 0.8, Vector3(0.42, 0.52, 0.42))
-		return 1.80
+	if city_id == "rotunda" or city_id == "hypocaust":
+		_add_milestone_pillar(Vector3(0.46, 0.16, 0.26))
+		return 1.55
 
 	if city_id == "londinium":
-		_spawn_kit("rome_castrum_fort", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.86)
-		_add_barricade(Vector3(0.38, 0.16, 0.36), -0.3)
-		_add_crates_cluster(Vector3(-0.38, 0.16, 0.36), 2)
-		return 1.85
+		_add_barricade(Vector3(0.38, 0.16, 0.32), -0.3)
+		_add_crates_cluster(Vector3(-0.38, 0.16, 0.32), 2)
+		return 1.55
 
 	if city_id == "hadrians_wall":
-		_spawn_kit("rome_aqueduct_span", Vector3(0.0, 0.14, -0.06), yaw, Vector3.ONE * 0.86)
-		_spawn_kit("rome_castrum_fort", Vector3(-0.60, 0.14, -0.34), yaw + 0.4, Vector3.ONE * 0.42)
-		_add_milestone_pillar(Vector3(0.56, 0.16, 0.28))
-		return 1.85
+		_add_milestone_pillar(Vector3(0.50, 0.16, 0.28))
+		return 1.55
 
-	# Pompeii Villa / default Roman villa vignette
-	_spawn_kit("rome_tuscan_villa", Vector3(0.0, 0.14, -0.04), yaw, Vector3.ONE * 0.84)
-	_spawn_kit("cypress", Vector3(0.58, 0.14, -0.32), 0.5, Vector3(0.42, 0.52, 0.42))
-	_spawn_kit("cypress", Vector3(-0.56, 0.14, -0.28), 2.1, Vector3(0.36, 0.46, 0.36))
-	_add_milestone_pillar(Vector3(-0.42, 0.16, 0.34))
-	return 1.75
+	_add_milestone_pillar(Vector3(-0.42, 0.16, 0.32))
+	return 1.50
 
 
 func _build_stredovek_vignette(city_id: String, _enc_type: String, _env_preset: String) -> float:

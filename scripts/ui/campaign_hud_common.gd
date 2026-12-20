@@ -141,15 +141,28 @@ func _build_hud() -> void:
 	top_hb.add_child(_back_btn)
 	UiMotion.attach_hover_lift(_back_btn)
 
+	var _title_pill := PanelContainer.new()
+	_title_pill.name = "RegionTitlePill"
+	_title_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_title_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var title_spacer_l := Control.new()
+	title_spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_spacer_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hb.add_child(title_spacer_l)
+	top_hb.add_child(_title_pill)
+	var title_spacer_r := Control.new()
+	title_spacer_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_spacer_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hb.add_child(title_spacer_r)
+
 	_title_lbl = Label.new()
 	_title_lbl.name = "RegionTitleLabel"
-	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_lbl.clip_text = true
-	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title_lbl.clip_text = false
 	LialoTheme.apply_label(_title_lbl, 17, GOLD_HEX, true, 2)
-	top_hb.add_child(_title_lbl)
+	_title_pill.add_child(_title_lbl)
 
 	var right_hb := HBoxContainer.new()
 	right_hb.add_theme_constant_override("separation", 6)
@@ -517,13 +530,20 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 		_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
 		_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.01, 0.90))
 		_title_lbl.add_theme_constant_override("shadow_offset_y", 2)
-		LialoTheme.apply_panel(_top_bar, Color(0.07, 0.05, 0.035, 0.80), GOLD_HEX, 1, 10, 14, 6)
+		# Compact floating layout: transparent full-width row + snug title pill hugging the region name
+		_top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var tp := _title_lbl.get_parent() as PanelContainer
+		if is_instance_valid(tp):
+			LialoTheme.apply_panel(tp, Color(0.075, 0.052, 0.035, 0.86), GOLD_HEX, 1, 10, 18, 6)
 	else:
 		var t_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
 		var region_title := LialoI18n.tr_field(t_dict, "en", "cs", _lang)
 		var era_date := CampaignNarrativeDirector.get_era_date_label(_era_id, _lang)
 		_title_lbl.text = "%s • %s" % [region_title, era_date] if not era_date.is_empty() else region_title
 		_title_lbl.add_theme_font_override("font", LialoTheme.display_font())
+		var tp2 := _title_lbl.get_parent() as PanelContainer
+		if is_instance_valid(tp2):
+			tp2.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
 
 	for w in [_gp_pill, _contracts_btn, _event_btn, _codex_btn, _compass_btn, _encounter_card]:

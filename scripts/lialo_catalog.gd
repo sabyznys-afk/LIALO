@@ -1573,6 +1573,8 @@ static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	return bool(ec.get(prev_id, false))
 
 static func is_era_unlocked(prof: Dictionary, era_id: String) -> bool:
+	if is_dev_unlock_all_campaigns_enabled() and (era_id in DEMO_CAMPAIGN_ORDER):
+		return true
 	var idx := ERA_ORDER.find(era_id)
 	var ec: Dictionary = prof.get("era_cleared", {})
 	if idx >= 0:

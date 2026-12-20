@@ -1,18 +1,18 @@
-# Graph Report - downpour-godot  (2026-12-17)
+# Graph Report - downpour-godot  (2026-12-20)
 
 ## Corpus Check
-- 280 files · ~673,402 words
+- 338 files · ~773,183 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2937 file(s) not represented in the graph (top: .import 2055, .uid 292, .glb 257)
-- WARNING: 2937 of 5152 files seen (57%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 3968 file(s) not represented in the graph (top: .import 2867, .glb 404, .uid 321)
+- WARNING: 3968 of 7035 files seen (56%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3339 nodes · 9785 edges · 150 communities (135 shown, 15 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 579 edges (avg confidence: 0.85)
+- 3963 nodes · 10925 edges · 198 communities (182 shown, 16 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 628 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `753107f3`
+- Built from commit: `6c78db22`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,86 +26,125 @@
 - LialoCatalog
 - blender_generate_era_opponents.py
 - toon_style.gd
-- os
+- sys
 - CHARACTER_GALLERY.md
 - LialoTheme
-- MeshData
+- math
 - generate_relics_blades_2d_art.py
 - generate_blender_ui.py
 - generate_ui_icons.py
 - MeshPart
 - json
-- shutil
+- generate_deck_sets.py
 - build_critics_press_kit.py
 - LialoCatalog
 - blender_generate_ghost_v2.py
 - blender_generate_tabletop_relics.py
 - CharacterRig3D
-- geo_stylized_warp.py
+- build_bw_motion_comic_layers.py
 - generate_power_c4_woodcut_art.py
 - blender_generate_hero_table_props.py
-- generate_all_handdrawn_relics.py
+- bmesh
 - build_detailed_relics_and_cards.py
 - blender_render_power_woodcuts.py
 - generate_era_relic_icons.py
-- json
-- generate_character_woodcut_assets.py
+- hashlib
+- _draw_seamless_strokes
 - 3. Glóbus — mraky, voda, reálné řeky, ostré hranice a písková Afrika
 - generate_suit_icons_v2.py
 - blender_generate_3d_assets.py
 - blender_generate_hearts_3d.py
 - subprocess
-- argparse
-- math
+- generate_fujira_intro_audio.py
+- LIALO — Full Game Enjoyability Audit
 - numpy
 - engine
-- build_art_review_expansion.py
+- subprocess
 - DevAssetInspector
 - PART B — ElevenLabs Sound Effects v2 (Exact Filename Replacements)
 - Image Generation & Asset Production
 - characters/index.md
-- TO-DO-LIST.md
+- mobile_jarvis_server.py
 - LIALO – Globe & Campaign Music Prompts (for Suno / Udio / similar)
 - v050_asset_audit.py
 - LIALO_AI_STUDIO_TEAM_RELEASE_REPORT.md
 - extract_i18n.py
-- build_globe_rivers_mask.py
-- build_ace_chronos
+- math
+- JarvisHud
 - blender_generate_lobby_options_props.py
-- _generate_regional_fbm_and_ridges
-- build_hellfire_explosion_anim
+- blender_build_rome_architecture_kit.py
+- local_ai_connector.py
 - build_lialo_quill_font.py
 - prompt-first-workflow.md
 - characters/index.md
 - process_power_25d_sprites.py
 - LIALO — Canonical Internal Lore Bible (`v0.4.0: Chronicles of the Eternal Table`)
-- pathlib
+- build_planet_gis_and_lod_tiles.py
 - blender_generate_map_landmarks.py
 - build_comic_layers.py
 - subagent-orchestration.md
-- build_defeat_execution_anim
-- create_ornate_ring
+- make_mat
+- LIALO — 13-Era Master Storyline & Expansion Roadmap (Chapter 1+)
 - composite_power_card_art.py
-- _clamp01
+- generate_campaign_asset_packs.py
 - Art Direction & Anti-AI Visual Authenticity
 - suits/index.md
-- render_prop.py
-- validate_ai_studio.py
-- v050_phase2_character_polish.py
-- build_art_review_expansion.py
+- sculpt_core.py
+- 3. Complete Scene & Panel Production Matrix (Phase C–G)
+- build_v042_bespoke_25d.py
+- blender_build_egypt_architecture_kit.py
+- _clamp01
+- Game Direction & Critical Thinking
+- anti_hang_watchdog.py
 - Godot 4.7.2 & GDScript Engineering
-- sys
-- v050_character_harmonize.py
+- bpy
+- LIALO — Art Direction Reset & Egyptian Character Redesign Audit (Stage 1)
+- 5-Step Root-Cause & System Learning Loop
+- LIALO — Project Agent Rules
+- LIALO — Chapter 1 Narrative Art-Direction Reset (Review Matrix & Storyboards)
+- LIALO — Chapter 1 Motion Comics Voiceover & Audio Cue Master Script
 - generate_map_landmark_textures.py
+- argparse
+- process_heart_2d_art.py
+- remaster_cards_woodcut.py
+- LIALO — External Tester Guide (Windows Demo v0.5.0-demo)
+- v050_character_harmonize.py
+- build_ouroboros_art.py
 - QA, Automated Verification & Human Playtesting
+- LIALO — Phase 2 Gameplay Enjoyability Transformation Report
 - LIALO — Fujira Studios (`Closed Beta v0.3.0`)
+- color_v1_candidates/manifest.json
+- export_glb
 - LIALO — Architecture & Production Decision Log (`ADR`)
+- os
+- pravek_ua/environment/manifest.json
+- LIALO — Hybrid Monochrome Motion Comic Style Guide (v1 Draft)
+- build_logo_icon.py
+- antika/environment/manifest.json
 - build_social_videos.py
+- prohibicia/environment/manifest.json
+- rim/environment/manifest.json
+- stredovek/environment/manifest.json
+- objavy/environment/manifest.json
 - v050_phase4_card_relic_polish.py
+- LIALO — Canonical Story Correction & Colorized v1 Storyboards (Global · Prehistory · Egypt · Rome)
+- Campaign 02 · Ancient Egypt (Ramesses II)
+- LIALO — Windows Demo Gap Report (Day 1: December 20–21, 2026)
+- LIALO — Windows Demo Release Report (Day 3: December 20–23, 2026)
+- LIALO — Chapter 1 B&W Motion Comics: Anti-AI Visual Polishing Audit
+- LIALO — Complete Comics Gallery
+- Campaign 03 · Imperial Rome (Julius Caesar)
+- Hybrid Monochrome Motion-Comic Prototypes (v1)
 - audit_campaign_overhaul_baseline.py
+- Campaign 01 · Prehistory: Ukraine (~15,000 BC)
+- Global Opening & Tavern Prologue
 - lialo-validation.yml
 - HeartbeatHpDisplay
-- Audio, Music & Sound Design
+- Era 3 · Medieval Bohemia (Charles IV)
+- Era 4 · Age of Exploration (Anne Bonny)
+- Era 5 · 1929 Chicago Prohibition (Al Capone)
+- Act VI Epilogues
+- Narrative Flashbacks
 - Build, Release & Delivery
 - Campaign & Level Design
 - Card, Economy & Deck Builder Design
@@ -120,23 +159,34 @@
 - Tooling & Development Automation
 - UX, Tutorial & Onboarding
 - Mandatory 5-Section Response Layout
-- convert_assets.py
+- pil
+- generate_relic_ink_particles.py
+- LIALO — Player Feedback Implementation Report
+- add_hanging_curtain
 - steps
+- Developer-Only Campaign Unlock Guide
 - LIALO — Project Brain (`AGENTS.md`)
 - Decision Log, Research Validation & Project Memory
 - Game Direction & Critical Thinking
 - Game Task Orchestrator
 - Outcome-First Task Planning
+- generate_tavern_pbr_maps.py
+- LIALO — External Playtest Kit (5–10 Players)
 - extended
 - on
-- build_character_25d_layers.py
+- 2. Global Opening Comic Overhaul (`COMIC_GLOBAL_OPENING`)
+- LIALO — Development-Only Gameplay Analytics
+- build_hellfire_explosion_anim
 - LIALO — Four-Part Task Brief Template
 - LIALO v0.200 — Master `/goal` Plan: Pravé 3D Power Karty (15/15), Popisky Každé Animace & Centrované Texty
-- generate_globe_cartography.py
+- 5. All 23 Demo Encounter Evaluations
 - Godot Scene & UI Engineering
 - env
 - with
-- LIALO — Project Context Snapshot
+- integrate_custom_suits.py
+- LIALO — Canonical Story Bible (`LIALO_LORE_CANON.md`)
+- pil
+- render_prop.py
 - build_art_review_expansion.py
 - animate_and_export.py
 - aggregate-extended
@@ -149,21 +199,18 @@
 - multiplayer-safety.md
 - testing-and-evidence.md
 - Autoload: GameEvents
-- v051_comic_brightness_polish.py
+- pathlib
 - CHANGELOG.md
 - suits/index.md
 - blender_build_egypt_stage1_prototype.py
 - human_art_ingest.py
 - LIALO — Character Renaissance Review Package (Final Option C Detail & Scale Pass)
 - audit_comic_shader_free_and_correct.py
-- pathlib
 - V050_FINAL_QA_REPORT.md
 - LIALO v0.4.3 — New Player Playtesting Guide & Feedback Sheet
 - Tabletop Relics Visual Audit Sheet (`10 TRELIC_*` Icons)
-- AI Tool Usage Report — Phase 0 (Full Production Audit)
 - Audio, Music & Sound Design
 - Character Design & 2.5D Rigging
-- collections
 
 ## God Nodes (most connected - your core abstractions)
 1. `PowerCardVfxShowcase` - 134 edges
@@ -180,27 +227,27 @@
 ## Surprising Connections (you probably didn't know these)
 - `🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo)` --references--> `parse_seals()`  [INFERRED]
   TO-DO-LIST.md → tools/build_critics_press_kit.py
+- `3. Blender 5.3 Procedural Environment Packs (NOT Krea)` --references--> `add_hanging_curtain()`  [INFERRED]
+  docs/art_review/krea_demo_reconstruction_provenance.md → tools/generate_campaign_asset_packs.py
+- `Step 5 — Selective Animation Overlays (Phase E)` --references--> `generate_all_animations()`  [INFERRED]
+  docs/development/MOTION_COMICS_PRODUCTION_PIPELINE.md → tools/build_bw_motion_comic_layers.py
 - `EraEnvironmentDirector` --implements_system--> `Combat & Battle`  [EXTRACTED]
   scripts/battle/era_environment_director.gd → project.godot
 - `RegionalMap25D` --implements_system--> `Campaign & World Map`  [EXTRACTED]
-  scripts/ui/regional_map_25d.gd → project.godot
-- `RegionalMap25D` --implements_system--> `Characters & 2.5D Rigs`  [EXTRACTED]
-  scripts/ui/regional_map_25d.gd → project.godot
-- `RegionalMap25D` --implements_system--> `UI, HUD & Localization`  [EXTRACTED]
   scripts/ui/regional_map_25d.gd → project.godot
 
 ## Import Cycles
 - None detected.
 
-## Communities (150 total, 15 thin omitted)
+## Communities (198 total, 16 thin omitted)
 
 ### Community 0 - "PowerCardVfxShowcase"
 Cohesion: 0.02
 Nodes (3): PowerCardVfxShowcase, TavernRealityShiftController, SwordCardAnimator
 
 ### Community 2 - "blender_common.py"
-Cohesion: 0.17
-Nodes (9): create_chain_strand(), create_empty(), create_lathe_mesh(), create_medieval_sword(), create_twisted_ribbon(), finalize_bmesh(), link_object(), set_smooth() (+1 more)
+Cohesion: 0.12
+Nodes (15): create_chain_strand(), create_empty(), create_faceted_crystal(), create_flame_tongue(), create_lathe_mesh(), create_medieval_sword(), create_ornate_ring(), create_twisted_ribbon() (+7 more)
 
 ### Community 3 - "BattleTable3D"
 Cohesion: 0.06
@@ -226,9 +273,9 @@ Nodes (13): Autoload: GameAudio, BankaiFx, CameraRecoilSpring, MpAuthority, MpBa
 Cohesion: 0.09
 Nodes (35): add_box(), add_cyl(), add_extruded_poly(), add_grid_cloth(), add_lathe(), add_sphere(), add_tube(), build_articulated_hand() (+27 more)
 
-### Community 10 - "os"
-Cohesion: 0.08
-Nodes (49): add_bevel(), add_edge_split(), add_subsurf(), box_uv_bm(), clear_scene(), create_icosphere_sculpted(), ensure_models_dir(), export_glb() (+41 more)
+### Community 10 - "sys"
+Cohesion: 0.10
+Nodes (43): add_bevel(), add_edge_split(), add_subsurf(), box_uv_bm(), clear_scene(), create_icosphere_sculpted(), ensure_models_dir(), export_glb() (+35 more)
 
 ### Community 11 - "CHARACTER_GALLERY.md"
 Cohesion: 0.09
@@ -238,9 +285,9 @@ Nodes (25): build_cinematic_midas_vault(), build_cinematic_phoenix_inferno(), bu
 Cohesion: 0.07
 Nodes (27): CombatLogDrawer, EncounterIntegrityResolver, EraEnvironmentDirector, CampaignEventDirector, CampaignExpansionData, CampaignStopProfiles, CharacterRelationshipSystem, LoreCodexData (+19 more)
 
-### Community 13 - "MeshData"
-Cohesion: 0.16
-Nodes (48): add_ellipsoid(), add_lathe(), add_swept_3d(), add_torus(), build_handdrawn_oathblade(), build_rel_fang(), build_rel_knuckle(), build_trelic_ash_glass() (+40 more)
+### Community 13 - "math"
+Cohesion: 0.13
+Nodes (52): add_ellipsoid(), add_lathe(), add_swept_3d(), add_torus(), build_handdrawn_oathblade(), build_rel_fang(), build_rel_knuckle(), build_trelic_ash_glass() (+44 more)
 
 ### Community 14 - "generate_relics_blades_2d_art.py"
 Cohesion: 0.26
@@ -259,15 +306,15 @@ Cohesion: 0.20
 Nodes (24): build_acropolis(), build_alexandria_lighthouse(), build_chicago_tower(), build_colosseum(), build_egypt_pyramid_trio(), build_egypt_village(), build_gothic_cathedral(), build_karnak_temple() (+16 more)
 
 ### Community 18 - "json"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (18): build_prompt(), call(), generate(), load_key(), main(), month_spend(), next_path(), now() (+10 more)
 
-### Community 19 - "shutil"
-Cohesion: 0.08
-Nodes (32): build_deck_antika(), build_deck_klasic(), build_deck_objavy(), build_deck_rim(), build_deck_stredovek(), composite_relief(), convert_relief_to_woodcut(), draw_woodblock_bracket_crest() (+24 more)
+### Community 19 - "generate_deck_sets.py"
+Cohesion: 0.27
+Nodes (16): build_deck_antika(), build_deck_klasic(), build_deck_objavy(), build_deck_rim(), build_deck_stredovek(), composite_relief(), convert_relief_to_woodcut(), draw_woodblock_bracket_crest() (+8 more)
 
 ### Community 20 - "build_critics_press_kit.py"
-Cohesion: 0.11
+Cohesion: 0.10
 Nodes (22): export(), load_layers(), main(), write_ora(), build_deck_forge_composite(), build_html_hub(), build_maps_and_cards_sheet(), build_markdown_dossier() (+14 more)
 
 ### Community 21 - "LialoCatalog"
@@ -286,9 +333,9 @@ Nodes (30): bm_bevel_box(), bm_cyl(), bm_faceted_gem(), bm_flame_plume(), bm_fla
 Cohesion: 0.07
 Nodes (6): CharacterRig3D, RelicLivingFx, TableRelicManager, TankardBubblesFx, Combat & Battle, Relics & Shop
 
-### Community 25 - "geo_stylized_warp.py"
-Cohesion: 0.20
-Nodes (14): _subdivide_geo_pts(), _warp_ring_unwrapped(), _build_tables(), _eval_f_lon(), _eval_f_lon_np(), _self_test(), unwarp_lat(), unwarp_lon_lat() (+6 more)
+### Community 25 - "build_bw_motion_comic_layers.py"
+Cohesion: 0.08
+Nodes (34): 1. Core Principles, 2. Step-by-Step Era Production Recipe, LIALO — Reusable Black & White Motion-Comics Production Pipeline, Step 1 — Audit & Backup (Phase A), Step 2 — Gold Standard Anchor (Phase B), Step 3 — Panel Generation (Phase C), Step 4 — Deterministic Monochrome Layer Processing (Phase D), Step 5 — Selective Animation Overlays (Phase E) (+26 more)
 
 ### Community 26 - "generate_power_c4_woodcut_art.py"
 Cohesion: 0.40
@@ -298,9 +345,9 @@ Nodes (13): build_crown_decree(), build_hex_grimoire(), build_jester_chaos(), bu
 Cohesion: 0.17
 Nodes (24): add_box(), add_cyl(), add_fuller_inlay(), add_hero_hilt(), add_lathe(), add_sphere(), add_torus(), add_tube() (+16 more)
 
-### Community 28 - "generate_all_handdrawn_relics.py"
+### Community 28 - "bmesh"
 Cohesion: 0.07
-Nodes (114): add_bevel(), bm_arch_bay(), place_box(), bm_box(), bm_cavetto_pylon(), bm_cluster_ico(), bm_crenellations(), bm_curved_trunk() (+106 more)
+Nodes (104): add_bevel(), bm_arch_bay(), place_box(), bm_box(), bm_cavetto_pylon(), bm_cluster_ico(), bm_crenellations(), bm_curved_trunk() (+96 more)
 
 ### Community 29 - "build_detailed_relics_and_cards.py"
 Cohesion: 0.06
@@ -314,17 +361,17 @@ Nodes (33): add_bm_obj(), add_box(), add_cyl(), add_lathe(), add_sphere(), add_t
 Cohesion: 0.20
 Nodes (10): _apply_woodcut_shading(), build_astronomical(), build_compass(), build_laurel(), build_ledger(), build_scarab(), _draw_medallion_ring(), main() (+2 more)
 
-### Community 32 - "json"
-Cohesion: 0.09
-Nodes (23): cmd_assets(), cmd_changes(), cmd_summary(), cmd_tests(), main(), read_png_info(), audit_audio(), audit_characters() (+15 more)
+### Community 32 - "hashlib"
+Cohesion: 0.10
+Nodes (22): cmd_assets(), cmd_changes(), cmd_summary(), cmd_tests(), main(), read_png_info(), audit_audio(), audit_characters() (+14 more)
 
-### Community 33 - "generate_character_woodcut_assets.py"
-Cohesion: 0.08
-Nodes (28): add_rounded_box(), build_trelic_hollow_mask(), build_trelic_iron_chain(), _norm3(), _rot_mat(), _xform_n(), _xform_pt(), _add_blade_strip() (+20 more)
+### Community 33 - "_draw_seamless_strokes"
+Cohesion: 0.16
+Nodes (10): build_var_prohibicia_fixer_glasses(), _draw_seamless_strokes(), gen_bone_woodcut_ink(), gen_cloak_soot_ink(), gen_cloth_woodcut_ink(), gen_gold_woodcut_ink(), gen_skin_gouache_ink(), gen_steel_woodcut_ink() (+2 more)
 
 ### Community 34 - "3. Glóbus — mraky, voda, reálné řeky, ostré hranice a písková Afrika"
-Cohesion: 0.17
-Nodes (11): 1. Glóbus — Egypt viditelný z vesmíru (3D modely při přiblížení), 2. Glóbus — markery kampaní (hvězdička + text pouze při najetí), 3.1 Mraky (`shaders/globe_clouds.gdshader`), 3.2 Ostřejší voda na glóbu (`shaders/globe_ocean.gdshader` / `shaders/globe_earth.gdshader`), 3.3 Reálné řeky místo nakreslených čar (`shaders/globe_earth.gdshader` + mapové podklady), 3.4 Ostřejší a čitelnější hranice (`shaders/globe_earth.gdshader`), 3.5 Pískovější Afrika a nové duny, 3. Glóbus — mraky, voda, reálné řeky, ostré hranice a písková Afrika (+3 more)
+Cohesion: 0.10
+Nodes (18): 1. P0 — Odstranit bílé průsvitné šestiúhelníkové mraky a uříznutý horizont v Egyptě, 2. Další otevřené položky z předchozí iterace, LIALO — TODO List pro další iteraci (Egypt horizont, hory a zbývající úkoly), Referenční screenshoty z hraní, Zjištěné problémy ze screenshotů, Úkoly k implementaci, 1. Glóbus — Egypt viditelný z vesmíru (3D modely při přiblížení), 2. Glóbus — markery kampaní (hvězdička + text pouze při najetí) (+10 more)
 
 ### Community 35 - "generate_suit_icons_v2.py"
 Cohesion: 0.42
@@ -342,23 +389,23 @@ Nodes (38): _add_tube_to_bm(), author_boss_animations(), author_standard_animati
 Cohesion: 0.14
 Nodes (15): desired_manifest_targets(), detect_repo_root(), inspect_repo_inventory(), is_subpath(), load_manifest(), main(), merge_manifest_entries(), normalize_key() (+7 more)
 
-### Community 39 - "argparse"
-Cohesion: 0.10
-Nodes (17): check_tools(), find_godot(), main(), scan_tracked_secrets(), build_multilayer_for_character(), main(), _smoothstep(), build_scale_filter() (+9 more)
+### Community 39 - "generate_fujira_intro_audio.py"
+Cohesion: 0.42
+Nodes (6): add_fm_glass_bell(), apply_stereo_shimmer_reverb(), ensure_backup(), generate_ident(), make_pinkish_air(), soft_onepole_lp()
 
-### Community 40 - "math"
-Cohesion: 0.14
-Nodes (20): add_fluid_disc(), main(), add_beveled_oval_disc(), add_ribbon_strip(), _add_chamfered_box_to(), _add_domed_rivet_to(), _add_swept_tube_to(), build_ale_foam() (+12 more)
+### Community 40 - "LIALO — Full Game Enjoyability Audit"
+Cohesion: 0.12
+Nodes (17): 10. Top Gameplay Problems — Phase 2 Status Tracker, 11. Prioritized Recommendations, 12. External Testing Plan (5–10 Players), 13. Phase 3 Status Addendum (Lore, Presentation & World Polish), 1. Executive Summary, 2. Gameplay Architecture Analysis, 3. Core Card-Game Analysis, 4. AI Opponent Analysis (+9 more)
 
 ### Community 41 - "numpy"
-Cohesion: 0.09
-Nodes (37): build_rel_chamois(), _cross(), _gen_blood_wine_tex(), _gen_cracked_bronze_tex(), _gen_ember_coal_tex(), _gen_ember_plume_tex(), _gen_engraved_normal_tex(), _gen_fire_rune_tex() (+29 more)
+Cohesion: 0.08
+Nodes (38): build_rel_chamois(), _cross(), _gen_blood_wine_tex(), _gen_cracked_bronze_tex(), _gen_ember_coal_tex(), _gen_ember_plume_tex(), _gen_engraved_normal_tex(), _gen_fire_rune_tex() (+30 more)
 
 ### Community 42 - "engine"
 Cohesion: 0.15
 Nodes (18): build_video_1(), frame_fn(), build_video_2(), frame_fn(), build_video_3(), _badge(), frame_fn(), draw_end_card_frame() (+10 more)
 
-### Community 43 - "build_art_review_expansion.py"
+### Community 43 - "subprocess"
 Cohesion: 0.16
 Nodes (16): apply_ops(), build_spec(), f_of(), media_dur(), populate_timeline(), reset_timeline(), run_cli(), show_edit() (+8 more)
 
@@ -378,9 +425,9 @@ Nodes (7): Decision Criteria & Quality Checklist, Image Generation & Asset Produ
 Cohesion: 0.06
 Nodes (31): antigravity, claude_code, project_rules, rules_dir, skills_dir, instructions, base_resolution, graphics_api (+23 more)
 
-### Community 49 - "TO-DO-LIST.md"
-Cohesion: 0.17
-Nodes (9): Art Direction & Anti-AI Quality Rules, 🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo), ✅ Hotovo v `main` — `v0.4.3` Player Experience, Interactive Onboarding & Polish, 🔥 Priorita #1 — `v0.4.3.1`: Tutorial Recovery & Complete Learning Experience Redesign, 🎨 Priorita #2 — `v0.5.0`: Visual Renaissance (Master Production Directive), 📦 Přesunuto do budoucího updatu — větev `future-update` / `v0.5.0`, 📱 Sociální sítě (TikTok & Instagram — Human-Edited Pipeline), 🎨 Zbývající volitelná AI grafika (`image-generator`) (+1 more)
+### Community 49 - "mobile_jarvis_server.py"
+Cohesion: 0.10
+Nodes (27): _assert_allowed_recipient(), _dispatch_tool(), _load_chat_memory(), main(), run_agent(), run_chat(), run_self_test(), _save_chat_memory() (+19 more)
 
 ### Community 50 - "LIALO – Globe & Campaign Music Prompts (for Suno / Udio / similar)"
 Cohesion: 0.33
@@ -391,32 +438,36 @@ Cohesion: 0.13
 Nodes (9): analyze_image(), build_audit(), classify_reference(), collect_code_references(), generate_contact_sheets(), load_font(), main(), make_checkerboard() (+1 more)
 
 ### Community 52 - "LIALO_AI_STUDIO_TEAM_RELEASE_REPORT.md"
-Cohesion: 0.09
-Nodes (15): Documentation & Review Output Rules, LIALO Skill & Verification Routing Matrix, 1. WHAT IS OFF?, 2. WHY DOES IT MATTER?, 3. WHAT SHOULD GOOD LOOK LIKE?, 4. WHAT CAUSED THE FAILURE?, 5. CORRECT THE SYSTEM (Without Bloating Global Rules), 5-Step Root-Cause & System Learning Loop (+7 more)
+Cohesion: 0.12
+Nodes (10): Documentation & Review Output Rules, LIALO Skill & Verification Routing Matrix, LIALO — Feedback & Correction Guide, LIALO — Never-Get-To Backlog & Automation Candidates, 1. Runtime Environment & Commands, 2. Major Working Systems (`scripts/`), 3. Canonical Art & Audio Targets, 4. Known Technical Constraints & Active Priorities (+2 more)
 
 ### Community 53 - "extract_i18n.py"
 Cohesion: 0.16
 Nodes (12): eval_pure_string_expr(), extract_era_titles(), extract_helper_calls(), load_json_if_exists(), main(), parse_dict_pairs_recursive(), parse_brace(), parse_string_list() (+4 more)
 
-### Community 54 - "build_globe_rivers_mask.py"
-Cohesion: 0.53
-Nodes (4): _lon_lat_to_px(), main(), _subdivide(), _warp_unwrapped()
+### Community 54 - "math"
+Cohesion: 0.10
+Nodes (27): add_fluid_disc(), _add_blade_strip(), _add_plume_feather(), build_var_antika_khopesh_crest(), build_var_theodoric_quill(), main(), add_beveled_oval_disc(), add_ribbon_strip() (+19 more)
 
-### Community 55 - "build_ace_chronos"
-Cohesion: 0.16
-Nodes (9): kf_trs(), make_pbr_mat(), set_interp(), main(), _base_card_mats(), build_ace_chronos(), build_arcane_conduit(), build_royal_crown() (+1 more)
+### Community 55 - "JarvisHud"
+Cohesion: 0.08
+Nodes (18): extract_p6_comets(), inpaint_dark_sky(), _largest_components_mask(), _col(), Collector, _FILETIME, _ft(), get_cpu_pct() (+10 more)
 
 ### Community 56 - "blender_generate_lobby_options_props.py"
 Cohesion: 0.28
 Nodes (17): add_box(), add_cyl(), add_lathe(), add_tube(), build_brass_dial(), build_desk_ledger(), build_gramophone_bell(), build_hourglass() (+9 more)
 
-### Community 58 - "build_hellfire_explosion_anim"
-Cohesion: 0.23
-Nodes (8): create_flame_tongue(), export_glb(), reset_scene(), build_hellfire_burn_crown(), build_hellfire_explosion_anim(), build_hellfire_phial_hero(), _phial_mats(), run()
+### Community 57 - "blender_build_rome_architecture_kit.py"
+Cohesion: 0.28
+Nodes (29): add_bevel(), bm_arch_bay(), bm_box(), bm_crenellations(), bm_dome(), bm_fluted_column(), bm_gable_roof(), _bm_oriented_box() (+21 more)
+
+### Community 58 - "local_ai_connector.py"
+Cohesion: 0.18
+Nodes (10): cmd_gemma(), cmd_ram_check(), cmd_status(), cmd_wan(), _encode_wan_prompts_two_stage(), ensure_ollama_running(), _load_wan_pipeline(), main() (+2 more)
 
 ### Community 59 - "build_lialo_quill_font.py"
-Cohesion: 0.16
-Nodes (11): _build_base_glyph_specs(), build_font(), _C(), _diacritic_strokes(), _dot_contour(), _eval_cubic(), _L(), _render_strokes_to_contours() (+3 more)
+Cohesion: 0.11
+Nodes (16): _build_base_glyph_specs(), build_font(), _C(), _diacritic_strokes(), _dot_contour(), _eval_cubic(), _L(), _render_strokes_to_contours() (+8 more)
 
 ### Community 61 - "characters/index.md"
 Cohesion: 0.32
@@ -427,12 +478,12 @@ Cohesion: 0.23
 Nodes (16): build_chronos_gear_ring(), build_frost_crystal(), build_gambler_wheel(), build_gold_florin(), build_hex_thorn(), build_jester_card(), _decontaminate_and_center(), extract_card_woodcut() (+8 more)
 
 ### Community 63 - "LIALO — Canonical Internal Lore Bible (`v0.4.0: Chronicles of the Eternal Table`)"
-Cohesion: 0.12
-Nodes (16): 1.1 The Tavern Outside Time, 1.2 The Debt Ledger & The Five Seals, 1.3 Why *Prší* Governs Cosmic Bargains (*The Law of Matching Marks*), 1.4 The Four Tavern Card Classes, 1. Cosmology & Metaphysical Rules of the Ouroboros Tavern, 2. Complete Canonical Timeline (`1279 BC → Eternal Night`), 3. The Five Historical Factions, 4. Canonical Terminology Glossary (Mandatory Consistency) (+8 more)
+Cohesion: 0.11
+Nodes (19): 1.0 The Observatory-Temple Time Machine & Temporal Glitches (Canonical Phase 3 Lock), 1.1 The Tavern Outside Time, 1.2 The Debt Ledger & The Five Seals, 1.3 Why *Prší* Governs Cosmic Bargains (*The Law of Matching Marks*), 1.4 The Four Tavern Card Classes, 1. Cosmology & Metaphysical Rules of the Ouroboros Tavern, 2.1 Currently Playable Core Eras (`v0.4.x`–`v0.5.x` Baseline), 2.2 Full 13-Era Chapter 1 Progression (Act I–III + Finale) (+11 more)
 
-### Community 64 - "pathlib"
-Cohesion: 0.12
-Nodes (19): _antimeridian_shifts(), build_country_lut_and_catalog(), build_regional_lod_tile(), _chamfer_distance_nonwrapping(), clamp_val(), _compute_warped_tile_bounds(), _country_geometry_stats(), global_lon_lat_to_px() (+11 more)
+### Community 64 - "build_planet_gis_and_lod_tiles.py"
+Cohesion: 0.05
+Nodes (54): _lon_lat_to_px(), main(), _subdivide(), _warp_unwrapped(), _antimeridian_shifts(), build_country_lut_and_catalog(), build_regional_lod_tile(), _chamfer_distance_nonwrapping() (+46 more)
 
 ### Community 65 - "blender_generate_map_landmarks.py"
 Cohesion: 0.27
@@ -442,93 +493,249 @@ Nodes (15): add_box(), add_ellipsoid(), add_frustum(), add_tube(), build_landmar
 Cohesion: 0.22
 Nodes (10): build_action_fx_layer(), build_emissive_mask(), build_foreground_pop_layer(), center_crop_resize(), _extract_l1_cutout(), main(), parse_crop_box(), process_panel() (+2 more)
 
-### Community 68 - "build_defeat_execution_anim"
-Cohesion: 0.27
-Nodes (4): create_faceted_crystal(), _build_crown_shard(), build_defeat_execution_anim(), run()
+### Community 68 - "make_mat"
+Cohesion: 0.12
+Nodes (33): add_curved_trunk(), add_cyl(), add_leaf_tuft(), add_root_buttresses(), build_apple_orchard(), build_banyan_coastal(), build_beech_woodland(), build_birch_steppe() (+25 more)
 
-### Community 69 - "create_ornate_ring"
-Cohesion: 0.29
-Nodes (5): create_ornate_ring(), render_preview(), build_scoring_astrolabe_stage(), build_scoring_tokens_pack(), run()
+### Community 69 - "LIALO — 13-Era Master Storyline & Expansion Roadmap (Chapter 1+)"
+Cohesion: 0.11
+Nodes (16): ACT I — KRONIKA LIDSKÝCH DĚJIN *(Pozemský čas, 13 epoch)*, ACT II — SKRYTÁ ZEMĚ *(Dimenze zapomenutých civilizací)*, ACT III — NEBESKÁ SFÉRA *(Vesmírná dimenze)*, LIALO — Master Storyline Trilogie (Act I → Act II → Act III), Produkční & designová pravidla trilogie, Ústřední premisa — Stroj času 2027 & Krčma Úroboru, 1. Vikings (Scandinavia / North Sea), 2. Samurai (Feudal Japan) (+8 more)
 
 ### Community 70 - "composite_power_card_art.py"
 Cohesion: 0.42
 Nodes (6): build_all_21_cards(), build_review_v2(), composite_full_card_v2(), _load_master_v2_tinted(), _paste_suit_seal(), _prepare_atmospheric_art()
 
-### Community 71 - "_clamp01"
-Cohesion: 0.28
-Nodes (9): sword_shape(), build_rel_phoenix_f(), headsman_blade_mod(), pouch_folds(), exec_cleaver_mod(), build_trelic_star_bow(), sculpt_flat_stone(), spear_head_mod() (+1 more)
+### Community 71 - "generate_campaign_asset_packs.py"
+Cohesion: 0.21
+Nodes (18): add_blade_strip(), add_box(), add_fan_leaf(), add_prism_roof(), add_sculpt_rock(), assign_mat(), build_coconut_palm(), build_doum_palm() (+10 more)
 
 ### Community 72 - "Art Direction & Anti-AI Visual Authenticity"
-Cohesion: 0.20
-Nodes (8): LIALO Mandatory 10-Point Anti-AI Quality Gate, Art Direction & Anti-AI Visual Authenticity, Decision Criteria & Quality Checklist, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
+Cohesion: 0.15
+Nodes (9): Art Direction & Anti-AI Quality Rules, LIALO Mandatory 10-Point Anti-AI Quality Gate, Art Direction & Anti-AI Visual Authenticity, Decision Criteria & Quality Checklist, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use (+1 more)
 
 ### Community 73 - "suits/index.md"
 Cohesion: 0.12
 Nodes (17): 10. Background Depth, 11. UI Visual Language, 1. Color Palettes (`scripts/ui/lialo_theme.gd`), 1. Visual Pillar, 2. Core Design Specifications (11 Master Rules), 2. Ink & Outline Thickness, 3. Illustration Style, 3. Production Framing & Symmetric Card Rules (+9 more)
 
-### Community 74 - "render_prop.py"
+### Community 74 - "sculpt_core.py"
 Cohesion: 0.05
 Nodes (66): build_capone(), head_weights(), torso_weights(), _build_fedora_and_props(), fedora_shell_fn(), _build_peaked_lapels(), _build_shirt_tie_pocket_rose(), _build_suit_sleeve() (+58 more)
 
-### Community 75 - "validate_ai_studio.py"
-Cohesion: 0.31
-Nodes (4): check_links(), main(), parse_frontmatter(), shingle_words()
+### Community 75 - "3. Complete Scene & Panel Production Matrix (Phase C–G)"
+Cohesion: 0.13
+Nodes (14): 1.1 Existing Comic Scenes (27 total prior to this milestone), 1.2 Reusable Reference Assets Found, 1. Existing Repository Audit Summary, 2. Gold Standard Anchors (Phase B — 4 Images), 3.1 `COMIC_GLOBAL_OPENING` (NEW — 8 Panels, Global Earth → 2027 Fracture → Prehistoric Ukraine), 3.2 `COMIC_PRAVEK_UA_INTRO` (NEW — 7 Panels, Campaign 01: Prehistory Ukraine, ~15,000 BC), 3.3 `COMIC_PRAVEK_UA_WIN` (NEW — 2 Panels, Campaign 01 Victory & Transition), 3.4 `COMIC_ERA1_INTRO` (UPGRADE TO B&W 16:9 — 6 Panels, Campaign 02: Ancient Egypt, ~1279–1213 BC) (+6 more)
 
-### Community 76 - "v050_phase2_character_polish.py"
-Cohesion: 0.43
-Nodes (4): clean_exp_desk(), main(), taper_bottom_wings(), warm_bartholomew_glow()
+### Community 76 - "build_v042_bespoke_25d.py"
+Cohesion: 0.22
+Nodes (7): build_multilayer_for_character(), main(), _smoothstep(), extract_clean_cutout(), find_raw_asset(), main(), synthesize_glow_layer()
 
-### Community 80 - "build_art_review_expansion.py"
-Cohesion: 0.28
-Nodes (29): add_bevel(), bm_arch_bay(), bm_box(), bm_crenellations(), bm_dome(), bm_fluted_column(), bm_gable_roof(), _bm_oriented_box() (+21 more)
+### Community 77 - "blender_build_egypt_architecture_kit.py"
+Cohesion: 0.33
+Nodes (25): add_bevel(), bm_box(), bm_cavetto_pylon(), bm_dome(), bm_papyrus_column(), bm_skirt_plinth(), bm_tapered_prism(), build_admin_palace() (+17 more)
+
+### Community 78 - "_clamp01"
+Cohesion: 0.15
+Nodes (19): add_rounded_box(), sword_shape(), build_rel_phoenix_f(), headsman_blade_mod(), pouch_folds(), build_trelic_hollow_mask(), build_trelic_iron_chain(), exec_cleaver_mod() (+11 more)
+
+### Community 79 - "Game Direction & Critical Thinking"
+Cohesion: 0.29
+Nodes (7): Decision Criteria & Quality Checklist, Game Direction & Critical Thinking, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
+
+### Community 80 - "anti_hang_watchdog.py"
+Cohesion: 0.24
+Nodes (11): _handle_post_tool_use(), _handle_pre_invocation(), _handle_pre_tool_use(), _load_state(), main(), _save_state(), _state_path(), _record_hist_loop() (+3 more)
 
 ### Community 81 - "Godot 4.7.2 & GDScript Engineering"
 Cohesion: 0.13
 Nodes (13): Battle (`scripts/battle/`), Campaign (`scripts/campaign/`), LIALO Codebase Responsibility Map (`74` GDScript Files), Multiplayer (`scripts/mp/`), Root & Core (`scripts/` & `scripts/core/`), Tutorial & UI (`scripts/tutorial/` & `scripts/ui/`), Decision Criteria & Quality Checklist, Godot 4.7.2 & GDScript Engineering (+5 more)
 
-### Community 82 - "sys"
-Cohesion: 0.26
-Nodes (10): _handle_post_tool_use(), _handle_pre_invocation(), _handle_pre_tool_use(), _load_state(), main(), _save_state(), _state_path(), main() (+2 more)
+### Community 82 - "bpy"
+Cohesion: 0.12
+Nodes (8): _apply_option_a_stylized(), _apply_option_b_sculptural_faceted(), _apply_option_c_woodcut_renaissance(), _render_views(), _setup_studio_lighting(), _activate_nla_track(), render_character_package(), _set_camera()
 
-### Community 86 - "v050_character_harmonize.py"
-Cohesion: 0.35
-Nodes (11): fit_params(), fix_ring(), grain_field(), harmonize(), load(), lum(), main(), ring_centre() (+3 more)
+### Community 83 - "LIALO — Art Direction Reset & Egyptian Character Redesign Audit (Stage 1)"
+Cohesion: 0.12
+Nodes (15): 1. Art Direction Reset Rules, 2. Global Batch Sheet Critique (`ch1_batch1_global_sheet.png`), 3. Complete 8-Panel Egyptian Motion-Comic Audit, 4. Canonical Egyptian Character Design Specification (v2), 5. Backups Preserved, 6. Stage 1 Candidate Review Log, 7. Stage 2 Execution & Final QA Log, A. Pharaoh Ramesses II (+7 more)
+
+### Community 84 - "5-Step Root-Cause & System Learning Loop"
+Cohesion: 0.33
+Nodes (6): 1. WHAT IS OFF?, 2. WHY DOES IT MATTER?, 3. WHAT SHOULD GOOD LOOK LIKE?, 4. WHAT CAUSED THE FAILURE?, 5. CORRECT THE SYSTEM (Without Bloating Global Rules), 5-Step Root-Cause & System Learning Loop
+
+### Community 85 - "LIALO — Project Agent Rules"
+Cohesion: 0.40
+Nodes (4): Anti-Hang Watchdog (Max 5 min), Git Push Workflow, Godot Headless Guardrails, LIALO — Project Agent Rules
+
+### Community 86 - "LIALO — Chapter 1 Narrative Art-Direction Reset (Review Matrix & Storyboards)"
+Cohesion: 0.12
+Nodes (15): 1. Proposed Sequence Reduction Summary, 2. Complete 33-Panel Narrative Art-Direction Review Matrix, 3. Global Opening — Physical Time Machine Storyboard (Static-First Design), 4. Prehistory Ukraine — Connected Storyboard Arc (`7 Panels`, Zero Filler), 5. Guardian Intimidation Differentiation Matrix, 6. `COMIC_GLOBAL_OPENING/p7` — 3-Way Comparison Candidates, A. Global Opening (`COMIC_GLOBAL_OPENING`, 8 panels), B. Campaign 01: Prehistory Ukraine (`COMIC_PRAVEK_UA_INTRO` + `WIN`, 9 panels) (+7 more)
+
+### Community 87 - "LIALO — Chapter 1 Motion Comics Voiceover & Audio Cue Master Script"
+Cohesion: 0.22
+Nodes (8): 1. `COMIC_GLOBAL_OPENING` — The Shattered Year (8 Panels), 2. `COMIC_PRAVEK_UA_INTRO` — The Mammoth Steppe (7 Panels), 3. `COMIC_PRAVEK_UA_WIN` — First Mark Bound (2 Panels), 4. `COMIC_ERA1_INTRO` — Ancient Egypt: Sun-Scorched Debt (6 Panels), 5. `COMIC_ERA1_WIN` — First Seal Broken (2 Panels), 6. `COMIC_ERA2_INTRO` — Imperial Rome: The Iron Laurel (6 Panels), 7. `COMIC_ERA2_WIN` — Second Seal Broken (2 Panels), LIALO — Chapter 1 Motion Comics Voiceover & Audio Cue Master Script
 
 ### Community 88 - "generate_map_landmark_textures.py"
 Cohesion: 0.26
 Nodes (6): gen_deco_fluted(), gen_roof_shingles(), gen_stone_ashlar(), gen_wood_planks(), main(), _wash()
 
+### Community 89 - "argparse"
+Cohesion: 0.08
+Nodes (20): check_tools(), find_godot(), main(), scan_tracked_secrets(), _corner_bg_color(), _extract_glow_pixel(), _is_bg_pixel(), _is_pure_interior_bg() (+12 more)
+
+### Community 90 - "process_heart_2d_art.py"
+Cohesion: 0.21
+Nodes (6): build(), _is_outer_parchment(), build_crack_mask(), trace_branch(), extract_silhouette_rgba(), main()
+
+### Community 91 - "remaster_cards_woodcut.py"
+Cohesion: 0.22
+Nodes (8): clean_old_corner_patches(), draw_corner_index_block(), draw_woodcut_filigree_layer(), ensure_backups(), extract_suit_pip(), main(), make_parchment_tile(), remaster_card()
+
+### Community 92 - "LIALO — External Tester Guide (Windows Demo v0.5.0-demo)"
+Cohesion: 0.13
+Nodes (13): Bug Report, Gameplay & Clarity Ratings (1 = poor, 5 = strong), LIALO Windows Demo — External Tester Feedback Form (v0.5.0-demo), Open Questions, Tester Setup (Optional), 1. What is LIALO?, 2. What is Included in This Demo, 3. How to Install & Launch (+5 more)
+
+### Community 93 - "v050_character_harmonize.py"
+Cohesion: 0.35
+Nodes (11): fit_params(), fix_ring(), grain_field(), harmonize(), load(), lum(), main(), ring_centre() (+3 more)
+
+### Community 94 - "build_ouroboros_art.py"
+Cohesion: 0.33
+Nodes (6): build_seamless_body_strip(), build_straight_tail(), main(), remove_white_bg_floodfill(), stylize_ink_rgba(), trim_and_fit()
+
 ### Community 95 - "QA, Automated Verification & Human Playtesting"
 Cohesion: 0.25
 Nodes (7): Animation & Game Feel, Decision Criteria & Quality Checklist, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
 
+### Community 96 - "LIALO — Phase 2 Gameplay Enjoyability Transformation Report"
+Cohesion: 0.11
+Nodes (19): 10. Development Analytics System, 11. Automated Test Results, 12. Deterministic Simulation Results (`sim_before.json` vs `sim_after.json`), 13. Before-and-After Scorecard (Honest 1–10), 14. Known Issues, 15. Remaining Human Playtesting Requirements, 16. Next Five Recommended Improvements, 1. Previous Gameplay Problems (Verified Baseline) (+11 more)
+
 ### Community 97 - "LIALO — Fujira Studios (`Closed Beta v0.3.0`)"
+Cohesion: 0.09
+Nodes (20): Architecture Highlights, Clone, Run & Export, Controls Reference (Default `InputMap`), Headless Verification Suites, LIALO — Fujira Studios (`Closed Beta v0.3.0`), Návod na spuštění (CZ / SK), Overview & Key Features, Prerequisites (+12 more)
+
+### Community 98 - "color_v1_candidates/manifest.json"
+Cohesion: 0.20
+Nodes (9): batches, egypt, revisions_a, rome, canonical_protagonist, card_game_rule, model, retired_anchors_excluded (+1 more)
+
+### Community 99 - "export_glb"
 Cohesion: 0.15
-Nodes (12): Architecture Highlights, Clone, Run & Export, Controls Reference (Default `InputMap`), Headless Verification Suites, LIALO — Fujira Studios (`Closed Beta v0.3.0`), Návod na spuštění (CZ / SK), Overview & Key Features, Prerequisites (+4 more)
+Nodes (12): export_glb(), make_pbr_mat(), render_preview(), reset_scene(), _base_card_mats(), build_ace_chronos(), build_arcane_conduit(), build_royal_crown() (+4 more)
 
 ### Community 100 - "LIALO — Architecture & Production Decision Log (`ADR`)"
 Cohesion: 0.14
 Nodes (14): ADR-001 — Unified Art Direction: Central European Woodcut Renaissance, ADR-002 — OpenGL 3.3 Compatibility Renderer & Lazy `ResourceStreamer`, ADR-003 — Play-First Onboarding (`v0.4.3.1`) & Scoped Phase 5b Polish, ADR-004 — `SaveStore` Schema v3 & Mandatory `LIALO_TEST_PROFILE_DIR` Isolation, ADR-005 — 10-Locale Extraction Parity & Bundled Font Glyph Discipline, ADR-006 — 5-Bus `GameAudio` Architecture & Stage-3 Boss BGM Gating, ADR-007 — Authoritative Host MP & Isolated Friend Integration Branch, ADR-008 — Progressive-Disclosure Antigravity AI Studio Design (+6 more)
 
+### Community 101 - "os"
+Cohesion: 0.22
+Nodes (12): clear_scene(), compute_world_bounds(), find_raw_glb(), main(), process_krea_character(), height_to_normal(), make_foliage_leaf_clusters(), make_pravek_bridge_timber() (+4 more)
+
+### Community 102 - "pravek_ua/environment/manifest.json"
+Cohesion: 0.22
+Nodes (8): buildings, era_id, ground, main, secondary, rocks, trees, vegetation
+
+### Community 103 - "LIALO — Hybrid Monochrome Motion Comic Style Guide (v1 Draft)"
+Cohesion: 0.22
+Nodes (7): 1. Core Visual Identity, 2. Canonical Selective-Color Accent Palette, 3. Technical Layer Contract, 4. Canonical Lore & Visual Guardrails (Non-Negotiable), 5. Proof-of-Style Batch Summary, LIALO — Hybrid Monochrome Motion Comic Style Guide (v1 Draft), Reduced Motion Contract
+
+### Community 104 - "build_logo_icon.py"
+Cohesion: 0.44
+Nodes (5): add_drop_shadow(), build_logo(), make_badge_background(), rounded_mask(), warp_strip_arc()
+
+### Community 105 - "antika/environment/manifest.json"
+Cohesion: 0.25
+Nodes (7): buildings, era_id, ground, main, rocks, trees, vegetation
+
 ### Community 106 - "build_social_videos.py"
 Cohesion: 0.33
 Nodes (6): build_heatmap_and_metrics(), load_composite(), main(), make_paintover_guide(), pearson_mirror(), render_row()
+
+### Community 107 - "prohibicia/environment/manifest.json"
+Cohesion: 0.25
+Nodes (7): buildings, era_id, ground, main, rocks, trees, vegetation
+
+### Community 108 - "rim/environment/manifest.json"
+Cohesion: 0.25
+Nodes (7): buildings, era_id, ground, main, rocks, trees, vegetation
+
+### Community 109 - "stredovek/environment/manifest.json"
+Cohesion: 0.25
+Nodes (7): buildings, era_id, ground, main, rocks, trees, vegetation
+
+### Community 110 - "objavy/environment/manifest.json"
+Cohesion: 0.29
+Nodes (6): buildings, era_id, ground, rocks, trees, vegetation
 
 ### Community 111 - "v050_phase4_card_relic_polish.py"
 Cohesion: 0.25
 Nodes (5): engrave_era_numerals(), fix_oracle_patch(), main(), soften_era_card_box(), woodcut_harmonize_icon()
 
+### Community 112 - "LIALO — Canonical Story Correction & Colorized v1 Storyboards (Global · Prehistory · Egypt · Rome)"
+Cohesion: 0.29
+Nodes (6): 1. Canonical Story Correction (Permanent Rule), 2. `G5` Orbital Scatter — Canonical Lore Verification, 3. Global Opening & Prehistory Targeted Revisions, 4. Ancient Egypt Storyboard (`6` Distinct Panels — No Filler), 5. Imperial Rome Storyboard (`r0` Sheet + `6` Distinct Panels — No Filler), LIALO — Canonical Story Correction & Colorized v1 Storyboards (Global · Prehistory · Egypt · Rome)
+
+### Community 113 - "Campaign 02 · Ancient Egypt (Ramesses II)"
+Cohesion: 0.29
+Nodes (7): Before/After & Style Comparisons (`7`), Campaign 02 · Ancient Egypt (Ramesses II), `COMIC_BOSS1_PHASE2` — Approved Production (`2` panels), `COMIC_CITY_ALEXANDRIA` — Approved Production (`3` panels), `COMIC_ERA1_INTRO` — Approved Production (`6` panels), `COMIC_ERA1_WIN` — Approved Production (`2` panels), Experimental Candidates — Candidate 3 Colorized (`6`)
+
+### Community 114 - "LIALO — Windows Demo Gap Report (Day 1: December 20–21, 2026)"
+Cohesion: 0.29
+Nodes (6): 1. Baseline Verification Results (Actually Executed), 2. Campaign Flow & Architecture Map, 3. Gap & Status Matrix, 4. Release Blockers & Risks, 5. Day 1 → Day 2 → Day 3 Concrete Plan, LIALO — Windows Demo Gap Report (Day 1: December 20–21, 2026)
+
+### Community 115 - "LIALO — Windows Demo Release Report (Day 3: December 20–23, 2026)"
+Cohesion: 0.29
+Nodes (6): 1. Demo Campaigns & Encounter Totals, 2. Automated Verification Results (All Isolated via `LIALO_TEST_PROFILE_DIR`), 3. Standalone Exported EXE Smoke Test (Outside Godot Editor), 4. Status Honesty Matrix, 5. Known Limitations & Outstanding Items, LIALO — Windows Demo Release Report (Day 3: December 20–23, 2026)
+
+### Community 116 - "LIALO — Chapter 1 B&W Motion Comics: Anti-AI Visual Polishing Audit"
+Cohesion: 0.33
+Nodes (5): 33-Panel Inspection Matrix, Audit Criteria (8 Pillars), Backup Locations, LIALO — Chapter 1 B&W Motion Comics: Anti-AI Visual Polishing Audit, Summary Counts
+
+### Community 117 - "LIALO — Complete Comics Gallery"
+Cohesion: 0.33
+Nodes (6): Animation Loop Previews (GIF), Character Reference Sheets, Inventory Summary, LIALO — Complete Comics Gallery, Master Contact Sheets, Quick Jump
+
+### Community 118 - "Campaign 03 · Imperial Rome (Julius Caesar)"
+Cohesion: 0.33
+Nodes (6): Campaign 03 · Imperial Rome (Julius Caesar), `COMIC_BOSS2_PHASE2` — Approved Production (`2` panels), `COMIC_CITY_LONDINIUM` — Approved Production (`3` panels), `COMIC_ERA2_INTRO` — Approved Production (`6` panels), `COMIC_ERA2_WIN` — Approved Production (`2` panels), Experimental Candidates — Candidate 3 Colorized (`7`)
+
+### Community 119 - "Hybrid Monochrome Motion-Comic Prototypes (v1)"
+Cohesion: 0.40
+Nodes (5): 01 · Global Opening — Time Machine Containment Failure, 02 · Prehistory Ukraine — Temporal Crystal in Mammoth Tusk, 03 · Ancient Egypt — Split Winged Sun Scarab Seal, 04 · Imperial Rome — Caesar Card Table Brazier & Distant Fires, Hybrid Monochrome Motion-Comic Prototypes (v1)
+
 ### Community 120 - "audit_campaign_overhaul_baseline.py"
 Cohesion: 0.38
 Nodes (5): height_to_normal(), main(), make_ashlar_blocks(), periodic_fbm(), save_pair()
+
+### Community 121 - "Campaign 01 · Prehistory: Ukraine (~15,000 BC)"
+Cohesion: 0.40
+Nodes (5): Before/After & Style Comparisons (`2`), Campaign 01 · Prehistory: Ukraine (~15,000 BC), `COMIC_PRAVEK_UA_INTRO` — Approved Production (`7` panels), `COMIC_PRAVEK_UA_WIN` — Approved Production (`2` panels), Experimental Candidates — Candidate 3 Colorized (`8`)
+
+### Community 122 - "Global Opening & Tavern Prologue"
+Cohesion: 0.40
+Nodes (5): Before/After & Style Comparisons (`5`), `COMIC_GLOBAL_OPENING` — Approved Production (`8` panels), `COMIC_PROLOGUE_INTRO` — Approved Production (`4` panels), Experimental Candidates — Candidate 3 Colorized (`11`), Global Opening & Tavern Prologue
 
 ### Community 123 - "lialo-validation.yml"
 Cohesion: 0.22
 Nodes (8): name, runs-on, timeout-minutes, jobs, i18n-static, name, permissions, contents
 
-### Community 129 - "Audio, Music & Sound Design"
-Cohesion: 0.33
-Nodes (6): build_seamless_body_strip(), build_straight_tail(), main(), remove_white_bg_floodfill(), stylize_ink_rgba(), trim_and_fit()
+### Community 125 - "Era 3 · Medieval Bohemia (Charles IV)"
+Cohesion: 0.40
+Nodes (5): `COMIC_BOSS3_PHASE2` — Approved Production (`2` panels), `COMIC_CITY_VENICE` — Approved Production (`3` panels), `COMIC_ERA3_INTRO` — Approved Production (`3` panels), `COMIC_ERA3_WIN` — Approved Production (`5` panels), Era 3 · Medieval Bohemia (Charles IV)
+
+### Community 126 - "Era 4 · Age of Exploration (Anne Bonny)"
+Cohesion: 0.40
+Nodes (5): `COMIC_BOSS4_PHASE2` — Approved Production (`2` panels), `COMIC_CITY_HMS_PEARL` — Approved Production (`3` panels), `COMIC_ERA4_INTRO` — Approved Production (`3` panels), `COMIC_ERA4_WIN` — Approved Production (`3` panels), Era 4 · Age of Exploration (Anne Bonny)
+
+### Community 127 - "Era 5 · 1929 Chicago Prohibition (Al Capone)"
+Cohesion: 0.40
+Nodes (5): `COMIC_CAPONE_PHASE2` — Approved Production (`2` panels), `COMIC_CAPONE_PHASE3_FLASH` — Approved Production (`2` panels), `COMIC_CITY_ALCATRAZ` — Approved Production (`3` panels), `COMIC_ERA5_INTRO` — Approved Production (`4` panels), Era 5 · 1929 Chicago Prohibition (Al Capone)
+
+### Community 128 - "Act VI Epilogues"
+Cohesion: 0.50
+Nodes (4): Act VI Epilogues, `COMIC_EPILOGUE_DEATH` — Approved Production (`3` panels), `COMIC_EPILOGUE_FINALE` — Approved Production (`4` panels), `COMIC_EPILOGUE_THRONE` — Approved Production (`3` panels)
+
+### Community 129 - "Narrative Flashbacks"
+Cohesion: 0.50
+Nodes (4): `COMIC_FLASHBACK_DEBT_LEDGER` — Approved Production (`3` panels), `COMIC_FLASHBACK_PRAGUE_FORGE` — Approved Production (`3` panels), `COMIC_FLASHBACK_RELIC_SOULS` — Approved Production (`3` panels), Narrative Flashbacks
 
 ### Community 130 - "Build, Release & Delivery"
 Cohesion: 0.25
@@ -586,13 +793,29 @@ Nodes (7): Decision Criteria & Quality Checklist, LIALO Context & Key Files, UX,
 Cohesion: 0.25
 Nodes (8): 1. STATUS, 2. WHAT NEEDS MY ATTENTION, 3. WHAT CHANGED, 4. VERIFICATION, 5. REMAINING ISSUES, Formatting Rules, LIALO — Output & Review Standard, Mandatory 5-Section Response Layout
 
-### Community 146 - "convert_assets.py"
-Cohesion: 0.11
-Nodes (11): add(), lantern(), mat(), _apply_option_a_stylized(), _apply_option_b_sculptural_faceted(), _apply_option_c_woodcut_renaissance(), _render_views(), _setup_studio_lighting() (+3 more)
+### Community 144 - "pil"
+Cohesion: 0.23
+Nodes (6): find(), build_contact_sheet(), compute_lum(), lift_shadows(), main(), measure_mean_lum()
+
+### Community 145 - "generate_relic_ink_particles.py"
+Cohesion: 0.39
+Nodes (9): draw_cell_bubble(), draw_cell_droplet(), draw_cell_flame(), draw_cell_ripple(), draw_cell_rune(), draw_cell_sand(), draw_cell_smoke(), draw_cell_spark() (+1 more)
+
+### Community 146 - "LIALO — Player Feedback Implementation Report"
+Cohesion: 0.18
+Nodes (11): 1. Summary of Original Player Feedback, 3. Minimal Campaign Map UI & Developer-Only Unlock, 4. Environment & Imperial Rome Overhaul (OpenGL 3.3 Compatibility), 5. Before / After OpenGL 3.3 Performance & Visual Evidence, 6. Automated & Runtime QA Results, 7. Remaining Known Issues & Honest Limitations, 8. Prioritized Top 5 Next Improvements, Detail Textures (`tools/generate_environment_detail_textures.py`) (+3 more)
+
+### Community 147 - "add_hanging_curtain"
+Cohesion: 0.20
+Nodes (8): 1. Krea 3D Generated Assets (Native Browser Workflow), 2. Pre-Existing Krea Assets Audited (Asset Quality Gate), 3. Blender 5.3 Procedural Environment Packs (NOT Krea), 4. Verification Status, Exact Krea Prompts, LIALO — Demo Reconstruction Asset Provenance Record, Raw Archival Copies, add_hanging_curtain()
 
 ### Community 148 - "steps"
 Cohesion: 0.46
 Nodes (8): steps, steps, steps, if, name, run, shell, uses
+
+### Community 149 - "Developer-Only Campaign Unlock Guide"
+Cohesion: 0.25
+Nodes (8): 1. Command-line flag (Standalone EXE or Godot), 2. Environment variable, 3. Editor-only ProjectSetting (ignored in exported release builds), Developer-Only Campaign Unlock Guide, How to Disable, Implementation Reference, Safety Guarantee, Ways to Enable
 
 ### Community 150 - "LIALO — Project Brain (`AGENTS.md`)"
 Cohesion: 0.25
@@ -603,8 +826,8 @@ Cohesion: 0.29
 Nodes (7): Decision Criteria & Quality Checklist, Decision Log, Research Validation & Project Memory, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
 
 ### Community 152 - "Game Direction & Critical Thinking"
-Cohesion: 0.12
-Nodes (14): Decision Criteria & Quality Checklist, Game Direction & Critical Thinking, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow, Decision Criteria & Quality Checklist (+6 more)
+Cohesion: 0.22
+Nodes (7): Decision Criteria & Quality Checklist, LIALO Context & Key Files, Narrative, Lore & Dialogue, Verification & Expected Output, When NOT to Use, When to Use, Workflow
 
 ### Community 153 - "Game Task Orchestrator"
 Cohesion: 0.29
@@ -614,6 +837,14 @@ Nodes (7): Decision Criteria & Quality Checklist, Game Task Orchestrator, LIALO 
 Cohesion: 0.29
 Nodes (7): Decision Criteria & Quality Checklist, LIALO Context & Key Files, Outcome-First Task Planning, Verification & Expected Output, When NOT to Use, When to Use, Workflow
 
+### Community 155 - "generate_tavern_pbr_maps.py"
+Cohesion: 0.43
+Nodes (5): gen_ghost_textures(), gen_stone_maps(), gen_wood_maps(), _height_to_normal(), main()
+
+### Community 156 - "LIALO — External Playtest Kit (5–10 Players)"
+Cohesion: 0.29
+Nodes (6): 1. Tester Cohort Target (5–10 Players), 2. Moderator Protocol (Strict Non-Coaching), 3. Session Observation Sheet, 4. Post-Session Questionnaire (Consistent Across All Testers), 5. Pass Criteria for External Validation, LIALO — External Playtest Kit (5–10 Players)
+
 ### Community 157 - "extended"
 Cohesion: 0.29
 Nodes (7): default, description, required, type, extended, workflow_dispatch, inputs
@@ -622,9 +853,17 @@ Nodes (7): default, description, required, type, extended, workflow_dispatch, in
 Cohesion: 0.29
 Nodes (7): on, pull_request, push, schedule, branches, branches, cron
 
-### Community 160 - "build_character_25d_layers.py"
-Cohesion: 0.31
-Nodes (6): _corner_bg_color(), _extract_glow_pixel(), _is_bg_pixel(), _is_pure_interior_bg(), main(), process_character()
+### Community 159 - "2. Global Opening Comic Overhaul (`COMIC_GLOBAL_OPENING`)"
+Cohesion: 0.29
+Nodes (7): 2. Global Opening Comic Overhaul (`COMIC_GLOBAL_OPENING`), A. Configurable Slide Timing (`scripts/campaign/campaign_story_data.gd` & `comic_cutscene_player.gd`), B. Original vs. Revised Dialogue Table (EN — CS aligned identically), C. Regenerated Time-Machine Illustrations (Panels `p3`, `p4`, `p5` ONLY), D. Crisp Zero-Distortion Presentation & Panel-Specific FX, E. Opening Music Fix (Root Cause Verified!), F. Completion & Transition Flow Fix
+
+### Community 160 - "LIALO — Development-Only Gameplay Analytics"
+Cohesion: 0.33
+Nodes (5): Diagnostic Questions Supported, Exported Files, How to Enable, LIALO — Development-Only Gameplay Analytics, Safety & Privacy Guarantees
+
+### Community 161 - "build_hellfire_explosion_anim"
+Cohesion: 0.18
+Nodes (8): kf_trs(), set_interp(), main(), run(), build_hellfire_burn_crown(), build_hellfire_explosion_anim(), _phial_mats(), run()
 
 ### Community 162 - "LIALO — Four-Part Task Brief Template"
 Cohesion: 0.33
@@ -634,9 +873,9 @@ Nodes (6): Agent Inference Policy, Example 1 — Bug Fix / Phase 5b Polish, Exam
 Cohesion: 0.31
 Nodes (4): build_cozy_bait(), frame_fn(), build_dev_3am_hook(), _encode_clip()
 
-### Community 165 - "generate_globe_cartography.py"
-Cohesion: 0.17
-Nodes (15): _antimeridian_shifts(), build_mountain_relief(), build_normal_map(), chamfer_distance_px(), clamp_val(), draw_compass_rose(), _draw_polygon_rings(), generate_fbm_2d() (+7 more)
+### Community 165 - "5. All 23 Demo Encounter Evaluations"
+Cohesion: 0.50
+Nodes (4): 5. All 23 Demo Encounter Evaluations, Campaign I — Prehistoric Ukraine (`pravek_ua`), Campaign II — Ancient Egypt (`antika`), Campaign III — Imperial Rome (`rim`)
 
 ### Community 166 - "Godot Scene & UI Engineering"
 Cohesion: 0.25
@@ -650,9 +889,17 @@ Nodes (6): env, GODOT_CHANNEL, GODOT_SHA256, GODOT_URL, GODOT_VERSION, GODOT_ZIP
 Cohesion: 0.33
 Nodes (6): with, if-no-files-found, key, name, path, python-version
 
-### Community 173 - "LIALO — Project Context Snapshot"
-Cohesion: 0.40
-Nodes (5): 1. Runtime Environment & Commands, 2. Major Working Systems (`scripts/`), 3. Canonical Art & Audio Targets, 4. Known Technical Constraints & Active Priorities, LIALO — Project Context Snapshot
+### Community 169 - "integrate_custom_suits.py"
+Cohesion: 0.20
+Nodes (5): main(), normalize_centered_rgba(), backup_once(), build_dark_ui_variant(), build_small_icon()
+
+### Community 170 - "LIALO — Canonical Story Bible (`LIALO_LORE_CANON.md`)"
+Cohesion: 0.25
+Nodes (8): 1. The Protagonist's Origin (NON-NEGOTIABLE), 2. No Pre-Existing Apocalypse, 3. The Eccentric Observatory-Temple & Mechanical Time Machine, 4. The Temporal Glitches, 5. The Protagonist's Motivation, 6. Relationship Between the Three Demo Campaigns, 7. What LIALO Narrative Must NEVER Imply, LIALO — Canonical Story Bible (`LIALO_LORE_CANON.md`)
+
+### Community 172 - "render_prop.py"
+Cohesion: 0.60
+Nodes (3): add(), lantern(), mat()
 
 ### Community 177 - "build_art_review_expansion.py"
 Cohesion: 0.24
@@ -674,21 +921,21 @@ Nodes (4): 1. Copyright Ownership, 2. AI-Generated Assets & Commercial Release C
 Cohesion: 0.50
 Nodes (4): name, runs-on, timeout-minutes, headless-core
 
-### Community 214 - "v051_comic_brightness_polish.py"
-Cohesion: 0.23
-Nodes (6): find(), build_contact_sheet(), compute_lum(), lift_shadows(), main(), measure_mean_lum()
+### Community 214 - "pathlib"
+Cohesion: 0.26
+Nodes (5): compose_character_sheets_and_comparisons(), compose_direction_comparisons(), compose_ingame_comparisons(), _fit_contain(), _font()
 
 ### Community 217 - "CHANGELOG.md"
 Cohesion: 0.25
 Nodes (8): analyze_luma(), build_characters_gallery(), build_comics_gallery(), composite_comic_panel(), main(), make_proposed_bright_preview(), parse_comic_story_data(), save_resized_jpg()
 
 ### Community 219 - "suits/index.md"
-Cohesion: 0.14
-Nodes (14): build_enclosed_interior_mask(), load_font(), main(), normalize_pencil_sketch(), process_characters(), process_maps(), process_relics(), process_suits() (+6 more)
+Cohesion: 0.20
+Nodes (11): build_enclosed_interior_mask(), load_font(), main(), normalize_pencil_sketch(), process_characters(), process_maps(), process_relics(), process_suits() (+3 more)
 
 ### Community 220 - "blender_build_egypt_stage1_prototype.py"
-Cohesion: 0.09
-Nodes (40): build_cumulus_mesh(), clear_scene(), main(), build_acacia_scrub_asset(), build_cloud_bank_asset(), build_hero_composition(), build_nile_water_mesh(), build_palm_asset() (+32 more)
+Cohesion: 0.15
+Nodes (27): build_acacia_scrub_asset(), build_cloud_bank_asset(), build_hero_composition(), build_nile_water_mesh(), build_palm_asset(), build_reeds_asset(), build_terrain_mesh(), clamp01() (+19 more)
 
 ### Community 221 - "human_art_ingest.py"
 Cohesion: 0.15
@@ -702,10 +949,6 @@ Nodes (6): apply_shader_preview(), apply_source_brightness_candidate(), lum_stat
 Cohesion: 0.25
 Nodes (7): Decision Criteria & Quality Checklist, Environment Art & Worldbuilding, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
 
-### Community 230 - "pathlib"
-Cohesion: 0.26
-Nodes (5): compose_character_sheets_and_comparisons(), compose_direction_comparisons(), compose_ingame_comparisons(), _fit_contain(), _font()
-
 ### Community 234 - "V050_FINAL_QA_REPORT.md"
 Cohesion: 0.25
 Nodes (7): 1. TO-DO: Drop Real Songs Before Rendering, 2. TO-DO: Render & Final Acceptance Gate, 3. Sourced Asset URLs (Reference Backup), Final Acceptance Checklist (Per Video), LIALO / Fujira Games — Meme Wave 01 TO-DO List (Production Backup), Shared SFX (`social_output/meme_wave_01/sound_library/`), Visual References (`social_output/meme_wave_01/visual_references/`)
@@ -718,10 +961,6 @@ Nodes (10): Core & Integrity Suites (Godot Headless), LIALO Automated Verificati
 Cohesion: 0.33
 Nodes (5): 1. Mandatory Project Baseline vs. Optional Tools, 2. Fresh-Machine Windows x64 Setup, LIALO — Portable Shared AI & Creative Development Toolchain, Mandatory Baseline (Required for Every Contributor & PR), Optional AI & Creative Software (Non-Exclusive)
 
-### Community 250 - "AI Tool Usage Report — Phase 0 (Full Production Audit)"
-Cohesion: 0.44
-Nodes (5): add_drop_shadow(), build_logo(), make_badge_background(), rounded_mask(), warp_strip_arc()
-
 ### Community 266 - "Audio, Music & Sound Design"
 Cohesion: 0.25
 Nodes (7): Audio, Music & Sound Design, Decision Criteria & Quality Checklist, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
@@ -730,29 +969,25 @@ Nodes (7): Audio, Music & Sound Design, Decision Criteria & Quality Checklist, L
 Cohesion: 0.25
 Nodes (7): Character Design & 2.5D Rigging, Decision Criteria & Quality Checklist, LIALO Context & Key Files, Verification & Expected Output, When NOT to Use, When to Use, Workflow
 
-### Community 296 - "collections"
-Cohesion: 0.21
-Nodes (6): build(), _is_outer_parchment(), build_crack_mask(), trace_branch(), extract_silhouette_rgba(), main()
-
 ## Knowledge Gaps
 - **2 isolated node(s):** `Autoload: GameEvents`, `Autoload: GameAudio`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1175 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1513 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `parse_seals()` connect `build_critics_press_kit.py` to `TO-DO-LIST.md`?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
+- **Why does `parse_seals()` connect `build_critics_press_kit.py` to `LIALO — Fujira Studios (`Closed Beta v0.3.0`)`?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **What connects `Autoload: GameEvents`, `Autoload: GameAudio` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PowerCardVfxShowcase` be split into smaller, more focused modules?**
   _Cohesion score 0.02188091731537976 - nodes in this community are weakly interconnected._
-- **Why does `🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo)` connect `TO-DO-LIST.md` to `build_critics_press_kit.py`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
+- **Why does `🚀 Archivní plán `v0.3.0 Closed Beta` (hotovo)` connect `LIALO — Fujira Studios (`Closed Beta v0.3.0`)` to `build_critics_press_kit.py`?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **Should `relic_mesh_factory.gd` be split into smaller, more focused modules?**
   _Cohesion score 0.051418439716312055 - nodes in this community are weakly interconnected._
-- **Why does `LIALO v0.4.3 — Visual Style Bible & Art Direction Master` connect `suits/index.md` to `TO-DO-LIST.md`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
-- **Should `BattleTable3D` be split into smaller, more focused modules?**
-  _Cohesion score 0.06078316773816481 - nodes in this community are weakly interconnected._
+- **Why does `LIALO — Output & Review Standard` connect `Mandatory 5-Section Response Layout` to `LIALO_AI_STUDIO_TEAM_RELEASE_REPORT.md`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Should `blender_common.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.12436974789915967 - nodes in this community are weakly interconnected._

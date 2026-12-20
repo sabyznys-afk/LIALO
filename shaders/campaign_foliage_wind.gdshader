@@ -25,20 +25,24 @@ varying float v_inst_hue;
 void vertex() {
 	vec3 inst_origin = MODEL_MATRIX[3].xyz;
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Per-instance + spatial gust phase so trees/grass sway independently, never in unison
+	// Per-instance + spatial gust phase so trees/grass sway gently and independently
 	float inst_phase = inst_origin.x * 0.43 + inst_origin.z * 0.37;
 	float wave_phase = world_pos.x * gust_scale + world_pos.z * (gust_scale * 0.82);
-	float h_factor = clamp((VERTEX.y - anchor_y) / max(0.25, height_span), 0.0, 1.35);
-	h_factor = h_factor * h_factor;
+	float h_norm = clamp((VERTEX.y - anchor_y) / max(0.35, height_span), 0.0, 1.0);
+	// Cubic root lock guarantees trunks and plant bases stay firmly rooted with zero teleporting
+	float h_factor = h_norm * h_norm * h_norm;
 
 	float motion = 1.0 - clamp(reduced_motion, 0.0, 1.0);
 	float t = TIME * wind_speed + inst_phase + wave_phase;
-	float gust = (sin(t) * 0.62 + sin(t * 1.93 + VERTEX.x * 1.7 + VERTEX.z * 1.3) * 0.38) * motion;
-	float cross_sway = (cos(t * 0.83 + inst_phase * 0.7) * 0.68 + sin(t * 2.41 + wave_phase) * 0.32) * motion;
+	float gust = (sin(t) * 0.72 + sin(t * 1.47 + VERTEX.x * 1.1 + VERTEX.z * 0.9) * 0.28) * motion;
+	float cross_sway = (cos(t * 0.71 + inst_phase * 0.65) * 0.74 + sin(t * 1.63 + wave_phase) * 0.26) * motion;
 
-	VERTEX.x += gust * wind_strength * h_factor;
-	VERTEX.z += cross_sway * wind_strength * 0.68 * h_factor;
-	VERTEX.y -= abs(gust) * wind_strength * 0.12 * h_factor;
+	// Clamp maximum lateral displacement so plants never visually drift away from their root
+	float dx = clamp(gust * wind_strength * h_factor, -0.055, 0.055);
+	float dz = clamp(cross_sway * wind_strength * 0.62 * h_factor, -0.045, 0.045);
+	VERTEX.x += dx;
+	VERTEX.z += dz;
+	VERTEX.y -= abs(dx) * 0.08;
 
 	v_world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_local_pos = VERTEX;
