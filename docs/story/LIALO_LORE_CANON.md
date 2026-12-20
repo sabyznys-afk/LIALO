@@ -1,6 +1,6 @@
 # LIALO — Canonical Story Bible (`LIALO_LORE_CANON.md`)
 
-**Status:** AUTHORITATIVE SOURCE OF TRUTH (Phase 3 Canon Lock — 2026-12-20)  
+**Status:** AUTHORITATIVE SOURCE OF TRUTH (Phase 4 Canon Lock — 2026-12-20)  
 **Scope:** All opening comics, campaign intros, character bios, dialogue, tutorial copy, codex entries, UI tooltips, loading copy, and future chapters.
 
 ---
@@ -10,14 +10,14 @@
 - He already belongs to the prehistoric past — he knows Mammoth Steppe winters, carved bone-and-hide cards, flint fires, and tribal duels as his actual home world.
 - **He is NOT** from 2027, NOT from the present, NOT from the future, and NOT a modern time traveller stranded in history.
 
-## 2. No Pre-Existing Apocalypse
-- There was **NO apocalypse**, **NO destroyed future**, and **NO civilization-ending catastrophe** before the Time Machine was built.
-- History was ordinary, alive, and humming along before the machine was switched on.
+## 2. Normal Earth & No Pre-Existing Apocalypse or Anomaly
+- **Earth was completely normal.** There was **NO apocalypse**, **NO pre-existing global temporal anomaly**, **NO destroyed future**, and **NO civilization-ending catastrophe** before the Time Machine was built.
+- Humanity simply wondered if it could build a machine to mess with time — and then tried it.
 
-## 3. The Eccentric Observatory-Temple & Mechanical Time Machine
-- High on a jagged mountain peak stood an **eccentric, sculptural stone observatory-temple** — curved organic stone domes, terraced stairways, arched windows, and brass astronomical instruments (inspired by sculptural expressionist observatories, NOT a secret military bunker or sterile underground science lab).
-- Inside its domed stone chamber stood a **physical, hand-built mechanical Time Machine**: an octagonal carved stone plinth, riveted dark cast-iron frame, interlocking bronze clockwork gears, thick copper conduits, dual brass focusing lenses, a central glass capacitor-pendulum chamber, and a heavy brass lever.
-- It looks like one eccentric inventor's boldest creation — tangible, heavy, mechanical, and memorable (never floating sci-fi rings or holographic runes).
+## 3. The Eccentric Observatory-Temple & Tall Upright Time Machine Console
+- High on a mountain ridge stood an **eccentric stone observatory-temple** — curved stone dome, arched windows, terraced stairs (NOT a secret military bunker or sterile underground science lab).
+- Inside its chamber stood a **large, tall, room-scale (~2.5–3 m) upright mechanical chronometer console/cabinet** taller than its operator: sturdy stone plinth, riveted iron-and-brass casing, **one large circular clock-like time dial**, a few chunky physical toggle switches, two small glass indicator bulbs, a solid side flywheel, and a **heavy manual pull-lever** operated by a real person.
+- It must NEVER be shrunk down into a tiny tabletop box, NEVER float as a 3-ring sci-fi gyroscope, and NEVER look like an abstract portal sculpture.
 
 ## 4. The Temporal Glitches
 - When the inventors switched on the Time Machine, it **did not end the world**. Instead, it overloaded and sent **temporal glitches** — wandering sparks of bent time — rippling backward through history.
@@ -28,7 +28,7 @@
 - Mystery, humor, and eccentric historical encounters color the journey — but **card competition** is the beating heart that connects every campaign.
 
 ## 6. Relationship Between the Three Demo Campaigns
-1. **Prehistoric Ukraine (~15,000 BC):** The protagonist's actual homeland along the frozen Desna River & Mezin bone-shelters. After a temporal glitch changes him, he takes up the first carved bone deck and beats the **Steppe Scout**, **Young Spear-Bearer**, and **Elder Bone-Carver** to prove his hand.
+1. **Prehistoric Ukraine (~15,000 BC):** The protagonist's actual homeland across 5 connected biomes (Desna Valley → Timber Ford River Crossing → Cracked Tusk Highlands → Birchwood Forest Edge → Mezin Woodland Clearing), facing **5 distinct prehistoric rivals** culminating in the **Elder Bone-Carver**.
 2. **Ancient Egypt (~1250 BC):** Drawn southward where another temporal glitch shimmered above the Nile, he plays beneath sandstone temples and Alexandria's lamps against scribes, oracles, and **Pharaoh Ramesses II**.
 3. **Imperial Rome (~44 BC):** Following the next strange spark along Mediterranean shores and Via Appia stone roads, he challenges harbors, villas, arenas, and **Julius Caesar** inside the marble Curia Alba.
 

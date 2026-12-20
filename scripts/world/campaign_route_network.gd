@@ -287,7 +287,7 @@ static func evaluate_network(prof: Dictionary, selected_era_id: String = "") -> 
 
 	var destinations: Dictionary = {}
 	for eid in era_ids:
-		var unlocked := LialoCatalog.is_era_unlocked(prof, eid)
+		var unlocked := LialoCatalog.is_demo_era_unlocked(prof, eid) if (eid in LialoCatalog.DEMO_CAMPAIGN_ORDER) else LialoCatalog.is_era_unlocked(prof, eid)
 		var completed := bool(ec.get(eid, false))
 		var is_visited := (eid in visited) or completed or (CampaignEncounterAtlas.get_era_completion_count(prof, eid) > 0)
 		var is_selected := (eid == selected_era_id)
@@ -316,7 +316,7 @@ static func evaluate_network(prof: Dictionary, selected_era_id: String = "") -> 
 		var rid := String(sp["id"])
 		var from_id := String(sp["from"])
 		var to_id := String(sp["to"])
-		var to_unlocked := LialoCatalog.is_era_unlocked(prof, to_id)
+		var to_unlocked := LialoCatalog.is_demo_era_unlocked(prof, to_id) if (to_id in LialoCatalog.DEMO_CAMPAIGN_ORDER) else LialoCatalog.is_era_unlocked(prof, to_id)
 		var from_done := bool(ec.get(from_id, false))
 		var to_done := bool(ec.get(to_id, false))
 		var r_state := RouteState.LOCKED

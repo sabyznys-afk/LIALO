@@ -654,18 +654,18 @@ static func _place_roman_settlements_and_monuments(
 	var tiber_br_z := 2.0
 	var tiber_br_x := tiber_center_x(tiber_br_z)
 	var curated := [
-		# Primary Highway (8 distinct landmarks along the grounded Via Appia)
+		# Primary Highway (7 distinct land landmarks oriented toward Via Appia / civic plazas / harbor;
+		# the Tiber river crossing itself is rendered by RegionalRiverBridgeBuilder's CompletedBridge — no duplicate floating kit!)
 		{"kit": "rome_harbor_port", "pos": Vector2(-34.2, 2.2), "rot": 1.57, "sc": 1.24},
-		{"kit": "rome_insulae_market", "pos": Vector2(-27.8, 5.2), "rot": 0.0, "sc": 1.08},
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6, 5.4), "rot": 0.0, "sc": 1.14},
-		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2, 8.8), "rot": 0.0, "sc": 1.32},
-		{"kit": "rome_stone_bridge", "pos": Vector2(tiber_br_x, tiber_br_z), "rot": 0.56, "sc": 1.26, "on_water": true},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(11.6, -2.0), "rot": 0.0, "sc": 1.18},
-		{"kit": "rome_castrum_fort", "pos": Vector2(21.4, -13.2), "rot": 0.0, "sc": 1.18},
-		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6, 1.8), "rot": 1.57, "sc": 1.30},
-		# Optional Side-Branch Stations (2 distinct secondary landmarks off main spurs)
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-16.2, -7.8), "rot": 0.0, "sc": 1.14},
-		{"kit": "rome_thermae_baths", "pos": Vector2(12.2, 8.4), "rot": 0.0, "sc": 1.14},
+		{"kit": "rome_insulae_market", "pos": Vector2(-27.8, 5.2), "rot": 2.85, "sc": 1.08},
+		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6, 5.4), "rot": 3.10, "sc": 1.14},
+		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2, 8.8), "rot": 2.60, "sc": 1.32},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(11.6, -2.0), "rot": -0.35, "sc": 1.18},
+		{"kit": "rome_castrum_fort", "pos": Vector2(21.4, -13.2), "rot": -0.62, "sc": 1.18},
+		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6, 1.8), "rot": -1.57, "sc": 1.30},
+		# Optional Side-Branch Stations (2 distinct secondary landmarks oriented toward main road spurs)
+		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-16.2, -7.8), "rot": 0.12, "sc": 1.14},
+		{"kit": "rome_thermae_baths", "pos": Vector2(12.2, 8.4), "rot": 2.35, "sc": 1.14},
 	]
 
 	for item in curated:

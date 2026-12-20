@@ -25,9 +25,10 @@ static func populate_for_era(
 
 	match era_id:
 		"pravek_ua":
-			_spawn_soaring_birds(root, actors, rng, 5, Color(0.24, 0.21, 0.18), Vector2(0.0, 0.0), 11.5, 4.6, 0.16)
-			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, 3, Color(0.46, 0.36, 0.26), 1.0, [
-				Vector2(-10.5, -5.8), Vector2(7.8, 5.4), Vector2(13.2, -5.2)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", 4, Vector2(-18.0, -4.0), 20.0, 5.8, 0.13, 1.15)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", 4, Vector2(22.0, 2.0), 16.0, 4.2, 0.19, 1.05)
+			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, 4, Color(0.46, 0.36, 0.26), 1.0, [
+				Vector2(-32.0, -10.5), Vector2(-12.5, 9.5), Vector2(10.0, -8.8), Vector2(31.0, 8.2)
 			])
 		"antika":
 			_spawn_soaring_birds(root, actors, rng, 5, Color(0.92, 0.90, 0.84), Vector2(2.0, -2.0), 18.0, 7.2, 0.13)
@@ -86,6 +87,67 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 			var head_h := a.get("head") as Node3D
 			if is_instance_valid(head_h):
 				head_h.rotation.x = 0.0 if reduced else sin(t * 0.55 + phase_h) * 0.22
+
+
+static func _load_bird_scene(glb_path: String) -> PackedScene:
+	if ResourceLoader.exists(glb_path):
+		return load(glb_path) as PackedScene
+	return null
+
+
+static func _spawn_glb_birds(
+	root: Node3D,
+	actors: Array[Dictionary],
+	rng: RandomNumberGenerator,
+	glb_path: String,
+	count: int,
+	center: Vector2,
+	radius: float,
+	base_y: float,
+	speed: float,
+	base_scale: float
+) -> void:
+	var packed := _load_bird_scene(glb_path)
+	if packed == null:
+		_spawn_soaring_birds(root, actors, rng, count, Color(0.24, 0.21, 0.18), center, radius, base_y, speed)
+		return
+	var base_tag := glb_path.get_file().get_basename()
+	for i in range(count):
+		var bird := Node3D.new()
+		bird.name = "AmbientBird_%s_%d" % [base_tag, i]
+		var inst := packed.instantiate() as Node3D
+		if inst == null:
+			bird.queue_free()
+			continue
+		# Blender +Y exports to Godot -Z; rotate PI so beak points along +Z matching atan2(dx, dz)!
+		inst.rotation.y = PI
+		bird.add_child(inst)
+		var lw := inst.find_child("WingL", true, false) as Node3D
+		var rw := inst.find_child("WingR", true, false) as Node3D
+		_disable_bird_shadows(inst)
+		var sc := base_scale * rng.randf_range(0.88, 1.24)
+		bird.scale = Vector3.ONE * sc
+		root.add_child(bird)
+		actors.append({
+			"kind": "bird",
+			"node": bird,
+			"wing_l": lw,
+			"wing_r": rw,
+			"center": center + Vector2(rng.randf_range(-4.5, 4.5), rng.randf_range(-3.5, 3.5)),
+			"rx": radius * rng.randf_range(0.75, 1.25),
+			"rz": radius * rng.randf_range(0.60, 1.05),
+			"speed": speed * rng.randf_range(0.82, 1.18) * (1.0 if i % 2 == 0 else -1.0),
+			"phase": rng.randf() * TAU,
+			"base_y": base_y + rng.randf_range(-0.6, 1.8),
+			"flap_spd": rng.randf_range(3.8, 6.2),
+		})
+
+
+static func _disable_bird_shadows(n: Node) -> void:
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in n.get_children():
+		_disable_bird_shadows(ch)
 
 
 static func _spawn_soaring_birds(

@@ -24,13 +24,17 @@ func _init() -> void:
 
 	# 1-2. Real Atlas API returns Prehistory encounters
 	var prv_encs := Atlas.get_era_encounters("pravek_ua")
-	_check(prv_encs.size() == 3, "1. get_era_encounters('pravek_ua') returns 3 encounters")
+	_check(prv_encs.size() == 5, "1. get_era_encounters('pravek_ua') returns 5 encounters")
 	var e0 := Atlas.get_encounter("pravek_ua", 0)
 	var e1 := Atlas.get_encounter("pravek_ua", 1)
 	var e2 := Atlas.get_encounter("pravek_ua", 2)
+	var e3 := Atlas.get_encounter("pravek_ua", 3)
+	var e4 := Atlas.get_encounter("pravek_ua", 4)
 	_check(str(e0.get("id", "")) == "PRV_01_STEPPE_THRESHOLD", "2a. get_encounter('pravek_ua', 0) returns PRV_01_STEPPE_THRESHOLD")
-	_check(str(e1.get("id", "")) == "PRV_02_IVORY_TRIAL", "2b. get_encounter('pravek_ua', 1) returns PRV_02_IVORY_TRIAL")
-	_check(str(e2.get("id", "")) == "PRV_03_ELDER_BOSS" and bool(e2.get("is_boss", false)), "2c. get_encounter('pravek_ua', 2) returns PRV_03_ELDER_BOSS")
+	_check(str(e1.get("id", "")) == "PRV_02_RIVER_CROSSING", "2b. get_encounter('pravek_ua', 1) returns PRV_02_RIVER_CROSSING")
+	_check(str(e2.get("id", "")) == "PRV_03_IVORY_TRIAL", "2c. get_encounter('pravek_ua', 2) returns PRV_03_IVORY_TRIAL")
+	_check(str(e3.get("id", "")) == "PRV_04_FOREST_EDGE", "2d. get_encounter('pravek_ua', 3) returns PRV_04_FOREST_EDGE")
+	_check(str(e4.get("id", "")) == "PRV_05_ELDER_BOSS" and bool(e4.get("is_boss", false)), "2e. get_encounter('pravek_ua', 4) returns PRV_05_ELDER_BOSS")
 
 	# 3-6. Legacy Egypt & Rome preserved + sequential demo unlock checks
 	_check(Atlas.get_era_encounters("antika").size() == 10, "3a. Egypt still has 10 encounters")

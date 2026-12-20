@@ -58,7 +58,7 @@ func _run() -> void:
 
 	var panels: Array = data.get("panels", [])
 	_check(panels.size() == 8, "COMIC_GLOBAL_OPENING has 8 panels")
-	var expected_fx := ["none", "horizon_ripple", "none", "lens_sparks", "dome_arc_pulse", "artwork_comets", "none", "none"]
+	var expected_fx := ["none", "none", "none", "lens_sparks", "dome_arc_pulse", "artwork_comets", "none", "none"]
 	for i in range(panels.size()):
 		var p: Dictionary = panels[i]
 		_check(float(p.get("dur", 0.0)) >= 5.7, "panel %d explicit dur >= 5.7s (got %.2f)" % [i + 1, float(p.get("dur", 0.0))])

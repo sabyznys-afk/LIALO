@@ -1987,10 +1987,20 @@ func _reveal_next_panel() -> void:
 
 	if is_instance_valid(_vo_player):
 		_vo_player.stop()
-		var vo_path := "res://assets/audio/vo/%s_p%d_%s.ogg" % [_scene_id, _panel_idx + 1, _lang]
-		if not ResourceLoader.exists(vo_path):
-			vo_path = "res://assets/audio/vo/%s_p%d_en.ogg" % [_scene_id, _panel_idx + 1]
-		if not _is_headless and ResourceLoader.exists(vo_path):
+		if AudioServer.get_bus_index("VO") >= 0:
+			_vo_player.bus = "VO"
+		var vo_candidates: Array[String] = []
+		if _scene_id == "COMIC_GLOBAL_OPENING":
+			for ext in ["mp3", "ogg", "wav"]:
+				vo_candidates.append("res://assets/audio/voice/comic_global_opening/p%02d_narration.%s" % [_panel_idx + 1, ext])
+		vo_candidates.append("res://assets/audio/vo/%s_p%d_%s.ogg" % [_scene_id, _panel_idx + 1, _lang])
+		vo_candidates.append("res://assets/audio/vo/%s_p%d_en.ogg" % [_scene_id, _panel_idx + 1])
+		var vo_path := ""
+		for vc in vo_candidates:
+			if ResourceLoader.exists(vc) or FileAccess.file_exists(vc):
+				vo_path = vc
+				break
+		if not _is_headless and vo_path != "":
 			var vo_stream := load(vo_path) as AudioStream
 			if vo_stream != null:
 				_vo_player.stream = vo_stream
@@ -2000,13 +2010,16 @@ func _reveal_next_panel() -> void:
 	if not _is_headless:
 		if sfx_k != "":
 			sfx_requested.emit(sfx_k)
-		var stamp_u := str(pdata.get("stamp", "")).to_upper()
-		if "CRACK" in stamp_u or "SHATTER" in stamp_u or "BREAK" in stamp_u:
-			sfx_requested.emit("comic_seal_crack")
-		elif "SHING" in stamp_u or "CLINK" in stamp_u or "CLANG" in stamp_u:
-			sfx_requested.emit("comic_shing")
-		elif "SLAM" in stamp_u or "THUD" in stamp_u or "DEAL" in stamp_u:
-			sfx_requested.emit("comic_wooden_slam")
+		# Phase 4: Only emit stamp-based legacy SFX on non-fullscreen comic pages; fullscreen cinema
+		# uses strictly explicit panel sfx + narration + BGM so zero stray sword/shing sounds play.
+		if not _is_fullscreen_cinema:
+			var stamp_u := str(pdata.get("stamp", "")).to_upper()
+			if "CRACK" in stamp_u or "SHATTER" in stamp_u or "BREAK" in stamp_u:
+				sfx_requested.emit("comic_seal_crack")
+			elif "SHING" in stamp_u or "CLINK" in stamp_u or "CLANG" in stamp_u:
+				sfx_requested.emit("comic_shing")
+			elif "SLAM" in stamp_u or "THUD" in stamp_u or "DEAL" in stamp_u:
+				sfx_requested.emit("comic_wooden_slam")
 
 	if _should_center_solo_panel():
 		pass
@@ -2040,7 +2053,7 @@ func _reveal_next_panel() -> void:
 			start_off = Vector2(-220.0, 0.0)
 			start_sc = Vector2(0.96, 0.96)
 			start_rot = -2.2
-			if not _is_headless:
+			if not _is_headless and not _is_fullscreen_cinema:
 				sfx_requested.emit("comic_ink_brush")
 		"slash_right":
 			start_off = Vector2(240.0, -28.0)
@@ -2048,25 +2061,25 @@ func _reveal_next_panel() -> void:
 			start_rot = 3.2
 			_slash_fx_timer = 0.30
 			_slash_rect = base_r
-			if not _is_headless:
+			if not _is_headless and not _is_fullscreen_cinema:
 				sfx_requested.emit("comic_whoosh")
 		"drop_top":
 			start_off = Vector2(0.0, -170.0)
 			start_sc = Vector2(0.96, 0.96)
 			start_rot = 0.0
-			if not _is_headless:
+			if not _is_headless and not _is_fullscreen_cinema:
 				sfx_requested.emit("comic_ink_brush")
 		"rise_bottom":
 			start_off = Vector2(0.0, 175.0)
 			start_sc = Vector2(0.95, 0.95)
 			start_rot = 0.0
-			if not _is_headless:
+			if not _is_headless and not _is_fullscreen_cinema:
 				sfx_requested.emit("comic_ink_brush")
 		"zoom_punch":
 			start_off = Vector2.ZERO
 			start_sc = Vector2(0.68, 0.68)
 			start_rot = end_tilt * 2.5
-			if not _is_headless:
+			if not _is_headless and not _is_fullscreen_cinema:
 				sfx_requested.emit("comic_wooden_slam")
 
 	card.pivot_offset = base_r.size * 0.5

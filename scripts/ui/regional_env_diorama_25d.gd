@@ -22,6 +22,10 @@ const WORLD_W := 44.0
 const WORLD_D := 28.0
 const TERRAIN_W := 114.0
 const TERRAIN_D := 78.0
+const PRAVEK_WORLD_W := 100.0
+const PRAVEK_WORLD_D := 66.0
+const PRAVEK_TERRAIN_W := 172.0
+const PRAVEK_TERRAIN_D := 118.0
 const MIN_LANDMARK_SEP := 4.8
 
 const MIN_ZOOM := 0.68
@@ -101,7 +105,7 @@ const ERA_TERRAIN_PALETTES := {
 		"sun": Color(1.0, 0.94, 0.82),
 		"sun_energy": 1.10,
 		"ambient_energy": 0.58,
-		"water_bed": Color(0.14, 0.24, 0.26),
+		"water_bed": Color(0.30, 0.27, 0.19),
 		"low": Color(0.46, 0.50, 0.24),
 		"mid": Color(0.54, 0.50, 0.26),
 		"high": Color(0.48, 0.44, 0.34),
@@ -217,6 +221,7 @@ var _cam_pan: Vector2 = Vector2.ZERO
 var _cam_pan_target: Vector2 = Vector2.ZERO
 var _cam_zoom: float = DEFAULT_ZOOM
 var _cam_zoom_target: float = DEFAULT_ZOOM
+var _cam_synced_frame: int = -1
 var _pravek_bridge_pos: Vector3 = Vector3(-999.0, 0.0, -999.0)
 var _pravek_pad_pts: Array[Vector2] = []
 
@@ -471,6 +476,13 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 			mat.albedo_color = Color(0.86, 0.72, 0.52)
 			mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
 			mat.roughness = 0.88
+		elif era_id == "pravek_ua":
+			mat.albedo_texture = Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_albedo.png")
+			mat.normal_enabled = true
+			mat.normal_texture = Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_normal.png")
+			mat.albedo_color = Color(0.86, 0.84, 0.78)
+			mat.uv1_scale = Vector3(2.4, 2.4, 2.4)
+			mat.roughness = 0.94
 		else:
 			mat.albedo_texture = Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png")
 			mat.normal_enabled = true
@@ -667,18 +679,24 @@ func _is_expanded_world(era_id: String = _active_era) -> bool:
 func _world_w(era_id: String = _active_era) -> float:
 	if era_id == "rim":
 		return RomeCampaignWorldBuilder.WORLD_W
+	if era_id == "pravek_ua":
+		return PRAVEK_WORLD_W
 	return EgyptCampaignWorldBuilder.WORLD_W if era_id == "antika" else WORLD_W
 
 
 func _world_d(era_id: String = _active_era) -> float:
 	if era_id == "rim":
 		return RomeCampaignWorldBuilder.WORLD_D
+	if era_id == "pravek_ua":
+		return PRAVEK_WORLD_D
 	return EgyptCampaignWorldBuilder.WORLD_D if era_id == "antika" else WORLD_D
 
 
 func _min_zoom(era_id: String = _active_era) -> float:
 	if era_id == "antika":
 		return 0.14
+	if era_id == "pravek_ua":
+		return 0.36
 	return 0.34 if _is_expanded_world(era_id) else MIN_ZOOM
 
 
@@ -687,12 +705,16 @@ func _max_zoom(era_id: String = _active_era) -> float:
 		return 1.05
 	if era_id == "rim":
 		return 1.15
+	if era_id == "pravek_ua":
+		return 1.24
 	return MAX_ZOOM
 
 
 func _default_zoom(era_id: String = _active_era) -> float:
 	if era_id == "antika":
 		return 0.22
+	if era_id == "pravek_ua":
+		return 0.56
 	return 0.56 if _is_expanded_world(era_id) else DEFAULT_ZOOM
 
 
@@ -709,7 +731,7 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		_env.tonemap_white = 6.0
 		if era_id == "pravek_ua":
 			_env.fog_light_color = Color(0.70, 0.66, 0.56)
-			_env.fog_density = 0.0052
+			_env.fog_density = 0.0028
 			_env.ambient_light_energy = 0.42
 			_env.tonemap_exposure = 0.96
 		elif era_id == "antika":
@@ -744,8 +766,8 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		else:
 			_sun.light_energy = float(pal["sun_energy"])
 			_sun.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
-		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if _is_expanded_world(era_id) else DirectionalLight3D.SHADOW_ORTHOGONAL
-		_sun.directional_shadow_max_distance = 240.0 if era_id == "antika" else (145.0 if _is_expanded_world(era_id) else 72.0)
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if (_is_expanded_world(era_id) or era_id == "pravek_ua") else DirectionalLight3D.SHADOW_ORTHOGONAL
+		_sun.directional_shadow_max_distance = 240.0 if era_id == "antika" else (165.0 if era_id == "pravek_ua" else (145.0 if _is_expanded_world(era_id) else 72.0))
 
 
 func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
@@ -897,7 +919,7 @@ func get_landmark_projection(enc_idx: int) -> Dictionary:
 		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
 	_apply_camera_transform()
 	var wpos: Vector3 = _landmark_entries[enc_idx]["world_pos"]
-	var target_w := wpos + Vector3(0.0, 0.55, 0.0)
+	var target_w := wpos + Vector3(0.0, 0.14, 0.0)
 	if _cam.is_position_behind(target_w):
 		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
 	var vp_sz := Vector2(_viewport.size)
@@ -948,13 +970,14 @@ func update_landmark_visuals(hovered_idx: int, selected_idx: int, states: Array)
 
 func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 	var is_expanded := _is_expanded_world(era_id)
+	var is_pravek := (era_id == "pravek_ua")
 	var ww := _world_w(era_id)
 	var wd := _world_d(era_id)
-	var spread_x := (ww - 10.0) if is_expanded else 35.0
-	var spread_z := (wd - 10.0) if is_expanded else 20.5
-	var min_sep := 19.5 if era_id == "antika" else (7.6 if is_expanded else MIN_LANDMARK_SEP)
-	var clamp_x := (ww * 0.45) if is_expanded else 17.2
-	var clamp_z := (wd * 0.43) if is_expanded else 10.0
+	var spread_x := (PRAVEK_WORLD_W - 14.0) if is_pravek else ((ww - 10.0) if is_expanded else 35.0)
+	var spread_z := (PRAVEK_WORLD_D - 14.0) if is_pravek else ((wd - 10.0) if is_expanded else 20.5)
+	var min_sep := 19.5 if era_id == "antika" else (12.5 if is_pravek else (7.6 if is_expanded else MIN_LANDMARK_SEP))
+	var clamp_x := (PRAVEK_WORLD_W * 0.44) if is_pravek else ((ww * 0.45) if is_expanded else 17.2)
+	var clamp_z := (PRAVEK_WORLD_D * 0.42) if is_pravek else ((wd * 0.43) if is_expanded else 10.0)
 	var pts2d: Array[Vector2] = []
 	for i in range(encounters.size()):
 		var st: Dictionary = encounters[i]
@@ -987,7 +1010,7 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 
 func _river_center_x(era_id: String, z: float) -> float:
 	if era_id == "pravek_ua":
-		return -2.2 + sin(z * 0.21 - 0.3) * 3.4
+		return -21.0 + sin(z * 0.095 - 0.3) * 4.2
 	if era_id == "stredovek":
 		return 1.6 + sin(z * 0.24 + 0.4) * 2.2
 	if era_id == "antika":
@@ -1008,18 +1031,27 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 	h += rim_ridge
 
 	if era_id == "pravek_ua":
+		var p_edge_d := maxf(absf(x) / (PRAVEK_WORLD_W * 0.52), absf(z) / (PRAVEK_WORLD_D * 0.52))
+		var ph := 0.26 + 0.14 * sin(x * 0.11) * cos(z * 0.13) + 0.09 * cos(x * 0.24 - z * 0.20)
+		ph += smoothstep(0.76, 1.32, p_edge_d) * (3.6 + 1.15 * absf(sin(x * 0.16 + z * 0.14)))
+		# 5 smooth West -> East topographic biomes:
+		# 1) West Steppe Valley (x < -24)  2) Desna River Basin (-24..-10)
+		# 3) Rolling Limestone Highlands (-10..+14)  4) Birch-Pine Forest Edge (+14..+30)
+		# 5) Eastern Woodland Clearing & Mezin Hearth (x > +30)
+		var highland_bump := smoothstep(-10.0, 2.0, x) * (1.0 - smoothstep(10.0, 24.0, x)) * 0.72
+		var east_shelf := smoothstep(20.0, 42.0, x) * 0.48
+		ph += highland_bump + east_shelf
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
-		if rdist < 2.2:
-			h -= (1.0 - smoothstep(0.55, 2.2, rdist)) * 0.56
-		h += 0.38 * smoothstep(8.0, 21.0, absf(x)) + 0.32 * smoothstep(7.0, 14.0, absf(z))
-		h += 0.14 * sin(x * 0.26 + 0.4) * cos(z * 0.24 - 0.2)
-		h = maxf(-0.28, h)
+		if rdist < 3.2:
+			ph -= (1.0 - smoothstep(0.95, 3.2, rdist)) * 0.68
+		ph = maxf(-0.30, ph)
 		for pp in _pravek_pad_pts:
 			var pd := Vector2(x - pp.x, z - pp.y).length()
-			if pd < 2.6:
-				var pw := 1.0 - smoothstep(1.2, 2.6, pd)
-				h = lerpf(h, 0.24, pw)
+			if pd < 4.2:
+				var pw := 1.0 - smoothstep(1.8, 4.2, pd)
+				ph = lerpf(ph, maxf(0.28, ph * 0.65), pw)
+		return ph
 	elif era_id == "stredovek":
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
@@ -1068,25 +1100,35 @@ func _sample_biome_color(era_id: String, x: float, z: float, y: float) -> Color:
 	elif era_id == "stredovek":
 		var rdist := absf(x - _river_center_x("stredovek", z))
 		fertile = clampf(1.0 - smoothstep(1.2, 7.5, rdist), 0.0, 1.0) * 0.82
+	elif era_id == "pravek_ua":
+		var rdist := absf(x - _river_center_x("pravek_ua", z))
+		var valley_lush := clampf(1.0 - smoothstep(2.0, 16.0, rdist), 0.0, 1.0) * 0.72
+		var east_woodland := smoothstep(16.0, 38.0, x) * 0.62
+		fertile = maxf(valley_lush, east_woodland)
+		highland = maxf(highland, smoothstep(-8.0, 6.0, x) * (1.0 - smoothstep(12.0, 26.0, x)) * 0.78)
+		ao = clampf(ao - smoothstep(18.0, 42.0, x) * 0.08, 0.74, 1.08)
 	return Color(fertile, highland, ao, 1.0)
 
 
 func _build_relief_terrain(era_id: String) -> void:
-	var cols := 116
-	var rows := 78
+	var is_pravek := (era_id == "pravek_ua")
+	var cols := 96 if is_pravek else 116
+	var rows := 64 if is_pravek else 78
+	var tw := PRAVEK_TERRAIN_W if is_pravek else TERRAIN_W
+	var td := PRAVEK_TERRAIN_D if is_pravek else TERRAIN_D
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for r in range(rows):
 		var v0 := float(r) / float(rows)
 		var v1 := float(r + 1) / float(rows)
-		var z0 := (v0 - 0.5) * TERRAIN_D
-		var z1 := (v1 - 0.5) * TERRAIN_D
+		var z0 := (v0 - 0.5) * td
+		var z1 := (v1 - 0.5) * td
 		for c in range(cols):
 			var u0 := float(c) / float(cols)
 			var u1 := float(c + 1) / float(cols)
-			var x0 := (u0 - 0.5) * TERRAIN_W
-			var x1 := (u1 - 0.5) * TERRAIN_W
+			var x0 := (u0 - 0.5) * tw
+			var x1 := (u1 - 0.5) * tw
 
 			var y00 := _sample_terrain_h(era_id, x0, z0)
 			var y10 := _sample_terrain_h(era_id, x1, z0)
@@ -1136,10 +1178,10 @@ func _build_relief_terrain(era_id: String) -> void:
 		var k_soil := CampaignAssetRegistry.get_ground_texture("pravek_ua", "secondary")
 		tmat.set_shader_parameter("tex_low", k_steppe if k_steppe != null else Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_albedo.png"))
 		tmat.set_shader_parameter("tex_mid", k_soil if k_soil != null else Toon.tex("res://assets/map/outer_grass.png"))
-		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png"))
+		tmat.set_shader_parameter("tex_slope", Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_albedo.png"))
 		tmat.set_shader_parameter("norm_low", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
 		tmat.set_shader_parameter("norm_mid", Toon.tex("res://assets/textures/regional_env/rome_tuscan_grass_normal.png"))
-		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png"))
+		tmat.set_shader_parameter("norm_slope", Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_normal.png"))
 	else:
 		var k_main := CampaignAssetRegistry.get_ground_texture(era_id, "main")
 		tmat.set_shader_parameter("tex_low", k_main if k_main != null else Toon.tex("res://assets/map/map_ground.png"))
@@ -1166,10 +1208,15 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = era_id.hash() + 77
 	var ring_spots: Array[Vector2] = []
+	var is_pravek := (era_id == "pravek_ua")
+	var rx_min := (PRAVEK_WORLD_W * 0.52) if is_pravek else 24.0
+	var rx_max := (PRAVEK_WORLD_W * 0.64) if is_pravek else 34.0
+	var rz_min := (PRAVEK_WORLD_D * 0.52) if is_pravek else 16.0
+	var rz_max := (PRAVEK_WORLD_D * 0.66) if is_pravek else 23.0
 	for i in range(20):
 		var a := float(i) * TAU / 20.0 + rng.randf_range(-0.08, 0.08)
-		var rx := cos(a) * rng.randf_range(24.0, 34.0)
-		var rz := sin(a) * rng.randf_range(16.0, 23.0)
+		var rx := cos(a) * rng.randf_range(rx_min, rx_max)
+		var rz := sin(a) * rng.randf_range(rz_min, rz_max)
 		if era_id == "rim" and rx < -13.0:
 			continue
 		if era_id == "prohibicia" and rx > 14.0 and rz > 2.0:
@@ -1237,7 +1284,7 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half_w := 0.28
+	var half_w := 0.58 if era_id == "pravek_ua" else 0.28
 	var bridge_cooldown := 0
 
 	for i in range(road_samples.size() - 1):
@@ -1329,7 +1376,7 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float) -> void:
 
 func _build_prehistoric_waterfall() -> void:
 	## Natural rocky cliff headwall & animated cascading waterfall feeding the Desna River origin.
-	var wz := -TERRAIN_D * 0.34
+	var wz := -PRAVEK_TERRAIN_D * 0.36
 	var wx := _river_center_x("pravek_ua", wz)
 	var wf_root := Node3D.new()
 	wf_root.name = "PrehistoricRiverWaterfall"
@@ -1337,8 +1384,10 @@ func _build_prehistoric_waterfall() -> void:
 	_static_env.add_child(wf_root)
 
 	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
-	rock_mat.albedo_color = Color(0.46, 0.43, 0.39)
+	rock_mat.albedo_texture = Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_albedo.png")
+	rock_mat.normal_enabled = true
+	rock_mat.normal_texture = Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_normal.png")
+	rock_mat.albedo_color = Color(0.84, 0.80, 0.74)
 	rock_mat.roughness = 0.93
 	rock_mat.metallic = 0.0
 
@@ -1417,10 +1466,11 @@ func _build_prehistoric_waterfall() -> void:
 func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 64
-	var z_min := -TERRAIN_D * 0.48
-	var z_max := TERRAIN_D * 0.48
-	var hw := 1.45
+	var segs := 80 if era_id == "pravek_ua" else 64
+	var td_r := PRAVEK_TERRAIN_D if era_id == "pravek_ua" else TERRAIN_D
+	var z_min := -td_r * 0.48
+	var z_max := td_r * 0.48
+	var hw := 1.95 if era_id == "pravek_ua" else 1.45
 	var arc_y := 0.0
 	var u_steps := [-1.0, -0.5, 0.0, 0.5, 1.0]
 	for i in range(segs):
@@ -1485,23 +1535,23 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 		"pravek_ua", _wind_root, _static_env, pts,
 		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
 		func(z: float) -> float: return _river_center_x("pravek_ua", z),
-		Rect2(-20.5, -12.8, 41.0, 25.6),
+		Rect2(-46.0, -30.0, 92.0, 60.0),
 		{
 			"seed": 15000,
 			"woodland_border": true,
-			"river_clearance": 2.45,
-			"landmark_clearance": 2.65,
+			"river_clearance": 3.25,
+			"landmark_clearance": 3.2,
 			"bridge_clear_pt": _pravek_bridge_pos,
-			"bridge_clear_radius": 3.85,
-			"trees_per_species": 30,
-			"rocks_per_type": 12,
-			"veg_per_type": 34,
-			"grass_density_count": 240,
+			"bridge_clear_radius": 4.85,
+			"trees_per_species": 46,
+			"rocks_per_type": 20,
+			"veg_per_type": 52,
+			"grass_density_count": 340,
 			"spawn_buildings": true,
-			"tree_scale": Vector2(0.58, 0.94),
-			"rock_scale": Vector2(0.45, 0.92),
-			"veg_scale": Vector2(0.66, 1.12),
-			"bldg_scale": Vector2(0.72, 0.94),
+			"tree_scale": Vector2(0.75, 1.15),
+			"rock_scale": Vector2(0.65, 1.20),
+			"veg_scale": Vector2(0.72, 1.16),
+			"bldg_scale": Vector2(0.84, 1.08),
 		}
 	)
 	for wm in _last_biome_metrics.get("wind_mats", []):
@@ -1815,9 +1865,11 @@ func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
 	_era_root.add_child(mmi)
 
 
-func _process(delta: float) -> void:
-	if not visible or _suspended:
+func sync_camera_now(delta: float) -> void:
+	var frame := Engine.get_process_frames()
+	if _cam_synced_frame == frame:
 		return
+	_cam_synced_frame = frame
 	if UiMotion.is_reduced_motion():
 		_cam_pan = _cam_pan_target
 		_cam_zoom = _cam_zoom_target
@@ -1826,6 +1878,12 @@ func _process(delta: float) -> void:
 		_cam_pan = _cam_pan.lerp(_cam_pan_target, k)
 		_cam_zoom = lerpf(_cam_zoom, _cam_zoom_target, k)
 	_apply_camera_transform()
+
+
+func _process(delta: float) -> void:
+	if not visible or _suspended:
+		return
+	sync_camera_now(delta)
 
 	if is_instance_valid(_focus_light):
 		_focus_light.position = _focus_light.position.lerp(_focus_light_target, clampf(delta * 8.0, 0.0, 1.0))

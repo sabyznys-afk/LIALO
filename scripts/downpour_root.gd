@@ -7,6 +7,8 @@ extends Node
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const BuildIdentity := preload("res://scripts/core/build_identity.gd")
+const SuitIdentityRegistry := preload("res://scripts/core/suit_identity_registry.gd")
 const GraphicsQuality := preload("res://scripts/core/graphics_quality.gd")
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
@@ -1346,6 +1348,10 @@ func _ready() -> void:
 
 	_setup_audio_engine()
 	SaveStore.migrate_legacy_user_dir("LIALO — Fujara Studios")
+	var _dev_unlock_on := Catalog.is_dev_unlock_all_campaigns_enabled()
+	var _dev_unlock_src := Catalog.get_dev_unlock_source()
+	print(BuildIdentity.format_banner(_dev_unlock_on))
+	print("[LIALO DEV_UNLOCK] active=%s source=%s" % [str(_dev_unlock_on), _dev_unlock_src])
 	game_options = Catalog.load_options()
 	if not game_options.has("graphics_preset"):
 		var auto_eff := GraphicsQuality.apply_preset(get_viewport(), game_options, "auto")
@@ -1399,6 +1405,7 @@ func _ready() -> void:
 	_build_splash_screen()
 	_build_main_menu()
 	_build_3d_hud()
+	_mount_dev_build_badge()
 
 	# Lazy instantiation in v0.4.2 + v0.5.0 perf recovery:
 	# world_3d_root, regional_map_25d, pirate_ocean_map_3d, and battle_3d are constructed on first demand.
@@ -3252,6 +3259,31 @@ func _build_splash_screen() -> void:
 # ============================================================================
 # 2. HLAVNÉ MENU "LIALO" (Čierne pozadie + Vylepšená Solitaire Kartová Animácia)
 # ============================================================================
+func _mount_dev_build_badge() -> void:
+	var show_badge := OS.has_feature("editor") or Catalog.is_dev_unlock_all_campaigns_enabled() or ("--show-build-id" in OS.get_cmdline_args()) or ("--show-build-id" in OS.get_cmdline_user_args())
+	if not show_badge or not is_instance_valid(ui_layer):
+		return
+	var lbl := Label.new()
+	lbl.name = "DevBuildIdentityBadge"
+	lbl.text = BuildIdentity.format_banner(Catalog.is_dev_unlock_all_campaigns_enabled())
+	lbl.anchor_left = 1.0
+	lbl.anchor_right = 1.0
+	lbl.anchor_top = 1.0
+	lbl.anchor_bottom = 1.0
+	lbl.offset_left = -460.0
+	lbl.offset_right = -10.0
+	lbl.offset_top = -24.0
+	lbl.offset_bottom = -4.0
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.56, 0.62))
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	lbl.add_theme_constant_override("outline_size", 2)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.z_index = 95
+	ui_layer.add_child(lbl)
+
+
 func _build_main_menu() -> void:
 	menu_control = Control.new()
 	menu_control.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -8485,10 +8517,10 @@ func _rebuild_sculpt_grid() -> void:
 		sculpt_suit_bar.visible = (act == "convert_suit")
 	if sculpt_desc_lbl:
 		var suit_sym := {
-			"CERVEN": _tr("♥ Hearts", "♥ Srdce"),
-			"ZELEN": _tr("♠ Leaves", "♠ Listy"),
-			"ZALUD": _tr("♣ Acorns", "♣ Žaludy"),
-			"GULA": _tr("♦ Bells", "♦ Kule"),
+			"CERVEN": SuitIdentityRegistry.get_display_name("CERVEN", str(game_options.get("language", "en"))),
+			"ZELEN": SuitIdentityRegistry.get_display_name("ZELEN", str(game_options.get("language", "en"))),
+			"ZALUD": SuitIdentityRegistry.get_display_name("ZALUD", str(game_options.get("language", "en"))),
+			"GULA": SuitIdentityRegistry.get_display_name("GULA", str(game_options.get("language", "en"))),
 		}
 		var extra := (_tr(" → Target: %s", " → Nová barva: %s") % str(suit_sym.get(sculpt_selected_suit, ""))) if act == "convert_suit" else ""
 		sculpt_desc_lbl.text = _tr("%s\nClassic Pool: %d cards%s", "%s\nKlasický balíček: %d karet%s") % [str(off["desc"]), classic_cnt, extra]
@@ -8511,8 +8543,12 @@ func _rebuild_sculpt_grid() -> void:
 		var ed_loc := Catalog.get_card_class_loc(ed_id, lang_code)
 		var ed_txt := ("\n[%s]" % str(ed_loc.get("name", ed_id))) if ed_id != "NORMAL" else (_tr("\n[%dc]", "\n[%d b.]") % (22 if bool(entry["is_power"]) else int({"7":7,"8":8,"9":9,"10":10,"D":12,"H":16,"K":18,"E":20}.get(r_id, 10))))
 		var title_s := str(entry["rname"]).substr(0, 7) if bool(entry["is_power"]) else r_id
-		btn.text = "%s %s%s%s" % [str(syms.get(s_id, "?")), title_s, tag, ed_txt]
-		btn.custom_minimum_size = Vector2(96, 56)
+		btn.text = "%s%s%s" % [title_s, tag, ed_txt]
+		var s_tex := SuitIdentityRegistry.get_emblem_tex(s_id, false)
+		if s_tex != null:
+			btn.icon = s_tex
+			btn.expand_icon = true
+		btn.custom_minimum_size = Vector2(106, 56)
 		btn.disabled = cannot_remove and not bool(entry["is_power"])
 		var bcol: Color = cols.get(s_id, Color.WHITE)
 		if ed_id != "NORMAL":

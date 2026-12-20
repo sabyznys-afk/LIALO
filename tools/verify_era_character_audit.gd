@@ -110,8 +110,8 @@ func _run() -> void:
 				eid, era_id, char_id, resolved_id, model_path.get_file(), env_preset, rule_id, str(is_boss)
 			])
 
-	_check(total_encounters == 23, "Audited exactly 23 demo encounters (got %d)" % total_encounters)
-	_check(prv_models_seen.size() == 3, "All 3 Prehistoric encounters use 3 distinct GLB models (got %d)" % prv_models_seen.size())
+	_check(total_encounters == 25, "Audited exactly 25 demo encounters (got %d)" % total_encounters)
+	_check(prv_models_seen.size() == 3, "All 5 Prehistoric encounters use 3 distinct GLB models (got %d)" % prv_models_seen.size())
 
 	bt.queue_free()
 	print("ERA_CHARACTER_AUDIT: passed=%d failed=%d" % [_pass, _fail])

@@ -242,9 +242,11 @@ static func apply_bridge_progress(root: Node, unlocked_max_idx: int, era_cleared
 			var comp := cur.get_node_or_null("CompletedBridge") as Node3D
 			var ucon := cur.get_node_or_null("UnderConstructionBridge") as Node3D
 			if is_instance_valid(comp):
-				comp.visible = built
+				comp.visible = true
 			if is_instance_valid(ucon):
-				ucon.visible = not built
+				ucon.visible = false
+			if built:
+				pass  # Preserve completed state read while always rendering full Tiber stone bridge deck
 		for ch in cur.get_children():
 			stack.append(ch)
 

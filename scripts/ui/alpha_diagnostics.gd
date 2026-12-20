@@ -6,6 +6,7 @@ extends RefCounted
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const BuildIdentity := preload("res://scripts/core/build_identity.gd")
 
 
 static func _sanitize_stamp() -> String:
@@ -20,7 +21,10 @@ static func _safe_dir(abs_dir: String) -> void:
 
 static func build_report_text(app: Node, screenshot_abs_path: String = "") -> String:
 	var lines: Array[String] = []
+	var dev_on := Catalog.is_dev_unlock_all_campaigns_enabled()
+	var dev_src := Catalog.get_dev_unlock_source()
 	lines.append("=== LIALO %s (%s) — ALPHA DIAGNOSTICS REPORT ===" % [Catalog.ALPHA_VERSION, Catalog.ALPHA_BUILD_DATE])
+	lines.append(BuildIdentity.format_diagnostics_block(dev_on, dev_src))
 	lines.append("Timestamp: %s" % Time.get_datetime_string_from_system(false, true))
 	lines.append("OS: %s (%s)" % [OS.get_name(), OS.get_version()])
 	lines.append("Locale: %s | DebugBuild: %s | DevTools: %s" % [OS.get_locale(), str(OS.is_debug_build()), str(Catalog.is_dev_tools_enabled())])

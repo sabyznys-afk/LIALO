@@ -36,8 +36,8 @@ func _init() -> void:
 	_check(Catalog.is_demo_era_unlocked(after_egypt, "rim") == true, "After antika clear: rim unlocked")
 
 	var prv_list: Array = Atlas.DEMO_ENCOUNTERS_BY_ERA.get("pravek_ua", [])
-	_check(prv_list.size() == 3, "DEMO_ENCOUNTERS_BY_ERA[pravek_ua] has 3 encounters")
-	_check(bool(prv_list[2].get("is_boss", false)) == true, "PRV_03_ELDER_BOSS marked is_boss=true")
+	_check(prv_list.size() == 5, "DEMO_ENCOUNTERS_BY_ERA[pravek_ua] has 5 encounters")
+	_check(bool(prv_list[4].get("is_boss", false)) == true, "PRV_05_ELDER_BOSS marked is_boss=true")
 
 	_check(ComicPlayer.is_finished_demo_comic("COMIC_GLOBAL_OPENING") == true, "COMIC_GLOBAL_OPENING marked finished")
 	_check(ComicPlayer.is_finished_demo_comic("COMIC_PRAVEK_UA_INTRO") == false, "COMIC_PRAVEK_UA_INTRO marked unfinished/placeholder")

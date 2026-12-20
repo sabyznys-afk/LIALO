@@ -33,10 +33,28 @@ const DEMO_ENCOUNTERS_BY_ERA := {
 			"reward_en": "16 Fl + Unlock Shield Card", "reward_cs": "16 Fl + Odemčení Štítu",
 			"narrative_en": "Learn the earliest bone-and-hide version of the Law of Matching Marks.",
 			"narrative_cs": "Poznej nejstarší podobu Zákona shodných znaků vyřezanou do kosti.",
-			"map_uv": Vector2(0.18, 0.62), "env_preset": "pravek_steppe",
+			"map_uv": Vector2(0.10, 0.58), "env_preset": "pravek_steppe",
 		},
 		{
-			"encounter_idx": 1, "id": "PRV_02_IVORY_TRIAL", "era_id": "pravek_ua",
+			"encounter_idx": 1, "id": "PRV_02_RIVER_CROSSING", "era_id": "pravek_ua",
+			"city_id": "desna_bridge", "city_name": "Desna Timber Crossing", "city_name_cs": "Dřevěný přechod Desny",
+			"char_id": "prv_steppe_scout", "char_25d_id": "prv_steppe_scout",
+			"stage_name": "River Ford Tracker", "stage_name_cs": "Stopař říčního brodu",
+			"subtitle_en": "Wager at the Timber Trestle", "subtitle_cs": "Sázka u dřevěného mostu",
+			"encounter_type": "DUEL", "is_boss": false, "is_optional": false,
+			"legacy_stage_idx": 0, "music_tier": "era",
+			"encounter_rule": "", "boss_mod": "",
+			"npc_personality": "pravek_scout", "ai_strategy": "defensive",
+			"boss_desc": "Empty your hand before the tracker blocks the timber river crossing.",
+			"boss_desc_cs": "Vyprázdni ruku dřív, než stopař uzavře přechod přes dřevěný most.",
+			"objective_type": "EMPTY_HAND_FIRST", "target_mult": 0.80, "gold": 22,
+			"reward_en": "22 Fl + Crossing Toll", "reward_cs": "22 Fl + Mýtné brodu",
+			"narrative_en": "Cross the Desna River by matching marks faster than the cautious ford watcher.",
+			"narrative_cs": "Přejdi řeku Desnu rychlejší shodou znaků než opatrný strážce brodu.",
+			"map_uv": Vector2(0.30, 0.54), "env_preset": "pravek_steppe",
+		},
+		{
+			"encounter_idx": 2, "id": "PRV_03_IVORY_TRIAL", "era_id": "pravek_ua",
 			"city_id": "ivory_clearing", "city_name": "Cracked Tusk Clearing", "city_name_cs": "Mýtina prasklého klu",
 			"char_id": "prv_young_spear_bearer", "char_25d_id": "prv_young_spear_bearer",
 			"stage_name": "Young Spear-Bearer", "stage_name_cs": "Mladý nosič kopí",
@@ -47,14 +65,32 @@ const DEMO_ENCOUNTERS_BY_ERA := {
 			"npc_personality": "pravek_spear", "ai_strategy": "aggressive",
 			"boss_desc": "Play 2+ matching-mark combos to outpace the tribe's challenger.",
 			"boss_desc_cs": "Zahraj 2+ karetní komba a předsti vyzyvatele kmene.",
-			"objective_type": "COMBO_CONTRACT", "target_combos": 2, "target_mult": 0.88, "gold": 26,
-			"reward_en": "26 Fl + Forgemaster Relic", "reward_cs": "26 Fl + Relikvie Kovář",
-			"narrative_en": "Strange particles glitter in a split mammoth tusk while the tribe tests your wits.",
+			"objective_type": "COMBO_CONTRACT", "target_combos": 2, "target_mult": 0.88, "gold": 28,
+			"reward_en": "28 Fl + Forgemaster Relic", "reward_cs": "28 Fl + Relikvie Kovář",
+			"narrative_en": "Strange sparks linger in a split mammoth tusk while the tribe tests your wits.",
 			"narrative_cs": "V rozštípnutém mamutím klu jiskří podivné částice a kmen zkouší tvůj důvtip.",
-			"map_uv": Vector2(0.50, 0.50), "env_preset": "pravek_clearing",
+			"map_uv": Vector2(0.52, 0.50), "env_preset": "pravek_clearing",
 		},
 		{
-			"encounter_idx": 2, "id": "PRV_03_ELDER_BOSS", "era_id": "pravek_ua",
+			"encounter_idx": 3, "id": "PRV_04_FOREST_EDGE", "era_id": "pravek_ua",
+			"city_id": "birch_ridge", "city_name": "Birch Ridge Outpost", "city_name_cs": "Březový hřeben",
+			"char_id": "prv_young_spear_bearer", "char_25d_id": "prv_young_spear_bearer",
+			"stage_name": "Timberline Spear-Bearer", "stage_name_cs": "Strážce březového lesa",
+			"subtitle_en": "Ambush at the Pine Border", "subtitle_cs": "Záloha na hranici borového lesa",
+			"encounter_type": "ELITE", "is_boss": false, "is_optional": false,
+			"legacy_stage_idx": 1, "music_tier": "elite",
+			"encounter_rule": "RANK_INVERSION_TIDE", "boss_mod": "RANK_INVERSION_TIDE",
+			"npc_personality": "pravek_spear", "ai_strategy": "strategic",
+			"boss_desc": "Low marks hit harder along the pine border — 7s outscore Aces!",
+			"boss_desc_cs": "U borového lesa bijí nízké karty silněji — sedmy přebíjejí esa!",
+			"objective_type": "SCORE_RACE", "target_mult": 0.98, "gold": 36,
+			"reward_en": "36 Fl + Ridge Trophy", "reward_cs": "36 Fl + Hřebenová trofej",
+			"narrative_en": "The tribe's sharpest challenger waits where open steppe yields to tall birch and pine.",
+			"narrative_cs": "Nejbystřejší vyzyvatel kmene čeká tam, kde otevřená step přechází v březový a borový les.",
+			"map_uv": Vector2(0.72, 0.44), "env_preset": "pravek_clearing",
+		},
+		{
+			"encounter_idx": 4, "id": "PRV_05_ELDER_BOSS", "era_id": "pravek_ua",
 			"city_id": "mezin_camp", "city_name": "Mezin Bone-Shelter", "city_name_cs": "Mezinské kostěné tábořiště",
 			"char_id": "prv_elder_bone_carver", "char_25d_id": "prv_elder_bone_carver",
 			"stage_name": "Elder Bone-Carver (BOSS)", "stage_name_cs": "Stařešina řezbář (BOSS)",
@@ -65,11 +101,11 @@ const DEMO_ENCOUNTERS_BY_ERA := {
 			"npc_personality": "pravek_elder", "ai_strategy": "boss",
 			"boss_desc": "The Elder's hearth surges +15% per round and sears 2 HP past Round 5. Defeat him to unlock Ancient Egypt.",
 			"boss_desc_cs": "Stařešinovo ohniště přidává +15 % za kolo a po 5. kole pálí 2 HP. Poražením odemkneš Starověký Egypt.",
-			"objective_type": "SCORE_RACE", "target_mult": 1.08, "gold": 48,
-			"reward_en": "48 Fl + Unlock Ancient Egypt", "reward_cs": "48 Fl + Odemčení Starověkého Egypta",
+			"objective_type": "SCORE_RACE", "target_mult": 1.08, "gold": 52,
+			"reward_en": "52 Fl + Unlock Ancient Egypt", "reward_cs": "52 Fl + Odemčení Starověkého Egypta",
 			"narrative_en": "Face the elder who carved the very first deck of bone and hide.",
 			"narrative_cs": "Postav se stařešinovi, který vyřezal vůbec první balíček z kosti a kůže.",
-			"map_uv": Vector2(0.82, 0.38), "env_preset": "pravek_mezin",
+			"map_uv": Vector2(0.89, 0.38), "env_preset": "pravek_mezin",
 		},
 	],
 }
@@ -1017,15 +1053,17 @@ static func is_encounter_completed(prof: Dictionary, era_id: String, enc_idx: in
 
 
 static func next_main_encounter_idx(era_id: String, cur_enc_idx: int) -> int:
-	var nx := clampi(cur_enc_idx + 1, 0, 9)
-	while nx < 9 and bool(get_encounter(era_id, nx).get("is_optional", false)):
+	var max_idx := maxi(0, get_era_encounters(era_id).size() - 1)
+	var nx := clampi(cur_enc_idx + 1, 0, max_idx)
+	while nx < max_idx and bool(get_encounter(era_id, nx).get("is_optional", false)):
 		nx += 1
 	return nx
 
 
 static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int) -> bool:
 	var total := get_era_encounters(era_id).size()
-	if enc_idx < 0 or enc_idx >= maxi(10, total):
+	var max_idx := maxi(0, total - 1)
+	if enc_idx < 0 or enc_idx >= total:
 		return false
 	if LegacyCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LegacyCatalog.DEMO_CAMPAIGN_ORDER):
 		return enc_idx < total
@@ -1034,9 +1072,9 @@ static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int
 	var ec_map: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
 	if bool(ec_map.get(era_id, false)):
 		return true
-	var cur := clampi(int((prof.get("era_encounter_idx", {}) as Dictionary).get(era_id, 0)), 0, 9)
+	var cur := clampi(int((prof.get("era_encounter_idx", {}) as Dictionary).get(era_id, 0)), 0, max_idx)
 	# If saved progress sits on an optional stop index (e.g. idx 2 or 5), unlock through the next main road stop
-	while cur < 9 and bool(get_encounter(era_id, cur).get("is_optional", false)):
+	while cur < max_idx and bool(get_encounter(era_id, cur).get("is_optional", false)):
 		cur += 1
 	# Optional side contracts at indices 2 & 5 unlock alongside the chapter segment (one step ahead of main road)
 	var enc := get_encounter(era_id, enc_idx)
@@ -1046,24 +1084,26 @@ static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int
 
 
 static func get_active_encounter_idx(prof: Dictionary, era_id: String) -> int:
+	var max_idx := maxi(0, get_era_encounters(era_id).size() - 1)
 	var ec_map: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
 	if bool(ec_map.get(era_id, false)):
-		return 9
+		return max_idx
 	var raw_cur := int((prof.get("era_encounter_idx", {}) as Dictionary).get(era_id, -1))
 	if raw_cur >= 0:
-		return clampi(raw_cur, 0, 9)
+		return clampi(raw_cur, 0, max_idx)
 	var leg := int((prof.get("era_stage", {}) as Dictionary).get(era_id, 0))
-	return legacy_stage_to_encounter_idx(leg)
+	return clampi(legacy_stage_to_encounter_idx(leg), 0, max_idx)
 
 
 static func get_era_completion_count(prof: Dictionary, era_id: String) -> int:
+	var total := get_era_encounters(era_id).size()
 	var ec_map: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
 	if bool(ec_map.get(era_id, false)):
-		return 10
+		return total
 	var done := get_completed_set(prof, era_id)
 	var cur := get_active_encounter_idx(prof, era_id)
 	var cnt := 0
-	for i in range(10):
+	for i in range(total):
 		if (i in done) or (i < cur):
 			cnt += 1
 	return cnt

@@ -182,7 +182,7 @@ func _initialize() -> void:
 			elif eid == "RIM_06_HYPOCAUST":
 				rim06_rule = str(enc.get("encounter_rule", ""))
 				rim06_obj = str(enc.get("objective_type", ""))
-	_check(demo_total == 23, "Demo atlas has exactly 23 encounters (got %d)" % demo_total)
+	_check(demo_total == 25, "Demo atlas has exactly 25 encounters (got %d)" % demo_total)
 	_check(rim06_rule == "RANK_INVERSION_TIDE" and rim06_rule != rim05_rule and rim06_obj == "COMBO_CONTRACT",
 		"RIM_06_HYPOCAUST deduplicated from RIM_05_POMPEII (%s/%s vs %s)" % [rim06_rule, rim06_obj, rim05_rule])
 

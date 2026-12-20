@@ -576,6 +576,9 @@ func _layout_pins() -> void:
 			pin_btn.size = btn_sz
 			pin_btn.pivot_offset = btn_sz * 0.5
 			pin_btn.position = pos - btn_sz * 0.5
+			_pin_rings[i].custom_minimum_size = btn_sz
+			_pin_rings[i].size = btn_sz
+			_pin_rings[i].pivot_offset = btn_sz * 0.5
 			_pin_rings[i].position = pos - btn_sz * 0.5
 			var lw := 204.0
 			var lx := pos.x - lw * 0.5
@@ -609,6 +612,8 @@ func _process(delta: float) -> void:
 	var reduced := UiMotion.is_reduced_motion()
 	if not reduced:
 		_pulse_time += delta
+	if is_instance_valid(_env_diorama) and _env_diorama.has_method("sync_camera_now"):
+		_env_diorama.call("sync_camera_now", delta)
 	_layout_pins()
 	_update_zoom_label()
 	for i in range(_pin_rings.size()):

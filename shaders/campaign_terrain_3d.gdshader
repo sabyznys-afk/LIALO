@@ -72,9 +72,9 @@ void fragment() {
 	NORMAL_MAP = nrm_blended;
 	NORMAL_MAP_DEPTH = normal_strength;
 
-	// Shallow water & damp riverbank darkening
-	float bank_w = 1.0 - smoothstep(water_level - 0.14, water_level + 0.24, h);
-	land_col = mix(land_col, col_water_bed.rgb * 1.15, bank_w * 0.72);
+	// Shallow water & damp riverbank darkening (tightened so adjacent meadow stays earthy green, never bluish swamp)
+	float bank_w = 1.0 - smoothstep(water_level - 0.16, water_level + 0.10, h);
+	land_col = mix(land_col, col_water_bed.rgb * 1.15, bank_w * 0.55);
 
 	// Woodcut ridge-hatch engraving creases on steep faces & valleys
 	float ink_hatch = sin((v_world_pos.x + v_world_pos.z) * 16.0 + v_world_pos.y * 8.0) * 0.5 + 0.5;

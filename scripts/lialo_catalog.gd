@@ -1547,18 +1547,23 @@ static func is_table_relic_unlocked(prof: Dictionary, tid: String) -> bool:
 ## Developer-only bypass enabling immediate access to all demo campaigns
 ## (Prehistoric Ukraine, Ancient Egypt, Imperial Rome) without mutating saves.
 ## NEVER active in normal release builds unless explicitly launched with the flag or env var.
-static func is_dev_unlock_all_campaigns_enabled() -> bool:
+static func get_dev_unlock_source() -> String:
 	var all_args := OS.get_cmdline_args()
 	all_args.append_array(OS.get_cmdline_user_args())
 	for a in all_args:
-		if String(a).strip_edges().to_lower() == "--dev-unlock-campaigns":
-			return true
+		var tok := String(a).strip_edges().to_lower()
+		if tok == "--dev-unlock-campaigns" or tok == "dev-unlock-campaigns" or tok == "--dev-unlock":
+			return "cmdline:%s" % tok
 	var env_val := OS.get_environment("LIALO_DEV_UNLOCK_CAMPAIGNS").strip_edges().to_lower()
 	if env_val in ["1", "true", "yes", "on"]:
-		return true
+		return "env:LIALO_DEV_UNLOCK_CAMPAIGNS=%s" % env_val
 	if OS.has_feature("editor") and ProjectSettings.has_setting("lialo/dev/unlock_all_campaigns"):
-		return bool(ProjectSettings.get_setting("lialo/dev/unlock_all_campaigns", false))
-	return false
+		if bool(ProjectSettings.get_setting("lialo/dev/unlock_all_campaigns", false)):
+			return "project_setting:lialo/dev/unlock_all_campaigns"
+	return "none"
+
+static func is_dev_unlock_all_campaigns_enabled() -> bool:
+	return get_dev_unlock_source() != "none"
 
 static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	var idx := DEMO_CAMPAIGN_ORDER.find(era_id)

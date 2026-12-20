@@ -31,17 +31,17 @@ func _init() -> void:
 		ids.append(str(sp["id"]))
 	_check(ids == ["pravek_ua", "antika", "rim"], "2. Demo campaign order is [pravek_ua, antika, rim]")
 
-	# 3-6. Exact encounter counts & dynamic total = 23
+	# 3-6. Exact encounter counts & dynamic total = 25
 	var prv_n := Atlas.get_era_encounters("pravek_ua").size()
 	var egy_n := Atlas.get_era_encounters("antika").size()
 	var rom_n := Atlas.get_era_encounters("rim").size()
-	_check(prv_n == 3, "3. Prehistory has 3 encounters")
+	_check(prv_n == 5, "3. Prehistory has 5 encounters")
 	_check(egy_n == 10, "4. Egypt has 10 encounters")
 	_check(rom_n == 10, "5. Rome has 10 encounters")
-	_check(GlobalAtlas.get_total_active_encounters() == 23, "6. Dynamic total demo encounters == 23")
+	_check(GlobalAtlas.get_total_active_encounters() == 25, "6. Dynamic total demo encounters == 25")
 
 	# 7. Dynamic denominator matches sum of individual encounter lists
-	_check(GlobalAtlas.get_total_active_encounters() == (prv_n + egy_n + rom_n), "7. Dynamic denominator equals sum(3+10+10)")
+	_check(GlobalAtlas.get_total_active_encounters() == (prv_n + egy_n + rom_n), "7. Dynamic denominator equals sum(5+10+10)")
 
 	# 8. Sequential campaign unlocking
 	var fresh := {"era_cleared": {}}
@@ -73,7 +73,7 @@ func _init() -> void:
 	_check(ComicPlayer.is_finished_demo_comic("COMIC_ERA2_INTRO") == false, "11d. COMIC_ERA2_INTRO placeholder")
 
 	# 12. Real Atlas API intact
-	_check(str(Atlas.get_encounter("pravek_ua", 2).get("id", "")) == "PRV_03_ELDER_BOSS", "12a. Atlas returns PRV_03_ELDER_BOSS")
+	_check(str(Atlas.get_encounter("pravek_ua", 4).get("id", "")) == "PRV_05_ELDER_BOSS", "12a. Atlas returns PRV_05_ELDER_BOSS")
 	_check(Atlas.get_all_encounters().size() == 50, "12b. Legacy get_all_encounters() remains 50")
 
 	print("DAY3_DEMO_VERIFY: passed=%d failed=%d" % [_pass, _fail])

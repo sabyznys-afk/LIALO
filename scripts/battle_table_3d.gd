@@ -24,6 +24,7 @@ signal open_options_requested
 
 const Toon = preload("res://scripts/toon_style.gd")
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const SuitIdentityRegistry = preload("res://scripts/core/suit_identity_registry.gd")
 const SaveStore = preload("res://scripts/core/save_store.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
 const ScoreEng = preload("res://scripts/scoring_engine.gd")
@@ -8026,6 +8027,14 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		var resolved_era := e if era_opp_map.has(e) else "stredovek"
 		var explicit_model_glb := str(prof.get("model_glb", ""))
 		var target_opp_path := explicit_model_glb if (explicit_model_glb != "" and (ResourceLoader.exists(explicit_model_glb) or FileAccess.file_exists(explicit_model_glb))) else str(era_opp_map[resolved_era])
+		var used_fallback := (explicit_model_glb == "" or target_opp_path != explicit_model_glb)
+		var fallback_reason := "none" if not used_fallback else ("no_explicit_model_glb" if explicit_model_glb == "" else "explicit_model_missing")
+		var audit_enc_id := str(active_stage_data.get("id", active_stage_data.get("encounter_id", active_stage_data.get("city_id", "tier_" + str(tier)))))
+		print("[LIALO OPP_AUDIT] enc=%s era=%s char=%s expected=%s loaded=%s fallback=%s reason=%s" % [
+			audit_enc_id, resolved_era, char_id,
+			(explicit_model_glb if explicit_model_glb != "" else target_opp_path),
+			target_opp_path, str(used_fallback), fallback_reason
+		])
 		var era_opp_glb := _load_glb_model(target_opp_path, true)
 		if era_opp_glb != null:
 			_has_sculpted_opp_glb = true
@@ -11667,8 +11676,7 @@ func _draw_czech_suit_emblem(ctrl: Control, suit_id: String) -> void:
 	ctrl.draw_arc(c, r + 1.0, 0.0, TAU, 36, rim_col, 2.4, true)
 	ctrl.draw_arc(c, r - 2.0, 0.0, TAU, 36, Color(0.94, 0.80, 0.44, 0.40), 1.0, true)
 	if not _suit_crest_cache.has(sid):
-		var tex_path := "res://assets/ui/suits/suit_%s.png" % sid.to_lower()
-		_suit_crest_cache[sid] = Toon.tex(tex_path)
+		_suit_crest_cache[sid] = SuitIdentityRegistry.get_emblem_tex(sid, true)
 	var crest_tex: Texture2D = _suit_crest_cache.get(sid, null)
 	if crest_tex != null:
 		var side := minf(ctrl.size.x, ctrl.size.y) * 0.92
