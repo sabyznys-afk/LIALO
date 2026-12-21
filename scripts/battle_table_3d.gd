@@ -158,10 +158,10 @@ var ai_hp_lbl: Label
 var carry_out_score_lbl: Label
 
 const SUITS = [
-	{"id": "CERVEN", "name": "Hearts", "name_cs": "Srdce",  "sym": "♥", "col": Color(0.88, 0.20, 0.24)},
-	{"id": "ZELEN",  "name": "Leaves", "name_cs": "Listí",  "sym": "♠", "col": Color(0.18, 0.65, 0.48)},
-	{"id": "ZALUD",  "name": "Acorns", "name_cs": "Žaludy", "sym": "♣", "col": Color(0.84, 0.64, 0.38)},
-	{"id": "GULA",   "name": "Bells",  "name_cs": "Koule",  "sym": "●", "col": Color(0.95, 0.56, 0.24)}
+	{"id": "CERVEN", "name": "Hearts", "name_cs": "Srdce",  "sym": "H", "col": Color(0.88, 0.20, 0.24)},
+	{"id": "ZELEN",  "name": "Leaves", "name_cs": "Listí",  "sym": "L", "col": Color(0.18, 0.65, 0.48)},
+	{"id": "ZALUD",  "name": "Acorns", "name_cs": "Žaludy", "sym": "A", "col": Color(0.84, 0.64, 0.38)},
+	{"id": "GULA",   "name": "Bells",  "name_cs": "Koule",  "sym": "B", "col": Color(0.95, 0.56, 0.24)}
 ]
 
 const RANKS = [
@@ -5426,7 +5426,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		if opts_colorblind_suits:
 			cb_tag = " [%s]" % str({"CERVEN": "H", "ZELEN": "L", "ZALUD": "A", "GULA": "B"}.get(str(card_data.get("suit", "")), ""))
 		var corner_lbl := Label3D.new()
-		corner_lbl.text = (s_obj["sym"] + ("★" if card_data.get("wild", false) else "")) if is_power else (s_obj["sym"] + corner_r_disp + cb_tag)
+		corner_lbl.text = (("★" if card_data.get("wild", false) else "")) if is_power else (corner_r_disp + cb_tag)
 		corner_lbl.font = df
 		corner_lbl.modulate = acc_col if is_power else s_obj["col"]
 		corner_lbl.outline_size = 6 if is_power else 2
@@ -5589,7 +5589,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 			center_lbl.width = 130.0
 			center_lbl.position = Vector3(0.0, 0.024, 0.004)
 		else:
-			center_lbl.text = s_obj["sym"] + " " + corner_r_disp + "\n" + _get_rank_name(r_key)
+			center_lbl.text = str(s_obj["name"]) + " " + corner_r_disp + "\n" + _get_rank_name(r_key)
 			center_lbl.modulate = s_obj["col"]
 			center_lbl.font_size = 22
 			center_lbl.pixel_size = 0.00145
@@ -8420,8 +8420,8 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 			return {
 				"en": "Match either the suit on the table or the card's value. Everything you score pours into your chalice.",
 				"cs": "Hraj stejnou barvu nebo stejnou hodnotu, jaká leží na stole. Každý bod se přičte do tvého kalicha.",
-				"task_en": "▶ Play the lit ♥ Ten",
-				"task_cs": "▶ Zahraj ♥ Desítku",
+				"task_en": "▶ Play the lit Hearts Ten",
+				"task_cs": "▶ Zahraj Srdcovou Desítku",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
@@ -8429,8 +8429,8 @@ func _get_tutorial_ghost_copy(step: int, sub: int = 0) -> Dictionary:
 			return {
 				"en": "A Seven makes me draw two cards — and pays you triple points if I can't answer with another Seven. (Queens shift the suit anytime.)",
 				"cs": "Sedma mě donutí líznout dvě karty — a když ji nepřebiju další Sedmou, bereš trojnásobek bodů. (Svrškem pak měníš barvu.)",
-				"task_en": "▶ Play your ♥ Seven",
-				"task_cs": "▶ Zahraj ♥ Sedmičku",
+				"task_en": "▶ Play your Hearts Seven",
+				"task_cs": "▶ Zahraj Srdcovou Sedmu",
 				"btn_en": "Next", "btn_cs": "Dál",
 				"show_btn": false,
 			}
@@ -16384,7 +16384,7 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 		if tutorial_step == 2:
 			var scard2: Dictionary = player_hand[c_idx]
 			if not _can_play(scard2) or str(scard2["rank"]) != "10":
-				_whisper_tutorial_nudge(_tr("That card isn't the task! Play your glowing ♥ Ten from hand.", "Zahraj svítící ♥ Desítku ze své ruky!"))
+				_whisper_tutorial_nudge(_tr("That card isn't the task! Play your glowing Hearts Ten from hand.", "Zahraj svítící Srdcovou Desítku ze své ruky!"))
 				return
 		if tutorial_step == 3:
 			var scard: Dictionary = player_hand[c_idx]
@@ -21700,8 +21700,8 @@ func _refresh_table_labels() -> void:
 
 	# #8 Clear Table State Token Pill (Active Suit / Seven +2/+4 / Ace Skip / Phase 2 Wind)
 	if is_instance_valid(_table_state_token_pill) and is_instance_valid(_table_state_token_lbl):
-		var sid := str(s_obj.get("id", active_suit_id)).to_lower()
-		var suit_tex := Toon.tex("res://assets/ui/suits/suit_%s.png" % sid)
+		var sid := str(s_obj.get("id", active_suit_id)).to_upper()
+		var suit_tex := SuitIdentityRegistry.get_emblem_tex(sid, false)
 		if is_instance_valid(_table_state_token_icon):
 			_table_state_token_icon.texture = suit_tex
 			_table_state_token_icon.visible = (pending_draw <= 0 and not pending_skip and suit_tex != null)

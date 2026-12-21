@@ -464,8 +464,8 @@ const RELICS := [
 		"name": "Trickster's Scale", "name_cs": "Šaškovy váhy", "icon": "Coin", "icon_key": "coin",
 		"glb": "res://assets/models/relics/TRELIC_GOLD_SCALES.glb", "cost": 20,
 		"category": "Jester Build", "category_cs": "Build: Šašek", "col": Color(1.0, 0.82, 0.24),
-		"desc": "JESTER RELIC: +8 Florins on Bells (●) or Power plays & +12 pts on Wild Queens (H).",
-		"desc_cs": "RELIKVIE ŠAŠKA: +8 Zlatých za Koule (●) či Mocné karty a +12 b. za Svršky (H)."
+		"desc": "JESTER RELIC: +8 Florins on Bells or Power plays & +12 pts on Wild Queens (H).",
+		"desc_cs": "RELIKVIE ŠAŠKA: +8 Zlatých za Koule či Mocné karty a +12 b. za Svršky (H)."
 	},
 	{
 		"id": "REL_SEVEN_GRIMOIRE", "build_id": "CHAOS_JESTER",
@@ -481,8 +481,8 @@ const RELICS := [
 		"name": "Phantom Fang", "name_cs": "Stínový tesák", "icon": "Fang", "icon_key": "blood",
 		"glb": "res://assets/models/relics/REL_FANG.glb", "cost": 22,
 		"category": "Mistblade Build", "category_cs": "Build: Rytíř mlhy", "col": Color(0.92, 0.20, 0.34),
-		"desc": "MISTBLADE RELIC: Hearts (♥) & Shadow combos drain -12 pts from Rival & add +8 pts.",
-		"desc_cs": "RELIKVIE MLHY: Srdce (♥) a stínová komba vysají -12 b. soupeři a přidají +8 b."
+		"desc": "MISTBLADE RELIC: Hearts & Shadow combos drain -12 pts from Rival & add +8 pts.",
+		"desc_cs": "RELIKVIE MLHY: Srdce a stínová komba vysají -12 b. soupeři a přidají +8 b."
 	},
 	{
 		"id": "REL_OVERCHARGE", "build_id": "MISTBLADE_DUELIST",
@@ -498,8 +498,8 @@ const RELICS := [
 		"name": "Sun Scarab", "name_cs": "Sluneční skarabeus", "icon": "Scarab", "icon_key": "coin",
 		"glb": "res://assets/models/relics/TRELIC_GOLD_SCALES.glb", "cost": 32,
 		"category": "Egypt Era Relic", "category_cs": "Relikvie: Egypt", "col": Color(1.0, 0.82, 0.24),
-		"desc": "ERA RELIC: Bells (●) & Power Cards add +14 Score & +4 Florins!",
-		"desc_cs": "ÉROVÁ RELIKVIE: Koule (●) a Mocné karty přidají +14 bodů a +4 Zlaťáky!"
+		"desc": "ERA RELIC: Bells & Power Cards add +14 Score & +4 Florins!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Koule a Mocné karty přidají +14 bodů a +4 Zlaťáky!"
 	},
 	{
 		"id": "REL_ERA_LAUREL", "build_id": "ERA_RIM", "era_id": "rim",
@@ -522,8 +522,8 @@ const RELICS := [
 		"name": "Corsair's Astrolabe", "name_cs": "Korzárský astroláb", "icon": "Compass", "icon_key": "dagger",
 		"glb": "res://assets/models/relics/TRELIC_STAR_BOW.glb", "cost": 38,
 		"category": "Pirate Era Relic", "category_cs": "Relikvie: Piráti", "col": Color(0.24, 0.90, 0.82),
-		"desc": "ERA RELIC: Leaves (♠) & Wild cards drain -14 Rival pts & add +12 Score!",
-		"desc_cs": "ÉROVÁ RELIKVIE: Listy (♠) a Divoké karty vysají soupeři -14 b. a přidají +12 b.!"
+		"desc": "ERA RELIC: Leaves & Wild cards drain -14 Rival pts & add +12 Score!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Listy a Divoké karty vysají soupeři -14 b. a přidají +12 b.!"
 	},
 	{
 		"id": "REL_ERA_LEDGER", "build_id": "ERA_PROHIBICIA", "era_id": "prohibicia",
@@ -562,8 +562,8 @@ const ALCHEMY_ITEMS := [
 	{
 		"id": "ALC_CONVERT_SUIT", "name": "Prismatic Suit Ink", "name_cs": "Měnič barvy", "action": "convert_suit", "cost": 14,
 		"col": Color(0.96, 0.44, 0.56), "sub": "Change Card Suit", "sub_cs": "Změnit barvu karty",
-		"desc": "Convert 1 card's Suit to ♥ Hearts or ♣ Acorns!",
-		"desc_cs": "Změní barvu vybrané karty na ♥ Srdce nebo ♣ Žaludy!"
+		"desc": "Convert 1 card's Suit to Hearts, Leaves, Acorns, or Bells!",
+		"desc_cs": "Změní barvu vybrané karty na Srdce, Listí, Žaludy nebo Koule!"
 	},
 	{
 		"id": "ALC_INFUSE_MAGE", "name": "Runecaster Tome", "name_cs": "Kniha Mága", "action": "infuse", "edition": "MAGE", "cost": 16,
@@ -1707,7 +1707,7 @@ static func claim_stage_unlocks(prof: Dictionary, era_id: String, stage_idx: int
 
 static func get_default_options() -> Dictionary:
 	return {
-		"language": "cs",
+		"language": "en" if OS.has_feature("demo") else "cs",
 		"sfx_volume": 85,
 		"music_volume": 75,
 		"ambient_volume": 70,
@@ -1818,7 +1818,7 @@ static func load_options() -> Dictionary:
 	var cfg := SaveStore.load_config_safe(OPTIONS_PATH, OPTIONS_BACKUP_PATH, "general")
 	if cfg == null or cfg.get_sections().is_empty():
 		return opts
-	var l := str(cfg.get_value("general", "language", "cs"))
+	var l := str(cfg.get_value("general", "language", "en" if OS.has_feature("demo") else "cs"))
 	opts["language"] = LialoI18n.normalize_language(l)
 	opts["sfx_volume"] = clampi(int(cfg.get_value("audio", "sfx_volume", 85)), 0, 100)
 	opts["music_volume"] = clampi(int(cfg.get_value("audio", "music_volume", 75)), 0, 100)
@@ -1854,7 +1854,7 @@ static func load_options() -> Dictionary:
 
 static func save_options(opts: Dictionary) -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("general", "language", LialoI18n.normalize_language(str(opts.get("language", "cs"))))
+	cfg.set_value("general", "language", LialoI18n.normalize_language(str(opts.get("language", "en" if OS.has_feature("demo") else "cs"))))
 	cfg.set_value("general", "game_pace", str(opts.get("game_pace", "relaxed")))
 	cfg.set_value("general", "turn_timer_sec", normalize_turn_timer(int(opts.get("turn_timer_sec", 35))))
 	cfg.set_value("general", "reduced_motion", bool(opts.get("reduced_motion", false)))

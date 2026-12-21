@@ -55,52 +55,69 @@ static func build_bridge_group(
 		var uv0 := float(k) * 0.25
 		var uv1 := float(k + 1) * 0.25
 
-		# Paved stone carriageway
+		# Paved stone carriageway (+Y upward normal in Godot CW front-face winding)
 		dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 - p_in)
+		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + p_in)
 		dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q0 + p_in)
-		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + p_in)
 		dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 - p_in)
-		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + p_in)
 		dst.set_uv(Vector2(0.0, uv1)); dst.add_vertex(q1 - p_in)
+		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + p_in)
 
-		# Curved arch underside soffit
+		# Curved arch underside soffit (-Y downward normal)
 		var soff0 := Vector3(0.0, -arch_depth, 0.0)
 		var soff1 := Vector3(0.0, -arch_depth, 0.0)
-		dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + p_in + soff0)
-		dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q0 - p_in + soff0)
-		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 - p_in + soff1)
-		dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + p_in + soff0)
-		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 - p_in + soff1)
-		dst.set_uv(Vector2(0.0, uv1)); dst.add_vertex(q1 + p_in + soff1)
+		dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 - p_in + soff0)
+		dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q0 + p_in + soff0)
+		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + p_in + soff1)
+		dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 - p_in + soff0)
+		dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + p_in + soff1)
+		dst.set_uv(Vector2(0.0, uv1)); dst.add_vertex(q1 - p_in + soff1)
 
-		# Parapets & deep spandrel side walls
+		# Parapets & deep spandrel side walls (explicit CW normals outward/up/inward)
 		for side in [-1.0, 1.0]:
 			var sf := float(side)
 			var in_v := np * (curb_hw - wall_t) * sf
 			var out_v := np * curb_hw * sf
+			var v_lo := in_v if sf > 0.0 else out_v
+			var v_hi := out_v if sf > 0.0 else in_v
 			var top_y := Vector3(0.0, wall_h, 0.0)
 			var bot_y := Vector3(0.0, -arch_depth, 0.0)
-			# Coping top
-			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
-			dst.set_uv(Vector2(0.3, uv0)); dst.add_vertex(q0 + out_v + top_y)
-			dst.set_uv(Vector2(0.3, uv1)); dst.add_vertex(q1 + out_v + top_y)
-			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
-			dst.set_uv(Vector2(0.3, uv1)); dst.add_vertex(q1 + out_v + top_y)
-			dst.set_uv(Vector2(0.0, uv1)); dst.add_vertex(q1 + in_v + top_y)
-			# Outer spandrel wall
-			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + out_v + bot_y)
-			dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q0 + out_v + top_y)
-			dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + top_y)
-			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + out_v + bot_y)
-			dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + top_y)
-			dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + bot_y)
-			# Inner parapet wall
-			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
-			dst.set_uv(Vector2(0.5, uv0)); dst.add_vertex(q0 + in_v)
-			dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v)
-			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
-			dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v)
-			dst.set_uv(Vector2(0.0, uv1)); dst.add_vertex(q1 + in_v + top_y)
+			# Coping top (+Y upward normal)
+			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + v_lo + top_y)
+			dst.set_uv(Vector2(0.3, uv1)); dst.add_vertex(q1 + v_hi + top_y)
+			dst.set_uv(Vector2(0.3, uv0)); dst.add_vertex(q0 + v_hi + top_y)
+			dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + v_lo + top_y)
+			dst.set_uv(Vector2(0.0, uv1)); dst.add_vertex(q1 + v_lo + top_y)
+			dst.set_uv(Vector2(0.3, uv1)); dst.add_vertex(q1 + v_hi + top_y)
+			# Outer spandrel wall (+side * np outward normal)
+			if sf > 0.0:
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + out_v + bot_y)
+				dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + top_y)
+				dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q0 + out_v + top_y)
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + out_v + bot_y)
+				dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + bot_y)
+				dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q1 + out_v + top_y)
+				# Inner parapet wall (-np normal)
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
+				dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v)
+				dst.set_uv(Vector2(0.5, uv0)); dst.add_vertex(q0 + in_v)
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
+				dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v + top_y)
+				dst.set_uv(Vector2(0.5, uv0)); dst.add_vertex(q1 + in_v)
+			else:
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + out_v + bot_y)
+				dst.set_uv(Vector2(1.0, uv0)); dst.add_vertex(q0 + out_v + top_y)
+				dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + top_y)
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + out_v + bot_y)
+				dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + top_y)
+				dst.set_uv(Vector2(1.0, uv1)); dst.add_vertex(q1 + out_v + bot_y)
+				# Inner parapet wall (+np normal)
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
+				dst.set_uv(Vector2(0.5, uv0)); dst.add_vertex(q0 + in_v)
+				dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v)
+				dst.set_uv(Vector2(0.0, uv0)); dst.add_vertex(q0 + in_v + top_y)
+				dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v)
+				dst.set_uv(Vector2(0.5, uv1)); dst.add_vertex(q1 + in_v + top_y)
 
 	dst.generate_normals()
 	var bridge_mi := MeshInstance3D.new()
@@ -158,6 +175,22 @@ static func build_bridge_group(
 		cap.rotation.y = yaw
 		completed.add_child(cap)
 
+	# Solid stone approach abutment blocks seated into both riverbanks so Via Appia joins seamlessly
+	var comp_abut_box := BoxMesh.new()
+	comp_abut_box.size = Vector3(1.66, 1.8, 1.45)
+	for end_idx in [s0, s1]:
+		var ae := clampi(end_idx, s0, s1)
+		var qp := all_samples[ae]
+		var fdir := _sample_dir(all_samples, ae, s0, s1)
+		var abut := MeshInstance3D.new()
+		abut.name = "BridgeApproachAbutment_%d" % end_idx
+		abut.mesh = comp_abut_box
+		abut.material_override = stone_mat
+		abut.position = Vector3(qp.x, qp.y - 0.92, qp.z)
+		abut.rotation.y = atan2(fdir.x, fdir.z)
+		abut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		completed.add_child(abut)
+
 	# --- 2. Under-Construction Bridge: Stone Abutments + Timber Scaffolding ---
 	var abut_box := BoxMesh.new()
 	abut_box.size = Vector3(1.62, 1.8, 1.35)
@@ -191,11 +224,11 @@ static func build_bridge_group(
 		var uv0 := float(k) * 0.4
 		var uv1 := float(k + 1) * 0.4
 		tst.set_uv(Vector2(0.0, uv0)); tst.add_vertex(q0 - p_off + drop0)
+		tst.set_uv(Vector2(1.0, uv1)); tst.add_vertex(q1 + p_off + drop0)
 		tst.set_uv(Vector2(1.0, uv0)); tst.add_vertex(q0 + p_off + drop0)
-		tst.set_uv(Vector2(1.0, uv1)); tst.add_vertex(q1 + p_off + drop0)
 		tst.set_uv(Vector2(0.0, uv0)); tst.add_vertex(q0 - p_off + drop0)
-		tst.set_uv(Vector2(1.0, uv1)); tst.add_vertex(q1 + p_off + drop0)
 		tst.set_uv(Vector2(0.0, uv1)); tst.add_vertex(q1 - p_off + drop0)
+		tst.set_uv(Vector2(1.0, uv1)); tst.add_vertex(q1 + p_off + drop0)
 	tst.generate_normals()
 	var catwalk := MeshInstance3D.new()
 	catwalk.name = "TimberScaffoldingCatwalk"

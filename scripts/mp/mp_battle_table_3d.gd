@@ -1535,7 +1535,7 @@ func _build_hud() -> void:
 		var sid := str(s["id"])
 		var sb := Button.new()
 		sb.text = _mp_suit_label(sid, str(s["name"]))
-		sb.icon = Toon.tex("res://assets/ui/suits/suit_%s.png" % sid.to_lower())
+		sb.icon = load("res://scripts/core/suit_identity_registry.gd").get_emblem_tex(sid, false)
 		sb.expand_icon = true
 		sb.custom_minimum_size = Vector2(186, 48)
 		_style_tavern_btn(sb, Color(0.14, 0.11, 0.08, 0.96), s.get("col", Color(0.76, 0.58, 0.24)), true, 9)

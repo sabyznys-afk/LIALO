@@ -25,8 +25,8 @@ static func populate_for_era(
 
 	match era_id:
 		"pravek_ua":
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", 4, Vector2(-18.0, -4.0), 20.0, 5.8, 0.13, 1.15)
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", 4, Vector2(22.0, 2.0), 16.0, 4.2, 0.19, 1.05)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", 4, Vector2(-10.0, -2.0), 12.0, 5.2, 0.14, 1.48)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", 4, Vector2(12.0, 1.0), 11.0, 4.0, 0.20, 1.35)
 			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, 4, Color(0.46, 0.36, 0.26), 1.0, [
 				Vector2(-32.0, -10.5), Vector2(-12.5, 9.5), Vector2(10.0, -8.8), Vector2(31.0, 8.2)
 			])

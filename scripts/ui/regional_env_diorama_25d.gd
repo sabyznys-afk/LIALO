@@ -105,12 +105,12 @@ const ERA_TERRAIN_PALETTES := {
 		"sun": Color(1.0, 0.94, 0.82),
 		"sun_energy": 1.10,
 		"ambient_energy": 0.58,
-		"water_bed": Color(0.30, 0.27, 0.19),
-		"low": Color(0.46, 0.50, 0.24),
-		"mid": Color(0.54, 0.50, 0.26),
-		"high": Color(0.48, 0.44, 0.34),
-		"slope": Color(0.36, 0.34, 0.28),
-		"road": Color(0.58, 0.48, 0.34),
+		"water_bed": Color(0.56, 0.52, 0.44),
+		"low": Color(0.60, 0.58, 0.30),
+		"mid": Color(0.24, 0.34, 0.18),
+		"high": Color(0.56, 0.53, 0.46),
+		"slope": Color(0.42, 0.39, 0.35),
+		"road": Color(0.62, 0.48, 0.30),
 		"roof_tint": Color(0.52, 0.38, 0.26),
 		"stone_tint": Color(0.54, 0.50, 0.44),
 		"foliage_tint": Color(0.28, 0.44, 0.18),
@@ -646,6 +646,10 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 
 	_apply_era_atmosphere(era_id)
 	var pts := _compute_world_points(era_id, encounters)
+	if era_id == "pravek_ua":
+		_pravek_pad_pts.clear()
+		for p in pts:
+			_pravek_pad_pts.append(Vector2(p.x, p.z))
 	if not _is_expanded_world(era_id):
 		_build_relief_terrain(era_id)
 		_build_horizon_landforms(era_id, pts)
@@ -1033,24 +1037,32 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 	if era_id == "pravek_ua":
 		var p_edge_d := maxf(absf(x) / (PRAVEK_WORLD_W * 0.52), absf(z) / (PRAVEK_WORLD_D * 0.52))
 		var ph := 0.26 + 0.14 * sin(x * 0.11) * cos(z * 0.13) + 0.09 * cos(x * 0.24 - z * 0.20)
-		ph += smoothstep(0.76, 1.32, p_edge_d) * (3.6 + 1.15 * absf(sin(x * 0.16 + z * 0.14)))
+		ph += smoothstep(0.76, 1.32, p_edge_d) * (3.8 + 1.25 * absf(sin(x * 0.16 + z * 0.14)))
 		# 5 smooth West -> East topographic biomes:
 		# 1) West Steppe Valley (x < -24)  2) Desna River Basin (-24..-10)
 		# 3) Rolling Limestone Highlands (-10..+14)  4) Birch-Pine Forest Edge (+14..+30)
 		# 5) Eastern Woodland Clearing & Mezin Hearth (x > +30)
-		var highland_bump := smoothstep(-10.0, 2.0, x) * (1.0 - smoothstep(10.0, 24.0, x)) * 0.72
-		var east_shelf := smoothstep(20.0, 42.0, x) * 0.48
-		ph += highland_bump + east_shelf
+		var highland_bump := smoothstep(-10.0, 2.0, x) * (1.0 - smoothstep(10.0, 24.0, x)) * 1.45
+		var east_shelf := smoothstep(20.0, 42.0, x) * 0.56
+		# Prominent northern rocky mountain ridge visible inside default overview camera frame (x in -8..+18, z in -24..-10)
+		var mx := (x - 4.0) / 14.0
+		var mz := (z + 18.0) / 6.8
+		var m_env := exp(-(mx * mx + mz * mz))
+		var north_mountain := m_env * (4.8 + 1.4 * absf(sin(x * 0.34 - z * 0.22)))
+		var mx2 := (x + 9.0) / 9.5
+		var mz2 := (z + 16.5) / 5.5
+		var west_spur := exp(-(mx2 * mx2 + mz2 * mz2)) * 3.2
+		ph += highland_bump + east_shelf + north_mountain + west_spur
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
-		if rdist < 3.2:
-			ph -= (1.0 - smoothstep(0.95, 3.2, rdist)) * 0.68
+		if rdist < 3.4:
+			ph -= (1.0 - smoothstep(1.05, 3.4, rdist)) * 0.72
 		ph = maxf(-0.30, ph)
 		for pp in _pravek_pad_pts:
 			var pd := Vector2(x - pp.x, z - pp.y).length()
-			if pd < 4.2:
-				var pw := 1.0 - smoothstep(1.8, 4.2, pd)
-				ph = lerpf(ph, maxf(0.28, ph * 0.65), pw)
+			if pd < 4.4:
+				var pw := 1.0 - smoothstep(1.9, 4.4, pd)
+				ph = lerpf(ph, clampf(ph, 0.28, 1.35), pw)
 		return ph
 	elif era_id == "stredovek":
 		var rx := _river_center_x(era_id, z)
@@ -1102,11 +1114,12 @@ func _sample_biome_color(era_id: String, x: float, z: float, y: float) -> Color:
 		fertile = clampf(1.0 - smoothstep(1.2, 7.5, rdist), 0.0, 1.0) * 0.82
 	elif era_id == "pravek_ua":
 		var rdist := absf(x - _river_center_x("pravek_ua", z))
-		var valley_lush := clampf(1.0 - smoothstep(2.0, 16.0, rdist), 0.0, 1.0) * 0.72
-		var east_woodland := smoothstep(16.0, 38.0, x) * 0.62
-		fertile = maxf(valley_lush, east_woodland)
-		highland = maxf(highland, smoothstep(-8.0, 6.0, x) * (1.0 - smoothstep(12.0, 26.0, x)) * 0.78)
-		ao = clampf(ao - smoothstep(18.0, 42.0, x) * 0.08, 0.74, 1.08)
+		var gravel_bank := 1.0 - smoothstep(1.9, 5.2, rdist)
+		var east_forest := smoothstep(10.0, 28.0, x)
+		var rock_highland := smoothstep(-8.0, 4.0, x) * (1.0 - smoothstep(10.0, 22.0, x)) * 0.78
+		rock_highland = maxf(rock_highland, clampf((y - 1.35) / 2.2, 0.0, 1.0))
+		ao = clampf(0.96 - east_forest * 0.12 + clampf(y * 0.04, 0.0, 0.10), 0.78, 1.06)
+		return Color(east_forest, rock_highland, ao, gravel_bank)
 	return Color(fertile, highland, ao, 1.0)
 
 
@@ -1200,6 +1213,7 @@ func _build_relief_terrain(era_id: String) -> void:
 	tmat.set_shader_parameter("ridge_height", 1.55)
 	tmat.set_shader_parameter("ink_strength", 0.16 if era_id != "prohibicia" else 0.08)
 	tmat.set_shader_parameter("normal_strength", 0.85)
+	tmat.set_shader_parameter("pravek_biome_mode", 1.0 if era_id == "pravek_ua" else 0.0)
 	terrain.material_override = tmat
 	_era_root.add_child(terrain)
 
@@ -1236,6 +1250,20 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 		else:
 			var sc_c := rng.randf_range(1.8, 3.0)
 			_spawn_kit("crag", Vector3(p2.x, hy, p2.y), rng.randf() * TAU, Vector3(sc_c, sc_c * rng.randf_range(1.0, 1.5), sc_c), _static_env, era_id)
+
+	if is_pravek:
+		# Dramatic in-frame rocky highland mountain peaks anchoring the northern backdrop of Prehistoric Ukraine
+		var ridge_specs := [
+			{"x": -10.5, "z": -18.5, "sc": Vector3(3.1, 3.4, 2.8), "ry": 0.42},
+			{"x": -1.5, "z": -21.0, "sc": Vector3(4.2, 4.6, 3.5), "ry": 1.18},
+			{"x": 8.0, "z": -19.5, "sc": Vector3(3.8, 4.2, 3.2), "ry": 2.35},
+			{"x": 16.5, "z": -22.5, "sc": Vector3(3.2, 3.3, 2.9), "ry": -0.75},
+		]
+		for rs in ridge_specs:
+			var rx_p := float(rs["x"])
+			var rz_p := float(rs["z"])
+			var ry_h := _sample_terrain_h(era_id, rx_p, rz_p) - 0.85
+			_spawn_kit("crag", Vector3(rx_p, ry_h, rz_p), float(rs["ry"]), rs["sc"] as Vector3, _static_env, era_id)
 
 
 func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: Color, with_bridges: bool) -> void:
@@ -1276,15 +1304,17 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		for s in range(segs):
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
-			p.y = maxf(0.08, _sample_terrain_h(era_id, p.x, p.z) + 0.042)
+			p.y = maxf(0.10, _sample_terrain_h(era_id, p.x, p.z) + (0.065 if era_id == "pravek_ua" else 0.045))
 			road_samples.append(p)
 	var last_p := ctrl_pts[ctrl_pts.size() - 1]
-	last_p.y = maxf(0.08, _sample_terrain_h(era_id, last_p.x, last_p.z) + 0.042)
+	last_p.y = maxf(0.10, _sample_terrain_h(era_id, last_p.x, last_p.z) + (0.065 if era_id == "pravek_ua" else 0.045))
 	road_samples.append(last_p)
+	if era_id == "pravek_ua":
+		_antika_road_polylines = [road_samples.duplicate()]
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half_w := 0.58 if era_id == "pravek_ua" else 0.28
+	var half_w := 0.78 if era_id == "pravek_ua" else 0.34
 	var bridge_cooldown := 0
 
 	for i in range(road_samples.size() - 1):
@@ -1295,25 +1325,26 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		if dir.length_squared() < 0.0001:
 			continue
 		dir = dir.normalized()
-		# Suppress flat road quads directly inside the prehistoric bridge span so NO rectangular artifact/slab protrudes!
+		# Suppress flat road quads only directly inside the prehistoric timber bridge span so dirt road connects right up to both abutments
 		if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
 			var mid_x := (p0.x + p1.x) * 0.5
 			var mid_z := (p0.z + p1.z) * 0.5
 			var river_dx := absf(mid_x - _river_center_x(era_id, mid_z))
 			var near_br := Vector2(mid_x, mid_z).distance_to(Vector2(_pravek_bridge_pos.x, _pravek_bridge_pos.z))
-			if near_br < 1.48 and river_dx < 1.50:
+			if near_br < 1.32 and river_dx < 1.38:
 				if not pravek_bridge_placed:
 					pravek_bridge_placed = true
 					pravek_br_dir = dir
 					_spawn_prehistoric_log_ford(_pravek_bridge_pos, atan2(dir.x, dir.z) + PI * 0.5)
 				continue
 		var perp := Vector3(-dir.z, 0.0, dir.x) * half_w
+		# +Y upward normal in Godot CW front-face winding
 		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(1.0, float(i) * 0.25)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(0.0, float(i + 1) * 0.25)); st.add_vertex(p1 - perp)
+		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
 
 		if with_bridges and era_id != "pravek_ua" and bridge_cooldown <= 0 and absf(p0.x - _river_center_x(era_id, p0.z)) < 0.85:
 			bridge_cooldown = 10
@@ -1331,10 +1362,14 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 	road_mi.name = "SmoothCatmullRoad"
 	road_mi.mesh = st.commit()
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
-	rmat.albedo_color = road_col.lightened(0.20)
+	if era_id == "pravek_ua":
+		rmat.albedo_texture = Toon.tex("res://assets/campaigns/pravek_ua/environment/ground/pravek_ua_forest_soil.png")
+		rmat.albedo_color = Color(0.88, 0.72, 0.50)
+	else:
+		rmat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_stone_woodcut_ink.png")
+		rmat.albedo_color = road_col.lightened(0.20)
 	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	rmat.roughness = 0.88
+	rmat.roughness = 0.90
 	road_mi.material_override = rmat
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_era_root.add_child(road_mi)
@@ -1524,12 +1559,12 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 
 func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 	_pravek_bridge_pos = Vector3(-999.0, 0.0, -999.0)
-	_pravek_pad_pts.clear()
-	for p in pts:
-		_pravek_pad_pts.append(Vector2(p.x, p.z))
+	if _pravek_pad_pts.is_empty():
+		for p in pts:
+			_pravek_pad_pts.append(Vector2(p.x, p.z))
 	_build_river_band("pravek_ua", Color(0.08, 0.22, 0.26, 1.0), Color(0.18, 0.36, 0.34, 1.0))
 	_build_prehistoric_waterfall()
-	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.56, 0.46, 0.32), true)
+	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.62, 0.48, 0.30), true)
 
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
 		"pravek_ua", _wind_root, _static_env, pts,

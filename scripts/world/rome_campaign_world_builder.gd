@@ -541,25 +541,25 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 		var uv0 := float(i) * 0.25
 		var uv1 := float(i + 1) * 0.25
 		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - perp)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(1.0, uv0)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
 		st.set_uv(Vector2(0.0, uv1)); st.add_vertex(p1 - perp)
-		# Left beveled curb
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
+		# Left beveled curb (outward-up CW normal)
 		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - outer + drop)
+		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
 		st.set_uv(Vector2(0.2, uv0)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
 		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - outer + drop)
-		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
 		st.set_uv(Vector2(0.0, uv1)); st.add_vertex(p1 - outer + drop)
-		# Right beveled curb
+		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
+		# Right beveled curb (outward-up CW normal)
 		st.set_uv(Vector2(0.8, uv0)); st.add_vertex(p0 + perp)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
 		st.set_uv(Vector2(1.0, uv0)); st.add_vertex(p0 + outer + drop)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
 		st.set_uv(Vector2(0.8, uv0)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
 		st.set_uv(Vector2(0.8, uv1)); st.add_vertex(p1 + perp)
+		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
 
 	st.generate_normals()
 	var road_mi := MeshInstance3D.new()

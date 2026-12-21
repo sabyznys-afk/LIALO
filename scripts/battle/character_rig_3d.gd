@@ -78,6 +78,7 @@ const CHARACTER_3D_PROFILES := {
 	},
 	# --- ERA I: ANTIKA ---
 	"antika_khaemwaset": {
+		"model_glb": "res://assets/models/opponents/opp_antika.glb",
 		"skin": Color(0.82, 0.62, 0.46),
 		"cloth": Color(0.84, 0.74, 0.54),
 		"secondary": Color(0.68, 0.44, 0.24),
@@ -95,6 +96,7 @@ const CHARACTER_3D_PROFILES := {
 		"accessory_scale": 1.0,
 	},
 	"antika_amenhotep": {
+		"model_glb": "res://assets/models/opponents/opp_antika.glb",
 		"skin": Color(0.84, 0.66, 0.48),
 		"cloth": Color(0.28, 0.40, 0.68),
 		"secondary": Color(0.88, 0.80, 0.62),
@@ -112,6 +114,7 @@ const CHARACTER_3D_PROFILES := {
 		"accessory_scale": 1.0,
 	},
 	"antika_hypatia": {
+		"model_glb": "res://assets/models/opponents/opp_antika.glb",
 		"skin": Color(0.88, 0.72, 0.58),
 		"cloth": Color(0.90, 0.86, 0.74),
 		"secondary": Color(0.22, 0.58, 0.64),
@@ -129,6 +132,7 @@ const CHARACTER_3D_PROFILES := {
 		"accessory_scale": 1.0,
 	},
 	"antika_ramesses": {
+		"model_glb": "res://assets/models/opponents/opp_antika.glb",
 		"skin": Color(0.84, 0.62, 0.44),
 		"cloth": Color(0.78, 0.26, 0.18),
 		"secondary": Color(0.24, 0.38, 0.66),
@@ -397,11 +401,13 @@ const CHARACTER_3D_PROFILES := {
 		"eye": Color(1.0, 0.82, 0.32), "rim": Color(0.98, 0.76, 0.30), "scale": 1.22, "y_off": 0.04,
 	},
 	"exp_vaelen": {
+		"model_glb": "res://assets/models/opponents/opp_antika.glb",
 		"skin": Color(0.82, 0.74, 0.66), "cloth": Color(0.22, 0.26, 0.30), "secondary": Color(0.16, 0.16, 0.18),
 		"metal": Color(0.76, 0.64, 0.34), "gold": Color(0.92, 0.74, 0.28), "hair": Color(0.22, 0.22, 0.24),
 		"eye": Color(1.0, 0.78, 0.28), "rim": Color(0.94, 0.74, 0.34), "scale": 1.19, "y_off": 0.04,
 	},
 	"exp_ptolemos": {
+		"model_glb": "res://assets/models/opponents/opp_antika.glb",
 		"skin": Color(0.84, 0.64, 0.46), "cloth": Color(0.90, 0.84, 0.68), "secondary": Color(0.18, 0.34, 0.64),
 		"metal": Color(0.82, 0.68, 0.32), "gold": Color(0.96, 0.78, 0.28), "hair": Color(0.14, 0.12, 0.10),
 		"eye": Color(1.0, 0.82, 0.38), "rim": Color(0.96, 0.74, 0.30), "scale": 1.16, "y_off": 0.03,
@@ -412,6 +418,8 @@ const CHARACTER_3D_PROFILES := {
 		"eye": Color(1.0, 0.80, 0.28), "rim": Color(1.0, 0.80, 0.28), "scale": 1.24, "y_off": 0.04,
 	},
 	"exp_vexillus": {
+		"model_glb": "res://assets/models/opponents/rim_centurion.glb",
+		"preserve_pbr_textures": true,
 		"skin": Color(0.86, 0.70, 0.56), "cloth": Color(0.46, 0.14, 0.42), "secondary": Color(0.92, 0.88, 0.76),
 		"metal": Color(0.78, 0.68, 0.38), "gold": Color(0.96, 0.78, 0.28), "hair": Color(0.42, 0.40, 0.38),
 		"eye": Color(1.0, 0.76, 0.34), "rim": Color(0.88, 0.50, 0.94), "scale": 1.20, "y_off": 0.04,

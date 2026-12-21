@@ -78,29 +78,40 @@ def generate_pravek_rock() -> None:
     n_detail = _tileable_fbm(SIZE, 4159, octaves=5, base_freq=16)
     n_grit = _tileable_fbm(SIZE, 4177, octaves=3, base_freq=64)
 
-    # Bilinear wrap sampling helper for organic warped strata
+    # Bilinear wrap sampling helper (eliminates pixel-step seam artifacts on domain-warped edges!)
     def _sample_wrap(tex: np.ndarray, ux: np.ndarray, uy: np.ndarray) -> np.ndarray:
-        ix = np.floor(ux * SIZE).astype(np.int32) % SIZE
-        iy = np.floor(uy * SIZE).astype(np.int32) % SIZE
-        return tex[iy, ix]
+        fx = (ux * SIZE) % SIZE
+        fy = (uy * SIZE) % SIZE
+        x0 = np.floor(fx).astype(np.int32) % SIZE
+        y0 = np.floor(fy).astype(np.int32) % SIZE
+        x1 = (x0 + 1) % SIZE
+        y1 = (y0 + 1) % SIZE
+        tx = fx - np.floor(fx)
+        ty = fy - np.floor(fy)
+        top = tex[y0, x0] * (1.0 - tx) + tex[y0, x1] * tx
+        bot = tex[y1, x0] * (1.0 - tx) + tex[y1, x1] * tx
+        return top * (1.0 - ty) + bot * ty
 
-    # Tilted soft rock bedding planes (purely subtle tonal layering, no dark stripes)
+    # Periodic soft rock bedding planes (purely seamless across tile wrap: sin(2*pi*...))
     wx = (x + warp_x) % 1.0
     wy = (y + warp_y) % 1.0
     m_w = _sample_wrap(n_macro, wx, wy)
     d_w = _sample_wrap(n_mid, (wx + 0.31) % 1.0, (wy + 0.17) % 1.0)
     ridged = 1.0 - np.abs(d_w - 0.5) * 2.0  # Soft natural rock ridges (0..1)
-    # Soft irregular fracture seams only where two noise ridges cross deeply
+    # Crisp faceted granite fracture planes (seamless, zero horizontal brick stripes)
+    f_w = _sample_wrap(n_detail, (wx + 0.63) % 1.0, (wy + 0.41) % 1.0)
+    cracks = np.clip((0.12 - np.abs(f_w - 0.5)) / 0.12, 0.0, 1.0) * np.clip(0.85 - m_w * 0.7, 0.0, 1.0)
     seams = np.clip((0.18 - np.abs(n_mid - 0.5)) / 0.18, 0.0, 1.0) * np.clip(1.0 - n_macro * 1.15, 0.0, 1.0)
-    strata = 0.5 + 0.5 * np.sin((wy * 5.0 + wx * 1.5 + m_w * 2.2) * np.pi)
+    strata = 0.5 + 0.5 * np.sin((wy * 2.0 + wx * 1.0 + m_w * 1.5) * 2.0 * np.pi)
 
     height = (
-        0.34 * m_w
+        0.30 * m_w
         + 0.24 * ridged
-        + 0.20 * n_detail
-        + 0.12 * strata
-        + 0.10 * n_grit
-        - 0.20 * seams
+        + 0.22 * n_detail
+        + 0.08 * strata
+        + 0.16 * n_grit
+        - 0.22 * seams
+        - 0.16 * cracks
     )
     height = np.clip((height - height.min()) / max(1e-5, height.max() - height.min()), 0.0, 1.0)
 

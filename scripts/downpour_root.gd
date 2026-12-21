@@ -381,10 +381,10 @@ const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_UI_PATH := "res://assets/fonts/LialoBody.ttf"
 
 const LOBBY_SUITS = [
-	{"id": "CERVEN", "sym": "♥", "col": Color(0.86, 0.20, 0.24)},
-	{"id": "ZELEN",  "sym": "♠", "col": Color(0.16, 0.56, 0.38)},
-	{"id": "ZALUD",  "sym": "♣", "col": Color(0.56, 0.40, 0.18)},
-	{"id": "GULA",   "sym": "♦", "col": Color(0.90, 0.50, 0.18)}
+	{"id": "CERVEN", "sym": "H", "col": Color(0.86, 0.20, 0.24)},
+	{"id": "ZELEN",  "sym": "L", "col": Color(0.16, 0.56, 0.38)},
+	{"id": "ZALUD",  "sym": "A", "col": Color(0.56, 0.40, 0.18)},
+	{"id": "GULA",   "sym": "B", "col": Color(0.90, 0.50, 0.18)}
 ]
 const LOBBY_RANKS = ["7", "8", "9", "10", "D", "H", "K", "E"]
 
@@ -1446,7 +1446,9 @@ func _ready() -> void:
 	_ensure_comic_player()
 
 	_apply_audio_state()
-	if "--globe" in OS.get_cmdline_user_args() or "--globe" in OS.get_cmdline_args():
+	if load("res://scripts/core/qa_runtime_driver.gd").maybe_attach(self):
+		_switch_to(ScreenState.MAIN_MENU)
+	elif "--globe" in OS.get_cmdline_user_args() or "--globe" in OS.get_cmdline_args():
 		_switch_to(ScreenState.MAIN_MENU)
 		call_deferred("_enter_campaign_world_map")
 	else:
@@ -4808,10 +4810,10 @@ func _rebuild_collection_view() -> void:
 		collection_flip_btn.visible = (collection_tab_idx != 4)
 
 	var suit_map := {
-		"CERVEN": _tr("Hearts ♥", "Srdce ♥"),
-		"ZELEN": _tr("Leaves ♠", "Listí ♠"),
-		"ZALUD": _tr("Acorns ♣", "Žaludy ♣"),
-		"GULA": _tr("Bells ●", "Koule ●"),
+		"CERVEN": SuitIdentityRegistry.get_display_name("CERVEN", lang),
+		"ZELEN": SuitIdentityRegistry.get_display_name("ZELEN", lang),
+		"ZALUD": SuitIdentityRegistry.get_display_name("ZALUD", lang),
+		"GULA": SuitIdentityRegistry.get_display_name("GULA", lang),
 	}
 	var rank_names := {
 		"7": _tr("Seven (7)", "Sedma (7)"),
@@ -4870,7 +4872,7 @@ func _rebuild_collection_view() -> void:
 				"unlocked": is_ul,
 				"tex": card_face_cache.get(ck, null),
 				"col": cls_d["col"] if cls_id != "NORMAL" else s["col"],
-				"cap": "%s [%d]" % [ck.replace("CERVEN_", "♥").replace("ZELEN_", "♠").replace("ZALUD_", "♣").replace("GULA_", "●"), int(pts_map.get(r_id, 8))],
+				"cap": "%s %s [%d]" % [SuitIdentityRegistry.get_display_name(s_id, lang), r_id, int(pts_map.get(r_id, 8))],
 				"title": "%s — %s" % [str(suit_map.get(s_id, s_id)), str(rank_names.get(r_id, r_id))],
 				"sub": (_tr("%d Base Pts • %s", "%d Základ bodů • %s") % [int(pts_map.get(r_id, 8)), str(cls_d["name"])]),
 				"desc": full_desc,
@@ -9900,7 +9902,7 @@ func _rebuild_welcome_setup_modal(show_prsi_rules: bool = false) -> void:
 		var cards_data := [
 			[
 				_tr("1. SUIT OR RANK", "1. BARVA & HODNOTA"),
-				_tr("Play a card matching the table's Suit or Rank. If you cannot play, draw 1 card.", "Polož kartu stejné barvy (♥ ● ♠ ♣) nebo stejné hodnoty jako vrchní karta na stole. Nemůžeš-li hrát, lízneš si 1 kartu.")
+				_tr("Play a card matching the table's Suit or Rank. If you cannot play, draw 1 card.", "Polož kartu stejné barvy (Srdce, Koule, Listí, Žaludy) nebo stejné hodnoty jako vrchní karta na stole. Nemůžeš-li hrát, lízneš si 1 kartu.")
 			],
 			[
 				_tr("2. PRŠÍ SPECIALS", "2. SPECIÁLNÍ PRŠÍ KARTY"),

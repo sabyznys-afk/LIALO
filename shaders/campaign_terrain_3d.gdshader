@@ -19,10 +19,11 @@ uniform float water_level = -0.05;
 uniform float ridge_height = 2.6;
 uniform float ink_strength = 0.28;
 uniform float normal_strength = 0.85;
+uniform float pravek_biome_mode = 0.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_nrm;
-varying vec3 v_biome_color;
+varying vec4 v_biome_color;
 
 vec3 sample_triplanar(sampler2D t, vec3 p, vec3 n_abs, float scale) {
 	vec3 cx = texture(t, p.zy * scale).rgb;
@@ -34,7 +35,7 @@ vec3 sample_triplanar(sampler2D t, vec3 p, vec3 n_abs, float scale) {
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	v_biome_color = COLOR.rgb;
+	v_biome_color = COLOR;
 }
 
 void fragment() {
@@ -58,23 +59,38 @@ void fragment() {
 	vec3 nrm_m = sample_triplanar(norm_mid, v_world_pos, n_abs, tex_scale * 0.88);
 	vec3 nrm_s = sample_triplanar(norm_slope, v_world_pos, n_abs, tex_scale * 1.16);
 
-	vec3 low_tint = mix(col_low.rgb, vec3(0.24, 0.44, 0.21), valley_w * 0.72);
-	vec3 mid_tint = mix(col_mid.rgb, col_high.rgb, highland_w * 0.58);
-	vec3 base_l = low_tint * mix(vec3(0.76), tex_l * 1.30, 0.65);
-	vec3 base_m = mix(mid_tint, col_high.rgb, high_w * 0.78) * mix(vec3(0.76), tex_m * 1.28, 0.64);
-	vec3 base_s = col_slope.rgb * mix(vec3(0.70), tex_s * 1.24, 0.72);
+	vec3 land_col = vec3(0.0);
+	vec3 nrm_blended = vec3(0.5, 0.5, 1.0);
+	if (pravek_biome_mode > 0.5) {
+		// Prehistoric Ukraine 5-biome layering: golden steppe grass, pale river gravel, limestone highlands, rich eastern forest floor
+		float forest_w = clamp(v_biome_color.r, 0.0, 1.0);
+		float gravel_w = clamp(v_biome_color.a, 0.0, 1.0);
+		vec3 steppe_col = col_low.rgb * mix(vec3(0.80), tex_l * 1.28, 0.62);
+		vec3 forest_col = col_mid.rgb * mix(vec3(0.74), tex_m * 1.22, 0.68);
+		vec3 gravel_col = col_water_bed.rgb * mix(vec3(0.82), tex_s * 1.18, 0.58);
+		vec3 rock_col = mix(col_high.rgb, col_slope.rgb, steep_w * 0.65) * mix(vec3(0.76), tex_s * 1.26, 0.78);
+		float rock_mask = clamp(max(steep_w, smoothstep(0.45, 0.90, highland_w) * 0.72 + high_w * 0.58), 0.0, 1.0);
+		land_col = mix(steppe_col, forest_col, smoothstep(0.08, 0.88, forest_w));
+		land_col = mix(land_col, gravel_col, gravel_w * (1.0 - rock_mask * 0.45));
+		land_col = mix(land_col, rock_col, rock_mask);
+		nrm_blended = mix(mix(nrm_l, nrm_m, forest_w), nrm_s, max(rock_mask, gravel_w * 0.6));
+	} else {
+		vec3 low_tint = mix(col_low.rgb, vec3(0.24, 0.44, 0.21), valley_w * 0.72);
+		vec3 mid_tint = mix(col_mid.rgb, col_high.rgb, highland_w * 0.58);
+		vec3 base_l = low_tint * mix(vec3(0.76), tex_l * 1.30, 0.65);
+		vec3 base_m = mix(mid_tint, col_high.rgb, high_w * 0.78) * mix(vec3(0.76), tex_m * 1.28, 0.64);
+		vec3 base_s = col_slope.rgb * mix(vec3(0.70), tex_s * 1.24, 0.72);
+		float band_mix = smoothstep(water_level + 0.14, water_level + 1.15, h);
+		land_col = mix(base_l, base_m, band_mix);
+		land_col = mix(land_col, base_s, steep_w);
+		nrm_blended = mix(mix(nrm_l, nrm_m, band_mix), nrm_s, steep_w);
+		// Shallow water & damp riverbank darkening (tightened so adjacent meadow stays earthy green, never bluish swamp)
+		float bank_w = 1.0 - smoothstep(water_level - 0.16, water_level + 0.10, h);
+		land_col = mix(land_col, col_water_bed.rgb * 1.15, bank_w * 0.55);
+	}
 
-	float band_mix = smoothstep(water_level + 0.14, water_level + 1.15, h);
-	vec3 land_col = mix(base_l, base_m, band_mix);
-	land_col = mix(land_col, base_s, steep_w);
-
-	vec3 nrm_blended = mix(mix(nrm_l, nrm_m, band_mix), nrm_s, steep_w);
 	NORMAL_MAP = nrm_blended;
 	NORMAL_MAP_DEPTH = normal_strength;
-
-	// Shallow water & damp riverbank darkening (tightened so adjacent meadow stays earthy green, never bluish swamp)
-	float bank_w = 1.0 - smoothstep(water_level - 0.16, water_level + 0.10, h);
-	land_col = mix(land_col, col_water_bed.rgb * 1.15, bank_w * 0.55);
 
 	// Woodcut ridge-hatch engraving creases on steep faces & valleys
 	float ink_hatch = sin((v_world_pos.x + v_world_pos.z) * 16.0 + v_world_pos.y * 8.0) * 0.5 + 0.5;
