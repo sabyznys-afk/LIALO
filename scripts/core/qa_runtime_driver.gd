@@ -126,38 +126,50 @@ func _run_all() -> void:
 
 	var is_1366 := (_req_res.x <= 1400)
 
-	# 1. Lobby branding
+	# 1. Lobby branding (dismiss Quick Setup modal cleanly so true Lobby + LIALO logo + 4 suit shields are visible!)
 	_root.call("_switch_to", 1) # ScreenState.MAIN_MENU
-	await _wait_sec(1.0)
+	await _wait_sec(0.5)
+	if _root.has_method("_dismiss_alpha_welcome_modal"):
+		_root.call("_dismiss_alpha_welcome_modal")
+	var opts_mut: Dictionary = _root.get("game_options")
+	opts_mut["alpha_welcome_seen_v02"] = true
+	await _wait_sec(0.8)
 	_results["screenshots"].append(await _save_shot("lobby_branding.png"))
 
 	# 2. Official 4 suit cards showcase (loaded directly from exported PCK)
 	await _capture_suit_cards_grid()
 
-	# 3. Deck Builder (tab 4 -> step 5 seal picker)
+	# 3. Deck Builder (tab 4 -> step 5 seal picker with all 16 official suit buttons expanded)
 	_root.call("_open_collection_modal", 4)
 	await _wait_sec(0.6)
 	var db_panel = _root.get("collection_deck_builder")
-	if is_instance_valid(db_panel) and db_panel.has_method("_go_to_step"):
-		db_panel.call("_go_to_step", 4)
+	if is_instance_valid(db_panel):
+		if db_panel.has_method("_go_to_step"):
+			db_panel.call("_go_to_step", 4)
+		db_panel.set("_editing_seal_slot", 0)
+		if db_panel.has_method("_rebuild_ui"):
+			db_panel.call("_rebuild_ui")
 	await _wait_sec(0.5)
 	_results["screenshots"].append(await _save_shot("deck_builder.png"))
-	if _root.has_method("_close_collection_modal"):
-		_root.call("_close_collection_modal")
-	else:
-		var cm = _root.get("collection_modal")
-		if is_instance_valid(cm):
-			cm.visible = false
-	await _wait_sec(0.3)
+	var dm = _root.get("deck_modal")
+	if is_instance_valid(dm):
+		dm.visible = false
+	await _wait_sec(0.35)
 
-	# 4. Shop modal (Peddler's Stall)
+	# 4. Shop modal (Peddler's Stall 3D) -> capture then close BOTH 3D stall and 2D modal cleanly!
 	_root.call("_open_shop_modal", false)
-	await _wait_sec(0.7)
+	await _wait_sec(0.9)
 	_results["screenshots"].append(await _save_shot("shop.png"))
+	var psc = _root.get("peddler_stall_container")
+	if is_instance_valid(psc):
+		psc.visible = false
+	var psv = _root.get("peddler_stall_viewport")
+	if is_instance_valid(psv):
+		psv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var sm = _root.get("shop_modal")
 	if is_instance_valid(sm):
 		sm.visible = false
-	await _wait_sec(0.3)
+	await _wait_sec(0.35)
 
 	# 5. Global Opening Comic (all 8 panels, 0 stray SFX check, replay & exit -> Globe!)
 	if not is_1366:
@@ -242,8 +254,9 @@ func _run_all() -> void:
 		await _audit_and_capture_battle("pravek_ua", 2, "pravek_battle_2.png", false)
 		await _audit_and_capture_battle("pravek_ua", 4, "pravek_battle_4.png", false)
 
-	# 7. Return to Globe -> directly open Ancient Egypt via REAL pin click
-	_root.call("_switch_to", 3) # ScreenState.WORLD_3D
+	# 7. Return to Globe (ScreenState.WORLD_3D == 2) -> directly open Ancient Egypt via REAL pin click
+	print("[QA_DRIVER] Returning to Globe for Egypt...")
+	_root.call("_switch_to", 2) # ScreenState.WORLD_3D
 	await _wait_sec(1.2)
 	globe = _get_globe()
 	if is_instance_valid(globe):
@@ -257,8 +270,9 @@ func _run_all() -> void:
 	_results["screenshots"].append(await _save_shot("egypt_map.png"))
 	await _audit_and_capture_battle("antika", 0, "egypt_opponent.png", false)
 
-	# 8. Return to Globe -> directly open Imperial Rome via REAL pin click
-	_root.call("_switch_to", 3)
+	# 8. Return to Globe (ScreenState.WORLD_3D == 2) -> directly open Imperial Rome via REAL pin click
+	print("[QA_DRIVER] Returning to Globe for Rome...")
+	_root.call("_switch_to", 2) # ScreenState.WORLD_3D
 	await _wait_sec(1.2)
 	globe = _get_globe()
 	if is_instance_valid(globe):
@@ -425,7 +439,7 @@ func _capture_opening_comic_and_transition() -> void:
 
 func _audit_and_capture_battle(era_id: String, enc_idx: int, filename: String, also_capture_hand: bool) -> void:
 	_root.call("_on_region_encounter_requested", era_id, enc_idx)
-	await _wait_sec(1.6)
+	await _wait_sec(2.4)
 	var bt = _root.get("battle_3d")
 	var enc := CampaignEncounterAtlas.get_encounter(era_id, enc_idx)
 	var cid := str(enc.get("char_25d_id", ""))
@@ -453,5 +467,6 @@ func _audit_and_capture_battle(era_id: String, enc_idx: int, filename: String, a
 	var sp := await _save_shot(filename)
 	_results["screenshots"].append(sp)
 	if also_capture_hand:
+		await _wait_sec(2.0)
 		var hp := await _save_shot("mixed_suit_hand.png")
 		_results["screenshots"].append(hp)
