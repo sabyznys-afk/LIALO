@@ -1,12 +1,12 @@
 {
-  "game_version": "0.5.0-demo-phase4",
-  "full_commit": "551fa428d3f1efe056da3e6933d37b6509e95838",
-  "short_commit": "551fa42",
+  "game_version": "0.5.0-demo-phase4.1",
+  "full_commit": "a34593c49fc114e1f0e851a5527952b1b6ab4aaf",
+  "short_commit": "a34593c",
   "branch": "feat/ch1-bw-motion-comics",
   "remote_branch_commit": "53dc5e45fe0bdbc483ad70f78e5b51ac27013453",
-  "dirty": true,
-  "build_timestamp_utc": "2026-12-20T20:03:12Z",
+  "dirty": false,
+  "build_timestamp_utc": "2026-12-21T16:40:11Z",
   "renderer": "GL_COMPATIBILITY",
-  "build_config": "demo-qa-phase4",
+  "build_config": "demo-qa-phase4_1",
   "engine": "Godot 4.7.2.stable"
 }

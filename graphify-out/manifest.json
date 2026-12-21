@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/cs/story.json": {
-    "mtime": 1797727312.470487,
-    "seen": 1797727666.1169753,
-    "ast_hash": "a46c4ac451b2c639ffdf4b56a3d48b87",
+    "mtime": 1797795090.177587,
+    "seen": 1797871731.677827,
+    "ast_hash": "0b12c23d2601ec2b6384b7c0d7ff34a2",
     "semantic_hash": ""
   },
   "assets/i18n/cs/ui.json": {
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/de/story.json": {
-    "mtime": 1797727312.7487123,
-    "seen": 1797727666.1169796,
-    "ast_hash": "7871ba912a2344e61e7ec99f98bd13c7",
+    "mtime": 1797795090.1844254,
+    "seen": 1797871731.6778324,
+    "ast_hash": "199144d56eb82e4d3a7547b3286f3739",
     "semantic_hash": ""
   },
   "assets/i18n/de/ui.json": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/en/story.json": {
-    "mtime": 1797727312.4532998,
-    "seen": 1797727666.116985,
-    "ast_hash": "935b317da97567f0b02db7282aeae674",
+    "mtime": 1797795090.1672294,
+    "seen": 1797871731.6778362,
+    "ast_hash": "93b915e6aca7272de8f4bf3124093df9",
     "semantic_hash": ""
   },
   "assets/i18n/en/ui.json": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/es/story.json": {
-    "mtime": 1797727314.0207295,
-    "seen": 1797727666.116992,
-    "ast_hash": "383c1b5647bb0f81b17383292e44c15e",
+    "mtime": 1797795090.1919286,
+    "seen": 1797871731.6778398,
+    "ast_hash": "aa67990b5cf2f0c48186a358cfc7ed47",
     "semantic_hash": ""
   },
   "assets/i18n/es/ui.json": {
@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/fr/story.json": {
-    "mtime": 1797727314.2505937,
-    "seen": 1797727666.116998,
-    "ast_hash": "3ec7b26534d441ee9d9e048268486502",
+    "mtime": 1797795090.199468,
+    "seen": 1797871731.6778436,
+    "ast_hash": "1ea5d9e74c3148ad4a98168d8904ccd4",
     "semantic_hash": ""
   },
   "assets/i18n/fr/ui.json": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/ja/story.json": {
-    "mtime": 1797727314.2810214,
-    "seen": 1797727666.117117,
-    "ast_hash": "11c0d9ccfb7637836408fe6d0810ca1d",
+    "mtime": 1797795090.2358472,
+    "seen": 1797871731.6778471,
+    "ast_hash": "b4e58cc3f9f9cd428a7c9f0f629a23ca",
     "semantic_hash": ""
   },
   "assets/i18n/ja/ui.json": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/ko/story.json": {
-    "mtime": 1797727315.1239743,
-    "seen": 1797727666.1171231,
-    "ast_hash": "484cab6004779a54def1577976880a5e",
+    "mtime": 1797795090.2434196,
+    "seen": 1797871731.6778505,
+    "ast_hash": "ae3dc98fa43061bdd87c1ffa625490f5",
     "semantic_hash": ""
   },
   "assets/i18n/ko/ui.json": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/pt_BR/story.json": {
-    "mtime": 1797727315.2386758,
-    "seen": 1797727666.1171293,
-    "ast_hash": "9b51db43c0454cbf529791567c428fb6",
+    "mtime": 1797795090.2198834,
+    "seen": 1797871731.6778536,
+    "ast_hash": "c7593e4526bd92f63a6ef81747ec8f70",
     "semantic_hash": ""
   },
   "assets/i18n/pt_BR/ui.json": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/ru/story.json": {
-    "mtime": 1797727315.3778625,
-    "seen": 1797727666.1171343,
-    "ast_hash": "93eaa534f4019197cd42ece17268889b",
+    "mtime": 1797795090.2282841,
+    "seen": 1797871731.677857,
+    "ast_hash": "aad6f0977748092dc7425602cc7507bb",
     "semantic_hash": ""
   },
   "assets/i18n/ru/ui.json": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "assets/i18n/zh_CN/story.json": {
-    "mtime": 1797727315.4654412,
-    "seen": 1797727666.1171408,
-    "ast_hash": "0aa2d8fe0e3041bcbc0b6a27d9245e7e",
+    "mtime": 1797795090.249135,
+    "seen": 1797871731.677867,
+    "ast_hash": "e8d1bd372304063a8860575edfb92a5c",
     "semantic_hash": ""
   },
   "assets/i18n/zh_CN/ui.json": {
@@ -942,99 +942,99 @@
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_10.png": {
-    "mtime": 1797549680.2498496,
-    "seen": 1797549918.9076445,
-    "ast_hash": "3a50e538d39ffbbe9bd1af32fd391b9c",
+    "mtime": 1797794842.7670398,
+    "seen": 1797871731.6785686,
+    "ast_hash": "cf337b0ccda31fe5f5d71532e0fef0b7",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_7.png": {
-    "mtime": 1797549678.641326,
-    "seen": 1797549918.9076457,
-    "ast_hash": "31c83c380ec5d9f3e2bef0deba4bb5a3",
+    "mtime": 1797794842.1993833,
+    "seen": 1797871731.67857,
+    "ast_hash": "6a375d982803167eaf1612917d5725ed",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_8.png": {
-    "mtime": 1797549679.294203,
-    "seen": 1797549918.9076467,
-    "ast_hash": "c9060ee82af0406c326966f7df78627f",
+    "mtime": 1797794842.380445,
+    "seen": 1797871731.678571,
+    "ast_hash": "546978293162696c6bb2864842132ee3",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_9.png": {
-    "mtime": 1797549679.7858613,
-    "seen": 1797549918.9076478,
-    "ast_hash": "7cb416d643bd030caeaeeea43ff896d8",
+    "mtime": 1797794842.5700417,
+    "seen": 1797871731.678572,
+    "ast_hash": "f55fa472c366ca1732c6bd421c8afb65",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_D.png": {
-    "mtime": 1797549680.685924,
-    "seen": 1797549918.907649,
-    "ast_hash": "16dc75acb5e165dbaec7f3232ac116da",
+    "mtime": 1797794842.9055896,
+    "seen": 1797871731.6785731,
+    "ast_hash": "46a1500131609401c39418ae78607794",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_E.png": {
-    "mtime": 1797549682.0627508,
-    "seen": 1797549918.90765,
-    "ast_hash": "c768c7aa2c0a277993935e7a3bbe20f9",
+    "mtime": 1797794843.2880936,
+    "seen": 1797871731.6785743,
+    "ast_hash": "80fff2c5404732be497dbda65bbc795d",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_H.png": {
-    "mtime": 1797549681.0871334,
-    "seen": 1797549918.9076512,
-    "ast_hash": "bb2fdf6be479f62879a747fdba99a184",
+    "mtime": 1797794843.031872,
+    "seen": 1797871731.6785753,
+    "ast_hash": "21335dd52289e66b629bf7cf8b21c840",
     "semantic_hash": ""
   },
   "assets/cards/CERVEN_K.png": {
-    "mtime": 1797549681.5642262,
-    "seen": 1797549918.9076524,
-    "ast_hash": "93795e231e7cc31eef4b1cce4ca6f11b",
+    "mtime": 1797794843.1594052,
+    "seen": 1797871731.6785765,
+    "ast_hash": "a5c7ee84be63f84bae2b5a3fcf757379",
     "semantic_hash": ""
   },
   "assets/cards/GULA_10.png": {
-    "mtime": 1797549688.132922,
-    "seen": 1797549918.9076533,
-    "ast_hash": "5cee3e78920e0e3d715ef26505b87850",
+    "mtime": 1797794846.5106058,
+    "seen": 1797871731.6785774,
+    "ast_hash": "d3db6e242fb018b1597c13b3225d8fe0",
     "semantic_hash": ""
   },
   "assets/cards/GULA_7.png": {
-    "mtime": 1797549686.7030437,
-    "seen": 1797549918.907655,
-    "ast_hash": "774994e7e1b69f5bebb917fa25141313",
+    "mtime": 1797794845.9920232,
+    "seen": 1797871731.6785784,
+    "ast_hash": "da12425b248f92f6646de875b5b3bee5",
     "semantic_hash": ""
   },
   "assets/cards/GULA_8.png": {
-    "mtime": 1797549687.1292896,
-    "seen": 1797549918.907656,
-    "ast_hash": "120155813ccacb7d250118d7b1cdbb17",
+    "mtime": 1797794846.169576,
+    "seen": 1797871731.6785796,
+    "ast_hash": "61cd7f174af79fc037bca24b4cf50cbc",
     "semantic_hash": ""
   },
   "assets/cards/GULA_9.png": {
-    "mtime": 1797549687.6431522,
-    "seen": 1797549918.907657,
-    "ast_hash": "dfad62cbb82c6f7f359ee14084028ce9",
+    "mtime": 1797794846.3375616,
+    "seen": 1797871731.6785805,
+    "ast_hash": "42ea68dae80bed70e5e62ac54f9e14c0",
     "semantic_hash": ""
   },
   "assets/cards/GULA_D.png": {
-    "mtime": 1797549688.6503735,
-    "seen": 1797549918.907658,
-    "ast_hash": "256e1f226986c23e024ac1a1a5b3499d",
+    "mtime": 1797794846.625924,
+    "seen": 1797871731.6785815,
+    "ast_hash": "3949b8443a303b190c314e2a04b886ce",
     "semantic_hash": ""
   },
   "assets/cards/GULA_E.png": {
-    "mtime": 1797549689.9343193,
-    "seen": 1797549918.907659,
-    "ast_hash": "bf982a3fa53b5ff46a801c42b80d2ed4",
+    "mtime": 1797794846.9752493,
+    "seen": 1797871731.6785822,
+    "ast_hash": "804b813ec3ee0153ae5864795311e2bb",
     "semantic_hash": ""
   },
   "assets/cards/GULA_H.png": {
-    "mtime": 1797549689.07145,
-    "seen": 1797549918.90766,
-    "ast_hash": "f7780daa0d96fc07bd98c6dd49e27dd3",
+    "mtime": 1797794846.7438943,
+    "seen": 1797871731.6785836,
+    "ast_hash": "2f4c4d0e6c59ca5d6254841d652e0130",
     "semantic_hash": ""
   },
   "assets/cards/GULA_K.png": {
-    "mtime": 1797549689.524587,
-    "seen": 1797549918.907661,
-    "ast_hash": "ca4c6b3f8d2858634cdd491468f82203",
+    "mtime": 1797794846.8600256,
+    "seen": 1797871731.6785846,
+    "ast_hash": "e050d764b926f6b6a210b75ef2f51140",
     "semantic_hash": ""
   },
   "assets/cards/SPEC_ALCHEMIST.png": {
@@ -1164,99 +1164,99 @@
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_10.png": {
-    "mtime": 1797549692.186387,
-    "seen": 1797549918.907685,
-    "ast_hash": "6209c0bf6117b8e1275e82697f05cfd4",
+    "mtime": 1797794845.2831717,
+    "seen": 1797871731.6786084,
+    "ast_hash": "706e4cb0dba8b2402423c791b3a3c81d",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_7.png": {
-    "mtime": 1797549690.3060215,
-    "seen": 1797549918.9076862,
-    "ast_hash": "dce8c4812a23e0f578a299635e59420e",
+    "mtime": 1797794844.6738782,
+    "seen": 1797871731.6786094,
+    "ast_hash": "38b5c7626adf3cebbb31421699d0384e",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_8.png": {
-    "mtime": 1797549690.6844504,
-    "seen": 1797549918.9076872,
-    "ast_hash": "e2f61d6071a3e4badf11aed071d789da",
+    "mtime": 1797794844.929062,
+    "seen": 1797871731.6786103,
+    "ast_hash": "12f669917810bc3c3fa9fb1b369acdc9",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_9.png": {
-    "mtime": 1797549691.0768442,
-    "seen": 1797549918.9076881,
-    "ast_hash": "35ae840c21846fe33bdd8d2e9788c1a5",
+    "mtime": 1797794845.0988188,
+    "seen": 1797871731.6786113,
+    "ast_hash": "f3beac0ca4457240b4158deb96339d65",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_D.png": {
-    "mtime": 1797549692.720509,
-    "seen": 1797549918.9076893,
-    "ast_hash": "7330607f5da269b67809dcbf77ec97d8",
+    "mtime": 1797794845.4450839,
+    "seen": 1797871731.6786122,
+    "ast_hash": "f9e653ebf948d14abee7bc6a34ba220b",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_E.png": {
-    "mtime": 1797549693.9281797,
-    "seen": 1797549918.90769,
-    "ast_hash": "c9f1ebf8a7b825c1a2f94e0fe9287c83",
+    "mtime": 1797794845.8122034,
+    "seen": 1797871731.678613,
+    "ast_hash": "21163b4aa66806ff4d8de738922f8d38",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_H.png": {
-    "mtime": 1797549693.123231,
-    "seen": 1797549918.907691,
-    "ast_hash": "73b40baaf905f3bd92ba06a06d3396ef",
+    "mtime": 1797794845.5675337,
+    "seen": 1797871731.678614,
+    "ast_hash": "7b604bded105a3e6a319b2e5ee017cdb",
     "semantic_hash": ""
   },
   "assets/cards/ZALUD_K.png": {
-    "mtime": 1797549693.556103,
-    "seen": 1797549918.907692,
-    "ast_hash": "3245635c80fb2c47ee086b8db30b38e1",
+    "mtime": 1797794845.6925752,
+    "seen": 1797871731.6786149,
+    "ast_hash": "a59c2e569bec6eb27f1fadc4086b56bd",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_10.png": {
-    "mtime": 1797549683.7897203,
-    "seen": 1797549918.9076931,
-    "ast_hash": "3ef96102f2c2536af3481790f99193a5",
+    "mtime": 1797794844.0046103,
+    "seen": 1797871731.678616,
+    "ast_hash": "989b29e7f392e84bf915d1c474038146",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_7.png": {
-    "mtime": 1797549682.4620855,
-    "seen": 1797549918.907694,
-    "ast_hash": "f1e3e01270913ca2facce044ead7d870",
+    "mtime": 1797794843.465922,
+    "seen": 1797871731.678617,
+    "ast_hash": "f83862e58db1cf76eed6a9a23696fae3",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_8.png": {
-    "mtime": 1797549682.9291656,
-    "seen": 1797549918.907695,
-    "ast_hash": "e13a183e9db7105d9d9d09852136d2b2",
+    "mtime": 1797794843.6423626,
+    "seen": 1797871731.6786182,
+    "ast_hash": "65e6a6fe0ad0abf933a51d0bafdde538",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_9.png": {
-    "mtime": 1797549683.379892,
-    "seen": 1797549918.9076965,
-    "ast_hash": "dd24c9c6d3cb04086a02be6a8f802137",
+    "mtime": 1797794843.826618,
+    "seen": 1797871731.678619,
+    "ast_hash": "a8ce02db7ad8c0c2c7bcc875693c8f0f",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_D.png": {
-    "mtime": 1797549684.2447178,
-    "seen": 1797549918.9076974,
-    "ast_hash": "6dbba81d7745ffbcd0f01ffbd21553ae",
+    "mtime": 1797794844.1262443,
+    "seen": 1797871731.6786199,
+    "ast_hash": "e81ee4b0e4ffd23c7d83a9e4dd21c02c",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_E.png": {
-    "mtime": 1797549686.2262397,
-    "seen": 1797549918.9076984,
-    "ast_hash": "631596d446eefb9a08ef57ecb3a8aadc",
+    "mtime": 1797794844.5004647,
+    "seen": 1797871731.6786206,
+    "ast_hash": "dce59c26e29caa676241894b4d746ed4",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_H.png": {
-    "mtime": 1797549684.73551,
-    "seen": 1797549918.9076993,
-    "ast_hash": "aedd66283f27b7d00f59e5a268df2786",
+    "mtime": 1797794844.2530944,
+    "seen": 1797871731.6786218,
+    "ast_hash": "e566d128b86d442f55fb99a4eafd158e",
     "semantic_hash": ""
   },
   "assets/cards/ZELEN_K.png": {
-    "mtime": 1797549685.8250065,
-    "seen": 1797549918.9077005,
-    "ast_hash": "452da86d9608a4c5b174d1d2040e80c2",
+    "mtime": 1797794844.3790674,
+    "seen": 1797871731.678623,
+    "ast_hash": "0b1e2b90ff60e16e057a4d1e37a5144f",
     "semantic_hash": ""
   },
   "assets/characters/25d/antika_amenhotep_body.png": {
@@ -2310,9 +2310,9 @@
     "semantic_hash": ""
   },
   "assets/lobby/title_lialo.png": {
-    "mtime": 1796852777.6154156,
-    "seen": 1797508693.000187,
-    "ast_hash": "980ac388ac2e74cb7cc6281d695d1c5a",
+    "mtime": 1797794841.9840753,
+    "seen": 1797871731.6789448,
+    "ast_hash": "884f6ebdd39345f265b1c3a6149638db",
     "semantic_hash": ""
   },
   "assets/map/compass_needle.png": {
@@ -5280,15 +5280,15 @@
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_acorn.png": {
-    "mtime": 1797549011.9178722,
-    "seen": 1797549396.1900246,
-    "ast_hash": "7e433f03170a5635c470cdab5cd74aab",
+    "mtime": 1797799901.8922963,
+    "seen": 1797871731.6801722,
+    "ast_hash": "9c087ec7a90967993b1da9f7483393f9",
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_bell.png": {
-    "mtime": 1797549012.2178936,
-    "seen": 1797549396.190026,
-    "ast_hash": "56521abe7e14d4d0515850b68a026501",
+    "mtime": 1797799901.9315064,
+    "seen": 1797871731.6801736,
+    "ast_hash": "c83550b523fe4ca2249d2eb69181475c",
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_blood.png": {
@@ -5370,9 +5370,9 @@
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_heart.png": {
-    "mtime": 1797549012.4720414,
-    "seen": 1797549396.190043,
-    "ast_hash": "5ec33527e76c9f1e6eb42788b363c4a0",
+    "mtime": 1797799901.8050742,
+    "seen": 1797871731.6801896,
+    "ast_hash": "79525ae87cc896f5305b48ec62f5a2e1",
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_help.png": {
@@ -5388,9 +5388,9 @@
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_leaves.png": {
-    "mtime": 1797549011.6341417,
-    "seen": 1797549396.1900468,
-    "ast_hash": "4476fd091f7c9d2521e756acbc641dc8",
+    "mtime": 1797799901.8529112,
+    "seen": 1797871731.6801932,
+    "ast_hash": "8ddca24249953672f2437d642be8bf35",
     "semantic_hash": ""
   },
   "assets/ui/icons/icon_lock.png": {
@@ -5628,27 +5628,27 @@
     "semantic_hash": ""
   },
   "assets/ui/suits/suit_cerven.png": {
-    "mtime": 1797549012.458601,
-    "seen": 1797549396.1901107,
-    "ast_hash": "f9d98165b5663c9171b4b3448ca3cd82",
+    "mtime": 1797799901.8443785,
+    "seen": 1797871731.6802547,
+    "ast_hash": "b7731eed9a0b1c1c44ff6a79cc892c47",
     "semantic_hash": ""
   },
   "assets/ui/suits/suit_gula.png": {
-    "mtime": 1797549012.2024517,
-    "seen": 1797549396.1901116,
-    "ast_hash": "16c5b3b886a00741a49e5cae730f772c",
+    "mtime": 1797799901.9676268,
+    "seen": 1797871731.680256,
+    "ast_hash": "72d82433c32d6bbd3c62a07475cb530b",
     "semantic_hash": ""
   },
   "assets/ui/suits/suit_zalud.png": {
-    "mtime": 1797549011.8981247,
-    "seen": 1797549396.1901128,
-    "ast_hash": "d68c600842878fc125e23c0c938c9de8",
+    "mtime": 1797799901.921932,
+    "seen": 1797871731.680257,
+    "ast_hash": "5e31e969162056acf0e9ea192cc5cd25",
     "semantic_hash": ""
   },
   "assets/ui/suits/suit_zelen.png": {
-    "mtime": 1797549011.615521,
-    "seen": 1797549396.1901138,
-    "ast_hash": "3a82a759c825cb20761798344e1b9309",
+    "mtime": 1797799901.880149,
+    "seen": 1797871731.6802578,
+    "ast_hash": "b6d4f0b76993d1d1b708bc5c698f1e46",
     "semantic_hash": ""
   },
   "assets/vfx/power_25d/bastion_shield_2d.png": {
@@ -8814,27 +8814,27 @@
     "semantic_hash": ""
   },
   "assets/ui/suits/parchment/suit_cerven_parchment.png": {
-    "mtime": 1797549012.3915308,
-    "seen": 1797549396.1901066,
-    "ast_hash": "84c4c1f7160ddaddb47867702511a025",
+    "mtime": 1797799901.829351,
+    "seen": 1797871731.6802506,
+    "ast_hash": "b7731eed9a0b1c1c44ff6a79cc892c47",
     "semantic_hash": ""
   },
   "assets/ui/suits/parchment/suit_gula_parchment.png": {
-    "mtime": 1797549012.1271021,
-    "seen": 1797549396.1901076,
-    "ast_hash": "7302e20011780fe450c370df09df26d1",
+    "mtime": 1797799901.949698,
+    "seen": 1797871731.6802514,
+    "ast_hash": "72d82433c32d6bbd3c62a07475cb530b",
     "semantic_hash": ""
   },
   "assets/ui/suits/parchment/suit_zalud_parchment.png": {
-    "mtime": 1797549011.8329558,
-    "seen": 1797549396.1901088,
-    "ast_hash": "9de69392ae2d91fb22e3282866f50741",
+    "mtime": 1797799901.9081938,
+    "seen": 1797871731.6802528,
+    "ast_hash": "5e31e969162056acf0e9ea192cc5cd25",
     "semantic_hash": ""
   },
   "assets/ui/suits/parchment/suit_zelen_parchment.png": {
-    "mtime": 1797549011.5348244,
-    "seen": 1797549396.1901097,
-    "ast_hash": "20bc02ed5147356c934c38fbaa2d092f",
+    "mtime": 1797799901.8649323,
+    "seen": 1797871731.6802537,
+    "ast_hash": "b6d4f0b76993d1d1b708bc5c698f1e46",
     "semantic_hash": ""
   },
   "docs/art_review/assets/characters/asymmetry/antika_amenhotep_paintover_guide.png": {
@@ -14598,21 +14598,21 @@
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L0_bg.png": {
-    "mtime": 1797725873.870763,
-    "seen": 1797727666.1210504,
-    "ast_hash": "5f923b6e4cee54e7e3bfa652c779a8ca",
+    "mtime": 1797796509.3175263,
+    "seen": 1797871731.6797116,
+    "ast_hash": "cbdda1f98dc4233544b0e8f0786cfead",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L1_mid.png": {
-    "mtime": 1797725873.8888376,
-    "seen": 1797727666.1210537,
-    "ast_hash": "f04a6f5cca551409140c1160cc723662",
+    "mtime": 1797796510.653119,
+    "seen": 1797871731.6797128,
+    "ast_hash": "c2de4a8fcb98ab978a178baf2a3961bd",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L2_fx.png": {
-    "mtime": 1797725874.052693,
-    "seen": 1797727666.121057,
-    "ast_hash": "d1056eb03fcf6ffe13c04ce6ad97ab19",
+    "mtime": 1797796510.6551175,
+    "seen": 1797871731.6797137,
+    "ast_hash": "c2de4a8fcb98ab978a178baf2a3961bd",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p2_L3_fg.png": {
@@ -14622,9 +14622,9 @@
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p2_composite.png": {
-    "mtime": 1797725878.085943,
-    "seen": 1797727666.121063,
-    "ast_hash": "fbb49e4bfdf0d2a969586f27e2541ccf",
+    "mtime": 1797796508.9599977,
+    "seen": 1797871731.6797163,
+    "ast_hash": "cbdda1f98dc4233544b0e8f0786cfead",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p2_emissive.png": {
@@ -14670,15 +14670,15 @@
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L0_bg.png": {
-    "mtime": 1797790804.5104027,
-    "seen": 1797791520.2525368,
-    "ast_hash": "9e56bb38beb95419a87be3be64b83609",
+    "mtime": 1797796509.989589,
+    "seen": 1797871731.6797261,
+    "ast_hash": "99ef5191d99577f603f0987801ea4360",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L1_mid.png": {
-    "mtime": 1797725883.872924,
-    "seen": 1797727666.1211164,
-    "ast_hash": "f01f2a6c7af61b58a9d03cd1def8ca06",
+    "mtime": 1797796510.6581178,
+    "seen": 1797871731.6797273,
+    "ast_hash": "c2de4a8fcb98ab978a178baf2a3961bd",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p4_L2_fx.png": {
@@ -14694,9 +14694,9 @@
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p4_composite.png": {
-    "mtime": 1797790804.278917,
-    "seen": 1797791520.2525418,
-    "ast_hash": "9e56bb38beb95419a87be3be64b83609",
+    "mtime": 1797796509.6895375,
+    "seen": 1797871731.6797307,
+    "ast_hash": "99ef5191d99577f603f0987801ea4360",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p4_emissive.png": {
@@ -14706,15 +14706,15 @@
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L0_bg.png": {
-    "mtime": 1797790805.0253935,
-    "seen": 1797791520.252544,
-    "ast_hash": "afc6a569ccfc222b78117568e3729466",
+    "mtime": 1797796510.6501174,
+    "seen": 1797871731.679733,
+    "ast_hash": "702002fd095a09e49f4191e3058dc4c9",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L1_mid.png": {
-    "mtime": 1797728735.609288,
-    "seen": 1797786142.7962291,
-    "ast_hash": "633e2ad14744f2aaab0eb1a05d6fd8c3",
+    "mtime": 1797796510.660117,
+    "seen": 1797871731.679734,
+    "ast_hash": "c2de4a8fcb98ab978a178baf2a3961bd",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p5_L2_fx.png": {
@@ -14730,9 +14730,9 @@
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p5_composite.png": {
-    "mtime": 1797790804.7892714,
-    "seen": 1797791520.2525492,
-    "ast_hash": "afc6a569ccfc222b78117568e3729466",
+    "mtime": 1797796510.3433762,
+    "seen": 1797871731.679738,
+    "ast_hash": "702002fd095a09e49f4191e3058dc4c9",
     "semantic_hash": ""
   },
   "assets/story/comics/COMIC_GLOBAL_OPENING/p5_emissive.png": {
@@ -15444,63 +15444,63 @@
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/global_open_p1_1366x768.png": {
-    "mtime": 1797758216.3188064,
-    "seen": 1797786142.797451,
-    "ast_hash": "6fc517b706411637053a745ec908ee1e",
+    "mtime": 1797871184.892231,
+    "seen": 1797871731.68093,
+    "ast_hash": "f0ce0f365f52e789747a8bb4a510c893",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/global_open_p1_1920x1080.png": {
-    "mtime": 1797758220.8626404,
-    "seen": 1797786142.7974522,
-    "ast_hash": "08be819380270e3bad036fc2e0ea5cd2",
+    "mtime": 1797871185.098991,
+    "seen": 1797871731.680931,
+    "ast_hash": "94e7a63d58a5e25792ce18747f0e830f",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/global_open_p4_1366x768.png": {
-    "mtime": 1797758216.5359612,
-    "seen": 1797786142.7974534,
-    "ast_hash": "413622c4d8951433bff36616eff7d8d4",
+    "mtime": 1797871185.3142903,
+    "seen": 1797871731.680932,
+    "ast_hash": "8bf6daff0c92b5d5679da6fdf6d54134",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/global_open_p4_1920x1080.png": {
-    "mtime": 1797758221.2501726,
-    "seen": 1797786142.7974544,
-    "ast_hash": "aa2f13f415771c6fa2dead53d4bc3cd3",
+    "mtime": 1797871185.6044571,
+    "seen": 1797871731.6809332,
+    "ast_hash": "457a1bdbdd35aea5910647f0f56d847f",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_p2_mammoths_1366x768.png": {
-    "mtime": 1797758217.5778537,
-    "seen": 1797786142.7974577,
-    "ast_hash": "8133aca832837446a64780662dc7f3ad",
+    "mtime": 1797871186.2875893,
+    "seen": 1797871731.680937,
+    "ast_hash": "4748a7ec0b5b1f6c9dc293563891ed60",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_p2_mammoths_1920x1080.png": {
-    "mtime": 1797758222.3586185,
-    "seen": 1797786142.7974586,
-    "ast_hash": "0e4282f094dd8dedf83a56832330fa89",
+    "mtime": 1797871186.4710312,
+    "seen": 1797871731.680938,
+    "ast_hash": "17d132a27b44f24716fedca22df86745",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_p5_elder_1366x768.png": {
-    "mtime": 1797758217.959016,
-    "seen": 1797786142.7974622,
-    "ast_hash": "783329a52ada0418167cccce0f29517f",
+    "mtime": 1797871187.0484123,
+    "seen": 1797871731.6809413,
+    "ast_hash": "0d6ec9ae6dfe5f7a1b1d5d4a7cd35717",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_p5_elder_1920x1080.png": {
-    "mtime": 1797758223.049024,
-    "seen": 1797786142.7974637,
-    "ast_hash": "dac976b89c885ef91c9ec9d9ec01e001",
+    "mtime": 1797871187.23012,
+    "seen": 1797871731.6809425,
+    "ast_hash": "43bda03b58144bd72e5c63d9ce3b1ea2",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/rome_p6_caesar_table_1366x768.png": {
-    "mtime": 1797758220.0724607,
-    "seen": 1797786142.7974665,
-    "ast_hash": "7f4b71800273231951b856ffd309e511",
+    "mtime": 1797871187.8860235,
+    "seen": 1797871731.6809459,
+    "ast_hash": "cb51a3e9a4231d4c15470a98c4d2f1f5",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/rome_p6_caesar_table_1920x1080.png": {
-    "mtime": 1797758226.9820118,
-    "seen": 1797786142.7974677,
-    "ast_hash": "37f6eb0dcc2f9fb807cda2b98d7edfdf",
+    "mtime": 1797871188.0423334,
+    "seen": 1797871731.6809468,
+    "ast_hash": "b04a1ad49df901fc1ed02a2d0e1507dd",
     "semantic_hash": ""
   },
   "art_src/krea_demo_reconstruction/raw_characters/_processed_summary.json": {
@@ -16284,39 +16284,39 @@
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/global_open_p5_polished_1366x768.png": {
-    "mtime": 1797758216.7953522,
-    "seen": 1797786142.7974555,
-    "ast_hash": "32e2dd36c1e2c05d3987ce28f06fb49a",
+    "mtime": 1797871185.8694334,
+    "seen": 1797871731.6809344,
+    "ast_hash": "527c253908bd0ea9ebea4fd1abf114af",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/global_open_p5_polished_1920x1080.png": {
-    "mtime": 1797758221.6711648,
-    "seen": 1797786142.7974567,
-    "ast_hash": "f73be46f0660acadc2e5664dc4e8b9a4",
+    "mtime": 1797871186.0820417,
+    "seen": 1797871731.6809356,
+    "ast_hash": "d84653d93e1ee46aaf1ea62081b4eda3",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_p4_camp_polished_1366x768.png": {
-    "mtime": 1797758217.7424874,
-    "seen": 1797786142.7974596,
-    "ast_hash": "24939947ece62697cc6deb5a17b3013d",
+    "mtime": 1797871186.6018934,
+    "seen": 1797871731.680939,
+    "ast_hash": "ff772c55febbfab4a6e4e98efa4f2e5f",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_p4_camp_polished_1920x1080.png": {
-    "mtime": 1797758222.6611822,
-    "seen": 1797786142.797461,
-    "ast_hash": "bee4d3860e810cf8c1bb7f45050c862a",
+    "mtime": 1797871186.8204012,
+    "seen": 1797871731.6809404,
+    "ast_hash": "f1761292630f92adcc733cfd258439e1",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_win_p1_polished_1366x768.png": {
-    "mtime": 1797758218.2737734,
-    "seen": 1797786142.7974646,
-    "ast_hash": "c89acb83cc50cba9742414384532747c",
+    "mtime": 1797871187.4172158,
+    "seen": 1797871731.6809437,
+    "ast_hash": "979ca8758a8553056c03079c06e0aaf2",
     "semantic_hash": ""
   },
   "docs/art_review/ch1_bw_gpu_captures/pravek_win_p1_polished_1920x1080.png": {
-    "mtime": 1797758223.5230234,
-    "seen": 1797786142.7974656,
-    "ast_hash": "9a0192b7a775af6445631865e70941d8",
+    "mtime": 1797871187.7718637,
+    "seen": 1797871731.6809447,
+    "ast_hash": "bfc92238dc094100d9dcc186eab8bda3",
     "semantic_hash": ""
   },
   "docs/art_review/color_v1_candidates/color_v1_egypt_sheet.png": {
@@ -18096,33 +18096,33 @@
     "semantic_hash": ""
   },
   "docs/art_review/feedback_overhaul_gpu/comic/comic_p3_1600x900.png": {
-    "mtime": 1797791064.2777593,
-    "seen": 1797791520.254314,
-    "ast_hash": "b12621911081dd8d437f503acb09d1d4",
+    "mtime": 1797871188.4981713,
+    "seen": 1797871731.681066,
+    "ast_hash": "22e5a1b81815ddbab4b637b37b56bef6",
     "semantic_hash": ""
   },
   "docs/art_review/feedback_overhaul_gpu/comic/comic_p4_1600x900.png": {
-    "mtime": 1797791064.9620953,
-    "seen": 1797791520.2543154,
-    "ast_hash": "cf22255b2a20c892dea2beaf1808705a",
+    "mtime": 1797871188.6623302,
+    "seen": 1797871731.681067,
+    "ast_hash": "77488894dcd9b7074b0ca36031d4f7ca",
     "semantic_hash": ""
   },
   "docs/art_review/feedback_overhaul_gpu/comic/comic_p5_1600x900.png": {
-    "mtime": 1797791065.6629581,
-    "seen": 1797791520.2543166,
-    "ast_hash": "2adc5ea62eed680bbb476778458b50e1",
+    "mtime": 1797871188.934411,
+    "seen": 1797871731.6810687,
+    "ast_hash": "520d17d458e755fd28ade5f15a30ca36",
     "semantic_hash": ""
   },
   "docs/art_review/feedback_overhaul_gpu/comic/comic_p6_1600x900.png": {
-    "mtime": 1797791066.1481636,
-    "seen": 1797791520.2543178,
-    "ast_hash": "9ff3c09342351d9518eb9600a87ae1f0",
+    "mtime": 1797871189.1584103,
+    "seen": 1797871731.6810699,
+    "ast_hash": "b6c44df9c2f5bfae613ed34ddccc92c1",
     "semantic_hash": ""
   },
   "docs/art_review/feedback_overhaul_gpu/comic/comic_p8_1600x900.png": {
-    "mtime": 1797791066.6720142,
-    "seen": 1797791520.2543192,
-    "ast_hash": "f99eddb41ff2e147d4d69bdab1ece73a",
+    "mtime": 1797871189.4367518,
+    "seen": 1797871731.6810708,
+    "ast_hash": "7cd386ae87dadffe2f9d9a9cff265055",
     "semantic_hash": ""
   },
   "docs/reports/sim_after.json": {
@@ -18155,12 +18155,6 @@
     "ast_hash": "60f03513a32ac897aaeafd41f37a5be7",
     "semantic_hash": ""
   },
-  ".tmp_phase3_prof_rest/lialo_mp_history.json": {
-    "mtime": 1797791093.0078568,
-    "seen": 1797791520.2506442,
-    "ast_hash": "e70df43f99a4808c988b05258e75c0a9",
-    "semantic_hash": ""
-  },
   "assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p6_comets_meta.json": {
     "mtime": 1797790873.5914142,
     "seen": 1797791520.250713,
@@ -18174,9 +18168,9 @@
     "semantic_hash": ""
   },
   "docs/story/LIALO_LORE_CANON.md": {
-    "mtime": 1797790590.5705514,
-    "seen": 1797791520.251133,
-    "ast_hash": "e4c12c4ae88df4d3de227d4744876e96",
+    "mtime": 1797794949.4902477,
+    "seen": 1797871731.6782596,
+    "ast_hash": "bfa469996dd4e2f92bfe73605c87296d",
     "semantic_hash": ""
   },
   "art_src/backup_global_opening_p2/p3_L0_bg.png": {
@@ -18240,15 +18234,15 @@
     "semantic_hash": ""
   },
   "assets/story/design/time_machine_observatory_ref.png": {
-    "mtime": 1797790803.3916113,
-    "seen": 1797791520.2526596,
-    "ast_hash": "cc4682b631277ff353a74b0d8d66fa2b",
+    "mtime": 1797796508.535272,
+    "seen": 1797871731.6798418,
+    "ast_hash": "7a0c1156c9f1cdfac0070e15a29a7227",
     "semantic_hash": ""
   },
   "docs/art_review/feedback_overhaul_gpu/comic/comic_p2_1600x900.png": {
-    "mtime": 1797791063.5343084,
-    "seen": 1797791520.2543125,
-    "ast_hash": "a7ef2a3c9eb0fc7b4cbc449307e308fc",
+    "mtime": 1797800489.077962,
+    "seen": 1797871731.6810648,
+    "ast_hash": "4cf25c35e5b98827c6ed9493d180734a",
     "semantic_hash": ""
   },
   "docs/art_review/phase3_polish_gpu/battle_hud_help_drawer_1600x900.png": {
@@ -18399,6 +18393,582 @@
     "mtime": 1797791218.924354,
     "seen": 1797791520.2545612,
     "ast_hash": "5e4b0bc121a54f57749c80cf12ae8902",
+    "semantic_hash": ""
+  },
+  "assets/meta/build_manifest.json": {
+    "mtime": 1797871211.460366,
+    "seen": 1797871731.677873,
+    "ast_hash": "b85b9b9fae4d587440057c6e838d53ad",
+    "semantic_hash": ""
+  },
+  "tools/apply_official_suit_emblems.py": {
+    "mtime": 1797794824.4029949,
+    "seen": 1797871731.6779382,
+    "ast_hash": "8a3ff13f84f5b8374af83943de6e108d",
+    "semantic_hash": ""
+  },
+  "tools/blender_generate_pravek_birds.py": {
+    "mtime": 1797795634.4579883,
+    "seen": 1797871731.6780105,
+    "ast_hash": "7be7a58e3b858097808b17e19c00b656",
+    "semantic_hash": ""
+  },
+  "tools/blender_normalize_roman_bust.py": {
+    "mtime": 1797796498.1717193,
+    "seen": 1797871731.6780126,
+    "ast_hash": "d8d3ffe169667a040088a11abfc574be",
+    "semantic_hash": ""
+  },
+  "tools/generate_build_manifest.py": {
+    "mtime": 1797799888.5758455,
+    "seen": 1797871731.6780608,
+    "ast_hash": "581018d9faff01c3617218cd7966683e",
+    "semantic_hash": ""
+  },
+  "tools/generate_pravek_rock_textures.py": {
+    "mtime": 1797795149.3632133,
+    "seen": 1797871731.6780796,
+    "ast_hash": "96d0a6bfe3b7274a2e33363c5af1adab",
+    "semantic_hash": ""
+  },
+  "tools/integrate_phase4_comic_art.py": {
+    "mtime": 1797796498.1281812,
+    "seen": 1797871731.6780946,
+    "ast_hash": "53c4267ddacdb0e8a5a88ba9b418f6b0",
+    "semantic_hash": ""
+  },
+  "assets/audio/voice/comic_global_opening/README.md": {
+    "mtime": 1797794905.5353796,
+    "seen": 1797871731.6781886,
+    "ast_hash": "9d79b828f8141abce46688b0b0ed22a8",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/NARRATION_SCRIPTS_ALL_8_PANELS.md": {
+    "mtime": 1797795440.5731459,
+    "seen": 1797871731.6782215,
+    "ast_hash": "c46c967fb98bdd6ef2a0cafb2c6b45bf",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/VOICE_DESIGN_PROMPTS.md": {
+    "mtime": 1797794905.3643794,
+    "seen": 1797871731.6782231,
+    "ast_hash": "556889c7d400a4371545b33a99df448a",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_01.txt": {
+    "mtime": 1797794971.4784272,
+    "seen": 1797871731.6782243,
+    "ast_hash": "f2c2e634e31378369f261b9732f37a2d",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_02.txt": {
+    "mtime": 1797794971.587262,
+    "seen": 1797871731.678225,
+    "ast_hash": "885f6e1056542bb9a2cc8586432134e6",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_03.txt": {
+    "mtime": 1797794971.6192324,
+    "seen": 1797871731.6782262,
+    "ast_hash": "7062160b5b8d87ff9dfa85fb285cd6d9",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_04.txt": {
+    "mtime": 1797794971.6595013,
+    "seen": 1797871731.6782274,
+    "ast_hash": "11173bd25cdc5520427c523252961b26",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_05.txt": {
+    "mtime": 1797794971.6990926,
+    "seen": 1797871731.6782284,
+    "ast_hash": "1423f4cf689d9d34db53f180545f3783",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_06.txt": {
+    "mtime": 1797795439.959074,
+    "seen": 1797871731.67823,
+    "ast_hash": "f9141e645057bbedea5f5bc6178a4023",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_07.txt": {
+    "mtime": 1797794971.7758217,
+    "seen": 1797871731.678231,
+    "ast_hash": "a96c7fec4843bd95e0c0ebe0dade57e9",
+    "semantic_hash": ""
+  },
+  "docs/audio/elevenlabs_opening_comic/panel_08.txt": {
+    "mtime": 1797794971.8152988,
+    "seen": 1797871731.678232,
+    "ast_hash": "17f9ec3320de4579030c0fab4ce1aef3",
+    "semantic_hash": ""
+  },
+  "docs/reports/LORE_AND_WORLD_POLISH_REPORT.md": {
+    "mtime": 1797791676.796321,
+    "seen": 1797871731.6782548,
+    "ast_hash": "08b00d8eed1f8acfa1983530af67ea77",
+    "semantic_hash": ""
+  },
+  "docs/reports/PHASE4_1_FINAL_ACCEPTANCE_REPORT.md": {
+    "mtime": 1797871703.5883718,
+    "seen": 1797871731.6782558,
+    "ast_hash": "41fbd1d9b20589f7b1828bb331b7f526",
+    "semantic_hash": ""
+  },
+  "docs/reports/PHASE4_RUNTIME_AND_PLAYER_FEEDBACK_REPORT.md": {
+    "mtime": 1797797236.4553306,
+    "seen": 1797871731.678257,
+    "ast_hash": "ab56817b878829f915e4fea1262038b2",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_10.png": {
+    "mtime": 1797549680.2498496,
+    "seen": 1797871731.6782668,
+    "ast_hash": "3a50e538d39ffbbe9bd1af32fd391b9c",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_7.png": {
+    "mtime": 1797549678.641326,
+    "seen": 1797871731.6782682,
+    "ast_hash": "31c83c380ec5d9f3e2bef0deba4bb5a3",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_8.png": {
+    "mtime": 1797549679.294203,
+    "seen": 1797871731.6782696,
+    "ast_hash": "c9060ee82af0406c326966f7df78627f",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_9.png": {
+    "mtime": 1797549679.7858613,
+    "seen": 1797871731.6782708,
+    "ast_hash": "7cb416d643bd030caeaeeea43ff896d8",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_D.png": {
+    "mtime": 1797549680.685924,
+    "seen": 1797871731.6782718,
+    "ast_hash": "16dc75acb5e165dbaec7f3232ac116da",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_E.png": {
+    "mtime": 1797549682.0627508,
+    "seen": 1797871731.6782727,
+    "ast_hash": "c768c7aa2c0a277993935e7a3bbe20f9",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_H.png": {
+    "mtime": 1797549681.0871334,
+    "seen": 1797871731.6782734,
+    "ast_hash": "bb2fdf6be479f62879a747fdba99a184",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/CERVEN_K.png": {
+    "mtime": 1797549681.5642262,
+    "seen": 1797871731.6782746,
+    "ast_hash": "93795e231e7cc31eef4b1cce4ca6f11b",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_10.png": {
+    "mtime": 1797549688.132922,
+    "seen": 1797871731.6782756,
+    "ast_hash": "5cee3e78920e0e3d715ef26505b87850",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_7.png": {
+    "mtime": 1797549686.7030437,
+    "seen": 1797871731.6782768,
+    "ast_hash": "774994e7e1b69f5bebb917fa25141313",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_8.png": {
+    "mtime": 1797549687.1292896,
+    "seen": 1797871731.678278,
+    "ast_hash": "120155813ccacb7d250118d7b1cdbb17",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_9.png": {
+    "mtime": 1797549687.6431522,
+    "seen": 1797871731.678279,
+    "ast_hash": "dfad62cbb82c6f7f359ee14084028ce9",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_D.png": {
+    "mtime": 1797549688.6503735,
+    "seen": 1797871731.6782799,
+    "ast_hash": "256e1f226986c23e024ac1a1a5b3499d",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_E.png": {
+    "mtime": 1797549689.9343193,
+    "seen": 1797871731.678281,
+    "ast_hash": "bf982a3fa53b5ff46a801c42b80d2ed4",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_H.png": {
+    "mtime": 1797549689.07145,
+    "seen": 1797871731.678282,
+    "ast_hash": "f7780daa0d96fc07bd98c6dd49e27dd3",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/GULA_K.png": {
+    "mtime": 1797549689.524587,
+    "seen": 1797871731.6782827,
+    "ast_hash": "ca4c6b3f8d2858634cdd491468f82203",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_10.png": {
+    "mtime": 1797549692.186387,
+    "seen": 1797871731.6782835,
+    "ast_hash": "6209c0bf6117b8e1275e82697f05cfd4",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_7.png": {
+    "mtime": 1797549690.3060215,
+    "seen": 1797871731.6782844,
+    "ast_hash": "dce8c4812a23e0f578a299635e59420e",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_8.png": {
+    "mtime": 1797549690.6844504,
+    "seen": 1797871731.6782856,
+    "ast_hash": "e2f61d6071a3e4badf11aed071d789da",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_9.png": {
+    "mtime": 1797549691.0768442,
+    "seen": 1797871731.6782868,
+    "ast_hash": "35ae840c21846fe33bdd8d2e9788c1a5",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_D.png": {
+    "mtime": 1797549692.720509,
+    "seen": 1797871731.6782882,
+    "ast_hash": "7330607f5da269b67809dcbf77ec97d8",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_E.png": {
+    "mtime": 1797549693.9281797,
+    "seen": 1797871731.6782892,
+    "ast_hash": "c9f1ebf8a7b825c1a2f94e0fe9287c83",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_H.png": {
+    "mtime": 1797549693.123231,
+    "seen": 1797871731.6782901,
+    "ast_hash": "73b40baaf905f3bd92ba06a06d3396ef",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZALUD_K.png": {
+    "mtime": 1797549693.556103,
+    "seen": 1797871731.678291,
+    "ast_hash": "3245635c80fb2c47ee086b8db30b38e1",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_10.png": {
+    "mtime": 1797549683.7897203,
+    "seen": 1797871731.678292,
+    "ast_hash": "3ef96102f2c2536af3481790f99193a5",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_7.png": {
+    "mtime": 1797549682.4620855,
+    "seen": 1797871731.678293,
+    "ast_hash": "f1e3e01270913ca2facce044ead7d870",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_8.png": {
+    "mtime": 1797549682.9291656,
+    "seen": 1797871731.678299,
+    "ast_hash": "e13a183e9db7105d9d9d09852136d2b2",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_9.png": {
+    "mtime": 1797549683.379892,
+    "seen": 1797871731.6783001,
+    "ast_hash": "dd24c9c6d3cb04086a02be6a8f802137",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_D.png": {
+    "mtime": 1797549684.2447178,
+    "seen": 1797871731.6783013,
+    "ast_hash": "6dbba81d7745ffbcd0f01ffbd21553ae",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_E.png": {
+    "mtime": 1797549686.2262397,
+    "seen": 1797871731.6783023,
+    "ast_hash": "631596d446eefb9a08ef57ecb3a8aadc",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_H.png": {
+    "mtime": 1797549684.73551,
+    "seen": 1797871731.6783032,
+    "ast_hash": "aedd66283f27b7d00f59e5a268df2786",
+    "semantic_hash": ""
+  },
+  "art_src/backup_cards_pre_phase4/ZELEN_K.png": {
+    "mtime": 1797549685.8250065,
+    "seen": 1797871731.6783044,
+    "ast_hash": "452da86d9608a4c5b174d1d2040e80c2",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p2_L0_bg.png": {
+    "mtime": 1797725873.870763,
+    "seen": 1797871731.6783056,
+    "ast_hash": "5f923b6e4cee54e7e3bfa652c779a8ca",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p2_L1_mid.png": {
+    "mtime": 1797725873.8888376,
+    "seen": 1797871731.6783066,
+    "ast_hash": "f04a6f5cca551409140c1160cc723662",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p2_L2_fx.png": {
+    "mtime": 1797725874.052693,
+    "seen": 1797871731.6783075,
+    "ast_hash": "d1056eb03fcf6ffe13c04ce6ad97ab19",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p2_composite.png": {
+    "mtime": 1797725878.085943,
+    "seen": 1797871731.6783087,
+    "ast_hash": "fbb49e4bfdf0d2a969586f27e2541ccf",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p4_L0_bg.png": {
+    "mtime": 1797790804.5104027,
+    "seen": 1797871731.6783097,
+    "ast_hash": "9e56bb38beb95419a87be3be64b83609",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p4_L1_mid.png": {
+    "mtime": 1797725883.872924,
+    "seen": 1797871731.6783104,
+    "ast_hash": "f01f2a6c7af61b58a9d03cd1def8ca06",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p4_composite.png": {
+    "mtime": 1797790804.278917,
+    "seen": 1797871731.6783113,
+    "ast_hash": "9e56bb38beb95419a87be3be64b83609",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p5_L0_bg.png": {
+    "mtime": 1797790805.0253935,
+    "seen": 1797871731.6783128,
+    "ast_hash": "afc6a569ccfc222b78117568e3729466",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p5_L1_mid.png": {
+    "mtime": 1797728735.609288,
+    "seen": 1797871731.6783135,
+    "ast_hash": "633e2ad14744f2aaab0eb1a05d6fd8c3",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/p5_composite.png": {
+    "mtime": 1797790804.7892714,
+    "seen": 1797871731.6783144,
+    "ast_hash": "afc6a569ccfc222b78117568e3729466",
+    "semantic_hash": ""
+  },
+  "art_src/backup_comic_pre_phase4/time_machine_observatory_ref.png": {
+    "mtime": 1797790803.3916113,
+    "seen": 1797871731.6783187,
+    "ast_hash": "cc4682b631277ff353a74b0d8d66fa2b",
+    "semantic_hash": ""
+  },
+  "art_src/backup_lobby_pre_phase4/title_lialo.png": {
+    "mtime": 1796852777.6154156,
+    "seen": 1797871731.678345,
+    "ast_hash": "980ac388ac2e74cb7cc6281d695d1c5a",
+    "semantic_hash": ""
+  },
+  "art_src/backup_suits_pre_phase4/suit_cerven.png": {
+    "mtime": 1797549012.458601,
+    "seen": 1797871731.6784348,
+    "ast_hash": "f9d98165b5663c9171b4b3448ca3cd82",
+    "semantic_hash": ""
+  },
+  "art_src/backup_suits_pre_phase4/suit_gula.png": {
+    "mtime": 1797549012.2024517,
+    "seen": 1797871731.678436,
+    "ast_hash": "16c5b3b886a00741a49e5cae730f772c",
+    "semantic_hash": ""
+  },
+  "art_src/backup_suits_pre_phase4/suit_zalud.png": {
+    "mtime": 1797549011.8981247,
+    "seen": 1797871731.6784375,
+    "ast_hash": "d68c600842878fc125e23c0c938c9de8",
+    "semantic_hash": ""
+  },
+  "art_src/backup_suits_pre_phase4/suit_zelen.png": {
+    "mtime": 1797549011.615521,
+    "seen": 1797871731.6784384,
+    "ast_hash": "3a82a759c825cb20761798344e1b9309",
+    "semantic_hash": ""
+  },
+  "assets/models/opponents/rim_caesar_Image_0.webp": {
+    "mtime": 1797796716.284974,
+    "seen": 1797871731.6790915,
+    "ast_hash": "bab4784b7699c37a311ceaff769604e4",
+    "semantic_hash": ""
+  },
+  "assets/models/opponents/rim_caesar_Image_1.webp": {
+    "mtime": 1797796717.8579648,
+    "seen": 1797871731.679093,
+    "ast_hash": "a7c3c9c35a72253bf53136c67f1b524f",
+    "semantic_hash": ""
+  },
+  "assets/models/opponents/rim_centurion_Image_0.webp": {
+    "mtime": 1797796719.6976907,
+    "seen": 1797871731.679094,
+    "ast_hash": "53ca245dfcbe0bb4707d7e056fd1c043",
+    "semantic_hash": ""
+  },
+  "assets/models/opponents/rim_centurion_Image_1.webp": {
+    "mtime": 1797796721.5658758,
+    "seen": 1797871731.6790953,
+    "ast_hash": "1a267ea19f30182591b735f021990033",
+    "semantic_hash": ""
+  },
+  "assets/textures/terrain/pravek_steppe_rock_albedo.png": {
+    "mtime": 1797795154.9791422,
+    "seen": 1797871731.6801357,
+    "ast_hash": "934502808ed99903b95198834622803e",
+    "semantic_hash": ""
+  },
+  "assets/textures/terrain/pravek_steppe_rock_normal.png": {
+    "mtime": 1797795155.1724792,
+    "seen": 1797871731.6801372,
+    "ast_hash": "733cc1d58a048b02578b983e7f7fe5b4",
+    "semantic_hash": ""
+  },
+  "assets/ui/suits/official/cerven.png": {
+    "mtime": 1797793504.3048112,
+    "seen": 1797871731.6802454,
+    "ast_hash": "318d14d756a41385a8811e8ac3518a6e",
+    "semantic_hash": ""
+  },
+  "assets/ui/suits/official/gula.png": {
+    "mtime": 1797793504.3038247,
+    "seen": 1797871731.680247,
+    "ast_hash": "d530b570a6ef5e4083b35b34cff5eba2",
+    "semantic_hash": ""
+  },
+  "assets/ui/suits/official/zalud.png": {
+    "mtime": 1797793504.300261,
+    "seen": 1797871731.680248,
+    "ast_hash": "9fe8d65e2a9e90c0d594bd1d11238f66",
+    "semantic_hash": ""
+  },
+  "assets/ui/suits/official/zelen.png": {
+    "mtime": 1797793504.3028111,
+    "seen": 1797871731.680249,
+    "ast_hash": "d79d5143dd377a0e87e04735206f998c",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/battle_rim_caesar_1600x900.png": {
+    "mtime": 1797796959.6862044,
+    "seen": 1797871731.68129,
+    "ast_hash": "df51d2989fa607bdd41da9dfacca2a4c",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/battle_rim_centurion_1600x900.png": {
+    "mtime": 1797796958.814132,
+    "seen": 1797871731.681291,
+    "ast_hash": "eecbf7eb711986191148feb2c6d4b611",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/comic_p2_1600x900.png": {
+    "mtime": 1797796951.9797688,
+    "seen": 1797871731.681292,
+    "ast_hash": "dfb7cfe369fe115ae0eb5f689bba8afc",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/comic_p4_1600x900.png": {
+    "mtime": 1797796952.7346318,
+    "seen": 1797871731.681293,
+    "ast_hash": "20245fd14557348b119deed23e083277",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/comic_p5_1600x900.png": {
+    "mtime": 1797796953.4520085,
+    "seen": 1797871731.681294,
+    "ast_hash": "1955f00a131ec178b8b9e68d0e4564c6",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/map_pravek_ua_5x_1600x900.png": {
+    "mtime": 1797796955.1620176,
+    "seen": 1797871731.6812954,
+    "ast_hash": "54204faadb157065679bf14aa751169e",
+    "semantic_hash": ""
+  },
+  "docs/art_review/phase4_qa_gpu/map_rim_bridge_1600x900.png": {
+    "mtime": 1797796956.4197836,
+    "seen": 1797871731.6812966,
+    "ast_hash": "ae7f21c10cdc59d87e5e5445cc8d1b7d",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_deck_builder_suits.png": {
+    "mtime": 1797800323.884516,
+    "seen": 1797871731.6813455,
+    "ast_hash": "c0f213eb7501602ec23118186cc2ad74",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_egypt_map_direct.png": {
+    "mtime": 1797800317.2073927,
+    "seen": 1797871731.681347,
+    "ast_hash": "08d16e7d7ce48718d1a1938ba81460ff",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_globe_dev_unlock.png": {
+    "mtime": 1797800311.853353,
+    "seen": 1797871731.6813478,
+    "ast_hash": "bd71f6ea5865ad6c29ead0e0ca915bc9",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_lobby_branding.png": {
+    "mtime": 1797800309.8935883,
+    "seen": 1797871731.6813488,
+    "ast_hash": "ab96daf9a037559e6aabea6c0c791388",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_prv_01_prv_steppe_scout.png": {
+    "mtime": 1797800321.734239,
+    "seen": 1797871731.68135,
+    "ast_hash": "a8b34e154d27fe520d6179d8f78d0496",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_prv_03_prv_young_spear_bearer.png": {
+    "mtime": 1797800322.7767508,
+    "seen": 1797871731.681351,
+    "ast_hash": "e16239eeecee1b8f0dc1133a0f014557",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_prv_05_prv_elder_bone_carver.png": {
+    "mtime": 1797800323.5633159,
+    "seen": 1797871731.6813517,
+    "ast_hash": "dab870c0e01e821b1163c7ab9d7544ee",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_rome_map_direct.png": {
+    "mtime": 1797800321.092152,
+    "seen": 1797871731.6813533,
+    "ast_hash": "9a1d5908b2d757242f571f8e7643f8b2",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_shop_suits.png": {
+    "mtime": 1797800324.5168586,
+    "seen": 1797871731.6813543,
+    "ast_hash": "18319ed27201e00990888eecd706bf90",
+    "semantic_hash": ""
+  },
+  "docs/reports/phase4_1_screenshots/p41_suit_cards_grid.png": {
+    "mtime": 1797800324.641441,
+    "seen": 1797871731.6813555,
+    "ast_hash": "14f3fe949d8ee357e1a4c3fb93c5cee1",
     "semantic_hash": ""
   }
 }
