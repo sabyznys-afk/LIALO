@@ -1111,7 +1111,7 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 			var sc := rng.randf_range(1.6, 2.7)
 			_spawn_kit("mesa", Vector3(p2.x, hy, p2.y), rng.randf() * TAU, Vector3(sc, sc * rng.randf_range(0.9, 1.35), sc), _static_env, era_id)
 		elif era_id == "prohibicia":
-			if p2.y < -4.0 or p2.x < -14.0:
+			if hy > 0.08 and (p2.y < -4.0 or p2.x < -14.0):
 				var th := rng.randf_range(1.4, 2.3)
 				_spawn_kit("chicago_tower", Vector3(p2.x, hy, p2.y), rng.randf_range(-0.3, 0.3), Vector3(1.1, th, 1.1), _static_env, era_id)
 		else:
@@ -1306,6 +1306,7 @@ func _build_stredovek_world(pts: Array[Vector3], encounters: Array) -> void:
 			_spawn_kit("medieval_village", Vector3(vx, vy - 0.04, vz), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.34, 0.44), _static_env, "stredovek")
 
 	_spawn_scattered_boulders("stredovek", pts, rng, 54, Color(0.46, 0.44, 0.40))
+	_build_stredovek_horizon_mountains(pts)
 
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
@@ -1381,6 +1382,7 @@ func _build_prohibicia_world(pts: Array[Vector3], encounters: Array) -> void:
 		lamp_xf.append(Transform3D(Basis(), Vector3(lx, ly + 0.45, lz)))
 	_spawn_multimesh(post_xf, post_mesh)
 	_spawn_multimesh(lamp_xf, lamp_mesh)
+	_build_prohibicia_horizon_skyline(pts)
 
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
@@ -1433,9 +1435,15 @@ func _spawn_encounter_vignette(era_id: String, idx: int, enc_data: Dictionary, w
 
 
 func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
+	_spawn_named_multimesh("", xforms, mesh)
+
+
+func _spawn_named_multimesh(node_name: String, xforms: Array[Transform3D], mesh: Mesh, max_dist: float = 0.0) -> void:
 	if xforms.is_empty():
 		return
 	var mmi := MultiMeshInstance3D.new()
+	if not node_name.is_empty():
+		mmi.name = node_name
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -1444,7 +1452,255 @@ func _spawn_multimesh(xforms: Array[Transform3D], mesh: Mesh) -> void:
 		mm.set_instance_transform(i, xforms[i])
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if max_dist > 0.0:
+		mmi.visibility_range_end = max_dist
+		mmi.visibility_range_end_margin = 20.0
 	_era_root.add_child(mmi)
+
+
+func _add_faceted_horizon_block(st: SurfaceTool, center: Vector3, half_ext: Vector3, yaw: float, tilt: float, top_taper: float, col: Color) -> void:
+	var sides := 7
+	var b_rot := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt)
+	var bot_pts: Array[Vector3] = []
+	var top_pts: Array[Vector3] = []
+	for k in range(sides):
+		var a := float(k) * TAU / float(sides)
+		var jitter := 0.84 + 0.30 * absf(sin(float(k) * 2.37 + yaw * 1.9))
+		var rx := cos(a) * half_ext.x * jitter
+		var rz := sin(a) * half_ext.z * jitter
+		bot_pts.append(center + b_rot * Vector3(rx, -half_ext.y, rz))
+		top_pts.append(center + b_rot * Vector3(rx * top_taper, half_ext.y, rz * top_taper))
+	var top_c := center + b_rot * Vector3(0.0, half_ext.y * 1.06, 0.0)
+	for k in range(sides):
+		var k1 := (k + 1) % sides
+		var b0 := bot_pts[k]; var b1 := bot_pts[k1]
+		var t0 := top_pts[k]; var t1 := top_pts[k1]
+		st.set_color(col * 0.82); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
+		st.set_color(col * 0.82); st.set_uv(Vector2(float(k + 1) / sides, 0.0)); st.add_vertex(b1)
+		st.set_color(col * 1.02); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
+		st.set_color(col * 0.82); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
+		st.set_color(col * 1.02); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
+		st.set_color(col * 1.02); st.set_uv(Vector2(float(k) / sides, 1.0)); st.add_vertex(t0)
+		st.set_color(col * 1.08); st.set_uv(Vector2(0.5 + cos(float(k)) * 0.4, 0.5 + sin(float(k)) * 0.4)); st.add_vertex(t0)
+		st.set_color(col * 1.08); st.set_uv(Vector2(0.5 + cos(float(k1)) * 0.4, 0.5 + sin(float(k1)) * 0.4)); st.add_vertex(t1)
+		st.set_color(col * 1.14); st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(top_c)
+
+
+func _build_stredovek_horizon_mountains(pts: Array[Vector3]) -> void:
+	# Monumental 2-row layered 360-degree forested Bohemian/Sumava mountain ridge wall (zero extra lights)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1419
+
+	var build_ridge := func(kind: int) -> ArrayMesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if kind == 0:
+			# Layered mossy forested ridge with slate-limestone lower flank
+			_add_faceted_horizon_block(st, Vector3(0.0, 2.2, 0.0), Vector3(7.4, 4.6, 5.2), 0.14, 0.02, 0.42, Color(0.28, 0.30, 0.28))
+			_add_faceted_horizon_block(st, Vector3(-4.6, 1.8, 1.0), Vector3(5.2, 3.6, 4.4), 0.72, -0.04, 0.46, Color(0.20, 0.32, 0.19))
+			_add_faceted_horizon_block(st, Vector3(4.8, 2.1, -0.8), Vector3(5.4, 4.0, 4.5), -0.48, 0.04, 0.38, Color(0.22, 0.34, 0.20))
+			_add_faceted_horizon_block(st, Vector3(0.2, 4.8, -0.3), Vector3(3.8, 2.4, 2.8), 0.35, 0.0, 0.34, Color(0.42, 0.42, 0.38))
+		else:
+			# Twin-peak slate & pine-draped Sumava highland massif
+			_add_faceted_horizon_block(st, Vector3(-2.6, 2.5, 0.4), Vector3(6.2, 5.2, 4.8), 0.28, 0.03, 0.32, Color(0.18, 0.28, 0.18))
+			_add_faceted_horizon_block(st, Vector3(3.4, 3.0, -0.5), Vector3(5.8, 5.8, 4.6), -0.52, -0.03, 0.30, Color(0.27, 0.31, 0.30))
+			_add_faceted_horizon_block(st, Vector3(3.1, 5.6, -0.4), Vector3(2.8, 2.0, 2.4), 0.15, 0.0, 0.28, Color(0.40, 0.41, 0.37))
+		st.generate_normals()
+		var m := st.commit()
+		if m != null and m.get_surface_count() > 0:
+			var rmat := StandardMaterial3D.new()
+			rmat.vertex_color_use_as_albedo = true
+			rmat.roughness = 0.94
+			rmat.metallic_specular = 0.06
+			m.surface_set_material(0, rmat)
+		return m
+
+	var ridge_xfs: Array[Transform3D] = []
+	var peak_xfs: Array[Transform3D] = []
+	var wall_slots: Array[Dictionary] = []
+	var north_rx := _river_center_x("stredovek", -34.0)
+	var south_rx := _river_center_x("stredovek", 34.0)
+
+	# North horizon wall + river valley gorge seal
+	for ni in range(22):
+		var nx := lerpf(-64.0, 64.0, float(ni) / 21.0) + rng.randf_range(-1.6, 1.6)
+		wall_slots.append({"x": nx, "z": rng.randf_range(-37.0, -31.5), "kind": ni % 2, "yaw": rng.randf_range(-0.32, 0.32), "row": 0})
+		wall_slots.append({"x": nx + rng.randf_range(-2.2, 2.2), "z": rng.randf_range(-51.0, -42.5), "kind": (ni + 1) % 2, "yaw": rng.randf_range(-0.4, 0.4), "row": 1})
+	for ci in range(4):
+		var side_s := -1.0 if ci < 2 else 1.0
+		var k_off := float(ci % 2)
+		wall_slots.append({"x": north_rx + side_s * (6.5 + k_off * 6.5), "z": -38.5 - k_off * 5.0, "kind": 0, "yaw": side_s * 0.42, "row": 1})
+
+	# South horizon wall + river exit gorge seal
+	for si in range(22):
+		var sx := lerpf(-64.0, 64.0, float(si) / 21.0) + rng.randf_range(-1.6, 1.6)
+		wall_slots.append({"x": sx, "z": rng.randf_range(31.5, 37.0), "kind": (si + 1) % 2, "yaw": rng.randf_range(-0.32, 0.32), "row": 0})
+		wall_slots.append({"x": sx + rng.randf_range(-2.2, 2.2), "z": rng.randf_range(42.5, 51.0), "kind": si % 2, "yaw": rng.randf_range(-0.4, 0.4), "row": 1})
+	for ci in range(4):
+		var side_s := -1.0 if ci < 2 else 1.0
+		var k_off := float(ci % 2)
+		wall_slots.append({"x": south_rx + side_s * (6.5 + k_off * 6.5), "z": 38.5 + k_off * 5.0, "kind": 1, "yaw": side_s * -0.42, "row": 1})
+
+	# East border wall
+	for ei in range(16):
+		var ez := lerpf(-44.0, 44.0, float(ei) / 15.0) + rng.randf_range(-1.6, 1.6)
+		wall_slots.append({"x": rng.randf_range(46.5, 53.5), "z": ez, "kind": ei % 2, "yaw": PI * 0.5 + rng.randf_range(-0.3, 0.3), "row": 0})
+		wall_slots.append({"x": rng.randf_range(58.0, 68.0), "z": ez + rng.randf_range(-2.2, 2.2), "kind": (ei + 1) % 2, "yaw": PI * 0.5 + rng.randf_range(-0.4, 0.4), "row": 1})
+
+	# West border wall
+	for wi in range(16):
+		var wz := lerpf(-44.0, 44.0, float(wi) / 15.0) + rng.randf_range(-1.6, 1.6)
+		wall_slots.append({"x": rng.randf_range(-53.5, -46.5), "z": wz, "kind": (wi + 1) % 2, "yaw": PI * 0.5 + rng.randf_range(-0.3, 0.3), "row": 0})
+		wall_slots.append({"x": rng.randf_range(-68.0, -58.0), "z": wz + rng.randf_range(-2.2, 2.2), "kind": wi % 2, "yaw": PI * 0.5 + rng.randf_range(-0.4, 0.4), "row": 1})
+
+	for ws in wall_slots:
+		var mx := float(ws["x"])
+		var mz := float(ws["z"])
+		if not _is_clear_of_landmarks(mx, mz, pts, 6.5):
+			continue
+		var hy := _sample_terrain_h("stredovek", clampf(mx, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(mz, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		var is_outer := int(ws.get("row", 0)) == 1
+		var sc := Vector3(
+			rng.randf_range(1.55, 2.25) if is_outer else rng.randf_range(1.15, 1.65),
+			rng.randf_range(1.90, 2.85) if is_outer else rng.randf_range(1.30, 1.95),
+			rng.randf_range(1.40, 2.00) if is_outer else rng.randf_range(1.10, 1.55)
+		)
+		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 2.6, mz))
+		if int(ws["kind"]) == 0:
+			ridge_xfs.append(xf)
+		else:
+			peak_xfs.append(xf)
+
+	_spawn_named_multimesh("BohemiaDistantRidges_MM", ridge_xfs, build_ridge.call(0), 420.0)
+	_spawn_named_multimesh("BohemiaDistantPeaks_MM", peak_xfs, build_ridge.call(1), 420.0)
+
+
+func _build_prohibicia_horizon_skyline(pts: Array[Vector3]) -> void:
+	# Distant Art Deco evening skyline & brick warehouse silhouette wall (W/N/S) + Lake Michigan breakwater apron (E)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1931
+
+	var make_mat := func(rough: float, metal: float) -> StandardMaterial3D:
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = rough
+		mat.metallic = metal
+		mat.metallic_specular = 0.14
+		return mat
+
+	# Art Deco stepped skyscraper silhouette
+	var st_sky := SurfaceTool.new()
+	st_sky.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_faceted_horizon_block(st_sky, Vector3(0.0, 3.0, 0.0), Vector3(2.8, 3.6, 2.6), 0.0, 0.0, 0.96, Color(0.18, 0.19, 0.24))
+	_add_faceted_horizon_block(st_sky, Vector3(0.0, 6.8, 0.0), Vector3(2.1, 2.4, 2.0), 0.0, 0.0, 0.92, Color(0.24, 0.23, 0.27))
+	_add_faceted_horizon_block(st_sky, Vector3(0.0, 9.6, 0.0), Vector3(1.25, 1.5, 1.2), 0.0, 0.0, 0.80, Color(0.32, 0.27, 0.24))
+	_add_faceted_horizon_block(st_sky, Vector3(0.0, 11.4, 0.0), Vector3(0.55, 0.95, 0.55), 0.0, 0.0, 0.28, Color(0.40, 0.32, 0.24))
+	st_sky.generate_normals()
+	var sky_mesh := st_sky.commit()
+	if sky_mesh != null and sky_mesh.get_surface_count() > 0:
+		sky_mesh.surface_set_material(0, make_mat.call(0.84, 0.18))
+
+	# Broad brick warehouse & loft silhouette
+	var st_wh := SurfaceTool.new()
+	st_wh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_faceted_horizon_block(st_wh, Vector3(0.0, 2.2, 0.0), Vector3(4.6, 2.6, 3.0), 0.0, 0.0, 0.96, Color(0.23, 0.16, 0.15))
+	_add_faceted_horizon_block(st_wh, Vector3(-1.4, 4.4, 0.2), Vector3(2.2, 0.9, 2.2), 0.0, 0.0, 0.92, Color(0.29, 0.20, 0.18))
+	_add_faceted_horizon_block(st_wh, Vector3(2.2, 4.1, -0.3), Vector3(0.55, 1.6, 0.55), 0.0, 0.0, 0.88, Color(0.20, 0.17, 0.18))
+	st_wh.generate_normals()
+	var wh_mesh := st_wh.commit()
+	if wh_mesh != null and wh_mesh.get_surface_count() > 0:
+		wh_mesh.surface_set_material(0, make_mat.call(0.90, 0.08))
+
+	# Distant Lake Michigan misty breakwater & low horizon headland
+	var st_bw := SurfaceTool.new()
+	st_bw.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_faceted_horizon_block(st_bw, Vector3(0.0, 1.1, 0.0), Vector3(4.8, 2.2, 10.5), 0.08, 0.0, 0.72, Color(0.16, 0.20, 0.26))
+	_add_faceted_horizon_block(st_bw, Vector3(1.2, 2.1, -2.2), Vector3(3.4, 1.5, 6.4), -0.10, 0.0, 0.62, Color(0.23, 0.25, 0.30))
+	st_bw.generate_normals()
+	var bw_mesh := st_bw.commit()
+	if bw_mesh != null and bw_mesh.get_surface_count() > 0:
+		bw_mesh.surface_set_material(0, make_mat.call(0.94, 0.04))
+
+	# Subtle warm amber window specks (no extra lights)
+	var win_mesh := BoxMesh.new()
+	win_mesh.size = Vector3(0.42, 0.28, 0.18)
+	var win_mat := StandardMaterial3D.new()
+	win_mat.albedo_color = Color(0.98, 0.78, 0.38)
+	win_mat.emission_enabled = true
+	win_mat.emission = Color(0.96, 0.72, 0.30)
+	win_mat.emission_energy_multiplier = 1.15
+	win_mesh.surface_set_material(0, win_mat)
+
+	var sky_xfs: Array[Transform3D] = []
+	var wh_xfs: Array[Transform3D] = []
+	var win_xfs: Array[Transform3D] = []
+	var bw_xfs: Array[Transform3D] = []
+
+	var add_building := func(pos: Vector3, yaw: float, sc: Vector3, is_tower: bool) -> void:
+		var xf := Transform3D(Basis().rotated(Vector3.UP, yaw).scaled(sc), pos)
+		if is_tower:
+			sky_xfs.append(xf)
+			var facing := Basis().rotated(Vector3.UP, yaw)
+			for _wi in range(3):
+				var local_w := Vector3(rng.randf_range(-1.4, 1.4), rng.randf_range(2.6, 8.2), rng.randf_range(1.6, 2.3))
+				var wp := pos + facing * (local_w * sc)
+				win_xfs.append(Transform3D(facing, wp))
+		else:
+			wh_xfs.append(xf)
+
+	# West skyline & industrial district (2 layered rows)
+	for wi in range(18):
+		var wz := lerpf(-42.0, 42.0, float(wi) / 17.0) + rng.randf_range(-1.2, 1.2)
+		var hx0 := rng.randf_range(-44.0, -34.0)
+		var hy0 := _sample_terrain_h("prohibicia", clampf(hx0, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(wz, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		if _is_clear_of_landmarks(hx0, wz, pts, 5.5):
+			var is_t := rng.randf() < 0.58
+			add_building.call(Vector3(hx0, hy0 - 2.6, wz), PI * 0.5 + rng.randf_range(-0.18, 0.18), Vector3(rng.randf_range(1.0, 1.45), rng.randf_range(0.95, 1.65), rng.randf_range(1.0, 1.35)), is_t)
+		var hx1 := rng.randf_range(-56.0, -47.0)
+		var hy1 := _sample_terrain_h("prohibicia", clampf(hx1, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(wz, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		add_building.call(Vector3(hx1, hy1 - 2.6, wz + rng.randf_range(-1.8, 1.8)), PI * 0.5 + rng.randf_range(-0.22, 0.22), Vector3(rng.randf_range(1.25, 1.85), rng.randf_range(1.35, 2.25), rng.randf_range(1.2, 1.6)), true)
+
+	# North land border skyline (strictly inland west of Lake Michigan shoreline)
+	for ni in range(12):
+		var nx := lerpf(-46.0, -2.0, float(ni) / 11.0) + rng.randf_range(-1.0, 1.0)
+		var nz0 := rng.randf_range(-35.0, -28.0)
+		var hy0 := _sample_terrain_h("prohibicia", clampf(nx, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(nz0, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		if hy0 > 0.08 and _is_clear_of_landmarks(nx, nz0, pts, 5.5):
+			add_building.call(Vector3(nx, hy0 - 2.6, nz0), rng.randf_range(-0.16, 0.16), Vector3(rng.randf_range(0.95, 1.45), rng.randf_range(0.95, 1.60), rng.randf_range(0.95, 1.35)), ni % 2 == 0)
+		var nz1 := rng.randf_range(-46.0, -38.0)
+		var hy1 := _sample_terrain_h("prohibicia", clampf(nx, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(nz1, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		if hy1 > 0.08:
+			add_building.call(Vector3(minf(-1.5, nx + rng.randf_range(-1.2, 1.2)), hy1 - 2.6, nz1), rng.randf_range(-0.2, 0.2), Vector3(rng.randf_range(1.25, 1.85), rng.randf_range(1.3, 2.15), rng.randf_range(1.2, 1.6)), true)
+
+	# South land border skyline (strictly inland west of Lake Michigan shoreline)
+	for si in range(12):
+		var sx := lerpf(-46.0, -2.0, float(si) / 11.0) + rng.randf_range(-1.0, 1.0)
+		var sz0 := rng.randf_range(28.0, 35.0)
+		var hy0 := _sample_terrain_h("prohibicia", clampf(sx, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(sz0, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		if hy0 > 0.08 and _is_clear_of_landmarks(sx, sz0, pts, 5.5):
+			add_building.call(Vector3(sx, hy0 - 2.6, sz0), rng.randf_range(-0.18, 0.18), Vector3(rng.randf_range(0.95, 1.4), rng.randf_range(0.9, 1.55), rng.randf_range(0.95, 1.3)), si % 2 == 1)
+		var sz1 := rng.randf_range(38.0, 46.0)
+		var hy1 := _sample_terrain_h("prohibicia", clampf(sx, -TERRAIN_W * 0.48, TERRAIN_W * 0.48), clampf(sz1, -TERRAIN_D * 0.48, TERRAIN_D * 0.48))
+		if hy1 > 0.08:
+			add_building.call(Vector3(minf(-1.5, sx + rng.randf_range(-1.2, 1.2)), hy1 - 2.6, sz1), rng.randf_range(-0.22, 0.22), Vector3(rng.randf_range(1.2, 1.75), rng.randf_range(1.2, 2.0), rng.randf_range(1.15, 1.55)), true)
+
+	# East side: Sweeping distant misty Lake Michigan breakwater & low horizon headland apron
+	for bi in range(14):
+		var t := float(bi) / 13.0
+		var bz := lerpf(-48.0, 48.0, t)
+		var arc_x := 46.0 + sin(t * PI) * 8.0 + rng.randf_range(-2.0, 2.0)
+		var yaw_b := (t - 0.5) * -0.42 + rng.randf_range(-0.1, 0.1)
+		bw_xfs.append(Transform3D(Basis().rotated(Vector3.UP, yaw_b).scaled(Vector3(rng.randf_range(1.1, 1.6), rng.randf_range(0.75, 1.35), rng.randf_range(1.1, 1.5))), Vector3(arc_x, -1.8, bz)))
+	for bi in range(10):
+		var t := float(bi) / 9.0
+		var bz := lerpf(-44.0, 44.0, t)
+		var far_x := 56.0 + sin(t * PI) * 9.0 + rng.randf_range(-2.0, 2.0)
+		bw_xfs.append(Transform3D(Basis().rotated(Vector3.UP, (t - 0.5) * -0.35).scaled(Vector3(rng.randf_range(1.4, 2.0), rng.randf_range(1.1, 1.8), rng.randf_range(1.3, 1.8))), Vector3(far_x, -1.8, bz)))
+
+	_spawn_named_multimesh("ChicagoDistantSkyline_MM", sky_xfs, sky_mesh, 420.0)
+	_spawn_named_multimesh("ChicagoDistantWarehouses_MM", wh_xfs, wh_mesh, 420.0)
+	_spawn_named_multimesh("ChicagoSkylineWindows_MM", win_xfs, win_mesh, 360.0)
+	_spawn_named_multimesh("ChicagoHorizonBreakwater_MM", bw_xfs, bw_mesh, 420.0)
 
 
 func _process(delta: float) -> void:

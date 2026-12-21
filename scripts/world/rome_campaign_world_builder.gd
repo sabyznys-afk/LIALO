@@ -205,6 +205,7 @@ static func build_world(
 	var spawned_archetypes: Dictionary = placed["spawned"]
 	var building_pts: Array[Vector3] = placed["positions"]
 	var foliage_counts := _populate_mediterranean_foliage(era_root, pts, building_pts, rng)
+	_build_distant_roman_mountains(era_root, pts, rng)
 	_build_horizon_clouds(era_root, anim_fog)
 
 	var min_h := 999.0
@@ -888,23 +889,199 @@ static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3
 	}
 
 
+static func _add_faceted_rock_block(st: SurfaceTool, center: Vector3, half_ext: Vector3, yaw: float, tilt: float, top_taper: float, col: Color) -> void:
+	# 7-sided tapered rock prism with natural strata facets (matches Egypt Horizon Gold Standard)
+	var sides := 7
+	var b_rot := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt)
+	var bot_pts: Array[Vector3] = []
+	var top_pts: Array[Vector3] = []
+	for k in range(sides):
+		var a := float(k) * TAU / float(sides)
+		var jitter := 0.84 + 0.30 * absf(sin(float(k) * 2.37 + yaw * 1.9))
+		var rx := cos(a) * half_ext.x * jitter
+		var rz := sin(a) * half_ext.z * jitter
+		bot_pts.append(center + b_rot * Vector3(rx, -half_ext.y, rz))
+		top_pts.append(center + b_rot * Vector3(rx * top_taper, half_ext.y, rz * top_taper))
+	var top_c := center + b_rot * Vector3(0.0, half_ext.y * 1.06, 0.0)
+	for k in range(sides):
+		var k1 := (k + 1) % sides
+		var b0 := bot_pts[k]; var b1 := bot_pts[k1]
+		var t0 := top_pts[k]; var t1 := top_pts[k1]
+		st.set_color(col * 0.86); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
+		st.set_color(col * 0.86); st.set_uv(Vector2(float(k + 1) / sides, 0.0)); st.add_vertex(b1)
+		st.set_color(col * 1.04); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
+		st.set_color(col * 0.86); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
+		st.set_color(col * 1.04); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
+		st.set_color(col * 1.04); st.set_uv(Vector2(float(k) / sides, 1.0)); st.add_vertex(t0)
+		st.set_color(col * 1.12); st.set_uv(Vector2(0.5 + cos(float(k)) * 0.4, 0.5 + sin(float(k)) * 0.4)); st.add_vertex(t0)
+		st.set_color(col * 1.12); st.set_uv(Vector2(0.5 + cos(float(k1)) * 0.4, 0.5 + sin(float(k1)) * 0.4)); st.add_vertex(t1)
+		st.set_color(col * 1.18); st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(top_c)
+
+
+static func _build_distant_roman_mountains(era_root: Node3D, pts: Array[Vector3], rng: RandomNumberGenerator) -> void:
+	## Monumental 2-row layered 360-degree Apennine / volcanic perimeter mountain massif.
+	## Encloses N/S/E/W borders around TERRAIN_W (192) x TERRAIN_D (132) using MultiMeshInstance3D
+	## (zero extra lights — OpenGL 3.3 safe) with rooted skirts so zero mountains float and zero
+	## flat board edge, cut-off river end, or empty void is visible even at min zoom (0.34).
+	var build_massif := func(kind: int) -> ArrayMesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var olive_foothill := Color(0.28, 0.35, 0.21)
+		var warm_limestone := Color(0.62, 0.55, 0.45)
+		var volcanic_crest := Color(0.30, 0.27, 0.25)
+		var coastal_stone := Color(0.68, 0.61, 0.50)
+		if kind == 0:
+			# Apennine layered mountain massif: cypress-olive lower foothills, warm limestone mid, dark volcanic crest
+			_add_faceted_rock_block(st, Vector3(0.0, 0.6, 0.0), Vector3(11.8, 4.2, 7.6), 0.12, 0.01, 0.72, olive_foothill)
+			_add_faceted_rock_block(st, Vector3(-5.8, 2.6, 1.0), Vector3(7.4, 5.2, 5.8), 0.78, -0.04, 0.44, warm_limestone)
+			_add_faceted_rock_block(st, Vector3(6.0, 2.4, -0.8), Vector3(7.6, 5.0, 5.8), -0.42, 0.05, 0.46, warm_limestone * 0.94)
+			_add_faceted_rock_block(st, Vector3(0.4, 5.2, -0.4), Vector3(6.2, 5.4, 4.8), 0.34, 0.02, 0.30, volcanic_crest)
+		elif kind == 1:
+			# Coastal Mediterranean limestone headland / stepped travertine sea-cliff
+			_add_faceted_rock_block(st, Vector3(0.0, 0.4, 0.0), Vector3(12.2, 3.8, 7.2), 0.22, 0.0, 0.80, olive_foothill * 1.08)
+			_add_faceted_rock_block(st, Vector3(-0.6, 3.0, -0.3), Vector3(9.4, 4.4, 5.8), 0.52, 0.02, 0.68, coastal_stone)
+			_add_faceted_rock_block(st, Vector3(1.6, 5.4, 0.2), Vector3(6.0, 2.6, 4.2), -0.28, 0.0, 0.64, warm_limestone * 1.06)
+		else:
+			# Dark volcanic Apennine / Vesuvian twin-peak ridge
+			_add_faceted_rock_block(st, Vector3(0.0, 0.8, 0.0), Vector3(11.4, 4.4, 7.4), -0.18, 0.02, 0.66, warm_limestone * 0.80)
+			_add_faceted_rock_block(st, Vector3(-3.8, 4.2, 0.6), Vector3(6.6, 6.2, 5.2), 0.62, -0.03, 0.32, volcanic_crest)
+			_add_faceted_rock_block(st, Vector3(4.6, 3.8, -0.6), Vector3(6.2, 5.4, 4.8), -0.55, 0.04, 0.36, volcanic_crest * 1.12)
+		st.generate_normals()
+		var m := st.commit()
+		if m != null and m.get_surface_count() > 0:
+			var rmat := StandardMaterial3D.new()
+			rmat.vertex_color_use_as_albedo = true
+			rmat.albedo_texture = Toon.tex(STAGE1_TEX_DIR + "egypt_bedrock_strata_albedo.png")
+			rmat.normal_enabled = true
+			rmat.normal_texture = Toon.tex(STAGE1_TEX_DIR + "egypt_bedrock_strata_normal.png")
+			rmat.normal_scale = 0.42
+			rmat.roughness = 0.94
+			rmat.metallic_specular = 0.05
+			rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			rmat.uv1_scale = Vector3(2.2, 2.2, 2.2)
+			m.surface_set_material(0, rmat)
+		return m
+
+	var apennine_xfs: Array[Transform3D] = []
+	var headland_xfs: Array[Transform3D] = []
+	var volcanic_xfs: Array[Transform3D] = []
+	var wall_slots: Array[Dictionary] = []
+
+	var tiber_north_x := tiber_center_x(-TERRAIN_D * 0.46)
+	var tiber_south_x := tiber_center_x(TERRAIN_D * 0.46)
+
+	# North border: Apennine highlands & northern Tiber headwaters gorge seal (z edge = -66)
+	for ni in range(22):
+		var nx_w := lerpf(-114.0, 114.0, float(ni) / 21.0) + rng.randf_range(-2.2, 2.2)
+		var near_n_tiber := absf(nx_w - tiber_north_x) < 16.0
+		var nz_inner := rng.randf_range(-68.0, -58.0) if near_n_tiber else rng.randf_range(-64.0, -54.0)
+		wall_slots.append({"x": nx_w, "z": nz_inner, "kind": 0 if (ni % 3 != 2) else 2, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
+		var nz_outer := rng.randf_range(-92.0, -76.0)
+		wall_slots.append({"x": nx_w + rng.randf_range(-3.0, 3.0), "z": nz_outer, "kind": 2 if (ni % 2 == 0) else 0, "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
+	# Extra flanking Apennine gorge cliffs framing northern Tiber source
+	for ci in range(4):
+		var side_n := -1.0 if ci < 2 else 1.0
+		var k_n := float(ci % 2)
+		wall_slots.append({
+			"x": tiber_north_x + side_n * (11.0 + k_n * 9.0) + rng.randf_range(-1.8, 1.8),
+			"z": -68.0 - k_n * 10.0 + rng.randf_range(-2.0, 2.0),
+			"kind": 0,
+			"yaw": side_n * 0.45 + rng.randf_range(-0.18, 0.18),
+			"row": 1,
+		})
+
+	# South border: Vesuvian / Alban ridge + SW Tyrrhenian Tiber mouth coastal headlands (z edge = +66)
+	for si in range(22):
+		var sx_w := lerpf(-114.0, 114.0, float(si) / 21.0) + rng.randf_range(-2.2, 2.2)
+		var near_s_tiber := absf(sx_w - tiber_south_x) < 18.0
+		var sz_inner := rng.randf_range(60.0, 68.0) if near_s_tiber else rng.randf_range(54.0, 64.0)
+		var s_kind := 1 if (near_s_tiber or sx_w < -28.0) else (2 if (si % 3 == 1) else 0)
+		wall_slots.append({"x": sx_w, "z": sz_inner, "kind": s_kind, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
+		var sz_outer := rng.randf_range(76.0, 94.0)
+		wall_slots.append({"x": sx_w + rng.randf_range(-3.0, 3.0), "z": sz_outer, "kind": 1 if sx_w < -24.0 else (si % 3), "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
+	# Extra coastal limestone sea-cliffs framing SW Tiber exit toward Tyrrhenian horizon haze
+	for ci in range(4):
+		var side_s := -1.0 if ci < 2 else 1.0
+		var k_s := float(ci % 2)
+		wall_slots.append({
+			"x": tiber_south_x + side_s * (12.0 + k_s * 10.0) + rng.randf_range(-1.8, 1.8),
+			"z": 66.0 + k_s * 9.0 + rng.randf_range(-2.0, 2.0),
+			"kind": 1,
+			"yaw": -side_s * 0.42 + rng.randf_range(-0.18, 0.18),
+			"row": 0 if k_s == 0.0 else 1,
+		})
+
+	# East border: Towering Apennine / Sabini wall behind Seven Hills (x edge = +96)
+	for ei in range(16):
+		var ez_w := lerpf(-76.0, 76.0, float(ei) / 15.0) + rng.randf_range(-2.2, 2.2)
+		var ex_inner := rng.randf_range(84.0, 96.0)
+		wall_slots.append({"x": ex_inner, "z": ez_w, "kind": 0 if (ei % 2 == 0) else 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35), "row": 0})
+		var ex_outer := rng.randf_range(104.0, 126.0)
+		wall_slots.append({"x": ex_outer, "z": ez_w + rng.randf_range(-3.0, 3.0), "kind": 2 if (ei % 2 == 0) else 0, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
+
+	# West border: Distant Tyrrhenian coastal limestone headlands & island sea-cliffs (x edge = -96)
+	for wi in range(16):
+		var wz_w := lerpf(-76.0, 76.0, float(wi) / 15.0) + rng.randf_range(-2.2, 2.2)
+		var wx_inner := rng.randf_range(-96.0, -84.0)
+		wall_slots.append({"x": wx_inner, "z": wz_w, "kind": 1, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35), "row": 0})
+		var wx_outer := rng.randf_range(-126.0, -104.0)
+		wall_slots.append({"x": wx_outer, "z": wz_w + rng.randf_range(-3.0, 3.0), "kind": 1 if (wi % 3 != 0) else 0, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
+
+	for ws in wall_slots:
+		var mx := float(ws["x"])
+		var mz := float(ws["z"])
+		if not _is_clear_of(mx, mz, pts, 14.0):
+			continue
+		var hy := sample_height(mx, mz, pts)
+		var is_outer := int(ws.get("row", 0)) == 1
+		var is_west_bay := mx < -78.0 and absf(mz) < 22.0
+		var y_mul := 0.72 if is_west_bay else 1.0
+		var sc := Vector3(
+			rng.randf_range(1.75, 2.35) if is_outer else rng.randf_range(1.30, 1.80),
+			(rng.randf_range(1.85, 2.55) if is_outer else rng.randf_range(1.35, 1.85)) * y_mul,
+			rng.randf_range(1.65, 2.25) if is_outer else rng.randf_range(1.25, 1.75)
+		)
+		# Rooted skirt (hy - 3.5) guarantees zero floating mountain bases even over sea/river beds
+		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 3.5, mz))
+		var k := int(ws["kind"])
+		if k == 0:
+			apennine_xfs.append(xf)
+		elif k == 1:
+			headland_xfs.append(xf)
+		else:
+			volcanic_xfs.append(xf)
+
+	_spawn_lod_multimesh(era_root, "RomeDistantApennines_MM", build_massif.call(0), apennine_xfs, 0.0, 520.0)
+	_spawn_lod_multimesh(era_root, "RomeDistantHeadlands_MM", build_massif.call(1), headland_xfs, 0.0, 520.0)
+	_spawn_lod_multimesh(era_root, "RomeDistantVolcanic_MM", build_massif.call(2), volcanic_xfs, 0.0, 520.0)
+
+
 static func _build_horizon_clouds(era_root: Node3D, anim_fog: Array[Node3D]) -> void:
-	var cloud_m := _extract_merged_mesh(STAGE1_MODEL_DIR + "egypt_cloud_bank.glb")
-	if cloud_m == null:
-		return
-	var cmat := StandardMaterial3D.new()
-	cmat.albedo_color = Color(0.95, 0.92, 0.86, 0.26)
-	cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for ci in range(10):
-		var a := float(ci) * TAU / 10.0
-		var mi := MeshInstance3D.new()
-		mi.name = "RomeHorizonCloud_%d" % ci
-		mi.mesh = cloud_m
-		mi.material_override = cmat
-		mi.position = Vector3(cos(a) * 68.0, 12.0 + sin(a * 3.0) * 1.4, sin(a) * 48.0)
-		mi.rotation.y = -a
-		mi.scale = Vector3(2.8, 1.4, 2.2)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		era_root.add_child(mi)
-		anim_fog.append(mi)
+	# Flat translucent hex cloud banks (egypt_cloud_bank.glb) removed per Egypt Horizon Gold Standard.
+	# Replace with a subtle flock of soaring Mediterranean birds gliding above the Tiber valley & Seven Hills.
+	var bst := SurfaceTool.new()
+	bst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	bst.add_vertex(Vector3(0.0, 0.0, 0.14)); bst.add_vertex(Vector3(-0.32, 0.08, -0.08)); bst.add_vertex(Vector3(0.0, 0.0, -0.06))
+	bst.add_vertex(Vector3(0.0, 0.0, 0.14)); bst.add_vertex(Vector3(0.0, 0.0, -0.06)); bst.add_vertex(Vector3(0.32, 0.08, -0.08))
+	bst.generate_normals()
+	var bmesh := bst.commit()
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.18, 0.13, 0.09)
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bmesh.surface_set_material(0, bmat)
+	for bi in range(10):
+		var bird := MeshInstance3D.new()
+		bird.name = "RomeHorizonBird_%d" % bi
+		bird.mesh = bmesh
+		var ang := float(bi) * TAU / 10.0
+		var rad := 16.0 + float(bi % 3) * 10.0
+		bird.position = Vector3(cos(ang) * rad, 11.2 + float(bi % 4) * 1.2, sin(ang) * rad * 0.7)
+		bird.scale = Vector3.ONE * (1.05 + float(bi % 3) * 0.22)
+		bird.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bird.set_meta("orbit_center", Vector3(bird.position.x * 0.35, bird.position.y, bird.position.z * 0.35))
+		bird.set_meta("orbit_rad", rad * 0.65)
+		bird.set_meta("orbit_phase", ang)
+		bird.set_meta("orbit_speed", 0.13 + float(bi % 3) * 0.03)
+		era_root.add_child(bird)
+		anim_fog.append(bird)

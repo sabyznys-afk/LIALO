@@ -11,6 +11,7 @@ const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 const CampaignHudCommon := preload("res://scripts/ui/campaign_hud_common.gd")
 const CampaignNarrativeDirector := preload("res://scripts/campaign/campaign_narrative_director.gd")
+const PreBattleChallengerIntro := preload("res://scripts/ui/pre_battle_challenger_intro.gd")
 
 signal battle_requested(era_id: String, stage_idx: int)
 signal encounter_requested(era_id: String, encounter_idx: int)
@@ -37,6 +38,7 @@ var _stages: Array = []
 var _unlocked_max_idx: int = 0
 var _era_cleared: bool = false
 var _selected_idx: int = 0
+var _challenger_intro: PreBattleChallengerIntro = null
 var _hovered_idx: int = -1
 var _parallax_offset: Vector2 = Vector2.ZERO
 var _pulse_time: float = 0.0
@@ -363,10 +365,31 @@ func activate_landmark(st_idx: int) -> void:
 	if _is_stage_playable(st_idx):
 		if is_instance_valid(_hud):
 			_hud.hide_contextual_encounter()
+		_launch_encounter_with_intro(st_idx)
+
+
+func _launch_encounter_with_intro(st_idx: int) -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		if encounter_requested.get_connections().size() > 0:
 			encounter_requested.emit(_era_id, st_idx)
 		else:
 			battle_requested.emit(_era_id, st_idx)
+		return
+	if not is_instance_valid(_challenger_intro):
+		_challenger_intro = PreBattleChallengerIntro.new()
+		_challenger_intro.name = "PreBattleChallengerIntro"
+		add_child(_challenger_intro)
+	if _challenger_intro.is_showing():
+		return
+	var st: Dictionary = _stages[st_idx] if (st_idx >= 0 and st_idx < _stages.size()) else {}
+	var cap_era := _era_id
+	var cap_idx := st_idx
+	_challenger_intro.show_challenger(cap_era, st, _lang, func() -> void:
+		if encounter_requested.get_connections().size() > 0:
+			encounter_requested.emit(cap_era, cap_idx)
+		else:
+			battle_requested.emit(cap_era, cap_idx)
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:
