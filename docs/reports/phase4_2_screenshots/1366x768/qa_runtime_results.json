@@ -1,0 +1,69 @@
+{
+  "build_banner": "LIALO BUILD | a8dae19 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DEV_UNLOCK",
+  "dev_unlock_active": true,
+  "dev_unlock_source": "cmdline:--dev-unlock-campaigns",
+  "dirty": false,
+  "era_cleared_after": "{\"antika\":false,\"objavy\":false,\"prohibicia\":false,\"rim\":false,\"stredovek\":false}",
+  "era_cleared_before": "{\"antika\":false,\"objavy\":false,\"prohibicia\":false,\"rim\":false,\"stredovek\":false}",
+  "errors": [],
+  "executable": "D:/downpour-godot/dist/qa/phase4_2/a8dae19/extracted_verify/LIALO_Demo.exe",
+  "full_commit": "a8dae19c8b05d4ebfd6ff9e64d47de95586aff0e",
+  "globe_egypt_pin_found": true,
+  "globe_pravek_pin_found": true,
+  "globe_rome_pin_found": true,
+  "gpu": "NVIDIA GeForce RTX 4060",
+  "language_boot": "en",
+  "opp_audit": [
+    {
+      "char_25d_id": "prv_steppe_scout",
+      "enc_idx": 0,
+      "encounter_id": "PRV_01_STEPPE_THRESHOLD",
+      "era_id": "pravek_ua",
+      "expected_glb": "res://assets/models/opponents/prv_steppe_scout.glb",
+      "fallback": false,
+      "loaded_glb": "res://assets/models/opponents/prv_steppe_scout.glb"
+    },
+    {
+      "char_25d_id": "antika_khaemwaset",
+      "enc_idx": 0,
+      "encounter_id": "ANT_01_ABU_SIMBEL",
+      "era_id": "antika",
+      "expected_glb": "res://assets/models/opponents/opp_antika.glb",
+      "fallback": false,
+      "loaded_glb": "res://assets/models/opponents/opp_antika.glb"
+    },
+    {
+      "char_25d_id": "rim_flavius",
+      "enc_idx": 0,
+      "encounter_id": "RIM_01_KONSTANTINOPLE",
+      "era_id": "rim",
+      "expected_glb": "res://assets/models/opponents/rim_centurion.glb",
+      "fallback": false,
+      "loaded_glb": "res://assets/models/opponents/rim_centurion.glb"
+    }
+  ],
+  "pravek_pin_count": 5,
+  "renderer": "gl_compatibility",
+  "resolution": "1366x768",
+  "rome_pin_max_drift_px": 0.0,
+  "save_isolation_ok": true,
+  "screenshots": [
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/lobby_branding.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/suit_cards_grid.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/deck_builder.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/shop.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/globe_dev_unlock.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/pravek_overview.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/pravek_battle_0.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/mixed_suit_hand.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/egypt_map.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/egypt_opponent.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/rome_map.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/rome_bridge.png",
+    "D:\\downpour-godot\\docs\\reports\\phase4_2_screenshots\\1366x768/rome_centurion.png"
+  ],
+  "short_commit": "a8dae19",
+  "status": "PASS",
+  "visited_after": "[\"antika\"]",
+  "visited_before": "[\"antika\"]"
+}
