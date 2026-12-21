@@ -29,11 +29,15 @@ def main() -> int:
     full_commit = _git("rev-parse", "HEAD")
     short_commit = _git("rev-parse", "--short", "HEAD")
     branch = _git("rev-parse", "--abbrev-ref", "HEAD")
-    porcelain = _git("status", "--porcelain", "--untracked-files=no")
-    dirty = bool(porcelain and porcelain != "unknown")
+    porcelain_raw = _git("status", "--porcelain", "--untracked-files=no")
+    dirty_lines = [
+        ln for ln in porcelain_raw.splitlines()
+        if ln.strip() and "assets/meta/build_manifest.json" not in ln.replace("\\", "/")
+    ]
+    dirty = bool(dirty_lines and porcelain_raw != "unknown")
     remote_commit = _git("rev-parse", f"origin/{branch}") if branch != "unknown" else "unknown"
-    build_config = os.environ.get("LIALO_BUILD_CONFIG", "demo-qa-phase4")
-    version = os.environ.get("LIALO_BUILD_VERSION", "0.5.0-demo-phase4")
+    build_config = os.environ.get("LIALO_BUILD_CONFIG", "demo-qa-phase4_1")
+    version = os.environ.get("LIALO_BUILD_VERSION", "0.5.0-demo-phase4.1")
     renderer = "GL_COMPATIBILITY"
     timestamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

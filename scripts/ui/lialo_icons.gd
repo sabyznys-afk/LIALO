@@ -5,6 +5,7 @@ extends RefCounted
 ## Replaces all system/Unicode emojis across the UI (v0.193).
 
 const Toon := preload("res://scripts/toon_style.gd")
+const SuitIdentityRegistry := preload("res://scripts/core/suit_identity_registry.gd")
 const ICON_DIR := "res://assets/ui/icons/"
 const SUIT_DIR := "res://assets/ui/suits/"
 
@@ -19,6 +20,16 @@ static func get_icon(icon_name: String) -> Texture2D:
 	var key := icon_name.strip_edges().to_lower()
 	if key.is_empty():
 		return null
+	# Route all 4 official card suit emblems through SuitIdentityRegistry so zero stale icons remain.
+	match key:
+		"heart", "hearts", "cerven":
+			return SuitIdentityRegistry.get_emblem_tex("CERVEN", false)
+		"leaf", "leaves", "zelen":
+			return SuitIdentityRegistry.get_emblem_tex("ZELEN", false)
+		"acorn", "acorns", "zalud":
+			return SuitIdentityRegistry.get_emblem_tex("ZALUD", false)
+		"bell", "bells", "gula", "kule":
+			return SuitIdentityRegistry.get_emblem_tex("GULA", false)
 	if _cache.has(key):
 		return _cache[key] as Texture2D
 	var path := ICON_DIR + "icon_" + key + ".png"
@@ -28,25 +39,18 @@ static func get_icon(icon_name: String) -> Texture2D:
 	return tex
 
 
-static func get_suit_texture(suit_id: String, on_parchment: bool = false) -> Texture2D:
+static func get_suit_texture(suit_id: String, _on_parchment: bool = false) -> Texture2D:
 	var s := suit_id.strip_edges().to_lower()
-	var slug := "cerven"
+	var slug := "CERVEN"
 	if "leaf" in s or "leaves" in s or "zelen" in s:
-		slug = "zelen"
+		slug = "ZELEN"
 	elif "acorn" in s or "zalud" in s:
-		slug = "zalud"
+		slug = "ZALUD"
 	elif "bell" in s or "gula" in s or "kule" in s or "gold" in s:
-		slug = "gula"
+		slug = "GULA"
 	elif "heart" in s or "srdce" in s or "cerven" in s:
-		slug = "cerven"
-	var cache_k := "suit_%s_%s" % [slug, "parch" if on_parchment else "dark"]
-	if _cache.has(cache_k):
-		return _cache[cache_k] as Texture2D
-	var path := (SUIT_DIR + "parchment/suit_%s_parchment.png") % slug if on_parchment else (SUIT_DIR + "suit_%s.png") % slug
-	var tex := Toon.tex(path)
-	if tex != null:
-		_cache[cache_k] = tex
-	return tex
+		slug = "CERVEN"
+	return SuitIdentityRegistry.get_emblem_tex(slug, false)
 
 
 static func make_icon_rect(icon_name: String, size_px: int = 18, tint: Color = Color.WHITE) -> TextureRect:

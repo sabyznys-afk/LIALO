@@ -1360,7 +1360,9 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 
 	_network_state = CampaignRouteNetwork.evaluate_network(_prof, get_selected_era_id())
 	var newly: Array = _network_state.get("newly_unlocked_routes", [])
-	if not newly.is_empty():
+	# Save isolation & instant QA access: in dev-unlock mode, do not enqueue 10s cloud-parting
+	# animations or mutate revealed_routes in the player's persistent save file.
+	if not newly.is_empty() and not LialoCatalog.is_dev_unlock_all_campaigns_enabled():
 		if UiMotion.is_reduced_motion() or DisplayServer.get_name() == "headless":
 			# Snap cleanly and persist immediately so revealed routes never replay
 			var changed := false
@@ -1586,21 +1588,22 @@ func _focus_era(idx: int, emit_sig: bool, recenter: bool = true) -> void:
 		_earth_mat.set_shader_parameter("highlight_uv", Vector2(u, v))
 		_earth_mat.set_shader_parameter("highlight_strength", 1.0)
 
-	var unlocked := LialoCatalog.is_era_unlocked(_prof, eid)
+	var unlocked := _is_era_unlocked_for_globe(_prof, eid)
 	var ec: Dictionary = _prof.get("era_cleared", {}) if _prof.get("era_cleared", {}) is Dictionary else {}
 	var cleared := bool(ec.get(eid, false))
 	var done_cnt := CampaignEncounterAtlas.get_era_completion_count(_prof, eid)
+	var tot_enc := maxi(1, CampaignEncounterAtlas.get_era_encounters(eid).size())
 	var visited_arr: Array = _prof.get("visited_eras", ["antika"]) if _prof.get("visited_eras", []) is Array else ["antika"]
 	var visited := (eid in visited_arr)
 
 	_dossier_act_lbl.text = LialoI18n.tr_text("ACT %s • %s", "AKT %s • %s", _lang) % [str(sp.get("act", "I")), str(sp.get("year", ""))]
 	_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
 	if cleared:
-		_dossier_progress_lbl.text = "★ 10/10 • " + LialoI18n.tr_text("COMPLETED", "DOKONČENO", _lang)
+		_dossier_progress_lbl.text = "★ %d/%d • %s" % [tot_enc, tot_enc, LialoI18n.tr_text("COMPLETED", "DOKONČENO", _lang)]
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
 	elif unlocked:
 		var tag := LialoI18n.tr_text("VISITED", "NAVŠTÍVENO", _lang) if visited else LialoI18n.tr_text("AVAILABLE", "DOSTUPNÉ", _lang)
-		_dossier_progress_lbl.text = "● %d/10 • %s" % [done_cnt, tag]
+		_dossier_progress_lbl.text = "● %d/%d • %s" % [done_cnt, tot_enc, tag]
 		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.68))
 	else:
 		_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", _lang)
@@ -1644,7 +1647,7 @@ func _process(delta: float) -> void:
 		_rebuild_chronology_arcs()
 		if _unlock_anim_t >= 1.0:
 			var finished_rid := _active_unlock_route_id
-			if CampaignRouteNetwork.mark_route_revealed(_prof, finished_rid):
+			if not LialoCatalog.is_dev_unlock_all_campaigns_enabled() and CampaignRouteNetwork.mark_route_revealed(_prof, finished_rid):
 				LialoCatalog.save_profile(_prof)
 			route_unlock_animation_completed.emit(finished_rid)
 			_begin_next_route_unlock_anim()

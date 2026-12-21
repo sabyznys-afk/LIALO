@@ -541,8 +541,29 @@ const ERAS_DATA = [
 		"target": 1080,
 		"pos": Vector3(17.2, 0, 0.4),
 		"color": Color(0.78, 0.49, 1.0)
+	},
+	{
+		"id": "pravek_ua",
+		"name": "Prehistoric Ukraine",
+		"name_cs": "Pravěk • Ukrajina",
+		"boss": "Elder Bone-Carver",
+		"boss_cs": "Stařešina řezbář",
+		"skin_name": "Mammoth-Ivory Wraps",
+		"skin_name_cs": "Mamutí kostěné nátepníky",
+		"glove_col": Color(0.36, 0.25, 0.16),
+		"border_col": Color(0.68, 0.84, 0.96),
+		"target": 180,
+		"pos": Vector3(8.0, 0, 16.5),
+		"color": Color(0.68, 0.84, 0.96)
 	}
 ]
+
+func _find_era_data_idx(era_id: String) -> int:
+	var target := era_id.strip_edges().to_lower()
+	for i in range(ERAS_DATA.size()):
+		if str(ERAS_DATA[i].get("id", "")).to_lower() == target:
+			return i
+	return -1
 
 func _get_font(display: bool = false) -> Font:
 	var p := FONT_DISPLAY_PATH if display else FONT_UI_PATH
@@ -1725,7 +1746,7 @@ func _preload_essential_menu_textures() -> void:
 		if etex:
 			lobby_empty_cards[ek] = etex
 	for sk in ["CERVEN", "ZALUD", "GULA", "ZELEN"]:
-		var stex := Toon.tex("res://assets/ui/suits/suit_%s.png" % sk.to_lower())
+		var stex := SuitIdentityRegistry.get_emblem_tex(sk, true)
 		if stex:
 			suit_crest_cache[sk] = stex
 
@@ -1867,7 +1888,14 @@ func _switch_to(next_state: ScreenState) -> void:
 		cam_3d.current = false
 	if in_map:
 		var cws := _ensure_campaign_world_system()
-		cws.open_globe(run_profile, str(game_options.get("language", "en")), selected_era_idx)
+		var globe_pref_idx := -1
+		if active_region_era_id != "":
+			var all_reg_ids := GeographicLocator.get_all_region_ids()
+			for ri in range(all_reg_ids.size()):
+				if str(all_reg_ids[ri]) == active_region_era_id:
+					globe_pref_idx = ri
+					break
+		cws.open_globe(run_profile, str(game_options.get("language", "en")), globe_pref_idx)
 		_play_bgm("map", false)
 	elif is_instance_valid(_campaign_world_system_inst):
 		_campaign_world_system_inst.close_globe()
@@ -2147,10 +2175,11 @@ func _on_match_won_details(details: Dictionary) -> void:
 				clr[e_id] = true
 				run_profile["era_cleared"] = clr
 				st_map[e_id] = 0
-				# Check if all 5 Eras cleared -> Unlock Endless Mode Epoch 6+ & Ascension Tier Up (1..10)!
+				# Check if all 5 main Seals cleared -> Unlock Endless Mode Epoch 6+ & Ascension Tier Up (1..10)!
+				var main_seals: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
 				var all_cleared := true
-				for er in ERAS_DATA:
-					if not bool(clr.get(er["id"], false)):
+				for seal_id in main_seals:
+					if not bool(clr.get(seal_id, false)):
 						all_cleared = false
 						break
 				if all_cleared:
@@ -2759,24 +2788,29 @@ func _on_region_encounter_requested(era_id: String, enc_idx: int) -> void:
 	if enc.is_empty():
 		_on_region_battle_requested(era_id, enc_idx)
 		return
-	var era_idx := 0
-	for i in range(ERAS_DATA.size()):
-		if str(ERAS_DATA[i].get("id", "")) == era_id:
-			era_idx = i
-			break
+	var era_idx := _find_era_data_idx(era_id)
+	if era_idx < 0:
+		push_error("LIALO Routing Error: unknown era_id '%s' for encounter %d" % [era_id, enc_idx])
+		return
+	selected_era_idx = era_idx
 	_play_sfx("ui_click")
 	_play_transition_to(func():
-		_launch_era_encounter(era_idx, enc_idx)
+		_launch_era_encounter(era_idx, enc_idx, era_id)
 	)
 
 
-func _launch_era_encounter(era_idx: int, enc_idx: int) -> void:
-	var idx := clampi(era_idx, 0, ERAS_DATA.size() - 1)
-	var era: Dictionary = (ERAS_DATA[idx] as Dictionary).duplicate(true)
-	var e_id: String = str(era.get("id", "antika"))
+func _launch_era_encounter(era_idx: int, enc_idx: int, expected_era_id: String = "") -> void:
+	if era_idx < 0 or era_idx >= ERAS_DATA.size():
+		push_error("LIALO Routing Error: era_idx %d out of range (size=%d, expected='%s')" % [era_idx, ERAS_DATA.size(), expected_era_id])
+		return
+	var era: Dictionary = (ERAS_DATA[era_idx] as Dictionary).duplicate(true)
+	var e_id: String = str(era.get("id", ""))
+	if expected_era_id != "" and e_id.to_lower() != expected_era_id.strip_edges().to_lower():
+		push_error("LIALO Routing Error: era mismatch! expected='%s' got='%s' (era_idx=%d)" % [expected_era_id, e_id, era_idx])
+		return
 	var enc := CampaignEncounterAtlas.get_encounter(e_id, enc_idx)
 	if enc.is_empty():
-		_launch_era_battle(idx, false, 0)
+		_launch_era_battle(era_idx, false, 0)
 		return
 	var run_tut := false
 	var leg_st := int(enc.get("legacy_stage_idx", CampaignEncounterAtlas.encounter_idx_to_legacy_stage(enc_idx)))
@@ -2791,11 +2825,12 @@ func _launch_era_encounter(era_idx: int, enc_idx: int) -> void:
 	loadout["stage_data"] = st_merged
 	loadout["target_score"] = CampaignEncounterAtlas.compute_encounter_target_score(e_id, enc_idx, asc, diff_mode)
 	loadout["profile"] = run_profile
-	_last_battle_era_idx = idx
+	_last_battle_era_idx = era_idx
 	_last_battle_stage_idx = leg_st
 	var story_cid := _get_pre_battle_story_comic_id(e_id, leg_st, run_tut) if (enc_idx == 0 or bool(enc.get("is_boss", false))) else ""
 	var city_lbl := LialoI18n.tr_field(enc, "city_name", "city_name_cs", str(game_options.get("language", "en")))
 	var era_title := _tr("ENTERING DUEL — %s", "NAČÍTÁNÍ DUELU — %s") % city_lbl.to_upper()
+	var total_era_enc := CampaignEncounterAtlas.get_era_encounters(e_id).size()
 	_play_story_comic_once(story_cid, func():
 		var char_id := String(enc.get("char_25d_id", enc.get("char_id", "")))
 		_launch_battle_async(era_title, e_id, enc_idx, char_id, func() -> void:
@@ -2803,7 +2838,7 @@ func _launch_era_encounter(era_idx: int, enc_idx: int) -> void:
 			if ge != null:
 				ge.emit_signal("battle_started", e_id, enc_idx)
 			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
-			if enc_idx + 1 < 10:
+			if enc_idx + 1 < total_era_enc:
 				WorldResourceManagerScript.shared().preload_encounter(e_id, enc_idx + 1)
 		, ScreenState.REGION_MAP)
 	, false)
@@ -3075,7 +3110,8 @@ func open_chapter_navigator_modal() -> void:
 func _open_region_map(era_id: String) -> void:
 	active_region_era_id = era_id
 	var visited: Array = run_profile.get("visited_eras", ["antika"]) if run_profile.get("visited_eras", []) is Array else ["antika"]
-	if not (era_id in visited):
+	# Save isolation: never mutate persistent visited_eras when browsing via dev-unlock override.
+	if not Catalog.is_dev_unlock_all_campaigns_enabled() and not (era_id in visited):
 		visited.append(era_id)
 		run_profile["visited_eras"] = visited
 		Catalog.save_profile(run_profile)
@@ -3270,8 +3306,8 @@ func _mount_dev_build_badge() -> void:
 	lbl.anchor_right = 1.0
 	lbl.anchor_top = 1.0
 	lbl.anchor_bottom = 1.0
-	lbl.offset_left = -460.0
-	lbl.offset_right = -10.0
+	lbl.offset_left = -620.0
+	lbl.offset_right = -14.0
 	lbl.offset_top = -24.0
 	lbl.offset_bottom = -4.0
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -8525,7 +8561,6 @@ func _rebuild_sculpt_grid() -> void:
 		var extra := (_tr(" → Target: %s", " → Nová barva: %s") % str(suit_sym.get(sculpt_selected_suit, ""))) if act == "convert_suit" else ""
 		sculpt_desc_lbl.text = _tr("%s\nClassic Pool: %d cards%s", "%s\nKlasický balíček: %d karet%s") % [str(off["desc"]), classic_cnt, extra]
 
-	var syms := {"CERVEN": "♥", "ZELEN": "♠", "ZALUD": "♣", "GULA": "♦"}
 	var cols := {
 		"CERVEN": Color(0.96, 0.34, 0.38),
 		"ZELEN": Color(0.28, 0.82, 0.58),
@@ -8563,7 +8598,9 @@ func _rebuild_sculpt_grid() -> void:
 func apply_alchemy_action(off: Dictionary, entry: Dictionary, target_suit: String = "CERVEN") -> String:
 	var act := str(off.get("action", "remove"))
 	var result_txt := _tr("Sculpted Deck", "Upraveno")
-	var syms := {"CERVEN": "♥", "ZELEN": "♠", "ZALUD": "♣", "GULA": "♦"}
+	var lang_code := str(game_options.get("language", "en"))
+	var suit_disp := func(sid: String) -> String:
+		return SuitIdentityRegistry.get_display_name(sid, lang_code)
 	if act == "remove":
 		if bool(entry["is_clone"]):
 			var added: Array = run_profile.get("added_cards", [])
@@ -8577,7 +8614,7 @@ func apply_alchemy_action(off: Dictionary, entry: Dictionary, target_suit: Strin
 			if not (ok in rem):
 				rem.append(ok)
 			run_profile["removed_cards"] = rem
-		result_txt = _tr("Removed %s %s", "Odebráno: %s %s") % [str(syms.get(entry["suit"], "")), str(entry["rank"])]
+		result_txt = _tr("Removed %s %s", "Odebráno: %s %s") % [suit_disp.call(str(entry["suit"])), str(entry["rank"])]
 	elif act == "clone":
 		var added: Array = run_profile.get("added_cards", [])
 		added.append({
@@ -8587,7 +8624,7 @@ func apply_alchemy_action(off: Dictionary, entry: Dictionary, target_suit: Strin
 			"source_key": str(entry["orig_key"]),
 		})
 		run_profile["added_cards"] = added
-		result_txt = _tr("Cloned %s %s", "Klonováno: %s %s") % [str(syms.get(entry["suit"], "")), str(entry["rank"])]
+		result_txt = _tr("Cloned %s %s", "Klonováno: %s %s") % [suit_disp.call(str(entry["suit"])), str(entry["rank"])]
 	elif act == "convert_suit":
 		if bool(entry["is_clone"]):
 			var added: Array = run_profile.get("added_cards", [])
@@ -8599,7 +8636,7 @@ func apply_alchemy_action(off: Dictionary, entry: Dictionary, target_suit: Strin
 			var ov: Dictionary = run_profile.get("suit_overrides", {})
 			ov[str(entry["orig_key"])] = target_suit
 			run_profile["suit_overrides"] = ov
-		result_txt = _tr("Converted to %s %s", "Změněno na %s %s") % [str(syms.get(target_suit, "")), str(entry["rank"])]
+		result_txt = _tr("Converted to %s %s", "Změněno na %s %s") % [suit_disp.call(target_suit), str(entry["rank"])]
 	elif act == "infuse":
 		var ed_id := Catalog.normalize_card_class(str(off.get("edition", "MAGE")))
 		if bool(entry["is_clone"]):
@@ -8613,7 +8650,7 @@ func apply_alchemy_action(off: Dictionary, entry: Dictionary, target_suit: Strin
 			ce[str(entry["orig_key"])] = ed_id
 			run_profile["card_editions"] = ce
 		var ed_loc := Catalog.get_card_class_loc(ed_id, str(game_options.get("language", "en")))
-		result_txt = _tr("Infused %s on %s %s", "Třída %s → %s %s") % [str(ed_loc.get("name", ed_id)), str(syms.get(entry["suit"], "")), str(entry["rank"])]
+		result_txt = _tr("Infused %s on %s %s", "Třída %s → %s %s") % [str(ed_loc.get("name", ed_id)), suit_disp.call(str(entry["suit"])), str(entry["rank"])]
 	return result_txt
 
 func _confirm_sculpt_offer(offer_idx: int, entry: Dictionary) -> void:
@@ -10498,11 +10535,8 @@ func try_resume_mid_battle() -> bool:
 	if snap.is_empty():
 		return false
 	var e_id := str(snap.get("era_id", "antika"))
-	var found_era: Dictionary = ERAS_DATA[0]
-	for er in ERAS_DATA:
-		if str(er.get("id", "")) == e_id:
-			found_era = er
-			break
+	var found_idx := _find_era_data_idx(e_id)
+	var found_era: Dictionary = ERAS_DATA[found_idx if found_idx >= 0 else 0]
 	var bt := _ensure_battle_3d()
 	if is_instance_valid(bt):
 		bt.resume_mid_battle_snapshot(snap, found_era, PLAYER_DECKS[selected_deck_idx], run_profile)

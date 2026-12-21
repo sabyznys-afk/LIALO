@@ -26,6 +26,7 @@ const CLOUD_TEX_PATH := "res://assets/map/woodcut_storm_cloud.png"
 const CLOUD_PASS_SHADER_PATH := "res://shaders/travel_cloud_pass.gdshader"
 
 const ERA_WASH_COLORS := {
+	"pravek_ua": Color(0.16, 0.19, 0.22, 0.96),  ## Upper Paleolithic steppe dusk
 	"antika": Color(0.24, 0.18, 0.11, 0.96),     ## Warm desert twilight umber
 	"rim": Color(0.22, 0.17, 0.10, 0.96),        ## Mediterranean bronze dusk
 	"stredovek": Color(0.14, 0.15, 0.18, 0.96),  ## Silver valley storm mist
@@ -34,6 +35,7 @@ const ERA_WASH_COLORS := {
 }
 
 const ERA_TITLES := {
+	"pravek_ua": ["Prehistoric Ukraine", "Pravěk • Ukrajina"],
 	"antika": ["Ancient Egypt", "Starověký Egypt"],
 	"rim": ["Imperial Rome", "Římské impérium"],
 	"stredovek": ["Medieval Bohemia", "Středověké Čechy"],
