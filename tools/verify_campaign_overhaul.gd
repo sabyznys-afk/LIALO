@@ -113,9 +113,9 @@ func _run() -> void:
 		rmap.call("activate_landmark", 1)
 		_check(emitted_hits.is_empty(), "RegionalMap25D('%s') locked landmark 1 selects without launching" % era_id)
 		rmap.call("activate_landmark", 0)
-		if era_id == "antika":
+		if era_id in ["pravek_ua", "antika", "rim"]:
 			var hud_node: Node = rmap.get("_hud") as Node
-			_check(hud_node != null and bool(hud_node.call("is_contextual_encounter_open")), "RegionalMap25D('antika') 1st click on landmark 0 opens contextual encounter card")
+			_check(hud_node != null and bool(hud_node.call("is_contextual_encounter_open")), "RegionalMap25D('%s') 1st click on landmark 0 opens contextual encounter card" % era_id)
 			rmap.call("activate_landmark", 0)
 		_check(emitted_hits.size() == 1 and int(emitted_hits[0]) == 0, "RegionalMap25D('%s') unlocked landmark 0 launches encounter" % era_id)
 		var kev := InputEventAction.new()
