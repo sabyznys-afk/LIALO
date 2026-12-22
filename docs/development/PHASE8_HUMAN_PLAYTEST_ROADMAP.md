@@ -1,6 +1,7 @@
 # LIALO — Phase 8 Human Playtest Roadmap & Power-Card Flagship Overhaul
 
-> **Status:** `PLANNED — NOT STARTED` *(Zero implementation code written in this commit)*  
+> **Status:** `BATCH 1 (P0: P8-01, P8-02, P8-03) IMPLEMENTED & VERIFIED — PENDING HUMAN PLAYTEST` | **`P8-04`–`P8-21` NOT STARTED**  
+> **Batch 1 Commits:** `867030e` (`P8-01`), `0ade11a` (`P8-02`), `4193109` (`P8-03`) on `feat/ch1-bw-motion-comics` (`backup/pre-phase8-b1-90eb033` = `90eb033`)  
 > **Source:** Post-Phase 7 Human Playtest Feedback (`feat/ch1-bw-motion-comics`)  
 > **Parent Branch:** `feat/ch1-bw-motion-comics` (atop published Phase 7 HEAD `31146e3`)  
 > **Renderer Target:** Godot `4.7.2.stable`, `GL Compatibility` (`OpenGL 3.3`), Windows x64 Desktop & Demo  
@@ -57,8 +58,9 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ### P0 — Critical Testing & Gameplay Blockers
 
-#### `P8-01` — Unlock ALL Demo Campaign Locations (Including Imperial Rome) Without Progression or Save Mutation
+#### `P8-01` — Unlock ALL Demo Campaign Locations (Including Imperial Rome) Without Progression or Save Mutation `[x] DONE (867030e) — Pending Human Playtest`
 - **Task ID:** `P8-01`
+- **Status:** `IMPLEMENTED & AUTOMATED/GPU VERIFIED` (`867030e`) — `verify_phase8_p0_batch1.gd` + `verify_phase6_stage_b.gd` PASS, fresh Demo EXE exported & 10s smoke-tested (`STDERR_LINES=0`, zero campaign save files created). Human live playtest pending.
 - **Priority:** `P0` (Critical Testing Blocker)
 - **Problem Description:** In the Demo build (`OS.has_feature("demo")` / `LialoCatalog.is_demo_build()`), Phase 6 (`P6-02`) unlocked `pravek_ua` and `antika` immediately, while Imperial Rome (`rim`) still requires clearing `antika` (`era_cleared["antika"] == true`) in `LialoCatalog.is_demo_era_unlocked()`. Playtesters cannot reach or test Rome without playing through Egypt or using developer CLI flags.
 - **Proposed Solution:** Extend Demo-build gating so every era in `DEMO_CAMPAIGN_ORDER` (`["pravek_ua", "antika", "rim"]`) — and every globe-selectable Demo hub — returns `true` when `is_demo_build()` is active, without mutating `SaveStore` (`era_cleared`) and without unlocking non-Demo full-game eras. Update route-state evaluation in `CampaignRouteNetwork` so `pravek_to_antika` and `antika_to_rim` render as `UNLOCKED`/`AVAILABLE` in Demo mode while keeping `is_era_unlocked()` / normal release progression 100% unchanged.
@@ -84,8 +86,9 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-#### `P8-02` — Fix Intermittent Loading-Screen Rotation/Shifting & Campaign-Entry Visual Glitches
+#### `P8-02` — Fix Intermittent Loading-Screen Rotation/Shifting & Campaign-Entry Visual Glitches `[x] DONE (0ade11a) — Pending Human Playtest`
 - **Task ID:** `P8-02`
+- **Status:** `IMPLEMENTED & AUTOMATED/GPU VERIFIED` (`0ade11a`) — continuous `ALIGN→DIVE` handoff (`pos_gap=0.00000, look_gap=0.00000`), draw-based centered spinner, delta clamp `<=0.05` + `_error_visible` opacity guard, `RegionalMap25D` zoom-pop removed, overlay overlap guards, 24 transition cycles & 12 resize cycles PASS, 1366/1920/travel-mid GPU screenshots inspected. Human live playtest pending.
 - **Priority:** `P0` (Critical Stability / UX Blocker)
 - **Problem Description:** During human playtesting, the loading screen (`snake_loading_screen.gd`) intermittently exhibited unexpected rotation/shifting jumps and visual glitches when entering a campaign or transitioning between the 3D globe and regional maps.
 - **Proposed Solution:** Trace and eliminate transform/pivot/layout races across `SnakeLoadingScreen`, `SceneLoadingCoordinator`, `GlobeTravelTransition`, `RegionalMap25D`, and `DownpourRoot`. Enforce centered pivot updates on `NOTIFICATION_RESIZED` and every visibility show, reset orbiting suit-emblem phase/transform deterministically on `show_loading()` (no stale delta spikes after synchronous loads), clamp frame `delta` (`minf(delta, 0.05)`), guard against overlapping concurrent transition overlays or double-fades, and defer first visible frame swap until viewport size & camera transform are finalized (`sync_camera_now`).
@@ -112,8 +115,9 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-#### `P8-03` — Audit & Fix All Floating Objects on the Prehistoric Ukraine Campaign Map
+#### `P8-03` — Audit & Fix All Floating Objects on the Prehistoric Ukraine Campaign Map `[x] DONE (4193109) — Pending Human Playtest`
 - **Task ID:** `P8-03`
+- **Status:** `IMPLEMENTED & AUTOMATED/GPU VERIFIED` (`4193109`) — pad-order fix, GLB local AABB pivot normalization, footprint slope grounding, bridge rocks & ramp sills, 8-sample horizon crag burying; `verify_phase8_p0_batch1.gd` audited `checked=737, exempt=41, floating_count=0`, 9 OpenGL 3.3 RTX 4060 screenshots visually inspected (including low-angle `PRV_04_FOREST_EDGE`, `PRV_03_IVORY_TRIAL`, and bridge rocks). Human live playtest pending.
 - **Priority:** `P0` (Critical Visual / World Integrity Blocker)
 - **Problem Description:** Following the Phase 6 terrain relief increase (`144×96`, `span=14.21`), multiple props, trees, boulders, structures, and/or encounter vignettes across the Prehistoric Ukraine map (`pravek_ua`) float above the sloped terrain surface or clip unevenly.
 - **Proposed Solution:** Perform a deterministic automated & visual grounding audit over every child node and `MultiMeshInstance3D` transform placed in `pravek_ua`. Ensure every placed prop/vignette/building queries the exact final sculpted terrain height (`_sample_terrain_h("pravek_ua", x, z)`), computes footprint min-corner height (sampling center + 4 bounding corners for wide meshes), applies an embedded grounding skirt/sink offset (`min_corner_y - sink`), and respects road/river clearance masks.
@@ -443,7 +447,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-#### `P8-15` — Fix Levitating Fourth Prehistoric Campaign Location (`PRV_04_FOREST_EDGE`)
+#### `P8-15` — Fix Levitating Fourth Prehistoric Campaign Location (`PRV_04_FOREST_EDGE`) *(Pad & skirt fixed by `P8-03` `4193109`; pending separate human confirmation)*
 - **Task ID:** `P8-15`
 - **Priority:** `P2`
 - **Problem Description:** The fourth Prehistoric campaign location (`PRV_04_FOREST_EDGE` — Birch Ridge Outpost) visibly levitates above the terrain on the elevated ridge slope.

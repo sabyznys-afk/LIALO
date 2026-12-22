@@ -9,16 +9,16 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
-## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(PLANNED — NOT STARTED)*
+## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(BATCH 1 P0 DONE — PENDING HUMAN PLAYTEST)*
 
-> **Status:** Planned from post-Phase 7 human playtest feedback. **Zero `P8-*` implementation tasks started yet.**  
+> **Status:** **Implementation Batch 1 (P0: `P8-01`, `P8-02`, `P8-03`) implemented & verified** (`867030e`, `0ade11a`, `4193109` on `feat/ch1-bw-motion-comics`, `10/10` automated suites PASS, `floating_count=0`, `9` OpenGL 3.3 RTX 4060 screenshots visually inspected, fresh Demo & Desktop EXEs exported & 10s smoke-tested with `STDERR_LINES=0`). **Human live playtest still pending.** Tasks **`P8-04`–`P8-21` remain NOT STARTED**.  
 > **Complete 21-Task Specification (10 mandatory fields/task):** [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md)  
-> **Status Separation:** **Completed** = Phase 5–7 (`[x]` below) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07`, `P6-16`/`P7-11` remain open • **Newly Requested** = `P8-01`–`P8-21` (`[ ]`, NOT STARTED).
+> **Status Separation:** **Completed** = Phase 5–7 + `P8-01`–`P8-03` (`[x]`, pending human playtest) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07`, `P6-16`/`P7-11` remain open • **Remaining / Not Started** = `P8-04`–`P8-21` (`[ ]`).
 
 ### P0 — Critical Testing & Gameplay Blockers
-- [ ] `P8-01` — Unlock ALL Demo campaign locations (incl. Imperial Rome `rim`) without prior progression or save mutation while preserving release progression
-- [ ] `P8-02` — Investigate & fix intermittent loading-screen rotation/shifting and campaign-entry visual glitches (`snake_loading_screen.gd`, `scene_loading_coordinator.gd`, `globe_travel_transition.gd`)
-- [ ] `P8-03` — Audit & fix all floating objects across Prehistoric Ukraine (`pravek_ua`) campaign map via corner-min terrain snapping
+- [x] `P8-01` — Unlock ALL Demo campaign locations (incl. Imperial Rome `rim`) without prior progression or save mutation while preserving release progression *(`867030e`; `verify_phase8_p0_batch1.gd` + `verify_phase6_stage_b.gd` PASS; pending human playtest)*
+- [x] `P8-02` — Investigate & fix intermittent loading-screen rotation/shifting and campaign-entry visual glitches (`snake_loading_screen.gd`, `globe_travel_transition.gd`, `regional_map_25d.gd`, `global_world_globe_3d.gd`, `downpour_root.gd`) *(`0ade11a`; 24 transition cycles, 12 resize cycles, `ALIGN->DIVE gap=0.00000`, `_error_visible` opacity guard; pending human playtest)*
+- [x] `P8-03` — Audit & fix all floating objects across Prehistoric Ukraine (`pravek_ua`) campaign map via GLB pivot normalization, pad-order fix, deep plinth skirts & corner-min terrain snapping *(`4193109`; `checked=737, exempt=41, floating_count=0`, 9 GPU captures inspected; pending human playtest)*
 - [ ] `P8-04` — **Flagship Dedicated Phase:** Power-Card presentation system overhaul architecture (scalable per-card cinematic pipeline, camera ownership, cancel-safe state machine)
 
 ### P1 — Major Gameplay Presentation
@@ -34,7 +34,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P8-12` — Remove out-of-place building identified during Prehistoric Ukraine playtest
 - [ ] `P8-13` — Make Prehistoric Ukraine river enter & exit naturally via waterfall or off-screen continuation
 - [ ] `P8-14` — Visually differentiate Prehistoric stops 2 & 3 (`PRV_02_RIVER_CROSSING`, `PRV_03_IVORY_TRIAL`) textures & props from stop 1 (`PRV_01_STEPPE_THRESHOLD`)
-- [ ] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03`)*
+- [ ] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03` — pad levitation `diff=0.000` & deep skirt fixed in `4193109`, GPU low-angle inspected; kept open pending separate human confirmation)*
 - [ ] `P8-16` — Redesign Prehistoric duel arena battle table as primitive rough logs & tree trunks (preserving card layout, campfire & odor FX)
 - [ ] `P8-17` — Improve Prehistoric duel arena right-side parchment table/furnishing & tent entrance gates (preserving campfire & odor FX)
 - [ ] `P8-18` — Polished hover animation for `"Prehistory of Ukraine"` title consistent with Obsidian Slate UI *(deduplicated with `P5-12`)*
