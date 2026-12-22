@@ -48,6 +48,7 @@ var _staged_idx: int = 0
 var _duration: float = 2.6
 var _elapsed: float = 0.0
 var _active: bool = false
+var _error_visible: bool = false
 var _finishing: bool = false
 var _finish_elapsed: float = 0.0
 var _finish_duration: float = 0.22
@@ -175,6 +176,11 @@ func begin_loading(title: String, phase_text: String = "", indeterminate: bool =
 	_apply_visual_mode()
 	_hide_error_state()
 	_sync_labels_and_bars()
+	_sync_layout_pivots()
+	if is_instance_valid(_icon_rect):
+		_icon_rect.scale = Vector2.ONE
+	if is_instance_valid(_indet_sweep):
+		_indet_sweep.position.x = -_indet_sweep.size.x
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = true
 		_root_ctrl.modulate.a = _alpha
@@ -194,6 +200,7 @@ func update_progress(progress: float, phase_text: String = "", detail_text: Stri
 func show_error_state(message: String, can_retry: bool = true, retry_cb: Callable = Callable(), rollback_cb: Callable = Callable()) -> void:
 	_finishing = false
 	_active = true
+	_error_visible = true
 	_alpha = 1.0
 	if is_instance_valid(_eye_mat):
 		var vp := get_viewport()
@@ -256,6 +263,11 @@ func cancel_loading() -> void:
 	_staged_cbs.clear()
 	_finish_cb = Callable()
 	_hide_error_state()
+	_sync_layout_pivots()
+	if is_instance_valid(_icon_rect):
+		_icon_rect.scale = Vector2.ONE
+	if is_instance_valid(_indet_sweep):
+		_indet_sweep.position.x = -_indet_sweep.size.x
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = false
 
@@ -283,6 +295,11 @@ func configure_transition(title: String, mid_cb: Callable = Callable(), duration
 	_apply_visual_mode()
 	_hide_error_state()
 	_sync_labels_and_bars()
+	_sync_layout_pivots()
+	if is_instance_valid(_icon_rect):
+		_icon_rect.scale = Vector2.ONE
+	if is_instance_valid(_indet_sweep):
+		_indet_sweep.position.x = -_indet_sweep.size.x
 	if is_instance_valid(_eye_mat):
 		var vp := get_viewport()
 		var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
@@ -308,6 +325,7 @@ func _build_ui() -> void:
 	_root_ctrl.name = "LoadingRoot"
 	_root_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root_ctrl.resized.connect(_sync_layout_pivots)
 	add_child(_root_ctrl)
 
 	_bg_rect = ColorRect.new()
@@ -519,6 +537,30 @@ func _build_ui() -> void:
 	_rollback_btn.text = LialoI18n.tr_text("RETURN TO SAFETY", "NÁVRAT ZPĚT", LialoI18n.get_language())
 	LialoTheme.apply_button(_rollback_btn, LialoTheme.BORDER_PEWTER, true, 14, 6)
 	btn_hb.add_child(_rollback_btn)
+	_sync_layout_pivots()
+
+
+func _sync_layout_pivots() -> void:
+	if is_instance_valid(_root_ctrl):
+		_root_ctrl.position = Vector2.ZERO
+		_root_ctrl.scale = Vector2.ONE
+		_root_ctrl.rotation = 0.0
+	if is_instance_valid(_icon_rect):
+		_icon_rect.rotation = 0.0
+		var icon_sz := _icon_rect.size
+		if icon_sz.x > 4.0 and icon_sz.y > 4.0:
+			_icon_rect.pivot_offset = icon_sz * 0.5
+		else:
+			_icon_rect.pivot_offset = Vector2(196.0, 98.0)
+	if is_instance_valid(_eye_mat) and is_instance_valid(_bg_rect):
+		var vp := get_viewport()
+		var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
+		var res := _bg_rect.size if (_bg_rect.size.x > 10.0 and _bg_rect.size.y > 10.0) else vp_sz
+		_eye_mat.set_shader_parameter("u_resolution", res)
+	if is_instance_valid(_heraldry_canvas) and _heraldry_canvas.visible:
+		_heraldry_canvas.queue_redraw()
+	if is_instance_valid(_serpent_canvas) and _serpent_canvas.visible:
+		_serpent_canvas.queue_redraw()
 
 
 func _apply_visual_mode() -> void:
@@ -545,6 +587,7 @@ func _apply_visual_mode() -> void:
 
 
 func _hide_error_state() -> void:
+	_error_visible = false
 	if is_instance_valid(_error_panel):
 		_error_panel.visible = false
 
@@ -571,6 +614,11 @@ func _sync_labels_and_bars() -> void:
 func _complete_hide() -> void:
 	_active = false
 	_finishing = false
+	_sync_layout_pivots()
+	if is_instance_valid(_icon_rect):
+		_icon_rect.scale = Vector2.ONE
+	if is_instance_valid(_indet_sweep):
+		_indet_sweep.position.x = -_indet_sweep.size.x
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = false
 	var cb := _finish_cb
@@ -596,7 +644,7 @@ func get_orbit_angle() -> float:
 func _process(delta: float) -> void:
 	if not _active:
 		return
-	var dt := minf(maxf(delta, 0.001), 0.10)
+	var dt := clampf(delta, 0.001, 0.05)
 	_elapsed += dt
 	_render_frames_ticked += 1
 
@@ -611,7 +659,7 @@ func _process(delta: float) -> void:
 				_complete_hide()
 				return
 		else:
-			var fade_in := 1.0 if UiMotion.is_reduced_motion() else clampf(0.30 + (_elapsed / 0.14) * 0.70, 0.30, 1.0)
+			var fade_in := 1.0 if (UiMotion.is_reduced_motion() or _error_visible) else clampf(0.30 + (_elapsed / 0.14) * 0.70, 0.30, 1.0)
 			_alpha = fade_in
 			if is_instance_valid(_root_ctrl):
 				_root_ctrl.modulate.a = _alpha

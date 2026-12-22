@@ -199,8 +199,15 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_layout_pins()
 	_update_info_card()
 	_update_zoom_label()
+	UiMotion.kill_tween(self, "panel")
+	scale = Vector2.ONE
+	rotation = 0.0
+	position = Vector2.ZERO
+	modulate = Color.WHITE
+	if is_instance_valid(_env_diorama) and _env_diorama.has_method("sync_camera_now"):
+		_env_diorama.call("sync_camera_now", 0.0)
+	_layout_pins()
 	show()
-	UiMotion.open_panel(self)
 	call_deferred("_layout_pins")
 
 ## Returns frame-sliced activation steps for GlobeTravelTransition so TravelSpinner
@@ -262,8 +269,15 @@ func build_open_region_steps(era_id: String, prof: Dictionary, lang: String) -> 
 			_layout_pins()
 			_update_info_card()
 			_update_zoom_label()
+			UiMotion.kill_tween(self, "panel")
+			scale = Vector2.ONE
+			rotation = 0.0
+			position = Vector2.ZERO
+			modulate = Color.WHITE
+			if is_instance_valid(_env_diorama) and _env_diorama.has_method("sync_camera_now"):
+				_env_diorama.call("sync_camera_now", 0.0)
+			_layout_pins()
 			show()
-			UiMotion.open_panel(self)
 			call_deferred("_layout_pins"),
 	})
 	return steps

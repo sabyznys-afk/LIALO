@@ -1314,6 +1314,8 @@ func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int
 	_rebuild_chronology_arcs()
 	_refresh_labels()
 	_focus_era(_selected_idx, false)
+	_travel_cam_override = false
+	_update_camera_transform()
 	_cam_yaw = _cam_yaw_target
 	_cam_pitch = _cam_pitch_target
 	_cam_dist = _cam_dist_target
@@ -1379,6 +1381,8 @@ func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = 
 	_rebuild_chronology_arcs()
 	_refresh_labels()
 	_focus_era(_selected_idx, false)
+	_travel_cam_override = false
+	_update_camera_transform()
 	if is_instance_valid(_viewport):
 		if is_instance_valid(_viewport_container):
 			_viewport_container.stretch = false

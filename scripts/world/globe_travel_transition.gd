@@ -85,7 +85,15 @@ var _status_label: Label = null
 var _progress_bar: ProgressBar = null
 var _ui_built: bool = false
 var _peak_hold_frames: int = 0
+const ALIGN_END_DIST_MULT: float = 1.48
+const ALIGN_END_Y_MULT: float = 0.05
+const ALIGN_END_LOOK_MULT: float = 0.28
+const DIVE_END_DIST_MULT: float = 1.24
+const DIVE_END_Y_MULT: float = 0.015
+const DIVE_END_LOOK_MULT: float = 0.36
+
 var _spinner: Control = null
+var _spinner_angle: float = 0.0
 var _staged_steps: Array[Dictionary] = []
 var _staged_step_idx: int = 0
 var _staged_steps_ready: bool = false
@@ -97,6 +105,10 @@ func _ready() -> void:
 	z_index = 120
 	visible = false
 	_ensure_ui()
+	resized.connect(func() -> void:
+		if is_instance_valid(_spinner):
+			_spinner.queue_redraw()
+	)
 
 
 func _process(delta: float) -> void:
@@ -184,6 +196,7 @@ func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", res
 
 	_apply_era_styling(_era_id)
 	_update_localized_labels()
+	_reset_overlay_transforms()
 	visible = true
 	move_to_front()
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -328,6 +341,7 @@ func cancel_transition() -> void:
 	if _resource_mgr != null and _batch_id != "":
 		_resource_mgr.cancel_batch(_batch_id)
 	_release_globe_camera_override()
+	_reset_overlay_transforms()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phase_elapsed = 0.0
@@ -348,6 +362,7 @@ func cancel_transition() -> void:
 
 func _finish_settled() -> void:
 	_release_globe_camera_override()
+	_reset_overlay_transforms()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_batch_id = ""
@@ -379,6 +394,20 @@ func _get_dest_world_pos() -> Vector3:
 	return Vector3(0.0, 0.0, 27.0)
 
 
+func _reset_overlay_transforms() -> void:
+	scale = Vector2.ONE
+	rotation = 0.0
+	position = Vector2.ZERO
+	_spinner_angle = 0.0
+	if is_instance_valid(_spinner):
+		_spinner.rotation = 0.0
+		_spinner.scale = Vector2.ONE
+		_spinner.queue_redraw()
+	if is_instance_valid(_hud_panel):
+		_hud_panel.rotation = 0.0
+		_hud_panel.scale = Vector2.ONE
+
+
 func _drive_globe_camera_align(t: float) -> void:
 	if not is_instance_valid(_globe_ref) or not _globe_ref.has_method("set_travel_camera_override"):
 		return
@@ -386,8 +415,8 @@ func _drive_globe_camera_align(t: float) -> void:
 	var dest_pos := _get_dest_world_pos()
 	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * (globe_r * 1.48) + Vector3(0.0, globe_r * 0.05, 0.0)
-	var aligned_look := dest_pos * 0.28
+	var aligned_pos := dir * (globe_r * ALIGN_END_DIST_MULT) + Vector3(0.0, globe_r * ALIGN_END_Y_MULT, 0.0)
+	var aligned_look := dest_pos * ALIGN_END_LOOK_MULT
 
 	var start_dir := _start_cam_pos.normalized()
 	var end_dir := aligned_pos.normalized()
@@ -407,10 +436,10 @@ func _drive_globe_camera_dive(t: float) -> void:
 	var dest_pos := _get_dest_world_pos()
 	var globe_r := maxf(2.0, dest_pos.length())
 	var dir := dest_pos.normalized()
-	var aligned_pos := dir * (globe_r * 1.62) + Vector3(0.0, globe_r * 0.03, 0.0)
-	var dive_end_pos := dir * (globe_r * 1.32) + Vector3(0.0, globe_r * 0.01, 0.0)
+	var aligned_pos := dir * (globe_r * ALIGN_END_DIST_MULT) + Vector3(0.0, globe_r * ALIGN_END_Y_MULT, 0.0)
+	var dive_end_pos := dir * (globe_r * DIVE_END_DIST_MULT) + Vector3(0.0, globe_r * DIVE_END_Y_MULT, 0.0)
 	var cam_pos := aligned_pos.lerp(dive_end_pos, ease_in)
-	var look_target := (dest_pos * 0.16).lerp(dest_pos * 0.36, ease_in)
+	var look_target := (dest_pos * ALIGN_END_LOOK_MULT).lerp(dest_pos * DIVE_END_LOOK_MULT, ease_in)
 	_globe_ref.call("set_travel_camera_override", true, cam_pos, look_target)
 	_camera_override_active = true
 
@@ -505,8 +534,11 @@ func _ensure_ui() -> void:
 	_spinner.pivot_offset = Vector2(36.0, 36.0)
 	_spinner.modulate.a = 0.0
 	_spinner.draw.connect(func() -> void:
-		_spinner.draw_arc(Vector2(36.0, 36.0), 26.0, 0.0, TAU, 48, Color(0.12, 0.09, 0.06, 0.35), 6.0, true)
-		_spinner.draw_arc(Vector2(36.0, 36.0), 26.0, 0.0, TAU * 0.28, 24, LialoTheme.BORDER_GOLD, 6.0, true)
+		var c := _spinner.size * 0.5
+		if c.x < 4.0 or c.y < 4.0:
+			c = Vector2(36.0, 36.0)
+		_spinner.draw_arc(c, 26.0, 0.0, TAU, 48, Color(0.12, 0.09, 0.06, 0.35), 6.0, true)
+		_spinner.draw_arc(c, 26.0, _spinner_angle, _spinner_angle + TAU * 0.28, 24, LialoTheme.BORDER_GOLD, 6.0, true)
 	)
 	add_child(_spinner)
 
@@ -542,5 +574,10 @@ func _update_visuals(density: float) -> void:
 	if is_instance_valid(_hud_panel):
 		_hud_panel.modulate.a = clampf(d * 3.0 + 0.35, 0.0, 1.0)
 	if is_instance_valid(_spinner):
-		_spinner.modulate.a = clampf((d - 0.80) * 5.0, 0.0, 1.0)
-		_spinner.rotation = fmod(_total_elapsed * 6.0, TAU)
+		var spin_a := clampf((d - 0.80) * 5.0, 0.0, 1.0)
+		_spinner.modulate.a = spin_a
+		_spinner.rotation = 0.0
+		_spinner.scale = Vector2.ONE
+		_spinner_angle = 0.0 if _reduced_motion_active else fmod(_total_elapsed * 4.5, TAU)
+		if spin_a > 0.005:
+			_spinner.queue_redraw()

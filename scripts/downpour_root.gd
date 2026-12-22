@@ -1504,6 +1504,12 @@ func _ensure_campaign_world_system() -> CampaignWorldSystem:
 	)
 	g.era_enter_requested.connect(func(e_id: String) -> void:
 		_play_sfx("ui_click")
+		if is_instance_valid(_loading_coordinator) and _loading_coordinator.is_busy():
+			_loading_coordinator.cancel_active_job()
+		if is_instance_valid(transition_curtain):
+			UiMotion.kill_tween(transition_curtain, "transition")
+			transition_curtain.visible = false
+			transition_curtain.color.a = 0.0
 		var lang_code := str(game_options.get("language", "en"))
 		cws.begin_travel_to_region(e_id, lang_code, func(target_era_id: String) -> void:
 			var tt: Node = cws.travel_transition if is_instance_valid(cws.travel_transition) else null
@@ -2471,6 +2477,8 @@ func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: 
 		_switch_to(ScreenState.MATCH_3D)
 		return
 
+	if is_instance_valid(_campaign_world_system_inst):
+		_campaign_world_system_inst.cancel_active_travel()
 	var lc := _ensure_loading_coordinator()
 	var paths := _collect_battle_preload_paths(era_id, enc_idx, char_id)
 	_begin_card_faces_async_preload()
@@ -2587,6 +2595,8 @@ func _enter_campaign_world_map() -> void:
 			_prewarm_campaign_world_step()
 		_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
 		return
+	if is_instance_valid(_campaign_world_system_inst):
+		_campaign_world_system_inst.cancel_active_travel()
 	var lc := _ensure_loading_coordinator()
 	var globe_paths: Array[String] = []
 	for tp in WorldResourceManagerScript.TIER1_ESSENTIAL_PATHS:
@@ -5366,10 +5376,6 @@ func _play_transition_to(on_mid: Callable) -> void:
 	tw.tween_callback(on_mid)
 	tw.tween_property(transition_curtain, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
-		if is_instance_valid(transition_curtain):
-			transition_curtain.visible = false
-	)
-	tw.tween_callback(func():
 		if is_instance_valid(transition_curtain):
 			transition_curtain.visible = false
 	)
