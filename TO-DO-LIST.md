@@ -9,9 +9,46 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
-## 🔥 Active Milestone — Phase 7: Living Opponents & Reactive Battle Experience *(LOCAL — NOT PUSHED)*
+## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(PLANNED — NOT STARTED)*
 
-> **Status:** Implemented, verified (`12/12` automated suites + `verify_i18n.py --require-all-10`, RTX 4060 `1920×1080` OpenGL 3.3 benchmark, `15` live animation-sequence screenshots visually inspected, both Windows Desktop & Demo EXEs exported & 12s smoke-tested) on 2026-12-22 atop `feat/ch1-bw-motion-comics` (`63b2778`, `1461ca0`). **NOT pushed to GitHub or merged remotely.**  
+> **Status:** Planned from post-Phase 7 human playtest feedback. **Zero `P8-*` implementation tasks started yet.**  
+> **Complete 21-Task Specification (10 mandatory fields/task):** [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md)  
+> **Status Separation:** **Completed** = Phase 5–7 (`[x]` below) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07`, `P6-16`/`P7-11` remain open • **Newly Requested** = `P8-01`–`P8-21` (`[ ]`, NOT STARTED).
+
+### P0 — Critical Testing & Gameplay Blockers
+- [ ] `P8-01` — Unlock ALL Demo campaign locations (incl. Imperial Rome `rim`) without prior progression or save mutation while preserving release progression
+- [ ] `P8-02` — Investigate & fix intermittent loading-screen rotation/shifting and campaign-entry visual glitches (`snake_loading_screen.gd`, `scene_loading_coordinator.gd`, `globe_travel_transition.gd`)
+- [ ] `P8-03` — Audit & fix all floating objects across Prehistoric Ukraine (`pravek_ua`) campaign map via corner-min terrain snapping
+- [ ] `P8-04` — **Flagship Dedicated Phase:** Power-Card presentation system overhaul architecture (scalable per-card cinematic pipeline, camera ownership, cancel-safe state machine)
+
+### P1 — Major Gameplay Presentation
+- [ ] `P8-05` — Cinematic campaign-entry transition before the opening comic appears
+- [ ] `P8-06` — Replace falling snow in final opening comic frame (`p8`) with convincing monochrome breeze/wind animation
+- [ ] `P8-07` — **Flagship Feature** *(deps: `P8-04`)*: Bespoke per-card Power-Card cinematics (dynamic camera & zooms, opponent facial reactions, character animations, arena-wide effects such as stealing/receiving/freezing environment, smooth camera return, safe cancellation)
+- [ ] `P8-08` — Clearly distinct visual identities & silhouettes for Mage, Thief, and Knight card classes (3D table & `DeckBuilderPanel`)
+- [ ] `P8-09` — Articulated independent head/neck, arm & shoulder movement for opponents (replace repetitive whole-body vertical leaning on `prv_*.glb` / `rim_*.glb`)
+
+### P2 — Prehistoric Map, Duel Arena & UI Improvements
+- [ ] `P8-10` — Reduce Prehistoric Ukraine camera max zoom-in allowance roughly in half or less (`campaign_camera_config.gd`)
+- [ ] `P8-11` — Boost Prehistoric Ukraine terrain-surface detail visibility ~3× at normal camera distance while keeping shader improvements *(extends/supersedes `P5-14` visibility)*
+- [ ] `P8-12` — Remove out-of-place building identified during Prehistoric Ukraine playtest
+- [ ] `P8-13` — Make Prehistoric Ukraine river enter & exit naturally via waterfall or off-screen continuation
+- [ ] `P8-14` — Visually differentiate Prehistoric stops 2 & 3 (`PRV_02_RIVER_CROSSING`, `PRV_03_IVORY_TRIAL`) textures & props from stop 1 (`PRV_01_STEPPE_THRESHOLD`)
+- [ ] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03`)*
+- [ ] `P8-16` — Redesign Prehistoric duel arena battle table as primitive rough logs & tree trunks (preserving card layout, campfire & odor FX)
+- [ ] `P8-17` — Improve Prehistoric duel arena right-side parchment table/furnishing & tent entrance gates (preserving campfire & odor FX)
+- [ ] `P8-18` — Polished hover animation for `"Prehistory of Ukraine"` title consistent with Obsidian Slate UI *(deduplicated with `P5-12`)*
+
+### P3 — World-Map Expansion *(Destination Specs Only — Full Campaign Content Deferred)*
+- [ ] `P8-19` — Add visible geographical destination: **Siberia, Russia** (`lat ≈ 62° N, lon ≈ 105° E`, non-playable pin)
+- [ ] `P8-20` — Add hidden lower-map destination: **Secret Arctic / Agartha** (secret unlock/visibility, polar warp-safe)
+- [ ] `P8-21` — Add orbital destination point: **Moon** (cratered monochrome/silver sphere outside globe rim, locked teaser)
+
+---
+
+## 🔥 Active Milestone — Phase 7: Living Opponents & Reactive Battle Experience *(PUBLISHED ON `feat/ch1-bw-motion-comics` — PENDING HUMAN PLAYTEST)*
+
+> **Status:** Implemented, verified (`12/12` automated suites + `verify_i18n.py --require-all-10`, RTX 4060 `1920×1080` OpenGL 3.3 benchmark, `15` live animation-sequence screenshots visually inspected, both Windows Desktop & Demo EXEs exported & 12s smoke-tested) on 2026-12-22 atop `feat/ch1-bw-motion-comics` (`63b2778`, `1461ca0`, `4ee23ff`, plus merge-conflict audit restoration `31146e3` restoring Bohemia/Chicago/Rome 360° horizons & syncing `verify_campaign_overhaul.gd` `214/214 PASS`). Published to `origin/feat/ch1-bw-motion-comics` (NOT merged into `main`).  
 > **Complete 14-Section Report:** [docs/reports/PHASE7_LIVING_OPPONENTS_AND_BATTLE_EXPERIENCE_REPORT.md](docs/reports/PHASE7_LIVING_OPPONENTS_AND_BATTLE_EXPERIENCE_REPORT.md)
 
 ### Stage 0 — Git Integration (`63b2778`)
@@ -29,7 +66,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P7-08` — Run `verify_phase7_living_opponents.gd` (`32/32 PASS`) + all 11 regression suites (`EXIT=0`) + `verify_i18n.py --require-all-10` + RTX 4060 `1920×1080` OpenGL 3.3 `High` benchmark (`5.33–8.37 ms` avg, `0` orphans, battle draw calls down across all 3 arenas)
 - [x] `P7-09` — Capture & visually inspect 15 live OpenGL 3.3 animation sequence PNGs (`docs/reports/phase7_screenshots/p7_*.png`)
 - [x] `P7-10` — Export & 12s OpenGL 3.3 smoke-test standalone `Windows Desktop` (`build/windows/v0.5.0/LIALO.exe`) and `Windows Demo` (`dist/demo/LIALO_Demo.exe`) with `STDERR_LINES=0`
-- [ ] `P7-11` — Full human live playtest walkthrough of Phase 7 EXEs (physical draw/play feel, facial reactions, ambient timing, audio mix) *(awaiting user playtest)*
+- [ ] `P7-11` — Full human live playtest walkthrough of Phase 7 EXEs (physical draw/play feel, facial reactions, ambient timing, audio mix) *(awaiting user playtest; post-Phase 7 feedback captured in [`P8-01`–`P8-21`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md))*
 - [ ] `P7-12` — Mid-range/integrated GPU profiling & residual `ObjectDB` exit leak cleanup (`2` P7 / `3` matrix / `7` profiler / `16` Egypt-Rome)
 
 ---
@@ -61,7 +98,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 ### Stage F — Verification, Exports & Remaining Unverified Items
 - [x] `P6-14` — Run all 11 automated verification suites (`EXIT=0`), `verify_i18n.py --require-all-10`, and RTX 4060 `1920×1080` OpenGL 3.3 `High` benchmark (`5.52–7.17 ms` avg, `0` orphans)
 - [x] `P6-15` — Export & 12s OpenGL 3.3 smoke-test standalone `Windows Desktop` (`build/windows/v0.5.0/LIALO.exe`) and `Windows Demo` (`dist/demo/LIALO_Demo.exe`) with `STDERR_LINES=0`
-- [ ] `P6-16` — Human live playtest walkthrough of updated Phase 6 EXEs (loading feel, Egypt demo unlock, combat timing, audio mix) *(awaiting user playtest)*
+- [ ] `P6-16` — Human live playtest walkthrough of updated Phase 6 EXEs (loading feel, Egypt demo unlock, combat timing, audio mix) *(awaiting user playtest; follow-up items tracked in [`P8-01`–`P8-21`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md))*
 - [ ] `P6-17` — Mid-range (`GTX 1060/1660`) & integrated (`Intel UHD / Vega`) GPU profiling *(hardware unavailable)*
 - [ ] `P6-18` — Remaining minor exit `ObjectDB` leak warnings (`1` matrix / `7` profiler / `16` Egypt-Rome) & Prehistoric/Rome secondary HUD/card-edge polish (`P5-10`, `P5-11`, `P5-21`)
 
@@ -88,9 +125,9 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 ### P1 — High-Impact Presentation Improvements *(14 tasks — Current Demo)*
 - [ ] `P5-10` — Roll out Obsidian Slate UI palette across Campaign HUD, `Continue to Campaign`, pills & badges (`High`, deps: `P5-07`)
 - [ ] `P5-11` — Redesign encounter selection & contextual intro panels (`Mammoth Steppe` & all stops) (`Medium`, deps: `P5-07`, `P5-10`)
-- [ ] `P5-12` — Smooth non-flickering typewriter hover title (`Prehistoric Ukraine`) on first station (`Low`, deps: `P5-10`)
+- [ ] `P5-12` — Smooth non-flickering typewriter hover title (`Prehistoric Ukraine`) on first station (`Low`, deps: `P5-10`) *(deduplicated → see [`P8-18`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-18--polished-hover-animation-for-prehistory-of-ukraine-title-deduplicated-with-p5-12))*
 - [x] `P5-13` — Sculpt multi-zone 3D terrain elevation across 5× Prehistoric Ukraine map (`Medium`) *(upgraded & verified in Phase 6 `38473f4`: `144×96` domain-warped relief, `span=14.21`)*
-- [ ] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`)
+- [ ] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`) *(terrain detail visibility ~3× extended by [`P8-11`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-11--boost-prehistoric-ukraine-terrain-surface-detail-visibility-3-stronger))*
 - [x] `P5-15` — Rebuild Prehistoric bridge abutments to replace flat grey blocks (`prv_river_timber_bridge.glb`) (`Medium`) *(completed & verified in Phase 6 `38473f4`: irregular boulders + wooden ramp sills + aligned road)*
 - [x] `P5-16` — Fix Prehistoric backwards-flying birds (`sign(spd)` bug), reduce count (`8→3–4`), tune speed & clearance (`Low`, deps: `P5-13`)
 - [x] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`) *(completed & verified in Phase 6 `38473f4`: 14 Prehistoric + 22 Rome outer-rim sunlit clouds)*
@@ -103,7 +140,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ### P2 — Gameplay Enjoyment, Audio Integration & Scalability *(6 tasks)*
 - [ ] `P5-24` — Increase tactical agency: trackpad combo pairing, forced-turn relief & `RIM_10` turn tuning (`Medium` — Demo)
-- [ ] `P5-25` — Upgrade card impact & 2×–4× combo fireworks feedback + Power Card clarity (`Medium`, deps: `P5-24`, `P5-27` — Demo)
+- [ ] `P5-25` — Upgrade card impact & 2×–4× combo fireworks feedback + Power Card clarity (`Medium`, deps: `P5-24`, `P5-27` — Demo) *(Power-Card cinematics elevated to flagship Phase 8 track: [`P8-04` / `P8-07`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-04--flagship-power-card-presentation-system-overhaul-dedicated-phase-architecture))*
 - [ ] `P5-26` — Expand opponent personality & reactive barks/rig gestures without text clutter (`Medium`, deps: `P5-24` — Demo)
 - [ ] `P5-27` — Wire unused Power Card `shift`/`tail` stems & prepare 36-group duplicate alias map (`Medium`, deps: `P5-09` — Demo)
 - [ ] `P5-28` — Post-boss replay appeal hooks: optional challenge mutators & archetype nudges (`Medium`, deps: `P5-24` — *Final Release / Optional Demo Stretch*)
