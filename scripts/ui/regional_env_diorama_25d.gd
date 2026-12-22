@@ -228,6 +228,8 @@ var _cam_zoom_target: float = DEFAULT_ZOOM
 var _cam_synced_frame: int = -1
 var _in_cam_apply: bool = false
 var _pravek_bridge_pos: Vector3 = Vector3(-999.0, 0.0, -999.0)
+var _pravek_bridge_dir: Vector3 = Vector3.RIGHT
+var _pravek_bridge_deck_y: float = 0.255
 var _pravek_pad_pts: Array[Vector2] = []
 var _staged_build_steps: Array[Dictionary] = []
 var _staged_build_idx: int = 0
@@ -643,13 +645,19 @@ func begin_staged_era_build(era_id: String, encounters: Array = []) -> Array[Dic
 
 func step_staged_era_build() -> bool:
 	if _staged_build_idx >= _staged_build_steps.size():
+		_staged_build_steps.clear()
+		_staged_build_idx = 0
 		return false
 	var step: Dictionary = _staged_build_steps[_staged_build_idx]
 	var cb: Variant = step.get("callable", Callable())
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call()
 	_staged_build_idx += 1
-	return _staged_build_idx < _staged_build_steps.size()
+	if _staged_build_idx >= _staged_build_steps.size():
+		_staged_build_steps.clear()
+		_staged_build_idx = 0
+		return false
+	return true
 
 
 func is_staged_build_complete() -> bool:
@@ -712,6 +720,11 @@ func _build_era_step_list(era_id: String, encounters: Array) -> Array[Dictionary
 				_pravek_pad_pts.clear()
 				for p in pts:
 					_pravek_pad_pts.append(Vector2(p.x, p.z))
+				_compute_pravek_bridge_anchor(pts)
+				# Re-sample encounter heights AFTER bridge approach grading so riverside stations sit flush!
+				for pi in range(pts.size()):
+					var pp: Vector3 = pts[pi]
+					pts[pi] = Vector3(pp.x, _sample_terrain_h("pravek_ua", pp.x, pp.z), pp.z)
 			state["pts"] = pts
 	})
 
@@ -1280,6 +1293,21 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 		if rdist < 3.4:
 			ph -= (1.0 - smoothstep(0.95, 3.4, rdist)) * 0.92
 		ph = maxf(-0.34, ph)
+		# Smoothly grade bridge approach embankments so BOTH riverbanks meet the timber deck flush (zero burial, zero gap)
+		if _pravek_bridge_pos.x > -500.0:
+			var dx_b := x - _pravek_bridge_pos.x
+			var dz_b := z - _pravek_bridge_pos.z
+			var bfx := _pravek_bridge_dir.x
+			var bfz := _pravek_bridge_dir.z
+			var along_b := absf(dx_b * bfx + dz_b * bfz)
+			var perp_b := absf(-dx_b * bfz + dz_b * bfx)
+			if along_b >= 1.90 and along_b <= 8.5 and perp_b <= 4.2:
+				var w_in := smoothstep(1.90, 2.08, along_b)
+				var w_out := 1.0 - smoothstep(3.60, 8.5, along_b)
+				var w_along := w_in * w_out
+				var w_perp := 1.0 - smoothstep(1.35, 4.2, perp_b)
+				var w_br := w_along * w_perp
+				ph = lerpf(ph, _pravek_bridge_deck_y - 0.03, w_br)
 		# Smooth encounter landmark pads so monuments sit firmly grounded
 		for pp in _pravek_pad_pts:
 			var pd := Vector2(x - pp.x, z - pp.y).length()
@@ -1613,6 +1641,45 @@ func _spawn_era_sky_clouds(era_id: String, base_count: int) -> void:
 		_anim_fog.append(mi)
 
 
+func _compute_pravek_bridge_anchor(pts: Array[Vector3]) -> void:
+	_pravek_bridge_pos = Vector3(-999.0, 0.0, -999.0)
+	_pravek_bridge_dir = Vector3.RIGHT
+	if pts.size() < 2:
+		return
+	var cross_idx := -1
+	for ci in range(pts.size() - 1):
+		var da := pts[ci].x - _river_center_x("pravek_ua", pts[ci].z)
+		var db := pts[ci + 1].x - _river_center_x("pravek_ua", pts[ci + 1].z)
+		if (da <= 0.0 and db >= 0.0) or (da >= 0.0 and db <= 0.0):
+			cross_idx = ci
+			break
+	if cross_idx < 0:
+		return
+	var ca := pts[cross_idx]
+	var cb := pts[cross_idx + 1]
+	var t_lo := 0.0
+	var t_hi := 1.0
+	var f_lo := ca.x - _river_center_x("pravek_ua", ca.z)
+	for _it in range(10):
+		var t_mid := (t_lo + t_hi) * 0.5
+		var px_m := lerpf(ca.x, cb.x, t_mid)
+		var pz_m := lerpf(ca.z, cb.z, t_mid)
+		var f_m := px_m - _river_center_x("pravek_ua", pz_m)
+		if (f_lo <= 0.0 and f_m <= 0.0) or (f_lo >= 0.0 and f_m >= 0.0):
+			t_lo = t_mid
+			f_lo = f_m
+		else:
+			t_hi = t_mid
+	var t_cross := (t_lo + t_hi) * 0.5
+	var bz := lerpf(ca.z, cb.z, t_cross)
+	var bx := _river_center_x("pravek_ua", bz)
+	_pravek_bridge_pos = Vector3(bx, 0.0, bz)
+	var span_v := cb - ca
+	span_v.y = 0.0
+	if span_v.length_squared() > 0.001:
+		_pravek_bridge_dir = span_v.normalized()
+
+
 func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: Color, with_bridges: bool) -> void:
 	if pts.size() < 2:
 		return
@@ -1621,7 +1688,8 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 	var pravek_br_pos := Vector3.ZERO
 	var pravek_br_dir := Vector3.RIGHT
 	if era_id == "pravek_ua" and with_bridges and ctrl_pts.size() >= 2:
-		# Solve exact natural river crossing point along the straight chord between waypoints (NO south hairpin!)
+		if _pravek_bridge_pos.x < -500.0:
+			_compute_pravek_bridge_anchor(ctrl_pts)
 		var cross_idx := -1
 		for ci in range(ctrl_pts.size() - 1):
 			var da := ctrl_pts[ci].x - _river_center_x(era_id, ctrl_pts[ci].z)
@@ -1629,38 +1697,15 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 			if (da <= 0.0 and db >= 0.0) or (da >= 0.0 and db <= 0.0):
 				cross_idx = ci
 				break
-		if cross_idx >= 0:
-			var ca := ctrl_pts[cross_idx]
-			var cb := ctrl_pts[cross_idx + 1]
-			var t_lo := 0.0
-			var t_hi := 1.0
-			var f_lo := ca.x - _river_center_x(era_id, ca.z)
-			for _it in range(8):
-				var t_mid := (t_lo + t_hi) * 0.5
-				var px_m := lerpf(ca.x, cb.x, t_mid)
-				var pz_m := lerpf(ca.z, cb.z, t_mid)
-				var f_m := px_m - _river_center_x(era_id, pz_m)
-				if (f_lo <= 0.0 and f_m <= 0.0) or (f_lo >= 0.0 and f_m >= 0.0):
-					t_lo = t_mid
-					f_lo = f_m
-				else:
-					t_hi = t_mid
-			var t_cross := (t_lo + t_hi) * 0.5
-			var bz := lerpf(ca.z, cb.z, t_cross)
-			var bx := _river_center_x(era_id, bz)
-			pravek_br_pos = Vector3(bx, 0.06, bz)
-			var span_v := cb - ca
-			span_v.y = 0.0
-			if span_v.length_squared() > 0.001:
-				pravek_br_dir = span_v.normalized()
+		if cross_idx >= 0 and _pravek_bridge_pos.x > -500.0:
+			pravek_br_pos = Vector3(_pravek_bridge_pos.x, _pravek_bridge_deck_y, _pravek_bridge_pos.z)
+			pravek_br_dir = _pravek_bridge_dir
 			# Insert collinear entry/center/exit tangent points so road enters straight down the walking deck!
-			var p_in := pravek_br_pos - pravek_br_dir * 3.45
-			var p_out := pravek_br_pos + pravek_br_dir * 3.45
+			var p_in := pravek_br_pos - pravek_br_dir * 3.8
+			var p_out := pravek_br_pos + pravek_br_dir * 3.8
 			ctrl_pts.insert(cross_idx + 1, p_out)
 			ctrl_pts.insert(cross_idx + 1, pravek_br_pos)
 			ctrl_pts.insert(cross_idx + 1, p_in)
-			_pravek_bridge_pos = pravek_br_pos
-			# Orient & spawn timber bridge directly along crossing chord
 			pravek_bridge_placed = true
 			_spawn_prehistoric_log_ford(_pravek_bridge_pos, atan2(pravek_br_dir.x, pravek_br_dir.z) + PI * 0.5, pravek_br_dir)
 
@@ -1675,12 +1720,12 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
 			var base_py := maxf(0.10, _sample_terrain_h(era_id, p.x, p.z) + (0.065 if era_id == "pravek_ua" else 0.045))
-			# Smoothly ramp road elevation right onto the timber bridge walking deck lips
+			# Smoothly ramp road elevation right onto the timber bridge walking deck lips (top y=0.255m)
 			if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
 				var d_br := Vector2(p.x - _pravek_bridge_pos.x, p.z - _pravek_bridge_pos.z).length()
 				if d_br < 4.2:
-					var rw := 1.0 - smoothstep(2.1, 4.2, d_br)
-					base_py = lerpf(base_py, 0.16, rw)
+					var rw := 1.0 - smoothstep(2.00, 4.20, d_br)
+					base_py = lerpf(base_py, _pravek_bridge_deck_y + 0.015, rw)
 			p.y = base_py
 			road_samples.append(p)
 	var last_p := ctrl_pts[ctrl_pts.size() - 1]
@@ -1691,10 +1736,46 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half_w := 0.78 if era_id == "pravek_ua" else 0.34
+	var half_w := 0.80 if era_id == "pravek_ua" else 0.34
+	var skirt_drop := 0.14
 	var bridge_cooldown := 0
 
-	for i in range(road_samples.size() - 1):
+	# Precompute mitered shared perpendiculars and arc-length UVs for seamless curves & bank skirts
+	var n_pts := road_samples.size()
+	var perps: Array[Vector3] = []
+	var arc_v: Array[float] = []
+	perps.resize(n_pts)
+	arc_v.resize(n_pts)
+	var run_len := 0.0
+	for k in range(n_pts):
+		if k > 0:
+			run_len += Vector2(road_samples[k].x - road_samples[k - 1].x, road_samples[k].z - road_samples[k - 1].z).length()
+		arc_v[k] = run_len * 0.45
+		var d_in := Vector3.ZERO
+		var d_out := Vector3.ZERO
+		if k > 0:
+			d_in = road_samples[k] - road_samples[k - 1]
+			d_in.y = 0.0
+			if d_in.length_squared() > 0.00001:
+				d_in = d_in.normalized()
+		if k < n_pts - 1:
+			d_out = road_samples[k + 1] - road_samples[k]
+			d_out.y = 0.0
+			if d_out.length_squared() > 0.00001:
+				d_out = d_out.normalized()
+		var tang := d_in + d_out
+		if tang.length_squared() < 0.0001:
+			tang = d_out if d_out.length_squared() > 0.0001 else (d_in if d_in.length_squared() > 0.0001 else Vector3.RIGHT)
+		tang = tang.normalized()
+		var base_p := Vector3(-tang.z, 0.0, tang.x)
+		var m_scale := 1.0
+		if d_in.length_squared() > 0.0001 and d_out.length_squared() > 0.0001:
+			var p_in_v := Vector3(-d_in.z, 0.0, d_in.x)
+			var cos_h := maxf(0.58, absf(base_p.dot(p_in_v)))
+			m_scale = clampf(1.0 / cos_h, 1.0, 1.55)
+		perps[k] = base_p * (half_w * m_scale)
+
+	for i in range(n_pts - 1):
 		var p0 := road_samples[i]
 		var p1 := road_samples[i + 1]
 		var dir := (p1 - p0)
@@ -1702,23 +1783,58 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		if dir.length_squared() < 0.0001:
 			continue
 		dir = dir.normalized()
-		# Suppress flat road quads strictly inside the timber bridge deck span so dirt road meets deck ends cleanly
+		# Suppress flat road quads strictly inside the timber bridge deck span (overlap ~0.11m onto outer planks!)
 		if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
 			var rel_v := Vector2((p0.x + p1.x) * 0.5 - _pravek_bridge_pos.x, (p0.z + p1.z) * 0.5 - _pravek_bridge_pos.z)
 			var br_fwd := Vector2(pravek_br_dir.x, pravek_br_dir.z).normalized()
 			var br_side := Vector2(-br_fwd.y, br_fwd.x)
 			var along_br := absf(rel_v.dot(br_fwd))
 			var perp_br := absf(rel_v.dot(br_side))
-			if along_br < 2.22 and perp_br < 1.65:
+			if along_br < 2.04 and perp_br < 1.45:
 				continue
-		var perp := Vector3(-dir.z, 0.0, dir.x) * half_w
+		var pr0 := perps[i]
+		var pr1 := perps[i + 1]
+		var v0 := arc_v[i]
+		var v1 := arc_v[i + 1]
+		var drop := Vector3(0.0, -skirt_drop, 0.0)
+		var l0 := p0 - pr0
+		var r0 := p0 + pr0
+		var l1 := p1 - pr1
+		var r1 := p1 + pr1
+		if era_id == "pravek_ua":
+			var d_b0 := Vector2(p0.x - _pravek_bridge_pos.x, p0.z - _pravek_bridge_pos.z).length()
+			var d_b1 := Vector2(p1.x - _pravek_bridge_pos.x, p1.z - _pravek_bridge_pos.z).length()
+			if d_b0 > 3.6:
+				l0.y = maxf(l0.y, _sample_terrain_h(era_id, l0.x, l0.z) + 0.055)
+				r0.y = maxf(r0.y, _sample_terrain_h(era_id, r0.x, r0.z) + 0.055)
+			if d_b1 > 3.6:
+				l1.y = maxf(l1.y, _sample_terrain_h(era_id, l1.x, l1.z) + 0.055)
+				r1.y = maxf(r1.y, _sample_terrain_h(era_id, r1.x, r1.z) + 0.055)
 		# +Y upward normal in Godot CW front-face winding
-		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
-		st.set_uv(Vector2(1.0, float(i) * 0.25)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(0.0, float(i) * 0.25)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(0.0, float(i + 1) * 0.25)); st.add_vertex(p1 - perp)
-		st.set_uv(Vector2(1.0, float(i + 1) * 0.25)); st.add_vertex(p1 + perp)
+		st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
+		st.set_uv(Vector2(1.0, v1)); st.add_vertex(r1)
+		st.set_uv(Vector2(1.0, v0)); st.add_vertex(r0)
+		st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
+		st.set_uv(Vector2(0.0, v1)); st.add_vertex(l1)
+		st.set_uv(Vector2(1.0, v1)); st.add_vertex(r1)
+		if era_id == "pravek_ua":
+			var ls0 := l0 * 1.0 + drop - pr0 * 0.16
+			var ls1 := l1 * 1.0 + drop - pr1 * 0.16
+			var rs0 := r0 * 1.0 + drop + pr0 * 0.16
+			var rs1 := r1 * 1.0 + drop + pr1 * 0.16
+			st.set_uv(Vector2(0.0, v0)); st.add_vertex(ls0)
+			st.set_uv(Vector2(0.15, v1)); st.add_vertex(l1)
+			st.set_uv(Vector2(0.15, v0)); st.add_vertex(l0)
+			st.set_uv(Vector2(0.0, v0)); st.add_vertex(ls0)
+			st.set_uv(Vector2(0.0, v1)); st.add_vertex(ls1)
+			st.set_uv(Vector2(0.15, v1)); st.add_vertex(l1)
+
+			st.set_uv(Vector2(0.85, v0)); st.add_vertex(r0)
+			st.set_uv(Vector2(1.0, v1)); st.add_vertex(rs1)
+			st.set_uv(Vector2(1.0, v0)); st.add_vertex(rs0)
+			st.set_uv(Vector2(0.85, v0)); st.add_vertex(r0)
+			st.set_uv(Vector2(0.85, v1)); st.add_vertex(r1)
+			st.set_uv(Vector2(1.0, v1)); st.add_vertex(rs1)
 
 		if with_bridges and era_id != "pravek_ua" and bridge_cooldown <= 0 and absf(p0.x - _river_center_x(era_id, p0.z)) < 0.85:
 			bridge_cooldown = 10
@@ -1793,7 +1909,7 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vec
 			var end_sgn: float = float(end_sgn_v)
 			for lat_sgn_v in [-1.0, 1.0]:
 				var lat_sgn: float = float(lat_sgn_v)
-				var rp: Vector3 = pos + fwd * (end_sgn * 2.48) + side_v * (lat_sgn * 1.18)
+				var rp: Vector3 = pos + fwd * (end_sgn * 2.55) + side_v * (lat_sgn * 1.38)
 				var rk_path: String = rock_paths[ri_idx % rock_paths.size()]
 				var rk := CampaignAssetRegistry.load_glb_root(rk_path)
 				if rk != null:
@@ -1806,8 +1922,8 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vec
 					rk.position = Vector3(rp.x, ry, rp.z)
 					rock_grp.add_child(rk)
 				ri_idx += 1
-			# Low secondary river-bank slab tucked under outer shoulder
-			var rp_low: Vector3 = pos + fwd * (end_sgn * 2.95) + side_v * (end_sgn * 1.48)
+			# Low secondary river-bank slab tucked under outer shoulder (clear of road lane)
+			var rp_low: Vector3 = pos + fwd * (end_sgn * 3.05) + side_v * (end_sgn * 1.62)
 			var rk_sub := CampaignAssetRegistry.load_glb_root(rock_paths[1])
 			if rk_sub != null:
 				var sub_sc := Vector3(0.46, 0.28, 0.42)
@@ -1816,21 +1932,24 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vec
 				rk_sub.position = Vector3(rp_low.x, _sample_terrain_h("pravek_ua", rp_low.x, rp_low.z) - sub_aabb.position.y * sub_sc.y - 0.16, rp_low.z)
 				rk_sub.rotation.y = rng.randf() * TAU
 				rock_grp.add_child(rk_sub)
-			# Subtle rustic wooden approach ramp sill connecting dirt road onto bridge deck lip
-			var ramp := MeshInstance3D.new()
-			ramp.name = "BridgeRampSill_%s" % ("W" if end_sgn < 0.0 else "E")
-			var rbox := BoxMesh.new()
-			rbox.size = Vector3(0.75, 0.42, 1.38)
-			ramp.mesh = rbox
+			# Clean low transverse threshold log flush at bridge deck lip (perpendicular to walking lane)
+			var tlog := MeshInstance3D.new()
+			tlog.name = "BridgeThresholdLog_%s" % ("W" if end_sgn < 0.0 else "E")
+			var lcyl := CylinderMesh.new()
+			lcyl.top_radius = 0.095
+			lcyl.bottom_radius = 0.10
+			lcyl.height = 1.62
+			lcyl.radial_segments = 10
+			tlog.mesh = lcyl
 			var rmat := StandardMaterial3D.new()
 			rmat.albedo_color = Color(0.32, 0.22, 0.14)
 			rmat.roughness = 0.94
-			ramp.material_override = rmat
-			var rpos: Vector3 = pos + fwd * (end_sgn * 2.42)
-			ramp.position = Vector3(rpos.x, -0.05, rpos.z)
-			ramp.rotation.y = yaw
-			ramp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			rock_grp.add_child(ramp)
+			tlog.material_override = rmat
+			var rpos: Vector3 = pos + fwd * (end_sgn * 2.18)
+			tlog.position = Vector3(rpos.x, _pravek_bridge_deck_y - 0.045, rpos.z)
+			tlog.rotation = Vector3(PI * 0.5, atan2(side_v.x, side_v.z), 0.0)
+			tlog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rock_grp.add_child(tlog)
 		return
 	# Safe fallback if GLB is missing
 	var ford := Node3D.new()
@@ -2004,10 +2123,11 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 
 
 func _build_pravek_river_and_roads(pts: Array[Vector3]) -> void:
-	_pravek_bridge_pos = Vector3(-999.0, 0.0, -999.0)
 	if _pravek_pad_pts.is_empty():
 		for p in pts:
 			_pravek_pad_pts.append(Vector2(p.x, p.z))
+	if _pravek_bridge_pos.x < -500.0:
+		_compute_pravek_bridge_anchor(pts)
 	_build_river_band("pravek_ua", Color(0.08, 0.22, 0.26, 1.0), Color(0.18, 0.36, 0.34, 1.0))
 	_build_prehistoric_waterfall()
 	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.62, 0.48, 0.30), true)
