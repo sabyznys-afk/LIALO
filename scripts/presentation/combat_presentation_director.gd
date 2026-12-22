@@ -35,6 +35,7 @@ const EVENT_TYPE_PRIORITIES: Dictionary = {
 	"match_ended": PRIORITY_OUTCOME,
 	# Priority 4 — Hit / Parry / Interruption
 	"hit": PRIORITY_INTERRUPT,
+	"draw_penalty": PRIORITY_INTERRUPT,
 	"parry_windup": PRIORITY_INTERRUPT,
 	"parry_deflect": PRIORITY_INTERRUPT,
 	"execution_kill": PRIORITY_INTERRUPT,
@@ -44,6 +45,10 @@ const EVENT_TYPE_PRIORITIES: Dictionary = {
 	"interruption": PRIORITY_INTERRUPT,
 	# Priority 3 — Attack / Confirmed Combat Action
 	"card_play": PRIORITY_ATTACK,
+	"special_card": PRIORITY_ATTACK,
+	"king_action": PRIORITY_ATTACK,
+	"ignis_action": PRIORITY_ATTACK,
+	"change_suit": PRIORITY_ATTACK,
 	"combo_slam": PRIORITY_ATTACK,
 	"bankai_awakening": PRIORITY_ATTACK,
 	"item_cast": PRIORITY_ATTACK,
@@ -62,6 +67,7 @@ const EVENT_TYPE_PRIORITIES: Dictionary = {
 	"launch_stack": PRIORITY_ANTICIPATION,
 	"target_select": PRIORITY_ANTICIPATION,
 	"thinking": PRIORITY_ANTICIPATION,
+	"opponent_thinking": PRIORITY_ANTICIPATION,
 	"anticipation": PRIORITY_ANTICIPATION,
 	# Priority 1 — Idle Personality / Ambient Cue
 	"idle_personality": PRIORITY_IDLE,
@@ -73,6 +79,7 @@ const DEFAULT_CANCELLATION_GROUPS: Dictionary = {
 	"defeat": "terminal_outcome",
 	"match_ended": "terminal_outcome",
 	"hit": "combat_action",
+	"draw_penalty": "combat_action",
 	"parry_windup": "combat_action",
 	"parry_deflect": "combat_action",
 	"execution_kill": "combat_action",
@@ -81,6 +88,10 @@ const DEFAULT_CANCELLATION_GROUPS: Dictionary = {
 	"blood_draw": "combat_action",
 	"interruption": "combat_action",
 	"card_play": "combat_action",
+	"special_card": "combat_action",
+	"king_action": "combat_action",
+	"ignis_action": "combat_action",
+	"change_suit": "combat_status",
 	"combo_slam": "combat_action",
 	"bankai_awakening": "combat_action",
 	"item_cast": "combat_action",
@@ -98,6 +109,7 @@ const DEFAULT_CANCELLATION_GROUPS: Dictionary = {
 	"launch_stack": "hand_stage",
 	"target_select": "target_select",
 	"thinking": "combat_action",
+	"opponent_thinking": "combat_action",
 	"anticipation": "combat_action",
 	"idle_personality": "idle_layer",
 	"ambient_cue": "idle_layer",
@@ -107,6 +119,7 @@ signal presentation_event_accepted(evt: Dictionary)
 signal presentation_event_rejected(evt: Dictionary, reason: String)
 signal presentation_event_cancelled(event_id: String, reason: String)
 signal presentation_event_completed(event_id: String)
+signal ambient_cue_triggered(evt: Dictionary)
 
 var _scene_label: String = "combat"
 var _scene_generation: int = 1
@@ -406,10 +419,15 @@ func tick_characters(delta: float, t: float) -> void:
 func _route_to_characters(etype: String, evt: Dictionary) -> Dictionary:
 	var out := {}
 	if _characters.is_empty():
+		if etype == "ambient_cue":
+			ambient_cue_triggered.emit(evt)
 		return out
 	var actor := str(evt.get("actor_id", ""))
 	var target := str(evt.get("target_id", ""))
 	var result: Dictionary = evt.get("resolved_result", {})
+	var meta: Dictionary = evt.get("visual_metadata", {})
+	var rank := str(result.get("rank", "")).to_upper()
+	var count := int(result.get("count", 1))
 	match etype:
 		"victory", "defeat", "match_ended":
 			# actor_id is always the winning side; winner_ids widens it for teams.
@@ -417,16 +435,59 @@ func _route_to_characters(etype: String, evt: Dictionary) -> Dictionary:
 			for id in _characters:
 				var next := CharacterState.State.VICTORY if winners.has(id) else CharacterState.State.DEFEAT
 				_request_character(str(id), next, out)
-		"card_play", "combo_slam", "execution_kill", "bankai_awakening", "item_cast", "shed_overdrive", "ghost_act":
-			_request_character(actor, CharacterState.State.ATTACK, out)
+		"card_play", "special_card", "combo_slam", "king_action", "ignis_action", "execution_kill", "bankai_awakening", "item_cast", "shed_overdrive", "ghost_act":
+			var av := "normal"
+			if etype == "king_action" or rank == "K" or bool(result.get("is_king", false)):
+				av = "king"
+			elif etype == "ignis_action" or str(result.get("item", "")).to_upper() == "IGNIS":
+				av = "ignis"
+			elif etype == "combo_slam" or count >= 2:
+				av = "combo"
+			elif etype == "special_card":
+				av = "special"
+			elif rank == "H" or bool(result.get("is_queen", false)):
+				av = "queen"
+			elif rank == "7" or bool(result.get("is_seven", false)):
+				av = "seven"
+			_request_character_ctx(actor, CharacterState.State.ATTACK, out, -1.0, {"action_variant": av, "gaze": "discard_pile"})
+
 			var hit_ids: Array = result.get("hit_ids", [])
-			if etype == "execution_kill" or bool(result.get("target_hit", false)):
+			if etype == "execution_kill" or bool(result.get("target_hit", false)) or (etype == "ignis_action" and target != actor):
 				hit_ids = [target]
 			for id in hit_ids:
-				if str(id) != actor:
-					_request_character(str(id), CharacterState.State.HIT, out, _hit_hold(result))
+				var h_id := str(id)
+				if h_id != actor:
+					var h_ctx := {"gaze": "ignis_flask"} if etype == "ignis_action" else {}
+					_request_character_ctx(h_id, CharacterState.State.HIT, out, _hit_hold(result), h_ctx)
+			# Non-hit contextual reaction when another character (e.g., player) plays against this target
+			if target != "" and target != actor and not hit_ids.has(target):
+				if av == "king":
+					_request_character_ctx(target, CharacterState.State.REACT, out, 0.72, {"reaction_kind": "king_awe", "gaze": "discard_pile"})
+				elif av == "combo":
+					_request_character_ctx(target, CharacterState.State.REACT, out, 0.64, {"reaction_kind": "combo_shock", "gaze": "discard_pile"})
+				elif rank == "7" or av == "seven":
+					_request_character_ctx(target, CharacterState.State.REACT, out, 0.66, {"reaction_kind": "penalty_shock", "gaze": "discard_pile"})
+				elif rank == "H" or av == "queen":
+					_request_character_ctx(target, CharacterState.State.REACT, out, 0.62, {"reaction_kind": "suit_change", "gaze": "own_hand"})
+				else:
+					_request_character_ctx(target, CharacterState.State.REACT, out, 0.50, {"reaction_kind": "acknowledge", "gaze": "player_card"})
+		"change_suit":
+			if _characters.has(actor):
+				_request_character_ctx(actor, CharacterState.State.ATTACK, out, -1.0, {"action_variant": "queen", "gaze": "discard_pile"})
+			if target != "" and target != actor:
+				_request_character_ctx(target, CharacterState.State.REACT, out, 0.62, {"reaction_kind": "suit_change", "gaze": "own_hand"})
+		"card_draw":
+			var is_pen := bool(result.get("penalty", false))
+			if is_pen:
+				_request_character_ctx(actor, CharacterState.State.HIT, out, CharacterState.HIT_INTENSE_SEC if count >= 4 else CharacterState.HIT_SEC, {"gaze": "draw_deck", "gaze_hold": 0.9})
+			else:
+				_request_character_ctx(actor, CharacterState.State.DRAW, out, -1.0, {"gaze": "draw_deck", "gaze_hold": 0.55})
+		"draw_penalty":
+			var d_target := target if target != "" else actor
+			var is_big := (count >= 4) or bool(result.get("intense", false))
+			_request_character_ctx(d_target, CharacterState.State.HIT, out, CharacterState.HIT_INTENSE_SEC if is_big else CharacterState.HIT_SEC, {"gaze": "draw_deck", "gaze_hold": 0.9})
 		"hit", "blood_draw":
-			_request_character(target, CharacterState.State.HIT, out, _hit_hold(result))
+			_request_character_ctx(target, CharacterState.State.HIT, out, _hit_hold(result), {"gaze": "player"})
 		"parry_windup":
 			_request_character(actor, CharacterState.State.ATTACK, out)
 			_request_character(target, CharacterState.State.PARRY, out, float(result.get("hold_sec", -1.0)))
@@ -435,8 +496,19 @@ func _route_to_characters(etype: String, evt: Dictionary) -> Dictionary:
 			_request_character(target, CharacterState.State.HIT, out, CharacterState.HIT_INTENSE_SEC)
 		"chronos_save":
 			_request_character(target, CharacterState.State.PARRY, out)
-		"thinking":
-			_request_character(actor, CharacterState.State.THINKING, out)
+		"thinking", "opponent_thinking":
+			_request_character_ctx(actor, CharacterState.State.THINKING, out, -1.0, {"gaze": "own_hand", "gaze_hold": 0.7})
+		"idle_personality":
+			var gk := str(result.get("gesture", meta.get("gesture", "")))
+			_request_character_ctx(actor, CharacterState.State.GESTURE, out, CharacterState.GESTURE_SEC, {"gesture_kind": gk})
+		"ambient_cue":
+			ambient_cue_triggered.emit(evt)
+			var g_target := str(meta.get("gaze", ""))
+			if g_target != "":
+				var who := target if _characters.has(target) else actor
+				var pres: CharacterPresenter = _characters.get(who)
+				if pres != null:
+					pres.set_gaze_target(g_target, float(meta.get("gaze_hold", 0.9)))
 		"interruption":
 			var presenter: CharacterPresenter = _characters.get(target)
 			if presenter != null:
@@ -445,8 +517,12 @@ func _route_to_characters(etype: String, evt: Dictionary) -> Dictionary:
 
 
 func _request_character(actor_id: String, next_state: int, out: Dictionary, hold_sec: float = -1.0) -> void:
+	_request_character_ctx(actor_id, next_state, out, hold_sec, {})
+
+
+func _request_character_ctx(actor_id: String, next_state: int, out: Dictionary, hold_sec: float, ctx: Dictionary) -> void:
 	var presenter: CharacterPresenter = _characters.get(actor_id)
-	if presenter != null and presenter.request(next_state, hold_sec):
+	if presenter != null and presenter.request_with_context(next_state, hold_sec, ctx):
 		out[actor_id] = next_state
 
 

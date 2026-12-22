@@ -16,6 +16,7 @@ extends RefCounted
 const Toon := preload("res://scripts/toon_style.gd")
 const Fx := preload("res://scripts/fx_lib.gd")
 const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const PROTECTED_MIN := Vector3(-2.35, 0.0, -2.25)
 const PROTECTED_MAX := Vector3(2.35, 2.75, 3.15)
@@ -100,17 +101,18 @@ static func ensure_arena_shell(mount_parent: Node3D, arena_id: String, gfx_cfg: 
 	shell.add_child(dyn_root)
 	var lights: Array[OmniLight3D] = []
 	var particles: Array[GPUParticles3D] = []
+	var sway_nodes: Array[Dictionary] = []
 
 	var entry: Dictionary = ARENA_REGISTRY[arena_id]
 	var builder := str(entry.get("builder", ""))
 	var built_ok := false
 	match builder:
 		"prehistoric_camp":
-			built_ok = _build_prehistoric_camp(static_root, dyn_root, lights, particles)
+			built_ok = _build_prehistoric_camp(static_root, dyn_root, lights, particles, sway_nodes)
 		"egypt_temple":
-			built_ok = _build_egypt_temple(static_root, dyn_root, lights, particles)
+			built_ok = _build_egypt_temple(static_root, dyn_root, lights, particles, sway_nodes)
 		"rome_atrium":
-			built_ok = _build_rome_atrium(static_root, dyn_root, lights, particles)
+			built_ok = _build_rome_atrium(static_root, dyn_root, lights, particles, sway_nodes)
 
 	if not built_ok:
 		shell.free()
@@ -119,6 +121,7 @@ static func ensure_arena_shell(mount_parent: Node3D, arena_id: String, gfx_cfg: 
 	MeshBatchHelper.merge_static_meshes(static_root, false, "arena_" + arena_id)
 	shell.set_meta("arena_lights", lights)
 	shell.set_meta("arena_particles", particles)
+	shell.set_meta("arena_sway_nodes", sway_nodes)
 	shell.set_meta("base_light_energies", lights.map(func(l: OmniLight3D) -> float: return l.light_energy))
 	shell.set_meta("base_particle_amounts", particles.map(func(p: GPUParticles3D) -> int: return p.amount))
 	mount_parent.add_child(shell)
@@ -184,6 +187,45 @@ static func step_arena(shell: Node3D, elapsed: float) -> void:
 	if is_instance_valid(glow_pool) and glow_pool.material_override is StandardMaterial3D:
 		var gm := glow_pool.material_override as StandardMaterial3D
 		gm.albedo_color.a = 0.24 + 0.06 * sin(elapsed * 8.4) + 0.03 * cos(elapsed * 15.1)
+	if not UiMotion.is_reduced_motion():
+		var sway_v: Variant = shell.get_meta("arena_sway_nodes", []) if shell.has_meta("arena_sway_nodes") else []
+		if sway_v is Array:
+			for rec in (sway_v as Array):
+				var entry := rec as Dictionary
+				var nd := entry.get("node") as Node3D
+				if not is_instance_valid(nd):
+					continue
+				var base_r: Vector3 = entry.get("base_rot", Vector3.ZERO)
+				var amp := float(entry.get("amp_deg", 3.5))
+				var freq := float(entry.get("freq", 1.1))
+				var ph := float(entry.get("phase", 0.0))
+				var w := sin(elapsed * freq + ph) * 0.72 + sin(elapsed * freq * 1.9 + ph * 1.3) * 0.28
+				nd.rotation_degrees = Vector3(base_r.x + w * amp * 0.65, base_r.y, base_r.z + w * amp * 0.35)
+
+
+static func _make_sway_banner(dyn_root: Node3D, sway_nodes: Array[Dictionary], pivot_pos: Vector3, cloth_size: Vector3, cloth_mat: Material, trim_mat: Material, amp_deg: float, freq: float, phase: float) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pivot_pos
+	dyn_root.add_child(pivot)
+	var cloth := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = cloth_size
+	cloth.mesh = bm
+	cloth.position = Vector3(0.0, -cloth_size.y * 0.5, 0.0)
+	cloth.material_override = cloth_mat
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(cloth)
+	if trim_mat != null:
+		var trim := MeshInstance3D.new()
+		var tbm := BoxMesh.new()
+		tbm.size = Vector3(cloth_size.x + 0.02, 0.07, cloth_size.z + 0.015)
+		trim.mesh = tbm
+		trim.position = Vector3(0.0, -cloth_size.y + 0.035, 0.0)
+		trim.material_override = trim_mat
+		trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(trim)
+	sway_nodes.append({"node": pivot, "base_rot": pivot.rotation_degrees, "amp_deg": amp_deg, "freq": freq, "phase": phase})
+	return pivot
 
 
 static func _make_triplanar(tex_path: String, tint: Color, scale_val: float, roughness: float = 0.88, metallic: float = 0.02, normal_path: String = "", ao_path: String = "") -> StandardMaterial3D:
@@ -417,7 +459,7 @@ static func _add_bronze_brazier(static_root: Node3D, dyn_root: Node3D, pos: Vect
 # ============================================================================
 # 1. PREHISTORIC UKRAINE — Hide Tent & Mammoth-Bone Hearth Camp
 # ============================================================================
-static func _build_prehistoric_camp(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D]) -> bool:
+static func _build_prehistoric_camp(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
 	var earth_mat := _make_triplanar("res://assets/campaigns/pravek_ua/environment/ground/pravek_ua_forest_soil.png", Color(0.28, 0.22, 0.17), 0.35, 0.95)
 	var hide_dark := _make_triplanar("res://assets/table/wood.png", Color(0.32, 0.24, 0.17), 0.48, 0.94)
 	var hide_warm := _make_triplanar("res://assets/table/stone_floor.png", Color(0.42, 0.33, 0.24), 0.40, 0.92)
@@ -514,6 +556,11 @@ static func _build_prehistoric_camp(static_root: Node3D, dyn_root: Node3D, light
 	# Crisp fiery sparks/embers (no pale white dots!) + curling rising campfire smoke plume
 	particles.append(_make_particles(dyn_root, "PravekCampEmbers", fire_pos + Vector3(0.0, 0.48, 0.0), Vector3(0.36, 0.18, 0.36), Color(1.0, 0.44, 0.08, 0.92), 40, 0.88, 0.036))
 	particles.append(_make_smoke_particles(dyn_root, "PravekCampSmoke", fire_pos + Vector3(0.0, 0.96, 0.0), Vector3(0.28, 0.18, 0.28), 22))
+	# Gently swaying doorway hide strips & lashed rawhide ties (zero extra lights)
+	var drape_mat := Toon.pbr(Color(0.36, 0.25, 0.17), "", 0.92, 0.0)
+	var bone_trim := Toon.pbr(Color(0.76, 0.68, 0.54), "", 0.82, 0.0)
+	_make_sway_banner(dyn_root, sway_nodes, Vector3(-2.15, 3.25, -3.95), Vector3(0.46, 1.35, 0.035), drape_mat, bone_trim, 3.8, 1.05, 0.2)
+	_make_sway_banner(dyn_root, sway_nodes, Vector3(2.15, 3.25, -3.95), Vector3(0.46, 1.28, 0.035), drape_mat, bone_trim, 3.6, 0.95, 1.7)
 	return true
 
 
@@ -563,7 +610,7 @@ static func _make_smoke_particles(parent: Node3D, p_name: String, pos: Vector3, 
 # ============================================================================
 # 2. ANCIENT EGYPT — Limestone Pyramid / Temple Sanctum Chamber
 # ============================================================================
-static func _build_egypt_temple(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D]) -> bool:
+static func _build_egypt_temple(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
 	var limestone_mat := _make_triplanar("res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png", Color(0.56, 0.46, 0.34), 0.38, 0.92, 0.02, "res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png")
 	var floor_mat := _make_triplanar("res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png", Color(0.48, 0.40, 0.30), 0.36, 0.90, 0.02, "res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png")
 	var frieze_mat := _make_triplanar("res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png", Color(0.95, 0.88, 0.72), 0.55, 0.62, 0.22, "res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_normal.png")
@@ -630,13 +677,16 @@ static func _build_egypt_temple(static_root: Node3D, dyn_root: Node3D, lights: A
 	lights.append(_make_arena_light(dyn_root, Vector3(-2.65, 1.55, -3.20), Color(1.0, 0.68, 0.28), 1.65, 8.2))
 	lights.append(_make_arena_light(dyn_root, Vector3(2.65, 1.55, -3.20), Color(1.0, 0.68, 0.28), 1.65, 8.2))
 	particles.append(_make_particles(dyn_root, "EgyptTempleDust", Vector3(0.0, 2.2, -1.5), Vector3(3.4, 1.3, 2.4), Color(1.0, 0.85, 0.45, 0.42), 52, 0.08, 0.032))
+	# Gently billowing lapis-and-gold royal temple sanctuary linen banners
+	_make_sway_banner(dyn_root, sway_nodes, Vector3(-2.15, 3.68, -4.18), Vector3(0.56, 1.55, 0.035), lapis_mat, gold_mat, 3.2, 0.88, 0.6)
+	_make_sway_banner(dyn_root, sway_nodes, Vector3(2.15, 3.68, -4.18), Vector3(0.56, 1.55, 0.035), lapis_mat, gold_mat, 3.0, 0.82, 2.1)
 	return true
 
 
 # ============================================================================
 # 3. IMPERIAL ROME — Marble Praetorium / Command Atrium
 # ============================================================================
-static func _build_rome_atrium(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D]) -> bool:
+static func _build_rome_atrium(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
 	# Cool carved travertine-marble palette (clearly distinct from Egypt's warm yellow sandstone!)
 	var travertine_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.56, 0.54, 0.52), 0.32, 0.68, 0.05, "res://assets/textures/tavern/tavern_stone_normal.png")
 	var floor_mat := _make_triplanar("res://assets/campaigns/rim/environment/ground/rim_mediterranean_earth.png", Color(0.46, 0.36, 0.30), 0.42, 0.84, 0.02)
@@ -690,10 +740,10 @@ static func _build_rome_atrium(static_root: Node3D, dyn_root: Node3D, lights: Ar
 		var bz := -3.55
 		_add_cyl(static_root, Vector3(bx, 1.90, bz), 0.035, 0.045, 3.8, gold_mat, 8)
 		_add_cyl(static_root, Vector3(bx, 3.48, bz), 0.028, 0.028, 0.95, gold_mat, 8, Vector3(0, 0, 90))
-		_add_box(static_root, Vector3(bx, 2.75, bz + 0.02), Vector3(0.76, 1.38, 0.04), crimson_mat)
-		_add_box(static_root, Vector3(bx, 2.08, bz + 0.03), Vector3(0.78, 0.08, 0.05), gold_mat)
-		_add_cyl(static_root, Vector3(bx, 2.86, bz + 0.05), 0.20, 0.20, 0.04, gold_mat, 16, Vector3(90, 0, 0))
-		_add_cyl(static_root, Vector3(bx, 2.86, bz + 0.07), 0.13, 0.13, 0.04, crimson_mat, 16, Vector3(90, 0, 0))
+		# Hinged waving crimson-and-gold legionary vexillum banner cloth in dyn_root
+		var vx_pivot := _make_sway_banner(dyn_root, sway_nodes, Vector3(bx, 3.44, bz + 0.02), Vector3(0.76, 1.38, 0.04), crimson_mat, gold_mat, 3.2, 1.05, 0.5 + s_f * 0.9)
+		_add_cyl(vx_pivot, Vector3(0.0, -0.58, 0.03), 0.20, 0.20, 0.04, gold_mat, 16, Vector3(90, 0, 0))
+		_add_cyl(vx_pivot, Vector3(0.0, -0.58, 0.05), 0.13, 0.13, 0.04, crimson_mat, 16, Vector3(90, 0, 0))
 		# Decorative curved legionary scutum shield with gold border trim & standing pilum spear
 		var sh_pos := Vector3(s_f * 4.55, 0.86, -3.25)
 		_add_box(static_root, sh_pos, Vector3(0.08, 1.18, 0.70), crimson_mat, Vector3(0, s_f * 16.0, s_f * -8.0))

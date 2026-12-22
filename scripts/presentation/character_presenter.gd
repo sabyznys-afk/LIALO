@@ -15,6 +15,7 @@ extends RefCounted
 
 const State := preload("res://scripts/presentation/character_presentation_state.gd")
 const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
+const GazeAmbient := preload("res://scripts/presentation/character_gaze_ambient.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const CANON_META := &"_presentation_canonical"
@@ -39,12 +40,22 @@ var _arm_l: Node3D = null
 var _arm_r: Node3D = null
 var _eye_l: Node3D = null
 var _eye_r: Node3D = null
+var _brow_l: Node3D = null
+var _brow_r: Node3D = null
 var _canon_torso: Array = []
 var _canon_head: Array = []
 var _canon_arm_l: Array = []
 var _canon_arm_r: Array = []
 var _canon_eye_l: Array = []
 var _canon_eye_r: Array = []
+var _canon_brow_l: Array = []
+var _canon_brow_r: Array = []
+var _anim_player: AnimationPlayer = null
+var _skeleton: Skeleton3D = null
+var _anim_clip_map: Dictionary = {}
+var _anim_active_clip: String = ""
+var _gaze_ambient := GazeAmbient.new()
+var _traits: Dictionary = {}
 
 var _root: Node3D = null
 var _root_home_pos := Vector3.ZERO
@@ -88,9 +99,11 @@ func set_character(p_char_id: String) -> void:
 	_archetype = MotionProfiles.get_archetype(char_id)
 	_params = MotionProfiles.get_profile(char_id)
 	_phase = MotionProfiles.get_phase_offset(char_id)
+	_traits = MotionProfiles.get_archetype_traits(char_id)
+	_gaze_ambient.set_character(char_id, _archetype)
 
 
-## options: relative (bool), arm_weight (float)
+## options: relative (bool), arm_weight (float), brow_l (Node3D), brow_r (Node3D)
 func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_l: Node3D = null, eye_r: Node3D = null, options: Dictionary = {}) -> void:
 	_torso = torso
 	_head = head
@@ -98,12 +111,20 @@ func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_
 	_arm_r = arm_r
 	_eye_l = eye_l
 	_eye_r = eye_r
+	_brow_l = options.get("brow_l", null) as Node3D
+	_brow_r = options.get("brow_r", null) as Node3D
+	if _brow_l == null and is_instance_valid(head):
+		_brow_l = head.find_child("SculptedBrow_L", true, false) as Node3D
+	if _brow_r == null and is_instance_valid(head):
+		_brow_r = head.find_child("SculptedBrow_R", true, false) as Node3D
 	_canon_torso = _capture(torso)
 	_canon_head = _capture(head)
 	_canon_arm_l = _capture(arm_l)
 	_canon_arm_r = _capture(arm_r)
 	_canon_eye_l = _capture(eye_l)
 	_canon_eye_r = _capture(eye_r)
+	_canon_brow_l = _capture(_brow_l)
+	_canon_brow_r = _capture(_brow_r)
 	_is_25d = (is_instance_valid(torso) and torso.get_node_or_null("CharacterWoodcut25D") != null) \
 		or (is_instance_valid(arm_r) and arm_r.get_node_or_null("PropLayer25D") != null)
 	_holds_lantern = is_instance_valid(arm_r) and arm_r.has_meta("holds_lantern")
@@ -112,6 +133,54 @@ func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_
 	_arm_weight = float(options.get("arm_weight", 1.0))
 	MotionProfiles.evaluate_pose_into(_neutral, _archetype, _params, _phase, 0.0, _is_25d,
 		false, false, 0.0, 0.0, "", _holds_lantern, 0.0, true)
+
+
+## Optional skeletal AnimationPlayer binding (zero requirement — falls back gracefully to pivots).
+func bind_anim_player(anim_player: AnimationPlayer, skeleton: Skeleton3D = null) -> void:
+	_anim_player = anim_player
+	_skeleton = skeleton
+	_anim_clip_map.clear()
+	_anim_active_clip = ""
+	if is_instance_valid(_anim_player):
+		for an in _anim_player.get_animation_list():
+			var low := str(an).to_lower()
+			_anim_clip_map[low] = str(an)
+		_sync_skeletal_clip(true)
+
+
+func get_rig_mode() -> String:
+	if is_instance_valid(_anim_player) and not _anim_clip_map.is_empty():
+		return "skeletal"
+	if _is_25d:
+		return "25d"
+	if (not is_instance_valid(_head)) or (_head.get_child_count() == 0):
+		return "rigid_bust"
+	return "multipivot"
+
+
+func set_gaze_target(target: String, hold_sec: float = 0.0) -> void:
+	_gaze_ambient.set_gaze(target, hold_sec)
+
+
+func get_gaze_target() -> String:
+	return _gaze_ambient.get_gaze_target()
+
+
+func get_gaze_ambient() -> GazeAmbient:
+	return _gaze_ambient
+
+
+func step_ambient_scheduler(delta: float) -> String:
+	return _gaze_ambient.step_ambient(delta, fsm.state, UiMotion.is_reduced_motion())
+
+
+func trigger_ambient_gesture(gesture_kind: String = "") -> bool:
+	if UiMotion.is_reduced_motion():
+		return false
+	var gk := gesture_kind.strip_edges().to_lower()
+	if gk == "":
+		gk = _gaze_ambient.pick_next_gesture_now()
+	return request_with_context(State.State.GESTURE, State.GESTURE_SEC, {"gesture_kind": gk})
 
 
 ## idle_offset is the resting displacement from home that the live scene applies.
@@ -179,10 +248,22 @@ func get_pivot_owner() -> StringName:
 # --- State ------------------------------------------------------------------
 
 func request(next_state: int, hold_sec: float = -1.0) -> bool:
+	return request_with_context(next_state, hold_sec, {})
+
+
+func request_with_context(next_state: int, hold_sec: float = -1.0, context: Dictionary = {}) -> bool:
 	var hold := hold_sec
 	if UiMotion.is_reduced_motion() and next_state == State.State.HIT:
 		hold = State.HIT_REDUCED_SEC
-	var ok: bool = fsm.request(next_state, hold)
+	var ok: bool = fsm.request_with_context(next_state, hold, context)
+	if ok:
+		if context.has("gaze"):
+			_gaze_ambient.set_gaze(str(context["gaze"]), float(context.get("gaze_hold", 0.9)))
+		elif next_state == State.State.DRAW:
+			_gaze_ambient.set_gaze("draw_deck", 0.55)
+		elif next_state == State.State.ATTACK:
+			_gaze_ambient.set_gaze("discard_pile", 0.50)
+		_sync_skeletal_clip(false)
 	_notify_if_changed()
 	return ok
 
@@ -205,6 +286,8 @@ func reset() -> void:
 	_pivot_claim = &""
 	nervous = false
 	fsm.reset()
+	_gaze_ambient.reset_gaze()
+	_anim_active_clip = ""
 	restore_canonical()
 	_notify_if_changed()
 
@@ -225,6 +308,8 @@ func on_reduced_motion_changed(enabled: bool) -> void:
 ## Advances state time and writes the pose. `t` is the ambient animation clock.
 func tick(delta: float, t: float) -> void:
 	fsm.advance(delta)
+	_gaze_ambient.step_gaze(delta, fsm.state, fsm.progress_01(), UiMotion.is_reduced_motion())
+	_sync_skeletal_clip(false)
 	_notify_if_changed()
 	_last_t = t
 	_apply(delta, false)
@@ -256,6 +341,8 @@ func restore_canonical() -> void:
 	_restore(_arm_r, _canon_arm_r)
 	_restore(_eye_l, _canon_eye_l)
 	_restore(_eye_r, _canon_eye_r)
+	_restore(_brow_l, _canon_brow_l)
+	_restore(_brow_r, _canon_brow_r)
 	_write_root_home()
 	if is_instance_valid(_scale_node):
 		_scale_node.scale = _scale_home
@@ -297,14 +384,148 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 	var torso_sy: float = _pose["torso_scale_y"]
 	var rm := UiMotion.is_reduced_motion()
 	var s: int = fsm.state
+	var prog: float = fsm.progress_01()
+	var env := sin(prog * PI) if prog > 0.0 else 0.0
 	var play_t: float = fsm.attack_t()
 	var recoil_t: float = fsm.recoil_t()
+	var intensity := _gaze_ambient.intensity_mult
+	var g_yaw: float = _gaze_ambient.gaze_yaw
+	var g_pitch: float = _gaze_ambient.gaze_pitch
+	var sh_amp: float = float(_traits.get("shoulder_shift_amp", 1.0))
+	var chin_w: float = float(_traits.get("think_hand_to_chin", 0.6))
+	var k_amp: float = float(_traits.get("king_flourish_amp", 1.15))
+	var shock_amp: float = float(_traits.get("shock_recoil_amp", 0.9))
+	var brow_amp: float = float(_traits.get("brow_expressiveness", 1.0))
+
+	# Layered additive offsets for DRAW, ATTACK variants, REACT kinds, and ambient GESTUREs
+	var ly_head_rot := Vector3.ZERO
+	var ly_torso_pos := Vector3.ZERO
+	var ly_torso_rot := Vector3.ZERO
+	var ly_arm_l := Vector3.ZERO
+	var ly_arm_r := Vector3.ZERO
+	var ly_arm_r_pos := Vector3.ZERO
+	var brow_lift: float = 0.0 # + = raised/surprised, - = furrowed/stern
+	var brow_tilt: float = 0.0 # + = angry V inward, - = sad/worried
+
+	if not rm:
+		if s == State.State.THINKING:
+			ly_torso_pos.z += 0.045 * sh_amp
+			ly_torso_rot.x += 3.6
+			ly_head_rot += Vector3(4.2, g_yaw * 0.5, sin(_last_t * 0.62 + _phase) * 2.8)
+			ly_arm_l += Vector3(-16.0 * chin_w, 12.0 * chin_w, -6.0 * chin_w)
+			brow_lift = -0.30 * brow_amp
+			brow_tilt = 0.35 * brow_amp
+		elif s == State.State.DRAW:
+			# Reach left-forward toward draw deck (0..0.46), pull to chest (0.46..0.78), inspect card (0.78..1.0)
+			var reach := sin(clampf(prog / 0.72, 0.0, 1.0) * PI)
+			var inspect := sin(clampf((prog - 0.68) / 0.32, 0.0, 1.0) * PI)
+			ly_torso_rot += Vector3(reach * 6.5, reach * -12.0 + inspect * 3.0, reach * -3.5)
+			ly_torso_pos += Vector3(-reach * 0.04, 0.0, reach * 0.09)
+			ly_head_rot += Vector3(reach * 4.0 + inspect * 7.5, -reach * 14.0, inspect * 3.0)
+			ly_arm_r += Vector3(-reach * 34.0, reach * -18.0, reach * 10.0)
+			ly_arm_r_pos += Vector3(-reach * 0.14, reach * 0.06, reach * 0.22)
+		elif s == State.State.ATTACK:
+			var av := fsm.action_variant
+			if av == "king":
+				var wind := sin(clampf(prog / 0.42, 0.0, 1.0) * PI)
+				var slam := sin(clampf((prog - 0.30) / 0.55, 0.0, 1.0) * PI)
+				ly_torso_pos += Vector3(0.0, wind * 0.035, -wind * 0.04 + slam * 0.14)
+				ly_torso_rot += Vector3(-wind * 7.0 + slam * 11.5 * k_amp, slam * 8.5, 0.0)
+				ly_head_rot += Vector3(-wind * 6.5 + slam * 7.0, 0.0, 0.0)
+				ly_arm_r += Vector3(-wind * 42.0 + slam * 26.0, 0.0, wind * 14.0)
+				ly_arm_r_pos += Vector3(0.0, wind * 0.12 - slam * 0.04, slam * 0.24)
+				brow_tilt = 0.75 * brow_amp
+				brow_lift = -0.25 * brow_amp
+			elif av == "combo":
+				var pulse2 := absf(sin(prog * TAU))
+				ly_torso_pos.z += pulse2 * 0.10
+				ly_torso_rot += Vector3(pulse2 * 8.5, sin(prog * TAU) * 7.0, 0.0)
+				ly_arm_l += Vector3(-pulse2 * 22.0, 0.0, 0.0)
+				ly_arm_r += Vector3(-pulse2 * 26.0, 0.0, 0.0)
+				brow_tilt = 0.65 * brow_amp
+			elif av == "ignis":
+				ly_torso_pos += Vector3(0.0, env * 0.03, env * 0.11)
+				ly_torso_rot += Vector3(env * 9.0, -env * 10.0, env * 4.0)
+				ly_arm_r += Vector3(-env * 46.0, -env * 12.0, env * 12.0)
+				brow_tilt = 0.85 * brow_amp
+			else:
+				ly_torso_pos.z += env * 0.06
+				ly_torso_rot.x += env * 5.0
+				ly_arm_r += Vector3(-env * 16.0, 0.0, 0.0)
+		elif s == State.State.REACT:
+			match fsm.reaction_kind:
+				"suit_change":
+					ly_head_rot += Vector3(env * 5.5, env * -6.0, env * 5.5)
+					ly_arm_l += Vector3(-env * 10.0, 0.0, 0.0)
+					brow_lift = 0.65 * env * brow_amp
+				"penalty_shock":
+					ly_torso_pos.z -= env * 0.075 * shock_amp
+					ly_torso_rot += Vector3(-env * 8.5 * shock_amp, 0.0, sin(prog * TAU * 1.5) * 3.8 * env)
+					ly_head_rot += Vector3(-env * 10.5 * shock_amp, 0.0, -env * 5.0)
+					ly_arm_l += Vector3(-env * 18.0, 0.0, -env * 8.0)
+					ly_arm_r += Vector3(-env * 18.0, 0.0, env * 8.0)
+					brow_lift = 0.90 * env * brow_amp
+					brow_tilt = -0.35 * env * brow_amp
+				"king_awe":
+					ly_torso_pos.z -= env * 0.065 * shock_amp
+					ly_torso_rot.x -= env * 7.5 * shock_amp
+					ly_head_rot += Vector3(-env * 9.0, 0.0, env * 3.5)
+					brow_lift = 1.0 * env * brow_amp
+				"combo_shock":
+					ly_torso_pos.z -= env * 0.08 * shock_amp
+					ly_torso_rot += Vector3(-env * 9.0 * shock_amp, 0.0, sin(prog * TAU * 2.0) * 3.5 * env)
+					brow_lift = 0.70 * env * brow_amp
+					brow_tilt = 0.45 * env * brow_amp
+				"ignis_burn":
+					ly_torso_pos.z -= env * 0.11 * shock_amp
+					ly_torso_rot += Vector3(-env * 12.0 * shock_amp, sin(prog * TAU * 2.5) * 6.0 * env, 0.0)
+					brow_tilt = 0.90 * env * brow_amp
+				_: # acknowledge
+					ly_head_rot += Vector3(env * 7.0, 0.0, env * 2.0)
+					brow_lift = 0.20 * env * brow_amp
+		elif s == State.State.GESTURE:
+			match fsm.gesture_kind:
+				"inspect_hand":
+					ly_head_rot += Vector3(env * 9.5, sin(prog * PI * 2.0) * 5.0, env * 3.5)
+					ly_torso_rot.x += env * 2.5
+					brow_lift = -0.18 * env * brow_amp
+				"inspect_table":
+					ly_head_rot += Vector3(env * 7.0, sin(prog * TAU) * 10.5, 0.0)
+					ly_torso_rot.y += sin(prog * TAU) * 3.5
+				"weight_shift":
+					var ws := sin(prog * PI) * (1.0 if fmod(_phase, 2.0) < 1.0 else -1.0)
+					ly_torso_pos.x += ws * 0.048 * sh_amp
+					ly_torso_rot.z += ws * 4.2 * sh_amp
+				"adjust_prop":
+					ly_arm_r += Vector3(-env * 14.0, env * 6.0, env * 9.0)
+					ly_head_rot += Vector3(env * 3.0, -env * 4.0, env * 2.5)
+				"chin_think":
+					ly_arm_l += Vector3(-env * 24.0 * chin_w, env * 14.0 * chin_w, -env * 6.0)
+					ly_head_rot += Vector3(env * 6.5, env * 4.0, -env * 4.5)
+					brow_lift = -0.28 * env * brow_amp
+					brow_tilt = 0.30 * env * brow_amp
+				"knuckle_roll":
+					ly_arm_l += Vector3(-env * 12.0, 0.0, sin(prog * TAU * 2.0) * 6.0 * env)
+					ly_arm_r += Vector3(-env * 12.0, 0.0, -sin(prog * TAU * 2.0) * 6.0 * env)
+					ly_torso_rot.x += env * 3.5
+					brow_tilt = 0.35 * env * brow_amp
+				_: # glance_player
+					ly_head_rot += Vector3(-env * 2.5, sin(prog * PI) * 4.0, env * 2.8)
+					brow_lift = 0.25 * env * brow_amp
+		elif s == State.State.HIT:
+			brow_tilt = -0.45 * brow_amp
+			brow_lift = 0.65 * brow_amp
+		elif s == State.State.VICTORY:
+			brow_lift = 0.45 * brow_amp
+		elif s == State.State.DEFEAT:
+			brow_tilt = -0.65 * brow_amp
+			brow_lift = -0.25 * brow_amp
+
 	if is_instance_valid(_torso) and not _canon_torso.is_empty():
 		var sc: Vector3 = _canon_torso[2]
 		if rigid_bust and not rm:
-			# Amplify subtle chest breathing & whole-bust posture/glance life on single-mesh GLB busts
-			var breath_delta := (torso_sy - 1.0) * 1.95
-			_torso.scale = Vector3(sc.x * (1.0 - breath_delta * 0.18), sc.y * (1.0 + breath_delta), sc.z * (1.0 + breath_delta * 0.18))
+			var breath_delta := (torso_sy - 1.0) * 2.05 * intensity
+			_torso.scale = Vector3(sc.x * (1.0 - breath_delta * 0.16), sc.y * (1.0 + breath_delta), sc.z * (1.0 + breath_delta * 0.16))
 		else:
 			_torso.scale = Vector3(sc.x, sc.y * torso_sy, sc.z)
 		if _relative or rigid_bust:
@@ -313,34 +534,36 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 			var lean: float = _pose["root_lean_z_off"]
 			var pitch: float = _pose["root_pitch_off"]
 			var sway: float = _pose["root_sway_z"]
-			var extra_pos := Vector3(0.0, 0.0, lean * 0.5)
-			var extra_rot := Vector3(pitch, 0.0, sway)
+			var extra_pos := Vector3(0.0, 0.0, lean * 0.5) + ly_torso_pos
+			var extra_rot := Vector3(pitch, 0.0, sway) + ly_torso_rot
 			if rigid_bust and not rm:
 				var h_rot: Vector3 = _pose["head_rot_deg"]
-				var idle_yaw := clampf(h_rot.y * 0.55 + sin(_last_t * 0.37 + _phase) * 4.8 + cos(_last_t * 0.19 + _phase * 1.3) * 2.4, -14.0, 14.0)
-				var idle_pitch := clampf(h_rot.x * 0.42 + sin(_last_t * 0.51 + _phase) * 2.1, -8.0, 12.0)
-				var wt_x := sin(_last_t * 0.43 + _phase) * 0.022 + sin(_last_t * 0.71 + _phase * 0.7) * 0.011
-				var rise_y := (torso_sy - 1.0) * 0.42
+				var idle_yaw := clampf((h_rot.y * 0.50 + g_yaw * 0.68) * intensity + sin(_last_t * 0.37 + _phase) * 3.8 + cos(_last_t * 0.19 + _phase * 1.3) * 1.9, -18.0, 18.0)
+				var idle_pitch := clampf((h_rot.x * 0.38 + g_pitch * 0.55) * intensity + sin(_last_t * 0.51 + _phase) * 1.8, -10.0, 14.0)
+				var wt_x := (sin(_last_t * 0.43 + _phase) * 0.022 + sin(_last_t * 0.71 + _phase * 0.7) * 0.011) * sh_amp
+				var rise_y := (torso_sy - 1.0) * 0.46
 				extra_pos += Vector3(wt_x, rise_y, 0.0)
-				extra_rot += Vector3(idle_pitch, idle_yaw, sin(_last_t * 0.33 + _phase) * 2.0)
-				if s == State.State.THINKING:
-					extra_pos.z += 0.045
-					extra_rot.x += 4.5
-				elif s == State.State.ATTACK:
+				extra_rot += Vector3(idle_pitch, idle_yaw, sin(_last_t * 0.33 + _phase) * 1.9 * sh_amp)
+				extra_rot += ly_head_rot * 0.55
+				if s == State.State.ATTACK and fsm.action_variant == "normal":
 					var atk_lunge := sin(clampf(play_t * 2.2, 0.0, 1.0) * PI)
 					extra_pos.z += atk_lunge * 0.12
 					extra_rot.x += atk_lunge * 9.5
-					extra_rot.y += atk_lunge * 8.0
+					extra_rot.y += atk_lunge * 7.5
 				elif s == State.State.HIT:
-					var rec_w := clampf(recoil_t * 2.1, 0.0, 1.0)
-					extra_pos.z -= rec_w * 0.10
-					extra_rot.x -= rec_w * 8.5
-					extra_rot.z += sin(_last_t * 28.0) * rec_w * 4.5
+					var rec_w := clampf(recoil_t * 2.1, 0.0, 1.0) * shock_amp
+					extra_pos.z -= rec_w * 0.11
+					extra_rot.x -= rec_w * 9.0
+					extra_rot.z += sin(_last_t * 28.0) * rec_w * 4.8
 			_torso.position = _torso.position.lerp(pos + extra_pos, k_head)
 			_torso.rotation_degrees = _torso.rotation_degrees.lerp(rot + extra_rot, k_head)
 
 	if is_instance_valid(_head) and not _canon_head.is_empty():
 		var head_rot: Vector3 = _pose["head_rot_deg"]
+		if not rm and not _is_25d:
+			head_rot += Vector3(g_pitch * 0.55, g_yaw * 0.85, 0.0) * intensity + ly_head_rot
+		elif not rm and _is_25d:
+			head_rot.z = clampf(head_rot.z + ly_head_rot.z * 0.5, -9.0, 9.0)
 		if _relative:
 			head_rot = (_canon_head[1] as Vector3) + head_rot - (_neutral["head_rot_deg"] as Vector3)
 		_head.rotation_degrees = _head.rotation_degrees.lerp(head_rot, k_head)
@@ -350,6 +573,8 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 		var rot_l: Vector3 = _pose["arm_l_rot_deg"]
 		if _ghost_hand:
 			rot_l.x -= 6.0
+		if not rm and not _is_25d:
+			rot_l += ly_arm_l * intensity
 		if _relative:
 			rot_l = (_canon_arm_l[1] as Vector3) + (rot_l - (_neutral["arm_l_rot_deg"] as Vector3)) * _arm_weight
 		_arm_l.rotation_degrees = _arm_l.rotation_degrees.lerp(rot_l, k_head)
@@ -357,6 +582,9 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 	if is_instance_valid(_arm_r) and not _canon_arm_r.is_empty():
 		var rot_r: Vector3 = _pose["arm_r_rot_deg"]
 		var off_r: Vector3 = _pose["arm_r_pos_off"]
+		if not rm and not _is_25d:
+			rot_r += ly_arm_r * intensity
+			off_r += ly_arm_r_pos * intensity
 		if _relative:
 			rot_r = (_canon_arm_r[1] as Vector3) + (rot_r - (_neutral["arm_r_rot_deg"] as Vector3)) * _arm_weight
 			off_r *= _arm_weight
@@ -364,10 +592,69 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 		_arm_r.position = _arm_r.position.lerp((_canon_arm_r[0] as Vector3) + off_r, k_prop)
 
 	var eye_sy: float = _pose["eye_scale_y"]
+	var eye_off: Vector2 = _gaze_ambient.eye_offset
 	if is_instance_valid(_eye_l) and not _canon_eye_l.is_empty():
 		_eye_l.scale.y = (_canon_eye_l[2] as Vector3).y * eye_sy
+		if not rm and not _is_25d:
+			var ep_l: Vector3 = _canon_eye_l[0]
+			_eye_l.position = _eye_l.position.lerp(ep_l + Vector3(eye_off.x * 0.008, eye_off.y * 0.005, 0.0), k_head)
 	if is_instance_valid(_eye_r) and not _canon_eye_r.is_empty():
 		_eye_r.scale.y = (_canon_eye_r[2] as Vector3).y * eye_sy
+		if not rm and not _is_25d:
+			var ep_r: Vector3 = _canon_eye_r[0]
+			_eye_r.position = _eye_r.position.lerp(ep_r + Vector3(eye_off.x * 0.008, eye_off.y * 0.005, 0.0), k_head)
+
+	# Expressive sculpted brows on multi-part GLB rigs (zero crash when absent)
+	if is_instance_valid(_brow_l) and not _canon_brow_l.is_empty():
+		var bp_l: Vector3 = _canon_brow_l[0]
+		var br_l: Vector3 = _canon_brow_l[1]
+		_brow_l.position = _brow_l.position.lerp(bp_l + Vector3(0.0, brow_lift * 0.012, 0.0), k_head)
+		_brow_l.rotation_degrees = _brow_l.rotation_degrees.lerp(br_l + Vector3(0.0, 0.0, -brow_tilt * 10.0), k_head)
+	if is_instance_valid(_brow_r) and not _canon_brow_r.is_empty():
+		var bp_r: Vector3 = _canon_brow_r[0]
+		var br_r: Vector3 = _canon_brow_r[1]
+		_brow_r.position = _brow_r.position.lerp(bp_r + Vector3(0.0, brow_lift * 0.012, 0.0), k_head)
+		_brow_r.rotation_degrees = _brow_r.rotation_degrees.lerp(br_r + Vector3(0.0, 0.0, brow_tilt * 10.0), k_head)
+
+
+func _resolve_skeletal_clip(logical_name: String) -> String:
+	var key := logical_name.to_lower()
+	if _anim_clip_map.has(key):
+		return str(_anim_clip_map[key])
+	for k in _anim_clip_map.keys():
+		if key in str(k):
+			return str(_anim_clip_map[k])
+	return ""
+
+
+func _sync_skeletal_clip(snap: bool) -> void:
+	if not is_instance_valid(_anim_player) or _anim_clip_map.is_empty():
+		return
+	var desired := "idle"
+	match fsm.state:
+		State.State.THINKING: desired = "thinking"
+		State.State.DRAW: desired = "draw"
+		State.State.ATTACK: desired = "attack_dramatic"
+		State.State.HIT, State.State.PARRY: desired = "hit_reaction"
+		State.State.REACT: desired = "hit_reaction" if fsm.reaction_kind in ["penalty_shock", "ignis_burn", "combo_shock"] else "thinking"
+		State.State.VICTORY: desired = "victory"
+		State.State.DEFEAT: desired = "defeat"
+		_: desired = "idle"
+	var clip := _resolve_skeletal_clip(desired)
+	if clip == "":
+		clip = _resolve_skeletal_clip("attack") if desired == "attack_dramatic" else _resolve_skeletal_clip("idle")
+	if clip == "" or (clip == _anim_active_clip and not snap and _anim_player.is_playing()):
+		return
+	_anim_active_clip = clip
+	var rm := UiMotion.is_reduced_motion()
+	_anim_player.play(clip, 0.0 if (snap or rm) else 0.20)
+	if rm:
+		var anim := _anim_player.get_animation(clip)
+		if anim:
+			_anim_player.seek(0.0 if desired == "idle" else minf(anim.length * 0.45, 0.60), true)
+			_anim_player.speed_scale = 0.0
+	else:
+		_anim_player.speed_scale = 1.0
 
 
 func _apply_root(delta: float, instant: bool) -> void:

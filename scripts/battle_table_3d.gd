@@ -57,6 +57,7 @@ const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const CombatPresentationDirector := preload("res://scripts/presentation/combat_presentation_director.gd")
 const CharacterPresenter := preload("res://scripts/presentation/character_presenter.gd")
 const CharacterState := preload("res://scripts/presentation/character_presentation_state.gd")
+const OpponentCardChoreographer := preload("res://scripts/presentation/opponent_card_choreographer.gd")
 ## Rival seat placement; the live scene rests it 2 cm further back (idle offset).
 const OPP_ROOT_HOME := Vector3(0.0, 0.86, -1.50)
 const OPP_ROOT_IDLE_OFFSET := Vector3(0.0, 0.0, -0.02)
@@ -417,6 +418,7 @@ var _ai_turn_watchdog_t: float = 0.0
 var _score_bg_anim_time: float = 0.0
 var _battle_session_token: int = 0
 var _presentation_director: CombatPresentationDirector = null
+var _opp_choreo := OpponentCardChoreographer.new()
 var _active_popup_lbl: Control = null
 var _last_peek_state: bool = false
 
@@ -2658,7 +2660,21 @@ func _bind_opponent_presenter() -> void:
 	var dir := _ensure_presentation_director()
 	_opp_actor_id = _sp_opp_actor_id()
 	var presenter := CharacterPresenter.new(_opp_actor_id, _opp_char_id)
-	presenter.bind_pivots(opp_torso_node, opp_head_node, opp_arm_left_node, opp_arm_right_node, boss_eye_left, boss_eye_right)
+	var opts := {}
+	if is_instance_valid(opp_head_node):
+		var bl := opp_head_node.find_child("SculptedBrow_L", true, false) as Node3D
+		var br := opp_head_node.find_child("SculptedBrow_R", true, false) as Node3D
+		if bl != null: opts["brow_l"] = bl
+		if br != null: opts["brow_r"] = br
+	presenter.bind_pivots(opp_torso_node, opp_head_node, opp_arm_left_node, opp_arm_right_node, boss_eye_left, boss_eye_right, opts)
+	# Optional skeletal AnimationPlayer binding (works automatically on any rigged GLB in Demo & Desktop!)
+	if is_instance_valid(_opp_renaissance_bridge) and _opp_renaissance_bridge.get("anim_player") != null:
+		presenter.bind_anim_player(_opp_renaissance_bridge.get("anim_player") as AnimationPlayer, _opp_renaissance_bridge.get("skeleton") as Skeleton3D)
+	elif is_instance_valid(opp_silhouette_root):
+		var found_ap := opp_silhouette_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if is_instance_valid(found_ap):
+			var found_sk := opp_silhouette_root.find_child("Skeleton3D", true, false) as Skeleton3D
+			presenter.bind_anim_player(found_ap, found_sk)
 	presenter.bind_root(opp_silhouette_root, OPP_ROOT_IDLE_OFFSET)
 	presenter.set_root_home(OPP_ROOT_HOME, Vector3.ZERO, opp_silhouette_root.scale)
 	presenter.on_state_changed = Callable(self, "_on_opp_state_changed")
@@ -2687,6 +2703,11 @@ func _step_opponent_presentation(delta: float, t: float, is_nervous: bool) -> vo
 		presenter.release_pivots(&"cinematic")
 	presenter.nervous = is_nervous
 	_presentation_director.set_character_conditions(_opp_actor_id, (not is_player_turn) and not intro_animating)
+	# Drive restrained ambient personality gestures only when opponent is calmly watching the player.
+	if is_player_turn and not busy_animating and not intro_animating and not peddler_open and not shop_gate_open and not cine:
+		var amb_g := presenter.step_ambient_scheduler(delta)
+		if amb_g != "":
+			_submit_sp_presentation_event("idle_personality", _opp_actor_id, _opp_actor_id, {"gesture": amb_g}, {"source": "ambient_scheduler"}, "idle_layer")
 	_presentation_director.tick_characters(delta, t)
 	if not cine:
 		var sway_mult := presenter.get_shader_sway_mult()
@@ -2728,6 +2749,7 @@ func _stop_opp_finisher_tween() -> void:
 ## Leaving the battle: stop owned effects and return every character to its authored pose.
 func _release_battle_presentation() -> void:
 	opp_shake_time = 0.0
+	_opp_choreo.cancel()
 	if _cutscene_cam_tween != null and _cutscene_cam_tween.is_valid():
 		_cutscene_cam_tween.kill()
 	if _finisher_sword_tween != null and _finisher_sword_tween.is_valid():
@@ -15398,7 +15420,7 @@ func _process(delta: float) -> void:
 	if not opp_card_nodes.is_empty():
 		o_left_x = clampf(opp_card_nodes[0].position.x - 0.072, -0.32, -0.11)
 		o_right_x = clampf(opp_card_nodes[opp_card_nodes.size() - 1].position.x + 0.072, 0.11, 0.32)
-	if is_instance_valid(opp_glove_left_mesh) and is_instance_valid(opp_glove_right_mesh):
+	if is_instance_valid(opp_glove_left_mesh) and is_instance_valid(opp_glove_right_mesh) and not _opp_choreo.is_active:
 		var o_has_cards := (not opp_card_nodes.is_empty()) and (not _opp_rig_has_own_hands)
 		opp_glove_left_mesh.visible = o_has_cards
 		opp_glove_right_mesh.visible = o_has_cards
@@ -16151,7 +16173,7 @@ func _launch_staged_stack() -> void:
 		return
 	var idxs := staged_card_indices.duplicate()
 	idxs.sort()
-	_submit_sp_presentation_event("launch_stack", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"count": idxs.size()}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
+	_submit_sp_presentation_event("launch_stack", "player", _sp_opp_actor_id(), {"count": idxs.size()}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
 	var needs_suit_pick := false
 	var echo_c := _get_last_echo_card()
 	for si in idxs:
@@ -17602,7 +17624,12 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	sorted_asc.sort()
 	var cnt := sorted_asc.size()
 	var is_combo_slam := (cnt >= 2)
-	_submit_sp_presentation_event("combo_slam" if is_combo_slam else "card_play", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"count": cnt, "chosen_suit": chosen_suit}, {"reduced_motion": UiMotion.is_reduced_motion()}, "combat_action")
+	var lead_p_card: Dictionary = player_hand[sorted_asc[0]] if (not sorted_asc.is_empty() and sorted_asc[0] < player_hand.size()) else {}
+	var lead_p_rank := str(lead_p_card.get("rank", "")).to_upper()
+	var p_evt_type := "king_action" if lead_p_rank == "K" else ("combo_slam" if is_combo_slam else ("special_card" if lead_p_rank in ["7", "E", "H"] else "card_play"))
+	_submit_sp_presentation_event(p_evt_type, "player", _sp_opp_actor_id(), {"count": cnt, "chosen_suit": chosen_suit, "rank": lead_p_rank, "suit": str(lead_p_card.get("suit", "")), "is_king": (lead_p_rank == "K"), "is_queen": (lead_p_rank == "H"), "is_seven": (lead_p_rank == "7")}, {"reduced_motion": UiMotion.is_reduced_motion()}, "combat_action")
+	if lead_p_rank == "H" and chosen_suit != "":
+		_submit_sp_presentation_event("change_suit", "player", _sp_opp_actor_id(), {"chosen_suit": chosen_suit, "rank": "H"}, {"reduced_motion": UiMotion.is_reduced_motion()}, "combat_status")
 	var chosen_cards: Array[Dictionary] = []
 	var flying_nodes: Array[Node3D] = []
 	for idx in sorted_asc:
@@ -18155,7 +18182,7 @@ func _execute_balatro_stagger_timeline(
 	var slam_title := ("%s (%d×)" % [slam_name.to_upper(), cnt]) if cnt > 1 else ("%s" % slam_name.to_upper() if force_lightning else slam_name.to_upper())
 	var card_val := int(score_res.get("card_value", score_res.get("base_chips", 0)))
 	var total_pts := int(score_res.get("final_score", card_val * cnt))
-	_submit_sp_presentation_event("combo_slam" if cnt >= 2 else "card_play", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"count": cnt, "final_score": total_pts, "slam_name": slam_name}, {"stage": "score_stagger", "reduced_motion": UiMotion.is_reduced_motion()}, "combat_score")
+	_submit_sp_presentation_event("combo_slam" if cnt >= 2 else "card_play", "player", _sp_opp_actor_id(), {"count": cnt, "final_score": total_pts, "slam_name": slam_name}, {"stage": "score_stagger", "reduced_motion": UiMotion.is_reduced_motion()}, "combat_score")
 	var musical_step := 0
 
 	var steps: Array = score_res.get("steps", [])
@@ -18961,7 +18988,7 @@ func _activate_magic_puf_3d() -> void:
 			return
 		dramatic_lighting_tint = Color(1.0, 0.40, 0.12)
 		dramatic_lighting_dim = 0.48
-		var phial_res := _submit_sp_presentation_event("hit", "player", _sp_opp_actor_id(), {"intense": true, "item": "IGNIS"}, {"source": "ignis_phial"}, "combat_action")
+		var phial_res := _submit_sp_presentation_event("ignis_action", "player", _sp_opp_actor_id(), {"intense": true, "item": "IGNIS"}, {"source": "ignis_phial"}, "combat_action")
 		if bool(phial_res.get("accepted", false)) and not UiMotion.is_reduced_motion():
 			opp_shake_time = 2.10
 		cam_kick_shake = 1.15
@@ -19120,6 +19147,7 @@ func _rival_think_duration() -> float:
 	return clampf(paced, 0.55, 0.98)
 
 func _play_rival_thinking_cue(think_sec: float) -> void:
+	_submit_sp_presentation_event("opponent_thinking", _sp_opp_actor_id(), "player", {}, {"think_sec": think_sec}, "combat_action")
 	if is_instance_valid(table_status_label3d):
 		table_status_label3d.text = LialoI18n.tr_key_lang(opts_language, "ui.battle.rival_thinking", {}, "Rival is thinking...")
 	if UiMotion.is_reduced_motion() or opp_card_nodes.is_empty():
@@ -19180,7 +19208,7 @@ func _run_ai_item_review_stage(my_ai_seq: int) -> void:
 	var want_item := opp_item_charges > 0 and (ai_hp <= 5 or (match_turn_count % 3 == 1 and ai_score < target_score))
 	if want_item and is_instance_valid(opp_phial_node):
 		opp_item_charges -= 1
-		_submit_sp_presentation_event("item_cast", _sp_opp_actor_id(), "player", {"item": "IGNIS"}, {}, "combat_action")
+		_submit_sp_presentation_event("ignis_action", _sp_opp_actor_id(), "player", {"item": "IGNIS"}, {}, "combat_action")
 		var op_tag := opp_phial_node.get_node_or_null("OppPhialTag") as Label3D
 		if op_tag:
 			op_tag.text = "IGNIS (%d×)" % opp_item_charges
@@ -19258,7 +19286,16 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			ai_hand.append(dc)
 			stun_drawn.append(dc)
 		table_status_label3d.text = (_tr("Stunned hands fumble and draw %d card(s)!", "Omráčený soupeř líže %d karet!") % cnt)
-		_animate_magical_card_draw_3d(stun_drawn, false, func():
+		_submit_sp_presentation_event("card_draw", _sp_opp_actor_id(), _sp_opp_actor_id(), {"count": cnt, "penalty": true}, {"source": "stun_draw"}, "combat_draw")
+		_opp_choreo.play_opponent_draw({
+			"table": self, "drawn_cards": stun_drawn, "hand_mesh": opp_glove_right_mesh,
+			"hands_anchor": opp_hands_anchor, "deck_root": draw_deck_root,
+			"presenter": _opp_presenter(), "is_penalty": true,
+			"reduced_motion": UiMotion.is_reduced_motion(), "rig_has_own_hands": _opp_rig_has_own_hands,
+			"pace_fn": Callable(self, "_pace"), "build_card_fn": Callable(self, "_build_3d_card_node"),
+			"sfx_fn": func(nm: String, pt: float) -> void: emit_signal("play_sfx_pitched_requested", nm, pt),
+			"draw_col": Color(0.96, 0.42, 0.34),
+		}, func():
 			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 				return
 			_rebuild_all_3d_hands()
@@ -19304,58 +19341,23 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		_analytics.record_ai_turn(_ai_turn_think_ms, plan_indices, is_ai_combo, 0, ai_fx_tags)
 		var s_obj := _get_suit_obj(c["suit"])
 		var s_col: Color = s_obj["col"]
-		var thrown := _build_3d_card_node(c, true, Color(0.9, 0.7, 0.25))
-		_apply_on_table_card_readability(thrown, 1.0)
-		add_child(thrown)
 		var is_king_play := (str(c.get("rank", "")) == "K")
-		var opp_start := opp_hands_anchor.global_position
-		thrown.global_position = opp_start
 		var target_pos := discard_pile_root.global_position + Vector3(0, discard_pile.size() * 0.0055, 0)
-		var ai_start_rot := Vector3(12.0, 180.0, 0.0)
-		var ai_end_rot := Vector3(-90.0, randf_range(-16.0, 16.0), 0.0)
-		var trail := Fx.attach_magical_card_trail(thrown, Color(1.0, 0.80, 0.24) if is_king_play else s_col)
-		emit_signal("play_sfx_requested", "card_throw_whoosh")
-		# Synchronize visible opponent right hand reaching/sweeping out during card throw (even on GLBs with hidden idle hands!)
-		var hand_was_hidden := false
-		var hand_home := Vector3(0.27, -0.04, -0.02)
-		if is_instance_valid(opp_glove_right_mesh):
-			hand_was_hidden = not opp_glove_right_mesh.visible
-			hand_home = opp_glove_right_mesh.position
-			opp_glove_right_mesh.visible = true
-			var htw := create_tween()
-			var peak_y := 0.28 if is_king_play else 0.12
-			htw.tween_property(opp_glove_right_mesh, "position", hand_home + Vector3(-0.22, peak_y, 0.42), _pace(0.18)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			htw.tween_property(opp_glove_right_mesh, "position", hand_home + Vector3(-0.26, -0.02, 0.62), _pace(0.16)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-			htw.tween_property(opp_glove_right_mesh, "position", hand_home, _pace(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			htw.tween_callback(func() -> void:
-				if is_instance_valid(opp_glove_right_mesh) and hand_was_hidden:
-					opp_glove_right_mesh.visible = false)
-		var arc_h := 0.42 if is_king_play else 0.26
-		var tw := create_tween()
-		var thrown_wr: WeakRef = weakref(thrown)
-		tw.tween_method(func(u: float):
-			var t_inst := thrown_wr.get_ref() as Node3D
-			if not is_instance_valid(t_inst):
-				return
-			t_inst.global_position = opp_start.lerp(target_pos, u) + Vector3(0.0, sin(u * PI) * arc_h, 0.0)
-			t_inst.rotation_degrees = ai_start_rot.lerp(ai_end_rot, u)
-		, 0.0, 1.0, _pace(0.42 if is_king_play else 0.38)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		var settle_dur := 0.95 if (is_ai_combo or str(c.get("rank", "")) in ["7", "E", "H", "K"]) else 0.58
-		tw.tween_callback(func():
-			var t_inst := thrown_wr.get_ref() as Node3D
-			var sp_p := trail.get("sparks") as CPUParticles3D
-			if is_instance_valid(sp_p): sp_p.emitting = false
-			var ms_p := trail.get("mist") as CPUParticles3D
-			if is_instance_valid(ms_p): ms_p.emitting = false
+		_opp_choreo.play_opponent_card({
+			"table": self, "card_dict": c, "play_idx": play_idx, "opp_card_nodes": opp_card_nodes,
+			"hand_mesh": opp_glove_right_mesh, "hands_anchor": opp_hands_anchor,
+			"discard_pos": target_pos, "presenter": _opp_presenter(),
+			"is_king": is_king_play, "is_combo": is_ai_combo, "suit_col": s_col,
+			"reduced_motion": UiMotion.is_reduced_motion(), "rig_has_own_hands": _opp_rig_has_own_hands,
+			"pace_fn": Callable(self, "_pace"), "build_card_fn": Callable(self, "_build_3d_card_node"),
+			"sfx_fn": func(nm: String, pt: float) -> void: emit_signal("play_sfx_pitched_requested", nm, pt),
+		}, func():
 			if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
-				if is_instance_valid(t_inst):
-					t_inst.queue_free()
 				return
 			emit_signal("play_sfx_requested", "card_slam")
 			cam_kick_shake = 0.62 if is_ai_combo else 0.45
 			Fx.card_slam_master(self, target_pos, s_col, 1.25 if is_ai_combo else 1.05)
-			if is_instance_valid(t_inst):
-				t_inst.queue_free()
 			_add_card_mesh_to_discard_pile(c)
 			_trigger_focus_zoom(-4.8, _pace(0.75 if is_ai_combo else 0.55), 0.0, -3.2)
 			var is_rival_knight := (c_cls == "KNIGHT")
@@ -19386,9 +19388,9 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 					table_status_label3d.text = _tr("Rival played: %s %s", "Soupeř zahrál: %s %s") % [s_obj["sym"], r_disp]
 				_finish_ai_3d_turn()
 			)
-			return
 		)
 	else:
+		var was_pen_draw := (pending_draw > 0)
 		var ai_drawn := _apply_ai_draw_or_skip_state()
 		_analytics.record_ai_turn(_ai_turn_think_ms, [], false, ai_drawn.size(), [])
 		if ai_drawn.is_empty():
@@ -19399,7 +19401,16 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 				return
 			_finish_ai_3d_turn()
 		else:
-			_animate_magical_card_draw_3d(ai_drawn, false, func():
+			_submit_sp_presentation_event("card_draw", _sp_opp_actor_id(), _sp_opp_actor_id(), {"count": ai_drawn.size(), "penalty": was_pen_draw}, {"source": "ai_turn_draw"}, "combat_draw")
+			_opp_choreo.play_opponent_draw({
+				"table": self, "drawn_cards": ai_drawn, "hand_mesh": opp_glove_right_mesh,
+				"hands_anchor": opp_hands_anchor, "deck_root": draw_deck_root,
+				"presenter": _opp_presenter(), "is_penalty": was_pen_draw,
+				"reduced_motion": UiMotion.is_reduced_motion(), "rig_has_own_hands": _opp_rig_has_own_hands,
+				"pace_fn": Callable(self, "_pace"), "build_card_fn": Callable(self, "_build_3d_card_node"),
+				"sfx_fn": func(nm: String, pt: float) -> void: emit_signal("play_sfx_pitched_requested", nm, pt),
+				"draw_col": Color(0.96, 0.42, 0.34),
+			}, func():
 				if my_ai_seq != _ai_turn_seq or not is_inside_tree() or not visible:
 					return
 				_rebuild_all_3d_hands()
@@ -19512,7 +19523,9 @@ func _apply_ai_cards_play_state(play_indices: Array, chosen_suit_override: Strin
 	var is_combo := played_cards.size() >= 2
 	for pc in played_cards:
 		discard_pile.append(pc)
-	_submit_sp_presentation_event("combo_slam" if is_combo else "card_play", _sp_opp_actor_id(), "player", {"rank": str(c.get("rank", "")), "suit": str(c.get("suit", "")), "count": played_cards.size()}, {}, "combat_action")
+	var ai_rk := str(c.get("rank", "")).to_upper()
+	var ai_evt := "king_action" if ai_rk == "K" else ("combo_slam" if is_combo else ("special_card" if ai_rk in ["7", "E", "H"] else "card_play"))
+	_submit_sp_presentation_event(ai_evt, _sp_opp_actor_id(), "player", {"rank": ai_rk, "suit": str(c.get("suit", "")), "count": played_cards.size(), "is_king": (ai_rk == "K"), "is_queen": (ai_rk == "H"), "is_seven": (ai_rk == "7")}, {}, "combat_action")
 	if c["rank"] == "H" and not is_merch and not ai_hand.is_empty():
 		if chosen_suit_override != "":
 			active_suit_id = chosen_suit_override
@@ -21390,7 +21403,7 @@ func _build_victory_summary_overlay() -> void:
 	vb.add_child(victory_continue_btn)
 
 func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: float = 3.65) -> void:
-	_submit_sp_presentation_event("victory", "player", _opp_char_id if _opp_char_id != "" else "opponent", {"win_gold": win_gold, "wager_payout": wager_payout, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
+	_submit_sp_presentation_event("victory", "player", _sp_opp_actor_id(), {"win_gold": win_gold, "wager_payout": wager_payout, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
 	if not victory_summary_overlay:
 		return
 	var best_played := maxi(10, match_best_slam)
@@ -21666,7 +21679,7 @@ func _build_defeat_summary_overlay() -> void:
 	vb.add_child(defeat_continue_btn)
 
 func _show_defeat_summary_overlay(ko_loss: bool, stage_gold: int) -> void:
-	_submit_sp_presentation_event("defeat", _opp_char_id if _opp_char_id != "" else "opponent", "player", {"ko_loss": ko_loss, "stage_gold": stage_gold, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
+	_submit_sp_presentation_event("defeat", _sp_opp_actor_id(), "player", {"ko_loss": ko_loss, "stage_gold": stage_gold, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
 	if not defeat_summary_overlay:
 		return
 	var cons_g := maxi(35, int(round(float(maxi(50, stage_gold)) * 0.60)))
@@ -23213,6 +23226,7 @@ func trigger_hud_signature_glints_preview() -> void:
 
 
 func _exit_tree() -> void:
+	_opp_choreo.cancel()
 	if _sp_rm_listener.is_valid():
 		UiMotion.unregister_reduced_motion_listener(_sp_rm_listener)
 	if is_instance_valid(_presentation_director):

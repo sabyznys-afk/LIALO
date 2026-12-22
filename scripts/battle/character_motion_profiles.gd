@@ -278,6 +278,73 @@ static func get_phase_offset(char_id: String) -> float:
 	return float(h % 628) * 0.01
 
 
+## Per-archetype ambient gesture weights (consumed by CharacterGazeAmbient; no consecutive repeats).
+const ARCHETYPE_GESTURE_WEIGHTS := {
+	ARCHETYPE_SPECTRAL_SAGE: {
+		"glance_player": 1.6, "inspect_hand": 1.2, "inspect_table": 1.4,
+		"weight_shift": 0.8, "adjust_prop": 1.3, "chin_think": 1.1, "knuckle_roll": 0.2,
+	},
+	ARCHETYPE_SCHOLAR_MYSTIC: {
+		"glance_player": 1.0, "inspect_hand": 1.9, "inspect_table": 1.5,
+		"weight_shift": 0.7, "adjust_prop": 1.4, "chin_think": 1.8, "knuckle_roll": 0.3,
+	},
+	ARCHETYPE_IMPERIAL_SOVEREIGN: {
+		"glance_player": 1.8, "inspect_hand": 1.0, "inspect_table": 1.2,
+		"weight_shift": 0.6, "adjust_prop": 1.0, "chin_think": 0.9, "knuckle_roll": 0.3,
+	},
+	ARCHETYPE_MARTIAL_VANGUARD: {
+		"glance_player": 1.4, "inspect_hand": 0.9, "inspect_table": 1.0,
+		"weight_shift": 1.9, "adjust_prop": 1.2, "chin_think": 0.5, "knuckle_roll": 1.6,
+	},
+	ARCHETYPE_CORSAIR_TRICKSTER: {
+		"glance_player": 1.6, "inspect_hand": 1.3, "inspect_table": 1.4,
+		"weight_shift": 1.6, "adjust_prop": 1.3, "chin_think": 0.7, "knuckle_roll": 1.5,
+	},
+	ARCHETYPE_SYNDICATE_FIXER: {
+		"glance_player": 1.7, "inspect_hand": 1.2, "inspect_table": 1.3,
+		"weight_shift": 0.9, "adjust_prop": 1.7, "chin_think": 1.3, "knuckle_roll": 0.9,
+	},
+}
+
+## Expressive personality traits layered by CharacterPresenter (distinct feel per archetype).
+const ARCHETYPE_TRAITS := {
+	ARCHETYPE_SPECTRAL_SAGE: {
+		"think_hand_to_chin": 0.55, "king_flourish_amp": 1.15, "shock_recoil_amp": 0.78,
+		"brow_expressiveness": 0.75, "shoulder_shift_amp": 0.68,
+	},
+	ARCHETYPE_SCHOLAR_MYSTIC: {
+		"think_hand_to_chin": 1.00, "king_flourish_amp": 1.05, "shock_recoil_amp": 0.95,
+		"brow_expressiveness": 1.12, "shoulder_shift_amp": 0.80,
+	},
+	ARCHETYPE_IMPERIAL_SOVEREIGN: {
+		"think_hand_to_chin": 0.40, "king_flourish_amp": 1.35, "shock_recoil_amp": 0.62,
+		"brow_expressiveness": 0.90, "shoulder_shift_amp": 0.58,
+	},
+	ARCHETYPE_MARTIAL_VANGUARD: {
+		"think_hand_to_chin": 0.25, "king_flourish_amp": 1.25, "shock_recoil_amp": 0.90,
+		"brow_expressiveness": 1.05, "shoulder_shift_amp": 1.22,
+	},
+	ARCHETYPE_CORSAIR_TRICKSTER: {
+		"think_hand_to_chin": 0.65, "king_flourish_amp": 1.28, "shock_recoil_amp": 1.18,
+		"brow_expressiveness": 1.20, "shoulder_shift_amp": 1.28,
+	},
+	ARCHETYPE_SYNDICATE_FIXER: {
+		"think_hand_to_chin": 0.72, "king_flourish_amp": 1.10, "shock_recoil_amp": 0.70,
+		"brow_expressiveness": 0.85, "shoulder_shift_amp": 0.72,
+	},
+}
+
+
+static func get_gesture_weights(char_id: String) -> Dictionary:
+	var arch := get_archetype(char_id)
+	return ARCHETYPE_GESTURE_WEIGHTS.get(arch, ARCHETYPE_GESTURE_WEIGHTS[ARCHETYPE_SPECTRAL_SAGE])
+
+
+static func get_archetype_traits(char_id: String) -> Dictionary:
+	var arch := get_archetype(char_id)
+	return ARCHETYPE_TRAITS.get(arch, ARCHETYPE_TRAITS[ARCHETYPE_SPECTRAL_SAGE])
+
+
 ## Evaluates deterministic frame-independent target transforms for both 2.5D multi-layer cutouts
 ## and True-3D sculpted rigs across idle, nervous, thinking, attack, hit, parry, victory and defeat.
 static func evaluate_pose(
