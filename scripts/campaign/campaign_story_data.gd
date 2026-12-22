@@ -279,7 +279,7 @@ const COMIC_SCENES: Dictionary = {
 		"palette": {"bg": Color(0.05, 0.05, 0.05), "accent": Color(0.90, 0.90, 0.90), "ink": Color(0.04, 0.04, 0.04)},
 		"weather": "snow",
 		"sepia": 0.0,
-		"music_cue": "ambient_steppe",
+		"music_cue": "bgm_campaign_map",
 		"panels": [
 			{
 				"motif": "steppe_landscape",

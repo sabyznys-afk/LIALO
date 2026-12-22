@@ -1,8 +1,9 @@
 class_name LialoTheme
 extends RefCounted
-## Unified Antique Chronicle & Ink-Woodcut Design Tokens for LIALO UI.
-## Single source of truth for walnut/parchment/brass StyleBoxes, Heraldic Class accents,
+## Unified Obsidian Slate & Suit-Heraldry Design Tokens for LIALO UI.
+## Single source of truth for slate/pewter/ivory StyleBoxes, Official Suit-Heraldry accents,
 ## typography loaders, and localized playing-card ID formatters.
+## (Legacy walnut/gold constant names remain aliased to Obsidian Slate tokens for compatibility.)
 
 const FONT_DISPLAY_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_CAMPAIGN_TITLE_PATH := "res://assets/fonts/LialoCampaignTitle.ttf"
@@ -14,31 +15,69 @@ const FONT_FALLBACK_KR_PATH := "res://assets/fonts/fallbacks/NotoSerifKR-Regular
 const FONT_FALLBACK_SYM2_PATH := "res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf"
 const FONT_FALLBACK_SYM_PATH := "res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf"
 
-# Core Walnut & Aged Parchment Surfaces
-const BG_BACKDROP := Color(0.025, 0.020, 0.016, 0.86)
-const BG_WALNUT := Color(0.085, 0.066, 0.048, 0.96)
-const BG_WALNUT_DEEP := Color(0.055, 0.042, 0.032, 0.96)
-const BG_CARD_SLOT := Color(0.115, 0.088, 0.064, 0.95)
-const BG_PARCHMENT := Color(0.84, 0.76, 0.61, 1.0)
+# ---------------------------------------------------------------------------
+# Obsidian Slate & Suit-Heraldry Palette (Canonical P5-07 Tokens)
+# ---------------------------------------------------------------------------
+const BG_VOID := Color(0.039, 0.047, 0.059, 0.88)        # #0A0C0F — scrim / modal backdrop
+const BG_SLATE := Color(0.078, 0.094, 0.118, 0.96)       # #14181E — primary panel & card surface
+const BG_SLATE_DEEP := Color(0.051, 0.063, 0.078, 0.96)  # #0D1014 — inset slots, tracks, recessed pills
+const BG_SLATE_ELEV := Color(0.118, 0.141, 0.176, 0.98)  # #1E242D — standard button / elevated tooltip
+const BG_SLATE_HOVER := Color(0.157, 0.188, 0.235, 0.98) # #28303C — hover surface
 
-# Engraved Brass & Woodcut Ink Borders
-const BORDER_GOLD := Color(0.80, 0.62, 0.28, 0.92)
-const BORDER_GOLD_BRIGHT := Color(0.92, 0.76, 0.36, 0.96)
-const BORDER_BRONZE := Color(0.48, 0.36, 0.21, 0.86)
-const BORDER_INK := Color(0.12, 0.09, 0.06, 0.92)
+const BORDER_PEWTER := Color(0.231, 0.263, 0.314, 0.90)  # #3B4350 — default subtle hairline
+const BORDER_SILVER := Color(0.557, 0.600, 0.659, 0.94)  # #8E99A8 — hover / focus / active chrome
 
-# Typography Colors
-const TEXT_GOLD := Color(0.96, 0.82, 0.42, 1.0)
-const TEXT_IVORY := Color(0.95, 0.90, 0.80, 1.0)
-const TEXT_MUTED := Color(0.74, 0.67, 0.56, 1.0)
-const TEXT_INK := Color(0.14, 0.10, 0.07, 1.0)
+const TEXT_IVORY := Color(0.949, 0.937, 0.914, 1.00)       # #F2EFE9 — primary readable text
+const TEXT_SLATE_MUTED := Color(0.639, 0.675, 0.729, 1.00) # #A3ACBA — secondary labels (WCAG AA >= 4.5:1)
+const TEXT_DISABLED := Color(0.373, 0.408, 0.467, 1.00)    # #5F6877 — disabled / locked labels
+
+# Official Suit-Heraldry Accents (derived from assets/ui/suits/official/*.png)
+const SUIT_HEART := Color(0.788, 0.231, 0.231, 1.00) # #C93B3B — primary combat / HP / urgent CTA
+const SUIT_LEAF := Color(0.239, 0.600, 0.412, 1.00)  # #3D9969 — unlocked / success / optional pact
+const SUIT_ACORN := Color(0.561, 0.416, 0.290, 1.00) # #8F6A4A — subtle earth / craft / deck tag
+const SUIT_BELL := Color(0.788, 0.643, 0.298, 1.00)  # #C9A44C — sparing highlight / focus (<10% UI area)
+
+# Semantic State Surfaces
+const BG_DISABLED := Color(0.063, 0.075, 0.094, 0.70)    # #101318 @ 70%
+const BORDER_DISABLED := Color(0.149, 0.173, 0.208, 0.90) # #262C35
+const BG_CTA_CRIMSON := Color(0.659, 0.176, 0.176, 0.98) # #A82D2D — high-signal duel / danger CTA
+const BG_DEV_BADGE := Color(0.086, 0.106, 0.133, 0.85)   # #161B22 @ 85%
+const TEXT_DEV_GREEN := Color(0.498, 0.820, 0.639, 1.00) # #7FD1A3 — subtle dev-badge readout
+
+# Standardized Corner Radii & Typography Scale (P5-07 §6.3)
+const RADIUS_PANEL := 10
+const RADIUS_BUTTON := 6
+const RADIUS_PILL := 999
+
+const FONT_SIZE_DISPLAY := 30
+const FONT_SIZE_HEADING := 20
+const FONT_SIZE_CTA := 14
+const FONT_SIZE_BODY := 13
+const FONT_SIZE_BADGE := 11
+
+# Legacy Walnut & Brass Aliases (mapped to Obsidian Slate tokens for zero-break compatibility)
+const BG_BACKDROP := BG_VOID
+const BG_WALNUT := BG_SLATE
+const BG_WALNUT_DEEP := BG_SLATE_DEEP
+const BG_CARD_SLOT := BG_SLATE_DEEP
+const BG_PARCHMENT := TEXT_IVORY
+
+const BORDER_GOLD := BORDER_PEWTER
+const BORDER_GOLD_BRIGHT := BORDER_SILVER
+const BORDER_BRONZE := BORDER_PEWTER
+const BORDER_INK := Color(0.039, 0.047, 0.059, 0.94)
+
+const TEXT_GOLD := SUIT_BELL
+const TEXT_PARCHMENT := TEXT_IVORY
+const TEXT_MUTED := TEXT_SLATE_MUTED
+const TEXT_INK := BG_SLATE_DEEP
 
 # Refined Heraldic Class Accents (zero neon cyberpunk glow)
 const CLASS_MAGE := Color(0.46, 0.44, 0.76, 1.0)
 const CLASS_KNIGHT := Color(0.68, 0.73, 0.78, 1.0)
-const CLASS_THIEF := Color(0.28, 0.58, 0.46, 1.0)
-const CLASS_MERCHANT := Color(0.84, 0.65, 0.26, 1.0)
-const ACCENT_CRIMSON := Color(0.72, 0.24, 0.20, 1.0)
+const CLASS_THIEF := SUIT_LEAF
+const CLASS_MERCHANT := SUIT_BELL
+const ACCENT_CRIMSON := SUIT_HEART
 
 static var _cached_fonts: Dictionary = {}
 static var _active_lang: String = "cs"
@@ -119,17 +158,17 @@ static func body_font() -> Font:
 
 
 static func mute_accent(col: Color, weight: float = 0.36) -> Color:
-	## Softens overly saturated colors toward antique brass-bronze so UI cards never look neon.
-	return col.lerp(BORDER_GOLD, clampf(weight, 0.0, 1.0))
+	## Softens overly saturated colors toward pewter-slate so UI cards never look neon or muddy.
+	return col.lerp(BORDER_PEWTER, clampf(weight, 0.0, 1.0))
 
 
 static func make_panel_style(
-	bg: Color = BG_WALNUT,
-	border: Color = BORDER_GOLD,
-	border_w: int = 2,
-	radius: int = 10,
-	pad_h: int = 14,
-	pad_v: int = 12
+	bg: Color = BG_SLATE,
+	border: Color = BORDER_PEWTER,
+	border_w: int = 1,
+	radius: int = RADIUS_PANEL,
+	pad_h: int = 16,
+	pad_v: int = 14
 ) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
@@ -140,38 +179,100 @@ static func make_panel_style(
 	sb.content_margin_right = pad_h
 	sb.content_margin_top = pad_v
 	sb.content_margin_bottom = pad_v
-	sb.shadow_color = Color(0.02, 0.015, 0.01, 0.45)
+	sb.shadow_color = Color(0.015, 0.020, 0.028, 0.52)
 	sb.shadow_size = 6
 	sb.shadow_offset = Vector2(0, 3)
 	return sb
 
 
-static func make_button_style(state: String = "normal", accent: Color = BORDER_GOLD, radius: int = 8) -> StyleBoxFlat:
-	var bg := Color(0.16, 0.12, 0.08, 0.96)
+static func make_button_style(state: String = "normal", accent: Color = BORDER_PEWTER, radius: int = RADIUS_BUTTON) -> StyleBoxFlat:
+	## Builds semantic Obsidian Slate button/control StyleBoxes covering:
+	## normal, hover, pressed, disabled, locked, focus, primary_cta, secondary_cta, danger, dev_badge.
+	var bg := BG_SLATE_ELEV
 	var brd := accent
-	var bw := 2
+	var bw := 1
+	var pad_h := 14
+	var pad_v := 9
 	match state:
 		"hover":
-			bg = Color(0.24, 0.175, 0.11, 0.98)
-			brd = accent.lightened(0.18)
-		"pressed":
-			bg = Color(0.11, 0.08, 0.05, 0.98)
-			brd = accent.darkened(0.12)
-		"disabled":
-			bg = Color(0.08, 0.065, 0.055, 0.72)
-			brd = BORDER_BRONZE * Color(1, 1, 1, 0.45)
+			bg = BG_SLATE_HOVER
+			brd = BORDER_SILVER if accent == BORDER_PEWTER else accent.lightened(0.18)
 			bw = 1
-	var sb := make_panel_style(bg, brd, bw, radius, 12, 7)
-	sb.shadow_size = 3
-	sb.shadow_offset = Vector2(0, 2)
+		"pressed":
+			bg = BG_SLATE_DEEP
+			brd = SUIT_BELL if accent == BORDER_PEWTER else accent.darkened(0.12)
+			bw = 2
+		"disabled", "locked":
+			bg = BG_DISABLED
+			brd = BORDER_DISABLED
+			bw = 1
+		"focus":
+			bg = Color(0.0, 0.0, 0.0, 0.0)
+			brd = SUIT_BELL
+			bw = 2
+		"primary_cta":
+			bg = TEXT_IVORY
+			brd = SUIT_BELL
+			bw = 1
+		"primary_cta_hover":
+			bg = Color(1.0, 0.99, 0.97, 1.0)
+			brd = SUIT_BELL.lightened(0.14)
+			bw = 2
+		"primary_cta_pressed":
+			bg = Color(0.86, 0.84, 0.80, 1.0)
+			brd = SUIT_BELL
+			bw = 2
+		"secondary_cta":
+			bg = BG_SLATE_ELEV
+			brd = BORDER_PEWTER if accent == BORDER_PEWTER else accent
+			bw = 1
+		"danger":
+			bg = BG_CTA_CRIMSON
+			brd = SUIT_HEART.lightened(0.18)
+			bw = 1
+		"danger_hover":
+			bg = BG_CTA_CRIMSON.lightened(0.12)
+			brd = TEXT_IVORY * Color(1, 1, 1, 0.90)
+			bw = 1
+		"danger_pressed":
+			bg = BG_CTA_CRIMSON.darkened(0.16)
+			brd = SUIT_BELL
+			bw = 2
+		"dev_badge":
+			bg = BG_DEV_BADGE
+			brd = SUIT_LEAF if accent == BORDER_PEWTER else accent
+			bw = 1
+			pad_h = 10
+			pad_v = 4
+	var sb := make_panel_style(bg, brd, bw, radius, pad_h, pad_v)
+	if state == "focus":
+		sb.draw_center = false
+		sb.shadow_size = 0
+		sb.content_margin_left = 0
+		sb.content_margin_right = 0
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+	elif state == "disabled" or state == "locked":
+		sb.shadow_size = 0
+	else:
+		sb.shadow_size = 3
+		sb.shadow_offset = Vector2(0, 2)
 	return sb
 
 
+static func make_focus_style(radius: int = RADIUS_BUTTON) -> StyleBoxFlat:
+	return make_button_style("focus", SUIT_BELL, radius)
+
+
+static func make_dev_badge_style(border: Color = SUIT_LEAF, radius: int = RADIUS_PILL) -> StyleBoxFlat:
+	return make_button_style("dev_badge", border, radius)
+
+
 static func make_pill_style(
-	bg: Color = BG_WALNUT_DEEP,
-	border: Color = BORDER_BRONZE,
-	radius: int = 8,
-	pad_h: int = 10,
+	bg: Color = BG_SLATE_DEEP,
+	border: Color = BORDER_PEWTER,
+	radius: int = RADIUS_PILL,
+	pad_h: int = 12,
 	pad_v: int = 5
 ) -> StyleBoxFlat:
 	var sb := make_panel_style(bg, border, 1, radius, pad_h, pad_v)
@@ -180,21 +281,21 @@ static func make_pill_style(
 	return sb
 
 
-static func make_card_slot_style(selected: bool = false, accent: Color = BORDER_GOLD, radius: int = 10) -> StyleBoxFlat:
-	var bg := Color(0.16, 0.12, 0.08, 0.96) if selected else BG_CARD_SLOT
-	var brd := accent if selected else BORDER_BRONZE
-	var bw := 3 if selected else 2
-	return make_panel_style(bg, brd, bw, radius, 10, 8)
+static func make_card_slot_style(selected: bool = false, accent: Color = SUIT_BELL, radius: int = RADIUS_PANEL) -> StyleBoxFlat:
+	var bg := BG_SLATE_ELEV if selected else BG_SLATE_DEEP
+	var brd := accent if selected else BORDER_PEWTER
+	var bw := 2 if selected else 1
+	return make_panel_style(bg, brd, bw, radius, 12, 10)
 
 
 static func apply_panel(
 	panel: PanelContainer,
-	bg: Color = BG_WALNUT,
-	border: Color = BORDER_GOLD,
-	border_w: int = 2,
-	radius: int = 10,
-	pad_h: int = 14,
-	pad_v: int = 12
+	bg: Color = BG_SLATE,
+	border: Color = BORDER_PEWTER,
+	border_w: int = 1,
+	radius: int = RADIUS_PANEL,
+	pad_h: int = 16,
+	pad_v: int = 14
 ) -> void:
 	if not is_instance_valid(panel):
 		return
@@ -203,10 +304,10 @@ static func apply_panel(
 
 static func apply_label(
 	lbl: Label,
-	font_size: int = 14,
+	font_size: int = FONT_SIZE_BODY,
 	col: Color = TEXT_IVORY,
 	is_display: bool = false,
-	outline: int = 3
+	outline: int = 2
 ) -> void:
 	if not is_instance_valid(lbl):
 		return
@@ -214,16 +315,16 @@ static func apply_label(
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", col)
 	if outline > 0:
-		lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.015, 0.92))
+		lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.032, 0.92))
 		lbl.add_theme_constant_override("outline_size", outline)
 
 
-static func apply_slider(slider: HSlider, accent: Color = BORDER_GOLD) -> void:
+static func apply_slider(slider: HSlider, accent: Color = BORDER_SILVER) -> void:
 	if not is_instance_valid(slider):
 		return
 	var rail := StyleBoxFlat.new()
-	rail.bg_color = BG_WALNUT_DEEP
-	rail.border_color = BORDER_BRONZE
+	rail.bg_color = BG_SLATE_DEEP
+	rail.border_color = BORDER_PEWTER
 	rail.set_border_width_all(1)
 	rail.set_corner_radius_all(4)
 	rail.content_margin_top = 4
@@ -232,7 +333,7 @@ static func apply_slider(slider: HSlider, accent: Color = BORDER_GOLD) -> void:
 	fill.bg_color = accent
 	fill.set_corner_radius_all(4)
 	var grab := StyleBoxFlat.new()
-	grab.bg_color = TEXT_GOLD
+	grab.bg_color = TEXT_IVORY
 	grab.border_color = BORDER_INK
 	grab.set_border_width_all(1)
 	grab.set_corner_radius_all(6)
@@ -246,19 +347,83 @@ static func apply_slider(slider: HSlider, accent: Color = BORDER_GOLD) -> void:
 	slider.add_theme_stylebox_override("grabber", grab)
 
 
-static func apply_button(btn: Button, accent: Color = BORDER_GOLD, is_display: bool = true, font_size: int = 14, radius: int = 8) -> void:
+static func apply_button(
+	btn: Button,
+	accent: Color = BORDER_PEWTER,
+	is_display: bool = true,
+	font_size: int = FONT_SIZE_CTA,
+	radius: int = RADIUS_BUTTON
+) -> void:
 	if not is_instance_valid(btn):
 		return
 	btn.add_theme_font_override("font", display_font() if is_display else body_font())
 	btn.add_theme_font_size_override("font_size", font_size)
 	btn.add_theme_color_override("font_color", TEXT_IVORY)
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.78))
-	btn.add_theme_color_override("font_pressed_color", TEXT_GOLD)
-	btn.add_theme_color_override("font_disabled_color", TEXT_MUTED * Color(1, 1, 1, 0.6))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	btn.add_theme_color_override("font_pressed_color", TEXT_IVORY)
+	btn.add_theme_color_override("font_disabled_color", TEXT_DISABLED)
 	btn.add_theme_stylebox_override("normal", make_button_style("normal", accent, radius))
 	btn.add_theme_stylebox_override("hover", make_button_style("hover", accent, radius))
 	btn.add_theme_stylebox_override("pressed", make_button_style("pressed", accent, radius))
 	btn.add_theme_stylebox_override("disabled", make_button_style("disabled", accent, radius))
+	btn.add_theme_stylebox_override("focus", make_button_style("focus", SUIT_BELL, radius))
+
+
+static func apply_semantic_button(
+	btn: Button,
+	role: String = "secondary_cta",
+	is_display: bool = true,
+	font_size: int = FONT_SIZE_CTA,
+	radius: int = RADIUS_BUTTON
+) -> void:
+	## Applies semantic P5-07 button styling for primary_cta, secondary_cta, danger, locked, dev_badge.
+	if not is_instance_valid(btn):
+		return
+	btn.add_theme_font_override("font", display_font() if is_display else body_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	match role:
+		"primary_cta":
+			btn.add_theme_color_override("font_color", BG_SLATE_DEEP)
+			btn.add_theme_color_override("font_hover_color", BG_SLATE_DEEP)
+			btn.add_theme_color_override("font_pressed_color", BG_SLATE_DEEP)
+			btn.add_theme_color_override("font_disabled_color", TEXT_DISABLED)
+			btn.add_theme_stylebox_override("normal", make_button_style("primary_cta", SUIT_BELL, radius))
+			btn.add_theme_stylebox_override("hover", make_button_style("primary_cta_hover", SUIT_BELL, radius))
+			btn.add_theme_stylebox_override("pressed", make_button_style("primary_cta_pressed", SUIT_BELL, radius))
+			btn.add_theme_stylebox_override("disabled", make_button_style("disabled", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("focus", make_button_style("focus", SUIT_BELL, radius))
+		"danger":
+			btn.add_theme_color_override("font_color", TEXT_IVORY)
+			btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+			btn.add_theme_color_override("font_pressed_color", TEXT_IVORY)
+			btn.add_theme_color_override("font_disabled_color", TEXT_DISABLED)
+			btn.add_theme_stylebox_override("normal", make_button_style("danger", SUIT_HEART, radius))
+			btn.add_theme_stylebox_override("hover", make_button_style("danger_hover", SUIT_HEART, radius))
+			btn.add_theme_stylebox_override("pressed", make_button_style("danger_pressed", SUIT_HEART, radius))
+			btn.add_theme_stylebox_override("disabled", make_button_style("disabled", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("focus", make_button_style("focus", SUIT_BELL, radius))
+		"locked":
+			btn.add_theme_color_override("font_color", TEXT_DISABLED)
+			btn.add_theme_color_override("font_hover_color", TEXT_DISABLED)
+			btn.add_theme_color_override("font_pressed_color", TEXT_DISABLED)
+			btn.add_theme_color_override("font_disabled_color", TEXT_DISABLED)
+			btn.add_theme_stylebox_override("normal", make_button_style("locked", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("hover", make_button_style("locked", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("pressed", make_button_style("locked", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("disabled", make_button_style("locked", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("focus", make_button_style("focus", SUIT_BELL, radius))
+		"dev_badge":
+			btn.add_theme_color_override("font_color", TEXT_DEV_GREEN)
+			btn.add_theme_color_override("font_hover_color", TEXT_IVORY)
+			btn.add_theme_color_override("font_pressed_color", TEXT_DEV_GREEN)
+			btn.add_theme_color_override("font_disabled_color", TEXT_DISABLED)
+			btn.add_theme_stylebox_override("normal", make_button_style("dev_badge", SUIT_LEAF, radius))
+			btn.add_theme_stylebox_override("hover", make_button_style("dev_badge", BORDER_SILVER, radius))
+			btn.add_theme_stylebox_override("pressed", make_button_style("pressed", SUIT_LEAF, radius))
+			btn.add_theme_stylebox_override("disabled", make_button_style("disabled", BORDER_DISABLED, radius))
+			btn.add_theme_stylebox_override("focus", make_button_style("focus", SUIT_BELL, radius))
+		_:
+			apply_button(btn, BORDER_PEWTER, is_display, font_size, radius)
 
 
 static func format_card_id(card_id: String, lang: String = "cs") -> String:

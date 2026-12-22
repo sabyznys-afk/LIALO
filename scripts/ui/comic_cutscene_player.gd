@@ -803,7 +803,8 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	if is_instance_valid(_cinema_continue_btn):
 		_cinema_continue_btn.visible = false
 
-	# Dedicated music cue via GameAudio (explicit res://assets/audio/ path + forced clean restart on replay)
+	# Dedicated music cue via GameAudio (explicit res://assets/audio/ path + clean ownership handoff on replay/skip/exit)
+	var was_playing_custom_bgm := _playing_custom_bgm
 	_playing_custom_bgm = false
 	var cue_name := str(data.get("music_cue", ""))
 	if not _is_headless and cue_name != "" and _is_fullscreen_cinema:
@@ -815,9 +816,15 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 				ga.call("play_bgm_stream", bgm_stream, -5.0, 0.9, 1.0, true)
 				_playing_custom_bgm = true
 			else:
+				if was_playing_custom_bgm and ga.has_method("stop_bgm"):
+					ga.call("stop_bgm")
 				push_error("LIALO Comic Audio Error: failed to load music cue '%s' (resolved '%s')" % [cue_name, cue_path])
 		else:
 			push_error("LIALO Comic Audio Error: GameAudio autoload unavailable for cue '%s'" % cue_name)
+	elif was_playing_custom_bgm:
+		var ga_stop := get_node_or_null("/root/GameAudio")
+		if ga_stop != null and ga_stop.has_method("fade_out_bgm"):
+			ga_stop.call("fade_out_bgm", 0.35)
 
 	_act_pill.text = LialoI18n.tr_field(data, "act_tag_en", "act_tag_cs", lang)
 	if _act_pill.text == "":

@@ -859,8 +859,9 @@ func _apply_audio_state() -> void:
 		})
 	else:
 		AudioServer.set_bus_mute(0, mute_master)
-	bgm_player.volume_db = _calc_vol_db(-5.5 if active_bgm_key == "lobby" else -6.5, mus_pct)
-	amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
+	if ga == null:
+		bgm_player.volume_db = _calc_vol_db(-5.5 if active_bgm_key == "lobby" else -6.5, mus_pct)
+		amb_player.volume_db = _calc_vol_db(-12.5, amb_pct)
 	if is_instance_valid(splash_sfx_player):
 		splash_sfx_player.volume_db = _calc_vol_db(-4.5, sfx_pct)
 	if is_instance_valid(splash_intro_node) and splash_intro_node.has_method("set_audio_volume_db"):
@@ -1093,16 +1094,18 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 	if key == "battle" and current_screen != ScreenState.MATCH_3D:
 		return
 	var ga := get_node_or_null("/root/GameAudio")
-	if ga != null and ga.has_method("stop_bgm") and key != "comic":
-		ga.call("stop_bgm")
+	var use_ga_bgm := ga != null and ga.has_method("play_bgm_stream")
 	if key != "" and key == active_bgm_key:
 		if key == "battle" and _has_layered_battle_bgm():
 			var b_sig := _current_battle_bgm_sig()
 			var cur_bp := battle_bgm_players.get(battle_active_tier, null) as AudioStreamPlayer
 			if b_sig == _active_battle_bgm_sig and is_instance_valid(cur_bp) and cur_bp.playing:
 				return
-		elif key != "region" and is_instance_valid(bgm_player) and bgm_player.playing and bgm_player.stream != null:
-			return
+		elif key != "region":
+			var ga_playing := use_ga_bgm and ga.has_method("is_bgm_playing") and bool(ga.call("is_bgm_playing"))
+			var local_playing := is_instance_valid(bgm_player) and bgm_player.playing and bgm_player.stream != null
+			if ga_playing or local_playing:
+				return
 	active_bgm_key = key
 	if key == "battle":
 		_active_battle_bgm_sig = _current_battle_bgm_sig()
@@ -1115,6 +1118,8 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 	bgm_duck_timer = 0.0
 	bgm_duck_db = 0.0
 	if not music_enabled:
+		if ga != null and ga.has_method("stop_bgm"):
+			ga.call("stop_bgm")
 		if bgm_player:
 			bgm_player.stop()
 		if amb_player:
@@ -1124,6 +1129,8 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 	var mus_pct := clampi(int(game_options.get("music_volume", 75)), 0, 100)
 	var amb_pct := clampi(int(game_options.get("ambient_volume", 70)), 0, 100)
 	if key == "":
+		if ga != null and ga.has_method("stop_bgm"):
+			ga.call("stop_bgm")
 		bgm_player.pitch_scale = 1.0
 		bgm_player.stop()
 		_stop_battle_bgm_layers()
@@ -1136,16 +1143,23 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		if reg_stream == null:
 			reg_stream = _get_bgm_stream("map")
 		if reg_stream != null:
-			bgm_player.pitch_scale = 0.93
-			var reg_db := _calc_vol_db(-10.0, mus_pct)
-			bgm_player.stream_paused = _is_music_muted_or_paused()
-			if not bgm_player.playing or bgm_player.stream != reg_stream:
-				bgm_player.stream = reg_stream
-				bgm_player.play()
-				_fade_in_bgm_player(reg_db, 0.35)
+			var reg_db := -10.0 if use_ga_bgm else _calc_vol_db(-10.0, mus_pct)
+			if use_ga_bgm:
+				bgm_player.stop()
+				bgm_player.pitch_scale = 1.0
+				ga.call("play_bgm_stream", reg_stream, reg_db, 0.45, 1.0)
 			else:
-				bgm_player.volume_db = reg_db
+				bgm_player.pitch_scale = 1.0
+				bgm_player.stream_paused = _is_music_muted_or_paused()
+				if not bgm_player.playing or bgm_player.stream != reg_stream:
+					bgm_player.stream = reg_stream
+					bgm_player.play()
+					_fade_in_bgm_player(reg_db, 0.35)
+				else:
+					bgm_player.volume_db = reg_db
 	elif key == "battle" and _has_layered_battle_bgm():
+		if ga != null and ga.has_method("stop_bgm"):
+			ga.call("stop_bgm")
 		bgm_player.pitch_scale = 1.0
 		bgm_player.stop()
 		_stop_battle_bgm_layers()
@@ -1215,23 +1229,34 @@ func _play_bgm(key: String, with_tavern_amb: bool = false) -> void:
 		var target_stream: AudioStream = _get_bgm_stream(resolved_key)
 		if target_stream != null:
 			_stop_battle_bgm_layers()
-			bgm_player.pitch_scale = 1.0
-			var target_db := _calc_vol_db(-5.5 if key == "lobby" else -6.5, mus_pct)
-			bgm_player.stream_paused = _is_music_muted_or_paused()
-			if not bgm_player.playing or bgm_player.stream != target_stream:
-				bgm_player.stream = target_stream
-				bgm_player.play()
-				_fade_in_bgm_player(target_db, 0.35)
+			var base_db := -5.5 if key == "lobby" else -6.5
+			if use_ga_bgm:
+				bgm_player.stop()
+				bgm_player.pitch_scale = 1.0
+				ga.call("play_bgm_stream", target_stream, base_db, 0.45, 1.0)
 			else:
-				bgm_player.volume_db = target_db
+				bgm_player.pitch_scale = 1.0
+				var target_db := _calc_vol_db(base_db, mus_pct)
+				bgm_player.stream_paused = _is_music_muted_or_paused()
+				if not bgm_player.playing or bgm_player.stream != target_stream:
+					bgm_player.stream = target_stream
+					bgm_player.play()
+					_fade_in_bgm_player(target_db, 0.35)
+				else:
+					bgm_player.volume_db = target_db
 	var amb_key := "amb_tavern" if with_tavern_amb else ("amb_globe_space" if key == "map" else "")
 	var amb_stream := _get_bgm_stream(amb_key) if amb_key != "" else null
 	if amb_key != "" and amb_stream != null:
-		amb_player.volume_db = _calc_vol_db(-12.5 if amb_key == "amb_tavern" else -14.5, amb_pct)
-		amb_player.stream_paused = _is_music_muted_or_paused()
-		if not amb_player.playing or amb_player.stream != amb_stream:
-			amb_player.stream = amb_stream
-			amb_player.play()
+		var amb_base_db := -12.5 if amb_key == "amb_tavern" else -14.5
+		if ga != null and ga.has_method("play_ambience_stream"):
+			amb_player.stop()
+			ga.call("play_ambience_stream", amb_stream, amb_base_db, 0.4)
+		else:
+			amb_player.volume_db = _calc_vol_db(amb_base_db, amb_pct)
+			amb_player.stream_paused = _is_music_muted_or_paused()
+			if not amb_player.playing or amb_player.stream != amb_stream:
+				amb_player.stream = amb_stream
+				amb_player.play()
 	else:
 		amb_player.stop()
 
@@ -1484,9 +1509,9 @@ func _ensure_campaign_world_system() -> CampaignWorldSystem:
 			_open_region_map(target_era_id)
 		)
 	)
-	cws.travel_failed.connect(func(_e_id: String, reason: String) -> void:
-		_show_toast(_tr("Destination could not finish loading (%s).", "Cíl se nepodařilo načíst (%s).") % reason)
+	cws.travel_failed.connect(func(e_id: String, reason: String) -> void:
 		_switch_to(ScreenState.WORLD_3D)
+		_show_travel_failure_panel(e_id, reason)
 	)
 	g.back_to_lobby_requested.connect(func() -> void:
 		_play_sfx("ui_click")
@@ -2426,24 +2451,41 @@ func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: 
 	_begin_card_faces_async_preload()
 	var steps: Array[Dictionary] = [
 		{
-			"phase": _tr("Preparing opponent...", "Připravuji soupeře..."),
+			"phase": _tr("Preparing cards (1/4)...", "Připravuji karty (1/4)..."),
+			"callable": func() -> void: _step_card_faces_async_batch(16),
+		},
+		{
+			"phase": _tr("Preparing cards (2/4)...", "Připravuji karty (2/4)..."),
+			"callable": func() -> void: _step_card_faces_async_batch(16),
+		},
+		{
+			"phase": _tr("Preparing cards (3/4)...", "Připravuji karty (3/4)..."),
+			"callable": func() -> void: _step_card_faces_async_batch(16),
+		},
+		{
+			"phase": _tr("Preparing cards (4/4)...", "Připravuji karty (4/4)..."),
 			"callable": func() -> void: _step_card_faces_async_batch(64),
 		},
 		{
-			"phase": _tr("Initializing battle...", "Inicializuji souboj..."),
+			"phase": _tr("Initializing battle table...", "Inicializuji bitevní stůl..."),
 			"callable": func() -> void: _ensure_battle_3d(),
 		},
 		{
 			"phase": _tr("Warming battle shaders...", "Zahřívám shadery souboje..."),
 			"callable": func() -> void:
 				if is_instance_valid(_battle_3d_inst):
-					_battle_3d_inst._prewarm_battle_shaders_and_fx(),
+					if _battle_3d_inst.has_method("_prewarm_battle_shaders_and_fx_chunk"):
+						_battle_3d_inst.call("_prewarm_battle_shaders_and_fx_chunk", 0)
+					else:
+						_battle_3d_inst._prewarm_battle_shaders_and_fx(),
 		},
 		{
-			"phase": _tr("Finalizing scene...", "Dokončuji scénu..."),
-			"callable": func() -> void:
-				start_battle_cb.call()
-				_switch_to(ScreenState.MATCH_3D),
+			"phase": _tr("Binding encounter...", "Připojuji střetnutí..."),
+			"callable": func() -> void: start_battle_cb.call(),
+		},
+		{
+			"phase": _tr("Entering duel...", "Vstupuji do souboje..."),
+			"callable": func() -> void: _switch_to(ScreenState.MATCH_3D),
 		},
 	]
 	_set_loading_music_muted(true)
@@ -3123,10 +3165,16 @@ func _open_region_map(era_id: String) -> void:
 	_switch_to(ScreenState.REGION_MAP)
 	if era_id == "objavy":
 		if pirate_ocean_map_3d:
-			pirate_ocean_map_3d.open_region(era_id, run_profile, lang_code)
+			if pirate_ocean_map_3d.has_method("open_region_staged"):
+				pirate_ocean_map_3d.call("open_region_staged", era_id, run_profile, lang_code)
+			else:
+				pirate_ocean_map_3d.open_region(era_id, run_profile, lang_code)
 	else:
 		if regional_map_25d:
-			regional_map_25d.open_region(era_id, run_profile, lang_code)
+			if regional_map_25d.has_method("open_region_staged"):
+				regional_map_25d.call("open_region_staged", era_id, run_profile, lang_code)
+			else:
+				regional_map_25d.open_region(era_id, run_profile, lang_code)
 	_update_map_synergy_pill(era_id, lang_code)
 	var auto_triggered := _maybe_auto_trigger_tavern_event(era_id)
 	if not auto_triggered:
@@ -5622,7 +5670,7 @@ func _update_lobby_card_animations(delta: float) -> void:
 		lobby_sun_canvas.queue_redraw()
 
 	var vp := lobby_fx_canvas.get_viewport_rect().size if lobby_fx_canvas else Vector2(1280, 720)
-	if (not lobby_intro_active or lobby_intro_time >= 0.45) and lobby_choreographer != null:
+	if lobby_choreographer != null:
 		lobby_anim_time += delta
 		var swapped: bool = lobby_choreographer.advance(delta, vp, self)
 		if swapped:
@@ -5641,15 +5689,15 @@ func _draw_lobby_card_showcase() -> void:
 	var h := rect.size.y
 	var card_sz := Vector2(124.0, 178.0)
 
-	# Úvodné prsknutie a poskočenie kariet z tmy (v prvých ~2.8s lobby intra!)
-	if lobby_intro_active and lobby_intro_time < 3.05 and not UiMotion.is_reduced_motion():
-		var burst_fade := clampf((3.05 - lobby_intro_time) / 0.75, 0.0, 1.0)
+	# Staggered burst cards settle and fade smoothly within 0.0s -> 0.75s (zero pop-off at 0.78s)
+	if lobby_intro_active and lobby_intro_time < 0.75 and not UiMotion.is_reduced_motion():
+		var burst_fade := clampf((0.75 - lobby_intro_time) / 0.30, 0.0, 1.0)
 		for ic in lobby_intro_cards:
 			var t_c := lobby_intro_time - float(ic["delay"])
 			if t_c <= 0.0:
 				continue
-			var dur := float(ic["dur"])
-			var u := clampf(t_c / dur, 0.0, 1.0)
+			var dur := minf(float(ic["dur"]), 0.65)
+			var u := clampf(t_c / maxf(0.05, dur), 0.0, 1.0)
 			var eu := ease(u, 0.42)
 			var px := lerpf(ic["origin"].x, float(ic["target_x"]), eu)
 			var py := 0.0
@@ -5660,9 +5708,6 @@ func _draw_lobby_card_showcase() -> void:
 				var bu := (u - 0.72) / 0.28
 				var hop := absf(sin(bu * PI * 2.0)) * (1.0 - bu * 0.55) * float(ic["hop_amp"])
 				py = float(ic["ground_y"]) - hop
-			if t_c > dur and t_c < dur + 0.55:
-				var after := (t_c - dur) / 0.55
-				py -= absf(sin(after * PI * 1.5)) * (1.0 - after) * (float(ic["hop_amp"]) * 0.34)
 			var rot_c := lerpf(float(ic["rot_start"]), float(ic["rot_end"]), eu)
 			var flip_c := cos(t_c * float(ic["flip_spd"]))
 			var sc_c := lerpf(0.32, 1.08, ease(clampf(u * 1.4, 0.0, 1.0), 0.35))
@@ -5671,9 +5716,18 @@ func _draw_lobby_card_showcase() -> void:
 	if lobby_choreographer != null:
 		var pt: float = lobby_choreographer.phase_time
 		var fade := clampf(pt / 0.50, 0.0, 1.0) * clampf((LobbyChoreoScript.PHASE_DUR - pt) / 0.65, 0.0, 1.0)
-		if lobby_intro_active:
-			fade *= clampf((lobby_intro_time - 1.90) / 0.85, 0.0, 1.0)
+		var slide_y := 0.0
+		if lobby_intro_active and not UiMotion.is_reduced_motion():
+			# Unified 0.0s -> 0.75s ease-out fade + gentle slide (max ~0.044 alpha delta per 60 FPS frame)
+			var intro_u := clampf(lobby_intro_time / 0.75, 0.0, 1.0)
+			var eased_u := 1.0 - (1.0 - intro_u) * (1.0 - intro_u)
+			fade *= eased_u
+			slide_y = (1.0 - eased_u) * 26.0
+		if slide_y > 0.01:
+			lobby_fx_canvas.draw_set_transform(Vector2(0.0, slide_y), 0.0, Vector2.ONE)
 		lobby_choreographer.draw(lobby_fx_canvas, self, w, h, fade, card_sz)
+		if slide_y > 0.01:
+			lobby_fx_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_lobby_card(pos: Vector2, size: Vector2, rot: float, flip_cos: float, suit: Dictionary, rank: String, alpha: float, override_tex: Texture2D = null) -> void:
 	if alpha <= 0.02:
@@ -9573,6 +9627,85 @@ func _refresh_era_storm_clouds() -> void:
 					if is_instance_valid(storm):
 						storm.visible = false
 				)
+
+func _show_travel_failure_panel(era_id: String, reason: String) -> void:
+	var old_layer := get_node_or_null("TravelFailureLayer")
+	if old_layer != null:
+		old_layer.queue_free()
+	var layer := CanvasLayer.new()
+	layer.name = "TravelFailureLayer"
+	layer.layer = 96
+	add_child(layer)
+
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.03, 0.02, 0.01, 0.62)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(backdrop)
+
+	var panel := PanelContainer.new()
+	panel.name = "TravelFailurePanel"
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.custom_minimum_size = Vector2(460, 0)
+	LialoTheme.apply_panel(panel, LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 12, 24, 20)
+	backdrop.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	panel.add_child(vbox)
+
+	var title_lbl := Label.new()
+	title_lbl.text = _tr("Destination Unavailable", "Cíl není dostupný")
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	LialoTheme.apply_label(title_lbl, 20, LialoTheme.TEXT_GOLD, true, 2)
+	vbox.add_child(title_lbl)
+
+	var body_lbl := Label.new()
+	var clean_reason := reason.strip_edges()
+	if clean_reason.is_empty():
+		clean_reason = _tr("Unknown loading error.", "Neznámá chyba načítání.")
+	body_lbl.text = _tr("Destination could not finish loading (%s).", "Cíl se nepodařilo načíst (%s).") % clean_reason
+	body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	LialoTheme.apply_label(body_lbl, 14, LialoTheme.TEXT_PARCHMENT, false, 1)
+	vbox.add_child(body_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 14)
+	vbox.add_child(btn_row)
+
+	var retry_btn := Button.new()
+	retry_btn.text = _tr("Retry", "Zkusit znovu")
+	retry_btn.custom_minimum_size = Vector2(150, 38)
+	LialoTheme.apply_button(retry_btn, LialoTheme.TEXT_GOLD, true, 14)
+	retry_btn.pressed.connect(func() -> void:
+		_play_sfx("ui_click")
+		if is_instance_valid(layer):
+			layer.queue_free()
+		var cws := _ensure_campaign_world_system()
+		var lang_code := str(game_options.get("language", "en"))
+		cws.begin_travel_to_region(era_id, lang_code, func(target_era_id: String) -> void:
+			_open_region_map(target_era_id)
+		)
+	)
+	btn_row.add_child(retry_btn)
+
+	var back_btn := Button.new()
+	back_btn.text = _tr("Return to Globe", "Zpět na glóbus")
+	back_btn.custom_minimum_size = Vector2(170, 38)
+	LialoTheme.apply_button(back_btn, LialoTheme.BORDER_GOLD, true, 14)
+	back_btn.pressed.connect(func() -> void:
+		_play_sfx("ui_click")
+		if is_instance_valid(layer):
+			layer.queue_free()
+		if is_instance_valid(_campaign_world_system_inst):
+			_campaign_world_system_inst.cancel_active_travel()
+		_switch_to(ScreenState.WORLD_3D)
+	)
+	btn_row.add_child(back_btn)
 
 func _show_toast(msg: String) -> void:
 	if hud_3d_control == null or not is_instance_valid(hud_3d_control):

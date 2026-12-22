@@ -23,11 +23,21 @@ const VERIFIED_BGM_PATHS := {
 	"era_stredovek": AUDIO_DIR + "bgm_era3_bohemia.mp3",
 	"era_objavy": AUDIO_DIR + "bgm_era4_pirates.mp3",
 	"era_prohibicia": AUDIO_DIR + "bgm_era5_chicago.mp3",
+	"pravek_ua": AUDIO_DIR + "bgm_campaign_map.mp3",
 }
 
 const AMBIENCE_TAVERN := AUDIO_DIR + "amb_tavern.wav"
 
 const ERA_POOL_CONFIG := {
+	"pravek_ua": {
+		"map_primary": "pravek_ua",
+		"map_pool": ["pravek_ua", "battle_calm"],
+		"duel_open": ["battle_calm", "pravek_ua"],
+		"trial_open": ["battle_calm", "pravek_ua"],
+		"event_open": ["pravek_ua", "battle_calm"],
+		"elite_open": ["battle_epic", "pravek_ua"],
+		"boss": ["battle_boss"],
+	},
 	"antika": {
 		"map_primary": "era_antika",
 		"map_pool": ["era_antika", "map"],

@@ -94,7 +94,7 @@ func _ready() -> void:
 	_amb_player.volume_db = -80.0
 	add_child(_amb_player)
 
-	if OS.get_environment("LIALO_AUDIO_DIAG") != "":
+	if _is_diag_enabled():
 		var dt := Timer.new()
 		dt.wait_time = 2.0
 		dt.autostart = true
@@ -136,28 +136,59 @@ func stop_all() -> void:
 		_amb_player.stream = null
 
 
+func _is_diag_enabled() -> bool:
+	var v := OS.get_environment("LIALO_AUDIO_DIAG")
+	return v != "" and v != "0"
+
+
+func _log_diag_transition(event: String, detail: String) -> void:
+	if _is_diag_enabled():
+		print("[AudioDiag] %s %s active_deck=%d active_bgm=%d" % [event, detail, _active_deck, get_active_bgm_player_count()])
+
+
+func get_active_bgm_player_count() -> int:
+	var count := 0
+	for bp in _bgm_decks:
+		if is_instance_valid(bp) and bp.playing:
+			count += 1
+	return count
+
+
 func stop_bgm() -> void:
+	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
+		_bgm_tween.kill()
 	for bp in _bgm_decks:
 		if is_instance_valid(bp):
 			bp.stop()
+			bp.volume_db = -80.0
+	_log_diag_transition("bgm_stop", "all_decks_stopped")
 
 
 func fade_out_bgm(fade_sec: float = 0.75) -> void:
 	if _bgm_decks.is_empty():
 		return
+	var eff_fade := clampf(fade_sec, 0.0, 0.9)
+	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	for i in range(_bgm_decks.size()):
+		if i != _active_deck and is_instance_valid(_bgm_decks[i]):
+			_bgm_decks[i].stop()
+			_bgm_decks[i].volume_db = -80.0
 	var cur := _bgm_decks[_active_deck]
 	if not is_instance_valid(cur) or not cur.playing:
 		return
-	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
-		_bgm_tween.kill()
-	if fade_sec <= 0.02 or not is_inside_tree():
+	if eff_fade <= 0.02 or not is_inside_tree():
 		cur.stop()
+		cur.volume_db = -80.0
+		_log_diag_transition("bgm_fade_out", "immediate")
 		return
+	_log_diag_transition("bgm_fade_out", "fade=%.2fs stream=%s" % [eff_fade, cur.stream.resource_path if cur.stream != null else "null"])
 	_bgm_tween = create_tween()
-	_bgm_tween.tween_property(cur, "volume_db", -52.0, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_bgm_tween.tween_property(cur, "volume_db", -52.0, eff_fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_bgm_tween.tween_callback(func():
-		if is_instance_valid(cur):
+		if is_instance_valid(cur) and _bgm_decks[_active_deck] == cur:
 			cur.stop()
+			cur.volume_db = -80.0
 	)
 
 
@@ -309,36 +340,50 @@ func play_stream(stream: AudioStream, vol_db: float = -5.5, pitch: float = 1.0, 
 func play_bgm_stream(stream: AudioStream, vol_db: float = -6.0, fade_sec: float = 0.45, pitch: float = 1.0, force_restart: bool = false) -> void:
 	if _bgm_decks.size() < 2 or stream == null:
 		return
+	var eff_fade := clampf(fade_sec, 0.0, 0.9)
 	var cur := _bgm_decks[_active_deck]
 	if not force_restart and is_instance_valid(cur) and cur.playing and cur.stream == stream:
 		cur.pitch_scale = pitch
 		cur.volume_db = vol_db
+		for i in range(_bgm_decks.size()):
+			if i != _active_deck and is_instance_valid(_bgm_decks[i]) and _bgm_decks[i].playing:
+				_bgm_decks[i].stop()
+				_bgm_decks[i].volume_db = -80.0
 		return
+
+	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
+		_bgm_tween.kill()
 
 	var next_idx := 1 - _active_deck
 	var nxt := _bgm_decks[next_idx]
 	_active_deck = next_idx
 	if not is_instance_valid(nxt):
 		return
+	if nxt.playing:
+		nxt.stop()
 	nxt.stream = stream
 	nxt.pitch_scale = pitch
-	nxt.volume_db = -42.0 if fade_sec > 0.02 else vol_db
+	nxt.volume_db = -42.0 if eff_fade > 0.02 else vol_db
 	nxt.play(0.0)
 
-	if is_instance_valid(_bgm_tween) and _bgm_tween.is_valid():
-		_bgm_tween.kill()
-	if fade_sec > 0.02 and is_inside_tree():
+	if eff_fade > 0.02 and is_inside_tree():
+		_log_diag_transition("bgm_crossfade", "fade=%.2fs stream=%s force=%s" % [eff_fade, stream.resource_path, str(force_restart)])
 		_bgm_tween = create_tween()
 		_bgm_tween.set_parallel(true)
-		_bgm_tween.tween_property(nxt, "volume_db", vol_db, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_bgm_tween.tween_property(nxt, "volume_db", vol_db, eff_fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		if is_instance_valid(cur) and cur.playing:
-			_bgm_tween.tween_property(cur, "volume_db", -50.0, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			_bgm_tween.tween_property(cur, "volume_db", -50.0, eff_fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			_bgm_tween.chain().tween_callback(func():
 				if is_instance_valid(cur) and _bgm_decks[_active_deck] != cur:
 					cur.stop()
+					cur.volume_db = -80.0
 			)
 	elif is_instance_valid(cur) and cur.playing:
 		cur.stop()
+		cur.volume_db = -80.0
+		_log_diag_transition("bgm_cut", "stream=%s force=%s" % [stream.resource_path, str(force_restart)])
+	else:
+		_log_diag_transition("bgm_start", "stream=%s force=%s" % [stream.resource_path, str(force_restart)])
 
 
 func is_bgm_playing(stem_contains: String = "") -> bool:

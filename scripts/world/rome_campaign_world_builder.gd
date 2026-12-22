@@ -660,12 +660,12 @@ static func _place_roman_settlements_and_monuments(
 		{"kit": "rome_insulae_market", "pos": Vector2(-27.8, 5.2), "rot": 2.85, "sc": 1.08},
 		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6, 5.4), "rot": 3.10, "sc": 1.14},
 		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2, 8.8), "rot": 2.60, "sc": 1.32},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(11.6, -2.0), "rot": -0.35, "sc": 1.18},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(12.6, -6.0), "rot": -0.35, "sc": 1.18},
 		{"kit": "rome_castrum_fort", "pos": Vector2(21.4, -13.2), "rot": -0.62, "sc": 1.18},
 		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6, 1.8), "rot": -1.57, "sc": 1.30},
 		# Optional Side-Branch Stations (2 distinct secondary landmarks oriented toward main road spurs)
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-16.2, -7.8), "rot": 0.12, "sc": 1.14},
-		{"kit": "rome_thermae_baths", "pos": Vector2(12.2, 8.4), "rot": 2.35, "sc": 1.14},
+		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-17.8, -5.8), "rot": 0.12, "sc": 1.14},
+		{"kit": "rome_thermae_baths", "pos": Vector2(10.6, 5.6), "rot": 2.35, "sc": 1.14},
 	]
 
 	for item in curated:

@@ -93,6 +93,8 @@ func _build_ui() -> void:
 	_env_diorama = RegionalEnvDiorama25D.new()
 	_env_diorama.name = "TopDownEnvDiorama25D"
 	_env_diorama.modulate = Color.WHITE
+	if _env_diorama.has_signal("camera_updated"):
+		_env_diorama.connect("camera_updated", Callable(self, "_layout_pins"))
 	add_child(_env_diorama)
 
 	var vignette := ColorRect.new()
@@ -582,7 +584,7 @@ func _layout_pins() -> void:
 			_pin_rings[i].position = pos - btn_sz * 0.5
 			var lw := 204.0
 			var lx := pos.x - lw * 0.5
-			var ly := pos.y + 32.0
+			var ly := pos.y + clampf(32.0 * zoom_scale, 22.0, 48.0)
 			_pin_labels[i].custom_minimum_size = Vector2(lw, 28.0)
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
@@ -593,7 +595,8 @@ func _layout_pins() -> void:
 		if raw_poly is Array:
 			route_polylines = raw_poly as Array
 
-	_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, Vector2.ZERO, route_polylines, vis_flags, _lang)
+	if is_instance_valid(_trail_canvas):
+		_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, Vector2.ZERO, route_polylines, vis_flags, _lang)
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():

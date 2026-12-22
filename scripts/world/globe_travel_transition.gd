@@ -86,6 +86,9 @@ var _progress_bar: ProgressBar = null
 var _ui_built: bool = false
 var _peak_hold_frames: int = 0
 var _spinner: Control = null
+var _staged_steps: Array[Dictionary] = []
+var _staged_step_idx: int = 0
+var _staged_steps_ready: bool = false
 
 
 func _ready() -> void:
@@ -125,6 +128,21 @@ func get_total_elapsed() -> float:
 	return _total_elapsed
 
 
+func get_last_fail_reason() -> String:
+	return _last_fail_reason
+
+
+func set_staged_activation_steps(steps: Array) -> void:
+	_staged_steps.clear()
+	_staged_step_idx = 0
+	for s_v in steps:
+		if s_v is Dictionary:
+			_staged_steps.append(s_v as Dictionary)
+		elif s_v is Callable:
+			_staged_steps.append({"phase": "", "callable": s_v})
+	_staged_steps_ready = not _staged_steps.is_empty()
+
+
 func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", resource_mgr: WorldResourceManager = null, batch_id: String = "") -> void:
 	_ensure_ui()
 	if is_active():
@@ -144,6 +162,9 @@ func start_travel(era_id: String, globe_ref: Node = null, lang: String = "", res
 	_critical_failed = false
 	_timed_out = false
 	_last_fail_reason = ""
+	_staged_steps.clear()
+	_staged_step_idx = 0
+	_staged_steps_ready = false
 
 	# Capture exact current globe camera pose so ALIGN begins with zero discontinuity
 	_start_cam_pos = Vector3(0.0, 7.5, 48.0)
@@ -224,11 +245,27 @@ func step_transition(delta: float) -> void:
 			var ready_to_reveal := (_phase_elapsed >= dur) and (pending == 0)
 			if ready_to_reveal:
 				_peak_hold_frames += 1
-				if _peak_hold_frames < 4:
-					return  # let 3 fully-covered frames reach the screen first
+				if _peak_hold_frames < (1 if _reduced_motion_active else 4):
+					return  # let fully-covered frames reach the screen first
 				if not _cloud_peak_emitted:
 					_cloud_peak_emitted = true
 					cloud_peak_reached.emit(_era_id)
+				# If staged activation steps were registered (either before travel or inside cloud_peak_reached),
+				# execute one step per frame while keeping _spinner spinning continuously until REVEAL.
+				if _staged_steps_ready and _staged_step_idx < _staged_steps.size():
+					var step: Dictionary = _staged_steps[_staged_step_idx]
+					var phase_txt := String(step.get("phase", ""))
+					if phase_txt != "" and is_instance_valid(_status_label):
+						_status_label.text = phase_txt
+					var cb: Variant = step.get("callable", Callable())
+					if cb is Callable and (cb as Callable).is_valid():
+						(cb as Callable).call()
+					_staged_step_idx += 1
+					if is_instance_valid(_progress_bar):
+						var frac := float(_staged_step_idx) / float(maxi(1, _staged_steps.size()))
+						_progress_bar.value = clampf(frac * 100.0, 0.0, 100.0)
+					if _staged_step_idx < _staged_steps.size():
+						return
 				_release_globe_camera_override()
 				_phase_elapsed = 0.0
 				if is_instance_valid(_status_label):
@@ -268,9 +305,21 @@ func _poll_loading_progress() -> int:
 
 func _abort_failed() -> void:
 	var failed_era := _era_id
-	var reason := _last_fail_reason if _last_fail_reason != "" else "load_failed"
+	var raw_reason := _last_fail_reason if _last_fail_reason != "" else "load_failed"
+	var localized_reason := _localize_fail_reason(raw_reason)
 	cancel_transition()
-	transition_failed.emit(failed_era, reason)
+	_last_fail_reason = localized_reason
+	transition_failed.emit(failed_era, localized_reason)
+
+
+func _localize_fail_reason(code: String) -> String:
+	match code:
+		"critical_resource_failed":
+			return LialoI18n.tr_text("Required regional assets failed to load.", "Nepodařilo se načíst povinné soubory regionu.", _lang)
+		"load_timeout":
+			return LialoI18n.tr_text("Regional loading timed out.", "Načítání regionu vypršelo.", _lang)
+		_:
+			return LialoI18n.tr_text("Unable to enter this region right now.", "Do tohoto regionu se momentálně nelze přenést.", _lang)
 
 
 func cancel_transition() -> void:
@@ -284,6 +333,9 @@ func cancel_transition() -> void:
 	_phase_elapsed = 0.0
 	_cloud_peak_emitted = false
 	_batch_id = ""
+	_staged_steps.clear()
+	_staged_step_idx = 0
+	_staged_steps_ready = false
 
 	if was_active:
 		_set_state(TravelState.CANCELLED)
@@ -299,6 +351,9 @@ func _finish_settled() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_batch_id = ""
+	_staged_steps.clear()
+	_staged_step_idx = 0
+	_staged_steps_ready = false
 	_set_state(TravelState.SETTLED)
 	transition_completed.emit(_era_id)
 

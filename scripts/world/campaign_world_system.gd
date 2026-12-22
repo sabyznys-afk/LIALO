@@ -113,6 +113,12 @@ func begin_travel_to_region(era_id: String, lang: String, on_reveal: Callable) -
 				OS.delay_msec(2)
 				st = mgr.get_batch_status(batch_id)
 				guard += 1
+			if bool(st.get("critical_failed", false)):
+				travel_failed.emit(era_id, LialoI18n.tr_text("Required regional assets failed to load.", "Nepodařilo se načíst povinné soubory regionu.", lang))
+				return
+			if bool(st.get("timed_out", false)):
+				travel_failed.emit(era_id, LialoI18n.tr_text("Regional loading timed out.", "Načítání regionu vypršelo.", lang))
+				return
 		on_reveal.call(era_id)
 		region_entered.emit(era_id)
 		return

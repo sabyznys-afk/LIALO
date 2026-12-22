@@ -1472,7 +1472,7 @@ func zoom_scroll_step(steps: float) -> void:
 			var h_ll := Vector2(float(hub["lat"]), float(hub["lon"]))
 			var d_deg := _geo_angular_dist_deg(cur_geo, h_ll)
 			var hub_eid := str(hub.get("era_id", ""))
-			var is_hub_unlocked := (hub_eid == "") or LialoCatalog.is_era_unlocked(_prof, hub_eid)
+			var is_hub_unlocked := (hub_eid == "") or _is_era_unlocked_for_globe(_prof, hub_eid)
 			if is_hub_unlocked and d_deg < min_hub_dist_deg:
 				min_hub_dist_deg = d_deg
 			if is_hub_unlocked and d_deg < nearest_unlocked_dist:
@@ -2010,8 +2010,33 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				_dragging = false
 				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0 and is_instance_valid(_lod_streamer):
-					# Surface clicks no longer enter eras or move the camera; only markers do.
-					pass
+					var hit_c: Dictionary = _screen_to_globe_lat_lon(mb.position)
+					if not hit_c.is_empty():
+						var click_ll := Vector2(float(hit_c["lat"]), float(hit_c["lon"]))
+						var hit_country: Dictionary = _lod_streamer.lookup_country_at_lat_lon(click_ll.x, click_ll.y)
+						_selected_country = hit_country
+						var nearest_idx := -1
+						var nearest_eid := ""
+						var nearest_dist := 999.0
+						for ei in range(_era_ids.size()):
+							var cand_eid := _era_ids[ei]
+							var cand_sp := GeographicLocator.get_region_spec(cand_eid)
+							if not bool(cand_sp.get("playable", true)) or not _is_era_unlocked_for_globe(_prof, cand_eid):
+								continue
+							var cand_ll := Vector2(float(cand_sp.get("lat", 0.0)), float(cand_sp.get("lon", 0.0)))
+							var d_deg := _geo_angular_dist_deg(click_ll, cand_ll)
+							if d_deg < nearest_dist:
+								nearest_dist = d_deg
+								nearest_idx = ei
+								nearest_eid = cand_eid
+						if nearest_idx >= 0 and nearest_dist <= 20.0:
+							_pin_reveal_pulse[nearest_eid] = 1.0
+							_focus_era(nearest_idx, true, false)
+							_keyboard_dossier_active = true
+							_sync_hover_dossier_visibility()
+							if is_instance_valid(_pins_canvas):
+								_pins_canvas.queue_redraw()
+						_refresh_country_badge()
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_dragging = mb.pressed

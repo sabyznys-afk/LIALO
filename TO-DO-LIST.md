@@ -17,15 +17,15 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 > **Preserve Unchanged:** 3D Globe visual look, 3D Battle Table geometry, standard card faces, official 4 suit emblems (`SuitIdentityRegistry`), Lobby `LIALO` logo, Phase 2 AI/difficulty fixes, and Phase 4.2 CW `+Y` Tiber bridge deck / 25/25 opponent GLBs / canonical lore / comic BGM.
 
 ### P0 — Critical Correctness & Player-Facing Bugs *(9 tasks — Current Demo)*
-- [ ] `P5-01` — End-to-end Egypt dev access restoration & fresh-save exported-EXE verification (`Medium`)
-- [ ] `P5-02` — Fix floating/drifting Roman progression buttons & align hitboxes to 3D anchors (`High`)
+- [x] `P5-01` — End-to-end Egypt dev access restoration & fresh-save exported-EXE verification (`Medium`)
+- [x] `P5-02` — Fix floating/drifting Roman progression buttons & align hitboxes to 3D anchors (`High`)
 - [ ] `P5-03` — Opening comic art direction unification (`p2, p3, p4` → match `p1, p6, p8` + 8-panel contact sheet) (`High`)
 - [ ] `P5-04` — Replace procedural cyan comic FX (`lens_sparks`/`dome_arc_pulse`) with hand-inked B&W frame-by-frame FX (`Medium`, deps: `P5-03`)
 - [ ] `P5-05` — Panel 5 full-sky illustrated animation overhaul & Panel 7 parity check (`Medium`, deps: `P5-03`)
-- [ ] `P5-06` — Eliminate main-thread loading spinner freezes (Globe→Region & Map→Battle) (`High`)
-- [ ] `P5-07` — New global UI palette (`Obsidian Slate & Suit-Heraldry`) & typography system in `LialoTheme` (`Medium`)
+- [x] `P5-06` — Eliminate main-thread loading spinner freezes (Globe→Region & Map→Battle) (`High`)
+- [x] `P5-07` — New global UI palette (`Obsidian Slate & Suit-Heraldry`) & typography system in `LialoTheme` (`Medium`)
 - [ ] `P5-08` — Redesign Enter Duel & reusable loading screen around LIALO logo & official suit emblems (`Medium`, deps: `P5-06`, `P5-07`)
-- [ ] `P5-09` — Repair audio playback bugs & unify competing BGM/ambience pipelines (`High`)
+- [x] `P5-09` — Repair audio playback bugs & unify competing BGM/ambience pipelines (`High`)
 
 ### P1 — High-Impact Presentation Improvements *(14 tasks — Current Demo)*
 - [ ] `P5-10` — Roll out Obsidian Slate UI palette across Campaign HUD, `Continue to Campaign`, pills & badges (`High`, deps: `P5-07`)
@@ -38,7 +38,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`)
 - [ ] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
 - [ ] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
-- [ ] `P5-20` — Fix Lobby card `0.78s` pop-in bug & coordinate staggered card arrival entrance (`Low`)
+- [x] `P5-20` — Fix Lobby card `0.78s` pop-in bug & coordinate staggered card arrival entrance (`Low`)
 - [ ] `P5-21` — Replace segmented rectangular Roman roads with continuous mitered spline mesh & road foliage clearance (`High`, deps: `P5-02`)
 - [ ] `P5-22` — Upgrade Roman landmark silhouettes, materials (`512→1024` + mipmaps) & replace blocky sheep with animated 3D sheep (`High`, deps: `P5-21`)
 - [ ] `P5-23` — Ancient Egypt map visual, road, material & runtime interaction audit & fixes (`High`, deps: `P5-01`)

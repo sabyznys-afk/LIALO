@@ -1,5 +1,7 @@
 class_name RegionalEnvDiorama25D
 extends SubViewportContainer
+
+signal camera_updated()
 ## LIALO v0.5.2 — True 3D Navigable Historical Landscape Diorama.
 ## Renders 112x78 world-unit sculpted 3D relief terrain shaded via world-space
 ## triplanar `campaign_terrain_3d.gdshader`, procedural golden-hour sky & fog,
@@ -222,8 +224,12 @@ var _cam_pan_target: Vector2 = Vector2.ZERO
 var _cam_zoom: float = DEFAULT_ZOOM
 var _cam_zoom_target: float = DEFAULT_ZOOM
 var _cam_synced_frame: int = -1
+var _in_cam_apply: bool = false
 var _pravek_bridge_pos: Vector3 = Vector3(-999.0, 0.0, -999.0)
 var _pravek_pad_pts: Array[Vector2] = []
+var _staged_build_steps: Array[Dictionary] = []
+var _staged_build_idx: int = 0
+var _staged_build_era_sig: String = ""
 
 
 func _ready() -> void:
@@ -321,7 +327,8 @@ func _build_viewport() -> void:
 	_cam.near = 0.2
 	_cam.far = 750.0
 	_world_root.add_child(_cam)
-	_apply_camera_transform()
+	if not _in_cam_apply:
+		_apply_camera_transform()
 
 
 func _exit_tree() -> void:
@@ -601,79 +608,146 @@ func set_era(era_id: String, encounters: Array = []) -> void:
 	var enc_sig := "%s|%d" % [era_id, encounters.size()]
 	if _current_era_id == enc_sig and is_instance_valid(_era_root):
 		return
-	if _active_era != "" and _active_era != era_id:
-		for k in _glb_template_cache.keys():
-			var nd = _glb_template_cache[k]
-			if is_instance_valid(nd):
-				nd.queue_free()
-		_glb_template_cache.clear()
-	_current_era_id = enc_sig
-	_active_era = era_id
-	_egypt_metrics.clear()
-	_egypt_metrics.clear()
-	_world_metrics.clear()
-	_antika_road_polylines.clear()
-	_anim_water.clear()
-	_anim_fog.clear()
-	_wildlife_actors.clear()
-	_wind_mats.clear()
-	_last_biome_metrics.clear()
-	_landmark_entries.clear()
-	_weather_ctrl = null
-	if is_instance_valid(_era_root):
-		_era_root.queue_free()
+	var steps := begin_staged_era_build(era_id, encounters)
+	while step_staged_era_build():
+		pass
+	_staged_build_steps.clear()
+	_staged_build_idx = 0
 
-	_era_root = Node3D.new()
-	_era_root.name = "EraDiorama_%s" % era_id
-	_world_root.add_child(_era_root)
 
-	_static_env = Node3D.new()
-	_static_env.name = "StaticEnv"
-	_era_root.add_child(_static_env)
+func get_era_build_steps(era_id: String, encounters: Array = []) -> Array[Dictionary]:
+	return _build_era_step_list(era_id, encounters)
 
-	_wind_root = Node3D.new()
-	_wind_root.name = "WindAnimatedEnv"
-	_era_root.add_child(_wind_root)
 
-	_landmarks_root = Node3D.new()
-	_landmarks_root.name = "LandmarksRoot"
-	_era_root.add_child(_landmarks_root)
+func begin_staged_era_build(era_id: String, encounters: Array = []) -> Array[Dictionary]:
+	var enc_sig := "%s|%d" % [era_id, encounters.size()]
+	if _current_era_id == enc_sig and is_instance_valid(_era_root) and _staged_build_steps.is_empty():
+		return []
+	_staged_build_era_sig = enc_sig
+	_staged_build_steps = _build_era_step_list(era_id, encounters)
+	_staged_build_idx = 0
+	return _staged_build_steps.duplicate(false)
 
-	_weather_ctrl = RegionWeatherController.new()
-	_weather_ctrl.name = "RegionWeatherController"
-	_era_root.add_child(_weather_ctrl)
-	_weather_ctrl.configure_era(era_id, _world_w(era_id), _world_d(era_id))
 
-	_apply_era_atmosphere(era_id)
-	var pts := _compute_world_points(era_id, encounters)
-	if era_id == "pravek_ua":
-		_pravek_pad_pts.clear()
-		for p in pts:
-			_pravek_pad_pts.append(Vector2(p.x, p.z))
+func step_staged_era_build() -> bool:
+	if _staged_build_idx >= _staged_build_steps.size():
+		return false
+	var step: Dictionary = _staged_build_steps[_staged_build_idx]
+	var cb: Variant = step.get("callable", Callable())
+	if cb is Callable and (cb as Callable).is_valid():
+		(cb as Callable).call()
+	_staged_build_idx += 1
+	return _staged_build_idx < _staged_build_steps.size()
+
+
+func is_staged_build_complete() -> bool:
+	return _staged_build_idx >= _staged_build_steps.size()
+
+
+func _build_era_step_list(era_id: String, encounters: Array) -> Array[Dictionary]:
+	var enc_sig := "%s|%d" % [era_id, encounters.size()]
+	var state := {"pts": [] as Array[Vector3]}
+	var steps: Array[Dictionary] = []
+
+	steps.append({
+		"phase": "Preparing terrain & sky...",
+		"callable": func() -> void:
+			if _active_era != "" and _active_era != era_id:
+				for k in _glb_template_cache.keys():
+					var nd = _glb_template_cache[k]
+					if is_instance_valid(nd):
+						nd.queue_free()
+				_glb_template_cache.clear()
+			_current_era_id = enc_sig
+			_active_era = era_id
+			_egypt_metrics.clear()
+			_world_metrics.clear()
+			_antika_road_polylines.clear()
+			_anim_water.clear()
+			_anim_fog.clear()
+			_wildlife_actors.clear()
+			_wind_mats.clear()
+			_last_biome_metrics.clear()
+			_landmark_entries.clear()
+			_weather_ctrl = null
+			if is_instance_valid(_era_root):
+				_era_root.queue_free()
+
+			_era_root = Node3D.new()
+			_era_root.name = "EraDiorama_%s" % era_id
+			_world_root.add_child(_era_root)
+
+			_static_env = Node3D.new()
+			_static_env.name = "StaticEnv"
+			_era_root.add_child(_static_env)
+
+			_wind_root = Node3D.new()
+			_wind_root.name = "WindAnimatedEnv"
+			_era_root.add_child(_wind_root)
+
+			_landmarks_root = Node3D.new()
+			_landmarks_root.name = "LandmarksRoot"
+			_era_root.add_child(_landmarks_root)
+
+			_weather_ctrl = RegionWeatherController.new()
+			_weather_ctrl.name = "RegionWeatherController"
+			_era_root.add_child(_weather_ctrl)
+			_weather_ctrl.configure_era(era_id, _world_w(era_id), _world_d(era_id))
+
+			_apply_era_atmosphere(era_id)
+			var pts := _compute_world_points(era_id, encounters)
+			if era_id == "pravek_ua":
+				_pravek_pad_pts.clear()
+				for p in pts:
+					_pravek_pad_pts.append(Vector2(p.x, p.z))
+			state["pts"] = pts
+	})
+
 	if not _is_expanded_world(era_id):
-		_build_relief_terrain(era_id)
-		_build_horizon_landforms(era_id, pts)
+		steps.append({
+			"phase": "Sculpting regional relief...",
+			"callable": func() -> void:
+				var pts: Array[Vector3] = state["pts"]
+				_build_relief_terrain(era_id)
+				_build_horizon_landforms(era_id, pts)
+		})
 
-	match era_id:
-		"pravek_ua":
-			_build_pravek_world(pts, encounters)
-		"antika":
-			_build_antika_world(pts, encounters)
-		"rim":
-			_build_rim_world(pts, encounters)
-		"stredovek":
-			_build_stredovek_world(pts, encounters)
-		"prohibicia":
-			_build_prohibicia_world(pts, encounters)
-		_:
-			_build_pravek_world(pts, encounters)
+	steps.append({
+		"phase": "Building landmarks & routes...",
+		"callable": func() -> void:
+			var pts: Array[Vector3] = state["pts"]
+			match era_id:
+				"pravek_ua":
+					_build_pravek_world(pts, encounters)
+				"antika":
+					_build_antika_world(pts, encounters)
+				"rim":
+					_build_rim_world(pts, encounters)
+				"stredovek":
+					_build_stredovek_world(pts, encounters)
+				"prohibicia":
+					_build_prohibicia_world(pts, encounters)
+				_:
+					_build_pravek_world(pts, encounters)
+	})
 
-	MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_v5_" + era_id)
-	var landmarks_batch := Node3D.new()
-	landmarks_batch.name = "LandmarksStaticBatch"
-	_era_root.add_child(landmarks_batch)
-	MeshBatchHelper.merge_named_subtrees(_landmarks_root, "VignetteStatic", landmarks_batch, true, "diorama_landmarks_v1_" + era_id)
-	reset_camera(true)
+	steps.append({
+		"phase": "Merging static geometry...",
+		"callable": func() -> void:
+			MeshBatchHelper.merge_static_meshes(_static_env, false, "diorama_static_v5_" + era_id)
+	})
+
+	steps.append({
+		"phase": "Finalizing regional diorama...",
+		"callable": func() -> void:
+			var landmarks_batch := Node3D.new()
+			landmarks_batch.name = "LandmarksStaticBatch"
+			_era_root.add_child(landmarks_batch)
+			MeshBatchHelper.merge_named_subtrees(_landmarks_root, "VignetteStatic", landmarks_batch, true, "diorama_landmarks_v1_" + era_id)
+			reset_camera(true)
+	})
+
+	return steps
 
 
 func _is_expanded_world(era_id: String = _active_era) -> bool:
@@ -803,7 +877,8 @@ func pan_by_screen_delta(delta_px: Vector2) -> void:
 	_cam_pan_target = _clamp_pan(next_p, _cam_zoom_target)
 	if UiMotion.is_reduced_motion():
 		_cam_pan = _cam_pan_target
-		_apply_camera_transform()
+		if not _in_cam_apply:
+			_apply_camera_transform()
 
 
 func zoom_by_step(steps: float) -> void:
@@ -817,14 +892,16 @@ func set_camera_zoom(z: float, instant: bool = false) -> void:
 	if instant or UiMotion.is_reduced_motion():
 		_cam_zoom = _cam_zoom_target
 		_cam_pan = _cam_pan_target
-		_apply_camera_transform()
+		if not _in_cam_apply:
+			_apply_camera_transform()
 
 
 func set_camera_pan(pan: Vector2, instant: bool = false) -> void:
 	_cam_pan_target = _clamp_pan(pan, _cam_zoom_target)
 	if instant or UiMotion.is_reduced_motion():
 		_cam_pan = _cam_pan_target
-		_apply_camera_transform()
+		if not _in_cam_apply:
+			_apply_camera_transform()
 
 
 func focus_landmark(enc_idx: int, instant: bool = false) -> void:
@@ -840,7 +917,8 @@ func reset_camera(instant: bool = false) -> void:
 	if instant or UiMotion.is_reduced_motion():
 		_cam_zoom = _cam_zoom_target
 		_cam_pan = _cam_pan_target
-		_apply_camera_transform()
+		if not _in_cam_apply:
+			_apply_camera_transform()
 
 
 func get_camera_state() -> Dictionary:
@@ -849,6 +927,7 @@ func get_camera_state() -> Dictionary:
 		"pan_target": _cam_pan_target,
 		"zoom": _cam_zoom,
 		"zoom_target": _cam_zoom_target,
+		"default_zoom": _default_zoom(),
 		"min_zoom": _min_zoom(),
 		"max_zoom": _max_zoom(),
 		"bounds": get_pan_bounds(_cam_zoom_target),
@@ -914,6 +993,10 @@ func _apply_camera_transform() -> void:
 		h_scale = lerpf(1.06, 0.78, zoom_t)
 	_cam.position = look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, (BASE_CAM_Z_BACK * z_scale) / z)
 	_cam.look_at(look_pt, Vector3.UP)
+	if not _in_cam_apply:
+		_in_cam_apply = true
+		camera_updated.emit()
+		_in_cam_apply = false
 
 
 func get_landmark_projection(enc_idx: int) -> Dictionary:
@@ -921,7 +1004,8 @@ func get_landmark_projection(enc_idx: int) -> Dictionary:
 		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
 	if enc_idx < 0 or enc_idx >= _landmark_entries.size():
 		return {"visible": false, "pos": Vector2(-99999.0, -99999.0)}
-	_apply_camera_transform()
+	if not _in_cam_apply:
+		_apply_camera_transform()
 	var wpos: Vector3 = _landmark_entries[enc_idx]["world_pos"]
 	var target_w := wpos + Vector3(0.0, 0.14, 0.0)
 	if _cam.is_position_behind(target_w):
@@ -1009,6 +1093,15 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 		if is_expanded:
 			wy = maxf(0.24, wy)
 		pts.append(Vector3(p2.x, wy, p2.y))
+	# Second pass: finalize heights against flattened terrain pads so plinths and pin projections match exactly
+	if era_id == "rim":
+		for i in range(pts.size()):
+			var p := pts[i]
+			pts[i] = Vector3(p.x, maxf(0.36, RomeCampaignWorldBuilder.sample_height(p.x, p.z, pts)), p.z)
+	elif era_id == "antika":
+		for i in range(pts.size()):
+			var p := pts[i]
+			pts[i] = Vector3(p.x, maxf(0.24, EgyptCampaignWorldBuilder.sample_height(p.x, p.z, pts)), p.z)
 	return pts
 
 
@@ -1912,7 +2005,8 @@ func sync_camera_now(delta: float) -> void:
 		var k := 1.0 - exp(-9.0 * delta)
 		_cam_pan = _cam_pan.lerp(_cam_pan_target, k)
 		_cam_zoom = lerpf(_cam_zoom, _cam_zoom_target, k)
-	_apply_camera_transform()
+	if not _in_cam_apply:
+		_apply_camera_transform()
 
 
 func _process(delta: float) -> void:

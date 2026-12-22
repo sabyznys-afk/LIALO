@@ -258,6 +258,8 @@ func _step_incremental_activation() -> void:
 		(cb as Callable).call()
 	var step_ms := float(Time.get_ticks_usec() - t0) / 1000.0
 	_max_step_stall_ms = maxf(_max_step_stall_ms, step_ms)
+	if step_ms > 33.0 and OS.is_debug_build():
+		push_warning("[SceneLoadingCoordinator] Step stall %.1f ms (phase: %s, job: %s)" % [step_ms, phase_lbl, String(_active_job.get("job_id", ""))])
 
 	_activation_idx += 1
 	var frac := float(_activation_idx) / float(maxi(1, steps.size()))
