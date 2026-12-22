@@ -44,6 +44,27 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P8-20` — Add hidden lower-map destination: **Secret Arctic / Agartha** (secret unlock/visibility, polar warp-safe)
 - [ ] `P8-21` — Add orbital destination point: **Moon** (cratered monochrome/silver sphere outside globe rim, locked teaser)
 
+### Post-Batch-1 Human Playtest Review (`P8-22`–`P8-33`)
+> Full 10-field specifications, panel-by-panel comic proposal (`P8-22`), and Batch A/B/C execution breakdown: [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#d-post-batch-1-human-playtest-review-p8-22p8-33)
+
+**Batch A — Immediate Visible Defects (Active)**
+- [ ] `P8-23` (`P0`) — Diagnose & optimize Prehistoric Ukraine loading delay (`15.45s` cold / `2.51s` warm baseline → async preload, warm region cache, sliced build, terrain perf)
+- [ ] `P8-24` (`P0`, deduplicates `P8-10`) — Further reduce Prehistoric Ukraine camera max zoom-in range (`0.36..0.78` → `0.34..0.52`, `-57%` span)
+- [ ] `P8-25` (`P1`) — Fix Prehistoric Ukraine bridge & road connection (grade both river approach banks, flush deck join, eliminate gap & bank burial)
+- [ ] `P8-27` (`P0`, deduplicates `P8-16`) — Root-cause fix + real 3D primitive rough-logs & tree-trunks Prehistoric duel table (`PrehistoricLogTableBuilder`)
+- [ ] `P8-30` (`P1`, deduplicates `P5-21`) — Rebuild Roman Via Appia roads as continuous mitered terrain-conforming splines + polygonal basalt cobblestone texture
+
+**Batch B — Environment & Character Quality (Audited, Planned)**
+- [ ] `P8-26` (`P1`) — Add another distinct Prehistoric Ukraine building variation in repetitive cluster
+- [ ] `P8-28` (`P1`) — Improve Ancient Egypt desert dunes (smoother sculpted silhouettes & relief; preserve oasis/river/rocks)
+- [ ] `P8-29` (`P1`) — Redesign 3D Egyptian opponent (`opp_antika.glb`) to match Prehistoric style (`prv_steppe_scout.glb`) *(side-by-side audit captured; asset cost approval pending)*
+- [ ] `P8-31` (`P1`) — Prioritize & fix Roman building/landmark visual issues *(overview audit captured; preserve trees/birds)*
+- [ ] `P8-32` (`P1`) — Sharpen distant northern Roman mountains (ridges, cliff strata, mipmaps/anisotropy)
+
+**Batch C — Major Creative & World Redesign (Proposal/Prototype First)**
+- [ ] `P8-22` (`Major Art Direction`) — Character-free environmental opening comic direction *(panel-by-panel `p1`–`p8` proposal written; awaiting approval before replacing artwork)*
+- [ ] `P8-33` (`P1`) — Expand Roman campaign map playable footprint ~5× (`92×58` → `~206×130`, prototype & perf check before full rebuild)
+
 ---
 
 ## 🔥 Active Milestone — Phase 7: Living Opponents & Reactive Battle Experience *(PUBLISHED ON `feat/ch1-bw-motion-comics` — PENDING HUMAN PLAYTEST)*

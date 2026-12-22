@@ -631,10 +631,331 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ## Execution Order Summary
 
-1. **Wave 1 (`P0` Unblockers):** `P8-01` → `P8-02` → `P8-03` (+ `P8-12`, `P8-15` grounding sweep)
+1. **Wave 1 (`P0` Unblockers):** `P8-01` `[x]` → `P8-02` `[x]` → `P8-03` `[x]` *(Batch 1 automated/GPU verified — pending human playtest)*
 2. **Wave 2 (`P0/P1` Flagship Power Cards):** `P8-04` (architecture) → `P8-07` (bespoke per-card cinematics)
 3. **Wave 3 (`P1` Presentation & Character Craft):** `P8-05`, `P8-06`, `P8-08`, `P8-09`
-4. **Wave 4 (`P2` Prehistoric Map, Arena & UI Polish):** `P8-10` → `P8-11`, `P8-13`, `P8-14`, `P8-16`, `P8-17`, `P8-18`
+4. **Wave 4 (`P2` Prehistoric Map, Arena & UI Polish):** `P8-10` *(→ `P8-24`)* → `P8-11`, `P8-12`, `P8-13`, `P8-14`, `P8-15`, `P8-16` *(→ `P8-27`)*, `P8-17`, `P8-18`
 5. **Wave 5 (`P3` Future World-Map Destinations):** `P8-19`, `P8-20`, `P8-21`
 
-*All 21 tasks (`P8-01`–`P8-21`) remain **PLANNED / NOT STARTED** until authorized for implementation.*
+---
+
+## D. Post-Batch-1 Human Playtest Review (`P8-22`–`P8-33`)
+
+> **Added:** 2026-12-23 following human playtest of Batch 1 EXEs (`5d275a6`).  
+> **Phased Execution Strategy (§14):**
+> - **Batch A (Immediate Visible Defects — Executing Now):** `P8-23`, `P8-24`, `P8-25`, `P8-27`, `P8-30`
+> - **Batch B (Environment & Character Quality — Audited, Awaiting Batch A Sign-Off):** `P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`
+> - **Batch C (Major Creative & World Redesign — Proposal/Prototype First):** `P8-22`, `P8-33`
+>
+> **Deduplication Mapping:**
+> - `P8-24` deduplicates & tightens `P8-10` (further Prehistoric zoom-in reduction).
+> - `P8-27` deduplicates & elevates `P8-16` to `P0` (real primitive rough-log duel table geometry).
+> - `P8-30` deduplicates & elevates `P5-21` (continuous mitered Roman roads + polygonal basalt texture).
+> - **Paid Credit Rule:** `$0` spent. No Krea/Magnific/external paid generation credits may be spent without explicit user approval.
+
+---
+
+### `P8-22` — Character-Free Environmental Opening Comic Art Direction *(Batch C — Proposal Only)*
+- **Task ID:** `P8-22`
+- **Priority:** `Major Art Direction` (`Batch C` — requires approval of panel-by-panel proposal before replacing artwork)
+- **Problem Description:** Current opening comic panels `p2`, `p4`, and `p5` rely on close-up human faces, detailed hands, and a complex riveted clockwork machine. Across panels the inventor's face, beard, and proportions visibly drift (`p2` bearded elder in fur cloak vs `p4` clean-shaven apprentice vs `p5` bearded man holding a hammer), producing uncanny AI anatomy and inconsistent visual storytelling. By contrast, wide environmental panels like `p7_composite.png` (aerial view over parting clouds and tiny silhouettes around mammoth huts) feel cohesive and cinematic.
+- **Proposed Solution (Panel-by-Panel Proposal — Awaiting Approval Before Editing Artwork):**
+
+| Panel | Story Beat (`campaign_story_data.gd`) | Current Failure | Proposed Character-Free Composition | Reuse / Rework |
+|---|---|---|---|---|
+| `p1` (`earth_space`) | Earth was completely fine. | None — approved style reference. | Keep wide monochrome woodcut globe in quiet starfield. | **KEEP AS-IS** |
+| `p2` (`time_travel_idea`) | "What if we could mess with time?" | Close-up bearded elder with uncanny hands drafting gears (`p2_composite.png`). | Wide night hilltop vista overlooking a stone terrace where **tiny anonymous hooded silhouettes** gather around a flickering brazier and chalked celestial sundial/astrolabe ring on the ground. Zero close-up faces or tabletop clockwork. | **REWORK** |
+| `p3` (`observatory_temple`) | Built an observatory on a mountain ridge. | Inappropriate building silhouette; still references tall interior machine. | Dramatic wide establishing shot of a stark mountain-ridge stone observatory dome backlit by stars and mist, lanterns glowing along a winding path with distant ant-sized figures carrying timber. | **REWORK** |
+| `p4` (`machine_active`) | "Flipped the switches... it actually worked." | Clean-shaven worker pulling lever on detailed riveted box (`p4_composite.png`). | Exterior/interior super-wide silhouette shot looking across the observatory courtyard: the dome aperture blazes with a stark radial white light shaft punching into clouds, tiny dark silhouettes recoiling along the parapet. Zero lever close-ups or complex gears. | **REWORK** |
+| `p5` (`shockwave_history`) | "Then it didn't. The dial snapped hard..." | Bearded man wincing with hammer beside exploding riveted dial (`p5_composite.png`). | Keep **no foreground human**. Super-wide dramatic woodcut of the mountain observatory dome cracking with radiating ink shockwave rings across the swirling sky and blowing ridge smoke (echoes the approved full-sky composition direction). | **REWORK** |
+| `p6` (`particles_scatter`) | Time glitches firing into history. | None — approved wide cosmic scatter. | Keep wide monochrome sky bursting with inked comet streaks. | **KEEP AS-IS** |
+| `p7` (`descent_steppe`) | One hit the prehistoric steppe. | None — exemplary environmental storytelling (`p7_composite.png`). | Keep wide cloud-framed aerial steppe view with tiny camp silhouettes and distant mammoth ridge. | **KEEP AS-IS** |
+| `p8` (`steppe_arrival`) | Prehistoric Ukraine arrival. | Approved artwork; snow FX swap tracked in `P8-06`. | Keep wide steppe landscape; replace falling snow with subtle breeze/wind motion per `P8-06`. | **KEEP ART** (`P8-06` FX) |
+
+- **Exact Project Files / Scenes / Systems:**
+  - `assets/story/comics/COMIC_GLOBAL_OPENING/` (`p2_*`, `p3_*`, `p4_*`, `p5_*` composite/layers)
+  - `scripts/campaign/campaign_story_data.gd` (`COMIC_SCENES["COMIC_GLOBAL_OPENING"]`)
+  - `scripts/ui/comic_cutscene_player.gd` (layer/loop playback)
+- **Dependencies:** User approval of the panel-by-panel proposal above; `P8-06` (breeze effect on `p8`).
+- **Acceptance Criteria:**
+  - Zero close-up faces, detailed hands, or complex riveted machinery across `p1`–`p8`.
+  - Narrative reads cleanly through wide monochrome woodcut landscapes, architecture, silhouettes, smoke, and light.
+  - Consistent ink lineweight matching `p1`, `p6`, `p7`, `p8`.
+- **Automated Test Requirements:**
+  - Verify all 8 panels load with valid dimensions and seamless alpha/monochrome checks.
+  - Capture contact sheet (`p1`–`p8`) in OpenGL 3.3 and inspect via `read_file`.
+- **Manual Playtest Steps:**
+  1. Launch fresh campaign intro and watch `COMIC_GLOBAL_OPENING` end-to-end.
+  2. Verify story flow reads clearly with dry humor intact and zero uncanny characters/machines.
+- **Asset Requirements & Estimated Generation Cost:** 4 reworked monochrome woodcut panels (`p2`, `p3`, `p4`, `p5`). Local Blender silhouette/line-art + PIL halftone option = **`$0`**. Optional external AI image generation (e.g., Krea/Nano Banana) = requires separate cost estimate & explicit approval before spending any credits.
+
+---
+
+### `P8-23` — Diagnose & Optimize Long Prehistoric Ukraine Campaign Loading Delay *(Batch A)*
+- **Task ID:** `P8-23`
+- **Priority:** `P0` (Stability & UX — `Batch A`)
+- **Problem Description:** Baseline profiling on RTX 4060 OpenGL 3.3 measured **`15,448.57 ms` cold** (`WRM queued=0`, `step 1 terrain+horizon = 4,751.99 ms`, `step 2 _build_pravek_world = 10,642.14 ms`) and **`2,512.61 ms` warm** after `close_region()` destroyed `_era_root` and `_glb_template_cache`.
+- **Proposed Solution:**
+  1. Add `pravek_ua` manifest GLBs, ground textures, bridge GLB, and terrain shader to `WorldResourceManager._build_era_asset_paths("pravek_ua")` so assets preload asynchronously during orbital dive.
+  2. Teach `CampaignAssetRegistry.load_glb_root()` to hit `WorldResourceManager.shared().get_cached()` before calling synchronous `load()`, bound `_scene_cache` (`max=64`), and eliminate double GLB instantiation inside `build_split_multimesh_parts()`.
+  3. Retain the single most recently visited regional `_era_root` warm in `RegionalEnvDiorama25D` on `close_region()` (pause viewport instead of destroying it; free previous era only when switching to a different era or explicit `release_era_cache()`). Fix freed-object errors in `_process()` by clearing actor/water/fog/landmark arrays on release.
+  4. Slice `_build_pravek_world()` into frame-yielded steps in `_build_era_step_list()` and optimize `_build_relief_terrain("pravek_ua")` vertex height evaluation without sacrificing ridge sharpness.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/world_resource_manager.gd`
+  - `scripts/world/campaign_asset_registry.gd`
+  - `scripts/ui/regional_map_25d.gd`
+  - `scripts/ui/regional_env_diorama_25d.gd`
+- **Dependencies:** `P8-02` (stable loading overlay).
+- **Acceptance Criteria:**
+  - `WorldResourceManager` queues real `pravek_ua` assets (`queued > 0` on cold entry).
+  - Measurable reduction in cold build time (and eliminated main-thread stall per frame).
+  - Warm re-entry into `pravek_ua` completes in **`< 50 ms`** (vs `2,512 ms` baseline).
+  - Zero freed-object script errors on `close_region()` + re-enter; memory remains bounded within `224 MB` budget.
+- **Automated Test Requirements:**
+  - Before/after timing breakdown recorded in `verify_phase8_batch_a.gd` & `verify_loading_and_performance_matrix.gd`.
+- **Manual Playtest Steps:**
+  1. From the 3D globe, enter Prehistoric Ukraine cold and observe loading time & spinner smoothness.
+  2. Return to globe and re-enter Prehistoric Ukraine; verify near-instant transition with zero glitching.
+- **Asset Requirements & Estimated Generation Cost:** None (`$0`).
+
+---
+
+### `P8-24` — Further Reduce Prehistoric Ukraine Map Zoom-In Range *(Batch A; deduplicates `P8-10`)*
+- **Task ID:** `P8-24` (deduplicates & tightens `P8-10`)
+- **Priority:** `P0` (Camera Composition — `Batch A`)
+- **Problem Description:** At `max_zoom = 0.78` (`before_pravek_max_zoom.png`), the camera still zooms far too close to individual willow trees and terrain grass texels instead of holding an intentional strategic overview distance.
+- **Proposed Solution:** Tighten `CampaignCameraConfig.ERA_CAMERA_CONFIGS["pravek_ua"]` from `min=0.36 / default=0.54 / max=0.78` (span `0.42`) to `min=0.34 / default=0.42 / max=0.52` (span `0.18`, **-57%** zoom-in range), with `zoom_step=0.045`, `min_terrain_clearance=9.0`, and `min_cam_y=18.0`. Verify all camera/pan/reset/wheel paths clamp via `CampaignCameraConfig`.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/campaign_camera_config.gd`
+  - `scripts/ui/regional_env_diorama_25d.gd`
+- **Dependencies:** None.
+- **Acceptance Criteria:**
+  - `pravek_ua` zoom span `<= 0.21` (half or less of old `0.42` span); `max_zoom <= 0.55`.
+  - Complete map readable at `min_zoom`; all landmarks accessible & clearly framed at `default_zoom` and `max_zoom`.
+- **Automated Test Requirements:**
+  - `verify_phase8_batch_a.gd` + `verify_phase6_stage_b.gd` verifying clamp limits & safe camera heights.
+  - OpenGL 3.3 screenshots at `min_zoom`, `default_zoom`, and `max_zoom`.
+- **Manual Playtest Steps:**
+  1. Scroll mouse wheel all the way in and out on Prehistoric Ukraine; verify no extreme grass close-up and full-map overview works.
+- **Asset Requirements & Estimated Generation Cost:** None (`$0`).
+
+---
+
+### `P8-25` — Fix Prehistoric Ukraine Bridge & Road Connection *(Batch A)*
+- **Task ID:** `P8-25`
+- **Priority:** `P1` (World Integrity — `Batch A`)
+- **Problem Description:** Baseline probe & `before_pravek_bridge.png` proved both bridge approaches rise sharply (`terrain_h = +0.674m..+0.980m` at `along = ±2.9..±3.5m`) while `road_samples` drop to `y = 0.16m` (burying the west road underground beneath the bank!) and stop at `along = 2.22m`, whereas `prv_river_timber_bridge.glb`'s scaled end planks (`wood_plank_0/15`) sit at `x = ±2.15m`, `y = 0.255m`. Result: wide visible gap on the west bank and sideways timber sill sticking out of the east bank.
+- **Proposed Solution:**
+  1. Precompute `_pravek_bridge_pos`, `_pravek_bridge_dir`, and `_pravek_bridge_deck_y` in step 0 **before** `_build_relief_terrain("pravek_ua")`.
+  2. Grade smooth approach embankments into `_sample_terrain_h("pravek_ua", x, z)` flanking both bridge ends (`absf(along) ∈ [1.95, 8.2]`, `absf(perp) <= 3.8`) flush to `_pravek_bridge_deck_y` while preserving the sunken Desna river channel beneath `absf(along) < 1.95`.
+  3. Align `prv_river_timber_bridge.glb` deck lip height (`y = 0.24m`), remove the `0.095m` step & horizontal gap in `_build_smooth_catmull_roads()` (road runs continuously to `along = 2.08m` right into the deck edge with mitered shared vertices & `-0.14m` edge skirts), and re-ground `PrehistoricBridgeRocks` cleanly alongside the shoulders.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/ui/regional_env_diorama_25d.gd` (`_compute_pravek_bridge_anchor`, `_sample_terrain_h`, `_build_smooth_catmull_roads`, `_spawn_prehistoric_log_ford`)
+- **Dependencies:** `P8-03` (zero-float grounding preserved).
+- **Acceptance Criteria:**
+  - Both west and east dirt roads stay visibly above terrain and join the timber bridge deck flush (`|delta_y| <= 0.10m`, zero horizontal gap).
+  - Neither bridge end is buried by a cliff bank.
+  - `floating_count = 0` preserved across grounded bridge rocks.
+- **Automated Test Requirements:**
+  - `verify_phase8_batch_a.gd` sampling terrain & road vertices at both bridge ends.
+  - OpenGL 3.3 close-up & overview screenshots of both bridge approaches.
+- **Manual Playtest Steps:**
+  1. Pan over the Desna river crossing in Prehistoric Ukraine and confirm both sides form one continuous road across the bridge.
+- **Asset Requirements & Estimated Generation Cost:** None (`$0`).
+
+---
+
+### `P8-26` — Add Distinct Prehistoric Ukraine Building Variation *(Batch B)*
+- **Task ID:** `P8-26`
+- **Priority:** `P1` (`Batch B` — Not Started)
+- **Problem Description:** A cluster of huts on the Prehistoric Ukraine map reads as visually repetitive.
+- **Proposed Solution:** Inspect the live clustered area and place one distinct prehistoric structure variation (reusing an under-utilized asset from `assets/campaigns/pravek_ua/environment/buildings/`, e.g., `prv_shaman_dome_lodge.glb` or `prv_pelts_workshop_awning.glb`, or a clean timber/bone variant) properly grounded via corner-min sampling without duplicating an adjacent silhouette.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/campaign_biome_populator.gd`
+  - `assets/campaigns/pravek_ua/environment/manifest.json`
+- **Dependencies:** `P8-03`, `P8-24`.
+- **Acceptance Criteria:**
+  - Cluster visibly displays an additional distinct building silhouette, zero clutter, `floating_count = 0`.
+- **Automated Test Requirements:**
+  - Grounding audit PASS + OpenGL 3.3 cluster close-up capture.
+- **Manual Playtest Steps:**
+  1. Inspect the Prehistoric settlement clusters from default and max zoom to confirm visual variety.
+- **Asset Requirements & Estimated Generation Cost:** Reuse existing local GLB (`$0`).
+
+---
+
+### `P8-27` — Primitive Rough-Logs & Tree-Trunks Prehistoric Duel Table Redesign *(Batch A; deduplicates `P8-16`)*
+- **Task ID:** `P8-27` (deduplicates & elevates `P8-16` to `P0`)
+- **Priority:** `P0` (Missed Playtest Requirement — `Batch A`)
+- **Problem Description:** Root-cause audit confirmed `P8-16` was **never implemented** in Batch 1 (it was only listed unchecked in the roadmap). `BattleTable3D.apply_era_table_theme("pravek_ua")` only recolored the existing carved oak/brass/bolstered-leather `battle_table.glb` material slots and toggled `table_felt_mat` `era_style=1.0`, leaving the exact same ornate medieval tavern table visible in `before_pravek_table.png`.
+- **Proposed Solution:**
+  1. Create modular `scripts/battle/prehistoric_log_table_builder.gd` (`PrehistoricLogTableBuilder.build_table(parent)`) generating a genuinely primitive rough-log & tree-trunk table assembly:
+     - 9 heavy uneven split-log deck planks overhanging irregularly around the rim (`r ≈ 1.42–1.62`).
+     - 8 thick unpeeled crooked bark perimeter framing logs with overlapping notched log-cabin corner joints (front edge kept low `y <= 0.835` to preserve card/hand visibility).
+     - 4 flared irregular tree-stump legs with cross-logs, diagonal sapling braces, and rawhide/sinew lashings.
+     - Flat stretched weathered-hide central play bed aligned at exact **`y = 0.804`** so every card, deck shoe, relic, sword, shadow, and hitbox remains 100% functional & readable.
+     - Seamless local `512×512` rough bark albedo + normal PNGs (`assets/textures/table/pravek_rough_bark_*.png`).
+  2. In `BattleTable3D.apply_era_table_theme()`, hide `BattleTableGLB`, `table_felt_mesh`, and ornate outer brass astrolabe rings during `pravek_ua` while showing `PrehistoricLogTable`; restore everything identically for `antika`, `rim`, and `tavern`.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/battle/prehistoric_log_table_builder.gd` *(new)*
+  - `scripts/battle_table_3d.gd` (`_setup_3d_table_and_props`, `apply_era_table_theme`, `_build_suit_astrolabe_and_rim`)
+  - `assets/textures/table/pravek_rough_bark_albedo.png` & `pravek_rough_bark_normal.png` *(new local `$0`)*
+- **Dependencies:** None.
+- **Acceptance Criteria:**
+  - In `pravek_ua` duels, the primitive rough-log & tree-trunk table is unmistakably visible from the normal gameplay camera, and `BattleTableGLB` is hidden.
+  - Cards remain completely flat, unclipped, well-lit, and interactive.
+  - `antika`, `rim`, and default `tavern` tables remain completely unchanged.
+  - Verified inside exported Demo EXE.
+- **Automated Test Requirements:**
+  - `verify_phase8_batch_a.gd` asserting visibility swap across `pravek_ua`, `antika`, `rim`, `tavern`.
+  - OpenGL 3.3 live gameplay & angled screenshots.
+- **Manual Playtest Steps:**
+  1. Launch a Prehistoric Ukraine duel from the exported Demo EXE and confirm the table is visibly constructed from rough logs, bark, and stump legs.
+  2. Switch to an Egypt or Rome duel and confirm their tables are unchanged.
+- **Asset Requirements & Estimated Generation Cost:** Local procedural Python/PIL `512×512` bark albedo + normal textures (`$0`).
+
+---
+
+### `P8-28` — Improve Ancient Egypt Desert Dunes *(Batch B)*
+- **Task ID:** `P8-28`
+- **Priority:** `P1` (`Batch B` — Not Started)
+- **Problem Description:** Surrounding rocks, Nile river, oasis, and Egyptian architecture read well, but large open desert expanses feel visually flat and empty.
+- **Proposed Solution:** Refine `EgyptCampaignWorldBuilder.sample_height()` wind-carved barchan/ridge dune profiles with smoother asymmetric crest silhouettes and gentle sunlight/shadow normal relief, plus sparse wind-rippled sand shader variation while preserving the oasis, river, rock ring, and open desert feel (no prop clutter).
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/egypt_campaign_world_builder.gd`
+  - `shaders/egypt_campaign_terrain.gdshader`
+- **Dependencies:** None.
+- **Acceptance Criteria:**
+  - Open desert dunes show clean curved light/shadow crests at normal camera height without cluttering or disturbing oasis/river/monument grounding.
+- **Automated Test Requirements:**
+  - `verify_egypt_rome_campaigns.gd` + OpenGL 3.3 before/after captures.
+- **Manual Playtest Steps:**
+  1. Pan across the Western & Eastern Deserts in Ancient Egypt and confirm smoother sculpted dunes.
+- **Asset Requirements & Estimated Generation Cost:** Shader/height math only (`$0`).
+
+---
+
+### `P8-29` — Redesign 3D Egyptian Character to Match Prehistoric Art Style *(Batch B — Audited)*
+- **Task ID:** `P8-29`
+- **Priority:** `P1` (`Batch B` — Not Started; **side-by-side audit captured**)
+- **Problem Description:** Side-by-side OpenGL 3.3 comparison (`docs/reports/phase8_screenshots/batch_a/audit_egypt_vs_pravek_chars.png`) revealed a stark style mismatch:
+  - **Egypt (`opp_antika.glb`):** Procedural primitive spheres/cylinders/toruses with **100+ untextured glossy plastic materials (`tex=false, nrm=false, rough=0.20–0.44`)**, detached floating shoulder tubes, barrel-shaped torso, and uncanny flat eyes/brows.
+  - **Prehistoric (`prv_steppe_scout.glb`):** Unified `22,019`-vert stylized character mesh with **single hand-inked PBR texture set (`tex=true, nrm=true, rough=1.00`)**, cohesive stylized proportions, crisp matte shading, and woodcut detail.
+- **Proposed Solution:** Replace `opp_antika.glb` with a cohesive stylized Egyptian bust matching `prv_steppe_scout.glb`'s proportion language, matte hand-inked PBR texture treatment (`~15k–24k` verts, unified albedo/normal/roughness map), and warm Egyptian identity (nemes headdress, linen kilt, broad beaded collar, bronze bracers — zero plastic gloss, zero floating cylinder arms), keeping compatibility with `CharacterPresenter`.
+- **Exact Project Files / Scenes / Systems:**
+  - `assets/models/opponents/opp_antika.glb`
+  - `scripts/presentation/character_presenter.gd`
+  - `scripts/lialo_catalog.gd`
+- **Dependencies:** Approval of asset production approach before spending any paid generation credits.
+- **Acceptance Criteria:**
+  - Direct side-by-side screenshot with `prv_steppe_scout.glb` shows cohesive stylization, material roughness, lighting response, and proportion quality while retaining unmistakable Egyptian identity.
+- **Automated Test Requirements:**
+  - `verify_phase7_living_opponents.gd` + OpenGL 3.3 side-by-side render.
+- **Manual Playtest Steps:**
+  1. Start an Ancient Egypt duel and confirm the opponent visually belongs to the same game as Prehistoric scouts.
+- **Asset Requirements & Estimated Generation Cost:** 1 stylized 3D Egyptian bust GLB (`~15k–24k` verts, 1024–2048 PBR albedo/normal/roughness). Local Blender re-sculpt/re-bake = **`$0`** (high effort). Optional external 3D generation (e.g., Tripo/Meshy/Krea) = **requires separate cost approval before spending any credits**.
+
+---
+
+### `P8-30` — Completely Rebuild Roman Roads as Continuous Mitered Spline Geometry *(Batch A; deduplicates `P5-21`)*
+- **Task ID:** `P8-30` (deduplicates & elevates `P5-21`)
+- **Priority:** `P1` (World Integrity — `Batch A`)
+- **Problem Description:** `before_rome_roads.png` confirmed Roman Via Appia roads visually break into disconnected rotated rectangles along every curve. Root cause in `rome_campaign_world_builder.gd:585-620`: each loop segment computed its own independent perpendicular `nrm_perp` without sharing mitered vertices across consecutive points, opening pie-slice gaps on outer bends, overlapping triangles on inner bends, stretching UVs unevenly (`float(i) * 0.25`), and applying a pale repeating travertine wall texture.
+- **Proposed Solution:**
+  1. Generate local `$0` seamless `1024×1024` Roman polygonal basalt (*selce*) flagstone + sandy mortar + pale travertine curb textures (`rome_via_appia_cobble_albedo.png` & `rome_via_appia_cobble_normal.png`).
+  2. Rewrite `RomeCampaignWorldBuilder._build_via_appia_roads()`:
+     - Uniformly resample Catmull-Rom curves (`~0.60m` spacing) and split cleanly into contiguous non-bridge runs.
+     - Compute clamped mitered perpendiculars (`1 / maxf(0.55, cos_half)`) and cumulative arc-length `v` UVs (`arc_v * 0.42`).
+     - Emit a **single shared continuous 5-vertex cross-section strip** (left skirt, left curb, center crown, right curb, right skirt) where every vertex conforms smoothly to `sample_height()` and meets Tiber bridge abutments flush (`s0`/`s1`).
+     - Add terrain-conforming circular paved plaza aprons at encounter waypoints so curves terminate cleanly into landmarks.
+  3. Add the 2 new textures to `WorldResourceManager._build_era_asset_paths("rim")`.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/rome_campaign_world_builder.gd` (`_build_via_appia_roads`)
+  - `scripts/world/world_resource_manager.gd`
+  - `assets/textures/regional_env/rome_via_appia_cobble_albedo.png` & `rome_via_appia_cobble_normal.png` *(new local `$0`)*
+- **Dependencies:** None.
+- **Acceptance Criteria:**
+  - Zero disconnected rotated rectangles, zero curve gaps, zero overlapping corner spikes, crisp Roman basalt flagstones + travertine curbs with anisotropic mipmaps.
+  - Tiber bridge ends meet the road seamlessly.
+- **Automated Test Requirements:**
+  - `verify_phase8_batch_a.gd` + `verify_egypt_rome_campaigns.gd` validating mesh bounds, finite normals, and cobble texture binding.
+  - OpenGL 3.3 overview & curve close-up screenshots.
+- **Manual Playtest Steps:**
+  1. Pan along Via Appia curves, hills, and Tiber bridge approaches in Imperial Rome; confirm continuous paved roads.
+- **Asset Requirements & Estimated Generation Cost:** Local procedural Python/PIL `1024×1024` albedo + normal textures (`$0`).
+
+---
+
+### `P8-31` — Audit & Prioritize Roman Buildings & Landmarks *(Batch B — Audited)*
+- **Task ID:** `P8-31`
+- **Priority:** `P1` (`Batch B` — Not Started; **initial GPU audit captured**)
+- **Problem Description:** Live overview (`docs/reports/phase8_screenshots/batch_a/audit_rome_buildings_mountains.png` & `before_rome_roads.png`) identified prioritized structure defects (while trees, birds, and Tiber bridge look solid):
+  1. **Bosporus Harbor / Lighthouse (west coast):** Plinth edge overhangs the sloping coastline slightly.
+  2. **Insulae Market:** Flat bright white rectangular window quads and simple red awning cones look overly toy-like.
+  3. **Pantheon Rotunda:** Squat proportions with high-contrast red/cream banding.
+  4. **Villa & Thermae roofs:** Saturated bright orange-red terracotta stands out slightly harshly against dark Tuscan grass.
+  5. **Aqueduct Span:** Crosses directly atop the road pin turn east of the Tiber; check clearance/angle.
+- **Proposed Solution:** Prioritize grounding skirt on Harbor/Lighthouse, tone terracotta saturation/roughness toward muted woodcut ochre-terracotta, recess/darken Insulae windows, refine Pantheon dome proportions, and shift Aqueduct placement slightly clear of the road turn. Preserve Roman trees, birds, and Tiber bridge.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/rome_campaign_world_builder.gd`
+  - `assets/models/env_kits/rome/*.glb`
+- **Dependencies:** `P8-30` (roads final first).
+- **Acceptance Criteria:**
+  - All 5 prioritized items visibly improved; trees, birds, and Tiber bridge preserved intact.
+- **Automated Test Requirements:**
+  - `verify_egypt_rome_campaigns.gd` + OpenGL 3.3 close-ups of each updated landmark.
+- **Manual Playtest Steps:**
+  1. Inspect Harbor, Insulae, Pantheon, Villa/Thermae, and Aqueduct from normal strategic camera height.
+- **Asset Requirements & Estimated Generation Cost:** Local Blender/material tweaks (`$0`).
+
+---
+
+### `P8-32` — Sharpen Distant Northern Roman Mountains *(Batch B — Audited)*
+- **Task ID:** `P8-32`
+- **Priority:** `P1` (`Batch B` — Not Started)
+- **Problem Description:** `audit_rome_buildings_mountains.png` shows the northern Apennine mountain wall as soft, blurry low-contrast beige slopes with visible UV stretching, a faint vertical crease east of the Tiber gorge, and mismatched orange-striped flat-topped mesa pillars far top-left.
+- **Proposed Solution:** Increase northern ridge sharpness in `RomeCampaignWorldBuilder._raw_height()` (sharper ridged crests, scree/talus folds, remove vertical seam/mesa mismatch), upgrade rock-face triplanar PBR texture contrast/resolution (`1024×1024` + mipmaps + anisotropy) inside `shaders/rome_campaign_terrain.gdshader` using slope-masked cliff strata — NOT global screen-wide sharpening. Preserve trees & birds.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/rome_campaign_world_builder.gd`
+  - `shaders/rome_campaign_terrain.gdshader`
+  - `assets/textures/terrain/rome_apennine_rock_*.png`
+- **Dependencies:** None.
+- **Acceptance Criteria:**
+  - Crisp ridge silhouettes & sharp rock-face strata readable from normal camera distance without shimmer or horizon artifact pillars.
+- **Automated Test Requirements:**
+  - `verify_egypt_rome_campaigns.gd` + OpenGL 3.3 northern overview screenshot.
+- **Manual Playtest Steps:**
+  1. Pan toward the northern Apennines in Imperial Rome and confirm sharp rocky crests without blurring.
+- **Asset Requirements & Estimated Generation Cost:** Local procedural rock texture / shader tuning (`$0`).
+
+---
+
+### `P8-33` — Expand Roman Campaign Map Playable Footprint ~5× *(Batch C — Prototype Required First)*
+- **Task ID:** `P8-33`
+- **Priority:** `P1` (`Batch C` — **Prototype & Perf Evaluation Required Before Full Rebuild**)
+- **Problem Description:** Current `RomeCampaignWorldBuilder` playable footprint is `WORLD_W = 92.0 × WORLD_D = 58.0` (**`5,336` sq units**; skirt `192×132 = 25,344` sq units, grid `192×132`). The world feels cramped around its 13 landmark archetypes compared to a sweeping imperial Italian peninsula.
+- **Proposed Solution:** Target **~5× playable area** (`~26,680` sq units) by expanding linear dimensions by **`√5 ≈ 2.236×`**:
+  - **Target `WORLD_W ≈ 206.0`, `WORLD_D ≈ 130.0`** (do **NOT** scale trees, buildings, or roads 5× — preserve real human/monument scale!).
+  - **Target skirt `TERRAIN_W ≈ 360.0`, `TERRAIN_D ≈ 240.0`**.
+  - **Prototyping phase before rebuild:** Measure vertex count (`GRID_COLS/ROWS` with distance-ring outer mesh vs single dense grid), `MultiMesh` chunking + visibility ranges, OpenGL 3.3 draw calls, shadow cascade distance (`directional_shadow_max_distance`), terrain texture tiling/memory, and cold build ms on RTX 4060.
+- **Exact Project Files / Scenes / Systems:**
+  - `scripts/world/rome_campaign_world_builder.gd`
+  - `scripts/world/campaign_camera_config.gd`
+  - `scripts/ui/regional_env_diorama_25d.gd`
+- **Dependencies:** `P8-30`, `P8-31`, `P8-32` completed first so road/building/mountain foundations are clean.
+- **Acceptance Criteria:**
+  - Prototype benchmark verifies stable `>= 60 FPS` (`<= 16.7 ms`) at 1080p High OpenGL 3.3 with bounded VRAM and acceptable cold load time before full map rebuild begins.
+- **Automated Test Requirements:**
+  - Headless footprint metric + RTX 4060 OpenGL 3.3 perf JSON comparing `92×58` vs `206×130`.
+- **Manual Playtest Steps:**
+  1. Pan from Ostia harbor across Latium, Tiber Valley, and Northern Apennines; verify genuine geographic scale and smooth frame pacing.
+- **Asset Requirements & Estimated Generation Cost:** Reuse existing Roman GLB kit + procedural terrain/chunking (`$0`).
+
+---
+
+## E. Phased Execution Summary (Updated 2026-12-23)
+
+1. **Completed Batch 1 (`P0`, Pending Human Playtest):** `P8-01` `[x]`, `P8-02` `[x]`, `P8-03` `[x]`
+2. **Batch A (Immediate Visible Defects — Active):** `P8-23` (Ukraine loading perf), `P8-24` (zoom cap), `P8-25` (bridge/road seam), `P8-27` (rough-log duel table), `P8-30` (continuous Roman roads)
+3. **Batch B (Environment & Character Quality — Audited, Next):** `P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`
+4. **Batch C (Major Creative & World Redesign — Proposal/Prototype First):** `P8-22` (panel-by-panel proposal above), `P8-33` (5× footprint prototype)
