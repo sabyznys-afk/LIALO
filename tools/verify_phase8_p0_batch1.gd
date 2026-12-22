@@ -21,6 +21,7 @@ const GlobeTravelTransitionScript := preload("res://scripts/world/globe_travel_t
 const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen.gd")
 const RegionalMap25DScript := preload("res://scripts/ui/regional_map_25d.gd")
 const RegionalEnvDiorama25DScript := preload("res://scripts/ui/regional_env_diorama_25d.gd")
+const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 var _passed := 0
@@ -199,12 +200,13 @@ func _test_p8_02_loading_transitions() -> void:
 	_check(not bool(globe.get("_travel_cam_override")), "Cancel mid-travel clears globe _travel_cam_override")
 
 	var spinner := tt.get("_spinner") as Control
+	var wrm_local := WorldResourceManager.new()
 	var cycle_eras := ["pravek_ua", "antika", "rim"]
 	var transitions_ok := true
 	for ci in range(24):
 		var target_era: String = cycle_eras[ci % cycle_eras.size()]
 		tt.size = sizes[ci % sizes.size()]
-		tt.start_travel(target_era, globe, "en", null, "")
+		tt.start_travel(target_era, globe, "en", wrm_local, "")
 		var guard := 0
 		while tt.is_active() and guard < 120:
 			tt.step_transition(0.05)
@@ -240,8 +242,11 @@ func _test_p8_03_pravek_grounding() -> void:
 	root.add_child(d)
 	var encs := CampaignEncounterAtlas.get_era_encounters("pravek_ua")
 	# Run staged build WITHOUT static mesh merge so individual node bounds/positions are directly auditable
-	d.begin_staged_era_build("pravek_ua", encs)
-	for _si in range(3):
+	var b_steps: Array = d.begin_staged_era_build("pravek_ua", encs)
+	for sdict in b_steps:
+		var ph := String((sdict as Dictionary).get("phase", ""))
+		if "Merging" in ph or "Finalizing" in ph:
+			break
 		d.step_staged_era_build()
 	await process_frame
 

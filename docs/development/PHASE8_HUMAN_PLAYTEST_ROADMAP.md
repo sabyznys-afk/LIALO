@@ -643,7 +643,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 > **Added:** 2026-12-23 following human playtest of Batch 1 EXEs (`5d275a6`).  
 > **Phased Execution Strategy (§14):**
-> - **Batch A (Immediate Visible Defects — Executing Now):** `P8-23`, `P8-24`, `P8-25`, `P8-27`, `P8-30`
+> - **Batch A (Immediate Visible Defects — `[x]` Implemented & Automated/GPU Verified, Pending Human Playtest):** `P8-23`, `P8-24`, `P8-25`, `P8-27`, `P8-30`
 > - **Batch B (Environment & Character Quality — Audited, Awaiting Batch A Sign-Off):** `P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`
 > - **Batch C (Major Creative & World Redesign — Proposal/Prototype First):** `P8-22`, `P8-33`
 >
@@ -691,7 +691,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-23` — Diagnose & Optimize Long Prehistoric Ukraine Campaign Loading Delay *(Batch A)*
+### `P8-23` — Diagnose & Optimize Long Prehistoric Ukraine Campaign Loading Delay `[x] DONE (4dab8ae) — Pending Human Playtest`
 - **Task ID:** `P8-23`
 - **Priority:** `P0` (Stability & UX — `Batch A`)
 - **Problem Description:** Baseline profiling on RTX 4060 OpenGL 3.3 measured **`15,448.57 ms` cold** (`WRM queued=0`, `step 1 terrain+horizon = 4,751.99 ms`, `step 2 _build_pravek_world = 10,642.14 ms`) and **`2,512.61 ms` warm** after `close_region()` destroyed `_era_root` and `_glb_template_cache`.
@@ -720,7 +720,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-24` — Further Reduce Prehistoric Ukraine Map Zoom-In Range *(Batch A; deduplicates `P8-10`)*
+### `P8-24` — Further Reduce Prehistoric Ukraine Map Zoom-In Range `[x] DONE (1930781) — Pending Human Playtest`
 - **Task ID:** `P8-24` (deduplicates & tightens `P8-10`)
 - **Priority:** `P0` (Camera Composition — `Batch A`)
 - **Problem Description:** At `max_zoom = 0.78` (`before_pravek_max_zoom.png`), the camera still zooms far too close to individual willow trees and terrain grass texels instead of holding an intentional strategic overview distance.
@@ -741,7 +741,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-25` — Fix Prehistoric Ukraine Bridge & Road Connection *(Batch A)*
+### `P8-25` — Fix Prehistoric Ukraine Bridge & Road Connection `[x] DONE (5f42848) — Pending Human Playtest`
 - **Task ID:** `P8-25`
 - **Priority:** `P1` (World Integrity — `Batch A`)
 - **Problem Description:** Baseline probe & `before_pravek_bridge.png` proved both bridge approaches rise sharply (`terrain_h = +0.674m..+0.980m` at `along = ±2.9..±3.5m`) while `road_samples` drop to `y = 0.16m` (burying the west road underground beneath the bank!) and stop at `along = 2.22m`, whereas `prv_river_timber_bridge.glb`'s scaled end planks (`wood_plank_0/15`) sit at `x = ±2.15m`, `y = 0.255m`. Result: wide visible gap on the west bank and sideways timber sill sticking out of the east bank.
@@ -784,7 +784,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-27` — Primitive Rough-Logs & Tree-Trunks Prehistoric Duel Table Redesign *(Batch A; deduplicates `P8-16`)*
+### `P8-27` — Primitive Rough-Logs & Tree-Trunks Prehistoric Duel Table Redesign `[x] DONE (6e040a9) — Pending Human Playtest`
 - **Task ID:** `P8-27` (deduplicates & elevates `P8-16` to `P0`)
 - **Priority:** `P0` (Missed Playtest Requirement — `Batch A`)
 - **Problem Description:** Root-cause audit confirmed `P8-16` was **never implemented** in Batch 1 (it was only listed unchecked in the roadmap). `BattleTable3D.apply_era_table_theme("pravek_ua")` only recolored the existing carved oak/brass/bolstered-leather `battle_table.glb` material slots and toggled `table_felt_mat` `era_style=1.0`, leaving the exact same ornate medieval tavern table visible in `before_pravek_table.png`.
@@ -857,7 +857,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-30` — Completely Rebuild Roman Roads as Continuous Mitered Spline Geometry *(Batch A; deduplicates `P5-21`)*
+### `P8-30` — Completely Rebuild Roman Roads as Continuous Mitered Spline Geometry `[x] DONE (abfbf1c) — Pending Human Playtest`
 - **Task ID:** `P8-30` (deduplicates & elevates `P5-21`)
 - **Priority:** `P1` (World Integrity — `Batch A`)
 - **Problem Description:** `before_rome_roads.png` confirmed Roman Via Appia roads visually break into disconnected rotated rectangles along every curve. Root cause in `rome_campaign_world_builder.gd:585-620`: each loop segment computed its own independent perpendicular `nrm_perp` without sharing mitered vertices across consecutive points, opening pie-slice gaps on outer bends, overlapping triangles on inner bends, stretching UVs unevenly (`float(i) * 0.25`), and applying a pale repeating travertine wall texture.
@@ -956,6 +956,6 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 ## E. Phased Execution Summary (Updated 2026-12-23)
 
 1. **Completed Batch 1 (`P0`, Pending Human Playtest):** `P8-01` `[x]`, `P8-02` `[x]`, `P8-03` `[x]`
-2. **Batch A (Immediate Visible Defects — Active):** `P8-23` (Ukraine loading perf), `P8-24` (zoom cap), `P8-25` (bridge/road seam), `P8-27` (rough-log duel table), `P8-30` (continuous Roman roads)
+2. **Batch A (Immediate Visible Defects — `[x]` Automated/GPU Verified, Pending Human Playtest):** `P8-23` (`4dab8ae`), `P8-24` (`1930781`), `P8-25` (`5f42848`), `P8-27` (`6e040a9`), `P8-30` (`abfbf1c`)
 3. **Batch B (Environment & Character Quality — Audited, Next):** `P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`
 4. **Batch C (Major Creative & World Redesign — Proposal/Prototype First):** `P8-22` (panel-by-panel proposal above), `P8-33` (5× footprint prototype)

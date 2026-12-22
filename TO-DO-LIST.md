@@ -29,13 +29,13 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P8-09` — Articulated independent head/neck, arm & shoulder movement for opponents (replace repetitive whole-body vertical leaning on `prv_*.glb` / `rim_*.glb`)
 
 ### P2 — Prehistoric Map, Duel Arena & UI Improvements
-- [ ] `P8-10` — Reduce Prehistoric Ukraine camera max zoom-in allowance roughly in half or less (`campaign_camera_config.gd`)
+- [x] `P8-10` — Reduce Prehistoric Ukraine camera max zoom-in allowance roughly in half or less (`campaign_camera_config.gd`) *(superseded/completed by `P8-24` `[x]` pending human playtest)*
 - [ ] `P8-11` — Boost Prehistoric Ukraine terrain-surface detail visibility ~3× at normal camera distance while keeping shader improvements *(extends/supersedes `P5-14` visibility)*
 - [ ] `P8-12` — Remove out-of-place building identified during Prehistoric Ukraine playtest
 - [ ] `P8-13` — Make Prehistoric Ukraine river enter & exit naturally via waterfall or off-screen continuation
 - [ ] `P8-14` — Visually differentiate Prehistoric stops 2 & 3 (`PRV_02_RIVER_CROSSING`, `PRV_03_IVORY_TRIAL`) textures & props from stop 1 (`PRV_01_STEPPE_THRESHOLD`)
 - [ ] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03` — pad levitation `diff=0.000` & deep skirt fixed in `4193109`, GPU low-angle inspected; kept open pending separate human confirmation)*
-- [ ] `P8-16` — Redesign Prehistoric duel arena battle table as primitive rough logs & tree trunks (preserving card layout, campfire & odor FX)
+- [x] `P8-16` — Redesign Prehistoric duel arena battle table as primitive rough logs & tree trunks (preserving card layout, campfire & odor FX) *(superseded/completed by `P8-27` `[x]` pending human playtest)*
 - [ ] `P8-17` — Improve Prehistoric duel arena right-side parchment table/furnishing & tent entrance gates (preserving campfire & odor FX)
 - [ ] `P8-18` — Polished hover animation for `"Prehistory of Ukraine"` title consistent with Obsidian Slate UI *(deduplicated with `P5-12`)*
 
@@ -47,12 +47,12 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 ### Post-Batch-1 Human Playtest Review (`P8-22`–`P8-33`)
 > Full 10-field specifications, panel-by-panel comic proposal (`P8-22`), and Batch A/B/C execution breakdown: [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#d-post-batch-1-human-playtest-review-p8-22p8-33)
 
-**Batch A — Immediate Visible Defects (Active)**
-- [ ] `P8-23` (`P0`) — Diagnose & optimize Prehistoric Ukraine loading delay (`15.45s` cold / `2.51s` warm baseline → async preload, warm region cache, sliced build, terrain perf)
-- [ ] `P8-24` (`P0`, deduplicates `P8-10`) — Further reduce Prehistoric Ukraine camera max zoom-in range (`0.36..0.78` → `0.34..0.52`, `-57%` span)
-- [ ] `P8-25` (`P1`) — Fix Prehistoric Ukraine bridge & road connection (grade both river approach banks, flush deck join, eliminate gap & bank burial)
-- [ ] `P8-27` (`P0`, deduplicates `P8-16`) — Root-cause fix + real 3D primitive rough-logs & tree-trunks Prehistoric duel table (`PrehistoricLogTableBuilder`)
-- [ ] `P8-30` (`P1`, deduplicates `P5-21`) — Rebuild Roman Via Appia roads as continuous mitered terrain-conforming splines + polygonal basalt cobblestone texture
+**Batch A — Immediate Visible Defects (IMPLEMENTED & VERIFIED — Pending Human Playtest)**
+- [x] `P8-23` (`P0`) — Diagnose & optimize Prehistoric Ukraine loading delay *(`4dab8ae`; RTX 4060 cold `15,448.57 ms → 899.15 ms` (-94.2%), warm `2,512.61 ms → 0.01 ms` (`steps=0`), `WRM queued=35`; pending human playtest)*
+- [x] `P8-24` (`P0`, deduplicates `P8-10`) — Further reduce Prehistoric Ukraine camera max zoom-in range *(`1930781`; `0.36..0.78` → `0.34..0.52`, `-57%` span; GPU min/default/max verified; pending human playtest)*
+- [x] `P8-25` (`P1`) — Fix Prehistoric Ukraine bridge & road connection *(`5f42848`; west diff `0.030m`, east diff `0.025m`, `PRV_02_RIVER_CROSSING` flush on graded bank, `floating_count=0` (`739` checked); pending human playtest)*
+- [x] `P8-27` (`P0`, deduplicates `P8-16`) — Root-cause fix + real 3D primitive rough-logs & tree-trunks Prehistoric duel table *(`6e040a9` + polish; `PrehistoricLogTableBuilder`, `BattleTableGLB`/`BrassRimBatch` hidden in `pravek_ua`, Egypt/Rome preserved; pending human playtest)*
+- [x] `P8-30` (`P1`, deduplicates `P5-21`) — Rebuild Roman Via Appia roads as continuous mitered terrain-conforming splines + polygonal basalt cobblestone texture *(`abfbf1c`; `6,840` verts, `1024×1024` basalt *selce* + travertine curbs; pending human playtest)*
 
 **Batch B — Environment & Character Quality (Audited, Planned)**
 - [ ] `P8-26` (`P1`) — Add another distinct Prehistoric Ukraine building variation in repetitive cluster
@@ -155,7 +155,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
 - [ ] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
 - [x] `P5-20` — Fix Lobby card `0.78s` pop-in bug & coordinate staggered card arrival entrance (`Low`)
-- [ ] `P5-21` — Replace segmented rectangular Roman roads with continuous mitered spline mesh & road foliage clearance (`High`, deps: `P5-02`)
+- [x] `P5-21` — Replace segmented rectangular Roman roads with continuous mitered spline mesh & road foliage clearance (`High`, deps: `P5-02`) *(road geometry/texture completed by `P8-30` `[x]` pending human playtest)*
 - [ ] `P5-22` — Upgrade Roman landmark silhouettes, materials (`512→1024` + mipmaps) & replace blocky sheep with animated 3D sheep (`High`, deps: `P5-21`)
 - [ ] `P5-23` — Ancient Egypt map visual, road, material & runtime interaction audit & fixes (`High`, deps: `P5-01`)
 
