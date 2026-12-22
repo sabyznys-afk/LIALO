@@ -344,6 +344,8 @@ var lantern_lights: Array[OmniLight3D] = []
 var dust_motes_root: Node3D
 var tavern_arena_shell: Node3D = null
 var era_arena_mount: Node3D = null
+var _tavern_arch_fill_light: OmniLight3D = null
+var _active_gfx_cfg: Dictionary = {}
 var table_spot_light: SpotLight3D
 var player_hand_light: OmniLight3D
 var boss_rim_light: SpotLight3D
@@ -3722,9 +3724,16 @@ func _setup_epic_3d_tavern_environment() -> void:
 	if is_instance_valid(table_spot_light):
 		tavern_reality_shift.register_tavern_light(table_spot_light)
 
+	tavern_arena_shell = Node3D.new()
+	tavern_arena_shell.name = "TavernArenaShell"
+	add_child(tavern_arena_shell)
+	era_arena_mount = Node3D.new()
+	era_arena_mount.name = "EraBattleArenaMount"
+	add_child(era_arena_mount)
+
 	var arch_root := Node3D.new()
 	arch_root.name = "StaticRoomArch"
-	add_child(arch_root)
+	tavern_arena_shell.add_child(arch_root)
 
 	# 1. Krčmové stoličky okolo stola (vzadu vysoká za súperom + bočné)
 	_spawn_tavern_chair(Vector3(0.0, 0.0, -2.02), 0.0, beam_mat, 1.15, arch_root)
@@ -3917,14 +3926,15 @@ func _setup_epic_3d_tavern_environment() -> void:
 	arch_fill.omni_range = 7.0
 	arch_fill.omni_attenuation = 1.12
 	arch_fill.shadow_enabled = false
-	add_child(arch_fill)
+	_tavern_parent().add_child(arch_fill)
+	_tavern_arch_fill_light = arch_fill
 	if tavern_reality_shift != null:
 		tavern_reality_shift.register_tavern_light(arch_fill)
 
 	# 8. Visiaci kovaný kolesový luster z Blenderu s kovaným stropným hákom, reťazou a shaderovými plameňmi (jemne sa hojdá!)
 	tavern_chandelier = Node3D.new()
 	tavern_chandelier.position = Vector3(0.0, 4.2, 0.05)
-	add_child(tavern_chandelier)
+	_tavern_parent().add_child(tavern_chandelier)
 
 	var hook_ring := MeshInstance3D.new()
 	var hrt := TorusMesh.new(); hrt.inner_radius = 0.04; hrt.outer_radius = 0.085
@@ -3967,7 +3977,7 @@ func _setup_epic_3d_tavern_environment() -> void:
 
 	# 9. Podsvietené billboard GPUParticles3D prachové častice v kuželi okien a lustru
 	dust_motes_root = Node3D.new()
-	add_child(dust_motes_root)
+	_tavern_parent().add_child(dust_motes_root)
 	var dust_gp := GPUParticles3D.new()
 	dust_gp.name = "TavernDustParticles"
 	dust_gp.amount = 72
@@ -4135,7 +4145,7 @@ func _add_wall_block(pos: Vector3, sz: Vector3, mat: Material, target: Node3D = 
 func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material, spawn_moon_light: bool = true) -> void:
 	var root := Node3D.new()
 	root.position = pos
-	add_child(root)
+	_tavern_parent().add_child(root)
 
 	# Shaderové okenné sklo so stékajúcim dažďom a halom mesačného svitu
 	var glass := MeshInstance3D.new()
@@ -4236,7 +4246,7 @@ func _spawn_storm_window(pos: Vector3, wood_mat: Material, iron_mat: Material, s
 
 func _spawn_exterior_vista() -> void:
 	exterior_vista_root = Node3D.new()
-	add_child(exterior_vista_root)
+	_tavern_parent().add_child(exterior_vista_root)
 	apply_exterior_vista_for_era("stredovek")
 
 func apply_exterior_vista_for_era(era_id: String) -> void:
@@ -4630,7 +4640,7 @@ func _spawn_wall_trophy(pos: Vector3, iron_mat: Material, wood_mat: Material, ta
 func _spawn_tavern_hearth(pos: Vector3, stone_mat: Material, wood_mat: Material) -> void:
 	var hearth := Node3D.new()
 	hearth.position = pos
-	add_child(hearth)
+	_tavern_parent().add_child(hearth)
 
 	var h_iron := Toon.pbr(Color(0.14, 0.14, 0.16), "", 0.46, 0.84)
 	var hearth_glb := _load_glb_model("res://assets/models/tavern_hearth.glb", false)
@@ -4875,7 +4885,7 @@ func _spawn_wall_lantern(pos: Vector3, iron_mat: Material, rot_y: float = 0.0, s
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation_degrees.y = rot_y
-	add_child(root)
+	_tavern_parent().add_child(root)
 	wall_lantern_roots.append(root)
 
 	var lan_glb := _load_glb_model("res://assets/models/tavern_lantern.glb", false)
@@ -6820,7 +6830,37 @@ func set_print_mode(_mode_idx: int) -> void:
 		woodcut_post_mat.set_shader_parameter("print_mode", 3)
 
 
+func _tavern_parent() -> Node3D:
+	return tavern_arena_shell if is_instance_valid(tavern_arena_shell) else self
+
+
+func set_tavern_shell_active(active: bool) -> void:
+	if is_instance_valid(tavern_arena_shell):
+		tavern_arena_shell.visible = active
+	if is_instance_valid(hearth_fire_light):
+		hearth_fire_light.visible = active
+	if is_instance_valid(_tavern_arch_fill_light):
+		_tavern_arch_fill_light.visible = active
+	for ll in lantern_lights:
+		if is_instance_valid(ll):
+			ll.visible = active
+	for wl in storm_window_lights:
+		if is_instance_valid(wl):
+			wl.visible = active
+	if is_instance_valid(dust_motes_root):
+		var show_dust := active and opts_high_fx
+		dust_motes_root.visible = show_dust
+		for ch in dust_motes_root.get_children():
+			if ch is GPUParticles3D:
+				(ch as GPUParticles3D).emitting = show_dust
+
+
+func get_active_arena_state() -> Dictionary:
+	return EraEnvironmentDirector.get_active_arena_state()
+
+
 func apply_graphics_quality(cfg: Dictionary) -> void:
+	_active_gfx_cfg = cfg.duplicate()
 	var sq := clampi(int(cfg.get("shadow_quality", 2)), 0, 3)
 	apply_shadow_quality(sq)
 	opts_high_fx = bool(cfg.get("high_fx", true))
@@ -6831,6 +6871,8 @@ func apply_graphics_quality(cfg: Dictionary) -> void:
 			if ch is GPUParticles3D:
 				(ch as GPUParticles3D).amount = maxi(12, int(round(72.0 * p_mult)))
 				(ch as GPUParticles3D).emitting = dust_motes_root.visible
+	if is_instance_valid(era_arena_mount):
+		EraEnvironmentDirector.apply_quality_to_active_arenas(era_arena_mount, _active_gfx_cfg)
 	if is_instance_valid(cam):
 		var draw_mult := clampf(float(cfg.get("draw_dist_mult", 1.0)), 0.6, 1.5)
 		cam.far = maxf(35.0, 60.0 * draw_mult)
@@ -11924,13 +11966,17 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		var is_act_vi_cellar := (str(active_era.get("id", "")) == "act_vi" or active_contract_id == "SIDE_ACT_VI_SCRIBES_DOOR")
 		if tavern_reality_shift != null:
 			tavern_reality_shift.reset()
-		EraEnvironmentDirector.apply_era_atmosphere(
+		EraEnvironmentDirector.apply_era_battle_environment(
 			gfx_env,
 			boss_rim_light,
 			tavern_reality_shift,
 			self,
+			era_arena_mount,
+			tavern_arena_shell,
 			str(active_era.get("id", "stredovek")),
-			active_stage_data
+			active_stage_data,
+			_active_gfx_cfg,
+			Callable(self, "set_tavern_shell_active")
 		)
 		boss_phase = 1
 		sealed_suit_id = ""
@@ -14986,33 +15032,37 @@ func _process(delta: float) -> void:
 		player_hand_light.light_energy = lerpf(player_hand_light.light_energy, target_hl, 7.0 * delta)
 	var target_sm := 1.08 if (cards_tucked or wager_showcase_boost > 0.1) else (1.00 if (is_player_turn and not busy_animating) else 0.86)
 	_spot_focus_mult = lerpf(_spot_focus_mult, target_sm, 5.5 * delta)
-	if hearth_fire_light:
-		hearth_fire_light.light_energy = 1.85 + sin(t * 11.0) * 0.22 + cos(t * 17.5) * 0.14
 	if is_instance_valid(candelabra_glow_light):
 		candelabra_glow_light.light_energy = 0.68 + sin(t * 9.3) * 0.06 + cos(t * 15.1) * 0.04
-	if tavern_chandelier:
-		var ch_extra := sin(t * 5.2) * chandelier_sway_boost * 4.5
-		tavern_chandelier.rotation_degrees.z = sin(t * 1.1) * 1.8 + ch_extra
-		tavern_chandelier.rotation_degrees.x = cos(t * 0.85) * 1.2 + cos(t * 4.4) * chandelier_sway_boost * 2.8
-	for li in range(wall_lantern_roots.size()):
-		var wl_node := wall_lantern_roots[li]
-		if is_instance_valid(wl_node):
-			wl_node.rotation_degrees.z = sin(t * 1.6 + float(li) * 1.3) * (1.1 + chandelier_sway_boost * 2.4)
+	var _tavern_vis := (tavern_arena_shell == null or tavern_arena_shell.visible)
 	var storm_flash := 0.0
-	if exterior_vista_theme == "storm_rain":
-		storm_flash = pow(maxf(0.0, sin(t * 0.65) * sin(t * 4.3 + 0.7)), 10.0)
-	for wl in storm_window_lights:
-		if exterior_vista_theme == "sun_mountains":
-			wl.light_energy = 1.15 + sin(t * 0.8) * 0.08
-		elif exterior_vista_theme == "full_moon":
-			wl.light_energy = 1.10 + sin(t * 1.1) * 0.08
-		elif exterior_vista_theme == "starry_night":
-			wl.light_energy = 0.76
-		else:
-			wl.light_energy = 0.88 + storm_flash * 4.2
-	for lt in exterior_lightning_meshes:
-		if is_instance_valid(lt):
-			lt.visible = (storm_flash > 0.18)
+	if _tavern_vis:
+		if hearth_fire_light:
+			hearth_fire_light.light_energy = 1.85 + sin(t * 11.0) * 0.22 + cos(t * 17.5) * 0.14
+		if tavern_chandelier:
+			var ch_extra := sin(t * 5.2) * chandelier_sway_boost * 4.5
+			tavern_chandelier.rotation_degrees.z = sin(t * 1.1) * 1.8 + ch_extra
+			tavern_chandelier.rotation_degrees.x = cos(t * 0.85) * 1.2 + cos(t * 4.4) * chandelier_sway_boost * 2.8
+		for li in range(wall_lantern_roots.size()):
+			var wl_node := wall_lantern_roots[li]
+			if is_instance_valid(wl_node):
+				wl_node.rotation_degrees.z = sin(t * 1.6 + float(li) * 1.3) * (1.1 + chandelier_sway_boost * 2.4)
+		if exterior_vista_theme == "storm_rain":
+			storm_flash = pow(maxf(0.0, sin(t * 0.65) * sin(t * 4.3 + 0.7)), 10.0)
+		for wl in storm_window_lights:
+			if exterior_vista_theme == "sun_mountains":
+				wl.light_energy = 1.15 + sin(t * 0.8) * 0.08
+			elif exterior_vista_theme == "full_moon":
+				wl.light_energy = 1.10 + sin(t * 1.1) * 0.08
+			elif exterior_vista_theme == "starry_night":
+				wl.light_energy = 0.76
+			else:
+				wl.light_energy = 0.88 + storm_flash * 4.2
+		for lt in exterior_lightning_meshes:
+			if is_instance_valid(lt):
+				lt.visible = (storm_flash > 0.18)
+	elif is_instance_valid(era_arena_mount):
+		EraEnvironmentDirector.step_active_arena(era_arena_mount, t)
 	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.12 + sin(t * 0.9) * 0.025)
 	if exterior_vista_theme == "sun_mountains":
 		ray_col_dyn = Color(1.0, 0.78, 0.44, 0.14 + sin(t * 0.7) * 0.025)

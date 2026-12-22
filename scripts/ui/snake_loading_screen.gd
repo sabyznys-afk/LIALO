@@ -15,21 +15,23 @@ signal rollback_requested()
 enum VisualMode {
 	LIVE_OUROBOROS,
 	STATIC_FALLBACK,
+	SUIT_HERALDRY,
 }
 
 const EYE_SHADER_PATH := "res://shaders/ouroboros_eye_loading.gdshader"
 const FALLBACK_ART_PATH := "res://assets/ui/loading_fallback_woodcut.png"
-const ICON_TEX_PATH := "res://assets/ui/lialo_logo_miniature.png"
-const ICON_FALLBACK_PATH := "res://icon.png"
+const ICON_TEX_PATH := "res://assets/lobby/title_lialo.png"
+const ICON_FALLBACK_PATH := "res://assets/ui/lialo_logo_miniature.png"
 const FONT_DISP_PATH := "res://assets/fonts/LialoDisplay.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/LialoBody.ttf"
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const LialoI18n := preload("res://scripts/core/lialo_i18n.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const SuitIdentityRegistry := preload("res://scripts/core/suit_identity_registry.gd")
 
 const SEGMENTS: int = 58
 
-var _visual_mode: int = VisualMode.LIVE_OUROBOROS
+var _visual_mode: int = VisualMode.SUIT_HERALDRY
 var _coordinator_driven: bool = false
 var _title_text: String = "LIALO"
 var _phase_text: String = ""
@@ -63,6 +65,10 @@ var _icon_rect: TextureRect = null
 var _icon_tex: Texture2D = null
 var _eye_mat: ShaderMaterial = null
 var _serpent_canvas: Control = null
+var _heraldry_canvas: Control = null
+var _heraldry_suit_texs: Array[Texture2D] = []
+var _heraldry_suit_colors: Array[Color] = []
+var _vignette_rect: TextureRect = null
 var _title_lbl: Label = null
 var _phase_lbl: Label = null
 var _sub_lbl: Label = null
@@ -306,7 +312,7 @@ func _build_ui() -> void:
 	_bg_rect = ColorRect.new()
 	_bg_rect.name = "OuroborosEyeBackdrop"
 	_bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg_rect.color = Color(0.04, 0.03, 0.025, 1.0)
+	_bg_rect.color = Color(0.039, 0.047, 0.059, 1.0)
 	_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if ResourceLoader.exists(EYE_SHADER_PATH) and not _is_headless:
 		var sh := load(EYE_SHADER_PATH) as Shader
@@ -319,8 +325,15 @@ func _build_ui() -> void:
 			var vp := get_viewport()
 			var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
 			_eye_mat.set_shader_parameter("u_resolution", vp_sz)
-			_bg_rect.material = _eye_mat
 	_root_ctrl.add_child(_bg_rect)
+
+	# Pure Obsidian Slate backdrop (no GradientTexture2D outer clamp artifact)
+	_vignette_rect = TextureRect.new()
+	_vignette_rect.name = "ObsidianSlateVignette"
+	_vignette_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vignette_rect.visible = false
+	_vignette_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root_ctrl.add_child(_vignette_rect)
 
 	_fallback_tex_rect = TextureRect.new()
 	_fallback_tex_rect.name = "StaticFallbackArtwork"
@@ -339,17 +352,30 @@ func _build_ui() -> void:
 	_serpent_canvas.draw.connect(_draw_ouroboros_ring)
 	_root_ctrl.add_child(_serpent_canvas)
 
+	_heraldry_canvas = Control.new()
+	_heraldry_canvas.name = "SuitHeraldryCanvas"
+	_heraldry_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_heraldry_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_heraldry_canvas.draw.connect(_draw_heraldry_ring)
+	_root_ctrl.add_child(_heraldry_canvas)
+
+	_heraldry_suit_texs.clear()
+	_heraldry_suit_colors = [LialoTheme.SUIT_HEART, LialoTheme.SUIT_LEAF, LialoTheme.SUIT_ACORN, LialoTheme.SUIT_BELL]
+	for si in range(SuitIdentityRegistry.SUIT_ORDER.size()):
+		var sid := str(SuitIdentityRegistry.SUIT_ORDER[si])
+		_heraldry_suit_texs.append(SuitIdentityRegistry.get_emblem_tex(sid, true))
+
 	_icon_rect = TextureRect.new()
 	_icon_rect.name = "LialoLoadingIcon"
 	_icon_rect.anchor_left = 0.5
 	_icon_rect.anchor_right = 0.5
 	_icon_rect.anchor_top = 0.42
 	_icon_rect.anchor_bottom = 0.42
-	_icon_rect.offset_left = -104.0
-	_icon_rect.offset_right = 104.0
-	_icon_rect.offset_top = -78.0
-	_icon_rect.offset_bottom = 78.0
-	_icon_rect.pivot_offset = Vector2(104.0, 78.0)
+	_icon_rect.offset_left = -196.0
+	_icon_rect.offset_right = 196.0
+	_icon_rect.offset_top = -98.0
+	_icon_rect.offset_bottom = 98.0
+	_icon_rect.pivot_offset = Vector2(196.0, 98.0)
 	_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -362,13 +388,13 @@ func _build_ui() -> void:
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.anchor_left = 0.08
 	_title_lbl.anchor_right = 0.92
-	_title_lbl.anchor_top = 0.785
-	_title_lbl.anchor_bottom = 0.842
+	_title_lbl.anchor_top = 0.725
+	_title_lbl.anchor_bottom = 0.785
 	_title_lbl.add_theme_font_override("font", _font_disp)
 	_title_lbl.add_theme_font_size_override("font_size", 28)
-	_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.50))
-	_title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.025, 0.015, 0.96))
-	_title_lbl.add_theme_constant_override("outline_size", 5)
+	_title_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.032, 0.96))
+	_title_lbl.add_theme_constant_override("outline_size", 4)
 	_root_ctrl.add_child(_title_lbl)
 
 	_phase_lbl = Label.new()
@@ -377,38 +403,38 @@ func _build_ui() -> void:
 	_phase_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phase_lbl.anchor_left = 0.14
 	_phase_lbl.anchor_right = 0.86
-	_phase_lbl.anchor_top = 0.836
-	_phase_lbl.anchor_bottom = 0.874
+	_phase_lbl.anchor_top = 0.785
+	_phase_lbl.anchor_bottom = 0.825
 	_phase_lbl.add_theme_font_override("font", _font_body)
-	_phase_lbl.add_theme_font_size_override("font_size", 16)
-	_phase_lbl.add_theme_color_override("font_color", Color(0.94, 0.88, 0.74, 0.96))
-	_phase_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.025, 0.015, 0.92))
-	_phase_lbl.add_theme_constant_override("outline_size", 3)
+	_phase_lbl.add_theme_font_size_override("font_size", 15)
+	_phase_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_SLATE_MUTED)
+	_phase_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.032, 0.90))
+	_phase_lbl.add_theme_constant_override("outline_size", 2)
 	_root_ctrl.add_child(_phase_lbl)
 
-	# Determinate Progress Bar
+	# Determinate Progress Bar (Obsidian Slate & Suit-Heraldry)
 	_progress_bar = ProgressBar.new()
 	_progress_bar.name = "LoadingProgressBar"
 	_progress_bar.anchor_left = 0.5
 	_progress_bar.anchor_right = 0.5
-	_progress_bar.anchor_top = 0.882
-	_progress_bar.anchor_bottom = 0.882
-	_progress_bar.offset_left = -220.0
-	_progress_bar.offset_right = 220.0
+	_progress_bar.anchor_top = 0.840
+	_progress_bar.anchor_bottom = 0.840
+	_progress_bar.offset_left = -240.0
+	_progress_bar.offset_right = 240.0
 	_progress_bar.offset_top = 0.0
-	_progress_bar.offset_bottom = 10.0
+	_progress_bar.offset_bottom = 8.0
 	_progress_bar.min_value = 0.0
 	_progress_bar.max_value = 100.0
 	_progress_bar.value = 0.0
 	_progress_bar.show_percentage = false
 	_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pb_bg := StyleBoxFlat.new()
-	pb_bg.bg_color = Color(0.06, 0.04, 0.03, 0.92)
-	pb_bg.border_color = Color(0.55, 0.41, 0.20, 0.85)
+	pb_bg.bg_color = LialoTheme.BG_SLATE_DEEP
+	pb_bg.border_color = LialoTheme.BORDER_PEWTER
 	pb_bg.set_border_width_all(1)
 	pb_bg.set_corner_radius_all(4)
 	var pb_fill := StyleBoxFlat.new()
-	pb_fill.bg_color = Color(0.86, 0.67, 0.28, 0.96)
+	pb_fill.bg_color = LialoTheme.SUIT_BELL
 	pb_fill.set_corner_radius_all(3)
 	_progress_bar.add_theme_stylebox_override("background", pb_bg)
 	_progress_bar.add_theme_stylebox_override("fill", pb_fill)
@@ -417,13 +443,13 @@ func _build_ui() -> void:
 	# Indeterminate Sweep Bar (used when exact percentage is unknown — never fakes a number)
 	_indet_track = ColorRect.new()
 	_indet_track.name = "IndeterminateTrack"
-	_indet_track.color = Color(0.08, 0.055, 0.035, 0.90)
+	_indet_track.color = LialoTheme.BG_SLATE_DEEP
 	_indet_track.anchor_left = 0.5
 	_indet_track.anchor_right = 0.5
-	_indet_track.anchor_top = 0.882
-	_indet_track.anchor_bottom = 0.882
-	_indet_track.offset_left = -220.0
-	_indet_track.offset_right = 220.0
+	_indet_track.anchor_top = 0.840
+	_indet_track.anchor_bottom = 0.840
+	_indet_track.offset_left = -240.0
+	_indet_track.offset_right = 240.0
 	_indet_track.offset_top = 0.0
 	_indet_track.offset_bottom = 8.0
 	_indet_track.clip_contents = true
@@ -432,25 +458,25 @@ func _build_ui() -> void:
 	_root_ctrl.add_child(_indet_track)
 
 	_indet_sweep = ColorRect.new()
-	_indet_sweep.color = Color(0.88, 0.70, 0.30, 0.92)
-	_indet_sweep.size = Vector2(110.0, 8.0)
+	_indet_sweep.color = LialoTheme.SUIT_BELL
+	_indet_sweep.size = Vector2(120.0, 8.0)
 	_indet_sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_indet_track.add_child(_indet_sweep)
 
 	_sub_lbl = Label.new()
 	_sub_lbl.name = "LoadingDetailLabel"
-	_sub_lbl.text = "◈  OUROBOROS  ◈"
+	_sub_lbl.text = "LIALO"
 	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub_lbl.anchor_left = 0.18
 	_sub_lbl.anchor_right = 0.82
-	_sub_lbl.anchor_top = 0.905
-	_sub_lbl.anchor_bottom = 0.955
+	_sub_lbl.anchor_top = 0.870
+	_sub_lbl.anchor_bottom = 0.915
 	_sub_lbl.add_theme_font_override("font", _font_body)
-	_sub_lbl.add_theme_font_size_override("font_size", 14)
-	_sub_lbl.add_theme_color_override("font_color", Color(0.84, 0.68, 0.36, 0.86))
+	_sub_lbl.add_theme_font_size_override("font_size", 12)
+	_sub_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_SLATE_MUTED)
 	_root_ctrl.add_child(_sub_lbl)
 
-	# Error & Recovery Modal Overlay
+	# Error & Recovery Modal Overlay (Obsidian Slate)
 	_error_panel = PanelContainer.new()
 	_error_panel.name = "LoadingErrorPanel"
 	_error_panel.visible = false
@@ -462,7 +488,7 @@ func _build_ui() -> void:
 	_error_panel.offset_right = 260.0
 	_error_panel.offset_top = -95.0
 	_error_panel.offset_bottom = 95.0
-	LialoTheme.apply_panel(_error_panel, Color(0.11, 0.075, 0.05, 0.97), LialoTheme.BORDER_GOLD, 2, 12, 20, 16)
+	LialoTheme.apply_panel(_error_panel, LialoTheme.BG_SLATE, LialoTheme.BORDER_SILVER, 2, LialoTheme.RADIUS_PANEL, 20, 16)
 	_root_ctrl.add_child(_error_panel)
 
 	var err_vb := VBoxContainer.new()
@@ -484,29 +510,37 @@ func _build_ui() -> void:
 	_retry_btn = Button.new()
 	_retry_btn.custom_minimum_size = Vector2(140, 38)
 	_retry_btn.text = LialoI18n.tr_text("RETRY", "ZKUSIT ZNOVU", LialoI18n.get_language())
-	LialoTheme.apply_button(_retry_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 6)
+	LialoTheme.apply_button(_retry_btn, LialoTheme.SUIT_HEART, true, 14, 6)
 	btn_hb.add_child(_retry_btn)
 
 	_rollback_btn = Button.new()
 	_rollback_btn.custom_minimum_size = Vector2(180, 38)
 	_rollback_btn.text = LialoI18n.tr_text("RETURN TO SAFETY", "NÁVRAT ZPĚT", LialoI18n.get_language())
-	LialoTheme.apply_button(_rollback_btn, LialoTheme.BORDER_BRONZE, true, 14, 6)
+	LialoTheme.apply_button(_rollback_btn, LialoTheme.BORDER_PEWTER, true, 14, 6)
 	btn_hb.add_child(_rollback_btn)
 
 
 func _apply_visual_mode() -> void:
-	var use_fallback := (_visual_mode == VisualMode.STATIC_FALLBACK) or (_eye_mat == null and not _is_headless)
+	var use_heraldry := (_visual_mode == VisualMode.SUIT_HERALDRY)
+	var use_fallback := (not use_heraldry) and ((_visual_mode == VisualMode.STATIC_FALLBACK) or (_eye_mat == null and not _is_headless))
+	if is_instance_valid(_vignette_rect):
+		_vignette_rect.visible = use_heraldry
+	if is_instance_valid(_heraldry_canvas):
+		_heraldry_canvas.visible = use_heraldry
 	if is_instance_valid(_fallback_tex_rect):
 		_fallback_tex_rect.visible = use_fallback and (_fallback_tex != null)
 	if is_instance_valid(_bg_rect):
 		_bg_rect.visible = true
-		if use_fallback:
+		if use_heraldry:
+			_bg_rect.material = null
+			_bg_rect.color = LialoTheme.BG_VOID
+		elif use_fallback:
 			_bg_rect.material = null
 			_bg_rect.color = Color(0.06, 0.045, 0.032, 1.0)
 		else:
 			_bg_rect.material = _eye_mat
 	if is_instance_valid(_serpent_canvas):
-		_serpent_canvas.visible = not use_fallback
+		_serpent_canvas.visible = (not use_heraldry) and (not use_fallback)
 
 
 func _hide_error_state() -> void:
@@ -520,7 +554,12 @@ func _sync_labels_and_bars() -> void:
 	if is_instance_valid(_phase_lbl):
 		_phase_lbl.text = _phase_text
 	if is_instance_valid(_sub_lbl):
-		_sub_lbl.text = _detail_text if _detail_text != "" else "◈  OUROBOROS  ◈"
+		if _detail_text != "":
+			_sub_lbl.text = _detail_text
+		elif _visual_mode == VisualMode.SUIT_HERALDRY:
+			_sub_lbl.text = "FUJIRA STUDIOS  •  LIALO"
+		else:
+			_sub_lbl.text = "◈  OUROBOROS  ◈"
 	if is_instance_valid(_progress_bar):
 		_progress_bar.visible = not _indeterminate
 		_progress_bar.value = _display_progress * 100.0
@@ -572,7 +611,11 @@ func _process(delta: float) -> void:
 			var pos_x := fmod(_elapsed * 260.0, maxf(1.0, span)) - sw
 			_indet_sweep.position.x = pos_x
 
-		if _visual_mode == VisualMode.LIVE_OUROBOROS:
+		if _visual_mode == VisualMode.SUIT_HERALDRY:
+			if is_instance_valid(_heraldry_canvas) and not _is_headless:
+				_update_heraldry_orbit(_heraldry_canvas.size)
+				_heraldry_canvas.queue_redraw()
+		elif _visual_mode == VisualMode.LIVE_OUROBOROS:
 			if is_instance_valid(_eye_mat) and is_instance_valid(_bg_rect):
 				_eye_mat.set_shader_parameter("u_time", 0.0 if UiMotion.is_reduced_motion() else _elapsed)
 				_eye_mat.set_shader_parameter("u_alpha", 1.0)
@@ -611,7 +654,10 @@ func _process(delta: float) -> void:
 		_eye_mat.set_shader_parameter("u_progress", 0.0 if _indeterminate else _display_progress)
 		_eye_mat.set_shader_parameter("u_resolution", _bg_rect.size)
 
-	if is_instance_valid(_serpent_canvas) and not _is_headless and _visual_mode == VisualMode.LIVE_OUROBOROS:
+	if _visual_mode == VisualMode.SUIT_HERALDRY and is_instance_valid(_heraldry_canvas) and not _is_headless:
+		_update_heraldry_orbit(_heraldry_canvas.size)
+		_heraldry_canvas.queue_redraw()
+	elif is_instance_valid(_serpent_canvas) and not _is_headless and _visual_mode == VisualMode.LIVE_OUROBOROS:
 		_update_serpent_ring(_serpent_canvas.size)
 		_serpent_canvas.queue_redraw()
 
@@ -620,6 +666,78 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_root_ctrl):
 			_root_ctrl.visible = false
 		finished.emit()
+
+
+func _update_heraldry_orbit(sz: Vector2) -> void:
+	if sz.x < 40.0 or sz.y < 40.0:
+		return
+	var rm := UiMotion.is_reduced_motion()
+	var anim_t := 0.0 if rm else _elapsed
+	if is_instance_valid(_icon_rect):
+		var breath := 1.0 + (0.0 if rm else sin(anim_t * 1.65) * 0.018)
+		_icon_rect.scale = Vector2(breath, breath)
+		_icon_rect.modulate = Color(1.0, 1.0, 1.0, _alpha)
+
+
+func _draw_heraldry_ring() -> void:
+	var sz := _heraldry_canvas.size
+	if sz.x < 40.0 or sz.y < 40.0:
+		return
+	var center := Vector2(sz.x * 0.5, sz.y * 0.42)
+	var rm := UiMotion.is_reduced_motion()
+	var anim_t := 0.0 if rm else _elapsed
+	var orbit_r := clampf(minf(sz.x, sz.y) * 0.255, 200.0, 240.0)
+	var inner_r := orbit_r - 28.0
+	var outer_r := orbit_r + 28.0
+
+	# Soft full-screen Obsidian Slate vignette glow drawn cleanly in CanvasItem (zero outer white edge!)
+	_heraldry_canvas.draw_rect(Rect2(Vector2.ZERO, sz), LialoTheme.BG_VOID, true)
+	var max_bg_r := maxf(sz.x, sz.y) * 0.62
+	for bi in range(8):
+		var frac := 1.0 - float(bi) / 8.0
+		var col_b := LialoTheme.BG_SLATE_DEEP.lerp(LialoTheme.BG_SLATE_ELEV, (1.0 - frac) * 0.55)
+		col_b.a = 0.24 * _alpha
+		_heraldry_canvas.draw_circle(center, max_bg_r * frac, col_b)
+
+	# Soft neutral slate aura behind LIALO logo
+	for gi in range(4):
+		var gr := 145.0 + float(gi) * 38.0
+		var ga := (0.065 - float(gi) * 0.013) * _alpha
+		_heraldry_canvas.draw_circle(center, gr, Color(0.557, 0.600, 0.659, ga))
+
+	# Clean pewter/silver geometric compass ring
+	var pewter := Color(LialoTheme.BORDER_PEWTER.r, LialoTheme.BORDER_PEWTER.g, LialoTheme.BORDER_PEWTER.b, 0.55 * _alpha)
+	var silver := Color(LialoTheme.BORDER_SILVER.r, LialoTheme.BORDER_SILVER.g, LialoTheme.BORDER_SILVER.b, 0.72 * _alpha)
+	var brass := Color(LialoTheme.SUIT_BELL.r, LialoTheme.SUIT_BELL.g, LialoTheme.SUIT_BELL.b, 0.78 * _alpha)
+	_heraldry_canvas.draw_arc(center, orbit_r, 0.0, TAU, 96, pewter, 1.5, true)
+	_heraldry_canvas.draw_arc(center, outer_r, 0.0, TAU, 96, Color(pewter.r, pewter.g, pewter.b, 0.28 * _alpha), 1.0, true)
+	_heraldry_canvas.draw_arc(center, inner_r, 0.0, TAU, 72, Color(pewter.r, pewter.g, pewter.b, 0.24 * _alpha), 1.0, true)
+
+	var rot_a := anim_t * 0.42
+	if not _indeterminate and _display_progress > 0.01:
+		_heraldry_canvas.draw_arc(center, outer_r, -PI * 0.5, -PI * 0.5 + TAU * clampf(_display_progress, 0.0, 1.0), 84, brass, 2.8, true)
+	else:
+		_heraldry_canvas.draw_arc(center, outer_r, rot_a, rot_a + PI * 0.35, 32, silver, 2.2, true)
+		_heraldry_canvas.draw_arc(center, outer_r, rot_a + PI, rot_a + PI * 1.35, 32, silver, 2.2, true)
+
+	# Delicate heraldic tick marks
+	for ti in range(16):
+		var ta := float(ti) * (TAU / 16.0)
+		var dir := Vector2(cos(ta), sin(ta))
+		var t_len := 10.0 if (ti % 4 == 0) else 4.5
+		_heraldry_canvas.draw_line(center + dir * (inner_r - 2.0), center + dir * (inner_r - 2.0 - t_len), pewter, 1.4 if (ti % 4 == 0) else 1.0, true)
+
+	# Pixel-exact 4 official suit emblems centered inside Obsidian Slate medallions (zero layout inflation!)
+	for i in range(_heraldry_suit_colors.size()):
+		var ang := anim_t * 0.42 + float(i) * (TAU * 0.25) - PI * 0.5
+		var pos := center + Vector2(cos(ang) * orbit_r, sin(ang) * orbit_r)
+		var sc: Color = _heraldry_suit_colors[i]
+		_heraldry_canvas.draw_circle(pos, 32.0, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.96 * _alpha))
+		_heraldry_canvas.draw_arc(pos, 32.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.85 * _alpha), 2.0, true)
+		if i < _heraldry_suit_texs.size() and _heraldry_suit_texs[i] != null:
+			var pulse := 1.0 + (0.0 if rm else sin(anim_t * 2.1 + float(i) * 1.57) * 0.06)
+			var sz_e := 42.0 * pulse
+			_heraldry_canvas.draw_texture_rect(_heraldry_suit_texs[i], Rect2(pos - Vector2(sz_e * 0.5, sz_e * 0.5), Vector2(sz_e, sz_e)), false, Color(1.0, 1.0, 1.0, _alpha))
 
 
 func _update_serpent_ring(sz: Vector2) -> void:

@@ -77,7 +77,7 @@ static func get_display_name(suit_id: String, lang: String = "en") -> String:
 	var d := get_def(suit_id)
 	if d.is_empty():
 		return suit_id
-	return str(d.get("name_cs" if lang == "cs" else "name_en", suit_id))
+	return LialoI18n.tr_field(d, "name_en", "name_cs", lang)
 
 
 static func get_color(suit_id: String) -> Color:

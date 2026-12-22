@@ -95,6 +95,7 @@ var _advance_cooldown: float = 0.0
 var _active_fx_profile: String = "none"
 var _fx_seeds: Array[Dictionary] = []
 var _cinema_comet_items: Array[Dictionary] = []
+var _cinema_sky_pan_items: Array[Dictionary] = []
 var _skip_hold_layer: Control
 var _skip_hold_bar: ProgressBar
 var _skip_hold_sec: float = 0.0
@@ -353,9 +354,9 @@ func _build_shell() -> void:
 
 	_cinema_continue_btn = Button.new()
 	_cinema_continue_btn.name = "CinemaContinueButton"
-	_cinema_continue_btn.custom_minimum_size = Vector2(240, 42)
+	_cinema_continue_btn.custom_minimum_size = Vector2(248, 42)
 	_cinema_continue_btn.text = "Continue to Campaign ▸ [SPACE]"
-	LialoTheme.apply_button(_cinema_continue_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
+	LialoTheme.apply_button(_cinema_continue_btn, LialoTheme.SUIT_BELL, true, 14, 6)
 	_cinema_continue_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	_cinema_continue_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cinema_continue_btn.visible = false
@@ -932,36 +933,11 @@ func _init_cinema_fx(profile: String, panel_idx: int) -> void:
 					"warm": (i % 3 == 0),
 				})
 		"lens_sparks":
-			# Localized sparks & hairline arcs anchored strictly to p4's drawn brass lenses, crystal, and copper pipes
-			var anchors := [
-				Vector2(0.440, 0.435), # left brass lens face
-				Vector2(0.562, 0.435), # right brass lens face
-				Vector2(0.500, 0.435), # central crystal capacitor
-				Vector2(0.390, 0.265), # upper-left copper conduit spark
-				Vector2(0.625, 0.255), # upper-right copper conduit spark
-			]
-			for i in range(10):
-				var anc: Vector2 = anchors[i % anchors.size()]
-				_fx_seeds.append({
-					"ax": anc.x,
-					"ay": anc.y,
-					"ang": rng.randf_range(0.0, TAU),
-					"dist": rng.randf_range(0.012, 0.042),
-					"phase": rng.randf_range(0.0, TAU),
-					"period": rng.randf_range(1.1, 2.2),
-					"size": rng.randf_range(1.4, 2.6),
-					"cyan": (i % 2 == 0),
-				})
+			# Hand-inked B&W frame-by-frame spark/arc sprite sequence (zero procedural cyan overlays)
+			pass
 		"dome_arc_pulse":
-			# Localized energy pulses riding straight up p5's drawn white lightning column + lens/crystal anchors
-			for i in range(8):
-				_fx_seeds.append({
-					"phase": rng.randf_range(0.0, 1.0),
-					"speed": rng.randf_range(0.75, 1.35),
-					"x_jit": rng.randf_range(-0.012, 0.012),
-					"size": rng.randf_range(1.8, 3.2),
-					"cyan": (i % 2 == 0),
-				})
+			# Hand-inked B&W frame-by-frame arc sprite sequence + drifting nocturnal sky (zero procedural cyan overlays)
+			pass
 		"artwork_comets":
 			# Hand-inked comets are real extracted RGBA sprites animated in _process(); zero fake overlays needed
 			pass
@@ -970,7 +946,7 @@ func _init_cinema_fx(profile: String, panel_idx: int) -> void:
 
 
 func _draw_cinema_fx() -> void:
-	if not _is_fullscreen_cinema or _active_fx_profile == "none" or _active_fx_profile == "artwork_comets":
+	if not _is_fullscreen_cinema or _active_fx_profile in ["none", "artwork_comets", "lens_sparks", "dome_arc_pulse"]:
 		return
 	var sz := _cinema_fx_ctrl.size
 	if sz.x < 32.0 or sz.y < 32.0:
@@ -979,7 +955,7 @@ func _draw_cinema_fx() -> void:
 	var t := 0.0 if rm else _fx_time
 	match _active_fx_profile:
 		"horizon_ripple":
-			# Traces the actual hand-drawn curved atmosphere wave band arching across Earth's upper limb in p2
+			# Traces the actual hand-drawn curved atmosphere wave band arching across Earth's upper limb in p2 (pure monochrome)
 			for sd in _fx_seeds:
 				var u := fmod(float(sd["phase"]) + t * float(sd["speed"]), 1.0)
 				var start_x := (0.08 + u * 0.72) if float(sd["dir"]) > 0.0 else (0.92 - u * 0.72)
@@ -993,65 +969,8 @@ func _draw_cinema_fx() -> void:
 					var yn := 0.345 + 0.165 * dx * dx + sin(xn * 22.0 + t * 0.7) * 0.008
 					pts.append(Vector2(xn * sz.x, yn * sz.y))
 				var fade := sin(u * PI)
-				var col := Color(0.95, 0.92, 0.82, 0.28 * fade) if bool(sd["warm"]) else Color(0.68, 0.90, 0.98, 0.30 * fade)
-				_cinema_fx_ctrl.draw_polyline(pts, col, 1.8, true)
-		"lens_sparks":
-			# Restrained sparks & micro-arcs locked directly to p4's drawn lenses, crystal chamber & copper pipes
-			var c_left := Vector2(0.440 * sz.x, 0.435 * sz.y)
-			var c_right := Vector2(0.562 * sz.x, 0.435 * sz.y)
-			var c_core := Vector2(0.500 * sz.x, 0.435 * sz.y)
-			var core_pulse := 0.75 + 0.25 * sin(t * 4.2)
-			_cinema_fx_ctrl.draw_circle(c_core, sz.y * 0.028 * core_pulse, Color(0.75, 0.95, 1.0, 0.085))
-			_cinema_fx_ctrl.draw_circle(c_left, sz.y * 0.020 * core_pulse, Color(0.88, 0.96, 1.0, 0.075))
-			_cinema_fx_ctrl.draw_circle(c_right, sz.y * 0.020 * core_pulse, Color(0.88, 0.96, 1.0, 0.075))
-			# Occasional crisp hairline arc jumping from each brass lens into the crystal cage
-			if rm or sin(t * 5.8) > 0.25:
-				var j1 := Vector2(sin(t * 21.0) * 3.0, cos(t * 17.0) * 6.0)
-				_cinema_fx_ctrl.draw_polyline(PackedVector2Array([c_left, (c_left + c_core) * 0.5 + j1, c_core]), Color(0.74, 0.94, 1.0, 0.48), 1.35, true)
-			if rm or sin(t * 6.4 + 1.9) > 0.25:
-				var j2 := Vector2(cos(t * 19.0) * 3.0, sin(t * 23.0) * 6.0)
-				_cinema_fx_ctrl.draw_polyline(PackedVector2Array([c_right, (c_right + c_core) * 0.5 + j2, c_core]), Color(0.74, 0.94, 1.0, 0.48), 1.35, true)
-			for i in range(_fx_seeds.size()):
-				var sd: Dictionary = _fx_seeds[i]
-				var pulse := sin(t * TAU / float(sd["period"]) + float(sd["phase"]))
-				if pulse < 0.15 and not rm:
-					continue
-				var base_p := Vector2(float(sd["ax"]) * sz.x, float(sd["ay"]) * sz.y)
-				var ang := float(sd["ang"]) + (0.0 if rm else sin(t * 1.8 + float(i)) * 0.35)
-				var rr := float(sd["dist"]) * sz.y
-				var tip := base_p + Vector2(cos(ang) * rr, sin(ang) * rr * 0.85)
-				var mid := (base_p + tip) * 0.5 + Vector2(sin(t * 24.0 + float(i)) * 3.5, cos(t * 19.0 + float(i)) * 3.5)
-				var a := 0.52 * clampf((pulse - 0.10) * 1.15, 0.25, 1.0)
-				var col_a := Color(0.68, 0.93, 1.0, a) if bool(sd["cyan"]) else Color(1.0, 0.98, 0.92, a)
-				_cinema_fx_ctrl.draw_polyline(PackedVector2Array([base_p, mid, tip]), col_a, 1.25, true)
-				_cinema_fx_ctrl.draw_circle(tip, float(sd["size"]) * 0.72, col_a)
-		"dome_arc_pulse":
-			# Localized electrical glow riding straight up p5's drawn lightning column into the open dome slit
-			var crown := Vector2(0.505 * sz.x, 0.220 * sz.y)
-			var slit := Vector2(0.495 * sz.x, 0.0)
-			var c5_core := Vector2(0.500 * sz.x, 0.515 * sz.y)
-			var c5_l := Vector2(0.422 * sz.x, 0.490 * sz.y)
-			var c5_r := Vector2(0.578 * sz.x, 0.490 * sz.y)
-			var flicker := 0.65 + 0.35 * sin(t * 11.5)
-			_cinema_fx_ctrl.draw_circle(c5_core, sz.y * 0.036 * flicker, Color(0.84, 0.96, 1.0, 0.10))
-			_cinema_fx_ctrl.draw_circle(c5_l, sz.y * 0.024 * flicker, Color(0.84, 0.96, 1.0, 0.08))
-			_cinema_fx_ctrl.draw_circle(c5_r, sz.y * 0.024 * flicker, Color(0.84, 0.96, 1.0, 0.08))
-			_cinema_fx_ctrl.draw_circle(crown, sz.y * 0.032 * flicker, Color(0.92, 0.97, 1.0, 0.12))
-			# Crisp localized shimmer surging up the drawn central bolt
-			var pts_b := PackedVector2Array()
-			for k in range(7):
-				var f := float(k) / 6.0
-				var bp := crown.lerp(slit, f)
-				if not rm and k > 0 and k < 6:
-					bp.x += sin(t * 18.0 + float(k) * 2.1) * 7.5
-				pts_b.append(bp)
-			_cinema_fx_ctrl.draw_polyline(pts_b, Color(0.76, 0.95, 1.0, 0.36 * flicker), 2.4, true)
-			for sd in _fx_seeds:
-				var pu := fmod(float(sd["phase"]) + t * float(sd["speed"]), 1.0)
-				var sp_p := crown.lerp(slit, pu) + Vector2(float(sd["x_jit"]) * sz.x, 0.0)
-				var sa := sin(pu * PI) * 0.62
-				var col_s := Color(0.70, 0.94, 1.0, sa) if bool(sd["cyan"]) else Color(1.0, 1.0, 1.0, sa)
-				_cinema_fx_ctrl.draw_circle(sp_p, float(sd["size"]), col_s)
+				var col := Color(0.94, 0.94, 0.94, 0.22 * fade)
+				_cinema_fx_ctrl.draw_polyline(pts, col, 1.4, true)
 
 
 func _update_confirm_footer() -> void:
@@ -1124,6 +1043,7 @@ func stop_scene() -> void:
 	_fx_seeds.clear()
 	_active_anim_overlays.clear()
 	_cinema_comet_items.clear()
+	_cinema_sky_pan_items.clear()
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
 	_clear_panels()
@@ -1197,6 +1117,7 @@ func _clear_panels() -> void:
 	_panel_nodes.clear()
 	_active_anim_overlays.clear()
 	_cinema_comet_items.clear()
+	_cinema_sky_pan_items.clear()
 	_sway_mats.clear()
 	_grade_mats.clear()
 	if is_instance_valid(_stage_area):
@@ -1581,10 +1502,66 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 		if comp_tex != null:
 			var tr_c := _make_layer_tex_rect(comp_tex, false)
 			tr_c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			tr_c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tr_c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			tr_c.material = null
 			art_clip.add_child(tr_c)
 			stack.append({"node": tr_c, "depth": 0.0, "base_pos": Vector2.ZERO, "kb_zoom": 1.0, "kind": "COMP"})
+			# P5 full-sky layered parallax: seamless drifting B&W nocturnal sky behind crisp foreground dome/console mask
+			var sky_path := "%s/p%d_L1_mid.png" % [dir_p, pnum]
+			var fg_mask_path := "%s/p%d_L2_fg.png" % [dir_p, pnum]
+			if fx_prof == "dome_arc_pulse" and FileAccess.file_exists(sky_path) and FileAccess.file_exists(fg_mask_path):
+				var sky_tex := _load_comic_tex(sky_path)
+				var fg_tex := _load_comic_tex(fg_mask_path)
+				if sky_tex != null and fg_tex != null:
+					var sky_a := _make_layer_tex_rect(sky_tex, false)
+					sky_a.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+					sky_a.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					sky_a.material = null
+					var sky_b := _make_layer_tex_rect(sky_tex, false)
+					sky_b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+					sky_b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					sky_b.material = null
+					var fg_tr := _make_layer_tex_rect(fg_tex, false)
+					fg_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+					fg_tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					fg_tr.material = null
+					art_clip.add_child(sky_a)
+					art_clip.add_child(sky_b)
+					art_clip.add_child(fg_tr)
+					tr_c.visible = false
+					_cinema_sky_pan_items.append({"panel_idx": pi, "a": sky_a, "b": sky_b, "speed": 0.022})
+			# Hand-inked B&W frame-by-frame spark/arc FX overlays for P4 & P5
+			var fx_prefix := ""
+			if fx_prof == "lens_sparks":
+				fx_prefix = "p%d_ink_spark" % pnum
+			elif fx_prof == "dome_arc_pulse":
+				fx_prefix = "p%d_ink_arc" % pnum
+			if fx_prefix != "":
+				var fx_frames: Array[Texture2D] = []
+				for fi in range(5):
+					var fpath := "%s/anim_layers/%s_%d.png" % [dir_p, fx_prefix, fi]
+					if FileAccess.file_exists(fpath):
+						var ft := _load_comic_tex(fpath)
+						if ft != null:
+							fx_frames.append(ft)
+				if not fx_frames.is_empty():
+					var fx_tr := _make_layer_tex_rect(fx_frames[0], false)
+					fx_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+					fx_tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					fx_tr.material = null
+					art_clip.add_child(fx_tr)
+					_active_anim_overlays.append({
+						"node": fx_tr,
+						"frames": fx_frames,
+						"fps": 9.5,
+						"panel_idx": pi,
+						"base_ax": 0.0,
+						"base_ay": 0.0,
+						"w": 1.0,
+						"h": 1.0,
+						"drift_x": 0.0,
+						"drift_y": 0.0,
+					})
 			if fx_prof == "artwork_comets" and FileAccess.file_exists(meta_path):
 				_attach_artwork_comet_sprites(art_clip, meta_path, pi)
 			return stack
@@ -2281,6 +2258,21 @@ func _process(delta: float) -> void:
 				atr.anchor_right = atr.anchor_left + float(ov.get("w", 1.0))
 				atr.anchor_top = float(ov.get("base_ay", 0.0)) + dy
 				atr.anchor_bottom = atr.anchor_top + float(ov.get("h", 1.0))
+
+	# Advance Panel 5 full-sky seamless nocturnal cloud/starlight plate behind foreground dome mask
+	if not _cinema_sky_pan_items.is_empty():
+		for sk in _cinema_sky_pan_items:
+			if int(sk.get("panel_idx", -1)) != _panel_idx:
+				continue
+			var sa := sk.get("a", null) as TextureRect
+			var sb := sk.get("b", null) as TextureRect
+			if not is_instance_valid(sa) or not is_instance_valid(sb):
+				continue
+			var off := 0.0 if rm_now else fmod(_fx_time * float(sk.get("speed", 0.022)), 1.0)
+			sa.anchor_left = -off
+			sa.anchor_right = 1.0 - off
+			sb.anchor_left = 1.0 - off
+			sb.anchor_right = 2.0 - off
 
 	# Advance extracted artwork-integrated comet sprites smoothly along their drawn diagonal trajectories
 	if not _cinema_comet_items.is_empty():

@@ -1,11 +1,22 @@
 class_name EraEnvironmentDirector
 extends RefCounted
-## LIALO v0.4.2 — Era & Location Environmental Storytelling Director.
-## Differentiates each era & campaign stop in BattleTable3D with bespoke lighting/fog
-## atmospheres (re-registering TavernRealityShift baseline cleanly) plus lightweight
-## woodcut-styled tabletop storytelling props along non-interactive perimeter zones.
+## LIALO v0.5.0 — Era & Location Environmental Storytelling Director.
+## Differentiates each historical campaign era in BattleTable3D with:
+##   1. Swappable bespoke 3D battle arena shells via BattleArenaEnvironment
+##      (pravek_ua = Mammoth-Bone Hide Tent Camp, antika = Sandstone Temple Sanctum,
+##       rim = Imperial Praetorium Atrium, default/fallback = TavernArenaShell)
+##   2. Matching lighting, ambient & fog presets (re-registering TavernRealityShift cleanly)
+##   3. Guaranteed safe fallback to TavernArenaShell if an era arena fails or is unknown.
 
 const Toon := preload("res://scripts/toon_style.gd")
+const BattleArenaEnvironment := preload("res://scripts/battle/battle_arena_environment.gd")
+
+static var _active_arena_state: Dictionary = {
+	"requested_era": "",
+	"resolved_arena_id": "tavern",
+	"used_fallback": false,
+	"light_count": 0,
+}
 
 const ERA_ATMOSPHERES := {
 	"pravek_ua": {
@@ -59,6 +70,101 @@ const ERA_ATMOSPHERES := {
 	},
 }
 
+
+static func get_active_arena_state() -> Dictionary:
+	return _active_arena_state.duplicate()
+
+
+static func apply_era_battle_environment(
+	env: Environment,
+	rim_light: Light3D,
+	reality_shift: Variant,
+	table_parent: Node3D,
+	arena_mount: Node3D,
+	tavern_shell: Node3D,
+	era_id: String,
+	stage_data: Dictionary,
+	gfx_cfg: Dictionary = {},
+	tavern_toggle_cb: Callable = Callable()
+) -> Node3D:
+	var cid := str(stage_data.get("contract_id", ""))
+	var is_act_vi := (era_id == "act_vi" or cid == "SIDE_ACT_VI_SCRIBES_DOOR")
+	var eff_era := "act_vi" if is_act_vi else era_id
+	var res := BattleArenaEnvironment.resolve_arena_id(eff_era, stage_data)
+	var target_id := str(res["resolved"])
+	var used_fallback := bool(res["used_fallback"])
+
+	# Hide all cached era arena shells first (preserving zero-GC reuse)
+	if is_instance_valid(arena_mount):
+		for ch in arena_mount.get_children():
+			if ch is Node3D:
+				BattleArenaEnvironment.set_shell_active(ch as Node3D, false)
+
+	var active_shell: Node3D = null
+	if target_id != "tavern" and is_instance_valid(arena_mount):
+		active_shell = BattleArenaEnvironment.ensure_arena_shell(arena_mount, target_id, gfx_cfg)
+		if active_shell == null:
+			# Safe runtime fallback to tavern if arena failed to construct
+			target_id = "tavern"
+			used_fallback = true
+
+	var use_tavern := (target_id == "tavern") or (active_shell == null)
+	if tavern_toggle_cb.is_valid():
+		tavern_toggle_cb.call(use_tavern)
+	elif is_instance_valid(tavern_shell):
+		tavern_shell.visible = use_tavern
+
+	var light_cnt := 0
+	if not use_tavern and is_instance_valid(active_shell):
+		BattleArenaEnvironment.set_shell_active(active_shell, true)
+		var entry := BattleArenaEnvironment.get_registry_entry(target_id)
+		if is_instance_valid(env) and not entry.is_empty():
+			env.background_color = entry["bg"] as Color
+			env.ambient_light_color = entry["ambient"] as Color
+			env.ambient_light_energy = float(entry.get("ambient_energy", 0.36))
+			env.fog_light_color = entry["fog"] as Color
+			env.fog_density = float(entry.get("fog_density", 0.018))
+			if reality_shift != null and reality_shift.has_method("register_environment"):
+				reality_shift.call("register_environment", env)
+		if is_instance_valid(rim_light) and not entry.is_empty():
+			rim_light.light_color = entry["rim"] as Color
+		var l_arr: Variant = active_shell.get_meta("arena_lights", []) if active_shell.has_meta("arena_lights") else []
+		if l_arr is Array:
+			light_cnt = (l_arr as Array).size()
+	else:
+		# Tavern lighting & fog preset
+		apply_era_atmosphere(env, rim_light, reality_shift, table_parent, eff_era, stage_data)
+		if is_instance_valid(env):
+			env.ambient_light_energy = 0.28
+			env.fog_density = 0.022
+
+	_active_arena_state = {
+		"requested_era": str(res["requested"]),
+		"resolved_arena_id": target_id,
+		"used_fallback": used_fallback,
+		"light_count": light_cnt,
+	}
+
+	# Maintain EraStoryPropsRoot metadata node for legacy compatibility
+	return apply_era_atmosphere(null if not use_tavern else env, null if not use_tavern else rim_light, null if not use_tavern else reality_shift, table_parent, eff_era, stage_data)
+
+
+static func step_active_arena(arena_mount: Node3D, elapsed: float) -> void:
+	if not is_instance_valid(arena_mount):
+		return
+	for ch in arena_mount.get_children():
+		if ch is Node3D and (ch as Node3D).visible:
+			BattleArenaEnvironment.step_arena(ch as Node3D, elapsed)
+
+
+static func apply_quality_to_active_arenas(arena_mount: Node3D, gfx_cfg: Dictionary) -> void:
+	if not is_instance_valid(arena_mount):
+		return
+	for ch in arena_mount.get_children():
+		if ch is Node3D:
+			BattleArenaEnvironment.apply_arena_quality(ch as Node3D, gfx_cfg)
+
+
 static func apply_era_atmosphere(
 	env: Environment,
 	rim_light: Light3D,
@@ -97,8 +203,8 @@ static func apply_era_atmosphere(
 	_spawn_era_table_props(props_root, str(cfg.get("prop", "tankard_ingot")))
 	return props_root
 
+
 static func _spawn_era_table_props(root: Node3D, prop_kind: String) -> void:
-	# [v0.5.3 B1] Remove colliding primitive left_spot/right_spot table cylinders while preserving EraStoryPropsRoot node & metadata.
 	if root == null:
 		return
 	root.set_meta("era_prop_kind", prop_kind)

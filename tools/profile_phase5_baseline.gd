@@ -231,11 +231,12 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var comic_load := float(Time.get_ticks_usec() - t_c0) / 1000.0
 	results.append(await _measure_window("OpeningComic_P1", comic_load, 6, 30))
-	if comic.has_method("jump_to_panel"):
-		comic.call("jump_to_panel", 3)
-		results.append(await _measure_window("OpeningComic_P4_FX", 0.0, 4, 25))
-		comic.call("jump_to_panel", 4)
-		results.append(await _measure_window("OpeningComic_P5_SkyFX", 0.0, 4, 25))
+	while int(comic.get("_panel_idx")) < 3:
+		comic.call("_reveal_next_panel")
+	results.append(await _measure_window("OpeningComic_P4_FX", 0.0, 4, 25))
+	while int(comic.get("_panel_idx")) < 4:
+		comic.call("_reveal_next_panel")
+	results.append(await _measure_window("OpeningComic_P5_SkyFX", 0.0, 4, 25))
 	comic.call("stop_scene")
 	comic.queue_free()
 	await RenderingServer.frame_post_draw

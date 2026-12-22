@@ -447,11 +447,11 @@ func _ensure_ui() -> void:
 	_hud_panel.anchor_right = 0.5
 	_hud_panel.anchor_top = 0.80
 	_hud_panel.anchor_bottom = 0.80
-	_hud_panel.offset_left = -220.0
-	_hud_panel.offset_right = 220.0
-	_hud_panel.offset_top = -50.0
-	_hud_panel.offset_bottom = 50.0
-	LialoTheme.apply_panel(_hud_panel, Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 10, 14, 10)
+	_hud_panel.offset_left = -230.0
+	_hud_panel.offset_right = 230.0
+	_hud_panel.offset_top = -52.0
+	_hud_panel.offset_bottom = 52.0
+	LialoTheme.apply_panel(_hud_panel, LialoTheme.BG_SLATE, LialoTheme.BORDER_SILVER, 1, LialoTheme.RADIUS_PANEL, 16, 12)
 	add_child(_hud_panel)
 
 	var vbox := VBoxContainer.new()
@@ -462,13 +462,13 @@ func _ensure_ui() -> void:
 	_title_label = Label.new()
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_title_label, 18, LialoTheme.TEXT_GOLD, true, 2)
+	LialoTheme.apply_label(_title_label, 18, LialoTheme.TEXT_IVORY, true, 2)
 	vbox.add_child(_title_label)
 
 	_status_label = Label.new()
 	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_status_label, 13, LialoTheme.TEXT_IVORY, false, 1)
+	LialoTheme.apply_label(_status_label, 13, LialoTheme.TEXT_SLATE_MUTED, false, 1)
 	vbox.add_child(_status_label)
 
 	_progress_bar = ProgressBar.new()
@@ -477,14 +477,14 @@ func _ensure_ui() -> void:
 	_progress_bar.max_value = 100.0
 	_progress_bar.value = 0.0
 	_progress_bar.show_percentage = false
-	_progress_bar.custom_minimum_size = Vector2(0, 10)
+	_progress_bar.custom_minimum_size = Vector2(0, 8)
 	var pb_bg := StyleBoxFlat.new()
-	pb_bg.bg_color = Color(0.055, 0.040, 0.028, 0.96)
-	pb_bg.border_color = LialoTheme.BORDER_INK
+	pb_bg.bg_color = LialoTheme.BG_SLATE_DEEP
+	pb_bg.border_color = LialoTheme.BORDER_PEWTER
 	pb_bg.set_border_width_all(1)
-	pb_bg.set_corner_radius_all(3)
+	pb_bg.set_corner_radius_all(4)
 	var pb_fill := StyleBoxFlat.new()
-	pb_fill.bg_color = LialoTheme.BORDER_GOLD
+	pb_fill.bg_color = LialoTheme.SUIT_BELL
 	pb_fill.set_corner_radius_all(3)
 	_progress_bar.add_theme_stylebox_override("background", pb_bg)
 	_progress_bar.add_theme_stylebox_override("fill", pb_fill)
