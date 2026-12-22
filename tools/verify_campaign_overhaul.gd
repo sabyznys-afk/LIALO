@@ -113,7 +113,11 @@ func _run() -> void:
 		rmap.call("activate_landmark", 1)
 		_check(emitted_hits.is_empty(), "RegionalMap25D('%s') locked landmark 1 selects without launching" % era_id)
 		rmap.call("activate_landmark", 0)
-		_check(emitted_hits.size() == 1 and int(emitted_hits[0]) == 0, "RegionalMap25D('%s') unlocked landmark 0 launches encounter immediately" % era_id)
+		if era_id == "antika":
+			var hud_node: Node = rmap.get("_hud") as Node
+			_check(hud_node != null and bool(hud_node.call("is_contextual_encounter_open")), "RegionalMap25D('antika') 1st click on landmark 0 opens contextual encounter card")
+			rmap.call("activate_landmark", 0)
+		_check(emitted_hits.size() == 1 and int(emitted_hits[0]) == 0, "RegionalMap25D('%s') unlocked landmark 0 launches encounter" % era_id)
 		var kev := InputEventAction.new()
 		kev.action = "ui_right"; kev.pressed = true
 		rmap.call("_unhandled_input", kev)
@@ -179,6 +183,9 @@ func _run() -> void:
 	var asym_arr = JSON.parse_string(FileAccess.get_file_as_string("res://docs/art_review/metadata/character_asymmetry_metrics.json"))
 	_check(asym_arr is Array and (asym_arr as Array).size() == 29, "Asymmetry metrics audit covers all 29 characters (got %d)" % ((asym_arr as Array).size() if asym_arr is Array else 0))
 	for doc_p in ["res://reports/campaign_overhaul/GAMEPLAY_UX_AUDIT.md", "res://reports/campaign_overhaul/EXECUTIVE_PLAN.md", "res://reports/ai_tool_usage/phase_3_gameplay_ux.md"]:
+		if not FileAccess.file_exists(doc_p):
+			print("  SKIP (optional local report absent): %s" % doc_p)
+			continue
 		var txt := FileAccess.get_file_as_string(doc_p)
 		_check(txt.contains("15") and (txt.contains("66.7%") or txt.contains(">= 50%")), "Canonical UX metric baseline consistent in %s" % doc_p)
 

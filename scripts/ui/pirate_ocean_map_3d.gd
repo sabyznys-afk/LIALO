@@ -233,6 +233,9 @@ func _build_3d_scene() -> void:
 					pir_reg.apply_wind_to_instance(vnode, "objavy", 1.3, true)
 					pir_wind_root.add_child(vnode)
 
+	# Outer 360-degree layered volcanic archipelago ring & atmospheric horizon islands (zero extra lights)
+	_build_outer_archipelago_horizon(_static_ocean_props, horizon_rng)
+
 	# Decorative rocky sea stacks
 	var rock_spots := [
 		Vector3(-19.5, -0.3, -8.0),
@@ -688,6 +691,113 @@ func _spawn_sea_rock(pos: Vector3, parent_node: Node3D = null) -> void:
 	var cm := CylinderMesh.new(); cm.top_radius = 0.32; cm.bottom_radius = 0.48; cm.height = 0.22; cm.radial_segments = 7
 	cap.mesh = cm; cap.material_override = moss_mat; cap.position = Vector3(0.0, 0.96, 0.0)
 	islet.add_child(cap)
+
+
+func _add_faceted_volcanic_block(st: SurfaceTool, center: Vector3, half_ext: Vector3, yaw: float, tilt: float, top_taper: float, col: Color) -> void:
+	var sides := 7
+	var b_rot := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt)
+	var bot_pts: Array[Vector3] = []
+	var top_pts: Array[Vector3] = []
+	for k in range(sides):
+		var a := float(k) * TAU / float(sides)
+		var jitter := 0.84 + 0.30 * absf(sin(float(k) * 2.37 + yaw * 1.9))
+		var rx := cos(a) * half_ext.x * jitter
+		var rz := sin(a) * half_ext.z * jitter
+		bot_pts.append(center + b_rot * Vector3(rx, -half_ext.y, rz))
+		top_pts.append(center + b_rot * Vector3(rx * top_taper, half_ext.y, rz * top_taper))
+	var top_c := center + b_rot * Vector3(0.0, half_ext.y * 1.05, 0.0)
+	for k in range(sides):
+		var k1 := (k + 1) % sides
+		var b0 := bot_pts[k]; var b1 := bot_pts[k1]
+		var t0 := top_pts[k]; var t1 := top_pts[k1]
+		st.set_color(col * 0.80); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
+		st.set_color(col * 0.80); st.set_uv(Vector2(float(k + 1) / sides, 0.0)); st.add_vertex(b1)
+		st.set_color(col * 1.02); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
+		st.set_color(col * 0.80); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
+		st.set_color(col * 1.02); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
+		st.set_color(col * 1.02); st.set_uv(Vector2(float(k) / sides, 1.0)); st.add_vertex(t0)
+		st.set_color(col * 1.08); st.set_uv(Vector2(0.5 + cos(float(k)) * 0.4, 0.5 + sin(float(k)) * 0.4)); st.add_vertex(t0)
+		st.set_color(col * 1.08); st.set_uv(Vector2(0.5 + cos(float(k1)) * 0.4, 0.5 + sin(float(k1)) * 0.4)); st.add_vertex(t1)
+		st.set_color(col * 1.12); st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(top_c)
+
+
+func _build_outer_archipelago_horizon(parent_node: Node3D, rng: RandomNumberGenerator) -> void:
+	# Distant layered volcanic archipelago ring & atmospheric horizon islands rooted below wave level (y = -1.5)
+	var build_island := func(kind: int) -> ArrayMesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if kind == 0:
+			# Stepped volcanic basalt cone & twin crag headland with tropical slate-emerald slopes
+			_add_faceted_volcanic_block(st, Vector3(0.0, 2.2, 0.0), Vector3(7.6, 4.4, 5.4), 0.12, 0.02, 0.44, Color(0.18, 0.19, 0.21))
+			_add_faceted_volcanic_block(st, Vector3(-4.2, 1.6, 0.8), Vector3(4.8, 3.0, 4.0), 0.65, -0.03, 0.52, Color(0.16, 0.28, 0.23))
+			_add_faceted_volcanic_block(st, Vector3(4.4, 1.9, -0.6), Vector3(5.0, 3.6, 4.2), -0.45, 0.03, 0.36, Color(0.18, 0.30, 0.24))
+			_add_faceted_volcanic_block(st, Vector3(0.4, 4.8, -0.2), Vector3(3.6, 2.6, 2.8), 0.28, 0.0, 0.28, Color(0.25, 0.31, 0.28))
+		else:
+			# Sprawling coral-basalt archipelago ridge with slate-emerald canopy cap
+			_add_faceted_volcanic_block(st, Vector3(0.0, 1.4, 0.0), Vector3(8.6, 2.8, 4.6), 0.06, 0.0, 0.68, Color(0.18, 0.19, 0.21))
+			_add_faceted_volcanic_block(st, Vector3(-2.6, 2.4, 0.3), Vector3(4.8, 1.8, 3.2), 0.42, 0.0, 0.58, Color(0.17, 0.29, 0.23))
+			_add_faceted_volcanic_block(st, Vector3(3.0, 2.2, -0.4), Vector3(4.4, 1.6, 3.0), -0.35, 0.0, 0.54, Color(0.20, 0.32, 0.25))
+		st.generate_normals()
+		var m := st.commit()
+		if m != null and m.get_surface_count() > 0:
+			var mat := StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.92
+			mat.metallic_specular = 0.08
+			m.surface_set_material(0, mat)
+		return m
+
+	var volcanic_xfs: Array[Transform3D] = []
+	var ridge_xfs: Array[Transform3D] = []
+
+	# Inner horizon island ring (24 islands framing the navigable sea)
+	for i in range(24):
+		var a := float(i) * TAU / 24.0 + rng.randf_range(-0.10, 0.10)
+		var rx := rng.randf_range(41.0, 49.0)
+		var rz := rng.randf_range(29.0, 37.0)
+		var pos := Vector3(cos(a) * rx, -1.5, sin(a) * rz)
+		var yaw := -a + PI * 0.5 + rng.randf_range(-0.35, 0.35)
+		var sc := Vector3(rng.randf_range(1.1, 1.55), rng.randf_range(0.85, 1.45), rng.randf_range(1.0, 1.4))
+		var xf := Transform3D(Basis().rotated(Vector3.UP, yaw).scaled(sc), pos)
+		if i % 2 == 0:
+			volcanic_xfs.append(xf)
+		else:
+			ridge_xfs.append(xf)
+
+	# Monumental outer volcanic archipelago ring (32 towering misty peaks sealing the ocean perimeter)
+	for i in range(32):
+		var a := float(i) * TAU / 32.0 + rng.randf_range(-0.08, 0.08)
+		var rx := rng.randf_range(54.0, 66.0)
+		var rz := rng.randf_range(42.0, 54.0)
+		var pos := Vector3(cos(a) * rx, -1.5, sin(a) * rz)
+		var yaw := -a + PI * 0.5 + rng.randf_range(-0.4, 0.4)
+		var sc := Vector3(rng.randf_range(1.45, 2.15), rng.randf_range(1.35, 2.25), rng.randf_range(1.25, 1.85))
+		var xf := Transform3D(Basis().rotated(Vector3.UP, yaw).scaled(sc), pos)
+		if i % 3 != 2:
+			volcanic_xfs.append(xf)
+		else:
+			ridge_xfs.append(xf)
+
+	for pair in [
+		["CaribbeanOuterVolcanic_MM", volcanic_xfs, build_island.call(0)],
+		["CaribbeanHorizonIsles_MM", ridge_xfs, build_island.call(1)],
+	]:
+		var xfs: Array[Transform3D] = pair[1]
+		if xfs.is_empty():
+			continue
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = String(pair[0])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = pair[2]
+		mm.instance_count = xfs.size()
+		for idx in range(xfs.size()):
+			mm.set_instance_transform(idx, xfs[idx])
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = 260.0
+		mmi.visibility_range_end_margin = 20.0
+		parent_node.add_child(mmi)
 
 func _load_glb_kit(res_path: String) -> Node3D:
 	if res_path.is_empty():

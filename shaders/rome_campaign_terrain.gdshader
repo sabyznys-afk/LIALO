@@ -36,7 +36,7 @@ vec3 tri_detail(sampler2D t, vec3 p, vec3 n_abs, float detail_mix) {
 	vec3 c_rot = tri_sample(t, p_rot, n_abs, macro_scale * 0.77);
 	vec3 mac_anti = mix(c_mac, c_rot, 0.34);
 	vec3 c_mic = tri_sample(t, p, n_abs, micro_scale);
-	return mix(mac_anti, mac_anti * 0.56 + c_mic * 0.50, detail_mix);
+	return mix(mac_anti, mac_anti * 0.52 + c_mic * 0.48, detail_mix);
 }
 
 void vertex() {
@@ -112,6 +112,12 @@ void fragment() {
 	// Moist darkening along Tiber riverbanks & Tyrrhenian coast
 	float bank_damp = 1.0 - smoothstep(-0.12, 0.48, v_world_pos.y);
 	col *= mix(1.0, 0.74, bank_damp * clamp(w_grs + w_wet, 0.0, 1.0) * 0.85);
+
+	// Subtle warm horizon darkening near outer borders so terrain meets perimeter mountains seamlessly
+	float edge_bx = smoothstep(64.0, 96.0, abs(v_world_pos.x));
+	float edge_bz = smoothstep(42.0, 66.0, abs(v_world_pos.z));
+	float horizon_edge = max(edge_bx, edge_bz);
+	col = mix(col, col * vec3(0.58, 0.54, 0.48), horizon_edge * 0.65);
 
 	ALBEDO = col;
 	NORMAL_MAP = clamp(nrm, vec3(0.0), vec3(1.0));

@@ -32,3 +32,19 @@ art_src/krita/*.kra
 
 # Private raw human artist scans/drawings (excluded from public GitHub repo)
 assets_raw_human/
+
+# Reels Studio media, renders, analysis cache, and local Python venv
+Reels Studio/.venv/
+Reels Studio/work/
+Reels Studio/raw videos/*
+!Reels Studio/raw videos/.gitkeep
+Reels Studio/style reference/*
+!Reels Studio/style reference/.gitkeep
+Reels Studio/export/*
+!Reels Studio/export/.gitkeep
+Reels Studio/projects/_smoke_test/
+Reels Studio/projects/*/*.mp4
+Reels Studio/projects/*/*.mov
+Reels Studio/projects/*/*.wav
+Reels Studio/projects/*/*.mp3
+Reels Studio/projects/*/out/

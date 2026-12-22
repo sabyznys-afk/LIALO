@@ -422,11 +422,11 @@ func _build_hud() -> void:
 	_context_intro_card.offset_bottom = -26.0
 	_context_intro_card.visible = false
 	_context_intro_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	LialoTheme.apply_panel(_context_intro_card, Color(0.08, 0.06, 0.04, 0.94), GOLD_HEX, 2, 14, 18, 14)
+	LialoTheme.apply_panel(_context_intro_card, Color(0.09, 0.065, 0.045, 0.95), GOLD_HEX, 2, 14, 18, 14)
 	add_child(_context_intro_card)
 
 	var ctx_vb := VBoxContainer.new()
-	ctx_vb.add_theme_constant_override("separation", 8)
+	ctx_vb.add_theme_constant_override("separation", 7)
 	_context_intro_card.add_child(ctx_vb)
 
 	var ctx_hdr := HBoxContainer.new()
@@ -437,7 +437,7 @@ func _build_hud() -> void:
 	_ctx_city_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ctx_city_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
 	_ctx_city_lbl.add_theme_font_size_override("font_size", 21)
-	_ctx_city_lbl.add_theme_color_override("font_color", Color(0.95, 0.83, 0.52))
+	_ctx_city_lbl.add_theme_color_override("font_color", Color("#FFE076"))
 	_ctx_city_lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.01, 0.88))
 	_ctx_city_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	ctx_hdr.add_child(_ctx_city_lbl)
@@ -452,6 +452,12 @@ func _build_hud() -> void:
 	LialoTheme.apply_button(_ctx_close_btn, GOLD_HEX, true, 13, 6)
 	_ctx_close_btn.pressed.connect(hide_contextual_encounter)
 	ctx_hdr.add_child(_ctx_close_btn)
+
+	var ctx_rule := ColorRect.new()
+	ctx_rule.custom_minimum_size = Vector2(0, 1)
+	ctx_rule.color = Color(GOLD_HEX.r, GOLD_HEX.g, GOLD_HEX.b, 0.35)
+	ctx_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ctx_vb.add_child(ctx_rule)
 
 	_ctx_opp_lbl = Label.new()
 	_ctx_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

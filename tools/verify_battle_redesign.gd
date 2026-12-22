@@ -203,8 +203,10 @@ func _run_verification() -> void:
 	bt.set("_stagger_seq_token", int(bt.get("_stagger_seq_token")) + 1)
 
 	# 8. Verify Task #9 Opponent Turn Cinematic + skip_current() zero soft-lock!
-	var a_hand: Array = bt.get("ai_hand")
-	a_hand.insert(0, shield_card.duplicate())
+	bt.set("ai_stun_turns", 0)
+	bt.set("pending_draw", 0)
+	bt.set("pending_skip", false)
+	bt.set("ai_hand", [shield_card.duplicate()])
 	bt.set("busy_animating", true)
 	bt.set("is_player_turn", false)
 	var next_ai_seq := int(bt.get("_ai_turn_seq")) + 1
@@ -226,8 +228,10 @@ func _run_verification() -> void:
 	print("  OK Task #9 Opponent Turn Cinematic + skip_current() recovery")
 
 	# 9. Verify safe cancellation on set_active(false)
-	var a_hand2: Array = bt.get("ai_hand")
-	a_hand2.insert(0, shield_card.duplicate())
+	bt.set("ai_stun_turns", 0)
+	bt.set("pending_draw", 0)
+	bt.set("pending_skip", false)
+	bt.set("ai_hand", [shield_card.duplicate()])
 	var cancel_ai_seq := int(bt.get("_ai_turn_seq")) + 1
 	bt.set("_ai_turn_seq", cancel_ai_seq)
 	bt.call("_execute_ai_turn_body", cancel_ai_seq)
