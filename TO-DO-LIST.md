@@ -19,12 +19,12 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 ### P0 — Critical Correctness & Player-Facing Bugs *(9 tasks — Current Demo)*
 - [x] `P5-01` — End-to-end Egypt dev access restoration & fresh-save exported-EXE verification (`Medium`)
 - [x] `P5-02` — Fix floating/drifting Roman progression buttons & align hitboxes to 3D anchors (`High`)
-- [ ] `P5-03` — Opening comic art direction unification (`p2, p3, p4` → match `p1, p6, p8` + 8-panel contact sheet) (`High`)
-- [ ] `P5-04` — Replace procedural cyan comic FX (`lens_sparks`/`dome_arc_pulse`) with hand-inked B&W frame-by-frame FX (`Medium`, deps: `P5-03`)
-- [ ] `P5-05` — Panel 5 full-sky illustrated animation overhaul & Panel 7 parity check (`Medium`, deps: `P5-03`)
+- [x] `P5-03` — Opening comic art direction unification (`p2, p3, p4` → match `p1, p6, p8` + 8-panel contact sheet) (`High`)
+- [x] `P5-04` — Replace procedural cyan comic FX (`lens_sparks`/`dome_arc_pulse`) with hand-inked B&W frame-by-frame FX (`Medium`, deps: `P5-03`)
+- [x] `P5-05` — Panel 5 full-sky illustrated animation overhaul & Panel 7 parity check (`Medium`, deps: `P5-03`)
 - [x] `P5-06` — Eliminate main-thread loading spinner freezes (Globe→Region & Map→Battle) (`High`)
 - [x] `P5-07` — New global UI palette (`Obsidian Slate & Suit-Heraldry`) & typography system in `LialoTheme` (`Medium`)
-- [ ] `P5-08` — Redesign Enter Duel & reusable loading screen around LIALO logo & official suit emblems (`Medium`, deps: `P5-06`, `P5-07`)
+- [x] `P5-08` — Redesign Enter Duel & reusable loading screen around LIALO logo & official suit emblems (`Medium`, deps: `P5-06`, `P5-07`)
 - [x] `P5-09` — Repair audio playback bugs & unify competing BGM/ambience pipelines (`High`)
 
 ### P1 — High-Impact Presentation Improvements *(14 tasks — Current Demo)*
@@ -34,7 +34,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P5-13` — Sculpt multi-zone 3D terrain elevation across 5× Prehistoric Ukraine map (`Medium`)
 - [ ] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`)
 - [ ] `P5-15` — Rebuild Prehistoric bridge abutments to replace flat grey blocks (`prv_river_timber_bridge.glb`) (`Medium`)
-- [ ] `P5-16` — Fix Prehistoric backwards-flying birds (`sign(spd)` bug), reduce count (`8→3–4`), tune speed & clearance (`Low`, deps: `P5-13`)
+- [x] `P5-16` — Fix Prehistoric backwards-flying birds (`sign(spd)` bug), reduce count (`8→3–4`), tune speed & clearance (`Low`, deps: `P5-13`)
 - [ ] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`)
 - [ ] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
 - [ ] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
@@ -49,10 +49,10 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P5-26` — Expand opponent personality & reactive barks/rig gestures without text clutter (`Medium`, deps: `P5-24` — Demo)
 - [ ] `P5-27` — Wire unused Power Card `shift`/`tail` stems & prepare 36-group duplicate alias map (`Medium`, deps: `P5-09` — Demo)
 - [ ] `P5-28` — Post-boss replay appeal hooks: optional challenge mutators & archetype nudges (`Medium`, deps: `P5-24` — *Final Release / Optional Demo Stretch*)
-- [ ] `P5-29` — 4-tier hardware scalability (`Low`/`Medium`/`High`/`Ultra`) + multi-GPU OpenGL 3.3 profiling (`High`, deps: `P5-06`, `P5-14` — Demo)
+- [x] `P5-29` — 4-tier hardware scalability (`Low`/`Medium`/`High`/`Ultra`) + RTX 4060 OpenGL 3.3 profiling (`High`, deps: `P5-06`, `P5-14` — Demo; mid/low GPUs unverified)
 
 ### P3 — Future Release Features & Architectural Modernization *(3 tasks — Final Release ONLY)*
-- [ ] `P5-30` — Modular multi-environment battle arena architecture (Prehistoric tent, Egypt pyramid, Rome chamber) (`High`, deps: `P5-29` — *Final Release, DO NOT change in Demo*)
+- [x] `P5-30` — Modular multi-environment battle arena architecture (Prehistoric tent, Egypt pyramid/temple sanctum, Imperial Rome Praetorium atrium) (`High`, deps: `P5-29` — *Implemented per Phase 5 directive*)
 - [ ] `P5-31` — Feature-gate temporary Lobby `TUTORIAL` button for Final Release (`Low`, deps: `P5-10` — *Final Release*)
 - [ ] `P5-32` — Safe monolith modularization (`battle_table_3d.gd` 21.4k & `downpour_root.gd` 9.9k) + `ObjectDB` leak cleanup (`High`, deps: `P5-06`, `P5-09` — *Final Release*)
 
