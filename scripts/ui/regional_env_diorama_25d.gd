@@ -1182,6 +1182,10 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 			pts2d[i].x = clampf(pts2d[i].x, -clamp_x, clamp_x)
 			pts2d[i].y = clampf(pts2d[i].y, -clamp_z, clamp_z)
 
+	if era_id == "pravek_ua":
+		_pravek_pad_pts.clear()
+		for p2 in pts2d:
+			_pravek_pad_pts.append(p2)
 	var pts: Array[Vector3] = []
 	for p2 in pts2d:
 		var wy := _sample_terrain_h(era_id, p2.x, p2.y)
@@ -1445,7 +1449,26 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 				_spawn_kit("chicago_tower", Vector3(p2.x, hy, p2.y), rng.randf_range(-0.3, 0.3), Vector3(1.1, th, 1.1), _static_env, era_id)
 		else:
 			var sc_c := rng.randf_range(1.8, 3.0)
-			_spawn_kit("crag", Vector3(p2.x, hy, p2.y), rng.randf() * TAU, Vector3(sc_c, sc_c * rng.randf_range(1.0, 1.5), sc_c), _static_env, era_id)
+			var sc_v := Vector3(sc_c, sc_c * rng.randf_range(1.0, 1.5), sc_c)
+			if is_pravek:
+				var crag_aabb := CampaignAssetRegistry.get_glb_local_aabb(str(KIT_PATHS.get("crag", "")))
+				var ch_h := _sample_terrain_h(era_id, p2.x, p2.y)
+				var min_ch := ch_h
+				var hx := crag_aabb.size.x * 0.56 * sc_v.x
+				var hz := crag_aabb.size.z * 0.56 * sc_v.z
+				var rad_c := maxf(hx, hz)
+				for ang_i in range(8):
+					var aa := float(ang_i) * (TAU / 8.0)
+					min_ch = minf(min_ch, _sample_terrain_h(era_id, p2.x + cos(aa) * rad_c, p2.y + sin(aa) * rad_c))
+				var bury_c := 1.45
+				var extra_sy := maxf(0.0, (ch_h - min_ch + bury_c) / maxf(0.5, crag_aabb.size.y))
+				sc_v.y += extra_sy
+				var crag_y := min_ch - bury_c - crag_aabb.position.y * sc_v.y
+				var crag_n := _spawn_kit("crag", Vector3(p2.x, crag_y, p2.y), rng.randf() * TAU, sc_v, _static_env, era_id)
+				if crag_n != null:
+					crag_n.set_meta("grounding_exempt", "horizon_skirt_crag")
+			else:
+				_spawn_kit("crag", Vector3(p2.x, hy, p2.y), rng.randf() * TAU, sc_v, _static_env, era_id)
 
 	if is_pravek:
 		# Dramatic in-frame rocky highland mountain peaks anchoring the northern backdrop of Prehistoric Ukraine
@@ -1455,11 +1478,23 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 			{"x": 8.0, "z": -19.5, "sc": Vector3(3.8, 4.2, 3.2), "ry": 2.35},
 			{"x": 16.5, "z": -22.5, "sc": Vector3(3.2, 3.3, 2.9), "ry": -0.75},
 		]
+		var r_crag_aabb := CampaignAssetRegistry.get_glb_local_aabb(str(KIT_PATHS.get("crag", "")))
 		for rs in ridge_specs:
 			var rx_p := float(rs["x"])
 			var rz_p := float(rs["z"])
-			var ry_h := _sample_terrain_h(era_id, rx_p, rz_p) - 0.85
-			_spawn_kit("crag", Vector3(rx_p, ry_h, rz_p), float(rs["ry"]), rs["sc"] as Vector3, _static_env, era_id)
+			var sc_r: Vector3 = rs["sc"] as Vector3
+			var ch_r := _sample_terrain_h(era_id, rx_p, rz_p)
+			var min_r := ch_r
+			var rad_r := maxf(r_crag_aabb.size.x * 0.58 * sc_r.x, r_crag_aabb.size.z * 0.58 * sc_r.z)
+			for ang_i in range(8):
+				var aa := float(ang_i) * (TAU / 8.0)
+				min_r = minf(min_r, _sample_terrain_h(era_id, rx_p + cos(aa) * rad_r, rz_p + sin(aa) * rad_r))
+			var bury_r := 1.65
+			sc_r.y += maxf(0.0, (ch_r - min_r + bury_r) / maxf(0.5, r_crag_aabb.size.y))
+			var ry_h := min_r - bury_r - r_crag_aabb.position.y * sc_r.y
+			var ridge_n := _spawn_kit("crag", Vector3(rx_p, ry_h, rz_p), float(rs["ry"]), sc_r, _static_env, era_id)
+			if ridge_n != null:
+				ridge_n.set_meta("grounding_exempt", "horizon_skirt_crag")
 		# Soft sunlit atmospheric clouds drifting gently over the prehistoric steppe sky
 		_spawn_era_sky_clouds(era_id, 14)
 
@@ -1662,6 +1697,7 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vec
 	var br_glb := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_river_timber_bridge.glb")
 	if br_glb != null:
 		br_glb.name = "PrehistoricTimberBridge"
+		br_glb.set_meta("grounding_exempt", "bridge_span")
 		br_glb.position = Vector3(pos.x, -0.02, pos.z)
 		br_glb.rotation.y = yaw
 		br_glb.scale = Vector3.ONE * 0.86
@@ -1697,33 +1733,37 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vec
 				var rk_path: String = rock_paths[ri_idx % rock_paths.size()]
 				var rk := CampaignAssetRegistry.load_glb_root(rk_path)
 				if rk != null:
-					var ry := _sample_terrain_h("pravek_ua", rp.x, rp.z) - 0.16
-					rk.position = Vector3(rp.x, ry, rp.z)
 					rk.rotation = Vector3(rng.randf_range(-0.08, 0.08), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))
 					var sc := rng.randf_range(0.42, 0.62)
-					rk.scale = Vector3(sc * rng.randf_range(0.95, 1.25), sc * rng.randf_range(0.65, 0.92), sc * rng.randf_range(0.90, 1.20))
+					var rk_sc := Vector3(sc * rng.randf_range(0.95, 1.25), sc * rng.randf_range(0.65, 0.92), sc * rng.randf_range(0.90, 1.20))
+					rk.scale = rk_sc
+					var rk_aabb := CampaignAssetRegistry.get_glb_local_aabb(rk_path)
+					var ry := _sample_terrain_h("pravek_ua", rp.x, rp.z) - rk_aabb.position.y * rk_sc.y - 0.14
+					rk.position = Vector3(rp.x, ry, rp.z)
 					rock_grp.add_child(rk)
 				ri_idx += 1
 			# Low secondary river-bank slab tucked under outer shoulder
 			var rp_low: Vector3 = pos + fwd * (end_sgn * 2.95) + side_v * (end_sgn * 1.48)
 			var rk_sub := CampaignAssetRegistry.load_glb_root(rock_paths[1])
 			if rk_sub != null:
-				rk_sub.position = Vector3(rp_low.x, _sample_terrain_h("pravek_ua", rp_low.x, rp_low.z) - 0.20, rp_low.z)
+				var sub_sc := Vector3(0.46, 0.28, 0.42)
+				rk_sub.scale = sub_sc
+				var sub_aabb := CampaignAssetRegistry.get_glb_local_aabb(rock_paths[1])
+				rk_sub.position = Vector3(rp_low.x, _sample_terrain_h("pravek_ua", rp_low.x, rp_low.z) - sub_aabb.position.y * sub_sc.y - 0.16, rp_low.z)
 				rk_sub.rotation.y = rng.randf() * TAU
-				rk_sub.scale = Vector3(0.46, 0.28, 0.42)
 				rock_grp.add_child(rk_sub)
 			# Subtle rustic wooden approach ramp sill connecting dirt road onto bridge deck lip
 			var ramp := MeshInstance3D.new()
 			ramp.name = "BridgeRampSill_%s" % ("W" if end_sgn < 0.0 else "E")
 			var rbox := BoxMesh.new()
-			rbox.size = Vector3(0.75, 0.14, 1.38)
+			rbox.size = Vector3(0.75, 0.42, 1.38)
 			ramp.mesh = rbox
 			var rmat := StandardMaterial3D.new()
 			rmat.albedo_color = Color(0.32, 0.22, 0.14)
 			rmat.roughness = 0.94
 			ramp.material_override = rmat
 			var rpos: Vector3 = pos + fwd * (end_sgn * 2.42)
-			ramp.position = Vector3(rpos.x, 0.09, rpos.z)
+			ramp.position = Vector3(rpos.x, -0.05, rpos.z)
 			ramp.rotation.y = yaw
 			ramp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			rock_grp.add_child(ramp)
@@ -2228,12 +2268,16 @@ func _spawn_encounter_vignette(era_id: String, idx: int, enc_data: Dictionary, w
 	var data := enc_data.duplicate()
 	if not data.has("encounter_idx"):
 		data["encounter_idx"] = idx
+	var sample_cb := Callable()
+	if era_id == "pravek_ua":
+		sample_cb = func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z)
 	var loc := EncounterLocation3D.create_vignette(
 		era_id,
 		data,
 		wpos,
 		Callable(self, "_load_glb_kit"),
-		Callable(self, "_get_woodcut_mat_for_slot")
+		Callable(self, "_get_woodcut_mat_for_slot"),
+		sample_cb
 	)
 	_landmarks_root.add_child(loc)
 	_landmark_entries.append({

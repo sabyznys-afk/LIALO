@@ -12,14 +12,54 @@ const LEAF_CLUSTER_TEX_PATH := "res://assets/textures/foliage/foliage_leaf_clust
 static var _manifest_cache: Dictionary = {}
 static var _scene_cache: Dictionary = {}
 static var _split_parts_cache: Dictionary = {}
+static var _aabb_cache: Dictionary = {}
 static var _wind_shader: Shader = null
 static var _leaf_cluster_tex: Texture2D = null
 
 
 static func clear_runtime_caches() -> void:
 	_split_parts_cache.clear()
+	_aabb_cache.clear()
 	_scene_cache.clear()
 	_manifest_cache.clear()
+
+
+static func get_glb_local_aabb(res_path: String) -> AABB:
+	if res_path == "":
+		return AABB()
+	if _aabb_cache.has(res_path):
+		return _aabb_cache[res_path] as AABB
+	var inst := load_glb_root(res_path)
+	if inst == null:
+		return AABB()
+	var has_any := false
+	var combined := AABB()
+	var stack: Array[Dictionary] = [{"node": inst, "xf": Transform3D.IDENTITY}]
+	while not stack.is_empty():
+		var item: Dictionary = stack.pop_back()
+		var n: Node = item["node"]
+		var xf: Transform3D = item["xf"]
+		if n is Node3D and n != inst:
+			xf = xf * (n as Node3D).transform
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if mi.mesh != null:
+				var ma := mi.mesh.get_aabb()
+				for ix in [0, 1]:
+					for iy in [0, 1]:
+						for iz in [0, 1]:
+							var corner := xf * (ma.position + Vector3(ma.size.x * float(ix), ma.size.y * float(iy), ma.size.z * float(iz)))
+							if not has_any:
+								combined = AABB(corner, Vector3.ZERO)
+								has_any = true
+							else:
+								combined = combined.expand(corner)
+		for ch in n.get_children():
+			stack.append({"node": ch, "xf": xf})
+	inst.free()
+	if has_any:
+		_aabb_cache[res_path] = combined
+	return combined
 
 
 static func get_leaf_cluster_tex() -> Texture2D:
@@ -197,6 +237,37 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 	var w_min_y := 999.0
 	var w_max_y := -999.0
 
+	# Pre-pass: compute true combined unscaled AABB so non-zero GLB model-space
+	# bottom offsets (e.g. rocks/shrubs/willows at y=+0.63..+1.20) normalize cleanly to y=0.
+	var has_bounds := false
+	var raw_aabb := AABB()
+	var scan_stack: Array[Dictionary] = [{"node": inst, "xf": Transform3D.IDENTITY}]
+	while not scan_stack.is_empty():
+		var sit: Dictionary = scan_stack.pop_back()
+		var sn: Node = sit["node"]
+		var sxf: Transform3D = sit["xf"]
+		if sn is Node3D and sn != inst:
+			sxf = sxf * (sn as Node3D).transform
+		if sn is MeshInstance3D:
+			var smi := sn as MeshInstance3D
+			if smi.mesh != null:
+				var ma := smi.mesh.get_aabb()
+				for ix in [0, 1]:
+					for iy in [0, 1]:
+						for iz in [0, 1]:
+							var corner := sxf * (ma.position + Vector3(ma.size.x * float(ix), ma.size.y * float(iy), ma.size.z * float(iz)))
+							if not has_bounds:
+								raw_aabb = AABB(corner, Vector3.ZERO)
+								has_bounds = true
+							else:
+								raw_aabb = raw_aabb.expand(corner)
+		for ch in sn.get_children():
+			scan_stack.append({"node": ch, "xf": sxf})
+	var y_shift := raw_aabb.position.y if (has_bounds and raw_aabb.position.y > 0.02) else 0.0
+	var norm_aabb := AABB(Vector3(raw_aabb.position.x, raw_aabb.position.y - y_shift, raw_aabb.position.z), raw_aabb.size) if has_bounds else AABB()
+	if has_bounds and not _aabb_cache.has(res_path):
+		_aabb_cache[res_path] = raw_aabb
+
 	var stack: Array[Dictionary] = [{"node": inst, "xf": Transform3D.IDENTITY}]
 	while not stack.is_empty():
 		var item: Dictionary = stack.pop_back()
@@ -227,6 +298,7 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 					for k in range(count):
 						var idx := indices[k] if not indices.is_empty() else k
 						var wp := xf * verts[idx]
+						wp.y -= y_shift
 						if is_w:
 							w_min_y = minf(w_min_y, wp.y)
 							w_max_y = maxf(w_max_y, wp.y)
@@ -287,6 +359,12 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 			# Vertex colors carry per-surface species hues cleanly inside shader via ALBEDO
 			wind_mesh.surface_set_material(0, wind_mat)
 
-	var result := {"static_mesh": static_mesh, "wind_mesh": wind_mesh, "wind_mat": wind_mat}
+	var result := {
+		"static_mesh": static_mesh,
+		"wind_mesh": wind_mesh,
+		"wind_mat": wind_mat,
+		"local_aabb": norm_aabb,
+		"y_shift_applied": y_shift,
+	}
 	_split_parts_cache[cache_key] = result
 	return result

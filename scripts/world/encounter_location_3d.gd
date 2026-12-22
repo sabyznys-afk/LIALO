@@ -80,6 +80,7 @@ var _is_boss: bool = false
 var _is_optional: bool = false
 var _kit_loader: Callable = Callable()
 var _mat_provider: Callable = Callable()
+var _sample_h_cb: Callable = Callable()
 var _accent_col: Color = Color(0.92, 0.76, 0.36)
 
 var _ring: MeshInstance3D
@@ -96,12 +97,13 @@ static func create_vignette(
 	enc_data: Dictionary,
 	world_pos: Vector3,
 	kit_loader: Callable,
-	mat_provider: Callable
+	mat_provider: Callable,
+	sample_h_cb: Callable = Callable()
 ) -> EncounterLocation3D:
 	var loc := EncounterLocation3D.new()
 	loc.position = world_pos
 	loc.base_position = world_pos
-	loc.setup(p_era_id, enc_data, kit_loader, mat_provider)
+	loc.setup(p_era_id, enc_data, kit_loader, mat_provider, sample_h_cb)
 	return loc
 
 
@@ -109,7 +111,8 @@ func setup(
 	p_era_id: String,
 	enc_data: Dictionary,
 	kit_loader: Callable,
-	mat_provider: Callable = Callable()
+	mat_provider: Callable = Callable(),
+	sample_h_cb: Callable = Callable()
 ) -> void:
 	era_id = p_era_id
 	encounter_idx = int(enc_data.get("encounter_idx", 0))
@@ -118,6 +121,7 @@ func setup(
 	_is_optional = bool(enc_data.get("is_optional", false))
 	_kit_loader = kit_loader
 	_mat_provider = mat_provider
+	_sample_h_cb = sample_h_cb
 	_accent_col = Color(0.84, 0.68, 0.38) if era_id == "prohibicia" else Color(0.92, 0.76, 0.36)
 	name = "EncounterLoc_%s_%d" % [era_id, encounter_idx]
 	if base_position == Vector3.ZERO and position != Vector3.ZERO:
@@ -221,7 +225,7 @@ func _build_foundation_plinth() -> void:
 	var pm := CylinderMesh.new()
 	pm.top_radius = 1.02 if _is_boss else 0.82
 	pm.bottom_radius = 1.24 if _is_boss else 1.02
-	pm.height = 0.14
+	pm.height = 0.64 if era_id == "pravek_ua" else 0.14
 	pm.radial_segments = 16
 	plinth.mesh = pm
 	var pmat := StandardMaterial3D.new()
@@ -239,7 +243,7 @@ func _build_foundation_plinth() -> void:
 		_:
 			pmat.albedo_color = Color(0.36, 0.32, 0.27)
 	plinth.material_override = pmat
-	plinth.position = Vector3(0.0, 0.01, 0.0)
+	plinth.position = Vector3(0.0, -0.24 if era_id == "pravek_ua" else 0.01, 0.0)
 	_vignette_static.add_child(plinth)
 
 
@@ -416,30 +420,52 @@ func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
 	if not FileAccess.file_exists(main_p):
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_mezin_mammoth_hut.glb"
 	var side_p := "res://assets/campaigns/pravek_ua/environment/buildings/prv_smokehouse_pit.glb"
+	var rack_p := "res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb"
 	if _is_boss:
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb"
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
 	elif enc_type == "TACTICAL_TRIAL":
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb"
-	var main_n: Node3D = reg.load_glb_root(main_p)
-	if main_n != null:
-		main_n.position = Vector3(0.0, 0.14 if ("krea_" in main_p) else 0.03, 0.0)
-		main_n.rotation.y = yaw
-		main_n.scale = Vector3.ONE * (1.28 if _is_boss else (1.55 if ("krea_" in main_p) else (1.18 if enc_type == "TACTICAL_TRIAL" else 1.12)))
-		_vignette_static.add_child(main_n)
-	var side_n: Node3D = reg.load_glb_root(side_p)
-	if side_n != null:
-		side_n.position = Vector3(2.28 if enc_type == "TACTICAL_TRIAL" else 1.28, 0.04, -0.92 if enc_type == "TACTICAL_TRIAL" else -0.58)
-		side_n.rotation.y = yaw + 0.85
-		side_n.scale = Vector3.ONE * (0.76 if enc_type == "TACTICAL_TRIAL" else 0.82)
-		_vignette_static.add_child(side_n)
-	var rack_n: Node3D = reg.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb")
-	if rack_n != null:
-		rack_n.position = Vector3(-2.15 if enc_type == "TACTICAL_TRIAL" else -1.16, 0.04, 0.70 if enc_type == "TACTICAL_TRIAL" else 0.48)
-		rack_n.rotation.y = yaw - 0.55
-		rack_n.scale = Vector3.ONE * (0.74 if enc_type == "TACTICAL_TRIAL" else 0.80)
-		_vignette_static.add_child(rack_n)
+
+	var ground_records: Array[Dictionary] = []
+	var place_grounded := func(glb_path: String, local_xz: Vector2, rot_y: float, sc: float, sink: float) -> void:
+		var n: Node3D = reg.load_glb_root(glb_path)
+		if n == null:
+			return
+		var aabb: AABB = reg.get_glb_local_aabb(glb_path)
+		var wx := base_position.x + local_xz.x
+		var wz := base_position.z + local_xz.y
+		var min_ground_w := base_position.y
+		if _sample_h_cb.is_valid():
+			min_ground_w = float(_sample_h_cb.call(wx, wz))
+			var hx := maxf(0.15, aabb.size.x * 0.5 * sc)
+			var hz := maxf(0.15, aabb.size.z * 0.5 * sc)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					min_ground_w = minf(min_ground_w, float(_sample_h_cb.call(wx + float(sx) * hx, wz + float(sz) * hz)))
+		var local_y := (min_ground_w - base_position.y) - aabb.position.y * sc - sink
+		n.position = Vector3(local_xz.x, local_y, local_xz.y)
+		n.rotation.y = rot_y
+		n.scale = Vector3.ONE * sc
+		_vignette_static.add_child(n)
+		ground_records.append({
+			"glb": glb_path.get_file(),
+			"world_pos": Vector3(wx, base_position.y + local_y, wz),
+			"world_min_y": base_position.y + local_y + aabb.position.y * sc,
+			"expected_min_ground_y": min_ground_w,
+		})
+
+	var main_sc := 1.28 if _is_boss else (1.55 if ("krea_" in main_p) else (1.18 if enc_type == "TACTICAL_TRIAL" else 1.12))
+	var side_xz := Vector2(2.28 if enc_type == "TACTICAL_TRIAL" else 1.28, -0.92 if enc_type == "TACTICAL_TRIAL" else -0.58)
+	var side_sc := 0.76 if enc_type == "TACTICAL_TRIAL" else 0.82
+	var rack_xz := Vector2(-2.15 if enc_type == "TACTICAL_TRIAL" else -1.16, 0.70 if enc_type == "TACTICAL_TRIAL" else 0.48)
+	var rack_sc := 0.74 if enc_type == "TACTICAL_TRIAL" else 0.80
+
+	place_grounded.call(main_p, Vector2.ZERO, yaw, main_sc, 0.04)
+	place_grounded.call(side_p, side_xz, yaw + 0.85, side_sc, 0.05)
+	place_grounded.call(rack_p, rack_xz, yaw - 0.55, rack_sc, 0.05)
+	set_meta("grounding_subprops", ground_records)
 	return 1.85
 
 

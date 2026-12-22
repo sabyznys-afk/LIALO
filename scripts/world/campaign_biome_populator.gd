@@ -12,7 +12,16 @@ extends RefCounted
 const Registry := preload("res://scripts/world/campaign_asset_registry.gd")
 
 
-static func _make_mmi(node_name: String, mesh: Mesh, xforms: Array[Transform3D], cast_shadows: bool = false) -> MultiMeshInstance3D:
+static func _sample_footprint_min_h(sample_h: Callable, x: float, z: float, half_ext: Vector2) -> float:
+	var h_min := float(sample_h.call(x, z))
+	if half_ext.x > 0.15 or half_ext.y > 0.15:
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				h_min = minf(h_min, float(sample_h.call(x + float(sx) * half_ext.x, z + float(sz) * half_ext.y)))
+	return h_min
+
+
+static func _make_mmi(node_name: String, mesh: Mesh, xforms: Array[Transform3D], cast_shadows: bool = false, ground_cat: String = "") -> MultiMeshInstance3D:
 	if mesh == null or xforms.is_empty():
 		return null
 	var mm := MultiMesh.new()
@@ -25,6 +34,9 @@ static func _make_mmi(node_name: String, mesh: Mesh, xforms: Array[Transform3D],
 	mmi.name = node_name
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if ground_cat != "":
+		mmi.set_meta("grounding_xforms", xforms)
+		mmi.set_meta("grounding_category", ground_cat)
 	return mmi
 
 
@@ -90,6 +102,7 @@ static func populate_era_ecosystem(
 			continue
 		if parts.get("wind_mat") != null:
 			wind_mats.append(parts["wind_mat"] as ShaderMaterial)
+		var t_aabb: AABB = parts.get("local_aabb", AABB())
 		var xfs: Array[Transform3D] = []
 		var tries := 0
 		while xfs.size() < trees_per_species and tries < trees_per_species * 12:
@@ -121,24 +134,26 @@ static func populate_era_ecosystem(
 					continue
 			if not is_clear.call(x, z):
 				continue
-			var y := float(sample_h.call(x, z))
-			if y < -0.05 or y > 3.2:
+			var y_c := float(sample_h.call(x, z))
+			if y_c < -0.05 or y_c > 3.2:
 				continue
 			var sc := rng.randf_range(tree_scale_range.x, tree_scale_range.y)
+			var y_ground := _sample_footprint_min_h(sample_h, x, z, Vector2(0.18, 0.18) * sc)
 			var yaw := rng.randf() * TAU
 			var tilt := rng.randf_range(-0.04, 0.04)
 			var b := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt).scaled(Vector3.ONE * sc)
-			xfs.append(Transform3D(b, Vector3(x, y - 0.04, z)))
+			xfs.append(Transform3D(b, Vector3(x, y_ground - 0.06, z)))
 		var base_n := tpath.get_file().get_basename()
-		var m_st := _make_mmi("TreeStatic_%s" % base_n, parts.get("static_mesh") as Mesh, xfs, shadow_quality >= 1)
+		var m_st := _make_mmi("TreeStatic_%s" % base_n, parts.get("static_mesh") as Mesh, xfs, shadow_quality >= 1, "tree_trunk")
 		if m_st != null:
 			m_st.visibility_range_end = 135.0 * draw_dist_mult
 			m_st.visibility_range_end_margin = 16.0
 			animated_parent.add_child(m_st)
-		var m_wi := _make_mmi("TreeWind_%s" % base_n, parts.get("wind_mesh") as Mesh, xfs, shadow_quality >= 2)
+		var m_wi := _make_mmi("TreeWind_%s" % base_n, parts.get("wind_mesh") as Mesh, xfs, shadow_quality >= 2, "tree_canopy")
 		if m_wi != null:
 			m_wi.visibility_range_end = 135.0 * draw_dist_mult
 			m_wi.visibility_range_end_margin = 16.0
+			m_wi.set_meta("grounding_exempt", "tree_canopy_attached_to_trunk")
 			animated_parent.add_child(m_wi)
 		tree_total += xfs.size()
 
@@ -150,6 +165,7 @@ static func populate_era_ecosystem(
 		var rmesh := rparts.get("static_mesh") as Mesh
 		if rmesh == null:
 			continue
+		var r_aabb: AABB = rparts.get("local_aabb", AABB())
 		var rxfs: Array[Transform3D] = []
 		var tries_r := 0
 		while rxfs.size() < rocks_per_type and tries_r < rocks_per_type * 10:
@@ -158,13 +174,18 @@ static func populate_era_ecosystem(
 			var z := rng.randf_range(bounds.position.y, bounds.end.y)
 			if not is_clear.call(x, z, -0.4):
 				continue
-			var y := float(sample_h.call(x, z))
-			if y < -0.10:
+			var y_c := float(sample_h.call(x, z))
+			if y_c < -0.10:
 				continue
 			var sc := rng.randf_range(rock_scale_range.x, rock_scale_range.y)
-			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * rng.randf_range(0.85, 1.2), sc * rng.randf_range(0.75, 1.15), sc * rng.randf_range(0.85, 1.2)))
-			rxfs.append(Transform3D(b, Vector3(x, y - 0.05, z)))
-		var m_r := _make_mmi("Rock_%s" % rpath.get_file().get_basename(), rmesh, rxfs, false)
+			var sx := sc * rng.randf_range(0.85, 1.2)
+			var sy := sc * rng.randf_range(0.75, 1.15)
+			var sz := sc * rng.randf_range(0.85, 1.2)
+			var half_ext := Vector2(r_aabb.size.x * sx * 0.45, r_aabb.size.z * sz * 0.45)
+			var y_ground := _sample_footprint_min_h(sample_h, x, z, half_ext)
+			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sx, sy, sz))
+			rxfs.append(Transform3D(b, Vector3(x, y_ground - 0.08, z)))
+		var m_r := _make_mmi("Rock_%s" % rpath.get_file().get_basename(), rmesh, rxfs, false, "rock")
 		if m_r != null:
 			m_r.visibility_range_end = 105.0 * draw_dist_mult
 			m_r.visibility_range_end_margin = 12.0
@@ -220,25 +241,29 @@ static func populate_era_ecosystem(
 					continue
 			elif not is_clear.call(x, z, -0.5):
 				continue
-			var y := float(sample_h.call(x, z))
-			if y < (-0.18 if is_reed else -0.02) or y > 2.4:
+			var y_c := float(sample_h.call(x, z))
+			if y_c < (-0.18 if is_reed else -0.02) or y_c > 2.4:
 				continue
 			var sc := rng.randf_range(veg_scale_range.x, veg_scale_range.y)
 			if is_grass:
 				sc *= rng.randf_range(0.85, 1.42)
+			var v_aabb: AABB = vparts.get("local_aabb", AABB())
+			var y_ground := _sample_footprint_min_h(sample_h, x, z, Vector2(v_aabb.size.x, v_aabb.size.z) * sc * 0.35)
 			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * (rng.randf_range(0.82, 1.32) if is_grass else 1.0), sc))
-			vxfs.append(Transform3D(b, Vector3(x, y - 0.03, z)))
+			vxfs.append(Transform3D(b, Vector3(x, y_ground - 0.05, z)))
 		var vbase := vpath.get_file().get_basename()
 		var veg_vis_end := (68.0 if is_grass else 92.0) * draw_dist_mult
-		var ms := _make_mmi("VegStatic_%s" % vbase, vparts.get("static_mesh") as Mesh, vxfs, false)
+		var ms := _make_mmi("VegStatic_%s" % vbase, vparts.get("static_mesh") as Mesh, vxfs, false, "veg")
 		if ms != null:
 			ms.visibility_range_end = veg_vis_end
 			ms.visibility_range_end_margin = 10.0
 			animated_parent.add_child(ms)
-		var mw := _make_mmi("VegWind_%s" % vbase, vparts.get("wind_mesh") as Mesh, vxfs, false)
+		var mw := _make_mmi("VegWind_%s" % vbase, vparts.get("wind_mesh") as Mesh, vxfs, false, "veg_wind" if ms != null else "veg")
 		if mw != null:
 			mw.visibility_range_end = veg_vis_end
 			mw.visibility_range_end_margin = 10.0
+			if ms != null:
+				mw.set_meta("grounding_exempt", "veg_top_attached_to_base")
 			animated_parent.add_child(mw)
 		veg_total += vxfs.size()
 
@@ -268,10 +293,15 @@ static func populate_era_ecosystem(
 				if by < 0.02 or by > 1.85:
 					continue
 				var sc := rng.randf_range(bldg_scale_range.x, bldg_scale_range.y)
+				var b_aabb := Registry.get_glb_local_aabb(bpath)
+				var half_ext := Vector2(b_aabb.size.x, b_aabb.size.z) * 0.5 * sc
+				var min_corner_y := _sample_footprint_min_h(sample_h, bx, bz, half_ext)
 				binst.name = "UniqueBldg_%s" % bpath.get_file().get_basename()
-				binst.position = Vector3(bx, by - 0.04, bz)
+				binst.position = Vector3(bx, min_corner_y - b_aabb.position.y * sc - 0.06, bz)
 				binst.rotation.y = rng.randf() * TAU
 				binst.scale = Vector3.ONE * sc
+				binst.set_meta("grounding_source_glb", bpath)
+				binst.set_meta("grounding_local_aabb", b_aabb)
 				static_parent.add_child(binst)
 				placed_pts.append(Vector2(bx, bz))
 				bldg_total += 1
