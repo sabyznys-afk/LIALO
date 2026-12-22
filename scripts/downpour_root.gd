@@ -1399,12 +1399,12 @@ func _ready() -> void:
 	print(BuildIdentity.format_banner(_dev_unlock_on))
 	print("[LIALO DEV_UNLOCK] active=%s source=%s" % [str(_dev_unlock_on), _dev_unlock_src])
 	game_options = Catalog.load_options()
-	if not game_options.has("graphics_preset"):
-		var auto_eff := GraphicsQuality.apply_preset(get_viewport(), game_options, "auto")
-		Catalog.save_options(game_options)
+	if not game_options.has("graphics_preset") or str(game_options.get("graphics_preset", "auto")) == "auto":
+		var auto_eff := GraphicsQuality.apply_preset(get_viewport(), game_options, str(game_options.get("graphics_preset", "auto")))
 		print("LIALO GraphicsQuality auto-selected preset: %s (gpu=%s)" % [auto_eff, RenderingServer.get_video_adapter_name()])
 	else:
-		GraphicsQuality.apply_render_scale(get_viewport(), float(game_options.get("render_scale", 1.0)))
+		GraphicsQuality.apply_viewport_quality(get_viewport(), GraphicsQuality.get_effective_config(game_options))
+	_apply_graphics_quality_all()
 	if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
 		var vs := bool(game_options.get("vsync", true))
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs else DisplayServer.VSYNC_DISABLED)
@@ -5097,12 +5097,24 @@ func _build_options_modal() -> void:
 				Catalog.save_options(game_options)
 				_apply_woodcut_mode(3, true)
 				_refresh_options_ui(false)
+			"graphics_preset":
+				var gp_str := GraphicsQuality.normalize_preset(str(value))
+				GraphicsQuality.apply_preset(get_viewport(), game_options, gp_str)
+				if DisplayServer.get_name() != "headless" and not ("--script" in OS.get_cmdline_args()):
+					var vs_p := bool(game_options.get("vsync", true))
+					DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs_p else DisplayServer.VSYNC_DISABLED)
+				var fc_p := int(game_options.get("fps_cap", 0))
+				Engine.max_fps = fc_p if fc_p > 0 else 0
+				Catalog.save_options(game_options)
+				_apply_graphics_quality_all()
+				_refresh_options_ui(false)
 			"high_fx":
 				game_options["high_fx"] = bool(value)
 				Catalog.save_options(game_options)
+				_apply_graphics_quality_all()
 				_refresh_options_ui(false)
 			"shadow_quality":
-				var sq := clampi(int(value), 0, 2)
+				var sq := clampi(int(value), 0, 3)
 				game_options["shadow_quality"] = sq
 				Catalog.save_options(game_options)
 				_apply_shadow_quality_all(sq)
@@ -9768,14 +9780,27 @@ func _next_visual_mode(_cur_mode: int) -> int:
 	return 3
 
 
+func _apply_graphics_quality_all() -> void:
+	var cfg := GraphicsQuality.get_effective_config(game_options)
+	GraphicsQuality.apply_viewport_quality(get_viewport(), cfg)
+	_apply_shadow_quality_all(int(cfg.get("shadow_quality", 2)))
+	if is_instance_valid(_regional_map_25d_inst):
+		var dio = _regional_map_25d_inst.get("_env_diorama")
+		if is_instance_valid(dio) and dio.has_method("apply_graphics_quality"):
+			dio.call("apply_graphics_quality", cfg)
+	if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_graphics_quality"):
+		_battle_3d_inst.call("apply_graphics_quality", cfg)
+
+
 func _apply_shadow_quality_all(sq: int) -> void:
-	var q := clampi(sq, 0, 2)
+	var q := clampi(sq, 0, 3)
 	var sh_on := (q > 0)
 	var soft := (q == 1)
-	RenderingServer.directional_shadow_atlas_set_size(1024 if q <= 1 else 2048, true)
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.directional_shadow_atlas_set_size(512 if q == 0 else (1024 if q == 1 else 2048), true)
 	if is_instance_valid(world_sun_light):
 		world_sun_light.shadow_enabled = sh_on
-		world_sun_light.shadow_blur = 2.1 if soft else 1.2
+		world_sun_light.shadow_blur = 2.1 if soft else (1.2 if q == 2 else 0.85)
 		world_sun_light.shadow_opacity = 0.72 if soft else 0.88
 	if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_shadow_quality"):
 		_battle_3d_inst.apply_shadow_quality(q)
@@ -10438,12 +10463,16 @@ func _process(delta: float) -> void:
 			title_logo_node.rotation_degrees = sin(t * 0.85) * 1.35 * idle_blend
 			var sc := 1.0 + sin(t * 1.9) * 0.025 * idle_blend
 			title_logo_node.scale = Vector2(sc, sc)
-			var lt := title_logo_node.get_node_or_null("LogoTitle") as Control
-			var ls := title_logo_node.get_node_or_null("LogoShadow") as Control
-			if lt:
+			if not title_logo_node.has_meta("_cached_lt_init"):
+				title_logo_node.set_meta("_cached_lt", title_logo_node.get_node_or_null("LogoTitle") as Control)
+				title_logo_node.set_meta("_cached_ls", title_logo_node.get_node_or_null("LogoShadow") as Control)
+				title_logo_node.set_meta("_cached_lt_init", true)
+			var lt := title_logo_node.get_meta("_cached_lt") as Control if title_logo_node.has_meta("_cached_lt") else null
+			var ls := title_logo_node.get_meta("_cached_ls") as Control if title_logo_node.has_meta("_cached_ls") else null
+			if is_instance_valid(lt):
 				lt.position = Vector2(0.0, bob)
 				lt.self_modulate = Color(1.0 + sin(t * 2.2) * 0.05 * idle_blend, 1.0 + sin(t * 2.2) * 0.04 * idle_blend, 1.0)
-			if ls:
+			if is_instance_valid(ls):
 				ls.position = Vector2(5.0, 10.0 + bob * 0.4)
 		if idle_blend > 0.001:
 			for visual in menu_sign_visuals:

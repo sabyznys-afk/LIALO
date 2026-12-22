@@ -342,6 +342,8 @@ var storm_window_lights: Array[Light3D] = []
 var window_godray_mats: Array[ShaderMaterial] = []
 var lantern_lights: Array[OmniLight3D] = []
 var dust_motes_root: Node3D
+var tavern_arena_shell: Node3D = null
+var era_arena_mount: Node3D = null
 var table_spot_light: SpotLight3D
 var player_hand_light: OmniLight3D
 var boss_rim_light: SpotLight3D
@@ -6818,13 +6820,29 @@ func set_print_mode(_mode_idx: int) -> void:
 		woodcut_post_mat.set_shader_parameter("print_mode", 3)
 
 
+func apply_graphics_quality(cfg: Dictionary) -> void:
+	var sq := clampi(int(cfg.get("shadow_quality", 2)), 0, 3)
+	apply_shadow_quality(sq)
+	opts_high_fx = bool(cfg.get("high_fx", true))
+	var p_mult := clampf(float(cfg.get("particle_budget_mult", 1.0)), 0.15, 1.5)
+	if is_instance_valid(dust_motes_root):
+		dust_motes_root.visible = opts_high_fx and (tavern_arena_shell == null or tavern_arena_shell.visible)
+		for ch in dust_motes_root.get_children():
+			if ch is GPUParticles3D:
+				(ch as GPUParticles3D).amount = maxi(12, int(round(72.0 * p_mult)))
+				(ch as GPUParticles3D).emitting = dust_motes_root.visible
+	if is_instance_valid(cam):
+		var draw_mult := clampf(float(cfg.get("draw_dist_mult", 1.0)), 0.6, 1.5)
+		cam.far = maxf(35.0, 60.0 * draw_mult)
+
+
 func apply_shadow_quality(sq: int) -> void:
-	opts_shadow_quality = clampi(sq, 0, 2)
+	opts_shadow_quality = clampi(sq, 0, 3)
 	var sh_on := (opts_shadow_quality > 0)
 	var soft := (opts_shadow_quality == 1)
 	if is_instance_valid(table_spot_light):
 		table_spot_light.shadow_enabled = sh_on
-		table_spot_light.shadow_blur = 2.2 if soft else 1.15
+		table_spot_light.shadow_blur = 2.2 if soft else (1.15 if opts_shadow_quality == 2 else 0.75)
 		table_spot_light.shadow_opacity = 0.78 if soft else 0.92
 	if is_instance_valid(hearth_fire_light):
 		hearth_fire_light.shadow_enabled = false

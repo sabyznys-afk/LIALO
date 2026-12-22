@@ -11,8 +11,15 @@ const LEAF_CLUSTER_TEX_PATH := "res://assets/textures/foliage/foliage_leaf_clust
 
 static var _manifest_cache: Dictionary = {}
 static var _scene_cache: Dictionary = {}
+static var _split_parts_cache: Dictionary = {}
 static var _wind_shader: Shader = null
 static var _leaf_cluster_tex: Texture2D = null
+
+
+static func clear_runtime_caches() -> void:
+	_split_parts_cache.clear()
+	_scene_cache.clear()
+	_manifest_cache.clear()
 
 
 static func get_leaf_cluster_tex() -> Texture2D:
@@ -175,6 +182,9 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 	## Returns {"static_mesh": ArrayMesh|null, "wind_mesh": ArrayMesh|null, "wind_mat": ShaderMaterial|null}
 	## Splits a GLB into grounded static parts (trunk/rock/wood) and wind-animated foliage parts
 	## so MultiMeshInstance3D can draw hundreds of independent animated instances in 2 draw calls!
+	var cache_key := "%s|%s|%.2f|%s" % [res_path, era_id, extra_strength, "1" if is_low_veg else "0"]
+	if _split_parts_cache.has(cache_key):
+		return _split_parts_cache[cache_key] as Dictionary
 	var inst := load_glb_root(res_path)
 	if inst == null:
 		return {}
@@ -277,4 +287,6 @@ static func build_split_multimesh_parts(res_path: String, era_id: String, extra_
 			# Vertex colors carry per-surface species hues cleanly inside shader via ALBEDO
 			wind_mesh.surface_set_material(0, wind_mat)
 
-	return {"static_mesh": static_mesh, "wind_mesh": wind_mesh, "wind_mat": wind_mat}
+	var result := {"static_mesh": static_mesh, "wind_mesh": wind_mesh, "wind_mat": wind_mat}
+	_split_parts_cache[cache_key] = result
+	return result

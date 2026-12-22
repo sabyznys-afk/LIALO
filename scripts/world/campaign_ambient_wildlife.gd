@@ -11,7 +11,8 @@ static func populate_for_era(
 	parent: Node3D,
 	height_fn: Callable,
 	river_x_fn: Callable,
-	clear_pts: Array[Vector3]
+	clear_pts: Array[Vector3],
+	density_mult: float = 1.0
 ) -> Array[Dictionary]:
 	var actors: Array[Dictionary] = []
 	if not is_instance_valid(parent):
@@ -20,22 +21,23 @@ static func populate_for_era(
 	root.name = "AmbientWildlifeRoot"
 	parent.add_child(root)
 
+	var dm := clampf(density_mult, 0.25, 1.5)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = era_id.hash() + 31415
 
 	match era_id:
 		"pravek_ua":
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", 4, Vector2(-10.0, -2.0), 12.0, 5.2, 0.14, 1.48)
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", 4, Vector2(12.0, 1.0), 11.0, 4.0, 0.20, 1.35)
-			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, 4, Color(0.46, 0.36, 0.26), 1.0, [
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(1, int(round(2.0 * dm))), Vector2(-10.0, -2.0), 12.0, 5.8, 0.12, 1.48)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(1, int(round(2.0 * dm))), Vector2(12.0, 1.0), 11.0, 4.6, 0.16, 1.35)
+			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(4.0 * dm))), Color(0.46, 0.36, 0.26), 1.0, [
 				Vector2(-32.0, -10.5), Vector2(-12.5, 9.5), Vector2(10.0, -8.8), Vector2(31.0, 8.2)
 			])
 		"antika":
-			_spawn_soaring_birds(root, actors, rng, 5, Color(0.92, 0.90, 0.84), Vector2(2.0, -2.0), 18.0, 7.2, 0.13)
+			_spawn_soaring_birds(root, actors, rng, maxi(1, int(round(4.0 * dm))), Color(0.92, 0.90, 0.84), Vector2(2.0, -2.0), 18.0, 7.2, 0.13)
 			_spawn_herons_by_water(root, actors, height_fn, river_x_fn, [-8.5, 6.2], Color(0.92, 0.89, 0.82))
 		"rim":
-			_spawn_soaring_birds(root, actors, rng, 5, Color(0.90, 0.92, 0.94), Vector2(-18.0, 2.0), 14.0, 6.4, 0.15)
-			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, 3, Color(0.86, 0.83, 0.76), 0.78, [
+			_spawn_soaring_birds(root, actors, rng, maxi(1, int(round(4.0 * dm))), Color(0.90, 0.92, 0.94), Vector2(-18.0, 2.0), 14.0, 6.4, 0.15)
+			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(3.0 * dm))), Color(0.86, 0.83, 0.76), 0.78, [
 				Vector2(-15.2, -1.8), Vector2(-16.0, -0.8), Vector2(-14.3, -0.6)
 			])
 	return actors
@@ -63,8 +65,9 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 			var pz := center.y + sin(ang) * rz
 			var py := base_y + sin(ang * 2.0 + phase) * 0.28
 			node.position = Vector3(px, py, pz)
-			var dx := -sin(ang) * rx
-			var dz := cos(ang) * rz
+			var dir_sgn := -1.0 if spd < 0.0 else 1.0
+			var dx := -sin(ang) * rx * dir_sgn
+			var dz := cos(ang) * rz * dir_sgn
 			node.rotation.y = atan2(dx, dz)
 			var flap := 0.12 if reduced else sin(t * float(a["flap_spd"]) + phase * 3.0) * 0.42
 			var lw := a.get("wing_l") as Node3D

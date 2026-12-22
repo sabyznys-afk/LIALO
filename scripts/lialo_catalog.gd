@@ -1713,8 +1713,10 @@ static func get_default_options() -> Dictionary:
 		"ambient_volume": 70,
 		"muted": false,
 		"visual_mode": 3, # Locked to Ultra Detailed
+		"graphics_preset": "auto",
+		"render_scale": 1.0,
 		"high_fx": true,
-		"shadow_quality": 2, # 0=Off, 1=Soft, 2=Sharp
+		"shadow_quality": 2, # 0=Off, 1=Soft, 2=Sharp, 3=Ultra Sharp
 		"vsync": true,
 		"fps_cap": 60, # 0=Uncapped, 60, 120
 		"camera_shake": true,
@@ -1825,8 +1827,10 @@ static func load_options() -> Dictionary:
 	opts["ambient_volume"] = clampi(int(cfg.get_value("audio", "ambient_volume", 70)), 0, 100)
 	opts["muted"] = bool(cfg.get_value("audio", "muted", false))
 	opts["visual_mode"] = 3
+	opts["graphics_preset"] = str(cfg.get_value("video", "graphics_preset", "auto")).strip_edges().to_lower()
+	opts["render_scale"] = clampf(float(cfg.get_value("video", "render_scale", 1.0)), 0.50, 1.00)
 	opts["high_fx"] = bool(cfg.get_value("video", "high_fx", true))
-	opts["shadow_quality"] = clampi(int(cfg.get_value("video", "shadow_quality", 2)), 0, 2)
+	opts["shadow_quality"] = clampi(int(cfg.get_value("video", "shadow_quality", 2)), 0, 3)
 	opts["vsync"] = bool(cfg.get_value("video", "vsync", true))
 	opts["fps_cap"] = int(cfg.get_value("video", "fps_cap", 60))
 	opts["camera_shake"] = bool(cfg.get_value("video", "camera_shake", true))
@@ -1869,8 +1873,10 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("audio", "ambient_volume", clampi(int(opts.get("ambient_volume", 70)), 0, 100))
 	cfg.set_value("audio", "muted", bool(opts.get("muted", false)))
 	cfg.set_value("video", "visual_mode", 3)
+	cfg.set_value("video", "graphics_preset", str(opts.get("graphics_preset", "auto")).strip_edges().to_lower())
+	cfg.set_value("video", "render_scale", clampf(float(opts.get("render_scale", 1.0)), 0.50, 1.00))
 	cfg.set_value("video", "high_fx", bool(opts.get("high_fx", true)))
-	cfg.set_value("video", "shadow_quality", clampi(int(opts.get("shadow_quality", 2)), 0, 2))
+	cfg.set_value("video", "shadow_quality", clampi(int(opts.get("shadow_quality", 2)), 0, 3))
 	cfg.set_value("video", "vsync", bool(opts.get("vsync", true)))
 	cfg.set_value("video", "fps_cap", int(opts.get("fps_cap", 0)))
 	cfg.set_value("video", "camera_shake", bool(opts.get("camera_shake", true)))

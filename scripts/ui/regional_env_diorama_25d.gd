@@ -19,6 +19,7 @@ const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_wor
 const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 const CampaignBiomePopulator := preload("res://scripts/world/campaign_biome_populator.gd")
 const CampaignAmbientWildlife := preload("res://scripts/world/campaign_ambient_wildlife.gd")
+const GraphicsQuality := preload("res://scripts/core/graphics_quality.gd")
 
 const WORLD_W := 44.0
 const WORLD_D := 28.0
@@ -230,6 +231,10 @@ var _pravek_pad_pts: Array[Vector2] = []
 var _staged_build_steps: Array[Dictionary] = []
 var _staged_build_idx: int = 0
 var _staged_build_era_sig: String = ""
+var _gfx_cfg: Dictionary = {}
+var _last_cam_pos: Vector3 = Vector3(99999.0, 99999.0, 99999.0)
+var _last_cam_pan: Vector2 = Vector2(99999.0, 99999.0)
+var _last_cam_zoom: float = -1.0
 
 
 func _ready() -> void:
@@ -975,10 +980,37 @@ func get_landmark_world_positions() -> Array[Vector3]:
 	return out
 
 
+func apply_graphics_quality(cfg: Dictionary) -> void:
+	_gfx_cfg = cfg.duplicate()
+	if not is_instance_valid(_viewport) or DisplayServer.get_name() == "headless":
+		return
+	var msaa_lvl := clampi(int(cfg.get("msaa_3d", 0)), 0, 2)
+	_viewport.msaa_3d = msaa_lvl as Viewport.MSAA
+	var aniso_lvl := clampi(int(cfg.get("anisotropy_level", 2)), 0, 4)
+	_viewport.anisotropic_filtering_level = aniso_lvl as Viewport.AnisotropicFiltering
+	var sq := clampi(int(cfg.get("shadow_quality", 2)), 0, 3)
+	var dist_mult := clampf(float(cfg.get("shadow_distance_mult", 1.0)), 0.5, 1.5)
+	if is_instance_valid(_sun):
+		_sun.shadow_enabled = (sq > 0)
+		_sun.directional_shadow_max_distance = 72.0 * dist_mult
+		_sun.shadow_blur = 2.0 if sq == 1 else (1.3 if sq == 2 else 0.9)
+	if is_instance_valid(_cam):
+		var draw_mult := clampf(float(cfg.get("draw_dist_mult", 1.0)), 0.5, 1.5)
+		_cam.far = 750.0 * draw_mult
+
+
+func _get_eff_gfx() -> Dictionary:
+	if _gfx_cfg.is_empty():
+		return GraphicsQuality.get_preset_config("auto")
+	return _gfx_cfg
+
+
 func _apply_camera_transform() -> void:
 	if not is_instance_valid(_cam):
 		return
 	var z := maxf(0.12, _cam_zoom)
+	if absf(z - _last_cam_zoom) < 0.0001 and _cam_pan.distance_squared_to(_last_cam_pan) < 0.000001:
+		return
 	var base_y := 0.65 if _is_expanded_world(_active_era) else 0.25
 	var look_pt := Vector3(_cam_pan.x, base_y, _cam_pan.y)
 	var h_scale := 1.0
@@ -993,6 +1025,9 @@ func _apply_camera_transform() -> void:
 		h_scale = lerpf(1.06, 0.78, zoom_t)
 	_cam.position = look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, (BASE_CAM_Z_BACK * z_scale) / z)
 	_cam.look_at(look_pt, Vector3.UP)
+	_last_cam_zoom = z
+	_last_cam_pan = _cam_pan
+	_last_cam_pos = _cam.position
 	if not _in_cam_apply:
 		_in_cam_apply = true
 		camera_updated.emit()
@@ -1659,6 +1694,7 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 	_build_prehistoric_waterfall()
 	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.62, 0.48, 0.30), true)
 
+	var gcfg := _get_eff_gfx()
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
 		"pravek_ua", _wind_root, _static_env, pts,
 		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
@@ -1680,6 +1716,9 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 			"rock_scale": Vector2(0.65, 1.20),
 			"veg_scale": Vector2(0.72, 1.16),
 			"bldg_scale": Vector2(0.84, 1.08),
+			"foliage_density_mult": float(gcfg.get("foliage_density_mult", 1.0)),
+			"draw_dist_mult": float(gcfg.get("draw_dist_mult", 1.0)),
+			"shadow_quality": int(gcfg.get("shadow_quality", 2)),
 		}
 	)
 	for wm in _last_biome_metrics.get("wind_mats", []):
@@ -1693,7 +1732,8 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 		"pravek_ua", _era_root,
 		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
 		func(z: float) -> float: return _river_center_x("pravek_ua", z),
-		pts
+		pts,
+		float(gcfg.get("wildlife_density_mult", 1.0))
 	)
 
 
@@ -1707,6 +1747,7 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 		_anim_water,
 		_anim_fog
 	)
+	var gcfg_a := _get_eff_gfx()
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
 		"antika", _wind_root, _static_env, pts,
 		func(x: float, z: float) -> float: return EgyptCampaignWorldBuilder.sample_height(x, z, []),
@@ -1724,6 +1765,9 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 			"tree_scale": Vector2(0.95, 1.48),
 			"rock_scale": Vector2(0.85, 1.85),
 			"veg_scale": Vector2(0.95, 1.65),
+			"foliage_density_mult": float(gcfg_a.get("foliage_density_mult", 1.0)),
+			"draw_dist_mult": float(gcfg_a.get("draw_dist_mult", 1.0)),
+			"shadow_quality": int(gcfg_a.get("shadow_quality", 2)),
 		}
 	)
 	for wm in _last_biome_metrics.get("wind_mats", []):
@@ -1739,7 +1783,8 @@ func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:
 		"antika", _era_root,
 		func(x: float, z: float) -> float: return EgyptCampaignWorldBuilder.sample_height(x, z, []),
 		func(z: float) -> float: return EgyptCampaignWorldBuilder.nile_center_x(z),
-		pts
+		pts,
+		float(gcfg_a.get("wildlife_density_mult", 1.0))
 	)
 
 
@@ -1769,6 +1814,7 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 		for bp in rb_pts:
 			if bp is Vector3:
 				rim_clear_pts.append(bp as Vector3)
+	var gcfg_r := _get_eff_gfx()
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
 		"rim", _wind_root, _static_env, rim_clear_pts,
 		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, pts),
@@ -1786,6 +1832,9 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 			"tree_scale": Vector2(0.72, 1.12),
 			"rock_scale": Vector2(0.62, 1.24),
 			"veg_scale": Vector2(0.78, 1.26),
+			"foliage_density_mult": float(gcfg_r.get("foliage_density_mult", 1.0)),
+			"draw_dist_mult": float(gcfg_r.get("draw_dist_mult", 1.0)),
+			"shadow_quality": int(gcfg_r.get("shadow_quality", 2)),
 		}
 	)
 	for wm in _last_biome_metrics.get("wind_mats", []):
@@ -1800,7 +1849,8 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 		"rim", _era_root,
 		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, pts),
 		func(z: float) -> float: return RomeCampaignWorldBuilder.tiber_center_x(z),
-		rim_clear_pts
+		rim_clear_pts,
+		float(gcfg_r.get("wildlife_density_mult", 1.0))
 	)
 
 

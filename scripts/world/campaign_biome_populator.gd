@@ -51,9 +51,12 @@ static func populate_era_ecosystem(
 	var wind_mats: Array[ShaderMaterial] = []
 	var river_pad := float(opts.get("river_clearance", 2.2))
 	var lm_pad := float(opts.get("landmark_clearance", 2.1))
-	var trees_per_species := int(opts.get("trees_per_species", 22))
-	var rocks_per_type := int(opts.get("rocks_per_type", 10))
-	var veg_per_type := int(opts.get("veg_per_type", 24))
+	var foliage_mult := clampf(float(opts.get("foliage_density_mult", 1.0)), 0.25, 1.5)
+	var draw_dist_mult := clampf(float(opts.get("draw_dist_mult", 1.0)), 0.5, 1.5)
+	var shadow_quality := clampi(int(opts.get("shadow_quality", 2)), 0, 3)
+	var trees_per_species := maxi(4, int(round(float(opts.get("trees_per_species", 22)) * foliage_mult)))
+	var rocks_per_type := maxi(2, int(round(float(opts.get("rocks_per_type", 10)) * foliage_mult)))
+	var veg_per_type := maxi(4, int(round(float(opts.get("veg_per_type", 24)) * foliage_mult)))
 	var spawn_buildings := bool(opts.get("spawn_buildings", false))
 	var tree_scale_range: Vector2 = opts.get("tree_scale", Vector2(0.55, 0.88))
 	var rock_scale_range: Vector2 = opts.get("rock_scale", Vector2(0.45, 0.92))
@@ -127,11 +130,15 @@ static func populate_era_ecosystem(
 			var b := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt).scaled(Vector3.ONE * sc)
 			xfs.append(Transform3D(b, Vector3(x, y - 0.04, z)))
 		var base_n := tpath.get_file().get_basename()
-		var m_st := _make_mmi("TreeStatic_%s" % base_n, parts.get("static_mesh") as Mesh, xfs, true)
+		var m_st := _make_mmi("TreeStatic_%s" % base_n, parts.get("static_mesh") as Mesh, xfs, shadow_quality >= 1)
 		if m_st != null:
+			m_st.visibility_range_end = 135.0 * draw_dist_mult
+			m_st.visibility_range_end_margin = 16.0
 			animated_parent.add_child(m_st)
-		var m_wi := _make_mmi("TreeWind_%s" % base_n, parts.get("wind_mesh") as Mesh, xfs, true)
+		var m_wi := _make_mmi("TreeWind_%s" % base_n, parts.get("wind_mesh") as Mesh, xfs, shadow_quality >= 2)
 		if m_wi != null:
+			m_wi.visibility_range_end = 135.0 * draw_dist_mult
+			m_wi.visibility_range_end_margin = 16.0
 			animated_parent.add_child(m_wi)
 		tree_total += xfs.size()
 
@@ -159,12 +166,14 @@ static func populate_era_ecosystem(
 			rxfs.append(Transform3D(b, Vector3(x, y - 0.05, z)))
 		var m_r := _make_mmi("Rock_%s" % rpath.get_file().get_basename(), rmesh, rxfs, false)
 		if m_r != null:
+			m_r.visibility_range_end = 105.0 * draw_dist_mult
+			m_r.visibility_range_end_margin = 12.0
 			static_parent.add_child(m_r)
 		rock_total += rxfs.size()
 
 	# --- 3. ALL 6 DISTINCT VEGETATION PROPS (Wind-animated, dense organic 3D grass clusters!) ---
 	var veg_total := 0
-	var grass_boost := int(opts.get("grass_density_count", 220 if not desert_riparian else 110))
+	var grass_boost := maxi(16, int(round(float(opts.get("grass_density_count", 220 if not desert_riparian else 110)) * foliage_mult)))
 	for vi in range(veg_paths.size()):
 		var vpath := veg_paths[vi]
 		var is_log := ("fallen_branch" in vpath)
@@ -220,11 +229,16 @@ static func populate_era_ecosystem(
 			var b := Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * (rng.randf_range(0.82, 1.32) if is_grass else 1.0), sc))
 			vxfs.append(Transform3D(b, Vector3(x, y - 0.03, z)))
 		var vbase := vpath.get_file().get_basename()
+		var veg_vis_end := (68.0 if is_grass else 92.0) * draw_dist_mult
 		var ms := _make_mmi("VegStatic_%s" % vbase, vparts.get("static_mesh") as Mesh, vxfs, false)
 		if ms != null:
+			ms.visibility_range_end = veg_vis_end
+			ms.visibility_range_end_margin = 10.0
 			animated_parent.add_child(ms)
 		var mw := _make_mmi("VegWind_%s" % vbase, vparts.get("wind_mesh") as Mesh, vxfs, false)
 		if mw != null:
+			mw.visibility_range_end = veg_vis_end
+			mw.visibility_range_end_margin = 10.0
 			animated_parent.add_child(mw)
 		veg_total += vxfs.size()
 

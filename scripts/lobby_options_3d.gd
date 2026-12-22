@@ -772,6 +772,7 @@ func _build_hybrid_codex_overlay() -> void:
 	var vm_row := _create_book_button_row("visual_mode")
 	vm_row.visible = false
 	left_page.add_child(vm_row)
+	left_page.add_child(_create_book_dropdown_row("graphics_preset"))
 	left_page.add_child(_create_book_button_row("high_fx"))
 	left_page.add_child(_create_book_dropdown_row("shadow_quality"))
 	left_page.add_child(_create_book_button_row("vsync"))
@@ -1270,11 +1271,16 @@ func _trigger_station(key: String) -> void:
 			emit_signal("option_changed", "fullscreen", next_fs)
 		"visual_mode":
 			emit_signal("option_changed", "visual_mode", 3)
+		"graphics_preset":
+			var gp_order := ["auto", "low", "medium", "high", "ultra"]
+			var cur_gp := str(_opts.get("graphics_preset", "auto")).to_lower()
+			var gi := (maxi(0, gp_order.find(cur_gp)) + 1) % gp_order.size()
+			emit_signal("option_changed", "graphics_preset", gp_order[gi])
 		"high_fx":
 			var next_fx := not bool(_opts.get("high_fx", true))
 			emit_signal("option_changed", "high_fx", next_fx)
 		"shadow_quality":
-			var next_sq := (int(_opts.get("shadow_quality", 2)) + 1) % 3
+			var next_sq := (int(_opts.get("shadow_quality", 2)) + 1) % 4
 			emit_signal("option_changed", "shadow_quality", next_sq)
 		"vsync":
 			emit_signal("option_changed", "vsync", not bool(_opts.get("vsync", true)))
@@ -1453,10 +1459,21 @@ func _refresh_all_visuals() -> void:
 		0: _tr_opt("Off", "Vypnuto"),
 		1: _tr_opt("Soft", "Měkké"),
 		2: _tr_opt("Sharp", "Ostré"),
+		3: _tr_opt("Ultra", "Ultra"),
 	}
+	var gp_names := {
+		"auto": _tr_opt("Auto", "Auto"),
+		"low": _tr_opt("Low", "Nízké"),
+		"medium": _tr_opt("Medium", "Střední"),
+		"high": _tr_opt("High", "Vysoké"),
+		"ultra": _tr_opt("Ultra", "Ultra"),
+	}
+	var gp_val := str(_opts.get("graphics_preset", "auto")).to_lower()
+	if not gp_names.has(gp_val):
+		gp_val = "auto"
 	var mus_pct := clampi(int(_opts.get("music_volume", 75)), 0, 100)
 	var amb_pct := clampi(int(_opts.get("ambient_volume", 70)), 0, 100)
-	var sq_val := clampi(int(_opts.get("shadow_quality", 2)), 0, 2)
+	var sq_val := clampi(int(_opts.get("shadow_quality", 2)), 0, 3)
 	var vs_on := bool(_opts.get("vsync", true))
 	var fps_val := int(_opts.get("fps_cap", 0))
 	var shake_on := bool(_opts.get("camera_shake", true))
@@ -1466,6 +1483,7 @@ func _refresh_all_visuals() -> void:
 		"language":        _tr_opt("Language", "Jazyk / Language"),
 		"fullscreen":      _tr_opt("Display Mode", "Obrazovka"),
 		"visual_mode":     _tr_opt("Visual Style", "Vizuální styl"),
+		"graphics_preset": _tr_opt("Graphics", "Grafika"),
 		"high_fx":         _tr_opt("Tavern FX", "Efekty krčmy"),
 		"shadow_quality":  _tr_opt("Shadows", "Stíny"),
 		"vsync":           "VSync",
@@ -1496,6 +1514,7 @@ func _refresh_all_visuals() -> void:
 		"language":        LialoI18n.get_language_label(lang_code),
 		"fullscreen":      _tr_opt("Fullscreen", "Celá obrazovka") if fs else _tr_opt("Windowed", "V okně"),
 		"visual_mode":     str(vnames.get(vm, vnames[3])),
+		"graphics_preset": str(gp_names.get(gp_val, gp_names["auto"])),
 		"high_fx":         _tr_opt("High", "Vysoké") if hfx else _tr_opt("Performance", "Výkon"),
 		"shadow_quality":  str(sq_names.get(sq_val, sq_names[2])),
 		"vsync":           _tr_opt("Enabled", "Zapnuto") if vs_on else _tr_opt("Disabled", "Vypnuto"),
@@ -1530,10 +1549,18 @@ func _refresh_all_visuals() -> void:
 		{"code": 45, "label": _tr_opt("45s (Auto-Draw)", "45 s (Auto-líz)")},
 		{"code": 60, "label": _tr_opt("60s (Auto-Draw)", "60 s (Auto-líz)")},
 	], t_sec)
+	_sync_dropdown_items("graphics_preset", [
+		{"code": "auto",   "label": str(gp_names["auto"])},
+		{"code": "low",    "label": str(gp_names["low"])},
+		{"code": "medium", "label": str(gp_names["medium"])},
+		{"code": "high",   "label": str(gp_names["high"])},
+		{"code": "ultra",  "label": str(gp_names["ultra"])},
+	], gp_val)
 	_sync_dropdown_items("shadow_quality", [
 		{"code": 0, "label": str(sq_names[0])},
 		{"code": 1, "label": str(sq_names[1])},
 		{"code": 2, "label": str(sq_names[2])},
+		{"code": 3, "label": str(sq_names[3])},
 	], sq_val)
 	_sync_dropdown_items("fps_cap", [
 		{"code": 0,   "label": _tr_opt("Uncapped", "Bez limitu")},
