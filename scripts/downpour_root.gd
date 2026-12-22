@@ -3202,8 +3202,8 @@ func open_chapter_navigator_modal() -> void:
 func _open_region_map(era_id: String) -> void:
 	active_region_era_id = era_id
 	var visited: Array = run_profile.get("visited_eras", ["antika"]) if run_profile.get("visited_eras", []) is Array else ["antika"]
-	# Save isolation: never mutate persistent visited_eras when browsing via dev-unlock override.
-	if not Catalog.is_dev_unlock_all_campaigns_enabled() and not (era_id in visited):
+	# Save isolation: never mutate persistent visited_eras when browsing in Demo or via dev-unlock override.
+	if not Catalog.is_dev_unlock_all_campaigns_enabled() and not Catalog.is_demo_build() and not (era_id in visited):
 		visited.append(era_id)
 		run_profile["visited_eras"] = visited
 		Catalog.save_profile(run_profile)

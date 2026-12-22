@@ -1580,9 +1580,9 @@ static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 		return true
 	if idx == 0:
 		return true
-	# Phase 6 P1: Ancient Egypt is immediately accessible in the Demo build
-	# without mutating save data or unlocking Imperial Rome prematurely.
-	if era_id == "antika" and is_demo_build():
+	# Phase 8 P8-01: All implemented Demo campaign eras (pravek_ua, antika, rim) are
+	# immediately accessible in the Demo build without mutating player save progression.
+	if is_demo_build():
 		return true
 	var ec: Dictionary = prof.get("era_cleared", {})
 	var prev_id: String = DEMO_CAMPAIGN_ORDER[idx - 1]

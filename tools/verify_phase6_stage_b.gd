@@ -98,26 +98,36 @@ func _run() -> void:
 			no_premature_1 = false
 	_check(no_premature_1, "SceneLoadingCoordinator never showed 100% progress while step returned false")
 
-	# 3. Demo unlock: Ancient Egypt open immediately on fresh profile without save mutation
+	# 3. Demo unlock (Phase 8 P8-01): ALL implemented Demo campaign eras open immediately on fresh profile without save mutation
 	var prev_override := LialoCatalog._demo_build_override
 	LialoCatalog._demo_build_override = 1
 	var fresh_prof := LialoCatalog.get_default_profile()
 	var fresh_before := JSON.stringify(fresh_prof)
 	_check(LialoCatalog.is_demo_era_unlocked(fresh_prof, "pravek_ua"), "Demo unlocks pravek_ua on fresh profile")
 	_check(LialoCatalog.is_demo_era_unlocked(fresh_prof, "antika"), "Demo unlocks antika (Ancient Egypt) on fresh profile")
-	_check(not LialoCatalog.is_demo_era_unlocked(fresh_prof, "rim"), "Demo keeps rim (Imperial Rome) locked on fresh profile")
+	_check(LialoCatalog.is_demo_era_unlocked(fresh_prof, "rim"), "Demo unlocks rim (Imperial Rome) on fresh profile")
 	_check(CampaignEncounterAtlas.is_encounter_unlocked(fresh_prof, "antika", 0), "Demo fresh profile can enter Egypt encounter 0")
-	var net_demo := CampaignRouteNetwork.evaluate_network(fresh_prof, "antika")
-	_check((net_demo.get("newly_unlocked_routes", []) as Array).is_empty(), "Demo Egypt pre-unlock emits ZERO newly_unlocked_routes")
+	_check(CampaignEncounterAtlas.is_encounter_unlocked(fresh_prof, "rim", 0), "Demo fresh profile can enter Rome encounter 0")
+	var net_demo := CampaignRouteNetwork.evaluate_network(fresh_prof, "rim")
+	_check((net_demo.get("newly_unlocked_routes", []) as Array).is_empty(), "Demo pre-unlock emits ZERO newly_unlocked_routes")
 	var p2a_state := -1
+	var a2r_state := -1
 	for rt in net_demo.get("routes", []):
-		if rt is Dictionary and String((rt as Dictionary).get("id", "")) == "pravek_to_antika":
-			p2a_state = int((rt as Dictionary).get("state", -1))
+		if rt is Dictionary:
+			var r_id := String((rt as Dictionary).get("id", ""))
+			if r_id == "pravek_to_antika":
+				p2a_state = int((rt as Dictionary).get("state", -1))
+			elif r_id == "antika_to_rim":
+				a2r_state = int((rt as Dictionary).get("state", -1))
 	_check(p2a_state == CampaignRouteNetwork.RouteState.UNLOCKED, "pravek_to_antika route is UNLOCKED directly (state=%d)" % p2a_state)
+	_check(a2r_state == CampaignRouteNetwork.RouteState.UNLOCKED, "antika_to_rim route is UNLOCKED directly (state=%d)" % a2r_state)
 	_check(JSON.stringify(fresh_prof) == fresh_before, "Demo unlock evaluation does NOT mutate fresh profile")
 
 	LialoCatalog._demo_build_override = 0
 	_check(not LialoCatalog.is_demo_era_unlocked(fresh_prof, "antika"), "Non-demo build keeps antika locked on is_demo_era_unlocked")
+	_check(not LialoCatalog.is_demo_era_unlocked(fresh_prof, "rim"), "Non-demo build keeps rim locked on is_demo_era_unlocked")
+	_check(not LialoCatalog.is_era_unlocked(fresh_prof, "rim"), "Non-demo build keeps rim locked on is_era_unlocked")
+	_check(not CampaignEncounterAtlas.is_encounter_unlocked(fresh_prof, "rim", 0), "Non-demo build keeps rim encounter 0 locked")
 	LialoCatalog._demo_build_override = prev_override
 
 	# 4. CampaignCameraConfig zoom clamps & terrain clearance floor

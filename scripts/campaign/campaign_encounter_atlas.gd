@@ -1067,7 +1067,8 @@ static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int
 		return false
 	if LegacyCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LegacyCatalog.DEMO_CAMPAIGN_ORDER):
 		return enc_idx < total
-	if not LegacyCatalog.is_era_unlocked(prof, era_id):
+	var era_unlocked := LegacyCatalog.is_demo_era_unlocked(prof, era_id) if (LegacyCatalog.is_demo_build() and (era_id in LegacyCatalog.DEMO_CAMPAIGN_ORDER)) else LegacyCatalog.is_era_unlocked(prof, era_id)
+	if not era_unlocked:
 		return false
 	var ec_map: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
 	if bool(ec_map.get(era_id, false)):
