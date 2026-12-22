@@ -994,6 +994,8 @@ func _build_era_asset_paths(era_id: String) -> Array[String]:
 		"rim": [
 			"res://assets/textures/regional_env/rome_travertine_albedo.png",
 			"res://assets/textures/regional_env/rome_travertine_normal.png",
+			"res://assets/textures/regional_env/rome_via_appia_cobble_albedo.png",
+			"res://assets/textures/regional_env/rome_via_appia_cobble_normal.png",
 			"res://assets/textures/regional_env/rome_marble_fluted_albedo.png",
 			"res://assets/textures/regional_env/rome_marble_fluted_normal.png",
 			"res://assets/textures/regional_env/rome_terracotta_roof_albedo.png",

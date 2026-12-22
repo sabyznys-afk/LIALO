@@ -579,57 +579,173 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half_w := 0.58
-	var curb_w := 0.14
-	var skirt_drop := 0.24
+	var half_w := 0.62
+	var curb_w := 0.16
+	var skirt_drop := 0.28
+	var u_coords := [0.0, 0.14, 0.50, 0.86, 1.0]
+
+	# Build a lookup of exact bridge abutment endpoint indices so roads lock flush to bridge decks
+	var bridge_end_idx := {}
+	for sp in bridge_spans:
+		bridge_end_idx[sp.x] = true
+		bridge_end_idx[sp.y] = true
+
+	# Split road into contiguous non-bridge runs (inclusive of bridge endpoints s0/s1)
+	var runs: Array = []
+	var cur_run: Array[int] = []
 	for i in range(all_samples.size() - 1):
 		if skip_bridge_seg.has(i):
+			if cur_run.size() >= 2:
+				runs.append(cur_run)
+			cur_run = []
 			continue
-		var p0 := all_samples[i]
-		var p1 := all_samples[i + 1]
-		var dir := p1 - p0
-		dir.y = 0.0
-		if dir.length_squared() < 0.0001:
+		if cur_run.is_empty():
+			cur_run.append(i)
+		cur_run.append(i + 1)
+	if cur_run.size() >= 2:
+		runs.append(cur_run)
+
+	for run_v in runs:
+		var raw_idx: Array[int] = []
+		for idx_val in (run_v as Array):
+			var gi := int(idx_val)
+			if raw_idx.is_empty():
+				raw_idx.append(gi)
+			else:
+				var prev_p := all_samples[raw_idx[raw_idx.size() - 1]]
+				var cur_p := all_samples[gi]
+				var dist_h := Vector2(cur_p.x - prev_p.x, cur_p.z - prev_p.z).length()
+				if dist_h >= 0.12 or bridge_end_idx.has(gi) or gi == int((run_v as Array)[(run_v as Array).size() - 1]):
+					raw_idx.append(gi)
+		var rcount := raw_idx.size()
+		if rcount < 2:
 			continue
-		dir = dir.normalized()
-		var nrm_perp := Vector3(-dir.z, 0.0, dir.x)
-		var perp := nrm_perp * half_w
-		var outer := nrm_perp * (half_w + curb_w)
-		var drop := Vector3(0.0, -skirt_drop, 0.0)
-		var uv0 := float(i) * 0.25
-		var uv1 := float(i + 1) * 0.25
-		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
-		st.set_uv(Vector2(1.0, uv0)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(0.0, uv1)); st.add_vertex(p1 - perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + perp)
-		# Left beveled curb (outward-up CW normal)
-		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - outer + drop)
-		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
-		st.set_uv(Vector2(0.2, uv0)); st.add_vertex(p0 - perp)
-		st.set_uv(Vector2(0.0, uv0)); st.add_vertex(p0 - outer + drop)
-		st.set_uv(Vector2(0.0, uv1)); st.add_vertex(p1 - outer + drop)
-		st.set_uv(Vector2(0.2, uv1)); st.add_vertex(p1 - perp)
-		# Right beveled curb (outward-up CW normal)
-		st.set_uv(Vector2(0.8, uv0)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
-		st.set_uv(Vector2(1.0, uv0)); st.add_vertex(p0 + outer + drop)
-		st.set_uv(Vector2(0.8, uv0)); st.add_vertex(p0 + perp)
-		st.set_uv(Vector2(0.8, uv1)); st.add_vertex(p1 + perp)
-		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(p1 + outer + drop)
+
+		# Compute clamped mitered perpendicular vectors and cumulative arc-length UVs
+		var miters: Array[Vector3] = []
+		var arc_v: Array[float] = []
+		miters.resize(rcount)
+		arc_v.resize(rcount)
+		var cum_len := 0.0
+		for k in range(rcount):
+			var pk := all_samples[raw_idx[k]]
+			if k > 0:
+				var pp := all_samples[raw_idx[k - 1]]
+				cum_len += Vector2(pk.x - pp.x, pk.z - pp.z).length()
+			arc_v[k] = cum_len * 0.42
+			var d_in := Vector3.ZERO
+			var d_out := Vector3.ZERO
+			if k > 0:
+				d_in = pk - all_samples[raw_idx[k - 1]]
+				d_in.y = 0.0
+				if d_in.length_squared() > 0.00001:
+					d_in = d_in.normalized()
+			if k < rcount - 1:
+				d_out = all_samples[raw_idx[k + 1]] - pk
+				d_out.y = 0.0
+				if d_out.length_squared() > 0.00001:
+					d_out = d_out.normalized()
+			var tang := d_in + d_out
+			if tang.length_squared() < 0.0001:
+				tang = d_out if d_out.length_squared() > 0.0001 else (d_in if d_in.length_squared() > 0.0001 else Vector3.RIGHT)
+			tang = tang.normalized()
+			var base_perp := Vector3(-tang.z, 0.0, tang.x)
+			var m_scale := 1.0
+			if d_in.length_squared() > 0.0001 and d_out.length_squared() > 0.0001:
+				var p_in_v := Vector3(-d_in.z, 0.0, d_in.x)
+				var cos_half := maxf(0.55, absf(base_perp.dot(p_in_v)))
+				m_scale = clampf(1.0 / cos_half, 1.0, 1.65)
+			miters[k] = base_perp * m_scale
+
+		# Precompute 5 terrain-conforming cross-section vertices per sample (ls, lc, cc, rc, rs)
+		var rows_v: Array = []
+		rows_v.resize(rcount)
+		for k in range(rcount):
+			var gi := raw_idx[k]
+			var pc := all_samples[gi]
+			var mp := miters[k]
+			var is_abut := bridge_end_idx.has(gi)
+			var p_lc := pc - mp * half_w
+			var p_rc := pc + mp * half_w
+			var p_ls := pc - mp * (half_w + curb_w)
+			var p_rs := pc + mp * (half_w + curb_w)
+			var p_cc := pc
+			if is_abut:
+				p_lc.y = pc.y
+				p_cc.y = pc.y + 0.01
+				p_rc.y = pc.y
+				p_ls.y = pc.y - skirt_drop
+				p_rs.y = pc.y - skirt_drop
+			else:
+				var h_cc := sample_height(p_cc.x, p_cc.z, pts)
+				var h_lc := sample_height(p_lc.x, p_lc.z, pts)
+				var h_rc := sample_height(p_rc.x, p_rc.z, pts)
+				var h_ls := sample_height(p_ls.x, p_ls.z, pts)
+				var h_rs := sample_height(p_rs.x, p_rs.z, pts)
+				p_cc.y = maxf(0.22, h_cc + 0.115)
+				p_lc.y = maxf(0.20, h_lc + 0.075)
+				p_rc.y = maxf(0.20, h_rc + 0.075)
+				p_ls.y = minf(h_ls, h_lc) - skirt_drop
+				p_rs.y = minf(h_rs, h_rc) - skirt_drop
+			rows_v[k] = [p_ls, p_lc, p_cc, p_rc, p_rs]
+
+		# Emit shared continuous CW (+Y normal) strips across all 4 cross-section quads
+		for k in range(rcount - 1):
+			var r0: Array = rows_v[k]
+			var r1: Array = rows_v[k + 1]
+			var v0 := arc_v[k]
+			var v1 := arc_v[k + 1]
+			for s_idx in range(4):
+				var u0 := float(u_coords[s_idx])
+				var u1 := float(u_coords[s_idx + 1])
+				var a0: Vector3 = r0[s_idx]
+				var b0: Vector3 = r0[s_idx + 1]
+				var a1: Vector3 = r1[s_idx]
+				var b1: Vector3 = r1[s_idx + 1]
+				st.set_uv(Vector2(u0, v0)); st.add_vertex(a0)
+				st.set_uv(Vector2(u1, v1)); st.add_vertex(b1)
+				st.set_uv(Vector2(u1, v0)); st.add_vertex(b0)
+				st.set_uv(Vector2(u0, v0)); st.add_vertex(a0)
+				st.set_uv(Vector2(u0, v1)); st.add_vertex(a1)
+				st.set_uv(Vector2(u1, v1)); st.add_vertex(b1)
+
+	# Terrain-conforming circular Roman plaza aprons beneath encounter waypoints
+	var apron_r := 1.15
+	var apron_segs := 16
+	for wp in pts:
+		var cw := Vector3(wp.x, maxf(0.22, sample_height(wp.x, wp.z, pts) + 0.10), wp.z)
+		for ai in range(apron_segs):
+			var ang0 := float(ai) * TAU / float(apron_segs)
+			var ang1 := float(ai + 1) * TAU / float(apron_segs)
+			var ex0 := wp.x + cos(ang0) * apron_r
+			var ez0 := wp.z + sin(ang0) * apron_r
+			var ex1 := wp.x + cos(ang1) * apron_r
+			var ez1 := wp.z + sin(ang1) * apron_r
+			var e0 := Vector3(ex0, maxf(0.20, sample_height(ex0, ez0, pts) + 0.065), ez0)
+			var e1 := Vector3(ex1, maxf(0.20, sample_height(ex1, ez1, pts) + 0.065), ez1)
+			st.set_uv(Vector2(0.50, 0.50)); st.add_vertex(cw)
+			st.set_uv(Vector2(0.50 + cos(ang1) * 0.30, 0.50 + sin(ang1) * 0.30)); st.add_vertex(e1)
+			st.set_uv(Vector2(0.50 + cos(ang0) * 0.30, 0.50 + sin(ang0) * 0.30)); st.add_vertex(e0)
 
 	st.generate_normals()
 	var road_mi := MeshInstance3D.new()
 	road_mi.name = "RomeViaAppiaRoad"
 	road_mi.mesh = st.commit()
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_texture = Toon.tex(REG_TEX_DIR + "rome_travertine_albedo.png")
-	rmat.normal_enabled = true
-	rmat.normal_texture = Toon.tex(REG_TEX_DIR + "rome_travertine_normal.png")
-	rmat.albedo_color = Color(0.78, 0.74, 0.67)
-	rmat.uv1_scale = Vector3(1.6, 1.6, 1.6)
-	rmat.roughness = 0.85
+	var cobble_alb := Toon.tex(REG_TEX_DIR + "rome_via_appia_cobble_albedo.png")
+	var cobble_nrm := Toon.tex(REG_TEX_DIR + "rome_via_appia_cobble_normal.png")
+	if cobble_alb != null:
+		rmat.albedo_texture = cobble_alb
+	else:
+		rmat.albedo_texture = Toon.tex(REG_TEX_DIR + "rome_travertine_albedo.png")
+	if cobble_nrm != null:
+		rmat.normal_enabled = true
+		rmat.normal_texture = cobble_nrm
+		rmat.normal_scale = 1.15
+	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	rmat.albedo_color = Color(0.92, 0.90, 0.86)
+	rmat.uv1_scale = Vector3.ONE
+	rmat.roughness = 0.84
 	road_mi.material_override = rmat
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	era_root.add_child(road_mi)
