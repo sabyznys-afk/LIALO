@@ -9,6 +9,31 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
+## 🔥 Active Milestone — Phase 7: Living Opponents & Reactive Battle Experience *(LOCAL — NOT PUSHED)*
+
+> **Status:** Implemented, verified (`12/12` automated suites + `verify_i18n.py --require-all-10`, RTX 4060 `1920×1080` OpenGL 3.3 benchmark, `15` live animation-sequence screenshots visually inspected, both Windows Desktop & Demo EXEs exported & 12s smoke-tested) on 2026-12-22 atop `feat/ch1-bw-motion-comics` (`63b2778`, `1461ca0`). **NOT pushed to GitHub or merged remotely.**  
+> **Complete 14-Section Report:** [docs/reports/PHASE7_LIVING_OPPONENTS_AND_BATTLE_EXPERIENCE_REPORT.md](docs/reports/PHASE7_LIVING_OPPONENTS_AND_BATTLE_EXPERIENCE_REPORT.md)
+
+### Stage 0 — Git Integration (`63b2778`)
+- [x] `P7-01` — Create recoverable backup `backup/pre-phase7-4aa28b9` and locally merge `origin/main` (`e49324c`, `ef255ea`) into `feat/ch1-bw-motion-comics` (2 conflicts resolved preserving local Phase 5/6 work + non-conflicting remote additions; `graphify-out/` untouched; post-merge regressions `5/5 PASS`)
+
+### Stages B–F — Animation Architecture, Choreography, Reactions & Arena Life (`1461ca0`)
+- [x] `P7-02` — Audit real opponent GLB rigs (`0/10` primary GLBs have `Skeleton3D`/`AnimationPlayer`/morphs; `5` multi-part pivot rigs with `SculptedBrow_L/R`, `5` Krea rigid busts, `2` opt-in skeletal prototypes) & catch critical `_opp_char_id` → `_sp_opp_actor_id()` routing bug across 5 call sites
+- [x] `P7-03` — Extend `CharacterPresentationState` (`DRAW=7`, `REACT=8`, `GESTURE=9`, context metadata, `request_with_context()`, `progress_01()`) & add `CharacterGazeAmbient` (7 gaze targets, deterministic individuality, no-consecutive-repeat ambient gesture scheduler)
+- [x] `P7-04` — Upgrade `CharacterMotionProfiles` (`ARCHETYPE_GESTURE_WEIGHTS`, `ARCHETYPE_TRAITS`) & `CharacterPresenter` (optional skeletal `AnimationPlayer` bridge with safe fallback, `SculptedBrow_L/R` facial expressions, `EyeL/R` tracking, layered `multipivot` & `rigid_bust` animations, Reduced Motion parity)
+- [x] `P7-05` — Extend `CombatPresentationDirector` (`opponent_thinking`, `change_suit`, `draw_penalty`, `special_card`, `king_action`, `ignis_action`, `ambient_cue_triggered` signal) & fix all player/victory/defeat actor-ID routing in `battle_table_3d.gd`
+- [x] `P7-06` — Build `OpponentCardChoreographer` (physical multi-stage draw & 8-stage card play with source-slot hiding / zero duplicates, `_process()` hand-ownership guard, softened golden King trail light to prevent nose washout)
+- [x] `P7-07` — Add restrained era-specific arena cloth/banner movement in `battle_arena_environment.gd` (Prehistoric hanging hides, Egypt lapis-gold sanctuary banners framed cleanly, Rome waving crimson vexillum banners; frozen under Reduced Motion)
+
+### Stage G — Verification, Exports & Remaining Unverified Items
+- [x] `P7-08` — Run `verify_phase7_living_opponents.gd` (`32/32 PASS`) + all 11 regression suites (`EXIT=0`) + `verify_i18n.py --require-all-10` + RTX 4060 `1920×1080` OpenGL 3.3 `High` benchmark (`5.33–8.37 ms` avg, `0` orphans, battle draw calls down across all 3 arenas)
+- [x] `P7-09` — Capture & visually inspect 15 live OpenGL 3.3 animation sequence PNGs (`docs/reports/phase7_screenshots/p7_*.png`)
+- [x] `P7-10` — Export & 12s OpenGL 3.3 smoke-test standalone `Windows Desktop` (`build/windows/v0.5.0/LIALO.exe`) and `Windows Demo` (`dist/demo/LIALO_Demo.exe`) with `STDERR_LINES=0`
+- [ ] `P7-11` — Full human live playtest walkthrough of Phase 7 EXEs (physical draw/play feel, facial reactions, ambient timing, audio mix) *(awaiting user playtest)*
+- [ ] `P7-12` — Mid-range/integrated GPU profiling & residual `ObjectDB` exit leak cleanup (`2` P7 / `3` matrix / `7` profiler / `16` Egypt-Rome)
+
+---
+
 ## 🔥 Active Milestone — Phase 6: Human Playtest Fixes, Animation, World Visual Quality & Player Experience Overhaul *(LOCAL — NOT PUSHED)*
 
 > **Status:** Implemented, verified (`11/11` automated suites, RTX 4060 `1920×1080` OpenGL 3.3 benchmark, `25` live screenshots visually inspected, both Windows Desktop & Demo EXEs exported & 12s smoke-tested) on 2026-12-22 atop `feat/ch1-bw-motion-comics` (`0d9841f`, `38473f4`, `74754c0`). **NOT pushed to GitHub or merged.**  
