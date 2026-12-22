@@ -166,7 +166,7 @@ func begin_loading(title: String, phase_text: String = "", indeterminate: bool =
 	_finish_elapsed = 0.0
 	_finish_cb = Callable()
 	_render_frames_ticked = 0
-	_alpha = 1.0 if UiMotion.is_reduced_motion() else 0.05
+	_alpha = 1.0 if UiMotion.is_reduced_motion() else 0.30
 
 	if _eye_mat == null and _visual_mode == VisualMode.LIVE_OUROBOROS and not _is_headless:
 		# Fallback cleanly if live shader could not initialize
@@ -194,6 +194,7 @@ func update_progress(progress: float, phase_text: String = "", detail_text: Stri
 func show_error_state(message: String, can_retry: bool = true, retry_cb: Callable = Callable(), rollback_cb: Callable = Callable()) -> void:
 	_finishing = false
 	_active = true
+	_alpha = 1.0
 	if is_instance_valid(_eye_mat):
 		var vp := get_viewport()
 		var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(1366.0, 768.0)
@@ -201,7 +202,7 @@ func show_error_state(message: String, can_retry: bool = true, retry_cb: Callabl
 		_eye_mat.set_shader_parameter("u_resolution", res)
 	if is_instance_valid(_root_ctrl):
 		_root_ctrl.visible = true
-		_root_ctrl.modulate.a = 0.0
+		_root_ctrl.modulate.a = 1.0
 	if is_instance_valid(_error_msg_lbl):
 		_error_msg_lbl.text = message
 	if is_instance_valid(_retry_btn):
@@ -579,10 +580,23 @@ func _complete_hide() -> void:
 	finished.emit()
 
 
+func is_curtain_opaque() -> bool:
+	return _active and not _finishing and _alpha >= 0.96
+
+
+func get_elapsed_sec() -> float:
+	return _elapsed
+
+
+func get_orbit_angle() -> float:
+	var anim_t := 0.0 if UiMotion.is_reduced_motion() else _elapsed
+	return anim_t * 0.65
+
+
 func _process(delta: float) -> void:
 	if not _active:
 		return
-	var dt := minf(maxf(delta, 0.001), 0.033)
+	var dt := minf(maxf(delta, 0.001), 0.10)
 	_elapsed += dt
 	_render_frames_ticked += 1
 
@@ -597,7 +611,7 @@ func _process(delta: float) -> void:
 				_complete_hide()
 				return
 		else:
-			var fade_in := 1.0 if UiMotion.is_reduced_motion() else clampf(_elapsed / 0.18, 0.0, 1.0)
+			var fade_in := 1.0 if UiMotion.is_reduced_motion() else clampf(0.30 + (_elapsed / 0.14) * 0.70, 0.30, 1.0)
 			_alpha = fade_in
 			if is_instance_valid(_root_ctrl):
 				_root_ctrl.modulate.a = _alpha
@@ -676,7 +690,7 @@ func _update_heraldry_orbit(sz: Vector2) -> void:
 	if is_instance_valid(_icon_rect):
 		var breath := 1.0 + (0.0 if rm else sin(anim_t * 1.65) * 0.018)
 		_icon_rect.scale = Vector2(breath, breath)
-		_icon_rect.modulate = Color(1.0, 1.0, 1.0, _alpha)
+		_icon_rect.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _draw_heraldry_ring() -> void:
@@ -691,29 +705,30 @@ func _draw_heraldry_ring() -> void:
 	var outer_r := orbit_r + 28.0
 
 	# Soft full-screen Obsidian Slate vignette glow drawn cleanly in CanvasItem (zero outer white edge!)
+	# Note: _root_ctrl.modulate.a handles overall fade alpha once (no double-alpha darkening).
 	_heraldry_canvas.draw_rect(Rect2(Vector2.ZERO, sz), LialoTheme.BG_VOID, true)
 	var max_bg_r := maxf(sz.x, sz.y) * 0.62
 	for bi in range(8):
 		var frac := 1.0 - float(bi) / 8.0
 		var col_b := LialoTheme.BG_SLATE_DEEP.lerp(LialoTheme.BG_SLATE_ELEV, (1.0 - frac) * 0.55)
-		col_b.a = 0.24 * _alpha
+		col_b.a = 0.24
 		_heraldry_canvas.draw_circle(center, max_bg_r * frac, col_b)
 
 	# Soft neutral slate aura behind LIALO logo
 	for gi in range(4):
 		var gr := 145.0 + float(gi) * 38.0
-		var ga := (0.065 - float(gi) * 0.013) * _alpha
+		var ga := 0.065 - float(gi) * 0.013
 		_heraldry_canvas.draw_circle(center, gr, Color(0.557, 0.600, 0.659, ga))
 
 	# Clean pewter/silver geometric compass ring
-	var pewter := Color(LialoTheme.BORDER_PEWTER.r, LialoTheme.BORDER_PEWTER.g, LialoTheme.BORDER_PEWTER.b, 0.55 * _alpha)
-	var silver := Color(LialoTheme.BORDER_SILVER.r, LialoTheme.BORDER_SILVER.g, LialoTheme.BORDER_SILVER.b, 0.72 * _alpha)
-	var brass := Color(LialoTheme.SUIT_BELL.r, LialoTheme.SUIT_BELL.g, LialoTheme.SUIT_BELL.b, 0.78 * _alpha)
+	var pewter := Color(LialoTheme.BORDER_PEWTER.r, LialoTheme.BORDER_PEWTER.g, LialoTheme.BORDER_PEWTER.b, 0.55)
+	var silver := Color(LialoTheme.BORDER_SILVER.r, LialoTheme.BORDER_SILVER.g, LialoTheme.BORDER_SILVER.b, 0.72)
+	var brass := Color(LialoTheme.SUIT_BELL.r, LialoTheme.SUIT_BELL.g, LialoTheme.SUIT_BELL.b, 0.78)
 	_heraldry_canvas.draw_arc(center, orbit_r, 0.0, TAU, 96, pewter, 1.5, true)
-	_heraldry_canvas.draw_arc(center, outer_r, 0.0, TAU, 96, Color(pewter.r, pewter.g, pewter.b, 0.28 * _alpha), 1.0, true)
-	_heraldry_canvas.draw_arc(center, inner_r, 0.0, TAU, 72, Color(pewter.r, pewter.g, pewter.b, 0.24 * _alpha), 1.0, true)
+	_heraldry_canvas.draw_arc(center, outer_r, 0.0, TAU, 96, Color(pewter.r, pewter.g, pewter.b, 0.28), 1.0, true)
+	_heraldry_canvas.draw_arc(center, inner_r, 0.0, TAU, 72, Color(pewter.r, pewter.g, pewter.b, 0.24), 1.0, true)
 
-	var rot_a := anim_t * 0.42
+	var rot_a := anim_t * 0.65
 	if not _indeterminate and _display_progress > 0.01:
 		_heraldry_canvas.draw_arc(center, outer_r, -PI * 0.5, -PI * 0.5 + TAU * clampf(_display_progress, 0.0, 1.0), 84, brass, 2.8, true)
 	else:
@@ -729,15 +744,15 @@ func _draw_heraldry_ring() -> void:
 
 	# Pixel-exact 4 official suit emblems centered inside Obsidian Slate medallions (zero layout inflation!)
 	for i in range(_heraldry_suit_colors.size()):
-		var ang := anim_t * 0.42 + float(i) * (TAU * 0.25) - PI * 0.5
+		var ang := rot_a + float(i) * (TAU * 0.25) - PI * 0.5
 		var pos := center + Vector2(cos(ang) * orbit_r, sin(ang) * orbit_r)
 		var sc: Color = _heraldry_suit_colors[i]
-		_heraldry_canvas.draw_circle(pos, 32.0, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.96 * _alpha))
-		_heraldry_canvas.draw_arc(pos, 32.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.85 * _alpha), 2.0, true)
+		_heraldry_canvas.draw_circle(pos, 32.0, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.96))
+		_heraldry_canvas.draw_arc(pos, 32.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.85), 2.0, true)
 		if i < _heraldry_suit_texs.size() and _heraldry_suit_texs[i] != null:
 			var pulse := 1.0 + (0.0 if rm else sin(anim_t * 2.1 + float(i) * 1.57) * 0.06)
 			var sz_e := 42.0 * pulse
-			_heraldry_canvas.draw_texture_rect(_heraldry_suit_texs[i], Rect2(pos - Vector2(sz_e * 0.5, sz_e * 0.5), Vector2(sz_e, sz_e)), false, Color(1.0, 1.0, 1.0, _alpha))
+			_heraldry_canvas.draw_texture_rect(_heraldry_suit_texs[i], Rect2(pos - Vector2(sz_e * 0.5, sz_e * 0.5), Vector2(sz_e, sz_e)), false, Color.WHITE)
 
 
 func _update_serpent_ring(sz: Vector2) -> void:

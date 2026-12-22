@@ -923,6 +923,12 @@ func clear_all_for_test() -> void:
 	clear_debug_hooks()
 
 
+static func reset_shared_for_test() -> void:
+	if _shared_instance != null:
+		_shared_instance.clear_all_for_test()
+		_shared_instance = null
+
+
 func _build_era_asset_paths(era_id: String) -> Array[String]:
 	var paths: Array[String] = []
 	if era_id == "":

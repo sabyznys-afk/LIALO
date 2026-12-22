@@ -56,6 +56,10 @@ const SUIT_DEFS: Dictionary = {
 static var _tex_cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_tex_cache.clear()
+
+
 static func normalize_suit_id(suit_id: String) -> String:
 	var s := suit_id.strip_edges().to_upper()
 	if SUIT_DEFS.has(s):

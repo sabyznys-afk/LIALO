@@ -96,6 +96,8 @@ var _active_fx_profile: String = "none"
 var _fx_seeds: Array[Dictionary] = []
 var _cinema_comet_items: Array[Dictionary] = []
 var _cinema_sky_pan_items: Array[Dictionary] = []
+var _cinema_fullframe_loops: Dictionary = {}
+var _cinema_fullframe_last_idx: int = -1
 var _skip_hold_layer: Control
 var _skip_hold_bar: ProgressBar
 var _skip_hold_sec: float = 0.0
@@ -1044,6 +1046,8 @@ func stop_scene() -> void:
 	_active_anim_overlays.clear()
 	_cinema_comet_items.clear()
 	_cinema_sky_pan_items.clear()
+	_cinema_fullframe_loops.clear()
+	_cinema_fullframe_last_idx = -1
 	comic_music_mute_requested.emit(false)
 	var finished_id := _scene_id
 	_clear_panels()
@@ -1118,6 +1122,8 @@ func _clear_panels() -> void:
 	_active_anim_overlays.clear()
 	_cinema_comet_items.clear()
 	_cinema_sky_pan_items.clear()
+	_cinema_fullframe_loops.clear()
+	_cinema_fullframe_last_idx = -1
 	_sway_mats.clear()
 	_grade_mats.clear()
 	if is_instance_valid(_stage_area):
@@ -1506,7 +1512,33 @@ func _build_panel_art_stack(art_clip: Control, _art_holder: Control, p: Dictiona
 			tr_c.material = null
 			art_clip.add_child(tr_c)
 			stack.append({"node": tr_c, "depth": 0.0, "base_pos": Vector2.ZERO, "kb_zoom": 1.0, "kind": "COMP"})
-			# P5 full-sky layered parallax: seamless drifting B&W nocturnal sky behind crisp foreground dome/console mask
+			# Phase 6: prefer seamless composited full-frame animation sequences (zero detached overlay seams)
+			var loop_meta_path := "%s/anim_layers/p%d_loop_meta.json" % [dir_p, pnum]
+			if FileAccess.file_exists(loop_meta_path):
+				var lf := FileAccess.open(loop_meta_path, FileAccess.READ)
+				if lf != null:
+					var parsed: Variant = JSON.parse_string(lf.get_as_text())
+					lf.close()
+					if parsed is Dictionary:
+						var lm := parsed as Dictionary
+						var frame_files: Array = lm.get("frames", [])
+						var loaded_frames: Array[Texture2D] = []
+						for ff in frame_files:
+							var fp := "%s/anim_layers/%s" % [dir_p, String(ff)]
+							var ft := _load_comic_tex(fp)
+							if ft != null:
+								loaded_frames.append(ft)
+						if not loaded_frames.is_empty():
+							tr_c.texture = loaded_frames[0]
+							_cinema_fullframe_loops[pi] = {
+								"node": tr_c,
+								"frames": loaded_frames,
+								"fps": float(lm.get("fps", 12.0)),
+							}
+							if fx_prof == "artwork_comets" and FileAccess.file_exists(meta_path):
+								_attach_artwork_comet_sprites(art_clip, meta_path, pi)
+							return stack
+			# Legacy fallback: P5 full-sky layered parallax + detached ink FX overlays
 			var sky_path := "%s/p%d_L1_mid.png" % [dir_p, pnum]
 			var fg_mask_path := "%s/p%d_L2_fg.png" % [dir_p, pnum]
 			if fx_prof == "dome_arc_pulse" and FileAccess.file_exists(sky_path) and FileAccess.file_exists(fg_mask_path):
@@ -2228,6 +2260,17 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_skip_hold_layer):
 			_skip_hold_layer.visible = false
 	var rm_now := UiMotion.is_reduced_motion()
+
+	# Advance integrated full-frame composited animation loops (zero detached overlay seams)
+	if _cinema_fullframe_loops.has(_panel_idx):
+		var loop_d: Dictionary = _cinema_fullframe_loops[_panel_idx]
+		var l_node := loop_d.get("node", null) as TextureRect
+		var l_frames: Array = loop_d.get("frames", [])
+		if is_instance_valid(l_node) and not l_frames.is_empty():
+			var l_fi := 0 if rm_now else (int(floor(_fx_time * float(loop_d.get("fps", 12.0)))) % l_frames.size())
+			if l_fi != _cinema_fullframe_last_idx or l_node.texture != l_frames[l_fi]:
+				l_node.texture = l_frames[l_fi]
+				_cinema_fullframe_last_idx = l_fi
 
 	# Advance selective monochrome animation overlays for active panel
 	if not _active_anim_overlays.is_empty():

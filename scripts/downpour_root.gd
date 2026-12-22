@@ -1506,7 +1506,29 @@ func _ensure_campaign_world_system() -> CampaignWorldSystem:
 		_play_sfx("ui_click")
 		var lang_code := str(game_options.get("language", "en"))
 		cws.begin_travel_to_region(e_id, lang_code, func(target_era_id: String) -> void:
-			_open_region_map(target_era_id)
+			var tt: Node = cws.travel_transition if is_instance_valid(cws.travel_transition) else null
+			if tt != null and target_era_id != "objavy" and is_instance_valid(regional_map_25d) and regional_map_25d.has_method("build_open_region_steps"):
+				active_region_era_id = target_era_id
+				var visited: Array = run_profile.get("visited_eras", ["antika"]) if run_profile.get("visited_eras", []) is Array else ["antika"]
+				if not Catalog.is_dev_unlock_all_campaigns_enabled() and not Catalog.is_demo_build() and not (target_era_id in visited):
+					visited.append(target_era_id)
+					run_profile["visited_eras"] = visited
+					Catalog.save_profile(run_profile)
+				var cur_enc := int((run_profile.get("era_encounter_idx", {}) as Dictionary).get(target_era_id, 0))
+				WorldResourceManagerScript.shared().preload_encounter(target_era_id, cur_enc)
+				var steps: Array[Dictionary] = regional_map_25d.call("build_open_region_steps", target_era_id, run_profile, lang_code)
+				steps.append({
+					"phase": _tr("Entering region...", "Vstupuji do regionu..."),
+					"callable": func() -> void:
+						_switch_to(ScreenState.REGION_MAP)
+						_update_map_synergy_pill(target_era_id, lang_code)
+						var auto_triggered := _maybe_auto_trigger_tavern_event(target_era_id)
+						if not auto_triggered:
+							refresh_contextual_event_banner(target_era_id),
+				})
+				tt.call("set_staged_activation_steps", steps)
+			else:
+				_open_region_map(target_era_id)
 		)
 	)
 	cws.travel_failed.connect(func(e_id: String, reason: String) -> void:
@@ -1649,11 +1671,13 @@ func _ensure_pirate_ocean_map_3d() -> PirateOceanMap3D:
 	_pirate_ocean_map_3d_inst = pm
 	return _pirate_ocean_map_3d_inst
 
-func _ensure_battle_3d() -> Node3D:
+func _ensure_battle_3d(defer_heavy: bool = false) -> Node3D:
 	if is_instance_valid(_battle_3d_inst):
 		return _battle_3d_inst
-	_preload_custom_card_faces()
+	if not defer_heavy:
+		_preload_custom_card_faces()
 	var bt: Node3D = BattleTable3DScript.new()
+	bt.defer_heavy_setup = defer_heavy
 	bt.position = Vector3(500.0, 0.0, 500.0)
 	bt.exit_to_map_requested.connect(func():
 		_play_sfx("ui_click")
@@ -1752,10 +1776,11 @@ func _ensure_battle_3d() -> Node3D:
 	if bt.has_method("apply_options"):
 		bt.apply_options(game_options)
 	add_child(bt)
-	if bt.hud_root:
-		bt.hud_root.theme = game_theme
-	if current_screen != ScreenState.MATCH_3D:
-		bt.set_active(false)
+	if not defer_heavy:
+		if bt.hud_root:
+			bt.hud_root.theme = game_theme
+		if current_screen != ScreenState.MATCH_3D:
+			bt.set_active(false)
 	_battle_3d_inst = bt
 	return _battle_3d_inst
 
@@ -2435,11 +2460,11 @@ func _collect_battle_preload_paths(era_id: String, enc_idx: int, char_id: String
 	return paths
 
 
-func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: String, start_battle_cb: Callable, rollback_screen: ScreenState) -> void:
+func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: String, start_battle_cb: Callable, rollback_screen: ScreenState, staged_prep_args: Dictionary = {}) -> void:
 	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
 	if is_headless_run:
 		_preload_custom_card_faces()
-		_ensure_battle_3d()
+		_ensure_battle_3d(false)
 		if is_instance_valid(_battle_3d_inst):
 			_battle_3d_inst._prewarm_battle_shaders_and_fx()
 		start_battle_cb.call()
@@ -2451,41 +2476,54 @@ func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: 
 	_begin_card_faces_async_preload()
 	var steps: Array[Dictionary] = [
 		{
-			"phase": _tr("Preparing cards (1/4)...", "Připravuji karty (1/4)..."),
-			"callable": func() -> void: _step_card_faces_async_batch(16),
+			"phase": _tr("Preparing cards...", "Připravuji karty..."),
+			"callable": func() -> bool: return _step_card_faces_async_batch(10),
 		},
 		{
-			"phase": _tr("Preparing cards (2/4)...", "Připravuji karty (2/4)..."),
-			"callable": func() -> void: _step_card_faces_async_batch(16),
-		},
-		{
-			"phase": _tr("Preparing cards (3/4)...", "Připravuji karty (3/4)..."),
-			"callable": func() -> void: _step_card_faces_async_batch(16),
-		},
-		{
-			"phase": _tr("Preparing cards (4/4)...", "Připravuji karty (4/4)..."),
-			"callable": func() -> void: _step_card_faces_async_batch(64),
+			"phase": _tr("Preparing table textures...", "Připravuji textury stolu..."),
+			"callable": func() -> void: _preload_essential_menu_textures(),
 		},
 		{
 			"phase": _tr("Initializing battle table...", "Inicializuji bitevní stůl..."),
-			"callable": func() -> void: _ensure_battle_3d(),
+			"callable": func() -> bool:
+				var bt := _ensure_battle_3d(true)
+				if not is_instance_valid(bt):
+					return true
+				var done: bool = bt.step_initial_setup()
+				if done:
+					if bt.hud_root:
+						bt.hud_root.theme = game_theme
+					if current_screen != ScreenState.MATCH_3D:
+						bt.set_active(false)
+				return done,
 		},
 		{
 			"phase": _tr("Warming battle shaders...", "Zahřívám shadery souboje..."),
-			"callable": func() -> void:
+			"callable": func() -> bool:
 				if is_instance_valid(_battle_3d_inst):
-					if _battle_3d_inst.has_method("_prewarm_battle_shaders_and_fx_chunk"):
-						_battle_3d_inst.call("_prewarm_battle_shaders_and_fx_chunk", 0)
-					else:
-						_battle_3d_inst._prewarm_battle_shaders_and_fx(),
+					return bool(_battle_3d_inst.call("_prewarm_battle_shaders_and_fx_chunk"))
+				return true,
 		},
 		{
-			"phase": _tr("Binding encounter...", "Připojuji střetnutí..."),
-			"callable": func() -> void: start_battle_cb.call(),
-		},
-		{
-			"phase": _tr("Entering duel...", "Vstupuji do souboje..."),
-			"callable": func() -> void: _switch_to(ScreenState.MATCH_3D),
+			"phase": _tr("Building arena & opponent...", "Stavím arénu a soupeře..."),
+			"callable": func() -> bool:
+				if not staged_prep_args.is_empty() and is_instance_valid(_battle_3d_inst):
+					if int(_battle_3d_inst.get("_battle_prep_stage")) < 0:
+						var ge := get_node_or_null("/root/GameEvents")
+						if ge != null:
+							ge.emit_signal("battle_started", era_id, enc_idx)
+						_battle_3d_inst.begin_staged_battle_prepare(
+							staged_prep_args.get("era", {}),
+							staged_prep_args.get("chosen_deck", {}),
+							bool(staged_prep_args.get("is_tutorial", false)),
+							staged_prep_args.get("run_loadout", {})
+						)
+					var done: bool = bool(_battle_3d_inst.step_staged_battle_prepare())
+					if done and enc_idx + 1 < int(staged_prep_args.get("total_era_enc", 0)):
+						WorldResourceManagerScript.shared().preload_encounter(era_id, enc_idx + 1)
+					return done
+				start_battle_cb.call()
+				return true,
 		},
 	]
 	_set_loading_music_muted(true)
@@ -2499,7 +2537,11 @@ func _launch_battle_async(title: String, era_id: String, enc_idx: int, char_id: 
 		"tier": WorldResourceManagerScript.TIER_3_ENCOUNTER,
 		"era_id": era_id,
 		"activation_steps": steps,
-		"on_complete": func() -> void: _set_loading_music_muted(false),
+		"on_complete": func() -> void:
+			_switch_to(ScreenState.MATCH_3D)
+			if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("reveal_prepared_battle"):
+				_battle_3d_inst.reveal_prepared_battle()
+			_set_loading_music_muted(false),
 		"on_rollback": func() -> void:
 			_set_loading_music_muted(false)
 			_switch_to(rollback_screen),
@@ -2838,9 +2880,8 @@ func _on_region_encounter_requested(era_id: String, enc_idx: int) -> void:
 		return
 	selected_era_idx = era_idx
 	_play_sfx("ui_click")
-	_play_transition_to(func():
-		_launch_era_encounter(era_idx, enc_idx, era_id)
-	)
+	# Launch encounter directly so SnakeLoadingScreen owns the transition cleanly (no double black curtain flash).
+	_launch_era_encounter(era_idx, enc_idx, era_id)
 
 
 func _launch_era_encounter(era_idx: int, enc_idx: int, expected_era_id: String = "") -> void:
@@ -2877,6 +2918,13 @@ func _launch_era_encounter(era_idx: int, enc_idx: int, expected_era_id: String =
 	var total_era_enc := CampaignEncounterAtlas.get_era_encounters(e_id).size()
 	_play_story_comic_once(story_cid, func():
 		var char_id := String(enc.get("char_25d_id", enc.get("char_id", "")))
+		var prep_args := {
+			"era": era,
+			"chosen_deck": PLAYER_DECKS[selected_deck_idx],
+			"is_tutorial": run_tut,
+			"run_loadout": loadout,
+			"total_era_enc": total_era_enc,
+		}
 		_launch_battle_async(era_title, e_id, enc_idx, char_id, func() -> void:
 			var ge := get_node_or_null("/root/GameEvents")
 			if ge != null:
@@ -2884,7 +2932,7 @@ func _launch_era_encounter(era_idx: int, enc_idx: int, expected_era_id: String =
 			battle_3d.start_3d_battle(era, PLAYER_DECKS[selected_deck_idx], run_tut, loadout)
 			if enc_idx + 1 < total_era_enc:
 				WorldResourceManagerScript.shared().preload_encounter(e_id, enc_idx + 1)
-		, ScreenState.REGION_MAP)
+		, ScreenState.REGION_MAP, prep_args)
 	, false)
 
 func launch_side_contract(contract_id: String) -> void:

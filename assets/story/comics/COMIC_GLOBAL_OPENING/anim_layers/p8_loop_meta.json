@@ -1,0 +1,31 @@
+{
+  "panel": 8,
+  "fps": 14.0,
+  "loop": true,
+  "frames": [
+    "p8_loop_00.png",
+    "p8_loop_01.png",
+    "p8_loop_02.png",
+    "p8_loop_03.png",
+    "p8_loop_04.png",
+    "p8_loop_05.png",
+    "p8_loop_06.png",
+    "p8_loop_07.png",
+    "p8_loop_08.png",
+    "p8_loop_09.png",
+    "p8_loop_10.png",
+    "p8_loop_11.png",
+    "p8_loop_12.png",
+    "p8_loop_13.png",
+    "p8_loop_14.png",
+    "p8_loop_15.png",
+    "p8_loop_16.png",
+    "p8_loop_17.png",
+    "p8_loop_18.png",
+    "p8_loop_19.png",
+    "p8_loop_20.png",
+    "p8_loop_21.png",
+    "p8_loop_22.png",
+    "p8_loop_23.png"
+  ]
+}

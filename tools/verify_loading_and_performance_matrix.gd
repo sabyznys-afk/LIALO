@@ -14,6 +14,10 @@ const CharacterRenaissanceRig := preload("res://scripts/battle/character_renaiss
 const ResourceStreamer := preload("res://scripts/core/resource_streamer.gd")
 const LialoCatalog := preload("res://scripts/lialo_catalog.gd")
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
+const Toon := preload("res://scripts/toon_style.gd")
+const SuitIdentityRegistry := preload("res://scripts/core/suit_identity_registry.gd")
+const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
+const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 
 var _failures: Array[String] = []
 var _scenarios_passed: int = 0
@@ -107,8 +111,14 @@ func _run_all() -> void:
 	globe.open_atlas(prof, "en", -1)
 	await process_frame
 	var net := globe.get_route_network_state()
-	_assert_true(net.has("routes") and (net["routes"] as Array).size() == 4, "Globe must evaluate 4 campaign routes")
-	_record_scenario(3, "Opening campaign globe", (net["routes"] as Array).size() == 4, {"selected": globe.get_selected_era_id()})
+	var expected_route_count := CampaignRouteNetwork.get_route_specs().size()
+	var route_ids: Array[String] = []
+	for rt_v in net.get("routes", []):
+		if rt_v is Dictionary:
+			route_ids.append(String((rt_v as Dictionary).get("id", "")))
+	var routes_ok := net.has("routes") and route_ids.size() == expected_route_count and ("pravek_to_antika" in route_ids) and ("antika_to_rim" in route_ids)
+	_assert_true(routes_ok, "Globe must evaluate %d campaign routes including pravek_to_antika and antika_to_rim (got %d)" % [expected_route_count, route_ids.size()])
+	_record_scenario(3, "Opening campaign globe", routes_ok, {"selected": globe.get_selected_era_id(), "routes": route_ids.size()})
 
 	# 4. Opening globe after previous session (revealed route must NOT replay)
 	CampaignRouteNetwork.mark_route_revealed(prof, "antika_to_rim")
@@ -180,7 +190,7 @@ func _run_all() -> void:
 	var hits_after := int(mgr.get_telemetry()["hits"])
 	_assert_true(theo_reuse != null and hits_after > hits_before, "Switching back to Theodoric must hit cache")
 	if theo_reuse != null:
-		theo_reuse.queue_free()
+		theo_reuse.free()
 	_record_scenario(14, "Switching between encounters", hits_after > hits_before, {"hits_delta": hits_after - hits_before})
 
 	# 15. Returning from battle
@@ -310,12 +320,18 @@ func _run_all() -> void:
 	_assert_true(slow_ok, "Cancel mid-load must cleanly roll back to IDLE")
 	_record_scenario(20, "Slow pending + cancel recovery", slow_ok, {"frames_ticked": frames_ticked, "blocked_fallbacks_prevented": blocked_prevented, "rolled_back": slow_rolled_back.size()})
 
-	# Cleanup
+	# Cleanup (drain deferred frees and release static caches to minimize exit ObjectDB leaks)
 	coord.queue_free()
 	host.queue_free()
 	globe.queue_free()
 	main_inst.queue_free()
-	mgr.clear_all_for_test()
+	Toon.clear_caches()
+	SuitIdentityRegistry.clear_cache()
+	LialoIcons.clear_cache()
+	CampaignAssetRegistry.clear_runtime_caches()
+	WorldResourceManager.reset_shared_for_test()
+	await process_frame
+	await process_frame
 
 	print("=== Matrix Summary: %d / 20 scenarios passed, %d assertion failure(s) ===" % [_scenarios_passed, _failures.size()])
 	if _failures.is_empty() and _scenarios_passed == 20:

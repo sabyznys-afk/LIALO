@@ -324,6 +324,10 @@ static func evaluate_network(prof: Dictionary, selected_era_id: String = "") -> 
 			r_state = RouteState.LOCKED
 		elif from_done and to_done:
 			r_state = RouteState.COMPLETED
+		elif not from_done and to_id == "antika" and (LialoCatalog.is_demo_build() or LialoCatalog.is_dev_unlock_all_campaigns_enabled()):
+			# Pre-unlocked for Demo / dev access: render open immediately without replaying
+			# a reveal cutscene or mutating `revealed_routes` in the player's save file.
+			r_state = RouteState.UNLOCKED
 		elif not (rid in revealed):
 			r_state = RouteState.NEWLY_UNLOCKED
 			newly_unlocked_routes.append(rid)

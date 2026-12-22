@@ -201,6 +201,71 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	UiMotion.open_panel(self)
 	call_deferred("_layout_pins")
 
+## Returns frame-sliced activation steps for GlobeTravelTransition so TravelSpinner
+## continues orbiting smoothly while the 3D regional diorama is constructed.
+func build_open_region_steps(era_id: String, prof: Dictionary, lang: String) -> Array[Dictionary]:
+	_era_id = era_id
+	_prof = prof
+	_lang = lang
+	var atlas_list := CampaignEncounterAtlas.get_era_encounters(era_id)
+	_stages = []
+	if not atlas_list.is_empty():
+		for enc_raw in atlas_list:
+			_stages.append((enc_raw as Dictionary).duplicate(true))
+		_era_cleared = bool((prof.get("era_cleared", {}) as Dictionary).get(era_id, false))
+		_unlocked_max_idx = CampaignEncounterAtlas.get_active_encounter_idx(prof, era_id)
+	else:
+		var raw_stages: Array = LialoCatalog.ERA_STAGES.get(era_id, [])
+		for si_raw in range(raw_stages.size()):
+			var sd: Dictionary = raw_stages[si_raw]
+			_stages.append(CampaignStopProfiles.enrich_stage_data(era_id, si_raw, sd, lang))
+		var es_map: Dictionary = prof.get("era_stage", {})
+		var ec_map: Dictionary = prof.get("era_cleared", {})
+		_era_cleared = bool(ec_map.get(era_id, false))
+		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
+	_selected_idx = _unlocked_max_idx
+	_hovered_idx = -1
+
+	var steps: Array[Dictionary] = []
+	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/terrain_antika.png"))
+	steps.append({
+		"phase": LialoI18n.tr_text("Preparing regional atlas...", "Připravuji regionální atlas...", lang),
+		"callable": func() -> void:
+			_map_tex_rect.texture = Toon.tex(tex_path)
+			if is_instance_valid(_env_diorama):
+				_env_diorama.call("set_active_viewport", true),
+	})
+	if is_instance_valid(_env_diorama) and _env_diorama.has_method("begin_staged_era_build"):
+		var build_steps: Array = _env_diorama.call("begin_staged_era_build", era_id, _stages)
+		for bi in range(build_steps.size()):
+			var bdict: Dictionary = build_steps[bi] as Dictionary if build_steps[bi] is Dictionary else {}
+			var phase_txt := String(bdict.get("phase", LialoI18n.tr_text("Building regional terrain...", "Stavím terén regionu...", lang)))
+			steps.append({
+				"phase": phase_txt,
+				"callable": func() -> void:
+					if is_instance_valid(_env_diorama):
+						_env_diorama.call("step_staged_era_build"),
+			})
+	steps.append({
+		"phase": LialoI18n.tr_text("Finalizing campaign landmarks...", "Dokončuji body kampaně...", lang),
+		"callable": func() -> void:
+			if is_instance_valid(_env_diorama):
+				_env_diorama.call("focus_landmark", _selected_idx, true)
+			if is_instance_valid(_hud):
+				_hud.configure_region(era_id, prof, lang)
+				_hud.set_large_text_mode(bool(prof.get("large_text", false)))
+				if is_instance_valid(_hud._contracts_drawer):
+					_hud._contracts_drawer.visible = false
+			_rebuild_pins()
+			_layout_pins()
+			_update_info_card()
+			_update_zoom_label()
+			show()
+			UiMotion.open_panel(self)
+			call_deferred("_layout_pins"),
+	})
+	return steps
+
 func close_region() -> void:
 	if is_instance_valid(_hud) and is_instance_valid(_hud._contracts_drawer):
 		_hud._contracts_drawer.visible = false

@@ -1565,6 +1565,13 @@ static func get_dev_unlock_source() -> String:
 static func is_dev_unlock_all_campaigns_enabled() -> bool:
 	return get_dev_unlock_source() != "none"
 
+static var _demo_build_override: int = -1
+
+static func is_demo_build() -> bool:
+	if _demo_build_override >= 0:
+		return _demo_build_override == 1
+	return OS.has_feature("demo")
+
 static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	var idx := DEMO_CAMPAIGN_ORDER.find(era_id)
 	if idx < 0:
@@ -1572,6 +1579,10 @@ static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	if is_dev_unlock_all_campaigns_enabled():
 		return true
 	if idx == 0:
+		return true
+	# Phase 6 P1: Ancient Egypt is immediately accessible in the Demo build
+	# without mutating save data or unlocking Imperial Rome prematurely.
+	if era_id == "antika" and is_demo_build():
 		return true
 	var ec: Dictionary = prof.get("era_cleared", {})
 	var prev_id: String = DEMO_CAMPAIGN_ORDER[idx - 1]

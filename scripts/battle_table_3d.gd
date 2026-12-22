@@ -717,6 +717,15 @@ var _hands_rebuild_count: int = 0
 var _hands_in_place_updates: int = 0
 var _last_hand_struct_sig: String = ""
 var _prewarmed_shaders_once: bool = false
+var _prewarm_chunk_idx: int = 0
+var _prewarm_rig_node: Node3D = null
+var defer_heavy_setup: bool = false
+var _init_stage: int = 0
+var _init_complete: bool = false
+var _battle_prep_stage: int = -1
+var _battle_prep_args: Dictionary = {}
+var _defer_intro_reveal: bool = false
+var _pending_intro_data: Dictionary = {}
 var _power_vfx_pool: Dictionary = {}
 var peddler_offers: Array[Dictionary] = []
 var peddler_open: bool = false
@@ -941,6 +950,10 @@ var pending_hornik_idx: int = -1
 func _ready() -> void:
 	_is_headless = (DisplayServer.get_name() == "headless")
 	_is_script_run = ("--script" in OS.get_cmdline_args())
+	if defer_heavy_setup:
+		_init_stage = 0
+		_init_complete = false
+		return
 	_setup_dark_atmosphere_and_lighting()
 	_setup_3d_table_and_props()
 	_setup_opponent_shadow_and_hands()
@@ -952,6 +965,36 @@ func _ready() -> void:
 	UiMotion.register_reduced_motion_listener(_sp_rm_listener)
 	bankai_fx = BankaiFxScript.new()
 	add_child(bankai_fx)
+	_init_complete = true
+
+
+## Frame-sliced initial setup for non-blocking battle loading.
+## Returns true once all heavy setup stages are complete.
+func step_initial_setup() -> bool:
+	if _init_complete:
+		return true
+	match _init_stage:
+		0:
+			_setup_dark_atmosphere_and_lighting()
+		1:
+			_setup_3d_table_and_props()
+		2:
+			_setup_opponent_shadow_and_hands()
+		3:
+			_setup_player_camera_and_3d_hands()
+			_setup_tutorial_beacon_3d()
+		4:
+			_setup_minimal_overlay_hud()
+			_setup_cinematic_director()
+			_sp_rm_listener = Callable(self, "_on_sp_reduced_motion_changed")
+			UiMotion.register_reduced_motion_listener(_sp_rm_listener)
+			bankai_fx = BankaiFxScript.new()
+			add_child(bankai_fx)
+			_init_complete = true
+			_init_stage = 5
+			return true
+	_init_stage += 1
+	return false
 
 func _setup_cinematic_director() -> void:
 	if is_instance_valid(cinematic_director):
@@ -12317,6 +12360,24 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 	player_hand_anchor.position = HAND_POS_TUCKED + Vector3(0.0, -0.32, 0.16)
 	emit_signal("play_sfx_requested", "card_shuffle")
 
+	if is_instance_valid(intro_title_grp) and intro_title_grp.visible == false and _defer_intro_reveal:
+		pass
+	if _defer_intro_reveal:
+		_pending_intro_data = {
+			"era": era,
+			"chosen_deck": chosen_deck,
+			"deck_lbl": deck_lbl,
+		}
+		if is_instance_valid(intro_title_grp):
+			intro_title_grp.visible = false
+			intro_title_grp.modulate.a = 0.0
+		if is_instance_valid(table_status_label3d):
+			table_status_label3d.visible = false
+		return
+	_trigger_battle_intro_reveal(era, chosen_deck, deck_lbl)
+
+
+func _trigger_battle_intro_reveal(era: Dictionary, chosen_deck: Dictionary, deck_lbl: String) -> void:
 	if intro_title_grp and intro_title_lbl:
 		var opp_title := _tr(str(active_stage_data.get("stage_name", era.get("boss", "Tavern Duel"))), str(active_stage_data.get("stage_name_cs", active_stage_data.get("stage_name", era.get("boss", "Tavern Duel")))))
 		intro_title_lbl.text = _tr("LIALO — LEARN TO PLAY", "LIALO — ZÁKLADY HRY") if tutorial_mode else _tr("%s\nDeck: %s  •  Goal: %d pts | 10 ♥ HP", "%s\nBalíček: %s  •  Cíl: %d b | 10 ♥ HP") % [opp_title, deck_lbl, target_score]
@@ -12364,6 +12425,63 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			_check_campaign_micro_tutorial()
 			_trigger_combat_bark("intro")
 	)
+
+
+func begin_staged_battle_prepare(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial: bool = false, run_loadout: Dictionary = {}) -> void:
+	_battle_prep_args = {
+		"era": era,
+		"chosen_deck": chosen_deck,
+		"is_tutorial": is_tutorial,
+		"run_loadout": run_loadout,
+	}
+	_battle_prep_stage = 0
+	_defer_intro_reveal = true
+
+
+func step_staged_battle_prepare() -> bool:
+	if _battle_prep_stage < 0:
+		return true
+	var era: Dictionary = _battle_prep_args.get("era", {})
+	var chosen_deck: Dictionary = _battle_prep_args.get("chosen_deck", {})
+	var is_tutorial: bool = bool(_battle_prep_args.get("is_tutorial", false))
+	var run_loadout: Dictionary = _battle_prep_args.get("run_loadout", {})
+	match _battle_prep_stage:
+		0:
+			# Build the era arena shell in its own frame before battle state & cards
+			var era_id := str(era.get("id", "stredovek"))
+			var st_data: Dictionary = run_loadout.get("stage_data", {}) if run_loadout.get("stage_data", null) is Dictionary else {}
+			EraEnvironmentDirector.apply_era_battle_environment(
+				gfx_env,
+				boss_rim_light,
+				tavern_reality_shift,
+				self,
+				era_arena_mount,
+				tavern_arena_shell,
+				era_id,
+				st_data,
+				_active_gfx_cfg,
+				Callable(self, "set_tavern_shell_active")
+			)
+		1:
+			# Bind rules, build opponent silhouette & deal round (intro reveal deferred behind loading screen)
+			start_3d_battle(era, chosen_deck, is_tutorial, run_loadout)
+		2:
+			# Silent warmup frame rendered behind the opaque loading screen so GPU compiles remaining shaders
+			_battle_prep_stage = -1
+			return true
+	_battle_prep_stage += 1
+	return false
+
+
+func reveal_prepared_battle() -> void:
+	_defer_intro_reveal = false
+	if _pending_intro_data.is_empty():
+		return
+	var era: Dictionary = _pending_intro_data.get("era", active_era)
+	var chosen_deck: Dictionary = _pending_intro_data.get("chosen_deck", player_deck_data)
+	var deck_lbl: String = str(_pending_intro_data.get("deck_lbl", ""))
+	_pending_intro_data.clear()
+	_trigger_battle_intro_reveal(era, chosen_deck, deck_lbl)
 
 func _setup_spirko_tip_popup() -> void:
 	if is_instance_valid(spirko_tip_popup) or not is_instance_valid(hud_root):
@@ -13727,6 +13845,111 @@ func _add_card_mesh_to_discard_pile(card_data: Dictionary) -> Node3D:
 	c_node.rotation_degrees = Vector3(-90.0, randf_range(-12.0, 12.0), 0.0)
 	discard_pile_root.add_child(c_node)
 	return c_node
+
+func _prewarm_battle_shaders_and_fx_chunk() -> bool:
+	if _prewarmed_shaders_once and _prewarm_chunk_idx >= 4:
+		return true
+	match _prewarm_chunk_idx:
+		0:
+			Fx.warm_up_caches()
+		1:
+			SwordCardAnim._ensure_assets()
+		2:
+			if not _prewarmed_shaders_once and DisplayServer.get_name() != "headless":
+				_prewarm_rig_node = Node3D.new()
+				_prewarm_rig_node.name = "ShaderPrewarmRig"
+				_prewarm_rig_node.position = Vector3(0.0, 0.92, -0.25)
+				_prewarm_rig_node.scale = Vector3.ONE * 0.002
+				var sh_half: Array[Shader] = [
+					Fx.RING_SHADER,
+					Fx.PILLAR_SHADER,
+					CARD_FX_SHADER,
+					CharacterRig3D.WOODCUT_SHADER,
+					CharacterRenaissanceRig.RENAISSANCE_SHADER,
+					CharacterRenaissanceRig.OUTLINE_SHADER,
+					CHALICE_FIRE_SHADER,
+					PowerCardShowcase.OUTLINE_SHADER,
+					PowerCardShowcase.SHADER_CEL,
+					PowerCardShowcase.SHADER_BLADE,
+				]
+				for si in range(sh_half.size()):
+					var sh := sh_half[si]
+					if sh == null:
+						continue
+					var mi := MeshInstance3D.new()
+					var q := QuadMesh.new()
+					q.size = Vector2(0.05, 0.05)
+					mi.mesh = q
+					mi.position = Vector3(float(si) * 0.06, 0.0, 0.0)
+					var sm := ShaderMaterial.new()
+					sm.shader = sh
+					mi.material_override = sm
+					_prewarm_rig_node.add_child(mi)
+				add_child(_prewarm_rig_node)
+		3:
+			if not _prewarmed_shaders_once and DisplayServer.get_name() != "headless":
+				if not is_instance_valid(_prewarm_rig_node):
+					_prewarm_rig_node = Node3D.new()
+					_prewarm_rig_node.name = "ShaderPrewarmRig"
+					_prewarm_rig_node.position = Vector3(0.0, 0.92, -0.25)
+					_prewarm_rig_node.scale = Vector3.ONE * 0.002
+					add_child(_prewarm_rig_node)
+				var sh_rest: Array[Shader] = [
+					PowerCardShowcase.SHADER_LIVING_25D,
+					PowerCardShowcase.SHADER_HANDDRAWN,
+					PowerCardShowcase.SHADER_HANDDRAWN_OUTLINE,
+					PowerCardShowcase.SHADER_GLASS_3D,
+					PowerCardShowcase.SHADER_FLUID_3D,
+					PowerCardShowcase.SHADER_WIND_PLUME,
+					PowerCardShowcase.SHADER_WALL_SHIFT,
+					PowerCardShowcase.SHADER_FLAME_3D,
+					PowerCardShowcase.SHADER_WISP,
+					PowerCardShowcase.SHADER_ANTIQUE_MIRROR,
+				]
+				for si in range(sh_rest.size()):
+					var sh := sh_rest[si]
+					if sh == null:
+						continue
+					var mi := MeshInstance3D.new()
+					var q := QuadMesh.new()
+					q.size = Vector2(0.05, 0.05)
+					mi.mesh = q
+					mi.position = Vector3(float(si + 10) * 0.06, 0.0, 0.0)
+					var sm := ShaderMaterial.new()
+					sm.shader = sh
+					mi.material_override = sm
+					_prewarm_rig_node.add_child(mi)
+				var pre_light := OmniLight3D.new()
+				pre_light.light_energy = 0.01
+				pre_light.omni_range = 0.25
+				_prewarm_rig_node.add_child(pre_light)
+				var pre_fx := CPUParticles3D.new()
+				pre_fx.amount = 1
+				pre_fx.lifetime = 0.08
+				pre_fx.one_shot = true
+				pre_fx.emitting = true
+				var pre_pq := QuadMesh.new()
+				pre_pq.size = Vector2(0.01, 0.01)
+				var pre_pm := StandardMaterial3D.new()
+				pre_pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				pre_pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				pre_pq.material = pre_pm
+				pre_fx.mesh = pre_pq
+				_prewarm_rig_node.add_child(pre_fx)
+				var wr: WeakRef = weakref(_prewarm_rig_node)
+				_prewarm_rig_node = null
+				get_tree().create_timer(0.25).timeout.connect(func():
+					var r := wr.get_ref() as Node
+					if is_instance_valid(r):
+						r.queue_free()
+				)
+			_prewarmed_shaders_once = true
+			_prewarm_power_vfx_for_pids(["SPEC_STORM"])
+			_prewarm_chunk_idx = 4
+			return true
+	_prewarm_chunk_idx += 1
+	return false
+
 
 func _prewarm_battle_shaders_and_fx() -> void:
 	Fx.warm_up_caches()

@@ -15,9 +15,12 @@ enum State {
 	IDLE,
 	LOADING_ASYNC,
 	ACTIVATING_INCREMENTAL,
+	FINISHING_HOLD,
 	FADING_OUT,
 	ERROR_RECOVERY,
 }
+
+const MIN_PRESENT_SEC := 0.65
 
 const SnakeLoadingScreenScript := preload("res://scripts/ui/snake_loading_screen.gd")
 const WorldResourceManagerScript := preload("res://scripts/world/world_resource_manager.gd")
@@ -29,6 +32,8 @@ var _state: int = State.IDLE
 var _job_seq: int = 0
 var _active_job: Dictionary = {}
 var _activation_idx: int = 0
+var _curtain_ready_frames: int = 0
+var _finish_hold_ready_frames: int = 0
 var _phase_timings_ms: Dictionary = {}
 var _last_phase_start_msec: int = 0
 var _render_frames_during_job: int = 0
@@ -150,6 +155,8 @@ func start_load_job(job: Dictionary) -> String:
 		"raw_job": job.duplicate(false),
 	}
 	_activation_idx = 0
+	_curtain_ready_frames = 0
+	_finish_hold_ready_frames = 0
 	_phase_timings_ms.clear()
 	_last_phase_start_msec = Time.get_ticks_msec()
 	_render_frames_during_job = 0
@@ -197,6 +204,8 @@ func _process(_delta: float) -> void:
 			_step_loading_async()
 		State.ACTIVATING_INCREMENTAL:
 			_step_incremental_activation()
+		State.FINISHING_HOLD:
+			_step_finishing_hold()
 
 
 func _step_loading_async() -> void:
@@ -242,31 +251,69 @@ func _enter_activation_phase() -> void:
 
 
 func _step_incremental_activation() -> void:
+	var show_ui := bool(_active_job.get("raw_job", {}).get("show_screen", true))
+	var is_hl := DisplayServer.get_name() == "headless"
+	# Curtain-ready gate: ensure the loading overlay is fully opaque and has rendered >=2 frames
+	# before invoking any heavy scene instantiation/shader work so the user sees smooth animation first.
+	if show_ui and not is_hl and is_instance_valid(_loading_screen) and _loading_screen.is_active():
+		if not _loading_screen.is_curtain_opaque():
+			return
+		if _curtain_ready_frames < 2:
+			_curtain_ready_frames += 1
+			return
+
 	var steps: Array = _active_job.get("activation_steps", [])
 	if _activation_idx >= steps.size():
 		var now_ms := Time.get_ticks_msec()
 		_phase_timings_ms["activating_ms"] = float(now_ms - _last_phase_start_msec)
-		_finish_job_success()
+		_enter_finishing_hold()
 		return
 
-	# Execute exactly ONE incremental step per frame so UI / loading screen keeps rendering smoothly
+	# Execute exactly ONE incremental step per frame so UI / loading screen keeps rendering smoothly.
+	# If the callable explicitly returns `false`, stay on this step so multi-frame work yields cleanly.
 	var step: Dictionary = steps[_activation_idx]
 	var phase_lbl := String(step.get("phase", _active_job.get("phase_activating", "")))
 	var cb: Variant = step.get("callable", Callable())
 	var t0 := Time.get_ticks_usec()
+	var step_done := true
 	if cb is Callable and (cb as Callable).is_valid():
-		(cb as Callable).call()
+		var res: Variant = (cb as Callable).call()
+		if res is bool and not bool(res):
+			step_done = false
 	var step_ms := float(Time.get_ticks_usec() - t0) / 1000.0
 	_max_step_stall_ms = maxf(_max_step_stall_ms, step_ms)
 	if step_ms > 33.0 and OS.is_debug_build():
 		push_warning("[SceneLoadingCoordinator] Step stall %.1f ms (phase: %s, job: %s)" % [step_ms, phase_lbl, String(_active_job.get("job_id", ""))])
 
-	_activation_idx += 1
-	var frac := float(_activation_idx) / float(maxi(1, steps.size()))
+	if step_done:
+		_activation_idx += 1
+	var frac := (float(_activation_idx) + (0.0 if step_done else 0.45)) / float(maxi(1, steps.size()))
+	frac = clampf(frac, 0.0, 0.96 if _activation_idx < steps.size() else 0.99)
 	var has_batch := String(_active_job.get("batch_id", "")) != ""
 	var overall := (0.72 + frac * 0.28) if has_batch else frac
-	if bool(_active_job.get("raw_job", {}).get("show_screen", true)) and is_instance_valid(_loading_screen):
+	if show_ui and is_instance_valid(_loading_screen):
 		_loading_screen.update_progress(overall, phase_lbl, String(_active_job.get("detail_text", "")), false)
+
+
+func _enter_finishing_hold() -> void:
+	var show_ui := bool(_active_job.get("raw_job", {}).get("show_screen", true))
+	if not show_ui or DisplayServer.get_name() == "headless" or UiMotion.is_reduced_motion() or not is_instance_valid(_loading_screen):
+		_finish_job_success()
+		return
+	_state = State.FINISHING_HOLD
+	_finish_hold_ready_frames = 0
+	var ready_lbl := LialoI18n.tr_text("Ready", "Připraveno", LialoI18n.get_language())
+	_loading_screen.update_progress(1.0, ready_lbl, String(_active_job.get("detail_text", "")), false)
+
+
+func _step_finishing_hold() -> void:
+	_finish_hold_ready_frames += 1
+	if not is_instance_valid(_loading_screen):
+		_finish_job_success()
+		return
+	var min_hold := 0.0 if (DisplayServer.get_name() == "headless" or UiMotion.is_reduced_motion()) else float(_active_job.get("raw_job", {}).get("min_present_sec", MIN_PRESENT_SEC))
+	if _finish_hold_ready_frames >= 1 and _loading_screen.get_elapsed_sec() >= min_hold:
+		_finish_job_success()
 
 
 func _finish_job_success() -> void:
@@ -277,11 +324,13 @@ func _finish_job_success() -> void:
 
 	if show_ui and is_instance_valid(_loading_screen) and _loading_screen.is_active():
 		_state = State.FADING_OUT
+		# Fire on_complete right as the loading screen begins fading out so the destination scene
+		# is already revealed smoothly beneath the dissolving curtain (no black gap / flash).
+		if on_complete is Callable and (on_complete as Callable).is_valid():
+			(on_complete as Callable).call()
 		_loading_screen.finish_loading(func() -> void:
 			_state = State.IDLE
 			_active_job.clear()
-			if on_complete is Callable and (on_complete as Callable).is_valid():
-				(on_complete as Callable).call()
 			job_completed.emit(jid)
 		)
 	else:

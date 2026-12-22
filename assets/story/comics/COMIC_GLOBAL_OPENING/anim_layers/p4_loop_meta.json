@@ -1,0 +1,19 @@
+{
+  "panel": 4,
+  "fps": 9.0,
+  "loop": true,
+  "frames": [
+    "p4_loop_00.png",
+    "p4_loop_01.png",
+    "p4_loop_02.png",
+    "p4_loop_03.png",
+    "p4_loop_04.png",
+    "p4_loop_05.png",
+    "p4_loop_06.png",
+    "p4_loop_07.png",
+    "p4_loop_08.png",
+    "p4_loop_09.png",
+    "p4_loop_10.png",
+    "p4_loop_11.png"
+  ]
+}

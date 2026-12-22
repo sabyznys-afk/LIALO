@@ -19,6 +19,7 @@ const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_wor
 const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 const CampaignBiomePopulator := preload("res://scripts/world/campaign_biome_populator.gd")
 const CampaignAmbientWildlife := preload("res://scripts/world/campaign_ambient_wildlife.gd")
+const CampaignCameraConfig := preload("res://scripts/world/campaign_camera_config.gd")
 const GraphicsQuality := preload("res://scripts/core/graphics_quality.gd")
 
 const WORLD_W := 44.0
@@ -776,29 +777,15 @@ func _world_d(era_id: String = _active_era) -> float:
 
 
 func _min_zoom(era_id: String = _active_era) -> float:
-	if era_id == "antika":
-		return 0.14
-	if era_id == "pravek_ua":
-		return 0.36
-	return 0.34 if _is_expanded_world(era_id) else MIN_ZOOM
+	return CampaignCameraConfig.get_min_zoom(era_id)
 
 
 func _max_zoom(era_id: String = _active_era) -> float:
-	if era_id == "antika":
-		return 1.05
-	if era_id == "rim":
-		return 1.15
-	if era_id == "pravek_ua":
-		return 1.24
-	return MAX_ZOOM
+	return CampaignCameraConfig.get_max_zoom(era_id)
 
 
 func _default_zoom(era_id: String = _active_era) -> float:
-	if era_id == "antika":
-		return 0.22
-	if era_id == "pravek_ua":
-		return 0.56
-	return 0.56 if _is_expanded_world(era_id) else DEFAULT_ZOOM
+	return CampaignCameraConfig.get_default_zoom(era_id)
 
 
 func _apply_era_atmosphere(era_id: String) -> void:
@@ -887,7 +874,7 @@ func pan_by_screen_delta(delta_px: Vector2) -> void:
 
 
 func zoom_by_step(steps: float) -> void:
-	var step_sz := 0.08 if _active_era == "antika" and _cam_zoom_target < 0.65 else 0.14
+	var step_sz := CampaignCameraConfig.get_zoom_step(_active_era, _cam_zoom_target)
 	set_camera_zoom(_cam_zoom_target + steps * step_sz, UiMotion.is_reduced_motion())
 
 
@@ -1023,7 +1010,17 @@ func _apply_camera_transform() -> void:
 	elif _is_expanded_world(_active_era):
 		var zoom_t := clampf((z - 0.14) / 2.2, 0.0, 1.0)
 		h_scale = lerpf(1.06, 0.78, zoom_t)
-	_cam.position = look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, (BASE_CAM_Z_BACK * z_scale) / z)
+	var cand_pos := look_pt + Vector3(0.0, (BASE_CAM_HEIGHT * h_scale) / z, (BASE_CAM_Z_BACK * z_scale) / z)
+	var terrain_y_at_cam := 0.0
+	if _active_era == "rim":
+		terrain_y_at_cam = RomeCampaignWorldBuilder.sample_height(cand_pos.x, cand_pos.z, [])
+	elif _active_era == "antika":
+		terrain_y_at_cam = EgyptCampaignWorldBuilder.sample_height(cand_pos.x, cand_pos.z, [])
+	else:
+		terrain_y_at_cam = _sample_terrain_h(_active_era, cand_pos.x, cand_pos.z)
+	_cam.position = CampaignCameraConfig.compute_safe_camera_pos(
+		_active_era, look_pt, z, BASE_CAM_HEIGHT, BASE_CAM_Z_BACK, h_scale, z_scale, terrain_y_at_cam
+	)
 	_cam.look_at(look_pt, Vector3.UP)
 	_last_cam_zoom = z
 	_last_cam_pan = _cam_pan

@@ -10,12 +10,13 @@ const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const CampaignHudCommon := preload("res://scripts/ui/campaign_hud_common.gd")
 const CampaignNarrativeDirector := preload("res://scripts/campaign/campaign_narrative_director.gd")
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
+const CampaignCameraConfig := preload("res://scripts/world/campaign_camera_config.gd")
 
 const WORLD_W := 46.0
 const WORLD_D := 30.0
-const MIN_ZOOM := 0.68
-const MAX_ZOOM := 1.28
-const DEFAULT_ZOOM := 1.00
+const MIN_ZOOM := 0.64
+const MAX_ZOOM := 0.98
+const DEFAULT_ZOOM := 0.88
 const BASE_CAM_HEIGHT := 11.6
 const BASE_CAM_Z_BACK := 13.8
 
@@ -1104,11 +1105,11 @@ func pan_by_screen_delta(delta_px: Vector2) -> void:
 
 
 func zoom_by_step(steps: float) -> void:
-	set_camera_zoom(_cam_zoom_target + steps * 0.14, UiMotion.is_reduced_motion())
+	set_camera_zoom(_cam_zoom_target + steps * CampaignCameraConfig.get_zoom_step("objavy", _cam_zoom_target), UiMotion.is_reduced_motion())
 
 
 func set_camera_zoom(z: float, instant: bool = false) -> void:
-	_cam_zoom_target = clampf(z, MIN_ZOOM, MAX_ZOOM)
+	_cam_zoom_target = CampaignCameraConfig.clamp_zoom("objavy", z)
 	_cam_pan_target = _clamp_pan(_cam_pan_target, _cam_zoom_target)
 	if instant or UiMotion.is_reduced_motion():
 		_cam_zoom = _cam_zoom_target
@@ -1163,7 +1164,7 @@ func _apply_camera_transform() -> void:
 		return
 	var z := maxf(0.45, _cam_zoom)
 	var look_pt := Vector3(_cam_pan.x, 0.35, _cam_pan.y)
-	_cam.position = look_pt + Vector3(0.0, BASE_CAM_HEIGHT / z, BASE_CAM_Z_BACK / z)
+	_cam.position = CampaignCameraConfig.compute_safe_camera_pos("objavy", look_pt, z, BASE_CAM_HEIGHT, BASE_CAM_Z_BACK, 1.0, 1.0, 0.0)
 	_cam.look_at(look_pt, Vector3.UP)
 
 
