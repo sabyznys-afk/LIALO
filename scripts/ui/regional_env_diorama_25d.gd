@@ -346,6 +346,16 @@ func _exit_tree() -> void:
 			(nd as Node).free()
 	_glb_template_cache.clear()
 	_kit_mat_cache.clear()
+	_anim_water.clear()
+	_anim_fog.clear()
+	_wildlife_actors.clear()
+	_wind_mats.clear()
+	_landmark_entries.clear()
+	_weather_ctrl = null
+	_current_era_id = ""
+	if is_instance_valid(_era_root):
+		_era_root.free()
+		_era_root = null
 
 
 func _load_glb_kit(res_path: String) -> Node3D:
