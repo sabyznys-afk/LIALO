@@ -937,7 +937,29 @@ func _build_era_asset_paths(era_id: String) -> Array[String]:
 	paths.append("res://assets/maps/era_medallion_%s.png" % era_id)
 	paths.append("res://assets/maps/region_%s.png" % era_id)
 	paths.append("res://assets/models/map/landmark_%s.glb" % era_id)
-	if era_id == "antika":
+	if era_id == "pravek_ua":
+		paths.append("res://shaders/campaign_terrain_3d.gdshader")
+		paths.append("res://assets/campaigns/pravek_ua/environment/buildings/prv_river_timber_bridge.glb")
+		paths.append("res://assets/textures/terrain/pravek_steppe_rock_albedo.png")
+		paths.append("res://assets/textures/terrain/pravek_steppe_rock_normal.png")
+		paths.append("res://assets/models/env_kits/env_alpine_crag.glb")
+		paths.append("res://assets/models/environments/egypt_stage1/egypt_cloud_bank.glb")
+		var prv_reg := preload("res://scripts/world/campaign_asset_registry.gd")
+		var m_prv: Dictionary = prv_reg.get_manifest("pravek_ua")
+		for cat in ["trees", "buildings", "rocks", "vegetation"]:
+			var arr_v: Variant = m_prv.get(cat, [])
+			if arr_v is Array:
+				for ap in arr_v:
+					var sp := String(ap)
+					if sp != "" and not (sp in paths):
+						paths.append(sp)
+		var gr_v: Variant = m_prv.get("ground", {})
+		if gr_v is Dictionary:
+			for gk in (gr_v as Dictionary).keys():
+				var gp := String((gr_v as Dictionary)[gk])
+				if gp != "" and not (gp in paths):
+					paths.append(gp)
+	elif era_id == "antika":
 		paths.append("res://shaders/egypt_campaign_terrain.gdshader")
 	elif era_id == "rim":
 		paths.append("res://shaders/rome_campaign_terrain.gdshader")

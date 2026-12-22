@@ -11,6 +11,8 @@ const LEAF_CLUSTER_TEX_PATH := "res://assets/textures/foliage/foliage_leaf_clust
 
 static var _manifest_cache: Dictionary = {}
 static var _scene_cache: Dictionary = {}
+static var _scene_cache_order: Array[String] = []
+const MAX_SCENE_CACHE_ENTRIES := 64
 static var _split_parts_cache: Dictionary = {}
 static var _aabb_cache: Dictionary = {}
 static var _wind_shader: Shader = null
@@ -21,7 +23,19 @@ static func clear_runtime_caches() -> void:
 	_split_parts_cache.clear()
 	_aabb_cache.clear()
 	_scene_cache.clear()
+	_scene_cache_order.clear()
 	_manifest_cache.clear()
+
+
+static func _cache_packed_scene(res_path: String, packed: PackedScene) -> void:
+	if packed == null:
+		return
+	if not _scene_cache.has(res_path):
+		_scene_cache_order.append(res_path)
+		while _scene_cache_order.size() > MAX_SCENE_CACHE_ENTRIES:
+			var oldest: String = _scene_cache_order.pop_front()
+			_scene_cache.erase(oldest)
+	_scene_cache[res_path] = packed
 
 
 static func get_glb_local_aabb(res_path: String) -> AABB:
@@ -128,10 +142,20 @@ static func load_glb_root(res_path: String) -> Node3D:
 		if cached != null:
 			var inst := cached.instantiate()
 			return inst as Node3D if inst is Node3D else null
+	# Hit WorldResourceManager threaded preload cache first to avoid synchronous disk I/O
+	var wrm_cls := load("res://scripts/world/world_resource_manager.gd")
+	if wrm_cls != null and wrm_cls.has_method("shared"):
+		var wrm_inst = wrm_cls.call("shared")
+		if wrm_inst != null and wrm_inst.has_method("get_cached"):
+			var pre_res: Resource = wrm_inst.call("get_cached", res_path, false)
+			if pre_res is PackedScene:
+				_cache_packed_scene(res_path, pre_res as PackedScene)
+				var pre_node := (pre_res as PackedScene).instantiate()
+				return pre_node as Node3D if pre_node is Node3D else null
 	if ResourceLoader.exists(res_path):
 		var packed := load(res_path) as PackedScene
 		if packed != null:
-			_scene_cache[res_path] = packed
+			_cache_packed_scene(res_path, packed)
 			var inst := packed.instantiate()
 			return inst as Node3D if inst is Node3D else null
 	if FileAccess.file_exists(res_path):

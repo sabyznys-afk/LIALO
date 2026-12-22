@@ -306,7 +306,7 @@ func _poll_loading_progress() -> int:
 			elif _timed_out:
 				_last_fail_reason = "load_timeout"
 		else:
-			var poll := _resource_mgr.poll_threaded_loads()
+			var poll := _resource_mgr.poll_threaded_loads(3, 5.0)
 			_load_progress = float(poll.get("progress", 1.0))
 			pending = int(poll.get("pending", 0))
 	else:

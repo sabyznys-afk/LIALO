@@ -604,6 +604,12 @@ func release_era_cache() -> void:
 		if is_instance_valid(nd):
 			nd.queue_free()
 	_glb_template_cache.clear()
+	_anim_water.clear()
+	_anim_fog.clear()
+	_wildlife_actors.clear()
+	_wind_mats.clear()
+	_landmark_entries.clear()
+	_weather_ctrl = null
 	_current_era_id = ""
 	if is_instance_valid(_era_root):
 		_era_root.queue_free()
@@ -718,24 +724,42 @@ func _build_era_step_list(era_id: String, encounters: Array) -> Array[Dictionary
 				_build_horizon_landforms(era_id, pts)
 		})
 
-	steps.append({
-		"phase": "Building landmarks & routes...",
-		"callable": func() -> void:
-			var pts: Array[Vector3] = state["pts"]
-			match era_id:
-				"pravek_ua":
-					_build_pravek_world(pts, encounters)
-				"antika":
-					_build_antika_world(pts, encounters)
-				"rim":
-					_build_rim_world(pts, encounters)
-				"stredovek":
-					_build_stredovek_world(pts, encounters)
-				"prohibicia":
-					_build_prohibicia_world(pts, encounters)
-				_:
-					_build_pravek_world(pts, encounters)
-	})
+	if era_id == "pravek_ua":
+		steps.append({
+			"phase": "Carving river & ancient roads...",
+			"callable": func() -> void:
+				var pts: Array[Vector3] = state["pts"]
+				_build_pravek_river_and_roads(pts)
+		})
+		steps.append({
+			"phase": "Populating steppe & woodland...",
+			"callable": func() -> void:
+				var pts: Array[Vector3] = state["pts"]
+				_build_pravek_biome(pts)
+		})
+		steps.append({
+			"phase": "Placing settlements & wildlife...",
+			"callable": func() -> void:
+				var pts: Array[Vector3] = state["pts"]
+				_build_pravek_encounters_and_wildlife(pts, encounters)
+		})
+	else:
+		steps.append({
+			"phase": "Building landmarks & routes...",
+			"callable": func() -> void:
+				var pts: Array[Vector3] = state["pts"]
+				match era_id:
+					"antika":
+						_build_antika_world(pts, encounters)
+					"rim":
+						_build_rim_world(pts, encounters)
+					"stredovek":
+						_build_stredovek_world(pts, encounters)
+					"prohibicia":
+						_build_prohibicia_world(pts, encounters)
+					_:
+						_build_pravek_world(pts, encounters)
+		})
 
 	steps.append({
 		"phase": "Merging static geometry...",
@@ -1328,44 +1352,84 @@ func _build_relief_terrain(era_id: String) -> void:
 	var rows := 96 if is_pravek else 78
 	var tw := PRAVEK_TERRAIN_W if is_pravek else TERRAIN_W
 	var td := PRAVEK_TERRAIN_D if is_pravek else TERRAIN_D
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Precompute (cols+1) x (rows+1) heights & biome colors ONCE (4x fewer GDScript noise evals, identical mesh!)
+	var stride := cols + 1
+	var v_count := stride * (rows + 1)
+	var heights := PackedFloat32Array()
+	heights.resize(v_count)
+	var colors := PackedColorArray()
+	colors.resize(v_count)
+	var inv_c := 1.0 / float(cols)
+	var inv_r := 1.0 / float(rows)
+	for r in range(rows + 1):
+		var v := float(r) * inv_r
+		var z := (v - 0.5) * td
+		var row_off := r * stride
+		for c in range(stride):
+			var u := float(c) * inv_c
+			var x := (u - 0.5) * tw
+			var y := _sample_terrain_h(era_id, x, z)
+			heights[row_off + c] = y
+			colors[row_off + c] = _sample_biome_color(era_id, x, z, y)
 
+	var verts := PackedVector3Array()
+	verts.resize(v_count)
+	var uvs := PackedVector2Array()
+	uvs.resize(v_count)
+	var normals := PackedVector3Array()
+	normals.resize(v_count)
+	var dx := tw * inv_c
+	var dz := td * inv_r
+	for r in range(rows + 1):
+		var v := float(r) * inv_r
+		var z := (v - 0.5) * td
+		var row_off := r * stride
+		var r_prev := maxi(0, r - 1) * stride
+		var r_next := mini(rows, r + 1) * stride
+		for c in range(stride):
+			var u := float(c) * inv_c
+			var x := (u - 0.5) * tw
+			var idx := row_off + c
+			verts[idx] = Vector3(x, heights[idx], z)
+			uvs[idx] = Vector2(u, v)
+			var c_prev := maxi(0, c - 1)
+			var c_next := mini(cols, c + 1)
+			var hx_diff := heights[row_off + c_next] - heights[row_off + c_prev]
+			var hz_diff := heights[r_next + c] - heights[r_prev + c]
+			var sx := dx * float(c_next - c_prev)
+			var sz := dz * float(r_next - r_prev)
+			normals[idx] = Vector3(-hx_diff / maxf(0.001, sx), 1.0, -hz_diff / maxf(0.001, sz)).normalized()
+
+	var indices := PackedInt32Array()
+	indices.resize(rows * cols * 6)
+	var ii := 0
 	for r in range(rows):
-		var v0 := float(r) / float(rows)
-		var v1 := float(r + 1) / float(rows)
-		var z0 := (v0 - 0.5) * td
-		var z1 := (v1 - 0.5) * td
+		var r0 := r * stride
+		var r1 := r0 + stride
 		for c in range(cols):
-			var u0 := float(c) / float(cols)
-			var u1 := float(c + 1) / float(cols)
-			var x0 := (u0 - 0.5) * tw
-			var x1 := (u1 - 0.5) * tw
+			var i00 := r0 + c
+			var i10 := i00 + 1
+			var i01 := r1 + c
+			var i11 := i01 + 1
+			indices[ii] = i00; indices[ii + 1] = i10; indices[ii + 2] = i11
+			indices[ii + 3] = i00; indices[ii + 4] = i11; indices[ii + 5] = i01
+			ii += 6
 
-			var y00 := _sample_terrain_h(era_id, x0, z0)
-			var y10 := _sample_terrain_h(era_id, x1, z0)
-			var y01 := _sample_terrain_h(era_id, x0, z1)
-			var y11 := _sample_terrain_h(era_id, x1, z1)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_COLOR] = colors
+	arr[Mesh.ARRAY_INDEX] = indices
+	var terrain_mesh := ArrayMesh.new()
+	terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
-			var c00 := _sample_biome_color(era_id, x0, z0, y00)
-			var c10 := _sample_biome_color(era_id, x1, z0, y10)
-			var c01 := _sample_biome_color(era_id, x0, z1, y01)
-			var c11 := _sample_biome_color(era_id, x1, z1, y11)
-
-			st.set_color(c00); st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
-			st.set_color(c10); st.set_uv(Vector2(u1, v0)); st.add_vertex(Vector3(x1, y10, z0))
-			st.set_color(c11); st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
-
-			st.set_color(c00); st.set_uv(Vector2(u0, v0)); st.add_vertex(Vector3(x0, y00, z0))
-			st.set_color(c11); st.set_uv(Vector2(u1, v1)); st.add_vertex(Vector3(x1, y11, z1))
-			st.set_color(c01); st.set_uv(Vector2(u0, v1)); st.add_vertex(Vector3(x0, y01, z1))
-
-	st.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.name = "TriplanarReliefTerrain"
 	# Terrain uses smooth normals + directional sun + AO; keeping terrain cast_shadow OFF eliminates self-shadow acne stripes while keeping crisp object shadows!
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	terrain.mesh = st.commit()
+	terrain.mesh = terrain_mesh
 
 	var pal: Dictionary = ERA_TERRAIN_PALETTES.get(era_id, ERA_TERRAIN_PALETTES["stredovek"])
 	var tmat := ShaderMaterial.new()
@@ -1939,7 +2003,7 @@ func _is_clear_of_landmarks(x: float, z: float, pts: Array[Vector3], min_d: floa
 	return true
 
 
-func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
+func _build_pravek_river_and_roads(pts: Array[Vector3]) -> void:
 	_pravek_bridge_pos = Vector3(-999.0, 0.0, -999.0)
 	if _pravek_pad_pts.is_empty():
 		for p in pts:
@@ -1948,6 +2012,8 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 	_build_prehistoric_waterfall()
 	_build_smooth_catmull_roads("pravek_ua", pts, Color(0.62, 0.48, 0.30), true)
 
+
+func _build_pravek_biome(pts: Array[Vector3]) -> void:
 	var gcfg := _get_eff_gfx()
 	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
 		"pravek_ua", _wind_root, _static_env, pts,
@@ -1979,6 +2045,9 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 		if wm is ShaderMaterial:
 			_wind_mats.append(wm as ShaderMaterial)
 
+
+func _build_pravek_encounters_and_wildlife(pts: Array[Vector3], encounters: Array) -> void:
+	var gcfg := _get_eff_gfx()
 	for i in range(pts.size()):
 		var edata: Dictionary = (encounters[i] as Dictionary) if i < encounters.size() and encounters[i] is Dictionary else {"encounter_idx": i}
 		_spawn_encounter_vignette("pravek_ua", i, edata, pts[i])
@@ -1989,6 +2058,12 @@ func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
 		pts,
 		float(gcfg.get("wildlife_density_mult", 1.0))
 	)
+
+
+func _build_pravek_world(pts: Array[Vector3], encounters: Array) -> void:
+	_build_pravek_river_and_roads(pts)
+	_build_pravek_biome(pts)
+	_build_pravek_encounters_and_wildlife(pts, encounters)
 
 
 func _build_antika_world(pts: Array[Vector3], encounters: Array) -> void:

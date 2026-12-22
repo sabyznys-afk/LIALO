@@ -288,11 +288,8 @@ func close_region() -> void:
 	if is_instance_valid(_env_diorama):
 		if _env_diorama.has_method("set_active_viewport"):
 			_env_diorama.call("set_active_viewport", false)
-		if _env_diorama.has_method("release_era_cache"):
-			_env_diorama.call("release_era_cache")
-	if is_instance_valid(_map_tex_rect):
-		_map_tex_rect.texture = null
-	Toon.clear_era_textures("")
+		# Keep the single most recently visited region warm so re-entering it is near-instant.
+		# Switching to a different era automatically frees the previous _era_root & GLB templates.
 	ResourceStreamer.on_region_closed()
 	hide()
 
