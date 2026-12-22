@@ -7,6 +7,7 @@ uniform sampler2D cloth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cloth_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cloth_roughness : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float use_oxblood_tex = 0.0;
+uniform float era_style = 0.0; // 0=tavern oxblood, 1=pravek hide, 2=egypt lapis-gold, 3=rome burgundy-bronze
 uniform float mat_radius = 1.38;
 uniform vec4 base_cloth_col : source_color = vec4(0.24, 0.036, 0.046, 1.0);
 uniform vec4 inlay_gold_col : source_color = vec4(0.92, 0.72, 0.30, 1.0);
@@ -49,6 +50,29 @@ void fragment() {
 		col += vec3(0.16, 0.028, 0.034) * velvet;
 		NORMAL_MAP = texture(cloth_normal, tile_uv).rgb;
 		NORMAL_MAP_DEPTH = 0.65;
+	} else if (era_style > 0.5 && era_style < 1.5) {
+		// Prehistoric cured dark hide & woven sinew grain (low glare, high card contrast)
+		float h1 = sin(local_xz.x * 9.5 + sin(local_xz.y * 6.2) * 1.4) * 0.5 + 0.5;
+		float h2 = (hash(floor(local_xz * 260.0)) - 0.5) * 0.08;
+		vec3 hide_center = base_cloth_col.rgb * (1.12 + h1 * 0.18 + h2);
+		vec3 hide_rim = base_cloth_col.rgb * vec3(0.72, 0.66, 0.58) * (0.94 + h2);
+		col = mix(hide_center, hide_rim, smoothstep(0.28, 0.88, r));
+		col *= 0.96 + fibre;
+	} else if (era_style >= 1.5 && era_style < 2.5) {
+		// Ancient Egypt deep lapis-slate polished stone/linen (restrained, clean)
+		float g1 = sin(local_xz.x * 16.0) * sin(local_xz.y * 16.0) * 0.04;
+		float vein = smoothstep(0.72, 0.98, sin(local_xz.x * 4.2 + local_xz.y * 3.1 + sin(local_xz.x * 2.5) * 1.8)) * 0.14;
+		vec3 center_lap = base_cloth_col.rgb * (1.18 + g1 + vein);
+		vec3 edge_lap = base_cloth_col.rgb * vec3(0.68, 0.66, 0.64);
+		col = mix(center_lap, edge_lap, smoothstep(0.26, 0.88, r));
+		col *= 0.96 + fibre;
+	} else if (era_style >= 2.5) {
+		// Imperial Rome deep burgundy-slate baize with refined subtle woven texture
+		float weave = (tex_sample.r * 0.45 + tex_sample.g * 0.35 + tex_sample.b * 0.20);
+		vec3 r_outer = base_cloth_col.rgb * vec3(0.64, 0.58, 0.60) * (0.88 + weave * 0.32);
+		col = mix(base_cloth_col.rgb * (1.06 + weave * 0.32), r_outer, smoothstep(0.25, 0.86, r));
+		col *= 0.96 + fibre;
+		col += base_cloth_col.rgb * velvet * 0.65;
 	} else {
 		float weave = (tex_sample.r * 0.45 + tex_sample.g * 0.35 + tex_sample.b * 0.20);
 		vec3 outer_baize = vec3(0.038, 0.018, 0.028) * (0.72 + weave * 0.52);
@@ -65,7 +89,7 @@ void fragment() {
 	float rail_ao = smoothstep(0.86, 1.0, r) * 0.48;
 	col *= (1.0 - rail_ao);
 
-	// --- Crisp double carved antique-gold compass inlay ---
+	// --- Era-themed decorative ring inlay ---
 	float ring_outer = smoothstep(0.010, 0.0018, abs(r - 0.832));
 	float ring_mid   = smoothstep(0.005, 0.0010, abs(r - 0.812));
 	float ring_inner = smoothstep(0.007, 0.0014, abs(r - 0.785));
@@ -73,6 +97,20 @@ void fragment() {
 	float sub_ticks = smoothstep(0.88, 0.97, cos(ang * 64.0)) * smoothstep(0.011, 0.0015, abs(r - 0.768));
 	float card_diamonds = smoothstep(0.95, 0.995, cos(ang * 8.0)) * smoothstep(0.020, 0.003, abs(r - 0.742));
 	float gold_mask = clamp(ring_outer + ring_mid * 0.55 + ring_inner * 0.80 + ticks * 0.78 + sub_ticks * 0.48 + card_diamonds * 0.85, 0.0, 1.0);
+	if (era_style > 0.5 && era_style < 1.5) {
+		// Tribal bone-ochre dash ring & 4 cardinal notch totems
+		float dash_t = smoothstep(-0.15, 0.25, sin(ang * 24.0)) * smoothstep(0.012, 0.002, abs(r - 0.810));
+		float card_t = smoothstep(0.92, 0.99, cos(ang * 4.0)) * smoothstep(0.032, 0.004, abs(r - 0.775));
+		gold_mask = clamp(ring_outer * 0.65 + dash_t * 0.72 + card_t * 0.85, 0.0, 1.0);
+	} else if (era_style >= 1.5 && era_style < 2.5) {
+		// Restrained Egyptian stepped geometric ring + 8 lotus-diamond markers
+		float step_g = smoothstep(0.2, 0.6, sin(ang * 32.0)) * smoothstep(0.014, 0.002, abs(r - 0.806));
+		gold_mask = clamp(ring_outer * 0.85 + ring_inner * 0.72 + step_g * 0.62 + card_diamonds * 0.90, 0.0, 1.0);
+	} else if (era_style >= 2.5) {
+		// Imperial Roman double bronze band & restrained square meander ticks
+		float sq_m = step(0.15, sin(ang * 28.0)) * smoothstep(0.013, 0.002, abs(r - 0.808));
+		gold_mask = clamp(ring_outer * 0.88 + ring_inner * 0.78 + sq_m * 0.58 + card_diamonds * 0.70, 0.0, 1.0);
+	}
 
 	// --- Static inlaid gold astrolabe rings around discard pile ---
 	vec2 dp = local_xz - disc_center;

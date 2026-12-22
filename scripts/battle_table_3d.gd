@@ -717,6 +717,11 @@ var _hands_rebuild_count: int = 0
 var _hands_in_place_updates: int = 0
 var _last_hand_struct_sig: String = ""
 var _prewarmed_shaders_once: bool = false
+var _tbl_wood_mat: StandardMaterial3D = null
+var _tbl_leather_mat: StandardMaterial3D = null
+var _tbl_brass_mat: StandardMaterial3D = null
+var _tbl_iron_mat: StandardMaterial3D = null
+var active_table_theme_id: String = "tavern"
 var _prewarm_chunk_idx: int = 0
 var _prewarm_rig_node: Node3D = null
 var defer_heavy_setup: bool = false
@@ -1845,6 +1850,10 @@ func _setup_3d_table_and_props() -> void:
 		var tbl_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.16, 0.085, 0.055), 1.45, 0.56, 0.08)
 		var tbl_brass := Toon.pbr(Color(0.86, 0.66, 0.26), "", 0.22, 0.92)
 		var tbl_iron := Toon.pbr(Color(0.17, 0.18, 0.21), "", 0.38, 0.86)
+		_tbl_wood_mat = tbl_wood
+		_tbl_leather_mat = tbl_leather
+		_tbl_brass_mat = tbl_brass
+		_tbl_iron_mat = tbl_iron
 		_apply_mat_by_mesh_name(table_glb, {
 			"tablefootpad": tbl_iron,
 			"rimbracket": tbl_iron,
@@ -1872,8 +1881,11 @@ func _setup_3d_table_and_props() -> void:
 	fplane.size = Vector2(18.0, 18.0)
 	floor_mesh.mesh = fplane
 	floor_mesh.material_override = _make_triplanar_pbr_mat("res://assets/table/stone_floor.png", Color(0.32, 0.30, 0.30), 0.42, 0.90, 0.02)
+	_setup_epic_3d_tavern_environment()
+	# Medieval stone floor & crimson tavern rug live inside tavern_arena_shell so they NEVER bleed under era arenas!
+	var tav_host := _tavern_parent()
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(floor_mesh)
+	tav_host.add_child(floor_mesh)
 
 	var rug_mesh := MeshInstance3D.new()
 	var rcyl := CylinderMesh.new()
@@ -1885,7 +1897,7 @@ func _setup_3d_table_and_props() -> void:
 	rug_mesh.position = Vector3(0.0, 0.008, 0.0)
 	rug_mesh.material_override = Toon.pbr(Color(0.30, 0.075, 0.080), "res://assets/table/felt.png", 0.94, 0.0, Vector2(3.2, 3.2))
 	rug_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rug_mesh)
+	tav_host.add_child(rug_mesh)
 	var rug_trim := MeshInstance3D.new()
 	var rtor := TorusMesh.new()
 	rtor.inner_radius = 2.48
@@ -1897,9 +1909,7 @@ func _setup_3d_table_and_props() -> void:
 	rug_trim.scale = Vector3(1.0, 0.18, 1.0)
 	rug_trim.material_override = Toon.pbr(Color(0.68, 0.50, 0.20), "", 0.72, 0.30)
 	rug_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rug_trim)
-
-	_setup_epic_3d_tavern_environment()
+	tav_host.add_child(rug_trim)
 	_spawn_chandelier_volumetric_cone()
 
 	# [v0.5.3 B1] Zone 6 Outer Perimeter & Zone 3 Wager Bank props cleanly separated
@@ -2351,7 +2361,10 @@ func _spawn_boss_epoch_particles(era_id: String, accent_col: Color) -> void:
 
 	var count := 16
 	var style_kind := "dust"
-	if era_id == "prohibicia":
+	if era_id == "pravek_ua":
+		style_kind = "odor_wisp"
+		count = 12
+	elif era_id == "prohibicia":
 		style_kind = "smoke"
 		count = 14
 	elif era_id == "rim":
@@ -2369,26 +2382,48 @@ func _spawn_boss_epoch_particles(era_id: String, accent_col: Color) -> void:
 		var p_mat := StandardMaterial3D.new()
 		p_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		p_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var m_mesh := SphereMesh.new()
-		if style_kind == "smoke":
-			m_mesh.radius = randf_range(0.032, 0.068)
-			m_mesh.height = m_mesh.radius * 1.8
-			p_mat.albedo_color = Color(0.76, 0.72, 0.88, randf_range(0.16, 0.30))
-			pm.position = Vector3(randf_range(-0.42, 0.42), randf_range(0.22, 0.96), randf_range(-0.14, 0.20))
+		if style_kind == "odor_wisp":
+			# Subtle translucent moss/swamp-green atmospheric odor wisps around prehistoric opponent (no white orbs!)
+			var qm := QuadMesh.new()
+			qm.size = Vector2(randf_range(0.14, 0.22), randf_range(0.24, 0.36))
+			pm.mesh = qm
+			p_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+			p_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			p_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			p_mat.albedo_texture = Fx.soft_tex()
+			var g_col := Color(0.32, 0.58, 0.22).lerp(Color(0.46, 0.62, 0.20), randf())
+			p_mat.albedo_color = Color(g_col.r, g_col.g, g_col.b, randf_range(0.18, 0.30))
+			pm.position = Vector3(randf_range(-0.56, 0.56), randf_range(0.18, 0.96), randf_range(-0.24, 0.20))
+			pm.set_meta("base_alpha", p_mat.albedo_color.a)
 		else:
-			m_mesh.radius = randf_range(0.008, 0.017)
-			m_mesh.height = m_mesh.radius * 2.0
-			var c_mix := accent_col.lightened(0.25)
-			p_mat.albedo_color = Color(c_mix.r, c_mix.g, c_mix.b, randf_range(0.42, 0.82))
-			p_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			pm.position = Vector3(randf_range(-0.76, 0.76), randf_range(0.08, 1.05), randf_range(-0.22, 0.24))
-		pm.mesh = m_mesh
+			var m_mesh := SphereMesh.new()
+			if style_kind == "smoke":
+				m_mesh.radius = randf_range(0.032, 0.068)
+				m_mesh.height = m_mesh.radius * 1.8
+				p_mat.albedo_color = Color(0.76, 0.72, 0.88, randf_range(0.16, 0.30))
+				pm.position = Vector3(randf_range(-0.42, 0.42), randf_range(0.22, 0.96), randf_range(-0.14, 0.20))
+			else:
+				m_mesh.radius = randf_range(0.008, 0.017)
+				m_mesh.height = m_mesh.radius * 2.0
+				var c_mix := accent_col.lightened(0.25)
+				p_mat.albedo_color = Color(c_mix.r, c_mix.g, c_mix.b, randf_range(0.42, 0.82))
+				p_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				pm.position = Vector3(randf_range(-0.76, 0.76), randf_range(0.08, 1.05), randf_range(-0.22, 0.24))
+			pm.mesh = m_mesh
 		pm.material_override = p_mat
 		pm.set_meta("base_pos", pm.position)
 		pm.set_meta("phase", randf_range(0.0, TAU))
 		pm.set_meta("fx_kind", style_kind)
-		pm.set_meta("rise_spd", randf_range(0.14, 0.34))
+		pm.set_meta("rise_spd", randf_range(0.14, 0.30))
 		opp_ambient_fx_root.add_child(pm)
+	# Apply active graphics quality particle budget immediately to new opponent FX
+	if is_instance_valid(opp_ambient_fx_root):
+		var p_mult_now := clampf(float(_active_gfx_cfg.get("particle_budget_mult", 1.0)), 0.25, 1.35)
+		var max_vis := maxi(3, int(round(float(opp_ambient_fx_root.get_child_count()) * p_mult_now)))
+		for ci in range(opp_ambient_fx_root.get_child_count()):
+			var ch_n := opp_ambient_fx_root.get_child(ci) as Node3D
+			if ch_n != null:
+				ch_n.visible = (ci < max_vis)
 
 func _get_opponent_visual_tier() -> int:
 	if tutorial_mode:
@@ -2667,9 +2702,12 @@ func _step_opponent_presentation(delta: float, t: float, is_nervous: bool) -> vo
 func _flash_opp_hit(peak: float) -> void:
 	_stop_opp_hit_flash()
 	_set_opp_25d_shader_param(&"hit_flash", peak)
+	var base_rim_e := boss_rim_light.light_energy if is_instance_valid(boss_rim_light) else 1.2
 	_opp_hit_flash_tween = create_tween()
 	_opp_hit_flash_tween.tween_method(func(v: float):
-		_set_opp_25d_shader_param(&"hit_flash", v),
+		_set_opp_25d_shader_param(&"hit_flash", v)
+		if is_instance_valid(boss_rim_light):
+			boss_rim_light.light_energy = base_rim_e + v * 2.4,
 		peak, 0.0, 0.38
 	)
 
@@ -6916,9 +6954,129 @@ func apply_graphics_quality(cfg: Dictionary) -> void:
 				(ch as GPUParticles3D).emitting = dust_motes_root.visible
 	if is_instance_valid(era_arena_mount):
 		EraEnvironmentDirector.apply_quality_to_active_arenas(era_arena_mount, _active_gfx_cfg)
+	if is_instance_valid(opp_ambient_fx_root):
+		var ch_cnt := opp_ambient_fx_root.get_child_count()
+		var max_vis := maxi(3, int(round(float(ch_cnt) * p_mult)))
+		for ci in range(ch_cnt):
+			var ch_n := opp_ambient_fx_root.get_child(ci) as Node3D
+			if ch_n != null:
+				ch_n.visible = (ci < max_vis)
+	if is_instance_valid(opp_fire_fx_root):
+		for fch in opp_fire_fx_root.get_children():
+			if fch is CPUParticles3D:
+				(fch as CPUParticles3D).amount = maxi(6, int(round(20.0 * p_mult)))
 	if is_instance_valid(cam):
 		var draw_mult := clampf(float(cfg.get("draw_dist_mult", 1.0)), 0.6, 1.5)
 		cam.far = maxf(35.0, 60.0 * draw_mult)
+
+
+func apply_era_table_theme(era_id: String) -> void:
+	var eid := era_id.strip_edges().to_lower()
+	var theme_key := "tavern"
+	if eid == "pravek_ua":
+		theme_key = "pravek_ua"
+		if _tbl_wood_mat != null:
+			_tbl_wood_mat.albedo_texture = Toon.tex("res://assets/table/wood.png")
+			_tbl_wood_mat.albedo_color = Color(0.32, 0.23, 0.15)
+			_tbl_wood_mat.roughness = 0.88
+			_tbl_wood_mat.metallic = 0.02
+		if _tbl_leather_mat != null:
+			_tbl_leather_mat.albedo_texture = Toon.tex("res://assets/gloves/glove_leather.png")
+			_tbl_leather_mat.albedo_color = Color(0.28, 0.20, 0.13)
+			_tbl_leather_mat.roughness = 0.84
+		if _tbl_brass_mat != null:
+			_tbl_brass_mat.albedo_color = Color(0.74, 0.68, 0.56)
+			_tbl_brass_mat.roughness = 0.72
+			_tbl_brass_mat.metallic = 0.08
+		if _tbl_iron_mat != null:
+			_tbl_iron_mat.albedo_color = Color(0.22, 0.21, 0.20)
+			_tbl_iron_mat.roughness = 0.90
+			_tbl_iron_mat.metallic = 0.05
+		if table_felt_mat != null:
+			table_felt_mat.set_shader_parameter("use_oxblood_tex", 0.0)
+			table_felt_mat.set_shader_parameter("era_style", 1.0)
+			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.36, 0.25, 0.16, 1.0))
+			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.84, 0.74, 0.54, 1.0))
+			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.18, 0.12, 0.07, 1.0))
+	elif eid == "antika":
+		theme_key = "antika"
+		if _tbl_wood_mat != null:
+			var eg_tex := Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png")
+			if eg_tex != null:
+				_tbl_wood_mat.albedo_texture = eg_tex
+			_tbl_wood_mat.albedo_color = Color(0.68, 0.56, 0.38)
+			_tbl_wood_mat.roughness = 0.82
+			_tbl_wood_mat.metallic = 0.04
+		if _tbl_leather_mat != null:
+			_tbl_leather_mat.albedo_texture = null
+			_tbl_leather_mat.albedo_color = Color(0.11, 0.13, 0.18)
+			_tbl_leather_mat.roughness = 0.52
+		if _tbl_brass_mat != null:
+			_tbl_brass_mat.albedo_color = Color(0.86, 0.68, 0.26)
+			_tbl_brass_mat.roughness = 0.28
+			_tbl_brass_mat.metallic = 0.88
+		if _tbl_iron_mat != null:
+			_tbl_iron_mat.albedo_color = Color(0.18, 0.16, 0.13)
+			_tbl_iron_mat.roughness = 0.48
+			_tbl_iron_mat.metallic = 0.65
+		if table_felt_mat != null:
+			table_felt_mat.set_shader_parameter("use_oxblood_tex", 0.0)
+			table_felt_mat.set_shader_parameter("era_style", 2.0)
+			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.16, 0.26, 0.42, 1.0))
+			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.92, 0.75, 0.36, 1.0))
+			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.24, 0.18, 0.11, 1.0))
+	elif eid == "rim":
+		theme_key = "rim"
+		if _tbl_wood_mat != null:
+			_tbl_wood_mat.albedo_texture = Toon.tex("res://assets/table/wood.png")
+			_tbl_wood_mat.albedo_color = Color(0.24, 0.15, 0.10)
+			_tbl_wood_mat.roughness = 0.46
+			_tbl_wood_mat.metallic = 0.08
+		if _tbl_leather_mat != null:
+			var rm_tex := Toon.tex("res://assets/textures/regional_env/rome_travertine_albedo.png")
+			if rm_tex != null:
+				_tbl_leather_mat.albedo_texture = rm_tex
+			_tbl_leather_mat.albedo_color = Color(0.76, 0.72, 0.65)
+			_tbl_leather_mat.roughness = 0.56
+		if _tbl_brass_mat != null:
+			_tbl_brass_mat.albedo_color = Color(0.80, 0.58, 0.26)
+			_tbl_brass_mat.roughness = 0.28
+			_tbl_brass_mat.metallic = 0.88
+		if _tbl_iron_mat != null:
+			_tbl_iron_mat.albedo_color = Color(0.20, 0.19, 0.22)
+			_tbl_iron_mat.roughness = 0.42
+			_tbl_iron_mat.metallic = 0.82
+		if table_felt_mat != null:
+			table_felt_mat.set_shader_parameter("use_oxblood_tex", 0.0)
+			table_felt_mat.set_shader_parameter("era_style", 3.0)
+			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.36, 0.11, 0.14, 1.0))
+			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.90, 0.72, 0.38, 1.0))
+			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.16, 0.09, 0.07, 1.0))
+	else:
+		if _tbl_wood_mat != null:
+			_tbl_wood_mat.albedo_texture = Toon.tex("res://assets/table/wood.png")
+			_tbl_wood_mat.albedo_color = Color(1, 1, 1).lerp(Color(0.26, 0.16, 0.095), 0.56)
+			_tbl_wood_mat.roughness = 0.56
+			_tbl_wood_mat.metallic = 0.06
+		if _tbl_leather_mat != null:
+			_tbl_leather_mat.albedo_texture = Toon.tex("res://assets/gloves/glove_leather.png")
+			_tbl_leather_mat.albedo_color = Color(1, 1, 1).lerp(Color(0.16, 0.085, 0.055), 0.56)
+			_tbl_leather_mat.roughness = 0.56
+		if _tbl_brass_mat != null:
+			_tbl_brass_mat.albedo_color = Color(0.86, 0.66, 0.26)
+			_tbl_brass_mat.roughness = 0.22
+			_tbl_brass_mat.metallic = 0.92
+		if _tbl_iron_mat != null:
+			_tbl_iron_mat.albedo_color = Color(0.17, 0.18, 0.21)
+			_tbl_iron_mat.roughness = 0.38
+			_tbl_iron_mat.metallic = 0.86
+		if table_felt_mat != null:
+			table_felt_mat.set_shader_parameter("use_oxblood_tex", 1.0)
+			table_felt_mat.set_shader_parameter("era_style", 0.0)
+			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.24, 0.036, 0.046, 1.0))
+			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.92, 0.72, 0.30, 1.0))
+			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.055, 0.032, 0.020, 1.0))
+	active_table_theme_id = theme_key
 
 
 func apply_shadow_quality(sq: int) -> void:
@@ -12021,6 +12179,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			_active_gfx_cfg,
 			Callable(self, "set_tavern_shell_active")
 		)
+		apply_era_table_theme(str(active_era.get("id", "stredovek")))
 		boss_phase = 1
 		sealed_suit_id = ""
 		sealed_suit_turns = 0
@@ -15113,7 +15272,15 @@ func _process(delta: float) -> void:
 			var ph: float = float(pm.get_meta("phase", 0.0))
 			var fk: String = str(pm.get_meta("fx_kind", "dust"))
 			var rspd: float = float(pm.get_meta("rise_spd", 0.22)) * (1.45 if is_nervous else 1.0)
-			if fk == "smoke":
+			if fk == "odor_wisp":
+				var cyc_o := fmod(t * rspd + ph, 1.0)
+				pm.position = Vector3(bp.x + sin(t * 1.15 + ph * 1.7) * 0.14 + sin(t * 0.63 + ph) * 0.08, bp.y + cyc_o * 1.05, bp.z + cos(t * 0.88 + ph) * 0.07)
+				var w_sc := 0.72 + cyc_o * 0.55
+				pm.scale = Vector3(w_sc, w_sc * 1.12, 1.0)
+				var om := (pm as MeshInstance3D).material_override as StandardMaterial3D if pm is MeshInstance3D else null
+				if om != null:
+					om.albedo_color.a = float(pm.get_meta("base_alpha", 0.24)) * clampf(sin(cyc_o * PI) * 1.25, 0.0, 1.0)
+			elif fk == "smoke":
 				var cycle := fmod(t * rspd + ph, 1.0)
 				pm.position = Vector3(bp.x + sin(t * 1.4 + ph) * 0.07 + cycle * 0.12, bp.y + cycle * 0.42, bp.z + cos(t * 1.1 + ph) * 0.04)
 				var s_sc := 0.7 + cycle * 0.95
@@ -16738,7 +16905,20 @@ func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> vo
 	if not _can_play(card):
 		emit_signal("play_sfx_requested", "error")
 		table_status_label3d.text = _tr("Card does not match suit or rank!", "Karta nepasuje na barvu ani hodnotu!")
-		_rebuild_all_3d_hands()
+		# Crisp tactile horizontal rejection shake + brief crimson rim flash on the rejected card
+		if c_idx >= 0 and c_idx < player_card_nodes.size() and is_instance_valid(player_card_nodes[c_idx]) and not UiMotion.is_reduced_motion():
+			var rej_n := player_card_nodes[c_idx]
+			var bx := rej_n.position.x
+			var rtw := create_tween()
+			rtw.tween_property(rej_n, "position:x", bx - 0.026, 0.045)
+			rtw.tween_property(rej_n, "position:x", bx + 0.026, 0.055)
+			rtw.tween_property(rej_n, "position:x", bx - 0.014, 0.045)
+			rtw.tween_property(rej_n, "position:x", bx, 0.055)
+			rtw.tween_callback(func() -> void:
+				if not busy_animating:
+					_rebuild_all_3d_hands())
+		else:
+			_rebuild_all_3d_hands()
 		return
 	var solo_pid := str(card.get("power_id", ""))
 	var echo_solo := _get_last_echo_card() if solo_pid == "SPEC_MIRROR" else {}
@@ -18703,7 +18883,6 @@ func _player_draw_from_3d_deck() -> void:
 			_spawn_score_popup(db, Color(0.96, 0.56, 0.32), true)
 		_refresh_encounter_rule_hud()
 
-	emit_signal("play_sfx_requested", "card_draw")
 	var drawn_cards: Array = []
 	for i in range(cnt):
 		var c := _draw_from_deck()
@@ -19128,22 +19307,39 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		var thrown := _build_3d_card_node(c, true, Color(0.9, 0.7, 0.25))
 		_apply_on_table_card_readability(thrown, 1.0)
 		add_child(thrown)
+		var is_king_play := (str(c.get("rank", "")) == "K")
 		var opp_start := opp_hands_anchor.global_position
 		thrown.global_position = opp_start
 		var target_pos := discard_pile_root.global_position + Vector3(0, discard_pile.size() * 0.0055, 0)
 		var ai_start_rot := Vector3(12.0, 180.0, 0.0)
 		var ai_end_rot := Vector3(-90.0, randf_range(-16.0, 16.0), 0.0)
-		var trail := Fx.attach_magical_card_trail(thrown, s_col)
+		var trail := Fx.attach_magical_card_trail(thrown, Color(1.0, 0.80, 0.24) if is_king_play else s_col)
 		emit_signal("play_sfx_requested", "card_throw_whoosh")
+		# Synchronize visible opponent right hand reaching/sweeping out during card throw (even on GLBs with hidden idle hands!)
+		var hand_was_hidden := false
+		var hand_home := Vector3(0.27, -0.04, -0.02)
+		if is_instance_valid(opp_glove_right_mesh):
+			hand_was_hidden = not opp_glove_right_mesh.visible
+			hand_home = opp_glove_right_mesh.position
+			opp_glove_right_mesh.visible = true
+			var htw := create_tween()
+			var peak_y := 0.28 if is_king_play else 0.12
+			htw.tween_property(opp_glove_right_mesh, "position", hand_home + Vector3(-0.22, peak_y, 0.42), _pace(0.18)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			htw.tween_property(opp_glove_right_mesh, "position", hand_home + Vector3(-0.26, -0.02, 0.62), _pace(0.16)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			htw.tween_property(opp_glove_right_mesh, "position", hand_home, _pace(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			htw.tween_callback(func() -> void:
+				if is_instance_valid(opp_glove_right_mesh) and hand_was_hidden:
+					opp_glove_right_mesh.visible = false)
+		var arc_h := 0.42 if is_king_play else 0.26
 		var tw := create_tween()
 		var thrown_wr: WeakRef = weakref(thrown)
 		tw.tween_method(func(u: float):
 			var t_inst := thrown_wr.get_ref() as Node3D
 			if not is_instance_valid(t_inst):
 				return
-			t_inst.global_position = opp_start.lerp(target_pos, u) + Vector3(0.0, sin(u * PI) * 0.26, 0.0)
+			t_inst.global_position = opp_start.lerp(target_pos, u) + Vector3(0.0, sin(u * PI) * arc_h, 0.0)
 			t_inst.rotation_degrees = ai_start_rot.lerp(ai_end_rot, u)
-		, 0.0, 1.0, _pace(0.38)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		, 0.0, 1.0, _pace(0.42 if is_king_play else 0.38)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		var settle_dur := 0.95 if (is_ai_combo or str(c.get("rank", "")) in ["7", "E", "H", "K"]) else 0.58
 		tw.tween_callback(func():
 			var t_inst := thrown_wr.get_ref() as Node3D
@@ -19443,6 +19639,8 @@ func _apply_ai_draw_or_skip_state() -> Array:
 	elif pending_draw > 0:
 		var cnt := pending_draw
 		pending_draw = 0
+		if _opp_presenter() != null:
+			_opp_presenter().request(CharacterPresentationState.State.HIT, 0.72 if cnt >= 4 else 0.48)
 		for i in range(cnt):
 			var dc := _draw_from_deck()
 			ai_hand.append(dc)
@@ -22205,10 +22403,10 @@ func _refresh_table_labels() -> void:
 			t_sub = ""
 			t_col = Color(1.0, 0.82, 0.34)
 		else:
-			next_key = "P_GO_%s_%d_%s" % [active_suit_id, match_turn_count, active_wager_type]
+			next_key = "P_GO_%s_%d_%s_%d" % [active_suit_id, match_turn_count, active_wager_type, 1 if k_sub != "" else 0]
 			t_title = _tr("YOUR TURN", "TVŮJ TAH")
-			t_sub = ""
-			t_col = Color(0.98, 0.90, 0.64)
+			t_sub = k_sub.trim_prefix(" • ") if k_sub != "" else ""
+			t_col = Color(1.0, 0.72, 0.26) if k_sub != "" else Color(0.98, 0.90, 0.64)
 		if next_key != _last_turn_toast_key:
 			_last_turn_toast_key = next_key
 			_flash_turn_toast(t_title, t_sub, t_col, 0.85, false)

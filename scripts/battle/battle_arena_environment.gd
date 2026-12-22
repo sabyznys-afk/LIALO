@@ -158,10 +158,13 @@ static func apply_arena_quality(shell: Node3D, gfx_cfg: Dictionary) -> void:
 			if not is_instance_valid(p):
 				continue
 			var base_a := int((base_amts_v as Array)[i]) if (base_amts_v is Array and i < (base_amts_v as Array).size()) else 48
-			p.amount = maxi(8, int(round(float(base_a) * p_mult)))
-			p.set_meta("_gfx_allowed", high_fx)
-			p.emitting = shell.visible and high_fx
-			p.visible = shell.visible and high_fx
+			var is_hearth_fx := (p.name == "PravekCampEmbers" or p.name == "PravekCampSmoke")
+			var allow_fx := high_fx or is_hearth_fx
+			var min_a := 6 if p.name == "PravekCampSmoke" else (10 if p.name == "PravekCampEmbers" else 8)
+			p.amount = maxi(min_a, int(round(float(base_a) * p_mult)))
+			p.set_meta("_gfx_allowed", allow_fx)
+			p.emitting = shell.visible and allow_fx
+			p.visible = shell.visible and allow_fx
 
 
 static func step_arena(shell: Node3D, elapsed: float) -> void:
@@ -177,6 +180,10 @@ static func step_arena(shell: Node3D, elapsed: float) -> void:
 			var base_e := float((bases_v as Array)[i])
 			var ph := float(i) * 2.13
 			l.light_energy = base_e * (0.90 + 0.10 * sin(elapsed * 7.8 + ph) + 0.05 * cos(elapsed * 13.4 + ph * 1.4))
+	var glow_pool := shell.find_child("PravekFireGlowPool", true, false) as MeshInstance3D
+	if is_instance_valid(glow_pool) and glow_pool.material_override is StandardMaterial3D:
+		var gm := glow_pool.material_override as StandardMaterial3D
+		gm.albedo_color.a = 0.24 + 0.06 * sin(elapsed * 8.4) + 0.03 * cos(elapsed * 15.1)
 
 
 static func _make_triplanar(tex_path: String, tint: Color, scale_val: float, roughness: float = 0.88, metallic: float = 0.02, normal_path: String = "", ao_path: String = "") -> StandardMaterial3D:
@@ -258,12 +265,12 @@ static func _add_flame_cluster(dyn_parent: Node3D, pos: Vector3, scale_val: floa
 	core_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	core_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	core_mat.albedo_texture = Fx.soft_tex()
-	core_mat.albedo_color = Color(1.0, 0.52, 0.14, 0.85)
+	core_mat.albedo_color = Color(1.0, 0.36, 0.06, 0.88)
 	var core_mi := MeshInstance3D.new()
 	var core_qm := QuadMesh.new()
-	core_qm.size = Vector2(0.55 * scale_val, 0.82 * scale_val)
+	core_qm.size = Vector2(0.58 * scale_val, 0.88 * scale_val)
 	core_mi.mesh = core_qm
-	core_mi.position = pos + Vector3(0.0, 0.34 * scale_val, 0.0)
+	core_mi.position = pos + Vector3(0.0, 0.36 * scale_val, 0.0)
 	core_mi.material_override = core_mat
 	core_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dyn_parent.add_child(core_mi)
@@ -275,7 +282,7 @@ static func _add_flame_cluster(dyn_parent: Node3D, pos: Vector3, scale_val: floa
 	inner_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	inner_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	inner_mat.albedo_texture = Fx.soft_tex()
-	inner_mat.albedo_color = Color(1.0, 0.88, 0.42, 0.90)
+	inner_mat.albedo_color = Color(1.0, 0.68, 0.18, 0.90)
 	var inner_mi := MeshInstance3D.new()
 	var inner_qm := QuadMesh.new()
 	inner_qm.size = Vector2(0.30 * scale_val, 0.52 * scale_val)
@@ -484,10 +491,73 @@ static func _build_prehistoric_camp(static_root: Node3D, dyn_root: Node3D, light
 	_add_cyl(static_root, Vector3(4.8, 0.6, -14.2), 2.1, 5.8, 4.2, ridge_mat, 10)
 
 	# 2 non-shadow lights (campfire + cool dusk entrance bounce) -> total scene lights <= 6!
-	lights.append(_make_arena_light(dyn_root, fire_pos + Vector3(0.35, 1.15, 0.35), Color(1.0, 0.56, 0.22), 2.75, 8.2))
+	lights.append(_make_arena_light(dyn_root, fire_pos + Vector3(0.35, 1.15, 0.35), Color(1.0, 0.50, 0.16), 2.95, 8.8))
 	lights.append(_make_arena_light(dyn_root, Vector3(2.8, 2.2, -4.6), Color(0.56, 0.68, 0.88), 0.95, 7.6))
-	particles.append(_make_particles(dyn_root, "PravekCampEmbers", fire_pos + Vector3(0.0, 0.55, 0.0), Vector3(0.45, 0.25, 0.45), Color(1.0, 0.62, 0.22, 0.72), 42, 0.48, 0.045))
+	# Warm ground illumination pool bouncing from the campfire onto the packed earth
+	var glow_pool := MeshInstance3D.new()
+	glow_pool.name = "PravekFireGlowPool"
+	var gpq := QuadMesh.new()
+	gpq.size = Vector2(3.6, 3.6)
+	glow_pool.mesh = gpq
+	glow_pool.position = fire_pos + Vector3(0.0, 0.018, 0.0)
+	glow_pool.rotation_degrees.x = -90.0
+	var gpm := StandardMaterial3D.new()
+	gpm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gpm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gpm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gpm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	gpm.albedo_texture = Fx.soft_tex()
+	gpm.albedo_color = Color(1.0, 0.48, 0.14, 0.26)
+	glow_pool.material_override = gpm
+	glow_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dyn_root.add_child(glow_pool)
+	# Crisp fiery sparks/embers (no pale white dots!) + curling rising campfire smoke plume
+	particles.append(_make_particles(dyn_root, "PravekCampEmbers", fire_pos + Vector3(0.0, 0.48, 0.0), Vector3(0.36, 0.18, 0.36), Color(1.0, 0.44, 0.08, 0.92), 40, 0.88, 0.036))
+	particles.append(_make_smoke_particles(dyn_root, "PravekCampSmoke", fire_pos + Vector3(0.0, 0.96, 0.0), Vector3(0.28, 0.18, 0.28), 22))
 	return true
+
+
+static func _make_smoke_particles(parent: Node3D, p_name: String, pos: Vector3, extents: Vector3, amount: int) -> GPUParticles3D:
+	var gp := GPUParticles3D.new()
+	gp.name = p_name
+	gp.amount = amount
+	gp.lifetime = 4.2
+	gp.preprocess = 2.0
+	gp.position = pos
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = extents
+	pm.direction = Vector3(0.18, 1.0, 0.06)
+	pm.spread = 22.0
+	pm.gravity = Vector3(0.06, 0.05, 0.0)
+	pm.initial_velocity_min = 0.52
+	pm.initial_velocity_max = 0.96
+	pm.scale_min = 0.55
+	pm.scale_max = 1.45
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.30, 0.27, 0.24, 0.0))
+	grad.add_point(0.18, Color(0.32, 0.29, 0.26, 0.38))
+	grad.add_point(0.65, Color(0.26, 0.24, 0.22, 0.24))
+	grad.set_color(1, Color(0.20, 0.19, 0.18, 0.0))
+	var gtex := GradientTexture1D.new()
+	gtex.gradient = grad
+	pm.color_ramp = gtex
+	gp.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.86, 0.86)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = Fx.soft_tex()
+	mat.albedo_color = Color(0.36, 0.33, 0.30, 1.0)
+	qm.material = mat
+	gp.draw_pass_1 = qm
+	parent.add_child(gp)
+	return gp
 
 
 # ============================================================================

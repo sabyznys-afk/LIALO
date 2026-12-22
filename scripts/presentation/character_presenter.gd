@@ -293,18 +293,51 @@ func _apply(delta: float, snap: bool) -> void:
 
 
 func _apply_pivots(k_head: float, k_prop: float) -> void:
+	var rigid_bust := (not is_instance_valid(_head)) or (_head.get_child_count() == 0)
 	var torso_sy: float = _pose["torso_scale_y"]
+	var rm := UiMotion.is_reduced_motion()
+	var s: int = fsm.state
+	var play_t: float = fsm.attack_t()
+	var recoil_t: float = fsm.recoil_t()
 	if is_instance_valid(_torso) and not _canon_torso.is_empty():
 		var sc: Vector3 = _canon_torso[2]
-		_torso.scale = Vector3(sc.x, sc.y * torso_sy, sc.z)
-		if _relative:
+		if rigid_bust and not rm:
+			# Amplify subtle chest breathing & whole-bust posture/glance life on single-mesh GLB busts
+			var breath_delta := (torso_sy - 1.0) * 1.95
+			_torso.scale = Vector3(sc.x * (1.0 - breath_delta * 0.18), sc.y * (1.0 + breath_delta), sc.z * (1.0 + breath_delta * 0.18))
+		else:
+			_torso.scale = Vector3(sc.x, sc.y * torso_sy, sc.z)
+		if _relative or rigid_bust:
 			var pos: Vector3 = _canon_torso[0]
 			var rot: Vector3 = _canon_torso[1]
 			var lean: float = _pose["root_lean_z_off"]
 			var pitch: float = _pose["root_pitch_off"]
 			var sway: float = _pose["root_sway_z"]
-			_torso.position = _torso.position.lerp(pos + Vector3(0.0, 0.0, lean * 0.5), k_head)
-			_torso.rotation_degrees = _torso.rotation_degrees.lerp(rot + Vector3(pitch, 0.0, sway), k_head)
+			var extra_pos := Vector3(0.0, 0.0, lean * 0.5)
+			var extra_rot := Vector3(pitch, 0.0, sway)
+			if rigid_bust and not rm:
+				var h_rot: Vector3 = _pose["head_rot_deg"]
+				var idle_yaw := clampf(h_rot.y * 0.55 + sin(_last_t * 0.37 + _phase) * 4.8 + cos(_last_t * 0.19 + _phase * 1.3) * 2.4, -14.0, 14.0)
+				var idle_pitch := clampf(h_rot.x * 0.42 + sin(_last_t * 0.51 + _phase) * 2.1, -8.0, 12.0)
+				var wt_x := sin(_last_t * 0.43 + _phase) * 0.022 + sin(_last_t * 0.71 + _phase * 0.7) * 0.011
+				var rise_y := (torso_sy - 1.0) * 0.42
+				extra_pos += Vector3(wt_x, rise_y, 0.0)
+				extra_rot += Vector3(idle_pitch, idle_yaw, sin(_last_t * 0.33 + _phase) * 2.0)
+				if s == State.State.THINKING:
+					extra_pos.z += 0.045
+					extra_rot.x += 4.5
+				elif s == State.State.ATTACK:
+					var atk_lunge := sin(clampf(play_t * 2.2, 0.0, 1.0) * PI)
+					extra_pos.z += atk_lunge * 0.12
+					extra_rot.x += atk_lunge * 9.5
+					extra_rot.y += atk_lunge * 8.0
+				elif s == State.State.HIT:
+					var rec_w := clampf(recoil_t * 2.1, 0.0, 1.0)
+					extra_pos.z -= rec_w * 0.10
+					extra_rot.x -= rec_w * 8.5
+					extra_rot.z += sin(_last_t * 28.0) * rec_w * 4.5
+			_torso.position = _torso.position.lerp(pos + extra_pos, k_head)
+			_torso.rotation_degrees = _torso.rotation_degrees.lerp(rot + extra_rot, k_head)
 
 	if is_instance_valid(_head) and not _canon_head.is_empty():
 		var head_rot: Vector3 = _pose["head_rot_deg"]
