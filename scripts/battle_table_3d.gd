@@ -43,6 +43,7 @@ const CombatLogDrawerScript := preload("res://scripts/battle/combat_log_drawer.g
 const BATTLE_MIST_BG_SHADER := preload("res://shaders/battle_mist_bg.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const PrehistoricLogTableBuilder := preload("res://scripts/battle/prehistoric_log_table_builder.gd")
 const GameplayVisualGrammarScript := preload("res://scripts/ui/gameplay_visual_grammar.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
@@ -723,6 +724,12 @@ var _tbl_wood_mat: StandardMaterial3D = null
 var _tbl_leather_mat: StandardMaterial3D = null
 var _tbl_brass_mat: StandardMaterial3D = null
 var _tbl_iron_mat: StandardMaterial3D = null
+var _battle_table_glb: Node3D = null
+var _table_felt_mesh: MeshInstance3D = null
+var _pravek_log_table_root: Node3D = null
+var _astrolabe_outer_fixed: MeshInstance3D = null
+var _astrolabe_rot_ring: MeshInstance3D = null
+var _brass_rim_batch: Node3D = null
 var active_table_theme_id: String = "tavern"
 var _prewarm_chunk_idx: int = 0
 var _prewarm_rig_node: Node3D = null
@@ -1870,12 +1877,17 @@ func _setup_3d_table_and_props() -> void:
 			"tablefoot": tbl_wood,
 		})
 		MeshBatchHelper.merge_static_meshes(table_glb, true, "battle_table_glb")
+		_battle_table_glb = table_glb
 		add_child(table_glb)
 	else:
 		var table_mesh := MeshInstance3D.new()
 		var cyl := CylinderMesh.new(); cyl.top_radius = 1.85; cyl.bottom_radius = 1.76; cyl.height = 0.12; cyl.radial_segments = 20
 		table_mesh.mesh = cyl; table_mesh.material_override = Toon.pbr(Color(0.42, 0.27, 0.16), "res://assets/table/wood.png", 0.62, 0.04, Vector2(2.4, 2.4)); table_mesh.position = Vector3(0.0, 0.74, 0.0)
+		_battle_table_glb = table_mesh
 		add_child(table_mesh)
+	# Primitive rough-logs & tree-trunks Prehistoric duel table (P8-27), toggled cleanly in apply_era_table_theme()
+	_pravek_log_table_root = PrehistoricLogTableBuilder.build_table(self)
+	_pravek_log_table_root.visible = false
 
 	# Kamenná podlaha krčmy s World-Space Triplanar UV (bez natiahnutej textúry!) + koberec pod stolom
 	var floor_mesh := MeshInstance3D.new()
@@ -1938,6 +1950,7 @@ func _setup_3d_table_and_props() -> void:
 	felt.material_override = table_felt_mat
 	felt.position = Vector3(0.0, 0.805, 0.0)
 	felt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_table_felt_mesh = felt
 	add_child(felt)
 	_build_suit_astrolabe_and_rim()
 
@@ -3391,6 +3404,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 	var otm := TorusMesh.new(); otm.inner_radius = 0.385; otm.outer_radius = 0.405; otm.rings = 64; otm.ring_segments = 6
 	outer_fixed.mesh = otm; outer_fixed.scale = Vector3(1.0, 0.25, 1.0); outer_fixed.material_override = dark_brass
 	outer_fixed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_astrolabe_outer_fixed = outer_fixed
 	astrolabe_root.add_child(outer_fixed)
 
 	# Rotating outer ring carries 4 suit gems; the active suit gem rotates to face the player
@@ -3400,6 +3414,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 	var rtm := TorusMesh.new(); rtm.inner_radius = 0.352; rtm.outer_radius = 0.368; rtm.rings = 64; rtm.ring_segments = 6
 	rot_ring.mesh = rtm; rot_ring.scale = Vector3(1.0, 0.3, 1.0); rot_ring.material_override = brass
 	rot_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_astrolabe_rot_ring = rot_ring
 	astrolabe_ring_outer.add_child(rot_ring)
 	var suit_ids := ["CERVEN", "ZALUD", "ZELEN", "GULA"]
 	var ticks_root := Node3D.new()
@@ -3462,6 +3477,7 @@ func _build_suit_astrolabe_and_rim() -> void:
 	# --- Carved brass rim on the player-side edge: batched into 1 non-shadow MeshInstance3D ---
 	var rim_batch := Node3D.new()
 	rim_batch.name = "BrassRimBatch"
+	_brass_rim_batch = rim_batch
 	add_child(rim_batch)
 	var rim_r := 1.395
 	var rim_y := 0.818
@@ -7098,6 +7114,19 @@ func apply_era_table_theme(era_id: String) -> void:
 			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.24, 0.036, 0.046, 1.0))
 			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.92, 0.72, 0.30, 1.0))
 			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.055, 0.032, 0.020, 1.0))
+	var use_log_table := (theme_key == "pravek_ua")
+	if is_instance_valid(_battle_table_glb):
+		_battle_table_glb.visible = not use_log_table
+	if is_instance_valid(_table_felt_mesh):
+		_table_felt_mesh.visible = not use_log_table
+	if is_instance_valid(_pravek_log_table_root):
+		_pravek_log_table_root.visible = use_log_table
+	if is_instance_valid(_astrolabe_outer_fixed):
+		_astrolabe_outer_fixed.visible = not use_log_table
+	if is_instance_valid(_astrolabe_rot_ring):
+		_astrolabe_rot_ring.visible = not use_log_table
+	if is_instance_valid(_brass_rim_batch):
+		_brass_rim_batch.visible = not use_log_table
 	active_table_theme_id = theme_key
 
 
