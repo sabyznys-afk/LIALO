@@ -9,6 +9,39 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
+## 🔥 Active Milestone — Phase 6: Human Playtest Fixes, Animation, World Visual Quality & Player Experience Overhaul *(LOCAL — NOT PUSHED)*
+
+> **Status:** Implemented, verified (`11/11` automated suites, RTX 4060 `1920×1080` OpenGL 3.3 benchmark, `25` live screenshots visually inspected, both Windows Desktop & Demo EXEs exported & 12s smoke-tested) on 2026-12-22 atop `feat/ch1-bw-motion-comics` (`0d9841f`, `38473f4`, `74754c0`). **NOT pushed to GitHub or merged.**  
+> **Complete 12-Section Report:** [docs/reports/PHASE6_HUMAN_PLAYTEST_AND_VISUAL_OVERHAUL_REPORT.md](docs/reports/PHASE6_HUMAN_PLAYTEST_AND_VISUAL_OVERHAUL_REPORT.md)
+
+### Stage B — Critical Fixes (`0d9841f`)
+- [x] `P6-01` — Fix Enter Duel loading screen freeze, double-alpha darkening, error opacity & black flash (`snake_loading_screen.gd`, `scene_loading_coordinator.gd`, `battle_table_3d.gd`, `downpour_root.gd`, `regional_map_25d.gd`)
+- [x] `P6-02` — Unlock Ancient Egypt (`antika`) directly in Demo build with zero save mutation (`lialo_catalog.gd`, `campaign_route_network.gd`)
+- [x] `P6-03` — Shared strategic camera zoom caps & terrain clearance floors across campaigns (`campaign_camera_config.gd`, `regional_env_diorama_25d.gd`, `pirate_ocean_map_3d.gd`)
+- [x] `P6-04` — Opening comic `p5` woodcut overhaul & 52 seamless pure-B&W full-frame loop PNGs (`p4`, `p5`, `p8` falling snow) integrated into `comic_cutscene_player.gd`
+- [x] `P6-05` — Fix stale Phase 5 `verify_loading_and_performance_matrix.gd` route count check (`20/20 PASS`) and reduce ObjectDB leaks (`9 → 1` in matrix, `9 → 7` in full profiler)
+
+### Stage C — World Visual Overhaul (`38473f4`)
+- [x] `P6-06` — Prehistoric Ukraine explicit sunny weather preset (fixes accidental rain fallback), directional sunlight, `144×96` domain-warped terrain relief (`span=14.21`), shadow-acne fix & 14 sunlit drifting clouds
+- [x] `P6-07` — Prehistoric bridge irregular boulder abutments replacing flat grey blocks + collinear road-to-bridge alignment (`PrehistoricBridgeRocks`)
+- [x] `P6-08` — Prehistoric bird flight speed boost, strict terrain clearance (`+3.6`), banking roll, pitch & flap-glide cadence (`campaign_ambient_wildlife.gd`)
+- [x] `P6-09` — Imperial Rome irregular fBm/ridged Apennine mountains (`span=19.00`), rock PBR shader, high-res `64×84` (`32,256` verts) Mediterranean sea shader & 22 outer-rim sunlit drifting clouds
+
+### Stage D & E — Battle Arenas, Tables, Animations & UX Polish (`74754c0`)
+- [x] `P6-10` — Era-specific battle tables (`table_cloth.gdshader` `era_style=1/2/3`, sRGB-corrected luminance & rim materials for Prehistoric hide, Egypt lapis-gold, Rome burgundy-travertine) + hide medieval floor/rug under era arenas
+- [x] `P6-11` — Rigid-bust opponent animation unlock (`character_presenter.gd` `if _relative or rigid_bust:`), idle sway/glance/breathing, attack lunge, hit recoil on Seven `+2/+4`, reaching right hand & golden King-card (`K`) throw arc
+- [x] `P6-12` — Prehistoric campfire fiery sparks, rising smoke plume (`PravekCampSmoke`) & warm ground glow pool + translucent green odor wisps (`style_kind="odor_wisp"`) scaled by `GraphicsQuality`
+- [x] `P6-13` — Gameplay feel & audio polish: invalid-play horizontal card shake, duplicate `card_draw` SFX removal, `COUNTER KING!` badge surfacing & PBR hit-flash rim pulse
+
+### Stage F — Verification, Exports & Remaining Unverified Items
+- [x] `P6-14` — Run all 11 automated verification suites (`EXIT=0`), `verify_i18n.py --require-all-10`, and RTX 4060 `1920×1080` OpenGL 3.3 `High` benchmark (`5.52–7.17 ms` avg, `0` orphans)
+- [x] `P6-15` — Export & 12s OpenGL 3.3 smoke-test standalone `Windows Desktop` (`build/windows/v0.5.0/LIALO.exe`) and `Windows Demo` (`dist/demo/LIALO_Demo.exe`) with `STDERR_LINES=0`
+- [ ] `P6-16` — Human live playtest walkthrough of updated Phase 6 EXEs (loading feel, Egypt demo unlock, combat timing, audio mix) *(awaiting user playtest)*
+- [ ] `P6-17` — Mid-range (`GTX 1060/1660`) & integrated (`Intel UHD / Vega`) GPU profiling *(hardware unavailable)*
+- [ ] `P6-18` — Remaining minor exit `ObjectDB` leak warnings (`1` matrix / `7` profiler / `16` Egypt-Rome) & Prehistoric/Rome secondary HUD/card-edge polish (`P5-10`, `P5-11`, `P5-21`)
+
+---
+
 ## 🧭 Active Roadmap — Phase 5: Player Experience, Art Direction & World Quality *(PLANNING-ONLY)*
 
 > **Status:** Planned on 2026-12-22 atop verified local baseline `e2009df` / exported Phase 4.2 QA build `a8dae19` (`feat/ch1-bw-motion-comics`, NOT pushed/merged). **Zero tasks implemented yet.**  
@@ -31,11 +64,11 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P5-10` — Roll out Obsidian Slate UI palette across Campaign HUD, `Continue to Campaign`, pills & badges (`High`, deps: `P5-07`)
 - [ ] `P5-11` — Redesign encounter selection & contextual intro panels (`Mammoth Steppe` & all stops) (`Medium`, deps: `P5-07`, `P5-10`)
 - [ ] `P5-12` — Smooth non-flickering typewriter hover title (`Prehistoric Ukraine`) on first station (`Low`, deps: `P5-10`)
-- [ ] `P5-13` — Sculpt multi-zone 3D terrain elevation across 5× Prehistoric Ukraine map (`Medium`)
+- [x] `P5-13` — Sculpt multi-zone 3D terrain elevation across 5× Prehistoric Ukraine map (`Medium`) *(upgraded & verified in Phase 6 `38473f4`: `144×96` domain-warped relief, `span=14.21`)*
 - [ ] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`)
-- [ ] `P5-15` — Rebuild Prehistoric bridge abutments to replace flat grey blocks (`prv_river_timber_bridge.glb`) (`Medium`)
+- [x] `P5-15` — Rebuild Prehistoric bridge abutments to replace flat grey blocks (`prv_river_timber_bridge.glb`) (`Medium`) *(completed & verified in Phase 6 `38473f4`: irregular boulders + wooden ramp sills + aligned road)*
 - [x] `P5-16` — Fix Prehistoric backwards-flying birds (`sign(spd)` bug), reduce count (`8→3–4`), tune speed & clearance (`Low`, deps: `P5-13`)
-- [ ] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`)
+- [x] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`) *(completed & verified in Phase 6 `38473f4`: 14 Prehistoric + 22 Rome outer-rim sunlit clouds)*
 - [ ] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
 - [ ] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
 - [x] `P5-20` — Fix Lobby card `0.78s` pop-in bug & coordinate staggered card arrival entrance (`Low`)
