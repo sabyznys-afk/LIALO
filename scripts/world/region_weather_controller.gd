@@ -7,6 +7,18 @@ extends Node3D
 const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const ERA_WEATHER_PRESETS := {
+	"pravek_ua": {
+		"mote_count": 70,
+		"mote_color": Color(1.0, 0.94, 0.74, 0.34),
+		"mote_size": Vector3(0.08, 0.08, 0.08),
+		"mote_vel": Vector3(0.48, 0.14, 0.22),
+		"mote_is_streak": false,
+		"wisp_count": 10,
+		"wisp_color": Color(0.98, 0.92, 0.78, 0.08),
+		"wisp_size": Vector2(8.5, 2.8),
+		"wisp_vel": Vector3(0.32, 0.0, 0.12),
+		"wisp_tilt": 0.0,
+	},
 	"antika": {
 		"mote_count": 240,
 		"mote_color": Color(0.98, 0.84, 0.48, 0.46),

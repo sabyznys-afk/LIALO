@@ -83,22 +83,30 @@ void fragment() {
 	vec3 col = alb_grs * w_grs + alb_trv * w_trv + alb_rok * w_rok + alb_wet * w_wet;
 	vec3 nrm = nrm_grs * w_grs + nrm_trv * w_trv + nrm_rok * w_rok + nrm_wet * w_wet;
 
-	// Subtle Tuscan vineyard furrow / meadow contour modulation
+	// Organic domain-warped Tuscan meadow & olive-grove patchiness (breaks uniform green look)
+	float w1 = sin(v_world_pos.x * 0.14 + sin(v_world_pos.z * 0.11) * 1.8) * cos(v_world_pos.z * 0.13);
+	float w2 = sin(v_world_pos.x * 0.055 - v_world_pos.z * 0.065);
+	vec3 meadow_var = mix(vec3(0.88, 0.90, 0.78), vec3(1.12, 1.06, 0.86), clamp(w1 * 0.35 + w2 * 0.35 + 0.5, 0.0, 1.0));
+	col = mix(col, col * meadow_var, w_grs * 0.75);
 	float meadow_wave = sin(v_world_pos.x * 1.9 + v_world_pos.z * 1.3 + sin(v_world_pos.z * 0.5) * 1.2);
-	col *= (1.0 + meadow_wave * w_grs * 0.04 * (0.4 + 0.6 * closeup_w));
+	col *= (1.0 + meadow_wave * w_grs * 0.035 * (0.35 + 0.65 * closeup_w));
 
-	// Limestone strata bands on Apennine and volcanic cliff faces
-	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 5.2 + sin(v_world_pos.x * 0.22 + v_world_pos.z * 0.22) * 1.2);
-	col *= mix(1.0, 0.84 + 0.22 * strata, steep_cli * 0.60);
+	// Organic warped limestone strata & crevice AO on Apennine/volcanic peaks (no horizontal stripes!)
+	float warp = sin(v_world_pos.x * 0.17 + cos(v_world_pos.z * 0.15) * 2.1) * 2.4 + cos(v_world_pos.x * 0.09 - v_world_pos.z * 0.13) * 1.8;
+	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 2.9 + warp);
+	float fine_strata = 0.5 + 0.5 * sin(v_world_pos.y * 6.8 - warp * 0.7 + v_world_pos.x * 0.32);
+	col *= mix(1.0, 0.78 + 0.24 * strata + 0.10 * fine_strata, w_rok * 0.72);
 
-	// Sunlit highlight on Seven Hills & high limestone plateaus
-	float hill_boost = smoothstep(2.0, 5.5, v_world_pos.y) * (w_trv + w_grs * 0.4) * 0.12;
-	col *= (1.0 + hill_boost);
+	// Scree transition darkening & pale sunlit limestone crest highlights on high peaks
+	float crest_light = smoothstep(4.2, 10.5, v_world_pos.y) * (0.65 + 0.35 * max(n_w.y, 0.0));
+	col = mix(col, col * vec3(1.14, 1.12, 1.08), crest_light * w_rok * 0.65);
+	float scree_ao = smoothstep(0.16, 0.42, slope) * (1.0 - smoothstep(0.48, 0.78, slope)) * 0.12;
+	col *= (1.0 - scree_ao);
 
 	// Restrained Woodcut Renaissance cross-hatching on steep cliffs (#120D08)
-	float hatch_a = abs(sin((v_world_pos.x + v_world_pos.z) * 3.8 + v_world_pos.y * 4.6));
-	float hatch_b = abs(sin((v_world_pos.x - v_world_pos.z) * 3.8 - v_world_pos.y * 4.6));
-	float cliff_ink = smoothstep(0.88, 0.99, max(hatch_a, hatch_b)) * smoothstep(0.42, 0.78, slope) * woodcut_ink;
+	float hatch_a = abs(sin((v_world_pos.x + v_world_pos.z) * 3.4 + v_world_pos.y * 4.1));
+	float hatch_b = abs(sin((v_world_pos.x - v_world_pos.z) * 3.4 - v_world_pos.y * 4.1));
+	float cliff_ink = smoothstep(0.88, 0.99, max(hatch_a, hatch_b)) * smoothstep(0.42, 0.78, slope) * woodcut_ink * 0.78;
 	col = mix(col, vec3(0.085, 0.060, 0.042), cliff_ink);
 
 	// Moist darkening along Tiber riverbanks & Tyrrhenian coast
@@ -107,7 +115,8 @@ void fragment() {
 
 	ALBEDO = col;
 	NORMAL_MAP = clamp(nrm, vec3(0.0), vec3(1.0));
-	NORMAL_MAP_DEPTH = normal_depth * mix(0.58, 1.0, closeup_w);
-	ROUGHNESS = mix(0.90, 0.36, clamp(w_wet * 0.6 + bank_damp * 0.6, 0.0, 1.0));
+	NORMAL_MAP_DEPTH = normal_depth * mix(0.65, 1.10, closeup_w);
+	float base_rgh = mix(0.90, 0.80, w_rok);
+	ROUGHNESS = mix(base_rgh, 0.34, clamp(w_wet * 0.6 + bank_damp * 0.6, 0.0, 1.0));
 	METALLIC = 0.0;
 }

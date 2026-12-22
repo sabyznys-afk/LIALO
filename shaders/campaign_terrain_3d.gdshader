@@ -62,17 +62,32 @@ void fragment() {
 	vec3 land_col = vec3(0.0);
 	vec3 nrm_blended = vec3(0.5, 0.5, 1.0);
 	if (pravek_biome_mode > 0.5) {
-		// Prehistoric Ukraine 5-biome layering: golden steppe grass, pale river gravel, limestone highlands, rich eastern forest floor
+		// Prehistoric Ukraine 5-biome layering with rotated dual-scale anti-tiling & sunlit ridge depth
 		float forest_w = clamp(v_biome_color.r, 0.0, 1.0);
 		float gravel_w = clamp(v_biome_color.a, 0.0, 1.0);
-		vec3 steppe_col = col_low.rgb * mix(vec3(0.80), tex_l * 1.28, 0.62);
-		vec3 forest_col = col_mid.rgb * mix(vec3(0.74), tex_m * 1.22, 0.68);
-		vec3 gravel_col = col_water_bed.rgb * mix(vec3(0.82), tex_s * 1.18, 0.58);
-		vec3 rock_col = mix(col_high.rgb, col_slope.rgb, steep_w * 0.65) * mix(vec3(0.76), tex_s * 1.26, 0.78);
-		float rock_mask = clamp(max(steep_w, smoothstep(0.45, 0.90, highland_w) * 0.72 + high_w * 0.58), 0.0, 1.0);
+		vec3 p_rot = vec3(v_world_pos.x * 0.809 - v_world_pos.z * 0.588, v_world_pos.y, v_world_pos.x * 0.588 + v_world_pos.z * 0.809);
+		vec3 tex_l_mac = sample_triplanar(tex_low, p_rot, n_abs, tex_scale * 0.38);
+		vec3 tex_l_anti = mix(tex_l, tex_l_mac, 0.44);
+		vec3 tex_m_mac = sample_triplanar(tex_mid, p_rot, n_abs, tex_scale * 0.42);
+		vec3 tex_m_anti = mix(tex_m, tex_m_mac, 0.40);
+		vec3 tex_s_mac = sample_triplanar(tex_slope, p_rot, n_abs, tex_scale * 0.46);
+		vec3 tex_s_anti = mix(tex_s, tex_s_mac, 0.36);
+
+		// Macro organic steppe patchiness so rolling hills read with rich natural variation
+		float macro_patch = sin(v_world_pos.x * 0.08 + sin(v_world_pos.z * 0.09) * 1.4) * cos(v_world_pos.z * 0.075);
+		vec3 steppe_warm = mix(col_low.rgb * vec3(0.92, 0.90, 0.80), col_low.rgb * vec3(1.10, 1.04, 0.84), macro_patch * 0.5 + 0.5);
+		vec3 steppe_col = steppe_warm * mix(vec3(0.80), tex_l_anti * 1.24, 0.56);
+		vec3 forest_col = col_mid.rgb * mix(vec3(0.74), tex_m_anti * 1.20, 0.64);
+		vec3 gravel_col = col_water_bed.rgb * mix(vec3(0.82), tex_s_anti * 1.18, 0.58);
+		vec3 rock_col = mix(col_high.rgb, col_slope.rgb, steep_w * 0.65) * mix(vec3(0.76), tex_s_anti * 1.26, 0.78);
+		float slope_rock = smoothstep(0.28, 0.56, slope);
+		float rock_mask = clamp(max(slope_rock, smoothstep(0.62, 0.96, highland_w) * 0.45 + smoothstep(2.6, 5.2, h) * 0.85), 0.0, 1.0);
 		land_col = mix(steppe_col, forest_col, smoothstep(0.08, 0.88, forest_w));
 		land_col = mix(land_col, gravel_col, gravel_w * (1.0 - rock_mask * 0.45));
 		land_col = mix(land_col, rock_col, rock_mask);
+		// Subtle ridge sunlit warmth vs valley depression grounding
+		float elev_shade = clamp(0.86 + smoothstep(0.1, 4.5, h) * 0.24 - slope_rock * 0.10, 0.76, 1.12);
+		land_col *= elev_shade;
 		nrm_blended = mix(mix(nrm_l, nrm_m, forest_w), nrm_s, max(rock_mask, gravel_w * 0.6));
 	} else {
 		vec3 low_tint = mix(col_low.rgb, vec3(0.24, 0.44, 0.21), valley_w * 0.72);

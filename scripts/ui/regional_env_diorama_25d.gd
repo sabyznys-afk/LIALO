@@ -103,12 +103,12 @@ const KIT_PATHS := {
 
 const ERA_TERRAIN_PALETTES := {
 	"pravek_ua": {
-		"sky_top": Color(0.24, 0.36, 0.50),
-		"sky_horizon": Color(0.84, 0.78, 0.64),
-		"fog": Color(0.72, 0.68, 0.58),
-		"sun": Color(1.0, 0.94, 0.82),
-		"sun_energy": 1.10,
-		"ambient_energy": 0.58,
+		"sky_top": Color(0.20, 0.38, 0.58),
+		"sky_horizon": Color(0.88, 0.80, 0.66),
+		"fog": Color(0.76, 0.72, 0.62),
+		"sun": Color(1.0, 0.93, 0.78),
+		"sun_energy": 1.48,
+		"ambient_energy": 0.36,
 		"water_bed": Color(0.56, 0.52, 0.44),
 		"low": Color(0.60, 0.58, 0.30),
 		"mid": Color(0.24, 0.34, 0.18),
@@ -137,12 +137,12 @@ const ERA_TERRAIN_PALETTES := {
 		"foliage_tint": Color(0.28, 0.48, 0.20),
 	},
 	"rim": {
-		"sky_top": Color(0.18, 0.34, 0.56),
-		"sky_horizon": Color(0.86, 0.74, 0.56),
-		"fog": Color(0.72, 0.66, 0.55),
-		"sun": Color(1.0, 0.90, 0.72),
-		"sun_energy": 1.04,
-		"ambient_energy": 0.60,
+		"sky_top": Color(0.16, 0.36, 0.62),
+		"sky_horizon": Color(0.88, 0.78, 0.62),
+		"fog": Color(0.74, 0.68, 0.58),
+		"sun": Color(1.0, 0.91, 0.74),
+		"sun_energy": 1.42,
+		"ambient_energy": 0.38,
 		"water_bed": Color(0.11, 0.26, 0.34),
 		"low": Color(0.60, 0.54, 0.40),
 		"mid": Color(0.40, 0.50, 0.26),
@@ -800,20 +800,20 @@ func _apply_era_atmosphere(era_id: String) -> void:
 		# ACES tonemap_white MUST stay at 6.0 (never 1.0) to avoid blinding white clipped rocks & marble!
 		_env.tonemap_white = 6.0
 		if era_id == "pravek_ua":
-			_env.fog_light_color = Color(0.70, 0.66, 0.56)
-			_env.fog_density = 0.0028
-			_env.ambient_light_energy = 0.42
-			_env.tonemap_exposure = 0.96
+			_env.fog_light_color = Color(0.76, 0.72, 0.62)
+			_env.fog_density = 0.0021
+			_env.ambient_light_energy = 0.36
+			_env.tonemap_exposure = 1.00
 		elif era_id == "antika":
 			_env.fog_light_color = Color(0.70, 0.56, 0.38)
 			_env.fog_density = 0.0020
 			_env.ambient_light_energy = 0.40
 			_env.tonemap_exposure = 0.94
 		elif era_id == "rim":
-			_env.fog_light_color = Color(0.78, 0.73, 0.62)
-			_env.fog_density = 0.0034
-			_env.ambient_light_energy = 0.44
-			_env.tonemap_exposure = 0.92
+			_env.fog_light_color = Color(0.74, 0.68, 0.58)
+			_env.fog_density = 0.0026
+			_env.ambient_light_energy = 0.38
+			_env.tonemap_exposure = 0.98
 		else:
 			_env.fog_light_color = pal["fog"]
 			_env.fog_density = 0.0075
@@ -825,19 +825,20 @@ func _apply_era_atmosphere(era_id: String) -> void:
 	if _sun != null:
 		_sun.light_color = pal["sun"]
 		if era_id == "pravek_ua":
-			_sun.light_energy = 1.05
-			_sun.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+			_sun.light_energy = 1.48
+			_sun.rotation_degrees = Vector3(-31.0, 38.0, 0.0)
 		elif era_id == "antika":
 			_sun.light_energy = 1.06
 			_sun.rotation_degrees = Vector3(-28.0, 38.0, 0.0)
 		elif era_id == "rim":
-			_sun.light_energy = 1.04
-			_sun.rotation_degrees = Vector3(-34.0, 34.0, 0.0)
+			_sun.light_energy = 1.42
+			_sun.rotation_degrees = Vector3(-30.0, 42.0, 0.0)
 		else:
 			_sun.light_energy = float(pal["sun_energy"])
 			_sun.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
+		var dist_mult := clampf(float(_get_eff_gfx().get("shadow_distance_mult", 1.0)), 0.5, 1.5)
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if (_is_expanded_world(era_id) or era_id == "pravek_ua") else DirectionalLight3D.SHADOW_ORTHOGONAL
-		_sun.directional_shadow_max_distance = 240.0 if era_id == "antika" else (165.0 if era_id == "pravek_ua" else (145.0 if _is_expanded_world(era_id) else 72.0))
+		_sun.directional_shadow_max_distance = _get_era_base_shadow_dist(era_id) * dist_mult
 
 
 func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
@@ -967,6 +968,66 @@ func get_landmark_world_positions() -> Array[Vector3]:
 	return out
 
 
+static func _get_era_base_shadow_dist(era_id: String) -> float:
+	if era_id == "antika":
+		return 240.0
+	if era_id == "pravek_ua":
+		return 165.0
+	if era_id == "rim":
+		return 175.0
+	return 85.0
+
+
+static func _p6_hash2(ix: float, iz: float) -> float:
+	var n := sin(ix * 127.1 + iz * 311.7) * 43758.5453123
+	return n - floor(n)
+
+
+static func _p6_vnoise(x: float, z: float) -> float:
+	var ix: float = floorf(x)
+	var iz: float = floorf(z)
+	var fx: float = x - ix
+	var fz: float = z - iz
+	var ux: float = fx * fx * (3.0 - 2.0 * fx)
+	var uz: float = fz * fz * (3.0 - 2.0 * fz)
+	var a := _p6_hash2(ix, iz)
+	var b := _p6_hash2(ix + 1.0, iz)
+	var c := _p6_hash2(ix, iz + 1.0)
+	var d := _p6_hash2(ix + 1.0, iz + 1.0)
+	return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uz)
+
+
+static func _p6_fbm(x: float, z: float) -> float:
+	var v := 0.0
+	var amp := 0.5
+	var freq := 1.0
+	for _o in range(3):
+		v += amp * _p6_vnoise(x * freq, z * freq)
+		var nx := x * 0.80 - z * 0.60
+		var nz := x * 0.60 + z * 0.80
+		x = nx + 13.7
+		z = nz - 9.2
+		freq *= 2.07
+		amp *= 0.48
+	return v
+
+
+static func _p6_ridged(x: float, z: float) -> float:
+	var v := 0.0
+	var amp := 0.58
+	var freq := 1.0
+	for _o in range(3):
+		var r := 1.0 - absf(_p6_vnoise(x * freq, z * freq) * 2.0 - 1.0)
+		v += amp * (r * r)
+		var nx := x * 0.78 - z * 0.62
+		var nz := x * 0.62 + z * 0.78
+		x = nx - 11.4
+		z = nz + 7.9
+		freq *= 2.13
+		amp *= 0.46
+	return v
+
+
 func apply_graphics_quality(cfg: Dictionary) -> void:
 	_gfx_cfg = cfg.duplicate()
 	if not is_instance_valid(_viewport) or DisplayServer.get_name() == "headless":
@@ -979,7 +1040,9 @@ func apply_graphics_quality(cfg: Dictionary) -> void:
 	var dist_mult := clampf(float(cfg.get("shadow_distance_mult", 1.0)), 0.5, 1.5)
 	if is_instance_valid(_sun):
 		_sun.shadow_enabled = (sq > 0)
-		_sun.directional_shadow_max_distance = 72.0 * dist_mult
+		_sun.directional_shadow_max_distance = _get_era_base_shadow_dist(_active_era) * dist_mult
+		_sun.shadow_bias = 0.08
+		_sun.shadow_normal_bias = 1.8
 		_sun.shadow_blur = 2.0 if sq == 1 else (1.3 if sq == 2 else 0.9)
 	if is_instance_valid(_cam):
 		var draw_mult := clampf(float(cfg.get("draw_dist_mult", 1.0)), 0.5, 1.5)
@@ -1161,33 +1224,40 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 
 	if era_id == "pravek_ua":
 		var p_edge_d := maxf(absf(x) / (PRAVEK_WORLD_W * 0.52), absf(z) / (PRAVEK_WORLD_D * 0.52))
-		var ph := 0.26 + 0.14 * sin(x * 0.11) * cos(z * 0.13) + 0.09 * cos(x * 0.24 - z * 0.20)
-		ph += smoothstep(0.76, 1.32, p_edge_d) * (3.8 + 1.25 * absf(sin(x * 0.16 + z * 0.14)))
-		# 5 smooth West -> East topographic biomes:
-		# 1) West Steppe Valley (x < -24)  2) Desna River Basin (-24..-10)
-		# 3) Rolling Limestone Highlands (-10..+14)  4) Birch-Pine Forest Edge (+14..+30)
-		# 5) Eastern Woodland Clearing & Mezin Hearth (x > +30)
-		var highland_bump := smoothstep(-10.0, 2.0, x) * (1.0 - smoothstep(10.0, 24.0, x)) * 1.45
-		var east_shelf := smoothstep(20.0, 42.0, x) * 0.56
-		# Prominent northern rocky mountain ridge visible inside default overview camera frame (x in -8..+18, z in -24..-10)
-		var mx := (x - 4.0) / 14.0
-		var mz := (z + 18.0) / 6.8
-		var m_env := exp(-(mx * mx + mz * mz))
-		var north_mountain := m_env * (4.8 + 1.4 * absf(sin(x * 0.34 - z * 0.22)))
-		var mx2 := (x + 9.0) / 9.5
-		var mz2 := (z + 16.5) / 5.5
-		var west_spur := exp(-(mx2 * mx2 + mz2 * mz2)) * 3.2
-		ph += highland_bump + east_shelf + north_mountain + west_spur
+		# Domain-warped macro undulating hills & eroded ridges (~10x perceived elevation variety!)
+		var warp_x := x + (_p6_fbm(x * 0.045, z * 0.045) - 0.5) * 9.5
+		var warp_z := z + (_p6_fbm(x * 0.045 + 17.0, z * 0.045 - 11.0) - 0.5) * 9.5
+		var rolling := (_p6_fbm(warp_x * 0.055, warp_z * 0.055) - 0.34) * 3.8
+		var ridges := _p6_ridged(warp_x * 0.048, warp_z * 0.048) * 2.6
+		var micro := (_p6_vnoise(x * 0.19, z * 0.19) - 0.5) * 0.42
+		var ph := 0.42 + rolling + ridges * 0.65 + micro
+		# Dramatic outer perimeter mountain escarpment with irregular ridged peaks
+		var rim_noise := 0.65 + _p6_ridged(x * 0.052 + 3.1, z * 0.052 - 2.4) * 1.15
+		ph += smoothstep(0.74, 1.34, p_edge_d) * (6.2 * rim_noise)
+		# 5 sculpted West -> East topographic zones
+		var highland_bump := smoothstep(-11.0, 3.0, x) * (1.0 - smoothstep(12.0, 26.0, x)) * (1.85 + _p6_ridged(x * 0.09, z * 0.09) * 1.45)
+		var east_shelf := smoothstep(20.0, 44.0, x) * (1.1 + _p6_fbm(x * 0.07, z * 0.07) * 1.4)
+		# Dramatic organic northern rocky massif (multi-peak ridged erosion)
+		var north_mask := smoothstep(-10.0, -25.0, z)
+		var north_peaks := (4.8 + _p6_ridged(x * 0.068 - 1.5, z * 0.072 + 4.2) * 6.8) * north_mask
+		var west_spur_d := Vector2((x + 11.0) / 11.5, (z + 16.0) / 6.2).length()
+		var west_spur := (1.0 - smoothstep(0.15, 1.15, west_spur_d)) * (3.4 + _p6_ridged(x * 0.11, z * 0.11) * 2.4)
+		ph += highland_bump + east_shelf + north_peaks + west_spur
+		# Sculpted Desna river basin with natural sloping banks down to water channel
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
+		if rdist < 6.4:
+			var basin_w := 1.0 - smoothstep(1.3, 6.4, rdist)
+			ph = lerpf(ph, 0.22, basin_w * 0.85)
 		if rdist < 3.4:
-			ph -= (1.0 - smoothstep(1.05, 3.4, rdist)) * 0.72
-		ph = maxf(-0.30, ph)
+			ph -= (1.0 - smoothstep(0.95, 3.4, rdist)) * 0.92
+		ph = maxf(-0.34, ph)
+		# Smooth encounter landmark pads so monuments sit firmly grounded
 		for pp in _pravek_pad_pts:
 			var pd := Vector2(x - pp.x, z - pp.y).length()
-			if pd < 4.4:
-				var pw := 1.0 - smoothstep(1.9, 4.4, pd)
-				ph = lerpf(ph, clampf(ph, 0.28, 1.35), pw)
+			if pd < 5.0:
+				var pw := 1.0 - smoothstep(2.0, 5.0, pd)
+				ph = lerpf(ph, clampf(ph, 0.28, 1.65), pw)
 		return ph
 	elif era_id == "stredovek":
 		var rx := _river_center_x(era_id, z)
@@ -1250,8 +1320,8 @@ func _sample_biome_color(era_id: String, x: float, z: float, y: float) -> Color:
 
 func _build_relief_terrain(era_id: String) -> void:
 	var is_pravek := (era_id == "pravek_ua")
-	var cols := 96 if is_pravek else 116
-	var rows := 64 if is_pravek else 78
+	var cols := 144 if is_pravek else 116
+	var rows := 96 if is_pravek else 78
 	var tw := PRAVEK_TERRAIN_W if is_pravek else TERRAIN_W
 	var td := PRAVEK_TERRAIN_D if is_pravek else TERRAIN_D
 	var st := SurfaceTool.new()
@@ -1289,6 +1359,7 @@ func _build_relief_terrain(era_id: String) -> void:
 	st.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.name = "TriplanarReliefTerrain"
+	# Terrain uses smooth normals + directional sun + AO; keeping terrain cast_shadow OFF eliminates self-shadow acne stripes while keeping crisp object shadows!
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.mesh = st.commit()
 
@@ -1389,6 +1460,58 @@ func _build_horizon_landforms(era_id: String, _pts: Array[Vector3]) -> void:
 			var rz_p := float(rs["z"])
 			var ry_h := _sample_terrain_h(era_id, rx_p, rz_p) - 0.85
 			_spawn_kit("crag", Vector3(rx_p, ry_h, rz_p), float(rs["ry"]), rs["sc"] as Vector3, _static_env, era_id)
+		# Soft sunlit atmospheric clouds drifting gently over the prehistoric steppe sky
+		_spawn_era_sky_clouds(era_id, 14)
+
+
+func _spawn_era_sky_clouds(era_id: String, base_count: int) -> void:
+	var cloud_glb := CampaignAssetRegistry.load_glb_root("res://assets/models/environments/egypt_stage1/egypt_cloud_bank.glb")
+	if cloud_glb == null:
+		return
+	var cloud_mesh: Mesh = null
+	var st_nodes: Array[Node] = [cloud_glb]
+	while not st_nodes.is_empty():
+		var cur: Node = st_nodes.pop_back()
+		if cur is MeshInstance3D and (cur as MeshInstance3D).mesh != null:
+			cloud_mesh = (cur as MeshInstance3D).mesh
+			break
+		for ch in cur.get_children():
+			st_nodes.append(ch)
+	cloud_glb.free()
+	if cloud_mesh == null:
+		return
+	var gfx := _get_eff_gfx()
+	var dm := clampf(float(gfx.get("particle_budget_mult", 1.0)), 0.25, 1.35)
+	var count := maxi(4, int(round(float(base_count) * dm)))
+	var cmat := ShaderMaterial.new()
+	var sh_p := "res://shaders/egypt_stage1_cloud.gdshader"
+	if ResourceLoader.exists(sh_p):
+		cmat.shader = load(sh_p)
+		cmat.set_shader_parameter("col_lit", Color(1.0, 0.96, 0.88, 1.0))
+		cmat.set_shader_parameter("col_shadow", Color(0.68, 0.74, 0.82, 1.0))
+		cmat.set_shader_parameter("opacity", 0.34)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = era_id.hash() + 6061
+	for ci in range(count):
+		var mi := MeshInstance3D.new()
+		mi.name = "%sSkyCloud_%d" % [era_id, ci]
+		mi.mesh = cloud_mesh
+		mi.material_override = cmat
+		# Place clouds along the distant scenic northern/outer rim so zero cloud edges clip the strategic camera!
+		var a := float(ci) * TAU / float(maxi(1, count)) + rng.randf_range(-0.18, 0.18)
+		var px := cos(a) * rng.randf_range(64.0, 86.0)
+		var pz := sin(a) * rng.randf_range(44.0, 62.0)
+		var py := rng.randf_range(16.0, 26.0)
+		mi.position = Vector3(px, py, pz)
+		mi.rotation.y = -a
+		var sc := rng.randf_range(2.6, 4.4)
+		mi.scale = Vector3(sc * rng.randf_range(1.1, 1.5), sc * 0.48, sc * rng.randf_range(0.85, 1.25))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("wind_vel", rng.randf_range(0.45, 0.95))
+		mi.set_meta("wrap_min_x", -94.0)
+		mi.set_meta("wrap_max_x", 94.0)
+		_era_root.add_child(mi)
+		_anim_fog.append(mi)
 
 
 func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: Color, with_bridges: bool) -> void:
@@ -1399,7 +1522,7 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 	var pravek_br_pos := Vector3.ZERO
 	var pravek_br_dir := Vector3.RIGHT
 	if era_id == "pravek_ua" and with_bridges and ctrl_pts.size() >= 2:
-		# Find exact river-crossing segment and insert a clean crossing waypoint south of Cracked Tusk Clearing
+		# Solve exact natural river crossing point along the straight chord between waypoints (NO south hairpin!)
 		var cross_idx := -1
 		for ci in range(ctrl_pts.size() - 1):
 			var da := ctrl_pts[ci].x - _river_center_x(era_id, ctrl_pts[ci].z)
@@ -1408,16 +1531,39 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 				cross_idx = ci
 				break
 		if cross_idx >= 0:
-			var mid_z := (ctrl_pts[cross_idx].z + ctrl_pts[cross_idx + 1].z) * 0.5
-			var bz := mid_z + (2.45 if absf(mid_z - ctrl_pts[mini(1, ctrl_pts.size() - 1)].z) < 2.2 else 0.0)
+			var ca := ctrl_pts[cross_idx]
+			var cb := ctrl_pts[cross_idx + 1]
+			var t_lo := 0.0
+			var t_hi := 1.0
+			var f_lo := ca.x - _river_center_x(era_id, ca.z)
+			for _it in range(8):
+				var t_mid := (t_lo + t_hi) * 0.5
+				var px_m := lerpf(ca.x, cb.x, t_mid)
+				var pz_m := lerpf(ca.z, cb.z, t_mid)
+				var f_m := px_m - _river_center_x(era_id, pz_m)
+				if (f_lo <= 0.0 and f_m <= 0.0) or (f_lo >= 0.0 and f_m >= 0.0):
+					t_lo = t_mid
+					f_lo = f_m
+				else:
+					t_hi = t_mid
+			var t_cross := (t_lo + t_hi) * 0.5
+			var bz := lerpf(ca.z, cb.z, t_cross)
 			var bx := _river_center_x(era_id, bz)
 			pravek_br_pos = Vector3(bx, 0.06, bz)
-			var span_v := ctrl_pts[cross_idx + 1] - ctrl_pts[cross_idx]
+			var span_v := cb - ca
 			span_v.y = 0.0
 			if span_v.length_squared() > 0.001:
 				pravek_br_dir = span_v.normalized()
+			# Insert collinear entry/center/exit tangent points so road enters straight down the walking deck!
+			var p_in := pravek_br_pos - pravek_br_dir * 3.45
+			var p_out := pravek_br_pos + pravek_br_dir * 3.45
+			ctrl_pts.insert(cross_idx + 1, p_out)
 			ctrl_pts.insert(cross_idx + 1, pravek_br_pos)
+			ctrl_pts.insert(cross_idx + 1, p_in)
 			_pravek_bridge_pos = pravek_br_pos
+			# Orient & spawn timber bridge directly along crossing chord
+			pravek_bridge_placed = true
+			_spawn_prehistoric_log_ford(_pravek_bridge_pos, atan2(pravek_br_dir.x, pravek_br_dir.z) + PI * 0.5, pravek_br_dir)
 
 	var road_samples: Array[Vector3] = []
 	for i in range(ctrl_pts.size() - 1):
@@ -1429,7 +1575,14 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		for s in range(segs):
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
-			p.y = maxf(0.10, _sample_terrain_h(era_id, p.x, p.z) + (0.065 if era_id == "pravek_ua" else 0.045))
+			var base_py := maxf(0.10, _sample_terrain_h(era_id, p.x, p.z) + (0.065 if era_id == "pravek_ua" else 0.045))
+			# Smoothly ramp road elevation right onto the timber bridge walking deck lips
+			if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
+				var d_br := Vector2(p.x - _pravek_bridge_pos.x, p.z - _pravek_bridge_pos.z).length()
+				if d_br < 4.2:
+					var rw := 1.0 - smoothstep(2.1, 4.2, d_br)
+					base_py = lerpf(base_py, 0.16, rw)
+			p.y = base_py
 			road_samples.append(p)
 	var last_p := ctrl_pts[ctrl_pts.size() - 1]
 	last_p.y = maxf(0.10, _sample_terrain_h(era_id, last_p.x, last_p.z) + (0.065 if era_id == "pravek_ua" else 0.045))
@@ -1450,17 +1603,14 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		if dir.length_squared() < 0.0001:
 			continue
 		dir = dir.normalized()
-		# Suppress flat road quads only directly inside the prehistoric timber bridge span so dirt road connects right up to both abutments
+		# Suppress flat road quads strictly inside the timber bridge deck span so dirt road meets deck ends cleanly
 		if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
-			var mid_x := (p0.x + p1.x) * 0.5
-			var mid_z := (p0.z + p1.z) * 0.5
-			var river_dx := absf(mid_x - _river_center_x(era_id, mid_z))
-			var near_br := Vector2(mid_x, mid_z).distance_to(Vector2(_pravek_bridge_pos.x, _pravek_bridge_pos.z))
-			if near_br < 1.32 and river_dx < 1.38:
-				if not pravek_bridge_placed:
-					pravek_bridge_placed = true
-					pravek_br_dir = dir
-					_spawn_prehistoric_log_ford(_pravek_bridge_pos, atan2(dir.x, dir.z) + PI * 0.5)
+			var rel_v := Vector2((p0.x + p1.x) * 0.5 - _pravek_bridge_pos.x, (p0.z + p1.z) * 0.5 - _pravek_bridge_pos.z)
+			var br_fwd := Vector2(pravek_br_dir.x, pravek_br_dir.z).normalized()
+			var br_side := Vector2(-br_fwd.y, br_fwd.x)
+			var along_br := absf(rel_v.dot(br_fwd))
+			var perp_br := absf(rel_v.dot(br_side))
+			if along_br < 2.22 and perp_br < 1.65:
 				continue
 		var perp := Vector3(-dir.z, 0.0, dir.x) * half_w
 		# +Y upward normal in Godot CW front-face winding
@@ -1500,16 +1650,83 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 	_era_root.add_child(road_mi)
 
 
-func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float) -> void:
-	## Sturdy Paleolithic arched timber trestle river bridge seated EXACTLY on the road crossing point.
+func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vector3.RIGHT) -> void:
+	## Sturdy Paleolithic arched timber river bridge with flat rectangular stone_base placeholders
+	## removed and replaced by natural irregular riverside rock formations flanking both approaches.
 	_pravek_bridge_pos = Vector3(pos.x, 0.0, pos.z)
+	var fwd := Vector3(br_dir.x, 0.0, br_dir.z).normalized()
+	if fwd.length_squared() < 0.001:
+		fwd = Vector3.RIGHT
+	var side_v := Vector3(-fwd.z, 0.0, fwd.x)
+
 	var br_glb := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/pravek_ua/environment/buildings/prv_river_timber_bridge.glb")
 	if br_glb != null:
 		br_glb.name = "PrehistoricTimberBridge"
 		br_glb.position = Vector3(pos.x, -0.02, pos.z)
 		br_glb.rotation.y = yaw
 		br_glb.scale = Vector3.ONE * 0.86
+		# Remove flat untextured grey rectangular abutment cubes ("stone_base_*") from the GLB
+		var q_nodes: Array[Node] = [br_glb]
+		while not q_nodes.is_empty():
+			var cur: Node = q_nodes.pop_back()
+			if "stone_base" in cur.name.to_lower() and cur != br_glb:
+				cur.visible = false
+				if cur is GeometryInstance3D:
+					(cur as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				continue
+			for ch in cur.get_children():
+				q_nodes.append(ch)
 		_static_env.add_child(br_glb)
+		# Place grounded natural irregular rock formations flanking west & east bridge entrances
+		var rock_paths := [
+			"res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb",
+			"res://assets/campaigns/pravek_ua/environment/rocks/rock_slab_b.glb",
+			"res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb",
+		]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 40701
+		var rock_grp := Node3D.new()
+		rock_grp.name = "PrehistoricBridgeRocks"
+		_static_env.add_child(rock_grp)
+		var ri_idx := 0
+		for end_sgn_v in [-1.0, 1.0]:
+			var end_sgn: float = float(end_sgn_v)
+			for lat_sgn_v in [-1.0, 1.0]:
+				var lat_sgn: float = float(lat_sgn_v)
+				var rp: Vector3 = pos + fwd * (end_sgn * 2.48) + side_v * (lat_sgn * 1.18)
+				var rk_path: String = rock_paths[ri_idx % rock_paths.size()]
+				var rk := CampaignAssetRegistry.load_glb_root(rk_path)
+				if rk != null:
+					var ry := _sample_terrain_h("pravek_ua", rp.x, rp.z) - 0.16
+					rk.position = Vector3(rp.x, ry, rp.z)
+					rk.rotation = Vector3(rng.randf_range(-0.08, 0.08), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))
+					var sc := rng.randf_range(0.42, 0.62)
+					rk.scale = Vector3(sc * rng.randf_range(0.95, 1.25), sc * rng.randf_range(0.65, 0.92), sc * rng.randf_range(0.90, 1.20))
+					rock_grp.add_child(rk)
+				ri_idx += 1
+			# Low secondary river-bank slab tucked under outer shoulder
+			var rp_low: Vector3 = pos + fwd * (end_sgn * 2.95) + side_v * (end_sgn * 1.48)
+			var rk_sub := CampaignAssetRegistry.load_glb_root(rock_paths[1])
+			if rk_sub != null:
+				rk_sub.position = Vector3(rp_low.x, _sample_terrain_h("pravek_ua", rp_low.x, rp_low.z) - 0.20, rp_low.z)
+				rk_sub.rotation.y = rng.randf() * TAU
+				rk_sub.scale = Vector3(0.46, 0.28, 0.42)
+				rock_grp.add_child(rk_sub)
+			# Subtle rustic wooden approach ramp sill connecting dirt road onto bridge deck lip
+			var ramp := MeshInstance3D.new()
+			ramp.name = "BridgeRampSill_%s" % ("W" if end_sgn < 0.0 else "E")
+			var rbox := BoxMesh.new()
+			rbox.size = Vector3(0.75, 0.14, 1.38)
+			ramp.mesh = rbox
+			var rmat := StandardMaterial3D.new()
+			rmat.albedo_color = Color(0.32, 0.22, 0.14)
+			rmat.roughness = 0.94
+			ramp.material_override = rmat
+			var rpos: Vector3 = pos + fwd * (end_sgn * 2.42)
+			ramp.position = Vector3(rpos.x, 0.09, rpos.z)
+			ramp.rotation.y = yaw
+			ramp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rock_grp.add_child(ramp)
 		return
 	# Safe fallback if GLB is missing
 	var ford := Node3D.new()
@@ -2084,7 +2301,14 @@ func _process(delta: float) -> void:
 	for fgi in range(_anim_fog.size()):
 		var fg := _anim_fog[fgi]
 		if is_instance_valid(fg):
-			if fg.has_meta("orbit_center"):
+			if fg.has_meta("wind_vel"):
+				var wv := float(fg.get_meta("wind_vel", 0.7))
+				var xmin := float(fg.get_meta("wrap_min_x", -88.0))
+				var xmax := float(fg.get_meta("wrap_max_x", 88.0))
+				fg.position.x += wv * delta
+				if fg.position.x > xmax:
+					fg.position.x = xmin
+			elif fg.has_meta("orbit_center"):
 				var c: Vector3 = fg.get_meta("orbit_center")
 				var r: float = float(fg.get_meta("orbit_rad", 16.0))
 				var ph: float = float(fg.get_meta("orbit_phase", 0.0)) + _time * float(fg.get_meta("orbit_speed", 0.14))

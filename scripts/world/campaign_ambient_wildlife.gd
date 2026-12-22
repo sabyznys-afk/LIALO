@@ -27,8 +27,8 @@ static func populate_for_era(
 
 	match era_id:
 		"pravek_ua":
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(1, int(round(2.0 * dm))), Vector2(-10.0, -2.0), 12.0, 5.8, 0.12, 1.48)
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(1, int(round(2.0 * dm))), Vector2(12.0, 1.0), 11.0, 4.6, 0.16, 1.35)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(1, int(round(2.0 * dm))), Vector2(-10.0, -2.0), 12.0, 6.8, 0.175, 1.48, height_fn)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(1, int(round(2.0 * dm))), Vector2(12.0, 1.0), 11.0, 5.6, 0.225, 1.35, height_fn)
 			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(4.0 * dm))), Color(0.46, 0.36, 0.26), 1.0, [
 				Vector2(-32.0, -10.5), Vector2(-12.5, 9.5), Vector2(10.0, -8.8), Vector2(31.0, 8.2)
 			])
@@ -63,13 +63,24 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 			var ang := phase + t * spd
 			var px := center.x + cos(ang) * rx
 			var pz := center.y + sin(ang) * rz
-			var py := base_y + sin(ang * 2.0 + phase) * 0.28
+			var py := base_y + sin(ang * 2.0 + phase) * 0.32
+			var hfn: Variant = a.get("height_fn", Callable())
+			if hfn is Callable and (hfn as Callable).is_valid():
+				var terr_y := float((hfn as Callable).call(px, pz))
+				var min_clr := float(a.get("min_clearance", 3.4))
+				py = maxf(py, terr_y + min_clr)
 			node.position = Vector3(px, py, pz)
 			var dir_sgn := -1.0 if spd < 0.0 else 1.0
 			var dx := -sin(ang) * rx * dir_sgn
 			var dz := cos(ang) * rz * dir_sgn
+			var dy := cos(ang * 2.0 + phase) * 0.64 * spd
 			node.rotation.y = atan2(dx, dz)
-			var flap := 0.12 if reduced else sin(t * float(a["flap_spd"]) + phase * 3.0) * 0.42
+			node.rotation.x = clampf(-dy * 0.38, -0.18, 0.18)
+			node.rotation.z = -dir_sgn * (0.18 + 0.06 * sin(ang + phase))
+			# Natural flap-and-glide cadence (periodic soaring intervals instead of mechanical flapping)
+			var glide_wave := sin(t * 0.78 + phase * 1.9)
+			var flap_amp := 0.44 if glide_wave > -0.25 else 0.08
+			var flap := 0.12 if reduced else sin(t * float(a["flap_spd"]) + phase * 3.0) * flap_amp
 			var lw := a.get("wing_l") as Node3D
 			var rw := a.get("wing_r") as Node3D
 			if is_instance_valid(lw):
@@ -108,7 +119,8 @@ static func _spawn_glb_birds(
 	radius: float,
 	base_y: float,
 	speed: float,
-	base_scale: float
+	base_scale: float,
+	height_fn: Callable = Callable()
 ) -> void:
 	var packed := _load_bird_scene(glb_path)
 	if packed == null:
@@ -142,7 +154,9 @@ static func _spawn_glb_birds(
 			"speed": speed * rng.randf_range(0.82, 1.18) * (1.0 if i % 2 == 0 else -1.0),
 			"phase": rng.randf() * TAU,
 			"base_y": base_y + rng.randf_range(-0.6, 1.8),
-			"flap_spd": rng.randf_range(3.8, 6.2),
+			"flap_spd": rng.randf_range(4.2, 6.6),
+			"height_fn": height_fn,
+			"min_clearance": 3.6,
 		})
 
 

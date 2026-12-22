@@ -71,39 +71,94 @@ static func _rubicon_dist(x: float, z: float) -> float:
 	return absf(z - _rubicon_z(x))
 
 
+static func _hash2(ix: float, iz: float) -> float:
+	var n := sin(ix * 127.1 + iz * 311.7) * 43758.5453123
+	return n - floor(n)
+
+
+static func _vnoise(x: float, z: float) -> float:
+	var ix: float = floorf(x)
+	var iz: float = floorf(z)
+	var fx: float = x - ix
+	var fz: float = z - iz
+	var ux: float = fx * fx * (3.0 - 2.0 * fx)
+	var uz: float = fz * fz * (3.0 - 2.0 * fz)
+	var a := _hash2(ix, iz)
+	var b := _hash2(ix + 1.0, iz)
+	var c := _hash2(ix, iz + 1.0)
+	var d := _hash2(ix + 1.0, iz + 1.0)
+	return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uz)
+
+
+static func _fbm(x: float, z: float) -> float:
+	var v := 0.0
+	var amp := 0.52
+	var freq := 1.0
+	for _o in range(3):
+		v += amp * _vnoise(x * freq, z * freq)
+		var nx := x * 0.80 - z * 0.60
+		var nz := x * 0.60 + z * 0.80
+		x = nx + 14.3
+		z = nz - 8.7
+		freq *= 2.05
+		amp *= 0.48
+	return v
+
+
+static func _ridged_fbm(x: float, z: float) -> float:
+	var v := 0.0
+	var amp := 0.58
+	var freq := 1.0
+	for _o in range(3):
+		var r := 1.0 - absf(_vnoise(x * freq, z * freq) * 2.0 - 1.0)
+		v += amp * (r * r)
+		var nx := x * 0.77 - z * 0.64
+		var nz := x * 0.64 + z * 0.77
+		x = nx - 12.1
+		z = nz + 9.4
+		freq *= 2.11
+		amp *= 0.46
+	return v
+
+
 static func _raw_height(x: float, z: float) -> float:
 	var h := 0.72
+	var wx := x + (_fbm(x * 0.032, z * 0.032) - 0.5) * 14.0
+	var wz := z + (_fbm(x * 0.032 + 19.0, z * 0.032 - 13.0) - 0.5) * 14.0
 
-	# 1. Perimeter Apennine / Alpine horizon escarpment (skip western Tyrrhenian Sea side)
+	# 1. Irregular organic Apennine / Alpine escarpment (varied peak heights & cols, NO flat mesa ring!)
 	var edge_x := maxf(0.0, x / (WORLD_W * 0.54))
 	var edge_neg_x := maxf(0.0, (-x - 42.0) / 36.0)
 	var edge_z := absf(z) / (WORLD_D * 0.52)
 	var edge_d := maxf(maxf(edge_x, edge_z), edge_neg_x * 0.35)
-	h += smoothstep(0.76, 1.38, edge_d) * (7.2 + 1.9 * sin(x * 0.13) * cos(z * 0.14))
+	var ridge_profile := 0.55 + _ridged_fbm(wx * 0.042 + 2.1, wz * 0.042 - 3.7) * 1.45
+	h += smoothstep(0.74, 1.38, edge_d) * (6.4 * ridge_profile)
 
-	# 2. Rolling Tuscan Hills (West-Central & North-West)
+	# 2. Organic domain-warped Tuscan Hills (NO parallel diagonal wave stripes!)
 	var tuscan_w := smoothstep(10.0, -28.0, x) * smoothstep(-34.0, -4.0, x)
-	var hills := (0.5 + 0.5 * sin(x * 0.16 + 0.4) * cos(z * 0.18 - 0.5)) * 1.95
-	hills += (0.5 + 0.5 * sin(x * 0.29 - z * 0.22)) * 0.85
-	h += hills * (0.35 + 0.75 * tuscan_w)
+	var hills := _fbm(wx * 0.055 + 4.2, wz * 0.055 - 1.8) * 2.45 + _ridged_fbm(wx * 0.085, wz * 0.085) * 0.85
+	h += (hills - 0.55) * (0.38 + 0.72 * tuscan_w)
 
-	# 3. Northern Apennine & Hadrianic Highland Ridge (z < -14)
-	var north_ridge := smoothstep(-10.0, -32.0, z)
-	var crags := maxf(0.0, sin(x * 0.19 + 0.8) * cos(z * 0.21)) * 2.6
-	h += north_ridge * (2.25 + crags)
+	# 3. Northern Apennine Jagged Ridge (non-uniform silhouettes & eroded valleys)
+	var north_ridge := smoothstep(-9.0, -34.0, z)
+	var north_peaks := _ridged_fbm(wx * 0.058 + 7.4, wz * 0.062 - 5.1) * 7.8 + (_fbm(x * 0.09, z * 0.09) - 0.35) * 2.2
+	h += north_ridge * (1.8 + north_peaks)
 
 	# 4. Elevated Seven Hills & Capitoline / Palatine Plateau (East around x=[22..40], z=[-8..10])
 	var roma_d := Vector2((x - 31.5) / 11.0, (z - 0.5) / 9.5).length()
 	var roma_plateau := (1.0 - smoothstep(0.62, 1.24, roma_d)) * 2.45
-	# Individual terraced hills on the plateau
-	roma_plateau += maxf(0.0, sin(x * 0.35) * cos(z * 0.35)) * 0.55 * (1.0 - smoothstep(0.5, 1.1, roma_d))
+	roma_plateau += (_fbm(x * 0.14 + 3.0, z * 0.14) - 0.35) * 0.95 * (1.0 - smoothstep(0.5, 1.1, roma_d))
 	h += roma_plateau
 
-	# 5. Volcanic Vesuvian / Alban Cone Ridge (South-East around x=14, z=19)
-	var vesuv_d := Vector2((x - 14.0) / 8.5, (z - 19.0) / 7.5).length()
-	var vesuv := (1.0 - smoothstep(0.28, 1.15, vesuv_d)) * 4.4
+	# 5. Volcanic Vesuvian / Alban Cone with radial gullies & caldera
+	var vx := (x - 14.0) / 8.5
+	var vz := (z - 19.0) / 7.5
+	var vesuv_d := Vector2(vx, vz).length()
+	var v_ang := atan2(vz, vx)
+	var gullies := 0.88 + 0.24 * sin(v_ang * 7.0 + _vnoise(x * 0.2, z * 0.2) * 2.2)
+	var vesuv := (1.0 - smoothstep(0.28, 1.15, vesuv_d)) * 4.6 * gullies
 	if vesuv_d < 0.28:
-		vesuv -= (1.0 - vesuv_d / 0.28) * 1.15  # Volcanic caldera dip
+		vesuv -= (1.0 - vesuv_d / 0.28) * 1.25
 	h += vesuv
 
 	# 6. Rubicon Frontier Gorge
@@ -295,6 +350,7 @@ static func _build_terrain_mesh(era_root: Node3D, pts: Array[Vector3]) -> MeshIn
 	st.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.name = "RomeSculptedTerrain"
+	# Avoid self-shadow acne stripes on smooth ridged hills; objects/buildings/trees cast crisp directional shadows!
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.mesh = st.commit()
 
@@ -383,13 +439,13 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts
 	anim_water.append(tiber)
 	out.append(tiber)
 
-	# 2. Living Western Tyrrhenian Sea Bay (28x40 subdivided coastal mesh sampling real terrain depth)
+	# 2. Living Western Tyrrhenian Sea Bay (64x84 subdivided coastal mesh sampling real terrain depth)
 	var sst := SurfaceTool.new()
 	sst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var x_sea_min := -TERRAIN_W * 0.5
 	var x_sea_max := -26.0
-	var sea_cols := 28
-	var sea_rows := 40
+	var sea_cols := 64
+	var sea_rows := 84
 	for ri in range(sea_rows):
 		var v0 := float(ri) / float(sea_rows)
 		var v1 := float(ri + 1) / float(sea_rows)
@@ -417,6 +473,7 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts
 	var sea_mat := ShaderMaterial.new()
 	if ResourceLoader.exists(SEA_SHADER_PATH):
 		sea_mat.shader = load(SEA_SHADER_PATH)
+		sea_mat.set_shader_parameter("sun_dir_world", Vector3(0.58, 0.50, 0.64))
 	sea.material_override = sea_mat
 	sea.position.y = -0.04
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -760,7 +817,16 @@ static func _extract_merged_mesh(glb_path: String, kind: String = "") -> ArrayMe
 						else:
 							fmat.albedo_color = Color(0.30, 0.42, 0.22)
 					elif kind == "crag":
-						fmat.albedo_color = Color(0.46, 0.43, 0.40)
+						var rock_alb := Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png")
+						var rock_nrm := Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png")
+						if rock_alb != null:
+							fmat.albedo_texture = rock_alb
+						fmat.albedo_color = Color(0.84, 0.80, 0.74)
+						if rock_nrm != null:
+							fmat.normal_enabled = true
+							fmat.normal_texture = rock_nrm
+							fmat.normal_scale = 0.85
+						fmat.roughness = 0.86
 					elif kind == "reeds":
 						fmat.albedo_color = Color(0.34, 0.48, 0.22)
 						fmat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -961,19 +1027,37 @@ static func _build_horizon_clouds(era_root: Node3D, anim_fog: Array[Node3D]) -> 
 	var cloud_m := _extract_merged_mesh(STAGE1_MODEL_DIR + "egypt_cloud_bank.glb")
 	if cloud_m == null:
 		return
-	var cmat := StandardMaterial3D.new()
-	cmat.albedo_color = Color(0.95, 0.92, 0.86, 0.26)
-	cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for ci in range(10):
-		var a := float(ci) * TAU / 10.0
+	var cmat := ShaderMaterial.new()
+	var sh_p := "res://shaders/egypt_stage1_cloud.gdshader"
+	if ResourceLoader.exists(sh_p):
+		cmat.shader = load(sh_p)
+		cmat.set_shader_parameter("col_lit", Color(1.0, 0.96, 0.88, 1.0))
+		cmat.set_shader_parameter("col_shadow", Color(0.68, 0.74, 0.84, 1.0))
+		cmat.set_shader_parameter("sun_dir_world", Vector3(0.58, 0.50, 0.64))
+		cmat.set_shader_parameter("opacity", 0.34)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 60909
+	# 22 varied sunlit clouds arranged cleanly along the outer horizon rim & distant northern sky
+	# so zero cloud polygon edges ever slice between the strategic camera and the map!
+	for ci in range(22):
 		var mi := MeshInstance3D.new()
 		mi.name = "RomeHorizonCloud_%d" % ci
 		mi.mesh = cloud_m
 		mi.material_override = cmat
-		mi.position = Vector3(cos(a) * 68.0, 12.0 + sin(a * 3.0) * 1.4, sin(a) * 48.0)
-		mi.rotation.y = -a
-		mi.scale = Vector3(2.8, 1.4, 2.2)
+		if ci < 14:
+			var a := float(ci) * TAU / 14.0 + rng.randf_range(-0.14, 0.14)
+			mi.position = Vector3(cos(a) * rng.randf_range(68.0, 88.0), rng.randf_range(15.0, 22.0), sin(a) * rng.randf_range(46.0, 62.0))
+			mi.rotation.y = -a
+			var sc_h := rng.randf_range(2.8, 4.4)
+			mi.scale = Vector3(sc_h * 1.25, sc_h * 0.52, sc_h * 0.95)
+		else:
+			mi.position = Vector3(rng.randf_range(-78.0, 78.0), rng.randf_range(18.0, 26.0), rng.randf_range(-62.0, -38.0))
+			mi.rotation.y = rng.randf_range(0.0, TAU)
+			var sc_s := rng.randf_range(2.6, 4.2)
+			mi.scale = Vector3(sc_s * 1.35, sc_s * 0.44, sc_s * 1.05)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("wind_vel", rng.randf_range(0.65, 1.35))
+		mi.set_meta("wrap_min_x", -88.0)
+		mi.set_meta("wrap_max_x", 88.0)
 		era_root.add_child(mi)
 		anim_fog.append(mi)
