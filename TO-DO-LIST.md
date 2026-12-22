@@ -9,6 +9,55 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
+## 🧭 Active Roadmap — Phase 5: Player Experience, Art Direction & World Quality *(PLANNING-ONLY)*
+
+> **Status:** Planned on 2026-12-22 atop verified local baseline `e2009df` / exported Phase 4.2 QA build `a8dae19` (`feat/ch1-bw-motion-comics`, NOT pushed/merged). **Zero tasks implemented yet.**  
+> **Full 32-Task Backlog (12 fields/task):** [docs/development/PHASE5_PLAYER_EXPERIENCE_TODO.md](docs/development/PHASE5_PLAYER_EXPERIENCE_TODO.md)  
+> **Complete 19-Section Planning Report:** [docs/reports/PHASE5_PLAYER_EXPERIENCE_PLANNING_REPORT.md](docs/reports/PHASE5_PLAYER_EXPERIENCE_PLANNING_REPORT.md)  
+> **Preserve Unchanged:** 3D Globe visual look, 3D Battle Table geometry, standard card faces, official 4 suit emblems (`SuitIdentityRegistry`), Lobby `LIALO` logo, Phase 2 AI/difficulty fixes, and Phase 4.2 CW `+Y` Tiber bridge deck / 25/25 opponent GLBs / canonical lore / comic BGM.
+
+### P0 — Critical Correctness & Player-Facing Bugs *(9 tasks — Current Demo)*
+- [ ] `P5-01` — End-to-end Egypt dev access restoration & fresh-save exported-EXE verification (`Medium`)
+- [ ] `P5-02` — Fix floating/drifting Roman progression buttons & align hitboxes to 3D anchors (`High`)
+- [ ] `P5-03` — Opening comic art direction unification (`p2, p3, p4` → match `p1, p6, p8` + 8-panel contact sheet) (`High`)
+- [ ] `P5-04` — Replace procedural cyan comic FX (`lens_sparks`/`dome_arc_pulse`) with hand-inked B&W frame-by-frame FX (`Medium`, deps: `P5-03`)
+- [ ] `P5-05` — Panel 5 full-sky illustrated animation overhaul & Panel 7 parity check (`Medium`, deps: `P5-03`)
+- [ ] `P5-06` — Eliminate main-thread loading spinner freezes (Globe→Region & Map→Battle) (`High`)
+- [ ] `P5-07` — New global UI palette (`Obsidian Slate & Suit-Heraldry`) & typography system in `LialoTheme` (`Medium`)
+- [ ] `P5-08` — Redesign Enter Duel & reusable loading screen around LIALO logo & official suit emblems (`Medium`, deps: `P5-06`, `P5-07`)
+- [ ] `P5-09` — Repair audio playback bugs & unify competing BGM/ambience pipelines (`High`)
+
+### P1 — High-Impact Presentation Improvements *(14 tasks — Current Demo)*
+- [ ] `P5-10` — Roll out Obsidian Slate UI palette across Campaign HUD, `Continue to Campaign`, pills & badges (`High`, deps: `P5-07`)
+- [ ] `P5-11` — Redesign encounter selection & contextual intro panels (`Mammoth Steppe` & all stops) (`Medium`, deps: `P5-07`, `P5-10`)
+- [ ] `P5-12` — Smooth non-flickering typewriter hover title (`Prehistoric Ukraine`) on first station (`Low`, deps: `P5-10`)
+- [ ] `P5-13` — Sculpt multi-zone 3D terrain elevation across 5× Prehistoric Ukraine map (`Medium`)
+- [ ] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`)
+- [ ] `P5-15` — Rebuild Prehistoric bridge abutments to replace flat grey blocks (`prv_river_timber_bridge.glb`) (`Medium`)
+- [ ] `P5-16` — Fix Prehistoric backwards-flying birds (`sign(spd)` bug), reduce count (`8→3–4`), tune speed & clearance (`Low`, deps: `P5-13`)
+- [ ] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`)
+- [ ] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
+- [ ] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
+- [ ] `P5-20` — Fix Lobby card `0.78s` pop-in bug & coordinate staggered card arrival entrance (`Low`)
+- [ ] `P5-21` — Replace segmented rectangular Roman roads with continuous mitered spline mesh & road foliage clearance (`High`, deps: `P5-02`)
+- [ ] `P5-22` — Upgrade Roman landmark silhouettes, materials (`512→1024` + mipmaps) & replace blocky sheep with animated 3D sheep (`High`, deps: `P5-21`)
+- [ ] `P5-23` — Ancient Egypt map visual, road, material & runtime interaction audit & fixes (`High`, deps: `P5-01`)
+
+### P2 — Gameplay Enjoyment, Audio Integration & Scalability *(6 tasks)*
+- [ ] `P5-24` — Increase tactical agency: trackpad combo pairing, forced-turn relief & `RIM_10` turn tuning (`Medium` — Demo)
+- [ ] `P5-25` — Upgrade card impact & 2×–4× combo fireworks feedback + Power Card clarity (`Medium`, deps: `P5-24`, `P5-27` — Demo)
+- [ ] `P5-26` — Expand opponent personality & reactive barks/rig gestures without text clutter (`Medium`, deps: `P5-24` — Demo)
+- [ ] `P5-27` — Wire unused Power Card `shift`/`tail` stems & prepare 36-group duplicate alias map (`Medium`, deps: `P5-09` — Demo)
+- [ ] `P5-28` — Post-boss replay appeal hooks: optional challenge mutators & archetype nudges (`Medium`, deps: `P5-24` — *Final Release / Optional Demo Stretch*)
+- [ ] `P5-29` — 4-tier hardware scalability (`Low`/`Medium`/`High`/`Ultra`) + multi-GPU OpenGL 3.3 profiling (`High`, deps: `P5-06`, `P5-14` — Demo)
+
+### P3 — Future Release Features & Architectural Modernization *(3 tasks — Final Release ONLY)*
+- [ ] `P5-30` — Modular multi-environment battle arena architecture (Prehistoric tent, Egypt pyramid, Rome chamber) (`High`, deps: `P5-29` — *Final Release, DO NOT change in Demo*)
+- [ ] `P5-31` — Feature-gate temporary Lobby `TUTORIAL` button for Final Release (`Low`, deps: `P5-10` — *Final Release*)
+- [ ] `P5-32` — Safe monolith modularization (`battle_table_3d.gd` 21.4k & `downpour_root.gd` 9.9k) + `ObjectDB` leak cleanup (`High`, deps: `P5-06`, `P5-09` — *Final Release*)
+
+---
+
 ## 🔥 Priorita #1 — `v0.4.3.1`: Tutorial Recovery & Complete Learning Experience Redesign
 
 > **Cílová větev:** `fix/v0.4.3.1-tutorial-recovery` *(zachovat `v0.4.3` release & historické reporty)*  
