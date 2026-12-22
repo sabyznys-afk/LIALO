@@ -7,12 +7,12 @@ extends RefCounted
 
 const ERA_CAMERA_CONFIGS: Dictionary = {
 	"pravek_ua": {
-		"min_zoom": 0.36,
-		"default_zoom": 0.54,
-		"max_zoom": 0.78,
-		"zoom_step": 0.08,
-		"min_terrain_clearance": 6.5,
-		"min_cam_y": 12.0,
+		"min_zoom": 0.34,
+		"default_zoom": 0.42,
+		"max_zoom": 0.52,
+		"zoom_step": 0.045,
+		"min_terrain_clearance": 9.0,
+		"min_cam_y": 18.0,
 	},
 	"antika": {
 		"min_zoom": 0.14,
