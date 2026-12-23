@@ -1,7 +1,7 @@
 # LIALO — Phase 8 Human Playtest Roadmap & Power-Card Flagship Overhaul
 
-> **Status:** `BATCH 1 (P0: P8-01..03), BATCH A (P8-23..25, P8-27, P8-30) & BATCH B (P8-26, P8-28, P8-29, P8-31, P8-32) IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED — PENDING HUMAN PLAYTEST` | **`P8-04..09`, `P8-11..15`, `P8-17..22`, `P8-33` NOT STARTED**  
-> **Batch 1 Commits:** `867030e` (`P8-01`), `0ade11a` (`P8-02`), `4193109` (`P8-03`) • **Batch A Commits:** `4dab8ae`, `1930781`, `5f42848`, `6e040a9`, `abfbf1c` • **Batch B Commits:** `d8e6f99` (`TD-09`), `6a78464` (`P8-26`), `af47fb3` (`P8-28`), `c61f016` (`P8-29`), `eae2d66` (`P8-31`), `60d529f` (`P8-32`), `9f00249` (QA verifier & exported-Demo driver) on `feat/ch1-bw-motion-comics` (`backup/pre-phase8-batch-b-3bbdd9b` = `3bbdd9b`)  
+> **Status:** `BATCH 1 (P0: P8-01..03), BATCH A (P8-23..25, P8-27, P8-30), BATCH B (P8-26, P8-28, P8-29, P8-31, P8-32), & COMICS/WATERFALL (P8-13, P8-22, P8-06) IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED — PENDING HUMAN PLAYTEST` | **`P8-04..05`, `P8-07..09`, `P8-11..12`, `P8-14..15`, `P8-17..21`, `P8-33` NOT STARTED**  
+> **Batch 1 Commits:** `867030e` (`P8-01`), `0ade11a` (`P8-02`), `4193109` (`P8-03`) • **Batch A Commits:** `4dab8ae`, `1930781`, `5f42848`, `6e040a9`, `abfbf1c` • **Batch B Commits:** `d8e6f99` (`TD-09`), `6a78464` (`P8-26`), `af47fb3` (`P8-28`), `c61f016` (`P8-29`), `eae2d66` (`P8-31`), `60d529f` (`P8-32`), `9f00249` • **Comics & Waterfall Commits:** `0e5c076`/`9e3804d` (`P8-13`), `f1d0ef6` (`P8-22`), `de042a5` (`P8-06`), `ca161e8` (verifiers/Demo QA) on `feat/ch1-bw-motion-comics`  
 > **Source:** Post-Phase 7 Human Playtest Feedback (`feat/ch1-bw-motion-comics`)  
 > **Parent Branch:** `feat/ch1-bw-motion-comics` (atop published Phase 7 HEAD `31146e3`)  
 > **Renderer Target:** Godot `4.7.2.stable`, `GL Compatibility` (`OpenGL 3.3`), Windows x64 Desktop & Demo  
@@ -227,6 +227,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
   1. Play the opening comic through to Panel 8 in `LIALO_Demo.exe`.
   2. Watch 3 full loops of Panel 8 to verify natural breeze/wind motion, zero snow, and zero loop seam pops.
 - **Asset Requirements:** Local procedural frame generation via Python (`process_phase6_comic_animation.py`) — **zero paid generation credits**.
+- **Status Note (2026-12-23):** Implemented in `de042a5`: regenerated 24 seamless pure-monochrome wind frames (`p8_loop_00..23.png`, `14 fps`, `fx_type: "wind"`, `snow_removed: true`, `max_chroma=0`, `avg_adj_MAE=1.687`, `seam_MAE=1.621`, `ratio=0.96`). Verified in `verify_global_opening_cinema.gd` (`121/121`, Reduced Motion locks frame `0`), RTX 4060 GPU captures, and live exported `LIALO_Demo.exe` (`ca161e8`, `STDERR_LINES=0`). Human playtest pending.
 
 ---
 
@@ -417,6 +418,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
   1. Zoom all the way out on Prehistoric Ukraine and pan north/south along the river.
   2. Confirm both ends read as natural landscape continuation or grounded waterfall/gorge.
 - **Asset Requirements:** Reuse existing rock/cliff meshes and river foam shader; optional lightweight waterfall ribbon mesh (OpenGL 3.3 safe, zero extra lights).
+- **Status Note (2026-12-23):** Implemented in `0e5c076` + `9e3804d` (excluded `PrehistoricRiverWaterfall` from `MeshBatchHelper` static batching): sculpted elevated northern highland stream (`UpperRiverStream`), parabolic animated waterfall (`WaterfallCascade` + `WaterfallSideStream`), concentric plunge foam (`WaterfallPlungeFoam`, `min_y=-0.460m`), feathered mist, real GLB boulders (`zero SphereMesh`), and SE canyon exit (`z_max=58.89m`, `delta=5.83m`). Preserved `P8-25` bridge flush (`0.030m` / `0.025m`) and `floating_count=0` (`741` checked). Verified via `verify_phase8_comics_and_waterfall.gd` (`19/19`), `verify_phase8_p0_batch1.gd` (`30/30`), RTX 4060 captures, and live exported `LIALO_Demo.exe` (`ca161e8`). Human playtest pending.
 
 ---
 
@@ -655,7 +657,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-22` — Character-Free Environmental Opening Comic Art Direction *(Batch C — Proposal Only)*
+### `P8-22` — Character-Free Environmental Opening Comic Art Direction *(Implemented, Exported Demo Verified — Pending Human Playtest)*
 - **Task ID:** `P8-22`
 - **Priority:** `Major Art Direction` (`Batch C` — requires approval of panel-by-panel proposal before replacing artwork)
 - **Problem Description:** Current opening comic panels `p2`, `p4`, and `p5` rely on close-up human faces, detailed hands, and a complex riveted clockwork machine. Across panels the inventor's face, beard, and proportions visibly drift (`p2` bearded elder in fur cloak vs `p4` clean-shaven apprentice vs `p5` bearded man holding a hammer), producing uncanny AI anatomy and inconsistent visual storytelling. By contrast, wide environmental panels like `p7_composite.png` (aerial view over parting clouds and tiny silhouettes around mammoth huts) feel cohesive and cinematic.
@@ -688,6 +690,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
   1. Launch fresh campaign intro and watch `COMIC_GLOBAL_OPENING` end-to-end.
   2. Verify story flow reads clearly with dry humor intact and zero uncanny characters/machines.
 - **Asset Requirements & Estimated Generation Cost:** 4 reworked monochrome woodcut panels (`p2`, `p3`, `p4`, `p5`). Local Blender silhouette/line-art + PIL halftone option = **`$0`**. Optional external AI image generation (e.g., Krea/Nano Banana) = requires separate cost estimate & explicit approval before spending any credits.
+- **Status Note (2026-12-23):** Implemented in `f1d0ef6` at **`$0`** (built-in `image-generator` + `tools/process_phase6_comic_animation.py`): replaced `P2–P5` with pure B&W Doré woodcut environmental engravings (zero close-up faces/hands/clockwork), removed obsolete `p5_L1_mid.png` (`.import`) & `p5_L2_fg.png`, regenerated `P4` (12 frames) & `P5` (16 frames) loops, preserved `P1/P6/P7/P8` bit-identically (SHA-256 locked in `comic_redesign_manifest.json`). Verified via `verify_global_opening_cinema.gd` (`121/121`), RTX 4060 captures, and live exported `LIALO_Demo.exe` (`ca161e8`). Human playtest pending.
 
 ---
 
@@ -963,4 +966,5 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 1. **Completed Batch 1 (`P0`, Exported Demo + GPU Verified, Pending Human Playtest):** `P8-01` `[x]`, `P8-02` `[x]`, `P8-03` `[x]`
 2. **Completed Batch A (Immediate Visible Defects — `[x]` Automated/GPU/Demo Verified, Pending Human Playtest):** `P8-23` (`4dab8ae`), `P8-24` (`1930781`), `P8-25` (`5f42848`), `P8-27` (`6e040a9`), `P8-30` (`abfbf1c`)
 3. **Completed Batch B (Environment & Character Quality — `[x]` Automated/GPU/Exported Demo Verified, Pending Human Playtest):** `P8-26` (`6a78464`), `P8-28` (`af47fb3`), `P8-29` (`c61f016`), `P8-31` (`eae2d66`), `P8-32` (`60d529f`) + `TD-09` (`d8e6f99`) & QA harness (`9f00249`). Full report: [`docs/reports/PHASE8_BATCH_B_REPORT.md`](../reports/PHASE8_BATCH_B_REPORT.md)
-4. **Batch C (Major Creative & World Redesign — Proposal/Prototype First, Not Started):** `P8-22` (panel-by-panel proposal above), `P8-33` (5× footprint prototype)
+4. **Completed Comics & Waterfall Batch (`[x]` Automated/GPU/Exported Demo Verified, Pending Human Playtest):** `P8-13` (`0e5c076`, `9e3804d`), `P8-22` (`f1d0ef6`), `P8-06` (`de042a5`) + QA/verifiers (`ca161e8`). Full report: [`docs/reports/PHASE8_COMICS_AND_WATERFALL_REPORT.md`](../reports/PHASE8_COMICS_AND_WATERFALL_REPORT.md)
+5. **Remaining Batch C (Not Started):** `P8-33` (5× Roman footprint prototype)

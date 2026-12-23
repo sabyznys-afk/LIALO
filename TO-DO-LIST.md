@@ -9,12 +9,13 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
-## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(BATCH 1, BATCH A & BATCH B DELIVERED IN DEMO `9f00249` — PENDING HUMAN PLAYTEST)*
+## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(BATCH 1, BATCH A, BATCH B & COMICS/WATERFALL DELIVERED IN DEMO `ca161e8` — PENDING HUMAN PLAYTEST)*
 
-> **Phase 8 Batch B Delivery (`9f00249`, 2026-12-23):** All 5 Batch B improvements (`P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`) + **`TD-09`** (`d8e6f99`, `dirty=false, dirty_source=false` verified!) implemented locally at **`$0`**, **14/14** automated QA Gate suites **PASS**, clean-clone reproducibility **6/6 PASS** (`2,769` imports), **NEW `LIALO_Demo.exe`** (`860,351,368` B, SHA-256 `8AE5C9B0582EB099C379EFAF29B4DBAC5262B205C5EBE937AEEB41C50D844228`, `STDERR_LINES=0`, `13/13` Batch B PCK payloads) exported & live-verified via `--qa-batch-b-only` (`save_isolation_ok=true`, `6/6` 1080p PNGs inspected). **Batch B Report:** [docs/reports/PHASE8_BATCH_B_REPORT.md](docs/reports/PHASE8_BATCH_B_REPORT.md).  
+> **Phase 8 Comics & Waterfall Delivery (`ca161e8`, 2026-12-23):** **`P8-13`** (Desna northern gorge waterfall & SE canyon exit + `MeshBatchHelper` `no_batch` fix), **`P8-22`** (character-free woodcut comic redesign `P2–P5`, `p5_L1_mid`/`p5_L2_fg` removed, `P1/P6/P7/P8` SHA-256 locked), and **`P8-06`** (24-frame monochrome `P8` wind loop, zero snow) implemented at **`$0`**, **16/16** automated QA Gate suites **PASS**, clean-clone reproducibility **7/7 PASS**, **NEW `LIALO_Demo.exe`** (`866,404,624` B, SHA-256 `B5575F873E38BF7192E03BCBB7CC91CEA827D8692EBF433BFC3A1239D4E3C07E`, `STDERR_LINES=0`) exported & live-verified via `--qa-comics-waterfall-only` (`16/16` 1080p PNGs inspected). **Report:** [docs/reports/PHASE8_COMICS_AND_WATERFALL_REPORT.md](docs/reports/PHASE8_COMICS_AND_WATERFALL_REPORT.md).  
+> **Phase 8 Batch B Delivery (`9f00249`, 2026-12-23):** All 5 Batch B improvements (`P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`) + **`TD-09`** (`d8e6f99`) implemented locally at **`$0`**. **Batch B Report:** [docs/reports/PHASE8_BATCH_B_REPORT.md](docs/reports/PHASE8_BATCH_B_REPORT.md).  
 > **Release Docs:** [Readiness Report](docs/qa/PRE_PLAYTEST_READINESS_REPORT.md) • [External Playtest Package](docs/qa/EXTERNAL_PLAYTEST_PACKAGE.md) • [Anti-Regression & Tech Debt](docs/development/ANTI_REGRESSION_AND_TECH_DEBT.md) • [QA Gate JSON](reports/pre_playtest_qa/pre_playtest_summary.json)
 
-> **Status:** **Batch 1 (`P8-01..03`), Batch A (`P8-23..25, P8-27, P8-30`), and Batch B (`P8-26, P8-28, P8-29, P8-31, P8-32`) implemented, automated/GPU verified & exported in `dist/demo/LIALO_Demo.exe` (`9f00249`).** **Human live playtest still pending.** Tasks **`P8-04..09`, `P8-11..15`, `P8-17..22`, `P8-33` remain NOT STARTED**.  
+> **Status:** **Batch 1 (`P8-01..03`), Batch A (`P8-23..25, P8-27, P8-30`), Batch B (`P8-26, P8-28, P8-29, P8-31, P8-32`), and Comics & Waterfall (`P8-13, P8-22, P8-06`) implemented, automated/GPU verified & exported in `dist/demo/LIALO_Demo.exe` (`ca161e8`).** **Human live playtest still pending.** Tasks **`P8-04..05`, `P8-07..09`, `P8-11..12`, `P8-14..15`, `P8-17..21`, `P8-33` remain NOT STARTED**.  
 > **Complete 21-Task Specification (10 mandatory fields/task):** [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md)  
 > **Status Separation:** **Completed** = Phase 5–7 + `P8-01`–`P8-03` (`[x]`, pending human playtest) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07`, `P6-16`/`P7-11` remain open • **Remaining / Not Started** = `P8-04`–`P8-21` (`[ ]`).
 
@@ -26,7 +27,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ### P1 — Major Gameplay Presentation
 - [ ] `P8-05` — Cinematic campaign-entry transition before the opening comic appears
-- [ ] `P8-06` — Replace falling snow in final opening comic frame (`p8`) with convincing monochrome breeze/wind animation
+- [x] `P8-06` — Replace falling snow in final opening comic frame (`p8`) with convincing monochrome breeze/wind animation *(`de042a5`; 24 seamless wind frames, `max_chroma=0`, `ratio=0.96`, Reduced Motion locks frame `0`; GPU & exported Demo `ca161e8` verified; pending human playtest)*
 - [ ] `P8-07` — **Flagship Feature** *(deps: `P8-04`)*: Bespoke per-card Power-Card cinematics (dynamic camera & zooms, opponent facial reactions, character animations, arena-wide effects such as stealing/receiving/freezing environment, smooth camera return, safe cancellation)
 - [ ] `P8-08` — Clearly distinct visual identities & silhouettes for Mage, Thief, and Knight card classes (3D table & `DeckBuilderPanel`)
 - [ ] `P8-09` — Articulated independent head/neck, arm & shoulder movement for opponents (replace repetitive whole-body vertical leaning on `prv_*.glb` / `rim_*.glb`)
@@ -35,7 +36,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P8-10` — Reduce Prehistoric Ukraine camera max zoom-in allowance roughly in half or less (`campaign_camera_config.gd`) *(superseded/completed by `P8-24` `[x]` pending human playtest)*
 - [ ] `P8-11` — Boost Prehistoric Ukraine terrain-surface detail visibility ~3× at normal camera distance while keeping shader improvements *(extends/supersedes `P5-14` visibility)*
 - [ ] `P8-12` — Remove out-of-place building identified during Prehistoric Ukraine playtest
-- [ ] `P8-13` — Make Prehistoric Ukraine river enter & exit naturally via waterfall or off-screen continuation
+- [x] `P8-13` — Make Prehistoric Ukraine river enter & exit naturally via waterfall or off-screen continuation *(`0e5c076`, `9e3804d`; highland stream + curved waterfall + plunge foam + SE canyon exit `z_max=58.89m`, `no_batch` fix, bridge flush `0.030m/0.025m`, `floating_count=0`; `19/19` + GPU & exported Demo `ca161e8` verified; pending human playtest)*
 - [ ] `P8-14` — Visually differentiate Prehistoric stops 2 & 3 (`PRV_02_RIVER_CROSSING`, `PRV_03_IVORY_TRIAL`) textures & props from stop 1 (`PRV_01_STEPPE_THRESHOLD`)
 - [ ] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03` — pad levitation `diff=0.000` & deep skirt fixed in `4193109`, GPU low-angle inspected; kept open pending separate human confirmation)*
 - [x] `P8-16` — Redesign Prehistoric duel arena battle table as primitive rough logs & tree trunks (preserving card layout, campfire & odor FX) *(superseded/completed by `P8-27` `[x]` pending human playtest)*
@@ -64,8 +65,8 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P8-31` (`P1`) — Prioritize & fix Roman building/landmark visual issues *(`eae2d66`; Harbor deep seawall `min_y=-0.850`, Insulae dark windows + canvas awnings, Pantheon tall dome + portico facing road `3.26`, Villa shutters + muted terracotta, Aqueduct `min_y=-0.560` clear at `(17.2, 2.8)` `min_dist=8.03m`, `$0`; GPU + exported Demo verified; pending human playtest)*
 - [x] `P8-32` (`P1`) — Sharpen distant northern Roman mountains *(`60d529f`; seamless `1024×1024` `rome_apennine_rock_{albedo,normal}.png`, zero orange mesas, broad craggy Apennine ridges `span=14.31m`, softened gorge cross-hatching, `$0`; GPU + exported Demo verified; pending human playtest)*
 
-**Batch C — Major Creative & World Redesign (Proposal/Prototype First)**
-- [ ] `P8-22` (`Major Art Direction`) — Character-free environmental opening comic direction *(panel-by-panel `p1`–`p8` proposal written; awaiting approval before replacing artwork)*
+**Batch C — Major Creative & World Redesign**
+- [x] `P8-22` (`Major Art Direction`) — Character-free environmental opening comic direction *(`f1d0ef6`; `P2–P5` redesigned as pure B&W woodcut landscapes, `p5_L1_mid`/`p5_L2_fg` removed, `P1/P6/P7/P8` SHA-256 preserved, `$0`; `121/121` + GPU & exported Demo `ca161e8` verified; pending human playtest)*
 - [ ] `P8-33` (`P1`) — Expand Roman campaign map playable footprint ~5× (`92×58` → `~206×130`, prototype & perf check before full rebuild)
 
 ---

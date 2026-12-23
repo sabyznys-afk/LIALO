@@ -1,0 +1,56 @@
+{
+  "generated_utc": "2026-12-23T19:44:32Z",
+  "repo_root": "D:\\_lialo_p8cw_clean",
+  "godot_bin": "C:\\Users\\arnos\\Downloads\\Godot_v4.7.2-stable_win64.exe\\Godot_v4.7.2-stable_win64_console.exe",
+  "all_passed": true,
+  "exports": [
+    {
+      "target": "demo",
+      "preset": "Windows Demo",
+      "exe_path": "D:\\_lialo_p8cw_clean\\dist\\demo\\LIALO_Demo.exe",
+      "size_bytes": 866404624,
+      "sha256": "B5575F873E38BF7192E03BCBB7CC91CEA827D8692EBF433BFC3A1239D4E3C07E",
+      "export_seconds": 116.05,
+      "expected_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
+      "expected_short_commit": "ca161e8",
+      "expected_branch": "feat/ch1-bw-motion-comics",
+      "pck_file_count": 4142,
+      "pck_format": 4,
+      "pck_reports_entries": 0,
+      "manifest": {
+        "game_version": "0.5.0-demo-phase8",
+        "build_target": "demo",
+        "full_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
+        "short_commit": "ca161e8",
+        "branch": "feat/ch1-bw-motion-comics",
+        "remote_branch_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
+        "dirty": false,
+        "dirty_source": false,
+        "build_timestamp_utc": "2026-12-23T19:42:16Z",
+        "renderer": "GL_COMPATIBILITY",
+        "build_config": "demo-release-phase8",
+        "engine": "Godot 4.7.2.stable"
+      },
+      "manifest_matches_head": true,
+      "missing_required_entries": [],
+      "resolved_project_uids": {
+        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
+      },
+      "unresolved_project_uids": [],
+      "smoke": {
+        "alive_full_window": true,
+        "early_exit_code": null,
+        "smoke_seconds": 10,
+        "stdout_line_count": 5,
+        "stderr_line_count": 0,
+        "stderr_lines": [],
+        "error_lines": [],
+        "banner_lines": [
+          "LIALO BUILD | ca161e8 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
+        ],
+        "banner_matches_head": true
+      },
+      "checks_passed": true
+    }
+  ]
+}

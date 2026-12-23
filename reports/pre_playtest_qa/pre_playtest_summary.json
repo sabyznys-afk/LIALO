@@ -1,12 +1,12 @@
 {
-  "generated_utc": "2026-12-23T16:39:50Z",
-  "git_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
-  "git_short_commit": "9f00249",
+  "generated_utc": "2026-12-23T19:53:59Z",
+  "git_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
+  "git_short_commit": "ca161e8",
   "git_branch": "feat/ch1-bw-motion-comics",
   "engine": "Godot 4.7.2.stable",
   "renderer": "gl_compatibility (headless dummy for CI suites)",
-  "suites_total": 14,
-  "suites_passed": 14,
+  "suites_total": 16,
+  "suites_passed": 16,
   "suites_failed": 0,
   "all_passed": true,
   "suites": [
@@ -17,7 +17,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.85,
+      "duration_sec": 16.22,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -40,7 +40,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.28,
+      "duration_sec": 26.72,
       "metrics": {
         "passed": 30,
         "failed": 0,
@@ -52,8 +52,8 @@
       "tail": [
         "  [AUDIT OK] MM VegWind_veg_fern_cluster count=39 local_min_y=-0.074",
         "  [AUDIT OK] MM VegStatic_veg_fallen_branch count=39 local_min_y=0.000",
-        "  [GROUNDING SUMMARY] checked=740 exempt=41 floating_count=0",
-        "  [PASS] Grounding audit inspected >=500 objects/instances (got 740)",
+        "  [GROUNDING SUMMARY] checked=741 exempt=40 floating_count=0",
+        "  [PASS] Grounding audit inspected >=500 objects/instances (got 741)",
         "  [PASS] Prehistoric Ukraine grounding audit achieved floating_count == 0 (got 0)",
         "=== verify_phase8_p0_batch1.gd: 30 passed, 0 failed ==="
       ]
@@ -65,7 +65,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 7.25,
+      "duration_sec": 24.21,
       "metrics": {
         "passed": 21,
         "failed": 0,
@@ -90,7 +90,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 5.23,
+      "duration_sec": 9.38,
       "metrics": {
         "passed": 24,
         "failed": 0,
@@ -109,13 +109,63 @@
       ]
     },
     {
+      "name": "verify_phase8_comics_and_waterfall",
+      "kind": "godot",
+      "spec": "tools/verify_phase8_comics_and_waterfall.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 3.38,
+      "metrics": {
+        "passed": 19,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "  [PASS] P8-13 east approach elevation flush vs deck (<= 0.55m) \u2014 h_e=0.280 deck_y=0.255",
+        "  [PASS] P8-22 manifest exists",
+        "  [PASS] P8-22 obsolete p5_L1_mid.png removed",
+        "  [PASS] P8-22 obsolete p5_L2_fg.png removed",
+        "  [PASS] P8-06 p8_loop_meta.json declares 24-frame wind loop without snow",
+        "PHASE8_COMICS_WATERFALL_VERIFY: 19 passed, 0 failed"
+      ]
+    },
+    {
+      "name": "verify_global_opening_cinema",
+      "kind": "godot",
+      "spec": "tools/verify_global_opening_cinema.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 33.37,
+      "metrics": {
+        "passed": null,
+        "failed": null,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "INFO: verifying ComicCutscenePlayer loop loading & Reduced Motion...",
+        "PASS: P8-22 ComicCutscenePlayer loaded P4 12-frame loop",
+        "PASS: P8-22 ComicCutscenePlayer loaded P5 16-frame loop",
+        "PASS: P8-06 ComicCutscenePlayer loaded P8 24-frame wind loop",
+        "PASS: P8-06 Reduced Motion locks P8 wind loop to frame 0",
+        "GLOBAL_OPENING_CINEMA_VERIFY: passed=121 failed=0"
+      ]
+    },
+    {
       "name": "verify_pre_playtest_gameplay",
       "kind": "godot",
       "spec": "tools/verify_pre_playtest_gameplay.gd",
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 8.85,
+      "duration_sec": 23.35,
       "metrics": {
         "passed": 39,
         "failed": 0,
@@ -140,7 +190,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.12,
+      "duration_sec": 8.65,
       "metrics": {
         "passed": 32,
         "failed": 0,
@@ -165,7 +215,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 2.25,
+      "duration_sec": 4.42,
       "metrics": {
         "passed": 39,
         "failed": 0,
@@ -190,7 +240,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.75,
+      "duration_sec": 7.33,
       "metrics": {
         "passed": 14,
         "failed": 0,
@@ -215,7 +265,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.12,
+      "duration_sec": 8.97,
       "metrics": {
         "passed": 18,
         "failed": 0,
@@ -240,7 +290,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 5.79,
+      "duration_sec": 25.76,
       "metrics": {
         "passed": 214,
         "failed": 0,
@@ -265,7 +315,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.84,
+      "duration_sec": 8.76,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -290,21 +340,21 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 8.19,
+      "duration_sec": 25.99,
       "metrics": {
         "passed": null,
         "failed": null,
         "objectdb_or_resource_leaks": 0,
         "rid_leaks": 0,
-        "error_lines": 0,
+        "error_lines": 2,
         "warning_lines": 1
       },
       "tail": [
-        "[SCENARIO 19 PASS] Failed resource loading | { \"crit_reason\": [\"critical_resource_failed:res://assets/maps/terrain_antika.png\"] }",
-        "[SCENARIO 20 PASS] Slow pending + cancel recovery | { \"frames_ticked\": 6, \"blocked_fallbacks_prevented\": 1, \"rolled_back\": 1 }",
-        "=== Matrix Summary: 20 / 20 scenarios passed, 0 assertion failure(s) ===",
-        "PASS: verify_loading_and_performance_matrix.gd",
-        "WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).",
+        "       [1] setup (res://scripts/world/globe_surface_diorama_3d.gd:437)",
+        "       [2] _build_3d_globe (res://scripts/ui/global_world_globe_3d.gd:374)",
+        "       [3] _ready (res://scripts/ui/global_world_globe_3d.gd:196)",
+        "       [4] _run_all (res://tools/verify_loading_and_performance_matrix.gd:106)",
+        "WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
         "   at: cleanup (core/object/object.cpp:2536)"
       ]
     },
@@ -315,7 +365,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 0.79,
+      "duration_sec": 3.45,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -339,7 +389,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 2.02,
+      "duration_sec": 45.55,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -362,33 +412,35 @@
     {
       "target": "demo",
       "preset": "Windows Demo",
-      "exe_path": "D:\\_lialo_batch_b_clean\\dist\\demo\\LIALO_Demo.exe",
-      "size_bytes": 860351368,
-      "sha256": "8AE5C9B0582EB099C379EFAF29B4DBAC5262B205C5EBE937AEEB41C50D844228",
-      "export_seconds": 61.71,
-      "expected_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
-      "expected_short_commit": "9f00249",
+      "exe_path": "D:\\_lialo_p8cw_clean\\dist\\demo\\LIALO_Demo.exe",
+      "size_bytes": 866404624,
+      "sha256": "B5575F873E38BF7192E03BCBB7CC91CEA827D8692EBF433BFC3A1239D4E3C07E",
+      "export_seconds": 116.05,
+      "expected_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
+      "expected_short_commit": "ca161e8",
       "expected_branch": "feat/ch1-bw-motion-comics",
-      "pck_file_count": 4143,
+      "pck_file_count": 4142,
       "pck_format": 4,
       "pck_reports_entries": 0,
       "manifest": {
         "game_version": "0.5.0-demo-phase8",
         "build_target": "demo",
-        "full_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
-        "short_commit": "9f00249",
+        "full_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
+        "short_commit": "ca161e8",
         "branch": "feat/ch1-bw-motion-comics",
-        "remote_branch_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
+        "remote_branch_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
         "dirty": false,
         "dirty_source": false,
-        "build_timestamp_utc": "2026-12-23T16:31:50Z",
+        "build_timestamp_utc": "2026-12-23T19:42:16Z",
         "renderer": "GL_COMPATIBILITY",
         "build_config": "demo-release-phase8",
         "engine": "Godot 4.7.2.stable"
       },
       "manifest_matches_head": true,
       "missing_required_entries": [],
-      "resolved_project_uids": {},
+      "resolved_project_uids": {
+        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
+      },
       "unresolved_project_uids": [],
       "smoke": {
         "alive_full_window": true,
@@ -399,7 +451,7 @@
         "stderr_lines": [],
         "error_lines": [],
         "banner_lines": [
-          "LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
+          "LIALO BUILD | ca161e8 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
         ],
         "banner_matches_head": true
       },

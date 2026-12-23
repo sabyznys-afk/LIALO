@@ -1,6 +1,6 @@
 # LIALO — External Playtest Package (`v0.5.0-demo-phase8`)
 
-> **Build Commit (Demo):** `9f0024983915d5131a690a719ca63cd3705e95e4` (`feat/ch1-bw-motion-comics` — includes **Phase 8 Batch B**)  
+> **Build Commit (Demo):** `ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1` (`feat/ch1-bw-motion-comics` — includes **Phase 8 Batch B + Comics & Waterfall `P8-13`/`P8-22`/`P8-06`**)  
 > **Engine & Renderer:** Godot `4.7.2.stable` • `GL Compatibility` (`OpenGL 3.3`)  
 > **Platform:** Windows x64  
 > **Build Provenance:** Built from a clean isolated checkout (`dirty=false`, `dirty_source=false`, `TD-09` fixed; `reports_entries=0`, `STDERR_LINES=0`).
@@ -13,7 +13,7 @@
 
 | Target | Local File Path | Size (Bytes) | Size (MB) | SHA-256 |
 |---|---|---:|---:|---|
-| **Windows Demo (External Testers — Batch B `9f00249`)** | `dist/demo/LIALO_Demo.exe` | `860,351,368` | `820.50 MB` | `8AE5C9B0582EB099C379EFAF29B4DBAC5262B205C5EBE937AEEB41C50D844228` |
+| **Windows Demo (External Testers — Comics & Waterfall `ca161e8`)** | `dist/demo/LIALO_Demo.exe` | `866,404,624` | `826.27 MB` | `B5575F873E38BF7192E03BCBB7CC91CEA827D8692EBF433BFC3A1239D4E3C07E` |
 | **Windows Desktop (Internal Reference — pre-Batch B `f193d98`)** | `build/windows/v0.5.0/LIALO.exe` | `855,264,904` | `815.64 MB` | `36BB776CF35CC6C3AE0A160F2673DED08B66491EFDBE0400148F679FEA1DD585` |
 
 Verify checksum in PowerShell before launching:
@@ -23,7 +23,7 @@ Get-FileHash -Algorithm SHA256 .\LIALO_Demo.exe
 
 On launch, the game banner printed to stdout MUST match:
 ```
-LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY
+LIALO BUILD | ca161e8 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY
 ```
 
 ---
@@ -52,7 +52,7 @@ LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY
 ## 3. Available Demo Features
 
 - **World Globe & Direct Era Access (No Prior Unlock Required):** Fresh Demo profiles can immediately enter all three implemented campaign eras without completing previous eras or mutating save progression:
-  - **Prehistoric Ukraine (`pravek_ua`)** — 5 encounters, tightened strategic zoom-in (`0.34–0.52`), graded flush bridge-to-road junction, distinct grounded `ShamanDomeLodge` + diversified `PRV_02`/`PRV_04` vignettes (`P8-26`), primitive rough-logs & tree-trunks duel table, cached cold/warm loading.
+  - **Prehistoric Ukraine (`pravek_ua`)** — 5 encounters, tightened strategic zoom-in (`0.34–0.52`), graded flush bridge-to-road junction, northern gorge **waterfall + foaming plunge pool + SE canyon river exit (`P8-13`)**, distinct grounded `ShamanDomeLodge` + diversified `PRV_02`/`PRV_04` vignettes (`P8-26`), primitive rough-logs & tree-trunks duel table, cached cold/warm loading.
   - **Ancient Egypt (`antika`)** — 10 encounters, sculpted asymmetric wind-carved desert dunes with flat Western Pyramid plinth (`P8-28`), redesigned matte woodcut sculpted Pharaoh opponent bust (`opp_antika.glb`, `P8-29`), Sandstone Temple Sanctum arena.
   - **Imperial Rome (`rim`)** — 10 encounters, continuous mitered basalt *Via Appia* roads, fixed Harbor/Insulae/Pantheon/Villa/Aqueduct landmarks with muted Tuscan terracotta (`P8-31`), sharp `1024×1024` Apennine northern limestone ridges (`P8-32`), Imperial Praetorium Atrium arena.
 - **Core Card Combat (*Prší* Roguelike):** Legal card play, draw pile, `7` draw penalty stacking, `Ace` skip/freeze, `Queen/Ober` wild suit change, multi-card combo slams, Power Cards, Shields, Florins, and reactive living opponents with physical card draw/play choreography.
@@ -66,7 +66,8 @@ LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY
 - **Hardware coverage:** Verified on **RTX 4060 (OpenGL 3.3.0 NVIDIA 610.88)** only. Integrated Intel/AMD GPUs, older laptops, and non-English OS setups are **untested**.
 - **Unsigned binary:** SmartScreen warning may appear on clean Windows machines (`TD-03`).
 - **Pre-existing test teardown leaks:** Headless suites record teardown leaks (`verify_campaign_overhaul: 175`, `verify_pre_playtest_gameplay: 11`); please note any slowdowns or memory growth during extended 30+ minute sessions (`TD-01`).
-- **Deferred Phase 8 Batch C features (not in this build):** Flagship per-card Power-Card cinematics (`P8-04`/`P8-07`), character-free opening comic rework (`P8-22`), 5× Roman map expansion (`P8-33`), and Siberia/Agartha/Moon destinations (`P8-19..21`).
+- **Opening Comic (`COMIC_GLOBAL_OPENING`):** Redesigned character-free pure B&W Doré woodcut plates for **`P2–P5` (`P8-22`)**, preserved `P1/P6/P7/P8`, legacy close-up character layers removed, and **`P8` snowfall replaced with a seamless 24-frame monochrome breeze/wind loop (`P8-06`)**.
+- **Deferred Phase 8 features (not in this build):** Flagship per-card Power-Card cinematics (`P8-04`/`P8-07`), 5× Roman map expansion (`P8-33`), and Siberia/Agartha/Moon destinations (`P8-19..21`).
 - **Desktop reference binary:** `build/windows/v0.5.0/LIALO.exe` remains at `f193d98` (only `dist/demo/LIALO_Demo.exe` was rebuilt for Phase 8 Batch B). `TD-09` export manifest whitespace bug is **fixed** (`d8e6f99`).
 
 ---
@@ -75,11 +76,11 @@ LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY
 
 Please check `[ ]` PASS / FAIL / ISSUE for each area:
 
-1. **Startup & Audio Layout:** Launches cleanly, prints `LIALO BUILD | 9f00249`, audio plays across Music/SFX/Ambience/UI without clipping or distortion (Master limiter active).
-2. **Lobby & Navigation:** Main menu buttons responsive, card animations smooth, opening comic plays and can be skipped cleanly.
+1. **Startup & Audio Layout:** Launches cleanly, prints `LIALO BUILD | ca161e8`, audio plays across Music/SFX/Ambience/UI without clipping or distortion (Master limiter active).
+2. **Lobby & Opening Comic (`P8-22`, `P8-06`):** Main menu buttons responsive, card animations smooth; opening comic `P2–P5` show character-free woodcut environments (zero close-up faces/hands/clockwork boxes), `P1/P6/P7/P8` preserved, and `P8` plays smooth monochrome breeze/wind with **zero falling snow**.
 3. **World Globe & Demo Unlocks:** Fresh profile can select **Prehistoric Ukraine**, **Ancient Egypt**, and **Imperial Rome** directly from the Globe without playing in order.
 4. **Loading & Transitions:** Enter/exit each era repeatedly (Globe ↔ Region ↔ Duel ↔ Region ↔ Globe). Confirm **no** rotating/shifting loading spinner, black frames, stuck overlays, or camera snaps.
-5. **Prehistoric Ukraine Map:** Confirm zoomed-in camera stays controlled (not overly close), bridge meets both roads flush with no gap/cliff burial, the distinct Shaman Dome Lodge sits grounded in the settlement cluster (`P8-26`), and zero obvious floating props/locations.
+5. **Prehistoric Ukraine Map (`P8-13`, `P8-26`):** Confirm zoomed-in camera stays controlled (not overly close), Desna river enters via northern gorge waterfall & foaming plunge pool and bends smoothly off-screen to the southeast (`P8-13`), bridge meets both roads flush with no gap/cliff burial, the distinct Shaman Dome Lodge sits grounded in the settlement cluster (`P8-26`), and zero obvious floating props/locations.
 6. **Ancient Egypt & Imperial Rome Maps:** Confirm Egypt displays sweeping wind-carved dunes with a flat Western Pyramid plinth (`P8-28`). Confirm Rome shows continuous basalt roads, seawall-grounded Bosporus Harbor, dark recessed Insulae windows & sloped canvas awnings, Pantheon portico facing the road, muted terracotta Villa/Thermae, Aqueduct clear of the road (`P8-31`), and sharp grey Apennine mountains with zero orange mesas (`P8-32`).
 7. **Duel Arenas & Tables:** Confirm Prehistoric Ukraine shows the rough-logs & tree-trunks table (no ornate brass rim), Egypt shows the sandstone sanctum with the sculpted matte Pharaoh bust (`P8-29`), and Rome shows Imperial atrium.
 8. **Core Duel Gameplay:** Play a full duel — select cards, play combos, draw from deck, trigger `7` penalty, `Ace` freeze, `Ober` suit change, and at least one Power Card. Confirm victory and defeat screens return cleanly to the campaign.
@@ -96,7 +97,7 @@ Please include the following when reporting any bug:
 
 ```markdown
 ### Bug Report
-- **Build Commit / SHA-256:** 9f00249 / 8AE5C9B0...
+- **Build Commit / SHA-256:** ca161e8 / B5575F87...
 - **OS & GPU:** Windows __ / GPU Model __ / Driver Version __
 - **Resolution & Quality Preset:** e.g. 1920x1080 / High / Reduced Motion: Off
 - **Checklist Area (1–12):**
