@@ -68,16 +68,21 @@ void fragment() {
 	w_wet /= w_sum;
 
 	float mic_k = mix(0.28, 0.76, closeup_w);
+	float rock_mic_k = mix(0.48, 0.84, closeup_w);
 	vec3 alb_grs = tri_detail(tex_grass, v_world_pos, n_abs, mic_k) * vec3(0.62, 0.69, 0.40);
 	vec3 alb_trv = tri_detail(tex_travertine, v_world_pos, n_abs, mic_k) * vec3(0.76, 0.70, 0.58);
-	vec3 alb_rok = tri_detail(tex_rock, v_world_pos, n_abs, mic_k) * vec3(0.84, 0.81, 0.76);
+	vec3 p_rok_rot = vec3(v_world_pos.x * 0.8192 - v_world_pos.z * 0.5736, v_world_pos.y, v_world_pos.x * 0.5736 + v_world_pos.z * 0.8192);
+	vec3 rok_mac = mix(tri_sample(tex_rock, v_world_pos, n_abs, 0.065), tri_sample(tex_rock, p_rok_rot, n_abs, 0.052), 0.38);
+	vec3 rok_mic = tri_sample(tex_rock, v_world_pos, n_abs, 0.26);
+	vec3 alb_rok = mix(rok_mac, rok_mac * 0.46 + rok_mic * 0.54, rock_mic_k) * vec3(0.86, 0.85, 0.82);
 	vec3 alb_wet = tri_detail(tex_wet, v_world_pos, n_abs, mic_k) * vec3(0.64, 0.56, 0.44);
 
 	// Fixed-scale macro + micro normal blend (eliminates UV swimming when camera moves/zooms)
 	float nrm_mic_w = mix(0.24, 0.62, closeup_w);
+	float rok_nrm_w = mix(0.42, 0.74, closeup_w);
 	vec3 nrm_grs = mix(tri_sample(norm_grass, v_world_pos, n_abs, macro_scale), tri_sample(norm_grass, v_world_pos, n_abs, micro_scale), nrm_mic_w);
 	vec3 nrm_trv = mix(tri_sample(norm_travertine, v_world_pos, n_abs, macro_scale), tri_sample(norm_travertine, v_world_pos, n_abs, micro_scale), nrm_mic_w);
-	vec3 nrm_rok = mix(tri_sample(norm_rock, v_world_pos, n_abs, macro_scale), tri_sample(norm_rock, v_world_pos, n_abs, micro_scale), nrm_mic_w);
+	vec3 nrm_rok = mix(tri_sample(norm_rock, v_world_pos, n_abs, 0.065), tri_sample(norm_rock, v_world_pos, n_abs, 0.26), rok_nrm_w);
 	vec3 nrm_wet = mix(tri_sample(norm_wet, v_world_pos, n_abs, macro_scale), tri_sample(norm_wet, v_world_pos, n_abs, micro_scale), nrm_mic_w);
 
 	vec3 col = alb_grs * w_grs + alb_trv * w_trv + alb_rok * w_rok + alb_wet * w_wet;
@@ -91,22 +96,23 @@ void fragment() {
 	float meadow_wave = sin(v_world_pos.x * 1.9 + v_world_pos.z * 1.3 + sin(v_world_pos.z * 0.5) * 1.2);
 	col *= (1.0 + meadow_wave * w_grs * 0.035 * (0.35 + 0.65 * closeup_w));
 
-	// Organic warped limestone strata & crevice AO on Apennine/volcanic peaks (no horizontal stripes!)
-	float warp = sin(v_world_pos.x * 0.17 + cos(v_world_pos.z * 0.15) * 2.1) * 2.4 + cos(v_world_pos.x * 0.09 - v_world_pos.z * 0.13) * 1.8;
-	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 2.9 + warp);
-	float fine_strata = 0.5 + 0.5 * sin(v_world_pos.y * 6.8 - warp * 0.7 + v_world_pos.x * 0.32);
-	col *= mix(1.0, 0.78 + 0.24 * strata + 0.10 * fine_strata, w_rok * 0.72);
+	// Angled fractured limestone strata & crevice AO on Apennine/volcanic peaks
+	float warp = sin(v_world_pos.x * 0.14 + cos(v_world_pos.z * 0.13) * 2.3) * 2.6 + cos(v_world_pos.x * 0.08 - v_world_pos.z * 0.11) * 2.0;
+	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 2.6 + v_world_pos.x * 0.22 + warp);
+	float fine_strata = 0.5 + 0.5 * sin(v_world_pos.y * 6.4 - warp * 0.7 + v_world_pos.z * 0.28);
+	float gully_ao = 1.0 - smoothstep(0.08, 0.45, max(n_w.y, 0.0)) * 0.14;
+	col *= mix(1.0, (0.72 + 0.28 * strata + 0.12 * fine_strata) * gully_ao, w_rok * 0.80);
 
-	// Scree transition darkening & pale sunlit limestone crest highlights on high peaks
-	float crest_light = smoothstep(4.2, 10.5, v_world_pos.y) * (0.65 + 0.35 * max(n_w.y, 0.0));
-	col = mix(col, col * vec3(1.14, 1.12, 1.08), crest_light * w_rok * 0.65);
-	float scree_ao = smoothstep(0.16, 0.42, slope) * (1.0 - smoothstep(0.48, 0.78, slope)) * 0.12;
+	// Crisp cool dolomite crest highlights harmonizing foreground Apennines with distant perimeter peaks
+	float crest_light = smoothstep(3.8, 10.2, v_world_pos.y) * (0.60 + 0.40 * max(n_w.y, 0.0));
+	col = mix(col, mix(col * vec3(1.16, 1.15, 1.12), vec3(0.68, 0.67, 0.65), 0.22), crest_light * w_rok * 0.72);
+	float scree_ao = smoothstep(0.16, 0.42, slope) * (1.0 - smoothstep(0.48, 0.78, slope)) * 0.14;
 	col *= (1.0 - scree_ao);
 
 	// Restrained Woodcut Renaissance cross-hatching on steep cliffs (#120D08)
 	float hatch_a = abs(sin((v_world_pos.x + v_world_pos.z) * 3.4 + v_world_pos.y * 4.1));
 	float hatch_b = abs(sin((v_world_pos.x - v_world_pos.z) * 3.4 - v_world_pos.y * 4.1));
-	float cliff_ink = smoothstep(0.88, 0.99, max(hatch_a, hatch_b)) * smoothstep(0.42, 0.78, slope) * woodcut_ink * 0.78;
+	float cliff_ink = smoothstep(0.90, 0.99, max(hatch_a, hatch_b)) * smoothstep(0.46, 0.82, slope) * woodcut_ink * 0.40;
 	col = mix(col, vec3(0.085, 0.060, 0.042), cliff_ink);
 
 	// Moist darkening along Tiber riverbanks & Tyrrhenian coast
@@ -121,7 +127,8 @@ void fragment() {
 
 	ALBEDO = col;
 	NORMAL_MAP = clamp(nrm, vec3(0.0), vec3(1.0));
-	NORMAL_MAP_DEPTH = normal_depth * mix(0.65, 1.10, closeup_w);
+	float rock_depth = mix(normal_depth * mix(0.75, 1.15, closeup_w), 1.40 * mix(0.85, 1.20, closeup_w), w_rok);
+	NORMAL_MAP_DEPTH = rock_depth;
 	float base_rgh = mix(0.90, 0.80, w_rok);
 	ROUGHNESS = mix(base_rgh, 0.34, clamp(w_wet * 0.6 + bank_damp * 0.6, 0.0, 1.0));
 	METALLIC = 0.0;

@@ -109,7 +109,7 @@ static func _ridged_fbm(x: float, z: float) -> float:
 	var v := 0.0
 	var amp := 0.58
 	var freq := 1.0
-	for _o in range(3):
+	for _o in range(4):
 		var r := 1.0 - absf(_vnoise(x * freq, z * freq) * 2.0 - 1.0)
 		v += amp * (r * r)
 		var nx := x * 0.77 - z * 0.64
@@ -118,6 +118,22 @@ static func _ridged_fbm(x: float, z: float) -> float:
 		z = nz + 9.4
 		freq *= 2.11
 		amp *= 0.46
+	return v
+
+
+static func _ridged_fbm_sharp(x: float, z: float) -> float:
+	var v := 0.0
+	var amp := 0.60
+	var freq := 1.0
+	for _o in range(4):
+		var r := 1.0 - absf(_vnoise(x * freq, z * freq) * 2.0 - 1.0)
+		v += amp * pow(maxf(0.0, r), 2.35)
+		var nx := x * 0.81 - z * 0.59
+		var nz := x * 0.59 + z * 0.81
+		x = nx + 7.3
+		z = nz - 11.2
+		freq *= 2.17
+		amp *= 0.45
 	return v
 
 
@@ -139,9 +155,9 @@ static func _raw_height(x: float, z: float) -> float:
 	var hills := _fbm(wx * 0.055 + 4.2, wz * 0.055 - 1.8) * 2.45 + _ridged_fbm(wx * 0.085, wz * 0.085) * 0.85
 	h += (hills - 0.55) * (0.38 + 0.72 * tuscan_w)
 
-	# 3. Northern Apennine Jagged Ridge (non-uniform silhouettes & eroded valleys)
+	# 3. Northern Apennine Jagged Ridge (sharp sculpted alpine crests & gullies, zero flat mesas)
 	var north_ridge := smoothstep(-9.0, -34.0, z)
-	var north_peaks := _ridged_fbm(wx * 0.058 + 7.4, wz * 0.062 - 5.1) * 7.8 + (_fbm(x * 0.09, z * 0.09) - 0.35) * 2.2
+	var north_peaks := _ridged_fbm_sharp(wx * 0.062 + 7.4, wz * 0.068 - 5.1) * 10.6 + _ridged_fbm(wx * 0.115 - 3.2, wz * 0.115 + 4.7) * 2.4 + (_fbm(x * 0.09, z * 0.09) - 0.35) * 1.4
 	h += north_ridge * (1.8 + north_peaks)
 
 	# 4. Elevated Seven Hills & Capitoline / Palatine Plateau (East around x=[22..40], z=[-8..10])
@@ -1146,76 +1162,91 @@ static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3
 	}
 
 
-static func _add_faceted_rock_block(st: SurfaceTool, center: Vector3, half_ext: Vector3, yaw: float, tilt: float, top_taper: float, col: Color) -> void:
-	# 7-sided tapered rock prism with natural strata facets (matches Egypt Horizon Gold Standard)
-	var sides := 7
+static func _add_faceted_rock_block(st: SurfaceTool, center: Vector3, half_ext: Vector3, yaw: float, tilt: float, top_taper: float, col: Color, seed_off: float = 0.0) -> void:
+	# 9-sided sharp crested Apennine limestone ridge peak with continuous world-projected UVs (zero vertical seams!)
+	var sides := 9
 	var b_rot := Basis().rotated(Vector3.UP, yaw).rotated(Vector3.RIGHT, tilt)
 	var bot_pts: Array[Vector3] = []
+	var mid_pts: Array[Vector3] = []
 	var top_pts: Array[Vector3] = []
 	for k in range(sides):
 		var a := float(k) * TAU / float(sides)
-		var jitter := 0.84 + 0.30 * absf(sin(float(k) * 2.37 + yaw * 1.9))
-		var rx := cos(a) * half_ext.x * jitter
+		var jitter := 0.78 + 0.38 * absf(sin(float(k) * 2.37 + yaw * 1.9 + seed_off))
+		var ridge_spur := 1.0 + 0.22 * cos(float(k) * 3.0 + seed_off * 1.7)
+		var rx := cos(a) * half_ext.x * jitter * ridge_spur
 		var rz := sin(a) * half_ext.z * jitter
 		bot_pts.append(center + b_rot * Vector3(rx, -half_ext.y, rz))
-		top_pts.append(center + b_rot * Vector3(rx * top_taper, half_ext.y, rz * top_taper))
-	var top_c := center + b_rot * Vector3(0.0, half_ext.y * 1.06, 0.0)
+		var mid_t := lerpf(1.0, top_taper, 0.44)
+		var mid_j := 0.88 + 0.20 * sin(float(k) * 3.1 + seed_off)
+		mid_pts.append(center + b_rot * Vector3(rx * mid_t * mid_j, half_ext.y * 0.04, rz * mid_t))
+		top_pts.append(center + b_rot * Vector3(rx * top_taper, half_ext.y * (0.76 + 0.16 * absf(sin(float(k) * 1.7 + seed_off))), rz * top_taper))
+	var top_c := center + b_rot * Vector3(half_ext.x * 0.14 * sin(seed_off), half_ext.y * 0.96, half_ext.z * 0.08 * cos(seed_off))
+	var uv_sc := 0.075
+	var emit_tri := func(p0: Vector3, p1: Vector3, p2: Vector3, c0: Color, c1: Color, c2: Color) -> void:
+		var fn := (p1 - p0).cross(p2 - p0).normalized()
+		var ax := absf(fn.x); var ay := absf(fn.y); var az := absf(fn.z)
+		var proj := func(p: Vector3) -> Vector2:
+			if ax >= ay and ax >= az:
+				return Vector2(p.z, p.y) * uv_sc
+			elif az >= ax and az >= ay:
+				return Vector2(p.x, p.y) * uv_sc
+			return Vector2(p.x, p.z) * uv_sc
+		st.set_color(c0); st.set_uv(proj.call(p0)); st.add_vertex(p0)
+		st.set_color(c1); st.set_uv(proj.call(p1)); st.add_vertex(p1)
+		st.set_color(c2); st.set_uv(proj.call(p2)); st.add_vertex(p2)
+	var c_base := col * 0.78
+	var c_mid := col * 0.96
+	var c_upper := col * 1.08
+	var c_crest := col.lerp(Color(0.84, 0.83, 0.80), 0.34)
 	for k in range(sides):
 		var k1 := (k + 1) % sides
-		var b0 := bot_pts[k]; var b1 := bot_pts[k1]
-		var t0 := top_pts[k]; var t1 := top_pts[k1]
-		st.set_color(col * 0.86); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
-		st.set_color(col * 0.86); st.set_uv(Vector2(float(k + 1) / sides, 0.0)); st.add_vertex(b1)
-		st.set_color(col * 1.04); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
-		st.set_color(col * 0.86); st.set_uv(Vector2(float(k) / sides, 0.0)); st.add_vertex(b0)
-		st.set_color(col * 1.04); st.set_uv(Vector2(float(k + 1) / sides, 1.0)); st.add_vertex(t1)
-		st.set_color(col * 1.04); st.set_uv(Vector2(float(k) / sides, 1.0)); st.add_vertex(t0)
-		st.set_color(col * 1.12); st.set_uv(Vector2(0.5 + cos(float(k)) * 0.4, 0.5 + sin(float(k)) * 0.4)); st.add_vertex(t0)
-		st.set_color(col * 1.12); st.set_uv(Vector2(0.5 + cos(float(k1)) * 0.4, 0.5 + sin(float(k1)) * 0.4)); st.add_vertex(t1)
-		st.set_color(col * 1.18); st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(top_c)
+		emit_tri.call(bot_pts[k], bot_pts[k1], mid_pts[k1], c_base, c_base, c_mid)
+		emit_tri.call(bot_pts[k], mid_pts[k1], mid_pts[k], c_base, c_mid, c_mid)
+		emit_tri.call(mid_pts[k], mid_pts[k1], top_pts[k1], c_mid, c_mid, c_upper)
+		emit_tri.call(mid_pts[k], top_pts[k1], top_pts[k], c_mid, c_upper, c_upper)
+		emit_tri.call(top_pts[k], top_pts[k1], top_c, c_upper, c_upper, c_crest)
 
 
 static func _build_distant_roman_mountains(era_root: Node3D, pts: Array[Vector3], rng: RandomNumberGenerator) -> void:
-	## Monumental 2-row layered 360-degree Apennine / volcanic perimeter mountain massif.
-	## Encloses N/S/E/W borders around TERRAIN_W (192) x TERRAIN_D (132) using MultiMeshInstance3D
-	## (zero extra lights — OpenGL 3.3 safe) with rooted skirts so zero mountains float and zero
-	## flat board edge, cut-off river end, or empty void is visible even at min zoom (0.34).
+	## Monumental 2-row layered 360-degree Apennine limestone perimeter mountain range.
+	## Uses crisp 1024px seamless Apennine limestone strata (NO Egyptian orange mesas!)
+	## and sharp pyramidal alpine ridge silhouettes with deep rooted skirts.
 	var build_massif := func(kind: int) -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var olive_foothill := Color(0.28, 0.35, 0.21)
-		var warm_limestone := Color(0.62, 0.55, 0.45)
-		var volcanic_crest := Color(0.30, 0.27, 0.25)
-		var coastal_stone := Color(0.68, 0.61, 0.50)
+		var olive_foothill := Color(0.32, 0.37, 0.25)
+		var apennine_limestone := Color(0.62, 0.61, 0.58)
+		var slate_crest := Color(0.42, 0.43, 0.44)
+		var coastal_stone := Color(0.66, 0.64, 0.59)
 		if kind == 0:
-			# Apennine layered mountain massif: cypress-olive lower foothills, warm limestone mid, dark volcanic crest
-			_add_faceted_rock_block(st, Vector3(0.0, 0.6, 0.0), Vector3(11.8, 4.2, 7.6), 0.12, 0.01, 0.72, olive_foothill)
-			_add_faceted_rock_block(st, Vector3(-5.8, 2.6, 1.0), Vector3(7.4, 5.2, 5.8), 0.78, -0.04, 0.44, warm_limestone)
-			_add_faceted_rock_block(st, Vector3(6.0, 2.4, -0.8), Vector3(7.6, 5.0, 5.8), -0.42, 0.05, 0.46, warm_limestone * 0.94)
-			_add_faceted_rock_block(st, Vector3(0.4, 5.2, -0.4), Vector3(6.2, 5.4, 4.8), 0.34, 0.02, 0.30, volcanic_crest)
+			# Broad Apennine crested limestone massif: olive foothills + craggy shoulders + sculpted ridge crest
+			_add_faceted_rock_block(st, Vector3(0.0, 0.2, 0.0), Vector3(14.5, 4.4, 8.6), 0.12, 0.01, 0.36, olive_foothill, 1.1)
+			_add_faceted_rock_block(st, Vector3(-6.4, 2.0, 0.8), Vector3(9.4, 5.2, 6.4), 0.68, -0.04, 0.28, apennine_limestone, 2.7)
+			_add_faceted_rock_block(st, Vector3(6.6, 1.8, -0.9), Vector3(9.2, 4.8, 6.4), -0.42, 0.05, 0.30, apennine_limestone * 0.94, 4.3)
+			_add_faceted_rock_block(st, Vector3(0.4, 3.8, -0.3), Vector3(8.2, 5.8, 5.8), 0.28, 0.02, 0.22, slate_crest.lerp(apennine_limestone, 0.48), 6.1)
 		elif kind == 1:
-			# Coastal Mediterranean limestone headland / stepped travertine sea-cliff
-			_add_faceted_rock_block(st, Vector3(0.0, 0.4, 0.0), Vector3(12.2, 3.8, 7.2), 0.22, 0.0, 0.80, olive_foothill * 1.08)
-			_add_faceted_rock_block(st, Vector3(-0.6, 3.0, -0.3), Vector3(9.4, 4.4, 5.8), 0.52, 0.02, 0.68, coastal_stone)
-			_add_faceted_rock_block(st, Vector3(1.6, 5.4, 0.2), Vector3(6.0, 2.6, 4.2), -0.28, 0.0, 0.64, warm_limestone * 1.06)
+			# Broad Tyrrhenian limestone coastal headland / layered sea-cliff ridge (no flat mesa, no sharp spike!)
+			_add_faceted_rock_block(st, Vector3(0.0, 0.0, 0.0), Vector3(14.8, 4.2, 8.2), 0.22, 0.0, 0.42, olive_foothill * 1.05, 3.2)
+			_add_faceted_rock_block(st, Vector3(-1.6, 2.2, -0.4), Vector3(11.0, 4.8, 6.6), 0.52, 0.02, 0.32, coastal_stone, 5.4)
+			_add_faceted_rock_block(st, Vector3(3.0, 3.6, 0.2), Vector3(7.6, 4.0, 5.2), -0.28, 0.0, 0.26, apennine_limestone * 1.04, 7.8)
 		else:
-			# Dark volcanic Apennine / Vesuvian twin-peak ridge
-			_add_faceted_rock_block(st, Vector3(0.0, 0.8, 0.0), Vector3(11.4, 4.4, 7.4), -0.18, 0.02, 0.66, warm_limestone * 0.80)
-			_add_faceted_rock_block(st, Vector3(-3.8, 4.2, 0.6), Vector3(6.6, 6.2, 5.2), 0.62, -0.03, 0.32, volcanic_crest)
-			_add_faceted_rock_block(st, Vector3(4.6, 3.8, -0.6), Vector3(6.2, 5.4, 4.8), -0.55, 0.04, 0.36, volcanic_crest * 1.12)
+			# Broad Apennine / dolomite twin-shoulder ridge spine
+			_add_faceted_rock_block(st, Vector3(0.0, 0.4, 0.0), Vector3(14.2, 4.6, 8.4), -0.18, 0.02, 0.36, apennine_limestone * 0.84, 2.1)
+			_add_faceted_rock_block(st, Vector3(-4.6, 3.2, 0.5), Vector3(8.8, 6.0, 6.0), 0.62, -0.03, 0.22, slate_crest.lerp(apennine_limestone, 0.38), 4.9)
+			_add_faceted_rock_block(st, Vector3(5.0, 2.8, -0.7), Vector3(8.2, 5.2, 5.6), -0.55, 0.04, 0.26, slate_crest.lerp(apennine_limestone, 0.52), 8.3)
 		st.generate_normals()
 		var m := st.commit()
 		if m != null and m.get_surface_count() > 0:
 			var rmat := StandardMaterial3D.new()
 			rmat.vertex_color_use_as_albedo = true
-			rmat.albedo_texture = Toon.tex(STAGE1_TEX_DIR + "egypt_bedrock_strata_albedo.png")
+			rmat.albedo_texture = Toon.tex("res://assets/textures/terrain/rome_apennine_rock_albedo.png")
 			rmat.normal_enabled = true
-			rmat.normal_texture = Toon.tex(STAGE1_TEX_DIR + "egypt_bedrock_strata_normal.png")
-			rmat.normal_scale = 0.42
-			rmat.roughness = 0.94
-			rmat.metallic_specular = 0.05
+			rmat.normal_texture = Toon.tex("res://assets/textures/terrain/rome_apennine_rock_normal.png")
+			rmat.normal_scale = 1.05
+			rmat.roughness = 0.92
+			rmat.metallic_specular = 0.06
 			rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			rmat.uv1_scale = Vector3(2.2, 2.2, 2.2)
+			rmat.uv1_scale = Vector3.ONE
 			m.surface_set_material(0, rmat)
 		return m
 
@@ -1295,11 +1326,11 @@ static func _build_distant_roman_mountains(era_root: Node3D, pts: Array[Vector3]
 		var y_mul := 0.72 if is_west_bay else 1.0
 		var sc := Vector3(
 			rng.randf_range(1.75, 2.35) if is_outer else rng.randf_range(1.30, 1.80),
-			(rng.randf_range(1.85, 2.55) if is_outer else rng.randf_range(1.35, 1.85)) * y_mul,
+			(rng.randf_range(1.50, 2.10) if is_outer else rng.randf_range(1.20, 1.65)) * y_mul,
 			rng.randf_range(1.65, 2.25) if is_outer else rng.randf_range(1.25, 1.75)
 		)
-		# Rooted skirt (hy - 3.5) guarantees zero floating mountain bases even over sea/river beds
-		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 3.5, mz))
+		# Rooted skirt (hy - 4.5) guarantees zero floating mountain bases even over sea/river beds
+		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 4.5, mz))
 		var k := int(ws["kind"])
 		if k == 0:
 			apennine_xfs.append(xf)
