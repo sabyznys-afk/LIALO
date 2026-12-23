@@ -2174,6 +2174,29 @@ func _build_pravek_biome(pts: Array[Vector3]) -> void:
 	for wm in _last_biome_metrics.get("wind_mats", []):
 		if wm is ShaderMaterial:
 			_wind_mats.append(wm as ShaderMaterial)
+	# P8-26: Place one distinct grounded prehistoric shaman dome lodge flanking PRV_01
+	# to break up repetitive hut silhouettes without adding clutter.
+	if not pts.is_empty():
+		var prv_reg := preload("res://scripts/world/campaign_asset_registry.gd")
+		var cp := "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb"
+		var cn := prv_reg.load_glb_root(cp)
+		if cn != null:
+			var cpos := Vector2(pts[0].x - 3.8, pts[0].z - 3.4)
+			var csc := 1.24
+			var caabb: AABB = prv_reg.get_glb_local_aabb(cp)
+			var hx := maxf(0.25, caabb.size.x * 0.5 * csc)
+			var hz := maxf(0.25, caabb.size.z * 0.5 * csc)
+			var min_gy := _sample_terrain_h("pravek_ua", cpos.x, cpos.y)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					min_gy = minf(min_gy, _sample_terrain_h("pravek_ua", cpos.x + float(sx) * hx, cpos.y + float(sz) * hz))
+			cn.name = "UniqueBldg_Curated_ShamanDomeLodge"
+			cn.position = Vector3(cpos.x, min_gy - caabb.position.y * csc - 0.10, cpos.y)
+			cn.rotation.y = 0.48
+			cn.scale = Vector3.ONE * csc
+			cn.set_meta("grounding_category", "unique_bldg")
+			cn.set_meta("grounding_local_aabb", caabb)
+			_static_env.add_child(cn)
 
 
 func _build_pravek_encounters_and_wildlife(pts: Array[Vector3], encounters: Array) -> void:

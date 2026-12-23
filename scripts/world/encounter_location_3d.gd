@@ -427,6 +427,10 @@ func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
 	elif enc_type == "TACTICAL_TRIAL":
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb"
+	elif _city_id == "PRV_02_RIVER_CROSSING":
+		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_pelts_workshop_awning.glb"
+	elif _city_id == "PRV_04_FOREST_EDGE":
+		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_watch_mound_cairn.glb"
 
 	var ground_records: Array[Dictionary] = []
 	var place_grounded := func(glb_path: String, local_xz: Vector2, rot_y: float, sc: float, sink: float) -> void:
