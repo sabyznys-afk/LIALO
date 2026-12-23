@@ -27,5 +27,7 @@
     "p8_loop_21.png",
     "p8_loop_22.png",
     "p8_loop_23.png"
-  ]
+  ],
+  "fx_type": "wind",
+  "snow_removed": true
 }
