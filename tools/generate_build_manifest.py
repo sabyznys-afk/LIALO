@@ -36,7 +36,7 @@ def _git(repo_root: str, *args: str) -> str:
             stderr=subprocess.DEVNULL,
             text=True,
         )
-        return out.strip()
+        return out.rstrip("\r\n")
     except Exception:
         return "unknown"
 
@@ -78,10 +78,10 @@ def main() -> int:
     out_path = os.path.abspath(args.output)
     defaults = TARGET_DEFAULTS[args.target]
 
-    full_commit = _git(repo_root, "rev-parse", "HEAD")
-    short_commit = _git(repo_root, "rev-parse", "--short", "HEAD")
-    branch = _git(repo_root, "rev-parse", "--abbrev-ref", "HEAD")
-    remote_commit = _git(repo_root, "rev-parse", f"origin/{branch}") if branch != "unknown" else "unknown"
+    full_commit = _git(repo_root, "rev-parse", "HEAD").strip()
+    short_commit = _git(repo_root, "rev-parse", "--short", "HEAD").strip()
+    branch = _git(repo_root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    remote_commit = _git(repo_root, "rev-parse", f"origin/{branch}").strip() if branch != "unknown" else "unknown"
 
     porcelain_raw = _git(repo_root, "status", "--porcelain", "--untracked-files=no")
     if porcelain_raw == "unknown":
