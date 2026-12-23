@@ -27,6 +27,15 @@ static func get_cli_arg_value(flag_prefix: String) -> String:
 	return ""
 
 
+static func has_cli_flag(flag: String) -> bool:
+	var all_args := OS.get_cmdline_args()
+	all_args.append_array(OS.get_cmdline_user_args())
+	for a in all_args:
+		if String(a) == flag:
+			return true
+	return false
+
+
 static func maybe_attach(root: Node) -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
@@ -134,6 +143,11 @@ func _run_all() -> void:
 	var opts_mut: Dictionary = _root.get("game_options")
 	opts_mut["alpha_welcome_seen_v02"] = true
 	await _wait_sec(0.8)
+
+	if has_cli_flag("--qa-batch-b-only"):
+		await _run_batch_b_only(before_cleared, before_visited)
+		return
+
 	_results["screenshots"].append(await _save_shot("lobby_branding.png"))
 
 	# 2. Official 4 suit cards showcase (loaded directly from exported PCK)
@@ -313,6 +327,103 @@ func _run_all() -> void:
 		await _audit_and_capture_battle("rim", 9, "rome_caesar.png", false)
 
 	# 9. Verify Save Isolation under Dev Unlock
+	var after_prof: Dictionary = _root.get("run_profile")
+	var after_cleared := JSON.stringify(after_prof.get("era_cleared", {}))
+	var after_visited := JSON.stringify(after_prof.get("visited_eras", []))
+	_results["save_isolation_ok"] = (before_cleared == after_cleared) and (before_visited == after_visited)
+	_results["era_cleared_before"] = before_cleared
+	_results["era_cleared_after"] = after_cleared
+	_results["visited_before"] = before_visited
+	_results["visited_after"] = after_visited
+	_results["status"] = "PASS"
+	_write_results()
+	await _wait_sec(0.3)
+	get_tree().quit(0)
+
+
+func _run_batch_b_only(before_cleared: String, before_visited: String) -> void:
+	print("[QA_DRIVER] Running --qa-batch-b-only visual capture...")
+	_results["mode"] = "batch_b_only"
+	_root.call("_enter_campaign_world_map")
+	var t_wait := 0.0
+	while t_wait < 12.0:
+		var gl = _get_globe()
+		if is_instance_valid(gl) and gl.visible:
+			break
+		await _wait_sec(0.4)
+		t_wait += 0.4
+	await _wait_sec(1.4)
+
+	var globe := _get_globe()
+	var pins_enabled := {}
+	if is_instance_valid(globe):
+		for eid in ["pravek_ua", "antika", "rim"]:
+			var b := globe.find_child("AtlasEraPin_%s" % eid, true, false) as Button
+			pins_enabled[eid] = is_instance_valid(b) and not b.disabled
+	_results["globe_pins_enabled"] = pins_enabled
+	_results["screenshots"].append(await _save_shot("demo_globe.png"))
+
+	# 1. Prehistoric Ukraine (P8-26 settlement variation)
+	if is_instance_valid(globe):
+		var p_btn := globe.find_child("AtlasEraPin_pravek_ua", true, false) as Button
+		if is_instance_valid(p_btn):
+			p_btn.pressed.emit()
+		else:
+			_root.call("_open_region_map", "pravek_ua")
+	else:
+		_root.call("_open_region_map", "pravek_ua")
+	await _wait_sec(2.5)
+	var rmap := _root.get("regional_map_25d") as Control
+	var dio := _get_diorama(rmap)
+	if is_instance_valid(dio):
+		dio.call("set_camera_zoom", 0.46, true)
+		dio.call("set_camera_pan", Vector2(-32.0, 2.0), true)
+		await _wait_sec(0.7)
+	_results["screenshots"].append(await _save_shot("demo_pravek_map.png"))
+
+	# 2. Ancient Egypt map (P8-28 dunes) & duel (P8-29 opponent bust)
+	_root.call("_switch_to", 2)
+	await _wait_sec(1.2)
+	globe = _get_globe()
+	if is_instance_valid(globe):
+		var e_btn := globe.find_child("AtlasEraPin_antika", true, false) as Button
+		if is_instance_valid(e_btn):
+			e_btn.pressed.emit()
+		else:
+			_root.call("_open_region_map", "antika")
+	else:
+		_root.call("_open_region_map", "antika")
+	await _wait_sec(2.5)
+	_results["screenshots"].append(await _save_shot("demo_egypt_map.png"))
+	await _audit_and_capture_battle("antika", 0, "demo_egypt_duel.png", false)
+
+	# 3. Imperial Rome map (P8-32 north mountains) & buildings (P8-31)
+	_root.call("_switch_to", 2)
+	await _wait_sec(1.2)
+	globe = _get_globe()
+	if is_instance_valid(globe):
+		var r_btn := globe.find_child("AtlasEraPin_rim", true, false) as Button
+		if is_instance_valid(r_btn):
+			r_btn.pressed.emit()
+		else:
+			_root.call("_open_region_map", "rim")
+	else:
+		_root.call("_open_region_map", "rim")
+	await _wait_sec(2.5)
+	rmap = _root.get("regional_map_25d") as Control
+	dio = _get_diorama(rmap)
+	if is_instance_valid(dio):
+		dio.call("set_camera_zoom", 0.44, true)
+		dio.call("set_camera_pan", Vector2(0.0, -5.0), true)
+		await _wait_sec(0.7)
+	_results["screenshots"].append(await _save_shot("demo_rome_map.png"))
+	if is_instance_valid(dio):
+		dio.call("set_camera_zoom", 0.56, true)
+		dio.call("set_camera_pan", Vector2(-20.0, -1.0), true)
+		await _wait_sec(0.7)
+	_results["screenshots"].append(await _save_shot("demo_rome_buildings.png"))
+
+	# Save-state isolation check
 	var after_prof: Dictionary = _root.get("run_profile")
 	var after_cleared := JSON.stringify(after_prof.get("era_cleared", {}))
 	var after_visited := JSON.stringify(after_prof.get("visited_eras", []))

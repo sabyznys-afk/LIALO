@@ -26,6 +26,7 @@ SUITES = [
     ("verify_ci_headless", "godot", "tools/verify_ci_headless.gd"),
     ("verify_phase8_p0_batch1", "godot", "tools/verify_phase8_p0_batch1.gd"),
     ("verify_phase8_batch_a", "godot", "tools/verify_phase8_batch_a.gd"),
+    ("verify_phase8_batch_b", "godot", "tools/verify_phase8_batch_b.gd"),
     ("verify_pre_playtest_gameplay", "godot", "tools/verify_pre_playtest_gameplay.gd"),
     ("verify_phase7_living_opponents", "godot", "tools/verify_phase7_living_opponents.gd"),
     ("verify_phase6_stage_b", "godot", "tools/verify_phase6_stage_b.gd"),
