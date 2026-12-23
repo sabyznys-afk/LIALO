@@ -1,0 +1,436 @@
+{
+  "generated_utc": "2026-12-23T11:59:30Z",
+  "git_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+  "git_short_commit": "f193d98",
+  "git_branch": "feat/ch1-bw-motion-comics",
+  "engine": "Godot 4.7.2.stable",
+  "renderer": "gl_compatibility (headless dummy for CI suites)",
+  "suites_total": 13,
+  "suites_passed": 13,
+  "suites_failed": 0,
+  "all_passed": true,
+  "suites": [
+    {
+      "name": "verify_ci_headless",
+      "kind": "godot",
+      "spec": "tools/verify_ci_headless.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 15.6,
+      "metrics": {
+        "passed": null,
+        "failed": null,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+        "=== VERIFY CI HEADLESS SMOKE (<5s) ===",
+        "  OK: All 18 core scripts compiled",
+        "=== VERIFY CI HEADLESS: ALL PASSED ==="
+      ]
+    },
+    {
+      "name": "verify_phase8_p0_batch1",
+      "kind": "godot",
+      "spec": "tools/verify_phase8_p0_batch1.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 22.53,
+      "metrics": {
+        "passed": 30,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "  [AUDIT OK] MM VegWind_veg_fern_cluster count=39 local_min_y=-0.074",
+        "  [AUDIT OK] MM VegStatic_veg_fallen_branch count=39 local_min_y=0.000",
+        "  [GROUNDING SUMMARY] checked=739 exempt=41 floating_count=0",
+        "  [PASS] Grounding audit inspected >=500 objects/instances (got 739)",
+        "  [PASS] Prehistoric Ukraine grounding audit achieved floating_count == 0 (got 0)",
+        "=== verify_phase8_p0_batch1.gd: 30 passed, 0 failed ==="
+      ]
+    },
+    {
+      "name": "verify_phase8_batch_a",
+      "kind": "godot",
+      "spec": "tools/verify_phase8_batch_a.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 6.98,
+      "metrics": {
+        "passed": 21,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb",
+        "  [PASS] P8-27 pravek_ua shows PrehistoricLogTable",
+        "  [PASS] P8-27 pravek_ua hides BattleTableGLB & felt",
+        "  [PASS] P8-27 antika restores BattleTableGLB & hides logs",
+        "  [PASS] P8-27 rim restores BattleTableGLB & hides logs",
+        "=== RESULT: 21 PASS, 0 FAIL ==="
+      ]
+    },
+    {
+      "name": "verify_pre_playtest_gameplay",
+      "kind": "godot",
+      "spec": "tools/verify_pre_playtest_gameplay.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 17.44,
+      "metrics": {
+        "passed": 39,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 11,
+        "rid_leaks": 12,
+        "error_lines": 13,
+        "warning_lines": 10
+      },
+      "tail": [
+        "WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.",
+        "   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)",
+        "WARNING: 221 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "   at: cleanup (core/object/object.cpp:2536)",
+        "ERROR: 11 resources still in use at exit (run with --verbose for details).",
+        "   at: clear (core/io/resource.cpp:822)"
+      ]
+    },
+    {
+      "name": "verify_phase7_living_opponents",
+      "kind": "godot",
+      "spec": "tools/verify_phase7_living_opponents.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 5.14,
+      "metrics": {
+        "passed": 32,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 1
+      },
+      "tail": [
+        "  [PASS] Arena rim has >= 2 animated sway nodes (got 2)",
+        "  [PASS] Arena rim sway node rotates smoothly in step_arena()",
+        "  [PASS] BattleTable3D victory overlay transitions opponent presenter to DEFEAT",
+        "=== verify_phase7_living_opponents.gd: 32 passed, 0 failed ===",
+        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "   at: cleanup (core/object/object.cpp:2536)"
+      ]
+    },
+    {
+      "name": "verify_phase6_stage_b",
+      "kind": "godot",
+      "spec": "tools/verify_phase6_stage_b.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 8.18,
+      "metrics": {
+        "passed": 39,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "  [PASS] Comic P5 full-frame loop loaded",
+        "  [PASS] Comic P8 snowy full-frame loop loaded",
+        "  [PASS] Comic P8 loop has >=12 frames (got 24)",
+        "  [PASS] Comic P8 loop frames remain pure neutral B&W",
+        "  [PASS] Comic full-frame loops cleared cleanly on stop_scene()",
+        "=== verify_phase6_stage_b.gd: 39 passed, 0 failed ==="
+      ]
+    },
+    {
+      "name": "verify_phase6_stage_c",
+      "kind": "godot",
+      "spec": "tools/verify_phase6_stage_c.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 4.39,
+      "metrics": {
+        "passed": 14,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "  [PASS] Imperial Rome mountain relief span >= 7.0 (got 19.00)",
+        "  [PASS] TyrrhenianBayWater exists",
+        "  [PASS] TyrrhenianBayWater has high-res coastal mesh (verts=32256)",
+        "  [PASS] Rome clouds use soft sunlit ShaderMaterial (count=22)",
+        "  [PASS] Rome clouds have continuous wind_vel drift (count=22)",
+        "=== verify_phase6_stage_c.gd: 14 passed, 0 failed ==="
+      ]
+    },
+    {
+      "name": "verify_phase6_stage_d",
+      "kind": "godot",
+      "spec": "tools/verify_phase6_stage_d.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 5.69,
+      "metrics": {
+        "passed": 18,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "  [PASS] Table theme switched to rim (got rim)",
+        "  [PASS] table_felt_mat era_style == 3.0 for rim (got 3.0)",
+        "[LIALO OPP_AUDIT] enc=STR_01_PARIS era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb",
+        "  [PASS] Table theme switched to tavern (got tavern)",
+        "  [PASS] table_felt_mat era_style == 0.0 for stredovek (got 0.0)",
+        "=== verify_phase6_stage_d.gd: 18 passed, 0 failed ==="
+      ]
+    },
+    {
+      "name": "verify_campaign_overhaul",
+      "kind": "godot",
+      "spec": "tools/verify_campaign_overhaul.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 16.87,
+      "metrics": {
+        "passed": 214,
+        "failed": 0,
+        "objectdb_or_resource_leaks": 175,
+        "rid_leaks": 31,
+        "error_lines": 6,
+        "warning_lines": 73
+      },
+      "tail": [
+        "WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.",
+        "   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)",
+        "WARNING: 275 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "   at: cleanup (core/object/object.cpp:2536)",
+        "ERROR: 175 resources still in use at exit (run with --verbose for details).",
+        "   at: clear (core/io/resource.cpp:822)"
+      ]
+    },
+    {
+      "name": "verify_egypt_rome_campaigns",
+      "kind": "godot",
+      "spec": "tools/verify_egypt_rome_campaigns.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 5.96,
+      "metrics": {
+        "passed": null,
+        "failed": null,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 1
+      },
+      "tail": [
+        "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+        "=== Verifying era: antika ===",
+        "=== Verifying era: rim ===",
+        "RESULT verify_egypt_rome_campaigns: passed=231 failed=0 egypt_fp=13 rome_fp=13 egypt={ \"span\": 8.83, \"arch\": 13, \"foliage\": { \"palms\": 175, \"reeds\": 406, \"bushes\": 126, \"acacia\": 0, \"boulders\": 261 } } rome={ \"span\": 9.06, \"arch\": 9, \"foliage\": { \"cypress\": 150, \"olives\": 66, \"pines\": 35, \"laurels\": 40, \"grass\": 209, \"crags\": 34, \"reeds\": 13 } }",
+        "WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "   at: cleanup (core/object/object.cpp:2536)"
+      ]
+    },
+    {
+      "name": "verify_loading_and_performance_matrix",
+      "kind": "godot",
+      "spec": "tools/verify_loading_and_performance_matrix.gd",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 21.24,
+      "metrics": {
+        "passed": null,
+        "failed": null,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 1,
+        "error_lines": 2,
+        "warning_lines": 1
+      },
+      "tail": [
+        "       [1] poll_threaded_loads (res://scripts/world/world_resource_manager.gd:790)",
+        "       [2] get_batch_status (res://scripts/world/world_resource_manager.gd:461)",
+        "       [3] _drain_batch (res://tools/verify_loading_and_performance_matrix.gd:72)",
+        "       [4] _run_all (res://tools/verify_loading_and_performance_matrix.gd:206)",
+        "WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "   at: cleanup (core/object/object.cpp:2536)"
+      ]
+    },
+    {
+      "name": "verify_i18n_all_10",
+      "kind": "python",
+      "spec": "tools/verify_i18n.py --require-all-10",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 2.35,
+      "metrics": {
+        "passed": null,
+        "failed": null,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "[verify_i18n] Locales: ['cs', 'de', 'en', 'es', 'fr', 'ja', 'ko', 'pt_BR', 'ru', 'zh_CN'] | EN keys: 3849",
+        "  ui: cs:1766, de:1766, en:1766, es:1766, fr:1766, ja:1766, ko:1766, pt_BR:1766, ru:1766, zh_CN:1766",
+        "  catalog: cs:1210, de:1210, en:1210, es:1210, fr:1210, ja:1210, ko:1210, pt_BR:1210, ru:1210, zh_CN:1210",
+        "  story: cs:873, de:873, en:873, es:873, fr:873, ja:873, ko:873, pt_BR:873, ru:873, zh_CN:873",
+        "[verify_i18n] ALL CHECKS PASSED (0 errors, 100% key/placeholder parity, 100% glyph coverage)."
+      ]
+    },
+    {
+      "name": "verify_toolchain_secret_scan",
+      "kind": "python",
+      "spec": "tools/ai_toolchain/verification/verify_toolchain.py --secret-scan",
+      "ok": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_sec": 26.83,
+      "metrics": {
+        "passed": null,
+        "failed": null,
+        "objectdb_or_resource_leaks": 0,
+        "rid_leaks": 0,
+        "error_lines": 0,
+        "warning_lines": 0
+      },
+      "tail": [
+        "[PASS] doc:docs/development/AI_TOOLCHAIN_REQUIRED.md: present",
+        "[PASS] doc:tools/ai_toolchain/manifest.yaml: present",
+        "[PASS] doc:tools/ai_toolchain/setup/.env.example: present",
+        "[PASS] doc:tools/ai_toolchain/setup/setup_windows.ps1: present",
+        "[PASS] optional:graphify: installed",
+        "[PASS] secret-scan: 0 leaked credentials found across git-tracked text files."
+      ]
+    }
+  ],
+  "exports": [
+    {
+      "target": "demo",
+      "preset": "Windows Demo",
+      "exe_path": "D:\\downpour-godot\\dist\\demo\\LIALO_Demo.exe",
+      "size_bytes": 855264952,
+      "sha256": "B9C94A47427124541B236B339D367E526A6B19C849A60BF32FF0F6BA40C268EA",
+      "export_seconds": 59.89,
+      "expected_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+      "expected_short_commit": "f193d98",
+      "expected_branch": "feat/ch1-bw-motion-comics",
+      "pck_file_count": 4137,
+      "pck_format": 4,
+      "pck_reports_entries": 0,
+      "manifest": {
+        "game_version": "0.5.0-demo-phase8",
+        "build_target": "demo",
+        "full_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "short_commit": "f193d98",
+        "branch": "feat/ch1-bw-motion-comics",
+        "remote_branch_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "dirty": false,
+        "dirty_source": false,
+        "build_timestamp_utc": "2026-12-23T11:47:50Z",
+        "renderer": "GL_COMPATIBILITY",
+        "build_config": "demo-release-phase8",
+        "engine": "Godot 4.7.2.stable"
+      },
+      "manifest_matches_head": true,
+      "missing_required_entries": [],
+      "resolved_project_uids": {
+        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
+      },
+      "unresolved_project_uids": [],
+      "smoke": {
+        "alive_full_window": true,
+        "early_exit_code": null,
+        "smoke_seconds": 10,
+        "stdout_line_count": 5,
+        "stderr_line_count": 0,
+        "stderr_lines": [],
+        "error_lines": [],
+        "banner_lines": [
+          "LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
+        ],
+        "banner_matches_head": true
+      },
+      "checks_passed": true,
+      "clean_clone_source_path": "D:\\_lialo_clean_clone_verify\\dist\\demo\\LIALO_Demo.exe"
+    },
+    {
+      "target": "desktop",
+      "preset": "Windows Desktop",
+      "exe_path": "D:\\downpour-godot\\build\\windows\\v0.5.0\\LIALO.exe",
+      "size_bytes": 855264904,
+      "sha256": "36BB776CF35CC6C3AE0A160F2673DED08B66491EFDBE0400148F679FEA1DD585",
+      "export_seconds": 119.29,
+      "expected_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+      "expected_short_commit": "f193d98",
+      "expected_branch": "feat/ch1-bw-motion-comics",
+      "pck_file_count": 4137,
+      "pck_format": 4,
+      "pck_reports_entries": 0,
+      "manifest": {
+        "game_version": "0.5.0-phase8",
+        "build_target": "desktop",
+        "full_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "short_commit": "f193d98",
+        "branch": "feat/ch1-bw-motion-comics",
+        "remote_branch_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "dirty": true,
+        "dirty_source": true,
+        "build_timestamp_utc": "2026-12-23T11:49:19Z",
+        "renderer": "GL_COMPATIBILITY",
+        "build_config": "desktop-release-phase8",
+        "engine": "Godot 4.7.2.stable"
+      },
+      "manifest_matches_head": true,
+      "missing_required_entries": [],
+      "resolved_project_uids": {
+        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
+      },
+      "unresolved_project_uids": [],
+      "smoke": {
+        "alive_full_window": true,
+        "early_exit_code": null,
+        "smoke_seconds": 10,
+        "stdout_line_count": 5,
+        "stderr_line_count": 0,
+        "stderr_lines": [],
+        "error_lines": [],
+        "banner_lines": [
+          "LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DIRTY"
+        ],
+        "banner_matches_head": true
+      },
+      "checks_passed": true,
+      "clean_clone_source_path": "D:\\_lialo_clean_clone_verify\\build\\windows\\v0.5.0\\LIALO.exe"
+    }
+  ]
+}

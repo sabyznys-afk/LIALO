@@ -9,7 +9,10 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
-## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(BATCH 1 P0 DONE — PENDING HUMAN PLAYTEST)*
+## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(PRE-PLAYTEST STABILIZED — CONDITIONALLY READY)*
+
+> **Pre-Playtest Stabilization (`f193d98`, 2026-12-23):** Clean-clone reproducibility **VERIFIED** (`2,769` imports, `9/9` GLB textures auto-recreated, `5/5` clean-clone suites PASS), stale build manifest & Demo `uid://chbn04tbyrjgf` (`res://default_bus_layout.tres`) **FIXED** (`STDERR_LINES=0`), Desktop PCK bloat (~216 MB) **REMOVED** (`reports_entries=0`), **13/13** automated QA Gate suites **PASS**, and verified clean-clone `LIALO_Demo.exe` (`B9C94A47...`) exported. Verdict: **`CONDITIONALLY READY`** (human external playtest & non-NVIDIA GPUs pending).  
+> **Release Docs:** [Readiness Report](docs/qa/PRE_PLAYTEST_READINESS_REPORT.md) • [External Playtest Package](docs/qa/EXTERNAL_PLAYTEST_PACKAGE.md) • [Anti-Regression & Tech Debt](docs/development/ANTI_REGRESSION_AND_TECH_DEBT.md) • [QA Gate JSON](reports/pre_playtest_qa/pre_playtest_summary.json)
 
 > **Status:** **Implementation Batch 1 (P0: `P8-01`, `P8-02`, `P8-03`) implemented & verified** (`867030e`, `0ade11a`, `4193109` on `feat/ch1-bw-motion-comics`, `10/10` automated suites PASS, `floating_count=0`, `9` OpenGL 3.3 RTX 4060 screenshots visually inspected, fresh Demo & Desktop EXEs exported & 10s smoke-tested with `STDERR_LINES=0`). **Human live playtest still pending.** Tasks **`P8-04`–`P8-21` remain NOT STARTED**.  
 > **Complete 21-Task Specification (10 mandatory fields/task):** [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md)  

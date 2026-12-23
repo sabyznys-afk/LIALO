@@ -1,0 +1,105 @@
+{
+  "generated_utc": "2026-12-23T11:55:20Z",
+  "build_origin": "clean_clone_verify (f193d98f8f0e9aa0999bd1c058df0031d9148671)",
+  "all_passed": true,
+  "exports": [
+    {
+      "target": "demo",
+      "preset": "Windows Demo",
+      "exe_path": "D:\\downpour-godot\\dist\\demo\\LIALO_Demo.exe",
+      "size_bytes": 855264952,
+      "sha256": "B9C94A47427124541B236B339D367E526A6B19C849A60BF32FF0F6BA40C268EA",
+      "export_seconds": 59.89,
+      "expected_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+      "expected_short_commit": "f193d98",
+      "expected_branch": "feat/ch1-bw-motion-comics",
+      "pck_file_count": 4137,
+      "pck_format": 4,
+      "pck_reports_entries": 0,
+      "manifest": {
+        "game_version": "0.5.0-demo-phase8",
+        "build_target": "demo",
+        "full_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "short_commit": "f193d98",
+        "branch": "feat/ch1-bw-motion-comics",
+        "remote_branch_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "dirty": false,
+        "dirty_source": false,
+        "build_timestamp_utc": "2026-12-23T11:47:50Z",
+        "renderer": "GL_COMPATIBILITY",
+        "build_config": "demo-release-phase8",
+        "engine": "Godot 4.7.2.stable"
+      },
+      "manifest_matches_head": true,
+      "missing_required_entries": [],
+      "resolved_project_uids": {
+        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
+      },
+      "unresolved_project_uids": [],
+      "smoke": {
+        "alive_full_window": true,
+        "early_exit_code": null,
+        "smoke_seconds": 10,
+        "stdout_line_count": 5,
+        "stderr_line_count": 0,
+        "stderr_lines": [],
+        "error_lines": [],
+        "banner_lines": [
+          "LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
+        ],
+        "banner_matches_head": true
+      },
+      "checks_passed": true,
+      "clean_clone_source_path": "D:\\_lialo_clean_clone_verify\\dist\\demo\\LIALO_Demo.exe"
+    },
+    {
+      "target": "desktop",
+      "preset": "Windows Desktop",
+      "exe_path": "D:\\downpour-godot\\build\\windows\\v0.5.0\\LIALO.exe",
+      "size_bytes": 855264904,
+      "sha256": "36BB776CF35CC6C3AE0A160F2673DED08B66491EFDBE0400148F679FEA1DD585",
+      "export_seconds": 119.29,
+      "expected_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+      "expected_short_commit": "f193d98",
+      "expected_branch": "feat/ch1-bw-motion-comics",
+      "pck_file_count": 4137,
+      "pck_format": 4,
+      "pck_reports_entries": 0,
+      "manifest": {
+        "game_version": "0.5.0-phase8",
+        "build_target": "desktop",
+        "full_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "short_commit": "f193d98",
+        "branch": "feat/ch1-bw-motion-comics",
+        "remote_branch_commit": "f193d98f8f0e9aa0999bd1c058df0031d9148671",
+        "dirty": true,
+        "dirty_source": true,
+        "build_timestamp_utc": "2026-12-23T11:49:19Z",
+        "renderer": "GL_COMPATIBILITY",
+        "build_config": "desktop-release-phase8",
+        "engine": "Godot 4.7.2.stable"
+      },
+      "manifest_matches_head": true,
+      "missing_required_entries": [],
+      "resolved_project_uids": {
+        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
+      },
+      "unresolved_project_uids": [],
+      "smoke": {
+        "alive_full_window": true,
+        "early_exit_code": null,
+        "smoke_seconds": 10,
+        "stdout_line_count": 5,
+        "stderr_line_count": 0,
+        "stderr_lines": [],
+        "error_lines": [],
+        "banner_lines": [
+          "LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DIRTY"
+        ],
+        "banner_matches_head": true
+      },
+      "checks_passed": true,
+      "clean_clone_source_path": "D:\\_lialo_clean_clone_verify\\build\\windows\\v0.5.0\\LIALO.exe"
+    }
+  ]
+}
