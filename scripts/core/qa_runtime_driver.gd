@@ -147,6 +147,9 @@ func _run_all() -> void:
 	if has_cli_flag("--qa-batch-b-only"):
 		await _run_batch_b_only(before_cleared, before_visited)
 		return
+	if has_cli_flag("--qa-comics-waterfall-only"):
+		await _run_comics_waterfall_only(before_cleared, before_visited)
+		return
 
 	_results["screenshots"].append(await _save_shot("lobby_branding.png"))
 
@@ -424,6 +427,149 @@ func _run_batch_b_only(before_cleared: String, before_visited: String) -> void:
 	_results["screenshots"].append(await _save_shot("demo_rome_buildings.png"))
 
 	# Save-state isolation check
+	var after_prof: Dictionary = _root.get("run_profile")
+	var after_cleared := JSON.stringify(after_prof.get("era_cleared", {}))
+	var after_visited := JSON.stringify(after_prof.get("visited_eras", []))
+	_results["save_isolation_ok"] = (before_cleared == after_cleared) and (before_visited == after_visited)
+	_results["era_cleared_before"] = before_cleared
+	_results["era_cleared_after"] = after_cleared
+	_results["visited_before"] = before_visited
+	_results["visited_after"] = after_visited
+	_results["status"] = "PASS"
+	_write_results()
+	await _wait_sec(0.3)
+	get_tree().quit(0)
+
+
+func _run_comics_waterfall_only(before_cleared: String, before_visited: String) -> void:
+	print("[QA_DRIVER] Running --qa-comics-waterfall-only visual capture...")
+	_results["mode"] = "comics_waterfall_only"
+	_sfx_during_comic.clear()
+	_root.call("start_campaign_entry_flow")
+	await _wait_sec(0.9)
+	var cp = _root.get("comic_player")
+	if is_instance_valid(cp):
+		var on_sfx := func(sk: String): _sfx_during_comic.append(sk)
+		cp.sfx_requested.connect(on_sfx)
+		var loops_d: Dictionary = cp.get("_cinema_fullframe_loops")
+		_results["comic_loops_loaded"] = {
+			"p4_frames": (loops_d[3].get("frames", []) as Array).size() if loops_d.has(3) else 0,
+			"p5_frames": (loops_d[4].get("frames", []) as Array).size() if loops_d.has(4) else 0,
+			"p8_frames": (loops_d[7].get("frames", []) as Array).size() if loops_d.has(7) else 0,
+		}
+		var p8_meta_p := "res://assets/story/comics/COMIC_GLOBAL_OPENING/anim_layers/p8_loop_meta.json"
+		if FileAccess.file_exists(p8_meta_p):
+			var mf := FileAccess.open(p8_meta_p, FileAccess.READ)
+			var mp: Variant = JSON.parse_string(mf.get_as_text())
+			mf.close()
+			if mp is Dictionary:
+				_results["comic_p8_fx_type"] = str((mp as Dictionary).get("fx_type", ""))
+				_results["comic_p8_frames"] = ((mp as Dictionary).get("frames", []) as Array).size()
+				_results["comic_p8_snow_removed"] = bool((mp as Dictionary).get("snow_removed", false))
+		_results["legacy_p5_L1_exists"] = FileAccess.file_exists("res://assets/story/comics/COMIC_GLOBAL_OPENING/p5_L1_mid.png")
+		_results["legacy_p5_L2_exists"] = FileAccess.file_exists("res://assets/story/comics/COMIC_GLOBAL_OPENING/p5_L2_fg.png")
+
+		var panel_imgs: Array[Image] = []
+		for pi in range(8):
+			await _wait_sec(0.55)
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			if img != null and not img.is_empty():
+				var fname := "demo_comic_p%d.png" % (pi + 1)
+				img.save_png(_out_dir.path_join(fname))
+				_results["screenshots"].append(_out_dir.path_join(fname))
+				panel_imgs.append(img.duplicate())
+				print("[QA_DRIVER] CAPTURED %s" % fname)
+			if pi == 7:
+				var ld_opt: Variant = cp.get("_cinema_fullframe_loops")
+				if ld_opt is Dictionary and (ld_opt as Dictionary).has(7):
+					var l7: Dictionary = (ld_opt as Dictionary)[7]
+					var lnode := l7.get("node", null) as TextureRect
+					var lframes: Array = l7.get("frames", [])
+					if is_instance_valid(lnode) and lframes.size() >= 13:
+						lnode.texture = lframes[0]
+						await _wait_frames(5)
+						_results["screenshots"].append(await _save_shot("demo_comic_p8_f00.png"))
+						lnode.texture = lframes[12]
+						await _wait_frames(5)
+						_results["screenshots"].append(await _save_shot("demo_comic_p8_f12.png"))
+			if pi < 7:
+				cp.set("_advance_cooldown", 0.0)
+				cp.call("advance_or_finish")
+
+		if panel_imgs.size() == 8:
+			var tw := 480
+			var th := 270
+			var sheet := Image.create(tw * 4, th * 2, false, Image.FORMAT_RGBA8)
+			for i in range(8):
+				var im := panel_imgs[i].duplicate()
+				im.convert(Image.FORMAT_RGBA8)
+				im.resize(tw, th, Image.INTERPOLATE_LANCZOS)
+				sheet.blit_rect(im, Rect2i(0, 0, tw, th), Vector2i((i % 4) * tw, (i / 4) * th))
+			var sp_out := _out_dir.path_join("demo_comic_contact_sheet.png")
+			sheet.save_png(sp_out)
+			_results["screenshots"].append(sp_out)
+			print("[QA_DRIVER] CAPTURED demo_comic_contact_sheet.png")
+
+		cp.set("_advance_cooldown", 0.0)
+		cp.call("advance_or_finish")
+		await _wait_sec(0.8)
+		if cp.sfx_requested.is_connected(on_sfx):
+			cp.sfx_requested.disconnect(on_sfx)
+	_results["comic_stray_sfx_count"] = _sfx_during_comic.size()
+	_results["comic_stray_sfx"] = _sfx_during_comic.duplicate()
+
+	# Wait for Globe then enter Prehistoric Ukraine directly
+	var t_wait := 0.0
+	while t_wait < 12.0:
+		var gl = _get_globe()
+		if is_instance_valid(gl) and gl.visible:
+			break
+		await _wait_sec(0.4)
+		t_wait += 0.4
+	await _wait_sec(1.0)
+	var globe := _get_globe()
+	if is_instance_valid(globe):
+		var p_btn := globe.find_child("AtlasEraPin_pravek_ua", true, false) as Button
+		if is_instance_valid(p_btn):
+			p_btn.pressed.emit()
+		else:
+			_root.call("_open_region_map", "pravek_ua")
+	else:
+		_root.call("_open_region_map", "pravek_ua")
+	await _wait_sec(3.0)
+
+	var rmap := _root.get("regional_map_25d") as Control
+	var dio := _get_diorama(rmap)
+	if is_instance_valid(dio):
+		dio.call("set_camera_zoom", 0.42, true)
+		dio.call("set_camera_pan", Vector2(-21.5, -15.0), true)
+		await _wait_sec(0.7)
+		_results["screenshots"].append(await _save_shot("demo_river_wf_overview.png"))
+
+		dio.call("set_camera_zoom", 0.52, true)
+		dio.call("set_camera_pan", Vector2(-22.5, -18.5), true)
+		await _wait_sec(0.7)
+		_results["screenshots"].append(await _save_shot("demo_river_wf_closeup.png"))
+
+		dio.call("set_camera_zoom", 0.34, true)
+		dio.call("set_camera_pan", Vector2(-18.0, 26.0), true)
+		await _wait_sec(0.7)
+		_results["screenshots"].append(await _save_shot("demo_river_south_exit.png"))
+
+		dio.call("set_camera_zoom", 0.34, true)
+		dio.call("set_camera_pan", Vector2(-21.0, 2.0), true)
+		await _wait_sec(0.7)
+		_results["screenshots"].append(await _save_shot("demo_river_full_minzoom.png"))
+
+		dio.call("set_camera_zoom", 0.52, true)
+		dio.call("set_camera_pan", Vector2(-21.2, 2.6), true)
+		await _wait_sec(0.7)
+		_results["screenshots"].append(await _save_shot("demo_river_bridge_banks.png"))
+
+		_results["wf_node_exists"] = is_instance_valid(dio.find_child("PrehistoricRiverWaterfall", true, false))
+		_results["south_bluffs_exist"] = is_instance_valid(dio.find_child("PrehistoricSouthernExitBluffs", true, false))
+
 	var after_prof: Dictionary = _root.get("run_profile")
 	var after_cleared := JSON.stringify(after_prof.get("era_cleared", {}))
 	var after_visited := JSON.stringify(after_prof.get("visited_eras", []))

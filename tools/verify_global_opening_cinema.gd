@@ -3,8 +3,24 @@ extends SceneTree
 
 const ComicPlayer := preload("res://scripts/ui/comic_cutscene_player.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
+const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 
 const OUT_DIR := "res://docs/art_review/feedback_overhaul_gpu/comic"
+const COMIC_DIR := "res://assets/story/comics/COMIC_GLOBAL_OPENING"
+
+const PRESERVED_SHA256 := {
+	"p1_composite.png": "0a132eeb79025c3fe5146a365c9b04ec295bce7094f2597199231a74a182118d",
+	"p6_composite.png": "38bbcfc1c90b8f7db620dc6132bbf6367d5993e397e85f621e24f87bcc1227c6",
+	"p7_composite.png": "62d9320ff84c9046ca93fdd3a2cad4e356a7baa9a642c9c36a67d5cef30d74f6",
+	"p8_composite.png": "5c73b47d40f3591e2e7bb4cc9ce2f7fb37a1bea22c8a0b79082ed1180c57da06",
+}
+
+const PRE_REDESIGN_SHA256 := {
+	"p2_composite.png": "2792480213dd4498b9ded6547eeaa9db5e35b4f308416ba0ecfffb4bc8292004",
+	"p3_composite.png": "c22d32b983ab19b568a52ffdd3371889dd190ff179ad586ed3f0336551ed9348",
+	"p4_composite.png": "5df250826ab2c6f492f47ce502221d663fb3cb6ff82e56eab924ac0c6c6b8992",
+	"p5_composite.png": "d8e6335e73f87ed7dbfa6bda57e006d790269a682db85293ec08ba380221c3cb",
+}
 
 var _pass := 0
 var _fail := 0
@@ -143,5 +159,122 @@ func _run() -> void:
 	_check(bool(cp.get("_is_fullscreen_cinema")) == false, "unfinished comic stays non-cinema")
 
 	cp.queue_free()
+
+	# --- P8-22 & P8-06: Character-free redesign manifest, SHA-256 locks, loop integrity & Reduced Motion ---
+	var manifest_path := COMIC_DIR + "/anim_layers/comic_redesign_manifest.json"
+	_check(FileAccess.file_exists(manifest_path), "P8-22 comic_redesign_manifest.json exists")
+	var manifest: Dictionary = {}
+	if FileAccess.file_exists(manifest_path):
+		var mf := FileAccess.open(manifest_path, FileAccess.READ)
+		var parsed_m: Variant = JSON.parse_string(mf.get_as_text())
+		mf.close()
+		if parsed_m is Dictionary:
+			manifest = parsed_m as Dictionary
+	_check(bool(manifest.get("character_free_redesign", false)) == true, "P8-22 manifest character_free_redesign == true")
+	_check(str(manifest.get("p8_fx_type", "")) == "wind", "P8-06 manifest p8_fx_type == wind")
+	_check(bool(manifest.get("p8_snow_removed", false)) == true, "P8-06 manifest p8_snow_removed == true")
+
+	var sha_map: Dictionary = manifest.get("composite_sha256", {})
+	for fname in PRESERVED_SHA256.keys():
+		var full_p := COMIC_DIR + "/" + String(fname)
+		var h := FileAccess.get_sha256(full_p)
+		_check(h == String(PRESERVED_SHA256[fname]), "P8-22 preserved SHA-256 unchanged for %s" % fname)
+	for fname in PRE_REDESIGN_SHA256.keys():
+		var full_p := COMIC_DIR + "/" + String(fname)
+		var h := FileAccess.get_sha256(full_p)
+		_check(h != "" and h != String(PRE_REDESIGN_SHA256[fname]), "P8-22 redesigned SHA-256 changed for %s" % fname)
+		_check(h == String(sha_map.get(fname, "")), "P8-22 manifest SHA-256 matches disk for %s" % fname)
+
+	_check(not FileAccess.file_exists(COMIC_DIR + "/p5_L1_mid.png"), "P8-22 legacy p5_L1_mid.png removed")
+	_check(not FileAccess.file_exists(COMIC_DIR + "/p5_L2_fg.png"), "P8-22 legacy p5_L2_fg.png removed")
+
+	# Verify loop frame counts & metadata
+	print("INFO: checking loop metadata & P8 wind frames...")
+	var p4_meta := _read_json_dict(COMIC_DIR + "/anim_layers/p4_loop_meta.json")
+	var p5_meta := _read_json_dict(COMIC_DIR + "/anim_layers/p5_loop_meta.json")
+	var p8_meta := _read_json_dict(COMIC_DIR + "/anim_layers/p8_loop_meta.json")
+	_check((p4_meta.get("frames", []) as Array).size() == 12, "P8-22 P4 loop has 12 frames")
+	_check((p5_meta.get("frames", []) as Array).size() == 16, "P8-22 P5 loop has 16 frames")
+	_check((p8_meta.get("frames", []) as Array).size() == 24, "P8-06 P8 wind loop has 24 frames")
+	_check(str(p8_meta.get("fx_type", "")) == "wind", "P8-06 p8_loop_meta.json fx_type == wind")
+	_check(bool(p8_meta.get("snow_removed", false)) == true, "P8-06 p8_loop_meta.json snow_removed == true")
+
+	# Measure P8 wind loop B&W purity, frame-to-frame motion & seamless wrap (sampled downscaled for speed)
+	var p8_imgs: Array[Image] = []
+	var max_chroma := 0
+	for fi in range(24):
+		var fp := "%s/anim_layers/p8_loop_%02d.png" % [COMIC_DIR, fi]
+		var im := Image.load_from_file(ProjectSettings.globalize_path(fp))
+		if im != null and not im.is_empty():
+			im.resize(320, 180, Image.INTERPOLATE_BILINEAR)
+			im.convert(Image.FORMAT_RGB8)
+			p8_imgs.append(im)
+	_check(p8_imgs.size() == 24, "P8-06 all 24 p8_loop PNGs decode cleanly")
+	if p8_imgs.size() == 24:
+		var im0 := p8_imgs[0]
+		var w := im0.get_width()
+		var h := im0.get_height()
+		for sy in range(0, h, 8):
+			for sx in range(0, w, 8):
+				var c := im0.get_pixel(sx, sy)
+				var ch := int(round(maxf(absf(c.r - c.g), absf(c.g - c.b)) * 255.0))
+				if ch > max_chroma:
+					max_chroma = ch
+		_check(max_chroma <= 1, "P8-06 p8_loop_00 pure monochrome (max_chroma=%d)" % max_chroma)
+		var adj_sum := 0.0
+		for i in range(23):
+			adj_sum += _sample_mae(p8_imgs[i], p8_imgs[i + 1])
+		var avg_adj := adj_sum / 23.0
+		var seam_mae := _sample_mae(p8_imgs[23], p8_imgs[0])
+		var ratio := seam_mae / maxf(avg_adj, 0.0001)
+		_check(avg_adj > 0.15, "P8-06 p8_loop has visible motion (avg_adj_MAE=%.3f)" % avg_adj)
+		_check(ratio <= 1.6, "P8-06 p8_loop wraps seamlessly (seam=%.3f adj=%.3f ratio=%.2f)" % [seam_mae, avg_adj, ratio])
+
+	print("INFO: verifying ComicCutscenePlayer loop loading & Reduced Motion...")
+	# Verify ComicCutscenePlayer loads P4/P5/P8 loops and locks to frame 0 under Reduced Motion
+	var cp_rm := ComicPlayer.new()
+	root.add_child(cp_rm)
+	await process_frame
+	var prev_rm := UiMotion.is_reduced_motion()
+	UiMotion.set_reduced_motion(true)
+	cp_rm.play_scene("COMIC_GLOBAL_OPENING", "en", true, false, false)
+	await process_frame
+	var loops_d: Dictionary = cp_rm.get("_cinema_fullframe_loops")
+	_check(loops_d.has(3) and (loops_d[3].get("frames", []) as Array).size() == 12, "P8-22 ComicCutscenePlayer loaded P4 12-frame loop")
+	_check(loops_d.has(4) and (loops_d[4].get("frames", []) as Array).size() == 16, "P8-22 ComicCutscenePlayer loaded P5 16-frame loop")
+	_check(loops_d.has(7) and (loops_d[7].get("frames", []) as Array).size() == 24, "P8-06 ComicCutscenePlayer loaded P8 24-frame wind loop")
+	for _k in range(7):
+		cp_rm.set("_advance_cooldown", 0.0)
+		cp_rm.advance_or_finish()
+	cp_rm.set("_fx_time", 2.5)
+	cp_rm._process(0.1)
+	_check(int(cp_rm.get("_cinema_fullframe_last_idx")) == 0, "P8-06 Reduced Motion locks P8 wind loop to frame 0")
+	UiMotion.set_reduced_motion(prev_rm)
+	cp_rm.stop_scene()
+	cp_rm.queue_free()
+
 	print("GLOBAL_OPENING_CINEMA_VERIFY: passed=%d failed=%d" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)
+
+
+func _read_json_dict(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var p: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	return p as Dictionary if p is Dictionary else {}
+
+
+func _sample_mae(a: Image, b: Image) -> float:
+	var w := mini(a.get_width(), b.get_width())
+	var h := mini(a.get_height(), b.get_height())
+	var sum := 0.0
+	var cnt := 0
+	for y in range(0, h, 4):
+		for x in range(0, w, 4):
+			sum += absf(a.get_pixel(x, y).r - b.get_pixel(x, y).r) * 255.0
+			cnt += 1
+	return sum / maxf(float(cnt), 1.0)

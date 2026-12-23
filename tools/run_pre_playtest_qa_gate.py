@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated 13-suite Pre-Playtest QA Gate for LIALO.
+"""Automated 16-suite Pre-Playtest QA Gate for LIALO.
 
 Runs every required verification suite sequentially with an isolated temp
 LIALO_TEST_PROFILE_DIR per suite, captures exit codes, durations, warnings,
@@ -27,6 +27,8 @@ SUITES = [
     ("verify_phase8_p0_batch1", "godot", "tools/verify_phase8_p0_batch1.gd"),
     ("verify_phase8_batch_a", "godot", "tools/verify_phase8_batch_a.gd"),
     ("verify_phase8_batch_b", "godot", "tools/verify_phase8_batch_b.gd"),
+    ("verify_phase8_comics_and_waterfall", "godot", "tools/verify_phase8_comics_and_waterfall.gd"),
+    ("verify_global_opening_cinema", "godot", "tools/verify_global_opening_cinema.gd"),
     ("verify_pre_playtest_gameplay", "godot", "tools/verify_pre_playtest_gameplay.gd"),
     ("verify_phase7_living_opponents", "godot", "tools/verify_phase7_living_opponents.gd"),
     ("verify_phase6_stage_b", "godot", "tools/verify_phase6_stage_b.gd"),
@@ -145,7 +147,7 @@ def _run_suite(name: str, kind: str, spec: str, godot_bin: str, timeout_sec: int
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run LIALO 13-suite Pre-Playtest QA Gate.")
+    parser = argparse.ArgumentParser(description="Run LIALO 16-suite Pre-Playtest QA Gate.")
     parser.add_argument("--godot", default=DEFAULT_GODOT)
     parser.add_argument("--timeout", type=int, default=115)
     parser.add_argument("--output", default=DEFAULT_OUT)
