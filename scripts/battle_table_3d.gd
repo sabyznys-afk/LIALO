@@ -8367,12 +8367,12 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			opp_arm_right_node = era_opp_glb.find_child("ArmRPivot", true, false) as Node3D
 			var eye_l := era_opp_glb.find_child("EyeL", true, false) as Node3D
 			var eye_r := era_opp_glb.find_child("EyeR", true, false) as Node3D
-			if is_instance_valid(eye_l):
-				opp_eye_nodes.append(eye_l)
-				boss_eye_left = eye_l
-			if is_instance_valid(eye_r):
-				opp_eye_nodes.append(eye_r)
-				boss_eye_right = eye_r
+			if eye_l is MeshInstance3D:
+				opp_eye_nodes.append(eye_l as MeshInstance3D)
+				boss_eye_left = eye_l as MeshInstance3D
+			if eye_r is MeshInstance3D:
+				opp_eye_nodes.append(eye_r as MeshInstance3D)
+				boss_eye_right = eye_r as MeshInstance3D
 
 			var has_own_boss := bool(prof.get("has_own_boss_regalia", false))
 			var preserve_pbr := bool(prof.get("preserve_pbr_textures", false))

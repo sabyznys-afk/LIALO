@@ -79,6 +79,8 @@ const CHARACTER_3D_PROFILES := {
 	# --- ERA I: ANTIKA ---
 	"antika_khaemwaset": {
 		"model_glb": "res://assets/models/opponents/opp_antika.glb",
+		"preserve_pbr_textures": true,
+		"has_own_boss_regalia": true,
 		"skin": Color(0.82, 0.62, 0.46),
 		"cloth": Color(0.84, 0.74, 0.54),
 		"secondary": Color(0.68, 0.44, 0.24),
@@ -97,6 +99,8 @@ const CHARACTER_3D_PROFILES := {
 	},
 	"antika_amenhotep": {
 		"model_glb": "res://assets/models/opponents/opp_antika.glb",
+		"preserve_pbr_textures": true,
+		"has_own_boss_regalia": true,
 		"skin": Color(0.84, 0.66, 0.48),
 		"cloth": Color(0.28, 0.40, 0.68),
 		"secondary": Color(0.88, 0.80, 0.62),
@@ -115,6 +119,8 @@ const CHARACTER_3D_PROFILES := {
 	},
 	"antika_hypatia": {
 		"model_glb": "res://assets/models/opponents/opp_antika.glb",
+		"preserve_pbr_textures": true,
+		"has_own_boss_regalia": true,
 		"skin": Color(0.88, 0.72, 0.58),
 		"cloth": Color(0.90, 0.86, 0.74),
 		"secondary": Color(0.22, 0.58, 0.64),
@@ -133,6 +139,8 @@ const CHARACTER_3D_PROFILES := {
 	},
 	"antika_ramesses": {
 		"model_glb": "res://assets/models/opponents/opp_antika.glb",
+		"preserve_pbr_textures": true,
+		"has_own_boss_regalia": true,
 		"skin": Color(0.84, 0.62, 0.44),
 		"cloth": Color(0.78, 0.26, 0.18),
 		"secondary": Color(0.24, 0.38, 0.66),
