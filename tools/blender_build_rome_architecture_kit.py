@@ -247,6 +247,31 @@ def bm_crenellations(bm, start_pos, length, width, yaw, count=5):
         bmesh.ops.create_cube(bm, size=1.0, matrix=mat)
 
 
+def bm_pitched_awning(bm, center, width, depth, z_high, z_low, thick=0.045):
+    """Sloped canvas awning sloping downward along +Y (toward front of stall)."""
+    cx, cy, _ = center
+    hw = width * 0.5
+    hd = depth * 0.5
+    t = thick * 0.5
+    # Top 4 verts, bottom 4 verts
+    v = [
+        bm.verts.new((cx - hw, cy - hd, z_high + t)),
+        bm.verts.new((cx + hw, cy - hd, z_high + t)),
+        bm.verts.new((cx + hw, cy + hd, z_low + t)),
+        bm.verts.new((cx - hw, cy + hd, z_low + t)),
+        bm.verts.new((cx - hw, cy - hd, z_high - t)),
+        bm.verts.new((cx + hw, cy - hd, z_high - t)),
+        bm.verts.new((cx + hw, cy + hd, z_low - t)),
+        bm.verts.new((cx - hw, cy + hd, z_low - t)),
+    ]
+    bm.faces.new([v[0], v[1], v[2], v[3]])
+    bm.faces.new([v[7], v[6], v[5], v[4]])
+    bm.faces.new([v[0], v[4], v[5], v[1]])
+    bm.faces.new([v[1], v[5], v[6], v[2]])
+    bm.faces.new([v[2], v[6], v[7], v[3]])
+    bm.faces.new([v[3], v[7], v[4], v[0]])
+
+
 def bm_skirt_plinth(bm, w, d, h=0.22):
     bm_box(bm, (0.0, 0.0, -0.09), (w, d, h))
 
@@ -392,49 +417,54 @@ def build_capitoline_temple(mats):
     finalize_and_export("rome_capitoline_temple.glb")
 
 
-# 3. Pantheon Rotunda
+# 3. Pantheon Rotunda (balanced classical hemisphere, muted limestone/travertine attic)
 def build_pantheon_rotunda(mats):
     bm_st = bmesh.new()
+    bm_skirt_plinth(bm_st, 3.05, 3.25, 0.42)
     bm_stepped_plinth(bm_st, (0.0, 0.0, 0.0), 2.85, 3.05, steps=2, step_h=0.12)
     add_bevel(new_mesh_obj("PantheonPodium", bm_st, mats["mat_stone"]), 0.018)
 
     bm_br = bmesh.new()
-    # Massive circular drum rotunda
-    bm_tapered_prism(bm_br, (0.0, -0.32, 0.24), 1.18, 1.16, 1.05, segs=20)
-    bm_box(bm_br, (0.0, 0.56, 0.82), (1.32, 0.38, 1.16))  # Intermediate bronze-framed block
+    # Classical rotunda lower & mid drum (muted brick opus)
+    bm_tapered_prism(bm_br, (0.0, -0.32, 0.24), 1.18, 1.17, 0.68, segs=24)
+    bm_box(bm_br, (0.0, 0.56, 0.66), (1.34, 0.42, 0.84))  # Intermediate portico connector block
     add_bevel(new_mesh_obj("PantheonDrum", bm_br, mats["mat_brick"]), 0.015)
 
-    bm_m = bmesh.new()
-    # Cornice rings around drum + 6-column grand front portico + pediment
-    bm_tapered_prism(bm_m, (0.0, -0.32, 0.72), 1.21, 1.21, 0.08, segs=20)
-    bm_tapered_prism(bm_m, (0.0, -0.32, 1.24), 1.23, 1.23, 0.11, segs=20)
-    for cx in (-0.64, -0.38, -0.13, 0.13, 0.38, 0.64):
-        bm_fluted_column(bm_m, (cx, 1.18, 0.24), 0.068, 0.88, flutes=10)
-    for cx in (-0.64, 0.64):
-        bm_fluted_column(bm_m, (cx, 0.88, 0.24), 0.068, 0.88, flutes=10)
-    bm_box(bm_m, (0.0, 0.96, 1.18), (1.52, 0.68, 0.14))
-    bm_gable_roof(bm_m, (0.0, 0.96, 0.0), 1.50, 0.66, 1.24, 0.36, axis="y")
-    add_bevel(new_mesh_obj("PantheonMarble", bm_m, mats["mat_marble"]), 0.014)
-
     bm_tr = bmesh.new()
-    # Stepped saucer dome + oculus rim
-    for si in range(4):
-        bm_tapered_prism(bm_tr, (0.0, -0.32, 1.35 + si * 0.09), 1.12 - si * 0.14, 1.06 - si * 0.14, 0.09, segs=20)
-    bm_dome(bm_tr, (0.0, -0.32, 1.66), 0.78, 0.78, 0.42, u_segs=20, v_segs=7)
+    # Muted travertine upper attic drum + subtle cornice moldings (softens harsh red/white contrast)
+    bm_tapered_prism(bm_tr, (0.0, -0.32, 0.92), 1.19, 1.18, 0.28, segs=24)
+    bm_tapered_prism(bm_tr, (0.0, -0.32, 0.60), 1.21, 1.21, 0.06, segs=24)
+    bm_tapered_prism(bm_tr, (0.0, -0.32, 0.91), 1.21, 1.21, 0.055, segs=24)
+    bm_tapered_prism(bm_tr, (0.0, -0.32, 1.18), 1.23, 1.23, 0.08, segs=24)
+    # Tight low stepped compression rings hugging the base of the dome
+    for si in range(3):
+        bm_tapered_prism(bm_tr, (0.0, -0.32, 1.26 + si * 0.065), 1.14 - si * 0.06, 1.10 - si * 0.06, 0.07, segs=24)
+    # Proud classical hemispherical dome
+    bm_dome(bm_tr, (0.0, -0.32, 1.40), 1.06, 1.06, 0.68, u_segs=24, v_segs=10)
     add_bevel(new_mesh_obj("PantheonDome", bm_tr, mats["mat_travertine"]), 0.014)
 
+    bm_m = bmesh.new()
+    # 6-column grand front portico + pediment
+    for cx in (-0.64, -0.38, -0.13, 0.13, 0.38, 0.64):
+        bm_fluted_column(bm_m, (cx, 1.18, 0.24), 0.068, 0.86, flutes=10)
+    for cx in (-0.64, 0.64):
+        bm_fluted_column(bm_m, (cx, 0.88, 0.24), 0.068, 0.86, flutes=10)
+    bm_box(bm_m, (0.0, 0.96, 1.16), (1.52, 0.68, 0.13))
+    bm_gable_roof(bm_m, (0.0, 0.96, 0.0), 1.50, 0.66, 1.22, 0.36, axis="y")
+    add_bevel(new_mesh_obj("PantheonMarble", bm_m, mats["mat_marble"]), 0.014)
+
     bm_v = bmesh.new()
-    bm_tapered_prism(bm_v, (0.0, -0.32, 2.06), 0.22, 0.22, 0.06, segs=14)
-    bm_box(bm_v, (0.0, 0.76, 0.58), (0.48, 0.08, 0.68))
+    bm_tapered_prism(bm_v, (0.0, -0.32, 2.04), 0.22, 0.22, 0.06, segs=16)
+    bm_box(bm_v, (0.0, 0.78, 0.56), (0.48, 0.08, 0.66))
     new_mesh_obj("PantheonOculusVoid", bm_v, mats["mat_dark_arch"])
 
     bm_gl = bmesh.new()
-    bm_tapered_prism(bm_gl, (0.0, -0.32, 2.08), 0.17, 0.17, 0.04, segs=12)
+    bm_tapered_prism(bm_gl, (0.0, -0.32, 2.06), 0.16, 0.16, 0.04, segs=14)
     new_mesh_obj("PantheonOculusGlow", bm_gl, mats["mat_window_glow"])
 
     bm_b = bmesh.new()
-    bm_tapered_prism(bm_b, (0.0, -0.32, 2.05), 0.25, 0.24, 0.05, segs=14)
-    bm_box(bm_b, (0.0, 0.78, 0.56), (0.38, 0.05, 0.62))
+    bm_tapered_prism(bm_b, (0.0, -0.32, 2.03), 0.25, 0.24, 0.05, segs=16)
+    bm_box(bm_b, (0.0, 0.80, 0.54), (0.38, 0.05, 0.60))
     new_mesh_obj("PantheonBronze", bm_b, mats["mat_bronze"])
     finalize_and_export("rome_pantheon_rotunda.glb")
 
@@ -457,7 +487,10 @@ def build_aqueduct_span(mats):
 
     bm_st = bmesh.new()
     for px in (-1.56, -0.52, 0.52, 1.56):
+        # Deeper pier footings down to z=-0.55 so aqueduct seats cleanly on sloped hills
+        bm_box(bm_st, (px, 0.0, -0.22), (0.34, 0.62, 0.68))
         bm_tapered_prism(bm_st, (px, 0.0, 0.14), 0.28, 0.18, 0.46, segs=4, rot_z=math.pi * 0.25, sx=0.75, sy=1.35)
+    bm_box(bm_st, (0.0, 0.0, -0.32), (3.70, 0.90, 0.46))
     add_bevel(new_mesh_obj("AqueductPiers", bm_st, mats["mat_stone"]), 0.02)
 
     bm_t = bmesh.new()
@@ -618,26 +651,38 @@ def build_tuscan_villa(mats):
     bm_tapered_prism(bm_r, (0.64, -0.54, 1.34), 0.52, 0.05, 0.30, segs=4, rot_z=math.pi * 0.25)
     add_bevel(new_mesh_obj("VillaTerracotta", bm_r, mats["mat_terracotta"]), 0.015)
 
-    bm_gl = bmesh.new()
-    bm_box(bm_gl, (-0.82, 0.42, 0.56), (0.20, 0.96, 0.14))
-    bm_box(bm_gl, (0.82, 0.42, 0.56), (0.20, 0.96, 0.14))
-    new_mesh_obj("VillaGlow", bm_gl, mats["mat_window_glow"])
+    bm_v2 = bmesh.new()
+    bm_w = bmesh.new()
+    for sx in (-0.82, 0.82):
+        # Recessed dark shuttered window openings replacing glowing white strips
+        bm_box(bm_v2, (sx, 0.90, 0.54), (0.20, 0.04, 0.22))
+        bm_box(bm_w, (sx, 0.91, 0.66), (0.28, 0.06, 0.04))
+        bm_box(bm_w, (sx, 0.91, 0.42), (0.26, 0.06, 0.04))
+        bm_box(bm_w, (sx - 0.13, 0.91, 0.54), (0.05, 0.04, 0.22))
+        bm_box(bm_w, (sx + 0.13, 0.91, 0.54), (0.05, 0.04, 0.22))
+    new_mesh_obj("VillaWindowRecess", bm_v2, mats["mat_dark_arch"])
+    new_mesh_obj("VillaShutters", bm_w, mats["mat_wood"])
     finalize_and_export("rome_tuscan_villa.glb")
 
 
-# 9. Ostia Harbor Port & Lighthouse
+# 9. Ostia Harbor Port & Lighthouse (deep retaining seawall skirt & stepped breakwater plinth)
 def build_harbor_port(mats):
     bm_st = bmesh.new()
-    bm_skirt_plinth(bm_st, 3.15, 2.35, 0.24)
+    # Deep masonry seawall retaining skirt descending to z=-0.85 so quay never floats over coastal drop
+    bm_box(bm_st, (0.0, 0.0, -0.34), (3.18, 2.38, 1.02))
+    bm_box(bm_st, (-0.86, 0.52, -0.34), (0.94, 1.24, 1.02))  # Solid pier breakwater retaining wall
     bm_box(bm_st, (0.0, 0.0, 0.12), (2.95, 2.05, 0.24))
-    bm_box(bm_st, (-0.86, 0.52, 0.12), (0.82, 1.12, 0.24))  # Harbor stone mole pier
+    bm_box(bm_st, (-0.86, 0.52, 0.12), (0.86, 1.16, 0.24))  # Harbor stone mole pier
+    # Wider stepped breakwater plinth anchoring the Pharos beacon tower
+    bm_stepped_plinth(bm_st, (-0.86, -0.24, 0.12), 1.06, 1.06, steps=2, step_h=0.10)
     add_bevel(new_mesh_obj("HarborQuay", bm_st, mats["mat_stone"]), 0.02)
 
     bm_tr = bmesh.new()
     bm_v = bmesh.new()
     # 3-tier Ostia Roman Pharos Beacon tower on left mole
-    bm_tapered_prism(bm_tr, (-0.86, -0.24, 0.24), 0.48, 0.42, 0.74, segs=4, rot_z=math.pi * 0.25)
-    bm_tapered_prism(bm_tr, (-0.86, -0.24, 0.98), 0.36, 0.30, 0.56, segs=8)
+    bm_tapered_prism(bm_tr, (-0.86, -0.24, 0.30), 0.48, 0.40, 0.72, segs=4, rot_z=math.pi * 0.25)
+    bm_tapered_prism(bm_tr, (-0.86, -0.24, 1.02), 0.35, 0.28, 0.56, segs=8)
+    bm_tapered_prism(bm_tr, (-0.86, -0.24, 1.54), 0.31, 0.30, 0.08, segs=8)  # Beacon gallery ledge
     # Vaulted Horrea grain warehouse on right
     for bx in (0.12, 0.74):
         bm_arch_bay(bm_tr, bm_v, (bx, 0.12, 0.24), 0.0, 0.62, 0.96, 0.76, pier_w=0.11, arch_segs=5)
@@ -653,11 +698,11 @@ def build_harbor_port(mats):
     bm_box(bm_w, (-0.42, 0.74, 0.54), (0.08, 0.08, 0.64))
     bm_box(bm_w, (-0.24, 0.74, 0.80), (0.46, 0.06, 0.06))
     for px in (-1.18, -0.54, 0.22):
-        bm_tapered_prism(bm_w, (px, 1.02, 0.0), 0.05, 0.04, 0.42, segs=6)
+        bm_tapered_prism(bm_w, (px, 1.02, -0.45), 0.055, 0.04, 0.88, segs=6)
     new_mesh_obj("HarborTimber", bm_w, mats["mat_wood"])
 
     bm_gl = bmesh.new()
-    bm_tapered_prism(bm_gl, (-0.86, -0.24, 1.54), 0.18, 0.14, 0.26, segs=8)
+    bm_tapered_prism(bm_gl, (-0.86, -0.24, 1.62), 0.16, 0.12, 0.24, segs=8)
     new_mesh_obj("HarborBeaconGlow", bm_gl, mats["mat_window_glow"])
     finalize_and_export("rome_harbor_port.glb")
 
@@ -759,20 +804,36 @@ def build_insulae_market(mats):
     bm_w = bmesh.new()
     for sx in (-0.62, 0.10, 0.72):
         for px in (-0.20, 0.20):
-            bm_box(bm_w, (sx + px, 0.56, 0.24), (0.05, 0.05, 0.48))
-        bm_box(bm_w, (sx, 0.56, 0.14), (0.44, 0.26, 0.24))
+            bm_box(bm_w, (sx + px, 0.36, 0.30), (0.045, 0.045, 0.60))  # Taller rear awning poles
+            bm_box(bm_w, (sx + px, 0.76, 0.22), (0.045, 0.045, 0.44))  # Lower front poles
+            bm_box(bm_w, (sx + px, 0.56, 0.50), (0.04, 0.44, 0.04))    # Side rafters
+        bm_box(bm_w, (sx, 0.56, 0.14), (0.44, 0.26, 0.24))             # Stall counter
+    # Timber window frames, lintels & sills on Insulae upper stories
+    for wx in (-0.90, -0.68, -0.46):
+        for wz in (0.92, 0.62):
+            bm_box(bm_w, (wx, 0.155, wz + 0.10), (0.16, 0.05, 0.035))
+            bm_box(bm_w, (wx, 0.155, wz - 0.10), (0.16, 0.05, 0.03))
+            bm_box(bm_w, (wx - 0.075, 0.155, wz), (0.025, 0.04, 0.20))
+            bm_box(bm_w, (wx + 0.075, 0.155, wz), (0.025, 0.04, 0.20))
+    for wx in (0.44, 0.78):
+        bm_box(bm_w, (wx, -0.025, 0.80), (0.15, 0.05, 0.035))
+        bm_box(bm_w, (wx, -0.025, 0.62), (0.15, 0.05, 0.03))
     new_mesh_obj("MarketStallsWood", bm_w, mats["mat_wood"])
 
-    bm_bn = bmesh.new()
+    bm_cnv = bmesh.new()
+    # Sloped woven-canvas pitched awnings replacing flat red slabs
     for sx in (-0.62, 0.10, 0.72):
-        bm_box(bm_bn, (sx, 0.56, 0.50), (0.52, 0.42, 0.05))
-    new_mesh_obj("MarketCanopies", bm_bn, mats["mat_banner"])
+        bm_pitched_awning(bm_cnv, (sx, 0.56, 0.0), 0.54, 0.48, 0.61, 0.43, thick=0.04)
+    new_mesh_obj("MarketCanopies", bm_cnv, mats["mat_travertine"])
 
-    bm_gl = bmesh.new()
+    bm_win = bmesh.new()
+    # Recessed dark openings replacing glowing white quads
     for wx in (-0.90, -0.68, -0.46):
-        bm_box(bm_gl, (wx, 0.15, 0.92), (0.12, 0.04, 0.18))
-        bm_box(bm_gl, (wx, 0.15, 0.62), (0.12, 0.04, 0.18))
-    new_mesh_obj("InsulaeWindows", bm_gl, mats["mat_window_glow"])
+        bm_box(bm_win, (wx, 0.145, 0.92), (0.12, 0.03, 0.18))
+        bm_box(bm_win, (wx, 0.145, 0.62), (0.12, 0.03, 0.18))
+    for wx in (0.44, 0.78):
+        bm_box(bm_win, (wx, -0.03, 0.71), (0.11, 0.03, 0.16))
+    new_mesh_obj("InsulaeWindows", bm_win, mats["mat_dark_arch"])
     finalize_and_export("rome_insulae_market.glb")
 
 

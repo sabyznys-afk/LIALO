@@ -409,8 +409,8 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_color = Color(0.06, 0.045, 0.038)
 		mat.roughness = 0.96
 	elif "banner" in low_n:
-		mat.albedo_color = Color(0.66, 0.14, 0.12)
-		mat.roughness = 0.84
+		mat.albedo_color = Color(0.56, 0.19, 0.15) if era_id == "rim" else Color(0.66, 0.14, 0.12)
+		mat.roughness = 0.88 if era_id == "rim" else 0.84
 	elif "turquoise" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_sandstone_frieze_albedo.png")
 		mat.normal_enabled = true
@@ -463,9 +463,14 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_albedo.png")
 		mat.normal_enabled = true
 		mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_normal.png")
-		mat.albedo_color = Color(0.96, 0.90, 0.86)
+		if era_id == "rim":
+			mat.albedo_color = Color(0.70, 0.61, 0.54)
+			mat.roughness = 0.88
+			mat.normal_scale = 0.85
+		else:
+			mat.albedo_color = Color(0.96, 0.90, 0.86)
+			mat.roughness = 0.78
 		mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
-		mat.roughness = 0.78
 	elif "slate" in low_n:
 		mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/bohemia_slate_roof_albedo.png")
 		mat.normal_enabled = true
@@ -483,7 +488,9 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_albedo.png")
 			mat.normal_enabled = true
 			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_terracotta_roof_normal.png")
-			mat.albedo_color = Color(0.96, 0.90, 0.86)
+			mat.albedo_color = Color(0.70, 0.61, 0.54)
+			mat.roughness = 0.88
+			mat.normal_scale = 0.85
 			mat.uv1_scale = Vector3(2.6, 2.6, 2.6)
 		else:
 			mat.albedo_texture = Toon.tex("res://assets/textures/map_landmarks/map_roof_woodcut_ink.png")
@@ -526,7 +533,8 @@ func _get_woodcut_mat_for_slot(slot_name: String, era_id: String, accent_col: Co
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/rome_brick_opus_albedo.png")
 			mat.normal_enabled = true
 			mat.normal_texture = Toon.tex("res://assets/textures/regional_env/rome_brick_opus_normal.png")
-			mat.albedo_color = Color(0.96, 0.90, 0.86)
+			mat.albedo_color = Color(0.76, 0.69, 0.62)
+			mat.roughness = 0.90
 			mat.uv1_scale = Vector3(3.6, 3.6, 3.6)
 		elif era_id == "prohibicia":
 			mat.albedo_texture = Toon.tex("res://assets/textures/regional_env/chicago_brick_facade_albedo.png")
