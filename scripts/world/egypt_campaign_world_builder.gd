@@ -94,15 +94,33 @@ static func _raw_height(x: float, z: float) -> float:
 	var escarpment := smoothstep(0.78, 1.48, edge_d) * (10.5 + 2.6 * sin(xl * 0.14) * cos(zl * 0.12))
 	h += escarpment
 
-	# 2. Gentle Low-Slung Desert Swells (restrained height so lower oblique camera reads settlements & pyramids cleanly)
-	var west_erg := smoothstep(-10.0, -36.0, xl) * (1.0 - smoothstep(14.0, 32.0, absf(zl)))
-	var south_erg := smoothstep(8.0, 26.0, zl) * smoothstep(-28.0, 16.0, xl) * 0.65
-	var dune_zone := clampf(maxf(west_erg, south_erg), 0.0, 1.0)
-	var phase1 := xl * 0.16 + zl * 0.09 + sin(zl * 0.10) * 1.1
-	var phase2 := xl * 0.11 - zl * 0.14 + cos(xl * 0.09) * 0.9
-	var ridge1 := 0.5 + 0.5 * sin(phase1)
-	var ridge2 := 0.5 + 0.5 * cos(phase2)
-	var dunes := (ridge1 * 0.72 + ridge2 * 0.40) * (0.22 + 0.78 * dune_zone)
+	# 2. Asymmetric Wind-Carved Barchan / Transverse Desert Dunes (gentle windward slope, crisp crest, steeper slip-face)
+	var west_erg := smoothstep(-8.0, -30.0, xl) * (1.0 - smoothstep(16.0, 36.0, absf(zl)))
+	var south_erg := smoothstep(6.0, 24.0, zl) * smoothstep(-30.0, 22.0, xl) * 0.78
+	var east_erg := smoothstep(12.0, 32.0, xl) * smoothstep(2.0, -24.0, zl) * 0.55
+	var dune_zone := clampf(maxf(west_erg, maxf(south_erg, east_erg)), 0.0, 1.0)
+	# Fade dunes smoothly down around Nile floodplain and the 3 oasis basins so shoreline/water stay clean
+	var nile_mask := smoothstep(nile_half_width(z) + 5.5, nile_half_width(z) + 19.0, absf(x - nile_center_x(z)))
+	var oasis_mask := 1.0
+	for oas_d in OASIS_SITES:
+		var od_m := Vector2(x - (oas_d["pos"] as Vector2).x, z - (oas_d["pos"] as Vector2).y).length()
+		var orad_m := float(oas_d["radius"])
+		oasis_mask = minf(oasis_mask, smoothstep(orad_m + 3.5, orad_m + 14.5, od_m))
+	# Keep the Western Pyramid monument terrace flat so no dune slip-face buries its stepped plinth
+	var w_pyr_d := Vector2(xl - (-26.5), zl - (-2.5)).length()
+	var pyr_mask := smoothstep(4.2, 10.5, w_pyr_d)
+	var erg_env := dune_zone * nile_mask * oasis_mask * pyr_mask
+
+	var warp1 := sin(zl * 0.11 + xl * 0.05) * 1.45 + cos(xl * 0.08 - zl * 0.09) * 0.90
+	var warp2 := cos(zl * 0.14 - xl * 0.07) * 1.10
+	var phase1 := xl * 0.24 + zl * 0.13 + warp1
+	var phase2 := xl * 0.15 - zl * 0.19 + warp2
+	# Skewed asymmetric wave profile (gentle windward backslope -> sharp curved ridge -> steeper leeward slip-face)
+	var s1 := sin(phase1) + 0.34 * sin(phase1 * 2.0 - 0.65)
+	var crest1 := pow(clampf(0.5 + 0.42 * s1, 0.0, 1.0), 1.35)
+	var s2 := sin(phase2) + 0.28 * sin(phase2 * 2.0 - 0.55)
+	var crest2 := pow(clampf(0.5 + 0.42 * s2, 0.0, 1.0), 1.40)
+	var dunes := (crest1 * 2.35 + crest2 * 1.05) * (0.14 + 0.86 * erg_env)
 	h += dunes
 
 	# 3. Eastern Mokattam Sandstone Cliffs & Rocky Desert Plateau

@@ -138,18 +138,33 @@ void fragment() {
 	vec3 col = alb_fer * w_fer + alb_erg * w_erg + alb_grv * w_grv + alb_och * w_och + alb_scr * w_scr + alb_bed * w_cliff + alb_wet * w_river_wet;
 	vec3 nrm = nrm_fer * w_fer + nrm_erg * w_erg + nrm_grv * w_grv + nrm_och * w_och + nrm_scr * w_scr + nrm_bed * w_cliff + nrm_wet * w_river_wet;
 
-	// Natural desert macro tint variation (prevents flat look across wide plains)
+	// Natural wind-carved dune shading: sunlit windward crests vs ochre-shadowed leeward slip-faces + sand ripples
 	float w_dun = clamp(w_erg + w_grv * 0.6, 0.0, 1.0);
-	float wind_rip = sin(v_world_pos.x * 0.14 + v_world_pos.z * 0.09 + sin(v_world_pos.z * 0.06) * 1.6);
-	col *= (1.0 + wind_rip * w_erg * 0.036);
-	col = mix(col, col * vec3(0.95, 0.89, 0.82), clamp(-wind_rip, 0.0, 1.0) * w_erg * 0.06);
+	vec2 wind_dir = normalize(vec2(0.84, 0.54));
+	float wind_face = dot(normalize(n_w.xz + vec2(0.0001, 0.0)), wind_dir) * clamp(slope * 3.8, 0.0, 1.0);
+	float sunlit_wind = clamp(wind_face, 0.0, 1.0);
+	float lee_shadow = clamp(-wind_face, 0.0, 1.0);
+	// Warm golden highlight on windward slope & soft cool-umber slip-face shadow
+	col = mix(col, col * vec3(1.16, 1.10, 0.98), sunlit_wind * w_dun * 0.55);
+	col = mix(col, col * vec3(0.76, 0.67, 0.58), lee_shadow * w_dun * 0.62);
+
+	// Distance-faded wind-ripple bands aligned orthogonal to prevailing desert wind
+	float rip_warp = sin(v_world_pos.z * 0.10 + v_world_pos.x * 0.04) * 2.2 + fbm2_e(v_world_pos.xz * 0.03) * 2.0;
+	float macro_rip = sin(dot(v_world_pos.xz, wind_dir) * 0.42 + rip_warp);
+	float fine_rip = sin(dot(v_world_pos.xz, wind_dir) * 2.6 + rip_warp * 1.4);
+	float fine_fade = mix(0.18, 0.65, closeup_w);
+	col *= (1.0 + macro_rip * w_erg * 0.055 + fine_rip * w_erg * 0.032 * fine_fade);
+	col = mix(col, col * vec3(0.92, 0.85, 0.76), clamp(-macro_rip, 0.0, 1.0) * w_erg * 0.09);
+
+	// Perturb normal slightly along fine wind ripples for crisper grazing sunlight on open sand
+	nrm.rg += wind_dir * fine_rip * w_erg * 0.09 * fine_fade;
 
 	// Horizontal sandstone sedimentary strata bands on rocky cliffs & scree
 	float strata = 0.5 + 0.5 * sin(v_world_pos.y * 5.8 + sin(v_world_pos.x * 0.25 + v_world_pos.z * 0.25) * 1.4);
 	col *= mix(1.0, 0.84 + 0.24 * strata, steep_cli * 0.65);
 
 	// Subtle warmth on high dune crests (restrained to avoid bright yellow glare)
-	float crest_boost = smoothstep(1.4, 4.4, v_world_pos.y) * w_dun * 0.035;
+	float crest_boost = smoothstep(1.3, 4.2, v_world_pos.y) * w_dun * 0.095;
 	col *= (1.0 + crest_boost);
 
 	// Restrained Woodcut Renaissance cross-hatching on steep sandstone cliffs (distance-faded to prevent zoom aliasing)
