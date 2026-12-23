@@ -1,0 +1,35 @@
+{
+  "task_ids": [
+    "P8-22",
+    "P8-06"
+  ],
+  "redesign_panels": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "preserved_panels": [
+    1,
+    6,
+    7,
+    8
+  ],
+  "character_free_redesign": true,
+  "p8_fx_type": "wind",
+  "p8_snow_removed": true,
+  "removed_legacy_layers": [
+    "p5_L1_mid.png",
+    "p5_L2_fg.png"
+  ],
+  "composite_sha256": {
+    "p1_composite.png": "0a132eeb79025c3fe5146a365c9b04ec295bce7094f2597199231a74a182118d",
+    "p2_composite.png": "60e2b9d9d03b3d66d07ef8d9772d5ac226b156a28e214fc84fcb47d041ccd338",
+    "p3_composite.png": "a33a88903ac3e7dd3623f9506ef76b29757fd29fa2569fd9a503e8cd07d9d493",
+    "p4_composite.png": "b3d81c17e4793ed0ee838a0619488d1f3dabcd2fdfdcc664c25ac52a4a0d1b75",
+    "p5_composite.png": "a37c7561479f0cfcdfe4b302bf46e9f2d0b190f32c23cc8406e62ac595d4462e",
+    "p6_composite.png": "38bbcfc1c90b8f7db620dc6132bbf6367d5993e397e85f621e24f87bcc1227c6",
+    "p7_composite.png": "62d9320ff84c9046ca93fdd3a2cad4e356a7baa9a642c9c36a67d5cef30d74f6",
+    "p8_composite.png": "5c73b47d40f3591e2e7bb4cc9ce2f7fb37a1bea22c8a0b79082ed1180c57da06"
+  }
+}

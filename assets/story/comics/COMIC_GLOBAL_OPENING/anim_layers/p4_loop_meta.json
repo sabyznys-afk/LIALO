@@ -15,5 +15,7 @@
     "p4_loop_09.png",
     "p4_loop_10.png",
     "p4_loop_11.png"
-  ]
+  ],
+  "fx_type": "observatory_beam",
+  "character_free": true
 }

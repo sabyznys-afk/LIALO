@@ -19,5 +19,7 @@
     "p5_loop_13.png",
     "p5_loop_14.png",
     "p5_loop_15.png"
-  ]
+  ],
+  "fx_type": "observatory_shockwave",
+  "character_free": true
 }
