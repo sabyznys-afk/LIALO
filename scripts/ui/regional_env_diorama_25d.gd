@@ -42,6 +42,8 @@ const BASE_CAM_Z_BACK := 13.4
 const CAMPAIGN_TERRAIN_SHADER := preload("res://shaders/campaign_terrain_3d.gdshader")
 const OCEAN_WATER_SHADER := preload("res://shaders/pirate_ocean_water.gdshader")
 const RIVER_WATER_SHADER := preload("res://shaders/egypt_stage1_nile_water.gdshader")
+const WATERFALL_CASCADE_SHADER := preload("res://shaders/prehistoric_waterfall.gdshader")
+const WATERFALL_FOAM_SHADER := preload("res://shaders/prehistoric_waterfall_foam.gdshader")
 
 const BOSS_GLB_PATHS := {
 	"antika": "res://assets/models/map/landmark_antika.glb",
@@ -1261,7 +1263,11 @@ func _compute_world_points(era_id: String, encounters: Array) -> Array[Vector3]:
 
 func _river_center_x(era_id: String, z: float) -> float:
 	if era_id == "pravek_ua":
-		return -21.0 + sin(z * 0.095 - 0.3) * 4.2
+		var base_x := -21.0 + sin(z * 0.095 - 0.3) * 4.2
+		# P8-13: keep z <= 24.0 bit-identical (preserves bridge & valley), then curve smoothly SE around southern bluffs
+		if z > 24.0:
+			base_x += smoothstep(24.0, 56.0, z) * 14.5
+		return base_x
 	if era_id == "stredovek":
 		return 1.6 + sin(z * 0.24 + 0.4) * 2.2
 	if era_id == "antika":
@@ -1302,15 +1308,44 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 		var west_spur_d := Vector2((x + 11.0) / 11.5, (z + 16.0) / 6.2).length()
 		var west_spur := (1.0 - smoothstep(0.15, 1.15, west_spur_d)) * (3.4 + _p6_ridged(x * 0.11, z * 0.11) * 2.4)
 		ph += highland_bump + east_shelf + north_peaks + west_spur
-		# Sculpted Desna river basin with natural sloping banks down to water channel
+		# Sculpted Desna river basin with natural plunge pool, rocky waterfall headwall & elevated northern gorge (P8-13)
 		var rx := _river_center_x(era_id, z)
 		var rdist := absf(x - rx)
-		if rdist < 6.4:
-			var basin_w := 1.0 - smoothstep(1.3, 6.4, rdist)
-			ph = lerpf(ph, 0.22, basin_w * 0.85)
-		if rdist < 3.4:
-			ph -= (1.0 - smoothstep(0.95, 3.4, rdist)) * 0.92
-		ph = maxf(-0.34, ph)
+		if z >= -19.2:
+			# Main lower Desna valley (100% preserved south of -15.0; widened plunge pool basin in [-19.2, -14.8])
+			if rdist < 6.4:
+				var basin_w := 1.0 - smoothstep(1.3, 6.4, rdist)
+				ph = lerpf(ph, 0.22, basin_w * 0.85)
+			if rdist < 3.4:
+				ph -= (1.0 - smoothstep(0.95, 3.4, rdist)) * 0.92
+			# Receiving plunge pool at base of northern waterfall (z ~ -18.0)
+			if z < -14.6:
+				var pool_t := 1.0 - smoothstep(-19.2, -14.6, z)
+				var pool_r := 1.0 - smoothstep(1.2, 5.8, rdist)
+				ph = lerpf(ph, -0.52, pool_t * pool_r * 0.92)
+			# Subtle southern exit flanking bluffs framing the southeast canyon bend (z > 28.0)
+			if z > 28.0 and rdist > 3.6 and rdist < 13.5:
+				var bluff_z := smoothstep(28.0, 46.0, z)
+				var bluff_r := smoothstep(3.6, 7.2, rdist) * (1.0 - smoothstep(9.5, 13.5, rdist))
+				ph += bluff_z * bluff_r * 2.4
+			ph = maxf(-0.56 if z < -14.6 else -0.34, ph)
+		elif z >= -22.2:
+			# Waterfall rocky headwall cliff rising steeply from plunge pool (-0.50m) up to carved lip (3.40m)
+			var wall_t := smoothstep(-19.2, -22.2, z)
+			var lip_notch := 1.0 - smoothstep(1.4, 3.8, rdist)
+			var lip_h := lerpf(-0.46, 3.12, wall_t)
+			var cliff_sh_w := smoothstep(1.9, 5.2, rdist) * (1.0 - smoothstep(6.2, 11.5, rdist))
+			var target_wall_h := lerpf(ph + 1.4, lip_h, lip_notch)
+			ph = lerpf(ph, target_wall_h, maxf(lip_notch * 0.96, 0.0)) + cliff_sh_w * 2.15 * wall_t
+			ph = maxf(-0.54, ph)
+		else:
+			# Elevated northern highland gorge feeding the waterfall lip (z < -22.2)
+			var up_t := clampf((-z - 22.2) / 16.5, 0.0, 1.0)
+			var stream_bed := lerpf(3.05, 3.98, up_t)
+			var gorge_cut := 1.0 - smoothstep(1.5, 3.8, rdist)
+			var gorge_wall := smoothstep(2.6, 6.2, rdist) * (1.0 - smoothstep(7.5, 12.5, rdist))
+			ph = lerpf(ph, stream_bed, gorge_cut * 0.94) + gorge_wall * 2.85
+			ph = maxf(2.90, ph)
 		# Smoothly grade bridge approach embankments so BOTH riverbanks meet the timber deck flush (zero burial, zero gap)
 		if _pravek_bridge_pos.x > -500.0:
 			var dx_b := x - _pravek_bridge_pos.x
@@ -1993,110 +2028,292 @@ func _spawn_prehistoric_log_ford(pos: Vector3, yaw: float, br_dir: Vector3 = Vec
 
 
 func _build_prehistoric_waterfall() -> void:
-	## Natural rocky cliff headwall & animated cascading waterfall feeding the Desna River origin.
-	var wz := -PRAVEK_TERRAIN_D * 0.36
-	var wx := _river_center_x("pravek_ua", wz)
+	## P8-13: Natural carved northern gorge, elevated highland feeding stream, curved animated waterfall,
+	## split side streamlet, real grounded GLB cliffs/boulders (zero SphereMesh), plunge-pool whitewater foam,
+	## and southern canyon bend rock framing. OpenGL 3.3 safe, zero extra lights.
+	var lip_z := -21.6
+	var pool_z := -18.2
+	var lip_x := _river_center_x("pravek_ua", lip_z)
+	var pool_x := _river_center_x("pravek_ua", pool_z)
+	var dir2 := Vector2(pool_x - lip_x, pool_z - lip_z).normalized()
+	var flow_yaw := atan2(dir2.x, dir2.y)
 	var wf_root := Node3D.new()
 	wf_root.name = "PrehistoricRiverWaterfall"
-	wf_root.position = Vector3(wx, 0.0, wz)
+	wf_root.position = Vector3(lip_x, 0.0, lip_z)
+	wf_root.rotation.y = flow_yaw
+	wf_root.set_meta("lip_world", Vector3(lip_x, 3.45, lip_z))
+	wf_root.set_meta("pool_world", Vector3(pool_x, -0.02, pool_z))
 	_static_env.add_child(wf_root)
 
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_texture = Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_albedo.png")
-	rock_mat.normal_enabled = true
-	rock_mat.normal_texture = Toon.tex("res://assets/textures/terrain/pravek_steppe_rock_normal.png")
-	rock_mat.albedo_color = Color(0.84, 0.80, 0.74)
-	rock_mat.roughness = 0.93
-	rock_mat.metallic = 0.0
+	var span_len := Vector2(pool_x - lip_x, pool_z - lip_z).length()
 
-	var cliff_specs := [
-		{"pos": Vector3(0.0, 1.6, -2.4), "sc": Vector3(4.8, 3.6, 2.8), "ry": 0.10},
-		{"pos": Vector3(-2.6, 1.3, -1.6), "sc": Vector3(2.8, 3.0, 2.5), "ry": -0.40},
-		{"pos": Vector3(2.5, 1.25, -1.5), "sc": Vector3(2.7, 2.8, 2.4), "ry": 0.35},
-		{"pos": Vector3(-1.8, 0.48, 0.2), "sc": Vector3(1.4, 1.1, 1.3), "ry": 0.6},
-		{"pos": Vector3(1.75, 0.44, 0.3), "sc": Vector3(1.3, 1.0, 1.2), "ry": -0.5},
-	]
-	var sph := SphereMesh.new()
-	sph.radial_segments = 10
-	sph.rings = 6
-	for cs in cliff_specs:
-		var mi := MeshInstance3D.new()
-		mi.mesh = sph
-		mi.material_override = rock_mat
-		mi.position = cs["pos"]
-		mi.scale = cs["sc"]
-		mi.rotation.y = float(cs["ry"])
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		wf_root.add_child(mi)
+	# 1. Elevated highland feeding stream (UpperRiverStream) flowing from northern gorge straight to waterfall lip
+	var ust := SurfaceTool.new()
+	ust.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var u_segs := 26
+	var uz_start := -38.8
+	var uz_end := lip_z + 0.25
+	var u_steps := [-1.0, -0.5, 0.0, 0.5, 1.0]
+	var u_arc := 0.0
+	for i in range(u_segs):
+		var f0 := float(i) / float(u_segs)
+		var f1 := float(i + 1) / float(u_segs)
+		var z0 := lerpf(uz_start, uz_end, f0)
+		var z1 := lerpf(uz_start, uz_end, f1)
+		var x0 := _river_center_x("pravek_ua", z0)
+		var x1 := _river_center_x("pravek_ua", z1)
+		var up0 := clampf((-z0 - 22.2) / 16.5, 0.0, 1.0)
+		var up1 := clampf((-z1 - 22.2) / 16.5, 0.0, 1.0)
+		var y0 := lerpf(3.45, 4.38, up0)
+		var y1 := lerpf(3.45, 4.38, up1)
+		var seg_d := Vector2(x1 - x0, z1 - z0)
+		var t_len := maxf(0.001, seg_d.length())
+		# +X right-hand normal when flowing south (+Z) keeps triangle winding +Y upward!
+		var nrm := Vector2(seg_d.y / t_len, -seg_d.x / t_len)
+		var hw0 := lerpf(1.42, 1.62, f0)
+		var hw1 := lerpf(1.42, 1.62, f1)
+		var v0 := u_arc * 0.16
+		u_arc += t_len
+		var v1 := u_arc * 0.16
+		for ui in range(4):
+			var ua: float = u_steps[ui]
+			var ub: float = u_steps[ui + 1]
+			var ca := Color(1.0 - absf(ua), absf(ua), 0.18, 1.0)
+			var cb := Color(1.0 - absf(ub), absf(ub), 0.18, 1.0)
+			var p00 := Vector3(x0 + nrm.x * ua * hw0, y0, z0 + nrm.y * ua * hw0)
+			var p10 := Vector3(x0 + nrm.x * ub * hw0, y0, z0 + nrm.y * ub * hw0)
+			var p11 := Vector3(x1 + nrm.x * ub * hw1, y1, z1 + nrm.y * ub * hw1)
+			var p01 := Vector3(x1 + nrm.x * ua * hw1, y1, z1 + nrm.y * ua * hw1)
+			ust.set_color(ca); ust.set_uv(Vector2(ua * 0.5 + 0.5, v0)); ust.add_vertex(p00)
+			ust.set_color(cb); ust.set_uv(Vector2(ub * 0.5 + 0.5, v0)); ust.add_vertex(p10)
+			ust.set_color(cb); ust.set_uv(Vector2(ub * 0.5 + 0.5, v1)); ust.add_vertex(p11)
+			ust.set_color(ca); ust.set_uv(Vector2(ua * 0.5 + 0.5, v0)); ust.add_vertex(p00)
+			ust.set_color(cb); ust.set_uv(Vector2(ub * 0.5 + 0.5, v1)); ust.add_vertex(p11)
+			ust.set_color(ca); ust.set_uv(Vector2(ua * 0.5 + 0.5, v1)); ust.add_vertex(p01)
+	ust.generate_normals()
+	var upper_stream := MeshInstance3D.new()
+	upper_stream.name = "UpperRiverStream"
+	upper_stream.mesh = ust.commit()
+	var umat := ShaderMaterial.new()
+	umat.shader = RIVER_WATER_SHADER
+	umat.set_shader_parameter("col_shallow", Color(0.24, 0.48, 0.48, 1.0))
+	umat.set_shader_parameter("col_mid", Color(0.14, 0.34, 0.38, 1.0))
+	umat.set_shader_parameter("col_deep", Color(0.08, 0.24, 0.29, 1.0))
+	umat.set_shader_parameter("col_sky_ref", Color(0.72, 0.82, 0.88, 1.0))
+	umat.set_shader_parameter("wave_amp", 0.018)
+	umat.set_shader_parameter("flow_dir", 1.0)
+	umat.set_shader_parameter("current_speed", 1.25)
+	upper_stream.material_override = umat
+	upper_stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_era_root.add_child(upper_stream)
+	_anim_water.append(upper_stream)
 
-	# Animated waterfall cascade sheet pouring out of the rocky chute into the river head
-	var wst := SurfaceTool.new()
-	wst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var hw := 1.08
-	var steps := 10
-	for si in range(steps):
-		var t0 := float(si) / float(steps)
-		var t1 := float(si + 1) / float(steps)
-		var y0 := lerpf(2.85, 0.0, t0)
-		var y1 := lerpf(2.85, 0.0, t1)
-		var z0 := lerpf(-1.55, 0.25, pow(t0, 0.85))
-		var z1 := lerpf(-1.55, 0.25, pow(t1, 0.85))
-		var c0 := Color(0.85, 0.2, 0.0, 1.0)
-		wst.set_color(c0); wst.set_uv(Vector2(0.0, t0 * 1.8)); wst.add_vertex(Vector3(-hw, y0, z0))
-		wst.set_color(c0); wst.set_uv(Vector2(1.0, t0 * 1.8)); wst.add_vertex(Vector3(hw, y0, z0))
-		wst.set_color(c0); wst.set_uv(Vector2(1.0, t1 * 1.8)); wst.add_vertex(Vector3(hw, y1, z1))
-		wst.set_color(c0); wst.set_uv(Vector2(0.0, t0 * 1.8)); wst.add_vertex(Vector3(-hw, y0, z0))
-		wst.set_color(c0); wst.set_uv(Vector2(1.0, t1 * 1.8)); wst.add_vertex(Vector3(hw, y1, z1))
-		wst.set_color(c0); wst.set_uv(Vector2(0.0, t1 * 1.8)); wst.add_vertex(Vector3(-hw, y1, z1))
-	wst.generate_normals()
+	# 2. Primary parabolic animated waterfall curtain (local space along flow tangent +Z)
+	var make_cascade := func(x_off: float, hw_top: float, hw_bot: float, y_top: float, y_bot: float, z_start: float, z_end: float) -> ArrayMesh:
+		var cst := SurfaceTool.new()
+		cst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var v_steps := 18
+		var h_cols := 6
+		for si in range(v_steps):
+			var t0 := float(si) / float(v_steps)
+			var t1 := float(si + 1) / float(v_steps)
+			var y0 := lerpf(y_top, y_bot, pow(t0, 1.48))
+			var y1 := lerpf(y_top, y_bot, pow(t1, 1.48))
+			var z0 := lerpf(z_start, z_end, pow(t0, 0.82))
+			var z1 := lerpf(z_start, z_end, pow(t1, 0.82))
+			var w0 := lerpf(hw_top, hw_bot, t0)
+			var w1 := lerpf(hw_top, hw_bot, t1)
+			for ci in range(h_cols):
+				var u0 := float(ci) / float(h_cols)
+				var u1 := float(ci + 1) / float(h_cols)
+				var px00 := x_off + lerpf(-w0, w0, u0)
+				var px10 := x_off + lerpf(-w0, w0, u1)
+				var px01 := x_off + lerpf(-w1, w1, u0)
+				var px11 := x_off + lerpf(-w1, w1, u1)
+				var arch0 := sin(u0 * PI) * 0.22 * sin(t0 * PI)
+				var arch1 := sin(u1 * PI) * 0.22 * sin(t0 * PI)
+				var arch0b := sin(u0 * PI) * 0.22 * sin(t1 * PI)
+				var arch1b := sin(u1 * PI) * 0.22 * sin(t1 * PI)
+				cst.set_uv(Vector2(u0, t0)); cst.add_vertex(Vector3(px00, y0, z0 + arch0))
+				cst.set_uv(Vector2(u1, t0)); cst.add_vertex(Vector3(px10, y0, z0 + arch1))
+				cst.set_uv(Vector2(u1, t1)); cst.add_vertex(Vector3(px11, y1, z1 + arch1b))
+				cst.set_uv(Vector2(u0, t0)); cst.add_vertex(Vector3(px00, y0, z0 + arch0))
+				cst.set_uv(Vector2(u1, t1)); cst.add_vertex(Vector3(px11, y1, z1 + arch1b))
+				cst.set_uv(Vector2(u0, t1)); cst.add_vertex(Vector3(px01, y1, z1 + arch0b))
+		cst.generate_normals()
+		return cst.commit()
+
+	var wf_mat := ShaderMaterial.new()
+	wf_mat.shader = WATERFALL_CASCADE_SHADER
+	wf_mat.render_priority = 1
+	wf_mat.set_shader_parameter("flow_speed", 2.65)
+	wf_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
+
 	var wfall := MeshInstance3D.new()
 	wfall.name = "WaterfallCascade"
-	wfall.mesh = wst.commit()
-	var wmat := ShaderMaterial.new()
-	wmat.shader = RIVER_WATER_SHADER
-	wmat.set_shader_parameter("col_shallow", Color(0.68, 0.84, 0.88, 1.0))
-	wmat.set_shader_parameter("col_mid", Color(0.32, 0.56, 0.62, 1.0))
-	wmat.set_shader_parameter("col_deep", Color(0.14, 0.34, 0.40, 1.0))
-	wmat.set_shader_parameter("col_sky_ref", Color(0.86, 0.92, 0.96, 1.0))
-	wmat.set_shader_parameter("wave_amp", 0.03)
-	wmat.set_shader_parameter("flow_dir", -1.0)
-	wmat.set_shader_parameter("current_speed", 1.85)
-	wfall.material_override = wmat
+	wfall.mesh = make_cascade.call(0.0, 1.48, 1.88, 3.48, -0.18, -0.55, span_len + 0.55)
+	wfall.material_override = wf_mat
 	wfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wf_root.add_child(wfall)
 
-	# Subtle frothy plunge pool ring where waterfall meets river
-	var foam_m := CylinderMesh.new()
-	foam_m.top_radius = 1.65
-	foam_m.bottom_radius = 1.75
-	foam_m.height = 0.04
-	var foam_mat := StandardMaterial3D.new()
-	foam_mat.albedo_color = Color(0.84, 0.92, 0.94, 0.42)
-	foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	foam_mat.roughness = 0.65
+	# Secondary organic side streamlet splitting off the east ledge rock
+	var side_stream := MeshInstance3D.new()
+	side_stream.name = "WaterfallSideStream"
+	side_stream.mesh = make_cascade.call(1.62, 0.34, 0.62, 3.22, -0.16, -0.10, span_len + 0.65)
+	side_stream.material_override = wf_mat
+	side_stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wf_root.add_child(side_stream)
+
+	# 3. Receiving plunge-pool foam & expanding concentric whitewater rings (render_priority=2 above AnimRiver!)
+	var foam_m := PlaneMesh.new()
+	foam_m.size = Vector2(5.4, 5.2)
+	foam_m.subdivide_width = 12
+	foam_m.subdivide_depth = 12
+	var foam_mat := ShaderMaterial.new()
+	foam_mat.shader = WATERFALL_FOAM_SHADER
+	foam_mat.render_priority = 2
+	foam_mat.set_shader_parameter("flow_speed", 1.65)
+	foam_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
 	var foam := MeshInstance3D.new()
+	foam.name = "WaterfallPlungeFoam"
 	foam.mesh = foam_m
 	foam.material_override = foam_mat
-	foam.position = Vector3(0.0, 0.02, 0.32)
+	foam.position = Vector3(0.0, 0.07, span_len + 1.55)
+	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wf_root.add_child(foam)
+
+	# 4. Soft oval feathered mist cloudlets at waterfall base (reuses WaterfallFoam shader — ZERO hard quad edges!)
+	var mist_mat := ShaderMaterial.new()
+	mist_mat.shader = WATERFALL_FOAM_SHADER
+	mist_mat.render_priority = 3
+	mist_mat.set_shader_parameter("col_foam", Color(0.92, 0.96, 0.97, 1.0))
+	mist_mat.set_shader_parameter("col_mist", Color(0.82, 0.91, 0.93, 1.0))
+	mist_mat.set_shader_parameter("flow_speed", 0.95)
+	mist_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
+	for mi_i in range(2):
+		var mm := PlaneMesh.new()
+		mm.size = Vector2(4.4 + float(mi_i) * 0.9, 3.4 + float(mi_i) * 0.7)
+		var mist_n := MeshInstance3D.new()
+		mist_n.name = "WaterfallMist_%d" % mi_i
+		mist_n.mesh = mm
+		mist_n.material_override = mist_mat
+		mist_n.position = Vector3((float(mi_i) - 0.5) * 0.65, 0.14 + float(mi_i) * 0.12, span_len + 0.65 + float(mi_i) * 0.35)
+		mist_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wf_root.add_child(mist_n)
+
+	# 5. Massive real grounded Prehistoric rock GLBs framing gorge walls, wet lip & plunge-pool banks (ZERO SphereMesh!)
+	var rock_defs := [
+		# [glb_path, local_x, local_z, scale_vec, yaw, bury_depth]
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", -2.85, 0.15, Vector3(3.15, 3.85, 2.85), 0.35, 1.55],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", 2.95, 0.25, Vector3(3.25, 3.65, 2.90), -0.62, 1.55],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb", -1.95, 0.20, Vector3(1.95, 1.80, 1.80), 0.55, 0.90],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb", 2.15, 0.25, Vector3(1.85, 1.65, 1.75), -0.45, 0.90],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_spire_d.glb", -4.45, -1.60, Vector3(2.90, 4.10, 2.55), 1.12, 1.80],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_spire_d.glb", 4.65, -1.80, Vector3(2.85, 3.95, 2.50), -1.35, 1.80],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_slab_b.glb", 1.24, 0.30, Vector3(1.30, 1.65, 1.25), 0.48, 0.95],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb", -2.55, span_len + 0.85, Vector3(1.95, 1.40, 1.75), 0.85, 0.70],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb", 2.65, span_len + 1.05, Vector3(2.05, 1.48, 1.80), -0.92, 0.70],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_slab_b.glb", -3.10, span_len + 2.45, Vector3(1.80, 1.15, 1.55), 0.24, 0.65],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", 3.25, span_len + 2.55, Vector3(1.75, 1.25, 1.60), 1.65, 0.65],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", -3.20, -6.20, Vector3(3.10, 3.60, 2.70), 0.72, 1.65],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", 3.40, -6.60, Vector3(3.20, 3.75, 2.75), -0.84, 1.65],
+	]
+	var ri := 0
+	for rd in rock_defs:
+		var rpath: String = String(rd[0])
+		var rn := CampaignAssetRegistry.load_glb_root(rpath)
+		if rn == null:
+			continue
+		var lx := float(rd[1])
+		var lz := float(rd[2])
+		var sc_v: Vector3 = rd[3] as Vector3
+		var ry := float(rd[4])
+		var bury := float(rd[5])
+		var raabb := CampaignAssetRegistry.get_glb_local_aabb(rpath)
+		var wx_r := lip_x + cos(flow_yaw) * lx + sin(flow_yaw) * lz
+		var wz_r := lip_z - sin(flow_yaw) * lx + cos(flow_yaw) * lz
+		var th_r := _sample_terrain_h("pravek_ua", wx_r, wz_r)
+		rn.name = "WaterfallGorgeRock_%d" % ri
+		rn.position = Vector3(lx, th_r - bury - raabb.position.y * sc_v.y, lz)
+		rn.rotation.y = ry
+		rn.scale = sc_v
+		rn.set_meta("grounding_exempt", "waterfall_gorge_rock")
+		wf_root.add_child(rn)
+		ri += 1
+
+	# 6. Southern canyon exit rocky bluffs framing the southeast bend so the river exits naturally
+	var exit_root := Node3D.new()
+	exit_root.name = "PrehistoricSouthernExitBluffs"
+	_static_env.add_child(exit_root)
+	var bluff_defs := [
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", 31.0, -4.6, Vector3(2.8, 2.6, 2.4), 0.4],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_spire_d.glb", 36.5, 4.8, Vector3(2.4, 2.8, 2.2), -0.9],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", 41.5, -5.2, Vector3(3.1, 3.0, 2.6), 1.3],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_boulder_a.glb", 29.0, 4.0, Vector3(1.8, 1.4, 1.6), 0.7],
+		["res://assets/campaigns/pravek_ua/environment/rocks/rock_cluster_c.glb", 47.0, 5.4, Vector3(3.2, 2.9, 2.7), -1.7],
+	]
+	var bi := 0
+	for bd in bluff_defs:
+		var bpath: String = String(bd[0])
+		var bn := CampaignAssetRegistry.load_glb_root(bpath)
+		if bn == null:
+			continue
+		var bz := float(bd[1])
+		var bx := _river_center_x("pravek_ua", bz) + float(bd[2])
+		var bsc: Vector3 = bd[3] as Vector3
+		var baabb := CampaignAssetRegistry.get_glb_local_aabb(bpath)
+		var bth := _sample_terrain_h("pravek_ua", bx, bz)
+		bn.name = "SouthernExitBluff_%d" % bi
+		bn.position = Vector3(bx, bth - 1.15 - baabb.position.y * bsc.y, bz)
+		bn.rotation.y = float(bd[4])
+		bn.scale = bsc
+		bn.set_meta("grounding_exempt", "horizon_skirt_crag")
+		exit_root.add_child(bn)
+		bi += 1
 
 
 func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 80 if era_id == "pravek_ua" else 64
-	var td_r := PRAVEK_TERRAIN_D if era_id == "pravek_ua" else TERRAIN_D
-	var z_min := -td_r * 0.48
-	var z_max := td_r * 0.48
-	var hw := 1.95 if era_id == "pravek_ua" else 1.45
+	var is_pravek := (era_id == "pravek_ua")
+	var segs := 104 if is_pravek else 64
+	var td_r := PRAVEK_TERRAIN_D if is_pravek else TERRAIN_D
+	# P8-13: start lower Desna river at z=-19.5 tucked beneath waterfall plunge pool (never sticks behind cliff!)
+	var z_min := -20.2 if is_pravek else -td_r * 0.48
+	var z_max := td_r * 0.495 if is_pravek else td_r * 0.48
+	var base_hw := 1.95 if is_pravek else 1.45
 	var arc_y := 0.0
 	var u_steps := [-1.0, -0.5, 0.0, 0.5, 1.0]
+	var prev_z := z_min
+	var prev_x := _river_center_x(era_id, prev_z)
 	for i in range(segs):
 		var z0 := lerpf(z_min, z_max, float(i) / float(segs))
 		var z1 := lerpf(z_min, z_max, float(i + 1) / float(segs))
 		var x0 := _river_center_x(era_id, z0)
 		var x1 := _river_center_x(era_id, z1)
-		var seg_len := Vector2(x1 - x0, z1 - z0).length()
+		var seg_v := Vector2(x1 - x0, z1 - z0)
+		var seg_len := maxf(0.001, seg_v.length())
+		# Perpendicular spline normals prevent width pinching on the southern southeast canyon bend
+		var tan0 := Vector2(x1 - prev_x, z1 - prev_z).normalized() if i > 0 else (seg_v / seg_len)
+		var z_next := lerpf(z_min, z_max, float(mini(segs, i + 2)) / float(segs))
+		var x_next := _river_center_x(era_id, z_next)
+		var tan1 := Vector2(x_next - x0, z_next - z0).normalized()
+		# +X right-hand normal when flowing south (+Z) keeps triangle winding +Y upward (fixes back-face culling!)
+		var nrm0 := Vector2(tan0.y, -tan0.x)
+		var nrm1 := Vector2(tan1.y, -tan1.x)
+		prev_x = x0
+		prev_z = z0
+		var hw0 := base_hw
+		var hw1 := base_hw
+		if is_pravek:
+			if z0 < -13.5:
+				hw0 = lerpf(2.95, base_hw, smoothstep(-18.2, -13.5, z0))
+			elif z0 > 30.0:
+				hw0 = lerpf(base_hw, 2.55, smoothstep(30.0, 56.0, z0))
+			if z1 < -13.5:
+				hw1 = lerpf(2.95, base_hw, smoothstep(-18.2, -13.5, z1))
+			elif z1 > 30.0:
+				hw1 = lerpf(base_hw, 2.55, smoothstep(30.0, 56.0, z1))
 		var uv_y0 := arc_y * 0.14
 		arc_y += seg_len
 		var uv_y1 := arc_y * 0.14
@@ -2107,12 +2324,16 @@ func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> v
 			var db := 1.0 - absf(ub)
 			var ca := Color(da, absf(ua), 0.0, 1.0)
 			var cb := Color(db, absf(ub), 0.0, 1.0)
-			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y0)); st.add_vertex(Vector3(x0 + ua * hw, 0.0, z0))
-			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y0)); st.add_vertex(Vector3(x0 + ub * hw, 0.0, z0))
-			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y1)); st.add_vertex(Vector3(x1 + ub * hw, 0.0, z1))
-			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y0)); st.add_vertex(Vector3(x0 + ua * hw, 0.0, z0))
-			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y1)); st.add_vertex(Vector3(x1 + ub * hw, 0.0, z1))
-			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y1)); st.add_vertex(Vector3(x1 + ua * hw, 0.0, z1))
+			var p00 := Vector3(x0 + nrm0.x * ua * hw0, 0.0, z0 + nrm0.y * ua * hw0)
+			var p10 := Vector3(x0 + nrm0.x * ub * hw0, 0.0, z0 + nrm0.y * ub * hw0)
+			var p11 := Vector3(x1 + nrm1.x * ub * hw1, 0.0, z1 + nrm1.y * ub * hw1)
+			var p01 := Vector3(x1 + nrm1.x * ua * hw1, 0.0, z1 + nrm1.y * ua * hw1)
+			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y0)); st.add_vertex(p00)
+			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y0)); st.add_vertex(p10)
+			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y1)); st.add_vertex(p11)
+			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y0)); st.add_vertex(p00)
+			st.set_color(cb); st.set_uv(Vector2(ub * 0.5 + 0.5, uv_y1)); st.add_vertex(p11)
+			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, uv_y1)); st.add_vertex(p01)
 	st.generate_normals()
 	var river := MeshInstance3D.new()
 	river.name = "AnimRiver"
@@ -2129,6 +2350,8 @@ func _build_river_band(era_id: String, deep_col: Color, shallow_col: Color) -> v
 	rmat.set_shader_parameter("current_speed", 0.78)
 	river.material_override = rmat
 	river.position.y = -0.02
+	river.set_meta("z_min", z_min)
+	river.set_meta("z_max", z_max)
 	_era_root.add_child(river)
 	_anim_water.append(river)
 
