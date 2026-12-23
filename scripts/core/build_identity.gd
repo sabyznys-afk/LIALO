@@ -16,6 +16,7 @@ static func get_manifest() -> Dictionary:
 	_loaded = true
 	_cached = {
 		"game_version": "unknown",
+		"build_target": "unknown",
 		"full_commit": "unknown",
 		"short_commit": "unknown",
 		"branch": "unknown",
@@ -71,8 +72,9 @@ static func format_diagnostics_block(dev_unlock_active: bool = false, dev_unlock
 	var lines: Array[String] = [
 		format_banner(dev_unlock_active),
 		"Game Version: %s" % str(m.get("game_version", "unknown")),
+		"Build Target: %s" % str(m.get("build_target", "unknown")),
 		"Full Commit: %s" % str(m.get("full_commit", "unknown")),
-		"Branch: %s (dirty=%s)" % [str(m.get("branch", "unknown")), str(bool(m.get("dirty", false)))],
+		"Branch: %s (dirty=%s, dirty_source=%s)" % [str(m.get("branch", "unknown")), str(bool(m.get("dirty", false))), str(bool(m.get("dirty_source", false)))],
 		"Remote Branch Commit at Build: %s" % str(m.get("remote_branch_commit", "unknown")),
 		"Build Timestamp (UTC): %s" % str(m.get("build_timestamp_utc", "unknown")),
 		"Build Config: %s" % str(m.get("build_config", "unknown")),
