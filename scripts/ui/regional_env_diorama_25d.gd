@@ -2043,7 +2043,8 @@ func _build_prehistoric_waterfall() -> void:
 	wf_root.rotation.y = flow_yaw
 	wf_root.set_meta("lip_world", Vector3(lip_x, 3.45, lip_z))
 	wf_root.set_meta("pool_world", Vector3(pool_x, -0.02, pool_z))
-	_static_env.add_child(wf_root)
+	wf_root.set_meta("no_batch", true)
+	_era_root.add_child(wf_root)
 
 	var span_len := Vector2(pool_x - lip_x, pool_z - lip_z).length()
 
