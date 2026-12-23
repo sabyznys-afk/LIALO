@@ -1,0 +1,45 @@
+{
+  "build_banner": "LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY",
+  "dev_unlock_active": false,
+  "dev_unlock_source": "none",
+  "dirty": false,
+  "era_cleared_after": "{\"antika\":false,\"objavy\":false,\"prohibicia\":false,\"rim\":false,\"stredovek\":false}",
+  "era_cleared_before": "{\"antika\":false,\"objavy\":false,\"prohibicia\":false,\"rim\":false,\"stredovek\":false}",
+  "errors": [],
+  "executable": "D:/downpour-godot/dist/demo/LIALO_Demo.exe",
+  "full_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
+  "globe_pins_enabled": {
+    "antika": true,
+    "pravek_ua": true,
+    "rim": true
+  },
+  "gpu": "NVIDIA GeForce RTX 4060",
+  "language_boot": "en",
+  "mode": "batch_b_only",
+  "opp_audit": [
+    {
+      "char_25d_id": "antika_khaemwaset",
+      "enc_idx": 0,
+      "encounter_id": "ANT_01_ABU_SIMBEL",
+      "era_id": "antika",
+      "expected_glb": "res://assets/models/opponents/opp_antika.glb",
+      "fallback": false,
+      "loaded_glb": "res://assets/models/opponents/opp_antika.glb"
+    }
+  ],
+  "renderer": "gl_compatibility",
+  "resolution": "1920x1080",
+  "save_isolation_ok": true,
+  "screenshots": [
+    "D:\\downpour-godot\\docs\\reports\\phase8_screenshots\\batch_b\\exported_demo/demo_globe.png",
+    "D:\\downpour-godot\\docs\\reports\\phase8_screenshots\\batch_b\\exported_demo/demo_pravek_map.png",
+    "D:\\downpour-godot\\docs\\reports\\phase8_screenshots\\batch_b\\exported_demo/demo_egypt_map.png",
+    "D:\\downpour-godot\\docs\\reports\\phase8_screenshots\\batch_b\\exported_demo/demo_egypt_duel.png",
+    "D:\\downpour-godot\\docs\\reports\\phase8_screenshots\\batch_b\\exported_demo/demo_rome_map.png",
+    "D:\\downpour-godot\\docs\\reports\\phase8_screenshots\\batch_b\\exported_demo/demo_rome_buildings.png"
+  ],
+  "short_commit": "9f00249",
+  "status": "PASS",
+  "visited_after": "[\"antika\"]",
+  "visited_before": "[\"antika\"]"
+}

@@ -1,0 +1,54 @@
+{
+  "generated_utc": "2026-12-23T16:33:11Z",
+  "repo_root": "D:\\_lialo_batch_b_clean",
+  "godot_bin": "C:\\Users\\arnos\\Downloads\\Godot_v4.7.2-stable_win64.exe\\Godot_v4.7.2-stable_win64_console.exe",
+  "all_passed": true,
+  "exports": [
+    {
+      "target": "demo",
+      "preset": "Windows Demo",
+      "exe_path": "D:\\_lialo_batch_b_clean\\dist\\demo\\LIALO_Demo.exe",
+      "size_bytes": 860351368,
+      "sha256": "8AE5C9B0582EB099C379EFAF29B4DBAC5262B205C5EBE937AEEB41C50D844228",
+      "export_seconds": 61.71,
+      "expected_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
+      "expected_short_commit": "9f00249",
+      "expected_branch": "feat/ch1-bw-motion-comics",
+      "pck_file_count": 4143,
+      "pck_format": 4,
+      "pck_reports_entries": 0,
+      "manifest": {
+        "game_version": "0.5.0-demo-phase8",
+        "build_target": "demo",
+        "full_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
+        "short_commit": "9f00249",
+        "branch": "feat/ch1-bw-motion-comics",
+        "remote_branch_commit": "9f0024983915d5131a690a719ca63cd3705e95e4",
+        "dirty": false,
+        "dirty_source": false,
+        "build_timestamp_utc": "2026-12-23T16:31:50Z",
+        "renderer": "GL_COMPATIBILITY",
+        "build_config": "demo-release-phase8",
+        "engine": "Godot 4.7.2.stable"
+      },
+      "manifest_matches_head": true,
+      "missing_required_entries": [],
+      "resolved_project_uids": {},
+      "unresolved_project_uids": [],
+      "smoke": {
+        "alive_full_window": true,
+        "early_exit_code": null,
+        "smoke_seconds": 10,
+        "stdout_line_count": 5,
+        "stderr_line_count": 0,
+        "stderr_lines": [],
+        "error_lines": [],
+        "banner_lines": [
+          "LIALO BUILD | 9f00249 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
+        ],
+        "banner_matches_head": true
+      },
+      "checks_passed": true
+    }
+  ]
+}

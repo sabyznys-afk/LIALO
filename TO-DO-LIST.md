@@ -9,12 +9,12 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 ---
 
-## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(PRE-PLAYTEST STABILIZED — CONDITIONALLY READY)*
+## 🗺️ Next Milestone — Phase 8: Human Playtest Roadmap & Power-Card Flagship Overhaul *(BATCH 1, BATCH A & BATCH B DELIVERED IN DEMO `9f00249` — PENDING HUMAN PLAYTEST)*
 
-> **Pre-Playtest Stabilization (`f193d98`, 2026-12-23):** Clean-clone reproducibility **VERIFIED** (`2,769` imports, `9/9` GLB textures auto-recreated, `5/5` clean-clone suites PASS), stale build manifest & Demo `uid://chbn04tbyrjgf` (`res://default_bus_layout.tres`) **FIXED** (`STDERR_LINES=0`), Desktop PCK bloat (~216 MB) **REMOVED** (`reports_entries=0`), **13/13** automated QA Gate suites **PASS**, and verified clean-clone `LIALO_Demo.exe` (`B9C94A47...`) exported. Verdict: **`CONDITIONALLY READY`** (human external playtest & non-NVIDIA GPUs pending).  
+> **Phase 8 Batch B Delivery (`9f00249`, 2026-12-23):** All 5 Batch B improvements (`P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`) + **`TD-09`** (`d8e6f99`, `dirty=false, dirty_source=false` verified!) implemented locally at **`$0`**, **14/14** automated QA Gate suites **PASS**, clean-clone reproducibility **6/6 PASS** (`2,769` imports), **NEW `LIALO_Demo.exe`** (`860,351,368` B, SHA-256 `8AE5C9B0582EB099C379EFAF29B4DBAC5262B205C5EBE937AEEB41C50D844228`, `STDERR_LINES=0`, `13/13` Batch B PCK payloads) exported & live-verified via `--qa-batch-b-only` (`save_isolation_ok=true`, `6/6` 1080p PNGs inspected). **Batch B Report:** [docs/reports/PHASE8_BATCH_B_REPORT.md](docs/reports/PHASE8_BATCH_B_REPORT.md).  
 > **Release Docs:** [Readiness Report](docs/qa/PRE_PLAYTEST_READINESS_REPORT.md) • [External Playtest Package](docs/qa/EXTERNAL_PLAYTEST_PACKAGE.md) • [Anti-Regression & Tech Debt](docs/development/ANTI_REGRESSION_AND_TECH_DEBT.md) • [QA Gate JSON](reports/pre_playtest_qa/pre_playtest_summary.json)
 
-> **Status:** **Implementation Batch 1 (P0: `P8-01`, `P8-02`, `P8-03`) implemented & verified** (`867030e`, `0ade11a`, `4193109` on `feat/ch1-bw-motion-comics`, `10/10` automated suites PASS, `floating_count=0`, `9` OpenGL 3.3 RTX 4060 screenshots visually inspected, fresh Demo & Desktop EXEs exported & 10s smoke-tested with `STDERR_LINES=0`). **Human live playtest still pending.** Tasks **`P8-04`–`P8-21` remain NOT STARTED**.  
+> **Status:** **Batch 1 (`P8-01..03`), Batch A (`P8-23..25, P8-27, P8-30`), and Batch B (`P8-26, P8-28, P8-29, P8-31, P8-32`) implemented, automated/GPU verified & exported in `dist/demo/LIALO_Demo.exe` (`9f00249`).** **Human live playtest still pending.** Tasks **`P8-04..09`, `P8-11..15`, `P8-17..22`, `P8-33` remain NOT STARTED**.  
 > **Complete 21-Task Specification (10 mandatory fields/task):** [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md)  
 > **Status Separation:** **Completed** = Phase 5–7 + `P8-01`–`P8-03` (`[x]`, pending human playtest) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07`, `P6-16`/`P7-11` remain open • **Remaining / Not Started** = `P8-04`–`P8-21` (`[ ]`).
 
@@ -57,12 +57,12 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P8-27` (`P0`, deduplicates `P8-16`) — Root-cause fix + real 3D primitive rough-logs & tree-trunks Prehistoric duel table *(`6e040a9` + polish; `PrehistoricLogTableBuilder`, `BattleTableGLB`/`BrassRimBatch` hidden in `pravek_ua`, Egypt/Rome preserved; pending human playtest)*
 - [x] `P8-30` (`P1`, deduplicates `P5-21`) — Rebuild Roman Via Appia roads as continuous mitered terrain-conforming splines + polygonal basalt cobblestone texture *(`abfbf1c`; `6,840` verts, `1024×1024` basalt *selce* + travertine curbs; pending human playtest)*
 
-**Batch B — Environment & Character Quality (Audited, Planned)**
-- [ ] `P8-26` (`P1`) — Add another distinct Prehistoric Ukraine building variation in repetitive cluster
-- [ ] `P8-28` (`P1`) — Improve Ancient Egypt desert dunes (smoother sculpted silhouettes & relief; preserve oasis/river/rocks)
-- [ ] `P8-29` (`P1`) — Redesign 3D Egyptian opponent (`opp_antika.glb`) to match Prehistoric style (`prv_steppe_scout.glb`) *(side-by-side audit captured; asset cost approval pending)*
-- [ ] `P8-31` (`P1`) — Prioritize & fix Roman building/landmark visual issues *(overview audit captured; preserve trees/birds)*
-- [ ] `P8-32` (`P1`) — Sharpen distant northern Roman mountains (ridges, cliff strata, mipmaps/anisotropy)
+**Batch B — Environment & Character Quality (IMPLEMENTED, GPU & EXPORTED DEMO VERIFIED — Pending Human Playtest)**
+- [x] `P8-26` (`P1`) — Add another distinct Prehistoric Ukraine building variation in repetitive cluster *(`6a78464`; `UniqueBldg_Curated_ShamanDomeLodge`, diversified `PRV_02`/`PRV_04` vignettes, `floating_count=0`, `$0`; GPU + exported Demo verified; pending human playtest)*
+- [x] `P8-28` (`P1`) — Improve Ancient Egypt desert dunes *(`af47fb3`; asymmetric wind-carved ergs `span=3.14m`, flat Western Pyramid plinth `spread=0.411m`, wind-ripple/slip-face shading, `$0`; GPU + exported Demo verified; pending human playtest)*
+- [x] `P8-29` (`P1`) — Redesign 3D Egyptian opponent (`opp_antika.glb`) to match Prehistoric style *(`c61f016`; local Blender 5.3 sculpted bust `23,353` verts, `1024×1024` matte woodcut PBR, limestone plinth, bronze belt `r=0.68`, linen wrap, `verify_phase7_living_opponents` `32/32`, `$0`; GPU + exported Demo verified `fallback=false`; pending human playtest)*
+- [x] `P8-31` (`P1`) — Prioritize & fix Roman building/landmark visual issues *(`eae2d66`; Harbor deep seawall `min_y=-0.850`, Insulae dark windows + canvas awnings, Pantheon tall dome + portico facing road `3.26`, Villa shutters + muted terracotta, Aqueduct `min_y=-0.560` clear at `(17.2, 2.8)` `min_dist=8.03m`, `$0`; GPU + exported Demo verified; pending human playtest)*
+- [x] `P8-32` (`P1`) — Sharpen distant northern Roman mountains *(`60d529f`; seamless `1024×1024` `rome_apennine_rock_{albedo,normal}.png`, zero orange mesas, broad craggy Apennine ridges `span=14.31m`, softened gorge cross-hatching, `$0`; GPU + exported Demo verified; pending human playtest)*
 
 **Batch C — Major Creative & World Redesign (Proposal/Prototype First)**
 - [ ] `P8-22` (`Major Art Direction`) — Character-free environmental opening comic direction *(panel-by-panel `p1`–`p8` proposal written; awaiting approval before replacing artwork)*

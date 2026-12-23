@@ -1,7 +1,7 @@
 # LIALO — Phase 8 Human Playtest Roadmap & Power-Card Flagship Overhaul
 
-> **Status:** `BATCH 1 (P0: P8-01, P8-02, P8-03) IMPLEMENTED & VERIFIED — PENDING HUMAN PLAYTEST` | **`P8-04`–`P8-21` NOT STARTED**  
-> **Batch 1 Commits:** `867030e` (`P8-01`), `0ade11a` (`P8-02`), `4193109` (`P8-03`) on `feat/ch1-bw-motion-comics` (`backup/pre-phase8-b1-90eb033` = `90eb033`)  
+> **Status:** `BATCH 1 (P0: P8-01..03), BATCH A (P8-23..25, P8-27, P8-30) & BATCH B (P8-26, P8-28, P8-29, P8-31, P8-32) IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED — PENDING HUMAN PLAYTEST` | **`P8-04..09`, `P8-11..15`, `P8-17..22`, `P8-33` NOT STARTED**  
+> **Batch 1 Commits:** `867030e` (`P8-01`), `0ade11a` (`P8-02`), `4193109` (`P8-03`) • **Batch A Commits:** `4dab8ae`, `1930781`, `5f42848`, `6e040a9`, `abfbf1c` • **Batch B Commits:** `d8e6f99` (`TD-09`), `6a78464` (`P8-26`), `af47fb3` (`P8-28`), `c61f016` (`P8-29`), `eae2d66` (`P8-31`), `60d529f` (`P8-32`), `9f00249` (QA verifier & exported-Demo driver) on `feat/ch1-bw-motion-comics` (`backup/pre-phase8-batch-b-3bbdd9b` = `3bbdd9b`)  
 > **Source:** Post-Phase 7 Human Playtest Feedback (`feat/ch1-bw-motion-comics`)  
 > **Parent Branch:** `feat/ch1-bw-motion-comics` (atop published Phase 7 HEAD `31146e3`)  
 > **Renderer Target:** Godot `4.7.2.stable`, `GL Compatibility` (`OpenGL 3.3`), Windows x64 Desktop & Demo  
@@ -765,9 +765,10 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-26` — Add Distinct Prehistoric Ukraine Building Variation *(Batch B)*
+### `P8-26` — Add Distinct Prehistoric Ukraine Building Variation `[x] DONE (6a78464) — Exported Demo + GPU Visually Verified (Pending Human Playtest)`
 - **Task ID:** `P8-26`
-- **Priority:** `P1` (`Batch B` — Not Started)
+- **Priority:** `P1` (`Batch B` — `IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED`; pending human playtest)
+- **Status Note (2026-12-23):** Placed grounded `UniqueBldg_Curated_ShamanDomeLodge` (`prv_shaman_dome_lodge.glb`, `grounding_category="unique_bldg"`, corner-min terrain sampling) in `regional_env_diorama_25d.gd` and diversified `PRV_02_RIVER_CROSSING` (`prv_pelts_workshop_awning.glb`) & `PRV_04_FOREST_EDGE` (`prv_watch_mound_cairn.glb`) vignettes in `encounter_location_3d.gd`. Verified via `verify_phase8_p0_batch1.gd` (`30/30`, `floating_count=0`), `verify_phase8_batch_b.gd` (`24/24`), RTX 4060 after-captures, and live exported `LIALO_Demo.exe` (`demo_pravek_map.png`). Human live playtest pending.
 - **Problem Description:** A cluster of huts on the Prehistoric Ukraine map reads as visually repetitive.
 - **Proposed Solution:** Inspect the live clustered area and place one distinct prehistoric structure variation (reusing an under-utilized asset from `assets/campaigns/pravek_ua/environment/buildings/`, e.g., `prv_shaman_dome_lodge.glb` or `prv_pelts_workshop_awning.glb`, or a clean timber/bone variant) properly grounded via corner-min sampling without duplicating an adjacent silhouette.
 - **Exact Project Files / Scenes / Systems:**
@@ -816,9 +817,10 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-28` — Improve Ancient Egypt Desert Dunes *(Batch B)*
+### `P8-28` — Improve Ancient Egypt Desert Dunes `[x] DONE (af47fb3) — Exported Demo + GPU Visually Verified (Pending Human Playtest)`
 - **Task ID:** `P8-28`
-- **Priority:** `P1` (`Batch B` — Not Started)
+- **Priority:** `P1` (`Batch B` — `IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED`; pending human playtest)
+- **Status Note (2026-12-23):** Sculpted asymmetric wind-carved barchan/transverse dune ridges across West/South/East ergs in `egypt_campaign_world_builder.gd` with flat Western Pyramid plinth mask (`spread=0.411m <= 0.45m`, erg `span=3.14m`) and directional wind-ripple / leeward slip-face shading in `shaders/egypt_campaign_terrain.gdshader`. Verified via `verify_egypt_rome_campaigns.gd` (`231/0`), `verify_phase8_batch_b.gd` (`24/24`), RTX 4060 after-captures, and live exported `LIALO_Demo.exe` (`demo_egypt_map.png`). Human live playtest pending.
 - **Problem Description:** Surrounding rocks, Nile river, oasis, and Egyptian architecture read well, but large open desert expanses feel visually flat and empty.
 - **Proposed Solution:** Refine `EgyptCampaignWorldBuilder.sample_height()` wind-carved barchan/ridge dune profiles with smoother asymmetric crest silhouettes and gentle sunlight/shadow normal relief, plus sparse wind-rippled sand shader variation while preserving the oasis, river, rock ring, and open desert feel (no prop clutter).
 - **Exact Project Files / Scenes / Systems:**
@@ -835,9 +837,10 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-29` — Redesign 3D Egyptian Character to Match Prehistoric Art Style *(Batch B — Audited)*
+### `P8-29` — Redesign 3D Egyptian Character to Match Prehistoric Art Style `[x] DONE (c61f016) — Exported Demo + GPU Visually Verified (Pending Human Playtest)`
 - **Task ID:** `P8-29`
-- **Priority:** `P1` (`Batch B` — Not Started; **side-by-side audit captured**)
+- **Priority:** `P1` (`Batch B` — `IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED`; **`$0` local Blender rebuild**; pending human playtest)
+- **Status Note (2026-12-23):** Replaced primitive `opp_antika.glb` locally (`$0`) via `tools/build_egypt_opponent_bust.py` (Blender 5.3 + existing `art_src/krea_samples/ramesses_rodin_v25_fast.glb`, `23,353` verts, `1024×1024` matte woodcut PBR textures, limestone plinth, antique bronze belt `roughness=0.68`, pleated linen wrap, full `Torso/Head/ArmL/ArmR/EyeL/EyeR` pivots). Updated `character_rig_3d.gd` (`preserve_pbr_textures`, `has_own_boss_regalia`) and guarded `TypedArray` eye nodes in `battle_table_3d.gd:8368-8375`. Verified via `verify_phase7_living_opponents.gd` (`32/32`, 0 errors), `verify_phase8_batch_b.gd` (`24/24`), side-by-side & arena GPU captures, and live exported `LIALO_Demo.exe` (`demo_egypt_duel.png`, `fallback=false`). Human live playtest pending.
 - **Problem Description:** Side-by-side OpenGL 3.3 comparison (`docs/reports/phase8_screenshots/batch_a/audit_egypt_vs_pravek_chars.png`) revealed a stark style mismatch:
   - **Egypt (`opp_antika.glb`):** Procedural primitive spheres/cylinders/toruses with **100+ untextured glossy plastic materials (`tex=false, nrm=false, rough=0.20–0.44`)**, detached floating shoulder tubes, barrel-shaped torso, and uncanny flat eyes/brows.
   - **Prehistoric (`prv_steppe_scout.glb`):** Unified `22,019`-vert stylized character mesh with **single hand-inked PBR texture set (`tex=true, nrm=true, rough=1.00`)**, cohesive stylized proportions, crisp matte shading, and woodcut detail.
@@ -886,9 +889,10 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-31` — Audit & Prioritize Roman Buildings & Landmarks *(Batch B — Audited)*
+### `P8-31` — Audit & Prioritize Roman Buildings & Landmarks `[x] DONE (eae2d66) — Exported Demo + GPU Visually Verified (Pending Human Playtest)`
 - **Task ID:** `P8-31`
-- **Priority:** `P1` (`Batch B` — Not Started; **initial GPU audit captured**)
+- **Priority:** `P1` (`Batch B` — `IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED`; pending human playtest)
+- **Status Note (2026-12-23):** Fixed all 5 audited Imperial Rome building issues in `tools/blender_build_rome_architecture_kit.py` (regenerated 5 changed GLBs only), `regional_env_diorama_25d.gd` (muted Tuscan terracotta/roof/brick/banner), and `rome_campaign_world_builder.gd`: (1) Harbor deep seawall skirt (`min_y=-0.850`) + inland grounding at `(-32.8, 2.2)`; (2) Insulae recessed `mat_dark_arch` windows + sloped `mat_travertine` canvas awnings; (3) Pantheon tall hemispherical dome, travertine attic, portico rotated to face road (`3.26`); (4) Villa `VillaGlow` replaced by `VillaWindowRecess`/`VillaShutters` + muted terracotta; (5) Aqueduct deep pier footings (`min_y=-0.560`) relocated to open meadow `(17.2, 2.8)` (`min_dist=8.03m` from all waypoints). Verified via `verify_egypt_rome_campaigns.gd` (`231/0`), `verify_phase8_batch_b.gd` (`24/24`), RTX 4060 after-captures, and live exported `LIALO_Demo.exe` (`demo_rome_map.png`, `demo_rome_buildings.png`). Human live playtest pending.
 - **Problem Description:** Live overview (`docs/reports/phase8_screenshots/batch_a/audit_rome_buildings_mountains.png` & `before_rome_roads.png`) identified prioritized structure defects (while trees, birds, and Tiber bridge look solid):
   1. **Bosporus Harbor / Lighthouse (west coast):** Plinth edge overhangs the sloping coastline slightly.
   2. **Insulae Market:** Flat bright white rectangular window quads and simple red awning cones look overly toy-like.
@@ -910,9 +914,10 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ---
 
-### `P8-32` — Sharpen Distant Northern Roman Mountains *(Batch B — Audited)*
+### `P8-32` — Sharpen Distant Northern Roman Mountains `[x] DONE (60d529f) — Exported Demo + GPU Visually Verified (Pending Human Playtest)`
 - **Task ID:** `P8-32`
-- **Priority:** `P1` (`Batch B` — Not Started)
+- **Priority:** `P1` (`Batch B` — `IMPLEMENTED, AUTOMATED, GPU & EXPORTED DEMO VERIFIED`; pending human playtest)
+- **Status Note (2026-12-23):** Created `tools/generate_rome_mountain_textures.py` (`$0`) producing strictly periodic seamless `1024×1024` `rome_apennine_rock_{albedo,normal}.png`. Replaced `egypt_bedrock_strata` orange mesas in `rome_campaign_world_builder.gd` with `rome_apennine_rock` and broad craggy Apennine limestone ridge silhouettes (`top_taper=0.22..0.42`, `66` instances in `RomeDistantApennines_MM`, `span=14.31m`); boosted rock detail/normal depth & softened Tiber gorge cross-hatching in `shaders/rome_campaign_terrain.gdshader`. Verified via `verify_egypt_rome_campaigns.gd` (`231/0`), `verify_phase8_batch_b.gd` (`24/24`), RTX 4060 after-captures, and live exported `LIALO_Demo.exe` (`demo_rome_map.png`). Human live playtest pending.
 - **Problem Description:** `audit_rome_buildings_mountains.png` shows the northern Apennine mountain wall as soft, blurry low-contrast beige slopes with visible UV stretching, a faint vertical crease east of the Tiber gorge, and mismatched orange-striped flat-topped mesa pillars far top-left.
 - **Proposed Solution:** Increase northern ridge sharpness in `RomeCampaignWorldBuilder._raw_height()` (sharper ridged crests, scree/talus folds, remove vertical seam/mesa mismatch), upgrade rock-face triplanar PBR texture contrast/resolution (`1024×1024` + mipmaps + anisotropy) inside `shaders/rome_campaign_terrain.gdshader` using slope-masked cliff strata — NOT global screen-wide sharpening. Preserve trees & birds.
 - **Exact Project Files / Scenes / Systems:**
@@ -955,7 +960,7 @@ Every task below includes all 10 mandatory planning fields: **Task ID**, **Prior
 
 ## E. Phased Execution Summary (Updated 2026-12-23)
 
-1. **Completed Batch 1 (`P0`, Pending Human Playtest):** `P8-01` `[x]`, `P8-02` `[x]`, `P8-03` `[x]`
-2. **Batch A (Immediate Visible Defects — `[x]` Automated/GPU Verified, Pending Human Playtest):** `P8-23` (`4dab8ae`), `P8-24` (`1930781`), `P8-25` (`5f42848`), `P8-27` (`6e040a9`), `P8-30` (`abfbf1c`)
-3. **Batch B (Environment & Character Quality — Audited, Next):** `P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`
-4. **Batch C (Major Creative & World Redesign — Proposal/Prototype First):** `P8-22` (panel-by-panel proposal above), `P8-33` (5× footprint prototype)
+1. **Completed Batch 1 (`P0`, Exported Demo + GPU Verified, Pending Human Playtest):** `P8-01` `[x]`, `P8-02` `[x]`, `P8-03` `[x]`
+2. **Completed Batch A (Immediate Visible Defects — `[x]` Automated/GPU/Demo Verified, Pending Human Playtest):** `P8-23` (`4dab8ae`), `P8-24` (`1930781`), `P8-25` (`5f42848`), `P8-27` (`6e040a9`), `P8-30` (`abfbf1c`)
+3. **Completed Batch B (Environment & Character Quality — `[x]` Automated/GPU/Exported Demo Verified, Pending Human Playtest):** `P8-26` (`6a78464`), `P8-28` (`af47fb3`), `P8-29` (`c61f016`), `P8-31` (`eae2d66`), `P8-32` (`60d529f`) + `TD-09` (`d8e6f99`) & QA harness (`9f00249`). Full report: [`docs/reports/PHASE8_BATCH_B_REPORT.md`](../reports/PHASE8_BATCH_B_REPORT.md)
+4. **Batch C (Major Creative & World Redesign — Proposal/Prototype First, Not Started):** `P8-22` (panel-by-panel proposal above), `P8-33` (5× footprint prototype)
