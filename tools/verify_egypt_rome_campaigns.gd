@@ -179,6 +179,11 @@ func _run() -> void:
 	var egypt_m := await _verify_era(diorama, rmap, "antika", EgyptCampaignWorldBuilder.ALL_EGYPT_ARCHETYPES)
 	var rome_m := await _verify_era(diorama, rmap, "rim", RomeCampaignWorldBuilder.ALL_ROME_ARCHETYPES)
 
+	rmap.queue_free()
+	WorldResourceManager.reset_shared_for_test()
+	await process_frame
+	await process_frame
+
 	print("RESULT verify_egypt_rome_campaigns: passed=%d failed=%d egypt_fp=%d rome_fp=%d egypt=%s rome=%s" % [
 		_passed,
 		_failed,

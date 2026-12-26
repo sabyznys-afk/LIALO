@@ -195,5 +195,7 @@ func _verify_globe_features() -> void:
 func _run() -> void:
 	await _verify_rome_scale()
 	await _verify_globe_features()
+	await process_frame
+	await process_frame
 	print("PHASE8_C_VERIFY: passed=%d failed=%d" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

@@ -589,8 +589,8 @@ func _rebuild_pins() -> void:
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_override("font", disp_fnt)
 		lbl.add_theme_font_size_override("font_size", 13)
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54))
-		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.98))
+		lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+		lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.032, 0.96))
 		lbl.add_theme_constant_override("outline_size", 4)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pins_layer.add_child(lbl)
@@ -635,8 +635,8 @@ func _refresh_pin_states() -> void:
 		if is_locked:
 			lbl.text = " %s [%s] " % [raw_c, LialoI18n.tr_text("Locked", "Zamčeno", _lang)]
 			lbl.add_theme_font_size_override("font_size", 12)
-			lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.72, 0.94))
-			var lock_sb := _make_panel_style(Color(0.11, 0.09, 0.08, 0.88), Color(0.48, 0.40, 0.30, 0.78), 1, 8)
+			lbl.add_theme_color_override("font_color", LialoTheme.TEXT_SLATE_MUTED)
+			var lock_sb := _make_panel_style(Color(LialoTheme.BG_SLATE_DEEP.r, LialoTheme.BG_SLATE_DEEP.g, LialoTheme.BG_SLATE_DEEP.b, 0.90), LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_BUTTON)
 			lock_sb.set_content_margin_all(4)
 			lbl.add_theme_stylebox_override("normal", lock_sb)
 		else:
@@ -644,11 +644,13 @@ func _refresh_pin_states() -> void:
 			var done_tag := LialoI18n.tr_text(" [DONE]", " [HOTOVO]", _lang) if is_completed else ""
 			lbl.text = " %s%s%s " % [tag, raw_c, done_tag]
 			lbl.add_theme_font_size_override("font_size", 13)
-			lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if (is_active or is_completed) else Color(0.98, 0.92, 0.76))
+			lbl.add_theme_color_override("font_color", LialoTheme.SUIT_LEAF.lightened(0.22) if is_completed else LialoTheme.TEXT_IVORY)
+			var pill_border := LialoTheme.SUIT_BELL if is_active else (LialoTheme.SUIT_LEAF if is_optional or is_completed else LialoTheme.BORDER_SILVER)
 			var pill_sb := _make_panel_style(
-				Color(0.11, 0.075, 0.045, 0.92),
-				Color(0.96, 0.76, 0.28, 0.94) if is_active else (Color(0.46, 0.88, 0.62, 0.90) if is_optional else Color(0.74, 0.56, 0.24, 0.84)),
-				2, 8
+				Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.94),
+				pill_border,
+				1,
+				LialoTheme.RADIUS_BUTTON
 			)
 			pill_sb.set_content_margin_all(4)
 			lbl.add_theme_stylebox_override("normal", pill_sb)
@@ -1024,7 +1026,7 @@ class _RegionalTrailCanvas extends Control:
 				var p0 := _pts[i]
 				var p1 := _pts[i + 1]
 				var seg_unlocked := _era_cleared or ((i + 1) <= _unlocked_max)
-				var line_col := Color(0.92, 0.74, 0.34, 0.80) if seg_unlocked else Color(0.46, 0.40, 0.32, 0.38)
+				var line_col := Color(LialoTheme.SUIT_BELL.r, LialoTheme.SUIT_BELL.g, LialoTheme.SUIT_BELL.b, 0.78) if seg_unlocked else Color(LialoTheme.BORDER_PEWTER.r, LialoTheme.BORDER_PEWTER.g, LialoTheme.BORDER_PEWTER.b, 0.45)
 				_draw_dashed_segment(p0, p1, line_col, 2.4 if seg_unlocked else 1.5, seg_unlocked, 14.0, 7.0, 0.0)
 
 		# 2. Era-specific symbolic engraved medallions (zero ordinary black numbered rectangles!)
@@ -1044,33 +1046,32 @@ class _RegionalTrailCanvas extends Control:
 			var rad := 20.0 if is_boss else (17.0 if is_active else 14.5)
 			if is_active:
 				var pulse_r := rad + 5.0 + sin(_pulse * 3.8 + float(i)) * 2.5
-				var pcol := Color(0.42, 0.84, 0.86, 0.65) if is_optional else Color(1.0, 0.84, 0.36, 0.65)
+				var pcol := Color(LialoTheme.SUIT_LEAF.r, LialoTheme.SUIT_LEAF.g, LialoTheme.SUIT_LEAF.b, 0.65) if is_optional else Color(LialoTheme.SUIT_BELL.r, LialoTheme.SUIT_BELL.g, LialoTheme.SUIT_BELL.b, 0.68)
 				draw_arc(c, pulse_r, 0.0, TAU, 28, pcol, 2.0, true)
 
-			var fill_col := Color(0.14, 0.10, 0.07, 0.94)
-			var rim_col := Color(0.56, 0.48, 0.38, 0.85)
-			var glyph_col := Color(0.76, 0.70, 0.60, 0.90)
+			var fill_col := LialoTheme.BG_SLATE
+			var rim_col := LialoTheme.BORDER_PEWTER
+			var glyph_col := LialoTheme.TEXT_SLATE_MUTED
 			if is_completed:
-				fill_col = Color(0.18, 0.24, 0.14, 0.96)
-				rim_col = Color(0.62, 0.92, 0.56, 0.95)
-				glyph_col = Color(0.84, 0.98, 0.74, 1.0)
+				fill_col = LialoTheme.BG_SLATE_ELEV
+				rim_col = LialoTheme.SUIT_LEAF
+				glyph_col = LialoTheme.SUIT_LEAF.lightened(0.28)
 			elif is_optional and is_unlocked:
-				# Distinct teal/silver framing for optional side stations
-				fill_col = Color(0.08, 0.18, 0.20, 0.96)
-				rim_col = Color(0.54, 0.88, 0.92, 0.95)
-				glyph_col = Color(0.80, 0.98, 1.0, 1.0)
+				fill_col = LialoTheme.BG_SLATE_ELEV
+				rim_col = LialoTheme.BORDER_SILVER
+				glyph_col = LialoTheme.TEXT_IVORY
 			elif is_boss and is_unlocked:
-				fill_col = Color(0.28, 0.09, 0.08, 0.96)
-				rim_col = Color(0.98, 0.74, 0.28, 1.0)
-				glyph_col = Color(1.0, 0.88, 0.46, 1.0)
+				fill_col = LialoTheme.BG_CTA_CRIMSON.darkened(0.32)
+				rim_col = LialoTheme.SUIT_HEART.lightened(0.12)
+				glyph_col = LialoTheme.TEXT_IVORY
 			elif is_active:
-				fill_col = Color(0.22, 0.14, 0.06, 0.96)
-				rim_col = Color(1.0, 0.80, 0.30, 1.0)
-				glyph_col = Color(1.0, 0.92, 0.56, 1.0)
+				fill_col = LialoTheme.BG_SLATE_ELEV
+				rim_col = LialoTheme.SUIT_BELL
+				glyph_col = LialoTheme.TEXT_IVORY
 			elif not is_unlocked:
-				fill_col = Color(0.11, 0.09, 0.08, 0.88)
-				rim_col = Color(0.42, 0.36, 0.30, 0.72)
-				glyph_col = Color(0.58, 0.52, 0.46, 0.84)
+				fill_col = LialoTheme.BG_SLATE_DEEP
+				rim_col = LialoTheme.BORDER_DISABLED
+				glyph_col = LialoTheme.TEXT_DISABLED
 
 			_draw_era_frame(c, rad, fill_col, rim_col, _era_ref, 2.5 if (is_boss or is_active) else 1.8)
 			_draw_symbolic_glyph(c, rad * 0.62, glyph_col, _era_ref, i, is_boss, is_completed, not is_unlocked)

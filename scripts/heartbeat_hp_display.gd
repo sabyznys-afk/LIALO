@@ -13,6 +13,7 @@ const HEART_2D_SHADER := preload("res://shaders/heart_2d_living.gdshader")
 const KNIGHT_SHIELD_SHADER := preload("res://shaders/knight_shield_3part.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
+const SuitIdentityRegistry := preload("res://scripts/core/suit_identity_registry.gd")
 const PATH_HEART_PLAYER_PNG := "res://assets/ui/heart_2d_player.png"
 const PATH_HEART_BOSS_PNG := "res://assets/ui/heart_2d_boss.png"
 const PATH_HEART_CRACKS_PNG := "res://assets/ui/heart_2d_cracks.png"
@@ -41,6 +42,7 @@ var _crack_emit_energy: float = 0.16
 
 # 2D Illuminated Emblem Hierarchy
 var _heart_tex_player: Texture2D
+var _heart_tex_rival: Texture2D
 var _heart_tex_boss: Texture2D
 var _crack_tex: Texture2D
 var _shield_tex_3part: Texture2D
@@ -304,7 +306,12 @@ func _load_png_tex(res_path: String) -> Texture2D:
 
 func _load_2d_textures() -> void:
 	if _heart_tex_player == null:
-		_heart_tex_player = _load_png_tex(PATH_HEART_PLAYER_PNG)
+		# P5-19: Use official Red Heart suit emblem on the player HP display.
+		_heart_tex_player = SuitIdentityRegistry.get_emblem_tex("CERVEN", true)
+		if _heart_tex_player == null:
+			_heart_tex_player = _load_png_tex(PATH_HEART_PLAYER_PNG)
+	if _heart_tex_rival == null:
+		_heart_tex_rival = _load_png_tex(PATH_HEART_PLAYER_PNG)
 	if _heart_tex_boss == null:
 		_heart_tex_boss = _load_png_tex(PATH_HEART_BOSS_PNG)
 	if _crack_tex == null:
@@ -333,7 +340,11 @@ func _build_2d_heart_visuals() -> void:
 func _sync_heart_texture_and_shader() -> void:
 	if not is_instance_valid(_heart_rect):
 		return
-	var target_tex := _heart_tex_boss if (_is_boss and _heart_tex_boss != null) else _heart_tex_player
+	var target_tex: Texture2D = _heart_tex_player
+	if _is_boss and _heart_tex_boss != null:
+		target_tex = _heart_tex_boss
+	elif _is_rival and _heart_tex_rival != null:
+		target_tex = _heart_tex_rival
 	_heart_rect.texture = target_tex
 	if _heart_mat:
 		_heart_mat.set_shader_parameter("accent_col", _boss_accent_col if _is_boss else (Color(0.96, 0.34, 0.28) if _is_rival else Color(1.0, 0.78, 0.30)))

@@ -1216,11 +1216,11 @@ func _build_hud() -> void:
 	_lobby_btn.offset_right = 60.0
 	_lobby_btn.offset_bottom = 60.0
 	_lobby_btn.add_theme_font_size_override("font_size", 24)
-	_lobby_btn.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56))
-	var glb_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.90), LialoTheme.BORDER_GOLD, 2, 23, 0, 0)
+	_lobby_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	var glb_sb := LialoTheme.make_panel_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, 23, 0, 0)
 	var glb_hv := glb_sb.duplicate() as StyleBoxFlat
-	glb_hv.bg_color = Color(0.18, 0.135, 0.085, 0.96)
-	glb_hv.border_color = LialoTheme.BORDER_GOLD_BRIGHT
+	glb_hv.bg_color = LialoTheme.BG_SLATE_ELEV
+	glb_hv.border_color = LialoTheme.BORDER_SILVER
 	_lobby_btn.add_theme_stylebox_override("normal", glb_sb)
 	_lobby_btn.add_theme_stylebox_override("hover", glb_hv)
 	_lobby_btn.add_theme_stylebox_override("pressed", glb_hv)
@@ -1240,36 +1240,36 @@ func _build_hud() -> void:
 		dev_pill.offset_right = 138.0
 		dev_pill.offset_top = 14.0
 		dev_pill.offset_bottom = 42.0
-		dev_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(Color(0.14, 0.09, 0.03, 0.90), Color(0.95, 0.68, 0.22), 10, 12, 4))
+		dev_pill.add_theme_stylebox_override("panel", LialoTheme.make_dev_badge_style(LialoTheme.SUIT_LEAF))
 		var dev_lbl := Label.new()
 		dev_lbl.text = "DEV: ALL CAMPAIGNS UNLOCKED"
 		dev_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		dev_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		LialoTheme.apply_label(dev_lbl, 11, Color(0.98, 0.80, 0.36), true, 1)
+		LialoTheme.apply_label(dev_lbl, 11, LialoTheme.TEXT_DEV_GREEN, true, 0)
 		dev_pill.add_child(dev_lbl)
 		add_child(dev_pill)
 
 	var title_box := PanelContainer.new()
 	title_box.visible = false
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 14, 6))
+	title_box.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 14, 6))
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(title_box)
 
 	_top_title_lbl = Label.new()
 	_top_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_top_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_top_title_lbl, 20, LialoTheme.TEXT_GOLD, true, 2)
+	LialoTheme.apply_label(_top_title_lbl, 20, LialoTheme.TEXT_IVORY, true, 2)
 	title_box.add_child(_top_title_lbl)
 
 	var pill := PanelContainer.new()
 	pill.visible = false
-	pill.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 10, 14, 6))
+	pill.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 14, 6))
 	top_bar.add_child(pill)
 	_gold_seals_lbl = Label.new()
 	_gold_seals_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gold_seals_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_gold_seals_lbl, 14, LialoTheme.TEXT_GOLD, true, 2)
+	LialoTheme.apply_label(_gold_seals_lbl, 14, LialoTheme.TEXT_IVORY, true, 1)
 	pill.add_child(_gold_seals_lbl)
 
 	_deck_btn = Button.new()
@@ -1285,16 +1285,16 @@ func _build_hud() -> void:
 	_deck_btn.offset_top = 14.0
 	_deck_btn.offset_right = -14.0
 	_deck_btn.offset_bottom = 60.0
-	var gdk_ic := LialoIcons.make_icon_rect("cards", 20, Color(0.98, 0.88, 0.56))
+	var gdk_ic := LialoIcons.make_icon_rect("cards", 20, LialoTheme.TEXT_IVORY)
 	gdk_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	gdk_ic.offset_left = -10; gdk_ic.offset_top = -10
 	gdk_ic.offset_right = 10; gdk_ic.offset_bottom = 10
 	gdk_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_deck_btn.add_child(gdk_ic)
-	var gdk_sb := LialoTheme.make_panel_style(Color(0.09, 0.07, 0.05, 0.90), LialoTheme.BORDER_GOLD, 2, 23, 0, 0)
+	var gdk_sb := LialoTheme.make_panel_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, 23, 0, 0)
 	var gdk_hv := gdk_sb.duplicate() as StyleBoxFlat
-	gdk_hv.bg_color = Color(0.18, 0.135, 0.085, 0.96)
-	gdk_hv.border_color = LialoTheme.BORDER_GOLD_BRIGHT
+	gdk_hv.bg_color = LialoTheme.BG_SLATE_ELEV
+	gdk_hv.border_color = LialoTheme.BORDER_SILVER
 	_deck_btn.add_theme_stylebox_override("normal", gdk_sb)
 	_deck_btn.add_theme_stylebox_override("hover", gdk_hv)
 	_deck_btn.add_theme_stylebox_override("pressed", gdk_hv)
@@ -1305,7 +1305,7 @@ func _build_hud() -> void:
 	_shop_btn = Button.new()
 	_shop_btn.visible = false
 	_shop_btn.custom_minimum_size = Vector2(96, 42)
-	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 14, 8)
+	LialoTheme.apply_button(_shop_btn, LialoTheme.BORDER_PEWTER, true, 14, LialoTheme.RADIUS_BUTTON)
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	top_bar.add_child(_shop_btn)
 	UiMotion.attach_hover_lift(_shop_btn)
@@ -1313,7 +1313,7 @@ func _build_hud() -> void:
 	_codex_btn = Button.new()
 	_codex_btn.visible = false
 	_codex_btn.custom_minimum_size = Vector2(104, 42)
-	LialoTheme.apply_button(_codex_btn, LialoTheme.BORDER_BRONZE, true, 14, 8)
+	LialoTheme.apply_button(_codex_btn, LialoTheme.BORDER_PEWTER, true, 14, LialoTheme.RADIUS_BUTTON)
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
 	top_bar.add_child(_codex_btn)
 	UiMotion.attach_hover_lift(_codex_btn)
@@ -1331,7 +1331,7 @@ func _build_hud() -> void:
 	_dossier_panel.offset_bottom = -40.0
 	_dossier_panel.custom_minimum_size = Vector2(540, 86)
 	_dossier_panel.visible = false
-	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.09, 0.065, 0.045, 0.94), LialoTheme.BORDER_GOLD, 2, 12, 16, 10))
+	_dossier_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 16, 10))
 	_dossier_panel.mouse_entered.connect(func() -> void:
 		_dossier_hide_timer = 0.0
 	)
@@ -1355,11 +1355,11 @@ func _build_hud() -> void:
 	info_vb.add_child(hdr_hb)
 
 	_dossier_act_lbl = Label.new()
-	LialoTheme.apply_label(_dossier_act_lbl, 12, Color(0.95, 0.78, 0.34), true, 2)
+	LialoTheme.apply_label(_dossier_act_lbl, 12, LialoTheme.SUIT_BELL, true, 1)
 	hdr_hb.add_child(_dossier_act_lbl)
 
 	_dossier_progress_lbl = Label.new()
-	LialoTheme.apply_label(_dossier_progress_lbl, 12, Color(0.56, 0.92, 0.68), true, 2)
+	LialoTheme.apply_label(_dossier_progress_lbl, 12, LialoTheme.SUIT_LEAF.lightened(0.20), true, 1)
 	hdr_hb.add_child(_dossier_progress_lbl)
 
 	_dossier_title_lbl = Label.new()
@@ -1376,7 +1376,7 @@ func _build_hud() -> void:
 
 	_enter_era_btn = Button.new()
 	_enter_era_btn.custom_minimum_size = Vector2(162, 46)
-	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_GOLD_BRIGHT, true, 15, 8)
+	LialoTheme.apply_button(_enter_era_btn, LialoTheme.BORDER_SILVER, true, 15, LialoTheme.RADIUS_BUTTON)
 	_enter_era_btn.pressed.connect(_try_enter_selected_era)
 	_enter_era_btn.visible = false  # markers are the direct entry point (no ENTER ERA confirmation)
 	cta_vb.add_child(_enter_era_btn)
@@ -1398,12 +1398,12 @@ func _build_hud() -> void:
 	_country_badge_panel.offset_right = 430.0
 	_country_badge_panel.offset_bottom = 112.0
 	_country_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_country_badge_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_WALNUT, LialoTheme.BORDER_GOLD, 2, 8, 12, 6))
+	_country_badge_panel.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_BUTTON, 12, 6))
 	add_child(_country_badge_panel)
 
 	_country_badge_lbl = Label.new()
 	_country_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	LialoTheme.apply_label(_country_badge_lbl, 12, Color(0.95, 0.90, 0.78), true, 1)
+	LialoTheme.apply_label(_country_badge_lbl, 12, LialoTheme.TEXT_IVORY, true, 1)
 	_country_badge_lbl.text = "LOD 1 (Global) • Click a nation to inspect"
 	_country_badge_panel.add_child(_country_badge_lbl)
 

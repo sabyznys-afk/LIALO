@@ -21,7 +21,7 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 	_font = font
 	_lang = lang
 
-	# Standalone compact Log [L] toggle button positioned clear of Rival HUD (-362..-14) and Rival Heart
+	# P5-18: Keep upper-right battle HUD clear — hide Log [L] pill/button visually while preserving [L] debug shortcut.
 	mini_relic_pill = PanelContainer.new()
 	mini_relic_pill.name = "MiniRelicChargePill"
 	mini_relic_pill.anchor_left = 1.0
@@ -31,7 +31,8 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 	mini_relic_pill.offset_top = 14
 	mini_relic_pill.offset_right = -370
 	mini_relic_pill.offset_bottom = 44
-	mini_relic_pill.mouse_filter = Control.MOUSE_FILTER_PASS
+	mini_relic_pill.visible = false
+	mini_relic_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini_relic_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	hud_root.add_child(mini_relic_pill)
 
@@ -41,6 +42,8 @@ func setup(hud_root: Control, font: Font, lang: String = "en") -> void:
 	log_toggle_btn.text = _tr("Log [L]", "Záznam [L]")
 	log_toggle_btn.custom_minimum_size = Vector2(88, 28)
 	log_toggle_btn.focus_mode = Control.FOCUS_NONE
+	log_toggle_btn.visible = false
+	log_toggle_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	LialoTheme.apply_button(log_toggle_btn, LialoTheme.BORDER_GOLD, true, 12, 8)
 	log_toggle_btn.pressed.connect(toggle)
 	mini_relic_pill.add_child(log_toggle_btn)
@@ -159,9 +162,11 @@ func update_relic_pill(relic_entries: Array) -> void:
 	mini_relic_lbl.text = " • ".join(parts)
 
 
-func sync_visibility(show_in_cards_view: bool, cine_active: bool) -> void:
+func sync_visibility(_show_in_cards_view: bool, cine_active: bool) -> void:
 	if is_instance_valid(mini_relic_pill):
-		mini_relic_pill.visible = show_in_cards_view and (not cine_active)
+		mini_relic_pill.visible = false
+	if is_instance_valid(log_toggle_btn):
+		log_toggle_btn.visible = false
 	if is_instance_valid(drawer_panel):
 		drawer_panel.visible = _is_open and (not cine_active)
 

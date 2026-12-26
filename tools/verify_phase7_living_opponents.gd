@@ -102,6 +102,8 @@ func _run() -> void:
 	var d_eye_r := Node3D.new()
 	d_head.add_child(d_brow_l)
 	d_head.add_child(d_brow_r)
+	d_head.add_child(d_eye_l)
+	d_head.add_child(d_eye_r)
 	dummy_root.add_child(d_torso)
 	dummy_root.add_child(d_head)
 	dummy_root.add_child(d_arm_l)

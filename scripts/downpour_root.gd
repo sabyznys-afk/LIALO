@@ -5415,26 +5415,27 @@ func _populate_menu_signs() -> void:
 			_open_collection_modal(0)
 	))
 
-	# Secondary compact row: TUTORIAL (smaller secondary) + PEDDLER'S SHOP (Skirmish & LAN removed from main lobby)
+	# Secondary compact row: TUTORIAL (feature-gated via Catalog.show_lobby_tutorial_btn) + PEDDLER'S SHOP
 	var sub_row := HBoxContainer.new()
 	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	sub_row.add_theme_constant_override("separation", 18)
 	signs_box.add_child(sub_row)
 
-	var tut_sign := _create_wooden_sign(
-		_tr("TUTORIAL", "TUTORIÁL"),
-		3,
-		false,
-		Vector2(226, 72),
-		28.0,
-		20,
-		true,
-		func():
-			_play_sfx("ui_click")
-			_open_tutorial_academy(false)
-	)
-	tut_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sub_row.add_child(tut_sign)
+	if Catalog.show_lobby_tutorial_btn():
+		var tut_sign := _create_wooden_sign(
+			_tr("TUTORIAL", "TUTORIÁL"),
+			3,
+			false,
+			Vector2(226, 72),
+			28.0,
+			20,
+			true,
+			func():
+				_play_sfx("ui_click")
+				_open_tutorial_academy(false)
+		)
+		tut_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sub_row.add_child(tut_sign)
 
 	var shop_btn_sign := _create_wooden_sign(
 		_tr("PEDDLER'S SHOP", "OBCHODNÍKŮV VŮZ"),

@@ -325,11 +325,16 @@ func _run_all() -> void:
 	host.queue_free()
 	globe.queue_free()
 	main_inst.queue_free()
+	lru_mgr = null
+	fail_mgr = null
+	slow_mgr = null
+	mgr = null
 	Toon.clear_caches()
 	SuitIdentityRegistry.clear_cache()
 	LialoIcons.clear_cache()
 	CampaignAssetRegistry.clear_runtime_caches()
 	WorldResourceManager.reset_shared_for_test()
+	await process_frame
 	await process_frame
 	await process_frame
 

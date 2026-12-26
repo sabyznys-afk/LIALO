@@ -24,11 +24,6 @@ signal tavern_event_requested(era_id: String)
 signal zoom_step_requested(steps: float)
 signal camera_reset_requested()
 
-const WALNUT_HEX := Color("#17110C")
-const PARCHMENT_HEX := Color("#F0E4CB")
-const GOLD_HEX := Color("#D6A84C")
-const INK_HEX := Color("#120D08")
-
 const ERA_TITLES := {
 	"pravek_ua": {"en": "Prehistoric Ukraine — Mammoth Steppe", "cs": "Pravěk Ukrajiny — Mamutí step"},
 	"antika": {"en": "Ancient Egypt — Nile Expedition", "cs": "Starověký Egypt — Výprava po Nilu"},
@@ -89,6 +84,7 @@ var _contracts_vbox: VBoxContainer
 
 var _context_intro_card: PanelContainer
 var _ctx_city_lbl: Label
+var _ctx_badge_pan: PanelContainer
 var _ctx_badge_lbl: Label
 var _ctx_opp_lbl: Label
 var _ctx_desc_lbl: Label
@@ -126,7 +122,7 @@ func _build_hud() -> void:
 	_top_bar.offset_right = -16.0
 	_top_bar.offset_bottom = 72.0
 	_top_bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
+	LialoTheme.apply_panel(_top_bar, LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 10, 6)
 	add_child(_top_bar)
 
 	var top_hb := HBoxContainer.new()
@@ -139,7 +135,7 @@ func _build_hud() -> void:
 	_back_btn.text = "← GLOBE"
 	_back_btn.custom_minimum_size = Vector2(108, 38)
 	_back_btn.clip_text = true
-	LialoTheme.apply_button(_back_btn, GOLD_HEX, true, 13, 8)
+	LialoTheme.apply_button(_back_btn, LialoTheme.BORDER_PEWTER, true, 13, LialoTheme.RADIUS_BUTTON)
 	_back_btn.pressed.connect(func() -> void: back_to_globe_requested.emit())
 	top_hb.add_child(_back_btn)
 	UiMotion.attach_hover_lift(_back_btn)
@@ -172,7 +168,7 @@ func _build_hud() -> void:
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_lbl.clip_text = false
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	LialoTheme.apply_label(_title_lbl, 17, GOLD_HEX, true, 2)
+	LialoTheme.apply_label(_title_lbl, 17, LialoTheme.TEXT_IVORY, true, 2)
 	title_vb.add_child(_title_lbl)
 
 	var underline_slot := Control.new()
@@ -205,7 +201,7 @@ func _build_hud() -> void:
 	top_hb.add_child(right_hb)
 
 	_gp_pill = PanelContainer.new()
-	_gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, GOLD_HEX, 8, 8, 4))
+	_gp_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_SLATE_DEEP, LialoTheme.BORDER_PEWTER, LialoTheme.RADIUS_BUTTON, 8, 4))
 	right_hb.add_child(_gp_pill)
 
 	_gold_prog_lbl = Label.new()
@@ -213,26 +209,26 @@ func _build_hud() -> void:
 	_gold_prog_lbl.custom_minimum_size = Vector2(96, 30)
 	_gold_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gold_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_gold_prog_lbl, 13, GOLD_HEX, true, 1)
+	LialoTheme.apply_label(_gold_prog_lbl, 13, LialoTheme.TEXT_IVORY, true, 1)
 	_gp_pill.add_child(_gold_prog_lbl)
 
-	_deck_btn = _make_top_btn("DeckBtn", "DECK", 96, GOLD_HEX)
+	_deck_btn = _make_top_btn("DeckBtn", "DECK", 96, LialoTheme.SUIT_ACORN)
 	_deck_btn.pressed.connect(func() -> void: deck_requested.emit())
 	right_hb.add_child(_deck_btn)
 
-	_shop_btn = _make_top_btn("ShopBtn", "SHOP", 96, GOLD_HEX)
+	_shop_btn = _make_top_btn("ShopBtn", "SHOP", 96, LialoTheme.BORDER_PEWTER)
 	_shop_btn.pressed.connect(func() -> void: shop_requested.emit())
 	right_hb.add_child(_shop_btn)
 
-	_contracts_btn = _make_top_btn("ContractsBtn", "CONTRACTS", 116, GOLD_HEX)
+	_contracts_btn = _make_top_btn("ContractsBtn", "CONTRACTS", 116, LialoTheme.BORDER_PEWTER)
 	_contracts_btn.pressed.connect(_toggle_contracts_drawer)
 	right_hb.add_child(_contracts_btn)
 
-	_event_btn = _make_top_btn("EventBtn", "EVENT", 98, Color(0.42, 0.78, 0.56))
+	_event_btn = _make_top_btn("EventBtn", "EVENT", 98, LialoTheme.SUIT_LEAF)
 	_event_btn.pressed.connect(func() -> void: tavern_event_requested.emit(_era_id))
 	right_hb.add_child(_event_btn)
 
-	_codex_btn = _make_top_btn("CodexBtn", "CODEX", 92, GOLD_HEX)
+	_codex_btn = _make_top_btn("CodexBtn", "CODEX", 92, LialoTheme.BORDER_PEWTER)
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
 	right_hb.add_child(_codex_btn)
 
@@ -247,14 +243,14 @@ func _build_hud() -> void:
 	_synergy_pill.offset_bottom = 112.0
 	_synergy_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_synergy_pill.visible = false
-	_synergy_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(WALNUT_HEX, GOLD_HEX, 8, 10, 4))
+	_synergy_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, LialoTheme.RADIUS_BUTTON, 10, 4))
 	add_child(_synergy_pill)
 
 	_synergy_lbl = Label.new()
 	_synergy_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_synergy_lbl.clip_text = true
 	_synergy_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	LialoTheme.apply_label(_synergy_lbl, 12, PARCHMENT_HEX, false, 1)
+	LialoTheme.apply_label(_synergy_lbl, 12, LialoTheme.TEXT_IVORY, false, 1)
 	_synergy_pill.add_child(_synergy_lbl)
 
 	# 3. Bottom-Left Woodcut Compass Rose (80x80px, uniform 16px edge margin)
@@ -284,7 +280,7 @@ func _build_hud() -> void:
 	_zoom_dock.offset_right = 308.0
 	_zoom_dock.offset_bottom = -16.0
 	_zoom_dock.mouse_filter = Control.MOUSE_FILTER_STOP
-	LialoTheme.apply_panel(_zoom_dock, WALNUT_HEX, GOLD_HEX, 2, 10, 8, 5)
+	LialoTheme.apply_panel(_zoom_dock, LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 8, 5)
 	add_child(_zoom_dock)
 
 	var zoom_hb := HBoxContainer.new()
@@ -296,7 +292,7 @@ func _build_hud() -> void:
 	_zoom_in_btn.name = "ZoomInBtn"
 	_zoom_in_btn.text = "+"
 	_zoom_in_btn.custom_minimum_size = Vector2(30, 28)
-	LialoTheme.apply_button(_zoom_in_btn, GOLD_HEX, true, 14, 6)
+	LialoTheme.apply_button(_zoom_in_btn, LialoTheme.BORDER_PEWTER, true, 14, LialoTheme.RADIUS_BUTTON)
 	_zoom_in_btn.pressed.connect(func() -> void: zoom_step_requested.emit(1.0))
 	zoom_hb.add_child(_zoom_in_btn)
 
@@ -304,7 +300,7 @@ func _build_hud() -> void:
 	_zoom_reset_btn.name = "ZoomResetBtn"
 	_zoom_reset_btn.text = "⟲"
 	_zoom_reset_btn.custom_minimum_size = Vector2(30, 28)
-	LialoTheme.apply_button(_zoom_reset_btn, GOLD_HEX, true, 14, 6)
+	LialoTheme.apply_button(_zoom_reset_btn, LialoTheme.BORDER_PEWTER, true, 14, LialoTheme.RADIUS_BUTTON)
 	_zoom_reset_btn.pressed.connect(func() -> void: camera_reset_requested.emit())
 	zoom_hb.add_child(_zoom_reset_btn)
 
@@ -312,7 +308,7 @@ func _build_hud() -> void:
 	_zoom_out_btn.name = "ZoomOutBtn"
 	_zoom_out_btn.text = "−"
 	_zoom_out_btn.custom_minimum_size = Vector2(30, 28)
-	LialoTheme.apply_button(_zoom_out_btn, GOLD_HEX, true, 14, 6)
+	LialoTheme.apply_button(_zoom_out_btn, LialoTheme.BORDER_PEWTER, true, 14, LialoTheme.RADIUS_BUTTON)
 	_zoom_out_btn.pressed.connect(func() -> void: zoom_step_requested.emit(-1.0))
 	zoom_hb.add_child(_zoom_out_btn)
 
@@ -322,7 +318,7 @@ func _build_hud() -> void:
 	_zoom_lbl.custom_minimum_size = Vector2(52, 28)
 	_zoom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_zoom_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	LialoTheme.apply_label(_zoom_lbl, 12, GOLD_HEX, true, 1)
+	LialoTheme.apply_label(_zoom_lbl, 12, LialoTheme.TEXT_IVORY, true, 1)
 	zoom_hb.add_child(_zoom_lbl)
 
 	# 5. Bottom-Right Compact Encounter Card (width = 392px, uniform 16px edge margin)
@@ -339,7 +335,7 @@ func _build_hud() -> void:
 	_encounter_card.offset_right = -16.0
 	_encounter_card.offset_bottom = -16.0
 	_encounter_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	LialoTheme.apply_panel(_encounter_card, WALNUT_HEX, GOLD_HEX, 2, 12, 14, 12)
+	LialoTheme.apply_panel(_encounter_card, LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 16, 14)
 	add_child(_encounter_card)
 
 	var card_vb := VBoxContainer.new()
@@ -354,36 +350,42 @@ func _build_hud() -> void:
 	_enc_city_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_enc_city_lbl.clip_text = true
 	_enc_city_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	LialoTheme.apply_label(_enc_city_lbl, 18, GOLD_HEX, true, 2)
+	LialoTheme.apply_label(_enc_city_lbl, 18, LialoTheme.TEXT_IVORY, true, 1)
 	header_hb.add_child(_enc_city_lbl)
 
 	_enc_badge_pan = PanelContainer.new()
-	_enc_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, GOLD_HEX, 6, 8, 2))
+	_enc_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_SLATE_DEEP, LialoTheme.BORDER_PEWTER, LialoTheme.RADIUS_PILL, 10, 3))
 	header_hb.add_child(_enc_badge_pan)
 
 	_enc_badge_lbl = Label.new()
-	LialoTheme.apply_label(_enc_badge_lbl, 11, GOLD_HEX, true, 1)
+	LialoTheme.apply_label(_enc_badge_lbl, LialoTheme.FONT_SIZE_BADGE, LialoTheme.TEXT_SLATE_MUTED, true, 0)
 	_enc_badge_pan.add_child(_enc_badge_lbl)
+
+	var enc_divider := ColorRect.new()
+	enc_divider.custom_minimum_size = Vector2(0, 1)
+	enc_divider.color = Color(LialoTheme.BORDER_PEWTER.r, LialoTheme.BORDER_PEWTER.g, LialoTheme.BORDER_PEWTER.b, 0.55)
+	enc_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_vb.add_child(enc_divider)
 
 	_enc_opp_lbl = Label.new()
 	_enc_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	LialoTheme.apply_label(_enc_opp_lbl, 14, PARCHMENT_HEX, false, 1)
+	LialoTheme.apply_label(_enc_opp_lbl, 14, LialoTheme.TEXT_IVORY, true, 1)
 	card_vb.add_child(_enc_opp_lbl)
 
 	_enc_whisper_lbl = Label.new()
 	_enc_whisper_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	LialoTheme.apply_label(_enc_whisper_lbl, 12, LialoTheme.TEXT_MUTED, false, 1)
+	LialoTheme.apply_label(_enc_whisper_lbl, 12, LialoTheme.TEXT_SLATE_MUTED, false, 0)
 	card_vb.add_child(_enc_whisper_lbl)
 
 	_enc_stats_lbl = Label.new()
 	_enc_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	LialoTheme.apply_label(_enc_stats_lbl, 13, Color(0.76, 0.90, 0.72), false, 1)
+	LialoTheme.apply_label(_enc_stats_lbl, 12, LialoTheme.SUIT_LEAF.lightened(0.22), true, 0)
 	card_vb.add_child(_enc_stats_lbl)
 
 	_enc_rule_lbl = Label.new()
 	_enc_rule_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_enc_rule_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_label(_enc_rule_lbl, 12, PARCHMENT_HEX, false, 1)
+	LialoTheme.apply_label(_enc_rule_lbl, 12, LialoTheme.TEXT_SLATE_MUTED, false, 0)
 	card_vb.add_child(_enc_rule_lbl)
 
 	var card_btns := HBoxContainer.new()
@@ -395,10 +397,7 @@ func _build_hud() -> void:
 	_enter_btn.text = "ENTER DUEL ›"
 	_enter_btn.custom_minimum_size = Vector2(0, 40)
 	_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_button(_enter_btn, GOLD_HEX, true, 14, 8)
-	_enter_btn.add_theme_color_override("font_color", INK_HEX)
-	_enter_btn.add_theme_stylebox_override("normal", LialoTheme.make_panel_style(GOLD_HEX, Color(1.0, 0.90, 0.55), 2, 8, 10, 6))
-	_enter_btn.add_theme_stylebox_override("hover", LialoTheme.make_panel_style(GOLD_HEX.lightened(0.12), Color(1.0, 0.96, 0.72), 2, 8, 10, 6))
+	LialoTheme.apply_semantic_button(_enter_btn, "danger", true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
 	_enter_btn.pressed.connect(func() -> void:
 		if not _current_enc_playable:
 			return
@@ -413,7 +412,7 @@ func _build_hud() -> void:
 	_story_btn.name = "StoryBtn"
 	_story_btn.text = "STORY"
 	_story_btn.custom_minimum_size = Vector2(92, 40)
-	LialoTheme.apply_button(_story_btn, GOLD_HEX, true, 13, 8)
+	LialoTheme.apply_semantic_button(_story_btn, "secondary_cta", true, 13, LialoTheme.RADIUS_BUTTON)
 	_story_btn.pressed.connect(func() -> void:
 		story_replay_requested.emit(_era_id, _current_stage_idx)
 	)
@@ -432,7 +431,7 @@ func _build_hud() -> void:
 	_contracts_drawer.offset_bottom = 500.0
 	_contracts_drawer.visible = false
 	_contracts_drawer.mouse_filter = Control.MOUSE_FILTER_STOP
-	LialoTheme.apply_panel(_contracts_drawer, WALNUT_HEX, GOLD_HEX, 2, 10, 12, 10)
+	LialoTheme.apply_panel(_contracts_drawer, LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 12, 10)
 	add_child(_contracts_drawer)
 
 	var scroll := ScrollContainer.new()
@@ -458,7 +457,7 @@ func _build_hud() -> void:
 	_context_intro_card.offset_bottom = -26.0
 	_context_intro_card.visible = false
 	_context_intro_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	LialoTheme.apply_panel(_context_intro_card, Color(0.09, 0.065, 0.045, 0.95), GOLD_HEX, 2, 14, 18, 14)
+	LialoTheme.apply_panel(_context_intro_card, LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 18, 14)
 	add_child(_context_intro_card)
 
 	var ctx_vb := VBoxContainer.new()
@@ -473,37 +472,41 @@ func _build_hud() -> void:
 	_ctx_city_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ctx_city_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
 	_ctx_city_lbl.add_theme_font_size_override("font_size", 21)
-	_ctx_city_lbl.add_theme_color_override("font_color", Color("#FFE076"))
-	_ctx_city_lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.01, 0.88))
+	_ctx_city_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_ctx_city_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.032, 0.88))
 	_ctx_city_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	ctx_hdr.add_child(_ctx_city_lbl)
 
+	_ctx_badge_pan = PanelContainer.new()
+	_ctx_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_SLATE_DEEP, LialoTheme.BORDER_PEWTER, LialoTheme.RADIUS_PILL, 10, 3))
+	ctx_hdr.add_child(_ctx_badge_pan)
+
 	_ctx_badge_lbl = Label.new()
-	LialoTheme.apply_label(_ctx_badge_lbl, 12, GOLD_HEX, true, 1)
-	ctx_hdr.add_child(_ctx_badge_lbl)
+	LialoTheme.apply_label(_ctx_badge_lbl, LialoTheme.FONT_SIZE_BADGE, LialoTheme.TEXT_SLATE_MUTED, true, 0)
+	_ctx_badge_pan.add_child(_ctx_badge_lbl)
 
 	_ctx_close_btn = Button.new()
 	_ctx_close_btn.text = "✕"
 	_ctx_close_btn.custom_minimum_size = Vector2(30, 30)
-	LialoTheme.apply_button(_ctx_close_btn, GOLD_HEX, true, 13, 6)
+	LialoTheme.apply_semantic_button(_ctx_close_btn, "secondary_cta", true, 13, LialoTheme.RADIUS_BUTTON)
 	_ctx_close_btn.pressed.connect(hide_contextual_encounter)
 	ctx_hdr.add_child(_ctx_close_btn)
 
 	var ctx_rule := ColorRect.new()
 	ctx_rule.custom_minimum_size = Vector2(0, 1)
-	ctx_rule.color = Color(GOLD_HEX.r, GOLD_HEX.g, GOLD_HEX.b, 0.35)
+	ctx_rule.color = Color(LialoTheme.BORDER_PEWTER.r, LialoTheme.BORDER_PEWTER.g, LialoTheme.BORDER_PEWTER.b, 0.55)
 	ctx_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ctx_vb.add_child(ctx_rule)
 
 	_ctx_opp_lbl = Label.new()
 	_ctx_opp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	LialoTheme.apply_label(_ctx_opp_lbl, 15, PARCHMENT_HEX, true, 1)
+	LialoTheme.apply_label(_ctx_opp_lbl, 15, LialoTheme.TEXT_IVORY, true, 1)
 	ctx_vb.add_child(_ctx_opp_lbl)
 
 	_ctx_desc_lbl = Label.new()
 	_ctx_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ctx_desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_label(_ctx_desc_lbl, 13, LialoTheme.TEXT_MUTED, false, 1)
+	LialoTheme.apply_label(_ctx_desc_lbl, 13, LialoTheme.TEXT_SLATE_MUTED, false, 0)
 	ctx_vb.add_child(_ctx_desc_lbl)
 
 	var ctx_btns := HBoxContainer.new()
@@ -514,10 +517,7 @@ func _build_hud() -> void:
 	_ctx_enter_btn.text = "ENTER DUEL ›"
 	_ctx_enter_btn.custom_minimum_size = Vector2(0, 40)
 	_ctx_enter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_button(_ctx_enter_btn, GOLD_HEX, true, 14, 8)
-	_ctx_enter_btn.add_theme_color_override("font_color", INK_HEX)
-	_ctx_enter_btn.add_theme_stylebox_override("normal", LialoTheme.make_panel_style(GOLD_HEX, Color(1.0, 0.90, 0.55), 2, 8, 10, 6))
-	_ctx_enter_btn.add_theme_stylebox_override("hover", LialoTheme.make_panel_style(GOLD_HEX.lightened(0.12), Color(1.0, 0.96, 0.72), 2, 8, 10, 6))
+	LialoTheme.apply_semantic_button(_ctx_enter_btn, "danger", true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
 	_ctx_enter_btn.pressed.connect(func() -> void:
 		if not _current_enc_playable:
 			return
@@ -532,12 +532,31 @@ func _build_hud() -> void:
 	_ctx_story_btn = Button.new()
 	_ctx_story_btn.text = "STORY"
 	_ctx_story_btn.custom_minimum_size = Vector2(96, 40)
-	LialoTheme.apply_button(_ctx_story_btn, GOLD_HEX, true, 13, 8)
+	LialoTheme.apply_semantic_button(_ctx_story_btn, "secondary_cta", true, 13, LialoTheme.RADIUS_BUTTON)
 	_ctx_story_btn.pressed.connect(func() -> void:
 		hide_contextual_encounter()
 		story_replay_requested.emit(_era_id, _current_stage_idx)
 	)
 	ctx_btns.add_child(_ctx_story_btn)
+
+
+func _suit_badge_color(enc_type: String) -> Color:
+	var key := enc_type.strip_edges().to_upper()
+	var base: Color = LialoTheme.SUIT_BELL
+	match key:
+		"DUEL":
+			base = LialoTheme.SUIT_BELL
+		"TACTICAL_TRIAL", "TRIAL":
+			base = LialoTheme.BORDER_SILVER
+		"SIDE_CONTRACT", "CONTRACT":
+			base = LialoTheme.SUIT_LEAF
+		"EVENT_PACT", "EVENT", "PACT":
+			base = LialoTheme.SUIT_ACORN
+		"ELITE":
+			base = LialoTheme.SUIT_HEART.lerp(LialoTheme.SUIT_ACORN, 0.35)
+		"BOSS":
+			base = LialoTheme.SUIT_HEART
+	return LialoTheme.mute_accent(base, 0.24)
 
 
 func _make_top_btn(btn_name: String, label_text: String, min_w: int, accent: Color) -> Button:
@@ -641,8 +660,8 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 				var m_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
 				_title_lbl.text = LialoI18n.tr_field(m_dict, "en", "cs", _lang)
 		_title_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
-		_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
-		_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.01, 0.90))
+		_title_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+		_title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.032, 0.90))
 		_title_lbl.add_theme_constant_override("shadow_offset_y", 2)
 		# Compact floating layout: transparent full-width row + snug Obsidian Slate title pill hugging the region name
 		_top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -656,7 +675,7 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 		_title_lbl.add_theme_font_override("font", LialoTheme.display_font())
 		if is_instance_valid(_title_pill):
 			_title_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
+		LialoTheme.apply_panel(_top_bar, LialoTheme.BG_SLATE, LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 10, 6)
 	_reset_title_hover_state()
 
 	for w in [_gp_pill, _contracts_btn, _event_btn, _codex_btn, _compass_btn, _encounter_card]:
@@ -681,8 +700,8 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	else:
 		_shop_btn.text = LialoI18n.tr_text("SHOP", "OBCHOD", _lang)
 	if _minimal_mode and is_instance_valid(_shop_btn):
-		var shop_accent := Color(0.98, 0.80, 0.30) if gold >= 15 else GOLD_HEX
-		LialoTheme.apply_button(_shop_btn, shop_accent, gold >= 15, 12, 8)
+		var shop_accent := LialoTheme.SUIT_BELL if gold >= 15 else LialoTheme.BORDER_PEWTER
+		LialoTheme.apply_button(_shop_btn, shop_accent, gold >= 15, 12, LialoTheme.RADIUS_BUTTON)
 	_contracts_btn.text = LialoI18n.tr_text("CONTRACTS", "ZAKÁZKY", _lang)
 	_event_btn.text = LialoI18n.tr_text("EVENT", "UDÁLOST", _lang)
 	_codex_btn.text = LialoI18n.tr_text("CODEX", "KODEX", _lang)
@@ -720,9 +739,9 @@ func update_encounter_card(enc_data: Dictionary, is_playable: bool, is_completed
 	if badge_txt.is_empty():
 		badge_txt = enc_type
 	_enc_badge_lbl.text = badge_txt
-	var badge_col: Color = type_meta.get("col", GOLD_HEX) if type_meta.get("col", null) is Color else GOLD_HEX
-	_enc_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_WALNUT_DEEP, badge_col, 6, 8, 2))
-	LialoTheme.apply_label(_enc_badge_lbl, 12 if _large_text else 11, badge_col, true, 1)
+	var badge_col: Color = _suit_badge_color(enc_type)
+	_enc_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_SLATE_DEEP, badge_col, LialoTheme.RADIUS_PILL, 10, 3))
+	LialoTheme.apply_label(_enc_badge_lbl, 12 if _large_text else LialoTheme.FONT_SIZE_BADGE, badge_col.lightened(0.18), true, 0)
 
 	var opp := LialoI18n.tr_field(enc_data, "stage_name", "stage_name_cs", _lang)
 	if opp.is_empty():
@@ -751,19 +770,26 @@ func update_encounter_card(enc_data: Dictionary, is_playable: bool, is_completed
 	_enter_btn.disabled = not is_playable
 	if not is_playable:
 		_enter_btn.text = LialoI18n.tr_text("LOCKED", "ZAMČENO", _lang)
+		LialoTheme.apply_semantic_button(_enter_btn, "locked", true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
 	elif is_completed:
 		_enter_btn.text = LialoI18n.tr_text("REPLAY DUEL ›", "ZNOVU HRÁT ›", _lang)
+		LialoTheme.apply_semantic_button(_enter_btn, "secondary_cta", true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
 	else:
 		_enter_btn.text = LialoI18n.tr_text("ENTER DUEL ›", "VSTOUPIT DO DUELU ›", _lang)
+		LialoTheme.apply_semantic_button(_enter_btn, "danger", true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
 
 	if is_instance_valid(_context_intro_card):
 		_ctx_city_lbl.text = city
 		_ctx_badge_lbl.text = badge_txt
-		_ctx_badge_lbl.add_theme_color_override("font_color", badge_col)
+		if is_instance_valid(_ctx_badge_pan):
+			_ctx_badge_pan.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(LialoTheme.BG_SLATE_DEEP, badge_col, LialoTheme.RADIUS_PILL, 10, 3))
+		LialoTheme.apply_label(_ctx_badge_lbl, 12 if _large_text else LialoTheme.FONT_SIZE_BADGE, badge_col.lightened(0.18), true, 0)
 		_ctx_opp_lbl.text = "%s  •  %s" % [opp, status_tag]
 		_ctx_desc_lbl.text = "%s\n%s" % [whisper, rule_line] if not rule_line.is_empty() else whisper
 		_ctx_enter_btn.disabled = not is_playable
 		_ctx_enter_btn.text = _enter_btn.text
+		var ctx_role := "locked" if not is_playable else ("secondary_cta" if is_completed else "danger")
+		LialoTheme.apply_semantic_button(_ctx_enter_btn, ctx_role, true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
 
 
 func show_contextual_encounter(enc_data: Dictionary, is_playable: bool, is_completed: bool, narrative_whisper: String = "") -> void:
@@ -805,7 +831,7 @@ func rebuild_contracts(era_id: String, prof: Dictionary, lang: String) -> void:
 	hdr.text = LialoI18n.tr_text("SIDE CONTRACTS", "VEDLEJŠÍ ZAKÁZKY", lang)
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LialoTheme.apply_label(hdr, 16 if _large_text else 14, GOLD_HEX, true, 2)
+	LialoTheme.apply_label(hdr, 16 if _large_text else 14, LialoTheme.TEXT_IVORY, true, 1)
 	_contracts_vbox.add_child(hdr)
 
 	var completed: Array = prof.get("completed_side_missions", []) if prof.get("completed_side_missions", []) is Array else []
@@ -818,7 +844,7 @@ func rebuild_contracts(era_id: String, prof: Dictionary, lang: String) -> void:
 		var done := (cid in completed)
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_panel(card, LialoTheme.BG_WALNUT_DEEP, GOLD_HEX if not done else Color(0.40, 0.72, 0.48), 1, 8, 10, 8)
+		LialoTheme.apply_panel(card, LialoTheme.BG_SLATE_DEEP, LialoTheme.SUIT_LEAF if done else LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_BUTTON, 10, 8)
 		var cvb := VBoxContainer.new()
 		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cvb.add_theme_constant_override("separation", 4)
@@ -831,20 +857,20 @@ func rebuild_contracts(era_id: String, prof: Dictionary, lang: String) -> void:
 		t_lbl.text = ("%s " % ("✓" if done else "•")) + ctitle
 		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_label(t_lbl, 14 if _large_text else 13, GOLD_HEX, false, 1)
+		LialoTheme.apply_label(t_lbl, 14 if _large_text else 13, LialoTheme.SUIT_LEAF.lightened(0.20) if done else LialoTheme.TEXT_IVORY, true, 0)
 		cvb.add_child(t_lbl)
 
 		var d_lbl := Label.new()
 		d_lbl.text = LialoI18n.tr_field(c, "desc_en", "desc_cs", lang)
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		LialoTheme.apply_label(d_lbl, 13 if _large_text else 11, PARCHMENT_HEX, false, 1)
+		LialoTheme.apply_label(d_lbl, 13 if _large_text else 11, LialoTheme.TEXT_SLATE_MUTED, false, 0)
 		cvb.add_child(d_lbl)
 
 		var play_btn := Button.new()
 		play_btn.text = LialoI18n.tr_text("CHALLENGE (+%d Fl)", "VÝZVA (+%d Fl)", lang) % int(c.get("gold", 80))
 		play_btn.custom_minimum_size = Vector2(0, 32)
-		LialoTheme.apply_button(play_btn, GOLD_HEX, true, 13 if _large_text else 12, 6)
+		LialoTheme.apply_button(play_btn, LialoTheme.SUIT_LEAF if done else LialoTheme.BORDER_PEWTER, true, 13 if _large_text else 12, LialoTheme.RADIUS_BUTTON)
 		var cap_cid := cid
 		play_btn.pressed.connect(func() -> void: side_contract_requested.emit(cap_cid))
 		cvb.add_child(play_btn)
@@ -944,12 +970,12 @@ class _WoodcutCompassButton extends Button:
 	func _draw() -> void:
 		var center := size * 0.5
 		var radius := minf(size.x, size.y) * 0.45
-		var ink := Color("#120D08")
-		var parchment := Color("#F0E4CB")
-		var gold := Color("#D6A84C")
-		draw_circle(center, radius + 3.0, Color(0.06, 0.04, 0.02, 0.42))
-		draw_arc(center, radius, 0.0, TAU, 48, ink, 2.2, true)
-		draw_arc(center, radius * 0.80, 0.0, TAU, 36, gold, 1.4, true)
+		var ink := LialoTheme.BG_SLATE_DEEP
+		var ivory := LialoTheme.TEXT_IVORY
+		var accent := LialoTheme.SUIT_BELL
+		draw_circle(center, radius + 3.0, Color(0.015, 0.020, 0.028, 0.50))
+		draw_arc(center, radius, 0.0, TAU, 48, LialoTheme.BORDER_PEWTER, 2.0, true)
+		draw_arc(center, radius * 0.80, 0.0, TAU, 36, accent, 1.3, true)
 		for tick_i in range(16):
 			var a := float(tick_i) * TAU / 16.0
 			var r0 := radius * (0.76 if tick_i % 2 == 0 else 0.86)
@@ -960,7 +986,7 @@ class _WoodcutCompassButton extends Button:
 			var tip := center + Vector2.from_angle(a) * (radius * (0.94 if pt_i % 2 == 0 else 0.66))
 			var left := center + Vector2.from_angle(a - 0.28) * (radius * 0.20)
 			var right := center + Vector2.from_angle(a + 0.28) * (radius * 0.20)
-			draw_colored_polygon(PackedVector2Array([center, tip, left]), gold if pt_i == 0 else ink)
-			draw_colored_polygon(PackedVector2Array([center, tip, right]), parchment if pt_i % 2 == 0 else Color(0.24, 0.18, 0.12, 0.90))
-		draw_circle(center, radius * 0.14, gold)
+			draw_colored_polygon(PackedVector2Array([center, tip, left]), accent if pt_i == 0 else ink)
+			draw_colored_polygon(PackedVector2Array([center, tip, right]), ivory if pt_i % 2 == 0 else LialoTheme.BG_SLATE_ELEV)
+		draw_circle(center, radius * 0.14, accent)
 		draw_arc(center, radius * 0.14, 0.0, TAU, 16, ink, 1.4, true)

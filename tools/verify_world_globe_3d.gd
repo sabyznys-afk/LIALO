@@ -65,8 +65,18 @@ func _run() -> void:
 	globe.open_atlas(prof, "en", -1)
 	await process_frame
 
-	# Should auto-select first unlocked uncleared era ("rim")
-	_assert_true(globe.get_selected_era_id() == "rim", "Expected auto-selected era 'rim', got '%s'" % globe.get_selected_era_id())
+	# Under P8-01, pravek_ua is unlocked first on a fresh profile, so auto-selection picks "pravek_ua"
+	_assert_true(globe.get_selected_era_id() == "pravek_ua", "Expected auto-selected era 'pravek_ua', got '%s'" % globe.get_selected_era_id())
+
+	# With both pravek_ua and antika cleared, auto-selection advances to "rim"
+	var prof_after_egypt := {
+		"gold": 420,
+		"era_cleared": {"pravek_ua": true, "antika": true},
+		"era_stage": {"rim": 0},
+	}
+	globe.open_atlas(prof_after_egypt, "en", -1)
+	await process_frame
+	_assert_true(globe.get_selected_era_id() == "rim", "Expected auto-selected era 'rim' after pravek_ua+antika cleared, got '%s'" % globe.get_selected_era_id())
 
 	# Verify all 13 pins exist
 	for eid in era_ids:
@@ -126,6 +136,8 @@ func _run() -> void:
 	globe.close_atlas()
 	_assert_true(not globe.visible, "close_atlas() did not hide globe")
 	globe.queue_free()
+	await process_frame
+	await process_frame
 
 	if _failed == 0:
 		print("PASS: verify_world_globe_3d (all assertions passed)")

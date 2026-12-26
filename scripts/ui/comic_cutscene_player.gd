@@ -369,8 +369,13 @@ func _build_shell() -> void:
 	_cinema_continue_btn.name = "CinemaContinueButton"
 	_cinema_continue_btn.custom_minimum_size = Vector2(248, 42)
 	_cinema_continue_btn.text = "Continue to Campaign ▸ [SPACE]"
-	LialoTheme.apply_button(_cinema_continue_btn, LialoTheme.SUIT_BELL, true, 14, 6)
+	LialoTheme.apply_button(_cinema_continue_btn, LialoTheme.BORDER_SILVER, true, LialoTheme.FONT_SIZE_CTA, LialoTheme.RADIUS_BUTTON)
+	_cinema_continue_btn.add_theme_stylebox_override("normal", LialoTheme.make_panel_style(LialoTheme.BG_SLATE_ELEV, LialoTheme.BORDER_SILVER, 1, LialoTheme.RADIUS_BUTTON, 18, 9))
+	_cinema_continue_btn.add_theme_stylebox_override("hover", LialoTheme.make_panel_style(LialoTheme.BG_SLATE_HOVER, LialoTheme.SUIT_BELL, 1, LialoTheme.RADIUS_BUTTON, 18, 9))
+	_cinema_continue_btn.add_theme_stylebox_override("pressed", LialoTheme.make_panel_style(LialoTheme.BG_SLATE_DEEP, LialoTheme.SUIT_BELL, 2, LialoTheme.RADIUS_BUTTON, 18, 9))
 	_cinema_continue_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_cinema_continue_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_cinema_continue_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
 	_cinema_continue_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cinema_continue_btn.visible = false
 	_cinema_continue_btn.pressed.connect(func() -> void:

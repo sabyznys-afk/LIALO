@@ -27,6 +27,13 @@ const MAX_POWER_CARDS := 3
 static func is_dev_tools_enabled() -> bool:
 	return OS.get_cmdline_user_args().has("--dev") or OS.get_cmdline_args().has("--dev")
 
+
+static func show_lobby_tutorial_btn() -> bool:
+	var env_val := OS.get_environment("LIALO_HIDE_LOBBY_TUTORIAL").strip_edges().to_lower()
+	if env_val in ["1", "true", "yes", "on"]:
+		return false
+	return bool(ProjectSettings.get_setting("lialo/ui/show_lobby_tutorial_btn", true))
+
 const ARCHIVED_CARD_IDS: Array[String] = ["SPEC_PRISM"]
 const ARCHIVED_RELIC_IDS: Array[String] = [
 	"REL_PRISM_ORB", "REL_CHAMOIS", "REL_FUJARA", "REL_STORMCAP", "REL_KNUCKLE",

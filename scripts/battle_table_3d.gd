@@ -9556,8 +9556,8 @@ func _apply_staged_tutorial_state(step: int, animate_magic: bool = true) -> void
 	if wager_bar_panel:
 		wager_bar_panel.visible = false
 	if veto_standalone_panel:
-		var show_veto_real := (not tutorial_mode) and (not opening_turn_committed) and current_round_num == 1 and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not _is_cinematic_playing())
-		veto_standalone_panel.visible = show_veto_real
+		# P5-18: Veto actions live inside the `?` Actions & Help drawer, never standalone bottom-left.
+		veto_standalone_panel.visible = false
 	_refresh_wager_indicator_ui()
 	if player_puf_lbl:
 		player_puf_lbl.visible = false
@@ -10777,48 +10777,15 @@ func _setup_minimal_overlay_hud() -> void:
 	veto_standalone_panel = PanelContainer.new()
 	veto_standalone_panel.name = "VetoStandalonePanel"
 	veto_standalone_panel.visible = false
-	# Repositioned cleanly directly beneath bottom-left YOUR TURN headline
-	veto_standalone_panel.anchor_left = 0.0
-	veto_standalone_panel.anchor_top = 1.0
-	veto_standalone_panel.anchor_right = 0.0
-	veto_standalone_panel.anchor_bottom = 1.0
-	veto_standalone_panel.offset_left = 22
-	veto_standalone_panel.offset_top = -54
-	veto_standalone_panel.offset_right = 266
-	veto_standalone_panel.offset_bottom = -18
+	veto_standalone_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# P5-18: Standalone bottom-left VetoStandalonePanel retired; buttons relocated inside `?` Actions & Help drawer.
 	veto_standalone_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	hud_root.add_child(veto_standalone_panel)
 
 	var vs_hb := HBoxContainer.new()
-	vs_hb.alignment = BoxContainer.ALIGNMENT_BEGIN
-	vs_hb.add_theme_constant_override("separation", 6)
+	vs_hb.visible = false
+	vs_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veto_standalone_panel.add_child(vs_hb)
-
-	wager_veto_hand_btn = Button.new()
-	wager_veto_hand_btn.name = "VetoHandBtn"
-	wager_veto_hand_btn.focus_mode = Control.FOCUS_NONE
-	wager_veto_hand_btn.custom_minimum_size = Vector2(124, 34)
-	wager_veto_hand_btn.text = _tr("Veto Hand [V]", "Vetovat karty [V]")
-	wager_veto_hand_btn.tooltip_text = _tr("Veto opening hand once: redraw 5 fresh cards + top table card before Turn 1", "Vetovat úvodní karty (1×): vymění úvodních 5 karet i kartu na stole před 1. tahem")
-	wager_veto_hand_btn.add_theme_font_override("font", _get_font(true))
-	wager_veto_hand_btn.add_theme_font_size_override("font_size", 11)
-	wager_veto_hand_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
-	_style_blender_button(wager_veto_hand_btn, "ui_wager_veto_btn_3d.png", Color(0.86, 0.78, 0.64), Color(1.0, 0.90, 0.68), Color(0.66, 0.58, 0.44), LialoTheme.BORDER_GOLD, 10, 4)
-	wager_veto_hand_btn.pressed.connect(_perform_opening_veto_hand)
-	vs_hb.add_child(wager_veto_hand_btn)
-
-	wager_veto_duel_btn = Button.new()
-	wager_veto_duel_btn.name = "VetoGameBtn"
-	wager_veto_duel_btn.focus_mode = Control.FOCUS_NONE
-	wager_veto_duel_btn.custom_minimum_size = Vector2(108, 34)
-	wager_veto_duel_btn.text = _tr("Veto Game", "Vetovat hru")
-	wager_veto_duel_btn.tooltip_text = _tr("Veto / decline this duel before making your opening move (returns safely to map)", "Vetovat / odmítnout duel na začátku hry před 1. tahem (návrat na mapu bez trestu)")
-	wager_veto_duel_btn.add_theme_font_override("font", _get_font(true))
-	wager_veto_duel_btn.add_theme_font_size_override("font_size", 11)
-	wager_veto_duel_btn.add_theme_color_override("font_color", Color(0.95, 0.80, 0.72))
-	_style_blender_button(wager_veto_duel_btn, "ui_wager_veto_btn_3d.png", Color(0.88, 0.62, 0.56), Color(1.0, 0.74, 0.66), Color(0.68, 0.46, 0.42), Color(0.66, 0.28, 0.24), 10, 4)
-	wager_veto_duel_btn.pressed.connect(_perform_opening_veto_duel)
-	vs_hb.add_child(wager_veto_duel_btn)
 
 	# ZONE 1 RIGHT GUTTER SEAL: Wrapped Boss Rule Ribbon cleanly left of Rival HP Heart (no overlap!)
 	boss_rule_lbl = Label.new()
@@ -11418,7 +11385,11 @@ func _setup_minimal_overlay_hud() -> void:
 	card_guide_btn.offset_right = -14
 	card_guide_btn.offset_bottom = -14
 	card_guide_btn.tooltip_text = _tr("Actions & Help Drawer ([F1] How to Play)", "Akce a Nápověda ([F1] Jak hrát)")
-	_style_action_button(card_guide_btn, Color(0.11, 0.085, 0.068, 0.96), Color(0.90, 0.70, 0.30), 26)
+	# P5-18: Polish `?` button to LialoTheme Obsidian Slate + crisp hover lift / pressed compression.
+	card_guide_btn.add_theme_stylebox_override("normal", LialoTheme.make_button_style("normal", LialoTheme.BORDER_PEWTER, 26))
+	card_guide_btn.add_theme_stylebox_override("hover", LialoTheme.make_button_style("hover", LialoTheme.BORDER_SILVER, 26))
+	card_guide_btn.add_theme_stylebox_override("pressed", LialoTheme.make_button_style("pressed", LialoTheme.SUIT_BELL, 26))
+	card_guide_btn.add_theme_stylebox_override("focus", LialoTheme.make_button_style("hover", LialoTheme.BORDER_SILVER, 26))
 	for st_name in ["normal", "hover", "pressed", "focus"]:
 		var st_sb := card_guide_btn.get_theme_stylebox(st_name)
 		if st_sb is StyleBoxFlat:
@@ -11432,14 +11403,14 @@ func _setup_minimal_overlay_hud() -> void:
 	help_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	help_art.draw.connect(func():
 		var c := help_art.size * 0.5
-		var rad := minf(c.x, c.y) * 0.76
-		help_art.draw_circle(c, rad, Color(0.24, 0.17, 0.09, 0.94))
-		help_art.draw_arc(c, rad, 0.0, TAU, 32, Color(0.88, 0.68, 0.28, 0.92), 1.8, true)
-		help_art.draw_arc(c, rad * 0.84, 0.0, TAU, 28, Color(0.98, 0.85, 0.48, 0.42), 1.0, true)
+		var rad := minf(c.x, c.y) * 0.78
+		help_art.draw_circle(c, rad, LialoTheme.BG_SLATE_DEEP)
+		help_art.draw_arc(c, rad, 0.0, TAU, 32, LialoTheme.BORDER_SILVER, 1.8, true)
+		help_art.draw_arc(c, rad * 0.84, 0.0, TAU, 28, Color(LialoTheme.BORDER_SILVER.r, LialoTheme.BORDER_SILVER.g, LialoTheme.BORDER_SILVER.b, 0.30), 1.0, true)
 		for pi in range(4):
 			var pa := float(pi) * PI * 0.5
 			var pp := c + Vector2(cos(pa), sin(pa)) * (rad * 0.92)
-			help_art.draw_circle(pp, 1.8, Color(1.0, 0.88, 0.52, 0.95))
+			help_art.draw_circle(pp, 1.6, LialoTheme.TEXT_IVORY)
 		var q_pts := PackedVector2Array()
 		var hc := c + Vector2(0.0, -rad * 0.22)
 		for si in range(13):
@@ -11448,16 +11419,38 @@ func _setup_minimal_overlay_hud() -> void:
 		q_pts.append(c + Vector2(0.0, rad * 0.22))
 		var q_sh := PackedVector2Array()
 		for p in q_pts:
-			q_sh.append(p + Vector2(0.0, 1.8))
-		help_art.draw_polyline(q_sh, Color(0.02, 0.015, 0.01, 0.82), 5.4, true)
-		help_art.draw_polyline(q_pts, Color(0.98, 0.86, 0.48, 1.0), 4.2, true)
-		help_art.draw_polyline(q_pts, Color(1.0, 0.96, 0.80, 0.90), 1.8, true)
+			q_sh.append(p + Vector2(0.0, 1.6))
+		help_art.draw_polyline(q_sh, Color(0.02, 0.025, 0.035, 0.82), 5.2, true)
+		help_art.draw_polyline(q_pts, LialoTheme.TEXT_IVORY, 3.8, true)
+		help_art.draw_polyline(q_pts, Color(1.0, 0.98, 0.92, 0.92), 1.5, true)
 		var dot_p := c + Vector2(0.0, rad * 0.48)
-		help_art.draw_circle(dot_p + Vector2(0.0, 1.5), 3.4, Color(0.02, 0.015, 0.01, 0.82))
-		help_art.draw_circle(dot_p, 3.2, Color(0.98, 0.84, 0.42, 1.0))
-		help_art.draw_circle(dot_p + Vector2(-0.7, -0.7), 1.2, Color(1.0, 0.97, 0.86, 0.95))
+		help_art.draw_circle(dot_p + Vector2(0.0, 1.4), 3.3, Color(0.02, 0.025, 0.035, 0.82))
+		help_art.draw_circle(dot_p, 3.0, LialoTheme.TEXT_IVORY)
+		help_art.draw_circle(dot_p + Vector2(-0.6, -0.6), 1.1, Color(1.0, 0.99, 0.94, 0.95))
 	)
 	card_guide_btn.add_child(help_art)
+	UiMotion.attach_hover_lift(card_guide_btn, 1.07)
+	card_guide_btn.button_down.connect(func():
+		if not is_instance_valid(card_guide_btn):
+			return
+		card_guide_btn.pivot_offset = card_guide_btn.size * 0.5
+		if UiMotion.is_reduced_motion():
+			card_guide_btn.scale = Vector2.ONE
+			return
+		var tw := UiMotion.replace_tween(card_guide_btn, "hover")
+		tw.tween_property(card_guide_btn, "scale", Vector2(0.92, 0.92), UiMotion.DUR_MICRO * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	)
+	card_guide_btn.button_up.connect(func():
+		if not is_instance_valid(card_guide_btn):
+			return
+		card_guide_btn.pivot_offset = card_guide_btn.size * 0.5
+		if UiMotion.is_reduced_motion():
+			card_guide_btn.scale = Vector2.ONE
+			return
+		var target_s := Vector2(1.07, 1.07) if card_guide_btn.is_hovered() else Vector2.ONE
+		var tw := UiMotion.replace_tween(card_guide_btn, "hover")
+		tw.tween_property(card_guide_btn, "scale", target_s, UiMotion.DUR_MICRO).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	)
 	card_guide_btn.pressed.connect(func():
 		emit_signal("play_sfx_requested", "ui_click")
 		_toggle_bottom_right_drawer()
@@ -11591,6 +11584,39 @@ func _setup_minimal_overlay_hud() -> void:
 	_style_action_button(redraw_action_btn, Color(0.09, 0.22, 0.30, 0.96), Color(0.42, 0.88, 1.0), 14)
 	redraw_action_btn.pressed.connect(_redraw_staged_cards)
 	brd_vb.add_child(redraw_action_btn)
+
+	# P5-18: Relocated opening-turn Veto actions cleanly inside the `?` Actions & Help drawer.
+	wager_veto_hand_btn = Button.new()
+	wager_veto_hand_btn.name = "VetoHandBtn"
+	wager_veto_hand_btn.focus_mode = Control.FOCUS_NONE
+	wager_veto_hand_btn.custom_minimum_size = Vector2(188, 32)
+	wager_veto_hand_btn.text = _tr("Veto Hand [V]", "Vetovat karty [V]")
+	wager_veto_hand_btn.tooltip_text = _tr("Veto opening hand once: redraw 5 fresh cards + top table card before Turn 1", "Vetovat úvodní karty (1×): vymění úvodních 5 karet i kartu na stole před 1. tahem")
+	wager_veto_hand_btn.add_theme_font_override("font", _get_font(true))
+	wager_veto_hand_btn.add_theme_font_size_override("font_size", 13)
+	wager_veto_hand_btn.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	LialoTheme.apply_button(wager_veto_hand_btn, LialoTheme.BORDER_PEWTER, true, 13, 12)
+	wager_veto_hand_btn.pressed.connect(func():
+		_perform_opening_veto_hand()
+		_toggle_bottom_right_drawer(false)
+	)
+	brd_vb.add_child(wager_veto_hand_btn)
+
+	wager_veto_duel_btn = Button.new()
+	wager_veto_duel_btn.name = "VetoGameBtn"
+	wager_veto_duel_btn.focus_mode = Control.FOCUS_NONE
+	wager_veto_duel_btn.custom_minimum_size = Vector2(188, 32)
+	wager_veto_duel_btn.text = _tr("Veto Game", "Vetovat hru")
+	wager_veto_duel_btn.tooltip_text = _tr("Veto / decline this duel before making your opening move (returns safely to map)", "Vetovat / odmítnout duel na začátku hry před 1. tahem (návrat na mapu bez trestu)")
+	wager_veto_duel_btn.add_theme_font_override("font", _get_font(true))
+	wager_veto_duel_btn.add_theme_font_size_override("font_size", 13)
+	wager_veto_duel_btn.add_theme_color_override("font_color", Color(0.95, 0.80, 0.72))
+	LialoTheme.apply_button(wager_veto_duel_btn, Color(0.66, 0.28, 0.24), true, 13, 12)
+	wager_veto_duel_btn.pressed.connect(func():
+		_toggle_bottom_right_drawer(false)
+		_perform_opening_veto_duel()
+	)
+	brd_vb.add_child(wager_veto_duel_btn)
 
 	drawer_guide_btn = Button.new()
 	drawer_guide_btn.text = _tr("Card Guide [F1]", "Průvodce [F1]")
@@ -17546,14 +17572,14 @@ func _sync_peek_ui_visibility() -> void:
 		wager_bar_panel.visible = false
 	var show_opening_pact := (not tutorial_mode) and (not opening_turn_committed) and current_round_num == 1 and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not cine_active) and (not (victory_summary_overlay and victory_summary_overlay.visible))
 	if veto_standalone_panel:
-		veto_standalone_panel.visible = show_opening_pact
-		if show_opening_pact:
-			if wager_veto_hand_btn:
-				wager_veto_hand_btn.disabled = opening_veto_used
-				wager_veto_hand_btn.text = _tr("Veto Hand [V]", "Vetovat karty [V]") if not opening_veto_used else _tr("Vetoed", "Vetováno")
-			if wager_veto_duel_btn:
-				wager_veto_duel_btn.disabled = false
-				wager_veto_duel_btn.text = _tr("Veto Game", "Vetovat hru")
+		# P5-18: Keep retired standalone bottom-left panel permanently hidden.
+		veto_standalone_panel.visible = false
+	if wager_veto_hand_btn:
+		wager_veto_hand_btn.disabled = (not show_opening_pact) or opening_veto_used or opening_turn_committed
+		wager_veto_hand_btn.text = _tr("Veto Hand [V]", "Vetovat karty [V]") if not opening_veto_used else _tr("Vetoed", "Vetováno")
+	if wager_veto_duel_btn:
+		wager_veto_duel_btn.disabled = (not show_opening_pact) or opening_turn_committed
+		wager_veto_duel_btn.text = _tr("Veto Game", "Vetovat hru")
 	_refresh_wager_indicator_ui()
 	if is_instance_valid(view_toggle_btn):
 		view_toggle_btn.visible = (not cine_active) and (not intro_animating) and (not peddler_open) and (not shop_gate_open) and (not _is_legacy_tutorial_intro_lock()) and (not _is_interactive_lesson()) and (not (victory_summary_overlay and victory_summary_overlay.visible)) and (not (defeat_summary_overlay and defeat_summary_overlay.visible))
@@ -22735,9 +22761,10 @@ func _draw_tutorial_arrow_overlay() -> void:
 
 	match tutorial_step:
 		1:
-			if tutorial_substep == 0 and veto_standalone_panel and veto_standalone_panel.visible:
-				var vr := veto_standalone_panel.get_global_rect()
-				_draw_tutorial_callout_arrow(tutorial_arrow_overlay, Vector2(vr.position.x + vr.size.x * 0.35, vr.end.y + 4.0), Vector2(36.0, 58.0), _tr("Veto Hand [V]", "Vetovat karty [V]"), cyan)
+			if tutorial_substep == 0 and is_instance_valid(card_guide_btn) and card_guide_btn.visible:
+				# P5-18: Veto Hand [V] relocated inside `?` Actions & Help drawer.
+				var gr := card_guide_btn.get_global_rect()
+				_draw_tutorial_callout_arrow(tutorial_arrow_overlay, Vector2(gr.position.x + gr.size.x * 0.5, gr.position.y - 4.0), Vector2(-36.0, -56.0), _tr("Veto Hand [V]", "Vetovat karty [V]"), cyan)
 			elif tutorial_substep == 1:
 				if cam_view_mode != CameraViewMode.TABLE_ITEMS and is_instance_valid(view_toggle_btn) and view_toggle_btn.visible:
 					var br := view_toggle_btn.get_global_rect()
