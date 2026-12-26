@@ -21,8 +21,15 @@ signal shop_requested()
 signal codex_requested()
 signal side_contract_requested(contract_id: String)
 signal tavern_event_requested(era_id: String)
+signal replay_mutator_selected(mutator_id: String)
 signal zoom_step_requested(steps: float)
 signal camera_reset_requested()
+
+const REPLAY_CHALLENGE_MUTATORS := [
+	"RANK_INVERSION_TIDE",
+	"TEMPEST_COMBO_CONTRACT",
+	"IRON_WALL",
+]
 
 const ERA_TITLES := {
 	"pravek_ua": {"en": "Prehistoric Ukraine — Mammoth Steppe", "cs": "Pravěk Ukrajiny — Mamutí step"},
@@ -76,6 +83,11 @@ var _enc_opp_lbl: Label
 var _enc_whisper_lbl: Label
 var _enc_stats_lbl: Label
 var _enc_rule_lbl: Label
+var _replay_mutator_row: VBoxContainer
+var _replay_mutator_lbl: Label
+var _replay_mastery_badge: Label
+var _replay_mutator_btns: Dictionary = {}
+var _selected_replay_mutator: String = ""
 var _enter_btn: Button
 var _story_btn: Button
 
@@ -387,6 +399,42 @@ func _build_hud() -> void:
 	_enc_rule_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	LialoTheme.apply_label(_enc_rule_lbl, 12, LialoTheme.TEXT_SLATE_MUTED, false, 0)
 	card_vb.add_child(_enc_rule_lbl)
+
+	_replay_mutator_row = VBoxContainer.new()
+	_replay_mutator_row.name = "ReplayMutatorRow"
+	_replay_mutator_row.visible = false
+	_replay_mutator_row.add_theme_constant_override("separation", 4)
+	card_vb.add_child(_replay_mutator_row)
+
+	var mut_hdr := HBoxContainer.new()
+	mut_hdr.add_theme_constant_override("separation", 6)
+	_replay_mutator_row.add_child(mut_hdr)
+
+	_replay_mutator_lbl = Label.new()
+	_replay_mutator_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	LialoTheme.apply_label(_replay_mutator_lbl, 11, LialoTheme.TEXT_SLATE_MUTED, true, 0)
+	mut_hdr.add_child(_replay_mutator_lbl)
+
+	_replay_mastery_badge = Label.new()
+	LialoTheme.apply_label(_replay_mastery_badge, 11, LialoTheme.SUIT_BELL, true, 0)
+	mut_hdr.add_child(_replay_mastery_badge)
+
+	var mut_btns_hb := HBoxContainer.new()
+	mut_btns_hb.add_theme_constant_override("separation", 6)
+	_replay_mutator_row.add_child(mut_btns_hb)
+
+	for mut_id in REPLAY_CHALLENGE_MUTATORS:
+		var mb := Button.new()
+		mb.name = "MutatorBtn_%s" % mut_id
+		mb.toggle_mode = true
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.custom_minimum_size = Vector2(0, 28)
+		mb.clip_text = true
+		LialoTheme.apply_button(mb, LialoTheme.BORDER_PEWTER, false, 11, LialoTheme.RADIUS_BUTTON)
+		var cap_mut: String = mut_id
+		mb.pressed.connect(func() -> void: _on_replay_mutator_toggled(cap_mut))
+		mut_btns_hb.add_child(mb)
+		_replay_mutator_btns[mut_id] = mb
 
 	var card_btns := HBoxContainer.new()
 	card_btns.add_theme_constant_override("separation", 8)
@@ -767,6 +815,13 @@ func update_encounter_card(enc_data: Dictionary, is_playable: bool, is_completed
 		rule_line = LialoI18n.tr_field(enc_data, "desc_en", "desc_cs", _lang)
 	_enc_rule_lbl.text = rule_line
 
+	if is_instance_valid(_replay_mutator_row):
+		_replay_mutator_row.visible = is_completed
+		if is_instance_valid(_encounter_card):
+			_encounter_card.offset_top = -354.0 if is_completed else -302.0
+		if is_completed:
+			_refresh_replay_mutator_ui(String(enc_data.get("id", "")))
+
 	_enter_btn.disabled = not is_playable
 	if not is_playable:
 		_enter_btn.text = LialoI18n.tr_text("LOCKED", "ZAMČENO", _lang)
@@ -877,6 +932,49 @@ func rebuild_contracts(era_id: String, prof: Dictionary, lang: String) -> void:
 		_contracts_vbox.add_child(card)
 
 
+func get_selected_replay_mutator() -> String:
+	return _selected_replay_mutator
+
+
+func _on_replay_mutator_toggled(mutator_id: String) -> void:
+	if _selected_replay_mutator == mutator_id:
+		_selected_replay_mutator = ""
+	else:
+		_selected_replay_mutator = mutator_id
+	_refresh_replay_mutator_ui("")
+	replay_mutator_selected.emit(_selected_replay_mutator)
+
+
+func _refresh_replay_mutator_ui(enc_id: String) -> void:
+	if is_instance_valid(_replay_mutator_lbl):
+		_replay_mutator_lbl.text = LialoI18n.tr_text("REPLAY MUTATORS (OPT-IN)", "VÝZVY PRO OPAKOVÁNÍ", _lang)
+	if is_instance_valid(_replay_mastery_badge):
+		var cleared_map: Variant = _prof.get("replay_mastery", {})
+		var count := 0
+		if cleared_map is Dictionary and not enc_id.is_empty():
+			var rec: Variant = (cleared_map as Dictionary).get(enc_id, [])
+			if rec is Array:
+				count = (rec as Array).size()
+		if count > 0:
+			_replay_mastery_badge.text = LialoI18n.tr_text("★ %d/3 MASTERY", "★ %d/3 MISTROVSTVÍ", _lang) % mini(count, 3)
+		else:
+			_replay_mastery_badge.text = LialoI18n.tr_text("★ MASTERED", "★ ZVLÁDNUTO", _lang)
+	var labels := {
+		"RANK_INVERSION_TIDE": LialoI18n.tr_text("Invert", "Obrácené", _lang),
+		"TEMPEST_COMBO_CONTRACT": LialoI18n.tr_text("Tempest", "Bouře", _lang),
+		"IRON_WALL": LialoI18n.tr_text("Iron Wall", "Železná zeď", _lang),
+	}
+	for mut_id in REPLAY_CHALLENGE_MUTATORS:
+		var mid := String(mut_id)
+		var mb: Button = _replay_mutator_btns.get(mid, null)
+		if not is_instance_valid(mb):
+			continue
+		var active: bool = (_selected_replay_mutator == mid)
+		mb.set_pressed_no_signal(active)
+		mb.text = String(labels.get(mid, mid))
+		LialoTheme.apply_button(mb, LialoTheme.SUIT_BELL if active else LialoTheme.BORDER_PEWTER, active, 11 + (2 if _large_text else 0), LialoTheme.RADIUS_BUTTON)
+
+
 func set_large_text_mode(enabled: bool) -> void:
 	_large_text = enabled
 	_apply_font_sizes()
@@ -904,6 +1002,14 @@ func _apply_font_sizes() -> void:
 		_enc_stats_lbl.add_theme_font_size_override("font_size", 13 + bump)
 	if is_instance_valid(_enc_rule_lbl):
 		_enc_rule_lbl.add_theme_font_size_override("font_size", 12 + bump)
+	if is_instance_valid(_replay_mutator_lbl):
+		_replay_mutator_lbl.add_theme_font_size_override("font_size", 11 + bump)
+	if is_instance_valid(_replay_mastery_badge):
+		_replay_mastery_badge.add_theme_font_size_override("font_size", 11 + bump)
+	for mut_id in _replay_mutator_btns:
+		var mb: Button = _replay_mutator_btns[mut_id]
+		if is_instance_valid(mb):
+			mb.add_theme_font_size_override("font_size", 11 + bump)
 	if is_instance_valid(_enter_btn):
 		_enter_btn.add_theme_font_size_override("font_size", 14 + bump)
 	if is_instance_valid(_story_btn):

@@ -8352,6 +8352,36 @@ func _close_peddler_stall() -> void:
 		_play_bgm(ret_key, ret_key == "battle")
 	_maybe_launch_pending_deck_builder_tutorial()
 
+func _build_post_victory_archetype_nudge() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "PostVictoryArchetypeNudge"
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var lbl := Label.new()
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lbl.text = _tr(
+		"Try another deck archetype in the Deck Builder — Tempo, Combo, or Guard.",
+		"Zkus jiný archetyp v Stavbě balíčku — Tempo, Kombo nebo Obrana."
+	)
+	lbl.add_theme_font_override("font", _get_font(false))
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.64, 0.92))
+	row.add_child(lbl)
+	var btn := Button.new()
+	btn.name = "ArchetypeDeckBuilderBtn"
+	btn.text = _tr("Deck Builder ›", "Stavba balíčku ›")
+	btn.custom_minimum_size = Vector2(128, 28)
+	btn.add_theme_font_override("font", _get_font(true))
+	btn.add_theme_font_size_override("font_size", 12)
+	btn.pressed.connect(func() -> void:
+		_play_sfx("ui_click")
+		_open_deck_wizard_modal(false)
+	)
+	row.add_child(btn)
+	return row
+
 func _rebuild_shop_ui(after_win: bool = false) -> void:
 	if not shop_items_box or not shop_gold_lbl:
 		return
@@ -8420,6 +8450,8 @@ func _rebuild_shop_ui(after_win: bool = false) -> void:
 				pill.add_child(plbl)
 				ul_items_hb.add_child(pill)
 			shop_items_box.add_child(ul_banner)
+		var nudge_row := _build_post_victory_archetype_nudge()
+		shop_items_box.add_child(nudge_row)
 
 	if not Catalog.has_seen_unlock_tip(run_profile, "unlock_shop"):
 		var tip_card := PanelContainer.new()

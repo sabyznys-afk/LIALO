@@ -631,6 +631,11 @@ var total_calc_lbl: Label
 var stack_action_bar: HBoxContainer
 var stack_action_btn: Button
 var stack_clear_btn: Button
+var pair_stage_pill_btn: Button
+var _pair_stage_target_idx: int = -1
+var _power_effect_chip_panel: PanelContainer
+var _power_effect_chip_lbl: Label
+var _power_effect_chip_tween: Tween
 
 var tutorial_callout_grp: Control
 var tutorial_chapter_lbl: Label
@@ -11997,6 +12002,66 @@ func _setup_minimal_overlay_hud() -> void:
 	)
 	stack_action_bar.add_child(stack_clear_btn)
 
+	# P5-24: Contextual trackpad/left-click combo discovery pill ("Pair ×N" / "Spojit ×N")
+	pair_stage_pill_btn = Button.new()
+	pair_stage_pill_btn.text = _tr("Pair ×2", "Spojit ×2")
+	pair_stage_pill_btn.anchor_left = 0.5
+	pair_stage_pill_btn.anchor_top = 1.0
+	pair_stage_pill_btn.anchor_right = 0.5
+	pair_stage_pill_btn.anchor_bottom = 1.0
+	pair_stage_pill_btn.offset_left = -74
+	pair_stage_pill_btn.offset_top = -98
+	pair_stage_pill_btn.offset_right = 74
+	pair_stage_pill_btn.offset_bottom = -64
+	pair_stage_pill_btn.custom_minimum_size = Vector2(132, 32)
+	pair_stage_pill_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	pair_stage_pill_btn.focus_mode = Control.FOCUS_NONE
+	pair_stage_pill_btn.add_theme_font_override("font", _get_font(true))
+	pair_stage_pill_btn.add_theme_font_size_override("font_size", 14)
+	pair_stage_pill_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
+	pair_stage_pill_btn.add_theme_color_override("font_outline_color", Color(0.12, 0.06, 0.02))
+	pair_stage_pill_btn.add_theme_constant_override("outline_size", 4)
+	pair_stage_pill_btn.add_theme_stylebox_override("normal", _make_plaque_style(Color(0.16, 0.11, 0.07, 0.95), Color(0.96, 0.76, 0.28), 16))
+	pair_stage_pill_btn.add_theme_stylebox_override("hover", _make_plaque_style(Color(0.28, 0.18, 0.09, 0.98), Color(1.0, 0.90, 0.48), 16))
+	pair_stage_pill_btn.add_theme_stylebox_override("pressed", _make_plaque_style(Color(0.42, 0.24, 0.10, 1.0), Color(1.0, 0.92, 0.56), 16))
+	pair_stage_pill_btn.visible = false
+	pair_stage_pill_btn.pressed.connect(_on_pair_stage_pill_pressed)
+	hud_root.add_child(pair_stage_pill_btn)
+
+	# P5-25: Crisp compact 1-line Power Card effect chip (non-blocking)
+	_power_effect_chip_panel = PanelContainer.new()
+	_power_effect_chip_panel.anchor_left = 0.5
+	_power_effect_chip_panel.anchor_top = 0.0
+	_power_effect_chip_panel.anchor_right = 0.5
+	_power_effect_chip_panel.anchor_bottom = 0.0
+	_power_effect_chip_panel.offset_left = -220
+	_power_effect_chip_panel.offset_top = 74
+	_power_effect_chip_panel.offset_right = 220
+	_power_effect_chip_panel.offset_bottom = 104
+	_power_effect_chip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_power_effect_chip_panel.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.10, 0.07, 0.05, 0.94), Color(0.96, 0.80, 0.34), 14))
+	_power_effect_chip_panel.visible = false
+	hud_root.add_child(_power_effect_chip_panel)
+
+	var pec_margin := MarginContainer.new()
+	pec_margin.add_theme_constant_override("margin_left", 14)
+	pec_margin.add_theme_constant_override("margin_right", 14)
+	pec_margin.add_theme_constant_override("margin_top", 3)
+	pec_margin.add_theme_constant_override("margin_bottom", 3)
+	pec_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_power_effect_chip_panel.add_child(pec_margin)
+
+	_power_effect_chip_lbl = Label.new()
+	_power_effect_chip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_power_effect_chip_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_power_effect_chip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_power_effect_chip_lbl.add_theme_font_override("font", _get_font(true))
+	_power_effect_chip_lbl.add_theme_font_size_override("font_size", 14)
+	_power_effect_chip_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80))
+	_power_effect_chip_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.02))
+	_power_effect_chip_lbl.add_theme_constant_override("outline_size", 3)
+	pec_margin.add_child(_power_effect_chip_lbl)
+
 	# 4. Dramatic Frameless Entrance Script
 	intro_title_grp = Control.new()
 	intro_title_grp.anchor_left = 0.5
@@ -16155,6 +16220,7 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 		if staged_card_indices.is_empty() and preview_hud_active and not busy_animating:
 			preview_hud_active = false
 			_update_combo_hud(_tr("SCORE = CARD × COUNT", "SKÓRE = KARTA × POČET"), 0, 1.0, 0, false, 1.0)
+	_refresh_pair_stage_pill()
 
 	for i in range(player_card_nodes.size()):
 		var c_node := player_card_nodes[i]
@@ -16280,6 +16346,119 @@ func _is_staged_slam_valid() -> bool:
 		if base_rank != "" and base_rank != "8" and base_rank != "E" and base_rank != "PWR":
 			return false
 	return any_playable
+
+func _get_pair_stage_indices(anchor_idx: int) -> Array[int]:
+	var result: Array[int] = []
+	if anchor_idx < 0 or anchor_idx >= player_hand.size():
+		return result
+	var anchor_card: Dictionary = player_hand[anchor_idx]
+	var anchor_rank := str(anchor_card.get("rank", ""))
+	if anchor_rank != "8" and anchor_rank != "E" and anchor_rank != "PWR":
+		return result
+	var max_combo := 3 if anchor_rank == "E" else 4
+	var any_playable := false
+	for i in range(player_hand.size()):
+		var c: Dictionary = player_hand[i]
+		if str(c.get("rank", "")) != anchor_rank:
+			continue
+		if _can_play(c):
+			any_playable = true
+		result.append(i)
+		if result.size() >= max_combo:
+			break
+	if result.size() < 2 or not any_playable:
+		return []
+	return result
+
+func _refresh_pair_stage_pill() -> void:
+	if not is_instance_valid(pair_stage_pill_btn):
+		return
+	var can_show := is_player_turn and (not busy_animating) and (not _is_hand_tucked()) and (not peddler_open) and (not shop_gate_open) and (not _is_cinematic_playing()) and (not intro_animating)
+	if not can_show:
+		if pair_stage_pill_btn.visible:
+			pair_stage_pill_btn.visible = false
+		_pair_stage_target_idx = -1
+		return
+	var anchor := hovered_card_idx
+	if anchor < 0 and staged_card_indices.size() == 1:
+		anchor = staged_card_indices[0]
+	var pair_idxs := _get_pair_stage_indices(anchor)
+	if pair_idxs.size() < 2:
+		if pair_stage_pill_btn.visible:
+			pair_stage_pill_btn.visible = false
+		_pair_stage_target_idx = -1
+		return
+	var all_staged := true
+	for pi in pair_idxs:
+		if not (pi in staged_card_indices):
+			all_staged = false
+			break
+	if all_staged:
+		if pair_stage_pill_btn.visible:
+			pair_stage_pill_btn.visible = false
+		_pair_stage_target_idx = -1
+		return
+	var next_txt := _tr("Pair ×%d", "Spojit ×%d") % pair_idxs.size()
+	_pair_stage_target_idx = anchor
+	if pair_stage_pill_btn.text != next_txt:
+		pair_stage_pill_btn.text = next_txt
+	if not pair_stage_pill_btn.visible:
+		pair_stage_pill_btn.visible = true
+
+func _on_pair_stage_pill_pressed() -> void:
+	if not is_player_turn or busy_animating or _is_hand_tucked():
+		return
+	var pair_idxs := _get_pair_stage_indices(_pair_stage_target_idx)
+	if pair_idxs.size() < 2:
+		return
+	if _is_interactive_lesson() and (_tut_paused or _tut_consequence_pending):
+		return
+	staged_card_indices.clear()
+	for pi in pair_idxs:
+		if pi >= 0 and pi < player_hand.size():
+			staged_card_indices.append(pi)
+	_submit_sp_presentation_event("stage_card", "player", "hand", {"card_idx": _pair_stage_target_idx, "staged_count": staged_card_indices.size(), "pair_pill": true}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
+	emit_signal("play_sfx_pitched_requested", "card_deal", 1.0 + float(staged_card_indices.size() - 1) * 0.16)
+	_rebuild_all_3d_hands()
+	for pi in staged_card_indices:
+		if pi >= 0 and pi < player_card_nodes.size():
+			UiMotion.stage_card_3d_feedback(player_card_nodes[pi], true, Vector3.ONE, opts_game_pace)
+	_refresh_table_labels()
+	if is_instance_valid(stack_action_bar) and stack_action_bar.visible:
+		UiMotion.pulse_callout(stack_action_bar, Color(1.10, 1.06, 0.96, 1.0), 1.06, opts_game_pace)
+
+func _show_power_effect_chip(txt: String, col: Color, hold_sec: float = 1.9) -> void:
+	if not is_instance_valid(_power_effect_chip_panel) or not is_instance_valid(_power_effect_chip_lbl) or txt.strip_edges() == "":
+		return
+	if _power_effect_chip_tween and _power_effect_chip_tween.is_valid():
+		_power_effect_chip_tween.kill()
+	_power_effect_chip_lbl.text = txt
+	_power_effect_chip_lbl.add_theme_color_override("font_color", col.lightened(0.45))
+	_power_effect_chip_panel.add_theme_stylebox_override("panel", _make_plaque_style(Color(0.10, 0.07, 0.05, 0.95), col, 14))
+	_power_effect_chip_panel.visible = true
+	if UiMotion.is_reduced_motion():
+		_power_effect_chip_panel.modulate.a = 1.0
+		_power_effect_chip_panel.scale = Vector2.ONE
+		_power_effect_chip_tween = create_tween()
+		_power_effect_chip_tween.tween_interval(hold_sec)
+		_power_effect_chip_tween.tween_callback(func():
+			if is_instance_valid(_power_effect_chip_panel):
+				_power_effect_chip_panel.visible = false
+		)
+	else:
+		_power_effect_chip_panel.modulate.a = 0.0
+		_power_effect_chip_panel.scale = Vector2(0.92, 0.92)
+		_power_effect_chip_panel.pivot_offset = _power_effect_chip_panel.size * 0.5
+		_power_effect_chip_tween = create_tween()
+		_power_effect_chip_tween.set_parallel(true)
+		_power_effect_chip_tween.tween_property(_power_effect_chip_panel, "modulate:a", 1.0, 0.14)
+		_power_effect_chip_tween.tween_property(_power_effect_chip_panel, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_power_effect_chip_tween.chain().tween_interval(hold_sec)
+		_power_effect_chip_tween.chain().tween_property(_power_effect_chip_panel, "modulate:a", 0.0, 0.24)
+		_power_effect_chip_tween.chain().tween_callback(func():
+			if is_instance_valid(_power_effect_chip_panel):
+				_power_effect_chip_panel.visible = false
+		)
 
 func _toggle_stage_card(idx: int) -> void:
 	if not is_player_turn or busy_animating or _is_hand_tucked():
@@ -17636,6 +17815,7 @@ func _sync_peek_ui_visibility() -> void:
 			quick_action_bar.visible = false # P7 HUD cleanup: bottom-center stays empty; hotkeys stay active
 		if is_instance_valid(quick_peek_btn):
 			quick_peek_btn.visible = not _is_interactive_lesson()
+	_refresh_pair_stage_pill()
 	_fit_bottom_right_drawer_height()
 
 func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = {}, allow_echo: bool = true, quiet_popup: bool = false) -> void:
@@ -17643,10 +17823,12 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 	if p_id == "":
 		return
 	var acc: Color = card.get("accent", Color(1.0, 0.85, 0.30))
+	var chip_msg := ""
 	match p_id:
 		"SPEC_MIRROR":
 			if allow_echo and not echo_card.is_empty():
 				_execute_power_card_side_effects(echo_card, {}, false, quiet_popup)
+			chip_msg = _tr("✦ MIRROR: Echoed previous play", "✦ ZRCADLO: Zopakováno předchozí")
 		"SPEC_ALCHEMIST":
 			puf_charges += 1
 			var upgraded := false
@@ -17659,24 +17841,29 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 						hc["mage_charge"] = 1
 					upgraded = true
 					break
+			chip_msg = _tr("✦ ALCHEMIST: +1 Ignis & Class", "✦ ALCHYMISTA: +1 Baňka & Třída") if upgraded else _tr("✦ ALCHEMIST: +1 Ignis", "✦ ALCHYMISTA: +1 Baňka")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("ALCHEMIST: +1 IGNIS & Class!", "ALCHYMISTA: +1 Baňka a Třída!") if upgraded else _tr("ALCHEMIST: +1 IGNIS!", "ALCHYMISTA: +1 Baňka!"), acc, true)
 		"SPEC_ORACLE":
 			rival_cards_revealed_turns = 2
 			player_hand.append(_draw_from_deck())
+			chip_msg = _tr("✦ SEER: Rival Revealed & +1", "✦ VĚŠTEC: Odhalení & +1")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("SEER: Rival Revealed & +1!", "VĚŠTEC: Odhalení & +1 karta!"), acc, true)
 		"SPEC_PHOENIX":
 			pending_draw = 0
 			deck.push_front(card.duplicate())
 			deck.shuffle()
+			chip_msg = _tr("✦ PHOENIX: Cleared Draw & Reborn", "✦ FÉNIX: Zrušen tah & Znovuzrozen")
 		"SPEC_MIDAS":
 			emit_signal("play_sfx_requested", "prop_coins")
 			apply_opponent_midas_gold(4.8)
+			chip_msg = _tr("✦ MIDAS: +15 Fl & Gilded", "✦ MIDAS: +15 Fl & Pozlacení")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("MIDAS: +15g & Gilded!", "MIDAS: +15g & Zlato!"), acc, true)
 		"SPEC_CHRONOS":
 			extra_player_turn = true
+			chip_msg = _tr("✦ CHRONOS: +1 Extra Turn", "✦ CHRONOS: Tah navíc")
 		"SPEC_MAGNET":
 			var pulled := 0
 			var best_r := ""
@@ -17708,19 +17895,23 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 			if pulled == 0 and not deck.is_empty():
 				player_hand.append(_draw_from_deck())
 				pulled = 1
+			chip_msg = _tr("✦ MAGNET: Pulled %d Combo", "✦ MAGNET: Přitaženo %d") % pulled
 			if not quiet_popup:
 				_spawn_score_popup(_tr("MAGNET: Pulled %d Combo!", "MAGNET: Přitaženo %d!") % pulled, acc, true)
 		"SPEC_SHIELD":
 			player_shields += 2
+			chip_msg = _tr("✦ BASTION: +2 Shields", "✦ BAŠTA: +2 Štíty")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("BASTION: +2 Shields!", "BAŠTA: +2 Štíty!"), acc, true)
 		"SPEC_PLAGUE":
 			ai_stun_turns = maxi(ai_stun_turns, 1)
+			chip_msg = _tr("✦ PLAGUE: Rival Stunned", "✦ MOR: Soupeř omráčen")
 		"SPEC_VAMPIRE":
 			display_ai_score = float(ai_score)
 			if ai_score_lbl and hud_score_revealed:
 				ai_score_lbl.text = _tr("RIVAL: %s / %s", "SOUPEŘ: %s / %s") % [_format_pts_ui(ai_score), _format_pts_ui(target_score)]
 				_punch_hud_label(ai_score_lbl, 1.24)
+			chip_msg = _tr("✦ VAMPIRE: Drained 15 pts", "✦ UPÍR: Vysáto 15 b.")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("-15 LEECH!", "-15 PIJAVICE!"), Color(0.96, 0.14, 0.24), false)
 				_show_action_caption(
@@ -17733,14 +17924,17 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 			player_hp = mini(player_max_hp, player_hp + 1)
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", true, player_knight_shield_charge)
+			chip_msg = _tr("✦ SOLAR REBIRTH: +1 HP", "✦ SLUNEČNÍ OBNOVA: +1 HP")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("SOLAR REBIRTH: +1 ♥ HP!", "SLUNEČNÍ OBNOVA: +1 ♥ HP!"), acc, true)
 		"SPEC_ERA_AQUILA":
 			player_shields += 3
+			chip_msg = _tr("✦ AQUILA: +3 Shields", "✦ OREL: +3 Štíty")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("LEGION PHALANX: +3 SHIELDS!", "FALANGA LEGIE: +3 ŠTÍTY!"), acc, true)
 		"SPEC_ERA_GOLEM":
 			ai_stun_turns = maxi(ai_stun_turns, 1)
+			chip_msg = _tr("✦ GOLEM: Rival Stunned", "✦ GOLEM: Soupeř omráčen")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("GOLEM CRUSH: RIVAL STUNNED!", "ÚDER GOLEMA: OMRÁČEN!"), acc, true)
 		"SPEC_ERA_KRAKEN":
@@ -17748,13 +17942,17 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 				var k_card := _draw_from_deck()
 				if not k_card.is_empty():
 					ai_hand.append(k_card)
+			chip_msg = _tr("✦ KRAKEN: Rival +4 Draw", "✦ KRAKEN: Soupeř +4 karty")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("ABYSSAL KRAKEN: RIVAL +4 DRAW!", "HLUBINNÝ KRAKEN: SOUPEŘ +4 KARTY!"), acc, false)
 		"SPEC_ERA_TOMMY":
 			extra_player_turn = true
 			puf_charges += 1
+			chip_msg = _tr("✦ SYNDICATE: +1 Phial & Turn", "✦ SYNDIKÁT: +1 Baňka & Tah")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("SYNDICATE: +1 PHIAL & EXTRA TURN!", "SYNDIKÁT: +1 BAŇKA & TAH NAVÍC!"), acc, true)
+	if chip_msg != "":
+		_show_power_effect_chip(chip_msg, acc, 1.85)
 
 func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	if play_indices.is_empty():
@@ -18766,15 +18964,29 @@ func _execute_balatro_stagger_timeline(
 	elif is_big_boom:
 		_trigger_boss_recoil_stagger(false)
 
-	var juice_str := clampf(0.22 + log(maxf(8.0, float(total_pts))) * 0.06 + (eff_mult - 1.0) * 0.05, 0.22, 0.62)
-	_trigger_screen_juice(climax_col, juice_str, 0.42)
-	cam_spring.trigger_score_recoil(total_pts, eff_mult * (1.35 if eff_mult >= 3.0 else 1.12), clampf(0.85 + eff_mult * 0.22, 0.85, 1.95))
-	emit_signal("play_sfx_pitched_requested", "card_slam", clampf(0.95 + float(cnt) * 0.08, 0.95, 1.42))
+	# P5-25: Escalated Combo-Slam tiers (1 / 2 / 3 / 4+) with suit-colored ink flash, stepped recoil & hit-stop
+	var combo_tier := 4 if eff_mult >= 4.0 else (3 if eff_mult >= 3.0 else (2 if eff_mult >= 2.0 else 1))
+	var suit_accent: Color = (s_obj.get("col", Color(1.0, 0.86, 0.28)) as Color)
+	var juice_col := suit_accent.lerp(climax_col, 0.28 if combo_tier <= 2 else 0.52)
+	var juice_str := clampf(0.20 + float(combo_tier - 1) * 0.13 + log(maxf(8.0, float(total_pts))) * 0.04, 0.20, 0.68)
+	_trigger_screen_juice(juice_col, juice_str, 0.34 + float(combo_tier - 1) * 0.06)
+	var recoil_scale := 0.85 if combo_tier == 1 else (1.25 if combo_tier == 2 else (1.58 if combo_tier == 3 else 1.92))
+	cam_spring.trigger_score_recoil(total_pts, eff_mult * (1.0 + float(combo_tier - 1) * 0.16), recoil_scale)
+	emit_signal("play_sfx_pitched_requested", "card_slam", clampf(0.95 + float(combo_tier - 1) * 0.10, 0.95, 1.38))
 
-	# Brief micro hit-stop on 2×+ combos or big slams (bypassed when Reduced Motion is active)
-	if (eff_mult >= 2.0 or is_shed or total_pts >= 30) and not UiMotion.is_reduced_motion():
-		Engine.time_scale = 0.25
-		await get_tree().create_timer(0.045, true, false, true).timeout
+	# Brief hit-stop (0.025–0.055s) on 2×/3×/4×+ combos or big slams; strictly skipped under Reduced Motion
+	var hitstop_sec := 0.0
+	if combo_tier >= 4:
+		hitstop_sec = 0.055
+	elif combo_tier == 3:
+		hitstop_sec = 0.040
+	elif combo_tier == 2:
+		hitstop_sec = 0.028
+	elif is_shed or total_pts >= 30:
+		hitstop_sec = 0.030
+	if hitstop_sec > 0.0 and not UiMotion.is_reduced_motion():
+		Engine.time_scale = 0.22
+		await get_tree().create_timer(hitstop_sec, true, false, true).timeout
 		Engine.time_scale = 1.0
 		if token != _stagger_seq_token or not is_inside_tree() or not visible:
 			return

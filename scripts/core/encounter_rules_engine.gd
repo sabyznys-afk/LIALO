@@ -16,6 +16,67 @@ const INVERTED_CHIP_VALUES := {
 }
 
 const SUIT_CYCLE := ["CERVEN", "ZELEN", "GULA", "ZALUD"]
+const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.gd")
+
+const MOMENTUM_EVENTS := ["big_combo", "king_block", "queen_pivot", "phase_two", "lethal_turn"]
+const MOMENTUM_COOLDOWN_TURNS: int = 2
+const MOMENTUM_BYPASS_COOLDOWN := ["lethal_turn", "phase_two"]
+const MOMENTUM_DURATION_SEC: float = 2.0
+
+## Maps high-signal momentum events to CharacterMotionProfiles gesture cues & FSM reaction hints.
+const MOMENTUM_GESTURE_CUES := {
+	"big_combo": {"gesture_cue": "weight_shift", "reaction_kind": "shock", "fsm_state": "REACT"},
+	"king_block": {"gesture_cue": "adjust_prop", "reaction_kind": "acknowledge", "fsm_state": "PARRY"},
+	"queen_pivot": {"gesture_cue": "glance_player", "reaction_kind": "acknowledge", "fsm_state": "REACT"},
+	"phase_two": {"gesture_cue": "knuckle_roll", "reaction_kind": "resolve", "fsm_state": "GESTURE"},
+	"lethal_turn": {"gesture_cue": "chin_think", "reaction_kind": "shock", "fsm_state": "REACT"},
+}
+
+## Short, lore-canonical momentum barks keyed by CharacterMotionProfiles archetype (EN/CS).
+const MOMENTUM_BARKS_BY_ARCHETYPE := {
+	"spectral_sage": {
+		"big_combo": {"en": "A bold stroke—the ink remembers.", "cs": "Smělý tah — inkoust si pamatuje."},
+		"king_block": {"en": "Held fast against the crown.", "cs": "Pevně zastaveno před korunou."},
+		"queen_pivot": {"en": "The margin shifts. Tread carefully.", "cs": "Okraj se mění. Našlapuj opatrně."},
+		"phase_two": {"en": "Enough warm-up. Turn the page.", "cs": "Dost rozehřívání. Obrať stranu."},
+		"lethal_turn": {"en": "One slip seals this entry.", "cs": "Jedna chyba zpečetí tento zápis."},
+	},
+	"scholar_mystic": {
+		"big_combo": {"en": "Clean sequence! Check that tally!", "cs": "Čistá řada! Zkontroluj ten součet!"},
+		"king_block": {"en": "Countered—by the old ledger!", "cs": "Odraženo — podle starého zápisu!"},
+		"queen_pivot": {"en": "A clever suit shift. Noted.", "cs": "Chytrá změna barvy. Zapsáno."},
+		"phase_two": {"en": "Now the real ink runs warm.", "cs": "Teď teče pravý teplý inkoust."},
+		"lethal_turn": {"en": "Hold—this next card decides it!", "cs": "Počkej — tahle další karta rozhodne!"},
+	},
+	"imperial_sovereign": {
+		"big_combo": {"en": "Insolent volley! Hold the line!", "cs": "Drzá salva! Držte linii!"},
+		"king_block": {"en": "Denied by sovereign seal.", "cs": "Zamítnuto vladařskou pečetí."},
+		"queen_pivot": {"en": "You bend the court's colors?", "cs": "Ohýbáš barvy dvora?"},
+		"phase_two": {"en": "Enough patience. Face my full hand.", "cs": "Dost trpělivosti. Čel celé mé ruce."},
+		"lethal_turn": {"en": "Stand firm—one card remains.", "cs": "Stůj pevně — zbývá jediná karta."},
+	},
+	"martial_vanguard": {
+		"big_combo": {"en": "Hard strike! Ready for mine?", "cs": "Tvrdý zásah! Připraven na můj?"},
+		"king_block": {"en": "Shield held. Try again.", "cs": "Štít vydržel. Zkus to znovu."},
+		"queen_pivot": {"en": "Quick flank. Good footing.", "cs": "Rychlý úkrok. Dobrý postoj."},
+		"phase_two": {"en": "Gloves off. Now we duel.", "cs": "Dost oťukávání. Teď je to duel."},
+		"lethal_turn": {"en": "One clean blow ends this.", "cs": "Jedna čistá rána to ukončí."},
+	},
+	"corsair_trickster": {
+		"big_combo": {"en": "Ha! Fast wrists—I like that!", "cs": "Ha! Rychlé ruce — to se mi líbí!"},
+		"king_block": {"en": "Ha! Not past this sleeve.", "cs": "Ha! Přes tenhle rukáv ne."},
+		"queen_pivot": {"en": "Ooh, sneaky pivot! Watch mine.", "cs": "Ó, šikovná otočka! Sleduj moji."},
+		"phase_two": {"en": "My turn to tip the table!", "cs": "Teď nakloním stůl já!"},
+		"lethal_turn": {"en": "All in—last flicker of the lamp!", "cs": "Všechno do hry — poslední jiskra!"},
+	},
+	"syndicate_fixer": {
+		"big_combo": {"en": "Nice combo. Raises the stake.", "cs": "Pěkné kombo. Zvyšuje to sázku."},
+		"king_block": {"en": "Blocked clean. House rules.", "cs": "Čistě zastaveno. Pravidla stolu."},
+		"queen_pivot": {"en": "Smart switch. Changes the odds.", "cs": "Chytrá změna. Mění to kurzy."},
+		"phase_two": {"en": "Time to play for keeps.", "cs": "Čas hrát naostro."},
+		"lethal_turn": {"en": "Last card on the felt. Make it count.", "cs": "Poslední karta na plátně. Rozhodni."},
+	},
+}
 
 const RULES_META := {
 	"PAPYRUS_AUCTION": {
@@ -481,6 +542,55 @@ static func get_reactive_bark(personality_id: String, trigger: String, state: Di
 	if personality_id == "UNINVITED_TAXMAN" and int(state.get("gold", 0)) >= 120 and trigger == "intro":
 		text += LialoI18n.tr_text(" (%d Fl audited!)", " (%d Fl pod auditem!)", lang) % int(state.get("gold", 0))
 	return text
+
+## Returns a cooldown-gated contextual momentum bark with CharacterPresenter gesture cue metadata.
+## Enforces max 1 bark per 2 turns (except "lethal_turn" and "phase_two", which bypass cooldown).
+static func get_momentum_bark(char_id: String, event_key: String, turn_num: int, last_bark_turn: int, lang: String = "en") -> Dictionary:
+	var key := event_key.strip_edges().to_lower()
+	var cue: Dictionary = MOMENTUM_GESTURE_CUES.get(key, {})
+	var bypass := key in MOMENTUM_BYPASS_COOLDOWN
+	var on_cooldown := (not bypass) and (last_bark_turn >= 0) and ((turn_num - last_bark_turn) < MOMENTUM_COOLDOWN_TURNS)
+	var arch_key := _resolve_bark_archetype(char_id)
+	var result := {
+		"allowed": false,
+		"text": "",
+		"event_key": key,
+		"char_id": char_id,
+		"archetype": arch_key,
+		"duration_sec": MOMENTUM_DURATION_SEC,
+		"gesture_cue": String(cue.get("gesture_cue", "")),
+		"reaction_kind": String(cue.get("reaction_kind", "")),
+		"fsm_state": String(cue.get("fsm_state", "")),
+		"turn_num": turn_num,
+		"cooldown_bypassed": bypass,
+	}
+	if cue.is_empty() or on_cooldown:
+		return result
+	var arch_table: Dictionary = MOMENTUM_BARKS_BY_ARCHETYPE.get(arch_key, MOMENTUM_BARKS_BY_ARCHETYPE["spectral_sage"])
+	var entry: Dictionary = arch_table.get(key, {})
+	var text := LialoI18n.tr_field(entry, "en", "cs", lang)
+	if text.is_empty():
+		return result
+	result["allowed"] = true
+	result["text"] = text
+	return result
+
+static func _resolve_bark_archetype(char_id: String) -> String:
+	const PERSONALITY_TO_CHAR := {
+		"WEALTHY_BARON": "exp_barnabas",
+		"UNINVITED_TAXMAN": "exp_vaelen",
+		"NEARSIGHTED_SCRIBE": "exp_ptolemos",
+		"BUREAUCRAT_FILIBUSTER": "exp_vexillus",
+		"SMUGGLER_RACER": "exp_barnacle_bob",
+		"CLUMSY_HIGHROLLER": "exp_tommy_twohats",
+		"ALCHEMIST_SAVANT": "exp_zdislava",
+		"UNNAMED_SCRIBE": "exp_unnamed_scribe",
+		"pravek_scout": "prv_steppe_scout",
+		"pravek_spear": "prv_young_spear_bearer",
+		"pravek_elder": "prv_elder_bone_carver",
+	}
+	var resolved_id := String(PERSONALITY_TO_CHAR.get(char_id, char_id)).strip_edges().to_lower()
+	return MotionProfiles.get_archetype(resolved_id)
 
 static func get_mid_duel_offer(personality_id: String, state: Dictionary = {}, lang: String = "en") -> Dictionary:
 	var p: Dictionary = PERSONALITIES.get(personality_id, {})

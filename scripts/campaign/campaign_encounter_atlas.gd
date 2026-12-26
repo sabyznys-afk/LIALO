@@ -453,7 +453,7 @@ const ENCOUNTERS_BY_ERA := {
 			"encounter_rule": "CAESAR_TRIBUTE", "boss_mod": "CAESAR_TRIBUTE", "ai_strategy": "boss",
 			"boss_desc": "Solo plays grant Caesar +4 pts; Combos strike +25! Phase II seals wild Queens.",
 			"boss_desc_cs": "Sólo karta dá Caesarovi +4 b.; komba +25 b.! Fáze II blokuje Svršky.",
-			"objective_type": "SCORE_RACE", "target_mult": 1.35, "gold": 110,
+			"objective_type": "SCORE_RACE", "target_mult": 0.96, "gold": 110,
 			"reward_en": "110 Fl + Aquila + Second Seal", "reward_cs": "110 Fl + Orel + Druhá pečeť",
 			"narrative_en": "Confront Julius Caesar inside the marble Curia Alba and break the Second Seal.",
 			"narrative_cs": "Utkej se s Juliem Caesarem v mramorové kurii a zlom Druhou pečeť.",
