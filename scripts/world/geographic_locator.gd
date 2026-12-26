@@ -225,6 +225,64 @@ static var REGION_GEO_SPECS: Dictionary = {
 	},
 }
 
+## Future World-Map Expansion Destinations (P8-19, P8-20).
+## Kept separate from REGION_GEO_SPECS so Chapter 1's 13-era ordering and
+## active CampaignRouteNetwork progression remain completely untouched.
+static var EXPANSION_GEO_SPECS: Dictionary = {
+	"siberia": {
+		"id": "siberia",
+		"act": "—",
+		"order": 100,
+		"playable": false,
+		"visible_by_default": true,
+		"status": "coming_soon",
+		"year": "Coming Soon",
+		"lat": 62.0,
+		"lon": 105.0,
+		"title_en": "Siberia",
+		"title_cs": "Sibiř",
+		"sub_en": "Boreal Taiga • Coming Soon",
+		"sub_cs": "Tajga • Připravuje se",
+		"accent": Color(0.66, 0.78, 0.88),
+		"medallion_path": "",
+		"tex_path": "",
+	},
+	"agartha_secret": {
+		"id": "agartha_secret",
+		"act": "?",
+		"order": 101,
+		"playable": false,
+		"visible_by_default": false,
+		"secret_flag": "secret_agartha_revealed",
+		"status": "secret",
+		"year": "???",
+		"lat": -82.0,
+		"lon": 0.0,
+		"title_en": "Agartha",
+		"title_cs": "Agartha",
+		"sub_en": "Hidden Polar Sanctuary",
+		"sub_cs": "Skrytá polární svatyně",
+		"accent": Color(0.70, 0.86, 0.90),
+		"medallion_path": "",
+		"tex_path": "",
+	},
+}
+
+## Off-globe Celestial Destinations (P8-21).
+static var CELESTIAL_DESTINATION_SPECS: Dictionary = {
+	"moon": {
+		"id": "moon",
+		"celestial": true,
+		"playable": false,
+		"status": "locked",
+		"title_en": "The Moon",
+		"title_cs": "Měsíc",
+		"sub_en": "Locked",
+		"sub_cs": "Zamčeno",
+		"accent": Color(0.78, 0.80, 0.83),
+	},
+}
+
 
 static func _ensure_warp_tables() -> void:
 	if _warp_tables_ready:
@@ -348,42 +406,59 @@ static func unstylize_lat_lon(w_lat: float, w_lon: float) -> Vector2:
 ## Converts sphere-angle coordinates (w_lat, w_lon) in degrees directly to a 3D point on a Y-up sphere.
 ## North Pole = +Y, Prime Meridian (0 deg) = +Z, East (+90 deg) = +X.
 static func sphere_angles_to_vec3(w_lat: float, w_lon: float, radius: float = 1.0) -> Vector3:
+	if not is_finite(w_lat) or not is_finite(w_lon) or not is_finite(radius):
+		return Vector3(0.0, 0.0, 1.0)
 	var lat_rad := deg_to_rad(clampf(w_lat, -90.0, 90.0))
 	var lon_rad := deg_to_rad(w_lon)
 	var cos_lat := cos(lat_rad)
-	return Vector3(
+	var res := Vector3(
 		cos_lat * sin(lon_rad),
 		sin(lat_rad),
 		cos_lat * cos(lon_rad)
 	) * radius
+	if not res.is_finite():
+		return Vector3(0.0, 0.0, radius)
+	return res
 
 
 ## Converts real geographic latitude/longitude (degrees) to a 3D point on the stylized Y-up sphere.
 static func lat_lon_to_vec3(lat_deg: float, lon_deg: float, radius: float = 1.0) -> Vector3:
+	if not is_finite(lat_deg) or not is_finite(lon_deg) or not is_finite(radius):
+		return Vector3(0.0, 0.0, 1.0)
 	var w := stylize_lat_lon(lat_deg, lon_deg)
 	return sphere_angles_to_vec3(w.x, w.y, radius)
 
 
 ## Converts a 3D position on or near the stylized Y-up sphere back to real geographic Vector2(lat_deg, lon_deg).
 static func vec3_to_lat_lon(v: Vector3) -> Vector2:
-	if v.length_squared() <= 1e-10:
+	if not v.is_finite() or v.length_squared() <= 1e-10:
 		return Vector2.ZERO
 	var n := v.normalized()
+	if not n.is_finite():
+		return Vector2.ZERO
 	var w_lat := rad_to_deg(asin(clampf(n.y, -1.0, 1.0)))
 	var w_lon := rad_to_deg(atan2(n.x, n.z))
 	return unstylize_lat_lon(w_lat, w_lon)
 
 
 ## Returns an orthonormal tangent Basis at a surface normal (Y = outward normal, X = East, Z = South).
+## Polar-safe: guards zero-length, non-finite normals and collinear UP poles (|lat| -> 90).
 static func get_tangent_basis(normal: Vector3) -> Basis:
-	var up_n := normal.normalized()
-	if up_n.length_squared() <= 1e-10:
+	var up_n := Vector3.UP
+	if normal.is_finite() and normal.length_squared() > 1e-10:
+		up_n = normal.normalized()
+	if not up_n.is_finite() or up_n.length_squared() <= 1e-10:
 		up_n = Vector3.UP
 	var ref_up := Vector3.UP
-	if absf(up_n.dot(ref_up)) > 0.995:
+	if absf(up_n.dot(ref_up)) > 0.99:
 		ref_up = Vector3.FORWARD
-	var east := ref_up.cross(up_n).normalized()
-	var south := east.cross(up_n).normalized()
+	var east_raw := ref_up.cross(up_n)
+	if not east_raw.is_finite() or east_raw.length_squared() <= 1e-10:
+		ref_up = Vector3.RIGHT
+		east_raw = ref_up.cross(up_n)
+	var east := east_raw.normalized()
+	var south_raw := east.cross(up_n)
+	var south := south_raw.normalized() if (south_raw.is_finite() and south_raw.length_squared() > 1e-10) else Vector3.FORWARD
 	return Basis(east, up_n, south).orthonormalized()
 
 
@@ -426,12 +501,31 @@ static func register_region(era_id: String, spec: Dictionary) -> void:
 	REGION_GEO_SPECS[era_id] = copy
 
 
-## Returns the region dictionary for era_id (or empty Dictionary if unknown).
+## Returns the region dictionary for era_id across Chapter 1, expansion, and celestial registries.
 static func get_region_spec(era_id: String) -> Dictionary:
-	return REGION_GEO_SPECS.get(era_id, {})
+	if REGION_GEO_SPECS.has(era_id):
+		return REGION_GEO_SPECS.get(era_id, {})
+	if EXPANSION_GEO_SPECS.has(era_id):
+		return EXPANSION_GEO_SPECS.get(era_id, {})
+	if CELESTIAL_DESTINATION_SPECS.has(era_id):
+		return CELESTIAL_DESTINATION_SPECS.get(era_id, {})
+	return {}
 
 
-## Returns all registered region IDs sorted by chronological order.
+## Returns true if era_id belongs to the future expansion registry (P8-19 / P8-20).
+static func is_expansion_region(era_id: String) -> bool:
+	return EXPANSION_GEO_SPECS.has(era_id)
+
+
+## Returns whether an expansion/region pin is visible by default on a fresh save.
+static func is_region_visible_by_default(era_id: String) -> bool:
+	var sp := get_region_spec(era_id)
+	if sp.is_empty():
+		return false
+	return bool(sp.get("visible_by_default", true))
+
+
+## Returns all registered Chapter 1 region IDs sorted by chronological order.
 static func get_all_region_ids() -> Array[String]:
 	var items: Array[Dictionary] = []
 	for k in REGION_GEO_SPECS.keys():
@@ -444,6 +538,42 @@ static func get_all_region_ids() -> Array[String]:
 	for d in items:
 		out.append(str(d.get("id", "")))
 	return out
+
+
+## Returns all registered expansion region IDs sorted by order (P8-19, P8-20).
+static func get_expansion_region_ids() -> Array[String]:
+	var items: Array[Dictionary] = []
+	for k in EXPANSION_GEO_SPECS.keys():
+		var d: Dictionary = EXPANSION_GEO_SPECS[k]
+		items.append(d)
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("order", 999)) < int(b.get("order", 999))
+	)
+	var out: Array[String] = []
+	for d in items:
+		out.append(str(d.get("id", "")))
+	return out
+
+
+## Returns all globe surface pin IDs: Chapter 1 regions followed by expansion destinations.
+static func get_globe_pin_region_ids() -> Array[String]:
+	var out: Array[String] = get_all_region_ids()
+	for eid in get_expansion_region_ids():
+		out.append(eid)
+	return out
+
+
+## Returns all registered celestial destination IDs (P8-21).
+static func get_all_celestial_ids() -> Array[String]:
+	var out: Array[String] = []
+	for k in CELESTIAL_DESTINATION_SPECS.keys():
+		out.append(str(k))
+	return out
+
+
+## Returns the celestial destination metadata dictionary (or empty Dictionary if unknown).
+static func get_celestial_destination_spec(dest_id: String) -> Dictionary:
+	return CELESTIAL_DESTINATION_SPECS.get(dest_id, {})
 
 
 ## Convenience: returns the 3D surface position for a registered region ID.

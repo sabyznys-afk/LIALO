@@ -96,9 +96,10 @@ func _run() -> void:
 
 	var r_min := 999.0
 	var r_max := -999.0
+	var rs := RomeCampaignWorldBuilder.GEO_SCALE
 	for zi in range(-36, 36, 3):
 		for xi in range(-44, 44, 4):
-			var ry := RomeCampaignWorldBuilder.sample_height(float(xi), float(zi), [])
+			var ry := RomeCampaignWorldBuilder.sample_height(float(xi) * rs, float(zi) * rs, [])
 			r_min = minf(r_min, ry)
 			r_max = maxf(r_max, ry)
 	_check((r_max - r_min) >= 7.0, "Imperial Rome mountain relief span >= 7.0 (got %.2f)" % (r_max - r_min))

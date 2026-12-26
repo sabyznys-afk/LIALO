@@ -15,9 +15,9 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 > **Phase 8 Batch B Delivery (`9f00249`, 2026-12-23):** All 5 Batch B improvements (`P8-26`, `P8-28`, `P8-29`, `P8-31`, `P8-32`) + **`TD-09`** (`d8e6f99`) implemented locally at **`$0`**. **Batch B Report:** [docs/reports/PHASE8_BATCH_B_REPORT.md](docs/reports/PHASE8_BATCH_B_REPORT.md).  
 > **Release Docs:** [Readiness Report](docs/qa/PRE_PLAYTEST_READINESS_REPORT.md) • [External Playtest Package](docs/qa/EXTERNAL_PLAYTEST_PACKAGE.md) • [Anti-Regression & Tech Debt](docs/development/ANTI_REGRESSION_AND_TECH_DEBT.md) • [QA Gate JSON](reports/pre_playtest_qa/pre_playtest_summary.json)
 
-> **Status:** **Batch 1 (`P8-01..03`), Batch A (`P8-23..25, P8-27, P8-30`), Batch B (`P8-26, P8-28, P8-29, P8-31, P8-32`), and Comics & Waterfall (`P8-13, P8-22, P8-06`) implemented, automated/GPU verified & exported in `dist/demo/LIALO_Demo.exe` (`ca161e8`).** **Human live playtest still pending.** Tasks **`P8-04..05`, `P8-07..09`, `P8-11..12`, `P8-14..15`, `P8-17..21`, `P8-33` remain NOT STARTED**.  
+> **Status:** **All 33 Phase 8 engineering tasks (`P8-01..P8-33`) implemented & automated/GPU verified on `feat/ch1-bw-motion-comics` (`d95620a` Wave A, `39ec7d4` Wave B, Wave C).** **Human live playtest (`P6-16`, `P7-11`, Phase 8 live feel) remains pending.** Final report: [docs/reports/PHASE8_FINAL_COMPLETION_REPORT.md](docs/reports/PHASE8_FINAL_COMPLETION_REPORT.md).
 > **Complete 21-Task Specification (10 mandatory fields/task):** [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md)  
-> **Status Separation:** **Completed** = Phase 5–7 + `P8-01`–`P8-03` (`[x]`, pending human playtest) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07`, `P6-16`/`P7-11` remain open • **Remaining / Not Started** = `P8-04`–`P8-21` (`[ ]`).
+> **Status Separation:** **Completed (Automated/GPU)** = Phase 5–7 + `P8-01`–`P8-33` (`[x]`, pending human playtest) • **Previously Planned / Deduplicated** = `P5-12` → `P8-18`, `P5-14` → `P8-11`, `P5-25` (Power Cards) → `P8-04`/`P8-07` • **Pending Human Playtest** = `P6-16`, `P7-11`, Phase 8 live feel.
 
 ### P0 — Critical Testing & Gameplay Blockers
 - [x] `P8-01` — Unlock ALL Demo campaign locations (incl. Imperial Rome `rim`) without prior progression or save mutation while preserving release progression *(`867030e`; `verify_phase8_p0_batch1.gd` + `verify_phase6_stage_b.gd` PASS; pending human playtest)*
@@ -44,9 +44,9 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P8-18` — Polished hover animation for `"Prehistory of Ukraine"` title consistent with Obsidian Slate UI *(deduplicated with `P5-12`)*
 
 ### P3 — World-Map Expansion *(Destination Specs Only — Full Campaign Content Deferred)*
-- [ ] `P8-19` — Add visible geographical destination: **Siberia, Russia** (`lat ≈ 62° N, lon ≈ 105° E`, non-playable pin)
-- [ ] `P8-20` — Add hidden lower-map destination: **Secret Arctic / Agartha** (secret unlock/visibility, polar warp-safe)
-- [ ] `P8-21` — Add orbital destination point: **Moon** (cratered monochrome/silver sphere outside globe rim, locked teaser)
+- [x] `P8-19` — Add visible geographical destination: **Siberia, Russia** (`lat ≈ 62° N, lon ≈ 105° E`, non-playable pin)
+- [x] `P8-20` — Add hidden lower-map destination: **Secret Arctic / Agartha** (secret unlock/visibility, polar warp-safe)
+- [x] `P8-21` — Add orbital destination point: **Moon** (cratered monochrome/silver sphere outside globe rim, locked teaser)
 
 ### Post-Batch-1 Human Playtest Review (`P8-22`–`P8-33`)
 > Full 10-field specifications, panel-by-panel comic proposal (`P8-22`), and Batch A/B/C execution breakdown: [docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#d-post-batch-1-human-playtest-review-p8-22p8-33)
@@ -67,7 +67,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 
 **Batch C — Major Creative & World Redesign**
 - [x] `P8-22` (`Major Art Direction`) — Character-free environmental opening comic direction *(`f1d0ef6`; `P2–P5` redesigned as pure B&W woodcut landscapes, `p5_L1_mid`/`p5_L2_fg` removed, `P1/P6/P7/P8` SHA-256 preserved, `$0`; `121/121` + GPU & exported Demo `ca161e8` verified; pending human playtest)*
-- [ ] `P8-33` (`P1`) — Expand Roman campaign map playable footprint ~5× (`92×58` → `~206×130`, prototype & perf check before full rebuild)
+- [x] `P8-33` (`P1`) — Expand Roman campaign map playable footprint ~5× (`92×58` → `~206×130`, prototype & perf check before full rebuild)
 
 ---
 

@@ -911,6 +911,10 @@ func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
 		# Allow reaching westernmost Abu Simbel and eastern Giza/Necropolis even at maximum unzoom (0.14)
 		max_x = maxf(ww * 0.44, ww * 0.50 - half_vis_x * 0.32)
 		max_z = maxf(wd * 0.36, wd * 0.48 - half_vis_z * 0.36)
+	elif _active_era == "rim":
+		# Allow reaching westernmost Ostia harbor and easternmost Capitoline across the expanded 206x130 map
+		max_x = maxf(ww * 0.42, ww * 0.49 - half_vis_x * 0.35)
+		max_z = maxf(wd * 0.36, wd * 0.47 - half_vis_z * 0.38)
 	return Rect2(-max_x, -max_z, max_x * 2.0, max_z * 2.0)
 
 
@@ -1031,7 +1035,7 @@ static func _get_era_base_shadow_dist(era_id: String) -> float:
 	if era_id == "pravek_ua":
 		return 165.0
 	if era_id == "rim":
-		return 175.0
+		return 215.0
 	return 85.0
 
 
@@ -2516,8 +2520,8 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 	var hero_olive := CampaignAssetRegistry.load_glb_root("res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb")
 	if hero_olive != null:
 		hero_olive.name = "HeroOliveTree"
-		var ox := -6.5
-		var oz := 4.2
+		var ox := -6.5 * RomeCampaignWorldBuilder.GEO_SCALE
+		var oz := 4.2 * RomeCampaignWorldBuilder.GEO_SCALE
 		hero_olive.position = Vector3(ox, RomeCampaignWorldBuilder.sample_height(ox, oz, []) - 0.05, oz)
 		hero_olive.scale = Vector3.ONE * 1.45
 		_wind_root.add_child(hero_olive)
@@ -2533,15 +2537,15 @@ func _build_rim_world(pts: Array[Vector3], encounters: Array) -> void:
 		"rim", _wind_root, _static_env, rim_clear_pts,
 		func(x: float, z: float) -> float: return RomeCampaignWorldBuilder.sample_height(x, z, pts),
 		func(z: float) -> float: return RomeCampaignWorldBuilder.tiber_center_x(z),
-		Rect2(-32.0, -22.0, 66.0, 44.0),
+		Rect2(-76.0, -52.0, 156.0, 104.0),
 		{
 			"seed": 440,
-			"river_clearance": 4.8,
-			"landmark_clearance": 3.4,
-			"trees_per_species": 18,
-			"rocks_per_type": 10,
-			"veg_per_type": 26,
-			"grass_density_count": 190,
+			"river_clearance": 5.2,
+			"landmark_clearance": 3.8,
+			"trees_per_species": 28,
+			"rocks_per_type": 16,
+			"veg_per_type": 38,
+			"grass_density_count": 260,
 			"spawn_buildings": false,
 			"tree_scale": Vector2(0.72, 1.12),
 			"rock_scale": Vector2(0.62, 1.24),

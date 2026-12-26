@@ -192,10 +192,10 @@ func _run() -> void:
 		var uv: Vector2 = enc.get("map_uv", Vector2(0.5, 0.5))
 		bldg_pts_check.append(Vector3((uv.x - 0.5) * RomeCampaignWorldBuilder.WORLD_W, 0.0, (uv.y - 0.5) * RomeCampaignWorldBuilder.WORLD_D))
 	for wp in bldg_pts_check:
-		aq_min_dist = minf(aq_min_dist, Vector2(wp.x, wp.z).distance_to(Vector2(17.2, 2.8)))
+		aq_min_dist = minf(aq_min_dist, Vector2(wp.x, wp.z).distance_to(Vector2(17.2 * RomeCampaignWorldBuilder.GEO_SCALE, 2.8 * RomeCampaignWorldBuilder.GEO_SCALE)))
 	var rome_src := FileAccess.get_file_as_string("res://scripts/world/rome_campaign_world_builder.gd")
-	_check("P8-31 Aqueduct clear of all Rome waypoints (>= 3.5m)", aq_min_dist >= 3.5 and rome_src.contains("Vector2(17.2, 2.8)"), "min_dist=%.2fm" % aq_min_dist)
-	_check("P8-31 Pantheon portico faces road (rot ~3.26)", rome_src.contains('"rome_pantheon_rotunda", "pos": Vector2(-17.8, -5.8), "rot": 3.26'))
+	_check("P8-31 Aqueduct clear of all Rome waypoints (>= 3.5m)", aq_min_dist >= 3.5 and rome_src.contains("Vector2(17.2 * GEO_SCALE, 2.8 * GEO_SCALE)"), "min_dist=%.2fm" % aq_min_dist)
+	_check("P8-31 Pantheon portico faces road (rot ~3.26)", rome_src.contains('"rome_pantheon_rotunda", "pos": Vector2(-17.8 * GEO_SCALE, -5.8 * GEO_SCALE), "rot": 3.26'))
 
 	# --- P8-32: Northern Roman Apennine ridge peaks & 1024px limestone strata ---
 	var alb_img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/terrain/rome_apennine_rock_albedo.png"))
@@ -212,9 +212,10 @@ func _run() -> void:
 
 	var r_min := 999.0
 	var r_max := -999.0
+	var rs := RomeCampaignWorldBuilder.GEO_SCALE
 	for sx in range(-42, 43, 4):
 		for sz in range(-28, 25, 4):
-			var hy := RomeCampaignWorldBuilder.sample_height(float(sx), float(sz), bldg_pts_check)
+			var hy := RomeCampaignWorldBuilder.sample_height(float(sx) * rs, float(sz) * rs, bldg_pts_check)
 			r_min = minf(r_min, hy)
 			r_max = maxf(r_max, hy)
 	_check("P8-32 Rome height span >= 10.0m", (r_max - r_min) >= 10.0, "span=%.2f" % (r_max - r_min))

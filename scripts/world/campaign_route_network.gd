@@ -194,6 +194,25 @@ const ROUTE_SPECS: Array[Dictionary] = [
 	},
 ]
 
+## Dormant future expansion route hooks (P8-19).
+## Not active in ROUTE_SPECS or evaluate_network() until expansion content is authored.
+const DORMANT_EXPANSION_ROUTE_HOOKS: Array[Dictionary] = [
+	{
+		"id": "pravek_to_siberia_hook",
+		"from": "pravek_ua",
+		"to": "siberia",
+		"mode": "overland",
+		"playable": false,
+		"dormant": true,
+		"waypoints": [
+			Vector2(51.8, 33.1),   # Mezin Mammoth Steppe (Ukraine)
+			Vector2(56.5, 60.6),   # Ural Foothills
+			Vector2(60.0, 82.0),   # West Siberian Plain
+			Vector2(62.0, 105.0),  # Central Siberian Plateau (Siberia)
+		],
+	},
+]
+
 
 static func get_route_specs() -> Array[Dictionary]:
 	return ROUTE_SPECS

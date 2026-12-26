@@ -23,12 +23,12 @@ const ERA_CAMERA_CONFIGS: Dictionary = {
 		"min_cam_y": 14.5,
 	},
 	"rim": {
-		"min_zoom": 0.34,
-		"default_zoom": 0.52,
-		"max_zoom": 0.74,
-		"zoom_step": 0.08,
-		"min_terrain_clearance": 7.0,
-		"min_cam_y": 13.0,
+		"min_zoom": 0.18,
+		"default_zoom": 0.28,
+		"max_zoom": 0.62,
+		"zoom_step": 0.06,
+		"min_terrain_clearance": 8.0,
+		"min_cam_y": 14.0,
 	},
 	"objavy": {
 		"min_zoom": 0.64,

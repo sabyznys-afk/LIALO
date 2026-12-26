@@ -1,6 +1,6 @@
 class_name RomeCampaignWorldBuilder
 extends RefCounted
-## Large-Scale Multi-Biome 3D Imperial Rome Campaign World Builder (92x58 playable, 192x132 skirt).
+## Large-Scale Multi-Biome 3D Imperial Rome Campaign World Builder (206x130 playable, 360x240 skirt; ~5.0x area).
 ## Generates 10 distinct geographical Italian/Roman regions:
 ##   1. Tyrrhenian Harbor Coast, 2. Tiber River Valley, 3. Seven Hills & Capitoline Plateau,
 ##   4. Rolling Tuscan Hills, 5. Alban Crater Lake, 6. Volcanic Vesuvian Ridge,
@@ -12,12 +12,13 @@ extends RefCounted
 const Toon := preload("res://scripts/toon_style.gd")
 const AssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 
-const WORLD_W := 92.0
-const WORLD_D := 58.0
-const TERRAIN_W := 192.0
-const TERRAIN_D := 132.0
-const GRID_COLS := 192
-const GRID_ROWS := 132
+const WORLD_W := 206.0
+const WORLD_D := 130.0
+const TERRAIN_W := 360.0
+const TERRAIN_D := 240.0
+const GRID_COLS := 216
+const GRID_ROWS := 152
+const GEO_SCALE := 2.236  # sqrt(5): expands playable footprint ~5.02x while keeping monuments & roads real-scale
 
 const TERRAIN_SHADER_PATH := "res://shaders/rome_campaign_terrain.gdshader"
 const WATER_SHADER_PATH := "res://shaders/egypt_stage1_nile_water.gdshader"
@@ -30,8 +31,8 @@ const ENV_KITS_DIR := "res://assets/models/env_kits/"
 const ROME_KIT_DIR := "res://assets/models/env_kits/rome/"
 
 const CRATER_LAKES: Array[Dictionary] = [
-	{"name": "AlbanLake", "pos": Vector2(-9.5, 14.5), "radius": 3.8},
-	{"name": "TrasimenoBasin", "pos": Vector2(-18.0, -13.0), "radius": 3.4},
+	{"name": "AlbanLake", "pos": Vector2(-21.24, 32.42), "radius": 5.5},
+	{"name": "TrasimenoBasin", "pos": Vector2(-40.25, -29.07), "radius": 4.9},
 ]
 
 const ALL_ROME_ARCHETYPES: Array[String] = [
@@ -53,20 +54,23 @@ const ALL_ROME_ARCHETYPES: Array[String] = [
 
 static func tiber_center_x(z: float) -> float:
 	# Winding Tiber from northern Apennines past Roma down toward SW Ostia mouth
-	return 4.5 - z * 0.62 + sin(z * 0.095 - 0.4) * 5.2
+	var lz := z / GEO_SCALE
+	return (4.5 - lz * 0.62 + sin(lz * 0.095 - 0.4) * 5.2) * GEO_SCALE
 
 
 static func tiber_half_width(z: float) -> float:
-	var mouth_w := smoothstep(6.0, 32.0, z) * 1.6
-	return 2.35 + 0.30 * sin(z * 0.17) + mouth_w
+	var lz := z / GEO_SCALE
+	var mouth_w := smoothstep(6.0, 32.0, lz) * 2.2
+	return 3.10 + 0.38 * sin(lz * 0.17) + mouth_w
 
 
 static func _rubicon_z(x: float) -> float:
-	return -14.5 + sin(x * 0.14) * 2.2 + (x - 18.0) * 0.18
+	var lx := x / GEO_SCALE
+	return (-14.5 + sin(lx * 0.14) * 2.2 + (lx - 18.0) * 0.18) * GEO_SCALE
 
 
 static func _rubicon_dist(x: float, z: float) -> float:
-	if x < 6.0 or x > 38.0:
+	if x < 6.0 * GEO_SCALE or x > 38.0 * GEO_SCALE:
 		return 99.0
 	return absf(z - _rubicon_z(x))
 
@@ -138,67 +142,69 @@ static func _ridged_fbm_sharp(x: float, z: float) -> float:
 
 
 static func _raw_height(x: float, z: float) -> float:
+	var lx := x / GEO_SCALE
+	var lz := z / GEO_SCALE
 	var h := 0.72
-	var wx := x + (_fbm(x * 0.032, z * 0.032) - 0.5) * 14.0
-	var wz := z + (_fbm(x * 0.032 + 19.0, z * 0.032 - 13.0) - 0.5) * 14.0
+	var wx := lx + (_fbm(lx * 0.032, lz * 0.032) - 0.5) * 14.0
+	var wz := lz + (_fbm(lx * 0.032 + 19.0, lz * 0.032 - 13.0) - 0.5) * 14.0
 
 	# 1. Irregular organic Apennine / Alpine escarpment (varied peak heights & cols, NO flat mesa ring!)
 	var edge_x := maxf(0.0, x / (WORLD_W * 0.54))
-	var edge_neg_x := maxf(0.0, (-x - 42.0) / 36.0)
+	var edge_neg_x := maxf(0.0, (-lx - 42.0) / 36.0)
 	var edge_z := absf(z) / (WORLD_D * 0.52)
 	var edge_d := maxf(maxf(edge_x, edge_z), edge_neg_x * 0.35)
 	var ridge_profile := 0.55 + _ridged_fbm(wx * 0.042 + 2.1, wz * 0.042 - 3.7) * 1.45
-	h += smoothstep(0.74, 1.38, edge_d) * (6.4 * ridge_profile)
+	h += smoothstep(0.74, 1.38, edge_d) * (6.8 * ridge_profile)
 
 	# 2. Organic domain-warped Tuscan Hills (NO parallel diagonal wave stripes!)
-	var tuscan_w := smoothstep(10.0, -28.0, x) * smoothstep(-34.0, -4.0, x)
+	var tuscan_w := smoothstep(10.0, -28.0, lx) * smoothstep(-34.0, -4.0, lx)
 	var hills := _fbm(wx * 0.055 + 4.2, wz * 0.055 - 1.8) * 2.45 + _ridged_fbm(wx * 0.085, wz * 0.085) * 0.85
 	h += (hills - 0.55) * (0.38 + 0.72 * tuscan_w)
 
 	# 3. Northern Apennine Jagged Ridge (sharp sculpted alpine crests & gullies, zero flat mesas)
-	var north_ridge := smoothstep(-9.0, -34.0, z)
-	var north_peaks := _ridged_fbm_sharp(wx * 0.062 + 7.4, wz * 0.068 - 5.1) * 10.6 + _ridged_fbm(wx * 0.115 - 3.2, wz * 0.115 + 4.7) * 2.4 + (_fbm(x * 0.09, z * 0.09) - 0.35) * 1.4
+	var north_ridge := smoothstep(-9.0, -34.0, lz)
+	var north_peaks := _ridged_fbm_sharp(wx * 0.062 + 7.4, wz * 0.068 - 5.1) * 11.4 + _ridged_fbm(wx * 0.115 - 3.2, wz * 0.115 + 4.7) * 2.6 + (_fbm(lx * 0.09, lz * 0.09) - 0.35) * 1.5
 	h += north_ridge * (1.8 + north_peaks)
 
-	# 4. Elevated Seven Hills & Capitoline / Palatine Plateau (East around x=[22..40], z=[-8..10])
-	var roma_d := Vector2((x - 31.5) / 11.0, (z - 0.5) / 9.5).length()
-	var roma_plateau := (1.0 - smoothstep(0.62, 1.24, roma_d)) * 2.45
-	roma_plateau += (_fbm(x * 0.14 + 3.0, z * 0.14) - 0.35) * 0.95 * (1.0 - smoothstep(0.5, 1.1, roma_d))
+	# 4. Elevated Seven Hills & Capitoline / Palatine Plateau (East around lx=[22..40], lz=[-8..10])
+	var roma_d := Vector2((lx - 31.5) / 11.0, (lz - 0.5) / 9.5).length()
+	var roma_plateau := (1.0 - smoothstep(0.62, 1.24, roma_d)) * 2.55
+	roma_plateau += (_fbm(lx * 0.14 + 3.0, lz * 0.14) - 0.35) * 0.95 * (1.0 - smoothstep(0.5, 1.1, roma_d))
 	h += roma_plateau
 
 	# 5. Volcanic Vesuvian / Alban Cone with radial gullies & caldera
-	var vx := (x - 14.0) / 8.5
-	var vz := (z - 19.0) / 7.5
+	var vx := (lx - 14.0) / 8.5
+	var vz := (lz - 19.0) / 7.5
 	var vesuv_d := Vector2(vx, vz).length()
 	var v_ang := atan2(vz, vx)
-	var gullies := 0.88 + 0.24 * sin(v_ang * 7.0 + _vnoise(x * 0.2, z * 0.2) * 2.2)
-	var vesuv := (1.0 - smoothstep(0.28, 1.15, vesuv_d)) * 4.6 * gullies
+	var gullies := 0.88 + 0.24 * sin(v_ang * 7.0 + _vnoise(lx * 0.2, lz * 0.2) * 2.2)
+	var vesuv := (1.0 - smoothstep(0.28, 1.15, vesuv_d)) * 4.9 * gullies
 	if vesuv_d < 0.28:
-		vesuv -= (1.0 - vesuv_d / 0.28) * 1.25
+		vesuv -= (1.0 - vesuv_d / 0.28) * 1.30
 	h += vesuv
 
 	# 6. Rubicon Frontier Gorge
 	var rd := _rubicon_dist(x, z)
-	if rd < 4.0:
-		var r_cut := (1.0 - smoothstep(0.7, 4.0, rd)) * 1.65
+	if rd < 5.6:
+		var r_cut := (1.0 - smoothstep(1.0, 5.6, rd)) * 1.75
 		h -= r_cut
-		if rd < 1.3:
-			h = lerpf(h, -0.85, 1.0 - smoothstep(0.4, 1.3, rd))
+		if rd < 1.9:
+			h = lerpf(h, -0.88, 1.0 - smoothstep(0.6, 1.9, rd))
 
 	# 7. Sweeping Tiber River Valley & Channel
 	var tx := tiber_center_x(z)
 	var thw := tiber_half_width(z)
 	var tdist := absf(x - tx)
-	var valley := (1.0 - smoothstep(thw, thw + 6.8, tdist)) * 0.72
+	var valley := (1.0 - smoothstep(thw, thw + 11.0, tdist)) * 0.76
 	h -= valley
-	if tdist < thw + 1.1:
-		var chan := 1.0 - smoothstep(thw * 0.45, thw + 1.1, tdist)
+	if tdist < thw + 1.5:
+		var chan := 1.0 - smoothstep(thw * 0.45, thw + 1.5, tdist)
 		h = lerpf(h, -1.65, chan)
 
-	# 8. Western Tyrrhenian Sea & Ostia Harbor Bay (x < -36.0)
-	if x < -34.5:
-		var bay_indent := 3.8 * exp(-pow((z - 1.5) / 8.5, 2.0))
-		var sea_t := smoothstep(-34.5 + bay_indent, -46.5 + bay_indent, x)
+	# 8. Western Tyrrhenian Sea & Ostia Harbor Bay (lx < -36.0)
+	if lx < -34.5:
+		var bay_indent := 3.8 * exp(-pow((lz - 1.5) / 8.5, 2.0))
+		var sea_t := smoothstep(-34.5 + bay_indent, -46.5 + bay_indent, lx)
 		h = lerpf(h, -1.95, sea_t)
 
 	# 9. Crater Lakes (Alban Lake & Trasimeno)
@@ -206,8 +212,8 @@ static func _raw_height(x: float, z: float) -> float:
 		var lp: Vector2 = lk["pos"]
 		var lrad: float = float(lk["radius"])
 		var ld := Vector2(x - lp.x, z - lp.y).length()
-		if ld < lrad + 4.2:
-			var rim_w := 1.0 - smoothstep(lrad * 0.65, lrad + 4.2, ld)
+		if ld < lrad + 6.2:
+			var rim_w := 1.0 - smoothstep(lrad * 0.65, lrad + 6.2, ld)
 			h = lerpf(h, 0.42, rim_w * 0.55)
 		if ld < lrad:
 			var bowl := 1.0 - smoothstep(lrad * 0.35, lrad, ld)
@@ -220,44 +226,46 @@ static func sample_height(x: float, z: float, landmark_pts: Array[Vector3] = [])
 	var h := _raw_height(x, z)
 	var tdist := absf(x - tiber_center_x(z))
 	var thw := tiber_half_width(z)
-	if tdist < thw + 1.2:
+	if tdist < thw + 1.5:
 		return h
 	for p in landmark_pts:
 		var d := Vector2(x - p.x, z - p.z).length()
-		if d < 5.4:
-			var pad_w := (1.0 - smoothstep(2.4, 5.4, d)) * smoothstep(thw + 1.2, thw + 2.8, tdist)
+		if d < 7.2:
+			var pad_w := (1.0 - smoothstep(3.2, 7.2, d)) * smoothstep(thw + 1.5, thw + 3.6, tdist)
 			var target_y := maxf(0.36, p.y)
 			h = lerpf(h, target_y, pad_w)
 	return h
 
 
 static func sample_biome_color(x: float, z: float, y: float) -> Color:
+	var lx := x / GEO_SCALE
+	var lz := z / GEO_SCALE
 	var tdist := absf(x - tiber_center_x(z))
 	var thw := tiber_half_width(z)
 
 	# R: Tuscan emerald grass, valley meadows & lakeside pastures
 	var grass := clampf(1.0 - smoothstep(2.2, 4.6, y), 0.15, 0.96)
-	var tiber_lush := clampf(1.0 - smoothstep(thw + 0.5, thw + 8.5, tdist), 0.0, 1.0)
+	var tiber_lush := clampf(1.0 - smoothstep(thw + 0.8, thw + 14.0, tdist), 0.0, 1.0)
 	grass = clampf(maxf(grass, tiber_lush * 0.95), 0.0, 1.0)
 
 	# G: Roma Seven Hills civic travertine plaza ONLY (ZERO travertine on northern Apennine mountains!)
-	var roma_d := Vector2((x - 31.5) / 10.5, (z - 1.5) / 9.0).length()
+	var roma_d := Vector2((lx - 31.5) / 10.5, (lz - 1.5) / 9.0).length()
 	var travertine := 0.0
-	if z > -10.0 and y < 2.8:
+	if lz > -10.0 and y < 2.8:
 		travertine = (1.0 - smoothstep(0.45, 1.05, roma_d)) * 0.85
 
 	# B: Natural fractured Apennine limestone mountains & volcanic Vesuvian basalt
 	var rock := smoothstep(2.2, 4.6, y) * 1.0
-	var apennine_n := smoothstep(-10.0, -22.0, z) * smoothstep(1.3, 3.0, y)
+	var apennine_n := smoothstep(-10.0, -22.0, lz) * smoothstep(1.3, 3.0, y)
 	rock = maxf(rock, apennine_n * 0.96)
-	var vesuv_d := Vector2((x - 14.0) / 8.5, (z - 19.0) / 7.5).length()
+	var vesuv_d := Vector2((lx - 14.0) / 8.5, (lz - 19.0) / 7.5).length()
 	rock = maxf(rock, (1.0 - smoothstep(0.35, 1.05, vesuv_d)) * 0.88)
 
 	# A: Wet Tiber silt, Rubicon riverbanks & Tyrrhenian coastal sand
 	var wet := clampf(1.0 - smoothstep(-0.35, 0.52, y), 0.0, 1.0)
 	var rd := _rubicon_dist(x, z)
-	if rd < 3.4:
-		wet = maxf(wet, (1.0 - smoothstep(0.6, 3.4, rd)) * 0.78)
+	if rd < 4.6:
+		wet = maxf(wet, (1.0 - smoothstep(0.8, 4.6, rd)) * 0.78)
 
 	return Color(grass, clampf(travertine, 0.0, 1.0), clampf(rock, 0.0, 1.0), wet)
 
@@ -289,8 +297,8 @@ static func build_world(
 	var sum_h := 0.0
 	var sum_h2 := 0.0
 	var sample_n := 0
-	for sx in range(-42, 43, 4):
-		for sz in range(-24, 25, 4):
+	for sx in range(-94, 95, 8):
+		for sz in range(-54, 55, 8):
 			var hy := sample_height(float(sx), float(sz), pts)
 			min_h = minf(min_h, hy)
 			max_h = maxf(max_h, hy)
@@ -408,7 +416,7 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts
 	# 1. Flowing Tiber River Ribbon
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 88
+	var segs := 120
 	var z_min := -TERRAIN_D * 0.46
 	var z_max := TERRAIN_D * 0.46
 	var u_steps := [-1.0, -0.5, 0.0, 0.5, 1.0]
@@ -417,8 +425,8 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts
 		var z1 := lerpf(z_min, z_max, float(i + 1) / float(segs))
 		var x0 := tiber_center_x(z0)
 		var x1 := tiber_center_x(z1)
-		var hw0 := tiber_half_width(z0) + 0.85
-		var hw1 := tiber_half_width(z1) + 0.85
+		var hw0 := tiber_half_width(z0) + 1.05
+		var hw1 := tiber_half_width(z1) + 1.05
 		for ui in range(4):
 			var ua: float = u_steps[ui]
 			var ub: float = u_steps[ui + 1]
@@ -432,12 +440,12 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts
 			st.set_color(ca); st.set_uv(Vector2(ua * 0.5 + 0.5, float(i + 1) * 0.12)); st.add_vertex(Vector3(x1 + ua * hw1, 0.0, z1))
 
 	# Rubicon Frontier River Stream
-	for i in range(36):
-		var x0 := lerpf(6.0, 38.0, float(i) / 36.0)
-		var x1 := lerpf(6.0, 38.0, float(i + 1) / 36.0)
+	for i in range(48):
+		var x0 := lerpf(6.0 * GEO_SCALE, 38.0 * GEO_SCALE, float(i) / 48.0)
+		var x1 := lerpf(6.0 * GEO_SCALE, 38.0 * GEO_SCALE, float(i + 1) / 48.0)
 		var rz0 := _rubicon_z(x0)
 		var rz1 := _rubicon_z(x1)
-		var hw := 1.65
+		var hw := 2.2
 		st.set_color(Color(0.2, 0.85, 0.0)); st.set_uv(Vector2(0.0, float(i) * 0.14)); st.add_vertex(Vector3(x0, 0.0, rz0 - hw))
 		st.set_color(Color(0.8, 0.20, 0.0)); st.set_uv(Vector2(1.0, float(i) * 0.14)); st.add_vertex(Vector3(x0, 0.0, rz0 + hw))
 		st.set_color(Color(0.8, 0.20, 0.0)); st.set_uv(Vector2(1.0, float(i + 1) * 0.14)); st.add_vertex(Vector3(x1, 0.0, rz1 + hw))
@@ -460,7 +468,7 @@ static func _build_roman_waters(era_root: Node3D, anim_water: Array[Node3D], pts
 	var sst := SurfaceTool.new()
 	sst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var x_sea_min := -TERRAIN_W * 0.5
-	var x_sea_max := -26.0
+	var x_sea_max := -26.0 * GEO_SCALE
 	var sea_cols := 64
 	var sea_rows := 84
 	for ri in range(sea_rows):
@@ -552,7 +560,7 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 		var p_prev := pts[maxi(0, i - 1)]
 		var p_next := pts[mini(pts.size() - 1, i + 2)]
 		var seg_line: Array[Vector3] = []
-		var segs := maxi(16, int(a.distance_to(b) * 3.0))
+		var segs := maxi(16, int(a.distance_to(b) * 1.8))
 		for s in range(segs + 1):
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
@@ -569,7 +577,7 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 	var span_start := 0
 	for i in range(all_samples.size()):
 		var p := all_samples[i]
-		var over_river := absf(p.x - tiber_center_x(p.z)) <= (tiber_half_width(p.z) + 0.95)
+		var over_river := absf(p.x - tiber_center_x(p.z)) <= (tiber_half_width(p.z) + 1.15)
 		if over_river and not in_span:
 			in_span = true
 			span_start = maxi(0, i - 2)
@@ -846,16 +854,17 @@ static func _place_roman_settlements_and_monuments(
 	var curated := [
 		# Primary Highway (7 distinct land landmarks oriented toward Via Appia / civic plazas / harbor;
 		# the Tiber river crossing itself is rendered by RegionalRiverBridgeBuilder's CompletedBridge — no duplicate floating kit!)
-		{"kit": "rome_harbor_port", "pos": Vector2(-32.8, 2.2), "rot": 1.57, "sc": 1.24, "half_ext": 2.0},
-		{"kit": "rome_insulae_market", "pos": Vector2(-27.8, 5.2), "rot": 2.85, "sc": 1.08},
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6, 5.4), "rot": 3.10, "sc": 1.14},
-		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2, 8.8), "rot": 2.60, "sc": 1.32},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(17.2, 2.8), "rot": -0.30, "sc": 1.18, "half_ext": 2.1},
-		{"kit": "rome_castrum_fort", "pos": Vector2(21.4, -13.2), "rot": -0.62, "sc": 1.18},
-		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6, 1.8), "rot": -1.57, "sc": 1.30},
+		# Positions scaled by GEO_SCALE (2.236x) for the 206x130 footprint while keeping monument scales human-accurate.
+		{"kit": "rome_harbor_port", "pos": Vector2(-32.8 * GEO_SCALE, 2.2 * GEO_SCALE), "rot": 1.57, "sc": 1.24, "half_ext": 2.0},
+		{"kit": "rome_insulae_market", "pos": Vector2(-27.8 * GEO_SCALE, 5.2 * GEO_SCALE), "rot": 2.85, "sc": 1.08},
+		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6 * GEO_SCALE, 5.4 * GEO_SCALE), "rot": 3.10, "sc": 1.14},
+		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2 * GEO_SCALE, 8.8 * GEO_SCALE), "rot": 2.60, "sc": 1.32},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(17.2 * GEO_SCALE, 2.8 * GEO_SCALE), "rot": -0.30, "sc": 1.18, "half_ext": 2.1},
+		{"kit": "rome_castrum_fort", "pos": Vector2(21.4 * GEO_SCALE, -13.2 * GEO_SCALE), "rot": -0.62, "sc": 1.18},
+		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6 * GEO_SCALE, 1.8 * GEO_SCALE), "rot": -1.57, "sc": 1.30},
 		# Optional Side-Branch Stations (2 distinct secondary landmarks oriented toward main road spurs)
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-17.8, -5.8), "rot": 3.26, "sc": 1.14},
-		{"kit": "rome_thermae_baths", "pos": Vector2(10.6, 5.6), "rot": 2.35, "sc": 1.14},
+		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-17.8 * GEO_SCALE, -5.8 * GEO_SCALE), "rot": 3.26, "sc": 1.14},
+		{"kit": "rome_thermae_baths", "pos": Vector2(10.6 * GEO_SCALE, 5.6 * GEO_SCALE), "rot": 2.35, "sc": 1.14},
 	]
 
 	for item in curated:
@@ -1033,101 +1042,101 @@ static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3
 		return true
 
 	# Slender Tuscan Cypresses along hillsides, villas, and road corridors
-	for _i in range(280):
-		var px := rng.randf_range(-30.0, 42.0)
-		var pz := rng.randf_range(-22.0, 22.0)
-		if not is_site_clear.call(px, pz, 3.6):
+	for _i in range(480):
+		var px := rng.randf_range(-30.0 * GEO_SCALE, 42.0 * GEO_SCALE)
+		var pz := rng.randf_range(-22.0 * GEO_SCALE, 22.0 * GEO_SCALE)
+		if not is_site_clear.call(px, pz, 4.2):
 			continue
 		var hy := sample_height(px, pz, pts)
-		if hy < 0.35 or hy > 3.4:
+		if hy < 0.35 or hy > 3.6:
 			continue
-		var sc := rng.randf_range(0.58, 0.98)
+		var sc := rng.randf_range(0.62, 1.04)
 		cypress_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.95, 1.25), sc)), Vector3(px, hy - 0.06, pz)))
 
 	# Mediterranean Olive Groves
-	for _i in range(180):
-		var ox := rng.randf_range(-30.0, 40.0)
-		var oz := rng.randf_range(-21.0, 21.0)
-		if not is_site_clear.call(ox, oz, 3.6):
+	for _i in range(320):
+		var ox := rng.randf_range(-30.0 * GEO_SCALE, 40.0 * GEO_SCALE)
+		var oz := rng.randf_range(-21.0 * GEO_SCALE, 21.0 * GEO_SCALE)
+		if not is_site_clear.call(ox, oz, 4.2):
 			continue
 		var hy := sample_height(ox, oz, pts)
-		if hy < 0.35 or hy > 2.6:
+		if hy < 0.35 or hy > 2.8:
 			continue
-		var sc := rng.randf_range(0.50, 0.84)
+		var sc := rng.randf_range(0.54, 0.88)
 		olive_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(ox, hy - 0.06, oz)))
 
 	# Umbrella Stone Pines
-	for _i in range(95):
-		var sx := rng.randf_range(-28.0, 40.0)
-		var sz := rng.randf_range(-21.0, 21.0)
-		if not is_site_clear.call(sx, sz, 3.8):
+	for _i in range(180):
+		var sx := rng.randf_range(-28.0 * GEO_SCALE, 40.0 * GEO_SCALE)
+		var sz := rng.randf_range(-21.0 * GEO_SCALE, 21.0 * GEO_SCALE)
+		if not is_site_clear.call(sx, sz, 4.4):
 			continue
 		var hy := sample_height(sx, sz, pts)
-		if hy < 0.40 or hy > 2.9:
+		if hy < 0.40 or hy > 3.0:
 			continue
-		var sc := rng.randf_range(0.62, 1.02)
+		var sc := rng.randf_range(0.65, 1.06)
 		pine_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(sx, hy - 0.06, sz)))
 
 	# Sweet Bay Laurel framing hillsides & forum approaches
-	for _i in range(95):
-		var lx := rng.randf_range(-28.0, 38.0)
-		var lz := rng.randf_range(-20.0, 20.0)
-		if not is_site_clear.call(lx, lz, 3.6):
+	for _i in range(180):
+		var lx := rng.randf_range(-28.0 * GEO_SCALE, 38.0 * GEO_SCALE)
+		var lz := rng.randf_range(-20.0 * GEO_SCALE, 20.0 * GEO_SCALE)
+		if not is_site_clear.call(lx, lz, 4.0):
 			continue
 		var hy := sample_height(lx, lz, pts)
-		if hy < 0.30 or hy > 2.5:
+		if hy < 0.30 or hy > 2.6:
 			continue
-		var sc := rng.randf_range(0.55, 0.90)
+		var sc := rng.randf_range(0.58, 0.94)
 		laurel_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(lx, hy - 0.05, lz)))
 
 	# Dense clustered 3D Mediterranean grass tufts
 	var g_centers: Array[Vector2] = []
-	for _gi in range(24):
-		g_centers.append(Vector2(rng.randf_range(-28.0, 38.0), rng.randf_range(-19.0, 19.0)))
-	for _i in range(420):
+	for _gi in range(36):
+		g_centers.append(Vector2(rng.randf_range(-28.0 * GEO_SCALE, 38.0 * GEO_SCALE), rng.randf_range(-19.0 * GEO_SCALE, 19.0 * GEO_SCALE)))
+	for _i in range(600):
 		var cc: Vector2 = g_centers[rng.randi() % g_centers.size()]
 		var ang := rng.randf() * TAU
-		var rad := rng.randf_range(0.4, 5.2)
+		var rad := rng.randf_range(0.6, 8.2)
 		var gx := cc.x + cos(ang) * rad
 		var gz := cc.y + sin(ang) * rad
-		if not is_site_clear.call(gx, gz, 2.2):
+		if not is_site_clear.call(gx, gz, 2.4):
 			continue
 		var hy := sample_height(gx, gz, pts)
 		if hy < 0.14 or hy > 2.3:
 			continue
 		var sc := rng.randf_range(0.68, 1.32)
 		grass_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.82, 1.28), sc)), Vector3(gx, hy - 0.03, gz)))
-		if grass_xforms.size() >= 260:
+		if grass_xforms.size() >= 360:
 			break
 
 	# Apennine & Vesuvian Limestone Crags
-	for _i in range(130):
-		var cx := rng.randf_range(-34.0, 44.0)
-		var cz := rng.randf_range(-25.0, 25.0)
-		if not _is_clear_of(cx, cz, pts, 3.6) or not _is_clear_of(cx, cz, building_pts, 3.6):
+	for _i in range(220):
+		var cx := rng.randf_range(-34.0 * GEO_SCALE, 44.0 * GEO_SCALE)
+		var cz := rng.randf_range(-25.0 * GEO_SCALE, 25.0 * GEO_SCALE)
+		if not _is_clear_of(cx, cz, pts, 4.2) or not _is_clear_of(cx, cz, building_pts, 4.2):
 			continue
 		var hy := sample_height(cx, cz, pts)
 		if hy < 2.2:
 			continue
-		var sc := rng.randf_range(0.52, 0.92)
+		var sc := rng.randf_range(0.56, 0.98)
 		crag_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(cx, hy - 0.12, cz)))
 
 	# Tiber, Rubicon & Crater Lake Shoreline Reeds
-	for _i in range(320):
-		var rx := rng.randf_range(-30.0, 40.0)
-		var rz := rng.randf_range(-24.0, 24.0)
+	for _i in range(480):
+		var rx := rng.randf_range(-30.0 * GEO_SCALE, 40.0 * GEO_SCALE)
+		var rz := rng.randf_range(-24.0 * GEO_SCALE, 24.0 * GEO_SCALE)
 		var hy := sample_height(rx, rz, pts)
 		if hy < -0.14 or hy > 0.34:
 			continue
-		var sc := rng.randf_range(0.45, 0.80)
+		var sc := rng.randf_range(0.48, 0.84)
 		reed_xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(rx, hy - 0.04, rz)))
 
 	# Split static trunks + textured live-wind canopies via CampaignAssetRegistry (zero flat color blobs!)
 	var tree_specs := [
-		["Cypress", "res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb", cypress_xforms, 145.0],
-		["OliveGroves", "res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb", olive_xforms, 140.0],
-		["StonePine", "res://assets/campaigns/rim/environment/trees/tree_stone_pine.glb", pine_xforms, 145.0],
-		["BayLaurel", "res://assets/campaigns/rim/environment/trees/tree_sweet_bay_laurel.glb", laurel_xforms, 130.0],
+		["Cypress", "res://assets/campaigns/rim/environment/trees/tree_italian_cypress.glb", cypress_xforms, 185.0],
+		["OliveGroves", "res://assets/campaigns/rim/environment/trees/tree_olive_gnarled.glb", olive_xforms, 180.0],
+		["StonePine", "res://assets/campaigns/rim/environment/trees/tree_stone_pine.glb", pine_xforms, 185.0],
+		["BayLaurel", "res://assets/campaigns/rim/environment/trees/tree_sweet_bay_laurel.glb", laurel_xforms, 165.0],
 	]
 	for spec in tree_specs:
 		var lbl: String = spec[0]
@@ -1142,14 +1151,14 @@ static func _populate_mediterranean_foliage(era_root: Node3D, pts: Array[Vector3
 
 	var grass_parts := AssetRegistry.build_split_multimesh_parts("res://assets/campaigns/rim/environment/vegetation/veg_grass_tuft.glb", "rim", 1.25, true)
 	if grass_parts.get("wind_mesh") != null:
-		_spawn_lod_multimesh(era_root, "RomeGrassTufts_MM", grass_parts["wind_mesh"] as Mesh, grass_xforms, 0.0, 96.0)
+		_spawn_lod_multimesh(era_root, "RomeGrassTufts_MM", grass_parts["wind_mesh"] as Mesh, grass_xforms, 0.0, 110.0)
 
 	var crag_m := _extract_merged_mesh("res://assets/campaigns/rim/environment/rocks/rock_cluster_c.glb", "crag")
 	var reeds_parts := AssetRegistry.build_split_multimesh_parts("res://assets/campaigns/rim/environment/vegetation/veg_reeds_tall.glb", "rim", 1.35, true)
 
-	_spawn_lod_multimesh(era_root, "RomeApennineCrags_MM", crag_m, crag_xforms, 0.0, 165.0)
+	_spawn_lod_multimesh(era_root, "RomeApennineCrags_MM", crag_m, crag_xforms, 0.0, 240.0)
 	if reeds_parts.get("wind_mesh") != null:
-		_spawn_lod_multimesh(era_root, "RomeShoreReeds_MM", reeds_parts["wind_mesh"] as Mesh, reed_xforms, 0.0, 92.0)
+		_spawn_lod_multimesh(era_root, "RomeShoreReeds_MM", reeds_parts["wind_mesh"] as Mesh, reed_xforms, 0.0, 105.0)
 
 	return {
 		"cypress": cypress_xforms.size(),
@@ -1258,79 +1267,79 @@ static func _build_distant_roman_mountains(era_root: Node3D, pts: Array[Vector3]
 	var tiber_north_x := tiber_center_x(-TERRAIN_D * 0.46)
 	var tiber_south_x := tiber_center_x(TERRAIN_D * 0.46)
 
-	# North border: Apennine highlands & northern Tiber headwaters gorge seal (z edge = -66)
-	for ni in range(22):
-		var nx_w := lerpf(-114.0, 114.0, float(ni) / 21.0) + rng.randf_range(-2.2, 2.2)
-		var near_n_tiber := absf(nx_w - tiber_north_x) < 16.0
-		var nz_inner := rng.randf_range(-68.0, -58.0) if near_n_tiber else rng.randf_range(-64.0, -54.0)
+	# North border: Apennine highlands & northern Tiber headwaters gorge seal (z edge = -120)
+	for ni in range(26):
+		var nx_w := lerpf(-212.0, 212.0, float(ni) / 25.0) + rng.randf_range(-4.0, 4.0)
+		var near_n_tiber := absf(nx_w - tiber_north_x) < 28.0
+		var nz_inner := rng.randf_range(-124.0, -106.0) if near_n_tiber else rng.randf_range(-116.0, -98.0)
 		wall_slots.append({"x": nx_w, "z": nz_inner, "kind": 0 if (ni % 3 != 2) else 2, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
-		var nz_outer := rng.randf_range(-92.0, -76.0)
-		wall_slots.append({"x": nx_w + rng.randf_range(-3.0, 3.0), "z": nz_outer, "kind": 2 if (ni % 2 == 0) else 0, "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
+		var nz_outer := rng.randf_range(-164.0, -138.0)
+		wall_slots.append({"x": nx_w + rng.randf_range(-5.5, 5.5), "z": nz_outer, "kind": 2 if (ni % 2 == 0) else 0, "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
 	# Extra flanking Apennine gorge cliffs framing northern Tiber source
 	for ci in range(4):
 		var side_n := -1.0 if ci < 2 else 1.0
 		var k_n := float(ci % 2)
 		wall_slots.append({
-			"x": tiber_north_x + side_n * (11.0 + k_n * 9.0) + rng.randf_range(-1.8, 1.8),
-			"z": -68.0 - k_n * 10.0 + rng.randf_range(-2.0, 2.0),
+			"x": tiber_north_x + side_n * (20.0 + k_n * 16.0) + rng.randf_range(-3.0, 3.0),
+			"z": -126.0 - k_n * 18.0 + rng.randf_range(-3.5, 3.5),
 			"kind": 0,
 			"yaw": side_n * 0.45 + rng.randf_range(-0.18, 0.18),
 			"row": 1,
 		})
 
-	# South border: Vesuvian / Alban ridge + SW Tyrrhenian Tiber mouth coastal headlands (z edge = +66)
-	for si in range(22):
-		var sx_w := lerpf(-114.0, 114.0, float(si) / 21.0) + rng.randf_range(-2.2, 2.2)
-		var near_s_tiber := absf(sx_w - tiber_south_x) < 18.0
-		var sz_inner := rng.randf_range(60.0, 68.0) if near_s_tiber else rng.randf_range(54.0, 64.0)
-		var s_kind := 1 if (near_s_tiber or sx_w < -28.0) else (2 if (si % 3 == 1) else 0)
+	# South border: Vesuvian / Alban ridge + SW Tyrrhenian Tiber mouth coastal headlands (z edge = +120)
+	for si in range(26):
+		var sx_w := lerpf(-212.0, 212.0, float(si) / 25.0) + rng.randf_range(-4.0, 4.0)
+		var near_s_tiber := absf(sx_w - tiber_south_x) < 32.0
+		var sz_inner := rng.randf_range(108.0, 124.0) if near_s_tiber else rng.randf_range(98.0, 116.0)
+		var s_kind := 1 if (near_s_tiber or sx_w < -52.0) else (2 if (si % 3 == 1) else 0)
 		wall_slots.append({"x": sx_w, "z": sz_inner, "kind": s_kind, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
-		var sz_outer := rng.randf_range(76.0, 94.0)
-		wall_slots.append({"x": sx_w + rng.randf_range(-3.0, 3.0), "z": sz_outer, "kind": 1 if sx_w < -24.0 else (si % 3), "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
+		var sz_outer := rng.randf_range(138.0, 168.0)
+		wall_slots.append({"x": sx_w + rng.randf_range(-5.5, 5.5), "z": sz_outer, "kind": 1 if sx_w < -44.0 else (si % 3), "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
 	# Extra coastal limestone sea-cliffs framing SW Tiber exit toward Tyrrhenian horizon haze
 	for ci in range(4):
 		var side_s := -1.0 if ci < 2 else 1.0
 		var k_s := float(ci % 2)
 		wall_slots.append({
-			"x": tiber_south_x + side_s * (12.0 + k_s * 10.0) + rng.randf_range(-1.8, 1.8),
-			"z": 66.0 + k_s * 9.0 + rng.randf_range(-2.0, 2.0),
+			"x": tiber_south_x + side_s * (22.0 + k_s * 18.0) + rng.randf_range(-3.0, 3.0),
+			"z": 122.0 + k_s * 16.0 + rng.randf_range(-3.5, 3.5),
 			"kind": 1,
 			"yaw": -side_s * 0.42 + rng.randf_range(-0.18, 0.18),
 			"row": 0 if k_s == 0.0 else 1,
 		})
 
-	# East border: Towering Apennine / Sabini wall behind Seven Hills (x edge = +96)
-	for ei in range(16):
-		var ez_w := lerpf(-76.0, 76.0, float(ei) / 15.0) + rng.randf_range(-2.2, 2.2)
-		var ex_inner := rng.randf_range(84.0, 96.0)
+	# East border: Towering Apennine / Sabini wall behind Seven Hills (x edge = +180)
+	for ei in range(18):
+		var ez_w := lerpf(-138.0, 138.0, float(ei) / 17.0) + rng.randf_range(-4.0, 4.0)
+		var ex_inner := rng.randf_range(154.0, 178.0)
 		wall_slots.append({"x": ex_inner, "z": ez_w, "kind": 0 if (ei % 2 == 0) else 2, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35), "row": 0})
-		var ex_outer := rng.randf_range(104.0, 126.0)
-		wall_slots.append({"x": ex_outer, "z": ez_w + rng.randf_range(-3.0, 3.0), "kind": 2 if (ei % 2 == 0) else 0, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
+		var ex_outer := rng.randf_range(192.0, 226.0)
+		wall_slots.append({"x": ex_outer, "z": ez_w + rng.randf_range(-5.5, 5.5), "kind": 2 if (ei % 2 == 0) else 0, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
 
-	# West border: Distant Tyrrhenian coastal limestone headlands & island sea-cliffs (x edge = -96)
-	for wi in range(16):
-		var wz_w := lerpf(-76.0, 76.0, float(wi) / 15.0) + rng.randf_range(-2.2, 2.2)
-		var wx_inner := rng.randf_range(-96.0, -84.0)
+	# West border: Distant Tyrrhenian coastal limestone headlands & island sea-cliffs (x edge = -180)
+	for wi in range(18):
+		var wz_w := lerpf(-138.0, 138.0, float(wi) / 17.0) + rng.randf_range(-4.0, 4.0)
+		var wx_inner := rng.randf_range(-178.0, -154.0)
 		wall_slots.append({"x": wx_inner, "z": wz_w, "kind": 1, "yaw": PI * 0.5 + rng.randf_range(-0.35, 0.35), "row": 0})
-		var wx_outer := rng.randf_range(-126.0, -104.0)
-		wall_slots.append({"x": wx_outer, "z": wz_w + rng.randf_range(-3.0, 3.0), "kind": 1 if (wi % 3 != 0) else 0, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
+		var wx_outer := rng.randf_range(-226.0, -192.0)
+		wall_slots.append({"x": wx_outer, "z": wz_w + rng.randf_range(-5.5, 5.5), "kind": 1 if (wi % 3 != 0) else 0, "yaw": PI * 0.5 + rng.randf_range(-0.42, 0.42), "row": 1})
 
 	for ws in wall_slots:
 		var mx := float(ws["x"])
 		var mz := float(ws["z"])
-		if not _is_clear_of(mx, mz, pts, 14.0):
+		if not _is_clear_of(mx, mz, pts, 24.0):
 			continue
 		var hy := sample_height(mx, mz, pts)
 		var is_outer := int(ws.get("row", 0)) == 1
-		var is_west_bay := mx < -78.0 and absf(mz) < 22.0
+		var is_west_bay := mx < -144.0 and absf(mz) < 40.0
 		var y_mul := 0.72 if is_west_bay else 1.0
 		var sc := Vector3(
-			rng.randf_range(1.75, 2.35) if is_outer else rng.randf_range(1.30, 1.80),
-			(rng.randf_range(1.50, 2.10) if is_outer else rng.randf_range(1.20, 1.65)) * y_mul,
-			rng.randf_range(1.65, 2.25) if is_outer else rng.randf_range(1.25, 1.75)
+			rng.randf_range(2.30, 3.10) if is_outer else rng.randf_range(1.80, 2.45),
+			(rng.randf_range(1.85, 2.55) if is_outer else rng.randf_range(1.45, 1.98)) * y_mul,
+			rng.randf_range(2.20, 2.95) if is_outer else rng.randf_range(1.75, 2.35)
 		)
-		# Rooted skirt (hy - 4.5) guarantees zero floating mountain bases even over sea/river beds
-		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 4.5, mz))
+		# Rooted skirt (hy - 6.0) guarantees zero floating mountain bases even over sea/river beds
+		var xf := Transform3D(Basis().rotated(Vector3.UP, float(ws["yaw"])).scaled(sc), Vector3(mx, hy - 6.0, mz))
 		var k := int(ws["kind"])
 		if k == 0:
 			apennine_xfs.append(xf)
@@ -1339,9 +1348,9 @@ static func _build_distant_roman_mountains(era_root: Node3D, pts: Array[Vector3]
 		else:
 			volcanic_xfs.append(xf)
 
-	_spawn_lod_multimesh(era_root, "RomeDistantApennines_MM", build_massif.call(0), apennine_xfs, 0.0, 520.0)
-	_spawn_lod_multimesh(era_root, "RomeDistantHeadlands_MM", build_massif.call(1), headland_xfs, 0.0, 520.0)
-	_spawn_lod_multimesh(era_root, "RomeDistantVolcanic_MM", build_massif.call(2), volcanic_xfs, 0.0, 520.0)
+	_spawn_lod_multimesh(era_root, "RomeDistantApennines_MM", build_massif.call(0), apennine_xfs, 0.0, 780.0)
+	_spawn_lod_multimesh(era_root, "RomeDistantHeadlands_MM", build_massif.call(1), headland_xfs, 0.0, 780.0)
+	_spawn_lod_multimesh(era_root, "RomeDistantVolcanic_MM", build_massif.call(2), volcanic_xfs, 0.0, 780.0)
 
 
 static func _build_horizon_clouds(era_root: Node3D, anim_fog: Array[Node3D]) -> void:
@@ -1367,18 +1376,18 @@ static func _build_horizon_clouds(era_root: Node3D, anim_fog: Array[Node3D]) -> 
 		mi.material_override = cmat
 		if ci < 14:
 			var a := float(ci) * TAU / 14.0 + rng.randf_range(-0.14, 0.14)
-			mi.position = Vector3(cos(a) * rng.randf_range(68.0, 88.0), rng.randf_range(15.0, 22.0), sin(a) * rng.randf_range(46.0, 62.0))
+			mi.position = Vector3(cos(a) * rng.randf_range(132.0, 168.0), rng.randf_range(24.0, 34.0), sin(a) * rng.randf_range(88.0, 118.0))
 			mi.rotation.y = -a
-			var sc_h := rng.randf_range(2.8, 4.4)
+			var sc_h := rng.randf_range(4.2, 6.4)
 			mi.scale = Vector3(sc_h * 1.25, sc_h * 0.52, sc_h * 0.95)
 		else:
-			mi.position = Vector3(rng.randf_range(-78.0, 78.0), rng.randf_range(18.0, 26.0), rng.randf_range(-62.0, -38.0))
+			mi.position = Vector3(rng.randf_range(-155.0, 155.0), rng.randf_range(28.0, 40.0), rng.randf_range(-120.0, -72.0))
 			mi.rotation.y = rng.randf_range(0.0, TAU)
-			var sc_s := rng.randf_range(2.6, 4.2)
+			var sc_s := rng.randf_range(4.0, 6.0)
 			mi.scale = Vector3(sc_s * 1.35, sc_s * 0.44, sc_s * 1.05)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("wind_vel", rng.randf_range(0.65, 1.35))
-		mi.set_meta("wrap_min_x", -88.0)
-		mi.set_meta("wrap_max_x", 88.0)
+		mi.set_meta("wrap_min_x", -170.0)
+		mi.set_meta("wrap_max_x", 170.0)
 		era_root.add_child(mi)
 		anim_fog.append(mi)

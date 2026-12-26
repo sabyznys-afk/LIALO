@@ -72,6 +72,7 @@ signal shop_requested()
 signal codex_requested()
 signal route_unlock_animation_completed(route_id: String)
 signal country_selected(country_data: Dictionary)
+signal celestial_destination_selected(id: String)
 
 var _lang: String = "en"
 var _prof: Dictionary = {}
@@ -127,6 +128,25 @@ var _route_imm: ImmediateMesh
 var _travel_marker_inst: MeshInstance3D
 var _beacons_mm: MultiMeshInstance3D
 var _beacon_tips_mm: MultiMeshInstance3D
+var _beacon_base_xforms: Array[Transform3D] = []
+var _beacon_tip_base_xforms: Array[Transform3D] = []
+var _secret_agartha_revealed: bool = false
+
+# Orbital Celestial Destination: The Moon (P8-21)
+const MOON_RADIUS: float = 4.2
+const MOON_ORBIT_SPEED: float = 0.025
+const MOON_SPIN_SPEED: float = 0.032
+var _moon_root: Node3D = null
+var _moon_mesh_inst: MeshInstance3D = null
+var _moon_mat: ShaderMaterial = null
+var _moon_orbit_center_offset: Vector3 = Vector3.ZERO
+var _moon_orbit_radius: float = 45.8
+var _moon_orbit_phase: float = 0.0
+var _moon_hovered: bool = false
+var _moon_click_pulse: float = 0.0
+var _moon_screen_pos: Vector2 = Vector2.ZERO
+var _moon_on_screen: bool = false
+
 var _armillary_root: Node3D
 var _space_env: GlobeSpaceEnvironment
 var _lod_streamer: PlanetLodStreamer
@@ -184,7 +204,7 @@ var _keyboard_dossier_active: bool = false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_era_ids = GeographicLocator.get_all_region_ids()
+	_era_ids = GeographicLocator.get_globe_pin_region_ids()
 	for _i in range(_era_ids.size()):
 		_era_focus_blend.append(0.0)
 		_era_hover_anim.append(0.0)
@@ -448,6 +468,8 @@ func _build_3d_globe() -> void:
 
 	# 3D Surface Beacon Markers (batched MultiMeshInstance3D)
 	_build_surface_beacons()
+	# Orbital Celestial Destination: The Moon (P8-21)
+	_build_orbital_moon()
 	_update_camera_transform()
 
 
@@ -550,17 +572,30 @@ func _build_surface_beacons() -> void:
 	tip_mm.mesh = tip_sphere
 	tip_mm.instance_count = _era_ids.size()
 
+	_beacon_base_xforms.clear()
+	_beacon_tip_base_xforms.clear()
 	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
 		var pos := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.44)
 		var normal := pos.normalized()
 		var basis := GeographicLocator.get_tangent_basis(normal)
-		mm.set_instance_transform(i, Transform3D(basis, pos))
-		tip_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.65)))
+		var bx := Transform3D(basis, pos)
+		var tx := Transform3D(Basis.IDENTITY, normal * (GLOBE_RADIUS + 0.65))
+		_beacon_base_xforms.append(bx)
+		_beacon_tip_base_xforms.append(tx)
+		mm.set_instance_transform(i, bx)
+		tip_mm.set_instance_transform(i, tx)
 		var sp := GeographicLocator.get_region_spec(eid)
 		var col: Color = sp.get("accent", LialoTheme.TEXT_GOLD)
-		mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
-		tip_mm.set_instance_color(i, Color(1.0, 0.88, 0.44))
+		if eid == "siberia":
+			mm.set_instance_color(i, Color(0.56, 0.70, 0.82))
+			tip_mm.set_instance_color(i, Color(0.76, 0.88, 0.96))
+		elif eid == "agartha_secret":
+			mm.set_instance_color(i, Color(0.60, 0.78, 0.84))
+			tip_mm.set_instance_color(i, Color(0.74, 0.90, 0.94))
+		else:
+			mm.set_instance_color(i, col.lerp(Color(0.84, 0.66, 0.28), 0.35))
+			tip_mm.set_instance_color(i, Color(1.0, 0.88, 0.44))
 
 	_beacons_mm = MultiMeshInstance3D.new()
 	_beacons_mm.name = "SurfaceBeacons"
@@ -575,6 +610,209 @@ func _build_surface_beacons() -> void:
 	_beacon_tips_mm.multimesh = tip_mm
 	_beacon_tips_mm.material_override = tip_mat
 	_world_root.add_child(_beacon_tips_mm)
+	_sync_expansion_beacon_visibility()
+
+
+func _is_pin_allowed_visible(eid: String) -> bool:
+	if eid == "agartha_secret":
+		return _secret_agartha_revealed
+	return GeographicLocator.is_region_visible_by_default(eid)
+
+
+func is_secret_agartha_revealed() -> bool:
+	return _secret_agartha_revealed
+
+
+func set_secret_agartha_revealed(revealed: bool) -> void:
+	_secret_agartha_revealed = revealed
+	_sync_expansion_beacon_visibility()
+	_sync_pin_positions()
+	if is_instance_valid(_pins_canvas):
+		_pins_canvas.queue_redraw()
+
+
+func _sync_expansion_beacon_visibility() -> void:
+	if not is_instance_valid(_beacons_mm) or _beacons_mm.multimesh == null:
+		return
+	if not is_instance_valid(_beacon_tips_mm) or _beacon_tips_mm.multimesh == null:
+		return
+	var mm := _beacons_mm.multimesh
+	var tmm := _beacon_tips_mm.multimesh
+	var hidden_xf := Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO)
+	for i in range(_era_ids.size()):
+		if i >= _beacon_base_xforms.size() or i >= _beacon_tip_base_xforms.size():
+			break
+		var eid := _era_ids[i]
+		var vis := _is_pin_allowed_visible(eid)
+		if eid == "agartha_secret" and vis:
+			mm.set_instance_transform(i, Transform3D(_beacon_base_xforms[i].basis.scaled(Vector3.ONE * 0.72), _beacon_base_xforms[i].origin))
+			tmm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.65), _beacon_tip_base_xforms[i].origin))
+		elif vis:
+			mm.set_instance_transform(i, _beacon_base_xforms[i])
+			tmm.set_instance_transform(i, _beacon_tip_base_xforms[i])
+		else:
+			mm.set_instance_transform(i, hidden_xf)
+			tmm.set_instance_transform(i, hidden_xf)
+
+
+func _create_procedural_moon_texture() -> ImageTexture:
+	var w := 256
+	var h := 128
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19690720
+
+	# Pre-generate maria basins (broad dark ash patches) & craters
+	var maria: Array[Dictionary] = []
+	for _m in range(14):
+		maria.append({
+			"u": rng.randf(),
+			"v": rng.randf_range(0.18, 0.82),
+			"r": rng.randf_range(0.06, 0.16),
+			"d": rng.randf_range(0.14, 0.28),
+		})
+	var craters: Array[Dictionary] = []
+	for _c in range(52):
+		craters.append({
+			"u": rng.randf(),
+			"v": rng.randf_range(0.08, 0.92),
+			"r": rng.randf_range(0.015, 0.065),
+			"d": rng.randf_range(0.10, 0.30),
+		})
+
+	for y in range(h):
+		var v := float(y) / float(h - 1)
+		for x in range(w):
+			var u := float(x) / float(w)
+			var base := 0.78 + 0.05 * sin(u * TAU * 3.0 + v * PI * 2.0) * cos(v * PI * 5.0)
+			# Subtle woodcut cross-hatching grain
+			var hatch := 0.025 * sin((float(x) + float(y) * 0.7) * 0.95)
+			base += hatch
+			for m in maria:
+				var du := minf(absf(u - float(m["u"])), 1.0 - absf(u - float(m["u"])))
+				var dv := (v - float(m["v"])) * 1.15
+				var dist := sqrt(du * du + dv * dv)
+				var mr := float(m["r"])
+				if dist < mr:
+					var f := 1.0 - dist / mr
+					base -= float(m["d"]) * f * f
+			for c in craters:
+				var du := minf(absf(u - float(c["u"])), 1.0 - absf(u - float(c["u"])))
+				var dv := (v - float(c["v"])) * 1.35
+				var dist := sqrt(du * du + dv * dv)
+				var cr := float(c["r"])
+				if dist < cr * 1.25:
+					var rn := dist / cr
+					if rn < 0.78:
+						base -= float(c["d"]) * (1.0 - rn * rn * 0.65)
+					elif rn < 1.18:
+						var rim := 1.0 - absf(rn - 0.96) / 0.22
+						base += float(c["d"]) * 0.42 * maxf(0.0, rim)
+			var val := clampf(base, 0.18, 0.94)
+			img.set_pixel(x, y, Color(val * 0.96, val * 0.95, val * 0.92, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_orbital_moon() -> void:
+	_moon_root = Node3D.new()
+	_moon_root.name = "OrbitalMoonRoot"
+	_world_root.add_child(_moon_root)
+
+	var sphere := SphereMesh.new()
+	sphere.radius = MOON_RADIUS
+	sphere.height = MOON_RADIUS * 2.0
+	sphere.radial_segments = 48
+	sphere.rings = 24
+
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_back;
+
+uniform sampler2D moon_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 sun_dir = vec3(0.8, 0.35, -0.4);
+uniform float hover_boost = 0.0;
+
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	vec3 v = normalize(VIEW);
+	vec3 w_n = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	vec3 s_d = normalize(sun_dir);
+	vec3 tex_c = texture(moon_albedo, UV).rgb;
+	// Directional monochrome silver-ash woodcut terminator matching globe key light
+	float ndl = dot(w_n, s_d);
+	float lit = smoothstep(-0.18, 0.55, ndl);
+	float hatch = 0.90 + 0.10 * sin((FRAGCOORD.x + FRAGCOORD.y * 0.65) * 1.15);
+	float shade = mix(0.11 * hatch, 1.02, lit);
+	// Crisp woodcut silver-ash rim halo (no neon glow)
+	float fres = pow(1.0 - max(dot(n, v), 0.0), 3.2);
+	vec3 col = tex_c * shade;
+	col += vec3(0.68, 0.72, 0.76) * fres * (0.16 + 0.24 * lit + 0.28 * hover_boost);
+	col *= 1.0 + 0.12 * hover_boost;
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
+}
+"""
+	_moon_mat = ShaderMaterial.new()
+	_moon_mat.shader = shader
+	_moon_mat.set_shader_parameter("moon_albedo", _create_procedural_moon_texture())
+
+	_moon_mesh_inst = MeshInstance3D.new()
+	_moon_mesh_inst.name = "OrbitalMoonMesh"
+	_moon_mesh_inst.mesh = sphere
+	_moon_mesh_inst.material_override = _moon_mat
+	_moon_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_moon_root.add_child(_moon_mesh_inst)
+
+	# Anchor initial upper-right orbital position relative to default opening camera frame
+	var def_dir := _geo_sphere_angles_to_vec3(rad_to_deg(0.55), rad_to_deg(0.45), 1.0).normalized()
+	var def_right := Vector3.UP.cross(def_dir).normalized()
+	var def_up := def_dir.cross(def_right).normalized()
+	_moon_orbit_center_offset = def_right * 31.0 + def_up * 18.0 - def_dir * 14.0
+	_moon_orbit_radius = _moon_orbit_center_offset.length()
+	_moon_root.position = _moon_orbit_center_offset
+
+
+func get_moon_node() -> Node3D:
+	return _moon_root
+
+
+func get_celestial_destination_info(id: String) -> Dictionary:
+	var sp := GeographicLocator.get_celestial_destination_spec(id)
+	if sp.is_empty():
+		return {}
+	var info := sp.duplicate(true)
+	if id == "moon" and is_instance_valid(_moon_root):
+		info["world_pos"] = _moon_root.global_position
+		info["radius"] = MOON_RADIUS
+		info["screen_pos"] = _moon_screen_pos
+		info["on_screen"] = _moon_on_screen
+		info["orbit_phase"] = _moon_orbit_phase
+		info["hovered"] = _moon_hovered
+		info["reduced_motion_frozen"] = UiMotion.is_reduced_motion()
+	return info
+
+
+func _screen_to_moon_hit(screen_pos: Vector2) -> bool:
+	if not is_instance_valid(_moon_root) or _camera == null or _viewport == null or size.x <= 1.0 or size.y <= 1.0:
+		return false
+	var vis_size := _viewport.get_visible_rect().size
+	var vp_size := vis_size if (vis_size.x > 1.0 and vis_size.y > 1.0) else (Vector2(_viewport.size) if (_viewport.size.x > 1 and _viewport.size.y > 1) else size)
+	var vp_pos := Vector2(screen_pos.x * vp_size.x / size.x, screen_pos.y * vp_size.y / size.y)
+	var ndc_x: float = (vp_pos.x / vp_size.x) * 2.0 - 1.0
+	var ndc_y: float = 1.0 - (vp_pos.y / vp_size.y) * 2.0
+	var half_h: float = tan(deg_to_rad(_camera.fov) * 0.5)
+	var aspect: float = vp_size.x / maxf(1.0, vp_size.y)
+	var local_dir := Vector3(ndc_x * half_h * aspect, ndc_y * half_h, -1.0).normalized()
+	var ray_orig := _camera.global_position
+	var ray_dir := (_camera.global_transform.basis * local_dir).normalized()
+	var oc := ray_orig - _moon_root.global_position
+	var b: float = oc.dot(ray_dir)
+	var c: float = oc.dot(oc) - (MOON_RADIUS * 1.15) * (MOON_RADIUS * 1.15)
+	var disc: float = b * b - c
+	if disc < 0.0:
+		return false
+	var t: float = -b - sqrt(disc)
+	return t > 0.0
 
 
 static func _is_era_unlocked_for_globe(prof: Dictionary, era_id: String) -> bool:
@@ -1298,6 +1536,8 @@ func set_unlock_anim_override_for_capture(route_id: String, t: float) -> void:
 func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int = -1) -> void:
 	_prof = prof
 	_lang = lang
+	_secret_agartha_revealed = bool(_prof.get("secret_agartha_revealed", false))
+	_sync_expansion_beacon_visibility()
 	if preferred_era_idx >= 0:
 		_selected_idx = clampi(preferred_era_idx, 0, _era_ids.size() - 1)
 	else:
@@ -1331,6 +1571,8 @@ func prewarm_globe(prof: Dictionary, lang: String = "en", preferred_era_idx: int
 func open_atlas(prof: Dictionary, lang: String = "en", preferred_era_idx: int = -1) -> void:
 	_prof = prof
 	_lang = lang
+	_secret_agartha_revealed = bool(_prof.get("secret_agartha_revealed", false))
+	_sync_expansion_beacon_visibility()
 	_entering_era_id = ""
 	_entry_bloom_alpha = 0.0
 	_travel_cam_override = false
@@ -1600,21 +1842,37 @@ func _focus_era(idx: int, emit_sig: bool, recenter: bool = true) -> void:
 	var visited_arr: Array = _prof.get("visited_eras", ["antika"]) if _prof.get("visited_eras", []) is Array else ["antika"]
 	var visited := (eid in visited_arr)
 
-	_dossier_act_lbl.text = LialoI18n.tr_text("ACT %s • %s", "AKT %s • %s", _lang) % [str(sp.get("act", "I")), str(sp.get("year", ""))]
-	_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
-	if cleared:
-		_dossier_progress_lbl.text = "★ %d/%d • %s" % [tot_enc, tot_enc, LialoI18n.tr_text("COMPLETED", "DOKONČENO", _lang)]
-		_dossier_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
-	elif unlocked:
-		var tag := LialoI18n.tr_text("VISITED", "NAVŠTÍVENO", _lang) if visited else LialoI18n.tr_text("AVAILABLE", "DOSTUPNÉ", _lang)
-		_dossier_progress_lbl.text = "● %d/%d • %s" % [done_cnt, tot_enc, tag]
-		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.68))
+	var is_playable := bool(sp.get("playable", true))
+	var status_tag := str(sp.get("status", ""))
+	if eid == "siberia":
+		_dossier_act_lbl.text = LialoI18n.tr_text("EXPANSION • %s", "ROZŠÍŘENÍ • %s", _lang) % LialoI18n.tr_text("Coming Soon", "Připravuje se", _lang)
+		_dossier_title_lbl.text = LialoI18n.tr_text("Siberia", "Sibiř", _lang)
+		_dossier_progress_lbl.text = LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)
+		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.66, 0.78, 0.88))
+	elif eid == "agartha_secret":
+		_dossier_act_lbl.text = LialoI18n.tr_text("SECRET • ???", "TAJEMSTVÍ • ???", _lang)
+		_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
+		_dossier_progress_lbl.text = LialoI18n.tr_text("HIDDEN", "SKRYTO", _lang)
+		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.70, 0.86, 0.90))
 	else:
-		_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", _lang)
-		_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.90, 0.56, 0.44))
+		_dossier_act_lbl.text = LialoI18n.tr_text("ACT %s • %s", "AKT %s • %s", _lang) % [str(sp.get("act", "I")), str(sp.get("year", ""))]
+		_dossier_title_lbl.text = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
+		if cleared:
+			_dossier_progress_lbl.text = "★ %d/%d • %s" % [tot_enc, tot_enc, LialoI18n.tr_text("COMPLETED", "DOKONČENO", _lang)]
+			_dossier_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+		elif unlocked:
+			var tag := LialoI18n.tr_text("VISITED", "NAVŠTÍVENO", _lang) if visited else LialoI18n.tr_text("AVAILABLE", "DOSTUPNÉ", _lang)
+			_dossier_progress_lbl.text = "● %d/%d • %s" % [done_cnt, tot_enc, tag]
+			_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.56, 0.92, 0.68))
+		elif status_tag == "coming_soon" or not is_playable:
+			_dossier_progress_lbl.text = LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)
+			_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.72, 0.78, 0.84))
+		else:
+			_dossier_progress_lbl.text = LialoI18n.tr_text("SEALED", "ZAPEČETĚNO", _lang)
+			_dossier_progress_lbl.add_theme_color_override("font_color", Color(0.90, 0.56, 0.44))
 
-	_enter_era_btn.disabled = not unlocked
-	_enter_era_btn.text = LialoI18n.tr_text("ENTER ERA ›", "VSTOUPIT DO ÉRY ›", _lang) if unlocked else LialoI18n.tr_text("SEALED", "ZAMČENO", _lang)
+	_enter_era_btn.disabled = (not unlocked) or (not is_playable)
+	_enter_era_btn.text = LialoI18n.tr_text("ENTER ERA ›", "VSTOUPIT DO ÉRY ›", _lang) if (unlocked and is_playable) else LialoI18n.tr_text("SEALED", "ZAMČENO", _lang)
 
 	if emit_sig:
 		era_selected.emit(eid)
@@ -1730,6 +1988,19 @@ func _process(delta: float) -> void:
 			_cam_pitch_target = clampf(_cam_pitch_target - jy * delta * 1.1, -1.48, 1.48)
 
 	_update_camera_transform()
+	if is_instance_valid(_moon_root):
+		if not UiMotion.is_reduced_motion():
+			_moon_orbit_phase = wrapf(_moon_orbit_phase + delta * MOON_ORBIT_SPEED, -TAU, TAU)
+			if is_instance_valid(_moon_mesh_inst):
+				_moon_mesh_inst.rotation.y = wrapf(_moon_mesh_inst.rotation.y + delta * MOON_SPIN_SPEED, -TAU, TAU)
+		var q_orb := Quaternion(Vector3(0.18, 1.0, 0.08).normalized(), _moon_orbit_phase)
+		_moon_root.position = q_orb * _moon_orbit_center_offset
+		if _moon_click_pulse > 0.0:
+			_moon_click_pulse = maxf(0.0, _moon_click_pulse - delta * 2.2)
+		if _moon_mat != null:
+			var sun_m := GeographicLocator.sphere_angles_to_vec3(22.0, 118.0, 1.0).normalized()
+			_moon_mat.set_shader_parameter("sun_dir", sun_m)
+			_moon_mat.set_shader_parameter("hover_boost", 1.0 if _moon_hovered else _moon_click_pulse)
 	if _ocean_mat != null:
 		_ocean_mat.set_shader_parameter("time_sec", _anim_t)
 	if is_instance_valid(_surface_diorama):
@@ -1790,11 +2061,18 @@ func _sync_pin_positions() -> void:
 	var cam_pos := _camera.global_position
 
 	for i in range(_era_ids.size()):
-		var world_p := GeographicLocator.get_region_vec3(_era_ids[i], GLOBE_RADIUS + 0.65)
+		var eid := _era_ids[i]
+		var btn := _era_btns[i]
+		if not _is_pin_allowed_visible(eid):
+			_era_pin_visible[i] = false
+			_era_pin_alpha[i] = 0.0
+			_era_pin_label_offset[i] = Vector2.ZERO
+			btn.visible = false
+			continue
+		var world_p := GeographicLocator.get_region_vec3(eid, GLOBE_RADIUS + 0.65)
 		var pin_normal := world_p.normalized()
 		var cam_to_pin := (world_p - cam_pos).normalized()
 		var horizon_dot := cam_to_pin.dot(pin_normal)
-		var btn := _era_btns[i]
 		if _camera.is_position_behind(world_p) or horizon_dot > 0.04:
 			_era_pin_visible[i] = false
 			_era_pin_alpha[i] = 0.0
@@ -1811,6 +2089,16 @@ func _sync_pin_positions() -> void:
 		btn.position = screen_pt - Vector2(46.0, 32.0)
 		btn.size = Vector2(92.0, 64.0)
 		btn.modulate.a = alpha
+
+	if is_instance_valid(_moon_root):
+		var m_pos := _moon_root.global_position
+		if _camera.is_position_behind(m_pos):
+			_moon_on_screen = false
+		else:
+			_moon_screen_pos = _camera.unproject_position(m_pos) * scale_xy
+			_moon_on_screen = (_moon_screen_pos.x >= -40.0 and _moon_screen_pos.x <= ctrl_sz.x + 40.0 and _moon_screen_pos.y >= -40.0 and _moon_screen_pos.y <= ctrl_sz.y + 40.0)
+	else:
+		_moon_on_screen = false
 
 	_resolve_pin_label_overlaps(ctrl_sz)
 
@@ -2013,6 +2301,17 @@ func _gui_input(event: InputEvent) -> void:
 					_sync_hover_dossier_visibility()
 			else:
 				_dragging = false
+				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0:
+					if _screen_to_moon_hit(mb.position):
+						_moon_click_pulse = 1.0
+						var ga_m := get_node_or_null("/root/GameAudio")
+						if ga_m != null and ga_m.has_method("play_sfx"):
+							ga_m.call("play_sfx", "res://assets/audio/sfx_globe_marker_select", -6.0, 0.92, "UI")
+						celestial_destination_selected.emit("moon")
+						if is_instance_valid(_pins_canvas):
+							_pins_canvas.queue_redraw()
+						accept_event()
+						return
 				if not _press_moved and mb.position.distance_to(_press_pos) <= 6.0 and is_instance_valid(_lod_streamer):
 					var hit_c: Dictionary = _screen_to_globe_lat_lon(mb.position)
 					if not hit_c.is_empty():
@@ -2073,13 +2372,23 @@ func _gui_input(event: InputEvent) -> void:
 			_cam_pitch_target = clampf(_cam_pitch_target + mm.relative.y * 0.0021 * alt_ratio, -1.48, 1.48)
 			accept_event()
 		elif is_instance_valid(_lod_streamer):
-			var hit_m: Dictionary = _screen_to_globe_lat_lon(mm.position)
-			if not hit_m.is_empty():
-				_hovered_country = _lod_streamer.lookup_country_at_lat_lon(float(hit_m["lat"]), float(hit_m["lon"]))
-			else:
+			var moon_hit_now := _screen_to_moon_hit(mm.position)
+			if moon_hit_now != _moon_hovered:
+				_moon_hovered = moon_hit_now
+				if is_instance_valid(_pins_canvas):
+					_pins_canvas.queue_redraw()
+			if _moon_hovered:
 				_hovered_country = {}
-			_lod_streamer.set_hovered_country_id(int(_hovered_country.get("id", 0)))
-			_refresh_country_badge()
+				_lod_streamer.set_hovered_country_id(0)
+				_refresh_country_badge()
+			else:
+				var hit_m: Dictionary = _screen_to_globe_lat_lon(mm.position)
+				if not hit_m.is_empty():
+					_hovered_country = _lod_streamer.lookup_country_at_lat_lon(float(hit_m["lat"]), float(hit_m["lon"]))
+				else:
+					_hovered_country = {}
+				_lod_streamer.set_hovered_country_id(int(_hovered_country.get("id", 0)))
+				_refresh_country_badge()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2089,13 +2398,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_LEFT or event.keycode == KEY_A or event.is_action_pressed("ui_left"):
 			_keyboard_dossier_active = true
 			_dossier_hide_timer = 0.0
-			_focus_era((_selected_idx + _era_ids.size() - 1) % _era_ids.size(), true)
+			var next_l := _selected_idx
+			for _step in range(_era_ids.size()):
+				next_l = (next_l + _era_ids.size() - 1) % _era_ids.size()
+				if _is_pin_allowed_visible(_era_ids[next_l]):
+					break
+			_focus_era(next_l, true)
 			_reveal_dossier_panel()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_RIGHT or event.keycode == KEY_D or event.is_action_pressed("ui_right"):
 			_keyboard_dossier_active = true
 			_dossier_hide_timer = 0.0
-			_focus_era((_selected_idx + 1) % _era_ids.size(), true)
+			var next_r := _selected_idx
+			for _step in range(_era_ids.size()):
+				next_r = (next_r + 1) % _era_ids.size()
+				if _is_pin_allowed_visible(_era_ids[next_r]):
+					break
+			_focus_era(next_r, true)
 			_reveal_dossier_panel()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_Q:
@@ -2150,13 +2469,17 @@ func _draw_pins_canvas() -> void:
 		var hover_b := _era_hover_anim[i] if i < _era_hover_anim.size() else 0.0
 		var col: Color = sp.get("accent", gold)
 		var reveal_p := float(_pin_reveal_pulse.get(eid, 0.0))
+		var is_siberia := (eid == "siberia")
+		var is_agartha := (eid == "agartha_secret")
 		var rad := lerpf(18.0, 21.0, hover_b) + (2.5 if is_clicked else 0.0) + sin(reveal_p * PI) * 5.0
+		if is_agartha:
+			rad *= 0.86
 
-		# Activation glow halo ONLY activates when the marker is actually clicked (never permanent or hover-triggered)
-		if is_clicked or reveal_p > 0.05:
+		# Activation glow halo ONLY activates when the marker is actually clicked (never loud on secret Agartha)
+		if (is_clicked or reveal_p > 0.05) and not is_agartha:
 			var rot := 0.0 if UiMotion.is_reduced_motion() else _anim_t * 0.38
 			var halo_r := rad + 7.5 + (2.0 * sin(_anim_t * 3.0) if not UiMotion.is_reduced_motion() else 0.0) + reveal_p * 8.0
-			var h_col := Color(1.0, 0.84, 0.34, 0.86 * maxf(1.0 if is_clicked else 0.0, reveal_p) * a)
+			var h_col := Color(0.66, 0.78, 0.88, 0.76 * a) if is_siberia else Color(1.0, 0.84, 0.34, 0.86 * maxf(1.0 if is_clicked else 0.0, reveal_p) * a)
 			_pins_canvas.draw_arc(pt, halo_r, 0.0, TAU, 36, h_col, 2.2, true)
 			for tk in range(8):
 				var ta := rot + float(tk) * TAU / 8.0
@@ -2169,19 +2492,47 @@ func _draw_pins_canvas() -> void:
 		_pins_canvas.draw_circle(pt + Vector2(2.0, 4.0), rad + 2.0, Color(0.04, 0.02, 0.01, 0.38 * a))
 		_pins_canvas.draw_circle(pt, rad + 2.2, Color(ink.r, ink.g, ink.b, ink.a * a))
 		var pin_fill := Color(0.18, 0.12, 0.07, 0.96 * a) if unlocked else Color(0.24, 0.11, 0.09, 0.92 * a)
-		if cleared:
+		if is_siberia:
+			pin_fill = Color(0.11, 0.15, 0.19, 0.94 * a)
+		elif is_agartha:
+			pin_fill = Color(0.09, 0.14, 0.17, 0.86 * a)
+		elif cleared:
 			pin_fill = Color(0.24, 0.16, 0.06, 0.98 * a)
 		elif unlocked and visited:
 			pin_fill = Color(0.16, 0.18, 0.10, 0.96 * a)
 		_pins_canvas.draw_circle(pt, rad, pin_fill)
 
 		var rim_col := gold_bright if (is_clicked or is_hov) else (col.lerp(gold, 0.48) if unlocked else Color(0.56, 0.44, 0.32))
+		if is_siberia:
+			rim_col = Color(0.76, 0.86, 0.95) if (is_clicked or is_hov) else Color(0.66, 0.78, 0.88)
+		elif is_agartha:
+			rim_col = Color(0.78, 0.92, 0.96) if (is_clicked or is_hov) else Color(0.62, 0.78, 0.84)
 		rim_col.a *= a
 		_pins_canvas.draw_arc(pt, rad, 0.0, TAU, 32, rim_col, 2.5 if (is_clicked or is_hov) else 1.8, true)
 
 		# Clean historical circular emblem button (no AI preview photo)
 		_pins_canvas.draw_arc(pt, rad - 4.0, 0.0, TAU, 28, Color(rim_col.r, rim_col.g, rim_col.b, 0.48 * a), 1.1, true)
-		if not unlocked and _lock_icon_tex != null:
+		if is_siberia:
+			# Frost-slate woodcut snowflake/boreal seal glyph
+			for sk in range(6):
+				var sa := float(sk) * TAU / 6.0
+				_pins_canvas.draw_line(
+					pt + Vector2.from_angle(sa) * 2.5,
+					pt + Vector2.from_angle(sa) * 9.0,
+					Color(0.84, 0.91, 0.97, 0.92 * a), 1.4, true
+				)
+		elif is_agartha:
+			# Subtle pale-silver / muted-cyan ice rune diamond
+			var r_pts := PackedVector2Array([
+				pt + Vector2(0.0, -7.5),
+				pt + Vector2(6.5, 0.0),
+				pt + Vector2(0.0, 7.5),
+				pt + Vector2(-6.5, 0.0),
+				pt + Vector2(0.0, -7.5),
+			])
+			_pins_canvas.draw_polyline(r_pts, Color(0.74, 0.90, 0.94, 0.86 * a), 1.4, true)
+			_pins_canvas.draw_circle(pt, 2.0, Color(0.82, 0.94, 0.98, 0.76 * a))
+		elif not unlocked and _lock_icon_tex != null:
 			_pins_canvas.draw_texture_rect(_lock_icon_tex, Rect2(pt - Vector2(8.0, 8.0), Vector2(16.0, 16.0)), false, Color(0.96, 0.84, 0.56, a))
 		elif font_disp:
 			var glyph := "★" if cleared else str(sp.get("act", "I"))
@@ -2197,6 +2548,12 @@ func _draw_pins_canvas() -> void:
 			var tot_enc := maxi(1, CampaignEncounterAtlas.get_era_encounters(eid).size())
 			var st_txt := "%s • %d/%d" % [year_str, tot_enc, tot_enc] if cleared else ("%s • %s" % [year_str, LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)] if not is_playable else ("%s • %d/%d" % [year_str, done_cnt, tot_enc] if unlocked else year_str))
 			var label_txt := "%s. %s" % [str(sp.get("act", "I")), LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)]
+			if is_siberia:
+				st_txt = LialoI18n.tr_text("COMING SOON", "PŘIPRAVUJE SE", _lang)
+				label_txt = LialoI18n.tr_text("Siberia", "Sibiř", _lang)
+			elif is_agartha:
+				st_txt = LialoI18n.tr_text("HIDDEN", "SKRYTO", _lang)
+				label_txt = LialoI18n.tr_field(sp, "title_en", "title_cs", _lang)
 			var title_w := font_disp.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var sub_w := font_body.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if font_body else 90.0
 			var box_w := maxf(168.0, maxf(title_w, sub_w) + 26.0)
@@ -2210,12 +2567,40 @@ func _draw_pins_canvas() -> void:
 			var h_rect := Rect2(Vector2(bx, by), Vector2(box_w, box_h))
 			var ha := hover_t * a
 			var card_border := Color(gold_bright.r, gold_bright.g, gold_bright.b, 0.96 * ha) if unlocked else Color(0.56, 0.44, 0.32, 0.90 * ha)
+			if is_siberia:
+				card_border = Color(0.66, 0.78, 0.88, 0.94 * ha)
+			elif is_agartha:
+				card_border = Color(0.70, 0.86, 0.90, 0.90 * ha)
 			_pins_canvas.draw_rect(h_rect, Color(0.08, 0.055, 0.035, 0.94 * ha), true)
 			_pins_canvas.draw_rect(h_rect, card_border, false, 1.6)
 			if font_body:
 				var s_col := gold_bright if cleared else Color(0.92, 0.86, 0.74)
+				if is_siberia:
+					s_col = Color(0.72, 0.82, 0.92)
+				elif is_agartha:
+					s_col = Color(0.72, 0.88, 0.92)
 				s_col.a *= ha
 				_pins_canvas.draw_string(font_body, Vector2(h_rect.position.x + 12.0, h_rect.position.y + 16.5), st_txt, HORIZONTAL_ALIGNMENT_LEFT, box_w - 22.0, 10, s_col)
 			var t_col := Color(0.99, 0.92, 0.70) if unlocked else Color(0.78, 0.70, 0.58)
+			if is_siberia:
+				t_col = Color(0.88, 0.93, 0.98)
+			elif is_agartha:
+				t_col = Color(0.84, 0.95, 0.97)
 			t_col.a *= ha
 			_pins_canvas.draw_string(font_disp, Vector2(h_rect.position.x + 12.0, h_rect.position.y + 34.5), label_txt, HORIZONTAL_ALIGNMENT_LEFT, box_w - 22.0, 12, t_col)
+
+	# Orbital Moon hover / click teaser tooltip (P8-21)
+	if _moon_on_screen and (_moon_hovered or _moon_click_pulse > 0.05) and font_disp:
+		var m_alpha := 1.0 if _moon_hovered else clampf(_moon_click_pulse, 0.0, 1.0)
+		var m_title := LialoI18n.tr_text("The Moon", "Měsíc", _lang)
+		var m_sub := LialoI18n.tr_text("Locked", "Zamčeno", _lang)
+		var m_bw := maxf(138.0, font_disp.get_string_size(m_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 28.0)
+		var m_bh := 44.0
+		var m_bx := clampf(_moon_screen_pos.x - m_bw - 42.0, 16.0, sz.x - m_bw - 16.0)
+		var m_by := clampf(_moon_screen_pos.y - m_bh * 0.5, 62.0, sz.y - m_bh - 16.0)
+		var m_rect := Rect2(Vector2(m_bx, m_by), Vector2(m_bw, m_bh))
+		_pins_canvas.draw_rect(m_rect, Color(0.07, 0.075, 0.09, 0.92 * m_alpha), true)
+		_pins_canvas.draw_rect(m_rect, Color(0.76, 0.80, 0.84, 0.90 * m_alpha), false, 1.4)
+		if font_body:
+			_pins_canvas.draw_string(font_body, Vector2(m_rect.position.x + 12.0, m_rect.position.y + 16.5), m_sub, HORIZONTAL_ALIGNMENT_LEFT, m_bw - 22.0, 10, Color(0.74, 0.78, 0.82, m_alpha))
+		_pins_canvas.draw_string(font_disp, Vector2(m_rect.position.x + 12.0, m_rect.position.y + 34.5), m_title, HORIZONTAL_ALIGNMENT_LEFT, m_bw - 22.0, 12, Color(0.92, 0.94, 0.96, m_alpha))

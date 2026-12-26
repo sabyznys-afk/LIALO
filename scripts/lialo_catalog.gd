@@ -1381,6 +1381,7 @@ static func get_default_profile() -> Dictionary:
 		"codex_unlocked": [],
 		"ending_unlocked": [],
 		"secret_pages_found": [],
+		"secret_agartha_revealed": false,
 		"unlocked_lore": [],
 		"faction_reputation": {
 			"FAC_SOLAR_SCRIBES": 0,
@@ -2448,6 +2449,8 @@ static func load_profile() -> Dictionary:
 			var sv_arr = cfg.get_value("story", sk, prof[sk])
 			if sv_arr is Array:
 				prof[sk] = sv_arr
+		if cfg.has_section_key("story", "secret_agartha_revealed"):
+			prof["secret_agartha_revealed"] = bool(cfg.get_value("story", "secret_agartha_revealed", false))
 		var sv_ch = cfg.get_value("story", "story_choices", prof["story_choices"])
 		if sv_ch is Dictionary:
 			prof["story_choices"] = sv_ch
@@ -2649,6 +2652,7 @@ static func save_profile(prof: Dictionary) -> void:
 	cfg.set_value("story", "codex_unlocked", prof.get("codex_unlocked", []))
 	cfg.set_value("story", "ending_unlocked", prof.get("ending_unlocked", []))
 	cfg.set_value("story", "secret_pages_found", prof.get("secret_pages_found", []))
+	cfg.set_value("story", "secret_agartha_revealed", bool(prof.get("secret_agartha_revealed", false)))
 	cfg.set_value("expansion", "unlocked_lore", prof.get("unlocked_lore", []))
 	cfg.set_value("expansion", "faction_reputation", prof.get("faction_reputation", {}))
 	cfg.set_value("expansion", "achievements", prof.get("achievements", []))
