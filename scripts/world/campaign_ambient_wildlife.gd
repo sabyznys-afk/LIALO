@@ -39,7 +39,7 @@ static func populate_for_era(
 			_spawn_soaring_birds(root, actors, rng, maxi(1, int(round(4.0 * dm))), Color(0.90, 0.92, 0.94), Vector2(-18.0, 2.0), 14.0, 6.4, 0.15)
 			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(3.0 * dm))), Color(0.86, 0.83, 0.76), 0.78, [
 				Vector2(-15.2, -1.8), Vector2(-16.0, -0.8), Vector2(-14.3, -0.6)
-			])
+			], "res://assets/models/wildlife/rim_sheep.glb")
 	return actors
 
 
@@ -90,17 +90,37 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 		elif kind == "fauna":
 			var base_pos: Vector3 = a["base_pos"]
 			var phase_f: float = float(a["phase"])
-			var drift := 0.0 if reduced else sin(t * 0.24 + phase_f) * 0.18
-			var bob := 0.0 if reduced else absf(sin(t * 1.1 + phase_f)) * 0.025
-			node.position = base_pos + Vector3(drift, bob, 0.0)
 			var head := a.get("head") as Node3D
-			if is_instance_valid(head):
-				head.rotation.x = 0.0 if reduced else (0.28 + sin(t * 0.65 + phase_f) * 0.18)
+			if reduced:
+				node.position = base_pos
+				if is_instance_valid(head):
+					head.rotation.x = 0.0
+			else:
+				# Gentle elliptical grazing loop so nose (+Z) always aligns along velocity (zero sideways sliding)
+				var patrol_rx := float(a.get("patrol_rx", 0.42))
+				var patrol_rz := float(a.get("patrol_rz", 0.28))
+				var patrol_spd := float(a.get("patrol_spd", 0.22))
+				var graze_ang := phase_f + t * patrol_spd
+				var dx := -sin(graze_ang) * patrol_rx * patrol_spd
+				var dz := cos(graze_ang) * patrol_rz * patrol_spd
+				var px := base_pos.x + cos(graze_ang) * patrol_rx
+				var pz := base_pos.z + sin(graze_ang) * patrol_rz
+				var py := base_pos.y
+				var hfn_f: Variant = a.get("height_fn", Callable())
+				if hfn_f is Callable and (hfn_f as Callable).is_valid():
+					py = float((hfn_f as Callable).call(px, pz))
+				var bob := absf(sin(t * 2.4 + phase_f)) * 0.018
+				node.position = Vector3(px, py + bob, pz)
+				if dx * dx + dz * dz > 0.000001:
+					node.rotation.y = atan2(dx, dz)
+				if is_instance_valid(head):
+					head.rotation.x = 0.28 + sin(t * 0.72 + phase_f) * 0.20
 		elif kind == "heron":
 			var phase_h: float = float(a["phase"])
 			var head_h := a.get("head") as Node3D
 			if is_instance_valid(head_h):
-				head_h.rotation.x = 0.0 if reduced else sin(t * 0.55 + phase_h) * 0.22
+				head_h.rotation.x = 0.0 if reduced else sin(t * 0.55 + phase_h) * 0.18
+				head_h.rotation.y = 0.0 if reduced else sin(t * 0.31 + phase_h * 1.3) * 0.14
 
 
 static func _load_bird_scene(glb_path: String) -> PackedScene:
@@ -242,8 +262,10 @@ static func _spawn_grazing_fauna(
 	count: int,
 	col: Color,
 	sc: float,
-	preferred_spots: Array
+	preferred_spots: Array,
+	glb_path: String = ""
 ) -> void:
+	var packed: PackedScene = _load_bird_scene(glb_path) if glb_path != "" else null
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = col
 	fmat.roughness = 0.92
@@ -271,31 +293,39 @@ static func _spawn_grazing_fauna(
 		grp.name = "AmbientFauna_%d" % i
 		var base_p := Vector3(spot.x, hy, spot.y)
 		grp.position = base_p
-		grp.rotation.y = rng.randf() * TAU
+		var phase_val := rng.randf() * TAU
+		grp.rotation.y = phase_val
 		grp.scale = Vector3.ONE * sc
 
-		var body := MeshInstance3D.new()
-		body.mesh = body_m
-		body.material_override = fmat
-		body.position = Vector3(0.0, 0.34, 0.0)
-		grp.add_child(body)
+		var head_pivot: Node3D = null
+		if packed != null:
+			var inst := packed.instantiate() as Node3D
+			if inst != null:
+				grp.add_child(inst)
+				head_pivot = inst.find_child("Head", true, false) as Node3D
+		if grp.get_child_count() == 0:
+			var body := MeshInstance3D.new()
+			body.mesh = body_m
+			body.material_override = fmat
+			body.position = Vector3(0.0, 0.34, 0.0)
+			grp.add_child(body)
 
-		var head_pivot := Node3D.new()
-		head_pivot.position = Vector3(0.0, 0.38, 0.24)
-		var neck := MeshInstance3D.new()
-		neck.mesh = neck_m
-		neck.material_override = fmat
-		neck.position = Vector3(0.0, 0.10, 0.06)
-		head_pivot.add_child(neck)
-		grp.add_child(head_pivot)
+			head_pivot = Node3D.new()
+			head_pivot.position = Vector3(0.0, 0.38, 0.24)
+			var neck := MeshInstance3D.new()
+			neck.mesh = neck_m
+			neck.material_override = fmat
+			neck.position = Vector3(0.0, 0.10, 0.06)
+			head_pivot.add_child(neck)
+			grp.add_child(head_pivot)
 
-		for lx in [-0.09, 0.09]:
-			for lz in [-0.18, 0.18]:
-				var leg := MeshInstance3D.new()
-				leg.mesh = leg_m
-				leg.material_override = leg_mat
-				leg.position = Vector3(float(lx), 0.13, float(lz))
-				grp.add_child(leg)
+			for lx in [-0.09, 0.09]:
+				for lz in [-0.18, 0.18]:
+					var leg := MeshInstance3D.new()
+					leg.mesh = leg_m
+					leg.material_override = leg_mat
+					leg.position = Vector3(float(lx), 0.13, float(lz))
+					grp.add_child(leg)
 
 		root.add_child(grp)
 		actors.append({
@@ -303,7 +333,11 @@ static func _spawn_grazing_fauna(
 			"node": grp,
 			"head": head_pivot,
 			"base_pos": base_p,
-			"phase": rng.randf() * TAU,
+			"phase": phase_val,
+			"height_fn": height_fn,
+			"patrol_rx": rng.randf_range(0.32, 0.56),
+			"patrol_rz": rng.randf_range(0.22, 0.40),
+			"patrol_spd": rng.randf_range(0.18, 0.28) * (1.0 if i % 2 == 0 else -1.0),
 		})
 
 
@@ -315,6 +349,8 @@ static func _spawn_herons_by_water(
 	z_list: Array,
 	col: Color
 ) -> void:
+	const HERON_GLB := "res://assets/models/wildlife/antika_nile_heron.glb"
+	var packed: PackedScene = _load_bird_scene(HERON_GLB)
 	var hmat := StandardMaterial3D.new()
 	hmat.albedo_color = col
 	hmat.roughness = 0.88
@@ -332,24 +368,31 @@ static func _spawn_herons_by_water(
 		grp.name = "AmbientHeron_%d" % i
 		grp.position = Vector3(rx, hy, rz)
 		grp.rotation.y = 0.4 if i % 2 == 0 else -0.6
-		var body := MeshInstance3D.new()
-		body.mesh = body_m
-		body.material_override = hmat
-		body.position = Vector3(0.0, 0.44, 0.0)
-		grp.add_child(body)
-		var hp := Node3D.new()
-		hp.position = Vector3(0.0, 0.54, 0.12)
-		var nk := MeshInstance3D.new()
-		nk.mesh = neck_m
-		nk.material_override = hmat
-		nk.position = Vector3(0.0, 0.18, 0.04)
-		hp.add_child(nk)
-		grp.add_child(hp)
-		for lx in [-0.05, 0.05]:
-			var lg := MeshInstance3D.new()
-			lg.mesh = leg_m
-			lg.material_override = hmat
-			lg.position = Vector3(float(lx), 0.19, 0.0)
-			grp.add_child(lg)
+		var hp: Node3D = null
+		if packed != null:
+			var inst := packed.instantiate() as Node3D
+			if inst != null:
+				grp.add_child(inst)
+				hp = inst.find_child("Head", true, false) as Node3D
+		if grp.get_child_count() == 0:
+			var body := MeshInstance3D.new()
+			body.mesh = body_m
+			body.material_override = hmat
+			body.position = Vector3(0.0, 0.44, 0.0)
+			grp.add_child(body)
+			hp = Node3D.new()
+			hp.position = Vector3(0.0, 0.54, 0.12)
+			var nk := MeshInstance3D.new()
+			nk.mesh = neck_m
+			nk.material_override = hmat
+			nk.position = Vector3(0.0, 0.18, 0.04)
+			hp.add_child(nk)
+			grp.add_child(hp)
+			for lx in [-0.05, 0.05]:
+				var lg := MeshInstance3D.new()
+				lg.mesh = leg_m
+				lg.material_override = hmat
+				lg.position = Vector3(float(lx), 0.19, 0.0)
+				grp.add_child(lg)
 		root.add_child(grp)
 		actors.append({"kind": "heron", "node": grp, "head": hp, "phase": float(i) * 1.9})

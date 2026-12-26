@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "scan_root": "assets/audio",
+  "file_glob": "**/*.mp3",
+  "note": "Deterministic SHA-256 duplicate audit only. No MP3 files were deleted from disk.",
+  "total_mp3_files": 136,
+  "unique_sha256_count": 96,
+  "duplicate_group_count": 36,
+  "duplicate_alias_count": 40,
+  "total_audio_bytes": 52252866,
+  "total_reclaimable_bytes": 1714913,
+  "duplicate_groups": [
+    {
+      "sha256": "d05d73211d800fbc3e165a6d3ea074ead04423df0af599568614d5769c6ff49c",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_crown_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_era_aquila_shift.mp3",
+        "assets/audio/sfx_relic_phoenix_box.mp3"
+      ],
+      "reclaimable_bytes": 100374
+    },
+    {
+      "sha256": "d133ae3edb408ef41310dba9673058c5dbf2acfe0b64f8b353bf0b3424f722d4",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_crown_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_era_aquila_tail.mp3",
+        "assets/audio/sfx_relic_whetstone.mp3"
+      ],
+      "reclaimable_bytes": 83656
+    },
+    {
+      "sha256": "b6c19012651a19a356e161a5df73a11f7d7729a397339d6bd05840d5e21bfb6d",
+      "size_bytes": 82370,
+      "canonical": "assets/audio/sfx_power_era_kraken_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_storm_cast.mp3"
+      ],
+      "reclaimable_bytes": 82370
+    },
+    {
+      "sha256": "32052740747a2de8f42f1e130c5bbb1eabdf1be80d31852b1372f33e629e412d",
+      "size_bytes": 82370,
+      "canonical": "assets/audio/sfx_power_era_kraken_impact.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_storm_impact.mp3"
+      ],
+      "reclaimable_bytes": 82370
+    },
+    {
+      "sha256": "bfa4d760417fc2ab4a733c9d264c5b46916d57109a778149298d8643124f3011",
+      "size_bytes": 82370,
+      "canonical": "assets/audio/sfx_power_era_kraken_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_storm_shift.mp3"
+      ],
+      "reclaimable_bytes": 82370
+    },
+    {
+      "sha256": "43e4e0adb4c205bef1214ecd320c43b88699d3543dcf2dc62800aafb69e5425b",
+      "size_bytes": 82370,
+      "canonical": "assets/audio/sfx_power_era_kraken_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_storm_tail.mp3"
+      ],
+      "reclaimable_bytes": 82370
+    },
+    {
+      "sha256": "5704b2d31dd04c46bc6e6916bb14544fe62927a46606f722419b81616c416597",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_edition_knight.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_crown_impact.mp3",
+        "assets/audio/sfx_power_era_aquila_impact.mp3"
+      ],
+      "reclaimable_bytes": 61922
+    },
+    {
+      "sha256": "eb4950baa4b0febcee5593692d029af6bc7a6cf05ead6c061c7057b24a469a68",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_edition_thief.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_crown_cast.mp3",
+        "assets/audio/sfx_power_era_aquila_cast.mp3"
+      ],
+      "reclaimable_bytes": 61922
+    },
+    {
+      "sha256": "db2caa8a10a51d9cfaef58106da9433df05d724935679cb767c446e237aa9d7c",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_bankai_ignite.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_shield_shift.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "38e36b3b4f76e164102e020aeb8bb6c6c4922f028a0fd3a449b64a518a8de361",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_chronos_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_era_tommy_shift.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "eb4ab0d460dfc5f9db5ef063cb20911da8a190b694e086faca8ac93e887706b0",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_era_golem_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_midas_shift.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "ba5fcb1e323399695cb203b1826b6125a8181bd8d5d0fb0f9642414d3b5119d3",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_era_ra_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_phoenix_shift.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "690c80a82212059174df4a0a9e38233cdf5ad7fd98a46af7b46b0d0733d0d5df",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_gambler_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_coin_purse.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "b1c6bd730f5a4a3bf10a9c408267015409c5c8c183d5c8c8deba9f8687b320ef",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_magnet_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_hourglass.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "5b405e7283b35428bd1f1a23a6f21110423deb1136d2514c096b9c0a3fe733b5",
+      "size_bytes": 50187,
+      "canonical": "assets/audio/sfx_power_plague_shift.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_censer.mp3"
+      ],
+      "reclaimable_bytes": 50187
+    },
+    {
+      "sha256": "f70dc1288ffd20c8023b842057fad0c0259df05639033d8424deda8a7392c439",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_chronos_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_era_tommy_tail.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "20f4cb56c6f5d16ad96e6c0a8c05a5ccbdcc5dbfb10321a38369cb63fc1bc621",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_era_golem_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_midas_tail.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "d96872aa5d50fcc10907b272104791b84c881202d63940a846fd1e01cfd04a44",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_era_ra_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_phoenix_tail.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "8bd29403472762fc9746df78903e0484949f098ab4daf41c6921b2b663f8d840",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_gambler_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_tankard.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "f4bf9ad63245289363685f0460f3128f1a3ebf1acf3b67426ac1416e917d067d",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_magnet_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_blood_seal.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "4ca69177313fde3742c67c1ed399f828b2e806797945a9ac2eb4931feed80b76",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_plague_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_fire_rune.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "77e86f85f33aeceb4b23ed19a7f049432d3abafc4e45db6305edcc0868225c2b",
+      "size_bytes": 41828,
+      "canonical": "assets/audio/sfx_power_shield_tail.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_soul_bell.mp3"
+      ],
+      "reclaimable_bytes": 41828
+    },
+    {
+      "sha256": "729d6055647c2ea02e370fd09b1fa4111af6d9a02892a83ce62f84f2e95dae5f",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_edition_mage.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_magnet_cast.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "9ab61d93def4877b1b13e62ef74d71ad325bebd1296d324c5bd98eba5e5084b8",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_edition_merchant.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_magnet_impact.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "6715fa68bb540eb388327d3d942d5ade5b66cc6f3a72124a39648277ebf63169",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_overcharge_warn.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_shield_impact.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "c20d185b468e9e70071858e00dca01075587c70ed0b0e750ab6087f69bf6fe57",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_chronos_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_era_tommy_cast.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "97332806cbb21e790e5e843027d82ec3e4795182cc8d816c18e3711b0fcc9dff",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_chronos_impact.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_era_tommy_impact.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "652d4d13ad4ac069b570ac33028a8935cdfed8d5b0e5e26b60f19abd1d65545c",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_era_golem_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_midas_cast.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "d1b5ea4fd4ebb0391c24080ca7f4a7c9ce0b927cd8ba31000ec76e99d16dd141",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_era_golem_impact.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_midas_impact.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "8bd67d2ff94842e16d3efabe73ca52496b92431febb98b6dee85df3aaee960bd",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_era_ra_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_phoenix_cast.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "fa67b66833e54af930c1a24e908bf4770e4c0cafdda0b6a4118746afe1dc67e3",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_era_ra_impact.mp3",
+      "aliases": [
+        "assets/audio/sfx_power_phoenix_impact.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "7b5fa3c2d4ac18a4663d6455c068a7e20bbe094ed7d17cbc26a464de2a305867",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_gambler_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_relic_bone_dice.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "27070a844efe0e371430fae68df6b7d5e37cdaf67793db883f19f91a449ce334",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_gambler_impact.mp3",
+      "aliases": [
+        "assets/audio/sfx_shield_charge_1.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "3c7fdf46aae896ab90ac7bd4be8a8ff04ad50852d2fe67866af0c3b499a03f9a",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_plague_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_shield_charge_2.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "13319a3c25f572e23e86aa856617b1c6af2b67ee4ca8f0e228a71d0a86e11dcf",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_plague_impact.mp3",
+      "aliases": [
+        "assets/audio/sfx_shield_block.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    },
+    {
+      "sha256": "2d74446872123b3b7680ce11245d53b5594abf97f53c3153400d0c931c6e2c9d",
+      "size_bytes": 30961,
+      "canonical": "assets/audio/sfx_power_shield_cast.mp3",
+      "aliases": [
+        "assets/audio/sfx_shield_reflect.mp3"
+      ],
+      "reclaimable_bytes": 30961
+    }
+  ]
+}

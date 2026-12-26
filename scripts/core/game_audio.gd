@@ -6,6 +6,8 @@ extends Node
 const POOL_SIZE := 16
 const SFX_DEFAULT_COOLDOWN_MS := 35
 const UI_COOLDOWN_MS := 45
+const POWER_STAGE_COOLDOWN_MS := 140
+const POWER_STAGE_DUCK_DB := -4.5
 
 var _stream_cache: Dictionary = {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -321,6 +323,42 @@ func play_sfx(key_or_stem: String, vol_db: float = -5.5, pitch: float = 1.0, bus
 	if stream == null:
 		return
 	play_stream(stream, vol_db, pitch, target_bus)
+
+
+## Plays a staged Power Card SFX cue ("cast", "shift", "impact", "tail") with gentle
+## per-stem cooldown, headroom clamping so stacked cues never clip, missing-stem
+## fallback, and subtle BGM ducking on shift/impact peaks.
+func play_power_stage_sfx(key_or_stem: String, stage: String = "impact", vol_db: float = -2.5, pitch: float = 1.0, fallback_stem: String = "") -> bool:
+	if _master_muted or _sfx_vol_pct <= 0:
+		return false
+	var stem_key := key_or_stem.strip_edges()
+	if stem_key == "":
+		stem_key = fallback_stem.strip_edges()
+	if stem_key == "":
+		return false
+
+	var now := Time.get_ticks_msec()
+	var cd_key := "pwr_stage:" + stem_key
+	if _last_play_msec.has(cd_key) and now - int(_last_play_msec[cd_key]) < POWER_STAGE_COOLDOWN_MS:
+		_throttled_sfx_count += 1
+		return false
+
+	var path := stem_key if stem_key.begins_with("res://") else ("res://assets/audio/sfx_%s" % stem_key)
+	var stream := get_stream(path, false)
+	if stream == null and fallback_stem != "" and fallback_stem != stem_key:
+		var fb_path := fallback_stem if fallback_stem.begins_with("res://") else ("res://assets/audio/sfx_%s" % fallback_stem)
+		stream = get_stream(fb_path, false)
+	if stream == null:
+		return false
+
+	_last_play_msec[cd_key] = now
+	var safe_vol := clampf(vol_db, -24.0, -1.0)
+	if stage == "impact" and _bgm_duck_db > POWER_STAGE_DUCK_DB:
+		duck_bgm(POWER_STAGE_DUCK_DB, 1.1)
+	elif stage == "shift" and _bgm_duck_db > -3.0:
+		duck_bgm(-3.0, 0.75)
+	play_stream(stream, safe_vol, pitch, "SFX")
+	return true
 
 
 func play_stream(stream: AudioStream, vol_db: float = -5.5, pitch: float = 1.0, bus: String = "SFX") -> void:

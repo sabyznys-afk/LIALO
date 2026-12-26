@@ -578,7 +578,7 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 			var h_c := sample_height(p.x, p.z, pts)
 			var h_l := sample_height(p.x - side_n.x * 1.25, p.z - side_n.z * 1.25, pts)
 			var h_r := sample_height(p.x + side_n.x * 1.25, p.z + side_n.z * 1.25, pts)
-			p.y = maxf(p.y, maxf(h_c, maxf(h_l, h_r)) + 0.14)
+			p.y = maxf(p.y, maxf(h_c, maxf(h_l, h_r)) + 0.09)
 			all_samples[i] = p
 
 	var st := SurfaceTool.new()
@@ -606,8 +606,8 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 		var r0 := p0 + nrm_perp * hw_r0
 		var l1 := p1 - nrm_perp * hw_l1
 		var r1 := p1 + nrm_perp * hw_r1
-		var c0 := p0 + Vector3(0.0, 0.055, 0.0)
-		var c1 := p1 + Vector3(0.0, 0.055, 0.0)
+		var c0 := p0 + Vector3(0.0, 0.035, 0.0)
+		var c1 := p1 + Vector3(0.0, 0.035, 0.0)
 		var sh_l0 := p0 - nrm_perp * (hw_l0 + 0.34 + absf(sin(float(i) * 0.71)) * 0.18) + Vector3(0.0, -skirt_drop, 0.0)
 		var sh_l1 := p1 - nrm_perp * (hw_l1 + 0.34 + absf(sin(float(i + 1) * 0.71)) * 0.18) + Vector3(0.0, -skirt_drop, 0.0)
 		var sh_r0 := p0 + nrm_perp * (hw_r0 + 0.34 + absf(cos(float(i) * 0.67)) * 0.18) + Vector3(0.0, -skirt_drop, 0.0)
@@ -641,40 +641,39 @@ static func _build_desert_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 		st.set_uv(Vector2(0.92, uv1)); st.add_vertex(r1)
 		st.set_uv(Vector2(1.0, uv1)); st.add_vertex(sh_r1)
 
-		# Irregular broken edge flagstones tucked sporadically along alternating road margins
+		# Rare half-buried sandstone margin markers (avoid repetitive pebble/curb spam)
 		var h_edge := absf(sin(float(i) * 12.73 + 0.8))
-		if h_edge > 0.72:
+		if h_edge > 0.91:
 			var on_left := (sin(float(i) * 7.19) > 0.0)
 			var offset_w := (hw_l0 - 0.06) if on_left else (hw_r0 - 0.06)
-			var curb_pos := p0 + nrm_perp * (-offset_w if on_left else offset_w) + Vector3(0.0, -0.02, 0.0)
+			var curb_pos := p0 + nrm_perp * (-offset_w if on_left else offset_w) + Vector3(0.0, -0.04, 0.0)
 			var yaw_c := atan2(dir.x, dir.z) + sin(float(i) * 3.17) * 0.42
-			var sc_c := Vector3(0.42 + 0.18 * absf(sin(float(i) * 2.1)), 0.09 + 0.04 * absf(cos(float(i))), 0.56 + 0.24 * absf(cos(float(i) * 1.4)))
+			var sc_c := Vector3(0.38 + 0.14 * absf(sin(float(i) * 2.1)), 0.055 + 0.025 * absf(cos(float(i))), 0.48 + 0.18 * absf(cos(float(i) * 1.4)))
 			curb_xforms.append(Transform3D(Basis().rotated(Vector3.UP, yaw_c).scaled(sc_c), curb_pos))
 
 	st.generate_normals()
 	var road_mi := MeshInstance3D.new()
 	road_mi.name = "EgyptLinearExpeditionRoad"
 	road_mi.mesh = st.commit()
+	# P5-23: Smooth warm compacted ochre caravan track blending cleanly into P8-28 dunes
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png")
-	rmat.normal_enabled = true
-	rmat.normal_texture = Toon.tex("res://assets/textures/regional_env/egypt_limestone_blocks_normal.png")
-	rmat.albedo_color = Color(0.66, 0.54, 0.38)
-	rmat.uv1_scale = Vector3(1.6, 1.6, 1.6)
-	rmat.roughness = 0.88
-	var road_sh := load("res://shaders/egypt_stone_road.gdshader") as Shader if ResourceLoader.exists("res://shaders/egypt_stone_road.gdshader") else null
-	var road_mat: Material = rmat
-	if road_sh != null and ResourceLoader.exists("res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png"):
-		var r_smat := ShaderMaterial.new()
-		r_smat.shader = road_sh
-		r_smat.set_shader_parameter("road_albedo", Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png"))
-		if ResourceLoader.exists("res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png"):
-			r_smat.set_shader_parameter("road_normal", Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png"))
-		r_smat.set_shader_parameter("edge_sand_albedo", Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_gravel_sand_albedo.png"))
-		r_smat.set_shader_parameter("normal_depth", 1.20)
-		road_mat = r_smat
-	road_mi.material_override = road_mat
-	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if ResourceLoader.exists("res://assets/textures/environments/egypt_stage1/egypt_compacted_ochre_albedo.png"):
+		rmat.albedo_texture = Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_compacted_ochre_albedo.png")
+		if ResourceLoader.exists("res://assets/textures/environments/egypt_stage1/egypt_compacted_ochre_normal.png"):
+			rmat.normal_enabled = true
+			rmat.normal_texture = Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_compacted_ochre_normal.png")
+			rmat.normal_scale = 0.34
+	elif ResourceLoader.exists("res://assets/textures/environments/egypt_stage1/egypt_gravel_sand_albedo.png"):
+		rmat.albedo_texture = Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_gravel_sand_albedo.png")
+	else:
+		rmat.albedo_texture = Toon.tex("res://assets/textures/regional_env/egypt_desert_sand_albedo.png")
+	rmat.albedo_color = Color(0.90, 0.78, 0.59)
+	rmat.uv1_scale = Vector3(1.0, 0.55, 1.0)
+	rmat.roughness = 0.94
+	rmat.metallic = 0.0
+	rmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	road_mi.material_override = rmat
+	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	era_root.add_child(road_mi)
 
 	if not curb_xforms.is_empty():

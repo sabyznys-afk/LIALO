@@ -313,6 +313,13 @@ var _font_disp: Font = null
 var _font_body: Font = null
 var _rng := RandomNumberGenerator.new()
 var _beats_fired: Dictionary = {}
+var _audio_stage_fired: Dictionary = {
+	"cast": false,
+	"shift": false,
+	"impact": false,
+	"tail": false,
+}
+var _audio_cancelled: bool = false
 var _bolt_rebuild_acc: float = 0.0
 var _finished_emitted: bool = false
 var _with_stinger: bool = true
@@ -474,6 +481,7 @@ func get_cinematic_spec() -> Dictionary:
 
 
 func cancel_and_restore(reason: String = "cancelled") -> void:
+	_audio_cancelled = true
 	if _cinematic_director != null:
 		_cinematic_director.cancel_active(reason)
 	if _reality_shift != null:
@@ -486,6 +494,24 @@ func cancel_and_restore(reason: String = "cancelled") -> void:
 		visible = false
 		_playing = false
 		set_process(false)
+
+
+func stop(reason: String = "stopped") -> void:
+	_playing = false
+	cancel_and_restore(reason)
+
+
+func get_audio_stage_state() -> Dictionary:
+	var out := _audio_stage_fired.duplicate()
+	out["cancelled"] = _audio_cancelled
+	return out
+
+
+func _reset_audio_stage_guards() -> void:
+	_audio_stage_fired["cast"] = false
+	_audio_stage_fired["shift"] = false
+	_audio_stage_fired["impact"] = false
+	_audio_stage_fired["tail"] = false
 
 
 func set_language_cs(cs_enabled: bool) -> void:
@@ -651,6 +677,8 @@ func restart() -> void:
 	_mapped_t = 0.0
 	_bolt_rebuild_acc = 0.0
 	_beats_fired.clear()
+	_audio_cancelled = false
+	_reset_audio_stage_guards()
 	_finished_emitted = false
 	_active_cinematic_spec = CinematicDirectorScript.get_spec(_card_id)
 	if _cinematic_director != null:
@@ -1827,6 +1855,7 @@ func _process(delta: float) -> void:
 			_apply_animation_state(_t)
 			if not _finished_emitted:
 				_finished_emitted = true
+				_audio_cancelled = true
 				if _cinematic_director != null:
 					_cinematic_director.cancel_active("completed")
 				elif is_instance_valid(_arena_shell):
@@ -1847,17 +1876,57 @@ func _process(delta: float) -> void:
 
 
 func _fire_beat(beat_id: String, at_time: float, sfx_key: String, vol_db: float, pitch: float) -> void:
+	if _audio_cancelled:
+		return
 	if _mapped_t >= at_time and not _beats_fired.has(beat_id):
 		_beats_fired[beat_id] = true
 		sfx_triggered.emit(sfx_key, vol_db, pitch)
 
 
+func _has_audio_stem(sfx_key: String) -> bool:
+	if sfx_key == "":
+		return false
+	var base := sfx_key if sfx_key.begins_with("res://") else ("res://assets/audio/sfx_%s" % sfx_key)
+	var p_mp3 := base + ".mp3"
+	var p_wav := base + ".wav"
+	return ResourceLoader.exists(p_mp3) or ResourceLoader.exists(p_wav) or FileAccess.file_exists(p_mp3)
+
+
 func _has_power_stem_sfx(slug: String, stage_suffix: String) -> bool:
 	if slug == "":
 		return false
-	var p_mp3 := "res://assets/audio/sfx_power_%s_%s.mp3" % [slug, stage_suffix]
-	var p_wav := "res://assets/audio/sfx_power_%s_%s.wav" % [slug, stage_suffix]
-	return ResourceLoader.exists(p_mp3) or ResourceLoader.exists(p_wav) or FileAccess.file_exists(p_mp3)
+	return _has_audio_stem("power_%s_%s" % [slug, stage_suffix])
+
+
+func _resolve_power_stage_sfx(stage: String) -> String:
+	var sp := get_cinematic_spec()
+	var cues: Dictionary = sp.get("audio_cues", {}) if typeof(sp.get("audio_cues", {})) == TYPE_DICTIONARY else {}
+	var cue_key := str(cues.get(stage, "")).strip_edges()
+	if cue_key == "" and _card_slug != "":
+		cue_key = "power_%s_%s" % [_card_slug, stage]
+	if cue_key != "" and _has_audio_stem(cue_key):
+		return cue_key
+	match stage:
+		"cast":
+			return "card_throw_whoosh"
+		"shift":
+			return "anim_sword_unsheathe"
+		"impact":
+			return "card_slam"
+		"tail":
+			return "anim_combo_slam"
+		_:
+			return "card_slam"
+
+
+func _fire_power_stage(stage: String, u_progress: float, threshold: float, vol_db: float, pitch: float) -> void:
+	if _audio_cancelled or bool(_audio_stage_fired.get(stage, false)):
+		return
+	if u_progress < threshold:
+		return
+	_audio_stage_fired[stage] = true
+	var sfx_key := _resolve_power_stage_sfx(stage)
+	sfx_triggered.emit(sfx_key, vol_db, pitch)
 
 
 func _apply_animation_state(raw_t: float) -> void:
@@ -1872,11 +1941,13 @@ func _apply_animation_state(raw_t: float) -> void:
 		var u_bfx := clampf(raw_t / real_dur, 0.0, 1.0)
 		t = u_bfx * base_dur
 	_mapped_t = t
-	if _use_custom_studio_sfx:
-		_fire_beat("studio_cast", 0.05, "power_%s_cast" % _card_slug, -2.5, 1.0)
-		_fire_beat("studio_shift", 0.85, "power_%s_shift" % _card_slug, -2.5, 1.0)
-		_fire_beat("studio_impact", 1.56, "power_%s_impact" % _card_slug, -1.5, 1.0)
-		_fire_beat("studio_tail", 2.45, "power_%s_tail" % _card_slug, -3.0, 1.0)
+	var dur_s := _get_base_duration()
+	var u_progress := clampf(t / maxf(dur_s, 0.01), 0.0, 1.0)
+	if _use_custom_studio_sfx and not _audio_cancelled:
+		_fire_power_stage("cast", u_progress, 0.02, -2.5, 1.0)
+		_fire_power_stage("shift", u_progress, 0.24, -2.5, 1.0)
+		_fire_power_stage("impact", u_progress, 0.56, -1.5, 1.0)
+		_fire_power_stage("tail", u_progress, 0.80, -3.0, 1.0)
 
 	# Common 5-act beats (synced across timeline t)
 	if not _use_custom_studio_sfx:
@@ -1931,8 +2002,6 @@ func _apply_animation_state(raw_t: float) -> void:
 			_seal_cel_mist_mat.set_shader_parameter("opacity", seal_a * 0.72)
 
 	# 1B. Tavern Reality Shift + Arena Takeover across surrounding walls, dusk lighting & windows (v0.198 / P8-04 / P8-07)
-	var dur_s := _get_base_duration()
-	var u_progress := clampf(t / maxf(dur_s, 0.01), 0.0, 1.0)
 	if _cinematic_director != null and _cinematic_director.is_active():
 		_cinematic_director.step_sequence(u_progress, t)
 	else:
@@ -2221,11 +2290,11 @@ func _apply_animation_state(raw_t: float) -> void:
 
 func _animate_storm(t: float) -> void:
 	var dur_s := _get_base_duration()
-	if _with_stinger:
+	if _with_stinger and not _use_custom_studio_sfx:
 		_fire_beat("storm_shift", 0.85, "power_storm_shift", -2.5, 1.0)
 		_fire_beat("storm_impact", 1.56, "power_storm_impact", -1.5, 1.0)
 		_fire_beat("storm_tail", 2.60, "power_storm_tail", -3.0, 1.0)
-	else:
+	elif not _with_stinger:
 		_fire_beat("thunder", 1.56, "card_ace_strike", -2.0, 0.88)
 		_fire_beat("cleave", 1.58, "anim_sword_cleave", -3.5, 1.15)
 		_fire_beat("curse_0", 2.62, "card_deal", -4.5, 1.10)
@@ -2311,11 +2380,11 @@ func _animate_storm(t: float) -> void:
 
 func _animate_vampire(t: float) -> void:
 	var dur_s := _get_base_duration()
-	if _with_stinger:
+	if _with_stinger and not _use_custom_studio_sfx:
 		_fire_beat("vamp_shift", 0.85, "power_vampire_shift", -2.5, 1.0)
 		_fire_beat("vamp_impact", 1.56, "power_vampire_impact", -1.5, 1.0)
 		_fire_beat("vamp_tail", 2.35, "power_vampire_tail", -3.0, 1.0)
-	else:
+	elif not _with_stinger:
 		_fire_beat("slash", 1.56, "anim_sword_slash", -2.5, 0.84)
 		_fire_beat("siphon", 2.25, "btn_ghost_curse", -4.0, 1.08)
 
