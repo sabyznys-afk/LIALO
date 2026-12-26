@@ -5469,36 +5469,56 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	card_root.set_meta("card_class_id", ed_id)
 	card_root.set_meta("is_power_card", is_power)
 
-	# [v0.5.3 WS6-B] Refined beveled brass/walnut card rim & soft woodcut ink border (preserves PowerClassMedallion & BigClassEmblem3D names)
+	# [v0.5.3 WS6-B / P8-08] Distinct class rim tints, silhouettes & antique studs (preserves PowerClassMedallion & BigClassEmblem3D names)
 	var rim := MeshInstance3D.new()
 	rim.name = "CardRimMesh"
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var is_knight_plate := (face_up and ed_id == "KNIGHT")
 	var is_mage_aura := (face_up and ed_id == "MAGE")
 	var is_thief_veil := (face_up and ed_id == "THIEF")
-	var rim_key := "knight" if is_knight_plate else ("mage" if is_mage_aura else "std")
+	var is_merchant_gild := (face_up and ed_id == "MERCHANT")
+	var rim_key := "knight" if is_knight_plate else ("mage" if is_mage_aura else ("thief" if is_thief_veil else ("merchant" if is_merchant_gild else "std")))
 	if not _shared_card_rim_meshes.has(rim_key):
 		var rbox := BoxMesh.new()
-		rbox.size = Vector3(0.204 if is_knight_plate else (0.202 if is_mage_aura else 0.197), 0.294 if is_knight_plate else (0.292 if is_mage_aura else 0.287), 0.0086 if is_knight_plate else (0.0058 if is_mage_aura else 0.0050))
+		rbox.size = Vector3(
+			0.208 if is_knight_plate else (0.202 if is_mage_aura else (0.198 if is_thief_veil else (0.203 if is_merchant_gild else 0.197))),
+			0.298 if is_knight_plate else (0.292 if is_mage_aura else (0.289 if is_thief_veil else (0.293 if is_merchant_gild else 0.287))),
+			0.0092 if is_knight_plate else (0.0058 if is_mage_aura else (0.0054 if is_merchant_gild else 0.0050))
+		)
 		_shared_card_rim_meshes[rim_key] = rbox
 	rim.mesh = _shared_card_rim_meshes[rim_key] as BoxMesh
 	rim.position = Vector3(0.0, 0.0, -0.0024 if is_knight_plate else (-0.0022 if is_mage_aura else -0.0014))
 	var std_front_brass := Color(0.58, 0.45, 0.24)
-	var rim_col := Color(0.56, 0.60, 0.66) if is_knight_plate else (Color(0.36, 0.48, 0.68) if is_mage_aura else (Color(0.24, 0.46, 0.36) if is_thief_veil else (acc_col if (face_up and (is_power or shader_ed_id > 0)) else (std_front_brass if face_up else back_border_col))))
-	var rim_emit := acc_col * (0.14 if is_mage_aura else 0.10) if (face_up and (is_power or shader_ed_id > 0)) else Color.BLACK
+	var rim_col := Color(0.46, 0.49, 0.54) if is_knight_plate else (
+		Color(0.28, 0.32, 0.64) if is_mage_aura else (
+		Color(0.30, 0.24, 0.16) if is_thief_veil else (
+		Color(0.84, 0.66, 0.28) if is_merchant_gild else (
+		acc_col if (face_up and is_power) else (std_front_brass if face_up else back_border_col)))))
+	var rim_emit := Color(0.52, 0.62, 0.90) * 0.14 if is_mage_aura else (
+		Color(0.22, 0.48, 0.38) * 0.10 if is_thief_veil else (
+		Color(0.68, 0.22, 0.18) * 0.08 if is_knight_plate else (
+		Color(0.88, 0.72, 0.32) * 0.10 if is_merchant_gild else (
+		acc_col * 0.10 if (face_up and is_power) else Color.BLACK))))
 	if is_knight_plate:
-		var k_rim_mat := Toon.pbr(rim_col, "", 0.16, 0.92, Vector2.ONE, Color(0.46, 0.54, 0.64), 0.08)
+		var k_rim_k := "pbr_knight_iron"
+		if not _shared_card_rim_mats.has(k_rim_k):
+			_shared_card_rim_mats[k_rim_k] = Toon.pbr(rim_col, "", 0.22, 0.90, Vector2.ONE, Color(0.68, 0.24, 0.20), 0.07)
+		var k_rim_mat := _shared_card_rim_mats[k_rim_k] as Material
 		rim.material_override = k_rim_mat
 		if _shared_card_stud_mesh == null:
 			_shared_card_stud_mesh = SphereMesh.new()
-			_shared_card_stud_mesh.radius = 0.0062
-			_shared_card_stud_mesh.height = 0.0048
-		for sx in [-0.089, 0.089]:
-			for sy in [-0.134, 0.134]:
+			_shared_card_stud_mesh.radius = 0.0066
+			_shared_card_stud_mesh.height = 0.0052
+		var rivet_k := "pbr_knight_rivet"
+		if not _shared_card_rim_mats.has(rivet_k):
+			_shared_card_rim_mats[rivet_k] = Toon.pbr(Color(0.80, 0.62, 0.28), "", 0.24, 0.92, Vector2.ONE, Color(0.68, 0.22, 0.18), 0.08)
+		var rivet_mat := _shared_card_rim_mats[rivet_k] as Material
+		for sx in [-0.092, 0.092]:
+			for sy in [-0.136, 0.136]:
 				var stud := MeshInstance3D.new()
 				stud.mesh = _shared_card_stud_mesh
-				stud.position = Vector3(sx, sy, 0.0038)
-				stud.material_override = k_rim_mat
+				stud.position = Vector3(sx, sy, 0.0040)
+				stud.material_override = rivet_mat
 				stud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				card_root.add_child(stud)
 	else:
@@ -5508,23 +5528,26 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		rim.material_override = _shared_card_rim_mats[rim_k] as Material
 	card_root.add_child(rim)
 
-	if (is_mage_aura or is_thief_veil) and not is_mist_hidden:
-		var halo_q := MeshInstance3D.new()
-		halo_q.name = "CardClassHalo"
-		if _shared_card_halo_quad == null:
-			_shared_card_halo_quad = QuadMesh.new()
-			_shared_card_halo_quad.size = Vector2(0.258, 0.348)
-		halo_q.mesh = _shared_card_halo_quad
-		halo_q.position = Vector3(0.0, 0.0, -0.0048)
-		var hmat := ShaderMaterial.new()
-		hmat.shader = CARD_CLASS_HALO_SHADER
-		hmat.set_shader_parameter("mode", 1 if is_mage_aura else 4)
-		hmat.set_shader_parameter("mage_charge", clampf(float(m_chg) / float(m_max), 0.0, 1.0) if is_mage_aura else 0.0)
-		hmat.set_shader_parameter("hover_glow", 0.0)
-		hmat.set_shader_parameter("accent_color", acc_col)
-		halo_q.material_override = hmat
-		halo_q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		card_root.add_child(halo_q)
+	if face_up and ed_id != "NORMAL" and not is_mist_hidden:
+		_attach_card_class_crest_3d(card_root, ed_id)
+		var halo_mode := 1 if is_mage_aura else (2 if is_thief_veil else (3 if is_knight_plate else (4 if is_merchant_gild else 0)))
+		if halo_mode > 0:
+			var halo_q := MeshInstance3D.new()
+			halo_q.name = "CardClassHalo"
+			if _shared_card_halo_quad == null:
+				_shared_card_halo_quad = QuadMesh.new()
+				_shared_card_halo_quad.size = Vector2(0.258, 0.348)
+			halo_q.mesh = _shared_card_halo_quad
+			halo_q.position = Vector3(0.0, 0.0, -0.0048)
+			var hmat := ShaderMaterial.new()
+			hmat.shader = CARD_CLASS_HALO_SHADER
+			hmat.set_shader_parameter("mode", halo_mode)
+			hmat.set_shader_parameter("mage_charge", clampf(float(m_chg) / float(m_max), 0.0, 1.0) if is_mage_aura else 0.0)
+			hmat.set_shader_parameter("hover_glow", 0.0)
+			hmat.set_shader_parameter("accent_color", acc_col)
+			halo_q.material_override = hmat
+			halo_q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(halo_q)
 
 	if face_up and shader_ed_id > 0 and not is_mist_hidden:
 		Fx.attach_card_class_aura(card_root, shader_ed_id, acc_col)
@@ -5764,6 +5787,141 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		card_root.add_child(pts_lbl)
 
 	return card_root
+
+
+# [P8-08] Low-poly shared class silhouette crests on 3D table cards (zero draw-call explosion).
+func _attach_card_class_crest_3d(card_root: Node3D, ed_id: String) -> void:
+	match ed_id:
+		"MAGE":
+			var fin_k := "crest_mage_finial"
+			if not _shared_card_rim_meshes.has(fin_k):
+				var fb := BoxMesh.new()
+				fb.size = Vector3(0.028, 0.028, 0.0056)
+				_shared_card_rim_meshes[fin_k] = fb
+			var pip_k := "crest_mage_pip"
+			if not _shared_card_rim_meshes.has(pip_k):
+				var pb := BoxMesh.new()
+				pb.size = Vector3(0.014, 0.014, 0.0046)
+				_shared_card_rim_meshes[pip_k] = pb
+			var mat_k := "crest_mat_mage"
+			if not _shared_card_rim_mats.has(mat_k):
+				_shared_card_rim_mats[mat_k] = Toon.mat(Color(0.28, 0.34, 0.68), "", 0.0, Vector2.ONE, Color(0.62, 0.74, 0.96) * 0.22)
+			var m_mat := _shared_card_rim_mats[mat_k] as Material
+			var finial := MeshInstance3D.new()
+			finial.name = "ClassCrestMage"
+			finial.mesh = _shared_card_rim_meshes[fin_k] as Mesh
+			finial.position = Vector3(0.0, 0.149, 0.0020)
+			finial.rotation_degrees = Vector3(0.0, 0.0, 45.0)
+			finial.material_override = m_mat
+			finial.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(finial)
+			for sx in [-0.098, 0.098]:
+				var pip := MeshInstance3D.new()
+				pip.mesh = _shared_card_rim_meshes[pip_k] as Mesh
+				pip.position = Vector3(sx, 0.141, 0.0018)
+				pip.rotation_degrees = Vector3(0.0, 0.0, 45.0)
+				pip.material_override = m_mat
+				pip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				card_root.add_child(pip)
+		"THIEF":
+			var blade_k := "crest_thief_blade"
+			if not _shared_card_rim_meshes.has(blade_k):
+				var bb := BoxMesh.new()
+				bb.size = Vector3(0.050, 0.011, 0.0052)
+				_shared_card_rim_meshes[blade_k] = bb
+			var notch_k := "crest_thief_notch"
+			if not _shared_card_rim_meshes.has(notch_k):
+				var nb := BoxMesh.new()
+				nb.size = Vector3(0.028, 0.008, 0.0054)
+				_shared_card_rim_meshes[notch_k] = nb
+			var br_k := "crest_mat_thief_jade"
+			if not _shared_card_rim_mats.has(br_k):
+				_shared_card_rim_mats[br_k] = Toon.mat(Color(0.22, 0.48, 0.38), "", 0.0, Vector2.ONE, Color(0.24, 0.50, 0.40) * 0.16)
+			var bz_k := "crest_mat_thief_bronze"
+			if not _shared_card_rim_mats.has(bz_k):
+				_shared_card_rim_mats[bz_k] = Toon.mat(Color(0.32, 0.24, 0.16), "", 0.0, Vector2.ONE, Color.BLACK)
+			var blade := MeshInstance3D.new()
+			blade.name = "ClassCrestThief"
+			blade.mesh = _shared_card_rim_meshes[blade_k] as Mesh
+			blade.position = Vector3(0.068, 0.144, 0.0022)
+			blade.rotation_degrees = Vector3(0.0, 0.0, -30.0)
+			blade.material_override = _shared_card_rim_mats[br_k] as Material
+			blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(blade)
+			var notch := MeshInstance3D.new()
+			notch.mesh = _shared_card_rim_meshes[notch_k] as Mesh
+			notch.position = Vector3(-0.088, -0.136, 0.0022)
+			notch.rotation_degrees = Vector3(0.0, 0.0, 45.0)
+			notch.material_override = _shared_card_rim_mats[bz_k] as Material
+			notch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(notch)
+		"KNIGHT":
+			var sh_k := "crest_knight_shield"
+			if not _shared_card_rim_meshes.has(sh_k):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var pts := PackedVector2Array([
+					Vector2(-0.026, 0.020), Vector2(0.026, 0.020),
+					Vector2(0.024, -0.006), Vector2(0.0, -0.024),
+					Vector2(-0.024, -0.006),
+				])
+				var ctr := Vector3(0.0, 0.0, 0.0032)
+				for i in range(pts.size()):
+					var a := pts[i]
+					var b := pts[(i + 1) % pts.size()]
+					st.set_normal(Vector3(0, 0, 1))
+					st.add_vertex(ctr)
+					st.set_normal(Vector3(0, 0, 1))
+					st.add_vertex(Vector3(b.x, b.y, 0.0032))
+					st.set_normal(Vector3(0, 0, 1))
+					st.add_vertex(Vector3(a.x, a.y, 0.0032))
+				_shared_card_rim_meshes[sh_k] = st.commit()
+			var bar_k := "crest_knight_crimson"
+			if not _shared_card_rim_meshes.has(bar_k):
+				var cb := BoxMesh.new()
+				cb.size = Vector3(0.036, 0.007, 0.0044)
+				_shared_card_rim_meshes[bar_k] = cb
+			var ir_k := "pbr_knight_iron"
+			if not _shared_card_rim_mats.has(ir_k):
+				_shared_card_rim_mats[ir_k] = Toon.pbr(Color(0.46, 0.49, 0.54), "", 0.22, 0.90, Vector2.ONE, Color(0.68, 0.24, 0.20), 0.07)
+			var cr_k := "crest_mat_knight_crimson"
+			if not _shared_card_rim_mats.has(cr_k):
+				_shared_card_rim_mats[cr_k] = Toon.mat(Color(0.70, 0.22, 0.18), "", 0.0, Vector2.ONE, Color(0.84, 0.66, 0.30) * 0.14)
+			var shield := MeshInstance3D.new()
+			shield.name = "ClassCrestKnight"
+			shield.mesh = _shared_card_rim_meshes[sh_k] as Mesh
+			shield.position = Vector3(0.0, 0.147, 0.0008)
+			shield.material_override = _shared_card_rim_mats[ir_k] as Material
+			shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(shield)
+			var trim := MeshInstance3D.new()
+			trim.mesh = _shared_card_rim_meshes[bar_k] as Mesh
+			trim.position = Vector3(0.0, 0.156, 0.0042)
+			trim.material_override = _shared_card_rim_mats[cr_k] as Material
+			trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(trim)
+		"MERCHANT":
+			var cn_k := "crest_merchant_coin"
+			if not _shared_card_rim_meshes.has(cn_k):
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = 0.015
+				cyl.bottom_radius = 0.015
+				cyl.height = 0.0052
+				cyl.radial_segments = 12
+				_shared_card_rim_meshes[cn_k] = cyl
+			var gd_k := "crest_mat_merchant_gold"
+			if not _shared_card_rim_mats.has(gd_k):
+				_shared_card_rim_mats[gd_k] = Toon.mat(Color(0.88, 0.70, 0.30), "", 0.0, Vector2.ONE, Color(0.95, 0.80, 0.40) * 0.16)
+			var coin := MeshInstance3D.new()
+			coin.name = "ClassCrestMerchant"
+			coin.mesh = _shared_card_rim_meshes[cn_k] as Mesh
+			coin.position = Vector3(0.0, 0.148, 0.0020)
+			coin.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+			coin.material_override = _shared_card_rim_mats[gd_k] as Material
+			coin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card_root.add_child(coin)
+		_:
+			pass
 
 # ============================================================================
 # 5. MINIMALISTICKÝ HUD & ŠTART ZÁPASU

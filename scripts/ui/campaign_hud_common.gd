@@ -51,7 +51,10 @@ var _minimal_mode: bool = false
 
 var _top_bar: PanelContainer
 var _back_btn: Button
+var _title_pill: PanelContainer
 var _title_lbl: Label
+var _title_underline_bar: ColorRect
+var _title_hovered: bool = false
 var _gp_pill: PanelContainer
 var _gold_prog_lbl: Label
 var _deck_btn: Button
@@ -141,10 +144,10 @@ func _build_hud() -> void:
 	top_hb.add_child(_back_btn)
 	UiMotion.attach_hover_lift(_back_btn)
 
-	var _title_pill := PanelContainer.new()
+	_title_pill = PanelContainer.new()
 	_title_pill.name = "RegionTitlePill"
 	_title_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_title_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	_title_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var title_spacer_l := Control.new()
 	title_spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -156,13 +159,46 @@ func _build_hud() -> void:
 	title_spacer_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_hb.add_child(title_spacer_r)
 
+	var title_vb := VBoxContainer.new()
+	title_vb.name = "RegionTitleVBox"
+	title_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_vb.add_theme_constant_override("separation", 2)
+	title_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_pill.add_child(title_vb)
+
 	_title_lbl = Label.new()
 	_title_lbl.name = "RegionTitleLabel"
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_lbl.clip_text = false
+	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	LialoTheme.apply_label(_title_lbl, 17, GOLD_HEX, true, 2)
-	_title_pill.add_child(_title_lbl)
+	title_vb.add_child(_title_lbl)
+
+	var underline_slot := Control.new()
+	underline_slot.name = "RegionTitleUnderlineSlot"
+	underline_slot.custom_minimum_size = Vector2(0, 2)
+	underline_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	underline_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_vb.add_child(underline_slot)
+
+	_title_underline_bar = ColorRect.new()
+	_title_underline_bar.name = "RegionTitleUnderlineBar"
+	_title_underline_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title_underline_bar.color = LialoTheme.SUIT_BELL
+	_title_underline_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_underline_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_title_underline_bar.scale = Vector2(0.0, 1.0)
+	underline_slot.add_child(_title_underline_bar)
+
+	_title_pill.mouse_entered.connect(_on_title_pill_mouse_entered)
+	_title_pill.mouse_exited.connect(_on_title_pill_mouse_exited)
+	_title_pill.resized.connect(func() -> void:
+		if is_instance_valid(_title_lbl):
+			_title_lbl.pivot_offset = _title_lbl.size * 0.5
+		if is_instance_valid(_title_underline_bar):
+			_title_underline_bar.pivot_offset = _title_underline_bar.size * 0.5
+	)
 
 	var right_hb := HBoxContainer.new()
 	right_hb.add_theme_constant_override("separation", 6)
@@ -515,6 +551,78 @@ func _make_top_btn(btn_name: String, label_text: String, min_w: int, accent: Col
 	return btn
 
 
+func _reset_title_hover_state() -> void:
+	_title_hovered = false
+	if is_instance_valid(_title_pill):
+		UiMotion.kill_tween(_title_pill, "title_hover")
+		if _minimal_mode:
+			LialoTheme.apply_panel(_title_pill, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.88), LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 18, 6)
+	if is_instance_valid(_title_lbl):
+		_title_lbl.pivot_offset = _title_lbl.size * 0.5
+		_title_lbl.scale = Vector2.ONE
+		_title_lbl.modulate = Color(1.0, 1.0, 1.0, 0.96)
+	if is_instance_valid(_title_underline_bar):
+		_title_underline_bar.pivot_offset = _title_underline_bar.size * 0.5
+		_title_underline_bar.scale = Vector2(0.0, 1.0)
+		_title_underline_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+
+func _on_title_pill_mouse_entered() -> void:
+	if _title_hovered or not is_instance_valid(_title_pill):
+		return
+	_title_hovered = true
+	if is_instance_valid(_title_lbl):
+		_title_lbl.pivot_offset = _title_lbl.size * 0.5
+	if is_instance_valid(_title_underline_bar):
+		_title_underline_bar.pivot_offset = _title_underline_bar.size * 0.5
+	if _minimal_mode:
+		LialoTheme.apply_panel(_title_pill, Color(LialoTheme.BG_SLATE_ELEV.r, LialoTheme.BG_SLATE_ELEV.g, LialoTheme.BG_SLATE_ELEV.b, 0.94), LialoTheme.SUIT_BELL, 1, LialoTheme.RADIUS_PANEL, 18, 6)
+	if UiMotion.is_reduced_motion():
+		UiMotion.kill_tween(_title_pill, "title_hover")
+		if is_instance_valid(_title_lbl):
+			_title_lbl.scale = Vector2.ONE
+			_title_lbl.modulate = Color(1.08, 1.04, 0.98, 1.0)
+		if is_instance_valid(_title_underline_bar):
+			_title_underline_bar.scale = Vector2.ONE
+			_title_underline_bar.modulate = Color(1.0, 1.0, 1.0, 0.88)
+		return
+	var tw := UiMotion.replace_tween(_title_pill, "title_hover").set_parallel(true)
+	if is_instance_valid(_title_lbl):
+		tw.tween_property(_title_lbl, "scale", Vector2(1.028, 1.028), UiMotion.DUR_MICRO + 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_title_lbl, "modulate", Color(1.07, 1.04, 0.98, 1.0), UiMotion.DUR_MICRO + 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(_title_underline_bar):
+		tw.tween_property(_title_underline_bar, "scale:x", 1.0, UiMotion.DUR_TAB).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_title_underline_bar, "modulate:a", 0.92, UiMotion.DUR_MICRO + 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _on_title_pill_mouse_exited() -> void:
+	if not _title_hovered or not is_instance_valid(_title_pill):
+		return
+	_title_hovered = false
+	if is_instance_valid(_title_lbl):
+		_title_lbl.pivot_offset = _title_lbl.size * 0.5
+	if is_instance_valid(_title_underline_bar):
+		_title_underline_bar.pivot_offset = _title_underline_bar.size * 0.5
+	if _minimal_mode:
+		LialoTheme.apply_panel(_title_pill, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.88), LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 18, 6)
+	if UiMotion.is_reduced_motion():
+		UiMotion.kill_tween(_title_pill, "title_hover")
+		if is_instance_valid(_title_lbl):
+			_title_lbl.scale = Vector2.ONE
+			_title_lbl.modulate = Color(1.0, 1.0, 1.0, 0.96)
+		if is_instance_valid(_title_underline_bar):
+			_title_underline_bar.scale = Vector2(0.0, 1.0)
+			_title_underline_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		return
+	var tw := UiMotion.replace_tween(_title_pill, "title_hover").set_parallel(true)
+	if is_instance_valid(_title_lbl):
+		tw.tween_property(_title_lbl, "scale", Vector2.ONE, UiMotion.DUR_MICRO + 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_title_lbl, "modulate", Color(1.0, 1.0, 1.0, 0.96), UiMotion.DUR_MICRO + 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(_title_underline_bar):
+		tw.tween_property(_title_underline_bar, "scale:x", 0.0, UiMotion.DUR_MICRO + 0.03).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(_title_underline_bar, "modulate:a", 0.0, UiMotion.DUR_MICRO + 0.02).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
 func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	_era_id = era_id.strip_edges().to_lower()
 	_prof = prof
@@ -536,21 +644,20 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 		_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
 		_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.01, 0.90))
 		_title_lbl.add_theme_constant_override("shadow_offset_y", 2)
-		# Compact floating layout: transparent full-width row + snug title pill hugging the region name
+		# Compact floating layout: transparent full-width row + snug Obsidian Slate title pill hugging the region name
 		_top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		var tp := _title_lbl.get_parent() as PanelContainer
-		if is_instance_valid(tp):
-			LialoTheme.apply_panel(tp, Color(0.075, 0.052, 0.035, 0.86), GOLD_HEX, 1, 10, 18, 6)
+		if is_instance_valid(_title_pill):
+			LialoTheme.apply_panel(_title_pill, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.88), LialoTheme.BORDER_PEWTER, 1, LialoTheme.RADIUS_PANEL, 18, 6)
 	else:
 		var t_dict: Dictionary = ERA_TITLES.get(_era_id, {"en": _era_id.to_upper(), "cs": _era_id.to_upper()})
 		var region_title := LialoI18n.tr_field(t_dict, "en", "cs", _lang)
 		var era_date := CampaignNarrativeDirector.get_era_date_label(_era_id, _lang)
 		_title_lbl.text = "%s • %s" % [region_title, era_date] if not era_date.is_empty() else region_title
 		_title_lbl.add_theme_font_override("font", LialoTheme.display_font())
-		var tp2 := _title_lbl.get_parent() as PanelContainer
-		if is_instance_valid(tp2):
-			tp2.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		if is_instance_valid(_title_pill):
+			_title_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
+	_reset_title_hover_state()
 
 	for w in [_gp_pill, _contracts_btn, _event_btn, _codex_btn, _compass_btn, _encounter_card]:
 		if is_instance_valid(w):

@@ -40,6 +40,7 @@ var _era_cleared: bool = false
 var _selected_idx: int = 0
 var _challenger_intro: PreBattleChallengerIntro = null
 var _hovered_idx: int = -1
+var _prev_tw_idx: int = -1
 var _parallax_offset: Vector2 = Vector2.ZERO
 var _pulse_time: float = 0.0
 var _drag_pending: bool = false
@@ -56,6 +57,7 @@ var _pins_layer: Control
 var _pin_buttons: Array[Button] = []
 var _pin_rings: Array[Panel] = []
 var _pin_labels: Array[Label] = []
+var _first_station_reveal_lbl: Label = null
 var _hud: CampaignHudCommon
 
 func _ready() -> void:
@@ -138,6 +140,29 @@ func _build_ui() -> void:
 	_pins_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_pins_layer)
 
+	_first_station_reveal_lbl = Label.new()
+	_first_station_reveal_lbl.name = "FirstStationRevealLabel"
+	_first_station_reveal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_first_station_reveal_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_first_station_reveal_lbl.clip_text = false
+	_first_station_reveal_lbl.visible = false
+	_first_station_reveal_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_first_station_reveal_lbl.add_theme_font_override("font", LialoTheme.campaign_title_font())
+	_first_station_reveal_lbl.add_theme_font_size_override("font_size", 15)
+	_first_station_reveal_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
+	_first_station_reveal_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.03, 0.92))
+	_first_station_reveal_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	var rev_sb := LialoTheme.make_panel_style(
+		Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.92),
+		LialoTheme.SUIT_BELL,
+		1,
+		LialoTheme.RADIUS_BUTTON,
+		12,
+		5
+	)
+	_first_station_reveal_lbl.add_theme_stylebox_override("normal", rev_sb)
+	add_child(_first_station_reveal_lbl)
+
 	_hud = CampaignHudCommon.new()
 	_hud.name = "CampaignHudCommon"
 	add_child(_hud)
@@ -182,6 +207,7 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 	_hovered_idx = -1
+	_reset_first_station_reveal()
 
 	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/terrain_antika.png"))
 	_map_tex_rect.texture = Toon.tex(tex_path)
@@ -234,6 +260,7 @@ func build_open_region_steps(era_id: String, prof: Dictionary, lang: String) -> 
 		_unlocked_max_idx = (_stages.size() - 1) if _era_cleared else clampi(int(es_map.get(era_id, 0)), 0, maxi(0, _stages.size() - 1))
 	_selected_idx = _unlocked_max_idx
 	_hovered_idx = -1
+	_reset_first_station_reveal()
 
 	var steps: Array[Dictionary] = []
 	var tex_path: String = str(MAP_TEXTURES.get(era_id, "res://assets/maps/terrain_antika.png"))
@@ -283,6 +310,7 @@ func build_open_region_steps(era_id: String, prof: Dictionary, lang: String) -> 
 	return steps
 
 func close_region() -> void:
+	_reset_first_station_reveal()
 	if is_instance_valid(_hud) and is_instance_valid(_hud._contracts_drawer):
 		_hud._contracts_drawer.visible = false
 	if is_instance_valid(_env_diorama):
@@ -536,13 +564,17 @@ func _rebuild_pins() -> void:
 		btn.mouse_entered.connect(func() -> void:
 			if _dragging:
 				return
+			if _hovered_idx == idx:
+				return
 			_hovered_idx = idx
 			select_stage(idx, false)
+			_sync_first_station_reveal_hover()
 		)
 		btn.mouse_exited.connect(func() -> void:
 			if _hovered_idx == idx:
 				_hovered_idx = -1
 				_refresh_pin_states()
+				_sync_first_station_reveal_hover()
 		)
 		_pins_layer.add_child(btn)
 		_pin_buttons.append(btn)
@@ -671,6 +703,8 @@ func _layout_pins() -> void:
 			_pin_labels[i].visible = on_screen and show_lbl
 			if not on_screen:
 				_pin_rings[i].visible = false
+				if i == 0 and is_instance_valid(_first_station_reveal_lbl) and _first_station_reveal_lbl.visible:
+					_reset_first_station_reveal()
 				continue
 			var pin_btn := _pin_buttons[i]
 			pin_btn.custom_minimum_size = btn_sz
@@ -687,6 +721,14 @@ func _layout_pins() -> void:
 			_pin_labels[i].custom_minimum_size = Vector2(lw, 28.0)
 			_pin_labels[i].size = Vector2(lw, 28.0)
 			_pin_labels[i].position = Vector2(lx, ly)
+			if i == 0 and is_instance_valid(_first_station_reveal_lbl):
+				if _era_id == "pravek_ua":
+					var rev_sz := _first_station_reveal_lbl.size
+					var rx := clampf(pos.x - rev_sz.x * 0.5, 16.0, maxf(16.0, sz.x - rev_sz.x - 16.0))
+					var ry := maxf(72.0, pos.y - clampf(38.0 * zoom_scale, 28.0, 56.0) - rev_sz.y - 8.0)
+					_first_station_reveal_lbl.position = Vector2(rx, ry)
+				elif _first_station_reveal_lbl.visible:
+					_reset_first_station_reveal()
 
 	var route_polylines: Array = []
 	if use_3d_proj and _env_diorama.has_method("get_route_screen_polylines"):
@@ -696,6 +738,83 @@ func _layout_pins() -> void:
 
 	if is_instance_valid(_trail_canvas):
 		_trail_canvas.configure(pts, _stages, _prof, _era_id, _unlocked_max_idx, _era_cleared, Vector2.ZERO, route_polylines, vis_flags, _lang)
+
+func _get_first_station_reveal_text() -> String:
+	if _stages.is_empty():
+		return ""
+	var st0: Dictionary = _stages[0]
+	var c_name := LialoI18n.tr_field(st0, "city_name", "city_name_cs", _lang)
+	if c_name.is_empty():
+		c_name = LialoI18n.tr_text("Mammoth Steppe", "Mamutí step", _lang)
+	return c_name
+
+
+func _lock_first_station_reveal_size(full_text: String) -> void:
+	if not is_instance_valid(_first_station_reveal_lbl):
+		return
+	var fnt := _first_station_reveal_lbl.get_theme_font("font")
+	var fsize := _first_station_reveal_lbl.get_theme_font_size("font_size")
+	var text_w := fnt.get_string_size(full_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x if fnt != null else float(full_text.length() * 9)
+	var locked_w := maxf(180.0, ceilf(text_w + 28.0))
+	var locked_h := 34.0
+	_first_station_reveal_lbl.custom_minimum_size = Vector2(locked_w, locked_h)
+	_first_station_reveal_lbl.size = Vector2(locked_w, locked_h)
+
+
+func _reset_first_station_reveal() -> void:
+	_prev_tw_idx = -1
+	if not is_instance_valid(_first_station_reveal_lbl):
+		return
+	UiMotion.kill_tween(_first_station_reveal_lbl, "reveal")
+	_first_station_reveal_lbl.visible = false
+	_first_station_reveal_lbl.visible_characters = -1
+	_first_station_reveal_lbl.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+
+func _sync_first_station_reveal_hover() -> void:
+	if not is_instance_valid(_first_station_reveal_lbl):
+		return
+	var target_tw_idx := 0 if (_era_id == "pravek_ua" and _hovered_idx == 0 and not _stages.is_empty()) else -1
+	if target_tw_idx == _prev_tw_idx:
+		return
+	_prev_tw_idx = target_tw_idx
+	UiMotion.kill_tween(_first_station_reveal_lbl, "reveal")
+	if target_tw_idx == 0:
+		var full_txt := _get_first_station_reveal_text()
+		if full_txt.is_empty():
+			_first_station_reveal_lbl.visible = false
+			return
+		_first_station_reveal_lbl.text = full_txt
+		_lock_first_station_reveal_size(full_txt)
+		_layout_pins()
+		_first_station_reveal_lbl.visible = true
+		if UiMotion.is_reduced_motion():
+			_first_station_reveal_lbl.visible_characters = -1
+			_first_station_reveal_lbl.modulate = Color.WHITE
+			return
+		var total_chars := full_txt.length()
+		var dur := maxf(0.18, float(total_chars) * 0.030)
+		_first_station_reveal_lbl.visible_characters = 0
+		_first_station_reveal_lbl.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		var tw := UiMotion.replace_tween(_first_station_reveal_lbl, "reveal").set_parallel(true)
+		tw.tween_property(_first_station_reveal_lbl, "modulate:a", 1.0, UiMotion.DUR_MICRO)
+		tw.tween_property(_first_station_reveal_lbl, "visible_characters", total_chars, dur).set_trans(Tween.TRANS_LINEAR)
+	else:
+		if not _first_station_reveal_lbl.visible:
+			return
+		if UiMotion.is_reduced_motion():
+			_first_station_reveal_lbl.visible = false
+			_first_station_reveal_lbl.visible_characters = -1
+			_first_station_reveal_lbl.modulate = Color(1.0, 1.0, 1.0, 0.0)
+			return
+		var tw_out := UiMotion.replace_tween(_first_station_reveal_lbl, "reveal")
+		tw_out.tween_property(_first_station_reveal_lbl, "modulate:a", 0.0, UiMotion.DUR_MICRO + 0.03).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw_out.tween_callback(func() -> void:
+			if is_instance_valid(_first_station_reveal_lbl) and _prev_tw_idx == -1:
+				_first_station_reveal_lbl.visible = false
+				_first_station_reveal_lbl.visible_characters = -1
+		)
+
 
 func _update_info_card() -> void:
 	if _selected_idx < 0 or _selected_idx >= _stages.size():

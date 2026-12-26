@@ -26,22 +26,22 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [ ] `P8-04` — **Flagship Dedicated Phase:** Power-Card presentation system overhaul architecture (scalable per-card cinematic pipeline, camera ownership, cancel-safe state machine)
 
 ### P1 — Major Gameplay Presentation
-- [ ] `P8-05` — Cinematic campaign-entry transition before the opening comic appears
+- [x] `P8-05` — Cinematic campaign-entry transition before the opening comic appears
 - [x] `P8-06` — Replace falling snow in final opening comic frame (`p8`) with convincing monochrome breeze/wind animation *(`de042a5`; 24 seamless wind frames, `max_chroma=0`, `ratio=0.96`, Reduced Motion locks frame `0`; GPU & exported Demo `ca161e8` verified; pending human playtest)*
 - [ ] `P8-07` — **Flagship Feature** *(deps: `P8-04`)*: Bespoke per-card Power-Card cinematics (dynamic camera & zooms, opponent facial reactions, character animations, arena-wide effects such as stealing/receiving/freezing environment, smooth camera return, safe cancellation)
-- [ ] `P8-08` — Clearly distinct visual identities & silhouettes for Mage, Thief, and Knight card classes (3D table & `DeckBuilderPanel`)
+- [x] `P8-08` — Clearly distinct visual identities & silhouettes for Mage, Thief, and Knight card classes (3D table & `DeckBuilderPanel`)
 - [ ] `P8-09` — Articulated independent head/neck, arm & shoulder movement for opponents (replace repetitive whole-body vertical leaning on `prv_*.glb` / `rim_*.glb`)
 
 ### P2 — Prehistoric Map, Duel Arena & UI Improvements
 - [x] `P8-10` — Reduce Prehistoric Ukraine camera max zoom-in allowance roughly in half or less (`campaign_camera_config.gd`) *(superseded/completed by `P8-24` `[x]` pending human playtest)*
-- [ ] `P8-11` — Boost Prehistoric Ukraine terrain-surface detail visibility ~3× at normal camera distance while keeping shader improvements *(extends/supersedes `P5-14` visibility)*
-- [ ] `P8-12` — Remove out-of-place building identified during Prehistoric Ukraine playtest
+- [x] `P8-11` — Boost Prehistoric Ukraine terrain-surface detail visibility ~3× at normal camera distance while keeping shader improvements *(extends/supersedes `P5-14` visibility)*
+- [x] `P8-12` — Remove out-of-place building identified during Prehistoric Ukraine playtest
 - [x] `P8-13` — Make Prehistoric Ukraine river enter & exit naturally via waterfall or off-screen continuation *(`0e5c076`, `9e3804d`; highland stream + curved waterfall + plunge foam + SE canyon exit `z_max=58.89m`, `no_batch` fix, bridge flush `0.030m/0.025m`, `floating_count=0`; `19/19` + GPU & exported Demo `ca161e8` verified; pending human playtest)*
-- [ ] `P8-14` — Visually differentiate Prehistoric stops 2 & 3 (`PRV_02_RIVER_CROSSING`, `PRV_03_IVORY_TRIAL`) textures & props from stop 1 (`PRV_01_STEPPE_THRESHOLD`)
-- [ ] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03` — pad levitation `diff=0.000` & deep skirt fixed in `4193109`, GPU low-angle inspected; kept open pending separate human confirmation)*
+- [x] `P8-14` — Visually differentiate Prehistoric stops 2 & 3 (`PRV_02_RIVER_CROSSING`, `PRV_03_IVORY_TRIAL`) textures & props from stop 1 (`PRV_01_STEPPE_THRESHOLD`)
+- [x] `P8-15` — Fix levitating fourth Prehistoric location (`PRV_04_FOREST_EDGE`) grounding & terrain skirt *(deps: `P8-03` — pad levitation `diff=0.000` & deep skirt fixed in `4193109`, GPU low-angle inspected; kept open pending separate human confirmation)*
 - [x] `P8-16` — Redesign Prehistoric duel arena battle table as primitive rough logs & tree trunks (preserving card layout, campfire & odor FX) *(superseded/completed by `P8-27` `[x]` pending human playtest)*
-- [ ] `P8-17` — Improve Prehistoric duel arena right-side parchment table/furnishing & tent entrance gates (preserving campfire & odor FX)
-- [ ] `P8-18` — Polished hover animation for `"Prehistory of Ukraine"` title consistent with Obsidian Slate UI *(deduplicated with `P5-12`)*
+- [x] `P8-17` — Improve Prehistoric duel arena right-side parchment table/furnishing & tent entrance gates (preserving campfire & odor FX)
+- [x] `P8-18` — Polished hover animation for `"Prehistory of Ukraine"` title consistent with Obsidian Slate UI *(deduplicated with `P5-12`)*
 
 ### P3 — World-Map Expansion *(Destination Specs Only — Full Campaign Content Deferred)*
 - [ ] `P8-19` — Add visible geographical destination: **Siberia, Russia** (`lat ≈ 62° N, lon ≈ 105° E`, non-playable pin)

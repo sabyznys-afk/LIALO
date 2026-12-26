@@ -2757,7 +2757,7 @@ func start_campaign_entry_flow() -> void:
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo != null:
 		fo.release_focus()
-	cp.play_scene(scene_id, str(game_options.get("language", "en")), true, false, false)
+	cp.play_scene_with_entry_bridge(scene_id, str(game_options.get("language", "en")), true, false, false)
 
 
 func _play_story_comic_once(scene_id: String, on_done: Callable = Callable(), force_replay: bool = false) -> void:

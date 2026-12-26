@@ -225,7 +225,7 @@ func _build_foundation_plinth() -> void:
 	var pm := CylinderMesh.new()
 	pm.top_radius = 1.02 if _is_boss else 0.82
 	pm.bottom_radius = 1.24 if _is_boss else 1.02
-	pm.height = 0.64 if era_id == "pravek_ua" else 0.14
+	pm.height = 0.88 if era_id == "pravek_ua" else 0.14
 	pm.radial_segments = 16
 	plinth.mesh = pm
 	var pmat := StandardMaterial3D.new()
@@ -243,7 +243,7 @@ func _build_foundation_plinth() -> void:
 		_:
 			pmat.albedo_color = Color(0.36, 0.32, 0.27)
 	plinth.material_override = pmat
-	plinth.position = Vector3(0.0, -0.24 if era_id == "pravek_ua" else 0.01, 0.0)
+	plinth.position = Vector3(0.0, -0.38 if era_id == "pravek_ua" else 0.01, 0.0)
 	_vignette_static.add_child(plinth)
 
 
@@ -416,6 +416,11 @@ func _build_era_vignette(enc_data: Dictionary) -> float:
 func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
 	var reg := preload("res://scripts/world/campaign_asset_registry.gd")
 	var yaw := _det_yaw(0.45)
+	var stop_id := encounter_id.to_upper()
+	var is_river_stop := (stop_id == "PRV_02_RIVER_CROSSING" or _city_id == "desna_bridge")
+	var is_ivory_stop := (stop_id == "PRV_03_IVORY_TRIAL" or _city_id == "ivory_clearing" or enc_type == "TACTICAL_TRIAL")
+	var is_forest_stop := (stop_id == "PRV_04_FOREST_EDGE" or _city_id == "birch_ridge")
+
 	var main_p := "res://assets/campaigns/pravek_ua/environment/buildings/krea_pravek_mammoth_hut.glb"
 	if not FileAccess.file_exists(main_p):
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_mezin_mammoth_hut.glb"
@@ -424,15 +429,33 @@ func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
 	if _is_boss:
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb"
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
-	elif enc_type == "TACTICAL_TRIAL":
+	elif is_ivory_stop:
 		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hearth_circle_shrine.glb"
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_hide_long_tent.glb"
-	elif _city_id == "PRV_02_RIVER_CROSSING":
-		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_pelts_workshop_awning.glb"
-	elif _city_id == "PRV_04_FOREST_EDGE":
+		rack_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_bone_totem_shelter.glb"
+	elif is_river_stop:
+		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_pelts_workshop_awning.glb"
+		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_smokehouse_pit.glb"
+		rack_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb"
+	elif is_forest_stop:
+		main_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_mezin_mammoth_hut.glb"
 		side_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_watch_mound_cairn.glb"
+		rack_p = "res://assets/campaigns/pravek_ua/environment/buildings/prv_drying_rack_frame.glb"
 
 	var ground_records: Array[Dictionary] = []
+	var sample_min_h := func(local_xz: Vector2, hx: float, hz: float) -> float:
+		var wx := base_position.x + local_xz.x
+		var wz := base_position.z + local_xz.y
+		var min_gw := base_position.y
+		if _sample_h_cb.is_valid():
+			min_gw = float(_sample_h_cb.call(wx, wz))
+			for sx in [-1.0, 0.0, 1.0]:
+				for sz in [-1.0, 0.0, 1.0]:
+					if sx == 0.0 and sz == 0.0:
+						continue
+					min_gw = minf(min_gw, float(_sample_h_cb.call(wx + float(sx) * hx, wz + float(sz) * hz)))
+		return min_gw
+
 	var place_grounded := func(glb_path: String, local_xz: Vector2, rot_y: float, sc: float, sink: float) -> void:
 		var n: Node3D = reg.load_glb_root(glb_path)
 		if n == null:
@@ -440,37 +463,263 @@ func _build_pravek_vignette(_city_id: String, enc_type: String) -> float:
 		var aabb: AABB = reg.get_glb_local_aabb(glb_path)
 		var wx := base_position.x + local_xz.x
 		var wz := base_position.z + local_xz.y
-		var min_ground_w := base_position.y
-		if _sample_h_cb.is_valid():
-			min_ground_w = float(_sample_h_cb.call(wx, wz))
-			var hx := maxf(0.15, aabb.size.x * 0.5 * sc)
-			var hz := maxf(0.15, aabb.size.z * 0.5 * sc)
-			for sx in [-1.0, 1.0]:
-				for sz in [-1.0, 1.0]:
-					min_ground_w = minf(min_ground_w, float(_sample_h_cb.call(wx + float(sx) * hx, wz + float(sz) * hz)))
+		var hx := maxf(0.18, aabb.size.x * 0.52 * sc)
+		var hz := maxf(0.18, aabb.size.z * 0.52 * sc)
+		var min_ground_w: float = float(sample_min_h.call(local_xz, hx, hz))
 		var local_y := (min_ground_w - base_position.y) - aabb.position.y * sc - sink
 		n.position = Vector3(local_xz.x, local_y, local_xz.y)
 		n.rotation.y = rot_y
 		n.scale = Vector3.ONE * sc
 		_vignette_static.add_child(n)
+		var w_min_y := base_position.y + local_y + aabb.position.y * sc
 		ground_records.append({
 			"glb": glb_path.get_file(),
 			"world_pos": Vector3(wx, base_position.y + local_y, wz),
-			"world_min_y": base_position.y + local_y + aabb.position.y * sc,
+			"world_min_y": w_min_y,
 			"expected_min_ground_y": min_ground_w,
+			"ground_gap": w_min_y - min_ground_w,
 		})
 
-	var main_sc := 1.28 if _is_boss else (1.55 if ("krea_" in main_p) else (1.18 if enc_type == "TACTICAL_TRIAL" else 1.12))
-	var side_xz := Vector2(2.28 if enc_type == "TACTICAL_TRIAL" else 1.28, -0.92 if enc_type == "TACTICAL_TRIAL" else -0.58)
-	var side_sc := 0.76 if enc_type == "TACTICAL_TRIAL" else 0.82
-	var rack_xz := Vector2(-2.15 if enc_type == "TACTICAL_TRIAL" else -1.16, 0.70 if enc_type == "TACTICAL_TRIAL" else 0.48)
-	var rack_sc := 0.74 if enc_type == "TACTICAL_TRIAL" else 0.80
+	var main_sc := 1.28 if _is_boss else (1.55 if ("krea_" in main_p) else (1.18 if is_ivory_stop else (1.14 if is_river_stop else 1.12)))
+	var side_xz := Vector2(2.28, -0.92) if is_ivory_stop else (Vector2(1.42, -0.68) if is_river_stop else Vector2(1.28, -0.58))
+	var side_sc := 0.76 if is_ivory_stop else (0.86 if is_forest_stop else 0.82)
+	var rack_xz := Vector2(-2.15, 0.70) if is_ivory_stop else (Vector2(-1.32, 0.56) if is_river_stop else Vector2(-1.16, 0.48))
+	var rack_sc := 0.74 if is_ivory_stop else 0.80
+	var base_sink := 0.08 if is_forest_stop else 0.06
 
-	place_grounded.call(main_p, Vector2.ZERO, yaw, main_sc, 0.04)
-	place_grounded.call(side_p, side_xz, yaw + 0.85, side_sc, 0.05)
-	place_grounded.call(rack_p, rack_xz, yaw - 0.55, rack_sc, 0.05)
+	place_grounded.call(main_p, Vector2.ZERO, yaw, main_sc, base_sink)
+	place_grounded.call(side_p, side_xz, yaw + 0.85, side_sc, base_sink)
+	place_grounded.call(rack_p, rack_xz, yaw - 0.55, rack_sc, base_sink)
+
+	# P8-14: Stop-specific grounded Paleolithic prop fingerprints for distinct silhouettes
+	if is_river_stop:
+		_add_pravek_river_crossing_props(yaw, sample_min_h)
+		set_meta("prv_stop_variant", "PRV_02_RIVER_CROSSING")
+	elif is_ivory_stop:
+		_add_pravek_ivory_trial_props(yaw, sample_min_h)
+		set_meta("prv_stop_variant", "PRV_03_IVORY_TRIAL")
+	elif is_forest_stop:
+		set_meta("prv_stop_variant", "PRV_04_FOREST_EDGE")
+	else:
+		set_meta("prv_stop_variant", stop_id if stop_id != "" else "PRV_01_STEPPE_THRESHOLD")
+
 	set_meta("grounding_subprops", ground_records)
 	return 1.85
+
+
+func _add_pravek_river_crossing_props(yaw: float, sample_min_h: Callable) -> void:
+	## PRV_02_RIVER_CROSSING: wet darkened timber ford stakes, mossy river stones,
+	## reed stakes, and a river toll/fishing gear rack.
+	var wet_timber := Toon.pbr(Color(0.20, 0.14, 0.09), "", 0.62, 0.0)
+	var moss_stone := Toon.pbr(Color(0.26, 0.30, 0.23), "", 0.84, 0.0)
+	var reed_mat := Toon.pbr(Color(0.42, 0.38, 0.22), "", 0.92, 0.0)
+	var net_mat := Toon.pbr(Color(0.46, 0.37, 0.26), "", 0.95, 0.0)
+	var grp := Node3D.new()
+	grp.name = "Prv02RiverCrossingProps"
+	grp.rotation.y = yaw
+	_vignette_static.add_child(grp)
+
+	# 4 darkened wet timber ford-marker stakes & horizontal toll crossbar
+	var stake_pts: Array[Vector2] = [Vector2(-1.05, 0.92), Vector2(-0.55, 1.06), Vector2(0.86, 0.82), Vector2(1.36, 0.56)]
+	for i in range(stake_pts.size()):
+		var p2: Vector2 = stake_pts[i]
+		var gy: float = float(sample_min_h.call(p2, 0.10, 0.10)) - base_position.y
+		var st := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.036
+		cm.bottom_radius = 0.056
+		cm.height = 0.92 if i < 2 else 0.78
+		cm.radial_segments = 7
+		st.mesh = cm
+		st.material_override = wet_timber
+		st.position = Vector3(p2.x, gy + cm.height * 0.5 - 0.12, p2.y)
+		st.rotation_degrees.z = -5.0 if i % 2 == 0 else 4.0
+		grp.add_child(st)
+	# Toll crossbar + hanging hemp fishing net strip between west stakes
+	var bar_mid: Vector2 = (stake_pts[0] + stake_pts[1]) * 0.5
+	var bar_gy: float = float(sample_min_h.call(bar_mid, 0.18, 0.12)) - base_position.y
+	var bar := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.030
+	bm.bottom_radius = 0.032
+	bm.height = 0.66
+	bm.radial_segments = 7
+	bar.mesh = bm
+	bar.material_override = wet_timber
+	bar.position = Vector3(bar_mid.x, bar_gy + 0.66, bar_mid.y)
+	bar.rotation_degrees = Vector3(0.0, -16.0, 90.0)
+	grp.add_child(bar)
+	var net := MeshInstance3D.new()
+	var nm := BoxMesh.new()
+	nm.size = Vector3(0.42, 0.34, 0.025)
+	net.mesh = nm
+	net.material_override = net_mat
+	net.position = Vector3(bar_mid.x, bar_gy + 0.48, bar_mid.y + 0.02)
+	net.rotation_degrees.y = -16.0
+	grp.add_child(net)
+
+	# Mossy wet river boulders hugging ford perimeter
+	var stone_specs := [
+		{"p": Vector2(-1.42, 0.18), "r": 0.22, "h": 0.22},
+		{"p": Vector2(1.08, 0.96), "r": 0.20, "h": 0.18},
+		{"p": Vector2(0.54, 1.12), "r": 0.16, "h": 0.15},
+		{"p": Vector2(-0.88, -0.96), "r": 0.24, "h": 0.20},
+	]
+	for ss in stone_specs:
+		var sp2: Vector2 = ss["p"] as Vector2
+		var sgy: float = float(sample_min_h.call(sp2, float(ss["r"]), float(ss["r"]))) - base_position.y
+		var sm := CylinderMesh.new()
+		sm.top_radius = float(ss["r"]) * 0.72
+		sm.bottom_radius = float(ss["r"]) * 1.18
+		sm.height = float(ss["h"]) + 0.14
+		sm.radial_segments = 8
+		var sn := MeshInstance3D.new()
+		sn.mesh = sm
+		sn.material_override = moss_stone
+		sn.position = Vector3(sp2.x, sgy + sm.height * 0.5 - 0.14, sp2.y)
+		grp.add_child(sn)
+
+	# River reed bundle stakes flanking east bank edge
+	for ri in range(4):
+		var rp2 := Vector2(1.18 + float(ri) * 0.12, 0.30 + float(ri % 2) * 0.14)
+		var rgy: float = float(sample_min_h.call(rp2, 0.08, 0.08)) - base_position.y
+		var rm := CylinderMesh.new()
+		rm.top_radius = 0.014
+		rm.bottom_radius = 0.022
+		rm.height = 0.72 + float(ri % 3) * 0.14
+		rm.radial_segments = 5
+		var rn := MeshInstance3D.new()
+		rn.mesh = rm
+		rn.material_override = reed_mat
+		rn.position = Vector3(rp2.x, rgy + rm.height * 0.5 - 0.08, rp2.y)
+		rn.rotation_degrees.z = float(ri - 1) * 5.0
+		grp.add_child(rn)
+
+
+func _add_pravek_ivory_trial_props(yaw: float, sample_min_h: Callable) -> void:
+	## PRV_03_IVORY_TRIAL: pale carved mammoth-tusk arch, cracked tusk relic plinth
+	## with warm amber fissure glow (zero extra lights), ash-circle ring & bone totems.
+	var ivory_mat := Toon.pbr(Color(0.86, 0.80, 0.67), "", 0.76, 0.0)
+	var basalt_mat := Toon.pbr(Color(0.22, 0.21, 0.20), "", 0.90, 0.0)
+	var ash_mat := Toon.pbr(Color(0.26, 0.24, 0.22), "", 0.98, 0.0)
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = Color(0.98, 0.72, 0.30)
+	glow_mat.emission_enabled = true
+	glow_mat.emission = Color(0.96, 0.58, 0.18)
+	glow_mat.emission_energy_multiplier = 1.65
+	var grp := Node3D.new()
+	grp.name = "Prv03IvoryTrialProps"
+	grp.rotation.y = yaw
+	_vignette_static.add_child(grp)
+
+	# Ash-circle ritual ring hugging terrain surface
+	var center_gy: float = float(sample_min_h.call(Vector2.ZERO, 0.85, 0.85)) - base_position.y
+	var ash := MeshInstance3D.new()
+	var am := TorusMesh.new()
+	am.inner_radius = 1.18
+	am.outer_radius = 1.46
+	am.rings = 24
+	am.ring_segments = 6
+	ash.mesh = am
+	ash.material_override = ash_mat
+	ash.scale = Vector3(1.0, 0.22, 1.0)
+	ash.position = Vector3(0.0, center_gy + 0.02, 0.0)
+	grp.add_child(ash)
+
+	# Pale carved mammoth-tusk arch framing the front clearing
+	for sgn in [-1.0, 1.0]:
+		var s := float(sgn)
+		var base_p2 := Vector2(s * 0.92, 0.96)
+		var b_gy: float = float(sample_min_h.call(base_p2, 0.14, 0.14)) - base_position.y
+		var lower := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.068
+		lm.bottom_radius = 0.105
+		lm.height = 1.12
+		lm.radial_segments = 10
+		lower.mesh = lm
+		lower.material_override = ivory_mat
+		lower.position = Vector3(base_p2.x, b_gy + 0.46, base_p2.y)
+		lower.rotation_degrees.z = s * 14.0
+		grp.add_child(lower)
+
+		var upper := MeshInstance3D.new()
+		var um := CylinderMesh.new()
+		um.top_radius = 0.026
+		um.bottom_radius = 0.066
+		um.height = 0.98
+		um.radial_segments = 10
+		upper.mesh = um
+		upper.material_override = ivory_mat
+		upper.position = Vector3(s * 0.44, b_gy + 1.18, base_p2.y)
+		upper.rotation_degrees.z = s * 56.0
+		grp.add_child(upper)
+
+	# Cracked tusk relic plinth on dark basalt slab with warm amber core seam
+	var pl_p2 := Vector2(0.0, 1.12)
+	var pl_gy: float = float(sample_min_h.call(pl_p2, 0.24, 0.20)) - base_position.y
+	var plinth := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.28
+	pm.bottom_radius = 0.36
+	pm.height = 0.42
+	pm.radial_segments = 8
+	plinth.mesh = pm
+	plinth.material_override = basalt_mat
+	plinth.position = Vector3(pl_p2.x, pl_gy + 0.08, pl_p2.y)
+	grp.add_child(plinth)
+
+	for half_s in [-1.0, 1.0]:
+		var hs := float(half_s)
+		var shard := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.022
+		sm.bottom_radius = 0.056
+		sm.height = 0.34
+		sm.radial_segments = 8
+		shard.mesh = sm
+		shard.material_override = ivory_mat
+		shard.position = Vector3(pl_p2.x + hs * 0.14, pl_gy + 0.34, pl_p2.y)
+		shard.rotation_degrees = Vector3(12.0, 0.0, hs * -66.0)
+		grp.add_child(shard)
+
+	var spark := MeshInstance3D.new()
+	var spm := SphereMesh.new()
+	spm.radius = 0.048
+	spm.height = 0.09
+	spm.radial_segments = 8
+	spm.rings = 4
+	spark.mesh = spm
+	spark.material_override = glow_mat
+	spark.position = Vector3(pl_p2.x, pl_gy + 0.33, pl_p2.y)
+	grp.add_child(spark)
+
+	# 4 perimeter carved bone totems around the ash-circle ring
+	for ti in range(4):
+		var a := float(ti) * (TAU / 4.0) + 0.65
+		var tp2 := Vector2(cos(a) * 1.48, sin(a) * 1.38)
+		var t_gy: float = float(sample_min_h.call(tp2, 0.10, 0.10)) - base_position.y
+		var post := MeshInstance3D.new()
+		var ptm := CylinderMesh.new()
+		ptm.top_radius = 0.028
+		ptm.bottom_radius = 0.044
+		ptm.height = 0.72
+		ptm.radial_segments = 7
+		post.mesh = ptm
+		post.material_override = ivory_mat
+		post.position = Vector3(tp2.x, t_gy + 0.28, tp2.y)
+		grp.add_child(post)
+		var cross := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.018
+		cm.bottom_radius = 0.022
+		cm.height = 0.32
+		cm.radial_segments = 6
+		cross.mesh = cm
+		cross.material_override = ivory_mat
+		cross.position = Vector3(tp2.x, t_gy + 0.50, tp2.y)
+		cross.rotation_degrees = Vector3(0.0, rad_to_deg(-a), 90.0)
+		grp.add_child(cross)
 
 
 func _build_antika_vignette(city_id: String, enc_type: String, env_preset: String) -> float:

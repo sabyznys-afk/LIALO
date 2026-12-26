@@ -102,8 +102,19 @@ var _skip_hold_layer: Control
 var _skip_hold_bar: ProgressBar
 var _skip_hold_sec: float = 0.0
 const SKIP_HOLD_DURATION: float = 4.0
+const ENTRY_BRIDGE_DURATION: float = 1.4
+const ENTRY_BRIDGE_DURATION_REDUCED: float = 0.25
+const ENTRY_BRIDGE_FADE_OUT: float = 0.35
+const ENTRY_EMBLEM_PATH := "res://assets/lobby/title_lialo.png"
 var _is_fullscreen_cinema: bool = false
 var _playing_custom_bgm: bool = false
+var _entry_bridge_active: bool = false
+var _entry_bridge_committed: bool = false
+var _bridge_bgm_started: bool = false
+var _skip_next_page_fade: bool = false
+var _entry_bridge_layer: Control
+var _entry_bridge_tween: Tween
+var _entry_bridge_args: Dictionary = {}
 var _act_pill: Label
 var _title_lbl: Label
 var _progress_lbl: Label
@@ -811,19 +822,23 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_playing_custom_bgm = false
 	var cue_name := str(data.get("music_cue", ""))
 	if not _is_headless and cue_name != "" and _is_fullscreen_cinema:
-		var ga := get_node_or_null("/root/GameAudio")
-		if ga != null and ga.has_method("get_stream") and ga.has_method("play_bgm_stream"):
-			var cue_path := cue_name if cue_name.begins_with("res://") else ("res://assets/audio/%s" % cue_name)
-			var bgm_stream: AudioStream = ga.call("get_stream", cue_path, true)
-			if bgm_stream != null:
-				ga.call("play_bgm_stream", bgm_stream, -5.0, 0.9, 1.0, true)
-				_playing_custom_bgm = true
-			else:
-				if was_playing_custom_bgm and ga.has_method("stop_bgm"):
-					ga.call("stop_bgm")
-				push_error("LIALO Comic Audio Error: failed to load music cue '%s' (resolved '%s')" % [cue_name, cue_path])
+		if _bridge_bgm_started:
+			_bridge_bgm_started = false
+			_playing_custom_bgm = true
 		else:
-			push_error("LIALO Comic Audio Error: GameAudio autoload unavailable for cue '%s'" % cue_name)
+			var ga := get_node_or_null("/root/GameAudio")
+			if ga != null and ga.has_method("get_stream") and ga.has_method("play_bgm_stream"):
+				var cue_path := cue_name if cue_name.begins_with("res://") else ("res://assets/audio/%s" % cue_name)
+				var bgm_stream: AudioStream = ga.call("get_stream", cue_path, true)
+				if bgm_stream != null:
+					ga.call("play_bgm_stream", bgm_stream, -5.0, 0.9, 1.0, true)
+					_playing_custom_bgm = true
+				else:
+					if was_playing_custom_bgm and ga.has_method("stop_bgm"):
+						ga.call("stop_bgm")
+					push_error("LIALO Comic Audio Error: failed to load music cue '%s' (resolved '%s')" % [cue_name, cue_path])
+			else:
+				push_error("LIALO Comic Audio Error: GameAudio autoload unavailable for cue '%s'" % cue_name)
 	elif was_playing_custom_bgm:
 		var ga_stop := get_node_or_null("/root/GameAudio")
 		if ga_stop != null and ga_stop.has_method("fade_out_bgm"):
@@ -882,12 +897,206 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 	_layout_panels()
 	_reveal_next_panel()
 	if is_instance_valid(_page_pan) and not _is_headless:
-		if UiMotion.is_reduced_motion():
+		if UiMotion.is_reduced_motion() or _skip_next_page_fade:
+			_skip_next_page_fade = false
 			_page_pan.modulate.a = 1.0
 		else:
 			_page_pan.modulate.a = 0.0
 			var page_tw := UiMotion.replace_tween(_page_pan, "page_fade")
 			page_tw.tween_property(_page_pan, "modulate:a", 1.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		_skip_next_page_fade = false
+
+
+## Plays a short, skippable Obsidian Slate cinematic entry bridge (~1.4s; ~0.25s with Reduced Motion)
+## before cross-dissolving cleanly into Panel 1. Existing play_scene() callers remain untouched.
+func play_scene_with_entry_bridge(scene_id: String, lang: String = "en", auto_advance: bool = true, embedded: bool = false, dev_controls: bool = false) -> void:
+	var data: Dictionary = StoryData.get_comic_scene(scene_id)
+	if data.is_empty() or embedded or _is_headless:
+		play_scene(scene_id, lang, auto_advance, embedded, dev_controls)
+		return
+	_cleanup_entry_bridge()
+	_scene_id = scene_id
+	_scene = data
+	_entry_bridge_active = true
+	_entry_bridge_committed = false
+	_entry_bridge_args = {
+		"scene_id": scene_id,
+		"lang": lang,
+		"auto_advance": auto_advance,
+		"embedded": embedded,
+		"dev_controls": dev_controls,
+	}
+	visible = true
+	# Mute/pause lobby BGM immediately so the comic cue swells in with zero overlap
+	comic_music_mute_requested.emit(true)
+
+	var reduced := UiMotion.is_reduced_motion()
+	var cue_name := str(data.get("music_cue", ""))
+	if cue_name != "" and str(data.get("template", "")) == "CINEMATIC_16_9" and is_finished_demo_comic(scene_id):
+		var ga := get_node_or_null("/root/GameAudio")
+		if ga != null and ga.has_method("get_stream") and ga.has_method("play_bgm_stream"):
+			var cue_path := cue_name if cue_name.begins_with("res://") else ("res://assets/audio/%s" % cue_name)
+			var bgm_stream: AudioStream = ga.call("get_stream", cue_path, true)
+			if bgm_stream != null:
+				var fade_in_sec := ENTRY_BRIDGE_DURATION_REDUCED if reduced else (ENTRY_BRIDGE_DURATION - 0.05)
+				ga.call("play_bgm_stream", bgm_stream, -5.0, fade_in_sec, 1.0, true)
+				_bridge_bgm_started = true
+
+	var layer := Control.new()
+	layer.name = "CampaignEntryBridge"
+	layer.z_index = 90
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_skip_entry_bridge()
+			accept_event()
+	)
+	add_child(layer)
+	_entry_bridge_layer = layer
+
+	var veil := ColorRect.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.color = Color(LialoTheme.BG_VOID.r, LialoTheme.BG_VOID.g, LialoTheme.BG_VOID.b, 1.0)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(veil)
+
+	var center_box := CenterContainer.new()
+	center_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center_box)
+
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 14)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_box.add_child(stack)
+
+	var emblem := TextureRect.new()
+	emblem.name = "EntryBridgeEmblem"
+	emblem.texture = _load_comic_tex(ENTRY_EMBLEM_PATH)
+	emblem.custom_minimum_size = Vector2(360, 128)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.pivot_offset = Vector2(180.0, 64.0)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem.modulate = Color(1.0, 1.0, 1.0, 1.0 if reduced else 0.0)
+	emblem.scale = Vector2.ONE if reduced else Vector2(0.94, 0.94)
+	stack.add_child(emblem)
+
+	var rule_row := HBoxContainer.new()
+	rule_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	rule_row.add_theme_constant_override("separation", 10)
+	rule_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.modulate = Color(1.0, 1.0, 1.0, 0.72 if reduced else 0.0)
+	stack.add_child(rule_row)
+
+	var line_col := Color(LialoTheme.SUIT_BELL.r, LialoTheme.SUIT_BELL.g, LialoTheme.SUIT_BELL.b, 0.62)
+	var rule_l := ColorRect.new()
+	rule_l.color = line_col
+	rule_l.custom_minimum_size = Vector2(118, 1)
+	rule_l.pivot_offset = Vector2(118.0, 0.5)
+	rule_l.scale = Vector2.ONE if reduced else Vector2(0.0, 1.0)
+	rule_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.add_child(rule_l)
+
+	var gem := Control.new()
+	gem.custom_minimum_size = Vector2(10, 10)
+	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gem.draw.connect(func() -> void:
+		var c := Vector2(5.0, 5.0)
+		var pts := PackedVector2Array([
+			c + Vector2(0.0, -4.0), c + Vector2(4.0, 0.0),
+			c + Vector2(0.0, 4.0), c + Vector2(-4.0, 0.0),
+		])
+		gem.draw_colored_polygon(pts, line_col)
+	)
+	rule_row.add_child(gem)
+
+	var rule_r := ColorRect.new()
+	rule_r.color = line_col
+	rule_r.custom_minimum_size = Vector2(118, 1)
+	rule_r.pivot_offset = Vector2(0.0, 0.5)
+	rule_r.scale = Vector2.ONE if reduced else Vector2(0.0, 1.0)
+	rule_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.add_child(rule_r)
+
+	var tw := create_tween()
+	_entry_bridge_tween = tw
+	if reduced:
+		_commit_entry_bridge_scene()
+		if is_instance_valid(_entry_bridge_layer):
+			_entry_bridge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tw.tween_property(layer, "modulate:a", 0.0, ENTRY_BRIDGE_DURATION_REDUCED).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(_cleanup_entry_bridge)
+	else:
+		var hold_until := ENTRY_BRIDGE_DURATION - ENTRY_BRIDGE_FADE_OUT
+		tw.set_parallel(true)
+		tw.tween_property(emblem, "modulate:a", 1.0, 0.48).set_delay(0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(emblem, "scale", Vector2.ONE, 0.58).set_delay(0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(rule_row, "modulate:a", 0.85, 0.42).set_delay(0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(rule_l, "scale:x", 1.0, 0.46).set_delay(0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(rule_r, "scale:x", 1.0, 0.46).set_delay(0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.set_parallel(false)
+		tw.tween_interval(maxf(0.05, hold_until - 0.68))
+		tw.tween_callback(func() -> void:
+			_commit_entry_bridge_scene()
+			if is_instance_valid(_entry_bridge_layer):
+				_entry_bridge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		)
+		tw.tween_property(layer, "modulate:a", 0.0, ENTRY_BRIDGE_FADE_OUT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(_cleanup_entry_bridge)
+
+
+func _commit_entry_bridge_scene() -> void:
+	if _entry_bridge_committed or not _entry_bridge_active:
+		return
+	_entry_bridge_committed = true
+	var args := _entry_bridge_args
+	_skip_next_page_fade = true
+	play_scene(
+		str(args.get("scene_id", _scene_id)),
+		str(args.get("lang", "en")),
+		bool(args.get("auto_advance", true)),
+		bool(args.get("embedded", false)),
+		bool(args.get("dev_controls", false))
+	)
+	if is_instance_valid(_entry_bridge_layer):
+		move_child(_entry_bridge_layer, get_child_count() - 1)
+
+
+func _skip_entry_bridge() -> void:
+	if not _entry_bridge_active:
+		return
+	var need_commit := not _entry_bridge_committed
+	var args := _entry_bridge_args.duplicate()
+	_cleanup_entry_bridge()
+	if need_commit:
+		_skip_next_page_fade = true
+		play_scene(
+			str(args.get("scene_id", _scene_id)),
+			str(args.get("lang", "en")),
+			bool(args.get("auto_advance", true)),
+			bool(args.get("embedded", false)),
+			bool(args.get("dev_controls", false))
+		)
+
+
+func _cleanup_entry_bridge() -> void:
+	_entry_bridge_active = false
+	_entry_bridge_committed = false
+	_entry_bridge_args.clear()
+	if _entry_bridge_tween and _entry_bridge_tween.is_valid():
+		_entry_bridge_tween.kill()
+	_entry_bridge_tween = null
+	if is_instance_valid(_entry_bridge_layer):
+		_entry_bridge_layer.queue_free()
+	_entry_bridge_layer = null
+
+
+func _exit_tree() -> void:
+	_cleanup_entry_bridge()
 
 
 func _update_auto_btn_label() -> void:
@@ -1011,8 +1220,12 @@ func toggle_autoplay() -> void:
 
 
 func stop_scene() -> void:
-	if not _playing and not visible:
+	if not _playing and not _entry_bridge_active and not visible:
 		return
+	var had_bridge_bgm := _bridge_bgm_started
+	_bridge_bgm_started = false
+	_skip_next_page_fade = false
+	_cleanup_entry_bridge()
 	_playing = false
 	visible = false
 	if _bubble_tween and _bubble_tween.is_valid():
@@ -1025,7 +1238,7 @@ func stop_scene() -> void:
 		_vo_player.stop()
 	if _cinema_cap_tween and _cinema_cap_tween.is_valid():
 		_cinema_cap_tween.kill()
-	if _playing_custom_bgm:
+	if _playing_custom_bgm or had_bridge_bgm:
 		_playing_custom_bgm = false
 		var ga := get_node_or_null("/root/GameAudio")
 		if ga != null and ga.has_method("fade_out_bgm"):
@@ -2205,6 +2418,11 @@ func _spawn_impact_sparks() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _entry_bridge_active:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_skip_entry_bridge()
+			accept_event()
+		return
 	if not _playing:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -2213,7 +2431,16 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or not _playing:
+	if not visible:
+		return
+	if _entry_bridge_active:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var bke := event as InputEventKey
+			if bke.keycode == KEY_ESCAPE or bke.keycode == KEY_SPACE or bke.keycode == KEY_ENTER or bke.keycode == KEY_KP_ENTER:
+				_skip_entry_bridge()
+				get_viewport().set_input_as_handled()
+		return
+	if not _playing:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey

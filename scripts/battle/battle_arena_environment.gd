@@ -492,10 +492,35 @@ static func _build_prehistoric_camp(static_root: Node3D, dyn_root: Node3D, light
 	_add_box(static_root, Vector3(-4.1, 2.1, -5.1), Vector3(3.4, 4.4, 0.28), hide_dark, Vector3(0, 8, 0))
 	_add_box(static_root, Vector3(4.1, 2.1, -5.1), Vector3(3.4, 4.4, 0.28), hide_dark, Vector3(0, -8, 0))
 	_add_box(static_root, Vector3(0.0, 4.05, -5.1), Vector3(5.6, 1.4, 0.30), hide_dark)
-	# Iconic crossed mammoth-tusk entrance arch framing the steppe vista
+	# P8-17: Layered mammoth-tusk & lashed timber pole entrance gates with grounded stone bases & draped hides
+	var rawhide_mat := Toon.pbr(Color(0.28, 0.19, 0.12), "", 0.94, 0.0)
+	var flint_mat := Toon.pbr(Color(0.22, 0.22, 0.24), "", 0.58, 0.08)
+	var fur_mat := Toon.pbr(Color(0.46, 0.36, 0.25), "", 0.98, 0.0)
+	# Heavy upper cross-lintel timber beam bridging gate poles
+	_add_cyl(static_root, Vector3(0.0, 3.68, -4.86), 0.13, 0.14, 5.45, timber_mat, 10, Vector3(0, 0, 90))
 	for side in [-1.0, 1.0]:
-		_add_cyl(static_root, Vector3(side * 2.55, 1.85, -4.85), 0.09, 0.19, 4.0, bone_mat, 12, Vector3(0, 0, side * -12.0))
-		_add_cyl(static_root, Vector3(side * 1.65, 3.45, -4.85), 0.07, 0.13, 2.4, bone_mat, 10, Vector3(0, 0, side * -54.0))
+		var s := float(side)
+		# Grounded heavy river-stone portal anchor base
+		_add_cyl(static_root, Vector3(s * 2.55, 0.20, -4.82), 0.38, 0.50, 0.44, stone_mat, 9)
+		_add_cyl(static_root, Vector3(s * 2.86, 0.14, -4.66), 0.26, 0.34, 0.30, stone_mat, 8)
+		# Twin lashed dark timber gate uprights + diagonal shoulder brace
+		_add_cyl(static_root, Vector3(s * 2.66, 1.92, -4.88), 0.11, 0.15, 3.92, timber_mat, 10, Vector3(0, 0, s * -3.5))
+		_add_cyl(static_root, Vector3(s * 2.30, 3.22, -4.86), 0.075, 0.085, 1.25, timber_mat, 8, Vector3(0, 0, s * -48.0))
+		# Rawhide lashing bands gripping pole/tusk joints
+		for ly in [1.15, 2.35, 3.45]:
+			_add_cyl(static_root, Vector3(s * 2.56, ly, -4.84), 0.17, 0.17, 0.09, rawhide_mat, 10)
+		# Outer + inner curved mammoth-tusk portal framing
+		_add_cyl(static_root, Vector3(s * 2.50, 1.85, -4.76), 0.09, 0.19, 4.0, bone_mat, 12, Vector3(0, 0, s * -12.0))
+		_add_cyl(static_root, Vector3(s * 1.62, 3.46, -4.76), 0.07, 0.13, 2.4, bone_mat, 10, Vector3(0, 0, s * -54.0))
+		_add_cyl(static_root, Vector3(s * 2.24, 1.72, -4.66), 0.065, 0.125, 3.55, bone_mat, 10, Vector3(0, 0, s * -10.0))
+		_add_cyl(static_root, Vector3(s * 1.48, 3.28, -4.66), 0.05, 0.095, 2.05, bone_mat, 10, Vector3(0, 0, s * -50.0))
+		# Draped stitched hide valances anchored to the portal beam with bone toggles
+		_add_box(static_root, Vector3(s * 2.16, 3.04, -4.70), Vector3(0.76, 1.18, 0.07), hide_warm, Vector3(0, s * 8.0, s * -6.0))
+		_add_cyl(static_root, Vector3(s * 2.16, 3.56, -4.64), 0.032, 0.032, 0.34, bone_mat, 7, Vector3(0, 0, 90))
+	# Central bone-tipped hide crown hanging slightly from upper lintel (well above sightline)
+	_add_box(static_root, Vector3(0.0, 3.56, -4.74), Vector3(2.40, 0.42, 0.06), hide_warm)
+	for bx_t in [-0.72, 0.0, 0.72]:
+		_add_cyl(static_root, Vector3(bx_t, 3.36, -4.70), 0.025, 0.032, 0.28, bone_mat, 6)
 
 	# Stone hearth campfire on safe left perimeter + crackling firelight + rising embers
 	var fire_pos := Vector3(-3.85, 0.0, -3.15)
@@ -506,6 +531,34 @@ static func _build_prehistoric_camp(static_root: Node3D, dyn_root: Node3D, light
 	_add_cyl(static_root, fire_pos + Vector3(0, 0.18, 0), 0.06, 0.08, 0.88, timber_mat, 8, Vector3(0, 18, 72))
 	_add_cyl(static_root, fire_pos + Vector3(0, 0.18, 0), 0.06, 0.08, 0.88, timber_mat, 8, Vector3(0, -42, -70))
 	_add_flame_cluster(dyn_root, fire_pos + Vector3(0, 0.14, 0), 1.45, 3.1)
+
+	# P8-17: Right-side crude mammoth-bone & stone slab rack with lashed fur tools (strictly outside PROTECTED_MAX x=2.35)
+	var rack_pos := Vector3(3.88, 0.0, -1.78)
+	# Two grounded dark stone slab pillar bases
+	_add_cyl(static_root, rack_pos + Vector3(0.0, 0.26, -0.68), 0.28, 0.38, 0.56, stone_mat, 8)
+	_add_cyl(static_root, rack_pos + Vector3(0.0, 0.26, 0.68), 0.28, 0.38, 0.56, stone_mat, 8)
+	# Split basalt stone workbench slab resting across the bases
+	_add_box(static_root, rack_pos + Vector3(0.0, 0.58, 0.0), Vector3(0.76, 0.14, 1.72), stone_mat, Vector3(0.0, -8.0, 0.0))
+	# Lashed timber uprights & curved mammoth-rib rack frame rising above the slab
+	for rz_off in [-0.68, 0.68]:
+		_add_cyl(static_root, rack_pos + Vector3(0.18, 1.05, rz_off), 0.065, 0.088, 1.86, timber_mat, 8, Vector3(0.0, 0.0, -4.0))
+		_add_cyl(static_root, rack_pos + Vector3(0.08, 1.56, rz_off), 0.048, 0.072, 1.15, bone_mat, 8, Vector3(0.0, 0.0, 26.0))
+		_add_cyl(static_root, rack_pos + Vector3(0.18, 0.66, rz_off), 0.10, 0.10, 0.07, rawhide_mat, 8)
+		_add_cyl(static_root, rack_pos + Vector3(0.16, 1.72, rz_off), 0.095, 0.095, 0.07, rawhide_mat, 8)
+	# Upper horizontal lashed bone crossbar
+	_add_cyl(static_root, rack_pos + Vector3(0.18, 1.74, 0.0), 0.052, 0.062, 1.68, bone_mat, 9, Vector3(90.0, -8.0, 0.0))
+	# Rolled stitched hide/fur bundle resting on the stone slab
+	_add_cyl(static_root, rack_pos + Vector3(-0.08, 0.78, -0.32), 0.14, 0.15, 0.68, fur_mat, 10, Vector3(90.0, 14.0, 0.0))
+	_add_cyl(static_root, rack_pos + Vector3(-0.08, 0.78, -0.46), 0.155, 0.155, 0.05, rawhide_mat, 10, Vector3(90.0, 14.0, 0.0))
+	_add_cyl(static_root, rack_pos + Vector3(-0.08, 0.78, -0.18), 0.155, 0.155, 0.05, rawhide_mat, 10, Vector3(90.0, 14.0, 0.0))
+	# Stone-head scraper mallet lashed with fur wrap resting on slab front
+	_add_cyl(static_root, rack_pos + Vector3(-0.10, 0.69, 0.42), 0.032, 0.036, 0.56, timber_mat, 7, Vector3(90.0, -28.0, 0.0))
+	_add_box(static_root, rack_pos + Vector3(-0.22, 0.72, 0.62), Vector3(0.16, 0.12, 0.22), flint_mat, Vector3(0.0, -28.0, 0.0))
+	_add_cyl(static_root, rack_pos + Vector3(-0.19, 0.70, 0.54), 0.048, 0.052, 0.14, fur_mat, 8, Vector3(90.0, -28.0, 0.0))
+	# Flint-tipped hunting spear with fur grip leaning against rack frame
+	_add_cyl(static_root, rack_pos + Vector3(-0.18, 1.02, 0.76), 0.024, 0.028, 2.15, timber_mat, 7, Vector3(-14.0, 0.0, -10.0))
+	_add_cyl(static_root, rack_pos + Vector3(-0.05, 1.88, 0.54), 0.008, 0.055, 0.26, flint_mat, 5, Vector3(-14.0, 0.0, -10.0))
+	_add_cyl(static_root, rack_pos + Vector3(-0.12, 1.50, 0.64), 0.036, 0.038, 0.22, fur_mat, 7, Vector3(-14.0, 0.0, -10.0))
 
 	# Authentic prehistoric GLB props grounded flush to floor outside gameplay clearance box
 	var prop_specs := [

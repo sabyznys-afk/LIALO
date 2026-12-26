@@ -1271,7 +1271,7 @@ func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> v
 		var ccol := _class_col(cid) if cid != "BALANCED" else COL_GOLD_BORDER
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 92)
+		btn.custom_minimum_size = Vector2(0, 96)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.text = "%s%s\n\n%s" % [
 			("✓ " if is_sel else ""),
@@ -1282,10 +1282,19 @@ func _build_step_1_deck_class(parent: VBoxContainer, _sel_build_id: String) -> v
 		btn.add_theme_font_override("font", _font_body)
 		btn.add_theme_font_size_override("font_size", 14)
 		btn.add_theme_color_override("font_color", COL_GOLD_TEXT if is_sel else COL_PARCHMENT)
-		btn.add_theme_stylebox_override("normal", _make_box_style(
-			Color(0.20, 0.15, 0.09, 0.98) if is_sel else COL_WALNUT_DEEP,
-			ccol if is_sel else Color(0.45, 0.35, 0.22, 0.8), 10, 10
+		btn.add_theme_stylebox_override("normal", _make_class_box_style(
+			cid, is_sel, Color(0.20, 0.15, 0.09, 0.98) if is_sel else COL_WALNUT_DEEP, 10, 10
 		))
+		btn.add_theme_stylebox_override("hover", _make_class_box_style(
+			cid, true, Color(0.22, 0.17, 0.11, 0.98), 10, 10
+		))
+		var crest := _ClassCrestBadge.new(cid, ccol, is_sel)
+		crest.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		crest.offset_left = -36
+		crest.offset_top = 8
+		crest.offset_right = -8
+		crest.offset_bottom = 36
+		btn.add_child(crest)
 		_attach_button_hover(btn, 1.02)
 		var cid_cap := cid
 		btn.pressed.connect(func():
@@ -1341,6 +1350,7 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		var nm: String = str(pc.get("name", pid))
 		var pline: String = str(pc.get("power_line", ""))
 		var pcol: Color = pc.get("accent", COL_GOLD_BORDER)
+		var p_cls: String = Catalog.normalize_card_class(str(pc_d.get("edition", "NORMAL")))
 
 		var row_btn := Button.new()
 		row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1355,10 +1365,22 @@ func _build_step_2_power_cards(parent: VBoxContainer) -> void:
 		row_btn.add_theme_font_override("font", _font_body)
 		row_btn.add_theme_font_size_override("font_size", 12)
 		row_btn.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68) if equipped else (COL_PARCHMENT if unlocked else COL_PARCHMENT_DIM))
-		row_btn.add_theme_stylebox_override("normal", _make_box_style(
-			Color(0.14, 0.22, 0.16, 0.96) if equipped else (COL_WALNUT_CARD if unlocked else COL_WALNUT_DEEP),
-			Color(0.45, 0.94, 0.65) if equipped else (pcol if unlocked else Color(0.32, 0.26, 0.22)), 8, 8
-		))
+		if p_cls != "NORMAL" and unlocked:
+			row_btn.add_theme_stylebox_override("normal", _make_class_box_style(
+				p_cls, equipped, Color(0.14, 0.22, 0.16, 0.96) if equipped else COL_WALNUT_CARD, 8, 8
+			))
+			var p_crest := _ClassCrestBadge.new(p_cls, _class_col(p_cls), equipped)
+			p_crest.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			p_crest.offset_left = -26
+			p_crest.offset_top = 5
+			p_crest.offset_right = -5
+			p_crest.offset_bottom = 26
+			row_btn.add_child(p_crest)
+		else:
+			row_btn.add_theme_stylebox_override("normal", _make_box_style(
+				Color(0.14, 0.22, 0.16, 0.96) if equipped else (COL_WALNUT_CARD if unlocked else COL_WALNUT_DEEP),
+				Color(0.45, 0.94, 0.65) if equipped else (pcol if unlocked else Color(0.32, 0.26, 0.22)), 8, 8
+			))
 		_attach_button_hover(row_btn, 1.02)
 		var pid_cap: String = pid
 		var ul_cap: bool = unlocked
@@ -1613,11 +1635,133 @@ func _build_step_4_seal_and_finish(parent: VBoxContainer, _sel_build_id: String,
 
 func _class_col(ed: String) -> Color:
 	match Catalog.normalize_card_class(ed):
-		"KNIGHT": return LialoTheme.CLASS_KNIGHT
-		"MAGE": return LialoTheme.CLASS_MAGE
-		"THIEF": return LialoTheme.CLASS_THIEF
-		"MERCHANT": return LialoTheme.CLASS_MERCHANT
+		"KNIGHT": return Color(0.58, 0.62, 0.68) # Antique iron (paired with crimson-gold trim)
+		"MAGE": return Color(0.42, 0.48, 0.86)   # Cool astral indigo-ink
+		"THIEF": return Color(0.24, 0.56, 0.44)  # Muted jade (paired with dark bronze)
+		"MERCHANT": return Color(0.88, 0.70, 0.30) # Antique gilded brass
 		_: return Color(0.42, 0.34, 0.24)
+
+
+# [P8-08] Distinct silhouette borders mirroring 3D table card classes (readable in grayscale).
+func _make_class_box_style(cls_id: String, is_sel: bool, bg: Color, rad: int = 10, pad: int = 10) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_content_margin_all(pad)
+	var cid := cls_id.to_upper()
+	match cid:
+		"MAGE":
+			sb.border_color = Color(0.56, 0.64, 0.96) if is_sel else Color(0.32, 0.36, 0.68, 0.90)
+			sb.set_border_width_all(3 if is_sel else 2)
+			sb.border_width_top = 4 if is_sel else 3
+			sb.corner_radius_top_left = 2
+			sb.corner_radius_top_right = 2
+			sb.corner_radius_bottom_left = rad + 2
+			sb.corner_radius_bottom_right = rad + 2
+			sb.corner_detail = 4
+		"THIEF":
+			sb.border_color = Color(0.32, 0.68, 0.52) if is_sel else Color(0.34, 0.26, 0.18, 0.92)
+			sb.set_border_width_all(3 if is_sel else 2)
+			sb.border_width_right = 4 if is_sel else 3
+			# Asymmetric diagonal chamfer cuts at top-right & bottom-left
+			sb.corner_radius_top_left = rad + 4
+			sb.corner_radius_top_right = 1
+			sb.corner_radius_bottom_left = 1
+			sb.corner_radius_bottom_right = rad + 4
+			sb.corner_detail = 1
+		"KNIGHT":
+			sb.border_color = Color(0.84, 0.66, 0.30) if is_sel else Color(0.50, 0.54, 0.60, 0.95)
+			sb.set_border_width_all(4 if is_sel else 3)
+			sb.border_width_bottom = 6 if is_sel else 4
+			sb.set_corner_radius_all(3)
+			sb.corner_detail = 1
+		"MERCHANT":
+			sb.border_color = Color(0.95, 0.78, 0.36) if is_sel else Color(0.76, 0.58, 0.24, 0.92)
+			sb.set_border_width_all(3 if is_sel else 2)
+			sb.set_corner_radius_all(rad)
+			sb.corner_detail = 6
+		_:
+			sb.border_color = COL_GOLD_BORDER if is_sel else Color(0.45, 0.35, 0.22, 0.80)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(rad)
+	return sb
+
+
+# [P8-08] Pure vector class crest silhouettes (zero Unicode suit chars, zero pseudo-text).
+class _ClassCrestBadge extends Control:
+	var _cls_id: String = "NORMAL"
+	var _accent: Color = Color(0.84, 0.66, 0.30)
+	var _active: bool = false
+
+	func _init(cls_id: String, accent: Color, active: bool) -> void:
+		_cls_id = cls_id.to_upper()
+		_accent = accent
+		_active = active
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(20, 20)
+
+	func _draw() -> void:
+		var s := size
+		var c := s * 0.5
+		var r := minf(s.x, s.y) * 0.44
+		var ink := Color(0.08, 0.06, 0.05, 0.92)
+		var rim := _accent.lightened(0.22 if _active else 0.05)
+		match _cls_id:
+			"MAGE":
+				# Pointed arcane diamond finial + inner starline
+				var pts := PackedVector2Array([
+					Vector2(c.x, c.y - r),
+					Vector2(c.x + r * 0.78, c.y),
+					Vector2(c.x, c.y + r),
+					Vector2(c.x - r * 0.78, c.y),
+				])
+				draw_colored_polygon(pts, Color(0.18, 0.22, 0.46, 0.95))
+				draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), rim, 2.0)
+				var inner := PackedVector2Array([
+					Vector2(c.x, c.y - r * 0.48),
+					Vector2(c.x + r * 0.36, c.y),
+					Vector2(c.x, c.y + r * 0.48),
+					Vector2(c.x - r * 0.36, c.y),
+				])
+				draw_colored_polygon(inner, Color(0.76, 0.84, 0.98, 0.85 if _active else 0.60))
+			"THIEF":
+				# Asymmetric notched dagger silhouette (angled blade pointing up-right)
+				var blade := PackedVector2Array([
+					Vector2(c.x + r * 0.85, c.y - r * 0.90),
+					Vector2(c.x + r * 0.22, c.y + r * 0.35),
+					Vector2(c.x - r * 0.10, c.y + r * 0.10),
+					Vector2(c.x - r * 0.55, c.y + r * 0.85),
+					Vector2(c.x - r * 0.82, c.y + r * 0.55),
+					Vector2(c.x - r * 0.35, c.y - r * 0.15),
+					Vector2(c.x - r * 0.62, c.y - r * 0.40),
+				])
+				draw_colored_polygon(blade, Color(0.24, 0.18, 0.12, 0.96))
+				draw_polyline(PackedVector2Array([blade[0], blade[1], blade[2], blade[3], blade[4], blade[5], blade[6], blade[0]]), rim, 1.8)
+				draw_line(Vector2(c.x - r * 0.12, c.y + r * 0.08), Vector2(c.x + r * 0.72, c.y - r * 0.76), Color(0.32, 0.72, 0.54, 0.9), 2.0)
+			"KNIGHT":
+				# Heavy heraldic heater-shield with crimson-gold chief bar & corner rivets
+				var sh := PackedVector2Array([
+					Vector2(c.x - r * 0.85, c.y - r * 0.85),
+					Vector2(c.x + r * 0.85, c.y - r * 0.85),
+					Vector2(c.x + r * 0.80, c.y + r * 0.08),
+					Vector2(c.x, c.y + r * 0.96),
+					Vector2(c.x - r * 0.80, c.y + r * 0.08),
+				])
+				draw_colored_polygon(sh, Color(0.34, 0.36, 0.40, 0.98))
+				draw_polyline(PackedVector2Array([sh[0], sh[1], sh[2], sh[3], sh[4], sh[0]]), Color(0.84, 0.66, 0.30) if _active else rim, 2.2)
+				draw_rect(Rect2(c.x - r * 0.74, c.y - r * 0.74, r * 1.48, r * 0.40), Color(0.68, 0.20, 0.16, 0.95))
+				draw_circle(Vector2(c.x - r * 0.58, c.y - r * 0.54), 1.4, Color(0.92, 0.78, 0.42))
+				draw_circle(Vector2(c.x + r * 0.58, c.y - r * 0.54), 1.4, Color(0.92, 0.78, 0.42))
+			"MERCHANT":
+				# Gilded double-ring coin seal
+				draw_circle(c, r * 0.88, Color(0.24, 0.18, 0.09, 0.95))
+				draw_arc(c, r * 0.86, 0.0, TAU, 24, rim, 2.0)
+				draw_arc(c, r * 0.54, 0.0, TAU, 20, Color(0.96, 0.82, 0.44, 0.85), 1.4)
+				draw_line(Vector2(c.x - r * 0.30, c.y), Vector2(c.x + r * 0.30, c.y), Color(0.96, 0.82, 0.44, 0.9), 1.8)
+			_:
+				# Balanced / Normal clean double frame
+				var rr := Rect2(c - Vector2(r * 0.7, r * 0.7), Vector2(r * 1.4, r * 1.4))
+				draw_rect(rr, ink, true)
+				draw_rect(rr, rim, false, 1.6)
 
 
 func _pretty_card_key(ck: String) -> String:
