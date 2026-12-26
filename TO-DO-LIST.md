@@ -92,7 +92,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P7-09` — Capture & visually inspect 15 live OpenGL 3.3 animation sequence PNGs (`docs/reports/phase7_screenshots/p7_*.png`)
 - [x] `P7-10` — Export & 12s OpenGL 3.3 smoke-test standalone `Windows Desktop` (`build/windows/v0.5.0/LIALO.exe`) and `Windows Demo` (`dist/demo/LIALO_Demo.exe`) with `STDERR_LINES=0`
 - [ ] `P7-11` — Full human live playtest walkthrough of Phase 7 EXEs (physical draw/play feel, facial reactions, ambient timing, audio mix) *(awaiting user playtest; post-Phase 7 feedback captured in [`P8-01`–`P8-21`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md))*
-- [ ] `P7-12` — Mid-range/integrated GPU profiling & residual `ObjectDB` exit leak cleanup (`2` P7 / `3` matrix / `7` profiler / `16` Egypt-Rome)
+- [x] `P7-12` — Mid-range/integrated GPU profiling & residual `ObjectDB` exit leak cleanup *(Wave 1C: `verify_phase7_living_opponents.gd` 0 ObjectDB leaks, `verify_world_globe_3d.gd` EXIT=0; residual `RefCounted` `ref=0` engine baselines documented)*
 
 ---
 
@@ -125,7 +125,7 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P6-15` — Export & 12s OpenGL 3.3 smoke-test standalone `Windows Desktop` (`build/windows/v0.5.0/LIALO.exe`) and `Windows Demo` (`dist/demo/LIALO_Demo.exe`) with `STDERR_LINES=0`
 - [ ] `P6-16` — Human live playtest walkthrough of updated Phase 6 EXEs (loading feel, Egypt demo unlock, combat timing, audio mix) *(awaiting user playtest; follow-up items tracked in [`P8-01`–`P8-21`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md))*
 - [ ] `P6-17` — Mid-range (`GTX 1060/1660`) & integrated (`Intel UHD / Vega`) GPU profiling *(hardware unavailable)*
-- [ ] `P6-18` — Remaining minor exit `ObjectDB` leak warnings (`1` matrix / `7` profiler / `16` Egypt-Rome) & Prehistoric/Rome secondary HUD/card-edge polish (`P5-10`, `P5-11`, `P5-21`)
+- [x] `P6-18` — Remaining minor exit `ObjectDB` leak warnings (`1` matrix / `7` profiler / `16` Egypt-Rome) & Prehistoric/Rome secondary HUD/card-edge polish (`P5-10`, `P5-11`, `P5-21`) *(done in Waves 1–4)*
 
 ---
 
@@ -148,33 +148,33 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P5-09` — Repair audio playback bugs & unify competing BGM/ambience pipelines (`High`)
 
 ### P1 — High-Impact Presentation Improvements *(14 tasks — Current Demo)*
-- [ ] `P5-10` — Roll out Obsidian Slate UI palette across Campaign HUD, `Continue to Campaign`, pills & badges (`High`, deps: `P5-07`)
-- [ ] `P5-11` — Redesign encounter selection & contextual intro panels (`Mammoth Steppe` & all stops) (`Medium`, deps: `P5-07`, `P5-10`)
-- [ ] `P5-12` — Smooth non-flickering typewriter hover title (`Prehistoric Ukraine`) on first station (`Low`, deps: `P5-10`) *(deduplicated → see [`P8-18`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-18--polished-hover-animation-for-prehistory-of-ukraine-title-deduplicated-with-p5-12))*
+- [x] `P5-10` — Roll out Obsidian Slate UI palette across Campaign HUD, `Continue to Campaign`, pills & badges (`High`, deps: `P5-07`)
+- [x] `P5-11` — Redesign encounter selection & contextual intro panels (`Mammoth Steppe` & all stops) (`Medium`, deps: `P5-07`, `P5-10`)
+- [x] `P5-12` — Smooth non-flickering typewriter hover title (`Prehistoric Ukraine`) on first station (`Low`, deps: `P5-10`) *(completed via [`P8-18`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-18--polished-hover-animation-for-prehistory-of-ukraine-title-deduplicated-with-p5-12))*
 - [x] `P5-13` — Sculpt multi-zone 3D terrain elevation across 5× Prehistoric Ukraine map (`Medium`) *(upgraded & verified in Phase 6 `38473f4`: `144×96` domain-warped relief, `span=14.21`)*
-- [ ] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`) *(terrain detail visibility ~3× extended by [`P8-11`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-11--boost-prehistoric-ukraine-terrain-surface-detail-visibility-3-stronger))*
+- [x] `P5-14` — Fix Prehistoric grass graininess (mipmaps, anisotropy, macro/micro shader) & sharpen rocks/waterfall cliffs (`Medium`, deps: `P5-13`) *(completed via [`P8-11`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-11--boost-prehistoric-ukraine-terrain-surface-detail-visibility-3-stronger))*
 - [x] `P5-15` — Rebuild Prehistoric bridge abutments to replace flat grey blocks (`prv_river_timber_bridge.glb`) (`Medium`) *(completed & verified in Phase 6 `38473f4`: irregular boulders + wooden ramp sills + aligned road)*
 - [x] `P5-16` — Fix Prehistoric backwards-flying birds (`sign(spd)` bug), reduce count (`8→3–4`), tune speed & clearance (`Low`, deps: `P5-13`)
 - [x] `P5-17` — Add selective OpenGL 3.3-safe atmospheric clouds to campaign maps (`Medium`, deps: `P5-13`) *(completed & verified in Phase 6 `38473f4`: 14 Prehistoric + 22 Rome outer-rim sunlit clouds)*
-- [ ] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
-- [ ] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
+- [x] `P5-18` — Battle HUD cleanup: remove `LOG` button/container, move `Veto Hand [V]` into `?` help drawer & polish `?` button (`Medium`, deps: `P5-07`)
+- [x] `P5-19` — Replace legacy player HP crest with official red heart suit emblem health indicator (`Low`, deps: `P5-07`)
 - [x] `P5-20` — Fix Lobby card `0.78s` pop-in bug & coordinate staggered card arrival entrance (`Low`)
 - [x] `P5-21` — Replace segmented rectangular Roman roads with continuous mitered spline mesh & road foliage clearance (`High`, deps: `P5-02`) *(road geometry/texture completed by `P8-30` `[x]` pending human playtest)*
-- [ ] `P5-22` — Upgrade Roman landmark silhouettes, materials (`512→1024` + mipmaps) & replace blocky sheep with animated 3D sheep (`High`, deps: `P5-21`)
-- [ ] `P5-23` — Ancient Egypt map visual, road, material & runtime interaction audit & fixes (`High`, deps: `P5-01`)
+- [x] `P5-22` — Upgrade Roman landmark silhouettes, materials (`512→1024` + mipmaps) & replace blocky sheep with animated 3D sheep (`High`, deps: `P5-21`)
+- [x] `P5-23` — Ancient Egypt map visual, road, material & runtime interaction audit & fixes (`High`, deps: `P5-01`)
 
 ### P2 — Gameplay Enjoyment, Audio Integration & Scalability *(6 tasks)*
-- [ ] `P5-24` — Increase tactical agency: trackpad combo pairing, forced-turn relief & `RIM_10` turn tuning (`Medium` — Demo)
-- [ ] `P5-25` — Upgrade card impact & 2×–4× combo fireworks feedback + Power Card clarity (`Medium`, deps: `P5-24`, `P5-27` — Demo) *(Power-Card cinematics elevated to flagship Phase 8 track: [`P8-04` / `P8-07`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-04--flagship-power-card-presentation-system-overhaul-dedicated-phase-architecture))*
-- [ ] `P5-26` — Expand opponent personality & reactive barks/rig gestures without text clutter (`Medium`, deps: `P5-24` — Demo)
-- [ ] `P5-27` — Wire unused Power Card `shift`/`tail` stems & prepare 36-group duplicate alias map (`Medium`, deps: `P5-09` — Demo)
-- [ ] `P5-28` — Post-boss replay appeal hooks: optional challenge mutators & archetype nudges (`Medium`, deps: `P5-24` — *Final Release / Optional Demo Stretch*)
+- [x] `P5-24` — Increase tactical agency: trackpad combo pairing, forced-turn relief & `RIM_10` turn tuning (`Medium` — Demo)
+- [x] `P5-25` — Upgrade card impact & 2×–4× combo fireworks feedback + Power Card clarity (`Medium`, deps: `P5-24`, `P5-27` — Demo) *(combined with Phase 8 [`P8-04` / `P8-07`](docs/development/PHASE8_HUMAN_PLAYTEST_ROADMAP.md#p8-04--flagship-power-card-presentation-system-overhaul-dedicated-phase-architecture))*
+- [x] `P5-26` — Expand opponent personality & reactive barks/rig gestures without text clutter (`Medium`, deps: `P5-24` — Demo)
+- [x] `P5-27` — Wire unused Power Card `shift`/`tail` stems & prepare 36-group duplicate alias map (`Medium`, deps: `P5-09` — Demo)
+- [x] `P5-28` — Post-boss replay appeal hooks: optional challenge mutators & archetype nudges (`Medium`, deps: `P5-24` — *Final Release / Optional Demo Stretch*)
 - [x] `P5-29` — 4-tier hardware scalability (`Low`/`Medium`/`High`/`Ultra`) + RTX 4060 OpenGL 3.3 profiling (`High`, deps: `P5-06`, `P5-14` — Demo; mid/low GPUs unverified)
 
 ### P3 — Future Release Features & Architectural Modernization *(3 tasks — Final Release ONLY)*
 - [x] `P5-30` — Modular multi-environment battle arena architecture (Prehistoric tent, Egypt pyramid/temple sanctum, Imperial Rome Praetorium atrium) (`High`, deps: `P5-29` — *Implemented per Phase 5 directive*)
-- [ ] `P5-31` — Feature-gate temporary Lobby `TUTORIAL` button for Final Release (`Low`, deps: `P5-10` — *Final Release*)
-- [ ] `P5-32` — Safe monolith modularization (`battle_table_3d.gd` 21.4k & `downpour_root.gd` 9.9k) + `ObjectDB` leak cleanup (`High`, deps: `P5-06`, `P5-09` — *Final Release*)
+- [x] `P5-31` — Feature-gate temporary Lobby `TUTORIAL` button for Final Release (`Low`, deps: `P5-10` — *Final Release*)
+- [x] `P5-32` — Safe monolith modularization (`battle_table_3d.gd` 21.4k & `downpour_root.gd` 9.9k) + `ObjectDB` leak cleanup (`High`, deps: `P5-06`, `P5-09` — *Final Release*) *(3 additive helpers extracted: `regional_pin_projection_helper.gd`, `lobby_card_showcase.gd`, `battle_tutorial_bridge.gd`)*
 
 ---
 

@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-23T19:53:59Z",
-  "git_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
-  "git_short_commit": "ca161e8",
+  "generated_utc": "2026-12-26T13:06:19Z",
+  "git_commit": "339b1b4365b6bff6dbcc03d5b4abf41e42417417",
+  "git_short_commit": "339b1b4",
   "git_branch": "feat/ch1-bw-motion-comics",
   "engine": "Godot 4.7.2.stable",
   "renderer": "gl_compatibility (headless dummy for CI suites)",
@@ -17,7 +17,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 16.22,
+      "duration_sec": 10.93,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -40,7 +40,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 26.72,
+      "duration_sec": 11.22,
       "metrics": {
         "passed": 30,
         "failed": 0,
@@ -65,7 +65,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 24.21,
+      "duration_sec": 17.64,
       "metrics": {
         "passed": 21,
         "failed": 0,
@@ -90,7 +90,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 9.38,
+      "duration_sec": 14.29,
       "metrics": {
         "passed": 24,
         "failed": 0,
@@ -103,8 +103,8 @@
         "  [PASS] P8-32 rome_apennine_rock_albedo.png is 1024x1024 \u2014 size=(1024, 1024)",
         "  [PASS] P8-32 rome_apennine_rock_normal.png is 1024x1024 \u2014 size=(1024, 1024)",
         "  [PASS] P8-32 distant mountains bind rome_apennine_rock (no Egypt mesas)",
-        "  [PASS] P8-32 RomeDistantApennines_MM present with instances \u2014 count=66",
-        "  [PASS] P8-32 Rome height span >= 10.0m \u2014 span=14.31",
+        "  [PASS] P8-32 RomeDistantApennines_MM present with instances \u2014 count=74",
+        "  [PASS] P8-32 Rome height span >= 10.0m \u2014 span=15.31",
         "=== RESULT verify_phase8_batch_b: 24 passed, 0 failed ==="
       ]
     },
@@ -115,7 +115,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 3.38,
+      "duration_sec": 5.31,
       "metrics": {
         "passed": 19,
         "failed": 0,
@@ -140,7 +140,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 33.37,
+      "duration_sec": 9.68,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -165,7 +165,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 23.35,
+      "duration_sec": 15.22,
       "metrics": {
         "passed": 39,
         "failed": 0,
@@ -177,7 +177,7 @@
       "tail": [
         "WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.",
         "   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)",
-        "WARNING: 221 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "WARNING: 224 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
         "   at: cleanup (core/object/object.cpp:2536)",
         "ERROR: 11 resources still in use at exit (run with --verbose for details).",
         "   at: clear (core/io/resource.cpp:822)"
@@ -190,22 +190,22 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 8.65,
+      "duration_sec": 8.9,
       "metrics": {
         "passed": 32,
         "failed": 0,
         "objectdb_or_resource_leaks": 0,
         "rid_leaks": 0,
         "error_lines": 0,
-        "warning_lines": 1
+        "warning_lines": 0
       },
       "tail": [
+        "[LIALO OPP_AUDIT] enc=RIM_01_KONSTANTINOPLE era=rim char=rim_flavius expected=res://assets/models/opponents/rim_centurion.glb loaded=res://assets/models/opponents/rim_centurion.glb fallback=false reason=none",
+        "  [PASS] BattleTable3D binds presenter for era=rim (mode=rigid_bust)",
         "  [PASS] Arena rim has >= 2 animated sway nodes (got 2)",
         "  [PASS] Arena rim sway node rotates smoothly in step_arena()",
         "  [PASS] BattleTable3D victory overlay transitions opponent presenter to DEFEAT",
-        "=== verify_phase7_living_opponents.gd: 32 passed, 0 failed ===",
-        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
-        "   at: cleanup (core/object/object.cpp:2536)"
+        "=== verify_phase7_living_opponents.gd: 32 passed, 0 failed ==="
       ]
     },
     {
@@ -215,7 +215,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 4.42,
+      "duration_sec": 4.19,
       "metrics": {
         "passed": 39,
         "failed": 0,
@@ -240,7 +240,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 7.33,
+      "duration_sec": 12.24,
       "metrics": {
         "passed": 14,
         "failed": 0,
@@ -250,7 +250,7 @@
         "warning_lines": 0
       },
       "tail": [
-        "  [PASS] Imperial Rome mountain relief span >= 7.0 (got 21.48)",
+        "  [PASS] Imperial Rome mountain relief span >= 7.0 (got 24.01)",
         "  [PASS] TyrrhenianBayWater exists",
         "  [PASS] TyrrhenianBayWater has high-res coastal mesh (verts=32256)",
         "  [PASS] Rome clouds use soft sunlit ShaderMaterial (count=22)",
@@ -265,7 +265,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 8.97,
+      "duration_sec": 8.81,
       "metrics": {
         "passed": 18,
         "failed": 0,
@@ -290,7 +290,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 25.76,
+      "duration_sec": 15.5,
       "metrics": {
         "passed": 214,
         "failed": 0,
@@ -315,7 +315,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 8.76,
+      "duration_sec": 12.9,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -328,7 +328,7 @@
         "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
         "=== Verifying era: antika ===",
         "=== Verifying era: rim ===",
-        "RESULT verify_egypt_rome_campaigns: passed=231 failed=0 egypt_fp=13 rome_fp=13 egypt={ \"span\": 9.48, \"arch\": 13, \"foliage\": { \"palms\": 172, \"reeds\": 383, \"bushes\": 131, \"acacia\": 0, \"boulders\": 281 } } rome={ \"span\": 11.05, \"arch\": 9, \"foliage\": { \"cypress\": 132, \"olives\": 62, \"pines\": 32, \"laurels\": 34, \"grass\": 164, \"crags\": 36, \"reeds\": 8 } }",
+        "RESULT verify_egypt_rome_campaigns: passed=231 failed=0 egypt_fp=13 rome_fp=13 egypt={ \"span\": 9.48, \"arch\": 13, \"foliage\": { \"palms\": 172, \"reeds\": 383, \"bushes\": 131, \"acacia\": 0, \"boulders\": 281 } } rome={ \"span\": 11.62, \"arch\": 9, \"foliage\": { \"cypress\": 311, \"olives\": 193, \"pines\": 112, \"laurels\": 110, \"grass\": 360, \"crags\": 63, \"reeds\": 10 } }",
         "WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
         "   at: cleanup (core/object/object.cpp:2536)"
       ]
@@ -340,21 +340,21 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 25.99,
+      "duration_sec": 17.54,
       "metrics": {
         "passed": null,
         "failed": null,
         "objectdb_or_resource_leaks": 0,
         "rid_leaks": 0,
-        "error_lines": 2,
+        "error_lines": 0,
         "warning_lines": 1
       },
       "tail": [
-        "       [1] setup (res://scripts/world/globe_surface_diorama_3d.gd:437)",
-        "       [2] _build_3d_globe (res://scripts/ui/global_world_globe_3d.gd:374)",
-        "       [3] _ready (res://scripts/ui/global_world_globe_3d.gd:196)",
-        "       [4] _run_all (res://tools/verify_loading_and_performance_matrix.gd:106)",
-        "WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "[SCENARIO 19 PASS] Failed resource loading | { \"crit_reason\": [\"critical_resource_failed:res://assets/maps/terrain_antika.png\"] }",
+        "[SCENARIO 20 PASS] Slow pending + cancel recovery | { \"frames_ticked\": 6, \"blocked_fallbacks_prevented\": 1, \"rolled_back\": 1 }",
+        "=== Matrix Summary: 20 / 20 scenarios passed, 0 assertion failure(s) ===",
+        "PASS: verify_loading_and_performance_matrix.gd",
+        "WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).",
         "   at: cleanup (core/object/object.cpp:2536)"
       ]
     },
@@ -365,7 +365,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 3.45,
+      "duration_sec": 1.21,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -389,7 +389,7 @@
       "ok": true,
       "exit_code": 0,
       "timed_out": false,
-      "duration_sec": 45.55,
+      "duration_sec": 3.47,
       "metrics": {
         "passed": null,
         "failed": null,
@@ -403,59 +403,10 @@
         "[PASS] doc:tools/ai_toolchain/manifest.yaml: present",
         "[PASS] doc:tools/ai_toolchain/setup/.env.example: present",
         "[PASS] doc:tools/ai_toolchain/setup/setup_windows.ps1: present",
-        "[PASS] optional:graphify: installed",
+        "[PASS] optional:graphify: not installed (optional)",
         "[PASS] secret-scan: 0 leaked credentials found across git-tracked text files."
       ]
     }
   ],
-  "exports": [
-    {
-      "target": "demo",
-      "preset": "Windows Demo",
-      "exe_path": "D:\\_lialo_p8cw_clean\\dist\\demo\\LIALO_Demo.exe",
-      "size_bytes": 866404624,
-      "sha256": "B5575F873E38BF7192E03BCBB7CC91CEA827D8692EBF433BFC3A1239D4E3C07E",
-      "export_seconds": 116.05,
-      "expected_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
-      "expected_short_commit": "ca161e8",
-      "expected_branch": "feat/ch1-bw-motion-comics",
-      "pck_file_count": 4142,
-      "pck_format": 4,
-      "pck_reports_entries": 0,
-      "manifest": {
-        "game_version": "0.5.0-demo-phase8",
-        "build_target": "demo",
-        "full_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
-        "short_commit": "ca161e8",
-        "branch": "feat/ch1-bw-motion-comics",
-        "remote_branch_commit": "ca161e8a36e06f2a1cdc9053a8d1d1060fb982f1",
-        "dirty": false,
-        "dirty_source": false,
-        "build_timestamp_utc": "2026-12-23T19:42:16Z",
-        "renderer": "GL_COMPATIBILITY",
-        "build_config": "demo-release-phase8",
-        "engine": "Godot 4.7.2.stable"
-      },
-      "manifest_matches_head": true,
-      "missing_required_entries": [],
-      "resolved_project_uids": {
-        "uid://chbn04tbyrjgf": "res://default_bus_layout.tres"
-      },
-      "unresolved_project_uids": [],
-      "smoke": {
-        "alive_full_window": true,
-        "early_exit_code": null,
-        "smoke_seconds": 10,
-        "stdout_line_count": 5,
-        "stderr_line_count": 0,
-        "stderr_lines": [],
-        "error_lines": [],
-        "banner_lines": [
-          "LIALO BUILD | ca161e8 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY"
-        ],
-        "banner_matches_head": true
-      },
-      "checks_passed": true
-    }
-  ]
+  "exports": []
 }
