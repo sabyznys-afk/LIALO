@@ -1065,7 +1065,7 @@ static func is_encounter_unlocked(prof: Dictionary, era_id: String, enc_idx: int
 	var max_idx := maxi(0, total - 1)
 	if enc_idx < 0 or enc_idx >= total:
 		return false
-	if LegacyCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LegacyCatalog.DEMO_CAMPAIGN_ORDER):
+	if LegacyCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LegacyCatalog.ALL_PLAYABLE_ERAS):
 		return enc_idx < total
 	var era_unlocked := LegacyCatalog.is_demo_era_unlocked(prof, era_id) if (LegacyCatalog.is_demo_build() and (era_id in LegacyCatalog.DEMO_CAMPAIGN_ORDER)) else LegacyCatalog.is_era_unlocked(prof, era_id)
 	if not era_unlocked:

@@ -1395,15 +1395,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _is_stage_playable(st_idx: int) -> bool:
-	if _stages.size() == 10 and not _prof.is_empty():
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_id in LialoCatalog.ALL_PLAYABLE_ERAS):
+		return st_idx >= 0 and st_idx < _stages.size()
+	if not CampaignEncounterAtlas.get_era_encounters(_era_id).is_empty() and not _prof.is_empty():
 		return CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, st_idx)
 	return _era_cleared or st_idx <= _unlocked_max_idx
 
 func _refresh_nameplates() -> void:
+	var use_atlas := not CampaignEncounterAtlas.get_era_encounters(_era_id).is_empty()
 	for i in range(mini(_stages.size(), _nameplate_btns.size())):
 		var st: Dictionary = _stages[i]
 		var nb: Button = _nameplate_btns[i]
-		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (i < _unlocked_max_idx))
+		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if (use_atlas and not _prof.is_empty()) else (_era_cleared or (i < _unlocked_max_idx))
 		var is_unlocked := _is_stage_playable(i)
 		var is_optional := bool(st.get("is_optional", false))
 		var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max_idx) or is_optional)
@@ -1448,7 +1451,7 @@ func _update_info_card() -> void:
 		return
 	var st: Dictionary = _stages[_selected_idx]
 	var playable := _is_stage_playable(_selected_idx)
-	var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, _selected_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (_selected_idx < _unlocked_max_idx))
+	var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, _selected_idx) if (not CampaignEncounterAtlas.get_era_encounters(_era_id).is_empty() and not _prof.is_empty()) else (_era_cleared or (_selected_idx < _unlocked_max_idx))
 	var whisper := CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(st.get("id", "")), _lang)
 	_hud.update_encounter_card(st, playable, is_completed, whisper)
 

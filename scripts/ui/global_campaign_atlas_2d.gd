@@ -429,6 +429,14 @@ static func is_demo_order_active() -> bool:
 
 
 static func get_active_era_specs() -> Array:
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled():
+		var dev_out: Array = []
+		for eid in LialoCatalog.ALL_PLAYABLE_ERAS:
+			for sp in ERA_SPECS:
+				if str(sp["id"]) == eid:
+					dev_out.append(sp)
+					break
+		return dev_out
 	if not is_demo_order_active():
 		return ERA_SPECS
 	var out: Array = []
@@ -448,6 +456,8 @@ static func get_total_active_encounters() -> int:
 
 
 static func _is_era_unlocked_for_ui(prof: Dictionary, era_id: String) -> bool:
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LialoCatalog.ALL_PLAYABLE_ERAS):
+		return true
 	if is_demo_order_active():
 		if not (era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
 			return false
@@ -631,10 +641,6 @@ func _draw_atlas_canvas() -> void:
 	var gold_bright := Color(1.0, 0.86, 0.42, 0.96)
 	var font_disp := LialoTheme.display_font()
 	var font_body := LialoTheme.body_font()
-
-	# Subtle outer parchment framing lines (keeps full geographic coastline completely visible)
-	_map_canvas.draw_rect(Rect2(12.0, 66.0, sz.x - 24.0, sz.y - 78.0), Color(0.14, 0.09, 0.05, 0.45), false, 1.8)
-	_map_canvas.draw_rect(Rect2(17.0, 71.0, sz.x - 34.0, sz.y - 88.0), Color(0.84, 0.66, 0.28, 0.42), false, 1.1)
 
 	# Ambient drifting golden chronos parchment dust motes
 	if not UiMotion.is_reduced_motion():

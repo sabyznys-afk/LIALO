@@ -35,6 +35,7 @@ var _era_id: String = "antika"
 var _lang: String = "en"
 var _prof: Dictionary = {}
 var _stages: Array = []
+var _using_atlas_encounters: bool = false
 var _unlocked_max_idx: int = 0
 var _era_cleared: bool = false
 var _selected_idx: int = 0
@@ -65,15 +66,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 
-func _draw_living_atlas_cities(canvas: Control) -> void:
-	var s := canvas.size
-	if s.x < 64.0 or s.y < 64.0:
-		return
-	# Double-ruled antique map border hairline
-	var frame_ink := Color(0.10, 0.07, 0.04, 0.65)
-	var frame_gold := Color(0.82, 0.66, 0.32, 0.46)
-	canvas.draw_rect(Rect2(14.0, 14.0, s.x - 28.0, s.y - 28.0), frame_ink, false, 2.0)
-	canvas.draw_rect(Rect2(20.0, 20.0, s.x - 40.0, s.y - 40.0), frame_gold, false, 1.2)
+func _draw_living_atlas_cities(_canvas: Control) -> void:
+	# Outer fullscreen border hairline removed intentionally so HUD aligns cleanly to screen edges.
+	pass
 
 
 func _build_ui() -> void:
@@ -191,7 +186,8 @@ func open_region(era_id: String, prof: Dictionary, lang: String = "en") -> void:
 	_lang = lang
 	var atlas_list := CampaignEncounterAtlas.get_era_encounters(era_id)
 	_stages = []
-	if not atlas_list.is_empty():
+	_using_atlas_encounters = not atlas_list.is_empty()
+	if _using_atlas_encounters:
 		for enc_raw in atlas_list:
 			_stages.append((enc_raw as Dictionary).duplicate(true))
 		_era_cleared = bool((prof.get("era_cleared", {}) as Dictionary).get(era_id, false))
@@ -244,7 +240,8 @@ func build_open_region_steps(era_id: String, prof: Dictionary, lang: String) -> 
 	_lang = lang
 	var atlas_list := CampaignEncounterAtlas.get_era_encounters(era_id)
 	_stages = []
-	if not atlas_list.is_empty():
+	_using_atlas_encounters = not atlas_list.is_empty()
+	if _using_atlas_encounters:
 		for enc_raw in atlas_list:
 			_stages.append((enc_raw as Dictionary).duplicate(true))
 		_era_cleared = bool((prof.get("era_cleared", {}) as Dictionary).get(era_id, false))
@@ -465,7 +462,7 @@ func activate_landmark(st_idx: int) -> void:
 	if is_min_hud and is_instance_valid(_hud) and not was_open:
 		var st: Dictionary = _stages[st_idx]
 		var playable := _is_stage_playable(st_idx)
-		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, st_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (st_idx < _unlocked_max_idx))
+		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, st_idx) if (_using_atlas_encounters and not _prof.is_empty()) else (_era_cleared or (st_idx < _unlocked_max_idx))
 		var whisper := CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(st.get("id", "")), _lang)
 		_hud.show_contextual_encounter(st, playable, is_completed, whisper)
 		return
@@ -520,9 +517,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _is_stage_playable(st_idx: int) -> bool:
-	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_id in LialoCatalog.ALL_PLAYABLE_ERAS):
 		return st_idx >= 0 and st_idx < _stages.size()
-	if _stages.size() == 10 and not _prof.is_empty():
+	if _using_atlas_encounters and not _prof.is_empty():
 		return CampaignEncounterAtlas.is_encounter_unlocked(_prof, _era_id, st_idx)
 	return _era_cleared or st_idx <= _unlocked_max_idx
 
@@ -608,7 +605,7 @@ func _refresh_pin_states() -> void:
 		var btn: Button = _pin_buttons[i]
 		var ring: Panel = _pin_rings[i]
 		var lbl: Label = _pin_labels[i]
-		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (i < _unlocked_max_idx))
+		var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, i) if (_using_atlas_encounters and not _prof.is_empty()) else (_era_cleared or (i < _unlocked_max_idx))
 		var is_unlocked := _is_stage_playable(i)
 		var is_optional := bool(st_e.get("is_optional", false))
 		var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max_idx) or is_optional)
@@ -823,7 +820,7 @@ func _update_info_card() -> void:
 		return
 	var st: Dictionary = _stages[_selected_idx]
 	var playable := _is_stage_playable(_selected_idx)
-	var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, _selected_idx) if (_stages.size() == 10 and not _prof.is_empty()) else (_era_cleared or (_selected_idx < _unlocked_max_idx))
+	var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof, _era_id, _selected_idx) if (_using_atlas_encounters and not _prof.is_empty()) else (_era_cleared or (_selected_idx < _unlocked_max_idx))
 	var whisper := CampaignNarrativeDirector.get_encounter_whisper(_era_id, String(st.get("id", "")), _lang)
 	_hud.update_encounter_card(st, playable, is_completed, whisper)
 
@@ -1036,9 +1033,10 @@ class _RegionalTrailCanvas extends Control:
 				continue
 			var c := _pts[i]
 			var st_e: Dictionary = (_stages_ref[i] as Dictionary) if i < _stages_ref.size() and _stages_ref[i] is Dictionary else {}
-			var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof_ref, _era_ref, i) if (_stages_ref.size() == 10 and not _prof_ref.is_empty()) else (_era_cleared or (i < _unlocked_max))
+			var use_atlas_trail := not CampaignEncounterAtlas.get_era_encounters(_era_ref).is_empty()
+			var is_completed := CampaignEncounterAtlas.is_encounter_completed(_prof_ref, _era_ref, i) if (use_atlas_trail and not _prof_ref.is_empty()) else (_era_cleared or (i < _unlocked_max))
 			var is_optional := bool(st_e.get("is_optional", false))
-			var dev_open := LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_ref in LialoCatalog.DEMO_CAMPAIGN_ORDER)
+			var dev_open := LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (_era_ref in LialoCatalog.ALL_PLAYABLE_ERAS)
 			var is_unlocked := dev_open or is_completed or _era_cleared or (i <= _unlocked_max) or is_optional
 			var is_active := is_unlocked and (not is_completed) and ((i == _unlocked_max) or is_optional)
 			var is_boss := bool(st_e.get("is_boss", i == _pts.size() - 1))

@@ -2221,6 +2221,7 @@ func _on_match_won_details(details: Dictionary) -> void:
 			else:
 				_return_to_region_after_match = false
 				const ERA_WIN_COMICS := {
+					"pravek_ua": "COMIC_PRAVEK_UA_WIN",
 					"antika": "COMIC_ERA1_WIN",
 					"rim": "COMIC_ERA2_WIN",
 					"stredovek": "COMIC_ERA3_WIN",
@@ -2994,6 +2995,10 @@ func launch_side_contract(contract_id: String) -> void:
 		, ScreenState.REGION_MAP)
 
 func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -> bool:
+	if specific_event_id != "" and era_id != "":
+		var sp_ev := CampaignEventDirector.find_any_event(specific_event_id)
+		if sp_ev.is_empty() or String(sp_ev.get("era_id", "")) != era_id:
+			return false
 	var lang_code := str(game_options.get("language", "en"))
 	if not is_instance_valid(tavern_event_modal):
 		tavern_event_modal = TavernEventModalScript.new()
@@ -3022,7 +3027,7 @@ func open_tavern_event_for_era(era_id: String, specific_event_id: String = "") -
 	return opened
 
 func refresh_contextual_event_banner(era_filter: String = "") -> void:
-	if current_screen != ScreenState.WORLD_3D and current_screen != ScreenState.REGION_MAP:
+	if current_screen != ScreenState.REGION_MAP or era_filter.is_empty():
 		if is_instance_valid(_contextual_event_banner):
 			_contextual_event_banner.visible = false
 		return
@@ -3267,6 +3272,8 @@ func _update_map_synergy_pill(era_id: String, lang_code: String) -> void:
 
 
 func _maybe_auto_trigger_tavern_event(era_id: String, allow_in_headless_test: bool = false) -> bool:
+	if era_id.is_empty():
+		return false
 	var force_test := allow_in_headless_test or bool(get_meta("allow_auto_tavern_in_test", false))
 	if not force_test and (DisplayServer.get_name() == "headless" or ("--script" in OS.get_cmdline_args())):
 		return false
@@ -3446,18 +3453,6 @@ func _build_main_menu() -> void:
 	lobby_tavern_bg_mat.set_shader_parameter("reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
 	lobby_tavern_bg_rect.material = lobby_tavern_bg_mat
 	menu_control.add_child(lobby_tavern_bg_rect)
-
-	# Jemný zlatý okrasný rám přes celé abstraktní pozadí
-	var bg_canvas := Control.new()
-	bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg_canvas.draw.connect(func():
-		var rect := bg_canvas.get_viewport_rect()
-		var inner := Rect2(LOBBY_FRAME_INSET, LOBBY_FRAME_INSET, rect.size.x - LOBBY_FRAME_INSET * 2, rect.size.y - LOBBY_FRAME_INSET * 2)
-		bg_canvas.draw_rect(inner, Color(0.76, 0.58, 0.28, 0.30), false, 2.0)
-		bg_canvas.draw_rect(inner.grow(-5.0), Color(0.58, 0.44, 0.22, 0.14), false, 1.0)
-	)
-	menu_control.add_child(bg_canvas)
 
 	lobby_sun_rect = ColorRect.new()
 	lobby_sun_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -7432,29 +7427,6 @@ func _build_3d_hud() -> void:
 		var t := Time.get_ticks_msec() * 0.001
 		var open_u := ease(clampf(map_open_time / 0.85, 0.0, 1.0), 0.35) if map_open_active else 1.0
 		var win_r := Rect2(vp.x * 0.172, vp.y * 0.145, vp.x * 0.652, vp.y * 0.713)
-
-		# 1. Outer leather book cover framing & stacked deckle paper page edges on left/right
-		var leather_col := Color(0.055, 0.035, 0.026, 0.94)
-		var b_thick := 12.0
-		book_folio_fx.draw_rect(Rect2(0, 0, vp.x, b_thick), leather_col)
-		book_folio_fx.draw_rect(Rect2(0, vp.y - b_thick, vp.x, b_thick), leather_col)
-		book_folio_fx.draw_rect(Rect2(0, 0, b_thick + 6.0, vp.y), leather_col)
-		book_folio_fx.draw_rect(Rect2(vp.x - b_thick - 6.0, 0, b_thick + 6.0, vp.y), leather_col)
-
-		# Stacked parchment leaves peeking along left & right edges of open tome
-		for p_i in range(3):
-			var px_off := float(p_i) * 3.5 + 18.0
-			var leaf_c := Color(0.48 - float(p_i) * 0.08, 0.40 - float(p_i) * 0.07, 0.30 - float(p_i) * 0.05, 0.75 * open_u)
-			book_folio_fx.draw_line(Vector2(px_off, 14.0), Vector2(px_off, vp.y - 14.0), leaf_c, 1.5)
-			book_folio_fx.draw_line(Vector2(vp.x - px_off, 14.0), Vector2(vp.x - px_off, vp.y - 14.0), leaf_c, 1.5)
-
-		# Gold bookbinding border trim & brass corner clasps
-		var trim_col := Color(0.68, 0.52, 0.24, 0.68 * open_u)
-		book_folio_fx.draw_rect(Rect2(14.0, 10.0, vp.x - 28.0, vp.y - 20.0), trim_col, false, 1.6)
-		var clasp_pts := [Vector2(16.0, 12.0), Vector2(vp.x - 16.0, 12.0), Vector2(16.0, vp.y - 12.0), Vector2(vp.x - 16.0, vp.y - 12.0)]
-		for c_pt in clasp_pts:
-			book_folio_fx.draw_circle(c_pt, 6.0, Color(0.56, 0.42, 0.18, 0.85 * open_u))
-			book_folio_fx.draw_circle(c_pt, 3.0, Color(0.84, 0.68, 0.32, 0.90 * open_u))
 
 		# 2. Inner recessed page drop-shadow inside map window (creates deep book-page well)
 		for s_i in range(6):

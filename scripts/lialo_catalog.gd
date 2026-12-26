@@ -121,6 +121,7 @@ const STARTER_POWER_CARDS: Array[String] = ["SPEC_ORACLE", "SPEC_HEX"]
 const STARTER_RELICS: Array[String] = ["REL_GREED"]
 const STARTER_TABLE_RELICS: Array[String] = ["TRELIC_GOLD_SCALES"]
 const ERA_ORDER: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
+const ALL_PLAYABLE_ERAS: Array[String] = ["pravek_ua", "antika", "rim", "stredovek", "objavy", "prohibicia"]
 const DEMO_CAMPAIGN_ORDER: Array[String] = ["pravek_ua", "antika", "rim"]
 const CHAPTER_1_TIMELINE_ORDER: Array[String] = [
 	"pravek_ua", "antika", "rim", "vikings", "stredovek",
@@ -1317,8 +1318,8 @@ static func get_default_profile() -> Dictionary:
 		"shop_rerolls": 0,
 		"endless_unlocked": false,
 		"endless_ante": 0,
-		"era_stage": {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
-		"era_cleared": {"antika": false, "rim": false, "stredovek": false, "objavy": false, "prohibicia": false},
+		"era_stage": {"pravek_ua": 0, "antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
+		"era_cleared": {"pravek_ua": false, "antika": false, "rim": false, "stredovek": false, "objavy": false, "prohibicia": false},
 		"city_stars": {},
 		"card_infusions": {},
 		"hand_sort_mode": "rank",
@@ -1364,8 +1365,8 @@ static func get_default_profile() -> Dictionary:
 		"story_comic_version": 216,
 		"campaign_overhaul_version": 220,
 		"campaign_atlas_version": 250,
-		"era_encounter_idx": {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
-		"completed_encounters": {"antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []},
+		"era_encounter_idx": {"pravek_ua": 0, "antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0},
+		"completed_encounters": {"pravek_ua": [], "antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []},
 		"encounter_stars": {},
 		"revealed_routes": [],
 		"visited_eras": ["antika"],
@@ -1545,20 +1546,32 @@ static func is_table_relic_unlocked(prof: Dictionary, tid: String) -> bool:
 	var arr = prof.get("unlocked_table_relics", STARTER_TABLE_RELICS)
 	return (arr is Array) and (tid in arr)
 
-## Developer-only bypass enabling immediate access to all demo campaigns
-## (Prehistoric Ukraine, Ancient Egypt, Imperial Rome) without mutating saves.
-## NEVER active in normal release builds unless explicitly launched with the flag or env var.
+static func _max_encounter_idx_for_era(eid: String) -> int:
+	return 4 if eid == "pravek_ua" else 9
+
+## Developer-only bypass enabling immediate access to all playable campaigns
+## (Prehistoric Ukraine, Ancient Egypt, Imperial Rome, Medieval Bohemia,
+## Caribbean Exploration, 1929 Chicago) without mutating saves.
+## Active in editor and dev builds when lialo/dev/unlock_all_campaigns is true;
+## disable explicitly with --no-dev-unlock or LIALO_DEV_UNLOCK_CAMPAIGNS=0.
 static func get_dev_unlock_source() -> String:
 	var all_args := OS.get_cmdline_args()
 	all_args.append_array(OS.get_cmdline_user_args())
 	for a in all_args:
 		var tok := String(a).strip_edges().to_lower()
+		if tok == "--no-dev-unlock" or tok == "--no-dev-unlock-campaigns":
+			return "none"
+	var env_val := OS.get_environment("LIALO_DEV_UNLOCK_CAMPAIGNS").strip_edges().to_lower()
+	if env_val in ["0", "false", "no", "off"]:
+		return "none"
+	for a in all_args:
+		var tok := String(a).strip_edges().to_lower()
 		if tok == "--dev-unlock-campaigns" or tok == "dev-unlock-campaigns" or tok == "--dev-unlock":
 			return "cmdline:%s" % tok
-	var env_val := OS.get_environment("LIALO_DEV_UNLOCK_CAMPAIGNS").strip_edges().to_lower()
 	if env_val in ["1", "true", "yes", "on"]:
 		return "env:LIALO_DEV_UNLOCK_CAMPAIGNS=%s" % env_val
-	if OS.has_feature("editor") and ProjectSettings.has_setting("lialo/dev/unlock_all_campaigns"):
+	var is_headless_or_script := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	if not is_headless_or_script and ProjectSettings.has_setting("lialo/dev/unlock_all_campaigns"):
 		if bool(ProjectSettings.get_setting("lialo/dev/unlock_all_campaigns", false)):
 			return "project_setting:lialo/dev/unlock_all_campaigns"
 	return "none"
@@ -1590,7 +1603,7 @@ static func is_demo_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 	return bool(ec.get(prev_id, false))
 
 static func is_era_unlocked(prof: Dictionary, era_id: String) -> bool:
-	if is_dev_unlock_all_campaigns_enabled() and (era_id in DEMO_CAMPAIGN_ORDER):
+	if is_dev_unlock_all_campaigns_enabled() and (era_id in ALL_PLAYABLE_ERAS):
 		return true
 	var idx := ERA_ORDER.find(era_id)
 	var ec: Dictionary = prof.get("era_cleared", {})
@@ -2055,19 +2068,34 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 		prof[arr_k] = clean_sarr
 	prof["battles_since_tavern_event"] = maxi(0, int(prof.get("battles_since_tavern_event", 0)))
 
+	# Preserve all playable eras (including pravek_ua) in era_stage / era_cleared
+	var clean_es: Dictionary = prof.get("era_stage", {}).duplicate() if prof.get("era_stage", {}) is Dictionary else {}
+	var clean_ec: Dictionary = prof.get("era_cleared", {}).duplicate() if prof.get("era_cleared", {}) is Dictionary else {}
+	for eid in ALL_PLAYABLE_ERAS:
+		if not clean_es.has(eid):
+			clean_es[eid] = 0
+		if not clean_ec.has(eid):
+			clean_ec[eid] = false
+	prof["era_stage"] = clean_es
+	prof["era_cleared"] = clean_ec
+
 	# Sanitize 50-encounter campaign atlas fields without breaking legacy era_stage / era_cleared
 	if int(prof.get("campaign_atlas_version", 250)) < 250:
 		var s_ec: Dictionary = prof.get("era_cleared", {}) if prof.get("era_cleared", {}) is Dictionary else {}
 		var s_es: Dictionary = prof.get("era_stage", {}) if prof.get("era_stage", {}) is Dictionary else {}
 		var s_eei := {}
 		var s_comp := {}
-		for eid in ERA_ORDER:
+		for eid in ALL_PLAYABLE_ERAS:
+			var max_idx := _max_encounter_idx_for_era(eid)
 			if bool(s_ec.get(eid, false)):
-				s_eei[eid] = 9
-				s_comp[eid] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+				s_eei[eid] = max_idx
+				var full_arr: Array = []
+				for fi in range(max_idx + 1):
+					full_arr.append(fi)
+				s_comp[eid] = full_arr
 			else:
 				var st_v := clampi(int(s_es.get(eid, 0)), 0, 3)
-				var enc_cur := st_v * 3
+				var enc_cur := mini(max_idx, st_v * 3)
 				s_eei[eid] = enc_cur
 				var c_arr: Array = []
 				for ci in range(enc_cur):
@@ -2076,22 +2104,23 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 		prof["era_encounter_idx"] = s_eei
 		prof["completed_encounters"] = s_comp
 	prof["campaign_atlas_version"] = maxi(250, int(prof.get("campaign_atlas_version", 250)))
-	var clean_eei := {"antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0}
+	var clean_eei := {"pravek_ua": 0, "antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0}
 	var raw_eei = prof.get("era_encounter_idx", {})
 	if raw_eei is Dictionary:
-		for eid in ERA_ORDER:
-			clean_eei[eid] = clampi(int((raw_eei as Dictionary).get(eid, 0)), 0, 9)
+		for eid in ALL_PLAYABLE_ERAS:
+			clean_eei[eid] = clampi(int((raw_eei as Dictionary).get(eid, 0)), 0, _max_encounter_idx_for_era(eid))
 	prof["era_encounter_idx"] = clean_eei
 
-	var clean_comp := {"antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []}
+	var clean_comp := {"pravek_ua": [], "antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []}
 	var raw_comp = prof.get("completed_encounters", {})
 	if raw_comp is Dictionary:
-		for eid in ERA_ORDER:
+		for eid in ALL_PLAYABLE_ERAS:
+			var max_idx := _max_encounter_idx_for_era(eid)
 			var arr: Array = []
 			var rlist = (raw_comp as Dictionary).get(eid, [])
 			if rlist is Array:
 				for v in rlist:
-					var vi := clampi(int(v), 0, 9)
+					var vi := clampi(int(v), 0, max_idx)
 					if not (vi in arr):
 						arr.append(vi)
 				arr.sort()
@@ -2112,7 +2141,7 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 	if raw_ve is Array:
 		for vv in raw_ve:
 			var vs := str(vv).strip_edges()
-			if vs in ERA_ORDER and not (vs in clean_ve):
+			if vs in ALL_PLAYABLE_ERAS and not (vs in clean_ve):
 				clean_ve.append(vs)
 	prof["visited_eras"] = clean_ve
 
@@ -2490,13 +2519,17 @@ static func load_profile() -> Dictionary:
 			var leg_es: Dictionary = prof.get("era_stage", {}) if prof.get("era_stage", {}) is Dictionary else {}
 			var mig_eei := {}
 			var mig_comp := {}
-			for eid in ERA_ORDER:
+			for eid in ALL_PLAYABLE_ERAS:
+				var max_idx := _max_encounter_idx_for_era(eid)
 				if bool(leg_ec.get(eid, false)):
-					mig_eei[eid] = 9
-					mig_comp[eid] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+					mig_eei[eid] = max_idx
+					var full_arr: Array = []
+					for fi in range(max_idx + 1):
+						full_arr.append(fi)
+					mig_comp[eid] = full_arr
 				else:
 					var st_v := clampi(int(leg_es.get(eid, 0)), 0, 3)
-					var enc_cur := st_v * 3
+					var enc_cur := mini(max_idx, st_v * 3)
 					mig_eei[eid] = enc_cur
 					var comp_arr: Array = []
 					for ci in range(enc_cur):

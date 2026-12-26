@@ -816,6 +816,8 @@ func _screen_to_moon_hit(screen_pos: Vector2) -> bool:
 
 
 static func _is_era_unlocked_for_globe(prof: Dictionary, era_id: String) -> bool:
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and (era_id in LialoCatalog.ALL_PLAYABLE_ERAS):
+		return true
 	if not (era_id in LialoCatalog.DEMO_CAMPAIGN_ORDER):
 		return false
 	return LialoCatalog.is_demo_era_unlocked(prof, era_id)
@@ -825,20 +827,21 @@ func _sync_cloud_unlock_uniforms() -> void:
 	if _clouds_mat == null:
 		return
 	var unlocked_map: Dictionary = {}
-	for i in range(mini(5, _era_ids.size())):
+	for i in range(_era_ids.size()):
 		var eid := _era_ids[i]
 		var unlocked := _is_era_unlocked_for_globe(_prof, eid)
 		unlocked_map[eid] = unlocked
-		var val := 1.0 if unlocked else 0.0
-		if _active_unlock_route_id != "":
-			var sp := CampaignRouteNetwork.get_route_spec(_active_unlock_route_id)
-			if String(sp.get("to", "")) == eid:
-				val = smoothstep(0.05, 0.55, _unlock_anim_t)
-		elif _capture_route_override != "":
-			var sp_c := CampaignRouteNetwork.get_route_spec(_capture_route_override)
-			if String(sp_c.get("to", "")) == eid:
-				val = smoothstep(0.05, 0.55, _capture_route_t)
-		_clouds_mat.set_shader_parameter("dest_unlock_%d" % i, val)
+		if i < 5:
+			var val := 1.0 if unlocked else 0.0
+			if _active_unlock_route_id != "":
+				var sp := CampaignRouteNetwork.get_route_spec(_active_unlock_route_id)
+				if String(sp.get("to", "")) == eid:
+					val = smoothstep(0.05, 0.55, _unlock_anim_t)
+			elif _capture_route_override != "":
+				var sp_c := CampaignRouteNetwork.get_route_spec(_capture_route_override)
+				if String(sp_c.get("to", "")) == eid:
+					val = smoothstep(0.05, 0.55, _capture_route_t)
+			_clouds_mat.set_shader_parameter("dest_unlock_%d" % i, val)
 	if is_instance_valid(_surface_diorama):
 		_surface_diorama.set_unlocked_regions(unlocked_map)
 

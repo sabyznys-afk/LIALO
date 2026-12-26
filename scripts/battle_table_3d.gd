@@ -21392,9 +21392,6 @@ func _build_victory_summary_overlay() -> void:
 			var ea := sin(eu * PI) * (0.35 + 0.35 * sin(vt * 5.0 + float(ei)))
 			var rad := 2.2 if (ei % 3 != 0) else 3.8
 			_victory_bg_canvas.draw_circle(Vector2(ex, ey), rad, Color(1.0, 0.86, 0.32, clampf(ea, 0.0, 0.85)))
-		# Engraved full-screen frame border
-		_victory_bg_canvas.draw_rect(Rect2(14, 14, sz.x - 28, sz.y - 28), Color(0.88, 0.68, 0.24, 0.38), false, 2.0)
-		_victory_bg_canvas.draw_rect(Rect2(22, 22, sz.x - 44, sz.y - 44), Color(0.65, 0.48, 0.18, 0.24), false, 1.0)
 	)
 	victory_summary_overlay.add_child(_victory_bg_canvas)
 

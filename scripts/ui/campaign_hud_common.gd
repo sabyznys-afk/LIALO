@@ -114,17 +114,17 @@ func _process(delta: float) -> void:
 
 
 func _build_hud() -> void:
-	# 1. Top Bar (height = 56px: offset_top = 8, offset_bottom = 64)
+	# 1. Top Bar (uniform 16px edge margin, height = 56px: offset_top = 16, offset_bottom = 72)
 	_top_bar = PanelContainer.new()
 	_top_bar.name = "TopBar"
 	_top_bar.anchor_left = 0.0
 	_top_bar.anchor_right = 1.0
 	_top_bar.anchor_top = 0.0
 	_top_bar.anchor_bottom = 0.0
-	_top_bar.offset_left = 20.0
-	_top_bar.offset_top = 8.0
-	_top_bar.offset_right = -20.0
-	_top_bar.offset_bottom = 64.0
+	_top_bar.offset_left = 16.0
+	_top_bar.offset_top = 16.0
+	_top_bar.offset_right = -16.0
+	_top_bar.offset_bottom = 72.0
 	_top_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	LialoTheme.apply_panel(_top_bar, WALNUT_HEX, GOLD_HEX, 2, 10, 10, 6)
 	add_child(_top_bar)
@@ -236,15 +236,15 @@ func _build_hud() -> void:
 	_codex_btn.pressed.connect(func() -> void: codex_requested.emit())
 	right_hb.add_child(_codex_btn)
 
-	# 2. Left-Top Synergy Pill (offset_top = 66, auto-hides when Contracts Drawer opens)
+	# 2. Left-Top Synergy Pill (offset_left = 16, offset_top = 80, auto-hides when Contracts Drawer opens)
 	_synergy_pill = PanelContainer.new()
 	_synergy_pill.name = "SynergyPill"
 	_synergy_pill.anchor_left = 0.0
 	_synergy_pill.anchor_top = 0.0
-	_synergy_pill.offset_left = 20.0
-	_synergy_pill.offset_top = 66.0
-	_synergy_pill.offset_right = 396.0
-	_synergy_pill.offset_bottom = 98.0
+	_synergy_pill.offset_left = 16.0
+	_synergy_pill.offset_top = 80.0
+	_synergy_pill.offset_right = 392.0
+	_synergy_pill.offset_bottom = 112.0
 	_synergy_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_synergy_pill.visible = false
 	_synergy_pill.add_theme_stylebox_override("panel", LialoTheme.make_pill_style(WALNUT_HEX, GOLD_HEX, 8, 10, 4))
@@ -257,32 +257,32 @@ func _build_hud() -> void:
 	LialoTheme.apply_label(_synergy_lbl, 12, PARCHMENT_HEX, false, 1)
 	_synergy_pill.add_child(_synergy_lbl)
 
-	# 3. Bottom-Left Woodcut Compass Rose (80x80px, offset_left = 20, offset_bottom = -20)
+	# 3. Bottom-Left Woodcut Compass Rose (80x80px, uniform 16px edge margin)
 	_compass_btn = _WoodcutCompassButton.new()
 	_compass_btn.name = "CompassResetBtn"
 	_compass_btn.anchor_left = 0.0
 	_compass_btn.anchor_right = 0.0
 	_compass_btn.anchor_top = 1.0
 	_compass_btn.anchor_bottom = 1.0
-	_compass_btn.offset_left = 20.0
-	_compass_btn.offset_top = -100.0
-	_compass_btn.offset_right = 100.0
-	_compass_btn.offset_bottom = -20.0
+	_compass_btn.offset_left = 16.0
+	_compass_btn.offset_top = -96.0
+	_compass_btn.offset_right = 96.0
+	_compass_btn.offset_bottom = -16.0
 	_compass_btn.tooltip_text = LialoI18n.tr_text("Reset 3D Camera", "Obnovit 3D kameru", _lang)
 	_compass_btn.pressed.connect(func() -> void: camera_reset_requested.emit())
 	add_child(_compass_btn)
 
-	# 4. Compact Zoom/Pan Dock (offset_left = 112, offset_bottom = -24)
+	# 4. Compact Zoom/Pan Dock (uniform 16px bottom margin)
 	_zoom_dock = PanelContainer.new()
 	_zoom_dock.name = "ZoomPanDock"
 	_zoom_dock.anchor_left = 0.0
 	_zoom_dock.anchor_right = 0.0
 	_zoom_dock.anchor_top = 1.0
 	_zoom_dock.anchor_bottom = 1.0
-	_zoom_dock.offset_left = 112.0
-	_zoom_dock.offset_top = -64.0
-	_zoom_dock.offset_right = 312.0
-	_zoom_dock.offset_bottom = -24.0
+	_zoom_dock.offset_left = 108.0
+	_zoom_dock.offset_top = -56.0
+	_zoom_dock.offset_right = 308.0
+	_zoom_dock.offset_bottom = -16.0
 	_zoom_dock.mouse_filter = Control.MOUSE_FILTER_STOP
 	LialoTheme.apply_panel(_zoom_dock, WALNUT_HEX, GOLD_HEX, 2, 10, 8, 5)
 	add_child(_zoom_dock)
@@ -325,7 +325,7 @@ func _build_hud() -> void:
 	LialoTheme.apply_label(_zoom_lbl, 12, GOLD_HEX, true, 1)
 	zoom_hb.add_child(_zoom_lbl)
 
-	# 5. Bottom-Right Compact Encounter Card (width = 392px, offset_right = -24, offset_bottom = -24)
+	# 5. Bottom-Right Compact Encounter Card (width = 392px, uniform 16px edge margin)
 	_encounter_card = PanelContainer.new()
 	_encounter_card.name = "EncounterCard"
 	_encounter_card.anchor_left = 1.0
@@ -334,10 +334,10 @@ func _build_hud() -> void:
 	_encounter_card.anchor_bottom = 1.0
 	_encounter_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_encounter_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_encounter_card.offset_left = -416.0
-	_encounter_card.offset_top = -310.0
-	_encounter_card.offset_right = -24.0
-	_encounter_card.offset_bottom = -24.0
+	_encounter_card.offset_left = -408.0
+	_encounter_card.offset_top = -302.0
+	_encounter_card.offset_right = -16.0
+	_encounter_card.offset_bottom = -16.0
 	_encounter_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	LialoTheme.apply_panel(_encounter_card, WALNUT_HEX, GOLD_HEX, 2, 12, 14, 12)
 	add_child(_encounter_card)
@@ -419,17 +419,17 @@ func _build_hud() -> void:
 	)
 	card_btns.add_child(_story_btn)
 
-	# 6. Collapsible Left Contracts Drawer (offset_left = 20, offset_top = 68, width = 380, max_height = 420)
+	# 6. Collapsible Left Contracts Drawer (uniform 16px left margin, clears TopBar)
 	_contracts_drawer = PanelContainer.new()
 	_contracts_drawer.name = "ContractsDrawer"
 	_contracts_drawer.anchor_left = 0.0
 	_contracts_drawer.anchor_right = 0.0
 	_contracts_drawer.anchor_top = 0.0
 	_contracts_drawer.anchor_bottom = 0.0
-	_contracts_drawer.offset_left = 20.0
-	_contracts_drawer.offset_top = 68.0
-	_contracts_drawer.offset_right = 400.0
-	_contracts_drawer.offset_bottom = 488.0
+	_contracts_drawer.offset_left = 16.0
+	_contracts_drawer.offset_top = 80.0
+	_contracts_drawer.offset_right = 396.0
+	_contracts_drawer.offset_bottom = 500.0
 	_contracts_drawer.visible = false
 	_contracts_drawer.mouse_filter = Control.MOUSE_FILTER_STOP
 	LialoTheme.apply_panel(_contracts_drawer, WALNUT_HEX, GOLD_HEX, 2, 10, 12, 10)
@@ -667,8 +667,10 @@ func configure_region(era_id: String, prof: Dictionary, lang: String) -> void:
 	if _minimal_mode and is_instance_valid(_contracts_drawer):
 		_contracts_drawer.visible = false
 	if is_instance_valid(_zoom_dock):
-		_zoom_dock.offset_left = 20.0 if _minimal_mode else 112.0
-		_zoom_dock.offset_right = 220.0 if _minimal_mode else 312.0
+		_zoom_dock.offset_left = 16.0 if _minimal_mode else 108.0
+		_zoom_dock.offset_right = 216.0 if _minimal_mode else 308.0
+		_zoom_dock.offset_top = -56.0
+		_zoom_dock.offset_bottom = -16.0
 	hide_contextual_encounter()
 
 	_back_btn.text = LialoI18n.tr_text("← GLOBE", "← GLÓBUS", _lang)
