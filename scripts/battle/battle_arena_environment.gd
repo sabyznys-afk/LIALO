@@ -123,7 +123,9 @@ static func ensure_arena_shell(mount_parent: Node3D, arena_id: String, gfx_cfg: 
 	shell.set_meta("arena_particles", particles)
 	shell.set_meta("arena_sway_nodes", sway_nodes)
 	shell.set_meta("base_light_energies", lights.map(func(l: OmniLight3D) -> float: return l.light_energy))
+	shell.set_meta("base_light_colors", lights.map(func(l: OmniLight3D) -> Color: return l.light_color))
 	shell.set_meta("base_particle_amounts", particles.map(func(p: GPUParticles3D) -> int: return p.amount))
+	shell.set_meta("takeover_active", false)
 	mount_parent.add_child(shell)
 	apply_arena_quality(shell, gfx_cfg)
 	return shell
@@ -173,9 +175,10 @@ static func apply_arena_quality(shell: Node3D, gfx_cfg: Dictionary) -> void:
 static func step_arena(shell: Node3D, elapsed: float) -> void:
 	if not is_instance_valid(shell) or not shell.visible:
 		return
+	var takeover_active := bool(shell.get_meta("takeover_active", false)) if shell.has_meta("takeover_active") else false
 	var lights_v: Variant = shell.get_meta("arena_lights", []) if shell.has_meta("arena_lights") else []
 	var bases_v: Variant = shell.get_meta("base_light_energies", []) if shell.has_meta("base_light_energies") else []
-	if lights_v is Array and bases_v is Array:
+	if not takeover_active and lights_v is Array and bases_v is Array:
 		for i in range((lights_v as Array).size()):
 			var l := (lights_v as Array)[i] as OmniLight3D
 			if not is_instance_valid(l) or i >= (bases_v as Array).size():
@@ -201,6 +204,61 @@ static func step_arena(shell: Node3D, elapsed: float) -> void:
 				var ph := float(entry.get("phase", 0.0))
 				var w := sin(elapsed * freq + ph) * 0.72 + sin(elapsed * freq * 1.9 + ph * 1.3) * 0.28
 				nd.rotation_degrees = Vector3(base_r.x + w * amp * 0.65, base_r.y, base_r.z + w * amp * 0.35)
+
+
+const TAKEOVER_LIGHT_PRESETS := {
+	"frost": {"color": Color(0.54, 0.88, 1.0), "energy_mul": 1.35},
+	"storm": {"color": Color(0.32, 0.82, 1.0), "energy_mul": 1.85},
+	"crimson_siphon": {"color": Color(0.95, 0.16, 0.22), "energy_mul": 1.55},
+	"solar_burn": {"color": Color(1.0, 0.56, 0.16), "energy_mul": 1.95},
+	"mirror_aura": {"color": Color(0.72, 0.94, 1.0), "energy_mul": 1.40},
+	"arcane_veil": {"color": Color(0.68, 0.32, 0.98), "energy_mul": 1.50},
+}
+
+
+static func apply_arena_takeover(shell: Node3D, preset_id: String, intensity: float) -> void:
+	if not is_instance_valid(shell):
+		return
+	var a := clampf(intensity, 0.0, 1.0)
+	if a <= 0.01:
+		clear_arena_takeover(shell)
+		return
+	var spec: Dictionary = TAKEOVER_LIGHT_PRESETS.get(preset_id, TAKEOVER_LIGHT_PRESETS["storm"]) as Dictionary
+	var target_col: Color = spec.get("color", Color(0.6, 0.8, 1.0))
+	var target_mul: float = float(spec.get("energy_mul", 1.3))
+	shell.set_meta("takeover_active", true)
+	shell.set_meta("takeover_preset", preset_id)
+	var lights_v: Variant = shell.get_meta("arena_lights", []) if shell.has_meta("arena_lights") else []
+	var bases_e_v: Variant = shell.get_meta("base_light_energies", []) if shell.has_meta("base_light_energies") else []
+	var bases_c_v: Variant = shell.get_meta("base_light_colors", []) if shell.has_meta("base_light_colors") else []
+	if lights_v is Array:
+		for i in range((lights_v as Array).size()):
+			var lt := (lights_v as Array)[i] as OmniLight3D
+			if not is_instance_valid(lt):
+				continue
+			var be := float((bases_e_v as Array)[i]) if (bases_e_v is Array and i < (bases_e_v as Array).size()) else lt.light_energy
+			var bc: Color = (bases_c_v as Array)[i] if (bases_c_v is Array and i < (bases_c_v as Array).size()) else lt.light_color
+			lt.light_color = bc.lerp(target_col, a * 0.82)
+			lt.light_energy = be * lerpf(1.0, target_mul, a)
+
+
+static func clear_arena_takeover(shell: Node3D) -> void:
+	if not is_instance_valid(shell):
+		return
+	var lights_v: Variant = shell.get_meta("arena_lights", []) if shell.has_meta("arena_lights") else []
+	var bases_e_v: Variant = shell.get_meta("base_light_energies", []) if shell.has_meta("base_light_energies") else []
+	var bases_c_v: Variant = shell.get_meta("base_light_colors", []) if shell.has_meta("base_light_colors") else []
+	if lights_v is Array:
+		for i in range((lights_v as Array).size()):
+			var lt := (lights_v as Array)[i] as OmniLight3D
+			if not is_instance_valid(lt):
+				continue
+			if bases_e_v is Array and i < (bases_e_v as Array).size():
+				lt.light_energy = float((bases_e_v as Array)[i])
+			if bases_c_v is Array and i < (bases_c_v as Array).size():
+				lt.light_color = (bases_c_v as Array)[i]
+	shell.set_meta("takeover_active", false)
+	shell.set_meta("takeover_preset", "")
 
 
 static func _make_sway_banner(dyn_root: Node3D, sway_nodes: Array[Dictionary], pivot_pos: Vector3, cloth_size: Vector3, cloth_mat: Material, trim_mat: Material, amp_deg: float, freq: float, phase: float) -> Node3D:

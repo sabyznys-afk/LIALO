@@ -82,6 +82,27 @@ class AnimBridge:
 		else:
 			anim_player.speed_scale = 1.0
 
+	func get_articulation_snapshot() -> Dictionary:
+		return {
+			"torso_rot": _bone_rot_deg(["Spine", "Torso", "Chest"]),
+			"head_rot": _bone_rot_deg(["Head", "Neck"]),
+			"shoulder_l_rot": _bone_rot_deg(["Shoulder_L", "Clavicle_L", "LeftShoulder"]),
+			"shoulder_r_rot": _bone_rot_deg(["Shoulder_R", "Clavicle_R", "RightShoulder"]),
+			"arm_l_rot": _bone_rot_deg(["UpperArm_L", "Arm_L", "LeftArm"]),
+			"arm_r_rot": _bone_rot_deg(["UpperArm_R", "Arm_R", "RightArm"]),
+		}
+
+	func _bone_rot_deg(candidates: Array[String]) -> Vector3:
+		if not is_instance_valid(skeleton):
+			return Vector3.ZERO
+		for bn in candidates:
+			var idx := skeleton.find_bone(bn)
+			if idx >= 0:
+				var q := skeleton.get_bone_pose_rotation(idx)
+				var e := q.get_euler()
+				return Vector3(rad_to_deg(e.x), rad_to_deg(e.y), rad_to_deg(e.z))
+		return Vector3.ZERO
+
 	func on_presenter_state_changed(_presenter: Variant, _prev_state: int, new_state: int) -> void:
 		match new_state:
 			StateEnum.State.IDLE:
@@ -90,8 +111,12 @@ class AnimBridge:
 			StateEnum.State.THINKING:
 				base_state = "thinking"
 				play_clip("thinking")
+			StateEnum.State.DRAW:
+				play_clip("draw")
 			StateEnum.State.ATTACK:
 				play_clip("attack_dramatic")
+			StateEnum.State.REACT:
+				play_clip("thinking")
 			StateEnum.State.HIT, StateEnum.State.PARRY:
 				play_clip("hit_reaction")
 			StateEnum.State.VICTORY:
@@ -103,7 +128,7 @@ class AnimBridge:
 
 	func _on_anim_finished(anim_name: StringName) -> void:
 		var low := str(anim_name).to_lower()
-		if "attack" in low or "hit" in low:
+		if "attack" in low or "hit" in low or "draw" in low:
 			if base_state == "idle" or base_state == "thinking":
 				play_clip(base_state)
 

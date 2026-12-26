@@ -1087,6 +1087,29 @@ static func build_theodoric_3d_rig(
 	}
 
 
+## Discovers optional articulation pivots (neck, shoulders, brows) on a rig hierarchy.
+static func build_pivot_options(rig_root: Node3D) -> Dictionary:
+	var opts := {}
+	if not is_instance_valid(rig_root):
+		return opts
+	var neck := rig_root.find_child("NeckPivot", true, false) as Node3D
+	if neck == null:
+		neck = rig_root.find_child("Neck", true, false) as Node3D
+	var sh_l := rig_root.find_child("ShoulderLPivot", true, false) as Node3D
+	if sh_l == null:
+		sh_l = rig_root.find_child("ShoulderL", true, false) as Node3D
+	var sh_r := rig_root.find_child("ShoulderRPivot", true, false) as Node3D
+	if sh_r == null:
+		sh_r = rig_root.find_child("ShoulderR", true, false) as Node3D
+	if is_instance_valid(neck):
+		opts["neck"] = neck
+	if is_instance_valid(sh_l):
+		opts["shoulder_l"] = sh_l
+	if is_instance_valid(sh_r):
+		opts["shoulder_r"] = sh_r
+	return opts
+
+
 ## Stateless one-shot form for tools and previews. Live scenes use a persistent
 ## CharacterPresenter registered with CombatPresentationDirector; both write through it.
 static func animate_character_rig(
@@ -1105,7 +1128,7 @@ static func animate_character_rig(
 	reaction_state: Dictionary = {},
 ) -> Dictionary:
 	var presenter := Presenter.new("preview", char_id)
-	presenter.bind_pivots(torso, head, arm_l, arm_r, eye_l, eye_r)
+	presenter.bind_pivots(torso, head, arm_l, arm_r, eye_l, eye_r, build_pivot_options(torso))
 	presenter.nervous = is_nervous
 	var states := Presenter.State.State
 	var outcome := str(reaction_state.get("outcome", ""))

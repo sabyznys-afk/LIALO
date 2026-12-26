@@ -46,6 +46,7 @@ const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const PrehistoricLogTableBuilder := preload("res://scripts/battle/prehistoric_log_table_builder.gd")
 const GameplayVisualGrammarScript := preload("res://scripts/ui/gameplay_visual_grammar.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
+const PowerCardCinematicDirectorScript := preload("res://scripts/battle/power_card_cinematic_director.gd")
 const CharacterRig3D := preload("res://scripts/battle/character_rig_3d.gd")
 const CharacterRenaissanceRig := preload("res://scripts/battle/character_renaissance_rig.gd")
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
@@ -741,6 +742,7 @@ var _battle_prep_args: Dictionary = {}
 var _defer_intro_reveal: bool = false
 var _pending_intro_data: Dictionary = {}
 var _power_vfx_pool: Dictionary = {}
+var _power_cinematic_director: PowerCardCinematicDirectorScript = null
 var peddler_offers: Array[Dictionary] = []
 var peddler_open: bool = false
 var peddler_modal: PanelContainer
@@ -3791,9 +3793,14 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 				card_vfx = cand as PowerCardShowcase
 				break
 		var fx_spd := 1.0 if (tutorial_mode or _is_interactive_lesson()) else clampf(battle_speed_mult, 1.0, 1.5)
+		if _power_cinematic_director == null:
+			_power_cinematic_director = PowerCardCinematicDirectorScript.new()
+		var active_arena_sh: Node3D = _get_active_arena_shell()
 		if card_vfx != null:
 			if tavern_reality_shift != null:
 				card_vfx.set_reality_shift_controller(tavern_reality_shift)
+			card_vfx.set_cinematic_director(_power_cinematic_director)
+			card_vfx.set_arena_shell(active_arena_sh)
 			card_vfx.set_speed(fx_spd)
 			card_vfx.recycle_for_battle_fx(to_local(impact_pos), to_local(rival_pos), false)
 		else:
@@ -3801,6 +3808,8 @@ func _spawn_signature_play_vfx(chosen_cards: Array[Dictionary], impact_pos: Vect
 			card_vfx.pooled_mode = true
 			if tavern_reality_shift != null:
 				card_vfx.set_reality_shift_controller(tavern_reality_shift)
+			card_vfx.set_cinematic_director(_power_cinematic_director)
+			card_vfx.set_arena_shell(active_arena_sh)
 			add_child(card_vfx)
 			card_vfx.sfx_triggered.connect(func(sfx_key: String, _vol: float, pitch_val: float):
 				emit_signal("play_sfx_pitched_requested", sfx_key, pitch_val)
@@ -12298,6 +12307,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 		hud_score_revealed = false
 		hud_combo_revealed = false
 		puf_revealed = false
+		cancel_active_power_cinematic("match_reset_tutorial")
 		if tavern_reality_shift != null:
 			tavern_reality_shift.reset()
 	else:
@@ -12374,6 +12384,7 @@ func start_3d_battle(era: Dictionary, chosen_deck: Dictionary = {}, is_tutorial:
 			if is_instance_valid(player_hud_grp):
 				player_hud_grp.tooltip_text = obj_sub
 		var is_act_vi_cellar := (str(active_era.get("id", "")) == "act_vi" or active_contract_id == "SIDE_ACT_VI_SCRIBES_DOOR")
+		cancel_active_power_cinematic("match_reset")
 		if tavern_reality_shift != null:
 			tavern_reality_shift.reset()
 		EraEnvironmentDirector.apply_era_battle_environment(
@@ -23412,7 +23423,31 @@ func trigger_hud_signature_glints_preview() -> void:
 		player_hp_heart.call("trigger_signature_sheen_preview")
 
 
+func _get_active_arena_shell() -> Node3D:
+	if not is_instance_valid(era_arena_mount):
+		return null
+	for ch in era_arena_mount.get_children():
+		if ch is Node3D and (ch as Node3D).visible:
+			return ch as Node3D
+	return null
+
+
+func cancel_active_power_cinematic(reason: String = "cancelled") -> void:
+	for p_arr in _power_vfx_pool.values():
+		for p_cand in p_arr:
+			if is_instance_valid(p_cand) and (p_cand as PowerCardShowcase).visible:
+				(p_cand as PowerCardShowcase).cancel_and_restore(reason)
+	if _power_cinematic_director != null:
+		_power_cinematic_director.cancel_active(reason)
+	if tavern_reality_shift != null:
+		tavern_reality_shift.reset()
+	var active_sh := _get_active_arena_shell()
+	if is_instance_valid(active_sh):
+		BattleArenaEnvironment.clear_arena_takeover(active_sh)
+
+
 func _exit_tree() -> void:
+	cancel_active_power_cinematic("battle_scene_exit")
 	_opp_choreo.cancel()
 	if _sp_rm_listener.is_valid():
 		UiMotion.unregister_reduced_motion_listener(_sp_rm_listener)

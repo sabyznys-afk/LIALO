@@ -30,6 +30,8 @@ const SHADER_FLAME_3D := preload("res://shaders/tavern_hearth_fire.gdshader")
 const SHADER_WISP := preload("res://shaders/relic_ribbon_wisp.gdshader")
 const SHADER_ANTIQUE_MIRROR := preload("res://shaders/antique_mirror_surface.gdshader")
 const TavernShiftScript := preload("res://scripts/battle/tavern_reality_shift.gd")
+const CinematicDirectorScript := preload("res://scripts/battle/power_card_cinematic_director.gd")
+const BattleArenaEnvScript := preload("res://scripts/battle/battle_arena_environment.gd")
 
 const GLB_VAMPIRE_CHALICE := "res://assets/models/power_heroes/power_vampire_chalice.glb"
 const GLB_GOTHIC_BAT := "res://assets/models/power_heroes/power_gothic_bat.glb"
@@ -395,6 +397,9 @@ var _hybrid_pillars: Array[MeshInstance3D] = []
 
 # True-3D Hero & Dynamic Physics + Tavern Reality Shift (v0.198)
 var _reality_shift: TavernRealityShiftController = null
+var _cinematic_director: CinematicDirectorScript = null
+var _arena_shell: Node3D = null
+var _active_cinematic_spec: Dictionary = {}
 var _hero_3d_root: Node3D = null
 var _hero_3d_parts: Dictionary = {}
 var _fluid_mat: ShaderMaterial = null
@@ -441,8 +446,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _reality_shift != null:
-		_reality_shift.reset()
+	cancel_and_restore("exit_tree")
 	if is_instance_valid(_overlay):
 		if _overlay.draw.is_connected(_draw_overlay):
 			_overlay.draw.disconnect(_draw_overlay)
@@ -453,6 +457,35 @@ func _exit_tree() -> void:
 
 func set_reality_shift_controller(ctrl: TavernRealityShiftController) -> void:
 	_reality_shift = ctrl
+
+
+func set_cinematic_director(dir: CinematicDirectorScript) -> void:
+	_cinematic_director = dir
+
+
+func set_arena_shell(shell: Node3D) -> void:
+	_arena_shell = shell
+
+
+func get_cinematic_spec() -> Dictionary:
+	if _active_cinematic_spec.is_empty():
+		return CinematicDirectorScript.get_spec(_card_id)
+	return _active_cinematic_spec.duplicate(true)
+
+
+func cancel_and_restore(reason: String = "cancelled") -> void:
+	if _cinematic_director != null:
+		_cinematic_director.cancel_active(reason)
+	if _reality_shift != null:
+		_reality_shift.reset()
+	if is_instance_valid(_arena_shell):
+		BattleArenaEnvScript.clear_arena_takeover(_arena_shell)
+	if is_instance_valid(_overlay):
+		_overlay.queue_redraw()
+	if _mode == "battle_fx" and pooled_mode:
+		visible = false
+		_playing = false
+		set_process(false)
 
 
 func set_language_cs(cs_enabled: bool) -> void:
@@ -489,6 +522,9 @@ func setup_fpv_preview(cam: Camera3D, overlay_ctrl: Control, loop_enabled: bool 
 
 
 func _get_base_duration() -> float:
+	if CinematicDirectorScript.has_spec(_card_id):
+		var sp := CinematicDirectorScript.get_spec(_card_id)
+		return float(sp.get("preview_duration", 6.0))
 	if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN", "SPEC_MIRROR"]:
 		return 6.30
 	if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_HEX", "SPEC_JESTER", "SPEC_PLAGUE"]:
@@ -498,10 +534,13 @@ func _get_base_duration() -> float:
 
 func _get_duration() -> float:
 	if UiMotion.is_reduced_motion():
-		return 0.55
+		return CinematicDirectorScript.compute_reduced_motion_duration()
 	if _duration_override > 0.0:
 		return _duration_override
 	if _mode == "battle_fx":
+		if CinematicDirectorScript.has_spec(_card_id):
+			var sp := CinematicDirectorScript.get_spec(_card_id)
+			return float(sp.get("duration", 1.85))
 		if _card_id in ["SPEC_PHOENIX", "SPEC_CHRONOS", "SPEC_CROWN", "SPEC_MIRROR"]:
 			return 2.05
 		if _card_id in ["SPEC_VAMPIRE", "SPEC_STORM", "SPEC_HEX", "SPEC_JESTER", "SPEC_PLAGUE"] or _card_id.begins_with("SPEC_ERA_"):
@@ -613,6 +652,9 @@ func restart() -> void:
 	_bolt_rebuild_acc = 0.0
 	_beats_fired.clear()
 	_finished_emitted = false
+	_active_cinematic_spec = CinematicDirectorScript.get_spec(_card_id)
+	if _cinematic_director != null:
+		_cinematic_director.begin_sequence(_card_id, _cam, _reality_shift, _arena_shell, _cam_base_look)
 	_apply_animation_state(0.0)
 	if is_instance_valid(_overlay):
 		_overlay.queue_redraw()
@@ -1785,6 +1827,10 @@ func _process(delta: float) -> void:
 			_apply_animation_state(_t)
 			if not _finished_emitted:
 				_finished_emitted = true
+				if _cinematic_director != null:
+					_cinematic_director.cancel_active("completed")
+				elif is_instance_valid(_arena_shell):
+					BattleArenaEnvScript.clear_arena_takeover(_arena_shell)
 				sequence_finished.emit()
 			if _mode == "battle_fx":
 				if pooled_mode:
@@ -1884,12 +1930,22 @@ func _apply_animation_state(raw_t: float) -> void:
 			_seal_cel_mist_mat.set_shader_parameter("frame_index", fmod(t * 9.0, 16.0))
 			_seal_cel_mist_mat.set_shader_parameter("opacity", seal_a * 0.72)
 
-	# 1B. Tavern Reality Shift across surrounding walls, dusk lighting & windows (v0.198)
+	# 1B. Tavern Reality Shift + Arena Takeover across surrounding walls, dusk lighting & windows (v0.198 / P8-04 / P8-07)
 	var dur_s := _get_base_duration()
-	if _reality_shift != null:
-		var s_in := clampf((t - 0.30) / 0.75, 0.0, 1.0)
-		var s_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
-		_reality_shift.apply_shift(_card_id, s_in * s_out, t)
+	var u_progress := clampf(t / maxf(dur_s, 0.01), 0.0, 1.0)
+	if _cinematic_director != null and _cinematic_director.is_active():
+		_cinematic_director.step_sequence(u_progress, t)
+	else:
+		if _reality_shift != null:
+			var s_in := clampf((t - 0.30) / 0.75, 0.0, 1.0)
+			var s_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
+			_reality_shift.apply_shift(_card_id, s_in * s_out, t)
+		if is_instance_valid(_arena_shell):
+			var sp_ar := get_cinematic_spec()
+			var preset_ar := str(sp_ar.get("arena_fx_preset", "storm"))
+			var a_in := clampf((t - 0.30) / 0.75, 0.0, 1.0)
+			var a_out := 1.0 if t < (dur_s - 0.90) else clampf(1.0 - (t - (dur_s - 0.90)) / 0.85, 0.0, 1.0)
+			BattleArenaEnvScript.apply_arena_takeover(_arena_shell, preset_ar, a_in * a_out)
 
 	var d3_env := clampf(1.0 - maxf(0.0, t - (dur_s - 0.85)) / 0.75, 0.0, 1.0)
 	_animate_rich_card_background(t, d3_env)
@@ -2055,16 +2111,17 @@ func _apply_animation_state(raw_t: float) -> void:
 				_fx_light.light_energy = 0.0
 
 		if is_instance_valid(_rival_root):
-			var recoil := 0.0
-			if t >= 1.58 and t <= 2.65:
-				recoil = sin(minf((t - 1.58) / 1.07, 1.0) * PI)
-			elif t >= 2.65 and t <= 3.45:
-				recoil = sin(minf((t - 2.65) / 0.80, 1.0) * PI) * 0.42
-			_rival_root.position = _rival_base_pos + Vector3(sin(t * 54.0) * 0.03 * recoil, 0.0, -0.22 * recoil)
-			_rival_root.rotation_degrees = Vector3(-16.0 * recoil, 0.0, sin(t * 38.0) * 3.5 * recoil)
+			var spec_rv := get_cinematic_spec()
+			var react_rv := CinematicDirectorScript.compute_opponent_reaction(spec_rv, u_progress)
+			var recoil: float = float(react_rv.get("recoil", 0.0))
+			var pos_off_rv: Vector3 = react_rv.get("pos_offset", Vector3.ZERO)
+			var rot_deg_rv: Vector3 = react_rv.get("rot_deg", Vector3.ZERO)
+			var eye_w: float = float(react_rv.get("eye_tint_weight", 0.0))
+			_rival_root.position = _rival_base_pos + pos_off_rv
+			_rival_root.rotation_degrees = rot_deg_rv
 			for emat in _rival_eye_mats:
 				if is_instance_valid(emat):
-					emat.albedo_color = _accent if recoil > 0.2 else Color(0.95, 0.72, 0.32)
+					emat.albedo_color = Color(0.95, 0.72, 0.32).lerp(_accent, eye_w) if recoil > 0.05 else Color(0.95, 0.72, 0.32)
 
 		if is_instance_valid(_cam):
 			var dur_c := _get_duration()
@@ -2072,17 +2129,8 @@ func _apply_animation_state(raw_t: float) -> void:
 			var cam_off := Vector3.ZERO
 			var look_off := Vector3.ZERO
 			var roll_deg := 0.0
-			var mode_c := "default"
-			if _card_id in ["SPEC_STORM", "SPEC_PHOENIX", "SPEC_MAGNET"]:
-				mode_c = "sky_plunge"
-			elif _card_id in ["SPEC_VAMPIRE", "SPEC_HEX", "SPEC_PLAGUE", "SPEC_ERA_KRAKEN"]:
-				mode_c = "low_prowl"
-			elif _card_id in ["SPEC_MIRROR", "SPEC_JESTER", "SPEC_GAMBLER"]:
-				mode_c = "dutch_whip"
-			elif _card_id in ["SPEC_CHRONOS", "SPEC_ORACLE", "SPEC_ERA_RA", "SPEC_ERA_TOMMY"]:
-				mode_c = "pendulum_freeze"
-			elif _card_id in ["SPEC_MIDAS", "SPEC_SHIELD", "SPEC_CROWN", "SPEC_ERA_AQUILA", "SPEC_ERA_GOLEM"]:
-				mode_c = "fortress_push"
+			var spec_cam := get_cinematic_spec()
+			var mode_c := str(spec_cam.get("camera_mode", "default"))
 
 			if t < 1.00:
 				var u := ease(t / 1.00, 0.5)

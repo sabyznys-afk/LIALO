@@ -86,8 +86,25 @@ const ARCHETYPE_PARAMS := {
 		"gaze_yaw_amp": 4.2,
 		"gaze_yaw_hz": 0.62,
 		"head_roll_amp": 1.8,
-		"root_sway_amp": 0.95,
-		"root_sway_hz": 0.88,
+		"neck_yaw_amp": 2.4,
+		"neck_pitch_amp": 1.6,
+		"neck_hz": 0.41,
+		"neck_phase": 0.7,
+		"shoulder_l_hz": 0.53,
+		"shoulder_r_hz": 0.47,
+		"shoulder_phase_l": 1.1,
+		"shoulder_phase_r": 2.9,
+		"shoulder_roll_amp": 2.2,
+		"arm_l_hz": 0.67,
+		"arm_r_hz": 0.59,
+		"arm_phase_l": 0.4,
+		"arm_phase_r": 2.1,
+		"arm_gesture_amp": 1.05,
+		"torso_twist_amp": 2.1,
+		"torso_twist_hz": 0.31,
+		"torso_phase": 0.2,
+		"root_sway_amp": 0.48,
+		"root_sway_hz": 0.52,
 		"blink_period": 5.1,
 		"double_blink": false,
 		"quirk_period": 6.8,
@@ -114,8 +131,25 @@ const ARCHETYPE_PARAMS := {
 		"gaze_yaw_amp": 5.0,
 		"gaze_yaw_hz": 0.76,
 		"head_roll_amp": 2.1,
-		"root_sway_amp": 0.85,
-		"root_sway_hz": 0.96,
+		"neck_yaw_amp": 3.0,
+		"neck_pitch_amp": 2.0,
+		"neck_hz": 0.52,
+		"neck_phase": 1.4,
+		"shoulder_l_hz": 0.64,
+		"shoulder_r_hz": 0.55,
+		"shoulder_phase_l": 0.8,
+		"shoulder_phase_r": 3.6,
+		"shoulder_roll_amp": 2.5,
+		"arm_l_hz": 0.79,
+		"arm_r_hz": 0.68,
+		"arm_phase_l": 1.7,
+		"arm_phase_r": 4.2,
+		"arm_gesture_amp": 1.20,
+		"torso_twist_amp": 2.4,
+		"torso_twist_hz": 0.37,
+		"torso_phase": 1.9,
+		"root_sway_amp": 0.44,
+		"root_sway_hz": 0.64,
 		"blink_period": 4.3,
 		"double_blink": true,
 		"quirk_period": 6.2,
@@ -142,8 +176,25 @@ const ARCHETYPE_PARAMS := {
 		"gaze_yaw_amp": 3.6,
 		"gaze_yaw_hz": 0.54,
 		"head_roll_amp": 0.9,
-		"root_sway_amp": 0.65,
-		"root_sway_hz": 0.78,
+		"neck_yaw_amp": 1.8,
+		"neck_pitch_amp": 1.2,
+		"neck_hz": 0.33,
+		"neck_phase": 2.2,
+		"shoulder_l_hz": 0.43,
+		"shoulder_r_hz": 0.39,
+		"shoulder_phase_l": 0.5,
+		"shoulder_phase_r": 2.4,
+		"shoulder_roll_amp": 1.6,
+		"arm_l_hz": 0.51,
+		"arm_r_hz": 0.46,
+		"arm_phase_l": 2.8,
+		"arm_phase_r": 0.9,
+		"arm_gesture_amp": 0.85,
+		"torso_twist_amp": 1.7,
+		"torso_twist_hz": 0.27,
+		"torso_phase": 0.6,
+		"root_sway_amp": 0.32,
+		"root_sway_hz": 0.44,
 		"blink_period": 5.4,
 		"double_blink": false,
 		"quirk_period": 7.4,
@@ -170,8 +221,25 @@ const ARCHETYPE_PARAMS := {
 		"gaze_yaw_amp": 4.4,
 		"gaze_yaw_hz": 0.88,
 		"head_roll_amp": 1.3,
-		"root_sway_amp": 1.15,
-		"root_sway_hz": 1.24,
+		"neck_yaw_amp": 2.6,
+		"neck_pitch_amp": 1.9,
+		"neck_hz": 0.61,
+		"neck_phase": 0.9,
+		"shoulder_l_hz": 0.78,
+		"shoulder_r_hz": 0.69,
+		"shoulder_phase_l": 1.9,
+		"shoulder_phase_r": 4.5,
+		"shoulder_roll_amp": 3.4,
+		"arm_l_hz": 0.91,
+		"arm_r_hz": 0.83,
+		"arm_phase_l": 0.6,
+		"arm_phase_r": 3.1,
+		"arm_gesture_amp": 1.35,
+		"torso_twist_amp": 3.0,
+		"torso_twist_hz": 0.44,
+		"torso_phase": 1.2,
+		"root_sway_amp": 0.58,
+		"root_sway_hz": 0.82,
 		"blink_period": 3.7,
 		"double_blink": false,
 		"quirk_period": 4.9,
@@ -198,8 +266,25 @@ const ARCHETYPE_PARAMS := {
 		"gaze_yaw_amp": 6.4,
 		"gaze_yaw_hz": 0.95,
 		"head_roll_amp": 3.2,
-		"root_sway_amp": 1.65,
-		"root_sway_hz": 1.36,
+		"neck_yaw_amp": 3.8,
+		"neck_pitch_amp": 2.2,
+		"neck_hz": 0.71,
+		"neck_phase": 2.6,
+		"shoulder_l_hz": 0.86,
+		"shoulder_r_hz": 0.74,
+		"shoulder_phase_l": 0.3,
+		"shoulder_phase_r": 2.8,
+		"shoulder_roll_amp": 3.8,
+		"arm_l_hz": 1.04,
+		"arm_r_hz": 0.89,
+		"arm_phase_l": 2.2,
+		"arm_phase_r": 4.8,
+		"arm_gesture_amp": 1.45,
+		"torso_twist_amp": 3.6,
+		"torso_twist_hz": 0.49,
+		"torso_phase": 2.5,
+		"root_sway_amp": 0.72,
+		"root_sway_hz": 0.83,
 		"blink_period": 3.5,
 		"double_blink": true,
 		"quirk_period": 5.1,
@@ -226,8 +311,25 @@ const ARCHETYPE_PARAMS := {
 		"gaze_yaw_amp": 5.6,
 		"gaze_yaw_hz": 0.68,
 		"head_roll_amp": 1.5,
-		"root_sway_amp": 0.78,
-		"root_sway_hz": 0.92,
+		"neck_yaw_amp": 2.8,
+		"neck_pitch_amp": 1.5,
+		"neck_hz": 0.46,
+		"neck_phase": 1.8,
+		"shoulder_l_hz": 0.57,
+		"shoulder_r_hz": 0.49,
+		"shoulder_phase_l": 2.1,
+		"shoulder_phase_r": 4.9,
+		"shoulder_roll_amp": 2.4,
+		"arm_l_hz": 0.69,
+		"arm_r_hz": 0.58,
+		"arm_phase_l": 1.3,
+		"arm_phase_r": 3.7,
+		"arm_gesture_amp": 1.10,
+		"torso_twist_amp": 2.2,
+		"torso_twist_hz": 0.34,
+		"torso_phase": 3.0,
+		"root_sway_amp": 0.38,
+		"root_sway_hz": 0.62,
 		"blink_period": 4.6,
 		"double_blink": true,
 		"quirk_period": 5.7,
@@ -454,9 +556,31 @@ static func evaluate_pose_into(
 
 	var head_rot := Vector3.ZERO
 	var head_pos_off := Vector3.ZERO
+	var neck_rot := Vector3.ZERO
+	var shoulder_l_rot := Vector3.ZERO
+	var shoulder_r_rot := Vector3.ZERO
+	var torso_rot := Vector3.ZERO
+	var torso_pos_off := Vector3.ZERO
 	var arm_l_rot := Vector3.ZERO
 	var arm_r_rot := Vector3.ZERO
 	var arm_r_pos_off := Vector3.ZERO
+
+	# Archetype-specific decoupled frequencies & phase offsets (non-collinear ratios)
+	var neck_hz := float(p.get("neck_hz", 0.45)) * (1.25 if is_nervous else 1.0)
+	var neck_ph := float(p.get("neck_phase", 0.8))
+	var sh_l_hz := float(p.get("shoulder_l_hz", 0.55)) * (1.30 if is_nervous else 1.0)
+	var sh_r_hz := float(p.get("shoulder_r_hz", 0.48)) * (1.28 if is_nervous else 1.0)
+	var sh_ph_l := float(p.get("shoulder_phase_l", 1.1))
+	var sh_ph_r := float(p.get("shoulder_phase_r", 3.2))
+	var sh_amp := float(p.get("shoulder_roll_amp", 2.2)) * (1.35 if is_nervous else 1.0)
+	var arm_l_hz := float(p.get("arm_l_hz", 0.67)) * (1.25 if is_nervous else 1.0)
+	var arm_r_hz := float(p.get("arm_r_hz", 0.59)) * (1.25 if is_nervous else 1.0)
+	var arm_ph_l := float(p.get("arm_phase_l", 0.4))
+	var arm_ph_r := float(p.get("arm_phase_r", 2.1))
+	var arm_g_amp := float(p.get("arm_gesture_amp", 1.0))
+	var tw_amp := float(p.get("torso_twist_amp", 2.2)) * (1.25 if is_nervous else 1.0)
+	var tw_hz := float(p.get("torso_twist_hz", 0.33))
+	var tw_ph := float(p.get("torso_phase", 0.5))
 
 	if is_25d:
 		# 2.5D Multi-Layer Puppet: keep HeadLayer25D and PropLayer25D strictly planar-registered
@@ -494,73 +618,127 @@ static func evaluate_pose_into(
 			attack_arc * float(p["attack_prop_z_25d"]) + guard * 0.030
 		)
 		arm_l_rot = Vector3(0.0, 0.0, sin(tp * b_hz) * -1.4 * osc_scale)
+		# Minimal planar-safe torso/shoulder metadata for 2.5D snapshot consumers
+		torso_pos_off = Vector3(0.0, breath_wave * 0.004 * osc_scale, 0.0)
 	else:
-		# True-3D Sculpted GLB Rig: full 3D neck & shoulder articulation
+		# True-3D Sculpted GLB Rig: fully decoupled chest, neck, head, L/R shoulders & L/R arms.
+		# Layer primary + non-harmonic secondary waves so motion never locks into metronomic sine rocking.
+		var chest_breath_pitch := (breath_wave * 1.45 + sin(tp * tw_hz * 0.618 + tw_ph) * 0.65) * osc_scale
+		var chest_twist_yaw := (sin(tp * tw_hz + tw_ph) * tw_amp + cos(tp * tw_hz * 1.414 + tw_ph * 0.7) * (tw_amp * 0.35)) * osc_scale
+		var chest_counter_roll := (sin(tp * sh_l_hz * 0.52 + sh_ph_r) * (tw_amp * 0.42)) * osc_scale
+		torso_rot = Vector3(
+			chest_breath_pitch + think_pitch * 0.30 + hit_u * float(p["hit_pitch"]) * 0.28 + outcome_pitch * 0.35 - guard * 2.5,
+			chest_twist_yaw + attack_arc * 4.5,
+			chest_counter_roll + hit_u * float(p["hit_roll"]) * 0.22 + outcome_roll * 0.25
+		)
+		torso_pos_off = Vector3(
+			sin(tp * tw_hz * 0.85 + sh_ph_l) * 0.012 * osc_scale,
+			maxf(-0.006, breath_wave * 0.014) * osc_scale + outcome_lift * 0.35,
+			0.0
+		)
+
+		# Decoupled neck articulation (leads/lags head gaze with distinct frequency)
+		var neck_yaw_amp := float(p.get("neck_yaw_amp", 2.4))
+		var neck_pitch_amp := float(p.get("neck_pitch_amp", 1.6))
+		neck_rot = Vector3(
+			(sin(tp * neck_hz + neck_ph) * neck_pitch_amp - chest_breath_pitch * 0.35) * osc_scale + think_pitch * 0.32 + hit_u * float(p["hit_pitch"]) * 0.30,
+			(sin(tp * neck_hz * 1.13 + neck_ph * 1.4) * neck_yaw_amp + cos(tp * float(p["gaze_yaw_hz"]) * 0.618 + neck_ph) * (neck_yaw_amp * 0.4)) * osc_scale,
+			(sin(tp * neck_hz * 0.77 + neck_ph + 1.1) * float(p["head_roll_amp"]) * 0.55) * osc_scale + think_roll * 0.30
+		)
+
+		# Decoupled head gaze tracking (distinct harmonic from neck & torso)
 		var target_rx := (
 			float(p["base_head_pitch"])
-			+ sin(tp * 1.15) * 2.1 * osc_scale
-			+ think_pitch
+			+ (sin(tp * (neck_hz * 1.73) + neck_ph + 0.9) * 1.9 + cos(tp * 0.37 + ph * 1.3) * 0.9) * osc_scale
+			+ think_pitch * 0.72
 			+ (3.5 if is_nervous else 0.0) * react_scale
-			+ hit_u * float(p["hit_pitch"])
-			+ outcome_pitch
+			+ hit_u * float(p["hit_pitch"]) * 0.74
+			+ outcome_pitch * 0.75
 			+ guard * 7.0
 		)
-		var target_ry := sin(tp * float(p["gaze_yaw_hz"])) * float(p["gaze_yaw_amp"]) * osc_scale
+		var target_ry := (
+			sin(tp * float(p["gaze_yaw_hz"]) + neck_ph * 0.3) * float(p["gaze_yaw_amp"])
+			+ sin(tp * float(p["gaze_yaw_hz"]) * 0.41 + ph * 1.7) * (float(p["gaze_yaw_amp"]) * 0.32)
+		) * osc_scale
 		var target_rz := (
-			sin(tp * 0.72) * float(p["head_roll_amp"]) * osc_scale
+			(sin(tp * (neck_hz * 1.29) + sh_ph_r * 0.5) * float(p["head_roll_amp"]) + cos(tp * 0.29 + ph) * 0.7) * osc_scale
 			+ quirk_env * float(p["quirk_head_roll"])
-			+ think_roll
-			+ hit_u * float(p["hit_roll"])
-			+ outcome_roll
+			+ think_roll * 0.72
+			+ hit_u * float(p["hit_roll"]) * 0.75
+			+ outcome_roll * 0.75
 		)
 		head_rot = Vector3(target_rx, target_ry, target_rz)
 
+		# Asynchronous Left & Right shoulder roll/settle (never collinear)
+		var sh_l_roll := (sin(tp * sh_l_hz + sh_ph_l) * sh_amp + cos(tp * sh_l_hz * 1.618 + sh_ph_l * 0.4) * (sh_amp * 0.35)) * osc_scale
+		var sh_r_roll := (sin(tp * sh_r_hz + sh_ph_r) * sh_amp + sin(tp * sh_r_hz * 1.414 + sh_ph_r * 0.6) * (sh_amp * 0.35)) * osc_scale
+		var sh_l_pitch := (cos(tp * sh_l_hz * 0.83 + sh_ph_l + 0.5) * (sh_amp * 0.75) - breath_wave * 0.9) * osc_scale
+		var sh_r_pitch := (cos(tp * sh_r_hz * 0.91 + sh_ph_r + 1.2) * (sh_amp * 0.75) - breath_wave * 0.9) * osc_scale
+		shoulder_l_rot = Vector3(
+			sh_l_pitch + (2.5 if is_thinking else 0.0) * react_scale - guard * 5.0 + hit_u * 4.5,
+			sin(tp * sh_l_hz * 0.61 + sh_ph_r) * (sh_amp * 0.45) * osc_scale,
+			-absf(sh_l_roll) * 0.55 + sh_l_roll * 0.45 - guard * 4.0
+		)
+		shoulder_r_rot = Vector3(
+			sh_r_pitch - attack_arc * 6.5 - guard * 6.0 + hit_u * 5.0,
+			-sin(tp * sh_r_hz * 0.67 + sh_ph_l) * (sh_amp * 0.45) * osc_scale,
+			absf(sh_r_roll) * 0.55 - sh_r_roll * 0.45 + attack_arc * 4.5 + guard * 5.0
+		)
+
+		# Independent arm/hand gesture phases per archetype
+		var arm_l_wave := (sin(tp * arm_l_hz + arm_ph_l) * 3.2 + sin(tp * arm_l_hz * 1.53 + arm_ph_l * 1.7) * 1.4) * arm_g_amp * osc_scale
+		var arm_r_wave := (cos(tp * arm_r_hz + arm_ph_r) * 3.0 + sin(tp * arm_r_hz * 1.37 + arm_ph_r * 0.9) * 1.3) * arm_g_amp * osc_scale
 		arm_l_rot = Vector3(
-			10.0 + sin(tp * 1.5) * 2.6 * osc_scale + (6.0 if is_thinking else 0.0) * react_scale - guard * 18.0,
-			8.0,
-			-5.0 - quirk_env * 4.0
+			10.0 + arm_l_wave + (6.0 if is_thinking else 0.0) * react_scale - guard * 18.0,
+			8.0 + sin(tp * arm_l_hz * 0.72 + arm_ph_r) * 2.8 * arm_g_amp * osc_scale,
+			-5.0 + cos(tp * arm_l_hz * 0.88 + arm_ph_l) * 2.2 * arm_g_amp * osc_scale - quirk_env * 4.0
 		)
 		if holds_lantern:
 			arm_r_rot = Vector3(
-				cos(tp * 1.35) * 2.4 * osc_scale - attack_arc * 14.0 + outcome_pitch * 0.4,
-				sin(tp * 0.9) * 3.0 * osc_scale,
-				2.5 + quirk_env * 3.0
+				arm_r_wave * 0.75 - attack_arc * 14.0 + outcome_pitch * 0.4,
+				sin(tp * arm_r_hz * 0.81 + arm_ph_r) * 3.6 * arm_g_amp * osc_scale,
+				2.5 + cos(tp * arm_r_hz * 0.63 + arm_ph_l) * 2.0 * osc_scale + quirk_env * 3.0
 			)
 		else:
 			arm_r_rot = Vector3(
-				15.0 + attack_arc * float(p["attack_pitch_3d"]) + cos(tp * 1.45) * 2.2 * osc_scale,
-				-10.0,
-				8.0 + quirk_env * float(p["quirk_prop_roll"])
+				15.0 + attack_arc * float(p["attack_pitch_3d"]) + arm_r_wave,
+				-10.0 + sin(tp * arm_r_hz * 0.74 + arm_ph_r) * 3.2 * arm_g_amp * osc_scale,
+				8.0 + cos(tp * arm_r_hz * 0.92 + arm_ph_l) * 2.4 * arm_g_amp * osc_scale + quirk_env * float(p["quirk_prop_roll"])
 			)
 			arm_r_pos_off = Vector3(0.0, quirk_env * float(p["quirk_prop_lift"]) + outcome_lift, attack_arc * 0.17)
 		arm_r_rot += Vector3(-24.0, -8.0, 16.0) * guard
 		arm_r_pos_off.y += guard * 0.05
 
-	# Root silhouette sway & lean offsets for BattleTable3D
-	var root_sway_amp := float(p["root_sway_amp"]) * (1.55 if is_nervous else 1.0) * osc_scale
-	var root_sway_hz := float(p["root_sway_hz"]) * (1.55 if is_nervous else 1.0)
-	var root_sway_z := sin(tp * root_sway_hz) * root_sway_amp + hit_tremor
+	# Root silhouette sway & lean offsets for BattleTable3D (subtle grounding; upper body carries articulation)
+	var root_sway_amp := float(p["root_sway_amp"]) * (1.35 if is_nervous else 1.0) * osc_scale
+	var root_sway_hz := float(p["root_sway_hz"]) * (1.40 if is_nervous else 1.0)
+	var root_sway_z := (sin(tp * root_sway_hz + tw_ph) * root_sway_amp + cos(tp * root_sway_hz * 0.618 + ph) * (root_sway_amp * 0.35)) + hit_tremor
 	var root_lean_z_off := (
-		(0.14 if is_nervous else 0.0)
-		+ (0.05 if is_thinking else 0.0)
-		+ attack_arc * 0.07
-		- hit_u * 0.19
+		(0.10 if is_nervous else 0.0)
+		+ (0.04 if is_thinking else 0.0)
+		+ attack_arc * 0.06
+		- hit_u * 0.17
 		- guard * 0.05
 	) * (0.35 if reduced_motion else 1.0)
 	var root_pitch_off := (
-		(10.5 if is_nervous else 0.0)
-		+ (3.2 if is_thinking else 0.0)
-		+ attack_arc * 5.5
-		- hit_u * 18.0
-		- guard * 5.0
-		+ outcome_pitch * 0.65
+		(6.5 if is_nervous else 0.0)
+		+ (2.4 if is_thinking else 0.0)
+		+ attack_arc * 4.2
+		- hit_u * 15.0
+		- guard * 4.2
+		+ outcome_pitch * 0.45
 	) * (0.35 if reduced_motion else 1.0)
 
 	out["archetype"] = arch
 	out["is_25d"] = is_25d
 	out["torso_scale_y"] = torso_sy
+	out["torso_rot_deg"] = torso_rot
+	out["torso_pos_off"] = torso_pos_off
+	out["neck_rot_deg"] = neck_rot
 	out["head_rot_deg"] = head_rot
 	out["head_pos_off"] = head_pos_off
+	out["shoulder_l_rot_deg"] = shoulder_l_rot
+	out["shoulder_r_rot_deg"] = shoulder_r_rot
 	out["arm_l_rot_deg"] = arm_l_rot
 	out["arm_r_rot_deg"] = arm_r_rot
 	out["arm_r_pos_off"] = arm_r_pos_off

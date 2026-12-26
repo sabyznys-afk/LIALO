@@ -23,14 +23,14 @@ Aktivní větev `main` = `v0.5.0` Visual Renaissance (uzavření auditu + Fáze 
 - [x] `P8-01` — Unlock ALL Demo campaign locations (incl. Imperial Rome `rim`) without prior progression or save mutation while preserving release progression *(`867030e`; `verify_phase8_p0_batch1.gd` + `verify_phase6_stage_b.gd` PASS; pending human playtest)*
 - [x] `P8-02` — Investigate & fix intermittent loading-screen rotation/shifting and campaign-entry visual glitches (`snake_loading_screen.gd`, `globe_travel_transition.gd`, `regional_map_25d.gd`, `global_world_globe_3d.gd`, `downpour_root.gd`) *(`0ade11a`; 24 transition cycles, 12 resize cycles, `ALIGN->DIVE gap=0.00000`, `_error_visible` opacity guard; pending human playtest)*
 - [x] `P8-03` — Audit & fix all floating objects across Prehistoric Ukraine (`pravek_ua`) campaign map via GLB pivot normalization, pad-order fix, deep plinth skirts & corner-min terrain snapping *(`4193109`; `checked=737, exempt=41, floating_count=0`, 9 GPU captures inspected; pending human playtest)*
-- [ ] `P8-04` — **Flagship Dedicated Phase:** Power-Card presentation system overhaul architecture (scalable per-card cinematic pipeline, camera ownership, cancel-safe state machine)
+- [x] `P8-04` — **Flagship Dedicated Phase:** Power-Card presentation system overhaul architecture (scalable per-card cinematic pipeline, camera ownership, cancel-safe state machine)
 
 ### P1 — Major Gameplay Presentation
 - [x] `P8-05` — Cinematic campaign-entry transition before the opening comic appears
 - [x] `P8-06` — Replace falling snow in final opening comic frame (`p8`) with convincing monochrome breeze/wind animation *(`de042a5`; 24 seamless wind frames, `max_chroma=0`, `ratio=0.96`, Reduced Motion locks frame `0`; GPU & exported Demo `ca161e8` verified; pending human playtest)*
-- [ ] `P8-07` — **Flagship Feature** *(deps: `P8-04`)*: Bespoke per-card Power-Card cinematics (dynamic camera & zooms, opponent facial reactions, character animations, arena-wide effects such as stealing/receiving/freezing environment, smooth camera return, safe cancellation)
+- [x] `P8-07` — **Flagship Feature** *(deps: `P8-04`)*: Bespoke per-card Power-Card cinematics (dynamic camera & zooms, opponent facial reactions, character animations, arena-wide effects such as stealing/receiving/freezing environment, smooth camera return, safe cancellation)
 - [x] `P8-08` — Clearly distinct visual identities & silhouettes for Mage, Thief, and Knight card classes (3D table & `DeckBuilderPanel`)
-- [ ] `P8-09` — Articulated independent head/neck, arm & shoulder movement for opponents (replace repetitive whole-body vertical leaning on `prv_*.glb` / `rim_*.glb`)
+- [x] `P8-09` — Articulated independent head/neck, arm & shoulder movement for opponents (replace repetitive whole-body vertical leaning on `prv_*.glb` / `rim_*.glb`)
 
 ### P2 — Prehistoric Map, Duel Arena & UI Improvements
 - [x] `P8-10` — Reduce Prehistoric Ukraine camera max zoom-in allowance roughly in half or less (`campaign_camera_config.gd`) *(superseded/completed by `P8-24` `[x]` pending human playtest)*

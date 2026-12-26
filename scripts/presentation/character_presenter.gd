@@ -35,7 +35,10 @@ var nervous: bool = false
 var on_state_changed: Callable = Callable()
 
 var _torso: Node3D = null
+var _neck: Node3D = null
 var _head: Node3D = null
+var _shoulder_l: Node3D = null
+var _shoulder_r: Node3D = null
 var _arm_l: Node3D = null
 var _arm_r: Node3D = null
 var _eye_l: Node3D = null
@@ -43,13 +46,22 @@ var _eye_r: Node3D = null
 var _brow_l: Node3D = null
 var _brow_r: Node3D = null
 var _canon_torso: Array = []
+var _canon_neck: Array = []
 var _canon_head: Array = []
+var _canon_shoulder_l: Array = []
+var _canon_shoulder_r: Array = []
 var _canon_arm_l: Array = []
 var _canon_arm_r: Array = []
 var _canon_eye_l: Array = []
 var _canon_eye_r: Array = []
 var _canon_brow_l: Array = []
 var _canon_brow_r: Array = []
+var _last_torso_rot := Vector3.ZERO
+var _last_head_rot := Vector3.ZERO
+var _last_shoulder_l_rot := Vector3.ZERO
+var _last_shoulder_r_rot := Vector3.ZERO
+var _last_arm_l_rot := Vector3.ZERO
+var _last_arm_r_rot := Vector3.ZERO
 var _anim_player: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
 var _anim_clip_map: Dictionary = {}
@@ -103,7 +115,8 @@ func set_character(p_char_id: String) -> void:
 	_gaze_ambient.set_character(char_id, _archetype)
 
 
-## options: relative (bool), arm_weight (float), brow_l (Node3D), brow_r (Node3D)
+## options: relative (bool), arm_weight (float), brow_l (Node3D), brow_r (Node3D),
+##          neck (Node3D), shoulder_l (Node3D), shoulder_r (Node3D)
 func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_l: Node3D = null, eye_r: Node3D = null, options: Dictionary = {}) -> void:
 	_torso = torso
 	_head = head
@@ -111,6 +124,16 @@ func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_
 	_arm_r = arm_r
 	_eye_l = eye_l
 	_eye_r = eye_r
+	_neck = options.get("neck", null) as Node3D
+	_shoulder_l = options.get("shoulder_l", null) as Node3D
+	_shoulder_r = options.get("shoulder_r", null) as Node3D
+	if is_instance_valid(torso):
+		if _neck == null:
+			_neck = _find_optional_pivot(torso, ["NeckPivot", "Neck"])
+		if _shoulder_l == null:
+			_shoulder_l = _find_optional_pivot(torso, ["ShoulderLPivot", "ShoulderL"])
+		if _shoulder_r == null:
+			_shoulder_r = _find_optional_pivot(torso, ["ShoulderRPivot", "ShoulderR"])
 	_brow_l = options.get("brow_l", null) as Node3D
 	_brow_r = options.get("brow_r", null) as Node3D
 	if _brow_l == null and is_instance_valid(head):
@@ -118,7 +141,10 @@ func bind_pivots(torso: Node3D, head: Node3D, arm_l: Node3D, arm_r: Node3D, eye_
 	if _brow_r == null and is_instance_valid(head):
 		_brow_r = head.find_child("SculptedBrow_R", true, false) as Node3D
 	_canon_torso = _capture(torso)
+	_canon_neck = _capture(_neck)
 	_canon_head = _capture(head)
+	_canon_shoulder_l = _capture(_shoulder_l)
+	_canon_shoulder_r = _capture(_shoulder_r)
 	_canon_arm_l = _capture(arm_l)
 	_canon_arm_r = _capture(arm_r)
 	_canon_eye_l = _capture(eye_l)
@@ -334,15 +360,37 @@ func get_pose() -> Dictionary:
 	return _pose
 
 
+## Returns current upper-body articulation vectors (degrees) for automated verification
+## across multipivot and rigid_bust rigs.
+func get_articulation_snapshot() -> Dictionary:
+	return {
+		"torso_rot": _torso.rotation_degrees if is_instance_valid(_torso) else _last_torso_rot,
+		"head_rot": _head.rotation_degrees if is_instance_valid(_head) else _last_head_rot,
+		"shoulder_l_rot": _shoulder_l.rotation_degrees if is_instance_valid(_shoulder_l) else _last_shoulder_l_rot,
+		"shoulder_r_rot": _shoulder_r.rotation_degrees if is_instance_valid(_shoulder_r) else _last_shoulder_r_rot,
+		"arm_l_rot": _arm_l.rotation_degrees if is_instance_valid(_arm_l) else _last_arm_l_rot,
+		"arm_r_rot": _arm_r.rotation_degrees if is_instance_valid(_arm_r) else _last_arm_r_rot,
+	}
+
+
 func restore_canonical() -> void:
 	_restore(_torso, _canon_torso)
+	_restore(_neck, _canon_neck)
 	_restore(_head, _canon_head)
+	_restore(_shoulder_l, _canon_shoulder_l)
+	_restore(_shoulder_r, _canon_shoulder_r)
 	_restore(_arm_l, _canon_arm_l)
 	_restore(_arm_r, _canon_arm_r)
 	_restore(_eye_l, _canon_eye_l)
 	_restore(_eye_r, _canon_eye_r)
 	_restore(_brow_l, _canon_brow_l)
 	_restore(_brow_r, _canon_brow_r)
+	_last_torso_rot = Vector3.ZERO
+	_last_head_rot = Vector3.ZERO
+	_last_shoulder_l_rot = Vector3.ZERO
+	_last_shoulder_r_rot = Vector3.ZERO
+	_last_arm_l_rot = Vector3.ZERO
+	_last_arm_r_rot = Vector3.ZERO
 	_write_root_home()
 	if is_instance_valid(_scale_node):
 		_scale_node.scale = _scale_home
@@ -521,30 +569,48 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 			brow_tilt = -0.65 * brow_amp
 			brow_lift = -0.25 * brow_amp
 
+	var pose_torso_rot: Vector3 = _pose.get("torso_rot_deg", Vector3.ZERO)
+	var pose_torso_pos: Vector3 = _pose.get("torso_pos_off", Vector3.ZERO)
+	var pose_neck_rot: Vector3 = _pose.get("neck_rot_deg", Vector3.ZERO)
+	var pose_sh_l_rot: Vector3 = _pose.get("shoulder_l_rot_deg", Vector3.ZERO)
+	var pose_sh_r_rot: Vector3 = _pose.get("shoulder_r_rot_deg", Vector3.ZERO)
+	var has_neck := is_instance_valid(_neck) and not _canon_neck.is_empty()
+	var has_sh_l := is_instance_valid(_shoulder_l) and not _canon_shoulder_l.is_empty()
+	var has_sh_r := is_instance_valid(_shoulder_r) and not _canon_shoulder_r.is_empty()
+
+	_last_torso_rot = pose_torso_rot if not rm else Vector3.ZERO
+	_last_shoulder_l_rot = pose_sh_l_rot if not rm else Vector3.ZERO
+	_last_shoulder_r_rot = pose_sh_r_rot if not rm else Vector3.ZERO
+
 	if is_instance_valid(_torso) and not _canon_torso.is_empty():
 		var sc: Vector3 = _canon_torso[2]
 		if rigid_bust and not rm:
-			var breath_delta := (torso_sy - 1.0) * 2.05 * intensity
-			_torso.scale = Vector3(sc.x * (1.0 - breath_delta * 0.16), sc.y * (1.0 + breath_delta), sc.z * (1.0 + breath_delta * 0.16))
+			var breath_delta := (torso_sy - 1.0) * 1.95 * intensity
+			_torso.scale = Vector3(sc.x * (1.0 - breath_delta * 0.14), sc.y * (1.0 + breath_delta), sc.z * (1.0 + breath_delta * 0.14))
 		else:
 			_torso.scale = Vector3(sc.x, sc.y * torso_sy, sc.z)
+		var pos: Vector3 = _canon_torso[0]
+		var rot: Vector3 = _canon_torso[1]
 		if _relative or rigid_bust:
-			var pos: Vector3 = _canon_torso[0]
-			var rot: Vector3 = _canon_torso[1]
 			var lean: float = _pose["root_lean_z_off"]
 			var pitch: float = _pose["root_pitch_off"]
 			var sway: float = _pose["root_sway_z"]
-			var extra_pos := Vector3(0.0, 0.0, lean * 0.5) + ly_torso_pos
-			var extra_rot := Vector3(pitch, 0.0, sway) + ly_torso_rot
+			var extra_pos := Vector3(0.0, 0.0, lean * 0.5) + ly_torso_pos + (pose_torso_pos * intensity if not rm else Vector3.ZERO)
+			var extra_rot := Vector3(pitch * 0.45, 0.0, sway * 0.5) + ly_torso_rot + (pose_torso_rot * intensity if not rm else Vector3.ZERO)
 			if rigid_bust and not rm:
+				# Multi-axis asymmetric micro-choreography replacing single-axis vertical sine rocking:
+				# breathing chest lift vs asynchronous shoulder twist differential vs decoupled gaze tracking
 				var h_rot: Vector3 = _pose["head_rot_deg"]
-				var idle_yaw := clampf((h_rot.y * 0.50 + g_yaw * 0.68) * intensity + sin(_last_t * 0.37 + _phase) * 3.8 + cos(_last_t * 0.19 + _phase * 1.3) * 1.9, -18.0, 18.0)
-				var idle_pitch := clampf((h_rot.x * 0.38 + g_pitch * 0.55) * intensity + sin(_last_t * 0.51 + _phase) * 1.8, -10.0, 14.0)
-				var wt_x := (sin(_last_t * 0.43 + _phase) * 0.022 + sin(_last_t * 0.71 + _phase * 0.7) * 0.011) * sh_amp
-				var rise_y := (torso_sy - 1.0) * 0.46
+				var sh_twist := (pose_sh_r_rot.z - pose_sh_l_rot.z) * 0.45
+				var idle_yaw := clampf((h_rot.y * 0.52 + g_yaw * 0.68 + pose_neck_rot.y * 0.55) * intensity + sh_twist, -18.0, 18.0)
+				var idle_pitch := clampf((h_rot.x * 0.34 + g_pitch * 0.52 + pose_neck_rot.x * 0.40) * intensity, -10.0, 14.0)
+				var idle_roll := clampf((pose_torso_rot.z * 0.72 + (pose_sh_l_rot.x - pose_sh_r_rot.x) * 0.28) * sh_amp * intensity, -8.5, 8.5)
+				var wt_x := pose_torso_pos.x * 1.45 * sh_amp * intensity
+				var rise_y := pose_torso_pos.y * 1.15 * intensity
 				extra_pos += Vector3(wt_x, rise_y, 0.0)
-				extra_rot += Vector3(idle_pitch, idle_yaw, sin(_last_t * 0.33 + _phase) * 1.9 * sh_amp)
-				extra_rot += ly_head_rot * 0.55
+				extra_rot += Vector3(idle_pitch, idle_yaw, idle_roll)
+				if not has_neck and ((not is_instance_valid(_head)) or (_head.get_child_count() == 0)):
+					extra_rot += ly_head_rot * 0.55
 				if s == State.State.ATTACK and fsm.action_variant == "normal":
 					var atk_lunge := sin(clampf(play_t * 2.2, 0.0, 1.0) * PI)
 					extra_pos.z += atk_lunge * 0.12
@@ -557,39 +623,77 @@ func _apply_pivots(k_head: float, k_prop: float) -> void:
 					extra_rot.z += sin(_last_t * 28.0) * rec_w * 4.8
 			_torso.position = _torso.position.lerp(pos + extra_pos, k_head)
 			_torso.rotation_degrees = _torso.rotation_degrees.lerp(rot + extra_rot, k_head)
+		elif not _is_25d:
+			# Multipivot GLB rig: independent breathing chest lift + subtle asynchronous twist/roll
+			var mp_pos := ly_torso_pos + (pose_torso_pos * intensity if not rm else Vector3.ZERO)
+			var mp_rot := ly_torso_rot + (pose_torso_rot * 0.65 * intensity if not rm else Vector3.ZERO)
+			_torso.position = _torso.position.lerp(pos + mp_pos, k_head)
+			_torso.rotation_degrees = _torso.rotation_degrees.lerp(rot + mp_rot, k_head)
+		_last_torso_rot = _torso.rotation_degrees
+
+	if has_neck:
+		var neck_target: Vector3 = _canon_neck[1]
+		if not rm and not _is_25d:
+			neck_target += (pose_neck_rot + ly_head_rot * 0.35) * intensity
+		_neck.rotation_degrees = _neck.rotation_degrees.lerp(neck_target, k_head)
 
 	if is_instance_valid(_head) and not _canon_head.is_empty():
 		var head_rot: Vector3 = _pose["head_rot_deg"]
 		if not rm and not _is_25d:
-			head_rot += Vector3(g_pitch * 0.55, g_yaw * 0.85, 0.0) * intensity + ly_head_rot
+			var neck_share := Vector3.ZERO if has_neck else pose_neck_rot * 0.55
+			head_rot += (Vector3(g_pitch * 0.55, g_yaw * 0.85, 0.0) + neck_share) * intensity + ly_head_rot * (0.65 if has_neck else 1.0)
 		elif not rm and _is_25d:
 			head_rot.z = clampf(head_rot.z + ly_head_rot.z * 0.5, -9.0, 9.0)
 		if _relative:
 			head_rot = (_canon_head[1] as Vector3) + head_rot - (_neutral["head_rot_deg"] as Vector3)
 		_head.rotation_degrees = _head.rotation_degrees.lerp(head_rot, k_head)
 		_head.position = _head.position.lerp((_canon_head[0] as Vector3) + (_pose["head_pos_off"] as Vector3), k_head)
+		_last_head_rot = _head.rotation_degrees
+	else:
+		_last_head_rot = ((_pose["head_rot_deg"] as Vector3) + pose_neck_rot * 0.5) if not rm else Vector3.ZERO
+
+	if has_sh_l:
+		var shl_target: Vector3 = _canon_shoulder_l[1]
+		if not rm and not _is_25d:
+			shl_target += (pose_sh_l_rot + Vector3(ly_arm_l.x * 0.25, 0.0, ly_arm_l.z * 0.30)) * intensity
+		_shoulder_l.rotation_degrees = _shoulder_l.rotation_degrees.lerp(shl_target, k_head)
+		_last_shoulder_l_rot = _shoulder_l.rotation_degrees
+	if has_sh_r:
+		var shr_target: Vector3 = _canon_shoulder_r[1]
+		if not rm and not _is_25d:
+			shr_target += (pose_sh_r_rot + Vector3(ly_arm_r.x * 0.25, 0.0, ly_arm_r.z * 0.30)) * intensity
+		_shoulder_r.rotation_degrees = _shoulder_r.rotation_degrees.lerp(shr_target, k_prop)
+		_last_shoulder_r_rot = _shoulder_r.rotation_degrees
 
 	if is_instance_valid(_arm_l) and not _canon_arm_l.is_empty():
 		var rot_l: Vector3 = _pose["arm_l_rot_deg"]
 		if _ghost_hand:
 			rot_l.x -= 6.0
 		if not rm and not _is_25d:
-			rot_l += ly_arm_l * intensity
+			var sh_l_carry := Vector3.ZERO if has_sh_l else pose_sh_l_rot * 0.55
+			rot_l += (ly_arm_l + sh_l_carry) * intensity
 		if _relative:
 			rot_l = (_canon_arm_l[1] as Vector3) + (rot_l - (_neutral["arm_l_rot_deg"] as Vector3)) * _arm_weight
 		_arm_l.rotation_degrees = _arm_l.rotation_degrees.lerp(rot_l, k_head)
+		_last_arm_l_rot = _arm_l.rotation_degrees
+	else:
+		_last_arm_l_rot = (_pose["arm_l_rot_deg"] as Vector3) if not rm else Vector3.ZERO
 
 	if is_instance_valid(_arm_r) and not _canon_arm_r.is_empty():
 		var rot_r: Vector3 = _pose["arm_r_rot_deg"]
 		var off_r: Vector3 = _pose["arm_r_pos_off"]
 		if not rm and not _is_25d:
-			rot_r += ly_arm_r * intensity
+			var sh_r_carry := Vector3.ZERO if has_sh_r else pose_sh_r_rot * 0.55
+			rot_r += (ly_arm_r + sh_r_carry) * intensity
 			off_r += ly_arm_r_pos * intensity
 		if _relative:
 			rot_r = (_canon_arm_r[1] as Vector3) + (rot_r - (_neutral["arm_r_rot_deg"] as Vector3)) * _arm_weight
 			off_r *= _arm_weight
 		_arm_r.rotation_degrees = _arm_r.rotation_degrees.lerp(rot_r, k_prop)
 		_arm_r.position = _arm_r.position.lerp((_canon_arm_r[0] as Vector3) + off_r, k_prop)
+		_last_arm_r_rot = _arm_r.rotation_degrees
+	else:
+		_last_arm_r_rot = (_pose["arm_r_rot_deg"] as Vector3) if not rm else Vector3.ZERO
 
 	var eye_sy: float = _pose["eye_scale_y"]
 	var eye_off: Vector2 = _gaze_ambient.eye_offset
@@ -718,6 +822,16 @@ static func _capture(node: Node3D) -> Array:
 	if not node.has_meta(CANON_META):
 		node.set_meta(CANON_META, [node.position, node.rotation_degrees, node.scale])
 	return node.get_meta(CANON_META)
+
+
+static func _find_optional_pivot(root: Node3D, names: Array[String]) -> Node3D:
+	if not is_instance_valid(root):
+		return null
+	for nm in names:
+		var found := root.find_child(nm, true, false) as Node3D
+		if is_instance_valid(found):
+			return found
+	return null
 
 
 static func _restore(node: Node3D, canon: Array) -> void:
