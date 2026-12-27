@@ -1,0 +1,445 @@
+﻿
+=== SUITE: tools/verify_phase2_gameplay.gd ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== PHASE 2 GAMEPLAY VERIFICATION ===
+[PASS] AI strategy profile exists: learner
+[PASS] AI strategy profile exists: aggressive
+[PASS] AI strategy profile exists: defensive
+[PASS] AI strategy profile exists: strategic
+[PASS] AI strategy profile exists: unpredictable
+[PASS] AI strategy profile exists: boss
+[PASS] Master boss AI selects legal multi-card combo (3 cards)
+[PASS] AI plays single 7 (no illegal combo) under pending_draw > 0
+[PASS] Smart Queen picks majority suit ZELEN (got ZELEN)
+[PASS] Smart Queen honors NILE_FLOOD_CYCLE even round -> GULA (got GULA)
+[PASS] Smart Queen avoids sealed suit ZELEN (got GULA)
+[PASS] Aggressive AI pressures low-hand player with 7 (got 7)
+[PASS] Defensive AI preserves Wild Queen H early (played 10)
+[PASS] pravek_ua Phase-2 rule is P2_BONE_TALLY (got P2_BONE_TALLY)
+[PASS] P2_BONE_TALLY awards +12 on combo
+[PASS] P2_BONE_TALLY applies -2 on lone <10 play
+[PASS] SPEC_ERA_KRAKEN actually applies extra_draw == 4 (got 4)
+[PASS] SPEC_HEX drains 12 and sets rival_weaken=true (drain=12, weaken=true)
+[PASS] SPEC_MIDAS rebalanced cost == 18 (got 18)
+[PASS] SPEC_MIDAS grants Bells synergy bonus Florins (got 26)
+[PASS] SPEC_ORACLE grants +10 foresight bonus vs threat (33 vs 23)
+[PASS] Encounter PRV_01_STEPPE_THRESHOLD has valid ai_strategy=learner
+[PASS] Prehistoric PRV_01_STEPPE_THRESHOLD has valid npc_personality=pravek_scout
+[PASS] Encounter PRV_02_RIVER_CROSSING has valid ai_strategy=defensive
+[PASS] Prehistoric PRV_02_RIVER_CROSSING has valid npc_personality=pravek_scout
+[PASS] Encounter PRV_03_IVORY_TRIAL has valid ai_strategy=aggressive
+[PASS] Prehistoric PRV_03_IVORY_TRIAL has valid npc_personality=pravek_spear
+[PASS] Encounter PRV_04_FOREST_EDGE has valid ai_strategy=strategic
+[PASS] Prehistoric PRV_04_FOREST_EDGE has valid npc_personality=pravek_spear
+[PASS] Encounter PRV_05_ELDER_BOSS has valid ai_strategy=boss
+[PASS] Prehistoric PRV_05_ELDER_BOSS has valid npc_personality=pravek_elder
+[PASS] Encounter ANT_01_ABU_SIMBEL has valid ai_strategy=learner
+[PASS] Encounter ANT_02_CATARACT has valid ai_strategy=defensive
+[PASS] Encounter ANT_03_PTOLEMOS has valid ai_strategy=unpredictable
+[PASS] Encounter ANT_04_LUXOR has valid ai_strategy=defensive
+[PASS] Encounter ANT_05_SIWA_OASIS has valid ai_strategy=unpredictable
+[PASS] Encounter ANT_06_SUNDIAL_VAELEN has valid ai_strategy=strategic
+[PASS] Encounter ANT_07_ALEXANDRIA has valid ai_strategy=strategic
+[PASS] Encounter ANT_08_SERAPEUM has valid ai_strategy=strategic
+[PASS] Encounter ANT_09_SPHINX_GATE has valid ai_strategy=aggressive
+[PASS] Encounter ANT_10_GIZA_BOSS has valid ai_strategy=boss
+[PASS] Encounter RIM_01_KONSTANTINOPLE has valid ai_strategy=strategic
+[PASS] Encounter RIM_02_OSTIA has valid ai_strategy=defensive
+[PASS] Encounter RIM_03_VEXILLUS has valid ai_strategy=defensive
+[PASS] Encounter RIM_04_CARTHAGO has valid ai_strategy=aggressive
+[PASS] Encounter RIM_05_POMPEII has valid ai_strategy=aggressive
+[PASS] Encounter RIM_06_HYPOCAUST has valid ai_strategy=strategic
+[PASS] Encounter RIM_07_LONDINIUM has valid ai_strategy=defensive
+[PASS] Encounter RIM_08_HADRIAN has valid ai_strategy=unpredictable
+[PASS] Encounter RIM_09_RUBICON has valid ai_strategy=aggressive
+[PASS] Encounter RIM_10_ROMA_BOSS has valid ai_strategy=boss
+[PASS] Demo atlas has exactly 25 encounters (got 25)
+[PASS] RIM_06_HYPOCAUST deduplicated from RIM_05_POMPEII (RANK_INVERSION_TIDE/COMBO_CONTRACT vs ASH_COUNTDOWN)
+[PASS] GameplayAnalytics is strictly OFF by default
+=== PHASE 2 VERIFICATION SUMMARY: 54 passed, 0 failed ===
+EXIT=0 | ELAPSED_MS=1105
+=== SUITE: tools/verify_pre_playtest_gameplay.gd ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== VERIFY PRE-PLAYTEST GAMEPLAY & REGRESSION AUDIT ===
+
+--- 1. AudioServer 5-Bus Layout & Master Limiter ---
+  [PASS] All 5 AudioServer buses exist — count=5 missing=[]
+  [PASS] Master bus has enabled AudioEffectLimiter from default_bus_layout.tres
+
+--- 2. Demo Fresh-Profile Unlock & Release Preservation ---
+  [PASS] Demo allows direct entry to 'pravek_ua'
+  [PASS] Era 'pravek_ua' has playable encounters (5)
+  [PASS] Demo unlocks encounter 0 of 'pravek_ua'
+  [PASS] Demo allows direct entry to 'antika'
+  [PASS] Era 'antika' has playable encounters (10)
+  [PASS] Demo unlocks encounter 0 of 'antika'
+  [PASS] Demo allows direct entry to 'rim'
+  [PASS] Era 'rim' has playable encounters (10)
+  [PASS] Demo unlocks encounter 0 of 'rim'
+  [PASS] Globe route network unlocks pravek_ua, antika & rim in Demo
+  [PASS] Demo unlock queries do NOT mutate save profile
+  [PASS] Normal release progression keeps rim locked on fresh profile
+
+--- 3. Globe <-> Region Transitions, Cancel Recovery & Resize ---
+  [PASS] 6 repeated Globe->Region travel+cancel cycles clear camera overrides with zero NaN
+  [PASS] Loading screen stays centered with zero rotation/scale drift across 1366x768 <-> 1920x1080
+
+--- 4. Real BattleTable3D Duel Loop Across pravek_ua, antika, rim ---
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+[LIALO OPP_AUDIT] enc=PRV_01_STEPPE_THRESHOLD era=pravek_ua char=prv_steppe_scout expected=res://assets/models/opponents/prv_steppe_scout.glb loaded=res://assets/models/opponents/prv_steppe_scout.glb fallback=false reason=none
+  [PASS] Era 'pravek_ua' arena shell mounted & visible
+  [PASS] pravek_ua displays primitive log table and hides oak/brass table
+  [PASS] Era 'pravek_ua' deals valid match state (p=5, ai=5, deck=21, disc=1)
+  [PASS] Era 'pravek_ua' opponent presenter bound & rigged
+[LIALO OPP_AUDIT] enc=ANT_01_ABU_SIMBEL era=antika char=antika_khaemwaset expected=res://assets/models/opponents/opp_antika.glb loaded=res://assets/models/opponents/opp_antika.glb fallback=false reason=none
+  [PASS] Era 'antika' arena shell mounted & visible
+  [PASS] Era 'antika' displays BattleTableGLB and hides prehistoric log table
+  [PASS] Era 'antika' deals valid match state (p=5, ai=5, deck=21, disc=1)
+  [PASS] Era 'antika' opponent presenter bound & rigged
+[LIALO OPP_AUDIT] enc=RIM_01_KONSTANTINOPLE era=rim char=rim_flavius expected=res://assets/models/opponents/rim_centurion.glb loaded=res://assets/models/opponents/rim_centurion.glb fallback=false reason=none
+  [PASS] Era 'rim' arena shell mounted & visible
+  [PASS] Era 'rim' displays BattleTableGLB and hides prehistoric log table
+  [PASS] Era 'rim' deals valid match state (p=5, ai=5, deck=21, disc=1)
+  [PASS] Era 'rim' opponent presenter bound & rigged
+[LIALO OPP_AUDIT] enc=PRV_01_STEPPE_THRESHOLD era=pravek_ua char=prv_steppe_scout expected=res://assets/models/opponents/prv_steppe_scout.glb loaded=res://assets/models/opponents/prv_steppe_scout.glb fallback=false reason=none
+  [PASS] Draw action moves 1 card from deck to player hand
+  [PASS] Pending 7 draw penalty accepts ONLY 7/Phoenix
+  [PASS] Pending Ace skip accepts ONLY Ace/Chronos
+  [PASS] Queen/Ober (H) is wild on any suit
+Godot_v4.7.2-stable_win64_console.exe : SCRIPT ERROR: Invalid access to property or key 'pts' on a base object of type 
+'Dictionary'.
+At line:18 char:10
++   $out = & $godot --headless --path . --script "res://$s" 2>&1
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (SCRIPT ERROR: I...e 'Dictionary'.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: BattleTable3D._build_3d_card_node (res://scripts/battle_table_3d.gd:5792)
+   GDScript backtrace (most recent call first):
+       [0] _build_3d_card_node (res://scripts/battle_table_3d.gd:5792)
+       [1] _rebuild_all_3d_hands (res://scripts/battle_table_3d.gd:14737)
+       [2] <anonymous lambda> (res://scripts/battle_table_3d.gd:12888)
+SCRIPT ERROR: Invalid assignment of property or key 'position' with value of type 'Vector3' on a base object of type 
+'Nil'.
+   at: BattleTable3D._rebuild_all_3d_hands (res://scripts/battle_table_3d.gd:14748)
+   GDScript backtrace (most recent call first):
+       [0] _rebuild_all_3d_hands (res://scripts/battle_table_3d.gd:14748)
+       [1] <anonymous lambda> (res://scripts/battle_table_3d.gd:12888)
+SCRIPT ERROR: Invalid access to property or key 'pts' on a base object of type 'Dictionary'.
+   at: BattleTable3D._build_3d_card_node (res://scripts/battle_table_3d.gd:5792)
+   GDScript backtrace (most recent call first):
+       [0] _build_3d_card_node (res://scripts/battle_table_3d.gd:5792)
+       [1] _rebuild_all_3d_hands (res://scripts/battle_table_3d.gd:14737)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:18994)
+SCRIPT ERROR: Invalid assignment of property or key 'position' with value of type 'Vector3' on a base object of type 
+'Nil'.
+   at: BattleTable3D._rebuild_all_3d_hands (res://scripts/battle_table_3d.gd:14748)
+   GDScript backtrace (most recent call first):
+       [0] _rebuild_all_3d_hands (res://scripts/battle_table_3d.gd:14748)
+       [1] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:18994)
+  [PASS] 2-card combo play removes 2 cards from hand and adds them to discard
+  [PASS] 2-card combo play awards points (0 -> 20 in 3.0s)
+  [PASS] ScoringEngine scales combo score above single play (20 vs 10)
+  [PASS] Power cards SPEC_ORACLE (+1 draw) & SPEC_CHRONOS (extra turn) resolve cleanly
+  [PASS] BattleRulesEngine AI selects legal tactical play plan ([1])
+  [PASS] Victory summary overlay executes cleanly
+  [PASS] Defeat summary overlay executes cleanly
+=== verify_pre_playtest_gameplay.gd: 39 passed, 0 failed ===
+ERROR: 12 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 3 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 9 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 55 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 12 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+ERROR: 16 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 8 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 224 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+EXIT=0 | ELAPSED_MS=10353
+=== SUITE: tools/verify_gameplay_overhaul.gd ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== VERIFY GAMEPLAY OVERHAUL (TRACK A + TRACK B + 6 SCREENSHOTS) ===
+  OK Group 1: Simplified Scoring (1x8=8, 2x8=16, 3x8=24, 4x8=32, 2xE=40)
+LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DIRTY
+[LIALO DEV_UNLOCK] active=false source=none
+LIALO GraphicsQuality auto-selected preset: medium (gpu=)
+  SHOT SKIPPED (headless): verify_intro_mist.png
+  SHOT SKIPPED (headless): verify_settings_codex.png
+  OK Group 2: Track A (LialoBody, HandwritingQuill, Intro Mist + Audio, Settings Codex)
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+  SHOT SKIPPED (headless): verify_buckshot_item_review.png
+  OK Group 3: Buckshot Turn Flow (ITEM_REVIEW -> KEY_SPACE -> CARD_PLAY)
+  SHOT SKIPPED (headless): verify_cards_view_hud.png
+  OK Group 4: Bare Enlarged 2D Hearts (Player under Chalice, Rival Top-Right) + YOUR TURN (zero collisions)
+  OK Group 5: Rock-Steady Camera Controls (CARDS=-31.0 deg, zero cursor drift)
+  SHOT SKIPPED (headless): verify_magical_card_draw.png
+  OK Group 6: Magical Card Draw Bezier Arc + Particle/Light Trail
+  OK Group 7: Immediate AI Scoring + Symmetric Buckshot RIVAL_ITEMS
+  SHOT SKIPPED (headless): verify_heart_2d_closeup.png
+=== VERIFY GAMEPLAY OVERHAUL: ALL 7 GROUPS & 6 SCREENSHOTS PASSED ===
+EXIT=0 | ELAPSED_MS=12134
+=== SUITE: tools/verify_campaign_encounters.gd ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== LIALO DETERMINISTIC 50-ENCOUNTER CI VALIDATOR ===
+Godot_v4.7.2-stable_win64_console.exe : ERROR: ENCOUNTER_VALIDATOR_FAIL: RIM_10_ROMA_BOSS boss target_mult >= 1.25 
+(got 0.96)
+At line:18 char:10
++   $out = & $godot --headless --path . --script "res://$s" 2>&1
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: ENCOUNTE...1.25 (got 0.96):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tools/verify_campaign_encounters.gd:30)
+       [1] _run (res://tools/verify_campaign_encounters.gd:105)
+OBJECTIVE_DISTRIBUTION: { "SCORE_RACE": 25, "GOLD_WAGER": 7, "EMPTY_HAND_FIRST": 6, "COMBO_CONTRACT": 7, "SURVIVE_ROUNDS": 5 }
+=== VERIFY_CAMPAIGN_ENCOUNTERS: 694 passed, 1 failed (50 encounters) ===
+EXIT=1 | ELAPSED_MS=946
+=== SUITE: tools/verify_v0431_tutorial_recovery.gd ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== LIALO v0.4.3.1 Tutorial Recovery Verification Suite ===
+PASS [01]: Catalog.ALPHA_VERSION reflects Visual Renaissance v0.5.0
+PASS [02]: TutorialAcademyModal blocks input only while open
+PASS [03]: TutorialAcademyModal immediately clears _root.mouse_filter on close_modal()
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+PASS [04]: Lesson 1 finishes intro smoothly
+PASS [05]: Lesson 1 sets tutorial_mode & active_tutorial_lesson_id
+PASS [06]: Lesson 1 bypasses legacy tutorial_step == 0 camera/closeup lock
+PASS [07]: Lesson 1 starts with hand raised and playable
+PASS [08]: Lesson 1 top contextual strip is visible and non-blocking (MOUSE_FILTER_PASS)
+PASS [09]: Lesson 1 contextual strip anchored cleanly at top-center (470px)
+PASS [10]: Lesson 1 removes heavy typewriter quill & stacked task box
+Godot_v4.7.2-stable_win64_console.exe : ERROR: [VERIFY_V0431 FAIL] Lesson 1 shows quick Play/Draw bar without VIEW 
+TABLE distraction
+At line:18 char:10
++   $out = & $godot --headless --path . --script "res://$s" 2>&1
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: [VERIFY_...BLE distraction:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tools/verify_v0431_tutorial_recovery.gd:30)
+       [1] _run_all (res://tools/verify_v0431_tutorial_recovery.gd:121)
+       [2] _wait_until (res://tools/verify_v0431_tutorial_recovery.gd:53)
+PASS [11]: Mistake 1 shows gentle nudge pill without Show Me
+PASS [12]: Mistake 2 reveals contextual Hint automatically
+PASS [13]: Mistake 3 reveals optional 'Show Me' button
+PASS [14]: Pause button pauses lesson cleanly
+PASS [15]: Resume button resumes lesson cleanly
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [16]: Lesson 1 Step 0 plays ♥ 10, triggers consequence, and scores points (10)
+PASS [17]: Consequence starts 1.45s auto-advance feedback timer
+PASS [18]: Lesson 1 auto-advances smoothly to Step 1 after brief feedback
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [19]: Lesson 1 Step 1 plays ♣ King and triggers opponent turn
+PASS [20]: Draw Deck beacon lights up automatically on Lesson 1 Draw step
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [21]: Lesson 1 Step 2 draws ♦ 10 and resolves opponent turn
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [22]: Lesson 1 Step 3 completes final play cleanly
+PASS [23]: Lesson 1 emits tutorial_lesson_completed with +25g
+PASS [24]: Skipping Lesson emits 0g (no unearned reward)
+PASS [25]: Lesson 2 shows ♥ Heart HP displays
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [26]: Lesson 2 Step 0 Seven (+2) completes cleanly
+PASS [27]: Playing Wild Queen opens Suit Modal cleanly
+PASS [28]: Suit modal exposes CERVEN & ZALUD buttons
+PASS [29]: Suit modal gently nudges toward ♣ Acorns on 1st mismatch without closing
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [30]: Choosing ♣ Acorns completes Wild Queen step cleanly
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [31]: Lesson 2 Step 2 Knight ♣ 8 grants Shield charge & accurate consequence copy
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [32]: Lesson 2 Step 3 Seer's Oracle resolves cleanly
+PASS [33]: Lesson 2 completes and awards +25g
+PASS [34]: Lesson 3 shows Combo multiplier HUD
+PASS [35]: Lesson 3 allows staging both Eights and shows Slam button
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [36]: Lesson 3 Eights Combo-Slam finishes step cleanly
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19026)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22362)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20259)
+PASS [37]: Lesson 3 Paired Aces drops Rival HP to 0 without victory_summary_overlay hijacking tutorial
+PASS [38]: Lesson 3 completes and awards +25g
+PASS [39]: Skipping Lesson 4 in Deck Builder does NOT grant completion or emit tutorial_completed
+PASS [40]: Lesson 4 Step 0 advances on user card inspection
+PASS [41]: Lesson 4 Step 1 advances on Beginner Build preset selection
+PASS [42]: Lesson 4 Step 2 advances on card/power customization
+PASS [43]: Lesson 4 Step 3 completes on Practice Duel launch & persists TUT_4_FIRST_DECK
+LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DIRTY
+[LIALO DEV_UNLOCK] active=false source=none
+LIALO GraphicsQuality auto-selected preset: medium (gpu=)
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+PASS [44]: Practice Duel launches cleanly from DownpourRoot
+PASS [45]: Practice Duel marks is_practice_duel=true and tutorial_mode=false
+PASS [46]: Practice Duel has zero campaign boss modifier (no Nile Flood) and target_score=45
+PASS [47]: Practice Duel seats Theodoric instead of Pharaoh
+PASS [48]: Practice Duel carries player's equipped SPEC_VAMPIRE Power Card into battle
+VERIFY_V0431_SUMMARY: 48 passed, 1 failed
+  FAIL: Lesson 1 shows quick Play/Draw bar without VIEW TABLE distraction
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+EXIT=1 | ELAPSED_MS=39081
+=== SUITE: tools/verify_battle_redesign.gd ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== VERIFY BATTLE REDESIGN (Tasks #3, #4, #6, #7, #8, #9) ===
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+[LIALO OPP_AUDIT] enc=tier_0 era=antika char=antika_khaemwaset expected=res://assets/models/opponents/opp_antika.glb loaded=res://assets/models/opponents/opp_antika.glb fallback=false reason=none
+Godot_v4.7.2-stable_win64_console.exe : FAIL: [antika] opp_eye_nodes must contain EyeL & EyeR
+At line:18 char:10
++   $out = & $godot --headless --path . --script "res://$s" 2>&1
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (FAIL: [antika] ...ain EyeL & EyeR:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  OK era=antika boss=false pivots=bound
+[LIALO OPP_AUDIT] enc=tier_0 era=rim char=rim_flavius expected=res://assets/models/opponents/rim_centurion.glb loaded=res://assets/models/opponents/rim_centurion.glb fallback=false reason=none
+FAIL: [rim] opp_eye_nodes must contain EyeL & EyeR
+  OK era=rim boss=false pivots=bound
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+  OK era=stredovek boss=false pivots=bound
+[LIALO OPP_AUDIT] enc=tier_0 era=objavy char=objavy_calico expected=res://assets/models/opponents/opp_objavy.glb loaded=res://assets/models/opponents/opp_objavy.glb fallback=true reason=no_explicit_model_glb
+  OK era=objavy boss=false pivots=bound
+[LIALO OPP_AUDIT] enc=tier_3 era=prohibicia char=prohibicia_capone expected=res://assets/models/opponents/opp_prohibicia.glb loaded=res://assets/models/opponents/opp_prohibicia.glb fallback=true reason=no_explicit_model_glb
+  OK era=prohibicia boss=true pivots=bound
+FAIL: veto_standalone_panel must be visible before Turn 1
+  OK Task #7 wager indicator + 3D prop wager clicks + standalone Veto pill
+  OK Task #4 HeartbeatHpDisplay damage & shield updates
+  OK Task #8 CameraViewMode CARDS <-> TABLE_ITEMS toggle
+  OK Task #9 Special Card (SPEC_SHIELD) Cinematic + skip_current() recovery
+  OK Task #9 Opponent Turn Cinematic + skip_current() recovery
+  OK Safe cinematic cancellation on set_active(false)
+VERIFY_BATTLE_REDESIGN FAILED WITH 3 ERROR(S).
+EXIT=1 | ELAPSED_MS=5585
