@@ -88,9 +88,9 @@ const BEGINNER_PRESETS := [
 		"name_cs": "Zlato & Relikvie",
 		"build_id": "MIRROR_MONARCH",
 		"editions": {"GULA_10": "MERCHANT", "CERVEN_10": "MERCHANT", "GULA_K": "KNIGHT", "CERVEN_H": "THIEF"},
-		"powers": ["SPEC_MIDAS", "SPEC_VAMPIRE", "SPEC_ROYAL"],
-		"why_en": "Generates Florins early for Shop upgrades while Vampire & Royal keep Chalice pressure steady.",
-		"why_cs": "Vydělává zlaťáky už v prvním kole pro nákupy v Obchodě a drží tlak v Kalichu.",
+		"powers": ["SPEC_MIDAS", "SPEC_VAMPIRE", "SPEC_CROWN"],
+		"why_en": "Generates Florins early for Shop upgrades while Vampire & Royal Decree keep Court & Chalice pressure steady.",
+		"why_cs": "Vydělává zlaťáky už v prvním kole pro nákupy v Obchodě a drží tlak s Upírem a Královským glejtem.",
 	},
 ]
 
@@ -1149,24 +1149,36 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 	info.add_theme_color_override("font_color", COL_PARCHMENT)
 	parent.add_child(info)
 
-	# Quick 1-click beginner presets strip
-	var pre_hb := HBoxContainer.new()
-	pre_hb.add_theme_constant_override("separation", 8)
-	parent.add_child(pre_hb)
+	# Quick 1-click beginner presets strip with concise playstyle badges
+	var pre_panel := PanelContainer.new()
+	pre_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.09, 0.065, 0.046, 0.92), Color(0.55, 0.42, 0.24, 0.75), 8, 8))
+	parent.add_child(pre_panel)
+	var pre_vb := VBoxContainer.new()
+	pre_vb.add_theme_constant_override("separation", 6)
+	pre_panel.add_child(pre_vb)
 	var pre_lbl := Label.new()
-	pre_lbl.text = _tr("Quick Presets:", "Rychlé šablony:")
+	pre_lbl.text = _tr("Quick Starter Presets (1-click sets Archetype, Class & 3 Power Cards):", "Rychlé startovní šablony (1 klik nastaví Archetyp, Třídu a 3 Mocné karty):")
 	pre_lbl.add_theme_font_override("font", _font_disp)
 	pre_lbl.add_theme_font_size_override("font_size", 12)
 	pre_lbl.add_theme_color_override("font_color", COL_GOLD_TEXT)
-	pre_hb.add_child(pre_lbl)
+	pre_vb.add_child(pre_lbl)
+	var pre_hb := HBoxContainer.new()
+	pre_hb.add_theme_constant_override("separation", 8)
+	pre_vb.add_child(pre_hb)
 	for pr in BEGINNER_PRESETS:
 		var pr_btn := Button.new()
 		pr_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pr_btn.custom_minimum_size = Vector2(0, 32)
-		pr_btn.clip_text = true
-		pr_btn.text = LialoI18n.tr_field(pr, "name_en", "name_cs", _lang)
-		pr_btn.tooltip_text = LialoI18n.tr_field(pr, "why_en", "why_cs", _lang)
-		LialoTheme.apply_button(pr_btn, LialoTheme.BORDER_BRONZE, false, 12, 5)
+		pr_btn.custom_minimum_size = Vector2(0, 52)
+		pr_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var pr_name := LialoI18n.tr_field(pr, "name_en", "name_cs", _lang)
+		var pr_why := LialoI18n.tr_field(pr, "why_en", "why_cs", _lang)
+		var pr_pnames: Array[String] = []
+		for pid in (pr.get("powers", []) as Array):
+			var pdef := Catalog.get_power_card(str(pid))
+			pr_pnames.append(LialoI18n.tr_field(pdef, "short", "short_cs", _lang) if not pdef.is_empty() else str(pid))
+		pr_btn.text = "%s\n[%s]" % [pr_name, " • ".join(pr_pnames)]
+		pr_btn.tooltip_text = "%s\n%s" % [pr_name, pr_why]
+		LialoTheme.apply_button(pr_btn, LialoTheme.BORDER_BRONZE, false, 11, 6)
 		var pr_cap: Dictionary = pr
 		pr_btn.pressed.connect(func(): _apply_beginner_preset(pr_cap))
 		pre_hb.add_child(pr_btn)
@@ -1175,12 +1187,17 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 	parent.add_child(sc)
 	var sc_margin := _make_step_scroll_margin(sc)
 
+	var body_vb := VBoxContainer.new()
+	body_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_vb.add_theme_constant_override("separation", 12)
+	sc_margin.add_child(body_vb)
+
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	sc_margin.add_child(grid)
+	body_vb.add_child(grid)
 
 	for bd_raw in Catalog.DECK_BUILDS:
 		var bd_d: Dictionary = bd_raw
@@ -1190,14 +1207,17 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 		var bdesc: String = str(b_raw.get("desc", ""))
 		var is_sel: bool = (bid == sel_build_id)
 		var bcol: Color = b_raw.get("accent", COL_GOLD_BORDER)
+		var def_seal: Array = bd_d.get("default_bankai", [])
+		var seal_txt := _tr("Grand Seal: %d cards", "Velká pečeť: %d karet") % def_seal.size()
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 128)
+		btn.custom_minimum_size = Vector2(0, 124)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.text = "%s%s\n\n%s" % [("✓ " if is_sel else ""), bname, bdesc]
+		btn.text = "%s%s\n%s\n\n%s" % [("✓ " if is_sel else ""), bname, bdesc, seal_txt]
+		btn.tooltip_text = "%s — %s" % [bname, bdesc]
 		LialoIcons.apply_button_icon(btn, str(BUILD_ICONS.get(bid, "crown")), 26)
 		btn.add_theme_font_override("font", _font_body)
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_font_size_override("font_size", 13)
 		btn.add_theme_color_override("font_color", COL_GOLD_TEXT if is_sel else COL_PARCHMENT)
 		btn.add_theme_stylebox_override("normal", _make_box_style(
 			Color(0.22, 0.15, 0.08, 0.98) if is_sel else COL_WALNUT_DEEP,
@@ -1217,6 +1237,98 @@ func _build_step_0_archetype(parent: VBoxContainer, sel_build_id: String) -> voi
 			_rebuild_ui()
 		)
 		grid.add_child(btn)
+
+	# Selected Build Dossier (eliminates empty vertical void and previews real loadout + Turn-1 plan)
+	var cur_bd: Dictionary = Catalog.get_deck_build_loc(sel_build_id, _lang)
+	var cur_accent: Color = cur_bd.get("accent", COL_GOLD_BORDER)
+	var dossier := PanelContainer.new()
+	dossier.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dossier.add_theme_stylebox_override("panel", _make_box_style(Color(0.082, 0.058, 0.042, 0.97), cur_accent, 10, 14))
+	body_vb.add_child(dossier)
+
+	var dos_vb := VBoxContainer.new()
+	dos_vb.add_theme_constant_override("separation", 8)
+	dossier.add_child(dos_vb)
+
+	var dos_title := Label.new()
+	dos_title.text = _tr("SELECTED LOADOUT DOSSIER — %s", "SOUHRN VÝBAVY — %s") % _strip_seal_prefix(str(cur_bd.get("name", sel_build_id))).to_upper()
+	dos_title.add_theme_font_override("font", _font_disp)
+	dos_title.add_theme_font_size_override("font_size", 14)
+	dos_title.add_theme_color_override("font_color", COL_GOLD_TEXT)
+	dos_vb.add_child(dos_title)
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dos_vb.add_child(cols)
+
+	# Left column: Class, Grand Seal & Starter Relics
+	var left_vb := VBoxContainer.new()
+	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.add_theme_constant_override("separation", 4)
+	cols.add_child(left_vb)
+
+	var cls_id := str(_profile.get("selected_class_id", "BALANCED"))
+	var seal_arr: Array = _profile.get("bankai_combo", cur_bd.get("default_bankai", []))
+	var act_relics: Array = _profile.get("active_relics", [])
+	var r_names: Array[String] = []
+	for rid in act_relics:
+		var rdef := Catalog.get_relic(str(rid))
+		r_names.append(LialoI18n.tr_field(rdef, "name", "name_cs", _lang) if not rdef.is_empty() else str(rid))
+	var relic_line := (", ".join(r_names)) if not r_names.is_empty() else _tr("None equipped yet (Tavern Shop / Step 4)", "Zatím bez relikvie (Obchod / Krok 4)")
+
+	var left_hdr := Label.new()
+	left_hdr.text = _tr("Core Identity", "Základní sestava")
+	left_hdr.add_theme_font_override("font", _font_disp)
+	left_hdr.add_theme_font_size_override("font_size", 12)
+	left_hdr.add_theme_color_override("font_color", cur_accent.lightened(0.25))
+	left_vb.add_child(left_hdr)
+
+	var left_txt := Label.new()
+	left_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_txt.text = _tr(
+		"• Class Focus: %s\n• Grand Seal Combo: %s\n• Starter Relics: %s",
+		"• Zaměření třídy: %s\n• Velká pečeť: %s\n• Relikvie: %s"
+	) % [_localize_class_name(cls_id), ", ".join(seal_arr), relic_line]
+	left_txt.add_theme_font_override("font", _font_body)
+	left_txt.add_theme_font_size_override("font_size", 12)
+	left_txt.add_theme_color_override("font_color", COL_PARCHMENT)
+	left_vb.add_child(left_txt)
+
+	# Right column: Equipped Power Cards & Turn-1 Gameplay Preview
+	var right_vb := VBoxContainer.new()
+	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_vb.add_theme_constant_override("separation", 4)
+	cols.add_child(right_vb)
+
+	var right_hdr := Label.new()
+	right_hdr.text = _tr("Power Cards & Turn-1 Preview", "Mocné karty & První tah")
+	right_hdr.add_theme_font_override("font", _font_disp)
+	right_hdr.add_theme_font_size_override("font_size", 12)
+	right_hdr.add_theme_color_override("font_color", cur_accent.lightened(0.25))
+	right_vb.add_child(right_hdr)
+
+	var pw_lines: Array[String] = []
+	for pid in (_profile.get("custom_cards", []) as Array):
+		var pdef := Catalog.get_power_card(str(pid))
+		if pdef.is_empty():
+			pw_lines.append("• %s" % str(pid))
+		else:
+			pw_lines.append("• %s — %s" % [LialoI18n.tr_field(pdef, "name", "name_cs", _lang), LialoI18n.tr_field(pdef, "power_line", "power_line_cs", _lang)])
+	if pw_lines.is_empty():
+		pw_lines.append(_tr("• No Power Cards slotted yet — pick a Quick Preset above or open Step 3.", "• Žádné Mocné karty — zvol šablonu výše nebo Krok 3."))
+
+	var right_txt := Label.new()
+	right_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var turn1_tip := _tr(
+		"Turn-1 Play: Match suit/rank, or stage 2–3 matching cards (max 3 Aces / 4 Eights) for stacked effects & faster shedding.",
+		"První tah: Shodni barvu/hodnotu, nebo spoj 2–3 stejné karty (max 3 Esa / 4 Osmičky) pro vrstvené efekty a rychlejší vyprázdnění ruky."
+	)
+	right_txt.text = "%s\n\n%s" % ["\n".join(pw_lines), turn1_tip]
+	right_txt.add_theme_font_override("font", _font_body)
+	right_txt.add_theme_font_size_override("font_size", 12)
+	right_txt.add_theme_color_override("font_color", COL_PARCHMENT)
+	right_vb.add_child(right_txt)
 
 
 func _apply_deck_class(class_id: String) -> void:

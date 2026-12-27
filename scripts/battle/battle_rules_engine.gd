@@ -5,6 +5,8 @@ class_name BattleRulesEngine
 
 const Catalog = preload("res://scripts/lialo_catalog.gd")
 const SaveStore = preload("res://scripts/core/save_store.gd")
+const ComboRules = preload("res://scripts/battle/combo_rules_engine.gd")
+const ScoringEngine = preload("res://scripts/scoring_engine.gd")
 
 const MID_BATTLE_SAVE_PATH := "user://lialo_mid_battle.json"
 
@@ -223,22 +225,7 @@ static func get_unplayable_reason(card: Dictionary, ctx: Dictionary, lang: Strin
 # #10 SMART COMBO PARTNER DISCOVERY
 # ============================================================================
 static func find_combo_partners(hand: Array, focus_idx: int) -> Array[int]:
-	var partners: Array[int] = []
-	if focus_idx < 0 or focus_idx >= hand.size():
-		return partners
-	var base_card: Dictionary = hand[focus_idx]
-	if str(base_card.get("power_id", "")) != "":
-		return partners
-	var base_rank := str(base_card.get("rank", ""))
-	if base_rank == "":
-		return partners
-	for i in range(hand.size()):
-		if i == focus_idx:
-			continue
-		var c: Dictionary = hand[i]
-		if str(c.get("power_id", "")) == "" and str(c.get("rank", "")) == base_rank:
-			partners.append(i)
-	return partners
+	return ComboRules.find_combo_partners(hand, focus_idx)
 
 
 # ============================================================================
@@ -450,7 +437,7 @@ static func get_boss_intent(ctx: Dictionary, lang: String = "en") -> Dictionary:
 	}
 
 
-static func apply_phase2_turn_rule(era_id: String, chosen_cards: Array, hand: Array) -> Dictionary:
+static func apply_phase2_turn_rule(era_id: String, chosen_cards: Array, hand: Array, rng: Variant = null) -> Dictionary:
 	var pts_mult := 1.0
 	var pts_flat := 0
 	var mist_idx := -1
@@ -484,7 +471,8 @@ static func apply_phase2_turn_rule(era_id: String, chosen_cards: Array, hand: Ar
 				pts_mult = 0.75
 		"objavy":
 			var wind_suits := ["CERVEN", "ZELEN", "GULA", "ZALUD"]
-			wind_suit = wind_suits[randi() % wind_suits.size()]
+			var wind_roll := (rng as RandomNumberGenerator).randi() if (rng is RandomNumberGenerator) else randi()
+			wind_suit = wind_suits[posmod(wind_roll, wind_suits.size())]
 			for c in chosen_cards:
 				if str(c.get("suit", "")) == wind_suit:
 					pts_mult = 1.35
@@ -642,29 +630,8 @@ static func choose_ai_play_plan(ai_hand: Array, ctx: Dictionary, can_play_fn: Ca
 	var jitter_amp := float(profile.get("variance", 2.0)) * (0.45 if diff == "master" else 1.0)
 	var mistake_p := maxf(0.0, float(profile.get("mistake_chance", 0.05)) + diff_mistake_add)
 
-	# Build candidate legal moves: single plays + legal same-rank multi-card combos (up to 3)
-	var candidates: Array[Dictionary] = []
-	for idx in playable:
-		var lead_c: Dictionary = ai_hand[idx]
-		var lead_r := str(lead_c.get("rank", ""))
-		var lead_cls := Catalog.normalize_card_class(str(lead_c.get("edition", "NORMAL")))
-		var is_lead_merch := (lead_cls == "MERCHANT" and str(lead_c.get("power_id", "")) == "")
-		candidates.append({"indices": [idx] as Array[int], "lead_idx": idx})
-
-		if can_combo and str(lead_c.get("power_id", "")) == "" and not is_lead_merch:
-			var partners: Array[int] = []
-			for j in range(ai_hand.size()):
-				if j == idx:
-					continue
-				var jc: Dictionary = ai_hand[j]
-				if str(jc.get("power_id", "")) == "" and str(jc.get("rank", "")) == lead_r:
-					partners.append(j)
-			if not partners.is_empty():
-				var two_set: Array[int] = [idx, partners[0]]
-				candidates.append({"indices": two_set, "lead_idx": idx})
-				if partners.size() >= 2:
-					var three_set: Array[int] = [idx, partners[0], partners[1]]
-					candidates.append({"indices": three_set, "lead_idx": idx})
+	# Build candidate legal moves via authoritative ComboRulesEngine (Option A symmetry).
+	var candidates: Array[Dictionary] = ComboRules.enumerate_legal_plays(ai_hand, can_play_fn, can_combo)
 
 	# Count duplicates in hand
 	var rank_counts: Dictionary = {}
@@ -672,6 +639,8 @@ static func choose_ai_play_plan(ai_hand: Array, ctx: Dictionary, can_play_fn: Ca
 		var rk := str(ac.get("rank", ""))
 		rank_counts[rk] = int(rank_counts.get(rk, 0)) + 1
 
+	var round_num := int(ctx.get("round_num", 1))
+	var boss_mod := str(ctx.get("boss_mod", ""))
 	var scored: Array[Dictionary] = []
 	for cand in candidates:
 		var idxs: Array[int] = cand["indices"]
@@ -680,10 +649,31 @@ static func choose_ai_play_plan(ai_hand: Array, ctx: Dictionary, can_play_fn: Ca
 		var r := str(c.get("rank", ""))
 		var s := str(c.get("suit", "CERVEN"))
 		var cnt := idxs.size()
-		var pts := float(c.get("pts", 10))
-		var est_total := pts * float(cnt) * (1.0 + 0.35 * float(cnt - 1))
+		var cand_cards: Array = []
+		var rem_hand: Array = []
+		for hi in range(ai_hand.size()):
+			if hi in idxs:
+				cand_cards.append(ai_hand[hi])
+			else:
+				rem_hand.append(ai_hand[hi])
+		var eval_suit := s
+		if r == "H" and not rem_hand.is_empty():
+			eval_suit = choose_ai_queen_suit(rem_hand, ctx)
+		var eval_res := ScoringEngine.calculate_hand_score(cand_cards, [], rem_hand, {
+			"chosen_suit": eval_suit,
+			"prev_suit": str(ctx.get("active_suit", "")),
+			"encounter_rule": rule_id,
+			"boss_mod": boss_mod,
+			"round_num": round_num,
+			"is_preview": true,
+		})
+		var est_total := float(int(eval_res.get("final_score", int(c.get("pts", 10)) * cnt)))
 		var cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
 		var sc := est_total
+		sc += float(int(eval_res.get("ace_hp_damage", 0))) * 6.0 * atk_w
+		sc += float(int(eval_res.get("extra_draw", 0))) * 3.0 * atk_w
+		sc += float(int(eval_res.get("shields_gained", 0))) * 5.0
+		sc += float(int(eval_res.get("bonus_gold", 0))) * 0.4
 
 		# Lethal detection & urgent defense (public info only: hand count & score)
 		if ai_score + int(round(est_total)) >= target:
@@ -695,13 +685,13 @@ static func choose_ai_play_plan(ai_hand: Array, ctx: Dictionary, can_play_fn: Ca
 		elif r in ["7", "E", "K"] and player_cards_cnt >= 4:
 			sc += 10.0 * atk_w
 
-		# Combo tactical incentive (respects profile eagerness & holding counters)
+		# Combo tactical incentive (uses exact ScoringEngine EV; no double-counted inflation)
 		if cnt >= 2:
-			var combo_bonus := (float(cnt - 1) * 26.0 + est_total * 0.25) * combo_eagerness
+			var combo_bonus := (float(cnt - 1) * 14.0) * combo_eagerness
 			if rule_id in ["TEMPEST_COMBO_CONTRACT", "SENATE_FILIBUSTER", "PHARAOH_SEAL", "CAESAR_TRIBUTE", "TESTUDO_PHALANX"]:
 				combo_bonus += 22.0 * rule_w * combo_eagerness
 			if r in ["7", "E"] and cnt >= 2:
-				combo_bonus += 18.0 * atk_w
+				combo_bonus += 14.0 * atk_w
 			sc += combo_bonus
 		else:
 			# Preserve Queens & key counters early for defensive/strategic profiles
@@ -732,7 +722,7 @@ static func choose_ai_play_plan(ai_hand: Array, ctx: Dictionary, can_play_fn: Ca
 			"stredovek":
 				if r == "D" or cls == "KNIGHT":
 					sc += 20.0
-				sc += pts * 0.45
+				sc += float(c.get("pts", 10)) * 0.45
 			"objavy":
 				if cls == "THIEF" or r == "7" or r == "H":
 					sc += 20.0

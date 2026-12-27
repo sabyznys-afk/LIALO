@@ -28,6 +28,7 @@ const SuitIdentityRegistry = preload("res://scripts/core/suit_identity_registry.
 const SaveStore = preload("res://scripts/core/save_store.gd")
 const BankaiFxScript = preload("res://scripts/battle/bankai_fx.gd")
 const ScoreEng = preload("res://scripts/scoring_engine.gd")
+const ComboRules = preload("res://scripts/battle/combo_rules_engine.gd")
 const CamSpring = preload("res://scripts/camera_recoil_spring.gd")
 const Fx = preload("res://scripts/fx_lib.gd")
 const SwordCardAnim = preload("res://scripts/sword_card_animator.gd")
@@ -2189,12 +2190,13 @@ func _setup_3d_table_and_props() -> void:
 	or_lbl.name = "OppRelicTag"
 	or_lbl.text = "RIVAL SIGIL"
 	or_lbl.font = _get_font(true)
-	or_lbl.font_size = 14
-	or_lbl.outline_size = 4
-	or_lbl.pixel_size = 0.0014
-	or_lbl.modulate = Color(1.0, 0.78, 0.42)
+	or_lbl.font_size = 26
+	or_lbl.outline_size = 8
+	or_lbl.pixel_size = 0.0022
+	or_lbl.no_depth_test = true
+	or_lbl.modulate = Color(1.0, 0.84, 0.48)
 	or_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	or_lbl.position = Vector3(0.0, 0.21, 0.0)
+	or_lbl.position = Vector3(0.0, 0.24, 0.0)
 	opp_relic_node.add_child(or_lbl)
 	opp_table_items_root.add_child(opp_relic_node)
 
@@ -2281,11 +2283,13 @@ func _setup_3d_table_and_props() -> void:
 	puf_lbl.name = "PufLabel"
 	puf_lbl.text = "IGNIS (20)"
 	puf_lbl.font = _get_font(true)
-	puf_lbl.font_size = 17
-	puf_lbl.outline_size = 4
-	puf_lbl.pixel_size = 0.0016
+	puf_lbl.font_size = 28
+	puf_lbl.outline_size = 8
+	puf_lbl.pixel_size = 0.0022
+	puf_lbl.no_depth_test = true
+	puf_lbl.modulate = Color(1.0, 0.86, 0.56)
 	puf_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	puf_lbl.position = Vector3(0, 0.205, 0)
+	puf_lbl.position = Vector3(0, 0.23, 0)
 	magic_puf_bottle.add_child(puf_lbl)
 
 	var puf_area := Area3D.new()
@@ -3556,22 +3560,44 @@ func _build_suit_astrolabe_and_rim() -> void:
 		Vector3(-0.46, 0.0, 0.48), Vector3(-0.64, 0.0, 0.44), Vector3(-0.82, 0.0, 0.36),
 		Vector3(0.46, 0.0, 0.48),  Vector3(0.64, 0.0, 0.44),  Vector3(0.82, 0.0, 0.36),
 	]
-	for sp in socket_positions:
+	var socket_inlay := Toon.pbr(Color(0.24, 0.17, 0.11), "", 0.62, 0.12, Vector2.ONE, Color(0.08, 0.05, 0.03), 0.15)
+	for sp_i in range(socket_positions.size()):
+		var sp := socket_positions[sp_i]
 		var coaster := MeshInstance3D.new()
 		var cm := CylinderMesh.new(); cm.top_radius = 0.068; cm.bottom_radius = 0.074; cm.height = 0.006; cm.radial_segments = 24
 		coaster.mesh = cm
-		coaster.material_override = tray_wood
+		coaster.material_override = socket_inlay
 		coaster.position = sp + Vector3(0.0, 0.003, 0.0)
 		coaster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		relic_rail.add_child(coaster)
 		var rim_ring := MeshInstance3D.new()
 		var rm := TorusMesh.new(); rm.inner_radius = 0.060; rm.outer_radius = 0.069; rm.rings = 24; rm.ring_segments = 8
 		rim_ring.mesh = rm
-		rim_ring.material_override = dark_brass
+		rim_ring.material_override = brass
 		rim_ring.position = sp + Vector3(0.0, 0.0055, 0.0)
 		rim_ring.scale = Vector3(1.0, 0.30, 1.0)
 		rim_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		relic_rail.add_child(rim_ring)
+		var inner_ring := MeshInstance3D.new()
+		var irm := TorusMesh.new(); irm.inner_radius = 0.044; irm.outer_radius = 0.050; irm.rings = 24; irm.ring_segments = 8
+		inner_ring.mesh = irm
+		inner_ring.material_override = dark_brass
+		inner_ring.position = sp + Vector3(0.0, 0.0062, 0.0)
+		inner_ring.scale = Vector3(1.0, 0.25, 1.0)
+		inner_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		relic_rail.add_child(inner_ring)
+		var slot_lbl := Label3D.new()
+		slot_lbl.name = "RelicSocketGlyph_%d" % sp_i
+		slot_lbl.text = "◇\n%s" % _tr("RELIC", "RELIKVIE")
+		slot_lbl.font = _get_font(true)
+		slot_lbl.font_size = 16
+		slot_lbl.outline_size = 3
+		slot_lbl.pixel_size = 0.0014
+		slot_lbl.modulate = Color(0.86, 0.72, 0.42, 0.68)
+		slot_lbl.outline_modulate = Color(0.08, 0.05, 0.03, 0.75)
+		slot_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		slot_lbl.position = sp + Vector3(0.0, 0.0085, 0.0)
+		relic_rail.add_child(slot_lbl)
 	MeshBatchHelper.merge_static_meshes(relic_rail, false)
 
 func _trigger_suit_pulse(power: float = 1.0) -> void:
@@ -3595,9 +3621,10 @@ func _update_gameplay_gfx(delta: float, t: float) -> void:
 		astrolabe_yaw = lerp_angle(astrolabe_yaw, target, clampf(6.0 * delta, 0.0, 1.0))
 		astrolabe_ring_outer.rotation.y = astrolabe_yaw
 		if astrolabe_glow_mat:
-			astrolabe_glow_mat.albedo_color = astrolabe_glow_mat.albedo_color.lerp(s_col, 5.0 * delta)
+			var warm_ring_col := s_col.lerp(Color(0.92, 0.72, 0.30), 0.45)
+			astrolabe_glow_mat.albedo_color = astrolabe_glow_mat.albedo_color.lerp(warm_ring_col, 5.0 * delta)
 			astrolabe_glow_mat.emission = astrolabe_glow_mat.albedo_color
-			astrolabe_glow_mat.emission_energy_multiplier = 0.36 + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 0.80 + overdrive_light_t * 0.50
+			astrolabe_glow_mat.emission_energy_multiplier = 0.22 + clampf(1.0 - suit_pulse_age, 0.0, 1.0) * 0.36 + overdrive_light_t * 0.32
 
 	# INFERNO & DRAMATIC EXECUTION LIGHTING: dim room, tint & intensify table spot cleanly
 	overdrive_light_target = maxf(0.0, overdrive_light_target - delta * 0.35)
@@ -12062,23 +12089,23 @@ func _setup_minimal_overlay_hud() -> void:
 	_power_effect_chip_lbl.add_theme_constant_override("outline_size", 3)
 	pec_margin.add_child(_power_effect_chip_lbl)
 
-	# 4. Dramatic Frameless Entrance Script
+	# 4. Dramatic Frameless Entrance Script (upper-center, clear of discard card, Hearts HP & dividers)
 	intro_title_grp = Control.new()
 	intro_title_grp.anchor_left = 0.5
-	intro_title_grp.anchor_top = 0.5
+	intro_title_grp.anchor_top = 0.14
 	intro_title_grp.anchor_right = 0.5
-	intro_title_grp.anchor_bottom = 0.5
-	intro_title_grp.offset_left = -350
-	intro_title_grp.offset_top = -95
-	intro_title_grp.offset_right = 350
-	intro_title_grp.offset_bottom = 35
+	intro_title_grp.anchor_bottom = 0.14
+	intro_title_grp.offset_left = -380
+	intro_title_grp.offset_top = -54
+	intro_title_grp.offset_right = 380
+	intro_title_grp.offset_bottom = 54
 	intro_title_grp.visible = false
 	intro_title_grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intro_title_grp.draw.connect(func():
 		var sz := intro_title_grp.size
 		_draw_feathered_oval(intro_title_grp, sz * 0.5, Vector2(sz.x * 0.56, sz.y * 0.65), Color(0.02, 0.01, 0.03, 0.88))
-		_draw_ornamental_divider(intro_title_grp, 12.0, 90.0, sz.x - 90.0, Color(0.96, 0.78, 0.32, 0.92), true)
-		_draw_ornamental_divider(intro_title_grp, sz.y - 12.0, 90.0, sz.x - 90.0, Color(0.96, 0.78, 0.32, 0.92), true)
+		_draw_ornamental_divider(intro_title_grp, 4.0, 90.0, sz.x - 90.0, Color(0.96, 0.78, 0.32, 0.92), true)
+		_draw_ornamental_divider(intro_title_grp, sz.y - 4.0, 90.0, sz.x - 90.0, Color(0.96, 0.78, 0.32, 0.92), true)
 	)
 	hud_root.add_child(intro_title_grp)
 
@@ -12087,7 +12114,7 @@ func _setup_minimal_overlay_hud() -> void:
 	intro_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	intro_title_lbl.add_theme_font_override("font", _get_font(true))
-	intro_title_lbl.add_theme_font_size_override("font_size", 30)
+	intro_title_lbl.add_theme_font_size_override("font_size", 24)
 	intro_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.52))
 	intro_title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
 	intro_title_lbl.add_theme_constant_override("outline_size", 8)
@@ -16079,13 +16106,19 @@ func _update_3d_hover(mouse_pos: Vector2, delta: float) -> void:
 				"hollow_mask_active": table_relic_hollow_mask_active, "surge_mult": storm_surge_mult,
 				"resonance_bonus_pts": int(res_prev.get("bonus_pts", 0)),
 				"resonance_bonus_mult": float(res_prev.get("bonus_mult", 1.0)),
+				"encounter_rule": active_encounter_rule, "round_num": current_round_num,
+				"player_gold": player_available_gold,
 				"is_preview": true, "lang": opts_language,
 			}
 			var prev_sc := ScoreEng.calculate_hand_score(preview_cards, relic_mgr.get_effective_passive_relics(run_active_relics), [], pre_ctx)
 			var pts_str := _format_pts_ui(int(prev_sc.get("final_score", 0)))
-			var mult_str := "%.1f" % float(prev_sc.get("effective_mult", 1.0))
+			var real_xm := float(prev_sc.get("x_mult_product", 1.0))
+			var mult_note := (" (×%.2f)" % real_xm) if real_xm > 1.01 else ""
+			var fx_txt := ComboRules.format_combo_preview_effects(ComboRules.resolve_rank_combo_effects(preview_cards, tutorial_mode, tutorial_step), opts_language)
+			var fx_note := (" • " + fx_txt) if fx_txt != "" else ""
+			var cnt_note := ("%d× " % preview_cards.size()) if preview_cards.size() >= 2 else ""
 			var res_note := (" • ⚡ " + _tr("RESONANCE!", "REZONANCE!")) if bool(res_prev.get("triggered", false)) else ""
-			_preplay_preview_lbl.text = _tr("▸ PLAY: +%s pts (×%s)%s", "▸ VÝSLEDEK: +%s b. (×%s)%s") % [pts_str, mult_str, res_note]
+			_preplay_preview_lbl.text = _tr("▸ %sPLAY: +%s pts%s%s%s", "▸ %sTAH: +%s b.%s%s%s") % [cnt_note, pts_str, mult_note, fx_note, res_note]
 			_preplay_preview_lbl.visible = true
 		else:
 			_preplay_preview_lbl.visible = false
@@ -16319,56 +16352,16 @@ func _get_staged_base_rank() -> String:
 	return ""
 
 func _is_staged_slam_valid() -> bool:
-	if staged_card_indices.is_empty():
-		return false
-	var any_playable := false
-	var base_rank := ""
-	var aces_count := 0
+	var staged_cards: Array = []
 	for idx in staged_card_indices:
 		if idx < 0 or idx >= player_hand.size():
 			return false
-		var c: Dictionary = player_hand[idx]
-		if _can_play(c):
-			any_playable = true
-		var is_wild := bool(c.get("wild", false))
-		var r: String = str(c["rank"])
-		if r == "E":
-			aces_count += 1
-		if not is_wild:
-			if base_rank == "":
-				base_rank = r
-			elif r != base_rank and not (base_rank == "PWR" and r == "PWR"):
-				return false
-	if aces_count > 3:
-		return false
-	if staged_card_indices.size() >= 2:
-		# Rank 8 (Chain Linker) or up to 3 Aces ("E") among standard cards can be stacked into a multi-card Slam!
-		if base_rank != "" and base_rank != "8" and base_rank != "E" and base_rank != "PWR":
-			return false
-	return any_playable
+		staged_cards.append(player_hand[idx])
+	var vres := ComboRules.validate_combo(staged_cards, Callable(self, "_can_play"), opts_language)
+	return bool(vres.get("valid", false))
 
 func _get_pair_stage_indices(anchor_idx: int) -> Array[int]:
-	var result: Array[int] = []
-	if anchor_idx < 0 or anchor_idx >= player_hand.size():
-		return result
-	var anchor_card: Dictionary = player_hand[anchor_idx]
-	var anchor_rank := str(anchor_card.get("rank", ""))
-	if anchor_rank != "8" and anchor_rank != "E" and anchor_rank != "PWR":
-		return result
-	var max_combo := 3 if anchor_rank == "E" else 4
-	var any_playable := false
-	for i in range(player_hand.size()):
-		var c: Dictionary = player_hand[i]
-		if str(c.get("rank", "")) != anchor_rank:
-			continue
-		if _can_play(c):
-			any_playable = true
-		result.append(i)
-		if result.size() >= max_combo:
-			break
-	if result.size() < 2 or not any_playable:
-		return []
-	return result
+	return ComboRules.get_pair_stage_indices(player_hand, anchor_idx, Callable(self, "_can_play"))
 
 func _refresh_pair_stage_pill() -> void:
 	if not is_instance_valid(pair_stage_pill_btn):
@@ -16565,14 +16558,16 @@ func _launch_staged_stack() -> void:
 		return
 	if not _is_staged_slam_valid():
 		emit_signal("play_sfx_requested", "error")
-		var staged_aces := 0
+		var staged_cards_chk: Array = []
 		for si in staged_card_indices:
-			if si >= 0 and si < player_hand.size() and str(player_hand[si].get("rank", "")) == "E":
-				staged_aces += 1
-		if staged_aces >= 4:
-			table_status_label3d.text = _tr("Cannot play 4 Aces at once (Max 3 Aces = 6 ♥ HP DMG)!", "Nelze zahrát 4 Esa najednou (Max 3 Esa = 6 ♥ HP)!")
+			if si >= 0 and si < player_hand.size():
+				staged_cards_chk.append(player_hand[si])
+		var v_err := ComboRules.validate_combo(staged_cards_chk, Callable(self, "_can_play"), opts_language)
+		var reason_txt := str(v_err.get("reason", ""))
+		if reason_txt != "":
+			table_status_label3d.text = reason_txt
 		else:
-			table_status_label3d.text = _tr("Stack 8s or up to 3 Aces for a Combo — or click REDRAW.", "Skákej Osmičky nebo max 3 Esa — nebo klikni REDRAW.")
+			table_status_label3d.text = _tr("Stack matching ranks (max 3 Aces / 4 Eights) — or click REDRAW.", "Skákej stejné hodnoty (max 3 Esa / 4 Osmičky) — nebo klikni VÝMĚNA.")
 		return
 	var idxs := staged_card_indices.duplicate()
 	idxs.sort()
@@ -17812,7 +17807,7 @@ func _sync_peek_ui_visibility() -> void:
 		if stack_action_bar:
 			stack_action_bar.visible = (not staged_card_indices.is_empty()) and is_player_turn and not busy_animating
 		if quick_action_bar:
-			quick_action_bar.visible = false # P7 HUD cleanup: bottom-center stays empty; hotkeys stay active
+			quick_action_bar.visible = _is_interactive_lesson() and active_tutorial_lesson_id == "TUT_1_FIRST_HAND"
 		if is_instance_valid(quick_peek_btn):
 			quick_peek_btn.visible = not _is_interactive_lesson()
 	_refresh_pair_stage_pill()
@@ -18106,6 +18101,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		"bankai_build_id": bankai_build_id,
 		"encounter_rule": active_encounter_rule,
 		"round_num": current_round_num,
+		"player_gold": player_available_gold,
 		"rival_has_threat": _ai_hand_has_threat(),
 		"is_preview": false,
 		"lang": opts_language,
@@ -18215,7 +18211,7 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 			if not d_ic.is_empty():
 				player_hand.append(d_ic)
 		if boss_phase >= 2:
-			var p2_rule := RulesEng.apply_phase2_turn_rule(str(active_era.get("id", "")), chosen_cards, player_hand)
+			var p2_rule := RulesEng.apply_phase2_turn_rule(str(active_era.get("id", "")), chosen_cards, player_hand, battle_rng)
 			if float(p2_rule.get("pts_mult", 1.0)) != 1.0 or int(p2_rule.get("pts_flat", 0)) != 0:
 				score_res["final_score"] = maxi(1, int(round(float(int(score_res["final_score"]) + int(p2_rule.get("pts_flat", 0))) * float(p2_rule.get("pts_mult", 1.0)))))
 			if bool(p2_rule.get("clear_mist", false)):
@@ -19953,6 +19949,11 @@ func _apply_ai_cards_play_state(play_indices: Array, chosen_suit_override: Strin
 	played_cards.reverse()
 	if played_cards.is_empty():
 		return 0
+	var ai_v := ComboRules.validate_combo(played_cards, Callable(), opts_language)
+	if not bool(ai_v.get("valid", false)):
+		push_error("AI attempted illegal combo plan: %s" % str(ai_v.get("reason", "")))
+		# Safety clamp to lead card only if validation ever trips
+		played_cards = [played_cards[0]]
 	var c: Dictionary = played_cards[0]
 	var c_cls := Catalog.normalize_card_class(str(c.get("edition", "NORMAL")))
 	var is_merch := (c_cls == "MERCHANT")
@@ -19979,6 +19980,10 @@ func _apply_ai_cards_play_state(play_indices: Array, chosen_suit_override: Strin
 		"tutorial_step": tutorial_step,
 		"chosen_suit": active_suit_id,
 		"prev_suit": active_suit_id,
+		"encounter_rule": active_encounter_rule,
+		"boss_mod": active_boss_mod,
+		"round_num": current_round_num,
+		"player_gold": 0,
 		"is_preview": false,
 		"lang": opts_language,
 	}
@@ -22396,12 +22401,6 @@ func _check_win_or_redeal() -> bool:
 	var ko_loss := bool(out_res.get("ko_loss", false))
 
 	if bool(out_res.get("won", false)):
-		if _is_interactive_lesson():
-			emit_signal("play_sfx_requested", "win")
-			if ko_win:
-				_trigger_boss_recoil_stagger(true)
-			_advance_interactive_lesson_after_play()
-			return true
 		busy_animating = true
 		emit_signal("play_sfx_requested", "win")
 		table_status_label3d.text = ""
@@ -22777,26 +22776,27 @@ func _refresh_table_labels() -> void:
 				"duel_chalice_mult": duel_chalice_mult,
 				"duel_whetstone_stacks": duel_whetstone_stacks,
 				"duel_next_xmult": duel_next_xmult,
+				"encounter_rule": active_encounter_rule,
+				"round_num": current_round_num,
+				"player_gold": player_available_gold,
 				"is_preview": true,
 				"lang": opts_language,
 			}
 			var prev_res := ScoreEng.calculate_hand_score(st_cards, relic_mgr.get_effective_passive_relics(run_active_relics), rem_hand, p_ctx)
 			var p_chips := int(prev_res["total_chips"])
-			var p_flat := float(prev_res["flat_mult"])
 			var p_xm := float(prev_res["x_mult_product"])
-			var p_eff := float(prev_res["effective_mult"])
 			var tot := int(prev_res["final_score"])
 			stack_action_bar.visible = true
 			if quick_action_bar:
 				quick_action_bar.visible = false
 			stack_action_btn.disabled = not slam_valid
 			if slam_valid:
-				var ace_hp_dmg := int(prev_res.get("ace_hp_damage", 0))
-				var ace_hp_str := (" | -%d ♥HP" % ace_hp_dmg) if ace_hp_dmg > 0 else ""
-				var c_val_disp := int(prev_res.get("card_value", p_chips))
-				stack_action_btn.text = "%d × %d = +%s%s [W]" % [c_val_disp, st_cnt, _format_pts_ui(tot), ace_hp_str]
+				var fx_s := ComboRules.format_combo_preview_effects(ComboRules.resolve_rank_combo_effects(st_cards, tutorial_mode, tutorial_step), opts_language)
+				var fx_str := (" | " + fx_s) if fx_s != "" else ""
+				var form_str := str(prev_res.get("formula_summary", "+%s" % _format_pts_ui(tot)))
+				stack_action_btn.text = "%s%s [W]" % [form_str, fx_str]
 				if hud_combo_revealed:
-					_update_combo_hud(_tr("STAGED: %s", "KOMBO: %s") % str(prev_res["slam_name"]).to_upper(), c_val_disp, float(st_cnt), tot, false, 1.0)
+					_update_combo_hud(_tr("STAGED: %s", "KOMBO: %s") % str(prev_res["slam_name"]).to_upper(), p_chips, p_xm, tot, false, 1.0)
 			else:
 				stack_action_btn.text = _tr("MULLIGAN (%d) — Click REDRAW", "VÝMĚNA (%d) — Klikni VÝMĚNA") % st_cnt
 				if hud_combo_revealed:
@@ -22804,7 +22804,7 @@ func _refresh_table_labels() -> void:
 		else:
 			stack_action_bar.visible = false
 			if quick_action_bar:
-				quick_action_bar.visible = false # P7 HUD cleanup: bottom-center stays empty; hotkeys stay active
+				quick_action_bar.visible = _is_interactive_lesson() and active_tutorial_lesson_id == "TUT_1_FIRST_HAND"
 			if is_instance_valid(quick_peek_btn):
 				quick_peek_btn.visible = not _is_interactive_lesson()
 	if is_instance_valid(quick_action_bar):

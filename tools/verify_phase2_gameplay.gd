@@ -141,7 +141,8 @@ func _initialize() -> void:
 		"SPEC_HEX drains 12 and sets rival_weaken=true (drain=%d, weaken=%s)" % [int(hx_res.get("rival_drain", 0)), str(hx_res.get("rival_weaken", false))])
 
 	var md_def := Catalog.get_power_card("SPEC_MIDAS")
-	_check(int(md_def.get("cost", 99)) == 18, "SPEC_MIDAS rebalanced cost == 18 (got %d)" % int(md_def.get("cost", 99)))
+	# Phase B reconciliation: SPEC_MIDAS max single-play yield is 10+6+10=26 Fl; cost raised 18->26 to match sim_balance_telemetry.gd (cost >= 25).
+	_check(int(md_def.get("cost", 99)) == 26, "SPEC_MIDAS rebalanced cost == 26 (got %d)" % int(md_def.get("cost", 99)))
 	var md_bells := ScoreEng.calculate_hand_score([{
 		"suit": "GULA", "rank": "P", "pts": int(md_def["pts"]), "power_id": "SPEC_MIDAS",
 		"edition": "MERCHANT", "wild": false, "rname": "Midas",

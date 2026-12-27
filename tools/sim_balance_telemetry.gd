@@ -5,6 +5,7 @@ extends SceneTree
 
 const Catalog := preload("res://scripts/lialo_catalog.gd")
 const Scoring := preload("res://scripts/scoring_engine.gd")
+const ComboRules := preload("res://scripts/battle/combo_rules_engine.gd")
 
 const SUITS := ["CERVEN", "GULA", "ZELEN", "ZALUD"]
 const RANKS := ["7", "8", "9", "10", "D", "H", "K", "E"]
@@ -81,7 +82,7 @@ func _is_legal(card: Dictionary, top: Dictionary, active_suit: String) -> bool:
 	return false
 
 
-func _pick_best_play(hand: Array[Dictionary], top: Dictionary, active_suit: String, active_relics: Array[String], boss_mod: String, last_suit: String, turn_n: int, target_score: int) -> Array[Dictionary]:
+func _pick_best_play(hand: Array[Dictionary], top: Dictionary, active_suit: String, active_relics: Array[String], boss_mod: String, last_suit: String, turn_n: int, target_score: int, player_gold: int = 0) -> Array[Dictionary]:
 	var legal_indices: Array[int] = []
 	for i in range(hand.size()):
 		if _is_legal(hand[i], top, active_suit):
@@ -95,11 +96,14 @@ func _pick_best_play(hand: Array[Dictionary], top: Dictionary, active_suit: Stri
 		var lead := hand[li]
 		var rk := str(lead.get("rank", ""))
 		var grp: Array[Dictionary] = [lead]
-		# Stage same-rank combo partners when available
+		# Stage same-rank combo partners respecting authoritative Option A rank caps
 		if rk != "PWR":
+			var max_cnt := ComboRules.get_max_combo_for_rank(rk, false)
 			for oi in range(hand.size()):
-				if oi != li and str(hand[oi].get("rank", "")) == rk:
+				if oi != li and str(hand[oi].get("rank", "")) == rk and str(hand[oi].get("power_id", "")) == "":
 					grp.append(hand[oi])
+					if grp.size() >= max_cnt:
+						break
 		var rem: Array[Dictionary] = []
 		for rj in range(hand.size()):
 			if not (hand[rj] in grp):
@@ -123,6 +127,7 @@ func _pick_best_play(hand: Array[Dictionary], top: Dictionary, active_suit: Stri
 			"last_player_suit": last_suit,
 			"match_turn_count": turn_n,
 			"target_score": target_score,
+			"player_gold": player_gold,
 			"is_preview": true,
 			"lang": "en",
 		}
@@ -143,7 +148,8 @@ func _simulate_duel(
 	active_relics: Array[String],
 	table_relics: Array[String],
 	power_ids: Array[String],
-	inf_budget: int
+	inf_budget: int,
+	starting_gold: int = 80
 ) -> Dictionary:
 	var era_id := Catalog.ERA_ORDER[era_idx]
 	var st_idx := int(stage_data.get("stage_idx", 0))
@@ -208,7 +214,7 @@ func _simulate_duel(
 					player_hand.remove_at(i)
 					top_card = sc
 					active_suit = str(sc.get("suit", active_suit))
-					var se := Scoring.calculate_hand_score([sc], active_relics, player_hand, {"boss_mod": boss_mod, "chosen_suit": active_suit, "match_turn_count": turns, "target_score": target_score, "last_player_suit": last_p_suit, "lang": "en"})
+					var se := Scoring.calculate_hand_score([sc], active_relics, player_hand, {"boss_mod": boss_mod, "chosen_suit": active_suit, "match_turn_count": turns, "target_score": target_score, "last_player_suit": last_p_suit, "player_gold": starting_gold + gold_earned, "lang": "en"})
 					p_score += int(se.get("final_score", 7))
 					gold_earned += int(se.get("bonus_gold", 0))
 					max_combo_seen = maxi(max_combo_seen, int(se.get("final_score", 0)))
@@ -222,7 +228,7 @@ func _simulate_duel(
 					player_hand.append(deck.pop_back())
 				pending_draw = 0
 		else:
-			var chosen := _pick_best_play(player_hand, top_card, active_suit, active_relics, boss_mod, last_p_suit, turns, target_score)
+			var chosen := _pick_best_play(player_hand, top_card, active_suit, active_relics, boss_mod, last_p_suit, turns, target_score, starting_gold + gold_earned)
 			if chosen.is_empty():
 				if boss_mod == "SCROLL_TAX":
 					p_score = maxi(0, p_score - 2)
@@ -246,6 +252,7 @@ func _simulate_duel(
 					"last_player_suit": last_p_suit,
 					"match_turn_count": turns,
 					"target_score": target_score,
+					"player_gold": starting_gold + gold_earned,
 					"relic_scales": duel_gold_scales,
 					"lang": "en",
 				})
@@ -289,13 +296,14 @@ func _simulate_duel(
 				var ac: Dictionary = ai_hand[ac_i]
 				if _is_legal(ac, top_card, active_suit):
 					var rk_ai := str(ac.get("rank", "8"))
+					var ai_max_cnt := ComboRules.get_max_combo_for_rank(rk_ai, false)
 					var pair_cnt := 1
 					ai_hand.remove_at(ac_i)
 					for pj in range(ai_hand.size() - 1, -1, -1):
-						if str(ai_hand[pj].get("rank", "")) == rk_ai:
+						if str(ai_hand[pj].get("rank", "")) == rk_ai and str(ai_hand[pj].get("power_id", "")) == "":
 							ai_hand.remove_at(pj)
 							pair_cnt += 1
-							if pair_cnt >= 2:
+							if pair_cnt >= ai_max_cnt:
 								break
 					top_card = ac
 					active_suit = str(ac.get("suit", active_suit))
@@ -469,7 +477,7 @@ func _run() -> void:
 				for s_i in range(stages.size()):
 					if not run_alive:
 						break
-					var res := _simulate_duel(rng, e_i, stages[s_i], diff, str(arch["pref_cls"]), active_relics, table_relics, power_ids, inf_budget)
+					var res := _simulate_duel(rng, e_i, stages[s_i], diff, str(arch["pref_cls"]), active_relics, table_relics, power_ids, inf_budget, gold)
 					era_attempts[e_i] += 1
 					era_turns_sum[e_i] += int(res["turns"])
 					gold += int(res["gold_earned"])

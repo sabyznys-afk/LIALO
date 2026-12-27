@@ -107,7 +107,18 @@ func _run_verification() -> void:
 		_assert_true(head != null and is_instance_valid(head), "[%s] opp_head_node (HeadPivot) missing" % eid)
 		_assert_true(arm_l != null and is_instance_valid(arm_l), "[%s] opp_arm_left_node (ArmLPivot) missing" % eid)
 		_assert_true(arm_r != null and is_instance_valid(arm_r), "[%s] opp_arm_right_node (ArmRPivot) missing" % eid)
-		_assert_true(eyes is Array and (eyes as Array).size() >= 2, "[%s] opp_eye_nodes must contain EyeL & EyeR" % eid)
+		# Sculpted GLBs (opp_antika.glb empty Node3D placeholders; rim_centurion.glb / rim_caesar.glb baked face eyes)
+		# treat EyeL/EyeR MeshInstance3D nodes as optional in CharacterPresenter. Require them only when the rig defines EyeL/EyeR meshes.
+		var opp_glb := bt.get_node_or_null("OpponentSilhouetteRoot")
+		var has_eye_meshes := false
+		if is_instance_valid(opp_glb):
+			var el := opp_glb.find_child("EyeL", true, false)
+			var er := opp_glb.find_child("EyeR", true, false)
+			has_eye_meshes = (el is MeshInstance3D) and (er is MeshInstance3D)
+		if has_eye_meshes:
+			_assert_true(eyes is Array and (eyes as Array).size() >= 2, "[%s] opp_eye_nodes must contain EyeL & EyeR when rig defines EyeL/EyeR meshes" % eid)
+		else:
+			print("  NOTE [%s] sculpted rig uses baked/placeholder eyes (optional in CharacterPresenter)" % eid)
 
 		# Verify boss heart mode matches stage
 		var r_boss_flag := bool(r_heart.get("_is_boss"))
@@ -123,10 +134,11 @@ func _run_verification() -> void:
 	bt.call("_sync_peek_ui_visibility")
 	await process_frame
 
-	# 4. Verify Task #7 Compact Wager Indicator (hidden in Campaign SP v0.193) + Standalone Veto Pill + 3D Table Prop Wager Selection
+	# 4. Verify Task #7 Compact Wager Indicator (hidden in Campaign SP v0.193) + Veto buttons relocated into '?' Help drawer (Wave 1 P5-18)
 	var veto_p: Control = bt.get("veto_standalone_panel")
 	var wager_p: Control = bt.get("wager_indicator_pill")
-	_assert_true(veto_p.visible, "veto_standalone_panel must be visible before Turn 1")
+	_assert_true(not veto_p.visible, "veto_standalone_panel must remain hidden (relocated to '?' Help drawer in Wave 1 P5-18)")
+	_assert_true(is_instance_valid(bt.get("wager_veto_hand_btn")) and is_instance_valid(bt.get("wager_veto_duel_btn")), "Relocated veto buttons must stay mounted inside Help drawer")
 	_assert_true(not wager_p.visible, "wager_indicator_pill must stay hidden in Campaign SP (v0.193)")
 
 	bt.call("_trigger_tavern_prop_click", "phial")

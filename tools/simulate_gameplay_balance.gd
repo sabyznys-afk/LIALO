@@ -8,13 +8,14 @@ extends SceneTree
 const Catalog = preload("res://scripts/lialo_catalog.gd")
 const ScoreEng = preload("res://scripts/scoring_engine.gd")
 const RulesEng = preload("res://scripts/battle/battle_rules_engine.gd")
+const ComboRules = preload("res://scripts/battle/combo_rules_engine.gd")
 const EncounterRulesEngine = preload("res://scripts/core/encounter_rules_engine.gd")
 const Atlas = preload("res://scripts/campaign/campaign_encounter_atlas.gd")
 
 const SAMPLE_ENCOUNTERS := [
 	{"era_id": "pravek_ua", "id": "PRV_01_STEPPE_THRESHOLD"},
-	{"era_id": "pravek_ua", "id": "PRV_02_IVORY_TRIAL"},
-	{"era_id": "pravek_ua", "id": "PRV_03_ELDER_BOSS"},
+	{"era_id": "pravek_ua", "id": "PRV_03_IVORY_TRIAL"},
+	{"era_id": "pravek_ua", "id": "PRV_05_ELDER_BOSS"},
 	{"era_id": "antika", "id": "ANT_01_ABU_SIMBEL"},
 	{"era_id": "antika", "id": "ANT_05_SIWA_OASIS"},
 	{"era_id": "antika", "id": "ANT_10_GIZA_BOSS"},
@@ -37,19 +38,25 @@ func _initialize() -> void:
 		quit(124)
 	)
 	var out_path := "res://docs/reports/sim_output.json"
+	var seed_base := SEED_BASE
 	var args := OS.get_cmdline_user_args()
 	for i in range(args.size()):
 		if args[i] == "--out" and i + 1 < args.size():
 			out_path = args[i + 1]
+		elif args[i] == "--seed" and i + 1 < args.size():
+			seed_base = int(args[i + 1])
 	if out_path.begins_with("res://"):
 		out_path = ProjectSettings.globalize_path(out_path)
 
+	var expected_matches := SAMPLE_ENCOUNTERS.size() * DIFFICULTIES.size() * SEEDS_PER_CELL
 	var has_new_ai := _has_method_static("choose_ai_play_plan")
 	var report := {
-		"engine_mode": "phase2_upgraded" if has_new_ai else "phase1_baseline",
-		"seed_base": SEED_BASE,
+		"engine_mode": "phase_b_option_a_symmetrical" if has_new_ai else "phase1_baseline",
+		"seed_base": seed_base,
 		"seeds_per_cell": SEEDS_PER_CELL,
+		"expected_matches": expected_matches,
 		"total_matches": 0,
+		"missing_encounters": [] as Array[String],
 		"softlocks": 0,
 		"invalid_actions": 0,
 		"infinite_turn_caps": 0,
@@ -62,7 +69,8 @@ func _initialize() -> void:
 	for spec in SAMPLE_ENCOUNTERS:
 		var found := _find_encounter(str(spec["era_id"]), str(spec["id"]))
 		if found.is_empty():
-			push_warning("Encounter not found: %s" % str(spec["id"]))
+			push_error("Encounter not found: %s" % str(spec["id"]))
+			(report["missing_encounters"] as Array).append(str(spec["id"]))
 			continue
 		enc_lookup[str(spec["id"])] = found
 
@@ -82,7 +90,7 @@ func _initialize() -> void:
 		var enc: Dictionary = enc_lookup[eid]
 		for diff in DIFFICULTIES:
 			for s_idx in range(SEEDS_PER_CELL):
-				var match_seed := SEED_BASE + hash("%s_%s_%d" % [eid, diff, s_idx]) % 1000000
+				var match_seed := seed_base + hash("%s_%s_%d" % [eid, diff, s_idx]) % 1000000
 				var mres := _simulate_match(enc, diff, abs(match_seed), has_new_ai)
 				report["total_matches"] = int(report["total_matches"]) + 1
 				report["softlocks"] = int(report["softlocks"]) + int(mres["softlock"])
@@ -109,18 +117,21 @@ func _initialize() -> void:
 	f.store_string(JSON.stringify(report, "\t"))
 	f.close()
 
-	print("=== SIMULATION COMPLETE (%s) ===" % str(report["engine_mode"]))
-	print("Output: %s | Matches: %d | Softlocks: %d | Invalid: %d | TurnCaps: %d" % [
-		out_path, report["total_matches"], report["softlocks"], report["invalid_actions"], report["infinite_turn_caps"]
+	print("=== SIMULATION COMPLETE (%s | seed=%d) ===" % [str(report["engine_mode"]), seed_base])
+	print("Output: %s | Matches: %d/%d | Softlocks: %d | Invalid: %d | TurnCaps: %d" % [
+		out_path, report["total_matches"], expected_matches, report["softlocks"], report["invalid_actions"], report["infinite_turn_caps"]
 	])
 	for d in DIFFICULTIES:
 		var ds: Dictionary = report["by_difficulty"][d]
-		print("  [%s] win=%.1f%% | avg_turns=%.1f | forced=%.1f%% | dead2+=%.1f%% | ai_combo=%.1f%% | ai_q_maj=%.1f%% | p_legal=%.2f" % [
+		print("  [%s] win=%.1f%% | avg_turns=%.1f | forced=%.1f%% | dead2+=%.1f%% | p_combo=%.1f%% | ai_combo=%.1f%% | ai_q_maj=%.1f%% | p_legal=%.2f" % [
 			d, ds["player_win_rate"] * 100.0, ds["avg_turns"], ds["forced_player_turn_pct"] * 100.0,
-			ds["dead_draw_streak_2plus_pct"] * 100.0, ds["ai_combo_rate"] * 100.0, ds["ai_queen_majority_suit_pct"] * 100.0,
+			ds["dead_draw_streak_2plus_pct"] * 100.0, ds["player_combo_rate"] * 100.0, ds["ai_combo_rate"] * 100.0, ds["ai_queen_majority_suit_pct"] * 100.0,
 			ds["avg_player_legal_actions"],
 		])
-	quit(0)
+	var ok := (int(report["total_matches"]) == expected_matches) and (report["missing_encounters"] as Array).is_empty() and int(report["invalid_actions"]) == 0 and int(report["softlocks"]) == 0
+	if not ok:
+		push_error("SIMULATION ASSERTION FAILED: matches=%d/%d invalid=%d softlocks=%d" % [int(report["total_matches"]), expected_matches, int(report["invalid_actions"]), int(report["softlocks"])])
+	quit(0 if ok else 1)
 
 
 func _has_method_static(method_name: String) -> bool:
@@ -340,24 +351,48 @@ func _simulate_match(enc: Dictionary, diff: String, match_seed: int, has_new_ai:
 							dead_streak = 0
 			else:
 				dead_streak = 0
-				var lead_idx := legal[0]
-				var best_sc := -999.0
-				for li in legal:
-					var lc: Dictionary = p_hand[li]
-					var lsc := float(lc.get("pts", 10))
-					if str(lc.get("power_id", "")) != "":
-						lsc += 18.0
-					if str(lc.get("rank", "")) in ["7", "E"]:
+				var can_p_combo := (pending_draw == 0 and not pending_skip)
+				var p_cands := ComboRules.enumerate_legal_plays(p_hand, can_play_cb, can_p_combo)
+				var best_cand: Dictionary = p_cands[0]
+				var best_sc := -999999.0
+				for cand in p_cands:
+					var c_idxs: Array[int] = cand["indices"]
+					var c_cards: Array = []
+					var c_rem: Array = []
+					for hi in range(p_hand.size()):
+						if hi in c_idxs:
+							c_cards.append(p_hand[hi])
+						else:
+							c_rem.append(p_hand[hi])
+					var lead_tmp: Dictionary = p_hand[int(cand["lead_idx"])]
+					var s_tmp := str(lead_tmp.get("suit", active_suit))
+					if str(lead_tmp.get("rank", "")) == "H" or str(lead_tmp.get("power_id", "")) == "SPEC_ORACLE":
+						s_tmp = _best_majority_suit(c_rem, [], sealed_suit)
+					var ev_res := ScoreEng.calculate_hand_score(c_cards, [], c_rem, {
+						"chosen_suit": s_tmp,
+						"prev_suit": active_suit,
+						"encounter_rule": rule_id,
+						"boss_mod": str(enc.get("boss_mod", "")),
+						"round_num": round_num,
+						"is_preview": true,
+						"rival_has_threat": _hand_has_threat(a_hand),
+					})
+					var lsc := float(int(ev_res.get("final_score", 0))) + float(int(ev_res.get("rival_drain", 0)))
+					lsc += float(int(ev_res.get("ace_hp_damage", 0))) * 6.0 + float(int(ev_res.get("extra_draw", 0))) * 3.0
+					if str(lead_tmp.get("power_id", "")) != "":
 						lsc += 12.0
+					if c_cards.size() >= 2:
+						lsc += 10.0
 					if lsc > best_sc:
 						best_sc = lsc
-						lead_idx = li
-				var chosen_indices: Array[int] = [lead_idx]
-				var lead_c: Dictionary = p_hand[lead_idx]
-				if str(lead_c.get("power_id", "")) == "" and pending_draw == 0 and not pending_skip:
-					for li2 in legal:
-						if li2 != lead_idx and str(p_hand[li2].get("power_id", "")) == "" and str(p_hand[li2].get("rank", "")) == str(lead_c.get("rank", "")):
-							chosen_indices.append(li2)
+						best_cand = cand
+				var chosen_indices: Array[int] = (best_cand["indices"] as Array[int]).duplicate()
+				var chosen_cards_chk: Array = []
+				for ci_v in chosen_indices:
+					chosen_cards_chk.append(p_hand[ci_v])
+				if not bool(ComboRules.validate_combo(chosen_cards_chk, can_play_cb).get("valid", false)):
+					invalid_action += 1
+					chosen_indices = [int(best_cand["lead_idx"])]
 				chosen_indices.sort()
 				chosen_indices.reverse()
 				var played: Array = []
@@ -382,6 +417,9 @@ func _simulate_match(enc: Dictionary, diff: String, match_seed: int, has_new_ai:
 				var s_ctx := {
 					"chosen_suit": chosen_suit,
 					"prev_suit": active_suit,
+					"encounter_rule": rule_id,
+					"boss_mod": str(enc.get("boss_mod", "")),
+					"round_num": round_num,
 					"is_preview": false,
 					"rival_has_threat": _hand_has_threat(a_hand),
 				}
@@ -476,6 +514,8 @@ func _simulate_match(enc: Dictionary, diff: String, match_seed: int, has_new_ai:
 					a_played.append(a_hand[int(idx)])
 					a_hand.remove_at(int(idx))
 				a_played.reverse()
+				if not bool(ComboRules.validate_combo(a_played, can_play_cb).get("valid", false)):
+					invalid_action += 1
 				if a_played.size() >= 2:
 					a_combos += 1
 				a_plays += 1
@@ -491,7 +531,14 @@ func _simulate_match(enc: Dictionary, diff: String, match_seed: int, has_new_ai:
 					active_suit = picked
 				else:
 					active_suit = str(a_lead.get("suit", active_suit))
-				var a_res := ScoreEng.calculate_hand_score(a_played, [], a_hand, {"chosen_suit": active_suit, "prev_suit": active_suit, "is_preview": false})
+				var a_res := ScoreEng.calculate_hand_score(a_played, [], a_hand, {
+					"chosen_suit": active_suit,
+					"prev_suit": active_suit,
+					"encounter_rule": rule_id,
+					"boss_mod": str(enc.get("boss_mod", "")),
+					"round_num": round_num,
+					"is_preview": false,
+				})
 				var a_pts := int(a_res.get("final_score", 10))
 				if rival_tax_debuff:
 					rival_tax_debuff = false

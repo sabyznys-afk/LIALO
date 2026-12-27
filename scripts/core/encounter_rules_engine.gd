@@ -506,11 +506,123 @@ const PERSONALITIES := {
 	},
 }
 
+## Metadata for legacy campaign boss_mod identifiers (13 boss_mods + CROWN_DECREE) so
+## get_rule_meta() serves all 55 Atlas encounters cleanly without splitting registries.
+const LEGACY_BOSS_MOD_META := {
+	"SCROLL_TAX": {
+		"id": "SCROLL_TAX", "source": "boss_mod",
+		"name_en": "Scroll Tax", "name_cs": "Daň svitku",
+		"summary_en": "Same-suit flow earns +8 bonus pts; deck draws cost 2 pts.",
+		"summary_cs": "Navázání barvy přidává +8 b.; lízání stojí 2 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"PHARAOH_SEAL": {
+		"id": "PHARAOH_SEAL", "source": "boss_mod",
+		"name_en": "Pharaoh's Seal", "name_cs": "Faraonova pečeť",
+		"summary_en": "Combos & Power Cards earn +15 pts; solo plays under 20 pts pay -2 tax.",
+		"summary_cs": "Komba a Mocné karty +15 b.; slabé sólo (<20 b.) -2 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"IRON_WALL": {
+		"id": "IRON_WALL", "source": "boss_mod",
+		"name_en": "Iron Wall", "name_cs": "Železná hradba",
+		"summary_en": "Rival opens with +15 Score lead behind fortified defense.",
+		"summary_cs": "Soupeř začíná s náskokem +15 b. za opevněnou obranou.",
+		"objective_default": "SCORE_RACE",
+	},
+	"TESTUDO_PHALANX": {
+		"id": "TESTUDO_PHALANX", "source": "boss_mod",
+		"name_en": "Testudo Phalanx", "name_cs": "Želví formace",
+		"summary_en": "Solo non-power plays suffer x0.8; 3+ Combos or Knights breach for +25 pts.",
+		"summary_cs": "Sólo bez mocné karty x0,8; 3+ komba či Rytíři prorazí za +25 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"CAESAR_TRIBUTE": {
+		"id": "CAESAR_TRIBUTE", "source": "boss_mod",
+		"name_en": "Caesar's Tribute", "name_cs": "Caesarův tribut",
+		"summary_en": "Solo plays grant Rival +4 pts; 2+ Combos claim +25 spoils.",
+		"summary_cs": "Sólo tah dá soupeři +4 b.; komba 2+ získají +25 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"IRON_JOUST": {
+		"id": "IRON_JOUST", "source": "boss_mod",
+		"name_en": "Iron Joust", "name_cs": "Železný turnaj",
+		"summary_en": "Sevens, Combos & Power Cards earn +20 pts; lone plays lose -2 pts.",
+		"summary_cs": "Sedmy, komba a Mocné karty +20 b.; sólo tah ztratí -2 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"GUILD_CHARTER": {
+		"id": "GUILD_CHARTER", "source": "boss_mod",
+		"name_en": "Guild Charter", "name_cs": "Cechovní listina",
+		"summary_en": "Class cards & Combos gain +14 pts & +4 Fl; repeating suit solo loses -6 pts.",
+		"summary_cs": "Třídní karty a komba +14 b. & +4 Fl; opakování barvy sólo -6 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"SHIFTING_WINDS": {
+		"id": "SHIFTING_WINDS", "source": "boss_mod",
+		"name_en": "Shifting Winds", "name_cs": "Proměnlivý vítr",
+		"summary_en": "Squalls rotate the active suit every 3 turns.",
+		"summary_cs": "Vichřice změní aktivní barvu každé 3 tahy.",
+		"objective_default": "SCORE_RACE",
+	},
+	"BROADSIDE_SALVO": {
+		"id": "BROADSIDE_SALVO", "source": "boss_mod",
+		"name_en": "Broadside Salvo", "name_cs": "Boční salva",
+		"summary_en": "Sevens & Power Cards fire +16/-8 broadside; lone 8/9 cards lose -4 pts.",
+		"summary_cs": "Sedmy a Mocné karty pálí +16/-8 b.; samotná 8/9 ztratí -4 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"PLUNDER": {
+		"id": "PLUNDER", "source": "boss_mod",
+		"name_en": "Corsair Plunder", "name_cs": "Korzárské drancování",
+		"summary_en": "Unshielded rival 7s & Aces raid 4 pts directly from your tally.",
+		"summary_cs": "Nevykryté soupeřovy 7 a Esa uloupí 4 b. z tvého skóre.",
+		"objective_default": "SCORE_RACE",
+	},
+	"SYNDICATE_CUT": {
+		"id": "SYNDICATE_CUT", "source": "boss_mod",
+		"name_en": "Syndicate Cut", "name_cs": "Výpalné syndikátu",
+		"summary_en": "Solo plays take x0.9 cut; 2+ Combos score +28 Syndicate Heist bonus.",
+		"summary_cs": "Sólo tah platí x0,9; kombo 2+ získá +28 b.",
+		"objective_default": "SCORE_RACE",
+	},
+	"CELLBLOCK_LOCKDOWN": {
+		"id": "CELLBLOCK_LOCKDOWN", "source": "boss_mod",
+		"name_en": "Cellblock Lockdown", "name_cs": "Uzávěra cel",
+		"summary_en": "Solo non-power plays lose -5 pts; 3+ Combos or Wilds break out at x1.35.",
+		"summary_cs": "Sólo bez mocné karty -5 b.; 3+ komba či Divoké prorazí s x1,35.",
+		"objective_default": "SCORE_RACE",
+	},
+	"DON_RACKETEER": {
+		"id": "DON_RACKETEER", "source": "boss_mod",
+		"name_en": "Don Racketeer", "name_cs": "Kmotr syndikátu",
+		"summary_en": "Rival opens at +20 pts with relentless Seven pressure.",
+		"summary_cs": "Soupeř začíná s +20 b. a vytrvalým tlakem Sedem.",
+		"objective_default": "SCORE_RACE",
+	},
+	"CROWN_DECREE": {
+		"id": "CROWN_DECREE", "source": "boss_mod",
+		"name_en": "Crown Decree", "name_cs": "Královský dekret",
+		"summary_en": "Unshielded rival Court cards (D/H/K/E) gain +4 to +6 extra pts.",
+		"summary_cs": "Nevykryté soupeřovy figury (D/H/K/E) získají +4 až +6 b.",
+		"objective_default": "SCORE_RACE",
+	},
+}
+
 static func get_rule_meta(rule_id: String) -> Dictionary:
-	return RULES_META.get(rule_id, {})
+	if RULES_META.has(rule_id):
+		return RULES_META[rule_id]
+	return LEGACY_BOSS_MOD_META.get(rule_id, {})
 
 static func get_all_rule_ids() -> Array:
 	return RULES_META.keys()
+
+static func get_all_known_rule_ids() -> Array:
+	var out: Array = RULES_META.keys()
+	for k in LEGACY_BOSS_MOD_META.keys():
+		if not (k in out):
+			out.append(k)
+	return out
 
 static func get_personality_meta(personality_id: String) -> Dictionary:
 	return PERSONALITIES.get(personality_id, {})
@@ -709,11 +821,11 @@ static func evaluate_objective_status(objective_type: String, state: Dictionary)
 				return {"completed": false, "failed": true, "reason": "ai_shed_first", "progress": 0.0}
 			return {"completed": false, "failed": false, "reason": "racing_hand", "progress": clampf(1.0 - float(p_hand) / 6.0, 0.0, 0.95)}
 		"SURVIVE_ROUNDS":
-			var req_rounds := int(state.get("target_rounds", 6))
+			var req_rounds := int(state.get("target_rounds", 4))
 			var won := round_num >= req_rounds and p_hp > 0
 			return {"completed": won, "failed": false, "reason": "survived" if won else "surviving", "progress": clampf(float(round_num) / float(maxi(1, req_rounds)), 0.0, 1.0)}
 		"COMBO_CONTRACT":
-			var req_combos := int(state.get("target_combos", 3))
+			var req_combos := int(state.get("target_combos", 2))
 			var met := combos_done >= req_combos and (ai_hp <= 0 or p_score >= target_score)
 			return {"completed": met, "failed": false, "reason": "combo_contract_met" if met else "need_combos", "progress": clampf(float(combos_done) / float(maxi(1, req_combos)), 0.0, 1.0)}
 		"GOLD_WAGER":

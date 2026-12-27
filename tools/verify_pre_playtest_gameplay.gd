@@ -269,6 +269,25 @@ func _test_duel_gameplay_all_eras() -> void:
 	await _wait_frames(2)
 	_check(true, "Defeat summary overlay executes cleanly")
 
+	bt.call("set_active", false)
 	bt.queue_free()
+	await _wait_frames(3)
 	Toon.clear_caches()
+	for pair in [
+		["res://scripts/fx_lib.gd", "clear_static_caches"],
+		["res://scripts/blender_vfx_animator.gd", "clear_static_caches"],
+		["res://scripts/cinematic_director.gd", "clear_static_caches"],
+		["res://scripts/sword_card_animator.gd", "clear_static_caches"],
+		["res://scripts/battle/power_card_vfx_showcase.gd", "clear_static_caches"],
+		["res://scripts/mp/mp_anim_fx.gd", "clear_static_caches"],
+		["res://scripts/core/mesh_batch_helper.gd", "clear_cache"],
+		["res://scripts/core/suit_identity_registry.gd", "clear_cache"],
+		["res://scripts/ui/lialo_icons.gd", "clear_cache"],
+		["res://scripts/ui/lialo_theme.gd", "clear_cache"],
+		["res://scripts/world/campaign_asset_registry.gd", "clear_runtime_caches"],
+		["res://scripts/world/world_resource_manager.gd", "reset_shared_for_test"],
+	]:
+		var s := load(str(pair[0]))
+		if s != null and s.has_method(str(pair[1])):
+			s.call(str(pair[1]))
 	await _wait_frames(2)

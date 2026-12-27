@@ -132,21 +132,22 @@ void fragment() {
 	col *= candle;
 	col *= mix(1.0, 0.70, overdrive * smoothstep(0.35, 0.95, r)); // stage vignette on overdrive
 
-	// --- Suit Color Pulse ripple (reactive only on card play/slam, quiet otherwise) ---
+	// --- Suit Color Pulse ripple (warmed with antique gold to stay inside candlelit palette) ---
 	float rip_rad = suit_pulse_t * 1.25;
 	float rip_fade = clamp(1.0 - suit_pulse_t / 1.4, 0.0, 1.0);
 	float ripple = smoothstep(0.07, 0.0, abs(dr - rip_rad)) * rip_fade * suit_pulse_power;
 	float ripple2 = smoothstep(0.04, 0.0, abs(dr - rip_rad * 0.62)) * rip_fade * 0.6 * suit_pulse_power;
-	float suit_halo = smoothstep(0.42, 0.18, dr) * 0.032;
+	float suit_halo = smoothstep(0.42, 0.18, dr) * 0.022;
+	vec3 warm_suit_col = mix(suit_col.rgb, inlay_gold_col.rgb, 0.45);
 
-	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.28;
+	float spec_burn = smoothstep(0.58, 0.0, r) * pulse_strength * 0.24;
 
 	ALBEDO = col;
 	ROUGHNESS = mix(tex_rgh, 0.24, gold_mask);
 	METALLIC = mix(0.02, 0.84, gold_mask);
 	SPECULAR = mix(0.26, 0.65, gold_mask);
 	EMISSION = inlay_gold_col.rgb * gold_mask * (0.065 + astro * 0.045)
-		+ suit_col.rgb * (ripple + ripple2 + suit_halo)
+		+ warm_suit_col * (ripple * 0.45 + ripple2 * 0.35 + suit_halo)
 		+ pulse_col.rgb * spec_burn
-		+ vec3(1.0, 0.55, 0.18) * overdrive * smoothstep(0.5, 0.0, dr) * 0.18;
+		+ vec3(1.0, 0.55, 0.18) * overdrive * smoothstep(0.5, 0.0, dr) * 0.16;
 }

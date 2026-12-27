@@ -4,6 +4,7 @@ class_name ScoringEngine
 ## Formula: Total points = Card value × Number of cards played
 
 const Catalog = preload("res://scripts/lialo_catalog.gd")
+const ComboRules = preload("res://scripts/battle/combo_rules_engine.gd")
 
 const BASE_CARD_CHIPS := {
 	"7": 7,
@@ -20,9 +21,9 @@ const COURT_RANKS := ["D", "H", "K", "E"]
 const RED_SUITS := ["CERVEN", "GULA"]
 const BLACK_GREEN_SUITS := ["ZELEN", "ZALUD"]
 
-# Compatibility constants (simplified multiplier tracks Card Count: 1×, 2×, 3×, 4×)
+# Real combo synergy multipliers live in ComboRulesEngine.COMBO_SYNERGY_MULT (linear 1.0 across counts).
 const SLAM_BASE_CHIPS := {1: 0, 2: 0, 3: 0, 4: 0}
-const SLAM_BASE_MULT := {1: 1.0, 2: 2.0, 3: 3.0, 4: 4.0}
+const SLAM_BASE_MULT := {1: 1.0, 2: 1.0, 3: 1.0, 4: 1.0}
 
 const PRSI_7_CHIPS := 0
 const PRSI_7_MULT := 0.0
@@ -55,10 +56,10 @@ const RANK_ABILITY_INFO := {
 	},
 	"8": {
 		"title": "Eight Infinity", "title_cs": "Nekonečná Osma",
-		"badge": "∞ 8 × COUNT", "badge_cs": "∞ 8 × POČET",
+		"badge": "∞ 8 CHAIN", "badge_cs": "∞ 8 ŘETĚZ",
 		"col": Color(0.32, 0.88, 1.0),
-		"desc": "Chain ∞ Eights (8 × count)",
-		"desc_cs": "Řetěz ∞ Osmiček (8 × počet)"
+		"desc": "Chain up to 4 Eights in one turn (8 × count)",
+		"desc_cs": "Řetěz až 4 Osmiček v jednom tahu (8 × počet)"
 	},
 	"9": {
 		"title": "Nine Conduit", "title_cs": "Vysátí Devítky",
@@ -130,15 +131,15 @@ static func get_base_card_chips(rank_id: String, fallback_pts: int = 10) -> int:
 static func get_slam_name(cnt: int, played_cards: Array, lang: String = "en") -> String:
 	if cnt <= 1:
 		if played_cards.size() == 1 and str(played_cards[0].get("power_id", "")) != "":
-			return LialoI18n.tr_text("Arcane Play (×1)", "Mocná karta", lang)
-		return LialoI18n.tr_text("Single Play (×1)", "Tah kartou (×1)", lang)
+			return LialoI18n.tr_text("Arcane Play", "Mocná karta", lang)
+		return LialoI18n.tr_text("Single Play", "Tah kartou", lang)
 	if cnt == 2:
-		return LialoI18n.tr_text("Double Combo (×2)", "Dvojkombo (×2)", lang)
+		return LialoI18n.tr_text("Double Combo (2 cards)", "Dvojkombo (2 karty)", lang)
 	if cnt == 3:
-		return LialoI18n.tr_text("Triple Combo (×3)", "Trojkombo (×3)", lang)
+		return LialoI18n.tr_text("Triple Combo (3 cards)", "Trojkombo (3 karty)", lang)
 	if cnt == 4:
-		return LialoI18n.tr_text("Quad Combo (×4)", "Čtyřkombo (×4)", lang)
-	return LialoI18n.format_params(LialoI18n.tr_text("{count}-Card Combo (×{count})", "{count}× Kombo", lang), {"count": cnt})
+		return LialoI18n.tr_text("Quad Combo (4 cards)", "Čtyřkombo (4 karty)", lang)
+	return LialoI18n.format_params(LialoI18n.tr_text("{count}-Card Combo", "{count}-kartové Kombo", lang), {"count": cnt})
 
 
 static func _make_step(
@@ -229,19 +230,20 @@ static func calculate_hand_score(
 	# Core Simplified Rule: Total points = Card value × Number of cards played
 	var card_vals: Array[int] = []
 	var sum_val := 0
-	var sevens_played := 0
-	var eights_played := 0
-	var nines_played := 0
-	var tens_played := 0
-	var lowers_played := 0
-	var kings_played := 0
-	var king_curse_suit := ""
-	var aces_played := 0
-	var horniks_played := 0
+	var rank_fx := ComboRules.resolve_rank_combo_effects(played_cards, tutorial_mode, tutorial_step)
+	var sevens_played := int(rank_fx.get("sevens_played", 0))
+	var eights_played := int(rank_fx.get("eights_played", 0))
+	var nines_played := int(rank_fx.get("nines_played", 0))
+	var tens_played := int(rank_fx.get("tens_played", 0))
+	var lowers_played := int(rank_fx.get("lowers_played", 0))
+	var kings_played := int(rank_fx.get("kings_played", 0))
+	var king_curse_suit := str(rank_fx.get("king_curse_suit", ""))
+	var aces_played := int(rank_fx.get("aces_played", 0))
+	var horniks_played := int(rank_fx.get("horniks_played", 0))
 	var all_red := true
-	var bonus_gold := 0
-	var extra_draw := 0
-	var extra_skip := false
+	var bonus_gold := int(rank_fx.get("bonus_gold", 0))
+	var extra_draw := int(rank_fx.get("extra_draw", 0))
+	var extra_skip := bool(rank_fx.get("extra_skip", false))
 	var rival_drain := 0
 	var rival_bonus := 0
 	var rival_weaken := false
@@ -251,10 +253,11 @@ static func calculate_hand_score(
 	var jester_triggers := 1
 	var knight_mist_triggered := false
 	var thief_heist_triggered := false
-	var mage_charge_boost := 0
+	var mage_charge_boost := int(rank_fx.get("mage_charge_boost", 0))
 	var mage_draws := 0
-	var shields_gained := 0
-	var redraws_gained := 0
+	var shields_gained := int(rank_fx.get("shields_gained", 0))
+	var redraws_gained := int(rank_fx.get("redraws_gained", 0))
+	var player_gold := maxi(0, int(context.get("player_gold", 0)))
 
 	var enc_rule := str(context.get("encounter_rule", ""))
 	var enc_round := int(context.get("round_num", 1))
@@ -262,8 +265,6 @@ static func calculate_hand_score(
 		var r_id := str(card.get("rank", ""))
 		var s_id := str(card.get("suit", ""))
 		var p_id := str(card.get("power_id", ""))
-		var cls_id := Catalog.normalize_card_class(str(card.get("edition", card.get("card_class", "NORMAL"))))
-		var is_merchant_nolock := (cls_id == "MERCHANT" and p_id == "")
 		var c_val := int(card.get("pts", get_base_card_chips(r_id, 18))) if p_id != "" else get_base_card_chips(r_id, int(card.get("pts", 8)))
 		if p_id == "" and enc_rule != "" and EncounterRulesEngine._resolve_effective_rule(enc_rule, enc_round) == "RANK_INVERSION_TIDE":
 			c_val = EncounterRulesEngine.get_effective_chip_value(r_id, enc_rule, enc_round)
@@ -271,30 +272,8 @@ static func calculate_hand_score(
 		sum_val += c_val
 		if p_id != "":
 			lightning = true
-
 		if not (s_id in RED_SUITS):
 			all_red = false
-
-		if not is_merchant_nolock:
-			if r_id == "7":
-				sevens_played += 1
-				extra_draw += 2
-			elif r_id == "8" and p_id == "":
-				eights_played += 1
-			elif r_id == "9" and p_id == "":
-				nines_played += 1
-			elif r_id == "10" and p_id == "":
-				tens_played += 1
-			elif r_id == "D" and p_id == "":
-				lowers_played += 1
-			elif r_id == "K" and p_id == "":
-				kings_played += 1
-				king_curse_suit = s_id
-			elif r_id == "E":
-				aces_played += 1
-				extra_skip = true
-			elif r_id == "H":
-				horniks_played += 1
 
 	var lead_val: int = card_vals[0]
 	var same_value := true
@@ -305,9 +284,10 @@ static func calculate_hand_score(
 
 	var base_subtotal := (lead_val * cnt) if same_value else sum_val
 	var bonus_pts := 0
-	var x_mult_product := 1.0
+	var combo_syn_mult := ComboRules.get_combo_synergy_mult(cnt)
+	var x_mult_product := combo_syn_mult
 	var display_card_val := lead_val if same_value else int(round(float(sum_val) / float(cnt)))
-	var mult_val := float(cnt)
+	var mult_val := combo_syn_mult
 	var breakdown_chips: Array[Dictionary] = []
 
 	var running_pts := 0
@@ -320,7 +300,7 @@ static func calculate_hand_score(
 			("%d × %d" % [lead_val, ci + 1]) if same_value else ("+%d" % cv_i),
 			"%s (%d pts)" % [str(c_d.get("rname", c_d.get("rank", "Card"))), cv_i],
 			cv_i, 0.0, 1.0,
-			running_pts, float(ci + 1), 1.0,
+			running_pts, 1.0, 1.0,
 			Color(0.62, 0.90, 1.0)
 		))
 	breakdown_chips.append({
@@ -328,17 +308,30 @@ static func calculate_hand_score(
 		"val": "+%d" % base_subtotal,
 		"col": Color(0.68, 0.92, 1.0),
 	})
+	if combo_syn_mult > 1.01:
+		breakdown_chips.append({
+			"tag": LialoI18n.tr_text("COMBO", "KOMBO", lang),
+			"val": "×%s" % _fmt_num(combo_syn_mult),
+			"col": Color(1.0, 0.86, 0.34),
+		})
+		steps.append(_make_step(
+			"combo",
+			LialoI18n.tr_text("%d-Card Combo (×%s)", "%d× Kombo (×%s)", lang) % [cnt, _fmt_num(combo_syn_mult)],
+			LialoI18n.tr_text("Symmetrical Combo Synergy", "Symetrická synergie komba", lang),
+			0, 0.0, combo_syn_mult,
+			base_subtotal, combo_syn_mult, combo_syn_mult,
+			Color(1.0, 0.86, 0.34), "", true
+		))
 
-	var final_score := base_subtotal
+	var final_score := int(round(float(base_subtotal) * combo_syn_mult))
 
-	var ace_hp_damage := 0
+	var ace_hp_damage := int(rank_fx.get("ace_hp_damage", 0))
 	if aces_played > 0:
-		ace_hp_damage = 1 if aces_played == 1 else (4 if aces_played == 2 else 6)
 		steps.append(_make_step(
 			"prsi",
 			LialoI18n.tr_text("Ace Strike (-%d ♥ HP)", "Úder Esa (-%d ♥ HP)", lang) % ace_hp_damage,
 			LialoI18n.tr_text("Turn Lock", "Stopka", lang),
-			0, 0.0, 1.0, final_score, mult_val, 1.0,
+			0, 0.0, 1.0, final_score, mult_val, x_mult_product,
 			Color(1.0, 0.86, 0.36), "", aces_played >= 2
 		))
 
@@ -347,19 +340,9 @@ static func calculate_hand_score(
 			"prsi",
 			LialoI18n.tr_text("Seven: Rival +%d Draw", "Sedma: Soupeř +%d", lang) % (sevens_played * 2),
 			LialoI18n.tr_text("Draw Barrage", "Trestné lízání", lang),
-			0, 0.0, 1.0, final_score, mult_val, 1.0,
+			0, 0.0, 1.0, final_score, mult_val, x_mult_product,
 			Color(1.0, 0.56, 0.30), "", sevens_played >= 2
 		))
-
-	var rank_abilities_active := (not tutorial_mode) or (tutorial_step >= 3)
-	if rank_abilities_active:
-		if nines_played > 0:
-			mage_charge_boost += nines_played
-			redraws_gained += nines_played
-		if tens_played > 0:
-			bonus_gold += 5 * tens_played
-		if lowers_played > 0:
-			shields_gained += lowers_played
 
 	if not tutorial_mode:
 		for card in played_cards:
@@ -391,9 +374,17 @@ static func calculate_hand_score(
 					steps.append(_make_step("edition", "STEEL IMPACT (+10 & ×1.5)", str(card.get("rname", "")), 10, 0.0, 1.5, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.60, 0.88, 0.98), "", true))
 				"MERCHANT":
 					var m_gold := int(cls_info.get("gold_bonus", 10))
-					bonus_pts += 8
-					breakdown_chips.append({"tag": LialoI18n.tr_text("GUILD", "KUPEC", lang), "val": "+8 & +%dg" % m_gold, "col": Color(1.0, 0.84, 0.28)})
-					steps.append(_make_step("edition", "BULLION (+8 & +%dg)" % m_gold, str(card.get("rname", "")), 8, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24)))
+					var gilded_pts := 8 + mini(20, int(player_gold / 15))
+					var gilded_xm := 1.25 if player_gold >= 60 else 1.0
+					bonus_pts += gilded_pts
+					if gilded_xm > 1.01:
+						x_mult_product *= gilded_xm
+						lightning = true
+						breakdown_chips.append({"tag": LialoI18n.tr_text("GUILD", "KUPEC", lang), "val": "+%d ×1.25 & +%dg" % [gilded_pts, m_gold], "col": Color(1.0, 0.84, 0.28)})
+						steps.append(_make_step("edition", "GILDED LEVERAGE (+%d, ×1.25 & +%dg)" % [gilded_pts, m_gold], str(card.get("rname", "")), gilded_pts, 0.0, gilded_xm, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24), "", true))
+					else:
+						breakdown_chips.append({"tag": LialoI18n.tr_text("GUILD", "KUPEC", lang), "val": "+%d & +%dg" % [gilded_pts, m_gold], "col": Color(1.0, 0.84, 0.28)})
+						steps.append(_make_step("edition", "BULLION (+%d & +%dg)" % [gilded_pts, m_gold], str(card.get("rname", "")), gilded_pts, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24)))
 				"THIEF":
 					thief_heist_triggered = true
 					bonus_pts += 10
@@ -760,7 +751,7 @@ static func calculate_hand_score(
 		x_mult_product = 6.0 + (x_mult_product - 6.0) * 0.35
 	var clamped_pts := maxi(1, base_subtotal + bonus_pts)
 	final_score = maxi(1, int(round(float(clamped_pts) * x_mult_product)))
-	var eff_mult := mult_val * x_mult_product
+	var eff_mult := x_mult_product
 
 	var did_shed := (not (tutorial_mode and tutorial_step < 6)) and current_hand.is_empty()
 	var formula_txt := ""
@@ -776,6 +767,7 @@ static func calculate_hand_score(
 	return {
 		"card_value": display_card_val,
 		"card_count": cnt,
+		"synergy_mult": combo_syn_mult,
 		"base_subtotal": base_subtotal,
 		"bonus_pts": bonus_pts,
 		"base_chips": display_card_val,

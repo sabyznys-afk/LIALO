@@ -309,7 +309,7 @@ const POWER_CARDS := [
 	},
 	{
 		"id": "SPEC_MIDAS", "edition": "MERCHANT", "name": "Midas Touch", "name_cs": "Midasův dotek", "short": "MIDAS", "short_cs": "MIDAS", "suit": "GULA",
-		"pts": 20, "bonus_chips": 20, "bonus_gold": 10, "bells_gold_bonus": 6, "cost": 18, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
+		"pts": 20, "bonus_chips": 20, "bonus_gold": 10, "bells_gold_bonus": 6, "cost": 26, "rarity": "Uncommon", "rarity_cs": "Neobvyklá", "wild": false,
 		"accent": Color(1.0, 0.86, 0.22), "art_file": "SPEC_MIDAS.png",
 		"power_line": "+20 pts & +10g (+6g Bells/Combo)", "power_line_cs": "+20 b. & +10g (+6g Kule/Kombo)",
 		"desc": "Grants +20 bonus pts & +10 Florins (+6 extra Florins with Bells or in a Combo)!",
