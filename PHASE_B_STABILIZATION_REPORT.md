@@ -131,10 +131,11 @@
 
 ## 8. GitHub PR & CI Status
 
-- **PR URL:** *Pending Step 6*
-- **Actions Run URL:** *Pending Step 6*
-- **Per-job results (`i18n-static`, `headless-core`):** *Pending Step 6*
-- **Note:** `.github/workflows/lialo-validation.yml` triggers on `pull_request` to `main`.
+- **Branch pushed:** `origin/fix/phase-b-stabilization` (code & report commit `f4f3a307a6f90db75fa689f380f1926666a7c592`; see `git rev-parse HEAD` for the doc-update SHA below)
+- **Compare URL:** `https://github.com/sabyznys-afk/LIALO/compare/main...fix/phase-b-stabilization?expand=1`
+- **PR Status:** **Blocked — GitHub authentication required.** The browser session is not signed into GitHub (shows `Sign in`, no `Create pull request` button), and `gh` CLI / `GH_TOKEN` / `GITHUB_TOKEN` are not configured in this environment. Additionally, GitHub's unauthenticated compare page returned `"This comparison is taking too long to generate."`
+- **Actions Run URL:** **None yet** (`.github/workflows/lialo-validation.yml` triggers only on PRs targeting `main`, pushes to `main` / `audit/lialo-independent-review-20261209`, manual dispatch, or weekly schedule). **CI has NOT run and is NOT claimed as passed.**
+- **To unblock:** Sign into GitHub (or install/authenticate the GitHub plugin / `gh` CLI), open a PR from `fix/phase-b-stabilization` targeting `main` (do not merge before review + human playtest), and monitor `LIALO Validation` (`i18n-static`, `headless-core`).
 
 ---
 
