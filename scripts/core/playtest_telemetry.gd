@@ -125,6 +125,34 @@ static func normalize_source(raw: Variant) -> String:
 	return s if (s in VALID_SOURCES) else "unknown"
 
 
+static func resolve_live_session_source_from_args(args: Array, is_headless: bool, env_source: String = "", env_automated_qa: String = "") -> String:
+	var auto_flag := env_automated_qa.strip_edges().to_lower()
+	if is_headless or (auto_flag in ["1", "true", "yes", "on"]):
+		return "test"
+	for raw_a in args:
+		var a := str(raw_a).strip_edges().to_lower()
+		if a == "--script" or a.begins_with("--qa-"):
+			return "test"
+	var clean_env := env_source.strip_edges().to_lower()
+	if clean_env in ["simulation", "test"]:
+		return clean_env
+	return "human"
+
+
+static func resolve_live_session_source() -> String:
+	var all_args: Array = []
+	for a in OS.get_cmdline_args():
+		all_args.append(a)
+	for a in OS.get_cmdline_user_args():
+		all_args.append(a)
+	return resolve_live_session_source_from_args(
+		all_args,
+		DisplayServer.get_name() == "headless",
+		OS.get_environment("LIALO_PLAYTEST_SOURCE"),
+		OS.get_environment("LIALO_AUTOMATED_QA")
+	)
+
+
 static func _redact_string(raw: String) -> String:
 	var s := raw
 	var rx_path := RegEx.new()
@@ -169,6 +197,10 @@ func is_active() -> bool:
 
 func get_session_id() -> String:
 	return _session_id
+
+
+func get_source() -> String:
+	return _source
 
 
 func get_session_file_path() -> String:

@@ -1228,7 +1228,8 @@ func _build_hud() -> void:
 	add_child(_lobby_btn)
 	UiMotion.attach_hover_lift(_lobby_btn)
 
-	if LialoCatalog.is_dev_unlock_all_campaigns_enabled():
+	var show_dev_pill := OS.has_feature("editor") or ("--show-build-id" in OS.get_cmdline_args()) or ("--show-build-id" in OS.get_cmdline_user_args())
+	if LialoCatalog.is_dev_unlock_all_campaigns_enabled() and show_dev_pill:
 		var dev_pill := PanelContainer.new()
 		dev_pill.name = "DevUnlockBadge"
 		dev_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE

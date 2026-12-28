@@ -8,8 +8,10 @@ This build transitions us from automated QA to real human player experience. Ple
 ## Quick Start
 
 1. **Extract the entire ZIP** to a normal folder (e.g. `C:\Games\LIALO_Playtest_0.1`). Do **not** run inside the ZIP archive.
-2. Double-click **`Play_LIALO_Playtest_Mode.bat`**.
-   - This launches LIALO with **Playtest Mode ON** and stores all saves, telemetry logs, and bug reports locally inside `playtest_data\playtest_sessions\` (offline only — **zero automatic network uploads**).
+2. Choose your launcher:
+   - **`Play_LIALO_Playtest_Mode.bat`** *(recommended for Sessions 1–6)* — enables **Playtest Mode ON**, unlocks all eras cleanly **without** dev banners or build watermarks so you can jump straight to `ANT_03_PTOLEMOS`, and stores saves, telemetry logs, and bug reports locally inside `playtest_data\playtest_sessions\`.
+   - **`Play_LIALO_Session1_FTUE.bat`** *(optional pure first-time progression for Session 1)* — runs with `--no-dev-unlock` and isolated `playtest_data_ftue\` to test retail-like era unlocks from the start.
+   - Zero automatic network uploads in all modes.
 3. **Reference Duel (Sessions 1–5):**
    - Encounter: **`ANT_03_PTOLEMOS` — Scribe Ptolemos** (*Ancient Egypt*)
    - Rule: `PAPYRUS_AUCTION` (*Gula/Bells grant +12 Fl & +20 Score; voluntary deck draws cost 4 Fl*)

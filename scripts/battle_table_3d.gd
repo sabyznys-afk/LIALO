@@ -23843,7 +23843,7 @@ func _pt_begin_playtest_session() -> void:
 		"encounter_rule": active_encounter_rule,
 		"objective_type": active_objective_type,
 		"tutorial_mode": tutorial_mode,
-	}, {"playtest_mode": opts_playtest_mode}, "human")
+	}, {"playtest_mode": opts_playtest_mode}, PlaytestTelemetry.resolve_live_session_source())
 	if not started:
 		_pt_encounter_active = false
 		return
@@ -23939,10 +23939,10 @@ func _pt_ensure_ui() -> void:
 		_playtest_bug_btn.anchor_top = 1.0
 		_playtest_bug_btn.anchor_right = 1.0
 		_playtest_bug_btn.anchor_bottom = 1.0
-		_playtest_bug_btn.offset_left = -220.0
-		_playtest_bug_btn.offset_top = -54.0
-		_playtest_bug_btn.offset_right = -72.0
-		_playtest_bug_btn.offset_bottom = -18.0
+		_playtest_bug_btn.offset_left = -236.0
+		_playtest_bug_btn.offset_top = -66.0
+		_playtest_bug_btn.offset_right = -78.0
+		_playtest_bug_btn.offset_bottom = -30.0
 		_playtest_bug_btn.visible = opts_playtest_mode and not tutorial_mode
 		LialoTheme.apply_button(_playtest_bug_btn, LialoTheme.SUIT_HEART, true, 12, 6)
 		_playtest_bug_btn.pressed.connect(func(): _pt_open_bug_modal())

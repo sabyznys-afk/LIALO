@@ -282,6 +282,22 @@ func _run() -> void:
 	pt_rng.end_session("completed")
 	_check(str(ai_a) == str(ai_b), "Zero gameplay RNG perturbation with telemetry active")
 
+	# 7b. Automated QA vs real interactive live-session source resolution
+	_check(PlaytestTelemetry.resolve_live_session_source() == "test",
+		"resolve_live_session_source() returns 'test' inside headless --script runner (never human)")
+	_check(PlaytestTelemetry.resolve_live_session_source_from_args(["--rendering-driver", "opengl3", "--playtest-mode", "--qa-capture-dir=C:/tmp", "--qa-playtest-smoke"], false, "", "") == "test",
+		"--qa-playtest-smoke resolves to 'test' (never human)")
+	_check(PlaytestTelemetry.resolve_live_session_source_from_args(["--script", "res://tools/foo.gd"], false, "", "") == "test",
+		"--script launch resolves to 'test' (never human)")
+	_check(PlaytestTelemetry.resolve_live_session_source_from_args(["--playtest-mode"], false, "", "1") == "test",
+		"LIALO_AUTOMATED_QA=1 resolves to 'test' (never human)")
+	_check(PlaytestTelemetry.resolve_live_session_source_from_args(["--playtest-mode"], false, "simulation", "") == "simulation",
+		"LIALO_PLAYTEST_SOURCE=simulation resolves to 'simulation'")
+	_check(PlaytestTelemetry.resolve_live_session_source_from_args(["--rendering-driver", "opengl3", "--playtest-mode"], false, "", "") == "human",
+		"Clean interactive GUI launch resolves to 'human'")
+	_check(PlaytestTelemetry.resolve_live_session_source_from_args(["--playtest-mode"], false, "invalid_garbage", "") == "human",
+		"Invalid env source ignored on clean interactive GUI launch")
+
 	# 8. Modal UI smoke check (zero leaks, clean open/collect/close/free)
 	var fb_modal := PlaytestFeedbackModal.new()
 	root.add_child(fb_modal)

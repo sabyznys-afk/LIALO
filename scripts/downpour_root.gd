@@ -3411,7 +3411,7 @@ func _build_splash_screen() -> void:
 # 2. HLAVNÉ MENU "LIALO" (Čierne pozadie + Vylepšená Solitaire Kartová Animácia)
 # ============================================================================
 func _mount_dev_build_badge() -> void:
-	var show_badge := OS.has_feature("editor") or Catalog.is_dev_unlock_all_campaigns_enabled() or ("--show-build-id" in OS.get_cmdline_args()) or ("--show-build-id" in OS.get_cmdline_user_args())
+	var show_badge := OS.has_feature("editor") or ("--show-build-id" in OS.get_cmdline_args()) or ("--show-build-id" in OS.get_cmdline_user_args())
 	if not show_badge or not is_instance_valid(ui_layer):
 		return
 	var lbl := Label.new()

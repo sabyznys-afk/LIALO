@@ -1,0 +1,22 @@
+python : test_case_insensitive_whitespace_normalization 
+(__main__.AnalyzePlaytestSessionsTests.test_case_insensitive_whitespace_normalization) ... ok
+At line:1 char:318
++ ... telemetry"; python tools/test_analyze_playtest_sessions.py 2>&1 | Tee ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_case_insen...ization) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_missing_and_invalid_sources_isolated_as_unknown 
+(__main__.AnalyzePlaytestSessionsTests.test_missing_and_invalid_sources_isolated_as_unknown) ... ok
+test_mixed_sources_isolated_as_conflict 
+(__main__.AnalyzePlaytestSessionsTests.test_mixed_sources_isolated_as_conflict) ... ok
+test_qa_smoke_session_excluded_from_human_stats 
+(__main__.AnalyzePlaytestSessionsTests.test_qa_smoke_session_excluded_from_human_stats) ... ok
+test_utf8_bom_handled_cleanly (__main__.AnalyzePlaytestSessionsTests.test_utf8_bom_handled_cleanly) ... ok
+test_valid_separation_and_corrupt_jsonl_recovery 
+(__main__.AnalyzePlaytestSessionsTests.test_valid_separation_and_corrupt_jsonl_recovery) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.786s
+
+OK

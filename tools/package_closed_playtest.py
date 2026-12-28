@@ -6,6 +6,7 @@ Pure Python 3 stdlib — zero external dependencies, zero network calls.
 Bundles ONLY clean release files:
   - LIALO.exe (must have embedded PCK + MZ PE header)
   - Play_LIALO_Playtest_Mode.bat (isolated playtest_data/, OpenGL 3.3, --playtest-mode)
+  - Play_LIALO_Session1_FTUE.bat (isolated playtest_data_ftue/, OpenGL 3.3, --playtest-mode --no-dev-unlock)
   - Play_LIALO_Normal.bat (OpenGL 3.3, Playtest Mode OFF)
   - README.txt (setup, Playtest Mode, privacy, troubleshooting, provenance)
   - PLAYTEST_GUIDE_6_SESSIONS.md
@@ -33,6 +34,7 @@ DISALLOWED_PATTERNS = (
     ".pdb",
     ".import",
     ".uid",
+    ".jsonl",
     "playtest_data",
     "ledger.jsonl",
     ".tmp",
@@ -80,11 +82,14 @@ def build_readme(version: str, manifest: dict) -> str:
         f"1. Extract the ENTIRE ZIP archive to a normal writable folder, for example:\n"
         f"   C:\\Games\\LIALO_Closed_Playtest_{version}_win64\\\n"
         f"   Do NOT launch directly from inside the ZIP viewer or Program Files.\n"
-        f"2. For playtesting, double-click:\n"
-        f"   Play_LIALO_Playtest_Mode.bat\n"
+        f"2. For playtesting Sessions 1-6 (all eras accessible, clean UI, no dev banners):\n"
+        f"   Double-click Play_LIALO_Playtest_Mode.bat\n"
         f"   This enables Playtest Mode and isolates saves, telemetry logs, and bug\n"
         f"   reports inside .\\playtest_data\\ so your personal Godot saves are untouched.\n"
-        f"3. For normal play (Playtest Mode OFF), double-click:\n"
+        f"3. Optional pure first-time progression (standard campaign locks):\n"
+        f"   Double-click Play_LIALO_Session1_FTUE.bat\n"
+        f"   Uses isolated .\\playtest_data_ftue\\ with --no-dev-unlock.\n"
+        f"4. For normal play (Playtest Mode OFF), double-click:\n"
         f"   Play_LIALO_Normal.bat\n\n"
         f"HOW TO ENABLE PLAYTEST MODE MANUALLY\n"
         f"------------------------------------\n"
@@ -149,6 +154,19 @@ def build_playtest_bat() -> str:
     )
 
 
+def build_ftue_bat() -> str:
+    return (
+        "@echo off\r\n"
+        "setlocal\r\n"
+        "set \"SCRIPT_DIR=%~dp0\"\r\n"
+        "set \"LIALO_TEST_PROFILE_DIR=%SCRIPT_DIR%playtest_data_ftue\"\r\n"
+        "if not exist \"%LIALO_TEST_PROFILE_DIR%\" mkdir \"%LIALO_TEST_PROFILE_DIR%\"\r\n"
+        "echo Launching LIALO Session 1 FTUE Mode (standard progression + offline telemetry)...\r\n"
+        "echo Local logs: %LIALO_TEST_PROFILE_DIR%\\playtest_sessions\\\r\n"
+        "start \"\" \"%SCRIPT_DIR%LIALO.exe\" --rendering-driver opengl3 --playtest-mode --no-dev-unlock\r\n"
+    )
+
+
 def build_normal_bat() -> str:
     return (
         "@echo off\r\n"
@@ -205,6 +223,7 @@ def main() -> int:
     shutil.copy2(exe_path, stage_dir / "LIALO.exe")
     shutil.copy2(guide_src, stage_dir / "PLAYTEST_GUIDE_6_SESSIONS.md")
     (stage_dir / "Play_LIALO_Playtest_Mode.bat").write_bytes(build_playtest_bat().encode("ascii"))
+    (stage_dir / "Play_LIALO_Session1_FTUE.bat").write_bytes(build_ftue_bat().encode("ascii"))
     (stage_dir / "Play_LIALO_Normal.bat").write_bytes(build_normal_bat().encode("ascii"))
     (stage_dir / "README.txt").write_bytes(build_readme(args.version, manifest).replace("\n", "\r\n").encode("utf-8"))
 

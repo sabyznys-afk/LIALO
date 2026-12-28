@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== LIALO DETERMINISTIC 50-ENCOUNTER CI VALIDATOR ===
+OBJECTIVE_DISTRIBUTION: { "SCORE_RACE": 25, "GOLD_WAGER": 7, "EMPTY_HAND_FIRST": 6, "COMBO_CONTRACT": 7, "SURVIVE_ROUNDS": 5 }
+=== VERIFY_CAMPAIGN_ENCOUNTERS: 695 passed, 0 failed (50 encounters) ===

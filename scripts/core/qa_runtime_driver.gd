@@ -744,6 +744,7 @@ func _run_playtest_smoke() -> void:
 	var pt_active := false
 	var sid := ""
 	var spath := ""
+	var src := ""
 	var bug_modal_opened := false
 	if is_instance_valid(bt):
 		var pt = bt.get("_playtest")
@@ -751,6 +752,7 @@ func _run_playtest_smoke() -> void:
 			pt_active = bool(pt.call("is_active"))
 			sid = str(pt.call("get_session_id"))
 			spath = str(pt.call("get_session_file_path"))
+			src = str(pt.call("get_source"))
 		if bt.has_method("_pt_open_bug_modal"):
 			bt.call("_pt_open_bug_modal")
 			await _wait_sec(0.3)
@@ -767,8 +769,9 @@ func _run_playtest_smoke() -> void:
 	_results["playtest_active"] = pt_active
 	_results["session_id"] = sid
 	_results["session_file_path"] = spath
+	_results["session_source"] = src
 	_results["bug_modal_opened"] = bug_modal_opened
-	_results["status"] = "PASS" if (pt_active and sid != "" and bug_modal_opened) else "FAIL"
+	_results["status"] = "PASS" if (pt_active and sid != "" and src == "test" and bug_modal_opened) else "FAIL"
 	_write_results()
 	await _wait_sec(0.3)
 	get_tree().quit(0 if _results["status"] == "PASS" else 1)

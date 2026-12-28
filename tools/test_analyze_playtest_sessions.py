@@ -247,6 +247,29 @@ class AnalyzePlaytestSessionsTests(unittest.TestCase):
             self.assertNotIn("http://", html_txt)
             self.assertNotIn("https://", html_txt)
 
+    def test_qa_smoke_session_excluded_from_human_stats(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            in_dir, out_dir = root / "in", root / "out"
+            in_dir.mkdir()
+            _write_jsonl(in_dir / "session_qa_smoke.jsonl", [
+                _ev("qa_smoke_1", 1, "session_started", source="test", elapsed_ms=0, turn_index=0),
+                _ev("qa_smoke_1", 2, "encounter_started", source="test", elapsed_ms=50, turn_index=0),
+                _ev("qa_smoke_1", 3, "turn_started", source="test", elapsed_ms=100, turn_index=1),
+                _ev("qa_smoke_1", 4, "decision_snapshot", source="test", elapsed_ms=120, turn_index=1, payload={"legal_actions_count": 2}),
+                _ev("qa_smoke_1", 5, "feedback_submitted", source="test", elapsed_ms=400, turn_index=1, payload=_feedback_payload(10, "AUTOMATED_QA_SMOKE_MARKER")),
+                _ev("qa_smoke_1", 6, "session_abandoned", source="test", elapsed_ms=500, turn_index=1, payload={"reason": "qa_smoke_complete"}),
+            ])
+            _, summary = self._run_cli(in_dir, out_dir)
+            self.assertEqual(summary["human_sessions_count"], 0)
+            self.assertEqual(summary["synthetic_sessions_count"], 1)
+            self.assertEqual(summary["human"]["overview"]["sessions"], 0)
+            self.assertEqual(summary["human"]["feedback"]["written_feedback"], [])
+            md_txt = (out_dir / "PLAYTEST_ANALYSIS_REPORT.md").read_text(encoding="utf-8")
+            html_txt = (out_dir / "playtest_dashboard.html").read_text(encoding="utf-8")
+            self.assertNotIn("AUTOMATED_QA_SMOKE_MARKER", md_txt)
+            self.assertNotIn("AUTOMATED_QA_SMOKE_MARKER", html_txt)
+
     def test_utf8_bom_handled_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)

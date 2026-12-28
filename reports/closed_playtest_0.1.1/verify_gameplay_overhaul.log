@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== VERIFY GAMEPLAY OVERHAUL (TRACK A + TRACK B + 6 SCREENSHOTS) ===
+  OK Group 1: Simplified Scoring (1x8=8, 2x8=16, 3x8=24, 4x8=32, 2xE=40)
+LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DIRTY
+[LIALO DEV_UNLOCK] active=false source=none
+LIALO GraphicsQuality auto-selected preset: medium (gpu=)
+  SHOT SKIPPED (headless): verify_intro_mist.png
+  SHOT SKIPPED (headless): verify_settings_codex.png
+  OK Group 2: Track A (LialoBody, HandwritingQuill, Intro Mist + Audio, Settings Codex)
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+  SHOT SKIPPED (headless): verify_buckshot_item_review.png
+  OK Group 3: Buckshot Turn Flow (ITEM_REVIEW -> KEY_SPACE -> CARD_PLAY)
+  SHOT SKIPPED (headless): verify_cards_view_hud.png
+  OK Group 4: Bare Enlarged 2D Hearts (Player under Chalice, Rival Top-Right) + YOUR TURN (zero collisions)
+  OK Group 5: Rock-Steady Camera Controls (CARDS=-31.0 deg, zero cursor drift)
+  SHOT SKIPPED (headless): verify_magical_card_draw.png
+  OK Group 6: Magical Card Draw Bezier Arc + Particle/Light Trail
+  OK Group 7: Immediate AI Scoring + Symmetric Buckshot RIVAL_ITEMS
+  SHOT SKIPPED (headless): verify_heart_2d_closeup.png
+=== VERIFY GAMEPLAY OVERHAUL: ALL 7 GROUPS & 6 SCREENSHOTS PASSED ===
