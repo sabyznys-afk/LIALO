@@ -144,19 +144,24 @@ func _build_scene() -> void:
 	_vp_container = SubViewportContainer.new()
 	_vp_container.anchor_left = 0.0
 	_vp_container.anchor_right = 1.0
-	_vp_container.anchor_top = 0.06
-	_vp_container.anchor_bottom = 0.68
+	_vp_container.anchor_top = 0.04
+	_vp_container.anchor_bottom = 0.70
 	_vp_container.stretch = true
 	_vp_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_vp_container)
 
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(1280, 460)
+	var vp_init_sz := get_viewport_rect().size
+	_vp.size = Vector2i(maxi(1280, int(vp_init_sz.x)), maxi(520, int(vp_init_sz.y * 0.66)))
 	_vp.own_world_3d = true
 	_vp.transparent_bg = true
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_vp_container.add_child(_vp)
+	_vp_container.resized.connect(func() -> void:
+		if is_instance_valid(_vp) and _vp_container.size.x >= 64.0 and _vp_container.size.y >= 64.0:
+			_vp.size = Vector2i(int(_vp_container.size.x), int(_vp_container.size.y))
+	)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
@@ -284,7 +289,7 @@ func _process(delta: float) -> void:
 		_warmup_frames -= 1
 		_update_visuals()
 		return
-	var dt := minf(delta, 0.033)
+	var dt := minf(delta, 0.05)
 	_time += dt
 
 	for fl in _dust_motes:

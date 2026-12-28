@@ -240,7 +240,8 @@ func _run_all() -> void:
 	await _wait_frames(30)
 	var pitch_mid := cam.rotation_degrees.x
 	var yaw_mid := cam.rotation_degrees.y
-	_assert(absf(pitch_mid - (-31.0)) < 2.5, "CARDS camera pitch must settle near -31.0 deg (got %.2f)" % pitch_mid)
+	# Seated camera redesign (WS-3): CARDS pitch settles near -22.5 deg (was standing -31.0 deg)
+	_assert(absf(pitch_mid - (-22.5)) < 2.5, "CARDS camera pitch must settle near -22.5 deg (got %.2f)" % pitch_mid)
 
 	send_mouse_pos.call(Vector2(vp_w * 0.5, vp_h * 0.10))
 	await _wait_frames(20)
@@ -258,10 +259,10 @@ func _run_all() -> void:
 		if absf(cam.rotation_degrees.x - (-74.0)) < 1.5:
 			break
 	_assert(absf(cam.rotation_degrees.x - (-74.0)) < 3.0, "TABLE_ITEMS camera pitch must settle near -74.0 deg (got %.2f)" % cam.rotation_degrees.x)
-	bt.call("set_camera_view_mode", 0, false) # Restore CARDS (-31 deg)
+	bt.call("set_camera_view_mode", 0, false) # Restore CARDS (-22.5 deg)
 	for _sf2 in range(180):
 		await process_frame
-		if absf(cam.rotation_degrees.x - (-31.0)) < 1.5:
+		if absf(cam.rotation_degrees.x - (-22.5)) < 1.5:
 			break
 	print("  OK Group 5: Rock-Steady Camera Controls (CARDS=%.1f deg, zero cursor drift)" % pitch_mid)
 

@@ -309,9 +309,9 @@ var wager_showcase_boost: float = 0.0
 var key_hint_lbl: Label
 
 # Celé 3D karty v ruke jasne čitateľné nad stolom + [SPACE] náhľad (~12% horný okraj dole)
-const HAND_POS_UP := Vector3(0.0, 1.24, 1.00)
-const HAND_ROT_UP := Vector3(-24.0, 0.0, 0.0)
-const HAND_POS_TUCKED := Vector3(0.0, 0.72, 1.48)
+const HAND_POS_UP := Vector3(0.0, 1.12, 1.02)
+const HAND_ROT_UP := Vector3(-19.0, 0.0, 0.0)
+const HAND_POS_TUCKED := Vector3(0.0, 0.70, 1.48)
 const HAND_ROT_TUCKED := Vector3(-54.0, 0.0, 0.0)
 
 var rmb_down: bool = false
@@ -5205,9 +5205,9 @@ func _spawn_mug(pos: Vector3) -> void:
 # ============================================================================
 func _setup_player_camera_and_3d_hands() -> void:
 	cam = Camera3D.new()
-	cam.position = Vector3(0.0, 1.66, 1.52)
-	cam.rotation_degrees = base_cam_rot
-	cam.fov = 72.0
+	cam.position = Vector3(0.0, 1.48, 1.50)
+	cam.rotation_degrees = Vector3(-22.5, 0.0, 0.0)
+	cam.fov = 64.0
 	add_child(cam)
 
 	# Viditeľné 3D Telo sediaceho hráča (umiestnené priamo POD kamerou: pri normálnom pohľade nevidno, viditeľné až pri sklopení pohľadu nadol!)
@@ -8892,10 +8892,18 @@ func _update_prop_hover_and_edge_peek(delta: float, mouse_pos: Vector2, _vp_size
 		var pid: String = str(pn.get_meta("prop_id", ""))
 		var is_hov: bool = (pid != "" and pid == hovered_prop_id)
 		var is_relic_prop := pid.begins_with("relic:") or pid.begins_with("trelic:")
-		var target_y := bp.y + ((0.088 if is_relic_prop else 0.075) if is_hov else 0.0)
-		var target_sc := bs * ((1.18 if is_relic_prop else 1.14) if is_hov else 1.0)
-		pn.position.y = lerpf(pn.position.y, target_y, 12.0 * delta)
-		pn.scale = pn.scale.lerp(target_sc, 12.0 * delta)
+		# Contextual clutter reduction: tuck ambient non-critical tavern props neatly below table edge
+		# during standard card play; smoothly rise them back in during TABLE_ITEMS view, hover, or shop/wager context.
+		var is_ambient_clutter := pid in ["mug", "bell", "coins", "dice"]
+		var wager_ctx: bool = (active_wager_type == "GOLD" and wager_gold_amount > 0 and _can_change_opening_wager())
+		var clutter_wanted: bool = (cam_view_mode == CameraViewMode.TABLE_ITEMS) or peddler_open or shop_gate_open or is_hov or (pid == "coins" and wager_ctx) or (pid == "dice" and wager_ctx)
+		var base_ctx_y := bp.y if (not is_ambient_clutter or clutter_wanted) else (bp.y - 0.145)
+		var base_ctx_sc := bs if (not is_ambient_clutter or clutter_wanted) else (bs * 0.72)
+		var target_y := base_ctx_y + ((0.088 if is_relic_prop else 0.075) if is_hov else 0.0)
+		var target_sc := base_ctx_sc * ((1.18 if is_relic_prop else 1.14) if is_hov else 1.0)
+		var prop_alpha := 1.0 - exp(-11.0 * delta)
+		pn.position.y = lerpf(pn.position.y, target_y, prop_alpha)
+		pn.scale = pn.scale.lerp(target_sc, prop_alpha)
 		var rtag := pn.get_node_or_null("RelicHoverTag") as Label3D
 		if rtag:
 			rtag.visible = is_hov
@@ -15333,7 +15341,7 @@ func _process(delta: float) -> void:
 			freelook_yaw = _rmb_look_yaw
 			freelook_pitch = _rmb_look_pitch
 
-			var target_pitch := -4.5 if is_ghost_closeup else (-22.0 if is_rival_items_view else (-74.0 if is_top_down_view else -31.0))
+			var target_pitch := -4.5 if is_ghost_closeup else (-19.0 if is_rival_items_view else (-72.0 if is_top_down_view else -22.5))
 			var target_yaw := _rmb_look_yaw
 			target_pitch = clampf(target_pitch + _rmb_look_pitch, -78.0, -8.0)
 			if active_player_count > 2 and not is_player_turn and not is_ghost_closeup and not intro_animating and not tutorial_mode:
@@ -15348,16 +15356,18 @@ func _process(delta: float) -> void:
 					target_pitch = clampf(target_pitch + freelook_pitch, -82.0, -8.0)
 			_focus_zoom_timer = maxf(0.0, _focus_zoom_timer - delta)
 			var fz_env := clampf(_focus_zoom_timer / 0.22, 0.0, 1.0) if _focus_zoom_timer > 0.0 else 0.0
-			var target_cam_pos := Vector3(0.0, 1.44, 0.46) if is_ghost_closeup else (Vector3(0.0, 1.54, 1.04) if is_rival_items_view else (Vector3(0.0, 2.68, 0.48) if is_top_down_view else Vector3(0.0, 1.78, 1.48)))
+			# Seated card-player viewpoint directly across from the opponent (consistent across all eras)
+			var target_cam_pos := Vector3(0.0, 1.40, 0.50) if is_ghost_closeup else (Vector3(0.0, 1.44, 1.06) if is_rival_items_view else (Vector3(0.0, 2.52, 0.52) if is_top_down_view else Vector3(0.0, 1.48, 1.50)))
 			if fz_env > 0.001 and not is_top_down_view and not is_ghost_closeup and not is_rival_items_view:
-				target_cam_pos += Vector3(0.0, -0.06, -0.18) * fz_env
-			var target_fov := (56.0 if is_ghost_closeup else (64.0 if is_rival_items_view else 72.0)) + _focus_zoom_fov_delta * fz_env
+				target_cam_pos += Vector3(0.0, -0.05, -0.15) * fz_env
+			var target_fov := (54.0 if is_ghost_closeup else (60.0 if is_rival_items_view else 64.0)) + _focus_zoom_fov_delta * fz_env
 			target_pitch += _focus_zoom_pitch_delta * fz_env
 			target_yaw += _focus_zoom_yaw_delta * fz_env
-			cam.position = cam.position.lerp(target_cam_pos, 9.0 * delta)
-			cam.fov = lerpf(base_fov, target_fov, 8.5 * delta) + next_fov_kick
-			cam.rotation_degrees.x = lerpf(base_pitch, target_pitch, 10.0 * delta) + next_pitch_kick
-			cam.rotation_degrees.y = lerpf(cam.rotation_degrees.y, target_yaw, 10.0 * delta)
+			var cam_alpha := 1.0 - exp(-9.0 * delta)
+			cam.position = cam.position.lerp(target_cam_pos, cam_alpha)
+			cam.fov = lerpf(base_fov, target_fov, 1.0 - exp(-8.5 * delta)) + next_fov_kick
+			cam.rotation_degrees.x = lerpf(base_pitch, target_pitch, 1.0 - exp(-10.0 * delta)) + next_pitch_kick
+			cam.rotation_degrees.y = lerpf(cam.rotation_degrees.y, target_yaw, 1.0 - exp(-10.0 * delta))
 		else:
 			cam_prev_pitch_kick = 0.0
 			cam_prev_fov_kick = 0.0
@@ -21737,14 +21747,14 @@ func _build_victory_summary_overlay() -> void:
 	outer_box.set_anchors_preset(Control.PRESET_CENTER)
 	outer_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	outer_box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	outer_box.offset_left = -370
-	outer_box.offset_top = -232
-	outer_box.offset_right = 370
-	outer_box.offset_bottom = 232
-	outer_box.pivot_offset = Vector2(370, 232)
-	var outer_sb := LialoTheme.make_panel_style(Color(0.11, 0.04, 0.035, 0.98), LialoTheme.BORDER_GOLD_BRIGHT, 3, 18, 10, 10)
-	outer_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.78)
-	outer_sb.shadow_size = 18
+	outer_box.offset_left = -410
+	outer_box.offset_top = -256
+	outer_box.offset_right = 410
+	outer_box.offset_bottom = 256
+	outer_box.pivot_offset = Vector2(410, 256)
+	var outer_sb := LialoTheme.make_panel_style(Color(0.088, 0.056, 0.036, 0.98), LialoTheme.BORDER_GOLD_BRIGHT, 3, 18, 10, 10)
+	outer_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.84)
+	outer_sb.shadow_size = 24
 	outer_box.add_theme_stylebox_override("panel", outer_sb)
 	victory_summary_overlay.add_child(outer_box)
 
@@ -21956,7 +21966,7 @@ func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: 
 			"Kola: %d  •  Komba: %d  •  Vliv pravidel: %+d b.  •  Zlaťáky v duelu: %+d Fl"
 		) % [match_turn_count, match_combos_played, int(match_breakdown.get("rule_pts", 0)), duel_gold_delta]
 	if victory_continue_btn:
-		victory_continue_btn.text = _tr("CLAIM SPOILS & CONTINUE ›", "SEBRAT KOŘIST A POKRAČOVAT ›")
+		victory_continue_btn.text = _tr("CLAIM SPOILS ›", "SEBRAT KOŘIST ›")
 	victory_summary_overlay.visible = false
 	victory_summary_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	victory_summary_overlay.modulate.a = 0.0
@@ -21986,6 +21996,10 @@ func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: 
 func _play_chalice_score_victory_cinematic(wager_payout: int, win_gold: int) -> void:
 	finisher_anim_active = true
 	cards_tucked = true
+	# Clear expressive rival defeat reaction while keeping the opponent unobstructed
+	var p_defeat := _opp_presenter()
+	if p_defeat != null:
+		p_defeat.fsm.request(CharacterState.State.DEFEAT)
 	if turn_banner_grp:
 		turn_banner_grp.visible = false
 		_last_turn_toast_key = ""

@@ -26,7 +26,7 @@ const DeckBuilderPanelScript := preload("res://scripts/ui/deck_builder_panel.gd"
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const AlphaDiagnosticsScript := preload("res://scripts/ui/alpha_diagnostics.gd")
-const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_video_intro.gd")
+const FujiraStudioIntroScript := preload("res://scripts/ui/fujira_studio_intro.gd")
 const StoryData := preload("res://scripts/campaign/campaign_story_data.gd")
 const ComicCutscenePlayerScript := preload("res://scripts/ui/comic_cutscene_player.gd")
 const COMICS_ENABLED: bool = true
@@ -1704,7 +1704,22 @@ func _ensure_battle_3d(defer_heavy: bool = false) -> Node3D:
 			var d_snap := _last_match_details.duplicate(true)
 			var w_snap := _last_match_won
 			_last_match_details.clear()
-			call_deferred("open_match_summary_modal", w_snap, d_snap)
+			if w_snap:
+				# Single cohesive Victory screen already contains match stats — proceed directly to Victory Spoils / Epilogue.
+				var lang_v := str(game_options.get("language", "cs"))
+				if _pending_act_vi_epilogue:
+					_pending_act_vi_epilogue = false
+					call_deferred("_open_act_vi_epilogue_modal", lang_v)
+				elif _pending_victory_draft:
+					_pending_victory_draft = false
+					var rm_v := _ensure_rewards_modal()
+					rm_v.call_deferred("open_draft_rewards", run_profile, str(d_snap.get("era_id", "antika")), int(d_snap.get("stage_idx", 0)), lang_v)
+				elif _pending_field_camp:
+					_pending_field_camp = false
+					var rm2_v := _ensure_rewards_modal()
+					rm2_v.call_deferred("open_field_camp", run_profile, str(d_snap.get("era_id", "antika")), lang_v)
+			else:
+				call_deferred("open_match_summary_modal", false, d_snap)
 	)
 	if bt.has_signal("tutorial_lesson_completed"):
 		bt.tutorial_lesson_completed.connect(func(lesson_id: String, reward_gold: int):
@@ -2621,41 +2636,41 @@ func _enter_campaign_world_map() -> void:
 
 
 func _tick_idle_prewarm(delta: float) -> void:
-	if _idle_prewarm_done:
+	if _idle_prewarm_done or current_screen != ScreenState.MAIN_MENU:
 		return
 	if not _idle_prewarm_armed:
 		_idle_prewarm_timer += delta
 		# Wait until lobby entrance animation has settled (prevents the post-intro freeze)
-		if _idle_prewarm_timer < 3.0:
+		if _idle_prewarm_timer < 3.5:
 			return
 		_idle_prewarm_armed = true
 		_idle_prewarm_timer = 0.0
-	# Space heavy synchronous steps >=1.4s apart so the animated lobby never stalls on consecutive frames
+	# Space non-blocking chunks apart so the animated lobby never hitches on consecutive frames
 	_idle_prewarm_timer += delta
-	if _idle_prewarm_timer < 1.4:
+	if _idle_prewarm_timer < 0.85:
 		return
 	_idle_prewarm_timer = 0.0
 	match _idle_prewarm_step:
 		0, 1:
 			# Globe / campaign world build is intentionally NOT prewarmed at idle: it is built
-			# on-demand behind the full cloud-cover loading transition instead (no lobby hitch).
+			# on-demand behind the full loading transition instead (no lobby hitch).
 			_idle_prewarm_step = 2
 		2:
 			_prewarm_shop_step()
 			_begin_card_faces_async_preload()
 			_idle_prewarm_step = 3
 		3:
-			if _step_card_faces_async_batch(8):
+			if _step_card_faces_async_batch(6):
 				_preload_essential_menu_textures()
 				_idle_prewarm_step = 4
 		4:
-			_ensure_battle_3d()
-			_idle_prewarm_step = 5
+			var bt := _ensure_battle_3d(true)
+			if not is_instance_valid(bt) or bt.step_initial_setup():
+				_idle_prewarm_step = 5
 		5:
-			if is_instance_valid(_battle_3d_inst):
-				_battle_3d_inst._prewarm_battle_shaders_and_fx()
-			_idle_prewarm_step = 6
-			_idle_prewarm_done = true
+			if not is_instance_valid(_battle_3d_inst) or bool(_battle_3d_inst.call("_prewarm_battle_shaders_and_fx_chunk")):
+				_idle_prewarm_step = 6
+				_idle_prewarm_done = true
 
 
 func _is_music_muted_or_paused() -> bool:
@@ -2719,7 +2734,7 @@ func start_campaign_entry_flow() -> void:
 	_campaign_entry_in_progress = true
 	var is_headless_run := (DisplayServer.get_name() == "headless")
 	var scene_id := StoryData.GLOBAL_OPENING_COMIC_ID
-	if not COMICS_ENABLED or is_headless_run:
+	if not COMICS_ENABLED or is_headless_run or Catalog.has_seen_comic(run_profile, scene_id):
 		_campaign_entry_in_progress = false
 		_enter_campaign_world_map()
 		return
@@ -2927,7 +2942,7 @@ func _launch_era_encounter(era_idx: int, enc_idx: int, expected_era_id: String =
 	var city_lbl := LialoI18n.tr_field(enc, "city_name", "city_name_cs", str(game_options.get("language", "en")))
 	var era_title := _tr("ENTERING DUEL — %s", "NAČÍTÁNÍ DUELU — %s") % city_lbl.to_upper()
 	var total_era_enc := CampaignEncounterAtlas.get_era_encounters(e_id).size()
-	_play_story_comic_once(story_cid, func():
+	var launch_duel_fn := func() -> void:
 		var char_id := String(enc.get("char_25d_id", enc.get("char_id", "")))
 		var prep_args := {
 			"era": era,
@@ -2944,7 +2959,89 @@ func _launch_era_encounter(era_idx: int, enc_idx: int, expected_era_id: String =
 			if enc_idx + 1 < total_era_enc:
 				WorldResourceManagerScript.shared().preload_encounter(e_id, enc_idx + 1)
 		, ScreenState.REGION_MAP, prep_args)
-	, false)
+	var is_hl_story := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
+	var has_unseen_story := COMICS_ENABLED and not is_hl_story and story_cid != "" and ComicCutscenePlayerScript.is_finished_demo_comic(story_cid) and not Catalog.has_seen_comic(run_profile, story_cid)
+	if has_unseen_story:
+		_show_encounter_story_choice(city_lbl, story_cid, launch_duel_fn)
+	else:
+		launch_duel_fn.call()
+
+func _show_encounter_story_choice(city_lbl: String, story_cid: String, on_enter_battle: Callable) -> void:
+	var old_m := get_node_or_null("StoryChoiceOverlay")
+	if is_instance_valid(old_m):
+		old_m.queue_free()
+	var layer := CanvasLayer.new()
+	layer.name = "StoryChoiceOverlay"
+	layer.layer = 62
+	add_child(layer)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.022, 0.018, 0.80)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(bg)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(cc)
+
+	var pan := PanelContainer.new()
+	pan.custom_minimum_size = Vector2(540, 230)
+	pan.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.095, 0.068, 0.048, 0.98), LialoTheme.BORDER_GOLD, 3, 12, 26, 22))
+	cc.add_child(pan)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	pan.add_child(vb)
+
+	var title := Label.new()
+	title.text = city_lbl.to_upper()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", _get_font(true))
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.46))
+	vb.add_child(title)
+
+	var sub := Label.new()
+	sub.text = _tr("A chronicle chapter precedes this encounter. How would you like to proceed?", "Před tímto soubojem čeká kapitola kroniky. Jak chceš pokračovat?")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_font_override("font", _get_font(false))
+	sub.add_theme_font_size_override("font_size", 14)
+	sub.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
+	vb.add_child(sub)
+
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 16)
+	vb.add_child(hb)
+
+	var read_btn := Button.new()
+	read_btn.text = _tr("READ STORY", "PŘEČÍST PŘÍBĚH")
+	read_btn.custom_minimum_size = Vector2(210, 44)
+	LialoIcons.apply_button_icon(read_btn, "scroll", 16)
+	LialoTheme.apply_button(read_btn, LialoTheme.BORDER_GOLD, true, 14, 8)
+	read_btn.pressed.connect(func() -> void:
+		_play_sfx("ui_click")
+		layer.queue_free()
+		_play_story_comic_once(story_cid, on_enter_battle, true)
+	)
+	hb.add_child(read_btn)
+
+	var skip_btn := Button.new()
+	skip_btn.text = _tr("SKIP STORY / PLAY", "PŘESKOČIT A HRÁT")
+	skip_btn.custom_minimum_size = Vector2(220, 44)
+	LialoIcons.apply_button_icon(skip_btn, "sword", 16)
+	LialoTheme.apply_button(skip_btn, Color(0.88, 0.56, 0.24), true, 14, 8)
+	skip_btn.pressed.connect(func() -> void:
+		_play_sfx("ui_click")
+		Catalog.mark_comic_seen(run_profile, story_cid)
+		Catalog.save_profile(run_profile)
+		layer.queue_free()
+		on_enter_battle.call()
+	)
+	hb.add_child(skip_btn)
 
 func launch_side_contract(contract_id: String) -> void:
 	var c := CampaignExpansionData.get_contract(contract_id)
@@ -4396,7 +4493,15 @@ func _build_collection_card_slot(entry: Dictionary) -> Control:
 
 	var power_banner_ctrl: Control = null
 	if is_power_card and face_tex != null:
-		tex_r.material = _make_power_card_border_material()
+		var sway_sh := load("res://shaders/card_botanical_sway.gdshader") as Shader
+		if sway_sh != null:
+			var sway_mat := ShaderMaterial.new()
+			sway_mat.shader = sway_sh
+			sway_mat.set_shader_parameter("u_phase", float(abs(card_key.hash()) % 1000) * 0.01)
+			sway_mat.set_shader_parameter("u_reduced_motion", 1.0 if UiMotion.is_reduced_motion() else 0.0)
+			tex_r.material = sway_mat
+		else:
+			tex_r.material = _make_power_card_border_material()
 		power_banner_ctrl = Control.new()
 		power_banner_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 		power_banner_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4904,6 +5009,8 @@ func _rebuild_collection_view() -> void:
 		collection_blades_box.visible = false
 
 	collection_grid.visible = (collection_tab_idx != 4)
+	if collection_tab_idx != 2:
+		collection_grid.columns = 4
 	collection_decks_box.visible = (collection_tab_idx == 0 or collection_tab_idx == 1)
 	if is_instance_valid(collection_deck_builder):
 		collection_deck_builder.visible = (collection_tab_idx == 4)
@@ -5013,31 +5120,103 @@ func _rebuild_collection_view() -> void:
 		for e_card in target_list:
 			collection_grid.add_child(_build_collection_card_slot(e_card))
 	elif collection_tab_idx == 2:
-		# Visual Fanned Card-Set Tiles for each of the 5 Decks (zero text bullet lists!)
+		# Redesigned Woodcut Renaissance Deck Selection Showcase (walnut/parchment cards, zero generic boxes!)
+		var deck_row := GridContainer.new()
+		deck_row.columns = 3
+		deck_row.add_theme_constant_override("h_separation", 24)
+		deck_row.add_theme_constant_override("v_separation", 24)
+		collection_grid.columns = 1
+		collection_grid.add_child(deck_row)
 		for i in range(PLAYER_DECKS.size()):
 			var d: Dictionary = PLAYER_DECKS[i]
 			var is_sel := (i == selected_deck_idx)
 			var deck_idx_cap := i
 			var d_name := _tr(str(d["name"]), str(d.get("name_cs", d["name"])))
 			var d_desc := _tr(str(d["desc"]), str(d.get("desc_cs", d["desc"])))
-			collection_grid.add_child(_build_collection_card_slot({
-				"key": "DECK_" + str(d["id"]),
-				"custom_kind": "deck",
-				"raw_data": d,
-				"unlocked": true,
-				"equipped": is_sel,
-				"tex": null,
-				"col": d["border_col"],
-				"cap": d_name,
-				"title": d_name,
-				"sub": _tr("ACTIVE DECK", "AKTIVNÍ BALÍČEK") if is_sel else _tr("CLICK TO EQUIP DECK", "KLIKNUTÍM VYBER BALÍČEK"),
-				"desc": d_desc,
-				"on_select": func():
-					selected_deck_idx = deck_idx_cap
-					card_back_tex = Toon.tex(str(PLAYER_DECKS[selected_deck_idx].get("back_tex", "res://assets/table/card_back.png")))
-					_rebuild_collection_view()
-					_populate_menu_signs()
-			}))
+			var b_col: Color = d.get("border_col", LialoTheme.BORDER_GOLD)
+			var card_pan := PanelContainer.new()
+			card_pan.custom_minimum_size = Vector2(360, 224)
+			var card_sb := LialoTheme.make_panel_style(
+				Color(0.115, 0.080, 0.056, 0.98) if is_sel else Color(0.082, 0.058, 0.042, 0.96),
+				LialoTheme.BORDER_GOLD_BRIGHT if is_sel else b_col.darkened(0.18),
+				3 if is_sel else 2,
+				12,
+				14,
+				14
+			)
+			card_pan.add_theme_stylebox_override("panel", card_sb)
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 14)
+			card_pan.add_child(hb)
+
+			# Crisp framed deck back artwork preview
+			var art_frame := PanelContainer.new()
+			art_frame.custom_minimum_size = Vector2(124, 186)
+			art_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			art_frame.add_theme_stylebox_override("panel", LialoTheme.make_panel_style(Color(0.05, 0.036, 0.026, 1.0), b_col, 2, 8, 4, 4))
+			hb.add_child(art_frame)
+			var art_rect := TextureRect.new()
+			art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			art_rect.texture = Toon.tex(str(d.get("back_tex", "res://assets/table/deck_back_klasic.png")))
+			art_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+			art_frame.add_child(art_rect)
+
+			var info_vb := VBoxContainer.new()
+			info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			info_vb.add_theme_constant_override("separation", 6)
+			hb.add_child(info_vb)
+
+			var title_d := Label.new()
+			title_d.text = d_name
+			title_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title_d.add_theme_font_override("font", _get_font(true))
+			title_d.add_theme_font_size_override("font_size", 18)
+			title_d.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52) if is_sel else LialoTheme.TEXT_IVORY)
+			info_vb.add_child(title_d)
+
+			var desc_d := Label.new()
+			desc_d.text = d_desc
+			desc_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			desc_d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			desc_d.add_theme_font_override("font", _get_font(false))
+			desc_d.add_theme_font_size_override("font_size", 12)
+			desc_d.add_theme_color_override("font_color", Color(0.86, 0.80, 0.68))
+			info_vb.add_child(desc_d)
+
+			# Clear bonus summary tags
+			var tags: Array[String] = []
+			if int(d.get("start_bonus_pts", 0)) > 0:
+				tags.append("+%d %s" % [int(d["start_bonus_pts"]), _tr("Start Pts", "Start b.")])
+			if int(d.get("bonus_puf", 0)) > 0:
+				tags.append("+%d %s" % [int(d["bonus_puf"]), _tr("Fire Phial", "Baňka")])
+			if int(d.get("extra_draw", 0)) > 0:
+				tags.append("+%d %s" % [int(d["extra_draw"]), _tr("Draw", "Karta")])
+			if tags.is_empty():
+				tags.append(_tr("Balanced", "Vyvážený"))
+			var tag_lbl := Label.new()
+			tag_lbl.text = "  •  ".join(tags)
+			tag_lbl.add_theme_font_override("font", _get_font(true))
+			tag_lbl.add_theme_font_size_override("font_size", 11)
+			tag_lbl.add_theme_color_override("font_color", b_col.lightened(0.24))
+			info_vb.add_child(tag_lbl)
+
+			var eq_btn := Button.new()
+			eq_btn.text = _tr("✦ EQUIPPED", "✦ VYBAVENO") if is_sel else _tr("EQUIP DECK", "VYBRAT BALÍČEK")
+			eq_btn.custom_minimum_size = Vector2(0, 34)
+			eq_btn.disabled = is_sel
+			LialoTheme.apply_button(eq_btn, LialoTheme.BORDER_GOLD_BRIGHT if is_sel else b_col, true, 12, 6)
+			eq_btn.pressed.connect(func():
+				_play_sfx("card_shuffle")
+				selected_deck_idx = deck_idx_cap
+				card_back_tex = Toon.tex(str(PLAYER_DECKS[selected_deck_idx].get("back_tex", "res://assets/table/card_back.png")))
+				_rebuild_collection_view()
+				_populate_menu_signs()
+			)
+			info_vb.add_child(eq_btn)
+			UiMotion.attach_hover_lift(card_pan, 1.03)
+			deck_row.add_child(card_pan)
 	elif collection_tab_idx == 4:
 		if is_instance_valid(collection_deck_builder):
 			collection_deck_builder.setup_builder(run_profile, lang, card_face_cache)

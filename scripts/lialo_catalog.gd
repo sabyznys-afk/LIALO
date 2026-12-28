@@ -1578,7 +1578,8 @@ static func get_dev_unlock_source() -> String:
 	if env_val in ["1", "true", "yes", "on"]:
 		return "env:LIALO_DEV_UNLOCK_CAMPAIGNS=%s" % env_val
 	var is_headless_or_script := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
-	if not is_headless_or_script and ProjectSettings.has_setting("lialo/dev/unlock_all_campaigns"):
+	var is_dev_runtime := OS.has_feature("editor") or OS.is_debug_build()
+	if is_dev_runtime and not is_headless_or_script and ProjectSettings.has_setting("lialo/dev/unlock_all_campaigns"):
 		if bool(ProjectSettings.get_setting("lialo/dev/unlock_all_campaigns", false)):
 			return "project_setting:lialo/dev/unlock_all_campaigns"
 	return "none"
@@ -1641,10 +1642,10 @@ static func get_reached_era_index(prof: Dictionary) -> int:
 	var ec: Dictionary = prof.get("era_cleared", {})
 	var es: Dictionary = prof.get("era_stage", {})
 	var highest := 0
-	for i in range(ERA_ORDER.size()):
-		var eid := ERA_ORDER[i]
+	for i in range(ALL_PLAYABLE_ERAS.size()):
+		var eid := ALL_PLAYABLE_ERAS[i]
 		if bool(ec.get(eid, false)):
-			highest = maxi(highest, mini(ERA_ORDER.size() - 1, i + 1))
+			highest = maxi(highest, mini(ALL_PLAYABLE_ERAS.size() - 1, i + 1))
 		elif int(es.get(eid, 0)) > 0:
 			highest = maxi(highest, i)
 	return highest
@@ -1652,8 +1653,8 @@ static func get_reached_era_index(prof: Dictionary) -> int:
 static func get_item_era_index(item_id: String) -> int:
 	if (item_id in STARTER_POWER_CARDS) or (item_id in STARTER_RELICS) or (item_id in STARTER_TABLE_RELICS):
 		return 0
-	for i in range(ERA_ORDER.size()):
-		var eid := ERA_ORDER[i]
+	for i in range(ALL_PLAYABLE_ERAS.size()):
+		var eid := ALL_PLAYABLE_ERAS[i]
 		var stages: Array = CAMPAIGN_UNLOCK_LADDER.get(eid, [])
 		for st in stages:
 			if (item_id in st.get("power_cards", [])) or (item_id in st.get("relics", [])) or (item_id in st.get("table_relics", [])):
@@ -1664,9 +1665,9 @@ static func get_unlock_source_label(item_id: String, lang: String = "en") -> Str
 	if (item_id in STARTER_POWER_CARDS) or (item_id in STARTER_RELICS) or (item_id in STARTER_TABLE_RELICS):
 		return tr_loc(lang, "Starter Vault", "Startovní výbava")
 	var is_mythic_era := bool(get_power_card(item_id).get("is_era_mythic", false))
-	var era_names_en := {"antika": "Antiquity", "rim": "Rome", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
-	var era_names_cs := {"antika": "Antika", "rim": "Řím", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
-	for eid in ERA_ORDER:
+	var era_names_en := {"pravek_ua": "Prehistoric Ukraine", "antika": "Antiquity", "rim": "Rome", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
+	var era_names_cs := {"pravek_ua": "Pravěk Ukrajiny", "antika": "Antika", "rim": "Řím", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
+	for eid in ALL_PLAYABLE_ERAS:
 		var stages: Array = CAMPAIGN_UNLOCK_LADDER.get(eid, [])
 		for st_idx in range(stages.size()):
 			var st: Dictionary = stages[st_idx]
@@ -1708,7 +1709,7 @@ static func claim_stage_unlocks(prof: Dictionary, era_id: String, stage_idx: int
 				unlocked_now.append({"kind": "table_relic", "id": tid_s, "name": str(tinfo.get("name", tid_s)), "name_cs": str(tinfo.get("name_cs", tid_s)), "col": tinfo.get("col", Color(0.36, 0.90, 1.0))})
 
 	if unlocked_now.is_empty() and allow_discovery_roll:
-		var max_era := mini(ERA_ORDER.size() - 1, get_reached_era_index(prof) + 1)
+		var max_era := mini(ALL_PLAYABLE_ERAS.size() - 1, get_reached_era_index(prof) + 1)
 		var candidates: Array[Dictionary] = []
 		for pc in POWER_CARDS:
 			var pid_s := str(pc.get("id", ""))
@@ -2135,6 +2136,30 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 						arr.append(vi)
 				arr.sort()
 			clean_comp[eid] = arr
+	# Lossless Mammoth Steppe / cross-era progression recovery:
+	# If city_stars recorded a win (e.g. "pravek_ua_0") while an older save schema lacked that era
+	# in era_encounter_idx / completed_encounters, mark the encounter complete and unlock the next stop.
+	var cs_rec: Variant = prof.get("city_stars", {})
+	if cs_rec is Dictionary:
+		for ckey_v in (cs_rec as Dictionary).keys():
+			var ckey := str(ckey_v)
+			for eid_r in ALL_PLAYABLE_ERAS:
+				var pfx := eid_r + "_"
+				if ckey.begins_with(pfx):
+					var idx_str := ckey.substr(pfx.length())
+					if idx_str.is_valid_int():
+						var s_arr: Variant = (cs_rec as Dictionary)[ckey_v]
+						if s_arr is Array and not (s_arr as Array).is_empty() and bool((s_arr as Array)[0]):
+							var max_r := _max_encounter_idx_for_era(eid_r)
+							var done_idx := clampi(int(idx_str), 0, max_r)
+							var r_list: Array = clean_comp[eid_r]
+							if not (done_idx in r_list):
+								r_list.append(done_idx)
+								r_list.sort()
+								clean_comp[eid_r] = r_list
+							if not bool((prof.get("era_cleared", {}) as Dictionary).get(eid_r, false)):
+								clean_eei[eid_r] = maxi(int(clean_eei.get(eid_r, 0)), mini(max_r, done_idx + 1))
+	prof["era_encounter_idx"] = clean_eei
 	prof["completed_encounters"] = clean_comp
 	if not (prof.get("encounter_stars", {}) is Dictionary):
 		prof["encounter_stars"] = {}
@@ -2501,7 +2526,7 @@ static func load_profile() -> Dictionary:
 		var co_ver := int(cfg.get_value("story", "campaign_overhaul_version", 0))
 		if co_ver < 220:
 			var es_clamp: Dictionary = prof.get("era_stage", {})
-			for eid in ERA_ORDER:
+			for eid in ALL_PLAYABLE_ERAS:
 				es_clamp[eid] = clampi(int(es_clamp.get(eid, 0)), 0, 3)
 			prof["era_stage"] = es_clamp
 		prof["campaign_overhaul_version"] = 220
@@ -2582,7 +2607,7 @@ static func load_profile() -> Dictionary:
 			unlock_table_relic(prof, str(tid_v))
 		var ec_map: Dictionary = prof.get("era_cleared", {})
 		var es_map: Dictionary = prof.get("era_stage", {})
-		for eid in ERA_ORDER:
+		for eid in ALL_PLAYABLE_ERAS:
 			var cleared_cnt := 4 if bool(ec_map.get(eid, false)) else clampi(int(es_map.get(eid, 0)), 0, 4)
 			for st_i in range(cleared_cnt):
 				claim_stage_unlocks(prof, eid, st_i, false)

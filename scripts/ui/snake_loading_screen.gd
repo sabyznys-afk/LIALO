@@ -379,10 +379,7 @@ func _build_ui() -> void:
 	_root_ctrl.add_child(_heraldry_canvas)
 
 	_heraldry_suit_texs.clear()
-	_heraldry_suit_colors = [LialoTheme.SUIT_HEART, LialoTheme.SUIT_LEAF, LialoTheme.SUIT_ACORN, LialoTheme.SUIT_BELL]
-	for si in range(SuitIdentityRegistry.SUIT_ORDER.size()):
-		var sid := str(SuitIdentityRegistry.SUIT_ORDER[si])
-		_heraldry_suit_texs.append(SuitIdentityRegistry.get_emblem_tex(sid, true))
+	_heraldry_suit_colors.clear()
 
 	_icon_rect = TextureRect.new()
 	_icon_rect.name = "LialoLoadingIcon"
@@ -790,17 +787,8 @@ func _draw_heraldry_ring() -> void:
 		var t_len := 10.0 if (ti % 4 == 0) else 4.5
 		_heraldry_canvas.draw_line(center + dir * (inner_r - 2.0), center + dir * (inner_r - 2.0 - t_len), pewter, 1.4 if (ti % 4 == 0) else 1.0, true)
 
-	# Pixel-exact 4 official suit emblems centered inside Obsidian Slate medallions (zero layout inflation!)
-	for i in range(_heraldry_suit_colors.size()):
-		var ang := rot_a + float(i) * (TAU * 0.25) - PI * 0.5
-		var pos := center + Vector2(cos(ang) * orbit_r, sin(ang) * orbit_r)
-		var sc: Color = _heraldry_suit_colors[i]
-		_heraldry_canvas.draw_circle(pos, 32.0, Color(LialoTheme.BG_SLATE.r, LialoTheme.BG_SLATE.g, LialoTheme.BG_SLATE.b, 0.96))
-		_heraldry_canvas.draw_arc(pos, 32.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.85), 2.0, true)
-		if i < _heraldry_suit_texs.size() and _heraldry_suit_texs[i] != null:
-			var pulse := 1.0 + (0.0 if rm else sin(anim_t * 2.1 + float(i) * 1.57) * 0.06)
-			var sz_e := 42.0 * pulse
-			_heraldry_canvas.draw_texture_rect(_heraldry_suit_texs[i], Rect2(pos - Vector2(sz_e * 0.5, sz_e * 0.5), Vector2(sz_e, sz_e)), false, Color.WHITE)
+	# Clean minimal composition: central LIALO logo framed by geometric brass compass rings only.
+	# Outer four character/suit side medallions removed per playtest polish feedback.
 
 
 func _update_serpent_ring(sz: Vector2) -> void:

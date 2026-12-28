@@ -624,8 +624,8 @@ func setup_battle_fx(impact_pos: Vector3, rival_pos: Vector3, card_id: String = 
 	if is_instance_valid(_overlay) and not _overlay.draw.is_connected(_draw_overlay):
 		_overlay.draw.connect(_draw_overlay)
 	_impact_pos = impact_pos
-	_rival_pos = rival_pos
-	_hand_pos = impact_pos + Vector3(0.0, 0.24, 0.70)
+	_rival_pos = Vector3(rival_pos.x, minf(rival_pos.y, impact_pos.y + 0.16), rival_pos.z)
+	_hand_pos = impact_pos + Vector3(0.0, 0.14, 0.66)
 	_build_fx_rig()
 	restart()
 
@@ -641,8 +641,8 @@ func recycle_for_battle_fx(impact_pos: Vector3, rival_pos: Vector3, with_stinger
 	_mapped_t = 0.0
 	_loop = false
 	_impact_pos = impact_pos
-	_rival_pos = rival_pos
-	_hand_pos = impact_pos + Vector3(0.0, 0.24, 0.70)
+	_rival_pos = Vector3(rival_pos.x, minf(rival_pos.y, impact_pos.y + 0.16), rival_pos.z)
+	_hand_pos = impact_pos + Vector3(0.0, 0.14, 0.66)
 	position = Vector3.ZERO
 	scale = Vector3.ONE
 	if is_instance_valid(_hero_card):

@@ -1941,20 +1941,27 @@ func _process(delta: float) -> void:
 			if i < _era_hover_anim.size():
 				_era_hover_anim[i] = 1.0 if i == _hovered_idx else 0.0
 	else:
+		var dt_g := minf(delta, 0.05)
 		if not _dragging and not _travel_cam_override and _entering_era_id == "" and _hovered_idx < 0 and not _keyboard_dossier_active and _idle_rot_pause <= 0.0:
-			_cam_yaw_target = wrapf(_cam_yaw_target + delta * 0.028, -PI, PI)
+			var orbit_step := dt_g * 0.028
+			_cam_yaw_target = wrapf(_cam_yaw_target + orbit_step, -PI, PI)
+			_cam_yaw = wrapf(_cam_yaw + orbit_step, -PI, PI)
 		var dist_t_damp := clampf((_cam_dist - CAM_DIST_MIN) / maxf(1.0, CAM_DIST_MAX - CAM_DIST_MIN), 0.0, 1.0)
-		var damp_spd := lerpf(5.0, 3.8, dist_t_damp)
+		var damp_spd := lerpf(5.6, 4.0, dist_t_damp)
+		var alpha_y := 1.0 - exp(-damp_spd * dt_g)
+		var alpha_d := 1.0 - exp(-5.2 * dt_g)
 		var yaw_diff := wrapf(_cam_yaw_target - _cam_yaw, -PI, PI)
-		_cam_yaw += yaw_diff * clampf(delta * damp_spd, 0.0, 1.0)
-		_cam_pitch = lerpf(_cam_pitch, _cam_pitch_target, clampf(delta * damp_spd, 0.0, 1.0))
-		_cam_dist = lerpf(_cam_dist, _cam_dist_target, clampf(delta * 4.8, 0.0, 1.0))
+		_cam_yaw = wrapf(_cam_yaw + yaw_diff * alpha_y, -PI, PI)
+		_cam_pitch = lerpf(_cam_pitch, _cam_pitch_target, alpha_y)
+		_cam_dist = lerpf(_cam_dist, _cam_dist_target, alpha_d)
+		var alpha_f := 1.0 - exp(-8.5 * dt_g)
+		var alpha_h := 1.0 - exp(-11.5 * dt_g)
 		for i in range(_era_focus_blend.size()):
 			var target_b := 1.0 if (i == _selected_idx or i == _hovered_idx) else 0.0
-			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, clampf(delta * 8.0, 0.0, 1.0))
+			_era_focus_blend[i] = lerpf(_era_focus_blend[i], target_b, alpha_f)
 			if i < _era_hover_anim.size():
 				var target_h := 1.0 if i == _hovered_idx else 0.0
-				_era_hover_anim[i] = lerpf(_era_hover_anim[i], target_h, clampf(delta * 11.0, 0.0, 1.0))
+				_era_hover_anim[i] = lerpf(_era_hover_anim[i], target_h, alpha_h)
 
 	if _earth_mat != null:
 		var norm_alt := maxf(0.3, (_cam_dist - GLOBE_RADIUS) / (GLOBE_RADIUS / 5.4))

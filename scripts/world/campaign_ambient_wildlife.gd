@@ -27,8 +27,9 @@ static func populate_for_era(
 
 	match era_id:
 		"pravek_ua":
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(1, int(round(2.0 * dm))), Vector2(-10.0, -2.0), 12.0, 6.8, 0.175, 1.48, height_fn)
-			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(1, int(round(2.0 * dm))), Vector2(12.0, 1.0), 11.0, 5.6, 0.225, 1.35, height_fn)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(2, int(round(3.0 * dm))), Vector2(-10.0, -2.0), 12.0, 6.8, 0.165, 1.62, height_fn)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(2, int(round(3.0 * dm))), Vector2(12.0, 1.0), 11.0, 5.6, 0.210, 1.48, height_fn)
+			_spawn_distant_mammoth(root, actors, height_fn, Vector2(-34.0, -18.5), Vector2(34.0, -19.5))
 			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(4.0 * dm))), Color(0.46, 0.36, 0.26), 1.0, [
 				Vector2(-32.0, -10.5), Vector2(-12.5, 9.5), Vector2(10.0, -8.8), Vector2(31.0, 8.2)
 			])
@@ -61,9 +62,11 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 			var phase: float = float(a["phase"])
 			var base_y: float = float(a["base_y"])
 			var ang := phase + t * spd
+			# Subtle organic figure-8 thermal sway instead of rigid mechanical circle
+			var fig8_z := sin(ang * 2.0 + phase * 0.7) * rz * 0.18
 			var px := center.x + cos(ang) * rx
-			var pz := center.y + sin(ang) * rz
-			var py := base_y + sin(ang * 2.0 + phase) * 0.32
+			var pz := center.y + sin(ang) * rz + fig8_z
+			var py := base_y + sin(ang * 2.0 + phase) * 0.42 + cos(ang * 0.7 + phase) * 0.18
 			var hfn: Variant = a.get("height_fn", Callable())
 			if hfn is Callable and (hfn as Callable).is_valid():
 				var terr_y := float((hfn as Callable).call(px, pz))
@@ -72,21 +75,54 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 			node.position = Vector3(px, py, pz)
 			var dir_sgn := -1.0 if spd < 0.0 else 1.0
 			var dx := -sin(ang) * rx * dir_sgn
-			var dz := cos(ang) * rz * dir_sgn
-			var dy := cos(ang * 2.0 + phase) * 0.64 * spd
+			var dz := (cos(ang) * rz + cos(ang * 2.0 + phase * 0.7) * rz * 0.36) * dir_sgn
+			var dy := cos(ang * 2.0 + phase) * 0.84 * spd
 			node.rotation.y = atan2(dx, dz)
-			node.rotation.x = clampf(-dy * 0.38, -0.18, 0.18)
-			node.rotation.z = -dir_sgn * (0.18 + 0.06 * sin(ang + phase))
-			# Natural flap-and-glide cadence (periodic soaring intervals instead of mechanical flapping)
-			var glide_wave := sin(t * 0.78 + phase * 1.9)
-			var flap_amp := 0.44 if glide_wave > -0.25 else 0.08
-			var flap := 0.12 if reduced else sin(t * float(a["flap_spd"]) + phase * 3.0) * flap_amp
+			node.rotation.x = clampf(-dy * 0.36, -0.22, 0.22)
+			node.rotation.z = -dir_sgn * (0.20 + 0.08 * sin(ang + phase))
+			# Smooth blended flap-and-glide cadence (no abrupt step transition)
+			var glide_blend := smoothstep(-0.35, 0.35, sin(t * 0.68 + phase * 1.9))
+			var flap_amp := lerpf(0.07, 0.46, glide_blend)
+			var flap := 0.10 if reduced else sin(t * float(a["flap_spd"]) + phase * 3.0) * flap_amp
 			var lw := a.get("wing_l") as Node3D
 			var rw := a.get("wing_r") as Node3D
 			if is_instance_valid(lw):
 				lw.rotation.z = flap
 			if is_instance_valid(rw):
 				rw.rotation.z = -flap
+		elif kind == "mammoth":
+			var p0: Vector2 = a["start_xz"]
+			var p1: Vector2 = a["end_xz"]
+			var cycle_sec := float(a.get("cycle_sec", 48.0))
+			var active_sec := float(a.get("walk_sec", 26.0))
+			var ct := fmod(t + float(a.get("phase", 0.0)), cycle_sec)
+			if reduced or ct > active_sec:
+				node.visible = false
+			else:
+				node.visible = true
+				var u := clampf(ct / maxf(1.0, active_sec), 0.0, 1.0)
+				var pos_xz := p0.lerp(p1, u)
+				var hfn_m: Variant = a.get("height_fn", Callable())
+				var py_m := 0.0
+				if hfn_m is Callable and (hfn_m as Callable).is_valid():
+					py_m = float((hfn_m as Callable).call(pos_xz.x, pos_xz.y))
+				var stride_t := ct * 2.25
+				var body_bob := absf(sin(stride_t)) * 0.055
+				node.position = Vector3(pos_xz.x, py_m - 0.04 + body_bob, pos_xz.y)
+				var d_xz := p1 - p0
+				node.rotation.y = atan2(d_xz.x, d_xz.y)
+				var legs: Array = a.get("legs", [])
+				for li in range(legs.size()):
+					var lg := legs[li] as Node3D
+					if is_instance_valid(lg):
+						var l_phase := 0.0 if (li == 0 or li == 3) else PI
+						lg.rotation.x = sin(stride_t + l_phase) * 0.34
+				var trunk := a.get("trunk") as Node3D
+				if is_instance_valid(trunk):
+					trunk.rotation.x = -0.18 + sin(ct * 1.15) * 0.14
+				var head_m := a.get("head") as Node3D
+				if is_instance_valid(head_m):
+					head_m.rotation.x = sin(stride_t * 0.5) * 0.05
 		elif kind == "fauna":
 			var base_pos: Vector3 = a["base_pos"]
 			var phase_f: float = float(a["phase"])
@@ -396,3 +432,100 @@ static func _spawn_herons_by_water(
 				grp.add_child(lg)
 		root.add_child(grp)
 		actors.append({"kind": "heron", "node": grp, "head": hp, "phase": float(i) * 1.9})
+
+
+static func _spawn_distant_mammoth(
+	root: Node3D,
+	actors: Array[Dictionary],
+	height_fn: Callable,
+	start_xz: Vector2,
+	end_xz: Vector2
+) -> void:
+	## Subtle, non-interactive distant woolly mammoth silhouette/walker along the far steppe ridge.
+	## Zero shadows, zero collision, zero distraction, respects Reduced Motion.
+	var m_root := Node3D.new()
+	m_root.name = "AmbientDistantMammoth"
+	var fur_mat := StandardMaterial3D.new()
+	fur_mat.albedo_color = Color(0.24, 0.16, 0.11)
+	fur_mat.roughness = 0.96
+	var fur_dark := StandardMaterial3D.new()
+	fur_dark.albedo_color = Color(0.16, 0.10, 0.07)
+	fur_dark.roughness = 0.98
+	var ivory_mat := StandardMaterial3D.new()
+	ivory_mat.albedo_color = Color(0.84, 0.78, 0.64)
+	ivory_mat.roughness = 0.72
+
+	var add_part := func(parent: Node3D, mesh: Mesh, pos: Vector3, rot_deg: Vector3, scl: Vector3, mat: Material) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.position = pos
+		mi.rotation_degrees = rot_deg
+		mi.scale = scl
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+		return mi
+
+	var sph := SphereMesh.new()
+	sph.radial_segments = 10
+	sph.rings = 6
+	var cyl := CylinderMesh.new()
+	cyl.radial_segments = 8
+	var cap := CapsuleMesh.new()
+	cap.radial_segments = 8
+
+	# Shaggy sloping mammoth torso & high shoulder hump
+	add_part.call(m_root, sph, Vector3(0.0, 1.48, -0.05), Vector3.ZERO, Vector3(1.18, 1.05, 1.62), fur_mat)
+	add_part.call(m_root, sph, Vector3(0.0, 1.72, 0.42), Vector3(-12.0, 0.0, 0.0), Vector3(1.06, 0.96, 1.02), fur_dark)
+	# Skirt-like shaggy flank coat
+	add_part.call(m_root, cyl, Vector3(0.0, 1.08, -0.02), Vector3(90.0, 0.0, 0.0), Vector3(1.02, 1.35, 0.65), fur_dark)
+
+	# Domed head, curved tusks & articulated trunk
+	var head_p := Node3D.new()
+	head_p.position = Vector3(0.0, 1.66, 1.18)
+	m_root.add_child(head_p)
+	add_part.call(head_p, sph, Vector3(0.0, 0.16, 0.16), Vector3.ZERO, Vector3(0.68, 0.86, 0.72), fur_mat)
+	add_part.call(head_p, sph, Vector3(0.0, 0.48, 0.08), Vector3.ZERO, Vector3(0.56, 0.56, 0.52), fur_dark)
+	for sx in [-1.0, 1.0]:
+		var side := float(sx)
+		var ear: MeshInstance3D = add_part.call(head_p, sph, Vector3(side * 0.36, 0.18, 0.06), Vector3(0.0, side * 18.0, 0.0), Vector3(0.08, 0.24, 0.18), fur_dark)
+		ear.name = "Ear"
+		# Sweeping curved ivory tusk (2 tapered segments)
+		add_part.call(head_p, cyl, Vector3(side * 0.22, -0.08, 0.52), Vector3(112.0, side * 10.0, 0.0), Vector3(0.11, 0.52, 0.11), ivory_mat)
+		add_part.call(head_p, cyl, Vector3(side * 0.30, 0.14, 0.92), Vector3(48.0, side * 18.0, 0.0), Vector3(0.075, 0.46, 0.075), ivory_mat)
+	var trunk_p := Node3D.new()
+	trunk_p.position = Vector3(0.0, -0.02, 0.46)
+	head_p.add_child(trunk_p)
+	add_part.call(trunk_p, cap, Vector3(0.0, -0.46, 0.12), Vector3(-16.0, 0.0, 0.0), Vector3(0.18, 0.54, 0.18), fur_dark)
+
+	# 4 articulated pillar legs
+	var legs: Array[Node3D] = []
+	var leg_offsets := [
+		Vector3(-0.42, 1.05, 0.62),
+		Vector3(0.42, 1.05, 0.62),
+		Vector3(-0.38, 0.98, -0.68),
+		Vector3(0.38, 0.98, -0.68),
+	]
+	for lo in leg_offsets:
+		var lp := Node3D.new()
+		lp.position = lo
+		m_root.add_child(lp)
+		add_part.call(lp, cyl, Vector3(0.0, -0.52, 0.0), Vector3.ZERO, Vector3(0.24, 0.54, 0.24), fur_dark)
+		legs.append(lp)
+
+	m_root.scale = Vector3.ONE * 0.88
+	m_root.visible = false
+	root.add_child(m_root)
+	actors.append({
+		"kind": "mammoth",
+		"node": m_root,
+		"head": head_p,
+		"trunk": trunk_p,
+		"legs": legs,
+		"start_xz": start_xz,
+		"end_xz": end_xz,
+		"height_fn": height_fn,
+		"cycle_sec": 52.0,
+		"walk_sec": 30.0,
+		"phase": 6.0,
+	})

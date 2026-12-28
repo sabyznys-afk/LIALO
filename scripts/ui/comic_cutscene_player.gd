@@ -753,10 +753,10 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 			psb.border_color = Color(0.14, 0.09, 0.05, 1.0)
 			psb.set_border_width_all(5)
 		else:
-			# Authentic antique cream-parchment graphic-novel page with bold India-ink gutter frame
+			# Authentic antique cream-parchment graphic-novel page with slim India-ink frame for fuller reading space
 			psb.bg_color = Color(0.89, 0.82, 0.69, 0.99)
 			psb.border_color = Color(0.05, 0.035, 0.025, 1.0)
-			psb.set_border_width_all(5)
+			psb.set_border_width_all(5 if _embedded else 2)
 		_page_pan.add_theme_stylebox_override("panel", psb)
 
 	if is_instance_valid(_title_lbl):
@@ -801,11 +801,13 @@ func play_scene(scene_id: String, lang: String = "en", auto_advance: bool = true
 			margin_node.add_theme_constant_override("margin_left", 72)
 			margin_node.add_theme_constant_override("margin_right", 72)
 		else:
-			margin_node.add_theme_constant_override("margin_top", 16)
-			margin_node.add_theme_constant_override("margin_bottom", 16)
-			margin_node.add_theme_constant_override("margin_left", 28)
-			margin_node.add_theme_constant_override("margin_right", 28)
+			margin_node.add_theme_constant_override("margin_top", 16 if _embedded else 4)
+			margin_node.add_theme_constant_override("margin_bottom", 16 if _embedded else 4)
+			margin_node.add_theme_constant_override("margin_left", 28 if _embedded else 6)
+			margin_node.add_theme_constant_override("margin_right", 28 if _embedded else 6)
 
+	if is_instance_valid(_act_pill):
+		_act_pill.visible = (not _is_fullscreen_cinema) and (is_cutin or _embedded)
 	if is_instance_valid(_hdr_box):
 		_hdr_box.visible = not _is_fullscreen_cinema
 	if is_instance_valid(_footer_box):
