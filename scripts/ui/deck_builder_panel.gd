@@ -507,6 +507,7 @@ func _apply_beginner_preset(preset: Dictionary) -> void:
 		return
 	sfx_requested.emit("ui_click")
 	_profile["selected_build_id"] = str(preset.get("build_id", "GUILLOTINE_ACES"))
+	_profile["selected_preset_id"] = str(preset.get("id", ""))
 	var ce: Dictionary = (_profile.get("card_editions", {}) as Dictionary).duplicate()
 	var ped: Dictionary = preset.get("editions", {})
 	for k in ped.keys():

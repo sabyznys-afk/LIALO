@@ -137,6 +137,16 @@
 - **Actions Run URL:** **None yet** (`.github/workflows/lialo-validation.yml` triggers only on PRs targeting `main`, pushes to `main` / `audit/lialo-independent-review-20261209`, manual dispatch, or weekly schedule). **CI has NOT run and is NOT claimed as passed.**
 - **To unblock:** Sign into GitHub (or install/authenticate the GitHub plugin / `gh` CLI), open a PR from `fix/phase-b-stabilization` targeting `main` (do not merge before review + human playtest), and monitor `LIALO Validation` (`i18n-static`, `headless-core`).
 
+> **Auditable Addendum (2026-12-28 — Post-Plugin GitHub Update):**  
+> After the original commit above was pushed and the GitHub plugin was connected, PR **#8** was opened targeting `main` (**not merged**):
+> - **PR #8 URL:** https://github.com/sabyznys-afk/LIALO/pull/8 (`OPEN`, `MERGEABLE`, `CLEAN`, base `main` → head `fix/phase-b-stabilization`)
+> - **Exact CI-Tested HEAD SHA:** `a89671e4b0fde23ed0a12fffb7c98c577c0012c5`
+> - **GitHub Actions Run (`pull_request`):** https://github.com/sabyznys-afk/LIALO/actions/runs/52271110578 — **`completed / success`**
+>   - `Localization packs + glyph coverage` (`i18n-static`): **`success`**
+>   - `Godot import + core headless suites` (`headless-core`): **`success`** (Godot `4.7.2.stable`, double import, `verify_ci_headless.gd`, `verify_texture_cache_recovery.gd`, `verify_audio_wav_isolation.gd`, `verify_audit_closure.gd`, artifact upload)
+>   - `Extended suite (manual/weekly only)`: `skipped` (expected on `pull_request`)
+> - **PR Scope Audit:** See `PR_REVIEW_SCOPE_REPORT.md` for why PR #8 shows `90` commits (`86` inherited from `feat/ch1-bw-motion-comics`, `1` Phase A, `1` Phase B, `2` stabilization). The historical note above is preserved verbatim for auditability.
+
 ---
 
 ## 9. Remaining Risks & Evidence Distinction

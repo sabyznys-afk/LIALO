@@ -36,6 +36,9 @@ const BlenderVfx = preload("res://scripts/blender_vfx_animator.gd")
 const RelicMesh = preload("res://scripts/relic_mesh_factory.gd")
 const IntegrityResolver := preload("res://scripts/battle/encounter_integrity_resolver.gd")
 const GameplayAnalytics := preload("res://scripts/core/gameplay_analytics.gd")
+const PlaytestTelemetry := preload("res://scripts/core/playtest_telemetry.gd")
+const PlaytestFeedbackModal := preload("res://scripts/ui/playtest_feedback_modal.gd")
+const PlaytestBugReportModal := preload("res://scripts/ui/playtest_bug_report_modal.gd")
 const HeartbeatHpScript := preload("res://scripts/heartbeat_hp_display.gd")
 const CinematicDirectorScript := preload("res://scripts/cinematic_director.gd")
 const HandwritingQuillScript := preload("res://scripts/handwriting_quill.gd")
@@ -712,6 +715,17 @@ var active_campaign_difficulty: String = "traveler"
 var active_ai_strategy: String = ""
 var consecutive_forced_draws: int = 0
 var _analytics: GameplayAnalytics = GameplayAnalytics.new()
+var _playtest: PlaytestTelemetry = PlaytestTelemetry.new()
+var opts_playtest_mode: bool = false
+var _playtest_feedback_modal: PlaytestFeedbackModal = null
+var _playtest_bug_modal: PlaytestBugReportModal = null
+var _playtest_bug_btn: Button = null
+var _victory_feedback_btn: Button = null
+var _defeat_feedback_btn: Button = null
+var _pt_stage_start_ms: int = 0
+var _pt_staged_rank: String = ""
+var _pt_encounter_active: bool = false
+var _pt_gold_snapshot: int = 0
 var _ai_turn_think_ms: float = 0.0
 var active_retry_blessing: int = 0
 var last_player_play_suit: String = ""
@@ -1621,6 +1635,13 @@ func set_active(active: bool) -> void:
 	visible = active
 	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	if not active:
+		if _pt_encounter_active and _playtest.is_active():
+			_playtest.end_session("left_battle")
+		_pt_encounter_active = false
+		if is_instance_valid(_playtest_feedback_modal):
+			_playtest_feedback_modal.close_modal()
+		if is_instance_valid(_playtest_bug_modal):
+			_playtest_bug_modal.close_modal()
 		_cancel_active_cinematic()
 		_release_battle_presentation()
 		rmb_down = false
@@ -7574,6 +7595,13 @@ func apply_options(opts: Dictionary) -> void:
 		hand_sort_pref = str(active_run_profile.get("hand_sort_mode", "rank"))
 	opts_turn_timer_sec = float(Catalog.normalize_turn_timer(int(opts.get("turn_timer_sec", 35))))
 	opts_veteran_unlock_all = bool(opts.get("veteran_unlock_all", false))
+	opts_playtest_mode = PlaytestTelemetry.is_enabled(opts)
+	if is_instance_valid(_playtest_bug_btn):
+		_playtest_bug_btn.visible = opts_playtest_mode and not tutorial_mode
+	if is_instance_valid(_victory_feedback_btn):
+		_victory_feedback_btn.visible = opts_playtest_mode and not tutorial_mode
+	if is_instance_valid(_defeat_feedback_btn):
+		_defeat_feedback_btn.visible = opts_playtest_mode and not tutorial_mode
 	if opts_turn_timer_sec <= 0.0:
 		player_turn_timer = 0.0
 		if is_instance_valid(turn_timer_pill):
@@ -13567,6 +13595,9 @@ func _perform_opening_veto_duel() -> void:
 	_cancel_active_cinematic()
 	emit_signal("play_sfx_requested", "ui_click")
 	_spawn_score_popup(_tr("DUEL VETOED!", "HRA VETOVÁNA!"), Color(1.0, 0.72, 0.42), true)
+	if _pt_encounter_active and _playtest.is_active():
+		_playtest.end_session("duel_vetoed")
+		_pt_encounter_active = false
 	emit_signal("exit_to_map_requested")
 
 func _make_card_dict(s_id: String, r_id: String, ed_id: String = "NORMAL") -> Dictionary:
@@ -14293,6 +14324,7 @@ func _deal_new_3d_round() -> void:
 			"target_score": target_score,
 		})
 		_analytics.record_player_turn_start(_count_player_legal_plays())
+		_pt_begin_playtest_session()
 
 	if not tutorial_mode and hand_sort_pref != "":
 		_sort_player_hand(hand_sort_pref)
@@ -15028,6 +15060,8 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 				return 0
 		var min_hp := 1 if (tutorial_mode and not _is_interactive_lesson() and tutorial_step < 8) else 0
 		player_hp = maxi(min_hp, player_hp - dmg)
+		if _playtest.is_active() and not tutorial_mode and dmg > 0:
+			_playtest.record_damage_received(dmg, player_hp, reason)
 		_trigger_screen_juice(Color(0.96, 0.16, 0.20), 0.72, 0.44)
 		cam_kick_shake = maxf(cam_kick_shake, 0.75)
 		if is_instance_valid(player_hp_heart):
@@ -15054,6 +15088,8 @@ func _apply_hp_damage(to_player: bool, dmg: int, reason: String = "", pierce_shi
 			_spawn_score_popup(_tr("CRITICAL • SHIELD PIERCE!", "KRITICKÝ PRŮRAZ ŠTÍTEM!"), Color(1.0, 0.86, 0.24), true)
 		var min_hp := 1 if (tutorial_mode and not _is_interactive_lesson() and tutorial_step < 8) else 0
 		ai_hp = maxi(min_hp, ai_hp - dmg)
+		if _playtest.is_active() and not tutorial_mode and dmg > 0:
+			_playtest.record_damage_dealt(dmg, ai_hp, reason)
 		_trigger_boss_recoil_stagger(dmg >= 4 or pierce_shield)
 		cam_kick_shake = maxf(cam_kick_shake, 0.82 if pierce_shield else (0.65 if dmg >= 4 else 0.42))
 		if is_instance_valid(rival_hp_heart):
@@ -16462,6 +16498,11 @@ func _toggle_stage_card(idx: int) -> void:
 		return
 	if idx in staged_card_indices:
 		staged_card_indices.erase(idx)
+		if _playtest.is_active() and staged_card_indices.is_empty():
+			var cancel_dur := maxi(0, Time.get_ticks_msec() - _pt_stage_start_ms) if _pt_stage_start_ms > 0 else 0
+			_playtest.record_combo_cancelled(_pt_staged_rank, 1, cancel_dur, "unstaged")
+			_pt_stage_start_ms = 0
+			_pt_staged_rank = ""
 		_submit_sp_presentation_event("unstage_card", "player", "hand", {"card_idx": idx, "staged_count": staged_card_indices.size()}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
 		emit_signal("play_sfx_requested", "card_hover")
 		_rebuild_all_3d_hands()
@@ -16522,6 +16563,15 @@ func _toggle_stage_card(idx: int) -> void:
 			return
 
 	staged_card_indices.append(idx)
+	if _playtest.is_active():
+		if _pt_stage_start_ms == 0:
+			_pt_stage_start_ms = Time.get_ticks_msec()
+			_pt_staged_rank = str(card.get("rank", ""))
+		var s_ids: Array = []
+		for si_pt in staged_card_indices:
+			if si_pt >= 0 and si_pt < player_hand.size():
+				s_ids.append(_pt_card_id(player_hand[si_pt]))
+		_playtest.record_combo_staged(str(card.get("rank", "")), staged_card_indices.size(), s_ids)
 	_submit_sp_presentation_event("stage_card", "player", "hand", {"card_idx": idx, "staged_count": staged_card_indices.size(), "rank": str(card.get("rank", "")), "suit": str(card.get("suit", ""))}, {"reduced_motion": UiMotion.is_reduced_motion()}, "hand_stage")
 	emit_signal("play_sfx_pitched_requested", "card_deal", 1.0 + float(staged_card_indices.size() - 1) * 0.16)
 	_rebuild_all_3d_hands()
@@ -16566,6 +16616,8 @@ func _launch_staged_stack() -> void:
 				staged_cards_chk.append(player_hand[si])
 		var v_err := ComboRules.validate_combo(staged_cards_chk, Callable(self, "_can_play"), opts_language)
 		var reason_txt := str(v_err.get("reason", ""))
+		if _playtest.is_active():
+			_playtest.record_invalid_action("combo_slam", reason_txt if reason_txt != "" else "invalid_combo_stack", {"staged_count": staged_cards_chk.size()})
 		if reason_txt != "":
 			table_status_label3d.text = reason_txt
 		else:
@@ -16619,6 +16671,8 @@ func _redraw_staged_cards() -> void:
 	consecutive_forced_draws = 0
 	if not tutorial_mode:
 		_analytics.record_player_redraw()
+		if _playtest.is_active():
+			_playtest.record_ability_used("redraw", "mulligan", {"cards_swapped": idxs.size(), "redraws_left": redraws_left})
 	for k in range(idxs.size() - 1, -1, -1):
 		var rem_i := idxs[k]
 		if rem_i >= 0 and rem_i < player_hand.size():
@@ -17003,6 +17057,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_H or event.is_action_pressed("lialo_help"):
 			if is_instance_valid(_shortcut_hint_pill):
 				_shortcut_hint_pill.visible = not _shortcut_hint_pill.visible
+				if _playtest.is_active() and _shortcut_hint_pill.visible:
+					_playtest.record_ability_used("help_overlay", "ux_help", {})
+			get_viewport().set_input_as_handled()
+			return
+		elif event.keycode == KEY_F9 and opts_playtest_mode and not tutorial_mode:
+			_pt_open_bug_modal()
 			get_viewport().set_input_as_handled()
 			return
 		elif event.keycode == KEY_M and not tutorial_mode:
@@ -17220,6 +17280,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_card_click_or_drop(c_idx: int, from_arena_drop: bool = false) -> void:
 	if c_idx < 0 or c_idx >= player_hand.size() or busy_animating or not is_player_turn:
 		return
+	if _playtest.is_active() and not tutorial_mode:
+		var pt_sc: Dictionary = player_hand[c_idx]
+		_playtest.record_card_selected(_pt_card_id(pt_sc), str(pt_sc.get("rank", "")), str(pt_sc.get("suit", "")), _can_play(pt_sc), {"from_arena_drop": from_arena_drop})
 	if tutorial_mode and active_tutorial_lesson_id != "" and _tutorial_director != null:
 		if _tut_paused or _tut_consequence_pending:
 			return
@@ -18324,6 +18387,27 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 		if bool(score_res.get("extra_skip", false)):
 			p_fx_tags.append("ace_stun")
 		_analytics.record_player_play(chosen_cards, is_combo_slam, p_fx_tags)
+		if _playtest.is_active():
+			var pt_cards: Array = []
+			for pt_c in chosen_cards:
+				pt_cards.append({"id": _pt_card_id(pt_c), "rank": str(pt_c.get("rank", "")), "suit": str(pt_c.get("suit", "")), "class": Catalog.normalize_card_class(str(pt_c.get("edition", "NORMAL"))), "power_id": str(pt_c.get("power_id", ""))})
+			var pt_final_sc := int(score_res.get("final_score", 0))
+			_playtest.record_card_played(pt_cards, pt_final_sc, {"chosen_suit": chosen_suit, "effects": p_fx_tags, "is_combo": is_combo_slam})
+			if is_combo_slam:
+				var pt_stage_dur := maxi(0, Time.get_ticks_msec() - _pt_stage_start_ms) if _pt_stage_start_ms > 0 else 0
+				_playtest.record_combo_resolved(str(chosen_cards[0].get("rank", "")), chosen_cards.size(), int(score_res.get("base_chips", pt_final_sc)), pt_final_sc, p_fx_tags, pt_stage_dur)
+				_pt_stage_start_ms = 0
+				_pt_staged_rank = ""
+			for pt_pw in chosen_cards:
+				var pt_pid := str(pt_pw.get("power_id", ""))
+				if pt_pid != "":
+					_playtest.record_ability_used(pt_pid, "power_card", {"suit": chosen_suit})
+			if int(score_res["bonus_gold"]) > 0:
+				_playtest.record_resource_changed("gold", int(score_res["bonus_gold"]), player_available_gold + int(score_res["bonus_gold"]), "card_play")
+			if int(score_res.get("shields_gained", 0)) > 0:
+				_playtest.record_resource_changed("shields", int(score_res.get("shields_gained", 0)), player_shields + int(score_res.get("shields_gained", 0)), "card_play")
+			if pt_final_sc > 0:
+				_playtest.record_resource_changed("score", pt_final_sc, player_score + pt_final_sc, "card_play")
 		if int(score_res["bonus_gold"]) > 0:
 			match_bonus_gold += int(score_res["bonus_gold"])
 			duel_gold_delta += int(score_res["bonus_gold"])
@@ -19314,6 +19398,9 @@ func _player_draw_from_3d_deck() -> void:
 	pending_draw = 0
 	if not tutorial_mode:
 		_analytics.record_player_draw(cnt)
+		if _playtest.is_active():
+			var d_kind := "penalty" if was_penalty else ("forced_no_play" if was_forced_empty else "voluntary")
+			_playtest.record_card_drawn(cnt, d_kind, {"pending_draw_before": cnt if was_penalty else 0})
 		if was_forced_empty:
 			consecutive_forced_draws += 1
 			if consecutive_forced_draws >= 2:
@@ -19773,6 +19860,8 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 			ai_fx_tags.append("ai_queen_pivot")
 		var ai_pts := _apply_ai_cards_play_state(plan_indices, chosen_ai_suit)
 		_analytics.record_ai_turn(_ai_turn_think_ms, plan_indices, is_ai_combo, 0, ai_fx_tags)
+		if _playtest.is_active():
+			_playtest.record_ai_action("combo_play" if is_ai_combo else "card_play", _ai_turn_think_ms, is_ai_combo, (str(c.get("rank", "")) == "7" and pending_draw > 0), active_ai_strategy, {"rank": str(c.get("rank", "")), "suit": str(c.get("suit", "")), "cards_played": plan_indices.size(), "score_gained": ai_pts, "encounter_rule": active_encounter_rule, "effects": ai_fx_tags})
 		var s_obj := _get_suit_obj(c["suit"])
 		var s_col: Color = s_obj["col"]
 		var is_king_play := (str(c.get("rank", "")) == "K")
@@ -19827,6 +19916,8 @@ func _execute_ai_turn_body(my_ai_seq: int) -> void:
 		var was_pen_draw := (pending_draw > 0)
 		var ai_drawn := _apply_ai_draw_or_skip_state()
 		_analytics.record_ai_turn(_ai_turn_think_ms, [], false, ai_drawn.size(), [])
+		if _playtest.is_active():
+			_playtest.record_ai_action("draw" if not ai_drawn.is_empty() else "skip", _ai_turn_think_ms, false, false, active_ai_strategy, {"cards_drawn": ai_drawn.size(), "is_penalty": was_pen_draw, "encounter_rule": active_encounter_rule})
 		if ai_drawn.is_empty():
 			_rebuild_all_3d_hands()
 			_refresh_table_labels()
@@ -20270,6 +20361,8 @@ func _finish_ai_3d_turn() -> void:
 	is_player_turn = true
 	if not tutorial_mode:
 		_analytics.record_player_turn_start(_count_player_legal_plays())
+		if _playtest.is_active():
+			_pt_record_turn_and_snapshot()
 	relic_mgr.reset_turn()
 	if tutorial_mode:
 		if active_tutorial_lesson_id != "" and _tutorial_director != null:
@@ -21841,6 +21934,8 @@ func _build_victory_summary_overlay() -> void:
 			emit_signal("exit_to_map_requested")
 	)
 	vb.add_child(victory_continue_btn)
+	_victory_feedback_btn = _pt_make_feedback_button()
+	vb.add_child(_victory_feedback_btn)
 
 func _show_victory_summary_overlay(wager_payout: int, win_gold: int, delay_sec: float = 3.65) -> void:
 	_submit_sp_presentation_event("victory", "player", _sp_opp_actor_id(), {"win_gold": win_gold, "wager_payout": wager_payout, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
@@ -22117,6 +22212,8 @@ func _build_defeat_summary_overlay() -> void:
 			emit_signal("exit_to_map_requested")
 	)
 	vb.add_child(defeat_continue_btn)
+	_defeat_feedback_btn = _pt_make_feedback_button()
+	vb.add_child(_defeat_feedback_btn)
 
 func _show_defeat_summary_overlay(ko_loss: bool, stage_gold: int) -> void:
 	_submit_sp_presentation_event("defeat", _sp_opp_actor_id(), "player", {"ko_loss": ko_loss, "stage_gold": stage_gold, "player_score": player_score}, {"reduced_motion": UiMotion.is_reduced_motion()}, "terminal_outcome")
@@ -22423,6 +22520,9 @@ func _check_win_or_redeal() -> bool:
 		RulesEng.clear_mid_battle()
 		if not tutorial_mode:
 			_analytics.finish_match("win", player_score, ai_score)
+			if _playtest.is_active():
+				_playtest.record_encounter_won(player_score, ai_score, player_hp, match_turn_count, {"duel_gold_delta": duel_gold_delta, "combos_played": match_combos_played})
+				_pt_encounter_active = false
 			SaveStore.append_run_telemetry({
 				"era_id": str(active_era.get("id", "antika")),
 				"stage_idx": int(active_stage_data.get("stage_idx", 0)),
@@ -22487,6 +22587,9 @@ func _check_win_or_redeal() -> bool:
 		RulesEng.clear_mid_battle()
 		if not tutorial_mode:
 			_analytics.finish_match("loss", player_score, ai_score)
+			if _playtest.is_active():
+				_playtest.record_encounter_lost(player_score, ai_score, player_hp, match_turn_count, {"duel_gold_delta": duel_gold_delta, "combos_played": match_combos_played, "ko_loss": ko_loss})
+				_pt_encounter_active = false
 			SaveStore.append_run_telemetry({
 				"era_id": str(active_era.get("id", "antika")),
 				"stage_idx": int(active_stage_data.get("stage_idx", 0)),
@@ -23685,6 +23788,9 @@ func cancel_active_power_cinematic(reason: String = "cancelled") -> void:
 
 
 func _exit_tree() -> void:
+	if _playtest.is_active():
+		_playtest.end_session("scene_exit")
+	_pt_encounter_active = false
 	cancel_active_power_cinematic("battle_scene_exit")
 	_opp_choreo.cancel()
 	if _sp_rm_listener.is_valid():
@@ -23695,3 +23801,176 @@ func _exit_tree() -> void:
 	SwordCardAnim.clear_static_caches()
 	PowerCardShowcase.clear_static_caches()
 	_power_vfx_pool.clear()
+
+
+# ============================================================================
+# PLAYTEST TELEMETRY, OPTIONAL FEEDBACK & IN-DUEL BUG REPORT HELPERS
+# ============================================================================
+func _pt_card_id(card: Dictionary) -> String:
+	var pid := str(card.get("power_id", ""))
+	if pid != "":
+		return pid
+	return "%s_%s" % [str(card.get("suit", "CERVEN")), str(card.get("rank", "7"))]
+
+
+func _pt_detect_primary_class() -> String:
+	var counts := {"MAGE": 0, "KNIGHT": 0, "THIEF": 0, "MERCHANT": 0}
+	var ed_map: Dictionary = active_run_profile.get("card_editions", {}) if active_run_profile.get("card_editions", {}) is Dictionary else {}
+	for k in ed_map.keys():
+		var cid := Catalog.normalize_card_class(str(ed_map[k]))
+		if counts.has(cid):
+			counts[cid] = int(counts[cid]) + 1
+	var best_cls := "NORMAL"
+	var best_cnt := 0
+	for ck in ["MAGE", "KNIGHT", "THIEF", "MERCHANT"]:
+		if int(counts[ck]) > best_cnt:
+			best_cnt = int(counts[ck])
+			best_cls = ck
+	return best_cls
+
+
+func _pt_begin_playtest_session() -> void:
+	_pt_ensure_ui()
+	_pt_gold_snapshot = player_available_gold
+	var preset_id := str(active_run_profile.get("selected_preset_id", bankai_build_id))
+	var started := _playtest.start_session({
+		"difficulty": active_campaign_difficulty,
+		"class": _pt_detect_primary_class(),
+		"preset": preset_id,
+		"encounter_id": str(active_stage_data.get("id", "")),
+		"seed": match_seed,
+		"ai_strategy": active_ai_strategy,
+		"encounter_rule": active_encounter_rule,
+		"objective_type": active_objective_type,
+		"tutorial_mode": tutorial_mode,
+	}, {"playtest_mode": opts_playtest_mode}, "human")
+	if not started:
+		_pt_encounter_active = false
+		return
+	_pt_encounter_active = true
+	_playtest.record_encounter_started({
+		"era_id": str(active_era.get("id", "")),
+		"opponent_id": _opp_char_id,
+		"target_score": target_score,
+		"encounter_rule": active_encounter_rule,
+		"objective_type": active_objective_type,
+		"ai_strategy": active_ai_strategy,
+	})
+	_pt_record_turn_and_snapshot()
+
+
+func _pt_record_turn_and_snapshot() -> void:
+	var t_num := maxi(1, match_turn_count + 1)
+	_playtest.record_turn_started(t_num, {
+		"player_score": player_score,
+		"ai_score": ai_score,
+		"player_hp": player_hp,
+		"ai_hp": ai_hp,
+		"active_suit": active_suit_id,
+		"pending_draw": pending_draw,
+		"pending_skip": pending_skip,
+	})
+	var playable: Array = []
+	var unplayable: Array = []
+	for hc in player_hand:
+		var cid := _pt_card_id(hc)
+		if _can_play(hc):
+			playable.append(cid)
+		else:
+			unplayable.append(cid)
+	_playtest.record_decision_snapshot(playable.size(), player_hand.size(), playable, unplayable, {
+		"active_suit": active_suit_id,
+		"redraws_left": redraws_left,
+		"player_shields": player_shields,
+		"player_gold": player_available_gold,
+	})
+
+
+func _pt_make_feedback_button() -> Button:
+	var btn := Button.new()
+	btn.text = _tr("✦ Playtest Feedback", "✦ Playtest hodnocení")
+	btn.custom_minimum_size = Vector2(240, 36)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.visible = opts_playtest_mode and not tutorial_mode
+	LialoTheme.apply_button(btn, LialoTheme.BORDER_SILVER, true, 13, 6)
+	btn.pressed.connect(func():
+		_pt_open_feedback_modal()
+	)
+	return btn
+
+
+func _pt_ensure_ui() -> void:
+	if not is_instance_valid(hud_root):
+		return
+	if not is_instance_valid(_playtest_feedback_modal):
+		_playtest_feedback_modal = PlaytestFeedbackModal.new()
+		_playtest_feedback_modal.name = "PlaytestFeedbackModal"
+		hud_root.add_child(_playtest_feedback_modal)
+		_playtest_feedback_modal.feedback_submitted.connect(func(data: Dictionary):
+			if _playtest.is_active():
+				_playtest.record_feedback_submitted(data)
+		)
+	if not is_instance_valid(_playtest_bug_modal):
+		_playtest_bug_modal = PlaytestBugReportModal.new()
+		_playtest_bug_modal.name = "PlaytestBugReportModal"
+		hud_root.add_child(_playtest_bug_modal)
+		_playtest_bug_modal.report_submitted.connect(func(explanation: String, include_screenshot: bool):
+			var shot_path := ""
+			if include_screenshot and DisplayServer.get_name() != "headless":
+				var img := get_viewport().get_texture().get_image() if get_viewport() and get_viewport().get_texture() else null
+				if img != null and not img.is_empty():
+					var bdir := PlaytestTelemetry.get_sessions_dir().path_join("bug_reports")
+					DirAccess.make_dir_recursive_absolute(bdir)
+					shot_path = bdir.path_join("shot_%d_%s.png" % [Time.get_unix_time_from_system(), _playtest.get_session_id()])
+					img.save_png(shot_path)
+			var saved := _playtest.write_bug_report(explanation, [], shot_path, {
+				"encounter_id": str(active_stage_data.get("id", "")),
+				"turn_index": _playtest.get_turn_index(),
+				"class": _pt_detect_primary_class(),
+			})
+			if saved != "":
+				_spawn_score_popup(_tr("LOCAL REPORT SAVED", "HLÁŠENÍ ULOŽENO"), LialoTheme.SUIT_LEAF, true)
+		)
+	if not is_instance_valid(_playtest_bug_btn):
+		_playtest_bug_btn = Button.new()
+		_playtest_bug_btn.name = "PlaytestBugReportBtn"
+		_playtest_bug_btn.text = _tr("Report Issue [F9]", "Nahlásit chybu [F9]")
+		_playtest_bug_btn.anchor_left = 1.0
+		_playtest_bug_btn.anchor_top = 1.0
+		_playtest_bug_btn.anchor_right = 1.0
+		_playtest_bug_btn.anchor_bottom = 1.0
+		_playtest_bug_btn.offset_left = -220.0
+		_playtest_bug_btn.offset_top = -54.0
+		_playtest_bug_btn.offset_right = -72.0
+		_playtest_bug_btn.offset_bottom = -18.0
+		_playtest_bug_btn.visible = opts_playtest_mode and not tutorial_mode
+		LialoTheme.apply_button(_playtest_bug_btn, LialoTheme.SUIT_HEART, true, 12, 6)
+		_playtest_bug_btn.pressed.connect(func(): _pt_open_bug_modal())
+		hud_root.add_child(_playtest_bug_btn)
+	if is_instance_valid(_victory_feedback_btn):
+		_victory_feedback_btn.visible = opts_playtest_mode and not tutorial_mode
+	if is_instance_valid(_defeat_feedback_btn):
+		_defeat_feedback_btn.visible = opts_playtest_mode and not tutorial_mode
+
+
+func _pt_open_feedback_modal() -> void:
+	_pt_ensure_ui()
+	if is_instance_valid(_playtest_feedback_modal):
+		_playtest_feedback_modal.open_modal(
+			_playtest.get_session_id() if _playtest.get_session_id() != "" else "local",
+			str(active_stage_data.get("id", "")),
+			_pt_detect_primary_class(),
+			opts_language
+		)
+
+
+func _pt_open_bug_modal() -> void:
+	_pt_ensure_ui()
+	if is_instance_valid(_playtest_bug_modal):
+		_playtest_bug_modal.open_modal(
+			_playtest.get_session_id() if _playtest.get_session_id() != "" else "local",
+			str(active_stage_data.get("id", "")),
+			_playtest.get_turn_index(),
+			_pt_detect_primary_class(),
+			opts_language
+		)

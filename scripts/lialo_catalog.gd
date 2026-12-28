@@ -1764,6 +1764,7 @@ static func get_default_options() -> Dictionary:
 		"tutorial_done": false,
 		"alpha_welcome_seen_v02": false,
 		"veteran_unlock_all": false,
+		"playtest_mode": false,
 		"keybindings": {},
 	}
 
@@ -1881,6 +1882,7 @@ static func load_options() -> Dictionary:
 	opts["tutorial_done"] = bool(cfg.get_value("general", "tutorial_done", false))
 	opts["alpha_welcome_seen_v02"] = bool(cfg.get_value("general", "alpha_welcome_seen_v02", false))
 	opts["veteran_unlock_all"] = bool(cfg.get_value("general", "veteran_unlock_all", false))
+	opts["playtest_mode"] = bool(cfg.get_value("general", "playtest_mode", false))
 	var saved_kb := {}
 	for act in REMAPPABLE_ACTIONS:
 		if cfg.has_section_key("controls", "key_" + act):
@@ -1898,6 +1900,7 @@ static func save_options(opts: Dictionary) -> void:
 	cfg.set_value("general", "tutorial_done", bool(opts.get("tutorial_done", false)))
 	cfg.set_value("general", "alpha_welcome_seen_v02", bool(opts.get("alpha_welcome_seen_v02", false)))
 	cfg.set_value("general", "veteran_unlock_all", bool(opts.get("veteran_unlock_all", false)))
+	cfg.set_value("general", "playtest_mode", bool(opts.get("playtest_mode", false)))
 	cfg.set_value("general", "large_text_mode", bool(opts.get("large_text_mode", false)))
 	cfg.set_value("general", "colorblind_suits", bool(opts.get("colorblind_suits", false)))
 	cfg.set_value("audio", "sfx_volume", clampi(int(opts.get("sfx_volume", 85)), 0, 100))

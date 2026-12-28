@@ -844,6 +844,7 @@ func _build_hybrid_codex_overlay() -> void:
 	right_page.add_child(_create_book_button_row("large_text_mode"))
 	right_page.add_child(_create_book_button_row("colorblind_suits"))
 	right_page.add_child(_create_book_button_row("reduced_motion"))
+	right_page.add_child(_create_book_button_row("playtest_mode"))
 	right_page.add_child(_create_book_button_row("mute"))
 	right_page.add_child(_create_book_slider_row("volume", 0.0, 100.0, 5.0))
 	right_page.add_child(_create_book_slider_row("music_volume", 0.0, 100.0, 5.0))
@@ -1315,6 +1316,8 @@ func _trigger_station(key: String) -> void:
 			var next_rm := not bool(_opts.get("reduced_motion", false))
 			UiMotion.set_reduced_motion(next_rm)
 			emit_signal("option_changed", "reduced_motion", next_rm)
+		"playtest_mode":
+			emit_signal("option_changed", "playtest_mode", not bool(_opts.get("playtest_mode", false)))
 		"mute":
 			_animate_bell_pulse()
 			emit_signal("mute_toggled")
@@ -1494,6 +1497,7 @@ func _refresh_all_visuals() -> void:
 		"large_text_mode": _tr_opt("Large Text Mode", "Velké písmo HUD"),
 		"colorblind_suits":_tr_opt("Colorblind Suits", "Barvoslepý režim"),
 		"reduced_motion":  _tr_opt("Reduced Motion", "Omezení animací"),
+		"playtest_mode":   _tr_opt("Playtest Mode", "Playtest režim"),
 		"difficulty":      _tr_opt("Difficulty", "Obtížnost"),
 		"game_pace":       _tr_opt("Game Pace", "Tempo hry"),
 		"mute":            _tr_opt("Audio", "Zvuk"),
@@ -1525,6 +1529,7 @@ func _refresh_all_visuals() -> void:
 		"large_text_mode": _tr_opt("ON", "Zapnuto") if bool(_opts.get("large_text_mode", false)) else _tr_opt("OFF", "Vypnuto"),
 		"colorblind_suits":_tr_opt("ON", "Zapnuto") if bool(_opts.get("colorblind_suits", false)) else _tr_opt("OFF", "Vypnuto"),
 		"reduced_motion":  _tr_opt("ON", "Zapnuto") if bool(_opts.get("reduced_motion", false)) else _tr_opt("OFF", "Vypnuto"),
+		"playtest_mode":   _tr_opt("ON", "Zapnuto") if bool(_opts.get("playtest_mode", false)) else _tr_opt("OFF", "Vypnuto"),
 		"difficulty":      diff_txt,
 		"game_pace":       str(pnames.get(gp, pnames["relaxed"])),
 		"mute":            _tr_opt("Muted", "Ztlumeno") if (_muted or _vol_pct <= 0) else _tr_opt("Audio ON", "Zapnuto"),

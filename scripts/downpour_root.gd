@@ -5224,8 +5224,8 @@ func _build_options_modal() -> void:
 					if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
 						_battle_3d_inst.apply_options(game_options)
 					_refresh_options_ui(false)
-			"veteran_unlock_all":
-				game_options["veteran_unlock_all"] = bool(value)
+			"veteran_unlock_all", "playtest_mode":
+				game_options[key] = bool(value)
 				Catalog.save_options(game_options)
 				if is_instance_valid(_battle_3d_inst) and _battle_3d_inst.has_method("apply_options"):
 					_battle_3d_inst.apply_options(game_options)
