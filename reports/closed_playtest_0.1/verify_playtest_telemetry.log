@@ -1,0 +1,90 @@
+WorkerThreadPool: 12 threads, 3 max low-priority.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+Loading resource: res://default_bus_layout.tres remapped: res://default_bus_layout.tres
+Completed load for: 'res://default_bus_layout.tres' remapped 'res://default_bus_layout.tres' at thread -1
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+Loading resource: res://tools/verify_playtest_telemetry.gd remapped: res://tools/verify_playtest_telemetry.gd
+Completed load for: 'res://tools/verify_playtest_telemetry.gd' remapped 'res://tools/verify_playtest_telemetry.gd' at thread -1
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/core/game_events.gd remapped: res://scripts/core/game_events.gd
+Completed load for: 'res://scripts/core/game_events.gd' remapped 'res://scripts/core/game_events.gd' at thread -1
+Loading resource: res://scripts/core/game_audio.gd remapped: res://scripts/core/game_audio.gd
+Completed load for: 'res://scripts/core/game_audio.gd' remapped 'res://scripts/core/game_audio.gd' at thread -1
+Loaded system CA certificates
+=== VERIFY PLAYTEST TELEMETRY SUITE ===
+  [PASS] Disabled by default when no flag/env/option set
+  [PASS] start_session() is a no-op when disabled
+  [PASS] record_* writes nothing when disabled
+  [PASS] Two telemetry sessions started successfully
+  [PASS] Anonymous session IDs are unique — ba698a74d158cfd2 vs de15fb2d8eb49779
+  [PASS] All 20 event types persisted cleanly — got 20
+  [PASS] Strict event_seq 1..20 ordering & all 20 unique event types present
+  [PASS] Zero PII persisted (email, ip_address, username, machine_id stripped)
+  [PASS] Zero hidden AI hand or draw-pile contents persisted
+  [PASS] Simulation source preserved, valid, and separated from human
+  [PASS] Human source validated across all 20 events
+  [PASS] Explicit 'unknown' source stays 'unknown' (never coerced to human)
+  [PASS] Omitted default source classifies as 'unknown' (never human)
+  [PASS] Invalid source string classifies as 'unknown' (never human)
+  [PASS] Empty source string classifies as 'unknown' (never human)
+  [PASS] Valid 'test' source accepted cleanly
+  [PASS] JSONL missing 'source' classified as 'unknown' with invalid_source_events=2
+  [PASS] JSONL invalid 'source' ('bot') classified as 'unknown'
+  [PASS] Mixed sources ('human' + 'simulation') flagged as 'conflict'
+  [PASS] Mixed source ('human' + missing) flagged as 'conflict'
+  [PASS] Best-effort redaction scrubs email/IPv4/paths while keeping gameplay text
+  [PASS] turn_index propagated accurately to gameplay events
+  [PASS] Interrupted session detected & flushed events recovered
+Godot_v4.7.2-stable_win64_console.exe : ERROR: Parse JSON failed. Error at line 0: Expected key
+At line:1 char:523
++ ... | Out-Null; & "C:\Users\arnos\Downloads\Godot_v4.7.2-stable_win64.exe ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Parse JS...0: Expected key:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: parse_string (core/io/json.cpp:629)
+   GDScript backtrace (most recent call first):
+       [0] load_session_jsonl (res://scripts/core/playtest_telemetry.gd:552)
+       [1] _run (res://tools/verify_playtest_telemetry.gd:254)
+  [PASS] Corrupted/truncated JSONL lines skipped safely while valid events load
+  [PASS] Local bug report JSON written — bug_2026-12-28_12-59-27_4ae7334394f4ac45.json
+  [PASS] Bug report redacts user path & excludes hidden AI hand
+  [PASS] Zero gameplay RNG perturbation with telemetry active
+Loading resource: res://assets/fonts/LialoDisplay.ttf remapped: res://assets/fonts/LialoDisplay.ttf
+Loading resource: res://.godot/imported/LialoDisplay.ttf-401de53a3b8b6c26a8d8501589eecf4d.fontdata remapped: res://.godot/imported/LialoDisplay.ttf-401de53a3b8b6c26a8d8501589eecf4d.fontdata
+Completed load for: 'res://assets/fonts/LialoDisplay.ttf' remapped 'res://assets/fonts/LialoDisplay.ttf' at thread -1
+Loading resource: res://assets/fonts/LialoBody.ttf remapped: res://assets/fonts/LialoBody.ttf
+Loading resource: res://.godot/imported/LialoBody.ttf-6daa1c13988a9f53d6994e75bada068a.fontdata remapped: res://.godot/imported/LialoBody.ttf-6daa1c13988a9f53d6994e75bada068a.fontdata
+Completed load for: 'res://assets/fonts/LialoBody.ttf' remapped 'res://assets/fonts/LialoBody.ttf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerif-Regular.ttf remapped: res://assets/fonts/fallbacks/NotoSerif-Regular.ttf
+Loading resource: res://.godot/imported/NotoSerif-Regular.ttf-ef45072787d8fd09a99a78099d2153b6.fontdata remapped: res://.godot/imported/NotoSerif-Regular.ttf-ef45072787d8fd09a99a78099d2153b6.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerif-Regular.ttf' remapped 'res://assets/fonts/fallbacks/NotoSerif-Regular.ttf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf remapped: res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf
+Loading resource: res://.godot/imported/NotoSerifSC-Regular.otf-49d1f6dd05b940bea7f4cf12c68fb7fd.fontdata remapped: res://.godot/imported/NotoSerifSC-Regular.otf-49d1f6dd05b940bea7f4cf12c68fb7fd.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf' remapped 'res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf remapped: res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf
+Loading resource: res://.godot/imported/NotoSerifJP-Regular.otf-38eacdc5986e1d2708a31a25c726c6d5.fontdata remapped: res://.godot/imported/NotoSerifJP-Regular.otf-38eacdc5986e1d2708a31a25c726c6d5.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf' remapped 'res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf remapped: res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf
+Loading resource: res://.godot/imported/NotoSerifKR-Regular.otf-6cf6680a0e0671b483c8d044e7ee4d19.fontdata remapped: res://.godot/imported/NotoSerifKR-Regular.otf-6cf6680a0e0671b483c8d044e7ee4d19.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf' remapped 'res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf remapped: res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf
+Loading resource: res://.godot/imported/NotoSansSymbols2-Regular.ttf-89db3aed46af5f98d35b42f845efa056.fontdata remapped: res://.godot/imported/NotoSansSymbols2-Regular.ttf-89db3aed46af5f98d35b42f845efa056.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf' remapped 'res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf remapped: res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf
+Loading resource: res://.godot/imported/NotoSansSymbols-Regular.ttf-71dae67ef2abd7cb5e2c9aa2a57835fa.fontdata remapped: res://.godot/imported/NotoSansSymbols-Regular.ttf-71dae67ef2abd7cb5e2c9aa2a57835fa.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf' remapped 'res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf' at thread -1
+  [PASS] PlaytestFeedbackModal opens with 8 ratings & 5 text fields
+  [PASS] PlaytestFeedbackModal clears mouse_filter on close
+  [PASS] PlaytestBugReportModal opens cleanly
+  [PASS] PlaytestBugReportModal clears mouse_filter on close
+=== VERIFY_PLAYTEST_TELEMETRY: 31 passed, 0 failed ===
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"

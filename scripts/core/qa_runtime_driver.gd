@@ -150,6 +150,9 @@ func _run_all() -> void:
 	if has_cli_flag("--qa-comics-waterfall-only"):
 		await _run_comics_waterfall_only(before_cleared, before_visited)
 		return
+	if has_cli_flag("--qa-playtest-smoke"):
+		await _run_playtest_smoke()
+		return
 
 	_results["screenshots"].append(await _save_shot("lobby_branding.png"))
 
@@ -727,3 +730,45 @@ func _audit_and_capture_battle(era_id: String, enc_idx: int, filename: String, a
 		await _wait_sec(2.0)
 		var hp := await _save_shot("mixed_suit_hand.png")
 		_results["screenshots"].append(hp)
+
+
+func _run_playtest_smoke() -> void:
+	print("[QA_DRIVER] Running --qa-playtest-smoke packaged disk-write check...")
+	_results["mode"] = "playtest_smoke"
+	_root.call("_on_region_encounter_requested", "antika", 2)
+	await _wait_sec(2.6)
+	var shot_path := await _save_shot("packaged_ptolemos_playtest.png")
+	_results["screenshots"].append(shot_path)
+
+	var bt = _root.get("battle_3d")
+	var pt_active := false
+	var sid := ""
+	var spath := ""
+	var bug_modal_opened := false
+	if is_instance_valid(bt):
+		var pt = bt.get("_playtest")
+		if pt != null:
+			pt_active = bool(pt.call("is_active"))
+			sid = str(pt.call("get_session_id"))
+			spath = str(pt.call("get_session_file_path"))
+		if bt.has_method("_pt_open_bug_modal"):
+			bt.call("_pt_open_bug_modal")
+			await _wait_sec(0.3)
+			var bm = bt.get("_playtest_bug_modal")
+			if is_instance_valid(bm):
+				bug_modal_opened = true
+				bm.emit_signal("report_submitted", "Clean-extract packaged build smoke verification (automated)", true)
+				bm.call("close_modal")
+				await _wait_sec(0.4)
+		if pt != null and pt_active:
+			pt.call("end_session", "qa_smoke_complete")
+
+	_results["game_version"] = str(BuildIdentity.get_manifest().get("game_version", "unknown"))
+	_results["playtest_active"] = pt_active
+	_results["session_id"] = sid
+	_results["session_file_path"] = spath
+	_results["bug_modal_opened"] = bug_modal_opened
+	_results["status"] = "PASS" if (pt_active and sid != "" and bug_modal_opened) else "FAIL"
+	_write_results()
+	await _wait_sec(0.3)
+	get_tree().quit(0 if _results["status"] == "PASS" else 1)

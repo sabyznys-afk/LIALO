@@ -1,0 +1,58 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== PHASE 2 GAMEPLAY VERIFICATION ===
+[PASS] AI strategy profile exists: learner
+[PASS] AI strategy profile exists: aggressive
+[PASS] AI strategy profile exists: defensive
+[PASS] AI strategy profile exists: strategic
+[PASS] AI strategy profile exists: unpredictable
+[PASS] AI strategy profile exists: boss
+[PASS] Master boss AI selects legal multi-card combo (3 cards)
+[PASS] AI plays single 7 (no illegal combo) under pending_draw > 0
+[PASS] Smart Queen picks majority suit ZELEN (got ZELEN)
+[PASS] Smart Queen honors NILE_FLOOD_CYCLE even round -> GULA (got GULA)
+[PASS] Smart Queen avoids sealed suit ZELEN (got GULA)
+[PASS] Aggressive AI pressures low-hand player with 7 (got 7)
+[PASS] Defensive AI preserves Wild Queen H early (played 7)
+[PASS] pravek_ua Phase-2 rule is P2_BONE_TALLY (got P2_BONE_TALLY)
+[PASS] P2_BONE_TALLY awards +12 on combo
+[PASS] P2_BONE_TALLY applies -2 on lone <10 play
+[PASS] SPEC_ERA_KRAKEN actually applies extra_draw == 4 (got 4)
+[PASS] SPEC_HEX (THIEF) drains 20 (12+8) and sets rival_weaken=true (drain=20, weaken=true)
+[PASS] SPEC_MIDAS rebalanced cost == 26 (got 26)
+[PASS] SPEC_MIDAS grants Bells synergy bonus Florins (got 26)
+[PASS] SPEC_ORACLE grants +10 foresight bonus vs threat (33 vs 23)
+[PASS] Encounter PRV_01_STEPPE_THRESHOLD has valid ai_strategy=learner
+[PASS] Prehistoric PRV_01_STEPPE_THRESHOLD has valid npc_personality=pravek_scout
+[PASS] Encounter PRV_02_RIVER_CROSSING has valid ai_strategy=defensive
+[PASS] Prehistoric PRV_02_RIVER_CROSSING has valid npc_personality=pravek_scout
+[PASS] Encounter PRV_03_IVORY_TRIAL has valid ai_strategy=aggressive
+[PASS] Prehistoric PRV_03_IVORY_TRIAL has valid npc_personality=pravek_spear
+[PASS] Encounter PRV_04_FOREST_EDGE has valid ai_strategy=strategic
+[PASS] Prehistoric PRV_04_FOREST_EDGE has valid npc_personality=pravek_spear
+[PASS] Encounter PRV_05_ELDER_BOSS has valid ai_strategy=boss
+[PASS] Prehistoric PRV_05_ELDER_BOSS has valid npc_personality=pravek_elder
+[PASS] Encounter ANT_01_ABU_SIMBEL has valid ai_strategy=learner
+[PASS] Encounter ANT_02_CATARACT has valid ai_strategy=defensive
+[PASS] Encounter ANT_03_PTOLEMOS has valid ai_strategy=unpredictable
+[PASS] Encounter ANT_04_LUXOR has valid ai_strategy=defensive
+[PASS] Encounter ANT_05_SIWA_OASIS has valid ai_strategy=unpredictable
+[PASS] Encounter ANT_06_SUNDIAL_VAELEN has valid ai_strategy=strategic
+[PASS] Encounter ANT_07_ALEXANDRIA has valid ai_strategy=strategic
+[PASS] Encounter ANT_08_SERAPEUM has valid ai_strategy=strategic
+[PASS] Encounter ANT_09_SPHINX_GATE has valid ai_strategy=aggressive
+[PASS] Encounter ANT_10_GIZA_BOSS has valid ai_strategy=boss
+[PASS] Encounter RIM_01_KONSTANTINOPLE has valid ai_strategy=strategic
+[PASS] Encounter RIM_02_OSTIA has valid ai_strategy=defensive
+[PASS] Encounter RIM_03_VEXILLUS has valid ai_strategy=defensive
+[PASS] Encounter RIM_04_CARTHAGO has valid ai_strategy=aggressive
+[PASS] Encounter RIM_05_POMPEII has valid ai_strategy=aggressive
+[PASS] Encounter RIM_06_HYPOCAUST has valid ai_strategy=strategic
+[PASS] Encounter RIM_07_LONDINIUM has valid ai_strategy=defensive
+[PASS] Encounter RIM_08_HADRIAN has valid ai_strategy=defensive
+[PASS] Encounter RIM_09_RUBICON has valid ai_strategy=aggressive
+[PASS] Encounter RIM_10_ROMA_BOSS has valid ai_strategy=boss
+[PASS] Demo atlas has exactly 25 encounters (got 25)
+[PASS] RIM_06_HYPOCAUST deduplicated from RIM_05_POMPEII (RANK_INVERSION_TIDE/COMBO_CONTRACT vs ASH_COUNTDOWN)
+[PASS] GameplayAnalytics is strictly OFF by default
+=== PHASE 2 VERIFICATION SUMMARY: 54 passed, 0 failed ===
