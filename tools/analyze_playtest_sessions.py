@@ -11,9 +11,11 @@ and generates:
   4. PLAYTEST_ANALYSIS_REPORT.md
   5. playtest_dashboard.html
 
-Strictly separates real human sessions (source == "human") from automated/synthetic
-sessions (source in {"simulation", "test"}). Synthetic data is NEVER blended into
-human statistics or feedback averages.
+Strictly separates real human sessions (every event explicitly source == "human")
+from valid automated/synthetic sessions (every event explicitly "simulation" or "test").
+Sessions with missing/invalid source are classified "unknown"; sessions with mixed
+sources across events are classified "conflict". Neither "unknown" nor "conflict"
+nor synthetic sessions are ever blended into human statistics or feedback averages.
 """
 
 from __future__ import annotations
@@ -27,6 +29,8 @@ import pathlib
 import statistics
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Tuple
+
+VALID_SOURCES = {"human", "simulation", "test"}
 
 RATING_KEYS = [
     "enjoyment",
@@ -62,6 +66,14 @@ def percentile(vals: List[float], pct: float) -> float:
     return round(s[lo] + (s[hi] - s[lo]) * (idx - lo), 2)
 
 
+def normalize_source(raw: Any) -> str:
+    if isinstance(raw, str):
+        s = raw.strip().lower()
+        if s in VALID_SOURCES:
+            return s
+    return "unknown"
+
+
 def safe_mean(vals: List[float]) -> float:
     return round(statistics.fmean(vals), 2) if vals else 0.0
 
@@ -76,7 +88,7 @@ def load_sessions(input_dir: pathlib.Path) -> Tuple[List[Dict[str, Any]], int]:
         events: List[Dict[str, Any]] = []
         corrupt = 0
         try:
-            text = fp.read_text(encoding="utf-8", errors="replace")
+            text = fp.read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             continue
         for raw_line in text.splitlines():
@@ -99,14 +111,42 @@ def load_sessions(input_dir: pathlib.Path) -> Tuple[List[Dict[str, Any]], int]:
         first = events[0]
         last = events[-1]
         has_term = any(e.get("event_type") in TERMINAL_TYPES for e in events)
-        source = str(first.get("source", "human")).lower()
-        if source not in {"human", "simulation", "test"}:
-            source = "human"
+
+        sources_seen: set[str] = set()
+        invalid_source_events = 0
+        for ev in events:
+            ev_src = normalize_source(ev.get("source"))
+            sources_seen.add(ev_src)
+            if ev_src == "unknown":
+                invalid_source_events += 1
+
+        sorted_sources = sorted(sources_seen)
+        if len(sorted_sources) > 1:
+            source = "conflict"
+            source_valid = False
+            source_conflict = True
+            rejection_reason = f"conflicting event sources: {', '.join(sorted_sources)}"
+        elif sorted_sources == ["unknown"]:
+            source = "unknown"
+            source_valid = False
+            source_conflict = False
+            rejection_reason = "missing or invalid source"
+        else:
+            source = sorted_sources[0]
+            source_valid = True
+            source_conflict = False
+            rejection_reason = ""
+
         sessions.append(
             {
                 "file": fp.name,
                 "session_id": str(first.get("session_id", fp.stem)),
                 "source": source,
+                "source_valid": source_valid,
+                "source_conflict": source_conflict,
+                "sources_seen": sorted_sources,
+                "invalid_source_events": invalid_source_events,
+                "rejection_reason": rejection_reason,
                 "build_sha": str(first.get("build_sha", "unknown")),
                 "game_version": str(first.get("game_version", "unknown")),
                 "difficulty": str(first.get("difficulty", "unknown")),
@@ -506,14 +546,17 @@ def write_csvs(sessions: List[Dict[str, Any]], out_dir: pathlib.Path) -> None:
     with sess_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow([
-            "session_id", "source", "file", "build_sha", "game_version",
+            "session_id", "source", "source_valid", "source_conflict", "sources_seen",
+            "invalid_source_events", "rejection_reason", "file", "build_sha", "game_version",
             "difficulty", "class", "preset", "encounter_id", "platform",
             "resolution", "start_utc", "end_utc", "elapsed_ms",
             "event_count", "corrupted_lines", "interrupted",
         ])
         for s in sessions:
             w.writerow([
-                s["session_id"], s["source"], s["file"], s["build_sha"], s["game_version"],
+                s["session_id"], s["source"], s["source_valid"], s["source_conflict"],
+                ";".join(s["sources_seen"]), s["invalid_source_events"], s["rejection_reason"],
+                s["file"], s["build_sha"], s["game_version"],
                 s["difficulty"], s["class"], s["preset"], s["encounter_id"], s["platform"],
                 s["resolution"], s["start_utc"], s["end_utc"], s["elapsed_ms"],
                 len(s["events"]), s["corrupted_lines"], s["interrupted"],
@@ -531,7 +574,7 @@ def write_csvs(sessions: List[Dict[str, Any]], out_dir: pathlib.Path) -> None:
             for ev in s["events"]:
                 w.writerow([
                     ev.get("session_id", s["session_id"]),
-                    ev.get("source", s["source"]),
+                    normalize_source(ev.get("source")),
                     ev.get("event_seq", 0),
                     ev.get("event_type", ""),
                     ev.get("timestamp_utc", ""),
@@ -556,11 +599,13 @@ def write_markdown(summary: Dict[str, Any], out_path: pathlib.Path) -> None:
     lines = [
         "# LIALO — Playtest Analysis Report (Offline)",
         "",
-        f"- **Real Human Sessions Analyzed:** `{ov['sessions']}` (synthetic/simulation sessions excluded from all human stats)",
-        f"- **Synthetic / Test Sessions Detected (Excluded):** `{summary['synthetic_sessions_count']}`",
+        f"- **Real Human Sessions Analyzed:** `{ov['sessions']}` (only sessions where EVERY event is explicitly `source == \"human\"`)",
+        f"- **Valid Synthetic / Test Sessions Excluded:** `{summary['synthetic_sessions_count']}`",
+        f"- **Unknown-Source Sessions Isolated (Rejected):** `{summary['unknown_sessions_count']}`",
+        f"- **Conflicting-Source Sessions Isolated (Rejected):** `{summary['conflicting_sessions_count']}`",
         f"- **Corrupted JSONL Lines Skipped Safely:** `{summary['total_corrupted_lines']}`",
         "",
-        "> **Strict Separation:** Every table below reflects **`source == \"human\"`** sessions only. If `0` human sessions exist yet, all metrics stay at zero — no synthetic data is blended in.",
+        "> **Strict Separation:** Every table below reflects unanimous **`source == \"human\"`** sessions only. Missing, invalid, conflicting, or synthetic sources are never blended into human metrics or feedback. If `0` human sessions exist yet, all metrics stay at zero.",
         "",
         "## Overview",
         f"- Completed Encounters: `{ov['completed_encounters']}` (Wins: `{ov['wins']}`, Losses: `{ov['losses']}`, Abandoned: `{ov['abandoned']}`, Interrupted: `{ov['interrupted']}`)",
@@ -584,6 +629,15 @@ def write_markdown(summary: Dict[str, Any], out_path: pathlib.Path) -> None:
         lines.extend(["", "### Written Feedback (Grouped by Encounter & Class)"])
         for wf in fb["written_feedback"]:
             lines.append(f"- **{wf['encounter_id']} / {wf['class']}** (`{wf['outcome']}`): {wf['comments']}")
+    if summary["rejected_sessions"]:
+        lines.extend(["", "## Isolated / Rejected Sessions (Unknown or Conflicting Source)"])
+        lines.append("| File | Session ID | Classification | Sources Seen | Invalid Events | Reason |")
+        lines.append("| :--- | :--- | :---: | :--- | :---: | :--- |")
+        for rs in summary["rejected_sessions"]:
+            lines.append(
+                f"| `{rs['file']}` | `{rs['session_id']}` | `{rs['source']}` | "
+                f"`{', '.join(rs['sources_seen'])}` | `{rs['invalid_source_events']}` | {rs['rejection_reason']} |"
+            )
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -620,6 +674,20 @@ def write_html_dashboard(summary: Dict[str, Any], out_path: pathlib.Path) -> Non
         for wf in fb["written_feedback"]
     ) or "<p><em>No written human feedback yet.</em></p>"
 
+    rejected_section = ""
+    if summary["rejected_sessions"]:
+        rej_rows = "".join(
+            f"<tr><td><code>{esc(rs['file'])}</code></td><td><code>{esc(rs['session_id'])}</code></td>"
+            f"<td><code>{esc(rs['source'])}</code></td><td>{esc(', '.join(rs['sources_seen']))}</td>"
+            f"<td>{esc(rs['invalid_source_events'])}</td><td>{esc(rs['rejection_reason'])}</td></tr>"
+            for rs in summary["rejected_sessions"]
+        )
+        rejected_section = (
+            "<h2>Isolated / Rejected Sessions (Unknown or Conflicting Source)</h2>"
+            "<table><thead><tr><th>File</th><th>Session ID</th><th>Class</th><th>Sources Seen</th>"
+            f"<th>Invalid Events</th><th>Reason</th></tr></thead><tbody>{rej_rows}</tbody></table>"
+        )
+
     doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>LIALO Offline Playtest Dashboard</title>
 <style>
@@ -635,7 +703,7 @@ th{{color:#c9a44c}}
 code{{background:#1e242d;padding:2px 5px;border-radius:4px}}
 </style></head><body>
 <h1>LIALO — Offline Playtest Dashboard</h1>
-<div class="banner"><strong>Data Separation Guarantee:</strong> Showing <b>{ov['sessions']}</b> real human sessions (<code>source="human"</code>) only. <b>{summary['synthetic_sessions_count']}</b> synthetic/test sessions excluded. <b>{summary['total_corrupted_lines']}</b> corrupted lines skipped safely.</div>
+<div class="banner"><strong>Data Separation Guarantee:</strong> Showing <b>{ov['sessions']}</b> unanimous human sessions (<code>source="human"</code>) only. <b>{summary['synthetic_sessions_count']}</b> valid synthetic/test sessions excluded. <b>{summary['unknown_sessions_count']}</b> unknown-source and <b>{summary['conflicting_sessions_count']}</b> conflicting-source sessions isolated/rejected. <b>{summary['total_corrupted_lines']}</b> corrupted lines skipped safely.</div>
 <h2>Overview</h2>
 <div class="grid">
   <div class="card"><div>Human Sessions</div><div class="big">{ov['sessions']}</div></div>
@@ -664,6 +732,7 @@ code{{background:#1e242d;padding:2px 5px;border-radius:4px}}
 <table><thead><tr><th>Rating (1–10)</th><th>Average</th><th>Responses</th></tr></thead><tbody>{rating_rows}</tbody></table>
 <h3>Written Feedback</h3>
 {fb_cards}
+{rejected_section}
 </body></html>"""
     out_path.write_text(doc, encoding="utf-8")
 
@@ -672,7 +741,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Analyze local LIALO JSONL playtest sessions offline.")
     parser.add_argument("--input", required=True, help="Directory containing session_*.jsonl files")
     parser.add_argument("--out", required=True, help="Output directory for JSON/CSV/MD/HTML reports")
-    parser.add_argument("--include-synthetic-summary", action="store_true", help="Include separate synthetic/test section in summary JSON")
+    parser.add_argument("--include-synthetic-summary", action="store_true", help="Include separate valid synthetic/test section in summary JSON")
     args = parser.parse_args()
 
     in_dir = pathlib.Path(args.input)
@@ -680,14 +749,40 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     all_sessions, total_corrupt = load_sessions(in_dir)
-    human_sessions = [s for s in all_sessions if s["source"] == "human"]
-    synthetic_sessions = [s for s in all_sessions if s["source"] != "human"]
+    human_sessions = [
+        s for s in all_sessions
+        if s["source"] == "human" and s["source_valid"] and not s["source_conflict"]
+    ]
+    synthetic_sessions = [
+        s for s in all_sessions
+        if s["source"] in {"simulation", "test"} and s["source_valid"] and not s["source_conflict"]
+    ]
+    unknown_sessions = [s for s in all_sessions if s["source"] == "unknown"]
+    conflicting_sessions = [
+        s for s in all_sessions
+        if s["source"] == "conflict" or s["source_conflict"]
+    ]
+    rejected_sessions = unknown_sessions + conflicting_sessions
 
     summary: Dict[str, Any] = {
         "input_dir": str(in_dir),
         "total_sessions_found": len(all_sessions),
         "human_sessions_count": len(human_sessions),
         "synthetic_sessions_count": len(synthetic_sessions),
+        "unknown_sessions_count": len(unknown_sessions),
+        "conflicting_sessions_count": len(conflicting_sessions),
+        "rejected_sessions_count": len(rejected_sessions),
+        "rejected_sessions": [
+            {
+                "file": s["file"],
+                "session_id": s["session_id"],
+                "source": s["source"],
+                "sources_seen": s["sources_seen"],
+                "invalid_source_events": s["invalid_source_events"],
+                "rejection_reason": s["rejection_reason"],
+            }
+            for s in rejected_sessions
+        ],
         "total_corrupted_lines": total_corrupt,
         "human": compute_metrics(human_sessions),
     }
@@ -701,7 +796,10 @@ def main() -> int:
 
     print(
         f"[analyze_playtest_sessions] OK | human={len(human_sessions)} "
-        f"| synthetic_excluded={len(synthetic_sessions)} | corrupted_lines={total_corrupt} "
+        f"| synthetic_excluded={len(synthetic_sessions)} "
+        f"| unknown_isolated={len(unknown_sessions)} "
+        f"| conflict_isolated={len(conflicting_sessions)} "
+        f"| corrupted_lines={total_corrupt} "
         f"| out={out_dir}"
     )
     return 0

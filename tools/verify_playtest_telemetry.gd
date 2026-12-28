@@ -134,7 +134,95 @@ func _run() -> void:
 		"Zero hidden AI hand or draw-pile contents persisted")
 
 	var loaded2 := PlaytestTelemetry.load_session_jsonl(p2_path)
-	_check(str(loaded2["source"]) == "simulation", "Simulation source preserved and separated from human")
+	_check(str(loaded2["source"]) == "simulation" and bool(loaded2["source_valid"]) and not bool(loaded2["source_conflict"]),
+		"Simulation source preserved, valid, and separated from human")
+	_check(str(loaded1["source"]) == "human" and bool(loaded1["source_valid"]) and not bool(loaded1["source_conflict"]),
+		"Human source validated across all 20 events")
+
+	# 2b. Strict source classification & cross-event conflict regression checks
+	var pt_def := PlaytestTelemetry.new()
+	pt_def.start_session({"encounter_id": "ANT_03_PTOLEMOS"}, {"playtest_mode": true}, "unknown", true)
+	var pdef_path := pt_def.get_session_file_path()
+	pt_def.end_session("cleanup")
+	var loaded_def := PlaytestTelemetry.load_session_jsonl(pdef_path)
+	_check(str(loaded_def["source"]) == "unknown" and not bool(loaded_def["source_valid"]),
+		"Explicit 'unknown' source stays 'unknown' (never coerced to human)")
+
+	var pt_omitted := PlaytestTelemetry.new()
+	pt_omitted.start_session({"encounter_id": "ANT_03_PTOLEMOS"}, {"playtest_mode": true})
+	var pom_path := pt_omitted.get_session_file_path()
+	pt_omitted.end_session("cleanup")
+	var loaded_om := PlaytestTelemetry.load_session_jsonl(pom_path)
+	_check(str(loaded_om["source"]) == "unknown" and not bool(loaded_om["source_valid"]),
+		"Omitted default source classifies as 'unknown' (never human)")
+
+	var pt_inv := PlaytestTelemetry.new()
+	pt_inv.start_session({"encounter_id": "ANT_03_PTOLEMOS"}, {"playtest_mode": true}, "invalid_bot", true)
+	var pinv_path := pt_inv.get_session_file_path()
+	pt_inv.end_session("cleanup")
+	var loaded_inv := PlaytestTelemetry.load_session_jsonl(pinv_path)
+	_check(str(loaded_inv["source"]) == "unknown" and not bool(loaded_inv["source_valid"]),
+		"Invalid source string classifies as 'unknown' (never human)")
+
+	var pt_empty := PlaytestTelemetry.new()
+	pt_empty.start_session({"encounter_id": "ANT_03_PTOLEMOS"}, {"playtest_mode": true}, "", true)
+	var pemp_path := pt_empty.get_session_file_path()
+	pt_empty.end_session("cleanup")
+	var loaded_emp := PlaytestTelemetry.load_session_jsonl(pemp_path)
+	_check(str(loaded_emp["source"]) == "unknown" and not bool(loaded_emp["source_valid"]),
+		"Empty source string classifies as 'unknown' (never human)")
+
+	var pt_test_src := PlaytestTelemetry.new()
+	pt_test_src.start_session({"encounter_id": "ANT_03_PTOLEMOS"}, {"playtest_mode": true}, "test", true)
+	var ptst_path := pt_test_src.get_session_file_path()
+	pt_test_src.end_session("cleanup")
+	var loaded_tst := PlaytestTelemetry.load_session_jsonl(ptst_path)
+	_check(str(loaded_tst["source"]) == "test" and bool(loaded_tst["source_valid"]) and not bool(loaded_tst["source_conflict"]),
+		"Valid 'test' source accepted cleanly")
+
+	var miss_src_path := tmp_dir.path_join("missing_source_test.jsonl")
+	var mf := FileAccess.open(miss_src_path, FileAccess.WRITE)
+	mf.store_line("{\"schema_version\":1,\"session_id\":\"ms1\",\"event_seq\":1,\"event_type\":\"session_started\",\"payload\":{}}")
+	mf.store_line("{\"schema_version\":1,\"session_id\":\"ms1\",\"event_seq\":2,\"event_type\":\"encounter_won\",\"payload\":{}}")
+	mf.close()
+	var loaded_ms := PlaytestTelemetry.load_session_jsonl(miss_src_path)
+	_check(str(loaded_ms["source"]) == "unknown" and not bool(loaded_ms["source_valid"]) and int(loaded_ms["invalid_source_events"]) == 2,
+		"JSONL missing 'source' classified as 'unknown' with invalid_source_events=2")
+
+	var bad_src_path := tmp_dir.path_join("invalid_source_test.jsonl")
+	var bf := FileAccess.open(bad_src_path, FileAccess.WRITE)
+	bf.store_line("{\"schema_version\":1,\"session_id\":\"bs1\",\"source\":\"bot\",\"event_seq\":1,\"event_type\":\"session_started\",\"payload\":{}}")
+	bf.store_line("{\"schema_version\":1,\"session_id\":\"bs1\",\"source\":\"bot\",\"event_seq\":2,\"event_type\":\"encounter_won\",\"payload\":{}}")
+	bf.close()
+	var loaded_bs := PlaytestTelemetry.load_session_jsonl(bad_src_path)
+	_check(str(loaded_bs["source"]) == "unknown" and not bool(loaded_bs["source_valid"]) and int(loaded_bs["invalid_source_events"]) == 2,
+		"JSONL invalid 'source' ('bot') classified as 'unknown'")
+
+	var mix_src_path := tmp_dir.path_join("mixed_source_test.jsonl")
+	var xf := FileAccess.open(mix_src_path, FileAccess.WRITE)
+	xf.store_line("{\"schema_version\":1,\"session_id\":\"mx1\",\"source\":\"human\",\"event_seq\":1,\"event_type\":\"session_started\",\"payload\":{}}")
+	xf.store_line("{\"schema_version\":1,\"session_id\":\"mx1\",\"source\":\"simulation\",\"event_seq\":2,\"event_type\":\"encounter_won\",\"payload\":{}}")
+	xf.close()
+	var loaded_mx := PlaytestTelemetry.load_session_jsonl(mix_src_path)
+	_check(str(loaded_mx["source"]) == "conflict" and bool(loaded_mx["source_conflict"]) and not bool(loaded_mx["source_valid"]),
+		"Mixed sources ('human' + 'simulation') flagged as 'conflict'")
+
+	var mix_miss_path := tmp_dir.path_join("mixed_missing_source_test.jsonl")
+	var xmf := FileAccess.open(mix_miss_path, FileAccess.WRITE)
+	xmf.store_line("{\"schema_version\":1,\"session_id\":\"mx2\",\"source\":\"human\",\"event_seq\":1,\"event_type\":\"session_started\",\"payload\":{}}")
+	xmf.store_line("{\"schema_version\":1,\"session_id\":\"mx2\",\"event_seq\":2,\"event_type\":\"encounter_won\",\"payload\":{}}")
+	xmf.close()
+	var loaded_xm := PlaytestTelemetry.load_session_jsonl(mix_miss_path)
+	_check(str(loaded_xm["source"]) == "conflict" and bool(loaded_xm["source_conflict"]) and int(loaded_xm["invalid_source_events"]) == 1,
+		"Mixed source ('human' + missing) flagged as 'conflict'")
+
+	# 2c. Best-effort free-text path/email/IPv4 redaction check
+	var san := PlaytestTelemetry.sanitize_dict({
+		"note": "Contact alice@example.com from 192.168.1.42 at C:\\Users\\Alice\\save.dat or /home/bob/log.txt — great combo!",
+	})
+	var san_note := str(san["note"])
+	_check(not ("alice@example.com" in san_note) and not ("192.168.1.42" in san_note) and not ("Alice" in san_note) and not ("bob" in san_note) and ("<redacted_email>" in san_note) and ("<redacted_ip>" in san_note) and ("<redacted_user_path>" in san_note) and ("great combo!" in san_note),
+		"Best-effort redaction scrubs email/IPv4/paths while keeping gameplay text")
 
 	# 3. Turn index verification
 	var turn_ev_ok := false

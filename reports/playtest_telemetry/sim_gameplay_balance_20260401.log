@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== SIMULATION COMPLETE (phase_b_option_a_symmetrical | seed=20260401) ===
+Output: D:\downpour-godot-wt-playtest-telemetry\reports\playtest_telemetry\sim_gameplay_balance_20260401.json | Matches: 270/270 | Softlocks: 0 | Invalid: 0 | TurnCaps: 0
+  [traveler] win=86.7% | avg_turns=7.6 | forced=58.2% | dead2+=2.2% | p_combo=17.6% | ai_combo=21.3% | ai_q_maj=93.2% | p_legal=1.39
+  [classic] win=84.4% | avg_turns=9.7 | forced=58.7% | dead2+=0.0% | p_combo=17.8% | ai_combo=21.2% | ai_q_maj=96.0% | p_legal=1.37
+  [master] win=81.1% | avg_turns=12.3 | forced=66.4% | dead2+=8.9% | p_combo=17.5% | ai_combo=32.0% | ai_q_maj=97.1% | p_legal=1.20

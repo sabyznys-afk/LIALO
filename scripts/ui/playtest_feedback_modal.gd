@@ -1,7 +1,8 @@
 class_name PlaytestFeedbackModal
 extends Control
 ## Optional post-encounter feedback modal (Playtest Mode only).
-## Never interrupts combat, collects zero personal details, and supports Skip/Submit.
+## Never interrupts combat, stores data locally only, and supports Skip/Submit.
+## Displays an explicit reminder not to enter personal information in free text.
 
 signal feedback_submitted(data: Dictionary)
 signal feedback_skipped()
@@ -64,7 +65,7 @@ func _ensure_built() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 620)
+	panel.custom_minimum_size = Vector2(780, 650)
 	LialoTheme.apply_panel(panel, LialoTheme.BG_SLATE, LialoTheme.BORDER_SILVER, 2, 12, 20, 18)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
@@ -88,9 +89,22 @@ func _ensure_built() -> void:
 	_context_lbl.add_theme_color_override("font_color", LialoTheme.TEXT_SLATE_MUTED)
 	root_vb.add_child(_context_lbl)
 
+	var privacy_lbl := Label.new()
+	privacy_lbl.text = LialoI18n.tr_text(
+		"Privacy reminder: Stored locally on this PC only (never uploaded). Do NOT enter your name, email, or personal details — free-text fields cannot be guaranteed completely PII-free.",
+		"Upozornění k soukromí: Ukládá se jen lokálně na tomto PC (nic se neodesílá). Nezadávej jméno, e-mail ani osobní údaje — u volného textu nelze zaručit úplné odstranění osobních údajů.",
+		_lang
+	)
+	privacy_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	privacy_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	privacy_lbl.add_theme_font_override("font", bf)
+	privacy_lbl.add_theme_font_size_override("font_size", 12)
+	privacy_lbl.add_theme_color_override("font_color", LialoTheme.SUIT_BELL)
+	root_vb.add_child(privacy_lbl)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(710, 445)
+	scroll.custom_minimum_size = Vector2(730, 425)
 	root_vb.add_child(scroll)
 
 	var body := VBoxContainer.new()

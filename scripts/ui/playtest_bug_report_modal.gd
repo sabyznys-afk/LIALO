@@ -43,7 +43,7 @@ func _ensure_built() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(580, 360)
+	panel.custom_minimum_size = Vector2(600, 415)
 	LialoTheme.apply_panel(panel, LialoTheme.BG_SLATE, LialoTheme.SUIT_HEART, 2, 10, 18, 16)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
@@ -79,6 +79,18 @@ func _ensure_built() -> void:
 	prompt.add_theme_font_size_override("font_size", 13)
 	prompt.add_theme_color_override("font_color", LialoTheme.TEXT_IVORY)
 	vb.add_child(prompt)
+
+	var privacy_lbl := Label.new()
+	privacy_lbl.text = LialoI18n.tr_text(
+		"Privacy reminder: Stored locally on this PC only (never uploaded). Do NOT enter your name, email, or personal details — free-text fields cannot be guaranteed completely PII-free.",
+		"Upozornění k soukromí: Ukládá se jen lokálně na tomto PC (nic se neodesílá). Nezadávej jméno, e-mail ani osobní údaje — u volného textu nelze zaručit úplné odstranění osobních údajů.",
+		_lang
+	)
+	privacy_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	privacy_lbl.add_theme_font_override("font", bf)
+	privacy_lbl.add_theme_font_size_override("font_size", 12)
+	privacy_lbl.add_theme_color_override("font_color", LialoTheme.SUIT_BELL)
+	vb.add_child(privacy_lbl)
 
 	_text_edit = TextEdit.new()
 	_text_edit.custom_minimum_size = Vector2(0, 120)

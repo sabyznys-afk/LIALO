@@ -1,0 +1,1267 @@
+WorkerThreadPool: 12 threads, 3 max low-priority.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+Loading resource: res://default_bus_layout.tres remapped: res://default_bus_layout.tres
+Completed load for: 'res://default_bus_layout.tres' remapped 'res://default_bus_layout.tres' at thread -1
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+Loading resource: res://tools/verify_pre_playtest_gameplay.gd remapped: res://tools/verify_pre_playtest_gameplay.gd
+Loading resource: res://shaders/battle_mist_bg.gdshader remapped: res://shaders/battle_mist_bg.gdshader
+Completed load for: 'res://shaders/battle_mist_bg.gdshader' remapped 'res://shaders/battle_mist_bg.gdshader' at thread -1
+Loading resource: res://shaders/outline.gdshader remapped: res://shaders/outline.gdshader
+Completed load for: 'res://shaders/outline.gdshader' remapped 'res://shaders/outline.gdshader' at thread -1
+Loading resource: res://shaders/card_fx.gdshader remapped: res://shaders/card_fx.gdshader
+Completed load for: 'res://shaders/card_fx.gdshader' remapped 'res://shaders/card_fx.gdshader' at thread -1
+Loading resource: res://shaders/card_class_halo.gdshader remapped: res://shaders/card_class_halo.gdshader
+Completed load for: 'res://shaders/card_class_halo.gdshader' remapped 'res://shaders/card_class_halo.gdshader' at thread -1
+Loading resource: res://shaders/screen_juice.gdshader remapped: res://shaders/screen_juice.gdshader
+Completed load for: 'res://shaders/screen_juice.gdshader' remapped 'res://shaders/screen_juice.gdshader' at thread -1
+Loading resource: res://shaders/table_cloth.gdshader remapped: res://shaders/table_cloth.gdshader
+Completed load for: 'res://shaders/table_cloth.gdshader' remapped 'res://shaders/table_cloth.gdshader' at thread -1
+Loading resource: res://shaders/combo_flame.gdshader remapped: res://shaders/combo_flame.gdshader
+Completed load for: 'res://shaders/combo_flame.gdshader' remapped 'res://shaders/combo_flame.gdshader' at thread -1
+Loading resource: res://shaders/boss_silhouette.gdshader remapped: res://shaders/boss_silhouette.gdshader
+Completed load for: 'res://shaders/boss_silhouette.gdshader' remapped 'res://shaders/boss_silhouette.gdshader' at thread -1
+Loading resource: res://shaders/woodcut_post.gdshader remapped: res://shaders/woodcut_post.gdshader
+Completed load for: 'res://shaders/woodcut_post.gdshader' remapped 'res://shaders/woodcut_post.gdshader' at thread -1
+Loading resource: res://shaders/chalice_fire.gdshader remapped: res://shaders/chalice_fire.gdshader
+Completed load for: 'res://shaders/chalice_fire.gdshader' remapped 'res://shaders/chalice_fire.gdshader' at thread -1
+Loading resource: res://shaders/chalice_vessel.gdshader remapped: res://shaders/chalice_vessel.gdshader
+Completed load for: 'res://shaders/chalice_vessel.gdshader' remapped 'res://shaders/chalice_vessel.gdshader' at thread -1
+Loading resource: res://shaders/score_board_bg_themes.gdshader remapped: res://shaders/score_board_bg_themes.gdshader
+Completed load for: 'res://shaders/score_board_bg_themes.gdshader' remapped 'res://shaders/score_board_bg_themes.gdshader' at thread -1
+Loading resource: res://shaders/character_renaissance_3d.gdshader remapped: res://shaders/character_renaissance_3d.gdshader
+Completed load for: 'res://shaders/character_renaissance_3d.gdshader' remapped 'res://shaders/character_renaissance_3d.gdshader' at thread -1
+Loading resource: res://shaders/character_3d_woodcut_gouache.gdshader remapped: res://shaders/character_3d_woodcut_gouache.gdshader
+Completed load for: 'res://shaders/character_3d_woodcut_gouache.gdshader' remapped 'res://shaders/character_3d_woodcut_gouache.gdshader' at thread -1
+Loading resource: res://shaders/fx_ring.gdshader remapped: res://shaders/fx_ring.gdshader
+Completed load for: 'res://shaders/fx_ring.gdshader' remapped 'res://shaders/fx_ring.gdshader' at thread -1
+Loading resource: res://shaders/fx_arcane_pillar.gdshader remapped: res://shaders/fx_arcane_pillar.gdshader
+Completed load for: 'res://shaders/fx_arcane_pillar.gdshader' remapped 'res://shaders/fx_arcane_pillar.gdshader' at thread -1
+Loading resource: res://shaders/handdrawn_outline_3d.gdshader remapped: res://shaders/handdrawn_outline_3d.gdshader
+Completed load for: 'res://shaders/handdrawn_outline_3d.gdshader' remapped 'res://shaders/handdrawn_outline_3d.gdshader' at thread -1
+Loading resource: res://shaders/sword_cel_sprite.gdshader remapped: res://shaders/sword_cel_sprite.gdshader
+Completed load for: 'res://shaders/sword_cel_sprite.gdshader' remapped 'res://shaders/sword_cel_sprite.gdshader' at thread -1
+Loading resource: res://shaders/sword_blade_cutout.gdshader remapped: res://shaders/sword_blade_cutout.gdshader
+Completed load for: 'res://shaders/sword_blade_cutout.gdshader' remapped 'res://shaders/sword_blade_cutout.gdshader' at thread -1
+Loading resource: res://shaders/power_25d_living.gdshader remapped: res://shaders/power_25d_living.gdshader
+Completed load for: 'res://shaders/power_25d_living.gdshader' remapped 'res://shaders/power_25d_living.gdshader' at thread -1
+Loading resource: res://shaders/handdrawn_relic_3d.gdshader remapped: res://shaders/handdrawn_relic_3d.gdshader
+Completed load for: 'res://shaders/handdrawn_relic_3d.gdshader' remapped 'res://shaders/handdrawn_relic_3d.gdshader' at thread -1
+Loading resource: res://shaders/handdrawn_glass_3d.gdshader remapped: res://shaders/handdrawn_glass_3d.gdshader
+Completed load for: 'res://shaders/handdrawn_glass_3d.gdshader' remapped 'res://shaders/handdrawn_glass_3d.gdshader' at thread -1
+Loading resource: res://shaders/dynamic_fluid_3d.gdshader remapped: res://shaders/dynamic_fluid_3d.gdshader
+Completed load for: 'res://shaders/dynamic_fluid_3d.gdshader' remapped 'res://shaders/dynamic_fluid_3d.gdshader' at thread -1
+Loading resource: res://shaders/wind_plume_3d.gdshader remapped: res://shaders/wind_plume_3d.gdshader
+Completed load for: 'res://shaders/wind_plume_3d.gdshader' remapped 'res://shaders/wind_plume_3d.gdshader' at thread -1
+Loading resource: res://shaders/tavern_wall_shift.gdshader remapped: res://shaders/tavern_wall_shift.gdshader
+Completed load for: 'res://shaders/tavern_wall_shift.gdshader' remapped 'res://shaders/tavern_wall_shift.gdshader' at thread -1
+Loading resource: res://shaders/tavern_hearth_fire.gdshader remapped: res://shaders/tavern_hearth_fire.gdshader
+Completed load for: 'res://shaders/tavern_hearth_fire.gdshader' remapped 'res://shaders/tavern_hearth_fire.gdshader' at thread -1
+Loading resource: res://shaders/relic_ribbon_wisp.gdshader remapped: res://shaders/relic_ribbon_wisp.gdshader
+Completed load for: 'res://shaders/relic_ribbon_wisp.gdshader' remapped 'res://shaders/relic_ribbon_wisp.gdshader' at thread -1
+Loading resource: res://shaders/antique_mirror_surface.gdshader remapped: res://shaders/antique_mirror_surface.gdshader
+Completed load for: 'res://shaders/antique_mirror_surface.gdshader' remapped 'res://shaders/antique_mirror_surface.gdshader' at thread -1
+Loading resource: res://shaders/toon.gdshader remapped: res://shaders/toon.gdshader
+Completed load for: 'res://shaders/toon.gdshader' remapped 'res://shaders/toon.gdshader' at thread -1
+Loading resource: res://shaders/relic_ink_particle.gdshader remapped: res://shaders/relic_ink_particle.gdshader
+Completed load for: 'res://shaders/relic_ink_particle.gdshader' remapped 'res://shaders/relic_ink_particle.gdshader' at thread -1
+Loading resource: res://shaders/heart_2d_living.gdshader remapped: res://shaders/heart_2d_living.gdshader
+Completed load for: 'res://shaders/heart_2d_living.gdshader' remapped 'res://shaders/heart_2d_living.gdshader' at thread -1
+Loading resource: res://shaders/knight_shield_3part.gdshader remapped: res://shaders/knight_shield_3part.gdshader
+Completed load for: 'res://shaders/knight_shield_3part.gdshader' remapped 'res://shaders/knight_shield_3part.gdshader' at thread -1
+Loading resource: res://shaders/tybw_impact.gdshader remapped: res://shaders/tybw_impact.gdshader
+Completed load for: 'res://shaders/tybw_impact.gdshader' remapped 'res://shaders/tybw_impact.gdshader' at thread -1
+Loading resource: res://shaders/power_cutscene_post.gdshader remapped: res://shaders/power_cutscene_post.gdshader
+Completed load for: 'res://shaders/power_cutscene_post.gdshader' remapped 'res://shaders/power_cutscene_post.gdshader' at thread -1
+Loading resource: res://shaders/globe_volumetric_cloud.gdshader remapped: res://shaders/globe_volumetric_cloud.gdshader
+Completed load for: 'res://shaders/globe_volumetric_cloud.gdshader' remapped 'res://shaders/globe_volumetric_cloud.gdshader' at thread -1
+Loading resource: res://shaders/campaign_terrain_3d.gdshader remapped: res://shaders/campaign_terrain_3d.gdshader
+Completed load for: 'res://shaders/campaign_terrain_3d.gdshader' remapped 'res://shaders/campaign_terrain_3d.gdshader' at thread -1
+Loading resource: res://shaders/pirate_ocean_water.gdshader remapped: res://shaders/pirate_ocean_water.gdshader
+Completed load for: 'res://shaders/pirate_ocean_water.gdshader' remapped 'res://shaders/pirate_ocean_water.gdshader' at thread -1
+Loading resource: res://shaders/egypt_stage1_nile_water.gdshader remapped: res://shaders/egypt_stage1_nile_water.gdshader
+Completed load for: 'res://shaders/egypt_stage1_nile_water.gdshader' remapped 'res://shaders/egypt_stage1_nile_water.gdshader' at thread -1
+Loading resource: res://shaders/prehistoric_waterfall.gdshader remapped: res://shaders/prehistoric_waterfall.gdshader
+Completed load for: 'res://shaders/prehistoric_waterfall.gdshader' remapped 'res://shaders/prehistoric_waterfall.gdshader' at thread -1
+Loading resource: res://shaders/prehistoric_waterfall_foam.gdshader remapped: res://shaders/prehistoric_waterfall_foam.gdshader
+Completed load for: 'res://shaders/prehistoric_waterfall_foam.gdshader' remapped 'res://shaders/prehistoric_waterfall_foam.gdshader' at thread -1
+Completed load for: 'res://tools/verify_pre_playtest_gameplay.gd' remapped 'res://tools/verify_pre_playtest_gameplay.gd' at thread -1
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/core/game_events.gd remapped: res://scripts/core/game_events.gd
+Completed load for: 'res://scripts/core/game_events.gd' remapped 'res://scripts/core/game_events.gd' at thread -1
+Loading resource: res://scripts/core/game_audio.gd remapped: res://scripts/core/game_audio.gd
+Completed load for: 'res://scripts/core/game_audio.gd' remapped 'res://scripts/core/game_audio.gd' at thread -1
+Loaded system CA certificates
+=== VERIFY PRE-PLAYTEST GAMEPLAY & REGRESSION AUDIT ===
+
+--- 1. AudioServer 5-Bus Layout & Master Limiter ---
+  [PASS] All 5 AudioServer buses exist — count=5 missing=[]
+  [PASS] Master bus has enabled AudioEffectLimiter from default_bus_layout.tres
+
+--- 2. Demo Fresh-Profile Unlock & Release Preservation ---
+  [PASS] Demo allows direct entry to 'pravek_ua'
+  [PASS] Era 'pravek_ua' has playable encounters (5)
+  [PASS] Demo unlocks encounter 0 of 'pravek_ua'
+  [PASS] Demo allows direct entry to 'antika'
+  [PASS] Era 'antika' has playable encounters (10)
+  [PASS] Demo unlocks encounter 0 of 'antika'
+  [PASS] Demo allows direct entry to 'rim'
+  [PASS] Era 'rim' has playable encounters (10)
+  [PASS] Demo unlocks encounter 0 of 'rim'
+  [PASS] Globe route network unlocks pravek_ua, antika & rim in Demo
+  [PASS] Demo unlock queries do NOT mutate save profile
+  [PASS] Normal release progression keeps rim locked on fresh profile
+
+--- 3. Globe <-> Region Transitions, Cancel Recovery & Resize ---
+Loading resource: res://assets/ui/icons/icon_lock.png remapped: res://assets/ui/icons/icon_lock.png
+Loading resource: res://.godot/imported/icon_lock.png-517a200669185f1ee40b4c28b7702ccc.ctex remapped: res://.godot/imported/icon_lock.png-517a200669185f1ee40b4c28b7702ccc.ctex
+Completed load for: 'res://assets/ui/icons/icon_lock.png' remapped 'res://assets/ui/icons/icon_lock.png' at thread -1
+Loading resource: res://assets/maps/era_medallion_antika.png remapped: res://assets/maps/era_medallion_antika.png
+Loading resource: res://.godot/imported/era_medallion_antika.png-18bfd467399fd746f0de223a8d44a536.ctex remapped: res://.godot/imported/era_medallion_antika.png-18bfd467399fd746f0de223a8d44a536.ctex
+Completed load for: 'res://assets/maps/era_medallion_antika.png' remapped 'res://assets/maps/era_medallion_antika.png' at thread -1
+Loading resource: res://assets/maps/era_medallion_rim.png remapped: res://assets/maps/era_medallion_rim.png
+Loading resource: res://.godot/imported/era_medallion_rim.png-6d328511317edbbf1814175dbac3597b.ctex remapped: res://.godot/imported/era_medallion_rim.png-6d328511317edbbf1814175dbac3597b.ctex
+Completed load for: 'res://assets/maps/era_medallion_rim.png' remapped 'res://assets/maps/era_medallion_rim.png' at thread -1
+Loading resource: res://assets/maps/era_medallion_stredovek.png remapped: res://assets/maps/era_medallion_stredovek.png
+Loading resource: res://.godot/imported/era_medallion_stredovek.png-84f09751449de77c50978cf11d1ea24f.ctex remapped: res://.godot/imported/era_medallion_stredovek.png-84f09751449de77c50978cf11d1ea24f.ctex
+Completed load for: 'res://assets/maps/era_medallion_stredovek.png' remapped 'res://assets/maps/era_medallion_stredovek.png' at thread -1
+Loading resource: res://assets/maps/era_medallion_objavy.png remapped: res://assets/maps/era_medallion_objavy.png
+Loading resource: res://.godot/imported/era_medallion_objavy.png-cb6342fc175f9f86d9ccdcbf9c9c3962.ctex remapped: res://.godot/imported/era_medallion_objavy.png-cb6342fc175f9f86d9ccdcbf9c9c3962.ctex
+Completed load for: 'res://assets/maps/era_medallion_objavy.png' remapped 'res://assets/maps/era_medallion_objavy.png' at thread -1
+Loading resource: res://assets/maps/era_medallion_prohibicia.png remapped: res://assets/maps/era_medallion_prohibicia.png
+Loading resource: res://.godot/imported/era_medallion_prohibicia.png-29c6702cf2c7a26ffc3725c414cd7920.ctex remapped: res://.godot/imported/era_medallion_prohibicia.png-29c6702cf2c7a26ffc3725c414cd7920.ctex
+Completed load for: 'res://assets/maps/era_medallion_prohibicia.png' remapped 'res://assets/maps/era_medallion_prohibicia.png' at thread -1
+Loading resource: res://shaders/globe_space_sky.gdshader remapped: res://shaders/globe_space_sky.gdshader
+Completed load for: 'res://shaders/globe_space_sky.gdshader' remapped 'res://shaders/globe_space_sky.gdshader' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_space_nebula_sky.png remapped: res://assets/maps/krea_planet/krea_space_nebula_sky.png
+Loading resource: res://.godot/imported/krea_space_nebula_sky.png-9fa410b00b9470c1130c40cb1a3f4776.ctex remapped: res://.godot/imported/krea_space_nebula_sky.png-9fa410b00b9470c1130c40cb1a3f4776.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_space_nebula_sky.png' remapped 'res://assets/maps/krea_planet/krea_space_nebula_sky.png' at thread -1
+Loading resource: res://shaders/globe_earth.gdshader remapped: res://shaders/globe_earth.gdshader
+Completed load for: 'res://shaders/globe_earth.gdshader' remapped 'res://shaders/globe_earth.gdshader' at thread -1
+Loading resource: res://assets/maps/globe_woodcut_albedo.png remapped: res://assets/maps/globe_woodcut_albedo.png
+Loading resource: res://.godot/imported/globe_woodcut_albedo.png-69033851d8744c683379df61833e164a.s3tc.ctex remapped: res://.godot/imported/globe_woodcut_albedo.png-69033851d8744c683379df61833e164a.s3tc.ctex
+Completed load for: 'res://assets/maps/globe_woodcut_albedo.png' remapped 'res://assets/maps/globe_woodcut_albedo.png' at thread -1
+Loading resource: res://assets/maps/globe_woodcut_mask.png remapped: res://assets/maps/globe_woodcut_mask.png
+Loading resource: res://.godot/imported/globe_woodcut_mask.png-4f7340b1ea2ef1b11f17fa3836f0d39f.s3tc.ctex remapped: res://.godot/imported/globe_woodcut_mask.png-4f7340b1ea2ef1b11f17fa3836f0d39f.s3tc.ctex
+Completed load for: 'res://assets/maps/globe_woodcut_mask.png' remapped 'res://assets/maps/globe_woodcut_mask.png' at thread -1
+Loading resource: res://assets/maps/globe_woodcut_normal.png remapped: res://assets/maps/globe_woodcut_normal.png
+Loading resource: res://.godot/imported/globe_woodcut_normal.png-2c1d0d28a3728de48d157791931adfeb.s3tc.ctex remapped: res://.godot/imported/globe_woodcut_normal.png-2c1d0d28a3728de48d157791931adfeb.s3tc.ctex
+Completed load for: 'res://assets/maps/globe_woodcut_normal.png' remapped 'res://assets/maps/globe_woodcut_normal.png' at thread -1
+Loading resource: res://assets/maps/globe_rivers_mask.png remapped: res://assets/maps/globe_rivers_mask.png
+Loading resource: res://.godot/imported/globe_rivers_mask.png-d99bc508e7052bbfee2258e0aaf5941c.ctex remapped: res://.godot/imported/globe_rivers_mask.png-d99bc508e7052bbfee2258e0aaf5941c.ctex
+Completed load for: 'res://assets/maps/globe_rivers_mask.png' remapped 'res://assets/maps/globe_rivers_mask.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_biome_mountains_alps.png remapped: res://assets/maps/krea_planet/krea_biome_mountains_alps.png
+Loading resource: res://.godot/imported/krea_biome_mountains_alps.png-0876bc182adbc71c84f762597433232a.ctex remapped: res://.godot/imported/krea_biome_mountains_alps.png-0876bc182adbc71c84f762597433232a.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_biome_mountains_alps.png' remapped 'res://assets/maps/krea_planet/krea_biome_mountains_alps.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_biome_desert_sahara.png remapped: res://assets/maps/krea_planet/krea_biome_desert_sahara.png
+Loading resource: res://.godot/imported/krea_biome_desert_sahara.png-1980ce207f8630526d826dce3e318d96.ctex remapped: res://.godot/imported/krea_biome_desert_sahara.png-1980ce207f8630526d826dce3e318d96.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_biome_desert_sahara.png' remapped 'res://assets/maps/krea_planet/krea_biome_desert_sahara.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_biome_forest_europe.png remapped: res://assets/maps/krea_planet/krea_biome_forest_europe.png
+Loading resource: res://.godot/imported/krea_biome_forest_europe.png-09dc5dfdfbc0e22bf851ab55a364718f.ctex remapped: res://.godot/imported/krea_biome_forest_europe.png-09dc5dfdfbc0e22bf851ab55a364718f.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_biome_forest_europe.png' remapped 'res://assets/maps/krea_planet/krea_biome_forest_europe.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png remapped: res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png
+Loading resource: res://.godot/imported/krea_biome_ocean_bathymetry.png-db5fdb057ca61176e96f21dc78b95e1d.ctex remapped: res://.godot/imported/krea_biome_ocean_bathymetry.png-db5fdb057ca61176e96f21dc78b95e1d.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png' remapped 'res://assets/maps/krea_planet/krea_biome_ocean_bathymetry.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_biome_polar_tundra.png remapped: res://assets/maps/krea_planet/krea_biome_polar_tundra.png
+Loading resource: res://.godot/imported/krea_biome_polar_tundra.png-898c9087dfe5e7814633f33d865669aa.ctex remapped: res://.godot/imported/krea_biome_polar_tundra.png-898c9087dfe5e7814633f33d865669aa.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_biome_polar_tundra.png' remapped 'res://assets/maps/krea_planet/krea_biome_polar_tundra.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_clouds_volumetric.png remapped: res://assets/maps/krea_planet/krea_clouds_volumetric.png
+Loading resource: res://.godot/imported/krea_clouds_volumetric.png-98c4a860cad65b926992e1ea06f9760f.ctex remapped: res://.godot/imported/krea_clouds_volumetric.png-98c4a860cad65b926992e1ea06f9760f.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_clouds_volumetric.png' remapped 'res://assets/maps/krea_planet/krea_clouds_volumetric.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_terrain_detail_normal.png remapped: res://assets/maps/krea_planet/krea_terrain_detail_normal.png
+Loading resource: res://.godot/imported/krea_terrain_detail_normal.png-31c3d7a4def690d4799d4912afeae3bb.ctex remapped: res://.godot/imported/krea_terrain_detail_normal.png-31c3d7a4def690d4799d4912afeae3bb.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_terrain_detail_normal.png' remapped 'res://assets/maps/krea_planet/krea_terrain_detail_normal.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_terrain_height_ao.png remapped: res://assets/maps/krea_planet/krea_terrain_height_ao.png
+Loading resource: res://.godot/imported/krea_terrain_height_ao.png-751f1e21ffb46ce3efeef4d571f5df6d.ctex remapped: res://.godot/imported/krea_terrain_height_ao.png-751f1e21ffb46ce3efeef4d571f5df6d.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_terrain_height_ao.png' remapped 'res://assets/maps/krea_planet/krea_terrain_height_ao.png' at thread -1
+Loading resource: res://shaders/globe_ocean.gdshader remapped: res://shaders/globe_ocean.gdshader
+Completed load for: 'res://shaders/globe_ocean.gdshader' remapped 'res://shaders/globe_ocean.gdshader' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_biome_ocean_normal.png remapped: res://assets/maps/krea_planet/krea_biome_ocean_normal.png
+Loading resource: res://.godot/imported/krea_biome_ocean_normal.png-ea8719fafd7d42b99d08acdf476b10f6.ctex remapped: res://.godot/imported/krea_biome_ocean_normal.png-ea8719fafd7d42b99d08acdf476b10f6.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_biome_ocean_normal.png' remapped 'res://assets/maps/krea_planet/krea_biome_ocean_normal.png' at thread -1
+Loading resource: res://assets/maps/planet_lod/country_id_lut.png remapped: res://assets/maps/planet_lod/country_id_lut.png
+Loading resource: res://.godot/imported/country_id_lut.png-0f5510506cc088579e8e2fd47bbeb5f0.ctex remapped: res://.godot/imported/country_id_lut.png-0f5510506cc088579e8e2fd47bbeb5f0.ctex
+Completed load for: 'res://assets/maps/planet_lod/country_id_lut.png' remapped 'res://assets/maps/planet_lod/country_id_lut.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_prop_foliage_canopy.png remapped: res://assets/maps/krea_planet/krea_prop_foliage_canopy.png
+Loading resource: res://.godot/imported/krea_prop_foliage_canopy.png-958d50dc23cdcdc54e8230c48f5fefa4.ctex remapped: res://.godot/imported/krea_prop_foliage_canopy.png-958d50dc23cdcdc54e8230c48f5fefa4.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_prop_foliage_canopy.png' remapped 'res://assets/maps/krea_planet/krea_prop_foliage_canopy.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_prop_galleon_wood.png remapped: res://assets/maps/krea_planet/krea_prop_galleon_wood.png
+Loading resource: res://.godot/imported/krea_prop_galleon_wood.png-6219d7751a552d5b53d56d89ee615a92.ctex remapped: res://.godot/imported/krea_prop_galleon_wood.png-6219d7751a552d5b53d56d89ee615a92.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_prop_galleon_wood.png' remapped 'res://assets/maps/krea_planet/krea_prop_galleon_wood.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_prop_alpine_rock.png remapped: res://assets/maps/krea_planet/krea_prop_alpine_rock.png
+Loading resource: res://.godot/imported/krea_prop_alpine_rock.png-13d7e6c67fbae622367a32964ea6e0f2.ctex remapped: res://.godot/imported/krea_prop_alpine_rock.png-13d7e6c67fbae622367a32964ea6e0f2.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_prop_alpine_rock.png' remapped 'res://assets/maps/krea_planet/krea_prop_alpine_rock.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png remapped: res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png
+Loading resource: res://.godot/imported/krea_prop_terracotta_masonry.png-0a6887c4a3de12769b4688dda9de5777.ctex remapped: res://.godot/imported/krea_prop_terracotta_masonry.png-0a6887c4a3de12769b4688dda9de5777.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png' remapped 'res://assets/maps/krea_planet/krea_prop_terracotta_masonry.png' at thread -1
+Loading resource: res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png remapped: res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png
+Loading resource: res://.godot/imported/egypt_limestone_blocks_albedo.png-b41cdd8340bfb75c22b9e51c750c9186.s3tc.ctex remapped: res://.godot/imported/egypt_limestone_blocks_albedo.png-b41cdd8340bfb75c22b9e51c750c9186.s3tc.ctex
+Completed load for: 'res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png' remapped 'res://assets/textures/regional_env/egypt_limestone_blocks_albedo.png' at thread -1
+Loading resource: res://assets/textures/regional_env/egypt_limestone_blocks_normal.png remapped: res://assets/textures/regional_env/egypt_limestone_blocks_normal.png
+Loading resource: res://.godot/imported/egypt_limestone_blocks_normal.png-41fbe74a6df9cb6578ac44286cfb5b16.s3tc.ctex remapped: res://.godot/imported/egypt_limestone_blocks_normal.png-41fbe74a6df9cb6578ac44286cfb5b16.s3tc.ctex
+Completed load for: 'res://assets/textures/regional_env/egypt_limestone_blocks_normal.png' remapped 'res://assets/textures/regional_env/egypt_limestone_blocks_normal.png' at thread -1
+bcdec: Decompression of a 4096x2048 DXT5 RGBA8 image with 0 mipmaps took 22 ms.
+Loading resource: res://assets/models/globe_diorama/globe_landmark_karnak_temple.glb remapped: res://assets/models/globe_diorama/globe_landmark_karnak_temple.glb
+Loading resource: res://.godot/imported/globe_landmark_karnak_temple.glb-98dfe9b926c628dff66c659c85017659.scn remapped: res://.godot/imported/globe_landmark_karnak_temple.glb-98dfe9b926c628dff66c659c85017659.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_karnak_temple.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_karnak_temple.glb' at thread -1
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Limestone
+glTF: Creating mesh for: Limestone_Pharos
+glTF: Creating mesh for: Marble_Lantern
+glTF: Creating mesh for: Gold_Beacon
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Marble_Facade
+glTF: Creating mesh for: Terracotta_Cavea
+glTF: Creating mesh for: Sand_ArenaFloor
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Marble_VillaWalls
+glTF: Creating mesh for: Terracotta_Roofs
+glTF: Creating mesh for: Water_AtriumPool
+Loading resource: res://assets/models/globe_diorama/globe_landmark_acropolis.glb remapped: res://assets/models/globe_diorama/globe_landmark_acropolis.glb
+Loading resource: res://.godot/imported/globe_landmark_acropolis.glb-c0cefb3ea886cba95de4e0e1eb560c26.scn remapped: res://.godot/imported/globe_landmark_acropolis.glb-c0cefb3ea886cba95de4e0e1eb560c26.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_acropolis.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_acropolis.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_minaret_citadel.glb remapped: res://assets/models/globe_diorama/globe_landmark_minaret_citadel.glb
+Loading resource: res://.godot/imported/globe_landmark_minaret_citadel.glb-0ce5a35cb5357e4e1ff2c9bafcd83e89.scn remapped: res://.godot/imported/globe_landmark_minaret_citadel.glb-0ce5a35cb5357e4e1ff2c9bafcd83e89.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_minaret_citadel.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_minaret_citadel.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb remapped: res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb
+Loading resource: res://.godot/imported/globe_landmark_gothic_cathedral.glb-cf3295434b4aef7dff7294f58691e13e.scn remapped: res://.godot/imported/globe_landmark_gothic_cathedral.glb-cf3295434b4aef7dff7294f58691e13e.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_walled_town.glb remapped: res://assets/models/globe_diorama/globe_landmark_walled_town.glb
+Loading resource: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn remapped: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' at thread -1
+glTF: Total buffers: 1
+glTF: Total buffer views: 20
+glTF: Total accessors: 20
+Total materials: 5
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 4
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 5
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Stone_CastleWalls
+glTF: Creating mesh for: Terracotta_Roofs
+glTF: Creating mesh for: Slate_KeepRoof
+glTF: Creating mesh for: Gold_Banners
+Loading resource: res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb remapped: res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb
+Loading resource: res://.godot/imported/globe_landmark_gothic_cathedral.glb-cf3295434b4aef7dff7294f58691e13e.scn remapped: res://.godot/imported/globe_landmark_gothic_cathedral.glb-cf3295434b4aef7dff7294f58691e13e.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_walled_town.glb remapped: res://assets/models/globe_diorama/globe_landmark_walled_town.glb
+Loading resource: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn remapped: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_walled_town.glb remapped: res://assets/models/globe_diorama/globe_landmark_walled_town.glb
+Loading resource: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn remapped: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb remapped: res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb
+Loading resource: res://.godot/imported/globe_landmark_watchtower_fortress.glb-5f78586463f2a64d1efd0eacd71f4c94.scn remapped: res://.godot/imported/globe_landmark_watchtower_fortress.glb-5f78586463f2a64d1efd0eacd71f4c94.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb remapped: res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb
+Loading resource: res://.godot/imported/globe_landmark_watchtower_fortress.glb-5f78586463f2a64d1efd0eacd71f4c94.scn remapped: res://.godot/imported/globe_landmark_watchtower_fortress.glb-5f78586463f2a64d1efd0eacd71f4c94.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb remapped: res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb
+Loading resource: res://.godot/imported/globe_landmark_windmill_hamlet.glb-ec51d093c7fb2c5c646020c6c407bff7.scn remapped: res://.godot/imported/globe_landmark_windmill_hamlet.glb-ec51d093c7fb2c5c646020c6c407bff7.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb' at thread -1
+glTF: Total buffers: 1
+glTF: Total buffer views: 12
+glTF: Total accessors: 12
+Total materials: 3
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 3
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Stone_Bridge
+glTF: Creating mesh for: Terracotta_GateRoofs
+Loading resource: res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb remapped: res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb
+Loading resource: res://.godot/imported/globe_landmark_gothic_cathedral.glb-cf3295434b4aef7dff7294f58691e13e.scn remapped: res://.godot/imported/globe_landmark_gothic_cathedral.glb-cf3295434b4aef7dff7294f58691e13e.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_viking_stave.glb remapped: res://assets/models/globe_diorama/globe_landmark_viking_stave.glb
+Loading resource: res://.godot/imported/globe_landmark_viking_stave.glb-fae68e7b7f192029993880714fc5453f.scn remapped: res://.godot/imported/globe_landmark_viking_stave.glb-fae68e7b7f192029993880714fc5453f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_viking_stave.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_viking_stave.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_viking_stave.glb remapped: res://assets/models/globe_diorama/globe_landmark_viking_stave.glb
+Loading resource: res://.godot/imported/globe_landmark_viking_stave.glb-fae68e7b7f192029993880714fc5453f.scn remapped: res://.godot/imported/globe_landmark_viking_stave.glb-fae68e7b7f192029993880714fc5453f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_viking_stave.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_viking_stave.glb' at thread -1
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Stone_StarBastion
+glTF: Creating mesh for: Terracotta_Barracks
+glTF: Creating mesh for: Gold_Cannons
+glTF: Total buffers: 1
+glTF: Total buffer views: 20
+glTF: Total accessors: 20
+Total materials: 5
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 4
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 5
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Stone_Quay
+glTF: Creating mesh for: Wood_Piers
+glTF: Creating mesh for: Terracotta_Warehouse
+glTF: Creating mesh for: Sail_Sloop
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Stone_ArtDeco
+glTF: Creating mesh for: Slate_SteppedRoof
+glTF: Creating mesh for: Gold_DecoCrown
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Stone_ArtDeco
+glTF: Creating mesh for: Slate_SteppedRoof
+glTF: Creating mesh for: Gold_DecoCrown
+Loading resource: res://assets/models/globe_diorama/globe_mtn_alpine_spire.glb remapped: res://assets/models/globe_diorama/globe_mtn_alpine_spire.glb
+Loading resource: res://.godot/imported/globe_mtn_alpine_spire.glb-2592a5e742f2d6eb552b52655f6e2bc7.scn remapped: res://.godot/imported/globe_mtn_alpine_spire.glb-2592a5e742f2d6eb552b52655f6e2bc7.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_mtn_alpine_spire.glb' remapped 'res://assets/models/globe_diorama/globe_mtn_alpine_spire.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_mtn_ridge_massif.glb remapped: res://assets/models/globe_diorama/globe_mtn_ridge_massif.glb
+Loading resource: res://.godot/imported/globe_mtn_ridge_massif.glb-4e6ddddf4523bace629baaf9ac1af78f.scn remapped: res://.godot/imported/globe_mtn_ridge_massif.glb-4e6ddddf4523bace629baaf9ac1af78f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_mtn_ridge_massif.glb' remapped 'res://assets/models/globe_diorama/globe_mtn_ridge_massif.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_mtn_himalaya_horn.glb remapped: res://assets/models/globe_diorama/globe_mtn_himalaya_horn.glb
+Loading resource: res://.godot/imported/globe_mtn_himalaya_horn.glb-9cdd2586763362f29f6fe5e878671da7.scn remapped: res://.godot/imported/globe_mtn_himalaya_horn.glb-9cdd2586763362f29f6fe5e878671da7.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_mtn_himalaya_horn.glb' remapped 'res://assets/models/globe_diorama/globe_mtn_himalaya_horn.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_mtn_highland_crag.glb remapped: res://assets/models/globe_diorama/globe_mtn_highland_crag.glb
+Loading resource: res://.godot/imported/globe_mtn_highland_crag.glb-12854998aaf66a874f6df1ad68a34205.scn remapped: res://.godot/imported/globe_mtn_highland_crag.glb-12854998aaf66a874f6df1ad68a34205.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_mtn_highland_crag.glb' remapped 'res://assets/models/globe_diorama/globe_mtn_highland_crag.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_mtn_volcanic_peak.glb remapped: res://assets/models/globe_diorama/globe_mtn_volcanic_peak.glb
+Loading resource: res://.godot/imported/globe_mtn_volcanic_peak.glb-82b692b2601f45bff8801fbbcc57dedc.scn remapped: res://.godot/imported/globe_mtn_volcanic_peak.glb-82b692b2601f45bff8801fbbcc57dedc.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_mtn_volcanic_peak.glb' remapped 'res://assets/models/globe_diorama/globe_mtn_volcanic_peak.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_forest_broadleaf_dense_a.glb remapped: res://assets/models/globe_diorama/globe_forest_broadleaf_dense_a.glb
+Loading resource: res://.godot/imported/globe_forest_broadleaf_dense_a.glb-2aaaca0528a797fa8b30798357831197.scn remapped: res://.godot/imported/globe_forest_broadleaf_dense_a.glb-2aaaca0528a797fa8b30798357831197.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_forest_broadleaf_dense_a.glb' remapped 'res://assets/models/globe_diorama/globe_forest_broadleaf_dense_a.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_forest_broadleaf_dense_b.glb remapped: res://assets/models/globe_diorama/globe_forest_broadleaf_dense_b.glb
+Loading resource: res://.godot/imported/globe_forest_broadleaf_dense_b.glb-82b84d751d754b00eeaf270d437ab602.scn remapped: res://.godot/imported/globe_forest_broadleaf_dense_b.glb-82b84d751d754b00eeaf270d437ab602.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_forest_broadleaf_dense_b.glb' remapped 'res://assets/models/globe_diorama/globe_forest_broadleaf_dense_b.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb remapped: res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb
+Loading resource: res://.godot/imported/globe_forest_conifer_alpine_a.glb-0c5096a1a9676585301b8344022ad870.scn remapped: res://.godot/imported/globe_forest_conifer_alpine_a.glb-0c5096a1a9676585301b8344022ad870.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb' remapped 'res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_forest_conifer_taiga_b.glb remapped: res://assets/models/globe_diorama/globe_forest_conifer_taiga_b.glb
+Loading resource: res://.godot/imported/globe_forest_conifer_taiga_b.glb-c5b582c88ab0d30ea28a06e85a924644.scn remapped: res://.godot/imported/globe_forest_conifer_taiga_b.glb-c5b582c88ab0d30ea28a06e85a924644.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_forest_conifer_taiga_b.glb' remapped 'res://assets/models/globe_diorama/globe_forest_conifer_taiga_b.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_forest_mediterranean_grove.glb remapped: res://assets/models/globe_diorama/globe_forest_mediterranean_grove.glb
+Loading resource: res://.godot/imported/globe_forest_mediterranean_grove.glb-2e0ff497b83d3ec3bd55975119df47e0.scn remapped: res://.godot/imported/globe_forest_mediterranean_grove.glb-2e0ff497b83d3ec3bd55975119df47e0.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_forest_mediterranean_grove.glb' remapped 'res://assets/models/globe_diorama/globe_forest_mediterranean_grove.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_forest_palm_oasis.glb remapped: res://assets/models/globe_diorama/globe_forest_palm_oasis.glb
+Loading resource: res://.godot/imported/globe_forest_palm_oasis.glb-1ba1b8658de064d65b7f0f890530ff72.scn remapped: res://.godot/imported/globe_forest_palm_oasis.glb-1ba1b8658de064d65b7f0f890530ff72.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_forest_palm_oasis.glb' remapped 'res://assets/models/globe_diorama/globe_forest_palm_oasis.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_desert_dune_crescent.glb remapped: res://assets/models/globe_diorama/globe_desert_dune_crescent.glb
+Loading resource: res://.godot/imported/globe_desert_dune_crescent.glb-d5f5cae45b968c79d6953be387c5850f.scn remapped: res://.godot/imported/globe_desert_dune_crescent.glb-d5f5cae45b968c79d6953be387c5850f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_desert_dune_crescent.glb' remapped 'res://assets/models/globe_diorama/globe_desert_dune_crescent.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_desert_canyon_butte.glb remapped: res://assets/models/globe_diorama/globe_desert_canyon_butte.glb
+Loading resource: res://.godot/imported/globe_desert_canyon_butte.glb-3ae478eb41de38976e8dcaa33637e3c3.scn remapped: res://.godot/imported/globe_desert_canyon_butte.glb-3ae478eb41de38976e8dcaa33637e3c3.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_desert_canyon_butte.glb' remapped 'res://assets/models/globe_diorama/globe_desert_canyon_butte.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_desert_rock_arch.glb remapped: res://assets/models/globe_diorama/globe_desert_rock_arch.glb
+Loading resource: res://.godot/imported/globe_desert_rock_arch.glb-f5e5ce968909566c1abeb77137de967a.scn remapped: res://.godot/imported/globe_desert_rock_arch.glb-f5e5ce968909566c1abeb77137de967a.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_desert_rock_arch.glb' remapped 'res://assets/models/globe_diorama/globe_desert_rock_arch.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_desert_oasis_palms.glb remapped: res://assets/models/globe_diorama/globe_desert_oasis_palms.glb
+Loading resource: res://.godot/imported/globe_desert_oasis_palms.glb-40ac51c38a22535d4c3916ce1e4576fd.scn remapped: res://.godot/imported/globe_desert_oasis_palms.glb-40ac51c38a22535d4c3916ce1e4576fd.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_desert_oasis_palms.glb' remapped 'res://assets/models/globe_diorama/globe_desert_oasis_palms.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_ship_galley.glb remapped: res://assets/models/globe_diorama/globe_ship_galley.glb
+Loading resource: res://.godot/imported/globe_ship_galley.glb-70bedaccdc22e359871a2b75c5c5658f.scn remapped: res://.godot/imported/globe_ship_galley.glb-70bedaccdc22e359871a2b75c5c5658f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_ship_galley.glb' remapped 'res://assets/models/globe_diorama/globe_ship_galley.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_ship_galley.glb remapped: res://assets/models/globe_diorama/globe_ship_galley.glb
+Loading resource: res://.godot/imported/globe_ship_galley.glb-70bedaccdc22e359871a2b75c5c5658f.scn remapped: res://.godot/imported/globe_ship_galley.glb-70bedaccdc22e359871a2b75c5c5658f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_ship_galley.glb' remapped 'res://assets/models/globe_diorama/globe_ship_galley.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_ship_galley.glb remapped: res://assets/models/globe_diorama/globe_ship_galley.glb
+Loading resource: res://.godot/imported/globe_ship_galley.glb-70bedaccdc22e359871a2b75c5c5658f.scn remapped: res://.godot/imported/globe_ship_galley.glb-70bedaccdc22e359871a2b75c5c5658f.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_ship_galley.glb' remapped 'res://assets/models/globe_diorama/globe_ship_galley.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_ship_caravel.glb remapped: res://assets/models/globe_diorama/globe_ship_caravel.glb
+Loading resource: res://.godot/imported/globe_ship_caravel.glb-b1c56e3d88c8a12e18b54850b460189d.scn remapped: res://.godot/imported/globe_ship_caravel.glb-b1c56e3d88c8a12e18b54850b460189d.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_ship_caravel.glb' remapped 'res://assets/models/globe_diorama/globe_ship_caravel.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_ship_caravel.glb remapped: res://assets/models/globe_diorama/globe_ship_caravel.glb
+Loading resource: res://.godot/imported/globe_ship_caravel.glb-b1c56e3d88c8a12e18b54850b460189d.scn remapped: res://.godot/imported/globe_ship_caravel.glb-b1c56e3d88c8a12e18b54850b460189d.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_ship_caravel.glb' remapped 'res://assets/models/globe_diorama/globe_ship_caravel.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_ship_caravel.glb remapped: res://assets/models/globe_diorama/globe_ship_caravel.glb
+Loading resource: res://.godot/imported/globe_ship_caravel.glb-b1c56e3d88c8a12e18b54850b460189d.scn remapped: res://.godot/imported/globe_ship_caravel.glb-b1c56e3d88c8a12e18b54850b460189d.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_ship_caravel.glb' remapped 'res://assets/models/globe_diorama/globe_ship_caravel.glb' at thread -1
+Loading resource: res://assets/models/env_kits/cloud_01.glb remapped: res://assets/models/env_kits/cloud_01.glb
+Loading resource: res://.godot/imported/cloud_01.glb-666b87bde57dcbbb0a70e77bf4fceac8.scn remapped: res://.godot/imported/cloud_01.glb-666b87bde57dcbbb0a70e77bf4fceac8.scn
+Completed load for: 'res://assets/models/env_kits/cloud_01.glb' remapped 'res://assets/models/env_kits/cloud_01.glb' at thread -1
+Loading resource: res://assets/models/env_kits/cloud_02.glb remapped: res://assets/models/env_kits/cloud_02.glb
+Loading resource: res://.godot/imported/cloud_02.glb-31f3e31c03a79d3842292313350f0552.scn remapped: res://.godot/imported/cloud_02.glb-31f3e31c03a79d3842292313350f0552.scn
+Completed load for: 'res://assets/models/env_kits/cloud_02.glb' remapped 'res://assets/models/env_kits/cloud_02.glb' at thread -1
+Loading resource: res://assets/models/env_kits/cloud_04.glb remapped: res://assets/models/env_kits/cloud_04.glb
+Loading resource: res://.godot/imported/cloud_04.glb-0b41de578149ba5826821e2a4a5fa855.scn remapped: res://.godot/imported/cloud_04.glb-0b41de578149ba5826821e2a4a5fa855.scn
+Completed load for: 'res://assets/models/env_kits/cloud_04.glb' remapped 'res://assets/models/env_kits/cloud_04.glb' at thread -1
+Loading resource: res://assets/models/env_kits/cloud_06.glb remapped: res://assets/models/env_kits/cloud_06.glb
+Loading resource: res://.godot/imported/cloud_06.glb-4d4c6fc5f19b30e01ed56300e916cb00.scn remapped: res://.godot/imported/cloud_06.glb-4d4c6fc5f19b30e01ed56300e916cb00.scn
+Completed load for: 'res://assets/models/env_kits/cloud_06.glb' remapped 'res://assets/models/env_kits/cloud_06.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb remapped: res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb
+Loading resource: res://.godot/imported/globe_landmark_windmill_hamlet.glb-ec51d093c7fb2c5c646020c6c407bff7.scn remapped: res://.godot/imported/globe_landmark_windmill_hamlet.glb-ec51d093c7fb2c5c646020c6c407bff7.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_windmill_hamlet.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb remapped: res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb
+Loading resource: res://.godot/imported/globe_landmark_watchtower_fortress.glb-5f78586463f2a64d1efd0eacd71f4c94.scn remapped: res://.godot/imported/globe_landmark_watchtower_fortress.glb-5f78586463f2a64d1efd0eacd71f4c94.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_watchtower_fortress.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_landmark_walled_town.glb remapped: res://assets/models/globe_diorama/globe_landmark_walled_town.glb
+Loading resource: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn remapped: res://.godot/imported/globe_landmark_walled_town.glb-afaff8065ab9d749e361d83506094c16.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' remapped 'res://assets/models/globe_diorama/globe_landmark_walled_town.glb' at thread -1
+glTF: Total buffers: 1
+glTF: Total buffer views: 16
+glTF: Total accessors: 16
+Total materials: 4
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 3
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 4
+glTF: Creating mesh for: Plinth_Foundation_Stone
+glTF: Creating mesh for: Marble_VillaWalls
+glTF: Creating mesh for: Terracotta_Roofs
+glTF: Creating mesh for: Water_AtriumPool
+glTF: Total buffers: 1
+glTF: Total buffer views: 12
+glTF: Total accessors: 12
+Total materials: 3
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 1
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Parsing mesh: 2
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 3
+glTF: Creating mesh for: Plinth_Foundation_Limestone
+glTF: Creating mesh for: Limestone_Houses
+glTF: Creating mesh for: Sandstone_Courtyard
+Loading resource: res://shaders/globe_clouds.gdshader remapped: res://shaders/globe_clouds.gdshader
+Completed load for: 'res://shaders/globe_clouds.gdshader' remapped 'res://shaders/globe_clouds.gdshader' at thread -1
+Loading resource: res://shaders/globe_atmosphere.gdshader remapped: res://shaders/globe_atmosphere.gdshader
+Completed load for: 'res://shaders/globe_atmosphere.gdshader' remapped 'res://shaders/globe_atmosphere.gdshader' at thread -1
+Loading resource: res://shaders/globe_aurora.gdshader remapped: res://shaders/globe_aurora.gdshader
+Completed load for: 'res://shaders/globe_aurora.gdshader' remapped 'res://shaders/globe_aurora.gdshader' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_celestial_moon.png remapped: res://assets/maps/krea_planet/krea_celestial_moon.png
+Loading resource: res://.godot/imported/krea_celestial_moon.png-9f9930def61e0434557529069a6e2a7f.ctex remapped: res://.godot/imported/krea_celestial_moon.png-9f9930def61e0434557529069a6e2a7f.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_celestial_moon.png' remapped 'res://assets/maps/krea_planet/krea_celestial_moon.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_celestial_gas_giant.png remapped: res://assets/maps/krea_planet/krea_celestial_gas_giant.png
+Loading resource: res://.godot/imported/krea_celestial_gas_giant.png-ca2dae0d2f4f5bba965a4b5855f948ef.ctex remapped: res://.godot/imported/krea_celestial_gas_giant.png-ca2dae0d2f4f5bba965a4b5855f948ef.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_celestial_gas_giant.png' remapped 'res://assets/maps/krea_planet/krea_celestial_gas_giant.png' at thread -1
+Loading resource: res://assets/maps/krea_planet/krea_celestial_sun.png remapped: res://assets/maps/krea_planet/krea_celestial_sun.png
+Loading resource: res://.godot/imported/krea_celestial_sun.png-5c47b4bce2018866d9a4ce8452f61a43.ctex remapped: res://.godot/imported/krea_celestial_sun.png-5c47b4bce2018866d9a4ce8452f61a43.ctex
+Completed load for: 'res://assets/maps/krea_planet/krea_celestial_sun.png' remapped 'res://assets/maps/krea_planet/krea_celestial_sun.png' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_bridge_arch_span.glb remapped: res://assets/models/globe_diorama/globe_bridge_arch_span.glb
+Loading resource: res://.godot/imported/globe_bridge_arch_span.glb-44cc46050651c4d1e8006bd83c79a8ae.scn remapped: res://.godot/imported/globe_bridge_arch_span.glb-44cc46050651c4d1e8006bd83c79a8ae.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_bridge_arch_span.glb' remapped 'res://assets/models/globe_diorama/globe_bridge_arch_span.glb' at thread -1
+Loading resource: res://assets/models/globe_diorama/globe_bridge_pier_tower.glb remapped: res://assets/models/globe_diorama/globe_bridge_pier_tower.glb
+Loading resource: res://.godot/imported/globe_bridge_pier_tower.glb-cef74fc40ce0ff50ddb102a02a60d76b.scn remapped: res://.godot/imported/globe_bridge_pier_tower.glb-cef74fc40ce0ff50ddb102a02a60d76b.scn
+Completed load for: 'res://assets/models/globe_diorama/globe_bridge_pier_tower.glb' remapped 'res://assets/models/globe_diorama/globe_bridge_pier_tower.glb' at thread -1
+Loading resource: res://assets/fonts/LialoDisplay.ttf remapped: res://assets/fonts/LialoDisplay.ttf
+Loading resource: res://.godot/imported/LialoDisplay.ttf-401de53a3b8b6c26a8d8501589eecf4d.fontdata remapped: res://.godot/imported/LialoDisplay.ttf-401de53a3b8b6c26a8d8501589eecf4d.fontdata
+Completed load for: 'res://assets/fonts/LialoDisplay.ttf' remapped 'res://assets/fonts/LialoDisplay.ttf' at thread -1
+Loading resource: res://assets/fonts/LialoBody.ttf remapped: res://assets/fonts/LialoBody.ttf
+Loading resource: res://.godot/imported/LialoBody.ttf-6daa1c13988a9f53d6994e75bada068a.fontdata remapped: res://.godot/imported/LialoBody.ttf-6daa1c13988a9f53d6994e75bada068a.fontdata
+Completed load for: 'res://assets/fonts/LialoBody.ttf' remapped 'res://assets/fonts/LialoBody.ttf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerif-Regular.ttf remapped: res://assets/fonts/fallbacks/NotoSerif-Regular.ttf
+Loading resource: res://.godot/imported/NotoSerif-Regular.ttf-ef45072787d8fd09a99a78099d2153b6.fontdata remapped: res://.godot/imported/NotoSerif-Regular.ttf-ef45072787d8fd09a99a78099d2153b6.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerif-Regular.ttf' remapped 'res://assets/fonts/fallbacks/NotoSerif-Regular.ttf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf remapped: res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf
+Loading resource: res://.godot/imported/NotoSerifSC-Regular.otf-49d1f6dd05b940bea7f4cf12c68fb7fd.fontdata remapped: res://.godot/imported/NotoSerifSC-Regular.otf-49d1f6dd05b940bea7f4cf12c68fb7fd.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf' remapped 'res://assets/fonts/fallbacks/NotoSerifSC-Regular.otf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf remapped: res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf
+Loading resource: res://.godot/imported/NotoSerifJP-Regular.otf-38eacdc5986e1d2708a31a25c726c6d5.fontdata remapped: res://.godot/imported/NotoSerifJP-Regular.otf-38eacdc5986e1d2708a31a25c726c6d5.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf' remapped 'res://assets/fonts/fallbacks/NotoSerifJP-Regular.otf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf remapped: res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf
+Loading resource: res://.godot/imported/NotoSerifKR-Regular.otf-6cf6680a0e0671b483c8d044e7ee4d19.fontdata remapped: res://.godot/imported/NotoSerifKR-Regular.otf-6cf6680a0e0671b483c8d044e7ee4d19.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf' remapped 'res://assets/fonts/fallbacks/NotoSerifKR-Regular.otf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf remapped: res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf
+Loading resource: res://.godot/imported/NotoSansSymbols2-Regular.ttf-89db3aed46af5f98d35b42f845efa056.fontdata remapped: res://.godot/imported/NotoSansSymbols2-Regular.ttf-89db3aed46af5f98d35b42f845efa056.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf' remapped 'res://assets/fonts/fallbacks/NotoSansSymbols2-Regular.ttf' at thread -1
+Loading resource: res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf remapped: res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf
+Loading resource: res://.godot/imported/NotoSansSymbols-Regular.ttf-71dae67ef2abd7cb5e2c9aa2a57835fa.fontdata remapped: res://.godot/imported/NotoSansSymbols-Regular.ttf-71dae67ef2abd7cb5e2c9aa2a57835fa.fontdata
+Completed load for: 'res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf' remapped 'res://assets/fonts/fallbacks/NotoSansSymbols-Regular.ttf' at thread -1
+Loading resource: res://assets/ui/icons/icon_cards.png remapped: res://assets/ui/icons/icon_cards.png
+Loading resource: res://.godot/imported/icon_cards.png-1e43304d23dee2a4231837632186fa84.ctex remapped: res://.godot/imported/icon_cards.png-1e43304d23dee2a4231837632186fa84.ctex
+Completed load for: 'res://assets/ui/icons/icon_cards.png' remapped 'res://assets/ui/icons/icon_cards.png' at thread -1
+Loading resource: res://assets/maps/planet_lod/tile_ukraine_steppe_albedo.png remapped: res://assets/maps/planet_lod/tile_ukraine_steppe_albedo.png
+Loading resource: res://assets/maps/planet_lod/tile_ukraine_steppe_elev.png remapped: res://assets/maps/planet_lod/tile_ukraine_steppe_elev.png
+Loading resource: res://.godot/imported/tile_ukraine_steppe_albedo.png-095ffe97bb2d7fdde1eb5190d49deaa3.ctex remapped: res://.godot/imported/tile_ukraine_steppe_albedo.png-095ffe97bb2d7fdde1eb5190d49deaa3.ctex
+Loading resource: res://.godot/imported/tile_ukraine_steppe_elev.png-29022a5002319f37e08830a02c7dddd8.ctex remapped: res://.godot/imported/tile_ukraine_steppe_elev.png-29022a5002319f37e08830a02c7dddd8.ctex
+Completed load for: 'res://assets/maps/planet_lod/tile_ukraine_steppe_elev.png' remapped 'res://assets/maps/planet_lod/tile_ukraine_steppe_elev.png' at thread 1
+Loading resource: res://shaders/travel_cloud_pass.gdshader remapped: res://shaders/travel_cloud_pass.gdshader
+Completed load for: 'res://shaders/travel_cloud_pass.gdshader' remapped 'res://shaders/travel_cloud_pass.gdshader' at thread -1
+Completed load for: 'res://assets/maps/planet_lod/tile_ukraine_steppe_albedo.png' remapped 'res://assets/maps/planet_lod/tile_ukraine_steppe_albedo.png' at thread 0
+Loading resource: res://assets/ui/loading_fallback_woodcut.png remapped: res://assets/ui/loading_fallback_woodcut.png
+Loading resource: res://.godot/imported/loading_fallback_woodcut.png-3ad5f95682d4d5e3c170d14081171ad8.ctex remapped: res://.godot/imported/loading_fallback_woodcut.png-3ad5f95682d4d5e3c170d14081171ad8.ctex
+Completed load for: 'res://assets/ui/loading_fallback_woodcut.png' remapped 'res://assets/ui/loading_fallback_woodcut.png' at thread -1
+Loading resource: res://assets/lobby/title_lialo.png remapped: res://assets/lobby/title_lialo.png
+Loading resource: res://.godot/imported/title_lialo.png-a41f8ad668013aa249fb251361aa01cb.ctex remapped: res://.godot/imported/title_lialo.png-a41f8ad668013aa249fb251361aa01cb.ctex
+Completed load for: 'res://assets/lobby/title_lialo.png' remapped 'res://assets/lobby/title_lialo.png' at thread -1
+  [PASS] 6 repeated Globe->Region travel+cancel cycles clear camera overrides with zero NaN
+  [PASS] Loading screen stays centered with zero rotation/scale drift across 1366x768 <-> 1920x1080
+
+--- 4. Real BattleTable3D Duel Loop Across pravek_ua, antika, rim ---
+Loading resource: res://assets/models/battle_table.glb remapped: res://assets/models/battle_table.glb
+Loading resource: res://.godot/imported/battle_table.glb-2ed45984e2a9b5b2c5def043588e3dce.scn remapped: res://.godot/imported/battle_table.glb-2ed45984e2a9b5b2c5def043588e3dce.scn
+Completed load for: 'res://assets/models/battle_table.glb' remapped 'res://assets/models/battle_table.glb' at thread -1
+Loading resource: res://assets/table/wood.png remapped: res://assets/table/wood.png
+Loading resource: res://.godot/imported/wood.png-7abf44bae8fd43fdc73415b208734f15.s3tc.ctex remapped: res://.godot/imported/wood.png-7abf44bae8fd43fdc73415b208734f15.s3tc.ctex
+Completed load for: 'res://assets/table/wood.png' remapped 'res://assets/table/wood.png' at thread -1
+Loading resource: res://assets/textures/tavern/tavern_wood_normal.png remapped: res://assets/textures/tavern/tavern_wood_normal.png
+Loading resource: res://.godot/imported/tavern_wood_normal.png-1a1550dbb7bab574480ef019b6cb9e5f.ctex remapped: res://.godot/imported/tavern_wood_normal.png-1a1550dbb7bab574480ef019b6cb9e5f.ctex
+Completed load for: 'res://assets/textures/tavern/tavern_wood_normal.png' remapped 'res://assets/textures/tavern/tavern_wood_normal.png' at thread -1
+Loading resource: res://assets/gloves/glove_leather.png remapped: res://assets/gloves/glove_leather.png
+Loading resource: res://.godot/imported/glove_leather.png-7ffc88b4fc017d042fb234510b0fd10b.ctex remapped: res://.godot/imported/glove_leather.png-7ffc88b4fc017d042fb234510b0fd10b.ctex
+Completed load for: 'res://assets/gloves/glove_leather.png' remapped 'res://assets/gloves/glove_leather.png' at thread -1
+Loading resource: res://assets/textures/table/pravek_rough_bark_albedo.png remapped: res://assets/textures/table/pravek_rough_bark_albedo.png
+Loading resource: res://.godot/imported/pravek_rough_bark_albedo.png-f641b1206d79273709288a305dca0c79.ctex remapped: res://.godot/imported/pravek_rough_bark_albedo.png-f641b1206d79273709288a305dca0c79.ctex
+Completed load for: 'res://assets/textures/table/pravek_rough_bark_albedo.png' remapped 'res://assets/textures/table/pravek_rough_bark_albedo.png' at thread -1
+Loading resource: res://assets/textures/table/pravek_rough_bark_normal.png remapped: res://assets/textures/table/pravek_rough_bark_normal.png
+Loading resource: res://.godot/imported/pravek_rough_bark_normal.png-9ecb7ba0fbc9f08aa68d34967f6afa8f.ctex remapped: res://.godot/imported/pravek_rough_bark_normal.png-9ecb7ba0fbc9f08aa68d34967f6afa8f.ctex
+Completed load for: 'res://assets/textures/table/pravek_rough_bark_normal.png' remapped 'res://assets/textures/table/pravek_rough_bark_normal.png' at thread -1
+Loading resource: res://assets/table/stone_floor.png remapped: res://assets/table/stone_floor.png
+Loading resource: res://.godot/imported/stone_floor.png-2f551263e24e8347b0cb8b779f17c86d.s3tc.ctex remapped: res://.godot/imported/stone_floor.png-2f551263e24e8347b0cb8b779f17c86d.s3tc.ctex
+Completed load for: 'res://assets/table/stone_floor.png' remapped 'res://assets/table/stone_floor.png' at thread -1
+Loading resource: res://assets/textures/tavern/tavern_stone_normal.png remapped: res://assets/textures/tavern/tavern_stone_normal.png
+Loading resource: res://.godot/imported/tavern_stone_normal.png-b056da36dae9c45a471e3b0f6e1ac38b.ctex remapped: res://.godot/imported/tavern_stone_normal.png-b056da36dae9c45a471e3b0f6e1ac38b.ctex
+Completed load for: 'res://assets/textures/tavern/tavern_stone_normal.png' remapped 'res://assets/textures/tavern/tavern_stone_normal.png' at thread -1
+Loading resource: res://assets/textures/tavern/tavern_stone_ao.png remapped: res://assets/textures/tavern/tavern_stone_ao.png
+Loading resource: res://.godot/imported/tavern_stone_ao.png-144a1f3a90af144f8a5f2b5a26a156cd.ctex remapped: res://.godot/imported/tavern_stone_ao.png-144a1f3a90af144f8a5f2b5a26a156cd.ctex
+Completed load for: 'res://assets/textures/tavern/tavern_stone_ao.png' remapped 'res://assets/textures/tavern/tavern_stone_ao.png' at thread -1
+Loading resource: res://assets/models/tavern_chair.glb remapped: res://assets/models/tavern_chair.glb
+Loading resource: res://.godot/imported/tavern_chair.glb-5099d93f104cedb4ae682f0c5a4cfc27.scn remapped: res://.godot/imported/tavern_chair.glb-5099d93f104cedb4ae682f0c5a4cfc27.scn
+Completed load for: 'res://assets/models/tavern_chair.glb' remapped 'res://assets/models/tavern_chair.glb' at thread -1
+Loading resource: res://shaders/tavern_window_glass.gdshader remapped: res://shaders/tavern_window_glass.gdshader
+Completed load for: 'res://shaders/tavern_window_glass.gdshader' remapped 'res://shaders/tavern_window_glass.gdshader' at thread -1
+Loading resource: res://shaders/window_godray.gdshader remapped: res://shaders/window_godray.gdshader
+Completed load for: 'res://shaders/window_godray.gdshader' remapped 'res://shaders/window_godray.gdshader' at thread -1
+Loading resource: res://assets/models/tavern_hearth.glb remapped: res://assets/models/tavern_hearth.glb
+Loading resource: res://.godot/imported/tavern_hearth.glb-11db3c79d9214e1139a50853f4213c67.scn remapped: res://.godot/imported/tavern_hearth.glb-11db3c79d9214e1139a50853f4213c67.scn
+Completed load for: 'res://assets/models/tavern_hearth.glb' remapped 'res://assets/models/tavern_hearth.glb' at thread -1
+Loading resource: res://shaders/ember_bed.gdshader remapped: res://shaders/ember_bed.gdshader
+Completed load for: 'res://shaders/ember_bed.gdshader' remapped 'res://shaders/ember_bed.gdshader' at thread -1
+Loading resource: res://assets/models/tavern_barrel.glb remapped: res://assets/models/tavern_barrel.glb
+Loading resource: res://.godot/imported/tavern_barrel.glb-d29b00a14622afd4adb43cdbbb84a266.scn remapped: res://.godot/imported/tavern_barrel.glb-d29b00a14622afd4adb43cdbbb84a266.scn
+Completed load for: 'res://assets/models/tavern_barrel.glb' remapped 'res://assets/models/tavern_barrel.glb' at thread -1
+Loading resource: res://assets/models/wall_trophy.glb remapped: res://assets/models/wall_trophy.glb
+Loading resource: res://.godot/imported/wall_trophy.glb-c6516bfc44a88565dd3394c7ab959164.scn remapped: res://.godot/imported/wall_trophy.glb-c6516bfc44a88565dd3394c7ab959164.scn
+Completed load for: 'res://assets/models/wall_trophy.glb' remapped 'res://assets/models/wall_trophy.glb' at thread -1
+Loading resource: res://assets/models/tavern_bar.glb remapped: res://assets/models/tavern_bar.glb
+Loading resource: res://.godot/imported/tavern_bar.glb-c2189598aaf626f614298bc559e668f7.scn remapped: res://.godot/imported/tavern_bar.glb-c2189598aaf626f614298bc559e668f7.scn
+Completed load for: 'res://assets/models/tavern_bar.glb' remapped 'res://assets/models/tavern_bar.glb' at thread -1
+Loading resource: res://assets/models/tavern_banner.glb remapped: res://assets/models/tavern_banner.glb
+Loading resource: res://.godot/imported/tavern_banner.glb-b825b79e3379524eb1eb41c81f265e3b.scn remapped: res://.godot/imported/tavern_banner.glb-b825b79e3379524eb1eb41c81f265e3b.scn
+Completed load for: 'res://assets/models/tavern_banner.glb' remapped 'res://assets/models/tavern_banner.glb' at thread -1
+Loading resource: res://assets/models/wall_crest_shield.glb remapped: res://assets/models/wall_crest_shield.glb
+Loading resource: res://.godot/imported/wall_crest_shield.glb-69e8a528f1343c7007c95f83ee37209c.scn remapped: res://.godot/imported/wall_crest_shield.glb-69e8a528f1343c7007c95f83ee37209c.scn
+Completed load for: 'res://assets/models/wall_crest_shield.glb' remapped 'res://assets/models/wall_crest_shield.glb' at thread -1
+Loading resource: res://assets/models/tavern_lantern.glb remapped: res://assets/models/tavern_lantern.glb
+Loading resource: res://.godot/imported/tavern_lantern.glb-0d4f68c8a4cb7fb287de8a6fa6fff2ce.scn remapped: res://.godot/imported/tavern_lantern.glb-0d4f68c8a4cb7fb287de8a6fa6fff2ce.scn
+Completed load for: 'res://assets/models/tavern_lantern.glb' remapped 'res://assets/models/tavern_lantern.glb' at thread -1
+Loading resource: res://assets/models/tavern_chandelier.glb remapped: res://assets/models/tavern_chandelier.glb
+Loading resource: res://.godot/imported/tavern_chandelier.glb-95c8f6dd40d13056034b1b603a191a14.scn remapped: res://.godot/imported/tavern_chandelier.glb-95c8f6dd40d13056034b1b603a191a14.scn
+Completed load for: 'res://assets/models/tavern_chandelier.glb' remapped 'res://assets/models/tavern_chandelier.glb' at thread -1
+Loading resource: res://assets/table/felt.png remapped: res://assets/table/felt.png
+Loading resource: res://.godot/imported/felt.png-d4c4198927c0bb348e2690b392e1249e.s3tc.ctex remapped: res://.godot/imported/felt.png-d4c4198927c0bb348e2690b392e1249e.s3tc.ctex
+Completed load for: 'res://assets/table/felt.png' remapped 'res://assets/table/felt.png' at thread -1
+Loading resource: res://assets/models/candelabra.glb remapped: res://assets/models/candelabra.glb
+Loading resource: res://.godot/imported/candelabra.glb-1aa75e78b9b3c6b872e6d2e0756dd48b.scn remapped: res://.godot/imported/candelabra.glb-1aa75e78b9b3c6b872e6d2e0756dd48b.scn
+Completed load for: 'res://assets/models/candelabra.glb' remapped 'res://assets/models/candelabra.glb' at thread -1
+Loading resource: res://assets/models/tavern_mug.glb remapped: res://assets/models/tavern_mug.glb
+Loading resource: res://.godot/imported/tavern_mug.glb-263fcd112d6f0b86280d7eebc2e34f2f.scn remapped: res://.godot/imported/tavern_mug.glb-263fcd112d6f0b86280d7eebc2e34f2f.scn
+Completed load for: 'res://assets/models/tavern_mug.glb' remapped 'res://assets/models/tavern_mug.glb' at thread -1
+Loading resource: res://assets/models/coins_pouch.glb remapped: res://assets/models/coins_pouch.glb
+Loading resource: res://.godot/imported/coins_pouch.glb-89dcb965478c45b22b281efd3f6b4296.scn remapped: res://.godot/imported/coins_pouch.glb-89dcb965478c45b22b281efd3f6b4296.scn
+Completed load for: 'res://assets/models/coins_pouch.glb' remapped 'res://assets/models/coins_pouch.glb' at thread -1
+Loading resource: res://assets/models/bone_dice.glb remapped: res://assets/models/bone_dice.glb
+Loading resource: res://.godot/imported/bone_dice.glb-d3bda6e6c961299536e7f3b01f442600.scn remapped: res://.godot/imported/bone_dice.glb-d3bda6e6c961299536e7f3b01f442600.scn
+Completed load for: 'res://assets/models/bone_dice.glb' remapped 'res://assets/models/bone_dice.glb' at thread -1
+Loading resource: res://assets/models/shop_bell.glb remapped: res://assets/models/shop_bell.glb
+Loading resource: res://.godot/imported/shop_bell.glb-23701577328c6378f5aa52c2b61257b5.scn remapped: res://.godot/imported/shop_bell.glb-23701577328c6378f5aa52c2b61257b5.scn
+Completed load for: 'res://assets/models/shop_bell.glb' remapped 'res://assets/models/shop_bell.glb' at thread -1
+Loading resource: res://assets/models/swords/SWORD_IRON.glb remapped: res://assets/models/swords/SWORD_IRON.glb
+Loading resource: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn remapped: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn
+Completed load for: 'res://assets/models/swords/SWORD_IRON.glb' remapped 'res://assets/models/swords/SWORD_IRON.glb' at thread -1
+Loading resource: res://assets/models/swords/SWORD_CRIMSON.glb remapped: res://assets/models/swords/SWORD_CRIMSON.glb
+Loading resource: res://.godot/imported/SWORD_CRIMSON.glb-911b6ab01c61912530cca60b5af55ba7.scn remapped: res://.godot/imported/SWORD_CRIMSON.glb-911b6ab01c61912530cca60b5af55ba7.scn
+Completed load for: 'res://assets/models/swords/SWORD_CRIMSON.glb' remapped 'res://assets/models/swords/SWORD_CRIMSON.glb' at thread -1
+Loading resource: res://assets/models/deck_shoe.glb remapped: res://assets/models/deck_shoe.glb
+Loading resource: res://.godot/imported/deck_shoe.glb-f9386b5e146a7dbe7c0b0da89485f508.scn remapped: res://.godot/imported/deck_shoe.glb-f9386b5e146a7dbe7c0b0da89485f508.scn
+Completed load for: 'res://assets/models/deck_shoe.glb' remapped 'res://assets/models/deck_shoe.glb' at thread -1
+Loading resource: res://assets/table/card_back.png remapped: res://assets/table/card_back.png
+Loading resource: res://.godot/imported/card_back.png-51ec71a417ed8d87c8509891622f0475.ctex remapped: res://.godot/imported/card_back.png-51ec71a417ed8d87c8509891622f0475.ctex
+Completed load for: 'res://assets/table/card_back.png' remapped 'res://assets/table/card_back.png' at thread -1
+Loading resource: res://assets/models/vfx/hellfire_phial_hero.glb remapped: res://assets/models/vfx/hellfire_phial_hero.glb
+Loading resource: res://.godot/imported/hellfire_phial_hero.glb-ef9e3491abaf81b195861c5bd74a49cb.scn remapped: res://.godot/imported/hellfire_phial_hero.glb-ef9e3491abaf81b195861c5bd74a49cb.scn
+Completed load for: 'res://assets/models/vfx/hellfire_phial_hero.glb' remapped 'res://assets/models/vfx/hellfire_phial_hero.glb' at thread -1
+Loading resource: res://assets/models/vfx/hellfire_burn_crown.glb remapped: res://assets/models/vfx/hellfire_burn_crown.glb
+Loading resource: res://.godot/imported/hellfire_burn_crown.glb-26485e1340c1ee134a59af19db321c8d.scn remapped: res://.godot/imported/hellfire_burn_crown.glb-26485e1340c1ee134a59af19db321c8d.scn
+Completed load for: 'res://assets/models/vfx/hellfire_burn_crown.glb' remapped 'res://assets/models/vfx/hellfire_burn_crown.glb' at thread -1
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+Loading resource: res://assets/models/opponents/opp_stredovek.glb remapped: res://assets/models/opponents/opp_stredovek.glb
+Loading resource: res://.godot/imported/opp_stredovek.glb-35a6e21dad45e0f20274688e56343fec.scn remapped: res://.godot/imported/opp_stredovek.glb-35a6e21dad45e0f20274688e56343fec.scn
+Completed load for: 'res://assets/models/opponents/opp_stredovek.glb' remapped 'res://assets/models/opponents/opp_stredovek.glb' at thread -1
+Loading resource: res://assets/models/opponents/variants/var_stredovek_merc_hood.glb remapped: res://assets/models/opponents/variants/var_stredovek_merc_hood.glb
+Loading resource: res://.godot/imported/var_stredovek_merc_hood.glb-a05a9d46a5c80e6f3dc4385e810c7c6a.scn remapped: res://.godot/imported/var_stredovek_merc_hood.glb-a05a9d46a5c80e6f3dc4385e810c7c6a.scn
+Completed load for: 'res://assets/models/opponents/variants/var_stredovek_merc_hood.glb' remapped 'res://assets/models/opponents/variants/var_stredovek_merc_hood.glb' at thread -1
+Loading resource: res://assets/textures/characters_3d/char_cloth_woodcut_ink.png remapped: res://assets/textures/characters_3d/char_cloth_woodcut_ink.png
+Loading resource: res://.godot/imported/char_cloth_woodcut_ink.png-5090fa4cfe873ebef854c58958b3d5b1.ctex remapped: res://.godot/imported/char_cloth_woodcut_ink.png-5090fa4cfe873ebef854c58958b3d5b1.ctex
+Completed load for: 'res://assets/textures/characters_3d/char_cloth_woodcut_ink.png' remapped 'res://assets/textures/characters_3d/char_cloth_woodcut_ink.png' at thread -1
+Loading resource: res://assets/textures/characters_3d/char_gold_woodcut_ink.png remapped: res://assets/textures/characters_3d/char_gold_woodcut_ink.png
+Loading resource: res://.godot/imported/char_gold_woodcut_ink.png-f24a25710ceef32842b6808b5d831e57.ctex remapped: res://.godot/imported/char_gold_woodcut_ink.png-f24a25710ceef32842b6808b5d831e57.ctex
+Completed load for: 'res://assets/textures/characters_3d/char_gold_woodcut_ink.png' remapped 'res://assets/textures/characters_3d/char_gold_woodcut_ink.png' at thread -1
+Loading resource: res://assets/textures/characters_3d/char_steel_woodcut_ink.png remapped: res://assets/textures/characters_3d/char_steel_woodcut_ink.png
+Loading resource: res://.godot/imported/char_steel_woodcut_ink.png-094154a815479e005f8a13eebd3302d9.ctex remapped: res://.godot/imported/char_steel_woodcut_ink.png-094154a815479e005f8a13eebd3302d9.ctex
+Completed load for: 'res://assets/textures/characters_3d/char_steel_woodcut_ink.png' remapped 'res://assets/textures/characters_3d/char_steel_woodcut_ink.png' at thread -1
+Loading resource: res://assets/textures/characters_3d/char_cloak_soot_ink.png remapped: res://assets/textures/characters_3d/char_cloak_soot_ink.png
+Loading resource: res://.godot/imported/char_cloak_soot_ink.png-80eec5c8991f81d9ffc239638d016335.ctex remapped: res://.godot/imported/char_cloak_soot_ink.png-80eec5c8991f81d9ffc239638d016335.ctex
+Completed load for: 'res://assets/textures/characters_3d/char_cloak_soot_ink.png' remapped 'res://assets/textures/characters_3d/char_cloak_soot_ink.png' at thread -1
+Loading resource: res://assets/textures/characters_3d/char_skin_gouache_ink.png remapped: res://assets/textures/characters_3d/char_skin_gouache_ink.png
+Loading resource: res://.godot/imported/char_skin_gouache_ink.png-4c35e1a520778dc8b10ada5f7146eb9e.ctex remapped: res://.godot/imported/char_skin_gouache_ink.png-4c35e1a520778dc8b10ada5f7146eb9e.ctex
+Completed load for: 'res://assets/textures/characters_3d/char_skin_gouache_ink.png' remapped 'res://assets/textures/characters_3d/char_skin_gouache_ink.png' at thread -1
+Loading resource: res://assets/ui/charge_tier_0.png remapped: res://assets/ui/charge_tier_0.png
+Loading resource: res://.godot/imported/charge_tier_0.png-a47cfbe0b67d03352475d3a2bee4a4a3.ctex remapped: res://.godot/imported/charge_tier_0.png-a47cfbe0b67d03352475d3a2bee4a4a3.ctex
+Completed load for: 'res://assets/ui/charge_tier_0.png' remapped 'res://assets/ui/charge_tier_0.png' at thread -1
+Loading resource: res://assets/ui/charge_tier_1.png remapped: res://assets/ui/charge_tier_1.png
+Loading resource: res://.godot/imported/charge_tier_1.png-33994c0228f5f5d9c0f6dec8ecf0d222.ctex remapped: res://.godot/imported/charge_tier_1.png-33994c0228f5f5d9c0f6dec8ecf0d222.ctex
+Completed load for: 'res://assets/ui/charge_tier_1.png' remapped 'res://assets/ui/charge_tier_1.png' at thread -1
+Loading resource: res://assets/ui/charge_tier_2.png remapped: res://assets/ui/charge_tier_2.png
+Loading resource: res://.godot/imported/charge_tier_2.png-24c0334e168d6688f7c74cc461c832a8.ctex remapped: res://.godot/imported/charge_tier_2.png-24c0334e168d6688f7c74cc461c832a8.ctex
+Completed load for: 'res://assets/ui/charge_tier_2.png' remapped 'res://assets/ui/charge_tier_2.png' at thread -1
+Loading resource: res://assets/ui/charge_tier_3.png remapped: res://assets/ui/charge_tier_3.png
+Loading resource: res://.godot/imported/charge_tier_3.png-239a84eb72bbbf4fcdede5aaea297d57.ctex remapped: res://.godot/imported/charge_tier_3.png-239a84eb72bbbf4fcdede5aaea297d57.ctex
+Completed load for: 'res://assets/ui/charge_tier_3.png' remapped 'res://assets/ui/charge_tier_3.png' at thread -1
+Loading resource: res://assets/ui/charge_tier_4.png remapped: res://assets/ui/charge_tier_4.png
+Loading resource: res://.godot/imported/charge_tier_4.png-75b85af122945ac209dbf3c3f6efdbb6.ctex remapped: res://.godot/imported/charge_tier_4.png-75b85af122945ac209dbf3c3f6efdbb6.ctex
+Completed load for: 'res://assets/ui/charge_tier_4.png' remapped 'res://assets/ui/charge_tier_4.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_score_board_3d.png remapped: res://assets/ui/blender/ui_score_board_3d.png
+Loading resource: res://.godot/imported/ui_score_board_3d.png-bdeb73393ecd3c42f62b8b4c394de299.ctex remapped: res://.godot/imported/ui_score_board_3d.png-bdeb73393ecd3c42f62b8b4c394de299.ctex
+Completed load for: 'res://assets/ui/blender/ui_score_board_3d.png' remapped 'res://assets/ui/blender/ui_score_board_3d.png' at thread -1
+Loading resource: res://assets/ui/blender/chalice_3d.png remapped: res://assets/ui/blender/chalice_3d.png
+Loading resource: res://.godot/imported/chalice_3d.png-cdb718bf83b33e1a56db441e18b21998.ctex remapped: res://.godot/imported/chalice_3d.png-cdb718bf83b33e1a56db441e18b21998.ctex
+Completed load for: 'res://assets/ui/blender/chalice_3d.png' remapped 'res://assets/ui/blender/chalice_3d.png' at thread -1
+Loading resource: res://assets/ui/heart_2d_player.png remapped: res://assets/ui/heart_2d_player.png
+Loading resource: res://.godot/imported/heart_2d_player.png-3b39d063e9045b7cd46ca7aac1c5112d.ctex remapped: res://.godot/imported/heart_2d_player.png-3b39d063e9045b7cd46ca7aac1c5112d.ctex
+Completed load for: 'res://assets/ui/heart_2d_player.png' remapped 'res://assets/ui/heart_2d_player.png' at thread -1
+Loading resource: res://assets/ui/heart_2d_boss.png remapped: res://assets/ui/heart_2d_boss.png
+Loading resource: res://.godot/imported/heart_2d_boss.png-31b3fcc9b5436da52efb926804e097f6.ctex remapped: res://.godot/imported/heart_2d_boss.png-31b3fcc9b5436da52efb926804e097f6.ctex
+Completed load for: 'res://assets/ui/heart_2d_boss.png' remapped 'res://assets/ui/heart_2d_boss.png' at thread -1
+Loading resource: res://assets/ui/heart_2d_cracks.png remapped: res://assets/ui/heart_2d_cracks.png
+Loading resource: res://.godot/imported/heart_2d_cracks.png-02fac1590b1bd0b26bb6631d1c50f112.ctex remapped: res://.godot/imported/heart_2d_cracks.png-02fac1590b1bd0b26bb6631d1c50f112.ctex
+Completed load for: 'res://assets/ui/heart_2d_cracks.png' remapped 'res://assets/ui/heart_2d_cracks.png' at thread -1
+Loading resource: res://assets/ui/knight_shield_3part_2d.png remapped: res://assets/ui/knight_shield_3part_2d.png
+Loading resource: res://.godot/imported/knight_shield_3part_2d.png-4d16a112ff0e0c2260db69b7793803af.ctex remapped: res://.godot/imported/knight_shield_3part_2d.png-4d16a112ff0e0c2260db69b7793803af.ctex
+Completed load for: 'res://assets/ui/knight_shield_3part_2d.png' remapped 'res://assets/ui/knight_shield_3part_2d.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_status_pill_3d.png remapped: res://assets/ui/blender/ui_status_pill_3d.png
+Loading resource: res://.godot/imported/ui_status_pill_3d.png-2e39db7a2209dbc685ddca306b2cf77a.ctex remapped: res://.godot/imported/ui_status_pill_3d.png-2e39db7a2209dbc685ddca306b2cf77a.ctex
+Completed load for: 'res://assets/ui/blender/ui_status_pill_3d.png' remapped 'res://assets/ui/blender/ui_status_pill_3d.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_crown.png remapped: res://assets/ui/icons/icon_crown.png
+Loading resource: res://.godot/imported/icon_crown.png-ecca98319f17e1465546f31c6f5ff242.ctex remapped: res://.godot/imported/icon_crown.png-ecca98319f17e1465546f31c6f5ff242.ctex
+Completed load for: 'res://assets/ui/icons/icon_crown.png' remapped 'res://assets/ui/icons/icon_crown.png' at thread -1
+Loading resource: res://assets/ui/suits/suit_cerven.png remapped: res://assets/ui/suits/suit_cerven.png
+Loading resource: res://.godot/imported/suit_cerven.png-37650e03f98e8c885d81ab2c57a8b593.ctex remapped: res://.godot/imported/suit_cerven.png-37650e03f98e8c885d81ab2c57a8b593.ctex
+Completed load for: 'res://assets/ui/suits/suit_cerven.png' remapped 'res://assets/ui/suits/suit_cerven.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_shield.png remapped: res://assets/ui/icons/icon_shield.png
+Loading resource: res://.godot/imported/icon_shield.png-26f0c262a97b80969447d28314094b72.ctex remapped: res://.godot/imported/icon_shield.png-26f0c262a97b80969447d28314094b72.ctex
+Completed load for: 'res://assets/ui/icons/icon_shield.png' remapped 'res://assets/ui/icons/icon_shield.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_coin_3d.png remapped: res://assets/ui/blender/ui_coin_3d.png
+Loading resource: res://.godot/imported/ui_coin_3d.png-4a50ea1682c638e5058932832d44b43e.ctex remapped: res://.godot/imported/ui_coin_3d.png-4a50ea1682c638e5058932832d44b43e.ctex
+Completed load for: 'res://assets/ui/blender/ui_coin_3d.png' remapped 'res://assets/ui/blender/ui_coin_3d.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_carry_plaque_3d.png remapped: res://assets/ui/blender/ui_carry_plaque_3d.png
+Loading resource: res://.godot/imported/ui_carry_plaque_3d.png-88b10e2a2bd6c021006e6df9164e412b.ctex remapped: res://.godot/imported/ui_carry_plaque_3d.png-88b10e2a2bd6c021006e6df9164e412b.ctex
+Completed load for: 'res://assets/ui/blender/ui_carry_plaque_3d.png' remapped 'res://assets/ui/blender/ui_carry_plaque_3d.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_cross.png remapped: res://assets/ui/icons/icon_cross.png
+Loading resource: res://.godot/imported/icon_cross.png-32583f9a1c845e0672087ed04b94e5a9.ctex remapped: res://.godot/imported/icon_cross.png-32583f9a1c845e0672087ed04b94e5a9.ctex
+Completed load for: 'res://assets/ui/icons/icon_cross.png' remapped 'res://assets/ui/icons/icon_cross.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_btn_cancel_3d.png remapped: res://assets/ui/blender/ui_btn_cancel_3d.png
+Loading resource: res://.godot/imported/ui_btn_cancel_3d.png-535be2df6f430e07350561f54235f617.ctex remapped: res://.godot/imported/ui_btn_cancel_3d.png-535be2df6f430e07350561f54235f617.ctex
+Completed load for: 'res://assets/ui/blender/ui_btn_cancel_3d.png' remapped 'res://assets/ui/blender/ui_btn_cancel_3d.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_hourglass.png remapped: res://assets/ui/icons/icon_hourglass.png
+Loading resource: res://.godot/imported/icon_hourglass.png-d9cd91031ac92bc05e017ef2add857a9.ctex remapped: res://.godot/imported/icon_hourglass.png-d9cd91031ac92bc05e017ef2add857a9.ctex
+Completed load for: 'res://assets/ui/icons/icon_hourglass.png' remapped 'res://assets/ui/icons/icon_hourglass.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_wager_pill_3d.png remapped: res://assets/ui/blender/ui_wager_pill_3d.png
+Loading resource: res://.godot/imported/ui_wager_pill_3d.png-a5ee3c5044148da88683953551398636.ctex remapped: res://.godot/imported/ui_wager_pill_3d.png-a5ee3c5044148da88683953551398636.ctex
+Completed load for: 'res://assets/ui/blender/ui_wager_pill_3d.png' remapped 'res://assets/ui/blender/ui_wager_pill_3d.png' at thread -1
+Loading resource: res://assets/ui/blender/ui_wager_gold_3d.png remapped: res://assets/ui/blender/ui_wager_gold_3d.png
+Loading resource: res://.godot/imported/ui_wager_gold_3d.png-7b2e57db5e0e61ec8cb11d765040a5fb.ctex remapped: res://.godot/imported/ui_wager_gold_3d.png-7b2e57db5e0e61ec8cb11d765040a5fb.ctex
+Completed load for: 'res://assets/ui/blender/ui_wager_gold_3d.png' remapped 'res://assets/ui/blender/ui_wager_gold_3d.png' at thread -1
+Loading resource: res://assets/characters/25d_multi/theodoric/L2_head.png remapped: res://assets/characters/25d_multi/theodoric/L2_head.png
+Loading resource: res://.godot/imported/L2_head.png-65dd7d78e1817ff1e40b12935bf438a0.s3tc.ctex remapped: res://.godot/imported/L2_head.png-65dd7d78e1817ff1e40b12935bf438a0.s3tc.ctex
+Completed load for: 'res://assets/characters/25d_multi/theodoric/L2_head.png' remapped 'res://assets/characters/25d_multi/theodoric/L2_head.png' at thread -1
+Loading resource: res://assets/shop/bell.png remapped: res://assets/shop/bell.png
+Loading resource: res://.godot/imported/bell.png-d17df364e1175f2ec6d932aafbae88d3.ctex remapped: res://.godot/imported/bell.png-d17df364e1175f2ec6d932aafbae88d3.ctex
+Completed load for: 'res://assets/shop/bell.png' remapped 'res://assets/shop/bell.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_sword.png remapped: res://assets/ui/icons/icon_sword.png
+Loading resource: res://.godot/imported/icon_sword.png-6ed5a848341f8af0d22ed339d0c29961.ctex remapped: res://.godot/imported/icon_sword.png-6ed5a848341f8af0d22ed339d0c29961.ctex
+Completed load for: 'res://assets/ui/icons/icon_sword.png' remapped 'res://assets/ui/icons/icon_sword.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_sort.png remapped: res://assets/ui/icons/icon_sort.png
+Loading resource: res://.godot/imported/icon_sort.png-c1c74d4cc8fb9d55a24c09be3ed2d1f7.ctex remapped: res://.godot/imported/icon_sort.png-c1c74d4cc8fb9d55a24c09be3ed2d1f7.ctex
+Completed load for: 'res://assets/ui/icons/icon_sort.png' remapped 'res://assets/ui/icons/icon_sort.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_redraw.png remapped: res://assets/ui/icons/icon_redraw.png
+Loading resource: res://.godot/imported/icon_redraw.png-d5e89f7877e867780e8236d901ac03d6.ctex remapped: res://.godot/imported/icon_redraw.png-d5e89f7877e867780e8236d901ac03d6.ctex
+Completed load for: 'res://assets/ui/icons/icon_redraw.png' remapped 'res://assets/ui/icons/icon_redraw.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_scroll.png remapped: res://assets/ui/icons/icon_scroll.png
+Loading resource: res://.godot/imported/icon_scroll.png-475c9186eea8ce216d2f0dfa9585668f.ctex remapped: res://.godot/imported/icon_scroll.png-475c9186eea8ce216d2f0dfa9585668f.ctex
+Completed load for: 'res://assets/ui/icons/icon_scroll.png' remapped 'res://assets/ui/icons/icon_scroll.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_sound_on.png remapped: res://assets/ui/icons/icon_sound_on.png
+Loading resource: res://.godot/imported/icon_sound_on.png-c725e8ad262bf53393955172876ce31c.ctex remapped: res://.godot/imported/icon_sound_on.png-c725e8ad262bf53393955172876ce31c.ctex
+Completed load for: 'res://assets/ui/icons/icon_sound_on.png' remapped 'res://assets/ui/icons/icon_sound_on.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_tavern.png remapped: res://assets/ui/icons/icon_tavern.png
+Loading resource: res://.godot/imported/icon_tavern.png-3ab1818a3a0cb8718e6d953c13c382ea.ctex remapped: res://.godot/imported/icon_tavern.png-3ab1818a3a0cb8718e6d953c13c382ea.ctex
+Completed load for: 'res://assets/ui/icons/icon_tavern.png' remapped 'res://assets/ui/icons/icon_tavern.png' at thread -1
+Loading resource: res://assets/ui/icons/icon_bolt.png remapped: res://assets/ui/icons/icon_bolt.png
+Loading resource: res://.godot/imported/icon_bolt.png-a79ac3b5a28a2493969ab432db41e923.ctex remapped: res://.godot/imported/icon_bolt.png-a79ac3b5a28a2493969ab432db41e923.ctex
+Completed load for: 'res://assets/ui/icons/icon_bolt.png' remapped 'res://assets/ui/icons/icon_bolt.png' at thread -1
+Loading resource: res://assets/audio/sfx_bankai_ignite.mp3 remapped: res://assets/audio/sfx_bankai_ignite.mp3
+Loading resource: res://.godot/imported/sfx_bankai_ignite.mp3-fe0a895d7de0a8c69cf19839800a5327.mp3str remapped: res://.godot/imported/sfx_bankai_ignite.mp3-fe0a895d7de0a8c69cf19839800a5327.mp3str
+Completed load for: 'res://assets/audio/sfx_bankai_ignite.mp3' remapped 'res://assets/audio/sfx_bankai_ignite.mp3' at thread -1
+Loading resource: res://assets/audio/sfx_anim_sword_unsheathe.mp3 remapped: res://assets/audio/sfx_anim_sword_unsheathe.mp3
+Loading resource: res://.godot/imported/sfx_anim_sword_unsheathe.mp3-a0bfbc60207b61cd46474349f096e092.mp3str remapped: res://.godot/imported/sfx_anim_sword_unsheathe.mp3-a0bfbc60207b61cd46474349f096e092.mp3str
+Completed load for: 'res://assets/audio/sfx_anim_sword_unsheathe.mp3' remapped 'res://assets/audio/sfx_anim_sword_unsheathe.mp3' at thread -1
+Loading resource: res://assets/audio/sfx_anim_sword_slash.mp3 remapped: res://assets/audio/sfx_anim_sword_slash.mp3
+Loading resource: res://.godot/imported/sfx_anim_sword_slash.mp3-8c21e53c96ec5560d256aa5bd917a4ec.mp3str remapped: res://.godot/imported/sfx_anim_sword_slash.mp3-8c21e53c96ec5560d256aa5bd917a4ec.mp3str
+Completed load for: 'res://assets/audio/sfx_anim_sword_slash.mp3' remapped 'res://assets/audio/sfx_anim_sword_slash.mp3' at thread -1
+Loading resource: res://assets/table/deck_back_klasic.png remapped: res://assets/table/deck_back_klasic.png
+Loading resource: res://.godot/imported/deck_back_klasic.png-7e03cd7a4942736d48bac50289850f79.ctex remapped: res://.godot/imported/deck_back_klasic.png-7e03cd7a4942736d48bac50289850f79.ctex
+Completed load for: 'res://assets/table/deck_back_klasic.png' remapped 'res://assets/table/deck_back_klasic.png' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb remapped: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb
+Loading resource: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn remapped: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn
+Completed load for: 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' remapped 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' at thread -1
+Loading resource: res://assets/textures/relics/tankard_brass_ink.png remapped: res://assets/textures/relics/tankard_brass_ink.png
+Loading resource: res://.godot/imported/tankard_brass_ink.png-fca3c5ba2de5b26db9f1bc51f1cce2c9.ctex remapped: res://.godot/imported/tankard_brass_ink.png-fca3c5ba2de5b26db9f1bc51f1cce2c9.ctex
+Completed load for: 'res://assets/textures/relics/tankard_brass_ink.png' remapped 'res://assets/textures/relics/tankard_brass_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/dice_ivory_ink.png remapped: res://assets/textures/relics/dice_ivory_ink.png
+Loading resource: res://.godot/imported/dice_ivory_ink.png-3b7e83c50e77abeb58246aa0b3a1193e.ctex remapped: res://.godot/imported/dice_ivory_ink.png-3b7e83c50e77abeb58246aa0b3a1193e.ctex
+Completed load for: 'res://assets/textures/relics/dice_ivory_ink.png' remapped 'res://assets/textures/relics/dice_ivory_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/dice_leather_ink.png remapped: res://assets/textures/relics/dice_leather_ink.png
+Loading resource: res://.godot/imported/dice_leather_ink.png-b9f4c14f6a4fba3955911f70c2821af1.ctex remapped: res://.godot/imported/dice_leather_ink.png-b9f4c14f6a4fba3955911f70c2821af1.ctex
+Completed load for: 'res://assets/textures/relics/dice_leather_ink.png' remapped 'res://assets/textures/relics/dice_leather_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/rune_slate_ink.png remapped: res://assets/textures/relics/rune_slate_ink.png
+Loading resource: res://.godot/imported/rune_slate_ink.png-8ef0baa0c6b07571668a5b710ec73f6f.ctex remapped: res://.godot/imported/rune_slate_ink.png-8ef0baa0c6b07571668a5b710ec73f6f.ctex
+Completed load for: 'res://assets/textures/relics/rune_slate_ink.png' remapped 'res://assets/textures/relics/rune_slate_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/rune_glyph_ink.png remapped: res://assets/textures/relics/rune_glyph_ink.png
+Loading resource: res://.godot/imported/rune_glyph_ink.png-dc3d1b899dda48b314f7eb01a77b5490.ctex remapped: res://.godot/imported/rune_glyph_ink.png-dc3d1b899dda48b314f7eb01a77b5490.ctex
+Completed load for: 'res://assets/textures/relics/rune_glyph_ink.png' remapped 'res://assets/textures/relics/rune_glyph_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/rune_fire_ink.png remapped: res://assets/textures/relics/rune_fire_ink.png
+Loading resource: res://.godot/imported/rune_fire_ink.png-30f81b56f1f26aa648409540ed7e360f.ctex remapped: res://.godot/imported/rune_fire_ink.png-30f81b56f1f26aa648409540ed7e360f.ctex
+Completed load for: 'res://assets/textures/relics/rune_fire_ink.png' remapped 'res://assets/textures/relics/rune_fire_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/cracked_bronze_ink.png remapped: res://assets/textures/relics/cracked_bronze_ink.png
+Loading resource: res://.godot/imported/cracked_bronze_ink.png-e49982f78c2ffe112f4e94ff7c310473.ctex remapped: res://.godot/imported/cracked_bronze_ink.png-e49982f78c2ffe112f4e94ff7c310473.ctex
+Completed load for: 'res://assets/textures/relics/cracked_bronze_ink.png' remapped 'res://assets/textures/relics/cracked_bronze_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/relic_metal_normal.png remapped: res://assets/textures/relics/relic_metal_normal.png
+Loading resource: res://.godot/imported/relic_metal_normal.png-90495fa066a9076f9c91fbdc6b06a936.ctex remapped: res://.godot/imported/relic_metal_normal.png-90495fa066a9076f9c91fbdc6b06a936.ctex
+Completed load for: 'res://assets/textures/relics/relic_metal_normal.png' remapped 'res://assets/textures/relics/relic_metal_normal.png' at thread -1
+Loading resource: res://assets/textures/relics/goblet_silver_ink.png remapped: res://assets/textures/relics/goblet_silver_ink.png
+Loading resource: res://.godot/imported/goblet_silver_ink.png-fc2255c2231b56ac57093f3c80f77369.ctex remapped: res://.godot/imported/goblet_silver_ink.png-fc2255c2231b56ac57093f3c80f77369.ctex
+Completed load for: 'res://assets/textures/relics/goblet_silver_ink.png' remapped 'res://assets/textures/relics/goblet_silver_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/goblet_gold_ink.png remapped: res://assets/textures/relics/goblet_gold_ink.png
+Loading resource: res://.godot/imported/goblet_gold_ink.png-2f4a86bc7e788f6c16aa9bdfa4f026c0.ctex remapped: res://.godot/imported/goblet_gold_ink.png-2f4a86bc7e788f6c16aa9bdfa4f026c0.ctex
+Completed load for: 'res://assets/textures/relics/goblet_gold_ink.png' remapped 'res://assets/textures/relics/goblet_gold_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/blood_wine_ink.png remapped: res://assets/textures/relics/blood_wine_ink.png
+Loading resource: res://.godot/imported/blood_wine_ink.png-5d94c14a33dc987f467c5360a9eb8745.ctex remapped: res://.godot/imported/blood_wine_ink.png-5d94c14a33dc987f467c5360a9eb8745.ctex
+Completed load for: 'res://assets/textures/relics/blood_wine_ink.png' remapped 'res://assets/textures/relics/blood_wine_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/tankard_oak_ink.png remapped: res://assets/textures/relics/tankard_oak_ink.png
+Loading resource: res://.godot/imported/tankard_oak_ink.png-745b6cbda21148ee36347fb7ec831a9a.ctex remapped: res://.godot/imported/tankard_oak_ink.png-745b6cbda21148ee36347fb7ec831a9a.ctex
+Completed load for: 'res://assets/textures/relics/tankard_oak_ink.png' remapped 'res://assets/textures/relics/tankard_oak_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/relic_wood_normal.png remapped: res://assets/textures/relics/relic_wood_normal.png
+Loading resource: res://.godot/imported/relic_wood_normal.png-9cbc927ab98c1f0414898358b6a45db1.ctex remapped: res://.godot/imported/relic_wood_normal.png-9cbc927ab98c1f0414898358b6a45db1.ctex
+Completed load for: 'res://assets/textures/relics/relic_wood_normal.png' remapped 'res://assets/textures/relics/relic_wood_normal.png' at thread -1
+Loading resource: res://assets/textures/relics/whetstone_granite_ink.png remapped: res://assets/textures/relics/whetstone_granite_ink.png
+Loading resource: res://.godot/imported/whetstone_granite_ink.png-e7b3d41c0504e8fb0399c08b34bf66d4.ctex remapped: res://.godot/imported/whetstone_granite_ink.png-e7b3d41c0504e8fb0399c08b34bf66d4.ctex
+Completed load for: 'res://assets/textures/relics/whetstone_granite_ink.png' remapped 'res://assets/textures/relics/whetstone_granite_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/relic_stone_normal.png remapped: res://assets/textures/relics/relic_stone_normal.png
+Loading resource: res://.godot/imported/relic_stone_normal.png-e43dfc91612aed8479250b7ed3c57bc6.ctex remapped: res://.godot/imported/relic_stone_normal.png-e43dfc91612aed8479250b7ed3c57bc6.ctex
+Completed load for: 'res://assets/textures/relics/relic_stone_normal.png' remapped 'res://assets/textures/relics/relic_stone_normal.png' at thread -1
+Loading resource: res://assets/textures/relics/forged_steel_ink.png remapped: res://assets/textures/relics/forged_steel_ink.png
+Loading resource: res://.godot/imported/forged_steel_ink.png-4f26623d99d19239083da72837adeb41.ctex remapped: res://.godot/imported/forged_steel_ink.png-4f26623d99d19239083da72837adeb41.ctex
+Completed load for: 'res://assets/textures/relics/forged_steel_ink.png' remapped 'res://assets/textures/relics/forged_steel_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/hourglass_glass_ink.png remapped: res://assets/textures/relics/hourglass_glass_ink.png
+Loading resource: res://.godot/imported/hourglass_glass_ink.png-c1a5751f6ee56dc7f8bd03224f3ab24c.ctex remapped: res://.godot/imported/hourglass_glass_ink.png-c1a5751f6ee56dc7f8bd03224f3ab24c.ctex
+Completed load for: 'res://assets/textures/relics/hourglass_glass_ink.png' remapped 'res://assets/textures/relics/hourglass_glass_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/gold_sand_ink.png remapped: res://assets/textures/relics/gold_sand_ink.png
+Loading resource: res://.godot/imported/gold_sand_ink.png-db4dfadb95c980aad26e94f6051027d5.ctex remapped: res://.godot/imported/gold_sand_ink.png-db4dfadb95c980aad26e94f6051027d5.ctex
+Completed load for: 'res://assets/textures/relics/gold_sand_ink.png' remapped 'res://assets/textures/relics/gold_sand_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/purse_leather_ink.png remapped: res://assets/textures/relics/purse_leather_ink.png
+Loading resource: res://.godot/imported/purse_leather_ink.png-0a281a93e4fa668e8a78beb34786d2cd.ctex remapped: res://.godot/imported/purse_leather_ink.png-0a281a93e4fa668e8a78beb34786d2cd.ctex
+Completed load for: 'res://assets/textures/relics/purse_leather_ink.png' remapped 'res://assets/textures/relics/purse_leather_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/florin_gold_ink.png remapped: res://assets/textures/relics/florin_gold_ink.png
+Loading resource: res://.godot/imported/florin_gold_ink.png-d06b51fa3a78a38d513965eca1c20c06.ctex remapped: res://.godot/imported/florin_gold_ink.png-d06b51fa3a78a38d513965eca1c20c06.ctex
+Completed load for: 'res://assets/textures/relics/florin_gold_ink.png' remapped 'res://assets/textures/relics/florin_gold_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/gallows_oak_ink.png remapped: res://assets/textures/relics/gallows_oak_ink.png
+Loading resource: res://.godot/imported/gallows_oak_ink.png-765711f82a57a9857a591856cb760f2c.ctex remapped: res://.godot/imported/gallows_oak_ink.png-765711f82a57a9857a591856cb760f2c.ctex
+Completed load for: 'res://assets/textures/relics/gallows_oak_ink.png' remapped 'res://assets/textures/relics/gallows_oak_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/ember_coal_ink.png remapped: res://assets/textures/relics/ember_coal_ink.png
+Loading resource: res://.godot/imported/ember_coal_ink.png-453f0d046c6e8e93fed2c1c25ffc372b.ctex remapped: res://.godot/imported/ember_coal_ink.png-453f0d046c6e8e93fed2c1c25ffc372b.ctex
+Completed load for: 'res://assets/textures/relics/ember_coal_ink.png' remapped 'res://assets/textures/relics/ember_coal_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/reliquary_ebony_ink.png remapped: res://assets/textures/relics/reliquary_ebony_ink.png
+Loading resource: res://.godot/imported/reliquary_ebony_ink.png-01718ee1a94ac861101405aa31b4161f.ctex remapped: res://.godot/imported/reliquary_ebony_ink.png-01718ee1a94ac861101405aa31b4161f.ctex
+Completed load for: 'res://assets/textures/relics/reliquary_ebony_ink.png' remapped 'res://assets/textures/relics/reliquary_ebony_ink.png' at thread -1
+Loading resource: res://assets/textures/relics/ember_plume_ink.png remapped: res://assets/textures/relics/ember_plume_ink.png
+Loading resource: res://.godot/imported/ember_plume_ink.png-a7c3ca9df080f1ae09bd4667aad25e33.ctex remapped: res://.godot/imported/ember_plume_ink.png-a7c3ca9df080f1ae09bd4667aad25e33.ctex
+Completed load for: 'res://assets/textures/relics/ember_plume_ink.png' remapped 'res://assets/textures/relics/ember_plume_ink.png' at thread -1
+Loading resource: res://assets/vfx/relic_ink_particles_atlas.png remapped: res://assets/vfx/relic_ink_particles_atlas.png
+Loading resource: res://.godot/imported/relic_ink_particles_atlas.png-0adb3f1abbfaedf6132bb79060650a0d.ctex remapped: res://.godot/imported/relic_ink_particles_atlas.png-0adb3f1abbfaedf6132bb79060650a0d.ctex
+Completed load for: 'res://assets/vfx/relic_ink_particles_atlas.png' remapped 'res://assets/vfx/relic_ink_particles_atlas.png' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_STAR_BOW.glb remapped: res://assets/models/relics/TRELIC_STAR_BOW.glb
+Loading resource: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn remapped: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn
+Completed load for: 'res://assets/models/relics/TRELIC_STAR_BOW.glb' remapped 'res://assets/models/relics/TRELIC_STAR_BOW.glb' at thread -1
+[LIALO OPP_AUDIT] enc=PRV_01_STEPPE_THRESHOLD era=pravek_ua char=prv_steppe_scout expected=res://assets/models/opponents/prv_steppe_scout.glb loaded=res://assets/models/opponents/prv_steppe_scout.glb fallback=false reason=none
+glTF: Total buffers: 1
+glTF: Total buffer views: 7
+glTF: Total accessors: 4
+glTF: Total images: 3
+Total materials: 1
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 1
+glTF: Converting spatial: TorsoPivot
+glTF: Converting spatial: ArmLPivot
+glTF: Converting spatial: ArmRPivot
+glTF: Converting spatial: HeadPivot
+glTF: Creating mesh for: node_0
+Loading resource: res://assets/models/swords/SWORD_IRON.glb remapped: res://assets/models/swords/SWORD_IRON.glb
+Loading resource: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn remapped: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn
+Completed load for: 'res://assets/models/swords/SWORD_IRON.glb' remapped 'res://assets/models/swords/SWORD_IRON.glb' at thread -1
+Loading resource: res://assets/cards/GULA_H.png remapped: res://assets/cards/GULA_H.png
+Loading resource: res://.godot/imported/GULA_H.png-d7eef7c70baf6ab14f5e5aa23976c518.s3tc.ctex remapped: res://.godot/imported/GULA_H.png-d7eef7c70baf6ab14f5e5aa23976c518.s3tc.ctex
+Completed load for: 'res://assets/cards/GULA_H.png' remapped 'res://assets/cards/GULA_H.png' at thread -1
+Loading resource: res://assets/cards/GULA_D.png remapped: res://assets/cards/GULA_D.png
+Loading resource: res://.godot/imported/GULA_D.png-7f616e1c3ba98a22bdaf801637181eee.s3tc.ctex remapped: res://.godot/imported/GULA_D.png-7f616e1c3ba98a22bdaf801637181eee.s3tc.ctex
+Completed load for: 'res://assets/cards/GULA_D.png' remapped 'res://assets/cards/GULA_D.png' at thread -1
+Loading resource: res://assets/cards/ZELEN_D.png remapped: res://assets/cards/ZELEN_D.png
+Loading resource: res://.godot/imported/ZELEN_D.png-69e524f8cba0f7cdb3c2dc7aa3bde4e3.s3tc.ctex remapped: res://.godot/imported/ZELEN_D.png-69e524f8cba0f7cdb3c2dc7aa3bde4e3.s3tc.ctex
+Completed load for: 'res://assets/cards/ZELEN_D.png' remapped 'res://assets/cards/ZELEN_D.png' at thread -1
+Loading resource: res://assets/cards/GULA_E.png remapped: res://assets/cards/GULA_E.png
+Loading resource: res://.godot/imported/GULA_E.png-8eff7dd794e48aa36609973a87dee013.s3tc.ctex remapped: res://.godot/imported/GULA_E.png-8eff7dd794e48aa36609973a87dee013.s3tc.ctex
+Completed load for: 'res://assets/cards/GULA_E.png' remapped 'res://assets/cards/GULA_E.png' at thread -1
+Loading resource: res://assets/cards/ZALUD_E.png remapped: res://assets/cards/ZALUD_E.png
+Loading resource: res://.godot/imported/ZALUD_E.png-032f1353d044bdb91a3e6b1c0f0b74b8.s3tc.ctex remapped: res://.godot/imported/ZALUD_E.png-032f1353d044bdb91a3e6b1c0f0b74b8.s3tc.ctex
+Completed load for: 'res://assets/cards/ZALUD_E.png' remapped 'res://assets/cards/ZALUD_E.png' at thread -1
+Loading resource: res://assets/cards/CERVEN_8.png remapped: res://assets/cards/CERVEN_8.png
+Loading resource: res://.godot/imported/CERVEN_8.png-648bf87113783dbde9d754cb16c62db4.s3tc.ctex remapped: res://.godot/imported/CERVEN_8.png-648bf87113783dbde9d754cb16c62db4.s3tc.ctex
+Completed load for: 'res://assets/cards/CERVEN_8.png' remapped 'res://assets/cards/CERVEN_8.png' at thread -1
+Loading resource: res://assets/ui/suits/suit_gula.png remapped: res://assets/ui/suits/suit_gula.png
+Loading resource: res://.godot/imported/suit_gula.png-3c6ea3d66990579a75dc015075719de8.ctex remapped: res://.godot/imported/suit_gula.png-3c6ea3d66990579a75dc015075719de8.ctex
+Completed load for: 'res://assets/ui/suits/suit_gula.png' remapped 'res://assets/ui/suits/suit_gula.png' at thread -1
+  [PASS] Era 'pravek_ua' arena shell mounted & visible
+  [PASS] pravek_ua displays primitive log table and hides oak/brass table
+  [PASS] Era 'pravek_ua' deals valid match state (p=5, ai=5, deck=21, disc=1)
+  [PASS] Era 'pravek_ua' opponent presenter bound & rigged
+Loading resource: res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png remapped: res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png
+Loading resource: res://.godot/imported/egypt_limestone_ashlar_albedo.png-3da1bc56a155806d66e4f41af710edaf.s3tc.ctex remapped: res://.godot/imported/egypt_limestone_ashlar_albedo.png-3da1bc56a155806d66e4f41af710edaf.s3tc.ctex
+Completed load for: 'res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png' remapped 'res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png' at thread -1
+Loading resource: res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png remapped: res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png
+Loading resource: res://.godot/imported/egypt_limestone_ashlar_normal.png-cecae3f8ca2a4139b285e86a2f5dd674.s3tc.ctex remapped: res://.godot/imported/egypt_limestone_ashlar_normal.png-cecae3f8ca2a4139b285e86a2f5dd674.s3tc.ctex
+Completed load for: 'res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png' remapped 'res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_normal.png' at thread -1
+Loading resource: res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png remapped: res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png
+Loading resource: res://.godot/imported/egypt_flagstone_road_albedo.png-99cef84a3711dddeb4e545c5bff8b660.s3tc.ctex remapped: res://.godot/imported/egypt_flagstone_road_albedo.png-99cef84a3711dddeb4e545c5bff8b660.s3tc.ctex
+Completed load for: 'res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png' remapped 'res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_albedo.png' at thread -1
+Loading resource: res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png remapped: res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png
+Loading resource: res://.godot/imported/egypt_flagstone_road_normal.png-3b4d6e3aafcfd42588b0120438e21d00.s3tc.ctex remapped: res://.godot/imported/egypt_flagstone_road_normal.png-3b4d6e3aafcfd42588b0120438e21d00.s3tc.ctex
+Completed load for: 'res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png' remapped 'res://assets/textures/environments/egypt_stage1/egypt_flagstone_road_normal.png' at thread -1
+Loading resource: res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png remapped: res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png
+Loading resource: res://.godot/imported/egypt_lapis_gold_frieze_albedo.png-67dbcc615d27dc0039bf13bb8b90a2f0.s3tc.ctex remapped: res://.godot/imported/egypt_lapis_gold_frieze_albedo.png-67dbcc615d27dc0039bf13bb8b90a2f0.s3tc.ctex
+Completed load for: 'res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png' remapped 'res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_albedo.png' at thread -1
+Loading resource: res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_normal.png remapped: res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_normal.png
+Loading resource: res://.godot/imported/egypt_lapis_gold_frieze_normal.png-4b4b05b196f28f85ca9b8739922d70b9.s3tc.ctex remapped: res://.godot/imported/egypt_lapis_gold_frieze_normal.png-4b4b05b196f28f85ca9b8739922d70b9.s3tc.ctex
+Completed load for: 'res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_normal.png' remapped 'res://assets/textures/environments/egypt_stage1/egypt_lapis_gold_frieze_normal.png' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb remapped: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb
+Loading resource: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn remapped: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn
+Completed load for: 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' remapped 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_STAR_BOW.glb remapped: res://assets/models/relics/TRELIC_STAR_BOW.glb
+Loading resource: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn remapped: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn
+Completed load for: 'res://assets/models/relics/TRELIC_STAR_BOW.glb' remapped 'res://assets/models/relics/TRELIC_STAR_BOW.glb' at thread -1
+[LIALO OPP_AUDIT] enc=ANT_01_ABU_SIMBEL era=antika char=antika_khaemwaset expected=res://assets/models/opponents/opp_antika.glb loaded=res://assets/models/opponents/opp_antika.glb fallback=false reason=none
+Loading resource: res://assets/models/opponents/opp_antika.glb remapped: res://assets/models/opponents/opp_antika.glb
+Loading resource: res://.godot/imported/opp_antika.glb-6dec0e24c98228111ddf84084a3606d4.scn remapped: res://.godot/imported/opp_antika.glb-6dec0e24c98228111ddf84084a3606d4.scn
+BasisU: Transcoding a 1024x1024 image with 10 mipmaps into BPTC_RGBA took 17 ms.
+BasisU: Transcoding a 1024x1024 image with 10 mipmaps into BPTC_RGBA took 18 ms.
+BasisU: Transcoding a 1024x1024 image with 10 mipmaps into RGTC RedGreen8 took 14 ms.
+Completed load for: 'res://assets/models/opponents/opp_antika.glb' remapped 'res://assets/models/opponents/opp_antika.glb' at thread -1
+Loading resource: res://assets/models/swords/SWORD_IRON.glb remapped: res://assets/models/swords/SWORD_IRON.glb
+Loading resource: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn remapped: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn
+Completed load for: 'res://assets/models/swords/SWORD_IRON.glb' remapped 'res://assets/models/swords/SWORD_IRON.glb' at thread -1
+Loading resource: res://assets/cards/GULA_K.png remapped: res://assets/cards/GULA_K.png
+Loading resource: res://.godot/imported/GULA_K.png-848dea48ccd3b6387b8b32b1ae7d1105.s3tc.ctex remapped: res://.godot/imported/GULA_K.png-848dea48ccd3b6387b8b32b1ae7d1105.s3tc.ctex
+Completed load for: 'res://assets/cards/GULA_K.png' remapped 'res://assets/cards/GULA_K.png' at thread -1
+Loading resource: res://assets/cards/GULA_7.png remapped: res://assets/cards/GULA_7.png
+Loading resource: res://.godot/imported/GULA_7.png-b4f34a00719d3c3b83971a03f36603d1.s3tc.ctex remapped: res://.godot/imported/GULA_7.png-b4f34a00719d3c3b83971a03f36603d1.s3tc.ctex
+Completed load for: 'res://assets/cards/GULA_7.png' remapped 'res://assets/cards/GULA_7.png' at thread -1
+Loading resource: res://assets/cards/GULA_8.png remapped: res://assets/cards/GULA_8.png
+Loading resource: res://.godot/imported/GULA_8.png-6b3d0b92fe3b83094b6a0d8fcc27a83b.s3tc.ctex remapped: res://.godot/imported/GULA_8.png-6b3d0b92fe3b83094b6a0d8fcc27a83b.s3tc.ctex
+Completed load for: 'res://assets/cards/GULA_8.png' remapped 'res://assets/cards/GULA_8.png' at thread -1
+Loading resource: res://assets/cards/CERVEN_E.png remapped: res://assets/cards/CERVEN_E.png
+Loading resource: res://.godot/imported/CERVEN_E.png-65d61931465f7ed762994443f1e9ed39.s3tc.ctex remapped: res://.godot/imported/CERVEN_E.png-65d61931465f7ed762994443f1e9ed39.s3tc.ctex
+Completed load for: 'res://assets/cards/CERVEN_E.png' remapped 'res://assets/cards/CERVEN_E.png' at thread -1
+Loading resource: res://assets/cards/ZELEN_E.png remapped: res://assets/cards/ZELEN_E.png
+Loading resource: res://.godot/imported/ZELEN_E.png-2a863b8efc2c24c641da7f2c8549f535.s3tc.ctex remapped: res://.godot/imported/ZELEN_E.png-2a863b8efc2c24c641da7f2c8549f535.s3tc.ctex
+Completed load for: 'res://assets/cards/ZELEN_E.png' remapped 'res://assets/cards/ZELEN_E.png' at thread -1
+Loading resource: res://assets/table/deck_back_antika.png remapped: res://assets/table/deck_back_antika.png
+Loading resource: res://.godot/imported/deck_back_antika.png-6feec388632614f8e039cf2c07e5bbb2.ctex remapped: res://.godot/imported/deck_back_antika.png-6feec388632614f8e039cf2c07e5bbb2.ctex
+Completed load for: 'res://assets/table/deck_back_antika.png' remapped 'res://assets/table/deck_back_antika.png' at thread -1
+  [PASS] Era 'antika' arena shell mounted & visible
+  [PASS] Era 'antika' displays BattleTableGLB and hides prehistoric log table
+  [PASS] Era 'antika' deals valid match state (p=5, ai=5, deck=21, disc=1)
+  [PASS] Era 'antika' opponent presenter bound & rigged
+Loading resource: res://assets/campaigns/rim/environment/ground/rim_mediterranean_earth.png remapped: res://assets/campaigns/rim/environment/ground/rim_mediterranean_earth.png
+Loading resource: res://.godot/imported/rim_mediterranean_earth.png-755e51983593c98e6563e5126d6d0bac.ctex remapped: res://.godot/imported/rim_mediterranean_earth.png-755e51983593c98e6563e5126d6d0bac.ctex
+Completed load for: 'res://assets/campaigns/rim/environment/ground/rim_mediterranean_earth.png' remapped 'res://assets/campaigns/rim/environment/ground/rim_mediterranean_earth.png' at thread -1
+Loading resource: res://assets/models/env_kits/rome/rome_aqueduct_span.glb remapped: res://assets/models/env_kits/rome/rome_aqueduct_span.glb
+Loading resource: res://.godot/imported/rome_aqueduct_span.glb-66ad86f2a45dfc5528509272b236d7f9.scn remapped: res://.godot/imported/rome_aqueduct_span.glb-66ad86f2a45dfc5528509272b236d7f9.scn
+Completed load for: 'res://assets/models/env_kits/rome/rome_aqueduct_span.glb' remapped 'res://assets/models/env_kits/rome/rome_aqueduct_span.glb' at thread -1
+Loading resource: res://assets/models/env_kits/rome/rome_triumphal_arch.glb remapped: res://assets/models/env_kits/rome/rome_triumphal_arch.glb
+Loading resource: res://.godot/imported/rome_triumphal_arch.glb-969feee2ceab4ac11a560524d62f9283.scn remapped: res://.godot/imported/rome_triumphal_arch.glb-969feee2ceab4ac11a560524d62f9283.scn
+Completed load for: 'res://assets/models/env_kits/rome/rome_triumphal_arch.glb' remapped 'res://assets/models/env_kits/rome/rome_triumphal_arch.glb' at thread -1
+Loading resource: res://assets/textures/regional_env/rome_travertine_albedo.png remapped: res://assets/textures/regional_env/rome_travertine_albedo.png
+Loading resource: res://.godot/imported/rome_travertine_albedo.png-748025c7c7d9d0322bf8f1971b175d08.s3tc.ctex remapped: res://.godot/imported/rome_travertine_albedo.png-748025c7c7d9d0322bf8f1971b175d08.s3tc.ctex
+Completed load for: 'res://assets/textures/regional_env/rome_travertine_albedo.png' remapped 'res://assets/textures/regional_env/rome_travertine_albedo.png' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb remapped: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb
+Loading resource: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn remapped: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn
+Completed load for: 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' remapped 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_STAR_BOW.glb remapped: res://assets/models/relics/TRELIC_STAR_BOW.glb
+Loading resource: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn remapped: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn
+Completed load for: 'res://assets/models/relics/TRELIC_STAR_BOW.glb' remapped 'res://assets/models/relics/TRELIC_STAR_BOW.glb' at thread -1
+[LIALO OPP_AUDIT] enc=RIM_01_KONSTANTINOPLE era=rim char=rim_flavius expected=res://assets/models/opponents/rim_centurion.glb loaded=res://assets/models/opponents/rim_centurion.glb fallback=false reason=none
+glTF: Total buffers: 1
+glTF: Total buffer views: 6
+glTF: Total accessors: 4
+glTF: Total images: 2
+Total materials: 1
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 1
+glTF: Converting spatial: TorsoPivot
+glTF: Converting spatial: ArmLPivot
+glTF: Converting spatial: ArmRPivot
+glTF: Creating mesh for: geometry_0
+glTF: Converting spatial: HeadPivot
+glTF: Converting spatial: world
+Loading resource: res://assets/models/swords/SWORD_IRON.glb remapped: res://assets/models/swords/SWORD_IRON.glb
+Loading resource: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn remapped: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn
+Completed load for: 'res://assets/models/swords/SWORD_IRON.glb' remapped 'res://assets/models/swords/SWORD_IRON.glb' at thread -1
+Loading resource: res://assets/gloves/glove_iron.png remapped: res://assets/gloves/glove_iron.png
+Loading resource: res://.godot/imported/glove_iron.png-ba5ebb9b53edcdfa9f7ce7740fd84dd7.ctex remapped: res://.godot/imported/glove_iron.png-ba5ebb9b53edcdfa9f7ce7740fd84dd7.ctex
+Completed load for: 'res://assets/gloves/glove_iron.png' remapped 'res://assets/gloves/glove_iron.png' at thread -1
+Loading resource: res://assets/cards/ZALUD_K.png remapped: res://assets/cards/ZALUD_K.png
+Loading resource: res://.godot/imported/ZALUD_K.png-e226902909d1c0cbec67ba79e894c730.s3tc.ctex remapped: res://.godot/imported/ZALUD_K.png-e226902909d1c0cbec67ba79e894c730.s3tc.ctex
+Completed load for: 'res://assets/cards/ZALUD_K.png' remapped 'res://assets/cards/ZALUD_K.png' at thread -1
+Loading resource: res://assets/cards/ZALUD_8.png remapped: res://assets/cards/ZALUD_8.png
+Loading resource: res://.godot/imported/ZALUD_8.png-2e98e99c66bbafd612dcffbcbd2a8987.s3tc.ctex remapped: res://.godot/imported/ZALUD_8.png-2e98e99c66bbafd612dcffbcbd2a8987.s3tc.ctex
+Completed load for: 'res://assets/cards/ZALUD_8.png' remapped 'res://assets/cards/ZALUD_8.png' at thread -1
+Loading resource: res://assets/cards/ZALUD_H.png remapped: res://assets/cards/ZALUD_H.png
+Loading resource: res://.godot/imported/ZALUD_H.png-37ddcf5df2a218a87e4bef99078b0c35.s3tc.ctex remapped: res://.godot/imported/ZALUD_H.png-37ddcf5df2a218a87e4bef99078b0c35.s3tc.ctex
+Completed load for: 'res://assets/cards/ZALUD_H.png' remapped 'res://assets/cards/ZALUD_H.png' at thread -1
+Loading resource: res://assets/cards/ZELEN_9.png remapped: res://assets/cards/ZELEN_9.png
+Loading resource: res://.godot/imported/ZELEN_9.png-6004f53fe5b1ec7d66ddd2fca5128d00.s3tc.ctex remapped: res://.godot/imported/ZELEN_9.png-6004f53fe5b1ec7d66ddd2fca5128d00.s3tc.ctex
+Completed load for: 'res://assets/cards/ZELEN_9.png' remapped 'res://assets/cards/ZELEN_9.png' at thread -1
+Loading resource: res://assets/table/deck_back_rim.png remapped: res://assets/table/deck_back_rim.png
+Loading resource: res://.godot/imported/deck_back_rim.png-742c9191ac1cbaa10ae7b49e1d00ed2d.ctex remapped: res://.godot/imported/deck_back_rim.png-742c9191ac1cbaa10ae7b49e1d00ed2d.ctex
+Completed load for: 'res://assets/table/deck_back_rim.png' remapped 'res://assets/table/deck_back_rim.png' at thread -1
+Loading resource: res://assets/ui/suits/suit_zalud.png remapped: res://assets/ui/suits/suit_zalud.png
+Loading resource: res://.godot/imported/suit_zalud.png-f64cadf296e3e3329539c64003148194.ctex remapped: res://.godot/imported/suit_zalud.png-f64cadf296e3e3329539c64003148194.ctex
+Completed load for: 'res://assets/ui/suits/suit_zalud.png' remapped 'res://assets/ui/suits/suit_zalud.png' at thread -1
+  [PASS] Era 'rim' arena shell mounted & visible
+  [PASS] Era 'rim' displays BattleTableGLB and hides prehistoric log table
+  [PASS] Era 'rim' deals valid match state (p=5, ai=5, deck=21, disc=1)
+  [PASS] Era 'rim' opponent presenter bound & rigged
+Loading resource: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb remapped: res://assets/models/relics/TRELIC_BLOOD_SEAL.glb
+Loading resource: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn remapped: res://.godot/imported/TRELIC_BLOOD_SEAL.glb-56ccfad4cb1498ea63965e06b5ad0f05.scn
+Completed load for: 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' remapped 'res://assets/models/relics/TRELIC_BLOOD_SEAL.glb' at thread -1
+Loading resource: res://assets/models/relics/TRELIC_STAR_BOW.glb remapped: res://assets/models/relics/TRELIC_STAR_BOW.glb
+Loading resource: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn remapped: res://.godot/imported/TRELIC_STAR_BOW.glb-1859814421aa25041ec5dae9d8f0dc7c.scn
+Completed load for: 'res://assets/models/relics/TRELIC_STAR_BOW.glb' remapped 'res://assets/models/relics/TRELIC_STAR_BOW.glb' at thread -1
+[LIALO OPP_AUDIT] enc=PRV_01_STEPPE_THRESHOLD era=pravek_ua char=prv_steppe_scout expected=res://assets/models/opponents/prv_steppe_scout.glb loaded=res://assets/models/opponents/prv_steppe_scout.glb fallback=false reason=none
+glTF: Total buffers: 1
+glTF: Total buffer views: 7
+glTF: Total accessors: 4
+glTF: Total images: 3
+Total materials: 1
+glTF: Parsing mesh: 0
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+WARNING: glTF import: Buffer view byte stride should be declared for vertex attributes. Assuming packed data and reading anyway.
+glTF: Total meshes: 1
+glTF: Converting spatial: TorsoPivot
+glTF: Converting spatial: ArmLPivot
+glTF: Converting spatial: ArmRPivot
+glTF: Converting spatial: HeadPivot
+glTF: Creating mesh for: node_0
+Loading resource: res://assets/models/swords/SWORD_IRON.glb remapped: res://assets/models/swords/SWORD_IRON.glb
+Loading resource: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn remapped: res://.godot/imported/SWORD_IRON.glb-c09e3de2b03b3ff79d3ae6d9698ca42b.scn
+Completed load for: 'res://assets/models/swords/SWORD_IRON.glb' remapped 'res://assets/models/swords/SWORD_IRON.glb' at thread -1
+Loading resource: res://assets/cards/ZELEN_7.png remapped: res://assets/cards/ZELEN_7.png
+Loading resource: res://.godot/imported/ZELEN_7.png-b9aabae791ae5b513ba3f623159d8b82.s3tc.ctex remapped: res://.godot/imported/ZELEN_7.png-b9aabae791ae5b513ba3f623159d8b82.s3tc.ctex
+Completed load for: 'res://assets/cards/ZELEN_7.png' remapped 'res://assets/cards/ZELEN_7.png' at thread -1
+Loading resource: res://assets/cards/ZELEN_10.png remapped: res://assets/cards/ZELEN_10.png
+Loading resource: res://.godot/imported/ZELEN_10.png-e1693aa90e458a4c641fcf9c373cb4a1.s3tc.ctex remapped: res://.godot/imported/ZELEN_10.png-e1693aa90e458a4c641fcf9c373cb4a1.s3tc.ctex
+Completed load for: 'res://assets/cards/ZELEN_10.png' remapped 'res://assets/cards/ZELEN_10.png' at thread -1
+Loading resource: res://assets/cards/ZELEN_K.png remapped: res://assets/cards/ZELEN_K.png
+Loading resource: res://.godot/imported/ZELEN_K.png-f74c12ad632dbfc205602377fbea0d56.s3tc.ctex remapped: res://.godot/imported/ZELEN_K.png-f74c12ad632dbfc205602377fbea0d56.s3tc.ctex
+Completed load for: 'res://assets/cards/ZELEN_K.png' remapped 'res://assets/cards/ZELEN_K.png' at thread -1
+Loading resource: res://assets/cards/ZALUD_9.png remapped: res://assets/cards/ZALUD_9.png
+Loading resource: res://.godot/imported/ZALUD_9.png-cb00b1bd346908f3eb4ac7df8c1644fa.s3tc.ctex remapped: res://.godot/imported/ZALUD_9.png-cb00b1bd346908f3eb4ac7df8c1644fa.s3tc.ctex
+Completed load for: 'res://assets/cards/ZALUD_9.png' remapped 'res://assets/cards/ZALUD_9.png' at thread -1
+Loading resource: res://assets/ui/suits/suit_zelen.png remapped: res://assets/ui/suits/suit_zelen.png
+Loading resource: res://.godot/imported/suit_zelen.png-96e5a89e8985c2ab714cebd11d5613f2.ctex remapped: res://.godot/imported/suit_zelen.png-96e5a89e8985c2ab714cebd11d5613f2.ctex
+Completed load for: 'res://assets/ui/suits/suit_zelen.png' remapped 'res://assets/ui/suits/suit_zelen.png' at thread -1
+  [PASS] Draw action moves 1 card from deck to player hand
+  [PASS] Pending 7 draw penalty accepts ONLY 7/Phoenix
+  [PASS] Pending Ace skip accepts ONLY Ace/Chronos
+  [PASS] Queen/Ober (H) is wild on any suit
+Loading resource: res://assets/vfx/sword_card/impact_sigil_sheet.png remapped: res://assets/vfx/sword_card/impact_sigil_sheet.png
+Loading resource: res://.godot/imported/impact_sigil_sheet.png-e122a399b18330861701cc5d35d97250.s3tc.ctex remapped: res://.godot/imported/impact_sigil_sheet.png-e122a399b18330861701cc5d35d97250.s3tc.ctex
+Completed load for: 'res://assets/vfx/sword_card/impact_sigil_sheet.png' remapped 'res://assets/vfx/sword_card/impact_sigil_sheet.png' at thread -1
+Loading resource: res://assets/models/vfx/scoring_astrolabe_stage.glb remapped: res://assets/models/vfx/scoring_astrolabe_stage.glb
+Loading resource: res://.godot/imported/scoring_astrolabe_stage.glb-da5e3cae59d3ba56c1d8307d468f1b2f.scn remapped: res://.godot/imported/scoring_astrolabe_stage.glb-da5e3cae59d3ba56c1d8307d468f1b2f.scn
+Completed load for: 'res://assets/models/vfx/scoring_astrolabe_stage.glb' remapped 'res://assets/models/vfx/scoring_astrolabe_stage.glb' at thread -1
+Loading resource: res://assets/models/vfx/scoring_tokens_pack.glb remapped: res://assets/models/vfx/scoring_tokens_pack.glb
+Loading resource: res://.godot/imported/scoring_tokens_pack.glb-34068fe3ffe464e13ea99d3077a81837.scn remapped: res://.godot/imported/scoring_tokens_pack.glb-34068fe3ffe464e13ea99d3077a81837.scn
+Completed load for: 'res://assets/models/vfx/scoring_tokens_pack.glb' remapped 'res://assets/models/vfx/scoring_tokens_pack.glb' at thread -1
+Loading resource: res://assets/vfx/sword_card/weapon_mace.png remapped: res://assets/vfx/sword_card/weapon_mace.png
+Loading resource: res://.godot/imported/weapon_mace.png-eda019535246c371cd85dab499b6b8c1.s3tc.ctex remapped: res://.godot/imported/weapon_mace.png-eda019535246c371cd85dab499b6b8c1.s3tc.ctex
+Completed load for: 'res://assets/vfx/sword_card/weapon_mace.png' remapped 'res://assets/vfx/sword_card/weapon_mace.png' at thread -1
+Loading resource: res://assets/vfx/sword_card/slash_cel_sheet.png remapped: res://assets/vfx/sword_card/slash_cel_sheet.png
+Loading resource: res://.godot/imported/slash_cel_sheet.png-5e01a235f2cf2ce391d94850c2b4a3c4.s3tc.ctex remapped: res://.godot/imported/slash_cel_sheet.png-5e01a235f2cf2ce391d94850c2b4a3c4.s3tc.ctex
+Completed load for: 'res://assets/vfx/sword_card/slash_cel_sheet.png' remapped 'res://assets/vfx/sword_card/slash_cel_sheet.png' at thread -1
+Loading resource: res://assets/vfx/sword_card/mist_veil_sheet.png remapped: res://assets/vfx/sword_card/mist_veil_sheet.png
+Loading resource: res://.godot/imported/mist_veil_sheet.png-76fafe69f69ff83d58e73b645db3b939.s3tc.ctex remapped: res://.godot/imported/mist_veil_sheet.png-76fafe69f69ff83d58e73b645db3b939.s3tc.ctex
+Completed load for: 'res://assets/vfx/sword_card/mist_veil_sheet.png' remapped 'res://assets/vfx/sword_card/mist_veil_sheet.png' at thread -1
+Loading resource: res://assets/vfx/sword_card/ink_sparks_sheet.png remapped: res://assets/vfx/sword_card/ink_sparks_sheet.png
+Loading resource: res://.godot/imported/ink_sparks_sheet.png-77d87ff26036685640532c0ae46936a7.s3tc.ctex remapped: res://.godot/imported/ink_sparks_sheet.png-77d87ff26036685640532c0ae46936a7.s3tc.ctex
+Completed load for: 'res://assets/vfx/sword_card/ink_sparks_sheet.png' remapped 'res://assets/vfx/sword_card/ink_sparks_sheet.png' at thread -1
+  [PASS] 2-card combo play removes 2 cards from hand and adds them to discard
+  [PASS] 2-card combo play awards points (0 -> 20 in 3.0s)
+  [PASS] ScoringEngine scales combo score above single play (20 vs 10)
+  [PASS] Power cards SPEC_ORACLE (+1 draw) & SPEC_CHRONOS (extra turn) resolve cleanly
+  [PASS] BattleRulesEngine AI selects legal tactical play plan ([1])
+  [PASS] Victory summary overlay executes cleanly
+  [PASS] Defeat summary overlay executes cleanly
+Loading resource: res://scripts/mp/mp_anim_fx.gd remapped: res://scripts/mp/mp_anim_fx.gd
+Completed load for: 'res://scripts/mp/mp_anim_fx.gd' remapped 'res://scripts/mp/mp_anim_fx.gd' at thread -1
+=== verify_pre_playtest_gameplay.gd: 39 passed, 0 failed ===
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"

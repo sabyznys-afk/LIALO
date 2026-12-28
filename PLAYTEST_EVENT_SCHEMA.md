@@ -28,9 +28,9 @@ Format: **JSONL** (UTF-8, one JSON object per line, flushed after every event).
 ```
 
 - `event_seq` increments strictly `1, 2, 3, ...` per session.
-- `source` is strictly `"human"`, `"simulation"`, or `"test"`.
+- `source` MUST be explicitly `"human"`, `"simulation"`, or `"test"` on every event (trimmed, case-insensitive). Missing/invalid values normalize to `"unknown"` (never `"human"`). If events within one session disagree on normalized `source`, the session is classified `"conflict"` (`source_conflict = true`, `source_valid = false`) and isolated from both human and synthetic summaries.
 - Disallowed keys stripped recursively on write: `email`, `ip`, `ip_address`, `username`, `user_name`, `hostname`, `host_name`, `machine_id`, `device_id`, `player_name`, `os_user`, `ai_hand`, `hidden_hand`, `rival_hand`, `draw_pile`, `deck_contents`, `unrevealed_cards`.
-- User home path segments (`C:\Users\<name>`, `/Users/<name>`, `/home/<name>`) are redacted to `<redacted_user_path>`.
+- Best-effort string redaction replaces OS user home path segments (`C:\Users\<name>`, `/Users/<name>`, `/home/<name>`) with `<redacted_user_path>`, email-like tokens with `<redacted_email>`, and IPv4-like strings with `<redacted_ip>`. **Free-text feedback is not guaranteed completely PII-free.**
 
 ---
 
@@ -82,3 +82,11 @@ Format: **JSONL** (UTF-8, one JSON object per line, flushed after every event).
   "recent_public_events": [ /* up to 25 most recent sanitized public events */ ]
 }
 ```
+
+---
+
+## 4. Offline Analyzer CSV & Summary Outputs
+
+- **`playtest_sessions.csv` columns:** `session_id`, `source` (`human` \| `simulation` \| `test` \| `unknown` \| `conflict`), `source_valid`, `source_conflict`, `sources_seen` (semicolon-delimited), `invalid_source_events`, `rejection_reason`, `file`, `build_sha`, `game_version`, `difficulty`, `class`, `preset`, `encounter_id`, `platform`, `resolution`, `start_utc`, `end_utc`, `elapsed_ms`, `event_count`, `corrupted_lines`, `interrupted`.
+- **`playtest_events.csv` columns:** `session_id`, `source` (per-event normalized value — `unknown` if missing/invalid, never coerced to `human`), `event_seq`, `event_type`, `timestamp_utc`, `elapsed_ms`, `turn_index`, `encounter_id`, `class`, `preset`, `difficulty`, `payload_json`.
+- **`playtest_summary.json` top-level counts:** `total_sessions_found`, `human_sessions_count`, `synthetic_sessions_count`, `unknown_sessions_count`, `conflicting_sessions_count`, `rejected_sessions_count`, `rejected_sessions[]`, `total_corrupted_lines`, `human`.

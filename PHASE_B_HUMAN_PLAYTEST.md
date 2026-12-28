@@ -37,18 +37,30 @@ New-Item -ItemType Directory -Force $env:LIALO_TEST_PROFILE_DIR | Out-Null
 
 ---
 
-## 3. Activating Playtest Mode, Feedback & Local Bug Reporting
+## 3. Tester Quick-Start Guide (Playtest Mode, Feedback & Local Bug Reports)
 
-- **Default:** Playtest telemetry is **OFF** in normal play.
-- **Turn ON via:**
-  1. In-game **Options → Playtest Mode: ON**, OR
-  2. Launch flag `--playtest-mode`, OR
-  3. Environment variable `LIALO_PLAYTEST_MODE=1`.
-- **Where data is stored (offline only, zero PII, zero hidden AI hand):**
-  - Session JSONL logs: `%TEMP%\lialo_playtest_profile\playtest_sessions\session_*.jsonl` (or `user://playtest_sessions/` without `LIALO_TEST_PROFILE_DIR`)
-  - Local bug reports: `<sessions_dir>\bug_reports\bug_*.json` (+ optional PNG screenshot)
-- **Post-encounter feedback:** Click **`✦ Playtest Feedback`** on the Victory or Defeat summary screen (8 ratings `1–10`, 5 optional text prompts, Skip / Submit).
-- **In-duel bug/frustration reporting:** Press **`[F9]`** or click **`Report Issue [F9]`** (bottom-right) at any point during a duel to save a local snapshot without losing your run.
+1. **Enable Playtest Mode** *(OFF by default in normal play)*:
+   - Pass `--playtest-mode` on launch (already included in the PowerShell command above), **or**
+   - Inside the game, open **Options → Playtest Mode: ON**, **or**
+   - Set environment variable `LIALO_PLAYTEST_MODE=1`.
+2. **Play a session:**
+   - Select **Scribe Ptolemos** (`ANT_03_PTOLEMOS`, `Ancient Egypt`, Classic difficulty) or follow the 6-session table below.
+   - Play normally; every discrete action flushes locally to JSONL with zero network traffic.
+3. **Submit optional post-encounter feedback:**
+   - On the Victory or Defeat screen, click **`✦ Playtest Feedback`**.
+   - Fill out any of the 8 ratings (`1–10`) and 5 optional text prompts, then click **Submit Feedback** (or **Skip Feedback**).
+   - **Privacy reminder:** Do **NOT** enter your name, email, or personal information. Free-text fields receive best-effort path/email/IPv4 redaction only and are stored locally on your PC (never uploaded).
+4. **Report a bug or frustrating moment mid-duel:**
+   - Press **`[F9]`** or click **`Report Issue [F9]`** (bottom-right) during any duel.
+   - Briefly describe what happened (no personal info!), leave screenshot checked if helpful, and click **Save Local Report**. Your duel continues uninterrupted.
+5. **Where your local telemetry files are stored (offline only, never auto-uploaded):**
+   - **With isolated profile (`LIALO_TEST_PROFILE_DIR` set above):**
+     - Session logs: `%TEMP%\lialo_playtest_profile\playtest_sessions\session_*.jsonl`
+     - Bug reports & screenshots: `%TEMP%\lialo_playtest_profile\playtest_sessions\bug_reports\bug_*.json`
+   - **Default Godot user directory (without `LIALO_TEST_PROFILE_DIR`):**
+     - Session logs: `%APPDATA%\Godot\app_userdata\LIALO\playtest_sessions\session_*.jsonl`
+     - Bug reports & screenshots: `%APPDATA%\Godot\app_userdata\LIALO\playtest_sessions\bug_reports\bug_*.json`
+   - *(Note: only unanimous `source == "human"` sessions are included in human analysis; `unknown`, `conflict`, `simulation`, and `test` files are isolated automatically.)*
 
 ---
 

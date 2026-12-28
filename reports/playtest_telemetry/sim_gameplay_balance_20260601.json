@@ -1,0 +1,166 @@
+{
+	"by_difficulty": {
+		"classic": {
+			"ai_combo_rate": 0.279,
+			"ai_queen_majority_suit_pct": 0.947,
+			"avg_player_legal_actions": 1.37,
+			"avg_score_margin": 58.2,
+			"avg_turns": 9.82,
+			"dead_draw_streak_2plus_pct": 0.011,
+			"forced_player_turn_pct": 0.621,
+			"matches": 90,
+			"player_combo_rate": 0.184,
+			"player_win_rate": 0.8
+		},
+		"master": {
+			"ai_combo_rate": 0.251,
+			"ai_queen_majority_suit_pct": 0.971,
+			"avg_player_legal_actions": 1.21,
+			"avg_score_margin": 59.3,
+			"avg_turns": 13.44,
+			"dead_draw_streak_2plus_pct": 0.078,
+			"forced_player_turn_pct": 0.667,
+			"matches": 90,
+			"player_combo_rate": 0.186,
+			"player_win_rate": 0.756
+		},
+		"traveler": {
+			"ai_combo_rate": 0.231,
+			"ai_queen_majority_suit_pct": 0.976,
+			"avg_player_legal_actions": 1.37,
+			"avg_score_margin": 61.8,
+			"avg_turns": 7.88,
+			"dead_draw_streak_2plus_pct": 0.033,
+			"forced_player_turn_pct": 0.606,
+			"matches": 90,
+			"player_combo_rate": 0.18,
+			"player_win_rate": 0.922
+		}
+	},
+	"by_encounter": {
+		"ANT_01_ABU_SIMBEL": {
+			"ai_combo_rate": 0.241,
+			"ai_queen_majority_suit_pct": 0.875,
+			"avg_player_legal_actions": 1.41,
+			"avg_score_margin": 45.5,
+			"avg_turns": 8.73,
+			"dead_draw_streak_2plus_pct": 0.033,
+			"forced_player_turn_pct": 0.601,
+			"matches": 30,
+			"player_combo_rate": 0.212,
+			"player_win_rate": 0.8
+		},
+		"ANT_05_SIWA_OASIS": {
+			"ai_combo_rate": 0.207,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.24,
+			"avg_score_margin": 57.0,
+			"avg_turns": 8.97,
+			"dead_draw_streak_2plus_pct": 0.033,
+			"forced_player_turn_pct": 0.673,
+			"matches": 30,
+			"player_combo_rate": 0.226,
+			"player_win_rate": 0.833
+		},
+		"ANT_10_GIZA_BOSS": {
+			"ai_combo_rate": 0.282,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.21,
+			"avg_score_margin": 77.5,
+			"avg_turns": 12.0,
+			"dead_draw_streak_2plus_pct": 0.067,
+			"forced_player_turn_pct": 0.672,
+			"matches": 30,
+			"player_combo_rate": 0.191,
+			"player_win_rate": 0.8
+		},
+		"PRV_01_STEPPE_THRESHOLD": {
+			"ai_combo_rate": 0.216,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.62,
+			"avg_score_margin": 39.2,
+			"avg_turns": 4.4,
+			"dead_draw_streak_2plus_pct": 0.0,
+			"forced_player_turn_pct": 0.481,
+			"matches": 30,
+			"player_combo_rate": 0.141,
+			"player_win_rate": 0.867
+		},
+		"PRV_03_IVORY_TRIAL": {
+			"ai_combo_rate": 0.299,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.56,
+			"avg_score_margin": 40.7,
+			"avg_turns": 6.17,
+			"dead_draw_streak_2plus_pct": 0.033,
+			"forced_player_turn_pct": 0.558,
+			"matches": 30,
+			"player_combo_rate": 0.198,
+			"player_win_rate": 0.767
+		},
+		"PRV_05_ELDER_BOSS": {
+			"ai_combo_rate": 0.22,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.48,
+			"avg_score_margin": 46.5,
+			"avg_turns": 7.67,
+			"dead_draw_streak_2plus_pct": 0.0,
+			"forced_player_turn_pct": 0.567,
+			"matches": 30,
+			"player_combo_rate": 0.213,
+			"player_win_rate": 0.8
+		},
+		"RIM_01_KONSTANTINOPLE": {
+			"ai_combo_rate": 0.302,
+			"ai_queen_majority_suit_pct": 0.818,
+			"avg_player_legal_actions": 1.24,
+			"avg_score_margin": 65.6,
+			"avg_turns": 11.33,
+			"dead_draw_streak_2plus_pct": 0.0,
+			"forced_player_turn_pct": 0.623,
+			"matches": 30,
+			"player_combo_rate": 0.133,
+			"player_win_rate": 0.867
+		},
+		"RIM_06_HYPOCAUST": {
+			"ai_combo_rate": 0.259,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.21,
+			"avg_score_margin": 94.0,
+			"avg_turns": 16.77,
+			"dead_draw_streak_2plus_pct": 0.067,
+			"forced_player_turn_pct": 0.679,
+			"matches": 30,
+			"player_combo_rate": 0.209,
+			"player_win_rate": 0.9
+		},
+		"RIM_10_ROMA_BOSS": {
+			"ai_combo_rate": 0.247,
+			"ai_queen_majority_suit_pct": 1.0,
+			"avg_player_legal_actions": 1.19,
+			"avg_score_margin": 71.9,
+			"avg_turns": 17.4,
+			"dead_draw_streak_2plus_pct": 0.133,
+			"forced_player_turn_pct": 0.685,
+			"matches": 30,
+			"player_combo_rate": 0.141,
+			"player_win_rate": 0.8
+		}
+	},
+	"engine_mode": "phase_b_option_a_symmetrical",
+	"expected_matches": 270,
+	"infinite_turn_caps": 0,
+	"invalid_actions": 0,
+	"missing_encounters": [],
+	"seed_base": 20260601,
+	"seeds_per_cell": 10,
+	"softlocks": 0,
+	"special_card_plays": {
+		"SPEC_HEX": 52,
+		"SPEC_MIDAS": 62,
+		"SPEC_ORACLE": 60,
+		"SPEC_SHIELD": 53,
+		"SPEC_VAMPIRE": 58
+	},
+	"total_matches": 270
+}

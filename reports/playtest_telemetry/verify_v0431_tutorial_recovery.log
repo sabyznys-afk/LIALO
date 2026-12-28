@@ -1,0 +1,180 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== LIALO v0.4.3.1 Tutorial Recovery Verification Suite ===
+PASS [01]: Catalog.ALPHA_VERSION reflects Visual Renaissance v0.5.0
+PASS [02]: TutorialAcademyModal blocks input only while open
+PASS [03]: TutorialAcademyModal immediately clears _root.mouse_filter on close_modal()
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+PASS [04]: Lesson 1 finishes intro smoothly
+PASS [05]: Lesson 1 sets tutorial_mode & active_tutorial_lesson_id
+PASS [06]: Lesson 1 bypasses legacy tutorial_step == 0 camera/closeup lock
+PASS [07]: Lesson 1 starts with hand raised and playable
+PASS [08]: Lesson 1 top contextual strip is visible and non-blocking (MOUSE_FILTER_PASS)
+PASS [09]: Lesson 1 contextual strip anchored cleanly at top-center (470px)
+PASS [10]: Lesson 1 removes heavy typewriter quill & stacked task box
+PASS [11]: Lesson 1 shows quick Play/Draw bar without VIEW TABLE distraction
+PASS [12]: Mistake 1 shows gentle nudge pill without Show Me
+PASS [13]: Mistake 2 reveals contextual Hint automatically
+PASS [14]: Mistake 3 reveals optional 'Show Me' button
+PASS [15]: Pause button pauses lesson cleanly
+PASS [16]: Resume button resumes lesson cleanly
+Godot_v4.7.2-stable_win64_console.exe : WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); 
+clamping to max_rounds
+At line:1 char:420
++ ... | Out-Null; & "C:\Users\arnos\Downloads\Godot_v4.7.2-stable_win64.exe ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: [Encou...g to max_rounds:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [17]: Lesson 1 Step 0 plays ♥ 10, triggers consequence, and scores points (10)
+PASS [18]: Consequence starts 1.45s auto-advance feedback timer
+PASS [19]: Lesson 1 auto-advances smoothly to Step 1 after brief feedback
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [20]: Lesson 1 Step 1 plays ♣ King and triggers opponent turn
+PASS [21]: Draw Deck beacon lights up automatically on Lesson 1 Draw step
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [22]: Lesson 1 Step 2 draws ♦ 10 and resolves opponent turn
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [23]: Lesson 1 Step 3 completes final play cleanly
+PASS [24]: Lesson 1 emits tutorial_lesson_completed with +25g
+PASS [25]: Skipping Lesson emits 0g (no unearned reward)
+PASS [26]: Lesson 2 shows ♥ Heart HP displays
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [27]: Lesson 2 Step 0 Seven (+2) completes cleanly
+PASS [28]: Playing Wild Queen opens Suit Modal cleanly
+PASS [29]: Suit modal exposes CERVEN & ZALUD buttons
+PASS [30]: Suit modal gently nudges toward ♣ Acorns on 1st mismatch without closing
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [31]: Choosing ♣ Acorns completes Wild Queen step cleanly
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [32]: Lesson 2 Step 2 Knight ♣ 8 grants Shield charge & accurate consequence copy
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [33]: Lesson 2 Step 3 Seer's Oracle resolves cleanly
+PASS [34]: Lesson 2 completes and awards +25g
+PASS [35]: Lesson 3 shows Combo multiplier HUD
+PASS [36]: Lesson 3 allows staging both Eights and shows Slam button
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [37]: Lesson 3 Eights Combo-Slam finishes step cleanly
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _execute_balatro_stagger_timeline (res://scripts/battle_table_3d.gd:19108)
+WARNING: [EncounterIntegrityResolver] target_rounds (4) > max_rounds (3); clamping to max_rounds
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] resolve_match_outcome (res://scripts/battle/encounter_integrity_resolver.gd:42)
+       [1] _check_win_or_redeal (res://scripts/battle_table_3d.gd:22466)
+       [2] _finish_ai_3d_turn (res://scripts/battle_table_3d.gd:20357)
+PASS [38]: Lesson 3 Paired Aces drops Rival HP to 0 without victory_summary_overlay hijacking tutorial
+PASS [39]: Lesson 3 completes and awards +25g
+PASS [40]: Skipping Lesson 4 in Deck Builder does NOT grant completion or emit tutorial_completed
+PASS [41]: Lesson 4 Step 0 advances on user card inspection
+PASS [42]: Lesson 4 Step 1 advances on Beginner Build preset selection
+PASS [43]: Lesson 4 Step 2 advances on card/power customization
+PASS [44]: Lesson 4 Step 3 completes on Practice Duel launch & persists TUT_4_FIRST_DECK
+LIALO BUILD | f193d98 | feat/ch1-bw-motion-comics | GL_COMPATIBILITY | DIRTY
+[LIALO DEV_UNLOCK] active=false source=none
+LIALO GraphicsQuality auto-selected preset: medium (gpu=)
+[LIALO OPP_AUDIT] enc=tier_0 era=stredovek char=stredovek_bohus expected=res://assets/models/opponents/opp_stredovek.glb loaded=res://assets/models/opponents/opp_stredovek.glb fallback=true reason=no_explicit_model_glb
+PASS [45]: Practice Duel launches cleanly from DownpourRoot
+PASS [46]: Practice Duel marks is_practice_duel=true and tutorial_mode=false
+PASS [47]: Practice Duel has zero campaign boss modifier (no Nile Flood) and target_score=45
+PASS [48]: Practice Duel seats Theodoric instead of Pharaoh
+PASS [49]: Practice Duel carries player's equipped SPEC_VAMPIRE Power Card into battle
+VERIFY_V0431_SUMMARY: 49 passed, 0 failed
+VERIFY_V0431_TUTORIAL_RECOVERY_ALL_PASSED

@@ -7,13 +7,16 @@ extends RefCounted
 ##   - Launch arg:             --playtest-mode
 ##   - Environment variable:   LIALO_PLAYTEST_MODE=1
 ## Optional storage dir override: LIALO_PLAYTEST_DIR=<absolute path>
-## Zero network calls, zero PII, zero hidden AI-hand logging, zero gameplay RNG touch.
+## Zero network calls, zero hidden AI-hand logging, zero gameplay RNG touch.
+## Best-effort privacy redaction only (strips disallowed keys and redacts user paths,
+## email-like tokens, and IPv4 strings). Free-text feedback is NOT guaranteed PII-free.
 
 const SaveStore := preload("res://scripts/core/save_store.gd")
 const BuildIdentity := preload("res://scripts/core/build_identity.gd")
 
 const SCHEMA_VERSION: int = 1
 const MAX_PUBLIC_RING: int = 25
+const VALID_SOURCES: Array[String] = ["human", "simulation", "test"]
 
 const EVENT_TYPES: Array[String] = [
 	"session_started",
@@ -70,7 +73,7 @@ var _active: bool = false
 var _encounter_open: bool = false
 var _terminal_emitted: bool = false
 var _session_id: String = ""
-var _source: String = "human"
+var _source: String = "unknown"
 var _event_seq: int = 0
 var _turn_index: int = 0
 var _start_ticks_ms: int = 0
@@ -115,11 +118,24 @@ static func _utc_iso_now() -> String:
 	return Time.get_datetime_string_from_system(true, false) + "Z"
 
 
+static func normalize_source(raw: Variant) -> String:
+	if not (raw is String):
+		return "unknown"
+	var s := (raw as String).strip_edges().to_lower()
+	return s if (s in VALID_SOURCES) else "unknown"
+
+
 static func _redact_string(raw: String) -> String:
 	var s := raw
-	var rx := RegEx.new()
-	if rx.compile("(?i)(?:[A-Z]:[\\\\/]+Users[\\\\/]+|/(?:Users|home)/)[^\\\\/\\s\"']+") == OK:
-		s = rx.sub(s, "<redacted_user_path>", true)
+	var rx_path := RegEx.new()
+	if rx_path.compile("(?i)(?:[A-Z]:[\\\\/]+Users[\\\\/]+|/(?:Users|home)/)[^\\\\/\\s\"']+") == OK:
+		s = rx_path.sub(s, "<redacted_user_path>", true)
+	var rx_email := RegEx.new()
+	if rx_email.compile("(?i)[A-Z0-9._%+\\-]+@[A-Z0-9.\\-]+\\.[A-Z]{2,}") == OK:
+		s = rx_email.sub(s, "<redacted_email>", true)
+	var rx_ip := RegEx.new()
+	if rx_ip.compile("\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b") == OK:
+		s = rx_ip.sub(s, "<redacted_ip>", true)
 	return s
 
 
@@ -175,16 +191,14 @@ func set_turn_index(turn_idx: int) -> void:
 	_turn_index = maxi(0, turn_idx)
 
 
-func start_session(meta: Dictionary, opts: Dictionary = {}, source: String = "human", force_enable: bool = false) -> bool:
+func start_session(meta: Dictionary, opts: Dictionary = {}, source: String = "unknown", force_enable: bool = false) -> bool:
 	if _active:
 		end_session("restarted")
 	if not force_enable and not is_enabled(opts):
 		_active = false
 		return false
 
-	var clean_source := source.strip_edges().to_lower()
-	if not (clean_source in ["human", "simulation", "test"]):
-		clean_source = "human"
+	var clean_source := normalize_source(source)
 
 	var sdir := get_sessions_dir()
 	var mk_err := DirAccess.make_dir_recursive_absolute(sdir)
@@ -496,7 +510,9 @@ static func load_session_jsonl(path: String) -> Dictionary:
 	var corrupted_lines: int = 0
 	var has_terminal: bool = false
 	var session_id := ""
-	var source := "unknown"
+	var sources_seen: Dictionary = {}
+	var invalid_source_events: int = 0
+	var empty_seen: Array[String] = []
 
 	if not FileAccess.file_exists(path):
 		return {
@@ -507,6 +523,10 @@ static func load_session_jsonl(path: String) -> Dictionary:
 			"interrupted": false,
 			"session_id": "",
 			"source": "unknown",
+			"source_valid": false,
+			"source_conflict": false,
+			"sources_seen": empty_seen,
+			"invalid_source_events": 0,
 		}
 
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -519,6 +539,10 @@ static func load_session_jsonl(path: String) -> Dictionary:
 			"interrupted": false,
 			"session_id": "",
 			"source": "unknown",
+			"source_valid": false,
+			"source_conflict": false,
+			"sources_seen": empty_seen,
+			"invalid_source_events": 0,
 		}
 
 	while not f.eof_reached():
@@ -536,11 +560,35 @@ static func load_session_jsonl(path: String) -> Dictionary:
 		events.append(ev)
 		if session_id == "":
 			session_id = str(ev.get("session_id", ""))
-		if source == "unknown":
-			source = str(ev.get("source", "human"))
+		var ev_src := normalize_source(ev.get("source", null))
+		if ev_src == "unknown":
+			invalid_source_events += 1
+		sources_seen[ev_src] = true
 		if str(ev.get("event_type", "")) in TERMINAL_EVENTS:
 			has_terminal = true
 	f.close()
+
+	var seen_list: Array[String] = []
+	for k in sources_seen.keys():
+		seen_list.append(str(k))
+	seen_list.sort()
+
+	var final_source := "unknown"
+	var source_valid := false
+	var source_conflict := false
+	if events.is_empty():
+		final_source = "unknown"
+		source_valid = false
+		source_conflict = false
+	elif seen_list.size() > 1:
+		final_source = "conflict"
+		source_valid = false
+		source_conflict = true
+	else:
+		var only_src := seen_list[0]
+		final_source = only_src
+		source_conflict = false
+		source_valid = (only_src in VALID_SOURCES)
 
 	return {
 		"ok": true,
@@ -549,5 +597,9 @@ static func load_session_jsonl(path: String) -> Dictionary:
 		"corrupted_lines": corrupted_lines,
 		"interrupted": (not events.is_empty() and not has_terminal),
 		"session_id": session_id,
-		"source": source,
+		"source": final_source,
+		"source_valid": source_valid,
+		"source_conflict": source_conflict,
+		"sources_seen": seen_list,
+		"invalid_source_events": invalid_source_events,
 	}
