@@ -76,8 +76,33 @@ static func populate_era_ecosystem(
 	var bldg_scale_range: Vector2 = opts.get("bldg_scale", Vector2(0.58, 0.78))
 	var border_ring := bool(opts.get("woodland_border", false))
 	var desert_riparian := bool(opts.get("desert_riparian_only", false))
+	var road_polys: Array = opts.get("road_polylines", [])
+	var bldg_clearances: Array[Dictionary] = []
+	for ec_v in opts.get("extra_building_clearances", []):
+		if ec_v is Dictionary:
+			bldg_clearances.append(ec_v as Dictionary)
 
-	var is_clear := func(x: float, z: float, extra_lm: float = 0.0) -> bool:
+	var is_clear_of_roads := func(x: float, z: float, min_rd: float) -> bool:
+		if road_polys.is_empty():
+			return true
+		var p2 := Vector2(x, z)
+		for seg_v in road_polys:
+			for rp_v in (seg_v as Array):
+				var rp: Vector3 = rp_v
+				if p2.distance_to(Vector2(rp.x, rp.z)) < min_rd:
+					return false
+		return true
+
+	var is_clear_of_buildings := func(x: float, z: float, pad_extra: float) -> bool:
+		var p2 := Vector2(x, z)
+		for bc in bldg_clearances:
+			var bp: Vector2 = bc["pos"]
+			var br: float = float(bc["radius"])
+			if p2.distance_to(bp) < (br + pad_extra):
+				return false
+		return true
+
+	var is_clear := func(x: float, z: float, extra_lm: float = 0.0, bldg_pad: float = 0.70) -> bool:
 		for p in landmark_pts:
 			if Vector2(x, z).distance_to(Vector2(p.x, p.z)) < (lm_pad + extra_lm):
 				return false
@@ -86,11 +111,67 @@ static func populate_era_ecosystem(
 			var br: float = float(opts.get("bridge_clear_radius", 3.6))
 			if Vector2(x, z).distance_to(Vector2(bpt.x, bpt.z)) < maxf(0.5, br + extra_lm):
 				return false
+		if bldg_pad >= 0.0 and not is_clear_of_buildings.call(x, z, bldg_pad):
+			return false
 		if water_center_x.is_valid():
 			var wx := float(water_center_x.call(z))
 			if absf(x - wx) < river_pad:
 				return false
 		return true
+
+	# --- 0. UNIQUE BUILDINGS FIRST (BUG-03 fix: record footprints before placing trees/rocks/veg!) ---
+	var bldg_total := 0
+	if spawn_buildings:
+		var placed_pts: Array[Vector2] = []
+		for ec_init in bldg_clearances:
+			placed_pts.append(ec_init["pos"] as Vector2)
+		for bi in range(bldg_paths.size()):
+			var bpath := bldg_paths[bi]
+			var binst := Registry.load_glb_root(bpath)
+			if binst == null:
+				continue
+			var bname := bpath.get_file().get_basename()
+			var placed := false
+			for _bt in range(96):
+				var bx := rng.randf_range(bounds.position.x * 0.78, bounds.end.x * 0.78)
+				var bz := rng.randf_range(bounds.position.y * 0.78, bounds.end.y * 0.78)
+				if not is_clear.call(bx, bz, 0.55, 0.0):
+					continue
+				if not is_clear_of_roads.call(bx, bz, 2.35):
+					continue
+				var too_close := false
+				for pp in placed_pts:
+					if pp.distance_to(Vector2(bx, bz)) < 4.2:
+						too_close = true
+						break
+				if too_close:
+					continue
+				var by := float(sample_h.call(bx, bz))
+				if by < 0.02 or by > 1.85:
+					continue
+				var sc := rng.randf_range(bldg_scale_range.x, bldg_scale_range.y)
+				var b_aabb := Registry.get_glb_local_aabb(bpath)
+				var half_ext := Vector2(b_aabb.size.x, b_aabb.size.z) * 0.5 * sc
+				var min_corner_y := _sample_footprint_min_h(sample_h, bx, bz, half_ext)
+				binst.name = "UniqueBldg_%s" % bname
+				binst.position = Vector3(bx, min_corner_y - b_aabb.position.y * sc - 0.08, bz)
+				binst.rotation.y = rng.randf() * TAU
+				binst.scale = Vector3.ONE * sc
+				binst.set_meta("grounding_source_glb", bpath)
+				binst.set_meta("grounding_local_aabb", b_aabb)
+				# Warm aged-ivory bone material tint so prv_bone_totem_shelter never reads as stark white glitch
+				if "bone_totem_shelter" in bname:
+					binst.set_meta("no_batch", true)
+					_tint_bone_materials_aged_ivory(binst)
+				static_parent.add_child(binst)
+				var fp_rad := maxf(0.95, maxf(half_ext.x, half_ext.y))
+				placed_pts.append(Vector2(bx, bz))
+				bldg_clearances.append({"pos": Vector2(bx, bz), "radius": fp_rad, "name": bname})
+				bldg_total += 1
+				placed = true
+				break
+			if not placed:
+				binst.free()
 
 	# --- 1. ALL 5 DISTINCT TREE SPECIES (Split Static Trunk + Live Wind Foliage) ---
 	var tree_total := 0
@@ -132,7 +213,7 @@ static func populate_era_ecosystem(
 				x = wx_d + side_d * rng.randf_range(river_pad + 0.5, river_pad + band_max)
 				if x < bounds.position.x or x > bounds.end.x:
 					continue
-			if not is_clear.call(x, z):
+			if not is_clear.call(x, z, 0.0, 1.95):
 				continue
 			var y_c := float(sample_h.call(x, z))
 			if y_c < -0.05 or y_c > 3.2:
@@ -172,7 +253,7 @@ static func populate_era_ecosystem(
 			tries_r += 1
 			var x := rng.randf_range(bounds.position.x, bounds.end.x)
 			var z := rng.randf_range(bounds.position.y, bounds.end.y)
-			if not is_clear.call(x, z, -0.4):
+			if not is_clear.call(x, z, -0.4, 0.85):
 				continue
 			var y_c := float(sample_h.call(x, z))
 			if y_c < -0.10:
@@ -239,7 +320,7 @@ static func populate_era_ecosystem(
 				x = wx_v + side_v * rng.randf_range(maxf(0.8, river_pad - 0.4), river_pad + max_v)
 				if x < bounds.position.x or x > bounds.end.x:
 					continue
-			elif not is_clear.call(x, z, -0.5):
+			elif not is_clear.call(x, z, -0.5, 0.75):
 				continue
 			var y_c := float(sample_h.call(x, z))
 			if y_c < (-0.18 if is_reed else -0.02) or y_c > 2.4:
@@ -267,49 +348,6 @@ static func populate_era_ecosystem(
 			animated_parent.add_child(mw)
 		veg_total += vxfs.size()
 
-	# --- 4. UNIQUE BUILDINGS (Zero duplicates — each building placed once!) ---
-	var bldg_total := 0
-	if spawn_buildings:
-		var placed_pts: Array[Vector2] = []
-		for bi in range(bldg_paths.size()):
-			var bpath := bldg_paths[bi]
-			var binst := Registry.load_glb_root(bpath)
-			if binst == null:
-				continue
-			var placed := false
-			for _bt in range(80):
-				var bx := rng.randf_range(bounds.position.x * 0.78, bounds.end.x * 0.78)
-				var bz := rng.randf_range(bounds.position.y * 0.78, bounds.end.y * 0.78)
-				if not is_clear.call(bx, bz, 0.35):
-					continue
-				var too_close := false
-				for pp in placed_pts:
-					if pp.distance_to(Vector2(bx, bz)) < 3.6:
-						too_close = true
-						break
-				if too_close:
-					continue
-				var by := float(sample_h.call(bx, bz))
-				if by < 0.02 or by > 1.85:
-					continue
-				var sc := rng.randf_range(bldg_scale_range.x, bldg_scale_range.y)
-				var b_aabb := Registry.get_glb_local_aabb(bpath)
-				var half_ext := Vector2(b_aabb.size.x, b_aabb.size.z) * 0.5 * sc
-				var min_corner_y := _sample_footprint_min_h(sample_h, bx, bz, half_ext)
-				binst.name = "UniqueBldg_%s" % bpath.get_file().get_basename()
-				binst.position = Vector3(bx, min_corner_y - b_aabb.position.y * sc - 0.06, bz)
-				binst.rotation.y = rng.randf() * TAU
-				binst.scale = Vector3.ONE * sc
-				binst.set_meta("grounding_source_glb", bpath)
-				binst.set_meta("grounding_local_aabb", b_aabb)
-				static_parent.add_child(binst)
-				placed_pts.append(Vector2(bx, bz))
-				bldg_total += 1
-				placed = true
-				break
-			if not placed:
-				binst.free()
-
 	return {
 		"era_id": era_id,
 		"tree_species_count": tree_paths.size(),
@@ -319,5 +357,26 @@ static func populate_era_ecosystem(
 		"veg_types_count": veg_paths.size(),
 		"veg_instances": veg_total,
 		"unique_buildings_placed": bldg_total,
+		"building_clearances": bldg_clearances,
 		"wind_mats": wind_mats,
 	}
+
+
+static func _tint_bone_materials_aged_ivory(root: Node) -> void:
+	var stk: Array[Node] = [root]
+	while not stk.is_empty():
+		var cur: Node = stk.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh != null and ("bone" in mi.name.to_lower() or "accent_" in mi.name.to_lower()):
+				for si in range(mi.mesh.get_surface_count()):
+					var src_m: Material = mi.get_surface_override_material(si)
+					if src_m == null:
+						src_m = mi.mesh.surface_get_material(si)
+					var dup := (src_m.duplicate() as StandardMaterial3D) if src_m is StandardMaterial3D else StandardMaterial3D.new()
+					dup.albedo_color = Color(0.56, 0.48, 0.36, 1.0)
+					dup.roughness = 0.88
+					mi.set_surface_override_material(si, dup)
+					mi.material_override = dup
+		for ch in cur.get_children():
+			stk.append(ch)

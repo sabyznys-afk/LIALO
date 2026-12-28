@@ -1341,12 +1341,12 @@ static func _build_distant_desert_mountains(era_root: Node3D, pts: Array[Vector3
 		var cz_w := -130.0 - k_off * 11.0 + rng.randf_range(-3.0, 3.0)
 		wall_slots.append({"x": cx_w, "z": cz_w, "kind": 0, "yaw": side_s * 0.45 + rng.randf_range(-0.2, 0.2), "row": 1})
 
-	# South horizon range (behind Abu Simbel / southern cliffs)
+	# South horizon range (pushed safely south so oblique max-unzoom camera never enters border cliffs)
 	for si in range(30):
 		var sx_w := lerpf(-218.0, 218.0, float(si) / 29.0) + rng.randf_range(-3.0, 3.0)
-		var sz_inner := rng.randf_range(98.0, 122.0)
+		var sz_inner := rng.randf_range(148.0, 172.0)
 		wall_slots.append({"x": sx_w, "z": sz_inner, "kind": (si + 1) % 2, "yaw": rng.randf_range(-0.35, 0.35), "row": 0})
-		var sz_outer := rng.randf_range(134.0, 162.0)
+		var sz_outer := rng.randf_range(186.0, 218.0)
 		wall_slots.append({"x": sx_w + rng.randf_range(-4.0, 4.0), "z": sz_outer, "kind": si % 2, "yaw": rng.randf_range(-0.42, 0.42), "row": 1})
 
 	# East Red Sea / Sinai mountain wall

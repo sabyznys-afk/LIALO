@@ -908,9 +908,15 @@ func get_pan_bounds(zoom_val: float = -1.0) -> Rect2:
 	var max_x := maxf(2.5, ww * 0.48 - half_vis_x)
 	var max_z := maxf(2.0, wd * 0.46 - half_vis_z)
 	if _active_era == "antika":
-		# Allow reaching westernmost Abu Simbel and eastern Giza/Necropolis even at maximum unzoom (0.14)
-		max_x = maxf(ww * 0.44, ww * 0.50 - half_vis_x * 0.32)
-		max_z = maxf(wd * 0.36, wd * 0.48 - half_vis_z * 0.36)
+		# Asymmetric bounds tuned to oblique camera so all 10 pins, Nile & 3 oases remain reachable
+		# while _cam.position NEVER clips into North (-98), East/West (±150), or South (+148+) cliffs!
+		var zoom_t_a := clampf((z - 0.14) / 2.2, 0.0, 1.0)
+		var z_scale_a := lerpf(1.22, 1.32, zoom_t_a)
+		var cam_z_off_a := (BASE_CAM_Z_BACK * z_scale_a) / maxf(0.12, z)
+		max_x = clampf(ww * 0.44 - half_vis_x * 0.22, 92.0, 110.0)
+		var min_z_n := -52.0
+		var max_z_s := clampf(130.0 - cam_z_off_a, 24.0, 48.0)
+		return Rect2(-max_x, min_z_n, max_x * 2.0, max_z_s - min_z_n)
 	elif _active_era == "rim":
 		# Allow reaching westernmost Ostia harbor and easternmost Capitoline across the expanded 206x130 map
 		max_x = maxf(ww * 0.42, ww * 0.49 - half_vis_x * 0.35)
@@ -1122,6 +1128,8 @@ func _apply_camera_transform() -> void:
 	var z := maxf(0.12, _cam_zoom)
 	if absf(z - _last_cam_zoom) < 0.0001 and _cam_pan.distance_squared_to(_last_cam_pan) < 0.000001:
 		return
+	# Hard clamp pan at current interpolated zoom so spring smoothing never overshoots into border cliffs
+	_cam_pan = _clamp_pan(_cam_pan, z)
 	var base_y := 0.65 if _is_expanded_world(_active_era) else 0.25
 	var look_pt := Vector3(_cam_pan.x, base_y, _cam_pan.y)
 	var h_scale := 1.0
@@ -1142,9 +1150,16 @@ func _apply_camera_transform() -> void:
 		terrain_y_at_cam = EgyptCampaignWorldBuilder.sample_height(cand_pos.x, cand_pos.z, [])
 	else:
 		terrain_y_at_cam = _sample_terrain_h(_active_era, cand_pos.x, cand_pos.z)
-	_cam.position = CampaignCameraConfig.compute_safe_camera_pos(
+	var next_cam_pos := CampaignCameraConfig.compute_safe_camera_pos(
 		_active_era, look_pt, z, BASE_CAM_HEIGHT, BASE_CAM_Z_BACK, h_scale, z_scale, terrain_y_at_cam
 	)
+	if _active_era == "antika":
+		# Hard containment strictly inside the 4 surrounding desert mountain escarpments
+		next_cam_pos.x = clampf(next_cam_pos.x, -134.0, 134.0)
+		next_cam_pos.z = clampf(next_cam_pos.z, -84.0, 132.0)
+		var ant_cam_floor := EgyptCampaignWorldBuilder.sample_height(next_cam_pos.x, next_cam_pos.z, []) + 9.0
+		next_cam_pos.y = maxf(next_cam_pos.y, ant_cam_floor)
+	_cam.position = next_cam_pos
 	_cam.look_at(look_pt, Vector3.UP)
 	_last_cam_zoom = z
 	_last_cam_pan = _cam_pan
@@ -1358,13 +1373,13 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 			var bfz := _pravek_bridge_dir.z
 			var along_b := absf(dx_b * bfx + dz_b * bfz)
 			var perp_b := absf(-dx_b * bfz + dz_b * bfx)
-			if along_b >= 1.90 and along_b <= 8.5 and perp_b <= 4.2:
-				var w_in := smoothstep(1.90, 2.08, along_b)
-				var w_out := 1.0 - smoothstep(3.60, 8.5, along_b)
+			if along_b >= 1.65 and along_b <= 8.8 and perp_b <= 4.4:
+				var w_in := smoothstep(1.65, 1.98, along_b)
+				var w_out := 1.0 - smoothstep(3.80, 8.8, along_b)
 				var w_along := w_in * w_out
-				var w_perp := 1.0 - smoothstep(1.35, 4.2, perp_b)
+				var w_perp := 1.0 - smoothstep(1.45, 4.4, perp_b)
 				var w_br := w_along * w_perp
-				ph = lerpf(ph, _pravek_bridge_deck_y - 0.03, w_br)
+				ph = lerpf(ph, _pravek_bridge_deck_y - 0.035, w_br)
 		# Smooth encounter landmark pads so monuments sit firmly grounded
 		for pp in _pravek_pad_pts:
 			var pd := Vector2(x - pp.x, z - pp.y).length()
@@ -1780,9 +1795,9 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 			# Smoothly ramp road elevation right onto the timber bridge walking deck lips (top y=0.255m)
 			if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
 				var d_br := Vector2(p.x - _pravek_bridge_pos.x, p.z - _pravek_bridge_pos.z).length()
-				if d_br < 4.2:
-					var rw := 1.0 - smoothstep(2.00, 4.20, d_br)
-					base_py = lerpf(base_py, _pravek_bridge_deck_y + 0.015, rw)
+				if d_br < 4.5:
+					var rw := 1.0 - smoothstep(1.85, 4.50, d_br)
+					base_py = lerpf(base_py, _pravek_bridge_deck_y - 0.012, rw)
 			p.y = base_py
 			road_samples.append(p)
 	var last_p := ctrl_pts[ctrl_pts.size() - 1]
@@ -1840,14 +1855,14 @@ func _build_smooth_catmull_roads(era_id: String, pts: Array[Vector3], road_col: 
 		if dir.length_squared() < 0.0001:
 			continue
 		dir = dir.normalized()
-		# Suppress flat road quads strictly inside the timber bridge deck span (overlap ~0.11m onto outer planks!)
+		# Suppress flat road quads strictly inside the timber bridge deck span (tuck ~0.36m under outer planks on BOTH sides!)
 		if era_id == "pravek_ua" and _pravek_bridge_pos.x > -500.0:
 			var rel_v := Vector2((p0.x + p1.x) * 0.5 - _pravek_bridge_pos.x, (p0.z + p1.z) * 0.5 - _pravek_bridge_pos.z)
 			var br_fwd := Vector2(pravek_br_dir.x, pravek_br_dir.z).normalized()
 			var br_side := Vector2(-br_fwd.y, br_fwd.x)
 			var along_br := absf(rel_v.dot(br_fwd))
 			var perp_br := absf(rel_v.dot(br_side))
-			if along_br < 2.04 and perp_br < 1.45:
+			if along_br < 1.80 and perp_br < 1.45:
 				continue
 		var pr0 := perps[i]
 		var pr1 := perps[i + 1]
@@ -2381,37 +2396,8 @@ func _build_pravek_river_and_roads(pts: Array[Vector3]) -> void:
 
 func _build_pravek_biome(pts: Array[Vector3]) -> void:
 	var gcfg := _get_eff_gfx()
-	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
-		"pravek_ua", _wind_root, _static_env, pts,
-		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
-		func(z: float) -> float: return _river_center_x("pravek_ua", z),
-		Rect2(-46.0, -30.0, 92.0, 60.0),
-		{
-			"seed": 15000,
-			"woodland_border": true,
-			"river_clearance": 3.25,
-			"landmark_clearance": 3.2,
-			"bridge_clear_pt": _pravek_bridge_pos,
-			"bridge_clear_radius": 4.85,
-			"trees_per_species": 46,
-			"rocks_per_type": 20,
-			"veg_per_type": 52,
-			"grass_density_count": 340,
-			"spawn_buildings": true,
-			"tree_scale": Vector2(0.75, 1.15),
-			"rock_scale": Vector2(0.65, 1.20),
-			"veg_scale": Vector2(0.72, 1.16),
-			"bldg_scale": Vector2(0.84, 1.08),
-			"foliage_density_mult": float(gcfg.get("foliage_density_mult", 1.0)),
-			"draw_dist_mult": float(gcfg.get("draw_dist_mult", 1.0)),
-			"shadow_quality": int(gcfg.get("shadow_quality", 2)),
-		}
-	)
-	for wm in _last_biome_metrics.get("wind_mats", []):
-		if wm is ShaderMaterial:
-			_wind_mats.append(wm as ShaderMaterial)
-	# P8-26: Place one distinct grounded prehistoric shaman dome lodge flanking PRV_01
-	# to break up repetitive hut silhouettes without adding clutter.
+	var extra_bldg_clears: Array[Dictionary] = []
+	# P8-26: Place curated Shaman Dome Lodge FIRST so trees/veg/grass never intersect it (BUG-03 fix)
 	if not pts.is_empty():
 		var prv_reg := preload("res://scripts/world/campaign_asset_registry.gd")
 		var cp := "res://assets/campaigns/pravek_ua/environment/buildings/prv_shaman_dome_lodge.glb"
@@ -2433,6 +2419,39 @@ func _build_pravek_biome(pts: Array[Vector3]) -> void:
 			cn.set_meta("grounding_category", "unique_bldg")
 			cn.set_meta("grounding_local_aabb", caabb)
 			_static_env.add_child(cn)
+			extra_bldg_clears.append({"pos": cpos, "radius": maxf(hx, hz) + 0.35, "name": "curated_shaman_dome_lodge"})
+
+	_last_biome_metrics = CampaignBiomePopulator.populate_era_ecosystem(
+		"pravek_ua", _wind_root, _static_env, pts,
+		func(x: float, z: float) -> float: return _sample_terrain_h("pravek_ua", x, z),
+		func(z: float) -> float: return _river_center_x("pravek_ua", z),
+		Rect2(-46.0, -30.0, 92.0, 60.0),
+		{
+			"seed": 15000,
+			"woodland_border": true,
+			"river_clearance": 3.25,
+			"landmark_clearance": 3.2,
+			"bridge_clear_pt": _pravek_bridge_pos,
+			"bridge_clear_radius": 4.85,
+			"road_polylines": _antika_road_polylines,
+			"extra_building_clearances": extra_bldg_clears,
+			"trees_per_species": 46,
+			"rocks_per_type": 20,
+			"veg_per_type": 52,
+			"grass_density_count": 340,
+			"spawn_buildings": true,
+			"tree_scale": Vector2(0.75, 1.15),
+			"rock_scale": Vector2(0.65, 1.20),
+			"veg_scale": Vector2(0.72, 1.16),
+			"bldg_scale": Vector2(0.84, 1.08),
+			"foliage_density_mult": float(gcfg.get("foliage_density_mult", 1.0)),
+			"draw_dist_mult": float(gcfg.get("draw_dist_mult", 1.0)),
+			"shadow_quality": int(gcfg.get("shadow_quality", 2)),
+		}
+	)
+	for wm in _last_biome_metrics.get("wind_mats", []):
+		if wm is ShaderMaterial:
+			_wind_mats.append(wm as ShaderMaterial)
 
 
 func _build_pravek_encounters_and_wildlife(pts: Array[Vector3], encounters: Array) -> void:

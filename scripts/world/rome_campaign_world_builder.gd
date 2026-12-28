@@ -547,6 +547,41 @@ static func _catmull_rom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: 
 	)
 
 
+static func _sample_terrain_tri_y(x: float, z: float, pts: Array[Vector3]) -> float:
+	# Exact barycentric interpolation on the rendered (GRID_COLS x GRID_ROWS) triangle mesh
+	# matching _build_terrain_mesh vertex-for-vertex so Via Appia never dips beneath interpolated slopes.
+	var u := clampf(x / TERRAIN_W + 0.5, 0.0, 1.0)
+	var v := clampf(z / TERRAIN_D + 0.5, 0.0, 1.0)
+	var fc := u * float(GRID_COLS)
+	var fr := v * float(GRID_ROWS)
+	var c0 := clampi(int(floorf(fc)), 0, GRID_COLS - 1)
+	var r0 := clampi(int(floorf(fr)), 0, GRID_ROWS - 1)
+	var tx := fc - float(c0)
+	var tz := fr - float(r0)
+	var x0 := (float(c0) / float(GRID_COLS) - 0.5) * TERRAIN_W
+	var x1 := (float(c0 + 1) / float(GRID_COLS) - 0.5) * TERRAIN_W
+	var z0 := (float(r0) / float(GRID_ROWS) - 0.5) * TERRAIN_D
+	var z1 := (float(r0 + 1) / float(GRID_ROWS) - 0.5) * TERRAIN_D
+	var y00 := sample_height(x0, z0, pts)
+	var y10 := sample_height(x1, z0, pts)
+	var y01 := sample_height(x0, z1, pts)
+	var y11 := sample_height(x1, z1, pts)
+	if tx >= tz:
+		return y00 + tx * (y10 - y00) + tz * (y11 - y10)
+	return y00 + tz * (y01 - y00) + tx * (y11 - y01)
+
+
+static func _road_surface_clearance_y(x: float, z: float, pts: Array[Vector3]) -> float:
+	# Guarantee clearance over both exact sample_height AND coarse terrain triangle interpolation nearby
+	var y_ref := maxf(sample_height(x, z, pts), _sample_terrain_tri_y(x, z, pts))
+	var dx := (TERRAIN_W / float(GRID_COLS)) * 0.45
+	var dz := (TERRAIN_D / float(GRID_ROWS)) * 0.45
+	for ox in [-dx, dx]:
+		for oz in [-dz, dz]:
+			y_ref = maxf(y_ref, _sample_terrain_tri_y(x + float(ox), z + float(oz), pts))
+	return y_ref
+
+
 static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Array:
 	var polylines: Array = []
 	if pts.size() < 2:
@@ -564,7 +599,7 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 		for s in range(segs + 1):
 			var t := float(s) / float(segs)
 			var p := _catmull_rom(p_prev, a, b, p_next, t)
-			p.y = maxf(0.22, sample_height(p.x, p.z, pts) + 0.08)
+			p.y = maxf(0.26, _road_surface_clearance_y(p.x, p.z, pts) + 0.14)
 			seg_line.append(p)
 			if s < segs or i == pts.size() - 2:
 				all_samples.append(p)
@@ -605,7 +640,7 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half_w := 0.62
 	var curb_w := 0.16
-	var skirt_drop := 0.28
+	var skirt_drop := 0.42
 	var u_coords := [0.0, 0.14, 0.50, 0.86, 1.0]
 
 	# Build a lookup of exact bridge abutment endpoint indices so roads lock flush to bridge decks
@@ -701,16 +736,18 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 				p_ls.y = pc.y - skirt_drop
 				p_rs.y = pc.y - skirt_drop
 			else:
-				var h_cc := sample_height(p_cc.x, p_cc.z, pts)
-				var h_lc := sample_height(p_lc.x, p_lc.z, pts)
-				var h_rc := sample_height(p_rc.x, p_rc.z, pts)
+				var h_cc := _road_surface_clearance_y(p_cc.x, p_cc.z, pts)
+				var h_lc := _road_surface_clearance_y(p_lc.x, p_lc.z, pts)
+				var h_rc := _road_surface_clearance_y(p_rc.x, p_rc.z, pts)
 				var h_ls := sample_height(p_ls.x, p_ls.z, pts)
 				var h_rs := sample_height(p_rs.x, p_rs.z, pts)
-				p_cc.y = maxf(0.22, h_cc + 0.115)
-				p_lc.y = maxf(0.20, h_lc + 0.075)
-				p_rc.y = maxf(0.20, h_rc + 0.075)
-				p_ls.y = minf(h_ls, h_lc) - skirt_drop
-				p_rs.y = minf(h_rs, h_rc) - skirt_drop
+				var base_edge := lerpf(h_cc, maxf(h_lc, h_rc), 0.45)
+				var crest_y := maxf(h_cc, base_edge)
+				p_cc.y = maxf(0.26, crest_y + 0.14)
+				p_lc.y = maxf(0.24, maxf(h_lc, base_edge - 0.22) + 0.105)
+				p_rc.y = maxf(0.24, maxf(h_rc, base_edge - 0.22) + 0.105)
+				p_ls.y = minf(h_ls, _sample_terrain_tri_y(p_ls.x, p_ls.z, pts)) - skirt_drop
+				p_rs.y = minf(h_rs, _sample_terrain_tri_y(p_rs.x, p_rs.z, pts)) - skirt_drop
 			rows_v[k] = [p_ls, p_lc, p_cc, p_rc, p_rs]
 
 		# Emit shared continuous CW (+Y normal) strips across all 4 cross-section quads
@@ -726,18 +763,22 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 				var b0: Vector3 = r0[s_idx + 1]
 				var a1: Vector3 = r1[s_idx]
 				var b1: Vector3 = r1[s_idx + 1]
-				st.set_uv(Vector2(u0, v0)); st.add_vertex(a0)
-				st.set_uv(Vector2(u1, v1)); st.add_vertex(b1)
-				st.set_uv(Vector2(u1, v0)); st.add_vertex(b0)
-				st.set_uv(Vector2(u0, v0)); st.add_vertex(a0)
-				st.set_uv(Vector2(u0, v1)); st.add_vertex(a1)
-				st.set_uv(Vector2(u1, v1)); st.add_vertex(b1)
+				# Darken outer curb skirt faces (s_idx 0 & 3) so hillside embankments blend like weathered stone, never bright white walls
+				var c_a0 := Color(0.46, 0.44, 0.40) if s_idx == 0 else Color(0.95, 0.94, 0.92)
+				var c_b0 := Color(0.46, 0.44, 0.40) if s_idx == 3 else Color(0.95, 0.94, 0.92)
+				st.set_color(c_a0); st.set_uv(Vector2(u0, v0)); st.add_vertex(a0)
+				st.set_color(c_b0); st.set_uv(Vector2(u1, v1)); st.add_vertex(b1)
+				st.set_color(c_b0); st.set_uv(Vector2(u1, v0)); st.add_vertex(b0)
+				st.set_color(c_a0); st.set_uv(Vector2(u0, v0)); st.add_vertex(a0)
+				st.set_color(c_a0); st.set_uv(Vector2(u0, v1)); st.add_vertex(a1)
+				st.set_color(c_b0); st.set_uv(Vector2(u1, v1)); st.add_vertex(b1)
 
 	# Terrain-conforming circular Roman plaza aprons beneath encounter waypoints
 	var apron_r := 1.15
 	var apron_segs := 16
 	for wp in pts:
-		var cw := Vector3(wp.x, maxf(0.22, sample_height(wp.x, wp.z, pts) + 0.10), wp.z)
+		var cw_h := _road_surface_clearance_y(wp.x, wp.z, pts)
+		var cw := Vector3(wp.x, maxf(0.26, cw_h + 0.145), wp.z)
 		for ai in range(apron_segs):
 			var ang0 := float(ai) * TAU / float(apron_segs)
 			var ang1 := float(ai + 1) * TAU / float(apron_segs)
@@ -745,8 +786,8 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 			var ez0 := wp.z + sin(ang0) * apron_r
 			var ex1 := wp.x + cos(ang1) * apron_r
 			var ez1 := wp.z + sin(ang1) * apron_r
-			var e0 := Vector3(ex0, maxf(0.20, sample_height(ex0, ez0, pts) + 0.065), ez0)
-			var e1 := Vector3(ex1, maxf(0.20, sample_height(ex1, ez1, pts) + 0.065), ez1)
+			var e0 := Vector3(ex0, maxf(0.24, _road_surface_clearance_y(ex0, ez0, pts) + 0.105), ez0)
+			var e1 := Vector3(ex1, maxf(0.24, _road_surface_clearance_y(ex1, ez1, pts) + 0.105), ez1)
 			st.set_uv(Vector2(0.50, 0.50)); st.add_vertex(cw)
 			st.set_uv(Vector2(0.50 + cos(ang1) * 0.30, 0.50 + sin(ang1) * 0.30)); st.add_vertex(e1)
 			st.set_uv(Vector2(0.50 + cos(ang0) * 0.30, 0.50 + sin(ang0) * 0.30)); st.add_vertex(e0)
@@ -768,6 +809,7 @@ static func _build_via_appia_roads(era_root: Node3D, pts: Array[Vector3]) -> Arr
 		rmat.normal_scale = 1.15
 	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	rmat.albedo_color = Color(0.92, 0.90, 0.86)
+	rmat.vertex_color_use_as_albedo = true
 	rmat.uv1_scale = Vector3.ONE
 	rmat.roughness = 0.84
 	road_mi.material_override = rmat
@@ -856,15 +898,15 @@ static func _place_roman_settlements_and_monuments(
 		# the Tiber river crossing itself is rendered by RegionalRiverBridgeBuilder's CompletedBridge — no duplicate floating kit!)
 		# Positions scaled by GEO_SCALE (2.236x) for the 206x130 footprint while keeping monument scales human-accurate.
 		{"kit": "rome_harbor_port", "pos": Vector2(-32.8 * GEO_SCALE, 2.2 * GEO_SCALE), "rot": 1.57, "sc": 1.24, "half_ext": 2.0},
-		{"kit": "rome_insulae_market", "pos": Vector2(-27.8 * GEO_SCALE, 5.2 * GEO_SCALE), "rot": 2.85, "sc": 1.08},
-		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6 * GEO_SCALE, 5.4 * GEO_SCALE), "rot": 3.10, "sc": 1.14},
-		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2 * GEO_SCALE, 8.8 * GEO_SCALE), "rot": 2.60, "sc": 1.32},
-		{"kit": "rome_aqueduct_span", "pos": Vector2(17.2 * GEO_SCALE, 2.8 * GEO_SCALE), "rot": -0.30, "sc": 1.18, "half_ext": 2.1},
-		{"kit": "rome_castrum_fort", "pos": Vector2(21.4 * GEO_SCALE, -13.2 * GEO_SCALE), "rot": -0.62, "sc": 1.18},
-		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6 * GEO_SCALE, 1.8 * GEO_SCALE), "rot": -1.57, "sc": 1.30},
+		{"kit": "rome_insulae_market", "pos": Vector2(-29.2 * GEO_SCALE, 4.2 * GEO_SCALE), "rot": 2.85, "sc": 1.08, "half_ext": 1.6},
+		{"kit": "rome_tuscan_villa", "pos": Vector2(-18.6 * GEO_SCALE, 5.4 * GEO_SCALE), "rot": 3.10, "sc": 1.14, "half_ext": 1.8},
+		{"kit": "rome_colosseum_arena", "pos": Vector2(-8.2 * GEO_SCALE, 8.2 * GEO_SCALE), "rot": 2.60, "sc": 1.32, "half_ext": 2.6},
+		{"kit": "rome_aqueduct_span", "pos": Vector2(17.2 * GEO_SCALE, 2.8 * GEO_SCALE), "rot": -0.30, "sc": 1.18, "half_ext": 2.4},
+		{"kit": "rome_castrum_fort", "pos": Vector2(20.6 * GEO_SCALE, -9.2 * GEO_SCALE), "rot": -0.62, "sc": 1.18, "half_ext": 2.4},
+		{"kit": "rome_capitoline_temple", "pos": Vector2(34.6 * GEO_SCALE, 1.8 * GEO_SCALE), "rot": -1.57, "sc": 1.30, "half_ext": 2.2},
 		# Optional Side-Branch Stations (2 distinct secondary landmarks oriented toward main road spurs)
-		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-17.8 * GEO_SCALE, -5.8 * GEO_SCALE), "rot": 3.26, "sc": 1.14},
-		{"kit": "rome_thermae_baths", "pos": Vector2(10.6 * GEO_SCALE, 5.6 * GEO_SCALE), "rot": 2.35, "sc": 1.14},
+		{"kit": "rome_pantheon_rotunda", "pos": Vector2(-17.8 * GEO_SCALE, -5.8 * GEO_SCALE), "rot": 3.26, "sc": 1.14, "half_ext": 2.0},
+		{"kit": "rome_thermae_baths", "pos": Vector2(10.6 * GEO_SCALE, 5.6 * GEO_SCALE), "rot": 2.35, "sc": 1.14, "half_ext": 2.0},
 	]
 
 	for item in curated:

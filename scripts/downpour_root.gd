@@ -2603,13 +2603,29 @@ func run_startup_prewarm_now() -> void:
 	_idle_prewarm_step = maxi(_idle_prewarm_step, 3)
 
 
-func _enter_campaign_world_map() -> void:
+func _enter_campaign_world_map(from_comic: bool = false) -> void:
+	if from_comic and is_instance_valid(menu_control):
+		menu_control.visible = false
+		menu_control.process_mode = Node.PROCESS_MODE_DISABLED
 	var is_headless_run := (DisplayServer.get_name() == "headless") or ("--script" in OS.get_cmdline_args())
 	if is_headless_run or (_campaign_prewarmed and is_instance_valid(_campaign_world_system_inst)):
 		if not _campaign_prewarmed or not is_instance_valid(_campaign_world_system_inst):
 			_ensure_campaign_world_system()
 			_prewarm_campaign_world_step()
-		_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
+		if from_comic:
+			# BUG-02 fix: switch directly to WORLD_3D with a dark fade-IN curtain (never fading out over MAIN_MENU!)
+			_switch_to(ScreenState.WORLD_3D)
+			if not is_headless_run and not UiMotion.is_reduced_motion() and is_instance_valid(transition_curtain):
+				transition_curtain.visible = true
+				transition_curtain.color = Color(0.03, 0.04, 0.04, 0.92)
+				var tw_fc := UiMotion.replace_tween(transition_curtain, "transition")
+				tw_fc.tween_property(transition_curtain, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw_fc.tween_callback(func() -> void:
+					if is_instance_valid(transition_curtain):
+						transition_curtain.visible = false
+				)
+		else:
+			_play_transition_to(func(): _switch_to(ScreenState.WORLD_3D))
 		return
 	if is_instance_valid(_campaign_world_system_inst):
 		_campaign_world_system_inst.cancel_active_travel()
@@ -2764,10 +2780,17 @@ func start_campaign_entry_flow() -> void:
 	var handler := func(_sid: String):
 		if is_instance_valid(cp) and not conn_arr.is_empty() and cp.scene_finished.is_connected(conn_arr[0]):
 			cp.scene_finished.disconnect(conn_arr[0])
+		if is_instance_valid(menu_control):
+			menu_control.visible = false
+			menu_control.process_mode = Node.PROCESS_MODE_DISABLED
 		_campaign_entry_in_progress = false
-		_enter_campaign_world_map()
+		_enter_campaign_world_map(true)
 	conn_arr.append(handler)
 	cp.scene_finished.connect(handler)
+	# Keep MAIN_MENU hidden underneath the fullscreen opening comic so zero frames ever flash on exit
+	if is_instance_valid(menu_control):
+		menu_control.visible = false
+		menu_control.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(world_3d_root):
 		world_3d_root.visible = false
 	var fo := get_viewport().gui_get_focus_owner()

@@ -29,15 +29,15 @@ static func populate_for_era(
 		"pravek_ua":
 			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(2, int(round(3.0 * dm))), Vector2(-10.0, -2.0), 12.0, 6.8, 0.165, 1.62, height_fn)
 			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(2, int(round(3.0 * dm))), Vector2(12.0, 1.0), 11.0, 5.6, 0.210, 1.48, height_fn)
-			_spawn_distant_mammoth(root, actors, height_fn, Vector2(-34.0, -18.5), Vector2(34.0, -19.5))
+			_spawn_distant_mammoth(root, actors, height_fn, Vector2(-12.0, -16.5), Vector2(36.0, -16.5))
 			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(4.0 * dm))), Color(0.46, 0.36, 0.26), 1.0, [
 				Vector2(-32.0, -10.5), Vector2(-12.5, 9.5), Vector2(10.0, -8.8), Vector2(31.0, 8.2)
 			])
 		"antika":
-			_spawn_soaring_birds(root, actors, rng, maxi(1, int(round(4.0 * dm))), Color(0.92, 0.90, 0.84), Vector2(2.0, -2.0), 18.0, 7.2, 0.13)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_steppe_hawk.glb", maxi(2, int(round(4.0 * dm))), Vector2(2.0, -2.0), 18.0, 7.2, 0.13, 1.45, height_fn)
 			_spawn_herons_by_water(root, actors, height_fn, river_x_fn, [-8.5, 6.2], Color(0.92, 0.89, 0.82))
 		"rim":
-			_spawn_soaring_birds(root, actors, rng, maxi(1, int(round(4.0 * dm))), Color(0.90, 0.92, 0.94), Vector2(-18.0, 2.0), 14.0, 6.4, 0.15)
+			_spawn_glb_birds(root, actors, rng, "res://assets/models/wildlife/prv_woodland_bird.glb", maxi(2, int(round(4.0 * dm))), Vector2(-18.0, 2.0), 14.0, 6.8, 0.15, 1.38, height_fn)
 			_spawn_grazing_fauna(root, actors, rng, height_fn, river_x_fn, clear_pts, maxi(1, int(round(3.0 * dm))), Color(0.86, 0.83, 0.76), 0.78, [
 				Vector2(-15.2, -1.8), Vector2(-16.0, -0.8), Vector2(-14.3, -0.6)
 			], "res://assets/models/wildlife/rim_sheep.glb")
@@ -159,9 +159,29 @@ static func step(actors: Array[Dictionary], elapsed: float) -> void:
 				head_h.rotation.y = 0.0 if reduced else sin(t * 0.31 + phase_h * 1.3) * 0.14
 
 
+static var _RUNTIME_GLTF_CACHE: Dictionary = {}
+
 static func _load_bird_scene(glb_path: String) -> PackedScene:
+	if _RUNTIME_GLTF_CACHE.has(glb_path):
+		return _RUNTIME_GLTF_CACHE[glb_path] as PackedScene
 	if ResourceLoader.exists(glb_path):
-		return load(glb_path) as PackedScene
+		var res := load(glb_path) as PackedScene
+		if res != null:
+			_RUNTIME_GLTF_CACHE[glb_path] = res
+			return res
+	var abs_p := ProjectSettings.globalize_path(glb_path)
+	if FileAccess.file_exists(abs_p):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(abs_p, st) == OK:
+			var sc_root := doc.generate_scene(st)
+			if sc_root != null:
+				var pk := PackedScene.new()
+				if pk.pack(sc_root) == OK:
+					sc_root.free()
+					_RUNTIME_GLTF_CACHE[glb_path] = pk
+					return pk
+				sc_root.free()
 	return null
 
 
