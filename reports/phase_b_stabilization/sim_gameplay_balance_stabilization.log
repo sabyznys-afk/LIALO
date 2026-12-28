@@ -1,0 +1,25 @@
+﻿
+===== SIM SEED 20260401 =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== SIMULATION COMPLETE (phase_b_option_a_symmetrical | seed=20260401) ===
+Output: D:/downpour-godot-wt-core-gameplay-phase-b/reports/phase_b_stabilization/sim_stab_seed_20260401.json | Matches: 270/270 | Softlocks: 0 | Invalid: 0 | TurnCaps: 0
+  [traveler] win=86.7% | avg_turns=7.6 | forced=58.2% | dead2+=2.2% | p_combo=17.6% | ai_combo=21.3% | ai_q_maj=93.2% | p_legal=1.39
+  [classic] win=84.4% | avg_turns=9.7 | forced=58.7% | dead2+=0.0% | p_combo=17.8% | ai_combo=21.2% | ai_q_maj=96.0% | p_legal=1.37
+  [master] win=81.1% | avg_turns=12.3 | forced=66.4% | dead2+=8.9% | p_combo=17.5% | ai_combo=32.0% | ai_q_maj=97.1% | p_legal=1.20
+===== SIM SEED 20260501 =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== SIMULATION COMPLETE (phase_b_option_a_symmetrical | seed=20260501) ===
+Output: D:/downpour-godot-wt-core-gameplay-phase-b/reports/phase_b_stabilization/sim_stab_seed_20260501.json | Matches: 270/270 | Softlocks: 0 | Invalid: 0 | TurnCaps: 0
+  [traveler] win=90.0% | avg_turns=7.5 | forced=54.5% | dead2+=0.0% | p_combo=18.6% | ai_combo=27.1% | ai_q_maj=93.5% | p_legal=1.49
+  [classic] win=86.7% | avg_turns=10.2 | forced=63.9% | dead2+=7.8% | p_combo=17.6% | ai_combo=30.7% | ai_q_maj=95.8% | p_legal=1.28
+  [master] win=81.1% | avg_turns=13.7 | forced=66.4% | dead2+=11.1% | p_combo=17.7% | ai_combo=34.8% | ai_q_maj=90.5% | p_legal=1.18
+===== SIM SEED 20260601 =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== SIMULATION COMPLETE (phase_b_option_a_symmetrical | seed=20260601) ===
+Output: D:/downpour-godot-wt-core-gameplay-phase-b/reports/phase_b_stabilization/sim_stab_seed_20260601.json | Matches: 270/270 | Softlocks: 0 | Invalid: 0 | TurnCaps: 0
+  [traveler] win=92.2% | avg_turns=7.9 | forced=60.6% | dead2+=3.3% | p_combo=18.0% | ai_combo=23.1% | ai_q_maj=97.6% | p_legal=1.37
+  [classic] win=80.0% | avg_turns=9.8 | forced=62.1% | dead2+=1.1% | p_combo=18.4% | ai_combo=27.9% | ai_q_maj=94.7% | p_legal=1.37
+  [master] win=75.6% | avg_turns=13.4 | forced=66.7% | dead2+=7.8% | p_combo=18.6% | ai_combo=25.1% | ai_q_maj=97.1% | p_legal=1.21

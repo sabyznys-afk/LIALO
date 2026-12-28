@@ -222,9 +222,9 @@ func _test_duel_gameplay_all_eras() -> void:
 
 	# C) Legal card play executes & updates discard + score + hand
 	bt.player_hand = [
-		{"suit": "CERVEN", "rank": "10", "edition": "NORMAL"},
-		{"suit": "ZELEN", "rank": "10", "edition": "NORMAL"},
-		{"suit": "ZALUD", "rank": "9", "edition": "NORMAL"},
+		{"suit": "CERVEN", "rank": "10", "pts": 10, "rname": "10", "edition": "NORMAL"},
+		{"suit": "ZELEN", "rank": "10", "pts": 10, "rname": "10", "edition": "NORMAL"},
+		{"suit": "ZALUD", "rank": "9", "pts": 9, "rname": "9", "edition": "NORMAL"},
 	]
 	bt.discard_pile = [{"suit": "CERVEN", "rank": "8"}]
 	bt.active_suit_id = "CERVEN"

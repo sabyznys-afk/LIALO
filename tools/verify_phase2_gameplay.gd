@@ -137,8 +137,9 @@ func _initialize() -> void:
 		"suit": "ZALUD", "rank": "P", "pts": int(hx_def["pts"]), "power_id": "SPEC_HEX",
 		"edition": "THIEF", "wild": false, "rname": "Shadow Hex",
 	}], [], [], {"chosen_suit": "ZALUD", "is_preview": false})
-	_check(int(hx_res.get("rival_drain", 0)) == 12 and bool(hx_res.get("rival_weaken", false)),
-		"SPEC_HEX drains 12 and sets rival_weaken=true (drain=%d, weaken=%s)" % [int(hx_res.get("rival_drain", 0)), str(hx_res.get("rival_weaken", false))])
+	# Phase B stabilization: SPEC_HEX (12) + THIEF Shadow Cut class bonus (8) == 20 total rival_drain.
+	_check(int(hx_res.get("rival_drain", 0)) == 20 and bool(hx_res.get("rival_weaken", false)),
+		"SPEC_HEX (THIEF) drains 20 (12+8) and sets rival_weaken=true (drain=%d, weaken=%s)" % [int(hx_res.get("rival_drain", 0)), str(hx_res.get("rival_weaken", false))])
 
 	var md_def := Catalog.get_power_card("SPEC_MIDAS")
 	# Phase B reconciliation: SPEC_MIDAS max single-play yield is 10+6+10=26 Fl; cost raised 18->26 to match sim_balance_telemetry.gd (cost >= 25).

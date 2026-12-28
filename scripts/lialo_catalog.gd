@@ -227,8 +227,8 @@ const CARD_CLASSES := {
 		"id": "MAGE", "name": "Runecaster", "name_cs": "Mág", "short_cls": "Mage", "short_cls_cs": "Mág", "badge": "MAGE", "badge_cs": "MÁG", "shader_id": 1,
 		"gold_bonus": 2, "max_charge": 2,
 		"col": Color(0.56, 0.54, 0.86), "cost": 26,
-		"desc": "Charges in hand (+1/round to 2/2). At 2/2: +20 pts, ×2.0 Mult, -12 Rival & +1 Card! (+5 pts uncharged).",
-		"desc_cs": "Nabíjí se v ruce (+1/kolo do 2/2). Plná (2/2): +20 b., ×2.0, -12 soupeři a +1 karta! (+5 b. nenabitá)."
+		"desc": "Charges in hand (+1/round to 2/2). At 2/2: +15 pts, ×1.55 Mult, -10 Rival & +1 Card! (+5 pts uncharged).",
+		"desc_cs": "Nabíjí se v ruce (+1/kolo do 2/2). Plná (2/2): +15 b., ×1.55, -10 soupeři a +1 karta! (+5 b. nenabitá)."
 	},
 	"KNIGHT": {
 		"id": "KNIGHT", "name": "Mistblade", "name_cs": "Rytíř", "short_cls": "Knight", "short_cls_cs": "Rytíř", "badge": "KNIGHT", "badge_cs": "RYTÍŘ", "shader_id": 2,
@@ -248,8 +248,8 @@ const CARD_CLASSES := {
 		"id": "THIEF", "name": "Cutpurse", "name_cs": "Zloděj", "short_cls": "Thief", "short_cls_cs": "Zloděj", "badge": "THIEF", "badge_cs": "ZLODĚJ", "shader_id": 4,
 		"gold_bonus": 4, "max_charge": 0,
 		"col": Color(0.32, 0.64, 0.48), "cost": 28,
-		"desc": "Shadow Cut (+10 pts). Guess 2+ matching non-Mages in Rival's hand: steal 1 card & Rival draws +2!",
-		"desc_cs": "Stínový řez (+10 b.). Tipni 2+ karty v ruce soupeře: ukradneš 1 kartu a soupeř lízne +2!"
+		"desc": "Shadow Cut (+12 pts, -8 Rival; ×1.25 on 2+ combo, 7, or Power). Guess 2+ matching non-Mages: steal 1 card!",
+		"desc_cs": "Stínový řez (+12 b., -8 soupeři; ×1.25 v kombu, na 7 či Mocné kartě). Tipni 2+ karty: ukradneš 1 kartu!"
 	},
 }
 

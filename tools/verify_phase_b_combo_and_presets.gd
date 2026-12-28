@@ -108,11 +108,47 @@ func _run() -> void:
 		seen_suits[str(rr["next_wind_suit"])] = true
 	_check(seen_suits.size() >= 3, "objavy Phase 2 RNG varies across seeds", "suits=%s" % str(seen_suits.keys()))
 
-	# 5. MERCHANT Gilded Leverage & SPEC_MIDAS economy cap
+	# 5. MERCHANT Gilded Leverage, MAGE 2/2 burst, THIEF Shadow Cut & SPEC_MIDAS economy cap
 	var m_poor := ScoreEng.calculate_hand_score([_card("CERVEN", "10", "MERCHANT")], [], [], {"player_gold": 0})
 	var m_rich := ScoreEng.calculate_hand_score([_card("CERVEN", "10", "MERCHANT")], [], [], {"player_gold": 90})
 	_check(int(m_rich["final_score"]) > int(m_poor["final_score"]),
 		"MERCHANT Gilded Leverage scales with player_gold", "poor=%d rich=%d" % [m_poor["final_score"], m_rich["final_score"]])
+	var mage_full := _card("CERVEN", "10", "MAGE")
+	mage_full["mage_charge"] = 2
+	var mage_res := ScoreEng.calculate_hand_score([mage_full], [], [], {"lang": "en"})
+	_check(int(mage_res["rival_drain"]) == 10 and absf(float(mage_res["x_mult_product"]) - 1.55) < 0.01 and int(mage_res["final_score"]) == 39,
+		"MAGE 2/2 burst == +15, ×1.55, -10 Rival (base 10+15=25 * 1.55 = 39)",
+		"score=%d xm=%.2f drain=%d" % [int(mage_res["final_score"]), float(mage_res["x_mult_product"]), int(mage_res["rival_drain"])])
+	var thief_s := ScoreEng.calculate_hand_score([_card("CERVEN", "10", "THIEF")], [], [], {"lang": "en"})
+	_check(int(thief_s["rival_drain"]) == 8 and absf(float(thief_s["x_mult_product"]) - 1.0) < 0.01 and int(thief_s["final_score"]) == 22,
+		"THIEF single 10 == +12, ×1.0, -8 Rival (score=22)",
+		"score=%d xm=%.2f drain=%d" % [int(thief_s["final_score"]), float(thief_s["x_mult_product"]), int(thief_s["rival_drain"])])
+	var thief_7 := ScoreEng.calculate_hand_score([_card("CERVEN", "7", "THIEF")], [], [], {"lang": "en"})
+	_check(int(thief_7["rival_drain"]) == 8 and absf(float(thief_7["x_mult_product"]) - 1.25) < 0.01,
+		"THIEF ambush on 7 triggers ×1.25 & -8 Rival",
+		"xm=%.2f drain=%d" % [float(thief_7["x_mult_product"]), int(thief_7["rival_drain"])])
+	var thief_pair := ScoreEng.calculate_hand_score([_card("CERVEN", "10", "THIEF"), _card("ZELEN", "10", "NORMAL")], [], [], {"lang": "en"})
+	_check(int(thief_pair["rival_drain"]) == 8 and absf(float(thief_pair["x_mult_product"]) - 1.25) < 0.01,
+		"THIEF ambush on 2-card combo triggers ×1.25 & -8 Rival",
+		"xm=%.2f drain=%d" % [float(thief_pair["x_mult_product"]), int(thief_pair["rival_drain"])])
+	var thief_pwr := ScoreEng.calculate_hand_score([_card("CERVEN", "PWR", "THIEF", "SPEC_VAMPIRE")], [], [], {"lang": "en"})
+	_check(int(thief_pwr["rival_drain"]) >= 8 and float(thief_pwr["x_mult_product"]) >= 1.25,
+		"THIEF ambush on Power Card applies ×1.25 & drain",
+		"xm=%.2f drain=%d" % [float(thief_pwr["x_mult_product"]), int(thief_pwr["rival_drain"])])
+	# 4-class ANT_03_PTOLEMOS encounter entry & scoring smoke check
+	var ptolemos: Dictionary = Atlas.get_encounter("antika", 2)
+	_check(not ptolemos.is_empty() and str(ptolemos.get("encounter_rule", "")) == "PAPYRUS_AUCTION",
+		"Reference duel ANT_03_PTOLEMOS resolves with PAPYRUS_AUCTION", str(ptolemos.get("encounter_rule", "")))
+	for cls_id in ["MAGE", "KNIGHT", "THIEF", "MERCHANT"]:
+		var cls_c := _card("CERVEN", "10", cls_id)
+		var cls_ev := ScoreEng.calculate_hand_score([cls_c], [], [], {
+			"encounter_rule": str(ptolemos.get("encounter_rule", "")),
+			"boss_mod": str(ptolemos.get("boss_mod", "")),
+			"round_num": 1,
+			"player_gold": 80,
+			"lang": "en",
+		})
+		_check(int(cls_ev["final_score"]) > 10, "ANT_03_PTOLEMOS class %s scores validly" % cls_id, "pts=%d" % int(cls_ev["final_score"]))
 	var midas := Catalog.get_power_card("SPEC_MIDAS")
 	_check(int(midas.get("cost", 0)) == 26 and int(midas.get("bonus_gold", 99)) < int(midas.get("cost", 0)),
 		"SPEC_MIDAS cost=26 exceeds base gold yield", "cost=%s yield=%s" % [str(midas.get("cost")), str(midas.get("bonus_gold"))])

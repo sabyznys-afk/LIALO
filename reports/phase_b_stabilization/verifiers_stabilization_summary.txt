@@ -1,0 +1,22 @@
+LIALO Phase B Stabilization — Automated Verifiers Summary
+Branch: fix/phase-b-stabilization (base: feat/core-gameplay-phase-b @ e8f915bd37b2f2caca13cb7cb7b0917045bf6d41)
+
+1. verify_phase_b_combo_and_presets.gd  | EXIT=0 | 90 passed, 0 failed       | verify_phase_b_combo_and_presets.log
+2. verify_phase2_gameplay.gd            | EXIT=0 | 54 passed, 0 failed       | verify_phase2_gameplay.log
+3. verify_pre_playtest_gameplay.gd      | EXIT=0 | 39 passed, 0 failed       | 0 leaks (normal + --verbose)
+4. verify_gameplay_overhaul.gd          | EXIT=0 | ALL 7 groups & 6 shots    | ran cleanly in task-823
+5. verify_campaign_encounters.gd        | EXIT=0 | 695 passed, 0 failed      | ran cleanly in task-823
+6. verify_v0431_tutorial_recovery.gd    | EXIT=0 | 49 passed, 0 failed       | verify_v0431_tutorial_recovery.log
+7. verify_battle_redesign.gd            | EXIT=0 | ALL CHECKS PASSED         | verify_battle_redesign.log
+
+Python gates:
+- verify_i18n.py --require-all-10                     | EXIT=0 | 0 errors, 3849 keys, 10/10 locales
+- verify_toolchain.py --secret-scan --fresh-env       | EXIT=0 | 0 leaked credentials
+
+Godot import & Windows playtest export:
+- Godot --headless --import --quit                    | EXIT=0 | 13m15s, opp_antika.glb embedded (3.63 MB .scn)
+- --export-release "Windows Desktop" phase_b_playtest | EXIT=0 | 827.93 MB LIALO.exe, 10s isolated OpenGL smoke alive
+
+3-seed gameplay simulation (simulate_gameplay_balance.gd):
+- Seeds 20260401, 20260501, 20260601: 810/810 matches (270/270 x 3), 0 softlocks, 0 invalid, 0 turn caps.
+- Log: sim_gameplay_balance_stabilization.log + sim_stab_seed_{20260401,20260501,20260601}.json

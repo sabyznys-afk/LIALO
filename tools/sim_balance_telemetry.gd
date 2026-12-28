@@ -441,8 +441,13 @@ func _run() -> void:
 		push_error("TRELIC_GOLD_SCALES instant-ROI regression: cost=%s yield=%s" % [str(purse.get("cost")), str(purse.get("gold_yield"))])
 		fails += 1
 
+	var sim_seed := 20260301
+	var uargs := OS.get_cmdline_user_args()
+	for ui in range(uargs.size()):
+		if uargs[ui] == "--seed" and ui + 1 < uargs.size():
+			sim_seed = int(uargs[ui + 1])
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 20260301
+	rng.seed = sim_seed
 
 	var era_attempts := [0, 0, 0, 0, 0]
 	var era_wins := [0, 0, 0, 0, 0]
@@ -499,7 +504,7 @@ func _run() -> void:
 
 	var lines: Array[String] = []
 	lines.append("# LIALO v0.3.0 — 250-Run Monte Carlo Balance Telemetry Report\n")
-	lines.append("- **Seed:** `20260301` | **Runs:** `%d` (`%d` per archetype across Traveler / Strategist / Master)" % [TOTAL_RUNS, RUNS_PER_ARCH])
+	lines.append("- **Seed:** `%d` | **Runs:** `%d` (`%d` per archetype across Traveler / Strategist / Master)" % [sim_seed, TOTAL_RUNS, RUNS_PER_ARCH])
 	lines.append("- **Structural Check:** `%d/20` stages | `%d` unique non-opener boss modifiers (`0` within-era duplicates)" % [total_stages, seen_mods.size()])
 	lines.append("- **Max Single-Hand Combo Score Observed:** `%d pts`\n" % global_max_combo)
 

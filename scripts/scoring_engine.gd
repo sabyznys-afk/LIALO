@@ -355,12 +355,12 @@ static func calculate_hand_score(
 					var max_c := int(cls_info.get("max_charge", 2))
 					if m_chg >= max_c:
 						mage_draws += 1
-						bonus_pts += 20
-						x_mult_product *= 2.0
-						rival_drain += 12
+						bonus_pts += 15
+						x_mult_product *= 1.55
+						rival_drain += 10
 						lightning = true
-						breakdown_chips.append({"tag": LialoI18n.tr_text("MAGE 2/2", "MÁG 2/2", lang), "val": "+20 ×2", "col": Color(0.54, 0.72, 1.0)})
-						steps.append(_make_step("edition", "MAGE BURST (+20 & ×2.0)", str(card.get("rname", "")), 20, 0.0, 2.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.64, 0.44, 1.0), "", true))
+						breakdown_chips.append({"tag": LialoI18n.tr_text("MAGE 2/2", "MÁG 2/2", lang), "val": "+15 ×1.55", "col": Color(0.54, 0.72, 1.0)})
+						steps.append(_make_step("edition", "MAGE BURST (+15 & ×1.55)", str(card.get("rname", "")), 15, 0.0, 1.55, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.64, 0.44, 1.0), "", true))
 					else:
 						bonus_pts += 5
 						breakdown_chips.append({"tag": LialoI18n.tr_text("MAGE", "MÁG", lang), "val": "+5", "col": Color(0.68, 0.52, 1.0)})
@@ -387,9 +387,17 @@ static func calculate_hand_score(
 						steps.append(_make_step("edition", "BULLION (+%d & +%dg)" % [gilded_pts, m_gold], str(card.get("rname", "")), gilded_pts, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.82, 0.24)))
 				"THIEF":
 					thief_heist_triggered = true
-					bonus_pts += 10
-					breakdown_chips.append({"tag": LialoI18n.tr_text("THIEF", "ZLODĚJ", lang), "val": "+10", "col": Color(0.28, 0.92, 0.56)})
-					steps.append(_make_step("edition", "SHADOW CUT (+10)", str(card.get("rname", "")), 10, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.28, 0.90, 0.56)))
+					bonus_pts += 12
+					rival_drain += 8
+					var is_ambush := (cnt >= 2) or (str(card.get("rank", "")) == "7") or (str(card.get("power_id", "")) != "")
+					if is_ambush:
+						x_mult_product *= 1.25
+						lightning = true
+						breakdown_chips.append({"tag": LialoI18n.tr_text("THIEF", "ZLODĚJ", lang), "val": "+12 ×1.25 -8", "col": Color(0.28, 0.92, 0.56)})
+						steps.append(_make_step("edition", "SHADOW CUT (+12, ×1.25 & -8 Rival)", str(card.get("rname", "")), 12, 0.0, 1.25, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.28, 0.90, 0.56), "", true))
+					else:
+						breakdown_chips.append({"tag": LialoI18n.tr_text("THIEF", "ZLODĚJ", lang), "val": "+12 -8", "col": Color(0.28, 0.92, 0.56)})
+						steps.append(_make_step("edition", "SHADOW CUT (+12 & -8 Rival)", str(card.get("rname", "")), 12, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.28, 0.90, 0.56)))
 
 		for card in played_cards:
 			var p_id := str(card.get("power_id", ""))

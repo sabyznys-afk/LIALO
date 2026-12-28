@@ -5464,7 +5464,9 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	var has_custom_tex := false
 	if face_up:
 		# Vlastná grafika: Power karty hľadajú `res://assets/cards/SPEC_<ID>.png`, klasické `<SUIT>_<RANK>.png`
-		var tex_path: String = "res://assets/cards/%s.png" % p_id if is_power else "res://assets/cards/%s_%s.png" % [card_data["suit"], card_data["rank"]]
+		var safe_suit := str(card_data.get("suit", "CERVEN"))
+		var safe_rank := str(card_data.get("rank", "7"))
+		var tex_path: String = "res://assets/cards/%s.png" % p_id if is_power else "res://assets/cards/%s_%s.png" % [safe_suit, safe_rank]
 		if not _shared_card_tex_cache.has(tex_path):
 			_shared_card_tex_cache[tex_path] = load(tex_path) if ResourceLoader.exists(tex_path) else null
 		var face_tex: Texture2D = _shared_card_tex_cache.get(tex_path, null)
@@ -5613,8 +5615,8 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 	card_root.add_child(c_shadow)
 
 	if face_up:
-		var s_obj := _get_suit_obj(card_data["suit"])
-		var r_key: String = str(card_data["rank"])
+		var s_obj := _get_suit_obj(str(card_data.get("suit", "CERVEN")))
+		var r_key: String = str(card_data.get("rank", "7"))
 		var full_custom_art := has_custom_tex and not is_power
 		var corner_r_disp := LialoI18n.tr_key_lang(opts_language, "ui.cards.corner." + r_key, {}, str({"D": "J", "H": "Q", "K": "K", "E": "A"}.get(r_key, r_key)))
 		var cb_tag := ""
@@ -5795,7 +5797,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 		center_lbl.visible = (not has_custom_tex) and (not is_mist_hidden)
 		card_root.add_child(center_lbl)
 
-		var r_id: String = str(card_data["rank"])
+		var r_id: String = str(card_data.get("rank", "7"))
 		# Keep cards clean and readable: show ONLY Card Type/Class + Points (no "+10 gold" / "+2 draw" clutter on card art!)
 		if is_power:
 			var p_sub := Label3D.new()
@@ -5816,7 +5818,7 @@ func _build_3d_card_node(card_data: Dictionary, face_up: bool, back_border_col: 
 
 		var pts_lbl := Label3D.new()
 		pts_lbl.name = "PtsLabel"
-		pts_lbl.text = "+" + str(card_data["pts"]) + _tr(" pts", " b.")
+		pts_lbl.text = "+" + str(int(card_data.get("pts", ScoreEng.get_base_card_chips(r_id, 10)))) + _tr(" pts", " b.")
 		pts_lbl.font = df
 		pts_lbl.modulate = Color(1.0, 0.92, 0.56)
 		pts_lbl.outline_modulate = Color(0.05, 0.03, 0.02)

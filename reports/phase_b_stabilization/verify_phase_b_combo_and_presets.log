@@ -1,0 +1,94 @@
+﻿Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== PHASE B COMBO, AI, ECONOMY, PRESET & REGISTRY VERIFIER ===
+  [PASS] Rank 7 max combo == 3
+  [PASS] Player can play 2× and 3× 7
+  [PASS] 4× 7 legality matches cap (false)
+  [PASS] find_combo_partners(7) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(7) max == 3 (symmetrical)
+  [PASS] Rank 8 max combo == 4
+  [PASS] Player can play 2× and 3× 8
+  [PASS] 4× 8 legality matches cap (true)
+  [PASS] find_combo_partners(8) returns 3 capped partners
+  [PASS] AI enumerate_legal_plays(8) max == 4 (symmetrical)
+  [PASS] Rank 9 max combo == 3
+  [PASS] Player can play 2× and 3× 9
+  [PASS] 4× 9 legality matches cap (false)
+  [PASS] find_combo_partners(9) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(9) max == 3 (symmetrical)
+  [PASS] Rank 10 max combo == 3
+  [PASS] Player can play 2× and 3× 10
+  [PASS] 4× 10 legality matches cap (false)
+  [PASS] find_combo_partners(10) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(10) max == 3 (symmetrical)
+  [PASS] Rank D max combo == 3
+  [PASS] Player can play 2× and 3× D
+  [PASS] 4× D legality matches cap (false)
+  [PASS] find_combo_partners(D) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(D) max == 3 (symmetrical)
+  [PASS] Rank H max combo == 3
+  [PASS] Player can play 2× and 3× H
+  [PASS] 4× H legality matches cap (false)
+  [PASS] find_combo_partners(H) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(H) max == 3 (symmetrical)
+  [PASS] Rank K max combo == 3
+  [PASS] Player can play 2× and 3× K
+  [PASS] 4× K legality matches cap (false)
+  [PASS] find_combo_partners(K) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(K) max == 3 (symmetrical)
+  [PASS] Rank E max combo == 3
+  [PASS] Player can play 2× and 3× E
+  [PASS] 4× E legality matches cap (false)
+  [PASS] find_combo_partners(E) returns 2 capped partners
+  [PASS] AI enumerate_legal_plays(E) max == 3 (symmetrical)
+  [PASS] Mixed standard ranks (7 + 10) rejected
+  [PASS] Ace damage progression == 1/4/6 — got 1/4/6
+  [PASS] 2×10 linear sum == 20 — got 20
+  [PASS] 2×10 real multiplier == 1.0
+  [PASS] 2-card slam label has no misleading ×2 — Double Combo (2 cards)
+  [PASS] RANK_INVERSION_TIDE scores 7=20 and E=7 — got 7=20, E=7
+  [PASS] Master AI chooses 7 over E under RANK_INVERSION_TIDE — picked idx=0
+  [PASS] objavy Phase 2 RNG deterministic for identical seed
+  [PASS] objavy Phase 2 RNG varies across seeds — suits=["ZALUD", "ZELEN", "CERVEN", "GULA"]
+  [PASS] MERCHANT Gilded Leverage scales with player_gold — poor=18 rich=30
+  [PASS] MAGE 2/2 burst == +15, ×1.55, -10 Rival (base 10+15=25 * 1.55 = 39) — score=39 xm=1.55 drain=10
+  [PASS] THIEF single 10 == +12, ×1.0, -8 Rival (score=22) — score=22 xm=1.00 drain=8
+  [PASS] THIEF ambush on 7 triggers ×1.25 & -8 Rival — xm=1.25 drain=8
+  [PASS] THIEF ambush on 2-card combo triggers ×1.25 & -8 Rival — xm=1.25 drain=8
+  [PASS] THIEF ambush on Power Card applies ×1.25 & drain — xm=1.88 drain=23
+  [PASS] Reference duel ANT_03_PTOLEMOS resolves with PAPYRUS_AUCTION — PAPYRUS_AUCTION
+  [PASS] ANT_03_PTOLEMOS class MAGE scores validly — pts=15
+  [PASS] ANT_03_PTOLEMOS class KNIGHT scores validly — pts=30
+  [PASS] ANT_03_PTOLEMOS class THIEF scores validly — pts=22
+  [PASS] ANT_03_PTOLEMOS class MERCHANT scores validly — pts=29
+  [PASS] SPEC_MIDAS cost=26 exceeds base gold yield — cost=26 yield=10
+  [PASS] Preset PRESET_SHIELD_DRAW build_id valid: MISTBLADE_DUELIST
+  [PASS] Preset PRESET_SHIELD_DRAW power valid: SPEC_SHIELD
+  [PASS] Preset PRESET_SHIELD_DRAW no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_SHIELD_DRAW power valid: SPEC_ORACLE
+  [PASS] Preset PRESET_SHIELD_DRAW no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_SHIELD_DRAW power valid: SPEC_CHRONOS
+  [PASS] Preset PRESET_SHIELD_DRAW no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_COMBO_BURST build_id valid: GUILLOTINE_ACES
+  [PASS] Preset PRESET_COMBO_BURST power valid: SPEC_STORM
+  [PASS] Preset PRESET_COMBO_BURST no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_COMBO_BURST power valid: SPEC_MIRROR
+  [PASS] Preset PRESET_COMBO_BURST no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_COMBO_BURST power valid: SPEC_MAGNET
+  [PASS] Preset PRESET_COMBO_BURST no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_GOLD_RELIC build_id valid: MIRROR_MONARCH
+  [PASS] Preset PRESET_GOLD_RELIC power valid: SPEC_MIDAS
+  [PASS] Preset PRESET_GOLD_RELIC no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_GOLD_RELIC power valid: SPEC_VAMPIRE
+  [PASS] Preset PRESET_GOLD_RELIC no longer references SPEC_ROYAL
+  [PASS] Preset PRESET_GOLD_RELIC power valid: SPEC_CROWN
+  [PASS] Preset PRESET_GOLD_RELIC no longer references SPEC_ROYAL
+  [PASS] DECK_BUILD GUILLOTINE_ACES has default_bankai
+  [PASS] DECK_BUILD MIRROR_MONARCH has default_bankai
+  [PASS] DECK_BUILD CHAOS_JESTER has default_bankai
+  [PASS] DECK_BUILD MISTBLADE_DUELIST has default_bankai
+  [PASS] Atlas defines 55 total encounters (5 demo + 50 campaign) — got 55
+  [PASS] All 55 encounters declare explicit valid ai_strategy — missing=0
+  [PASS] All 55 encounter rules resolve in EncounterRulesEngine.get_rule_meta() — missing=0
+  [PASS] Zero duplicate mechanical encounter signatures — []
+=== VERIFY_PHASE_B_COMBO_AND_PRESETS: 90 passed, 0 failed ===
