@@ -45,6 +45,12 @@ const CHARACTER_ARCHETYPES := {
 	"rim_caesar": ARCHETYPE_IMPERIAL_SOVEREIGN,
 	"exp_vexillus": ARCHETYPE_IMPERIAL_SOVEREIGN,
 
+	# Era: Vikings (North Sea & Fjords)
+	"vikings_bjorn": ARCHETYPE_MARTIAL_VANGUARD,
+	"vikings_skald_erik": ARCHETYPE_CORSAIR_TRICKSTER,
+	"vikings_ulf_berserker": ARCHETYPE_MARTIAL_VANGUARD,
+	"vikings_astrid_jarl": ARCHETYPE_IMPERIAL_SOVEREIGN,
+
 	# Era III: Medieval Bohemia
 	"stredovek_bohus": ARCHETYPE_MARTIAL_VANGUARD,
 	"stredovek_enrico": ARCHETYPE_SCHOLAR_MYSTIC,

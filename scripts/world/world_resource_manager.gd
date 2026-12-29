@@ -76,6 +76,13 @@ const ERA_ENV_KITS := {
 		"res://assets/models/env_kits/env_bohemia_pine.glb",
 		"res://assets/models/env_kits/env_alpine_crag.glb",
 	],
+	"vikings": [
+		"res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb",
+		"res://assets/models/globe_diorama/globe_forest_conifer_taiga_b.glb",
+		"res://assets/models/globe_diorama/globe_mtn_highland_crag.glb",
+		"res://assets/models/globe_diorama/globe_landmark_viking_stave.glb",
+		"res://assets/models/globe_diorama/globe_ship_caravel.glb",
+	],
 	"objavy": [
 		"res://assets/models/env_kits/env_pirate_fort.glb",
 		"res://assets/models/env_kits/env_pirate_harbor.glb",

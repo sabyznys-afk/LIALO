@@ -433,3 +433,71 @@ static func slide_banner_in(ctrl: Control, from_offset_y: float = -8.0) -> Tween
 	tw.tween_property(ctrl, "modulate:a", 1.0, DUR_TAB).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(ctrl, "position:y", base_y, DUR_PANEL_OPEN).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return tw
+
+
+## Staggered 3D card deal arc from the real draw shoe into a hand slot. Respects pace & Reduced Motion.
+static func card_deal_arc_3d(card_node: Node3D, start_pos: Vector3, target_pos: Vector3, target_rot: Vector3, idx: int, game_pace: String = "", on_landed: Callable = Callable()) -> Tween:
+	if not is_instance_valid(card_node):
+		return null
+	kill_tween(card_node, "card_deal")
+	if _reduced_motion_enabled:
+		card_node.position = target_pos
+		card_node.rotation_degrees = target_rot
+		card_node.scale = Vector3.ONE
+		if on_landed.is_valid():
+			on_landed.call()
+		return null
+	card_node.position = start_pos
+	card_node.rotation_degrees = Vector3(-18.0, -32.0 + float(idx) * 4.0, -14.0)
+	card_node.scale = Vector3(0.38, 0.38, 0.38)
+	var delay_s := 0.14 + float(idx) * pace_duration(0.058, game_pace)
+	var fly_dur := pace_duration(0.32, game_pace)
+	var tw := replace_tween(card_node, "card_deal")
+	if delay_s > 0.001:
+		tw.tween_interval(delay_s)
+	tw.set_parallel(true)
+	tw.tween_property(card_node, "position", target_pos, fly_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card_node, "rotation_degrees", target_rot, fly_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card_node, "scale", Vector3.ONE, fly_dur * 0.90).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if on_landed.is_valid():
+		tw.chain().tween_callback(on_landed)
+	return tw
+
+
+## Gentle subtle camera breathing settle when turn ownership flips (frozen in Reduced Motion).
+static func camera_turn_settle(cam: Camera3D, base_fov: float, is_player: bool) -> Tween:
+	if not is_instance_valid(cam):
+		return null
+	kill_tween(cam, "cam_turn")
+	if _reduced_motion_enabled:
+		cam.fov = base_fov
+		return null
+	var target_fov := base_fov + (0.0 if is_player else 1.2)
+	var tw := replace_tween(cam, "cam_turn")
+	tw.tween_property(cam, "fov", target_fov, pace_duration(0.28)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tw
+
+
+## Crisp staggered badge/trophy reveal for Victory & Reward screens.
+static func reward_badge_stagger(items: Array, step_delay: float = 0.06) -> void:
+	var idx := 0
+	for item in items:
+		if not is_instance_valid(item) or not (item is Control):
+			continue
+		var c := item as Control
+		kill_tween(c, "reward_badge")
+		if _reduced_motion_enabled:
+			c.modulate.a = 1.0
+			c.scale = Vector2.ONE
+			continue
+		c.pivot_offset = c.size * 0.5
+		c.modulate.a = 0.0
+		c.scale = Vector2(0.84, 0.84)
+		var tw := replace_tween(c, "reward_badge")
+		var d := minf(float(idx) * step_delay, 0.42)
+		if d > 0.001:
+			tw.tween_interval(d)
+		tw.set_parallel(true)
+		tw.tween_property(c, "modulate:a", 1.0, DUR_CARD).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "scale", Vector2.ONE, DUR_PANEL_OPEN).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		idx += 1

@@ -40,6 +40,13 @@ const ERA_ATMOSPHERES := {
 		"rim": Color(0.98, 0.56, 0.36),
 		"prop": "diptych_seal",
 	},
+	"vikings": {
+		"bg": Color(0.032, 0.046, 0.068),
+		"ambient": Color(0.28, 0.34, 0.44),
+		"fog": Color(0.062, 0.090, 0.125),
+		"rim": Color(0.52, 0.86, 1.0),
+		"prop": "norse_runestone",
+	},
 	"stredovek": {
 		"bg": Color(0.055, 0.042, 0.038),
 		"ambient": Color(0.32, 0.25, 0.22),

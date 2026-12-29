@@ -72,7 +72,11 @@ func _run() -> void:
 		{"era": "pravek_ua", "expect": "pravek_ua", "tavern": false, "fallback": false},
 		{"era": "antika", "expect": "antika", "tavern": false, "fallback": false},
 		{"era": "rim", "expect": "rim", "tavern": false, "fallback": false},
-		{"era": "stredovek", "expect": "tavern", "tavern": true, "fallback": false},
+		{"era": "vikings", "expect": "vikings", "tavern": false, "fallback": false},
+		{"era": "stredovek", "expect": "stredovek", "tavern": false, "fallback": false},
+		{"era": "objavy", "expect": "objavy", "tavern": false, "fallback": false},
+		{"era": "prohibicia", "expect": "prohibicia", "tavern": false, "fallback": false},
+		{"era": "act_vi", "expect": "tavern", "tavern": true, "fallback": false},
 		{"era": "unknown_era_xyz", "expect": "tavern", "tavern": true, "fallback": true},
 	]:
 		var e_id := str(test_case["era"])
@@ -96,9 +100,9 @@ func _run() -> void:
 		else:
 			print("INFO: tavern active lights=%d" % l_cnt)
 
-	# Verify caching: revisiting pravek_ua reuses single ArenaShell_pravek_ua child
+	# Verify caching: revisiting arenas reuses all 7 unique bespoke era shells
 	var mount := bt.get("era_arena_mount") as Node3D
-	_assert(mount.get_child_count() == 3, "EraBattleArenaMount caches exactly 3 unique era shells (got %d)" % mount.get_child_count())
+	_assert(mount.get_child_count() == 7, "EraBattleArenaMount caches exactly 7 unique era shells (got %d)" % mount.get_child_count())
 
 	# Verify BattleArenaEnvironment resolution with explicit arena_override="tavern"
 	var ov := BattleArenaEnv.resolve_arena_id("antika", {"arena_override": "tavern"})

@@ -67,7 +67,7 @@ static var REGION_GEO_SPECS: Dictionary = {
 		"id": "vikings",
 		"act": "4",
 		"order": 3,
-		"playable": false,
+		"playable": true,
 		"year": "c. 900 CE",
 		"lat": 60.4,
 		"lon": 5.3,
@@ -76,7 +76,7 @@ static var REGION_GEO_SPECS: Dictionary = {
 		"sub_en": "Western Fjords • Longship Lanes",
 		"sub_cs": "Norské fjordy • Severní moře",
 		"accent": Color(0.54, 0.78, 0.92),
-		"medallion_path": "",
+		"medallion_path": "res://assets/maps/era_medallion_vikings.png",
 		"tex_path": "",
 	},
 	"stredovek": {

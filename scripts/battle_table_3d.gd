@@ -48,6 +48,7 @@ const BATTLE_MIST_BG_SHADER := preload("res://shaders/battle_mist_bg.gdshader")
 const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const PrehistoricLogTableBuilder := preload("res://scripts/battle/prehistoric_log_table_builder.gd")
+const LivingTableDirectorScript := preload("res://scripts/battle/living_table_director.gd")
 const GameplayVisualGrammarScript := preload("res://scripts/ui/gameplay_visual_grammar.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const PowerCardCinematicDirectorScript := preload("res://scripts/battle/power_card_cinematic_director.gd")
@@ -751,6 +752,8 @@ var _pravek_log_table_root: Node3D = null
 var _astrolabe_outer_fixed: MeshInstance3D = null
 var _astrolabe_rot_ring: MeshInstance3D = null
 var _brass_rim_batch: Node3D = null
+var living_table_director: LivingTableDirectorScript = null
+var _lt_last_turn_is_player: bool = true
 var active_table_theme_id: String = "tavern"
 var _prewarm_chunk_idx: int = 0
 var _prewarm_rig_node: Node3D = null
@@ -1917,6 +1920,9 @@ func _setup_3d_table_and_props() -> void:
 	# Primitive rough-logs & tree-trunks Prehistoric duel table (P8-27), toggled cleanly in apply_era_table_theme()
 	_pravek_log_table_root = PrehistoricLogTableBuilder.build_table(self)
 	_pravek_log_table_root.visible = false
+	# Data-driven Living Game Table (smooth material shifts, staggered tier props & turn/event rim pulse)
+	living_table_director = LivingTableDirectorScript.new()
+	add_child(living_table_director)
 
 	# Kamenná podlaha krčmy s World-Space Triplanar UV (bez natiahnutej textúry!) + koberec pod stolom
 	var floor_mesh := MeshInstance3D.new()
@@ -2687,6 +2693,22 @@ func _submit_sp_presentation_event(event_type: String, actor_id: String, target_
 	# Animation priority is arbitrated per character by its timed state machine.
 	if bool(res.get("accepted", false)) and int(res.get("priority", 0)) < CombatPresentationDirector.PRIORITY_OUTCOME:
 		dir.complete_event(str(res.get("event_id", "")))
+	if is_instance_valid(living_table_director):
+		match event_type:
+			"combo_slam":
+				living_table_director.react_to_event("combo_slam")
+			"card_play":
+				living_table_director.react_to_event("card_play")
+			"draw_penalty":
+				living_table_director.react_to_event("seven_curse")
+			"change_suit":
+				living_table_director.react_to_event("suit_change")
+			"special_card", "king_action", "ignis_action":
+				living_table_director.react_to_event("power_card")
+			"victory":
+				living_table_director.react_to_event("victory")
+			"defeat":
+				living_table_director.react_to_event("defeat")
 	return res
 
 
@@ -7230,125 +7252,44 @@ func apply_graphics_quality(cfg: Dictionary) -> void:
 		cam.far = maxf(35.0, 60.0 * draw_mult)
 
 
-func apply_era_table_theme(era_id: String) -> void:
+func get_living_table_state() -> Dictionary:
+	if is_instance_valid(living_table_director):
+		return living_table_director.get_state_snapshot()
+	return {}
+
+
+func _resolve_active_stage_tier() -> int:
+	if bool(active_stage_data.get("is_boss", false)):
+		return 3
+	if active_stage_data.has("legacy_stage_idx"):
+		return clampi(int(active_stage_data.get("legacy_stage_idx", 0)), 0, 3)
+	if active_stage_data.has("stage_idx"):
+		return clampi(int(active_stage_data.get("stage_idx", 0)), 0, 3)
+	return 0
+
+
+func apply_era_table_theme(era_id: String, stage_tier: int = -1, instant: bool = false) -> void:
 	var eid := era_id.strip_edges().to_lower()
+	var eff_tier := _resolve_active_stage_tier() if stage_tier < 0 else clampi(stage_tier, 0, 3)
+	if is_instance_valid(living_table_director):
+		living_table_director.configure_era(eid, eff_tier, {
+			"wood_mat": _tbl_wood_mat,
+			"leather_mat": _tbl_leather_mat,
+			"brass_mat": _tbl_brass_mat,
+			"iron_mat": _tbl_iron_mat,
+			"felt_mat": table_felt_mat,
+			"battle_table_glb": _battle_table_glb,
+			"table_felt_mesh": _table_felt_mesh,
+			"pravek_log_table_root": _pravek_log_table_root,
+			"astrolabe_outer_fixed": _astrolabe_outer_fixed,
+			"astrolabe_rot_ring": _astrolabe_rot_ring,
+			"brass_rim_batch": _brass_rim_batch,
+		}, instant)
+		active_table_theme_id = str(living_table_director.get_state_snapshot().get("era_id", "tavern"))
+		return
 	var theme_key := "tavern"
-	if eid == "pravek_ua":
-		theme_key = "pravek_ua"
-		if _tbl_wood_mat != null:
-			_tbl_wood_mat.albedo_texture = Toon.tex("res://assets/table/wood.png")
-			_tbl_wood_mat.albedo_color = Color(0.32, 0.23, 0.15)
-			_tbl_wood_mat.roughness = 0.88
-			_tbl_wood_mat.metallic = 0.02
-		if _tbl_leather_mat != null:
-			_tbl_leather_mat.albedo_texture = Toon.tex("res://assets/gloves/glove_leather.png")
-			_tbl_leather_mat.albedo_color = Color(0.28, 0.20, 0.13)
-			_tbl_leather_mat.roughness = 0.84
-		if _tbl_brass_mat != null:
-			_tbl_brass_mat.albedo_color = Color(0.74, 0.68, 0.56)
-			_tbl_brass_mat.roughness = 0.72
-			_tbl_brass_mat.metallic = 0.08
-		if _tbl_iron_mat != null:
-			_tbl_iron_mat.albedo_color = Color(0.22, 0.21, 0.20)
-			_tbl_iron_mat.roughness = 0.90
-			_tbl_iron_mat.metallic = 0.05
-		if table_felt_mat != null:
-			table_felt_mat.set_shader_parameter("use_oxblood_tex", 0.0)
-			table_felt_mat.set_shader_parameter("era_style", 1.0)
-			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.36, 0.25, 0.16, 1.0))
-			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.84, 0.74, 0.54, 1.0))
-			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.18, 0.12, 0.07, 1.0))
-	elif eid == "antika":
-		theme_key = "antika"
-		if _tbl_wood_mat != null:
-			var eg_tex := Toon.tex("res://assets/textures/environments/egypt_stage1/egypt_limestone_ashlar_albedo.png")
-			if eg_tex != null:
-				_tbl_wood_mat.albedo_texture = eg_tex
-			_tbl_wood_mat.albedo_color = Color(0.68, 0.56, 0.38)
-			_tbl_wood_mat.roughness = 0.82
-			_tbl_wood_mat.metallic = 0.04
-		if _tbl_leather_mat != null:
-			_tbl_leather_mat.albedo_texture = null
-			_tbl_leather_mat.albedo_color = Color(0.11, 0.13, 0.18)
-			_tbl_leather_mat.roughness = 0.52
-		if _tbl_brass_mat != null:
-			_tbl_brass_mat.albedo_color = Color(0.86, 0.68, 0.26)
-			_tbl_brass_mat.roughness = 0.28
-			_tbl_brass_mat.metallic = 0.88
-		if _tbl_iron_mat != null:
-			_tbl_iron_mat.albedo_color = Color(0.18, 0.16, 0.13)
-			_tbl_iron_mat.roughness = 0.48
-			_tbl_iron_mat.metallic = 0.65
-		if table_felt_mat != null:
-			table_felt_mat.set_shader_parameter("use_oxblood_tex", 0.0)
-			table_felt_mat.set_shader_parameter("era_style", 2.0)
-			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.16, 0.26, 0.42, 1.0))
-			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.92, 0.75, 0.36, 1.0))
-			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.24, 0.18, 0.11, 1.0))
-	elif eid == "rim":
-		theme_key = "rim"
-		if _tbl_wood_mat != null:
-			_tbl_wood_mat.albedo_texture = Toon.tex("res://assets/table/wood.png")
-			_tbl_wood_mat.albedo_color = Color(0.24, 0.15, 0.10)
-			_tbl_wood_mat.roughness = 0.46
-			_tbl_wood_mat.metallic = 0.08
-		if _tbl_leather_mat != null:
-			var rm_tex := Toon.tex("res://assets/textures/regional_env/rome_travertine_albedo.png")
-			if rm_tex != null:
-				_tbl_leather_mat.albedo_texture = rm_tex
-			_tbl_leather_mat.albedo_color = Color(0.76, 0.72, 0.65)
-			_tbl_leather_mat.roughness = 0.56
-		if _tbl_brass_mat != null:
-			_tbl_brass_mat.albedo_color = Color(0.80, 0.58, 0.26)
-			_tbl_brass_mat.roughness = 0.28
-			_tbl_brass_mat.metallic = 0.88
-		if _tbl_iron_mat != null:
-			_tbl_iron_mat.albedo_color = Color(0.20, 0.19, 0.22)
-			_tbl_iron_mat.roughness = 0.42
-			_tbl_iron_mat.metallic = 0.82
-		if table_felt_mat != null:
-			table_felt_mat.set_shader_parameter("use_oxblood_tex", 0.0)
-			table_felt_mat.set_shader_parameter("era_style", 3.0)
-			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.36, 0.11, 0.14, 1.0))
-			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.90, 0.72, 0.38, 1.0))
-			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.16, 0.09, 0.07, 1.0))
-	else:
-		if _tbl_wood_mat != null:
-			_tbl_wood_mat.albedo_texture = Toon.tex("res://assets/table/wood.png")
-			_tbl_wood_mat.albedo_color = Color(1, 1, 1).lerp(Color(0.26, 0.16, 0.095), 0.56)
-			_tbl_wood_mat.roughness = 0.56
-			_tbl_wood_mat.metallic = 0.06
-		if _tbl_leather_mat != null:
-			_tbl_leather_mat.albedo_texture = Toon.tex("res://assets/gloves/glove_leather.png")
-			_tbl_leather_mat.albedo_color = Color(1, 1, 1).lerp(Color(0.16, 0.085, 0.055), 0.56)
-			_tbl_leather_mat.roughness = 0.56
-		if _tbl_brass_mat != null:
-			_tbl_brass_mat.albedo_color = Color(0.86, 0.66, 0.26)
-			_tbl_brass_mat.roughness = 0.22
-			_tbl_brass_mat.metallic = 0.92
-		if _tbl_iron_mat != null:
-			_tbl_iron_mat.albedo_color = Color(0.17, 0.18, 0.21)
-			_tbl_iron_mat.roughness = 0.38
-			_tbl_iron_mat.metallic = 0.86
-		if table_felt_mat != null:
-			table_felt_mat.set_shader_parameter("use_oxblood_tex", 1.0)
-			table_felt_mat.set_shader_parameter("era_style", 0.0)
-			table_felt_mat.set_shader_parameter("base_cloth_col", Color(0.24, 0.036, 0.046, 1.0))
-			table_felt_mat.set_shader_parameter("inlay_gold_col", Color(0.92, 0.72, 0.30, 1.0))
-			table_felt_mat.set_shader_parameter("trim_border_col", Color(0.055, 0.032, 0.020, 1.0))
-	var use_log_table := (theme_key == "pravek_ua")
-	if is_instance_valid(_battle_table_glb):
-		_battle_table_glb.visible = not use_log_table
-	if is_instance_valid(_table_felt_mesh):
-		_table_felt_mesh.visible = not use_log_table
-	if is_instance_valid(_pravek_log_table_root):
-		_pravek_log_table_root.visible = use_log_table
-	if is_instance_valid(_astrolabe_outer_fixed):
-		_astrolabe_outer_fixed.visible = not use_log_table
-	if is_instance_valid(_astrolabe_rot_ring):
-		_astrolabe_rot_ring.visible = not use_log_table
-	if is_instance_valid(_brass_rim_batch):
-		_brass_rim_batch.visible = not use_log_table
+	if eid in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "objavy", "prohibicia", "act_vi"]:
+		theme_key = eid
 	active_table_theme_id = theme_key
 
 
@@ -8650,6 +8591,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			else:
 				# Apply unified True-3D woodcut crosshatching & per-character gouache palette across entire character
 				CharacterRig3D.apply_handdrawn_character_style(era_opp_glb, char_id, rim_col, opp_25d_mats)
+				CharacterRig3D.batch_static_pivot_meshes(era_opp_glb)
 				if not opp_25d_mats.is_empty():
 					opp_25d_mat = opp_25d_mats[0]
 		else:
@@ -13475,6 +13417,8 @@ func _check_boss_phase_awakening() -> void:
 			combat_log_drawer.add_entry("%s — %s" % [b_title, b_desc], Color(1.0, 0.82, 0.26))
 	if boss_phase == 1 and (hp_ratio <= float(bp_info.get("phase2_hp_ratio", 0.50)) or sc_ratio >= float(bp_info.get("phase2_score_ratio", 0.60))):
 		boss_phase = 2
+		if is_instance_valid(living_table_director):
+			living_table_director.react_to_event("boss_phase_two")
 		var p2_title := LialoI18n.tr_field(bp_info, "phase2_title_en", "phase2_title_cs", opts_language)
 		if p2_title == "":
 			p2_title = _tr("BOSS PHASE 2!", "FÁZE BOSSE 2!")
@@ -14344,18 +14288,22 @@ func _deal_new_3d_round() -> void:
 		_check_battle_unlock_tips()
 
 func _animate_deal_pop_in() -> void:
+	var shoe_origin := Vector3(-0.92, 0.96, -0.34)
 	for i in range(player_card_nodes.size()):
 		var c_node := player_card_nodes[i]
 		if not is_instance_valid(c_node):
 			continue
 		var target_pos: Vector3 = c_node.get_meta("base_pos")
-		c_node.position = target_pos + Vector3(0.0, 0.24, -0.52)
-		c_node.scale = Vector3(0.32, 0.32, 0.32)
-		var delay_s := 0.22 + 0.08 * float(i)
-		var tw := c_node.create_tween().set_parallel(true)
-		tw.tween_property(c_node, "position", target_pos, 0.36).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(c_node, "scale", Vector3.ONE, 0.32).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.chain().tween_callback(func(): emit_signal("play_sfx_requested", "card_deal"))
+		var target_rot: Vector3 = c_node.get_meta("base_rot", c_node.rotation_degrees)
+		UiMotion.card_deal_arc_3d(
+			c_node,
+			shoe_origin + Vector3(0.0, 0.03 * float(i), 0.0),
+			target_pos,
+			target_rot,
+			i,
+			"",
+			func() -> void: emit_signal("play_sfx_requested", "card_deal")
+		)
 
 func _apply_on_table_card_readability(c_node: Node3D, on_table_amt: float = 1.0) -> void:
 	if not is_instance_valid(c_node):
@@ -15360,7 +15308,8 @@ func _process(delta: float) -> void:
 			var target_cam_pos := Vector3(0.0, 1.40, 0.50) if is_ghost_closeup else (Vector3(0.0, 1.44, 1.06) if is_rival_items_view else (Vector3(0.0, 2.52, 0.52) if is_top_down_view else Vector3(0.0, 1.48, 1.50)))
 			if fz_env > 0.001 and not is_top_down_view and not is_ghost_closeup and not is_rival_items_view:
 				target_cam_pos += Vector3(0.0, -0.05, -0.15) * fz_env
-			var target_fov := (54.0 if is_ghost_closeup else (60.0 if is_rival_items_view else 64.0)) + _focus_zoom_fov_delta * fz_env
+			var turn_fov_add := 0.0 if (is_player_turn or UiMotion.is_reduced_motion()) else 1.2
+			var target_fov := (54.0 if is_ghost_closeup else (60.0 if is_rival_items_view else 64.0)) + _focus_zoom_fov_delta * fz_env + turn_fov_add
 			target_pitch += _focus_zoom_pitch_delta * fz_env
 			target_yaw += _focus_zoom_yaw_delta * fz_env
 			var cam_alpha := 1.0 - exp(-9.0 * delta)
@@ -15839,6 +15788,11 @@ func _process(delta: float) -> void:
 				lt.visible = (storm_flash > 0.18)
 	elif is_instance_valid(era_arena_mount):
 		EraEnvironmentDirector.step_active_arena(era_arena_mount, t)
+	if is_instance_valid(living_table_director):
+		if _lt_last_turn_is_player != is_player_turn:
+			_lt_last_turn_is_player = is_player_turn
+			living_table_director.set_turn_owner(is_player_turn)
+		living_table_director.step(delta, t)
 	var ray_col_dyn := Color(0.50, 0.74, 1.0, 0.12 + sin(t * 0.9) * 0.025)
 	if exterior_vista_theme == "sun_mountains":
 		ray_col_dyn = Color(1.0, 0.78, 0.44, 0.14 + sin(t * 0.7) * 0.025)
@@ -18021,6 +17975,20 @@ func _execute_power_card_side_effects(card: Dictionary, echo_card: Dictionary = 
 			chip_msg = _tr("✦ SYNDICATE: +1 Phial & Turn", "✦ SYNDIKÁT: +1 Baňka & Tah")
 			if not quiet_popup:
 				_spawn_score_popup(_tr("SYNDICATE: +1 PHIAL & EXTRA TURN!", "SYNDIKÁT: +1 BAŇKA & TAH NAVÍC!"), acc, true)
+		"SPEC_ERA_RUNE":
+			player_shields += 1
+			for _ri in range(2):
+				var r_card := _draw_from_deck()
+				if not r_card.is_empty():
+					ai_hand.append(r_card)
+			chip_msg = _tr("ᛟ RUNIC LONGSHIP: Rival +2 & +1 Shield", "ᛟ RUNOVÝ DRAKKAR: Soupeř +2 & +1 Štít")
+			if not quiet_popup:
+				_spawn_score_popup(_tr("RUNIC LONGSHIP: +2 DRAW & SHIELD!", "RUNOVÝ DRAKKAR: +2 LÍZÁNÍ & ŠTÍT!"), acc, true)
+		"SPEC_ERA_IVORY":
+			player_shields += 2
+			chip_msg = _tr("✦ IVORY TOTEM: +2 Hearth Shields", "✦ TOTEM: +2 Štíty ohniště")
+			if not quiet_popup:
+				_spawn_score_popup(_tr("IVORY TOTEM: +2 SHIELDS!", "SLONOVINOVÝ TOTEM: +2 ŠTÍTY!"), acc, true)
 	if chip_msg != "":
 		_show_power_effect_chip(chip_msg, acc, 1.85)
 
@@ -18346,6 +18314,16 @@ func _play_player_cards_3d(play_indices: Array, chosen_suit: String) -> void:
 	if chosen_cards.size() >= 2:
 		_trigger_next_score_bg_theme()
 		if "REL_ERA_LAUREL" in relic_mgr.get_effective_passive_relics(run_active_relics):
+			player_shields += 1
+			if is_instance_valid(player_hp_heart):
+				player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", true, player_knight_shield_charge)
+	if "REL_ERA_SUNSTONE" in relic_mgr.get_effective_passive_relics(run_active_relics):
+		var sun_7e := false
+		for _sc_v in chosen_cards:
+			if str(_sc_v.get("rank", "")) in ["7", "E"]:
+				sun_7e = true
+				break
+		if sun_7e:
 			player_shields += 1
 			if is_instance_valid(player_hp_heart):
 				player_hp_heart.call("set_hp_with_status", player_hp, player_max_hp, player_shields, "", true, player_knight_shield_charge)
@@ -23806,6 +23784,8 @@ func _exit_tree() -> void:
 		_playtest.end_session("scene_exit")
 	_pt_encounter_active = false
 	cancel_active_power_cinematic("battle_scene_exit")
+	if is_instance_valid(living_table_director):
+		living_table_director.cleanup()
 	_opp_choreo.cancel()
 	if _sp_rm_listener.is_valid():
 		UiMotion.unregister_reduced_motion_listener(_sp_rm_listener)

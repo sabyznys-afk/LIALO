@@ -557,6 +557,25 @@ static func calculate_hand_score(
 					lightning = true
 					breakdown_chips.append({"tag": "Ledger", "val": "+%d ×%s" % [lg_chips * pwr_hits, _fmt_num(lg_mult)], "col": Color(1.0, 0.42, 0.32)})
 					steps.append(_make_step("relic", "Black Ledger (+%d & ×%s)" % [lg_chips * pwr_hits, _fmt_num(lg_mult)], "Combo Power Surge", lg_chips * pwr_hits, 0.0, lg_mult, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(1.0, 0.42, 0.32), "REL_ERA_LEDGER", true))
+			if "REL_ERA_SUNSTONE" in active_relics:
+				var sun_hits := 0
+				for sc in played_cards:
+					if str(sc.get("rank", "")) in ["7", "E"]:
+						sun_hits += 1
+				if cnt >= 2 or sun_hits > 0:
+					bonus_pts += 14
+					breakdown_chips.append({"tag": "Sunstone", "val": "+14" + (" & +1🛡" if sun_hits > 0 else ""), "col": Color(0.46, 0.86, 1.0)})
+					steps.append(_make_step("relic", "Viking Sunstone (+14)", "Raid / 7 / E", 14, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.46, 0.86, 1.0), "REL_ERA_SUNSTONE"))
+			if "REL_ERA_BONE_TOTEM" in active_relics:
+				var acorn_hits := 0
+				for bc in played_cards:
+					if str(bc.get("suit", "")) == "ZALUD":
+						acorn_hits += 1
+				if cnt >= 2 or acorn_hits > 0:
+					bonus_pts += 12
+					bonus_gold += 4
+					breakdown_chips.append({"tag": "Totem", "val": "+12/+4g", "col": Color(0.92, 0.74, 0.38)})
+					steps.append(_make_step("relic", "Carved Bone Totem (+12 & +4g)", "Acorn / Combo", 12, 0.0, 1.0, base_subtotal + bonus_pts, mult_val, x_mult_product, Color(0.92, 0.74, 0.38), "REL_ERA_BONE_TOTEM"))
 
 		# Grand Seal Awakening Persistent Build Buff (4-card combo transformation)
 		if bool(context.get("bankai_active", false)):
@@ -986,4 +1005,20 @@ static func _apply_power_scoring(
 			res["bonus_gold"] = tm_gold
 			res["lightning"] = true
 			res["label"] = LialoI18n.tr_text("♛ Overdrive: +%d, +%dg & Turn!", "♛ Syndikát: +%d, +%dg & Tah!", lang) % [tm_chips, tm_gold]
+		"SPEC_ERA_RUNE":
+			var rn_chips := int(pc.get("bonus_chips", 28))
+			var rn_xm := float(pc.get("x_mult", 1.45))
+			var rn_draw := int(pc.get("extra_draw", 2))
+			res["chips"] = rn_chips
+			res["x_mult"] = rn_xm
+			res["extra_draw"] = rn_draw
+			res["lightning"] = true
+			res["label"] = LialoI18n.tr_text("ᛟ Runic Longship: +%d, ×%s & +%d Draw!", "ᛟ Runový drakkar: +%d, ×%s & +%d lízání!", lang) % [rn_chips, _fmt_num(rn_xm), rn_draw]
+		"SPEC_ERA_IVORY":
+			var iv_chips := int(pc.get("bonus_chips", 26))
+			var iv_xm := float(pc.get("x_mult", 1.35))
+			res["chips"] = iv_chips
+			res["x_mult"] = iv_xm if cnt >= 2 else 1.0
+			res["lightning"] = (cnt >= 2)
+			res["label"] = LialoI18n.tr_text("✦ Ivory Totem: +%d & +2 Shields!", "✦ Slonovinový totem: +%d & +2 Štíty!", lang) % [iv_chips]
 	return res

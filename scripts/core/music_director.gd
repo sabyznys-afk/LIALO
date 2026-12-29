@@ -21,6 +21,7 @@ const VERIFIED_BGM_PATHS := {
 	"era_antika": AUDIO_DIR + "bgm_era1_egypt.mp3",
 	"era_rim": AUDIO_DIR + "bgm_era2_rome.mp3",
 	"era_stredovek": AUDIO_DIR + "bgm_era3_bohemia.mp3",
+	"era_vikings": AUDIO_DIR + "bgm_battle_epic.mp3",
 	"era_objavy": AUDIO_DIR + "bgm_era4_pirates.mp3",
 	"era_prohibicia": AUDIO_DIR + "bgm_era5_chicago.mp3",
 	"pravek_ua": AUDIO_DIR + "bgm_campaign_map.mp3",
@@ -54,6 +55,15 @@ const ERA_POOL_CONFIG := {
 		"trial_open": ["battle_calm", "era_rim"],
 		"event_open": ["era_rim", "battle_calm"],
 		"elite_open": ["battle_epic", "era_rim"],
+		"boss": ["battle_boss"],
+	},
+	"vikings": {
+		"map_primary": "era_vikings",
+		"map_pool": ["era_vikings", "map"],
+		"duel_open": ["era_vikings", "battle_calm"],
+		"trial_open": ["battle_calm", "era_vikings"],
+		"event_open": ["era_stredovek", "battle_calm"],
+		"elite_open": ["battle_epic", "era_vikings"],
 		"boss": ["battle_boss"],
 	},
 	"stredovek": {

@@ -30,6 +30,14 @@ const ERA_CAMERA_CONFIGS: Dictionary = {
 		"min_terrain_clearance": 8.0,
 		"min_cam_y": 14.0,
 	},
+	"vikings": {
+		"min_zoom": 0.42,
+		"default_zoom": 0.62,
+		"max_zoom": 0.92,
+		"zoom_step": 0.065,
+		"min_terrain_clearance": 7.5,
+		"min_cam_y": 12.5,
+	},
 	"objavy": {
 		"min_zoom": 0.64,
 		"default_zoom": 0.88,

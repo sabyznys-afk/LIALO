@@ -11,6 +11,7 @@ const OUTLINE_SHADER := preload("res://shaders/handdrawn_outline_3d.gdshader")
 const WISP_SHADER := preload("res://shaders/relic_ribbon_wisp.gdshader")
 const Toon := preload("res://scripts/toon_style.gd")
 const Presenter := preload("res://scripts/presentation/character_presenter.gd")
+const MeshBatchHelper := preload("res://scripts/core/mesh_batch_helper.gd")
 
 const TEX_SKIN := "res://assets/textures/characters_3d/char_skin_gouache_ink.png"
 const TEX_CLOTH := "res://assets/textures/characters_3d/char_cloth_woodcut_ink.png"
@@ -420,6 +421,31 @@ const CHARACTER_3D_PROFILES := {
 		"metal": Color(0.82, 0.68, 0.32), "gold": Color(0.96, 0.78, 0.28), "hair": Color(0.14, 0.12, 0.10),
 		"eye": Color(1.0, 0.82, 0.38), "rim": Color(0.96, 0.74, 0.30), "scale": 1.16, "y_off": 0.03,
 	},
+	# --- ERA: VIKINGS (NORTH SEA & FJORDS) ---
+	"vikings_bjorn": {
+		"model_glb": "res://assets/models/opponents/opp_stredovek.glb",
+		"skin": Color(0.88, 0.74, 0.62), "cloth": Color(0.16, 0.26, 0.36), "secondary": Color(0.46, 0.38, 0.30),
+		"metal": Color(0.68, 0.74, 0.80), "gold": Color(0.82, 0.68, 0.36), "hair": Color(0.62, 0.42, 0.22),
+		"eye": Color(0.54, 0.86, 1.0), "rim": Color(0.48, 0.84, 1.0), "scale": 1.18, "y_off": 0.04,
+	},
+	"vikings_skald_erik": {
+		"model_glb": "res://assets/models/opponents/opp_objavy.glb",
+		"skin": Color(0.88, 0.72, 0.58), "cloth": Color(0.48, 0.18, 0.20), "secondary": Color(0.32, 0.30, 0.34),
+		"metal": Color(0.72, 0.74, 0.78), "gold": Color(0.94, 0.78, 0.32), "hair": Color(0.58, 0.28, 0.16),
+		"eye": Color(0.96, 0.82, 0.42), "rim": Color(0.92, 0.68, 0.36), "scale": 1.17, "y_off": 0.04,
+	},
+	"vikings_ulf_berserker": {
+		"model_glb": "res://assets/models/opponents/opp_stredovek.glb",
+		"skin": Color(0.84, 0.68, 0.54), "cloth": Color(0.24, 0.22, 0.22), "secondary": Color(0.42, 0.28, 0.18),
+		"metal": Color(0.56, 0.60, 0.66), "gold": Color(0.84, 0.66, 0.30), "hair": Color(0.22, 0.16, 0.12),
+		"eye": Color(1.0, 0.62, 0.28), "rim": Color(0.96, 0.52, 0.28), "scale": 1.24, "y_off": 0.05,
+	},
+	"vikings_astrid_jarl": {
+		"model_glb": "res://assets/models/opponents/opp_objavy.glb",
+		"skin": Color(0.92, 0.78, 0.68), "cloth": Color(0.14, 0.30, 0.46), "secondary": Color(0.74, 0.78, 0.84),
+		"metal": Color(0.80, 0.86, 0.92), "gold": Color(0.98, 0.82, 0.32), "hair": Color(0.78, 0.62, 0.34),
+		"eye": Color(0.48, 0.92, 1.0), "rim": Color(0.46, 0.90, 1.0), "scale": 1.26, "y_off": 0.05,
+	},
 	"exp_unnamed_scribe": {
 		"skin": Color(0.76, 0.70, 0.62), "cloth": Color(0.16, 0.18, 0.24), "secondary": Color(0.80, 0.72, 0.54),
 		"metal": Color(0.86, 0.70, 0.28), "gold": Color(1.0, 0.84, 0.30), "hair": Color(0.12, 0.12, 0.14),
@@ -453,6 +479,7 @@ const ERA_DEFAULT_PROFILE := {
 	"pravek_ua": "prv_steppe_scout",
 	"antika": "antika_khaemwaset",
 	"rim": "rim_crixus",
+	"vikings": "vikings_bjorn",
 	"stredovek": "stredovek_bohus",
 	"objavy": "objavy_calico",
 	"prohibicia": "prohibicia_nitti",
@@ -645,6 +672,7 @@ static func apply_handdrawn_character_style(
 	var is_theodoric := (char_or_era_id.to_lower() == "theodoric")
 	var rim_col: Color = prof.get("rim", accent_col)
 	var eye_col: Color = prof.get("eye", accent_col)
+	var role_mat_cache: Dictionary = {}
 
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
@@ -865,9 +893,27 @@ static func apply_handdrawn_character_style(
 				p["hatch_strength"] = 0.76
 				p["outline_thickness"] = 0.0028
 
-		var smat := _make_woodcut_mat(tex_path, tint, sh_tint, hi_tint, rim_col, p)
+		var role_key := "%s|%s" % [role, str(orig_col.to_html(false))]
+		var smat: ShaderMaterial = role_mat_cache.get(role_key, null)
+		if smat == null:
+			smat = _make_woodcut_mat(tex_path, tint, sh_tint, hi_tint, rim_col, p)
+			role_mat_cache[role_key] = smat
+			out_mats.append(smat)
 		mi.material_override = smat
-		out_mats.append(smat)
+
+
+## Merges static sub-meshes independently inside each articulated pivot while strictly preserving
+## animated facial/visor/eye nodes (EyeL/R, SculptedBrow_L/R, VisorHingePivot_L/R, JawRoot).
+## Eliminates ~150-240 redundant draw calls per multi-part opponent GLB in GL Compatibility.
+static func batch_static_pivot_meshes(root: Node3D) -> void:
+	if not is_instance_valid(root):
+		return
+	var anim_pivots: Array[String] = [
+		"TorsoPivot", "HeadPivot", "ArmLPivot", "ArmRPivot",
+		"JawRoot", "EyeL", "EyeR", "SculptedBrow_L", "SculptedBrow_R",
+		"VisorHingePivot_L", "VisorHingePivot_R", "GhostLanternHolder",
+	]
+	MeshBatchHelper.merge_pivoted_meshes(root, anim_pivots, true)
 
 
 static func attach_variant_accessory(

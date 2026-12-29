@@ -28,6 +28,8 @@ const MODE_IDS := {
 	"SPEC_ERA_GOLEM": 18,
 	"SPEC_ERA_KRAKEN": 19,
 	"SPEC_ERA_TOMMY": 20,
+	"SPEC_ERA_RUNE": 21,
+	"SPEC_ERA_IVORY": 22,
 }
 
 const TAKEOVER_PRESETS := {
@@ -60,6 +62,8 @@ const SHIFT_PRESETS := {
 	"SPEC_ERA_GOLEM": {"accent": Color(0.96, 0.56, 0.18), "dusk": 0.62, "hearth_mul": 0.95, "fog": Color(0.14, 0.07, 0.03)},
 	"SPEC_ERA_KRAKEN": {"accent": Color(0.18, 0.88, 0.78), "dusk": 0.80, "hearth_mul": 0.24, "fog": Color(0.02, 0.11, 0.14)},
 	"SPEC_ERA_TOMMY": {"accent": Color(1.0, 0.34, 0.28), "dusk": 0.74, "hearth_mul": 0.52, "fog": Color(0.15, 0.04, 0.04)},
+	"SPEC_ERA_RUNE": {"accent": Color(0.46, 0.86, 1.0), "dusk": 0.72, "hearth_mul": 0.32, "fog": Color(0.04, 0.10, 0.18)},
+	"SPEC_ERA_IVORY": {"accent": Color(0.96, 0.74, 0.36), "dusk": 0.48, "hearth_mul": 1.35, "fog": Color(0.16, 0.10, 0.05)},
 }
 
 var _wall_mats: Array[ShaderMaterial] = []

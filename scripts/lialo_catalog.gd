@@ -128,7 +128,7 @@ const STARTER_POWER_CARDS: Array[String] = ["SPEC_ORACLE", "SPEC_HEX"]
 const STARTER_RELICS: Array[String] = ["REL_GREED"]
 const STARTER_TABLE_RELICS: Array[String] = ["TRELIC_GOLD_SCALES"]
 const ERA_ORDER: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
-const ALL_PLAYABLE_ERAS: Array[String] = ["pravek_ua", "antika", "rim", "stredovek", "objavy", "prohibicia"]
+const ALL_PLAYABLE_ERAS: Array[String] = ["pravek_ua", "antika", "rim", "vikings", "stredovek", "objavy", "prohibicia"]
 const DEMO_CAMPAIGN_ORDER: Array[String] = ["pravek_ua", "antika", "rim"]
 const CHAPTER_1_TIMELINE_ORDER: Array[String] = [
 	"pravek_ua", "antika", "rim", "vikings", "stredovek",
@@ -140,7 +140,7 @@ const CAMPAIGN_UNLOCK_LADDER := {
 	"pravek_ua": [
 		{"power_cards": ["SPEC_SHIELD"], "relics": [], "table_relics": []},
 		{"power_cards": [], "relics": ["REL_FORGEMASTER"], "table_relics": []},
-		{"power_cards": ["SPEC_VAMPIRE"], "relics": [], "table_relics": ["TRELIC_WAR_HORN"]},
+		{"power_cards": ["SPEC_VAMPIRE", "SPEC_ERA_IVORY"], "relics": ["REL_ERA_BONE_TOTEM"], "table_relics": ["TRELIC_WAR_HORN"]},
 	],
 	"antika": [
 		{"power_cards": ["SPEC_SHIELD"], "relics": ["REL_FORGEMASTER"], "table_relics": []},
@@ -153,6 +153,12 @@ const CAMPAIGN_UNLOCK_LADDER := {
 		{"power_cards": [], "relics": ["REL_ERA_LAUREL"], "table_relics": ["TRELIC_IRON_CHAIN"]},
 		{"power_cards": ["SPEC_MAGNET"], "relics": ["REL_ROYAL"], "table_relics": ["TRELIC_STAR_BOW"]},
 		{"power_cards": ["SPEC_PLAGUE", "SPEC_ERA_AQUILA"], "relics": [], "table_relics": []},
+	],
+	"vikings": [
+		{"power_cards": ["SPEC_SHIELD"], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_ERA_SUNSTONE"], "table_relics": ["TRELIC_WAR_HORN"]},
+		{"power_cards": ["SPEC_STORM"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_ERA_RUNE"], "relics": [], "table_relics": []},
 	],
 	"stredovek": [
 		{"power_cards": ["SPEC_GAMBLER"], "relics": [], "table_relics": []},
@@ -186,6 +192,7 @@ const ERA_BASE_TARGETS := {
 	"pravek_ua": 56,
 	"antika": 72,
 	"rim": 105,
+	"vikings": 135,
 	"stredovek": 165,
 	"objavy": 240,
 	"prohibicia": 300,
@@ -195,6 +202,7 @@ const CLASSIC_BASE_TARGETS := {
 	"pravek_ua": 72,
 	"antika": 92,
 	"rim": 135,
+	"vikings": 175,
 	"stredovek": 215,
 	"objavy": 315,
 	"prohibicia": 395,
@@ -204,6 +212,7 @@ const CLASSIC_STAGE_MULTS := {
 	"pravek_ua": [0.74, 0.90, 1.08, 1.24],
 	"antika": [0.78, 0.94, 1.12, 1.35],
 	"rim": [0.80, 0.96, 1.14, 1.38],
+	"vikings": [0.80, 0.96, 1.15, 1.40],
 	"stredovek": [0.82, 0.98, 1.16, 1.40],
 	"objavy": [0.85, 1.00, 1.20, 1.44],
 	"prohibicia": [0.88, 1.05, 1.24, 1.50],
@@ -425,6 +434,24 @@ const POWER_CARDS := [
 		"desc": "MYTHIC ERA: WILD card. +30 Score, +18 Florins, +1 Fire Phial & Extra Turn!",
 		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. +30 bodů, +18 Zlaťáků, +1 Ohnivá baňka a Tah navíc!"
 	},
+	{
+		"id": "SPEC_ERA_RUNE", "edition": "KNIGHT", "era_id": "vikings", "is_era_mythic": true,
+		"name": "Runic Longship", "name_cs": "Runový drakkar", "short": "RUNE", "short_cs": "RUNA", "suit": "ZELEN",
+		"pts": 28, "bonus_chips": 28, "extra_draw": 2, "x_mult": 1.45, "cost": 34, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": true,
+		"accent": Color(0.46, 0.86, 1.0), "art_file": "SPEC_ERA_RUNE.png",
+		"power_line": "WILD: +28, ×1.45, +2 Draw & Shield", "power_line_cs": "DIVOKÁ: +28 b., ×1.45, +2 lízání & Štít",
+		"desc": "MYTHIC ERA: WILD card. +28 Score, ×1.45 Storm Surge, Rival +2 Draw & +1 Shield!",
+		"desc_cs": "MÝTICKÁ ÉRA: Divoká karta. +28 b., ×1.45 bouře, soupeř +2 karty a +1 Štít!"
+	},
+	{
+		"id": "SPEC_ERA_IVORY", "edition": "KNIGHT", "era_id": "pravek_ua", "is_era_mythic": true,
+		"name": "Mammoth Ivory Totem", "name_cs": "Mamutí slonovinový totem", "short": "IVORY", "short_cs": "TOTEM", "suit": "ZALUD",
+		"pts": 26, "bonus_chips": 26, "x_mult": 1.35, "cost": 32, "rarity": "Mythic Era", "rarity_cs": "Mýtická (Éra)", "wild": false,
+		"accent": Color(0.96, 0.74, 0.36), "art_file": "SPEC_ERA_IVORY.png",
+		"power_line": "+26, ×1.35 Combo & +2 Shields", "power_line_cs": "+26 b., ×1.35 kombo & +2 Štíty",
+		"desc": "MYTHIC ERA: +26 Score, ×1.35 Mult in Combos & +2 Hearth Shields!",
+		"desc_cs": "MÝTICKÁ ÉRA: +26 bodů, ×1.35 v kombu a +2 Štíty ohniště!"
+	},
 ]
 
 # ============================================================================
@@ -542,6 +569,22 @@ const RELICS := [
 		"desc": "ERA RELIC: Power Cards played in a 2+ Combo gain +15 Score & ×1.20 X-Mult!",
 		"desc_cs": "ÉROVÁ RELIKVIE: Mocné karty zahrané v 2+ kombu získají +15 bodů a ×1.20 násobič!"
 	},
+	{
+		"id": "REL_ERA_SUNSTONE", "build_id": "ERA_VIKINGS", "era_id": "vikings",
+		"name": "Viking Sunstone", "name_cs": "Vikingský sluneční kámen", "icon": "Sunstone", "icon_key": "shield",
+		"glb": "res://assets/models/relics/TRELIC_STAR_BOW.glb", "cost": 34,
+		"category": "Viking Era Relic", "category_cs": "Relikvie: Vikingové", "col": Color(0.46, 0.86, 1.0),
+		"desc": "ERA RELIC: 2+ Combos or 7/E plays grant +14 Score (+1 Shield on 7/E plays)!",
+		"desc_cs": "ÉROVÁ RELIKVIE: 2+ komba či 7/E karty přidají +14 b. (+1 Štít za 7/E)!"
+	},
+	{
+		"id": "REL_ERA_BONE_TOTEM", "build_id": "ERA_PRAVEK", "era_id": "pravek_ua",
+		"name": "Carved Bone Totem", "name_cs": "Vyřezaný kostěný totem", "icon": "Totem", "icon_key": "coin",
+		"glb": "res://assets/models/relics/TRELIC_HOLLOW_MASK.glb", "cost": 30,
+		"category": "Prehistory Relic", "category_cs": "Relikvie: Pravěk", "col": Color(0.92, 0.74, 0.38),
+		"desc": "ERA RELIC: Acorn plays & 2+ Combos grant +12 Score & +4 Florins!",
+		"desc_cs": "ÉROVÁ RELIKVIE: Žaludové karty a 2+ komba přidají +12 bodů a +4 Zlaťáky!"
+	},
 ]
 
 static func get_relic_glb_path(relic_id: String) -> String:
@@ -650,6 +693,32 @@ const ERA_STAGES := {
 			"char_id": "julius_caesar", "stage_name": "Gaius Julius Caesar (BOSS)", "stage_name_cs": "Gaius Julius Caesar (BOSS)",
 			"boss_mod": "CAESAR_TRIBUTE", "boss_desc": "Solo plays grant Rival +4 pts; Combos strike +25!", "boss_desc_cs": "Samostatná karta dá soupeři +4 b.; komba udeří +25 b.!",
 			"target_mult": 1.35, "gold": 48, "map_uv": Vector2(0.47, 0.52), "is_ship": false,
+		},
+	],
+	"vikings": [
+		{
+			"stage_idx": 0, "city_id": "bergen_fjord", "city_name": "Bergen Fjord", "city_name_cs": "Bergenský fjord",
+			"char_id": "vikings_bjorn", "stage_name": "Bjorn the Ice-Oar", "stage_name_cs": "Bjorn Ledové veslo",
+			"boss_mod": "FJORD_RAID_TIDE", "boss_desc": "2+ combo raids grant +22 pts & +5 Fl!", "boss_desc_cs": "Nájezdy z 2+ karet přidají +22 b. a +5 Fl!",
+			"target_mult": 0.80, "gold": 26, "map_uv": Vector2(0.14, 0.58), "is_ship": true,
+		},
+		{
+			"stage_idx": 1, "city_id": "kattegat", "city_name": "Kattegat Strait", "city_name_cs": "Úžina Kattegat",
+			"char_id": "vikings_ulf_berserker", "stage_name": "Ulf Iron-Hide", "stage_name_cs": "Ulf Železná kůže",
+			"boss_mod": "RUNESTONE_OATH", "boss_desc": "Odd rounds buff Leaves/7s; even rounds surge Aces!", "boss_desc_cs": "Lichá kola posílí Zelené/7; sudá Esa!",
+			"target_mult": 0.96, "gold": 32, "map_uv": Vector2(0.38, 0.44), "is_ship": true,
+		},
+		{
+			"stage_idx": 2, "city_id": "lindisfarne", "city_name": "Lindisfarne", "city_name_cs": "Lindisfarne",
+			"char_id": "vikings_skald_erik", "stage_name": "Skald Erik the Boastful", "stage_name_cs": "Skald Erik Chlubný",
+			"boss_mod": "TEMPEST_COMBO_CONTRACT", "boss_desc": "Multi-card volleys strike x1.35 gale multiplier!", "boss_desc_cs": "Vícekartové salvy mají násobitel x1,35!",
+			"target_mult": 1.15, "gold": 38, "map_uv": Vector2(0.68, 0.52), "is_ship": false,
+		},
+		{
+			"stage_idx": 3, "city_id": "nidaros", "city_name": "Nidaros Hall", "city_name_cs": "Síň Nidaros",
+			"char_id": "vikings_astrid_jarl", "stage_name": "Jarl Astrid Storm-Cleaver (BOSS)", "stage_name_cs": "Jarl Astrid Bouřná (BOSS)",
+			"boss_mod": "RUNESTONE_OATH", "boss_desc": "Guardian of the northern sea lanes & Sunstone!", "boss_desc_cs": "Strážkyně severních cest a Slunečního kamene!",
+			"target_mult": 1.40, "gold": 54, "map_uv": Vector2(0.88, 0.34), "is_ship": false,
 		},
 	],
 	"stredovek": [
@@ -1619,6 +1688,8 @@ static func is_era_unlocked(prof: Dictionary, era_id: String) -> bool:
 		if idx == 0:
 			return true
 		var prev_id: String = ERA_ORDER[idx - 1]
+		if era_id == "stredovek":
+			return bool(ec.get("vikings", false)) or bool(ec.get("rim", false))
 		return bool(ec.get(prev_id, false))
 	match era_id:
 		"pravek_ua":
@@ -1665,8 +1736,8 @@ static func get_unlock_source_label(item_id: String, lang: String = "en") -> Str
 	if (item_id in STARTER_POWER_CARDS) or (item_id in STARTER_RELICS) or (item_id in STARTER_TABLE_RELICS):
 		return tr_loc(lang, "Starter Vault", "Startovní výbava")
 	var is_mythic_era := bool(get_power_card(item_id).get("is_era_mythic", false))
-	var era_names_en := {"pravek_ua": "Prehistoric Ukraine", "antika": "Antiquity", "rim": "Rome", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
-	var era_names_cs := {"pravek_ua": "Pravěk Ukrajiny", "antika": "Antika", "rim": "Řím", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
+	var era_names_en := {"pravek_ua": "Prehistoric Ukraine", "antika": "Antiquity", "rim": "Rome", "vikings": "Vikings • North Sea", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
+	var era_names_cs := {"pravek_ua": "Pravěk Ukrajiny", "antika": "Antika", "rim": "Řím", "vikings": "Vikingové • Severní moře", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
 	for eid in ALL_PLAYABLE_ERAS:
 		var stages: Array = CAMPAIGN_UNLOCK_LADDER.get(eid, [])
 		for st_idx in range(stages.size()):
@@ -2115,14 +2186,14 @@ static func sanitize_profile(prof: Dictionary) -> Dictionary:
 		prof["era_encounter_idx"] = s_eei
 		prof["completed_encounters"] = s_comp
 	prof["campaign_atlas_version"] = maxi(250, int(prof.get("campaign_atlas_version", 250)))
-	var clean_eei := {"pravek_ua": 0, "antika": 0, "rim": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0}
+	var clean_eei := {"pravek_ua": 0, "antika": 0, "rim": 0, "vikings": 0, "stredovek": 0, "objavy": 0, "prohibicia": 0}
 	var raw_eei = prof.get("era_encounter_idx", {})
 	if raw_eei is Dictionary:
 		for eid in ALL_PLAYABLE_ERAS:
 			clean_eei[eid] = clampi(int((raw_eei as Dictionary).get(eid, 0)), 0, _max_encounter_idx_for_era(eid))
 	prof["era_encounter_idx"] = clean_eei
 
-	var clean_comp := {"pravek_ua": [], "antika": [], "rim": [], "stredovek": [], "objavy": [], "prohibicia": []}
+	var clean_comp := {"pravek_ua": [], "antika": [], "rim": [], "vikings": [], "stredovek": [], "objavy": [], "prohibicia": []}
 	var raw_comp = prof.get("completed_encounters", {})
 	if raw_comp is Dictionary:
 		for eid in ALL_PLAYABLE_ERAS:

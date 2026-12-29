@@ -58,6 +58,54 @@ const ARENA_REGISTRY := {
 		"fog_density": 0.015,
 		"rim": Color(1.0, 0.64, 0.40),
 	},
+	"vikings": {
+		"arena_id": "vikings",
+		"builder": "norse_meadhall",
+		"display_en": "Norse Timber Mead-Hall",
+		"display_cs": "Severská dřevěná hodovní síň",
+		"bg": Color(0.030, 0.044, 0.064),
+		"ambient": Color(0.28, 0.34, 0.44),
+		"ambient_energy": 0.38,
+		"fog": Color(0.060, 0.088, 0.122),
+		"fog_density": 0.017,
+		"rim": Color(0.54, 0.86, 1.0),
+	},
+	"stredovek": {
+		"arena_id": "stredovek",
+		"builder": "bohemia_chapel",
+		"display_en": "Karlštejn Gothic Chapel",
+		"display_cs": "Gotická kaple Karlštejna",
+		"bg": Color(0.048, 0.038, 0.034),
+		"ambient": Color(0.34, 0.27, 0.22),
+		"ambient_energy": 0.38,
+		"fog": Color(0.086, 0.066, 0.056),
+		"fog_density": 0.016,
+		"rim": Color(1.0, 0.76, 0.32),
+	},
+	"objavy": {
+		"arena_id": "objavy",
+		"builder": "galleon_deck",
+		"display_en": "Galleon Quarterdeck Gallery",
+		"display_cs": "Zadní paluba galeony",
+		"bg": Color(0.028, 0.052, 0.066),
+		"ambient": Color(0.26, 0.34, 0.38),
+		"ambient_energy": 0.38,
+		"fog": Color(0.052, 0.092, 0.112),
+		"fog_density": 0.017,
+		"rim": Color(0.36, 0.90, 0.82),
+	},
+	"prohibicia": {
+		"arena_id": "prohibicia",
+		"builder": "chicago_speakeasy",
+		"display_en": "1929 Art Deco Speakeasy",
+		"display_cs": "Tajný bar Art Deco 1929",
+		"bg": Color(0.046, 0.032, 0.030),
+		"ambient": Color(0.32, 0.24, 0.20),
+		"ambient_energy": 0.38,
+		"fog": Color(0.088, 0.058, 0.048),
+		"fog_density": 0.016,
+		"rim": Color(1.0, 0.68, 0.30),
+	},
 }
 
 const FIRE_SHADER_PATH := "res://shaders/tavern_hearth_fire.gdshader"
@@ -71,8 +119,8 @@ static func resolve_arena_id(era_id: String, stage_data: Dictionary = {}) -> Dic
 		return {"requested": req, "resolved": "tavern", "used_fallback": false}
 	if ARENA_REGISTRY.has(req):
 		return {"requested": req, "resolved": req, "used_fallback": false}
-	# Known tavern-era campaigns intentionally use tavern without warning fallback
-	if req in ["stredovek", "objavy", "prohibicia", "act_vi", ""]:
+	# Act VI intentionally uses the classic subterranean tavern cellar
+	if req in ["act_vi", ""]:
 		return {"requested": req, "resolved": "tavern", "used_fallback": false}
 	return {"requested": req, "resolved": "tavern", "used_fallback": true}
 
@@ -113,6 +161,14 @@ static func ensure_arena_shell(mount_parent: Node3D, arena_id: String, gfx_cfg: 
 			built_ok = _build_egypt_temple(static_root, dyn_root, lights, particles, sway_nodes)
 		"rome_atrium":
 			built_ok = _build_rome_atrium(static_root, dyn_root, lights, particles, sway_nodes)
+		"norse_meadhall":
+			built_ok = _build_norse_meadhall(static_root, dyn_root, lights, particles, sway_nodes)
+		"bohemia_chapel":
+			built_ok = _build_bohemia_chapel(static_root, dyn_root, lights, particles, sway_nodes)
+		"galleon_deck":
+			built_ok = _build_galleon_deck(static_root, dyn_root, lights, particles, sway_nodes)
+		"chicago_speakeasy":
+			built_ok = _build_chicago_speakeasy(static_root, dyn_root, lights, particles, sway_nodes)
 
 	if not built_ok:
 		shell.free()
@@ -886,4 +942,188 @@ static func _build_rome_atrium(static_root: Node3D, dyn_root: Node3D, lights: Ar
 	lights.append(_make_arena_light(dyn_root, Vector3(-2.55, 1.55, -3.30), Color(1.0, 0.64, 0.32), 1.85, 8.2))
 	lights.append(_make_arena_light(dyn_root, Vector3(2.55, 1.55, -3.30), Color(1.0, 0.64, 0.32), 1.85, 8.2))
 	particles.append(_make_particles(dyn_root, "RomeAtriumDust", Vector3(0.0, 2.2, -1.6), Vector3(3.2, 1.2, 2.4), Color(1.0, 0.78, 0.56, 0.36), 36, 0.07, 0.028))
+	return true
+
+
+# ============================================================================
+# 4. VIKINGS — Carved Timber Norse Mead-Hall & Aurora Fjord Window
+# ============================================================================
+static func _build_norse_meadhall(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var timber_dark := _make_triplanar("res://assets/table/wood.png", Color(0.20, 0.16, 0.14), 0.45, 0.88, 0.04, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var timber_carved := _make_triplanar("res://assets/table/wood.png", Color(0.32, 0.24, 0.18), 0.52, 0.82, 0.06)
+	var stone_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.26, 0.29, 0.34), 0.38, 0.90, 0.04, "res://assets/textures/tavern/tavern_stone_normal.png")
+	var iron_mat := Toon.pbr(Color(0.22, 0.25, 0.29), "", 0.44, 0.82)
+	var banner_mat := Toon.pbr(Color(0.14, 0.26, 0.38), "", 0.86, 0.0)
+	var rune_mat := Toon.pbr(Color(0.46, 0.86, 1.0), "", 0.35, 0.15)
+	rune_mat.emission_enabled = true
+	rune_mat.emission = Color(0.42, 0.84, 1.0)
+	rune_mat.emission_energy_multiplier = 1.45
+	var shield_red := Toon.pbr(Color(0.54, 0.16, 0.14), "", 0.78, 0.06)
+	var shield_blue := Toon.pbr(Color(0.16, 0.28, 0.44), "", 0.78, 0.06)
+	var gold_trim := Toon.pbr(Color(0.80, 0.66, 0.34), "", 0.34, 0.76)
+	var aurora_mat := StandardMaterial3D.new()
+	aurora_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	aurora_mat.albedo_color = Color(0.16, 0.36, 0.46)
+	var ember_mat := Toon.pbr(Color(0.95, 0.42, 0.12), "", 0.9, 0.0)
+	ember_mat.emission_enabled = true
+	ember_mat.emission = Color(1.0, 0.46, 0.14)
+	ember_mat.emission_energy_multiplier = 1.9
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), timber_dark)
+	# Rear gable opening toward twilight fjord aurora
+	_add_box(static_root, Vector3(0.0, 2.2, -7.2), Vector3(12.8, 5.4, 0.25), aurora_mat)
+	_add_box(static_root, Vector3(-4.2, 2.45, -5.2), Vector3(4.2, 5.0, 0.42), timber_dark)
+	_add_box(static_root, Vector3(4.2, 2.45, -5.2), Vector3(4.2, 5.0, 0.42), timber_dark)
+	_add_box(static_root, Vector3(0.0, 4.15, -5.2), Vector3(5.6, 1.35, 0.46), timber_carved)
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.45, 2.45, -0.4), Vector3(0.45, 5.0, 12.2), timber_dark)
+		_add_box(static_root, Vector3(side * 3.15, 4.25, -0.6), Vector3(5.2, 0.26, 12.0), timber_dark, Vector3(0, 0, side * -28.0))
+		# Stave hall carved pillars
+		for pz in [-4.5, -1.7, 1.1]:
+			_add_cyl(static_root, Vector3(side * 4.35, 2.2, pz), 0.22, 0.26, 4.4, timber_carved, 10)
+			_add_cyl(static_root, Vector3(side * 4.35, 0.26, pz), 0.34, 0.38, 0.52, stone_mat, 8)
+		# Standing glowing runestone pillars flanking fjord arch
+		_add_box(static_root, Vector3(side * 2.55, 1.65, -4.75), Vector3(0.68, 3.3, 0.34), stone_mat, Vector3(0, side * 12.0, 0))
+		_add_box(static_root, Vector3(side * 2.55, 1.75, -4.56), Vector3(0.10, 1.85, 0.05), rune_mat, Vector3(0, side * 12.0, 0))
+		_add_box(static_root, Vector3(side * 2.55, 2.05, -4.56), Vector3(0.42, 0.09, 0.05), rune_mat, Vector3(0, side * 12.0, 22))
+		# Mounted painted round Viking shields along timber walls
+		for si in range(2):
+			var sh_m := shield_red if ((si + int(side > 0)) % 2 == 0) else shield_blue
+			var sp := Vector3(side * 5.02, 2.15, -3.1 + float(si) * 2.2)
+			_add_cyl(static_root, sp, 0.52, 0.52, 0.07, sh_m, 16, Vector3(0, 0, 90))
+			_add_cyl(static_root, sp + Vector3(-side * 0.06, 0, 0), 0.14, 0.14, 0.10, iron_mat, 12, Vector3(0, 0, 90))
+		# Swaying Nordic raven/wolf banners
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 3.55, 3.72, -4.35), Vector3(0.62, 1.65, 0.035), banner_mat, gold_trim, 3.6, 1.05, 0.4 + side * 0.8)
+
+	# Flanking iron hearth braziers
+	_add_bronze_brazier(static_root, dyn_root, Vector3(-3.05, 0.0, -3.45), iron_mat, ember_mat, 1.05)
+	_add_bronze_brazier(static_root, dyn_root, Vector3(3.05, 0.0, -3.45), iron_mat, ember_mat, 1.05)
+
+	# 2 warm hearth lights = 2 arena lights (total scene <= 8 for GL Compatibility 1-pass); aurora backdrop provides cool fjord bounce
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.95, 1.50, -3.15), Color(1.0, 0.58, 0.24), 2.05, 8.6))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.95, 1.50, -3.15), Color(1.0, 0.58, 0.24), 2.05, 8.6))
+	particles.append(_make_particles(dyn_root, "VikingFrostMotes", Vector3(0.0, 2.3, -2.4), Vector3(3.8, 1.4, 2.8), Color(0.76, 0.92, 1.0, 0.42), 44, -0.14, 0.032))
+	return true
+
+
+# ============================================================================
+# 5. MEDIEVAL BOHEMIA — Karlštejn Gothic Stone Chapel
+# ============================================================================
+static func _build_bohemia_chapel(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var stone_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.38, 0.34, 0.30), 0.34, 0.88, 0.03, "res://assets/textures/tavern/tavern_stone_normal.png")
+	var oak_mat := _make_triplanar("res://assets/table/wood.png", Color(0.28, 0.17, 0.10), 0.48, 0.76, 0.04, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var crimson_mat := Toon.pbr(Color(0.50, 0.10, 0.12), "", 0.86, 0.0)
+	var gold_mat := Toon.pbr(Color(0.88, 0.68, 0.26), "", 0.28, 0.86)
+	var iron_mat := Toon.pbr(Color(0.18, 0.19, 0.22), "", 0.44, 0.84)
+	var amber_glass := StandardMaterial3D.new()
+	amber_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	amber_glass.albedo_color = Color(0.78, 0.56, 0.24)
+	var coal_mat := Toon.pbr(Color(0.95, 0.46, 0.12), "", 0.9, 0.0)
+	coal_mat.emission_enabled = true
+	coal_mat.emission = Color(1.0, 0.50, 0.14)
+	coal_mat.emission_energy_multiplier = 1.8
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), stone_mat)
+	_add_box(static_root, Vector3(0.0, 2.6, -5.3), Vector3(13.0, 5.4, 0.48), stone_mat)
+	_add_box(static_root, Vector3(0.0, 4.95, -0.4), Vector3(13.0, 0.32, 12.2), oak_mat)
+	# Gilded Bohemian wall frieze & stained lancet glow
+	_add_box(static_root, Vector3(0.0, 3.65, -4.98), Vector3(11.6, 0.16, 0.12), gold_mat)
+	_add_box(static_root, Vector3(0.0, 2.85, -5.02), Vector3(1.15, 2.25, 0.08), amber_glass)
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.45, 2.6, -0.4), Vector3(0.45, 5.4, 12.2), stone_mat)
+		_add_box(static_root, Vector3(side * 5.15, 0.85, -0.4), Vector3(0.18, 1.7, 11.4), oak_mat)
+		for pz in [-4.5, -1.6]:
+			_add_cyl(static_root, Vector3(side * 4.25, 2.4, pz), 0.30, 0.36, 4.8, stone_mat, 10)
+			_add_box(static_root, Vector3(side * 2.55, 4.35, pz), Vector3(3.8, 0.28, 0.32), oak_mat, Vector3(0, 0, side * -18.0))
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.55, 3.68, -4.45), Vector3(0.60, 1.62, 0.035), crimson_mat, gold_mat, 2.8, 0.85, 0.5 + side)
+	_add_bronze_brazier(static_root, dyn_root, Vector3(-2.85, 0.0, -3.55), iron_mat, coal_mat, 0.92)
+	_add_bronze_brazier(static_root, dyn_root, Vector3(2.85, 0.0, -3.55), iron_mat, coal_mat, 0.92)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.75, 1.50, -3.20), Color(1.0, 0.68, 0.30), 1.75, 8.2))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.75, 1.50, -3.20), Color(1.0, 0.68, 0.30), 1.75, 8.2))
+	particles.append(_make_particles(dyn_root, "BohemiaCandleMotes", Vector3(0.0, 2.2, -1.8), Vector3(3.4, 1.3, 2.4), Color(1.0, 0.84, 0.44, 0.38), 40, 0.07, 0.030))
+	return true
+
+
+# ============================================================================
+# 6. AGE OF DISCOVERY / PIRATES — Galleon Quarterdeck & Stern Gallery
+# ============================================================================
+static func _build_galleon_deck(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var deck_mat := _make_triplanar("res://assets/table/wood.png", Color(0.28, 0.20, 0.14), 0.46, 0.80, 0.03, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var rail_mat := _make_triplanar("res://assets/table/wood.png", Color(0.20, 0.13, 0.09), 0.54, 0.72, 0.05)
+	var brass_mat := Toon.pbr(Color(0.84, 0.66, 0.28), "", 0.30, 0.86)
+	var sail_mat := Toon.pbr(Color(0.76, 0.70, 0.56), "", 0.90, 0.0)
+	var pennant_mat := Toon.pbr(Color(0.56, 0.12, 0.14), "", 0.84, 0.0)
+	var sea_horizon := StandardMaterial3D.new()
+	sea_horizon.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sea_horizon.albedo_color = Color(0.08, 0.24, 0.30)
+	var lantern_mat := Toon.pbr(Color(1.0, 0.74, 0.30), "", 0.2, 0.0)
+	lantern_mat.emission_enabled = true
+	lantern_mat.emission = Color(1.0, 0.70, 0.24)
+	lantern_mat.emission_energy_multiplier = 2.0
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), deck_mat)
+	# Distant turquoise storm horizon beyond stern rail
+	_add_box(static_root, Vector3(0.0, 2.2, -7.8), Vector3(16.0, 5.6, 0.25), sea_horizon)
+	# Quarterdeck railings & timber bollards
+	_add_box(static_root, Vector3(0.0, 1.02, -4.85), Vector3(10.8, 0.22, 0.32), rail_mat)
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.2, 1.02, -0.5), Vector3(0.32, 0.22, 10.6), rail_mat)
+		for bz in [-4.5, -2.5, -0.5, 1.5]:
+			_add_cyl(static_root, Vector3(side * 5.0, 0.55, bz), 0.12, 0.14, 1.1, rail_mat, 10)
+		# Stern corner lantern posts
+		_add_cyl(static_root, Vector3(side * 3.15, 1.65, -4.65), 0.07, 0.09, 3.3, rail_mat, 8)
+		_add_box(static_root, Vector3(side * 3.15, 2.85, -4.45), Vector3(0.28, 0.38, 0.28), brass_mat)
+		_add_box(static_root, Vector3(side * 3.15, 2.85, -4.32), Vector3(0.20, 0.26, 0.12), lantern_mat)
+		# Swaying canvas sails / pirate pennants
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 3.85, 4.05, -4.75), Vector3(1.15, 2.05, 0.04), sail_mat, pennant_mat, 4.6, 1.25, 0.3 + side)
+	# Mainmast spar above sightline
+	_add_cyl(static_root, Vector3(0.0, 4.25, -4.75), 0.10, 0.12, 9.6, rail_mat, 10, Vector3(0, 0, 90))
+
+	# 2 stern lantern lights = 2 arena lights (total scene <= 8 for GL Compatibility 1-pass); sea horizon backdrop provides turquoise bounce
+	lights.append(_make_arena_light(dyn_root, Vector3(-3.05, 2.55, -3.95), Color(1.0, 0.72, 0.34), 2.05, 9.0))
+	lights.append(_make_arena_light(dyn_root, Vector3(3.05, 2.55, -3.95), Color(1.0, 0.72, 0.34), 2.05, 9.0))
+	particles.append(_make_particles(dyn_root, "GalleonSeaSpray", Vector3(0.0, 2.0, -2.5), Vector3(3.8, 1.4, 2.4), Color(0.76, 0.94, 0.98, 0.36), 44, 0.14, 0.032))
+	return true
+
+
+# ============================================================================
+# 7. CHICAGO PROHIBITION 1929 — Art Deco Walnut & Brass Speakeasy Vault
+# ============================================================================
+static func _build_chicago_speakeasy(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var walnut_mat := _make_triplanar("res://assets/table/wood.png", Color(0.18, 0.11, 0.08), 0.42, 0.48, 0.08, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var floor_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.16, 0.15, 0.16), 0.36, 0.46, 0.12)
+	var brass_mat := Toon.pbr(Color(0.90, 0.72, 0.32), "", 0.24, 0.92)
+	var velvet_mat := Toon.pbr(Color(0.38, 0.08, 0.12), "", 0.90, 0.0)
+	var emerald_mat := Toon.pbr(Color(0.14, 0.56, 0.34), "", 0.32, 0.22)
+	emerald_mat.emission_enabled = true
+	emerald_mat.emission = Color(0.16, 0.62, 0.38)
+	emerald_mat.emission_energy_multiplier = 0.85
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), floor_mat)
+	_add_box(static_root, Vector3(0.0, 2.55, -5.25), Vector3(13.2, 5.2, 0.42), walnut_mat)
+	_add_box(static_root, Vector3(0.0, 4.95, -0.4), Vector3(13.2, 0.28, 12.2), walnut_mat)
+	# Art Deco gold chevron frieze band
+	_add_box(static_root, Vector3(0.0, 3.85, -4.98), Vector3(12.2, 0.14, 0.10), brass_mat)
+	_add_box(static_root, Vector3(0.0, 3.55, -4.98), Vector3(12.2, 0.08, 0.10), brass_mat)
+	# Circular brass bank-vault silhouette behind opponent (clear of gameplay box!)
+	_add_cyl(static_root, Vector3(0.0, 2.15, -4.98), 1.48, 1.48, 0.14, brass_mat, 28, Vector3(90, 0, 0))
+	_add_cyl(static_root, Vector3(0.0, 2.15, -4.90), 1.24, 1.24, 0.14, floor_mat, 28, Vector3(90, 0, 0))
+	_add_cyl(static_root, Vector3(0.0, 2.15, -4.80), 0.34, 0.34, 0.18, brass_mat, 18, Vector3(90, 0, 0))
+	for si in range(4):
+		var ang := float(si) * 45.0
+		_add_box(static_root, Vector3(0.0, 2.15, -4.78), Vector3(2.2, 0.06, 0.06), brass_mat, Vector3(0, 0, ang))
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.45, 2.55, -0.4), Vector3(0.45, 5.2, 12.2), walnut_mat)
+		for pz in [-4.5, -1.6]:
+			_add_box(static_root, Vector3(side * 4.35, 2.45, pz), Vector3(0.46, 4.9, 0.46), walnut_mat)
+			_add_box(static_root, Vector3(side * 4.35, 2.45, pz + 0.25), Vector3(0.14, 4.5, 0.06), brass_mat)
+		# Emerald speakeasy wall sconces
+		_add_box(static_root, Vector3(side * 3.15, 2.65, -4.92), Vector3(0.44, 0.24, 0.18), emerald_mat)
+		# Deep velvet drapes swaying gently
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.45, 3.82, -4.45), Vector3(0.68, 1.72, 0.04), velvet_mat, brass_mat, 2.2, 0.72, 0.4 + side)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.95, 2.45, -3.95), Color(1.0, 0.70, 0.34), 1.75, 8.2))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.95, 2.45, -3.95), Color(0.28, 0.86, 0.56), 1.25, 7.6))
+	particles.append(_make_particles(dyn_root, "SpeakeasySmokeMotes", Vector3(0.0, 2.1, -1.8), Vector3(3.4, 1.2, 2.4), Color(0.92, 0.82, 0.62, 0.30), 36, 0.06, 0.036))
 	return true

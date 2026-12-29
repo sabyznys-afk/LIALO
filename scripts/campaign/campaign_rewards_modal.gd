@@ -192,7 +192,7 @@ func open_draft_rewards(profile: Dictionary, era_id: String, stage_idx: int, lan
 	_lang = lang
 	_populate_draft_choices()
 	UiMotion.open_panel(_root_ctrl, _panel)
-	UiMotion.stagger_children_in(_cards_hb, 0.06, 12.0)
+	UiMotion.reward_badge_stagger(_cards_hb.get_children(), 0.065)
 	visible = true
 
 
@@ -205,6 +205,7 @@ func _get_era_spoils_lore(era_id: String) -> String:
 		"pravek_ua": return _tr_crm("Claimed from the bone-carvers of the frozen Desna steppe.", "Získáno od řezbářů kostí ze zamrzlé stepi u Desny.")
 		"antika": return _tr_crm("Unsealed beneath the sun-warmed sandstone of the Nile.", "Odpečetěno pod slunečným pískovcem Nilu.")
 		"rim": return _tr_crm("Won by legion's oath on the red marble of Rome.", "Vybojováno přísahou legie na červeném mramoru Říma.")
+		"vikings": return _tr_crm("Claimed from frost-bound fjords and carved dragon-prow longships.", "Získáno z mrazivých fjordů a vyřezaných drakkarů.")
 		"stredovek": return _tr_crm("Forged in candlelit cellars beneath Old Prague's spires.", "Ukováno ve svíčkami osvětlených sklepích pod věžemi Staré Prahy.")
 		"objavy": return _tr_crm("Salvaged from corsair charts and storm-tossed holds.", "Zachráněno z korzárských map a bouřemi zmítaných podpalubí.")
 		"prohibicia": return _tr_crm("Confiscated from back-alley ledgers of 1929 Chicago.", "Zabaveno ze zákulisních účetních knih Chicaga roku 1929.")

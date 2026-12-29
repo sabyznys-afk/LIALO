@@ -16,6 +16,7 @@ const RegionWeatherController := preload("res://scripts/world/region_weather_con
 const WorldResourceManager := preload("res://scripts/world/world_resource_manager.gd")
 const EgyptCampaignWorldBuilder := preload("res://scripts/world/egypt_campaign_world_builder.gd")
 const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_world_builder.gd")
+const VikingCampaignWorldBuilder := preload("res://scripts/world/viking_campaign_world_builder.gd")
 const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 const CampaignBiomePopulator := preload("res://scripts/world/campaign_biome_populator.gd")
 const CampaignAmbientWildlife := preload("res://scripts/world/campaign_ambient_wildlife.gd")
@@ -154,6 +155,23 @@ const ERA_TERRAIN_PALETTES := {
 		"roof_tint": Color(0.74, 0.30, 0.18),
 		"stone_tint": Color(0.80, 0.74, 0.64),
 		"foliage_tint": Color(0.22, 0.39, 0.18),
+	},
+	"vikings": {
+		"sky_top": Color(0.12, 0.24, 0.42),
+		"sky_horizon": Color(0.68, 0.78, 0.88),
+		"fog": Color(0.56, 0.66, 0.76),
+		"sun": Color(0.92, 0.94, 1.0),
+		"sun_energy": 1.24,
+		"ambient_energy": 0.46,
+		"water_bed": Color(0.08, 0.18, 0.26),
+		"low": Color(0.32, 0.38, 0.32),
+		"mid": Color(0.22, 0.32, 0.24),
+		"high": Color(0.68, 0.74, 0.80),
+		"slope": Color(0.28, 0.31, 0.36),
+		"road": Color(0.48, 0.44, 0.38),
+		"roof_tint": Color(0.36, 0.24, 0.18),
+		"stone_tint": Color(0.52, 0.56, 0.62),
+		"foliage_tint": Color(0.16, 0.30, 0.22),
 	},
 	"stredovek": {
 		"sky_top": Color(0.15, 0.24, 0.38),
@@ -348,6 +366,7 @@ func _exit_tree() -> void:
 			(nd as Node).free()
 	_glb_template_cache.clear()
 	_kit_mat_cache.clear()
+	CampaignAssetRegistry.clear_runtime_caches()
 	_anim_water.clear()
 	_anim_fog.clear()
 	_wildlife_actors.clear()
@@ -786,6 +805,8 @@ func _build_era_step_list(era_id: String, encounters: Array) -> Array[Dictionary
 						_build_antika_world(pts, encounters)
 					"rim":
 						_build_rim_world(pts, encounters)
+					"vikings":
+						_world_metrics = VikingCampaignWorldBuilder.build_world(_static_env, _anim_water, pts, Callable(self, "_load_glb_kit"), RIVER_WATER_SHADER)
 					"stredovek":
 						_build_stredovek_world(pts, encounters)
 					"prohibicia":
@@ -822,6 +843,8 @@ func _world_w(era_id: String = _active_era) -> float:
 		return RomeCampaignWorldBuilder.WORLD_W
 	if era_id == "pravek_ua":
 		return PRAVEK_WORLD_W
+	if era_id == "vikings":
+		return VikingCampaignWorldBuilder.WORLD_W
 	return EgyptCampaignWorldBuilder.WORLD_W if era_id == "antika" else WORLD_W
 
 
@@ -830,6 +853,8 @@ func _world_d(era_id: String = _active_era) -> float:
 		return RomeCampaignWorldBuilder.WORLD_D
 	if era_id == "pravek_ua":
 		return PRAVEK_WORLD_D
+	if era_id == "vikings":
+		return VikingCampaignWorldBuilder.WORLD_D
 	return EgyptCampaignWorldBuilder.WORLD_D if era_id == "antika" else WORLD_D
 
 
@@ -1301,6 +1326,8 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 		return EgyptCampaignWorldBuilder.sample_height(x, z, [])
 	if era_id == "rim":
 		return RomeCampaignWorldBuilder.sample_height(x, z, [])
+	if era_id == "vikings":
+		return VikingCampaignWorldBuilder.sample_height(x, z)
 	var h := 0.22 + 0.15 * sin(x * 0.20) * cos(z * 0.24) + 0.08 * cos(x * 0.45 - z * 0.35)
 	var edge_d := maxf(absf(x) / (WORLD_W * 0.52), absf(z) / (WORLD_D * 0.52))
 	var rim_ridge := smoothstep(0.78, 1.35, edge_d) * (2.6 + 0.75 * absf(sin(x * 0.32 + z * 0.28)))

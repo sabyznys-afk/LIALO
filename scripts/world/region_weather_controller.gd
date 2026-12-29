@@ -43,6 +43,18 @@ const ERA_WEATHER_PRESETS := {
 		"wisp_vel": Vector3(0.18, 0.0, 0.08),
 		"wisp_tilt": 0.52,
 	},
+	"vikings": {
+		"mote_count": 135,
+		"mote_color": Color(0.86, 0.94, 1.0, 0.44),
+		"mote_size": Vector3(0.08, 0.08, 0.08),
+		"mote_vel": Vector3(0.75, -1.65, 0.28),
+		"mote_is_streak": false,
+		"wisp_count": 18,
+		"wisp_color": Color(0.72, 0.86, 0.96, 0.13),
+		"wisp_size": Vector2(8.8, 3.0),
+		"wisp_vel": Vector3(0.55, 0.0, 0.16),
+		"wisp_tilt": 0.0,
+	},
 	"stredovek": {
 		"mote_count": 120,
 		"mote_color": Color(0.84, 0.88, 0.94, 0.34),

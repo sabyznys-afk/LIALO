@@ -215,9 +215,51 @@ const RULES_META := {
 		"summary_cs": "Každé kolo zvýrazní vybranou hodnotu (7/9/10/D/K), která udeří silou x1,35 a +12 bodů.",
 		"objective_default": "SCORE_RACE",
 	},
+	"FJORD_RAID_TIDE": {
+		"id": "FJORD_RAID_TIDE",
+		"name_en": "Longship Raid Tide",
+		"name_cs": "Příliv nájezdu drakkaru",
+		"summary_en": "2+ card raid combos surge +22 chips & +5 Fl; lone plays under 12 pts suffer -4 frost drag.",
+		"summary_cs": "Komba ze 2+ karet přidají +22 b. a +5 Fl; samotné karty pod 12 b. ztrácí -4 b.",
+		"objective_default": "COMBO_CONTRACT",
+	},
+	"RUNESTONE_OATH": {
+		"id": "RUNESTONE_OATH",
+		"name_en": "Oath of the Runestone",
+		"name_cs": "Přísaha runového kamene",
+		"summary_en": "Odd rounds empower Leaves/7s (+16 chips & +1 Shield); even rounds charge Aces (x1.25).",
+		"summary_cs": "Lichá kola posílí Zelené/7 (+16 b. a +1 štít); sudá kola nabijí Esa (x1,25).",
+		"objective_default": "SCORE_RACE",
+	},
 }
 
 const PERSONALITIES := {
+	"VIKING_JARL": {
+		"id": "VIKING_JARL",
+		"name_en": "Jarl Astrid Storm-Cleaver",
+		"name_cs": "Jarl Astrid Bouřná",
+		"ai_style": "RAID_AGGRESSIVE",
+		"starting_shield": 1,
+		"bribe_cost": 0,
+		"barks": {
+			"intro": {
+				"en": "The sea road is carved in iron and matching marks. Show me your storm!",
+				"cs": "Cesta po moři se píše železem a shodou znaků. Ukaž mi svou bouři!",
+			},
+			"player_combo": {
+				"en": "Ha! A proper longship volley! Bring more steel!",
+				"cs": "Ha! Pořádná nájezdní salva! Přidej víc oceli!",
+			},
+			"bribe_accepted": {
+				"en": "Silver buys cargo, not the Sunstone.",
+				"cs": "Stříbro koupí náklad, ne Sluneční kámen.",
+			},
+			"low_hp": {
+				"en": "Hold the mast — the north wind hasn't broken yet!",
+				"cs": "Držte stěžeň — severní vítr ještě nepolevil!",
+			},
+		},
+	},
 	"WEALTHY_BARON": {
 		"id": "WEALTHY_BARON",
 		"name_en": "Lord Barnabáš of the Golden Goose",
@@ -1004,6 +1046,33 @@ static func evaluate_play_rules(active_rule: String, played_cards: Array, contex
 				out["bonus_chips"] = 12 * lit_hits
 				out["rule_notes_en"] = "Illuminated Rank [%s] Surge x1.35!" % lit_rank
 				out["rule_notes_cs"] = "Zlacená hodnota [%s] x1,35!" % lit_rank
+		"FJORD_RAID_TIDE":
+			if n >= 2:
+				out["bonus_chips"] = 22
+				out["gold_delta"] = 5
+				out["rule_notes_en"] = "Longship Raid (+22 pts, +5 Fl)!"
+				out["rule_notes_cs"] = "Nájezd drakkaru (+22 b., +5 Fl)!"
+			elif n == 1 and int(played_cards[0].get("pts", 0)) < 12:
+				out["bonus_chips"] = -4
+				out["rule_notes_en"] = "Fjord Frost Drag (-4 pts)"
+				out["rule_notes_cs"] = "Severský mráz (-4 b.)"
+		"RUNESTONE_OATH":
+			var rune_hits := 0
+			var ace_hits := 0
+			for c in played_cards:
+				if String(c.get("suit", "")) == "ZELEN" or String(c.get("rank", "")) == "7":
+					rune_hits += 1
+				if String(c.get("rank", "")) == "E":
+					ace_hits += 1
+			if round_num % 2 == 1 and rune_hits > 0:
+				out["bonus_chips"] = 16 * rune_hits
+				out["player_shield_delta"] = 1
+				out["rule_notes_en"] = "Runestone Oath (+%d pts, +1 Shield)" % out["bonus_chips"]
+				out["rule_notes_cs"] = "Přísaha run (+%d b., +1 Štít)" % out["bonus_chips"]
+			elif round_num % 2 == 0 and ace_hits > 0:
+				out["score_mult"] = 1.25
+				out["rule_notes_en"] = "Runestone Ace Surge x1.25!"
+				out["rule_notes_cs"] = "Runový úder Esa x1,25!"
 	return out
 
 static func evaluate_draw_rule(active_rule: String, round_num: int, was_penalty: bool, current_gold: int) -> Dictionary:
