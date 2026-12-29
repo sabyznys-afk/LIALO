@@ -45,19 +45,22 @@ static func build_world(
 	}
 
 	var stone_mat := StandardMaterial3D.new()
-	stone_mat.albedo_color = Color(0.28, 0.32, 0.37)
-	stone_mat.roughness = 0.88
+	stone_mat.albedo_color = Color(0.24, 0.27, 0.32)
+	stone_mat.roughness = 0.90
 	var snow_mat := StandardMaterial3D.new()
-	snow_mat.albedo_color = Color(0.84, 0.89, 0.94)
-	snow_mat.roughness = 0.78
+	snow_mat.albedo_color = Color(0.82, 0.87, 0.92)
+	snow_mat.roughness = 0.82
 	var wood_mat := StandardMaterial3D.new()
-	wood_mat.albedo_color = Color(0.28, 0.20, 0.14)
-	wood_mat.roughness = 0.84
+	wood_mat.albedo_color = Color(0.26, 0.18, 0.12)
+	wood_mat.roughness = 0.88
+	var pine_mat := StandardMaterial3D.new()
+	pine_mat.albedo_color = Color(0.15, 0.28, 0.20)
+	pine_mat.roughness = 0.90
 	var rune_mat := StandardMaterial3D.new()
-	rune_mat.albedo_color = Color(0.48, 0.86, 1.0)
+	rune_mat.albedo_color = Color(0.38, 0.72, 0.88)
 	rune_mat.emission_enabled = true
-	rune_mat.emission = Color(0.42, 0.84, 1.0)
-	rune_mat.emission_energy_multiplier = 1.35
+	rune_mat.emission = Color(0.34, 0.68, 0.84)
+	rune_mat.emission_energy_multiplier = 0.95
 
 	# 1. Deep glacial fjord water plane
 	var water_mi := MeshInstance3D.new()
@@ -99,15 +102,21 @@ static func build_world(
 		static_root.add_child(ship)
 		fjord_metrics["longships"] = int(fjord_metrics["longships"]) + 1
 
-	# 3. Stave-Hall landmarks near key encounter stations
+	# 3. Stave-Hall landmarks grounded strictly on dry coastal cliffs outside fjord water
 	for idx in [0, 2, 4, 7, 9]:
 		if idx >= pts.size():
 			continue
 		var p: Vector3 = pts[idx]
+		var fc_z := sin(p.x * 0.095 + 0.4) * 5.2
+		var fw := 6.2 + sin(p.x * 0.14) * 1.4
+		var side_sign := -1.0 if idx % 2 == 0 else 1.0
+		var hx := p.x + (-1.2 if idx % 2 == 0 else 1.2)
+		var hz := fc_z + side_sign * (fw + 4.4)
+		var hy := sample_height(hx, hz) - 0.12
 		var hall := load_glb_cb.call("res://assets/models/globe_diorama/globe_landmark_viking_stave.glb") as Node3D
 		if hall != null:
-			hall.position = p + Vector3(-1.4 if idx % 2 == 0 else 1.4, 0.0, -2.6)
-			hall.scale = Vector3.ONE * (2.6 if idx == 9 else 1.9)
+			hall.position = Vector3(hx, hy, hz)
+			hall.scale = Vector3.ONE * (2.6 if idx == 9 else 1.95)
 			hall.rotation_degrees.y = float(idx * 27 - 30)
 			static_root.add_child(hall)
 			fjord_metrics["stave_halls"] = int(fjord_metrics["stave_halls"]) + 1
@@ -161,46 +170,71 @@ static func build_world(
 		var pine := load_glb_cb.call("res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb") as Node3D
 		if pine != null:
 			pine.position = Vector3(px, py - 0.15, pz)
-			pine.scale = Vector3.ONE * rng.randf_range(0.85, 1.45)
+			pine.scale = Vector3.ONE * rng.randf_range(0.95, 1.55)
 			pine.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			_tint_foliage_dark(pine, pine_mat)
 			static_root.add_child(pine)
 			fjord_metrics["pines"] = int(fjord_metrics["pines"]) + 1
 
-	# 6. Grounded timber fjord crossing bridge near midpoint (imported-safe procedural timber span)
-	var br := _make_procedural_timber_bridge(wood_mat)
-	br.position = Vector3(-0.5, 0.28, sin(-0.5 * 0.095 + 0.4) * 5.2)
-	br.rotation_degrees.y = 82.0
-	br.scale = Vector3(1.6, 1.1, 2.2)
+	# 6. Full-span timber fjord crossing bridge anchored onto both rocky banks
+	var bx := -0.5
+	var b_cz := sin(bx * 0.095 + 0.4) * 5.2
+	var b_fw := 6.2 + sin(bx * 0.14) * 1.4
+	var span_len := b_fw * 2.45
+	var br := _make_procedural_timber_bridge(wood_mat, stone_mat, span_len)
+	br.position = Vector3(bx, 0.48, b_cz)
+	br.rotation_degrees.y = 90.0
 	static_root.add_child(br)
 
 	return fjord_metrics
 
 
-static func _make_procedural_timber_bridge(wood_mat: Material) -> Node3D:
+static func _tint_foliage_dark(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if not str(mi.name).to_lower().contains("trunk") and not str(mi.name).to_lower().contains("stem"):
+			mi.material_override = mat
+	for ch in node.get_children():
+		_tint_foliage_dark(ch, mat)
+
+
+static func _make_procedural_timber_bridge(wood_mat: Material, stone_mat: Material, span_len: float = 15.0) -> Node3D:
 	var n := Node3D.new()
 	n.name = "VikingTimberBridge"
 	var deck := MeshInstance3D.new()
 	var dm := BoxMesh.new()
-	dm.size = Vector3(2.8, 0.14, 1.0)
+	dm.size = Vector3(span_len, 0.22, 1.65)
 	deck.mesh = dm
-	deck.position = Vector3(0.0, 0.18, 0.0)
+	deck.position = Vector3(0.0, 0.34, 0.0)
 	deck.material_override = wood_mat
 	n.add_child(deck)
-	for sx in [-1.1, 1.1]:
-		for sz in [-0.42, 0.42]:
+	# Stone abutments anchoring both ends into fjord banks
+	for side_x in [-span_len * 0.46, span_len * 0.46]:
+		var abut := MeshInstance3D.new()
+		var am := BoxMesh.new()
+		am.size = Vector3(2.4, 1.4, 2.3)
+		abut.mesh = am
+		abut.position = Vector3(side_x, -0.10, 0.0)
+		abut.material_override = stone_mat
+		n.add_child(abut)
+	# Intermediate timber support pilings across the channel
+	var piers := 5
+	for i in range(piers):
+		var px := lerpf(-span_len * 0.36, span_len * 0.36, float(i) / float(piers - 1))
+		for sz in [-0.72, 0.72]:
 			var post := MeshInstance3D.new()
 			var pm := CylinderMesh.new()
-			pm.top_radius = 0.06; pm.bottom_radius = 0.07; pm.height = 0.85
+			pm.top_radius = 0.11; pm.bottom_radius = 0.14; pm.height = 1.75
 			post.mesh = pm
-			post.position = Vector3(sx, 0.08, sz)
+			post.position = Vector3(px, -0.12, sz)
 			post.material_override = wood_mat
 			n.add_child(post)
-	for sz in [-0.42, 0.42]:
+	for sz in [-0.76, 0.76]:
 		var rail := MeshInstance3D.new()
 		var rm := BoxMesh.new()
-		rm.size = Vector3(2.6, 0.07, 0.07)
+		rm.size = Vector3(span_len - 0.6, 0.12, 0.12)
 		rail.mesh = rm
-		rail.position = Vector3(0.0, 0.46, sz)
+		rail.position = Vector3(0.0, 0.82, sz)
 		rail.material_override = wood_mat
 		n.add_child(rail)
 	return n

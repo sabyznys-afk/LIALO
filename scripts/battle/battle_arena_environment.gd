@@ -954,16 +954,16 @@ static func _build_norse_meadhall(static_root: Node3D, dyn_root: Node3D, lights:
 	var stone_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.26, 0.29, 0.34), 0.38, 0.90, 0.04, "res://assets/textures/tavern/tavern_stone_normal.png")
 	var iron_mat := Toon.pbr(Color(0.22, 0.25, 0.29), "", 0.44, 0.82)
 	var banner_mat := Toon.pbr(Color(0.14, 0.26, 0.38), "", 0.86, 0.0)
-	var rune_mat := Toon.pbr(Color(0.46, 0.86, 1.0), "", 0.35, 0.15)
+	var rune_mat := Toon.pbr(Color(0.32, 0.62, 0.78), "", 0.45, 0.12)
 	rune_mat.emission_enabled = true
-	rune_mat.emission = Color(0.42, 0.84, 1.0)
-	rune_mat.emission_energy_multiplier = 1.45
-	var shield_red := Toon.pbr(Color(0.54, 0.16, 0.14), "", 0.78, 0.06)
-	var shield_blue := Toon.pbr(Color(0.16, 0.28, 0.44), "", 0.78, 0.06)
-	var gold_trim := Toon.pbr(Color(0.80, 0.66, 0.34), "", 0.34, 0.76)
+	rune_mat.emission = Color(0.28, 0.58, 0.74)
+	rune_mat.emission_energy_multiplier = 0.72
+	var shield_red := Toon.pbr(Color(0.36, 0.12, 0.11), "", 0.86, 0.04)
+	var shield_blue := Toon.pbr(Color(0.11, 0.19, 0.30), "", 0.86, 0.04)
+	var gold_trim := Toon.pbr(Color(0.76, 0.60, 0.30), "", 0.38, 0.72)
 	var aurora_mat := StandardMaterial3D.new()
 	aurora_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	aurora_mat.albedo_color = Color(0.16, 0.36, 0.46)
+	aurora_mat.albedo_color = Color(0.045, 0.105, 0.165)
 	var ember_mat := Toon.pbr(Color(0.95, 0.42, 0.12), "", 0.9, 0.0)
 	ember_mat.emission_enabled = true
 	ember_mat.emission = Color(1.0, 0.46, 0.14)
@@ -982,10 +982,11 @@ static func _build_norse_meadhall(static_root: Node3D, dyn_root: Node3D, lights:
 		for pz in [-4.5, -1.7, 1.1]:
 			_add_cyl(static_root, Vector3(side * 4.35, 2.2, pz), 0.22, 0.26, 4.4, timber_carved, 10)
 			_add_cyl(static_root, Vector3(side * 4.35, 0.26, pz), 0.34, 0.38, 0.52, stone_mat, 8)
-		# Standing glowing runestone pillars flanking fjord arch
+		# Standing carved runestone pillars flanking fjord arch
 		_add_box(static_root, Vector3(side * 2.55, 1.65, -4.75), Vector3(0.68, 3.3, 0.34), stone_mat, Vector3(0, side * 12.0, 0))
-		_add_box(static_root, Vector3(side * 2.55, 1.75, -4.56), Vector3(0.10, 1.85, 0.05), rune_mat, Vector3(0, side * 12.0, 0))
-		_add_box(static_root, Vector3(side * 2.55, 2.05, -4.56), Vector3(0.42, 0.09, 0.05), rune_mat, Vector3(0, side * 12.0, 22))
+		_add_box(static_root, Vector3(side * 2.55, 1.75, -4.56), Vector3(0.055, 1.55, 0.04), rune_mat, Vector3(0, side * 12.0, 0))
+		_add_box(static_root, Vector3(side * 2.55, 2.18, -4.56), Vector3(0.28, 0.05, 0.04), rune_mat, Vector3(0, side * 12.0, 34))
+		_add_box(static_root, Vector3(side * 2.55, 1.68, -4.56), Vector3(0.28, 0.05, 0.04), rune_mat, Vector3(0, side * 12.0, -34))
 		# Mounted painted round Viking shields along timber walls
 		for si in range(2):
 			var sh_m := shield_red if ((si + int(side > 0)) % 2 == 0) else shield_blue
@@ -1052,11 +1053,11 @@ static func _build_galleon_deck(static_root: Node3D, dyn_root: Node3D, lights: A
 	var deck_mat := _make_triplanar("res://assets/table/wood.png", Color(0.28, 0.20, 0.14), 0.46, 0.80, 0.03, "res://assets/textures/tavern/tavern_wood_normal.png")
 	var rail_mat := _make_triplanar("res://assets/table/wood.png", Color(0.20, 0.13, 0.09), 0.54, 0.72, 0.05)
 	var brass_mat := Toon.pbr(Color(0.84, 0.66, 0.28), "", 0.30, 0.86)
-	var sail_mat := Toon.pbr(Color(0.76, 0.70, 0.56), "", 0.90, 0.0)
-	var pennant_mat := Toon.pbr(Color(0.56, 0.12, 0.14), "", 0.84, 0.0)
+	var sail_mat := Toon.pbr(Color(0.58, 0.52, 0.40), "", 0.92, 0.0)
+	var pennant_mat := Toon.pbr(Color(0.46, 0.10, 0.12), "", 0.86, 0.0)
 	var sea_horizon := StandardMaterial3D.new()
 	sea_horizon.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sea_horizon.albedo_color = Color(0.08, 0.24, 0.30)
+	sea_horizon.albedo_color = Color(0.035, 0.105, 0.155)
 	var lantern_mat := Toon.pbr(Color(1.0, 0.74, 0.30), "", 0.2, 0.0)
 	lantern_mat.emission_enabled = true
 	lantern_mat.emission = Color(1.0, 0.70, 0.24)
