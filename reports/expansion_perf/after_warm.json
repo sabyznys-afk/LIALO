@@ -1,0 +1,606 @@
+{
+  "diagnostics": {
+    "battle_antika": {
+      "lights": 10,
+      "mesh_instances": 284,
+      "mesh_surfaces": 338,
+      "nodes": 1608,
+      "shadow_lights": 1,
+      "shadow_meshes": 58
+    },
+    "battle_objavy": {
+      "lights": 10,
+      "mesh_instances": 281,
+      "mesh_surfaces": 367,
+      "nodes": 1768,
+      "shadow_lights": 1,
+      "shadow_meshes": 64
+    },
+    "battle_pravek_ua": {
+      "lights": 10,
+      "mesh_instances": 256,
+      "mesh_surfaces": 314,
+      "nodes": 1559,
+      "shadow_lights": 1,
+      "shadow_meshes": 41
+    },
+    "battle_prohibicia": {
+      "lights": 10,
+      "mesh_instances": 289,
+      "mesh_surfaces": 374,
+      "nodes": 1816,
+      "shadow_lights": 1,
+      "shadow_meshes": 62
+    },
+    "battle_rim": {
+      "lights": 10,
+      "mesh_instances": 294,
+      "mesh_surfaces": 350,
+      "nodes": 1673,
+      "shadow_lights": 1,
+      "shadow_meshes": 57
+    },
+    "battle_stredovek": {
+      "lights": 10,
+      "mesh_instances": 298,
+      "mesh_surfaces": 378,
+      "nodes": 1762,
+      "shadow_lights": 1,
+      "shadow_meshes": 63
+    },
+    "battle_vikings": {
+      "lights": 10,
+      "mesh_instances": 292,
+      "mesh_surfaces": 375,
+      "nodes": 1704,
+      "shadow_lights": 1,
+      "shadow_meshes": 62
+    },
+    "globe": {
+      "lights": 2,
+      "mesh_instances": 128,
+      "mesh_surfaces": 128,
+      "multimesh_instances": 2812,
+      "multimeshes": 29,
+      "nodes": 271,
+      "shadow_lights": 1,
+      "shadow_meshes": 119
+    },
+    "region_antika": {
+      "lights": 2,
+      "mesh_instances": 143,
+      "mesh_surfaces": 189,
+      "multimesh_instances": 2596,
+      "multimeshes": 46,
+      "nodes": 338,
+      "shadow_lights": 1,
+      "shadow_meshes": 40
+    },
+    "region_pravek_ua": {
+      "lights": 2,
+      "mesh_instances": 200,
+      "mesh_surfaces": 287,
+      "multimesh_instances": 1292,
+      "multimeshes": 24,
+      "nodes": 381,
+      "shadow_lights": 1,
+      "shadow_meshes": 66
+    },
+    "region_rim": {
+      "lights": 2,
+      "mesh_instances": 169,
+      "mesh_surfaces": 194,
+      "multimesh_instances": 2955,
+      "multimeshes": 37,
+      "nodes": 307,
+      "shadow_lights": 1,
+      "shadow_meshes": 55
+    },
+    "region_vikings": {
+      "lights": 2,
+      "mesh_instances": 2,
+      "mesh_surfaces": 16,
+      "multimesh_instances": 153,
+      "multimeshes": 2,
+      "nodes": 88,
+      "shadow_lights": 1
+    }
+  },
+  "globe_breakdown": [
+    {
+      "instances": 272,
+      "mesh_tris": 672,
+      "node": "CampaignBridgeArchesMM",
+      "shadow": false,
+      "total_tris": 182784,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 59,
+      "mesh_tris": 2400,
+      "node": "VolumetricBlenderClouds3D_MM_3",
+      "shadow": false,
+      "total_tris": 141600,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 59,
+      "mesh_tris": 2240,
+      "node": "VolumetricBlenderClouds3D_MM_1",
+      "shadow": false,
+      "total_tris": 132160,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 59,
+      "mesh_tris": 1920,
+      "node": "VolumetricBlenderClouds3D_MM_0",
+      "shadow": false,
+      "total_tris": 113280,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 59,
+      "mesh_tris": 1760,
+      "node": "VolumetricBlenderClouds3D_MM_2",
+      "shadow": false,
+      "total_tris": 103840,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 193,
+      "mesh_tris": 504,
+      "node": "ForestGrove_pine_a_MM",
+      "shadow": false,
+      "total_tris": 97272,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 720,
+      "mesh_tris": 120,
+      "node": "DriftingStarsInner",
+      "shadow": false,
+      "total_tris": 86400,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 133,
+      "mesh_tris": 640,
+      "node": "CloseupDetail_broad_b_MM",
+      "shadow": false,
+      "total_tris": 85120,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 119,
+      "mesh_tris": 640,
+      "node": "ForestGrove_broad_b_MM",
+      "shadow": false,
+      "total_tris": 76160,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 1,
+      "mesh_tris": 66048,
+      "node": "EarthSphere",
+      "shadow": true,
+      "total_tris": 66048,
+      "type": "Mesh",
+      "visible": true
+    },
+    {
+      "instances": 116,
+      "mesh_tris": 560,
+      "node": "ForestGrove_broad_a_MM",
+      "shadow": false,
+      "total_tris": 64960,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 480,
+      "mesh_tris": 120,
+      "node": "DriftingStarsOuter",
+      "shadow": false,
+      "total_tris": 57600,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 104,
+      "mesh_tris": 504,
+      "node": "CloseupDetail_pine_a_MM",
+      "shadow": false,
+      "total_tris": 52416,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 81,
+      "mesh_tris": 560,
+      "node": "CloseupDetail_broad_a_MM",
+      "shadow": false,
+      "total_tris": 45360,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 94,
+      "mesh_tris": 448,
+      "node": "ForestGrove_taiga_b_MM",
+      "shadow": false,
+      "total_tris": 42112,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 57,
+      "mesh_tris": 346,
+      "node": "MountainVariant_1_MM",
+      "shadow": true,
+      "total_tris": 19722,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 52,
+      "mesh_tris": 334,
+      "node": "MountainVariant_0_MM",
+      "shadow": true,
+      "total_tris": 17368,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 1,
+      "mesh_tris": 16640,
+      "node": "OceanSphere",
+      "shadow": false,
+      "total_tris": 16640,
+      "type": "Mesh",
+      "visible": true
+    },
+    {
+      "instances": 61,
+      "mesh_tris": 266,
+      "node": "ForestGrove_palm_MM",
+      "shadow": false,
+      "total_tris": 16226,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 48,
+      "mesh_tris": 334,
+      "node": "CloseupDetail_spire_MM",
+      "shadow": false,
+      "total_tris": 16032,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 180,
+      "mesh_tris": 80,
+      "node": "CosmicDustBand",
+      "shadow": false,
+      "total_tris": 14400,
+      "type": "MultiMesh",
+      "visible": true
+    },
+    {
+      "instances": 39,
+      "mesh_tris": 346,
+      "node": "CloseupDetail_massif_MM",
+      "shadow": false,
+      "total_tris": 13494,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 44,
+      "mesh_tris": 298,
+      "node": "CloseupDetail_med_MM",
+      "shadow": false,
+      "total_tris": 13112,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 42,
+      "mesh_tris": 266,
+      "node": "CloseupDetail_palm_MM",
+      "shadow": false,
+      "total_tris": 11172,
+      "type": "MultiMesh",
+      "visible": false
+    },
+    {
+      "instances": 1,
+      "mesh_tris": 9408,
+      "node": "AtmosphereShell",
+      "shadow": true,
+      "total_tris": 9408,
+      "type": "Mesh",
+      "visible": true
+    }
+  ],
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+    "godot": "4.7.2-stable (official)",
+    "gpu": "NVIDIA GeForce RTX 4060",
+    "opengl": "3.3.0 NVIDIA 610.88",
+    "os": "Windows 10.0.26300",
+    "preset": "high",
+    "profile_dir": "D:\\downpour-godot-wt-expansion\\.tmp_prof_cold",
+    "resolution": "1920x1080",
+    "threads": 12
+  },
+  "orphans": 16,
+  "scenes": [
+    {
+      "avg_fps": 180.1,
+      "avg_ms": 5.55,
+      "draw_calls": 157,
+      "label": "Lobby",
+      "load_ms": 916.5,
+      "max_ms": 6.12,
+      "nodes": 1334,
+      "objects": 534,
+      "p50_ms": 5.56,
+      "p95_ms": 5.61,
+      "primitives": 6992,
+      "ram_mb": 157.7,
+      "tex_mem_mb": 225.5,
+      "vram_mb": 257.0
+    },
+    {
+      "avg_fps": 162.4,
+      "avg_ms": 6.16,
+      "draw_calls": 361,
+      "label": "Globe_3D",
+      "load_ms": 1910.3,
+      "max_ms": 11.82,
+      "nodes": 1614,
+      "objects": 645,
+      "p50_ms": 5.57,
+      "p95_ms": 11.64,
+      "primitives": 1476804,
+      "ram_mb": 236.6,
+      "tex_mem_mb": 451.9,
+      "vram_mb": 531.8
+    },
+    {
+      "avg_fps": 180.0,
+      "avg_ms": 5.56,
+      "draw_calls": 330,
+      "label": "Region_pravek_ua",
+      "load_ms": 1347.1,
+      "max_ms": 5.65,
+      "nodes": 2091,
+      "objects": 687,
+      "p50_ms": 5.55,
+      "p95_ms": 5.62,
+      "primitives": 457232,
+      "ram_mb": 244.9,
+      "tex_mem_mb": 486.7,
+      "vram_mb": 570.4
+    },
+    {
+      "avg_fps": 180.0,
+      "avg_ms": 5.56,
+      "draw_calls": 348,
+      "label": "Region_antika",
+      "load_ms": 978.8,
+      "max_ms": 5.62,
+      "nodes": 2073,
+      "objects": 831,
+      "p50_ms": 5.56,
+      "p95_ms": 5.6,
+      "primitives": 652218,
+      "ram_mb": 251.7,
+      "tex_mem_mb": 515.2,
+      "vram_mb": 611.3
+    },
+    {
+      "avg_fps": 15.0,
+      "avg_ms": 66.64,
+      "draw_calls": 367,
+      "label": "Region_rim",
+      "load_ms": 5944.8,
+      "max_ms": 68.94,
+      "nodes": 2042,
+      "objects": 783,
+      "p50_ms": 66.41,
+      "p95_ms": 68.24,
+      "primitives": 542330,
+      "ram_mb": 258.1,
+      "tex_mem_mb": 546.5,
+      "vram_mb": 646.5
+    },
+    {
+      "avg_fps": 15.0,
+      "avg_ms": 66.65,
+      "draw_calls": 94,
+      "label": "Region_vikings",
+      "load_ms": 159.7,
+      "max_ms": 67.48,
+      "nodes": 1813,
+      "objects": 908,
+      "p50_ms": 66.65,
+      "p95_ms": 67.37,
+      "primitives": 62960,
+      "ram_mb": 255.9,
+      "tex_mem_mb": 563.2,
+      "vram_mb": 657.3
+    },
+    {
+      "avg_fps": 11.5,
+      "avg_ms": 86.71,
+      "draw_calls": 429,
+      "label": "Battle_pravek_ua",
+      "load_ms": 1604.5,
+      "max_ms": 894.15,
+      "nodes": 3428,
+      "objects": 1117,
+      "p50_ms": 66.53,
+      "p95_ms": 68.89,
+      "primitives": 204954,
+      "ram_mb": 309.6,
+      "tex_mem_mb": 716.2,
+      "vram_mb": 835.8
+    },
+    {
+      "avg_fps": 15.0,
+      "avg_ms": 66.72,
+      "draw_calls": 486,
+      "label": "Battle_antika",
+      "load_ms": 1230.6,
+      "max_ms": 106.89,
+      "nodes": 3477,
+      "objects": 1225,
+      "p50_ms": 66.82,
+      "p95_ms": 67.57,
+      "primitives": 473264,
+      "ram_mb": 312.2,
+      "tex_mem_mb": 712.9,
+      "vram_mb": 834.4
+    },
+    {
+      "avg_fps": 10.5,
+      "avg_ms": 95.35,
+      "draw_calls": 502,
+      "label": "Battle_rim",
+      "load_ms": 594.7,
+      "max_ms": 1200.51,
+      "nodes": 3542,
+      "objects": 1282,
+      "p50_ms": 66.62,
+      "p95_ms": 68.28,
+      "primitives": 476356,
+      "ram_mb": 313.4,
+      "tex_mem_mb": 759.1,
+      "vram_mb": 881.5
+    },
+    {
+      "avg_fps": 10.1,
+      "avg_ms": 98.75,
+      "draw_calls": 608,
+      "label": "Battle_vikings",
+      "load_ms": 4309.4,
+      "max_ms": 1317.94,
+      "nodes": 3573,
+      "objects": 1323,
+      "p50_ms": 66.55,
+      "p95_ms": 68.38,
+      "primitives": 527176,
+      "ram_mb": 314.2,
+      "tex_mem_mb": 722.4,
+      "vram_mb": 845.2
+    },
+    {
+      "avg_fps": 12.1,
+      "avg_ms": 82.63,
+      "draw_calls": 611,
+      "label": "Battle_stredovek",
+      "load_ms": 2564.1,
+      "max_ms": 753.86,
+      "nodes": 3631,
+      "objects": 1360,
+      "p50_ms": 66.58,
+      "p95_ms": 67.84,
+      "primitives": 517668,
+      "ram_mb": 314.9,
+      "tex_mem_mb": 722.6,
+      "vram_mb": 845.5
+    },
+    {
+      "avg_fps": 11.1,
+      "avg_ms": 90.0,
+      "draw_calls": 620,
+      "label": "Battle_objavy",
+      "load_ms": 1909.9,
+      "max_ms": 1014.16,
+      "nodes": 3637,
+      "objects": 1369,
+      "p50_ms": 66.53,
+      "p95_ms": 69.28,
+      "primitives": 512340,
+      "ram_mb": 319.2,
+      "tex_mem_mb": 722.6,
+      "vram_mb": 846.4
+    },
+    {
+      "avg_fps": 10.7,
+      "avg_ms": 93.85,
+      "draw_calls": 621,
+      "label": "Battle_prohibicia",
+      "load_ms": 1725.1,
+      "max_ms": 1147.81,
+      "nodes": 3685,
+      "objects": 1369,
+      "p50_ms": 66.53,
+      "p95_ms": 68.32,
+      "primitives": 494148,
+      "ram_mb": 320.4,
+      "tex_mem_mb": 722.6,
+      "vram_mb": 846.9
+    }
+  ],
+  "switch_stress": [
+    {
+      "cycle": 1,
+      "era": "pravek_ua",
+      "nodes": 3650,
+      "orphans": 16,
+      "ram_mb": 320.0,
+      "switch_ms": 1324.6,
+      "vram_mb": 857.3
+    },
+    {
+      "cycle": 2,
+      "era": "antika",
+      "nodes": 3666,
+      "orphans": 16,
+      "ram_mb": 320.2,
+      "switch_ms": 707.2,
+      "vram_mb": 846.7
+    },
+    {
+      "cycle": 3,
+      "era": "rim",
+      "nodes": 3658,
+      "orphans": 16,
+      "ram_mb": 320.0,
+      "switch_ms": 1234.9,
+      "vram_mb": 883.9
+    },
+    {
+      "cycle": 4,
+      "era": "vikings",
+      "nodes": 3673,
+      "orphans": 16,
+      "ram_mb": 320.3,
+      "switch_ms": 2011.9,
+      "vram_mb": 847.1
+    },
+    {
+      "cycle": 5,
+      "era": "stredovek",
+      "nodes": 3690,
+      "orphans": 16,
+      "ram_mb": 320.5,
+      "switch_ms": 2088.7,
+      "vram_mb": 846.7
+    }
+  ],
+  "timestamp": "2026-12-29T10:15:24"
+}

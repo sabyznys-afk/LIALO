@@ -956,7 +956,7 @@ func _build_bridge_route_assets() -> void:
 	_bridge_arches_mm = MultiMeshInstance3D.new()
 	_bridge_arches_mm.name = "CampaignBridgeArchesMM"
 	_bridge_arches_mm.multimesh = arch_mm
-	_bridge_arches_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_bridge_arches_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bridge_root.add_child(_bridge_arches_mm)
 
 	var pier_mm := MultiMesh.new()
@@ -967,7 +967,7 @@ func _build_bridge_route_assets() -> void:
 	_bridge_piers_mm = MultiMeshInstance3D.new()
 	_bridge_piers_mm.name = "CampaignBridgePiersMM"
 	_bridge_piers_mm.multimesh = pier_mm
-	_bridge_piers_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_bridge_piers_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bridge_root.add_child(_bridge_piers_mm)
 
 

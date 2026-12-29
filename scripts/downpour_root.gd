@@ -555,6 +555,20 @@ const ERAS_DATA = [
 		"target": 180,
 		"pos": Vector3(8.0, 0, 16.5),
 		"color": Color(0.68, 0.84, 0.96)
+	},
+	{
+		"id": "vikings",
+		"name": "Viking Age • Nordic Fjords",
+		"name_cs": "Éra Vikingů • Severské fjordy",
+		"boss": "Jarl Astrid Storm-Caller",
+		"boss_cs": "Jarl Astrid Bouřková",
+		"skin_name": "Runed Iron Arm-Rings",
+		"skin_name_cs": "Runové železné náramky",
+		"glove_col": Color(0.16, 0.24, 0.34),
+		"border_col": Color(0.46, 0.84, 1.0),
+		"target": 420,
+		"pos": Vector3(-6.0, 0, -15.5),
+		"color": Color(0.46, 0.84, 1.0)
 	}
 ]
 

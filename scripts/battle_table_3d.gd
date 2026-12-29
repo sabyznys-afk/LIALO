@@ -8502,6 +8502,7 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			"pravek_ua": "res://assets/models/opponents/prv_steppe_scout.glb",
 			"antika": "res://assets/models/opponents/opp_antika.glb",
 			"rim": "res://assets/models/opponents/opp_rim.glb",
+			"vikings": "res://assets/models/opponents/opp_stredovek.glb",
 			"stredovek": "res://assets/models/opponents/opp_stredovek.glb",
 			"objavy": "res://assets/models/opponents/opp_objavy.glb",
 			"prohibicia": "res://assets/models/opponents/opp_prohibicia.glb",

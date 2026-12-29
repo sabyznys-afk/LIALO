@@ -548,7 +548,7 @@ func _build_hero_landmarks() -> void:
 		_landmark_count += 1
 
 
-func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Transform3D], colors: Array[Color] = []) -> void:
+func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Transform3D], colors: Array[Color] = [], cast_shadows: bool = true) -> void:
 	if mesh == null or xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -564,7 +564,7 @@ func _populate_multimesh_group(group_name: String, mesh: Mesh, xforms: Array[Tra
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = group_name
 	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 
 
@@ -740,7 +740,7 @@ func _build_continental_forests() -> void:
 		var xfs: Array[Transform3D] = xfs_by_key[k] as Array[Transform3D]
 		var cols: Array[Color] = cols_by_key[k] as Array[Color]
 		if not info.is_empty() and not xfs.is_empty():
-			_populate_multimesh_group("ForestGrove_%s_MM" % k, info["mesh"] as Mesh, xfs, cols)
+			_populate_multimesh_group("ForestGrove_%s_MM" % k, info["mesh"] as Mesh, xfs, cols, false)
 			total_groves += xfs.size()
 	_tree_count = total_groves
 
@@ -1014,12 +1014,13 @@ func set_unlocked_regions(unlocked: Dictionary) -> void:
 	var norm_unlocked := {
 		"antika": bool(unlocked.get("antika", false)),
 		"rim": bool(unlocked.get("rim", false)),
+		"vikings": bool(unlocked.get("vikings", false)),
 		"stredovek": bool(unlocked.get("stredovek", false)),
 		"objavy": bool(unlocked.get("objavy", unlocked.get("pirati", false))),
 		"prohibicia": bool(unlocked.get("prohibicia", false)),
 	}
 	var sig_parts: PackedStringArray = []
-	for k in ["antika", "rim", "stredovek", "objavy", "prohibicia"]:
+	for k in ["antika", "rim", "vikings", "stredovek", "objavy", "prohibicia"]:
 		sig_parts.append("%s:%d" % [k, 1 if bool(norm_unlocked.get(k, false)) else 0])
 	var new_sig := "|".join(sig_parts)
 	if new_sig == _cloud_unlock_sig and not _cloud_mms.is_empty():
@@ -1044,7 +1045,9 @@ func _is_clear_of_unlocked(lat_deg: float, lon_deg: float, unlocked_centers: Arr
 func _build_3d_cloud_puffs() -> void:
 	for old_mm in _cloud_mms:
 		if is_instance_valid(old_mm):
-			old_mm.queue_free()
+			if old_mm.get_parent() != null:
+				old_mm.get_parent().remove_child(old_mm)
+			old_mm.free()
 	_cloud_mms.clear()
 
 	var cloud_mat := ShaderMaterial.new()
@@ -1057,6 +1060,7 @@ func _build_3d_cloud_puffs() -> void:
 	var region_centers := {
 		"antika": Vector2(26.8, 30.8),
 		"rim": Vector2(41.9, 12.5),
+		"vikings": Vector2(60.4, 5.3),
 		"stredovek": Vector2(50.1, 14.4),
 		"objavy": Vector2(18.5, -72.3),
 		"prohibicia": Vector2(41.9, -87.6),
@@ -1111,14 +1115,14 @@ func _build_3d_cloud_puffs() -> void:
 		var clon := float(b[1])
 		var rlat := float(b[2])
 		var rlon := float(b[3])
-		var cnt := int(round(float(b[4]) * 1.40))
+		var cnt := int(round(float(b[4]) * 0.78))
 		for _i in range(cnt):
 			for _try in range(8):
 				var lat := clampf(clat + cld_rng.randf_range(-rlat, rlat), -72.0, 74.0)
 				var lon := wrapf(clon + cld_rng.randf_range(-rlon, rlon), -180.0, 180.0)
 				if _is_clear_of_unlocked(lat, lon, unlocked_centers, 9.0):
 					var core_alt := cld_rng.randf_range(float(b[5]), float(b[6]))
-					var core_w := cld_rng.randf_range(float(b[7]), float(b[8]))
+					var core_w := cld_rng.randf_range(float(b[7]), float(b[8])) * 1.12
 					placements.append({
 						"lat": lat,
 						"lon": lon,
@@ -1130,8 +1134,8 @@ func _build_3d_cloud_puffs() -> void:
 						"sz": cld_rng.randf_range(0.95, 1.55),
 						"tilt": cld_rng.randf_range(-8.0, 8.0),
 					})
-					# Add 1-2 ragged satellite wisps around each core so clouds form organic irregular banks
-					var wisp_n := cld_rng.randi_range(1, 2)
+					# Add 0-1 ragged satellite wisps around each core so clouds form organic irregular banks without excess geometry
+					var wisp_n := cld_rng.randi_range(0, 1)
 					for _wi in range(wisp_n):
 						var w_lat := clampf(lat + cld_rng.randf_range(-2.6, 2.6), -72.0, 74.0)
 						var w_lon := wrapf(lon + cld_rng.randf_range(-3.6, 3.6), -180.0, 180.0)
@@ -1213,7 +1217,7 @@ func _build_3d_cloud_puffs() -> void:
 		mmi.name = "VolumetricBlenderClouds3D_MM_%d" % v_idx
 		mmi.multimesh = mm
 		mmi.material_override = cloud_mat
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_cloud_mms.append(mmi)
 		total_clouds += xfs.size()
@@ -1367,7 +1371,7 @@ func _build_closeup_details() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "CloseupDetail_%s_MM" % k
 		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_closeup_root.add_child(mmi)
 		_closeup_batches.append({"mmi": mmi, "items": items})
 		total_closeup += items.size()
@@ -1385,7 +1389,7 @@ func update_zoom_detail(cam_dist: float) -> void:
 	_closeup_root.visible = bloom > 0.02
 	if not _closeup_root.visible:
 		return
-	if absf(bloom - _closeup_applied_bloom) < 0.005:
+	if absf(bloom - _closeup_applied_bloom) < 0.02:
 		return
 	_closeup_applied_bloom = bloom
 	for batch in _closeup_batches:
