@@ -121,6 +121,8 @@ const CHARACTER_3D_PROFILES := {
 	"antika_hypatia": {
 		"model_glb": "res://assets/models/opponents/antika_hypatia.glb",
 		"preserve_pbr_textures": true,
+		"pbr_albedo_tint": Color(0.68, 0.64, 0.58),
+		"pbr_roughness_min": 0.86,
 		"has_own_boss_regalia": true,
 		"skin": Color(0.88, 0.72, 0.58),
 		"cloth": Color(0.90, 0.86, 0.74),
@@ -435,6 +437,8 @@ const CHARACTER_3D_PROFILES := {
 	"vikings_astrid_jarl": {
 		"model_glb": "res://assets/models/opponents/vikings_astrid_jarl.glb",
 		"preserve_pbr_textures": true,
+		"pbr_albedo_tint": Color(0.68, 0.62, 0.56),
+		"pbr_roughness_min": 0.84,
 		"has_own_boss_regalia": true,
 		"skin": Color(0.92, 0.78, 0.68), "cloth": Color(0.14, 0.30, 0.46), "secondary": Color(0.74, 0.78, 0.84),
 		"metal": Color(0.80, 0.86, 0.92), "gold": Color(0.98, 0.82, 0.32), "hair": Color(0.78, 0.62, 0.34),

@@ -8608,8 +8608,10 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 									sm = pmi.mesh.surface_get_material(si)
 								if sm is BaseMaterial3D:
 									var bm := (sm as BaseMaterial3D).duplicate() as BaseMaterial3D
-									bm.roughness = maxf(bm.roughness, 0.72)
-									bm.metallic = minf(bm.metallic, 0.25)
+									bm.roughness = maxf(bm.roughness, float(prof.get("pbr_roughness_min", 0.74)))
+									bm.metallic = minf(bm.metallic, 0.22)
+									if prof.has("pbr_albedo_tint"):
+										bm.albedo_color = bm.albedo_color * (prof["pbr_albedo_tint"] as Color)
 									pmi.set_surface_override_material(si, bm)
 					for ch in cur_n.get_children():
 						pbr_stack.append(ch)
