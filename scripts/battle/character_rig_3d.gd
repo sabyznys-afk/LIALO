@@ -489,7 +489,7 @@ const CHARACTER_3D_PROFILES := {
 		"eye": Color(1.0, 0.76, 0.34), "rim": Color(0.98, 0.62, 0.46), "scale": 1.24, "y_off": 0.05,
 	},
 	"pacific_tama": {
-		"model_glb": "res://assets/models/opponents/vikings_bjorn.glb",
+		"model_glb": "res://assets/models/opponents/pacific_tama.glb",
 		"preserve_pbr_textures": true,
 		"has_own_boss_regalia": true,
 		"skin": Color(0.74, 0.54, 0.40), "cloth": Color(0.18, 0.46, 0.38), "secondary": Color(0.54, 0.36, 0.22),
@@ -497,7 +497,7 @@ const CHARACTER_3D_PROFILES := {
 		"eye": Color(0.42, 0.94, 0.80), "rim": Color(0.42, 0.92, 0.78), "scale": 1.20, "y_off": 0.04,
 	},
 	"england_engineer": {
-		"model_glb": "res://assets/models/opponents/usa_2027_horologist.glb",
+		"model_glb": "res://assets/models/opponents/england_engineer.glb",
 		"preserve_pbr_textures": true,
 		"has_own_boss_regalia": true,
 		"skin": Color(0.88, 0.74, 0.62), "cloth": Color(0.24, 0.20, 0.18), "secondary": Color(0.42, 0.34, 0.26),
@@ -505,8 +505,10 @@ const CHARACTER_3D_PROFILES := {
 		"eye": Color(1.0, 0.80, 0.38), "rim": Color(0.98, 0.74, 0.36), "scale": 1.22, "y_off": 0.04,
 	},
 	"japan_1945_keeper": {
-		"model_glb": "res://assets/models/opponents/samurai_kageyama.glb",
+		"model_glb": "res://assets/models/opponents/japan_1945_keeper.glb",
 		"preserve_pbr_textures": true,
+		"pbr_albedo_tint": Color(0.66, 0.62, 0.56),
+		"pbr_roughness_min": 0.86,
 		"has_own_boss_regalia": true,
 		"skin": Color(0.86, 0.72, 0.58), "cloth": Color(0.32, 0.32, 0.34), "secondary": Color(0.68, 0.66, 0.60),
 		"metal": Color(0.46, 0.46, 0.48), "gold": Color(0.82, 0.68, 0.42), "hair": Color(0.56, 0.54, 0.52),
