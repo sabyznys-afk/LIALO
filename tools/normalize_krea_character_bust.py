@@ -43,6 +43,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--max-tris", type=int, default=18000, help="Target max polygon/triangle count")
     ap.add_argument("--max-tex", type=int, default=1024, help="Max embedded texture dimension")
     ap.add_argument("--rot-z", type=float, default=0.0, help="Optional Z rotation in degrees (face Blender -Y -> Godot +Z)")
+    ap.add_argument("--keep-largest-island", action="store_true", help="Drop disconnected floating debris / mini-bases")
+    ap.add_argument("--crop-z-frac", type=float, default=0.0, help="Optional fraction of height to clip off bottom (0.0-0.45)")
     ap.add_argument("--meta", dest="meta_json", default="", help="Optional JSON metrics output path")
     return ap.parse_args(argv)
 
@@ -81,6 +83,57 @@ def main() -> None:
 
     if abs(args.rot_z) > 0.01:
         tmp_root.rotation_euler = Euler((0.0, 0.0, math.radians(args.rot_z)), "XYZ")
+        bpy.context.view_layer.update()
+
+    # Optional: strip disconnected floating debris / base slabs (keeps largest vertex-count island)
+    if args.keep_largest_island:
+        import bmesh
+        for m in meshes:
+            bm = bmesh.new()
+            bm.from_mesh(m.data)
+            bm.verts.ensure_lookup_table()
+            visited = set()
+            islands = []
+            for v in bm.verts:
+                if v.index in visited:
+                    continue
+                comp = []
+                stack = [v]
+                visited.add(v.index)
+                while stack:
+                    cur = stack.pop()
+                    comp.append(cur)
+                    for e in cur.link_edges:
+                        o = e.other_vert(cur)
+                        if o.index not in visited:
+                            visited.add(o.index)
+                            stack.append(o)
+                islands.append(comp)
+            if len(islands) > 1:
+                islands.sort(key=len, reverse=True)
+                keep_set = set(v.index for v in islands[0])
+                drop_verts = [v for v in bm.verts if v.index not in keep_set]
+                bmesh.ops.delete(bm, geom=drop_verts, context="VERTS")
+                bm.to_mesh(m.data)
+                m.data.update()
+            bm.free()
+        bpy.context.view_layer.update()
+
+    # Optional: clip bottom fraction (e.g., unwanted pedestal or floating tray)
+    if args.crop_z_frac > 0.001:
+        import bmesh
+        cmin, cmax = get_bbox(meshes)
+        z_cut = cmin.z + (cmax.z - cmin.z) * args.crop_z_frac
+        for m in meshes:
+            inv_mw = m.matrix_world.inverted()
+            bm = bmesh.new()
+            bm.from_mesh(m.data)
+            drop_v = [v for v in bm.verts if (m.matrix_world @ v.co).z < z_cut]
+            if drop_v:
+                bmesh.ops.delete(bm, geom=drop_v, context="VERTS")
+                bm.to_mesh(m.data)
+                m.data.update()
+            bm.free()
         bpy.context.view_layer.update()
 
     bmin, bmax = get_bbox(meshes)
@@ -168,9 +221,22 @@ def main() -> None:
         elif w > 0 and h > 0:
             tex_info.append(f"{img.name}:{w}x{h}")
 
+    # Enforce smooth shading & clear split normals so decimated organic busts never show faceted flat triangles
+    bpy.ops.object.select_all(action="DESELECT")
+    for m in meshes:
+        if m.data and hasattr(m.data, "polygons"):
+            m.select_set(True)
+            bpy.context.view_layer.objects.active = m
+            try:
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            except Exception:
+                pass
+            m.data.polygons.foreach_set("use_smooth", [True] * len(m.data.polygons))
+            m.data.update()
+
     # Enforce matte woodcut/gouache candlelight PBR bounds
     for mat in bpy.data.materials:
-        if getattr(mat, "use_nodes", False) and mat.node_tree:
+        if mat.node_tree:
             bsdf = mat.node_tree.nodes.get("Principled BSDF")
             if bsdf:
                 if not bsdf.inputs["Roughness"].is_linked:

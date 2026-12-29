@@ -73,6 +73,14 @@ const CHARACTER_ARCHETYPES := {
 	"prohibicia_warden": ARCHETYPE_MARTIAL_VANGUARD,
 	"prohibicia_capone": ARCHETYPE_SYNDICATE_FIXER,
 	"exp_tommy_twohats": ARCHETYPE_SYNDICATE_FIXER,
+
+	# Upcoming Chapter 1 Campaign Champions
+	"inca_yupanqui": ARCHETYPE_IMPERIAL_SOVEREIGN,
+	"samurai_kageyama": ARCHETYPE_MARTIAL_VANGUARD,
+	"pacific_tama": ARCHETYPE_CORSAIR_TRICKSTER,
+	"england_engineer": ARCHETYPE_SCHOLAR_MYSTIC,
+	"japan_1945_keeper": ARCHETYPE_SPECTRAL_SAGE,
+	"usa_2027_horologist": ARCHETYPE_SCHOLAR_MYSTIC,
 }
 
 ## Multiplayer champions (separate table: the 29-entry cast above stays authoritative).

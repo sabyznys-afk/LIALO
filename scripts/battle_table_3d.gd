@@ -8051,18 +8051,34 @@ func _resolve_opponent_character_25d_id(era_id: String, tier: int, npc_personali
 			if tier >= 3: return "rim_caesar"
 			if tier == 2: return "rim_cassius"
 			return "rim_crixus" if tier == 1 else "rim_flavius"
+		"vikings":
+			if tier >= 3: return "vikings_astrid_jarl"
+			if tier == 2: return "vikings_ulf_berserker"
+			return "vikings_skald_erik" if tier == 1 else "vikings_bjorn"
 		"stredovek":
 			if tier >= 3: return "stredovek_karel"
 			if tier == 2: return "stredovek_jindrich"
 			return "stredovek_enrico" if tier == 1 else "stredovek_bohus"
+		"inca":
+			return "inca_yupanqui"
 		"objavy":
 			if tier >= 3: return "objavy_anne_bonny"
 			if tier == 2: return "objavy_norrington"
 			return "objavy_bartholomew" if tier == 1 else "objavy_calico"
+		"samurai":
+			return "samurai_kageyama"
+		"pacific":
+			return "pacific_tama"
+		"england_industrial":
+			return "england_engineer"
 		"prohibicia":
 			if tier >= 3: return "prohibicia_capone"
 			if tier == 2: return "prohibicia_warden"
 			return "prohibicia_guzik" if tier == 1 else "prohibicia_nitti"
+		"japan_1945":
+			return "japan_1945_keeper"
+		"usa_2027":
+			return "usa_2027_horologist"
 		"act_vi":
 			return "theodoric"
 	return "stredovek_bohus"
@@ -8503,11 +8519,17 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 		var era_opp_map := {
 			"pravek_ua": "res://assets/models/opponents/prv_steppe_scout.glb",
 			"antika": "res://assets/models/opponents/opp_antika.glb",
-			"rim": "res://assets/models/opponents/opp_rim.glb",
-			"vikings": "res://assets/models/opponents/opp_stredovek.glb",
-			"stredovek": "res://assets/models/opponents/opp_stredovek.glb",
-			"objavy": "res://assets/models/opponents/opp_objavy.glb",
-			"prohibicia": "res://assets/models/opponents/opp_prohibicia.glb",
+			"rim": "res://assets/models/opponents/rim_centurion.glb",
+			"vikings": "res://assets/models/opponents/vikings_bjorn.glb",
+			"stredovek": "res://assets/models/opponents/stredovek_bohus.glb",
+			"inca": "res://assets/models/opponents/inca_yupanqui.glb",
+			"objavy": "res://assets/models/opponents/objavy_anne_bonny.glb",
+			"samurai": "res://assets/models/opponents/samurai_kageyama.glb",
+			"pacific": "res://assets/models/opponents/vikings_bjorn.glb",
+			"england_industrial": "res://assets/models/opponents/usa_2027_horologist.glb",
+			"prohibicia": "res://assets/models/opponents/prohibicia_capone.glb",
+			"japan_1945": "res://assets/models/opponents/samurai_kageyama.glb",
+			"usa_2027": "res://assets/models/opponents/usa_2027_horologist.glb",
 		}
 		var resolved_era := e if era_opp_map.has(e) else "stredovek"
 		var explicit_model_glb := str(prof.get("model_glb", ""))
