@@ -106,6 +106,78 @@ const ARENA_REGISTRY := {
 		"fog_density": 0.016,
 		"rim": Color(1.0, 0.68, 0.30),
 	},
+	"inca": {
+		"arena_id": "inca",
+		"builder": "inca_terrace",
+		"display_en": "Andean Sun-Terrace Sanctum",
+		"display_cs": "Andská sluneční svatyně",
+		"bg": Color(0.042, 0.044, 0.038),
+		"ambient": Color(0.38, 0.34, 0.24),
+		"ambient_energy": 0.40,
+		"fog": Color(0.095, 0.088, 0.068),
+		"fog_density": 0.015,
+		"rim": Color(1.0, 0.80, 0.28),
+	},
+	"samurai": {
+		"arena_id": "samurai",
+		"builder": "samurai_dojo",
+		"display_en": "Kyoto Cedar Lantern Dojo",
+		"display_cs": "Kjótské cedrové dódžó",
+		"bg": Color(0.048, 0.030, 0.032),
+		"ambient": Color(0.34, 0.24, 0.22),
+		"ambient_energy": 0.38,
+		"fog": Color(0.092, 0.058, 0.058),
+		"fog_density": 0.016,
+		"rim": Color(1.0, 0.62, 0.46),
+	},
+	"pacific": {
+		"arena_id": "pacific",
+		"builder": "pacific_wharenui",
+		"display_en": "Aotearoa Carved Wharenui",
+		"display_cs": "Maorský řezaný wharenui",
+		"bg": Color(0.024, 0.044, 0.048),
+		"ambient": Color(0.26, 0.36, 0.34),
+		"ambient_energy": 0.38,
+		"fog": Color(0.048, 0.088, 0.086),
+		"fog_density": 0.016,
+		"rim": Color(0.42, 0.92, 0.78),
+	},
+	"england_industrial": {
+		"arena_id": "england_industrial",
+		"builder": "england_clockwork",
+		"display_en": "Victorian Brass Gearhouse",
+		"display_cs": "Viktoriánská hodinářská hala",
+		"bg": Color(0.040, 0.036, 0.032),
+		"ambient": Color(0.32, 0.28, 0.22),
+		"ambient_energy": 0.38,
+		"fog": Color(0.086, 0.074, 0.056),
+		"fog_density": 0.018,
+		"rim": Color(0.98, 0.74, 0.36),
+	},
+	"japan_1945": {
+		"arena_id": "japan_1945",
+		"builder": "japan_1945_pavilion",
+		"display_en": "Seto Dusk Cedar Pavilion",
+		"display_cs": "Večerní cedrový pavilon Seto",
+		"bg": Color(0.038, 0.038, 0.046),
+		"ambient": Color(0.30, 0.28, 0.28),
+		"ambient_energy": 0.36,
+		"fog": Color(0.078, 0.076, 0.088),
+		"fog_density": 0.018,
+		"rim": Color(0.94, 0.78, 0.56),
+	},
+	"usa_2027": {
+		"arena_id": "usa_2027",
+		"builder": "usa_2027_observatory",
+		"display_en": "Mountain Observatory-Temple",
+		"display_cs": "Horská kamenná observatoř",
+		"bg": Color(0.028, 0.034, 0.054),
+		"ambient": Color(0.30, 0.32, 0.40),
+		"ambient_energy": 0.40,
+		"fog": Color(0.056, 0.068, 0.104),
+		"fog_density": 0.015,
+		"rim": Color(0.68, 0.88, 1.0),
+	},
 }
 
 const FIRE_SHADER_PATH := "res://shaders/tavern_hearth_fire.gdshader"
@@ -169,6 +241,18 @@ static func ensure_arena_shell(mount_parent: Node3D, arena_id: String, gfx_cfg: 
 			built_ok = _build_galleon_deck(static_root, dyn_root, lights, particles, sway_nodes)
 		"chicago_speakeasy":
 			built_ok = _build_chicago_speakeasy(static_root, dyn_root, lights, particles, sway_nodes)
+		"inca_terrace":
+			built_ok = _build_inca_terrace(static_root, dyn_root, lights, particles, sway_nodes)
+		"samurai_dojo":
+			built_ok = _build_samurai_dojo(static_root, dyn_root, lights, particles, sway_nodes)
+		"pacific_wharenui":
+			built_ok = _build_pacific_wharenui(static_root, dyn_root, lights, particles, sway_nodes)
+		"england_clockwork":
+			built_ok = _build_england_clockwork(static_root, dyn_root, lights, particles, sway_nodes)
+		"japan_1945_pavilion":
+			built_ok = _build_japan_1945_pavilion(static_root, dyn_root, lights, particles, sway_nodes)
+		"usa_2027_observatory":
+			built_ok = _build_usa_2027_observatory(static_root, dyn_root, lights, particles, sway_nodes)
 
 	if not built_ok:
 		shell.free()
@@ -1127,4 +1211,205 @@ static func _build_chicago_speakeasy(static_root: Node3D, dyn_root: Node3D, ligh
 	lights.append(_make_arena_light(dyn_root, Vector3(-2.95, 2.45, -3.95), Color(1.0, 0.70, 0.34), 1.75, 8.2))
 	lights.append(_make_arena_light(dyn_root, Vector3(2.95, 2.45, -3.95), Color(0.28, 0.86, 0.56), 1.25, 7.6))
 	particles.append(_make_particles(dyn_root, "SpeakeasySmokeMotes", Vector3(0.0, 2.1, -1.8), Vector3(3.4, 1.2, 2.4), Color(0.92, 0.82, 0.62, 0.30), 36, 0.06, 0.036))
+	return true
+
+
+# ============================================================================
+# 8. INCA EMPIRE — Andean Sun-Terrace Stone Sanctum (Intihuatana Ridge)
+# ============================================================================
+static func _build_inca_terrace(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var stone_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.46, 0.42, 0.36), 0.36, 0.88, 0.04, "res://assets/textures/tavern/tavern_stone_normal.png")
+	var dark_stone := _make_triplanar("res://assets/table/stone_floor.png", Color(0.28, 0.25, 0.22), 0.42, 0.90, 0.04)
+	var gold_mat := Toon.pbr(Color(0.92, 0.72, 0.22), "", 0.26, 0.90)
+	var crimson_mat := Toon.pbr(Color(0.54, 0.14, 0.14), "", 0.88, 0.0)
+	var mist_bg := StandardMaterial3D.new()
+	mist_bg.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mist_bg.albedo_color = Color(0.09, 0.12, 0.11)
+	var ember_mat := Toon.pbr(Color(1.0, 0.62, 0.18), "", 0.9, 0.0)
+	ember_mat.emission_enabled = true; ember_mat.emission = Color(1.0, 0.62, 0.18); ember_mat.emission_energy_multiplier = 1.65
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), stone_mat)
+	_add_box(static_root, Vector3(0.0, 2.5, -7.8), Vector3(16.0, 5.6, 0.25), mist_bg)
+	# Stepped Andean polygonal terrace walls
+	for step_i in range(3):
+		var z_off := -4.85 - float(step_i) * 0.65
+		var h_off := 0.85 + float(step_i) * 0.62
+		_add_box(static_root, Vector3(0.0, h_off * 0.5, z_off), Vector3(12.8, h_off, 0.72), dark_stone if step_i % 2 == 1 else stone_mat)
+	# Golden Inti solar disc mounted high above center terrace
+	_add_cyl(static_root, Vector3(0.0, 3.25, -5.25), 0.78, 0.78, 0.12, gold_mat, 24, Vector3(90, 0, 0))
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 4.9, 2.35, -0.5), Vector3(0.55, 4.8, 11.8), stone_mat)
+		_add_box(static_root, Vector3(side * 3.1, 1.9, -4.55), Vector3(0.82, 3.8, 0.68), stone_mat)
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.55, 3.65, -4.35), Vector3(0.56, 1.55, 0.035), crimson_mat, gold_mat, 3.4, 0.95, 0.4 + side)
+	_add_bronze_brazier(static_root, dyn_root, Vector3(-2.75, 0.0, -3.45), dark_stone, ember_mat, 0.96)
+	_add_bronze_brazier(static_root, dyn_root, Vector3(2.75, 0.0, -3.45), dark_stone, ember_mat, 0.96)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.65, 1.65, -3.15), Color(1.0, 0.74, 0.30), 2.0, 8.6))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.65, 1.65, -3.15), Color(1.0, 0.74, 0.30), 2.0, 8.6))
+	particles.append(_make_particles(dyn_root, "AndeanSunDust", Vector3(0.0, 2.2, -2.0), Vector3(3.8, 1.3, 2.4), Color(1.0, 0.86, 0.44, 0.36), 40, 0.08, 0.030))
+	return true
+
+
+# ============================================================================
+# 9. FEUDAL JAPAN — Kyoto Cedar & Shoji Lantern Dojo
+# ============================================================================
+static func _build_samurai_dojo(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var cedar_mat := _make_triplanar("res://assets/table/wood.png", Color(0.22, 0.12, 0.09), 0.46, 0.78, 0.06, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var tatami_mat := _make_triplanar("res://assets/table/wood.png", Color(0.46, 0.40, 0.28), 0.62, 0.88, 0.0)
+	var vermilion_mat := Toon.pbr(Color(0.56, 0.12, 0.10), "", 0.62, 0.08)
+	var shoji_mat := StandardMaterial3D.new()
+	shoji_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shoji_mat.albedo_color = Color(0.42, 0.32, 0.22)
+	var gold_mat := Toon.pbr(Color(0.86, 0.68, 0.28), "", 0.28, 0.84)
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), tatami_mat)
+	_add_box(static_root, Vector3(0.0, 2.45, -5.2), Vector3(13.0, 5.0, 0.36), cedar_mat)
+	# Warm glowing shoji screen bays behind opponent
+	for sx in [-2.8, 0.0, 2.8]:
+		_add_box(static_root, Vector3(sx, 2.25, -4.96), Vector3(1.85, 2.75, 0.08), shoji_mat)
+		_add_box(static_root, Vector3(sx, 2.25, -4.90), Vector3(0.08, 2.80, 0.10), cedar_mat)
+		_add_box(static_root, Vector3(sx, 2.25, -4.90), Vector3(1.88, 0.08, 0.10), cedar_mat)
+	# Vermilion torii crossbeam framing upper sightline
+	_add_box(static_root, Vector3(0.0, 4.10, -4.65), Vector3(8.8, 0.28, 0.32), vermilion_mat)
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.2, 2.45, -0.4), Vector3(0.40, 5.0, 12.0), cedar_mat)
+		_add_cyl(static_root, Vector3(side * 3.35, 2.05, -4.55), 0.18, 0.22, 4.1, vermilion_mat, 12)
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.25, 3.65, -4.32), Vector3(0.54, 1.50, 0.03), vermilion_mat, gold_mat, 2.6, 0.80, 0.5 + side)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.75, 1.95, -3.65), Color(1.0, 0.68, 0.34), 1.85, 8.4))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.75, 1.95, -3.65), Color(1.0, 0.68, 0.34), 1.85, 8.4))
+	particles.append(_make_particles(dyn_root, "SakuraPetals", Vector3(0.0, 2.6, -2.0), Vector3(4.0, 1.4, 2.6), Color(0.98, 0.72, 0.76, 0.44), 42, -0.18, 0.036))
+	return true
+
+
+# ============================================================================
+# 10. PACIFIC / AOTEAROA — Carved Timber Wharenui Coastal Hall
+# ============================================================================
+static func _build_pacific_wharenui(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var kauri_mat := _make_triplanar("res://assets/table/wood.png", Color(0.28, 0.17, 0.11), 0.44, 0.84, 0.04, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var dark_timber := _make_triplanar("res://assets/table/wood.png", Color(0.16, 0.11, 0.08), 0.48, 0.86, 0.04)
+	var pounamu_mat := Toon.pbr(Color(0.18, 0.52, 0.40), "", 0.34, 0.18)
+	var sea_bg := StandardMaterial3D.new()
+	sea_bg.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sea_bg.albedo_color = Color(0.04, 0.14, 0.16)
+	var ochre_mat := Toon.pbr(Color(0.62, 0.24, 0.16), "", 0.82, 0.04)
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), dark_timber)
+	_add_box(static_root, Vector3(0.0, 2.4, -7.6), Vector3(16.0, 5.4, 0.25), sea_bg)
+	# Gabled meeting-house framing posts & ridge beam
+	_add_box(static_root, Vector3(0.0, 4.35, -4.55), Vector3(9.4, 0.32, 0.36), kauri_mat)
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 4.8, 2.4, -0.4), Vector3(0.42, 4.9, 11.8), dark_timber)
+		_add_box(static_root, Vector3(side * 2.85, 3.85, -0.5), Vector3(4.8, 0.24, 11.6), kauri_mat, Vector3(0, 0, side * -26.0))
+		# Carved poupou pillar panels with jade accents
+		for pz in [-4.5, -1.8]:
+			_add_box(static_root, Vector3(side * 3.85, 2.05, pz), Vector3(0.48, 4.1, 0.24), kauri_mat)
+			_add_box(static_root, Vector3(side * 3.85, 2.35, pz + 0.15), Vector3(0.18, 0.55, 0.06), pounamu_mat)
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.45, 3.55, -4.35), Vector3(0.54, 1.48, 0.03), ochre_mat, pounamu_mat, 3.6, 1.0, 0.3 + side)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.75, 1.95, -3.55), Color(0.98, 0.74, 0.38), 1.85, 8.6))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.75, 1.95, -3.55), Color(0.32, 0.88, 0.74), 1.45, 8.4))
+	particles.append(_make_particles(dyn_root, "PacificLagoonMist", Vector3(0.0, 2.0, -2.4), Vector3(3.8, 1.2, 2.4), Color(0.68, 0.96, 0.88, 0.34), 38, 0.09, 0.032))
+	return true
+
+
+# ============================================================================
+# 11. INDUSTRIAL ENGLAND — Victorian Brass & Brick Chronometer Gearhouse
+# ============================================================================
+static func _build_england_clockwork(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var brick_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.34, 0.20, 0.16), 0.42, 0.86, 0.04, "res://assets/textures/tavern/tavern_stone_normal.png")
+	var iron_mat := Toon.pbr(Color(0.18, 0.19, 0.21), "", 0.40, 0.86)
+	var brass_mat := Toon.pbr(Color(0.84, 0.64, 0.28), "", 0.24, 0.92)
+	var banner_mat := Toon.pbr(Color(0.18, 0.22, 0.28), "", 0.86, 0.0)
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), iron_mat)
+	_add_box(static_root, Vector3(0.0, 2.6, -5.25), Vector3(13.2, 5.4, 0.45), brick_mat)
+	_add_box(static_root, Vector3(0.0, 4.95, -0.4), Vector3(13.2, 0.30, 12.2), iron_mat)
+	# Giant brass clockwork gear silhouette behind opponent
+	_add_cyl(static_root, Vector3(0.0, 2.35, -4.92), 1.65, 1.65, 0.14, brass_mat, 24, Vector3(90, 0, 0))
+	_add_cyl(static_root, Vector3(0.0, 2.35, -4.84), 1.28, 1.28, 0.16, iron_mat, 24, Vector3(90, 0, 0))
+	_add_cyl(static_root, Vector3(0.0, 2.35, -4.76), 0.32, 0.32, 0.20, brass_mat, 16, Vector3(90, 0, 0))
+	for gi in range(6):
+		_add_box(static_root, Vector3(0.0, 2.35, -4.78), Vector3(2.8, 0.08, 0.08), brass_mat, Vector3(0, 0, float(gi) * 30.0))
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.3, 2.55, -0.4), Vector3(0.45, 5.2, 12.0), brick_mat)
+		for pz in [-4.5, -1.6]:
+			_add_cyl(static_root, Vector3(side * 4.25, 2.4, pz), 0.22, 0.26, 4.8, iron_mat, 10)
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.55, 3.72, -4.45), Vector3(0.56, 1.56, 0.03), banner_mat, brass_mat, 2.2, 0.72, 0.4 + side)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.85, 2.35, -3.75), Color(1.0, 0.68, 0.30), 1.95, 8.6))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.85, 2.35, -3.75), Color(0.92, 0.62, 0.28), 1.75, 8.2))
+	particles.append(_make_particles(dyn_root, "IndustrialSteamMotes", Vector3(0.0, 2.1, -2.0), Vector3(3.8, 1.3, 2.4), Color(0.84, 0.78, 0.66, 0.30), 40, 0.14, 0.042))
+	return true
+
+
+# ============================================================================
+# 12. JAPAN 1945 — Quiet Dusk Seto Cedar Pavilion (Restrained Historical Tone)
+# ============================================================================
+static func _build_japan_1945_pavilion(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var cedar_mat := _make_triplanar("res://assets/table/wood.png", Color(0.24, 0.20, 0.18), 0.46, 0.86, 0.02, "res://assets/textures/tavern/tavern_wood_normal.png")
+	var stone_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.32, 0.32, 0.34), 0.36, 0.90, 0.02)
+	var dusk_bg := StandardMaterial3D.new()
+	dusk_bg.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dusk_bg.albedo_color = Color(0.08, 0.085, 0.11)
+	var linen_mat := Toon.pbr(Color(0.58, 0.56, 0.50), "", 0.90, 0.0)
+	var brass_mat := Toon.pbr(Color(0.70, 0.58, 0.38), "", 0.46, 0.46)
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), cedar_mat)
+	_add_box(static_root, Vector3(0.0, 2.4, -7.8), Vector3(16.0, 5.4, 0.25), dusk_bg)
+	_add_box(static_root, Vector3(0.0, 4.35, -4.65), Vector3(11.6, 0.24, 0.38), cedar_mat)
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 5.1, 2.4, -0.4), Vector3(0.36, 4.9, 11.8), cedar_mat)
+		_add_cyl(static_root, Vector3(side * 3.3, 2.2, -4.6), 0.14, 0.16, 4.4, cedar_mat, 10)
+		# Stone coastal lantern posts
+		_add_box(static_root, Vector3(side * 2.55, 0.72, -4.15), Vector3(0.32, 1.44, 0.32), stone_mat)
+		_add_box(static_root, Vector3(side * 2.55, 1.56, -4.15), Vector3(0.46, 0.28, 0.46), stone_mat)
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.45, 3.65, -4.45), Vector3(0.50, 1.25, 0.025), linen_mat, brass_mat, 1.8, 0.62, 0.4 + side)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.55, 1.65, -3.75), Color(1.0, 0.78, 0.50), 1.55, 8.2))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.55, 1.65, -3.75), Color(1.0, 0.78, 0.50), 1.55, 8.2))
+	particles.append(_make_particles(dyn_root, "SetoEveningRain", Vector3(0.0, 2.3, -2.2), Vector3(4.0, 1.4, 2.6), Color(0.84, 0.86, 0.90, 0.28), 36, -0.22, 0.024))
+	return true
+
+
+# ============================================================================
+# 13. USA 2027 (CANONICAL FINALE) — Mountain-Ridge Stone Observatory-Temple
+# Tall (~2.8m) upright mechanical chronometer console per LIALO_LORE_CANON.md
+# ============================================================================
+static func _build_usa_2027_observatory(static_root: Node3D, dyn_root: Node3D, lights: Array[OmniLight3D], particles: Array[GPUParticles3D], sway_nodes: Array[Dictionary]) -> bool:
+	var stone_mat := _make_triplanar("res://assets/table/stone_floor.png", Color(0.28, 0.28, 0.34), 0.34, 0.86, 0.06, "res://assets/textures/tavern/tavern_stone_normal.png")
+	var iron_mat := Toon.pbr(Color(0.20, 0.22, 0.26), "", 0.34, 0.88)
+	var brass_mat := Toon.pbr(Color(0.90, 0.74, 0.32), "", 0.22, 0.92)
+	var sky_mat := StandardMaterial3D.new()
+	sky_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sky_mat.albedo_color = Color(0.04, 0.06, 0.12)
+	var dial_glow := Toon.pbr(Color(0.68, 0.90, 1.0), "", 0.20, 0.10)
+	dial_glow.emission_enabled = true; dial_glow.emission = Color(0.62, 0.88, 1.0); dial_glow.emission_energy_multiplier = 1.15
+	var cloth_mat := Toon.pbr(Color(0.14, 0.18, 0.28), "", 0.88, 0.0)
+
+	_add_box(static_root, Vector3(0.0, -0.10, -0.5), Vector3(15.0, 0.2, 13.0), stone_mat)
+	_add_box(static_root, Vector3(0.0, 2.8, -7.8), Vector3(16.0, 6.0, 0.25), sky_mat)
+	# Curved dome terrace flanks & arched stone ribs
+	for side in [-1.0, 1.0]:
+		_add_box(static_root, Vector3(side * 4.95, 2.6, -2.5), Vector3(1.1, 5.4, 8.2), stone_mat)
+		_add_cyl(static_root, Vector3(side * 3.65, 2.4, -4.55), 0.32, 0.38, 4.8, stone_mat, 12)
+		_make_sway_banner(dyn_root, sway_nodes, Vector3(side * 2.65, 3.80, -4.40), Vector3(0.54, 1.56, 0.03), cloth_mat, brass_mat, 2.4, 0.78, 0.4 + side)
+	# CANONICAL ~2.8m upright mechanical chronometer console behind opponent (stone plinth + iron/brass cabinet + clock dial + flywheel + lever)
+	_add_box(static_root, Vector3(0.0, 0.26, -5.05), Vector3(2.35, 0.52, 0.96), stone_mat)
+	_add_box(static_root, Vector3(0.0, 1.65, -5.08), Vector3(1.75, 2.35, 0.68), iron_mat)
+	_add_box(static_root, Vector3(0.0, 2.88, -5.08), Vector3(1.92, 0.18, 0.76), brass_mat)
+	# Large circular clock-like time dial
+	_add_cyl(static_root, Vector3(0.0, 2.15, -4.70), 0.58, 0.58, 0.08, brass_mat, 28, Vector3(90, 0, 0))
+	_add_cyl(static_root, Vector3(0.0, 2.15, -4.64), 0.46, 0.46, 0.06, dial_glow, 24, Vector3(90, 0, 0))
+	# Solid side flywheel & heavy manual pull-lever
+	_add_cyl(static_root, Vector3(-1.02, 1.55, -5.08), 0.52, 0.52, 0.12, brass_mat, 20, Vector3(0, 0, 90))
+	_add_box(static_root, Vector3(1.06, 1.62, -4.88), Vector3(0.08, 0.95, 0.08), iron_mat, Vector3(22, 0, 0))
+	_add_cyl(static_root, Vector3(1.06, 2.08, -4.70), 0.09, 0.09, 0.22, brass_mat, 10, Vector3(0, 0, 90))
+	# Two small glass indicator bulbs
+	for bx in [-0.42, 0.42]:
+		_add_cyl(static_root, Vector3(bx, 1.25, -4.70), 0.07, 0.07, 0.18, dial_glow, 12)
+
+	lights.append(_make_arena_light(dyn_root, Vector3(-2.65, 2.35, -3.75), Color(0.68, 0.88, 1.0), 1.75, 8.8))
+	lights.append(_make_arena_light(dyn_root, Vector3(2.65, 2.35, -3.75), Color(1.0, 0.78, 0.36), 1.75, 8.6))
+	particles.append(_make_particles(dyn_root, "ObservatoryStarMotes", Vector3(0.0, 2.4, -2.4), Vector3(4.0, 1.5, 2.6), Color(0.76, 0.92, 1.0, 0.40), 44, 0.08, 0.028))
 	return true

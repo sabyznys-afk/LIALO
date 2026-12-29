@@ -7284,11 +7284,13 @@ func apply_era_table_theme(era_id: String, stage_tier: int = -1, instant: bool =
 			"astrolabe_outer_fixed": _astrolabe_outer_fixed,
 			"astrolabe_rot_ring": _astrolabe_rot_ring,
 			"brass_rim_batch": _brass_rim_batch,
+			"opp_sword_root": opp_sword_root,
+			"tavern_mug_root": tavern_mug_root,
 		}, instant)
 		active_table_theme_id = str(living_table_director.get_state_snapshot().get("era_id", "tavern"))
 		return
 	var theme_key := "tavern"
-	if eid in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "objavy", "prohibicia", "act_vi"]:
+	if eid in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "inca", "objavy", "samurai", "pacific", "england_industrial", "prohibicia", "japan_1945", "usa_2027", "act_vi"]:
 		theme_key = eid
 	active_table_theme_id = theme_key
 

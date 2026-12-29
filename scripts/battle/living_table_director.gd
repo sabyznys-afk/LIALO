@@ -11,12 +11,14 @@ const UiMotion := preload("res://scripts/ui/ui_motion.gd")
 const Toon := preload("res://scripts/toon_style.gd")
 
 const TRANS_MAT_DUR := 0.42
-const PROP_STAGGER := 0.055
-const PROP_DROP_DUR := 0.28
-const PROP_HIDE_DUR := 0.16
+const PROP_STAGGER := 0.065
+const PROP_DROP_DUR := 0.32
+const PROP_HIDE_DUR := 0.20
 
 var _active_era_id: String = "tavern"
 var _active_stage_tier: int = 0
+var _active_reaction_style: String = "hearth_ember"
+var _active_stagger: float = PROP_STAGGER
 var _boss_phase_two: bool = false
 var _turn_is_player: bool = true
 var _last_event: String = ""
@@ -83,6 +85,8 @@ func configure_era(era_id: String, stage_tier: int, refs: Dictionary, instant: b
 	var prev_era := _active_era_id
 	_active_era_id = theme_id
 	_active_stage_tier = clampi(stage_tier, 0, 3)
+	_active_reaction_style = str(cfg.get("reaction_style", "hearth_ember"))
+	_active_stagger = float(cfg.get("transition_stagger", PROP_STAGGER))
 	_boss_phase_two = false
 	_base_turn_player_col = cfg.get("turn_player_rim_col", Color(0.96, 0.78, 0.34, 0.50))
 	_base_turn_rival_col = cfg.get("turn_rival_rim_col", Color(0.82, 0.28, 0.26, 0.44))
@@ -93,6 +97,7 @@ func configure_era(era_id: String, stage_tier: int, refs: Dictionary, instant: b
 	_apply_table_materials(cfg, refs, use_instant)
 
 	var use_log := bool(cfg.get("use_log_table", false))
+	var hide_tavern_props := bool(cfg.get("hide_tavern_props", false))
 	var toggle_cb := func(n: Variant, vis: bool) -> void:
 		if is_instance_valid(n) and n is Node3D:
 			(n as Node3D).visible = vis
@@ -102,6 +107,9 @@ func configure_era(era_id: String, stage_tier: int, refs: Dictionary, instant: b
 	toggle_cb.call(refs.get("astrolabe_outer_fixed"), not use_log)
 	toggle_cb.call(refs.get("astrolabe_rot_ring"), not use_log)
 	toggle_cb.call(refs.get("brass_rim_batch"), not use_log)
+	# Hide anachronistic medieval opponent sword / mug on non-Bohemia eras (preserves player sword skin & click areas)
+	toggle_cb.call(refs.get("opp_sword_root"), not hide_tavern_props)
+	toggle_cb.call(refs.get("tavern_mug_root"), not hide_tavern_props)
 
 	if is_instance_valid(_rim_ring):
 		_rim_ring.visible = not use_log
@@ -194,7 +202,8 @@ func _kill_prop_tweens() -> void:
 func _swap_era_props(prev_era: String, next_era: String, cfg: Dictionary, instant: bool) -> void:
 	_kill_prop_tweens()
 
-	# Hide old pooled containers gracefully
+	# Phase 1: Retreating outgoing props lift, twist (+24 deg), and shrink smoothly
+	var phase2_delay := 0.0
 	for k in _era_prop_pools.keys():
 		var ek := str(k)
 		var pool_n := _era_prop_pools[ek] as Node3D
@@ -203,10 +212,14 @@ func _swap_era_props(prev_era: String, next_era: String, cfg: Dictionary, instan
 		if instant or ek != prev_era:
 			pool_n.visible = false
 		else:
+			phase2_delay = PROP_HIDE_DUR * 0.72
 			var hide_tw := create_tween().set_parallel(true)
 			for ch in pool_n.get_children():
 				if ch is Node3D:
-					hide_tw.tween_property(ch, "scale", Vector3.ONE * 0.01, PROP_HIDE_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					var c3 := ch as Node3D
+					hide_tw.tween_property(c3, "position:y", c3.position.y + 0.14, PROP_HIDE_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					hide_tw.tween_property(c3, "rotation_degrees:y", c3.rotation_degrees.y + 24.0, PROP_HIDE_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					hide_tw.tween_property(c3, "scale", Vector3.ONE * 0.01, PROP_HIDE_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			hide_tw.chain().tween_callback(func() -> void:
 				if is_instance_valid(pool_n) and _active_era_id != ek:
 					pool_n.visible = false
@@ -250,13 +263,16 @@ func _swap_era_props(prev_era: String, next_era: String, cfg: Dictionary, instan
 
 		if instant:
 			nd.position = bp
+			nd.rotation_degrees = br
 			nd.scale = bs
 		else:
-			nd.position = bp + Vector3(0.0, 0.16, 0.0)
+			nd.position = bp + Vector3(0.0, 0.20, 0.0)
+			nd.rotation_degrees = br + Vector3(0.0, -28.0, 0.0)
 			nd.scale = bs * 0.04
-			var delay_s := float(shown_idx) * PROP_STAGGER
+			var delay_s := phase2_delay + float(shown_idx) * _active_stagger
 			var tw := create_tween().set_parallel(true)
 			tw.tween_property(nd, "position", bp, UiMotion.pace_duration(PROP_DROP_DUR)).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(nd, "rotation_degrees", br, UiMotion.pace_duration(PROP_DROP_DUR)).set_delay(delay_s).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_property(nd, "scale", bs, UiMotion.pace_duration(PROP_DROP_DUR)).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_prop_tweens.append(tw)
 		shown_idx += 1
@@ -556,6 +572,193 @@ func _build_prop(kind: String, col_p: Color, col_a: Color) -> Dictionary:
 			band.material_override = acc
 			band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root_n.add_child(band)
+		"mammoth_tusk_arch":
+			for sx in [-0.038, 0.038]:
+				var tusk := MeshInstance3D.new()
+				var tm := CylinderMesh.new()
+				tm.top_radius = 0.006; tm.bottom_radius = 0.018; tm.height = 0.15; tm.radial_segments = 10
+				tusk.mesh = tm
+				tusk.position = Vector3(sx, 0.072, 0)
+				tusk.rotation_degrees = Vector3(0, 0, -24.0 if sx < 0 else 24.0)
+				tusk.material_override = prim
+				tusk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				root_n.add_child(tusk)
+			var bead_m := _make_prop_mat(col_a, 0.35, 0.25, true, 0.85)
+			var bead := MeshInstance3D.new()
+			var bm := SphereMesh.new(); bm.radius = 0.016; bm.height = 0.024
+			bead.mesh = bm; bead.position = Vector3(0, 0.092, 0); bead.material_override = bead_m
+			bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root_n.add_child(bead); out["rune_mat"] = bead_m
+		"laurel_trophy":
+			var pl := MeshInstance3D.new()
+			var pbm := BoxMesh.new(); pbm.size = Vector3(0.088, 0.036, 0.088)
+			pl.mesh = pbm; pl.position = Vector3(0, 0.018, 0); pl.material_override = _make_prop_mat(Color(0.76, 0.72, 0.66), 0.70, 0.06)
+			pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(pl)
+			var wreath := MeshInstance3D.new()
+			var wm := TorusMesh.new(); wm.inner_radius = 0.034; wm.outer_radius = 0.046; wm.rings = 18; wm.ring_segments = 8
+			wreath.mesh = wm; wreath.position = Vector3(0, 0.082, 0); wreath.rotation_degrees = Vector3(90, 0, 0)
+			wreath.material_override = prim; wreath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root_n.add_child(wreath)
+			var gem_m := _make_prop_mat(col_a, 0.24, 0.65, true, 0.72)
+			var gem := MeshInstance3D.new()
+			var gm := SphereMesh.new(); gm.radius = 0.016; gm.height = 0.024
+			gem.mesh = gm; gem.position = Vector3(0, 0.046, 0); gem.material_override = gem_m
+			gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root_n.add_child(gem); out["rune_mat"] = gem_m
+		"dragon_prow_cleat":
+			var plinth := MeshInstance3D.new()
+			var pbm := BoxMesh.new(); pbm.size = Vector3(0.11, 0.028, 0.048)
+			plinth.mesh = pbm; plinth.position = Vector3(0, 0.014, 0); plinth.material_override = prim
+			plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(plinth)
+			var neck := MeshInstance3D.new()
+			var nm := BoxMesh.new(); nm.size = Vector3(0.034, 0.135, 0.028)
+			neck.mesh = nm; neck.position = Vector3(0.02, 0.085, 0); neck.rotation_degrees = Vector3(0, 0, -24)
+			neck.material_override = prim; neck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(neck)
+			var eye_m := _make_prop_mat(col_a, 0.22, 0.75, true, 0.95)
+			var snout := MeshInstance3D.new()
+			var sm := BoxMesh.new(); sm.size = Vector3(0.055, 0.024, 0.032)
+			snout.mesh = sm; snout.position = Vector3(0.042, 0.145, 0); snout.material_override = eye_m
+			snout.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root_n.add_child(snout); out["rune_mat"] = eye_m
+		"poker_chip_rack":
+			var tray := MeshInstance3D.new()
+			var tbm := BoxMesh.new(); tbm.size = Vector3(0.135, 0.018, 0.068)
+			tray.mesh = tbm; tray.position = Vector3(0, 0.009, 0); tray.material_override = _make_prop_mat(Color(0.18, 0.12, 0.08), 0.56, 0.10)
+			tray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(tray)
+			for ci in range(4):
+				var ch := MeshInstance3D.new()
+				var cm := CylinderMesh.new(); cm.top_radius = 0.024; cm.bottom_radius = 0.024; cm.height = 0.010; cm.radial_segments = 14
+				ch.mesh = cm; ch.position = Vector3(-0.042 + float(ci) * 0.028, 0.032, 0); ch.rotation_degrees = Vector3(0, 0, 90)
+				ch.material_override = prim if ci % 2 == 0 else acc
+				ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(ch)
+		"inti_sundial":
+			var slab := MeshInstance3D.new()
+			var sm := BoxMesh.new(); sm.size = Vector3(0.115, 0.034, 0.115)
+			slab.mesh = sm; slab.position = Vector3(0, 0.017, 0); slab.material_override = prim
+			slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(slab)
+			var gnomon := MeshInstance3D.new()
+			var gm := CylinderMesh.new(); gm.top_radius = 0.010; gm.bottom_radius = 0.026; gm.height = 0.098; gm.radial_segments = 4
+			gnomon.mesh = gm; gnomon.position = Vector3(0, 0.072, 0); gnomon.material_override = prim
+			gnomon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(gnomon)
+			var ring_m := _make_prop_mat(col_a, 0.24, 0.88, true, 0.72)
+			var sun_r := MeshInstance3D.new()
+			var rm := TorusMesh.new(); rm.inner_radius = 0.036; rm.outer_radius = 0.048; rm.rings = 18; rm.ring_segments = 8
+			sun_r.mesh = rm; sun_r.position = Vector3(0, 0.036, 0); sun_r.material_override = ring_m
+			sun_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root_n.add_child(sun_r); out["rune_mat"] = ring_m
+		"quipu_cord":
+			var bar := MeshInstance3D.new()
+			var bm := CylinderMesh.new(); bm.top_radius = 0.008; bm.bottom_radius = 0.008; bm.height = 0.135; bm.radial_segments = 8
+			bar.mesh = bm; bar.position = Vector3(0, 0.022, 0); bar.rotation_degrees = Vector3(0, 0, 90)
+			bar.material_override = acc; bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(bar)
+			for qi in range(4):
+				var cord := MeshInstance3D.new()
+				var cm := CylinderMesh.new(); cm.top_radius = 0.006; cm.bottom_radius = 0.005; cm.height = 0.068 + float(qi % 2) * 0.018
+				cord.mesh = cm; cord.position = Vector3(-0.042 + float(qi) * 0.028, 0.012, 0.038); cord.rotation_degrees = Vector3(90, 0, 0)
+				cord.material_override = prim if qi % 2 == 0 else acc
+				cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(cord)
+		"katana_stand":
+			for sx in [-0.058, 0.058]:
+				var post := MeshInstance3D.new()
+				var pm := BoxMesh.new(); pm.size = Vector3(0.018, 0.095, 0.042)
+				post.mesh = pm; post.position = Vector3(sx, 0.048, 0); post.material_override = prim
+				post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(post)
+			var blade := MeshInstance3D.new()
+			var blm := BoxMesh.new(); blm.size = Vector3(0.185, 0.014, 0.012)
+			blade.mesh = blm; blade.position = Vector3(0, 0.088, 0); blade.material_override = _make_prop_mat(Color(0.76, 0.78, 0.82), 0.24, 0.90)
+			blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(blade)
+			var hilt := MeshInstance3D.new()
+			var hm := BoxMesh.new(); hm.size = Vector3(0.048, 0.018, 0.020)
+			hilt.mesh = hm; hilt.position = Vector3(-0.072, 0.088, 0); hilt.material_override = acc
+			hilt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(hilt)
+		"tea_censer", "stone_lantern":
+			var base_l := MeshInstance3D.new()
+			var lcm := CylinderMesh.new(); lcm.top_radius = 0.036; lcm.bottom_radius = 0.044; lcm.height = 0.055 if kind == "tea_censer" else 0.088; lcm.radial_segments = 6 if kind == "stone_lantern" else 14
+			base_l.mesh = lcm; base_l.position = Vector3(0, lcm.height * 0.5, 0); base_l.material_override = prim
+			base_l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(base_l)
+			var gm_m := _make_prop_mat(col_a, 0.30, 0.05, true, 1.05)
+			var glow := MeshInstance3D.new()
+			var sp := SphereMesh.new(); sp.radius = 0.020; sp.height = 0.032
+			glow.mesh = sp; glow.position = Vector3(0, lcm.height + 0.018, 0); glow.material_override = gm_m
+			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(glow)
+			out["flame"] = glow; out["rune_mat"] = gm_m
+			if kind == "stone_lantern":
+				var cap := MeshInstance3D.new()
+				var cm := CylinderMesh.new(); cm.top_radius = 0.010; cm.bottom_radius = 0.052; cm.height = 0.036; cm.radial_segments = 6
+				cap.mesh = cm; cap.position = Vector3(0, lcm.height + 0.048, 0); cap.material_override = prim
+				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(cap)
+		"pounamu_tiki":
+			var stand := MeshInstance3D.new()
+			var sbm := BoxMesh.new(); sbm.size = Vector3(0.068, 0.022, 0.052)
+			stand.mesh = sbm; stand.position = Vector3(0, 0.011, 0); stand.material_override = _make_prop_mat(Color(0.28, 0.18, 0.12), 0.78, 0.04)
+			stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(stand)
+			var jm := _make_prop_mat(col_a, 0.28, 0.22, true, 0.52)
+			var fig := MeshInstance3D.new()
+			var fm := BoxMesh.new(); fm.size = Vector3(0.048, 0.095, 0.022)
+			fig.mesh = fm; fig.position = Vector3(0, 0.068, 0); fig.material_override = prim
+			fig.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(fig)
+			var eye := MeshInstance3D.new()
+			var em := TorusMesh.new(); em.inner_radius = 0.012; em.outer_radius = 0.020; em.rings = 14; em.ring_segments = 6
+			eye.mesh = em; eye.position = Vector3(0, 0.088, 0.012); eye.rotation_degrees = Vector3(90, 0, 0); eye.material_override = jm
+			eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(eye); out["rune_mat"] = jm
+		"conch_horn":
+			var sh := MeshInstance3D.new()
+			var sm := CylinderMesh.new(); sm.top_radius = 0.008; sm.bottom_radius = 0.040; sm.height = 0.135; sm.radial_segments = 10
+			sh.mesh = sm; sh.position = Vector3(0, 0.038, 0); sh.rotation_degrees = Vector3(0, 0, 76); sh.material_override = prim
+			sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(sh)
+			var lip := MeshInstance3D.new()
+			var lm := TorusMesh.new(); lm.inner_radius = 0.024; lm.outer_radius = 0.034; lm.rings = 14; lm.ring_segments = 6
+			lip.mesh = lm; lip.position = Vector3(0.045, 0.028, 0); lip.rotation_degrees = Vector3(0, 0, 76); lip.material_override = acc
+			lip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(lip)
+		"steam_gauge":
+			var base_g := MeshInstance3D.new()
+			var bgm := CylinderMesh.new(); bgm.top_radius = 0.038; bgm.bottom_radius = 0.046; bgm.height = 0.036; bgm.radial_segments = 14
+			base_g.mesh = bgm; base_g.position = Vector3(0, 0.018, 0); base_g.material_override = prim
+			base_g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(base_g)
+			var dial := MeshInstance3D.new()
+			var dm := CylinderMesh.new(); dm.top_radius = 0.046; dm.bottom_radius = 0.046; dm.height = 0.022; dm.radial_segments = 18
+			dial.mesh = dm; dial.position = Vector3(0, 0.072, 0); dial.rotation_degrees = Vector3(90, 0, 0); dial.material_override = prim
+			dial.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(dial)
+			var nd_piv := Node3D.new(); nd_piv.position = Vector3(0, 0.072, 0.014); root_n.add_child(nd_piv)
+			var nm := _make_prop_mat(col_a, 0.24, 0.80, true, 0.65)
+			var needle := MeshInstance3D.new()
+			var nbm := BoxMesh.new(); nbm.size = Vector3(0.008, 0.056, 0.006)
+			needle.mesh = nbm; needle.material_override = nm; needle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			nd_piv.add_child(needle); out["needle"] = nd_piv; out["rune_mat"] = nm
+		"telegraph_key":
+			var pad := MeshInstance3D.new()
+			var pbm := BoxMesh.new(); pbm.size = Vector3(0.078, 0.020, 0.135)
+			pad.mesh = pbm; pad.position = Vector3(0, 0.010, 0); pad.material_override = prim
+			pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(pad)
+			var arm := MeshInstance3D.new()
+			var abm := BoxMesh.new(); abm.size = Vector3(0.014, 0.012, 0.105)
+			arm.mesh = abm; arm.position = Vector3(0, 0.040, 0); arm.material_override = acc
+			arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(arm)
+			var knob := MeshInstance3D.new()
+			var km := CylinderMesh.new(); km.top_radius = 0.016; km.bottom_radius = 0.016; km.height = 0.014; km.radial_segments = 12
+			knob.mesh = km; knob.position = Vector3(0, 0.050, 0.042); knob.material_override = prim
+			knob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(knob)
+		"origami_crane":
+			var body_c := MeshInstance3D.new()
+			var bm := BoxMesh.new(); bm.size = Vector3(0.028, 0.028, 0.068)
+			body_c.mesh = bm; body_c.position = Vector3(0, 0.032, 0); body_c.material_override = prim
+			body_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(body_c)
+			for sx in [-0.044, 0.044]:
+				var wing := MeshInstance3D.new()
+				var wm := BoxMesh.new(); wm.size = Vector3(0.068, 0.008, 0.044)
+				wing.mesh = wm; wing.position = Vector3(sx, 0.046, 0); wing.rotation_degrees = Vector3(0, 0, -24.0 if sx < 0 else 24.0)
+				wing.material_override = prim; wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(wing)
+		"chrono_prism":
+			var base_p := MeshInstance3D.new()
+			var pbm := CylinderMesh.new(); pbm.top_radius = 0.044; pbm.bottom_radius = 0.050; pbm.height = 0.026; pbm.radial_segments = 8
+			base_p.mesh = pbm; base_p.position = Vector3(0, 0.013, 0); base_p.material_override = prim
+			base_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root_n.add_child(base_p)
+			var pm_m := _make_prop_mat(col_a, 0.14, 0.45, true, 1.10)
+			var prism := MeshInstance3D.new()
+			var prm := CylinderMesh.new(); prm.top_radius = 0.004; prm.bottom_radius = 0.032; prm.height = 0.118; prm.radial_segments = 4
+			prism.mesh = prm; prism.position = Vector3(0, 0.088, 0); prism.material_override = pm_m
+			prism.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root_n.add_child(prism); out["rune_mat"] = pm_m; out["needle"] = prism
 	return out
 
 
@@ -574,11 +777,14 @@ func react_to_event(event_name: String, payload: Dictionary = {}) -> void:
 		_pulse_color = _event_accent_col
 
 	var reduced := UiMotion.is_reduced_motion()
+	var is_spin_style := (_active_reaction_style == "ocean_compass" or _active_reaction_style == "chrono_pulse" or _active_reaction_style == "norse_rune")
 	match event_name:
 		"card_play":
 			_pulse_boost = maxf(_pulse_boost, 0.35)
 		"combo_slam":
 			_pulse_boost = maxf(_pulse_boost, 0.85)
+			if is_spin_style:
+				_compass_spin_vel = maxf(_compass_spin_vel, 8.5)
 			if not reduced:
 				_hop_active_props(0.036, 0.12)
 		"seven_curse", "ace_strike":
@@ -591,17 +797,23 @@ func react_to_event(event_name: String, payload: Dictionary = {}) -> void:
 			_compass_spin_vel = maxf(_compass_spin_vel, 11.5)
 		"power_card":
 			_pulse_boost = maxf(_pulse_boost, 1.0)
+			if is_spin_style:
+				_compass_spin_vel = maxf(_compass_spin_vel, 13.0)
 			if not reduced:
 				_hop_active_props(0.052, 0.16)
 		"boss_phase_two":
 			_boss_phase_two = true
 			_pulse_color = Color(1.0, 0.42, 0.18, 0.95)
 			_pulse_boost = 1.0
+			_compass_spin_vel = maxf(_compass_spin_vel, 14.0)
 			if not reduced:
 				_hop_active_props(0.062, 0.20)
 		"victory":
-			_pulse_color = Color(1.0, 0.86, 0.34, 0.92)
-			_pulse_boost = 0.92
+			_pulse_color = Color(1.0, 0.86, 0.34, 0.95)
+			_pulse_boost = 1.0
+			_compass_spin_vel = maxf(_compass_spin_vel, 16.0)
+			if not reduced:
+				_hop_active_props(0.078, 0.22)
 		"defeat":
 			_pulse_color = Color(0.42, 0.44, 0.56, 0.42)
 			_pulse_boost = 0.25
@@ -645,7 +857,8 @@ func step(delta: float, elapsed: float) -> void:
 
 	if not reduced:
 		var wave_spd := 4.4 if _boss_phase_two else 2.2
-		var em_base := 1.35 if _boss_phase_two else 0.72
+		var tier_glow_boost := float(_active_stage_tier) * 0.16
+		var em_base := (1.35 if _boss_phase_two else 0.72) + tier_glow_boost
 		var em_val := em_base + _pulse_boost * 1.45 + 0.24 * sin(elapsed * wave_spd)
 		for rm in _rune_mats:
 			if rm != null:

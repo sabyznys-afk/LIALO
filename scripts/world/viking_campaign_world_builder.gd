@@ -45,14 +45,30 @@ static func build_world(
 	}
 
 	var stone_mat := StandardMaterial3D.new()
-	stone_mat.albedo_color = Color(0.24, 0.27, 0.32)
+	stone_mat.albedo_color = Color(0.34, 0.37, 0.42)
 	stone_mat.roughness = 0.90
+	if ResourceLoader.exists("res://assets/table/stone_floor.png"):
+		stone_mat.albedo_texture = ResourceLoader.load("res://assets/table/stone_floor.png") as Texture2D
+		stone_mat.uv1_triplanar = true
+		stone_mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	if ResourceLoader.exists("res://assets/textures/tavern/tavern_stone_normal.png"):
+		stone_mat.normal_enabled = true
+		stone_mat.normal_texture = ResourceLoader.load("res://assets/textures/tavern/tavern_stone_normal.png") as Texture2D
+		stone_mat.normal_scale = 0.72
 	var snow_mat := StandardMaterial3D.new()
 	snow_mat.albedo_color = Color(0.82, 0.87, 0.92)
 	snow_mat.roughness = 0.82
 	var wood_mat := StandardMaterial3D.new()
-	wood_mat.albedo_color = Color(0.26, 0.18, 0.12)
+	wood_mat.albedo_color = Color(0.42, 0.30, 0.20)
 	wood_mat.roughness = 0.88
+	if ResourceLoader.exists("res://assets/table/wood.png"):
+		wood_mat.albedo_texture = ResourceLoader.load("res://assets/table/wood.png") as Texture2D
+		wood_mat.uv1_triplanar = true
+		wood_mat.uv1_scale = Vector3(0.55, 0.55, 0.55)
+	if ResourceLoader.exists("res://assets/textures/tavern/tavern_wood_normal.png"):
+		wood_mat.normal_enabled = true
+		wood_mat.normal_texture = ResourceLoader.load("res://assets/textures/tavern/tavern_wood_normal.png") as Texture2D
+		wood_mat.normal_scale = 0.65
 	var pine_mat := StandardMaterial3D.new()
 	pine_mat.albedo_color = Color(0.15, 0.28, 0.20)
 	pine_mat.roughness = 0.90
