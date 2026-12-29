@@ -1,0 +1,35 @@
+{
+  "studio": "Fujira Studios",
+  "project": "LIALO Milestone 2 TikTok Promotional Pack",
+  "tool": "Krea.ai native browser interface (Nano Banana 3)",
+  "session_url": "https://www.krea.ai/image/01a2c1b1-d1d2-755f-a706-d27c54d29175",
+  "model": "Nano Banana 3",
+  "settings": {
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "quality": "Medium",
+    "format": "PNG",
+    "batch_size": 1
+  },
+  "credits": {
+    "starting": 10383,
+    "ending": 9804,
+    "spent": 579,
+    "monthly_allowance": 20000
+  },
+  "style_anchor": "cinematic dark historical fantasy chiaroscuro painting, subtle Central European woodcut engraving texture, candlelit 2800K amber rim lighting against deep obsidian and slate-blue shadows, rich weathered physical materials (aged walnut, carved stone, hammered brass, wet wool), moody atmospheric depth, filmic grain, no text, no letters, no watermark, no logos, no UI, no borders, vertical 9:16 composition",
+  "assets": [
+    {"file": "v01_hook_hand_card.png", "video": "01", "role": "Opening hook: hand slamming brass-edged card onto walnut table", "url": "https://app-uploads.krea.ai/public/7eadd9e4-8909-4747-979e-fc07c2aca84f-2a50fb5d36c3094dbef154d1dc33565d-image.png"},
+    {"file": "v01_viking_longship.png", "video": "01,02", "role": "Viking dragon-prow longship in moody twilight Norwegian fjord", "url": "https://app-uploads.krea.ai/public/22936a97-c240-4d02-8a4a-8c81a83d0de1-a3cdf161154c1bb7a14a15f414efda8d-image.png"},
+    {"file": "v01_roman_arena.png", "video": "01,02,03", "role": "Low-angle Roman travertine amphitheatre at dusk with bronze braziers", "url": "https://app-uploads.krea.ai/public/be4278e3-32ef-415c-a126-40fd1245f595-436b5b542cfb5af8db0f025f524f6636-image.png"},
+    {"file": "v01_samurai_temple_rain.png", "video": "01,02", "role": "Edo-period Japanese pagoda temple in night rain with lanterns", "url": "https://app-uploads.krea.ai/public/1d8de23c-b8ee-4eea-8e41-e5ba42312369-7281f5fee65a0b2cb69149ca57dd513e-image.png"},
+    {"file": "v02_prehistoric_mammoth_hearth.png", "video": "02,03", "role": "Prehistoric Ukrainian steppe mammoth-bone hearth shelter", "url": "https://app-uploads.krea.ai/public/c5826b89-e06c-438c-99f6-51afd1306d4c-88cd63b0a33706030dbd69bf1e9f516a-image.png"},
+    {"file": "v02_egypt_obelisk_dusk.png", "video": "02", "role": "Ancient Egyptian sandstone colonnade & granite obelisk at dusk", "url": "https://app-uploads.krea.ai/public/71b37ab0-ea8b-42ad-aae4-5ad1a6303b9e-f11768ba41aec44f1fe87e8d0542216e-image.png"},
+    {"file": "v02_inca_andes_sun.png", "video": "02", "role": "High-altitude Inca stone terraces and solar altar at sunrise", "url": "https://app-uploads.krea.ai/public/3b24ba46-bb6b-4a51-949a-2d9ae4a9aed9-314fa34c2b6a63cbb789183ef4a19be6-image.png"},
+    {"file": "v02_england_industrial_fog.png", "video": "02,03", "role": "Victorian Industrial London clockwork foundry in amber gaslight fog", "url": "https://app-uploads.krea.ai/public/f1b0a43c-66cf-4aef-b21b-65930d95c3be-decdf0fe20cd4321d4e7f900961fa9e5-image.png"},
+    {"file": "v02_usa_2027_observatory.png", "video": "02,04", "role": "Retro-futuristic USA 2027 observatory-temple with brass astrolabe rings", "url": "https://app-uploads.krea.ai/public/0302d55e-e2cb-4d8c-8c18-0c7fc1fcb53f-00a30dd2dfd23e020ab6e31e638921ce-image.png"},
+    {"file": "v04_living_table_macro.png", "video": "01,04", "role": "Macro walnut Living Table with brass rings, runestone, scarab & wax seal", "url": "https://app-uploads.krea.ai/public/776730ce-5e16-42e8-9030-756ad56dc59e-90dd334e17210d6b3bb55075e88a43a5-image.png"},
+    {"file": "v05_tense_match_duel.png", "video": "05", "role": "Over-the-shoulder candlelit tavern duel with fanned engraved cards", "url": "https://app-uploads.krea.ai/public/a53d1dd6-ac26-4afb-963c-a6375ce2b4bc-7e9c4c5c71c96e7f6b56f4a970a52b81-image.png"},
+    {"file": "v03_challenger_backdrop.png", "video": "03,05", "role": "Moody carved stone archway studio backdrop for opponent reveals", "url": "https://app-uploads.krea.ai/public/6b7fc4ae-ed70-47e3-a042-647c1f97dfa4-20c1a41ac2247726d4fc6f55f339895f-image.png"}
+  ]
+}

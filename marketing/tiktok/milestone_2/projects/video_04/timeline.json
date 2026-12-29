@@ -1,0 +1,235 @@
+{
+  "id": "04",
+  "slug": "04_the_table_remembers",
+  "beat": {
+    "id": "04",
+    "slug": "04_the_table_remembers",
+    "audio_path": "D:\\downpour-godot-wt-expansion\\assets\\audio\\bgm_comic_global_opening.mp3",
+    "source": "LIALO First-Party Studio Stem (bgm_comic_global_opening.mp3)",
+    "track_duration_sec": 197.2,
+    "segment_start_sec": 45.35,
+    "segment_end_sec": 67.35,
+    "segment_duration_sec": 22.0,
+    "drop_sec": 7.5,
+    "estimated_bpm": 162.2,
+    "strong_accents_sec": [
+      1.72,
+      2.16,
+      9.5,
+      11.59,
+      13.91,
+      14.54,
+      20.32,
+      20.74
+    ],
+    "beats_sec": [
+      0.3,
+      0.72,
+      1.04,
+      1.39,
+      1.72,
+      2.16,
+      2.53,
+      2.95,
+      3.34,
+      3.65,
+      4.06,
+      4.48,
+      5.06,
+      5.53,
+      6.08,
+      6.59,
+      7.01,
+      7.52,
+      7.87,
+      8.2,
+      8.54,
+      8.85,
+      9.17,
+      9.5,
+      9.8,
+      10.17,
+      10.5,
+      10.82,
+      11.22,
+      11.59,
+      11.96,
+      12.28,
+      12.59,
+      12.98,
+      13.28,
+      13.58,
+      13.91,
+      14.23,
+      14.54,
+      14.84,
+      15.16,
+      15.6,
+      15.93,
+      16.25,
+      16.6,
+      16.93,
+      17.25,
+      17.65,
+      18.0,
+      18.32,
+      18.65,
+      19.13,
+      19.48,
+      19.88,
+      20.32,
+      20.74,
+      21.06,
+      21.52,
+      21.85
+    ]
+  },
+  "dur": 21.6,
+  "tagline": "THE WORLD CHANGES.\nTHE TABLE\nREMEMBERS.",
+  "cta": "LIVING TABLE 2.0",
+  "thumb_bg": "v04_living_table_macro.png",
+  "thumb_title": "THE TABLE\nREMEMBERS",
+  "thumb_sub": "54 PROPS \u2022 13 ANCHORS",
+  "segments": [
+    {
+      "kind": "krea",
+      "file": "v04_living_table_macro.png",
+      "dur": 3.2,
+      "cap": "THE WORLD CHANGES.",
+      "sub": "54 CAMPAIGN PROPS",
+      "z": [
+        1.02,
+        1.18
+      ],
+      "p": [
+        0.0,
+        0.02,
+        0.0,
+        -0.02
+      ],
+      "flash": true
+    },
+    {
+      "kind": "krea",
+      "file": "v01_hook_hand_card.png",
+      "dur": 2.2,
+      "cap": "EVERY SEAL.",
+      "sub": "EVERY RELIC.",
+      "z": [
+        1.14,
+        1.03
+      ],
+      "p": [
+        0.0,
+        -0.02,
+        0.0,
+        0.02
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v02_usa_2027_observatory.png",
+      "dur": 2.1,
+      "cap": "EVERY ERA.",
+      "sub": "LEAVE ITS MARK",
+      "z": [
+        1.04,
+        1.16
+      ],
+      "p": [
+        0.0,
+        0.02,
+        0.0,
+        -0.02
+      ]
+    },
+    {
+      "kind": "game",
+      "clip": "living_table_morph",
+      "dur": 7.6,
+      "badge": "REAL TIMED LIVING TABLE 2.0",
+      "cap": "THE TABLE REMEMBERS.",
+      "sub": "ROME \u2192 VIKINGS \u2192 SAMURAI \u2192 2027"
+    },
+    {
+      "kind": "krea",
+      "file": "v04_living_table_macro.png",
+      "dur": 3.2,
+      "cap": "13 WAGER ANCHORS",
+      "sub": "SMOOTH MATERIAL CROSSFADES",
+      "z": [
+        1.18,
+        1.04
+      ],
+      "p": [
+        0.02,
+        0.0,
+        -0.02,
+        0.0
+      ],
+      "flash": true
+    },
+    {
+      "kind": "end",
+      "file": "v04_living_table_macro.png",
+      "dur": 3.3
+    }
+  ],
+  "sfx": [
+    [
+      0.15,
+      "sfx_comic_ink_brush.mp3",
+      0.72
+    ],
+    [
+      3.2,
+      "sfx_card_slam.mp3",
+      0.75
+    ],
+    [
+      5.4,
+      "sfx_power_chronos_shift.mp3",
+      0.65
+    ],
+    [
+      6.0,
+      "__RISER__",
+      0.8
+    ],
+    [
+      7.5,
+      "__DROP__",
+      1.0
+    ],
+    [
+      7.5,
+      "sfx_comic_seal_crack.mp3",
+      0.85
+    ],
+    [
+      9.6,
+      "sfx_power_chronos_impact.mp3",
+      0.7
+    ],
+    [
+      11.6,
+      "sfx_anim_sword_unsheathe.mp3",
+      0.65
+    ],
+    [
+      13.9,
+      "sfx_power_storm_impact.mp3",
+      0.72
+    ],
+    [
+      15.1,
+      "sfx_comic_shing.mp3",
+      0.65
+    ],
+    [
+      18.3,
+      "sfx_relic_soul_bell.mp3",
+      0.7
+    ]
+  ]
+}

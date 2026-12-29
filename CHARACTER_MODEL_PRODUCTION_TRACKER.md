@@ -1,7 +1,7 @@
 # LIALO — Character Model Production Tracker (Milestone 2)
 
 **Branch:** `feat/major-content-expansion` (`D:\downpour-godot-wt-expansion`)  
-**Krea Account Credits Remaining:** `10,883 / 20,000` (Individual Pro, renews Jan 14)  
+**Krea Account Credits Remaining:** `9,804 / 20,000` (Individual Pro, renews Jan 14; 500 used for 3 final M2 3D busts + 579 used for 12 TikTok 9:16 2K stills)  
 **Blender Normalizer:** `Blender 5.3` + [`tools/normalize_krea_character_bust.py`](tools/normalize_krea_character_bust.py) (`customdata_custom_splitnormals_clear()`, `use_smooth=True`, matte candlelight PBR clamp)
 
 | # | Char ID | Campaign | Role | Krea Batch | Krea Model | Normalized GLB | Tris | Size (KB) | Mats / Imgs | Preview Checked | In-Game GPU Checked | Status |
@@ -18,12 +18,14 @@
 | 10 | `inca_yupanqui` | `inca` | Boss | B3 | `Hunyuan3D 3.1 Rapid` | `assets/models/opponents/inca_yupanqui.glb` | `20,000` | `2,239.8` | `1 / 1` | Yes (`10/10`) | Yes (`inca_yupanqui.png`, AAA) | **PROD** |
 | 11 | `samurai_kageyama` | `samurai` | Boss | B3 | `Hunyuan3D 3.1 Rapid` | `assets/models/opponents/samurai_kageyama.glb` | `20,000` | `2,129.4` | `1 / 1` | Yes (`10/10`) | Yes (`samurai_kageyama.png`, AAA) | **PROD** |
 | 12 | `usa_2027_horologist` | `usa_2027` | Boss | B3 | `Hunyuan3D 3.1 Rapid` | `assets/models/opponents/usa_2027_horologist.glb` | `20,000` | `2,125.9` | `1 / 1` | Yes (`12/10`) | Yes (`usa_2027_horologist.png`, AAA) | **PROD** |
+| 13 | `pacific_tama` | `pacific` | Boss | M2-Final | `Hunyuan3D 3.1 Rapid` | `assets/models/opponents/pacific_tama.glb` | `20,000` | `2,264.3` | `1 / 1` | Yes (`10/10`) | Yes (`face_pacific_tama.png`, carved wooden base + jade patu anchor) | **PROD** |
+| 14 | `england_engineer` | `england_industrial` | Boss | M2-Final | `Hunyuan3D 3.1 Rapid` | `assets/models/opponents/england_engineer.glb` | `19,999` | `1,845.3` | `1 / 1` | Yes (`12/10`) | Yes (`face_england_engineer.png`, goggles + caliper anchor) | **PROD** |
+| 15 | `japan_1945_keeper` | `japan_1945` | Boss | M2-Final | `Hunyuan3D 3.1 Rapid` | `assets/models/opponents/japan_1945_keeper.glb` | `20,000` | `1,834.2` | `1 / 1` | Yes (`12/10`) | Yes (`face_japan_1945_keeper_fixed.png`, exposure fixed via `pbr_albedo_tint`) | **PROD** |
 
-### Secondary / Proxy Mappings Remaining for Milestone 3
-- `stredovek_enrico`, `stredovek_jindrich` → `stredovek_bohus.glb` *(PBR upgrade — replaces 0-texture `opp_stredovek.glb`)*
-- `objavy_calico`, `objavy_bartholomew`, `objavy_norrington` → `objavy_anne_bonny.glb` *(PBR upgrade — replaces 0-texture `opp_objavy.glb`)*
-- `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_warden` → `prohibicia_capone.glb` *(PBR upgrade — replaces 0-texture `opp_prohibicia.glb`)*
-- `pacific_tama` → `vikings_bjorn.glb` *(M3 target: bespoke Polynesian navigator bust)*
-- `england_engineer` → `usa_2027_horologist.glb` *(M3 target: bespoke Victorian railway/steam engineer bust)*
-- `japan_1945_keeper` → `samurai_kageyama.glb` *(M3 target: bespoke 1945 Kyoto archivist bust)*
+### Secondary Variants & Proxy Status (M2 Final)
+- **ZERO cross-era champion proxies remain.** All 3 final proxy mappings (`pacific_tama`, `england_engineer`, `japan_1945_keeper`) were removed in commit `8eb19db`.
+- Intra-era secondary encounters share their era's bespoke PBR bust cleanly:
+  - `stredovek_enrico`, `stredovek_jindrich` → `stredovek_bohus.glb` *(PBR upgrade — replaces 0-texture `opp_stredovek.glb`)*
+  - `objavy_calico`, `objavy_bartholomew`, `objavy_norrington` → `objavy_anne_bonny.glb` *(PBR upgrade — replaces 0-texture `opp_objavy.glb`)*
+  - `prohibicia_nitti`, `prohibicia_guzik`, `prohibicia_warden` → `prohibicia_capone.glb` *(PBR upgrade — replaces 0-texture `opp_prohibicia.glb`)*
 - Note: Legacy `opp_stredovek.glb`, `opp_objavy.glb`, `opp_prohibicia.glb`, `opp_rim.glb` remain on disk untouched for historical backwards-safety, but **zero active campaigns route to them**.

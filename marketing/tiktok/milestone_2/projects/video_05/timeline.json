@@ -1,0 +1,240 @@
+{
+  "id": "05",
+  "slug": "05_one_more_round",
+  "beat": {
+    "id": "05",
+    "slug": "05_one_more_round",
+    "audio_path": "D:\\downpour-godot-wt-expansion\\assets\\audio\\bgm_boss_final.mp3",
+    "source": "LIALO First-Party Studio Stem (bgm_boss_final.mp3)",
+    "track_duration_sec": 182.4,
+    "segment_start_sec": 118.58,
+    "segment_end_sec": 140.58,
+    "segment_duration_sec": 22.0,
+    "drop_sec": 7.43,
+    "estimated_bpm": 171.4,
+    "strong_accents_sec": [
+      3.72,
+      4.06,
+      8.71,
+      9.57,
+      13.1,
+      14.05,
+      14.91,
+      20.6
+    ],
+    "beats_sec": [
+      0.09,
+      0.39,
+      0.7,
+      1.04,
+      1.51,
+      1.95,
+      2.28,
+      2.58,
+      2.97,
+      3.32,
+      3.72,
+      4.06,
+      4.41,
+      4.71,
+      5.29,
+      5.71,
+      6.01,
+      6.39,
+      6.85,
+      7.29,
+      7.59,
+      7.94,
+      8.24,
+      8.71,
+      9.13,
+      9.57,
+      9.89,
+      10.19,
+      10.63,
+      10.96,
+      11.35,
+      11.75,
+      12.1,
+      12.42,
+      12.79,
+      13.1,
+      13.42,
+      13.75,
+      14.05,
+      14.51,
+      14.91,
+      15.33,
+      15.65,
+      15.98,
+      16.37,
+      16.67,
+      16.97,
+      17.32,
+      17.62,
+      17.93,
+      18.27,
+      18.58,
+      18.9,
+      19.25,
+      19.57,
+      19.92,
+      20.27,
+      20.6,
+      20.92,
+      21.27,
+      21.94
+    ]
+  },
+  "dur": 21.6,
+  "tagline": "ONE MORE MATCH.\nONE MORE DECISION.\nONE MORE RUN.",
+  "cta": "LIALO \u2014 OUT IN EARLY DEV",
+  "thumb_bg": "v05_tense_match_duel.png",
+  "thumb_title": "ONE MORE\nROUND",
+  "thumb_sub": "HIGH-STAKES PRSI",
+  "segments": [
+    {
+      "kind": "krea",
+      "file": "v05_tense_match_duel.png",
+      "dur": 3.0,
+      "cap": "ONE MORE MATCH.",
+      "sub": "THE CANDLE BURNS LOW",
+      "z": [
+        1.02,
+        1.15
+      ],
+      "p": [
+        0.0,
+        0.0,
+        0.02,
+        -0.02
+      ],
+      "flash": true
+    },
+    {
+      "kind": "krea",
+      "file": "v01_hook_hand_card.png",
+      "dur": 2.3,
+      "cap": "ONE MORE DECISION.",
+      "sub": "BET EVERYTHING",
+      "z": [
+        1.16,
+        1.03
+      ],
+      "p": [
+        0.0,
+        0.02,
+        0.0,
+        -0.01
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v03_challenger_backdrop.png",
+      "dur": 2.1,
+      "cap": "ONE BAD DRAW...",
+      "sub": "CHANGES HISTORY",
+      "z": [
+        1.03,
+        1.16
+      ],
+      "p": [
+        0.0,
+        0.0,
+        0.0,
+        -0.02
+      ]
+    },
+    {
+      "kind": "game",
+      "clip": "card_battle",
+      "dur": 4.8,
+      "badge": "REAL IN-GAME DUEL",
+      "cap": "STRIKE THE COMBO",
+      "sub": "IGNIS \u2022 RELICS \u2022 BLOOD OATH"
+    },
+    {
+      "kind": "game",
+      "clip": "opponents_3d",
+      "dur": 3.3,
+      "badge": "REAL IN-GAME OPPONENTS",
+      "cap": "NO SECOND CHANCES",
+      "sub": "BREAK THEIR SEAL"
+    },
+    {
+      "kind": "krea",
+      "file": "v05_tense_match_duel.png",
+      "dur": 2.9,
+      "cap": "ONE MORE RUN.",
+      "sub": "",
+      "z": [
+        1.16,
+        1.02
+      ],
+      "p": [
+        -0.02,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flash": true
+    },
+    {
+      "kind": "end",
+      "file": "v05_tense_match_duel.png",
+      "dur": 3.2
+    }
+  ],
+  "sfx": [
+    [
+      0.08,
+      "sfx_card_shuffle.wav",
+      0.72
+    ],
+    [
+      3.0,
+      "sfx_card_slam.mp3",
+      0.85
+    ],
+    [
+      5.3,
+      "sfx_overcharge_warn.mp3",
+      0.58
+    ],
+    [
+      5.93,
+      "__RISER__",
+      0.8
+    ],
+    [
+      7.43,
+      "__DROP__",
+      1.0
+    ],
+    [
+      7.43,
+      "sfx_anim_combo_slam.mp3",
+      0.88
+    ],
+    [
+      9.6,
+      "sfx_card_ace_strike.mp3",
+      0.72
+    ],
+    [
+      12.2,
+      "sfx_anim_sword_cleave.mp3",
+      0.75
+    ],
+    [
+      15.5,
+      "sfx_card_slam.mp3",
+      0.8
+    ],
+    [
+      18.4,
+      "sfx_bankai_ignite.mp3",
+      0.65
+    ]
+  ]
+}

@@ -5,7 +5,7 @@
 
 ---
 
-## 1. Benchmark Comparison (Post-M2 Binary Audit — All 22 Opponent GLBs)
+## 1. Benchmark Comparison (Post-M2 Final Binary Audit — All 25 Opponent GLBs)
 
 | Asset | Size (KB) | Tris | Mats | Embedded Imgs | Status |
 |---|---:|---:|---:|---:|---|
@@ -27,6 +27,9 @@
 | **`inca_yupanqui.glb`** *(NEW M2)* | `2,239.8` | `20,000` | `1` | `1` | **Parity (Hunyuan3D 3.1 Rapid)** |
 | **`samurai_kageyama.glb`** *(NEW M2)* | `2,129.4` | `20,000` | `1` | `1` | **Parity (Hunyuan3D 3.1 Rapid)** |
 | **`usa_2027_horologist.glb`** *(NEW M2)* | `2,125.9` | `20,000` | `1` | `1` | **Parity (Hunyuan3D 3.1 Rapid)** |
+| **`pacific_tama.glb`** *(NEW M2-Final)* | `2,264.3` | `20,000` | `1` | `1` | **Parity (Hunyuan3D 3.1 Rapid)** |
+| **`england_engineer.glb`** *(NEW M2-Final)* | `1,845.3` | `19,999` | `1` | `1` | **Parity (Hunyuan3D 3.1 Rapid)** |
+| **`japan_1945_keeper.glb`** *(NEW M2-Final)* | `1,834.2` | `20,000` | `1` | `1` | **Parity (Hunyuan3D 3.1 Rapid + `pbr_albedo_tint`)** |
 | `opp_stredovek.glb`, `opp_objavy.glb`, `opp_prohibicia.glb`, `opp_rim.glb` | `317.8–451.6` | `15k–22k` | `13–20` | `0` | **Deprecated — ZERO active campaigns route here** |
 
 ---
@@ -46,6 +49,6 @@ Replacing 83–103-mesh 0-texture primitives with 1-mesh/1-material Krea-3D PBR 
 
 ---
 
-## 4. Honest Remaining Character Work (Milestone 3)
-- **3 upcoming campaign champions still use PBR proxies:** `pacific_tama` (`vikings_bjorn.glb`), `england_engineer` (`usa_2027_horologist.glb`), `japan_1945_keeper` (`samurai_kageyama.glb`).
-- **Secondary encounter variants** in Bohemia (`enrico`, `jindrich`), Discovery (`calico`, `bartholomew`, `norrington`), Prohibition (`nitti`, `guzik`, `warden`), and Rome (`flavius`, `crixus`, `cassius`) share their era's PBR bust cleanly until optional dedicated variants are commissioned.
+## 4. Honest Remaining Character Work (Post-M2 Final)
+- **ZERO cross-era champion proxies remain.** All 13 campaign champions now have bespoke Krea-3D PBR busts (`15/15` M2 GLBs).
+- **Secondary encounter variants** in Bohemia (`enrico`, `jindrich`), Discovery (`calico`, `bartholomew`, `norrington`), Prohibition (`nitti`, `guzik`, `warden`), and Rome (`flavius`, `crixus`, `cassius`) share their own era's bespoke PBR bust cleanly until optional dedicated variants are commissioned.

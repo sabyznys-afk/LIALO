@@ -1,0 +1,248 @@
+{
+  "id": "01",
+  "slug": "01_history_is_your_playing_field",
+  "beat": {
+    "id": "01",
+    "slug": "01_history_is_your_playing_field",
+    "audio_path": "D:\\downpour-godot-wt-expansion\\marketing\\tiktok\\milestone_2\\audio_sources\\01_atlasaudio_cinematic_orchestral_635578.mp3",
+    "source": "Pixabay Music (AtlasAudio, ID 635578, no Content ID)",
+    "track_duration_sec": 128.73,
+    "segment_start_sec": 56.17,
+    "segment_end_sec": 78.17,
+    "segment_duration_sec": 22.0,
+    "drop_sec": 7.13,
+    "estimated_bpm": 153.8,
+    "strong_accents_sec": [
+      9.06,
+      9.73,
+      10.03,
+      12.17,
+      13.03,
+      14.4,
+      18.02,
+      18.81
+    ],
+    "beats_sec": [
+      0.02,
+      0.33,
+      0.63,
+      0.95,
+      1.35,
+      1.81,
+      2.18,
+      2.51,
+      2.81,
+      3.13,
+      3.53,
+      3.92,
+      4.23,
+      4.76,
+      7.01,
+      7.31,
+      7.64,
+      8.01,
+      8.31,
+      8.75,
+      9.06,
+      9.4,
+      9.73,
+      10.03,
+      10.45,
+      10.8,
+      11.15,
+      11.45,
+      11.84,
+      12.17,
+      12.63,
+      13.03,
+      13.42,
+      13.72,
+      14.05,
+      14.4,
+      14.72,
+      15.21,
+      15.53,
+      15.93,
+      16.35,
+      16.76,
+      17.16,
+      17.69,
+      18.02,
+      18.37,
+      18.81,
+      19.11,
+      19.44,
+      19.81,
+      20.29,
+      20.64,
+      21.01,
+      21.41,
+      21.71
+    ]
+  },
+  "dur": 21.5,
+  "hook_text": "HISTORY ISN'T WRITTEN.\nIT'S PLAYED.",
+  "tagline": "HISTORY ISN'T WRITTEN.\nIT'S PLAYED.",
+  "cta": "13 ERAS \u2022 ONE LIVING TABLE",
+  "thumb_bg": "v01_hook_hand_card.png",
+  "thumb_title": "HISTORY IS\nYOUR TABLE",
+  "thumb_sub": "LIALO \u2022 13 ERAS",
+  "segments": [
+    {
+      "kind": "krea",
+      "file": "v01_hook_hand_card.png",
+      "dur": 2.4,
+      "cap": "HISTORY ISN'T WRITTEN.",
+      "sub": "",
+      "z": [
+        1.02,
+        1.18
+      ],
+      "p": [
+        0.0,
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "flash": true
+    },
+    {
+      "kind": "krea",
+      "file": "v01_viking_longship.png",
+      "dur": 2.3,
+      "cap": "IT'S PLAYED.",
+      "sub": "NORDIC FJORDS",
+      "z": [
+        1.14,
+        1.03
+      ],
+      "p": [
+        -0.03,
+        0.0,
+        0.03,
+        -0.01
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v01_roman_arena.png",
+      "dur": 2.4,
+      "cap": "ACROSS EMPIRES",
+      "sub": "ANCIENT ROME",
+      "z": [
+        1.04,
+        1.17
+      ],
+      "p": [
+        0.0,
+        0.03,
+        0.0,
+        -0.02
+      ]
+    },
+    {
+      "kind": "game",
+      "clip": "globe_spin",
+      "dur": 2.6,
+      "badge": "REAL IN-GAME 3D GLOBE",
+      "cap": "13 HISTORICAL ERAS",
+      "sub": "ONE WORLD"
+    },
+    {
+      "kind": "krea",
+      "file": "v01_samurai_temple_rain.png",
+      "dur": 2.3,
+      "cap": "EVERY DUEL",
+      "sub": "EDO JAPAN",
+      "z": [
+        1.02,
+        1.16
+      ],
+      "p": [
+        0.02,
+        0.02,
+        -0.02,
+        -0.02
+      ],
+      "flash": true
+    },
+    {
+      "kind": "game",
+      "clip": "living_table_morph",
+      "dur": 3.4,
+      "badge": "REAL IN-GAME LIVING TABLE",
+      "cap": "ONE LIVING TABLE",
+      "sub": "REAL-TIME TRANSITIONS"
+    },
+    {
+      "kind": "game",
+      "clip": "card_battle",
+      "dur": 2.8,
+      "badge": "REAL IN-GAME DUEL",
+      "cap": "ROGUELIKE PRSI",
+      "sub": "COMBO \u2022 RELICS \u2022 BETRAYAL"
+    },
+    {
+      "kind": "end",
+      "file": "v04_living_table_macro.png",
+      "dur": 3.3
+    }
+  ],
+  "sfx": [
+    [
+      0.08,
+      "sfx_card_slam.mp3",
+      0.85
+    ],
+    [
+      0.15,
+      "sfx_comic_whoosh.mp3",
+      0.45
+    ],
+    [
+      2.4,
+      "sfx_comic_whoosh.mp3",
+      0.55
+    ],
+    [
+      4.7,
+      "sfx_anim_sword_unsheathe.mp3",
+      0.6
+    ],
+    [
+      5.63,
+      "__RISER__",
+      0.75
+    ],
+    [
+      7.13,
+      "__DROP__",
+      1.0
+    ],
+    [
+      7.13,
+      "sfx_anim_combo_slam.mp3",
+      0.85
+    ],
+    [
+      9.7,
+      "sfx_comic_shing.mp3",
+      0.65
+    ],
+    [
+      12.0,
+      "sfx_comic_seal_crack.mp3",
+      0.75
+    ],
+    [
+      15.4,
+      "sfx_card_ace_strike.mp3",
+      0.75
+    ],
+    [
+      18.2,
+      "sfx_bankai_ignite.mp3",
+      0.6
+    ]
+  ]
+}

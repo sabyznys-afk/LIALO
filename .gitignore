@@ -48,3 +48,11 @@ Reels Studio/projects/*/*.mov
 Reels Studio/projects/*/*.wav
 Reels Studio/projects/*/*.mp3
 Reels Studio/projects/*/out/
+
+# Milestone 2 TikTok promotional heavy binaries & temp renders (editable scripts/manifests/thumbnails kept)
+marketing/tiktok/milestone_2/*.mp4
+marketing/tiktok/milestone_2/audio_stems/*.wav
+marketing/tiktok/milestone_2/gameplay_clips/*.mp4
+marketing/tiktok/milestone_2/audio_sources/*.mp3
+marketing/tiktok/milestone_2/krea_assets/*.png
+marketing/tiktok/milestone_2/qc/

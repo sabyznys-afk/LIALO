@@ -1,0 +1,241 @@
+{
+  "id": "03",
+  "slug": "03_meet_your_opponent",
+  "beat": {
+    "id": "03",
+    "slug": "03_meet_your_opponent",
+    "audio_path": "D:\\downpour-godot-wt-expansion\\marketing\\tiktok\\milestone_2\\audio_sources\\03_sub_clair_phonk_hard_instrumental_630140.mp3",
+    "source": "Pixabay Music (Sub_Clair, ID 630140, YT Content ID Registered)",
+    "track_duration_sec": 127.1,
+    "segment_start_sec": 60.65,
+    "segment_end_sec": 81.65,
+    "segment_duration_sec": 21.0,
+    "drop_sec": 7.13,
+    "estimated_bpm": 171.4,
+    "strong_accents_sec": [
+      0.44,
+      1.14,
+      1.49,
+      4.32,
+      5.02,
+      7.15,
+      11.17,
+      16.7
+    ],
+    "beats_sec": [
+      0.07,
+      0.44,
+      0.77,
+      1.14,
+      1.49,
+      1.83,
+      2.18,
+      2.55,
+      2.9,
+      3.25,
+      3.6,
+      4.32,
+      4.67,
+      5.02,
+      5.36,
+      6.43,
+      6.78,
+      7.15,
+      7.45,
+      7.76,
+      8.13,
+      8.45,
+      8.75,
+      9.1,
+      9.4,
+      9.82,
+      10.12,
+      10.52,
+      10.82,
+      11.17,
+      11.52,
+      11.89,
+      12.28,
+      12.63,
+      13.0,
+      13.42,
+      13.84,
+      14.16,
+      14.47,
+      14.79,
+      15.09,
+      15.42,
+      15.74,
+      16.07,
+      16.37,
+      16.7,
+      17.07,
+      17.39,
+      17.76,
+      18.11,
+      18.44,
+      18.76,
+      19.09,
+      19.39,
+      19.71,
+      20.09,
+      20.41,
+      20.74
+    ]
+  },
+  "dur": 20.6,
+  "tagline": "EVERY ERA HAS\nITS LEGENDS.\nEVERY LEGEND, A CHALLENGER.",
+  "cta": "15 BESPOKE 3D OPPONENTS",
+  "thumb_bg": "v03_challenger_backdrop.png",
+  "thumb_title": "MEET YOUR\nOPPONENT",
+  "thumb_sub": "15 BESPOKE 3D BUSTS",
+  "segments": [
+    {
+      "kind": "krea",
+      "file": "v03_challenger_backdrop.png",
+      "dur": 2.1,
+      "cap": "EVERY ERA",
+      "sub": "HAS ITS LEGENDS",
+      "z": [
+        1.02,
+        1.15
+      ],
+      "p": [
+        0.0,
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "flash": true
+    },
+    {
+      "kind": "krea",
+      "file": "v02_prehistoric_mammoth_hearth.png",
+      "dur": 1.6,
+      "cap": "OUTPLAY",
+      "sub": "ANCIENT ELDERS",
+      "z": [
+        1.14,
+        1.05
+      ],
+      "p": [
+        0.02,
+        0.0,
+        -0.02,
+        0.0
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v01_roman_arena.png",
+      "dur": 1.6,
+      "cap": "OUTSMART",
+      "sub": "IMPERIAL RULERS",
+      "z": [
+        1.05,
+        1.18
+      ],
+      "p": [
+        -0.02,
+        0.02,
+        0.02,
+        -0.02
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v02_england_industrial_fog.png",
+      "dur": 1.8,
+      "cap": "SURVIVE",
+      "sub": "MASTERMINDS",
+      "z": [
+        1.16,
+        1.04
+      ],
+      "p": [
+        0.0,
+        0.02,
+        0.0,
+        -0.02
+      ]
+    },
+    {
+      "kind": "game",
+      "clip": "opponents_3d",
+      "dur": 7.2,
+      "badge": "REAL IN-GAME 3D OPPONENTS",
+      "cap": "FACE THE CHALLENGERS",
+      "sub": "PRAVEK \u2022 EGYPT \u2022 VIKINGS \u2022 PACIFIC \u2022 ENGLAND \u2022 1945"
+    },
+    {
+      "kind": "game",
+      "clip": "card_battle",
+      "dur": 3.1,
+      "badge": "REAL IN-GAME DUEL",
+      "cap": "EVERY HAND MATTERS",
+      "sub": "BLUFF \u2022 COUNTER \u2022 STRIKE"
+    },
+    {
+      "kind": "end",
+      "file": "v03_challenger_backdrop.png",
+      "dur": 3.2
+    }
+  ],
+  "sfx": [
+    [
+      0.1,
+      "sfx_anim_sword_unsheathe.mp3",
+      0.72
+    ],
+    [
+      2.1,
+      "sfx_comic_whoosh.mp3",
+      0.62
+    ],
+    [
+      3.7,
+      "sfx_anim_parry_clang.mp3",
+      0.72
+    ],
+    [
+      5.3,
+      "sfx_comic_whoosh.mp3",
+      0.65
+    ],
+    [
+      5.73,
+      "__RISER__",
+      0.78
+    ],
+    [
+      7.13,
+      "__DROP__",
+      1.0
+    ],
+    [
+      7.13,
+      "sfx_anim_combo_slam.mp3",
+      0.85
+    ],
+    [
+      9.6,
+      "sfx_card_slam.mp3",
+      0.68
+    ],
+    [
+      12.0,
+      "sfx_card_ace_strike.mp3",
+      0.72
+    ],
+    [
+      14.3,
+      "sfx_bankai_ignite.mp3",
+      0.65
+    ],
+    [
+      17.4,
+      "sfx_comic_wooden_slam.mp3",
+      0.78
+    ]
+  ]
+}

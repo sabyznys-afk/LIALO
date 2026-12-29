@@ -1,0 +1,328 @@
+{
+  "id": "02",
+  "slug": "02_13_eras_one_table",
+  "beat": {
+    "id": "02",
+    "slug": "02_13_eras_one_table",
+    "audio_path": "D:\\downpour-godot-wt-expansion\\marketing\\tiktok\\milestone_2\\audio_sources\\02_tunetank_historical_cinematic_348343.mp3",
+    "source": "Pixabay Music (Tunetank, ID 348343, YT Content ID Registered)",
+    "track_duration_sec": 137.48,
+    "segment_start_sec": 87.91,
+    "segment_end_sec": 111.91,
+    "segment_duration_sec": 24.0,
+    "drop_sec": 5.39,
+    "estimated_bpm": 162.2,
+    "strong_accents_sec": [
+      1.7,
+      6.62,
+      10.31,
+      14.77,
+      16.63,
+      16.93,
+      21.64,
+      22.04
+    ],
+    "beats_sec": [
+      0.07,
+      0.51,
+      0.98,
+      1.37,
+      1.7,
+      2.04,
+      2.35,
+      2.74,
+      3.04,
+      3.58,
+      3.88,
+      4.18,
+      4.57,
+      4.92,
+      5.27,
+      5.57,
+      5.94,
+      6.27,
+      6.62,
+      6.99,
+      7.31,
+      7.66,
+      8.01,
+      8.34,
+      8.8,
+      9.22,
+      9.78,
+      10.31,
+      10.75,
+      11.08,
+      11.38,
+      11.75,
+      12.05,
+      12.4,
+      12.75,
+      13.05,
+      13.42,
+      13.84,
+      14.14,
+      14.47,
+      14.77,
+      15.07,
+      15.44,
+      15.79,
+      16.16,
+      16.63,
+      16.93,
+      17.23,
+      17.55,
+      17.97,
+      18.34,
+      18.69,
+      19.04,
+      19.5,
+      19.85,
+      20.15,
+      20.57,
+      20.9,
+      21.22,
+      21.64,
+      22.04,
+      22.41,
+      22.73,
+      23.03,
+      23.36,
+      23.68
+    ]
+  },
+  "dur": 23.4,
+  "tagline": "13 ERAS.\nDIFFERENT WORLDS.\nONE TABLE.",
+  "cta": "CHOOSE YOUR ERA",
+  "thumb_bg": "v02_inca_andes_sun.png",
+  "thumb_title": "13 ERAS\nONE TABLE",
+  "thumb_sub": "EGYPT \u2022 ROME \u2022 VIKINGS \u2022 2027",
+  "segments": [
+    {
+      "kind": "krea",
+      "file": "v02_prehistoric_mammoth_hearth.png",
+      "dur": 2.0,
+      "cap": "PREHISTORIC UKRAINE",
+      "sub": "MAMMOTH HEARTH",
+      "z": [
+        1.03,
+        1.15
+      ],
+      "p": [
+        0.0,
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "flash": true
+    },
+    {
+      "kind": "krea",
+      "file": "v02_egypt_obelisk_dusk.png",
+      "dur": 1.8,
+      "cap": "ANCIENT EGYPT",
+      "sub": "SUN & OBELISKS",
+      "z": [
+        1.14,
+        1.04
+      ],
+      "p": [
+        0.02,
+        0.0,
+        -0.02,
+        0.0
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v01_roman_arena.png",
+      "dur": 1.6,
+      "cap": "ROMAN EMPIRE",
+      "sub": "IRON & MARBLE",
+      "z": [
+        1.04,
+        1.16
+      ],
+      "p": [
+        0.0,
+        0.02,
+        0.0,
+        -0.02
+      ]
+    },
+    {
+      "kind": "game",
+      "clip": "region_maps",
+      "dur": 4.2,
+      "badge": "REAL IN-GAME 3D CAMPAIGN MAPS",
+      "cap": "EXPLORE EVERY ERA",
+      "sub": "PREHISTORIC \u2022 EGYPT \u2022 ROME \u2022 VIKINGS"
+    },
+    {
+      "kind": "krea",
+      "file": "v01_viking_longship.png",
+      "dur": 1.5,
+      "cap": "VIKING FJORDS",
+      "sub": "RUNES & ICE",
+      "z": [
+        1.04,
+        1.18
+      ],
+      "p": [
+        -0.03,
+        0.0,
+        0.02,
+        0.0
+      ],
+      "flash": true
+    },
+    {
+      "kind": "krea",
+      "file": "v02_inca_andes_sun.png",
+      "dur": 1.7,
+      "cap": "INCA EMPIRE",
+      "sub": "SOLAR TERRACES",
+      "z": [
+        1.16,
+        1.03
+      ],
+      "p": [
+        0.0,
+        0.03,
+        0.0,
+        -0.02
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v01_samurai_temple_rain.png",
+      "dur": 1.6,
+      "cap": "SAMURAI JAPAN",
+      "sub": "BLADE & RAIN",
+      "z": [
+        1.03,
+        1.15
+      ],
+      "p": [
+        0.02,
+        0.02,
+        -0.02,
+        0.0
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v02_england_industrial_fog.png",
+      "dur": 1.7,
+      "cap": "INDUSTRIAL ENGLAND",
+      "sub": "STEAM & BRASS",
+      "z": [
+        1.15,
+        1.04
+      ],
+      "p": [
+        0.0,
+        0.0,
+        0.0,
+        -0.03
+      ]
+    },
+    {
+      "kind": "krea",
+      "file": "v02_usa_2027_observatory.png",
+      "dur": 1.7,
+      "cap": "USA 2027",
+      "sub": "THE OBSERVATORY",
+      "z": [
+        1.02,
+        1.17
+      ],
+      "p": [
+        0.0,
+        0.02,
+        0.0,
+        -0.03
+      ]
+    },
+    {
+      "kind": "game",
+      "clip": "living_table_morph",
+      "dur": 2.4,
+      "badge": "REAL IN-GAME TABLE",
+      "cap": "ONE TABLE",
+      "sub": "13 IDENTITIES"
+    },
+    {
+      "kind": "end",
+      "file": "v02_egypt_obelisk_dusk.png",
+      "dur": 3.2
+    }
+  ],
+  "sfx": [
+    [
+      0.05,
+      "sfx_comic_wooden_slam.mp3",
+      0.8
+    ],
+    [
+      2.0,
+      "sfx_comic_whoosh.mp3",
+      0.6
+    ],
+    [
+      3.8,
+      "sfx_comic_whoosh.mp3",
+      0.6
+    ],
+    [
+      4.09,
+      "__RISER__",
+      0.72
+    ],
+    [
+      5.39,
+      "__DROP__",
+      1.0
+    ],
+    [
+      5.39,
+      "sfx_power_storm_impact.mp3",
+      0.75
+    ],
+    [
+      9.6,
+      "sfx_comic_shing.mp3",
+      0.6
+    ],
+    [
+      11.1,
+      "sfx_comic_whoosh.mp3",
+      0.55
+    ],
+    [
+      12.8,
+      "sfx_anim_sword_slash.mp3",
+      0.62
+    ],
+    [
+      14.4,
+      "sfx_power_chronos_shift.mp3",
+      0.65
+    ],
+    [
+      16.1,
+      "sfx_power_chronos_impact.mp3",
+      0.72
+    ],
+    [
+      17.8,
+      "sfx_card_slam.mp3",
+      0.8
+    ],
+    [
+      20.2,
+      "sfx_comic_seal_crack.mp3",
+      0.72
+    ]
+  ]
+}

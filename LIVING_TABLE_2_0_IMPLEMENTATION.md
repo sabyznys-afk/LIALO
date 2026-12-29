@@ -4,8 +4,12 @@
 **Core Files:**  
 - [`scripts/battle/living_table_config.gd`](scripts/battle/living_table_config.gd)  
 - [`scripts/battle/living_table_director.gd`](scripts/battle/living_table_director.gd)  
+- [`scripts/battle/era_wager_anchor_builder.gd`](scripts/battle/era_wager_anchor_builder.gd)  
+- [`shaders/living_table_surface_blend.gdshader`](shaders/living_table_surface_blend.gdshader)  
+- [`shaders/table_cloth.gdshader`](shaders/table_cloth.gdshader)  
 - [`scripts/battle_table_3d.gd`](scripts/battle_table_3d.gd)  
 - [`tools/verify_milestone2_parity.gd`](tools/verify_milestone2_parity.gd)  
+- [`tools/verify_living_table_transitions.gd`](tools/verify_living_table_transitions.gd)  
 - [`tools/verify_major_expansion.gd`](tools/verify_major_expansion.gd)
 
 ---
@@ -25,8 +29,11 @@ Living Table 2.0 upgrades the tabletop from color/material swaps to a **fully da
   - Tiers `1–3`: additional campaign artifacts unlock with progressive emissive glow scaling and ambient motion (visually verified in `vikings_astrid_tier3.png`, `inca_yupanqui.png`, `samurai_kageyama.png`, `usa_2027_horologist.png`, etc.).
 - **Campaign-Specific Event Reactions & Victory Cascade:**
   Hooks into `combo_slam`, `card_play`, `seven_curse`, `suit_change`, `power_card`, `victory`, and `defeat` via `reaction_style`, without distracting from cards or slowing play.
-- **Anachronistic Opponent Tavern Prop Hiding:**
-  `hide_tavern_props = true` on all eras except `stredovek` / `tavern`, cleanly hiding `opp_sword_root` (opponent dagger) and `tavern_mug_root` (beer mug) while preserving the interactive **Blood Oath wager sword (`player_sword_root`)**. *(Swapping `player_sword_root`'s silhouette per era is queued for M3.)*
+- **Smooth Material/Texture Crossfades & Interrupted-Transition Safety (`4004a50`):**
+  - Replaced abrupt texture swaps with GL Compatibility triplanar PBR crossfades (`shaders/living_table_surface_blend.gdshader`) for wood and leather, plus `prev_use_oxblood_tex` / `prev_era_style` / `era_blend` blending inside `shaders/table_cloth.gdshader`.
+  - Mid-flight interruptions snapshot current interpolated values into `*_a` / `prev_*` before launching the new tween and reset hidden pool transforms cleanly so zero props duplicate, clip, or pop.
+- **13 Campaign-Specific Blood Oath Wager Anchors (`4004a50`):**
+  - `hide_tavern_props = true` hides `opp_sword_root` and `tavern_mug_root` off-medieval while `scripts/battle/era_wager_anchor_builder.gd` swaps `player_sword_root` across 13 distinct historical silhouettes (e.g. khopesh, rune axe, tumi, jade patu, brass caliper, chronometer+hanko, key-blade) preserving click/hover/skin interaction and `0` added lights.
 - **Zero Duplicate / Zero Leak Pooling:**
   All 13 era prop pools are cached cleanly by `era_id` (`cached_eras == 13`, zero duplicates after rapid switching, `orphans == 16` flat across 5 full battle-switch cycles).
 
@@ -53,6 +60,7 @@ Living Table 2.0 upgrades the tabletop from color/material swaps to a **fully da
 ---
 
 ## 3. Automated & Visual Verification
-- `tools/verify_milestone2_parity.gd`: **204/204 checks PASSED** (all 54 clearances, 0 added lights, tavern-prop visibility toggle across all 13 eras, victory cascade, 13-era pool caching).
-- `tools/verify_major_expansion.gd`: **127/127 checks PASSED**.
-- **Live OpenGL 3.3 Screenshots Inspected:** Tier 0 vs Tier 3 Vikings (`vikings_bjorn_tier0.png` vs `vikings_astrid_tier3.png`), Bohemia (`stredovek_karel.png` — tavern mug & dagger visible), Discovery, Prohibition (poker chips + banker lamp), Egypt (scarab + solar obelisk), Inca (Inti sundial + quipu), Samurai, Pacific (tiki + conch), Industrial England (gauge + telegraph key), Japan 1945 (origami crane + stone lantern), and USA 2027 (chronometer + prism + key).
+- `tools/verify_milestone2_parity.gd`: **270/270 checks PASSED** (15 Krea GLBs, 13 eras/arenas/wager anchors, 54 props, 0 added lights, tavern-prop visibility toggle, victory cascade, 13-era pool caching).
+- `tools/verify_living_table_transitions.gd`: **42/42 checks PASSED** (real timed `instant=false` crossfades across `rim`, `vikings`, `samurai`, `usa_2027` + mid-flight interrupted chain `vikings -> inca -> usa_2027 -> vikings`).
+- `tools/verify_major_expansion.gd`: **253/253 checks PASSED**.
+- **Live OpenGL 3.3 Video & Screenshots Inspected:** Timed non-instant Living Table 2.0 morph clip (`clip_living_table_morph.mp4`), Tier 0 vs Tier 3 Vikings, Bohemia, Discovery, Prohibition, Egypt (khopesh), Inca (tumi), Samurai, Pacific (jade patu), Industrial England (brass caliper), Japan 1945 (chronometer + hanko), and USA 2027 (key-blade).
