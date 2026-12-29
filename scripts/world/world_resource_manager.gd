@@ -18,12 +18,6 @@ const MIN_ASSET_BYTES := 65536
 
 const ERA_ENV_KITS := {
 	"antika": [
-		"res://assets/models/env_kits/env_egypt_lighthouse.glb",
-		"res://assets/models/env_kits/env_egypt_pyramid.glb",
-		"res://assets/models/env_kits/env_egypt_temple.glb",
-		"res://assets/models/env_kits/env_egypt_village.glb",
-		"res://assets/models/env_kits/env_palm_tree.glb",
-		"res://assets/models/env_kits/env_sandstone_mesa.glb",
 		"res://assets/models/env_kits/egypt/egypt_residential_house.glb",
 		"res://assets/models/env_kits/egypt/egypt_admin_palace.glb",
 		"res://assets/models/env_kits/egypt/egypt_temple_complex.glb",
@@ -44,13 +38,6 @@ const ERA_ENV_KITS := {
 		"res://assets/models/environments/egypt_stage1/egypt_cloud_bank.glb",
 	],
 	"rim": [
-		"res://assets/models/env_kits/env_rome_aqueduct.glb",
-		"res://assets/models/env_kits/env_rome_colosseum.glb",
-		"res://assets/models/env_kits/env_rome_temple.glb",
-		"res://assets/models/env_kits/env_rome_villa.glb",
-		"res://assets/models/env_kits/env_cypress_tree.glb",
-		"res://assets/models/env_kits/env_bohemia_oak.glb",
-		"res://assets/models/env_kits/env_alpine_crag.glb",
 		"res://assets/models/env_kits/rome/rome_colosseum_arena.glb",
 		"res://assets/models/env_kits/rome/rome_capitoline_temple.glb",
 		"res://assets/models/env_kits/rome/rome_pantheon_rotunda.glb",
@@ -82,6 +69,18 @@ const ERA_ENV_KITS := {
 		"res://assets/models/globe_diorama/globe_mtn_highland_crag.glb",
 		"res://assets/models/globe_diorama/globe_landmark_viking_stave.glb",
 		"res://assets/models/globe_diorama/globe_ship_caravel.glb",
+	],
+	"inca": [
+		"res://assets/models/globe_diorama/globe_mtn_highland_crag.glb",
+	],
+	"samurai": [],
+	"pacific": [
+		"res://assets/models/env_kits/env_palm_tree.glb",
+	],
+	"england_industrial": [],
+	"japan_1945": [],
+	"usa_2027": [
+		"res://assets/models/globe_diorama/globe_mtn_highland_crag.glb",
 	],
 	"objavy": [
 		"res://assets/models/env_kits/env_pirate_fort.glb",

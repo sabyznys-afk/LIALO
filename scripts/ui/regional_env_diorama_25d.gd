@@ -17,6 +17,7 @@ const WorldResourceManager := preload("res://scripts/world/world_resource_manage
 const EgyptCampaignWorldBuilder := preload("res://scripts/world/egypt_campaign_world_builder.gd")
 const RomeCampaignWorldBuilder := preload("res://scripts/world/rome_campaign_world_builder.gd")
 const VikingCampaignWorldBuilder := preload("res://scripts/world/viking_campaign_world_builder.gd")
+const ExpansionCampaignWorldBuilders := preload("res://scripts/world/expansion_campaign_world_builders.gd")
 const CampaignAssetRegistry := preload("res://scripts/world/campaign_asset_registry.gd")
 const CampaignBiomePopulator := preload("res://scripts/world/campaign_biome_populator.gd")
 const CampaignAmbientWildlife := preload("res://scripts/world/campaign_ambient_wildlife.gd")
@@ -807,6 +808,8 @@ func _build_era_step_list(era_id: String, encounters: Array) -> Array[Dictionary
 						_build_rim_world(pts, encounters)
 					"vikings":
 						_world_metrics = VikingCampaignWorldBuilder.build_world(_static_env, _anim_water, pts, Callable(self, "_load_glb_kit"), RIVER_WATER_SHADER)
+					"inca", "samurai", "pacific", "england_industrial", "japan_1945", "usa_2027":
+						_world_metrics = ExpansionCampaignWorldBuilders.build_world(era_id, _static_env, _anim_water, pts, Callable(self, "_load_glb_kit"), RIVER_WATER_SHADER, OCEAN_WATER_SHADER)
 					"stredovek":
 						_build_stredovek_world(pts, encounters)
 					"prohibicia":
@@ -845,6 +848,8 @@ func _world_w(era_id: String = _active_era) -> float:
 		return PRAVEK_WORLD_W
 	if era_id == "vikings":
 		return VikingCampaignWorldBuilder.WORLD_W
+	if ExpansionCampaignWorldBuilders.supports_era(era_id):
+		return ExpansionCampaignWorldBuilders.WORLD_W
 	return EgyptCampaignWorldBuilder.WORLD_W if era_id == "antika" else WORLD_W
 
 
@@ -855,6 +860,8 @@ func _world_d(era_id: String = _active_era) -> float:
 		return PRAVEK_WORLD_D
 	if era_id == "vikings":
 		return VikingCampaignWorldBuilder.WORLD_D
+	if ExpansionCampaignWorldBuilders.supports_era(era_id):
+		return ExpansionCampaignWorldBuilders.WORLD_D
 	return EgyptCampaignWorldBuilder.WORLD_D if era_id == "antika" else WORLD_D
 
 
@@ -1328,6 +1335,8 @@ func _sample_terrain_h(era_id: String, x: float, z: float) -> float:
 		return RomeCampaignWorldBuilder.sample_height(x, z, [])
 	if era_id == "vikings":
 		return VikingCampaignWorldBuilder.sample_height(x, z)
+	if ExpansionCampaignWorldBuilders.supports_era(era_id):
+		return ExpansionCampaignWorldBuilders.sample_height(era_id, x, z)
 	var h := 0.22 + 0.15 * sin(x * 0.20) * cos(z * 0.24) + 0.08 * cos(x * 0.45 - z * 0.35)
 	var edge_d := maxf(absf(x) / (WORLD_W * 0.52), absf(z) / (WORLD_D * 0.52))
 	var rim_ridge := smoothstep(0.78, 1.35, edge_d) * (2.6 + 0.75 * absf(sin(x * 0.32 + z * 0.28)))

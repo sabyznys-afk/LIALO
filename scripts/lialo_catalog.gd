@@ -128,7 +128,11 @@ const STARTER_POWER_CARDS: Array[String] = ["SPEC_ORACLE", "SPEC_HEX"]
 const STARTER_RELICS: Array[String] = ["REL_GREED"]
 const STARTER_TABLE_RELICS: Array[String] = ["TRELIC_GOLD_SCALES"]
 const ERA_ORDER: Array[String] = ["antika", "rim", "stredovek", "objavy", "prohibicia"]
-const ALL_PLAYABLE_ERAS: Array[String] = ["pravek_ua", "antika", "rim", "vikings", "stredovek", "objavy", "prohibicia"]
+const ALL_PLAYABLE_ERAS: Array[String] = [
+	"pravek_ua", "antika", "rim", "vikings", "stredovek",
+	"inca", "objavy", "samurai", "pacific",
+	"england_industrial", "prohibicia", "japan_1945", "usa_2027",
+]
 const DEMO_CAMPAIGN_ORDER: Array[String] = ["pravek_ua", "antika", "rim"]
 const CHAPTER_1_TIMELINE_ORDER: Array[String] = [
 	"pravek_ua", "antika", "rim", "vikings", "stredovek",
@@ -178,6 +182,42 @@ const CAMPAIGN_UNLOCK_LADDER := {
 		{"power_cards": [], "relics": [], "table_relics": []},
 		{"power_cards": ["SPEC_CHRONOS", "SPEC_ERA_TOMMY"], "relics": [], "table_relics": []},
 	],
+	"inca": [
+		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_ROYAL"], "table_relics": []},
+		{"power_cards": ["SPEC_ALCHEMIST"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_CROWN"], "relics": [], "table_relics": []},
+	],
+	"samurai": [
+		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_IRON_BOOT"], "table_relics": []},
+		{"power_cards": ["SPEC_SHIELD"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_STORM"], "relics": [], "table_relics": []},
+	],
+	"pacific": [
+		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_OVERCHARGE"], "table_relics": []},
+		{"power_cards": ["SPEC_MIRROR"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_PHOENIX"], "relics": [], "table_relics": []},
+	],
+	"england_industrial": [
+		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_SEVEN_GRIMOIRE"], "table_relics": []},
+		{"power_cards": ["SPEC_MAGNET"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_GAMBLER"], "relics": [], "table_relics": []},
+	],
+	"japan_1945": [
+		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_FINAL_TOLL"], "table_relics": []},
+		{"power_cards": ["SPEC_ORACLE"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_PLAGUE"], "relics": [], "table_relics": []},
+	],
+	"usa_2027": [
+		{"power_cards": [], "relics": [], "table_relics": []},
+		{"power_cards": [], "relics": ["REL_CHRONO_P"], "table_relics": []},
+		{"power_cards": ["SPEC_CHRONOS"], "relics": [], "table_relics": []},
+		{"power_cards": ["SPEC_JESTER"], "relics": [], "table_relics": []},
+	],
 }
 
 const DEFAULT_UNLOCKED_CARDS := [
@@ -194,8 +234,14 @@ const ERA_BASE_TARGETS := {
 	"rim": 105,
 	"vikings": 135,
 	"stredovek": 165,
+	"inca": 195,
 	"objavy": 240,
+	"samurai": 255,
+	"pacific": 270,
+	"england_industrial": 285,
 	"prohibicia": 300,
+	"japan_1945": 330,
+	"usa_2027": 360,
 }
 
 const CLASSIC_BASE_TARGETS := {
@@ -204,8 +250,14 @@ const CLASSIC_BASE_TARGETS := {
 	"rim": 135,
 	"vikings": 175,
 	"stredovek": 215,
+	"inca": 255,
 	"objavy": 315,
+	"samurai": 335,
+	"pacific": 355,
+	"england_industrial": 375,
 	"prohibicia": 395,
+	"japan_1945": 435,
+	"usa_2027": 475,
 }
 
 const CLASSIC_STAGE_MULTS := {
@@ -214,8 +266,14 @@ const CLASSIC_STAGE_MULTS := {
 	"rim": [0.80, 0.96, 1.14, 1.38],
 	"vikings": [0.80, 0.96, 1.15, 1.40],
 	"stredovek": [0.82, 0.98, 1.16, 1.40],
+	"inca": [0.83, 0.99, 1.18, 1.42],
 	"objavy": [0.85, 1.00, 1.20, 1.44],
+	"samurai": [0.86, 1.02, 1.22, 1.46],
+	"pacific": [0.86, 1.02, 1.22, 1.46],
+	"england_industrial": [0.87, 1.04, 1.23, 1.48],
 	"prohibicia": [0.88, 1.05, 1.24, 1.50],
+	"japan_1945": [0.90, 1.06, 1.26, 1.52],
+	"usa_2027": [0.92, 1.08, 1.28, 1.56],
 }
 
 const DIFFICULTY_PRESETS := {
@@ -798,6 +856,42 @@ const ERA_STAGES := {
 			"boss_mod": "DON_RACKETEER", "boss_desc": "Starts at +20 pts & +3 Seven Threat!", "boss_desc_cs": "Začíná s +20 body a silným útokem Sedmami!",
 			"target_mult": 1.35, "gold": 75, "map_uv": Vector2(0.79, 0.80), "is_ship": false,
 		},
+	],
+	"inca": [
+		{"stage_idx": 0, "city_id": "sacred_valley", "city_name": "Sacred Valley", "city_name_cs": "Posvátné údolí", "char_id": "inca_yupanqui", "stage_name": "Terrace Warden", "stage_name_cs": "Strážce teras", "boss_mod": "SOLAR_TERRACES", "boss_desc": "Suit chains escalate combo multipliers.", "boss_desc_cs": "Stejné barvy zvyšují násobitel komb.", "target_mult": 0.82, "gold": 32, "map_uv": Vector2(0.14, 0.56), "is_ship": false},
+		{"stage_idx": 1, "city_id": "quipu_archive", "city_name": "Quipu Archive", "city_name_cs": "Archiv quipu", "char_id": "inca_yupanqui", "stage_name": "Quipu Keeper", "stage_name_cs": "Strážce uzlů", "boss_mod": "RANK_INVERSION_TIDE", "boss_desc": "Low ranks outscore high cards.", "boss_desc_cs": "Nízké karty přebíjejí vysoké.", "target_mult": 0.98, "gold": 40, "map_uv": Vector2(0.38, 0.44), "is_ship": false},
+		{"stage_idx": 2, "city_id": "cusco_court", "city_name": "Cusco Courtyard", "city_name_cs": "Nádvoří Cuzca", "char_id": "inca_yupanqui", "stage_name": "High Condor Priest", "stage_name_cs": "Kněz kondora", "boss_mod": "SOLAR_TERRACES", "boss_desc": "High-altitude solar surge on combos.", "boss_desc_cs": "Sluneční výboj na kombách.", "target_mult": 1.18, "gold": 48, "map_uv": Vector2(0.66, 0.52), "is_ship": false},
+		{"stage_idx": 3, "city_id": "machu_picchu", "city_name": "Machu Picchu", "city_name_cs": "Machu Picchu", "char_id": "inca_yupanqui", "stage_name": "Sapa Capac Yupanqui (BOSS)", "stage_name_cs": "Sapa Capac Yupanqui (BOSS)", "boss_mod": "SOLAR_TERRACES", "boss_desc": "Guardian of the Andean Sun Temple.", "boss_desc_cs": "Strážce Slunečního chrámu v Andách.", "target_mult": 1.42, "gold": 62, "map_uv": Vector2(0.90, 0.34), "is_ship": false},
+	],
+	"samurai": [
+		{"stage_idx": 0, "city_id": "biwa_ferry", "city_name": "Lake Biwa Ferry", "city_name_cs": "Přívoz na Biwě", "char_id": "samurai_kageyama", "stage_name": "Shrine Guard", "stage_name_cs": "Strážce svatyně", "boss_mod": "IAIDO_COUNTER", "boss_desc": "Crisp matching-suit plays deal precision bonus.", "boss_desc_cs": "Čistá shoda barvy dává přesný bonus.", "target_mult": 0.84, "gold": 34, "map_uv": Vector2(0.14, 0.56), "is_ship": false},
+		{"stage_idx": 1, "city_id": "vermilion_gate", "city_name": "Vermilion Gate", "city_name_cs": "Rumělková brána", "char_id": "samurai_kageyama", "stage_name": "Tea Master", "stage_name_cs": "Mistr čaje", "boss_mod": "SHED_FIRST", "boss_desc": "Empty your hand cleanly with calm timing.", "boss_desc_cs": "Vyprázdni ruku s klidným načasováním.", "target_mult": 1.00, "gold": 42, "map_uv": Vector2(0.38, 0.44), "is_ship": false},
+		{"stage_idx": 2, "city_id": "moon_bridge", "city_name": "Moonlight Bridge", "city_name_cs": "Měsíční most", "char_id": "samurai_kageyama", "stage_name": "Ronin Blade", "stage_name_cs": "Róninův meč", "boss_mod": "TEMPEST_COMBO_CONTRACT", "boss_desc": "Precise 2+ strikes shatter rival tempo.", "boss_desc_cs": "Přesné kombo 2+ zlomí tempo soupeře.", "target_mult": 1.22, "gold": 52, "map_uv": Vector2(0.68, 0.50), "is_ship": false},
+		{"stage_idx": 3, "city_id": "kyoto_sanctum", "city_name": "Kyoto Sanctum", "city_name_cs": "Kjótská svatyně", "char_id": "samurai_kageyama", "stage_name": "Daimyo Kageyama (BOSS)", "stage_name_cs": "Daimjó Kagejama (BOSS)", "boss_mod": "IAIDO_COUNTER", "boss_desc": "Master of the mountain dojo.", "boss_desc_cs": "Mistr horského dódžó.", "target_mult": 1.46, "gold": 68, "map_uv": Vector2(0.90, 0.34), "is_ship": false},
+	],
+	"pacific": [
+		{"stage_idx": 0, "city_id": "outer_atoll", "city_name": "Outer Atoll", "city_name_cs": "Vnější atol", "char_id": "pacific_tama", "stage_name": "Reef Fisher", "stage_name_cs": "Rybář z útesu", "boss_mod": "STARLIGHT_CURRENT", "boss_desc": "Low hands surge under starlight.", "boss_desc_cs": "Malá ruka sílí pod hvězdami.", "target_mult": 0.84, "gold": 36, "map_uv": Vector2(0.14, 0.56), "is_ship": true},
+		{"stage_idx": 1, "city_id": "canoe_pier", "city_name": "Carved Canoe Pier", "city_name_cs": "Molo kánoí", "char_id": "pacific_tama", "stage_name": "Canoe Carver", "stage_name_cs": "Řezbář kánoí", "boss_mod": "SHIFTING_WINDS", "boss_desc": "Trade winds rotate active suit.", "boss_desc_cs": "Pasáty otáčejí vládnoucí barvu.", "target_mult": 1.00, "gold": 44, "map_uv": Vector2(0.38, 0.44), "is_ship": true},
+		{"stage_idx": 2, "city_id": "southern_strait", "city_name": "Southern Strait", "city_name_cs": "Jižní průliv", "char_id": "pacific_tama", "stage_name": "Star Apprentice", "stage_name_cs": "Učedník hvězd", "boss_mod": "STARLIGHT_CURRENT", "boss_desc": "Chart currents to empty hand first.", "boss_desc_cs": "Sleduj proudy a vyprázdni ruku.", "target_mult": 1.22, "gold": 54, "map_uv": Vector2(0.68, 0.50), "is_ship": true},
+		{"stage_idx": 3, "city_id": "aotearoa_sanctuary", "city_name": "Aotearoa Sanctuary", "city_name_cs": "Svatyně Aotearoa", "char_id": "pacific_tama", "stage_name": "Navigator Tama-te-Rangi (BOSS)", "stage_name_cs": "Navigátor Tama-te-Rangi (BOSS)", "boss_mod": "STARLIGHT_CURRENT", "boss_desc": "Master wayfinder of the southern seas.", "boss_desc_cs": "Mistr hvězdné navigace jižních moří.", "target_mult": 1.46, "gold": 72, "map_uv": Vector2(0.90, 0.34), "is_ship": true},
+	],
+	"england_industrial": [
+		{"stage_idx": 0, "city_id": "thames_dock", "city_name": "Thames Dock", "city_name_cs": "Dok na Temži", "char_id": "england_engineer", "stage_name": "Boiler Foreman", "stage_name_cs": "Předák kotelny", "boss_mod": "STEAM_PRESSURE", "boss_desc": "Combos vent boiler pressure for burst score.", "boss_desc_cs": "Komba uvolňují tlak páry pro bonus.", "target_mult": 0.86, "gold": 38, "map_uv": Vector2(0.14, 0.56), "is_ship": false},
+		{"stage_idx": 1, "city_id": "rail_viaduct", "city_name": "Rail Viaduct", "city_name_cs": "Železniční viadukt", "char_id": "england_engineer", "stage_name": "Telegraph Clerk", "stage_name_cs": "Telegrafista", "boss_mod": "FLORIN_BUYOUT", "boss_desc": "Spend Florins to crack rival timing.", "boss_desc_cs": "Zlaťáky rozbíjejí rytmus soupeře.", "target_mult": 1.04, "gold": 46, "map_uv": Vector2(0.38, 0.44), "is_ship": false},
+		{"stage_idx": 2, "city_id": "gearhouse", "city_name": "Clocktower Gearhouse", "city_name_cs": "Strojovna věže", "char_id": "england_engineer", "stage_name": "Railway Baron", "stage_name_cs": "Železniční baron", "boss_mod": "STEAM_PRESSURE", "boss_desc": "Heavy brass stakes reward crisp combos.", "boss_desc_cs": "Vysoké sázky odměňují přesná komba.", "target_mult": 1.24, "gold": 56, "map_uv": Vector2(0.68, 0.50), "is_ship": false},
+		{"stage_idx": 3, "city_id": "chronometer_hall", "city_name": "Grand Chronometer Hall", "city_name_cs": "Síň chronometru", "char_id": "england_engineer", "stage_name": "Chief Chronometer Engineer (BOSS)", "stage_name_cs": "Hlavní inženýr chronometrů (BOSS)", "boss_mod": "STEAM_PRESSURE", "boss_desc": "Architect of steam-driven precision.", "boss_desc_cs": "Architekt parní přesnosti.", "target_mult": 1.48, "gold": 76, "map_uv": Vector2(0.90, 0.34), "is_ship": false},
+	],
+	"japan_1945": [
+		{"stage_idx": 0, "city_id": "inland_ferry", "city_name": "Inland Sea Ferry", "city_name_cs": "Přívoz Vnitřního moře", "char_id": "japan_1945_keeper", "stage_name": "Harbor Pilot", "stage_name_cs": "Přístavní lodivod", "boss_mod": "STILL_WATER", "boss_desc": "Calm deliberate plays guard HP.", "boss_desc_cs": "Rozvážné tahy chrání HP.", "target_mult": 0.88, "gold": 40, "map_uv": Vector2(0.14, 0.56), "is_ship": true},
+		{"stage_idx": 1, "city_id": "lantern_shrine", "city_name": "Lantern Shrine", "city_name_cs": "Svatyně luceren", "char_id": "japan_1945_keeper", "stage_name": "Lantern Scribe", "stage_name_cs": "Písař luceren", "boss_mod": "STILL_WATER", "boss_desc": "Honor suit vows for discipline points.", "boss_desc_cs": "Dodržuj přísahu barvy pro bonusy.", "target_mult": 1.06, "gold": 48, "map_uv": Vector2(0.38, 0.44), "is_ship": false},
+		{"stage_idx": 2, "city_id": "old_archive", "city_name": "Old Archive", "city_name_cs": "Starý archiv", "char_id": "japan_1945_keeper", "stage_name": "Archive Elder", "stage_name_cs": "Stařešina archivu", "boss_mod": "RANK_INVERSION_TIDE", "boss_desc": "Quiet low ranks hold hidden weight.", "boss_desc_cs": "Tiché nízké karty nesou skrytou váhu.", "target_mult": 1.26, "gold": 58, "map_uv": Vector2(0.68, 0.50), "is_ship": false},
+		{"stage_idx": 3, "city_id": "eastern_line_shrine", "city_name": "Cliffside Tea Room", "city_name_cs": "Útesová čajovna", "char_id": "japan_1945_keeper", "stage_name": "Shrine Keeper of the Eastern Line (BOSS)", "stage_name_cs": "Strážce východní svatyně (BOSS)", "boss_mod": "STILL_WATER", "boss_desc": "Keeper of calm records along the Seto Sea.", "boss_desc_cs": "Strážce tichých záznamů nad mořem Seto.", "target_mult": 1.52, "gold": 82, "map_uv": Vector2(0.90, 0.34), "is_ship": false},
+	],
+	"usa_2027": [
+		{"stage_idx": 0, "city_id": "terraced_stairway", "city_name": "Terraced Stairway", "city_name_cs": "Terasové schodiště", "char_id": "usa_2027_horologist", "stage_name": "Lens Grinder", "stage_name_cs": "Brusič čoček", "boss_mod": "TEMPORAL_ECHO", "boss_desc": "Echoing rules alternate every 2 rounds.", "boss_desc_cs": "Pravidla ozvěny se střídají každá 2 kola.", "target_mult": 0.90, "gold": 44, "map_uv": Vector2(0.14, 0.56), "is_ship": false},
+		{"stage_idx": 1, "city_id": "lens_workshop", "city_name": "Lens Workshop", "city_name_cs": "Dílna čoček", "char_id": "usa_2027_horologist", "stage_name": "Gear Keeper", "stage_name_cs": "Strážce ozubení", "boss_mod": "TEMPORAL_ECHO", "boss_desc": "Align high ranks and multi-card combos.", "boss_desc_cs": "Slaď vysoké karty a vícenásobná komba.", "target_mult": 1.08, "gold": 54, "map_uv": Vector2(0.38, 0.44), "is_ship": false},
+		{"stage_idx": 2, "city_id": "pendulum_hall", "city_name": "Pendulum Hall", "city_name_cs": "Síň kyvadla", "char_id": "usa_2027_horologist", "stage_name": "Chronometer Steward", "stage_name_cs": "Správce chronometru", "boss_mod": "STEAM_PRESSURE", "boss_desc": "Final mechanical resonance before the console.", "boss_desc_cs": "Poslední mechanická rezonance před konzolí.", "target_mult": 1.28, "gold": 64, "map_uv": Vector2(0.68, 0.50), "is_ship": false},
+		{"stage_idx": 3, "city_id": "chronometer_console", "city_name": "Observatory-Temple Console", "city_name_cs": "Konzole Observatoře-chrámu", "char_id": "usa_2027_horologist", "stage_name": "The Horologist (CHAPTER 1 FINALE)", "stage_name_cs": "Hodinář času (FINÁLE KAPITOLY 1)", "boss_mod": "TEMPORAL_ECHO", "boss_desc": "Master rival beside the upright chronometer console.", "boss_desc_cs": "Poslední soupeř u svislé konzole chronometru.", "target_mult": 1.56, "gold": 120, "map_uv": Vector2(0.90, 0.34), "is_ship": false},
 	],
 }
 
@@ -1736,8 +1830,20 @@ static func get_unlock_source_label(item_id: String, lang: String = "en") -> Str
 	if (item_id in STARTER_POWER_CARDS) or (item_id in STARTER_RELICS) or (item_id in STARTER_TABLE_RELICS):
 		return tr_loc(lang, "Starter Vault", "Startovní výbava")
 	var is_mythic_era := bool(get_power_card(item_id).get("is_era_mythic", false))
-	var era_names_en := {"pravek_ua": "Prehistoric Ukraine", "antika": "Antiquity", "rim": "Rome", "vikings": "Vikings • North Sea", "stredovek": "Middle Ages", "objavy": "Age of Sail", "prohibicia": "Prohibition"}
-	var era_names_cs := {"pravek_ua": "Pravěk Ukrajiny", "antika": "Antika", "rim": "Řím", "vikings": "Vikingové • Severní moře", "stredovek": "Středověk", "objavy": "Zámořské objevy", "prohibicia": "Prohibice"}
+	var era_names_en := {
+		"pravek_ua": "Prehistoric Ukraine", "antika": "Antiquity", "rim": "Rome",
+		"vikings": "Vikings • North Sea", "stredovek": "Middle Ages", "inca": "Inca Empire • Andes",
+		"objavy": "Age of Sail", "samurai": "Samurai • Feudal Japan", "pacific": "Maori & Pacific",
+		"england_industrial": "Industrial England", "prohibicia": "Prohibition",
+		"japan_1945": "Japan 1945", "usa_2027": "Observatory-Temple 2027",
+	}
+	var era_names_cs := {
+		"pravek_ua": "Pravěk Ukrajiny", "antika": "Antika", "rim": "Řím",
+		"vikings": "Vikingové • Severní moře", "stredovek": "Středověk", "inca": "Incká říše • Andy",
+		"objavy": "Zámořské objevy", "samurai": "Samurajové • Japonsko", "pacific": "Maorové & Pacifik",
+		"england_industrial": "Průmyslová Anglie", "prohibicia": "Prohibice",
+		"japan_1945": "Japonsko 1945", "usa_2027": "Observatoř-chrám 2027",
+	}
 	for eid in ALL_PLAYABLE_ERAS:
 		var stages: Array = CAMPAIGN_UNLOCK_LADDER.get(eid, [])
 		for st_idx in range(stages.size()):

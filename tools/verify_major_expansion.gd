@@ -161,14 +161,57 @@ func _run() -> void:
 	_assert(v_lights.is_empty(), "VikingCampaignWorldBuilder adds 0 extra Light3Ds")
 	v_host.free()
 
-	# 10. All 7 bespoke arenas + tavern fallback
-	for eid in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "objavy", "prohibicia"]:
+	# 10. All 13 bespoke arenas + tavern fallback
+	for eid in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "inca", "objavy", "samurai", "pacific", "england_industrial", "prohibicia", "japan_1945", "usa_2027"]:
 		var r := ArenaEnv.resolve_arena_id(eid)
 		_assert(str(r["resolved"]) == eid and not bool(r["used_fallback"]), "Arena resolves %s -> %s" % [eid, eid])
 	var r_a6 := ArenaEnv.resolve_arena_id("act_vi")
 	_assert(str(r_a6["resolved"]) == "tavern" and not bool(r_a6["used_fallback"]), "act_vi intentionally uses tavern")
 	var r_unk := ArenaEnv.resolve_arena_id("does_not_exist_999")
 	_assert(str(r_unk["resolved"]) == "tavern" and bool(r_unk["used_fallback"]), "unknown era safely falls back to tavern")
+
+	# 10b. All 6 expansion campaigns (inca, samurai, pacific, england_industrial, japan_1945, usa_2027) playable w/ 10 unique encounters, 0 route intersections & all 5 objective types
+	var exp_builder := preload("res://scripts/world/expansion_campaign_world_builders.gd")
+	for eid in ["inca", "samurai", "pacific", "england_industrial", "japan_1945", "usa_2027"]:
+		var gspec := Geo.get_region_spec(eid)
+		_assert(bool(gspec.get("playable", false)), "GeographicLocator marks %s playable" % eid)
+		var encs := Atlas.get_era_encounters(eid)
+		_assert(encs.size() == 10, "%s has 10 encounters (got %d)" % [eid, encs.size()])
+		var er := Atlas.validate_linear_route(eid)
+		_assert(bool(er.get("valid", false)), "%s linear route valid: %s" % [eid, str(er)])
+		_assert(int(er.get("intersections", -1)) == 0, "%s route has 0 intersections" % eid)
+		_assert(float(er.get("start_to_end_span", 0.0)) >= 0.65, "%s route span >= 0.65" % eid)
+		var objs := {}
+		var seen_ids := {}
+		for enc_v in encs:
+			var ed := enc_v as Dictionary
+			seen_ids[str(ed.get("id", ""))] = true
+			objs[str(ed.get("objective_type", ""))] = true
+		_assert(seen_ids.size() == 10, "%s has 10 unique encounter IDs" % eid)
+		_assert(objs.size() == 5, "%s represents all 5 objective types (got %d)" % [eid, objs.size()])
+		var e_host := Node3D.new()
+		var ew: Array[Node3D] = []
+		var e_pts: Array[Vector3] = []
+		for pi in range(10):
+			var px := lerpf(-24.0, 24.0, float(pi) / 9.0)
+			e_pts.append(Vector3(px, exp_builder.sample_height(eid, px, 0.0), 0.0))
+		var em := exp_builder.build_world(eid, e_host, ew, e_pts, func(_p: String) -> Node3D: return null, null, null)
+		_assert(int(em.get("landmarks", 0)) == 10, "%s world builder spawns 10 landmarks (got %d)" % [eid, int(em.get("landmarks", 0))])
+		_assert(e_host.find_children("*", "Light3D", true, false).is_empty(), "%s world builder adds 0 extra Light3Ds" % eid)
+		e_host.free()
+		# Sequential 0..9 unlock simulation + save/load roundtrip check (unlock prerequisite era first)
+		var sim_prof := Catalog.get_default_profile()
+		for pre_era in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "objavy", "prohibicia", "samurai", "japan_1945"]:
+			sim_prof["era_cleared"][pre_era] = true
+		for st_i in range(10):
+			_assert(Atlas.is_encounter_unlocked(sim_prof, eid, st_i), "%s enc %d reachable sequentially" % [eid, st_i])
+			var comp: Array = sim_prof["completed_encounters"].get(eid, []).duplicate()
+			if not (st_i in comp):
+				comp.append(st_i)
+			sim_prof["completed_encounters"][eid] = comp
+			sim_prof["era_encounter_idx"][eid] = mini(9, st_i + 1)
+		var sim_san := Catalog.sanitize_profile(sim_prof)
+		_assert((sim_san["completed_encounters"].get(eid, []) as Array).size() == 10, "%s save/sanitize retains all 10 completed encounters" % eid)
 
 	# 11. MusicDirector has Vikings route & valid audio files
 	var md := MusicDir.new()
