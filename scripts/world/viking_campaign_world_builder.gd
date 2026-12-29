@@ -56,8 +56,10 @@ static func build_world(
 		stone_mat.normal_texture = ResourceLoader.load("res://assets/textures/tavern/tavern_stone_normal.png") as Texture2D
 		stone_mat.normal_scale = 0.72
 	var snow_mat := StandardMaterial3D.new()
-	snow_mat.albedo_color = Color(0.82, 0.87, 0.92)
-	snow_mat.roughness = 0.82
+	snow_mat.albedo_color = Color(0.64, 0.69, 0.75)
+	snow_mat.roughness = 0.88
+	snow_mat.metallic = 0.0
+	snow_mat.metallic_specular = 0.16
 	var wood_mat := StandardMaterial3D.new()
 	wood_mat.albedo_color = Color(0.42, 0.30, 0.20)
 	wood_mat.roughness = 0.88
@@ -78,24 +80,28 @@ static func build_world(
 	rune_mat.emission = Color(0.34, 0.68, 0.84)
 	rune_mat.emission_energy_multiplier = 0.95
 
-	# 1. Deep glacial fjord water plane
+	# 1. Deep glacial fjord water mesh with vertex depth, shoreline foam, and wake attributes
 	var water_mi := MeshInstance3D.new()
 	water_mi.name = "VikingFjordWater"
-	var wp := PlaneMesh.new()
-	wp.size = Vector2(WORLD_W * 1.75, WORLD_D * 1.75)
-	wp.subdivide_width = 32
-	wp.subdivide_depth = 20
-	water_mi.mesh = wp
+	water_mi.mesh = _build_fjord_water_mesh(pts)
 	water_mi.position = Vector3(0.0, 0.08, 0.0)
 	if water_shader != null:
 		var wm := ShaderMaterial.new()
 		wm.shader = water_shader
+		wm.set_shader_parameter("col_shallow", Color(0.10, 0.28, 0.34, 1.0))
+		wm.set_shader_parameter("col_mid", Color(0.05, 0.19, 0.31, 1.0))
+		wm.set_shader_parameter("col_deep", Color(0.02, 0.09, 0.20, 1.0))
+		wm.set_shader_parameter("col_sky_ref", Color(0.46, 0.57, 0.68, 1.0))
+		wm.set_shader_parameter("col_foam", Color(0.74, 0.79, 0.84, 1.0))
+		wm.set_shader_parameter("wave_amp", 0.022)
+		wm.set_shader_parameter("current_speed", 0.55)
+		wm.set_shader_parameter("flow_dir", 1.0)
 		water_mi.material_override = wm
 	else:
 		var wf := StandardMaterial3D.new()
-		wf.albedo_color = Color(0.08, 0.20, 0.28, 0.94)
+		wf.albedo_color = Color(0.06, 0.16, 0.26, 0.94)
 		wf.roughness = 0.22
-		wf.metallic = 0.12
+		wf.metallic = 0.08
 		water_mi.material_override = wf
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	static_root.add_child(water_mi)
@@ -134,6 +140,7 @@ static func build_world(
 			hall.position = Vector3(hx, hy, hz)
 			hall.scale = Vector3.ONE * (2.6 if idx == 9 else 1.95)
 			hall.rotation_degrees.y = float(idx * 27 - 30)
+			_tone_down_snow_materials(hall, snow_mat)
 			static_root.add_child(hall)
 			fjord_metrics["stave_halls"] = int(fjord_metrics["stave_halls"]) + 1
 
@@ -176,6 +183,7 @@ static func build_world(
 			crag.position = Vector3(cx, cy - 0.6, cz)
 			crag.scale = Vector3.ONE * rng.randf_range(1.6, 2.8)
 			crag.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			_tone_down_snow_materials(crag, snow_mat)
 			static_root.add_child(crag)
 
 	for pi in range(28):
@@ -203,6 +211,92 @@ static func build_world(
 	static_root.add_child(br)
 
 	return fjord_metrics
+
+
+static func _build_fjord_water_mesh(pts: Array[Vector3]) -> ArrayMesh:
+	const NX := 56
+	const NZ := 36
+	const WATER_Y := 0.08
+	var half_w := WORLD_W * 0.875
+	var half_d := WORLD_D * 0.875
+	var wake_spots: Array[Vector2] = [
+		Vector2(-16.0, sin(-16.0 * 0.095 + 0.4) * 5.2 + 2.4),
+		Vector2(-2.5, sin(-2.5 * 0.095 + 0.4) * 5.2 - 2.2),
+		Vector2(13.5, sin(13.5 * 0.095 + 0.4) * 5.2 + 2.0),
+		Vector2(-0.5, sin(-0.5 * 0.095 + 0.4) * 5.2),
+	]
+	for p in pts:
+		if sample_height(p.x, p.z) < 0.35:
+			wake_spots.append(Vector2(p.x, p.z))
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var verts: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	var cols: Array[Color] = []
+	verts.resize((NX + 1) * (NZ + 1))
+	uvs.resize((NX + 1) * (NZ + 1))
+	cols.resize((NX + 1) * (NZ + 1))
+
+	for iz in range(NZ + 1):
+		var tz := float(iz) / float(NZ)
+		var z := lerpf(-half_d, half_d, tz)
+		for ix in range(NX + 1):
+			var tx := float(ix) / float(NX)
+			var x := lerpf(-half_w, half_w, tx)
+			var idx := iz * (NX + 1) + ix
+			var h := sample_height(x, z)
+			var depth_t := clampf((WATER_Y - h) / 1.68, 0.0, 1.0)
+			var shore_t := clampf(1.0 - maxf(0.0, WATER_Y - h) / 0.58, 0.0, 1.0)
+			var shoal_t := 0.0
+			for ws in wake_spots:
+				var d := Vector2(x, z).distance_to(ws)
+				if d < 3.8:
+					shoal_t = maxf(shoal_t, 1.0 - d / 3.8)
+			var fc_z := sin(x * 0.095 + 0.4) * 5.2
+			var flow_u := (z - fc_z) * 0.08 + 0.5
+			var flow_v := tx * 3.8
+			verts[idx] = Vector3(x, 0.0, z)
+			uvs[idx] = Vector2(flow_u, flow_v)
+			cols[idx] = Color(depth_t, shore_t, shoal_t, 1.0)
+
+	for iz in range(NZ):
+		for ix in range(NX):
+			var a := iz * (NX + 1) + ix
+			var b := a + 1
+			var c := a + (NX + 1)
+			var d := c + 1
+			for vi in [a, b, d, a, d, c]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(uvs[vi])
+				st.set_color(cols[vi])
+				st.add_vertex(verts[vi])
+	return st.commit()
+
+
+static func _tone_down_snow_materials(node: Node, snow_mat: StandardMaterial3D) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		var nm := str(mi.name).to_lower()
+		if mi.mesh != null:
+			for si in range(mi.mesh.get_surface_count()):
+				var sm := mi.get_surface_override_material(si)
+				if sm == null:
+					sm = mi.mesh.surface_get_material(si)
+				var is_snow := ("snow" in nm) or ("roof" in nm) or ("cap" in nm)
+				if sm is BaseMaterial3D:
+					var bm := (sm as BaseMaterial3D).duplicate() as BaseMaterial3D
+					var lum := bm.albedo_color.r * 0.299 + bm.albedo_color.g * 0.587 + bm.albedo_color.b * 0.114
+					if is_snow or lum > 0.72:
+						bm.albedo_color = Color(0.64, 0.69, 0.75, bm.albedo_color.a)
+						bm.roughness = maxf(bm.roughness, 0.88)
+						bm.metallic = 0.0
+						bm.metallic_specular = 0.16
+						mi.set_surface_override_material(si, bm)
+				elif is_snow:
+					mi.set_surface_override_material(si, snow_mat)
+	for ch in node.get_children():
+		_tone_down_snow_materials(ch, snow_mat)
 
 
 static func _tint_foliage_dark(node: Node, mat: Material) -> void:

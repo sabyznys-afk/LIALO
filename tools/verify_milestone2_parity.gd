@@ -7,6 +7,7 @@ const MotionProfiles := preload("res://scripts/battle/character_motion_profiles.
 const LivingCfg := preload("res://scripts/battle/living_table_config.gd")
 const LivingDir := preload("res://scripts/battle/living_table_director.gd")
 const ArenaEnv := preload("res://scripts/battle/battle_arena_environment.gd")
+const WagerBuilder := preload("res://scripts/battle/era_wager_anchor_builder.gd")
 
 const ALL_13_ERAS := [
 	"pravek_ua", "antika", "rim", "vikings", "stredovek",
@@ -18,6 +19,7 @@ const REQUIRED_M2_GLBS := [
 	"vikings_astrid_jarl", "vikings_bjorn", "vikings_ulf_berserker", "vikings_skald_erik",
 	"stredovek_karel", "stredovek_bohus", "objavy_anne_bonny", "prohibicia_capone",
 	"antika_hypatia", "inca_yupanqui", "samurai_kageyama", "usa_2027_horologist",
+	"pacific_tama", "england_engineer", "japan_1945_keeper",
 ]
 
 var _checks: int = 0
@@ -92,6 +94,21 @@ func _run() -> void:
 	fake_opp_sword.free()
 	fake_mug.free()
 	await process_frame
+
+	# 4. All 13 campaign-specific Blood Oath wager anchors build distinct non-empty silhouettes with 0 Light3Ds
+	var seen_anchor_kinds := {}
+	for eid in ALL_13_ERAS:
+		var kind := WagerBuilder.get_anchor_kind(eid)
+		_assert(not seen_anchor_kinds.has(kind), "Wager anchor kind unique for %s (%s)" % [eid, kind])
+		seen_anchor_kinds[kind] = eid
+		var anc := WagerBuilder.build_anchor(eid, Catalog.get_sword_skin("SWORD_IRON"))
+		_assert(anc != null, "Wager anchor builds for %s" % eid)
+		var lts := anc.find_children("*", "Light3D", true, false)
+		_assert(lts.is_empty(), "Wager anchor %s adds 0 Light3Ds" % eid)
+		if kind != "classic_sword":
+			var meshes := anc.find_children("*", "MeshInstance3D", true, false)
+			_assert(meshes.size() >= 3, "Wager anchor %s has sculpted multi-part geometry (%d meshes)" % [eid, meshes.size()])
+		anc.free()
 
 	if _fails.is_empty():
 		print("VERIFY_MILESTONE2_PARITY_PASS checks=%d" % _checks)

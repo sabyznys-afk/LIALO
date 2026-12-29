@@ -34,6 +34,16 @@ const CORE_REGISTRY: Array[Dictionary] = [
 	 "purpose": "5-bus wiring, limiter ceiling, duck reset, throttle", "confirmed_headless": true},
 	{"id": "progression-mp", "script": "res://tools/verify_progression_mp.gd", "timeout_sec": 120,
 	 "purpose": "Profile/migration, MP config caps, authority SPEC/TRELIC, UID isolation, reconnect", "confirmed_headless": true},
+	{"id": "milestone2-parity", "script": "res://tools/verify_milestone2_parity.gd", "timeout_sec": 120,
+	 "purpose": "Milestone 2 Krea GLBs, 13 eras, 13 arenas, Living Table 2.0 & wager anchors", "confirmed_headless": true},
+	{"id": "major-expansion", "script": "res://tools/verify_major_expansion.gd", "timeout_sec": 120,
+	 "purpose": "13-campaign routes, rules, rewards & save compatibility", "confirmed_headless": true},
+	{"id": "battle-arenas", "script": "res://tools/verify_phase5_battle_arenas.gd", "timeout_sec": 120,
+	 "purpose": "13/13 bespoke battle arenas <=8 lights & opponent audit", "confirmed_headless": true},
+	{"id": "living-table-transitions", "script": "res://tools/verify_living_table_transitions.gd", "timeout_sec": 120,
+	 "purpose": "Non-instant Living Table 2.0 material crossfade & interrupted transitions", "confirmed_headless": true},
+	{"id": "egypt-rome-campaigns", "script": "res://tools/verify_egypt_rome_campaigns.gd", "timeout_sec": 120,
+	 "purpose": "Egypt & Rome 3D campaigns, routes, archetypes & WRM asset checks", "confirmed_headless": true},
 ]
 
 const EXTENDED_REGISTRY: Array[Dictionary] = [

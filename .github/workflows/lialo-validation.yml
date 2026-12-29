@@ -17,9 +17,9 @@ name: LIALO Validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/major-content-expansion]
   push:
-    branches: [main, audit/lialo-independent-review-20261209]
+    branches: [main, audit/lialo-independent-review-20261209, feat/major-content-expansion]
   workflow_dispatch:
     inputs:
       extended:
@@ -149,6 +149,36 @@ jobs:
           & $env:GODOT_BIN --headless --path . --script res://tools/verify_audit_closure.gd 2>&1 | Tee-Object -FilePath audit_closure.log
           exit $LASTEXITCODE
 
+      - name: Milestone 2 parity — 15 Krea GLBs, 13 eras, 13 arenas & wager anchors
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_milestone2_parity.gd 2>&1 | Tee-Object -FilePath m2_parity.log
+          exit $LASTEXITCODE
+
+      - name: Expansion — 13-campaign routes, rules, rewards & save compatibility
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_major_expansion.gd 2>&1 | Tee-Object -FilePath major_expansion.log
+          exit $LASTEXITCODE
+
+      - name: Battle arenas — 13/13 bespoke arenas & <=8 active lights
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_phase5_battle_arenas.gd 2>&1 | Tee-Object -FilePath battle_arenas.log
+          exit $LASTEXITCODE
+
+      - name: Living Table 2.0 — non-instant material crossfade & interrupted transitions
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_living_table_transitions.gd 2>&1 | Tee-Object -FilePath living_table_trans.log
+          exit $LASTEXITCODE
+
+      - name: Campaign regression — Egypt & Rome 3D dioramas, archetypes & WRM paths
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . --script res://tools/verify_egypt_rome_campaigns.gd 2>&1 | Tee-Object -FilePath egypt_rome.log
+          exit $LASTEXITCODE
+
       - name: Upload verifier logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -160,6 +190,11 @@ jobs:
             tex_cache.log
             wav_iso.log
             audit_closure.log
+            m2_parity.log
+            major_expansion.log
+            battle_arenas.log
+            living_table_trans.log
+            egypt_rome.log
 
   aggregate-extended:
     name: Extended suite (manual/weekly only)

@@ -49,6 +49,7 @@ const LialoIcons := preload("res://scripts/ui/lialo_icons.gd")
 const LialoTheme := preload("res://scripts/ui/lialo_theme.gd")
 const PrehistoricLogTableBuilder := preload("res://scripts/battle/prehistoric_log_table_builder.gd")
 const LivingTableDirectorScript := preload("res://scripts/battle/living_table_director.gd")
+const EraWagerAnchorBuilder := preload("res://scripts/battle/era_wager_anchor_builder.gd")
 const GameplayVisualGrammarScript := preload("res://scripts/ui/gameplay_visual_grammar.gd")
 const PowerCardShowcase := preload("res://scripts/battle/power_card_vfx_showcase.gd")
 const PowerCardCinematicDirectorScript := preload("res://scripts/battle/power_card_cinematic_director.gd")
@@ -76,6 +77,7 @@ const CARD_FX_SHADER := preload("res://shaders/card_fx.gdshader")
 const CARD_CLASS_HALO_SHADER := preload("res://shaders/card_class_halo.gdshader")
 const SCREEN_JUICE_SHADER := preload("res://shaders/screen_juice.gdshader")
 const TABLE_INLAY_SHADER := preload("res://shaders/table_cloth.gdshader")
+const LIVING_SURFACE_BLEND_SHADER := preload("res://shaders/living_table_surface_blend.gdshader")
 const COMBO_FLAME_SHADER := preload("res://shaders/combo_flame.gdshader")
 const BOSS_SILHOUETTE_SHADER := preload("res://shaders/boss_silhouette.gdshader")
 const WOODCUT_POST_SHADER := preload("res://shaders/woodcut_post.gdshader")
@@ -742,8 +744,9 @@ var _hands_rebuild_count: int = 0
 var _hands_in_place_updates: int = 0
 var _last_hand_struct_sig: String = ""
 var _prewarmed_shaders_once: bool = false
-var _tbl_wood_mat: StandardMaterial3D = null
-var _tbl_leather_mat: StandardMaterial3D = null
+var _tbl_wood_mat: Material = null
+var _tbl_leather_mat: Material = null
+var _player_wager_era_id: String = "tavern"
 var _tbl_brass_mat: StandardMaterial3D = null
 var _tbl_iron_mat: StandardMaterial3D = null
 var _battle_table_glb: Node3D = null
@@ -1887,8 +1890,42 @@ func _setup_3d_table_and_props() -> void:
 	var table_glb := _load_glb_model("res://assets/models/battle_table.glb", true)
 	if table_glb:
 		table_glb.name = "BattleTableGLB"
-		var tbl_wood := _make_triplanar_pbr_mat("res://assets/table/wood.png", Color(0.26, 0.16, 0.095), 0.72, 0.56, 0.06, "res://assets/textures/tavern/tavern_wood_normal.png")
-		var tbl_leather := _make_triplanar_pbr_mat("res://assets/gloves/glove_leather.png", Color(0.16, 0.085, 0.055), 1.45, 0.56, 0.08)
+		var tbl_wood := ShaderMaterial.new()
+		tbl_wood.shader = LIVING_SURFACE_BLEND_SHADER
+		var w_tex := Toon.tex("res://assets/table/wood.png")
+		var w_nrm := Toon.tex("res://assets/textures/tavern/tavern_wood_normal.png")
+		tbl_wood.set_shader_parameter("tex_a", w_tex)
+		tbl_wood.set_shader_parameter("tex_b", w_tex)
+		tbl_wood.set_shader_parameter("use_tex_a", 1.0 if w_tex != null else 0.0)
+		tbl_wood.set_shader_parameter("use_tex_b", 1.0 if w_tex != null else 0.0)
+		if w_nrm != null:
+			tbl_wood.set_shader_parameter("norm_a", w_nrm)
+			tbl_wood.set_shader_parameter("norm_b", w_nrm)
+			tbl_wood.set_shader_parameter("use_norm_a", 1.0)
+			tbl_wood.set_shader_parameter("use_norm_b", 1.0)
+		tbl_wood.set_shader_parameter("col_a", Color(0.26, 0.16, 0.095))
+		tbl_wood.set_shader_parameter("col_b", Color(0.26, 0.16, 0.095))
+		tbl_wood.set_shader_parameter("rough_a", 0.56)
+		tbl_wood.set_shader_parameter("rough_b", 0.56)
+		tbl_wood.set_shader_parameter("metal_a", 0.06)
+		tbl_wood.set_shader_parameter("metal_b", 0.06)
+		tbl_wood.set_shader_parameter("world_scale", 0.72)
+		tbl_wood.set_shader_parameter("blend_t", 1.0)
+		var tbl_leather := ShaderMaterial.new()
+		tbl_leather.shader = LIVING_SURFACE_BLEND_SHADER
+		var l_tex := Toon.tex("res://assets/gloves/glove_leather.png")
+		tbl_leather.set_shader_parameter("tex_a", l_tex)
+		tbl_leather.set_shader_parameter("tex_b", l_tex)
+		tbl_leather.set_shader_parameter("use_tex_a", 1.0 if l_tex != null else 0.0)
+		tbl_leather.set_shader_parameter("use_tex_b", 1.0 if l_tex != null else 0.0)
+		tbl_leather.set_shader_parameter("col_a", Color(0.16, 0.085, 0.055))
+		tbl_leather.set_shader_parameter("col_b", Color(0.16, 0.085, 0.055))
+		tbl_leather.set_shader_parameter("rough_a", 0.56)
+		tbl_leather.set_shader_parameter("rough_b", 0.56)
+		tbl_leather.set_shader_parameter("metal_a", 0.08)
+		tbl_leather.set_shader_parameter("metal_b", 0.08)
+		tbl_leather.set_shader_parameter("world_scale", 1.45)
+		tbl_leather.set_shader_parameter("blend_t", 1.0)
 		var tbl_brass := Toon.pbr(Color(0.86, 0.66, 0.26), "", 0.22, 0.92)
 		var tbl_iron := Toon.pbr(Color(0.17, 0.18, 0.21), "", 0.38, 0.86)
 		_tbl_wood_mat = tbl_wood
@@ -3372,8 +3409,13 @@ func _apply_hand_materials(hand_root: Node3D, glove_mat: Material, sleeve_mat: M
 		elif ch is Node3D:
 			_apply_hand_materials(ch, glove_mat, sleeve_mat, metal_mat, eff_strap)
 
-func _build_3d_sword_mesh(skin_id: String) -> Node3D:
+func _build_3d_sword_mesh(skin_id: String, era_id: String = "") -> Node3D:
 	var sk := Catalog.get_sword_skin(skin_id)
+	var eff_era := (era_id if era_id != "" else active_table_theme_id).strip_edges().to_lower()
+	if eff_era != "" and EraWagerAnchorBuilder.get_anchor_kind(eff_era) != "classic_sword":
+		var era_anchor := EraWagerAnchorBuilder.build_anchor(eff_era, sk)
+		if not bool(era_anchor.get_meta("use_classic_sword", false)):
+			return era_anchor
 	var glb_root := RelicMesh.build_sword_3d_mesh(skin_id, sk)
 	if glb_root.get_meta("blender_glb", false):
 		return glb_root
@@ -3412,20 +3454,23 @@ func _build_3d_sword_mesh(skin_id: String) -> Node3D:
 	root.add_child(blade)
 	return root
 
-func _refresh_player_sword_visual(skin_id: String) -> void:
+func _refresh_player_sword_visual(skin_id: String, era_id: String = "") -> void:
 	active_sword_skin_id = skin_id
+	var eff_era := (era_id if era_id != "" else active_table_theme_id).strip_edges().to_lower()
+	_player_wager_era_id = eff_era
 	if not is_instance_valid(player_sword_root):
 		return
 	var pos := player_sword_root.position
 	var rot := player_sword_root.rotation_degrees
 	player_sword_root.queue_free()
-	player_sword_root = _build_3d_sword_mesh(skin_id)
+	player_sword_root = _build_3d_sword_mesh(skin_id, eff_era)
 	player_sword_root.position = pos
 	player_sword_root.rotation_degrees = rot
 	player_sword_root.set_meta("base_pos", pos)
 	player_sword_root.set_meta("base_scale", Vector3.ONE)
 	player_sword_root.set_meta("prop_id", "sword")
 	_attach_sword_hover_area(player_sword_root)
+	_attach_prop_contact_shadow(player_sword_root, Vector2(0.16, 0.62), 0.42, -0.004, Vector2(0.014, -0.010))
 	add_child(player_sword_root)
 
 # ============================================================================
@@ -7288,6 +7333,8 @@ func apply_era_table_theme(era_id: String, stage_tier: int = -1, instant: bool =
 			"tavern_mug_root": tavern_mug_root,
 		}, instant)
 		active_table_theme_id = str(living_table_director.get_state_snapshot().get("era_id", "tavern"))
+		if _player_wager_era_id != active_table_theme_id:
+			_refresh_player_sword_visual(active_sword_skin_id, active_table_theme_id)
 		return
 	var theme_key := "tavern"
 	if eid in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "inca", "objavy", "samurai", "pacific", "england_industrial", "prohibicia", "japan_1945", "usa_2027", "act_vi"]:
@@ -8525,10 +8572,10 @@ func _build_detailed_opponent_character(era_id: String, rim_col: Color = Color(1
 			"inca": "res://assets/models/opponents/inca_yupanqui.glb",
 			"objavy": "res://assets/models/opponents/objavy_anne_bonny.glb",
 			"samurai": "res://assets/models/opponents/samurai_kageyama.glb",
-			"pacific": "res://assets/models/opponents/vikings_bjorn.glb",
-			"england_industrial": "res://assets/models/opponents/usa_2027_horologist.glb",
+			"pacific": "res://assets/models/opponents/pacific_tama.glb",
+			"england_industrial": "res://assets/models/opponents/england_engineer.glb",
 			"prohibicia": "res://assets/models/opponents/prohibicia_capone.glb",
-			"japan_1945": "res://assets/models/opponents/samurai_kageyama.glb",
+			"japan_1945": "res://assets/models/opponents/japan_1945_keeper.glb",
 			"usa_2027": "res://assets/models/opponents/usa_2027_horologist.glb",
 		}
 		var resolved_era := e if era_opp_map.has(e) else "stredovek"

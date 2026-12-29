@@ -39,6 +39,12 @@ var _rim_ring: MeshInstance3D = null
 var _rim_mat: StandardMaterial3D = null
 var _mat_tween: Tween = null
 var _prop_tweens: Array[Tween] = []
+var _transition_seq: int = 0
+var _is_transitioning: bool = false
+var _last_blend_refs: Dictionary = {}
+var _wood_blend_t: float = 1.0
+var _leather_blend_t: float = 1.0
+var _era_blend_t: float = 1.0
 var _base_turn_player_col: Color = Color(0.96, 0.78, 0.34, 0.50)
 var _base_turn_rival_col: Color = Color(0.82, 0.28, 0.26, 0.44)
 var _event_accent_col: Color = Color(0.98, 0.76, 0.30, 1.0)
@@ -117,28 +123,87 @@ func configure_era(era_id: String, stage_tier: int, refs: Dictionary, instant: b
 	_swap_era_props(prev_era, theme_id, cfg, use_instant)
 
 
+func _apply_surface_shader_target(sm: ShaderMaterial, tex_path: String, col: Color, rough: float, metal: float, instant: bool, cur_t: float) -> void:
+	var next_tex: Texture2D = Toon.tex(tex_path) if tex_path != "" else null
+	var use_next := 1.0 if next_tex != null else 0.0
+	if instant:
+		if next_tex != null:
+			sm.set_shader_parameter("tex_a", next_tex)
+			sm.set_shader_parameter("tex_b", next_tex)
+		sm.set_shader_parameter("use_tex_a", use_next)
+		sm.set_shader_parameter("use_tex_b", use_next)
+		sm.set_shader_parameter("col_a", col)
+		sm.set_shader_parameter("col_b", col)
+		sm.set_shader_parameter("rough_a", rough)
+		sm.set_shader_parameter("rough_b", rough)
+		sm.set_shader_parameter("metal_a", metal)
+		sm.set_shader_parameter("metal_b", metal)
+		sm.set_shader_parameter("blend_t", 1.0)
+		return
+	# Snapshot mid-flight interpolated state cleanly into slot A before switching slot B
+	var t := clampf(cur_t, 0.0, 1.0)
+	var ca: Color = sm.get_shader_parameter("col_a") if sm.get_shader_parameter("col_a") is Color else col
+	var cb: Color = sm.get_shader_parameter("col_b") if sm.get_shader_parameter("col_b") is Color else col
+	var ra: float = float(sm.get_shader_parameter("rough_a")) if sm.get_shader_parameter("rough_a") != null else rough
+	var rb: float = float(sm.get_shader_parameter("rough_b")) if sm.get_shader_parameter("rough_b") != null else rough
+	var ma: float = float(sm.get_shader_parameter("metal_a")) if sm.get_shader_parameter("metal_a") != null else metal
+	var mb: float = float(sm.get_shader_parameter("metal_b")) if sm.get_shader_parameter("metal_b") != null else metal
+	var ua: float = float(sm.get_shader_parameter("use_tex_a")) if sm.get_shader_parameter("use_tex_a") != null else use_next
+	var ub: float = float(sm.get_shader_parameter("use_tex_b")) if sm.get_shader_parameter("use_tex_b") != null else use_next
+	var tb = sm.get_shader_parameter("tex_b")
+	if tb != null:
+		sm.set_shader_parameter("tex_a", tb)
+	sm.set_shader_parameter("use_tex_a", lerpf(ua, ub, t))
+	sm.set_shader_parameter("col_a", ca.lerp(cb, t))
+	sm.set_shader_parameter("rough_a", lerpf(ra, rb, t))
+	sm.set_shader_parameter("metal_a", lerpf(ma, mb, t))
+	if next_tex != null:
+		sm.set_shader_parameter("tex_b", next_tex)
+	sm.set_shader_parameter("use_tex_b", use_next)
+	sm.set_shader_parameter("col_b", col)
+	sm.set_shader_parameter("rough_b", rough)
+	sm.set_shader_parameter("metal_b", metal)
+	sm.set_shader_parameter("blend_t", 0.0)
+
+
 func _apply_table_materials(cfg: Dictionary, refs: Dictionary, instant: bool) -> void:
-	var wood_m := refs.get("wood_mat") as StandardMaterial3D
-	var leather_m := refs.get("leather_mat") as StandardMaterial3D
+	_last_blend_refs = refs
+	var wood_raw = refs.get("wood_mat")
+	var leather_raw = refs.get("leather_mat")
+	var wood_sm := wood_raw as ShaderMaterial
+	var leather_sm := leather_raw as ShaderMaterial
+	var wood_m := wood_raw as StandardMaterial3D
+	var leather_m := leather_raw as StandardMaterial3D
 	var brass_m := refs.get("brass_mat") as StandardMaterial3D
 	var iron_m := refs.get("iron_mat") as StandardMaterial3D
 	var felt_m := refs.get("felt_mat") as ShaderMaterial
 
 	var wood_tex_p := str(cfg.get("wood_tex", ""))
 	var leather_tex_p := str(cfg.get("leather_tex", ""))
-	if wood_m != null and wood_tex_p != "":
-		wood_m.albedo_texture = Toon.tex(wood_tex_p)
-	if leather_m != null:
-		leather_m.albedo_texture = Toon.tex(leather_tex_p) if leather_tex_p != "" else null
-	if felt_m != null:
-		felt_m.set_shader_parameter("use_oxblood_tex", float(cfg.get("felt_use_oxblood", 0.0)))
-		felt_m.set_shader_parameter("era_style", float(cfg.get("felt_era_style", 0.0)))
+	var target_ox := float(cfg.get("felt_use_oxblood", 0.0))
+	var target_es := float(cfg.get("felt_era_style", 0.0))
 
 	if _mat_tween != null and _mat_tween.is_valid():
 		_mat_tween.kill()
 		_mat_tween = null
 
+	_transition_seq += 1
+	var my_seq := _transition_seq
+
+	if wood_sm != null:
+		_apply_surface_shader_target(wood_sm, wood_tex_p, cfg["wood_color"], float(cfg["wood_roughness"]), float(cfg["wood_metallic"]), instant, _wood_blend_t)
+	elif wood_m != null and wood_tex_p != "":
+		wood_m.albedo_texture = Toon.tex(wood_tex_p)
+	if leather_sm != null:
+		_apply_surface_shader_target(leather_sm, leather_tex_p, cfg["leather_color"], float(cfg["leather_roughness"]), 0.06, instant, _leather_blend_t)
+	elif leather_m != null:
+		leather_m.albedo_texture = Toon.tex(leather_tex_p) if leather_tex_p != "" else null
+
 	if instant:
+		_wood_blend_t = 1.0
+		_leather_blend_t = 1.0
+		_era_blend_t = 1.0
+		_is_transitioning = false
 		if wood_m != null:
 			wood_m.albedo_color = cfg["wood_color"]
 			wood_m.roughness = float(cfg["wood_roughness"])
@@ -155,18 +220,48 @@ func _apply_table_materials(cfg: Dictionary, refs: Dictionary, instant: bool) ->
 			iron_m.roughness = float(cfg["iron_roughness"])
 			iron_m.metallic = float(cfg["iron_metallic"])
 		if felt_m != null:
+			felt_m.set_shader_parameter("prev_use_oxblood_tex", target_ox)
+			felt_m.set_shader_parameter("prev_era_style", target_es)
+			felt_m.set_shader_parameter("use_oxblood_tex", target_ox)
+			felt_m.set_shader_parameter("era_style", target_es)
+			felt_m.set_shader_parameter("era_blend", 1.0)
 			felt_m.set_shader_parameter("base_cloth_col", cfg["felt_base_col"])
 			felt_m.set_shader_parameter("inlay_gold_col", cfg["felt_inlay_col"])
 			felt_m.set_shader_parameter("trim_border_col", cfg["felt_trim_col"])
 		return
 
+	# Snapshot previous felt style cleanly for crossfading (even on mid-flight interruptions)
+	if felt_m != null:
+		var prev_ox := float(felt_m.get_shader_parameter("use_oxblood_tex")) if felt_m.get_shader_parameter("use_oxblood_tex") != null else target_ox
+		var prev_es := float(felt_m.get_shader_parameter("era_style")) if felt_m.get_shader_parameter("era_style") != null else target_es
+		felt_m.set_shader_parameter("prev_use_oxblood_tex", prev_ox)
+		felt_m.set_shader_parameter("prev_era_style", prev_es)
+		felt_m.set_shader_parameter("use_oxblood_tex", target_ox)
+		felt_m.set_shader_parameter("era_style", target_es)
+		felt_m.set_shader_parameter("era_blend", 0.0)
+
+	_wood_blend_t = 0.0
+	_leather_blend_t = 0.0
+	_era_blend_t = 0.0
+	_is_transitioning = true
+
 	var dur := UiMotion.pace_duration(TRANS_MAT_DUR)
 	_mat_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	if wood_m != null:
+	if wood_sm != null:
+		_mat_tween.tween_method(func(t: float) -> void:
+			_wood_blend_t = t
+			if wood_sm != null: wood_sm.set_shader_parameter("blend_t", t),
+			0.0, 1.0, dur)
+	elif wood_m != null:
 		_mat_tween.tween_property(wood_m, "albedo_color", cfg["wood_color"], dur)
 		_mat_tween.tween_property(wood_m, "roughness", float(cfg["wood_roughness"]), dur)
 		_mat_tween.tween_property(wood_m, "metallic", float(cfg["wood_metallic"]), dur)
-	if leather_m != null:
+	if leather_sm != null:
+		_mat_tween.tween_method(func(t: float) -> void:
+			_leather_blend_t = t
+			if leather_sm != null: leather_sm.set_shader_parameter("blend_t", t),
+			0.0, 1.0, dur)
+	elif leather_m != null:
 		_mat_tween.tween_property(leather_m, "albedo_color", cfg["leather_color"], dur)
 		_mat_tween.tween_property(leather_m, "roughness", float(cfg["leather_roughness"]), dur)
 	if brass_m != null:
@@ -178,6 +273,10 @@ func _apply_table_materials(cfg: Dictionary, refs: Dictionary, instant: bool) ->
 		_mat_tween.tween_property(iron_m, "roughness", float(cfg["iron_roughness"]), dur)
 		_mat_tween.tween_property(iron_m, "metallic", float(cfg["iron_metallic"]), dur)
 	if felt_m != null:
+		_mat_tween.tween_method(func(t: float) -> void:
+			_era_blend_t = t
+			if felt_m != null: felt_m.set_shader_parameter("era_blend", t),
+			0.0, 1.0, dur)
 		_mat_tween.tween_method(func(c: Color) -> void:
 			if felt_m != null: felt_m.set_shader_parameter("base_cloth_col", c),
 			felt_m.get_shader_parameter("base_cloth_col") if felt_m.get_shader_parameter("base_cloth_col") is Color else cfg["felt_base_col"],
@@ -190,6 +289,13 @@ func _apply_table_materials(cfg: Dictionary, refs: Dictionary, instant: bool) ->
 			if felt_m != null: felt_m.set_shader_parameter("trim_border_col", c),
 			felt_m.get_shader_parameter("trim_border_col") if felt_m.get_shader_parameter("trim_border_col") is Color else cfg["felt_trim_col"],
 			cfg["felt_trim_col"], dur)
+	_mat_tween.chain().tween_callback(func() -> void:
+		if _transition_seq == my_seq:
+			_wood_blend_t = 1.0
+			_leather_blend_t = 1.0
+			_era_blend_t = 1.0
+			_is_transitioning = false
+	)
 
 
 func _kill_prop_tweens() -> void:
@@ -211,6 +317,12 @@ func _swap_era_props(prev_era: String, next_era: String, cfg: Dictionary, instan
 			continue
 		if instant or ek != prev_era:
 			pool_n.visible = false
+			for r_hide in _era_prop_records.get(ek, []):
+				var rh := (r_hide as Dictionary).get("node") as Node3D
+				if is_instance_valid(rh):
+					rh.position = (r_hide as Dictionary)["base_pos"]
+					rh.rotation_degrees = (r_hide as Dictionary)["base_rot"]
+					rh.scale = (r_hide as Dictionary)["base_scale"]
 		else:
 			phase2_delay = PROP_HIDE_DUR * 0.72
 			var hide_tw := create_tween().set_parallel(true)
@@ -223,6 +335,12 @@ func _swap_era_props(prev_era: String, next_era: String, cfg: Dictionary, instan
 			hide_tw.chain().tween_callback(func() -> void:
 				if is_instance_valid(pool_n) and _active_era_id != ek:
 					pool_n.visible = false
+					for r_rst in _era_prop_records.get(ek, []):
+						var rr := (r_rst as Dictionary).get("node") as Node3D
+						if is_instance_valid(rr):
+							rr.position = (r_rst as Dictionary)["base_pos"]
+							rr.rotation_degrees = (r_rst as Dictionary)["base_rot"]
+							rr.scale = (r_rst as Dictionary)["base_scale"]
 			)
 			_prop_tweens.append(hide_tw)
 
@@ -876,6 +994,32 @@ func step(delta: float, elapsed: float) -> void:
 		for nd in _compass_needles:
 			if is_instance_valid(nd):
 				nd.rotation.y = _compass_angle
+
+
+func get_transition_debug_state() -> Dictionary:
+	var vis_pools := 0
+	var active_props_restored := true
+	for k in _era_prop_pools.keys():
+		var pn := _era_prop_pools[k] as Node3D
+		if is_instance_valid(pn) and pn.visible:
+			vis_pools += 1
+	for rec in _active_records:
+		var nd := rec.get("node") as Node3D
+		if is_instance_valid(nd):
+			if nd.position.distance_to(rec["base_pos"]) > 0.004 or nd.scale.distance_to(rec["base_scale"]) > 0.02:
+				active_props_restored = false
+	return {
+		"era_id": _active_era_id,
+		"transition_seq": _transition_seq,
+		"is_transitioning": _is_transitioning,
+		"wood_blend_t": _wood_blend_t,
+		"leather_blend_t": _leather_blend_t,
+		"era_blend_t": _era_blend_t,
+		"visible_pool_count": vis_pools,
+		"active_props_restored": active_props_restored,
+		"active_prop_count": _active_records.size(),
+		"light_count": 0,
+	}
 
 
 func get_state_snapshot() -> Dictionary:

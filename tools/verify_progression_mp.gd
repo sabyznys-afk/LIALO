@@ -237,7 +237,7 @@ func _run_all() -> void:
 	print("  OK 8: MpHistory, TavernSceneBuilder & client-seat camera clearance verified")
 
 	# 9. v0.192 Overhaul: 8 Core Relics (4×2), Turn Timer 30-45s, DeckBuilder, Bankai 4-Card Combo & Ouroboros loader
-	_assert(Catalog.RELICS.size() == 13 and Catalog.get_visible_relics().size() == 13, "Arsenal must have 13 relics (got %d)" % Catalog.RELICS.size())
+	_assert(Catalog.RELICS.size() == 15 and Catalog.get_visible_relics().size() == 15, "Arsenal must have 15 relics incl. M1 era relics (got %d)" % Catalog.RELICS.size())
 	_assert(Catalog.DECK_BUILDS.size() == 4, "Must have 4 core deck builds")
 	for db in Catalog.DECK_BUILDS:
 		_assert(Catalog.get_relics_for_build(str(db["id"])).size() == 2, "Build %s must have exactly 2 signature relics" % str(db["id"]))
