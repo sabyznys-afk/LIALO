@@ -1,0 +1,157 @@
+{
+  "slug": "02_thirteen_eras",
+  "raw_video": "raw_02_thirteen_eras.mp4",
+  "output_mp4": "02_thirteen_eras_one_game.mp4",
+  "music_path": "marketing/tiktok/milestone_2/audio_sources/02_tunetank_historical_cinematic_348343.mp3",
+  "music_start_sec": 87.91,
+  "music_volume": 0.45,
+  "game_audio_volume": 0.90,
+  "fg_y": 635,
+  "fg_h": 608,
+  "segments": [
+    {
+      "note": "Opening: spinning real 3D campaign globe",
+      "src_start": 1.0,
+      "src_dur": 2.6,
+      "speed": 1.15,
+      "zoom": 1.04,
+      "top_label": "13 ERAS.",
+      "top_sub": "REAL 3D CAMPAIGN GLOBE"
+    },
+    {
+      "note": "Egypt sculpted Nile map",
+      "src_start": 12.6,
+      "src_dur": 1.3,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "ANCIENT EGYPT",
+      "bottom_label": "60 NEW ENCOUNTERS",
+      "bottom_sub": "ACROSS 6 EXPANSION CAMPAIGNS"
+    },
+    {
+      "note": "Rome sculpted map",
+      "src_start": 16.2,
+      "src_dur": 1.3,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "ROMAN EMPIRE",
+      "bottom_label": "REGIONAL 3D MAPS"
+    },
+    {
+      "note": "Vikings fjord upgraded water map",
+      "src_start": 19.9,
+      "src_dur": 1.3,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "VIKING FJORDS",
+      "bottom_label": "PLAYABLE IN-GAME"
+    },
+    {
+      "note": "Inca & Pacific expansion maps",
+      "src_start": 23.8,
+      "src_dur": 1.2,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "INCA EMPIRE",
+      "bottom_label": "13 CAMPAIGN WORLDS"
+    },
+    {
+      "note": "Pacific islands map",
+      "src_start": 27.4,
+      "src_dur": 1.2,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "PACIFIC SANCTUARY",
+      "bottom_label": "13 CAMPAIGN WORLDS"
+    },
+    {
+      "note": "Industrial England map",
+      "src_start": 31.1,
+      "src_dur": 1.2,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "INDUSTRIAL ENGLAND",
+      "bottom_label": "13 CAMPAIGN WORLDS"
+    },
+    {
+      "note": "Egypt Pharaoh Ramesses arena",
+      "src_start": 46.2,
+      "src_dur": 1.6,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "15 BESPOKE 3D BUSTS.",
+      "top_sub": "EGYPT — PHARAOH RAMESSES"
+    },
+    {
+      "note": "Rome Julius Caesar arena w/ fanned cards",
+      "src_start": 57.3,
+      "src_dur": 1.7,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "15 BESPOKE 3D BUSTS.",
+      "top_sub": "ROME — JULIUS CAESAR"
+    },
+    {
+      "note": "Vikings Astrid Jarl arena w/ fanned cards",
+      "src_start": 64.9,
+      "src_dur": 1.7,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "15 BESPOKE 3D BUSTS.",
+      "top_sub": "VIKINGS — ASTRID JARL"
+    },
+    {
+      "note": "Samurai Kageyama dojo arena",
+      "src_start": 72.2,
+      "src_dur": 1.6,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "15 BESPOKE 3D BUSTS.",
+      "top_sub": "SAMURAI — KAGEYAMA"
+    },
+    {
+      "note": "Pacific Tama bespoke PBR bust + patu anchor",
+      "src_start": 83.4,
+      "src_dur": 1.8,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "NEW BESPOKE 3D BUSTS",
+      "top_sub": "PACIFIC — TAMA"
+    },
+    {
+      "note": "Industrial England Engineer bespoke PBR bust",
+      "src_start": 91.0,
+      "src_dur": 1.8,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "NEW BESPOKE 3D BUSTS",
+      "top_sub": "INDUSTRIAL ENGLAND — ENGINEER"
+    },
+    {
+      "note": "USA 2027 Horologist Observatory-Temple arena",
+      "src_start": 99.0,
+      "src_dur": 1.8,
+      "speed": 1.0,
+      "zoom": 1.05,
+      "crop_y_bias": 0.38,
+      "top_label": "NEW BESPOKE 3D BUSTS",
+      "top_sub": "USA 2027 — THE HOROLOGIST"
+    },
+    {
+      "note": "Closing: return to live spinning 3D globe + LIALO branding",
+      "src_start": 106.5,
+      "src_dur": 3.0,
+      "speed": 1.0,
+      "zoom": 1.04,
+      "show_logo": true,
+      "logo_tagline": "ONE GAME.",
+      "logo_sub": "13 ERAS  •  15 OPPONENT BUSTS  •  60 NEW ENCOUNTERS"
+    }
+  ]
+}
