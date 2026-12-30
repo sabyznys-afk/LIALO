@@ -213,6 +213,18 @@ func _run() -> void:
 		var sim_san := Catalog.sanitize_profile(sim_prof)
 		_assert((sim_san["completed_encounters"].get(eid, []) as Array).size() == 10, "%s save/sanitize retains all 10 completed encounters" % eid)
 
+	# 10c. All 13 playable eras have explicit ERA_TERRAIN_PALETTES entries (zero silent stredovek fallback)
+	# and Vikings snowcap 'high' luminance stays <= 0.65 (prevents overhead glare blowout).
+	var diorama_cls := preload("res://scripts/ui/regional_env_diorama_25d.gd")
+	var palettes: Dictionary = diorama_cls.ERA_TERRAIN_PALETTES
+	var hud_cls := preload("res://scripts/ui/campaign_hud_common.gd")
+	for pe in ["pravek_ua", "antika", "rim", "vikings", "stredovek", "inca", "objavy", "samurai", "pacific", "england_industrial", "prohibicia", "japan_1945", "usa_2027"]:
+		_assert(palettes.has(pe), "ERA_TERRAIN_PALETTES has explicit entry for %s" % pe)
+		_assert(hud_cls.ERA_TITLES.has(pe), "CampaignHudCommon.ERA_TITLES has clean title for %s" % pe)
+	var v_hi: Color = (palettes["vikings"] as Dictionary)["high"]
+	var v_lum := v_hi.r * 0.299 + v_hi.g * 0.587 + v_hi.b * 0.114
+	_assert(v_lum <= 0.65, "Vikings snow high-elevation luminance <= 0.65 (got %.3f)" % v_lum)
+
 	# 11. MusicDirector has Vikings route & valid audio files
 	var md := MusicDir.new()
 	var vik_key := md.select_region_map_key("vikings", true)

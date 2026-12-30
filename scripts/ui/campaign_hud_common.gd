@@ -35,9 +35,16 @@ const ERA_TITLES := {
 	"pravek_ua": {"en": "Prehistoric Ukraine — Mammoth Steppe", "cs": "Pravěk Ukrajiny — Mamutí step"},
 	"antika": {"en": "Ancient Egypt — Nile Expedition", "cs": "Starověký Egypt — Výprava po Nilu"},
 	"rim": {"en": "Roman Empire — Rubicon Campaign", "cs": "Římská říše — Tažení k Rubikonu"},
+	"vikings": {"en": "Viking Age — Nordic Fjords", "cs": "Věk Vikingů — Severské fjordy"},
 	"stredovek": {"en": "Medieval Bohemia — Crown Road", "cs": "Středověké Čechy — Královská cesta"},
+	"inca": {"en": "Inca Empire — High Andes", "cs": "Říše Inků — Vysoké Andy"},
 	"objavy": {"en": "Age of Exploration — Caribbean Seas", "cs": "Věk objevů — Karibská moře"},
+	"samurai": {"en": "Samurai Japan — Kyoto Sanctum", "cs": "Samurajské Japonsko — Svatyně Kjóto"},
+	"pacific": {"en": "Maori & Pacific — Aotearoa Lagoon", "cs": "Maorové a Pacifik — Laguna Aotearoa"},
+	"england_industrial": {"en": "Industrial England — Clockwork Thames", "cs": "Průmyslová Anglie — Stroje na Temži"},
 	"prohibicia": {"en": "1929 Prohibition — Syndicate Trail", "cs": "Prohibice 1929 — Stopa syndikátu"},
+	"japan_1945": {"en": "Japan 1945 — Inland Sea Shrine", "cs": "Japonsko 1945 — Svatyně Vnitřního moře"},
+	"usa_2027": {"en": "USA 2027 — Chronometer Observatory", "cs": "USA 2027 — Observatoř chronometru"},
 }
 
 var _era_id: String = "antika"

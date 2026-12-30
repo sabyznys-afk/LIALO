@@ -56,10 +56,10 @@ static func build_world(
 		stone_mat.normal_texture = ResourceLoader.load("res://assets/textures/tavern/tavern_stone_normal.png") as Texture2D
 		stone_mat.normal_scale = 0.72
 	var snow_mat := StandardMaterial3D.new()
-	snow_mat.albedo_color = Color(0.64, 0.69, 0.75)
-	snow_mat.roughness = 0.88
+	snow_mat.albedo_color = Color(0.50, 0.55, 0.62)
+	snow_mat.roughness = 0.92
 	snow_mat.metallic = 0.0
-	snow_mat.metallic_specular = 0.16
+	snow_mat.metallic_specular = 0.10
 	var wood_mat := StandardMaterial3D.new()
 	wood_mat.albedo_color = Color(0.42, 0.30, 0.20)
 	wood_mat.roughness = 0.88
@@ -287,11 +287,17 @@ static func _tone_down_snow_materials(node: Node, snow_mat: StandardMaterial3D) 
 				if sm is BaseMaterial3D:
 					var bm := (sm as BaseMaterial3D).duplicate() as BaseMaterial3D
 					var lum := bm.albedo_color.r * 0.299 + bm.albedo_color.g * 0.587 + bm.albedo_color.b * 0.114
-					if is_snow or lum > 0.72:
-						bm.albedo_color = Color(0.64, 0.69, 0.75, bm.albedo_color.a)
-						bm.roughness = maxf(bm.roughness, 0.88)
+					if bm.albedo_texture != null and (is_snow or lum > 0.78):
+						bm.albedo_color = Color(0.58, 0.62, 0.68, bm.albedo_color.a)
+						bm.roughness = maxf(bm.roughness, 0.90)
 						bm.metallic = 0.0
-						bm.metallic_specular = 0.16
+						bm.metallic_specular = 0.12
+						mi.set_surface_override_material(si, bm)
+					elif is_snow or lum > 0.72:
+						bm.albedo_color = Color(0.52, 0.57, 0.64, bm.albedo_color.a)
+						bm.roughness = maxf(bm.roughness, 0.92)
+						bm.metallic = 0.0
+						bm.metallic_specular = 0.10
 						mi.set_surface_override_material(si, bm)
 				elif is_snow:
 					mi.set_surface_override_material(si, snow_mat)

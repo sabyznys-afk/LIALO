@@ -216,10 +216,19 @@ static func _build_inca(static_root: Node3D, water_list: Array[Node3D], pts: Arr
 		var lz := p.z + side * 4.8
 		var ly := sample_height("inca", lx, lz)
 		if i == 9:
-			# Machu Picchu Sun Temple + Intihuatana sundial ridge
-			_add_box(static_root, Vector3(6.2, 2.2, 5.2), Vector3(lx, ly + 1.0, lz), Vector3.ZERO, stone)
-			_add_box(static_root, Vector3(4.2, 1.6, 3.6), Vector3(lx, ly + 2.8, lz), Vector3.ZERO, stone)
-			_add_cyl(static_root, 0.35, 0.62, 2.0, 4, Vector3(lx, ly + 4.5, lz), gold)
+			# Machu Picchu Sun Temple + Intihuatana sundial ridge (sculpted step pyramid GLB + seated golden finial)
+			var pyr := load_glb_cb.call("res://assets/models/globe_diorama/globe_landmark_step_pyramid.glb") as Node3D
+			if pyr != null:
+				pyr.position = Vector3(lx, ly - 0.15, lz)
+				pyr.scale = Vector3.ONE * 2.25
+				for m_n in pyr.find_children("*", "MeshInstance3D", true, false):
+					(m_n as MeshInstance3D).material_override = stone
+				static_root.add_child(pyr)
+				_add_cyl(static_root, 0.28, 0.48, 1.3, 6, Vector3(lx, ly + 2.45, lz), gold)
+			else:
+				_add_box(static_root, Vector3(6.2, 2.2, 5.2), Vector3(lx, ly + 1.0, lz), Vector3.ZERO, stone)
+				_add_box(static_root, Vector3(4.2, 1.6, 3.6), Vector3(lx, ly + 2.8, lz), Vector3.ZERO, stone)
+				_add_cyl(static_root, 0.35, 0.62, 2.0, 4, Vector3(lx, ly + 4.5, lz), gold)
 		else:
 			var sc := 0.8 + float(i % 3) * 0.25
 			_add_box(static_root, Vector3(3.4 * sc, 1.1, 2.6 * sc), Vector3(lx, ly + 0.5, lz), Vector3(0, float(i * 19), 0), stone)
@@ -231,23 +240,40 @@ static func _build_inca(static_root: Node3D, water_list: Array[Node3D], pts: Arr
 	_add_box(static_root, Vector3(1.6, 0.24, 14.0), Vector3(0.0, 1.55, 0.0), Vector3.ZERO, rope)
 	for sx in [-0.75, 0.75]:
 		_add_box(static_root, Vector3(0.14, 0.85, 14.0), Vector3(sx, 2.05, 0.0), Vector3.ZERO, rope)
-	# Andean crags
+	# Sculpted Andean peaks, terraced foliage & high-altitude cloud wisps
 	var rng := RandomNumberGenerator.new(); rng.seed = 1460
 	for ci in range(16):
 		var cx := rng.randf_range(-28, 28)
 		var cz := (1.0 if ci % 2 == 0 else -1.0) * rng.randf_range(11.0, 19.0)
 		var cy := sample_height("inca", cx, cz)
-		var crag := load_glb_cb.call("res://assets/models/globe_diorama/globe_mtn_highland_crag.glb") as Node3D
+		var m_path := "res://assets/models/globe_diorama/globe_mtn_himalaya_horn.glb" if ci % 3 == 0 else "res://assets/models/globe_diorama/globe_mtn_highland_crag.glb"
+		var crag := load_glb_cb.call(m_path) as Node3D
 		if crag != null:
 			crag.position = Vector3(cx, cy - 0.5, cz)
-			crag.scale = Vector3.ONE * rng.randf_range(1.4, 2.4)
+			crag.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			crag.scale = Vector3.ONE * rng.randf_range(1.6, 2.8)
 			static_root.add_child(crag)
 		else:
 			_add_cyl(static_root, 0.8, 2.6, 5.2, 6, Vector3(cx, cy + 1.8, cz), stone)
 		metrics["foliage_count"] = int(metrics["foliage_count"]) + 1
+	for fi in range(10):
+		var fx := rng.randf_range(-24, 24)
+		var fz := (1.0 if fi % 2 == 0 else -1.0) * rng.randf_range(6.0, 12.0)
+		var fy := sample_height("inca", fx, fz)
+		var grove := load_glb_cb.call("res://assets/models/globe_diorama/globe_forest_broadleaf_dense_a.glb") as Node3D
+		if grove != null:
+			grove.position = Vector3(fx, fy - 0.1, fz)
+			grove.scale = Vector3.ONE * rng.randf_range(1.1, 1.8)
+			static_root.add_child(grove)
+	for wi in range(3):
+		var cl := load_glb_cb.call("res://assets/models/env_kits/cloud_01.glb") as Node3D
+		if cl != null:
+			cl.position = Vector3(-16.0 + float(wi) * 16.0, 8.8 + float(wi % 2) * 1.4, -14.0 + float(wi) * 4.0)
+			cl.scale = Vector3.ONE * 1.25
+			static_root.add_child(cl)
 
 
-static func _build_samurai(static_root: Node3D, water_list: Array[Node3D], pts: Array[Vector3], _load_glb_cb: Callable, river_shader: Shader, metrics: Dictionary) -> void:
+static func _build_samurai(static_root: Node3D, water_list: Array[Node3D], pts: Array[Vector3], load_glb_cb: Callable, river_shader: Shader, metrics: Dictionary) -> void:
 	var vermilion := _mat(Color(0.68, 0.16, 0.12), 0.66, 0.08)
 	var dark_wood := _mat(Color(0.20, 0.15, 0.12), 0.82, 0.04)
 	var slate := _mat(Color(0.28, 0.30, 0.34), 0.80, 0.08)
@@ -279,12 +305,38 @@ static func _build_samurai(static_root: Node3D, water_list: Array[Node3D], pts: 
 				_add_box(static_root, Vector3(3.0, 0.36, 3.0), Vector3(p.x, ly + 3.85, lz), Vector3.ZERO, slate)
 		metrics["landmarks"] = int(metrics["landmarks"]) + 1
 	var rng := RandomNumberGenerator.new(); rng.seed = 1600
-	for si in range(28):
+	var s_bridge := load_glb_cb.call("res://assets/models/globe_diorama/globe_bridge_arch_span.glb") as Node3D
+	if s_bridge != null:
+		s_bridge.position = Vector3(0.0, 0.45, 0.0)
+		s_bridge.rotation_degrees.y = 90.0
+		s_bridge.scale = Vector3(1.5, 1.1, 1.2)
+		static_root.add_child(s_bridge)
+	for mi in range(8):
+		var mx := -24.0 + float(mi) * 6.8
+		var mz := (1.0 if mi % 2 == 0 else -1.0) * 16.5
+		var my := sample_height("samurai", mx, mz)
+		var mtn := load_glb_cb.call("res://assets/models/globe_diorama/globe_mtn_ridge_massif.glb") as Node3D
+		if mtn != null:
+			mtn.position = Vector3(mx, my - 0.8, mz)
+			mtn.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			mtn.scale = Vector3.ONE * rng.randf_range(1.6, 2.5)
+			static_root.add_child(mtn)
+	for si in range(22):
 		var sx := rng.randf_range(-27, 27)
-		var sz := (1.0 if si % 2 == 0 else -1.0) * rng.randf_range(6.8, 17.5)
+		var sz := (1.0 if si % 2 == 0 else -1.0) * rng.randf_range(6.8, 16.5)
 		var sy := sample_height("samurai", sx, sz)
-		_add_cyl(static_root, 0.14, 0.20, 1.6, 6, Vector3(sx, sy + 0.8, sz), dark_wood)
-		_add_cyl(static_root, 0.15, 1.15, 1.35, 7, Vector3(sx, sy + 2.0, sz), sakura)
+		if si % 3 == 0:
+			var tr := load_glb_cb.call("res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb" if si % 2 == 0 else "res://assets/models/globe_diorama/globe_forest_broadleaf_dense_b.glb") as Node3D
+			if tr != null:
+				tr.position = Vector3(sx, sy - 0.1, sz)
+				tr.scale = Vector3.ONE * rng.randf_range(1.1, 1.7)
+				static_root.add_child(tr)
+			else:
+				_add_cyl(static_root, 0.14, 0.20, 1.6, 6, Vector3(sx, sy + 0.8, sz), dark_wood)
+				_add_cyl(static_root, 0.15, 1.15, 1.35, 7, Vector3(sx, sy + 2.0, sz), sakura)
+		else:
+			_add_cyl(static_root, 0.14, 0.20, 1.6, 6, Vector3(sx, sy + 0.8, sz), dark_wood)
+			_add_cyl(static_root, 0.15, 1.15, 1.35, 7, Vector3(sx, sy + 2.0, sz), sakura)
 		metrics["foliage_count"] = int(metrics["foliage_count"]) + 1
 
 
@@ -316,9 +368,22 @@ static func _build_pacific(static_root: Node3D, water_list: Array[Node3D], pts: 
 			if i == 9:
 				_add_box(static_root, Vector3(0.9, 2.4, 0.45), Vector3(p.x + 1.8, ly + 1.2, p.z - 2.6), Vector3.ZERO, jade)
 		metrics["landmarks"] = int(metrics["landmarks"]) + 1
-	# Twin volcanic cones + palms
-	_add_cyl(static_root, 1.6, 8.2, 7.6, 10, Vector3(-14.0, 2.2, -7.5), basalt)
-	_add_cyl(static_root, 1.4, 7.8, 7.0, 10, Vector3(16.0, 2.0, 6.0), basalt)
+	# Twin sculpted volcanic peaks + voyaging vessels + palm oasis ring
+	for vcfg in [{"pos": Vector3(-14.0, 0.2, -7.5), "sc": 2.9}, {"pos": Vector3(16.0, 0.2, 6.0), "sc": 2.6}]:
+		var vp := load_glb_cb.call("res://assets/models/globe_diorama/globe_mtn_volcanic_peak.glb") as Node3D
+		if vp != null:
+			vp.position = vcfg["pos"] as Vector3
+			vp.scale = Vector3.ONE * float(vcfg["sc"])
+			static_root.add_child(vp)
+		else:
+			_add_cyl(static_root, 1.6, 8.2, 7.6, 10, (vcfg["pos"] as Vector3) + Vector3(0.0, 2.0, 0.0), basalt)
+	for sh in [{"pos": Vector3(-4.0, 0.14, 4.5), "yaw": 28.0}, {"pos": Vector3(9.5, 0.14, -5.2), "yaw": -142.0}]:
+		var ship := load_glb_cb.call("res://assets/models/globe_diorama/globe_ship_galley.glb") as Node3D
+		if ship != null:
+			ship.position = sh["pos"] as Vector3
+			ship.rotation_degrees.y = float(sh["yaw"])
+			ship.scale = Vector3.ONE * 1.1
+			static_root.add_child(ship)
 	var rng := RandomNumberGenerator.new(); rng.seed = 1770
 	for pi in range(22):
 		var ang := float(pi) / 22.0 * TAU
@@ -326,10 +391,11 @@ static func _build_pacific(static_root: Node3D, water_list: Array[Node3D], pts: 
 		var px := cos(ang) * rr * 1.35
 		var pz := sin(ang) * rr
 		var py := maxf(0.2, sample_height("pacific", px, pz))
-		var palm := load_glb_cb.call("res://assets/models/env_kits/env_palm_tree.glb") as Node3D
+		var p_path := "res://assets/models/globe_diorama/globe_forest_palm_oasis.glb" if pi % 3 == 0 else "res://assets/models/env_kits/env_palm_tree.glb"
+		var palm := load_glb_cb.call(p_path) as Node3D
 		if palm != null:
 			palm.position = Vector3(px, py, pz)
-			palm.scale = Vector3.ONE * rng.randf_range(0.85, 1.35)
+			palm.scale = Vector3.ONE * rng.randf_range(0.95, 1.45)
 			static_root.add_child(palm)
 		else:
 			_add_cyl(static_root, 0.12, 0.18, 2.4, 6, Vector3(px, py + 1.2, pz), koa)
@@ -337,7 +403,7 @@ static func _build_pacific(static_root: Node3D, water_list: Array[Node3D], pts: 
 		metrics["foliage_count"] = int(metrics["foliage_count"]) + 1
 
 
-static func _build_england_industrial(static_root: Node3D, water_list: Array[Node3D], pts: Array[Vector3], _load_glb_cb: Callable, river_shader: Shader, metrics: Dictionary) -> void:
+static func _build_england_industrial(static_root: Node3D, water_list: Array[Node3D], pts: Array[Vector3], load_glb_cb: Callable, river_shader: Shader, metrics: Dictionary) -> void:
 	var brick := _mat(Color(0.46, 0.24, 0.18), 0.88, 0.05, Color.BLACK, 0.0, "res://assets/table/stone_floor.png")
 	var iron := _mat(Color(0.18, 0.19, 0.22), 0.44, 0.82)
 	var brass := _mat(Color(0.80, 0.62, 0.26), 0.30, 0.88, Color(0.76, 0.56, 0.18), 0.24)
@@ -363,15 +429,43 @@ static func _build_england_industrial(static_root: Node3D, water_list: Array[Nod
 			_add_cyl(static_root, 0.38, 0.52, 5.2 + float(i % 3) * 1.1, 8, Vector3(p.x + 1.2, ly + 3.4, lz - 0.6), brick)
 			_add_cyl(static_root, 0.16, 0.16, 0.35, 8, Vector3(p.x - 1.5, ly + 1.8, lz + 1.5), lamp)
 		metrics["landmarks"] = int(metrics["landmarks"]) + 1
-	# Iron railway viaduct spanning the Thames
-	_add_box(static_root, Vector3(2.2, 0.45, 18.0), Vector3(0.0, 2.6, 0.0), Vector3.ZERO, iron)
-	for pz in [-6.5, -2.0, 2.5, 7.0]:
-		_add_box(static_root, Vector3(1.8, 3.2, 0.9), Vector3(0.0, 1.0, pz), Vector3.ZERO, brick)
+	# Sculpted iron rail bridge, brick warehouses, cathedral & clocktower skyline + fog wisps
+	var rbridge := load_glb_cb.call("res://assets/models/env_kits/env_chicago_rail_bridge.glb") as Node3D
+	if rbridge != null:
+		rbridge.position = Vector3(0.0, 0.65, 0.0)
+		rbridge.rotation_degrees.y = 90.0
+		rbridge.scale = Vector3(1.15, 1.05, 1.15)
+		static_root.add_child(rbridge)
+	else:
+		_add_box(static_root, Vector3(2.2, 0.45, 18.0), Vector3(0.0, 2.6, 0.0), Vector3.ZERO, iron)
+		for pz in [-6.5, -2.0, 2.5, 7.0]:
+			_add_box(static_root, Vector3(1.8, 3.2, 0.9), Vector3(0.0, 1.0, pz), Vector3.ZERO, brick)
+	for wh_p in [Vector3(-12.0, 1.1, -9.5), Vector3(10.0, 1.1, 10.5)]:
+		var wh := load_glb_cb.call("res://assets/models/env_kits/env_chicago_warehouse.glb") as Node3D
+		if wh != null:
+			wh.position = wh_p
+			wh.scale = Vector3.ONE * 1.15
+			static_root.add_child(wh)
+	var cath := load_glb_cb.call("res://assets/models/globe_diorama/globe_landmark_gothic_cathedral.glb") as Node3D
+	if cath != null:
+		cath.position = Vector3(-18.5, sample_height("england_industrial", -18.5, -11.5), -11.5)
+		cath.scale = Vector3.ONE * 1.85
+		static_root.add_child(cath)
+	var twr := load_glb_cb.call("res://assets/models/globe_diorama/globe_landmark_chicago_tower.glb") as Node3D
+	if twr != null:
+		twr.position = Vector3(16.0, sample_height("england_industrial", 16.0, -11.0), -11.0)
+		twr.scale = Vector3.ONE * 1.55
+		static_root.add_child(twr)
+	var steam_cl := load_glb_cb.call("res://assets/models/env_kits/cloud_02.glb") as Node3D
+	if steam_cl != null:
+		steam_cl.position = Vector3(4.0, 6.2, -13.0)
+		steam_cl.scale = Vector3.ONE * 1.3
+		static_root.add_child(steam_cl)
 	_add_cyl(static_root, 1.6, 1.6, 0.25, 16, Vector3(24.0, 4.2, -9.0), brass, Vector3(90, 0, 0))
 	metrics["foliage_count"] = 10
 
 
-static func _build_japan_1945(static_root: Node3D, water_list: Array[Node3D], pts: Array[Vector3], _load_glb_cb: Callable, river_shader: Shader, metrics: Dictionary) -> void:
+static func _build_japan_1945(static_root: Node3D, water_list: Array[Node3D], pts: Array[Vector3], load_glb_cb: Callable, river_shader: Shader, metrics: Dictionary) -> void:
 	var cedar := _mat(Color(0.28, 0.22, 0.18), 0.88, 0.02)
 	var stone := _mat(Color(0.46, 0.46, 0.44), 0.90, 0.02, Color.BLACK, 0.0, "res://assets/table/stone_floor.png")
 	var lantern := _mat(Color(0.96, 0.78, 0.46), 0.42, 0.0, Color(0.94, 0.68, 0.32), 0.88)
@@ -396,12 +490,35 @@ static func _build_japan_1945(static_root: Node3D, water_list: Array[Node3D], pt
 			_add_box(static_root, Vector3(4.0, 0.34, 3.5), Vector3(p.x, ly + 2.15, lz + 1.6), Vector3.ZERO, stone)
 		metrics["landmarks"] = int(metrics["landmarks"]) + 1
 	var rng := RandomNumberGenerator.new(); rng.seed = 1945
-	for pi in range(24):
+	var j_bridge := load_glb_cb.call("res://assets/models/globe_diorama/globe_bridge_arch_span.glb") as Node3D
+	if j_bridge != null:
+		j_bridge.position = Vector3(-4.0, 0.45, -4.5)
+		j_bridge.rotation_degrees.y = 82.0
+		j_bridge.scale = Vector3(1.4, 1.0, 1.15)
+		static_root.add_child(j_bridge)
+	for ci in range(8):
+		var cx := -24.0 + float(ci) * 6.8
+		var cz := 16.5 if ci % 2 == 0 else -14.5
+		var cy := sample_height("japan_1945", cx, cz)
+		var hill := load_glb_cb.call("res://assets/models/globe_diorama/globe_mtn_highland_crag.glb") as Node3D
+		if hill != null:
+			hill.position = Vector3(cx, cy - 0.6, cz)
+			hill.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			hill.scale = Vector3.ONE * rng.randf_range(1.6, 2.3)
+			static_root.add_child(hill)
+	for pi in range(22):
 		var px := rng.randf_range(-27, 27)
-		var pz := rng.randf_range(3.0, 17.5)
+		var pz := rng.randf_range(3.0, 16.5)
 		var py := sample_height("japan_1945", px, pz)
-		_add_cyl(static_root, 0.14, 0.20, 1.4, 6, Vector3(px, py + 0.7, pz), cedar)
-		_add_cyl(static_root, 0.12, 1.05, 2.1, 7, Vector3(px, py + 2.2, pz), pine)
+		var pine_p := "res://assets/models/globe_diorama/globe_forest_conifer_taiga_b.glb" if pi % 2 == 0 else "res://assets/models/env_kits/env_bohemia_pine.glb"
+		var tr := load_glb_cb.call(pine_p) as Node3D
+		if tr != null:
+			tr.position = Vector3(px, py - 0.1, pz)
+			tr.scale = Vector3.ONE * rng.randf_range(0.95, 1.5)
+			static_root.add_child(tr)
+		else:
+			_add_cyl(static_root, 0.14, 0.20, 1.4, 6, Vector3(px, py + 0.7, pz), cedar)
+			_add_cyl(static_root, 0.12, 1.05, 2.1, 7, Vector3(px, py + 2.2, pz), pine)
 		metrics["foliage_count"] = int(metrics["foliage_count"]) + 1
 
 
@@ -433,11 +550,28 @@ static func _build_usa_2027(static_root: Node3D, _water_list: Array[Node3D], pts
 		var cx := rng.randf_range(-28, 28)
 		var cz := (1.0 if ci % 2 == 0 else -1.0) * rng.randf_range(9.5, 18.0)
 		var cy := sample_height("usa_2027", cx, cz)
-		var crag := load_glb_cb.call("res://assets/models/globe_diorama/globe_mtn_highland_crag.glb") as Node3D
+		var m_p := "res://assets/models/globe_diorama/globe_mtn_alpine_spire.glb" if ci % 2 == 0 else "res://assets/models/globe_diorama/globe_mtn_himalaya_horn.glb"
+		var crag := load_glb_cb.call(m_p) as Node3D
 		if crag != null:
 			crag.position = Vector3(cx, cy - 0.5, cz)
-			crag.scale = Vector3.ONE * rng.randf_range(1.6, 2.8)
+			crag.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			crag.scale = Vector3.ONE * rng.randf_range(1.8, 3.0)
 			static_root.add_child(crag)
 		else:
 			_add_cyl(static_root, 0.7, 2.8, 5.4, 6, Vector3(cx, cy + 1.8, cz), slate)
 		metrics["foliage_count"] = int(metrics["foliage_count"]) + 1
+	for ti in range(10):
+		var tx := rng.randf_range(-24, 20)
+		var tz := (1.0 if ti % 2 == 0 else -1.0) * rng.randf_range(5.5, 10.5)
+		var ty := sample_height("usa_2027", tx, tz)
+		var tr := load_glb_cb.call("res://assets/models/globe_diorama/globe_forest_conifer_alpine_a.glb") as Node3D
+		if tr != null:
+			tr.position = Vector3(tx, ty - 0.1, tz)
+			tr.scale = Vector3.ONE * rng.randf_range(0.95, 1.45)
+			static_root.add_child(tr)
+	for wi in range(2):
+		var cl := load_glb_cb.call("res://assets/models/env_kits/cloud_04.glb") as Node3D
+		if cl != null:
+			cl.position = Vector3(-12.0 + float(wi) * 24.0, 9.2, -13.0)
+			cl.scale = Vector3.ONE * 1.35
+			static_root.add_child(cl)
