@@ -6,13 +6,12 @@
   "music_start_sec": 56.17,
   "music_volume": 0.42,
   "game_audio_volume": 1.05,
-  "fg_y": 635,
-  "fg_h": 608,
   "segments": [
     {
       "note": "Hook: flying 3D card slam into camera (+20 pts)",
+      "framing": "closeup",
       "src_start": 17.3,
-      "src_dur": 1.9,
+      "src_dur": 1.8,
       "speed": 1.0,
       "zoom": 1.06,
       "crop_y_bias": 0.48,
@@ -21,8 +20,9 @@
     },
     {
       "note": "Real Rome 3D regional campaign map",
+      "framing": "wide",
       "src_start": 0.2,
-      "src_dur": 2.3,
+      "src_dur": 2.0,
       "speed": 1.0,
       "zoom": 1.0,
       "top_label": "BUT YOU'VE NEVER",
@@ -31,26 +31,19 @@
     },
     {
       "note": "Real gloved hand fan, hover & Seven Curse play",
+      "framing": "closeup",
       "src_start": 5.8,
-      "src_dur": 4.4,
+      "src_dur": 3.6,
       "speed": 1.15,
       "zoom": 1.0,
       "top_label": "HOVER • COMBO • STRIKE",
       "top_sub": "REAL 3D HAND & POWER CARDS"
     },
     {
-      "note": "Overhead Blood Oath wager prop sweep",
-      "src_start": 11.4,
-      "src_dur": 2.3,
-      "speed": 1.05,
-      "zoom": 1.0,
-      "bottom_label": "STAKE YOUR BLOOD OATH",
-      "bottom_sub": "WAGER & RELICS"
-    },
-    {
       "note": "Real 2-card combo slam & score burst (+45)",
+      "framing": "closeup",
       "src_start": 14.8,
-      "src_dur": 6.6,
+      "src_dur": 4.8,
       "speed": 1.45,
       "zoom": 1.02,
       "crop_y_bias": 0.45,
@@ -59,8 +52,9 @@
     },
     {
       "note": "Explosive real Phase 2 shattering ink VFX + Shield Reflect",
+      "framing": "closeup",
       "src_start": 27.6,
-      "src_dur": 3.4,
+      "src_dur": 2.6,
       "speed": 1.0,
       "zoom": 1.05,
       "crop_y_bias": 0.45,
@@ -68,8 +62,31 @@
       "bottom_sub": "PHASE 2: CROSS THE RUBICON"
     },
     {
-      "note": "Closing live in-game card modal + LIALO branding over live footage",
-      "src_start": 31.2,
+      "note": "Real Crossroads Peddler 3D Relic Shop open & actual Relic purchase flipping to ON TABLE",
+      "raw_video": "raw_01_roguelike_progression.mp4",
+      "framing": "ui",
+      "src_start": 3.8,
+      "src_dur": 3.2,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "top_label": "BUY 3D RELICS.",
+      "top_sub": "CROSSROADS PEDDLER SHOP"
+    },
+    {
+      "note": "Newly purchased Relic glowing on live battle table",
+      "raw_video": "raw_01_roguelike_progression.mp4",
+      "framing": "wide",
+      "src_start": 7.4,
+      "src_dur": 1.6,
+      "speed": 1.0,
+      "zoom": 1.0,
+      "bottom_label": "SHAPE YOUR BUILD."
+    },
+    {
+      "note": "Real Victory Summary & Spoils overlay + LIALO branding",
+      "raw_video": "raw_01_roguelike_progression.mp4",
+      "framing": "ui",
+      "src_start": 11.0,
       "src_dur": 2.8,
       "speed": 1.0,
       "zoom": 1.0,
